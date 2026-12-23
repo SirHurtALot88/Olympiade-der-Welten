@@ -241,7 +241,9 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
             <div className="tue-kr tue-kr--kopf" role="row">
               <span />
               {th("name", "Spieler", "Name", true)}
-              {th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel")}
+              {modell.verdeckt
+                ? th("ovr", "Stärke", "Stärke aus deinem Scouting als Spanne, sortiert nach der Mitte")
+                : th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel")}
               {th("pp", "PP", "Player Points der Saison")}
               {th("mvs", "MVS", "Marktwert-Score")}
               {th("dz", "Stärkste Disziplin", "Beste Eignung des Spielers, im Scouting-Nebel nur als Bereich", true)}
@@ -268,7 +270,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                   <small>{[z.className, z.race].filter(Boolean).join(" · ")}</small>
                 </span>
                 <span className="tue-zahl">
-                  <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} />
+                  <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} text={z.ovrText} feld={modell.staerkeFeld} />
                 </span>
                 <span className="tue-zahl tue-pp">{formatPpKarte(z.pps)}</span>
                 <span className="tue-zahl">{formatMvsKarte(z.mvs)}</span>
@@ -333,8 +335,8 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                         )}
                       </span>
                       <span className="tue-gk__ovr">
-                        <small>OVR Liga</small>
-                        <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} />
+                        <small>{z.ovrText != null ? "Stärke" : "OVR Liga"}</small>
+                        <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} text={z.ovrText} feld={modell.staerkeFeld} />
                       </span>
                     </span>
                     <span className="tue-gk__tx">

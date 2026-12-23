@@ -9,6 +9,10 @@
  * = 5er-Stufe, Stufe 2 (gescoutet, eigener Kader oder Nebel aus) = exakt. Sortiert und gefiltert wird nach der sichtbaren Stufe,
  * bei Gleichstand nach Name (`nebelSortWert`, `stufeAb`) - nie nach einem verdeckten Wert. Oeffentlich fuer alle Betrachter:
  * Marktwert, Player Points, Einsaetze, Form, Verletzung, Vertragsende, Kaufpreis. Der Finanzwert eines Teams kommt hier nicht vor.
+ *
+ * SCOUTING-SPANNEN (23.12., Stempel `scoutSpannen`, nur neue Spiele): fremde Spieler tragen statt der Stufen die Spannen aus
+ * `scout-sicht.ts` (wie Profil, Markt, Ränge). Ihre Felder `ovr`, `ax`, `d`, `at`, `staerke`, `potenzial` enthalten dann die MITTE der
+ * Spanne, nie den wahren Wert; gezeigt und verglichen wird über `zeilenSicht`. „Gesamt“ ist dort die Stärke, für alle Spieler.
  */
 import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
@@ -48,6 +52,9 @@ import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
 import { DISZIPLIN_KUERZEL } from "@/lib/ui/disziplin-kuerzel";
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
+import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
+import { scoutFremdPotenzialFuer, scoutFremdSichtFuer, spannenText } from "@/lib/scouting/scout-fremd";
+import { spanneMitte, type Spanne } from "@/lib/scouting/scout-spanne";
 
 export { DISZIPLIN_KUERZEL };
 
@@ -148,9 +155,25 @@ export type SpielerZeile = {
   zielArt: VorliebeArt;
   vorlieben: VorliebenSicht | null;
   vorliebenAktiv: boolean;
+  /** Spannen-Spiel, fremder Spieler: die gezeigten Spannen (Reihenfolge wie `ax`, `d`, `at`); sonst `null`. */
+  spannen: ZeilenSpannen | null;
   traitsPositiv: string[];
   traitsNegativ: string[];
 };
+
+export type ZeilenSpannen = {
+  ov: Spanne | null;
+  st: Spanne | null;
+  pot: Spanne | null;
+  ax: Array<Spanne | null>;
+  d: Array<Spanne | null>;
+  at: Array<Spanne | null>;
+};
+
+export type ZeilenFeld = keyof ZeilenSpannen;
+
+/** Was eine Zelle zeigt und womit sie sortiert, filtert und vergleicht: exakt, Stufe (altes Spiel) oder Spanne. */
+export type WertSicht = { sort: number | null; text: string; von: number | null; bis: number | null; exakt: boolean };
 
 export type SpielerBasis = {
   gameState: GameState;
@@ -162,6 +185,8 @@ export type SpielerBasis = {
   mitGeld: boolean;
   mitTraining: boolean;
   zeitraum: "saison" | "alltime";
+  /** Potenzial-Spannen fremder Spieler sind teurer und werden nur für die Sätze mit Potenzial-Spalte gerechnet. */
+  mitPotenzial?: boolean;
 };
 
 const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -204,6 +229,23 @@ export function gehaltStufe(wert: number | null | undefined, stufe: NebelStufe):
 export function moralSortWert(moral: number | null, stufe: NebelStufe): number | null {
   if (!endlich(moral) || stufe === 0) return null;
   return stufe >= 2 ? moral : Math.floor(moral / 20) * 20;
+}
+
+/** DIE eine Stelle, an der eine Zelle der Liste gelesen wird (`ax`, `d`, `at` mit Index). */
+export function zeilenSicht(z: Pick<SpielerZeile, "spannen" | "stufe" | "ovr" | "staerke" | "potenzial" | "ax" | "d" | "at">, feld: ZeilenFeld, index = 0): WertSicht {
+  if (z.spannen) {
+    const s = feld === "ax" || feld === "d" || feld === "at" ? z.spannen[feld][index] : z.spannen[feld];
+    if (!s) return { sort: null, text: "?", von: null, bis: null, exakt: false };
+    return { sort: spanneMitte(s), text: spannenText(s), von: s.von, bis: s.bis, exakt: s.von === s.bis };
+  }
+  const wert = feld === "ov" ? z.ovr : feld === "st" ? z.staerke : feld === "pot" ? z.potenzial : z[feld][index];
+  if (!endlich(wert)) return { sort: null, text: "–", von: null, bis: null, exakt: true };
+  // Stärke und Potenzial stehen nur da, wenn sie exakt bekannt sind.
+  const stufe: NebelStufe = feld === "st" || feld === "pot" ? 2 : z.stufe;
+  const sicht = sichtbarerWert(wert, stufe);
+  if (stufe >= 2) return { sort: sicht.sortWert, text: sicht.text, von: wert, bis: wert, exakt: true };
+  const { von, bis } = nebelKorb(wert, stufe === 1 ? 5 : 10);
+  return { sort: sicht.sortWert, text: sicht.text, von, bis, exakt: false };
 }
 
 export function fuehrendeAchse(ax: ReadonlyArray<number | null>): number {
@@ -266,14 +308,29 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
     }
   };
 
+  const spannenSpiel = scoutSpannenAktivFuer(gameState);
   const zeilen = rows.map((row): SpielerZeile => {
     const { player, roster, team } = row;
     const eigen = Boolean(viewerTeamId && roster && roster.teamId === viewerTeamId);
     const stufe = stufeFuerBetrachter(gameState, viewerTeamId, player.id, eigen);
     const frei = roster == null;
-    const ax = [player.coreStats?.pow, player.coreStats?.spe, player.coreStats?.men, player.coreStats?.soc].map(zahl);
-    const d = disziplinen.map((disziplin) => zahl(player.disciplineRatings?.[disziplin.id]));
-    const at = ATTRIBUT_SPALTEN.map((a) => zahl((player.attributeSheetStats as Record<string, unknown> | undefined)?.[a.key]));
+    // Spannen-Spiel: ab hier stehen bei fremden Spielern nur noch die Mitten der Spannen in der Zeile (nichts Wahres zum Sortieren).
+    const sicht = scoutFremdSichtFuer(gameState, viewerTeamId, player);
+    const spannen: ZeilenSpannen | null = sicht
+      ? {
+          ov: sicht.staerke,
+          st: sicht.staerke,
+          pot: basis.mitPotenzial ? scoutFremdPotenzialFuer(gameState, viewerTeamId, player) : null,
+          ax: [sicht.achsen.pow, sicht.achsen.spe, sicht.achsen.men, sicht.achsen.soc].map((s) => s ?? null),
+          d: disziplinen.map((disziplin) => sicht.disziplinen[disziplin.id] ?? null),
+          at: ATTRIBUT_SPALTEN.map((a) => (sicht.attribute as Partial<Record<string, Spanne>>)[a.key] ?? null),
+        }
+      : null;
+    const mitte = (s: Spanne | null) => (s ? spanneMitte(s) : null);
+    const ax = spannen ? spannen.ax.map(mitte) : [player.coreStats?.pow, player.coreStats?.spe, player.coreStats?.men, player.coreStats?.soc].map(zahl);
+    const d = spannen ? spannen.d.map(mitte) : disziplinen.map((disziplin) => zahl(player.disciplineRatings?.[disziplin.id]));
+    const at = spannen ? spannen.at.map(mitte) : ATTRIBUT_SPALTEN.map((a) => zahl((player.attributeSheetStats as Record<string, unknown> | undefined)?.[a.key]));
+    const staerkeExakt = !spannen && stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.staerke ?? null) : null;
     const fm = baueFormMoralAnzeige(gameState, player.id);
     const mw = roster ? zahl(getRosterEntryDisplayMarketValue(roster, player)) : zahl(getPlayerDisplayMarketValue(player));
     const mwAnzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: !frei && !vkWeg });
@@ -307,7 +364,8 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       stufe,
       gemerkt: basis.gemerkteIds?.has(player.id) ?? false,
       hatFigur: getFigurSpriteForPlayer(player.id) != null,
-      ovr: zahl(row.playerOvr),
+      // Spannen-Spiel: „Gesamt“ ist die Stärke (wie in den Rängen), sonst stünden zwei Skalen in einer Spalte.
+      ovr: spannen ? mitte(spannen.ov) : spannenSpiel ? (potenzialAnzeigeFuer(gameState, player.id)?.staerke ?? null) : zahl(row.playerOvr),
       ax,
       d,
       at,
@@ -341,13 +399,14 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       ppJe10: pps != null && mw != null && mw > 0 && einsaetze > 0 ? (pps / mw) * 10 : null,
       werbewert: wb ? wb.werbewert : null,
       werbegeld: wb ? wb.werbegeld : null,
-      staerke: stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.staerke ?? null) : null,
-      potenzial: stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.potenzial ?? null) : null,
+      staerke: spannen ? mitte(spannen.st) : staerkeExakt,
+      potenzial: spannen ? mitte(spannen.pot) : stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.potenzial ?? null) : null,
       entwicklung: fortschritt ? fortschritt.nettoSumme : null,
       zielId,
       zielArt: zielId && vorliebenAktiv ? vorliebeArt(player, zielId, saisonId) : 0,
       vorlieben: vorl,
       vorliebenAktiv,
+      spannen,
       traitsPositiv: player.traitsPositive ?? [],
       traitsNegativ: player.traitsNegative ?? [],
     };
@@ -496,12 +555,17 @@ export function passtFilter(z: SpielerZeile, f: SpielerFilter, disziplinen: read
     if (!k || z.mw == null || !(z.mw >= k[0] && z.mw < k[1])) return false;
   }
   if (ohne !== "vt" && f.vertrag != null && vertragsKlasse(z.rest) !== f.vertrag) return false;
-  if (f.disziplin != null && f.eignungAb > 0 && !stufeAb(z.d[f.disziplin], z.stufe, f.eignungAb)) return false;
+  const erreicht = (feld: "d" | "at", index: number, ab: number) => {
+    if (!z.spannen) return stufeAb(z[feld][index], z.stufe, ab);
+    const sichtbar = zeilenSicht(z, feld, index).sort;
+    return sichtbar != null && sichtbar >= ab;
+  };
+  if (f.disziplin != null && f.eignungAb > 0 && !erreicht("d", f.disziplin, f.eignungAb)) return false;
   void disziplinen;
   for (const i of f.attribute) {
     const [key, ab] = ATTRIBUT_SCHWELLEN[i]!;
     const idx = ATTRIBUT_SPALTEN.findIndex((a) => a.key === key);
-    if (!stufeAb(z.at[idx], z.stufe, ab)) return false;
+    if (!erreicht("at", idx, ab)) return false;
   }
   for (const key of f.zustand) if (!passtZustand(z, key)) return false;
   return true;
@@ -513,6 +577,10 @@ export type StreuAchse = "pps" | "ppe" | "ov" | "eig";
 
 /** Hochachse eines Punktes: exakter Wert oder (verdeckt) die Stufe als von/bis. */
 export function streuHoehe(z: SpielerZeile, achse: StreuAchse, disziplin: number): { wert: number; von: number; bis: number; exakt: boolean } | null {
+  if (z.spannen && (achse === "ov" || achse === "eig")) {
+    const s = achse === "ov" ? zeilenSicht(z, "ov") : zeilenSicht(z, "d", disziplin);
+    return s.sort == null || s.von == null || s.bis == null ? null : { wert: s.sort, von: s.von, bis: s.bis, exakt: s.exakt };
+  }
   if (achse === "pps") return z.pps != null && z.eins > 0 ? { wert: z.pps, von: z.pps, bis: z.pps, exakt: true } : null;
   if (achse === "ppe") return z.ppe != null ? { wert: z.ppe, von: z.ppe, bis: z.ppe, exakt: true } : null;
   const roh = achse === "ov" ? z.ovr : z.d[disziplin];

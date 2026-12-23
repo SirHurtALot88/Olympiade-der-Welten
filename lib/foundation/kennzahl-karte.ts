@@ -33,10 +33,10 @@ export type KennzahlKarte = {
   fuss?: string;
 };
 
-export type KaderZeileRoh = Omit<KennzahlZeile, "text">;
+export type KaderZeileRoh = Omit<KennzahlZeile, "text"> & { text?: string };
 
 const de = (v: number, nk = 1) => v.toLocaleString("de-DE", { minimumFractionDigits: nk, maximumFractionDigits: nk });
-const zeilenMit = (zeilen: ReadonlyArray<KaderZeileRoh>, nk: number): KennzahlZeile[] => zeilen.map((z) => ({ ...z, text: z.wert != null ? de(z.wert, nk) : "?" }));
+const zeilenMit = (zeilen: ReadonlyArray<KaderZeileRoh>, nk: number): KennzahlZeile[] => zeilen.map((z) => ({ ...z, text: z.text ?? (z.wert != null ? de(z.wert, nk) : "?") }));
 
 export function kaderstaerkeKarte(input: {
   zeilen: ReadonlyArray<KaderZeileRoh>;
@@ -45,14 +45,18 @@ export function kaderstaerkeKarte(input: {
   feldName: string;
   /** Bewertungen noch nicht da: sagen statt falsche Zahlen zeigen. */
   laedt?: boolean;
+  /** Fremdes Team im Spannen-Spiel: je Spieler die Stärke-Spanne aus dem Scouting (`text`), Balken nach der Mitte. */
+  spannen?: boolean;
 }): KennzahlKarte {
   return {
-    titel: "Kaderstärke · Gesamtwert (OVR)",
+    titel: input.spannen ? "Kaderstärke · Stärke je Spieler" : "Kaderstärke · Gesamtwert (OVR)",
     summe: input.rang != null ? `Rang ${input.rang}.` : undefined,
     feld: input.feld,
     feldName: input.feldName,
     zeilen: zeilenMit(input.zeilen, 0),
-    fuss: input.laedt
+    fuss: input.spannen
+      ? "Die Kaderstärke selbst ist das Mittel der besten 6 je Disziplin; hier die Stärke je Spieler als Spanne aus deinem Scouting."
+      : input.laedt
       ? "Die Stärken werden geladen …"
       : "Die Kaderstärke selbst ist das Mittel der besten 6 je Disziplin; hier der Gesamtwert je Spieler.",
   };

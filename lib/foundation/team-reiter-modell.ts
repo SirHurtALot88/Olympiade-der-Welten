@@ -371,6 +371,8 @@ export type KdZeile = {
   portraitUrl: string | null;
   portraitInitials: string;
   ovr: number | null;
+  /** Fremder Spieler im Spannen-Spiel: Stärke-Spanne, `ovr` ist ihre Mitte. */
+  ovrText: string | null;
   /** OVR in der Liga (zweite Zahl, mit Sternchen); `null` ohne Ligatrennung. */
   ovrLiga: number | null;
   /** PP je Disziplin-Id; fehlt = nicht eingesetzt. */
@@ -487,8 +489,13 @@ export function baueKaderDisziplinen(
       className: p.className,
       portraitUrl: p.portraitUrl,
       portraitInitials: p.portraitInitials,
-      ovr: p.ovr,
-      ovrLiga: p.ovr != null ? (e.ovrSicht.liga.get(p.playerId) ?? null) : null,
+      // Dieselbe Sicht wie der Überblick (verdeckt = Spanne).
+      ...(() => {
+        const z = e.kader.find((k) => k.playerId === p.playerId);
+        return z?.ovrText
+          ? { ovr: z.ovr, ovrText: z.ovrText, ovrLiga: null }
+          : { ovr: p.ovr, ovrText: null, ovrLiga: p.ovr != null ? (e.ovrSicht.liga.get(p.playerId) ?? null) : null };
+      })(),
       pp,
       summe: r1(Object.values(pp).reduce((a, b) => a + b, 0)),
       fuehrt: [],

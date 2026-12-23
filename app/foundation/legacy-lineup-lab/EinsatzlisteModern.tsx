@@ -50,7 +50,7 @@ import { berechneDisziRang, berechneGegnerRaenge, type DisziRang, type GegnerRan
 import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
-import { schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
+import { minMaxText, schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
 import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
@@ -1449,7 +1449,7 @@ export default function EinsatzlisteModern(props: Props) {
           <PassendText as="b" mindest={0.6}>{g.spielerName ?? "Gegner ?"}</PassendText>
           <small className="elm-geist__pl">{rollenZeile(slot.key)}</small>
         </span>
-        <span className="elm-geist__sp bc-t">{g.spanne ? `${g.spanne.min}–${g.spanne.max}` : "–"}</span>
+        <span className="elm-geist__sp bc-t">{g.spanne ? minMaxText(g.spanne) : "–"}</span>
       </div>
     );
   };

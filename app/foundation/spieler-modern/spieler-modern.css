@@ -314,3 +314,6 @@
 .spm-tr .wk.spm-wk-gr { font-size: calc(1.2 * var(--spu)); min-width: 2.3em; }
 /* Vertragsende als Text statt Balken-Zählung (22.12.) */
 .spm-pips.spm-vt { align-items: center; gap: 0.35em; white-space: nowrap; }
+
+/* Scouting-Spannen: in schmalen Zellen stehen die beiden Grenzen untereinander. */
+.spm .spm-sp2 { display: flex; flex-direction: column; align-items: center; line-height: 1.02; font-size: 0.86em; }

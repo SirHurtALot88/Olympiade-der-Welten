@@ -30,6 +30,8 @@ export type LandkartenEintrag = LandkartenSpieler & {
   mw: number | null;
   verletzt: boolean;
   verletzungText?: string | null;
+  /** Fremder Spieler im Spannen-Spiel: Stärke-Spanne; `ovr` ist dann nur ihre Mitte (Lage im Bild). */
+  ovrText?: string | null;
 };
 
 const zahl = (v: number, stellen = 1) => v.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
@@ -70,6 +72,7 @@ export default function KaderLandkarte({
   const achsen = useMemo(() => landkartenAchsen(gesetzt), [gesetzt]);
   const gehaltMax = useMemo(() => Math.max(0, ...gesetzt.map((s) => s.gehalt ?? 0)), [gesetzt]);
   const eintragVon = useMemo(() => new Map(spieler.map((s) => [s.id, s] as const)), [spieler]);
+  const verdeckt = spieler.some((s) => s.ovrText != null);
 
   const layout = useMemo(() => {
     if (!mass) return null;
@@ -121,7 +124,7 @@ export default function KaderLandkarte({
 
       <div className="kl-raum">
         <div className="kl-yTitel">
-          OVR in {feldName} (100 = Bester der Liga)
+          {verdeckt ? "Stärke (Mitte deiner Scouting-Spanne)" : `OVR in ${feldName} (100 = Bester der Liga)`}
         </div>
         <div className="kl-yMarken" aria-hidden>
           {layout
@@ -148,7 +151,7 @@ export default function KaderLandkarte({
               ))}
               {schnittOvr != null ? (
                 <div className="kl-schnitt" style={{ top: layout.yVon(schnittOvr) }} aria-hidden>
-                  <span className="bc-t">Kader-Schnitt {zahl(schnittOvr, 0)}</span>
+                  <span className="bc-t">{verdeckt ? "Kader-Mitte" : `Kader-Schnitt ${zahl(schnittOvr, 0)}`}</span>
                 </div>
               ) : null}
               {layout.kreise.map((k) => {
@@ -175,7 +178,7 @@ export default function KaderLandkarte({
                           }
                           onClick={() => onOpen(k.id)}
                           data-testid={`kader-landkarte-spieler-${k.id}`}
-                          aria-label={`${s.name}, Alter ${s.alter}, OVR ${s.ovr != null ? Math.round(s.ovr) : "–"}${eigenesTeam && s.gehalt != null ? `, Gehalt ${zahl(s.gehalt)} C` : ""}. Profil öffnen`}
+                          aria-label={`${s.name}, Alter ${s.alter}, ${s.ovrText != null ? `Stärke ${s.ovrText}` : `OVR ${s.ovr != null ? Math.round(s.ovr) : "–"}`}${eigenesTeam && s.gehalt != null ? `, Gehalt ${zahl(s.gehalt)} C` : ""}. Profil öffnen`}
                         >
                           {eigenesTeam && s.gehalt != null ? <span className="bc-t">{zahl(s.gehalt)}</span> : null}
                         </button>
@@ -223,8 +226,8 @@ function LandkartenHover({ s, eigenesTeam }: { s: LandkartenEintrag; eigenesTeam
       <div className="kl-hk">
         <span>Alter</span>
         <strong className="bc-t">{s.alter != null ? `${s.alter} Jahre` : "–"}</strong>
-        <span>OVR Liga</span>
-        <strong className="bc-t">{s.ovr != null ? zahl(s.ovr, 0) : "–"}</strong>
+        <span>{s.ovrText != null ? "Stärke" : "OVR Liga"}</span>
+        <strong className="bc-t">{s.ovrText ?? (s.ovr != null ? zahl(s.ovr, 0) : "–")}</strong>
         <span>Gehalt</span>
         <strong className="bc-t">{eigenesTeam && s.gehalt != null ? `${zahl(s.gehalt, 2)} C je Saison` : "verdeckt"}</strong>
         <span>Vertrag</span>

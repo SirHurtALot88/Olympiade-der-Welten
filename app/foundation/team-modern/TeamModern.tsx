@@ -11,6 +11,10 @@ import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { scoutFremdSichtFuer, spannenText } from "@/lib/scouting/scout-fremd";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
+import type { ScoutListenSicht } from "@/lib/scouting/scout-sicht";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
@@ -213,10 +217,17 @@ type KartenSpieler = {
   stufe: NebelStufe;
   /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt. */
   alter: number | null;
+  /** Spannen-Spiel, fremder Spieler: Spannen aus dem Scouting (wie im Profil); `ovr` ist dann die Mitte der Stärke-Spanne. */
+  sicht: ScoutListenSicht | null;
+  /** Gezeigte Spanne statt der Zahl in `ovr`; `null` = exakt. */
+  ovrText: string | null;
 };
+
+const ovrAnzeige = (s: Pick<KartenSpieler, "ovr" | "ovrText">) => s.ovrText ?? (s.ovr != null ? de(s.ovr, 0) : "—");
 
 const RANGCHIP_KUERZEL: Record<string, string> = {
   OVR: "OVR = Gesamtwert des Spielers",
+  "Stärke": "Stärke aus deinem Scouting (Spanne)",
   PP: "PP = Leistungspunkte (PPs) der Saison",
   MVS: "MVS = Marktwert-Score",
 };
@@ -284,6 +295,18 @@ export default function TeamModern(props: TeamModernProps) {
     [gameState, viewerTeamId, eigenesTeam, props.meinTeamId],
   );
 
+  // Spannen-Spiel: fremde Spieler nur als Spanne. Ohne eigenes Team (`null`) ist alles fremd, das eigene Team bleibt exakt.
+  const sichtVon = useMemo(() => {
+    const voll = new Map(gameState.players.map((p) => [p.id, p] as const));
+    return (playerId: string): ScoutListenSicht | null => {
+      const mein = props.meinTeamId !== undefined ? props.meinTeamId : viewerTeamId;
+      const player = voll.get(playerId);
+      return !player || (!mein && eigenesTeam) ? null : scoutFremdSichtFuer(gameState, mein, player);
+    };
+  }, [gameState, viewerTeamId, eigenesTeam, props.meinTeamId]);
+
+  const spanneVon = useMemo(() => (playerId: string, disziplinId: string) => sichtVon(playerId)?.disziplinen[disziplinId] ?? null, [sichtVon]);
+
   /* Rangmaschine einmal fuer Liga und alle 32 (Kaderstaerke = Mittel der besten 6, dieselbe Quelle wie Ranks). */
   const geordneteDisziplinen = useMemo(() => buildOrderedFoundationDisciplines(gameState.disciplines), [gameState.disciplines]);
   const rangLiga = useMemo(
@@ -315,7 +338,7 @@ export default function TeamModern(props: TeamModernProps) {
 
   /* ---- Karten-Daten: alles aus den vorhandenen Rechenstellen (gezeigt = gebucht) ---- */
   const spieler = useMemo<KartenSpieler[]>(() => {
-    return rows.map((row, i) => {
+    const liste = rows.map((row, i): KartenSpieler => {
       const { entry, player } = row;
       const bewertung = props.playerRatingsById?.get(player.id);
       const ovrRang = row.ovrRank ?? bewertung?.ovrRank ?? resolveLeagueRankFromPool(row.playerOvr, props.leaguePlayerHeatPools.ovr);
@@ -328,16 +351,19 @@ export default function TeamModern(props: TeamModernProps) {
       const stufe = stufeVon(player.id);
       const fm = stufe >= 2 ? baueFormMoralAnzeige(gameState, player.id) : null;
       const fatigue = typeof player.fatigue === "number" && Number.isFinite(player.fatigue) ? player.fatigue : null;
+      const sicht = sichtVon(player.id);
       return {
         id: player.id,
         row,
         rang: i + 1,
         name: player.name,
-        tier: getPlayerStarTier(ovrRang),
-        ovr: row.playerOvr,
+        tier: sicht ? null : getPlayerStarTier(ovrRang),
+        sicht,
+        ovr: sicht ? (sicht.staerke ? spanneMitte(sicht.staerke) : null) : row.playerOvr,
+        ovrText: sicht ? (sicht.staerke ? spannenText(sicht.staerke) : "?") : null,
         pps: row.playerPps,
         mvs: row.playerMvs,
-        ovrRang,
+        ovrRang: sicht ? null : ovrRang,
         ppsRang,
         mvsRang,
         mw,
@@ -356,14 +382,21 @@ export default function TeamModern(props: TeamModernProps) {
         alter: alterVonSpieler(gameState, player.id),
       };
     });
+    // Verdeckt: die Reihenfolge (und damit „#“ und Gleichstände) darf nur aus Sichtbarem kommen, nie aus dem wahren OVR.
+    if (!liste.some((s) => s.sicht)) return liste;
+    return liste
+      .sort((a, b) => (b.ovr ?? -1) - (a.ovr ?? -1) || (b.pps ?? -1) - (a.pps ?? -1) || a.name.localeCompare(b.name, "de"))
+      .map((s, i) => ({ ...s, rang: i + 1 }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, props.playerRatingsById, props.leaguePlayerHeatPools, sellMap, eigenesTeam, verletzt, stufeVon, gameState]);
+  }, [rows, props.playerRatingsById, props.leaguePlayerHeatPools, sellMap, eigenesTeam, verletzt, stufeVon, sichtVon, gameState]);
+  const verdeckt = spieler.some((s) => s.sicht);
+  const wertName = verdeckt ? "Stärke" : "OVR";
 
   /* Vergleichsfelder „Liga“ (Farbkonzept): die besten sechs je Kader der eigenen Liga, nie ein fest verdrahtetes Team. */
   const spielerVonId = useMemo(() => new Map(gameState.players.map((p) => [p.id, p] as const)), [gameState.players]);
   const ligaFeldOvr = useMemo(
-    () => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => props.playerRatingsById?.get(id)?.ovrNormalized),
-    [gameState, selectedTeam.teamId, props.playerRatingsById],
+    () => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => (verdeckt ? potenzialAnzeigeFuer(gameState, id)?.staerke : props.playerRatingsById?.get(id)?.ovrNormalized)),
+    [gameState, selectedTeam.teamId, props.playerRatingsById, verdeckt],
   );
   const ligaFeldMw = useMemo(
     () => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => spielerVonId.get(id)?.marktwertAnzeige?.von ?? props.playerRatingsById?.get(id)?.marketValue),
@@ -397,6 +430,7 @@ export default function TeamModern(props: TeamModernProps) {
         className: s.row.player.className ?? null,
         alter: s.alter,
         ovr: s.ovr,
+        ovrText: s.ovrText,
         gehalt: s.gehalt,
         vertragBis: s.vertragBis,
         mw: s.mw,
@@ -411,10 +445,15 @@ export default function TeamModern(props: TeamModernProps) {
   // Kader-Lage fuer die freie Kachel (nur Anzeige, gleiche Quelle wie die Karten: `rest`, `verletzt`, `ovr`).
   const kaderLage = useMemo(() => {
     const ovrs = spieler.map((x) => x.ovr).filter((x): x is number => typeof x === "number");
+    const mittel = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+    const spannen = spieler.flatMap((x) => (x.sicht?.staerke ? [x.sicht.staerke] : []));
+    const von = mittel(spannen.map((x) => x.von));
+    const bis = mittel(spannen.map((x) => x.bis));
     return {
       laufenAus: spieler.filter((x) => x.rest <= 1).length,
       verletzt: spieler.filter((x) => x.verletzt).length,
-      ovr: ovrs.length ? ovrs.reduce((a, b) => a + b, 0) / ovrs.length : null,
+      // Verdeckt: Schnitt als Spanne (Schnitt der Unter- und Obergrenzen), aus Einzelwerten nicht zurückzurechnen.
+      ovrText: von != null && bis != null ? spannenText({ von: Math.round(von), bis: Math.round(bis) }) : ovrs.length ? String(Math.round(mittel(ovrs)!)) : "—",
     };
   }, [spieler]);
 
@@ -520,7 +559,8 @@ export default function TeamModern(props: TeamModernProps) {
     const portrait = props.getPlayerPortraitModel(player);
     const farbe = klassenKartenfarbe(player.className);
     const achseNr = farbe ? ({ POW: 0, SPE: 1, MEN: 2, SOC: 3 } as Record<string, number>)[farbe.achse] ?? 0 : 0;
-    const werte = (["pow", "spe", "men", "soc"] as const).map((k) => achsenWert(player, k));
+    const achsSpannen = s.sicht ? (["pow", "spe", "men", "soc"] as const).map((k) => s.sicht!.attributAchsen[k]) : null;
+    const werte = achsSpannen ? achsSpannen.map((x) => (x ? spanneMitte(x) : null)) : (["pow", "spe", "men", "soc"] as const).map((k) => achsenWert(player, k));
     const hoch = werte.reduce<number>((best, v, idx) => ((v ?? -1) > (werte[best] ?? -1) ? idx : best), 0);
     const achsPp = buildAxisPpsFromRating(props.playerRatingsById?.get(player.id));
     const achsPpWerte = [achsPp?.pow, achsPp?.spe, achsPp?.men, achsPp?.soc];
@@ -623,11 +663,11 @@ export default function TeamModern(props: TeamModernProps) {
             </h3>
             <div className="tsm-k3">
               <RangChip
-                label="OVR"
-                text={s.ovr != null ? de(s.ovr, 0) : "—"}
+                label={wertName}
+                text={ovrAnzeige(s)}
                 rang={s.ovrRang}
                 tier={getPlayerStarTier(s.ovrRang)}
-                wert={<WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={s.ovr != null ? de(s.ovr, 0) : "—"} />}
+                wert={<WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={ovrAnzeige(s)} ohneHover={!!s.sicht} />}
               />
               <RangChip label="PP" text={formatPpKarte(s.pps)} rang={s.pps != null ? s.ppsRang : null} tier={getPlayerStarTier(s.ppsRang)} />
               <RangChip label="MVS" text={formatMvsKarte(s.mvs)} rang={mvsAlsGuete(s.mvs) != null ? s.mvsRang : null} tier={mvsAlsGuete(s.mvs) != null ? getPlayerStarTier(s.mvsRang) : null} />
@@ -645,7 +685,8 @@ export default function TeamModern(props: TeamModernProps) {
                     skala="liga"
                     feld={ligaFeldAchsen[a]}
                     feldName={feldName}
-                    text={formatAchsenWert(werte[a])}
+                    text={achsSpannen ? (achsSpannen[a] ? spannenText(achsSpannen[a]!) : "?") : formatAchsenWert(werte[a])}
+                    ohneHover={!!achsSpannen}
                     tip={achsPpWerte[a] != null ? `${k} · Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : k}
                   />
                   <em className="bc-t">{achsPpWerte[a] != null ? `${de(achsPpWerte[a] as number)} PP` : "—"}</em>
@@ -736,12 +777,18 @@ export default function TeamModern(props: TeamModernProps) {
 
   /* ---- Hover-Karten der Kacheln fremder Teams: dieselben Bausteine wie in Zeile 1 (`lib/foundation/kennzahl-karte.ts`). ---- */
   const kartenZeilen = (wert: (s: KartenSpieler) => number | null) => spieler.map((s) => ({ id: s.id, name: s.name, wert: wert(s), verletzt: s.verletzt, verletztText: s.verletztText }));
-  const staerkeKarte = kaderstaerkeKarte({ zeilen: kartenZeilen((s) => s.ovr), rang: meinLiga?.totalRank, feld: ligaFeldOvr, feldName });
+  const staerkeKarte = kaderstaerkeKarte({
+    zeilen: kartenZeilen((s) => s.ovr).map((z) => (verdeckt ? { ...z, text: spieler.find((s) => s.id === z.id)?.ovrText ?? undefined } : z)),
+    rang: meinLiga?.totalRank,
+    feld: ligaFeldOvr,
+    feldName,
+    spannen: verdeckt,
+  });
   const wertKarte = marktwertKarte({ zeilen: kartenZeilen((s) => s.mw), summe: mwSumme, feld: ligaFeldMw, feldName });
   const gehaltKarte = eigenesTeam ? gehaltsKarte({ zeilen: kartenZeilen((s) => s.gehalt), summe: gehaltSumme, feldName }) : GEHALT_IM_NEBEL;
 
   const sortChips: Array<{ key: keyof typeof spalten; text: string; titel: string }> = [
-    { key: "ovr", text: "OVR", titel: "Gesamtwert" },
+    { key: "ovr", text: wertName, titel: verdeckt ? "Stärke (Spanne aus deinem Scouting), sortiert nach der Mitte" : "Gesamtwert" },
     { key: "pp", text: "PP Saison", titel: "Player Points der Saison" },
     { key: "mvs", text: "MVS", titel: "Marktwert-Score" },
     { key: "mw", text: vkWeg ? "MW" : "MW · VK", titel: vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert" },
@@ -1004,8 +1051,8 @@ export default function TeamModern(props: TeamModernProps) {
                           </>
                         )}
                         <div>
-                          <dt>OVR Schnitt</dt>
-                          <dd className="bc-t">{kaderLage.ovr != null ? Math.round(kaderLage.ovr) : "—"}</dd>
+                          <dt>{wertName} Schnitt</dt>
+                          <dd className="bc-t">{kaderLage.ovrText}</dd>
                         </div>
                       </dl>
                       {eigenesTeam && props.onOpenMarkt ? (
@@ -1020,7 +1067,7 @@ export default function TeamModern(props: TeamModernProps) {
                   <span
                     className="tsm-legende"
                     tabIndex={0}
-                    title={`Rahmen = Liga-Rang nach OVR: Bronze Top 50, Silber Top 25, Gold Top 10 (Holo), Diamant Top 3 (Holo).${eigenesTeam && !vkWeg ? " MW = aktueller Verkaufspreis, in Klammern VK − MW: grün über, rot unter Marktwert." : ""}`}
+                    title={verdeckt ? "Stärke und POW bis SOC sind Spannen aus deinem Scouting; „#“ ordnet nach der Mitte." : `Rahmen = Liga-Rang nach OVR: Bronze Top 50, Silber Top 25, Gold Top 10 (Holo), Diamant Top 3 (Holo).${eigenesTeam && !vkWeg ? " MW = aktueller Verkaufspreis, in Klammern VK − MW: grün über, rot unter Marktwert." : ""}`}
                   >
                     Legende
                   </span>
@@ -1050,6 +1097,7 @@ export default function TeamModern(props: TeamModernProps) {
                 eigenesTeam={eigenesTeam}
                 vkWeg={vkWeg}
                 forderungen={forderungen}
+                wertName={wertName}
                 ligaFeldOvr={ligaFeldOvr}
                 feldName={feldName}
                 onOpen={(s) => void props.openPlayerDrawerById(s.id, s.row.entry.id)}
@@ -1068,6 +1116,7 @@ export default function TeamModern(props: TeamModernProps) {
             rangLiga={rangLiga}
             rangAlle={rangAlle}
             stufeVon={stufeVon}
+            spanneVon={spanneVon}
             portraitVon={(playerId) => {
               const r = rows.find((x) => x.player.id === playerId);
               return r ? props.getPlayerPortraitModel(r.player) : null;
@@ -1315,6 +1364,7 @@ function ListenAnsicht({
   kopf,
   eigenesTeam,
   forderungen,
+  wertName,
   ligaFeldOvr,
   feldName,
   onOpen,
@@ -1326,6 +1376,8 @@ function ListenAnsicht({
   onTransferliste?: (playerId: string) => void;
   vkWeg: boolean;
   forderungen: ReadonlyMap<string, ForderungsAnzeige[]>;
+  /** „OVR“ bzw. „Stärke“ (fremde Spieler im Spannen-Spiel). */
+  wertName: string;
   ligaFeldOvr: ReadonlyArray<number>;
   feldName: string;
   spieler: KartenSpieler[];
@@ -1353,7 +1405,7 @@ function ListenAnsicht({
           <tr>
             <th className="l">#</th>
             {sp("name", "Spieler", "Name", true)}
-            {sp("ovr", "OVR", "Gesamtwert")}
+            {sp("ovr", wertName, wertName === "OVR" ? "Gesamtwert" : "Stärke als Spanne aus deinem Scouting")}
             {mitAlter ? sp("alter", "Alter", "Alter in Jahren (alte zuerst)") : null}
             {sp("pp", "PP", "Player Points der Saison")}
             {sp("mvs", "MVS", "Marktwert-Score")}
@@ -1371,7 +1423,7 @@ function ListenAnsicht({
                 <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} /></small>
               </td>
               <td className="bc-t">
-                <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={s.ovr != null ? de(s.ovr, 0) : "—"} />
+                <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={ovrAnzeige(s)} ohneHover={!!s.sicht} />
               </td>
               {mitAlter ? <td className="bc-t" data-testid="team-liste-alter">{s.alter ?? "—"}</td> : null}
               <td className="bc-t">{formatPpKarte(s.pps)}</td>

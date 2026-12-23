@@ -10,6 +10,7 @@ import { figurPoseUrl, getFigurSpriteBySlug } from "@/lib/data/figurenSprites";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { LadeSchritt, VorraumTeam } from "@/lib/foundation/battle-arena/arena-vorraum";
 import { punkteSchema } from "@/lib/foundation/battle-arena/arena-vorraum";
+import { spannenText } from "@/lib/scouting/scout-fremd";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
@@ -872,9 +873,9 @@ function SpielerZelle({
       <Figur zelle={zelle} blick={blick} team={team} verletzt={zelle.verletzt} />
       <div className="wert">
         <small>Eignung</small>
-        <b className="t">{zelle.eignung ?? "–"}</b>
+        <b className="t">{zelle.eignungSpanne ? spannenText(zelle.eignungSpanne) : zelle.eignung ?? "–"}</b>
         <u title={zelle.slotBonus != null && zelle.roh != null ? `roh ${Math.round(zelle.roh)} ${bonusText(zelle.slotBonus)} Slot-Bonus` : undefined}>
-          {zelle.slotBonus != null ? `im Slot · ${bonusText(zelle.slotBonus)}` : "im Slot"}
+          {zelle.eignungSpanne ? "Spanne" : zelle.slotBonus != null ? `im Slot · ${bonusText(zelle.slotBonus)}` : "im Slot"}
         </u>
         {zelle.aufschluesselung ? (
           <button

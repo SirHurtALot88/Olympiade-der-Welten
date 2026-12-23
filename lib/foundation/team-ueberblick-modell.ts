@@ -17,7 +17,10 @@ import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-t
 import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline-rank-engine";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import type { OvrSicht } from "@/lib/foundation/ovr-sicht";
-import { achseDerDisziplin, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { scoutFremdSichtFuer, spannenText } from "@/lib/scouting/scout-fremd";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
+import { achseDerDisziplin, ligaFeldJeKader, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
 import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { baueTransferChronik, chronikArt, saisonNr } from "@/lib/foundation/transfer-chronik";
@@ -43,6 +46,8 @@ export type UeberblickKaderZeile = {
   portraitUrl: string | null;
   portraitInitials: string;
   ovr: number | null;
+  /** Fremder Spieler im Spannen-Spiel: Stärke-Spanne; `ovr` ist dann nur ihre Mitte (Reihenfolge, Farbe). */
+  ovrText: string | null;
   /** OVR in der Liga des Teams (zweite Zahl, mit Sternchen); `null` ohne Ligatrennung. */
   ovrLiga: number | null;
   pps: number | null;
@@ -91,6 +96,10 @@ export type UeberblickDisziplinStaerke = {
 };
 
 export type TeamUeberblickModell = {
+  /** Fremde Spieler nur als Spanne (Spannen-Spiel): dann heißt die Spalte „Stärke“. */
+  verdeckt: boolean;
+  /** Vergleichsfeld für die Farbe der Stärke-Mitte; leer, wenn nichts verdeckt ist. */
+  staerkeFeld: number[];
   teamId: string;
   teamName: string;
   ligaName: string | null;
@@ -180,13 +189,26 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const disziplinName = new Map(eingabe.disziplinen.map((d) => [d.id, d.name] as const));
 
+  // Spannen-Spiel: fremde Spieler nur als Spanne (dieselbe wie im Profil), Reihenfolge nach der Mitte.
+  const sichtVon = (playerId: string) => {
+    const spieler = spielerVon.get(playerId);
+    return spieler ? scoutFremdSichtFuer(gameState, meinTeamId, spieler) : null;
+  };
+
   const disziplinenVon = (playerId: string): UeberblickDisziplin[] => {
     const spieler = spielerVon.get(playerId);
     if (!spieler) return [];
     const stufe = stufeVon(playerId);
     const liste: UeberblickDisziplin[] = [];
+    const spannen = sichtVon(playerId)?.disziplinen;
     for (const [id, wert] of Object.entries(spieler.disciplineRatings ?? {})) {
       if (!endlich(wert)) continue;
+      const d = spannen?.[id];
+      if (spannen && !d) continue;
+      if (d) {
+        liste.push({ id, name: disziplinName.get(id) ?? id, text: spannenText(d), sortWert: spanneMitte(d) });
+        continue;
+      }
       const sicht = sichtbarerWert(wert, stufe);
       liste.push({ id, name: disziplinName.get(id) ?? id, text: sicht.text, sortWert: sicht.sortWert });
     }
@@ -194,7 +216,15 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
   };
 
   const jetzt = saisonNr(gameState.season?.id);
-  const nachOvr = [...data.players].sort((a, b) => (b.ovr ?? -1) - (a.ovr ?? -1) || a.name.localeCompare(b.name, "de"));
+  const staerkeVon = new Map(data.players.map((p) => [p.playerId, sichtVon(p.playerId)] as const));
+  const verdeckt = [...staerkeVon.values()].some((x) => x != null);
+  const ovrVon = (p: (typeof data.players)[number]) => {
+    const sicht = staerkeVon.get(p.playerId);
+    return !sicht ? p.ovr : sicht.staerke ? spanneMitte(sicht.staerke) : null;
+  };
+  const nachOvr = [...data.players].sort(
+    (a, b) => (ovrVon(b) ?? -1) - (ovrVon(a) ?? -1) || (verdeckt ? (b.pps ?? -1) - (a.pps ?? -1) : 0) || a.name.localeCompare(b.name, "de"),
+  );
   const beste6 = new Set(nachOvr.slice(0, 6).map((p) => p.playerId));
 
   const kader: UeberblickKaderZeile[] = nachOvr.map((p) => {
@@ -209,8 +239,9 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       race: p.race,
       portraitUrl: p.portraitUrl,
       portraitInitials: p.portraitInitials,
-      ovr: p.ovr,
-      ovrLiga: p.ovr != null ? (eingabe.ovrSicht.liga.get(p.playerId) ?? null) : null,
+      ovr: ovrVon(p),
+      ovrText: staerkeVon.get(p.playerId) ? (staerkeVon.get(p.playerId)!.staerke ? spannenText(staerkeVon.get(p.playerId)!.staerke!) : "?") : null,
+      ovrLiga: !staerkeVon.get(p.playerId) && p.ovr != null ? (eingabe.ovrSicht.liga.get(p.playerId) ?? null) : null,
       pps: p.pps,
       mvs: p.mvs,
       staerkste: dz[0] ?? null,
@@ -312,6 +343,9 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
     kaderwertRang,
     ligaTeams: ligaZeilen.length,
     ovrSicht: eingabe.ovrSicht,
+    verdeckt,
+    // Farbe verdeckter Spieler: die Mitte gegen das Stärke-Feld der Liga (beste sechs je Kader).
+    staerkeFeld: verdeckt ? ligaFeldJeKader(gameState, teamId, (id) => potenzialAnzeigeFuer(gameState, id)?.staerke) : [],
     ligaGroesse,
     gehalt: {
       exakt: Boolean(gehalt?.exakt),
