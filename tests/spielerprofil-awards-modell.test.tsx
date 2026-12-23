@@ -210,7 +210,7 @@ describe("Ansichts-Modell des Reiters", () => {
 
 describe("Reiter", () => {
   const data = { playerId: "a", name: "Spieler a", gender: "f", teamName: "Team Eins", race: "Human", className: null, portraitUrl: null } as unknown as PlayerDetailDrawerData;
-  const profil = { alter: 25, gameState: null } as unknown as SpielerprofilModell;
+  const profil = { alter: 25, gameState: null, verletzung: { verletzt: false, genesend: false, text: null } } as unknown as SpielerprofilModell;
 
   it("rendert Tabelle, Im Rennen, Vitrine und Rekorde", () => {
     const html = renderToStaticMarkup(<TabAchievements data={data} modell={profil} vorgabe={baue("a")} />);

@@ -10,7 +10,6 @@ import { GEHALTS_LUECKE_WORT } from "@/lib/contracts/gehalts-lage";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
 import { darfFreigegebenWerden, freigabeMoralPunkte, gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
-import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import type { AngebotKlauseln, GameState } from "@/lib/data/olyDataTypes";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -26,7 +25,6 @@ import {
   vertragsZeit,
 } from "@/lib/foundation/spielerprofil-vertrag-modell";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
-import { verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
@@ -47,6 +45,7 @@ import { pronomen } from "@/lib/text/pronomen";
 
 import { geld, marktwertGeld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { verlaengernStand } from "./verlaengern-stand";
 import { VerhandlungsFenster } from "./VerhandlungsFenster";
 import { VorvertragKasten } from "./VorvertragKasten";
 import { Fahrplan, Legende } from "./vertrag/Fahrplan";
@@ -503,17 +502,7 @@ function MitVertrag({
 
   const wege: Aktion[] = [];
   if (eigen) {
-    const sperr = verlaengernSperrText(gameState, eintrag);
-    const status = verlaengernStatus({
-      restSaisons: eintrag.contractLength,
-      darfVerwalten: aktionen.darfHandeln,
-      aktionenFrei: true,
-      inSaisonOffen: true,
-      beschaeftigt: false,
-      phasenHinweis: aktionen.grundGesperrt,
-      sperrText: sperr,
-    });
-    const verlaengernGeht = aktionen.darfHandeln && status.aktiv && !frei && !zugesagt;
+    const { geht: verlaengernGeht, kurz: verlaengernGrund, status } = verlaengernStand(gameState, eintrag, aktionen, data.morale?.contractIntent);
     wege.push({
       id: "verlaengern",
       knopf: "Verlängern",
@@ -521,7 +510,7 @@ function MitVertrag({
       gesperrt: !verlaengernGeht,
       marke: verlaengernGeht
         ? { art: "gut", text: "geht jetzt" }
-        : { art: "zu", text: frei ? "freigegeben" : !zeit.letztesJahr ? `ab Saison ${zeit.endSaison ?? "–"}` : sperr === "erst am Saisonende möglich" ? "am Saisonende" : "geht nicht" },
+        : { art: "zu", text: verlaengernGrund ?? "geht nicht" },
       gross: marktueblich != null ? c(marktueblich) : "–",
       grossText: `fordert ${pr.er} je Saison`,
       fakten: [

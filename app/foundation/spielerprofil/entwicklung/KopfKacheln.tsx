@@ -15,6 +15,7 @@ import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { Tipp, de, pfeil, ton, type TippZeile } from "./bausteine";
 import type { EntwicklungsModell } from "./entwicklung-modell";
 import { useStaerkeSeitStart } from "./use-staerke-seit-start";
+import { KlubName } from "../gemeinsam/KlubName";
 
 const AUSBLICK: Record<string, string> = {
   breakout: "Durchbruch",
@@ -58,7 +59,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
           <h3>{data.name}</h3>
           <p>
             <ClassColorChip className={data.className} />
-            {[data.race, data.teamName ?? "Vertragslos", modell.alter != null ? `${modell.alter} J.` : null].filter(Boolean).join(" · ")}
+            {data.race ? `${data.race} · ` : null}<KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />{modell.alter != null ? ` · ${modell.alter} J.` : null}
           </p>
           <p>
             {form?.formVerfuegbar ? (
@@ -100,18 +101,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
           text={r ? "Wie viel aus Training und Einsätzen hängen bleibt." : eigen ? "Das Lerntempo zählt erst in neuen Spielen." : "Das Lerntempo eines fremden Spielers kennt nur sein Klub."}
         />
         <div className="ew-kachel is-training" data-testid="spielerprofil-training">
-          <span className="ew-gk">
-            Training
-            {eigen && training.row ? (
-              <select className="ew-klasse" value={training.row.trainingClass} disabled={training.readOnly} aria-label="Trainingsklasse" title="Trainingsklasse" onChange={(e) => training.onSetClass?.(data.playerId, e.target.value)}>
-                {training.classOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-          </span>
+          <span className="ew-gk">Training</span>
           {eigen && training.row ? (
             <span className="ew-kachel__w">
               <Tipp titel="Trainingsziel" zeilen={trainingZeilen} text={ew.trainingGrund} className="ew-ziel">

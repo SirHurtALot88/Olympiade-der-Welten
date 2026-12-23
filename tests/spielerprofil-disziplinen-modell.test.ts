@@ -157,7 +157,7 @@ describe("Disziplinen-Modell: Scouting-Nebel", () => {
   const raenge = berechneSpielerRaenge(zustand(61), "ich", NETZ_DISZIPLIN_IDS as string[]);
   const ansicht = (m: ReturnType<typeof baueDisziplinenModell>) => ({
     zeilen: m.zeilen,
-    ecken: m.ecken.map((e) => ({ ...e, feldAbsolut: undefined })),
+    ecken: m.ecken.map((e) => ({ ...e, feldLiga: undefined })),
     zusammen: { ...fasseZusammen(m), beste: fasseZusammen(m).beste?.id },
     kader: m.kaderListe,
   });
@@ -309,7 +309,7 @@ describe("Disziplinen-Modell: Scouting-Spannen eines fremden Spielers", () => {
 
   it("der wahre Wert ändert nichts an der Ansicht", () => {
     const anders = baueDisziplinenModell(spannenEingabe(78));
-    const ansicht = (m: typeof modell) => ({ zeilen: m.zeilen, ecken: m.ecken.map((e) => ({ ...e, feldAbsolut: undefined })), zusammen: fasseZusammen(m).oeWert });
+    const ansicht = (m: typeof modell) => ({ zeilen: m.zeilen, ecken: m.ecken.map((e) => ({ ...e, feldLiga: undefined })), zusammen: fasseZusammen(m).oeWert });
     expect(ansicht(anders)).toEqual(ansicht(modell));
   });
 });

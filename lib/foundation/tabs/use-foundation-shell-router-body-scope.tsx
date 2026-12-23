@@ -14165,6 +14165,7 @@ export function useFoundationShellRouterBodyScope({
     setPlayerTeamFilter,
     setPlayerTrainingClass,
     setPlayerTrainingMode,
+    setPlayerTrainingsZiele,
     setScoutingCenterTab,
     setSeasonOverviewSeasonId,
     setSeasonStandingsMode,

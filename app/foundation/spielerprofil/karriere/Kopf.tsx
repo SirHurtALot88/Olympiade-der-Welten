@@ -14,6 +14,7 @@ import type { KarriereDaten } from "@/lib/foundation/spielerprofil-karriere-type
 import { awardEintraege, laufbahnPlatzEintraege, teilText, verletzungsEintraege } from "./SaisonTabelle";
 import type { SichtZeile } from "./sicht";
 import { de, DiszZeichen, Liste, Nix, Tipp } from "./teile";
+import { KlubName } from "../gemeinsam/KlubName";
 
 function Kachel({ titel, inhalt, children, testId }: { titel: string; inhalt: ReactNode; children: ReactNode; testId: string }) {
   return (
@@ -79,7 +80,7 @@ export function KarriereKopf({ data, daten, zeilen, alter }: { data: PlayerDetai
               </span>
             ) : null}
             <PassendText as="span" mindest={0.75} className="kr-passt">
-              {[data.race, data.teamName ?? "vertragslos", alter != null ? `${alter} J.` : null].filter(Boolean).join(" · ")}
+              {data.race ? `${data.race} · ` : null}<KlubName teamId={data.teamId} name={data.teamName ?? "vertragslos"} />{alter != null ? ` · ${alter} J.` : null}
             </PassendText>
           </p>
         </div>

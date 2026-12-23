@@ -96,7 +96,7 @@ export function KaderTafel({ ktx, zeile }: { ktx: HoverKontext; zeile: Disziplin
   const liste = ktx.modell.kaderListe?.(zeile.id) ?? null;
   const rolle = useRef<HTMLDivElement>(null);
   const plaetze = zeile.plaetze ?? 0;
-  const feld = ktx.modell.feldAbsolut.get(zeile.id);
+  const feld = ktx.modell.feldLiga.get(zeile.id);
   // Die eigene Zeile bleibt sichtbar, auch wenn sie weit unten steht.
   useEffect(() => {
     const huelle = rolle.current;
