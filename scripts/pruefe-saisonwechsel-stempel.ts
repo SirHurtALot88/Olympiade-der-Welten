@@ -178,6 +178,7 @@ import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
+import { mvsSkalaFuer } from "@/lib/resolve/mvs-skala";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { kiOhneTauschFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { wechselGehaltFuer } from "@/lib/resolve/wechsel-gehalt";
@@ -192,6 +193,7 @@ import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
 import { kiKraefteFuer } from "@/lib/resolve/ki-kraefte";
 import { wachstumsBremseFuer } from "@/lib/resolve/wachstums-bremse";
 import { trainingsHaerteFuer } from "@/lib/resolve/trainings-haerte";
+import { wachstumsFormelFuer } from "@/lib/resolve/wachstums-formel";
 import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
 import { mindestkaderAusnahmeFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { ersatzDeckelFuer } from "@/lib/resolve/ersatz-deckel";
@@ -417,6 +419,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
+    z("mvsSkala", "mvsSkala", mvsSkalaFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
     z("kiFehlkauf", "kiFehlkauf", kiFehlkaufFuer(gs, md)),
     z("kiOhneTausch", "kiOhneTausch", kiOhneTauschFuer(gs, md)),
@@ -432,6 +435,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiKraefte", "kiKraefte", kiKraefteFuer(gs, md)),
     z("wachstumsBremse", "wachstumsBremse", wachstumsBremseFuer(gs, md)),
     z("trainingsHaerte", "trainingsHaerte", trainingsHaerteFuer(gs, md)),
+    z("wachstumsFormel", "wachstumsFormel", wachstumsFormelFuer(gs, md)),
     z("kaderSymmetrie", "kaderSymmetrie", kaderSymmetrieFuer(gs, md)),
     z("mindestkaderAusnahme", "mindestkaderAusnahme", mindestkaderAusnahmeFuer(gs, md)),
     z("ersatzDeckel", "ersatzDeckel", ersatzDeckelFuer(gs, md)),

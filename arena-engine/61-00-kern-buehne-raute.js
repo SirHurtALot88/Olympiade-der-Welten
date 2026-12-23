@@ -167,7 +167,8 @@
   // u.vx/u.vy; damit sie die gewaehlte nimmt, bekommt sie fuer diesen einen Aufruf eine passende Stellvertreter-Geschwindigkeit
   // (kleiner als die Gehschwelle, wenn die Figur steht) und die echte wird im finally zurueckgesetzt. Nichts davon liest die
   // Simulation, das Zeichnen laeuft ausserhalb ihres Schritts.
-  function kernFigurZeichnen(kr,u,x,y){
+  // `feldspiel` (22.12., Feld-Iso 61-30): an zeichneSprite durchgereicht, damit Baukasten-Figuren ihre Sportkleidung behalten.
+  function kernFigurZeichnen(kr,u,x,y,feldspiel){
     const r=kernBlickWahl(kr,u);
     const vx0=u.vx, vy0=u.vy;
     const geht=Math.abs(vx0||0)+Math.abs(vy0||0)>=3, sp=geht?12:2.9;
@@ -176,7 +177,7 @@
     ctx.save();
     try{
       ctx.translate(x,y+kr.koerperHoch); ctx.scale(kr.fig,kr.fig);
-      zeichneSprite(ctx,u,0,-kr.koerperHoch);
+      zeichneSprite(ctx,u,0,-kr.koerperHoch,feldspiel);
     }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
   }
 

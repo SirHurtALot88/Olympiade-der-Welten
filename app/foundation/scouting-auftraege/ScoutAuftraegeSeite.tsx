@@ -54,6 +54,7 @@ import "@/app/foundation/scouting-modern/scouting-modern.css";
 import "./scouting-auftraege.css";
 import { AlterWorteChips } from "@/app/foundation/spielerprofil/AlterWorte";
 import { alterHinweis } from "@/lib/alter/alter-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type ScoutAuftraegeSeiteProps = {
   gameState: GameState;
@@ -122,15 +123,15 @@ function Wert({ z }: { z: ScoutFundZeile["ziele"][number] }) {
 
 export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   const { gameState, teamId, teamName, kannSchreiben, onAendern, onOpenMarket, onOpenPlayer, onOpenFacilities } = props;
-  const [ansicht, setAnsicht] = useState<"funde" | "formular">("funde");
-  const [gewaehlterAuftrag, setGewaehlterAuftrag] = useState<string | null>(null);
-  const [gewaehlterFund, setGewaehlterFund] = useState<string | null>(null);
+  const [ansicht, setAnsicht] = useSeitenStand<"funde" | "formular">("auftraege:ansicht", "funde");
+  const [gewaehlterAuftrag, setGewaehlterAuftrag] = useSeitenStand<string | null>("auftraege:auftrag", null);
+  const [gewaehlterFund, setGewaehlterFund] = useSeitenStand<string | null>("auftraege:fund", null);
   const [aendereId, setAendereId] = useState<string | null>(null);
   const [entwurf, setEntwurf] = useState<ScoutEntwurf | null>(null);
   const [beendeFrage, setBeendeFrage] = useState<string | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
-  const [sortKey, setSortKey] = useState<SortKey>("note");
-  const [sortAuf, setSortAuf] = useState(false);
+  const [sortKey, setSortKey] = useSeitenStand<SortKey>("auftraege:sortKey", "note");
+  const [sortAuf, setSortAuf] = useSeitenStand("auftraege:sortAuf", false);
 
   const modell = useMemo(() => (teamId ? baueScoutAuftraegeAnsicht(gameState, teamId) : null), [gameState, teamId]);
   // Farbe nach der EIGENEN LIGA (Chris, 18.12.): blau = gehört zu den Topstars der Liga, in der du spielst (Spieler in den Kadern deiner Liga). Farbkonzept: sieben Stufen über `stufeFuer`.

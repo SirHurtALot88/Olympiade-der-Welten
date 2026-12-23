@@ -260,6 +260,16 @@ Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert als
 
 Neue Spiele behalten die Attribute aus der Datenbank; auf 1 bis 100 gestreckt wird nur die angezeigte Stärke. Die Streckung der Attribute selbst (Chris, 21.12.) gibt es nur noch mit `OLY_ATTRIBUT_SKALA=gestreckt` (Stempel `attributSkala`); schon gestreckt angelegte Spiele bleiben so. Alles Weitere: `docs/regeln/attribut-skala.md`.
 
+## MVS über beide Ligen (Chris, 22.12.)
+
+Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, also Liga 1 und 2 … Das heißt, es sind viel mehr Spieler drin.“ und „mach wirklich von Platz 1 mit 20 Punkten erstmal stärker abfallen und dann abflachen, so eine Kurve draus, dass man endet bei Platz 50 mit 0,5.“
+
+- **Punkte je Disziplin** nach Saisonrang (Summe der PP in der Disziplin, alle Klubs beider Ligen, keine Auslandsklubs): `20 × 40^(−(Rang−1)/49)` für Rang 1 bis 50, nicht gerundet (1: 20, 2: 18,5, 3: 17,2, 5: 14,8, 10: 10,2, 25: 3,3, 50: 0,5). Dazu wie bisher 30 % Aufschlag in den fünf Clutch-Disziplinen, Vielseitigkeit 1/3/5 ab 5/7/9 Disziplinen und 0,5 je Disziplin mit Punkten.
+- **Nur neue Spiele** (Stempel `seasonState.mvsSkala`, `lib/resolve/mvs-skala.ts`); Rückweg `OLY_MVS_SKALA=alt`.
+- **Ein MVS überall:** OVR, Ränge und alle Formeln rechnen mit dem neuen MVS. Formeln, die einen Betrag brauchen (Training, Gehaltsgerade, KI-Zuschläge, Kapitäns-Führungswert), lesen ihn über `mvsBetrag`: derselbe Wert mal `MVS_BETRAG_FAKTOR` 0,49, also in der alten Höhe und neuen Reihenfolge. Neue Formeln, die den Betrag lesen, nehmen `mvsBetrag`.
+- **Feste Rang-Grenzen** (Verlängern Top 40/80, Verkaufsschutz Top 10) wachsen mit der Teamzahl (Bezug 32, `mvsRangGrenzeFuer`): bei 40 Klubs 50/100/13.
+- **Platz-Zähler** (für alle Spielstände, reine Anzeige): je Disziplin und Saison `siege`, `silber`, `bronze`, `top10`, `top25`, `top50` aus den Spieltagsplätzen (`player-discipline-laufbahn.ts`, im Saison-Schnappschuss). Die Stufen enthalten die besseren Plätze. Saisons von vor dem 22.12. kennen nur Siege, Podien und Top 10.
+
 ## Platz und Medaillen folgen der echten Leistung (22.12.)
 
 Fund beim Bau der Leistungsseite: in Arena-Disziplinen kam `rankInDiscipline` (daraus Medaillen, Top 10/25/50, Tages-MVP) aus der

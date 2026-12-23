@@ -33,6 +33,7 @@ import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 import { de } from "../transfermarkt-modern/tm-format";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TeamProfileClientProps = {
   data: TeamDetailDrawerData;
@@ -89,7 +90,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
   }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, playerRatingsById]);
 
   // Reiter des fremden Teams; Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange ihr Reiter offen ist.
-  const [reiter, setReiter] = useState<TeamProfilReiterId>("ueberblick");
+  const [reiter, setReiter] = useSeitenStand<TeamProfilReiterId>("teamprofil:reiter", "ueberblick");
   const reiterEingabe = useMemo(
     () =>
       gs && ueberblick
