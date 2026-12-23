@@ -11,6 +11,7 @@
  */
 
 import { buildIdentityAxisWeights, computeThemeFit } from "@/lib/ai/organic-squad/team-passung";
+import { gemerkt, gemerktJe, merkerAktiv } from "@/lib/foundation/rechen-merker";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
@@ -174,12 +175,23 @@ const SALARY_CEILING_V2_ENABLED = process.env.OLY_SALARY_CEILING_V2 === "1";
 const RESERVE_SALARY_FACTOR = 0.35;
 
 /** Sum the team's current roster salaries (same salary source as toOrganicPlayerView). */
+/** Spieler nach Kennung (der erste gewinnt, wie bei `find`); im Abschluss je Spielerliste einmal gebaut. */
+function spielerNachKennung(players: readonly Player[]): (playerId: string) => Player | undefined {
+  if (!merkerAktiv()) return (playerId) => players.find((candidate) => candidate.id === playerId);
+  const karte = gemerkt("spieler-nach-kennung", players, () => {
+    const neu = new Map<string, Player>();
+    for (const player of players) if (!neu.has(player.id)) neu.set(player.id, player);
+    return neu;
+  });
+  return (playerId) => karte.get(playerId);
+}
+
 function resolveRosterSalaryTotal(gameState: GameState, teamId: string): number {
   let total = 0;
-  const players = gameState.players ?? [];
+  const spieler = spielerNachKennung(gameState.players ?? []);
   for (const entry of gameState.rosters ?? []) {
     if (entry.teamId !== teamId) continue;
-    const player = players.find((candidate) => candidate.id === entry.playerId);
+    const player = spieler(entry.playerId);
     if (player) total += Math.max(0, entry.salary ?? grundGehaltFuer(gameState, player) ?? 0);
   }
   return total;
@@ -189,11 +201,16 @@ function resolveRosterSalaryTotal(gameState: GameState, teamId: string): number 
  *  by the MARQUEE league-input builder below to count each team's existing Superstar-tier holdings — a
  *  live gameState lookup, unlike the current-team startingSquad view already built in the caller. */
 function resolveRosterMarketValues(gameState: GameState, teamId: string): number[] {
+  // Die Superstar-Lizenz fragt je Planrahmen alle Teams: im Abschluss je Stand und Team einmal.
+  return gemerktJe("kader-marktwerte", gameState, teamId, () => rechneKaderMarktwerte(gameState, teamId));
+}
+
+function rechneKaderMarktwerte(gameState: GameState, teamId: string): number[] {
   const values: number[] = [];
-  const players = gameState.players ?? [];
+  const spieler = spielerNachKennung(gameState.players ?? []);
   for (const entry of gameState.rosters ?? []) {
     if (entry.teamId !== teamId) continue;
-    const player = players.find((candidate) => candidate.id === entry.playerId);
+    const player = spieler(entry.playerId);
     if (player) values.push(preisWertFuer(gameState, player));
   }
   return values;
@@ -322,6 +339,12 @@ export type OrganicDraftPlanInput = {
    * den Story-Zusatz der Team-Geschichte trotzdem.
    */
   marktModus?: boolean;
+  /**
+   * MERKLISTE: nur Kandidaten, die das Team zahlen kann (Marktwert hoechstens Kasse und freier Abloese-Topf), werden bewertet. Fuer alle anderen entfallen
+   * Scouting-Sicht und Team-Passung (der teuerste Teil); Preis und Gehalt bleiben, weil Preisklassen und Marquee-Preis den ganzen Markt lesen.
+   * Nur setzen, wenn der Aufrufer die uebrigen Kandidaten nie mit `buyUtility` bewertet.
+   */
+  nurBezahlbareBewerten?: boolean;
   /**
    * Liga-Draft im Einzelschritt (lib/draft/liga-draft-ki.ts): die Superstar-Lizenz wird EINMAL zu Draft-Beginn
    * vergeben und dann festgehalten. Sonst würde sie mit jedem Pick neu ausgewürfelt (die Lizenzrechnung liest Kasse und
@@ -588,21 +611,27 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   const wissen = imStartdraft && kiSicht?.kraft && kiScoutZielAktivFuer(input.gameState) ? kiSicht.sicherheitJeSpieler : null;
   const risiko = wissen ? resolveGmBias(input.gameState, input.team.teamId).riskTolerance : undefined;
   const bekanntNutzen = wissen ? (playerId: string) => kiBekanntNutzen(wissen.get(playerId) ?? 0, risiko) : null;
+  // Stufe 3 (hart): der Vorstand gibt nur `nochFrei` zum Ausgeben (Ablosen + Jahresgehaelter) frei; das Geld bleibt auf dem Konto.
+  const vorstand = berechneVorstandBudgetStand(input.gameState, input.team.teamId);
+  const feeCap = vorstand.gedeckelt ? vorstand.investition.freiAbloese ?? vorstand.investition.frei : undefined;
+  const bezahlbarBis = input.nurBezahlbareBewerten ? Math.min(ctx.cash, feeCap ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
   const candidates = input.candidates
     .map((player) => {
+      // Zu teuer (s. `nurBezahlbareBewerten`): dieselbe Sicht-Form, aber ohne Scouting-Sicht und Team-Passung.
+      const teuer = input.nurBezahlbareBewerten === true && (marktwertSicht ? marktwertSicht(player) : preisWertFuer(input.gameState, player)) > bezahlbarBis;
       const view = toOrganicPlayerView(
         player,
-        themeFitMitStory(player),
+        teuer ? undefined : themeFitMitStory(player),
         undefined,
         undefined,
         input.gameState,
-        kiSicht,
+        teuer ? null : kiSicht,
       );
       const abschlag = selbstAbschlag?.get(player.id);
       const geschaetzt = marktwertSicht ? { ...view, marketValue: marktwertSicht(player), ...(klubWissen ? { reservePreis: view.marketValue } : {}) } : view;
       const mitAbschlag = abschlag != null && abschlag < 1 ? { ...geschaetzt, salary: geschaetzt.salary * abschlag } : geschaetzt;
       const bekannt = bekanntNutzen ? { ...mitAbschlag, bekanntBonus: bekanntNutzen(player.id) } : mitAbschlag;
-      const mitBekannt = mitKern
+      const mitBekannt = mitKern && !teuer
         ? { ...bekannt, kernPlus: kernPlus(input.team.teamId, player, view.themeFit, kernBild), signaturWert: signaturWert(input.team.teamId, player, kernBild) }
         : bekannt;
       if (!handgeldHinweis) return mitBekannt;
@@ -627,15 +656,12 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   }
   // Chris 18.11. (Zwei-Budget-Entscheid): in Saison 1 ist die Draft-Ruecklage um 50 % geringer, ab Saison 2 gilt sie voll.
   const ruecklageRoh = (ruecklageDebug?.ruecklage ?? 0) * (istSaisonEins(input.gameState) ? SAISON_EINS_RUECKLAGE_FAKTOR : 1);
-  // Stufe 3 (hart): der Vorstand gibt nur `nochFrei` zum Ausgeben (Ablosen + Jahresgehaelter) frei; das Geld bleibt auf dem Konto.
-  const vorstand = berechneVorstandBudgetStand(input.gameState, input.team.teamId);
   // Ab Saison 2 steckt die Ruecklage schon im Transfertopf des Vorstands (Kasse - Ruecklage - Gehaltspuffer); die KI haelt sie nicht
   // ein zweites Mal als eigenen Puffer (Messung 18.11.: doppelt gezaehlt kostete -6 % Kaderstaerke).
   // KI_GELD_NUTZEN: die Ruecklage richtet sich nach dem GM-Charakter; steckt sie schon im Transfertopf (gedeckelt), nicht noch einmal als Puffer.
   const gmRuecklage = kiGeldRuecklage(input.gameState, input.team.teamId);
   const ruecklage = vorstand.gedeckelt ? 0 : gmRuecklage ?? ruecklageRoh;
   const kaufRahmenFuerPlan = kaufRahmen(input.gameState, input.team.teamId);
-  const feeCap = vorstand.gedeckelt ? vorstand.investition.freiAbloese ?? vorstand.investition.frei : undefined;
   const salaryCap = vorstand.gedeckelt ? vorstand.gehalt.frei : undefined;
   const planCash = ctx.cash;
   // Budget-Gespraech (23.11.): kein eigener Saison-1-Puffer mehr (`spielraumS1`). Steht die Quote ab Saison 1 im Topf, gibt der Topf

@@ -59,7 +59,7 @@ export function scoutStufeAusWissen(prozent: number): number {
 
 export type Spanne = { von: number; bis: number; exakt: boolean };
 
-/** FNV-Zustand nach `text`, fortsetzbar: `mischeFnv(fnvWeiter(fnvWeiter(FNV_START, a), b))` ist `fnv(a + b)`. */
+/** FNV-Zustand nach `text`, fortsetzbar: `fnvWeiter(fnvWeiter(FNV_START, a), b)` ist derselbe Zustand wie `fnvWeiter(FNV_START, a + b)`. */
 function fnvWeiter(hash: number, text: string): number {
   for (let i = 0; i < text.length; i += 1) {
     hash ^= text.charCodeAt(i);
@@ -78,8 +78,6 @@ function mischeFnv(hash: number): number {
   hash ^= hash >>> 16;
   return (hash >>> 0) / 4294967296;
 }
-
-const fnv = (text: string): number => mischeFnv(fnvWeiter(FNV_START, text));
 
 /**
  * Wie oft ein Wert die Lage-Neigung seines Spielers übernimmt statt eine eigene zu ziehen. Jede Spanne bleibt für sich gleichverteilt; weil die
@@ -190,7 +188,12 @@ export function spannenBreite(art: keyof typeof SCOUT_SPANNEN, anteil: number): 
  * `scout-kraft.ts`) steht vorn, der Rest in fester Zufallsreihenfolge.
  */
 export function aufdeckReihenfolge(playerId: string, saat = "", folge: readonly PlayerGeneratorAttributeKey[] = []): PlayerGeneratorAttributeKey[] {
-  const reihe = [...playerGeneratorAttributeKeys].sort((a, b) => fnv(`${saat}|${playerId}|${a}|aufdecken`) - fnv(`${saat}|${playerId}|${b}|aufdecken`));
+  // Je Attribut nur einmal hashen (Kopf des Schlüssels einmal je Spieler): im Vergleich selbst gehasht war es ein Hauptposten im Abschluss.
+  const kopf = fnvWeiter(FNV_START, `${saat}|${playerId}|`);
+  const reihe = playerGeneratorAttributeKeys
+    .map((attribut) => ({ attribut, los: mischeFnv(fnvWeiter(fnvWeiter(kopf, attribut), "|aufdecken")) }))
+    .sort((a, b) => a.los - b.los)
+    .map((zeile) => zeile.attribut);
   if (folge.length === 0) return reihe;
   const vorn = [...new Set(folge)];
   return [...vorn, ...reihe.filter((a) => !vorn.includes(a))];
@@ -253,6 +256,8 @@ export type SpielerSpannenEingabe = {
   achsen?: Partial<Record<SpannenAchse, { wert: number | null | undefined; disziplinIds: readonly string[] }>>;
   /** Die zweite Lesart derselben Achsen: Schnitt ihrer drei Attribute (Profil, Attribute-Kasten) und welche Attribute das sind. */
   attributAchsen?: Partial<Record<SpannenAchse, { wert: number | null | undefined; attribute: readonly PlayerGeneratorAttributeKey[] }>>;
+  /** Die Gesamt-Spanne (`ovr`) weglassen, wenn der Aufrufer sie nicht liest (KI-Sicht); dann ist sie `null`. */
+  ohneOvr?: boolean;
 };
 
 export type SpielerSpannen = {
@@ -285,7 +290,9 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
     return anteil;
   };
   const disziplinen: Record<string, Spanne> = {};
-  for (const [disziplinId, wert] of Object.entries(eingabe.disziplinen)) {
+  // `for…in` statt `Object.entries`: läuft im Abschluss je Team über den ganzen Markt, gleiche Reihenfolge ohne die Zwischenliste.
+  for (const disziplinId in eingabe.disziplinen) {
+    const wert = eingabe.disziplinen[disziplinId];
     if (endlich(wert)) disziplinen[disziplinId] = spanneMitSchluessel(wert, spannenBreite("eignung", anteilVon(disziplinId)), spieler, disziplinId);
   }
   const gesamtAnteil = ohneWissen ? 1 : anteilAus(wissen, GLEICHE_GEWICHTE);
@@ -310,7 +317,7 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
     attributAchsen[achse] = spanneMitSchluessel(angabe.wert, breite, spieler, `attribut-achse:${achse}`);
   }
   // Gesamt-Eignung (Draft-Brett, OVR): eigene Spanne um den wahren Schnitt. Der Schnitt der Spannen-Mitten verriete ihn fast genau.
-  const ids = Object.keys(disziplinen);
+  const ids = eingabe.ohneOvr ? [] : Object.keys(disziplinen);
   const ovr = ids.length
     ? spanneMitSchluessel(
         ids.reduce((s, id) => s + (eingabe.disziplinen[id] as number), 0) / ids.length,
