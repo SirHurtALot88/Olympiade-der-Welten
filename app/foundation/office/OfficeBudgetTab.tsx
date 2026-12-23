@@ -204,7 +204,7 @@ function Vereinbarung({
   const umschichtInv = -um.aktuell * um.verhaeltnis;
   const invRest = inv.gesamt - (Math.max(0, h.anfangskasse - rueckhalt) * stand.wirksamerAnteil + umschichtInv);
   const gehBasis = h.tragbaresGehalt * geh.quote;
-  const gehRest = geh.gesamt - (gehBasis + h.gehaltSonder + stand.kaderpflicht.zuschlagGehalt + um.aktuell);
+  const gehRest = geh.gesamt - (gehBasis + h.gehaltSonder + stand.kaderpflicht.zuschlagGehalt + um.aktuell + (geh.ausKasse?.zuschlag ?? 0));
   // Mehr ausgegeben als der Topf heute hergibt: sagen, woraus die Ausgaben bestehen (gemeldet 23.12., Rechnung unverändert).
   const gebaeudeKosten = (gameState.seasonState.facilityEvents ?? [])
     .filter((e) => e.seasonId === gameState.season.id && e.teamId === teamId && !e.ausUeberschuss && Number.isFinite(e.cost))
@@ -235,6 +235,9 @@ function Vereinbarung({
     ...(h.gehaltSonder > 0.004 ? [{ key: "sonder", l: "Sondergeld aus dem Gespräch", w: `+${C(h.gehaltSonder, 1)}` }] : []),
     ...(stand.kaderpflicht.zuschlagGehalt > 0.004
       ? [{ key: "kader", l: "Plätze für den Kader zum Marktpreis", w: `+${C(stand.kaderpflicht.zuschlagGehalt, 1)}`, tip: "Schrumpft mit jedem Spieler, den du holst." }]
+      : []),
+    ...(geh.ausKasse
+      ? [{ key: "auskasse", l: "Aus der Kasse, nur diese Saison", w: `+${C(geh.ausKasse.zuschlag, 1)}`, tip: `Bis zur Hälfte von ${C(geh.ausKasse.zuschlagBasis, 1)}. Übrig heute ${C(geh.ausKasse.uebrig, 1)}: Kasse ${C(geh.ausKasse.kasse, 1)} minus Rücklage ${C(geh.ausKasse.ruecklage, 1)} minus verplant ${C(geh.ausKasse.verplant, 1)}.` }]
       : []),
     { key: "um", l: "Umschichten zwischen den Töpfen", w: `${vzf(um.aktuell)} C` },
     ...(Math.abs(gehRest) > 0.05 ? [{ key: "rest", l: "Verkäufe und Sonderregeln", w: `${vzf(gehRest)} C` }] : []),
