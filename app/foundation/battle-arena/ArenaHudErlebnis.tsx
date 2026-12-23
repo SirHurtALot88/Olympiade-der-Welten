@@ -63,7 +63,7 @@ import {
   normiereHudSkala,
 } from "@/lib/foundation/battle-arena/arena-hud-skala";
 import { getTeamControlSettings, getTeamOwner } from "@/lib/foundation/team-control-settings";
-import { baueLiveSpieltag, baueLiveTabelle } from "@/lib/foundation/battle-arena/arena-overlay-live";
+import { baueLiveSpieltag, baueLiveTabelle, gruppenPunkteFuerPlatz } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import type { ArenaWiedergabe } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 import { arenaErwartungsQuantile, arenaPpsRolle, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 import { arenaKernAktivFuer } from "@/lib/resolve/arena-kern";
@@ -286,10 +286,17 @@ function zeitText(sek: number): string {
   return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
 }
 
+/** Erste Wörter, die allein keinen Namen ergeben (Generalprobe 23.12.: „The D“ stand als „The“ da): dann bleibt der ganze Name. */
+const NAMENS_VORSATZ = new Set(["The", "Der", "Die", "Das", "Sir", "Lady", "Lord", "Prince", "Princess", "King", "Queen", "Captain", "Dr.", "Mr.", "Miss", "El", "La"]);
+const vorname = (name: string) => {
+  const erstes = name.split(" ")[0]!;
+  return NAMENS_VORSATZ.has(erstes) ? name : erstes;
+};
+
 /** Kurzname für die engen Rating-Karten: Vorname; bei gleichem Vornamen im Team Vorname plus Anfangsbuchstabe. Der volle Name steht im Tooltip. */
 function kurzName(name: string, team: string[]): string {
   const teile = name.trim().split(/\s+/);
-  if (teile.length < 2) return name;
+  if (teile.length < 2 || NAMENS_VORSATZ.has(teile[0]!)) return name;
   const gleich = team.filter((n) => n.trim().split(/\s+/)[0] === teile[0]).length > 1;
   return gleich ? `${teile[0]} ${teile[teile.length - 1].charAt(0)}.` : teile[0];
 }
@@ -1480,9 +1487,9 @@ export default function ArenaHudErlebnis({
             <div key={r.r} className={`pip ${kl}`} title={titel}>
               <small>{kopf}</small>
               <Por src={pa?.portrait ?? null} name={r.heim ?? "–"} />
-              <span className="n">{(r.heim ?? "–").split(" ")[0]}</span>
+              <span className="n">{vorname(r.heim ?? "–")}</span>
               <span className="st t">{r.gunst ? `${r.gunst[0]} : ${r.gunst[1]}` : "– : –"}</span>
-              <span className="n r">{(r.gast ?? "–").split(" ")[0]}</span>
+              <span className="n r">{vorname(r.gast ?? "–")}</span>
               <Por src={pb?.portrait ?? null} name={r.gast ?? "–"} />
             </div>
           );
@@ -1503,9 +1510,9 @@ export default function ArenaHudErlebnis({
             <div key={d.brett} className={`pip ${kl}`} title={[`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`, d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : null].filter(Boolean).join(" · ")}>
               <small>{d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
-              <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
+              <span className="n">{vorname(d.a.join(" & "))}</span>
               <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
-              <span className="n r">{d.b.join(" & ").split(" ")[0]}</span>
+              <span className="n r">{vorname(d.b.join(" & "))}</span>
               <Por src={pb?.portrait ?? null} name={pb?.n ?? d.b[0]} />
             </div>
           );
@@ -1524,9 +1531,9 @@ export default function ArenaHudErlebnis({
             <div key={i} className={`pip ${stand.done ? kl : "live"}`} title={`${d.a} gegen ${d.b}${stand.chassis === "bahn" ? " · Platzpunkte: je weiter vorn im Ziel, desto mehr. Die höhere Zahl gewinnt das Duell." : ""}`}>
               <small>{stand.done ? (kl === "h" ? `${heim?.shortCode ?? ""} gewinnt` : kl === "g" ? `${gast?.shortCode ?? ""} gewinnt` : "remis") : `Platz ${i + 1}`}</small>
               <Por src={x?.portrait ?? null} name={d.a} />
-              <span className="n">{d.a.split(" ")[0]}</span>
+              <span className="n">{vorname(d.a)}</span>
               <span className="st t">{duellStandText({ status: "live", stand: d.stand, punkte: d.punkte }, " : ")}</span>
-              <span className="n r">{d.b.split(" ")[0]}</span>
+              <span className="n r">{vorname(d.b)}</span>
               <Por src={y?.portrait ?? null} name={d.b} />
             </div>
           );
@@ -1553,7 +1560,7 @@ export default function ArenaHudErlebnis({
                 {/* Beschriftung nur, wo der Abschnitt breit genug ist; kleine Abschnitte tragen nur das Tooltip (sonst kappt overflow:hidden den Text) */}
                 {Math.max(0, x.impact) / (sum || 1) >= 0.08 ? (
                   <span>
-                    {x.n.split(" ")[0]} <em>{Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} %</em>
+                    {vorname(x.n)} <em>{Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} %</em>
                   </span>
                 ) : null}
               </i>
@@ -1849,7 +1856,7 @@ export default function ArenaHudErlebnis({
             <div className="tm g">
               <div>
                 <b>{stand.staffelGross ? "Platz in der Liga" : "Platz in der Gruppe"}</b>
-                <small>{stand.staffelGross ? (stand.staffelGross.punkteLeiter.length ? `${grossPunkte(stand.staffelGross.punkteLeiter[0])} bis ${grossPunkte(stand.staffelGross.punkteLeiter[stand.staffelGross.punkteLeiter.length - 1])} Ligapunkte` : "Runde " + stand.staffelGross.runde + " von " + stand.staffelGross.runden) : "2 · 1 · 0 · 0 Ligapunkte"}</small>
+                <small>{stand.staffelGross ? (stand.staffelGross.punkteLeiter.length ? `${grossPunkte(stand.staffelGross.punkteLeiter[0])} bis ${grossPunkte(stand.staffelGross.punkteLeiter[stand.staffelGross.punkteLeiter.length - 1])} Ligapunkte` : "Runde " + stand.staffelGross.runde + " von " + stand.staffelGross.runden) : `${[1, 2, 3, 4].map((platz) => gruppenPunkteFuerPlatz(platz, kontext?.siegPunkte ?? 2)).join(" · ")} Ligapunkte`}</small>
               </div>
             </div>
           </div>

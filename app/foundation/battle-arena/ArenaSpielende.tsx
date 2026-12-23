@@ -278,9 +278,14 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
   // ---- Ergebnisband
   let bandOben: ReactNode;
   if (istPod) {
+    // GROSSE STAFFEL (Generalprobe 23.12.): 20 Kacheln liefen übereinander und oben aus dem Bild. Im Kopf stehen Platz 1 bis 3
+    // und das eigene Team (sonst Platz 4); das ganze Feld steht im Blatt und in der Tabelle darunter.
+    const eigeneZeile = podZeilen.find((t) => t.teamId && t.teamId === p.ownTeamId);
+    const kopfZeilen =
+      podZeilen.length <= 4 ? podZeilen : eigeneZeile && !podZeilen.slice(0, 4).includes(eigeneZeile) ? [...podZeilen.slice(0, 3), eigeneZeile] : podZeilen.slice(0, 4);
     bandOben = (
       <div className="rng">
-        {podZeilen.map((t) => {
+        {kopfZeilen.map((t) => {
           const farbe = t.farbe ? ({ "--tf": t.farbe } as CSSProperties) : undefined;
           return (
             <div key={t.seite} className={`rf ${t.farbe ? "" : ["heim", "gast", "drei", "vier"][t.seite] ?? "heim"} ${t.teamId && t.teamId === p.ownTeamId ? "ich2" : ""}`} style={farbe} data-testid="arena-spielende-rangfeld">
@@ -292,7 +297,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
               </div>
               <div className="z">
                 <b>{t.anzeige || "–"}</b>
-                <small>{t.punkte != null ? `${t.punkte > 0 ? "+" : ""}${t.punkte} Pkt` : ""}</small>
+                <small>{t.punkte != null ? `${t.punkte > 0 ? "+" : ""}${t.punkte.toLocaleString("de-DE")} Pkt` : ""}</small>
               </div>
             </div>
           );
@@ -434,7 +439,7 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
       <section className="pan" data-testid="arena-spielende-leistung" data-art="slot">
         <div className="pk">
           <h2>Spielerleistung</h2>
-          <small>{p.istPod ? "Vierergruppe · Klick auf eine Spalte sortiert" : "Wertungstabelle des Spiels"}</small>
+          <small>{p.istPod ? `${(p.podTeams?.length ?? 4) > 4 ? `Alle ${p.podTeams!.length} Teams` : "Vierergruppe"} · Klick auf eine Spalte sortiert` : "Wertungstabelle des Spiels"}</small>
         </div>
         <div className="slot">{p.leistungSlot}</div>
       </section>

@@ -875,7 +875,7 @@ function LeistungGruppe({
         ))}
         <LeistungMutatorChips details={details} />
         <span className="x" />
-        <small>Vierergruppe · Platz 1 bis 4 · {mitPp ? "PP live = Hochrechnung der Buchung, ± zum Mittel aller Läufer" : "Kennzahlen aus der Wertungstabelle des Spiels"}</small>
+        <small>{reihe.length > 4 ? `Alle ${reihe.length} Teams` : "Vierergruppe · Platz 1 bis 4"} · {mitPp ? "PP live = Hochrechnung der Buchung, ± zum Mittel aller Läufer" : "Kennzahlen aus der Wertungstabelle des Spiels"}</small>
       </div>
       {zeilen.length ? (
         <div className="ohe-lei-t">
