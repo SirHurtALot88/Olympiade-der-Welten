@@ -65,6 +65,8 @@ function transfer(gs: GameState, art: "buy" | "sell", teamId: string, playerId: 
         source: art === "sell" ? "ai_organic_squad_sell" : "ai_preseason_market_buy",
         fee: 1,
         salary: 1,
+        marketValue: 1,
+        remainingContractLength: 1,
         happenedAt: new Date().toISOString(),
       },
     ],
