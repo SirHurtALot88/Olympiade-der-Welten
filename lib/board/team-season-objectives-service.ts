@@ -1,4 +1,5 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
+import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { ereignisVertrauenPunkte } from "@/lib/ereignisse/buch";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
@@ -389,7 +390,7 @@ function buildSalaryPressureObjective(input: {
     // Malus nur, wenn das Ziel wirklich verfehlt ist — vor der Abrechnung nur bei gedecktem Konto
     // ausgeschlossen, denn ein Minus bleibt ein Minus.
     penaltyCash: status === "failed" ? 4 : undefined,
-    boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.4 : status === "at_risk" ? -0.15 : 0,
+    boardConfidenceDelta: status === "completed" ? ZIEL_VERTRAUEN["finance-salary-ratio"].erfuellt : status === "failed" ? ZIEL_VERTRAUEN["finance-salary-ratio"].verfehlt : status === "at_risk" ? ZIEL_VERTRAUEN["finance-salary-ratio"].knapp : 0,
     provisional,
     source: "roster_salary_active_cash",
   };
@@ -678,7 +679,7 @@ export function getExpectationRankObjective(input: {
   // Graduated confidence swing: beating expectation by many ranks earns a bigger boost than
   // a strong team barely clearing a low bar. rankDelta > 0 means "finished better than expected".
   const rankDelta = currentRank == null ? 0 : expectation.expectedRank - currentRank;
-  const boardConfidenceDelta = clamp(roundValue(0.1 + rankDelta * 0.12, 2), -3, 4);
+  const boardConfidenceDelta = currentRank == null ? 0.1 : erwartungsVertrauen(expectation.expectedRank, currentRank);
   const rewardCash = currentRank != null && rankDelta > 0 ? clamp(Math.round(2 + rankDelta * 0.8), 0, 12) : undefined;
   const penaltyCash = currentRank != null && rankDelta < 0 ? clamp(Math.round(2 + Math.abs(rankDelta) * 0.6), 0, 10) : undefined;
 
@@ -1466,7 +1467,7 @@ function getFormColorObjective(input: {
     targetValue: target.targetRank,
     currentValue: gespielteKarten === 0 ? null : standing.rank,
     status,
-    boardConfidenceDelta: status === "completed" ? 0.2 : status === "failed" ? -0.2 : 0,
+    boardConfidenceDelta: status === "completed" ? ZIEL_VERTRAUEN["roster-form-color-cover"].erfuellt : status === "failed" ? ZIEL_VERTRAUEN["roster-form-color-cover"].verfehlt : 0,
     source: "season_formcards",
   };
 }
@@ -1714,7 +1715,10 @@ function getPlayerTop20Objective(input: {
     status,
     rewardCash: status === "completed" ? (wantsRepeatPeak ? 5 : 3) : undefined,
     penaltyCash: status === "failed" ? (wantsRepeatPeak ? 2 : 1) : undefined,
-    boardConfidenceDelta: status === "completed" ? (wantsRepeatPeak ? 0.55 : 0.35) : status === "failed" ? -0.5 : status === "at_risk" ? -0.15 : 0,
+    boardConfidenceDelta: (() => {
+      const folge = ZIEL_VERTRAUEN[wantsRepeatPeak ? "player-top20-repeat" : "player-top20-breakthrough"];
+      return status === "completed" ? folge.erfuellt : status === "failed" ? folge.verfehlt : status === "at_risk" ? folge.knapp : 0;
+    })(),
     rankTarget: true,
     source: summary.bestRank == null ? "player_performance_pending" : "player_discipline_performance_rank",
   };
@@ -2627,6 +2631,17 @@ function mergeStoredTeamObjectives(input: {
   ];
 }
 
+/** Welche Ziele schon während der Saison im Vertrauen stecken; die Zusagen aus Gespräch und Budget zählen erst bei der Abrechnung. */
+export function zaehltInsLaufendeVertrauen(objectiveId: string): boolean {
+  return !(
+    objectiveId === GESPRAECH_VERTRAUEN_ID ||
+    objectiveId === "vorstand-budget-ziel-tief" ||
+    objectiveId === "vorstand-budget-ruecklage-voll" ||
+    objectiveId === "vorstand-budget-gehaltsrahmen" ||
+    objectiveId === "vorstand-budget-investition"
+  );
+}
+
 export function calculateBoardConfidence(input: {
   teamId: string;
   identity: TeamIdentity | null;
@@ -2677,7 +2692,7 @@ export function calculateBoardConfidence(input: {
   }
   // Die Zusage „Vertrauen einsetzen" (Office 21.11) wirkt erst bei der naechsten Festlegung (Abrechnung), nicht sofort.
   const delta = input.objectives.reduce(
-    (sum, objective) => sum + (objective.objectiveId === GESPRAECH_VERTRAUEN_ID || objective.objectiveId === "vorstand-budget-ziel-tief" || objective.objectiveId === "vorstand-budget-ruecklage-voll" || objective.objectiveId === "vorstand-budget-gehaltsrahmen" || objective.objectiveId === "vorstand-budget-investition" ? 0 : objective.boardConfidenceDelta ?? 0),
+    (sum, objective) => sum + (zaehltInsLaufendeVertrauen(objective.objectiveId) ? objective.boardConfidenceDelta ?? 0 : 0),
     0,
   ) + (input.ereignisPunkte ?? 0);
   // Optionale Zusatzziele (herabgestufte Rang-Ziele) erzeugen keinen Druck: Der Vorstand hat sie
