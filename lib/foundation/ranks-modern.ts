@@ -18,6 +18,11 @@
  * `baueSpielerProfil` — nie die Rohfelder (Wächter: tests/ranks-modern-nebel.test.ts). „Fog of War aus“
  * (`scenarioMeta.scoutingNebelAus`) macht alles exakt.
  *
+ * SCOUTING-SPANNEN (Chris, 23.12.; Stempel `scoutSpannen`, nur neue Spiele): dann gelten statt der 5er/10er-Stufen DIESELBEN Spannen
+ * wie in Markt und Spielerprofil (`scoutSichtFuer`, keine zweite Rechnung), POW bis SOC in der Lesart Disziplinen, „Gesamt“ ist die
+ * Stärke wie im Profil. Gerankt wird dort nach der Mitte der Spanne. Bei Gleichstand (alte wie neue Spiele) zählen die öffentlichen
+ * PP der Saison, dann der Name.
+ *
  * MEHRSPIELER: das eigene Team kommt als Parameter (`activeManagerTeamId`), nie fest verdrahtet.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -26,7 +31,11 @@ import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { getTeamLogoModel, getPlayerPortraitMediaModel, getPlayerPortraitInitials } from "@/lib/data/mediaAssets";
 import { baueStufenSchwellen, stufenKlasseFuer, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
+import type { Spanne } from "@/lib/scouting/scout-spanne";
+import { scoutSichtFuer } from "@/lib/scouting/scout-sicht";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/scouting-reveal-state";
 import { buildSeasonDisciplinePlayerCountMap, buildSeasonDisciplinePlayerCountsMap } from "@/lib/season/season-discipline-schedule";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -93,6 +102,8 @@ export type RanksSpieler = {
   ppJe: Record<string, number>;
   /** Breite der sichtbaren Stufe: 1 exakt, 5 beobachtet, 10 unbekannt. */
   breite: 1 | 5 | 10;
+  /** Fremder Spieler in einem Spannen-Spiel: die sichtbaren Spannen je Schlüssel (`ges` = Stärke, `pow`..`soc`, Disziplin-Id). */
+  spannen?: Record<string, Spanne> | null;
   /** ROHWERTE. Nur `sichtWert` darf sie lesen. */
   roh: { ges: number; achsen: Record<RanksAchse, number>; eignung: Record<string, number> };
 };
@@ -101,6 +112,8 @@ export type RanksModell = {
   seasonLabel: string;
   gebuchteSpieltage: number;
   nebel: boolean;
+  /** Spannen-Spiel (Stempel `scoutSpannen`): „Gesamt“ ist die Stärke, fremde Spieler zeigen die Spannen aus Markt und Profil. */
+  scoutSpannen?: boolean;
   ownTeamId: string | null;
   hatDuell: boolean;
   disziplinen: RanksDisziplin[];
@@ -114,22 +127,25 @@ export type RanksDuellMatrix = ReadonlyMap<string, ReadonlyMap<string, Pick<Duel
 
 /* ---------------------------------------------------------------------------------------------- Rangrechnung */
 
-export type RangWert = { id: string; wert: number | null };
+/** `zweit` trennt gleiche Werte (Spieler: PP der Saison, öffentlich). */
+export type RangWert = { id: string; wert: number | null; zweit?: number | null };
 
-/** Wettkampf-Rang: 1 + Zahl der Besseren, gleiche Werte teilen den Rang. Höher ist besser, Rang 1 = bester. `null` bekommt keinen Rang. */
+/** Wettkampf-Rang: 1 + Zahl der Besseren, gleiche Werte (samt `zweit`) teilen den Rang. Höher ist besser, Rang 1 = bester. `null` bekommt keinen Rang. */
 export function vergibRaenge(eintraege: readonly RangWert[]): Map<string, number> {
-  const werte = eintraege.filter((e): e is { id: string; wert: number } => e.wert != null && Number.isFinite(e.wert));
+  const werte = eintraege.filter((e): e is RangWert & { wert: number } => e.wert != null && Number.isFinite(e.wert));
   const rund = (w: number) => Math.round(w * 10000) / 10000;
-  const sortiert = [...werte].sort((a, b) => rund(b.wert) - rund(a.wert));
+  const zweit = (e: RangWert) => rund(e.zweit ?? -1);
+  const sortiert = [...werte].sort((a, b) => rund(b.wert) - rund(a.wert) || zweit(b) - zweit(a));
   const karte = new Map<string, number>();
-  let vorher: number | null = null;
+  let vorher: string | null = null;
   let vorherRang = 0;
   sortiert.forEach((e, i) => {
-    if (vorher != null && rund(e.wert) === vorher) {
+    const schluessel = `${rund(e.wert)}|${zweit(e)}`;
+    if (schluessel === vorher) {
       karte.set(e.id, vorherRang);
       return;
     }
-    vorher = rund(e.wert);
+    vorher = schluessel;
     vorherRang = i + 1;
     karte.set(e.id, vorherRang);
   });
@@ -156,6 +172,7 @@ export function baueRanksModell(input: {
 }): RanksModell {
   const { gameState, ownTeamId, duell } = input;
   const nebelAus = isScoutingNebelAus(gameState);
+  const scoutSpannen = scoutSpannenAktivFuer(gameState);
   const zaehlerJeDisziplin = buildSeasonDisciplinePlayerCountMap(gameState);
 
   /* Spaltenfolge (Chris, 22.12.): Bereich fest, darin die meisten Spieler der ganzen Saison (beide Vorkommen) zuerst. */
@@ -260,8 +277,17 @@ export function baueRanksModell(input: {
   for (const eintrag of gameState.rosters) {
     const p: Player | undefined = playerById.get(eintrag.playerId);
     if (!p) continue;
+    const fremd = !nebelAus && eintrag.teamId !== ownTeamId;
+    /* Stärke wie in Profil und Spielerliste; ohne Spannen-Spiel bleibt „Gesamt“ der bisherige Gesamtwert. */
+    const staerke = scoutSpannen ? (potenzialAnzeigeFuer(gameState, p.id)?.staerke ?? null) : null;
     let breite: 1 | 5 | 10 = 1;
-    if (!nebelAus && eintrag.teamId !== ownTeamId) {
+    let spannen: Record<string, Spanne> | null = null;
+    if (fremd && scoutSpannen) {
+      breite = 10;
+      /* Ohne eigenes Team (`""`) weiß niemand etwas; dieselbe Rechnung wie Markt und Profil. */
+      const sicht = scoutSichtFuer(gameState, ownTeamId ?? "", p, { staerke });
+      spannen = { ...sicht.disziplinen, ...(sicht.achsen as Record<string, Spanne>), ...(sicht.staerke ? { ges: sicht.staerke } : {}) };
+    } else if (fremd) {
       const stufe = ownTeamId ? getEffectiveScoutingLevel(gameState, ownTeamId, p.id) : 0;
       breite = stufe >= 5 ? 1 : stufe <= 0 ? 10 : 5;
     }
@@ -280,8 +306,9 @@ export function baueRanksModell(input: {
       pp: pp != null ? auf1(pp) : null,
       ppJe: Object.fromEntries(Object.entries(ppJe.get(p.id) ?? {}).map(([k, v]) => [k, auf1(v)])),
       breite,
+      spannen,
       roh: {
-        ges: p.rating,
+        ges: scoutSpannen ? (staerke ?? Number.NaN) : p.rating,
         achsen: { pow: p.coreStats?.pow ?? 0, spe: p.coreStats?.spe ?? 0, men: p.coreStats?.men ?? 0, soc: p.coreStats?.soc ?? 0 },
         eignung: Object.fromEntries(disziplinen.map((d) => [d.id, p.disciplineRatings?.[d.id] ?? 0])),
       },
@@ -292,6 +319,7 @@ export function baueRanksModell(input: {
     seasonLabel: gameState.season.id,
     gebuchteSpieltage: input.gebuchteSpieltage ?? 0,
     nebel: !nebelAus,
+    scoutSpannen,
     ownTeamId,
     hatDuell: duell != null,
     disziplinen,
@@ -385,7 +413,7 @@ export function teamWertText(modell: RanksModell, team: RanksTeam, schluessel: s
 /* ---------------------------------------------------------------------------------------------- Spieler */
 
 export type SichtWert = {
-  /** Sortier- und Rangschlüssel: der exakte Wert oder die UNTERGRENZE der sichtbaren Stufe. */
+  /** Sortier- und Rangschlüssel: der exakte Wert, die UNTERGRENZE der sichtbaren Stufe oder (Spannen-Spiel) die MITTE der Spanne. */
   sort: number;
   text: string;
   exakt: boolean;
@@ -398,10 +426,23 @@ function zahlText(wert: number, eineStelle: boolean) {
   return eineStelle ? auf1(wert).toFixed(1).replace(".", ",") : String(Math.round(wert));
 }
 
-/** DIE einzige Stelle, an der ein Spielerwert gelesen wird. Fremde, nicht voll gescoutete Spieler liefern nur die Stufe. */
-export function sichtWert(sp: RanksSpieler, schluessel: string): SichtWert {
+/**
+ * DIE einzige Stelle, an der ein Spielerwert gelesen wird. Fremde, nicht voll gescoutete Spieler liefern nur die Stufe bzw. die Spanne.
+ * `ganz` (Spannen-Spiel): exakte Werte erscheinen wie in Markt und Profil als ganze Zahl und werden auch so gerankt.
+ */
+export function sichtWert(sp: RanksSpieler, schluessel: string, ganz = false): SichtWert {
+  if (sp.spannen) {
+    const s = sp.spannen[schluessel];
+    if (!s) return { sort: Number.NEGATIVE_INFINITY, text: "?", exakt: false, von: 0, bis: 0 };
+    const exakt = s.von === s.bis;
+    return { sort: (s.von + s.bis) / 2, text: exakt ? String(s.von) : `${s.von}–${s.bis}`, exakt, von: s.von, bis: s.bis };
+  }
   const roh = schluessel === "ges" ? sp.roh.ges : (RANKS_ACHSEN as readonly string[]).includes(schluessel) ? sp.roh.achsen[schluessel as RanksAchse] : (sp.roh.eignung[schluessel] ?? 0);
   if (sp.breite === 1) {
+    if (ganz) {
+      const w = Number.isFinite(roh) ? Math.round(roh) : Number.NEGATIVE_INFINITY;
+      return { sort: w, text: Number.isFinite(w) ? String(w) : "?", exakt: true, von: Number.isFinite(w) ? w : 0, bis: Number.isFinite(w) ? w : 0 };
+    }
     return { sort: roh, text: zahlText(roh, schluessel === "ges"), exakt: true, von: roh, bis: roh };
   }
   const von = Math.floor(roh / sp.breite) * sp.breite;
@@ -443,13 +484,14 @@ export function baueSpielerListe(
   const filter = ligaFilter(opt.liga, eigeneLiga);
   const teamVon = new Map(modell.teams.map((t) => [t.teamId, t] as const));
   const eignungSchluessel = opt.disziplin ?? "ges";
+  const sichtVon = (s: RanksSpieler, schluessel: string) => sichtWert(s, schluessel, modell.scoutSpannen);
 
   const imPool = modell.spieler.filter((s) => {
     const team = teamVon.get(s.teamId);
     return team ? filter(team) : false;
   });
-  const raengeLiga = vergibRaenge(imPool.map((s) => ({ id: s.id, wert: sichtWert(s, eignungSchluessel).sort })));
-  const raengeAlle = vergibRaenge(modell.spieler.map((s) => ({ id: s.id, wert: sichtWert(s, eignungSchluessel).sort })));
+  const raengeLiga = vergibRaenge(imPool.map((s) => ({ id: s.id, wert: sichtVon(s, eignungSchluessel).sort, zweit: s.pp })));
+  const raengeAlle = vergibRaenge(modell.spieler.map((s) => ({ id: s.id, wert: sichtVon(s, eignungSchluessel).sort, zweit: s.pp })));
 
   const sichtbar = imPool.filter((s) => (!opt.nurKader || s.teamId === modell.ownTeamId) && (!opt.klasseAchse || s.klasseAchse === opt.klasseAchse));
   const zeilen: SpielerZeile[] = sichtbar.map((s) => ({
@@ -464,9 +506,9 @@ export function baueSpielerListe(
     rasse: s.rasse,
     teamId: s.teamId,
     verletzt: s.verletzt,
-    ges: sichtWert(s, "ges"),
-    achsen: { pow: sichtWert(s, "pow"), spe: sichtWert(s, "spe"), men: sichtWert(s, "men"), soc: sichtWert(s, "soc") },
-    eig: sichtWert(s, eignungSchluessel),
+    ges: sichtVon(s, "ges"),
+    achsen: { pow: sichtVon(s, "pow"), spe: sichtVon(s, "spe"), men: sichtVon(s, "men"), soc: sichtVon(s, "soc") },
+    eig: sichtVon(s, eignungSchluessel),
     pp: s.pp,
   }));
 
@@ -503,6 +545,11 @@ export function baueSpielerListe(
       else c = za - zb;
     }
     if (c !== 0) return c * opt.sort.d;
+    /* Gleicher sichtbarer Wert: die öffentlichen PP der Saison entscheiden (Chris, 23.12.). */
+    if (ta == null) {
+      const pp = (a.pp ?? -1) - (b.pp ?? -1);
+      if (pp !== 0) return pp * opt.sort.d;
+    }
     return a.name.localeCompare(b.name, "de") || a.id.localeCompare(b.id);
   });
   return { zeilen, anzahl: zeilen.length };
@@ -528,7 +575,8 @@ export function baueSpielerProfil(modell: RanksModell, spielerId: string): Spiel
   if (!sp) return null;
   const team = modell.teams.find((t) => t.teamId === sp.teamId) ?? null;
   const pool = modell.spieler.filter((s) => modell.teams.find((t) => t.teamId === s.teamId)?.liga === (team?.liga ?? null));
-  const rangIn = (schluessel: string) => vergibRaenge(pool.map((s) => ({ id: s.id, wert: sichtWert(s, schluessel).sort }))).get(sp.id) ?? null;
+  const sichtVon = (s: RanksSpieler, schluessel: string) => sichtWert(s, schluessel, modell.scoutSpannen);
+  const rangIn = (schluessel: string) => vergibRaenge(pool.map((s) => ({ id: s.id, wert: sichtVon(s, schluessel).sort, zweit: s.pp }))).get(sp.id) ?? null;
   return {
     id: sp.id,
     name: sp.name,
@@ -540,9 +588,9 @@ export function baueSpielerProfil(modell: RanksModell, spielerId: string): Spiel
     teamId: sp.teamId,
     liga: team?.liga ?? null,
     fremd: sp.breite !== 1,
-    bereiche: (["ges", ...RANKS_ACHSEN] as const).map((schluessel) => ({ schluessel, sicht: sichtWert(sp, schluessel), rang: rangIn(schluessel) })),
+    bereiche: (["ges", ...RANKS_ACHSEN] as const).map((schluessel) => ({ schluessel, sicht: sichtVon(sp, schluessel), rang: rangIn(schluessel) })),
     disziplinen: modell.disziplinen
-      .map((d) => ({ id: d.id, name: d.name, achse: d.achse, sicht: sichtWert(sp, d.id), rang: rangIn(d.id), pp: sp.ppJe[d.id] ?? null }))
+      .map((d) => ({ id: d.id, name: d.name, achse: d.achse, sicht: sichtVon(sp, d.id), rang: rangIn(d.id), pp: sp.ppJe[d.id] ?? null }))
       .sort((a, b) => b.sicht.sort - a.sicht.sort || a.name.localeCompare(b.name, "de")),
   };
 }
