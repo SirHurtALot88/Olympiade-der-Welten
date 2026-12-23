@@ -169,17 +169,33 @@ export default function AwardsMedaillen({ saison, disziplinen, teams, ligaVonTea
                   {saison.laufend && !saison.medaillenGebucht ? <small>{n >= 2 ? "fertig" : `${n}/2`}</small> : null}
                 </div>
                 {podium.length ? (
-                  podium.slice(0, 3).map((m) => (
-                    <Tz
-                      key={m.teamId}
-                      className={`bl-pod-z${m.teamId === ownTeamId ? " mein" : ""}`}
-                      inhalt={<TipInhalt titel={`${d.name} · ${["Gold", "Silber", "Bronze"][m.platz - 1]}`} zeilen={[{ l: teamName(m.teamId), w: `${z(m.wert)} Ergebnispunkte` }, { l: "Preisgeld", w: `${z(m.geld, 2)} C` }]} fuss={m.geteilt ? "Geteilte Medaille, das Geld wird geteilt." : undefined} />}
-                    >
-                      <Medaille farbe={MED[m.platz - 1]!} />
-                      <Wappen team={teams.get(m.teamId)} />
-                      <span>{teamName(m.teamId)}</span>
-                    </Tz>
-                  ))
+                  <>
+                    {podium.slice(0, 3).map((m) => (
+                      <Tz
+                        key={m.teamId}
+                        className={`bl-pod-z${m.teamId === ownTeamId ? " mein" : ""}`}
+                        inhalt={<TipInhalt titel={`${d.name} · ${["Gold", "Silber", "Bronze"][m.platz - 1]}`} zeilen={[{ l: teamName(m.teamId), w: `${z(m.wert)} Ergebnispunkte` }, { l: "Preisgeld", w: `${z(m.geld, 2)} C` }]} fuss={m.geteilt ? "Geteilte Medaille, das Geld wird geteilt." : undefined} />}
+                      >
+                        <Medaille farbe={MED[m.platz - 1]!} />
+                        <Wappen team={teams.get(m.teamId)} />
+                        <span>{teamName(m.teamId)}</span>
+                      </Tz>
+                    ))}
+                    {podium.length > 3 ? (
+                      <Tz
+                        className={`bl-pod-mehr${podium.slice(3).some((m) => m.teamId === ownTeamId) ? " mein" : ""}`}
+                        inhalt={
+                          <TipInhalt
+                            titel={`${d.name} · alle Medaillen`}
+                            zeilen={podium.map((m) => ({ l: <><Medaille farbe={MED[m.platz - 1]!} />{teamName(m.teamId)}</>, w: `${z(m.wert)} · ${z(m.geld, 2)} C` }))}
+                            fuss="Ergebnispunkte und Preisgeld. Geteilte Medaillen teilen das Geld."
+                          />
+                        }
+                      >
+                        +{podium.length - 3} weitere
+                      </Tz>
+                    ) : null}
+                  </>
                 ) : (
                   <div className="bl-pod-leer">noch nicht gespielt</div>
                 )}

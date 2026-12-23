@@ -243,11 +243,13 @@
 .bl-pod-z > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-pod-z.mein > span { color: var(--bl-gold); font-weight: 700; }
 .bl-pod-leer { color: var(--bl-stumm); font-size: 0.8em; }
+.bl-pod-mehr { align-self: flex-start; font-size: 0.78em; color: var(--bl-leise); cursor: default; }
+.bl-pod-mehr.mein { color: var(--bl-gold); font-weight: 700; }
 
 /* ---------- Reiter Rekorde (23.12.) ---------- */
 .bl-kk.klick { cursor: pointer; }
 .bl-haupt--rekorde { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); }
-.bl-lr--25 > .bl-lz { flex: 1 0 1.6em; }
+.bl-lr--25 > .bl-lz { flex: 1 0 1.6em; max-height: 3em; }
 .bl-lz > span.li > .bl-pt, .bl-lz > span.li > .bl-wp { margin-right: 0.4em; }
 .bl-rbuch, .bl-dzr, .bl-leg-liste { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
 .bl-rbgr, .bl-erf-gr { display: contents; }
@@ -271,13 +273,17 @@
 .bl-leg-liste > p { flex: none; margin: 0 0 0.2em; font-size: 0.84em; color: var(--bl-leise); }
 .bl-leg-z { flex: 1 0 2.4em; max-height: 3.4em; display: flex; align-items: center; gap: 0.5em; padding: 0 0.35em; border-top: 1px solid rgba(244, 230, 196, 0.07); cursor: pointer; }
 .bl-leg-z.ist { background: rgba(240, 195, 90, 0.09); }
-.bl .bl-leg-z > .bl-pt { width: 1.9em; height: 1.9em; margin: 0; }
+.bl .bl-leg-kopf > .bl-pt { width: 1.9em; height: 1.9em; margin: 0; }
 .bl-leg-wer { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .bl-leg-wer > b, .bl-leg-wer > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-leg-wer > span { font-size: 0.8em; color: var(--bl-leise); }
 .bl-punkte { display: inline-flex; gap: 0.2em; flex: none; }
-.bl-punkte > i { width: 0.6em; height: 0.6em; border-radius: 50%; border: 1px solid var(--bl-linie-2); }
-.bl-punkte > i.an { background: var(--bl-gold); border-color: var(--bl-gold); }
+.bl-punkte i { width: 0.6em; height: 0.6em; border-radius: 50%; border: 1px solid var(--bl-linie-2); }
+.bl-punkte i.an { background: var(--bl-gold); border-color: var(--bl-gold); }
+.bl-punkte > span { display: inline-flex; padding: 0.35em 0.1em; cursor: help; }
+.bl-leg-regel { flex: none; margin: 0 0 0.2em; font-size: 0.84em; color: var(--bl-leise); cursor: help; }
+.bl-leg-kopf { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5em; }
+.bl-gleich { flex: none; margin-left: 0.3em; font-size: 0.82em; font-style: normal; font-weight: 500; color: var(--bl-stumm); }
 .bl-erf { flex: 1 0 1.65em; max-height: 2.4em; display: flex; align-items: center; gap: 0.5em; padding: 0 0.35em; border-top: 1px solid rgba(244, 230, 196, 0.07); color: var(--bl-leise); }
 .bl-erf > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-erf > small { font-size: 0.78em; color: var(--bl-stumm); white-space: nowrap; max-width: 14em; overflow: hidden; text-overflow: ellipsis; }

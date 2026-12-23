@@ -31,7 +31,7 @@ import type { AwardsZeile } from "@/lib/awards/awards-typen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import { AWARD_PUNKTE } from "@/lib/foundation/medaillen-punkte";
-import { awardSaisonKoepfe, baueAbgeschlosseneAwardSaison, baueLaufendeAwardSaison, type BlAwardSaison } from "@/lib/foundation/bestenlisten/awards-modell";
+import { awardSaisonKoepfe, baueAbgeschlosseneAwardSaison, baueLaufendeAwardSaison, mitSaisonPp, type BlAwardSaison } from "@/lib/foundation/bestenlisten/awards-modell";
 import { BL_ACHSEN, BL_ACHSE_LABEL, type BlAchse } from "@/lib/foundation/bestenlisten/saisons";
 import type { BlSpieler, BlSpielerModell } from "@/lib/foundation/bestenlisten/spieler-modell";
 import type { BlTeamModell, BlTeamSaison } from "@/lib/foundation/bestenlisten/team-modell";
@@ -83,8 +83,8 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
 
   const koepfe = useMemo(() => awardSaisonKoepfe(gameState, modell.saisons), [gameState, modell.saisons]);
   const jeSaison = useMemo(
-    () => new Map<number, BlAwardSaison>(koepfe.map((k) => [k.nr, k.schnappschuss ? baueAbgeschlosseneAwardSaison(k) : baueLaufendeAwardSaison(gameState, k.nr)])),
-    [gameState, koepfe],
+    () => new Map<number, BlAwardSaison>(koepfe.map((k) => [k.nr, mitSaisonPp(k.schnappschuss ? baueAbgeschlosseneAwardSaison(k) : baueLaufendeAwardSaison(gameState, k.nr), modell)])),
+    [gameState, koepfe, modell],
   );
   // Vorgabe: die laufende Saison (Zwischenstand), vor dem ersten Spieltag die letzte abgeschlossene.
   const vorgabe = modell.saisons.gespielt > 0 || koepfe.length < 2 ? koepfe[koepfe.length - 1]!.nr : koepfe[koepfe.length - 2]!.nr;

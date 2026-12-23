@@ -53,6 +53,10 @@ export type RecordBookEntry = {
    * Zeilen der Liste.
    */
   liste?: RecordBookEntry[];
+  /** Ungerundeter Wert an den Zeilen der Liste; fehlt er, ist die Anzeige selbst der Wert (ganze Zahlen). */
+  roh?: number;
+  /** Wie viele Zeilen (auch jenseits der 25) denselben Wert haben, diese mitgezählt. */
+  gleiche?: number;
 };
 
 /** So viele Plätze zeigt die Liste hinter einem Rekord. */
@@ -60,7 +64,10 @@ export const REKORD_LISTE_LAENGE = 25;
 
 /** Hängt an den Spitzenreiter die Liste der besten 25; ohne Zeile entsteht kein Rekord. */
 function mitListe(zeilen: RecordBookEntry[]): RecordBookEntry | null {
-  const oben = zeilen.slice(0, REKORD_LISTE_LAENGE);
+  const schluessel = (z: RecordBookEntry) => (z.roh != null ? z.roh.toFixed(4) : z.displayValue);
+  const anzahl = new Map<string, number>();
+  for (const z of zeilen) anzahl.set(schluessel(z), (anzahl.get(schluessel(z)) ?? 0) + 1);
+  const oben = zeilen.slice(0, REKORD_LISTE_LAENGE).map((z) => ({ ...z, gleiche: anzahl.get(schluessel(z)) }));
   return oben[0] ? { ...oben[0], liste: oben } : null;
 }
 
@@ -159,12 +166,12 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     ledger.pointEntries
       .filter((entry) => Number.isFinite(wert(entry)))
       .sort((links, rechts) => wert(rechts) - wert(links))
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((entry) => ({
         id,
         label,
         beschreibung,
         displayValue: anzeige(wert(entry)),
+        roh: wert(entry),
         halter: spielerNamen.get(entry.playerId) ?? entry.playerId,
         kontext: auftrittsKontext(entry),
         playerId: entry.playerId,
@@ -211,12 +218,12 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     [...punkteJeSpielerUndSpieltag.values()]
       .filter((x) => x.punkte > 0)
       .sort((links, rechts) => rechts.punkte - links.punkte)
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((x) => ({
         id: "best-player-matchday",
         label: "Bester Spieltag eines Spielers",
         beschreibung: "Die meisten Punkte, die ein Spieler an einem einzigen Spieltag gesammelt hat.",
         displayValue: `${formatZahl(x.punkte, 1)} PPs`,
+        roh: x.punkte,
         halter: spielerNamen.get(x.playerId) ?? x.playerId,
         kontext: spieltagNamen.get(x.matchdayId) ?? null,
         playerId: x.playerId,
@@ -240,12 +247,12 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     [...punkteJeTeamUndSpieltag.values()]
       .filter((x) => x.punkte > 0)
       .sort((links, rechts) => rechts.punkte - links.punkte)
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((x) => ({
         id: "best-team-points-matchday",
         label: "Meiste Team-PP an einem Spieltag",
         beschreibung: "Die meisten Player Points aller Spieler eines Teams an einem einzigen Spieltag.",
         displayValue: `${formatZahl(x.punkte, 1)} PP`,
+        roh: x.punkte,
         halter: teams.get(x.teamId)?.name ?? x.teamId,
         kontext: spieltagNamen.get(x.matchdayId) ?? null,
         playerId: null,
@@ -260,7 +267,6 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     [...eigeneDisziplinen]
       .filter((result) => Number.isFinite(result.totalScore))
       .sort((links, rechts) => (rechts.totalScore ?? 0) - (links.totalScore ?? 0))
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((result) => {
         const matchdayId = spieltagVonResult.get(result.matchdayResultId) ?? null;
         return {
@@ -268,6 +274,7 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
           label: "Bestes Team-Ergebnis",
           beschreibung: "Die höchste Punktzahl, die ein Team in einer Disziplin erreicht hat.",
           displayValue: formatZahl(result.totalScore ?? 0, 1),
+          roh: result.totalScore ?? 0,
           halter: teams.get(result.teamId)?.name ?? result.teamId,
           kontext: [disziplinNamen.get(result.disciplineId) ?? result.disciplineId, matchdayId ? spieltagNamen.get(matchdayId) ?? null : null]
             .filter(Boolean)
@@ -316,12 +323,12 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     spieltagsSuperlative,
     knappste
       .sort((links, rechts) => links.abstand - rechts.abstand)
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((k) => ({
         id: "closest-discipline-win",
         label: "Knappster Disziplinsieg",
         beschreibung: "Der kleinste Abstand zwischen Sieger und Zweitem in einer Disziplin.",
         displayValue: formatZahl(k.abstand, 2),
+        roh: k.abstand,
         halter: k.sieger,
         kontext: `${k.kontext} · vor ${k.verfolger}`,
         playerId: null,
@@ -338,7 +345,6 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     [...eigeneDisziplinen]
       .filter((result) => Number.isFinite(result.formModifier) && (result.formModifier ?? 0) > 0)
       .sort((links, rechts) => (rechts.formModifier ?? 0) - (links.formModifier ?? 0))
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((result) => {
         const matchdayId = spieltagVonResult.get(result.matchdayResultId) ?? null;
         return {
@@ -346,6 +352,7 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
           label: "Höchster Form-Schub",
           beschreibung: "Der größte Formbonus, den ein Team in einer Disziplin mitgenommen hat.",
           displayValue: `+${formatZahl(result.formModifier ?? 0, 1)}`,
+          roh: result.formModifier ?? 0,
           halter: teams.get(result.teamId)?.name ?? result.teamId,
           kontext: [disziplinNamen.get(result.disciplineId) ?? result.disciplineId, matchdayId ? spieltagNamen.get(matchdayId) ?? null : null]
             .filter(Boolean)
@@ -376,7 +383,6 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
         return serie ? [{ kennung, serie }] : [];
       })
       .sort((links, rechts) => rechts.serie.laenge - links.serie.laenge)
-      .slice(0, REKORD_LISTE_LAENGE)
       .map(({ kennung, serie }) => zeile(kennung, serie, serie.bis === letzterSpieltag));
   uebernimm(
     serien,
@@ -437,7 +443,6 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     spieltagsSuperlative,
     hilfenJeSpiel
       .sort((links, rechts) => rechts.gegeben - links.gegeben)
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((m) => ({
         id: "most-support-single-game",
         label: "Meiste Hilfen in einem Spiel",
@@ -454,7 +459,6 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     serien,
     [...supportJeSpieler.entries()]
       .sort((links, rechts) => rechts[1].gegeben - links[1].gegeben || rechts[1].opferSek - links[1].opferSek)
-      .slice(0, REKORD_LISTE_LAENGE)
       .map(([playerId, h]) => ({
         id: "most-helpful-player-season",
         label: "Hilfsbereitester Spieler der Saison",
@@ -482,7 +486,6 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     serien,
     kartenSaison
       .sort((links, rechts) => rechts.summe - links.summe)
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((k) => ({
         id: "most-cards-player-season",
         label: "Meiste Karten der Saison",
@@ -499,7 +502,6 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     serien,
     roteKarriere
       .sort((links, rechts) => rechts.rot - links.rot)
-      .slice(0, REKORD_LISTE_LAENGE)
       .map((r) => ({
         id: "most-red-cards-career",
         label: "Meiste Rote Karten der Karriere",

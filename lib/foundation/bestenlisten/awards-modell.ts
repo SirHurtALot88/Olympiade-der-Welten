@@ -13,6 +13,7 @@ import { baueSaisonModell, berechneVergabe } from "@/lib/medaillen/medaillen-mod
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import type { FarbMeisterZeile, MedaillenZeile } from "@/lib/medaillen/medaillen-typen";
 import type { BlSaisonKopf, BlSaisons } from "@/lib/foundation/bestenlisten/saisons";
+import type { BlSpielerModell } from "@/lib/foundation/bestenlisten/spieler-modell";
 
 export type BlMedaillen = {
   medaillen: MedaillenZeile[];
@@ -82,4 +83,18 @@ export function baueLaufendeAwardSaison(gameState: GameState, nr: number): BlAwa
     medaillenGebucht: Boolean(gebuchteMedaillen),
     gespieltJeDisziplin: gespielt,
   };
+}
+
+/** Awards, deren Wert die PP der ganzen Saison sind. */
+const SAISON_PP_AWARDS = new Set(["mvp", "rookie", "neuzugang"]);
+
+/**
+ * MVP, Rookie und Neuzugang zeigen die Saison-PP aus derselben Quelle wie die Spieler-Liste und die Rekorde, damit
+ * derselbe Spieler nirgends mit zwei Zahlen steht. Sieger und Reihenfolge bleiben wie vergeben.
+ */
+export function mitSaisonPp(saison: BlAwardSaison, modell: BlSpielerModell): BlAwardSaison {
+  if (!saison.spieler) return saison;
+  const pp = new Map<string, number>();
+  for (const s of modell.spieler) for (const x of s.saisons) if (x.nr === saison.nr) pp.set(s.playerId, x.pp);
+  return { ...saison, spieler: saison.spieler.map((z) => (SAISON_PP_AWARDS.has(z.awardId) && pp.has(z.playerId) ? { ...z, wert: pp.get(z.playerId)! } : z)) };
 }

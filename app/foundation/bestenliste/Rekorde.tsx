@@ -78,8 +78,8 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
   const rechts: Rechts = zeit === "ewig" ? rechtsWahl : "disziplin";
 
   const daten = useMemo(
-    () => (zeit === "ewig" ? baueEwigeRekorde(gameState, spielerModell, teamModell) : baueSaisonRekorde(gameState, spielerModell.disziplinen)),
-    [gameState, spielerModell, teamModell, zeit],
+    () => (zeit === "ewig" ? baueEwigeRekorde(gameState, spielerModell, teamModell, ownTeamId) : baueSaisonRekorde(gameState, spielerModell.disziplinen)),
+    [gameState, spielerModell, teamModell, zeit, ownTeamId],
   );
   const jeId = useMemo(() => new Map(daten.rekorde.map((r) => [r.id, r] as const)), [daten]);
   const gewaehlt: BlRekord | null = (wahl ? jeId.get(wahl) : null) ?? daten.rekorde.find((r) => r.zeilen.length > 0) ?? null;
@@ -101,11 +101,13 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
 
   const bild = (x: BlRekordZeile) => (x.playerId ? <Portrait s={portraits(x.playerId, x.name)} /> : <Wappen team={x.teamId ? teams.get(x.teamId) : undefined} />);
   const oeffne = (x: BlRekordZeile) => (x.playerId && onSpieler ? () => onSpieler(x.playerId!) : undefined);
+  /** Wie viele sich den Wert mit diesem Eintrag teilen. */
+  const andere = (x: BlRekordZeile | undefined) => Math.max(0, (x?.gleiche ?? 1) - 1);
   const oben = (r: { titel: string; erklaerung?: string; zeilen: BlRekordZeile[] }, anzahl = 5) => (
     <TipInhalt
       titel={r.titel}
-      zeilen={r.zeilen.slice(0, anzahl).map((x, i) => ({ l: <>{i + 1}. {x.name} · <small>{x.zusatz}</small></>, w: x.anzeige }))}
-      fuss={r.erklaerung}
+      zeilen={r.zeilen.slice(0, anzahl).map((x, i) => ({ l: <>{x.rang ?? i + 1}. {x.name} · <small>{x.zusatz}</small></>, w: x.anzeige }))}
+      fuss={[andere(r.zeilen[0]) ? `Platz 1 ist geteilt mit ${andere(r.zeilen[0])}.` : "", r.erklaerung ?? ""].filter(Boolean).join(" ")}
     />
   );
 
@@ -121,7 +123,7 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
             titel={KACHEL_TITEL[id] ?? r?.kurz ?? id}
             bild={x ? bild(x) : <span className="bl-pt bl-ph">–</span>}
             wert={x ? x.anzeige : "–"}
-            unter={x ? <em>{x.name}</em> : "noch kein Wert"}
+            unter={x ? <><em>{x.name}</em>{andere(x) ? <i className="bl-gleich">+{andere(x)} gleich</i> : null}</> : "noch kein Wert"}
             inhalt={r && x ? oben(r) : null}
             mein={Boolean(x && x.teamId === ownTeamId)}
             onClick={r && x ? () => waehle(id) : undefined}
@@ -156,7 +158,7 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
                     inhalt={oben(r, 3)}
                   >
                     <span className="bl-rb-titel">{r.titel}</span>
-                    <span className="bl-rb-wer">{x ? <>{bild(x)}<span>{x.name}</span></> : <span className="bl-m0">noch offen</span>}</span>
+                    <span className="bl-rb-wer">{x ? <>{bild(x)}<span>{x.name}</span>{andere(x) ? <i className="bl-gleich">+{andere(x)}</i> : null}</> : <span className="bl-m0">noch offen</span>}</span>
                     <b>{x ? x.anzeige : "–"}</b>
                   </Tz>
                 );
@@ -169,7 +171,8 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
   );
 
   /* ---------- Die ersten 25 ---------- */
-  const rang = new Map((gewaehlt?.zeilen ?? []).map((x, i) => [x.key, i + 1] as const));
+  const rang = new Map((gewaehlt?.zeilen ?? []).map((x, i) => [x.key, x.rang ?? i + 1] as const));
+  const platz = new Map((gewaehlt?.zeilen ?? []).map((x, i) => [x.key, i] as const));
   const spalten: Spalte[] = [
     { k: "rang", kopf: "#", breite: "2.2em", art: "mi", titel: "Rang" },
     { k: "name", kopf: gewaehlt?.art === "team" ? "Team" : "Spieler", breite: "minmax(8em, 1fr)", art: "li", titel: gewaehlt?.art === "team" ? "Team" : "Spieler" },
@@ -182,7 +185,7 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
     zusatz: (x) => x.zusatz,
     wert: (x) => x.wert,
   };
-  const zeilen = sortiere(gewaehlt?.zeilen ?? [], WERT[sort.k] ?? WERT.rang!, sort.d, (a, b) => rang.get(a.key)! - rang.get(b.key)!);
+  const zeilen = sortiere(gewaehlt?.zeilen ?? [], WERT[sort.k] ?? WERT.rang!, sort.d, (a, b) => platz.get(a.key)! - platz.get(b.key)!);
   const liste = (
     <section className="bl-tafel" data-testid="bl-rekordliste" style={{ ["--sp" as string]: spalten.map((s) => s.breite).join(" ") }}>
       <header>
@@ -194,7 +197,9 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
         <div className="bl-lr bl-lr--fuellt bl-lr--25">
           {zeilen.map((x) => (
             <div key={x.key} className={`bl-lz${x.teamId === ownTeamId ? " mein" : ""}`} data-testid="bl-rekord-zeile">
-              <span className="mi"><span className={`bl-rg r${rang.get(x.key)}`}>{rang.get(x.key)}</span></span>
+              <Tz className="mi" inhalt={andere(x) ? <TipInhalt titel={`Rang ${rang.get(x.key)}`} zeilen={[{ l: `Geteilt mit ${andere(x)}`, w: x.anzeige }]} /> : null}>
+                <span className={`bl-rg r${rang.get(x.key)}`}>{rang.get(x.key)}</span>
+              </Tz>
               <span className={`li${x.playerId && onSpieler ? " klick" : ""}`} onClick={oeffne(x)}>{bild(x)}<span className="bl-nm">{x.name}</span></span>
               <Tz className="li" inhalt={<TipInhalt titel={x.name} zeilen={[{ l: x.zusatz || "–", w: x.anzeige }]} />}>
                 <span className="bl-nm bl-leise">{x.zusatz}</span>
@@ -224,8 +229,8 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
           >
             <DisziplinBild id={d.id} name={d.name} />
             <span className="bl-dzz-d">{d.name}</span>
-            <span className="bl-dzz-wer">{x ? <>{bild(x)}<span>{x.name}</span></> : <span className="bl-m0">noch nicht gespielt</span>}</span>
-            <b>{x ? z(x.wert) : "–"}</b>
+            <span className="bl-dzz-wer">{x ? <>{bild(x)}<span>{x.name}</span>{andere(x) ? <i className="bl-gleich">+{andere(x)}</i> : null}</> : <span className="bl-m0">noch nicht gespielt</span>}</span>
+            <b>{x ? z(x.wert, zeit === "saison" ? 2 : 1) : "–"}</b>
           </Tz>
         );
       })}
@@ -250,7 +255,7 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
           {rechts === "disziplin" ? (
             disziplinen
           ) : rechts === "legenden" ? (
-            <Legenden gameState={gameState} portraits={portraits} onSpieler={onSpieler} />
+            <Legenden gameState={gameState} spielerModell={spielerModell} portraits={portraits} onSpieler={onSpieler} />
           ) : (
             <Erfolge gameState={gameState} categories={categories} ownTeamId={ownTeamId} onSpieler={onSpieler} />
           )}
@@ -263,43 +268,63 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
 /* ---------- Legenden ---------- */
 function Legenden({
   gameState,
+  spielerModell,
   portraits,
   onSpieler,
 }: {
   gameState: GameState;
+  spielerModell: BlSpielerModell;
   portraits: (playerId: string, name: string) => { portraitSrc: string | null; initials: string };
   onSpieler?: (spielerId: string) => void;
 }) {
-  const bild = useMemo(() => buildLeagueLegends(gameState, buildLeagueRecordsHallOfFame(gameState).legendaryPlayers), [gameState]);
+  // Karriere-PP aus derselben Quelle wie die Spieler-Liste, sonst stehen für einen Spieler zwei Zahlen da.
+  const bild = useMemo(() => {
+    const pp = new Map<string, number>();
+    for (const s of spielerModell.spieler) pp.set(s.playerId, (pp.get(s.playerId) ?? 0) + s.pp);
+    const zeilen = buildLeagueRecordsHallOfFame(gameState).legendaryPlayers.map((r) => ({ ...r, totalPps: pp.get(r.playerId) ?? r.totalPps }));
+    return buildLeagueLegends(gameState, zeilen.sort((a, b) => b.totalPps - a.totalPps));
+  }, [gameState, spielerModell.spieler]);
   const zeile = (k: LegendCandidate) => (
-    <Tz
-      key={k.playerId}
-      className={`bl-leg-z${k.istLegende ? " ist" : ""}`}
-      onClick={onSpieler ? () => onSpieler(k.playerId) : undefined}
-      inhalt={
-        <TipInhalt
-          titel={`${k.playerName} · ${k.istLegende ? "Legende" : "Anwärter"}`}
-          zeilen={k.criteria.map((c) => ({ l: <>{c.erfuellt ? "✓" : "✗"} {c.label} · <small>{c.erklaerung}</small></>, w: c.stand }))}
-          fuss={`${k.appearances} Einsätze, ${z(k.totalPps)} PP in ${k.seasonsPlayed} ${k.seasonsPlayed === 1 ? "Saison" : "Saisons"}.`}
-        />
-      }
-    >
-      <Portrait s={portraits(k.playerId, k.playerName)} />
-      <span className="bl-leg-wer">
-        <b>{k.playerName}</b>
-        <span>{k.teamName ?? "ohne Team"} · {z(k.totalPps)} PP</span>
-      </span>
+    <div key={k.playerId} className={`bl-leg-z${k.istLegende ? " ist" : ""}`} onClick={onSpieler ? () => onSpieler(k.playerId) : undefined}>
+      <Tz
+        className="bl-leg-kopf"
+        inhalt={
+          <TipInhalt
+            titel={`${k.playerName} · ${k.istLegende ? "Legende" : "Anwärter"}`}
+            zeilen={k.criteria.map((c) => ({ l: <>{c.erfuellt ? "✓" : "✗"} {c.label} · <small>{c.erklaerung}</small></>, w: c.stand }))}
+            fuss={`${k.appearances} Einsätze, ${z(k.totalPps)} PP in ${k.seasonsPlayed} ${k.seasonsPlayed === 1 ? "Saison" : "Saisons"}.`}
+          />
+        }
+      >
+        <Portrait s={portraits(k.playerId, k.playerName)} />
+        <span className="bl-leg-wer">
+          <b>{k.playerName}</b>
+          <span>{k.teamName ?? "ohne Team"} · {z(k.totalPps)} PP</span>
+        </span>
+      </Tz>
       <span className="bl-punkte">
-        {k.criteria.map((c) => <i key={c.id} className={c.erfuellt ? "an" : ""} />)}
+        {k.criteria.map((c) => (
+          <Tz key={c.id} inhalt={<TipInhalt titel={`${c.label} · ${c.erfuellt ? "erfüllt" : "offen"}`} zeilen={[{ l: c.erklaerung, w: c.stand }]} />}>
+            <i className={c.erfuellt ? "an" : ""} />
+          </Tz>
+        ))}
       </span>
-    </Tz>
+    </div>
   );
   return (
     <div className="bl-leg-liste">
-      <p>
-        Legende wird, wer in {LEGEND_MIN_SEASONS} Saisons gespielt hat und dazu {LEGEND_RULE.zusaetzlichMindestens} weitere der fünf Punkte erfüllt.
-        {bild.aktuelleSaison < bild.moeglichAbSaison ? ` Frühestens in Saison ${bild.moeglichAbSaison}.` : ""}
-      </p>
+      <Tz
+        className="bl-leg-regel"
+        inhalt={
+          <TipInhalt
+            titel="Wer wird Legende?"
+            zeilen={[]}
+            fuss={`Legende wird, wer in ${LEGEND_MIN_SEASONS} Saisons gespielt hat und dazu ${LEGEND_RULE.zusaetzlichMindestens} weitere der fünf Punkte erfüllt.${bild.aktuelleSaison < bild.moeglichAbSaison ? ` Frühestens in Saison ${bild.moeglichAbSaison}.` : ""}`}
+          />
+        }
+      >
+        Kreise: Dauer · Volumen · Dominanz · Auszeichnung · Einzigartigkeit
+      </Tz>
       {bild.legends.length ? <h5>Legenden</h5> : null}
       {bild.legends.slice(0, 10).map(zeile)}
       {bild.anwaerter.length ? <h5>Anwärter</h5> : null}

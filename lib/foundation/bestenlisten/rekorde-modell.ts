@@ -30,6 +30,10 @@ export type BlRekordZeile = {
   zusatz: string;
   wert: number;
   anzeige: string;
+  /** Rang in der Liste; gleiche Werte teilen sich den Rang. */
+  rang?: number;
+  /** Wie viele Einträge (auch jenseits der Liste) denselben Wert haben, dieser mitgezählt. */
+  gleiche?: number;
 };
 
 export type BlRekordGruppe = "Spieltag" | "Serien und Saison" | "Spieler je Saison" | "Karriere" | "Teams" | "Geld und Vorstand";
@@ -62,10 +66,30 @@ function nachschlagen(gameState: GameState) {
   };
 }
 
-const oben = (zeilen: BlRekordZeile[], aufsteigend = false) =>
-  [...zeilen]
-    .sort((a, b) => (aufsteigend ? a.wert - b.wert : b.wert - a.wert) || a.name.localeCompare(b.name, "de"))
-    .slice(0, BL_REKORD_LAENGE);
+const gleichKey = (x: BlRekordZeile) => x.wert.toFixed(4);
+const ZAHL = /\d[\d.]*(,\d+)?/;
+
+/**
+ * Gleiche Werte teilen sich den Rang. Sehen zwei VERSCHIEDENE Werte gerundet gleich aus, zeigt die ganze Liste eine
+ * Nachkommastelle mehr. `zeilen` sind schon sortiert.
+ */
+export function mitRang(zeilen: BlRekordZeile[]): BlRekordZeile[] {
+  const kollidiert = (liste: BlRekordZeile[]) => liste.some((x, i) => i > 0 && x.anzeige === liste[i - 1]!.anzeige && gleichKey(x) !== gleichKey(liste[i - 1]!));
+  let aus = zeilen;
+  for (let stellen = 2; stellen <= 4 && kollidiert(aus); stellen += 1) aus = zeilen.map((x) => ({ ...x, anzeige: x.anzeige.replace(ZAHL, de(Math.abs(x.wert), stellen)) }));
+  let rang = 1;
+  return aus.map((x, i) => {
+    if (i > 0 && gleichKey(x) !== gleichKey(aus[i - 1]!)) rang = i + 1;
+    return { ...x, rang };
+  });
+}
+
+const oben = (zeilen: BlRekordZeile[], aufsteigend = false) => {
+  const sortiert = [...zeilen].sort((a, b) => (aufsteigend ? a.wert - b.wert : b.wert - a.wert) || a.name.localeCompare(b.name, "de"));
+  const anzahl = new Map<string, number>();
+  for (const x of sortiert) anzahl.set(gleichKey(x), (anzahl.get(gleichKey(x)) ?? 0) + 1);
+  return mitRang(sortiert.slice(0, BL_REKORD_LAENGE).map((x) => ({ ...x, gleiche: anzahl.get(gleichKey(x)) })));
+};
 
 /* ---------- Geld (beide Ansichten) ---------- */
 
@@ -140,7 +164,7 @@ export function baueSaisonRekorde(gameState: GameState, disziplinen: BlDisziplin
       kurz: def.kurz,
       erklaerung: e.beschreibung,
       art: def.art,
-      zeilen: (e.liste ?? [e]).map((z, i) => {
+      zeilen: mitRang((e.liste ?? [e]).map((z, i) => {
         const anzeige = z.displayValue.replace(/PPs/g, "PP");
         return {
           key: `${def.id}-${i}`,
@@ -148,10 +172,11 @@ export function baueSaisonRekorde(gameState: GameState, disziplinen: BlDisziplin
           teamId: z.teamId,
           name: z.halter,
           zusatz: [z.kontext, z.laeuftNoch ? "läuft noch" : null].filter(Boolean).join(" · "),
-          wert: zahlAus(anzeige),
+          wert: z.roh ?? zahlAus(anzeige),
           anzeige,
+          gleiche: z.gleiche,
         };
-      }),
+      })),
     }];
   });
 
@@ -199,7 +224,7 @@ export function baueSaisonRekorde(gameState: GameState, disziplinen: BlDisziplin
 
 /* ---------- Ewig ---------- */
 
-export function baueEwigeRekorde(gameState: GameState, spielerModell: BlSpielerModell, teamModell: BlTeamModell): BlRekorde {
+export function baueEwigeRekorde(gameState: GameState, spielerModell: BlSpielerModell, teamModell: BlTeamModell, ownTeamId: string | null = null): BlRekorde {
   const n = nachschlagen(gameState);
   const saisons: BlSaisons = spielerModell.saisons;
   const wann = (nr: number, laufend: boolean) => `S${nr}${laufend ? " (läuft)" : ""}`;
@@ -261,8 +286,9 @@ export function baueEwigeRekorde(gameState: GameState, spielerModell: BlSpielerM
     schnappschuesse.flatMap((s, i) =>
       (s.gmAssignments ?? []).flatMap((gm) => {
         const w = gm.boardConfidenceValue;
-        if (w == null || !Number.isFinite(w)) return [];
-        return [{ key: `${gm.teamId}-${s.seasonId}`, playerId: null, teamId: gm.teamId, name: n.teamName(gm.teamId), zusatz: `S${saisonNr(s.seasonId, i + 1)} · ${gm.gmName}`, wert: w, anzeige: de(w, 0) }];
+        // Nebel: das Vorstandsvertrauen fremder Teams nie als Zahl, deshalb nur der eigene Klub.
+        if (gm.teamId !== ownTeamId || w == null || !Number.isFinite(w)) return [];
+        return [{ key: `${gm.teamId}-${s.seasonId}`, playerId: null, teamId: gm.teamId, name: n.teamName(gm.teamId), zusatz: `S${saisonNr(s.seasonId, i + 1)} · ${gm.gmName}`, wert: w, anzeige: de(w) }];
       }),
     ),
   );
@@ -284,7 +310,7 @@ export function baueEwigeRekorde(gameState: GameState, spielerModell: BlSpielerM
     { id: "team-titel", gruppe: "Teams", titel: "Meiste Meisterschaften", kurz: "Meisterschaften", erklaerung: "Gewonnene Meisterschalen.", art: "team", zeilen: jeTeam((t) => t.saisons.filter((x) => x.meister).length, anzahl) },
     abloeseRekord(gameState, null),
     { id: "kaderwert", gruppe: "Geld und Vorstand", titel: "Höchster Kaderwert am Saisonende", kurz: "Höchster Kaderwert", erklaerung: "Die Marktwerte aller Kaderspieler zusammen, am Ende einer Saison.", art: "team", zeilen: kader },
-    { id: "vorstand", gruppe: "Geld und Vorstand", titel: "Höchstes Vorstandsvertrauen", kurz: "Vorstandsvertrauen", erklaerung: "Vertrauen des Vorstands am Ende einer Saison.", art: "team", zeilen: vorstand },
+    { id: "vorstand", gruppe: "Geld und Vorstand", titel: "Bestes Vertrauen deines Vorstands", kurz: "Vorstandsvertrauen", erklaerung: "Dein Klub am Ende jeder Saison, von 10. Das Vertrauen fremder Vorstände bleibt verdeckt.", art: "team", zeilen: vorstand },
   ];
 
   return {
