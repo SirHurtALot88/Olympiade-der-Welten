@@ -115,17 +115,30 @@ type Kontext = {
 
 let kontext: Kontext | null = null;
 
-function fixturesFuer(disziplin: string): ArenaFixtureInput[] {
+function fixturesFuer(disziplin: string, jeStufe = FIXTURES_JE_STUFE): ArenaFixtureInput[] {
   const { gameState, saveId, seasonId, matchdayId } = kontext!;
   return (["liga1", "liga2"] as const).flatMap((tier) =>
     findLeagueFixturesForMatchday(gameState, tier, matchdayId)
-      .slice(0, FIXTURES_JE_STUFE)
+      .slice(0, jeStufe)
       .map((f) => ({
         homeTeamId: f.homeTeamId,
         awayTeamId: f.awayTeamId,
         seed: buildArenaMatchSeed({ saveId, seasonId, matchdayId, disciplineId: disziplin, homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId }),
       })),
   );
+}
+
+/**
+ * ALLE 16 Duelle des Spieltags, fuer GEGENPROBEN, die einen Unterschied verlangen (anderes Format, andere Kulisse). Zwei bis
+ * vier Duelle reichen dafuer nicht (23.12., rot in PR #3177): Spieltagsplan und Kader sind je Lauf neu, und steht Climbing mit
+ * 2 Plaetzen auf Spieltag 1 (Solo-Duelle), enden etwa die Haelfte der Duelle in Canyon und Standard mit denselben Plaetzen --
+ * bei zwei Duellen also rund jeder vierte solche Lauf "gleich", ohne dass etwas kaputt waere. Bei 16 Duellen ist das praktisch
+ * ausgeschlossen.
+ */
+function alleFixturesFuer(disziplin: string): ArenaFixtureInput[] {
+  const alle = fixturesFuer(disziplin, Number.POSITIVE_INFINITY);
+  expect(alle.length, `${disziplin}: alle Duelle beider Ligen`).toBe(16);
+  return alle;
 }
 
 function mutatorenFuer(disziplin: string): string[] {
@@ -328,7 +341,7 @@ describe("arena-node-runner · ohne Chromium", () => {
     const varianten = ARENA_KULISSEN_PROFILE[disziplin]!.varianten.map((v) => v.id);
     expect(varianten.length, "Tennis braucht mindestens zwei Kulissen").toBeGreaterThan(1);
     const { gameState } = kontext!;
-    const fixtures = fixturesFuer(disziplin);
+    const fixtures = alleFixturesFuer(disziplin);
     const mutatoren = mutatorenFuer(disziplin);
 
     const node = await runArenaFixturesNode(gameState, fixtures, disziplin, { mutatoren });
@@ -378,7 +391,7 @@ describe("arena-node-runner · ohne Chromium", () => {
   it("climbing: der Node-Runner spielt im Format des Spieltags (Canyon live, Rueckweg standard)", async () => {
     const disziplin = "climbing";
     const { gameState, matchdayId } = kontext!;
-    const fixtures = fixturesFuer(disziplin).slice(0, 2);
+    const fixtures = alleFixturesFuer(disziplin);
     const mutatoren = mutatorenFuer(disziplin);
     expect(climbingFormatFuer(gameState, matchdayId), "neuer Spieltag nach dem Laden").toBe("canyon");
     const gestempeltStandard = {
@@ -469,10 +482,15 @@ describe.skipIf(!CHROMIUM_VERFUEGBAR)("arena-node-runner · Paritaet zu Chromium
     const chromium = await runArenaFixtures(gestempelt, fixtures, disziplin, { mutatoren });
     const node = await runArenaFixturesNode(gestempelt, fixtures, disziplin, { mutatoren, nodeTimeoutMs: 540_000 });
     vergleicheDuelle(disziplin, chromium, node);
-    const canyon = await runArenaFixturesNode(gameState, fixtures, disziplin, { mutatoren, nodeTimeoutMs: 540_000 });
-    expect(JSON.stringify(canyon.map((r) => r.seiten.concat(r.boxscore.map((b) => b.wert))))).not.toBe(
-      JSON.stringify(node.map((r) => r.seiten.concat(r.boxscore.map((b) => b.wert)))),
+    const alle = alleFixturesFuer(disziplin);
+    const [canyon, standard] = await Promise.all(
+      [gameState, gestempelt].map(async (stand) =>
+        (await runArenaFixturesNode(stand, alle, disziplin, { mutatoren, nodeTimeoutMs: 540_000 })).map((r) =>
+          r.seiten.concat(r.boxscore.map((b) => b.wert)),
+        ),
+      ),
     );
+    expect(JSON.stringify(canyon)).not.toBe(JSON.stringify(standard));
   }, 600_000);
 
   it("mini-dm: Node und Chromium werten die Pods identisch", async () => {
