@@ -327,6 +327,11 @@ const FoundationChangelogHost = dynamic(() => import("@/app/foundation/changelog
   loading: () => <FoundationPanelSkeleton label="Changelog wird geladen…" />,
 });
 
+const WeltkarteSeite = dynamic(() => import("@/app/foundation/weltkarte/WeltkarteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Weltkarte wird geladen…" />,
+});
+
 /**
  * Was gerade laeuft, in Worten — fuer Ablaeufe, die spuerbar Zeit brauchen.
  *
@@ -3228,6 +3233,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           {activeView === "saisonFeier" || activeView === "erinnerungsfotos" ? (
             <SaisonendeFeier {...saisonendeFeierProps} start={activeView === "erinnerungsfotos" ? "galerie" : "feier"} />
           ) : null}
+
+          {activeView === "weltkarte" ? <WeltkarteSeite spieler={gameState.players} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}
 
           {activeView === "diszis" ? (
             <SpielplanModern

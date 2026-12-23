@@ -1,0 +1,159 @@
+/*
+ * WELTKARTE (23.12.). Vorlage: die abgenommene Kartenskizze. Rahmen und Tafel in den Farben und Schriften des Spiels
+ * (`--bc-*`), die Karte selbst im Pergament-Ton. Alles in em, die Wurzel setzt die Schriftgröße: sie wächst mit dem Fenster.
+ */
+.wk {
+  --wk-tinte: #4a3623;
+  --wk-tafel: #10151f;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 23vw, 560px);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: stretch;
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
+  box-sizing: border-box;
+  border: 1px solid var(--bc-linie);
+  border-radius: var(--bc-r);
+  overflow: hidden;
+  background: var(--bc-grund);
+  color: var(--bc-tinte);
+  font-family: var(--bc-zahl);
+  font-size: clamp(12px, min(0.76vw, 1.4vh), 24px);
+  line-height: 1.2;
+  text-align: left;
+  white-space: normal;
+}
+.wk button { font: inherit; color: inherit; cursor: pointer; }
+.wk h1,
+.wk h2 { font-family: var(--bc-haus); font-weight: 700; font-style: italic; margin: 0; padding: 0 0.2em 0 0; }
+.wk h3 { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.14em; color: var(--bc-stumm); font-weight: 700; margin: 1.2em 0 0.45em; }
+
+/* Kopf */
+.wk-kopf { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.4em; padding: 0.6em 1em 0.65em; border-bottom: 1px solid var(--bc-linie); }
+.wk-zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35em 0.45em; min-width: 0; }
+.wk h1 { font-size: 1.55em; margin-right: 0.7em; white-space: nowrap; color: var(--bc-creme); }
+.wk-ul { font-size: 0.78em; letter-spacing: 0.16em; color: var(--bc-stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; margin-right: 0.2em; }
+.wk .wk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border: 1px solid var(--bc-linie-2);
+  background: var(--bc-flaeche-2);
+  border-radius: 999px;
+  padding: 0.2em 0.85em 0.25em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wk .wk-chip:hover { border-color: var(--bc-gold); }
+.wk .wk-chip.an { background: var(--bc-gold); border-color: var(--bc-gold); color: #1a1408; }
+.wk .wk-chip i { font-style: normal; font-weight: 500; opacity: 0.65; font-size: 0.86em; }
+.wk .wk-chip.klein { font-size: 0.92em; padding: 0.15em 0.65em 0.2em; }
+/* Alle Völker in einer Zeile: enger setzen, erst auf schmalen Fenstern umbrechen. */
+.wk-voelker { gap: 0.3em; }
+.wk .wk-voelker .wk-chip { font-size: 0.86em; padding: 0.15em 0.55em 0.2em; gap: 0.25em; }
+
+/* Karte */
+.wk-karte { position: relative; overflow: hidden; min-width: 0; min-height: 0; background: #3a3122; cursor: grab; user-select: none; touch-action: none; }
+.wk-karte[data-zieht] { cursor: grabbing; }
+.wk-welt { position: absolute; left: 0; top: 0; width: 2400px; height: 1600px; transform-origin: 0 0; }
+.wk-welt img { position: absolute; inset: 0; width: 2400px; height: 1600px; max-width: none; display: block; pointer-events: none; }
+.wk-ov { position: absolute; inset: 0; width: 2400px; height: 1600px; overflow: visible; }
+.wk-laedt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.2em; color: var(--bc-creme); background: #3a3122; }
+.wk-knoepfe { position: absolute; left: 0.9em; bottom: 0.9em; display: flex; gap: 0.4em; z-index: 1; cursor: default; }
+.wk .wk-knoepfe button { min-width: 2.4em; height: 2.4em; border-radius: 0.6em; border: 1px solid #6b5a3c; background: #f1e3bfee; color: #3b2a14; font-size: 1.05em; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.wk .wk-knoepfe button.t { padding: 0 0.9em; font-size: 0.95em; height: 2.65em; }
+
+/* Karte: Schrift */
+.wk-geb {
+  font-family: var(--bc-haus);
+  font-weight: 700;
+  font-style: italic;
+  fill: #3b2815;
+  opacity: 0.78;
+  letter-spacing: 3px;
+  cursor: pointer;
+  paint-order: stroke;
+  stroke: #ecdcb8;
+  stroke-opacity: 0.55;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  text-anchor: middle;
+}
+.wk-geb.klein { letter-spacing: 1.5px; opacity: 0.72; }
+.wk-geb.wasser { fill: #2c5560; stroke: #c9d6cc; letter-spacing: 4px; }
+.wk-geb.dunkel { fill: #ffd9a8; stroke: #2a1a1c; stroke-opacity: 0.8; }
+.wk-geb.rand { fill: #e9dcff; stroke: #1c1233; stroke-opacity: 0.8; }
+.wk-geb:hover,
+.wk-geb.sel,
+.wk-geb:focus-visible { opacity: 1; fill: #8a1f10; outline: none; }
+.wk-geb.wasser:hover,
+.wk-geb.wasser.sel,
+.wk-geb.wasser:focus-visible { fill: #0d3b52; }
+.wk-geb.dunkel:hover,
+.wk-geb.dunkel.sel,
+.wk-geb.dunkel:focus-visible,
+.wk-geb.rand:hover,
+.wk-geb.rand.sel,
+.wk-geb.rand:focus-visible { fill: #fff; }
+
+/* Ortszeichen (Karte und Legende) */
+.wk-ort { cursor: pointer; }
+/* Kein Kasten um das Angeklickte: die Auswahl zeigt der rote Ring bzw. die rote Schrift. */
+.wk-ov [data-id]:focus,
+.wk-ov [data-id]:focus-visible { outline: none; }
+.wk-ort .wk-k { transform: scale(var(--k, 1)); }
+.wk-ort .wk-sch { fill: #f7edd3; stroke: var(--wk-tinte); stroke-width: 2; }
+.wk-ort.hof .wk-sch { fill: #f3cf5e; stroke: #3b2815; stroke-width: 2.4; }
+.wk-ort.tief .wk-sch { fill: #cfe6ea; stroke: #1f5566; }
+.wk-ort.tor .wk-sch { fill: #3a1410; stroke: #ff8a4a; }
+.wk-ort.rand .wk-sch { fill: #2a1c48; stroke: #d9c8ff; }
+.wk-ort.traum .wk-sch { fill: #ece6f4; stroke: #5a4a7a; }
+.wk-ort .wk-zei { fill: var(--wk-tinte); stroke: none; }
+.wk-ort .wk-strich { fill: none; stroke: var(--wk-tinte); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.wk-ort .wk-frage { font-family: Georgia, serif; font-size: 19px; font-weight: 700; }
+.wk-ort.tief .wk-strich { stroke: #1f5566; }
+.wk-ort.tor .wk-strich { stroke: #ffb27a; }
+.wk-ort.rand .wk-strich { stroke: #e6dcff; }
+.wk-ort.rand .wk-zei { fill: #e6dcff; }
+.wk-ort.traum .wk-strich { stroke: #5a4a7a; }
+.wk-ort .wk-lb { font-family: var(--bc-zahl); font-weight: 600; font-size: 22px; fill: #2a1b0c; paint-order: stroke; stroke: #f3e6c6; stroke-width: 5px; stroke-linejoin: round; letter-spacing: 0.2px; }
+.wk-ort.g1 .wk-lb { font-size: 25px; }
+.wk-ort.hof .wk-lb { font-family: var(--bc-haus); font-weight: 700; font-style: italic; font-size: 25px; letter-spacing: 0.4px; }
+.wk-ort.g2 .wk-lb { display: none; }
+.wk-karte[data-nah] .wk-ort.g2 .wk-lb,
+.wk-ort.g2:hover .wk-lb,
+.wk-ort.g2:focus-visible .wk-lb,
+.wk-ort.g2.sel .wk-lb,
+.wk-ov.gefiltert .wk-ort.g2.treffer .wk-lb { display: block; }
+.wk-ort .wk-ring { fill: none; stroke: #b3261a; stroke-width: 3.5; display: none; }
+.wk-ort.sel .wk-ring,
+.wk-ort:focus-visible .wk-ring { display: block; }
+.wk-ort:hover .wk-sch { stroke-width: 3.4; }
+.wk-ov.gefiltert .wk-ort:not(.treffer):not(.sel) { opacity: 0.16; }
+.wk-ov.gefiltert .wk-geb:not(.treffer):not(.sel) { opacity: 0.2; }
+.wk-ov.gefiltert .wk-geb.treffer { opacity: 1; }
+.wk-deko { font-family: var(--bc-haus); font-weight: 700; font-style: italic; fill: #3b2815; text-anchor: middle; pointer-events: none; }
+.wk-deko.k { font-family: var(--bc-zahl); font-style: normal; font-weight: 600; letter-spacing: 1px; }
+
+/* Tafel rechts */
+.wk-tafel { background: var(--wk-tafel); border-left: 1px solid var(--bc-linie); overflow-y: auto; min-height: 0; padding: 1em 1.1em 1.3em; }
+.wk h2 { font-size: 1.95em; line-height: 1.05; margin: 0.1em 0 0.2em; color: var(--bc-creme); }
+.wk-art { color: var(--bc-leise); font-size: 1.02em; line-height: 1.3; }
+.wk-satz { font-size: 1.2em; line-height: 1.3; margin: 0.6em 0 0.1em; }
+.wk-klein { color: var(--bc-leise); line-height: 1.3; }
+.wk-liste { display: flex; flex-wrap: wrap; gap: 0.4em; }
+.wk-name { display: inline-block; background: var(--bc-flaeche-3); border: 1px solid transparent; border-radius: 0.4em; padding: 0.15em 0.55em 0.2em; white-space: nowrap; }
+.wk button.wk-name.link { color: var(--bc-creme); text-decoration: underline; text-decoration-color: rgba(240, 195, 90, 0.6); text-underline-offset: 0.2em; }
+.wk button.wk-name.link:hover { color: var(--bc-gold); border-color: var(--bc-gold); }
+.wk .wk-zurueck { border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); border-radius: 0.5em; padding: 0.2em 0.8em 0.25em; font-size: 0.92em; margin-bottom: 0.7em; }
+.wk-legende { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35em 0.8em; }
+.wk-legende div { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+.wk-legende svg { flex: none; cursor: default; }
+.wk-zahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55em; margin: 0.8em 0 0.2em; }
+.wk-zahlen div { background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-radius: 0.55em; padding: 0.45em 0.5em 0.55em; text-align: center; font-size: 0.88em; color: var(--bc-leise); line-height: 1.15; }
+.wk-zahlen b { display: block; font-family: var(--bc-haus); font-style: italic; font-size: 1.9em; color: var(--bc-tinte); padding-right: 0.15em; }
+
+/* Schmale Fenster: Tafel unter die Karte. */
+@media (max-width: 1100px) {
+  .wk { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 60vh auto; height: auto; }
+  .wk-tafel { border-left: 0; border-top: 1px solid var(--bc-linie); }
+}
