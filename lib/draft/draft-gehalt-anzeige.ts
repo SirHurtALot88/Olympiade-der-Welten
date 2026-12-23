@@ -32,6 +32,20 @@ export function startDraftOffen(gameState: Pick<GameState, "seasonState" | "seas
 export function draftGehaltSpanneVon(gameState: GameState, teamId: string | null | undefined, player: Player, gehalt: number): MwAnzeige | null {
   if (!draftGehaltSpanneAktivFuer(gameState as never) || isScoutingNebelAus(gameState) || !startDraftOffen(gameState)) return null;
   if (!(gehalt > 0) || (gameState.rosters ?? []).some((eintrag) => eintrag.playerId === player.id)) return null;
+  return draftSpanne(gameState, teamId, player, gehalt);
+}
+
+/**
+ * Ein gemachter Pick (23.12., „Alle Picks“): das Gehalt eines fremden Kaders bleibt dieselbe Spanne wie vor dem Pick, sonst wäre der
+ * Nebel dort umgangen. `null` = genau zeigen (eigener Pick, Nebel aus, Stempel aus).
+ */
+export function draftGehaltSpanneNachPick(gameState: GameState, betrachterTeamId: string | null | undefined, besitzerTeamId: string, player: Player, gehalt: number): MwAnzeige | null {
+  if (!draftGehaltSpanneAktivFuer(gameState as never) || isScoutingNebelAus(gameState)) return null;
+  if (!(gehalt > 0) || besitzerTeamId === betrachterTeamId) return null;
+  return draftSpanne(gameState, betrachterTeamId, player, gehalt);
+}
+
+function draftSpanne(gameState: GameState, teamId: string | null | undefined, player: Player, gehalt: number): MwAnzeige {
   return marktwertAnzeigeVon(gehalt, mitSpannenSaat(gameState, `${player.id}:gehalt-draft`), {
     exakt: false,
     stufe: teamId ? scoutFundWissensStufe(gameState, teamId, player.id) : 0,

@@ -19,6 +19,7 @@ let module: {
   grund: typeof import("@/lib/contracts/grund-gehalt").grundGehaltFuer;
   mappe: typeof import("@/lib/scouting/scout-plan-ansicht").baueScoutPlanAnsicht;
   profil: typeof import("@/lib/foundation/player-detail-drawer").buildPlayerDrawerDataFromGameState;
+  nachPick: typeof import("@/lib/draft/draft-gehalt-anzeige").draftGehaltSpanneNachPick;
 };
 
 beforeAll(async () => {
@@ -30,6 +31,7 @@ beforeAll(async () => {
     grund: (await import("@/lib/contracts/grund-gehalt")).grundGehaltFuer,
     mappe: (await import("@/lib/scouting/scout-plan-ansicht")).baueScoutPlanAnsicht,
     profil: (await import("@/lib/foundation/player-detail-drawer")).buildPlayerDrawerDataFromGameState,
+    nachPick: (await import("@/lib/draft/draft-gehalt-anzeige")).draftGehaltSpanneNachPick,
   };
   const frisch = createPersistenceService().createFreshSeasonOneSave({ name: "eine-gehaltsspanne" }).gameState;
   // Neues Spiel mit offenem Startdraft (Stempel `draftGehaltSpanne`).
@@ -61,6 +63,15 @@ describe("Startdraft: eine Gehaltsspanne je Spieler", () => {
       expect(profil.gehaltSpanne).toEqual(brett);
       expect(profil.salary).toBeNull();
       expect(profil.normalSalary).toBeNull();
+    }
+  });
+
+  it("nach dem Pick: fremde Kader behalten dieselbe Spanne wie davor, der eigene Kader steht genau da", () => {
+    const fremd = gameState.teams[1]!.teamId;
+    for (const spieler of freie) {
+      const gehalt = module.grund(gameState, spieler) ?? 0;
+      expect(module.nachPick(gameState, team, fremd, spieler, gehalt)).toEqual(module.brett(gameState, team, spieler, gehalt));
+      expect(module.nachPick(gameState, team, team, spieler, gehalt)).toBeNull();
     }
   });
 });

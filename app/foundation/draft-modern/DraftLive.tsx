@@ -752,7 +752,6 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     picksRoh,
     {
       pick: { wert: (e) => e.pickNr, standard: "auf" },
-      runde: { wert: (e) => (e.quelle === "nachzug" ? 99 : e.runde), standard: "auf" },
       team: { wert: (e) => k.teamName(e.teamId), standard: "auf" },
       spieler: { wert: (e) => (e.playerId ? spielerName(k, e.playerId) : null), standard: "auf" },
       abloese: { wert: (e) => e.abloese ?? null },
@@ -783,7 +782,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       <section className="pan db" id="l-brett" data-testid="draft-brett">
         {kopf}
         <div className="mt" style={{ ["--zeilen" as string]: 14 }}>
-          <div className="mz pz kopf"><PickKopf k={pickKopf("pick")}>Pick</PickKopf><PickKopf k={pickKopf("runde")}>Runde</PickKopf><span /><PickKopf k={pickKopf("team")}>Team</PickKopf><span /><PickKopf k={pickKopf("spieler")}>Spieler</PickKopf><span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((x) => <i key={x} style={{ fontStyle: "normal" }}>{ACHSEN_LABEL[x]}</i>)}</span><PickKopf k={pickKopf("abloese")} re>Ablöse</PickKopf><PickKopf k={pickKopf("gehalt")} re>Gehalt</PickKopf></div>
+          <div className="mz pz kopf"><PickKopf k={pickKopf("pick")}>Pick</PickKopf><span /><PickKopf k={pickKopf("team")}>Team</PickKopf><span /><PickKopf k={pickKopf("spieler")}>Spieler</PickKopf><span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((x) => <i key={x} style={{ fontStyle: "normal" }}>{ACHSEN_LABEL[x]}</i>)}</span><PickKopf k={pickKopf("abloese")} re>Ablöse</PickKopf><PickKopf k={pickKopf("gehalt")} re>Gehalt</PickKopf></div>
           {zeilen.map((e) => {
             const info = e.playerId ? kartenInfo(k, e.playerId) : null;
             const z = e.playerId ? k.zeilenById.get(e.playerId) : undefined;
@@ -792,7 +791,6 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             return (
               <div key={e.nr} className={`mz pz${e.teamId === mein?.teamId ? " an" : ""}`} onClick={() => { if (e.playerId) k.profil(e.playerId); }} title="Vergeben · Klick öffnet das Profil" data-testid="draft-pick-zeile">
                 <b className="t" style={{ color: "var(--stumm)" }}>{rundePick(e, a.anzeigeVersatz)}</b>
-                <span className="t">{e.quelle === "nachzug" ? "N" : e.runde}</span>
                 <span className="lg"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></span>
                 <span className="nm"><b>{k.teamName(e.teamId)}</b><small>{pickHerkunft(e)}</small></span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -807,13 +805,12 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                   })}
                 </span>
                 <span className="re"><b className="t">{de(e.abloese ?? 0)}</b></span>
-                <span className="re"><b className="t">{de(gehalt)}</b><small style={{ display: "block", color: "var(--stumm)" }}>je Saison</small></span>
+                <span className="re"><b className="t">{e.gehaltSpanne ? gehaltSpanneText(gehalt, e.gehaltSpanne) : de(gehalt)}</b><small style={{ display: "block", color: "var(--stumm)" }}>je Saison</small></span>
               </div>
             );
           })}
         </div>
         <div className="mfuss">
-          <span>Runde „N“ = Nachzug nach dem Überspringen.</span>
           <span className="sp" />
           <span className="blat"><button type="button" onClick={() => setBlatt(Math.max(0, seiteP - 1))}>‹</button> Blatt {seiteP + 1} / {seitenPicks} <button type="button" onClick={() => setBlatt(Math.min(seitenPicks - 1, seiteP + 1))}>›</button></span>
         </div>
