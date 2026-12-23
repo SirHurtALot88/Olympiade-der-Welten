@@ -12114,12 +12114,14 @@
   function sozStufe(w){ const m=Math.abs(w); return {art:w>0?"freund":"rivale", wort:w>0?(m>=SOZ.voll?"Bund":"Freund"):(m>=SOZ.voll?"Erzfeind":"Rivale")}; }
   // Echte Naehe: eine Koerperlaenge (wie lib/beziehungen/begegnungen.ts).
   function sozNah(abstandM){ return typeof abstandM==="number"&&abstandM>=0&&abstandM<=SOZ.naeheM; }
-  // DER GRUND im Einblender: "A hilft Freund B". `absicht` wie oben, `w` = was A von B haelt (oder umgekehrt, wenn A nichts haelt).
-  const SOZ_WEN=Object.freeze({Freund:"Freund", Bund:"Bundgenossen", Rivale:"Rivalen", Erzfeind:"Erzfeind"});
+  // TEXTE (geschlechtsneutral): der Satz nennt, was passiert, die Beziehung steht in Klammern dahinter, immer in der Mehrzahl ("A hilft B (Freunde)", "A geht auf B los (Erzfeinde)").
+  const SOZ_GRUPPE=Object.freeze({Freund:"Freunde", Bund:"Bundgenossen", Rivale:"Rivalen", Erzfeind:"Erzfeinde"});
+  function sozGruppe(w){ return SOZ_GRUPPE[sozStufe(w).wort]; }
+  function sozZusatz(w){ return Math.abs(w)>=SOZ.schwelle?" ("+sozGruppe(w)+")":""; }
+  // DER GRUND im Einblender. `absicht` wie oben, `w` = was A von B haelt (oder umgekehrt, wenn A nichts haelt).
   function sozGrund(absicht,a,b,w){
-    const wen=SOZ_WEN[sozStufe(w).wort];
-    if(absicht==="angreifen")return a+" geht "+wen+" "+b+" an"+(w>0?" – trotzdem":"");
-    return a+(absicht==="schuetzen"?" schützt ":" hilft ")+wen+" "+b+(w<0?" – trotzdem":"");
+    if(absicht==="angreifen")return a+" geht "+(w>0?"trotzdem ":"")+"auf "+b+" los"+sozZusatz(w);
+    return a+(absicht==="schuetzen"?" schützt ":" hilft ")+b+(w<0?" trotzdem":"")+sozZusatz(w);
   }
   // NACHLESE fuer die App (`begegnungen`, lib/beziehungen/begegnungen.ts): nur echte Naehe, je Art und gerichtetem Paar hoechstens einmal. Eintraege {art,a,b,abstandM} mit NAMEN.
   function sozNachlese(liste){
@@ -66064,9 +66066,11 @@
       if(u.fertig!=null||rennFertig.indexOf(u)>=0)continue;
       if(zfKontaktVersatz(u,1))continue;
       const f=zfIsoFuss(u,-1), s0=Math.max(0,Math.min(w.EXT*2+w.L,w.EXT+(u.pos||0)*w.L)), r=w.stelle(s0,0), nx=-r.ty, ny=r.tx;
-      L.push({u,f,s0,r,nx,ny,x:f.gx,y:f.gy,dq:(f.gx-r.gx)*nx+(f.gy-r.gy)*ny,ds:(f.gx-r.gx)*r.tx+(f.gy-r.gy)*r.ty});
+      L.push({u,fest:false,f,s0,r,nx,ny,x:f.gx,y:f.gy,dq:(f.gx-r.gx)*nx+(f.gy-r.gy)*ny,ds:(f.gx-r.gx)*r.tx+(f.gy-r.gy)*r.ty});
     }
     if(L.length<2)return null;
+    // Anschieben (Sozial-Baustein): Helfer und Angeschobener werden genau dort gezeichnet, wo die Rechnung sie hat; alle anderen weichen ihnen aus.
+    for(const P of L){ const q=zfKoSchiebt(P.u); if(!q)continue; const Q=L.find(e=>e.u===q); if(Q&&Math.hypot(Q.f.gx-P.f.gx,Q.f.gy-P.f.gy)<=2.0){ P.fest=true; Q.fest=true; } }
     let bewegt=false;
     for(let it=0;it<ZF_ENTZ_RUNDEN;it++){
       const px=L.map(()=>0), py=L.map(()=>0);
@@ -66081,7 +66085,7 @@
         px[i]+=dgx; py[i]+=dgy; px[j]-=dgx; py[j]-=dgy; bewegt=true;
       }
       for(let i=0;i<L.length;i++){
-        const P=L[i]; P.x+=px[i]*0.8; P.y+=py[i]*0.8;
+        const P=L[i]; if(P.fest)continue; P.x+=px[i]*0.8; P.y+=py[i]*0.8;
         // zurueck in (Weg, quer): Laengsschub und Wegrand begrenzen, insgesamt nicht weiter als ZF_ENTZ_MAX vom echten Fuss
         let ds=(P.x-P.r.gx)*P.r.tx+(P.y-P.r.gy)*P.r.ty, dq=(P.x-P.r.gx)*P.nx+(P.y-P.r.gy)*P.ny;
         ds=Math.max(P.ds-ZF_ENTZ_LAENGS,Math.min(P.ds+ZF_ENTZ_LAENGS,ds));
@@ -69245,15 +69249,24 @@
   }
   // Meldung einer Beziehung im Bild: a handelt gegenueber b (art: mit, jagd, abloesung, hilfe, anschieben, raus, sturz, abprall). Wirkt nur, wenn a von b oder b von a Rivale/Freund haelt.
   // Faden (2,6 Anzeige-s) plus Einblender; je Paar hoechstens alle 7 s, Einblender hoechstens alle 5 s. Nur Anzeige (stumm: nichts).
+  // Texte geschlechtsneutral; die Beziehung steht in Klammern dahinter (Sozial-Baustein 20-05).
   const ZF_BZ_TEXT=Object.freeze({
-    mit:{freund:(a,b,w)=>a+" bleibt bei "+w+" "+b,rivale:(a,b,w)=>a+" bleibt an "+w+" "+b+" dran"},
-    abloesung:{freund:(a,b,w)=>a+" gibt früh an "+w+" "+b+" ab",rivale:(a,b,w)=>a+" lässt "+w+" "+b+" warten"},
-    hilfe:{freund:(a,b,w)=>a+" hilft "+w+" "+b,rivale:(a,b,w)=>a+" hilft "+w+" "+b+" trotzdem"},
-    anschieben:{freund:(a,b,w)=>a+" schiebt "+w+" "+b+" an",rivale:(a,b,w)=>a+" schiebt "+w+" "+b+" an"},
-    raus:{freund:(a,b,w)=>a+" tackelt "+w+" "+b,rivale:(a,b,w)=>a+" tackelt "+w+" "+b+" · die Rechnung"},
-    sturz:{freund:(a,b,w)=>a+" rempelt "+w+" "+b+" in die Tiefe",rivale:(a,b,w)=>a+" rempelt "+w+" "+b+" in die Tiefe"},
-    abprall:{freund:(a,b,w)=>a+" prallt an "+w+" "+b+" ab",rivale:(a,b,w)=>a+" prallt an "+w+" "+b+" ab"}
+    mit:{freund:(a,b)=>a+" bleibt bei "+b,rivale:(a,b)=>a+" bleibt an "+b+" dran"},
+    abloesung:{freund:(a,b)=>a+" gibt früh an "+b+" ab",rivale:(a,b)=>a+" lässt "+b+" warten"},
+    hilfe:{freund:(a,b)=>a+" hilft "+b,rivale:(a,b)=>a+" hilft "+b+" trotzdem"},
+    anschieben:{freund:(a,b)=>a+" schiebt "+b+" an",rivale:(a,b)=>a+" schiebt "+b+" an"},
+    raus:{freund:(a,b)=>a+" tackelt "+b,rivale:(a,b)=>a+" tackelt "+b},
+    sturz:{freund:(a,b)=>a+" rempelt "+b+" in die Tiefe",rivale:(a,b)=>a+" rempelt "+b+" in die Tiefe"},
+    abprall:{freund:(a,b)=>a+" prallt an "+b+" ab",rivale:(a,b)=>a+" prallt an "+b+" ab"}
   });
+  // Was a von b haelt, sonst b von a (wie zfBzMelde); 0 = keine Beziehung ab der Schwelle.
+  function zfBzPaarWert(a,b){
+    if(!zfBzDa())return 0;
+    let w=zfBzWert(a,b); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(b,a);
+    return Math.abs(w)<ZF_BZ.schwelle?0:w;
+  }
+  // Zusatz fuer die grosse Meldung: " (Freunde)", " (Rivalen)" ... oder leer. Nur Anzeige.
+  const zfBzZusatz=(a,b)=>sozZusatz(zfBzPaarWert(a,b));
   function zfBzMelde(a,b,art,mitEinb){
     if(stumm||!a||!b||a===b)return null;
     let w=zfBzWert(a,b); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(b,a);
@@ -69262,7 +69275,7 @@
     const frisch=!(last!=null&&rennT-last<zfSimVon(ZF_BZ.pause)&&rennT>=last);
     if(frisch){
       R.zuletzt.set(key,rennT);
-      const f={key,a,b,t0:rennT,bis:rennT+zfSimVon(ZF_BZ.fadenS),art:st.art,wort:st.wort,stark:Math.abs(w)>=60}, alt=R.faden.findIndex(q=>q.key===key);
+      const f={key,a,b,t0:rennT,bis:rennT+zfSimVon(ZF_BZ.fadenS),art:st.art,wort:st.wort,gruppe:sozGruppe(w),stark:Math.abs(w)>=60}, alt=R.faden.findIndex(q=>q.key===key);
       if(alt>=0)R.faden[alt]=f; else R.faden.push(f);
       R.z.faeden++;
     }
@@ -69270,10 +69283,10 @@
     if(mitEinb&&frisch&&(rennT-R.letzteEinb>=zfSimVon(ZF_BZ.einbPause)||rennT<R.letzteEinb)){
       R.letzteEinb=rennT; R.z.einblender++;
       const tx=ZF_BZ_TEXT[art]||ZF_BZ_TEXT.mit, abstand=Math.abs(a.pos-b.pos)*zfRfL();
-      R.ereignisse.push({art:st.art,paar:[a.id,b.id],id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:st.wort,titel:tx[st.art](a.n,b.n,st.wort==="Bund"?"Bundgenosse":st.wort),
+      R.ereignisse.push({art:st.art,paar:[a.id,b.id],id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:sozGruppe(w),titel:tx[st.art](a.n,b.n)+sozZusatz(w),
         zeilen:[["Typ",zfBzPers(a).wort],["Abstand",abstand.toFixed(1).replace(".",",")+" m"]]});
     }
-    return ["Beziehung",st.wort];
+    return ["Beziehung",sozGruppe(w)];
   }
   // Einblender des Helfens ohne Beziehung (Persoenlichkeit lesbar): art hilfe/anschieben aus 64-06
   function zfBzHilfeEinblender(a,b,art){
@@ -69321,7 +69334,7 @@
       ctx.restore();
       if(fh<ZF_BZ.wortMinFh)continue;   // Totale: nur der Faden, das Wort steht im Einblender
       ctx.save(); ctx.globalAlpha=alpha*0.95;
-      const fs=Math.max(10,Math.round(0.13*fh)), txt=f.wort.toUpperCase();
+      const fs=Math.max(10,Math.round(0.13*fh)), txt=f.gruppe.toUpperCase();
       let ty=my-0.5*hub+fs*0.2;
       if(sp){ const zA=f.a===sp.b; mx=zA?ax:bx; ty=(zA?ay:by)-0.62*fh-fs*0.5; }   // 61-14: im Urteil sitzt das Wort ueber dem Kopf des Ziels (der Betroffene), nicht mitten im Bogen   // Scheitel des Bogens liegt bei my-0.5*hub; das Wort sitzt knapp darunter
       ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -69778,13 +69791,13 @@
         st.tackleOk++; R.rempler++;
         let f=zfAbsFrei.get(u); if(!f){ f=new Set(); zfAbsFrei.set(u,f); } f.add(b);
         zfKoSperre(u,zu,"stoss",0.3,0.85); zfKoSperre(b,zb,"taumeln",0.6,0.35); zfKoTaumelN.set(b,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b:u});
-        feed(b.seite,b.n+" wird an der Engstelle von "+u.n+" zur Seite gedrückt.",true,"Tackle gelingt · "+cap,"engstelle");
+        feed(b.seite,b.n+" wird an der Engstelle von "+u.n+" zur Seite gedrückt"+zfBzZusatz(u,b)+".",true,"Tackle gelingt · "+cap,"engstelle");
         kommentarEreignis("allg_foul",{name:u.n,gegen:b.n});
         ereignis("raus"); zfKoSchnittSetzen(u,b,"raus"); zfAbsMarkeSetzen(u,b,true);
       } else {
         st.abprall++; R.abgeprallt++;
         zfKoSperre(u,zu,"abprall",0.6,0); zfKoTaumelN.set(u,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b});
-        feed(u.seite,u.n+" prallt an der Engstelle an "+b.n+" ab.",true,"Angriff misslungen · "+cap,"abprall");
+        feed(u.seite,u.n+" prallt an der Engstelle an "+b.n+" ab"+zfBzZusatz(u,b)+".",true,"Angriff misslungen · "+cap,"abprall");
         ereignis("abprall"); zfKoSchnittSetzen(u,b,"abprall"); zfAbsMarkeSetzen(u,b,false);
       }
     }
@@ -84098,7 +84111,7 @@
   function tkrEinblenderText(e,t,nm){
     const aus=tkrEinblenderTextBasis(e,t,nm), art=e.soz?TK_SOZIAL_ART[e.art]:null;
     if(!aus||!art||e.wer==null||e.ziel==null)return aus;
-    return {...aus,zeile:sozGrund(art.absicht,nm(e.wer),nm(e.ziel),e.soz),farbe:SOZ.farbe[sozStufe(e.soz).art],ex:sozStufe(e.soz).wort};
+    return {...aus,zeile:sozGrund(art.absicht,nm(e.wer),nm(e.ziel),e.soz),farbe:SOZ.farbe[sozStufe(e.soz).art],ex:sozGruppe(e.soz)};
   }
   function tkrEinblenderTextBasis(e,t,nm){
     const A=e.wer!=null?nm(e.wer):"", Z=e.ziel!=null?nm(e.ziel):"", vor=t<e.tK;
@@ -84985,6 +84998,23 @@
     const m=(x,y)=>{ const p=zfRfFuss(x), q=zfRfFuss(y); return [(p[0]+q[0])/2,(p[1]+q[1])/2]; }, c=m(a,b), h=m(k.a,k.b);
     return Math.hypot(c[0]-h[0],c[1]-h[1])<=ZF_KN_BILD_M;
   }
+  // ANSCHIEBEN NUR VON DIREKT DAHINTER ODER DANEBEN (Stempel sozialBaustein, 23.12.): die Fuesse hoechstens `fussM` auseinander (laengs UND seitlich zusammen) und niemand steht dazwischen. Sonst wartet das Paar:
+  // die Begegnung wird nicht verbraucht und im naechsten Schritt wieder geprueft (dieselbe Gluckszahl). Rechnung am Boden, nie Kamera oder Anzeige (Live und Quick-Sim gleich).
+  const ZF_SCHUB=Object.freeze({fussM:1.2, dazwischenM:0.5});
+  const zfKoBoden=(u)=>zfKnAn()?zfRfFuss(u):[u.pos*zfKoMeter(),((u.bahnZ+0.5)/BAHNEN_N()-0.5)*1.9];
+  function zfKoSchubOk(a,b){
+    const p=zfKoBoden(a), q=zfKoBoden(b), vx=q[0]-p[0], vy=q[1]-p[1];
+    if(Math.hypot(vx,vy)>ZF_SCHUB.fussM)return false;
+    const l2=vx*vx+vy*vy||1e-9;
+    for(const o of LAEUFER){
+      if(o===a||o===b||o.fertig!=null||o.raus||(o.startT||0)>rennT)continue;
+      const r=zfKoBoden(o), t=((r[0]-p[0])*vx+(r[1]-p[1])*vy)/l2;
+      if(t>0.15&&t<0.85&&Math.hypot(r[0]-p[0]-t*vx,r[1]-p[1]-t*vy)<ZF_SCHUB.dazwischenM)return false;
+    }
+    return true;
+  }
+  // Schiebt `u` gerade jemanden an? Gibt den Angeschobenen zurueck (die Anzeige haelt die beiden beisammen, 61-09).
+  const zfKoSchiebt=(u)=>{ const z=zfKoAn&&sozAn()?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="schiebt"?z.partner:null; };
   // Fortschritt der Sperre 0..1 fuer BILD und Fuss: die Hilfe kuerzt `rest` auf einen Schlag (Wertung), im Bild soll der Getroffene aber nicht in einem Schritt ueber die Wegkante springen: mit dem Stempel holt
   // der gezeigte Fortschritt nach der Hilfe mit dem Dreifachen der natuerlichen Geschwindigkeit auf (nur Anzeige und Fuss, WeakMap, nichts am Laeufer). Ohne Stempel genau wie vorher.
   const zfKnAnz=new WeakMap();
@@ -85085,11 +85115,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(a.seite===b.seite&&!(T&&!T.team)){
       const art=gelaendeAn(b.pos), hs=zfKoSk(a,"HILFE");
       if((T||(art&&art.art==="steigung")||eng)&&(T||g(1)<Math.max(0.15,Math.min(0.9,0.25+0.9*(hs-0.3)+zfSoz(a,b,"helfen"))))){
+        if(sozAn()&&!zfKoSchubOk(a,b)){ R.paarAktiv.delete(a.id*64+b.id); R.paarN.set(pk,n-1); R.begegnungen--; return; }   // noch nicht dahinter oder daneben: warten
+        za.partner=b;
         const dauerS=3, f=1.15, gewinnS=dauerS*(1-1/f);
         zfKoSperre(b,zb,"geschoben",dauerS,f); zfKoSperre(a,za,"schiebt",dauerS,1-0.5*gewinnS/dauerS);
         za.supSim+=gewinnS/DS; R.hilfen++;
         zfKoSchnittSetzen(a,b,"anschieben"); zfSupportKarteMerken(a,b,"anschieben");   // 20.12.: zuerst die Kamera, dann die Karte (feed zeigt sie nicht selbst, der Takt wartet auf beide im Bild)
-        feed(a.seite,a.n+" schiebt "+b.n+" an.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
+        feed(a.seite,a.n+" schiebt "+b.n+" an"+zfBzZusatz(a,b)+".",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
         ereignis("anschieben",{gewinnS:+gewinnS.toFixed(2)});
         zfBzKontakt(a,b,"anschieben");   // B3b: Kamera zuerst, dann Faden/Einblender nur wenn der Halt dasselbe Paar zeigt
       } else { R.platz++; zfKoSperre(b,zb,"platz",0.24,0.5); ereignis("platz"); }
@@ -85100,6 +85132,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       R.rempler++;
       const pE=klemme(0.5+2.5*(st-ha),0.08,0.92);
       if(T?!T.abprall:g(3)<pE){
+        const rivalen=sozAn()&&zfBzPaarWert(a,b)<0;   // Rivalen-Rempler: eigener Moment, die Hilfe legt keine zweite Meldung darueber
+        if(rivalen)zfSupportKarteEnde();
         zfKoSperre(a,za,"stoss",0.3,0.5);
         const sturz=eng==="bruecke"&&(T?T.sturz:g(4)<klemme(0.2+1.5*(st-ha),0.05,0.4));
         zb.vorz=g(6)<0.5?1:-1;
@@ -85109,7 +85143,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
           ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
           zfKoSchnittSetzen(a,b,"sturz"); zfBzKontakt(a,b,"sturz");
-          if(!zfSchiriKontakt(a,b,"sturz",b.n+" stürzt von der Brücke"))feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");   // eine Meldung je Moment: pfeift der Schiri, traegt sein Einblender den Vorfall
+          if(!zfSchiriKontakt(a,b,"sturz",b.n+" stürzt von der Brücke"))feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt"+zfBzZusatz(a,b)+".",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");   // eine Meldung je Moment: pfeift der Schiri, traegt sein Einblender den Vorfall
         } else {
           R.rausschub++;
           const d=klemme(0.8+1.4*(0.75-ha),0.8,1.5);
@@ -85117,9 +85151,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           kommentarEreignis("allg_foul",{name:a.n,gegen:b.n});   // Kommentar (70-02): nur Ton
           ereignis("raus",{dauerS:+d.toFixed(2)});
           zfKoSchnittSetzen(a,b,"raus"); zfBzKontakt(a,b,"raus");
-          if(!zfSchiriKontakt(a,b,"raus",b.n+" raus · −"+d.toFixed(1).replace(".",",")+" s"))feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
+          if(!zfSchiriKontakt(a,b,"raus",b.n+" raus · −"+d.toFixed(1).replace(".",",")+" s"))feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt"+zfBzZusatz(a,b)+".",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
         }
-        zfKoHilfe(b,zb,g(5));
+        zfKoHilfe(b,zb,g(5),rivalen);
       } else {
         R.abgeprallt++; zfKoSperre(a,za,"abprall",0.6,0);
         ereignis("abprall");
@@ -85127,7 +85161,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Einblender; Sperre und Wertung bleiben, wie sie waren (0,6 s Stillstand).
         zfKoTaumelN.set(a,{t0:rennT,dauer:ZF_KO_TAUMEL_S/zfKoDS(),b});
         zfKoSchnittSetzen(a,b,"abprall"); zfBzKontakt(a,b,"abprall");
-        if(!zfSchiriKontakt(a,b,"abprall",a.n+" prallt ab"))feed(a.seite,a.n+" prallt an "+b.n+" ab.",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
+        if(!zfSchiriKontakt(a,b,"abprall",a.n+" prallt ab"))feed(a.seite,a.n+" prallt an "+b.n+" ab"+zfBzZusatz(a,b)+".",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
       }
       return;
     }
@@ -85149,7 +85183,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Wer in der Naehe ist und zum Team gehoert, kann den Gestuerzten/Rausgeschobenen hochziehen: seine Sperre schrumpft um `anteil`,
   // der Helfer steht ein Stueck davon, und die Zeit, die der Geholfene spart, wird dem Helfer als Support-Impact gutgeschrieben.
-  function zfKoHilfe(b,zb,gl){
+  function zfKoHilfe(b,zb,gl,leise){   // leise: nur Ticker, keine Meldung und keine Karte (der Rivalen-Rempler behaelt seinen Moment)
     const DS=zfKoDS();
     let h=null, hd=1e9;
     for(const o of LAEUFER){
@@ -85167,8 +85201,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zo.supSim+=gewinnS/DS; zfKoR.hilfen++;
     zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*zfKoMeter()).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
     if(!(zfKoSchnitt&&rennT<zfKoSchnitt.bis))zfKoSchnittSetzen(h,b,"hilfe");
-    zfSupportKarteMerken(h,b,"hilfe");   // 20.12.: Karte erst, wenn Helfer und Geholfener im Bild stehen (laeuft ein anderer Halt, wartet sie darauf oder verfaellt)
-    feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
+    if(!leise)zfSupportKarteMerken(h,b,"hilfe");   // 20.12.: Karte erst, wenn Helfer und Geholfener im Bild stehen (laeuft ein anderer Halt, wartet sie darauf oder verfaellt)
+    feed(h.seite,h.n+" zieht "+b.n+" wieder hoch"+zfBzZusatz(h,b)+".",!leise,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
     zfBzKontakt(h,b,"hilfe");   // ein laufender Halt (Sturz/Rausschub) bleibt, die Hilfe steht ohnehin im selben Bild
   }
   // Impact-Gutschrift des Helfers in Punkten der Zeitfahr-Wertung (bahnRangliste): der Teil des Zeitgewinns, im selben Mass wie die Margin-Punkte.
@@ -101721,7 +101755,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // aufraeumen, dann: nur Paare, die einander noch nah sind (Faden reisst bei mehr als gut 2,4 m), hoechstens zwei zugleich (Einblender zuerst, dann die juengsten)
     for(let i=tdmBezFx.length-1;i>=0;i--)if(ms>=tdmBezFx[i].bis&&tdmKoerperFrier==null)tdmBezFx.splice(i,1);
     const sf=tdmSchutzFadenNeu();   // Schutz-Faden zuerst (er gehoert zu einer gerechneten Aktion), dann Einblender, dann die juengsten
-    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
+    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=88).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
     if(!sichtbar.length){ tdmBezBoxen=[]; return; }
     ctx.save();
     const boxen=[];
@@ -102374,6 +102408,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       default: return {text:e.typ,grund:e.typ};
     }
   }
+  const TDM_REGIE_FREUND_WICHTIG=6;   // Freundes-Hilfe: ueber der Schnitt-Schwelle der Regie (4), unter der Ausschaltung (8)
   // Der Ereignisstrom EINES Gefechts fuer die Regie. `g` ist das Einzelgefecht (Ergebnis von tdmGefechtEinzel); `tStart` Beginn in Simulationszeit, `zf` Dehnung (Uhr = Zeit x zf),
   // `teams` optionale Teamnamen. Gibt je Ereignis zurueck: {id, zeit, ort:{gx,gy,figuren}, wichtigkeit, etiketten, text, grund, ortName, meta:{typ, zielSeite}}; leer bei Stempel "alt".
   function tdmRegieEreignisseAus(g,tStart,zf,teams){
@@ -102402,6 +102437,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null,rueckSeite:e.typ==="rueckkehr"?seiten[e.wer]:null}};
         // T5 (20.12.): Ausschaltung und Schwachstellen-Treffer: die Kamera haelt 1,5 s auf Akteur und Ziel (Nahaufnahme, soweit beide ins Bild passen), danach zurueck.
         if(e.typ==="ko"||e.typ==="schwachstelle"){ eintrag.haltSek=TDM_REGIE_HALT_SEK; eintrag.naheMin="nah"; }
+        // Sozial-Baustein (23.12., nur Anzeige): hilft oder schuetzt einer seinen Freund aus der Naehe, geht die Kamera nah heran wie bei einer Ausschaltung (eine Ausschaltung bleibt wichtiger). Ohne Beziehungen nichts.
+        if((e.typ==="heilen"||e.typ==="abfang")&&e.wer!=null&&e.ziel!=null&&ort.spanne!=null&&ort.spanne<=2.5&&tdmBezPaar(namen[e.wer],namen[e.ziel])>0){
+          eintrag.wichtigkeit=Math.max(eintrag.wichtigkeit,TDM_REGIE_FREUND_WICHTIG); eintrag.haltSek=TDM_REGIE_HALT_SEK; eintrag.naheMin="nah"; }
         aus.push(eintrag);
         if(e.typ==="ko")letzterKo=eintrag;
       });

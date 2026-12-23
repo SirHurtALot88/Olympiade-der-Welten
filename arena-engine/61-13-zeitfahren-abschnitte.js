@@ -240,13 +240,13 @@
         st.tackleOk++; R.rempler++;
         let f=zfAbsFrei.get(u); if(!f){ f=new Set(); zfAbsFrei.set(u,f); } f.add(b);
         zfKoSperre(u,zu,"stoss",0.3,0.85); zfKoSperre(b,zb,"taumeln",0.6,0.35); zfKoTaumelN.set(b,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b:u});
-        feed(b.seite,b.n+" wird an der Engstelle von "+u.n+" zur Seite gedrückt.",true,"Tackle gelingt · "+cap,"engstelle");
+        feed(b.seite,b.n+" wird an der Engstelle von "+u.n+" zur Seite gedrückt"+zfBzZusatz(u,b)+".",true,"Tackle gelingt · "+cap,"engstelle");
         kommentarEreignis("allg_foul",{name:u.n,gegen:b.n});
         ereignis("raus"); zfKoSchnittSetzen(u,b,"raus"); zfAbsMarkeSetzen(u,b,true);
       } else {
         st.abprall++; R.abgeprallt++;
         zfKoSperre(u,zu,"abprall",0.6,0); zfKoTaumelN.set(u,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b});
-        feed(u.seite,u.n+" prallt an der Engstelle an "+b.n+" ab.",true,"Angriff misslungen · "+cap,"abprall");
+        feed(u.seite,u.n+" prallt an der Engstelle an "+b.n+" ab"+zfBzZusatz(u,b)+".",true,"Angriff misslungen · "+cap,"abprall");
         ereignis("abprall"); zfKoSchnittSetzen(u,b,"abprall"); zfAbsMarkeSetzen(u,b,false);
       }
     }

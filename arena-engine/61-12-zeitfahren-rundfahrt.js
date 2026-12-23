@@ -963,15 +963,24 @@
   }
   // Meldung einer Beziehung im Bild: a handelt gegenueber b (art: mit, jagd, abloesung, hilfe, anschieben, raus, sturz, abprall). Wirkt nur, wenn a von b oder b von a Rivale/Freund haelt.
   // Faden (2,6 Anzeige-s) plus Einblender; je Paar hoechstens alle 7 s, Einblender hoechstens alle 5 s. Nur Anzeige (stumm: nichts).
+  // Texte geschlechtsneutral; die Beziehung steht in Klammern dahinter (Sozial-Baustein 20-05).
   const ZF_BZ_TEXT=Object.freeze({
-    mit:{freund:(a,b,w)=>a+" bleibt bei "+w+" "+b,rivale:(a,b,w)=>a+" bleibt an "+w+" "+b+" dran"},
-    abloesung:{freund:(a,b,w)=>a+" gibt früh an "+w+" "+b+" ab",rivale:(a,b,w)=>a+" lässt "+w+" "+b+" warten"},
-    hilfe:{freund:(a,b,w)=>a+" hilft "+w+" "+b,rivale:(a,b,w)=>a+" hilft "+w+" "+b+" trotzdem"},
-    anschieben:{freund:(a,b,w)=>a+" schiebt "+w+" "+b+" an",rivale:(a,b,w)=>a+" schiebt "+w+" "+b+" an"},
-    raus:{freund:(a,b,w)=>a+" tackelt "+w+" "+b,rivale:(a,b,w)=>a+" tackelt "+w+" "+b+" · die Rechnung"},
-    sturz:{freund:(a,b,w)=>a+" rempelt "+w+" "+b+" in die Tiefe",rivale:(a,b,w)=>a+" rempelt "+w+" "+b+" in die Tiefe"},
-    abprall:{freund:(a,b,w)=>a+" prallt an "+w+" "+b+" ab",rivale:(a,b,w)=>a+" prallt an "+w+" "+b+" ab"}
+    mit:{freund:(a,b)=>a+" bleibt bei "+b,rivale:(a,b)=>a+" bleibt an "+b+" dran"},
+    abloesung:{freund:(a,b)=>a+" gibt früh an "+b+" ab",rivale:(a,b)=>a+" lässt "+b+" warten"},
+    hilfe:{freund:(a,b)=>a+" hilft "+b,rivale:(a,b)=>a+" hilft "+b+" trotzdem"},
+    anschieben:{freund:(a,b)=>a+" schiebt "+b+" an",rivale:(a,b)=>a+" schiebt "+b+" an"},
+    raus:{freund:(a,b)=>a+" tackelt "+b,rivale:(a,b)=>a+" tackelt "+b},
+    sturz:{freund:(a,b)=>a+" rempelt "+b+" in die Tiefe",rivale:(a,b)=>a+" rempelt "+b+" in die Tiefe"},
+    abprall:{freund:(a,b)=>a+" prallt an "+b+" ab",rivale:(a,b)=>a+" prallt an "+b+" ab"}
   });
+  // Was a von b haelt, sonst b von a (wie zfBzMelde); 0 = keine Beziehung ab der Schwelle.
+  function zfBzPaarWert(a,b){
+    if(!zfBzDa())return 0;
+    let w=zfBzWert(a,b); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(b,a);
+    return Math.abs(w)<ZF_BZ.schwelle?0:w;
+  }
+  // Zusatz fuer die grosse Meldung: " (Freunde)", " (Rivalen)" ... oder leer. Nur Anzeige.
+  const zfBzZusatz=(a,b)=>sozZusatz(zfBzPaarWert(a,b));
   function zfBzMelde(a,b,art,mitEinb){
     if(stumm||!a||!b||a===b)return null;
     let w=zfBzWert(a,b); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(b,a);
@@ -980,7 +989,7 @@
     const frisch=!(last!=null&&rennT-last<zfSimVon(ZF_BZ.pause)&&rennT>=last);
     if(frisch){
       R.zuletzt.set(key,rennT);
-      const f={key,a,b,t0:rennT,bis:rennT+zfSimVon(ZF_BZ.fadenS),art:st.art,wort:st.wort,stark:Math.abs(w)>=60}, alt=R.faden.findIndex(q=>q.key===key);
+      const f={key,a,b,t0:rennT,bis:rennT+zfSimVon(ZF_BZ.fadenS),art:st.art,wort:st.wort,gruppe:sozGruppe(w),stark:Math.abs(w)>=60}, alt=R.faden.findIndex(q=>q.key===key);
       if(alt>=0)R.faden[alt]=f; else R.faden.push(f);
       R.z.faeden++;
     }
@@ -988,10 +997,10 @@
     if(mitEinb&&frisch&&(rennT-R.letzteEinb>=zfSimVon(ZF_BZ.einbPause)||rennT<R.letzteEinb)){
       R.letzteEinb=rennT; R.z.einblender++;
       const tx=ZF_BZ_TEXT[art]||ZF_BZ_TEXT.mit, abstand=Math.abs(a.pos-b.pos)*zfRfL();
-      R.ereignisse.push({art:st.art,paar:[a.id,b.id],id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:st.wort,titel:tx[st.art](a.n,b.n,st.wort==="Bund"?"Bundgenosse":st.wort),
+      R.ereignisse.push({art:st.art,paar:[a.id,b.id],id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:sozGruppe(w),titel:tx[st.art](a.n,b.n)+sozZusatz(w),
         zeilen:[["Typ",zfBzPers(a).wort],["Abstand",abstand.toFixed(1).replace(".",",")+" m"]]});
     }
-    return ["Beziehung",st.wort];
+    return ["Beziehung",sozGruppe(w)];
   }
   // Einblender des Helfens ohne Beziehung (Persoenlichkeit lesbar): art hilfe/anschieben aus 64-06
   function zfBzHilfeEinblender(a,b,art){
@@ -1039,7 +1048,7 @@
       ctx.restore();
       if(fh<ZF_BZ.wortMinFh)continue;   // Totale: nur der Faden, das Wort steht im Einblender
       ctx.save(); ctx.globalAlpha=alpha*0.95;
-      const fs=Math.max(10,Math.round(0.13*fh)), txt=f.wort.toUpperCase();
+      const fs=Math.max(10,Math.round(0.13*fh)), txt=f.gruppe.toUpperCase();
       let ty=my-0.5*hub+fs*0.2;
       if(sp){ const zA=f.a===sp.b; mx=zA?ax:bx; ty=(zA?ay:by)-0.62*fh-fs*0.5; }   // 61-14: im Urteil sitzt das Wort ueber dem Kopf des Ziels (der Betroffene), nicht mitten im Bogen   // Scheitel des Bogens liegt bei my-0.5*hub; das Wort sitzt knapp darunter
       ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";

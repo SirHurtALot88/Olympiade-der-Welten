@@ -6,8 +6,8 @@ Chris, 23.12. (Sprachnachricht): „Funktioniert das, dass die Freunde schützen
 
 - **Freunde helfen und schützen sich eher, Rivalen gehen einander eher an.** Die beiden Richtungen einer Beziehung können verschieden sein (A mag B, B hasst A): gelesen wird immer die Sicht dessen, der handelt.
 - **Die Wirkung bleibt klein.** Sie soll Szenen erzeugen und keine Spiele entscheiden.
-- **Nur bei echter Nähe** (Rechnung und Bild, höchstens 2,0 m, Zeitfahren 1,4 m). Der Baustein erzeugt nie Nähe und nie ein Ereignis, er verschiebt nur, wer eines der vorhandenen Ereignisse eher tut.
-- **Jede Wirkung ist zu sehen:** Akteur und Ziel zusammen im Bild, kurzer Einblender mit Grund („A hilft Freund B“).
+- **Nur bei echter Nähe** (Rechnung und Bild, höchstens 2,0 m, Zeitfahren 1,4 m). Der Abstand gilt in alle Richtungen, nicht nur entlang der Strecke: Anschieben im Zeitfahren nur, wenn die Füße höchstens 1,2 m auseinander sind und niemand dazwischen fährt (`ZF_SCHUB`, `zfKoSchubOk`). Fehlt das, passiert nichts; die Häufigkeit wird nie über größere Abstände ausgeglichen (Koordinator-Sichtung 23.12.: rund halb so viele Anschieber). Der Baustein erzeugt nie Nähe und nie ein Ereignis, er verschiebt nur, wer eines der vorhandenen Ereignisse eher tut.
+- **Jede Wirkung ist zu sehen:** Akteur und Ziel zusammen im Bild, kurzer Einblender mit Grund. Texte geschlechtsneutral: „A hilft B (Freunde)“, „A geht auf B los (Erzfeinde)“. Ein Rempler unter Rivalen bekommt seinen eigenen Moment; die Hilfe danach steht dann nur im Ticker und überdeckt ihn nicht.
 - **Beziehungen entstehen nur aus gerechneten, sichtbaren Momenten** (Begegnungen, gebucht in `lib/beziehungen/ereignis-buchung.ts`, Regel `spielerBeziehungenRegel`).
 - Stempel `seasonState.sozialBaustein` (`lib/resolve/sozial-baustein.ts`), **nur neue Spiele**; Rückweg `OLY_SOZIAL_BAUSTEIN=alt`, Notbremse `alt-sofort`.
 
@@ -16,7 +16,7 @@ Chris, 23.12. (Sprachnachricht): „Funktioniert das, dass die Freunde schützen
 | Disziplin | wirkt | entsteht | sichtbar |
 |---|---|---|---|
 | TDM | Zielwahl, Schutz, Heilung (wie vorher, an `spielerBeziehungenRegel`) | ja (vorher schon) | Einblender mit Grund (neu aus dem Baustein) |
-| Zeitfahren / Rundfahrt | Rempeln, Anschieben, Hochziehen, enge Stelle (neu, Stempel); Mitgehen (wie vorher) | ja (vorher schon) | Faden und Einblender (wie vorher) |
+| Zeitfahren / Rundfahrt | Rempeln, Anschieben, Hochziehen, enge Stelle (neu, Stempel); Mitgehen (wie vorher) | ja (vorher schon) | Faden und Einblender mit Grund |
 | Takeshi's Castle (Pool) | Räuberleiter, Zuflüstern, Bluff, Schubsen, Leiter umstoßen, Seil kappen (neu, Stempel, halbes Gewicht) | neu | Einblender mit Grund |
 
 Offen: die übrigen 17 Disziplinen, je eine eigene Scheibe.
@@ -36,7 +36,7 @@ Offen: die übrigen 17 Disziplinen, je eine eigene Scheibe.
 
 1. **Entscheidung suchen**, in der die Disziplin schon wählt, ob jemand hilft, schützt oder angreift. Keine neue Aktion erfinden.
 2. **Neigung dazurechnen:** `+ (sozAn()?sozNeigung(sozWertVon(a,b.name),"helfen"):0)`. Ohne Stempel muss der Ausdruck exakt 0 sein (Fingerabdruck bleibt gleich). Bei engen Schwellen ein kleineres Gewicht (Takeshi: 0,5). Kein neuer Zufallswurf.
-3. **Zeigen:** Ereignis merkt sich den Wert (`soz`), der Einblender der Disziplin nimmt `sozGrund(...)` und `SOZ.farbe`.
+3. **Zeigen:** Ereignis merkt sich den Wert (`soz`), der Einblender der Disziplin nimmt `sozGrund(...)` (oder `sozGruppe`/`sozZusatz`) und `SOZ.farbe`. Die Kamera geht nah heran (TDM: `TDM_REGIE_FREUND_WICHTIG`).
 4. **Entstehen lassen:** das Ergebnis der Disziplin liefert `begegnungen` mit Namen und `abstandM` (`sozNachlese`); neue Protokoll-Arten in `PROTOKOLL_ART` (`lib/beziehungen/begegnungen.ts`).
 5. **Umschlag:** Disziplin-ID in `SOZIAL_BAUSTEIN_DISZIPLINEN` (`lib/resolve/sozial-baustein.ts`); Eingabe-Hash (`lib/battle/arena-eingabe-hash.ts`) und, bei Pod-Läufen, der Format-Umschlag in `lib/battle/arena-headless-runner.ts`.
-6. **Prüfen:** Fingerabdruck gleich Soll, kleiner Zählvergleich alt gegen neu (gleiche Saaten), je ein Bild Freund und Rivale mit Abstand selbst ansehen.
+6. **Prüfen:** Ein Spiel über „Neues Spiel“ bekommt die Wirkung (`tests/sozial-baustein-neues-spiel.test.ts`), Fingerabdruck gleich Soll, kleiner Zählvergleich alt gegen neu (gleiche Saaten), je ein Bild Freund und Rivale mit Abstand selbst ansehen.

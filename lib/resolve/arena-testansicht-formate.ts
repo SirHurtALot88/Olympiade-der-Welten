@@ -31,6 +31,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       juryRegel: wechsel("neu"),
       schiriRegel: wechsel("neu"),
       spielerBeziehungenRegel: wechsel("neu"),
+      sozialBaustein: wechsel("neu"),   // 23.12.: Freund und Rivale wirken wie in einem neuen Spiel
       streckenAbschnitte: wechsel("abschnitte"),
       zeitfahrenEtappenLaenge: wechsel("neu"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),

@@ -582,7 +582,7 @@
   function tkrEinblenderText(e,t,nm){
     const aus=tkrEinblenderTextBasis(e,t,nm), art=e.soz?TK_SOZIAL_ART[e.art]:null;
     if(!aus||!art||e.wer==null||e.ziel==null)return aus;
-    return {...aus,zeile:sozGrund(art.absicht,nm(e.wer),nm(e.ziel),e.soz),farbe:SOZ.farbe[sozStufe(e.soz).art],ex:sozStufe(e.soz).wort};
+    return {...aus,zeile:sozGrund(art.absicht,nm(e.wer),nm(e.ziel),e.soz),farbe:SOZ.farbe[sozStufe(e.soz).art],ex:sozGruppe(e.soz)};
   }
   function tkrEinblenderTextBasis(e,t,nm){
     const A=e.wer!=null?nm(e.wer):"", Z=e.ziel!=null?nm(e.ziel):"", vor=t<e.tK;

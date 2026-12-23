@@ -91,6 +91,7 @@
       default: return {text:e.typ,grund:e.typ};
     }
   }
+  const TDM_REGIE_FREUND_WICHTIG=6;   // Freundes-Hilfe: ueber der Schnitt-Schwelle der Regie (4), unter der Ausschaltung (8)
   // Der Ereignisstrom EINES Gefechts fuer die Regie. `g` ist das Einzelgefecht (Ergebnis von tdmGefechtEinzel); `tStart` Beginn in Simulationszeit, `zf` Dehnung (Uhr = Zeit x zf),
   // `teams` optionale Teamnamen. Gibt je Ereignis zurueck: {id, zeit, ort:{gx,gy,figuren}, wichtigkeit, etiketten, text, grund, ortName, meta:{typ, zielSeite}}; leer bei Stempel "alt".
   function tdmRegieEreignisseAus(g,tStart,zf,teams){
@@ -119,6 +120,9 @@
           meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null,rueckSeite:e.typ==="rueckkehr"?seiten[e.wer]:null}};
         // T5 (20.12.): Ausschaltung und Schwachstellen-Treffer: die Kamera haelt 1,5 s auf Akteur und Ziel (Nahaufnahme, soweit beide ins Bild passen), danach zurueck.
         if(e.typ==="ko"||e.typ==="schwachstelle"){ eintrag.haltSek=TDM_REGIE_HALT_SEK; eintrag.naheMin="nah"; }
+        // Sozial-Baustein (23.12., nur Anzeige): hilft oder schuetzt einer seinen Freund aus der Naehe, geht die Kamera nah heran wie bei einer Ausschaltung (eine Ausschaltung bleibt wichtiger). Ohne Beziehungen nichts.
+        if((e.typ==="heilen"||e.typ==="abfang")&&e.wer!=null&&e.ziel!=null&&ort.spanne!=null&&ort.spanne<=2.5&&tdmBezPaar(namen[e.wer],namen[e.ziel])>0){
+          eintrag.wichtigkeit=Math.max(eintrag.wichtigkeit,TDM_REGIE_FREUND_WICHTIG); eintrag.haltSek=TDM_REGIE_HALT_SEK; eintrag.naheMin="nah"; }
         aus.push(eintrag);
         if(e.typ==="ko")letzterKo=eintrag;
       });

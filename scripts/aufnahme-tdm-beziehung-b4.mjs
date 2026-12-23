@@ -64,7 +64,7 @@ try {
       requestAnimationFrame(tick);
     })();
   }), { muster });
-  const muster = { heil: "hilft|schützt", rivale: "geht (Rivalen|Erzfeind)", ko: "beglichen|BEGLICHEN", pers: "W:stürzt sich rein|fordert ihn heraus|nutzt die Lücke|schleicht heran|muss zurück|taktischer Rückzug|flieht|taucht ab|gibt Boden auf|holt Hilfe|hält Abstand|bleibt außer|weicht dem|Beschützer:|Bollwerk:|springt|sorgt für|hält die Seinen" };
+  const muster = { heil: "hilft|schützt", rivale: "geht (trotzdem )?auf .+ los", ko: "beglichen|BEGLICHEN", pers: "W:stürzt sich rein|fordert ihn heraus|nutzt die Lücke|schleicht heran|muss zurück|taktischer Rückzug|flieht|taucht ab|gibt Boden auf|holt Hilfe|hält Abstand|bleibt außer|weicht dem|Beschützer:|Bollwerk:|springt|sorgt für|hält die Seinen" };
   for (let b = 0; b < BILDER; b += 1) {
     const art = SUCHE[b % SUCHE.length];
     await page.evaluate(() => { if (window.__arena.tdmKoerperFriere) window.__arena.tdmKoerperFriere(false); });

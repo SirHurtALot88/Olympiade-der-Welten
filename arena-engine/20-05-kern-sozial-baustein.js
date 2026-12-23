@@ -23,12 +23,14 @@
   function sozStufe(w){ const m=Math.abs(w); return {art:w>0?"freund":"rivale", wort:w>0?(m>=SOZ.voll?"Bund":"Freund"):(m>=SOZ.voll?"Erzfeind":"Rivale")}; }
   // Echte Naehe: eine Koerperlaenge (wie lib/beziehungen/begegnungen.ts).
   function sozNah(abstandM){ return typeof abstandM==="number"&&abstandM>=0&&abstandM<=SOZ.naeheM; }
-  // DER GRUND im Einblender: "A hilft Freund B". `absicht` wie oben, `w` = was A von B haelt (oder umgekehrt, wenn A nichts haelt).
-  const SOZ_WEN=Object.freeze({Freund:"Freund", Bund:"Bundgenossen", Rivale:"Rivalen", Erzfeind:"Erzfeind"});
+  // TEXTE (geschlechtsneutral): der Satz nennt, was passiert, die Beziehung steht in Klammern dahinter, immer in der Mehrzahl ("A hilft B (Freunde)", "A geht auf B los (Erzfeinde)").
+  const SOZ_GRUPPE=Object.freeze({Freund:"Freunde", Bund:"Bundgenossen", Rivale:"Rivalen", Erzfeind:"Erzfeinde"});
+  function sozGruppe(w){ return SOZ_GRUPPE[sozStufe(w).wort]; }
+  function sozZusatz(w){ return Math.abs(w)>=SOZ.schwelle?" ("+sozGruppe(w)+")":""; }
+  // DER GRUND im Einblender. `absicht` wie oben, `w` = was A von B haelt (oder umgekehrt, wenn A nichts haelt).
   function sozGrund(absicht,a,b,w){
-    const wen=SOZ_WEN[sozStufe(w).wort];
-    if(absicht==="angreifen")return a+" geht "+wen+" "+b+" an"+(w>0?" – trotzdem":"");
-    return a+(absicht==="schuetzen"?" schützt ":" hilft ")+wen+" "+b+(w<0?" – trotzdem":"");
+    if(absicht==="angreifen")return a+" geht "+(w>0?"trotzdem ":"")+"auf "+b+" los"+sozZusatz(w);
+    return a+(absicht==="schuetzen"?" schützt ":" hilft ")+b+(w<0?" trotzdem":"")+sozZusatz(w);
   }
   // NACHLESE fuer die App (`begegnungen`, lib/beziehungen/begegnungen.ts): nur echte Naehe, je Art und gerichtetem Paar hoechstens einmal. Eintraege {art,a,b,abstandM} mit NAMEN.
   function sozNachlese(liste){
