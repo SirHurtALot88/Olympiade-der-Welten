@@ -5,10 +5,9 @@ import type { ReactNode } from "react";
 import ClassIcon from "@/app/foundation/ClassIcon";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import GrossesPortraet from "../GrossesPortraet";
-import { zahl } from "../bausteine";
 import type { StartFelder } from "../start/start-felder";
 import type { Auswertung, SpielerErgebnis } from "./auswertung";
-import { bereichGeld, bereichText, EignungKaestchen, HoverInhalt, HoverReihe, Linie, Unscharf } from "./teile";
+import { bereichGeld, bereichText, EignungKaestchen, HoverInhalt, HoverReihe, Linie, summeText, Unscharf } from "./teile";
 import type { VergleichSpieler } from "./vergleich-daten";
 
 /** Obere Reihe: zwei oder drei Spielerkarten und rechts das Urteil. */
@@ -48,14 +47,13 @@ export function SpielerKarte({ s, profil, felder, aktion }: { s: VergleichSpiele
           <span className="vgl-karte__team" title={teamName}>
             {teamName}
           </span>
-          {/* Lange Teamnamen: das Alter steht dann nur in „Preis und Leistung“, damit der Name ganz bleibt. */}
-          {s.modell.alter != null && teamName.length <= 14 ? <span className="vgl-karte__alter">· {s.modell.alter} J.</span> : null}
+          {s.modell.alter != null ? <span className="vgl-karte__alter">· {s.modell.alter} J.</span> : null}
           {s.data.className ? <ClassIcon classNameValue={s.data.className} showLabel /> : null}
         </div>
         <div className="vgl-karte__felder">
           <div className="vgl-karte__reihe">
             <Feld label="Stärke">
-              <EignungKaestchen wert={s.staerke} feld={felder.staerke} felder={felder} />
+              <EignungKaestchen wert={s.staerke} feld={felder.staerke} felder={felder} skala={felder.staerke ? undefined : "fest"} />
             </Feld>
             <Feld label="Potenzial">
               <Unscharf b={s.potenzial}>{bereichText(s.potenzial, 0, "verdeckt")}</Unscharf>
@@ -98,7 +96,7 @@ function beitragHover(e: SpielerErgebnis) {
     <HoverInhalt
       titel={`${e.s.name} · Beitrag`}
       zeilen={[
-        ["Beitrag aller 20 Disziplinen", `+${bereichText(e.summe)}`],
+        ["Beitrag aller 20 Disziplinen", summeText(e.summe)],
         ["Startplätze bei uns", bereichText(e.startplaetze)],
         ["Vorn in", `${e.vorn} von 20`],
         ["Kosten je Punkt Beitrag", kostenText(e.kosten)],
@@ -117,7 +115,7 @@ export function kostenText(k: { von: number; bis: number | null } | null): strin
 }
 
 export function deltaText(d: { von: number; bis: number }): string {
-  const z = (x: number) => (Math.abs(x) < 0.05 ? "±0,0" : `${x > 0 ? "+" : "−"}${zahl(Math.abs(x), 1)}`);
+  const z = (x: number) => (Math.abs(x) < 0.05 ? "±0,0" : `${x > 0 ? "+" : "−"}${Math.abs(x).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
   return z(d.von) === z(d.bis) ? z(d.von) : `${z(d.von)} bis ${z(d.bis)}`;
 }
 
@@ -155,7 +153,7 @@ export function Urteil({ a }: { a: Auswertung }) {
                 <i className={`is-${e.s.seite}`} style={{ width: `${(e.summe.bis / groesste) * 100}%` }} />
               </u>
               <b>
-                <Unscharf b={e.summe}>+{bereichText(e.summe)}</Unscharf>
+                <Unscharf b={e.summe}>{summeText(e.summe)}</Unscharf>
               </b>
             </span>
             <span className="vgl-uz__ecken" title={e.staerkstenIn.join(", ")}>

@@ -9,7 +9,7 @@ import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { zahl } from "../bausteine";
 import type { Auswertung, SpielerErgebnis } from "./auswertung";
 import { deltaText, kostenText } from "./VergleichKopf";
-import { bereichGeld, bereichText, HoverInhalt, HoverReihe, Linie, Unscharf } from "./teile";
+import { bereichGeld, bereichText, HoverInhalt, HoverReihe, Linie, summeText, Unscharf } from "./teile";
 
 /** Rechts: was jeder kostet und bringt (bester Wert je Zeile grün) und was sein Fehlen bzw. Kommen am Kader ändert. */
 
@@ -115,7 +115,7 @@ function gruppen(a: Auswertung): Array<{ titel: string; zeilen: Zeile[] }> {
           richtung: "hoch",
           stellen: 2,
         }),
-        zeile("beitrag", "Beitrag zur Startreihe", "Summe über alle 20 Disziplinen, siehe Tabelle links.", (e) => <Unscharf b={e.summe}>+{bereichText(e.summe)}</Unscharf>, { werte: sp.map((e) => e.summe), richtung: "hoch" }),
+        zeile("beitrag", "Beitrag zur Startreihe", "Summe über alle 20 Disziplinen, siehe Tabelle links.", (e) => <Unscharf b={e.summe}>{summeText(e.summe)}</Unscharf>, { werte: sp.map((e) => e.summe), richtung: "hoch" }),
       ],
     },
     {

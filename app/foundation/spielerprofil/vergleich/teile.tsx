@@ -17,6 +17,11 @@ export function bereichText(b: Bereich | null, stellen = 0, leer = "—"): strin
   return istGenau(b) || zahl(b.von, stellen) === zahl(b.bis, stellen) ? zahl(b.von, stellen) : `${zahl(b.von, stellen)} bis ${zahl(b.bis, stellen)}`;
 }
 
+/** Beitragssumme: „+64“ bzw. „+61 bis +221“. */
+export function summeText(b: Bereich): string {
+  return istGenau(b) || zahl(b.von) === zahl(b.bis) ? `+${zahl(b.von)}` : `+${zahl(b.von)} bis +${zahl(b.bis)}`;
+}
+
 /** Geld: „6,0 C“ bzw. „24,5 bis 26,0 C“. */
 export function bereichGeld(b: Bereich | null, stellen = 1, leer = "—"): string {
   if (!b) return leer;
@@ -30,13 +35,13 @@ export function Unscharf({ b, children }: { b: Bereich | null; children: ReactNo
 }
 
 /** Eignung oder Stärke im Kästchen der gewählten Skala; ein Bereich steht als Spanne im gestrichelten Kästchen. */
-export function EignungKaestchen({ wert, feld, felder, klasse }: { wert: Bereich | null; feld: readonly number[] | undefined; felder: StartFelder; klasse?: string }) {
+export function EignungKaestchen({ wert, feld, felder, klasse, skala }: { wert: Bereich | null; feld: readonly number[] | undefined; felder: StartFelder; klasse?: string; skala?: "fest" }) {
   if (!wert) return <span className="vgl-frage">?</span>;
   if (!istGenau(wert)) {
     const spanne: Spanne = { von: Math.round(wert.von), bis: Math.round(wert.bis), exakt: false };
-    return <SpanneKaestchen spanne={spanne} skala={felder.skala} feld={feld} feldName={felder.feldName} className={klasse} />;
+    return <SpanneKaestchen spanne={spanne} skala={skala ?? felder.skala} feld={feld} feldName={felder.feldName} className={klasse} />;
   }
-  return <WertKaestchen wert={wert.von} skala={felder.skala} feld={feld} feldName={felder.feldName} className={klasse} />;
+  return <WertKaestchen wert={wert.von} skala={skala ?? felder.skala} feld={feld} feldName={felder.feldName} className={klasse} />;
 }
 
 /** Zeile in einer Hover-Karte: Beschriftung links, Wert rechts. */

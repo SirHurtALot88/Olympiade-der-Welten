@@ -5,7 +5,7 @@ import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
 import { startet, type Beitrag, type Bereich } from "@/lib/foundation/spielerprofil-vergleich-modell";
 import type { StartFelder } from "../start/start-felder";
 import type { Auswertung, DisziplinReihe } from "./auswertung";
-import { bereichText, EignungKaestchen, HoverInhalt, HoverReihe, Linie, SortKopf, sortiert, Unscharf, useSortierung } from "./teile";
+import { bereichText, EignungKaestchen, HoverInhalt, HoverReihe, Linie, SortKopf, sortiert, summeText, Unscharf, useSortierung } from "./teile";
 
 /** Alle 20 Disziplinen: je Spieler Eignung und Beitrag zur Startreihe, hinten wer uns mehr hilft. */
 
@@ -119,7 +119,7 @@ export function VergleichDisziplinen({ a, felder, namen }: { a: Auswertung; feld
           {a.spieler.map((e) => (
             <span key={e.s.seite} className="vgl-dz__summe">
               <b>
-                <Unscharf b={e.summe}>+{e.summe.von === e.summe.bis ? e.summe.von : `${e.summe.von}–${e.summe.bis}`}</Unscharf>
+                <Unscharf b={e.summe}>{summeText(e.summe)}</Unscharf>
               </b>
               <small>{bereichText(e.startplaetze)} Startplätze</small>
             </span>
