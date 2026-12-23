@@ -152,7 +152,8 @@ describe("Chefscout: Bedarf und freie Plätze", () => {
   it("die Filter folgen dem Geld und den eigenen Gehältern, nur für automatische Aufträge", () => {
     const nach = tag(spielstand(), 1);
     const stand = scoutAuftragStand(nach, "M-M");
-    const teuerster = Math.max(...nach.players.filter((p) => nach.rosters.some((r) => r.teamId === "M-M" && r.playerId === p.id)).map((p) => p.salaryDemand ?? 0));
+    // Eigene Gehälter sind die der Verträge, nicht die Grundforderung aus dem Spielerblatt (eine Gehaltsrechnung, 22.12.).
+    const teuerster = Math.max(...nach.rosters.filter((r) => r.teamId === "M-M").map((r) => r.salary));
     expect(stand.bedarf!.gehaltBis).toBe(teuerster);
     expect(stand.bedarf!.marktwertBis).toBeGreaterThan(0);
     expect(stand.bedarf!.marktwertBis).toBeLessThanOrEqual(200);

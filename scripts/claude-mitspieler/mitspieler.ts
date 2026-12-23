@@ -22,7 +22,7 @@ import { applyContractRenewalAction, bewerteVertraegeFuerKi, previewContractRene
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import * as auftrag from "@/lib/draft/claude-auftrag";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
-import { originateLoan } from "@/lib/finance/loan-service";
+import { buildLoanOffers, originateLoan } from "@/lib/finance/loan-service";
 import { antworteAlsVerkaeufer, antworteAufGegenforderung, antwortDerVerkaeuferKi, fuehreAngeboteAus, legeAngebotAn } from "@/lib/market/angebot-vorgang";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
@@ -493,7 +493,12 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
   function kredit(teamId: string, c: any) {
     if (!c || !(c.betrag > 0)) return;
     const gs = gsNow();
-    const erg = originateLoan(gs, { borrowerTeamId: teamId, principal: Math.round(c.betrag), termSeasons: Math.max(1, Math.min(5, Math.round(c.laufzeit || 1))) }, { execute: true });
+    const betrag = Math.round(c.betrag);
+    const laufzeit = Math.max(1, Math.min(5, Math.round(c.laufzeit || 1)));
+    // Wie ein Mensch auf der Finanzseite: das guenstigste Angebot (Bank oder Klub), das den Betrag deckt.
+    const angebot = buildLoanOffers(gs, teamId, betrag, laufzeit).find((a) => a.maxAmount >= betrag);
+    const geber = angebot?.lenderTeamId ? { lenderType: "team" as const, lenderTeamId: angebot.lenderTeamId } : {};
+    const erg = originateLoan(gs, { borrowerTeamId: teamId, principal: betrag, termSeasons: laufzeit, ...geber }, { execute: true });
     if (erg.ok) speichern(erg.gameState);
     protokoll(gs, { art: "kredit", wer: teamId, claude: c, ergebnis: erg.ok ? "aufgenommen" : erg.reason });
   }

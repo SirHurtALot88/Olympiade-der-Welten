@@ -6,15 +6,20 @@
  * Stufe), ueber 1,00 teurer. Freie Spieler kosten den Marktwert, also 1,00; die Spalte zeigt dort nichts.
  * NUR ANZEIGE: gekauft wird in dieser Scheibe nichts ueber die Liste (Angebote an Teams kommen mit V1/V7a).
  */
+import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { abloeseFuer, abloeseHoverText } from "@/lib/market/abloese-modell";
+import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
+import { weltKlub } from "@/lib/schatten/schatten-anzeige";
 import { TRANSFERLISTE_GRUND_TEXT, alleTransferlisten, gueltigerWunschpreis, listenEintragFuer, transferlisteAktiv, type TransferlisteEintrag } from "@/lib/market/transferliste";
 
 export type TransferlisteMarktInfo = {
   teamId: string;
   teamName: string;
   teamKuerzel: string;
+  /** Nur Auslandsklubs: Land und Liga; bei unseren Teams `null`. */
+  land: { name: string; liga: 1 | 2; ligaName: string } | null;
   /** Kader-Eintrag, nur zur Zuordnung. */
   activePlayerId: string;
   seit: string | null;
@@ -41,6 +46,20 @@ function runde(wert: number, stellen: number) {
   return Math.round(wert * f) / f;
 }
 
+const LAENDER = new Map((schattenTeamsJson as unknown as { kontinente: Array<{ id: string; name: string }> }).kontinente.map((k) => [k.id, k.name] as const));
+
+function landVon(teamId: string): TransferlisteMarktInfo["land"] {
+  const klub = weltKlub(teamId);
+  return klub ? { name: LAENDER.get(klub.kontinent) ?? klub.kontinent, liga: klub.ligaStufe, ligaName: klub.ligaName } : null;
+}
+
+/** Klub und Kaderplatz eines Eintrags: bei unseren Teams der Spielstand selbst, im Ausland die Sicht auf den Klub (nie speichern). */
+function platzVon(gameState: GameState, eintrag: TransferlisteEintrag): { stand: GameState; rosterEntry: RosterEntry } | null {
+  const stand = sichtFuerVerein(gameState, eintrag.teamId);
+  const rosterEntry = stand.rosters.find((r) => r.id === eintrag.activePlayerId);
+  return rosterEntry ? { stand, rosterEntry } : null;
+}
+
 const de1 = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function baueInfo(gameState: GameState, eintrag: TransferlisteEintrag, player: Player, rosterEntry: RosterEntry): TransferlisteMarktInfo | null {
@@ -63,6 +82,7 @@ function baueInfo(gameState: GameState, eintrag: TransferlisteEintrag, player: P
     teamId: eintrag.teamId,
     teamName,
     teamKuerzel: team?.shortCode ?? teamName.slice(0, 3).toUpperCase(),
+    land: landVon(eintrag.teamId),
     activePlayerId: eintrag.activePlayerId,
     seit: eintrag.seit,
     quelle: eintrag.quelle,
@@ -88,10 +108,10 @@ export function gelisteteMarktSpieler(gameState: GameState, teamId: string | nul
   for (const eintrag of alleTransferlisten(gameState)) {
     if (eintrag.teamId === teamId) continue;
     const player = spielerNachId.get(eintrag.playerId);
-    const rosterEntry = gameState.rosters.find((r) => r.id === eintrag.activePlayerId);
-    if (!player || !rosterEntry) continue;
-    const info = baueInfo(gameState, eintrag, player, rosterEntry);
-    if (info) ergebnis.push({ player, rosterEntry, info });
+    const platz = player ? platzVon(gameState, eintrag) : null;
+    if (!player || !platz) continue;
+    const info = baueInfo(platz.stand, eintrag, player, platz.rosterEntry);
+    if (info) ergebnis.push({ player, rosterEntry: platz.rosterEntry, info });
   }
   return ergebnis.sort((a, b) => b.info.marktwert - a.info.marktwert || a.player.id.localeCompare(b.player.id));
 }
@@ -104,9 +124,9 @@ export function ausgeschriebenerPreis(gameState: GameState, teamId: string, play
   const eintrag = listenEintragFuer(gameState, teamId, playerId);
   if (!eintrag) return null;
   const player = gameState.players.find((p) => p.id === playerId);
-  const rosterEntry = gameState.rosters.find((r) => r.id === eintrag.activePlayerId);
-  if (!player || !rosterEntry) return null;
-  const info = baueInfo(gameState, eintrag, player, rosterEntry);
+  const platz = player ? platzVon(gameState, eintrag) : null;
+  if (!player || !platz) return null;
+  const info = baueInfo(platz.stand, eintrag, player, platz.rosterEntry);
   return info && info.schnaeppchen != null ? info.richtpreis : null;
 }
 
