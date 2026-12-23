@@ -46,8 +46,7 @@ import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/
 import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import { WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import KaderWirkungJeDisziplin from "./KaderWirkungJeDisziplin";
-import { addScoutingWatchlistEntry } from "@/lib/scouting/scouting-watchlist-service";
-import { canAddManualScoutingWatchEntry, getScoutingWishlistSlotMessage } from "@/lib/scouting/scouting-wishlist-slots";
+import { setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 
 import ScoutAuftragFormular from "./ScoutAuftragFormular";
 import "@/app/foundation/scouting-modern/scouting-modern.css";
@@ -249,12 +248,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
     setGewaehlterFund(null);
   };
   const aufWunschliste = (z: ScoutFundZeile) => {
-    const pruefung = canAddManualScoutingWatchEntry(gameState, teamId);
-    if (!pruefung.ok) {
-      setMeldung(getScoutingWishlistSlotMessage(pruefung));
-      return;
-    }
-    onAendern((aktuell) => addScoutingWatchlistEntry({ gameState: aktuell, teamId, playerId: z.playerId }));
+    onAendern((aktuell) => setzeFavorit({ gameState: aktuell, teamId, playerId: z.playerId, an: true }));
     setMeldung(null);
   };
 

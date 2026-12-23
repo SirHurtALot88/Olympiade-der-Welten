@@ -15,6 +15,7 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
@@ -388,7 +389,7 @@ export function berechneKaeuferGebote(
     for (const eintrag of gameState.rosters) {
       const spieler = spielerJeId.get(eintrag.playerId);
       // Letztes Vertragsjahr (Vorvertrag): kein Gebot mit Abloese moeglich, also auch kein Ziel.
-      if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
+      if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !istFrischVerlaengert(gameState, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
     }
   }
   const kiTeamIds = gameState.teams
@@ -662,7 +663,7 @@ export function vermittlerKaeufer(
   const preisMinJeSpieler = new Map(ziele.map((ziel) => [ziel.playerId, ziel.preisMin] as const));
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
   for (const eintrag of gameState.rosters) {
-    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId)) continue;
+    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId) || istFrischVerlaengert(gameState, eintrag.playerId)) continue;
     const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
     if (spieler) fremde.push({ spieler, eintrag, ...{ vermittlerPreis: preisMinJeSpieler.get(eintrag.playerId) } });
   }

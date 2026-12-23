@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { KonkurrenzKasten } from "@/app/foundation/shared/KonkurrenzKasten";
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
@@ -526,11 +527,13 @@ function MitVertrag({
       onKlick: aktionen.onVerlaengern,
       testId: "spielerprofil-verlaengern",
     });
+    // WECHSELSPERRE (23.12.): gerade verlängert. Das Verkaufsfenster bleibt erreichbar (Grund und Auflösen stehen dort).
+    const frisch = frischVerlaengertGrund(gameState, data.playerId);
     wege.push({
       id: "verkaufen",
       knopf: "Verkaufen",
       gesperrt: !aktionen.darfHandeln,
-      marke: { art: "gold", text: naechstesFenster },
+      marke: frisch ? { art: "zu", text: "gerade verlängert" } : { art: "gold", text: naechstesFenster },
       gross: vkRund ?? "–",
       grossText: "bringt ein Verkauf heute",
       fakten: [
@@ -541,7 +544,7 @@ function MitVertrag({
       tip: {
         titel: "Verkaufen",
         zeilen: [["Verkaufswert heute", vkText ?? "–"], ...(vkWinter != null ? ([["Warten bis zum Winter", c(vkWinter)]] as Array<[string, string]>) : [])],
-        hinweis: aktionen.grundGesperrt ?? "Öffnet das Verkaufsfenster: selbst verkaufen oder den Spielervermittler schicken.",
+        hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : aktionen.grundGesperrt ?? "Öffnet das Verkaufsfenster: selbst verkaufen oder den Spielervermittler schicken.",
       },
       onKlick: aktionen.onVerkaufen,
       testId: "spielerprofil-verkaufen",
@@ -550,12 +553,12 @@ function MitVertrag({
       wege.push({
         id: "liste",
         knopf: liste.gelistet ? "Liste ändern" : "Transferliste",
-        gesperrt: !aktionen.darfHandeln,
-        marke: liste.gelistet ? { art: "gold", text: "steht drauf" } : { art: "gut", text: "geht jetzt" },
+        gesperrt: !aktionen.darfHandeln || Boolean(frisch),
+        marke: frisch ? { art: "zu", text: "gerade verlängert" } : liste.gelistet ? { art: "gold", text: "steht drauf" } : { art: "gut", text: "geht jetzt" },
         gross: liste.wunschpreis != null ? c(liste.wunschpreis) : "Wunschpreis",
         grossText: liste.wunschpreis != null ? "dein Wunschpreis" : "legst du fest",
         fakten: [["Angebote", "ins Postfach"], ["Sichtbar", "für alle Klubs"], ["Wechsel", "im Fenster"]],
-        tip: { titel: "Transferliste", hinweis: "Zeigt allen Klubs: zu haben. Du entscheidest über jedes Angebot selbst." },
+        tip: { titel: "Transferliste", hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : "Zeigt allen Klubs: zu haben. Du entscheidest über jedes Angebot selbst." },
         onKlick: aktionen.onTransferliste,
         testId: "spielerprofil-transferliste",
       });
@@ -601,13 +604,14 @@ function MitVertrag({
     const handelt = Boolean(weg && weg.meinTeamId && weg.meinTeamId !== teamId && !aktionen.steuerbar);
     if (handelt && weg && angebotVorgangFuer(gameState, gameState.matchdayState?.matchdayId ?? null) === "neu") {
       const gebot = meineGebote.find(angebotLebt) ?? null;
-      const gesperrt = istUnverkaeuflich(gameState, data.playerId);
+      const frisch = gebot?.status === "angenommen" ? null : frischVerlaengertGrund(gameState, data.playerId);
+      const gesperrt = istUnverkaeuflich(gameState, data.playerId) || Boolean(frisch);
       wege.push({
         id: "angebot",
         knopf: "Angebot machen",
         art: "haupt",
         gesperrt,
-        marke: gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: naechstesFenster },
+        marke: frisch ? { art: "zu", text: "gerade verlängert" } : gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: naechstesFenster },
         gross: gebot ? gebotText(gebot, (w) => zahl1(w)) : vkRund ?? "–",
         grossText: gebot ? "dein Gebot" : "Ablöse an den Klub",
         fakten: [
@@ -615,7 +619,7 @@ function MitVertrag({
           ["Gehalt frei", gehaltFrei != null ? c(gehaltFrei) : "–"],
           ["Kader", `${kaderNamen.length} auf ${kaderNamen.length + 1}`],
         ],
-        tip: { titel: "Angebot an den Klub", hinweis: gesperrt ? UNVERKAEUFLICH_TEXT : "Ablöse, Zahlweise und Paket in einem Fenster." },
+        tip: { titel: "Angebot an den Klub", hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : gesperrt ? UNVERKAEUFLICH_TEXT : "Ablöse, Zahlweise und Paket in einem Fenster." },
         onKlick: () => setVerhandlungOffen(true),
         testId: "spielerprofil-verhandlung-oeffnen",
         rahmenTestId: "spielerprofil-verhandlung-start",

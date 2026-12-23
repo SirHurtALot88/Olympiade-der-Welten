@@ -42,6 +42,20 @@ Von rund 2970 fremden Spielern kennt man mindestens halb (Suchprofile wechseln j
 - **Einmalig 8.000 Punkte vor dem Draft** (`SCOUT_KRAFT_VOR_DRAFT`), derselbe Stempel `scoutKraft`: läuft mit „Scouts losschicken“ (eigenes Team und alle KI-Teams) oder spätestens, wenn alle Menschen die Startwahl im Draft getroffen haben. Je Team einmal (`scoutWissen.vorDraft`).
 - Offen: Scouting-Büro, Draft-Reise, Fragerunde, Probetraining, Tutorial (eigene Aufträge).
 
+## KI-Scouts suchen vor dem Draft gezielt (Chris, 23.12.; Stempel `kiScoutZiel`, nur neue Spiele, Rückweg `OLY_KI_SCOUT_ZIEL=alt`)
+
+„da muss die KI auch smart genug sein, die Erwartungen, die sie auch wirklich hat, kompakt in 3 Scout-Bereiche zu kriegen, damit sie auch besser
+picken kann und nicht sagt, ja, ich pick einfach dann auf gut Glück und 97% der Picks sind random.“ „die Wizards in den Mental-Bereich scouten und
+vielleicht auch nochmal genauer ein zweites Scouting [...] nur auf die 5 Disziplinen. Und als drittes vielleicht nochmal ein etwas breiteres, aber
+schwächeres“. „Die würden wahrscheinlich eher mal ein Risiko eingehen als so ein Team wie Mortal Sin“, „70 finde ich auch ein guter Benchmark.“
+
+- Jedes KI-gesteuerte Team (auch „Voll KI“) ohne eigenes Profil bekommt drei echte Suchprofile (`lib/scouting/scout-ki-draft-ziel.ts`, Regler in
+  `KI_SCOUT_PROFILE`): Hauptbereich mit Kartenfarbe in der oberen Preisklasse, die Disziplinen des Hauptbereichs in der mittleren, breit und flach
+  darunter. Nur Kriterien, die auch ein Mensch wählen kann; dieselben 8.000 Punkte. Bei „Voll KI“ läuft der Lauf beim Draftstart (`starteLigaDraft`).
+- Kleine Vorliebe für Bekannte im Startdraft (`scout-ki-bekannt.ts`): vorsichtige Manager mehr, risikofreudige weniger (`bias.riskTolerance`).
+- Gemessen (4 Probedrafts, gleiche Saat, 40 Klubs): 60 % der KI-Picks gescoutet (vorher 4 %), die ersten drei Picks rund 95 %; vorsichtige Teams
+  65 %, mutige 55 %; alle 16 Spieler, niemand im Minus. Ungescoutet bleiben vor allem die billigen Füller unter 10 C (3 %). Ziel 70 % noch nicht erreicht.
+
 ## Offen
 - Duelle machen über die Prozentzahl auch Potenzial und Preis etwas klarer; das Konzept sah nur Attribute vor.
 - Draft-Reise, Probetraining, die übrigen Vorschläge des Konzepts.

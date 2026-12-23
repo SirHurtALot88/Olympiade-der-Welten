@@ -231,7 +231,9 @@ describe("Aufbau der Seite", () => {
     expect(scope).toContain("viewerTeamId: activeManagerTeamId ?? null");
     // Die Merkliste gilt je Manager (Besitzer des aktiven Managers, normalisiert), sie schreibt nie in eine fremde Liste.
     expect(SEITE).toContain("normalisiereMerklistenBesitzer(props.activeOwnerId)");
-    expect(SEITE).toContain('art: "spieler"');
+    // Ein Stern, eine Merkliste (23.12.): geschrieben wird für das betrachtete Team und diesen Besitzer.
+    expect(SEITE).toContain("const sicht = { teamId: viewerTeamId, ownerId: merkBesitzer };");
+    expect(SEITE).toContain("setzeFavorit({ ...sicht,");
   });
 
   it("Verletzt ist nicht einsetzbar und sichtbar markiert", () => {

@@ -64,6 +64,8 @@ export type TransfermarktSellParams = {
   abloeseSofort?: number;
   /** TRANSFER_GELD_SOFORT: genau der Verkauf, fuer den schon gezahlt wurde; jeder andere Weg ist fuer den Spieler gesperrt. Nie aus dem Client. */
   vorabVollzug?: boolean;
+  /** WECHSELSPERRE: Vollzug eines angenommenen Angebots, vereinbart vor einer Verlaengerung. Nie aus dem Client. */
+  schonVereinbart?: boolean;
 };
 
 /** Was die Aufloesung kostet. Ab Stempel `vertragAufloesen` mit Zahlungsweg: `sofort` aus der Kasse, sonst `raten` je Spielzeit (erste = die naechste gebuchte). */

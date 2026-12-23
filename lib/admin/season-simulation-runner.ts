@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import { buildAiTeamManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
@@ -872,7 +873,7 @@ function applyFastLocalSell(input: {
   const player = gameState.players.find((entry) => entry.id === input.rosterEntry.playerId) ?? null;
   const team = gameState.teams.find((entry) => entry.teamId === input.teamId) ?? null;
   if (!player || !team || input.rosterEntry.teamId !== input.teamId) return false;
-  if (istUnverkaeuflich(gameState, player.id)) return false;
+  if (istUnverkaeuflich(gameState, player.id) || istFrischVerlaengert(gameState, player.id)) return false;
   const economy = resolvePlayerEconomyContract({ player, rosterEntry: input.rosterEntry });
   const saleFactorBreakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, input.rosterEntry);
   const salePrice = normalizeVisibleRosterMoney(saleFactorBreakdown.salePrice, economy.marketValue) ?? 0;

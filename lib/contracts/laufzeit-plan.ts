@@ -62,16 +62,17 @@ export function laufzeitBand(spieler: LaufzeitPlanSpieler): LaufzeitBand {
 
 /**
  * Die Laufzeit innerhalb der Spanne, deren Endsaison am wenigsten belegt ist (`enden.get(n)` = Vertraege, die in n Saisons enden). Sind alle Jahre der Spanne voll
- * (`HOECHSTENS_JE_JAHR`), geht es eine Saison laenger oder kuerzer. `erlaubt` sind die Laengen, die Kasse, Moral und Spieler zulassen; liegt keine in der Spanne,
+ * (`hoechstensJeJahr`, Vorgabe `HOECHSTENS_JE_JAHR`), geht es eine Saison laenger oder kuerzer. `erlaubt` sind die Laengen, die Kasse, Moral und Spieler zulassen; liegt keine in der Spanne,
  * gilt die naechste erlaubte (bei Gleichstand die laengere).
  */
 export function waehleStaffelLaufzeit(
   band: LaufzeitBand,
   enden: ReadonlyMap<number, number>,
   erlaubt: readonly number[] = [1, 2, 3, 4, 5],
+  hoechstensJeJahr: number = LAUFZEIT_PLAN.HOECHSTENS_JE_JAHR,
 ): number {
   if (erlaubt.length === 0) return band.ziel;
-  const voll = (l: number) => (enden.get(l) ?? 0) >= LAUFZEIT_PLAN.HOECHSTENS_JE_JAHR;
+  const voll = (l: number) => (enden.get(l) ?? 0) >= hoechstensJeJahr;
   const imBand = erlaubt.filter((l) => l >= band.min && l <= band.max);
   if (imBand.length === 0) {
     const abstand = (l: number) => (l < band.min ? band.min - l : l - band.max);

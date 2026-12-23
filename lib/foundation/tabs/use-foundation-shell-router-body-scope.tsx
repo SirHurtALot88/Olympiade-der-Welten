@@ -248,12 +248,8 @@ import { buildPlayerMoraleAudit } from "@/lib/morale/player-morale-service";
 import type { ContractDissolutionOffer } from "@/lib/morale/contract-dissolution-service";
 import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
 import { buildTeamRelationshipCards } from "@/lib/rivalries/team-relationship-dynamics";
-import {
-  addScoutingWatchlistEntry,
-  getScoutingWatchlistForTeam,
-  removeScoutingWatchlistEntry,
-  syncWishlistToScoutingWatchlist,
-} from "@/lib/scouting/scouting-watchlist-service";
+import { syncWishlistToScoutingWatchlist } from "@/lib/scouting/scouting-watchlist-service";
+import { istFavorit, leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import { buildSponsorCommercialRating } from "@/lib/sponsor/sponsor-commercial-rating-service";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-attention";
@@ -277,9 +273,6 @@ import {
 } from "@/lib/foundation/tabs/use-season-archive-load";
 import { buildScoutPipelineSummary } from "@/lib/scouting/facility-scout-pipeline-service";
 import {
-  canAddPlayerToTransferWishlist,
-  getNextWishlistPriorityRank,
-  getScoutingWishlistSlotMessage,
   isTeamSetupDraftWishlistPhase,
   reorderTeamTransferWishlist,
 } from "@/lib/scouting/scouting-wishlist-slots";
@@ -3013,17 +3006,6 @@ export function useFoundationShellRouterBodyScope({
     });
   }
 
-  function showScoutingWishlistSlotNotice(teamId: string, playerId?: string | null) {
-    const message = getScoutingWishlistSlotMessage(canAddPlayerToTransferWishlist(gameState, teamId, playerId));
-    if (message) {
-      setFoundationActionFeedback({
-        tone: "warning",
-        title: "Merkliste voll",
-        detail: message,
-      });
-    }
-  }
-
   function saveTransferSellMarkers(nextEntries: TransferSellMarkerEntry[]) {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
@@ -3043,62 +3025,49 @@ export function useFoundationShellRouterBodyScope({
     }));
   }
 
-  function buildWishlistEntry(item: TransfermarktFreeAgentItem): TransferWishlistEntry {
-    return {
-      id:
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `wishlist-${item.playerId}-${Date.now()}`,
-      saveId: activeSaveId,
-      seasonId: gameState.season.id,
-      playerId: item.playerId,
-      playerName: item.name,
-      className: item.className,
-      race: item.race,
-      marketValue: item.marketValue ?? null,
-      salary: item.salary ?? null,
-      bracket: item.bracket ?? null,
-      pow: item.pow ?? null,
-      spe: item.spe ?? null,
-      men: item.men ?? null,
-      soc: item.soc ?? null,
-      teamId: marketTeamId || null,
-      createdAt: new Date().toISOString(),
-      priorityRank: marketTeamId ? getNextWishlistPriorityRank(gameState, marketTeamId) : null,
-    };
+  /**
+   * EIN STERN, EINE LISTE (23.12.): Markt-Stern, „Merken“ und Entfernen schreiben ueber `setzeFavorit`, dieselbe Stelle wie Draft,
+   * Scout-Mappe und Profil. Die Aenderung laeuft funktional auf `current` (s. `saveTransferWishlist`): sonst kaeme ein eben entfernter
+   * Spieler aus der Render-Closure zurueck.
+   */
+  function setzeMarktFavorit(playerId: string, an: boolean | "umschalten", item?: TransfermarktFreeAgentItem) {
+    if (readMeta.readOnly) {
+      showReadOnlyNotice();
+      return;
+    }
+    const teamId = marketTeamId || selectedTeam?.teamId || null;
+    const sicht = { teamId, ownerId: effectiveActiveOwnerId };
+    setGameState((current) =>
+      setzeFavorit({
+        ...sicht,
+        gameState: current,
+        playerId,
+        an: an === "umschalten" ? !istFavorit(current, sicht, playerId) : an,
+        saveId: activeSaveId,
+        eintrag: item
+          ? {
+              playerName: item.name,
+              className: item.className,
+              race: item.race,
+              marketValue: item.marketValue ?? null,
+              salary: item.salary ?? null,
+              bracket: item.bracket ?? null,
+              pow: item.pow ?? null,
+              spe: item.spe ?? null,
+              men: item.men ?? null,
+              soc: item.soc ?? null,
+            }
+          : null,
+      }),
+    );
   }
 
   function toggleTransferWishlist(item: TransfermarktFreeAgentItem) {
-    const teamId = marketTeamId || selectedTeam?.teamId || null;
-    // Die ENTSCHEIDUNG (hinzufuegen oder entfernen) faellt aus der Closure — sie braucht ohnehin
-    // Nebenwirkungen (Slot-Pruefung, Hinweis), die nicht in einen State-Updater gehoeren. Die
-    // AENDERUNG der Liste laeuft danach funktional, also auf dem wirklich aktuellen Stand.
-    // `ki`-Eintraege gehoeren der KI-Merkliste eines KI-Teams (Runde 2, 21.11.) und sind nie die Wunschliste eines Menschen.
-    const existing = (gameState.seasonState.transferWishlist ?? []).some(
-      (entry) => entry.playerId === item.playerId && !entry.ki,
-    );
-    if (existing) {
-      saveTransferWishlist((entries) => entries.filter((entry) => entry.ki || entry.playerId !== item.playerId));
-      return;
-    }
-    if (!teamId) {
-      return;
-    }
-    const slotCheck = canAddPlayerToTransferWishlist(gameState, teamId, item.playerId);
-    if (!slotCheck.ok) {
-      showScoutingWishlistSlotNotice(teamId, item.playerId);
-      return;
-    }
-
-    // Der `some`-Riegel schuetzt gegen den umgekehrten Fall: zwei Klicks auf denselben Spieler vor
-    // dem Rerender haetten ihn sonst doppelt in die Liste gelegt.
-    saveTransferWishlist((entries) =>
-      entries.some((entry) => entry.playerId === item.playerId && !entry.ki) ? entries : [buildWishlistEntry(item), ...entries],
-    );
+    setzeMarktFavorit(item.playerId, "umschalten", item);
   }
 
   function removeTransferWishlistEntry(playerId: string) {
-    saveTransferWishlist((entries) => entries.filter((entry) => entry.ki || entry.playerId !== playerId));
+    setzeMarktFavorit(playerId, false);
   }
 
   function reorderTransferWishlist(playerId: string, targetIndex: number) {
@@ -3109,6 +3078,7 @@ export function useFoundationShellRouterBodyScope({
     saveTransferWishlist((entries) => reorderTeamTransferWishlist(entries, teamId, playerId, targetIndex));
   }
 
+  /** „Merken“ im Arenabote und der alte Beobachten-Knopf: derselbe Stern wie ueberall (`setzeFavorit`). */
   function toggleScoutingWatch(item: TransfermarktFreeAgentItem) {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
@@ -3119,12 +3089,9 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
 
-    const teamId = activeManagerTeamId;
-    const watched = getScoutingWatchlistForTeam(gameState, teamId).some((entry) => entry.playerId === item.playerId);
+    const sicht = { teamId: activeManagerTeamId, ownerId: effectiveActiveOwnerId };
     setGameState((current) =>
-      watched
-        ? removeScoutingWatchlistEntry({ gameState: current, teamId, playerId: item.playerId })
-        : addScoutingWatchlistEntry({ gameState: current, teamId, playerId: item.playerId }),
+      setzeFavorit({ ...sicht, gameState: current, playerId: item.playerId, an: !istFavorit(current, sicht, item.playerId), saveId: activeSaveId }),
     );
   }
 
@@ -13557,8 +13524,8 @@ export function useFoundationShellRouterBodyScope({
    */
   const merklisteAnsichtOwnerId = normalisiereMerklistenBesitzer(activeOwnerId);
   const merklistenAnsicht = useMemo(
-    () => baueMerklistenAnsicht({ gameState, ownerId: merklisteAnsichtOwnerId }),
-    [gameState, merklisteAnsichtOwnerId],
+    () => baueMerklistenAnsicht({ gameState, ownerId: merklisteAnsichtOwnerId, teamId: activeManagerTeamId }),
+    [gameState, merklisteAnsichtOwnerId, activeManagerTeamId],
   );
   const foundationMerklisteHostProps: FoundationMerklisteHostProps = {
     ansicht: merklistenAnsicht,
@@ -13570,7 +13537,7 @@ export function useFoundationShellRouterBodyScope({
       ),
     onEntfernenSpieler: (playerId: string) =>
       setGameState((current) =>
-        vergiss({ gameState: current, ownerId: merklisteAnsichtOwnerId, art: "spieler", id: playerId }),
+        setzeFavorit({ gameState: current, teamId: activeManagerTeamId, ownerId: merklisteAnsichtOwnerId, playerId, an: false }),
       ),
   };
 
@@ -13674,6 +13641,8 @@ export function useFoundationShellRouterBodyScope({
     selectedTeam,
     selectedTeamObjectives,
     transferWishlistEntriesForMarketV2: transferWishlistEntriesForMarketV2 as unknown as FoundationMarketV2ShellHostProps["transferWishlistEntriesForMarketV2"],
+    // Sterne im Markt = Favoriten ueberall (Draft, Scout-Mappe, Profil), je Team und Manager.
+    marktFavoritenPlayerIds: [...leseFavoritenIds(gameState, { teamId: marketTeamId || selectedTeam?.teamId || null, ownerId: effectiveActiveOwnerId })],
     marketVisibleFeedCount: marketFeed?.poolAudit.visibleFeedCount ?? 0,
     marketActiveFreeAgentCount: marketFeed?.poolAudit.activeFreeAgentCount ?? 0,
     sourceBadgeLabel: getViewSourceBadgeLabel("marketV2", activeContextMeta),

@@ -1,5 +1,6 @@
 "use client";
 
+import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useRef, useState } from "react";
 
@@ -138,7 +139,7 @@ export function TransferlisteDialog({
     const ergebnis = await onSchreiben(playerId, aktion, preis ?? null);
     setLaeuft(false);
     if (ergebnis.ok) onClose();
-    else setFehler(FEHLER[ergebnis.reason ?? ""] ?? "Das hat nicht geklappt. Bitte noch einmal versuchen.");
+    else setFehler(istFrischVerlaengertGrund(ergebnis.reason) ? `${frischVerlaengertText(ergebnis.reason)}.` : FEHLER[ergebnis.reason ?? ""] ?? "Das hat nicht geklappt. Bitte noch einmal versuchen.");
   }
 
   const vorschlaege: Array<{ name: string; wert: number | null }> = [
