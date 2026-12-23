@@ -7,9 +7,10 @@
  * GRUNDSATZ: Unbekanntes ist `null` (auf der Seite „–“), nie 0. Eine 0 steht nur, wo die Quelle die Saison wirklich erfasst hat.
  */
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { awardDef } from "@/lib/awards/awards-katalog";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
-import type { GameState, Player, SeasonSnapshotPlayerPerformanceRecord, SeasonSnapshotRecord, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, PlayerInjuryHistoryRecord, SeasonSnapshotPlayerPerformanceRecord, SeasonSnapshotRecord, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import { resolveArchivedSeasonPlayerMarketValue } from "@/lib/foundation/player-display-market-value";
 import { schnappschuesseFuerSpielerhistorie } from "@/lib/foundation/player-discipline-rank-core";
@@ -22,12 +23,14 @@ import { istErsteSaison } from "@/lib/foundation/spielerprofil-geschichte";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { stufeFuer, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
 import type {
+  KarriereAttributFolge,
   KarriereAward,
   KarriereDaten,
   KarriereDisziplin,
   KarriereKarten,
   KarriereStationZeile,
   KarriereVerletzung,
+  KarriereWegStation,
   KarriereZeile,
 } from "@/lib/foundation/spielerprofil-karriere-typen";
 import { auslandKlubName, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
@@ -38,6 +41,8 @@ import { schattenPlaetze } from "@/lib/schatten/schatten-wertung-spielstand";
 import { buildHistoricalLeagueTierLookup } from "@/lib/season/league-history";
 import { leseOvrLiga } from "@/lib/season/ovr-liga-festschreiben";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { mittelDerZwoelfAttribute } from "@/lib/resolve/staerke-anker";
 import { buildPlayerSupport } from "@/lib/season/player-support";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -179,6 +184,14 @@ const plaetzeAusDisziplinen = (d: KarriereDisziplin[]): Plaetze => ({
 const keinePlaetze: Plaetze = { gold: null, silber: null, bronze: null, podium: 0, top10: null, top25: null, top50: null, sds: null };
 const nullPlaetze: Plaetze = { gold: 0, silber: 0, bronze: 0, podium: 0, top10: 0, top25: 0, top50: 0, sds: 0 };
 
+/**
+ * Attributschaden einer Verletzung. Heute rechnet das Spiel keinen (`docs/regeln/verletzung-folgen.md`, Bauschritt V4 fehlt): immer leer.
+ * Wer V4 baut, liefert hier je betroffenem Attribut „vorher, jetzt, bleibend“.
+ */
+export function attributFolgenVon(_verletzung: PlayerInjuryHistoryRecord): KarriereAttributFolge[] {
+  return [];
+}
+
 export function baueKarriereSeite(gameState: GameState, playerId: string, quellen: KarriereQuellen = {}): KarriereDaten | null {
   const player = gameState.players.find((p) => p.id === playerId);
   if (!player) return null;
@@ -281,6 +294,12 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   const ppVonAktuell = [...ppJeSpieler.values()].filter((x) => x > 0).length;
   const mvsVonAktuell = [...ratings.values()].filter((r) => r.mvsRank != null).length;
 
+  // „Beste Disziplin“ heißt in jeder Zeile dasselbe wie in der Laufbahn-Zeile: die meisten Player Points. Ohne PP je
+  // Disziplin (alte Stände) bleibt die gespeicherte Disziplin des stärksten Einzelauftritts.
+  const meistePp = (d: KarriereDisziplin[]): KarriereZeile["beste"] => {
+    const top = [...d].filter((x) => x.pp != null).sort((a, b) => b.pp! - a.pp!)[0];
+    return top ? { id: top.id, label: disziplinById.get(top.id)?.name ?? top.id } : null;
+  };
   const bereiche = (d: KarriereDisziplin[] | null): Pick<KarriereZeile, "pow" | "spe" | "men" | "soc"> => {
     if (!d) return { pow: null, spe: null, men: null, soc: null };
     const summe = (achse: AchseId) => {
@@ -399,7 +418,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
         z.ppRang = zahl(rating?.ppsSeasonRank);
         z.ppRangVon = z.ppRang == null ? null : Math.max(ppVonAktuell, z.ppRang);
         const top = eigene.reduce((a, b) => (b.finalPlayerScore > a.finalPlayerScore ? b : a));
-        z.beste = { id: top.disciplineId, label: disziplinById.get(top.disciplineId)?.name ?? top.disciplineId };
+        z.beste = meistePp(z.disziplinen) ?? { id: top.disciplineId, label: disziplinById.get(top.disciplineId)?.name ?? top.disciplineId };
         const jeTeam = new Map<string, { name: string; einsaetze: number; pp: number }>();
         for (const e of eigene) {
           const t = jeTeam.get(e.teamId) ?? { name: teamName(e.teamId) ?? e.teamId, einsaetze: 0, pp: 0 };
@@ -488,7 +507,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
         row.teamBreakdown && row.teamBreakdown.length > 1
           ? row.teamBreakdown.map((t) => ({ name: t.teamName ?? teamName(t.teamId) ?? "–", einsaetze: t.appearances, pp: zehntel(t.totalPoints ?? 0) }))
           : null;
-      z.beste = row.bestDisciplineId ? { id: row.bestDisciplineId, label: row.bestDisciplineLabel ?? disziplinById.get(row.bestDisciplineId)?.name ?? row.bestDisciplineId } : null;
+      z.beste = meistePp(z.disziplinen) ?? (row.bestDisciplineId ? { id: row.bestDisciplineId, label: row.bestDisciplineLabel ?? disziplinById.get(row.bestDisciplineId)?.name ?? row.bestDisciplineId } : null);
       z.marktwert = marktwert(row.marketValue ?? null);
       z.gehalt = zahl(row.salary);
       mitStaerke(z, schnitt);
@@ -556,6 +575,31 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   zeilen.push(...aktuelleZeilen());
 
   /* ---- Verletzungen (bei uns und im Ausland) ---- */
+  const spieltageJeSaison = spieltagIds.length || 20;
+  const spieltageZahl = (n: number) => (n === 1 ? "1 Spieltag" : `${n} Spieltage`);
+  const rueckkehrText = (spieltag: number | null, dauer: number): string | null =>
+    spieltag == null ? null : spieltag + dauer + 1 > spieltageJeSaison ? "nächste Saison" : `ST ${spieltag + dauer + 1}`;
+  const gewertetBis = Math.max(
+    0,
+    ...(gameState.seasonState.matchdayResults?.filter((r) => r.seasonId === aktId).map((r) => spieltagNrAktuell(r.matchdayId) ?? 0) ?? []),
+    ...ledger.map((e) => spieltagNrAktuell(e.matchdayId) ?? 0),
+  );
+  const laufend = verletzungsAngabeFuer(gameState, playerId);
+  const laufendSeit = laufend
+    ? gameState.seasonState.playerAvailabilityState?.find((e) => e.playerId === playerId && e.injuryStatus === "injured")?.injuredAtMatchdayId ?? null
+    : null;
+  const trainiertNichtWennVerletzt = trainingJeSpieltagFuer(gameState);
+  const folgenEinerVerletzung = (v: PlayerInjuryHistoryRecord) => {
+    const heute = v.seasonId === aktId && v.matchdayId === laufendSeit ? laufend : null;
+    const spieltag = v.seasonId === aktId ? spieltagNrAktuell(v.matchdayId) : spieltagAus(v.matchdayId);
+    return {
+      ursache: v.ursache ?? null,
+      halbiert: !v.ohneAbzug,
+      rueckkehr: heute && heute.restSpieltage == null ? "nächste Saison" : rueckkehrText(spieltag, v.matchdaysMissed),
+      aktuell: heute ? { restText: heute.restText, trainiertNicht: trainiertNichtWennVerletzt } : null,
+      attributFolgen: attributFolgenVon(v),
+    };
+  };
   const verletzungen: KarriereVerletzung[] = injuries
     .filter((v) => parseSeasonNumber(v.seasonId) > fruehesEnde)
     .map((v) => ({
@@ -567,11 +611,28 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       disziplinId: v.disziplinId ?? resolveInjuryMatchdayDisciplines({ gameState, teamId: v.teamId, playerId, matchdayId: v.matchdayId, seasonId: v.seasonId })[0]?.disciplineId ?? null,
       dauer: v.matchdaysMissed,
       ausland: false,
+      ...folgenEinerVerletzung(v),
     }));
   const auslandAusfaelle = (nr: number, liste: ReadonlyArray<readonly [string, number, number, (string | null)?]>) => {
     liste
       .filter((v) => v[0] === playerId)
-      .forEach((v, i) => verletzungen.push({ id: `ausland-${nr}-${i}`, saisonNr: nr, spieltag: v[1], diagnose: v[3] ?? null, schwere: null, disziplinId: null, dauer: v[2], ausland: true }));
+      .forEach((v, i) =>
+        verletzungen.push({
+          id: `ausland-${nr}-${i}`,
+          saisonNr: nr,
+          spieltag: v[1],
+          diagnose: v[3] ?? null,
+          schwere: null,
+          disziplinId: null,
+          dauer: v[2],
+          ausland: true,
+          ursache: null,
+          halbiert: null,
+          rueckkehr: rueckkehrText(v[1], v[2]),
+          aktuell: nr === aktNr && v[1] + v[2] > gewertetBis ? { restText: `noch ${spieltageZahl(v[1] + v[2] - gewertetBis)}`, trainiertNicht: false } : null,
+          attributFolgen: [],
+        }),
+      );
   };
   for (const [nr, s] of snapshots) if (nr > fruehesEnde && s.karriereArchiv) auslandAusfaelle(nr, s.karriereArchiv.ausfaelle);
   if (wertung) auslandAusfaelle(aktNr, wertung.verletzungen ?? []);
@@ -658,6 +719,44 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   }
   stationen.sort((a, b) => b.sortierung - a.sortierung || a.id.localeCompare(b.id));
 
+  /* ---- Weg durch die Vereine (Kopf) ---- */
+  const weg: KarriereWegStation[] = [];
+  for (const z of zeilen) {
+    if (z.ort === "unbekannt") continue;
+    const letzte = weg[weg.length - 1];
+    if (letzte && letzte.teamId === z.teamId && letzte.ort === z.ort && z.saisonNr <= letzte.bis + 1) {
+      letzte.bis = z.saisonNr;
+      letzte.jetzt = z.laeuft;
+      continue;
+    }
+    const zu = z.teamId ? transfersGeordnet.find((t) => t.toTeamId === z.teamId && [z.saisonNr, z.saisonNr - 1].includes(transferNr(t)) && t.transferType !== "contract_exit") : undefined;
+    const draft = zu ? /draft/i.test(`${zu.phase ?? ""} ${zu.source ?? ""}`) : false;
+    weg.push({
+      key: `${z.saisonNr}-${z.ort}-${z.teamId ?? "frei"}`,
+      teamId: z.teamId,
+      teamName: z.teamName,
+      logoUrl: z.logoUrl,
+      ort: z.ort,
+      von: z.saisonNr,
+      bis: z.saisonNr,
+      jetzt: z.laeuft,
+      wie: !zu ? (weg.length > 0 && z.teamId ? "wechsel" : null) : draft ? "draft" : zu.fromTeamId || zu.transferType === "sell" ? "wechsel" : "verpflichtet",
+      abloese: typeof zu?.fee === "number" && zu.fee > 0 ? zu.fee : null,
+      verlaengertIn: [],
+      vertragBis: null,
+    });
+  }
+  for (const e of gameState.seasonState.contractEvents ?? []) {
+    if (e.playerId !== playerId || e.eventType !== "contract_renewed") continue;
+    const nr = parseSeasonNumber(e.seasonId);
+    const station = weg.find((w) => w.teamId === e.teamId && nr >= w.von && nr <= w.bis);
+    if (station && !station.verlaengertIn.includes(nr)) station.verlaengertIn.push(nr);
+  }
+  const heutige = weg[weg.length - 1];
+  if (heutige?.jetzt && heutige.ort === "liga" && kader && heutige.teamId === kader.teamId) {
+    heutige.vertragBis = vertragsEndSaisonFuerSpieler(gameState, playerId, kader.teamId) ?? aktNr + Math.max(1, kader.contractLength || 1) - 1;
+  }
+
   /* ---- Disziplin-Stammdaten ---- */
   const starter = new Map<string, Map<string, number>>();
   for (const e of ledger) {
@@ -692,6 +791,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       : null,
     support: support ? { hilfen: support.hilfen, bekommen: support.hilfenBekommen } : null,
     stationen,
+    weg,
     tage: eigene
       .map((e) => ({
         spieltag: spieltagNrAktuell(e.matchdayId) ?? 0,

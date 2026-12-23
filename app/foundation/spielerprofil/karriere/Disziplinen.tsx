@@ -16,7 +16,7 @@ type Zeile = DisziplinSumme & { label: string; teilnehmer: number };
 type Spalte = { k: string; kopf: ReactNode; titel: string; erklaerung: string; sort: (d: Zeile) => number | string | null; aufZuerst?: boolean };
 
 const SPALTEN: Spalte[] = [
-  { k: "label", kopf: "Disziplin", titel: "Disziplin", erklaerung: "Alle Disziplinen, in denen er angetreten ist.", sort: (d) => d.label, aufZuerst: true },
+  { k: "label", kopf: "Disziplin", titel: "Disziplin", erklaerung: "Alle zwanzig Disziplinen; ohne Start stehen sie grau darunter.", sort: (d) => d.label, aufZuerst: true },
   { k: "starts", kopf: "Starts", titel: "Starts", erklaerung: "Einsätze in dieser Disziplin.", sort: (d) => d.starts },
   { k: "gold", kopf: <MedailleZeichen stufe="gold" />, titel: "Gold", erklaerung: "Platz 1 an einem Spieltag.", sort: (d) => d.gold },
   { k: "silber", kopf: <MedailleZeichen stufe="silber" />, titel: "Silber", erklaerung: "Platz 2 an einem Spieltag.", sort: (d) => d.silber },
@@ -34,6 +34,11 @@ export function DisziplinenTafel({ daten, zeilen }: { daten: KarriereDaten; zeil
   const liste: Zeile[] = disziplinSummen(zeilen)
     .filter((d) => (d.starts ?? 0) > 0)
     .map((d) => ({ ...d, label: daten.disziplinen[d.id]?.label ?? d.id, teilnehmer: daten.disziplinen[d.id]?.teilnehmer ?? 200 }));
+  const bestritten = new Set(liste.map((d) => d.id));
+  const nieGestartet = Object.entries(daten.disziplinen)
+    .filter(([id]) => !bestritten.has(id))
+    .map(([id, d]) => ({ id, label: d.label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "de"));
   const spalte = SPALTEN.find((s) => s.k === sort.k) ?? SPALTEN[SPALTEN.length - 1]!;
   liste.sort((a, b) => {
     const x = spalte.sort(a);
@@ -58,8 +63,8 @@ export function DisziplinenTafel({ daten, zeilen }: { daten: KarriereDaten; zeil
 
   return (
     <Tafel titel="Disziplinen der Laufbahn" klein={liste.length === 0 && zeilen.some((z) => (z.einsaetze ?? 0) > 0) ? undefined : `${liste.length} von ${Object.keys(daten.disziplinen).length} bestritten`} testId="spielerprofil-karriere-disziplinen" className="kr-disz" koerperClass="kr-scroll">
-      {liste.length === 0 ? (
-        <div className="kr-leer">{zeilen.some((z) => (z.einsaetze ?? 0) > 0) ? "Je Disziplin ist dafür nichts gespeichert." : "Noch kein Einsatz."}</div>
+      {liste.length === 0 && zeilen.some((z) => (z.einsaetze ?? 0) > 0) ? (
+        <div className="kr-leer">Je Disziplin ist dafür nichts gespeichert.</div>
       ) : (
         <table className="kr-dt">
           <thead>
@@ -124,6 +129,26 @@ export function DisziplinenTafel({ daten, zeilen }: { daten: KarriereDaten; zeil
                   <Tipp inhalt={jeSaison(d.id, `Player Points · ${d.label}`)} ausrichtung="rechts">
                     <b>{d.pp == null ? <Nix /> : de(d.pp)}</b>
                   </Tipp>
+                </td>
+              </tr>
+            ))}
+            {nieGestartet.length > 0 && liste.length > 0 ? (
+              <tr className="kr-dt__trenner">
+                <td colSpan={SPALTEN.length}>Noch kein Start</td>
+              </tr>
+            ) : null}
+            {nieGestartet.map((d) => (
+              <tr key={d.id} className="is-nie">
+                <td>
+                  <span className="kr-dname">
+                    <DiszZeichen id={d.id} label={d.label} />
+                    <PassendText as="span" mindest={0.75} className="kr-passt">
+                      {d.label}
+                    </PassendText>
+                  </span>
+                </td>
+                <td colSpan={SPALTEN.length - 1}>
+                  <Nix />
                 </td>
               </tr>
             ))}

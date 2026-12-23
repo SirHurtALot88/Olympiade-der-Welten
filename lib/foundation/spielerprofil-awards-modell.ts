@@ -123,6 +123,8 @@ export type Zelle = {
 export type JetztStand = {
   art: "rang" | "aus" | "verdeckt";
   rang: number | null;
+  /** So viele stehen in diesem Rennen (Spieler, bei der Meisterschale Teams der Liga); unbekannt = `null`. */
+  von: number | null;
   wert: number | null;
   wertText: string | null;
   /** So viele Plaetze vergibt der Award. */
@@ -390,7 +392,7 @@ function grundJetzt(def: ZeilenDef, gameState: GameState, k: Kontext, stand: Awa
 }
 
 const leererStand = (art: "aus" | "verdeckt", grund: string, plaetze: number): JetztStand => ({
-  art, rang: null, wert: null, wertText: null, plaetze, drin: false, fehlt: null, grenzeVerdeckt: false, vorsprung: null, grenze: null, spitze: null, gebucht: 0, fuehrt: null, grund,
+  art, rang: null, von: null, wert: null, wertText: null, plaetze, drin: false, fehlt: null, grenzeVerdeckt: false, vorsprung: null, grenze: null, spitze: null, gebucht: 0, fuehrt: null, grund,
 });
 
 export function baueAwardsReiterModell(
@@ -486,6 +488,7 @@ export function baueAwardsReiterModell(
     return {
       art: "rang",
       rang,
+      von: liste.length,
       wert: eintrag.wert,
       wertText: wertText(def, eintrag.wert),
       plaetze,
@@ -510,7 +513,7 @@ export function baueAwardsReiterModell(
       const grund = def.id === "rb-transfer" ? "Nur im Jahr eines Kaufs." : def.id === "rb-mvs" ? "Noch kein MVS." : "Noch kein Einsatz.";
       return leererStand("aus", grund, 1);
     }
-    return { ...leererStand("aus", "", 1), art: "rang", grund: null, rang: idx + 1, drin: idx === 0 };
+    return { ...leererStand("aus", "", 1), art: "rang", grund: null, rang: idx + 1, von: liste.length, drin: idx === 0 };
   };
 
   const jetztMeister = (): JetztStand => {
@@ -519,7 +522,9 @@ export function baueAwardsReiterModell(
     const rang = stand.rueckblick.tabelle.get(teamJetzt) ?? null;
     if (rang == null) return leererStand("aus", "Noch kein Tabellenplatz.", 1);
     const ersteLiga = !isLeagueSplitActive(gameState) || getLeagueOf(gameState, teamJetzt) !== "liga2";
-    return { ...leererStand("aus", "", 1), art: "rang", grund: ersteLiga ? null : "Nur für die 1. Liga.", rang, drin: ersteLiga && rang === 1 };
+    const meineLiga = isLeagueSplitActive(gameState) ? getLeagueOf(gameState, teamJetzt) : null;
+    const von = gameState.teams.filter((t) => meineLiga == null || getLeagueOf(gameState, t.teamId) === meineLiga).length;
+    return { ...leererStand("aus", "", 1), art: "rang", grund: ersteLiga ? null : "Nur für die 1. Liga.", rang, von, drin: ersteLiga && rang === 1 };
   };
 
   const zeilen: AwardZeile[] = ZEILEN.map((def) => {
@@ -655,7 +660,7 @@ export type Plakette = {
 };
 
 /** Gewonnene Zellen eines Awards mit Saison, die laufende nur, wenn gebucht. */
-function gewonneneZellen(m: AwardsReiterModell, z: AwardZeile) {
+export function gewonneneZellen(m: AwardsReiterModell, z: AwardZeile) {
   const aus = z.zellen.flatMap((c, i) => (c.stufe ? [{ kurz: m.saisons[i]!.kurz, c }] : []));
   if (z.jetzt.gebucht) {
     aus.push({
