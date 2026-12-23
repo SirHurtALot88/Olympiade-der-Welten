@@ -44,6 +44,8 @@ export async function loadTaxOrdersLive(prisma: PrismaClient, from: string, to: 
   const rows = await prisma.shopOrder.findMany({ where: { excluded: false, OR: [{ placedAt: { gte: startOfBerlinDay(from), lt: end } }, { shippedAt: { gte: startOfBerlinDay(from), lt: end } }] }, include: ORDER_INCLUDE });
   return rows
     .map((r) => viewOrder(r, ctx))
+    // Privatverkäufe (Chris, 23.12.2026) sind kein Gewerbeumsatz: nicht in die Steuer.
+    .filter((o) => !o.privat)
     .map((o) => {
       const fees = o.rating.fee + o.rating.adFee;
       // R1: ab 2027 sind die Gebühren im Kostenmodell netto (Vorsteuer = netto × 19 %), davor brutto (brutto × 19/119).

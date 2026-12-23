@@ -220,3 +220,7 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 a.bst-monthrow:hover, a.bst-monthrow:focus-visible { background: var(--panel2); outline: none; }
 .bst-monthhead { border-top: 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
 .bst.bst-voll, .bst.ads.bst-voll, .bst.tax.bst-voll { max-width: none; }
+
+/* Menge ab 2 Stück: auffällige Marke vor dem Titel, damit beim Raussuchen keine Karte fehlt (Chris 23.12.2026) */
+.bst-menge { display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 8px; background: var(--warn); color: #111; font-weight: 800; font-size: 1.15rem; line-height: 1.35; font-variant-numeric: tabular-nums; vertical-align: baseline; }
+.bst-pos.mehr { box-shadow: inset 3px 0 0 var(--warn); padding-left: 8px; }
