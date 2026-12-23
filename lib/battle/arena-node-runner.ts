@@ -32,6 +32,7 @@ import {
 } from "@/lib/battle/arena-headless-runner";
 import { battlefieldPodFormatOption } from "@/lib/battle/arena-resolved-disciplines";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
+import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 /**
@@ -387,7 +388,7 @@ export async function runMiniDmFfaPodFixturesNode(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer },
+        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer, ...(pod.kampfRollen ? { kampfRollen: pod.kampfRollen } : {}) },
       })),
     },
     options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs(),
@@ -464,7 +465,12 @@ export async function runBattlefieldPodFixturesNode(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { jeSeite: options.k } : {}), formSaat: pod.seed, ...battlefieldPodFormatOption(format) },
+        optionen: {
+          ...(options.k != null ? { jeSeite: options.k } : {}),
+          formSaat: pod.seed,
+          ...battlefieldPodFormatOption(format),
+          ...kampfRollenUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
+        },
       })),
     },
     options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs(),

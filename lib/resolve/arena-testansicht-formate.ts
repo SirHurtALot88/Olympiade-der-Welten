@@ -29,6 +29,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       showcaseRegel: wechsel("neu"),
       fechtenPlanke: wechsel("neu"),   // 22.12.: Fechten in der Testansicht wie in einem neuen Spiel (Planke mit Wortgefecht, Durchgaenge)
       juryRegel: wechsel("neu"),
+      kampfRollen: wechsel("neu"),   // 23.12.: Kampfrollen in Mini-DM und Battlefield wie in einem neuen Spiel
       schiriRegel: wechsel("neu"),
       spielerBeziehungenRegel: wechsel("neu"),
       sozialBaustein: wechsel("neu"),   // 23.12.: Freund und Rivale wirken wie in einem neuen Spiel

@@ -23,6 +23,7 @@ import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
 import { begegnungenAusProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
@@ -1281,7 +1282,7 @@ function baueEindeutigeNamenZuordnungFuerTeam(kader: ArenaSpieler[]): Map<string
  * Einschraenkungen: nur Argumente + Browser-Globale, keine Node-Closures).
  */
 async function simuliereMiniDmFfaPodsImBrowser(payload: {
-  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2" } }>;
+  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an" } }>;
   timeoutMs: number;
 }): Promise<Array<RoherMiniDmFfaEventErgebnis | null>> {
   const fenster = window as unknown as {
@@ -1290,7 +1291,7 @@ async function simuliereMiniDmFfaPodsImBrowser(payload: {
         vierTeams: ArenaSpieler[][],
         saat: number,
         platzJeTeam?: ArenaAufstellung[],
-        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2" },
+        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an" },
       ) => RoherMiniDmFfaEventErgebnis | null;
     };
   };
@@ -1327,6 +1328,8 @@ export function bereiteMiniDmPodsVor(
   const kampf = kampfRegelFuer(gameState, matchdayId);
   // DAUER-REGEL (01.12., lib/resolve/dauer-nach-kadergroesse.ts): "neu2" = lange Rollenrunden und Finale; reist wie `kampf` als Event-Option.
   const dauer = dauerRegelFuer(gameState, matchdayId);
+  // KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): nur unter dem Stempel eine Event-Option.
+  const rollen = kampfRollenUmschlag(gameState, matchdayId);
   const vorbereitet = pods.map((pod) => {
     const ausAblage = podAblage(options.gebucht, MINI_DM_REPLAY_ID, pod.teamIds);
     return {
@@ -1334,6 +1337,7 @@ export function bereiteMiniDmPodsVor(
       seed: seedZuZahl(pod.seed),
       kampf,
       dauer,
+      ...rollen,
       kaderJeTeam: ausAblage
         ? replayPodKader(ausAblage, pod.teamIds)
         : pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
@@ -1486,7 +1490,7 @@ export async function runMiniDmFfaPodFixtures(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer },
+        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer, ...(pod.kampfRollen ? { kampfRollen: pod.kampfRollen } : {}) },
       })),
       timeoutMs,
     });
@@ -1850,7 +1854,7 @@ export type RunBattlefieldPodFixturesOptions = {
 };
 
 async function simuliereBattlefieldPodsImBrowser(payload: {
-  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen: { jeSeite?: number; formSaat: number; format?: string } }>;
+  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen: { jeSeite?: number; formSaat: number; format?: string; kampfRollen?: "an" } }>;
   timeoutMs: number;
 }): Promise<Array<RoherBattlefieldPodErgebnis | null>> {
   const fenster = window as unknown as {
@@ -1859,7 +1863,7 @@ async function simuliereBattlefieldPodsImBrowser(payload: {
         teams: ArenaSpieler[][],
         saat: number,
         platzJeTeam?: ArenaAufstellung[],
-        optionen?: { jeSeite?: number; formSaat?: number; format?: string },
+        optionen?: { jeSeite?: number; formSaat?: number; format?: string; kampfRollen?: "an" },
       ) => RoherBattlefieldPodErgebnis | null;
     };
   };
@@ -1984,7 +1988,12 @@ export async function runBattlefieldPodFixtures(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { jeSeite: options.k } : {}), formSaat: pod.seed, ...battlefieldPodFormatOption(format) },
+        optionen: {
+          ...(options.k != null ? { jeSeite: options.k } : {}),
+          formSaat: pod.seed,
+          ...battlefieldPodFormatOption(format),
+          ...kampfRollenUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
+        },
       })),
       timeoutMs,
     });
