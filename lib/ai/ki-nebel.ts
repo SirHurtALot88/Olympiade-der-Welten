@@ -31,6 +31,7 @@ import { getScoutingUncertainty } from "@/lib/progression/player-potential-servi
 import { kiKlubWissenAktivFuer } from "@/lib/resolve/ki-klub-wissen";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
+import { mitSpannenSaat, spielSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { scoutKraftBekannte, scoutKraftWissen } from "@/lib/scouting/scout-kraft";
 import { SCOUT_ACHSEN_DISZIPLINEN, scoutAttributWissenFuer } from "@/lib/scouting/scout-sicht";
 import { attributWissenFuerAnteil, scoutStufeAusWissen, spanneMitte, spielerSpannen, type AttributWissen, type SpannenAchse } from "@/lib/scouting/scout-spanne";
@@ -102,6 +103,8 @@ const HASH_POTENZIAL = attributHash(":potenzial");
 export type KiSichtKontext = {
   teamId: string;
   saisonId: string;
+  /** Saat des Spiels vor den Lage-Schluesseln (`mitSpannenSaat`); fehlt = keine. */
+  spielSaat?: number | null;
   staerke: number;
   bueroStufe: number;
   eigeneIds: ReadonlySet<string>;
@@ -116,6 +119,8 @@ export type KiSichtKontext = {
 };
 
 export type KiSpannenKontext = {
+  /** Lage-Saat der Spannen: dieselbe wie beim Menschen an der Stelle dieses Teams (Team-Id mit der Saat des Spiels). */
+  saat: string;
   achsenDisziplinen: Record<SpannenAchse, string[]>;
   /** Attribut-Wissen des Teams ueber den Spieler (dieselbe Quelle wie beim Menschen) und ein Schluessel dafuer (Zwischenspeicher). */
   wissen: (playerId: string) => { wissen: AttributWissen; schluessel: string };
@@ -126,7 +131,9 @@ function baueKiSpannen(gameState: GameState, teamId: string, kraftProzent: Reado
   const achsenDisziplinen = Object.fromEntries(
     (Object.entries(SCOUT_ACHSEN_DISZIPLINEN) as Array<[SpannenAchse, string]>).map(([achse, kategorie]) => [achse, gameState.disciplines.filter((d) => d.category === kategorie).map((d) => d.id)]),
   ) as Record<SpannenAchse, string[]>;
+  const saat = mitSpannenSaat(gameState, teamId);
   return {
+    saat,
     achsenDisziplinen,
     wissen(playerId) {
       if (!kraftProzent) {
@@ -136,7 +143,7 @@ function baueKiSpannen(gameState: GameState, teamId: string, kraftProzent: Reado
       const prozent = kraftProzent.get(playerId) ?? 0;
       if (!(prozent > 0)) return { wissen: {}, schluessel: "0" };
       const folge = scoutKraftWissen(gameState, teamId, playerId).folge;
-      return { wissen: attributWissenFuerAnteil(prozent, playerId, teamId, [], folge), schluessel: `${prozent}|${folge.join(",")}` };
+      return { wissen: attributWissenFuerAnteil(prozent, playerId, saat, [], folge), schluessel: `${prozent}|${folge.join(",")}` };
     },
   };
 }
@@ -156,7 +163,7 @@ export function baueKiSichtKontext(gameState: GameState, teamId: string): KiSich
   const kraft = scoutKraftAktivFuer(gameState);
   if (kraft) {
     const bekannt = scoutKraftBekannte(gameState, teamId);
-    return { teamId, saisonId, staerke, bueroStufe: 0, eigeneIds, sicherheitJeSpieler: bekannt, potenzialSicherheit: new Map(), ehemaligeStufe: new Map(), kraft: true, spannen: baueKiSpannen(gameState, teamId, bekannt) };
+    return { teamId, saisonId, spielSaat: spielSpannenSaat(gameState), staerke, bueroStufe: 0, eigeneIds, sicherheitJeSpieler: bekannt, potenzialSicherheit: new Map(), ehemaligeStufe: new Map(), kraft: true, spannen: baueKiSpannen(gameState, teamId, bekannt) };
   }
   const sicherheitJeSpieler = new Map<string, number>();
   const wissenAktiv = scoutWissenAktivFuer(gameState);
@@ -174,6 +181,7 @@ export function baueKiSichtKontext(gameState: GameState, teamId: string): KiSich
   return {
     teamId,
     saisonId,
+    spielSaat: spielSpannenSaat(gameState),
     staerke,
     bueroStufe: getFacilityLevel(getTeamFacilityState(gameState, teamId), "scouting_office"),
     eigeneIds,
@@ -233,7 +241,7 @@ function kiSichtAusSpannen(
 ): Omit<KiSpielerSicht, "stufe"> {
   const wahr = player.disciplineRatings ?? {};
   const { wissen, schluessel: wissensSchluessel } = spannen.wissen(player.id);
-  const schluessel = `${kontext.teamId}|${wissensSchluessel}|${wahresPotenzial ?? ""}`;
+  const schluessel = `${spannen.saat}|${wissensSchluessel}|${wahresPotenzial ?? ""}`;
   let summe = 0;
   for (const id in wahr) summe += player.currentDisciplineValues?.[id] ?? wahr[id] ?? 0;
   for (const achse in spannen.achsenDisziplinen) summe += 7 * (player.coreStats?.[achse as SpannenAchse] ?? 0);
@@ -244,7 +252,7 @@ function kiSichtAusSpannen(
   for (const id in wahr) disziplinen[id] = player.currentDisciplineValues?.[id] ?? wahr[id] ?? null;
   const roh = spielerSpannen({
     playerId: player.id,
-    saat: kontext.teamId,
+    saat: spannen.saat,
     wissen,
     disziplinen,
     potenzial: wahresPotenzial != null && wahresPotenzial > 0 ? wahresPotenzial : null,
@@ -277,9 +285,11 @@ export function kiSichtAufSpieler(
     return { ...kiSichtAusSpannen(kontext, kontext.spannen, player as Parameters<typeof kiSichtAusSpannen>[2], wahresPotenzial), stufe };
   }
   if (stufe >= 5) return { disciplineRatings: wahr, potential: wahresPotenzial, stufe };
-  const spielerHash = fnv(`${kontext.saisonId}|${kontext.teamId}|${player.id}`);
+  const lageSchluessel = `${kontext.spielSaat ?? ""}|${kontext.saisonId}|${kontext.teamId}`;
+  // Ohne Saat bitgleich wie vorher.
+  const spielerHash = fnv(kontext.spielSaat == null ? `${kontext.saisonId}|${kontext.teamId}|${player.id}` : `${lageSchluessel}|${player.id}`);
   // Zwischenspeicher je Disziplin-Objekt des Spielers: der Draft baut den Rahmen je Pick neu, die Sicht bliebe dieselbe.
-  const schluessel = `${kontext.saisonId}|${kontext.teamId}|${stufe}|${kontext.staerke}`;
+  const schluessel = `${lageSchluessel}|${stufe}|${kontext.staerke}`;
   let jeSchluessel = SICHT_CACHE.get(wahr);
   // Pruefsumme der wahren Werte: wurde das Objekt veraendert, gilt der Eintrag nicht mehr.
   let summe = 0;

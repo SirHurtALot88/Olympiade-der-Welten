@@ -18,6 +18,7 @@
  *   "alt" | "aus" | "0" | "false"                     Rueckweg: neue Spiele starten `alt`, ein laufendes `neu`-Spiel wechselt ab dem naechsten gewerteten Spieltag zurueck
  *   "alt-sofort" | "aus-sofort"                       Notbremse: wirkt sofort fuer jeden Spielstand (Faktor 1 ueber die alte Kurve, das Buch der Niveaus bleibt stehen)
  */
+import { schalterGemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -90,8 +91,10 @@ export function lohnKlassenFuer(gameState: Quelle, matchdayId?: string | null): 
 
 /** NOTBREMSE `OLY_LOHN_KLASSEN=alt-sofort` (kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */
 export function lohnKlassenNotbremse(): boolean {
-  const roh = (process.env["NEXT_PUBLIC_OLY_LOHN_KLASSEN"] ?? process.env["OLY_LOHN_KLASSEN"] ?? "").trim().toLowerCase();
-  return roh === "alt-sofort" || roh === "aus-sofort";
+  return schalterGemerkt("lohnKlassenNotbremse", () => {
+    const roh = (process.env["NEXT_PUBLIC_OLY_LOHN_KLASSEN"] ?? process.env["OLY_LOHN_KLASSEN"] ?? "").trim().toLowerCase();
+    return roh === "alt-sofort" || roh === "aus-sofort";
+  });
 }
 
 /** Gelten die Lohnklassen? EINE Frage fuer alle Rechenstellen; ohne Spielstand (null) und bei Notbremse immer alt. */

@@ -309,8 +309,9 @@ export type KaderplanProtokoll = {
   text: string;
 };
 
+/** Preis, den Kasse und Topf tragen muessen: der erfragte echte (`kaufPreis`), sonst `marketValue`. Die Auswahl (Nutzen, Stufen) liest nur `marketValue`. */
 function price(player: OrganicPlayerView): number {
-  return Math.max(0, player.marketValue);
+  return Math.max(0, player.kaufPreis ?? player.marketValue);
 }
 
 /**
@@ -544,6 +545,8 @@ export function buildStepTeamState(input: OrganicSquadPlanInput, step: OrganicPl
     cashBuffer,
     salaryTotal: step.salaryTotal,
     rosterSize: step.squad.length,
+    // TEAM_KERN: Rangfolge nach Marktwert (gelesen nur, wenn der Kandidat `kernPlus` oder `signaturWert` traegt).
+    marktwerteAbsteigend: step.squad.map((view) => view.marketValue).sort((a, b) => b - a),
     boardRisk: input.economy.boardRisk,
     forecast,
     weights: input.economy.weights,
@@ -793,7 +796,7 @@ export function organicBuyStep(
     for (const id of fragen) erfragt.add(id);
     for (let i = 0; i < step.pool.length; i += 1) {
       const view = step.pool[i]!;
-      if (neu.has(view.playerId)) step.pool[i] = { ...view, marketValue: input.preisErfragen(view.playerId) };
+      if (neu.has(view.playerId)) step.pool[i] = { ...view, kaufPreis: input.preisErfragen(view.playerId) };
     }
     ergebnis = bewerteSchritt(input, step, liste);
   }

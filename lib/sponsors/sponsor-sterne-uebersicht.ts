@@ -33,6 +33,7 @@ import { ANGEBOTS_REIHENFOLGE, kiSterneWahl, sterneAngebotRechnung, type SterneK
 import { farbStaerkeAlle, rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { FARB_DISZIPLINEN, farbPunkteVon, zielLatte, type SterneZielStand } from "@/lib/sponsors/sponsor-sterne-ziele";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
+import { sponsorLosFuer } from "@/lib/resolve/sponsor-los";
 import { SPONSOR_FARBE_LABEL } from "@/lib/sponsors/sponsor-topf-modell";
 import { istErsteSaison, ligaGroesseVon } from "@/lib/sponsors/sponsor-topf-eingaben";
 import {
@@ -124,6 +125,8 @@ export type SterneUebersicht = {
   tvGeld: TvGeldDerSaison | null;
   farben: SterneFarbZeile[];
   angebote: SterneAngebotKarte[];
+  /** Stempel `sponsorLos`: die Sterne der Angebote werden ausgelost. Gilt auch nach dem Unterschreiben, wenn keine Angebote mehr offen sind. */
+  losRegel: boolean;
   kiWahl: SterneKiWahl | null;
   /** Gemeinsame Skala aller Balken (ab 0 C). */
   skalaMax: number;
@@ -461,6 +464,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     tvGeld: tvGeldDerSaison(gameState, teamId, !contract),
     farben,
     angebote,
+    losRegel: sponsorLosFuer(gameState) === "neu",
     kiWahl,
     skalaMax: Math.ceil(skalaMax / 10) * 10,
     ohneRang,

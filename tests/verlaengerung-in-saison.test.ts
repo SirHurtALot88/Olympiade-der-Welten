@@ -16,6 +16,8 @@ import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
 import { gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { bewerteVertraegeFuerKi } from "@/lib/contracts/contract-renewal-service";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
+import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
+import { createLocalTransfermarktRunContext, previewLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 
 function createTeam(partial?: Partial<Team>): Team {
   return {
@@ -570,5 +572,92 @@ describe("KI gibt Entbehrliche frei (Chris 22.12.)", () => {
     }
     expect(frei).toEqual(["teuer"]);
     expect(istFreigegeben(stand.gameState, stand.gameState.rosters.find((r) => r.playerId === "teuer"))).toBe(true);
+  });
+});
+
+describe("Wechselsperre nach der Verlaengerung (Chris 23.12.)", () => {
+  const spieler = () => [createPlayer("p1")];
+  const letzteSaison = () => [createRosterEntry("p1", { contractLength: 1, salary: 6, joinedSeasonId: "season-1" })];
+
+  afterEach(() => {
+    delete process.env.OLY_VERLAENGERT_SPERRE;
+  });
+
+  /** Unterschrift nach `gespielt` Spieltagen; zurueck kommt der verlaengerte Kader-Eintrag. */
+  function verlaengert(gespielt: number) {
+    const save = inSaison({ gespielt, players: spieler(), rosters: letzteSaison() });
+    const ergebnis = unterschreibe(save, { laenge: 2, gehalt: 8 });
+    expect(ergebnis.result.applied).toBe(true);
+    return { ...ergebnis, eintrag: ergebnis.gespeichert!.rosters[0]! };
+  }
+  /** Der Spielstand zu einem spaeteren Zeitpunkt mit demselben Kader-Eintrag. */
+  function spaeter(eintrag: RosterEntry, gespielt: number, opts: { seasonId?: string; phase?: GameState["gamePhase"] } = {}): GameState {
+    const gs = inSaison({ gespielt, seasonId: opts.seasonId, players: spieler(), rosters: [eintrag] }).gameState;
+    // Wie im Spiel: Neuanlage, Laden und Saisonwechsel stempeln die Regel in den Spielstand.
+    const stempel = { seasonId: gs.season.id, wechsel: [{ ab: null, format: "neu" as const }] };
+    return { ...gs, gamePhase: opts.phase ?? gs.gamePhase, seasonState: { ...gs.seasonState, verlaengertSperre: stempel } };
+  }
+  const grund = (gs: GameState) => frischVerlaengertGrund(gs, "p1");
+
+  it("erste Saisonhaelfte: Winterfenster gesperrt, danach und zum Saisonende frei", () => {
+    const { eintrag, preview, gespeichert } = verlaengert(4);
+    expect(preview.wechselSperreHinweis).toContain("erst wieder zum Saisonende");
+    expect(eintrag.wechselSperre).toEqual({ saison: 3, bis: "winter" });
+    expect(grund(gespeichert!)).toBe("frisch_verlaengert:saisonende");
+    expect(grund(spaeter(eintrag, 5))).toBe("frisch_verlaengert:saisonende"); // Winterfenster offen
+    expect(grund(spaeter(eintrag, 6))).toBeNull();
+    expect(grund(spaeter(eintrag, GESAMT, { phase: "season_end_management" }))).toBeNull();
+    expect(frischVerlaengertText(grund(gespeichert!))).toBe("Vertrag gerade verlängert, Wechsel erst wieder zum Saisonende");
+  });
+
+  it("zweite Saisonhaelfte: Saisonwechsel-Fenster samt Saisonstart gesperrt, ab Spieltag 1 der neuen Saison frei", () => {
+    const { eintrag, preview } = verlaengert(7);
+    expect(preview.wechselSperreHinweis).toContain("zur Saisonmitte der nächsten Saison");
+    expect(eintrag.wechselSperre).toEqual({ saison: 3, bis: "saisonwechsel" });
+    expect(grund(spaeter(eintrag, 8))).not.toBeNull();
+    expect(grund(spaeter(eintrag, GESAMT, { phase: "season_end_management" }))).not.toBeNull();
+    expect(grund(spaeter(eintrag, 0, { seasonId: "season-4" }))).toBe("frisch_verlaengert:saisonmitte");
+    expect(grund(spaeter(eintrag, 1, { seasonId: "season-4" }))).toBeNull();
+  });
+
+  it("Verkauf an einen Klub ist gesperrt, Vertrag aufloesen bleibt frei", () => {
+    const { eintrag } = verlaengert(4);
+    const save = createSave(spaeter(eintrag, 5));
+    const vorschau = (zusatz: { vermittlerPreis?: number; aufloesen?: boolean }) =>
+      previewLocalTransfermarktSell({
+        saveId: save.saveId,
+        seasonId: "season-3",
+        teamId: "A-A",
+        activePlayerId: eintrag.id,
+        localRunContext: createLocalTransfermarktRunContext({ save, persistence: createPersistenceMock() }),
+        ...zusatz,
+      });
+    expect(vorschau({ vermittlerPreis: 20 }).blockingReasons).toContain("frisch_verlaengert:saisonende");
+    expect(vorschau({ aufloesen: true }).blockingReasons).not.toContain("frisch_verlaengert:saisonende");
+  });
+
+  it("vorgemerkter Verkauf und offenes Angebot enden mit der Unterschrift", () => {
+    const save = inSaison({ gespielt: 4, players: spieler(), rosters: letzteSaison() });
+    const gameState = {
+      ...save.gameState,
+      seasonState: {
+        ...save.gameState.seasonState,
+        verkaufVormerkungen: [{ teamId: "A-A", playerId: "p1", activePlayerId: "roster:A-A:p1" }],
+        angebote: [{ id: "a1", playerId: "p1", status: "offen", reserviert: 30 }],
+      },
+    } as unknown as GameState;
+    const { gespeichert, preview } = unterschreibe(createSave(gameState), { laenge: 2, gehalt: 8 });
+    expect(preview.wechselSperreHinweis).toContain("enden damit");
+    expect(gespeichert!.seasonState.verkaufVormerkungen).toEqual([]);
+    expect(gespeichert!.seasonState.angebote![0]).toMatchObject({ status: "abgelehnt", reserviert: 0, grund: "frisch_verlaengert:saisonende" });
+  });
+
+  it("Rueckweg: mit Notbremse sperrt nichts, auch keine schon gesetzte Sperre", () => {
+    const { eintrag } = verlaengert(4);
+    process.env.OLY_VERLAENGERT_SPERRE = "aus-sofort";
+    expect(grund(spaeter(eintrag, 5))).toBeNull();
+    const ohne = verlaengert(4);
+    expect(ohne.eintrag.wechselSperre ?? null).toBeNull();
+    expect(ohne.preview.wechselSperreHinweis ?? null).toBeNull();
   });
 });

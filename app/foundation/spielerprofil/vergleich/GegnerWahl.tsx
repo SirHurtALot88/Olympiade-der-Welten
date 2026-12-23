@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
-import { leseGemerkteIds, normalisiereMerklistenBesitzer } from "@/lib/merkliste/merkliste-service";
+import { normalisiereMerklistenBesitzer } from "@/lib/merkliste/merkliste-service";
+import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { leseZuletztAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
@@ -140,7 +141,7 @@ export function GegnerWahl({
     };
   }, [offen]);
   const gruppen = useMemo(
-    () => (offen ? baueWahlGruppen(gameState, betrachterTeamId, ausser, { auchNicht, gemerkt: leseGemerkteIds(gameState, besitzer, "spieler"), suche }) : []),
+    () => (offen ? baueWahlGruppen(gameState, betrachterTeamId, ausser, { auchNicht, gemerkt: leseFavoritenIds(gameState, { teamId: betrachterTeamId, ownerId: besitzer }), suche }) : []),
     [offen, gameState, betrachterTeamId, ausser, auchNicht, besitzer, suche],
   );
   return (

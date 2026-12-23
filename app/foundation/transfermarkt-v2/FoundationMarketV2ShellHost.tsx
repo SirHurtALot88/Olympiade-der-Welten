@@ -63,6 +63,8 @@ export type FoundationMarketV2ShellHostProps = {
   selectedTeam: Team | null;
   selectedTeamObjectives: TeamSeasonObjectiveRecord[];
   transferWishlistEntriesForMarketV2: TransferWishlistEntry[];
+  /** Alle Favoriten des Markt-Teams (`leseFavoritenIds`): der Stern zeigt sie, auch wenn sie nicht auf der Wunschliste stehen. */
+  marktFavoritenPlayerIds: string[];
   marketVisibleFeedCount: number;
   marketActiveFreeAgentCount: number;
   sourceBadgeLabel: string;
@@ -142,6 +144,7 @@ export default function FoundationMarketV2ShellHost({
   selectedTeam,
   selectedTeamObjectives,
   transferWishlistEntriesForMarketV2,
+  marktFavoritenPlayerIds,
   marketVisibleFeedCount,
   marketActiveFreeAgentCount,
   sourceBadgeLabel,
@@ -285,7 +288,7 @@ export default function FoundationMarketV2ShellHost({
         rosterRows: transferMarketV2RosterRows,
         playerRatingsById,
         wishlistEntries: transferWishlistEntriesForMarketV2,
-        wishlistPlayerIds: transferWishlistEntriesForMarketV2.map((entry) => entry.playerId),
+        wishlistPlayerIds: marktFavoritenPlayerIds,
         boardObjectiveHighlights: selectedTransfermarktBoardObjectives,
         profilHost: { gameState, activeSaveId, readMetaSource, foundationManageableTeamIds, effectiveActiveOwnerId },
         angebotWeg,
