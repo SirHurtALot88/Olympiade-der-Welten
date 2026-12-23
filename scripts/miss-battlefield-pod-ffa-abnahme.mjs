@@ -76,6 +76,8 @@ const D5 = wert("d5");
 // --d5frei=<json> (28.11.): ueberschreibt Felder von "domination5frei" (window.__arena.battlefieldD5frei).
 const D5F = wert("d5frei");
 const NODE = hat("node");
+// --rollen=an|alt (23.12.): Kampf-Rollen (Front, Hinterreihe, Assassinen; arena-engine/82-06) erzwingen.
+const ROLLEN = wert("rollen");
 
 // --- Kader: zehn Teams aus der Familie ------------------------------------------------
 const familie = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"), "utf8"));
@@ -184,6 +186,7 @@ try {
   if (FORMAT) await seite.evaluate((f) => window.__arena.battlefieldFormat(f), FORMAT);
   if (D5) await seite.evaluate((j) => window.__arena.battlefieldD5(JSON.parse(j)), D5);
   if (D5F) await seite.evaluate((j) => window.__arena.battlefieldD5frei(JSON.parse(j)), D5F);
+  if (ROLLEN) await seite.evaluate((w) => window.__arena.kampfRollen(w), ROLLEN);
   if (!NUR_PP) for (const js of JE_SEITE) {
     for (const versatz of STROEME) {
       const t0 = Date.now();

@@ -419,6 +419,7 @@
     ...sondenTennisIso(),
     // <hash-aus>
     ...sondenSchachIso(),
+    ...sondenHebenIso(),
     ...sondenIspyIso(),
     // </hash-aus>
     dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(dauerRegel()==='neu2'?DAUER_BLOECKE_NEU2:DAUER_BLOECKE))}),

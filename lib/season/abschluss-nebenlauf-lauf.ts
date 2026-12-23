@@ -4,6 +4,8 @@
  */
 import { deserialize, serialize } from "node:v8";
 
+import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { getDatabase } from "@/lib/persistence/sqlite";
@@ -21,7 +23,31 @@ function sende(nachricht: NachrichtVomKind): Promise<void> {
   });
 }
 
-async function rechne({ saveId, seasonId, stand }: Auftrag): Promise<NachrichtVomKind> {
+/**
+ * Die KI-Aufstellungen des neuen Spieltags, genau wie `ai-batch-prewarm` sie rechnen wuerde. Nicht bei offenem Fenster zur Saisonmitte:
+ * dort aendert die KI-Runde im Server gerade die Kader.
+ */
+function aufstellungenFolgen(save: PersistedSaveGame, naechsterSpieltag: string | null): boolean {
+  if (process.env.OLY_ABSCHLUSS_AUFSTELLUNGEN?.trim().toLowerCase() === "aus") return false;
+  return naechsterSpieltag != null && !istMittelFensterOffen(save.gameState);
+}
+
+async function rechneAufstellungen(saveId: string, stand: PersistedSaveGame): Promise<void> {
+  const matchdayId = stand.gameState.matchdayState.matchdayId;
+  const lauf = await nurImSpeicher(
+    saveId,
+    async () =>
+      applyAiLegacyLineupBatchLocally(
+        { saveId, seasonId: stand.gameState.season.id, matchdayId, dryRun: false, includeWarningTeams: false, overwriteExisting: false },
+        createPersistenceService(),
+      ),
+    stand,
+  );
+  if (!lauf?.geaendert) return;
+  await sende({ art: "aufstellungen", matchdayId, summary: lauf.ergebnis.summary, daten: new Uint8Array(serialize(lauf.stand.gameState)) });
+}
+
+async function rechne({ saveId, seasonId, stand }: Auftrag): Promise<void> {
   getDatabase().pragma("query_only = ON");
   // Die Rechnung laeuft ohne Pause; `process.send` schreibt trotzdem sofort in den Kanal (kleine Nachrichten).
   hoereAbschlussSchritte((schritt) => void sende({ art: "schritt", schritt }).catch(() => undefined));
@@ -35,18 +61,20 @@ async function rechne({ saveId, seasonId, stand }: Auftrag): Promise<NachrichtVo
     deserialize(stand) as PersistedSaveGame,
   );
   if (!lauf || !lauf.ergebnis.applied || !lauf.geaendert) {
-    return { art: "fehler", fehler: `nicht angewandt: ${lauf?.ergebnis.blockingReasons.join(", ") ?? "Spielstand fehlt"}` };
+    return sende({ art: "fehler", fehler: `nicht angewandt: ${lauf?.ergebnis.blockingReasons.join(", ") ?? "Spielstand fehlt"}` });
   }
-  // Als ein Byte-Block zurueck: haelt beim Warten auf den Klick wenig Speicher.
-  return { art: "fertig", ergebnis: lauf.ergebnis, daten: new Uint8Array(serialize(lauf.stand.gameState)) };
+  const folgt = aufstellungenFolgen(lauf.stand, lauf.ergebnis.scope.nextMatchdayId);
+  // Als ein Byte-Block zurueck: haelt beim Warten auf den Klick wenig Speicher. Vor den Aufstellungen verschickt, damit der Abschluss auch
+  // dann steht, wenn diese scheitern.
+  await sende({ art: "fertig", ergebnis: lauf.ergebnis, daten: new Uint8Array(serialize(lauf.stand.gameState)), folgt });
+  if (folgt) await rechneAufstellungen(saveId, lauf.stand);
 }
 
 // Ist der Server weg (Neustart), rechnet hier niemand weiter.
 process.on("disconnect", () => process.exit(1));
 process.once("message", (auftrag: Auftrag) => {
   void rechne(auftrag)
-    .catch((error): NachrichtVomKind => ({ art: "fehler", fehler: error instanceof Error ? (error.stack ?? error.message) : String(error) }))
-    .then(sende)
+    .catch((error) => sende({ art: "fehler", fehler: error instanceof Error ? (error.stack ?? error.message) : String(error) }))
     .finally(() => process.exit(0));
 });
 void sende({ art: "bereit" });

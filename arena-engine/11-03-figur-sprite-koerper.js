@@ -1628,7 +1628,7 @@
     if(b.leuchtenderBauch&&!u.down)zeichneLeuchtenderBauch(ctx,x,y-9*Z,11*Z);
     if(b.geist)ctx.globalAlpha=1;
     // GESICHTSMARKE FUER SPIELER OHNE EIGENE FIGUR (18.11., s. ohneEigeneFigur()).
-    if(b===BAU_STD&&!u.down&&ohneEigeneFigur(u.n))zeichneGesichtsMarke(ctx,u,x,y-GESICHTSMARKE_HOEHE*Z,Z);
+    if(b===BAU_STD&&!u.down&&!u.vizOhneMarke&&ohneEigeneFigur(u.n))zeichneGesichtsMarke(ctx,u,x,y-GESICHTSMARKE_HOEHE*Z,Z);
   }
   // SPIELER OHNE EIGENE FIGUR (Chris' Live-Befund 18.11., Spieltag 1: "Crimson Shadow, Fungor und
   // Nukka klettern als dieselbe generische glatzkoepfige Figur, nur Abyssalfin echt"). URSACHE: kein

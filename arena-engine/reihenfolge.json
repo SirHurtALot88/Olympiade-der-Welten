@@ -709,6 +709,15 @@
       "inhalt": "Eiskunstlauf Basisfassung auf der gemalten Iso-Buehne (22.12.): Eishalle, Publikum, Kampfgericht, Kiss-and-Cry, Figuren mit Sprung/Pirouette/Sturz, Kamera, Tafeln. Nur Anzeige (hash-aus), Rueckweg ?eisiso=0."
     },
     {
+      "datei": "46-15-heben-iso.js",
+      "anker": "  // <hash-aus> GEWICHTHEBEN ISO-LAGER",
+      "davor": 0,
+      "disziplinen": [
+        "gewichtheben"
+      ],
+      "inhalt": "Gewichtheben: isometrisches Lastenlager (Die Schicht und Hantel-Duell in derselben Halle), Standard, Rueckweg ?hebeniso=0 bzw. localStorage olyHebenIso=0; nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-15-ispy-iso.js",
       "anker": "  // <hash-aus> I-SPY ISO",
       "davor": 0,
@@ -1307,6 +1316,13 @@
       "davor": 4,
       "disziplinen": ["tdm"],
       "inhalt": "TDM: Gefecht (TDM_GEFECHT_GRUND, tdmKaempfer, tdmSchlagwechsel, tdmGefecht), Best of 3, Verdrahtung (spieleTdmGefecht), zeichneTdmZiele, tdmLiveStand; Sonden window.__arena (sondenTdm)"
+    },
+    {
+      "datei": "82-06-kampf-rollen.js",
+      "anker": "  // KAMPF-ROLLEN (23.12.) -- Rollen, Hinterre",
+      "davor": 1,
+      "disziplinen": ["mini-dm", "battlefield"],
+      "inhalt": "Kampf-Rollen in Mini-DM und Battlefield: Stempel-Weiche (krAktiv), Rollen (wie TDM), Zielwahl, Laufwege und Plaetze (Hinterreihe, Assassinen, Abstand)"
     },
     {
       "datei": "82-03-battlefield-replay.js",

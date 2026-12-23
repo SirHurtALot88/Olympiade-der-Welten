@@ -166,10 +166,12 @@
   // Buehnenpunkt der alten Ansicht (80-01 stageOrt) -> Platz in der Grube; der Kampfkreis der Rechnung wird zur Ellipse in der Raute.
   function mdiOrt(k,now,H){
     const g=H.grundOrt(k,now), sx=(g.x-H.stageMitte.x)/1.9, sy=(g.y-(H.stageMitte.y-5))/0.75;
-    return {...mdiKlemme({x:MDI_CX+sx*1.75,y:MDI_CY+sy*0.9},0.84),laeuft:!!g.laeuft};
+    // KAMPF-ROLLEN (82-06): die Schuetzen stehen weiter auseinander, darum etwas enger und etwas tiefer abgebildet, damit
+    // hinten niemand mit Kopf und Portraet aus dem Bild ragt.
+    return {...mdiKlemme({x:MDI_CX+sx*(k.kr?1.5:1.75),y:MDI_CY+(k.kr?18+sy*0.74:sy*0.9)},k.kr?0.95:0.84),laeuft:!!g.laeuft};
   }
-  const mdiFern=(n)=>{ const r=kampfRolle({n}); return r==="fernkampf"||r==="magie"||r==="heiler"; };
-  const MDI_ABSTAND=190;                              // so weit haelt ein Fernkaempfer im Bild Abstand von seinem Ziel
+  // Fern oder nah: mit Kampf-Rollen (82-06) die gerechnete Rolle, sonst die Bild-Rolle. Den Abstand selbst bestimmt nur die Rechnung.
+  const mdiFern=(k)=>{ const r=k.kr||kampfRolle({n:k.n}); return r==="fernkampf"||r==="magie"||r==="heiler"; };
   const MDI_HIN=0.34, MDI_ZURUECK=0.34;
   function mdiPlaetze(z,now,H){
     const da=z.kaempfer.filter(k=>!k.abwesend);
@@ -180,15 +182,6 @@
       return {k,x:p.x,y:p.y,unten,laeuft:p.laeuft,fest:unten};
     });
     const je=new Map(liste.map(e=>[e.k.side,e]));
-    // Fernkampf haelt Abstand zum Ziel (nur Bild; die Rechnung bleibt)
-    for(const e of liste){
-      if(e.unten||!mdiFern(e.k.n))continue;
-      const l=e.k.lunge, zi=l&&now>=l.t-0.8&&now<=l.t+l.d*2?l.ziel:e.k.ziel, Z=zi!=null?je.get(zi):null; if(!Z||Z===e)continue;
-      let dx=e.x-Z.x, dy=(e.y-Z.y)*1.8; const d=Math.hypot(dx,dy);
-      if(d>=MDI_ABSTAND)continue;
-      if(d<1){ dx=(e.k.side%2?1:-1); dy=e.k.side<2?-0.5:0.5; }
-      const n=Math.hypot(dx,dy)||1; e.x=Z.x+dx/n*MDI_ABSTAND; e.y=Z.y+dy/n*MDI_ABSTAND/1.8; mdiKlemme(e,0.84);
-    }
     // Kein Knaeuel: zu nahe Figuren auseinanderschieben
     for(let lauf=0;lauf<4;lauf++)for(let i=0;i<liste.length;i++)for(let j=i+1;j<liste.length;j++){
       const A=liste[i], B=liste[j]; let dx=B.x-A.x, dy=(B.y-A.y)*1.2; const d=Math.hypot(dx,dy);
@@ -213,7 +206,7 @@
     // angelaufen wird und zur selben Zeit zurueckschlaegt, bleibt stehen (er ist ja schon beim Gegner), sonst wuerden die beiden Plaetze tauschen.
     const belegt=new Map(), angelaufen=new Map();
     for(const e of liste.slice().sort((a,b)=>((a.k.lunge&&a.k.lunge.t)||0)-((b.k.lunge&&b.k.lunge.t)||0))){
-      const l=e.k.lunge; if(!l||e.unten||mdiFern(e.k.n))continue;
+      const l=e.k.lunge; if(!l||e.unten||mdiFern(e.k))continue;
       const Z=je.get(l.ziel); if(!Z||Z===e)continue;
       const bis=l.t+l.d;
       const w=now<l.t?mdiGlatt((now-(l.t-MDI_HIN))/MDI_HIN):now<=bis?1:mdiGlatt((bis+MDI_ZURUECK-now)/MDI_ZURUECK);
@@ -298,7 +291,7 @@
   const MDI_BRUST=40;
   function mdiGeschosse(g,liste,je,z,now,farben){
     for(const A of liste){
-      const l=A.k.lunge; if(!l||!mdiFern(A.k.n))continue;
+      const l=A.k.lunge; if(!l||!mdiFern(A.k))continue;
       const Z=je.get(l.ziel); if(!Z||Z===A)continue;
       const an=l.t+0.08, ab=an-0.34; if(now<ab||now>an+0.12||(A.unten&&A.k.rausT<ab))continue;
       const daneben=!z.effekte.some(f=>f.art==="hieb"&&f.von===A.k.side&&f.side===l.ziel&&Math.abs(f.t-an)<0.02);
@@ -320,7 +313,7 @@
         const Z=je.get(f.side); if(!Z)continue;
         const x=Z.x, y=Z.y-MDI_BRUST, q=a/0.4;
         g.save(); g.globalAlpha=1-q; g.strokeStyle=f.schwach?"#ffd36b":"#ffffff"; g.lineWidth=3.5;
-        if(f.von!=null&&!mdiFern(((je.get(f.von)||{k:{}}).k.n))){ g.beginPath(); g.arc(x,y,24+q*10,-2.4+q*1.6,-0.5+q*1.6); g.stroke(); }
+        if(f.von!=null&&!mdiFern((je.get(f.von)||{k:{}}).k)){ g.beginPath(); g.arc(x,y,24+q*10,-2.4+q*1.6,-0.5+q*1.6); g.stroke(); }
         g.strokeStyle=f.farbe; g.lineWidth=2.5; g.beginPath(); g.arc(x,y,8+q*20,0,6.2832); g.stroke(); g.restore();
       }else if(f.art==="text"&&f.text==="hält stand!"&&a<0.9){
         const Z=je.get(f.side), im=mdiBild("schutz"); if(!Z||!im)continue;
