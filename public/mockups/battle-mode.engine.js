@@ -17757,7 +17757,7 @@
       }
       if(e.tor){ fsPunkte[e.seite]+=e.wert; BD.punkte[e.seite]+=e.wert; }
       if(!stumm&&e.tor&&e.art!=="normal"){
-        feed(e.seite,e.schuetze.n+(e.art==="money"?" trifft den Moneyball (+"+e.wert+")":" trifft den tiefen Ball (+"+e.wert+")")+(e.heiss?" — heiß gelaufen!":""),true,undefined,"korb");
+        feed(e.seite,e.schuetze.n+(e.art==="money"?" trifft den Moneyball (+"+e.wert+")":" trifft den 3-Punkte-Ball (+"+e.wert+")")+(e.heiss?" — heiß gelaufen!":""),true,undefined,"korb");
       }
     }
   }
@@ -18022,6 +18022,9 @@
       clock.textContent=done?"Dreier-Shootout · Ende":f?(bdFensterText(f).kopf+(lauf?" · "+hsKomma(Math.max(0,f.start+R.sek-fsT))+" s":" · Ansage")):"Dreier-Shootout";
     }
     const ph=document.getElementById("phase"); if(ph)ph.textContent=done?"beendet":(running?"läuft":"bereit");
+    // <hash-aus> DREIER (23.12.): ein angehaltenes Duell ist nicht "bereit"; oben steht dann weiter "läuft". Reine Anzeige.
+    if(ph&&!done&&!running&&f&&fsT>=f.start&&fsT<f.ende)ph.textContent="läuft";
+    // </hash-aus>
     if(done){ const pl=document.getElementById("play"); if(pl)pl.textContent="Vorbei"; }
     const st=fsStand();
     const sc=document.getElementById("score");
@@ -18052,17 +18055,17 @@
       z:BD.zahl.get(u)||{},imp:feldspielWert(u,"basketball")}));
     return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
       spalten:[
-        {id:"pkt", kopf:"Pkt", top:true, titel:"Treffer-Punkte (Ballwert 1, Moneyball 2, tiefer Ball 3) -- das zählt für das Ergebnis", wert:z=>z.z.punkte||0},
+        {id:"pkt", kopf:"Pkt", top:true, titel:"Treffer-Punkte (Ballwert 1, Moneyball 2, 3-Punkte-Ball 3) -- das zählt für das Ergebnis", wert:z=>z.z.punkte||0},
         {id:"wue", kopf:"Wü", titel:"Würfe", wert:z=>z.z.wuerfe||null},
         {id:"tr", kopf:"Tr", titel:"Treffer", wert:z=>z.z.treffer||null},
         {id:"trp", kopf:"Tr%", titel:"Trefferquote", wert:z=>z.z.wuerfe?Math.round(z.z.treffer/z.z.wuerfe*100):null, fmt:v=>v+"%"},
         {id:"gue", kopf:"Güte", top:true, titel:"Wurfgüte: erwartete Punkte aus der Trefferchance jedes Wurfs (glatt durch / Ring / daneben) -- fließt in den Spielerwert, nicht ins Ergebnis", wert:z=>z.z.xp||null, fmt:v=>v.toFixed(1)},
         {id:"mb", kopf:"MB", titel:"Moneyball: Treffer / Versuche", wert:z=>z.z.money?(z.z.moneyT+"/"+z.z.money):null},
-        {id:"tf", kopf:"3er", titel:"tiefe Bälle (3 Punkte): Treffer / Versuche", wert:z=>z.z.tief?(z.z.tiefT+"/"+z.z.tief):null},
+        {id:"tf", kopf:"3er", titel:"3-Punkte-Bälle: Treffer / Versuche", wert:z=>z.z.tief?(z.z.tiefT+"/"+z.z.tief):null},
         {id:"sf", kopf:"SF", titel:"Schnellfeuer (Nebenweg): Würfe mit kurzer Auslösezeit", wert:z=>z.z.schnell||null},
         {id:"imp", kopf:"Imp", titel:"Spielerwert der Buchung: ¼ Treffer-Punkte + ¾ Wurfgüte", wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
         {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:"Dreier-Shootout: fünf Ständer, je vier Bälle (der letzte, der Moneyball, zählt 2), dazu zwei tiefe Bälle zu 3 Punkten, 30 Sekunden je Duell. Das Ergebnis zählt nur die Treffer-Punkte; „Imp“ = ¼ Treffer-Punkte + ¾ Wurfgüte."};
+      fuss:"Dreier-Shootout: fünf Ständer, je vier Bälle (der letzte, der Moneyball, zählt 2), dazu zwei 3-Punkte-Bälle, 30 Sekunden je Duell. Das Ergebnis zählt nur die Treffer-Punkte; „Imp“ = ¼ Treffer-Punkte + ¾ Wurfgüte."};
   }
 
   // ===================================================================================
@@ -72065,6 +72068,7 @@
   //   schnell                optional: Kamera-Rate, solange Verlangtes ausserhalb des Bildes liegt
   //   wort(txt)              optional: Ausruf der Rechnung uebersetzen (nur Anzeige)
   //   ballOben               optional: der Ball liegt ueber allen Figuren (Hockey-Puck: immer zu sehen)
+  //   laufGezeigt            optional: die Laufrichtung folgt der gezeigten Stelle (stellung) statt der gerechneten
   //   wer(u)                 optional: nur diese Figuren zeigen (z. B. je Bildhaelfte eine Seite)
   //   fenster()              optional statt allem anderen: [{x,w,cfg}] - das Bild in Teilbilder nebeneinander (Breite in Leinwandpunkten),
   //                          jedes mit eigener cfg und eigener Kamera (Basketball-Dreier 61-33: zwei Halbfelder). Die Teil-cfg muss
@@ -72163,14 +72167,15 @@
   }
 
   // ---- Laufrichtung aus der eigenen Spur (Leinwandpunkte); Spruenge (neue Aufstellung) zaehlen nicht als Laufen -----------
-  function feldIsoLauf(u){
+  function feldIsoLauf(u,ort){
+    const o=ort||u;
     let s=feldIsoSpur.get(u);
-    if(!s||fsT<s.t||fsT-s.t>1.5){ s={t:fsT,x:u.x,y:u.y,dx:0,dy:0}; feldIsoSpur.set(u,s); return s; }
-    const dt=fsT-s.t, dx=u.x-s.x, dy=u.y-s.y, d=Math.hypot(dx,dy);
-    if(d>60){ s.t=fsT; s.x=u.x; s.y=u.y; s.dx=0; s.dy=0; return s; }
+    if(!s||fsT<s.t||fsT-s.t>1.5){ s={t:fsT,x:o.x,y:o.y,dx:0,dy:0}; feldIsoSpur.set(u,s); return s; }
+    const dt=fsT-s.t, dx=o.x-s.x, dy=o.y-s.y, d=Math.hypot(dx,dy);
+    if(d>60){ s.t=fsT; s.x=o.x; s.y=o.y; s.dx=0; s.dy=0; return s; }
     if(dt>=0.1){
       if(d/dt>10){ s.dx=dx/d*12; s.dy=dy/d*12; } else { s.dx=0; s.dy=0; }
-      s.t=fsT; s.x=u.x; s.y=u.y;
+      s.t=fsT; s.x=o.x; s.y=o.y;
     }
     return s;
   }
@@ -72178,8 +72183,8 @@
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick){
-    const s=feldIsoLauf(u), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort){
+    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
@@ -72270,7 +72275,7 @@
     for(let side=0;side<2;side++)for(const u of FSTEAM[side]){
       if(cfg.wer&&!cfg.wer(u))continue;
       const z=cfg.stellung?cfg.stellung(u):null, p=kernPunkt(kr,z?z.x:u.x,z?z.y:u.y);
-      punkte.push({u,side,x:p[0],y:p[1],x0:p[0],y0:p[1]});
+      punkte.push({u,side,x:p[0],y:p[1],x0:p[0],y0:p[1],ort:cfg.laufGezeigt?z:null});
     }
     { const n=Math.hypot(kr.m[2],kr.m[3])||1; feldIsoEntzerren(punkte,cfg.abstand||32,kr.m[2]/n,kr.m[3]/n,cfg.frei);
       if(cfg.beideRichtungen){ const l=Math.hypot(kr.m[0],kr.m[1])||1; feldIsoEntzerren(punkte,cfg.abstand||32,kr.m[0]/l,kr.m[1]/l,cfg.frei); } }
@@ -72323,7 +72328,7 @@
       const alpha=q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick);
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
@@ -73132,6 +73137,7 @@
   // zusammen im Bild. Halle, Parkett, Zuschauer und Koerbe sind die des Feldspiels (61-32), neu sind nur Staender, Baelle und die Anzeigen.
   // Gezeigt wird nur, was der Motor vorab gerechnet hat: Wege (bdFigurenSetzen), Wuerfe (BD.wuerfe), Zaehler. Rueckweg wie 61-30: ?feldiso=0.
   const bdIsoZ=(seite)=>seite===0?1:-1;
+  const BD_ISO_RAND=180;   // Leinwandpunkte am Aussenrand, die bei 1920 und HUD 80 % unter den Spielerlisten liegen
   const bdIsoKorbPunkt=(seite)=>({x:bdKorbX(seite),y:H/2});
   // Stellung in Metern relativ zum eigenen Korb (wie BD.wege): wx Richtung Feldmitte, wy quer.
   const bdIsoWelt=(u)=>({wx:(u.x-bdKorbX(u.side))*bdIsoZ(u.side)/BK_FIBA.mx, wy:(u.y-H/2)/BK_FIBA.my});
@@ -73295,9 +73301,17 @@
   }
 
   // ---- Figuren ------------------------------------------------------------------------------------------------
+  // Wohin eine stehende Figur schaut. Der Werfer immer im Profil zur Korbseite: die rein rechnerische Richtung zeigt an den oberen Staendern
+  // nach vorn oder hinten (zur Kamera), und das liest sich nicht als Blick zum Korb. Die Wartenden schauen zum Werfer.
+  // `von`/`ziel` sind gezeigte Stellen; im Bild waagerecht = +1 m laengs und -1 m quer (Raute).
   function bdIsoBlick(u){
-    const f=bdFensterJetzt(fsT), s=f&&fsT>=f.ansage?f.schuetzen[u.side]:null;
-    return !s||s===u?bdIsoKorbPunkt(u.side):s;
+    const f=bdFensterJetzt(fsT), s=f&&fsT>=f.ansage?f.schuetzen[u.side]:null, von=bdIsoStellung(u)||u;
+    if(s&&s!==u){ const z=bdIsoStellung(s)||s; return {x:u.x+(z.x-von.x), y:u.y+(z.y-von.y)}; }
+    const F=BK_FIBA, k=bdIsoKorbPunkt(u.side), dx=(k.x-von.x)/F.mx, dy=(k.y-von.y)/F.my;
+    const sx=dx-dy, sy=(dx+dy)/2;   // Raute: Bild-x = (dx-dy)/2, Bild-y = (dx+dy)/4
+    if(Math.abs(sx)<0.3*Math.abs(sy))return {x:u.x+(k.x-von.x), y:u.y+(k.y-von.y)};
+    const r=sx>0?1:-1;
+    return {x:u.x+r*F.mx, y:u.y-r*F.my};
   }
   function bdIsoSchild(u){
     const f=bdFensterJetzt(fsT);
@@ -73346,12 +73360,15 @@
       const uhr=rest>0?hsKomma(rest)+" s":"letzter Ball";
       // Steht der Werfer oben am Rand, haengt die Uhr unter seinem Schild.
       const oben=q.py-108*kr.fig, y=oben<60?q.py+40*kr.fig:oben, txt=wo+" · "+uhr;
-      // Kein Wartender unter der Uhr: verdeckt sie Figur oder Schild, rueckt sie zur Korbseite.
+      // Die Uhr bleibt ganz in ihrem Teilbild, vor der Spielerliste am Rand (BD_ISO_RAND), und verdeckt weder Wartende noch den Treffer-Kasten:
+      // sonst rueckt sie zur Seite.
       ctx.font="800 13px "+HS_SCHRIFT_ZAHL;
       const halb=ctx.measureText(txt).width/2+6;
-      const frei=(x)=>!punkte.some(o=>o!==q&&Math.abs(o.px-x)<halb+18*kr.fig&&y>o.py-100*kr.fig&&y<o.py+28*kr.fig);
-      const zumKorb=links?-1:1, x=[0,50,90,130].map(d=>q.px+zumKorb*d*kr.fig).find(frei);
-      bdText(txt,x==null?q.px:x,y,{px:13,gewicht:"800",farbe:"#fff",box:rest>5?"rgba(13,19,29,.9)":"#b3261e",rand:bbIsoFarbe(seite),pad:6});
+      const x0=links?BD_ISO_RAND:W/2+6, x1=links?W/2-6:W-BD_ISO_RAND, innen=(x)=>Math.max(x0+halb,Math.min(x1-halb,x));
+      const kasten=ruf?ring[1]+58*kr.fig:null;
+      const frei=(x)=>!(kasten!=null&&Math.abs(ring[0]-x)<halb+75&&Math.abs(kasten-y)<30)&&!punkte.some(o=>o!==q&&Math.abs(o.px-x)<halb+18*kr.fig&&y>o.py-100*kr.fig&&y<o.py+28*kr.fig);
+      const zumKorb=links?-1:1, x=[0,50,90,130,-50,-90,-130].map(d=>innen(q.px+zumKorb*d*kr.fig)).find(frei);
+      bdText(txt,x==null?innen(q.px):x,y,{px:13,gewicht:"800",farbe:"#fff",box:rest>5?"rgba(13,19,29,.9)":"#b3261e",rand:bbIsoFarbe(seite),pad:6});
     }
     ctx.restore();
   }
@@ -73376,12 +73393,12 @@
     return punkte;
   }
   const bdIsoTeil=(seite)=>({
-    T:66, Tmin:30, fig:1.2, abstand:40, versatz:40, rand:{links:seite===0?180:24,rechts:seite===0?24:180,oben:104,unten:104}, beideRichtungen:true,
+    T:66, Tmin:30, fig:1.2, abstand:40, versatz:40, rand:{links:seite===0?BD_ISO_RAND:24,rechts:seite===0?24:BD_ISO_RAND,oben:104,unten:104}, beideRichtungen:true,
     mass:()=>({mx:1/BK_FIBA.mx, my:1/BK_FIBA.my}),
     wer:(u)=>u.side===seite,
     passen:()=>bdIsoPassen(seite),
     hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:(kr)=>bdIsoDingeSeite(kr,seite),
-    stellung:bdIsoStellung, sprung:bdIsoSprung, blick:bdIsoBlick, schild:bdIsoSchild,
+    stellung:bdIsoStellung, laufGezeigt:true, sprung:bdIsoSprung, blick:bdIsoBlick, schild:bdIsoSchild,
     marken:(kr,punkte)=>bdIsoMarkenSeite(kr,punkte,seite)
   });
   const BD_ISO_TEILE=[bdIsoTeil(0),bdIsoTeil(1)];

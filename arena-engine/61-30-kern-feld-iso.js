@@ -30,6 +30,7 @@
   //   schnell                optional: Kamera-Rate, solange Verlangtes ausserhalb des Bildes liegt
   //   wort(txt)              optional: Ausruf der Rechnung uebersetzen (nur Anzeige)
   //   ballOben               optional: der Ball liegt ueber allen Figuren (Hockey-Puck: immer zu sehen)
+  //   laufGezeigt            optional: die Laufrichtung folgt der gezeigten Stelle (stellung) statt der gerechneten
   //   wer(u)                 optional: nur diese Figuren zeigen (z. B. je Bildhaelfte eine Seite)
   //   fenster()              optional statt allem anderen: [{x,w,cfg}] - das Bild in Teilbilder nebeneinander (Breite in Leinwandpunkten),
   //                          jedes mit eigener cfg und eigener Kamera (Basketball-Dreier 61-33: zwei Halbfelder). Die Teil-cfg muss
@@ -128,14 +129,15 @@
   }
 
   // ---- Laufrichtung aus der eigenen Spur (Leinwandpunkte); Spruenge (neue Aufstellung) zaehlen nicht als Laufen -----------
-  function feldIsoLauf(u){
+  function feldIsoLauf(u,ort){
+    const o=ort||u;
     let s=feldIsoSpur.get(u);
-    if(!s||fsT<s.t||fsT-s.t>1.5){ s={t:fsT,x:u.x,y:u.y,dx:0,dy:0}; feldIsoSpur.set(u,s); return s; }
-    const dt=fsT-s.t, dx=u.x-s.x, dy=u.y-s.y, d=Math.hypot(dx,dy);
-    if(d>60){ s.t=fsT; s.x=u.x; s.y=u.y; s.dx=0; s.dy=0; return s; }
+    if(!s||fsT<s.t||fsT-s.t>1.5){ s={t:fsT,x:o.x,y:o.y,dx:0,dy:0}; feldIsoSpur.set(u,s); return s; }
+    const dt=fsT-s.t, dx=o.x-s.x, dy=o.y-s.y, d=Math.hypot(dx,dy);
+    if(d>60){ s.t=fsT; s.x=o.x; s.y=o.y; s.dx=0; s.dy=0; return s; }
     if(dt>=0.1){
       if(d/dt>10){ s.dx=dx/d*12; s.dy=dy/d*12; } else { s.dx=0; s.dy=0; }
-      s.t=fsT; s.x=u.x; s.y=u.y;
+      s.t=fsT; s.x=o.x; s.y=o.y;
     }
     return s;
   }
@@ -143,8 +145,8 @@
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick){
-    const s=feldIsoLauf(u), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort){
+    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
@@ -235,7 +237,7 @@
     for(let side=0;side<2;side++)for(const u of FSTEAM[side]){
       if(cfg.wer&&!cfg.wer(u))continue;
       const z=cfg.stellung?cfg.stellung(u):null, p=kernPunkt(kr,z?z.x:u.x,z?z.y:u.y);
-      punkte.push({u,side,x:p[0],y:p[1],x0:p[0],y0:p[1]});
+      punkte.push({u,side,x:p[0],y:p[1],x0:p[0],y0:p[1],ort:cfg.laufGezeigt?z:null});
     }
     { const n=Math.hypot(kr.m[2],kr.m[3])||1; feldIsoEntzerren(punkte,cfg.abstand||32,kr.m[2]/n,kr.m[3]/n,cfg.frei);
       if(cfg.beideRichtungen){ const l=Math.hypot(kr.m[0],kr.m[1])||1; feldIsoEntzerren(punkte,cfg.abstand||32,kr.m[0]/l,kr.m[1]/l,cfg.frei); } }
@@ -288,7 +290,7 @@
       const alpha=q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick);
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }

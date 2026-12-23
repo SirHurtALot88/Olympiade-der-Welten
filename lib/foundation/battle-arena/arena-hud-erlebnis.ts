@@ -704,7 +704,7 @@ function hudWertungsMassKern(
       ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
           satz: "Dreier-Shootout: Slot gegen Slot nach Treffer-Punkten in 30 Sekunden, über alle Durchgänge. Gleich viele gewonnene Duelle = Unentschieden." }
       : { art: "summe", zeichen: "Σ", marke: "Team-Score",
-          satz: "Dreier-Shootout: alle Treffer-Punkte zählen zusammen (Ball 1, Moneyball 2, tiefer Ball 3). Die Wurfgüte zählt nicht fürs Ergebnis. Gleiche Summe = Unentschieden." };
+          satz: "Dreier-Shootout: alle Treffer-Punkte zählen zusammen (Ball 1, Moneyball 2, 3-Punkte-Ball 3). Die Wurfgüte zählt nicht fürs Ergebnis. Gleiche Summe = Unentschieden." };
   }
   if (disciplineId === "showcase" && formatVariante === "doppel") {
     // Doppelbuehne (S2): ernstes Etikett, kurzer Satz im Band, die Erklaerung nur als Hover (Spielvokabular wie lib/resolve/showcase-regel.ts)

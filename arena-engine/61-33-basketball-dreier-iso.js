@@ -5,6 +5,7 @@
   // zusammen im Bild. Halle, Parkett, Zuschauer und Koerbe sind die des Feldspiels (61-32), neu sind nur Staender, Baelle und die Anzeigen.
   // Gezeigt wird nur, was der Motor vorab gerechnet hat: Wege (bdFigurenSetzen), Wuerfe (BD.wuerfe), Zaehler. Rueckweg wie 61-30: ?feldiso=0.
   const bdIsoZ=(seite)=>seite===0?1:-1;
+  const BD_ISO_RAND=180;   // Leinwandpunkte am Aussenrand, die bei 1920 und HUD 80 % unter den Spielerlisten liegen
   const bdIsoKorbPunkt=(seite)=>({x:bdKorbX(seite),y:H/2});
   // Stellung in Metern relativ zum eigenen Korb (wie BD.wege): wx Richtung Feldmitte, wy quer.
   const bdIsoWelt=(u)=>({wx:(u.x-bdKorbX(u.side))*bdIsoZ(u.side)/BK_FIBA.mx, wy:(u.y-H/2)/BK_FIBA.my});
@@ -168,9 +169,17 @@
   }
 
   // ---- Figuren ------------------------------------------------------------------------------------------------
+  // Wohin eine stehende Figur schaut. Der Werfer immer im Profil zur Korbseite: die rein rechnerische Richtung zeigt an den oberen Staendern
+  // nach vorn oder hinten (zur Kamera), und das liest sich nicht als Blick zum Korb. Die Wartenden schauen zum Werfer.
+  // `von`/`ziel` sind gezeigte Stellen; im Bild waagerecht = +1 m laengs und -1 m quer (Raute).
   function bdIsoBlick(u){
-    const f=bdFensterJetzt(fsT), s=f&&fsT>=f.ansage?f.schuetzen[u.side]:null;
-    return !s||s===u?bdIsoKorbPunkt(u.side):s;
+    const f=bdFensterJetzt(fsT), s=f&&fsT>=f.ansage?f.schuetzen[u.side]:null, von=bdIsoStellung(u)||u;
+    if(s&&s!==u){ const z=bdIsoStellung(s)||s; return {x:u.x+(z.x-von.x), y:u.y+(z.y-von.y)}; }
+    const F=BK_FIBA, k=bdIsoKorbPunkt(u.side), dx=(k.x-von.x)/F.mx, dy=(k.y-von.y)/F.my;
+    const sx=dx-dy, sy=(dx+dy)/2;   // Raute: Bild-x = (dx-dy)/2, Bild-y = (dx+dy)/4
+    if(Math.abs(sx)<0.3*Math.abs(sy))return {x:u.x+(k.x-von.x), y:u.y+(k.y-von.y)};
+    const r=sx>0?1:-1;
+    return {x:u.x+r*F.mx, y:u.y-r*F.my};
   }
   function bdIsoSchild(u){
     const f=bdFensterJetzt(fsT);
@@ -219,12 +228,15 @@
       const uhr=rest>0?hsKomma(rest)+" s":"letzter Ball";
       // Steht der Werfer oben am Rand, haengt die Uhr unter seinem Schild.
       const oben=q.py-108*kr.fig, y=oben<60?q.py+40*kr.fig:oben, txt=wo+" · "+uhr;
-      // Kein Wartender unter der Uhr: verdeckt sie Figur oder Schild, rueckt sie zur Korbseite.
+      // Die Uhr bleibt ganz in ihrem Teilbild, vor der Spielerliste am Rand (BD_ISO_RAND), und verdeckt weder Wartende noch den Treffer-Kasten:
+      // sonst rueckt sie zur Seite.
       ctx.font="800 13px "+HS_SCHRIFT_ZAHL;
       const halb=ctx.measureText(txt).width/2+6;
-      const frei=(x)=>!punkte.some(o=>o!==q&&Math.abs(o.px-x)<halb+18*kr.fig&&y>o.py-100*kr.fig&&y<o.py+28*kr.fig);
-      const zumKorb=links?-1:1, x=[0,50,90,130].map(d=>q.px+zumKorb*d*kr.fig).find(frei);
-      bdText(txt,x==null?q.px:x,y,{px:13,gewicht:"800",farbe:"#fff",box:rest>5?"rgba(13,19,29,.9)":"#b3261e",rand:bbIsoFarbe(seite),pad:6});
+      const x0=links?BD_ISO_RAND:W/2+6, x1=links?W/2-6:W-BD_ISO_RAND, innen=(x)=>Math.max(x0+halb,Math.min(x1-halb,x));
+      const kasten=ruf?ring[1]+58*kr.fig:null;
+      const frei=(x)=>!(kasten!=null&&Math.abs(ring[0]-x)<halb+75&&Math.abs(kasten-y)<30)&&!punkte.some(o=>o!==q&&Math.abs(o.px-x)<halb+18*kr.fig&&y>o.py-100*kr.fig&&y<o.py+28*kr.fig);
+      const zumKorb=links?-1:1, x=[0,50,90,130,-50,-90,-130].map(d=>innen(q.px+zumKorb*d*kr.fig)).find(frei);
+      bdText(txt,x==null?innen(q.px):x,y,{px:13,gewicht:"800",farbe:"#fff",box:rest>5?"rgba(13,19,29,.9)":"#b3261e",rand:bbIsoFarbe(seite),pad:6});
     }
     ctx.restore();
   }
@@ -249,12 +261,12 @@
     return punkte;
   }
   const bdIsoTeil=(seite)=>({
-    T:66, Tmin:30, fig:1.2, abstand:40, versatz:40, rand:{links:seite===0?180:24,rechts:seite===0?24:180,oben:104,unten:104}, beideRichtungen:true,
+    T:66, Tmin:30, fig:1.2, abstand:40, versatz:40, rand:{links:seite===0?BD_ISO_RAND:24,rechts:seite===0?24:BD_ISO_RAND,oben:104,unten:104}, beideRichtungen:true,
     mass:()=>({mx:1/BK_FIBA.mx, my:1/BK_FIBA.my}),
     wer:(u)=>u.side===seite,
     passen:()=>bdIsoPassen(seite),
     hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:(kr)=>bdIsoDingeSeite(kr,seite),
-    stellung:bdIsoStellung, sprung:bdIsoSprung, blick:bdIsoBlick, schild:bdIsoSchild,
+    stellung:bdIsoStellung, laufGezeigt:true, sprung:bdIsoSprung, blick:bdIsoBlick, schild:bdIsoSchild,
     marken:(kr,punkte)=>bdIsoMarkenSeite(kr,punkte,seite)
   });
   const BD_ISO_TEILE=[bdIsoTeil(0),bdIsoTeil(1)];
