@@ -1,7 +1,7 @@
 # Karriereseite im Spielerprofil: Neuentwurf (23.12.)
 
 **Stand:** nur Mockup, nichts gebaut. Wartet auf Chris. Mockup `public/mockups/karriereseite-23-12.html`
-(`?fall=viele|erste`, `?grafik=pp|rang|staerke|mw`). Bilder: `/mnt/project-files/abnahme/karriere-neu-23-12/`.
+(`?fall=viele|erste`, `?grafik=pp|rang|staerke|mw`, `?hover=mvp` zeigt die Hover-Karte eines Awards). Bilder: `/mnt/project-files/abnahme/karriere-neu-23-12/`.
 Vorgänger: `docs/design/karriereseite-22-12.md` (gebaut mit PR #3063); dessen Werteliste und „–“-Regeln gelten weiter.
 
 ## 1. Auslöser (Chris, 23.12., am Spiel in Saison 1)
@@ -16,11 +16,33 @@ Das Mockup vom 22.12. mit vielen Saisons hatte er gelobt. Die Tabelle „Saison 
 |---|---|
 | Große Mitte „Spieltag für Spieltag“ | entfällt ersatzlos (steht bei Leistung) |
 | Kopf wiederholt Medaillen, „Unter den Besten“, Awards, Verletzungen, Spieler des Spiels | Der Kopf zeigt keine Zähler mehr. Er zeigt, wer der Spieler ist, und seinen **Weg**: je Station Wappen, Zeitraum, Ablöse, Verlängerung, Vertragsende. Rechts „Support“ (gibt es nur für die ganze Laufbahn). Ablöse und Vertragsende stehen nur hier |
-| Awards nur als Anzahl | In der Tabelle je Saison die **Symbole** der gewonnenen Awards (Farbe nach Gold, Silber, Bronze). Unten die Tafel **Awards**: je gewonnener Art das Symbol, wie oft, in welchen Saisons; dazu „Spieler des Spiels“. Was noch offen ist, steht grau dabei |
+| Awards nur als Anzahl | In der Tabelle je Saison die **Symbole** der gewonnenen Awards (Farbe nach Gold, Silber, Bronze). Unten die Tafel **Awards**: jeder Award als Karte mit Symbol, gewonnene farbig mit Anzahl, offene grau; dazu „Spieler des Spiels“. Seit Abschnitt 2a ersetzt die Tafel den Reiter Awards |
 | Verletzungen oben und unten | Kopf-Kachel und Kreuz in der Grafik sind weg. Die Tabelle führt je Saison nur noch **eine** Spalte „Ausfall“ (verpasste Spieltage). Die einzelne Verletzung mit Diagnose, Schwere, Disziplin steht einmal in der Tafel „Verletzungen“ (scrollt bei Bedarf). Ohne Verletzung gibt es die Tafel nicht |
 | Tafel „Stationen und Awards“ | aufgelöst: Stationen in den Kopf, Awards in die eigene Tafel |
 | Drei Bestmarken über der Grafik | entfallen (die Bestwerte sind in der Tabelle unterstrichen) |
 | Tafeln „Karten der Laufbahn“ | entfällt (Karten stehen je Saison und als Summe in der Tabelle) |
+
+## 2a. Nachträge von Chris (23.12., nach dem ersten Entwurf)
+
+> „Ich glaube, wenn wir das hier gut genug darstellen mit den Awards in der Karriereseite, dann können wir uns die Award-Seite sparen.“ (08:50)
+
+> „statt MVS würde ich glaub ich eher MW und Gehaltsentwicklung sehen“ (08:51, Anmerkung an den Spalten MVS und Rang der Tabelle)
+
+**Reiter Awards entfällt.** Die Tafel Awards auf der Karriereseite übernimmt seine Aufgabe; in der Reiterleiste des Mockups steht er nicht mehr.
+
+| Reiter Awards heute | Wo es jetzt steht |
+|---|---|
+| Kopfkacheln (gewonnen, im Rennen) | entfallen; die Karten zeigen es selbst (farbig = gewonnen, Kästchen = Platz im Rennen) |
+| „Vitrine“ | die Karten der Tafel: Symbol in der Farbe der besten Stufe, Anzahl oben rechts |
+| „Im Rennen“ | Kästchen unter jedem Award: Platz im Rennen der laufenden Saison, gefärbt nach dem Farbkonzept; offene Awards sind nach dem besten Platz sortiert; „–“ heißt nicht im Rennen |
+| Tabelle „Award für Award“ (Platz, Wert, Abstand zu Platz 3, Führender, gewonnen wann) | Hover auf der Karte (Bild `lange-laufbahn-hover-1920.png`) |
+| „Rekorde und Zähler“ | Marke „Rekorde“ rechts im Tafelkopf mit Anzahl, die Liste im Hover |
+| „Wirkung der Awards“ (Moral, Werbewert) | Marken „Moral“ und „Werbewert“ rechts im Tafelkopf, Erklärung im Hover |
+| In welcher Saison gewonnen | Mini-Symbole in der Tabelle „Saison für Saison“, Spalte Awards |
+
+Nicht übernommen wird nichts Inhaltliches; der Preis ist, dass die Zahlen der Tabelle „Award für Award“ nicht mehr für alle Awards gleichzeitig zu sehen sind, sondern je Award im Hover. Die ligaweite Rangliste eines Awards gehört in die Bestenliste, nicht ins Profil.
+
+**MVS raus, Marktwert und Gehalt rein.** Die Spalten „MVS“ und „Rang“ sind gestrichen. An ihrer Stelle, direkt hinter „Einsatz und Punkte“, steht der Block „Wert und Gehalt“: Stärke, Marktwert und Gehalt, jeweils mit der Veränderung zur Vorsaison (Pfeil und Betrag; beim Gehalt nur in Saisons, in denen es sich geändert hat). So gelesen: Chris will die Entwicklung von Marktwert und Gehalt dort sehen, wo vorher der MVS stand. Der MVS bleibt im Spiel und steht in den Reitern Überblick und Leistung.
 
 ## 3. Aufbau
 
@@ -30,13 +52,13 @@ Das Mockup vom 22.12. mit vielen Saisons hatte er gelobt. Die Tabelle „Saison 
 4. **Disziplinen der Laufbahn:** immer alle zwanzig. Bestrittene oben (sortierbar), darunter „Noch kein Start“ in Grau.
 5. **Awards** und, falls vorhanden, **Verletzungen.**
 
-**Zwei Anordnungen aus denselben Tafeln.** Bis drei Saisons ist die Tabelle kurz: die Disziplinen stehen links über die ganze Höhe, rechts oben der Verlauf, darunter die Awards als großes Regal mit allen Symbolen. Ab vier Saisons stehen Verlauf, Disziplinen (zehn Zeilen sichtbar, die Liste scrollt), Awards und Verletzungen nebeneinander. Die Seite scrollt nie.
+**Zwei Anordnungen aus denselben Tafeln.** Bis drei Saisons ist die Tabelle kurz: die Disziplinen stehen links über die ganze Höhe, rechts oben der Verlauf, darunter die Awards als großes Regal in zwei Reihen. Ab vier Saisons stehen Verlauf, Disziplinen (zehn Zeilen sichtbar, die Liste scrollt), Awards (sieben Karten je Reihe) und Verletzungen nebeneinander. Die Seite scrollt nie.
 
 ## 4. Daten
 
 **Vorhanden:** alles aus der Werteliste vom 22.12.; dazu Award-Stufe je Saison (`gewonneneZellen` im Awards-Modell), Symbol je Award (`awards/emblem-zuordnung.ts`), Ablöse und Verlängerung (`transferHistory`, `contractEvents`), Vertragslänge, Regelphase (`altersPhase`), Alter je Saison (`lebenslaufAlter`).
 
-**Wird gerechnet:** Hochrechnung der laufenden Saison (PP durch gespielte Spieltage mal 20).
+**Wird gerechnet:** Hochrechnung der laufenden Saison (PP durch gespielte Spieltage mal 20); Veränderung von Marktwert und Gehalt zur Vorsaison. Platz im Award-Rennen, Wert, Abstand, Führender, Rekorde und Wirkung liefert das Awards-Modell schon (`lib/foundation/spielerprofil-awards-modell.ts`).
 
 **Fehlt oder ist zu klären:**
 
@@ -45,10 +67,10 @@ Das Mockup vom 22.12. mit vielen Saisons hatte er gelobt. Die Tabelle „Saison 
 - Support gibt es nur für die ganze Laufbahn, nicht je Saison. Deshalb steht er im Kopf und nicht in der Tabelle.
 - Die Regelphasen gelten nach Alter für alle gleich; der einzelne Spieler kann abweichen. Für fremde Spieler gelten die Scouting-Regeln zum Alter.
 - Bleibende Folge einer Verletzung ist nicht gespeichert und steht deshalb nicht in der Liste.
-- Das graue Award-Regal ähnelt der „Vitrine“ im Reiter Awards. Dort stehen zusätzlich Rang und Abstand; hier nur, was gewonnen ist und was offen bleibt.
+- Bei fremden Spielern sind Marktwert und Gehalt verdeckt (Scouting-Regel): die beiden Spalten zeigen dann die Spanne bzw. „–“, wie heute.
 
 ## 5. Offene Fragen an Chris
 
 1. Verletzungen: Reicht die eine Spalte „Ausfall“ in der Tabelle plus die Liste unten, oder soll auch die Spalte weg?
-2. Erste Saison: Ist das große graue Award-Regal gewünscht, oder lieber nur die gewonnenen Awards und dafür der Verlauf größer?
+2. Awards: Reicht die Tafel so, dass der Reiter Awards wirklich wegfallen kann (Einzelheiten je Award nur im Hover)?
 3. Hochrechnung der laufenden Saison im Verlauf: ja oder nein?

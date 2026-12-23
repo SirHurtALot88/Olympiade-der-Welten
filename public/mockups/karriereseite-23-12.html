@@ -8,6 +8,7 @@
   MOCKUP, kein Spielcode. Reiter „Karriere" im Spielerprofil, Neuentwurf nach Chris' Kritik vom 23.12.
   ?fall=viele (Standard) | erste     neun Saisons oder erste Saison, Spieltag 4
   ?grafik=pp|rang|staerke|mw
+  ?hover=mvp                         zeigt die Hover-Karte eines Awards (ersetzt die Tabelle „Award für Award")
   Alle Zahlen sind Beispielwerte (der Fall „erste" folgt Chris' Bildschirm vom 23.12.). Doku: docs/design/karriereseite-23-12.md
 -->
 <style>
@@ -119,8 +120,8 @@ body { margin: 0; height: 100vh; overflow: hidden; background: var(--grund); col
 
 /* unten: zwei Anordnungen aus denselben Tafeln */
 .unten { display: grid; gap: .7rem; min-height: 0; }
-.unten.breit { grid-template-columns: 1.5fr 1.36fr 1.16fr .88fr; }
-.unten.breit.ohne-v { grid-template-columns: 1.5fr 1.36fr 1.7fr; }
+.unten.breit { grid-template-columns: 1.1fr 1.24fr 1.78fr .8fr; }
+.unten.breit.ohne-v { grid-template-columns: 1.3fr 1.3fr 2.3fr; }
 .unten.hoch { grid-template-columns: 29rem minmax(0, 1fr); grid-template-rows: 15.5rem minmax(0, 1fr); }
 .unten.hoch .t-diszi { grid-row: 1 / 3; }
 .unten.hoch.mit-v { grid-template-columns: 29rem minmax(0, 1fr) 21rem; }
@@ -175,21 +176,22 @@ body { margin: 0; height: 100vh; overflow: hidden; background: var(--grund); col
 /* Awards: die gebauten Symbole */
 .aw { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .5rem; }
 .regal { display: grid; grid-template-columns: repeat(var(--sp), minmax(0, 1fr)); gap: .4rem; align-content: start; }
-.ak { border: 1px solid rgba(242,201,76,.38); background: rgba(242,201,76,.05); border-radius: .45rem; padding: .35rem .3rem .4rem; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; position: relative; }
-.ak img, .ak svg { width: 3rem; height: 3rem; }
-.ak .n { font-weight: 700; font-size: .84rem; line-height: 1.05; margin-top: .2rem; min-height: 1.8rem; display: flex; align-items: center; }
-.ak .wann { font-size: .76rem; margin-top: .1rem; display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; font-weight: 600; }
-.ak .wann .gold { color: var(--m-gold); } .ak .wann .silber { color: var(--m-silber); } .ak .wann .bronze { color: var(--m-bronze); }
-.ak .mal { position: absolute; top: .25rem; right: .35rem; font-weight: 700; font-size: .95rem; color: var(--creme); }
+.ak { border: 1px solid rgba(242,201,76,.38); background: rgba(242,201,76,.05); border-radius: .45rem; padding: .3rem .2rem .3rem; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; position: relative; }
+.ak img, .ak svg { width: 2.5rem; height: 2.5rem; }
+.ak .n { font-weight: 700; font-size: .78rem; line-height: 1.05; margin-top: .15rem; min-height: 1.7rem; display: flex; align-items: center; }
+.ak .rg { margin-top: auto; padding-top: .15rem; font-size: .86rem; display: flex; align-items: center; gap: .25rem; }
+.ak .rg .aus { color: #4c566b; font-weight: 700; }
+.ak.offen .rg .wk { opacity: 1; }
+.ak.zeig { outline: 2px solid var(--creme); outline-offset: 1px; }
+.ak .mal { position: absolute; top: .2rem; right: .3rem; font-weight: 700; font-size: .9rem; color: var(--creme); }
 .ak.offen { border-color: var(--linie); border-style: dashed; background: none; }
 .ak.offen img { filter: grayscale(1) brightness(.8); opacity: .5; }
 .ak.offen .n { color: var(--stumm); font-weight: 600; }
-.noch { display: flex; align-items: center; gap: .26rem; flex-wrap: wrap; margin-top: auto; padding-top: .4rem; border-top: 1px solid var(--linie); }
-.noch .ul { flex-basis: 100%; margin-bottom: .1rem; }
-.noch img { width: 1.4rem; height: 1.4rem; filter: grayscale(1) brightness(.8); opacity: .5; }
 .unten.hoch .ak img, .unten.hoch .ak svg { width: 5rem; height: 5rem; }
 .unten.hoch .ak { padding: .55rem .3rem .5rem; }
 .unten.hoch .ak .n { font-size: .92rem; }
+.unten.hoch .ak .rg { margin-top: .35rem; font-size: 1rem; }
+.unten.breit .regal { flex: 1; grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
 .unten.hoch .regal { flex: 1; grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
 .unten.hoch .ak { justify-content: center; }
 
@@ -201,6 +203,15 @@ body { margin: 0; height: 100vh; overflow: hidden; background: var(--grund); col
 .vz small img { width: .95rem; height: .95rem; filter: brightness(1.5); }
 .vz .aus { text-align: right; font-weight: 700; white-space: nowrap; }
 .vz .wann { color: var(--leise); font-size: .82rem; text-align: right; white-space: nowrap; }
+.neb { margin-left: auto; display: flex; gap: .4rem; align-items: baseline; }
+.neb span { border: 1px solid var(--linie); border-radius: .25rem; padding: .08rem .45rem; font-size: .8rem; color: var(--leise); white-space: nowrap; }
+.neb span b { color: var(--tinte); font-weight: 700; margin-left: .25rem; }
+.hk { position: fixed; z-index: 20; width: 19rem; background: #0b0f17; border: 1px solid var(--linie-2); border-radius: .5rem; padding: .6rem .8rem .65rem; box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.6); font-size: .92rem; }
+.hk h4 { margin: 0 0 .1rem; font-size: 1.05rem; font-weight: 700; }
+.hk p { margin: 0 0 .4rem; color: var(--leise); font-size: .84rem; }
+.hk div { display: grid; grid-template-columns: 1fr auto; gap: 1rem; padding: .16rem 0; border-top: 1px solid rgba(244,230,196,.08); }
+.hk div span { color: var(--leise); }
+.hk div b { font-weight: 700; text-align: right; }
 .sw { font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-radius: .2rem; padding: .05rem .35rem; font-style: normal; }
 </style>
 </head>
@@ -210,7 +221,7 @@ body { margin: 0; height: 100vh; overflow: hidden; background: var(--grund); col
   <div class="top">
     <h1><small>TEAM</small>Spieler</h1>
     <div class="blatt"><i>‹</i><i>⌃</i><b>6 von 13 im Kader</b><i>⌄</i></div>
-    <div class="reiter"><span>Überblick</span><span>Disziplinen</span><span>Leistung</span><span>Vergleich</span><span>Entwicklung</span><span>Vertrag</span><span class="an">Karriere</span><span>Awards</span><span>Charakter</span></div>
+    <div class="reiter"><span>Überblick</span><span>Disziplinen</span><span>Leistung</span><span>Vergleich</span><span>Entwicklung</span><span>Vertrag</span><span class="an">Karriere</span><span>Charakter</span></div>
     <div class="rest"><div class="kach" id="k-saison"></div><div class="kach">Kasse<b>55,3 C</b></div><div class="weiter">WEITER</div></div>
   </div>
   <main class="seite" id="seite"></main>
@@ -235,6 +246,10 @@ const AWARDS = { meister: ["Meisterschale", "meister"], mvp: ["MVP der Saison", 
 // Beispielwerte. s=Saison, a=Alter, tp=Platz des Teams, e=Einsätze (höchstens 20), pp, r=PP-Rang, von=Spieler beider Ligen, mvs, mr=MVS-Rang,
 // g/si/b, t10/t25/t50 (einschließlich der besseren Plätze), sds=Spieler des Spiels, aw=[Kennung, Stufe], ber=PP je Bereich,
 // st=Stärke, mw=Marktwert, geh=Gehalt, vt=verpasste Spieltage, k=[gelb,zeit,rot], bd=beste Disziplin
+// Stand im Rennen der laufenden Saison je Award: [Platz, von] oder null (nicht im Rennen). „erste" folgt Chris' Reiter Awards vom 22.12.
+const RENNEN = P.get("fall") === "erste"
+  ? { mvp: [24, 474], allstar: [22, 474], spe: [22, 474], men: [58, 474], soc: [333, 474], schnaeppchen: [27, 474], fanliebling: [213, 474], eisern: [19, 474], "rb-spieler": [24, 474], "rb-mvs": [32, 474], "rb-monster": [75, 474], "rb-transfer": [523, 560], meister: [13, 20] }
+  : { mvp: [44, 486], allstar: [31, 486], pow: [310, 486], spe: [28, 486], men: [77, 486], soc: [240, 486], mip: [402, 486], schnaeppchen: [120, 486], allrounder: [96, 486], comeback: [12, 486], fanliebling: [38, 486], "rb-spieler": [41, 486], "rb-mvs": [47, 486], "rb-monster": [63, 486], meister: [6, 20] };
 const anteile = (pp, a) => a.map((x) => +(pp * x).toFixed(1));
 const VIELE = [
   { s: 1, a: 22, t: "WD", liga: 1, tp: 13, e: 18, pp: 46.8, r: 61, von: 474, mvs: 54.0, mr: 58, g: 1, si: 1, b: 1, t10: 6, t25: 11, t50: 15, sds: 2, aw: [["rookie", "silber"]], ber: anteile(46.8, [.04, .66, .22, .08]), st: 62.4, mw: 27.1, geh: 5.95, vt: 0, k: [1, 0, 0], bd: "Time Trial" },
@@ -273,8 +288,10 @@ const SP = [
   ["pp", "PP", "", 3.6, (z) => `<b>${de(z.pp)}</b>`, (z) => z.pp, 1],
   ["ppe", "Ø PP", "", 3.2, (z) => de(z.pp / z.e, 2), (z) => z.pp / z.e, 1],
   ["r", "PP-Rang", "", 5.3, (z) => `<span class="wk s${stufeRang(z.r, z.von)}">${z.r}</span><small>/ ${z.von}</small>`, (z) => z.r, -1],
-  ["mvs", "MVS", "", 3.3, (z) => de(z.mvs), (z) => z.mvs, 1],
-  ["mr", "Rang", "", 3.2, (z) => `<span class="wk s${stufeRang(z.mr, z.von)}">${z.mr}</span>`, (z) => z.mr, -1],
+  null,
+  ["st", "Stärke", "", 6.5, (z, v) => `<span class="wk s${stufeStaerke(z.st)}">${de(z.st)}</span>${v ? delta(+(z.st - v.st).toFixed(1)) : `<span class="dl null" style="visibility:hidden">▲ +0,0</span>`}`, (z) => z.st, 1],
+  ["mw", "Marktwert", "", 6.9, (z, v) => `${de(z.mw)} C${v ? delta(+(z.mw - v.mw).toFixed(1)) : `<span class="dl null" style="visibility:hidden">▲ +00,0</span>`}`, (z) => z.mw, 1],
+  ["geh", "Gehalt", "", 6.9, (z, v) => `${de(z.geh, 2)} C${v && v.geh !== z.geh ? delta(+(z.geh - v.geh).toFixed(2), 2) : `<span class="dl null" style="visibility:hidden">▲ +00,00</span>`}`, (z) => z.geh],
   null,
   ["g", med("gold"), "mi", 2.1, (z) => zahlOderNull(z.g), (z) => z.g, 1],
   ["si", med("silber"), "mi", 2.1, (z) => zahlOderNull(z.si), (z) => z.si, 1],
@@ -290,16 +307,12 @@ const SP = [
   ["men", `<i class="ach" style="background:var(--men)"></i>MEN`, "", 2.9, (z) => de(z.ber[2]), (z) => z.ber[2], 1],
   ["soc", `<i class="ach" style="background:var(--soc)"></i>SOC`, "", 2.8, (z) => de(z.ber[3]), (z) => z.ber[3], 1],
   null,
-  ["st", "Stärke", "", 6.5, (z, v) => `<span class="wk s${stufeStaerke(z.st)}">${de(z.st)}</span>${v ? delta(+(z.st - v.st).toFixed(1)) : `<span class="dl null" style="visibility:hidden">▲ +0,0</span>`}`, (z) => z.st, 1],
-  ["mw", "Marktwert", "", 6.9, (z, v) => `${de(z.mw)} C${v ? delta(+(z.mw - v.mw).toFixed(1)) : ""}`, (z) => z.mw, 1],
-  ["geh", "Gehalt", "", 4.1, (z) => `${de(z.geh, 2)} C`, (z) => z.geh],
-  null,
   ["vt", "Ausfall", "", 3.9, (z) => z.vt ? `<span class="kreuz">✚</span>${z.vt} ST` : `<span class="nix">–</span>`, (z) => z.vt],
   ["k", "Karten", "", 4.6, (z) => z.k.some(Boolean) ? z.k.map((n, i) => n ? `<i class="kt ${"gzr"[i]}"></i>${n}` : "").join("") : `<span class="nix">–</span>`, (z) => z.k[0] + z.k[1] * 2 + z.k[2] * 5],
   null,
   ["bd", "Beste Disziplin", "li", 6.6, (z) => `<img class="di" src="${DI(z.bd)}" alt="">${z.bd}`, (z) => z.bd],
 ];
-const GRUPPEN = [["", 6, 1], ["Einsatz und Punkte", 6], ["Plätze und Auszeichnungen", 8], ["PP je Bereich", 4], ["Wert", 3], ["Ausfälle", 2], ["", 1, 1]];
+const GRUPPEN = [["", 6, 1], ["Einsatz und Punkte", 4], ["Wert und Gehalt", 3], ["Plätze und Auszeichnungen", 8], ["PP je Bereich", 4], ["Ausfälle", 2], ["", 1, 1]];
 let SORT = { k: "s", hoch: false };
 
 function saisonTabelle() {
@@ -359,24 +372,38 @@ function verletzungTafel() {
   return `<section class="tafel t-verl"><header><h2>Verletzungen</h2><small>${VL.length} in der Laufbahn</small></header><div class="rolle"><div class="vl">${VL.map((v) => `<div class="vz"><b>${v[1]}</b><span class="aus">${v[4]}</span><small><i class="sw" style="${SW[v[2]][1]}">${SW[v[2]][0]}</i><img src="${DI(v[3])}" alt="">${v[3]}</small><span class="wann t">${v[0]}</span></div>`).join("")}</div></div></section>`;
 }
 
-// Awards: was gewonnen wurde, mit dem gebauten Symbol; darunter, was noch offen ist.
+// Awards: ersetzt den Reiter Awards. Jede Auszeichnung des Spiels mit ihrem Symbol: farbig = gewonnen (Zahl = wie oft),
+// das Kästchen ist der Platz im Rennen der laufenden Saison. Einzelheiten (Wert, Abstand, wer führt, Saisons) im Hover.
 function awardsTafel() {
   const gewonnen = new Map();
   for (const z of S) for (const [k, st] of z.aw) { if (!gewonnen.has(k)) gewonnen.set(k, []); gewonnen.get(k).push([z.s, st]); }
   const rang = { gold: 0, silber: 1, bronze: 2 };
-  const reihenfolge = Object.keys(AWARDS).filter((k) => gewonnen.has(k));
   const sds = S.reduce((x, z) => x + z.sds, 0);
-  const karten = reihenfolge.map((k) => { const l = gewonnen.get(k), bestes = [...l].sort((a, b) => rang[a[1]] - rang[b[1]])[0][1];
-    return `<div class="ak"><img src="${EM(AWARDS[k][1], bestes)}" alt="">${l.length > 1 ? `<span class="mal">${l.length}×</span>` : ""}<span class="n">${AWARDS[k][0]}</span><span class="wann t">${l.map(([s, st]) => `<span class="${st}">S${s}</span>`).join("")}</span></div>`; });
-  if (sds) karten.push(`<div class="ak">${STERN}<span class="mal">${sds}×</span><span class="n">Spieler des Spiels</span><span class="wann t"><span class="gold">${FALL === "erste" ? "S1 · ST 4" : "S1 bis S9"}</span></span></div>`);
-  const offen = Object.keys(AWARDS).filter((k) => !gewonnen.has(k));
-  const klein = `<small>${reihenfolge.length ? `${S.reduce((x, z) => x + z.aw.length, 0)} Awards in ${reihenfolge.length} Arten` : "Vergabe am Saisonende"}</small>`;
-  if (ANORDNUNG === "hoch") {
-    const alle = karten.concat(offen.map((k) => `<div class="ak offen"><img src="${EM(AWARDS[k][1])}" alt=""><span class="n">${AWARDS[k][0]}</span></div>`));
-    return `<section class="tafel t-awards"><header><h2>Awards</h2>${klein}</header><div class="aw"><div class="regal" style="--sp:${Math.ceil(alle.length / 2)}">${alle.join("")}</div></div></section>`;
-  }
-  return `<section class="tafel t-awards"><header><h2>Awards</h2>${klein}</header><div class="aw"><div class="regal" style="--sp:4">${karten.join("")}</div>
-  <div class="noch"><span class="ul">Noch offen</span>${offen.map((k) => `<img src="${EM(AWARDS[k][1])}" alt="${AWARDS[k][0]}" title="${AWARDS[k][0]}">`).join("")}</div></div></section>`;
+  const platz = (k) => RENNEN[k] ? RENNEN[k][0] / RENNEN[k][1] : 9;
+  const rennen = (k) => RENNEN[k] ? `<span class="rg t"><span class="wk s${stufeRang(RENNEN[k][0], RENNEN[k][1])}">${RENNEN[k][0]}.</span></span>` : `<span class="rg"><span class="aus">–</span></span>`;
+  const arten = Object.keys(AWARDS);
+  const da = arten.filter((k) => gewonnen.has(k)), offen = arten.filter((k) => !gewonnen.has(k)).sort((x, y) => platz(x) - platz(y));
+  const karten = da.map((k) => { const l = gewonnen.get(k), bestes = [...l].sort((x, y) => rang[x[1]] - rang[y[1]])[0][1];
+    return `<div class="ak" data-a="${k}"><img src="${EM(AWARDS[k][1], bestes)}" alt=""><span class="mal">${l.length}×</span><span class="n">${AWARDS[k][0]}</span>${rennen(k)}</div>`; });
+  if (sds) karten.push(`<div class="ak">${STERN}<span class="mal">${sds}×</span><span class="n">Spieler des Spiels</span><span class="rg"></span></div>`);
+  const alle = karten.concat(offen.map((k) => `<div class="ak offen" data-a="${k}"><img src="${EM(AWARDS[k][1])}" alt=""><span class="n">${AWARDS[k][0]}</span>${rennen(k)}</div>`));
+  const neben = FALL === "erste" ? ["0", "±0", "±0 C"] : ["2", "+3", "+1,8 C"];
+  return `<section class="tafel t-awards"><header><h2>Awards</h2><small>farbig: gewonnen · Kästchen: Platz im Rennen von Saison ${S[S.length - 1].s}</small><div class="neb"><span>Rekorde<b>${neben[0]}</b></span><span>Moral<b>${neben[1]}</b></span><span>Werbewert<b>${neben[2]}</b></span></div></header>
+  <div class="aw"><div class="regal" style="--sp:${ANORDNUNG === "hoch" ? Math.ceil(alle.length / 2) : 7}">${alle.join("")}</div></div></section>`;
+}
+// Hover-Karte eines Awards (nur mit ?hover=…): das, was heute die Tabelle „Award für Award" zeigt.
+function hoverKarte() {
+  const k = P.get("hover"); if (!k) return;
+  const el = document.querySelector(`.ak[data-a="${k}"]`); if (!el) return;
+  el.classList.add("zeig");
+  const r = el.getBoundingClientRect(), d = document.createElement("div"); d.className = "hk";
+  const zeilen = FALL === "erste"
+    ? [["Stand Saison 1", "Platz 24 von 474"], ["Wert", "10,3 PP"], ["bis Platz 3", "fehlen 4,4 PP"], ["Es führt", "Passion · 15,1 PP"], ["Gewonnen", "noch nie"]]
+    : [["Stand Saison 9", "Platz 44 von 486"], ["Wert", "14,6 PP"], ["bis Platz 3", "fehlen 9,2 PP"], ["Es führt", "Passion · 26,0 PP"], ["Gewonnen", "S4 · Gold · 92,6 PP"]];
+  d.innerHTML = `<h4>${AWARDS[k][0]}</h4><p>Player Points der Saison · Vergabe am Saisonende</p>${zeilen.map(([a, b]) => `<div><span>${a}</span><b class="t">${b}</b></div>`).join("")}`;
+  document.body.appendChild(d);
+  const h = d.getBoundingClientRect();
+  d.style.left = `${Math.min(r.right + 10, innerWidth - h.width - 12)}px`; d.style.top = `${Math.max(12, Math.min(r.top - 20, innerHeight - h.height - 12))}px`;
 }
 
 // Verlauf: ein Zeitstrahl vom ersten Jahr bis ins Alter 36, Regelphasen als Band, Vertrag als Strich.
@@ -400,7 +427,7 @@ function verlaufTafel() {
   if (vertragBis > jetzt.s) h += `<div class="wp vertrag" style="grid-column:${jetzt.s + 2} / ${vertragBis + 2}"></div><div class="ende" style="grid-column:${vertragBis + 2} / span 3;text-align:left;padding-left:.3rem">Vertrag bis S${vertragBis}</div>`;
   const phase = (kl, text, von, bis) => { const a = Math.max(von, a0), b = Math.min(bis, 36); return b < a ? "" : `<div class="ph ${kl}" style="grid-column:${a - a0 + 2} / ${b - a0 + 3}">${b - a >= (ANORDNUNG === "hoch" ? 1 : 2) ? text : ""}</div>`; };
   h += phase("wa", "Wachstum", 18, 23) + phase("ho", "Hochphase", 24, 29) + phase("ab", "Abbau", 30, 36);
-  return `<section class="tafel t-verlauf"><header><h2>Verlauf</h2><small>${ANORDNUNG === "hoch" ? "Saison und Alter · Phasen nach der Regel" : "Saison und Alter"}</small><div class="chips">${Object.entries(GR).map(([k, v]) => `<span data-g="${k}" class="${k === GRAFIK ? "an" : ""}">${v[0]}</span>`).join("")}</div></header><div class="zs" style="--n:${n}">${h}</div></section>`;
+  return `<section class="tafel t-verlauf"><header><h2>Verlauf</h2>${ANORDNUNG === "hoch" ? "<small>Saison und Alter · Phasen nach der Regel</small>" : ""}<div class="chips">${Object.entries(GR).map(([k, v]) => `<span data-g="${k}" class="${k === GRAFIK ? "an" : ""}">${v[0]}</span>`).join("")}</div></header><div class="zs" style="--n:${n}">${h}</div></section>`;
 }
 
 // Kopf: wer er ist und wo er war. Ablöse und Vertrag stehen nur hier.
@@ -425,6 +452,8 @@ function zeichne() {
   el.innerHTML = kopf() + tabelle + unten;
   el.querySelectorAll(".st .kp > span[data-k]").forEach((s) => s.onclick = () => { SORT = { k: s.dataset.k, hoch: SORT.k === s.dataset.k ? !SORT.hoch : false }; zeichne(); });
   el.querySelectorAll(".chips span").forEach((s) => s.onclick = () => { GRAFIK = s.dataset.g; zeichne(); });
+  document.querySelectorAll(".hk").forEach((x) => x.remove());
+  hoverKarte();
 }
 zeichne();
 </script>
