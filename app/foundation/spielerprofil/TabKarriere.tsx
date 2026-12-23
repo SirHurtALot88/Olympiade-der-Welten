@@ -3,21 +3,43 @@
 import { useMemo } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
+import { summe } from "@/lib/foundation/spielerprofil-karriere-anzeige";
 import { Tafel } from "./bausteine";
+import { AwardsTafel } from "./karriere/AwardsTafel";
 import { DisziplinenTafel } from "./karriere/Disziplinen";
 import { KarriereKopf } from "./karriere/Kopf";
 import { SaisonTabelle } from "./karriere/SaisonTabelle";
 import { sichtZeilen } from "./karriere/sicht";
-import { SpieltageTafel, StationenTafel, VerletzungenTafel } from "./karriere/Tafeln";
 import { useKarriereDaten } from "./karriere/use-karriere-daten";
 import { VerlaufTafel } from "./karriere/Verlauf";
+import { VerletzungenTafel } from "./karriere/Verletzungen";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import "./karriere/karriere.css";
 
+/** Bis zu so vielen Saisons ist die Tabelle kurz: dann stehen die Disziplinen links über die ganze Höhe und die Awards groß. */
+export const HOCH_BIS_SAISONS = 3;
+
 /**
- * REITER „KARRIERE“ (22.12.), nach `public/mockups/karriereseite-22-12.html` (Doku `docs/design/karriereseite-22-12.md`):
- * Laufbahn gesamt, eine Zeile je Saison mit allem, was gespeichert ist, darunter Verlauf, Disziplinen, Verletzungen und Stationen.
- * In der ersten Saison steht statt des Verlaufs „Spieltag für Spieltag“. Fehlt ein Wert, steht „–“, nie 0.
+ * Raster unter der Tabelle. „hoch“: links die Disziplinen, rechts Verlauf, darunter Awards. „breit“: alles nebeneinander.
+ * Verletzungen und Geschichte bekommen nur dann eine Spalte, wenn es sie gibt.
+ */
+export function unterenRaster(hoch: boolean, verletzungen: boolean, geschichte: boolean): { gridTemplateColumns: string; gridTemplateRows: string; gridTemplateAreas: string } {
+  const zusatz = [verletzungen ? "verl" : null, geschichte ? "story" : null].filter(Boolean) as string[];
+  if (hoch) {
+    const spalten = ["29em", "minmax(0, 1fr)", ...zusatz.map(() => "minmax(0, 21em)")];
+    const oben = ["disz", "verlauf", ...zusatz.map(() => "verlauf")].join(" ");
+    const unten = ["disz", "awards", ...zusatz].join(" ");
+    return { gridTemplateColumns: spalten.join(" "), gridTemplateRows: "15.5em minmax(0, 1fr)", gridTemplateAreas: `"${oben}" "${unten}"` };
+  }
+  const basis = verletzungen ? ["1.1fr", "1.24fr", "1.78fr"] : ["1.3fr", "1.3fr", "2.3fr"];
+  const spalten = [...basis, ...zusatz.map(() => "0.8fr")].map((x) => `minmax(0, ${x})`);
+  return { gridTemplateColumns: spalten.join(" "), gridTemplateRows: "minmax(0, 1fr)", gridTemplateAreas: `"${["verlauf", "disz", "awards", ...zusatz].join(" ")}"` };
+}
+
+/**
+ * REITER „KARRIERE“ (23.12.), nach `public/mockups/karriereseite-23-12.html` (Doku `docs/design/karriereseite-23-12.md`):
+ * Kopf mit dem Weg, eine Zeile je Saison, darunter Verlauf, Disziplinen, Awards und (falls vorhanden) Verletzungen.
+ * Die Awards ersetzen den früheren Reiter „Awards“. Fehlt ein Wert, steht „–“, nie 0.
  */
 export function TabKarriere({ data, modell, charakterReiter = false }: { data: PlayerDetailDrawerData; modell?: SpielerprofilModell; charakterReiter?: boolean }) {
   const { daten, fehler } = useKarriereDaten(data.playerId);
@@ -49,15 +71,16 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
     );
   }
 
-  const stationen = daten.stationen.map((s) => (s.gehaltText && !gehaltVerdeckt ? { ...s, zusatz: [s.zusatz, s.gehaltText].filter(Boolean).join(" · ") } : { ...s, gehaltText: null }));
-  // Erste Saison: es gibt noch nichts zu vergleichen.
-  const erste = new Set(zeilen.map((z) => z.saisonNr)).size <= 1;
-  // Die Geschichte steht in der ersten Saison hier, danach im Reiter Charakter (fehlt dieser, bleibt sie hier).
-  const geschichte = daten.ersteSaison || !charakterReiter ? (daten.geschichte ?? data.flavorDe) : null;
+  const hoch = new Set(zeilen.map((z) => z.saisonNr)).size <= HOCH_BIS_SAISONS;
+  const fremd = Boolean(modell?.fremdesTeam || modell?.nebel || data.attributeVisibility !== "exact");
+  const mitVerletzungen = daten.verletzungen.length > 0;
+  // Die Geschichte steht im Reiter Charakter; nur wenn es den nicht gibt, hier.
+  const geschichte = charakterReiter ? null : (daten.geschichte ?? data.flavorDe);
+  const heute = daten.weg[daten.weg.length - 1];
 
   return (
-    <div className={`spr-tab kr${erste ? " is-erste" : ""}`} data-testid="spielerprofil-tab-karriere">
-      <KarriereKopf data={data} daten={daten} zeilen={zeilen} alter={modell?.alter ?? zeilen[zeilen.length - 1]?.alter ?? null} />
+    <div className="spr-tab kr" data-testid="spielerprofil-tab-karriere">
+      <KarriereKopf data={data} daten={daten} alter={modell?.alter ?? zeilen[zeilen.length - 1]?.alter ?? null} />
       <Tafel
         titel="Saison für Saison"
         klein={zeilen.length === 1 ? (zeilen[0]!.laeuft ? "die laufende Saison" : undefined) : "neueste oben · unterstrichen ist der Bestwert der Laufbahn"}
@@ -67,12 +90,11 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
       >
         <SaisonTabelle daten={daten} zeilen={zeilen} />
       </Tafel>
-      {erste ? <SpieltageTafel daten={daten} /> : null}
-      <div className={`kr-unten${erste ? (geschichte ? " is-vier" : " is-drei") : geschichte ? " is-fuenf" : ""}`}>
-        {erste ? null : <VerlaufTafel zeilen={zeilen} />}
+      <div className={`kr-unten ${hoch ? "is-hoch" : "is-breit"}`} style={unterenRaster(hoch, mitVerletzungen, Boolean(geschichte))} data-testid="karriere-unten">
+        <VerlaufTafel zeilen={zeilen} spieltage={daten.spieltage} gewertet={daten.gewerteterSpieltag} vertragBis={heute?.vertragBis ?? null} fremd={fremd} gross={hoch} />
         <DisziplinenTafel daten={daten} zeilen={zeilen} />
-        <VerletzungenTafel daten={daten} zeilen={zeilen} />
-        <StationenTafel daten={{ ...daten, stationen }} mitMedaillen={erste} />
+        <AwardsTafel playerId={data.playerId} name={data.name} geschlecht={data.gender} sds={summe(zeilen, (z) => z.sds).wert} />
+        {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} /> : null}
         {geschichte ? (
           <Tafel titel="Geschichte" testId="spielerprofil-geschichte" className="kr-story" koerperClass="kr-scroll">
             <div className="spr-story">{geschichte}</div>

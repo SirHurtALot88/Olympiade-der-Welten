@@ -1,13 +1,13 @@
 /**
  * REITER „AWARDS“ (22.12., Mockup profilseiten-22-12/awards.html): volle Rangfolge aus derselben Vergabe-Rechnung, Mitschreiben beim Buchen,
- * das Ansichts-Modell (Saisonspalten, Zwischenstand, Vitrine, Sichtbarkeit) und der gerenderte Reiter.
+ * das Ansichts-Modell (Saisonspalten, Zwischenstand, Vitrine, Sichtbarkeit) und die gerenderte Award-Tafel der Karriereseite (23.12.).
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { TabAchievements } from "@/app/foundation/spielerprofil/TabAchievements";
-import type { SpielerprofilModell } from "@/app/foundation/spielerprofil/use-spielerprofil-modell";
-import { AWARD_EMBLEM } from "@/app/foundation/spielerprofil/awards/emblem-zuordnung";
+import { AwardsTafel } from "@/app/foundation/spielerprofil/karriere/AwardsTafel";
+import { AWARD_EMBLEM } from "@/lib/awards/emblem-zuordnung";
+import { awardKarten, RENNEN_AUF_KARTE_BIS, siegZeilen } from "@/lib/foundation/spielerprofil-karriere-awards";
 import { awardsRegelFuerNeueSaison } from "@/lib/awards/awards-regel";
 import {
   berechneAwards,
@@ -16,7 +16,6 @@ import {
 } from "@/lib/awards/awards-vergabe";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { LeadersModell } from "@/lib/foundation/leaders-modern";
-import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import {
   baueAwardsReiterModell,
   fasseAwardsZusammen,
@@ -208,40 +207,53 @@ describe("Ansichts-Modell des Reiters", () => {
   });
 });
 
-describe("Reiter", () => {
-  const data = { playerId: "a", name: "Spieler a", gender: "f", teamName: "Team Eins", race: "Human", className: null, portraitUrl: null } as unknown as PlayerDetailDrawerData;
-  const profil = { alter: 25, gameState: null } as unknown as SpielerprofilModell;
+describe("Award-Tafel der Karriereseite", () => {
+  const tafel = (m: ReturnType<typeof baue>, sds: number | null = 2) => renderToStaticMarkup(<AwardsTafel playerId="a" name="Spieler a" geschlecht="f" sds={sds} vorgabe={m} />);
 
-  it("rendert Tabelle, Im Rennen, Vitrine und Rekorde", () => {
-    const html = renderToStaticMarkup(<TabAchievements data={data} modell={profil} vorgabe={baue("a")} />);
-    for (const teil of ["awards-tabelle", "awards-rennen", "awards-vitrine", "awards-rekorde", "award-mvp-s1", "awards-pokal-mvp", "spielerprofil-kachel-wirkung"]) {
-      expect(html).toContain(teil);
-    }
+  it("eine Karte je Auszeichnung, gewonnene mit Saison und Stufe, ohne Platz im Rennen", () => {
+    const m = baue("a");
+    const karten = awardKarten(m);
+    expect(karten.map((k) => k.id).sort()).toEqual(m.zeilen.map((z) => z.id).sort());
+    const mvp = karten.find((k) => k.id === "mvp")!;
+    expect(mvp.siegZeilen).toEqual([{ stufe: 1, text: "S1 · Gold" }]);
+    // Gewonnene stehen vorn.
+    expect(karten.slice(0, karten.filter((k) => k.siege.length).length).every((k) => k.siege.length > 0)).toBe(true);
+    const html = tafel(m);
     expect(html).toContain("/sprites/awards/mvp-gold.png");
+    expect(html).toContain("S1 · Gold");
+    expect(html).toContain("Spieler des Spiels");
     expect(html).not.toContain("PP-Krone");
+    expect(html).not.toContain("wk ");
   });
 
-  it("erste Saison ohne Vergabe: Zwischenstand traegt die Seite, die Vitrine zeigt leere Plaetze", () => {
+  it("auf der Karte steht der laufende Platz nur unter den besten zehn", () => {
+    for (const id of ["a", "b", "c", "d", "e"]) {
+      for (const k of awardKarten(baue(id))) {
+        const j = k.zeile.jetzt;
+        if (k.imRennen != null) expect(k.imRennen).toBeLessThanOrEqual(RENNEN_AUF_KARTE_BIS);
+        if (j.art === "rang" && j.rang! > RENNEN_AUF_KARTE_BIS) expect(k.imRennen).toBeNull();
+        if (j.gebucht) expect(k.imRennen).toBeNull();
+      }
+    }
+  });
+
+  it("viele Siege derselben Stufe werden gezaehlt, Stufen bleiben getrennt", () => {
+    const siege = [1, 2, 3, 4].map((n) => ({ kurz: `S${n}`, stufe: 1 as const })).concat([{ kurz: "S5", stufe: 2 as never }]);
+    expect(siegZeilen(siege)).toEqual([
+      { stufe: 1, text: "4× · Gold" },
+      { stufe: 2, text: "S5 · Silber" },
+    ]);
+  });
+
+  it("erste Saison ohne Vergabe: alle Karten offen", () => {
     const gs = spielstand();
     gs.seasonState.seasonSnapshots = [];
     const m = baueAwardsReiterModell(gs, "a", { saisonStand: saisonStand(gs) });
-    expect(m.saisons).toEqual([]);
-    const html = renderToStaticMarkup(<TabAchievements data={data} modell={profil} vorgabe={m} />);
-    expect(html).toContain("spa-st--erste");
-    expect(html).not.toContain("awards-sort-gewonnen");
-    expect(html).toContain("Sie hat noch nichts gewonnen");
-  });
-
-  it("viele Saisons: nur die neuesten im Bild, aeltere ueber den Pfeil", () => {
-    const gs = spielstand();
-    gs.season.id = "season-13";
-    gs.seasonState.seasonId = "season-13";
-    gs.seasonState.seasonSnapshots = Array.from({ length: 12 }, (_, i) => ({ ...vorsaison(true), seasonId: `season-${i + 1}` })) as never;
-    const m = baueAwardsReiterModell(gs, "a", { saisonStand: saisonStand(gs) });
-    expect(m.saisons).toHaveLength(12);
-    const html = renderToStaticMarkup(<TabAchievements data={data} modell={profil} vorgabe={m} />);
-    expect(html).toContain("award-mvp-s12");
-    expect(html).not.toContain("award-mvp-s4\"");
-    expect(html).toContain("awards-aelter");
+    expect(awardKarten(m).every((k) => k.siege.length === 0)).toBe(true);
+    const html = tafel(m, 0);
+    // Offene Karten nennen keine Stufe, auch nicht im Tooltip des Zeichens.
+    expect(html).not.toContain(" · Gold");
+    expect(html).not.toMatch(/<b class="is-[123]">/);
+    expect(html).toContain("is-offen");
   });
 });
