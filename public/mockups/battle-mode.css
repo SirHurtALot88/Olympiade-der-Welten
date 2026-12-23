@@ -321,6 +321,7 @@
   .oly-battle-arena.oly-battle-arena .mdffa-team .mdffa-punkte{font-family:"RaniraSeason",Georgia,"Times New Roman",serif;font-size:18px;font-weight:600;color:var(--warn)}
   .oly-battle-arena.oly-battle-arena .mdffa-team .mdffa-punkte em{display:block;font-style:normal;font-size:9px;color:var(--muted);font-weight:400}
   .oly-battle-arena.oly-battle-arena .mdffa-team.mdffa-sieger{border-color:var(--warn)}
+  .oly-battle-arena.oly-battle-arena .mdffa-team .mdffa-kurz{display:none}
   /* LIVE-REVEAL (Bugfix 27.09.): jede Ecke behaelt ueber Runden UND Endstand hinweg
      dieselbe Farbe (mdffa-c0..3 = Ecke/side, nicht Rang) — so bleibt "welche Ecke bin ich"
      erkennbar, auch wenn sich die Reihenfolge beim finalen Endstand nach Platz sortiert.

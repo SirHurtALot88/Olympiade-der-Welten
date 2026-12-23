@@ -553,7 +553,16 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-team{
   display:flex;align-items:baseline;justify-content:space-between;gap:calc(.5*var(--r));padding:calc(.35*var(--r)) calc(.7*var(--r));text-align:left}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-eck{display:none}
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte em{display:inline;margin-left:.4em}
+/* Kurze Karte (22.12.): Kuerzel, Punkte, Kaempfer. Name, Stand, Zustand und Rundenangabe stehen im Hover, sonst schnitt die Zeile ab. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-name,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte em,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-hpwrap,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-hplabel,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-status,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-delta{display:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-kurz{display:block;flex:none;font-weight:700;letter-spacing:.04em}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte{flex:none;white-space:nowrap}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-kaempfer{flex:1;min-width:0;margin:0;text-align:right;overflow:hidden;text-overflow:ellipsis}
 /* Mini-DM: Ticker und Rundenliste erscheinen nach dem ersten Aufdecken UNTER dem Fenster (1262 und 1415 bei 1080, Aufnahme 29.11.);
    der Ticker steht im Blatt „Verlauf“ (Taste 4), die Rundenliste im Verlauf des Tickers. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTicker,

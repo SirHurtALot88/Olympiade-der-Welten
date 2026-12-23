@@ -790,6 +790,15 @@
       "inhalt": "Battlefield-Pod in der Raute (hash-aus, nur Darstellung, Standard; Rueckweg ?bfAnsicht=alt): Feld mit vier Lagern und fuenf Orten, Figuren, Besitz-Ringe, Fahnen, Schilder"
     },
     {
+      "datei": "61-23-minidm-iso.js",
+      "anker": "  // <hash-aus> MINI-DM ISO (22.12., 61-23)",
+      "davor": 0,
+      "disziplinen": [
+        "mini-dm"
+      ],
+      "inhalt": "Mini-DM in der Raute (hash-aus, nur Darstellung, Standard; ?mdAnsicht=alt): die Grube mit Publikum und Gitter, Figuren, Schlaege, Geschosse, Schutz, K.o., Schilder"
+    },
+    {
       "datei": "61-01-kern-boden-kulisse-ton.js",
       "anker": "  // DER BODEN, auf dem gekaempft wird.",
       "davor": 1,
