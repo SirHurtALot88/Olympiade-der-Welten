@@ -13,6 +13,7 @@ import { ACHSEN_ATTRIBUTE, achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { scoutKraftProzent, scoutKraftWissen } from "@/lib/scouting/scout-kraft";
 import { scoutEhemaligenStufe } from "@/lib/scouting/scout-wissen";
 import { attributSpanne, attributWissenFuerAnteil, spielerSpannen, scoutStufeAusWissen, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type Spanne, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
@@ -48,7 +49,7 @@ export function scoutSpannenStufeFuer(gameState: GameState, teamId: string, play
 
 export function scoutAttributWissenFuer(gameState: GameState, teamId: string, playerId: string): AttributWissen {
   const folge = scoutKraftAktivFuer(gameState) ? scoutKraftWissen(gameState, teamId, playerId).folge : [];
-  return attributWissenFuerAnteil(scoutWissenProzentFuer(gameState, teamId, playerId), playerId, teamId, [], folge);
+  return attributWissenFuerAnteil(scoutWissenProzentFuer(gameState, teamId, playerId), playerId, mitSpannenSaat(gameState, teamId), [], folge);
 }
 
 export const SCOUT_ACHSEN_DISZIPLINEN: Record<SpannenAchse, "power" | "speed" | "mental" | "social"> = { pow: "power", spe: "speed", men: "mental", soc: "social" };
@@ -80,7 +81,7 @@ export function scoutSichtFuer(
   const attributAchsen = Object.fromEntries(
     (Object.keys(SCOUT_ACHSEN_DISZIPLINEN) as SpannenAchse[]).map((achse) => [achse, { wert: achsenWert(player, achse), attribute: ACHSEN_ATTRIBUTE[achse] }]),
   );
-  return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: teamId, wissen, disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen, attributAchsen }) };
+  return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), wissen, disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen, attributAchsen }) };
 }
 
 /** Spannen für eine Liste (Transfermarkt, Scouting): dieselbe Rechnung wie im Profil, dazu die Spannen der bekannten Attribute. */
@@ -97,7 +98,7 @@ export function scoutListenSichtFuer(
   for (const attribut of playerGeneratorAttributeKeys) {
     const wert = player.attributeSheetStats?.[attribut];
     if (typeof wert !== "number" || !Number.isFinite(wert)) continue;
-    const spanne = attributSpanne({ playerId: player.id, saat: teamId, attribut, wert, stand: sicht.wissen[attribut] ?? "unbekannt" });
+    const spanne = attributSpanne({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), attribut, wert, stand: sicht.wissen[attribut] ?? "unbekannt" });
     if (spanne) attribute[attribut] = spanne;
   }
   return { ...sicht, attribute };

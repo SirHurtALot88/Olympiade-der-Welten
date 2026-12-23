@@ -58,6 +58,7 @@ import { scoutNurSpannen, scoutWissenProzentFuer } from "@/lib/scouting/scout-si
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
 import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { istScoutRolle, spielerHatScoutRolle } from "@/lib/scouting/scout-rollen";
 import {
   SCOUT_AUFTRAEGE_MAX,
@@ -625,7 +626,8 @@ type SpannenWissen = { saat: string; wissen: AttributWissen } | null;
 function spannenWissen(gameState: GameState, teamId: string, playerId: string, sicherheit: number): SpannenWissen {
   if (isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, playerId)) return null;
   const prozent = Math.max(sicherheit, scoutWissenProzentFuer(gameState, teamId, playerId));
-  return { saat: teamId, wissen: attributWissenFuerAnteil(prozent, playerId, teamId) };
+  const saat = mitSpannenSaat(gameState, teamId);
+  return { saat, wissen: attributWissenFuerAnteil(prozent, playerId, saat) };
 }
 
 /** Der gezeigte Bereich eines Ziels: unter den Spannen dieselbe Rechnung wie in Profil und Markt. */

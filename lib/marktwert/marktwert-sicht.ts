@@ -16,6 +16,7 @@ import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
 
 export function marktwertFuerBrowser<T extends GameState>(quelle: GameState, gebaut: T, ownerId?: string | null, erstellerId?: string | null): T {
@@ -37,7 +38,7 @@ export function marktwertFuerBrowser<T extends GameState>(quelle: GameState, geb
     // Wissensstufe des Betrachters: das Beste aus seinen eigenen Teams (nie hart `teams[0]`).
     const stufe = exakt ? 0 : eigeneTeams.reduce((m, teamId) => Math.max(m, scoutFundWissensStufe(quelle, teamId, p.id)), 0);
     const alter = exakt ? null : alterVonSpieler(quelle as never, p.id);
-    return { ...p, marktwertAnzeige: marktwertAnzeigeVon(marktwertFuer(quelle, w), p.id, { exakt, stufe, alter }) };
+    return { ...p, marktwertAnzeige: marktwertAnzeigeVon(marktwertFuer(quelle, w), mitSpannenSaat(quelle, p.id), { exakt, stufe, alter }) };
   });
   return { ...gebaut, players, seasonState: ohneBuch };
 }
@@ -64,5 +65,5 @@ export function marktwertAnzeigeFuerTeam(quelle: GameState, teamId: string, spie
   const mw = marktwertFuer(quelle, spieler);
   const eigen = (quelle.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === spieler.id);
   if (eigen || isScoutingNebelAus(quelle)) return marktwertAnzeigeVon(mw);
-  return marktwertAnzeigeVon(mw, spieler.id, { exakt: false, stufe: scoutFundWissensStufe(quelle, teamId, spieler.id), alter: alterVonSpieler(quelle as never, spieler.id) });
+  return marktwertAnzeigeVon(mw, mitSpannenSaat(quelle, spieler.id), { exakt: false, stufe: scoutFundWissensStufe(quelle, teamId, spieler.id), alter: alterVonSpieler(quelle as never, spieler.id) });
 }
