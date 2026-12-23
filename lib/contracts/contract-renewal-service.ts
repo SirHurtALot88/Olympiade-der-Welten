@@ -68,6 +68,7 @@ import {
 } from "@/lib/season/season-economy-factors";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
+import { mvsRangGrenzeFuer } from "@/lib/resolve/mvs-skala";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { gehaltAusJahresplan, resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -344,11 +345,13 @@ function getRecommendedLength(
   team: Team | null,
   teamStrategyProfile: TeamStrategyProfile | null,
   gmArchetype?: string | null,
+  /** Feste MVS-Rang-Grenze dieses Spielstands (`mvsRangGrenzeFuer(gameState, 40)`). */
+  mvsTop40 = 40,
 ) {
   const highValue =
     (rating?.ovrRank != null && rating.ovrRank <= 40) ||
     (rating?.ppsSeasonRank != null && rating.ppsSeasonRank <= 40) ||
-    (rating?.mvsRank != null && rating.mvsRank <= 40);
+    (rating?.mvsRank != null && rating.mvsRank <= mvsTop40);
 
   // ROLLEN-ETIKETT ENTFERNT (Chris 25.11., docs/design/vertragswert-bau-25-11.md): bis dahin hingen die Grenzen an „Stammspieler /
   // Bank / Nachwuchs“. Jeder Kaufweg schrieb „Nachwuchs“, nichts setzte je „Stammspieler“ (Abbild 25.11.: 327 von 328) — es galt also
@@ -552,6 +555,9 @@ function shouldAiRenewContract(input: {
   gmArchetype?: string | null;
   /** Stempel `verkaufSchwellen`: Kadergroesse (Opt, Minimum) haelt keinen Spieler (siehe `ohneKadergroessenBremse`). */
   ohneKadergroesse?: boolean;
+  /** Feste MVS-Rang-Grenzen dieses Spielstands (`mvsRangGrenzeFuer`, waechst mit der Teamzahl). */
+  mvsTop40?: number;
+  mvsTop80?: number;
 }) {
   const {
     entry,
@@ -599,7 +605,7 @@ function shouldAiRenewContract(input: {
   }
   const hasStrongSeasonSignal =
     (rating?.ppsSeason != null && rating.ppsSeason > 0 && rating.ppsSeasonRank != null && rating.ppsSeasonRank <= 80) ||
-    (rating?.mvs != null && rating.mvs > 0 && rating.mvsRank != null && rating.mvsRank <= 80);
+    (rating?.mvs != null && rating.mvs > 0 && rating.mvsRank != null && rating.mvsRank <= (input.mvsTop80 ?? 80));
   const hasStrongRosterSignal =
     (rating?.ovrRank != null && rating.ovrRank <= 80 && (rating?.rawOvrScore ?? 0) >= 55) ||
     (rating?.rawOvrScore != null && rating.rawOvrScore >= 70) ||
@@ -670,7 +676,7 @@ function shouldAiRenewContract(input: {
     gmArchetype === "culture_keeper" &&
     ((rating?.ovrRank != null && rating.ovrRank <= 40) ||
       (rating?.ppsSeasonRank != null && rating.ppsSeasonRank <= 40) ||
-      (rating?.mvsRank != null && rating.mvsRank <= 40));
+      (rating?.mvsRank != null && rating.mvsRank <= (input.mvsTop40 ?? 40)));
   const strategyRenewBias =
     contractStrategy === "extend_core" ||
     contractStrategy === "prospect_hold" ||
@@ -1166,7 +1172,7 @@ function buildPreviewRow(input: {
   const statusBeforeTick = normalizeRosterContractStatus(entry);
   const teamStrategyProfile = getTeamStrategyProfile(save.gameState, entry.teamId);
   const gmArchetype = getTeamGeneralManager(save.gameState, entry.teamId)?.profile?.archetype ?? null;
-  let recommendedLength = getRecommendedLength(entry, player, rating, team, teamStrategyProfile, gmArchetype);
+  let recommendedLength = getRecommendedLength(entry, player, rating, team, teamStrategyProfile, gmArchetype, mvsRangGrenzeFuer(save.gameState, 40));
   if (tick.nextStatus !== "out_of_contract") {
     const marketValue = player ? resolvePlayerEconomyContract({ player, rosterEntry: entry }).marketValue : null;
     return {
@@ -1396,6 +1402,8 @@ function buildPreviewRow(input: {
   const contractStrategy =
     save.gameState.seasonState.aiManagerContractStrategies?.[`${entry.teamId}:${entry.playerId}`]?.strategy ?? null;
   const wouldRenewHeuristic = shouldAiRenewContract({
+    mvsTop40: mvsRangGrenzeFuer(save.gameState, 40),
+    mvsTop80: mvsRangGrenzeFuer(save.gameState, 80),
     entry,
     player,
     rating,

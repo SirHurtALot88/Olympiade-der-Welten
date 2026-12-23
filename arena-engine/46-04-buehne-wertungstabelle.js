@@ -156,7 +156,7 @@
         // fest einprogrammierten "Wü"/"Würstchen" -- WERTUNG_AUFTRITT(art) wird je Bild neu
         // aufgerufen, liest also immer den aktuellen Stand.
         ...(art.wettessen?[
-          {id:"wuerstchen",kopf:wettessenMenuWahl.einheit,
+          {id:"wuerstchen",kopf:wettessenIsoAktiv()?"Stück":wettessenMenuWahl.einheit,
             titel:wettessenMenuWahl.n+" (Anzeige-Skala aus „Pkt“, s. Fußnote)",
             wert:z=>z.u.summe?wettessenWuerstchenText(wettessenWuerstchen(z.u.summe)):null}
         ]:[]),

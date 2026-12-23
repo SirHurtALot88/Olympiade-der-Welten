@@ -335,20 +335,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-ent > .spr-knreihe > .spr-kn:not(.is-gold):hover:not(:disabled) { border-color: var(--bc-gold); }
 .spr-staffel { display: flex; flex-direction: column; flex: none; }
 
-/* ---------- Karriere ---------- */
-.spr-t-karriere { grid-template-columns: minmax(0, 1fr) 24em; grid-template-rows: minmax(0, 1fr); }
-.spr-kt { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden auto; }
-.spr-kz { display: grid; grid-template-columns: 7em minmax(0, 1.2fr) 4em 5.6em 3.6em 5.2em 7em 13em; gap: 0.5em; align-items: center; padding: 0.35em 0.9em; border-top: 1px solid rgba(244, 230, 196, 0.06); font-size: 0.96em; white-space: nowrap; flex: none; }
-.spr-kz.is-kopf > * { font-size: 0.708em; }
-.spr-kz.is-kopf { border-top: 0; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; position: sticky; top: 0; background: var(--bc-flaeche-1); }
-.spr-kz > * { overflow: hidden; text-overflow: ellipsis; }
-/* Lange Spaltenköpfe („PP-Rang Saison“, „Tag · Team“) brechen um, statt abgeschnitten zu werden. */
-.spr-kz.is-kopf { align-items: end; }
-.spr-kz.is-kopf > * { white-space: normal; line-height: 1.15; }
-.spr .awd-lauf.is-kopf { letter-spacing: 0.02em; align-items: end; }
-.spr .awd-lauf.is-kopf > span { white-space: normal; line-height: 1.15; }
-.spr-kz > :nth-child(n + 3) { text-align: right; }
-.spr-kz.is-aktiv { background: linear-gradient(90deg, rgba(240, 195, 90, 0.12), transparent); }
+/* ---------- Geschichte (Karriere in der ersten Saison, danach Charakter); die Karriereseite selbst: karriere/karriere.css ---------- */
 .spr-story { font-size: 0.95em; line-height: 1.4; color: var(--bc-creme); overflow: hidden auto; }
 
 /* ---------- Kurzprofil (Drawer) ---------- */
@@ -531,6 +518,14 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-t-cha > [data-testid="spielerprofil-charakter-traits"] { grid-column: 2; grid-row: 1; }
 .spr-t-cha > [data-testid="spielerprofil-beziehungen"] { grid-column: 2; grid-row: 2; }
 .spr-t-cha > [data-testid="spielerprofil-beziehungen-eingehend"] { grid-column: 3; grid-row: 1 / span 2; }
+/* Mit Geschichte bekommt die mittlere Spalte eine dritte Zeile. */
+.spr-t-cha.hat-geschichte { grid-template-rows: auto auto minmax(0, 1fr); }
+.spr-t-cha.hat-geschichte > [data-testid="spielerprofil-charakter"],
+.spr-t-cha.hat-geschichte > [data-testid="spielerprofil-beziehungen-eingehend"] { grid-row: 1 / span 3; }
+.spr-t-cha > .spr-cha-story { grid-column: 2; grid-row: 2; max-height: 11em; }
+.spr-t-cha.hat-geschichte > [data-testid="spielerprofil-beziehungen"] { grid-row: 3; }
+.spr-t-bez.hat-geschichte { grid-template-rows: minmax(0, 1fr) auto; }
+.spr-t-bez > .spr-bez-story { grid-column: 1 / -1; max-height: 11em; }
 .spr-cha-koerper { display: flex; flex-direction: column; gap: 0.6em; }
 .spr-cha-werte { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .spr-cha-zeile { position: relative; display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 2.4em 3em; align-items: center; column-gap: 0.8em; padding: 0.15em 0.3em; border-radius: 0.3em; }

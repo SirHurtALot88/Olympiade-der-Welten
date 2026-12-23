@@ -8,9 +8,8 @@
  * `defaultTeamId` aendert). Damit ein Wechsel hin und zurueck die Auswahl auch WIEDERFINDET,
  * merkt sich dieses Gedaechtnis den Entwurf des verlassenen Teams.
  *
- * BEWUSST NUR IM SPEICHER, nicht in der Ablage: ein Entwurf ist kein Spielstand. Ein Neuladen der
- * Seite verwirft ihn weiterhin — alles andere waere eine zweite Wahrheit neben dem gespeicherten
- * Draft, und die gespeicherte gewinnt.
+ * NUR IM SPEICHER: ein Entwurf ist kein Spielstand. Ueber das Neuladen hinweg haelt ihn seit dem Spieltest 22.12. die
+ * Browser-Ablage (`entwurf-ablage.ts`), und auch dort nur, solange auf dem Server nichts Neueres gespeichert ist.
  *
  * Der Entscheidungsteil liegt hier und nicht im Bauteil, weil genau er sich pruefen laesst: was
  * gewinnt beim Laden, wann wird ueberhaupt gemerkt, und wann faellt ein Eintrag wieder weg.

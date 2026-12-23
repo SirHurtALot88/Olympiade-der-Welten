@@ -63,7 +63,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     meaning:
       "MVS bewertet, wie nützlich ein Spieler im Saison- und Spieltagskontext war. Er schaut nicht nur auf reine Stärke, sondern auf verwertbaren Impact.",
     factors: [
-      "Disziplin-Rankpunkte und starke Einsätze",
+      "Disziplin-Rankpunkte über beide Ligen: Saisonrang 1 bringt 20 Punkte, danach fallend bis 0,5 auf Rang 50 (ältere Spielstände: 10 Punkte bis Rang 30)",
       "Clutch-Disziplinen und Top-Platzierungen",
       "Vielseitigkeit über mehrere Disziplinen",
       "Anzahl und Qualität der Einsätze",

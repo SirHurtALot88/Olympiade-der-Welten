@@ -1,0 +1,69 @@
+/* Hover „Woraus der Zuwachs entsteht" (Chris, 22.12.). Die Karte selbst ist `bc-hk` (broadcast.css). */
+.wr-ausloeser {
+  cursor: help;
+  border-bottom: 1px dotted var(--bc-leise, #9aa7ba);
+}
+.wr-ausloeser:focus-visible {
+  outline: 1px solid var(--bc-gold, #f0c35a);
+  outline-offset: 2px;
+}
+.bc-hk.wr-karte {
+  max-width: min(520px, calc(100vw - 16px));
+}
+.wr {
+  display: grid;
+  gap: 1px;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.wr-zeile {
+  display: grid;
+  grid-template-columns: 0.9em 10.5em 4.2em minmax(0, 1fr);
+  column-gap: 0.55em;
+  align-items: baseline;
+}
+.wr-op {
+  color: var(--bc-stumm, #7a869c);
+  font-weight: 700;
+  text-align: center;
+}
+.wr-name {
+  color: var(--bc-tinte, #eef2f8);
+  white-space: nowrap;
+}
+.wr-wert {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wr-grund {
+  color: var(--bc-leise, #9aa7ba);
+  font-size: 0.9em;
+}
+.wr-summe,
+.wr-ergebnis {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--bc-linie-2, rgba(255, 255, 255, 0.14));
+}
+.wr-summe .wr-name {
+  color: var(--bc-leise, #9aa7ba);
+}
+.wr-faktor .wr-wert {
+  color: var(--bc-gold, #f0c35a);
+}
+.wr-abzug .wr-wert {
+  color: var(--richtung-schlecht, #e0645c);
+}
+.wr-ergebnis .wr-wert {
+  font-size: 1.15em;
+}
+.wr-fuss {
+  margin: 5px 0 0;
+  max-width: 34em;
+  color: var(--bc-stumm, #7a869c);
+  font-size: 0.85em;
+}

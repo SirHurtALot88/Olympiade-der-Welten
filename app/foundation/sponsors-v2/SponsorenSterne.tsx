@@ -111,8 +111,6 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
                 eyebrow="Verteilung"
                 titel="TV-Gelder"
                 symbol={<span className="st-nr">4</span>}
-                wert={C(tvSeite.team.saison)}
-                wertNote={tvSeite.team.korrektur?.gebucht ? "Endstand" : "Stand heute"}
                 testId="st-reiter-tv"
               />
             ) : null}

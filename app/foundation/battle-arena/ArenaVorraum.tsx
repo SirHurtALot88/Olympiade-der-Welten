@@ -645,7 +645,7 @@ function Figur({ zelle, blick, team, verletzt = false }: { zelle: VorstellungZel
           className="p"
           src={zelle.portraitUrl}
           alt=""
-          title="Noch keine PixelLab-Figur: Porträt-Marke wie in der Arena"
+          title="Noch keine Spielfigur: Porträt-Marke wie in der Arena"
           onError={(e) => {
             e.currentTarget.style.display = "none";
           }}
@@ -817,7 +817,7 @@ function SpielerZelle({
           <div className="chips">
             {zelle.mutatorTreffer.map((m) => (
               <span key={m} className="mutchip hit" title="Mutator-Treffer: Formschub in dieser Disziplin (+3,5 auf jedes Attribut je Treffer), kein Score">
-                +{m}
+                +{traitAnzeige(m)}
               </span>
             ))}
           </div>

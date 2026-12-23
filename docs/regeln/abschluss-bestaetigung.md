@@ -8,7 +8,7 @@ auch wirklich durchgeführt.“
 ## Regel
 
 - Sind Klub und Spieler einig, ist der Transfer **noch nicht fest**. Der Mensch bekommt „X hat zugestimmt“ mit kleinem Spielerprofil (Bild, Klasse,
-  Rasse, Alter, OVR, Stärke, PPs, POW/SPE/MEN/SOC in den Profilfarben und das Disziplin-Netz mit acht Ecken; Chris 22.12.: „sollten hier nicht eher pow spe
+  Rasse, Alter, OVR, Stärke, PPs, POW/SPE/MEN/SOC in den Profilfarben und auf derselben Skala wie die Stärke und das Disziplin-Netz mit acht Ecken; Chris 22.12.: „sollten hier nicht eher pow spe
   men soc stehne? + OVR PPs in unserem farbschema und rechts vllt noch mal das kleine netz“. Fremde Spieler nur als Spanne, OVR verdeckt), Ablöse samt Raten, Handgeld, Gehalt, Vertrag bis, Kasse und Kader
   danach und dem Zeitpunkt des Wechsels. **„Akzeptieren“** macht fest, **„Abbrechen“** kostet nichts und hat keine Verstimmung.
 - **Gebucht** wird wie bisher: im offenen Fenster sofort, sonst beim nächsten Fenster.

@@ -52,4 +52,13 @@ describe("Abschluss-Profil", () => {
     }
     for (const { wert } of p.netz) expect(wert!.bis).toBeGreaterThan(wert!.von);
   });
+
+  it("POW/SPE/MEN/SOC stehen auf derselben Skala wie die Staerke", () => {
+    const gs = spielstand() as unknown as { seasonState: Record<string, unknown> };
+    gs.seasonState.staerkeAnker = { gemessenIn: "season-1", median: 40, best: 80, anzahl: 100 };
+    const p = abschlussProfilFuer(gs as never, "M1", "eigener")!;
+    // Alle zwoelf Attribute gleich: Staerke und jeder Bereich muessen dieselbe Zahl zeigen (gestreckt, nicht roh 53).
+    expect(p.staerke!.von).toBeGreaterThan(53);
+    expect(p.achsen.map((a) => a.wert!.von)).toEqual(Array(4).fill(p.staerke!.von));
+  });
 });
