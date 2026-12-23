@@ -2,7 +2,7 @@
  * SPORT UND MENSCHEN (Z01 bis Z28, Abschnitt 9.2). Jede Funktion liefert Kandidaten nur, wenn es etwas zu melden gibt.
  * Fassungen sind fertige Saetze; eingesetzt werden nur Namen und Zahlen. Eine Pointe je Meldung, keine ueber Verletzungen.
  */
-import { endstandSaetze } from "@/lib/zeitung/bausteine-sonder";
+import { andereLigaAbschluss, endstandSaetze } from "@/lib/zeitung/bausteine-sonder";
 import { folge, klub, naehe, naechsterGegner, sortiert, summeJeSpieler, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import type { Klub, Paarung, Rangzeile, Spieler } from "@/lib/zeitung/lage";
 import { mitPunkten, punkte, reihe, satz, spieltagen, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
@@ -12,7 +12,7 @@ import { KABINE, KABINE_OHNE, oeffentlicheWesenszuege, SIEGER_ZITAT, SIEGER_ZITA
 /** Zitat zu einem Spieler, mit Beleg "Name, Klasse, Klub". */
 export function zitatVon(lage: Lage, spieler: Spieler, versatz = 0): NonNullable<Inhalt["zitat"]> {
   const zug = oeffentlicheWesenszuege(spieler).find((t) => SIEGER_ZITAT[t]);
-  // Der Klub, fuer den er in dieser Ausgabe angetreten ist: nach dem Fenster kann er laengst woanders (oder im Ausland) sein.
+  // Der Klub, fuer den er zuletzt angetreten ist: wer inzwischen entlassen oder ins Ausland verkauft ist, hat heute keinen.
   const damals = [...lage.saison.tage].reverse().flatMap((t) => (t.nr <= lage.nr ? t.auftritte.filter((x) => x.spielerId === spieler.id) : []))[0];
   const k = klub(lage, damals?.klubId ?? spieler.klubId);
   return {
@@ -20,7 +20,7 @@ export function zitatVon(lage: Lage, spieler: Spieler, versatz = 0): NonNullable
       zug && !lage.vorher8.texte.some((t) => t.includes(SIEGER_ZITAT[zug]!))
         ? SIEGER_ZITAT[zug]!
         : lage.w("zitat", [...SIEGER_ZITAT_OHNE.slice(versatz), ...SIEGER_ZITAT_OHNE.slice(0, versatz)]),
-    von: satz`${spieler.n}, ${spieler.klasse}, ${k.n}`,
+    von: k ? satz`${spieler.n}, ${spieler.klasse}, ${k.n}` : satz`${spieler.n}, ${spieler.klasse}`,
   };
 }
 
@@ -513,6 +513,7 @@ function z18(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
   const liga = lage.saison.liga === 1 ? 2 : 1;
   const A = a.klub;
   const B = b.klub;
+  const ende = andereLigaAbschluss(lage, andereTabelle, liga);
   return [
     {
       z: "Z18",
@@ -522,9 +523,11 @@ function z18(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
       klubs: [A.id],
       spieler: [],
       baue: () => ({
+        ...(ende ? { titel: ende.titel, text: [ende.text], bild: A.bild } : {
         titel: lage.w("Z18t", [satz`Nebenan ${A.v("führt", "führen")} ${A.nom}.`, satz`${A.Nom} ${A.v("steht", "stehen")} in Liga ${liga} oben.`, satz`In Liga ${liga} ${A.v("gibt", "geben")} ${A.nom} den Ton an.`, satz`Blick in Liga ${liga}: ${A.nom} vorn.`]),
         text: [a.punkte === b.punkte ? satz`Punktgleich dahinter ${B.v("folgt", "folgen")} ${B.nom}, beide mit ${mitPunkten(a.punkte)}.` : satz`${Zahlwort(a.punkte)} Punkte nach ${spieltagen(lage.nr)}, dahinter ${B.v("folgt", "folgen")} ${B.nom} mit ${mitPunkten(b.punkte)}.`],
         bild: A.bild,
+        }),
       }),
     },
   ];

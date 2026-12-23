@@ -21,7 +21,7 @@ type Wahl = { k: Kandidat; platz: Platz; fest?: boolean };
 const PFLICHT: Record<AusgabeArt, Array<[Platz, string]>> = {
   normal: [],
   halbzeit: [["A", "Z16"], ["B", "Z01"], ["C", "Z15"], ["C", "Z30"], ["F", "Z33"], ["G", "Z58"]],
-  saisonende: [["A", "Z16"], ["B", "Z01"], ["C", "Z25"], ["C", "Z10"], ["C", "Z15"], ["E", "Z49"], ["F", "Z59"], ["G", "Z56"]],
+  saisonende: [["A", "Z16"], ["B", "Z01"], ["C", "Z25"], ["C", "Z10"], ["C", "Z15"], ["E", "Z49"], ["F", "Z59"], ["G", "Z56"], ["G", "Z18"]],
 };
 
 export function ausgabeArt(saison: Pick<Saison, "halbzeit" | "letzterSpieltag">, nr: number): AusgabeArt {

@@ -54,6 +54,32 @@ function fensterWechsel(lage: Lage, fenster: "start" | "mitte"): Wechsel[] {
 
 /* ---------- Z16 Meister ---------- */
 
+/** Weg des Klubs bis zu dieser Ausgabe: groesster Sieg und groesste Niederlage nach Tagespunkten, bei Gleichstand die juengere. */
+function wegZahlen(lage: Lage, klubId: string): Array<{ marke: string; wert: Text }> {
+  const spiele = verlauf(lage.saison, klubId, lage.nr);
+  const deutlichste = (ausgang: "s" | "n") =>
+    spiele
+      .filter((d) => d.ausgang === ausgang)
+      .sort((a, b) => Math.abs(b.eigen - b.gegner) - Math.abs(a.eigen - a.gegner) || b.nr - a.nr)[0];
+  const zeileVon = (d: NonNullable<ReturnType<typeof deutlichste>>): Text => satz`${d.eigen}:${d.gegner} gegen ${klub(lage, d.gegnerId).akk} am ${d.nr}. Spieltag`;
+  const sieg = deutlichste("s");
+  const niederlage = deutlichste("n");
+  return [
+    ...(sieg ? [{ marke: "Höchster Sieg", wert: zeileVon(sieg) }] : []),
+    { marke: "Bitterste Niederlage", wert: niederlage ? zeileVon(niederlage) : ["Keine. Die Kabine erwähnt das gelegentlich."] },
+  ];
+}
+
+/** Rang nach jedem Spieltag: hoher Balken = weit oben. */
+function rangLinie(lage: Lage, klubId: string) {
+  return lage.saison.tage
+    .filter((t) => t.nr <= lage.nr)
+    .flatMap((t) => {
+      const z = tabelle(lage.saison, lage.saison.klubs, t.nr).find((x) => x.klub.id === klubId);
+      return z ? [{ marke: String(t.nr), wert: lage.saison.klubs.size + 1 - z.rang, schild: `${z.rang}.`, jetzt: z.rang === 1 }] : [];
+    });
+}
+
 /** Zur Halbzeit der Halbzeitmeister, am Ende der Meister der eigenen Liga. */
 function z16(lage: Lage): Kandidat[] {
   if (lage.art === "normal") return [];
@@ -65,6 +91,7 @@ function z16(lage: Lage): Kandidat[] {
   const oben = lage.saison.tage.filter((t) => t.nr <= lage.nr && tabelle(lage.saison, lage.saison.klubs, t.nr)[0]?.klub.id === M.id).length;
   const beste = ppJeSpieler(lage, 1, lage.nr).filter((e) => e.klubId === M.id);
   const star = beste[0];
+  const drei = beste.slice(0, 3);
   return [
     {
       z: "Z16",
@@ -72,7 +99,7 @@ function z16(lage: Lage): Kandidat[] {
       plaetze: ["A"],
       punkte: 200,
       klubs: [M.id, Z.id],
-      spieler: star ? [star.spieler.id] : [],
+      spieler: drei.map((e) => e.spieler.id),
       baue: () => {
         const titel = ende
           ? lage.w("Z16m", [
@@ -93,9 +120,6 @@ function z16(lage: Lage): Kandidat[] {
             ? satz`Punktgleich mit ${Z.dat}, die Feinwertung entscheidet.`
             : satz`${vorsprung === 1 ? "Ein Punkt" : `${Zahlwort(vorsprung)} Punkte`} Vorsprung auf ${Z.akk}.`;
         const tageSatz = satz`${M.Nom} ${M.v("stand", "standen")} nach ${oben === lage.nr ? "jedem Spieltag" : `${oben === 1 ? "einem" : zahlwort(oben)} von ${spieltagen(lage.nr)}`} oben.`;
-        const starSatz = star
-          ? satz`Die meisten PP im Team holte ${star.spieler.n} mit ${zahl(star.pp)}.`
-          : satz``;
         const pointe = ende
           ? lage.w("Z16pm", [
               "Die Feier dauert bis zum Saisonwechsel. Die Liga bittet darum, die Arena danach wieder abzugeben.",
@@ -112,8 +136,11 @@ function z16(lage: Lage): Kandidat[] {
         return {
           titel,
           unter,
-          text: [tageSatz, satz`${starSatz} ${pointe}`],
+          text: [tageSatz, satz`${pointe}`],
           bild: star?.spieler.bild ?? M.bild,
+          liste: { zeilen: drei.map((e): ListenZeile => ({ name: e.spieler.n, zusatz: [], wert: zahl(e.pp) })), fuss: "" },
+          zahlen: wegZahlen(lage, M.id),
+          funke: rangLinie(lage, M.id),
         };
       },
     },
@@ -541,7 +568,7 @@ function z22(lage: Lage): Kandidat[] {
     .filter((t) => t.nr < lage.nr - 1)
     .flatMap((t) => t.verletzte.map((v) => ({ ...v, nr: t.nr })))
     .filter((v) => dabei.has(v.spielerId) && lage.saison.tage.every((t) => t.nr <= v.nr || t.nr >= lage.nr || !t.auftritte.some((a) => a.spielerId === v.spielerId)))
-    .filter((v) => lage.nr - v.nr >= 2)
+    .filter((v) => lage.nr - v.nr > 3) // mindestens drei verpasste Spieltage
     .sort((a, b) => a.nr - b.nr);
   const v = faelle[0];
   const P = v ? lage.saison.spieler(v.spielerId) : null;
@@ -558,7 +585,7 @@ function z22(lage: Lage): Kandidat[] {
       spieler: [P.id],
       baue: (platz) => ({
         titel: lage.w("Z22t", [satz`${P.n} ist zurück.`, satz`Wieder dabei: ${P.n}.`, satz`${K.Nom} ${K.v("begrüßt", "begrüßen")} ${P.n} zurück.`, satz`Die Pause ist vorbei für ${P.n}.`]),
-        text: [satz`${P.n} stand nach ${pause === 1 ? "einem Spieltag" : `${zahlwort(pause)} Spieltagen`} Pause wieder ${K.bei} im Einsatz.`],
+        text: [satz`${P.n} stand nach ${zahlwort(pause)} Spieltagen Pause wieder ${K.bei} im Einsatz.`],
         ...(platz === "C" ? { bild: P.bild } : {}),
       }),
     },
@@ -780,16 +807,42 @@ function z60(lage: Lage): Kandidat[] {
 }
 
 /** Endstand-Saetze fuer die Tabellen-Meldung am Saisonende: wer geht hoch, wer runter. */
-export function endstandSaetze(lage: Lage): { titel: Text; text: Text } | null {
-  const liga = lage.saison.liga;
-  if (lage.art !== "saisonende" || !liga) return null;
+/** Wer die Liga am Saisonende verlaesst (Liga 1: Absteiger, Liga 2: Aufsteiger); `offen` = die Playoffs sind noch nicht gespielt. */
+function ligaWechsler(lage: Lage, tab: Lage["tabelle"], liga: 1 | 2): { wechsler: Lage["tabelle"]; offen: boolean } {
   const gs = lage.saison.gameState;
   const mitPlayoff = aufstiegPlayoffFuer(gs) === "neu";
   const duelle = mitPlayoff ? playoffErgebnisFuer(gs, gs.season.id) : null;
-  const wechsler = lage.tabelle.filter((z) => {
-    const e = aufAbErgebnis({ liga, rank: z.rang, ligaGroesse: lage.tabelle.length, teamId: z.klub.id, playoff: mitPlayoff ? (duelle ?? []) : null });
+  const wechsler = tab.filter((z) => {
+    const e = aufAbErgebnis({ liga, rank: z.rang, ligaGroesse: tab.length, teamId: z.klub.id, playoff: mitPlayoff ? (duelle ?? []) : null });
     return liga === 1 ? e.abstieg : e.aufstieg;
   });
+  return { wechsler, offen: mitPlayoff && !duelle };
+}
+
+/** Schlussausgabe, Meldung aus der anderen Liga: Meister und wer die Liga wechselt. */
+export function andereLigaAbschluss(lage: Lage, andere: Lage["tabelle"], liga: 1 | 2): { titel: Text; text: Text } | null {
+  const [a, b] = andere;
+  if (lage.art !== "saisonende" || !a || !b) return null;
+  const M = a.klub;
+  const { wechsler, offen } = ligaWechsler(lage, andere, liga);
+  const namen = reihe(wechsler.map((z, i) => (i ? z.klub.nom : z.klub.Nom)));
+  const bewegung = wechsler.length
+    ? satz` ${namen} ${wechsler.length === 1 ? wechsler[0]!.klub.v("steigt", "steigen") : "steigen"} ${liga === 2 ? "auf" : "ab"}.`
+    : satz``;
+  const spitze =
+    a.punkte === b.punkte
+      ? satz`${M.Nom} ${M.v("gewinnt", "gewinnen")} punktgleich nach Feinwertung.`
+      : satz`${M.Nom} ${M.v("hat", "haben")} am Ende ${punkte(a.punkte)}, ${b.klub.nom} ${punkte(b.punkte)}.`;
+  return {
+    titel: satz`${M.Nom} ${M.v("ist", "sind")} Meister der Liga ${liga}.`,
+    text: satz`${spitze}${bewegung}${offen ? " Die Playoffs entscheiden über den Rest." : ""}`,
+  };
+}
+
+export function endstandSaetze(lage: Lage): { titel: Text; text: Text } | null {
+  const liga = lage.saison.liga;
+  if (lage.art !== "saisonende" || !liga) return null;
+  const { wechsler, offen } = ligaWechsler(lage, lage.tabelle, liga === 2 ? 2 : 1);
   const [a, b] = lage.tabelle;
   if (!a || !b) return null;
   const titel: Text =
@@ -798,7 +851,6 @@ export function endstandSaetze(lage: Lage): { titel: Text; text: Text } | null {
         ? satz`${reihe(wechsler.map((z, i) => (i ? z.klub.nom : z.klub.Nom)))} ${wechsler.length === 1 ? wechsler[0]!.klub.v("steigt", "steigen") : "steigen"} ab.`
         : satz`${reihe(wechsler.map((z, i) => (i ? z.klub.nom : z.klub.Nom)))} ${wechsler.length === 1 ? wechsler[0]!.klub.v("steigt", "steigen") : "steigen"} auf.`
       : satz`Der Endstand steht.`;
-  const offen = mitPlayoff && !duelle;
   const gleich = a.punkte === b.punkte;
   const spitze = gleich
     ? satz`${a.klub.Nom} ${a.klub.v("gewinnt", "gewinnen")} punktgleich nach Feinwertung.`

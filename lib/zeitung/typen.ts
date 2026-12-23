@@ -24,6 +24,8 @@ export type Inhalt = {
   knopf?: Knopf;
   liste?: { zeilen: ListenZeile[]; fuss: string };
   funke?: Array<{ marke: string; wert: number; schild: string; jetzt?: boolean }>;
+  /** Nur im Aufmacher der Sonderausgaben: Kennzahlen zum Klub, dazu `liste` (beste Spieler) und `funke` (Rang je Spieltag). */
+  zahlen?: Array<{ marke: string; wert: Text }>;
   tabelle?: TabellenZeile[];
 };
 

@@ -126,6 +126,61 @@ type BlockProps = {
 function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
   const gross = m.platz === "A";
   const kurz = m.platz !== "A" && m.bild && (m.platz === "C" || m.platz === "D" || m.platz === "G");
+  const liste = m.liste ? (
+    <ol className="arb-liste">
+      {m.liste.zeilen.map((z, i) => (
+        <li key={i}>
+          <span className="n">
+            <Schrift text={z.name} ziele={ziele} />
+            {z.zusatz.length ? (
+              <em>
+                {" · "}
+                <Schrift text={z.zusatz} ziele={ziele} />
+              </em>
+            ) : null}
+          </span>
+          <b>{z.wert}</b>
+        </li>
+      ))}
+    </ol>
+  ) : null;
+  const funke = m.funke ? (
+    <div className="arb-funke">
+      {m.funke.map((f) => {
+        const hoechster = Math.max(...m.funke!.map((x) => x.wert));
+        return (
+          <div key={f.marke} className={f.jetzt ? "jetzt" : f.wert < 1 ? "tief" : undefined}>
+            <b>{f.schild}</b>
+            <u style={{ height: `${Math.round((f.wert / hoechster) * 55)}%` }} />
+            {f.marke}
+          </div>
+        );
+      })}
+    </div>
+  ) : null;
+  // Aufmacher der Sonderausgaben: beste Spieler, Sieg und Niederlage, Rang je Spieltag neben dem Bild.
+  const akte = m.zahlen ? (
+    <div className="arb-akte">
+      <div>
+        <h4>Die drei Besten nach PP</h4>
+        {liste}
+      </div>
+      <dl>
+        {m.zahlen.map((z) => (
+          <div key={z.marke}>
+            <dt>{z.marke}</dt>
+            <dd>
+              <Schrift text={z.wert} ziele={ziele} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="voll">
+        <h4>Rang nach jedem Spieltag</h4>
+        {funke}
+      </div>
+    </div>
+  ) : null;
   const inhalt = (
     <>
       <h3>
@@ -136,24 +191,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
           <Schrift text={m.unter} ziele={ziele} />
         </p>
       ) : null}
-      {m.liste ? (
-        <ol className="arb-liste">
-          {m.liste.zeilen.map((z, i) => (
-            <li key={i}>
-              <span className="n">
-                <Schrift text={z.name} ziele={ziele} />
-                {z.zusatz.length ? (
-                  <em>
-                    {" · "}
-                    <Schrift text={z.zusatz} ziele={ziele} />
-                  </em>
-                ) : null}
-              </span>
-              <b>{z.wert}</b>
-            </li>
-          ))}
-        </ol>
-      ) : null}
+      {akte ? null : liste}
     </>
   );
   const text = m.text.map((t, i) => (
@@ -180,6 +218,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
                   </cite>
                 </blockquote>
               ) : null}
+              {akte}
             </div>
           </div>
         </>
@@ -198,20 +237,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
         </>
       )}
       {m.liste?.fuss ? <p className="arb-klein">{m.liste.fuss}</p> : null}
-      {m.funke ? (
-        <div className="arb-funke">
-          {m.funke.map((f) => {
-            const hoechster = Math.max(...m.funke!.map((x) => x.wert));
-            return (
-              <div key={f.marke} className={f.jetzt ? "jetzt" : f.wert < 1 ? "tief" : undefined}>
-                <b>{f.schild}</b>
-                <u style={{ height: `${Math.round((f.wert / hoechster) * 55)}%` }} />
-                {f.marke}
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+      {akte ? null : funke}
       <TabellenBlock m={m} ownTeamId={ownTeamId} ziele={ziele} />
       {knopf}
     </article>
