@@ -66,6 +66,8 @@ export type GameFlowStep = {
   blockers: string[];
   warnings: string[];
   optional?: boolean;
+  /** Offene Arbeit trotz „Anschau"-Kennung: „Weiter" darf den Schritt nicht als gesehen abhaken. */
+  nichtQuittierbar?: boolean;
 };
 
 export type GameFlowState = {
@@ -976,6 +978,9 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
       targetPanel: "foundation-matchday-arena",
       teamId: activeTeamId,
       blockers: hasResults ? [] : ["missing_results"],
+      // Solange Disziplin 2 fehlt, ist das kein Anschau-Schritt, sondern offene Arbeit: ein Druck auf
+      // „Weiter" darf ihn nicht abhaken (sonst sprang der Kopf auf „Saisonstand prüfen", Spieltest 22.12.).
+      nichtQuittierbar: advanceBlockedByMissingD2,
     }),
     step({
       stepId: "open_season_standings",

@@ -19,6 +19,8 @@ import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer, schnittAufEchteSkala, schnittAufSpielSkala } from "@/lib/resolve/attribut-skala";
 import { WACHSTUMS_QUELLEN, haerteWirkung, reinerSchnitt, wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
 import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
+import { wachstumsFormelAktivFuer } from "@/lib/resolve/wachstums-formel";
+import { WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
 import { einsatzQuote } from "@/lib/training/entwicklung-alter";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -128,7 +130,8 @@ export function grundSchnittFuer(gameState: BremsQuelle, playerId: string): numb
 /** Anteil und Tempo der Saison aus der Wachstumskurve; `undefined` ohne Regel oder Grundwerte (dann gilt die neu8-Bremse). */
 export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spieler: BremsSpieler, matchdayId?: string | null): WachstumsZiel | undefined {
   if (!wachstumsBremseAktivFuer(gameState, matchdayId)) return undefined;
-  const grund = grundSchnittFuer(gameState!, spieler.playerId);
+  const nurTempo = wachstumsFormelAktivFuer(gameState!, matchdayId ?? null) ? WACHSTUMS_FORMEL.tempoStaerke : undefined;
+  const grund = grundSchnittFuer(gameState!, spieler.playerId) ?? (nurTempo != null ? 0 : null);
   if (grund == null) return undefined;
   const quote = spieler.quote ?? kaderQuote(gameState!, spieler.playerId);
   return wachstumsZiel({
@@ -142,6 +145,7 @@ export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spi
     haerte: spieler.haerte && trainingsHaerteAktivFuer(gameState, matchdayId) ? haerteWirkung({ ...spieler.haerte, quote }) : undefined,
     skala: attributSkalaFaktorFuer(gameState as never),
     aufSpielSkala: (echt) => schnittAufSpielSkala(gameState as never, echt),
+    nurTempo,
   });
 }
 

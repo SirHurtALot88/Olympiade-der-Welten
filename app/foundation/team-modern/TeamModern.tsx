@@ -87,6 +87,7 @@ import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import "./team-modern.css";
 import "./team-ansichten.css";
 import { verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TeamModernTab = TeamReiterId | "portraits";
 
@@ -264,7 +265,7 @@ export default function TeamModern(props: TeamModernProps) {
   // VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufspreis auf Karten, Kacheln, Liste und Sortierung; es steht der Marktwert.
   const vkWeg = VK_ANZEIGE_WEG;
   const darfVerwalten = Boolean(props.selectedTeamCanManage) && eigenesTeam;
-  const [ansicht, setAnsicht] = useState<"karten" | "liste" | "landkarte">("karten");
+  const [ansicht, setAnsicht] = useSeitenStand<"karten" | "liste" | "landkarte">("team:ansicht", "karten");
   const kartenWahl = useZeilenWahl();
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);

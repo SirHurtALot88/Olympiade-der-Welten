@@ -5,7 +5,7 @@
  */
 import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { getCachedPlayerRatingContractMap, mvsAlsGuete } from "@/lib/foundation/player-rating-contract";
+import { getCachedPlayerRatingContractMap, mvsAlsGuete, mvsBetrag } from "@/lib/foundation/player-rating-contract";
 import { istEinsetzbar } from "@/lib/fatigue/fatigue-injury-service";
 import {
   anzahlGebuchterSpieltage,
@@ -146,7 +146,7 @@ export function kapitaensKandidaten(gameState: GameState, teamId: string): Kapit
         rolleName: KAPITAENS_ROLLEN_NAME[profil.rolle],
         profil,
         summe: profil.summe,
-        fuehrungAlt: fuehrungswertAlt(p, mvsAlsGuete(ratings.get(p.id)?.mvs)),
+        fuehrungAlt: fuehrungswertAlt(p, mvsAlsGuete(mvsBetrag(ratings.get(p.id)))),
         istKapitaen: record?.playerId === p.id,
         istVize: record?.vizePlayerId === p.id,
         verletzt: md ? !istEinsetzbar(gameState, p.id, teamId, md) : false,

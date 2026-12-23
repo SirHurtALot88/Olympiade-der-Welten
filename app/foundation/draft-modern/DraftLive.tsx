@@ -37,6 +37,8 @@ import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
 import { auslassenSperrGrund, betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
+import { apronWarnungAus } from "@/lib/market/apron-warnung";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = DISZIPLINEN_GEORDNET;
@@ -973,6 +975,9 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
                 <div title="Vermarktbarkeit für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und auf der Seite Marketing" data-testid="draft-mein-marketability"><small>Vermarktbarkeit</small><strong className={`t${z.item.marketability.exakt ? "" : " nb"}`}>{z.item.marketability.text}</strong><em>{z.item.marketability.exakt ? "gescoutet" : "Stufe"}</em></div>
               ) : null}
             </div>
+            {mein.apron && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (
+              <ApronHinweis warnung={apronWarnungAus(mein.apron, mein.apron.basis + (z.item.salary ?? 0))} />
+            ) : null}
             <div className="trl">
               {z.item.traitsPositive.map((x) => <span key={x} className="tag g">{traitAnzeige(x)}</span>)}
               {z.item.traitsNegative.map((x) => <span key={x} className="tag w">{traitAnzeige(x)}</span>)}

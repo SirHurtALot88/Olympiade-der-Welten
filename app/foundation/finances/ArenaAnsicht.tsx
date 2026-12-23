@@ -51,6 +51,7 @@ import { FARBE_LABEL, medaillenGeldDerSaison } from "@/lib/medaillen/medaillen-m
 import { gueltigerMedaillenStempel, medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 
 import "./arena-ansicht.css";
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 const zahl = (v: number, st = 2) => v.toLocaleString("de-DE", { minimumFractionDigits: st, maximumFractionDigits: st });
 const ganz = (v: number) => Math.round(v).toLocaleString("de-DE");
@@ -235,9 +236,9 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
             <div className="fin-txt"><b>Diese Saison ({vz(fanSaisonDelta)}):</b> {gruendeText(stand.fanBilanz, 3)}</div>
             {stand.fanBilanzVorsaison ? <div className="fin-txt"><b>Vorsaison:</b> {gruendeText(stand.fanBilanzVorsaison, 3)}</div> : null}
             <div className="fin-rek"><span>Tageskasse bisher</span><b className="bc-t plus">{C(stand.heimspiele.reduce((s, h) => s + h.tickets, 0))}</b></div>
-            <div className="fin-rek"><span>Heimspiele gespielt</span><b className="bc-t">{stand.heimspiele.length} von {heim}</b></div>
+            <div className="fin-rek"><span>Heimspiele gespielt</span><b className="bc-t">{stand.heimspiele.filter((h) => !istPlayoffSpieltagId(h.matchdayId)).length} von {heim}</b></div>
             {letztes ? (
-              <div className="fin-txt"><b>Spieltag {letztes.matchdayIndex}:</b> Steh {pct(letztes.auslastung.steh)}, Sitz {pct(letztes.auslastung.sitz)}, Loge {pct(letztes.auslastung.loge)} · {C(letztes.tickets)}
+              <div className="fin-txt"><b>{istPlayoffSpieltagId(letztes.matchdayId) ? "Playoff" : `Spieltag ${letztes.matchdayIndex}`}:</b> Steh {pct(letztes.auslastung.steh)}, Sitz {pct(letztes.auslastung.sitz)}, Loge {pct(letztes.auslastung.loge)} · {C(letztes.tickets)}
                 {letztes.ereignisse.length > 0 ? <> · Anlass: {letztes.ereignisse.join(", ")}</> : null}</div>
             ) : (
               <div className="fin-txt">Noch kein Heimspiel gebucht. Die Nachfrage folgt der Fanbasis, der Stimmung und dem Anlass des Spiels (Derby, Spitzenspiel, Unwetter …).</div>
