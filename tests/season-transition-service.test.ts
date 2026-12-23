@@ -224,21 +224,17 @@ describe("season transition service", () => {
    * stellt eine andere Frage („ich will jetzt meine Vertraege machen") und beantwortet sie in
    * einem Zug.
    */
-  it("schaltet in einem Zug bis zum offenen Transferfenster durch — und schreibt dabei nur EINMAL", () => {
+  it("schaltet in einem Zug bis zum offenen Transferfenster durch — Station für Station", async () => {
     const sourceSave = save({ completed: true });
-    const { persistence, saveSingleplayerState, gespeichertePhasen } = statefulPersistenceMock(sourceSave);
+    const { persistence, gespeichertePhasen } = statefulPersistenceMock(sourceSave);
 
-    const result = advanceSeasonTransitionToTransferWindow(sourceSave, persistence);
+    const result = await advanceSeasonTransitionToTransferWindow(sourceSave, persistence);
 
     expect(result.applied).toBe(true);
     expect(result.gamePhase).toBe("season_end_management");
-    // PERF: die vier Hops (season_review, season_rewards, player_development,
-    // season_end_management) laufen komplett im Speicher durch — geschrieben wird der Spielstand
-    // erst am Ende, EINMAL, nicht mehr nach jedem einzelnen Hop. Auf der Platte landet direkt die
-    // Endphase, keine der Zwischenphasen ist je sichtbar (siehe `advanceSeasonTransitionToTransferWindow`,
-    // PERF-Kommentar dort, fuer die Zeitmessung, die diesen Umbau ausgeloest hat).
-    expect(gespeichertePhasen()).toEqual(["season_end_management"]);
-    expect(saveSingleplayerState).toHaveBeenCalledTimes(1);
+    // Mit echter Datenbank laufen die Stationen im Speicher und landen in EINEM Schreibvorgang (`allesOderNichts`, geprueft in
+    // tests/saisonwechsel-fenster.test.ts). Die Test-Persistenz kennt die Datenbank nicht und sieht deshalb jede Station.
+    expect(gespeichertePhasen()).toEqual(["season_review", "season_rewards", "player_development", "karriereenden", "season_end_management"]);
   });
 
   /**
@@ -279,7 +275,7 @@ describe("season transition service", () => {
       // Neuer Weg: dieselbe Ausgangslage, einmal gebatcht durchgereicht.
       uuidCounter = 0;
       const batchedRun = statefulPersistenceMock(save({ completed: true }));
-      const batchedResult = advanceSeasonTransitionToTransferWindow(
+      const batchedResult = await advanceSeasonTransitionToTransferWindow(
         batchedRun.persistence.getSaveById("save-1")!,
         batchedRun.persistence,
       );
@@ -307,19 +303,19 @@ describe("season transition service", () => {
     }
   });
 
-  it("bewegt sich nicht mehr, wenn das Fenster schon offen ist", () => {
+  it("bewegt sich nicht mehr, wenn das Fenster schon offen ist", async () => {
     // Ein zweiter Klick darf nicht weiter in Richtung neue Saison rutschen — sonst schoebe
     // das versehentliche Doppeltippen den Spieler an seiner Transferrunde vorbei.
     const sourceSave = save({ completed: true, gamePhase: "season_end_management" });
     const { persistence, saveSingleplayerState } = statefulPersistenceMock(sourceSave);
 
-    const result = advanceSeasonTransitionToTransferWindow(sourceSave, persistence);
+    const result = await advanceSeasonTransitionToTransferWindow(sourceSave, persistence);
 
     expect(result.gamePhase).toBe("season_end_management");
     expect(saveSingleplayerState).not.toHaveBeenCalled();
   });
 
-  it("bricht ab, solange der letzte Spieltag nicht durch ist", () => {
+  it("bricht ab, solange der letzte Spieltag nicht durch ist", async () => {
     // Mitten in der Saison, NICHT am Saisonstart: dort ist das Transferfenster ueber
     // `isEarlySeasonTransferSetup` legitim offen, und die Funktion haette schlicht nichts zu
     // tun. Der interessante Fall ist der andere — Spieltag 2 laeuft noch.
@@ -329,7 +325,7 @@ describe("season transition service", () => {
     const sourceSave = laufend;
     const { persistence, saveSingleplayerState } = statefulPersistenceMock(sourceSave);
 
-    const result = advanceSeasonTransitionToTransferWindow(sourceSave, persistence);
+    const result = await advanceSeasonTransitionToTransferWindow(sourceSave, persistence);
 
     expect(result.applied).toBe(false);
     expect(result.blockingReasons).toContain("last_matchday_not_completed");

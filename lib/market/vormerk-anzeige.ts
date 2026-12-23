@@ -106,7 +106,10 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
   const kasse = team?.cash ?? null;
   const roh = gameState.seasonState;
   const kaufListe = (roh.kaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
-  const verkaufListe = (roh.verkaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
+  // Nur wer noch im Kader steht: aeltere Spielstaende tragen Auftraege fuer laengst Verkaufte.
+  const verkaufListe = (roh.verkaufVormerkungen ?? []).filter(
+    (eintrag) => eintrag.teamId === teamId && gameState.rosters.some((r) => r.id === eintrag.activePlayerId && r.teamId === teamId),
+  );
   const verlaengerungListe = (roh.verlaengerungVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
   const regelAktiv = transferImmerAktiv(gameState);
   if (kaufListe.length + verkaufListe.length + verlaengerungListe.length === 0) return { ...leereVormerkAnzeige(kasse), regelAktiv };

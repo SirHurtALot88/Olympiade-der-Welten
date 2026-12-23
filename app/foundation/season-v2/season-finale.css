@@ -267,3 +267,9 @@
 .nl-vertrag-nachholen .nl-season-finale-step {
   border-color: var(--bc-warn);
 }
+.nl-season-finale-fortschritt {
+  width: 100%;
+  height: calc(0.7 * var(--spu));
+  margin-top: calc(0.3 * var(--spu));
+  accent-color: var(--bc-gold, #e8b64c);
+}

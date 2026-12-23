@@ -6032,6 +6032,8 @@ export type SeasonState = {
    * Verkaeufer im Postfach. Ausgefuehrt wird nur im offenen Fenster (kein Sofort, kein Abschlag). Der Betrag ist im Budget des Kaeufers reserviert.
    */
   angebote?: AngebotVorgangRecord[];
+  /** Fenster zum Saisonwechsel: der Hintergrundlauf ist angestossen und noch nicht gebucht (`lib/season/wechsel-fenster-lauf.ts`). */
+  wechselFensterLauf?: { seasonId: string; anlaeufe: number } | null;
   /**
    * KAUF VORMERKEN (18.12., lib/market/kauf-vormerkung.ts, Stempel `transferMitte`): freie Spieler, die ein Team im Fenster zur Saisonmitte
    * holen will. Der Kauf laeuft erst, wenn dieses Fenster offen ist, zum Preis DIESES Zeitpunkts mit den Standard-Konditionen; geht er dann

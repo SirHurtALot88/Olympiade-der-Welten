@@ -44,7 +44,7 @@ describe("Saisonabschluss: der Knopf darf nicht stumm scheitern", () => {
 
   it("reicht der Router den Fehler an die Seite durch", () => {
     // Der Wert lag im Router bereit und ging nur ans Cockpit — hier ist der zweite Empfaenger.
-    expect(BODY).toContain("workflowError={preSeasonWorkflowError}");
+    expect(BODY).toContain("workflowError={preSeasonWorkflowError ?? props.seasonTransitionError ?? null}");
   });
 
   it("nennt offene Blocker im Klartext statt als Servercode", () => {
