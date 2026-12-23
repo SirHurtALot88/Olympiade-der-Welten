@@ -1828,6 +1828,8 @@ export type FacilityEventRecord = {
   nextLevel: number;
   cost: number;
   timestamp: string;
+  /** Spieltag, in dessen Zeitungsausgabe das Ereignis gehoert (beim Spieltagswechsel gesetzt, `lib/zeitung/archiv.ts`). */
+  matchdayId?: string | null;
   source:
     | "manual_facility_upgrade"
     | "manual_facility_downgrade"
@@ -3103,6 +3105,8 @@ export type ContractEventRecord = {
   /** AI renewal/exit rationale (MS-3.2). */
   decisionReason?: string | null;
   timestamp: string;
+  /** Spieltag, in dessen Zeitungsausgabe das Ereignis gehoert (beim Spieltagswechsel gesetzt, `lib/zeitung/archiv.ts`). */
+  matchdayId?: string | null;
   source:
     | "season_end_contract_tick"
     | "manual_contract_renewal"
@@ -5363,6 +5367,8 @@ export type SeasonState = {
   /** Offene Übernahme-Angebote aus ausgelaufenen Leihverträgen (siehe `SponsorUebernahmeAngebot`). */
   sponsorUebernahmeAngeboteByTeamId?: Record<string, SponsorUebernahmeAngebot[]>;
   facilityEvents?: FacilityEventRecord[];
+  /** Arenabote (23.12., `lib/zeitung/archiv.ts`): eingefrorene Ausgaben der laufenden Saison. Reine Anzeige, faehrt nicht zum Browser. */
+  zeitungsArchiv?: import("@/lib/zeitung/typen").ZeitungsArchivEintrag[];
   teamSeasonObjectives?: TeamSeasonObjectiveRecord[];
   boardConfidence?: Record<string, TeamBoardConfidenceRecord>;
   /** Finanzkonzept V2: Umschichten, Ruecklage anzapfen, "Alles auf eine Karte" je Team (siehe `VorstandBudgetZustand`). */

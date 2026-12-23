@@ -589,6 +589,14 @@ function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild:
   };
 }
 
+/**
+ * „Negativer Fit ausgeblendet“ ist der Standard des Bretts, gilt aber nicht für die Merkliste: wer jemanden selbst auswählt,
+ * findet ihn dort wieder (Chris 23.12.; sonst sagte der Knopf in der Mappe 6 Favoriten und das Brett zeigte 5).
+ */
+export function brettFitPasst(item: Parameters<typeof istFitSichtbar>[0], nurWunsch: boolean, negativeZeigen: boolean): boolean {
+  return nurWunsch || istFitSichtbar(item, negativeZeigen);
+}
+
 function ScoutNoteZelle({ eintrag }: { eintrag: DraftScoutNote | undefined }) {
   const note = eintrag?.note;
   return (
@@ -667,7 +675,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       if (nurLeistbar && mein && draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht)) return false;
       if (nurWunsch && !k.wunsch.has(z.item.playerId)) return false;
       if (nurScouting && z.sicht.stufe < 1) return false;
-      if (!istFitSichtbar(z.item, fitNegativ)) return false;
+      if (!brettFitPasst(z.item, nurWunsch, fitNegativ)) return false;
       if (!erfuelltFitSchwelle(z.item, fitMin)) return false;
       for (const [x, min] of Object.entries(achsenMin) as [MarktAchse, number][]) {
         if (!erfuelltAchsenMinimum(z.sicht, x, min)) return false;

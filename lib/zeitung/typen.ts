@@ -11,8 +11,10 @@ export type Text = Stueck[];
 export type Platz = "A" | "B" | "C" | "D" | "E" | "F" | "G";
 
 export type Bild = { art: "spieler" | "klub"; id: string; src: string | null; initialen: string };
-export type TabellenZeile = { rang: number; klubId: string; name: string; punkte: number; mensch: boolean } | null;
-export type ListenZeile = { name: Text; zusatz: Text; wert: string };
+/** Zeile der Tabelle; `kopf` = Zwischenueberschrift (Liga), `null` = ausgelassene Plaetze, `sprung` = Plaetze hoch (+) oder runter. */
+export type TabellenZeile = { rang: number; klubId: string; name: string; punkte: number; sprung: number } | { kopf: string } | null;
+/** `bild`: Mini-Portraet, wenn die Zeile einen Spieler nennt (setzt `mitPortraets`). */
+export type ListenZeile = { name: Text; zusatz: Text; wert: string; bild?: Bild };
 export type Knopf = { art: "merken"; spielerId: string; text: string; fertig: string } | { art: "scouting"; text: string };
 
 export type Inhalt = {
@@ -27,11 +29,16 @@ export type Inhalt = {
   /** Nur im Aufmacher der Sonderausgaben: Kennzahlen zum Klub, dazu `liste` (beste Spieler) und `funke` (Rang je Spieltag). */
   zahlen?: Array<{ marke: string; wert: Text }>;
   tabelle?: TabellenZeile[];
+  /** Kasten unter der Tabelle („Aus Liga 2“). */
+  kasten?: { titel: string; text: Text; bild?: Bild };
 };
 
 export type Meldung = Inhalt & { z: string; platz: Platz; rubrik: string; klubs: string[]; spieler: string[] };
 
 export type AusgabeArt = "normal" | "halbzeit" | "saisonende";
+
+/** Eine eingefrorene Ausgabe im Spielstand (`seasonState.zeitungsArchiv`): so bleibt sie, wie sie erschienen ist. */
+export type ZeitungsArchivEintrag = { seasonId: string; nr: number; meldungen: Meldung[] };
 
 export type Ausgabe = {
   art: AusgabeArt;
@@ -41,6 +48,8 @@ export type Ausgabe = {
   saison: number;
   spieltag: number;
   liga: number | null;
+  /** Menschen in beiden Ligen: beide stehen gleichberechtigt in der Zeitung. */
+  beide: boolean;
   /** Gewertete Spieltage der Saison, fuer die es eine Ausgabe gibt (aufsteigend). */
   verfuegbar: number[];
   meldungen: Meldung[];
