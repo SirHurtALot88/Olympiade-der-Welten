@@ -74,7 +74,7 @@ Jede Regel hat ihren Stempel und Rückweg-Schalter; beide stehen mit dem vollen 
 - **Kein harter Gehaltsdeckel.** **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei; die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht).
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
-- **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **kein vorzeitiges Verlängern, keine Rollen-Etiketten**. KI entscheidet bis Saisonmitte (`vertrags-mitte.md`).
+- **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **keine Rollen-Etiketten**. Vorzeitig verlängern geht bei jeder Restlaufzeit (23.12., `frueh-verlaengern.md`). KI entscheidet bis Saisonmitte (`vertrags-mitte.md`).
 - **Gehaltsanzeige:** groß je Saison, klein je Spieltag. Einheit C. Kaderstärke: die besten 6. Messläufe: 32 KI-Teams von Anfang an.
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.
@@ -147,6 +147,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
 | Start-Ziele: Vorstand, Sponsor, Scouting vor dem Draft (`OLY_START_ZIELE`, nur neue Spiele) | `docs/regeln/start-ziele.md` | Spielstart, Vorstandsziele, Sponsorziele vor dem Draft |
 | Ereignis-Briefe (Welt sperrt „Weiter“) | `docs/regeln/ereignisse.md` | Ereignisse, Postfach |
+| Arenabote: eine Zeitung für alle, eingefrorene Ausgaben, Gesichter | `docs/regeln/zeitung.md` | jede Änderung an der Zeitung |
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |

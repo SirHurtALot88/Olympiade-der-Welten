@@ -3,6 +3,7 @@ import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
+import { zeitungBeimSpieltagswechsel } from "@/lib/zeitung/archiv";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreVertragsMitteAbgabenAus } from "@/lib/contracts/vertrags-mitte";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
@@ -33,6 +34,7 @@ import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-s
 import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
 import { bauKiArenaBeiSpieltagsabschluss } from "@/lib/arena/arena-ki";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
+import { fuehreKiFruehVerlaengerungenAus } from "@/lib/contracts/ki-frueh-verlaengerung";
 import { reevaluateAiTrainingModesForMatchday } from "@/lib/ai/ai-training-mode-reevaluation-service";
 import { ueberlastungsAbzuegeFuerSpieltag } from "@/lib/training/spieltag-training";
 import { assessPlayerMorale, buildMoraleLookupIndex } from "@/lib/morale/player-morale-service";
@@ -511,7 +513,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // sorgt dafür, dass spätere Verkäufe/Roster-Änderungen die Werte der übrigen Spieler nicht mehr
   // verschieben.
   const gameStateMitMerkliste = lerneAmMarktBeimAbschluss(berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr), spieltagNr);
-  const finalGameState: GameState = prepared.nextMatchdayId
+  const gewerteterStand: GameState = prepared.nextMatchdayId
     ? gameStateMitMerkliste
     : {
         ...gameStateMitMerkliste,
@@ -521,6 +523,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
         },
       };
 
+  // ARENABOTE (23.12., lib/zeitung/archiv.ts): die Ausgabe des abgeschlossenen Spieltags wird eingefroren (Stand, den die Leser nach dem
+  // Spieltag gesehen haben), Vertrags- und Bau-Ereignisse bekommen ihren Spieltag. Reine Anzeige.
+  const finalGameState = zeitungBeimSpieltagswechsel(save.gameState, gewerteterStand, { saveId: save.saveId, matchdayId: prepared.currentMatchdayId });
   persistence.saveSingleplayerState(save.saveId, finalGameState);
 
   // HIER WIRD NUR DER SPIELTAG GESCHRIEBEN — die KI-Aufstellungen fuer den neuen
@@ -601,6 +606,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
       fuehreKiVerlaengerungenInSaisonAus({ saveId: save.saveId, persistence });
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
+    // VORZEITIG (Chris 23.12., Stempel `fruehVerlaengern`): Stars und Talente mit Restvertrag. Eigener Schritt, damit ein Fehler den anderen nicht mitnimmt.
+    try {
+      fuehreKiFruehVerlaengerungenAus({ saveId: save.saveId, persistence });
+    } catch {
+      // Wie oben.
     }
     // KI-NOTKADER (22.12., Stempel `kiNotkader`): ein KI-Team unter dem Pflichtkader (11) wird vor dem Spieltag mit Vereinslosen aufgefuellt, auch ausserhalb des Fensters.
     // Ohne Stempel `neu` ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.

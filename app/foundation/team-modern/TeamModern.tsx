@@ -16,6 +16,7 @@ import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansichten";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
+import { fruehStatus } from "@/lib/contracts/frueh-verlaengern";
 import { istVerlaengernInSaisonOffen, verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { transferImmerAktiv, vertragsFensterLiegtVoraus } from "@/lib/market/vormerk-regel";
@@ -529,6 +530,7 @@ export default function TeamModern(props: TeamModernProps) {
     const holo = isHoloPlayerStarTier(s.tier);
     const tierText = describePlayerStarTier(s.ovrRang);
     const verl = verlaengernStatus({
+      frueh: fruehStatus(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === player.id)),
       sperrText: verlaengernSperrText(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === player.id)),
       restSaisons: entry.contractLength,
       vertragBis: vertragsEndSaisonFuerSpieler(props.gameState, player.id, selectedTeam.teamId),
@@ -1105,6 +1107,7 @@ export default function TeamModern(props: TeamModernProps) {
             kasse={props.seasonStandRows?.find((r) => r.teamId === selectedTeam.teamId)?.cash ?? selectedTeam.cash ?? null}
             statusVerlaengern={(z) =>
               verlaengernStatus({
+                frueh: fruehStatus(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === z.playerId)),
                 sperrText: verlaengernSperrText(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === z.playerId)),
                 restSaisons: z.rest,
                 vertragBis: z.vertragBis,
