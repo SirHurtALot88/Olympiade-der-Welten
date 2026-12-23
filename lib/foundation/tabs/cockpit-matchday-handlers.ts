@@ -1,4 +1,5 @@
 import { leseAntwortAlsJson } from "@/lib/foundation/antwort-als-json";
+import { abschlussWarteText, type AbschlussSchritt } from "@/lib/season/abschluss-fortschritt";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { FoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
@@ -396,6 +397,29 @@ export function createCockpitMatchdayApplyHandlers(
     }
   }
 
+  /** Zeigt, woran der Server rechnet, solange der Abschluss läuft. Gibt die Funktion zum Aufhören zurück. */
+  function zeigeAbschlussFortschritt() {
+    const beginn = Date.now();
+    let vorbei = false;
+    const takt = window.setInterval(() => {
+      void fetch(`/api/season/advance-matchday?saveId=${encodeURIComponent(activeSaveId)}`, { cache: "no-store" })
+        .then((antwort) => (antwort.ok ? antwort.json() : null))
+        .then((daten: { lauf: { schritt: AbschlussSchritt | null } | null } | null) => {
+          if (vorbei || !daten?.lauf) return;
+          setFoundationActionFeedback({
+            tone: "info",
+            title: "Spieltag wird abgeschlossen …",
+            detail: abschlussWarteText(daten.lauf.schritt, Math.round((Date.now() - beginn) / 1000)),
+          });
+        })
+        .catch(() => undefined);
+    }, 2_000);
+    return () => {
+      vorbei = true;
+      window.clearInterval(takt);
+    };
+  }
+
   async function runCockpitMatchdayAdvance(execute: boolean) {
     if (readMetaSource === "prisma") {
       showReadOnlyNotice();
@@ -403,6 +427,7 @@ export function createCockpitMatchdayApplyHandlers(
     }
 
     setCockpitBusyKey(execute ? "matchday-advance" : "matchday-advance-dry-run");
+    const hoereAuf = execute ? zeigeAbschlussFortschritt() : null;
     try {
       const response = await fetch("/api/season/advance-matchday", {
         method: "POST",
@@ -419,6 +444,7 @@ export function createCockpitMatchdayApplyHandlers(
         ),
       });
       const payload = (await leseAntwortAlsJson(response)) as FoundationApplySummary;
+      hoereAuf?.();
       setMatchdayAdvanceFeed(payload);
       if (execute && response.ok && payload.applied) {
         invalidateMatchdayArenaSessionCache({
@@ -442,6 +468,7 @@ export function createCockpitMatchdayApplyHandlers(
       }
       return payload;
     } finally {
+      hoereAuf?.();
       setCockpitBusyKey(null);
     }
   }

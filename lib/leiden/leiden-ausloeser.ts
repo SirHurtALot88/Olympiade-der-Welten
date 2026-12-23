@@ -46,6 +46,7 @@ const ART_LEIDEN: Record<VerletzungsArt, readonly LeidenId[]> = {
   gesicht: ["angststoerung", "depression"],
   folterfolge: ["ptbs"],
   magen: ["kreislaufschwaeche"],
+  fuss: ["chronische-schmerzen", "gleichgewicht"],
 };
 
 /** Chancen je Spieltag VOR Veranlagung und Bremse. `wahl` (0..1) sucht bei mehreren möglichen Folgen eine aus. */

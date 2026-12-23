@@ -41,7 +41,7 @@ import { KartenfarbenLeiste, GehaltsBudgetBlock, NachPickZeile } from "./DraftMe
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
 import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
-import { auslassenSperrGrund, betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
+import { auslassenSperrGrund, betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, MASKOTTCHEN_ERKLAERUNG, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { apronWarnungAus } from "@/lib/market/apron-warnung";
@@ -319,7 +319,7 @@ function FavKarte({
       className={`fk e${rang}${zustand ? ` ${zustand}` : ""}${konflikt ? " konf" : ""}${aktiv ? " an" : ""}`}
       data-st={zustand === "pick" && pickNr ? pickNr : undefined}
       onClick={onClick}
-      title={aktiv ? "Ausgewählt · nochmal klicken öffnet das Profil" : "Klick wählt aus"}
+      title={aktiv ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · nochmal klicken öffnet das Profil` : "Klick wählt aus"}
       aria-pressed={aktiv ? true : undefined}
       data-testid="draft-top3-karte"
       data-player-id={playerId}
@@ -327,7 +327,7 @@ function FavKarte({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {bild ? <img className="bg" src={bild} alt="" /> : null}
       <span className="rk t">{rang}.</span>
-      {aktiv && zustand !== "pick" ? <span className="tag go fk-schild">ausgewählt</span> : null}
+      {aktiv && zustand !== "pick" ? <span className="tag go fk-schild">{k.wahlIstVorschlag ? "Vorschlag" : "ausgewählt"}</span> : null}
       {zustand === "pick" ? null : <span className="hv">{aktiv ? "nochmal klicken · Profil" : "Klick wählt aus"}</span>}
       {grund && !(aktiv && zustand !== "pick") ? (
         <span className={`tag gd ${GRUND_TAG[grund.art] ?? ""}`}>
@@ -509,7 +509,7 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
                 <span className="lg"><Wappen url={k.wappen(z.teamId)} kuerzel={k.teamKuerzel(z.teamId)} /></span>
                 <span className="tx">
                   <b>{ich ? `Du · ${k.teamName(z.teamId)}` : `${sitzName(z.ownerId)} · ${k.teamName(z.teamId)}`}</b>
-                  <small>{ich ? (vorgemerkt ? <>ausgewählt: <u>{vorgemerkt}</u></> : "noch nichts ausgewählt") : "pickt selbst · der Draft wartet"}</small>
+                  <small>{ich ? (vorgemerkt ? <>{k.wahlIstVorschlag ? "Vorschlag" : "ausgewählt"}: <u>{vorgemerkt}</u></> : "noch nichts ausgewählt") : "pickt selbst · der Draft wartet"}</small>
                 </span>
                 <span className="tag">Mensch</span>
               </div>
@@ -541,7 +541,7 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
                   const bild = k.portrait(id);
                   const gewaehlt = k.wahl === id;
                   // eslint-disable-next-line @next/next/no-img-element
-                  return bild ? <img key={id} className={`${k.wunsch.has(id) || gewaehlt ? "k" : ""}${gewaehlt ? " an" : ""}`} src={bild} title={`${spielerName(k, id)} · ${gewaehlt ? "ausgewählt, nochmal klicken öffnet das Profil" : "Klick wählt aus"}`} alt="" data-testid="draft-danach-portrait" data-player-id={id} onClick={(e) => { e.stopPropagation(); k.klick(id); }} /> : null;
+                  return bild ? <img key={id} className={`${k.wunsch.has(id) || gewaehlt ? "k" : ""}${gewaehlt ? " an" : ""}`} src={bild} title={`${spielerName(k, id)} · ${gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "ausgewählt"}, nochmal klicken öffnet das Profil` : "Klick wählt aus"}`} alt="" data-testid="draft-danach-portrait" data-player-id={id} onClick={(e) => { e.stopPropagation(); k.klick(id); }} /> : null;
                 })}
               </span>
             </button>
@@ -570,6 +570,7 @@ export function LiveTicker({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | nul
             <Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} />
             <b className="drf-pl" role="link" title="Vergeben · Klick öffnet das Profil" onClick={() => { if (e.playerId) k.profil(e.playerId); }}>{e.playerId ? spielerName(k, e.playerId) : "—"}</b>
             <small>{k.teamKuerzel(e.teamId)}</small>
+            {e.quelle === "sonderregel" ? <small title={MASKOTTCHEN_ERKLAERUNG}>Maskottchen von P-S</small> : null}
             {e.top3 && e.playerId && e.top3.indexOf(e.playerId) > 0 ? <small title="Die KI wählt unter ihren Top 3 (gewichtet nach Bewertungsabstand)">nahm Platz {e.top3.indexOf(e.playerId) + 1}</small> : null}
             <em className="t">{de(e.abloese ?? 0)}</em>
           </span>
@@ -849,7 +850,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
               <div key={e.nr} className={`mz pz${e.teamId === mein?.teamId ? " an" : ""}`} onClick={() => { if (e.playerId) k.profil(e.playerId); }} title="Vergeben · Klick öffnet das Profil" data-testid="draft-pick-zeile">
                 <b className="t" style={{ color: "var(--stumm)" }}>{rundePick(e, a.anzeigeVersatz)}</b>
                 <span className="lg"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></span>
-                <span className="nm"><b>{k.teamName(e.teamId)}</b><small>{pickHerkunft(e)}</small></span>
+                <span className="nm"><b>{k.teamName(e.teamId)}</b><small title={e.quelle === "sonderregel" ? MASKOTTCHEN_ERKLAERUNG : undefined}>{pickHerkunft(e)}</small></span>
                 <OptimizedMediaImage className="por" src={bild} alt={e.playerId ? spielerName(k, e.playerId) : ""} loading="lazy" />
                 <span className="nm"><b>{e.playerId ? spielerName(k, e.playerId) : "—"}</b><small>{e.playerId ? <><KlassenFarbTag className={z?.item.className ?? info?.className} /> · {z?.item.race ?? info?.race ?? ""}</> : ""}</small></span>
                 <span className="ax t">
@@ -972,7 +973,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           const wunsch = k.wunsch.has(it.playerId);
           const gewaehlt = k.wahl === it.playerId;
           return (
-            <div key={it.playerId} className={`mz${gewaehlt ? " an" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? "Ausgewählt · nochmal klicken oder Enter öffnet das Profil" : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
+            <div key={it.playerId} className={`mz${gewaehlt ? " an" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · nochmal klicken oder Enter öffnet das Profil` : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
               <button type="button" className={`st${wunsch ? " an" : ""}`} title="Merkliste" aria-pressed={wunsch} onClick={(e) => { e.stopPropagation(); k.toggleWunsch(it); }}>{wunsch ? "★" : "☆"}</button>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="draft-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
@@ -1122,7 +1123,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
           {/* Chris 07.12.: das ECHTE Profilbild groß, die Pixel-Figur nur klein daneben; ohne Portrait bleibt die Figur groß. */}
           {bild ? <img className="por" src={bild} alt="" data-testid="draft-buehne-portrait" /> : null}
           {figur ? <img className={bild ? "fig klein" : "fig"} src={figur} alt="" /> : null}
-          <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={z.item.className} /> · {z.item.race}</em><h3>{z.item.name}</h3></div>
+          <div className="txt"><em>{k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · <KlassenFarbTag className={z.item.className} /> · {z.item.race}</em><h3>{z.item.name}</h3></div>
         </div>
       ) : (
         <div className="pk"><h2>Mein Draft</h2></div>
@@ -1179,7 +1180,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
                       : verschleiert
                         ? `${z.item.name} picken …`
                         : `${z.item.name} picken · ${betragC(preis)}`
-                    : `Ausgewählt · ${mein.picksBisZug != null && mein.picksBisZug > 0 ? `du bist in ${mein.picksBisZug} Picks dran` : "du bist nicht dran"}`}
+                    : `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · ${mein.picksBisZug != null && mein.picksBisZug > 0 ? `du bist in ${mein.picksBisZug} Picks dran` : "du bist nicht dran"}`}
               </button>
               <button type="button" className="knopf" title="Merkliste" onClick={() => k.toggleWunsch(z.item)}>{k.wunsch.has(z.item.playerId) ? "★" : "☆"}</button>
             </div>

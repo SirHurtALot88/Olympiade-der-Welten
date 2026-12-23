@@ -48,7 +48,8 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     franky: defaultDelegationStufeForOwner(FRANKY_OWNER_ID),
     ramona: defaultDelegationStufeForOwner(RAMONA_OWNER_ID),
   });
-  const [offen, setOffen] = useState<MenschWer>("chris");
+  // Zu Beginn zugeklappt: rechts braucht der Klub-Steckbrief den Platz (23.12.).
+  const [offen, setOffen] = useState<MenschWer | null>(null);
   const [vorschau, setVorschau] = useState<NewGameSetupPreview | null>(null);
   /** Schluessel der Eingabe, zu der `vorschau` gehoert. */
   const [vorschauSchluessel, setVorschauSchluessel] = useState<string | null>(null);
@@ -98,13 +99,17 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     [nutzlast],
   );
 
-  /** Stille Vorschau: holt Klubs, Startkassen und Regelstand fuer den gewaehlten Modus, ohne die Pruefung zu "bestehen". */
-  const modusSchluessel = modus;
-  const letzterModusSchluessel = useRef<string | null>(null);
+  /**
+   * Stille Vorschau: holt Klubs, Startkassen und Regelstand, ohne die Pruefung zu "bestehen". Neu bei Modus und Liga-Verteilung,
+   * denn das Rangziel des Vorstands (Steckbrief) haengt an der Liga. Die Klubwahl selbst aendert nichts an diesen Angaben.
+   */
+  const zielSchluessel = JSON.stringify([modus, ligaOverride]);
+  const [vorschauZielSchluessel, setVorschauZielSchluessel] = useState<string | null>(null);
+  const letzterZielSchluessel = useRef<string | null>(null);
   useEffect(() => {
     if (!opts.laden) return;
-    if (letzterModusSchluessel.current === modusSchluessel) return;
-    letzterModusSchluessel.current = modusSchluessel;
+    if (letzterZielSchluessel.current === zielSchluessel) return;
+    letzterZielSchluessel.current = zielSchluessel;
     const nr = ++laufNr.current;
     void (async () => {
       try {
@@ -112,17 +117,17 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
         if (nr !== laufNr.current) return;
         if (antwort.preview) {
           setVorschau(antwort.preview);
+          setVorschauZielSchluessel(zielSchluessel);
           setVorschauSchluessel(null);
-          if (modus === "battle") setLigaOverride(null);
           setBasisGeladen(true);
         }
       } catch {
         if (nr === laufNr.current) setFehler("Die Klubliste konnte nicht geladen werden.");
       }
     })();
-    // Absicht: nur bei Wechsel des Modus (Startkasse haengt am Modus) neu lesen, nicht bei jeder Klubwahl.
+    // Absicht: nur bei Wechsel von Modus oder Liga-Verteilung neu lesen, nicht bei jeder Klubwahl.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modusSchluessel, opts.laden]);
+  }, [zielSchluessel, opts.laden]);
 
   const verwirfPruefung = useCallback(() => {
     setExplizitGeprueft(false);
@@ -198,6 +203,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
         return null;
       }
       setVorschau(antwort.preview);
+      setVorschauZielSchluessel(zielSchluessel);
       setVorschauSchluessel(schluessel);
       setExplizitGeprueft(true);
       return antwort.preview;
@@ -253,6 +259,8 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     stufe,
     offen,
     vorschau,
+    /** Die gezeigte Vorschau gehoert noch zu einem anderen Modus oder einer anderen Liga-Verteilung. */
+    vorschauVeraltet: vorschau != null && vorschauZielSchluessel !== zielSchluessel,
     busy,
     fehler,
     hinweis,

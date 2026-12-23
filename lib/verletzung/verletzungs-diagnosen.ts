@@ -11,6 +11,7 @@
 import type { LeidenId } from "@/lib/leiden/leiden-icons";
 import type { VerletzungsArt } from "@/lib/verletzung/verletzungs-arten";
 import type { VerletzungsSchwere } from "@/lib/verletzung/verletzungs-tabelle";
+import type { Ausloeser } from "@/lib/verletzung/verletzungs-vorfaelle";
 
 export type Diagnose = {
   name: string;
@@ -23,6 +24,10 @@ export type Diagnose = {
   chronisch?: true;
   /** Kann eines dieser Leiden auslösen. Ohne Wirkung. */
   leiden?: readonly LeidenId[];
+  /** Disziplinen, für die der Name vorgesehen ist, aber noch nicht gezogen werden darf (der Moment fehlt im Spiel), mit Grund. */
+  gesperrt?: Readonly<Record<string, string>>;
+  /** Auslöser, wenn die Vorfall-Liste (`verletzungs-vorfaelle.ts`) für die Disziplin keinen nennt. */
+  ausloeser?: Ausloeser;
 };
 
 type Extra = Omit<Diagnose, "name" | "von" | "bis">;
@@ -235,6 +240,77 @@ export const DIAGNOSEN: Record<VerletzungsArt, Record<VerletzungsSchwere, readon
       d("Vergiftung mit Leberschaden", 9, 14, { leiden: ["kreislaufschwaeche"] }),
     ],
   },
+  fuss: {
+    leicht: [d("Umgeknickter Knöchel", 1, 1), d("Geprellter Knöchel", 1, 1), d("Geprellter Zeh", 1, 1), d("Prellung am Fußrücken", 1, 1)],
+    mittel: [
+      d("Bänderdehnung im Sprunggelenk", 2, 3, { chronisch: true }),
+      d("Verstauchtes Sprunggelenk", 2, 2),
+      d("Angebrochener Zeh", 2, 3),
+      d("Gereizte Achillessehne", 2, 3, { chronisch: true }),
+      d("Durchstochener Fuß", 2, 3, { nur: ["tdm"], gesperrt: { "mini-dm": "Stachelfeld noch nicht gebaut" }, ausloeser: "falle" }),
+      d("Gequetschter Fuß", 2, 3, { nur: ["gewichtheben", "battlefield"] }),
+    ],
+    schwer: [
+      d("Bänderriss im Sprunggelenk", 4, 7, { chronisch: true }),
+      d("Schienbeinbruch", 6, 8, { leiden: ["chronische-schmerzen"] }),
+      d("Mittelfußbruch", 4, 8),
+      d("Riss des Syndesmosebands", 5, 8, { chronisch: true }),
+    ],
+    sehr_schwer: [
+      d("Knöchelbruch", 9, 14, { chronisch: true, leiden: ["chronische-schmerzen"] }),
+      d("Gebrochenes Fersenbein", 9, 13, { leiden: ["chronische-schmerzen"] }),
+      d("Zertrümmertes Sprunggelenk", 10, 16, { chronisch: true, leiden: ["grobmotorik", "chronische-schmerzen"] }),
+      d("Offener Schienbeinbruch", 12, 16, { leiden: ["ptbs", "chronische-schmerzen"] }),
+    ],
+  },
+};
+
+const HAI = { football: "Graben und Hai noch nicht gebaut" } as const;
+
+/** Neu dazugekommene Namen in bestehenden Körperteilen. `nur` = hier darf der Name gezogen werden (leer = noch nirgends). */
+export const ZUSATZ_DIAGNOSEN: Partial<Record<VerletzungsArt, Partial<Record<VerletzungsSchwere, readonly Diagnose[]>>>> = {
+  knieband: {
+    leicht: [{ name: "Bissspuren am Hintern", von: 1, bis: 1, nur: [], gesperrt: HAI, ausloeser: "umfeld" }],
+    mittel: [{ name: "Haibiss in die Wade", von: 2, bis: 3, nur: [], gesperrt: HAI, ausloeser: "umfeld" }],
+    sehr_schwer: [{ name: "Vom Hai zerfetztes Bein", von: 10, bis: 16, nur: [], gesperrt: HAI, ausloeser: "umfeld", leiden: ["ptbs", "grobmotorik"] }],
+  },
+  schulter: {
+    schwer: [{ name: "Tiefer Haibiss am Arm", von: 5, bis: 8, nur: [], gesperrt: HAI, ausloeser: "umfeld", leiden: ["angststoerung"] }],
+  },
+  muskelriss: {
+    sehr_schwer: [
+      {
+        name: "Schwere Verbrennungen an den Beinen",
+        von: 9,
+        bis: 14,
+        nur: [],
+        gesperrt: { "time-trial": "Lava gibt es nur im Höllenschlund; erst ziehen, wenn die Verletzung am Lava-Sturz hängt" },
+        ausloeser: "gegner",
+        leiden: ["chronische-schmerzen", "ptbs"],
+      },
+    ],
+  },
+  rippen_organe: {
+    leicht: [{ name: "Angesengte Haut", von: 1, bis: 1, nur: [], gesperrt: { "mini-dm": "Flammendüse noch nicht gebaut" }, ausloeser: "falle" }],
+    schwer: [{ name: "Verbrühungen durch heißes Pech", von: 4, bis: 7, nur: [], gesperrt: { battlefield: "Pechfass noch nicht gebaut" }, ausloeser: "gegner" }],
+  },
+  handsehne: {
+    leicht: [
+      { name: "Verbrannte Handflächen vom Seil", von: 1, bis: 1, nur: ["climbing"], gesperrt: { gewichtheben: "Tauziehen noch nicht gebaut" }, ausloeser: "mitspieler" },
+      { name: "Zerkratzte Arme und Beine", von: 1, bis: 1, nur: [], gesperrt: { "takeshis-castle": "Dornenhecke steht nur im langen Kurs" }, ausloeser: "falle" },
+    ],
+    mittel: [{ name: "Brandwunden", von: 2, bis: 3, nur: [], gesperrt: { "mini-dm": "Flammendüse noch nicht gebaut", fechten: "Fackel an der Planke noch nicht gebaut" }, ausloeser: "falle" }],
+  },
+  kopf: {
+    leicht: [{ name: "Klingeln im Ohr", von: 1, bis: 1, nur: [], gesperrt: { "speed-schach": "der Ablenker mit Trommel ist noch nicht gebaut" }, ausloeser: "gegner" }],
+  },
+  magen: {
+    leicht: [
+      { name: "Vom Essen gebissen", von: 1, bis: 1, nur: [], gesperrt: { wettessen: "lebendes Essen noch nicht gebaut" }, ausloeser: "umfeld" },
+      { name: "Gabelstich im Handrücken", von: 1, bis: 1, nur: [], gesperrt: { wettessen: "Klauen noch nicht gebaut" }, ausloeser: "gegner" },
+    ],
+    schwer: [{ name: "Verätzter Rachen", von: 4, bis: 6, nur: [], gesperrt: { wettessen: "der scharfe Gang noch nicht gebaut" }, ausloeser: "eigener_fehler" }],
+  },
 };
 
 const GEIST = ["speed-schach", "i-spy", "showcase"] as const;
@@ -273,6 +349,6 @@ export function zieheAusdauerDiagnose(disziplinId: string | null | undefined, u:
 
 /** Der Listeneintrag zu einem gespeicherten Namen (für spätere Schritte: chronisch, Leiden). */
 export function diagnoseMitName(name: string): Diagnose | null {
-  const alle = [...Object.values(DIAGNOSEN).flatMap((je) => Object.values(je).flat()), ...AUSDAUER_DIAGNOSEN, ...AUSDAUER_DIAGNOSEN_GEIST, ...AUSDAUER_DIAGNOSEN_ESSEN];
+  const alle = [...[...Object.values(DIAGNOSEN), ...Object.values(ZUSATZ_DIAGNOSEN)].flatMap((je) => Object.values(je).flat()), ...AUSDAUER_DIAGNOSEN, ...AUSDAUER_DIAGNOSEN_GEIST, ...AUSDAUER_DIAGNOSEN_ESSEN];
   return alle.find((e) => e.name === name) ?? null;
 }

@@ -142,7 +142,7 @@ services:
       OLY_BUCHUNG_VORRECHNEN: ${OLY_BUCHUNG_VORRECHNEN:-}
       OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB: ${OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB:-}
       # "Spieltag abschliessen" im Nebenlauf (23.12.): leer = an; "aus" = Rueckweg (alter Weg im Hauptprozess).
-      # VORRECHNEN "aus" = Nebenlauf erst beim Klick. Unter MIN_FREI_MB (Standard 1800) freiem Speicher gilt der alte Weg.
+      # VORRECHNEN "aus" = Nebenlauf erst beim Klick. Unter MIN_FREI_MB freiem Speicher (Standard 1300, Saisonmitte und Saisonende 1500) gilt der alte Weg.
       OLY_ABSCHLUSS_NEBENLAUF: ${OLY_ABSCHLUSS_NEBENLAUF:-}
       OLY_ABSCHLUSS_VORRECHNEN: ${OLY_ABSCHLUSS_VORRECHNEN:-}
       OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB: ${OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB:-}
@@ -731,6 +731,8 @@ services:
       OLY_KAPITAEN_VERLETZT: ${OLY_KAPITAEN_VERLETZT:-}
       # spieler-leiden (lib/resolve/spieler-leiden.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPIELER_LEIDEN: ${OLY_SPIELER_LEIDEN:-}
+      # verletzungs-katalog (lib/resolve/verletzungs-katalog.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERLETZUNG_KATALOG: ${OLY_VERLETZUNG_KATALOG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

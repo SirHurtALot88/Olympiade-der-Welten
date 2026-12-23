@@ -51,7 +51,7 @@ export type WertungEingabe = {
   verletzungen?: {
     spieltage: number;
     /** Gesundheit und Alter fuer die echten Verletzungen (Stempel `verletzungsFolgen`); fehlt = nur Ausdauerverletzungen. */
-    echte?: (spielerId: string) => { health: number | null | undefined; alter: number | null };
+    echte?: (spielerId: string) => { health: number | null | undefined; alter: number | null; katalog?: "alt" | "neu" };
   };
 };
 

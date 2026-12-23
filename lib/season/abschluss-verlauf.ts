@@ -8,11 +8,10 @@ export type AbschlussWeg = "vorgerechnet" | "nebenlauf" | "alter-weg";
 /** Nur diese festen Sätze gehen nach außen (`/api/health` ist öffentlich): nie Fehlertexte, Namen oder Pfade. */
 export type AbschlussGrund =
   | "Nebenlauf abgeschaltet"
-  | "Saisonmitte oder Saisonende"
   | "zu wenig Speicher"
-  | "Rechen-Thread gescheitert oder zu langsam"
+  | "Rechen-Prozess gescheitert oder zu langsam"
   | "Spielstand nicht lesbar"
-  | "Spielstand hat sich während der Rechnung zweimal geändert";
+  | "Spielstand hat sich während der Rechnung mehrfach geändert";
 
 export type LetzterAbschluss = {
   weg: AbschlussWeg;
