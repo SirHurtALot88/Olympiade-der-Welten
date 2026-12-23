@@ -9,7 +9,7 @@
  * Geprueft mit `passtInsProfil`, geordnet mit `profilZielwert` (erster Eindruck) plus Team-Geschichte aus oeffentlichen Merkmalen. Kein Zugriff auf
  * verdeckte Werte. Dieselben 8.000 Punkte wie beim Menschen (`laufeScoutKraft`).
  */
-import { kernPassung } from "@/lib/ai/organic-squad/team-kern-draft";
+import { kernDeckel, kernPlus } from "@/lib/ai/organic-squad/team-kern-draft";
 import { buildIdentityAxisWeights, computeThemeFit } from "@/lib/ai/organic-squad/team-passung";
 import { CORE_AXES, type CoreAxis } from "@/lib/ai/organic-squad/types";
 import { buildTeamThemeCompositionRuntimeContext } from "@/lib/ai/team-theme-composition-service";
@@ -91,7 +91,7 @@ export function kiScoutZielListen(gameState: GameState, teamId: string): KiScout
   const mitKern = teamKernAktivFuer(gameState);
   const passung = (player: (typeof fremde)[number]) => {
     const wert = computeThemeFit(gameState, team, player, geschichte);
-    return mitKern ? kernPassung(teamId, player, wert) : wert;
+    return mitKern ? (kernDeckel(teamId, player, wert) ?? 0) + kernPlus(teamId, player, wert) : wert;
   };
 
   return profile.map(({ suche, ...lauf }) => ({

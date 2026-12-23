@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { kernPassung, signaturWert, SIGNATUR } from "@/lib/ai/organic-squad/team-kern-draft";
+import { kernDeckel, kernPlus, signaturWert, SIGNATUR } from "@/lib/ai/organic-squad/team-kern-draft";
 import { KERN_FIT, kernStufe, TEAM_KERN } from "@/lib/foundation/team-kern";
 import { calculateTransfermarktFit } from "@/lib/market/transfermarkt-fit";
 import type { Player } from "@/lib/data/olyDataTypes";
@@ -17,14 +17,17 @@ describe("Kern-Typ je Team", () => {
     expect(kernStufe("P-C", { subclasses: ["Bot"] }, "steht in einem raumschiff")).toBe("keine");
   });
 
-  it("zieht den Kern nach oben und begrenzt Nebenarten", () => {
-    const pirat = kernPassung("P-C", spieler({ subclasses: ["Pirate"] }), 6)!;
-    const fechter = kernPassung("P-C", spieler({ subclasses: ["Swashbuckler"] }), 6)!;
-    const wanderer = kernPassung("P-C", spieler({ subclasses: ["Wayfarer"] }), 6)!;
-    expect(pirat).toBeGreaterThan(fechter);
-    expect(fechter).toBeGreaterThan(wanderer);
-    expect(kernPassung("V-V", spieler({ subclasses: ["Viking"] }), -4)).toBe(4);
-    expect(kernPassung("unbekannt", spieler({}), 3)).toBe(3);
+  it("begrenzt Nebenarten und gibt nur dem Kern einen Zusatz", () => {
+    const pirat = spieler({ subclasses: ["Pirate"] });
+    const fechter = kernDeckel("P-C", spieler({ subclasses: ["Swashbuckler"] }), 6)!;
+    const wanderer = kernDeckel("P-C", spieler({ subclasses: ["Wayfarer"] }), 6)!;
+    expect(kernDeckel("P-C", pirat, 6)).toBe(6);
+    expect(fechter).toBeLessThan(6);
+    expect(wanderer).toBeLessThan(fechter);
+    expect(kernPlus("P-C", pirat, 6)).toBe(2);
+    expect(kernPlus("V-V", spieler({ subclasses: ["Viking"] }), -4)).toBe(8);
+    expect(kernPlus("P-C", spieler({ subclasses: ["Wayfarer"] }), 6)).toBe(0);
+    expect(kernDeckel("unbekannt", spieler({}), 3)).toBe(3);
   });
 
   it("gibt Zuschlag nur dem Kern und bestraft die falsche Rasse am staerksten", () => {
@@ -41,8 +44,8 @@ describe("Kern-Typ je Team", () => {
     expect(ohne.fitSubclasses).toBeLessThan(KERN_FIT);
   });
 
-  it("nennt je Team hoechstens zwei Kern-Unterklassen", () => {
-    for (const [teamId, kern] of Object.entries(TEAM_KERN)) expect(kern.unter?.length ?? 0, teamId).toBeLessThanOrEqual(2);
+  it("nennt je Team hoechstens zwei Kern-Unterklassen, nur die Kronenlosen mehr", () => {
+    for (const [teamId, kern] of Object.entries(TEAM_KERN)) expect(kern.unter?.length ?? 0, teamId).toBeLessThanOrEqual(teamId === "C-K" ? 4 : 2);
     expect(Object.keys(TEAM_KERN)).toHaveLength(40);
   });
 });

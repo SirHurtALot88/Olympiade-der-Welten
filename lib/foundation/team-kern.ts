@@ -63,7 +63,8 @@ export const TEAM_KERN: Record<string, TeamKern> = {
   "W-W": { unter: ["Mage", "Warlock"] },
   "Z-H": { unter: ["Trickster"], rassen: ["Lizard"] },
   "L-D": { unter: ["Trickster", "Swashbuckler"] },
-  "C-K": { unter: ["Royalty", "Lord"] },
+  // Adel wie R-C, dazu eigene Merkmale, sonst bleibt fuer die Kronenlosen kaum etwas uebrig.
+  "C-K": { unter: ["Royalty", "Lord", "Prime Evil", "Vampire"] },
   "C-D": { unter: ["Beast"], rassen: ["Animal"] },
   "L-B": { unter: ["Druid", "Guardian"] },
   "H-T": { unter: ["Destroyer"], rassen: ["Voidborn", "Alien"] },

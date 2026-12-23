@@ -1,8 +1,9 @@
 /**
  * KERN-TYP IM KI-DRAFT (23.12., Stempel `teamKern`, Regel `docs/regeln/ki-draft-story.md`). Nur Server (liest die Bildbeschreibungen).
  *
- *  1. Passung: der Kern (`lib/foundation/team-kern.ts`) rueckt nach oben, Nebenarten und Fueller werden begrenzt. Ohne das zaehlte bei
- *     harten Klubs jede Nebenart wie der Kern (P-C: Wayfarer wie Pirate, beides am Anschlag 6).
+ *  1. Passung: Nebenarten und Fueller werden begrenzt; ohne das zaehlte bei harten Klubs jede Nebenart wie der Kern (P-C: Wayfarer wie
+ *     Pirate, beides am Anschlag 6). Der Kern (`lib/foundation/team-kern.ts`) bekommt einen Zuschlag, voll nur auf den drei teuersten
+ *     Plaetzen, halb bis Platz 8, danach keinen (Staffel in `utility.ts`).
  *  2. Signature-Spieler: die drei teuersten Verpflichtungen eines Teams sollen zum Kern passen. Weich (Zu- und Abschlag auf den Kaufnutzen),
  *     kein Verbot: ist nichts Passendes bezahlbar, wird trotzdem gekauft.
  */
@@ -57,15 +58,20 @@ export function kernStufeImDraft(teamId: string, player: Player): KernStufe {
   );
 }
 
-/** Passung eines Kandidaten mit Kern-Schicht. `wert` = Passung aus Team-Geschichte, wie bisher. */
-export function kernPassung(teamId: string, player: Player, wert: number | undefined): number | undefined {
-  if (!teamKernVon(teamId)) return wert;
+/** Grund-Passung mit den Grenzen fuer Nebenarten und Fueller. `wert` = Passung aus Team-Geschichte, wie bisher. */
+export function kernDeckel(teamId: string, player: Player, wert: number | undefined): number | undefined {
+  if (!teamKernVon(teamId) || wert == null) return wert;
   const stufe = kernStufeImDraft(teamId, player);
-  if (stufe === "kern") return Math.min(KERN_PASSUNG_MAX, Math.max(KERN_PASSUNG_BODEN, (wert ?? 0) + KERN_PASSUNG_PLUS));
-  if (wert == null) return wert;
   if (stufe === "neben") return Math.min(NEBEN_MAX, wert);
   if (stufe === "fueller") return Math.min(FUELLER_MAX, wert);
   return wert;
+}
+
+/** Zusatz an Passungspunkten fuer den Kern (0 fuer alle anderen). Der Draft staffelt ihn nach Kaderplatz. */
+export function kernPlus(teamId: string, player: Player, wert: number | undefined): number {
+  if (!teamKernVon(teamId) || kernStufeImDraft(teamId, player) !== "kern") return 0;
+  const voll = Math.min(KERN_PASSUNG_MAX, Math.max(KERN_PASSUNG_BODEN, (wert ?? 0) + KERN_PASSUNG_PLUS));
+  return Math.max(0, voll - (wert ?? 0));
 }
 
 /** Zuschlag bzw. Abschlag, falls dieser Kandidat einer der drei teuersten im Kader wuerde. */
