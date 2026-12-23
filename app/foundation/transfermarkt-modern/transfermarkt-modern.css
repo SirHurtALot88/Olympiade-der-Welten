@@ -297,6 +297,7 @@
 .tmk .wann{display:flex;align-items:center;flex-wrap:wrap;gap:calc(.5 * var(--u));margin-top:auto;flex:none}
 .tmk .wann + .dfuss{margin-top:0}
 .tmk .dfuss .sp{flex:1}
+.tmk .dg>div>.dsp-fuss{display:flex;flex-direction:column;gap:calc(.6 * var(--u));flex:none;padding:0 calc(1.1 * var(--u)) calc(.8 * var(--u))}
 .tmk .fw{display:flex;flex-direction:column;gap:calc(.15 * var(--u))}
 .tmk .fw .z{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(.5 * var(--u));align-items:baseline;font-size:calc(.96 * var(--u));padding:calc(.18 * var(--u)) 0;white-space:nowrap}
 .tmk .fw .z span{color:var(--leise)}

@@ -29,6 +29,8 @@ describe("Drei Punkte: Anzeigen lesen dieselbe Zahl wie die Buchung", () => {
     expect(punkteSchema("duell").map((x) => x.punkte)).toEqual([2, 1, 0]);
     expect(punkteSchema("duell", 3).map((x) => x.punkte)).toEqual([3, 1, 0]);
     expect(punkteSchema("pod", 3).map((x) => x.punkte)).toEqual([3, 1, 0, 0]);
+    // Große Staffel: die Leiter der Buchung statt 2-1-0-0.
+    expect(punkteSchema("pod", 2, 20).map((x) => [x.label, x.punkte])).toEqual([["Platz 1", 5], ["Platz 2", 4.5], ["Platz 3", 4], ["Platz 20", 0]]);
   });
 
   it("Live-HUD: Stand und Gruppenplatz rechnen mit dem Siegwert", () => {

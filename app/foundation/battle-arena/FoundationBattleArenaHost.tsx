@@ -11,6 +11,7 @@ import { baueLadeSchritte, baueVorraumTeams } from "@/lib/foundation/battle-aren
 import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
 import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import ArenaHudErlebnis from "@/app/foundation/battle-arena/ArenaHudErlebnis";
+import { moeglichePunkteJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import FoundationBattleArenaSpriteGallery from "@/app/foundation/battle-arena/FoundationBattleArenaSpriteGallery";
 import {
@@ -1189,6 +1190,10 @@ export default function FoundationBattleArenaHost({
         mutatorenByDisciplineId,
         // SPIELTAGS-ANSICHT: keine Eingriffe ins gebuchte Spiel (s. `nurZuschauen` im Motor).
         nurZuschauen: istSpieltag,
+        // Gruppensieg je Vierer-Disziplin dieses Spieltags (2, in 5er/6er-Disziplinen 3, wie gebucht); nur fuer die Anzeige (`podPunkteGezeigt`).
+        podSiegPunkte: Object.fromEntries(
+          ["mini-dm", "battlefield", "takeshis-castle", "staffel"].map((id) => [id, moeglichePunkteJeEinsatz(gameState, gameState.matchdayState?.matchdayId ?? null, id)]),
+        ),
       };
       // Spieltags-Ansicht: steht schon ein Motor mit genau dieser Nutzlast, bleibt er stehen (s.
       // `gemounteteSignaturRef`). Die Anzeige-Meta (Tabellenplatz, Punkte) zaehlt dafuer nicht.

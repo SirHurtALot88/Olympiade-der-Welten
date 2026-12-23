@@ -93722,7 +93722,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const schnittS=(s)=>{ const art=BA(); if(art.staffel)return gesamtfortschritt(s); const g=LAEUFER.filter(u=>u.seite===s); return g.length?g.reduce((a,u)=>a+u.pos,0)/g.length:0; };
       basis.pod={art:"bahn",teams:st.reihe.map(t=>({seite:t.side,name:t.name,platz:t.platz,anzeige:t.anzeige,
         ziel:rennFertig.filter(x=>x.seite===t.side&&!x.raus).length, pct:Math.max(0,Math.min(100,Math.round(schnittS(t.side)*100))),
-        farbe:bahnSeitenFarbe(t.side), liga:st.done?t.ligaPunkte:null}))};
+        farbe:bahnSeitenFarbe(t.side), liga:st.done?podPunkteGezeigt(t.ligaPunkte,disc):null}))};
       basis.fortschritt=done?1:kl01(LAEUFER.length?LAEUFER.reduce((a,u)=>a+(u.fertig!=null?1:kl01(u.pos)),0)/LAEUFER.length:0);
       return basis;
     }
@@ -95798,7 +95798,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(s===eigen)name.appendChild(el("em","epoddu","Dein Team"));
       zeile.appendChild(name);
       zeile.appendChild(el("span","epodkp",zahl(pl.punkte[s])+" Kontrollpunkte"));
-      zeile.appendChild(el("span","epodliga","+"+zahl(pl.ligaPunkte[s])+" Pkt"));
+      zeile.appendChild(el("span","epodliga","+"+zahl(podPunkteGezeigt(pl.ligaPunkte[s],"battlefield"))+" Pkt"));
       rang.appendChild(zeile);
     }
     // EINE Tabelle mit Reitern: Alle (nach Impact) oder je Team.
@@ -96759,7 +96759,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!z)return;
       const erg=ereignis.teams.slice().sort((a,b)=>a.eventPlatz-b.eventPlatz);
       z.ende=erg; z.punkte=[0,1,2,3].map(s=>ereignis.teams.find(t=>t.side===s).rundenPunkteSumme);
-      z.titel=z.teams[erg[0].side].toUpperCase()+" GEWINNT"; z.unterzeile="Endstand · Ligapunkte 2-1-0-0";
+      z.titel=z.teams[erg[0].side].toUpperCase()+" GEWINNT"; z.unterzeile="Endstand · Ligapunkte "+[2,1,0,0].map(p=>podPunkteGezeigt(p,"mini-dm")).join("-");
       z.pakt=null; z.effekte=[]; z.ringStufe=0; blut.leeren();
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
@@ -96966,7 +96966,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         cx.fillText(String(z.teams[side]).slice(0,22),32,y);
         cx.textAlign="right";
         const erg=z.ende&&z.ende.find(t=>t.side===side);
-        cx.fillText(erg?erg.ligaPunkte+" Liga":String(z.punkte[side]),232,y);
+        cx.fillText(erg?podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga":String(z.punkte[side]),232,y);
         cx.textAlign="left";
       });
       cx.restore();
@@ -103288,6 +103288,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Entscheidung — nicht in einer naechsten Runde durch die Forschungsempfehlung ersetzen.
   const MINI_DM_FFA_LIGAPUNKTE=Object.freeze([2,1,0,0]);
 
+  // GEZEIGT = GEBUCHT (Generalprobe 23.12.): in 5er/6er-Disziplinen bucht die Liga den Gruppensieg mit 3 statt 2
+  // (lib/resolve/drei-punkte.ts, `teamPunkteMitDreiPunkte`: nur die 2 wird gehoben). Der Motor rechnet weiter 2-1-0-0,
+  // nur die ANZEIGE nimmt den Siegwert, den der Host mitgibt (`podSiegPunkte`); ohne ihn (Sonden) bleibt alles wie bisher.
+  function podPunkteGezeigt(punkte,d){
+    const sieg=echterKader&&echterKader.podSiegPunkte?echterKader.podSiegPunkte[d||disc]:null;
+    return punkte===2&&typeof sieg==="number"?sieg:punkte;
+  }
+
   // PLATZIERUNGSPUNKTE MIT GLEICHSTAND-TEILUNG — dieselbe Sport-Standard-Regel, die schon
   // an den ligaweiten Rang-zu-Punkte-Tabellen und in der Recherche (Abschnitt 3/4.3) steht:
   // wer gleichauf liegt, teilt die Punkte der belegten Plaetze untereinander auf. Nimmt
@@ -104674,7 +104682,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         karte.classList.toggle("mdffa-sieger",erg.eventPlatz===1);
         const punkte=karte.querySelector(".mdffa-punkte");
         punkte.textContent="";
-        punkte.appendChild(document.createTextNode(erg.ligaPunkte+" Liga-Pkt."));
+        punkte.appendChild(document.createTextNode(podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga-Pkt."));
         punkte.appendChild(el("em",null,"Platz "+erg.eventPlatz+" · "+erg.rundenPunkteSumme+" Rundenpunkte"));
         const hpwrap=karte.querySelector(".mdffa-hpwrap"); if(hpwrap)hpwrap.remove();
         const hplabel=karte.querySelector(".mdffa-hplabel"); if(hplabel)hplabel.remove();
@@ -104686,7 +104694,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const sieger=bySide(reihenfolge[0]);
         const banner=document.getElementById("mdffaEndbanner");
         if(banner)banner.textContent=eintraege[reihenfolge[0]].name.toUpperCase()+" SIEGER — "+
-          sieger.ligaPunkte+" Liga-Pkt. · "+sieger.rundenPunkteSumme+" Rundenpunkte"+(ereignis.finale?" · Finale gewonnen":"");
+          podPunkteGezeigt(sieger.ligaPunkte,"mini-dm")+" Liga-Pkt. · "+sieger.rundenPunkteSumme+" Rundenpunkte"+(ereignis.finale?" · Finale gewonnen":"");
         const podest=document.getElementById("mdffaPodest");
         if(podest){
           podest.textContent="";
@@ -104701,7 +104709,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
                 Math.round(bySide(mvpSide).beitragSumme).toLocaleString("de-DE")+")"),
               nameZeile.firstChild);
             platz.appendChild(nameZeile);
-            platz.appendChild(el("div","mdffa-podpunkte",erg.ligaPunkte+" Liga-Pkt. · "+erg.rundenPunkteSumme+" Rundenpkt."+
+            platz.appendChild(el("div","mdffa-podpunkte",podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga-Pkt. · "+erg.rundenPunkteSumme+" Rundenpkt."+
               (ereignis.finale&&side===ereignis.finale.sieger?" · Finalsieg":ereignis.finale&&side===ereignis.finale.verlierer?" · Finale verloren":"")));
             podest.appendChild(platz);
           });
@@ -104723,7 +104731,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         tr.appendChild(el("td",null,String(erg.eventPlatz)));
         tr.appendChild(el("td",null,String(erg.rundenPunkteSumme)));
         tr.appendChild(el("td",null,erg.beitragSumme.toLocaleString("de-DE")));
-        tr.appendChild(el("td",null,String(erg.ligaPunkte)));
+        tr.appendChild(el("td",null,String(podPunkteGezeigt(erg.ligaPunkte,"mini-dm"))));
         tbody.appendChild(tr);
       });
       tbl.appendChild(tbody);
@@ -105669,7 +105677,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const imZiel=(s)=>rennFertig.filter(x=>x.seite===s&&!x.raus).length;
     const zeilen=st.teams.map(t=>({side:t.side, platz:t.platz, name:t.name, stand:t.anzeige,
       ziel:imZiel(t.side), pct:Math.max(0,Math.min(100,Math.round(schnitt(t.side)*100))),
-      liga:st.done?t.ligaPunkte:null, sieger:st.done&&t.platz===1}));
+      liga:st.done?podPunkteGezeigt(t.ligaPunkte,disc):null, sieger:st.done&&t.platz===1}));
     const schluessel=JSON.stringify(zeilen);
     if(el.dataset.letzt===schluessel)return;
     el.dataset.letzt=schluessel;

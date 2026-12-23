@@ -1,3 +1,4 @@
+import { podPunkteTabelle } from "@/lib/standings/pod-punkte";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneDisziRang } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { teamfarbeInGruppe } from "@/lib/foundation/battle-arena/arena-regie";
@@ -102,7 +103,12 @@ export function baueVorraumTeams(input: {
  * Punkteschema je Spielart (Mockup Abschnitt 2): Duell 2/1/0, Vierergruppe 2-1-0-0.
  * `siegPunkte` (13.12., `siegPunkteFuer`): 3 statt 2 in einer Disziplin mit 5 oder 6 Slots bei aktiver Drei-Punkte-Regel.
  */
-export function punkteSchema(art: "duell" | "pod", siegPunkte = 2): Array<{ label: string; punkte: number }> {
+export function punkteSchema(art: "duell" | "pod", siegPunkte = 2, teams = 4): Array<{ label: string; punkte: number }> {
+  // Große Staffel (16/20 Teams in einem Rennen): Punkte aus der Leiter, die auch die Buchung liest (`podPunkteTabelle`).
+  if (art === "pod" && teams > 4) {
+    const leiter = podPunkteTabelle(teams);
+    return [1, 2, 3, teams].map((platz) => ({ label: `Platz ${platz}`, punkte: leiter[platz - 1] ?? 0 }));
+  }
   return art === "pod"
     ? [
         { label: "Platz 1", punkte: siegPunkte },
