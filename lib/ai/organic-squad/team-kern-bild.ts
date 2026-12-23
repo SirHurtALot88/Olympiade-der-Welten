@@ -8,8 +8,9 @@ import path from "node:path";
 let bildCache: Map<string, string> | null | undefined;
 
 /** Bildbeschreibung samt Schlagworten je Spieler; nur die Teams mit `bild` lesen sie. */
-export function ladeKernBild(pfad = path.join(process.cwd(), "data/generated/spieler-optik.json")): Map<string, string> | null {
+export function ladeKernBild(angabe?: string): Map<string, string> | null {
   if (bildCache !== undefined) return bildCache;
+  const pfad = angabe ?? path.join(process.cwd(), "data/generated/spieler-optik.json");
   let karte: Map<string, string> | null = null;
   try {
     const roh = JSON.parse(fs.readFileSync(pfad, "utf8")) as Record<string, unknown>;

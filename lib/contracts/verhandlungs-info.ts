@@ -14,6 +14,7 @@
  * sind oeffentlich (Bestenliste, Spielbericht); der OVR steht in festen Stufen (unbekannt 10er, beobachtet 5er, gescoutet exakt), Form und
  * Moral erst gescoutet. Der eigene Kader ist immer gescoutet.
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
@@ -201,7 +202,8 @@ export function baueVerhandlungsInfo(input: {
   const stufe = nebelStufeFuer(gameState, viewerTeamId, player.id);
   const teamId = input.rosterEntry?.teamId ?? gameState.rosters.find((r) => r.playerId === player.id)?.teamId ?? null;
   // OVR auf DERSELBEN Skala wie die Saison-Schnappschuesse (`ovrNormalized` der Bewertung, wie Spielerprofil und Bestenliste).
-  const bewertung = buildPlayerRatingContractMap(gameState, undefined, { outputOnlyPlayerIds: [player.id] }).get(player.id) ?? null;
+  // Vorschau und Buchung einer KI-Verlängerung fragen denselben Spieler auf demselben Stand: die Liga-Bewertung nur einmal rechnen.
+  const bewertung = gemerktJe("verhandlung-bewertung", gameState, player.id, () => buildPlayerRatingContractMap(gameState, undefined, { outputOnlyPlayerIds: [player.id] }).get(player.id) ?? null);
   const ovrHeute = typeof bewertung?.ovrNormalized === "number" ? bewertung.ovrNormalized : null;
   const { saison: aktuell, jeSpieltag } = aktuelleSaison(gameState, player, teamId, stufe, ovrHeute);
   const frueher = vorsaisons(gameState, player, stufe);
