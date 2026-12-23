@@ -7,7 +7,7 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import { begriffFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import { anzahlGebuchterSpieltage } from "@/lib/morale/kapitaens-binde";
 import { klubSichtFuer } from "@/lib/klub/klub-sicht";
-import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { EigenSeite } from "./charakter/EigenSeite";
 import { FremdSeite, type MerkenKnopf } from "./charakter/FremdSeite";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
@@ -93,12 +93,19 @@ export function TabCharakter({
     () => new Map((gameState?.teams ?? []).flatMap((t) => { const url = getTeamLogoBrowserUrl(t.teamId, t.logoPath ?? null); return url ? [[t.teamId, url] as const] : []; })),
     [gameState?.teams],
   );
+  const gesicht = useMemo(() => {
+    const spieler = new Map((gameState?.players ?? []).map((p) => [p.id, p] as const));
+    return (id: string) => {
+      const p = spieler.get(id);
+      return p ? getPlayerPortraitBrowserUrl(p.id, p.portraitUrl ?? null, p.portraitPath ?? null) : null;
+    };
+  }, [gameState?.players]);
   return (
     <div className={`spr-tab spr-t-chk is-${sicht?.art ?? "leer"}`} data-testid="spielerprofil-tab-charakter" data-stufe={charakter.stufe}>
       {sicht?.art === "eigen" ? (
-        <EigenSeite data={data} sicht={sicht} gebucht={gameState ? anzahlGebuchterSpieltage(gameState) : 0} geschichte={geschichte} onOpenPlayer={onOpenPlayer} klubs={klubs} logos={logos} />
+        <EigenSeite data={data} sicht={sicht} gebucht={gameState ? anzahlGebuchterSpieltage(gameState) : 0} geschichte={geschichte} onOpenPlayer={onOpenPlayer} klubs={klubs} logos={logos} gesicht={gesicht} />
       ) : sicht ? (
-        <FremdSeite data={data} sicht={sicht} merken={merken} onOpenPlayer={onOpenPlayer} klubs={klubs} logos={logos} />
+        <FremdSeite data={data} sicht={sicht} merken={merken} onOpenPlayer={onOpenPlayer} klubs={klubs} logos={logos} gesicht={gesicht} />
       ) : null}
     </div>
   );

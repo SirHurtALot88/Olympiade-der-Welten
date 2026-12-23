@@ -64,10 +64,21 @@ export function Hv({
 const FARB_VAR: Record<string, string> = { red: "var(--spr-pow)", green: "var(--spr-spe)", blue: "var(--spr-men)", yellow: "var(--spr-soc)" };
 
 /** Name mit Klassensymbol in Klassenfarbe (Klassen immer in Klassenfarbe). */
-export function KlassenName({ name, klasse }: { name: string; klasse: string | null }) {
+/** Kleines Portraet vor einem Spielernamen (Chris 23.12.); ohne Bild bleibt der Kreis leer, damit die Namen buendig stehen. */
+export function Gesicht({ bild }: { bild: string | null }) {
+  return (
+    <span className="chk-gesicht" aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {bild ? <img src={bild} alt="" loading="lazy" decoding="async" /> : null}
+    </span>
+  );
+}
+
+export function KlassenName({ name, klasse, bild }: { name: string; klasse: string | null; bild?: string | null }) {
   const farbe = klasse ? getPlayerClassColor({ className: klasse } as never) : null;
   return (
     <span className="chk-name" style={farbe ? { color: FARB_VAR[farbe] } : undefined}>
+      {bild !== undefined ? <Gesicht bild={bild} /> : null}
       <KlasseIkon klasse={klasse} size="1.05em" />
       {name}
     </span>

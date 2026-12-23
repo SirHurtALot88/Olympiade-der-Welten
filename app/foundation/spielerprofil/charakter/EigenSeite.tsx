@@ -16,7 +16,7 @@ import { MoralGruende, MoralVerlauf } from "./MoralBild";
 import { KlubsKachel, KlubsTafel } from "./KlubsTafel";
 import { Netz, type NetzAchse } from "./Netz";
 import type { KlubSicht } from "@/lib/klub/klub-sicht";
-import { de, Hv, Kachel, KlassenName, SortKopf, vz, Wirk, type HoverInhalt, type Sortierung } from "./teile";
+import { de, Gesicht, Hv, Kachel, KlassenName, SortKopf, vz, Wirk, type HoverInhalt, type Sortierung } from "./teile";
 import { Wesenszuege } from "./Wesenszuege";
 
 /** REITER „CHARAKTER“ fuer Spieler des aktiven Managers (Mockup profil-rest-22-12/charakter.html, Fall „s1“). */
@@ -43,7 +43,7 @@ export function StufeMarke({ b }: { b: Beziehungsbild | null }) {
 
 const STUFEN_HINWEIS = "Alle beginnen bei null. Ab +10 Bekannter, ab +30 Freund, ab −10 Reibung, ab −30 Rivale.";
 
-function MitSpielerZeile({ m, name, onOpenPlayer }: { m: MitSpieler; name: string; onOpenPlayer?: (id: string) => void }) {
+function MitSpielerZeile({ m, name, bild, onOpenPlayer }: { m: MitSpieler; name: string; bild: string | null; onOpenPlayer?: (id: string) => void }) {
   const hover: HoverInhalt = {
     titel: `${name} und ${m.name}`,
     zeilen: [
@@ -60,7 +60,7 @@ function MitSpielerZeile({ m, name, onOpenPlayer }: { m: MitSpieler; name: strin
   };
   return (
     <Hv h={hover} className="chk-mz" testId={`charakter-mit-${m.id}`} onClick={onOpenPlayer ? () => onOpenPlayer(m.id) : undefined} seitlich="links">
-      <KlassenName name={m.name} klasse={m.klasse} />
+      <KlassenName name={m.name} klasse={m.klasse} bild={bild} />
       <span className="chk-bg">{m.begriff}</span>
       <span>{m.beziehung ? <BeziehungsAchse b={m.beziehung} /> : "–"}</span>
       <span>
@@ -86,6 +86,7 @@ export function EigenSeite({
   onOpenPlayer,
   klubs = null,
   logos,
+  gesicht = () => null,
 }: {
   data: PlayerDetailDrawerData;
   sicht: EigenSicht;
@@ -94,6 +95,8 @@ export function EigenSeite({
   onOpenPlayer?: (id: string) => void;
   klubs?: KlubSicht | null;
   logos?: ReadonlyMap<string, string>;
+  /** Portraet-Adresse je Spieler (Kabine). */
+  gesicht?: (id: string) => string | null;
 }) {
   const name = data.name;
   const p = pronomen(data.gender);
@@ -446,7 +449,7 @@ export function EigenSeite({
         </Hv>
         <Hv className="chk-fakt" h={kap ? { titel: "Kapitän", zeilen: [["Kapitän", kap.name], ["Führung", String(kap.kapitaenFuehrung)]] } : null}>
           <span>Kapitän</span>
-          <b>{kap?.name ?? "—"}</b>
+          <b className="chk-fakt__wer">{kap ? <><Gesicht bild={gesicht(kap.id)} />{kap.name}</> : "—"}</b>
           <small>{kap ? `Führung ${kap.kapitaenFuehrung} · ${name} ${kap.fuehrung}` : ""}</small>
         </Hv>
         <Hv
@@ -459,7 +462,7 @@ export function EigenSeite({
         >
           <span>Abstand zum Kader</span>
           <b>{sicht.kabine.abstand != null ? `${de(sicht.kabine.abstand)} Punkte` : "—"}</b>
-          <small>{sicht.kabine.naechster ? `am nächsten: ${sicht.kabine.naechster}` : ""}</small>
+          <small>{sicht.kabine.naechster ? <>am nächsten: <span className="chk-wer"><Gesicht bild={gesicht(sicht.kabine.mitspieler[0]!.id)} />{sicht.kabine.naechster}</span></> : ""}</small>
         </Hv>
       </div>
       <div className="chk-liste">
@@ -471,11 +474,11 @@ export function EigenSeite({
           <SortKopf spalte="aehnlich" sortierung={sortMit} onWahl={setSortMit}>Ähnlich · größter Unterschied</SortKopf>
         </div>
         {mitSortiert
-          ? mitSortiert.map((x) => <MitSpielerZeile key={x.id} m={x} name={name} onOpenPlayer={onOpenPlayer} />)
+          ? mitSortiert.map((x) => <MitSpielerZeile key={x.id} m={x} name={name} bild={gesicht(x.id)} onOpenPlayer={onOpenPlayer} />)
           : gruppen.map((g) => (
               <div key={g.titel} className="chk-gruppe" style={{ flexGrow: g.liste.length }}>
                 <Hv className={`chk-grp is-${g.ton}`} h={{ titel: g.titel, fuss: "Je ein Drittel des Kaders nach dem mittleren Unterschied der neun Werte." }}>{g.titel}</Hv>
-                {g.liste.map((x) => <MitSpielerZeile key={x.id} m={x} name={name} onOpenPlayer={onOpenPlayer} />)}
+                {g.liste.map((x) => <MitSpielerZeile key={x.id} m={x} name={name} bild={gesicht(x.id)} onOpenPlayer={onOpenPlayer} />)}
               </div>
             ))}
         {sicht.kabine.gegner.length > 0 ? (
@@ -490,7 +493,7 @@ export function EigenSeite({
                 seitlich="links"
                 h={{ titel: `${name} und ${g.name}`, zeilen: [[`${name} zu ${g.name}`, `${vz(g.beziehung.hin)} · ${g.beziehung.stufeName}`], [`${g.name} zu ${name}`, g.beziehung.zurueck == null ? "verdeckt" : vz(g.beziehung.zurueck)], ["Klub", g.teamName ?? "vertragslos"]], fuss: STUFEN_HINWEIS }}
               >
-                <KlassenName name={g.name} klasse={g.klasse} />
+                <KlassenName name={g.name} klasse={g.klasse} bild={gesicht(g.id)} />
                 <span className="chk-bg">{g.teamName ?? "vertragslos"}</span>
                 <span><BeziehungsAchse b={g.beziehung} /></span>
                 <span><StufeMarke b={g.beziehung} /></span>
