@@ -280,8 +280,8 @@ function starteFensterLauf(saveId: string) {
 /** „Spieltag abschließen“: wie `executeMatchdayAdvance`, aber ohne den Server zu blockieren, wo es geht. */
 export async function fuehreAbschlussAus(params: MatchdayProgressParams): Promise<MatchdayProgressResult> {
   const { saveId } = params;
-  if (params.source === "prisma" || params.confirm !== ADVANCE_MATCHDAY_CONFIRM_TOKEN) return executeMatchdayAdvance(params);
   if (!abschlussNebenlaufAktiv()) return alterWeg(params, "Nebenlauf abgeschaltet");
+  if (params.source === "prisma" || params.confirm !== ADVANCE_MATCHDAY_CONFIRM_TOKEN) return executeMatchdayAdvance(params);
   // Doppelklick: beide warten auf denselben Lauf, geschrieben wird einmal.
   const offen = abschliessend.get(saveId);
   if (offen) return offen;
