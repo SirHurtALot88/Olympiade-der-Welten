@@ -76,11 +76,11 @@
         zusatz:()=>{
           const pp=(!done&&fsLive)?hockeyPPInfo():null; if(!pp)return null;
           const r=Math.max(0,Math.ceil(pp.rest*zeitFaktor()));
-          return {txt:"PP "+hudKuerzel(pp.seite)+" "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")+(pp.fuenfDrei?" · 5v3":""),eng:true};
+          return {txt:"Überzahl "+hudKuerzel(pp.seite)+" "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")+(pp.fuenfDrei?" · 5 gegen 3":""),eng:true};
         },
         ballbesitz:()=>fsLive&&!done?fsLive.amBall:null,
         ballTraegerId:()=>(!done&&fsLive&&fsLive.ball&&fsLive.ball.traeger)?fsLive.ball.traeger.id:null,
-        teamStat:(s)=>fsLive?{txt:"SOG "+hockeySOG(s),titel:"Schüsse aufs Tor (Tore plus Paraden des Torwarts)"}:null,
+        teamStat:(s)=>fsLive?{txt:"Schüsse "+hockeySOG(s),titel:"Schüsse aufs Tor (Tore plus Paraden des Torwarts)"}:null,
         status:(u)=>{
           if(done||!fsLive||!(u.strafeBis>fsT))return null;
           const r=Math.max(0,Math.ceil((u.strafeBis-fsT)*zeitFaktor()));
