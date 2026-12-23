@@ -71,8 +71,10 @@ function repairDraft(
   draft: LineupDraft,
   bookedSides: Set<"d1" | "d2">,
 ): { entries: LineupDraftEntry[]; repairs: FrozenDraftBlockedRepair[] } | null {
+  const imKader = new Set(gameState.rosters.filter((roster) => roster.teamId === draft.teamId).map((roster) => roster.playerId));
+  // Nicht mehr im Kader zaehlt wie gesperrt: gewertet werden kann er nicht.
   const isBlocked = (playerId: string) =>
-    getPlayerAvailabilityView(gameState, playerId, draft.teamId, draft.matchdayId).isUnavailable;
+    !imKader.has(playerId) || getPlayerAvailabilityView(gameState, playerId, draft.teamId, draft.matchdayId).isUnavailable;
 
   const blockedEntries = draft.entries.filter(
     (entry) => !bookedSides.has(entry.disciplineSide) && isBlocked(entry.playerId),

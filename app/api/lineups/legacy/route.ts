@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { mittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
 import { ensureMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve-snapshot";
 import { kickoffArenaVorlauf } from "@/lib/battle/arena-vorlauf-service";
 import { describeLineupCommitment } from "@/lib/lineups/matchday-lineup-lock";
@@ -211,7 +212,8 @@ export async function PUT(request: Request) {
       });
     }
     try {
-      applyAiLegacyLineupBatchLocally({
+      // Waehrend die KI zur Saisonmitte noch handelt, keine KI-Aufstellungen aus halbem Kader (der Fensterlauf holt sie nach).
+      if (!mittelRundeOffen(save.gameState)) applyAiLegacyLineupBatchLocally({
         saveId: params.saveId,
         seasonId: params.seasonId,
         matchdayId: params.matchdayId,

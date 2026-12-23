@@ -21,7 +21,7 @@ import {
   LegacyMatchdayResultApplyService,
   type LegacyMatchdayCommitThroughSide,
 } from "@/lib/resolve/legacy-matchday-result-apply-service";
-import { resolveMatchdayPreviewToBook } from "@/lib/foundation/matchday-resolve-snapshot";
+import { buildMatchdayResolveSignature, resolveMatchdayPreviewToBook } from "@/lib/foundation/matchday-resolve-snapshot";
 import {
   beschleunigeArenaVorlaufPerQuickSim,
   kickoffArenaVorlauf,
@@ -1022,6 +1022,8 @@ async function runLocalMatchdayAutoRunEinmal(
       // zurueck). `"hintergrund"`/`"inline"` bleiben unveraendert beim Chromium-Vorlauf.
       let vorlaufErgebnis: ArenaVorlaufKickoffErgebnis;
       let quickSimMetriken: Record<string, string | number> = {};
+      const feldSignatur = () => buildMatchdayResolveSignature(resolveLocalSave(persistence, scope.saveId).gameState, scope);
+      const signaturVorVorlauf = arenaModus === "inline" ? feldSignatur() : null;
       if (arenaModus === "inline") {
         vorlaufErgebnis = await stelleArenaVorlaufSicher(scope, {}, persistence);
       } else if (arenaModus === "quick-sim") {
@@ -1056,6 +1058,9 @@ async function runLocalMatchdayAutoRunEinmal(
         result.blockingReasons = Array.from(new Set([...result.blockingReasons, "arena_vorlauf_laeuft"]));
         result.ok = false;
         result.status = "blocked";
+        // Inline gewartet und trotzdem offen, weil sich die Aufstellungen waehrend des Vorlaufs geaendert haben (ein Spieler
+        // hat den Kader verlassen, `aufstellung-kader-abgleich.ts`): der Vorlauf wurde verworfen, neu aufsetzen.
+        if (signaturVorVorlauf != null && feldSignatur() !== signaturVorVorlauf) neuAufsetzenMarke.add(result);
         return result;
       } else if (vorlaufErgebnis.status === null) {
         // KEIN Snapshot vorhanden (Feld unvollstaendig -- sollte an dieser Stelle nicht
@@ -1118,6 +1123,7 @@ async function runLocalMatchdayAutoRunEinmal(
             result.blockingReasons = Array.from(new Set([...result.blockingReasons, "arena_eingabe_divergenz"]));
             result.ok = false;
             result.status = "blocked";
+            if (signaturVorVorlauf != null && feldSignatur() !== signaturVorVorlauf) neuAufsetzenMarke.add(result);
             return result;
           }
           // Inline UND der erzwungene Versuch ist schon fertig ("ready"/"failed") -- einmal neu

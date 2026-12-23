@@ -1,4 +1,5 @@
 import { listBookedMatchdaySides, repairFrozenAiDraftsWithBlockedPlayers } from "@/lib/ai/ai-frozen-draft-blocked-repair";
+import { entferneKaderFremdeEintraege } from "@/lib/lineups/aufstellung-kader-abgleich";
 import { kartenEffektMitRegel } from "@/lib/lineups/formkarten-wirkung";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
 import type { FormkartenFarbregel } from "@/lib/lineups/formkarten-farbregel";
@@ -2123,6 +2124,9 @@ export function applyAiLegacyLineupBatchLocally(
 	      scope.teams.filter((team) => team.controlMode !== "manual" || team.lineupDelegated).map((team) => team.teamId),
 	    ),
 	  }).gameState;
+	  // Netz (`aufstellung-kader-abgleich.ts`): ein Entwurf mit kaderfremdem Spieler verliert ihn hier, gilt damit als
+	  // unvollstaendig und wird auch ohne `aiEligible` neu gebildet. Sonst blieb der Spieltag auf `missing_scores` stehen.
+	  preparedGameState = entferneKaderFremdeEintraege(preparedGameState).gameState;
 	  if (!dryRun && typeof persistence.saveSingleplayerState === "function") {
 	    persistence.saveSingleplayerState(scope.saveId, preparedGameState);
 	  }
