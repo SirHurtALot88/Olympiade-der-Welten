@@ -75,6 +75,8 @@ type NegotiationPreviewInput = {
    * `expectedSalary` (und damit das Standardangebot) schon den moralbereinigten Wert, den die Verlaengerung bucht.
    */
   salaryDemandFactor?: number | null;
+  /** VORZEITIG VERLAENGERN (23.12.): Untergrenze der Forderung (heutiges Gehalt); `null` sonst. */
+  fruehBoden?: number | null;
   /** SCHMERZGRENZE beim Verlaengern (`lib/contracts/gehalts-schmerzgrenze.ts`): darunter lehnt der Spieler ab. */
   schmerzgrenze?: { gehalt: number; anteil: number } | null;
   /**
@@ -2190,6 +2192,18 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       reason: `Unter ${roundMoney(boden.gehalt, 2)} (${Math.round(boden.anteil * 100)} % vom heutigen Gehalt) verlängert ${pr.er} nicht.`,
     });
     expectedSalary = boden.gehalt;
+  }
+
+  // VORZEITIG VERLAENGERN (23.12., `frueh-verlaengern.ts`): nie unter dem heutigen Gehalt, egal was Markt und Moral sagen.
+  if (input.fruehBoden != null && expectedSalary != null && expectedSalary > 0 && expectedSalary < input.fruehBoden) {
+    pushDemandBreakdown(demandBreakdown, {
+      key: "frueh_boden",
+      label: "Vorzeitig",
+      category: "history",
+      multiplier: roundMoney(input.fruehBoden / expectedSalary, 4) ?? 1,
+      reason: `${pr.Er} hat noch Vertrag und unterschreibt nicht unter dem heutigen Gehalt (${roundMoney(input.fruehBoden, 2)}).`,
+    });
+    expectedSalary = input.fruehBoden;
   }
 
   offeredSalary = offeredSalary ?? expectedSalary ?? baseExpectedSalary;

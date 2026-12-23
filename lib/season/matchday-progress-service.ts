@@ -34,6 +34,7 @@ import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-s
 import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
 import { bauKiArenaBeiSpieltagsabschluss } from "@/lib/arena/arena-ki";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
+import { fuehreKiFruehVerlaengerungenAus } from "@/lib/contracts/ki-frueh-verlaengerung";
 import { reevaluateAiTrainingModesForMatchday } from "@/lib/ai/ai-training-mode-reevaluation-service";
 import { ueberlastungsAbzuegeFuerSpieltag } from "@/lib/training/spieltag-training";
 import { assessPlayerMorale, buildMoraleLookupIndex } from "@/lib/morale/player-morale-service";
@@ -605,6 +606,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
       fuehreKiVerlaengerungenInSaisonAus({ saveId: save.saveId, persistence });
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
+    // VORZEITIG (Chris 23.12., Stempel `fruehVerlaengern`): Stars und Talente mit Restvertrag. Eigener Schritt, damit ein Fehler den anderen nicht mitnimmt.
+    try {
+      fuehreKiFruehVerlaengerungenAus({ saveId: save.saveId, persistence });
+    } catch {
+      // Wie oben.
     }
     // KI-NOTKADER (22.12., Stempel `kiNotkader`): ein KI-Team unter dem Pflichtkader (11) wird vor dem Spieltag mit Vereinslosen aufgefuellt, auch ausserhalb des Fensters.
     // Ohne Stempel `neu` ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.

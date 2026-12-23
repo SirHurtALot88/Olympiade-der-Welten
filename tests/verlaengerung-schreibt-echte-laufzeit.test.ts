@@ -31,12 +31,13 @@ describe("Eine Verlängerung ohne Laufzeitangabe schreibt keine Brücke", () => 
 
   it("nimmt die Vorgabe des Verhandlungsfensters", () => {
     expect(DIENST).toContain("const STANDARD_VERTRAGSLAENGE = 2;");
-    expect(DIENST).toContain("input.contractLength ?? STANDARD_VERTRAGSLAENGE");
+    expect(DIENST).toContain("input.contractLength, STANDARD_VERTRAGSLAENGE");
   });
 
   it("rechnet in der Vorschau dieselbe Laufzeit wie beim Schreiben", () => {
     // Zwei verschiedene Vorgaben hiessen: die Vorschau zeigt etwas anderes, als unterschrieben wird.
-    const treffer = DIENST.split("input.contractLength ?? STANDARD_VERTRAGSLAENGE").length - 1;
+    // Seit dem vorzeitigen Verlängern (23.12.) waehlt `gewaehlteLaufzeit` die Vorgabe (frueh: mindestens eine Saison mehr als der Rest).
+    const treffer = DIENST.split("gewaehlteLaufzeit(input.save.gameState, rosterEntry, input.contractLength, STANDARD_VERTRAGSLAENGE)").length - 1;
     expect(treffer).toBe(2);
   });
 });

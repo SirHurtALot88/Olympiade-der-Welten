@@ -147,8 +147,8 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     category: "Finanzen",
     short: "Läuft ein Vertrag aus, geht der Spieler ablösefrei, du bekommst dafür nichts.",
     meaning:
-      "Wenn die Laufzeit endet, verlässt der Spieler dein Team und du bekommst nichts dafür, auch nicht beim ersten Vertrag aus dem Draft. In älteren Spielständen bringt nur dieser noch seinen Wert. Wer einen wertvollen Spieler nicht verlängert, verkauft ihn besser vorher.",
-    factors: ["Laufzeit 1 bis 5 Saisons", "kein vorzeitiges Verlängern"],
+      "Wenn die Laufzeit endet, verlässt der Spieler dein Team und du bekommst nichts dafür, auch nicht beim ersten Vertrag aus dem Draft. In älteren Spielständen bringt nur dieser noch seinen Wert. Wer einen wertvollen Spieler nicht verlängert, verkauft ihn besser vorher. In neuen Spielen kannst du jeden Vertrag auch vorzeitig verlängern: die neue Laufzeit muss länger sein, unter dem heutigen Gehalt unterschreibt niemand, und junge oder ehrgeizige Spieler wollen mehr.",
+    factors: ["Laufzeit 1 bis 5 Saisons", "vorzeitig verlängern geht bei neuen Spielen"],
     usage: "Schau im Vertrags-Reiter auf die letzte Saison deiner Stars.",
   },
   {
