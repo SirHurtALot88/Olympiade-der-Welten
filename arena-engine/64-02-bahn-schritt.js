@@ -20,6 +20,7 @@
     if(zfKoAn)zfKontaktSchritt(dt);
     // STRECKEN-ABSCHNITTE S2 (61-13): Eis und Tackle im Stau; zfAbsListe ist nur mit Stempel, Frostpass und Kontakt-System gesetzt, sonst null und alles bleibt bit-gleich.
     if(zfAbsListe)zfAbsSchritt(dt);
+    zfVmSchritt();   // Verletzung als Moment (64-09), nach Kontakt und Eis; ohne Wurf am Kader sofort zurueck
     // S-N5b: Stationsduelle buchen (reine Buchhaltung neben dem Laeufer, s. stationsDuellSchritt).
     stationsDuellSchritt();
     // BROADCAST-HUD (Staffel): Verlaufspuffer je Seite, staffelVerlaufMitschreiben() (64-03).
@@ -91,6 +92,7 @@
       }
 
       u.v=tempoVon(u);
+      u.v*=zfVmTempo(u);   // 64-09: Ausgeschiedene und Verunglueckte stehen, sonst 1
       if(zfKoAn)u.v*=zfKoTempo(u);   // BAHN-KONTAKT: in der Sperre (Rausschub, Sturz, Hilfe) steht er bzw. laeuft gebremst
       // STAFFEL "MARKE UND ZUG": Zug-Bilanz des Angreifers (nur Buchhaltung/Anzeige), staffelZugBilanz() (64-03).
       if(u.haltung==="angreifen")staffelZugBilanz(u,dt);

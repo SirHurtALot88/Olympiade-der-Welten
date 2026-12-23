@@ -58694,7 +58694,7 @@
     // ZEITFAHREN-RUNDFAHRT (61-12): die Zeiten der abgeschlossenen Etappen kommen dazu (Gesamtzeit); ohne Rundfahrt 0 und der Wert bleibt exakt der alte.
     const rf=zfRfVorherVon(u);
     const eig=zfRfGleichAn()?zfRfGleichZeit(u):u.fertig-(u.startT||0);   // R5: Team-Modus, Feld-Etappe: im Feld zusammen ins Ziel = gleiche Zeit (61-12)
-    return (rf?eig+rf:eig)+zfSchiriZuschlag(u);   // SCHIRI (61-14): Zeitstrafe als Zuschlag, Platzverweis als grosser Zuschlag; ohne Schiri exakt +0
+    return (rf?eig+rf:eig)+zfSchiriZuschlag(u)+zfVmZuschlag(u);   // SCHIRI (61-14) und Verletzung (64-09): Zuschlaege; ohne beides exakt +0
   }
   // ===================================================================================
   // DIE ANGEZEIGTE ZEIT IST DIE ZEIT, DIE MAN ZUGESCHAUT HAT (Chris' Fund 13.09.).
@@ -76122,6 +76122,7 @@
     bahnZfStrecke=art.zeitfahren?zeitfahrenStreckeWaehlen():ZF_STRECKE_KONSTANTE.alt;
     // ZEITFAHREN-STRECKENTYP (14.12., 61-11): einmal je Rennen aus dem Umschlag; Klassik legt die Basis wieder frei.
     // ZEITFAHREN-RUNDFAHRT (14.12., 61-12): Satz aus dem Umschlag lesen (nur beim ersten Bau eines Spiels, nicht beim Uebergang zur naechsten Etappe); jede andere Bahn raeumt auf.
+    if(art.zeitfahren&&!zfRfUebergang)zfVmReset();   // 64-09: neues Rennen, keine Verletzung aus dem vorigen
     if(art.zeitfahren)zfRfBeiBau(saat); else zfRfAus();
     if(art.zeitfahren&&!ZF_STRECKE_EXPLIZIT){ const rs=zfRfStrecke(); if(rs)bahnZfStrecke=rs; }   // 61-12 (R3): Strecke und Startabstand je Etappe der Rundfahrt (sonst null, nichts aendert sich)
     if(art.zeitfahren){ bahnZfTyp=zfTypWaehlen(); zfTypSetzen(art,bahnZfTyp); }
@@ -76363,6 +76364,7 @@
       // Zittern ueber das ganze Rennen. Gated hinter `art.tagesform`; ohne das Feld bleibt
       // `u.formTag` undefined und tempoVon() liest `(u.formTag||1)` als 1.
       if(art.tagesform)L.formTag=1+(rr()-0.5)*2*art.tagesform;
+      if(art.zeitfahren)zfVmMerken(L,p,attr);   // 64-09: Wurf aus p.vm["time-trial"]
       zfKoAttr.set(L,attr);   // BAHN-KONTAKT (H4b): Attribute fuer die Kontakt-Rezepte, nur in einer WeakMap
       { const si=slotListe.findIndex(s=>s.id===sl); zfRfSlotMerken(L,si<0?idx:si); }   // 61-12 (R3): Slot-Rang fuer Startaufstellung, nur WeakMap
       LAEUFER.push(L);
@@ -76374,6 +76376,7 @@
     // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Zeitfahren): zeitfahrenStartfolge() (64-06).
     if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);
     zfKontaktBauen(art);   // BAHN-KONTAKT (H4b): Gate und Startnummern je Team (64-06); ohne Stempel wirkungslos
+    zfVmBau();   // 64-09: wer sich in einer frueheren Etappe verletzt hat, startet so (nach zfKontaktBauen, das zfKoAttr/zfKoU setzt)
     zfAbsBauen();          // STRECKEN-ABSCHNITTE S2 (61-13): Abschnitte der Etappe aus der Saat (nur Stempel + Frostpass + Kontakt-System, sonst null)
     // STAFFEL "MARKE UND ZUG" (B3 Stufe 1): Haltungen erst NACH dem Aufbau beider Seiten,
     // weil die Marke vom Paar (Geber = Bein davor) abhaengt. Nur bei eingeschaltetem
@@ -79152,6 +79155,7 @@
     if(zfKoAn)zfKontaktSchritt(dt);
     // STRECKEN-ABSCHNITTE S2 (61-13): Eis und Tackle im Stau; zfAbsListe ist nur mit Stempel, Frostpass und Kontakt-System gesetzt, sonst null und alles bleibt bit-gleich.
     if(zfAbsListe)zfAbsSchritt(dt);
+    zfVmSchritt();   // Verletzung als Moment (64-09), nach Kontakt und Eis; ohne Wurf am Kader sofort zurueck
     // S-N5b: Stationsduelle buchen (reine Buchhaltung neben dem Laeufer, s. stationsDuellSchritt).
     stationsDuellSchritt();
     // BROADCAST-HUD (Staffel): Verlaufspuffer je Seite, staffelVerlaufMitschreiben() (64-03).
@@ -79223,6 +79227,7 @@
       }
 
       u.v=tempoVon(u);
+      u.v*=zfVmTempo(u);   // 64-09: Ausgeschiedene und Verunglueckte stehen, sonst 1
       if(zfKoAn)u.v*=zfKoTempo(u);   // BAHN-KONTAKT: in der Sperre (Rausschub, Sturz, Hilfe) steht er bzw. laeuft gebremst
       // STAFFEL "MARKE UND ZUG": Zug-Bilanz des Angreifers (nur Buchhaltung/Anzeige), staffelZugBilanz() (64-03).
       if(u.haltung==="angreifen")staffelZugBilanz(u,dt);
@@ -85148,8 +85153,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const r=zfKoAn?zfKoTaumelN.get(u):null; if(!r||rennT<r.t0||rennT>=r.t0+r.dauer)return null;
     return {p:(rennT-r.t0)/r.dauer,b:r.b};
   }
-  const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0)return z.art==="raus"||z.art==="rutsch"?"treffer":z.art==="sturz"?"tod":(z.art==="abprall"||z.art==="taumeln"||z.art==="ausrutscher"?"treffer":undefined); const k=zfKoTaumel(u); return k&&k.p<0.33?"treffer":undefined; };
-  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=zfKoP(u,z); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
+  const zfKoArt=(u)=>{ if(zfVmAnim(u))return "treffer"; const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0)return z.art==="raus"||z.art==="rutsch"?"treffer":z.art==="sturz"?"tod":(z.art==="abprall"||z.art==="taumeln"||z.art==="ausrutscher"?"treffer":undefined); const k=zfKoTaumel(u); return k&&k.p<0.33?"treffer":undefined; };
+  const zfKoProg=(u)=>{ const vm=zfVmAnim(u); if(vm)return Math.min(1,vm.p/0.4); const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=zfKoP(u,z); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
   // Drehwinkel des Taumelnden (Bogenmass, Vorzeichen nach der Bildseite: weg vom Getroffenen): erst kippt der Oberkoerper zurueck, dann schwingt er gedaempft aus.
   function zfKoTaumelWinkel(u,x){
     const k=zfKoTaumel(u); if(!k)return 0;
@@ -85243,7 +85248,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Anzeige-Zustand des Opfers: Art, Fortschritt 0..1 der Sperre, Dauer in Anzeige-Sekunden; null = nicht getackelt/gestuerzt
   function zfKoAnim(u){
-    const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"&&z.art!=="rutsch"))return null;   // S2: "rutsch" = Sturz auf dem Eis (kippt wie beim Rausschub, bleibt auf dem Weg)
+    const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"&&z.art!=="rutsch"))return zfVmAnim(u);   // 64-09: Unfall ohne Fremdeinwirkung   // S2: "rutsch" = Sturz auf dem Eis (kippt wie beim Rausschub, bleibt auf dem Weg)
     return {art:z.art,p:zfKoP(u,z),dauerS:z.dauer*zfKoDS()};
   }
   // Drehwinkel des Opfers in Bogenmass (Betrag; der Aufrufer setzt das Vorzeichen nach der Bildschirm-Seite des Versatzes).
@@ -85950,6 +85955,89 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     },
   }; }
 
+  // ==================== ZEITFAHREN: VERLETZUNG ALS MOMENT (23.12.) ====================
+  // Der Wurf (ob, wie schwer, welcher Name) faellt VOR dem Rennen in der App (lib/verletzung/verletzungs-moment.ts) und steht als `vm["time-trial"]` = {ab, faktor, name, schwere} am Kaderspieler.
+  // Hier haengt er an einen echten Moment: ab `ab` (Anteil ueber alle Etappen) an den ersten Rausschub, Sturz, misslungenen Angriff oder Eissturz des Fahrers aus dem Kontakt-Protokoll (64-06, 61-13);
+  // kam bis kurz danach keiner vor, an einen sichtbaren Unfall ohne Fremdeinwirkung. Vor dem Moment volle Leistung, danach leicht/mittel mit `faktor` (50 %), schwer und sehr schwer steht der Fahrer
+  // und wird in dieser und jeder weiteren Etappe als Letzter gewertet. Ohne `vm` am Spieler ist jede Zeile hier wirkungslos. Zustaende nur in WeakMaps und Modul-Listen, kein rr().
+  const ZF_VM=Object.freeze({abFrueh:0.05, vorlauf:0.15, spaet:0.1, ende:0.9, unfallS:2.4, haltS:3.2});
+  const zfVmPlan=new WeakMap();    // Laeufer -> {v, werte, attr}: der Wurf und die halbierten Werte fuer danach
+  const zfVmRaus=new WeakMap();    // Laeufer -> true: durch die Verletzung ausgeschieden
+  const zfVmSturzN=new WeakMap();  // Laeufer -> {t0,dauer}: der sichtbare Unfall (bzw. er bleibt liegen)
+  const zfVmGeschehen=new Set();   // "seite|name": schon passiert, gilt fuer alle weiteren Etappen
+  const zfVmLog=[];                // Nachlese ueber alle Etappen (90-03)
+  let zfVmAktive=[], zfVmGelesen=0;
+  function zfVmReset(){ zfVmGeschehen.clear(); zfVmLog.length=0; momentVerletzt.clear(); }
+  // Aufruf in setz() (63-02), je Laeufer
+  function zfVmMerken(L,p,attr){
+    const v=verletzungsPlan(p,"time-trial"); if(!v)return;
+    const halb=v.faktor>0?verletzungsSchwaechen({d:{},a:attr},v.faktor).a:null;
+    zfVmPlan.set(L,{v, werte:halb?spurtWerte(p,halb):null, attr:halb});
+  }
+  // Aufruf nach dem Bau aller Laeufer (63-02): wer sich in einer frueheren Etappe verletzt hat, startet so
+  function zfVmBau(){
+    zfVmAktive=LAEUFER.filter(u=>zfVmPlan.has(u)); zfVmGelesen=0;
+    for(const u of zfVmAktive)if(zfVmGeschehen.has(zfRfSchluessel(u)))zfVmWirkung(u);
+  }
+  function zfVmWirkung(u){
+    const e=zfVmPlan.get(u);
+    if(!e.werte){ u.raus=true; zfVmRaus.set(u,true); return; }
+    const anteil=u.reserveMax>0?u.reserve/u.reserveMax:1;
+    Object.assign(u,e.werte); zfKoAttr.set(u,e.attr);
+    u.reserveMax=KRAFT_VON(u); u.reserve=u.reserveMax*anteil;
+    u.nervenMax=u.STEHEN*2.2; u.nerven=Math.min(u.nerven,u.nervenMax);
+  }
+  const zfVmStuerzt=(u)=>{ const s=zfVmSturzN.get(u); return !!s&&rennT>=s.t0&&rennT<s.t0+s.dauer; };
+  const zfVmTempo=(u)=>(zfVmRaus.get(u)||zfVmStuerzt(u))?0:1;
+  const zfVmZuschlag=(u)=>zfVmRaus.get(u)?zfSimVon(ZF_SCHIRI.dsqS):0;   // wie beim Platzverweis: hinter allen (bahnZeit, 52-02)
+  const zfVmAusgeschieden=(u)=>!!zfVmRaus.get(u);
+  // Bild: dieselbe Kipp-Bewegung wie beim Eissturz; wer ausscheidet, bleibt liegen (p in der Liegephase, ohne Staub)
+  function zfVmAnim(u){
+    if(!zfVmStuerzt(u))return null;
+    const s=zfVmSturzN.get(u), p=(rennT-s.t0)/Math.min(s.dauer,zfSimVon(ZF_VM.unfallS));
+    return {art:"rutsch", p:zfVmRaus.get(u)?Math.min(0.65,p):p, dauerS:ZF_VM.unfallS};
+  }
+  // SCHRITT (stepSpurt, 64-02, nach Kontakt und Eis)
+  function zfVmSchritt(){
+    if(!zfVmAktive.length)return;
+    const log=(zfKoAn&&zfKoR&&zfKoR.log)||[], neu=log.slice(zfVmGelesen); zfVmGelesen=log.length;
+    const n=zfRfEtappenN();
+    for(const u of zfVmAktive){
+      const key=zfRfSchluessel(u);
+      if(zfVmGeschehen.has(key)||u.fertig!=null||u.raus||(u.startT||0)>rennT)continue;
+      const ab=zfVmPlan.get(u).v.ab, anteil=(zfRfIdx+Math.max(0,Math.min(1,u.pos)))/n;
+      let q=null;
+      if(ab<=0)q={von:null, art:"angeschlagen"};
+      else {
+        if(anteil>=Math.max(ZF_VM.abFrueh,ab-ZF_VM.vorlauf))for(const ev of neu){
+          if((ev.art==="raus"||ev.art==="sturz")&&ev.b===u.n)q={von:ev.a, art:"rausschub"};
+          else if((ev.art==="abprall"||ev.art==="rutsch")&&ev.a===u.n)q={von:null, art:"sturz"};
+          if(q)break;
+        }
+        if(!q&&anteil>=Math.min(ab+ZF_VM.spaet,ZF_VM.ende))q={von:null, art:"unfall"};
+      }
+      if(q)zfVmEintragen(u,q,anteil);
+    }
+    // Ausgeschiedene kommen am Ende als Letzte in die Zielreihenfolge (wie beim Platzverweis, 61-14)
+    if(zfVmAktive.some(u=>zfVmRaus.get(u)&&u.fertig==null)&&LAEUFER.every(o=>o.fertig!=null||o.raus))
+      for(const u of zfVmAktive)if(zfVmRaus.get(u)&&u.fertig==null){ u.fertig=rennT; rennFertig.push(u); }
+  }
+  function zfVmEintragen(u,q,anteil){
+    const v=zfVmPlan.get(u).v, raus=v.faktor<=0, von=q.von?LAEUFER.find(o=>o.n===q.von)||null:null;
+    const abstandM=von?+(Math.abs(von.pos-u.pos)*zfKoMeter()).toFixed(2):null;
+    zfVmGeschehen.add(zfRfSchluessel(u));
+    zfVmWirkung(u);
+    momentVerletzt.add(u.n);
+    zfVmLog.push({n:u.n, von:von?von.n:null, art:q.art, t:+rennT.toFixed(3), anteil:+anteil.toFixed(3), name:v.name, schwere:v.schwere, raus, abstandM});
+    if(q.art!=="angeschlagen"){
+      if(q.art==="unfall"||raus)zfVmSturzN.set(u,{t0:rennT, dauer:raus?1e9:zfSimVon(ZF_VM.unfallS)});
+      // Kamera auf Verursacher und Verletzten; ohne Kontakt-System schaut sie direkt auf den Verletzten
+      if(zfKoAn)zfKoSchnittSetzen(von||u,u,"sturz");
+      else if(bahnFokusAuto){ bahnFokus=u.id; ttRegieSeit=rennT+zfSimVon(ZF_VM.haltS); }
+    }
+    feed(u.seite,verletzungsSatz(u.n,von?von.n:null,q.art,v.name,raus),true,undefined,"verletzt",undefined,u.n);
+  }
+  const zfVmLogLesen=()=>zfVmLog.map(e=>({...e}));
   // ================ SPURT: DER SCHRITT KOMMT AUS DEM TEMPO (stepHuerden, Ziel 9) ================
   // Angeschlossen ueber bahnBewegung() oben, exklusiv auf `art.spurt` gegated
   // (`if(art.spurt && typeof stepHuerden==="function"){...}` — dieser Waechter wartete seit
@@ -88499,11 +88587,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Trial; jede andere Bahn bleibt bei ihrer alten "Platz n"-Zeile.
       if(zfSeiteAn&&u.fertig!=null&&!zfLabelAus){
         // Seitenansicht: nicht hier malen, sondern sammeln (Kollisionsvermeidung im Zielraum, s. zeichneZfZielEtiketten)
-        zfZielListe.push({u,x,y,txt,hotSeat:hotSeat?1:0,platz,pt:hotSeat?"HOT SEAT · "+fmtZielzeit(bahnZeit(u)):(u.raus?"PLATZVERWEIS":"Platz "+(platz+1)+" · "+fmtZielzeit(bahnZeit(u)))});   // raus = Platzverweis (61-14)
+        zfZielListe.push({u,x,y,txt,hotSeat:hotSeat?1:0,platz,pt:hotSeat?"HOT SEAT · "+fmtZielzeit(bahnZeit(u)):(u.raus?(zfVmAusgeschieden(u)?"VERLETZT":"PLATZVERWEIS"):"Platz "+(platz+1)+" · "+fmtZielzeit(bahnZeit(u)))});   // raus = Platzverweis (61-14)
       // STAFFEL IM HUD (29.11.): am Ziel der Runde stapelten sich zwoelf Zeilen "Platz n · Zeit" uebereinander;
       // Platz und Zeit je Team stehen in der Pod-Zeile des HUD, hier deshalb nur die Namen. Reine Anzeige.
       } else if(u.fertig!=null&&!istRoute()&&!istHyroxHalle()&&!zfLabelAus&&!(BA().staffel&&hudErlebnisTraegtPod())){const pt=hotSeat?"HOT SEAT · "+fmtZielzeit(bahnZeit(u))
-        :(u.raus&&BA().zeitfahren?"PLATZVERWEIS":"Platz "+(rennFertig.indexOf(u)+1)+" · "+fmtZielzeit(bahnZeit(u)))+
+        :(u.raus&&BA().zeitfahren?(zfVmAusgeschieden(u)?"VERLETZT":"PLATZVERWEIS"):"Platz "+(rennFertig.indexOf(u)+1)+" · "+fmtZielzeit(bahnZeit(u)))+
         // DEUTSCHES KOMMA (s. Kommentar am Burgpunkte-Etikett oben, dasselbe Muster hier
         // am Zieleinlauf-Etikett).
         (BA().takeshi?" · ★ "+burgwertung(u).toFixed(1).replace(/\.0$/,"").replace(".",","):"");
@@ -110437,6 +110525,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // KARTEN (16.12.): Gelb, Zeitstrafe, Rot des Schiris (nur mit Schiri, nur dieses Rennen), Namen; die App bucht daraus Karten und Sperren (lib/resolve/schiri-karten.ts)
         const kar=zfSchiriKartenLesen();
         if(kar.length)r.karten=kar;
+        // VERLETZUNGEN (64-09): wer sich an welchem Moment verletzt hat, ueber alle Etappen; die Buchung uebernimmt Verursacher und Art
+        const vl=zfVmLogLesen(); if(vl.length)r.verletzungen=vl;
       }
       if(!r||!canyonLetzteMessung||canyonLetzteMessung===vorher)return r;
       const vonName=new Map(canyonLetzteMessung.laeufer.filter(l=>l.gegeben||l.bekommen).map(l=>[l.n,

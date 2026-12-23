@@ -544,11 +544,11 @@
       // Trial; jede andere Bahn bleibt bei ihrer alten "Platz n"-Zeile.
       if(zfSeiteAn&&u.fertig!=null&&!zfLabelAus){
         // Seitenansicht: nicht hier malen, sondern sammeln (Kollisionsvermeidung im Zielraum, s. zeichneZfZielEtiketten)
-        zfZielListe.push({u,x,y,txt,hotSeat:hotSeat?1:0,platz,pt:hotSeat?"HOT SEAT · "+fmtZielzeit(bahnZeit(u)):(u.raus?"PLATZVERWEIS":"Platz "+(platz+1)+" · "+fmtZielzeit(bahnZeit(u)))});   // raus = Platzverweis (61-14)
+        zfZielListe.push({u,x,y,txt,hotSeat:hotSeat?1:0,platz,pt:hotSeat?"HOT SEAT · "+fmtZielzeit(bahnZeit(u)):(u.raus?(zfVmAusgeschieden(u)?"VERLETZT":"PLATZVERWEIS"):"Platz "+(platz+1)+" · "+fmtZielzeit(bahnZeit(u)))});   // raus = Platzverweis (61-14)
       // STAFFEL IM HUD (29.11.): am Ziel der Runde stapelten sich zwoelf Zeilen "Platz n · Zeit" uebereinander;
       // Platz und Zeit je Team stehen in der Pod-Zeile des HUD, hier deshalb nur die Namen. Reine Anzeige.
       } else if(u.fertig!=null&&!istRoute()&&!istHyroxHalle()&&!zfLabelAus&&!(BA().staffel&&hudErlebnisTraegtPod())){const pt=hotSeat?"HOT SEAT · "+fmtZielzeit(bahnZeit(u))
-        :(u.raus&&BA().zeitfahren?"PLATZVERWEIS":"Platz "+(rennFertig.indexOf(u)+1)+" · "+fmtZielzeit(bahnZeit(u)))+
+        :(u.raus&&BA().zeitfahren?(zfVmAusgeschieden(u)?"VERLETZT":"PLATZVERWEIS"):"Platz "+(rennFertig.indexOf(u)+1)+" · "+fmtZielzeit(bahnZeit(u)))+
         // DEUTSCHES KOMMA (s. Kommentar am Burgpunkte-Etikett oben, dasselbe Muster hier
         // am Zieleinlauf-Etikett).
         (BA().takeshi?" · ★ "+burgwertung(u).toFixed(1).replace(/\.0$/,"").replace(".",","):"");
