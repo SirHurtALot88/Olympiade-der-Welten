@@ -171,9 +171,8 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               <RasseIkon race={data.race} />
               {data.race}
             </span>
-            <span className="is-stumm">·</span>
-            {/* Team und Alter bleiben zusammen, sonst rutscht „22 J.“ allein in die zweite Zeile. */}
-            <span style={{ whiteSpace: "nowrap" }}>
+            {/* Team und Alter stehen zusammen in einer eigenen Zeile: ein Trennpunkt davor bliebe beim Umbruch allein hängen (23.12.). */}
+            <span style={{ whiteSpace: "nowrap", flexBasis: "100%" }}>
               <KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />
               {modell.alter != null ? <> · <span data-testid="spielerprofil-alter">{modell.alter} J.</span></> : null}
             </span>
