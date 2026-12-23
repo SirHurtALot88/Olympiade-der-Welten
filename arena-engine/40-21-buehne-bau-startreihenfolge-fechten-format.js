@@ -91,7 +91,7 @@
     hebenKreideKnallBisT=-Infinity;
     LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null;
     tennisFokus=0; fechtenFokus=0; tennisDruck=[];
-    duellQueueNacheinander=false; schachRemisPlan=null;
+    duellQueueNacheinander=false; schachRemisPlan=null; schachWellen=null;
     // BUEHNE MEHR INHALT (29.11.): Bloecke der Regel dieses Spiels setzen, Zwischenstand-Pause zuruecksetzen.
     buehneInhaltAnwenden(buehneDisc);
     spielzeitHebenAnwenden(buehneDisc);
@@ -472,6 +472,8 @@
       buehneQueue=duellQueueSortieren(buehneQueue);
       if(art.tennis&&bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
       duellQueueNacheinander=true;
+      // SCHACH ZWEI BRETTER (23.12.): auf der Iso-Buehne laufen je zwei Bretter gleichzeitig (duellQueueWellen, 44-05).
+      if(art.schach&&sciGewaehlt()){ const w=duellQueueWellen(buehneQueue); buehneQueue=w.queue; schachWellen=w.wellen; }
     }
     // WETTESSEN: ALLE GLEICHZEITIG (Coney-Island-Tafel, S3, 23.09., docs/design/wettessen-
     // format-opus-gegencheck-23-09.md Abschnitt 5, S3). Die Schleife oben legt Runde ri
@@ -494,6 +496,12 @@
     const art=BB(); if(!info)return;
     const k=info.block, P=bnBloecke(art);
     let titel, stand, unter, namen=null;
+    if(info.welle){   // SCHACH ZWEI BRETTER: eine Pause fuer beide Bretter; die Iso-Buehne zeigt den Stand auf den Brett-Tafeln
+      titel=(info.welle.length>1?"Bretter "+info.welle.map(x=>x+1).join(" und "):"Brett "+(info.welle[0]+1))+" · nach Partie "+k+" von "+P;
+      buehneZwischenstand={titel,stand:buehneDuellStandText(),unter:"Gleich: Partie "+(k+1),namen:[VEREIN[0].name,VEREIN[1].name],seit:buehneT,bis:buehneBlockPauseBis+0.6};
+      try{ calloutAus(); }catch(e){}
+      return;
+    }
     if(info.umlauf||info.gauntlet){
       // BREAKING (01.12., Dauer-Regel "neu2"): Tag-Team nach Umlauf n (die Geraete werden haerter), Gauntlet nach Runde k von R. Stand = Lebende je Seite.
       const st=buehneStand();
@@ -610,8 +618,9 @@
       if(!u)return;
       const idx=zaehler.get(u)||0; zaehler.set(u,idx+1);
       if(idx>0&&idx%N===0){
-        const k=idx/N, key=(art.duell&&duellQueueNacheinander&&!art.tennis&&!art.fechten)?(u.brett+"|"+k):String(k);
-        if(!gesehen.has(key)){ gesehen.add(key); g.set(q,{block:k, brett:art.duell?(u.brett??null):null}); }
+        const wi=schachWellen?schachWelleIndex(q):-1;
+        const k=idx/N, key=wi>=0?("w"+wi+"|"+k):(art.duell&&duellQueueNacheinander&&!art.tennis&&!art.fechten)?(u.brett+"|"+k):String(k);
+        if(!gesehen.has(key)){ gesehen.add(key); g.set(q,{block:k, brett:art.duell?(u.brett??null):null, welle:wi>=0?schachWellen[wi]:null}); }
       }
     });
     buehneBlockGrenzen=g;

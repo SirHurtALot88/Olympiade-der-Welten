@@ -1037,7 +1037,13 @@
         basis.soloPaare=wmSoloKarten(TEILNEHMER.filter(u=>u.side===0),TEILNEHMER.filter(u=>u.side===1),wmAuftrittWert,!done);
       if(art.duell){
         const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
-        const laufend=duellLaufendesBrett();
+        const laufend=duellLaufendesBrett(), welle=art.schach?schachWelleJetzt():null;
+        // SCHACH ZWEI BRETTER (23.12.): Kopfzeile nennt beide laufenden Bretter und die Partie statt "Duell n von m".
+        if(welle&&!done){
+          basis.duellText=welle.bretter.length>1?"Bretter "+welle.bretter.map(k=>k+1).join(" + "):"Brett "+(welle.bretter[0]+1);
+          const u=TEILNEHMER.find(x=>x.brett===welle.bretter[0]);
+          if(u&&bnBloecke(art)>1)basis.duellDurchgang="Partie "+(bnBlockVon(art,Math.max(0,u.aktuell??0))+1)+" von "+bnBloecke(art);
+        }
         basis.duelle=keys.sort((a,b)=>a-b).map(k=>{
           const a=TEILNEHMER.filter(u=>u.side===0&&(u.rubberIdx??u.brett)===k), b=TEILNEHMER.filter(u=>u.side===1&&(u.rubberIdx??u.brett)===k);
           const fertig=(x)=>(x.aktuell??-1)+1>=(x.runden?x.runden.length:0);
@@ -1052,7 +1058,7 @@
           }
           const pa=a[0]?duellBrettPunkteLaufend(art,a[0]):null;
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
-            dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
+            dran:welle?welle.bretter.includes(k):laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
         });
         // TENNIS IN RUNDEN (23.12.): jedes Duell spielt eine Runde, dann das naechste (duellQueueBlockweise). Ohne Rundenangabe
         // standen die unterbrochenen Duelle als "laeuft" neben "Duell 3 von 3", als liefen sie gleichzeitig. Reine Anzeige.
