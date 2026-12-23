@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
+
 import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
 import { DELEGATION_STUFE_LABEL } from "@/lib/foundation/team-delegation";
 import { TEAM_COUNT_TOTAL, ligaGroesseFuerTeamAnzahl } from "@/lib/season/league-split";
 
 import { KlubRaster, Pinsel, type KlubKachel } from "./KlubRaster";
+import { KlubSteckbrief } from "./KlubSteckbrief";
 import { RegelstandListe } from "./RegelstandListe";
 import {
   FLOW_SCHRITTE,
@@ -54,6 +57,14 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
   const schief = battle && liga != null && liga1 !== ligaGroesse;
   const keinKlub = z.zahlen.chris === 0;
   const sperre = gesperrt || z.busy;
+
+  // Klub-Steckbrief: die Maus zeigt, der Klick merkt sich den Klub; ohne beides der erste eigene.
+  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  const [gezeigt, setGezeigt] = useState<string | null>(null);
+  const [rechts, setRechts] = useState<"wer" | "regeln">("wer");
+  const eigene = MENSCHEN.flatMap((w) => teamIdsVon(z.besitz, w));
+  const steckId = gezeigt ?? gewaehlt ?? eigene[0] ?? null;
+  const steckTeam = vorschau?.teams.find((t) => t.teamId === steckId) ?? null;
 
   const staffelSpanne = (() => {
     const aufschlaege = (vorschau?.teams ?? []).map((t) => (t.startkasse ?? t.budget) - t.budget);
@@ -214,20 +225,52 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
               {z.fehler ?? `Die Klubs werden geladen …`}
             </p>
           ) : (
-            <KlubRaster klubs={klubs} besitz={z.besitz} liga={liga} gesperrt={sperre} onKlick={z.klick} onLiga={z.ligaWechseln} />
+            <KlubRaster
+              klubs={klubs}
+              besitz={z.besitz}
+              liga={liga}
+              gesperrt={sperre}
+              onKlick={(teamId) => {
+                setGewaehlt(teamId);
+                z.klick(teamId);
+              }}
+              onZeige={setGezeigt}
+              onLiga={z.ligaWechseln}
+            />
           )}
         </div>
       </section>
 
       <div className="sm-sp sm-sp-rechts">
-        <section className="sm-pan">
+        <KlubSteckbrief
+          team={steckTeam}
+          alle={vorschau?.teams ?? []}
+          liga={battle && steckId ? (vorschau?.ligaByTeamId[steckId] ?? null) : null}
+          wer={(steckId && z.besitz[steckId]) || "ki"}
+          eigene={eigene}
+          besitz={z.besitz}
+          wirdGerechnet={z.vorschauVeraltet}
+          ligaUngleich={schief}
+          onWahl={setGewaehlt}
+        />
+
+        <section className="sm-pan sm-steuer">
           <header>
-            <h2>Wer steuert was</h2>
+            <div className="sm-reiterchen" role="tablist" aria-label="Steuerung und Regeln">
+              <button type="button" role="tab" aria-selected={rechts === "wer"} className={rechts === "wer" ? "sm-an" : undefined} onClick={() => setRechts("wer")}>
+                Wer steuert was
+              </button>
+              <button type="button" role="tab" aria-selected={rechts === "regeln"} className={rechts === "regeln" ? "sm-an" : undefined} onClick={() => setRechts("regeln")} data-testid="neues-spiel-reiter-regeln">
+                Regelstand
+              </button>
+            </div>
             <small>
-              {z.zahlen.chris + z.zahlen.franky + z.zahlen.ramona} Teams bei Menschen · {z.ki} bei der KI
+              {rechts === "wer"
+                ? `${z.zahlen.chris + z.zahlen.franky + z.zahlen.ramona} bei Menschen · ${z.ki} bei der KI`
+                : "alles ab Saison 1"}
             </small>
           </header>
-          <div className="sm-in" data-testid="neues-spiel-wer">
+          <div className="sm-in" data-testid="neues-spiel-wer" hidden={rechts !== "wer"}>
             {MENSCHEN.map((w) => {
               const ids = teamIdsVon(z.besitz, w);
               const stufe = z.stufe[w];
@@ -282,17 +325,11 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
               <span className="sm-tag">automatisch</span>
             </div>
           </div>
-        </section>
-
-        <section className="sm-pan">
-          <header>
-            <h2>Regelstand dieses Spiels</h2>
-            <small>alles ab Saison 1, im Spielstand gestempelt</small>
-          </header>
-          <div className="sm-in">
+          <div className="sm-in" data-testid="neues-spiel-regeln" hidden={rechts !== "regeln"}>
             <RegelstandListe regelstand={vorschau?.regelstand ?? null} />
           </div>
         </section>
+
 
         <section className="sm-pan">
           <header>

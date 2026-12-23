@@ -137,7 +137,8 @@ import { stempleVkWegNeuesSpiel } from "@/lib/resolve/vk-weg";
 import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
 import { kaderRegelFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
-import { teamWahlAnzeige } from "@/lib/foundation/team-wahl-anzeige";
+import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
+import { teamWahlAnzeige, teamWahlKern, teamWahlVorstand, type TeamWahlKern, type TeamWahlVorstand } from "@/lib/foundation/team-wahl-anzeige";
 import { stempleWertungsSkalenBeimAnlegen } from "@/lib/resolve/wertungs-skalen";
 import { stempleFormkartenRegelBeimAnlegen } from "@/lib/resolve/formkarten-regel";
 import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
@@ -233,6 +234,10 @@ export type NewGameTeamPreview = {
   ausrichtung?: { pow: number; spe: number; men: number; soc: number };
   /** Erster Satz der Strategie-Beschreibung des Klubs (Hover bei der Teamwahl). */
   schwerpunkt?: string;
+  /** Klub-Steckbrief bei der Teamwahl (23.12.): ganze Beschreibung, Kern-Typen, Erwartung des Vorstands. Nur Anzeige. */
+  beschreibung?: string;
+  kern?: TeamWahlKern;
+  vorstand?: TeamWahlVorstand;
   controlMode: TeamControlMode;
   ownerId: string;
   ownerLabel: string;
@@ -941,6 +946,11 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
     ),
   );
 
+  // Derselbe Schritt wie beim Laden des Spielstands (General Manager faerbt die Identitaet): sonst zeigte die Teamwahl andere
+  // POW/SPE/MEN/SOC als das Spiel danach und bei einzelnen Klubs einen anderen Vorstand als der Schritt „Vorstand“.
+  // Nur fuer die Anzeige, der Stand selbst bleibt unveraendert.
+  const wieGeladen = withNormalizedTeamGeneralManagers(withNormalizedTeamIdentityOverrides(gameState), { saveId: input.saveId });
+
   const preview: NewGameSetupPreview = {
     mode: "preview",
     presetId: input.presetId,
@@ -960,7 +970,9 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
         budget: team.budget,
         startkasse: team.budget + (startbudgetStaffel.aufschlag[team.teamId] ?? 0),
         startRank: startRankByTeamId.get(team.teamId) ?? 0,
-        ...teamWahlAnzeige(team, gameState.teamIdentities),
+        ...teamWahlAnzeige(team, wieGeladen.teamIdentities),
+        kern: teamWahlKern(gameState, team.teamId),
+        vorstand: teamWahlVorstand(gameState, wieGeladen, team.teamId),
         controlMode: setting.controlMode,
         ownerId: setting.ownerId ?? AI_OWNER_ID,
         ownerLabel: setting.displayLabel ?? "AI",
