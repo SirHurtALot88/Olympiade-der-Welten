@@ -974,6 +974,7 @@
     },
     // <hash-aus> Sichtpruefung der Iso-Eishalle (46-14), nur Anzeige
     eisIsoQa:(v)=>{ eisIsoQaWunsch=v===undefined||v===null?null:!!v; if(!running)draw(); return eisIsoAktiv(); },
+    eisIsoStand:()=>TEILNEHMER.map(u=>{ const s=eisIsoSt.weg.get(u); return s?{n:u.n,rolle:u.vizRolle,gx:Math.round(s.gx*10)/10,gy:Math.round(s.gy*10)/10}:null; }).filter(Boolean),
     // </hash-aus>
   }; }
 
