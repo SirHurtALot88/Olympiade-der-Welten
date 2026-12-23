@@ -17,7 +17,7 @@ import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
 import { C, prozent, zahl } from "./office-format";
-import BudgetGespraech from "./BudgetGespraech";
+import OfficeBudgetTab from "./OfficeBudgetTab";
 import { OfficeGespraechTab } from "./OfficeGespraechTab";
 import { gespraecheLimit } from "@/lib/finance/vorstand-gespraech";
 import { selectTeamCaptain } from "@/lib/morale/player-demands-service";
@@ -177,9 +177,8 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
             onFordertAnnehmen={onVorstandAktion ? () => void onVorstandAktion({ aktion: "vorstand_fordert_annehmen" }) : undefined}
           />
         ) : reiter === "budget" ? (
-          // Budget-Gespräch (23.11.): bringt seinen eigenen Kopf mit, sitzt jetzt unter den Kacheln.
           <div className="off-ansicht off-ansicht--budget" data-testid="office-ansicht-budget">
-            <BudgetGespraech gameState={gameState} teamId={teamId} onAktion={onVorstandAktion} kannSchreiben={schreiben} onZurueck={() => wechsle("vorstand")} />
+            <OfficeBudgetTab gameState={gameState} teamId={teamId} spieltag={m.spieltag} spieltageGesamt={m.spieltageGesamt} onAktion={onVorstandAktion} kannSchreiben={schreiben} onZurueck={() => wechsle("vorstand")} onGespraech={() => wechsle("gespraech")} />
           </div>
         ) : (
           <div

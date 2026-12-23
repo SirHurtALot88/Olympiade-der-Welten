@@ -5,6 +5,7 @@
  * (gezeigt = gebucht), hier wird nur gelesen.
  */
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
+import { pronomen } from "@/lib/text/pronomen";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
 import { stufeFuerVertrauen, berechneVorstandBudgetStand, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
@@ -107,12 +108,15 @@ export function gegenleistungInfo(
     case "binden": {
       const l = lieblingFuerSaison(gameState, teamId);
       const name = l?.playerName ?? "dein Lieblingsspieler";
+      // Fürwort und Anrede kommen vom Spieler (Koordinator 22.12.).
+      const pr = pronomen(l ? gameState.players.find((p) => p.id === l.playerId)?.gender : null);
       const roster = l ? gameState.rosters.find((r) => r.teamId === teamId && r.playerId === l.playerId) : null;
       const gehalt = roster ? roster.salary ?? 0 : null;
       return {
         ...basis,
+        titel: l && pr.key === "f" ? basis.titel.replace("Lieblingsspieler", "Lieblingsspielerin") : basis.titel,
         kurz: l ? `${name}${gehalt != null ? ` · Gehalt ${de(gehalt, 2)} C je Saison` : ""}` : "kein Lieblingsspieler",
-        bezug: l ? `${name} bis Saisonende verlängern${gehalt != null ? `: sein Gehalt von heute ${de(gehalt, 2)} C je Saison wird neu verhandelt` : ""}.` : "Es gibt keinen Lieblingsspieler im Kader.",
+        bezug: l ? `${name} bis Saisonende verlängern${gehalt != null ? `: ${pr.sein()} Gehalt von heute ${de(gehalt, 2)} C je Saison wird neu verhandelt` : ""}.` : "Es gibt keinen Lieblingsspieler im Kader.",
         folge: "Erfüllt: +0,3 Vertrauen. Nicht verlängert: −0,5 Vertrauen.",
       };
     }

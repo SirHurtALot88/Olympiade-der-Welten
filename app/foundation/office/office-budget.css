@@ -1,0 +1,386 @@
+/*
+ * Office, Ansicht „Budget“ (Mockup public/mockups/office-neu-22-12/office.html?kachel=budget). Namensraum `obu-`; Grundgerüst, Tafeln,
+ * Kästen, Zwischenzeilen und Marken kommen aus office-vorstand.css (`ov-`, Einheit `--ov-u`).
+ */
+.obu {
+  grid-template-columns: 24em minmax(0, 1fr);
+}
+/* Ohne Vereinbarung (oder beim Neuverhandeln) läuft das Gespräch wie bisher, in der Höhe, die unter den Kacheln bleibt. */
+.obu-gespraech {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+.obu-gespraech > .bgs {
+  --bg-h: 100cqh;
+}
+.obu-leise {
+  color: var(--bc-leise);
+  line-height: 1.3;
+}
+.obu-klein {
+  margin-top: 0.3em !important;
+  font-size: 0.94em;
+}
+.obu-klein b {
+  color: var(--bc-tinte);
+}
+.obu .ov-drei {
+  margin-top: 0.45em;
+}
+.obu .obu-oben {
+  margin-top: auto;
+}
+.obu-rechts {
+  margin-left: auto;
+}
+
+.obu-zeilen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: none;
+}
+.obu-zeilen li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.8em;
+  padding: 0.2em 0;
+  border-top: 1px solid var(--bc-linie);
+  line-height: 1.3;
+}
+.obu-zeilen li > span {
+  min-width: 0;
+  color: var(--bc-leise);
+}
+.obu-zeilen b {
+  white-space: nowrap;
+}
+.obu-zeilen b.is-gut {
+  color: var(--stufe-gruen);
+}
+.obu-zeilen b.is-schlecht {
+  color: var(--stufe-rot);
+}
+
+.obu-waage {
+  position: relative;
+  flex: none;
+  height: 1.1em;
+  margin-bottom: 0.35em;
+  border-radius: 0.2em;
+  background: #222a3a;
+}
+.obu-waage > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 0.2em;
+  background: var(--stufe-gruen);
+}
+.obu-waage > u {
+  position: absolute;
+  top: -0.2em;
+  bottom: -0.2em;
+  width: 3px;
+  background: var(--bc-gold);
+}
+
+.obu-stand {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45em;
+  flex: none;
+}
+.obu-stand .ov-box > b small {
+  display: block;
+  margin: 0;
+  font-size: 0.52em;
+}
+.obu-stand .ov-box > em strong {
+  color: var(--bc-tinte);
+}
+.obu-fuell {
+  height: 0.4em;
+  margin: 0.2em 0;
+  border-radius: 0.2em;
+  background: #222a3a;
+  overflow: hidden;
+}
+.obu-fuell i {
+  display: block;
+  height: 100%;
+}
+.obu-plaetze {
+  display: grid;
+  gap: 0.2em;
+  flex: none;
+}
+.obu-plaetze i {
+  height: 1.3em;
+  border-radius: 0.2em;
+  background: #222a3a;
+}
+.obu-plaetze i.is-voll {
+  background: var(--stufe-gruen);
+}
+.obu-plaetze i.is-jung {
+  background: transparent;
+  border: 1px dashed var(--bc-linie-2);
+}
+.obu-plaetze i.is-jung.is-voll {
+  background: var(--stufe-gruen);
+}
+.obu-plaetze i.is-pflicht {
+  box-shadow: 2px 0 0 0 var(--bc-gold);
+}
+
+/* ---------- Mitte ---------- */
+.obu-toepfe {
+  flex: 3 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7em;
+  margin-top: 0.3em;
+}
+.obu-rech {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.5em 0.9em 0.6em;
+  border: 1px solid var(--bc-linie);
+  border-left: 3px solid var(--rf);
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.015);
+}
+.obu-rech h3 {
+  margin: 0;
+  font: italic 700 1.35em / 1.2 var(--bc-haus);
+  color: var(--bc-creme);
+}
+.obu-ul {
+  display: block;
+  margin: 0.1em 0 0.35em;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bc-leise);
+}
+.obu-summe {
+  margin-top: auto;
+  padding-top: 0.4em;
+  line-height: 1;
+}
+.obu-summe b {
+  font-size: 3.1em;
+}
+.obu-summe small {
+  margin-left: 0.35em;
+  font-size: 1.2em;
+  color: var(--bc-leise);
+}
+.obu-rech > p {
+  margin-top: 0.2em;
+  font-size: 0.94em;
+  color: var(--bc-leise);
+}
+.obu-rech > p b {
+  color: var(--bc-tinte);
+}
+.obu-ver {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.obu-ver > div {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 7.6em minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6em;
+  min-height: 1.9em;
+  border-top: 1px solid var(--bc-linie);
+}
+.obu-ver span {
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc-leise);
+}
+.obu-ver b {
+  line-height: 1.2;
+}
+
+.obu-hebel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7em;
+  flex: none;
+}
+.obu-hb {
+  min-width: 0;
+  padding: 0.4em 0.7em 0.45em;
+  border: 1px solid var(--bc-linie);
+  border-radius: 0.45rem;
+}
+.obu-hb h4 {
+  margin: 0;
+  font: italic 700 1.15em / 1.2 var(--bc-haus);
+  color: var(--bc-creme);
+}
+.obu-hb > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.12em 0.45em;
+  border-left: 3px solid transparent;
+  color: var(--bc-leise);
+  white-space: nowrap;
+}
+.obu-hb > div span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.obu-hb > div.is-an {
+  border-left-color: var(--bc-gold);
+  border-radius: 0.2em;
+  background: rgba(240, 195, 90, 0.13);
+  color: var(--bc-gold);
+}
+.obu-hb > div b {
+  color: var(--bc-tinte);
+}
+.obu-hb > div.is-an b {
+  color: var(--bc-gold);
+}
+
+.obu-unten {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.4em;
+  flex: none;
+  margin-top: auto;
+}
+.obu-unten .ov-zw {
+  margin-top: 0.3em;
+}
+.obu-weiter {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.obu-weiter li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1em 10em minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.22em 0;
+}
+.obu-weiter i {
+  width: 0.75em;
+  height: 0.75em;
+  border: 2px solid var(--bc-linie-2);
+  border-radius: 50%;
+}
+.obu-weiter li.is-ok i {
+  border-color: var(--stufe-gruen);
+  background: var(--stufe-gruen);
+}
+.obu-weiter li.is-ok b {
+  color: var(--stufe-gruen);
+}
+.obu-weiter span {
+  font-size: 0.74em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc-leise);
+  white-space: nowrap;
+}
+.obu-unten .ov-weg {
+  margin-bottom: 0.4em;
+}
+.obu-tisch img {
+  width: 2.2em;
+  height: 2.2em;
+  object-fit: contain;
+}
+.obu-fuss {
+  flex: none;
+  margin-top: 0.4em !important;
+}
+.obu .ov-weg {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.obu .ov-weg p {
+  white-space: normal;
+}
+.obu .obu-tisch {
+  grid-template-columns: 2.2em minmax(0, 1fr) auto;
+}
+.obu .obu-fuss {
+  border-left-color: var(--stufe-gruen);
+  background: rgba(98, 211, 148, 0.07);
+}
+
+/* Höhe ausnutzen: Zeilen und Hebel teilen sich den freien Platz, statt eine leere Fläche zu lassen. */
+.obu .obu-zeilen {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.obu .obu-zeilen li {
+  flex: 1 0 auto;
+  max-height: 2.9em;
+  align-items: center;
+}
+.obu .obu-hebel {
+  flex: 2 0 auto;
+}
+.obu .obu-hb {
+  display: flex;
+  flex-direction: column;
+}
+.obu .obu-hb > div {
+  flex: 1 0 auto;
+  max-height: 2.4em;
+  align-items: center;
+}
+
+.obu-anteile {
+  flex: none;
+  margin-top: auto;
+  padding-top: 0.6em;
+}
+.obu-anteile__balken {
+  display: flex;
+  height: 1.3em;
+  border-radius: 0.3em;
+  overflow: hidden;
+}
+.obu-anteile__balken i {
+  display: block;
+  height: 100%;
+}
+.obu-anteile__leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1em;
+  margin-top: 0.35em;
+  font-size: 0.86em;
+  color: var(--bc-leise);
+}
+.obu-anteile__leg i {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.35em;
+  border-radius: 0.15em;
+}
+.obu-anteile__leg b {
+  color: var(--bc-tinte);
+}
