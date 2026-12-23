@@ -77,6 +77,8 @@ export const LEGEND_VOLUME_PERCENTILE = 0.01;
  */
 export const LEGEND_RULE = { pflicht: "dauer" as const, zusaetzlichMindestens: 2 };
 
+const ppText = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 function saisonNummer(seasonId: string): number {
   const treffer = seasonId.match(/(\d+)$/);
   return treffer ? Number(treffer[1]) : 1;
@@ -139,9 +141,7 @@ export function buildLeagueLegends(
         label: "Volumen",
         erklaerung: "Karriere-Punkte im besten Prozent der Liga.",
         erfuellt: volumen,
-        stand: Number.isFinite(schwelle)
-          ? `${row.totalPps.toFixed(1)} von ${schwelle.toFixed(1)} PPs`
-          : `${row.totalPps.toFixed(1)} PPs`,
+        stand: Number.isFinite(schwelle) ? `${ppText(row.totalPps)} von ${ppText(schwelle)} PP` : `${ppText(row.totalPps)} PP`,
       },
       {
         id: "dominanz",

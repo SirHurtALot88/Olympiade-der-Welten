@@ -151,6 +151,7 @@ export function Kachel({
   inhalt,
   mein,
   voll,
+  onClick,
 }: {
   titel: string;
   bild?: ReactNode;
@@ -160,11 +161,12 @@ export function Kachel({
   mein?: boolean;
   /** Ohne Bild über die ganze Breite. */
   voll?: boolean;
+  onClick?: () => void;
 }) {
   return (
     <HoverKarte<HTMLDivElement> inhalt={inhalt ?? null} klasse="bl-hk">
       {(p) => (
-        <div {...p} className={`bl-kk${mein ? " mein" : ""}`}>
+        <div {...p} className={`bl-kk${mein ? " mein" : ""}${onClick ? " klick" : ""}`} onClick={onClick}>
           <div className="bl-ul">{titel}</div>
           {voll ? null : <div className="bl-kkbild">{bild}</div>}
           <div className={voll ? "bl-kkvoll" : "bl-kktext"}>

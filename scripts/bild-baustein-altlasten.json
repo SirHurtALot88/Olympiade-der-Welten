@@ -23,7 +23,6 @@
     "app/foundation/form-bilanz/FormBilanzModern.tsx": 2,
     "app/foundation/home-v2/HomeModern.tsx": 1,
     "app/foundation/inbox-v2/PostfachModern.tsx": 6,
-    "app/foundation/league-leaders-v2/LeadersModern.tsx": 2,
     "app/foundation/nach-dem-spieltag/Tageswertung.tsx": 1,
     "app/foundation/nach-dem-spieltag/TransferBilanzKarte.tsx": 1,
     "app/foundation/office/BudgetGespraech.tsx": 2,
