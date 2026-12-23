@@ -250,6 +250,12 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
   top: 44px;
 }
 
+/* Im Spiel sitzt oben rechts der „Weiter“-Knopf; das Badge lag auf seiner rechten Haelfte (Testspiel 23.12.). Abmelden steht auf der
+   Einstiegsseite (Spielstaende). */
+body:has(.foundation-global-next-button) .oly-auth-status-badge {
+  display: none;
+}
+
 .oly-bug-report-flag-button {
   display: inline-flex;
   align-items: center;

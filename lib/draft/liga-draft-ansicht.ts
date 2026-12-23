@@ -173,6 +173,11 @@ export type LigaDraftAnsicht = {
     status: "aktiv" | "fertig" | "nachzug";
     autoPick: boolean;
     amZug: boolean;
+    /**
+     * Der naechste eigene Zug (`platz` ohne den Anzeige-Versatz, s. `rundePick`); `null`, wenn das Team nicht mehr in der Reihenfolge
+     * steht. Haiku-Lauf 23.12.: „R1-P2“ (Stand des Drafts) wurde als eigener Pick gelesen, dabei zog der Mensch erst an Stelle 32.
+     */
+    naechsterZug?: { runde: number; platz: number } | null;
     /** Darf jetzt picken (am Zug ohne Auto-Pick, oder im Nachzug nach dem geordneten Teil). */
     darfPicken: boolean;
     /** Am Zug ohne Auto-Pick UND die restlichen Runden reichen nach dem Auslassen noch bis zum Mindestkader. */
@@ -412,7 +417,8 @@ export function baueLigaDraftAnsicht(input: {
     vorschlag.forEach(karte);
     // Ueber die ganze Reihenfolge suchen (Rest der Runde plus naechste), nicht nur in der kurzen Vorschau: sonst hiess es ab 13 Picks
     // Abstand „nicht in der Reihenfolge“. Ohne KI-Bewertung, also billig.
-    const index = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2).findIndex((zug) => zug.teamId === teamId);
+    const meineFolge = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2);
+    const index = meineFolge.findIndex((zug) => zug.teamId === teamId);
     const mensch = betrachter.art === "mensch";
     const leer = mensch && betrachter.status !== "fertig" && nichtsLeistbar(gameState, teamId);
     mein = {
@@ -458,6 +464,7 @@ export function baueLigaDraftAnsicht(input: {
       startWahl: betrachter.startWahl ?? null,
       kaderOpt: kaderOptFuer(gameState, teamId, draft.regeln),
       picksBisZug: index >= 0 ? index : null,
+      naechsterZug: index >= 0 ? { runde: meineFolge[index]!.runde, platz: meineFolge[index]!.platz } : null,
       preisAuskunft: Object.fromEntries(
         (betrachter.preisAuskunft ?? []).flatMap((id) => {
           const spieler = gameState.players.find((p) => p.id === id);

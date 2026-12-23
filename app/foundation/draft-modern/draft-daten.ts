@@ -143,6 +143,8 @@ export function useLigaDraft(input: {
     if (ladenRef.current === 0) void lade();
   }, [lade]);
 
+  const hintergrundAnstossRef = useRef(false);
+
   const sende = useCallback(
     async (aktion: string, extra: Record<string, unknown> = {}): Promise<PostAntwort> => {
       if (!saveId || !teamId) return { success: false, error: "team_nicht_im_draft" };
@@ -335,7 +337,13 @@ export function useLigaDraft(input: {
         return true;
       },
       kiHintergrund: async (leise = false) => {
-        const lauf = await sendeStandfest("ki_hintergrund", { schnell: true });
+        // Haiku-Lauf 23.12.: schnelles Klicken (Knopf, Leertaste) schickte je Klick denselben Anstoß, alle bis auf den ersten
+        // endeten als 409 in der Konsole. Solange einer unterwegs ist, reicht er für alle.
+        if (hintergrundAnstossRef.current) return true;
+        hintergrundAnstossRef.current = true;
+        const lauf = await sendeStandfest("ki_hintergrund", { schnell: true }).finally(() => {
+          hintergrundAnstossRef.current = false;
+        });
         if (lauf.success) {
           // Fix 19.12. (Chris): „Vor zu meinem Pick“ liess den zuletzt aufgedeckten KI-Pick (Giants) stehen, „Am Zug“ zeigte ihn
           // weiter und die drei Vorschläge für den eigenen Pick kamen nie. Der Hintergrundlauf überholt jede Aufdeckung.

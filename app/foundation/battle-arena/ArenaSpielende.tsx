@@ -137,7 +137,7 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEi
         data-aktion={a.aktion}
         disabled={a.gesperrt}
         onClick={klick}
-        title={a.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : a.text}
+        title={weiter?.wartet ? "Die Wertung wird gerade gebucht" : a.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : a.text}
       >
         <span>
           <b>{a.text}</b>

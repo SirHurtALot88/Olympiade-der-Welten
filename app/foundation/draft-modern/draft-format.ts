@@ -158,6 +158,22 @@ export function naechsterPickText(a: { naechste?: ReadonlyArray<{ runde: number;
   return z ? rundePick(z, a.anzeigeVersatz) : "–";
 }
 
+/**
+ * Der eigene erste Pick in Worten, vor der Startwahl. „Der Draft steht bei R1-P2“ las sich wie der eigene Zug; der Mensch zieht oft
+ * erst am Ende der Runde (schwächstes Team zuerst, bei leeren Kadern entscheidet die Kasse). `null`, wenn kein Zug bekannt ist.
+ */
+export function ersterEigenerPickText(a: {
+  anzeigeVersatz: 0 | 1;
+  mein?: { naechsterZug?: { runde: number; platz: number } | null; picksBisZug?: number | null } | null;
+}): string | null {
+  const zug = a.mein?.naechsterZug;
+  const vorher = a.mein?.picksBisZug;
+  if (!zug || vorher == null) return null;
+  const nr = rundePick(zug, a.anzeigeVersatz);
+  if (vorher === 0) return `Du ziehst als Erstes (${nr})`;
+  return `Dein erster Pick ist ${nr}, ${vorher === 1 ? "1 Pick kommt" : `${vorher} Picks kommen`} vor dir`;
+}
+
 /** Saison 1: der Draft wartet, bis alle Menschen, die selbst verhandeln, ihr Budget mit dem Vorstand unterschrieben haben. */
 export function budgetWartetText(wartetAufTeamIds: string[]): string {
   if (wartetAufTeamIds.length === 0) return FEHLER_TEXTE.budget_vereinbarung_fehlt;

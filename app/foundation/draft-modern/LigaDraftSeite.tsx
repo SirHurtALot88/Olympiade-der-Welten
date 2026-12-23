@@ -430,7 +430,7 @@ export default function LigaDraftSeite({
   /* Die Zahlen des Drafts als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile. */
   const draftKacheln: SeitenKachel[] = ansicht
     ? [
-        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks} ${ansicht.picks === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
+        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks + ansicht.anzeigeVersatz} ${ansicht.picks + ansicht.anzeigeVersatz === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
         /* Die Zeile fasst fuenf Kacheln: mit dem Sponsorziel rutscht die Pick-Zahl in die Runden-Kachel. */
         ...(sponsorZiel ? [] : [{ id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" }]),
         ...(mein

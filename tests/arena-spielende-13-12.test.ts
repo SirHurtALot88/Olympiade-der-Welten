@@ -117,6 +117,22 @@ describe("Spielverlauf aus dem Protokoll des Motors", () => {
   });
 });
 
+describe("Weiter-Knopf waehrend der Buchung", () => {
+  it("solange Disziplin 1 gebucht wird, wartet er statt „Spieltagswertung“ anzubieten, auch mit Mitspielern", () => {
+    const mitspieler = [
+      { id: "1", name: "Chris", bereit: true, selbst: true },
+      { id: "2", name: "Franky", bereit: true, selbst: false },
+    ];
+    for (const eingabe of [
+      { label: "Disziplin 2 · Mini DM", gesperrt: true, wartet: true },
+      { label: "Disziplin 2 · Mini DM", gesperrt: true, wartet: true, mitspieler },
+    ]) {
+      const a = weiterAnsicht(eingabe);
+      expect(a).toMatchObject({ aktion: "weiter", text: "Wird gewertet …", unter: "Danach: Disziplin 2 · Mini DM", gesperrt: true });
+    }
+  });
+});
+
 describe("Teamplayer des Spiels (Teamhilfe)", () => {
   const t = (gegeben: number, opferSek = 0, gezogen = 0, geschoben = 0) => ({ gegeben, bekommen: 0, gezogen, geschoben, opferSek, gespartSek: 0 });
   it("niemand hat geholfen: kein Teamplayer", () => {
