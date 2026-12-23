@@ -20,6 +20,7 @@ import { kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
+import { merkeAbschluss } from "@/lib/season/abschluss-verlauf";
 import {
   ADVANCE_MATCHDAY_CONFIRM_TOKEN,
   executeMatchdayAdvance,
@@ -216,8 +217,8 @@ export function planeAbschlussVorrechnen(spiel: Spiel): void {
   }, VERZOEGERUNG_MS).unref();
 }
 
-/** Das Vorgerechnete bzw. ein neuer Lauf für den heutigen Stand; `null` = bitte den bisherigen Weg nehmen. */
-async function holeRechnung(spiel: Spiel): Promise<Rechnung | null> {
+/** Das Vorgerechnete bzw. ein neuer Lauf für den heutigen Stand; ein `grund` heißt: bitte den bisherigen Weg nehmen. */
+async function holeRechnung(spiel: Spiel): Promise<{ rechnung: Rechnung; vorgerechnet: boolean } | { grund: string }> {
   const { saveId } = spiel;
   // Auf fremde Laeufe warten (nur ein Thread gleichzeitig); der Server bleibt dabei erreichbar.
   for (;;) {
@@ -226,30 +227,47 @@ async function holeRechnung(spiel: Spiel): Promise<Rechnung | null> {
     await fremder.zusage;
   }
   const basis = standKennung(saveId);
-  if (!basis) return null;
+  if (!basis) return { grund: "Spielstand nicht lesbar" };
   const fertig = bereit.get(saveId);
   bereit.delete(saveId);
-  if (fertig?.basis === basis) return fertig;
+  if (fertig?.basis === basis) return { rechnung: fertig, vorgerechnet: true };
   const eigener = laeufe.get(saveId);
-  if (eigener?.basis === basis) return eigener.zusage;
-  eigener?.abbrechen();
-  if (!genugSpeicher()) return null;
-  return starteLauf(spiel, basis).zusage;
+  const laeuftSchon = eigener?.basis === basis;
+  if (!laeuftSchon) {
+    eigener?.abbrechen();
+    if (!genugSpeicher()) return { grund: "zu wenig Speicher" };
+  }
+  const rechnung = await (laeuftSchon ? eigener : starteLauf(spiel, basis)).zusage;
+  return rechnung ? { rechnung, vorgerechnet: laeuftSchon } : { grund: "Rechen-Thread gescheitert oder zu langsam" };
+}
+
+/** Bisheriger Weg im Server-Prozess, mit Vermerk für `/api/health` (nur wenn wirklich abgeschlossen wurde). */
+async function alterWeg(params: MatchdayProgressParams, grund: string, begonnenUm = Date.now()): Promise<MatchdayProgressResult> {
+  const ergebnis = await executeMatchdayAdvance(params);
+  if (ergebnis.applied) merkeAbschluss("alter-weg", begonnenUm, grund);
+  return ergebnis;
 }
 
 async function ueberNebenlauf(params: MatchdayProgressParams): Promise<MatchdayProgressResult> {
+  const begonnenUm = Date.now();
   const spiel = { saveId: params.saveId, seasonId: params.seasonId };
   // Aendert waehrend der Rechnung jemand den Spielstand, wird einmal neu gerechnet, danach der bisherige Weg.
+  let grund = "Spielstand hat sich während der Rechnung zweimal geändert";
   for (let versuch = 0; versuch < 2; versuch += 1) {
-    const rechnung = await holeRechnung(spiel);
-    if (!rechnung) break;
+    const geholt = await holeRechnung(spiel);
+    if ("grund" in geholt) {
+      grund = geholt.grund;
+      break;
+    }
+    const { rechnung, vorgerechnet } = geholt;
     // Pruefen und Schreiben ohne `await` dazwischen: in diesem Prozess kann sich nichts dazwischenschieben.
     if (standKennung(spiel.saveId) !== rechnung.basis) continue;
     createSaveRepository().saveGameState({ saveId: spiel.saveId, gameState: deserialize(rechnung.daten) as GameState });
     starteFensterLauf(spiel.saveId);
+    merkeAbschluss(vorgerechnet ? "vorgerechnet" : "nebenlauf", begonnenUm);
     return rechnung.ergebnis;
   }
-  return executeMatchdayAdvance(params);
+  return alterWeg(params, grund, begonnenUm);
 }
 
 /** Der Hintergrundlauf der KI im Transferfenster startet im Server-Prozess, nie im Rechen-Thread (ohne offenes Fenster ein No-Op). */
@@ -262,13 +280,13 @@ function starteFensterLauf(saveId: string) {
 /** „Spieltag abschließen“: wie `executeMatchdayAdvance`, aber ohne den Server zu blockieren, wo es geht. */
 export async function fuehreAbschlussAus(params: MatchdayProgressParams): Promise<MatchdayProgressResult> {
   const { saveId } = params;
-  if (!abschlussNebenlaufAktiv() || params.source === "prisma" || params.confirm !== ADVANCE_MATCHDAY_CONFIRM_TOKEN) {
-    return executeMatchdayAdvance(params);
-  }
+  if (params.source === "prisma" || params.confirm !== ADVANCE_MATCHDAY_CONFIRM_TOKEN) return executeMatchdayAdvance(params);
+  if (!abschlussNebenlaufAktiv()) return alterWeg(params, "Nebenlauf abgeschaltet");
   // Doppelklick: beide warten auf denselben Lauf, geschrieben wird einmal.
   const offen = abschliessend.get(saveId);
   if (offen) return offen;
-  if (!istNormalerSpieltag(saveId) || !(await abschliessbar(params))) return executeMatchdayAdvance(params);
+  if (!istNormalerSpieltag(saveId)) return alterWeg(params, "Saisonmitte oder Saisonende");
+  if (!(await abschliessbar(params))) return executeMatchdayAdvance(params);
   const spaeter = abschliessend.get(saveId);
   if (spaeter) return spaeter;
   const zusage = ueberNebenlauf(params).finally(() => abschliessend.delete(saveId));
