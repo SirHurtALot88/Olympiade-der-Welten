@@ -83,7 +83,7 @@
 .ssn-fb > span.s { background: var(--stufe-gruen); color: var(--stufe-dunkel); }
 .ssn-fb > span.u { border-color: rgba(244, 230, 196, 0.28); color: var(--bl-creme); }
 .ssn-fb > span.n { border-color: var(--stufe-rot); color: var(--stufe-rot); background: rgba(238, 69, 64, 0.12); }
-.ssn-verlauf { width: 6em; height: 1.6em; display: block; overflow: visible; }
+.ssn-verlauf { width: 100%; max-width: 6em; height: 1.6em; display: block; overflow: visible; }
 .ssn-ach { display: inline-block; width: 0.22em; height: 0.85em; border-radius: 0.1em; margin-right: 0.25em; }
 .ssn-tabelle .wk { font-size: 0.92em; min-width: 2.1em; }
 

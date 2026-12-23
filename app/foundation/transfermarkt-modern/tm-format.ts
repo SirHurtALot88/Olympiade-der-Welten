@@ -1,3 +1,4 @@
+import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { DISZIPLIN_KUERZEL } from "@/lib/ui/disziplin-kuerzel";
 
 /**
@@ -59,8 +60,7 @@ export function mwSortWert(wert: number | null | undefined, spanne: MwSpanneAnze
 /** Jahresgehalt → je Spieltag (Finanzkonzept V2, Abschnitt 2.1: Jahresgehalt ÷ 20). */
 export const SPIELTAGE_JE_SAISON = 20;
 export function jeSpieltag(jahresgehalt: number | null | undefined): number | null {
-  if (jahresgehalt == null || !Number.isFinite(jahresgehalt)) return null;
-  return jahresgehalt / SPIELTAGE_JE_SAISON;
+  return gehaltJeSpieltag(jahresgehalt, SPIELTAGE_JE_SAISON);
 }
 
 export function begrenze(wert: number, min: number, max: number): number {

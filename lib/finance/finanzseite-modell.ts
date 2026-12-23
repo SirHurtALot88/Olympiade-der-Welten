@@ -11,6 +11,7 @@
  */
 
 import { offeneVorschussRaten } from "@/lib/ereignisse/buch";
+import { gehaltJeSpieltag as jeSpieltagAnzeige } from "@/lib/foundation/spielerprofil-modell";
 import { offeneRatenBisSaisonende } from "@/lib/finance/abloese-raten";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
@@ -320,7 +321,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     spieltageGesamt: gesamt,
     kasse: r2(kasse),
     gehaltSaison: r2(gehaltSaison),
-    gehaltJeSpieltag: r2(gehaltJeSpieltag),
+    // Dieselbe Rundung wie Kopfzeile und Transfermarkt (23.12.).
+    gehaltJeSpieltag: Math.round((jeSpieltagAnzeige(gehaltSaison, gesamt) ?? 0) * 100) / 100,
     gehaltsraten: r2(gehaltsraten),
     // Geliehenes Geld ist keine Einnahme (Spieltest 22.12.): die Kredit-Aufnahme bleibt im Kontoauszug, zählt hier aber nicht mit.
     einnahmenBisher: r2(kontoauszug.summeZufluss - Math.max(0, kontoauszug.jeArt.kredit_aufnahme ?? 0)),
