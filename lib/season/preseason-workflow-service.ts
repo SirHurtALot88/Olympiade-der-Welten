@@ -1,5 +1,6 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
 import { ereignisBuchNachSaisonwechsel } from "@/lib/ereignisse/buch";
+import { ausblickVon } from "@/lib/ereignisse/katalog-liga-welt";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { bucheKaderRegelZumSaisonwechsel, kaderRegelFuerNeueSaison } from "@/lib/resolve/kader-regel";
 import { arenaStaendeFuerSaisonwechsel } from "@/lib/arena/arena-stand";
@@ -48,6 +49,8 @@ import {
 import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule";
 import { getLeagueTeamIds, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 import { applyLeagueMovementOnce } from "@/lib/season/league-movement-service";
+import { plaetzeNachLigawechsel } from "@/lib/season/startplatz-ligawechsel";
+import { startplatzLigaAktivFuer } from "@/lib/resolve/startplatz-liga";
 import { playoffVorSaisonwechsel } from "@/lib/season/playoff-arena";
 import { buildCoreStatsFromDisciplineRatings } from "@/lib/training/season-end-progression-preview";
 import { buildLeagueDisciplineRatingsWithAttributeOverrides } from "@/lib/player-formulas/discipline-rating-engine";
@@ -63,6 +66,7 @@ import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-se
 import { buildCaptainRecordForPlayer } from "@/lib/morale/team-captain-service";
 import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-service";
 import { advanceSponsorContractsForNewSeason } from "@/lib/sponsor/sponsor-contract-lifecycle";
+import { stempleSponsorLos } from "@/lib/resolve/sponsor-los";
 import { sponsorRegelFuerSpielmodus } from "@/lib/resolve/sponsor-regel";
 import { stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
@@ -473,11 +477,15 @@ function buildZeroStandings(gameState: GameState): Record<string, StandingRecord
   // Budget-Rang statt den echten Vorsaison-Endrang gemessen → kumulierender Economy-Skew. rankDiff startet
   // bei 0 (noch kein Spieltag in der neuen Saison).
   const previousStandings = gameState.seasonState.standings ?? {};
+  const alteRaenge = gameState.teams.map((team, index) => {
+    const previousRank = previousStandings[team.teamId]?.rank;
+    return { teamId: team.teamId, rank: typeof previousRank === "number" && Number.isFinite(previousRank) ? previousRank : index + 1 };
+  });
+  // Regel `startplatzLiga`: nach Auf-/Abstieg zaehlt der Platz in der neuen Liga, nicht der Rang aus der alten.
+  const nachWechsel = startplatzLigaAktivFuer(gameState) ? plaetzeNachLigawechsel(gameState, alteRaenge) : null;
   return Object.fromEntries(
-    gameState.teams.map((team, index) => {
-      const previousRank = previousStandings[team.teamId]?.rank;
-      const startplatz =
-        typeof previousRank === "number" && Number.isFinite(previousRank) ? previousRank : index + 1;
+    alteRaenge.map((team) => {
+      const startplatz = nachWechsel?.get(team.teamId) ?? team.rank;
       return [
         team.teamId,
         {
@@ -812,7 +820,7 @@ function buildNextSeasonGameState(
     seasonEconomyFactors: economyFactors.nextWindow,
     // EREIGNISSE (22.12.): nur Spielstaende mit Stempel; merkt den alten Weltfaktor fuer die Boersen-Schlagzeile.
     ...(ereignisseAktivFuer(save.gameState)
-      ? { ereignisBuch: ereignisBuchNachSaisonwechsel(save.gameState.seasonState.ereignisBuch, save.gameState.season.id, nextSeasonId, economyFactors.previousWindow[0]?.factor) }
+      ? { ereignisBuch: ereignisBuchNachSaisonwechsel(save.gameState.seasonState.ereignisBuch, save.gameState.season.id, nextSeasonId, economyFactors.previousWindow[0]?.factor, ausblickVon(economyFactors.previousWindow)) }
       : {}),
     standings: buildZeroStandings(save.gameState),
     // Snapshot the outgoing season's final confidence for carry-over into the next season.
@@ -927,7 +935,8 @@ function buildNextSeasonGameState(
   };
 
   // AUSRUESTUNG (Phase 2, Entscheidung 5): Teile von Spielern, die mit dem Vertragsende gegangen sind, zurueck ins Lager bzw. zerlegen.
-  const baseGameState: GameState = raeumeAusruestungAuf({
+  // SPONSOR-AUSLOSUNG (23.12., lib/resolve/sponsor-los.ts): Stempel der neuen Saison VOR den neuen Angeboten; der Spiel-Schluessel wandert mit.
+  const baseGameState: GameState = stempleSponsorLos(raeumeAusruestungAuf({
     ...save.gameState,
     gamePhase: "season_active",
     teamCaptains: carryOverTeamCaptains(save.gameState, nextSeasonId),
@@ -958,7 +967,7 @@ function buildNextSeasonGameState(
       },
       ...save.gameState.logs,
     ],
-  });
+  }), save.saveId);
 
   const nextGameStateOhneVorab = transferPipelineFast
     ? // FAST-Pfad (Sims/Long-Run): die teuren Schritte (Season-End-Progression, FormCards, Sponsor-

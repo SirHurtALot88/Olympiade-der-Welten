@@ -280,7 +280,8 @@
 
 /* ---------- Arbeitsflaeche: der flache Kopf gibt der Mitte den Platz ---------- */
 .elm .elm-work {
-  height: clamp(560px, calc(100vh - 212px - clamp(75px, 5vw, 126px)), 1500px);
+  /* Unter dem gemessenen Kopf (`--fb-seiten-h`): Titelband und Dock (64px + 5vw) liegen ausserhalb der Arbeitsflaeche. */
+  height: clamp(560px, calc(var(--fb-seiten-h, calc(100vh - 148px)) - 64px - clamp(75px, 5vw, 126px)), 1500px);
 }
 
 /* ---------- Leiste mit Einsatz und Kapitaen (eine Zeile) ---------- */

@@ -13,6 +13,7 @@ import { buildPlayerAxisStarProfile } from "@/lib/scouting/player-axis-star-rati
 import { buildHiddenAttributeCeilingsFromPotentialScore, entwicklungNeuDriftVerschiebung } from "@/lib/scouting/player-attribute-ceiling-service";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import {
   attachPotentialCeilingToRecord,
   applyAxisCeilingSeasonDrift,
@@ -718,7 +719,7 @@ export function buildPlayerScoutPotentialFromGameState(input: {
       scoutingLevel: input.scoutingLevel,
       source: record.source,
       sourceWarning: record.source === "missing" ? "potential_source_missing" : null,
-      versatzSaat: `${input.player.id}|${gs.season.id}`,
+      versatzSaat: mitSpannenSaat(gs, `${input.player.id}|${gs.season.id}`),
     });
     perState.set(input.player.id, result);
     return result;
@@ -729,7 +730,7 @@ export function buildPlayerScoutPotentialFromGameState(input: {
     scoutingLevel: input.scoutingLevel,
     source: record.source,
     sourceWarning: record.source === "missing" ? "potential_source_missing" : null,
-    versatzSaat: `${input.player.id}|${input.gameState?.season?.id ?? ""}`,
+    versatzSaat: mitSpannenSaat(input.gameState, `${input.player.id}|${input.gameState?.season?.id ?? ""}`),
   });
 }
 

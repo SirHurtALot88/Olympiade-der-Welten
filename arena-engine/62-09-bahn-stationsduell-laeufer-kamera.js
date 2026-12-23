@@ -104,6 +104,9 @@
   // Bildschirmposition eines Laeufers — EINE Stelle statt camX/bahnY an sechs.
   function laeuferXY(u){
     const platz=rennFertig.indexOf(u);
+    // <hash-aus> SPURT ISO (65-03): Effekte und Klicks liegen auf der Iso-Figur
+    if(spiIsoAn())return spiXY(u);
+    // </hash-aus>
     // HYROX-HALLENRUNDE (Stufe 2, Design-Dokument 7.5): VOR istOval(), wie der Auftrag
     // verlangt -- eigener Zweig, analog zu istWand()/istRoute() zwei Zeilen unten. Fertige
     // stehen NICHT auf der Strecke, auf der andere noch Runden laufen, sondern im

@@ -161,8 +161,8 @@ export function gebaeudeUeberschussRest(ueberschuss: number, schonVerbaut: numbe
 }
 
 /** Reihenfolge der Arten für den nächsten Bau: die mit dem geringsten bisherigen Anteil am Budget zuerst (Gleichstand: Bedarf, Marketing, Stadion, Fanshop: wer nichts verbaut hat, beginnt mit den Bedarfs-Gebäuden). */
-export function ueberschussArtenReihenfolge(verbautJeArt: Partial<Record<UeberschussArt, number>>): UeberschussArt[] {
-  const z = GEBAEUDE_UEBERSCHUSS.artAnteil;
+export function ueberschussArtenReihenfolge(verbautJeArt: Partial<Record<UeberschussArt, number>>, anteile?: Record<UeberschussArt, number>): UeberschussArt[] {
+  const z = anteile ?? GEBAEUDE_UEBERSCHUSS.artAnteil;
   return [...UEBERSCHUSS_ARTEN].sort((a, b) => {
     const da = (verbautJeArt[a] ?? 0) / z[a];
     const db = (verbautJeArt[b] ?? 0) / z[b];

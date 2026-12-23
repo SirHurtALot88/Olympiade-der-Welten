@@ -27,6 +27,7 @@ import {
 } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import { kassensturzNachSpieltag } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
+import { GELDVERLEIHER, istGeldverleiher, verleihPufferFuer } from "@/lib/finance/geldverleiher";
 
 /**
  * KI BAUT GEBAEUDE AUS DEM UEBERSCHUSS (21.12., Stempel `gebaeudeUeberschuss`, Regel `docs/regeln/gebaeude-ueberschuss.md`, Konzept G5, Endmodell V7).
@@ -65,13 +66,15 @@ export function ueberschussFuerTeam(gameState: GameState, teamId: string): numbe
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return 0;
   const kasse = team.cash ?? 0;
-  const ruecklage = Math.max(0, kasse - freiesGeldNachRuecklage(gameState, teamId));
+  // Der Verleih-Puffer des Geldverleihers ist kein Baugeld (in der Rechnung zaehlt die Ruecklage mehrfach, darum geteilt).
+  const ruecklage = Math.max(0, kasse - freiesGeldNachRuecklage(gameState, teamId)) + verleihPufferFuer(gameState, teamId) / GEBAEUDE_UEBERSCHUSS.ruecklageVielfaches;
   return gebaeudeUeberschussBetrag({ kasse, ruecklage, einnahmen: planbareEinnahmenFuer(gameState, teamId) });
 }
 
 function fanshopKandidat(save: PersistedSaveGame, teamId: string, rest: number): UeberschussBauWahl | null {
   const stufe = save.gameState.seasonState?.teamFacilities?.[teamId]?.facilities?.fan_shop?.level ?? 0;
-  if (stufe >= GEBAEUDE_UEBERSCHUSS.einnahmeGebaeudeMaxStufe) return null;
+  const bisStufe = istGeldverleiher(save.gameState, teamId) ? GELDVERLEIHER.fanshopMaxStufe : GEBAEUDE_UEBERSCHUSS.einnahmeGebaeudeMaxStufe;
+  if (stufe >= bisStufe) return null;
   return facilityKandidat(save, teamId, "fan_shop", "fanshop", rest);
 }
 
@@ -164,7 +167,9 @@ export function waehleUeberschussBau(save: PersistedSaveGame, teamId: string): U
   // Gebaeude als Luxus (Stempel `geldVerteilung`): zusaetzlich zum Ueberschuss gilt das Baugeld nach Kader und Puffer.
   const rest = Math.min(gebaeudeUeberschussRest(ueber, verbaut.gesamt), kiBaugeldFuerTeam(gs, teamId) ?? Number.POSITIVE_INFINITY);
   if (rest < 0.1) return null;
-  for (const art of ueberschussArtenReihenfolge(verbaut.jeArt)) {
+  // Die Cash Creators stecken zuerst und mehr in den Fanshop.
+  const anteile = istGeldverleiher(gs, teamId) ? { ...GEBAEUDE_UEBERSCHUSS.artAnteil, fanshop: GELDVERLEIHER.fanshopAnteil } : undefined;
+  for (const art of ueberschussArtenReihenfolge(verbaut.jeArt, anteile)) {
     const wahl =
       art === "fanshop" ? fanshopKandidat(save, teamId, rest) : art === "marketing" ? marketingKandidat(save, teamId, rest) : art === "bedarf" ? bedarfKandidat(save, teamId, rest) : stadionKandidat(gs, teamId, rest);
     if (wahl) return wahl;

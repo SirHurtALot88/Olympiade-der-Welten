@@ -1,5 +1,8 @@
+import { stemplePlatzLeistungNeuesSpiel } from "@/lib/resolve/platz-leistung";
 import { describe, expect, it } from "vitest";
 
+import { erwartungImSpieltag, tagesErwartungsGrundlage, tagesPpQuantile } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { mapLegacyMatchdayResolvePreviewToResultPayload } from "@/lib/resolve/legacy-matchday-result-mapper";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-types";
 import { buildLegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-engine";
@@ -332,6 +335,42 @@ describe("battle mode arena team points in buildLegacyMatchdayResolvePreview", (
     expect(alphaWith?.teamPoints).toBe(ARENA_TEAM_POINTS.win);
   });
 
+  it("PLATZ NACH LEISTUNG: in neuen Spielen folgt der Platz den gebuchten PP, in alten der Wertung vor der Simulation", () => {
+    const basis = buildBattleModeGameState();
+    const loese = (gameState: typeof basis) => {
+      const contexts = [
+        createContext({ teamId: "A-A", teamName: "Alpha", d1Scores: [10, 5], d2Scores: [40], gameState }),
+        createContext({ teamId: "B-B", teamName: "Beta", d1Scores: [50, 40], d2Scores: [35], gameState }),
+      ];
+      const preview = buildLegacyMatchdayResolvePreview(contexts, {
+        arenaTeamPointsByDisciplineId: new Map([
+          [
+            "basketball",
+            new Map([
+              ["A-A", { teamPoints: ARENA_TEAM_POINTS.win, arenaMatchSeed: "seed-a-b" }],
+              ["B-B", { teamPoints: ARENA_TEAM_POINTS.loss, arenaMatchSeed: "seed-a-b" }],
+            ]),
+          ],
+        ]),
+        // Der schwaechste Spieler (A-A-d1-1) holt in der Arena die meisten PP.
+        arenaIndividualBoxscorePpsByDisciplineId: new Map([
+          ["basketball", new Map([["A-A-d1-1", 5.9], ["A-A-d1-0", 2], ["B-B-d1-0", 1], ["B-B-d1-1", 0.5]])],
+        ]),
+      });
+      return preview.disciplinePreviews.find((d) => d.disciplineId === "basketball")!.topPlayers;
+    };
+
+    const alt = loese(basis);
+    expect(alt[0]!.playerId).toBe("B-B-d1-0");
+
+    const neu = loese(stemplePlatzLeistungNeuesSpiel({ ...basis, season: { id: "season-1" }, seasonState: { seasonId: "season-1" } } as unknown as typeof basis));
+    expect(neu.map((e) => [e.playerId, e.rankInDiscipline])).toEqual([["A-A-d1-1", 1], ["A-A-d1-0", 2], ["B-B-d1-0", 3], ["B-B-d1-1", 4]]);
+    expect(neu[0]!.isMvpCandidate).toBe(true);
+    // Nur die Reihenfolge aendert sich, keine Zahl.
+    const pp = (z: typeof alt) => z.map((e) => `${e.playerId}:${e.pointsAwarded}`).sort();
+    expect(pp(neu)).toEqual(pp(alt));
+  });
+
   it("SUPPORT (Teamhilfe, 13.12.): arenaSupportByDisciplineId landet als `support` an der gebuchten Auftrittszeile, nur fuer arena-aufgeloeste Zeilen, Punkte unveraendert", () => {
     const gameState = buildBattleModeGameState();
     const contexts = [
@@ -512,5 +551,58 @@ describe("battle mode arena team points in buildLegacyMatchdayResolvePreview", (
     for (const team of basketball?.teamResults ?? []) {
       expect(team.resolutionSource).toBe("pps");
     }
+  });
+});
+
+describe("Einsatz-Zusatz fuer den Reiter Leistung (erwartetePp, wertTeile)", () => {
+  const ids = (teamId: string) => Array.from({ length: 9 }, (_, i) => `${teamId}-d1-${i}`);
+  const spieler = [...ids("A-A"), ...ids("B-B")].map((id, i) => ({ id, name: id, disciplineRatings: { basketball: 30 + i * 3 } }));
+  const gameState = { ...buildBattleModeGameState(), players: spieler } as unknown as GameState;
+  const contexts = () => [
+    createContext({ teamId: "A-A", teamName: "Alpha", d1Scores: ids("A-A").map((_, i) => 30 + i * 3), d2Scores: [40], gameState }),
+    createContext({ teamId: "B-B", teamName: "Beta", d1Scores: ids("B-B").map((_, i) => 57 + i * 3), d2Scores: [35], gameState }),
+  ];
+  const arenaPps = new Map([...ids("A-A"), ...ids("B-B")].map((id, i) => [id, Math.round(i * 0.3 * 100) / 100]));
+  const optionen = {
+    arenaTeamPointsByDisciplineId: new Map([
+      [
+        "basketball",
+        new Map([
+          ["A-A", { teamPoints: ARENA_TEAM_POINTS.loss, arenaMatchSeed: "s" }],
+          ["B-B", { teamPoints: ARENA_TEAM_POINTS.win, arenaMatchSeed: "s" }],
+        ]),
+      ],
+    ]),
+    arenaIndividualBoxscorePpsByDisciplineId: new Map([["basketball", arenaPps]]),
+  };
+
+  it("schreibt Erwartung (dieselbe Funktion wie HUD/Spielende) und Zerlegung in Vorschau und Buchungs-Zeile", () => {
+    const preview = buildLegacyMatchdayResolvePreview(contexts(), optionen);
+    const disziplin = preview.disciplinePreviews.find((d) => d.disciplineId === "basketball")!;
+    const grundlage = tagesErwartungsGrundlage(disziplin.teamResults);
+    const tagQuantile = tagesPpQuantile(grundlage.tagesPp)!;
+    const gruppe = grundlage.eingesetzteIds.map((id) => spieler.find((p) => p.id === id)!.disciplineRatings.basketball);
+    expect(disziplin.topPlayers).toHaveLength(18);
+    for (const zeile of disziplin.topPlayers) {
+      const eignung = spieler.find((p) => p.id === zeile.playerId)!.disciplineRatings.basketball;
+      const erwartet = erwartungImSpieltag({ disciplineId: "basketball", eignung, gruppe, tagQuantile });
+      expect(zeile.erwartetePp).toBeCloseTo(erwartet, 2);
+      expect(zeile.wertTeile?.w).toBeTypeOf("number");
+    }
+
+    const payload = mapLegacyMatchdayResolvePreviewToResultPayload({ preview, sourceVersion: "test" });
+    const gebucht = payload.playerPerformancePayloads.filter((z) => z.disciplineId === "basketball");
+    expect(gebucht).toHaveLength(18);
+    expect(gebucht.every((z) => typeof z.erwartetePp === "number" && z.wertTeile)).toBe(true);
+  });
+
+  it("ohne Motor-Spieltag bleibt die Erwartung weg, im Manager-Spielstand beides", () => {
+    const ohneMotor = buildLegacyMatchdayResolvePreview(contexts());
+    const zeilen = ohneMotor.disciplinePreviews.find((d) => d.disciplineId === "basketball")!.topPlayers;
+    expect(zeilen.every((z) => z.erwartetePp === undefined)).toBe(true);
+
+    const manager = contexts().map((c) => ({ ...c, gameState: { ...buildManagerModeGameState(), players: spieler } as unknown as GameState }));
+    const zeilenManager = buildLegacyMatchdayResolvePreview(manager).disciplinePreviews.find((d) => d.disciplineId === "basketball")!.topPlayers;
+    expect(zeilenManager.every((z) => z.erwartetePp === undefined && z.wertTeile === undefined)).toBe(true);
   });
 });

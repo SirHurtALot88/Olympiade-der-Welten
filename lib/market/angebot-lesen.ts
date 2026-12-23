@@ -2,9 +2,11 @@
  * ANGEBOTE ZWISCHEN TEAMS, LESEN (20.12., Stempel `angebotVorgang`, Doku `docs/regeln/angebote.md`). Nur Typen und reine Lesefunktionen ohne schwere
  * Abhaengigkeiten: Postfach, Profil und Liste duerfen dieses Modul im Browser laden. Gerechnet und gebucht wird in `angebot-vorgang.ts`.
  */
+import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { AngebotStatus, AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ratenAngebotText } from "@/lib/finance/abloese-raten";
 import { klauselSaetze } from "@/lib/market/klauseln";
+import { vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 
 export type { AngebotStatus, AngebotVorgangRecord };
 
@@ -57,7 +59,7 @@ function sortiere(liste: AngebotVorgangRecord[]): AngebotVorgangRecord[] {
 export function angebotReserviert(gameState: Pick<GameState, "seasonState" | "season">, teamId: string): number {
   return angeboteDerSaison(gameState)
     .filter((eintrag) => eintrag.kaeuferTeamId === teamId && angebotLebt(eintrag))
-    .reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
+    .reduce((summe, eintrag) => summe + Math.max(0, (eintrag.reserviert ?? 0) - vorabOffen(gameState, "angebot", eintrag.id)), 0);
 }
 
 export const ANGEBOT_STATUS_TEXT: Record<AngebotStatus, string> = {
@@ -77,6 +79,7 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (!code) return "";
   if (code === "nicht_zu_haben") return "Das Team gibt ihn nicht her";
   if (code === "unverkaeuflich") return "Unverkäuflich: das Team gibt diesen Spieler nie her";
+  if (istFrischVerlaengertGrund(code)) return frischVerlaengertText(code);
   if (code === "kader_am_minimum") return "Das Team hat nur den Mindestkader und gibt keinen Spieler ab";
   if (code === "zu_niedrig") return "Das Angebot liegt zu weit unter dem, was das Team verlangt";
   if (code === "ki_zu_teuer") return "Das Team ist ausgestiegen: der Preis liegt über dem, was es zahlen will";
@@ -92,6 +95,7 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (code === "vorstand_gehalt") return "Der Vorstand gibt dafür nicht genug Gehaltsbudget frei";
   if (code === "insufficient_cash") return "Die Kasse reicht nicht";
   if (code === "ueberboten") return "Ein anderes Team hat für ihn mehr geboten";
+  if (code === "schon_verkauft") return "Der Spieler ist schon fest an einen anderen Klub vergeben";
   if (code === "verletzt") return "Der Spieler ist verletzt";
   if (code === "kader_voll") return "Der Kader ist voll";
   if (code === "kauf_nicht_moeglich") return "Der Kauf ging nicht";

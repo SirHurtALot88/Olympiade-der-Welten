@@ -20,9 +20,11 @@ import type { StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-
 import { CharakterSchild } from "../TabCharakter";
 import { figurEinpassen, useFigurHuelle } from "../figur-huelle";
 import { geld, marktwertZahl, zahl, useKastenGroesse } from "../bausteine";
+import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
 import { SpanneKaestchen } from "../stufen-anzeige";
+import { KlubName } from "../gemeinsam/KlubName";
 
 const ABSICHT: Record<string, string> = {
   willing_to_extend: "verlängerungsbereit",
@@ -170,10 +172,9 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               <RasseIkon race={data.race} />
               {data.race}
             </span>
-            <span className="is-stumm">·</span>
-            {/* Team und Alter bleiben zusammen, sonst rutscht „22 J.“ allein in die zweite Zeile. */}
-            <span style={{ whiteSpace: "nowrap" }}>
-              {data.teamName ?? "Vertragslos"}
+            {/* Team und Alter stehen zusammen in einer eigenen Zeile: ein Trennpunkt davor bliebe beim Umbruch allein hängen (23.12.). */}
+            <span style={{ whiteSpace: "nowrap", flexBasis: "100%" }}>
+              <KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />
               {modell.alter != null ? <> · <span data-testid="spielerprofil-alter">{modell.alter} J.</span></> : null}
             </span>
           </div>
@@ -205,7 +206,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
       <div className="sps-kz" data-testid="spielerprofil-kennzahlen">
         <Kennzahl
           klein="Stärke · Potenzial"
-          unter={ligaPlatz ? <span title={`OVR: aus der Leistung genormt, verglichen mit den anderen Spielern (${felder.skala === "liga" ? felder.feldName : (modell.liga?.name ?? "Liga")}, die besten 6 Spieler jedes Kaders). Die Stärke daneben kommt nur aus den zwölf Attributen.`}>OVR {zahl(ovr, 1)} · {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
+          unter={ligaPlatz ? <span title={`OVR: aus der Leistung genormt, verglichen mit den anderen Spielern (${felder.feldName}, die besten 6 Spieler jedes Kaders). Die Stärke daneben kommt nur aus den zwölf Attributen.`}>OVR {zahl(ovr, 1)} · {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
         >
           {modell.spannen?.staerke ? (
             <>
@@ -235,8 +236,8 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           {marktwertZahl(data.marketValue, data.marktwertSpanne, 1)}
           <em>C</em>
         </Kennzahl>
-        <Kennzahl klein="Gehalt je Saison" unter={jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
-          {data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : "—"}
+        <Kennzahl klein="Gehalt je Saison" unter={data.gehaltSpanne ? (data.teamId ? "nur als Spanne bekannt" : "genau nach dem Pick") : jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
+          {data.gehaltSpanne ? gehaltSpanneText(data.salary, data.gehaltSpanne) : data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : "—"}
           <em>C</em>
         </Kennzahl>
         <Kennzahl klein="Vertrag" unter={absicht}>
@@ -279,7 +280,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
                 {nebel ? null : <WertKaestchen wert={moral} skala="fest" feldName="Fest 0 bis 100" tip={moralStufe(moral).wort} text={zahl(moral, 0)} />}
               </>
             ) : (
-              <span className="is-stumm">–</span>
+              <span className="is-stumm" title={modell.moralVerdeckt ? "Die Moral kennt nur sein Klub." : undefined}>{modell.moralVerdeckt ? "?" : "–"}</span>
             )}
           </span>
         </div>

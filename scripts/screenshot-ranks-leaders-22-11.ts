@@ -21,7 +21,7 @@ const OUT = path.join(process.cwd(), "docs", "design", `${SEITE}-modern-22-11`);
 const GROESSEN: Array<[number, number]> = (process.argv[3] ?? "1920x1080,2560x1440,1710x1112").split(",").map((g) => g.split("x").map(Number) as [number, number]);
 const ZUSTAENDE = (process.argv[4] ?? (SEITE === "ranks" ? "teams,teams-punkte,spieler" : "spieler,teams,medaillen,spieltag")).split(",");
 const VIEW = SEITE === "ranks" ? "ranks" : "leagueLeaders";
-const TESTID = SEITE === "ranks" ? "ranks-modern" : "leaders-modern";
+const TESTID = SEITE === "ranks" ? "ranks-modern" : "bestenliste";
 
 if (!SQLITE_PATH) throw new Error("OLY_APP_SQLITE_PATH fehlt (Kopie des Live-Abbilds).");
 

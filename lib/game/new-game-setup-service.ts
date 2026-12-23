@@ -34,6 +34,18 @@ import { stempleVorstandReglerNeuesSpiel } from "@/lib/resolve/vorstand-regler";
 import { stempleDraftGeldNeuesSpiel } from "@/lib/resolve/draft-geld";
 import { stempleAuslandKaderNeuesSpiel } from "@/lib/resolve/ausland-kader";
 import { stempleKaderNachBedarfNeuesSpiel } from "@/lib/resolve/kader-nach-bedarf";
+import { stempleVerkaufsWegeNeuesSpiel } from "@/lib/resolve/verkaufs-wege";
+import { stempleGeldverleiherNeuesSpiel } from "@/lib/resolve/geldverleiher";
+import { stempleMvsSkalaNeuesSpiel } from "@/lib/resolve/mvs-skala";
+import { stempleKiGeldNutzenNeuesSpiel } from "@/lib/resolve/ki-geld-nutzen";
+import { stempleKadergeldOhneBauNeuesSpiel } from "@/lib/resolve/kadergeld-ohne-bau";
+import { stempleKiScoutZielNeuesSpiel } from "@/lib/resolve/ki-scout-ziel";
+import { stempleTeamKernNeuesSpiel } from "@/lib/resolve/team-kern";
+import { stempleSponsorLos } from "@/lib/resolve/sponsor-los";
+import { stempleMoralLeistungNeuesSpiel } from "@/lib/resolve/moral-leistung";
+import { stemplePlatzLeistungNeuesSpiel } from "@/lib/resolve/platz-leistung";
+import { stempleKiVerkaufLeistungNeuesSpiel } from "@/lib/resolve/ki-verkauf-leistung";
+import { stempleKiNachwuchsNeuesSpiel } from "@/lib/resolve/ki-nachwuchs";
 import { stempleLohnUntenNeuesSpiel } from "@/lib/resolve/lohn-unten";
 import { stempleGebaeudeArtenNeuesSpiel } from "@/lib/resolve/gebaeude-arten";
 import { stempleLohnGebietNeuesSpiel } from "@/lib/resolve/lohn-gebiet";
@@ -42,6 +54,8 @@ import { stempleAuslandDirektkaufNeuesSpiel } from "@/lib/resolve/ausland-direkt
 import { stempleKiDirektAuslandNeuesSpiel } from "@/lib/resolve/ki-direkt-ausland";
 import { stempleAuslandMarktNeuesSpiel } from "@/lib/resolve/ausland-markt";
 import { stempleAuslandsGmNeuesSpiel } from "@/lib/resolve/auslands-gm";
+import { stempleAuslandVolleKaderNeuesSpiel } from "@/lib/resolve/ausland-volle-kader";
+import { stempleAuslandBesteFreieNeuesSpiel } from "@/lib/resolve/ausland-beste-freie";
 import { stempleKaufBedarfNeuesSpiel } from "@/lib/resolve/kauf-bedarf";
 import { stempleAuslandLohnNeuesSpiel } from "@/lib/resolve/ausland-lohn";
 import { stempleKiKlubWissenNeuesSpiel } from "@/lib/resolve/ki-klub-wissen";
@@ -55,6 +69,7 @@ import { stempleNormalPreisNeuesSpiel } from "@/lib/resolve/normal-preis";
 import { stempleKapitaenVerletztNeuesSpiel } from "@/lib/resolve/kapitaen-verletzt";
 import { stempleAngebotsStreuungNeuesSpiel } from "@/lib/resolve/angebots-streuung";
 import { stempleKiFehlkaufNeuesSpiel } from "@/lib/resolve/ki-fehlkauf";
+import { stempleKiMarktListeNeuesSpiel } from "@/lib/resolve/ki-markt-liste";
 import { stempleGeldVerteilungNeuesSpiel } from "@/lib/resolve/geld-verteilung";
 import { stempleLaufzeitPlanNeuesSpiel } from "@/lib/resolve/laufzeit-plan";
 import { stempleVerlaengerungPlanNeuesSpiel } from "@/lib/resolve/verlaengerung-plan";
@@ -82,10 +97,13 @@ import { stempleVereinslosSofortNeuesSpiel } from "@/lib/resolve/vereinslos-sofo
 import { stempleAbgabeAufloesungNeuesSpiel } from "@/lib/resolve/abgabe-aufloesung";
 import { stempleVertragAufloesenNeuesSpiel } from "@/lib/resolve/vertrag-aufloesen";
 import { stempleAufloesungOhneMarktwertNeuesSpiel } from "@/lib/resolve/aufloesung-ohne-marktwert";
+import { setzeStartZiele } from "@/lib/board/start-ziele-stand";
+import { stempleStartZieleNeuesSpiel, startZieleAktivFuer } from "@/lib/resolve/start-ziele";
 import { stempleEreignisseNeuesSpiel } from "@/lib/resolve/ereignisse";
 import { stempleVertragsendeOhneGeldNeuesSpiel } from "@/lib/resolve/vertragsende-ohne-geld";
 import { stempleVorvertragNeuesSpiel } from "@/lib/resolve/vorvertrag";
 import { stempleAbschlussBestaetigungNeuesSpiel } from "@/lib/resolve/abschluss-bestaetigung";
+import { stempleTransferGeldSofortNeuesSpiel } from "@/lib/resolve/transfer-geld-sofort";
 import { stempleTvGeldSpieltagNeuesSpiel } from "@/lib/resolve/tv-geld-spieltag";
 import { stempleHandgeldAufschlagNeuesSpiel } from "@/lib/resolve/handgeld-aufschlag";
 import { stempleVerletzungsQuoteNeuesSpiel } from "@/lib/resolve/verletzungs-quote";
@@ -101,11 +119,15 @@ import { stempleVerletzungsFolgenNeuesSpiel } from "@/lib/resolve/verletzungs-fo
 import { stempleRehaVerletzungNeuesSpiel } from "@/lib/resolve/reha-verletzung";
 import { stempleEigeneSponsorenNeuesSpiel } from "@/lib/resolve/eigene-sponsoren";
 import { stempleSponsorOhneRangNeuesSpiel } from "@/lib/resolve/sponsor-ohne-rang";
+import { stempleStartplatzLigaNeuesSpiel } from "@/lib/resolve/startplatz-liga";
 import { stempleSponsorScheinZielNeuesSpiel } from "@/lib/resolve/sponsor-schein-ziel";
 import { stempleVorstandGehaltBasisNeuesSpiel } from "@/lib/resolve/vorstand-gehalt-basis";
 import { stempleMarktwertAufschlagNeuesSpiel } from "@/lib/resolve/marktwert-aufschlag";
 import { stempleMarktwertNebelNeuesSpiel } from "@/lib/resolve/marktwert-nebel";
 import { stempleScoutSpannenNeuesSpiel } from "@/lib/resolve/scout-spannen";
+import { stempleSpannenSaatNeuesSpiel } from "@/lib/resolve/spannen-saat";
+import { stempleDraftGehaltSpanneNeuesSpiel } from "@/lib/resolve/draft-gehalt-spanne";
+import { stempleDraftLaufzeitNeuesSpiel } from "@/lib/resolve/draft-laufzeit";
 import { stempleScoutKraftNeuesSpiel } from "@/lib/resolve/scout-kraft";
 import { stempleVkWegNeuesSpiel } from "@/lib/resolve/vk-weg";
 import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
@@ -135,6 +157,7 @@ import type { PersistenceService, PersistedSaveGame } from "@/lib/persistence/ty
 import { AI_OWNER_ID, DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { stempleAufstiegPlayoff } from "@/lib/resolve/aufstieg-playoff";
 import { baueRegelstand, type Regelstand } from "@/lib/game/neues-spiel-regelstand";
+import { stempleVerlaengertSperre } from "@/lib/resolve/verlaengert-sperre";
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
 import { weltBoerseUebergangAktiv } from "@/lib/resolve/welt-boerse";
 import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
@@ -881,7 +904,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // VERHANDLUNG (21.12.): Raten, Geduld, Spielraum, Spieler-Gespraech, Klauseln und KI-Kaeufer stehen wie die anderen hier; ohne sie blieb die neue Verhandlung im echten neuen Spiel aus (nur die Anzeige in `neues-spiel-regelstand.ts` kannte sie).
   // NEUES SPIEL (einziger Weg nach `neu`, 21.12.; Ausland-Geld, Weltpreis und Ausland-Reichtum: Chris 21.12. „das Ausland hat dieselben Regeln wie wir“): Ligageld, Lohnklassen, Marktwert-Modell und Karriereende stempeln ab Saison 1 mit dem Schalter des Servers. Ohne diese Zeile blieben die drei
   // Stempel nach dem Anlegen `alt` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`). Der Stempel steht VOR der Angebotserzeugung (Sponsor-Planung liest `ligageld`).
-  const mitNeuStempeln = (zustand: GameState): GameState => stempleAuslandsVerletzungenNeuesSpiel(stempleKaderNachBedarfNeuesSpiel(stempleKaufBedarfNeuesSpiel(stempleVertrauenAktuellNeuesSpiel(stempleWachstumsBremseNeuesSpiel(stempleWachstumsFormelNeuesSpiel(stempleTrainingsHaerteNeuesSpiel(stempleKiKraefteNeuesSpiel(stempleVerletzungsQuoteNeuesSpiel(stempleRehaVerletzungNeuesSpiel(stempleVerletzungsFolgenNeuesSpiel(stempleAufstiegPlayoff(stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungSpielerNeuesSpiel(stempleEinsatzBoniNeuesSpiel(stempleVerhandlungKlauselnNeuesSpiel(stempleKiKaeuferNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleWechselGehaltNeuesSpiel(stempleKiOhneTauschNeuesSpiel(stempleAuslandDirektkaufNeuesSpiel(stempleMehrWechselNeuesSpiel(stempleGeldVerteilungNeuesSpiel(stempleGehaltPufferNeuesSpiel(stempleSaisonKreditNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleVertragAufloesenNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltBodenNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleVkWegNeuesSpiel(stempleAttributSkalaNeuesSpiel(stempleKiNotkaderNeuesSpiel(stempleVereinslosSofortNeuesSpiel(stempleKaderSicherungNeuesSpiel(stempleErsatzDeckelNeuesSpiel(stempleMindestkaderAusnahmeNeuesSpiel(stempleKaderSymmetrieNeuesSpiel(stempleSponsorScheinZielNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleVorstandReglerNeuesSpiel(stempleAufloesungOhneMarktwertNeuesSpiel(stempleAuslandLohnNeuesSpiel(stempleAuslandsGmNeuesSpiel(stempleAuslandMarktNeuesSpiel(stempleKiDirektAuslandNeuesSpiel(stempleVorvertragNeuesSpiel(stempleAbgangsRegelnNeuesSpiel(stempleTvGeldSpieltagNeuesSpiel(stempleVertragsendeOhneGeldNeuesSpiel(stempleHandgeldAufschlagNeuesSpiel(stempleVerlaengerungPlanNeuesSpiel(stempleLaufzeitPlanNeuesSpiel(stempleAngebotsStreuungNeuesSpiel(stempleVerkaeuferWichtigkeitNeuesSpiel(stempleKiKlubWissenNeuesSpiel(stempleScoutKraftNeuesSpiel(stempleScoutSpannenNeuesSpiel(stempleNormalPreisNeuesSpiel(stempleKaeuferEinstiegNeuesSpiel(stempleKiFehlkaufNeuesSpiel(stempleEreignisseNeuesSpiel(stempleAbschlussBestaetigungNeuesSpiel(stempleKapitaenVerletztNeuesSpiel(zustand))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+  const mitNeuStempeln = (zustand: GameState): GameState => stempleVerlaengertSperre(setzeStartZiele(stempleStartZieleNeuesSpiel(stemplePlatzLeistungNeuesSpiel(stempleKiMarktListeNeuesSpiel(stempleAuslandsVerletzungenNeuesSpiel(stempleKaderNachBedarfNeuesSpiel(stempleKaufBedarfNeuesSpiel(stempleVertrauenAktuellNeuesSpiel(stempleWachstumsBremseNeuesSpiel(stempleTrainingsHaerteNeuesSpiel(stempleKiKraefteNeuesSpiel(stempleVerletzungsQuoteNeuesSpiel(stempleRehaVerletzungNeuesSpiel(stempleVerletzungsFolgenNeuesSpiel(stempleAufstiegPlayoff(stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungSpielerNeuesSpiel(stempleEinsatzBoniNeuesSpiel(stempleVerhandlungKlauselnNeuesSpiel(stempleKiKaeuferNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleWechselGehaltNeuesSpiel(stempleKiOhneTauschNeuesSpiel(stempleAuslandDirektkaufNeuesSpiel(stempleMehrWechselNeuesSpiel(stempleGeldVerteilungNeuesSpiel(stempleGehaltPufferNeuesSpiel(stempleSaisonKreditNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleVertragAufloesenNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltBodenNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleVkWegNeuesSpiel(stempleAttributSkalaNeuesSpiel(stempleKiNotkaderNeuesSpiel(stempleVereinslosSofortNeuesSpiel(stempleKaderSicherungNeuesSpiel(stempleErsatzDeckelNeuesSpiel(stempleMindestkaderAusnahmeNeuesSpiel(stempleKaderSymmetrieNeuesSpiel(stempleSponsorScheinZielNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleVorstandReglerNeuesSpiel(stempleAufloesungOhneMarktwertNeuesSpiel(stempleAuslandLohnNeuesSpiel(stempleAuslandsGmNeuesSpiel(stempleAuslandMarktNeuesSpiel(stempleKiDirektAuslandNeuesSpiel(stempleVorvertragNeuesSpiel(stempleAbgangsRegelnNeuesSpiel(stempleTvGeldSpieltagNeuesSpiel(stempleVertragsendeOhneGeldNeuesSpiel(stempleHandgeldAufschlagNeuesSpiel(stempleVerlaengerungPlanNeuesSpiel(stempleLaufzeitPlanNeuesSpiel(stempleAngebotsStreuungNeuesSpiel(stempleVerkaeuferWichtigkeitNeuesSpiel(stempleKiKlubWissenNeuesSpiel(stempleScoutKraftNeuesSpiel(stempleScoutSpannenNeuesSpiel(stempleNormalPreisNeuesSpiel(stempleKaeuferEinstiegNeuesSpiel(stempleKiFehlkaufNeuesSpiel(stempleEreignisseNeuesSpiel(stempleAbschlussBestaetigungNeuesSpiel(stempleTransferGeldSofortNeuesSpiel(stempleAuslandBesteFreieNeuesSpiel(stempleAuslandVolleKaderNeuesSpiel(stempleWachstumsFormelNeuesSpiel(stempleVerkaufsWegeNeuesSpiel(stempleGeldverleiherNeuesSpiel(stempleMvsSkalaNeuesSpiel(stempleKiNachwuchsNeuesSpiel(stempleKiGeldNutzenNeuesSpiel(stempleKiVerkaufLeistungNeuesSpiel(stempleMoralLeistungNeuesSpiel(stempleStartplatzLigaNeuesSpiel(stempleKadergeldOhneBauNeuesSpiel(stempleSpannenSaatNeuesSpiel(stempleDraftGehaltSpanneNeuesSpiel(stempleKiScoutZielNeuesSpiel(stempleSponsorLos(stempleTeamKernNeuesSpiel(stempleDraftLaufzeitNeuesSpiel(stempleKapitaenVerletztNeuesSpiel(zustand))), input.saveId))), input.saveId)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
   const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
     stempleSponsorRegelBeimAnlegen(
       // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).
@@ -903,7 +926,12 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // ALTER (19.12., lib/alter/lebenslauf.ts): ab Saison 1 hat jeder Spieler ein Alter und einen verdeckten Lebenslauf (Regel `alterRegel`, Rueckweg OLY_ALTER=aus).
   const gameState: GameState = ergaenzeLebenslaeufe(
     input.saveId ?? "season-1-new-game-preview",
-    stempleAlterRegel(fuehreKiBudgetGespraecheAus(stempleVorlaeufig(chooseSponsorOfferForAiTeams(gameStateWithSponsorOffers)))),
+    stempleAlterRegel(
+      fuehreKiBudgetGespraecheAus(
+        // START-ZIELE: auch Menschen mit delegierter Sponsorwahl haben ihren Sponsor vor dem Draft.
+        stempleVorlaeufig(chooseSponsorOfferForAiTeams(gameStateWithSponsorOffers, undefined, { delegierteMenschen: startZieleAktivFuer(gameStateWithSponsorOffers) })),
+      ),
+    ),
   );
 
   const preview: NewGameSetupPreview = {

@@ -11,6 +11,7 @@
  * Handgeld, Ausbildungsanteil, Schatten-Klubs und der Kontinent-Filter fehlen bewusst: es gibt dafür noch keine Daten; die Kachel
  * „Herkunft und Ziel“ ist die Stelle dafür.
  */
+import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
 import { verkaufsWort } from "@/lib/market/vormerk-anzeige";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useMemo, useState } from "react";
@@ -233,7 +234,7 @@ function TransferTafel({
 }
 
 /** Vorgemerkte Zu- und Abgänge der laufenden Saison (Stempel `transferImmer`): abgesetzt, in keiner Summe, gebucht ist noch nichts. */
-function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: (playerId: string) => void }) {
+function VormerktTeil({ v, geldSofort, onOpenSpieler }: { v: VormerkAnzeige; geldSofort: boolean; onOpenSpieler: (playerId: string) => void }) {
   const wahl = useZeilenWahl();
   const zeilen = [
     ...v.kaeufe.map((k) => ({
@@ -273,8 +274,8 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       <header className="tch-kopf">
         <h3>Zugesagt</h3>
         <span className="tch-anz bc-t">{zeilen.length}</span>
-        <span className="tch-summe bc-t" title="Zugesagte und geplante Transfers stehen in keiner Summe und nicht in der Mini-GuV. Gebucht wird erst im Fenster.">
-          noch nicht gebucht
+        <span className="tch-summe bc-t" title={geldSofort ? "Diese Wechsel laufen erst im Fenster. Geld aus einer festen Einigung ist schon geflossen und steht in der Kasse." : "Zugesagte und geplante Transfers stehen in keiner Summe und nicht in der Mini-GuV. Gebucht wird erst im Fenster."}>
+          {geldSofort ? "noch nicht gewechselt" : "noch nicht gebucht"}
         </span>
       </header>
       <ul className="tch-vm">
@@ -463,7 +464,7 @@ export default function TeamTransfers({
           ) : null}
           {teil("zugang", "Zugänge", zugaenge, `Ablöse gesamt ${de(ablSumme)} C`, "Kein Zugang in dieser Auswahl.")}
           {teil("abgang", "Abgänge", abgaenge, `Erlös gesamt ${de(erlSumme)} C`, "Kein Abgang in dieser Auswahl.")}
-          {!alle && S.vorgemerkt ? <VormerktTeil v={S.vorgemerkt} onOpenSpieler={onOpenSpieler} /> : null}
+          {!alle && S.vorgemerkt ? <VormerktTeil v={S.vorgemerkt} geldSofort={transferGeldSofortAktivFuer(gameState)} onOpenSpieler={onOpenSpieler} /> : null}
         </div>
 
         <aside className="tch-pan tch-guv" data-testid="team-chronik-guv">

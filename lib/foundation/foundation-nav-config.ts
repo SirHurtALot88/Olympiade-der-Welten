@@ -26,6 +26,12 @@ export type FoundationNavGroup = {
   items: FoundationNavItem[];
 };
 
+/**
+ * Werkzeuge fuer Entwickler (Seiten-Check 22.12.): fuer Spieler nicht im Menue und nicht in der Suche. Die Seiten selbst bleiben
+ * und sind weiter ueber ihre Adresse erreichbar (z. B. `?view=battleArena` fuer die Bau-Threads).
+ */
+export const NUR_ENTWICKLER_ANSICHTEN: ReadonlySet<string> = new Set(["generator", "battleArena", "seasonPreview"]);
+
 export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
   {
     id: "matchday",
@@ -42,7 +48,9 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
       },
       // Saisonstand nach dem Spielplan (18.12.): erst was wann läuft, dann wo man steht.
       { id: "seasonV2", label: "Saisonstand", tooltip: "Tabelle, Cards und Teamstärken.", icon: "▤" },
-      { id: "lineup", label: "Taktik", tooltip: "Spieler setzen, Formplan, Form-Bilanz und Team-Taktik — Focus Mode.", icon: "▣" },
+      // Der Arenabote (22.12.): die Liga-Zeitung zum gerade gewerteten Spieltag, nach der Tabelle zu lesen.
+      { id: "zeitung", label: "Zeitung", tooltip: "Der Arenabote: die Liga-Zeitung nach jedem Spieltag.", icon: "▧" },
+      { id: "lineup", label: "Taktik", tooltip: "Spieler setzen, Formkarten, Form-Bilanz und Team-Taktik — Focus Mode.", icon: "▣" },
       { id: "matchdayArena", label: "Arena", tooltip: "Spieltag live: Disziplinen mit echten Save-Werten (Wert/Fatigue/Form) durchspielen.", icon: "◉" },
     ],
   },

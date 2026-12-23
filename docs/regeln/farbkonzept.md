@@ -113,7 +113,7 @@ Zeilennummern sind der Stand vom 19.12. und können sich verschieben.
 | 6 | `components/foundation/new-look/nl-tones.ts:44` | `elite` = #5b9bff, gleiches Blau wie `men` | eigener Blauton, Stufe und Kennfarbe gleich |
 | 7 | rund 10 CSS-Dateien (unter anderem transfermarkt-modern, home-modern, spieltagswertung-modern, kapitaen, arena-hud-erlebnis, sponsoren-sterne) | legen `--gut` und `--warn` selbst fest; `--warn` ist dort Rot, `--nl-warn` ist Orange | eigene Farbwerte, gleicher Name mit zwei Bedeutungen |
 | 8 | Plus und Minus | zwei Bausteine (`Delta` mit `umgekehrt`, `NlDeltaChip` mit `invert`), mehr als sechs Klassenpaare; Gehaltsänderung an vier Stellen von Hand gedreht | keine eine Stelle |
-| 9 | Bestenliste: `app/foundation/league-leaders-v2/LeagueLeadersNewLook.tsx:1724` (`getAllTimeAreaTone`) | Bereichsfarbe als Farbe des Werts | Kennfarbe als Wertung |
+| 9 | Bestenliste, alte Seite (`getAllTimeAreaTone`) | erledigt: Seite am 23.12. durch die neue Bestenliste ersetzt | – |
 | 10 | Training: `TrainingCompactNewLook.tsx:345` (`getPotentialTone`), `training-view-shared.tsx:64` (`getDevelopmentTone`, zwei Kopien) | eigene Grenzen | eigene Skala |
 | 11 | Markt und Sponsoren: `getNeedMatchTone` (72 / 48 / 26), `schnaeppchenKlasse`, `getSponsorCoverageTone` (100 / 85 %) | eigene Grenzen | eigene Skala (dürfen als „Fest“ bleiben, aber über die eine Stelle) |
 | 12 | Bereichsfarben und Disziplin-Zuordnung | Hex-Werte zusätzlich in `lib/market/disziplin-reihenfolge.ts:21`, `RanksModern.tsx:63`; Zuordnung Disziplin zu Bereich viermal im Code | mehrere Quellen |

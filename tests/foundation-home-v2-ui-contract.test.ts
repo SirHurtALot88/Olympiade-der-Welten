@@ -57,15 +57,14 @@ describe("foundation home v2 ui contract", () => {
     expect(hostText).toContain("onOpenOffice");
   });
 
-  it("the new start page (HomeModern, Mockup 18.11.) shows table, matchday card, decisions, squad, cash and disciplines", async () => {
+  it("the start page (HomeModern, Mockup 22.12.) shows tiles, matchday, to-do, cash, sponsor, table, form, injuries and ranks", async () => {
     const fileText = await readHomeV2Source();
 
-    for (const testId of ["hm-hero", "hm-spieltag", "hm-tabelle", "hm-entscheidungen", "hm-kader", "hm-kasse", "hm-disziplinen", "hm-band"]) {
-      expect(fileText).toContain(`data-testid="${testId}"`);
+    for (const testId of ["hm-hero", "hm-spieltag", "hm-tabelle", "hm-entscheidungen", "hm-kasse", "hm-sponsor", "hm-form", "hm-verletzte", "hm-disziplinen"]) {
+      expect(fileText).toMatch(new RegExp(`(data-testid|testId)="${testId}"`));
     }
     expect(fileText).toContain("HomeModern");
-    // Hauptaktion und Kopf-Kacheln stehen im Regieband des App-Rahmens (Slot), nicht doppelt im Seitenkopf.
-    expect(fileText).toContain("FoundationSeitenKennzahlen");
+    // Die Hauptaktion steht nur im Kopf des App-Rahmens, nicht noch einmal auf der Seite.
     expect(fileText).not.toContain("onContinue");
     expect(fileText).toContain("onOpenBoardObjectives");
     expect(fileText).not.toContain("home-v2-quick-nav");

@@ -1001,7 +1001,7 @@
   }
   function mdffaTeamEintraege(){
     if(mdffaTeamEintraegeSindEcht())
-      return echterKader.miniDmFfaTeams.map(t=>({name:String(t.name||"Team"),kader:mitKit(t.kader)}));
+      return echterKader.miniDmFfaTeams.map(t=>({name:String(t.name||"Team"),kurz:t.kurz||null,kader:mitKit(t.kader)}));
     const halb=(arr,label)=>{
       const mitte=Math.max(1,Math.ceil(arr.length/2));
       const a=arr.slice(0,mitte),b=arr.slice(mitte);
@@ -1164,6 +1164,12 @@
       const karte=el("div","mdffa-team mdffa-c"+side+" mdffa-wartet");
       karte.appendChild(el("div","mdffa-eck",ECKEN[side]));
       karte.appendChild(el("div","mdffa-name",eintraege[side].name));
+      // KURZE KARTE IM HUD (22.12.): dort stehen nur Kuerzel, Punkte und Kaempfer, alles Uebrige im Hover.
+      karte.appendChild(el("div","mdffa-kurz",eintraege[side].kurz||String(eintraege[side].name).split(/\s+/).map(w=>w.charAt(0)).join("").slice(0,3).toUpperCase()));
+      if(karte.addEventListener)karte.addEventListener("pointerenter",()=>{
+        karte.title=Array.from(karte.children).filter(e=>!e.hidden&&e.className!=="mdffa-kurz")
+          .map(e=>Array.from(e.childNodes).map(n=>(n.textContent||"").trim()).filter(Boolean).join(" ")).filter(Boolean).join(" · ");
+      });
       const punkte=el("div","mdffa-punkte","–");
       punkte.appendChild(el("em",null,"wartet auf Runde 1"));
       karte.appendChild(punkte);
@@ -1704,6 +1710,9 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenMiniDm(){ return {
+    // <hash-aus> ISO-ANSICHT (22.12., 61-23): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
+    miniDmAnsicht:(w)=>{ mdiQa=(w==="iso"||w==="alt")?w:null; return mdiWahl(); },
+    // </hash-aus>
     // MINI-DM 4-TEAM-FFA (docs/design/mini-dm-4-team-ffa-recherche-06-09.md) — eigenstaendige
     // Testschnittstelle, s. Kopfkommentar bei baueMiniDmFfaRunde/spieleMiniDmFfaEvent oben. Seit
     // der Mini-DM-Spielplan-Verankerung (14.09., `lib/battle/arena-headless-runner.ts`,

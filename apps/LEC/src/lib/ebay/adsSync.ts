@@ -6,6 +6,7 @@ import { applyCampaignReport, planCampaignReport } from "../traffic/campaignAppl
 import { CAMPAIGN_MIN_DAYS, campaignDays, summarizeCampaign, type CampaignReport } from "../traffic/campaign";
 import { fetchTraffic } from "./analytics";
 import { buildCampaignFromApi } from "./campaignFromApi";
+import { istPrivatTitel } from "../sonstiges/regel";
 import { loadEbayCredentials, statusOf } from "./credentials";
 import { fetchAdListingReport, type AdListingRow, type ReportDiag } from "./marketing";
 import { EbayError, getAccessToken } from "./oauth";
@@ -322,6 +323,8 @@ async function buildApiReport(
     traffic,
     salesByItem,
   });
+  // Privatverkäufe (Chris, 23.12.2026: nicht Sammelkarten) zählen nicht in die Anzeigen-Auswertung und den ROAS des Gewerbes.
+  report.rows = report.rows.filter((r) => !(r.title && istPrivatTitel(r.title)));
   if (report.rows.length === 0) throw new EbayError("eBay hat keine Angebote geliefert; es wurde nichts gespeichert.");
   return report;
 }

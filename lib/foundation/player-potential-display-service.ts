@@ -18,6 +18,7 @@ import { clampPotentialCeilingToCurrentStars, reconcilePlayerPotentialRecordToCu
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import type { PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { TRAINING_ATTRIBUTE_LABELS } from "@/lib/training/training-levelup-service";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 
 const AXIS_LABELS: Record<PlayerAxisKey, string> = {
   pow: "POW",
@@ -238,7 +239,7 @@ export function buildPlayerPotentialDisplaySnapshot(input: {
         : computeFoggedCeilingRange({
             ceiling: headroom.ceiling,
             floor: headroom.current ?? 1,
-            playerId: input.player.id,
+            playerId: mitSpannenSaat(input.gameState, input.player.id),
             attribute,
             confidence: revealConfidence,
           });

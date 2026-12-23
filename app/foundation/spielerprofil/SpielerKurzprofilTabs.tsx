@@ -38,10 +38,10 @@ export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leist
 /** Reiter des Drawers und der Reiter im ganzen Profil, in den der „Voller Bericht“-Link springt. */
 export const KURZ_REITER: ReadonlyArray<{ id: KurzReiterId; label: string; voll: PlayerProfileTabId }> = [
   { id: "ueberblick", label: "Überblick", voll: "overview" },
-  { id: "disziplinen", label: "Disziplinen", voll: "disciplines" },
-  { id: "entwicklung", label: "Entwicklung", voll: "development" },
   { id: "leistung", label: "Leistung", voll: "performance" },
+  { id: "entwicklung", label: "Entwicklung", voll: "development" },
   { id: "vertrag", label: "Vertrag", voll: "contract" },
+  { id: "disziplinen", label: "Disziplinen", voll: "disciplines" },
   { id: "karriere", label: "Karriere", voll: "career" },
 ];
 
@@ -173,7 +173,7 @@ function FormMoral({ data, modell }: Gemeinsam) {
             )}
           </>
         ) : (
-          <small>Noch keine Moral erfasst.</small>
+          <small>{modell.moralVerdeckt ? "? · Die Moral kennt nur sein Klub." : "Noch keine Moral erfasst."}</small>
         )}
       </section>
     </div>
@@ -348,12 +348,12 @@ export function ReiterEntwicklung({
       <Abschnitt titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerkurzprofil-potenzial">
         <div className="spr-dr-pot">
           <div>
-            <strong className="spr-t">{modell.spannen ? (modell.spannen.staerke ? <SpanneKaestchen spanne={modell.spannen.staerke} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" gross /> : "?") : (modell.potenzialReiter.staerke ?? "?")}</strong>
+            <strong className="spr-t">{modell.spannen ? (modell.spannen.staerke ? <SpanneKaestchen spanne={modell.spannen.staerke} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} gross /> : "?") : (modell.potenzialReiter.staerke ?? "?")}</strong>
             <small>Stärke heute</small>
           </div>
           <span aria-hidden="true">›</span>
           <div>
-            <strong className="spr-t is-gold">{modell.spannen ? (modell.spannen.potenzial ? <SpanneKaestchen spanne={modell.spannen.potenzial} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" gross /> : "?") : (modell.potenzialReiter.potenzial ?? "?")}</strong>
+            <strong className="spr-t is-gold">{modell.spannen ? (modell.spannen.potenzial ? <SpanneKaestchen spanne={modell.spannen.potenzial} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} gross /> : "?") : (modell.potenzialReiter.potenzial ?? "?")}</strong>
             <small>Potenzial{data.potentialStarsDisplay ? ` · ${data.potentialStarsDisplay.split(" (")[0]}` : ""}</small>
           </div>
         </div>

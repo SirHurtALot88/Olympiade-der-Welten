@@ -1,12 +1,11 @@
 /**
  * AWARDS UND HISTORIE (29.11.): die Ansichts-Modelle (Achievements, Medaillenspiegel je Liga, Medaillen je Disziplin, Team- und
- * Spieler-Historie) und die gerenderten Ansichten. Quelle sind die archivierten Vergaben; Liga 1 und Liga 2 bleiben getrennt.
+ * Spieler-Historie) und die gerenderten Ansichten. Der Reiter „Awards“ im Spielerprofil: `spielerprofil-awards-modell.test.tsx`. Quelle sind die archivierten Vergaben; Liga 1 und Liga 2 bleiben getrennt.
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import TeamMedaillen from "@/components/foundation/awards/TeamMedaillen";
-import { TabAchievements } from "@/app/foundation/spielerprofil/TabAchievements";
 import {
   baueAchievements,
   baueDisziplinSpiegel,
@@ -17,7 +16,6 @@ import {
   gewichtetePunkte,
 } from "@/lib/awards/awards-historie";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { AllTimeTableRow } from "@/lib/foundation/all-time-table";
 
 type Medaille = { disziplinId: string; liga: 1 | 2; teamId: string; platz: 1 | 2 | 3 };
@@ -164,20 +162,7 @@ describe("Achievements und Ansichten", () => {
     gs.seasonState.seasonSnapshots = [];
     const a = baueAchievements(gs, "p1");
     expect(a.hatVergabe).toBe(false);
-    const html = renderToStaticMarkup(<TabAchievements data={{ achievements: a } as unknown as PlayerDetailDrawerData} />);
-    expect(html).toContain("Noch keine Vergabe");
-    expect(html).toContain("MVP der Saison");
-  });
-
-  it("Achievements rendert Embleme mit Stufe und Zaehler", () => {
-    const html = renderToStaticMarkup(<TabAchievements data={{ achievements: baueAchievements(spielstand(), "p1") } as unknown as PlayerDetailDrawerData} />);
-    expect(html).toContain("/sprites/awards/mvp-gold.png");
-    expect(html).toContain('data-testid="achievement-mvp"');
-    // eine grosse Karte je Award und Stufe, mit Zaehler bei mehrfachem Gewinn; Leiste und PP je Saison nach Farbe stehen da
-    expect(baueAchievements(spielstand(), "p1").karten.map((k) => `${k.awardId}:${k.stufe}:${k.n}`)).toEqual(["mvp:1:1", "mvp:2:1"]);
-    expect(html).toContain('data-testid="achievements-leiste"');
-    expect(html).toContain('data-testid="achievements-pp-farbe"');
-    expect(html).not.toContain("Noch keine Vergabe");
+    expect(a.karten).toEqual([]);
   });
 
   it("Medaillen im Teamprofil rendern: Zaehlstreifen, Spiegel, leerer Zustand ohne Saison", () => {

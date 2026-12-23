@@ -1,8 +1,11 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
+import { zeitungBeimSpieltagswechsel } from "@/lib/zeitung/archiv";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
+import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
@@ -508,7 +511,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // sorgt dafür, dass spätere Verkäufe/Roster-Änderungen die Werte der übrigen Spieler nicht mehr
   // verschieben.
   const gameStateMitMerkliste = lerneAmMarktBeimAbschluss(berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr), spieltagNr);
-  const finalGameState: GameState = prepared.nextMatchdayId
+  const gewerteterStand: GameState = prepared.nextMatchdayId
     ? gameStateMitMerkliste
     : {
         ...gameStateMitMerkliste,
@@ -518,6 +521,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
         },
       };
 
+  // ARENABOTE (23.12., lib/zeitung/archiv.ts): die Ausgabe des abgeschlossenen Spieltags wird eingefroren (Stand, den die Leser nach dem
+  // Spieltag gesehen haben), Vertrags- und Bau-Ereignisse bekommen ihren Spieltag. Reine Anzeige.
+  const finalGameState = zeitungBeimSpieltagswechsel(save.gameState, gewerteterStand, { saveId: save.saveId, matchdayId: prepared.currentMatchdayId });
   persistence.saveSingleplayerState(save.saveId, finalGameState);
 
   // HIER WIRD NUR DER SPIELTAG GESCHRIEBEN — die KI-Aufstellungen fuer den neuen
@@ -722,6 +728,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
+  // KI_NACHWUCHS (22.12., lib/ai/ai-nachwuchs-service.ts, Stempel `kiNachwuchs`): KI-Klubs holen junge Vereinslose, mit dem Geld und dem Kaderplatz, die nach dem Handel uebrig sind.
+  // Ohne Regel ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    gesammeltSpeichern(save.saveId, () => fuehreKiNachwuchsAus({ saveId: save.saveId, persistence }));
+  } catch {
+    // Wie oben.
+  }
   // AUSLANDSANGEBOTE (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts, Stempel `auslandsAngebote`): Frist, neue Welle (KI antwortet sofort,
   // Menschen im Postfach), angenommene Angebote im offenen Fenster vollziehen; vor dem KI-Lauf, damit der Platz im Kader dort schon fehlt.
   // Ohne Regel oder Welt ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
@@ -740,6 +753,8 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
+  // TRANSFER_GELD_SOFORT (22.12., Stempel `transferGeldSofort`): nach allen Transferschritten fliesst das Geld fuer neu geeinigte Wechsel; was geplatzt ist, geht zurueck.
+  gleicheTransferGeldAbUndSpeichere({ saveId: save.saveId, persistence });
   // FENSTER ZUR SAISONMITTE, KI-SEITE: Kaufen und Verkaufen der KI-Teams laeuft im Hintergrund an, sobald das Fenster offen ist.
   try {
     // Dynamisch und losgeloest: der KI-Lauf haengt am schweren Markt-Stack und dauert Minuten; der Spieltagswechsel wartet nicht.

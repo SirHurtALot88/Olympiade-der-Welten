@@ -35,7 +35,7 @@
     "fliesstext|app/foundation/discipline-stage/DisciplineStageMatchdayPanel.tsx|S-Rang: Saisonrang",
     "fliesstext|app/foundation/draft-modern/DraftAnsichten.tsx|Der Draft endet jetzt für alle.",
     "fliesstext|app/foundation/draft-modern/DraftAnsichten.tsx|Du nimmst in dieser Runde",
-    "fliesstext|app/foundation/draft-modern/DraftHinweis.tsx|Dein Team ist noch leer. Der Liga-Draft steht be",
+    "fliesstext|app/foundation/draft-modern/DraftHinweis.tsx|Dein Team ist noch leer.",
     "fliesstext|app/foundation/draft-modern/DraftHinweis.tsx|Reihum, Pick für Pick: Du siehst jeden KI-Pick u",
     "fliesstext|app/foundation/draft-modern/LigaDraftSeite.tsx|Du beginnst bei Pick 1 und siehst jeden KI-Pick.",
     "fliesstext|app/foundation/einstellungen-modern/EinstellungenModern.tsx|Die Strategie-Profile (Lore/Bias für KI-Erklärun",
@@ -51,9 +51,7 @@
     "fliesstext|app/foundation/finances/FinanzenModern.tsx|Der Kontoauszug zeigt jede Zeile aus den vorhand",
     "fliesstext|app/foundation/finances/FinanzenModern.tsx|Der Sponsor ist die Hauptquelle des Gehaltsbudge",
     "fliesstext|app/foundation/form-bilanz/FormBilanzModern.tsx|Die Bilanz zerlegt den gebuchten Form-Verlauf de",
-    "fliesstext|app/foundation/league-leaders-v2/LeagueLeadersNewLook.tsx|Bis die ersten Werte dieser Saison da sind, träg",
     "fliesstext|app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx|Team in",
-    "fliesstext|app/foundation/legacy-lineup-lab/FormBoardPanel.tsx|Zelle wählen, dann eine Karte anklicken oder hin",
     "fliesstext|app/foundation/legacy-lineup-lab/LineupNewLook.tsx|Es kam eine Antwort, aber kein Spieltags-Kontext",
     "fliesstext|app/foundation/legacy-lineup-lab/ZusammenhaltPanel.tsx|Nur ein Hinweis.",
     "fliesstext|app/foundation/marketing/AushaengeschildAnsicht.tsx|Einmal je Saison, nur unter den besten sechs, nu",
@@ -65,8 +63,6 @@
     "fliesstext|app/foundation/office/OfficeGespraechTab.tsx|Der Vorstand antwortet",
     "fliesstext|app/foundation/office/OfficeGespraechTab.tsx|jedes Team führt seine eigenen zwei Gespräche. I",
     "fliesstext|app/foundation/office/OfficePraemienTab.tsx|Die Sperre ist hart: fest geplante Prämien über ",
-    "fliesstext|app/foundation/office/OfficePraemienTab.tsx|Für jede gewonnene Begegnung bekommt jeder auf d",
-    "fliesstext|app/foundation/office/OfficeTransferBilanzTab.tsx|Die Erwartung wird beim Kauf eingefroren. Ein Ur",
     "fliesstext|app/foundation/office/OfficeTransferBilanzTab.tsx|Jeder Manager sieht von den anderen Teams nur di",
     "fliesstext|app/foundation/office/OfficeTransferBilanzTab.tsx|Unter",
     "fliesstext|app/foundation/office/VorstandGespraech.tsx|Vertrauen mal",
@@ -106,7 +102,6 @@
     "fliesstext|components/foundation/historie/HistorieTeamHistorie.tsx|Punkte, PP und Awards sind offizielle Liga-Stati",
     "fliesstext|components/foundation/historie/HistorieTransfers.tsx|Jedes Team baut vor Saison 1 seinen Kader aus de",
     "platzhalter|app/foundation/ausruestung/AusruestenAnsicht.tsx|(Trank, Schleifstein, Einweg-Teile): kommt späte",
-    "reiter-ebene|app/foundation/league-leaders-v2/LeagueLeadersNewLook.tsx|mehrere Reiterleisten",
     "reiter-ebene|app/foundation/teams-v2/FoundationTeamsNewLook.tsx|mehrere Reiterleisten"
   ]
 }

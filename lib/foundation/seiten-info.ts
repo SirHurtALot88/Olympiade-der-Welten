@@ -34,7 +34,7 @@ export const SEITEN_INFO = {
       {
         titel: "So antwortet er",
         absaetze: [
-          "**Dein Gewicht gegen den Preis.** Das Gewicht ist dein Vertrauen mal zwei plus die Punkte deiner Gegenleistungen. Reicht es, stimmt er zu. Reicht es knapp nicht, macht er einen Gegenvorschlag mit der kleinsten passenden Gegenleistung. Nur wenn es weit daneben liegt, lehnt er ab.",
+          "**Dein Gewicht gegen den Preis.** Das Gewicht ist dein Vertrauen mal 1,25 (ältere Spielstände: mal zwei) plus die Punkte deiner Gegenleistungen. Reicht es, stimmt er zu. Reicht es knapp nicht, macht er einen Gegenvorschlag mit der kleinsten passenden Gegenleistung. Nur wenn es weit daneben liegt, lehnt er ab.",
         ],
       },
       {

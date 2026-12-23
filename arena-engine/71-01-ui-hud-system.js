@@ -76,11 +76,11 @@
         zusatz:()=>{
           const pp=(!done&&fsLive)?hockeyPPInfo():null; if(!pp)return null;
           const r=Math.max(0,Math.ceil(pp.rest*zeitFaktor()));
-          return {txt:"PP "+hudKuerzel(pp.seite)+" "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")+(pp.fuenfDrei?" · 5v3":""),eng:true};
+          return {txt:"Überzahl "+hudKuerzel(pp.seite)+" "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")+(pp.fuenfDrei?" · 5 gegen 3":""),eng:true};
         },
         ballbesitz:()=>fsLive&&!done?fsLive.amBall:null,
         ballTraegerId:()=>(!done&&fsLive&&fsLive.ball&&fsLive.ball.traeger)?fsLive.ball.traeger.id:null,
-        teamStat:(s)=>fsLive?{txt:"SOG "+hockeySOG(s),titel:"Schüsse aufs Tor (Tore plus Paraden des Torwarts)"}:null,
+        teamStat:(s)=>fsLive?{txt:"Schüsse "+hockeySOG(s),titel:"Schüsse aufs Tor (Tore plus Paraden des Torwarts)"}:null,
         status:(u)=>{
           if(done||!fsLive||!(u.strafeBis>fsT))return null;
           const r=Math.max(0,Math.ceil((u.strafeBis-fsT)*zeitFaktor()));
@@ -821,6 +821,9 @@
   // rechnet der Host mit derselben PP-Kurve wie die Buchung den Live-Impact (gezeigt = gebucht). Reine Anzeige: liest nur,
   // ruft kein rr(), schreibt nichts, haengt keine Felder an Spieler- oder Laeuferobjekte (Fingerabdruck).
   function hudErlebnisStand(){
+    // <hash-aus> Eiskunstlauf: Punkte eines Sprungs erst bei der Landung zeigen (46-14); reine Anzeige
+    if(typeof eisOffen==="function"&&istBuehne(disc)&&eisOffen())return eisMitStand(hudErlebnisStand);
+    // </hash-aus>
     const txt=(id)=>{ const e=document.getElementById(id); return e?(e.textContent||"").trim():""; };
     const kl01=(x)=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0));
     const chassis=istFeldspiel(disc)?"feldspiel":istBuehne(disc)?"buehne":istBahn(disc)?"bahn":"kampf";
@@ -1027,6 +1030,9 @@
             stand:begonnen?[Math.round(wertH(a)),Math.round(wertH(b))]:null, punkte:pa, label:"Duell "+(k+1), einheit:"Sinclair"};
         }).filter(Boolean);
       }
+      // SOLO-DUELLE DER AUFTRITT-BUEHNEN (23.12.): keine festen Bretter, die Duellkarten zeigen die Paarung des Stands (wmBuehneStand()).
+      if(wmAnders(disc)&&!art.duell&&!art.heben&&!(art.showcase&&showcaseDoppelAktiv()))
+        basis.soloPaare=wmSoloKarten(TEILNEHMER.filter(u=>u.side===0),TEILNEHMER.filter(u=>u.side===1),wmAuftrittWert,!done);
       if(art.duell){
         const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
         const laufend=duellLaufendesBrett();
@@ -1071,6 +1077,8 @@
       // des Zeitfahrens -- die Zeitsumme entscheidet. Das HUD zeigt den Stand im gebuchten Mass.
       basis.einMass=!!(st&&st.einMass);
       basis.zeitMass=BA().wertung==="zeit"&&!(st&&st.einMass);
+      // SOLO-DUELLE DER BAHNEN (23.12.): die Duellkarten zeigen die Paarung des Stands (wmBahnStand()).
+      if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))basis.soloPaare=wmBahnKarten();
       // ZEITFAHREN: WER GERADE FAEHRT UND WIE (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4). Je Fahrer der Live-Platz
       // (bahnRangliste: Fertige nach Zeit, Fahrende nach Hochrechnung -- dieselbe Reihe wie die Punkte), die Prognose (Hochrechnung der
       // Zielzeit), der Abstand zum Hot Seat bzw. zur Bestzeit (zfLuecke, wie die Blase im Bild), die letzte Zwischenzeit, ob er noch auf
@@ -1111,6 +1119,9 @@
         basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
           art:"stand", live, ...(team?{team}:{})});
       }
+      // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
+      if(spiIsoAn()&&rennFertig.length)basis.ohneEinblender=true;
+      // </hash-aus>
       return basis;
     }
     // TDM-GEFECHT (28.11.): Spielerkarten mit Eignung und Live-Impact wie bei den anderen Chassis. Der Wert ist das Mass der

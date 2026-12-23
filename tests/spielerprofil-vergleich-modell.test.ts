@@ -1,52 +1,105 @@
 /**
- * VERGLEICH-REITER (20.12.): Unterschied aus Sicht des offenen Profils, Farbe nach „mehr/weniger/neutral“, Nebel ohne Unterschied,
- * Sortierung nach Unterschied, Eckwert je Seite. Reine Anzeige, die Wertung bleibt unberührt.
+ * VERGLEICH-REITER (Neubau 23.12.): Beitrag zur Startreihe, Führung mit Spannen, Kosten je Punkt, Kaderwirkung, Eckwert und Reiter.
+ * Reine Anzeige, die Wertung bleibt unberührt.
  */
 import { describe, expect, it } from "vitest";
 
 import { NETZ_GRUPPEN, eckWert } from "@/lib/foundation/disziplin-netz-modell";
 import { PLAYER_PROFILE_TABS, sichtbareProfilReiter } from "@/lib/foundation/player-profile-service";
-import { naechsteSortierung, sortiereNachDiff, vergleichDiff } from "@/lib/foundation/spielerprofil-vergleich-modell";
+import {
+  andereAbsteigend,
+  beitragIn,
+  bereichAusText,
+  besterIndex,
+  fuehrung,
+  genau,
+  kaderStaerke,
+  kaderWirkung,
+  kostenJePunkt,
+  startet,
+  summeVon,
+  urteil,
+  type KaderWert,
+} from "@/lib/foundation/spielerprofil-vergleich-modell";
 
-describe("Vergleich: Unterschied", () => {
-  it("A minus B, Vorzeichen und Farbe aus Sicht von A", () => {
-    expect(vergleichDiff(53, 46)).toMatchObject({ wert: 7, ton: "plus", pfeil: "▲", text: "+7" });
-    expect(vergleichDiff(39, 92)).toMatchObject({ wert: -53, ton: "minus", pfeil: "▼", text: "−53" });
-    expect(vergleichDiff(40, 40)).toMatchObject({ wert: 0, ton: "null", pfeil: "=", text: "±0" });
+const kader: KaderWert[] = [
+  { playerId: "a", wert: 70 },
+  { playerId: "b", wert: 60 },
+  { playerId: "c", wert: 50 },
+];
+
+describe("Vergleich: Beitrag zur Startreihe", () => {
+  it("eigener Spieler: seine Eignung minus die des Ersten, der sonst nachrückt", () => {
+    const b = beitragIn(genau(70), andereAbsteigend(kader, "a"), 2);
+    expect(b).toMatchObject({ von: 20, bis: 20, grenze: 50, grenzSpielerId: "c" });
   });
-
-  it("rundet beide Seiten vor der Rechnung, damit das Bild aufgeht (45,4 gegen 44,6 sind 45 gegen 45)", () => {
-    expect(vergleichDiff(45.4, 44.6)?.wert).toBe(0);
-    expect(vergleichDiff(45.4, 44.6, { stellen: 1 })).toMatchObject({ wert: 0.8, text: "+0,8" });
+  it("fremder Spieler: seine Eignung minus die des Verdrängten, auf der Bank 0", () => {
+    expect(beitragIn(genau(65), andereAbsteigend(kader, "x"), 2)).toMatchObject({ von: 5, grenzSpielerId: "b" });
+    const bank = beitragIn(genau(55), andereAbsteigend(kader, "x"), 2)!;
+    expect(bank.bis).toBe(0);
+    expect(startet(bank)).toBe("nein");
   });
-
-  it("bei „weniger ist besser“ dreht sich nur die Farbe, bei „neutral“ gibt es keine Wertung", () => {
-    expect(vergleichDiff(5.95, 7.2, { art: "weniger", stellen: 2 })).toMatchObject({ wert: -1.25, ton: "plus", pfeil: "▼", text: "−1,25" });
-    expect(vergleichDiff(3, 1, { art: "neutral" })).toMatchObject({ ton: "neutral", pfeil: "▲" });
+  it("Spannen gehen durch: erst der obere Rand reicht, dann „vielleicht“; Unbekanntes bleibt unbekannt", () => {
+    const b = beitragIn({ von: 55, bis: 68 }, andereAbsteigend(kader, "x"), 2)!;
+    expect(b).toMatchObject({ von: 0, bis: 8 });
+    expect(startet(b)).toBe("vielleicht");
+    expect(beitragIn(null, kader, 2)).toBeNull();
   });
-
-  it("fehlt eine Seite (Nebel, kein Wert), gibt es keinen Unterschied", () => {
-    expect(vergleichDiff(null, 40)).toBeNull();
-    expect(vergleichDiff(40, undefined)).toBeNull();
-    expect(vergleichDiff(Number.NaN, 4)).toBeNull();
+  it("Plätze, die sonst leer blieben, zählen mit dem Fehlplatz-Wert der Kaderstärke", () => {
+    expect(beitragIn(genau(50), andereAbsteigend(kader, "x"), 5)).toMatchObject({ von: 30, grenzSpielerId: null });
   });
 });
 
-describe("Vergleich: Sortierung", () => {
-  const zeilen = [
-    { id: "a", d: vergleichDiff(5, 4) },
-    { id: "b", d: null },
-    { id: "c", d: vergleichDiff(1, 9) },
-    { id: "d", d: vergleichDiff(9, 1) },
-  ];
-  const ids = (art: Parameters<typeof sortiereNachDiff>[2]) => sortiereNachDiff(zeilen, (z) => z.d, art).map((z) => z.id);
-  it("Standard behält die Reihenfolge, Vorsprung und Rückstand stellen Nebel-Zeilen ans Ende", () => {
-    expect(ids("standard")).toEqual(["a", "b", "c", "d"]);
-    expect(ids("vorsprung")).toEqual(["d", "a", "c", "b"]);
-    expect(ids("rueckstand")).toEqual(["c", "a", "d", "b"]);
+describe("Vergleich: Führung und Urteil", () => {
+  it("sicher nur ohne Überlappung, sonst „wohl“ oder gleichauf", () => {
+    expect(fuehrung([genau(10), genau(9)])).toEqual({ art: "sicher", index: 0, vorsprung: 1 });
+    expect(fuehrung([genau(9), { von: 5, bis: 17 }])).toEqual({ art: "wohl", index: 1 });
+    expect(fuehrung([genau(22), genau(22.3)])).toEqual({ art: "gleich" });
+    expect(fuehrung([genau(1), null])).toEqual({ art: "unbekannt" });
   });
-  it("der Knopf läuft Standard, Vorsprung, Rückstand und wieder Standard", () => {
-    expect(naechsteSortierung(naechsteSortierung(naechsteSortierung("standard")))).toBe("standard");
+  it("bester Wert einer Zeile nur, wenn er sicher vorn ist", () => {
+    expect(besterIndex([genau(3.3), genau(6)], "tief", 1)).toBe(0);
+    expect(besterIndex([genau(6), { von: 5.5, bis: 7 }], "tief", 1)).toBeNull();
+    expect(besterIndex([genau(6), null], "hoch")).toBeNull();
+  });
+  it("Summe zählt gerundete Zeilen, Unbekanntes zählt als offen", () => {
+    expect(summeVon([genau(1.4), { von: 2, bis: 5 }, null])).toEqual({ summe: { von: 3, bis: 6 }, offen: 1 });
+  });
+  it("Kosten je Punkt Beitrag: Gehalt plus ein Drittel der Ablöse; bei möglichem Beitrag 0 nach oben offen", () => {
+    expect(kostenJePunkt(genau(6), genau(0), genau(89))!.von).toBeCloseTo(0.067, 3);
+    expect(kostenJePunkt(genau(6.2), genau(24.5), genau(86))!.bis).toBeCloseTo(0.167, 3);
+    expect(kostenJePunkt(genau(5), genau(0), { von: 0, bis: 10 })).toEqual({ von: 0.5, bis: null });
+    expect(kostenJePunkt(genau(5), genau(0), genau(0))).toBeNull();
+  });
+  it("Urteil nennt, wer am meisten hilft und wer am günstigsten ist", () => {
+    expect(urteil([genau(89), genau(32)], [{ von: 0.07, bis: 0.07 }, { von: 0.1, bis: 0.1 }])).toEqual({ meiste: { index: 0, sicher: true }, guenstigste: 0 });
+    expect(urteil([{ von: 46, bis: 130 }, genau(97)], [{ von: 0.14, bis: 0.19 }, { von: 0.12, bis: 0.12 }])).toEqual({ meiste: { index: 1, sicher: false }, guenstigste: 1 });
+    expect(urteil([genau(0), genau(0)], [null, null])).toEqual({ meiste: null, guenstigste: null });
+  });
+});
+
+describe("Vergleich: Wirkung im Kader", () => {
+  const lagen = [
+    { id: "d1", plaetze: 2, kader },
+    { id: "d2", plaetze: 1, kader },
+  ];
+  it("ohne eigenen Spieler sinkt die Kaderstärke, genannt wird der Nachrücker", () => {
+    const w = kaderWirkung(lagen, "a", true, () => genau(70))!;
+    expect(w.heute).toBeCloseTo(kaderStaerke([[70, 60, 50], [70, 60, 50]])!, 6);
+    expect(w.delta.von).toBeLessThan(0);
+    expect(w.andere).toEqual([
+      { playerId: "c", anzahl: 1 },
+      { playerId: "b", anzahl: 1 },
+    ]);
+  });
+  it("mit fremdem Spieler steigt sie, als Spanne, genannt wird der Verdrängte", () => {
+    const w = kaderWirkung(lagen, "x", false, () => ({ von: 65, bis: 80 }))!;
+    expect(w.delta.bis).toBeGreaterThan(w.delta.von);
+    expect(w.andere.map((a) => a.playerId).sort()).toEqual(["a", "b"]);
+  });
+  it("liest Nebel-Bereiche aus dem Text", () => {
+    expect(bereichAusText("61–75")).toEqual({ von: 61, bis: 75 });
+    expect(bereichAusText("A+")).toBeNull();
   });
 });
 

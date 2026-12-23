@@ -18,7 +18,8 @@ import {
   formatMostImprovedValue,
   resolveMostImprovedWinner,
 } from "@/lib/foundation/most-improved-service";
-import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
+import { isLeagueSplitActive } from "@/lib/season/league-split";
 import { resolveProjectedRankWithTiePolicy } from "@/lib/standings/standings-tiebreaker-policy";
 
 export type SeasonReviewAward = {
@@ -191,7 +192,8 @@ function buildFinalTable(gameState: GameState) {
 
   const gruppen = new Map<string, string[]>();
   for (const teamId of Object.keys(standings)) {
-    const liga = getLeagueOf(gameState, teamId) ?? "ohne_liga";
+    // Die Liga, in der gespielt wurde: nach dem Auf-/Abstieg beschreibt `leagueByTeamId` schon die naechste Saison.
+    const liga = ligaDerSaisonVon(gameState, teamId) ?? "ohne_liga";
     gruppen.set(liga, [...(gruppen.get(liga) ?? []), teamId]);
   }
   const ligen = [...gruppen.keys()].sort(
@@ -281,6 +283,45 @@ function buildTeamAxisHighlights(gameState: GameState) {
   });
 }
 
+/** Kaeufe nach Marktwert je C Abloese, der beste zuerst (Auszeichnung „Bester Transfer“). */
+function sortiereValueKaeufe(kaeufe: readonly TransferHistoryEntry[]) {
+  return kaeufe
+    .filter((entry) => isFiniteNumber(entry.marketValue) && entry.fee > 0)
+    .sort((left, right) => right.marketValue / Math.max(1, right.fee) - left.marketValue / Math.max(1, left.fee));
+}
+
+/**
+ * ZWISCHENSTAND DER RUECKBLICK-AUSZEICHNUNGEN (22.12., Reiter „Awards“ im Spielerprofil): dieselben Quellen und Sortierungen wie
+ * `buildSeasonReview`, aber als volle Rangfolge der Spieler-IDs, der Erste zuerst. Dazu der Platz jedes Teams in seiner Liga
+ * (Meisterschale). Reine Anzeige.
+ */
+export function rueckblickRangfolgen(gameState: GameState) {
+  const spielerJeAward = (ids: readonly string[]) => [...new Set(ids)];
+  const performances = [...buildPlayerSeasonPerformanceMap(gameState).entries()]
+    .filter(([, p]) => isFiniteNumber(p.totalPoints) && p.totalPoints > 0)
+    .sort((left, right) => right[1].totalPoints! - left[1].totalPoints!)
+    .map(([id]) => id);
+  const mvs = [...buildPlayerRatingContractMap(gameState).values()]
+    .filter((entry) => entry.sourceStatus.mvs === "ready" && entry.mvs != null)
+    .sort((left, right) => (right.mvs ?? 0) - (left.mvs ?? 0))
+    .map((entry) => entry.playerId);
+  const resultIds = getSeasonMatchdayResultIds(gameState);
+  const auftritte = (gameState.seasonState.playerDisciplinePerformances ?? [])
+    .filter((entry) => resultIds.has(entry.matchdayResultId))
+    .sort((left, right) => roundValue(right.finalPlayerScore, 1) - roundValue(left.finalPlayerScore, 1))
+    .map((entry) => entry.playerId);
+  const kaeufe = sortiereValueKaeufe(
+    (gameState.transferHistory ?? []).filter((entry) => entry.seasonId === gameState.season.id && entry.transferType === "buy"),
+  ).map((entry) => entry.playerId);
+  return {
+    player_of_the_season: performances,
+    mvs_king: mvs,
+    discipline_monster: spielerJeAward(auftritte),
+    best_transfer: spielerJeAward(kaeufe),
+    tabelle: new Map(buildFinalTable(gameState).map((zeile) => [zeile.id, zeile.rank ?? null] as const)),
+  };
+}
+
 function buildTransferHighlights(gameState: GameState) {
   const teamsById = new Map(gameState.teams.map((team) => [team.teamId, team]));
   const playersById = new Map(gameState.players.map((player) => [player.id, player]));
@@ -302,9 +343,7 @@ function buildTransferHighlights(gameState: GameState) {
     };
   };
   const mostExpensiveBuy = [...buys].sort((left, right) => right.fee - left.fee)[0] ?? null;
-  const bestValueBuy = [...buys]
-    .filter((entry) => isFiniteNumber(entry.marketValue) && entry.fee > 0)
-    .sort((left, right) => right.marketValue / Math.max(1, right.fee) - left.marketValue / Math.max(1, left.fee))[0] ?? null;
+  const bestValueBuy = sortiereValueKaeufe(buys)[0] ?? null;
   const biggestGain = [...sells].sort((left, right) => (right.fee - right.marketValue) - (left.fee - left.marketValue))[0] ?? null;
   const biggestLoss = [...sells].sort((left, right) => (left.fee - left.marketValue) - (right.fee - right.marketValue))[0] ?? null;
 

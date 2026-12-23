@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
+import { anzeigeBudgetStand, draftKasseAus, draftKasseHover, draftKasseSatz, draftKassenPlaetze } from "@/lib/finance/draft-kassen-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import {
@@ -32,6 +33,7 @@ import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabe
 import { CHARAKTER_TEXT, VERHANDLUNG_VERTRAUEN_FAKTOR, gespraechCharakter, verhandlungNeuFuer } from "@/lib/finance/vorstand-gespraech";
 import { pflichtKaderFuer, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
+import { budgetZielBuchung, zielBuchungSatz, type BudgetZielBuchung } from "@/lib/finance/budget-ziel-buchung";
 import { UMSCHICHT_GRENZE_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { C, prozent, vz, zahl } from "./office-format";
@@ -57,6 +59,8 @@ export type BudgetGespraechProps = {
   kannSchreiben: boolean;
   /** Im Draft-Tor: „Zum Draft“ nach der Unterschrift. */
   onFertig?: () => void;
+  /** START-ZIELE: nach der Unterschrift kommt erst der Sponsor. */
+  fertigLabel?: string;
   /** Im Draft-Tor haelt die Seite den Draft an, bis alle unterschrieben haben. */
   imTor?: boolean;
   /** Teams (Namen), auf die der Draft noch wartet. */
@@ -65,7 +69,7 @@ export type BudgetGespraechProps = {
   onZurueck?: () => void;
 };
 
-export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchreiben, onFertig, imTor = false, wartetAuf = [], onZurueck }: BudgetGespraechProps) {
+export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchreiben, onFertig, imTor = false, wartetAuf = [], onZurueck, fertigLabel = "Zum Draft" }: BudgetGespraechProps) {
   const stempel = lesBudgetVereinbarung(gameState, teamId);
   const gekauft = kaeufeDieserSaison(gameState, teamId) > 0;
   const [schritt, setSchritt] = useState<1 | 2 | 3>(stempel ? 3 : 1);
@@ -73,10 +77,18 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
 
-  const u = useMemo(() => beurteileBudgetWahl(gameState, teamId, wahl), [gameState, teamId, wahl]);
-  const v0 = useMemo(() => beurteileBudgetWahl(gameState, teamId, BUDGET_VORSCHLAG), [gameState, teamId]);
+  // Im Startdraft zeigt die Seite die Toepfe, wie sie wirklich gelten (`draft-kassen-anzeige`), die Beurteilung selbst bleibt unveraendert.
+  const u = useMemo(() => {
+    const r = beurteileBudgetWahl(gameState, teamId, wahl);
+    return { ...r, stand: anzeigeBudgetStand(gameState, r.stand), standAntrag: r.standAntrag && anzeigeBudgetStand(gameState, r.standAntrag) };
+  }, [gameState, teamId, wahl]);
+  const v0 = useMemo(() => {
+    const r = beurteileBudgetWahl(gameState, teamId, BUDGET_VORSCHLAG);
+    return { ...r, stand: anzeigeBudgetStand(gameState, r.stand) };
+  }, [gameState, teamId]);
   const nachDraft = useMemo(() => gehaltsbudgetNachDraft(gameState, teamId), [gameState, teamId]);
   const tisch = useMemo(() => budgetTisch(gameState), [gameState]);
+  const buchung = useMemo(() => budgetZielBuchung(gameState, teamId), [gameState, teamId]);
   // Pflichtkader und Hoechstkader aus dem Spielstand (Mindestkader 12), nie fest.
   const pflicht = pflichtKaderFuer(gameState);
   const maxKader = kaderGrenzenFuer(gameState).maximum;
@@ -115,8 +127,12 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const platzGeh = Math.max(0.1, u.standVorschlag.kaderpflicht.platzGehalt);
   const nT = sA.investition.gesamt / platzFee;
   const nG = sA.gehalt.gesamt / platzGeh;
-  const kader = Math.min(maxKader, Math.floor(Math.min(nT, nG) + 1e-9));
-  const kaderV0 = Math.min(maxKader, Math.floor(Math.min(v0.stand.investition.gesamt / platzFee, v0.stand.gehalt.gesamt / platzGeh) + 1e-9));
+  // Startdraft: eine Kasse fuer Abloesen und hohe Gehaelter (null ausserhalb).
+  const kasse = draftKasseAus(gameState, sA);
+  const kasseV0 = draftKasseAus(gameState, v0.stand);
+  const c1 = (v: number) => C(v, 1);
+  const kader = Math.min(maxKader, Math.floor((kasse ? draftKassenPlaetze(kasse, platzFee, platzGeh) : Math.min(nT, nG)) + 1e-9));
+  const kaderV0 = Math.min(maxKader, Math.floor((kasseV0 ? draftKassenPlaetze(kasseV0, platzFee, platzGeh) : Math.min(v0.stand.investition.gesamt / platzFee, v0.stand.gehalt.gesamt / platzGeh)) + 1e-9));
   const kaderZiel = Math.max(pflicht, Math.min(maxKader, Math.round(identity?.playerOpt ?? pflicht)));
 
   const titel: Array<[string, string, string]> = [
@@ -250,8 +266,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         </div>
         <div className="vfolgen">
           <span className="gk">Was das fürs Vertrauen heißt{u.zielRang != null ? ` · Ziel Rang ${u.zielRang}` : ""}</span>
-          <div><span>Ziel erreicht</span><b className="t plus">{vz(u.folge.ok, 2)}</b></div>
-          <div><span>Ziel verfehlt</span><b className="t minus">{vz(u.folge.nein, 2)}</b></div>
+          <ZielFolgeZeilen buchung={buchung} zielRang={u.zielRang} zusatz={u.folge} />
           {u.investFolge ? <div><span>Investition gehalten / nicht, Saisonende</span><b className="t"><span className="plus">{vz(u.investFolge.ok, 2)}</span> / <span className="minus">{vz(u.investFolge.nein, 2)}</span></b></div> : null}
           <div><span>Aus Zusagen und Rücklage, nächste Festlegung</span><b className={`t ${u.folge.sofort < 0 ? "minus" : u.folge.sofort > 0 ? "plus" : ""}`}>{u.folge.sofort ? vz(u.folge.sofort, 2) : "0,0"}</b></div>
           <div><span>Nächste Stufe nach oben</span><b className="t">{u.quoteBasis >= 1 ? "schon 100 %" : stufeSchwelle != null ? `ab ${f1(stufeSchwelle)}` : "—"}</b></div>
@@ -309,12 +324,18 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           </div>
           <div className="karte">
             <h3>Transfertopf<span className="sp" /><span className="marke" style={{ background: "var(--heim)" }}>Ablösen · Gebäude</span></h3>
-            <div className="unter">Das Geld bleibt auf dem Konto. Der Vorstand gibt nur einen Teil zum Ausgeben frei.</div>
+            <div className="unter">{kasseV0 ? <span title={draftKasseHover(kasseV0, c1)}>Im Startdraft gibt der Vorstand alles frei, was über der Rücklage liegt. Aus dieser Kasse zahlst du auch hohe Gehälter.</span> : "Das Geld bleibt auf dem Konto. Der Vorstand gibt nur einen Teil zum Ausgeben frei."}</div>
             <div className="rech">
               <div><span>Kasse zum Start</span><b className="t">{C(v0.stand.herleitung.anfangskasse, 1)}</b></div>
-              <div><span>− Rücklage nach Finanzwert {f1(v0.stand.herleitung.finanzwert)}<small>{saisonNr <= 1 ? "in Saison 1 die Hälfte von " : "voll: "}{C(v0.stand.herleitung.ruecklageZiel * (saisonNr <= 1 ? 2 : 1), 1)}</small></span><b className="t">−{C(v0.stand.herleitung.ruecklageZiel, 1)}</b></div>
-              <div><span>− Gehaltspuffer<small>7 Spieltage Gehalt, soweit die Rücklage sie nicht deckt{saisonNr <= 1 ? "; Saison 1 halb" : ""}</small></span><b className="t">{v0.stand.herleitung.gehaltspuffer > 0.04 ? "−" : ""}{C(v0.stand.herleitung.gehaltspuffer, 1)}</b></div>
-              <div><span>× Freigabe</span><b className="t">{prozent(v0.stand.wirksamerAnteil)}</b></div>
+              {kasseV0 ? (
+                <div data-testid="bg-draft-ruecklage"><span>− Rücklage nach Finanzwert {f1(v0.stand.herleitung.finanzwert)}<small>bleibt im Startdraft ganz stehen</small></span><b className="t">−{C(Math.max(0, v0.stand.herleitung.anfangskasse - v0.stand.investition.gesamt), 1)}</b></div>
+              ) : (
+                <>
+                  <div><span>− Rücklage nach Finanzwert {f1(v0.stand.herleitung.finanzwert)}<small>{saisonNr <= 1 ? "in Saison 1 die Hälfte von " : "voll: "}{C(v0.stand.herleitung.ruecklageZiel * (saisonNr <= 1 ? 2 : 1), 1)}</small></span><b className="t">−{C(v0.stand.herleitung.ruecklageZiel, 1)}</b></div>
+                  <div><span>− Gehaltspuffer<small>7 Spieltage Gehalt, soweit die Rücklage sie nicht deckt{saisonNr <= 1 ? "; Saison 1 halb" : ""}</small></span><b className="t">{v0.stand.herleitung.gehaltspuffer > 0.04 ? "−" : ""}{C(v0.stand.herleitung.gehaltspuffer, 1)}</b></div>
+                  <div><span>× Freigabe</span><b className="t">{prozent(v0.stand.wirksamerAnteil)}</b></div>
+                </>
+              )}
               <div className="summe"><span>Transfertopf</span><b className="t">{C(v0.stand.investition.gesamt, 1)}<small>{C(v0.stand.investition.gesperrt + v0.stand.investition.ausgegeben * 0, 1)} bleiben gesperrt auf dem Konto</small></b></div>
             </div>
           </div>
@@ -348,6 +369,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               ) : null}
               <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
             </div>
+            {kasseV0 ? <div className="kassensatz" data-testid="bg-draft-kasse" title={draftKasseHover(kasseV0, c1)}>{draftKasseSatz(kasseV0, c1)}</div> : null}
           </div>
           <div className="karte">
             <h3>Saisonziel</h3>
@@ -355,12 +377,11 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="zielzeile">
               <div className="rang t">{v0.zielRang != null ? `${v0.zielRang}.` : "—"}<small> von {ligaGroesse(gameState, teamId)}</small></div>
               <div className="folgen">
-                <div><span>Ziel erreicht</span><b className="plus t">{vz(v0.folge.ok, 2)} Vertrauen</b></div>
-                <div><span>Ziel verfehlt</span><b className="minus t">{vz(v0.folge.nein, 2)} Vertrauen</b></div>
+                <ZielFolgeZeilen buchung={buchung} zielRang={v0.zielRang} zusatz={v0.folge} einheit=" Vertrauen" />
                 <div><span>Folge im nächsten Jahr</span><b>neue Freigabe-Stufe</b></div>
               </div>
             </div>
-            <div className="neu"><b>Neu ab Saison 1:</b> beide Töpfe gelten vom ersten Pick an, für Mensch und KI gleich. Der Pflichtkader von {pflicht} ist nie gesperrt.</div>
+            <div className="neu">{kasseV0 ? <><b>Startdraft:</b> Die Kasse ist die Grenze, für Mensch und KI gleich. Der Pflichtkader von {pflicht} ist nie gesperrt.</> : <><b>Neu ab Saison 1:</b> beide Töpfe gelten vom ersten Pick an, für Mensch und KI gleich. Der Pflichtkader von {pflicht} ist nie gesperrt.</>}</div>
           </div>
         </div>
       </div>
@@ -375,6 +396,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const aufteilungKarte = (
           <div className="karte breit">
             <h3>{u.hebel ? "Aufteilung" : "3 · Aufteilung"}<span className="sp" /><span className="gk">{um.verhaeltnis > 1 ? `${um.verhaeltnis} C Transfer = 1 C Jahresgehalt` : "1 C Transfer = 1 C Jahresgehalt"} · Grenze {prozent(grenzeProzent)} des Gehaltstopfs{deckel ? (u.hebel ? " · ins Gehalt gesperrt (Hebel 3)" : " · Gehaltsdeckel zugesagt") : ""}</span></h3>
+            {kasse ? <div className="kassensatz">Das Verschieben gilt ab dem Ende des Drafts. Im Startdraft zählt nur die Kasse.</div> : null}
             <div className="schieb">
               <div className="seite"><span className="gk" style={{ color: "var(--heim)" }}>Transfertopf</span><strong className="t">{C(sA.investition.gesamt, 1)}{u.hebel ? <span className={`delta ${dl(sA.investition.gesamt - v0.stand.investition.gesamt)}`}>{dv(sA.investition.gesamt - v0.stand.investition.gesamt)} C</span> : null}</strong><small>davon {C(sA.investition.freiAbloese ?? sA.investition.frei, 1)} für Ablösen</small></div>
               <div className="mitte">
@@ -400,7 +422,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     <>
       <div className="pk"><h2>Verhandeln</h2><span className="sp" /><span className="hin"><span className="pkt g">+</span> Zusage: bringt Gewicht · <span className="pkt p">−</span> Bitte: kostet Preis · heller Strich links = Vorschlag des Vorstands</span></div>
       <div className="kb">
-        <BudgetHebelSpalten gameState={gameState} teamId={teamId} wahl={wahl} urteil={u} setWahl={(f) => setWahl(f)} zielRang={v0.zielRang} saisonNr={saisonNr} />
+        <BudgetHebelSpalten gameState={gameState} teamId={teamId} wahl={wahl} urteil={u} setWahl={(f) => setWahl(f)} zielRang={v0.zielRang} saisonNr={saisonNr} imDraft={Boolean(kasse)} />
         {aufteilungKarte}
       </div>
       <div className="fuss">
@@ -422,7 +444,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="wahl">
               {opt("ambition", "tief", "Bescheiden", zr != null ? `Rang ${zr + 2}, weniger Druck` : "weniger Druck", prozent(qTief), "Freigabe", q <= 0.5 || (saisonNr <= 1 && q <= 0.8))}
               {opt("ambition", "ziel", "Ziel des Vorstands", zr != null ? `Rang ${zr}, sein Vorschlag` : "sein Vorschlag", prozent(q), "Freigabe")}
-              {opt("ambition", "hoch", "Ehrgeizig", zr != null ? `Rang ${Math.max(1, zr - 1)}, verfehlt −0,9` : "verfehlt −0,9", prozent(qHoch), q >= 1 ? "schon voll" : "Freigabe")}
+              {opt("ambition", "hoch", "Ehrgeizig", zr != null ? `Rang ${Math.max(1, zr - 1)}, dazu verfehlt −0,5` : "dazu verfehlt −0,5", prozent(qHoch), q >= 1 ? "schon voll" : "Freigabe")}
             </div>
           </div>
           <div className="karte">
@@ -441,7 +463,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               <ul>
                 <li>Bis auf 5 % Puffer ist alles ausgebbar, beide Töpfe 100 %.</li>
                 <li>Dafür ein Ziel zwei Plätze besser{zr != null ? `: Rang ${Math.max(1, zr - 2)}` : ""}.</li>
-                <li>Erreicht +0,75 Vertrauen, verfehlt −1,0.</li>
+                <li>Dazu erreicht +0,75 Vertrauen, verfehlt −1,0.</li>
                 <li>Antrag erst ab Vertrauen 4.</li>
               </ul>
               <button type="button" className="btn" aria-pressed={wahl.ambition === "alles"} onClick={() => setWahl((w) => ({ ...w, ambition: w.ambition === "alles" ? "ziel" : "alles", ruecklage: "normal", zusagen: [] }))}>
@@ -490,7 +512,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               {unterschrieben ? <div className="stempel">Vereinbart<small>Saison {saisonNr} · {team?.name}</small></div> : null}
               <div className="rech">
                 <div><span>Kasse zum Start</span><b className="t">{C(kassen, 1)}</b></div>
-                {alles ? (
+                {kasse ? (
+                  <div><span>− Rücklage, bleibt im Startdraft ganz stehen</span><b className="t">−{C(Math.max(0, kassen - s.investition.gesamt), 1)}</b></div>
+                ) : alles ? (
                   <div><span>− 5 % Puffer, sonst alles frei</span><b className="t">−{C(kassen * 0.05, 1)}</b></div>
                 ) : (
                   <>
@@ -498,13 +522,13 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                     <div><span>× Freigabe</span><b className="t">{prozent(s.wirksamerAnteil)}</b></div>
                   </>
                 )}
-                <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `−${f1(um.aktuell)}` : `+${f1(-um.aktuell)}`} C</b></div>
+                {kasse ? null : <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `−${f1(um.aktuell)}` : `+${f1(-um.aktuell)}`} C</b></div>}
               </div>
               <div className="riesig t">{f1(s.investition.gesamt)} <small>C</small></div>
               <div className="dazu">von <b className="t">{C(kassen, 1)}</b> Kasse · <b className="t">{C(Math.max(0, kassen - s.investition.gesamt), 1)}</b> bleiben auf dem Konto</div>
             </div>
             <div className="gtopf" style={{ ["--c" as string]: "var(--gast)" }}>
-              <h3>Gehaltstopf</h3><span className="gk">Neue Verträge und Erhöhungen · harte Grenze</span>
+              <h3>Gehaltstopf</h3><span className="gk">{kasse ? "Neue Verträge und Erhöhungen" : "Neue Verträge und Erhöhungen · harte Grenze"}</span>
               <div className="rech">
                 <div><span>{s.herleitung.festeEinnahmen != null ? `Tragbar aus festen Einnahmen ${f1(s.herleitung.festeEinnahmen)} C${s.herleitung.tvErwartung != null ? ` (TV-Gelder ${f1(s.herleitung.tvErwartung)} C, Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C)` : ""}${s.herleitung.draftGeldFaktor ? " (mit Startgeld, nur im Draft)" : ""}` : `Tragbar: das Höhere aus ${s.herleitung.tvErwartung != null ? `TV-Geldern ${f1(s.herleitung.tvErwartung)} C plus Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C` : `Sponsor ${f1(s.herleitung.sponsorErwartung)} C`} und Zielgehalt ${f1(s.herleitung.zielgehalt)} C${s.herleitung.ohneEinnahmen ? " (vorläufig, ohne Sponsor)" : ""}`}</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
                 <div><span>× Gehaltsquote, nie unter 75 %</span><b className="t">{prozent(s.gehalt.quote)}</b></div>
@@ -512,7 +536,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `+${f1(um.aktuell)}` : `−${f1(-um.aktuell)}`} C</b></div>
               </div>
               <div className="riesig t">{f1(s.gehalt.gesamt)} <small>C je Saison</small></div>
-              <div className="dazu"><span className="t">{C(s.gehalt.gesamt / SPIELTAGE)} je Spieltag</span> · reicht für etwa <b className="t">{f1(nG)}</b> Spieler zu {C(platzGeh, 1)}</div>
+              <div className="dazu"><span className="t">{C(s.gehalt.gesamt / SPIELTAGE)} je Spieltag</span>{kasse ? null : <> · reicht für etwa <b className="t">{f1(nG)}</b> Spieler zu {C(platzGeh, 1)}</>}</div>
+              {kasse ? <div className="kassensatz" title={draftKasseHover(kasse, c1)}>{draftKasseSatz(kasse, c1)}</div> : null}
             </div>
           </div>
           <div className="spalte">
@@ -520,15 +545,15 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               <h3>Was vereinbart ist</h3>
               <dl>
                 <dt>Freigabe</dt><dd className="t">{prozent(s.wirksamerAnteil)} Transfer · {prozent(s.gehalt.quote)} Gehalt<small>Vertrauen {f1(u.vertrauen ?? 5)} aus {saisonNr <= 1 ? "der Team-Identität" : "der Vorsaison"}{s.wirksamerAnteil !== q ? `, im Gespräch ${s.wirksamerAnteil > q ? "angehoben" : "gesenkt"}` : ""}</small></dd>
-                <dt>Saisonziel</dt><dd className="t">{u.zielRang != null ? `Rang ${u.zielRang} von ${ligaGroesse(gameState, teamId)} · ` : ""}{ambTxt}<small>erreicht {vz(u.folge.ok, 2)} · verfehlt {vz(u.folge.nein, 2)} Vertrauen</small></dd>
-                <dt>Rücklage</dt><dd className="t">{C(Math.max(0, s.herleitung.ruecklageZiel - ang), 1)} · {rlTxt}<small>weich: Unterschreiten kostet Vertrauen, sperrt aber nichts</small></dd>
+                <dt>Saisonziel</dt><dd className="t">{u.zielRang != null ? `Rang ${u.zielRang} von ${ligaGroesse(gameState, teamId)} · ` : ""}{ambTxt}<small>{zielBuchungSatz(buchung, u.zielRang, u.folge)}</small></dd>
+                <dt>Rücklage</dt><dd className="t">{kasse ? <>{C(Math.max(0, kassen - s.investition.gesamt), 1)} im Draft, danach </> : null}{C(Math.max(0, s.herleitung.ruecklageZiel - ang), 1)} · {rlTxt}<small>weich: Unterschreiten kostet Vertrauen, sperrt aber nichts</small></dd>
                 {u.hebel ? <><dt>Gehaltsrahmen</dt><dd className="t">{rahmenTxt}<small>freiwillige Zusage für diese Saison, kein Deckel; kein Geldabzug</small></dd></> : null}
-                {u.hebel ? <><dt>Investitionen</dt><dd className="t">{investW > 0 ? `${INVESTITION_NAME[investW]}: ${C(s.hebel?.gebunden ?? 0, 1)} (${Math.round(investW * 100)} %) fest für Arena und Gebäude` : "alles in den Kader"}<small>{investW > 0 && u.investFolge ? `investiert ${vz(u.investFolge.ok, 2)} · nicht ${vz(u.investFolge.nein, 2)} Vertrauen am Saisonende; das Geld bleibt sonst in der Kasse` : "keine Zweckbindung"}</small></dd></> : null}
+                {u.hebel ? <><dt>Investitionen</dt><dd className="t">{investW > 0 ? `${INVESTITION_NAME[investW]}: ${C(s.hebel?.gebunden ?? 0, 1)} (${Math.round((s.hebel?.anteil ?? investW) * 100)} %) fest für Arena und Gebäude` : "alles in den Kader"}<small>{investW > 0 && u.investFolge ? `investiert ${vz(u.investFolge.ok, 2)} · nicht ${vz(u.investFolge.nein, 2)} Vertrauen am Saisonende; das Geld bleibt sonst in der Kasse` : "keine Zweckbindung"}</small></dd></> : null}
                 <dt>Aufteilung</dt><dd className="t">{Math.abs(um.aktuell) < 0.05 ? "wie vorgeschlagen" : um.aktuell > 0 ? `${f1(um.aktuell)} C ins Gehalt verschoben` : `${f1(-um.aktuell)} C in den Transfer verschoben`}</dd>
                 <dt>Zusagen</dt><dd>{u.urteil === "zustimmung" && u.wirksam.zusagen.filter((a) => !(u.hebel && a === "deckel")).length ? u.wirksam.zusagen.filter((a) => !(u.hebel && a === "deckel")).map((a) => BUDGET_ZUSAGE_TEXT[a]).join(" · ") : "keine weiteren"}{u.folge.sofort ? <small>Vertrauen bei der nächsten Festlegung: {vz(u.folge.sofort, 2)}</small> : null}</dd>
                 <dt>Geführt von</dt><dd>{stempel ? (stempel.gefuehrtVon === "mensch" ? "dir (Mensch)" : stempel.gefuehrtVon === "ki" ? "der KI" : "dem Vorschlag des Vorstands") : "dir (Mensch)"}<small>delegiert führt die KI dasselbe Gespräch nach derselben Regel</small></dd>
               </dl>
-              <div className="gilt"><b className="plus">Gezeigt = gebucht.</b> Planer, Draft und Kaufsperre lesen genau diese Zahlen (<span className="t">kaufRahmen</span>). Der Pflichtkader von {pflicht} ist nie gesperrt. Nachverhandeln: zwei Gespräche in der Saison.</div>
+              <div className="gilt">{kasse ? <><b className="plus">Im Startdraft zählt die Kasse.</b> Ablösen und hohe Gehälter zusammen höchstens <span className="t">{C(kasse.frei, 1)}</span>.</> : <><b className="plus">Gezeigt = gebucht.</b> Planer, Draft und Kaufsperre lesen genau diese Zahlen (<span className="t">kaufRahmen</span>).</>} Der Pflichtkader von {pflicht} ist nie gesperrt. Nachverhandeln: zwei Gespräche in der Saison.</div>
             </div>
           </div>
         </div>
@@ -537,7 +562,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         <button type="button" className="btn" onClick={() => setSchritt(2)} disabled={gekauft}><BcIcon name="zurueck" />Nachverhandeln</button><span className="sp" />
         <span className="hin">{meldung ?? (gekauft ? "Es wurde schon gekauft: die Vereinbarung steht." : unterschrieben ? "Gestempelt. Die Töpfe gelten ab dem ersten Pick." : "Mit der Unterschrift gelten die Töpfe für die ganze Saison.")}</span>
         {unterschrieben && onFertig ? (
-          <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>Zum Draft<BcIcon name="rechts" /></button>
+          <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>{fertigLabel}<BcIcon name="rechts" /></button>
         ) : (
           <button type="button" className="btn ja" data-testid="budget-unterschreiben" disabled={!darf} onClick={() => void unterschreibe(u.wirksam)} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
             <BcIcon name="liste" />{unterschrieben ? "Neu unterschreiben" : u.urteil === "zustimmung" ? "Unterschreiben" : "Vorschlag unterschreiben"}
@@ -556,7 +581,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         <div className="topf">
           <span className="gk" style={{ color: "var(--heim)" }}>Transfertopf</span>
           <div className="zeile"><div className={`gross t${antragOffen ? " antrag" : ""}`}>{f1(sA.investition.gesamt)} <small>C</small>{u.hebel ? <span className={`delta ${dl(sA.investition.gesamt - v0.stand.investition.gesamt)}`}>{dv(sA.investition.gesamt - v0.stand.investition.gesamt)} C</span> : null}</div><div className="klein">Kasse <b className="t">{C(kassen, 1)}</b><br />gesperrt <b className="t">{C(Math.max(0, kassen - sA.investition.gesamt), 1)}</b></div></div>
-          <div className="balken"><i className="frei" style={{ width: `${pr(sA.investition.gesamt)}%` }} /><i className="rl" style={{ width: `${pr(sA.herleitung.ruecklageZiel - ang + sA.herleitung.gehaltspuffer + Math.max(0, um.aktuell))}%` }} /><i className="vb" style={{ flex: 1 }} /></div>
+          <div className="balken"><i className="frei" style={{ width: `${pr(sA.investition.gesamt)}%` }} /><i className="rl" style={{ width: `${pr(kasse ? kassen - sA.investition.gesamt : sA.herleitung.ruecklageZiel - ang + sA.herleitung.gehaltspuffer + Math.max(0, um.aktuell))}%` }} /><i className="vb" style={{ flex: 1 }} /></div>
           <div className="leg"><span style={{ ["--c" as string]: "var(--heim)" }}>frei</span><span style={{ ["--c" as string]: "#5b6578" }}>Rücklage, Puffer{um.aktuell > 0 ? ", ins Gehalt" : ""}</span><span style={{ ["--c" as string]: "#3a4254" }}>Vorbehalt des Vorstands</span></div>
           {sA.hebel && sA.hebel.vorgriff > 0.04 ? <div className="vorgriff">Vorgriff aus der Rücklage <b className="t">{C(sA.hebel.vorgriff, 1)}</b>{sA.hebel.vorgriffGedeckelt ? " · gedeckelt: 5 % der Kasse bleiben stehen" : ""}</div> : null}
           {sA.hebel && sA.hebel.gebunden > 0.04 ? <div className="vorgriff">Fest für Arena und Gebäude <b className="t">{C(sA.hebel.gebunden, 1)}</b> · für Ablösen frei <b className="t">{C(sA.investition.freiAbloese ?? sA.investition.frei, 1)}</b></div> : null}
@@ -565,18 +590,22 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           <span className="gk" style={{ color: "var(--gast)" }}>Gehaltstopf</span>
           <div className="zeile"><div className={`gross t${antragOffen ? " antrag" : ""}`}>{f1(sA.gehalt.gesamt)} <small>C je Saison</small>{u.hebel ? <span className={`delta ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}</div><div className="klein"><span className="t">{C(sA.gehalt.gesamt / SPIELTAGE)}</span><br />je Spieltag</div></div>
           <div className="balken"><i className="frei g" style={{ width: `${Math.min(100, (sA.gehalt.gesamt / Math.max(0.1, sA.herleitung.tragbaresGehalt)) * 100)}%` }} /><i className="vb" style={{ flex: 1 }} /></div>
-          <div className="leg"><span style={{ ["--c" as string]: "var(--gast)" }}>frei für Verträge</span><span style={{ ["--c" as string]: "#3a4254" }}>tragbar wären {C(sA.herleitung.tragbaresGehalt, 1)}</span></div>
+          {kasse ? (
+            <div className="kassensatz" data-testid="bg-draft-kasse-entwurf" title={draftKasseHover(kasse, c1)}>{draftKasseSatz(kasse, c1)}</div>
+          ) : (
+            <div className="leg"><span style={{ ["--c" as string]: "var(--gast)" }}>frei für Verträge</span><span style={{ ["--c" as string]: "#3a4254" }}>tragbar wären {C(sA.herleitung.tragbaresGehalt, 1)}</span></div>
+          )}
         </div>
         <div className="eck">
           <div><span className="gk">Freigabe</span><strong className="t">{prozent(sA.wirksamerAnteil)}</strong></div>
           <div><span className="gk">Zielrang</span><strong className="t">{u.zielRang != null ? `${u.zielRang}.` : "—"}</strong></div>
-          <div><span className="gk">Rücklage</span><strong className="t">{C(Math.max(0, sA.herleitung.ruecklageZiel - ang), 1)}</strong></div>
+          <div><span className="gk">Rücklage</span><strong className="t">{C(kasse ? Math.max(0, kassen - sA.investition.gesamt) : Math.max(0, sA.herleitung.ruecklageZiel - ang), 1)}</strong>{kasse ? <small className="t" data-testid="bg-draft-ruecklage-danach">im Draft, danach {C(Math.max(0, sA.herleitung.ruecklageZiel - ang), 1)}</small> : null}</div>
         </div>
         <div className="kader">
           <span className="gk">Kader-Ausblick · Marktpreise ({C(platzFee, 1)} Ablöse, {C(platzGeh, 1)} Gehalt)</span>
           <div className="plaetze" style={{ gridTemplateColumns: `repeat(${maxKader},1fr)` }}>{Array.from({ length: maxKader }, (_, i) => <i key={i} className={`${i < kader ? "voll" : ""}${i < pflicht ? " pflicht" : ""}${i === kaderZiel - 1 ? " ziel" : ""}`} />)}</div>
           <p>
-            Reicht für etwa <b className="t" style={{ color: "var(--tinte)" }}>{kader} Spieler</b> (Pflicht {pflicht}, Ziel {kaderZiel}). Es bindet der <b style={{ color: nT < nG ? "var(--heim)" : "var(--gast)" }}>{nT < nG ? "Transfertopf" : "Gehaltstopf"}</b>: Ablösen für {f1(nT)}, Gehälter für {f1(nG)} Spieler.
+            Reicht für etwa <b className="t" style={{ color: "var(--tinte)" }}>{kader} Spieler</b> (Pflicht {pflicht}, Ziel {kaderZiel}). {kasse ? "Ablösen und hohe Gehälter kommen aus derselben Kasse." : <>Es bindet der <b style={{ color: nT < nG ? "var(--heim)" : "var(--gast)" }}>{nT < nG ? "Transfertopf" : "Gehaltstopf"}</b>: Ablösen für {f1(nT)}, Gehälter für {f1(nG)} Spieler.</>}
             {kader < pflicht ? <b style={{ color: "var(--gut)" }}> Der Pflichtkader von {pflicht} ist trotzdem frei.</b> : null}
           </p>
         </div>
@@ -586,7 +615,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           {u.hebel ? <div><span>davon für Ablösen</span><b className={`t ${dl((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))}`}>{dv((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))} C</b></div> : null}
           <div><span>Gehaltstopf je Saison</span><b className={`t ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</b></div>
           <div><span>Kader-Ausblick</span><b className={`t ${dl(kader - kaderV0)}`}>{kader === kaderV0 ? "gleich" : `${kader > kaderV0 ? "+" : "−"}${Math.abs(kader - kaderV0)} Spieler`}</b></div>
-          <div><span>Risiko bei verfehltem Ziel</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{vz(u.folge.nein, 2)} Vertrauen</b></div>
+          <div><span>Zusätzlich bei verfehltem Ziel</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{u.folge.nein ? `${vz(u.folge.nein, 2)} Vertrauen` : "nichts"}</b></div>
         </div>
         <div className="tisch">
           <span className="gk">Am Tisch · jeder Manager verhandelt für sich</span>
@@ -612,6 +641,21 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         {rechts}
       </div>
     </div>
+  );
+}
+
+/** Was das Saisonziel wirklich bucht: nach Endplatz, dazu der Zusatz aus dem gewählten Ehrgeiz. */
+function ZielFolgeZeilen({ buchung, zielRang, zusatz, einheit = "" }: { buchung: BudgetZielBuchung; zielRang: number | null; zusatz: { ok: number; nein: number }; einheit?: string }) {
+  const amZiel = zielRang != null ? buchung.fuerPlatz(zielRang) : null;
+  return (
+    <>
+      {amZiel != null ? <div><span>Platz {zielRang}, das Ziel</span><b className={`t ${amZiel >= 0 ? "plus" : "minus"}`}>{vz(amZiel, 2)}{einheit}</b></div> : null}
+      <div><span>{buchung.erwartung != null ? `Platz ${buchung.erwartung}, die Erwartung` : "Erwartung treffen"}</span><b className="t plus">+0,10{einheit}</b></div>
+      <div><span>Jeder Platz besser oder schlechter</span><b className="t">±0,12{einheit}</b></div>
+      {zusatz.ok || zusatz.nein ? (
+        <div><span>Dazu aus deinem Ziel: erreicht / verfehlt</span><b className="t"><span className="plus">{vz(zusatz.ok, 2)}</span> / <span className="minus">{vz(zusatz.nein, 2)}</span></b></div>
+      ) : null}
+    </>
   );
 }
 

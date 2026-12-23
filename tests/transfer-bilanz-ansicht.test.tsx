@@ -32,11 +32,12 @@ describe("Transfer-Bilanz: Ansicht", () => {
     expect(html).toMatch(/class="st u[0-5]/);
   });
 
-  it("ohne Datensatz: Noch keine Bilanz, mit Erklaerung", () => {
+  it("ohne Datensatz: der laufende Stand mit allen Neuzugaengen und dem Weg zum Urteil", () => {
     const { gs, team } = baueTransferBilanzSpielstand();
     const html = renderToStaticMarkup(<OfficeTransferBilanzTab gameState={gs} teamId={team.teamId} />);
-    expect(html).toContain("tb-leer");
-    expect(html).toContain("Noch keine Bilanz");
+    expect(html).toContain("office-bilanz-laufend");
+    expect(html).toContain("Urteil des Vorstands");
+    expect((html.match(/data-testid="office-bilanz-zeile"/g) ?? []).length).toBe(4);
   });
 
   it("fremde Teams: nur der Rang der Transferphase, keine Namen fremder Neuzugaenge", () => {

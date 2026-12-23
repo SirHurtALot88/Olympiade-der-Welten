@@ -84,6 +84,8 @@ export type TransfermarktBuyParams = {
    * Der volle Preis bleibt `purchasePriceOverride`. Nur der Angebotsweg setzt das.
    */
   abloeseRaten?: { sofort: number; saisonAnteil: number };
+  /** TRANSFER_GELD_SOFORT: der Wechsel ist vereinbart und schon bezahlt; Geld, Vorstand, Kaderplatz und Gespraech sperren ihn nicht mehr. Nie aus dem Client. */
+  vereinbart?: boolean;
   allowRecentlySoldRebuyOverride?: boolean;
   /**
    * Root-cause fix (2026-07-04, W-W chronically stuck below hardMin — see
@@ -111,6 +113,11 @@ export type TransfermarktBuyParams = {
    * Kaufweg lässt es weg und rechnet wie bisher.
    */
   draftFestkonditionen?: boolean;
+  /**
+   * DRAFT_LAUFZEIT (23.12.): die Länge hat ein Mensch beim Draft-Pick gewählt, also gilt ihr Preis (`draftLaufzeitFaktor`) und ein gleichmäßiger
+   * Jahresplan. KI und Auto-Pick picken ohne diese Marke mit 1 Saison; ihre Länge kommt im Nachlauf am Draft-Ende.
+   */
+  draftLaufzeitPreis?: boolean;
   fastLocalBatch?: boolean;
   localRunContext?: unknown;
   deferPersist?: boolean;

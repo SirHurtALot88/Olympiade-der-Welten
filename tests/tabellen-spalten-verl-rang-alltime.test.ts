@@ -10,19 +10,23 @@ import { describe, expect, it } from "vitest";
 const lies = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 const SAISONSTAND = lies("app/foundation/season-v2/SeasonStandingsModern.tsx");
 const SAISONSTAND_CSS = lies("app/foundation/season-v2/saisonstand-modern.css");
-const DISZI = lies("app/foundation/spielerprofil/TabDisziplinen.tsx");
+const TABELLE = lies("app/foundation/season-v2/saisonstand/Tabelle.tsx");
+const DISZI_TABELLE = lies("app/foundation/spielerprofil/disziplinen/DisziplinTabelle.tsx");
+const DISZI_HOVER = lies("app/foundation/spielerprofil/disziplinen/hover.tsx");
+const DISZI_MODELL = lies("lib/foundation/spielerprofil-disziplinen-modell.ts");
 const HISTORIE = lies("components/foundation/historie/HistorieTeamHistorie.tsx");
 
 describe("Saisonstand modern: Spalte Verl. und Platz je Disziplin", () => {
   it("Verl. kommt aus der Zeile (`injuries`), ist sortierbar, weniger ist besser, nicht gezählt bleibt hinten", () => {
-    expect(SAISONSTAND).toMatch(/key: "verl", kopf: <span[^>]*>Verl\.<\/span>/);
-    expect(SAISONSTAND).toMatch(/sk\("injuries"\)/);
-    expect(SAISONSTAND).toMatch(/case "injuries": return z\.injuries != null && Number\.isFinite\(z\.injuries\) \? -z\.injuries : Number\.NEGATIVE_INFINITY/);
-    expect(SAISONSTAND).not.toMatch(/countTeamSeasonInjuries/);
+    expect(TABELLE).toMatch(/k: "verl", gruppe: "Kader", kopf: "Verl\."/);
+    expect(TABELLE).toContain("aufsteigend: true, titel: \"Verletzungen\"");
+    expect(TABELLE).toContain("wert: (t: Team) => t.zeile.injuries ?? null");
+    expect(TABELLE).not.toMatch(/countTeamSeasonInjuries/);
   });
-  it("0 Verletzungen ist grün, die Spalte fehlt am Handy", () => {
-    expect(SAISONSTAND).toMatch(/z\.injuries === 0 \? " bc-delta bc-plus"/);
-    expect(SAISONSTAND).toMatch(/hatVerletzungen && !phone/);
+  it("Hover und Kopf nennen Saison-Verletzungen (nicht Verletzte im Kader), 0 steht als Strich", () => {
+    expect(TABELLE).toContain("Verletzungen in dieser Saison.");
+    expect(TABELLE).not.toContain("Verletzte im Kader");
+    expect(TABELLE).toContain('t.zeile.injuries ? t.zeile.injuries : <span className="bl-m0">–</span>');
   });
   it("die Matrix zeigt den Platz je Disziplin als Zahl (nicht nur als Farbe), im Duell- wie im Alt-Modus", () => {
     expect(SAISONSTAND).toMatch(/matrixRaenge/);
@@ -32,13 +36,16 @@ describe("Saisonstand modern: Spalte Verl. und Platz je Disziplin", () => {
 });
 
 describe("Spielerprofil, Tab Disziplinen: All-Time", () => {
-  it("jede Kachel zeigt All-Time-PP und Rang aus den Disziplin-Daten, im Nebel nichts", () => {
-    expect(DISZI).toMatch(/zeile\.allTimePoints/);
-    expect(DISZI).toMatch(/zeile\.allTimePointsRank/);
-    expect(DISZI).toMatch(/!nebel \? \(\s*<span className="spr-fu spr-fu--zeit"/);
+  it("die Laufbahn-Spalten kommen aus All-Time-Daten der Disziplin, auch bei fremden Spielern (Ergebnisse sind öffentlich)", () => {
+    expect(DISZI_MODELL).toMatch(/zeile\.allTimePoints\b/);
+    expect(DISZI_MODELL).toMatch(/zeile\.allTimePointsRank/);
+    expect(DISZI_MODELL).toContain("laufbahn: laufbahnZeile(zeile)");
   });
-  it("die Erklärung nennt All-Time-PP und Rang", () => {
-    expect(DISZI).toContain("spielerprofil-diszi-alltime-zeile");
+  it("der Hover der Laufbahn-PP nennt All-Time-PP und Rang", () => {
+    expect(DISZI_TABELLE).toContain("tipLaufbahn(ktx, d)");
+    expect(DISZI_TABELLE).toContain("spielerprofil-diszi-alltime");
+    expect(DISZI_HOVER).toContain("All-Time Player Points");
+    expect(DISZI_HOVER).toContain("All-Time-Rang");
   });
 });
 

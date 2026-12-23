@@ -18,7 +18,8 @@ import { sichtbareProfilReiter, type PlayerProfileTabId } from "@/lib/foundation
 import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import "./grosses-profil.css";
-import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
+import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
+import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
 
 const SpielerprofilSeite = dynamic(() => import("@/app/foundation/spielerprofil/SpielerprofilSeite"), { ssr: false, loading: () => null });
 
@@ -51,12 +52,17 @@ export async function pickeAusProfil(
   return ok;
 }
 
+/** Gehalt im Draft: die gebuchte Zahl, oder (Stempel `draftGehaltSpanne`) nur eine Spanne. */
+export type DraftGehalt = number | { von: number; bis: number; exakt: boolean } | null | undefined;
+
 /**
  * Draft: ein noch freier Spieler hat kein Vertragsgehalt. Das Profil zeigt dann genau das, was der Pick bucht (dieselbe Zahl wie im
  * Brett, dort fuer alle sichtbar), auch bei der Zeile „Marktübliches Gehalt“: im Draft wird nicht verhandelt.
  */
-export function mitDraftGehalt(data: PlayerDetailDrawerData, draftGehalt: number | null | undefined): PlayerDetailDrawerData {
-  if (draftGehalt == null || data.teamId) return data;
+export function mitDraftGehalt(data: PlayerDetailDrawerData, draftGehalt: DraftGehalt): PlayerDetailDrawerData {
+  // Eine Spanne kommt auch für gepickte Spieler fremder Teams an (23.12.): sonst zeigte das Profil, was „Alle Picks“ verdeckt.
+  if (draftGehalt == null || (data.teamId && typeof draftGehalt === "number")) return data;
+  if (typeof draftGehalt !== "number") return { ...data, salary: null, normalSalary: null, gehaltSpanne: draftGehalt };
   return { ...data, salary: draftGehalt, normalSalary: draftGehalt };
 }
 
@@ -71,6 +77,8 @@ export function GrossesProfil({
   testidPrefix = "draft-profil",
   aktionHinweis,
   draftGehalt,
+  draftLaufzeit,
+  draftLaufzeitFaktor = 1,
 }: {
   hostProps: ProfilHost;
   playerId: string;
@@ -82,11 +90,18 @@ export function GrossesProfil({
   testidPrefix?: string;
   aktionHinweis?: string;
   /** Nur im Draft: Gehalt, das der Pick dieses Spielers bucht (`mitDraftGehalt`). */
-  draftGehalt?: number | null;
+  draftGehalt?: DraftGehalt;
+  /** Nur im Draft mit wählbarer Länge: die Länge, die der Knopf hier bucht, und ihr Gehaltsfaktor gegenüber der Anzeige. */
+  draftLaufzeit?: number | null;
+  draftLaufzeitFaktor?: number;
 }) {
   const { gameState, activeSaveId } = hostProps;
-  const draftVertrag = laufzeitAuswahlText(gameState, 1);
-  const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, Gehalt wie angezeigt.`;
+  const draftVertrag =
+    draftLaufzeit != null ? saisonsText(draftLaufzeit) : draftLaufzeitAktivFuer(gameState) ? "Wunschlänge des Spielers" : laufzeitAuswahlText(gameState, 1);
+  const aufschlag = Math.round((draftLaufzeitFaktor - 1) * 1000) / 10;
+  const gehaltBasis = draftGehalt != null && typeof draftGehalt !== "number" ? "Gehalt innerhalb der Spanne" : "Gehalt wie angezeigt";
+  const gehaltWort = aufschlag === 0 ? gehaltBasis : `${gehaltBasis}, ${aufschlag > 0 ? "+" : "−"}${String(Math.abs(aufschlag)).replace(".", ",")} % für die Länge`;
+  const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, ${gehaltWort}.`;
   const nebelAus = isScoutingNebelAus(gameState);
   const [geladen, setGeladen] = useState<{ id: string; data: PlayerDetailDrawerData } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -164,7 +179,7 @@ export function GrossesProfil({
             }}
             data-testid={`${testidPrefix}-picken`}
           >
-            Picken · Draft-Vertrag {draftVertrag}, Gehalt wie angezeigt
+            Picken · Draft-Vertrag {draftVertrag}, {gehaltWort}
           </button>
         ) : (
           <small>{onPicken ? "Du bist gerade nicht am Zug." : ""}</small>
@@ -190,7 +205,7 @@ export function GrossesProfil({
             ownerId={hostProps.effectiveActiveOwnerId}
             startDisziplin={startDisziplin}
             onStartDisziplin={setStartDisziplin}
-            training={{ row: null, modeOptions: [], classOptions: [], readOnly: true }}
+            training={{ row: null, modeOptions: [], readOnly: true }}
             aktionen={{ darfHandeln: false, grundGesperrt: hinweisImDraft }}
           />
         ) : (

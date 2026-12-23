@@ -1,4 +1,6 @@
 import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
+import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import { weltSpielerStand } from "@/lib/schatten/schatten-anzeige";
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
@@ -13,7 +15,6 @@ import {
   type PlayerBoardTrustRenewalPolicy,
 } from "@/lib/ai/player-board-trust-service";
 import { buildPlayerSeasonAwards, type PlayerSeasonAward } from "@/lib/foundation/player-season-awards";
-import { baueAchievements, type AchievementsModell } from "@/lib/awards/awards-historie";
 import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import { buildPlayerSupport, type PlayerSupportSicht } from "@/lib/season/player-support";
 import { kartenSichtVon, type KartenSicht } from "@/lib/resolve/schiri-karten";
@@ -162,6 +163,7 @@ import {
   type PlayerTrainingRouteImpact,
 } from "@/lib/foundation/player-potential-display-service";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { attributSpanne, spanneMitte } from "@/lib/scouting/scout-spanne";
@@ -258,6 +260,8 @@ export type PlayerDrawerHistoryRow = {
 export type PlayerDetailDrawerData = {
   /** AUSLANDS-DIREKTKAUF: nur bei Spielern eines Auslandsklubs gesetzt. Unsere Ledger kennen sie nicht; `saison` kommt aus der Auslandswertung. */
   ausland?: { saison: { einsaetze: number; pp: number } | null } | null;
+  /** Nur im Startdraft (`mitDraftGehalt`): das Gehalt als Spanne; `salary` ist dann leer. */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   playerId: string;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";
@@ -671,8 +675,6 @@ export type PlayerDetailDrawerData = {
   support?: PlayerSupportSicht | null;
   /** KARTEN (16.12., lib/resolve/schiri-karten.ts): Gelb, Zeitstrafe, Rot und Sperren der Schiedsrichter, Saison und Karriere; `null`, solange der Spieler nie eine Karte hatte. */
   karten?: KartenSicht | null;
-  /** Achievements (29.11., lib/awards/awards-historie.ts): Awards mit Stufen, Zaehler, Laufbahn. Optional: der Arena-Drawer traegt sie nicht. */
-  achievements?: AchievementsModell;
   ratingWarnings: string[];
 };
 
@@ -796,11 +798,11 @@ function maskiereDisziplinenFuerSpannen(
   });
 }
 
-function buildSpannenAttributeStats(player: Player, spannen: PlayerDrawerScoutSpannen, teamId: string) {
+function buildSpannenAttributeStats(gameState: GameState, player: Player, spannen: PlayerDrawerScoutSpannen, teamId: string) {
   return buildRawAttributeStats(player).map((row) => {
     const attribut = row.key as PlayerGeneratorAttributeName;
     const spanne =
-      row.value != null ? attributSpanne({ playerId: player.id, saat: teamId, attribut, wert: row.value, stand: spannen.wissen[attribut] ?? "unbekannt" }) : null;
+      row.value != null ? attributSpanne({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), attribut, wert: row.value, stand: spannen.wissen[attribut] ?? "unbekannt" }) : null;
     return {
       ...row,
       revealed: spanne != null,
@@ -2355,6 +2357,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
   const economyMitMw = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
   // AUSLANDS-DIREKTKAUF: was der Klub einst gezahlt hat, weiss niemand (sonst stuende dort der genaue Marktwert als Ersatz).
   const economy = rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { ...economyMitMw, purchasePrice: null, purchasePriceSource: "missing_source" as const } : economyMitMw;
+  // Startdraft (Stempel `draftGehaltSpanne`): freie Spieler zeigen auch im Profil nur die Gehaltsspanne wie im Draft-Brett und in der Scout-Mappe.
+  const draftGehalt =
+    !rosterEntry && scoutingTeamId != null ? draftGehaltSpanneVon(input.gameState, scoutingTeamId, player, grundGehaltFuer(input.gameState, player) ?? 0) : null;
   // T-025: boardTrust ist eine interne AI-Bewertung (nutzt u. a. exakte marketValue/salary als
   // Input) und wird bei nicht-exakter Visibility komplett unterdrückt statt maskierter Werte
   // durchzureichen.
@@ -2742,9 +2747,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
     // Spieler-Tabelle/History. Vorher stand `annualSalary` (z. B. konstante
     // 60 bei geformten Verträgen) vorne, was Drawer UND den neuen Hero-Chip
     // falsch (bzw. per Kontext-Fallback "—") anzeigen ließ.
-    salary: economy.salary ?? economy.annualSalary,
+    salary: draftGehalt ? null : economy.salary ?? economy.annualSalary,
+    gehaltSpanne: draftGehalt,
     salarySource: economy.salarySource,
-    normalSalary: economy.expectedSalary ?? getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary ?? null,
+    normalSalary: draftGehalt ? null : economy.expectedSalary ?? getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary ?? null,
     normalSalarySource:
       economy.expectedSalary != null
         ? "calculated_expected"
@@ -2849,7 +2855,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     classHistory: player.classHistory ?? [],
     attributeVisibility,
     attributeStats: scoutSpannen
-      ? buildSpannenAttributeStats(player, scoutSpannen, scoutingTeamId!)
+      ? buildSpannenAttributeStats(input.gameState, player, scoutSpannen, scoutingTeamId!)
       : applyOrganicAttributeFallback(
           buildAttributeStats(player, attributeVisibility, scoutingLevel, {
             saveId: getGameStateScoutingSeed(input.gameState),
@@ -2907,7 +2913,6 @@ export function buildPlayerDrawerDataFromGameState(input: {
     ovrLigaVerlauf: buildOvrLigaVerlauf(input.gameState, player.id),
     support: buildPlayerSupport(input.gameState, player.id),
     karten: kartenSichtVon(input.gameState, player.id, input.gameState.matchdayState?.matchdayId ?? null),
-    achievements: baueAchievements(input.gameState, player.id),
     ratingWarnings: playerRating?.warnings ?? [],
   };
 }

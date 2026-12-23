@@ -15,10 +15,15 @@
  * sobald es im Spiel gefuehrt wird (`altersZuschlag`, heute 0). Verletzte nimmt der Vermittler nicht (Meta-Gaming).
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
+import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { abloeseFuer, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
+import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG } from "@/lib/market/verkaufs-chance";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
+import { abloeseFuer, restSaisonenMitBruchteil, inGeldnot } from "@/lib/market/abloese-modell";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
-import { kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
+import { alleTransferlisten, kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
+import { spieltageSeit, listenKaderFrei } from "@/lib/market/ki-markt-annahme";
+import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
@@ -52,6 +57,8 @@ export type VermittlerAngebot = {
   preisMax: number;
   /** Restlaufzeit in Saisons (aufgerundet, 1 bis 5), die den Faktor bestimmt. */
   restSaisons: number;
+  /** VERKAUFSWEGE: was der Vermittler erwartet ("etwa"); das Angebot streut darum. */
+  schaetzung?: number;
   /** NORMALPREIS: die Faktoren gelten auf den Verkaufswert statt auf den Marktwert. */
   basis?: "verkaufswert";
 };
@@ -62,7 +69,8 @@ export type VermittlerAblehnung =
   | "verletzt"
   | "schon_beauftragt"
   | "zu_viele"
-  | "kein_marktwert";
+  | "kein_marktwert"
+  | FrischVerlaengertGrund;
 
 export type VermittlerErgebnis =
   | { ok: true; gameState: GameState; vormerkung: VerkaufVormerkung }
@@ -103,14 +111,20 @@ export function vermittlerAngebotFuer(gameState: GameState, activePlayerId: stri
   if (mw == null || !Number.isFinite(mw) || mw <= 0) return null;
   const restSaisons = rest1bis5(gameState, eintrag);
   if (spieler && normalPreisAktivFuer(gameState)) {
-    const normal = abloeseFuer(gameState, spieler, eintrag, { ohneStempel: true })?.richtpreis;
+    // Wer den Vermittler fragt, bietet selbst an: kein Abschlag fuer „überzählig“ (ausser Geldnot), auch bei der KI schon vor dem Auftrag.
+    const anbieter = verkaufsWegeAktivFuer(gameState) && !inGeldnot(gameState, eintrag.teamId) ? { abgabedruck: 0 } : {};
+    const normal = abloeseFuer(gameState, spieler, eintrag, { ohneStempel: true, ...anbieter })?.richtpreis;
     if (normal != null && normal > 0) {
+      const wege = verkaufsWegeAktivFuer(gameState);
+      const min = wege ? VERMITTLER_VW_MIN : VERMITTLER_VERKAUFSWERT_MIN;
+      const max = wege ? VERMITTLER_VW_MAX : VERMITTLER_VERKAUFSWERT_MAX;
       return {
         mwFix: rundeC(mw),
-        faktorMin: VERMITTLER_VERKAUFSWERT_MIN,
-        faktorMax: VERMITTLER_VERKAUFSWERT_MAX,
-        preisMin: rundeC(normal * VERMITTLER_VERKAUFSWERT_MIN),
-        preisMax: rundeC(normal * VERMITTLER_VERKAUFSWERT_MAX),
+        faktorMin: min,
+        faktorMax: max,
+        preisMin: rundeC(normal * min),
+        preisMax: rundeC(normal * max),
+        ...(wege ? { schaetzung: rundeC(normal * VERMITTLER_VW_SCHAETZUNG) } : {}),
         restSaisons,
         basis: "verkaufswert",
       };
@@ -148,6 +162,8 @@ export function bucheVermittler(
   const platz = gameState.rosters.find((r) => r.id === input.activePlayerId);
   if (!platz || platz.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
   if (istVerletzt(gameState, platz.playerId, input.teamId)) return { ok: false, grund: "verletzt" };
+  const frisch = frischVerlaengertGrund(gameState, platz.playerId);
+  if (frisch) return { ok: false, grund: frisch };
   const bisher = gameState.seasonState.verkaufVormerkungen ?? [];
   if (bisher.some((v) => v.teamId === input.teamId && v.activePlayerId === input.activePlayerId && v.vermittler)) {
     return { ok: false, grund: "schon_beauftragt" };
@@ -191,6 +207,7 @@ export function bucheVermittler(
  */
 export function kiVermittlerAbschluss(gameState: GameState, matchdayId?: string | null): GameState {
   if (!vermittlerAktiv(gameState, matchdayId) || isTransferSellPhaseOpen(gameState)) return gameState;
+  if (kiMarktListeAktivFuer(gameState, matchdayId)) return kiVermittlerAusDerListe(gameState);
   let stand = gameState;
   for (const team of gameState.teams) {
     if (!steuertKiTeam(stand, team.teamId)) continue;
@@ -199,6 +216,34 @@ export function kiVermittlerAbschluss(gameState: GameState, matchdayId?: string 
       const ergebnis = bucheVermittler(stand, { teamId: team.teamId, activePlayerId: kandidat.activePlayerId, quelle: "ki" });
       if (ergebnis.ok) stand = ergebnis.gameState;
     }
+  }
+  return stand;
+}
+
+/** Ab dieser Dringlichkeit geht der Klub sofort zum Vermittler; darunter erst nach einigen erfolglosen Spieltagen (etwa ab Spieltag 9). */
+export const KI_VERMITTLER = { sofortAb: 0.75, spaeterAb: 0.45, abSpieltag: 9, wartezeit: 4 } as const;
+
+/**
+ * KI_MARKT_LISTE (Chris 22.12.: „erstmal auf die Transferliste … wenn das nicht funktioniert … Spielervermittler an Spieltag 9 oder 10“):
+ * je Klub hoechstens EINEN Spieler je Abschluss, den dringendsten; wer viel Risiko sieht, gibt also einen ab und behaelt die uebrigen auf der Liste.
+ */
+function kiVermittlerAusDerListe(gameState: GameState): GameState {
+  const spieltag = (gameState.season.matchdayIds ?? []).indexOf(gameState.matchdayState.matchdayId ?? "") + 1;
+  const umworben = new Set((gameState.seasonState.angebote ?? []).filter((a) => a.seasonId === gameState.season.id && (a.status === "offen" || a.status === "angenommen")).map((a) => a.playerId));
+  const faellig = alleTransferlisten(gameState)
+    .filter((e) => e.quelle === "ki" && steuertKiTeam(gameState, e.teamId) && !umworben.has(e.playerId))
+    .filter((e) => {
+      const drang = e.drang ?? 0;
+      return drang >= KI_VERMITTLER.sofortAb || (drang >= KI_VERMITTLER.spaeterAb && spieltag >= KI_VERMITTLER.abSpieltag && spieltageSeit(gameState, e.seit, e.seasonId) >= KI_VERMITTLER.wartezeit);
+    })
+    .sort((a, b) => (b.drang ?? 0) - (a.drang ?? 0) || (b.chance ?? 0) - (a.chance ?? 0) || a.activePlayerId.localeCompare(b.activePlayerId));
+  let stand = gameState;
+  const versorgt = new Set<string>();
+  for (const eintrag of faellig) {
+    if (versorgt.has(eintrag.teamId) || !listenKaderFrei(stand, eintrag.teamId, eintrag.playerId)) continue;
+    const ergebnis = bucheVermittler(stand, { teamId: eintrag.teamId, activePlayerId: eintrag.activePlayerId, quelle: "ki" });
+    if (ergebnis.ok || ergebnis.grund === "schon_beauftragt") versorgt.add(eintrag.teamId);
+    if (ergebnis.ok) stand = ergebnis.gameState;
   }
   return stand;
 }

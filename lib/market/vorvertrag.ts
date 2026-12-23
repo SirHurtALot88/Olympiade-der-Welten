@@ -6,6 +6,7 @@
  * Die Antwort des Spielers kommt aus der BESTEHENDEN Verhandlung (`kaufAntwortDesSpielers` aus der Kaufvorschau: Wechselwille und Verdikt); angeboten werden kann nur, was
  * er annehmen wuerde. Mehrere Angebote und der eigene Klub werden ueber Punkte verglichen (`vorvertragPunkte`), der eigene Klub gewinnt bei Gleichstand.
  */
+import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { abschlussAktiv, menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { GameLogEntry, GameState, Player, RosterEntry, VorvertragRecord } from "@/lib/data/olyDataTypes";
@@ -155,7 +156,7 @@ export function legeVorvertragAn(
   if (!team) return { ok: false, grund: "team_unbekannt" };
   const eintrag = gameState.rosters.find((r) => r.playerId === input.playerId);
   const player = gameState.players.find((p) => p.id === input.playerId);
-  if (!eintrag || !player || !vorvertragAnsprechbar(gameState, eintrag)) return { ok: false, grund: "nicht_ansprechbar" };
+  if (!eintrag || !player || !vorvertragAnsprechbar(gameState, eintrag) || spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: "nicht_ansprechbar" };
   if (eintrag.teamId === input.zielTeamId) return { ok: false, grund: "eigenes_team" };
   const laufzeit = Math.round(input.laufzeit);
   if (!Number.isFinite(input.gehalt) || input.gehalt <= 0 || laufzeit < 1 || laufzeit > 5) return { ok: false, grund: "eingabe_ungueltig" };

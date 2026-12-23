@@ -7,6 +7,7 @@
  * sie aus dem heutigen Stand (vorlaeufig). Die Messung je Spieltag schreibt `zeichneZielVerlauf` in den Stempel (Verlauf, Postfach-Meldungen).
  * Seite, Office-Kachel, Postfach und Saisonende-Abrechnung lesen ALLE `messeSterneZiel` (gezeigt = gebucht).
  */
+import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { spieltageDerSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
@@ -247,8 +248,10 @@ export function zielLatte(
       return { start, ziel: r1(Math.max(start + 2, start * 1.15)), null: start };
     case "farbplatz": {
       const n = farbStaerkeAlle(gameState)[teamId]?.ligaGroesse ?? 16;
-      const ziel = start <= 3 ? Math.max(1, start) : Math.max(1, start - 2);
-      return { start, ziel, null: Math.min(n + 1, ziel + 5) };
+      // START_ZIELE (22.12.): der Startwert kommt aus Budget und Vereinsprofil und bleibt stehen, sonst machte jeder starke Pick das Ziel haerter.
+      const von = startZielFuer(gameState, teamId)?.farbStart[hausfarbe] ?? start;
+      const ziel = von <= 3 ? Math.max(1, von) : Math.max(1, von - 2);
+      return { start: von, ziel, null: Math.min(n + 1, ziel + 5) };
     }
     case "entwicklung": {
       const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;

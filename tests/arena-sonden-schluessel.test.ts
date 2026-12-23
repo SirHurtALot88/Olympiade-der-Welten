@@ -51,6 +51,8 @@ const SONDEN_JE_DISZIPLIN: Record<string, string> = {
   sondenFootball: "football",
   sondenFechtenPlanke: "fechten",
   sondenFechtIso: "fechten",
+  sondenTennisIso: "tennis",
+  sondenSchachIso: "speed-schach",
 };
 
 describe("window.__arena: Schluessel nach dem Umzug der Sonden (Node-Motor)", () => {

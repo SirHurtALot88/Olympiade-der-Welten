@@ -20,7 +20,7 @@ const QUELLEN: Record<string, string[]> = {
     "app/foundation/spielplan-modern/SpielplanDisziplinen.tsx",
   ],
   raenge: ["app/foundation/ranks-v2/RanksModern.tsx"],
-  bestenliste: ["app/foundation/league-leaders-v2/LeadersModern.tsx"],
+  bestenliste: ["app/foundation/bestenliste/BestenlisteSeite.tsx"],
   "historie-archiv": ["components/foundation/historie/historie-bits.tsx", "components/foundation/historie/HistorieArchiv.tsx", "components/foundation/historie/HistorieZeitleiste.tsx"],
   "historie-transfers": ["components/foundation/historie/historie-bits.tsx", "components/foundation/historie/HistorieTransfers.tsx", "components/foundation/historie/HistorieZeitleiste.tsx"],
   "historie-ewig": ["components/foundation/historie/HistorieTeamHistorie.tsx"],

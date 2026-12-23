@@ -494,7 +494,7 @@ function NeuerKredit({
   const max = Math.max(1, Math.floor(k.rahmenFrei), k.saisonKredit?.betrag ?? 0);
   const [betragRoh, setBetrag] = useState(8);
   const [laufzeit, setLaufzeit] = useState(2);
-  const [geberWahl, setGeberWahl] = useState<string | null>(null);
+  const [geberWahl, setGeberWahl] = useState<string | null | undefined>(undefined);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const betrag = Math.max(1, Math.min(max, betragRoh));
@@ -538,7 +538,7 @@ function NeuerKredit({
                 onClick={() => {
                   setBetrag(k.saisonKredit!.betrag);
                   setLaufzeit(k.saisonKredit!.laufzeit);
-                  setGeberWahl(null);
+                  setGeberWahl(undefined);
                 }}
                 data-testid="kre-saisonkredit-einsetzen"
               >
@@ -691,6 +691,12 @@ function NeuerKredit({
         </div>
         <div className="kre-fuss">
           <span className="kre-txt">
+            {/* Der gewählte Geber steht beim Knopf: er kann in der scrollenden Liste außer Sicht sein (Vorwahl ist der günstigste). */}
+            {v?.gewaehlt ? (
+              <span className="kre-von" data-testid="kre-gewaehlt">
+                Geber: <b>{v.gewaehlt.geberName}</b> zu {pz(v.gewaehlt.zins)}
+              </span>
+            ) : null}
             {meldung ? (
               <b className={meldung.ok ? "bc-delta bc-plus" : "bc-delta bc-minus"}>{meldung.text}</b>
             ) : sperre ? (

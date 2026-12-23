@@ -31,6 +31,7 @@ const PFADE: Partial<Record<FoundationViewId, ReactNode>> = {
   ),
   matchdayArena: <path d="M4 20L20 4M14 4h6v6M4 4l16 16M4 10V4h6" />,
   seasonV2: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  zeitung: <path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2h-1M7 9h7M7 12h7M7 15h4" />,
   battleArena: <path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6" />,
   teams: (
     <>

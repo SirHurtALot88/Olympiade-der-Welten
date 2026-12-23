@@ -12,7 +12,7 @@
  * geschriebenem Stand bit-identisch.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { SEASON_DISCIPLINE_AREA_GROUPS, type SeasonDisciplineAreaId } from "@/lib/season/season-discipline-area-groups";
+import { SEASON_DISCIPLINE_AREA_GROUPS, SEASON_DISCIPLINE_KEY_TO_CATALOG_ID, type SeasonDisciplineAreaId } from "@/lib/season/season-discipline-area-groups";
 
 export function summiereSaisonVerhaeltnis(
   gameState: Pick<GameState, "seasonState">,
@@ -91,9 +91,9 @@ export function summiereSaisonSeitenstand(
   return gefunden ? summe : null;
 }
 
-/** disciplineId → Bereich (POW/SPE/MEN/SOC), einmal aus `SEASON_DISCIPLINE_AREA_GROUPS` gebaut. */
+/** disciplineId → Bereich (POW/SPE/MEN/SOC). Die gebuchten Zeilen tragen KATALOG-Ids („mini-dm“), die Gruppen Tabellen-Schlüssel („mini_dm“). */
 const AREA_BY_DISCIPLINE_ID = new Map<string, SeasonDisciplineAreaId>(
-  SEASON_DISCIPLINE_AREA_GROUPS.flatMap((group) => group.keys.map((key) => [key, group.id] as const)),
+  SEASON_DISCIPLINE_AREA_GROUPS.flatMap((group) => group.keys.map((key) => [SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key], group.id] as const)),
 );
 
 /**

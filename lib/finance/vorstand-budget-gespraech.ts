@@ -16,6 +16,7 @@
  * (GameState rein, GameState raus); persistiert wird in `app/api/finance/vorstand/route.ts` hinter `authorizeServerRoomWrite`.
  */
 
+import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { NULA_BUY_TRANSFER_SOURCE } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { getTeamObjectives } from "@/lib/board/team-season-objectives-service";
@@ -32,6 +33,7 @@ import {
   zapfeRuecklageAn,
 } from "@/lib/finance/vorstand-budget-aktionen";
 import {
+  investitionAnteilWirksam,
   ANZAPFEN_VERTRAUEN_JE_VIERTEL,
   berechneVorstandBudgetStand,
   lesVorstandZustand,
@@ -55,6 +57,7 @@ import {
   type GespraechCharakter,
 } from "@/lib/finance/vorstand-gespraech";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
+import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import { wendeOfficeBudgetZusagen } from "@/lib/finance/vorstand-gespraech-budget-zusagen";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -254,6 +257,9 @@ export function vorstandZielRang(gameState: GameState, teamId: string): number |
     }
     return null;
   };
+  // START_ZIELE (22.12.): steht seit dem Anlegen fest, ueberall dieselbe Zahl.
+  const fest = startZielFuer(gameState, teamId);
+  if (fest) return fest.rang;
   // Saison 1 vor dem Draft: kein Kader, also keine Staerke. Der Vorstand erwartet nach dem Startbudget (Rang in der Liga), mit demselben
   // Abstand wie das Erwartungsziel `expectation-rank` (1 + Ambition / 3 Plaetze besser). Nach dem Draft gilt das echte Ziel.
   if (gameState.rosters.filter((r) => r.teamId === teamId).length < 1) {
@@ -579,10 +585,10 @@ function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): B
     amb === "alles"
       ? { ok: 0.75, nein: -1 }
       : amb === "hoch"
-        ? { ok: 0.5, nein: -0.9 }
+        ? { ok: 0.5, nein: -0.5 }
         : amb === "tief"
           ? { ok: 0.3, nein: -0.4 }
-          : { ok: 0.5, nein: -0.4 };
+          : { ok: 0, nein: 0 };
   const viertel = wirksam.ruecklage === "mutig" ? 2 : 0;
   const sofort = r2(
     (urteil === "zustimmung" && wirksam.zusagen.includes("vertrauen") ? -0.25 : 0) +
@@ -624,7 +630,7 @@ function hebelPosten(gameState: GameState, teamId: string, wahl: BudgetWahl, q0:
     zusagen.push({ text: w.gehaltsrahmen === "sparkurs" ? "Gehalt: Sparkurs (−10 %)" : "Gehalt: diszipliniert (kein Umschichten ins Gehalt)", punkte: punkteGehaltsrahmen(w.gehaltsrahmen, charakter) });
     if (w.umschichtung > 1e-9) sperre ??= "Ein disziplinierter Gehaltsrahmen verträgt sich nicht mit Umschichten ins Gehalt.";
   }
-  if (w.investition > 0) zusagen.push({ text: `${Math.round(w.investition * 100)} % des Transfertopfs für Arena und Gebäude binden`, punkte: punkteInvestition(w.investition, charakter) });
+  if (w.investition > 0) zusagen.push({ text: `${Math.round(investitionAnteilWirksam(gameState, w.investition) * 100)} % des Transfertopfs für Arena und Gebäude binden`, punkte: punkteInvestition(w.investition, charakter) });
   if (w.vertrauen) zusagen.push({ text: BUDGET_ZUSAGE_TEXT.vertrauen, punkte: ZUSAGE_WERT.vertrauen[charakter] });
   return { w, bitten, zusagen, sperre };
 }
@@ -650,7 +656,7 @@ function hebelKandidaten(gameState: GameState, teamId: string, wahl: BudgetWahl,
   const invJetzt = punkteInvestition(w.investition, charakter);
   for (const st of [0.05, 0.1, 0.15] as const) {
     const gewinn = punkteInvestition(st, charakter) - invJetzt;
-    if (gewinn > 0) out.push({ hebel: "investition", text: `${Math.round(st * 100)} % für Arena und Gebäude binden`, punkte: gewinn, patch: { investition: st } });
+    if (gewinn > 0) out.push({ hebel: "investition", text: `${Math.round(investitionAnteilWirksam(gameState, st) * 100)} % für Arena und Gebäude binden`, punkte: gewinn, patch: { investition: st } });
   }
   if (!w.vertrauen) out.push({ hebel: "extra", text: "Vertrauen einsetzen", punkte: ZUSAGE_WERT.vertrauen[charakter], patch: { zusagen: [...new Set([...wahl.zusagen, "vertrauen" as const])] } });
   void gameState;
@@ -783,8 +789,9 @@ function stempelDaten(gs: GameState, teamId: string, wahl: BudgetWahl, gebunden:
       : {}),
     umschichtung: stand.umschichten.aktuell,
     zusagen: gebunden,
-    transferTopf: stand.investition.gesamt,
-    gehaltsTopf: stand.gehalt.gesamt,
+    // Festgehalten wird, was die Seite zeigt (im Startdraft ist `gehalt.gesamt` nur der Sperrwert).
+    transferTopf: anzeigeBudgetStand(gs, stand).investition.gesamt,
+    gehaltsTopf: anzeigeBudgetStand(gs, stand).gehalt.gesamt,
   };
 }
 

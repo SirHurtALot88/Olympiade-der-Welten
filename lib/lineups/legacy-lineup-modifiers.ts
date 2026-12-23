@@ -926,6 +926,8 @@ export function calculateFormModifierForSide(input: {
    */
   formPerPlayer: number;
   warnings: string[];
+  /** Die tatsaechlich gezaehlten Karten (nur Anzeige, z. B. Einsatzzeile im Spielerprofil). */
+  karten: Array<{ wert: number; farbe: string | null }>;
 } {
   const selection = getModifierSelectionForSide(input.modifiers, input.disciplineSide);
   const selectedIds = [selection.primaryFormCardId, selection.secondaryFormCardId].filter((value): value is string => Boolean(value));
@@ -996,6 +998,7 @@ export function calculateFormModifierForSide(input: {
     formModifier: Number(teamSumme.toFixed(1)),
     formPerPlayer: Number(effectiveSum.toFixed(1)),
     warnings,
+    karten: selectedCards.map((card) => ({ wert: card.value, farbe: card.color as string | null })),
   };
 }
 

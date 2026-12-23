@@ -8,7 +8,10 @@
  *   2. OLY_GELD_DB=/tmp/geld-draft.sqlite npx tsx scripts/schatten/messe-geld-gebiet.ts --welt=alt|neu [--start=AUR:1.2,SOL:1.1,BRU:0.9,VES:0.9] [--tv=3.3,2,0.55,0.3]
  *      Weitere Schalter: `--draft-geld=1.3,1.6` (Faktor Liga 1, Liga 2, nur mit `--draft`, Stempel `draftGeld`), `--kader=alt|neu` (Stempel `auslandKader` fuer die neu angelegte Welt), `--soll=AUR:16.5/14.5,...` (Zielkader je Gebiet fuer diesen Lauf), `--reichtum=liga2:0.6,ruf:0.2,breite:0.1,AUR:1.6,...` (Reichtums-Zahlen der Erstverteilung).
  *      nimmt den Spielstand NACH dem Draft, wirft die Welt weg und legt sie mit dem gewaehlten Stempel neu an (gleicher Draft). `--start` ueberschreibt `LOHN_GEBIET.start`, `--tv` die TV-Vielfachen
- *      (AUR,SOL,BRU,VES) fuer diesen Lauf. `--lohn=alt|neu` (Stempel `auslandLohn`, Lohn je Land) legt die Welt mit diesem Stempel neu an; `--tv-lohn=a,b,c,d` ueberschreibt dessen TV-Vielfache. Olympiade (OLY) in `--start` aendert den Draft selbst und braucht einen neuen Schritt 1.
+ *      (AUR,SOL,BRU,VES) fuer diesen Lauf. `--voll=alt|neu` (Stempel `auslandVolleKader`, volle Kader in Liga 1) legt die Welt mit diesem Stempel neu an; dazu eine Tabelle je Liga (Kader, MW, Kasse) und der freie Markt.
+ *      `--beste=alt|neu` (Stempel `auslandBesteFreie`, die besten bezahlbaren Freien zuerst) legt die Welt mit diesem Stempel neu an.
+ *      `--saisonende` rechnet danach den Jahresabschluss der Welt (ohne gespielte Saison) und zaehlt die Klubs im Minus.
+ *      `--lohn=alt|neu` (Stempel `auslandLohn`, Lohn je Land) legt die Welt mit diesem Stempel neu an; `--tv-lohn=a,b,c,d` ueberschreibt dessen TV-Vielfache. Olympiade (OLY) in `--start` aendert den Draft selbst und braucht einen neuen Schritt 1.
  * Wegwerf-Datenbank, nichts geht an einen echten Spielstand.
  */
 import { loadEnvConfig } from "@next/env";
@@ -74,8 +77,22 @@ async function main() {
   if (welt) {
     const stempel = { seasonId: gs.season.id, wechsel: [{ ab: null, format: welt }], ursprung: "neu" };
     const kader = opt("kader");
-    gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel, ...(lohn ? { auslandLohn: { seasonId: gs.season.id, wechsel: [{ ab: null, format: lohn }], ursprung: "neu" } } : {}), ...(kader ? { auslandKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: kader }], ursprung: "neu" } } : {}) } as never };
-    gs = legeSchattenWeltBeiStart(gs);
+    const voll = opt("voll");
+    const beste = opt("beste");
+    gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel, ...(lohn ? { auslandLohn: { seasonId: gs.season.id, wechsel: [{ ab: null, format: lohn }], ursprung: "neu" } } : {}), ...(kader ? { auslandKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: kader }], ursprung: "neu" } } : {}), ...(voll ? { auslandVolleKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: voll }], ursprung: "neu" } } : {}), ...(beste ? { auslandBesteFreie: { seasonId: gs.season.id, wechsel: [{ ab: null, format: beste }], ursprung: "neu" } } : {}) } as never };
+    // `--unsere=16`: unsere Kader fuer die Messung mit Bankspielern auffuellen (nimmt dem freien Markt so viele weg wie ein voller Draft bei uns).
+    const unsereZiel = Number(opt("unsere") ?? 0);
+    let welten = gs;
+    if (unsereZiel) {
+      const zahl = new Map<string, number>();
+      for (const r of gs.rosters) zahl.set(r.teamId, (zahl.get(r.teamId) ?? 0) + 1);
+      const drin = new Set(gs.rosters.map((r) => r.playerId));
+      const bank = gs.players.filter((p) => !drin.has(p.id) && (p.marketValue ?? 0) < 30).sort((a, b) => (a.id < b.id ? -1 : 1));
+      const plus = [...zahl].flatMap(([teamId, n]) => Array.from({ length: Math.max(0, unsereZiel - n) }, () => bank.pop()!).map((p) => ({ ...gs.rosters[0]!, id: `messung-${p.id}`, teamId, playerId: p.id })));
+      welten = { ...gs, rosters: [...gs.rosters, ...plus] };
+      console.log(`Unsere Kader fuer die Messung auf ${unsereZiel} gefuellt: +${plus.length}`);
+    }
+    gs = legeSchattenWeltBeiStart(welten);
     if (!gs.schattenWelt) throw new Error("keine Welt angelegt");
   }
   const ss = gs.seasonState as unknown as Record<string, unknown>;
@@ -134,6 +151,39 @@ async function main() {
   const starsJe = (teams: Array<{ spieler: Array<{ p: string }> }>) => (teams.length ? teams.reduce((a, t) => a + t.spieler.filter((v) => (mw.get(v.p) ?? 0) >= 40).length, 0) / teams.length : 0);
   console.log(`Stars (MW >= 40) je Klub: OLY L1 ${f(mittel(unsereL1.map((u) => (jeTeam.get(u.teamId) ?? []).filter((i) => (mw.get(i) ?? 0) >= 40).length)), 2)}, L2 ${f(mittel(unsereL2.map((u) => (jeTeam.get(u.teamId) ?? []).filter((i) => (mw.get(i) ?? 0) >= 40).length)), 2)}` + (["AUR", "SOL", "BRU", "VES"] as const).map((k) => ` | ${k} L1 ${f(starsJe(sw.teams.filter((t) => t.k === k && t.liga === 1)), 2)} L2 ${f(starsJe(sw.teams.filter((t) => t.k === k && t.liga === 2)), 2)}`).join(""));
   console.log("\nFreier Pool (Spieler ohne Klub):", gs.players.filter((p) => !ros.has(p.id) && !belegt.has(p.id)).length);
+  // Je Auslandsliga: Spieler, Staerke, Marktwert, Kasse; dazu der freie Markt (Zahl und Marktwerte).
+  console.log("\n| Liga | Spieler Ø | min | max | Stärke (beste 6, zu unserer oberen Hälfte) | MW Kader Ø | MW je Spieler | Kasse Ø |");
+  console.log("|---|---|---|---|---|---|---|---|");
+  for (const k of ["AUR", "SOL", "BRU", "VES"] as const)
+    for (const l of [1, 2] as const) {
+      const t = sw.teams.filter((x) => x.k === k && x.liga === l);
+      const n = t.map((x) => x.spieler.length);
+      const summe = t.map((x) => x.spieler.reduce((a, v) => a + (mw.get(v.p) ?? 0), 0));
+      console.log(`| ${k}${l} | ${f(mittel(n))} | ${Math.min(...n)} | ${Math.max(...n)} | ${f(mittel(t.map((x) => top6(x.spieler.map((v) => v.p)))) / obereHaelfte, 2)} | ${f(mittel(summe))} | ${f(mittel(summe) / mittel(n))} | ${f(mittel(t.map((x) => x.kasse)))} |`);
+    }
+  for (const [name, liste] of [["Unsere L1", unsereL1], ["Unsere L2", unsereL2]] as const) {
+    const summe = liste.map((u) => (jeTeam.get(u.teamId) ?? []).reduce((a, id) => a + (mw.get(id) ?? 0), 0));
+    const n = liste.map((u) => u.n);
+    console.log(`| ${name} | ${f(mittel(n))} | ${Math.min(...n)} | ${Math.max(...n)} | ${f(mittel(liste.map((u) => u.t)) / obereHaelfte, 2)} | ${f(mittel(summe))} | ${f(mittel(summe) / mittel(n))} | - |`);
+  }
+  const freiMw = gs.players.filter((p) => !ros.has(p.id) && !belegt.has(p.id)).map((p) => mw.get(p.id) ?? 0).sort((a, b) => a - b);
+  const q = (x: number) => f(freiMw[Math.min(freiMw.length - 1, Math.floor(x * freiMw.length))] ?? 0);
+  const rostered = [...mw.entries()].filter(([id]) => ros.has(id) || belegt.has(id)).map(([, v]) => v);
+  console.log(`Freier Markt: ${freiMw.length} Spieler, MW 10%/50%/90%: ${q(0.1)} / ${q(0.5)} / ${q(0.9)}; unsere Kader zusammen ${ros.size}, Ausland ${belegt.size}, alle Spieler ${gs.players.length}; beste 20 Freie im Schnitt ${f(mittel(freiMw.slice(-20)))} (Spitze ${f(freiMw[freiMw.length - 1] ?? 0)}); MW-Median aller Kaderspieler ${f(rostered.sort((a, b) => a - b)[Math.floor(rostered.length / 2)] ?? 0)}`);
+  // `--saisonende`: rechnet den Jahresabschluss der eben angelegten Welt (dieselbe Funktion wie im Spiel, ohne gespielte Saison) und zaehlt Klubs im Minus.
+  if (args.includes("--saisonende")) {
+    const { schattenSaisonende } = await import("@/lib/schatten/schatten-spielstand");
+    const nach = schattenSaisonende(gs).schattenWelt!;
+    console.log("\n| Liga | Kasse Start min | Kasse nach Saisonende min | Ø | Klubs im Minus | Kader Ø danach |");
+    console.log("|---|---|---|---|---|---|");
+    for (const k of ["AUR", "SOL", "BRU", "VES"] as const)
+      for (const l of [1, 2] as const) {
+        const vor = sw.teams.filter((x) => x.k === k && x.liga === l);
+        const t = nach.teams.filter((x) => x.k === k && x.liga === l);
+        console.log(`| ${k}${l} | ${f(Math.min(...vor.map((x) => x.kasse)))} | ${f(Math.min(...t.map((x) => x.kasse)))} | ${f(mittel(t.map((x) => x.kasse)))} | ${t.filter((x) => x.kasse < 0).length} | ${f(mittel(t.map((x) => x.spieler.length)))} |`);
+      }
+    console.log("Klubs im Minus gesamt:", nach.teams.filter((x) => x.kasse < 0).length, "| Abschluss gerechnet:", nach.letzterAbschluss !== sw.letzterAbschluss);
+  }
   console.log("Buch lohnNiveau:", JSON.stringify(gs.seasonState.lohnNiveau ?? null));
   process.exit(0);
 }

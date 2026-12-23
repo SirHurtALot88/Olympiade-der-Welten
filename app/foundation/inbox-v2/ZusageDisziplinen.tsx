@@ -14,17 +14,17 @@ import { zusageSpieltage, type ZusageDisziplin } from "@/lib/ereignisse/zusage-d
 const satz = (d: ZusageDisziplin, name: string) =>
   `Spieltag ${d.spieltag}, ${d.name}: ${d.plaetze} Plätze. ${name} hat hier Eignung ${d.eignung}, Rang ${d.rang} von ${d.kaderGroesse} im Kader und käme ${d.drin ? "in die Plätze" : "nicht in die Plätze"}.`;
 
-export default function ZusageDisziplinen({ gameState, teamId, playerId, einsaetze, abSpieltag, bisSpieltag }: { gameState: GameState; teamId: string; playerId: string; einsaetze: number; abSpieltag: number; bisSpieltag: number }) {
-  const tage = zusageSpieltage(gameState, { teamId, playerId, abSpieltag, bisSpieltag });
+export default function ZusageDisziplinen({ gameState, teamId, playerId, einsaetze, abSpieltag, bisSpieltag, disziplinId }: { gameState: GameState; teamId: string; playerId: string; einsaetze: number; abSpieltag: number; bisSpieltag: number; disziplinId?: string }) {
+  const tage = zusageSpieltage(gameState, { teamId, playerId, abSpieltag, bisSpieltag, disziplinId });
   if (!tage.length) return null;
   const name = gameState.players.find((p) => p.id === playerId)?.name ?? "Er";
   return (
     <div className="ibx-zd" data-testid="ereignis-zusage-disziplinen">
       <span className="ibx-zd-kopf">
         <strong>
-          {einsaetze} Einsätze an {tage.length} Spieltagen.
+          {einsaetze === 1 ? "1 Einsatz" : `${einsaetze} Einsätze`} an {tage.length === 1 ? "1 Spieltag" : `${tage.length} Spieltagen`}.
         </strong>{" "}
-        Welche Disziplin, entscheidest du: jede zählt.
+        {disziplinId ? "Es zählt nur die gewünschte Disziplin." : "Welche Disziplin, entscheidest du: jede zählt."}
       </span>
       {tage.map((tag) => (
         <span key={tag.spieltag} className="ibx-zd-tag" data-testid="ereignis-zusage-spieltag">

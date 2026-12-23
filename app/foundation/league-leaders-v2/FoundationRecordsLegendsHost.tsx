@@ -1,13 +1,12 @@
 "use client";
 
-/** Reiter „Rekorde & Legenden“ der Historie: Rekorde, Legenden, All-Time und Erfolge über mehrere Saisons (Chris, 23.11.). */
-import LeagueLeadersNewLook from "@/app/foundation/league-leaders-v2/LeagueLeadersNewLook";
-import type { LeadersModernProps } from "@/app/foundation/league-leaders-v2/LeadersModern";
+/** Reiter „Rekorde & Legenden“ der Historie: die Bestenliste, geöffnet auf den ewigen Rekorden. */
+import BestenlisteSeite, { type BestenlisteSeiteProps } from "@/app/foundation/bestenliste/BestenlisteSeite";
 
-export default function FoundationRecordsLegendsHost(props: LeadersModernProps) {
+export default function FoundationRecordsLegendsHost(props: BestenlisteSeiteProps) {
   return (
     <div data-testid="leaders-historie">
-      <LeagueLeadersNewLook {...props} nurMehrsaison />
+      <BestenlisteSeite {...props} einstieg="historie" />
     </div>
   );
 }

@@ -103,6 +103,8 @@
 .oly-hud-erlebnis .pips.eng .pip .por{width:calc(1.8*var(--r));height:calc(1.8*var(--r))}
 .oly-hud-erlebnis .pips.eng .pip .n{font-size:calc(.72*var(--r))}
 .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.3*var(--r))}
+/* Name passt nicht in die Karte (ArenaHudErlebnis, namenNurWennSiePassen): ganz weg statt „Z…“. */
+.oly-hud-erlebnis .pip.ohne-namen .n{visibility:hidden}
 .oly-hud-erlebnis .pip.offen{opacity:.5}
 .oly-hud-erlebnis .pip.offen .st{color:var(--stumm)}
 .oly-hud-erlebnis .pip.live{border-color:var(--gold);background:rgba(240,195,90,.14);box-shadow:0 0 0 1px var(--gold)}
@@ -329,6 +331,10 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbug,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bahnhud,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.livestand{display:none!important}
+/* FOKUSZEILE (23.12., nur Testansicht): sie stand rechtsbuendig in derselben Hoehe wie die Bedienleiste und lag dahinter („Kein Fokus“
+   abgeschnitten). Jetzt links im freien Platz neben der Leiste; ein langer Fokus-Name endet mit Punkten statt darunter zu laufen. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.fokuszeile{justify-content:flex-start;justify-self:start;align-self:start;max-width:26%;margin:0 0 0 calc(.8*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.fokuszeile #fokustext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* STEUERLEISTE OBEN (07.12.): die EINE Bedienleiste des Motors sitzt in der obersten Leiste der Buehne, rechts neben „Du steuerst“
    (ArenaHudErlebnis zieht den Knoten dorthin um, ArenaVollflaecheBuehne haelt den Platz `.oly-arena-buehne-bedien`). Der Platz liegt ausserhalb
    von `.oly-battle-arena`, deshalb tragen die Regeln hier ihre Farben und Masse selbst (Pixel wie die Leiste, Hoehe 34 px in 56 px). */
@@ -455,12 +461,19 @@
    .oly-arena-fortsetzung die Szene fort, statt leere Buehne zu zeigen. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.arenaHaupt{position:relative;z-index:1;background:transparent}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.oly-arena-fortsetzung{
-  position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;
-  filter:blur(calc(.55*var(--r))) saturate(.9);transform:scale(1.04);transform-origin:center}
-/* Oberer Rand läuft weich in die unscharfe Fortsetzung aus (22.12., vorher harte Kante). Nur ein schmaler Saum, die
-   Kopfzeilen auf der Leinwand (Tennis, Zeitfahren) liegen darunter. Der frühere Schatten zog dort eine dunkle Linie. */
+  position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:calc(100% + 24px);z-index:0;pointer-events:none;display:block;
+  filter:blur(calc(.3*var(--r))) saturate(.95)}
+/* KEINE KANTE (23.12.): die Fortsetzung liegt deckungsgleich unter der Leinwand (nicht mehr per scale vergroessert, der
+   Ueberstand oben faengt den Unschaerfe-Saum), und die Leinwand blendet oben und unten weich in sie aus. Links und rechts
+   nur, wenn sie schmaler als die Buehne ist (data-hud-rand-seite, ArenaHudErlebnis). */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>#cv{
-  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 calc(1.6*var(--r)));mask-image:linear-gradient(to bottom,transparent,#000 calc(1.6*var(--r)))}
+  --rand:calc(2.2*var(--r));
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent)}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-rand-seite] #p2 .arenaraum>#cv{
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent),linear-gradient(to right,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent),linear-gradient(to right,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
 /* Spielerkarten aus (Taste S): nur die Spalten, Stand/Band/Top-3/Leiste bleiben. */
 .oly-hud-erlebnis.ohne-karten .kol{display:none!important}
 /* EINE MELDUNG ZUR ZEIT: das Banner des Motors ("ENTSCHIEDEN", "BREAK!" ...) steht im HUD-Modus mittig am OBEREN RAND der
@@ -547,7 +560,16 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-team{
   display:flex;align-items:baseline;justify-content:space-between;gap:calc(.5*var(--r));padding:calc(.35*var(--r)) calc(.7*var(--r));text-align:left}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-eck{display:none}
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte em{display:inline;margin-left:.4em}
+/* Kurze Karte (22.12.): Kuerzel, Punkte, Kaempfer. Name, Stand, Zustand und Rundenangabe stehen im Hover, sonst schnitt die Zeile ab. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-name,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte em,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-hpwrap,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-hplabel,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-status,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-delta{display:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-kurz{display:block;flex:none;font-weight:700;letter-spacing:.04em}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte{flex:none;white-space:nowrap}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-kaempfer{flex:1;min-width:0;margin:0;text-align:right;overflow:hidden;text-overflow:ellipsis}
 /* Mini-DM: Ticker und Rundenliste erscheinen nach dem ersten Aufdecken UNTER dem Fenster (1262 und 1415 bei 1080, Aufnahme 29.11.);
    der Ticker steht im Blatt „Verlauf“ (Taste 4), die Rundenliste im Verlauf des Tickers. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTicker,
@@ -612,6 +634,8 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 :is(#mdffaEndstandKopf,#mdffaEndstand){display:none}
 /* Mittelfeld der Anzeigetafel: lange Format-Titel ("BASKETBALL · MANNSCHAFTSSPIEL") werden nicht mehr gekappt. */
 .oly-hud-erlebnis .mi .dn{letter-spacing:.09em}
+/* 23.12.: „BATTLE ARENA · TEST · MANNSCHAFTSSPIEL“ war auch damit breiter als das Mittelfeld (abgeschnitten). Lange Titel brechen um. */
+.oly-hud-erlebnis .mi .dn{justify-content:center;max-width:100%;padding:0 calc(.4*var(--r));white-space:normal;text-align:center;line-height:1.1}
 
 /* GROESSER ALS 100 % (13.12., H3b, docs/design/arena-hud-groesser-h3b): Karten, Stand und Fussleiste fuellen schon bei 100 % die volle
    Breite. Ab > 100 % (Attribut data-hud-gross, von ArenaHudErlebnis gesetzt) wird deshalb umgebrochen statt nur eingepasst:
@@ -635,6 +659,9 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:calc(.3*var(--r))}
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .por{display:none}
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.2*var(--r))}
+/* Ohne Namen braucht die enge Karte auch hier die Bilder, sonst stünden nur Zahlen da. */
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip.ohne-namen{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip.ohne-namen .por{display:block}
 
 /* ZEITFAHREN, ANZEIGE SCHEIBE 1 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
    Rangband unter dem Stand (statt der Impact-Balken), Karten nach Platz mit Zeit gross und Impact klein, drei Messungen auf der Fokuskarte. */

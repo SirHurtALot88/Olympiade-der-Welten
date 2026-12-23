@@ -136,3 +136,17 @@ export function uebernimmGeladenesSaisonarchiv(
   }
   return geladen ?? [];
 }
+
+/**
+ * Das schon geholte Archiv erneut einsetzen. Lädt die Shell den Spielstand danach noch einmal kompakt (z. B. direkt nach
+ * dem Öffnen), steht wieder `[]` dort, und das Gate oben holt nicht ein zweites Mal. Ohne diesen Weg blieben Seiten, die
+ * die vollen Schnappschüsse brauchen (Bestenliste), für immer beim Laden.
+ */
+export function archivNachNeuladen(input: {
+  key: string;
+  gemerkt: { key: string; snapshots: SeasonSnapshotRecord[] } | null;
+  seasonSnapshots: SeasonSnapshotRecord[] | undefined | null;
+}): SeasonSnapshotRecord[] | null {
+  if (!input.gemerkt || input.gemerkt.key !== input.key || input.gemerkt.snapshots.length === 0) return null;
+  return (input.seasonSnapshots?.length ?? 0) > 0 ? null : input.gemerkt.snapshots;
+}

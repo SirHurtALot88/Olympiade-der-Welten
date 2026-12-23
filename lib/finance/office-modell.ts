@@ -8,11 +8,18 @@
 
 import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
-import { istTransferBilanzZiel, transferBilanzGebucht } from "@/lib/board/transfer-bilanz-ziel";
-import { buildTeamObjectiveOverview, istZielTauschbar, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
+import { istTransferBilanzZiel } from "@/lib/board/transfer-bilanz-ziel";
+import { neuzugaengeVon } from "@/lib/board/transfer-bilanz";
+import { buildTeamObjectiveOverview, istZielTauschbar, zaehltInsLaufendeVertrauen, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
+import { erwartungsVertrauen, zielVertrauen } from "@/lib/board/ziel-vertrauen";
 import {
   bereichDesZiels,
+  GESPRAECH_VERTRAUEN_ID,
   kaderUnterSoll,
+  LIEBLING_VERKAUF_VERTRAUEN,
+  LIEBLING_VERLAENGERUNG_VERTRAUEN,
+  LIEBLING_ZIEL_ID,
+  VERTRAGSLAUFZEIT_ZIEL_ID,
   lieblingFuerSaison,
   pruefeZielSatz,
   saisonNr,
@@ -26,7 +33,8 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import type { GameState, TeamSeasonObjectiveRecord, VorstandGespraechZustand, VorstandPraemienPlan } from "@/lib/data/olyDataTypes";
-import { berechneVorstandBudgetStand, vorstandStufenFuer, type VorstandBudgetStand, type VorstandStufe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
+import { vorstandStufenFuer, type VorstandBudgetStand, type VorstandStufe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespraechCharakter, gespraecheFrei, lesVorstandGespraech, type GespraechCharakter } from "@/lib/finance/vorstand-gespraech";
 import { lesPraemienPlan, SIEG_STUFEN, TREUE_STUFEN, vorschauPraemien, type PraemienVorschau } from "@/lib/finance/vorstand-praemien";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -56,6 +64,19 @@ export type OfficeZiel = {
   ersetzt: { label: string; weil: string } | null;
   tauschbar: boolean;
   quelle: string;
+  /** Freiwilliges Zusatzziel (herabgestuftes Rang-Ziel): verfehlen kostet nichts. */
+  freiwillig: boolean;
+  /** Was die Spalte „Was noch fehlt“ zeigt. */
+  art: "rang" | "zaehler" | "halten" | "laufzeit" | "sonst";
+  /** Rang-Ziele (Rang 1 ist der beste): heutiger Platz (null = noch keiner), Zielplatz, Zahl der Plätze. */
+  rang: { ist: number | null; soll: number; von: number } | null;
+  zaehler: { ist: number; soll: number } | null;
+  /** Vertrauen nach Fall statt „erfüllt / verfehlt“ (Saisonziel nach Platz, Lieblingsspieler nach Halten). */
+  stufen: Array<{ wort: string; delta: number }> | null;
+  /** Gebuchte Wirkung je Ausgang am Saisonende: alles verfehlt, alles wie heute, alles erfüllt. */
+  szenario: { verfehlt: number; heute: number; erfuellt: number };
+  /** Was davon heute schon im Vertrauen steckt. */
+  gebucht: number;
 };
 
 export type OfficeRang = { rang: number; von: number };
@@ -78,6 +99,8 @@ export type OfficeSpielerZeile = {
 };
 
 export type OfficeModell = {
+  /** Neuzugänge dieser Saison (wie die Transfer-Bilanz sie zählt). */
+  neuzugaenge: number;
   teamId: string;
   teamName: string;
   saisonNummer: number;
@@ -102,6 +125,8 @@ export type OfficeModell = {
     quelle: "vorsaison" | "aktuell" | "marktwert";
     imKader: boolean;
     freigegeben: boolean;
+    /** Für Anrede und Fürwörter (`lib/text/pronomen`). */
+    geschlecht: string | null;
     portrait: string | null;
     className: string | null;
     vertragBisSaison: number | null;
@@ -112,7 +137,8 @@ export type OfficeModell = {
     marktwert: number | null;
   };
   vertraege: { grenze: number; kader: number; balken: Array<{ saison: number; n: number; ueber: boolean }> } | null;
-  hochrechnung: { vertrauen: number; zielGeld: number; erfuellt: number; gesamt: number };
+  /** Wo das Vertrauen am Saisonende landet, je nach Ausgang der Ziele (gleiche Summe wie das laufende Vertrauen, `calculateBoardConfidence`). */
+  hochrechnung: { verfehlt: number; heute: number; erfuellt: number; zielGeld: number; erfuelltZahl: number; gesamt: number };
   raenge: { vertrauen: OfficeRang | null; gehaltskosten: OfficeRang | null; kasse: OfficeRang | null };
   gespraech: VorstandGespraechZustand & { frei: number };
   praemien: { plan: VorstandPraemienPlan; vorschau: PraemienVorschau; spieler: OfficeSpielerZeile[] };
@@ -163,10 +189,29 @@ function rangVon(werte: Array<{ teamId: string; v: number }>, teamId: string, kl
   return { rang: besser + 1, von: werte.length };
 }
 
+/** Aus den Ziel-Feldern des Spiels die Form der Anzeige lesen. */
+function zielForm(o: TeamSeasonObjectiveRecord, ligaGroesse: number): Pick<OfficeZiel, "art" | "rang" | "zaehler"> {
+  const zahlAus = (v: unknown) => {
+    const m = /\d+/.exec(String(v ?? ""));
+    return m ? Number(m[0]) : null;
+  };
+  if (o.objectiveId === LIEBLING_ZIEL_ID) return { art: "halten", rang: null, zaehler: null };
+  if (o.objectiveId === VERTRAGSLAUFZEIT_ZIEL_ID) return { art: "laufzeit", rang: null, zaehler: null };
+  if (/^(expectation-rank|sport-rank-\d+|sport-axis-rank-|finance-salary-ratio|roster-form-color-cover)/.test(o.objectiveId)) {
+    const soll = zahlAus(o.targetValue);
+    const ist = typeof o.currentValue === "number" ? o.currentValue : null;
+    const von = Number(/#\d+\/(\d+)/.exec(o.detail ?? "")?.[1] ?? NaN) || ligaGroesse;
+    if (soll != null && (o.currentValue == null || ist != null || o.currentValue === "offen")) return { art: "rang", rang: { ist, soll, von }, zaehler: null };
+  }
+  const zaehler = /^(\d+)\/(\d+)/.exec(String(o.currentValue ?? ""));
+  if (zaehler && Number(zaehler[2]) <= 10) return { art: "zaehler", rang: null, zaehler: { ist: Number(zaehler[1]), soll: Number(zaehler[2]) } };
+  return { art: "sonst", rang: null, zaehler: null };
+}
+
 export function buildOfficeModell(gameState: GameState, teamId: string): OfficeModell | null {
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return null;
-  const stand = berechneVorstandBudgetStand(gameState, teamId);
+  const stand = berechneAnzeigeBudgetStand(gameState, teamId);
   const { charakter, sparneigung } = gespraechCharakter(gameState, teamId);
   const nr = saisonNr(gameState) ?? 1;
   const overview = buildTeamObjectiveOverview(gameState);
@@ -175,13 +220,54 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
   const sichtbar = alle.filter((o) => !/sponsor_v2/.test(o.source ?? "") && !o.objectiveId.startsWith("sponsor-") && !istTransferBilanzZiel(o.objectiveId));
   const neuIds = new Set(["board-lieblingsspieler", "board-vertragslaufzeiten", "vorstand-gespraech-zielhoch", "vorstand-gespraech-binden", "vorstand-gespraech-vertrauen", "vorstand-gespraech-einfrieren", "vorstand-gespraech-zusatz"]);
   const tauschFenster = zielTauschZeitfenster(gameState);
+  const ligaGroesse = (() => {
+    const split = isLeagueSplitActive(gameState);
+    const tier = split ? getLeagueOf(gameState, teamId) : null;
+    return gameState.teams.filter((t) => !tier || getLeagueOf(gameState, t.teamId) === tier).length;
+  })();
   const ziele: OfficeZiel[] = sichtbar.map((o) => {
     const laufzeit = o.laufzeit;
     const mehrjaehrig = Boolean(laufzeit && laufzeit.bisSaisonNr > laufzeit.vonSaisonNr);
     const delta = o.boardConfidenceDelta ?? 0;
     const kurs = berechneZielKurs(gameState, o);
     // Plus/Minus: was bei Erfuellung bzw. Verfehlen gebucht wuerde. Ist der Status entschieden, steht dort der Beleg.
-    const plusRoh = o.status === "completed" ? delta : o.status === "failed" ? 0 : Math.max(0, delta);
+    // Endgültig verfehlt erst, wenn es rechnerisch nicht mehr erreichbar ist: „verfehlt“ mitten in der Saison ist nur der heutige Stand.
+    const anzeigeStatus = kursZuStatus(kurs.kurs);
+    const aufKurs = anzeigeStatus === "completed" || anzeigeStatus === "open";
+    const gebucht = zaehltInsLaufendeVertrauen(o.objectiveId) ? delta : 0;
+    const tabelle = zielVertrauen(o.objectiveId);
+    const form = zielForm(o, ligaGroesse);
+    const freiwillig = Boolean(o.optional);
+    const erfuelltWert = tabelle ? tabelle.erfuellt : delta > 0 ? delta : 0.3;
+    const verfehltWert = freiwillig ? 0 : tabelle ? tabelle.verfehlt : Math.min(0, delta) || -0.3;
+    let szenario = {
+      verfehlt: verfehltWert,
+      // „Bleibt es wie heute“: was auf Kurs ist, zählt als erfüllt; sonst, was der heutige Stand bucht.
+      heute: aufKurs ? erfuelltWert : gebucht,
+      erfuellt: erfuelltWert,
+    };
+    let stufen: OfficeZiel["stufen"] = null;
+    if (o.objectiveId === "expectation-rank" && form.rang) {
+      const erwartet = Number(/#(\d+)\//.exec(o.detail ?? "")?.[1] ?? NaN);
+      if (Number.isFinite(erwartet)) {
+        const { ist, soll, von } = form.rang;
+        const bei = (platz: number) => erwartungsVertrauen(erwartet, platz);
+        szenario = { verfehlt: bei(von), heute: ist == null ? gebucht : bei(ist), erfuellt: bei(soll) };
+        // Ziel, heutiger Platz, letzter Platz: die drei Werte aus derselben Rechnung wie die Buchung.
+        const plaetze = [soll, ...(ist != null && ist !== soll && ist !== von ? [ist] : []), von];
+        stufen = plaetze.map((p) => ({ wort: `Platz ${p}`, delta: bei(p) }));
+      }
+    } else if (o.objectiveId === LIEBLING_ZIEL_ID) {
+      // Halten allein bucht nichts: nur Verlängern und Verkaufen bewegen das Vertrauen.
+      szenario = { verfehlt: LIEBLING_VERKAUF_VERTRAUEN, heute: gebucht, erfuellt: Math.max(gebucht, LIEBLING_VERLAENGERUNG_VERTRAUEN) };
+      stufen = [
+        { wort: "Verlängern", delta: LIEBLING_VERLAENGERUNG_VERTRAUEN },
+        { wort: "Halten", delta: 0 },
+        { wort: "Verkaufen", delta: LIEBLING_VERKAUF_VERTRAUEN },
+      ];
+    } else if (o.objectiveId === GESPRAECH_VERTRAUEN_ID) {
+      szenario = { verfehlt: delta, heute: delta, erfuellt: delta };
+    }
     return {
       id: o.objectiveId,
       bereich: bereichDesZiels(o),
@@ -189,13 +275,20 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       detail: o.detail ?? null,
       hinweis: o.actionHint ?? null,
       status: o.status,
-      anzeigeStatus: kursZuStatus(kurs.kurs),
+      anzeigeStatus,
       kursGrund: kurs.begruendung,
       ist: wert(o.currentValue),
       // Ohne Liga-Werte (vor dem Draft hat niemand Gehalt) ist der Zielrang der Gehaltsquote nur ein Platzhalter "1".
       soll: wert(o.objectiveId === "finance-salary-ratio" && o.currentValue == null ? null : o.targetValue),
-      plus: r2(o.status === "failed" || o.objectiveId === "vorstand-gespraech-vertrauen" ? 0 : plusRoh > 0 ? plusRoh : 0.3),
-      minus: r2(o.status === "failed" ? Math.abs(Math.min(0, delta)) : o.optional ? 0 : Math.abs(Math.min(0, delta)) || 0.3),
+      plus: r2(anzeigeStatus === "failed" || o.objectiveId === GESPRAECH_VERTRAUEN_ID ? 0 : erfuelltWert),
+      minus: r2(Math.abs(verfehltWert)),
+      freiwillig,
+      art: form.art,
+      rang: form.rang,
+      zaehler: form.zaehler,
+      stufen,
+      szenario,
+      gebucht,
       rewardCash: o.rewardCash ?? 0,
       laufzeitText: laufzeit
         ? laufzeit.bisSaisonNr > laufzeit.vonSaisonNr
@@ -232,6 +325,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       quelle: l.quelle,
       imKader: Boolean(roster),
       freigegeben: gespr.lieblingFreigegeben,
+      geschlecht: p?.gender ?? null,
       portrait: p ? getPlayerPortraitBrowserUrl(p.id, p.portraitUrl, p.portraitPath) : null,
       className: p?.className ?? null,
       vertragBisSaison: roster ? vertragsEndSaison(gameState, roster) : null,
@@ -252,20 +346,24 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     vertraege = { grenze, kader, balken };
   }
 
-  // Hochrechnung der Abrechnung am Saisonende (nur entschiedene und laufende Ziele, wie `buildTeamSeasonObjectiveSettlement`).
-  let vertrauenSumme = 0;
-  let zielGeld = 0;
-  let erfuellt = 0;
-  vertrauenSumme += transferBilanzGebucht(gameState, teamId);
-  for (const o of sichtbar) {
-    if (o.status === "completed") {
-      erfuellt += 1;
-      zielGeld += o.rewardCash ?? 0;
-      vertrauenSumme += o.boardConfidenceDelta ?? 0;
-    } else if (o.status === "failed" || o.status === "at_risk") {
-      vertrauenSumme += o.boardConfidenceDelta ?? 0;
-    }
-  }
+  // Hochrechnung der Abrechnung am Saisonende. Das laufende Vertrauen ist „Grundwert + heutige Wirkungen der Ziele“
+  // (`calculateBoardConfidence`); am Saisonende stehen statt der heutigen die endgültigen Wirkungen darin.
+  const vertrauenLaufend = overview.boardConfidence[teamId]?.value ?? stand.vertrauen ?? 5;
+  const grundwert = vertrauenLaufend - ziele.reduce((a, z) => a + z.gebucht, 0);
+  const amEnde = (wahl: "verfehlt" | "heute" | "erfuellt") =>
+    Math.min(10, Math.max(1, Math.round((grundwert + ziele.reduce((a, z) => a + z.szenario[wahl], 0)) * 10) / 10));
+  const geschafft = sichtbar.filter((o) => {
+    const z = ziele.find((x) => x.id === o.objectiveId);
+    return z?.anzeigeStatus === "completed" || z?.anzeigeStatus === "open";
+  });
+  const hochrechnung: OfficeModell["hochrechnung"] = {
+    verfehlt: amEnde("verfehlt"),
+    heute: amEnde("heute"),
+    erfuellt: amEnde("erfuellt"),
+    zielGeld: r2(geschafft.reduce((a, o) => a + (o.rewardCash ?? 0), 0)),
+    erfuelltZahl: geschafft.length,
+    gesamt: sichtbar.length,
+  };
 
   // Raenge in der eigenen Liga (Rang 1 ist immer der beste; Kosten: das guenstigste Team).
   const split = isLeagueSplitActive(gameState);
@@ -273,15 +371,22 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
   const liga = gameState.teams.filter((t) => !tier || getLeagueOf(gameState, t.teamId) === tier);
   const gehaltByTeam = new Map<string, number>();
   for (const r of gameState.rosters) gehaltByTeam.set(r.teamId, (gehaltByTeam.get(r.teamId) ?? 0) + (r.salary ?? 0));
+  // Im Browser sind fremde Kassen nur Stufen: Der Kassenrang kommt dann vom Server, und fremdes Vertrauen ist der gespeicherte
+  // Serverstand (der Browser würde es aus den Stufen anders rechnen).
+  const exakt = gameState.nebelKasse?.raenge?.[teamId];
   const raenge: OfficeModell["raenge"] = {
     vertrauen: rangVon(
-      liga.map((t) => ({ teamId: t.teamId, v: overview.boardConfidence[t.teamId]?.value ?? 5 })),
+      liga.map((t) => ({
+        teamId: t.teamId,
+        v: (t.teamId !== teamId && exakt ? gameState.seasonState.boardConfidence?.[t.teamId]?.value : null) ?? overview.boardConfidence[t.teamId]?.value ?? 5,
+      })),
       teamId,
       false,
     ),
     gehaltskosten: rangVon(liga.map((t) => ({ teamId: t.teamId, v: gehaltByTeam.get(t.teamId) ?? 0 })), teamId, true),
     kasse: rangVon(liga.map((t) => ({ teamId: t.teamId, v: t.cash ?? 0 })), teamId, false),
   };
+  if (exakt && raenge.kasse) raenge.kasse.rang = exakt.kasse;
 
   // Praemien.
   const plan = lesPraemienPlan(gameState, teamId);
@@ -317,6 +422,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
   return {
     teamId,
     teamName: team.name,
+    neuzugaenge: neuzugaengeVon(gameState, teamId).length,
     saisonNummer: nr,
     spieltag,
     spieltageGesamt: gameState.season.matchdayIds?.length ?? 0,
@@ -338,7 +444,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     verworfen,
     liebling,
     vertraege,
-    hochrechnung: { vertrauen: r2(vertrauenSumme), zielGeld: r2(zielGeld), erfuellt, gesamt: sichtbar.length },
+    hochrechnung,
     raenge,
     gespraech: { ...gespr, frei: gespraecheFrei(gameState, teamId) },
     praemien: { plan, vorschau, spieler },

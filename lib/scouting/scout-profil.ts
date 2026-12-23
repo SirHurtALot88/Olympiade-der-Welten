@@ -8,6 +8,8 @@
  *
  * Nur Server (braucht die Attributbögen aller Spieler; der Browser bekommt fertige Ansichten, `scout-plan-ansicht.ts`).
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
+import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import type { GameState, Player, ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
@@ -18,6 +20,7 @@ import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { disziplinAttribute } from "@/lib/scouting/scout-kraft";
 import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
@@ -85,14 +88,20 @@ export function gemerktesPotenzial(gameState: GameState, player: Player): number
 export function scoutMarktwertAnzeige(gameState: GameState, player: Player, stufe: number): MwAnzeige {
   const mw = marktwertFuer(gameState, player);
   const nebel = marktwertModellAktivFuer(gameState as never) && marktwertNebelAktivFuer(gameState as never) && !isScoutingNebelAus(gameState);
-  return nebel ? marktwertAnzeigeVon(mw, player.id, { exakt: false, stufe, alter: alterVonSpieler(gameState as never, player.id) }) : marktwertAnzeigeVon(mw);
+  return nebel ? marktwertAnzeigeVon(mw, mitSpannenSaat(gameState, player.id), { exakt: false, stufe, alter: alterVonSpieler(gameState as never, player.id) }) : marktwertAnzeigeVon(mw);
 }
 
-/** Gehalt fremder Spieler als Spanne (Chris, 22.12.), nach derselben Rechnung wie der Marktwert. */
-export function scoutGehaltAnzeige(gameState: GameState, player: Player, stufe: number): MwAnzeige {
-  const gehalt = player.salaryDemand ?? 0;
+/**
+ * Gehalt fremder Spieler als Spanne (Chris, 22.12.), nach derselben Rechnung wie der Marktwert.
+ * Vor und im Startdraft (Stempel `draftGehaltSpanne`) gilt für freie Spieler dieselbe Stelle wie im Draft-Brett: zwei verschiedene
+ * Spannen für dieselbe Zahl verrieten zusammen den wahren Wert genauer. `teamId` `null` = ohne Vorwissen.
+ */
+export function scoutGehaltAnzeige(gameState: GameState, player: Player, stufe: number, teamId: string | null = null): MwAnzeige {
+  const gehalt = grundGehaltFuer(gameState, player) ?? 0;
+  const imDraft = draftGehaltSpanneVon(gameState, teamId, player, gehalt);
+  if (imDraft) return imDraft;
   if (isScoutingNebelAus(gameState)) return marktwertAnzeigeVon(gehalt);
-  return marktwertAnzeigeVon(gehalt, `${player.id}:gehalt`, { exakt: false, stufe, alter: alterVonSpieler(gameState as never, player.id) });
+  return marktwertAnzeigeVon(gehalt, mitSpannenSaat(gameState, `${player.id}:gehalt`), { exakt: false, stufe, alter: alterVonSpieler(gameState as never, player.id) });
 }
 
 function fitRechner(gameState: GameState, teamId: string): (player: Player) => number | null {
@@ -142,7 +151,7 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
       ]),
     );
     const staerke = skala?.jeSpieler.get(player.id) ?? null;
-    const spannen = spielerSpannen({ playerId: player.id, saat: teamId, wissen: {}, disziplinen: disziplinWerte, staerke, achsen });
+    const spannen = spielerSpannen({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), wissen: {}, disziplinen: disziplinWerte, staerke, achsen });
     let potenzialMitte: number | null | undefined;
     const stufe = 0;
     e = {
@@ -151,7 +160,7 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
       get potenzial() {
         if (potenzialMitte === undefined) {
           const wahr = gemerktesPotenzial(gameState, player);
-          potenzialMitte = wahr == null ? null : mitte(spielerSpannen({ playerId: player.id, saat: teamId, wissen: {}, disziplinen: {}, staerke, potenzial: wahr }).potenzial);
+          potenzialMitte = wahr == null ? null : mitte(spielerSpannen({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), wissen: {}, disziplinen: {}, staerke, potenzial: wahr }).potenzial);
         }
         return potenzialMitte;
       },

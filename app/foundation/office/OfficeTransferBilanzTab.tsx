@@ -28,10 +28,12 @@ import {
 import { CHARAKTER_NAME, CHARAKTER_ZEILE, gesamtSatz, urteilsSatz, vertrauenSatz, vorzeichen } from "@/lib/board/transfer-bilanz-texte";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 
+import { OfficeBilanzLaufend } from "./OfficeBilanzLaufend";
+
 import "./transfer-bilanz.css";
 import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
-type Ansicht = "bilanz" | "detail";
+type Ansicht = "bilanz" | "detail" | "laufend";
 export type TransferBilanzSpielerAktion = (aktion: "profil" | "einsatzliste" | "verkaufen", playerId: string) => void;
 
 const VORSTAND_BILD: Record<TransferBilanzCharakter, string> = {
@@ -164,6 +166,7 @@ export function OfficeTransferBilanzTab({
         optionen={[
           { id: "bilanz", label: b?.anlass === "ende" ? "Schluss-Bilanz" : "Halbzeit-Bilanz" },
           { id: "detail", label: "Spieler im Detail" },
+          { id: "laufend", label: "Laufender Stand" },
         ]}
       />
       {b ? (
@@ -174,10 +177,35 @@ export function OfficeTransferBilanzTab({
     </div>
   );
 
-  let inhalt: ReactNode;
+  const oeffneProfil = onSpielerAktion ? (id: string) => onSpielerAktion("profil", id) : undefined;
+  // Vor dem ersten Urteil gibt es nur den laufenden Stand (ab Spieltag 1).
   if (!b) {
-    inhalt = <LeerSicht gameState={gameState} teamId={teamId} saisonNr={saisonNr} />;
-  } else if (ansicht === "bilanz") {
+    return (
+      <div className="tbl-huelle tbl-huelle--laufend" data-testid="office-transfer-bilanz">
+        <OfficeBilanzLaufend gameState={gameState} teamId={teamId} onOeffneProfil={oeffneProfil} />
+      </div>
+    );
+  }
+
+  if (ansicht === "laufend") {
+    return (
+      <div className="tbl-huelle tbl-huelle--laufend" data-testid="office-transfer-bilanz">
+        <OfficeBilanzLaufend
+          gameState={gameState}
+          teamId={teamId}
+          onOeffneProfil={oeffneProfil}
+          kopfZusatz={
+            <button type="button" className="ov-chip is-gold" onClick={() => setAnsicht("bilanz")}>
+              Gebuchtes Urteil ansehen
+            </button>
+          }
+        />
+      </div>
+    );
+  }
+
+  let inhalt: ReactNode;
+  if (ansicht === "bilanz") {
     inhalt = (
       <BilanzSicht
         gameState={gameState}
@@ -199,7 +227,7 @@ export function OfficeTransferBilanzTab({
     inhalt = aktuell ? (
       <DetailSicht gameState={gameState} b={b} z={aktuell} portrait={portrait} onWahl={setWahl} onAktion={onSpielerAktion} saisonNr={bilanzSaisonNr} />
     ) : (
-      <LeerSicht gameState={gameState} teamId={teamId} saisonNr={saisonNr} keineSpieler />
+      <LeerSicht />
     );
   }
 
@@ -910,24 +938,15 @@ function FragmentLiebling({ ikon, name, pp, einsaetze }: { ikon: string | null; 
 
 /* ====================================================================== noch keine Bilanz */
 
-function LeerSicht({ gameState, teamId, saisonNr, keineSpieler }: { gameState: GameState; teamId: string; saisonNr: number; keineSpieler?: boolean }) {
-  const gespielt = new Set((gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === gameState.season.id).map((r) => r.matchdayId)).size;
-  const gesamt = gameState.season.matchdayIds?.length ?? 20;
-  const halb = Math.floor(gesamt / 2);
-  const neue = gameState.rosters.filter((r) => r.teamId === teamId && r.joinedSeasonId === gameState.season.id).length;
+function LeerSicht() {
   return (
     <div className="seite tb1" style={{ gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: "minmax(0,1fr)" }}>
-      <section className="pan" aria-label="Noch keine Bilanz">
+      <section className="pan" aria-label="Keine Neuzugänge">
         <div className="pk"><h2>Transfer-Bilanz</h2></div>
         <div className="pb">
           <div className="leer" data-testid="tb-leer">
-            <b>{keineSpieler ? "Keine Neuzugänge in dieser Bilanz" : "Noch keine Bilanz"}</b>
-            {keineSpieler
-              ? "Du hast in dieser Saison keinen Spieler geholt."
-              : <>Der Vorstand bewertet deine Neuzugänge zur Halbzeit (nach Spieltag {halb}) und am Saisonende (nach Spieltag {gesamt}). Heute sind {gespielt} von {gesamt} Spieltagen gewertet, in Saison {saisonNr} stehen {neue} {neue === 1 ? "Neuzugang" : "Neuzugänge"} im Kader.</>}
-            <p className="txt" style={{ marginTop: "calc(.8 * var(--tbu))" }}>
-              Die Erwartung wird beim Kauf eingefroren. Ein Urteil gibt es ab {TRANSFER_BILANZ_MINDEST_EINSAETZE} Einsätzen. Der Vorstand nimmt kein Geld und sperrt keinen Verkauf: die Wirkung ist klein, höchstens ±0,30 Vertrauen je Saison.
-            </p>
+            <b>Keine Neuzugänge in dieser Bilanz</b>
+            Du hast in dieser Saison keinen Spieler geholt.
           </div>
         </div>
       </section>

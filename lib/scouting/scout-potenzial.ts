@@ -16,6 +16,7 @@
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 
 /**
  * Breite der gezeigten Spanne je Wissen in % (dieselbe Zahl, die die Liste als „Wissen“ zeigt; Stützstellen, dazwischen linear):
@@ -107,7 +108,7 @@ export function potenzialSpanneFuerSpieler(gameState: GameState, player: Player,
   const record = gameState.playerPotential?.find((r) => r.playerId === player.id);
   const wahr = record?.hiddenPotentialScore;
   if (typeof wahr !== "number" || !Number.isFinite(wahr) || wahr <= 0) return null;
-  return potenzialSpanne(wahr, wissenProzent, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState), heuteBis, rest);
+  return potenzialSpanne(wahr, wissenProzent, fnv(mitSpannenSaat(gameState, `${player.id}|${gameState.season.id}`)), isScoutingNebelAus(gameState), heuteBis, rest);
 }
 
 /** Text der Spanne: „55–84“ bzw. genau „72“. */

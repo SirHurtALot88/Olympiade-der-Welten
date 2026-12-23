@@ -11,7 +11,7 @@ const SECRET = "ein-langes-app-geheimnis";
 const KEYS = { appId: "App-ID-ABCD1234", certId: "Cert-ID-WXYZ9876", ruName: "Chris-LEC-PRD-xyz-abcd" };
 /** Montag 14.12.2026, 02:30 Berliner Zeit: Nachtfenster. */
 const MONDAY_NIGHT = new Date("2026-12-14T01:30:00Z");
-const TRADING = `<GetMyeBaySellingResponse><Ack>Success</Ack><ActiveList><ItemArray><Item><ItemID>111111111</ItemID><Title>Karte A</Title><Quantity>2</Quantity><SellingStatus><CurrentPrice>5.99</CurrentPrice></SellingStatus></Item></ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages><TotalNumberOfEntries>1</TotalNumberOfEntries></PaginationResult></ActiveList></GetMyeBaySellingResponse>`;
+const TRADING = `<GetMyeBaySellingResponse><Ack>Success</Ack><ActiveList><ItemArray><Item><ItemID>111111111</ItemID><Title>Yu-Gi-Oh! ABCD-DE001 Karte A</Title><Quantity>2</Quantity><SellingStatus><CurrentPrice>5.99</CurrentPrice></SellingStatus></Item></ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages><TotalNumberOfEntries>1</TotalNumberOfEntries></PaginationResult></ActiveList></GetMyeBaySellingResponse>`;
 
 interface Calls {
   posts: string[];
@@ -53,7 +53,7 @@ describe("Wochen-Schnappschuss mit Datenbank", () => {
     await saveRefreshToken(db.prisma, "refresh-1", new Date("2028-01-01T00:00:00Z"), SECRET);
   }
   async function seedArticle() {
-    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Yu-Gi-Oh! ABCD-DE001 Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
     // 3 Stück in der Woche 07.–13.12.
     await db.prisma.sale.create({ data: { articleId: art.id, soldAt: new Date("2026-12-10T10:00:00Z"), qty: 3, unitPrice: 5.99, source: "t" } });
     return art;
@@ -84,7 +84,7 @@ describe("Wochen-Schnappschuss mit Datenbank", () => {
     const last = weeks[3];
     expect(last.weekStart.toISOString()).toBe("2026-12-07T12:00:00.000Z");
     expect(last).toMatchObject({ offers: 1, adImpressions: 100, adClicks: 4, adSold: 2, organicSold: 1, adRevenue: 12, adFees: 1.2, organicImpressions: 200, rateMin: 8, rateMax: 8, rateAvg: 8 });
-    expect(last.rows[0]).toMatchObject({ itemId: "111111111", articleId: art.id, rate: 8, title: "Karte A" });
+    expect(last.rows[0]).toMatchObject({ itemId: "111111111", articleId: art.id, rate: 8, title: "Yu-Gi-Oh! ABCD-DE001 Karte A" });
     // Woche davor: Satz noch 9, keine eigenen Verkäufe -> organisch 0
     expect(weeks[2]).toMatchObject({ organicSold: 0, rateMin: 9, rateMax: 9 });
     // Auswertung gespeichert und enthält die Änderung
@@ -110,7 +110,7 @@ describe("Wochen-Schnappschuss mit Datenbank", () => {
     expect(w).toMatchObject({ kw: 50, actualRate: 10, sold: 3 });
     expect(w.delta?.sold).toBeCloseTo(50); // Vorwoche 2 Stück (nur Anzeige), diese Woche 3 Stück
     expect(w.changes).toHaveLength(1);
-    expect(w.changes[0]).toMatchObject({ name: "Karte A", from: 9, to: 7, reason: "von Hand gesetzt" });
+    expect(w.changes[0]).toMatchObject({ name: "Yu-Gi-Oh! ABCD-DE001 Karte A", from: 9, to: 7, reason: "von Hand gesetzt" });
     expect(w.changes[0].before?.adImpressions).toBe(100);
     expect(w.changes[0].after?.adImpressions).toBe(100);
     expect(page.weeks[1].changes).toEqual([]);

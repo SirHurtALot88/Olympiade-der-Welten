@@ -7,6 +7,7 @@
  * Für den EIGENEN Kader gilt kein Scouting-Nebel (Chris 21.11.: Gehalt und Kasse aller Teams in der Liga-Übersicht offen).
  * Ränge laufen in der EIGENEN Liga (`leagueByTeamId`); ohne Ligazuordnung (alter 32er-Spielstand) ist die Gruppe „alle“.
  */
+import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
@@ -274,7 +275,7 @@ export function baueDraftErgebnis(input: {
   });
 
   // ----- Kasse -----------------------------------------------------------------------------------------------------
-  const b = (input.budget ?? berechneVorstandBudgetStand)(gameState, teamId);
+  const b = anzeigeBudgetStand(gameState, (input.budget ?? berechneVorstandBudgetStand)(gameState, teamId));
   const abloesen = spieler.reduce((s, x) => s + x.abloese, 0);
   const gehaltSumme = spieler.reduce((s, x) => s + x.gehalt, 0);
   const gehaltTopf = b.gehalt.gesamt > 0 ? b.gehalt.gesamt : null;

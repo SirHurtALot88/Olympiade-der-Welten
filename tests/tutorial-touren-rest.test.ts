@@ -22,7 +22,7 @@ const QUELLEN: Record<string, string[]> = {
   ],
 };
 const ZUSATZ_QUELLEN: Record<string, string[]> = {
-  "saison.bilanz": ["app/foundation/season-v2/SeasonStandingsModern.tsx"],
+  "saison.bilanz": ["app/foundation/season-v2/saisonstand/Tabelle.tsx"],
   "saison.welt": ["app/foundation/welt-ansicht/WeltTeile.tsx"],
   "nds.pp": ["app/foundation/nach-dem-spieltag/NachDemSpieltag.tsx"],
 };

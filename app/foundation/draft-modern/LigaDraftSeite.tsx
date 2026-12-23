@@ -12,10 +12,14 @@
  * Sie erscheint in der Foundation-Shell an der Stelle des Schildes „Liga wird erstellt …“, sobald ein Draft-Zustand
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
+import { useDraftScoutNoten } from "@/app/foundation/draft-modern/draft-scout-noten";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
+import { sterneZielKachel } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
 import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sichereDraftMarke } from "./draft-tor";
 import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 
@@ -25,6 +29,9 @@ import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
+import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
+import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { bereiteTeamVor } from "@/lib/market/transfermarkt-kaderstaerke";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
@@ -33,8 +40,9 @@ import { DraftLiga } from "./DraftLiga";
 import { baueDraftKaderSicht } from "./draft-liga";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { DraftProfil } from "./DraftProfil";
+import { useDraftLaufzeit } from "./DraftVertrag";
 import { useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
-import { getTeamTransferWishlistEntries } from "@/lib/scouting/scouting-wishlist-slots";
+import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import { AmZug, DanachAmZug, DraftBrett, Kopfleiste, LiveTicker, MeinDraft } from "./DraftLive";
 import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, PreisDialog, SkipDialog } from "./DraftAnsichten";
 import { ErgebnisSeite } from "./DraftErgebnis";
@@ -42,7 +50,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
-import { betragC, de, draftGeldKachel, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
+import { betragC, de, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -50,6 +58,9 @@ import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
 import "./draft-ergebnis.css";
 import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
+
+/** So oft holt die Seite den Spielstand nach, wenn die Kopfzeile nicht zum Brett passt (je Draft-Stand). */
+const KOPF_VERSUCHE = 5;
 
 export type DraftTaktZustand = { label: string; title: string; statusClass: string; onClick: () => void };
 
@@ -76,7 +87,10 @@ export default function LigaDraftSeite({
   const { gameState, activeSaveId, activeManagerTeamId, roomContext } = hostProps;
   const teamId = activeManagerTeamId ?? null;
   const nebelAus = isScoutingNebelAus(gameState);
-  const draftVertrag = laufzeitAuswahlText(gameState, 1);
+  // VERTRAGSLÄNGE (23.12., Stempel `draftLaufzeit`): beim Pick wählbar, vorbelegt ist die Wunschlänge des Spielers.
+  const laufzeitWahl = draftLaufzeitAktivFuer(gameState);
+  const meineVertragsEnden = [1, 2, 3, 4, 5].map((l) => gameState.rosters.filter((r) => r.teamId === teamId && r.contractLength === l).length);
+  const draftVertrag = laufzeitWahl ? "1 bis 5 Saisons, Wunschlänge vorgewählt" : laufzeitAuswahlText(gameState, 1);
   const draft = useLigaDraft({ saveId: activeSaveId, teamId, roomContext, draftVertrag });
   const { ansicht, aktionen } = draft;
 
@@ -151,6 +165,16 @@ export default function LigaDraftSeite({
   // aendert (eigener Pick, Auto-Pick des GM) oder der Draft endet. Fremde Picks bewegen die eigene Kasse nicht.
   const kopfSchluessel = ansicht ? draftKopfSchluessel(ansicht) : null;
   const kopfGesehen = useRef<string | null>(null);
+  const ladeSpielstand = useRef(hostProps.loadSave);
+  useEffect(() => {
+    ladeSpielstand.current = hostProps.loadSave;
+  });
+  const kopfLadung = useRef<Promise<unknown>>(Promise.resolve());
+  const ladeKopf = useCallback(() => {
+    const ladung = Promise.resolve(ladeSpielstand.current(activeSaveId)).catch(() => null);
+    kopfLadung.current = ladung;
+    return ladung;
+  }, [activeSaveId]);
   useEffect(() => {
     if (!kopfSchluessel) return;
     if (kopfGesehen.current === null) {
@@ -159,8 +183,50 @@ export default function LigaDraftSeite({
     }
     if (kopfGesehen.current === kopfSchluessel) return;
     kopfGesehen.current = kopfSchluessel;
-    void hostProps.loadSave(activeSaveId);
-  }, [kopfSchluessel, hostProps, activeSaveId]);
+    void ladeKopf();
+  }, [kopfSchluessel, ladeKopf]);
+
+  // 23.12.: ein einziger Nachlade-Anstoss reicht nicht — kommt die Seite erst nach dem Pick zum ersten Mal an die Ansicht oder geht die
+  // Ladung verloren (eine neuere Anfrage gewinnt), bleiben Kaderwert, Gehälter und Cash oben stehen. Darum vergleicht die Seite den
+  // Spielstand mit dem Brett und lädt nach, bis beide passen (höchstens KOPF_VERSUCHE mal je Draft-Stand).
+  const kopfHinkt = useMemo(() => draftKopfHinkt(ansicht?.mein, gameState), [ansicht?.mein, gameState]);
+  const kopfHinktJetzt = useRef(kopfHinkt);
+  useEffect(() => {
+    kopfHinktJetzt.current = kopfHinkt;
+  }, [kopfHinkt]);
+  const kopfVersuche = useRef<{ schluessel: string; zahl: number }>({ schluessel: "", zahl: 0 });
+  const [kopfRunde, setKopfRunde] = useState(0);
+  useEffect(() => {
+    if (!kopfHinkt || !kopfSchluessel) return undefined;
+    if (kopfVersuche.current.schluessel !== kopfSchluessel) kopfVersuche.current = { schluessel: kopfSchluessel, zahl: 0 };
+    if (kopfVersuche.current.zahl >= KOPF_VERSUCHE) return undefined;
+    let weg = false;
+    let timer = window.setTimeout(async () => {
+      await kopfLadung.current; // eine laufende Ladung nicht überholen, sonst wird ihr Ergebnis verworfen
+      if (weg) return;
+      timer = window.setTimeout(() => {
+        if (!kopfHinktJetzt.current) return;
+        kopfVersuche.current.zahl += 1;
+        void ladeKopf().then(() => {
+          if (!weg) setKopfRunde((n) => n + 1);
+        });
+      }, 500);
+    }, 1000);
+    return () => {
+      weg = true;
+      window.clearTimeout(timer);
+    };
+  }, [kopfHinkt, kopfSchluessel, kopfRunde, ladeKopf]);
+
+  // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
+  const [nachScoutLauf, setNachScoutLauf] = useState(0);
+  const wartete = useRef(false);
+  const wartet = ansicht?.wartetAufStart;
+  useEffect(() => {
+    if (wartet === undefined) return;
+    if (wartete.current && !wartet) setNachScoutLauf((n) => n + 1);
+    wartete.current = wartet;
+  }, [wartet]);
 
   const feed = useMarktFeed({
     saveId: activeSaveId,
@@ -169,8 +235,16 @@ export default function LigaDraftSeite({
     source: hostProps.readMetaSource,
     bereit: Boolean(teamId),
     suche: "",
-    neuLaden: 0,
+    neuLaden: nachScoutLauf,
     roomContext,
+  });
+
+  const scoutNoten = useDraftScoutNoten({
+    aktiv: scoutKraftAktivFuer(gameState),
+    saveId: activeSaveId,
+    teamId,
+    roomContext,
+    stand: `${nachScoutLauf}:${gameState.seasonState.scoutWissen?.gelaufen ?? ""}:${(ansicht?.verlauf ?? []).filter((e) => e.art === "pick" && e.teamId === teamId).length}`,
   });
 
   const gepickt = useMemo(() => new Set((ansicht?.verlauf ?? []).filter((e) => e.art === "pick" && e.playerId).map((e) => e.playerId as string)), [ansicht?.verlauf]);
@@ -187,24 +261,25 @@ export default function LigaDraftSeite({
       feed.items.map((roh) => {
         const spieler = spielerById.get(roh.playerId);
         const salary = spieler ? draftGehaltFuer(gameState, spieler, ansicht?.gehaltNorm) : null;
-        const mitGehalt = salary != null ? { ...roh, salary } : roh;
+        // Im Startdraft schickt der Markt-Feed nur eine Spanne (`gehaltSpanne`): die bleibt stehen, die echte Zahl dient nur den Sperren.
+        const mitGehalt = salary != null && !roh.gehaltSpanne ? { ...roh, salary } : roh;
         // Erfragter Preis (Preisauskunft vor dem Pick) zeigt sich diesem Team genau, alles andere bleibt Spanne.
         const erfragt = ansicht?.mein?.preisAuskunft?.[roh.playerId];
         const item = erfragt != null ? { ...mitGehalt, marketValue: erfragt, marktwertSpanne: { von: erfragt, bis: erfragt, exakt: true as const } } : mitGehalt;
-        return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
+        return { item, sicht: baueSpielerSicht(item, { nebelAus }), gehaltEcht: salary ?? roh.salary ?? 0 };
       }),
     [feed.items, nebelAus, spielerById, gameState, ansicht?.gehaltNorm, ansicht?.mein?.preisAuskunft],
   );
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
   // Verdeckte Ablöse: vor dem verbindlichen Pick nennt der Verkäufer den genauen Preis, erst die Bestätigung bucht.
-  const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number } | null>(null);
-  const pickMitPreisfrage = async (playerId: string, name: string) => {
+  const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number; laufzeit: number | null } | null>(null);
+  const pickMitPreisfrage = async (playerId: string, name: string, laufzeit?: number | null) => {
     const roh = feed.items.find((i) => i.playerId === playerId);
-    if (!roh || !mwVerschleiert(roh.marktwertSpanne)) return aktionen.pick(playerId, name);
+    if (!roh || !mwVerschleiert(roh.marktwertSpanne)) return aktionen.pick(playerId, name, laufzeit);
     setProfilId(null);
     const auskunft = await aktionen.preisFragen(playerId);
-    if (auskunft) setPreisFrage({ playerId, name, ...auskunft });
+    if (auskunft) setPreisFrage({ playerId, name, ...auskunft, laufzeit: laufzeit ?? null });
     return false;
   };
   const aktionenMitFrage = { ...aktionen, pick: pickMitPreisfrage };
@@ -213,7 +288,7 @@ export default function LigaDraftSeite({
   // Bug J (19.11.): `transferWishlistEntriesForMarketV2` wird nur in der Transfermarkt-Ansicht gebaut — hier war die Liste leer, der
   // Stern blieb leer, der zweite Klick entfernte wieder. Direkt aus dem Spielstand ableiten (eigenes Team).
   const wunsch = useMemo(
-    () => new Set(teamId ? getTeamTransferWishlistEntries(gameState, teamId).map((e) => e.playerId) : []),
+    () => (teamId ? leseFavoritenIds(gameState, { teamId }) : new Set<string>()),
     [gameState, teamId],
   );
 
@@ -283,12 +358,17 @@ export default function LigaDraftSeite({
     ? {
         saveId: activeSaveId,
         draftVertrag,
+        laufzeitWahl,
+        meineVertragsEnden,
+        saisonNummer: getCurrentSeasonNumber(gameState) ?? 1,
         ansicht,
         hintergrund: draft.hintergrund,
         zeilen,
         zeilenById,
         feedBusy: feed.busy,
         feedFehler: feed.fehler,
+        feedNachladen: feed.nachladen,
+        scoutNoten,
         nebelAus,
         stufenSchwellen,
         disziplin,
@@ -334,7 +414,7 @@ export default function LigaDraftSeite({
               className: item.className,
               race: item.race,
               marketValue: item.marketValue ?? null,
-              salary: item.salary ?? null,
+              salary: item.gehaltSpanne ? null : item.salary ?? null,
               bracket: item.bracket ?? null,
               pow: item.pow ?? null,
               spe: item.spe ?? null,
@@ -342,6 +422,9 @@ export default function LigaDraftSeite({
               soc: item.soc ?? null,
             })
             .then((ok) => (ok ? hostProps.loadSave(activeSaveId) : undefined));
+        },
+        streicheWunsch: (id) => {
+          void aktionen.wunsch(id, false, {}).then((ok) => (ok ? hostProps.loadSave(activeSaveId) : undefined));
         },
         wahl,
         setWahl,
@@ -370,7 +453,7 @@ export default function LigaDraftSeite({
     if (draft.hintergrund) return { label: "KI pickt fertig …", title: "Die KI-Teams picken im Hintergrund", statusClass: "is-blocked", onClick: () => {} };
     if (mein?.darfPicken && mein.amZug) {
       const z = wahl ? zeilenById.get(wahl) : undefined;
-      const ok = z && !draftSperre(mein, z.item.marketValue ?? 0, z.item.salary ?? 0);
+      const ok = z && !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht);
       return ok && z
         ? { label: `${z.item.name} picken`, title: `Du bist dran · kein Zeitlimit · ${mwVerschleiert(z.item.marktwertSpanne) ? `${mwSpanneText(z.item.marketValue ?? 0, z.item.marktwertSpanne)} C` : betragC(z.item.marketValue)}`, statusClass: "is-ready", onClick: () => void pickMitPreisfrage(z.item.playerId, z.item.name) }
         : { label: "Spieler wählen", title: "Du bist dran · kein Zeitlimit", statusClass: "is-blocked", onClick: () => {} };
@@ -402,6 +485,14 @@ export default function LigaDraftSeite({
   useEffect(() => () => onTakt(null), [onTakt]);
 
   const mein = ansicht?.mein ?? null;
+  // VERTRAGSLÄNGE IM PROFIL (23.12.): der Profil-Knopf nennt und schickt dieselbe Länge (Wunschlänge vom Server), sonst stand „1 Saison“
+  // am Knopf und gebucht wurde die Wunschlänge.
+  const profilVertrag = useDraftLaufzeit({
+    aktiv: Boolean(laufzeitWahl && mein && mein.art === "mensch" && mein.status !== "fertig" && profilId && ansicht && !ansicht.verlauf.some((e) => e.art === "pick" && e.playerId === profilId)),
+    playerId: profilId,
+    schluessel: mein?.darfPicken ? `zug-${ansicht?.stand}` : `warte-${mein?.kader ?? 0}`,
+    laden: aktionen.laufzeitFragen,
+  });
   const reiter: Array<[Ansicht, string]> = [
     ["live", mein?.status === "nachzug" && ansicht?.status === "nachzug" ? "Nachzug" : "Live"],
     ["tafel", "Pick-Tafel"],
@@ -410,14 +501,22 @@ export default function LigaDraftSeite({
   ];
 
   const stil = hoehe != null ? ({ ["--tmk-hoehe" as string]: `${hoehe}px` } as CSSProperties) : undefined;
+  /* START-ZIELE (22.12.): wonach gekauft wird, bleibt beim Draften sichtbar. */
+  const startZiel = mein ? startZielFuer(gameState, mein.teamId) : null;
+  const sponsorZiel = mein && startZiel ? sterneZielKachel(gameState, mein.teamId) : null;
   /* Die Zahlen des Drafts als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile. */
   const draftKacheln: SeitenKachel[] = ansicht
     ? [
-        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
-        { id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" },
+        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks + ansicht.anzeigeVersatz} ${ansicht.picks + ansicht.anzeigeVersatz === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
+        /* Die Zeile fasst fuenf Kacheln: mit dem Sponsorziel rutscht die Pick-Zahl in die Runden-Kachel. */
+        ...(sponsorZiel ? [] : [{ id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" }]),
         ...(mein
           ? [
               { id: "frei", ...draftGeldKachel(mein), testId: "draft-kachel-frei" },
+              ...(startZiel
+                ? [{ id: "ziel", label: "Vorstandsziel", gross: `Top ${startZiel.rang}`, klein: `${START_ZIEL_BEREICH_NAME[startZiel.bereich]} Top ${startZiel.bereichRang}`, titel: `Der Vorstand erwartet Gesamtrang ${startZiel.rang} oder besser und in ${START_ZIEL_BEREICH_NAME[startZiel.bereich]} einen Platz unter den besten ${startZiel.bereichRang}.`, testId: "draft-kachel-ziel" }]
+                : []),
+              ...(sponsorZiel ? [{ id: "sponsorziel", label: "Sponsorziel", ...sponsorZiel, testId: "draft-kachel-sponsorziel" }] : []),
               { id: "kader", label: "Mein Kader", gross: String(mein.kader), klein: `Pflicht ${ansicht.regeln.minKader}`, titel: "Spieler in deinem Kader, klein der Pflichtkader.", testId: "draft-kachel-kader" },
             ]
           : []),
@@ -503,7 +602,7 @@ export default function LigaDraftSeite({
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
-                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: {draftVertrag}, Gehalt wie angezeigt. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
+                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler{laufzeitWahl ? " und die Vertragslänge" : ""} — Draft-Vertrag: {draftVertrag}, {draftGehaltSpanneAktivFuer(gameState) ? "Gehalt innerhalb der gezeigten Spanne (genau nach dem Pick)" : "Gehalt wie angezeigt"}. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>
@@ -536,9 +635,11 @@ export default function LigaDraftSeite({
         <DraftProfil
           hostProps={hostProps}
           playerId={profilId}
-          draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
+          draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehaltSpanne ?? ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.gehaltSpanne ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
-          onPicken={(id, name) => pickMitPreisfrage(id, name)}
+          draftLaufzeit={profilVertrag.laufzeit}
+          draftLaufzeitFaktor={profilVertrag.faktor}
+          onPicken={(id, name) => pickMitPreisfrage(id, name, profilVertrag.laufzeit)}
           onWechsel={(id) => setProfilId(id)}
           onZu={() => setProfilId(null)}
         />
@@ -573,9 +674,9 @@ export default function LigaDraftSeite({
           busy={draft.busy}
           onZu={() => setPreisFrage(null)}
           onJa={() => {
-            const { playerId, name } = preisFrage;
+            const { playerId, name, laufzeit } = preisFrage;
             setPreisFrage(null);
-            void aktionen.pick(playerId, name);
+            void aktionen.pick(playerId, name, laufzeit);
           }}
         />
       ) : null}

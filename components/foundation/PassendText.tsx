@@ -22,7 +22,8 @@ export type PassendTextProps = {
 
 const SCHRITT = 0.04;
 
-function passeAn(el: HTMLElement, mindest: number): void {
+/** Auch für Stellen, die mehrere Namen gemeinsam verkleinern (beide gleich groß). */
+export function passeAn(el: HTMLElement, mindest: number): void {
   // Der Tooltip (`data-bc-tip`, ein ::after im Element) zählt beim Überfahren als Inhalt: ein Neuzeichnen in diesem Moment
   // hielt den Namen für gekappt und schrumpfte ihn (Fehler 22.12.). Für die Messung kurz wegnehmen.
   const tooltip = el.getAttribute("data-bc-tip");

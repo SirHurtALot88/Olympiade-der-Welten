@@ -95,6 +95,8 @@ export type TransfermarktFreeAgentItem = {
   mvs: number | null;
   mvsBasis?: number | null;
   salary: number | null;
+  /** Startdraft (Stempel `draftGehaltSpanne`): das Gehalt eines freien Spielers nur als Spanne; `salary` ist dann ihr unterer Rand. */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   marketValueSalaryRatio: number | null;
   bracket: number | null;
   salaryStatus: TransfermarktSalaryStatus;
@@ -217,6 +219,8 @@ export type TransfermarktFreeAgentItem = {
 };
 
 export type TransfermarktReadParams = {
+  /** Die Antwort geht an die Oberfläche: verdeckte Werte werden verdeckt (`draft-gehalt-anzeige.ts`). Rechnende Aufrufer setzen das nie. */
+  anzeige?: boolean;
   saveId?: string | null;
   seasonId?: string | null;
   teamId?: string | null;

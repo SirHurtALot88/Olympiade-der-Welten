@@ -1,5 +1,6 @@
 "use client";
 
+import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
 import { AbschlussKarteLaden } from "@/app/foundation/abschluss/AbschlussKarte";
 import { angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
 import { jahresplan } from "@/lib/contracts/vertragswert";
@@ -231,6 +232,16 @@ export function AngebotMachen({
   }, [vorstandGehaltOk, onVorstandScheitert]);
 
   if (!aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId) return null;
+  // WECHSELSPERRE (23.12.): gerade verlängert, kein Angebot möglich.
+  const frisch = frischVerlaengertGrund(gameState, data.playerId);
+  if (frisch && laufend?.status !== "angenommen") {
+    return (
+      <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot">
+        <h4>Angebot an {data.teamName ?? "das Team"}</h4>
+        <div className="is-minus" data-testid="spielerprofil-angebot-frisch-verlaengert">{frischVerlaengertText(frisch)}.</div>
+      </div>
+    );
+  }
   // UNVERKAEUFLICH: statt Regler, Vorschlag und Konkurrenz steht nur dieser Satz.
   if (istUnverkaeuflich(gameState, data.playerId)) {
     return (
@@ -295,7 +306,7 @@ export function AngebotMachen({
       const antwort = await weg.antworte(laufend.id, art);
       setMeldung(
         antwort.ok
-          ? { ok: true, text: art === "gegen_annehmen" ? "Einverstanden. Der Wechsel läuft im nächsten Transferfenster, das Geld ist reserviert." : "Angebot abgelehnt." }
+          ? { ok: true, text: art === "gegen_annehmen" ? "Einverstanden. Der Wechsel läuft im nächsten Transferfenster." : "Angebot abgelehnt." }
           : { ok: false, text: ANLEGEN_GRUND[antwort.reason ?? ""] ?? vormerkGrundText(antwort.reason) },
       );
     } finally {

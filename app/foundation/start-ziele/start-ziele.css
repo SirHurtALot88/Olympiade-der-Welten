@@ -1,0 +1,22 @@
+/* Start-Leiste (22.12.): Office-Stil, eigene Datei, weil sie in mehreren Ansichten steht. */
+.stz-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: 8px 16px; padding: 10px 16px; background: rgba(14,19,29,.92); border: 1px solid rgba(240,195,90,.45); border-left: 4px solid #f0c35a; border-radius: 6px; color: #f4e6c4; font-family: var(--schrift-zahl); }
+.stz-kette { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.stz-kette li { display: flex; align-items: center; gap: 7px; padding: 4px 12px 4px 6px; border: 1px solid rgba(244,230,196,.22); border-radius: 999px; font: 600 14px var(--schrift-zahl); letter-spacing: .06em; text-transform: uppercase; color: #9aa7ba; }
+.stz-kette li .nr { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: #222b3a; font-size: 12px; }
+.stz-kette li.fertig { color: #62d394; border-color: rgba(98,211,148,.45); }
+.stz-kette li.an { color: #10151f; background: #f0c35a; border-color: #f0c35a; }
+.stz-kette li.an .nr { background: #10151f; color: #f0c35a; }
+.stz-zeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; font-size: 17px; letter-spacing: .03em; }
+.stz-zeile b { font-weight: 700; }
+.stz-label { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #9aa7ba; }
+.stz-bereich.pow { color: var(--bereich-pow, #ff6b57); }
+.stz-bereich.spe { color: var(--bereich-spe, #62d394); }
+.stz-bereich.men { color: var(--bereich-men, #5aa9ff); }
+.stz-bereich.soc { color: var(--bereich-soc, #c78bff); }
+.stz-weiter { margin-left: auto; height: 36px; padding: 0 16px; border-radius: 5px; border: 1px solid #f0c35a; background: #f0c35a; color: #10151f; font: 700 14px var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.stz-weiter:hover { filter: brightness(1.12); }
+/* Steht die Leiste ueber dem Budget-Gespraech, gibt es die Hoehe der Leiste dort ab (kein Seitenscroll). */
+.stz-leiste + .bgs { --bg-h: max(600px, calc(var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))) - 110px)); }
+.stz-leiste ~ .seite-eigenscroll,
+.stz-leiste ~ .seite-eigenscroll .st-seite { height: max(600px, calc(var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))) - 84px)); }
+.stz-leiste ~ .scoutplan { height: max(560px, calc(var(--fb-seiten-h, calc(100dvh - 152px)) - 86px)); }

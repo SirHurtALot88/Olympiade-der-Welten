@@ -66,9 +66,9 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | eiskunstlauf | `00-02` Kufe/Programme, `40-06` art, `40-21` Bau (auch Bühne), `44-02` Kür/Sturz, `45-08` Eisfläche, `46-02` Duett-Bühne |
 | breaking | `40-01` Folterbank, `40-07` art, `43-01` Motor (Gauntlet, Tag-Team), `44-03` Cypher/Zweierpaar/Cypher-Bühne, `46-11` Iso-Kerker (Standard-Ansicht, Rückweg ?breaking=alt, nur Anzeige) |
 | wettessen | `40-08` art, `40-20` Mauer, `44-09` Schritt/Bühnenbild, `45-15` Teilnehmer/Menü/Zonen |
-| speed-schach | `00-02` Schachuhr, `40-09` art, `40-18` Uhr, `44-05` Schritt/Restpunkte/Mini-Brett-Pin, `45-11` Broadcast, `46-06` Bühnenbild |
+| speed-schach | `00-02` Schachuhr, `40-09` art, `40-18` Uhr, `44-05` Schritt/Restpunkte/Mini-Brett-Pin, `45-11` Broadcast, `46-06` Bühnenbild (alt, `?schachiso=0`), `46-13` Iso-Saal (Standardbild) |
 | i-spy | `11-02` Lupe, `40-02` Räume/Fundorte, `40-10` art, `42-01` Motor, `44-08` Schritt/Teilnehmerbild, `45-06` Escape-Room |
-| tennis | `11-02` Schläger, `40-11` art, `40-14` Aufschlag/Druck, `44-07` Schritt/Platz/Zeichnen, `45-10` Nahansicht, `45-11` Broadcast |
+| tennis | `11-02` Schläger, `40-11` art, `40-14` Aufschlag/Druck, `44-07` Schritt/Platz/Zeichnen, `45-10` Nahansicht, `45-11` Broadcast, `46-12` Iso-Platz (Standardbild, `?tennisiso=0` alt) |
 | fechten | `11-02` Degen, `40-12` art, `40-21` Fechten-Format (auch Bühne), `44-06` Schritt/Treffer-Treppe/Bühnenbild, `45-10` Nahansicht, `45-11` Broadcast |
 | spurt (Hatz, HYROX) | `11-02` Spikes, `61-03` HYROX-Halle, `61-05` Boden (auch Bahn), `62-02` art, `63-04` Säule/Stationsbestzeit/Stationsduell-Tafel/Spikes, `63-08` Hatz, `63-09` HYROX, `64-07` Hürden-Schritt/Joker/Fotofinish |
 | time-trial | `11-02` Weste, `61-06` Boden/Strecke/Gelände/Weste/Rampe/ZZ-Tafel/Geist, `62-03` art, `64-06` Schritt/Messpunkte/Zieleinlauf/Startfolge, `71-06` Fokus |

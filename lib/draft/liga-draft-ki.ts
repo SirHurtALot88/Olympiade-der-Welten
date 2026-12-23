@@ -22,12 +22,14 @@ import {
   buildOrganicDraftFrame,
   istKaderplanAktiv,
   kaderplanPlatzPreise,
-  toOrganicPlayerView,
+  eigenerSpielerView,
   type KaderplanOptEntscheidung,
 } from "@/lib/ai/organic-squad/draft-adapter";
 import { computeDisciplineNeeds } from "@/lib/ai/organic-squad/discipline-need";
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buildLeagueMarketBrackets, type LeagueMarketBrackets } from "@/lib/ai/market-pick-engine/market-brackets";
+import { neigeZumStartZiel } from "@/lib/draft/start-ziel-draft-neigung";
+import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import {
   applyOrganicBuyStep,
   createOrganicPlanStepState,
@@ -192,12 +194,17 @@ export function bewerteKiPick(input: {
   for (const playerId of draftPickIdsDesTeams(draft, teamId).playerIds) {
     const spieler = spielerById.get(playerId);
     if (!spieler || !kaderIds.has(playerId)) continue;
-    applyOrganicBuyStep(frame.planInput, schritt, toOrganicPlayerView(spieler, undefined, undefined, undefined, gameState));
+    applyOrganicBuyStep(frame.planInput, schritt, eigenerSpielerView(gameState, teamId, spieler));
   }
   // Die echte Kasse gilt (Ablöse = Marktwert beim Kauf; weicht sie ab, zählt das Konto, nicht die Rechnung).
   schritt.cash = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? schritt.cash;
 
-  const ergebnis = organicBuyStep(frame.planInput, schritt, { topN: Math.max(1, input.topN ?? 3) });
+  // START-ZIELE: mit Bereichsziel etwas mehr Kandidaten holen, leicht zum Ziel neigen, dann wieder auf die gewuenschte Zahl kuerzen.
+  const topN = Math.max(1, input.topN ?? 3);
+  const zielBereich = startZielFuer(gameState, teamId)?.bereich ?? null;
+  const roh = organicBuyStep(frame.planInput, schritt, { topN: zielBereich ? Math.max(8, topN) : topN });
+  const top = neigeZumStartZiel(roh.top, zielBereich).slice(0, topN);
+  const ergebnis = { ...roh, top, best: zielBereich && roh.best && top[0] ? top[0].player : roh.best };
   // Review S4: das Protokoll auch beim Kauf, denn scheitert der Kauf im Dienst (`kaufeMitNachruecken`), ist DAS der Ausstieg.
   // Die Notwege der bisherigen Picks dieses Teams (im Verlauf als `notweg:` gebucht) zaehlen ins Protokoll, damit es dieselbe Liste
   // fuehrt wie der Blocklauf und einen gemeldeten Fueller nicht doppelt zaehlt.

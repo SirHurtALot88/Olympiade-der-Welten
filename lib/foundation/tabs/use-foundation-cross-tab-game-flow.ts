@@ -319,6 +319,14 @@ export function useFoundationCrossTabGameFlow(input: {
       gameFlowActionStep.stepId.startsWith("playoff_") ||
       gameFlowActionStep.stepId === "scouting_facilities" ||
       gameFlowActionStep.stepId === "choose_sponsor" ||
+      // Saisonende und Vorbereitung (Seiten-Check 22.12.): ein Schritt, ein Name. Sonst hiess der Knopf auf Start nach einer
+      // Gebäude-Meldung aus dem Postfach und überall sonst „Saisonabrechnung“.
+      gameFlowActionStep.stepId === "review_previous_season" ||
+      gameFlowActionStep.stepId === "apply_rewards" ||
+      gameFlowActionStep.stepId === "player_development" ||
+      gameFlowActionStep.stepId === "set_training" ||
+      gameFlowActionStep.stepId === "prepare_season" ||
+      gameFlowActionStep.stepId === "start_matchday_1" ||
       gameFlowActionStep.stepId === "buy_players" ||
       gameFlowActionStep.stepId === "sell_players" ||
       gameFlowActionStep.stepId === "appoint_captain" ||

@@ -4,6 +4,7 @@
  * Gezeigt = gebucht: Anzeige und Buchung lesen `punkteAmbition` / `punkteRuecklage` / `punkteGehaltsrahmen` / `punkteInvestition`.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import {
   AMBITION_FOLGE,
   AMBITION_NAME,
@@ -70,7 +71,11 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
   const { charakter } = gespraechCharakter(gameState, teamId);
   const zielRang = vorstandZielRang(gameState, teamId);
   const w = normalisiereHebelWahl(wahl);
-  const mit = (p: Partial<BudgetWahl>) => standFuerWahl(gameState, teamId, { ...wahl, ...p });
+  // Nur Anzeige: im Startdraft zeigen die Stufen dieselben Toepfe wie die Kacheln (ohne den Sperrwert, s. draft-kassen-anzeige).
+  const mit = (p: Partial<BudgetWahl>) => {
+    const stand = standFuerWahl(gameState, teamId, { ...wahl, ...p });
+    return stand && anzeigeBudgetStand(gameState, stand);
+  };
   const sperrAlles = alles ? "Ersetzt durch den Sonderantrag" : null;
 
   const ambition: HebelZeile[] = AMBITION_SCHRITTE.map((schritt) => {
@@ -88,7 +93,7 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
       grossEinheit: "%" as const,
       zusage: p?.zusage ?? 0,
       bitte: p?.bitte ?? 0,
-      folge: `erreicht ${f2(f.ok)} · verfehlt ${f2(f.nein)}`,
+      folge: schritt === 0 ? "zählt nach Endplatz" : `dazu erreicht ${f2(f.ok)} · verfehlt ${f2(f.nein)}`,
       gewaehlt: !alles && w.schritt === schritt,
       vorschlag: schritt === 0,
       gesperrt:
@@ -155,7 +160,7 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
     return {
       schluessel: String(stufe),
       name: INVESTITION_NAME[stufe],
-      text: stufe === 0 ? "nichts gebunden" : `${Math.round(stufe * 100)} % fest für Ausbau`,
+      text: stufe === 0 ? "nichts gebunden" : `${Math.round((stand?.hebel?.anteil ?? stufe) * 100)} % fest für Ausbau`,
       gross: stufe === 0 ? 0 : stand?.hebel?.gebunden ?? 0,
       grossEinheit: "C" as const,
       zusage: pk,

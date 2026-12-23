@@ -204,6 +204,7 @@ Wörtlich (15.12.): bei der Staffel sind „einfach immer ALLE Teams der Liga be
 - **Woher „üblich“ kommt (22.12.):** aus den gebuchten Motor-PP dieses Spieltags (`kontext.tagesPp` → `tagesPpQuantile`, ab 16 Einsätzen). Vorher kam es aus der gezogenen Referenz, die bei mehreren Disziplinen nicht mehr zum Motor passte (Schnellschach 0,89 gebucht gegen 1,84 erwartet, 93 % darunter). Der laufende Impact wird dann auf dieselbe Skala gelegt (`impactImSpieltag`), am Ende steht wie immer der gebuchte Wert. Umgerechnet wird er über die Paare Rohwert → gebuchte PP aller Eingesetzten dieses Spieltags (`lib/resolve/pp-tages-kurve.ts`, ohne Spieler-IDs), deshalb springt er beim Abpfiff nicht. Aus der laufenden Zahl lässt sich das eigene Ende nicht ablesen: sie hängt nur am sichtbaren Stand und an der Erwartung.
 - **Ohne Buchung** (Testarena, Wiederholung mit heutigem Stand) gilt weiter die Referenz mit typischem Tagesfaktor (`typischerTagesFaktor`, `weicheKappe`).
 - **Prüfen:** `scripts/messe-erwartung-gegen-buchung.ts <saveId>` an einer Spielstand-Kopie (Impact gegen Erwartung je Disziplin).
+- **Je Einsatz gespeichert (22.12., Reiter „Leistung“):** das Auflösen schreibt mit derselben Funktion (`erwartungImSpieltag`) `erwartetePp` an die Einsatzzeile, dazu `wertTeile` (Eignung, Form, Formkarte, Kapitän, Verletzung, Rolle; `lib/resolve/einsatz-wert-teile.ts`). Reine Anzeige, nur laufende Saison (nicht im Saison-Schnappschuss); ältere Einsätze bleiben leer, nie nachschätzen. Das Modell dazu: `lib/foundation/spielerprofil-leistung-saison.ts`.
 - **Erklär-Satz** `erwartungsHinweis`: „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“, unter Scouting-Nebel nur die Stufe (nie der Rang). Tooltip auf Erw. und Eig, sichtbare Zeile unter der Spielerleistung.
 
 ## Versteckte Persönlichkeitswerte (Chris, 16.12.; Konzept `docs/design/persoenlichkeitswerte-16-12.md`, PR #2370)
@@ -270,3 +271,24 @@ Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, a
 - **Ein MVS überall:** OVR, Ränge und alle Formeln rechnen mit dem neuen MVS. Formeln, die einen Betrag brauchen (Training, Gehaltsgerade, KI-Zuschläge, Kapitäns-Führungswert), lesen ihn über `mvsBetrag`: derselbe Wert mal `MVS_BETRAG_FAKTOR` 0,49, also in der alten Höhe und neuen Reihenfolge. Neue Formeln, die den Betrag lesen, nehmen `mvsBetrag`.
 - **Feste Rang-Grenzen** (Verlängern Top 40/80, Verkaufsschutz Top 10) wachsen mit der Teamzahl (Bezug 32, `mvsRangGrenzeFuer`): bei 40 Klubs 50/100/13.
 - **Platz-Zähler** (für alle Spielstände, reine Anzeige): je Disziplin und Saison `siege`, `silber`, `bronze`, `top10`, `top25`, `top50` aus den Spieltagsplätzen (`player-discipline-laufbahn.ts`, im Saison-Schnappschuss). Die Stufen enthalten die besseren Plätze. Saisons von vor dem 22.12. kennen nur Siege, Podien und Top 10.
+
+**Moral nach eigener Leistung** (23.12.): Vergleich mit dem Liga-Median der Marktwert-Klasse statt fester PP-Zahlen, nur neue Spiele (`docs/regeln/moral-leistung.md`).
+
+**Verkaufsbewertung nach eigener Leistung** (23.12.): derselbe Vergleich für die KI, nur neue Spiele; die Sätze im Verkaufsfenster gelten für alle (`docs/regeln/ki-verkauf-leistung.md`).
+
+## Platz und Medaillen folgen der echten Leistung (22.12.)
+
+Fund beim Bau der Leistungsseite: in Arena-Disziplinen kam `rankInDiscipline` (daraus Medaillen, Top 10/25/50, Tages-MVP) aus der
+Wertung **vor** der Simulation, nicht aus dem, was in der Arena geholt und als PP gebucht wurde. PM-Entscheidung: Platz und Medaillen
+folgen der echten Leistung im Spiel.
+
+- **Reihenfolge:** gebuchte PP (Anteil plus Mutator, wie im Ledger), über das ganze Starterfeld beider Ligen. Jeder Platz wird genau
+  einmal vergeben (Zahl der Medaillen und Top-10-Plätze bleibt gleich). Gleichstand: ungerundeter Arena-Wert vor Tagesanker, dann
+  Wertung vor der Simulation, dann Spieler-Kennung. In der Schnellsimulation hängen die PP nur an der Wertung, die Reihenfolge ist dort dieselbe wie bisher.
+- **Stempel** `seasonState.platzLeistung` (`platzLeistungFuer`, `lib/resolve/platz-leistung.ts`), **nur neue Spiele**; gebuchte
+  Spieltage werden nicht umgerechnet. Rückweg `OLY_PLATZ_LEISTUNG=alt`. Manager-Modus unverändert.
+- **Wer den Platz liest:** Spielerprofil (Medaillen, Top 10/25/50, Laufbahn, Karriere), Saison-Schnappschuss, Liga-Leaders,
+  Saison-Awards, Rekordbuch und Ruhmeshalle, Most Improved, Training (Leistungssignal) und Prognose, Vorstands- und Sponsorziele,
+  Beliebtheit, Werbeform, KI-Verkaufsvorschau, Transfer-Bilanz, Postfach und „Nach dem Spieltag“ (MVP).
+- PP, Teampunkte und Geld je Saisonplatz ändern sich nicht. Ziele je Team („ein Spieler unter den besten 20“) können bei anderen
+  Teams erfüllt sein als vorher.

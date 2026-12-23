@@ -14,6 +14,8 @@ const gemerkt = new WeakMap<SpielerSicht, SichtWert>();
 
 /** Ø der Eignungen aller Disziplinen, die die Sicht kennt; ohne einen Wert `?`. */
 export function ovrAusSicht(sicht: SpielerSicht): SichtWert {
+  // Unter den Scouting-Spannen kommt OVR als eigene Spanne; aus den Spannen-Mitten gemittelt verriete er den wahren Wert fast genau.
+  if (sicht.ovr) return sicht.ovr;
   const alt = gemerkt.get(sicht);
   if (alt) return alt;
   let summe = 0;

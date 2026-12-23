@@ -228,7 +228,7 @@ export function computeTransferWindowNet(gameState: GameState, teamId: string, s
         ? entry.fee
         : 0;
     if (entry.transferType === "sell" && entry.fromTeamId === teamId) {
-      sells += value;
+      sells += value + (entry.vorabBezahlt ?? 0);
     } else if (entry.transferType === "buy" && entry.toTeamId === teamId) {
       buys += value;
     }

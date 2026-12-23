@@ -40,7 +40,7 @@ import { StartKopf } from "./start/StartKopf";
 import { StartLeistung } from "./start/StartLeistung";
 import { StartRolle } from "./start/StartRolle";
 import { StartSaeulen } from "./start/StartSaeulen";
-import { useStartFelder, type ProfilSkala } from "./start/start-felder";
+import { useStartFelder } from "./start/start-felder";
 import "./start/start.css";
 import { AchsenSpanne, AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, attributFarbWert, SpanneKaestchen } from "./stufen-anzeige";
 
@@ -154,7 +154,7 @@ export function MoralKarte({ data, modell }: { data: PlayerDetailDrawerData; mod
           )}
         </>
       ) : (
-        <div className="spr-leer">Noch keine Moral erfasst.</div>
+        <div className="spr-leer">{modell.moralVerdeckt ? "? · Die Moral kennt nur sein Klub." : "Noch keine Moral erfasst."}</div>
       )}
     </section>
   );
@@ -235,17 +235,17 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
         <>
           {modell.spannen?.staerke ? (
             <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
-              Stärke <SpanneKaestchen spanne={modell.spannen.staerke} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" />
+              Stärke <SpanneKaestchen spanne={modell.spannen.staerke} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} />
               {modell.spannen.potenzial ? (
                 <>
-                  {" · "}Potenzial <SpanneKaestchen spanne={modell.spannen.potenzial} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" />
+                  {" · "}Potenzial <SpanneKaestchen spanne={modell.spannen.potenzial} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} />
                 </>
               ) : null}
             </small>
           ) : null}
           {gesamt != null && !modell.spannen ? (
             <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
-              Stärke <WertKaestchen wert={gesamt} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" text={zahl(gesamt, 1)} tip="Mittel der zwölf Attribute, am Feld aller Spieler gemessen" />
+              Stärke <WertKaestchen wert={gesamt} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} text={zahl(gesamt, 1)} tip="Mittel der zwölf Attribute, an den besten sechs je Kader der Liga gemessen" />
               {potenzial != null ? (
                 <>
                   {" · "}Potenzial bis <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
@@ -403,7 +403,6 @@ function RangReihe({ zeilen, rang, modell, disziplinId, wert }: { zeilen: RangZe
 export function TabUeberblick({
   data,
   modell,
-  skala,
   gegnerId = null,
   onTab,
   onOpenDisziplin,
@@ -411,13 +410,12 @@ export function TabUeberblick({
 }: {
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
-  skala: ProfilSkala;
   gegnerId?: string | null;
   onTab: (tab: "performance" | "contract" | "development" | "career") => void;
   onOpenDisziplin: (id: string) => void;
   onDepthChart?: () => void;
 }) {
-  const felder = useStartFelder(modell, skala);
+  const felder = useStartFelder(modell);
   const entwicklung = useMemo(
     () => (modell.gameState && !modell.nebel ? baueEntwicklungStart(modell.gameState, data.playerId) : null),
     [modell.gameState, modell.nebel, data.playerId],
@@ -456,7 +454,14 @@ export function TabUeberblick({
             <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>
-          <StartLeistung modell={modell} felder={felder} leistung={data.ausland ? null : leistung} leer={leerText(data)} onTab={onTab} />
+          <StartLeistung
+            modell={modell}
+            felder={felder}
+            leistung={data.ausland ? null : leistung}
+            leer={leerText(data)}
+            disziplinWert={(id) => data.disciplineValues.find((zeile) => zeile.id === id)?.value}
+            onTab={onTab}
+          />
           <StartKarriere modell={modell} karriere={karriere} ohneLigaDaten={Boolean(data.ausland)} onTab={onTab} />
         </div>
       </div>

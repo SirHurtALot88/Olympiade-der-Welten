@@ -12,12 +12,16 @@ Katalog und Mockup: `docs/design/ereignis-katalog-21-12.md`, `public/mockups/ere
 ## Regeln
 
 - **Nur neue Spiele**, Rückweg `OLY_EREIGNISSE=alt`. Abfrage nur `ereignisseAktivFuer(gameState)`.
-- **Wertung und Spielerwerte bleiben unberührt.** Erlaubte Hebel: Kasse, Moral, Vorstandsvertrauen, Fans, Vormerken, Zusage.
+- **Wertung und Spielerwerte bleiben unberührt.** Erlaubte Hebel: Kasse, Moral, Vorstandsvertrauen, Fans, Vormerken, Zusage, Beziehung, Merkliste.
 - **Gezeigt = gebucht:** Was an einer Antwort steht, passiert genau so. Texte versprechen nichts, was keine Mechanik einlöst; Zahlen kommen aus dem Spielstand.
 - **Geld wird genau einmal gebucht** und steht im Ereignisbuch; Kontoauszug und GuV lesen es von dort.
 - **Takt:** je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief, höchstens ein neuer je Spieltag und zwei offene. Frist zwei Spieltage, dann gilt die Standardantwort.
 - **Börsen-Briefe** (W01, W02) kommen nur zum Saisonstart mit dem echten Weltfaktor. Ein Einbruch mitten in der Saison (W05) bleibt gesperrt.
-- **Welt-Briefe** sind Pflicht: keine Frist, „Weiter“ ist gesperrt, „Alle gelesen“ lässt sie aus. KI-Teams und delegierte Bereiche (`ereignisse`) antworten sofort und halten niemanden auf.
+- **Grundsatz (22.12.):** Nichts tun ist nie die beste Antwort, und keine Antwort hat nur Vorteile.
+- **Welt-Briefe** sind Pflicht (Chris, alle ohne Ausnahme; ohne Wahl genügt „Gelesen“): keine Frist, „Weiter“ ist gesperrt, „Alle gelesen“ lässt sie aus. KI-Teams und delegierte Bereiche (`ereignisse`) antworten sofort und halten niemanden auf.
+- **Ein Welt-Brief je Spieltag** (`lib/ereignisse/takt-liga-welt.ts`): alle fälligen Meldungen stehen zusammen, mit höchstens einer Entscheidung. Höchstens drei je Saison (Start, nach der Mitte, ein Anlass), keine Meldung zweimal.
+- **Liga-Lagen:** je Halbserie genau eine, für alle Klubs dieselbe, je Saison jede höchstens einmal.
+- **Nachträge** (zweite Rate, Rückfluss aus dem Liga-Topf, Ausgang eines Duells) sind eigene Berichte und zählen nicht als Brief (`nachtrag`).
 - **Gewöhnung statt Deckel:** dieselbe Geste wirkt beim zweiten Mal halb, ab dem dritten Mal ein Viertel.
 
 ## Charakter und Wichtigkeit
@@ -49,8 +53,66 @@ S03 „Einsätze zusagen“: Moral +5 sofort, gehalten +3, gebrochen −8 / −1
 
 Zum Vergleich L18: „Stand bezahlen“ bringt Fans +3 % für 0,5 C, „Absagen“ Fans −2 %. Zwei Stars bringen also bis zu +5 %, kosten bei zwei Unwilligen aber zusammen 24 Moral.
 
+## Spieler-Ereignisse (S-Teil, 22.12.)
+
+Vorlagen in `lib/ereignisse/katalog-spieler.ts` mit eigenen Charakter-Tabellen (Moral je Haltung und Wichtigkeit, wie oben), Takt, KI und Zusagen in `takt-spieler.ts`, Lesehelfer für alle Kataloge in `helfer.ts`.
+
+- **Gleiche Zahl Briefe:** Der Spieler-Platz je Halbserie bleibt. Seltene Anlässe (Abschied, Strafe, alter Klub) gehen vor, der Rest mischt je Team.
+- **KI** wählt bei den neuen Spieler-Briefen nach Harmonie, Popularität und Finanzen ihres Sportchefs, gibt nur ab 15 C Kassenpolster Geld aus und verspricht nie etwas. Delegierte Manager nie mit Geld.
+- **Zusage mit Disziplin** (Wunschdisziplin) zählt nur Einsätze darin; kommt sie in der Frist nicht dran, entfällt die Zusage. **Zusage gegen den alten Klub** gilt genau für diesen Spieltag, der Brief hat dafür nur einen Spieltag Frist.
+- **Versprechen „bleibt“** (Treueschwur): abgerechnet am ersten Spieltag der neuen Saison, als eigener Bericht im Postfach.
+- **Transferliste statt „zum Verkauf merken“** (22.12.): die Antwort setzt wirklich auf die Liste (nur wenn sie im Spielstand gilt). Die Stimmung steht im Brief, die Liste bucht keine zweite Reaktion. Die KI listet nur nach ihrer eigenen Regel.
+- **Einsatz-Zusagen:** wer im Fenster verletzt oder gesperrt ist, hat das Wort nicht gebrochen (Zusage entfällt).
+- **Kapitänswechsel:** Der Preis steht als rote Folge im Brief (`art: "regel"`, nur Anzeige); gebucht wird er von der Kapitänsregel.
+- **Nichts tun ist nie die beste Antwort** (22.12.): auch die passive Antwort kostet etwas.
+- **Zweiter Teil** (`katalog-spieler-b.ts`): S04, S08, S10, S12, S15, S18 bis S21, S27 bis S31, S33. „Klar über Erwartung“ heißt: die letzten drei Einsätze liegen mindestens 15 % über dem Grundwert. Berichte (S08, S10, S30, S33) teilen sich den Spieler-Platz mit den Briefen.
+- **Zusage „Schonen“** (S20) ist gehalten, wenn der Spieler NICHT aufgestellt war; **„Ins kalte Wasser“** bucht die Moral nach dem Ausgang der Disziplin. **Vorschuss** (S15) fließt in fünf Raten je Spieltag zurück, der Rest zum Saisonwechsel.
+- Nicht gebaut: S13 (ein Beiname hat keinen Ort im Spiel), S24 (Leiden-System fehlt).
+- Katalogpunkte ohne Mechanik entfallen: keine Liga-Akte, kein Gehaltsabzug beim Spieler, keine Forderung „+5 % später“.
+
+## Liga-Lagen und Welt-Meldungen
+
+Vorlagen in `lib/ereignisse/katalog-liga-welt.ts`.
+
+| Nr. | Worum es geht | Antworten und Folgen |
+|---|---|---|
+| L08 | Ein Wunderkind (höchstens 19, ohne Vertrag bei uns) macht die Runde. In etwa jedem dritten Fall ist nichts dran, der Brief sieht gleich aus. | Merken (Merkliste) oder ignorieren |
+| L11 | Bücherprüfung, höchstens jede zweite Saison | 1 C sofort, zweimal 0,55 C oder Einspruch (0,3 C Gebühr, 0,5 C, Vertrauen −0,1). Alles geht auf den Cent zu gleichen Teilen an alle zurück, sobald alle geantwortet haben. Zahlen ist Pflicht, auch bei leerer Kasse. |
+| L13 | Hitzewelle, nur erste Halbserie und nur mit Fans | Freigetränke (0,3 C an die Stadt, Fans +2 %) oder nichts (Fans −2 %) |
+| L19 | Kampfansage des nächsten Gegners, Frist ein Spieltag | Zurücksticheln (Moral +2, Fans +1 %; danach weniger Punkte: Moral −3, Fans −1 %), auf dem Platz antworten (mehr Punkte am Spieltag: Moral +4, Fans +2 %; weniger: Moral −2) oder schweigen (Moral −1) |
+| W03 | Der Ausblick wechselt die Seite (Weltfaktor ab der übernächsten Saison), Saisonstart. Der Text nennt Prozent Einnahmen gegenüber heute, keinen Faktor. | nur Nachricht |
+| W08 | Meister der Auslandsligen, Saisonstart | nur Nachricht |
+| W09 | Ein Auslandsklub braucht Geld. Auswahl und Anzeige der drei Spieler nur mit dem, was der Klub sieht (Marktwert, fremd als Spanne). | „Gelesen“ genügt, „Alle drei merken“ ist freiwillig |
+| W12 | Eine Größe im Ausland hört nach der Saison auf, nach der Mitte | nur Nachricht |
+
+Weitere Welt-Meldungen und die Besten der Halbserie in `lib/ereignisse/katalog-welt-zwei.ts`, alle ohne Wahl.
+
+| Nr. | Worum es geht | Wann und Folgen |
+|---|---|---|
+| L03, L24 | Ein Bericht je Halbserie: die besten sechs nach PP, Spieler der Halbserie, wer am meisten geholfen hat | nach dem letzten Spieltag der Halbserie, Moral +3 für die eigenen Geehrten |
+| W07 | Einer der 60 wertvollsten Spieler wechselt zwischen unserer Liga und dem Ausland | bei Anlass |
+| W10 | Heimkehr aus dem Ausland, nur beim Klub mit Freunden des Heimkehrers | Moral +2 für die Freunde |
+| W11 | Auffällig viele Talente unter den Wiedergeburten, nur Gebiet, nie Namen oder Zahlen | Saisonstart |
+| W13 | Nach einem Boom (Faktor ab 1,05) hat ein Gebiet viel mehr Kasse als die anderen; ersetzt W04 | Start oder Mitte |
+| W14 | Ein Auslandsstar fehlt drei Spieltage oder länger | bei Anlass |
+| W15 | Ein früherer Spieler ist im Ausland Meister geworden | Saisonstart |
+| W16 | Die reichsten Klubs der Welt (nur Ränge und Namen) | Saisonstart ab Saison 2 |
+
+W17, W19 und W20 sind nicht gebaut (keine Daten). L12, L18, W01, W02 und W04 stehen in `katalog.ts`.
+
+## Team-Ereignisse (`katalog-team.ts`, `takt-team.ts`)
+
+Gebaut: T01, T02, T03, T05 bis T12, T15, T17 bis T20, T22, T23, T25 bis T30 (zweiter Teil in `katalog-team2.ts`, Abweichungen vom Katalog im Dateikopf). Nicht gebaut: T24 (hängt an S01) und die gelben T04, T13, T14, T16, T21, T31. Die Zahl der Briefe bleibt gleich, nur die Auswahl wird breiter. T11, T20 und T30 sind Berichte und ersetzen nur die ruhige Woche.
+
+- **Vorrang:** dringende Anlässe (Kapitän fällt aus, Liebling verkauft, Vorstand, Kapitän in der Kritik, Stimmung im Keller) gehen vor, der Rest wechselt je Klub. „Eine ruhige Woche“ wartet bis zu zwei Spieltage auf einen echten Anlass.
+- **Versprechen ohne Einsätze** (`wette`): Rang bis Spieltag 15 (gehalten Vertrauen +0,2, gebrochen −0,5) oder ein Neuzugang bis Spieltag X (gebrochen Fans −4 %).
+- **KI:** wählt nach dem Charakter ihres Sportchefs (`gmGewichte`), zahlt erst ab 20 C Kasse. Delegierte Manager nie mit Geld, Versprechen oder Kapitänswechsel.
+- **Ohne Antwort ist nie die beste Wahl** (22.12., Test in `tests/ereignisse-team.test.ts`): die Standardantwort hat immer eine bessere Antwort ohne Geld neben sich.
+- **Ersatz versprochen (T18):** zählt nur ein Neuzugang, dessen „Stärke heute“ höchstens 5 Punkte unter dem Verkauften liegt.
+- **Kapitänswechsel** aus einem Brief ist der echte Wechsel mit seinem Moralpreis, höchstens einer je Saison.
+
 ## Wo was liegt
 
-`lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.
+`lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch, Lesehelfer in `helfer.ts`), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.
 
 Neues Ereignis: eine Vorlage in `lib/ereignisse/katalog.ts`, dann in `takt.ts` in den Platz eintragen.

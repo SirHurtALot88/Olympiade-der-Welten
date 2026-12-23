@@ -2,7 +2,11 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
+import { VERMITTLER_GEBUEHR } from "@/lib/market/verkaufs-chance";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
+import { listenRahmen, verkaufsChancen } from "@/lib/schatten/auslands-angebote";
 import { legeVermittlerAngebote, vermittlerAngebotStand, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
 import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerAuftraegeFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -31,6 +35,17 @@ type Body = {
   confirmToken?: string | null;
   expectedConfirmToken?: string | null;
 };
+
+function verkaufsWegeAnzeige(stand: GameState, teamId: string, activePlayerId: string) {
+  if (!verkaufsWegeAktivFuer(stand)) return null;
+  const platz = stand.rosters.find((r) => r.id === activePlayerId && r.teamId === teamId);
+  const spieler = stand.players.find((p) => p.id === platz?.playerId);
+  if (!platz || !spieler) return null;
+  const chance = verkaufsChancen(stand, [spieler.id]).get(spieler.id);
+  const rahmen = chance ? listenRahmen(stand, platz, spieler, chance.gefragt) : null;
+  if (!chance || !rahmen) return null;
+  return { chanceVermittler: chance.vermittler, chanceListe: chance.liste, listeMin: rahmen.min, listeMax: rahmen.max, gebuehrAnteil: VERMITTLER_GEBUEHR };
+}
 
 export async function POST(request: Request) {
   try {
@@ -64,6 +79,8 @@ export async function POST(request: Request) {
         imPostfach: vermittlerAngebotStand(stand, z.teamId, z.playerId),
       })),
       angebot: activePlayerId ? vermittlerAngebotFuer(stand, activePlayerId) : null,
+      // VERKAUFSWEGE: beide Wege mit Chance bis zum naechsten Fenster und Betrag, aus derselben Kaeufersuche wie die Buchung.
+      wege: activePlayerId ? verkaufsWegeAnzeige(stand, teamId, activePlayerId) : null,
     });
 
     if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });

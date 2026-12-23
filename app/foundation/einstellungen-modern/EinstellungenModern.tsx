@@ -470,7 +470,8 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           Einstellungen › {activeSaveName} · {formatScenarioTypeLabel(activeSaveSummary?.scenarioMeta?.scenarioType ?? gs.scenarioMeta?.scenarioType)}
         </span>
         <nav className="ein-reiter" role="tablist" aria-label="Bereich">
-          {REITER.map((r) => (
+          {/* Team-Profil ist ein Entwickler-Werkzeug: ohne Knopf, nur ueber die Adresse (`ansicht=profil`). */}
+          {REITER.filter((r) => r.id !== "profil" || reiter === "profil").map((r) => (
             <button key={r.id} type="button" role="tab" aria-selected={reiter === r.id} className={reiter === r.id ? "is-an" : undefined} onClick={() => setReiter(r.id)} data-testid={`einstellungen-reiter-${r.id}`}>
               {r.label}
             </button>

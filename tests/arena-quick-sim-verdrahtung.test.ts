@@ -41,13 +41,18 @@ describe("Quick-Sim-Verdrahtung", () => {
     expect(route).toContain('arenaModus: body.options?.arenaQuickSim === true ? "quick-sim" : "hintergrund"');
   });
 
-  it("nur der Modus quick-sim nimmt den Node-Runner; der Vorlauf-Default bleibt Chromium", () => {
+  // 23.12.: Der Hintergrund-Vorlauf des HTTP-Pfads rechnet seit Chris' „nach den Disziplinen dauert es ewig“ ebenfalls zuerst mit Node
+  // (Chromium nur noch als Rueckfall bzw. per OLY_ARENA_VORLAUF_RUNNER=chromium). Gleiche Wertung: tests/arena-node-runner-paritaet.test.ts.
+  it("Quick-Sim und Hintergrund-Vorlauf nehmen den Node-Runner, injizierte Runner behalten ihren Weg", () => {
     const autoRun = ohneKommentare(lies("lib/season/matchday-auto-run-service.ts"));
     expect(autoRun).toMatch(/arenaModus === "quick-sim"\)\s*\{\s*const quickSim = await beschleunigeArenaVorlaufPerQuickSim\(/);
     const vorlauf = ohneKommentare(lies("lib/battle/arena-vorlauf-service.ts"));
-    // Genau zwei Vorkommen: der Import und die eine Verwendung im Quick-Sim-Rumpf.
-    expect(vorlauf.match(/runArenaFixturesNode\b/g)?.length).toBe(2);
     const quickSimRumpf = vorlauf.slice(vorlauf.indexOf("export async function beschleunigeArenaVorlaufPerQuickSim"));
     expect(quickSimRumpf).toContain("options.runArenaFixturesNodeImpl ?? runArenaFixturesNode");
+    const kickoffRumpf = vorlauf.slice(vorlauf.indexOf("export function kickoffArenaVorlauf"), vorlauf.indexOf("export async function stelleArenaVorlaufSicher"));
+    expect(kickoffRumpf).toContain("nodeZuerst:");
+    expect(kickoffRumpf).toContain("!options.runArenaFixturesImpl");
+    const inlineRumpf = vorlauf.slice(vorlauf.indexOf("export async function stelleArenaVorlaufSicher"), vorlauf.indexOf("export async function beschleunigeArenaVorlaufPerQuickSim"));
+    expect(inlineRumpf).not.toContain("nodeZuerst");
   });
 });

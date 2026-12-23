@@ -13,6 +13,7 @@ import type { GameState, ScoutWissenStand } from "@/lib/data/olyDataTypes";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { aufdeckAnzahl, aufdeckReihenfolge } from "@/lib/scouting/scout-spanne";
 import {
   SCOUT_DUELL_PROZENT,
@@ -235,9 +236,9 @@ export function oeffneScoutMappe(gameState: GameState, teamId: string, tag: numb
     const sichtbar = aufdeckAnzahl(vorher);
     const jetzt = aufdeckAnzahl(prozent);
     if (jetzt > folge.length && (folge.length > 0 || (zuerst?.length ?? 0) > 0)) {
-      const behalten = aufdeckReihenfolge(playerId, teamId, folgeZuAttributen(folge)).slice(0, Math.max(sichtbar, folge.length));
+      const behalten = aufdeckReihenfolge(playerId, mitSpannenSaat(gameState, teamId), folgeZuAttributen(folge)).slice(0, Math.max(sichtbar, folge.length));
       const bevorzugt = (zuerst ?? []).filter((a) => !behalten.includes(a));
-      folge = attributeZuFolge(aufdeckReihenfolge(playerId, teamId, [...behalten, ...bevorzugt]).slice(0, jetzt));
+      folge = attributeZuFolge(aufdeckReihenfolge(playerId, mitSpannenSaat(gameState, teamId), [...behalten, ...bevorzugt]).slice(0, jetzt));
     }
     eintraege.set(playerId, { prozent, tag, folge });
     return kosten;

@@ -1,5 +1,6 @@
 "use client";
 
+import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useMemo, useState } from "react";
 
@@ -92,6 +93,8 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   });
   const vermittler = vermittlung.daten;
   const vermittlerAuftrag = (vermittler?.auftraege ?? []).find((z) => z.activePlayerId === activePlayerId) ?? null;
+  // WECHSELSPERRE (23.12.): gerade verlängert heißt kein Verkauf; nur die Auflösung (kein Käufer, kein Erlös) bleibt.
+  const frisch = preview?.aufloesung ? null : frischVerlaengertGrund(gameState, subject.playerId);
   const wechselZeit = !mitVermittler || isTransferSellPhaseOpen(gameState) ? null : VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)];
 
   // Rohe API-Kennungen (`phase_blocked:…`) gehören nie ins Fenster: dieselbe Übersetzung wie früher auf der Verkaufsseite.
@@ -115,7 +118,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const vormerkModus = Boolean(props.onVormerken) && !props.readOnly && transferImmerAktiv(gameState) && !isTransferSellPhaseOpen(gameState);
   const vormerkFenster = VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)];
   const vorgemerkt = (gameState.seasonState.verkaufVormerkungen ?? []).some((v) => v.teamId === teamId && v.activePlayerId === subject.activePlayerId);
-  const sperrText = vormerkModus || mitVermittler
+  const sperrText = vormerkModus || mitVermittler || frisch
     ? null
     : props.readOnly
     ? "Dieses Team ist nur zum Ansehen freigegeben."
@@ -126,7 +129,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
       <div className="schleier" role="dialog" aria-modal="true" aria-label="Verkaufsfenster" data-testid="tm-verkaufs-tisch">
         <div className="dlg kurz">
           <div className="dk">
-            <em>{preview?.aufloesung ? (vormerkModus ? "Auflösung zusagen" : "Auflösung") : vormerkModus && !mitVermittler ? "Verkauf zusagen" : "Verkauf"}</em>
+            <em>{frisch ? "Verkauf gesperrt" : preview?.aufloesung ? (vormerkModus ? "Auflösung zusagen" : "Auflösung") : vormerkModus && !mitVermittler ? "Verkauf zusagen" : "Verkauf"}</em>
             <h2>{subject.playerName}</h2>
             <span className="sp" />
             {mitVermittler ? null : (
@@ -145,7 +148,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
             {/* Verkauf jetzt */}
             <div>
               <div className="dsp">
-                <h4>{mitVermittler ? "Verkaufen" : vormerkModus ? `Verkauf ${vormerkFenster}` : "Verkauf jetzt"}</h4>
+                <h4>{mitVermittler ? "Verkaufen" : vormerkModus && !frisch ? `Verkauf ${vormerkFenster}` : "Verkauf jetzt"}</h4>
                 {props.busy && !preview ? <div className="hin">Vorschau lädt …</div> : null}
                 {!preview && !props.busy && props.error ? (
                   <div className="hin w" data-testid="tm-verkauf-fehler">
@@ -153,7 +156,9 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     {props.onNeuLaden ? <> <button type="button" className="knopf klein" onClick={props.onNeuLaden}>Erneut laden</button></> : null}
                   </div>
                 ) : null}
-                {preview && mitVermittler ? (
+                {frisch ? (
+                  <div className="hin w" data-testid="tm-verkauf-frisch-verlaengert"><b>{frischVerlaengertText(frisch)}.</b> Bis dahin bleibt {subject.playerName} im Kader: kein Verkauf, keine Transferliste, keine Angebote.</div>
+                ) : preview && mitVermittler ? (
                   <>
                     <VerkaufsWege
                       name={subject.playerName}
@@ -166,6 +171,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                       vermittler={vermittler ? {
                         regelAktiv: Boolean(vermittler.regelAktiv),
                         angebot: vermittler.angebot ?? null,
+                        wege: vermittler.wege ?? null,
                         auftrag: vermittlerAuftrag,
                         anzahl: (vermittler.auftraege ?? []).length,
                         max: vermittler.max ?? 3,
@@ -197,9 +203,9 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   </>
                 ) : null}
                 {/* Board-Bilanz „Verkaufen X · Halten Y“: dieselbe Quelle wie die Einschätzung (`boardBilanzZahlen`), reine Information. */}
-                <BoardBilanzZeile coaching={coaching} gender={gameState.players.find((p) => p.id === subject.playerId)?.gender} ohneSofortPreis={mitVermittler} />
+                {frisch ? null : <BoardBilanzZeile coaching={coaching} gender={gameState.players.find((p) => p.id === subject.playerId)?.gender} ohneSofortPreis={mitVermittler} />}
                 {/* Die Hinweise erklaeren den Sofortverkaufspreis; mit Spielervermittler gibt es den nicht mehr. */}
-                {mitVermittler ? null : hinweise.map((h) => (<div key={h} className="hin a">{h}</div>))}
+                {mitVermittler || frisch ? null : hinweise.map((h) => (<div key={h} className="hin a">{h}</div>))}
                 {/* Nur wenn eine Bestaetigung noetig ist; sonst steht die Meinung des Vorstands oben in einem Satz. */}
                 {coaching && !props.readOnly && ackNoetig && (!mitVermittler || Boolean(preview?.aufloesung && !aufloesung)) ? (
                   <div className="hin a" data-testid="tm-verkauf-board">
@@ -210,7 +216,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     </label>
                   </div>
                 ) : null}
-                {vormerkModus && (!mitVermittler || vorgemerkt || preview?.aufloesung) ? (
+                {vormerkModus && !frisch && (!mitVermittler || vorgemerkt || preview?.aufloesung) ? (
                   <div className="hin a" data-testid="tm-verkauf-vormerk-hinweis">
                     <b>{vorgemerkt ? `Zugesagt: ${preview?.aufloesung ? "Auflösung" : "Verkauf"} ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
                     {preview?.aufloesung
@@ -229,7 +235,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                       Vertrag auflösen
                     </button>
                   ) : null}
-                  {vormerkModus && (!mitVermittler || (vorgemerkt && !vermittlerAuftrag) || (preview?.aufloesung && !aufloesung)) ? (
+                  {frisch ? null : vormerkModus && (!mitVermittler || (vorgemerkt && !vermittlerAuftrag) || (preview?.aufloesung && !aufloesung)) ? (
                     <button
                       type="button"
                       className="knopf haupt"
@@ -252,7 +258,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
             {/* Was der Verkauf bedeutet */}
             <div>
               <div className="dsp">
-                <h4>Was der Verkauf bedeutet</h4>
+                <h4>{frisch ? "Was ein Verkauf später bedeutet" : "Was der Verkauf bedeutet"}</h4>
                 <div className="fw" data-testid="tm-verkauf-bedeutung">
                   {mitVermittler ? null : (<>
                   <div className="z"><span>Ablöse</span><b className="t plus">+{betragC(preis).replace("−", "")}</b></div>

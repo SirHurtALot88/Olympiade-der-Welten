@@ -1,4 +1,8 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
+import { gemerkt } from "@/lib/foundation/rechen-merker";
+import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
+import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
+import { investitionAnteilWirksam } from "@/lib/finance/vorstand-budgetfreigabe";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { ereignisVertrauenPunkte } from "@/lib/ereignisse/buch";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
@@ -224,6 +228,8 @@ function getAxisRows(rowsByTeamId: Map<string, TeamManagementSnapshotRow>, axis:
     .sort((left, right) => right.value - left.value);
 }
 
+export const START_BEREICH_ZIEL_SOURCE = "start_ziel_bereich";
+
 function getAxisRank(input: {
   teamId: string;
   rowsByTeamId: Map<string, TeamManagementSnapshotRow>;
@@ -323,6 +329,39 @@ function getSalaryRatio(row: TeamManagementSnapshotRow): number | null {
   return salaryTotal / Math.max(1, cash + salaryTotal);
 }
 
+/** Ligavergleich der Gehaltsquote. Eine Rechnung für die Buchung und für den Rang, den der Server dem Browser mitgibt. */
+function gehaltsquoteStand(input: { gameState?: GameState | null; teamId: string; rowsByTeamId: Map<string, TeamManagementSnapshotRow> }) {
+  return buildLeagueMetricStanding({
+    teamId: input.teamId,
+    values: [...resolveLeagueScopedRows(input).values()].map((row) => ({ teamId: row.teamId, value: getSalaryRatio(row) })),
+    direction: "lower_is_better",
+  });
+}
+
+/** Ligavergleich der Kasse (Cashpuffer-Ziel). */
+function cashPufferStand(input: { gameState?: GameState | null; teamId: string; rowsByTeamId: Map<string, TeamManagementSnapshotRow> }) {
+  return buildLeagueMetricStanding({
+    teamId: input.teamId,
+    values: [...resolveLeagueScopedRows(input).values()].map((row) => ({ teamId: row.teamId, value: row.cash ?? null })),
+    direction: "higher_is_better",
+  });
+}
+
+/**
+ * NEBEL-KASSE: Der Browser bekommt fremde Kassen nur als Stufe und kann die Ligaränge, die an ihnen hängen, nicht richtig rechnen
+ * (am 22.12. „Rang 11, gefährdet“ statt 9 und auf Kurs). Der Server rechnet sie hier auf den exakten Kassen und gibt nur den Rang
+ * des eigenen Teams mit (`gameState.nebelKasse.raenge`), nie einen fremden Wert.
+ */
+export function exakteKassenZielRaenge(gameState: GameState, teamIds: string[]): Record<string, { gehaltsquote: number | null; cashPuffer: number | null }> {
+  const rowsByTeamId = new Map(buildTeamSeasonOverviewRows({ gameState }).map((row) => [row.teamId, row] as const));
+  return Object.fromEntries(
+    teamIds.map((teamId) => [
+      teamId,
+      { gehaltsquote: gehaltsquoteStand({ gameState, teamId, rowsByTeamId }).rank, cashPuffer: cashPufferStand({ gameState, teamId, rowsByTeamId }).rank },
+    ]),
+  );
+}
+
 function buildSalaryPressureObjective(input: {
   row: TeamManagementSnapshotRow;
   rowsByTeamId: Map<string, TeamManagementSnapshotRow>;
@@ -336,11 +375,9 @@ function buildSalaryPressureObjective(input: {
   // Anspruch des Vorstands auf Finanzdisziplin. Dieselbe Skala, die auch Cashpuffer und
   // Transferdeckel benutzen — ein sparsamer Vorstand ist auf allen drei Feldern sparsam.
   const demand = input.profile?.bias.cashPriority ?? input.identity?.finances ?? 5;
-  const standing = buildLeagueMetricStanding({
-    teamId: input.row.teamId,
-    values: [...resolveLeagueScopedRows({ gameState: input.gameState, teamId: input.row.teamId, rowsByTeamId: input.rowsByTeamId }).values()].map((row) => ({ teamId: row.teamId, value: getSalaryRatio(row) })),
-    direction: "lower_is_better",
-  });
+  const roh = gehaltsquoteStand({ gameState: input.gameState, teamId: input.row.teamId, rowsByTeamId: input.rowsByTeamId });
+  // Im Browser gilt der Rang des Servers (exakte Kassen).
+  const standing = { ...roh, rank: input.gameState?.nebelKasse?.raenge?.[input.row.teamId]?.gehaltsquote ?? roh.rank };
   const target = resolveLeagueRankTarget({ teamCount: standing.teamCount, demand });
   const rawStatus = statusForLeagueRank({ rank: standing.rank, targetRank: target.targetRank, teamCount: standing.teamCount });
   const salaryTotal = input.row.salaryTotal ?? 0;
@@ -389,7 +426,7 @@ function buildSalaryPressureObjective(input: {
     // Malus nur, wenn das Ziel wirklich verfehlt ist — vor der Abrechnung nur bei gedecktem Konto
     // ausgeschlossen, denn ein Minus bleibt ein Minus.
     penaltyCash: status === "failed" ? 4 : undefined,
-    boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.4 : status === "at_risk" ? -0.15 : 0,
+    boardConfidenceDelta: status === "completed" ? ZIEL_VERTRAUEN["finance-salary-ratio"].erfuellt : status === "failed" ? ZIEL_VERTRAUEN["finance-salary-ratio"].verfehlt : status === "at_risk" ? ZIEL_VERTRAUEN["finance-salary-ratio"].knapp : 0,
     provisional,
     source: "roster_salary_active_cash",
   };
@@ -654,18 +691,21 @@ export function getExpectationRankObjective(input: {
   // und der Confidence-Swing bleiben (rankDelta-basiert) unverändert. Ohne Override (V1, Flag aus)
   // greift weiter das statische identity.ambition-Ziel.
   targetRankOverride?: number | null;
+  /** START_ZIELE: die beim Anlegen festgeschriebene Erwartung (statt der heutigen Kaderstärke), sonst verschöbe jeder Draft-Pick die Wertung. */
+  erwartungRangOverride?: number | null;
   // Bei aktivem Liga-Split muss der erwartete Rang (Kaderstärke) ligalokal gebildet werden, damit
   // er mit `row.rank` (ebenfalls ligalokal) vergleichbar ist — siehe `resolveLeagueScopedRows`.
   // Optional, damit bestehende Aufrufer/Tests ohne gameState (Legacy/Manager-Mode) unverändert
   // über alle Teams rechnen.
   gameState?: GameState | null;
 }): ObjectiveDraft {
-  const expectation = computeTeamExpectation({
+  const berechnet = computeTeamExpectation({
     row: input.row,
     rowsByTeamId: input.rowsByTeamId,
     identity: input.identity,
     gameState: input.gameState,
   });
+  const expectation = input.erwartungRangOverride != null ? { ...berechnet, expectedRank: input.erwartungRangOverride } : berechnet;
   const ambition = input.identity?.ambition ?? 5;
   const overachieveGap = Math.max(1, Math.round(1 + ambition / 3));
   const targetRank =
@@ -678,7 +718,7 @@ export function getExpectationRankObjective(input: {
   // Graduated confidence swing: beating expectation by many ranks earns a bigger boost than
   // a strong team barely clearing a low bar. rankDelta > 0 means "finished better than expected".
   const rankDelta = currentRank == null ? 0 : expectation.expectedRank - currentRank;
-  const boardConfidenceDelta = clamp(roundValue(0.1 + rankDelta * 0.12, 2), -3, 4);
+  const boardConfidenceDelta = currentRank == null ? 0.1 : erwartungsVertrauen(expectation.expectedRank, currentRank);
   const rewardCash = currentRank != null && rankDelta > 0 ? clamp(Math.round(2 + rankDelta * 0.8), 0, 12) : undefined;
   const penaltyCash = currentRank != null && rankDelta < 0 ? clamp(Math.round(2 + Math.abs(rankDelta) * 0.6), 0, 10) : undefined;
 
@@ -686,7 +726,7 @@ export function getExpectationRankObjective(input: {
     objectiveId: "expectation-rank",
     category: "sport",
     label: `Übertreffe die Erwartung (Top ${targetRank})`,
-    detail: `Kaderstärke erwartet Rang #${expectation.expectedRank}/${expectation.teamCount}. Ziel: ${
+    detail: `${input.erwartungRangOverride != null ? "Budget und Vereinsprofil erwarten" : "Kaderstärke erwartet"} Rang #${expectation.expectedRank}/${expectation.teamCount}. Ziel: ${
       expectation.expectedRank - targetRank <= 0
         ? `Rang ${targetRank} halten.`
         : `mindestens ${expectation.expectedRank - targetRank} ${expectation.expectedRank - targetRank === 1 ? "Platz" : "Plätze"} besser abschneiden.`
@@ -1195,13 +1235,13 @@ function getRosterQualityCompositionObjective(input: {
   team: Team;
   identity: TeamIdentity | null;
 }): ObjectiveDraft {
-  const brackets = buildLeagueMarketBrackets(
-    input.gameState.players.map((player) => player.marketValue ?? player.displayMarketValue ?? null),
+  const brackets = gemerkt("liga-brackets", input.gameState.players, () =>
+    buildLeagueMarketBrackets(input.gameState.players.map((player) => player.marketValue ?? player.displayMarketValue ?? null)),
   );
   const rosterPlayerIds = new Set(
     input.gameState.rosters.filter((entry) => entry.teamId === input.team.teamId).map((entry) => entry.playerId),
   );
-  const playersById = new Map(input.gameState.players.map((player) => [player.id, player] as const));
+  const playersById = gemerkt("spieler-je-kennung", input.gameState.players, () => new Map(input.gameState.players.map((player) => [player.id, player] as const)));
   const rosterPlayers = [...rosterPlayerIds].map((id) => playersById.get(id)).filter((player): player is NonNullable<typeof player> => Boolean(player));
   const rosterCount = rosterPlayers.length;
   const nonReserve = rosterPlayers.filter((player) => {
@@ -1303,6 +1343,41 @@ export function getAxisRankObjective(input: {
     boardConfidenceDelta: status === "completed" ? 0.55 : status === "at_risk" ? -0.15 : -0.45,
     rankTarget: true,
     source: explicitPowerChase || explicitMentalChase ? "team_signature_axis_rank_goal" : "team_profile_axis_rank_goal",
+  };
+}
+
+/**
+ * START_ZIELE: das eine verbindliche Bereichsziel des Klubs (Platz in der eigenen Liga nach Saisonpunkten dieser Farbe). Bereich und Ziel-Platz stehen seit dem Anlegen
+ * fest (`lib/board/start-ziele-stand.ts`), nur der Stand wird nachgerechnet.
+ */
+function getStartBereichObjective(input: {
+  gameState: GameState;
+  team: Team;
+  ziel: StartZielTeam;
+  rowsByTeamId: Map<string, TeamManagementSnapshotRow>;
+}): ObjectiveDraft {
+  const axis = input.ziel.bereich;
+  const meta = AXIS_OBJECTIVE_META[axis];
+  const rank = getAxisRank({
+    teamId: input.team.teamId,
+    rowsByTeamId: resolveLeagueScopedRows({ gameState: input.gameState, teamId: input.team.teamId, rowsByTeamId: input.rowsByTeamId }),
+    axis,
+  });
+  const targetRank = input.ziel.bereichRang;
+  // Vor dem ersten Spieltag gibt es keine Punkte: offen, nicht "verfehlt".
+  const status: TeamSeasonObjectiveStatus = rank.rank == null ? "open" : statusForRank(rank.rank, targetRank);
+  return {
+    objectiveId: `sport-axis-rank-${axis}-top-${targetRank}`,
+    category: "sport",
+    label: `${meta.fullLabel}: unter die besten ${targetRank}`,
+    detail: `Gewertet wird dein Platz in der Liga nach Saisonpunkten in den ${meta.fullLabel}-Disziplinen.${rank.rank == null ? "" : ` Aktuell Platz ${rank.rank}.`}`,
+    actionHint: `Beim Kaufen und Aufstellen auf ${meta.fullLabel} achten.`,
+    targetValue: `Top ${targetRank}`,
+    currentValue: rank.rank == null ? "offen" : `#${rank.rank}`,
+    status,
+    rewardCash: targetRank <= 5 ? 6 : 4,
+    boardConfidenceDelta: status === "completed" ? 0.55 : status === "failed" ? -0.45 : status === "at_risk" ? -0.15 : 0,
+    source: START_BEREICH_ZIEL_SOURCE,
   };
 }
 
@@ -1466,7 +1541,7 @@ function getFormColorObjective(input: {
     targetValue: target.targetRank,
     currentValue: gespielteKarten === 0 ? null : standing.rank,
     status,
-    boardConfidenceDelta: status === "completed" ? 0.2 : status === "failed" ? -0.2 : 0,
+    boardConfidenceDelta: status === "completed" ? ZIEL_VERTRAUEN["roster-form-color-cover"].erfuellt : status === "failed" ? ZIEL_VERTRAUEN["roster-form-color-cover"].verfehlt : 0,
     source: "season_formcards",
   };
 }
@@ -1714,7 +1789,10 @@ function getPlayerTop20Objective(input: {
     status,
     rewardCash: status === "completed" ? (wantsRepeatPeak ? 5 : 3) : undefined,
     penaltyCash: status === "failed" ? (wantsRepeatPeak ? 2 : 1) : undefined,
-    boardConfidenceDelta: status === "completed" ? (wantsRepeatPeak ? 0.55 : 0.35) : status === "failed" ? -0.5 : status === "at_risk" ? -0.15 : 0,
+    boardConfidenceDelta: (() => {
+      const folge = ZIEL_VERTRAUEN[wantsRepeatPeak ? "player-top20-repeat" : "player-top20-breakthrough"];
+      return status === "completed" ? folge.erfuellt : status === "failed" ? folge.verfehlt : status === "at_risk" ? folge.knapp : 0;
+    })(),
     rankTarget: true,
     source: summary.bestRank == null ? "player_performance_pending" : "player_discipline_performance_rank",
   };
@@ -1739,11 +1817,8 @@ function getRebuildCashObjective(input: {
   // −1,2 Cash gegen Vorgaben von 159,3 / 136,5 / 195 — allesamt unerreichbar, weil Cash mitten in
   // der Saison am Boden liegt und die Einnahmen erst am Ende kommen. Der Puffer wird deshalb gegen
   // die LIGA gemessen: wer im Vergleich zu den anderen 31 Teams liquide dasteht, hat den Puffer.
-  const standing = buildLeagueMetricStanding({
-    teamId: input.row.teamId,
-    values: [...resolveLeagueScopedRows({ gameState: input.gameState, teamId: input.row.teamId, rowsByTeamId: input.rowsByTeamId }).values()].map((row) => ({ teamId: row.teamId, value: row.cash ?? null })),
-    direction: "higher_is_better",
-  });
+  const roh = cashPufferStand({ gameState: input.gameState, teamId: input.row.teamId, rowsByTeamId: input.rowsByTeamId });
+  const standing = { ...roh, rank: input.gameState?.nebelKasse?.raenge?.[input.row.teamId]?.cashPuffer ?? roh.rank };
   const target = resolveLeagueRankTarget({ teamCount: standing.teamCount, demand: cashPriority });
   const rawStatus = statusForLeagueRank({ rank: standing.rank, targetRank: target.targetRank, teamCount: standing.teamCount });
   // Wie beim Gehaltsziel: ein Konto im Minus ist keine Hochrechnung, sondern ein Befund.
@@ -2244,7 +2319,7 @@ function buildVorstandBudgetObjectiveDrafts(input: {
       objectiveId: "vorstand-budget-investition",
       category: "finance",
       label: `Investiert: ${betrag.toFixed(1).replace(".", ",")} C in Arena und Gebäude`,
-      detail: `Im Budget-Gespräch vereinbart: ${Math.round((zustand.investitionAnteil ?? 0) * 100)} % des Transfertopfs sind für Arena und Gebäude gebunden. Bis Saisonende investiert bringt +${folge.toFixed(2)} Vertrauen, nicht investiert kostet ${folge.toFixed(2)}. Das Geld bleibt in der Kasse; keine Geldstrafe.`,
+      detail: `Im Budget-Gespräch vereinbart: ${Math.round(investitionAnteilWirksam(input.gameState, zustand.investitionAnteil ?? 0) * 100)} % des Transfertopfs sind für Arena und Gebäude gebunden. Bis Saisonende investiert bringt +${folge.toFixed(2)} Vertrauen, nicht investiert kostet ${folge.toFixed(2)}. Das Geld bleibt in der Kasse; keine Geldstrafe.`,
       targetValue: `${betrag.toFixed(1)} C`,
       currentValue: `${ausgegeben.toFixed(1)} C`,
       status,
@@ -2269,9 +2344,9 @@ function buildVorstandBudgetObjectiveDrafts(input: {
     drafts.push({
       objectiveId: "vorstand-ruecklage-angezapft",
       category: "finance",
-      label: "Ruecklage angezapft",
-      detail: `${zustand.ruecklageAngezapft.toFixed(1)} C aus der Ruecklage freigegeben. Der Vorstand merkt es sich: Vertrauen -${zustand.vertrauensKosten.toFixed(2)}.`,
-      targetValue: "Ruecklage halten",
+      label: "Rücklage angezapft",
+      detail: `${zustand.ruecklageAngezapft.toFixed(1)} C aus der Rücklage freigegeben. Der Vorstand merkt es sich: Vertrauen -${zustand.vertrauensKosten.toFixed(2)}.`,
+      targetValue: "Rücklage halten",
       currentValue: "angezapft",
       status: "failed",
       boardConfidenceDelta: -zustand.vertrauensKosten,
@@ -2332,7 +2407,10 @@ function buildTeamObjectives(input: {
         boardConfidenceDelta: (row.transferNet ?? 0) >= transferProfitTarget ? 0.35 : -0.35,
         source: "local_transfer_history",
       };
-  const candidateDrafts: ObjectiveDraft[] = [
+  // START_ZIELE (22.12.): Rang- und Bereichsziel stehen seit dem Anlegen fest; die kaderabhängigen Bereichsziele entfallen dann.
+  const startZiel = startZielFuer(gameState, team.teamId);
+  if (startZiel) sportTarget.rank = startZiel.rang;
+  const alleDrafts: ObjectiveDraft[] = [
       {
         objectiveId: `sport-rank-${sportTarget.rank}`,
         category: "sport",
@@ -2360,7 +2438,8 @@ function buildTeamObjectives(input: {
         profile,
         row,
         rowsByTeamId,
-        targetRankOverride: boardV2 ? sportTarget.rank : null,
+        targetRankOverride: startZiel ? startZiel.rang : boardV2 ? sportTarget.rank : null,
+        erwartungRangOverride: startZiel?.rangErwartung ?? null,
         gameState,
       }),
       getUpsetAvoidanceObjective({ team, identity, profile, row, rowsByTeamId, gameState }),
@@ -2400,10 +2479,12 @@ function buildTeamObjectives(input: {
       getRebuildCashObjective({ team, row, rowsByTeamId, identity, profile, settled: seasonIncomeBooked, gameState }),
       getRivalryObjective({ gameState, team, row, rowsByTeamId }),
     ].filter((objective): objective is ObjectiveDraft => Boolean(objective));
+  const candidateDrafts = startZiel ? alleDrafts.filter((draft) => !/^(sport-axis-|sport-signature-wins)/.test(draft.objectiveId)) : alleDrafts;
   // Office 21.11: neue Zielarten des Vorstands (Lieblingsspieler, Vertragslaufzeiten). Sie kommen ZUSAETZLICH zum kompakten Slate
   // (wie die Sponsor- und Budget-Ziele), damit die bestehende Auswahl und die KI-Neigung unveraendert bleiben; bei der Auswahl
   // der uebrigen Ziele werden sie gegen Widersprueche geprueft.
   const festeVorstandZiele = [
+    startZiel ? getStartBereichObjective({ gameState, team, ziel: startZiel, rowsByTeamId }) : null,
     baueLieblingsspielerZiel(gameState, team.teamId),
     baueVertragslaufzeitZiel(gameState, team.teamId),
   ].filter((ziel): ziel is ObjectiveDraft => Boolean(ziel));
@@ -2627,6 +2708,23 @@ function mergeStoredTeamObjectives(input: {
   ];
 }
 
+/**
+ * Wirkungen, die erst mit der Saisonabrechnung zaehlen (Zusage „Vertrauen einsetzen" und Budget-Gespraech). Davor sind sie nur
+ * angekuendigt, danach stecken sie im gerechneten Wert, genau einmal.
+ */
+const ERST_BEI_ABRECHNUNG = new Set<string>([
+  GESPRAECH_VERTRAUEN_ID,
+  "vorstand-budget-ziel-tief",
+  "vorstand-budget-ruecklage-voll",
+  "vorstand-budget-gehaltsrahmen",
+  "vorstand-budget-investition",
+]);
+
+/** Welche Ziele schon während der Saison im Vertrauen stecken (dieselbe Liste wie oben, fuer die Anzeige). */
+export function zaehltInsLaufendeVertrauen(objectiveId: string): boolean {
+  return !ERST_BEI_ABRECHNUNG.has(objectiveId);
+}
+
 export function calculateBoardConfidence(input: {
   teamId: string;
   identity: TeamIdentity | null;
@@ -2647,6 +2745,8 @@ export function calculateBoardConfidence(input: {
   captainDampProfil?: number | null;
   /** EREIGNISSE (22.12.): Vertrauens-Punkte aus beantworteten Ereignis-Briefen dieser Saison. */
   ereignisPunkte?: number | null;
+  /** Die Vorstandsziele dieser Saison sind abgerechnet: auch die erst dann faelligen Wirkungen zaehlen. */
+  abgerechnet?: boolean;
 }): TeamBoardConfidenceRecord {
   const boardV2 = isBoardObjectivesV2Enabled();
   if (input.neutralPreseasonBoard) {
@@ -2675,9 +2775,9 @@ export function calculateBoardConfidence(input: {
   } else {
     base = identitySeed;
   }
-  // Die Zusage „Vertrauen einsetzen" (Office 21.11) wirkt erst bei der naechsten Festlegung (Abrechnung), nicht sofort.
+  // Zusagen aus den Vorstandsgespraechen wirken erst mit der Abrechnung (`ERST_BEI_ABRECHNUNG`), nicht sofort.
   const delta = input.objectives.reduce(
-    (sum, objective) => sum + (objective.objectiveId === GESPRAECH_VERTRAUEN_ID || objective.objectiveId === "vorstand-budget-ziel-tief" || objective.objectiveId === "vorstand-budget-ruecklage-voll" || objective.objectiveId === "vorstand-budget-gehaltsrahmen" || objective.objectiveId === "vorstand-budget-investition" ? 0 : objective.boardConfidenceDelta ?? 0),
+    (sum, objective) => sum + (!input.abgerechnet && !zaehltInsLaufendeVertrauen(objective.objectiveId) ? 0 : objective.boardConfidenceDelta ?? 0),
     0,
   ) + (input.ereignisPunkte ?? 0);
   // Optionale Zusatzziele (herabgestufte Rang-Ziele) erzeugen keinen Druck: Der Vorstand hat sie
@@ -2875,6 +2975,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
       captainLeadershipScore,
       captainDampProfil: isBoardObjectivesV2Enabled() ? kapitaensVorstandsDaempfung(gameState, team.teamId) : null,
       ereignisPunkte: ereignisVertrauenPunkte(gameState, team.teamId),
+      abgerechnet: (gameState.seasonState.objectiveRewardApplyLogs ?? []).some((log) => log.seasonId === gameState.season.id),
     });
     boardConfidence[team.teamId] = board;
     // Die neuen Vorstandsziele (Office 21.11) steuern die KI-Kaeufe nicht mit: erst nach einer Messung mit 32 KI-Teams.
@@ -2910,7 +3011,7 @@ export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSe
     // bleibt als totes Altfeld an den Datensaetzen und wird weder gebucht noch gezeigt (Fund 21.11.: hier wurde es abgezogen).
     const cashDelta = isSponsorContractMirror ? 0 : objective.status === "completed" ? objective.rewardCash ?? 0 : 0;
     const boardConfidenceDelta =
-      objective.status === "completed" || objective.status === "failed" || objective.status === "at_risk" || objective.objectiveId === GESPRAECH_VERTRAUEN_ID || istTransferBilanzZiel(objective.objectiveId)
+      objective.status === "completed" || objective.status === "failed" || objective.status === "at_risk" || ERST_BEI_ABRECHNUNG.has(objective.objectiveId) || istTransferBilanzZiel(objective.objectiveId)
         ? objective.boardConfidenceDelta ?? 0
         : 0;
     const visibleResult = cashDelta > 0 || boardConfidenceDelta > 0 ? "plus" : cashDelta < 0 || boardConfidenceDelta < 0 ? "minus" : "neutral";
@@ -3046,6 +3147,8 @@ export function applyTeamSeasonObjectiveRewards(
     };
   }
 
+  // Gebucht ist am Ende NUR der Wert aus `refreshTeamObjectiveState` (Basis plus jede Ziel-Wirkung genau einmal): er ersetzt die
+  // Zwischensumme oben. Das Protokoll unten ist der Schalter, der die erst jetzt faelligen Wirkungen mitrechnet.
   const auditLogId = `objective-reward:${seasonId}:${Date.now()}`;
   const nextGameState: GameState = {
     ...gameState,

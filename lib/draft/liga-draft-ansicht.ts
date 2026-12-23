@@ -3,8 +3,8 @@
  * `baueLigaDraftAnsicht`. Die Seite (Mockup public/mockups/draft-modern-18-11.html) liest ausschliesslich diese Sicht
  * plus das Brett aus `/api/transfermarkt/free-agents` (dort sitzt der Scouting-Nebel, `baueSpielerSicht`).
  *
- * NEBEL: Diese Sicht traegt nur, was ohne Scouting sichtbar ist — Name, Klasse, Rasse, Marktwert/Abloese und Gehalt
- * (beide immer exakt, Chris 18.11.). Keine Eignung, keine Achsen, keinen KI-Nutzwert. Die Top 3 verraten nur die
+ * NEBEL: Diese Sicht traegt nur, was der Betrachter sehen darf — Name, Klasse, Rasse, Marktwert/Abloese, Gehalt und (bei gebuchten
+ * Picks) die vier Bereichswerte so, wie er sie kennt (Zahl oder Scouting-Spanne). Keine Eignung, keinen KI-Nutzwert. Die Top 3 verraten nur die
  * Reihenfolge der KI (Konzept Frage 3/4: als Marktsignal gewollt). Werte zu einem Spieler holt die Seite aus dem Brett
  * (genebelt je Betrachter-Team). Die Wunschliste eines Menschen ist privat: fuer Menschen gibt es keine Top 3.
  *
@@ -15,18 +15,23 @@
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
-import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/olyDataTypes";
+import type { GameState, LigaDraftEintrag, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { draftGehaltSpanneNachPick, draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import { gehaltsbudgetNachDraft } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { apronKontext, type ApronKontext } from "@/lib/market/apron-warnung";
 import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkaderZielFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
+import { anzeigeBudgetStand, draftKasseAus, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
+import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
+import type { Spanne, SpannenAchse } from "@/lib/scouting/scout-spanne";
 
 export type LigaDraftSpielerKarte = {
   playerId: string;
@@ -35,27 +40,23 @@ export type LigaDraftSpielerKarte = {
   race: string | null;
   /** Abloese = Marktwert, exakt. */
   marktwert: number;
-  /** Gehaltsforderung, exakt. */
+  /** Gehaltsforderung, exakt; wo der Betrachter nur eine Spanne kennt (Stempel `draftGehaltSpanne`), deren unterer Rand. */
   gehalt: number;
   /** Portrait, falls der Spieler eines hat (gebuchte Picks stehen nicht mehr im Brett-Feed). */
   portraitUrl?: string | null;
-  /** POW/SPE/MEN/SOC nur als Zweier-Gruppe („B–A“), nie als Zahl oder genaue Note (Nebel). */
-  achsenGruppen?: { pow: string; spe: string; men: string; soc: string } | null;
+  /**
+   * POW/SPE/MEN/SOC, wie der Betrachter sie kennt: exakt (eigener Kader, Stand ohne Spannen) oder als Scouting-Spanne. Nur bei
+   * gebuchten Picks (Verlauf, Sonder-Pick) — sie stehen nicht mehr im Brett. 23.12.: ersetzt die alten Buchstaben-Gruppen.
+   */
+  achsen?: Partial<Record<SpannenAchse, Spanne>> | null;
 };
-
-const ACHSEN_GRUPPEN = ["F–E", "D–C", "B–A", "S–S+"] as const;
-
-/** Zweier-Gruppe der Note, die zu den Punkten gehoert (Schwellen wie `getTransfermarktTierFromPoints`). */
-function achsenGruppe(punkte: number | null | undefined): string {
-  if (typeof punkte !== "number" || !Number.isFinite(punkte)) return "?";
-  const index = punkte >= 88 ? 7 : punkte >= 82 ? 6 : punkte >= 76 ? 5 : punkte >= 70 ? 4 : punkte >= 64 ? 3 : punkte >= 58 ? 2 : punkte >= 52 ? 1 : 0;
-  return ACHSEN_GRUPPEN[Math.floor(index / 2)];
-}
 
 /** Verlaufszeile der Sicht. `sonderregel` gibt es nur beim Maskottchen-Pick (`LigaDraftAnsicht.sonderPick`). */
 export type LigaDraftVerlaufEintrag = Omit<LigaDraftEintrag, "top3" | "quelle"> & {
   top3: string[] | null;
   quelle: LigaDraftEintrag["quelle"] | "sonderregel";
+  /** Nur bei fremden Picks mit Stempel `draftGehaltSpanne`: dann ist `gehalt` bloß der untere Rand. */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
 };
 
 /**
@@ -171,6 +172,11 @@ export type LigaDraftAnsicht = {
     status: "aktiv" | "fertig" | "nachzug";
     autoPick: boolean;
     amZug: boolean;
+    /**
+     * Der naechste eigene Zug (`platz` ohne den Anzeige-Versatz, s. `rundePick`); `null`, wenn das Team nicht mehr in der Reihenfolge
+     * steht. Haiku-Lauf 23.12.: „R1-P2“ (Stand des Drafts) wurde als eigener Pick gelesen, dabei zog der Mensch erst an Stelle 32.
+     */
+    naechsterZug?: { runde: number; platz: number } | null;
     /** Darf jetzt picken (am Zug ohne Auto-Pick, oder im Nachzug nach dem geordneten Teil). */
     darfPicken: boolean;
     /** Am Zug ohne Auto-Pick UND die restlichen Runden reichen nach dem Auslassen noch bis zum Mindestkader. */
@@ -204,6 +210,8 @@ export type LigaDraftAnsicht = {
     budget: LigaDraftBudgetAnsicht | null;
     /** Gehaltstopf des Vorstands (19.12., Chris: „wie viel Gehalt noch frei ist“): Jahresgehalt gesamt, schon vergeben, frei. Auch in Saison 1 gerechnet (dort sperrt er nicht). */
     gehaltTopf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
+    /** Startdraft mit EINER Kasse fuer Abloesen und Gehalt ueber dem Sockel (sonst `null`), s. `draft-kassen-anzeige`. */
+    gemeinsameKasse: DraftKasse | null;
     /** DRAFT_GEHALT_BODEN (22.12.): Gehaltsbudget, das nach dem Draft gilt (mindestens die Gehaelter von heute); `null`, wenn die Regel nicht gilt. */
     gehaltNachDraft?: number | null;
     /** Stand für die Apron-Warnung (Linien im Draft mindestens am Referenzgehalt); `null` ohne Linien. */
@@ -275,10 +283,19 @@ export function baueLigaDraftAnsicht(input: {
   const pool = freieSpieler(gameState);
   const spielerById = new Map(gameState.players.map((spieler) => [spieler.id, spieler]));
   const karten: Record<string, LigaDraftSpielerKarte> = {};
+  const gehaltGezeigt = (spieler: Player, gehalt: number) => draftGehaltSpanneVon(gameState, input.betrachterTeamId, spieler, gehalt)?.von ?? gehalt;
+  const kaderEintrag = new Map(gameState.rosters.map((eintrag) => [eintrag.playerId, eintrag]));
+  /** Fremder Kader: auch nach dem Pick nur die Spanne (`draftGehaltSpanneNachPick`). */
+  const spanneNachPick = (playerId: string | null | undefined, teamId: string, gehalt: number | null | undefined) => {
+    const spieler = playerId ? spielerById.get(playerId) : undefined;
+    return spieler && gehalt != null ? draftGehaltSpanneNachPick(gameState, input.betrachterTeamId, teamId, spieler, gehalt) : null;
+  };
   const karte = (playerId: string | null | undefined) => {
     if (!playerId || karten[playerId]) return;
     const spieler = spielerById.get(playerId);
     if (!spieler) return;
+    const imKader = kaderEintrag.get(playerId);
+    const verdeckt = imKader ? spanneNachPick(playerId, imKader.teamId, imKader.salary) : null;
     karten[playerId] = {
       playerId,
       name: spieler.name,
@@ -286,17 +303,24 @@ export function baueLigaDraftAnsicht(input: {
       race: spieler.race ?? null,
       marktwert: preisWertFuer(gameState, spieler),
       // Gezeigt = gebucht: der Draft bucht das Grundgehalt MIT Gehaltskurve (Faktor 1, solange der Stempel alt ist).
-      gehalt: Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0),
+      // Freie Spieler im Startdraft (Stempel `draftGehaltSpanne`): nur der untere Rand, nie die genaue Zahl.
+      gehalt: verdeckt?.von ?? gehaltGezeigt(spieler, Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0)),
       portraitUrl: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath),
-      achsenGruppen: spieler.coreStats
-        ? {
-            pow: achsenGruppe(spieler.coreStats.pow),
-            spe: achsenGruppe(spieler.coreStats.spe),
-            men: achsenGruppe(spieler.coreStats.men),
-            soc: achsenGruppe(spieler.coreStats.soc),
-          }
-        : null,
     };
+  };
+  /** Die vier Bereichswerte eines gebuchten Picks aus Sicht des Betrachters (ohne Betrachter: keine). */
+  const merkeAchsen = (playerId: string | null | undefined) => {
+    const spieler = playerId ? spielerById.get(playerId) : undefined;
+    const eintrag = playerId ? karten[playerId] : undefined;
+    const betrachterTeamId = input.betrachterTeamId;
+    if (!spieler?.coreStats || !eintrag || !betrachterTeamId) return;
+    if (!isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, betrachterTeamId, spieler.id)) {
+      eintrag.achsen = scoutSichtFuer(gameState, betrachterTeamId, spieler).achsen;
+      return;
+    }
+    const exakt = (wert: number) => ({ von: Math.round(wert), bis: Math.round(wert), exakt: true });
+    const { pow, spe, men, soc } = spieler.coreStats;
+    eintrag.achsen = { pow: exakt(pow), spe: exakt(spe), men: exakt(men), soc: exakt(soc) };
   };
 
   const zugAnsicht = (zug: { teamId: string; runde: number; platz: number; automatisch: boolean }): LigaDraftZugAnsicht => {
@@ -367,14 +391,23 @@ export function baueLigaDraftAnsicht(input: {
 
   const verlaufLimit = input.verlaufLimit ?? 40;
   const verlaufRoh = verlaufLimit > 0 ? draft.verlauf.slice(-verlaufLimit) : draft.verlauf;
-  const sonderPick = nulaSonderPickFuer(gameState, draft);
+  const verdecke = (eintrag: LigaDraftVerlaufEintrag): LigaDraftVerlaufEintrag => {
+    const spanne = spanneNachPick(eintrag.playerId, eintrag.teamId, eintrag.gehalt);
+    return spanne ? { ...eintrag, gehalt: spanne.von, gehaltSpanne: spanne } : eintrag;
+  };
+  const sonderRoh = nulaSonderPickFuer(gameState, draft);
+  const sonderPick = sonderRoh ? verdecke(sonderRoh) : null;
   const versatz: 0 | 1 = sonderPick ? 1 : 0;
   const verlauf: LigaDraftVerlaufEintrag[] = verlaufRoh.map((eintrag) => {
     karte(eintrag.playerId);
+    merkeAchsen(eintrag.playerId);
     // Nur die ANZEIGE-Nummer wandert um eins (Nula ist #1); `nr` (Protokoll) bleibt, wie gespeichert.
-    return { ...eintrag, pickNr: eintrag.pickNr != null ? eintrag.pickNr + versatz : null, top3: eintrag.top3 ? eintrag.top3.map((t) => t.playerId) : null };
+    return verdecke({ ...eintrag, pickNr: eintrag.pickNr != null ? eintrag.pickNr + versatz : null, top3: eintrag.top3 ? eintrag.top3.map((t) => t.playerId) : null });
   });
-  if (sonderPick) karte(sonderPick.playerId);
+  if (sonderPick) {
+    karte(sonderPick.playerId);
+    merkeAchsen(sonderPick.playerId);
+  }
 
   let mein: LigaDraftAnsicht["mein"] = null;
   const betrachter = input.betrachterTeamId ? draft.teams[input.betrachterTeamId] : undefined;
@@ -392,7 +425,9 @@ export function baueLigaDraftAnsicht(input: {
     const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, grenze.fee);
     const vorstandGehalt = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.gehaltFrei, grenze.salary);
     const transferFrei = rahmen.gedeckelt && Number.isFinite(rahmen.abloeseFrei) ? Math.round(Math.max(0, rahmen.abloeseFrei) * 100) / 100 : null;
-    const budget = rahmen.gedeckelt ? baueDraftBudgetAnsicht(rahmen.stand) : null;
+    // Gezeigt wird der Anzeige-Stand (ohne den Sperrwert im Gehaltstopf); gesperrt wird weiter mit `rahmen`.
+    const zeige = anzeigeBudgetStand(gameState, rahmen.stand);
+    const budget = rahmen.gedeckelt ? baueDraftBudgetAnsicht(zeige) : null;
     const billigster = pool.reduce(
       (min, spieler) => Math.min(min, preisWertFuer(gameState, spieler)),
       Number.POSITIVE_INFINITY,
@@ -404,7 +439,8 @@ export function baueLigaDraftAnsicht(input: {
     vorschlag.forEach(karte);
     // Ueber die ganze Reihenfolge suchen (Rest der Runde plus naechste), nicht nur in der kurzen Vorschau: sonst hiess es ab 13 Picks
     // Abstand „nicht in der Reihenfolge“. Ohne KI-Bewertung, also billig.
-    const index = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2).findIndex((zug) => zug.teamId === teamId);
+    const meineFolge = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2);
+    const index = meineFolge.findIndex((zug) => zug.teamId === teamId);
     const mensch = betrachter.art === "mensch";
     const leer = mensch && betrachter.status !== "fertig" && nichtsLeistbar(gameState, teamId);
     mein = {
@@ -432,11 +468,12 @@ export function baueLigaDraftAnsicht(input: {
       budget: budget && transferFrei != null ? { ...budget, transfer: { ...budget.transfer, frei: transferFrei } } : budget,
       gehaltNachDraft: gehaltsbudgetNachDraft(gameState, teamId),
       gehaltTopf: {
-        gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,
-        ausgegeben: Math.round(rahmen.stand.gehalt.ausgegeben * 100) / 100,
-        frei: Math.round(Math.max(0, rahmen.stand.gehalt.frei) * 100) / 100,
+        gesamt: Math.round(zeige.gehalt.gesamt * 100) / 100,
+        ausgegeben: Math.round(zeige.gehalt.ausgegeben * 100) / 100,
+        frei: Math.round(Math.max(0, zeige.gehalt.frei) * 100) / 100,
         gedeckelt: rahmen.gedeckelt,
       },
+      gemeinsameKasse: draftKasseAus(gameState, rahmen.stand),
       apron: apronKontext(gameState, teamId),
       maxAbloese:
         Math.round(
@@ -449,6 +486,7 @@ export function baueLigaDraftAnsicht(input: {
       startWahl: betrachter.startWahl ?? null,
       kaderOpt: kaderOptFuer(gameState, teamId, draft.regeln),
       picksBisZug: index >= 0 ? index : null,
+      naechsterZug: index >= 0 ? { runde: meineFolge[index]!.runde, platz: meineFolge[index]!.platz } : null,
       preisAuskunft: Object.fromEntries(
         (betrachter.preisAuskunft ?? []).flatMap((id) => {
           const spieler = gameState.players.find((p) => p.id === id);

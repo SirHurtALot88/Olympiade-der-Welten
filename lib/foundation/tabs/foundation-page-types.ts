@@ -86,6 +86,7 @@ export type FoundationView =
   | "teamProfile"
   | "ranks"
   | "diszis"
+  | "zeitung"
   | "leagueLeaders"
   | "allTimeTable"
   | "recordsLegends"

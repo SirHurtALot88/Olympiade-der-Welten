@@ -231,7 +231,9 @@ describe("Aufbau der Seite", () => {
     expect(scope).toContain("viewerTeamId: activeManagerTeamId ?? null");
     // Die Merkliste gilt je Manager (Besitzer des aktiven Managers, normalisiert), sie schreibt nie in eine fremde Liste.
     expect(SEITE).toContain("normalisiereMerklistenBesitzer(props.activeOwnerId)");
-    expect(SEITE).toContain('art: "spieler"');
+    // Ein Stern, eine Merkliste (23.12.): geschrieben wird für das betrachtete Team und diesen Besitzer.
+    expect(SEITE).toContain("const sicht = { teamId: viewerTeamId, ownerId: merkBesitzer };");
+    expect(SEITE).toContain("setzeFavorit({ ...sicht,");
   });
 
   it("Verletzt ist nicht einsetzbar und sichtbar markiert", () => {
@@ -247,7 +249,7 @@ describe("Aufbau der Seite", () => {
   });
 
   it("nutzt den Bildschirm: Hoehe nach dem Fenster, Blattgroesse nach der Hoehe, keine feste Pixelbreite fuer den Inhalt", () => {
-    expect(CSS).toContain("height: max(640px, calc(100dvh");
+    expect(CSS).toContain("height: max(640px, var(--fb-seiten-h, calc(100dvh");
     expect(CSS).toContain("--spu: clamp(12px, min(0.78vw, 1.36vh), 30px)");
     expect(SEITE).toContain("ResizeObserver");
   });

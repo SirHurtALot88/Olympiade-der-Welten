@@ -191,7 +191,7 @@ export function stempleWirtschaftsRegelnBeimAnlegen(gameState: GameState): GameS
  * Die festen Plaetze fuer den Stempel der NEUEN Saison. `gameState` ist der Stand NACH der Liga-Bewegung, `abgelaufeneSaisonId` die
  * Saison, deren Auf-/Abstieg im Log steht. Reihenfolge im Log = Platzierung in der alten Liga (Bester zuerst).
  */
-function aufAbsteigerPlaetzeFuerSaisonwechsel(
+export function aufAbsteigerPlaetzeFuerSaisonwechsel(
   logPromoted: string[] | undefined,
   logRelegated: string[] | undefined,
   ligaGroesseVon: (teamId: string) => number,

@@ -15,6 +15,7 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
@@ -27,6 +28,8 @@ import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
+import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
+import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
@@ -190,9 +193,11 @@ function bereiteTeamVor(
   // MEHR_WECHSEL (Chris 22.12.: „man darf nicht zaghaft sein“): Grenze ist das Geld in der Kasse bis auf einen kleinen Sockel und die Sperre des Vorstands, die im
   // Gehaltsrahmen schon steckt; der zusaetzliche Planpuffer (Anteil der Gehaltssumme) faellt beim Bieten weg.
   const mehr = mehrWechselAktivFuer(gameState);
+  const rahmenPlan = { ...frame.planInput, candidates: mitWerbeBonus(gameState, teamId, frame.planInput.candidates) };
+  // Der Verleih-Puffer des Geldverleihers bleibt auch beim Bieten liegen.
   const plan = mehr
-    ? { ...frame.planInput, economy: { ...frame.planInput.economy, cashBuffer: Math.min(frame.planInput.economy.cashBuffer ?? 0, MW_PARAMETER.ruecklageSockel) } }
-    : frame.planInput;
+    ? { ...rahmenPlan, economy: { ...rahmenPlan.economy, cashBuffer: Math.min(rahmenPlan.economy.cashBuffer ?? 0, MW_PARAMETER.ruecklageSockel) + verleihPufferFuer(gameState, teamId) } }
+    : rahmenPlan;
   const zustand = buildStepTeamState(plan, createOrganicPlanStepState(plan));
   const stopp = stopUtility(zustand);
   // KAUFBUDGET aus der Bilanz: Kasse über der Rücklage, begrenzt vom freien Investitionstopf des Vorstands (Konzept 8c, Deckel 1 und 2).
@@ -384,7 +389,7 @@ export function berechneKaeuferGebote(
     for (const eintrag of gameState.rosters) {
       const spieler = spielerJeId.get(eintrag.playerId);
       // Letztes Vertragsjahr (Vorvertrag): kein Gebot mit Abloese moeglich, also auch kein Ziel.
-      if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
+      if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !istFrischVerlaengert(gameState, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
     }
   }
   const kiTeamIds = gameState.teams
@@ -658,7 +663,7 @@ export function vermittlerKaeufer(
   const preisMinJeSpieler = new Map(ziele.map((ziel) => [ziel.playerId, ziel.preisMin] as const));
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
   for (const eintrag of gameState.rosters) {
-    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId)) continue;
+    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId) || istFrischVerlaengert(gameState, eintrag.playerId)) continue;
     const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
     if (spieler) fremde.push({ spieler, eintrag, ...{ vermittlerPreis: preisMinJeSpieler.get(eintrag.playerId) } });
   }

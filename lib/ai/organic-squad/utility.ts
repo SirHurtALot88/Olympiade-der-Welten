@@ -465,6 +465,9 @@ function peakFrontLoadFactor(player: OrganicPlayerView, state: OrganicTeamState)
  * Utility of BUYING this free agent. Market value is used as PRICE only; budget-relativity comes
  * through wThrift (which rises for poorer teams), not from reading marketValue as quality.
  */
+const KERN_PLAETZE_VOLL = 3;
+const KERN_PLAETZE_HALB = 8;
+
 export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): number {
   const w = state.weights;
   const fullness = rosterFullnessFactor(state.rosterSize, w.optTarget);
@@ -534,8 +537,22 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
     w.wSustain * wageStrain(player, state) +
     w.wAsset * potential +
     themeFitValue +
-    compositionValue
+    compositionValue +
+    // GELDVERLEIHER: Vermarktbarkeit zaehlt fuer die Cash Creators beim Kauf mit (`lib/ai/werbe-wahl.ts`), sonst fehlt das Feld.
+    (player.werbeBonus ?? 0) +
+    (player.bekanntBonus ?? 0) +
+    // TEAM_KERN: Zuschlag nach Kaderplatz; nur die drei teuersten fragen hart nach dem Kern (Signature-Spieler).
+    kernWert(player, state)
   );
+}
+
+/** TEAM_KERN: Platz 1 bis 3 zaehlt voll (samt Signature-Zu- oder Abschlag), Platz 4 bis 8 halb, danach nur die normale Passung. */
+function kernWert(player: OrganicPlayerView, state: OrganicTeamState): number {
+  if (player.kernPlus == null && player.signaturWert == null) return 0;
+  const werte = state.marktwerteAbsteigend ?? [];
+  const zusatz = THEME_FIT_VALUE * (player.kernPlus ?? 0);
+  if (player.marketValue >= (werte[KERN_PLAETZE_VOLL - 1] ?? 0)) return zusatz + (player.signaturWert ?? 0);
+  return player.marketValue >= (werte[KERN_PLAETZE_HALB - 1] ?? 0) ? zusatz / 2 : 0;
 }
 
 /**

@@ -16,7 +16,7 @@ import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { referenzUnsererLiga, rechneSchattenSpieltag, plaetzeAusTabelle, type PpAnker, type WertungDisziplin, type WertungPaarung } from "./schatten-wertung";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM } from "./schatten-spielstand";
-import type { KontinentId, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
+import type { KontinentId, SchattenTeamStamm, SchattenWeltDaten, SchattenWertungDaten } from "./schatten-typen";
 
 /** Eignung eines Spielers in einer Disziplin; fehlt sie, zaehlt die Gesamtstaerke (nie 0 ohne Grund). */
 export function eignungVon(spieler: Pick<Player, "disciplineRatings" | "rating"> | undefined, disziplinId: string): number {
@@ -145,9 +145,18 @@ export type SchattenTabellenZeile = {
   platzVorsaison: number | null;
 };
 
-/** Tabelle EINER Liga (Kontinent und Stufe 1 oder 2); leer ohne Welt, ohne Stempel oder vor dem ersten gewerteten Spieltag. */
-export function schattenTabelle(gameState: Pick<GameState, "schattenWelt">, kontinent: KontinentId, ligaStufe: 1 | 2): SchattenTabellenZeile[] {
+/**
+ * Die Wertung DIESER Saison. Nach dem Saisonwechsel liegt bis zum ersten gewerteten Spieltag noch die alte im Spielstand; wer anzeigt,
+ * darf sie nicht als neue Saison ausgeben (Seiten-Check 22.12.).
+ */
+export function wertungDieserSaison(gameState: Pick<GameState, "schattenWelt" | "season">): SchattenWertungDaten | null {
   const w = gameState.schattenWelt?.wertung;
+  return w && w.saison === parseSeasonNumber(gameState.season.id) ? w : null;
+}
+
+/** Tabelle EINER Liga (Kontinent und Stufe 1 oder 2); leer ohne Welt, ohne Stempel oder vor dem ersten gewerteten Spieltag. */
+export function schattenTabelle(gameState: Pick<GameState, "schattenWelt" | "season">, kontinent: KontinentId, ligaStufe: 1 | 2): SchattenTabellenZeile[] {
+  const w = wertungDieserSaison(gameState);
   if (!w || w.bisSpieltag < 1) return [];
   const zeilen = SCHATTEN_STAMM.map((s, index) => ({ s, index })).filter(({ s }) => s.kontinent === kontinent && s.ligaStufe === ligaStufe);
   const rohe = zeilen.map(({ s, index }) => {
@@ -175,8 +184,8 @@ export function schattenTabelle(gameState: Pick<GameState, "schattenWelt">, kont
 export type SchattenErgebnis = { spieltag: number; disziplinNr: 0 | 1; heim: string; gast: string; verhaeltnis: number; gewinner: "heim" | "gast" | "remis" };
 
 /** Alle Duelle eines Klubs in dieser Saison (Spieltag aufsteigend); `heim`/`gast` sind Klub-Kennungen. */
-export function schattenErgebnisse(gameState: Pick<GameState, "schattenWelt">, klubId: string): SchattenErgebnis[] {
-  const w = gameState.schattenWelt?.wertung;
+export function schattenErgebnisse(gameState: Pick<GameState, "schattenWelt" | "season">, klubId: string): SchattenErgebnis[] {
+  const w = wertungDieserSaison(gameState);
   const idx = SCHATTEN_STAMM.findIndex((s) => s.id === klubId);
   if (!w || idx < 0) return [];
   const aus: SchattenErgebnis[] = [];
@@ -191,16 +200,16 @@ export function schattenErgebnisse(gameState: Pick<GameState, "schattenWelt">, k
 export type SchattenSpielerPp = { summe: number; einsaetze: number; schnitt: number; bester: number };
 
 /** PP-Saison eines Auslandsspielers auf derselben Skala wie bei uns; `null`, wenn er in dieser Saison noch nicht gespielt hat. */
-export function schattenSpielerPp(gameState: Pick<GameState, "schattenWelt">, spielerId: string): SchattenSpielerPp | null {
-  const w = gameState.schattenWelt?.wertung;
+export function schattenSpielerPp(gameState: Pick<GameState, "schattenWelt" | "season">, spielerId: string): SchattenSpielerPp | null {
+  const w = wertungDieserSaison(gameState);
   const z = w?.spieler.find((x) => x[0] === spielerId);
   if (!z || z[2] < 1) return null;
   return { summe: z[1], einsaetze: z[2], schnitt: Math.round((z[1] / z[2]) * 100) / 100, bester: z[3] };
 }
 
 /** Plaetze der Klubs in der eigenen Liga (Index wie in `SCHATTEN_STAMM`), z. B. fuer den Vorjahresplatz im Teamprofil. */
-export function schattenPlaetze(gameState: Pick<GameState, "schattenWelt">): number[] | null {
-  const w = gameState.schattenWelt?.wertung;
+export function schattenPlaetze(gameState: Pick<GameState, "schattenWelt" | "season">): number[] | null {
+  const w = wertungDieserSaison(gameState);
   return w && w.bisSpieltag > 0 ? plaetzeAusTabelle(w.tabelle, SCHATTEN_STAMM) : null;
 }
 

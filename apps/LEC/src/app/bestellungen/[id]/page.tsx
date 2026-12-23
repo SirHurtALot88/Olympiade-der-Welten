@@ -7,6 +7,7 @@ import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
 import { eur, loadOrder, pct } from "@/lib/orders/view";
+import { ordnerNummer, ordnerUeberschrift, sortiereNachOrdner } from "@/lib/orders/ordnerSort";
 import { REGEL_UST } from "@/lib/tax/regime";
 import { loadRadar } from "@/lib/reorder/load";
 
@@ -54,74 +55,73 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
         <div className="bst-card">
           <h3>Positionen</h3>
-          {o.items.map((i, n) => {
-            const inner = (
-              <>
-                {i.hasImage && i.articleId ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="bst-thumb" src={`/api/article-image/${encodeURIComponent(i.articleId)}?v=${encodeURIComponent(i.imageVersion)}`} alt="" loading="lazy" />
-                ) : (
-                  <span className="bst-thumb" aria-hidden="true" />
-                )}
-                <span>
-                  <span className="n">
-                    {i.qty > 1 ? `${i.qty}× ` : ""}
-                    {i.title}
-                  </span>
-                  <br />
-                  <span className="s">
-                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : i.ekManual ? " (von Hand)" : i.ekFifo ? (i.ekFifoGeschaetzt ? " (FIFO, Schätzung, noch nicht bestätigt)" : " (FIFO, echter Einkauf)") : ""}${i.marginPct !== null ? ` · Rohmarge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
-                    {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
-                  </span>
-                  {i.line && (
-                    <>
-                      <br />
-                      <span className="s">
-                        Umsatz {eur(i.line.revenue)} − EK {eur(i.line.ek)} − Kosten anteilig {eur(i.line.cost)} = <b className={i.line.profit < 0 ? "bst-neg" : undefined}>DB II {eur(i.line.profit)}</b>
-                      </span>
-                    </>
+          {(() => {
+            let letzter: string | null | undefined;
+            return sortiereNachOrdner(o.items).map((i, n) => {
+              const kopfText = ordnerUeberschrift(i);
+              const kopf = kopfText !== letzter ? kopfText : null;
+              letzter = kopfText;
+              const ekText = i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}` : "EK fehlt";
+              const ekHinweis = i.ek === null ? "" : i.ekEstimated ? "Marktwert" : i.ekManual ? "von Hand" : i.ekFifo ? (i.ekFifoGeschaetzt ? "FIFO, geschätzt" : "") : "";
+              const reorderLabel = i.reorderedAt ? `bestellt ${dayFmt.format(new Date(i.reorderedAt))}${i.reorderedQty ? ` · ${i.reorderedQty} Stk` : ""}` : null;
+              const radarHinweis = i.articleId && !i.reorderedAt ? imRadar.get(i.articleId) : undefined;
+              const dbI = i.line ? i.line.revenue - i.line.ek : null;
+              const dbMarge = i.line && i.line.revenue > 0 ? i.line.profit / i.line.revenue : null;
+              const inner = (
+                <>
+                  {i.hasImage && i.articleId ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="bst-thumb" src={`/api/article-image/${encodeURIComponent(i.articleId)}?v=${encodeURIComponent(i.imageVersion)}`} alt="" loading="lazy" />
+                  ) : (
+                    <span className="bst-thumb" aria-hidden="true" />
                   )}
-                  {i.verdict && (
-                    <>
-                      <br />
-                      <span className={`bst-pill ${i.verdict.answer === "ja" ? "warn" : i.verdict.answer === "unklar" ? "mkt" : ""}`}>{i.verdict.label}</span>
-                      <span className="s"> {i.verdict.reason}</span>
-                    </>
+                  <span>
+                    <span className="n">
+                      {i.qty > 1 && <span className="bst-menge" aria-label={`${i.qty} Stück`}>{i.qty}×</span>}
+                      {i.title}
+                    </span>
+                    <br />
+                    <span className="s">
+                      <b>{i.pack ? "3er-Pack" : ordnerNummer(i.ordner) ? `Ordner ${ordnerNummer(i.ordner)}` : "Ordner ?"}</b> · {ekText}
+                      {ekHinweis ? ` (${ekHinweis})` : ""}
+                      {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
+                      {i.verdict && <span className={`bst-pill ${i.verdict.answer === "ja" ? "warn" : i.verdict.answer === "unklar" ? "mkt" : ""}`} style={{ marginLeft: 8 }}>{i.verdict.label}</span>}
+                      {radarHinweis && <span className="bst-pill warn" style={{ marginLeft: 6 }}>{radarHinweis === "leer" ? "Renner leer" : "Renner bald leer"}</span>}
+                    </span>
+                    {i.line && dbI !== null && (
+                      <>
+                        <br />
+                        <span className="s">
+                          DB I {eur(dbI)} · <b className={i.line.profit < 0 ? "bst-neg" : undefined}>DB II {eur(i.line.profit)}</b>
+                          {dbMarge !== null ? ` (${pct(dbMarge)})` : ""}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                  <span className="bst-num">{eur(i.qty * i.unitPrice)}</span>
+                </>
+              );
+              return (
+                <div key={`${n}-${i.title}`}>
+                  {kopf && <div className="bst-ordnerkopf">{kopf}</div>}
+                  {i.articleId ? (
+                    <Link href={`/sortiment?artikel=${encodeURIComponent(i.articleId)}`} className={i.qty > 1 ? "bst-pos mehr" : "bst-pos"}>
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div className={i.qty > 1 ? "bst-pos mehr" : "bst-pos"}>{inner}</div>
                   )}
-                </span>
-                <span className="bst-num">{eur(i.qty * i.unitPrice)}</span>
-              </>
-            );
-            return (
-              <div key={n}>
-                {i.articleId ? (
-                  <Link href={`/sortiment?artikel=${encodeURIComponent(i.articleId)}`} className="bst-pos">
-                    {inner}
-                  </Link>
-                ) : (
-                  <div className="bst-pos">{inner}</div>
-                )}
-                {i.articleId && !i.reorderedAt && imRadar.has(i.articleId) && (
-                  <div className="bst-ek bst-reorder">
-                    <span className="bst-pill warn">{imRadar.get(i.articleId) === "leer" ? "Renner leer" : "Renner bald leer"}, siehe Einkauf</span>
-                    <Link className="bst-btn" href="/einkauf">Zum Einkauf →</Link>
+                  <div className="bst-acts">
+                    {i.cmUrl && (
+                      <a className="bst-btn" href={i.cmUrl} target="_blank" rel="noopener noreferrer">CM ↗</a>
+                    )}
+                    {i.articleId && <OrderReorderEditor articleId={i.articleId} reorderedLabel={reorderLabel} />}
+                    <OrderEkEditor orderRef={o.ref} title={i.title} current={i.ek} manual={i.ekManual} />
                   </div>
-                )}
-                {i.cmUrl && (
-                  <div className="bst-ek">
-                    <a className="bst-btn" href={i.cmUrl} target="_blank" rel="noopener noreferrer">Bei Cardmarket ansehen ↗</a>
-                  </div>
-                )}
-                {i.articleId && (
-                  <OrderReorderEditor
-                    articleId={i.articleId}
-                    reorderedLabel={i.reorderedAt ? `nachbestellt am ${dayFmt.format(new Date(i.reorderedAt))}${i.reorderedQty ? ` · ${i.reorderedQty} Stk` : ""}` : null}
-                  />
-                )}
-                <OrderEkEditor orderRef={o.ref} title={i.title} current={i.ek} manual={i.ekManual} />
-              </div>
-            );
-          })}
+                </div>
+              );
+            });
+          })()}
         </div>
 
         <div className="bst-card">

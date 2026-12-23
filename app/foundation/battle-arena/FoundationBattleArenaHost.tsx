@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { ArenaSpieltagAnsicht } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
+import { useArenaVerletzungsstand } from "@/app/foundation/battle-arena/use-arena-verletzungsstand";
 import ArenaRegieleiste, { type ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import { ArenaLadebild, ArenaVorstellungAusSpielstand, type VorraumAusblick } from "@/app/foundation/battle-arena/ArenaVorraum";
 import { baueLadeSchritte, baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
@@ -23,7 +24,6 @@ import {
   buildArenaAufstellungBeide,
 } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
 import { buildArenaStrategieBeide } from "@/lib/foundation/battle-arena/arena-strategie-adapter";
-import { ermittleArenaVerletzungsstand, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { sichtbarVerletzteNamen } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
 import { buildBahnPodMatchSeed, buildBattlefieldPodMatchSeed, buildMiniDmFfaPodMatchSeed, seedZuZahl } from "@/lib/battle/arena-seed";
 import { resolveArenaHostSeeds } from "@/lib/battle/arena-host-seed";
@@ -495,24 +495,37 @@ export default function FoundationBattleArenaHost({
   ]);
 
   // VERLETZUNG IM MOTOR (Chris, 18.11., docs/design/verletzung-regel-18-11.md Luecke D/B): derselbe
-  // Verletzungsstand wie Vorlauf, Arena-Eingabe-Hash und Buchung (`ermittleArenaVerletzungsstand`,
-  // deterministisch aus Saat und Spielstand) — ein heute Verletzter tritt auch auf der Buehne mit 50 %
-  // seiner Eignung an, ein aus einem Vorspieltag Gesperrter gar nicht. Gezeigt = gebucht.
-  // Je Spieltag einmal gerechnet (Pods koennen einen Vorschau-Spieltag zeigen, s. unten).
-  // Absicht: Merkspeicher je Spieltag innerhalb der memoisierten Funktion (bestand vor der Oly-Lint-Stufe 05.12.).
-  // eslint-disable-next-line react-hooks/immutability
-  const verletzungsstandFuer = useMemo(() => {
-    const cache = new Map<string, ArenaVerletzungsstand>();
-    const seasonId = gameState.season?.id;
-    return (matchdayId: string | null | undefined): ArenaVerletzungsstand | null => {
-      if (!matchdayId || !seasonId || !saveId || saveId === "loading-save") return null;
-      const vorhanden = cache.get(matchdayId);
-      if (vorhanden) return vorhanden;
-      const stand = ermittleArenaVerletzungsstand({ gameState, saveId, seasonId, matchdayId });
-      cache.set(matchdayId, stand);
-      return stand;
-    };
-  }, [gameState, saveId]);
+  // Verletzungsstand wie Vorlauf, Arena-Eingabe-Hash und Buchung — ein heute Verletzter tritt auch auf der
+  // Buehne mit 50 % seiner Eignung an, ein aus einem Vorspieltag Gesperrter gar nicht. Gezeigt = gebucht.
+  // ER KOMMT VOM SERVER (23.12., Fund Goal-Line 0:5 statt 2:2): der Browser hat die Boegen der Gegner nicht und
+  // wuerfelte deshalb anders (s. `arena-verletzungsstand-antwort.ts`). Je Spieltag (Pods koennen einen
+  // Vorschau-Spieltag zeigen, s. unten). Solange er laedt, wird kein Motor gebaut.
+  const verletzung = useArenaVerletzungsstand({
+    gameState,
+    saveId,
+    matchdayIds: [
+      gameState.matchdayState?.matchdayId,
+      battlefieldPodTreffer?.matchdayId,
+      bahnPodTakeshiTreffer?.matchdayId,
+      bahnPodStaffelTreffer?.matchdayId,
+    ],
+    teamIds: [
+      heimTeamId,
+      gastTeamId,
+      miniDmTeamId0,
+      miniDmTeamId1,
+      miniDmTeamId2,
+      miniDmTeamId3,
+      bfPodTeamId0,
+      bfPodTeamId1,
+      bfPodTeamId2,
+      bfPodTeamId3,
+      ...bahnPodTeamIdsSchluessel.split("|"),
+      ...entwurfsGruppeSchluessel.split("|"),
+      ...figurSpenderSchluessel.split("|"),
+    ],
+  });
+  const verletzungsstandFuer = verletzung.fuer;
   const verletzungsstandHeute = useMemo(
     () => verletzungsstandFuer(gameState.matchdayState?.matchdayId ?? null),
     [verletzungsstandFuer, gameState.matchdayState?.matchdayId],
@@ -680,10 +693,11 @@ export default function FoundationBattleArenaHost({
     const kaderByIndex = [miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3];
     const eintraege = miniDmPod.teamIds.map((teamId, index) => ({
       name: teams.find((t) => t.teamId === teamId)?.name ?? teamId,
+      kurz: gameState.teams.find((t) => t.teamId === teamId)?.shortCode ?? null,
       kader: kaderByIndex[index] ?? [],
     }));
     return eintraege.every((e) => e.kader.length > 0) ? eintraege : null;
-  }, [miniDmPod, teams, miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3]);
+  }, [miniDmPod, gameState.teams, teams, miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3]);
 
   // DIE ECHTE KADERGROESSE k (2..6) DIESES MINI-DM-SPIELTAGS — dieselbe Funktion, die
   // `lib/resolve/mini-dm-ffa-matchday.ts` fuer die ZAEHLENDE Buchung aufruft (jetzt verschoben
@@ -920,13 +934,13 @@ export default function FoundationBattleArenaHost({
     gastKader: typeof gastKader;
   } | null>(null);
   useEffect(() => {
-    if (ladeKader) return;
+    if (ladeKader || verletzung.laedt) return;
     if (heimKader.length === 0 || gastKader.length === 0) {
       setGerenderterKader(null);
       return;
     }
     setGerenderterKader({ heimTeamId, gastTeamId, heimKader, gastKader });
-  }, [ladeKader, heimKader, gastKader, heimTeamId, gastTeamId]);
+  }, [ladeKader, verletzung.laedt, heimKader, gastKader, heimTeamId, gastTeamId]);
 
   // War schon einmal eine Motor-Instanz eingehaengt? Nur dann gibt es ueberhaupt etwas,
   // auf dessen Fertigwerden das naechste Einhaengen warten muesste (s. Kommentar im
@@ -1067,6 +1081,8 @@ export default function FoundationBattleArenaHost({
       // Gebuchte Seite, Ablage noch unterwegs: nichts einhaengen (sonst liefe kurz das Spiel von heute).
       const gebuchtJetzt = istSpieltag ? gebuchtRef.current : null;
       if (gebuchtJetzt?.status === "laedt") return;
+      // Verletzungsstand noch unterwegs: nichts einhaengen (sonst liefe ein anderes als das gebuchte Spiel).
+      if (verletzung.laedt) return;
 
       const { heimTeamId, gastTeamId } = gerenderterKader;
       // REPLAY (06.12.): bei einer gebuchten Seite mit Ablage kommen Kader, Aufstellung und Strategie aus der Buchung.
@@ -1324,6 +1340,7 @@ export default function FoundationBattleArenaHost({
     bahnPodTakeshi,
     bahnPodStaffel,
     verletzungsstandHeute,
+    verletzung.laedt,
   ]);
 
   // SPIELTAGS-ANSICHT: Disziplinwechsel (D1 -> D2) stellt den LAUFENDEN Motor um, statt ihn neu
@@ -1858,7 +1875,11 @@ export default function FoundationBattleArenaHost({
           <div className="oly-arena-status muted" role="status">
             Keine Teams im Spielstand gefunden.
           </div>
-        ) : ladeKader ? (
+        ) : verletzung.fehler ? (
+          <div className="oly-arena-status muted" role="alert">
+            Die Verletzungen dieses Spieltags konnten nicht geladen werden. Bitte die Seite neu laden.
+          </div>
+        ) : ladeKader || verletzung.laedt ? (
           <div className="oly-arena-status muted" role="status">
             <span className="oly-arena-spin" aria-hidden />
             Kader werden geladen …

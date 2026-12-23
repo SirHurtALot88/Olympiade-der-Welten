@@ -1,4 +1,5 @@
 import { rarityFromTitle } from "../market/rarity";
+import { ordnerOf } from "../market/kartenart";
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings } from "../dashboard/queries";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
@@ -12,6 +13,7 @@ import { dayKey, startOfBerlinDay } from "./days";
 import { REGELBESTEUERUNG_AB } from "../tax/regime";
 import { rateOrder, type EbayPromo, type OrderLineRating, type OrderRating, type OrderShippingSettings } from "./rating";
 import { fifoKey, loadFifoEk, type FifoErgebnis } from "./fifo";
+import { istPrivateBestellung } from "../sonstiges/privat";
 
 export interface OrderItemView {
   articleId: string | null;
@@ -45,6 +47,14 @@ export interface OrderItemView {
   /** "Gerade nachbestellt" (ISO) und Menge, solange der Hinweis aus ist. */
   reorderedAt: string | null;
   reorderedQty: number | null;
+  /** Ordner 1 bis 5 nach Chris' Einteilung (siehe kartenart.ts), null = unbekannt. */
+  ordner?: string | null;
+  /** Seltenheit aus dem Titel. */
+  rarity?: string | null;
+  /** Kartenart (Synchro, Xyz ...), null = unbekannt. */
+  kartenart?: string | null;
+  /** 3er-Pack (liegt nicht in den Ordnern, Chris 23.12.2026). */
+  pack?: boolean;
 }
 
 /** Was der Haendler bei dieser Bestellung tun muss, auf einen Blick. */
@@ -66,6 +76,8 @@ export interface OrderView {
   todo: OrderTodo;
   /** Lieferland (ISO2) oder null. */
   country: string | null;
+  /** Privatverkauf (kein Sammelkartenartikel, keine Rechnung): steht in der Liste, zählt aber in keine Summe, Statistik oder Steuer. */
+  privat: boolean;
 }
 
 export interface OrdersContext {
@@ -104,7 +116,7 @@ type OrderRow = {
   shippedAt?: Date | null;
   country?: string | null;
   shippingPaid?: number | null;
-  items: { articleId: string | null; title: string; qty: number; unitPrice: number; ekAtSale?: number | null; article: { currentEk: number | null; stock: number; imageFile: string | null; imageGuid?: string | null } | null }[];
+  items: { articleId: string | null; title: string; qty: number; unitPrice: number; ekAtSale?: number | null; article: { currentEk: number | null; stock: number; imageFile: string | null; imageGuid?: string | null; packQty?: number; isCard?: boolean } | null }[];
 };
 
 /** Kurzname: ohne "Yu-Gi-Oh!", Mengenvorsatz, Set-Code und alles ab Seltenheit/Zustand. */
@@ -231,6 +243,10 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       verdict,
       reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
       reorderedQty: row?.reorderedQty ?? null,
+      ordner: row?.ordner ?? ordnerOf(rarityFromTitle(i.title), null),
+      kartenart: row?.kartenart ?? null,
+      rarity: rarityFromTitle(i.title),
+      pack: (i.article?.packQty ?? 1) > 1 || /^\s*[2-9]\s*x\s/i.test(i.title),
     };
   });
   const adItems = items.map((i) => itemAdRate(ctx.adHistory ?? EMPTY_AD_HISTORY, i.articleId, o.placedAt));
@@ -260,7 +276,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
     const v = reorderVerdict({ ...vIn, profitPerUnit: l.profit / it.qty, marginPct: l.profit / l.revenue });
     it.verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
   });
-  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), shippedAt: o.shippedAt ? o.shippedAt.toISOString() : null, items, rating, adLabel: adLabel(adItems, ctx.adRate), todo: todoFor(items), country: o.country ?? null };
+  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), shippedAt: o.shippedAt ? o.shippedAt.toISOString() : null, items, rating, adLabel: adLabel(adItems, ctx.adRate), todo: todoFor(items), country: o.country ?? null, privat: istPrivateBestellung(o.items.map((i) => ({ title: i.title, articleIsCard: i.article?.isCard ?? null }))) };
 }
 
 function names(list: OrderItemView[]): string {
@@ -281,18 +297,20 @@ export function todoFor(items: OrderItemView[]): OrderTodo {
   return { kind: "nichts", text: "Nichts zu tun, Bestand reicht" };
 }
 
-export const ORDER_INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true, imageGuid: true } } } } } as const;
+export const ORDER_INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true, imageGuid: true, packQty: true, isCard: true } } } } } as const;
 
 /**
  * Die Bestellliste der letzten `days` Tage (ab Beginn des Berliner Kalendertags, damit der aelteste Tag vollstaendig ist), neueste zuerst.
  * `older` = Anzahl noch aelterer Bestellungen, `since` der Fensteranfang (davor: Monatssummen, `archive.ts`).
  */
-export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date()): Promise<{ orders: OrderView[]; ctx: OrdersContext; older: number; since: Date }> {
+export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date()): Promise<{ orders: OrderView[]; privat: OrderView[]; ctx: OrdersContext; older: number; since: Date }> {
   const ctx = await loadOrdersContext(prisma);
   const since = startOfBerlinDay(dayKey(new Date(now.getTime() - days * 86_400_000).toISOString()));
   const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE });
   const older = await prisma.shopOrder.count({ where: { placedAt: { lt: since } } });
-  return { orders: rows.map((r) => viewOrder(r, ctx, now)), ctx, older, since };
+  // Privatverkäufe (Chris, 23.12.2026) stehen getrennt: `orders` speist alle Summen und Statistiken, `privat` nur die eigene Liste.
+  const alle = rows.map((r) => viewOrder(r, ctx, now));
+  return { orders: alle.filter((o) => !o.privat), privat: alle.filter((o) => o.privat), ctx, older, since };
 }
 
 export async function loadOrder(prisma: PrismaClient, id: string): Promise<{ order: OrderView; ctx: OrdersContext } | null> {

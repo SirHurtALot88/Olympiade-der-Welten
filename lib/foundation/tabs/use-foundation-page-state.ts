@@ -431,8 +431,7 @@ export function useFoundationPageState({
   const [lineupFocusRequestKey, setLineupFocusRequestKey] = useState<string | null>(null);
   /** Auf-/Abstiegs-Playoff: liegt der Extra-Spieltag (Arena, Ergebnis) gerade über der Seite? */
   const [playoffAnsichtOffen, setPlayoffAnsichtOffen] = useState(false);
-  const [lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest] = useState<"lineup" | "formBoard" | "formBilanz" | null>(null);
-  const [lineupDraftBoardView, setLineupDraftBoardView] = useState<"lineup" | "formBoard" | "formBilanz">("lineup");
+  const [lineupDraftBoardView, setLineupDraftBoardView] = useState<"lineup" | "formBilanz">("lineup");
   const [scoutingCenterTab, setScoutingCenterTab] = useState<"overview" | "reports" | "recommended" | "merkliste" | "auftraege">(() => {
     if (typeof window === "undefined") return "overview";
     // Alter Link view=merkliste: bewusst NICHT hier, sondern im Effekt der Schale (`setScoutingCenterTab("merkliste")`). Ein
@@ -799,8 +798,6 @@ export function useFoundationPageState({
     setLineupFocusRequestKey,
     playoffAnsichtOffen,
     setPlayoffAnsichtOffen,
-    lineupDraftBoardViewRequest,
-    setLineupDraftBoardViewRequest,
     lineupDraftBoardView,
     setLineupDraftBoardView,
     scoutingCenterTab,

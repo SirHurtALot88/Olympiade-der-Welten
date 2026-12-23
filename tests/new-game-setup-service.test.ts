@@ -22,6 +22,7 @@ import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { auslandsVerletzungenWirksam } from "@/lib/resolve/auslands-verletzungen";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
+import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
@@ -112,6 +113,7 @@ describe("new-game-setup-service", () => {
     expect(auslandDirektkaufAktivFuer(gameState)).toBe(true);
     // VERHANDLUNG (21.12.): auch Raten, Geduld, Spielraum, Spieler-Gespraech, Klauseln und KI-Kaeufer gelten im echten neuen Spiel (vorher stempelte nur die Anzeige).
     expect(abloeseRatenAktivFuer(gameState)).toBe(true);
+    expect(transferGeldSofortAktivFuer(gameState)).toBe(true);
     expect(verhandlungGeduldAktivFuer(gameState)).toBe(true);
     expect(verhandlungSpielraumAktivFuer(gameState)).toBe(true);
     expect(verhandlungSpielerAktivFuer(gameState)).toBe(true);
@@ -206,6 +208,8 @@ describe("new-game-setup-service", () => {
   it("Battle-Spiel mit Ligageld: Startbudget je Liga skaliert (Liga 1 etwa 320, Liga 2 etwa 170), Ranks wie vorher, Faktoren im Stempel", () => {
     vi.stubEnv("OLY_LIGAGELD", "neu");
     const { gameState } = buildNewGameStateFromBaseline({ presetId: "solo_1", gameMode: "battle", now: "2026-06-13T10:00:00.000Z" });
+    // Chris 22.12.: ein neues Spiel hat die KI-Marktliste ab Saison 1.
+    expect(gameState.seasonState.kiMarktListe?.ursprung).toBe("neu");
     const faktoren = gameState.seasonState.startbudgetStaffel?.ligageldStart;
     expect(faktoren).toBeTruthy();
     expect(faktoren!.liga1).toBeGreaterThan(1);

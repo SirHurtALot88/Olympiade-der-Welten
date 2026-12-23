@@ -7,6 +7,8 @@ import { marktwertAnzeigeVon, type MwAnzeige } from "@/lib/marktwert/marktwert-a
 
 export type MarktwertSicht = {
   playerId: string;
+  /** Lage-Schlüssel der Spanne: Spieler-Id mit der Saat des Spiels (`mitSpannenSaat`), derselbe wie im Kopf des Profils. */
+  lageSchluessel?: string;
   /** Spanne des heutigen Marktwerts, wie sie oben im Profil steht; `null` ohne Nebel-Regel. */
   spanne: MwAnzeige | null;
   /** Wissensstufe und Alter des Betrachters (Breite der Spanne früherer Saisons). */
@@ -19,5 +21,5 @@ export function marktwertSpanneDerSaison(sicht: MarktwertSicht, wert: number | n
   if (!sicht.spanne || sicht.spanne.exakt) return null;
   if (laeuft) return sicht.spanne;
   if (wert == null || !Number.isFinite(wert) || wert <= 0) return null;
-  return marktwertAnzeigeVon(wert, sicht.playerId, { exakt: false, stufe: sicht.stufe, alter: sicht.alter });
+  return marktwertAnzeigeVon(wert, sicht.lageSchluessel ?? sicht.playerId, { exakt: false, stufe: sicht.stufe, alter: sicht.alter });
 }

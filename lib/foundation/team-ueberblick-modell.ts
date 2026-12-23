@@ -22,8 +22,9 @@ import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansich
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { baueTransferChronik, chronikArt, saisonNr } from "@/lib/foundation/transfer-chronik";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
-import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { isLeagueSplitActive } from "@/lib/season/league-split";
 import { beschreibeBilanz, formatiereBilanz, summiereSaisonBilanz, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
 
 export const UEBERBLICK_GEFAEHRLICH = 3;
@@ -147,9 +148,9 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
   const teamId = data.teamId;
   const stand = standRows.find((r) => r.teamId === teamId) ?? null;
   const split = isLeagueSplitActive(gameState);
-  const liga = split ? getLeagueOf(gameState, teamId) : null;
+  const liga = split ? ligaDerSaisonVon(gameState, teamId) : null;
   const ligaName = liga ? formatLeagueTierLabel(liga) : null;
-  const ligaZeilen = split ? standRows.filter((r) => getLeagueOf(gameState, r.teamId) === liga) : [...standRows];
+  const ligaZeilen = split ? standRows.filter((r) => ligaDerSaisonVon(gameState, r.teamId) === liga) : [...standRows];
 
   /* ---- Kopf ---- */
   const bilanzen: Map<string, SaisonBilanz> | null = summiereSaisonBilanz(gameState, gameState.season.id);

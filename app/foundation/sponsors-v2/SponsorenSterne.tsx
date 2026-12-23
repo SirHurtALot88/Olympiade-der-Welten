@@ -14,7 +14,7 @@ import { BcHero, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels";
-import { BLICK_LABEL, STUFE_LABEL } from "@/lib/sponsors/sponsor-sterne-modell";
+import { BLICK_LABEL, SPONSOR_LOS_CHANCEN, STERNE_LISTE, STUFE_LABEL, losLabel } from "@/lib/sponsors/sponsor-sterne-modell";
 import { ART_LABEL, type SterneAngebotKarte, type SterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import { baueTvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
@@ -260,13 +260,18 @@ function AngebotKarte({
           <h3 title={a.markeName}>{a.markeName}</h3>
           <div className="st-stufe">
             <SterneZeile n={p.sterne} /> {u.sterneTabelle[p.sterne - 1]?.label}
-            <span className="st-slot">{STUFE_LABEL[p.stufe]}</span>
+            <span className="st-slot">{p.los ? losLabel(p.sterne, u.ruf.stufe) : STUFE_LABEL[p.stufe]}</span>
           </div>
         </div>
       </div>
       <div className="st-marken">
         <span className={`st-pille farbe ${p.hausfarbe}`}>Hausfarbe {p.hausfarbe.toUpperCase()}</span>
         <span className="st-pille">achtet auf {BLICK_LABEL[p.blick]}</span>
+        {a.vorstandBereich ? (
+          <span className={`st-pille vorstand${a.vorstandBereich.passt ? " passt" : ""}`} data-testid="st-vorstand-passung">
+            {a.vorstandBereich.passt ? "passt zum Vorstandsziel" : `Vorstand will ${a.vorstandBereich.name}`}
+          </span>
+        ) : null}
       </div>
       <div className="st-geld">
         <div className="zeile">
@@ -421,8 +426,22 @@ function RufPanel({ u }: { u: SterneUebersicht }) {
           ) : (
             <>Der Ruf mischt Erfolg, Werbewert deiner Spieler, Beliebtheit, Ruhm und Verlässlichkeit gegenüber Sponsoren. </>
           )}
-          Ruf {u.ruf.wert} ist <b>Platz {u.ruf.platz} der Liga = Stufe {u.ruf.stufe}</b>: du bekommst ein sicheres Angebot, eines auf deiner Höhe und einen Griff nach oben.
+          Ruf {u.ruf.wert} ist <b>Platz {u.ruf.platz} der Liga = Stufe {u.ruf.stufe}</b>:{" "}
+          {u.losRegel
+            ? "die drei Angebote werden ausgelost, je höher der Ruf, desto öfter klopfen große Marken an."
+            : "du bekommst ein sicheres Angebot, eines auf deiner Höhe und einen Griff nach oben."}
         </p>
+        {u.losRegel ? (
+          <p className="st-hinweis" data-testid="st-los-chancen">
+            Chance je Angebot:{" "}
+            {STERNE_LISTE.map((s) => (
+              <span key={s}>
+                {s > 1 ? " · " : ""}
+                {s === 1 ? "1 Stern" : `${s} Sterne`} <b>{SPONSOR_LOS_CHANCEN[u.ruf.stufe][s - 1]} %</b>
+              </span>
+            ))}
+          </p>
+        ) : null}
       </div>
     </section>
   );

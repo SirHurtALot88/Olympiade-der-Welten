@@ -1,4 +1,5 @@
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { beendeOffeneWechsel, mitWechselSperre, verlaengernHinweis } from "@/lib/market/verlaengert-sperre";
 import { ohneUnbestaetigteVorvertraege } from "@/lib/market/abschluss-bestaetigung";
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -225,6 +226,8 @@ export type ContractActionPreview = {
   vertragswertAnzeige?: VertragswertAnzeige | null;
   /** Nur bei einer Verlaengerung mitten in der Saison: ab wann, bis wann, alt gegen neu. */
   inSaison?: ContractInSaisonVorschau | null;
+  /** WECHSELSPERRE (23.12.): was die Unterschrift sperrt (Satz fuer den Dialog), sonst `null`. */
+  wechselSperreHinweis?: string | null;
   /**
    * VERHANDLUNGSFENSTER (28.11.): Leistung, Entwicklung, Form/Moral, Verletzungen, Kaderrang und Marktwert (`baueVerhandlungsInfo`), dazu
    * der Abgang zum Verkaufswert, falls nicht verlaengert wird, und die Vertragswert-Einschaetzung des Angebots (dieselbe Rechnung wie die
@@ -2026,7 +2029,7 @@ export function computeSeasonEndContractTick(
           shape: contractShape,
           ...planBeschriftungsBasis(sourceState),
         }).yearlySalarySchedule;
-        nextRosters.push({
+        nextRosters.push(mitWechselSperre(sourceState, {
           ...entry,
           salary: gehaltAusJahresplan(nextContractSchedule, newSalary),
           upkeep: gehaltAusJahresplan(nextContractSchedule, newSalary),
@@ -2044,7 +2047,7 @@ export function computeSeasonEndContractTick(
           contractStatus: renewLength === 1 ? "expiring" : "active",
           contractShape,
           yearlySalarySchedule: nextContractSchedule,
-        });
+        }));
         contractEvents.push(
           buildContractEvent({
             seasonId: sourceState.season.id,
@@ -2074,7 +2077,7 @@ export function computeSeasonEndContractTick(
         row.recommendedAction === "release"
       ) {
         const bridgeSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;
-        nextRosters.push({
+        nextRosters.push(mitWechselSperre(sourceState, {
           ...entry,
           salary: bridgeSalary,
           upkeep: bridgeSalary,
@@ -2086,7 +2089,7 @@ export function computeSeasonEndContractTick(
           contractEndSeasonNumber: endSaisonFuerNeuenVertrag(sourceState, 1) ?? entry.contractEndSeasonNumber,
           contractStatus: "expiring",
           contractShape: "balanced",
-        });
+        }));
         contractEvents.push(
           buildContractEvent({
             seasonId: sourceState.season.id,
@@ -2203,6 +2206,8 @@ export function computeSeasonEndContractTick(
       if (v.eintrag) gameStateMitVorvertraegen = friereKaufErwartungEin(gameStateMitVorvertraegen, v.eintrag.teamId, v.eintrag.playerId);
     }
   }
+  // WECHSELSPERRE (23.12.): wer gerade verlaengert wurde, verliert offene Verkaufsplaene und Angebote.
+  gameStateMitVorvertraegen = beendeOffeneWechsel(gameStateMitVorvertraegen, contractEvents.filter((e) => e.eventType === "contract_renewed").map((e) => e.playerId));
   const relationshipEvents = buildPromisedRoleRelationshipEvents(sourceState);
   const relationshipEventIds = new Set(relationshipEvents.map((event) => event.eventId));
   const gameStateWithRelationshipEvents: GameState = {
@@ -2629,6 +2634,8 @@ export function previewContractRenewalAction(input: {
         ? vertragswertAnzeige(input.save.gameState, input.teamId, player, rosterEntry)
         : null,
     ...verhandlungsZusatz({ save: input.save, teamId: input.teamId, action: input.action, player, rosterEntry, neuesGehalt, contractLength, contractShape: input.contractShape ?? "balanced" }),
+    // WECHSELSPERRE (23.12.): der Hinweis vor der Unterschrift.
+    wechselSperreHinweis: input.action === "renew" && rosterEntry ? verlaengernHinweis(input.save.gameState, input.playerId) : null,
     inSaison:
       input.action === "renew" && rosterEntry && istInSaisonModus(input.save.gameState)
         ? baueInSaisonVorschau({ gameState: input.save.gameState, entry: rosterEntry, player, newSalary: neuesGehalt, nextLength: contractLength, shape: input.contractShape ?? "balanced" })
@@ -2830,7 +2837,7 @@ export function applyContractRenewalAction(input: {
     input.action === "renew"
       ? input.save.gameState.rosters.map((entry) =>
           entry.id === rosterEntry.id
-            ? {
+            ? mitWechselSperre(input.save.gameState, {
                 ...baueErneuertenEintrag(input.save.gameState, entry, {
                   newSalary,
                   nextLength,
@@ -2839,7 +2846,7 @@ export function applyContractRenewalAction(input: {
                   inSaison: inSaisonVermerk,
                 }),
                 ...(werbeklauselAktiv(input.save.gameState) ? { marketingKlausel: klauselNeu } : {}),
-              }
+              })
             : entry,
         )
       : input.save.gameState.rosters.filter((entry) => entry.id !== rosterEntry.id);
@@ -2883,10 +2890,12 @@ export function applyContractRenewalAction(input: {
    * der Entwurf sonst anrichtet, steht in `verhandlungs-entwuerfe.ts` — kurz: er redet in die
    * naechste Verhandlung hinein und steht als Vorschauzeile in der Vertraege-Tabelle.
    */
-  const gameStateOhneEntwurf0 = entferneEntwurfNachUnterschrift(gameState, {
+  const standOhneEntwurf = entferneEntwurfNachUnterschrift(gameState, {
     teamId: input.teamId,
     playerId: input.playerId,
   });
+  // Wechselsperre: mit der Verlaengerung enden auch die offenen Wechsel des Spielers.
+  const gameStateOhneEntwurf0 = input.action === "renew" ? beendeOffeneWechsel(standOhneEntwurf, [input.playerId]) : standOhneEntwurf;
   // Treueprämie (Office 21.11): bei einer Verlängerung durch den Menschen ODER in seinem Auftrag durch die KI (Halbautomatik/Voll KI:
   // der Mensch hat den Plan gesetzt), aus dem Gehaltstopf. Reine KI-Teams haben keinen Plan, ohne Plan passiert nichts.
   const gameStateOhneEntwurf =

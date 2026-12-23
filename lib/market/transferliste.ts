@@ -15,11 +15,14 @@
  * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
  * pflegt seine Liste selbst.
  */
+import { frischVerlaengertGrund, istFrischVerlaengert, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
+import { auslandDirektkaufMoeglich, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { erwarteteKaderIds, kaderAmWechselAktiv, KI_OFFENE_LUECKEN } from "@/lib/market/erwarteter-kader";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import type { SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
@@ -40,9 +43,22 @@ export function transferlisteAktiv(gameState: GameState, matchdayId?: string | n
   return verhandlungNeuFuer(gameState, matchdayId) && transferlisteRegelFuer(gameState, matchdayId) === "neu";
 }
 
+const auslandPlaetze = new WeakMap<SchattenWeltDaten, Set<string>>();
+
+/** Die Kaderplaetze der Auslandsklubs, in derselben Form wie ihre Sicht (`ausland:Klub:Spieler`, `lib/market/ausland-direktkauf.ts`). */
+function auslandKaderPlaetze(welt: SchattenWeltDaten): Set<string> {
+  let plaetze = auslandPlaetze.get(welt);
+  if (!plaetze) auslandPlaetze.set(welt, (plaetze = new Set(welt.teams.flatMap((klub) => klub.spieler.map((v) => `ausland:${klub.id}:${v.p}`)))));
+  return plaetze;
+}
+
 /** Eintrag gilt nur, solange der Spieler noch auf diesem Kaderplatz dieses Teams steht (Verkauf oder Wechsel macht ihn still ungueltig). */
 function istGueltig(gameState: GameState, eintrag: TransferlisteEintrag): boolean {
-  if (istUnverkaeuflich(gameState, eintrag.playerId)) return false;
+  if (istUnverkaeuflich(gameState, eintrag.playerId) || istFrischVerlaengert(gameState, eintrag.playerId)) return false;
+  // AUSLAND (22.12.): Klubs im Ausland stehen nicht in `rosters`; ihre Eintraege gelten, solange man bei ihnen kaufen kann und der Vertrag laeuft.
+  if (istAuslandKlubId(eintrag.teamId)) {
+    return auslandDirektkaufMoeglich(gameState) && eintrag.activePlayerId === `ausland:${eintrag.teamId}:${eintrag.playerId}` && auslandKaderPlaetze(gameState.schattenWelt!).has(eintrag.activePlayerId);
+  }
   return gameState.rosters.some((r) => r.id === eintrag.activePlayerId && r.teamId === eintrag.teamId && r.playerId === eintrag.playerId);
 }
 
@@ -60,7 +76,7 @@ export function istGelistet(gameState: GameState, teamId: string, activePlayerId
   return transferlisteFuer(gameState, teamId).some((e) => e.activePlayerId === activePlayerId);
 }
 
-export type ListeSetzenAblehnung = "regel_aus" | "spieler_nicht_im_team" | "schon_gelistet" | "unverkaeuflich";
+export type ListeSetzenAblehnung = "regel_aus" | "spieler_nicht_im_team" | "schon_gelistet" | "unverkaeuflich" | FrischVerlaengertGrund;
 
 export type ListeSetzenErgebnis =
   | { ok: true; gameState: GameState; eintrag: TransferlisteEintrag }
@@ -79,6 +95,8 @@ export function setzeAufTransferliste(
   const kader = gameState.rosters.find((r) => r.id === input.activePlayerId);
   if (!kader || kader.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
   if (istUnverkaeuflich(gameState, kader.playerId)) return { ok: false, grund: "unverkaeuflich" };
+  const frisch = frischVerlaengertGrund(gameState, kader.playerId);
+  if (frisch) return { ok: false, grund: frisch };
   if (istGelistet(gameState, input.teamId, input.activePlayerId)) return { ok: false, grund: "schon_gelistet" };
   const eintrag: TransferlisteEintrag = {
     id: `transferliste-${input.teamId}-${input.activePlayerId}`,
@@ -124,7 +142,8 @@ export function setzeWunschpreis(gameState: GameState, teamId: string, activePla
 /** Der Listeneintrag eines Spielers bei seinem jetzigen Team (nur wenn die Liste gilt), sonst `null`. */
 export function listenEintragFuer(gameState: GameState, teamId: string, playerId: string): TransferlisteEintrag | null {
   if (!(gameState.seasonState.transferliste?.length) || !transferlisteAktiv(gameState)) return null;
-  return alleTransferlisten(gameState).find((e) => e.teamId === teamId && e.playerId === playerId) ?? null;
+  // Erst passend suchen, dann pruefen: mit den Listen aller 200 Klubs ist die Liste lang, gefragt wird sie oft.
+  return (gameState.seasonState.transferliste ?? []).find((e) => e.teamId === teamId && e.playerId === playerId && istGueltig(gameState, e)) ?? null;
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------
@@ -162,7 +181,7 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
     .filter((z): z is NonNullable<typeof z> => z != null);
   const nachMwAbsteigend = [...zeilen].sort((a, b) => b.mw - a.mw || a.eintrag.id.localeCompare(b.eintrag.id));
   const kern = new Set(nachMwAbsteigend.slice(0, TRANSFERLISTE_KERN).map((z) => z.eintrag.id));
-  const ausserhalb = nachMwAbsteigend.filter((z) => !kern.has(z.eintrag.id) && !istUnverkaeuflich(gameState, z.eintrag.playerId));
+  const ausserhalb = nachMwAbsteigend.filter((z) => !kern.has(z.eintrag.id) && !istUnverkaeuflich(gameState, z.eintrag.playerId) && !istFrischVerlaengert(gameState, z.eintrag.playerId));
 
   // KADER_AM_WECHSEL (22.12.): gerechnet auf den Kader am Wechseltag, ein Platz darf bis dahin offen sein.
   const ueberMinimum = kaderAmWechselAktiv(gameState)
@@ -180,7 +199,7 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
   // Er ist schon zugesagt oder angeboten, deshalb zaehlt er nicht gegen die Grenze nach dem Mindestkader.
   zeilen.filter((z) => fehlkauf.has(z.eintrag.playerId)).forEach((z) => ergebnis.push({ activePlayerId: z.eintrag.id, playerId: z.eintrag.playerId, grund: "fehlkauf" }));
   // ENTWICKLUNGSPLAETZE (20.12.): wer auf einem Entwicklungsplatz steht, zaehlt nicht zum Wunschkader und ist nie „ueberzaehlig“.
-  const entwicklung = new Set(entwicklungsKaderVon(gameState, teamId).belegtIds);
+  const entwicklung = nachwuchsSchutzIds(gameState, teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
   const ueberzaehlig = Math.max(0, zeilen.length - entwicklung.size - ziele.playerOpt);
   [...ausserhalb].filter((z) => !entwicklung.has(z.eintrag.playerId)).reverse().slice(0, ueberzaehlig).forEach((z) => nimm(z, "ueberzaehlig"));
   let letzteJahre = 0;
@@ -231,4 +250,9 @@ export const TRANSFERLISTE_GRUND_TEXT: Record<TransferlisteGrund, string> = {
   ueberzaehlig: "Kader über dem Wunschkader, der Spieler gehört nicht zum Kern.",
   "letztes-jahr": "Nur noch eine Saison Vertrag, der Spieler gehört nicht zum Kern.",
   fehlkauf: "Fehlkauf: er sitzt draußen oder kostet mehr, als er leistet.",
+  leistung: "Der Klub ist mit der Leistung nicht zufrieden.",
+  gehalt: "Dem Klub ist er für das, was er bringt, zu teuer.",
+  geld: "Der Klub braucht Geld.",
+  "hoch-im-kurs": "Der Spieler steht gerade hoch im Kurs, der Klub verlangt entsprechend.",
+  ersatz: "Der Klub will Platz für einen Zugang schaffen.",
 };

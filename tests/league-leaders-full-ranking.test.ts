@@ -93,50 +93,8 @@ describe("Ranglisten: die Kachel zeigt 5, aufklappen zeigt alle", () => {
   });
 });
 
-describe("Die Oberflaeche nutzt die volle Liste auch wirklich", () => {
-  const ansicht = () => readFileSync(join(process.cwd(), "app/foundation/league-leaders-v2/LeagueLeadersNewLook.tsx"), "utf8");
-
-  it("hat einen sichtbaren Knopf in die ganze Rangliste", () => {
-    // Vorher war der Drawer nur als Nebenwirkung der Kennzahl-Chips erreichbar.
-    expect(ansicht()).toContain('data-testid="leaders-open-full-ranking"');
-  });
-
-  it("staffelt im Drawer: erst 50, dann alle", () => {
-    const text = ansicht();
-    expect(text).toContain("NL_RANKING_DRAWER_STEP = 50");
-    expect(text).toContain('data-testid="ranking-drawer-show-all"');
-    expect(text).toContain("Alle {rankingDrawerTotal} anzeigen");
-  });
-
-  it("springt zum eigenen Besten — und klappt vorher weit genug auf", () => {
-    // Ohne das Aufklappen zeigte der Sprung auf eine Zeile, die im DOM noch gar nicht steht.
-    const text = ansicht();
-    expect(text).toContain('data-testid="ranking-drawer-own-best"');
-    expect(text).toContain("Math.max(sichtbar, rankingDrawerOwnBest.rank)");
-  });
-
-  /**
-   * GEMELDET: „der drawer ist recht klein und nutzt den platz nicht sonderlich gut, und die
-   * spieler haben gar keine bilder … da kann auch ne tabelle in der mitte kommen die man dann
-   * wieder weg klicken kann."
-   *
-   * Beides hing zusammen: in einer 420px-Randleiste ist fuer ein Portrait kein Platz. Als breite
-   * Tafel in der Mitte passen Bild, Rang, Name, Team und Wert nebeneinander — und 330 Zeilen in
-   * drei Spalten statt in eine Endlos-Rolle.
-   */
-  it("oeffnet die Rangliste als breite Tafel, nicht als schmale Randleiste", () => {
-    expect(ansicht()).toContain('layout="modal"');
-  });
-
-  it("zeigt Spielerportraits in der Liste", () => {
-    const text = ansicht();
-    expect(text).toContain("renderLeading={(row) => (");
-    expect(text).toContain('className="nl-rankdrawer-avatar"');
-    // Der Star-Rahmen haengt am ligaweiten OVR-Rang, nicht am Rang IN dieser Kategorie.
-    expect(text).toContain("rankingDrawerOvrRankById");
-  });
-
-  it("laesst die anderen Aufrufstellen unveraendert bei der Randleiste", () => {
+describe("NlRankingDrawer: die Randleiste bleibt Standard", () => {
+  it("laesst die Aufrufstellen bei der Randleiste", () => {
     // `layout` ist optional mit Standard "drawer" — der Saisonstand und die Spieler-Tabelle
     // nutzen den Drawer neben ihrem Inhalt, dort waere eine Tafel in der Mitte falsch.
     const komponente = readFileSync(
@@ -152,13 +110,5 @@ describe("Die Oberflaeche nutzt die volle Liste auch wirklich", () => {
         'layout="modal"',
       );
     }
-  });
-
-  it("sucht den eigenen Besten in der vollen Liste, nicht in den Top 5", () => {
-    const text = ansicht();
-    expect(text).toContain("category.fullEntries ?? category.entries");
-    // Die alte Beschriftung stand fuer die Kappung: sie unterschied Platz 6 nicht von Platz 300.
-    // Geprueft wird die JSX-Zeile, nicht das Wort — in den Kommentaren steht die Vorgeschichte.
-    expect(text).not.toContain("sub={`außerhalb Top ");
   });
 });

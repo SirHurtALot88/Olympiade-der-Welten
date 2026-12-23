@@ -24,7 +24,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(660px, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(660px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
   border: 1px solid var(--bc-linie, var(--linie));
   border-radius: var(--bc-r, 0.625rem);
   overflow: hidden;
@@ -77,6 +77,8 @@
 .st-pille { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.14em 0.55em; border-radius: 999px; border: 1px solid var(--linie-2); font-size: 0.86em; font-weight: 600; white-space: nowrap; color: var(--tinte); }
 .st-pille.farbe { border-color: var(--f); color: var(--f); background: color-mix(in srgb, var(--f) 12%, transparent); }
 .st-pille.farbe::before { content: ""; width: 0.6em; height: 0.6em; border-radius: 2px; background: var(--f); }
+.st-pille.vorstand { border-style: dashed; color: var(--tinte-2, #9aa7ba); }
+.st-pille.vorstand.passt { border-style: solid; border-color: var(--bereich-spe, #62d394); color: var(--bereich-spe, #62d394); }
 .st-knopf { flex: none; padding: 0.45em 1em; border-radius: 0.375em; border: 1px solid var(--linie-2); font-weight: 700; font-size: 1em; white-space: nowrap; color: var(--tinte); background: rgba(26, 34, 49, 0.9); }
 .st-knopf.haupt { background: var(--gold); color: #17120a; border-color: var(--gold); }
 .st-knopf:disabled { opacity: 0.5; }

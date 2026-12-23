@@ -155,6 +155,14 @@ Empfehlungen des Konzepts** (`docs/design/sponsoren-sterne-konzept-07-12.md`, Ab
 - **Sponsor-Ruf** entscheidet, welche Sterne anklopfen: Saison 1 Philosophie (Beliebtheit 70 %, Ambition 30 %, nach GM), ab Saison 2 Erfolg 30,
   Werbewert 25, Beliebtheit 20, Ruhm 15, Verlässlichkeit 10; Stufe nach dem Platz in der eigenen Liga (2 / 3 / 6 / 3 / 2 je 16). Drei Angebote:
   sicher, eigene Stufe, Griff nach oben.
+- **Angebote nach Ruf ausgelost (Chris, 23.12., Stempel `sponsorLos`).** Wörtlich: „Ich würde sagen, das hängt ja wirklich am Ruf ab. Ich würde nicht sagen,
+  du bekommst 1 drunter, 1 auf deinem Level und 1 drüber, sondern die 3 sind random in einem gewissen Bereich. Und selbst als kleines Team hast du quasi eine
+  Chance, einen 5-Sterne-Sponsor zu bekommen, die ist aber sehr gering. Die Chance hängt dann ab von deinem Ruf.“ Die drei festen Stufen oben entfallen damit:
+  jedes Angebot wird einzeln nach der Ruf-Stufe gezogen. Tabelle an EINER Stelle (`SPONSOR_LOS_CHANCEN`, `lib/sponsors/sponsor-sterne-modell.ts`), in Prozent
+  je Angebot für 1 bis 5 Sterne: Stufe 1 = 55/30/10/4/1, Stufe 2 = 25/40/25/7/3, Stufe 3 = 9/23/40/20/8, Stufe 4 = 3/8/25/44/20, Stufe 5 = 1/4/17/43/35.
+  Fest je Spiel, Saison und Team (Neuladen ändert nichts, jedes neue Spiel zieht anders), drei verschiedene Marken, Mensch und KI gleich. Der bisherige
+  Sponsor kommt nur zurück, wenn seine Sternzahl gezogen wird. Vor dem Stichtag plant der Topf die Ziel-Reserve mit dem erwarteten Ziel-Höchstbetrag.
+  Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel; Rückweg `OLY_SPONSOR_LOS=alt` (wirkt ab der nächsten Saison).
 - **Fest / Leistung / Prämie:** Fest 0,98 × G ohne Rangwirkung; Leistung 3 % von G je Platz gegen den Zielrang, höchstens 4 Plätze; Prämie
   Garantie 0,85 × G plus drei Prämien-Marken. Wagniszuschlag 0,98 / 1,00 / 1,02 ist topfneutral. Je Spieltag wird **nur die Garantie** gebucht,
   Prämien, Platzgeld, Ziel und Farben am Saisonende. **Vorstand, Kreditprüfung und KI-Kaufplanung planen nur mit der Garantie.**
@@ -284,11 +292,19 @@ KI-Teams mit nur 11 Spielern hatten an 6+5-Spieltagen keinen Ersatz. In der Vors
 ## KI verhandelt beim Vorstand (Chris, 14.12.)
 KI-Teams nutzen die Vorstandsverhandlung wie der Mensch (gleiche Prüfung, Preise, ein Gespräch verbraucht, höchstens eine gebuchte Bitte je Saison, nur haltbare Gegenleistungen, keine Sonderboni). Stempel `kiVorstandVerhandlung`, Rückweg `OLY_KI_VORSTAND_VERHANDLUNG=alt`/`alt-sofort`; Details `docs/design/ki-vorstand-verhandlung-14-12.md`.
 
+## Eine Gehaltsrechnung (Chris, 22.12.)
+
+Chris, 22.12.: „Es darf ja nur ein Gehalt geben. Da kann ja nicht sein, dass die denken, oh, der kostet 3 und dann kostet er in Wirklichkeit 1.“
+
+- Grundgehalt mal Gehaltskurve ist EINE Funktion: `grundGehaltFuer` (`lib/contracts/grund-gehalt.ts`). Buchung, KI-Planung (Draft, Fenster, Notkader), Transfermarkt-Liste, Draft-Brett und Scouting lesen sie. `salaryDemand` nie als Preis eines Vertrags lesen.
+- Spieler unter Vertrag zählen mit ihrem Vertragsgehalt (`RosterEntry.salary`), auch im Plan der KI.
+- Wächter: `tests/eine-gehaltsrechnung.test.ts`.
+
 ## Kurzregeln aus der Wurzel (Wortlaut mit Stempeln und Rückwegen, Stand 22.12.)
 
 Bis 22.12. standen diese Sätze in der Wurzel-`CLAUDE.md`; dort steht jetzt nur die Kurzform.
 
-- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Ausnahme Vertragslose: immer, 22.12., `vereinslos-sofort.md`; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`); Verkauf unter Marktwert erlaubt. **Vertragsende ist ablösefrei** (`vertragsendeOhneGeld`); Vorvertrag ab Mitte (`docs/regeln/vorvertrag.md`). Kauf ohne offenes Fenster ist eine verbindliche Einigung (`kauf-zusage.md`, `OLY_KAUF_ZUSAGE=alt`).
+- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Ausnahme Vertragslose: immer, 22.12., `vereinslos-sofort.md`; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`); Verkauf unter Marktwert erlaubt. **Vertragsende ist ablösefrei** (`vertragsendeOhneGeld`); Vorvertrag ab Mitte (`docs/regeln/vorvertrag.md`). Kauf ohne offenes Fenster ist eine verbindliche Einigung (`kauf-zusage.md`, `OLY_KAUF_ZUSAGE=alt`). **Mit der letzten Bestätigung fließt schon das Geld** (ganz bzw. erste Rate), der Spieler wechselt erst im Fenster (Chris, 22.12., `transfer-geld-sofort.md`; nur neue Spiele, `OLY_TRANSFER_GELD_SOFORT=alt`).
 - **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz (Chris, 07.12.):** nur kleines Vertrauen (±0,30/Saison), nie Strafe oder Sperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`.
 - **Gebäude haben Bauzeit (Chris, 07.12.):** Stufe 1 bis 5 = 1/2/3/5/7 Spieltage, bezahlt beim Baubeginn; Stempel `bauzeitRegel`, Rückweg `OLY_BAUZEIT=aus`; Arena-Ausbauten ohne Bauzeit.
@@ -304,8 +320,13 @@ Bis 22.12. standen diese Sätze in der Wurzel-`CLAUDE.md`; dort steht jetzt nur 
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte** (Chris, 20.12.; Stempel `weltBoerse`, Rückweg `OLY_WELT_BOERSE=alt`).
 - **Ligageld (Chris, 21.12.; `docs/regeln/ligageld.md`):** Bundesliga-Art: Sockel 50% + Rest nach Wertung 5:4:3:2:1 (laufende+4 Vorjahre) je Spieltag, kein Endgeld; Stempel `ligageld`, **nur neue Spiele**, Rückweg `OLY_LIGAGELD=wertung|neu|alt`.
 - **VK und Preis-Brackets entfallen** (Chris 21.12.; Stempel `vkWeg`, Rückweg `OLY_VK_WEG=alt`): `docs/regeln/vk-weg.md`.
-- **Kleine Notreserve statt Horten** (Chris, 20.12.): Rest frei, Abschlag 90 % nur auf Verkaufserlöse, KI investiert Überhang; Stempel `notReserve`, Rückweg `OLY_NOT_RESERVE=alt`; `not-reserve.md`. Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), Kader überall mindestens 12 (22.12., `kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster, ganze C (`saison-kredit.md`).
+- **Kleine Notreserve statt Horten** (Chris, 20.12.): Rest frei, Abschlag 90 % nur auf Verkaufserlöse, KI investiert Überhang; Stempel `notReserve`, Rückweg `OLY_NOT_RESERVE=alt`; `not-reserve.md`. Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), Kader überall mindestens 12 (22.12., `kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster, ganze C (`saison-kredit.md`). Der günstigste Kredit zählt, die Cash Creators verleihen auch ins Ausland (22.12., Stempel `geldverleiher`, Rückweg `OLY_GELDVERLEIHER=alt`; `geldverleiher.md`).
 - **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Rückweg `OLY_LIGA_FAKTOR=alt`).
 - **KI-Kredit-Anfragen (Chris, 17.12.):** Ablehnen oder Verfall → nächstbestes Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`.
 - **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel`/`vorstandVerhandlung`, Rückweg je `…=alt`.
+- **Kaderpflicht-Geld ist nicht für Gebäude** (23.12., nur neue Spiele): Stempel `kadergeldOhneBau`, Rückweg `OLY_KADERGELD_OHNE_BAU=alt`; `kadergeld-ohne-bau.md`.
 - Sponsor-Topf (Sterne, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg je `OLY_SPONSOR_REGEL|MARKETING|ARENA|MEDAILLEN|FEIER=aus`.
+
+## Startplatz nach Ligawechsel (23.12., Stempel `startplatzLiga`, nur neue Spiele)
+
+Nach Auf- oder Abstieg zählt `startplatz` (und der Rang vor dem ersten Spieltag) in der **neuen** Liga: Aufsteiger hinten, Absteiger vorn, jeweils in alter Reihenfolge (Plätze wie beim Erwartungsrang, `lib/season/startplatz-ligawechsel.ts`); die Gebliebenen füllen die freien Plätze in alter Reihenfolge. Die Archiv-Spalte ± vergleicht dann Start- und Endplatz derselben Liga. Laufende Spiele bleiben beim alten Wert. Rückweg `OLY_STARTPLATZ_LIGA=alt`.
