@@ -3,10 +3,12 @@
  * Fassungen sind fertige Saetze; eingesetzt werden nur Namen und Zahlen. Eine Pointe je Meldung, keine ueber Verletzungen.
  */
 import { andereLigaAbschluss, endstandSaetze } from "@/lib/zeitung/bausteine-sonder";
-import { folge, klub, naehe, naechsterGegner, sortiert, summeJeSpieler, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { folge, klub, naechsterGegner, rangSprung, sortiert, summeJeSpieler, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { einordneSpieler } from "@/lib/zeitung/einordnung";
 import type { Klub, Paarung, Rangzeile, Spieler } from "@/lib/zeitung/lage";
 import { mitPunkten, punkte, reihe, satz, spieltagen, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
 import type { Inhalt, TabellenZeile, Text } from "@/lib/zeitung/typen";
+import { ausfallSaetze } from "@/lib/zeitung/spieler-saetze";
 import { KABINE, KABINE_OHNE, oeffentlicheWesenszuege, SIEGER_ZITAT, SIEGER_ZITAT_OHNE } from "@/lib/zeitung/zitate";
 
 /** Zitat zu einem Spieler, mit Beleg "Name, Klasse, Klub". */
@@ -34,21 +36,66 @@ function rangSatz(lage: Lage, k: Klub): Text {
   return z ? satz`${k.Nom} ${k.v("steht", "stehen")} damit auf Rang ${z.rang}.` : [];
 }
 
-function tabellenZeilen(lage: Lage): TabellenZeile[] {
+/** Oben sieben, unten drei; keine Sonderplaetze fuer die Klubs von Menschen. */
+export function tabellenZeilen(lage: Lage, oben = 7, unten = 3): TabellenZeile[] {
   const n = lage.tabelle.length;
-  const zeigen = lage.tabelle.filter((z) => z.rang <= 5 || z.rang > n - 2 || z.klub.mensch);
-  const aus: TabellenZeile[] = [];
+  const zeigen = lage.tabelle.filter((z) => z.rang <= oben || z.rang > n - unten);
+  const aus: TabellenZeile[] = lage.saison.liga ? [{ kopf: `Liga ${lage.saison.liga}` }] : [];
   let zuletzt = 0;
   for (const z of zeigen) {
     if (z.rang > zuletzt + 1) aus.push(null);
-    aus.push({ rang: z.rang, klubId: z.klub.id, name: z.klub.name, punkte: z.punkte, mensch: z.klub.mensch });
+    aus.push({ rang: z.rang, klubId: z.klub.id, name: z.klub.name, punkte: z.punkte, sprung: rangSprung(lage, z) });
     zuletzt = z.rang;
   }
   return aus;
 }
 
-/** Z01 Lage an der Spitze: Schlagzeile zur Tabelle, immer. */
-function z01(lage: Lage): Kandidat[] {
+/** Schlusslicht und groesster Sprung (ab zwei Plaetzen): mehr steht unter der Spitze nicht. */
+function schlussUndSprung(lage: Lage): Text {
+  const letzter = lage.tabelle[lage.tabelle.length - 1]!;
+  const K = letzter.klub;
+  const hinten = satz` ${lage.w("Z01l", [
+    satz`Ganz hinten ${K.v("steht", "stehen")} ${K.nom}.`,
+    satz`Am Tabellenende ${K.v("steht", "stehen")} ${K.nom}.`,
+    satz`Die rote Laterne ${K.v("trägt", "tragen")} ${K.nom}.`,
+  ])}`;
+  const sprung = lage.tabelle
+    .filter((z) => z.rang > 2 && z !== letzter)
+    .sort((a, b) => Math.abs(rangSprung(lage, b)) - Math.abs(rangSprung(lage, a)) || a.rang - b.rang)[0];
+  const d = sprung ? rangSprung(lage, sprung) : 0;
+  if (!sprung || Math.abs(d) < 2) return hinten;
+  const S = sprung.klub;
+  return satz` ${S.Nom} ${d > 0 ? S.v("klettert", "klettern") : S.v("rutscht", "rutschen")} von Rang ${sprung.rang + d} auf ${sprung.rang}.${hinten}`;
+}
+
+/** Kasten unter der Tabelle: was in der anderen Liga los ist. */
+function andereLigaKasten(lage: Lage, andereTabelle: Rangzeile[]): Inhalt["kasten"] {
+  const [a, b] = andereTabelle;
+  if (!a || !b || !lage.saison.liga) return undefined;
+  const liga = lage.saison.liga === 1 ? 2 : 1;
+  const titel = `Aus Liga ${liga}`;
+  const ende = andereLigaAbschluss(lage, andereTabelle, liga, true);
+  if (ende) return { titel, text: satz`${ende.titel} ${ende.text}` };
+  const A = a.klub;
+  const B = b.klub;
+  const spitze =
+    a.punkte === b.punkte
+      ? satz`${A.Nom} ${A.v("führt", "führen")} punktgleich vor ${B.dat}, beide mit ${mitPunkten(a.punkte)}.`
+      : satz`${A.Nom} ${A.v("führt", "führen")} mit ${mitPunkten(a.punkte)} vor ${B.dat} mit ${mitPunkten(b.punkte)}.`;
+  // Die meisten PP des Tages dort.
+  const je = new Map<string, { klubId: string; pp: number }>();
+  for (const x of lage.tag.alleAuftritte) {
+    if (!lage.saison.andere.has(x.klubId)) continue;
+    je.set(x.spielerId, { klubId: x.klubId, pp: (je.get(x.spielerId)?.pp ?? 0) + x.pp });
+  }
+  const bester = [...je.entries()].sort((x, y) => y[1].pp - x[1].pp || x[0].localeCompare(y[0]))[0];
+  const P = bester ? lage.saison.spieler(bester[0]) : null;
+  const tagesbeste = bester && P ? satz` Die meisten PP des Tages holte dort ${P.n} (${klub(lage, bester[1].klubId).n}): ${zahl(bester[1].pp)}.` : satz``;
+  return { titel, text: satz`${spitze}${tagesbeste}` };
+}
+
+/** Z01 Lage an der Spitze: Schlagzeile zur Tabelle, immer. Mit dem Kasten zur anderen Liga. */
+export function z01(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
   const [a, b] = lage.tabelle;
   if (!a || !b) return [];
   const A = a.klub;
@@ -86,15 +133,6 @@ function z01(lage: Lage): Kandidat[] {
     : a.punkte - b.punkte === 1
       ? satz`Der Vorsprung auf ${B.akk} beträgt nur einen Punkt.`
       : satz`Der Vorsprung auf ${B.akk} beträgt ${punkte(a.punkte - b.punkte)}.`;
-  const eigene = lage.tabelle
-    .filter((z) => z.klub.mensch && z.rang > 2)
-    .map((z) => {
-      const vor = lage.vorher?.find((v) => v.klub.id === z.klub.id)?.rang ?? z.rang;
-      const d = vor - z.rang;
-      const um = Math.abs(d) === 1 ? "einen Platz" : `${zahlwort(Math.abs(d))} Plätze`;
-      const bewegung = d === 0 ? satz`` : satz` und ${z.klub.v("ist", "sind")} damit um ${um} ${d > 0 ? "geklettert" : "gefallen"}`;
-      return satz` ${z.klub.Nom} ${z.klub.v("steht", "stehen")} mit ${mitPunkten(z.punkte)} auf Rang ${z.rang}${bewegung}.`;
-    });
   const ende = endstandSaetze(lage);
   return [
     {
@@ -104,7 +142,12 @@ function z01(lage: Lage): Kandidat[] {
       punkte: 100,
       klubs: [A.id, B.id],
       spieler: [],
-      baue: () => ({ titel: ende?.titel ?? titel, text: [ende?.text ?? satz`${oben}${eigene.flat()}`], tabelle: tabellenZeilen(lage) }),
+      baue: () => ({
+        titel: ende?.titel ?? titel,
+        text: [ende?.text ?? satz`${oben}${schlussUndSprung(lage)}`],
+        tabelle: tabellenZeilen(lage),
+        kasten: andereLigaKasten(lage, andereTabelle),
+      }),
     },
   ];
 }
@@ -120,7 +163,7 @@ function z02(lage: Lage): Kandidat[] {
       z: "Z02",
       rubrik: "Keller",
       plaetze: ["C"],
-      punkte: 36 + naehe(lage, K.id),
+      punkte: 36,
       klubs: [K.id],
       spieler: [],
       baue: () => {
@@ -145,15 +188,23 @@ function z02(lage: Lage): Kandidat[] {
 }
 
 /** Ergebnissatz je Disziplin, aus Sicht des Siegers dieser Disziplin. */
-function disziplinSaetze(lage: Lage, p: Paarung): Text {
+/** `rollen`: statt des Klubnamens "der Aussenseiter" bzw. "der Favorit" (der Name steht dann schon davor). */
+function disziplinSaetze(lage: Lage, p: Paarung, rollen?: { aussenseiterId: string; favoritId: string }): Text {
+  const siegerVon = (d: Paarung["duelle"][number]) => (d.punkteA === d.punkteB ? null : d.punkteB > d.punkteA ? p.b : p.a);
   const teile: Text[] = p.duelle.map((d, i) => {
     const dz = lage.saison.disziplinName(d.disziplinId);
-    const wer = d.punkteB > d.punkteA ? klub(lage, p.b) : klub(lage, p.a);
+    const id = siegerVon(d);
     const [x, y] = d.punkteB > d.punkteA ? [d.b, d.a] : [d.a, d.b];
-    if (d.punkteA === d.punkteB) return satz`${i ? "Dazu kommt ein Remis" : "Es gab ein Remis"} ${dz.im} (${x} zu ${y}).`;
+    if (!id) return satz`${i ? "Dazu kommt ein Remis" : "Es gab ein Remis"} ${dz.im} (${x} zu ${y}).`;
+    // Zweimal derselbe Sieger: nicht noch einmal den Namen.
+    if (i > 0 && siegerVon(p.duelle[i - 1]!) === id) return satz`Auch ${dz.im} reicht es, mit ${x} zu ${y}.`;
+    const wer = klub(lage, id);
+    const rolle = id === rollen?.aussenseiterId ? "Außenseiter" : id === rollen?.favoritId ? "Favorit" : null;
+    const gewinnt = rolle ? "gewinnt" : wer.v("gewinnt", "gewinnen");
+    const setzt = rolle ? "setzt" : wer.v("setzt", "setzen");
     return i === 0
-      ? satz`${wer.Nom} ${wer.v("gewinnt", "gewinnen")} ${dz.das} mit ${x} zu ${y}.`
-      : satz`${dz.im.replace(/^i/, "I")} ${wer.v("setzt", "setzen")} sich ${wer.nom} mit ${x} zu ${y} durch.`;
+      ? satz`${rolle ? `Der ${rolle}` : wer.Nom} ${gewinnt} ${dz.das} mit ${x} zu ${y}.`
+      : satz`${dz.im.replace(/^i/, "I")} ${setzt} sich ${rolle ? `der ${rolle}` : wer.nom} mit ${x} zu ${y} durch.`;
   });
   return teile.flatMap((t, i) => (i ? [" ", ...t] : t));
 }
@@ -171,9 +222,9 @@ function knappheit(p: Paarung): number {
   return p.duelle.reduce((s, d) => s + Math.abs(d.a - d.b), 0) + Math.abs(p.punkteA - p.punkteB) * 4;
 }
 
-/** Z03 Spiel des Spieltags: das engste Duell, das Klubs der Menschen zuerst bei Gleichstand. */
+/** Z03 Spiel des Spieltags: das engste Duell. */
 function z03(lage: Lage): Kandidat[] {
-  const liste = [...lage.tag.paarungen].sort((x, y) => knappheit(x) - naehe(lage, x.a, x.b) / 5 - (knappheit(y) - naehe(lage, y.a, y.b) / 5));
+  const liste = [...lage.tag.paarungen].sort((x, y) => knappheit(x) - knappheit(y));
   const p = liste[0];
   if (!p) return [];
   const e = sortiert(p);
@@ -184,7 +235,7 @@ function z03(lage: Lage): Kandidat[] {
       z: "Z03",
       rubrik: "Spiel des Spieltags",
       plaetze: ["A", "C"],
-      punkte: 55 + naehe(lage, p.a, p.b),
+      punkte: 55,
       klubs: [W.id, L.id],
       spieler: [],
       baue: (platz) => {
@@ -222,7 +273,7 @@ function z03(lage: Lage): Kandidat[] {
         return {
           titel,
           unter: satz`${punktstand} ${pointe}`,
-          text: [disziplinSaetze(lage, p), satz`${rangSatz(lage, W)} ${rangSatz(lage, L).length ? satz`${L.Nom} ${L.v("liegt", "liegen")} auf Rang ${zeile(lage, L.id)!.rang}.` : []}`],
+          text: [disziplinSaetze(lage, p), zeile(lage, W.id) && zeile(lage, L.id) ? satz`In der Tabelle stehen die beiden damit auf den Rängen ${zeile(lage, W.id)!.rang} und ${zeile(lage, L.id)!.rang}.` : []],
           bild: star?.bild ?? W.bild,
           zitat: star ? zitatVon(lage, star) : undefined,
         };
@@ -239,7 +290,7 @@ function z04(lage: Lage): Kandidat[] {
     .map((x) => ({ ...x, W: klub(lage, x.e.w), L: klub(lage, x.e.l) }))
     .filter((x) => x.W.staerkeRang != null && x.L.staerkeRang != null && x.W.staerkeRang - x.L.staerkeRang >= 7)
     .sort((a, b) => b.W.staerkeRang! - b.L.staerkeRang! - (a.W.staerkeRang! - a.L.staerkeRang!));
-  const f = faelle.find((x) => x.W.mensch || x.L.mensch) ?? faelle[0];
+  const f = faelle[0];
   if (!f) return [];
   const { W, L, p } = f;
   return [
@@ -247,7 +298,7 @@ function z04(lage: Lage): Kandidat[] {
       z: "Z04",
       rubrik: "Überraschung",
       plaetze: ["A", "C"],
-      punkte: 60 + (W.staerkeRang! - L.staerkeRang!) + naehe(lage, W.id, L.id),
+      punkte: 60 + (W.staerkeRang! - L.staerkeRang!),
       klubs: [W.id, L.id],
       spieler: [],
       baue: (platz) => {
@@ -266,7 +317,7 @@ function z04(lage: Lage): Kandidat[] {
         ]);
         if (platz !== "A") return { titel, text: [satz`${papier} ${pointe}`], bild: W.bild };
         const star = besterVon(lage, W.id);
-        return { titel, unter: satz`${pointe}`, text: [papier, satz`${disziplinSaetze(lage, p)} ${rangSatz(lage, W)}`], bild: star?.bild ?? W.bild, zitat: star ? zitatVon(lage, star) : undefined };
+        return { titel, unter: satz`${pointe}`, text: [papier, satz`${disziplinSaetze(lage, p, { aussenseiterId: W.id, favoritId: L.id })} ${zeile(lage, W.id) ? satz`In der Tabelle bedeutet das Rang ${zeile(lage, W.id)!.rang}.` : []}`], bild: star?.bild ?? W.bild, zitat: star ? zitatVon(lage, star) : undefined };
       },
     },
   ];
@@ -288,7 +339,7 @@ function serien(lage: Lage): Kandidat[] {
         z: "Z06",
         rubrik: "Serie",
         plaetze: ["A", "C"],
-        punkte: (art === "n" ? 48 : 58) + len * 6 + naehe(lage, K.id),
+        punkte: (art === "n" ? 48 : 58) + len * 6,
         klubs: [K.id],
         spieler: [],
         baue: (platz) => {
@@ -330,7 +381,7 @@ function serien(lage: Lage): Kandidat[] {
       z: "Z07",
       rubrik: "Serie gerissen",
       plaetze: ["C"],
-      punkte: 45 + len * 4 + naehe(lage, K.id, G.id),
+      punkte: 45 + len * 4,
       klubs: [K.id, G.id],
       spieler: [],
       baue: () => ({
@@ -359,7 +410,7 @@ function z08(lage: Lage): Kandidat[] {
       z: "Z08",
       rubrik: "Spieler des Spieltags",
       plaetze: ["A", "C"],
-      punkte: 62 + naehe(lage, K.id),
+      punkte: 62,
       klubs: [K.id],
       spieler: [P.id],
       baue: (platz) => {
@@ -397,7 +448,7 @@ function z09(lage: Lage): Kandidat[] {
         z: "Z09",
         rubrik: "Disziplin des Spieltags",
         plaetze: ["C", "G", "E"],
-        punkte: 36 - i * 8 + naehe(lage, K.id),
+        punkte: 36 - i * 8,
         klubs: [K.id],
         spieler: [P.id],
         baue: (platz) => {
@@ -426,7 +477,7 @@ function z11(lage: Lage): Kandidat[] {
         return { d, verlierer, sieger: aVerliert ? p.b : p.a, x: aVerliert ? d.a : d.b, y: aVerliert ? d.b : d.a };
       }),
   );
-  alle.sort((a, b) => a.y - a.x - naehe(lage, a.verlierer) / 30 - (b.y - b.x - naehe(lage, b.verlierer) / 30));
+  alle.sort((a, b) => a.y - a.x - (b.y - b.x));
   const f = alle[0];
   if (!f) return [];
   const K = klub(lage, f.verlierer);
@@ -437,7 +488,7 @@ function z11(lage: Lage): Kandidat[] {
       z: "Z11",
       rubrik: "Pechvogel",
       plaetze: ["G", "E"],
-      punkte: 32 + naehe(lage, K.id),
+      punkte: 32,
       klubs: [K.id],
       spieler: [],
       baue: () => ({
@@ -461,7 +512,7 @@ function z12(lage: Lage): Kandidat[] {
       z: "Z12",
       rubrik: "Helfer des Spieltags",
       plaetze: ["G"],
-      punkte: 34 + naehe(lage, K.id),
+      punkte: 34,
       klubs: [K.id],
       spieler: [P.id],
       baue: () => ({
@@ -480,7 +531,7 @@ function z14(lage: Lage): Kandidat[] {
   const spiele = lage.saison.gameState.seasonState.schedule.filter((f) => f.matchdayId === matchdayId && lage.saison.klubs.has(f.homeTeamId));
   if (!spiele.length) return [];
   const rang = (id: string) => zeile(lage, id)?.rang ?? 99;
-  const wichtig = [...spiele].sort((a, b) => rang(a.homeTeamId) + rang(a.awayTeamId) - naehe(lage, a.homeTeamId, a.awayTeamId) * 2 - (rang(b.homeTeamId) + rang(b.awayTeamId) - naehe(lage, b.homeTeamId, b.awayTeamId) * 2));
+  const wichtig = [...spiele].sort((a, b) => rang(a.homeTeamId) + rang(a.awayTeamId) - (rang(b.homeTeamId) + rang(b.awayTeamId)));
   const plan = lage.saison.gameState.seasonState.disciplineSchedule?.find((s) => s.matchdayId === matchdayId);
   const dz = [plan?.discipline1?.disciplineId, plan?.discipline2?.disciplineId].filter((d): d is string => Boolean(d)).map((d) => lage.saison.disziplinName(d).name);
   const f = wichtig[0]!;
@@ -492,7 +543,7 @@ function z14(lage: Lage): Kandidat[] {
       z: "Z14",
       rubrik: "Vorschau",
       plaetze: ["F", "G"],
-      punkte: 34 + naehe(lage, H.id, G.id) / 2,
+      punkte: 34,
       klubs: [H.id, G.id],
       spieler: [],
       baue: (platz) => {
@@ -512,57 +563,44 @@ function z14(lage: Lage): Kandidat[] {
   ];
 }
 
-/** Z18 Aus der anderen Liga. */
-function z18(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
-  const [a, b] = andereTabelle;
-  if (!a || !b || !lage.saison.liga) return [];
-  const liga = lage.saison.liga === 1 ? 2 : 1;
-  const A = a.klub;
-  const B = b.klub;
-  const ende = andereLigaAbschluss(lage, andereTabelle, liga);
-  return [
-    {
-      z: "Z18",
-      rubrik: `Aus Liga ${liga}`,
-      plaetze: ["C", "E", "G"],
-      punkte: 30 + naehe(lage, A.id, B.id),
-      klubs: [A.id],
-      spieler: [],
-      baue: () => ({
-        ...(ende ? { titel: ende.titel, text: [ende.text], bild: A.bild } : {
-        titel: lage.w("Z18t", [satz`Nebenan ${A.v("führt", "führen")} ${A.nom}.`, satz`${A.Nom} ${A.v("steht", "stehen")} in Liga ${liga} oben.`, satz`In Liga ${liga} ${A.v("gibt", "geben")} ${A.nom} den Ton an.`, satz`Blick in Liga ${liga}: ${A.nom} vorn.`]),
-        text: [a.punkte === b.punkte ? satz`Punktgleich dahinter ${B.v("folgt", "folgen")} ${B.nom}, beide mit ${mitPunkten(a.punkte)}.` : satz`${Zahlwort(a.punkte)} Punkte nach ${spieltagen(lage.nr)}, dahinter ${B.v("folgt", "folgen")} ${B.nom} mit ${mitPunkten(b.punkte)}.`],
-        bild: A.bild,
-        }),
-      }),
-    },
-  ];
-}
-
-/** Z23 Verletzung: der wichtigste Ausfall des Spieltags. Ohne Witz. */
+/** Z23 Verletzung: der wichtigste Ausfall des Spieltags (Leistungstraeger zuerst), mit Einordnung. Ohne Witz. */
 function z23(lage: Lage): Kandidat[] {
   if (!lage.tag.verletzte.length) return [];
-  const pp = new Map(summeJeSpieler(lage, false).map((e) => [e.spieler.id, e.pp]));
-  const liste = [...lage.tag.verletzte].sort((a, b) => (pp.get(b.spielerId) ?? 0) + naehe(lage, b.klubId) / 3 - ((pp.get(a.spielerId) ?? 0) + naehe(lage, a.klubId) / 3));
-  const v = liste[0]!;
-  const P = lage.saison.spieler(v.spielerId);
-  if (!P) return [];
+  const gewicht = { leistungstraeger: 2, stammkraft: 1, ergaenzung: 0 };
+  const erster = lage.tag.verletzte
+    .flatMap((v) => {
+      const e = einordneSpieler(lage.saison, v.spielerId, lage.nr);
+      return e ? [{ v, e }] : [];
+    })
+    .sort((a, b) => gewicht[b.e.rolle] - gewicht[a.e.rolle] || b.e.pp - a.e.pp || a.v.spielerId.localeCompare(b.v.spielerId))[0];
+  const P = erster ? lage.saison.spieler(erster.v.spielerId) : null;
+  if (!erster || !P) return [];
+  const { v, e } = erster;
   const K = klub(lage, v.klubId);
   return [
     {
       z: "Z23",
       rubrik: "Verletzung",
       plaetze: ["C"],
-      punkte: 54 + naehe(lage, K.id),
+      punkte: 54,
       klubs: [K.id],
       spieler: [P.id],
       baue: () => {
-        const titel = lage.w("Z23t", [satz`${P.n} fällt verletzt aus.`, satz`${K.Nom} ${K.v("muss", "müssen")} ohne ${P.n} planen.`, satz`Verletzung ${K.bei}: ${P.n} fehlt.`, satz`Ausfall ${K.bei}.`]);
+        const titel = lage.w("Z23t", [
+          satz`${P.n} fällt verletzt aus.`,
+          satz`${K.Nom} ${K.v("muss", "müssen")} ohne ${P.n} planen.`,
+          satz`Verletzung ${K.bei}: ${P.n} fehlt.`,
+          e.rolle === "leistungstraeger" ? satz`${K.Nom} ${K.v("verliert", "verlieren")} eine Stütze: ${P.n}.` : satz`Ausfall ${K.bei}.`,
+        ]);
         const dauer = v.spieltage === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.spieltage)} Spieltagen`;
+        const diagnose = v.diagnose ? ` Diagnose: ${v.diagnose}.` : "";
         const rest = lage.tag.verletzte.length - 1;
         return {
           titel,
-          text: [satz`Ohne ${P.n} muss es ${dauer} gehen.${rest > 0 ? ` Insgesamt meldet die Liga ${zahlwort(rest + 1)} Verletzte an diesem Spieltag.` : ""}`],
+          text: [
+            satz`Ohne ${P.n} muss es ${dauer} gehen.${diagnose}`,
+            satz`${ausfallSaetze(lage, P, K, e)}${rest > 0 ? ` Insgesamt meldet die Liga ${zahlwort(rest + 1)} Verletzte an diesem Spieltag.` : ""}`,
+          ],
           bild: P.bild,
         };
       },
@@ -574,14 +612,14 @@ function z23(lage: Lage): Kandidat[] {
 function z28(lage: Lage): Kandidat[] {
   const liste = summeJeSpieler(lage, true).slice(1, 8);
   if (!liste.length) return [];
-  const e = liste.find((x) => lage.saison.klubs.get(x.klubId)?.mensch) ?? liste[streu(`${lage.saison.saveId}:Z28:${lage.nr}`) % liste.length]!;
+  const e = liste[streu(`${lage.saison.saveId}:Z28:${lage.nr}`) % liste.length]!;
   const P = e.spieler;
   return [
     {
       z: "Z28",
       rubrik: "Zitat der Woche",
       plaetze: ["G", "E"],
-      punkte: 28 + naehe(lage, e.klubId),
+      punkte: 28,
       klubs: [e.klubId],
       spieler: [P.id],
       baue: () => {
@@ -595,10 +633,8 @@ function z28(lage: Lage): Kandidat[] {
 /** Z55 Aus den Kabinen: kleine Geschichte zu einem Wesenszug, aus der Saat. */
 function z55(lage: Lage): Kandidat[] {
   const alle = summeJeSpieler(lage, true);
-  const menschen = alle.filter((e) => lage.saison.klubs.get(e.klubId)?.mensch);
-  const quelle = menschen.length && lage.nr % 2 === 0 ? menschen : alle;
-  if (!quelle.length) return [];
-  const e = quelle[streu(`${lage.saison.saveId}:Z55:${lage.nr}`) % quelle.length]!;
+  if (!alle.length) return [];
+  const e = alle[streu(`${lage.saison.saveId}:Z55:${lage.nr}`) % alle.length]!;
   const P = e.spieler;
   const K = klub(lage, e.klubId);
   const zug = oeffentlicheWesenszuege(P).find((t) => KABINE[t]);
@@ -610,7 +646,7 @@ function z55(lage: Lage): Kandidat[] {
       z: "Z55",
       rubrik: "Aus den Kabinen",
       plaetze: ["G", "E"],
-      punkte: 24 + naehe(lage, K.id),
+      punkte: 24,
       klubs: [K.id],
       spieler: [P.id],
       baue: () => ({ titel: lage.w("Z55t", [satz`Aus der Kabine ${K.bei}.`, satz`Man hört so einiges ${K.bei}.`, satz`Hinter den Türen ${K.bei}.`, satz`Neues aus der Kabine ${K.bei}.`]), text: [text], bild: P.bild }),
@@ -619,5 +655,5 @@ function z55(lage: Lage): Kandidat[] {
 }
 
 export function sportKandidaten(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
-  return [z01, z02, z03, z04, serien, z08, z09, z11, z12, z14, z23, z28, z55].flatMap((f) => f(lage)).concat(z18(lage, andereTabelle));
+  return z01(lage, andereTabelle).concat([z02, z03, z04, serien, z08, z09, z11, z12, z14, z23, z28, z55].flatMap((f) => f(lage)));
 }

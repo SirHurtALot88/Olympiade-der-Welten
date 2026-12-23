@@ -2,7 +2,7 @@
  * MARKT, FANS, WELT UND BUNTES (Z31 bis Z59). Privat bleibt privat: keine Kassen, keine Preise, keine Merklisten der Menschen.
  * Geruechte nennen Namen und Richtung, nie Zahlen; das Talent-Geruecht nennt nicht einmal den Namen.
  */
-import { klub, naehe, sortiert, summeJeSpieler, verlauf, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { klub, kurven, sortiert, summeJeSpieler, verlauf, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import type { Klub } from "@/lib/zeitung/lage";
 import { satz, spieltagen, streu, zahl, Zahlwort } from "@/lib/zeitung/sprache";
 import type { Text } from "@/lib/zeitung/typen";
@@ -59,7 +59,7 @@ function z31(lage: Lage): Kandidat[] {
       z: "Z31",
       rubrik: "Gerüchteküche",
       plaetze: ["D"],
-      punkte: 40 - i * 15 + naehe(lage, K.id),
+      punkte: 40 - i * 15,
       klubs: [I.id, K.id],
       spieler: [P.id],
       baue: () => {
@@ -111,31 +111,28 @@ function z32(lage: Lage): Kandidat[] {
   ];
 }
 
-/** Z39 Spruchband: die Kurve eines Klubs, passend zur Tabellenlage. */
+/** Z39 Spruchband: die Kurve, bei der gerade etwas los ist, passend zur Tabellenlage. */
 function z39(lage: Lage): Kandidat[] {
-  const menschen = lage.tabelle.filter((z) => z.klub.mensch);
-  const extrem = [lage.tabelle[0], lage.tabelle[lage.tabelle.length - 1], ...lage.tabelle.slice(1, 4)].filter((z) => z != null);
-  const fremd = extrem[streu(`${lage.saison.saveId}:Z39:${lage.nr}`) % extrem.length];
-  return [...menschen, ...(fremd && !fremd.klub.mensch ? [fremd] : [])].map((z): Kandidat => {
-    const K = z!.klub;
+  return kurven(lage, "Z39").slice(0, 2).map((z): Kandidat => {
+    const K = z.klub;
     const spruch = lage.w(
       `Z39:${K.id}`,
       {
         oben: ["Oben bleiben ist auch eine Sportart.", "Bitte nicht wecken.", "Wir haben es immer gewusst. Seit Dienstag.", "Meister der Herzen reicht uns nicht.", "Die Aussicht ist herrlich.", "Wer uns sucht: oben.", "Heute schon gewonnen? Wir schon.", "Bitte hinten anstellen."],
         mitte: ["Mittelfeld, aber mit Stil.", "Nach oben ist noch Platz.", "Weder Fisch noch Fleisch, aber warm.", "Wir kommen noch. Irgendwann.", "Platz für Verbesserungen reserviert.", "Heute so, morgen besser.", "Wir sparen uns das Beste auf.", "Die Richtung stimmt fast."],
         unten: ["Wir singen trotzdem.", "Unten ist auch eine Aussicht.", "Punkte gesucht, Finderlohn garantiert.", "Schlimmer geht immer, muss aber nicht.", "Treue ist kein Tabellenplatz.", "Von hier geht es nur bergauf.", "Wir haben Zeit. Sehr viel Zeit.", "Trotzdem unser Verein."],
-      }[zone(lage, z!.rang)],
+      }[zone(lage, z.rang)],
     );
     return {
       z: "Z39",
       rubrik: "Fans",
       plaetze: ["C"],
-      punkte: 24 + naehe(lage, K.id),
+      punkte: 24,
       klubs: [K.id],
       spieler: [],
       baue: () => ({
         titel: satz`Spruchband ${K.bei}: „${spruch}“`,
-        text: [satz`Rang ${z!.rang} nach ${spieltagen(lage.nr)}. ${lage.w("Z39p", ["Das Band hing vom Anpfiff bis zum Schluss.", "Der Ordnungsdienst hat gelesen, genickt und weitergearbeitet.", "Die Mannschaft hat beim Aufwärmen sehr lange hingesehen.", "Der Urheber will anonym bleiben, die Handschrift ist allerdings bekannt."])}`],
+        text: [satz`Rang ${z.rang} nach ${spieltagen(lage.nr)}. ${lage.w("Z39p", ["Das Band hing vom Anpfiff bis zum Schluss.", "Der Ordnungsdienst hat gelesen, genickt und weitergearbeitet.", "Die Mannschaft hat beim Aufwärmen sehr lange hingesehen.", "Der Urheber will anonym bleiben, die Handschrift ist allerdings bekannt."])}`],
         bild: K.bild,
       }),
     };
@@ -267,10 +264,9 @@ function z53(lage: Lage): Kandidat[] {
   ];
 }
 
-/** Z56 Leserbrief vom Fanblock eines Klubs der Menschen. */
+/** Z56 Leserbrief aus einer Kurve, bei der gerade etwas los ist. */
 function z56(lage: Lage): Kandidat[] {
-  const menschen = lage.tabelle.filter((z) => z.klub.mensch);
-  return menschen.map((z): Kandidat => {
+  return kurven(lage, "Z56").slice(0, 2).map((z): Kandidat => {
     const K: Klub = z.klub;
     const brief = lage.w(
       `Z56:${K.id}`,
@@ -284,7 +280,7 @@ function z56(lage: Lage): Kandidat[] {
       z: "Z56",
       rubrik: "Leserbrief",
       plaetze: ["G"],
-      punkte: 24 + naehe(lage, K.id),
+      punkte: 24,
       klubs: [K.id],
       spieler: [],
       baue: () => ({ titel: [`„${brief}“`], text: [satz`Aus der Fankurve ${K.bei}.`] }),
