@@ -103,7 +103,8 @@ describe("Vertraege Host / CSS / Motor", () => {
   const stage = readFileSync(path.join(wurzel, "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
   it("neues Spiel (Spieltag + Disziplin) legt die Arena wieder als Vollflaeche", () => {
     expect(buehne).toMatch(/if \(vorliebeFuer !== spielKennung\) \{\s*setVorliebeFuer\(spielKennung\);\s*setVorliebe\(true\);/);
-    expect(host).toContain("spielKennung={vorstellungsSchluessel}");
+    // Ohne Sprung zum Ergebnisbild bleibt die Kennung je Spiel; „Genauer ansehen“ haengt seine Nummer an und holt die Vollflaeche zurueck.
+    expect(host).toContain("spielKennung={spieltag.direktZumErgebnis ? `${vorstellungsSchluessel}#${spieltag.direktZumErgebnis}` : vorstellungsSchluessel}");
   });
   it("kein alter Kasten „Battle Arena · …“ mit eigenem Quick-Sim ueber der Buehne", () => {
     expect(host).not.toContain("oly-arena-spieltag-quicksim");

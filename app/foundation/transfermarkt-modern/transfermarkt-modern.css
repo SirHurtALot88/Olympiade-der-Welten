@@ -465,7 +465,7 @@
 .tmk .kt.vt .mz { grid-template-columns: calc(2.6 * var(--u)) minmax(calc(9 * var(--u)), 1fr) calc(5.2 * var(--u)) calc(4.4 * var(--u)) calc(4.4 * var(--u)) calc(1.2 * var(--u)) calc(6 * var(--u)) calc(5.4 * var(--u)) calc(6.4 * var(--u)); }
 .tmk .bal u { position: absolute; top: 0; bottom: 0; z-index: 1; background: rgba(244, 230, 196, 0.34); text-decoration: none; }
 .tmk .mz .eg .bal { overflow: hidden; }
-.tmk .mz .eg { grid-template-columns: calc(2.9 * var(--u)) minmax(0, 1fr); }
+.tmk .mz .eg { grid-template-columns: calc(3.3 * var(--u)) minmax(0, 1fr); }
 .tmk .d20 :is(a, button) { cursor: pointer; }
 .tmk .kz { width: 100%; }
 .tmk .vg .vz b { width: auto; min-width: calc(2.6 * var(--u)); white-space: nowrap; }
