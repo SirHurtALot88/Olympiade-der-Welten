@@ -554,6 +554,9 @@
 :root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .muted,
 :root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .eyebrow{display:none}
 :root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .foundation-ai-preseason-copy{gap:0}
+/* Nach dem Spielende (23.12.) verdeckte "Spieltag wird gewertet" die Kopfleiste. Dort steht der Endknopf, der das selbst sagt. */
+:root[data-oly-arena-voll="1"][data-oly-arena-endknopf] body .foundation-action-feedback.is-toast[data-busy-key="matchday-auto-run-execute"]{display:none}
+:root[data-oly-wertung-laeuft] .oly-spielende-weiter[data-aktion="wertung"] .sw-haupt small::after{content:" · wird noch gewertet …"}
 /* MINI-DM: Teamkarten (120 px) und Paarungsliste (93 px) standen UNTER dem Fenster (Aufnahme 29.11.: Leinwand 232-1033, Teams ab 1045,
    Paarungen bis 1272 bei 1080 Hoehe) und waren nicht erreichbar, obwohl das HUD auf „der Stand steht auf der Buehne darunter“
    verwies. Jetzt hat die Leinwand die Hoehe, die neben einer schlanken Teamzeile bleibt; die Paarungsliste (Runde 1-6) steht

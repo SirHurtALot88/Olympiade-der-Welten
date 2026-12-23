@@ -95,6 +95,7 @@
         ga:ctx.globalAlpha,ta:ctx.textAlign,tb:ctx.textBaseline,lj:ctx.lineJoin,fi:ctx.filter});
     };
     const bahnTextMerkF=bahnTextMerk(true), bahnTextMerkS=bahnTextMerk(false);
+    const takeshiStartListe=[];   // Takeshi: wer noch am Start steht (takeshiStartfeldZeichnen, 61-04)
     // FOLGEKAMERA (Rework 16.11.): Startnummer = Platz in der Startreihenfolge, dieselbe Zaehlung wie die Chips der
     // Laeuferwahl (zeitfahrenFokusReihe). Wer nicht der Fokus ist, traegt im Bild nur dieses Namensschild.
     const zfNr=new Map();
@@ -471,6 +472,7 @@
       // Etiketten der frueheren. Position, Schrift, Farbe, Kontur und Deckkraft sind unveraendert.
       bahnTextAus=podLesbar&&u.seite!==0&&u.fertig==null&&!takeshiHaupt.has(u);
       if(podLesbar)takeshiPodMarkeZeichnen(u,x,y,bahnTextAus);   // Takeshi-Pod: Marke/Bodenring (61-04)
+      if(takeshiAmStart(u)){ takeshiStartListe.push({u,x,y}); bahnTextAus=true; }   // am Start: gesammelt statt gestapelt
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
       if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
       // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
@@ -657,6 +659,7 @@
       }
       ctx.restore();
     }
+    if(takeshiStartListe.length)takeshiStartfeldZeichnen(takeshiStartListe);
     if(zfSeiteAn)zeichneZfZielEtiketten(zfZielListe,bahnLabelSchwebeBoxen);
     // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
