@@ -9,7 +9,13 @@ import type { PersistedSaveGame } from "@/lib/persistence/types";
  * Der Kindprozess und der Abschluss selbst sind hier Attrappen: geprüft wird, was der Server-Prozess drumherum zusagt (genau einmal
  * schreiben, nur auf unverändertem Stand, Rückfall auf den bisherigen Weg). Der Abschluss im Kindprozess rechnet hier nur „Kasse des ersten Klubs + 100“.
  */
-const lauf = vi.hoisted(() => ({ gestartet: 0, verhalten: "rechnet" as "rechnet" | "stuerzt" | "haengt", waehrenddessen: null as null | (() => void) }));
+const lauf = vi.hoisted(() => ({
+  gestartet: 0,
+  verhalten: "rechnet" as "rechnet" | "stuerzt" | "haengt",
+  waehrenddessen: null as null | (() => void),
+  /** Zweite Meldung nach dem Abschluss: die KI-Aufstellungen (hier „Kasse des zweiten Klubs + 7“). */
+  aufstellungen: null as null | "kommen" | "stuerzt" | "haengt",
+}));
 const speicher = vi.hoisted(() => ({ freiMb: null as number | null }));
 const alterWeg = vi.hoisted(() => vi.fn(async () => ({ ok: true, applied: true, auditLogId: "alter-weg" })));
 
@@ -33,7 +39,14 @@ vi.mock("node:child_process", async (original) => {
         if (lauf.verhalten === "haengt") return;
         if (lauf.verhalten === "stuerzt") return void this.emit("exit", 134, null);
         const gameState = { ...save.gameState, teams: save.gameState.teams.map((team, i) => (i === 0 ? { ...team, cash: team.cash + 100 } : team)) };
-        this.emit("message", { art: "fertig", ergebnis: { ok: true, applied: true, auditLogId: "nebenlauf" }, daten: new Uint8Array(serialize(gameState)) });
+        const art = lauf.aufstellungen;
+        const ergebnis = { ok: true, applied: true, auditLogId: "nebenlauf" };
+        this.emit("message", { art: "fertig", ergebnis, daten: new Uint8Array(serialize(gameState)), folgt: art != null });
+        if (art === "stuerzt") return void this.emit("exit", 134, null);
+        if (art !== "kommen") return;
+        const teams = gameState.teams.map((team, i) => (i === 1 ? { ...team, cash: team.cash + 7 } : team));
+        const daten = new Uint8Array(serialize({ ...gameState, teams }));
+        this.emit("message", { art: "aufstellungen", matchdayId: "md-neu", summary: { savedTeams: 3 }, daten });
       }, 20));
       return true;
     }
@@ -62,7 +75,7 @@ vi.mock("@/lib/ai/ai-preseason-background-service", () => ({ starteKiMittelFenst
 
 const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
 const { createSaveRepository } = await import("@/lib/persistence/save-repository");
-const { abschlussFortschritt, fuehreAbschlussAus, gebauteSchalter, rechneAbschlussVor } = await import("@/lib/season/abschluss-nebenlauf");
+const { abschlussFortschritt, fuehreAbschlussAus, gebauteSchalter, rechneAbschlussVor, uebernimmAufstellungen } = await import("@/lib/season/abschluss-nebenlauf");
 
 const { letzterAbschluss } = await import("@/lib/season/abschluss-verlauf");
 
@@ -85,6 +98,7 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     lauf.gestartet = 0;
     lauf.verhalten = "rechnet";
     lauf.waehrenddessen = null;
+    lauf.aufstellungen = null;
     speicher.freiMb = null;
     alterWeg.mockClear();
     setzeKasse(0, 1);
@@ -180,6 +194,41 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     expect((await klick()).auditLogId).toBe("nebenlauf");
     const danach = stand();
     persistence.saveSingleplayerState(save.saveId, { ...danach, matchdayState: { ...danach.matchdayState, matchdayId: spieltage[0]! } });
+  });
+
+  it("schreibt die mitgerechneten Aufstellungen erst auf Nachfrage und nur einmal", async () => {
+    lauf.aufstellungen = "kommen";
+    const kasseZwei = stand().teams[1]!.cash;
+    expect(await rechneAbschlussVor(spiel)).toBe(true);
+    expect((await klick()).auditLogId).toBe("nebenlauf");
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    expect(aufDerPlatte().teams[1]!.cash).toBe(kasseZwei);
+    expect(uebernimmAufstellungen(spiel)).toEqual({ matchdayId: "md-neu", summary: { savedTeams: 3 } });
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    expect(aufDerPlatte().teams[1]!.cash).toBe(kasseZwei + 7);
+    expect(uebernimmAufstellungen(spiel)).toBeNull();
+    expect(lauf.gestartet).toBe(1);
+    setzeKasse(1, kasseZwei);
+  });
+
+  it("verwirft die Aufstellungen, wenn seit dem Abschluss jemand gespeichert hat", async () => {
+    lauf.aufstellungen = "kommen";
+    await klick();
+    setzeKasse(1, 55);
+    expect(uebernimmAufstellungen(spiel)).toBeNull();
+    expect(aufDerPlatte().teams[1]!.cash).toBe(55);
+  });
+
+  it("behaelt den Abschluss, wenn erst die Aufstellungen scheitern", async () => {
+    for (const art of ["stuerzt", "haengt"] as const) {
+      lauf.aufstellungen = art;
+      vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_TIMEOUT_MS", "1500");
+      setzeKasse(0, 1);
+      expect((await klick()).auditLogId).toBe("nebenlauf");
+      expect(uebernimmAufstellungen(spiel)).toBeNull();
+      expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    }
+    expect(alterWeg).not.toHaveBeenCalled();
   });
 
   it("laesst sich abschalten", async () => {
