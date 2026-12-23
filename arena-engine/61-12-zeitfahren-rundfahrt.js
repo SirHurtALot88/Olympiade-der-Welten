@@ -24,6 +24,9 @@
   const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
   const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
   let zfRfLadePruefen=false, zfRfLadeSeit=null, zfRfVorgeladen=null;   // LADER (18.12.): wartet der Etappenwechsel auf die Welt der naechsten Etappe (nur Anzeige und Wanduhr)
+  // NACHLESE UEBER ALLE ETAPPEN (23.12.): Kontakt-Protokoll (64-06) und Schiri-Karten (61-14) legt jeder Bau neu an; hier stehen die der schon gefahrenen Etappen.
+  // Gelesen nur von spieleBahnMitSupport (90-03), das immer ein frisches Rennen faehrt -- NICHT in zfRfSichern/zfRfZurueck: M.zurueck() laeuft VOR diesem Lesen und wuerfe sie sonst weg.
+  const zfRfKontakteFrueher=[], zfRfKartenFrueher=[];
   let zfRfTafel=null;                      // R2: Etappentafel zwischen zwei Etappen {bis:Wanduhr-s, daten} -- nur Anzeige im Live-Rennen, nie in Mess- oder Endstand-Laeufen (stumm)
   const zfRfSchluessel=(u)=>u.seite+"|"+u.n;
   const ZF_RF_TYPEN=Object.freeze({klassisch:1,flach:1,bergig:1,kopfstein:1,dirt:1});
@@ -49,13 +52,14 @@
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
+    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
     zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
     zfKnFlag=ZF_KN_QA!=null?!!ZF_KN_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKontaktNaehe==="neu");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -90,6 +94,7 @@
     if(zfRfSolo()){ const N=LAEUFER.length; LAEUFER.filter(u=>!u.raus&&z.get(zfRfSchluessel(u))!=null).sort((a,b)=>z.get(zfRfSchluessel(a))-z.get(zfRfSchluessel(b))||a.id-b.id).forEach((u,i)=>{ const k=zfRfSchluessel(u); zfRfSoloPunkte.set(k,(zfRfSoloPunkte.get(k)||0)+N-i); }); }   // R5: Platz 1 = N Punkte (12) bis Platz N = 1
     zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
+    zfRfKontakteFrueher.push(...zfKontaktStand().log); zfRfKartenFrueher.push(...zfSchiriKartenLesen());   // vor dem Bau: danach sind beide Listen leer
     zfRfIdx++; zfRfUebergang=true;
     bauSpurt(zfRfSaatEtappe(zfRfIdx));
     if(tafel){ tafel.naechste=zfRfEtappenInfo(zfRfIdx); zfRfTafel={bis:zfRfJetzt()+ZF_RF_TAFEL_S,daten:tafel}; zfRfLadePruefen=true; zfRfLadeSeit=null; }   // LADER: nach der Tafel haelt der Start, bis die Welt der naechsten Etappe steht (zfRfLadeHalt)
