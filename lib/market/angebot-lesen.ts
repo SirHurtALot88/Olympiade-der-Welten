@@ -2,6 +2,7 @@
  * ANGEBOTE ZWISCHEN TEAMS, LESEN (20.12., Stempel `angebotVorgang`, Doku `docs/regeln/angebote.md`). Nur Typen und reine Lesefunktionen ohne schwere
  * Abhaengigkeiten: Postfach, Profil und Liste duerfen dieses Modul im Browser laden. Gerechnet und gebucht wird in `angebot-vorgang.ts`.
  */
+import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { AngebotStatus, AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ratenAngebotText } from "@/lib/finance/abloese-raten";
 import { klauselSaetze } from "@/lib/market/klauseln";
@@ -78,6 +79,7 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (!code) return "";
   if (code === "nicht_zu_haben") return "Das Team gibt ihn nicht her";
   if (code === "unverkaeuflich") return "Unverkäuflich: das Team gibt diesen Spieler nie her";
+  if (istFrischVerlaengertGrund(code)) return frischVerlaengertText(code);
   if (code === "kader_am_minimum") return "Das Team hat nur den Mindestkader und gibt keinen Spieler ab";
   if (code === "zu_niedrig") return "Das Angebot liegt zu weit unter dem, was das Team verlangt";
   if (code === "ki_zu_teuer") return "Das Team ist ausgestiegen: der Preis liegt über dem, was es zahlen will";
