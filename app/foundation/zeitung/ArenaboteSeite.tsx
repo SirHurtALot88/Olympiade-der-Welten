@@ -4,7 +4,7 @@
  * DER ARENABOTE (22.12.). Vorlage: public/mockups/ereignis-katalog-21-12.html?szene=zeitung, Konzept
  * docs/design/ereignis-katalog-21-12.md Abschnitt 9. Reine Leseseite: die Ausgabe baut der Server (`/api/zeitung`) aus dem
  * vollen Spielstand; einziger Schreibweg ist „merken“ auf die Merkliste des aktiven Teams (ueber den Spielstand der Schale).
- * Mehrspieler: das Leser-Team kommt als `ownTeamId` (= `activeManagerTeamId`), nie fest verdrahtet.
+ * Mehrspieler: eine Zeitung fuer alle; `ownTeamId` (= `activeManagerTeamId`) zaehlt nur fuer „merken“.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
@@ -65,71 +65,103 @@ function useBlattFuellen(anlass: unknown) {
 type Ziele = Pick<ArenaboteSeiteProps, "onOpenTeam" | "onOpenPlayer">;
 
 function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
+  // Satzzeichen direkt nach einem Namen: sie bleiben am Namen haengen und rutschen nicht allein in die naechste Zeile.
+  const zeichen = (s: Text[number] | undefined) => (typeof s === "string" ? (/^[.,:;!?)“]+/.exec(s)?.[0] ?? "") : "");
   return (
     <>
       {text.map((s, i) =>
         typeof s === "string" ? (
-          <span key={i}>{s}</span>
+          <span key={i}>{i > 0 && typeof text[i - 1] !== "string" ? s.slice(zeichen(s).length) : s}</span>
         ) : (
-          <button
-            key={i}
-            type="button"
-            className="arb-name"
-            onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.id))}
-          >
-            {s.name}
-          </button>
+          <span key={i} className="arb-halt">
+            <button
+              type="button"
+              className="arb-name"
+              onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.id))}
+            >
+              {s.name}
+            </button>
+            {zeichen(text[i + 1])}
+          </span>
         ),
       )}
     </>
   );
 }
 
-function Portrait({ bild, klasse }: { bild: Bild; klasse: string }) {
-  return <OptimizedMediaImage src={bild.src} alt="" className={klasse} onErrorClassName={`${klasse} arb-initialen`} fallbackLabel={bild.initialen} />;
+/** Portraet bzw. Wappen; ein Klick oeffnet die Akte. */
+function Portrait({ bild, klasse, ziele }: { bild: Bild; klasse: string; ziele: Ziele }) {
+  return (
+    <button
+      type="button"
+      className="arb-gesicht"
+      aria-label={bild.art === "spieler" ? "Spielerprofil öffnen" : "Klub öffnen"}
+      onClick={() => (bild.art === "spieler" ? ziele.onOpenPlayer(bild.id) : ziele.onOpenTeam(bild.id))}
+    >
+      <OptimizedMediaImage src={bild.src} alt="" className={klasse} onErrorClassName={`${klasse} arb-initialen`} fallbackLabel={bild.initialen} />
+    </button>
+  );
 }
 
-function TabellenBlock({ m, ownTeamId, ziele }: { m: Meldung; ownTeamId: string | null; ziele: Ziele }) {
+function TabellenBlock({ m, ziele }: { m: Meldung; ziele: Ziele }) {
   if (!m.tabelle) return null;
   return (
-    <table className="arb-tabelle">
-      <tbody>
-        {m.tabelle.map((z, i) =>
-          z ? (
-            <tr key={z.klubId} className={z.klubId === ownTeamId ? "wir" : undefined}>
-              <td>{z.rang}</td>
-              <td>
-                <button type="button" className="arb-name" onClick={() => ziele.onOpenTeam(z.klubId)}>
-                  {z.name}
-                </button>
-              </td>
-              <td>{z.punkte}</td>
-            </tr>
-          ) : (
-            <tr key={`l${i}`} className="luecke">
-              <td colSpan={3}>⋮</td>
-            </tr>
-          ),
-        )}
-      </tbody>
-    </table>
+    <>
+      <table className="arb-tabelle">
+        <tbody>
+          {m.tabelle.map((z, i) =>
+            !z ? (
+              <tr key={`l${i}`} className="luecke">
+                <td colSpan={3}>⋮</td>
+              </tr>
+            ) : "kopf" in z ? (
+              <tr key={z.kopf} className="kopf">
+                <th colSpan={2}>{z.kopf}</th>
+                <th>Punkte</th>
+              </tr>
+            ) : (
+              <tr key={z.klubId}>
+                <td>{z.rang}</td>
+                <td>
+                  <button type="button" className="arb-name" onClick={() => ziele.onOpenTeam(z.klubId)}>
+                    {z.name}
+                  </button>
+                  {z.sprung ? <i className={z.sprung > 0 ? "hoch" : "runter"}>{z.sprung > 0 ? `▲${z.sprung}` : `▼${-z.sprung}`}</i> : null}
+                </td>
+                <td>{z.punkte.toLocaleString("de-DE")}</td>
+              </tr>
+            ),
+          )}
+        </tbody>
+      </table>
+      {m.kasten ? (
+        <div className="arb-kasten">
+          <div className="arb-rubrik">{m.kasten.titel}</div>
+          <p>
+            {m.kasten.bild ? <Portrait bild={m.kasten.bild} klasse="arb-bild mini" ziele={ziele} /> : null}
+            <Schrift text={m.kasten.text} ziele={ziele} />
+          </p>
+        </div>
+      ) : null}
+    </>
   );
 }
 
 type BlockProps = {
   m: Meldung;
-  ownTeamId: string | null;
   ziele: Ziele;
   knopf: ReactNode;
 };
 
-function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
+function Block({ m, ziele, knopf }: BlockProps) {
   const gross = m.platz === "A";
-  const kurz = m.platz !== "A" && m.bild && (m.platz === "C" || m.platz === "D" || m.platz === "G");
+  // Jede Meldung mit Spieler zeigt sein Gesicht; Klubwappen wie bisher nur in den breiteren Spalten.
+  const kurz = m.platz !== "A" && m.bild && (m.bild.art === "spieler" || m.platz === "C" || m.platz === "D" || m.platz === "G");
   const liste = m.liste ? (
     <ol className="arb-liste">
       {m.liste.zeilen.map((z, i) => (
         <li key={i}>
+          {z.bild ? <Portrait bild={z.bild} klasse="arb-bild mini" ziele={ziele} /> : null}
           <span className="n">
             <Schrift text={z.name} ziele={ziele} />
             {z.zusatz.length ? (
@@ -201,13 +233,13 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
   ));
 
   return (
-    <article className={`arb-meldung p${m.platz}${m.klubs.includes(ownTeamId ?? "") ? " eigen" : ""}`} data-z={m.z}>
+    <article className={`arb-meldung p${m.platz}`} data-z={m.z}>
       <div className="arb-rubrik">{m.rubrik}</div>
       {gross ? (
         <>
           {inhalt}
           <div className="arb-koerper">
-            {m.bild ? <Portrait bild={m.bild} klasse="arb-bild" /> : null}
+            {m.bild ? <Portrait bild={m.bild} klasse="arb-bild" ziele={ziele} /> : null}
             <div>
               {text}
               {m.zitat ? (
@@ -224,7 +256,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
         </>
       ) : kurz ? (
         <div className="arb-kopfbild">
-          <Portrait bild={m.bild!} klasse="arb-bild klein" />
+          <Portrait bild={m.bild!} klasse="arb-bild klein" ziele={ziele} />
           <div>
             {inhalt}
             {text}
@@ -238,7 +270,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
       )}
       {m.liste?.fuss ? <p className="arb-klein">{m.liste.fuss}</p> : null}
       {akte ? null : funke}
-      <TabellenBlock m={m} ownTeamId={ownTeamId} ziele={ziele} />
+      <TabellenBlock m={m} ziele={ziele} />
       {knopf}
     </article>
   );
@@ -253,9 +285,10 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   const stand = `${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}|${gameState.matchdayState?.status ?? ""}`;
 
   useEffect(() => {
-    if (!saveId || !ownTeamId) return;
+    if (!saveId) return;
     let abgebrochen = false;
-    const query = new URLSearchParams({ saveId, teamId: ownTeamId });
+    // Eine Zeitung fuer alle: die Ausgabe haengt nicht vom Leser-Team ab.
+    const query = new URLSearchParams({ saveId });
     if (nr != null) query.set("nr", String(nr));
     fetch(`/api/zeitung?${query}`, { cache: "no-store" })
       .then((r) => r.json())
@@ -270,7 +303,7 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
     return () => {
       abgebrochen = true;
     };
-  }, [saveId, ownTeamId, nr, stand]);
+  }, [saveId, nr, stand]);
 
   const blatt = useBlattFuellen(ausgabe);
   const ziele = { onOpenTeam, onOpenPlayer };
@@ -297,7 +330,7 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
         {k.text}
       </button>
     );
-    return <Block key={`${m.z}-${m.platz}`} m={m} ownTeamId={ownTeamId} ziele={ziele} knopf={knopf} />;
+    return <Block key={`${m.z}-${m.platz}`} m={m} ziele={ziele} knopf={knopf} />;
   };
   const spalte = (...plaetze: Platz[]) => ausgabe.meldungen.filter((m) => plaetze.includes(m.platz)).map(block);
   const mitte = ausgabe.meldungen.filter((m) => m.platz === "C");
@@ -314,7 +347,7 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
           <p>
             Ausgabe {ausgabe.nummer} · Saison {ausgabe.saison}
             {ausgabe.spieltag ? ` · nach Spieltag ${ausgabe.spieltag}` : ""}
-            {ausgabe.liga ? ` · Liga ${ausgabe.liga}` : ""}
+            {ausgabe.beide ? " · Liga 1 und 2" : ausgabe.liga ? ` · Liga ${ausgabe.liga}` : ""}
           </p>
           {sonder ? <p className="arb-sonderband">{sonder}</p> : null}
           {wahl.length > 1 ? (

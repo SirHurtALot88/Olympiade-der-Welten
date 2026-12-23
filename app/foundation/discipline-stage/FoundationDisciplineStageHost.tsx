@@ -34,6 +34,8 @@ export type FoundationDisciplineStageHostProps = {
         optionen?: { quickSim?: boolean },
       ) => Promise<unknown>)
     | null;
+  // Rechnet die Buchung waehrend der Disziplin vor (nichts wird geschrieben).
+  onPrepareDiscipline?: ((side: "d1" | "d2", shownPreview: LegacyMatchdayResolvePreview | null) => void) | null;
   /** Multiplayer-Room-Kontext — aktiviert Co-op-Ready-Gate + host-getriebenen Lockstep-Reveal. */
   roomContext?: FoundationRoomContext | null;
   // Öffnet die normale Spieler-Karte (PlayerDetailDrawer), wie im Rest der App.
