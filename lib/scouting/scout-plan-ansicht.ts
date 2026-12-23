@@ -252,7 +252,7 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
         soc: wert(sicht.achsen.soc, rahmen.grenzen.soc),
       },
       marktwert: marktwertAnzeigeFuerTeam(gameState, teamId, player) ?? marktwertAnzeigeVon(player.marketValue ?? 0),
-      gehalt: scoutGehaltAnzeige(gameState, player, stufe),
+      gehalt: scoutGehaltAnzeige(gameState, player, stufe, teamId),
       beste: beste ? { name: disziplinNamen.get(beste.id)?.name ?? beste.id, wert: wert(beste.spanne, rahmen.grenzen.disziplin) } : null,
       fit: e.fit,
       soeldner: e.soeldner,

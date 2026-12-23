@@ -1,4 +1,6 @@
 import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
+import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import { weltSpielerStand } from "@/lib/schatten/schatten-anzeige";
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
@@ -2355,6 +2357,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
   const economyMitMw = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
   // AUSLANDS-DIREKTKAUF: was der Klub einst gezahlt hat, weiss niemand (sonst stuende dort der genaue Marktwert als Ersatz).
   const economy = rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { ...economyMitMw, purchasePrice: null, purchasePriceSource: "missing_source" as const } : economyMitMw;
+  // Startdraft (Stempel `draftGehaltSpanne`): freie Spieler zeigen auch im Profil nur die Gehaltsspanne wie im Draft-Brett und in der Scout-Mappe.
+  const draftGehalt =
+    !rosterEntry && scoutingTeamId != null ? draftGehaltSpanneVon(input.gameState, scoutingTeamId, player, grundGehaltFuer(input.gameState, player) ?? 0) : null;
   // T-025: boardTrust ist eine interne AI-Bewertung (nutzt u. a. exakte marketValue/salary als
   // Input) und wird bei nicht-exakter Visibility komplett unterdrückt statt maskierter Werte
   // durchzureichen.
@@ -2742,9 +2747,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
     // Spieler-Tabelle/History. Vorher stand `annualSalary` (z. B. konstante
     // 60 bei geformten Verträgen) vorne, was Drawer UND den neuen Hero-Chip
     // falsch (bzw. per Kontext-Fallback "—") anzeigen ließ.
-    salary: economy.salary ?? economy.annualSalary,
+    salary: draftGehalt ? null : economy.salary ?? economy.annualSalary,
+    gehaltSpanne: draftGehalt,
     salarySource: economy.salarySource,
-    normalSalary: economy.expectedSalary ?? getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary ?? null,
+    normalSalary: draftGehalt ? null : economy.expectedSalary ?? getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary ?? null,
     normalSalarySource:
       economy.expectedSalary != null
         ? "calculated_expected"
