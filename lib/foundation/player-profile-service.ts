@@ -13,14 +13,14 @@ export type PlayerProfileTabId = "overview" | "disciplines" | "performance" | "c
 
 export const PLAYER_PROFILE_TABS: Array<{ id: PlayerProfileTabId; label: string }> = [
   { id: "overview", label: "Überblick" },
-  { id: "disciplines", label: "Disziplinen" },
   { id: "performance", label: "Leistung" },
-  { id: "compare", label: "Vergleich" },
   { id: "development", label: "Entwicklung" },
   { id: "contract", label: "Vertrag" },
-  { id: "career", label: "Karriere" },
-  { id: "achievements", label: "Awards" },
+  { id: "disciplines", label: "Disziplinen" },
+  { id: "compare", label: "Vergleich" },
   { id: "relations", label: "Beziehungen" },
+  { id: "achievements", label: "Awards" },
+  { id: "career", label: "Karriere" },
 ];
 
 /**
