@@ -153,7 +153,7 @@ export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
   const selbst = mit.find((m) => m.selbst) ?? null;
   const bereitSelbst = !!selbst?.bereit;
   const andereOffen = mit.filter((m) => !m.selbst && !m.bereit).map((m) => m.name);
-  const satz = andereOffen.length ? `Wartet auf ${namenListe(andereOffen)}` : "Alle bereit";
+  const satz = andereOffen.length ? `Wartet auf ${namenListe(andereOffen)}` : bereitSelbst ? "Alle bereit" : "Wartet auf dich";
   const text = bereitSelbst ? `Bereit ✓ · ${andereOffen.length ? `wartet auf ${namenListe(andereOffen)}` : "alle bereit"}` : "Bereit";
   return {
     aktion: "bereit",

@@ -80,7 +80,7 @@ describe("Zu zweit durch den Spieltag (Battle Arena)", () => {
       expect(browser(arena, wer).knopf).toMatchObject({ aktion: "bereit", text: "Bereit", gesperrt: false });
     }
     arena = setRoomArenaParticipantWeiterBereit({ arenaState: arena, participantId: "franky", bereit: true });
-    expect(browser(arena, "chris")).toMatchObject({ alleBereit: false, knopf: { satz: "Alle bereit" } });
+    expect(browser(arena, "chris")).toMatchObject({ alleBereit: false, knopf: { satz: "Wartet auf dich" } });
     arena = setRoomArenaParticipantWeiterBereit({ arenaState: arena, participantId: "chris", bereit: true });
     expect(browser(arena, "chris").alleBereit).toBe(true);
 
@@ -123,6 +123,12 @@ describe("Zu zweit durch den Spieltag (Battle Arena)", () => {
     const neu = normalizeRoomArenaState(JSON.parse(JSON.stringify(arena)) as RoomArenaState);
     expect(browser(neu, "chris").gesperrt).toBe(false);
     expect(browser(neu, "chris").knopf.marken.find((marke) => marke.id === "franky")?.bereit).toBe(true);
+  });
+
+  it("Neuladen: die Seite folgt dem Raum und meldet ihm nur einen eigenen Wechsel", () => {
+    const seite = readFileSync(join(process.cwd(), "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
+    expect(seite).toContain("if (raumDisziplinId) setDisciplineId(raumDisziplinId);");
+    expect(seite).toContain("if (!gewechselt) return;");
   });
 
   it("alte Bühne (kein Battle-Spiel) behält das Bereit-Tor, allein im Raum bleibt alles offen", () => {
