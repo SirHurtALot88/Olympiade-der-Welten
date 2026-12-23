@@ -28,6 +28,8 @@ export function clamp(value: number, min: number, max: number): number {
  * `Number(value.toFixed(1))` nutzen).
  */
 export function roundValue(value: number, digits = 1): number {
+  // Ganze Zahlen bleiben ohnehin gleich (`+ 0` macht wie `toFixed` aus -0 eine 0); der Umweg über Text ist im Abschluss teuer.
+  if (Number.isInteger(value)) return value + 0;
   return Number(value.toFixed(digits));
 }
 

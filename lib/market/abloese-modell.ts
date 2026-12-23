@@ -25,6 +25,7 @@
  * NUR ANZEIGE: kein Kauf, Verkauf, Vertragsende und keine KI liest diese Zahl (der Stempelwert „scharf“ ist eine spätere Scheibe).
  * Gerechnet und gezeigt wird weiter nur unter dem Oberschalter `verhandlungNeuFuer` (alt = kein Effekt).
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
@@ -312,6 +313,11 @@ function kiListeOhneDruck(gameState: GameState, rosterEntry: RosterEntry): boole
 
 /** VERKAUFSWEGE: hat der Klub echte Geldnot (Kassenlage wie bei den Raten)? Dann bleibt der Abschlag fuer Überzählige. */
 export function inGeldnot(gameState: GameState, teamId: string): boolean {
+  // Die KI-Gebote fragen je Ziel und Käufer: im Abschluss je Stand und Verkäufer einmal.
+  return gemerktJe("geldnot", gameState, teamId, () => rechneGeldnot(gameState, teamId));
+}
+
+function rechneGeldnot(gameState: GameState, teamId: string): boolean {
   const team = gameState.teams.find((t) => t.teamId === teamId);
   return team != null && verkaeuferKassenlage(team.cash, kaderJahresgehaltAmSpieltag(gameState, teamId, null)) === "geldnot";
 }
@@ -334,23 +340,29 @@ export function angebotenOhneDruck(gameState: GameState, rosterEntry: Pick<Roste
  * (`playerOpt`) und Maximum aus `deriveRosterTargets`. 0 für die besten 6 und alle innerhalb des Wunschkaders; gerechnet aus dem Kader, nie gewürfelt.
  */
 export function abgabedruckImKader(gameState: GameState, player: Player, rosterEntry: RosterEntry): number {
-  // ENTWICKLUNGSPLAETZE (20.12.): Entwicklungsspieler stehen ausserhalb des Wunschkaders, kein Abgabedruck, und sie zaehlen nicht mit.
-  const entwicklung = nachwuchsSchutzIds(gameState, rosterEntry.teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
+  const { entwicklung, zeilen, playerOpt, playerMax } = gemerktJe("abgabe-rangliste", gameState, rosterEntry.teamId, () => abgabeRangliste(gameState, rosterEntry.teamId));
   if (entwicklung.has(player.id)) return 0;
-  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === rosterEntry.teamId && !entwicklung.has(eintrag.playerId));
-  if (kader.length === 0) return 0;
+  if (zeilen.length === 0) return 0;
+  const rang = zeilen.findIndex((z) => z.id === player.id);
+  if (rang < 0) return 0;
+  return abgabedruckUeberzaehlig(rang, zeilen.length, playerOpt, playerMax);
+}
+
+/** Die Rangliste eines Kaders für den Abgabedruck: hängt nur an Stand und Team, nicht am gefragten Spieler. */
+function abgabeRangliste(gameState: GameState, teamId: string) {
+  // ENTWICKLUNGSPLAETZE (20.12.): Entwicklungsspieler stehen ausserhalb des Wunschkaders, kein Abgabedruck, und sie zaehlen nicht mit.
+  const entwicklung = nachwuchsSchutzIds(gameState, teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
+  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId && !entwicklung.has(eintrag.playerId));
   const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
   const zeilen = kader.map((eintrag) => {
     const p = spielerNachId.get(eintrag.playerId);
     return { id: eintrag.playerId, staerke: p?.rating ?? 0, mw: p?.marketValue ?? 0 };
   });
   zeilen.sort((a, b) => b.staerke - a.staerke || b.mw - a.mw || a.id.localeCompare(b.id));
-  const rang = zeilen.findIndex((z) => z.id === player.id);
-  if (rang < 0) return 0;
-  const team = gameState.teams.find((t) => t.teamId === rosterEntry.teamId);
-  const identitaet = gameState.teamIdentities?.find((i) => i.teamId === rosterEntry.teamId);
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  const identitaet = gameState.teamIdentities?.find((i) => i.teamId === teamId);
   const { playerOpt, playerMax } = deriveRosterTargets(team, identitaet);
-  return abgabedruckUeberzaehlig(rang, zeilen.length, playerOpt, playerMax);
+  return { entwicklung, zeilen, playerOpt, playerMax };
 }
 
 const GRUND_TEXT: Record<Exclude<AbloeseBegrenzung, null>, string> = {

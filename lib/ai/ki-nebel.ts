@@ -123,7 +123,7 @@ export type KiSpannenKontext = {
   saat: string;
   achsenDisziplinen: Record<SpannenAchse, string[]>;
   /** Attribut-Wissen des Teams ueber den Spieler (dieselbe Quelle wie beim Menschen) und ein Schluessel dafuer (Zwischenspeicher). */
-  wissen: (playerId: string) => { wissen: AttributWissen; schluessel: string };
+  wissen: (playerId: string) => { wissen: () => AttributWissen; schluessel: string };
 };
 
 function baueKiSpannen(gameState: GameState, teamId: string, kraftProzent: ReadonlyMap<string, number> | null): KiSpannenKontext | null {
@@ -138,12 +138,13 @@ function baueKiSpannen(gameState: GameState, teamId: string, kraftProzent: Reado
     wissen(playerId) {
       if (!kraftProzent) {
         const wissen = scoutAttributWissenFuer(gameState, teamId, playerId);
-        return { wissen, schluessel: Object.entries(wissen).join(";") };
+        return { wissen: () => wissen, schluessel: Object.entries(wissen).join(";") };
       }
       const prozent = kraftProzent.get(playerId) ?? 0;
-      if (!(prozent > 0)) return { wissen: {}, schluessel: "0" };
+      if (!(prozent > 0)) return { wissen: () => ({}), schluessel: "0" };
       const folge = scoutKraftWissen(gameState, teamId, playerId).folge;
-      return { wissen: attributWissenFuerAnteil(prozent, playerId, saat, [], folge), schluessel: `${prozent}|${folge.join(",")}` };
+      // Die Attribute erst bei einem Fehlschlag im Zwischenspeicher ausrechnen: der Schlüssel reicht zum Nachschlagen.
+      return { wissen: () => attributWissenFuerAnteil(prozent, playerId, saat, [], folge), schluessel: `${prozent}|${folge.join(",")}` };
     },
   };
 }
@@ -250,20 +251,25 @@ function kiSichtAusSpannen(
   if (treffer && treffer.summe === summe) return { disciplineRatings: treffer.sicht, potential: treffer.potential, achsen: treffer.achsen };
   const disziplinen: Record<string, number | null> = {};
   for (const id in wahr) disziplinen[id] = player.currentDisciplineValues?.[id] ?? wahr[id] ?? null;
+  const achsenWerte: Partial<Record<SpannenAchse, { wert: number | null; disziplinIds: string[] }>> = {};
+  for (const achse in spannen.achsenDisziplinen) {
+    const name = achse as SpannenAchse;
+    achsenWerte[name] = { wert: player.coreStats?.[name] ?? null, disziplinIds: spannen.achsenDisziplinen[name] };
+  }
   const roh = spielerSpannen({
     playerId: player.id,
     saat: spannen.saat,
-    wissen,
+    wissen: wissen(),
+    ohneOvr: true,
     disziplinen,
     potenzial: wahresPotenzial != null && wahresPotenzial > 0 ? wahresPotenzial : null,
-    achsen: Object.fromEntries(
-      (Object.entries(spannen.achsenDisziplinen) as Array<[SpannenAchse, string[]]>).map(([achse, disziplinIds]) => [achse, { wert: player.coreStats?.[achse] ?? null, disziplinIds }]),
-    ),
+    achsen: achsenWerte,
   });
   const sicht: Record<string, number> = {};
   for (const id in wahr) sicht[id] = roh.disziplinen[id] ? Math.round(spanneMitte(roh.disziplinen[id]!)) : (wahr[id] as number);
   const potential = roh.potenzial ? Math.round(Math.min(99, Math.max(35, spanneMitte(roh.potenzial)))) : wahresPotenzial;
-  const achsen = Object.fromEntries(Object.entries(roh.achsen).map(([achse, spanne]) => [achse, Math.round(spanneMitte(spanne!))])) as Partial<Record<SpannenAchse, number>>;
+  const achsen: Partial<Record<SpannenAchse, number>> = {};
+  for (const achse in roh.achsen) achsen[achse as SpannenAchse] = Math.round(spanneMitte(roh.achsen[achse as SpannenAchse]!));
   if (!jeSchluessel) SPANNEN_CACHE.set(wahr, (jeSchluessel = new Map()));
   jeSchluessel.set(schluessel, { summe, sicht, potential, achsen });
   return { disciplineRatings: sicht, potential, achsen };
