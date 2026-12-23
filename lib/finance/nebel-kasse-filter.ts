@@ -18,6 +18,7 @@
  *
  * Reine Funktionen, client- und serversicher (keine Server-Importe).
  */
+import { exakteLigaRaenge } from "@/lib/board/exakte-raenge";
 import { transferBilanzNotbremse } from "@/lib/resolve/transfer-bilanz-regel";
 import { kuerzeFremdeTransferBilanz } from "@/lib/board/transfer-bilanz-ziel";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
@@ -172,7 +173,9 @@ function nebelKasseFuerBrowserKern<T extends GameState>(gameState: T, ownerId: s
     sachen.transferErwartungen = Object.fromEntries(Object.entries(state.transferErwartungen).filter(([, e]) => !fremd.has(e.teamId)));
   }
 
-  const nebelKasse = { seasonId, teamIds: fremdListe };
+  // Ränge, die an fremden Kassen hängen, rechnet der Server hier auf dem exakten Stand (lib/board/exakte-raenge.ts).
+  const eigene = gameState.teams.map((team) => team.teamId).filter((teamId) => !fremd.has(teamId));
+  const nebelKasse = { seasonId, teamIds: fremdListe, raenge: exakteLigaRaenge(gameState, eigene) };
   return {
     ...gameState,
     teams,

@@ -6671,7 +6671,12 @@ export type GameState = {
    * (der Schreibweg entfernt es). Nennt die Teams, deren Kassenfelder der Server durch die Stufenzahl ersetzt hat (`kasseStufenwert`),
    * und die Saison, fuer die das gilt. Die Anzeige (`finanzSichtFuerTeam`) macht daraus wieder die Spanne.
    */
-  nebelKasse?: { seasonId: string; teamIds: string[] };
+  nebelKasse?: {
+    seasonId: string;
+    teamIds: string[];
+    /** Ligaränge der verwalteten Teams, vom Server auf exakten Kassen gerechnet (fremde Werte gehen nie mit). */
+    raenge?: Record<string, { gehaltsquote: number | null; cashPuffer: number | null; kasse: number }>;
+  };
   gamePhase?: GamePhase;
   seasonTransition?: SeasonTransitionState;
   scenarioMeta?: ScenarioMeta;

@@ -12,6 +12,7 @@
  * Reine Funktionen auf dem GameState; kein Import aus `team-season-objectives-service.ts` (der Service importiert diese Datei).
  */
 
+import { ZIEL_VERTRAUEN } from "@/lib/board/ziel-vertrauen";
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } from "@/lib/data/olyDataTypes";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
@@ -293,7 +294,7 @@ export function baueVertragslaufzeitZiel(gameState: GameState, teamId: string): 
     currentValue: hoechst,
     status,
     rewardCash: status === "completed" ? 2 : undefined,
-    boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.4 : 0,
+    boardConfidenceDelta: status === "completed" ? ZIEL_VERTRAUEN["board-vertragslaufzeiten"].erfuellt : status === "failed" ? ZIEL_VERTRAUEN["board-vertragslaufzeiten"].verfehlt : 0,
     source: "vorstand_vertragslaufzeiten",
     laufzeit,
   };

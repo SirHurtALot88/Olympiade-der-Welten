@@ -5,8 +5,8 @@
  */
 .vgs{
   /* Groesse nach der ECHTEN Hoehe der Schublade (19.12., Chris: links ueberlappten die Zeilen von „Was ihm wichtig ist“). Frueher schaetzte die Formel die Hoehe
-     aus dem Fenster und ignorierte Kopf, Kachelleiste und Schubladenkopf; auf hohen, breiten Schirmen wurde u zu gross und die Spalte zu klein. 100cqh = Hoehe
-     des Containers `.off-schublade__inhalt` (office-modern.css, container-type:size). */
+     aus dem Fenster und ignorierte Kopf und Kachelleiste; auf hohen, breiten Schirmen wurde u zu gross und die Spalte zu klein. 100cqh = Hoehe
+     des Containers `.off-ansicht--gespraech` (office-modern.css, container-type:size). */
   --vgu:clamp(8px,min(0.74vw,calc((100cqh - 120px) / 56)),30px);
   --haus:var(--schrift-haus); --zahl:var(--schrift-zahl);
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
