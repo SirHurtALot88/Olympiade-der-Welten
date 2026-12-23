@@ -188,6 +188,9 @@ export function createCockpitMatchdayApplyHandlers(
         if (payload.skipped || !payload.summary?.savedTeams) {
           return;
         }
+        // Der Aufwaermlauf hat den Spielstand NACH unserem letzten Laden geschrieben. Ohne neues Laden
+        // liefe das naechste automatische Speichern mit alter Version in 409 „Save-Konflikt“.
+        await loadSave(activeSaveId);
         // Nur melden, wenn wirklich etwas entstanden ist — sonst waere es Rauschen.
         setFoundationActionFeedback({
           tone: "info",

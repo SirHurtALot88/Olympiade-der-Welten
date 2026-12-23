@@ -86,6 +86,10 @@ function main() {
   if (variante === "neu") {
     g = { ...g, seasonState: { ...g.seasonState, wachstumsBremse: { seasonId: g.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } };
   }
+  // `--formel`: dazu die Wachstumsformel (22.12., Training und Leistung mal Alter mal Potenzial).
+  if (process.argv.includes("--formel")) {
+    g = { ...g, seasonState: { ...g.seasonState, wachstumsFormel: { seasonId: g.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } };
+  }
   console.log("Variante", variante, "Wiedergeburt-Start", karriere.startVon, karriere.startBis, "aktiv", wachstumsBremseAktivFuer(g));
   console.log("Stufe", entwicklungAlterStufeFuer(g), "Start", g.season.id);
   console.log("Saison | Welt-Schnitt | p10 | p50 | p90 | Top300 | Weiterspielende | <=20 | 21-23 | 24-27 | 28-30 | 31-32 | 33+ | >+30 | >+50 | Wiedergeburten | Verlust je");

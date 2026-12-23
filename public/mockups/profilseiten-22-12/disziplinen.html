@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spielerprofil · Disziplinen · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Reiter „Disziplinen" im Spielerprofil (Chris, 22.12.): Eignung und Erfolg in allen 20 Disziplinen,
+  Rang im Kader und in der Liga, dazu das Netz der acht Ecken.
+  ?dis=<Name>   gewählte Disziplin (Standard Time Trial); Klick auf eine Zeile wählt sie
+  ?ecke=<Name>  gewählte Ecke im Netz; Klick auf Ecke oder Eckenzeile wählt sie, die Tabelle hebt ihre Disziplinen hervor
+  Die Gewichte je Disziplin sind aus der Eignungsmatrix abgelesen (basis.js), Eignung = Gewicht × Attribut. Alles andere sind Beispielwerte.
+  Doku: docs/design/profilseiten-22-12.md
+-->
+<link rel="stylesheet" href="basis.css">
+<style>
+.gesamt { grid-template-columns: 1.25fr 1fr 1fr 1.1fr 1.1fr 1fr 1.15fr 1.2fr; }
+.haupt { display: grid; grid-template-columns: minmax(0, 1215fr) minmax(0, 575fr); gap: .7rem; min-height: 0; }
+.rechts { display: grid; grid-template-rows: minmax(0, 1fr) 22rem; gap: .7rem; min-height: 0; }
+.zwei { display: grid; grid-template-columns: 1.22fr 1fr; gap: .7rem; min-height: 0; }
+.zwei .tafel, .rechts > .tafel { padding: .5rem .75rem .55rem; }
+.zwei .tafel h2 { font-size: 1.12rem; }
+.zwei .tafel > header { margin-bottom: .25rem; }
+.st .z { cursor: pointer; }
+.st .z.gew > span { background: rgba(244,230,196,.08); }
+.st .z.gew > span:first-child { box-shadow: inset 2px 0 0 var(--creme); }
+.st .z.matt > span { opacity: .34; }
+.pl { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; height: 1.25rem; border-radius: .25rem; font-weight: 700; color: var(--leise); border: 1px solid var(--linie-2); }
+.pl.gross { color: var(--stufe-gruen); border-color: var(--stufe-gruen); background: rgba(98,211,148,.1); }
+.ecke { display: inline-flex; align-items: center; gap: .35rem; color: var(--leise); }
+.ecke i { width: .5rem; height: .5rem; border-radius: 50%; flex: none; }
+.tr { display: inline-flex; gap: .28rem; align-items: center; font-size: .78rem; color: var(--leise); white-space: nowrap; }
+.tr b { color: var(--creme); font-weight: 700; }
+.tr i { width: 2px; height: .8rem; border-radius: 1px; }
+.kr { display: inline-flex; align-items: center; gap: .3rem; }
+.kr .stamm { font-size: .6rem; font-weight: 700; letter-spacing: .08em; border-radius: .2rem; padding: .05rem .3rem; background: var(--creme); color: #141923; }
+.kr .eins { background: var(--m-gold); }
+.pkt { display: inline-flex; gap: .2rem; align-items: center; }
+.pkt i { width: .62rem; height: .62rem; border-radius: 50%; border: 1.5px solid var(--linie-2); }
+.pkt i.da { background: var(--creme); border-color: var(--creme); }
+.pkt i.weg { background: var(--stufe-rot); border-color: var(--stufe-rot); }
+.pkt i.kommt { border-color: var(--creme); border-style: dashed; }
+.mz { display: inline-flex; gap: .3rem; font-weight: 700; }
+.gk .w .mz { font-size: 1.45rem; gap: .5rem; }
+.st .z.summe .mz { gap: .2rem; }
+.gk .w .mz i { width: .7rem; height: .7rem; }
+.mz span { display: inline-flex; align-items: center; gap: .12rem; }
+.mz i { width: .55rem; height: .55rem; border-radius: 50%; display: inline-block; }
+.kom { font-size: .82rem; color: var(--leise); white-space: nowrap; }
+.kom.ja { color: var(--creme); font-weight: 700; }
+.kom.heute { color: var(--gold); font-weight: 700; }
+/* Netz */
+.netz { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: .3rem; align-items: stretch; }
+.netz svg { width: 100%; height: 100%; min-height: 0; }
+.netz svg text { font-family: var(--schrift-zahl); fill: var(--leise); }
+.netz svg .ek { cursor: pointer; }
+.netz svg .ek text.n { fill: var(--creme); font-weight: 700; font-size: 13.5px; letter-spacing: .04em; }
+.netz svg .ek text.v { font-weight: 700; font-size: 17px; fill: var(--creme); }
+.netz svg .ek.an rect { fill: rgba(244,230,196,.14); stroke: var(--creme); }
+.et { grid-template-columns: minmax(0, 1fr) 2.7rem 2.7rem; align-content: center; }
+.et .z > span { height: 2.05rem; cursor: pointer; }
+.et .z.gew > span { background: rgba(244,230,196,.1); font-weight: 700; }
+.et .z.gew > span:first-child { box-shadow: inset 2px 0 0 var(--creme); }
+.leg { display: flex; gap: .8rem; color: var(--leise); font-size: .76rem; align-items: center; white-space: nowrap; margin-left: auto; }
+.leg svg { width: 1.5rem; height: .5rem; vertical-align: middle; margin-right: .25rem; }
+.wo { grid-template-columns: minmax(5.9rem, 1.1fr) 2.9rem 2.7rem minmax(0, 1fr) 2.5rem; }
+.wo .z > span, .ik .z > span { height: 1.52rem; }
+.wo .bk { width: 100%; height: .55rem; background: rgba(244,230,196,.07); border-radius: .2rem; position: relative; }
+.wo .bk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: .2rem; }
+.ik { grid-template-columns: 1.7rem minmax(0, 1fr) 2.9rem; }
+.ik .z.schnitt > span { border-top: 1px dashed var(--creme); }
+.ik .z.raus > span { color: var(--leise); }
+.dt .z.summe > span { border-top: 1px solid var(--linie-2); font-weight: 700; }
+</style>
+</head>
+<body>
+<script src="basis.js"></script>
+<script>
+rahmen("Disziplinen", "Saison 9 · Spieltag<b>14 / 20</b>");
+// Ambers zwölf Attribute (Schnitt 68,5 = Stärke), Veränderung in dieser Saison, Liga-Mittel und Kader-Schnitt der Attribute
+const AT = [46, 60, 68, 82, 89, 87, 81, 75, 66, 52, 72, 44];
+const AT_D = [-0.2, -0.3, 0, 0.1, -0.2, 0.3, 0.4, 0.3, 0, 0.1, 0.2, 0];
+const LIGA = [59.4, 59.8, 59.6, 59.0, 58.2, 58.8, 59.1, 58.5, 59.7, 58.3, 59.2, 58.6];
+const KAD = [66, 65, 64, 62, 62, 61, 61, 61, 64, 62, 63, 63];
+const VON = 526, SD = 8.5;
+const phi = (z) => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+const ligaRang = (e, mittel, sd = SD) => Math.max(1, Math.round(VON * (1 - phi((e - mittel) / sd))));
+// Spieltage je Disziplin (jede zweimal je Saison), Ambers Einsätze [Spieltag, Platz, PP], Platz im Kader, Laufbahn [Einsätze, PP, Gold, Silber, Bronze, Top 10, Ø Platz]
+const S = {
+  "Time Trial": { st: [1, 12], sp: [[1, 2, 4.4], [12, 1, 5.0]], kr: 1, ppr: 2, lb: [17, 61.3, 6, 4, 2, 14, 6.4] },
+  Staffel: { st: [4, 11], sp: [[11, 3, 4.3]], weg: { 4: "verletzt gefehlt (Zerrung)" }, kr: 1, ppr: 31, lb: [14, 44.9, 3, 3, 2, 10, 8.9] },
+  Tennis: { st: [2, 13], sp: [[2, 19, 2.8], [13, 8, 3.6]], kr: 1, ppr: 9, lb: [16, 49.9, 2, 3, 3, 11, 9.7] },
+  Spurt: { st: [3, 14], sp: [[3, 71, 0.8]], kr: 1, ppr: 61, plan: 14, lb: [13, 30.8, 1, 2, 1, 7, 14.3] },
+  Climbing: { st: [5, 15], sp: [[5, 24, 2.5]], kr: 2, ppr: 58, plan: 15, lb: [12, 29.6, 1, 1, 2, 6, 17.8] },
+  Fechten: { st: [6, 16], sp: [[6, 6, 3.9]], kr: 2, ppr: 33, plan: 16, lb: [10, 20.7, 0, 1, 1, 4, 24.1] },
+  "I Spy": { st: [7, 17], sp: [[7, 71, 1.2]], kr: 4, ppr: 122, plan: 17, lb: [9, 12.4, 0, 1, 0, 2, 38.0] },
+  Basketball: { st: [8, 18], sp: [[8, 96, 1.3]], kr: 4, ppr: 131, plan: 18, lb: [8, 10.9, 0, 0, 1, 2, 44.5] },
+  Takeshi: { st: [9, 19], sp: [[9, 151, 0.4]], kr: 3, ppr: 139, plan: 19, lb: [7, 7.8, 0, 0, 0, 1, 51.2] },
+  Schach: { st: [1, 11], sp: [], kr: 2, grund: { 1: "spielte Time Trial", 11: "spielte Staffel" }, lb: [5, 11.9, 1, 0, 1, 3, 12.6] },
+  Eiskunst: { st: [10, 20], sp: [], kr: 4, grund: { 10: "Nr. 4 bei 3 Plätzen" }, lb: [3, 4.9, 0, 0, 0, 0, 31.3] },
+  Wettessen: { st: [6, 18], sp: [], kr: 6, grund: { 6: "spielte Fechten" }, lb: [2, 2.1, 0, 0, 0, 0, 88.5] },
+  Hockey: { st: [7, 12], sp: [], kr: 7, grund: { 7: "spielte I Spy", 12: "spielte Time Trial" }, lb: [2, 1.6, 0, 0, 0, 0, 102.0] },
+  Showcase: { st: [3, 16], sp: [], kr: 7, grund: { 3: "spielte Spurt" }, lb: [1, 0.9, 0, 0, 0, 0, 97.0] },
+  Football: { st: [5, 14], sp: [], kr: 8, grund: { 5: "spielte Climbing" }, lb: [1, 0.7, 0, 0, 0, 0, 84.0] },
+  Battlefield: { st: [9, 20], sp: [], kr: 7, grund: { 9: "spielte Takeshi" }, lb: [0, 0, 0, 0, 0, 0, null] },
+  TDM: { st: [4, 15], sp: [], kr: 10, grund: { 4: "verletzt gefehlt" }, lb: [0, 0, 0, 0, 0, 0, null] },
+  "Mini DM": { st: [10, 19], sp: [], kr: 9, grund: { 10: "Nr. 9 bei 2 Plätzen" }, lb: [1, 0.6, 0, 0, 0, 0, 52.0] },
+  Breaking: { st: [8, 13], sp: [], kr: 10, grund: { 8: "spielte Basketball", 13: "spielte Tennis" }, lb: [0, 0, 0, 0, 0, 0, null] },
+  Gewichtheben: { st: [2, 17], sp: [], kr: 11, grund: { 2: "spielte Tennis" }, lb: [0, 0, 0, 0, 0, 0, null] },
+};
+const HEUTE = 14;
+const D = DISZ.map((d) => { const s = S[d.name], e = eignungAus(AT, d), mittel = eignungAus(LIGA, d), kad = eignungAus(KAD, d);
+  const pp = s.sp.reduce((x, y) => x + y[2], 0), feld = d.slots * 40;
+  return { ...d, ...s, e, de: d.w.reduce((x, g, i) => x + g * AT_D[i], 0) / 100, mittel, kad, lr: ligaRang(e, mittel), stamm: s.kr <= d.slots, eins: s.sp.length, pp, feld,
+    oep: s.sp.length ? s.sp.reduce((x, y) => x + y[1], 0) / s.sp.length : null, best: s.sp.length ? Math.min(...s.sp.map((y) => y[1])) : null, kommt: s.st.find((n) => n >= HEUTE) ?? null }; })
+  .sort((a, b) => b.e - a.e);
+const G = NETZ.map(([name, ber], i) => { const L = D.filter((d) => d.gruppe === name), m = (f) => L.reduce((x, d) => x + f(d), 0) / L.length; return { name, ber, L, e: m((d) => d.e), mittel: m((d) => d.mittel), kad: m((d) => d.kad), pp: L.reduce((x, d) => x + d.pp, 0) }; });
+const GKR = { Rennen: 1, Ballgefühl: 1, Antritt: 2, Kopf: 3, Bühne: 5, Führung: 8, Kampf: 9, Härte: 10 };
+for (const g of G) { g.kr = GKR[g.name]; g.lr = ligaRang(g.e, g.mittel, 7.4); }
+let SEL = D.find((d) => d.name === P.get("dis")) ?? D[0], ECKE = P.get("ecke");
+const KADER = ["Voidrake", "Lady Arthas", "Raquel", "Nysha", "Ardarel", "Velvra", "Munara", "Soulsinger", "Akali", "Onyx", "Zyra", "Cleo", "Alaric"];
+const stufeAttr = (x) => stufeWert(x, [84, 76, 70, 56, 50, 44]);
+const eckeVon = (d) => NETZ.find((n) => n[0] === d.gruppe);
+// Rangliste im Kader für eine Disziplin: Amber auf ihrem Platz, die anderen mit Beispielwerten darum herum
+function kaderListe(d, n = 8) { const hash = d.id.length * 7 + d.w[0], schritt = (r) => .9 + ((hash + r * 3) % 5) * .5, N = Math.min(14, Math.max(n, d.kr)), L = [];
+  const namen = KADER.map((_, i) => KADER[(hash + i * 5) % KADER.length]);
+  for (let r = 1, k = 0; r <= N; r++) { let e = d.e; if (r < d.kr) for (let x = r; x < d.kr; x++) e += schritt(x); else for (let x = d.kr; x < r; x++) e -= schritt(x);
+    L.push(r === d.kr ? { r, name: "Amber", e, ich: 1 } : { r, name: namen[k++], e }); }
+  return L; }
+const beitraege = (d) => d.w.map((g, i) => ({ name: ATTR[i], ber: ATTR_BER[i], g, wert: AT[i], b: g * AT[i] / 100 })).filter((x) => x.g > 0).sort((a, b) => b.g - a.g);
+
+const tipEignung = (d) => { const B = beitraege(d), oben = B.slice(0, 5), rest = B.slice(5);
+  return tip(`${d.name}: woraus die Eignung kommt`, [...oben.map((x) => [`<i class="ach" style="background:${ACHSE[x.ber]}"></i>${x.name} ${x.wert} × ${x.g} %`, de(x.b)]), ...(rest.length ? [[`${rest.length} weitere Attribute`, de(rest.reduce((s, x) => s + x.b, 0))]] : []), ["Eignung", de(d.e), 1], ["Liga-Mittel", de(d.mittel)]], "Klick auf die Zeile zeigt alle Attribute rechts unten."); };
+const tipKader = (d) => tip(`${d.name}: Rangliste im Kader`, kaderListe(d, Math.max(d.slots + 1, d.kr)).map((x) => [x.ich ? `<b style='color:var(--gold)'>${x.r}. Amber</b>` : `${x.r}. ${x.name}`, de(x.e)]), `${d.slots} Plätze je Team. ${d.stamm ? (d.kr === 1 ? "Amber ist die Nummer 1." : "Amber gehört zu den Besten des Kaders.") : `Für einen Stammplatz fehlen ${d.kr - d.slots} Plätze.`}`);
+const tipLiga = (d) => tip(`${d.name}: Rang in beiden Ligen`, [["Eignung", de(d.e)], ["Liga-Mittel", de(d.mittel)], ["Vorsprung", vz(d.e - d.mittel)], ["Rang", `${d.lr} von ${VON}`, 1], ["Besser als", `${de((1 - d.lr / VON) * 100, 0)} % aller Spieler`]]);
+const tipSaison = (d) => tip(`${d.name} in Saison 9`, d.st.map((n) => { const sp = d.sp.find((y) => y[0] === n); return sp ? [`Spieltag ${n}: Platz ${sp[1]} von ${d.feld}`, `${de(sp[2])} PP`] : d.weg?.[n] ? [`Spieltag ${n}`, d.weg[n]] : n < HEUTE ? [`Spieltag ${n}`, d.grund?.[n] ?? "nicht aufgestellt"] : [`Spieltag ${n}${n === HEUTE ? " (heute)" : ""}`, d.plan === n ? "eingeplant" : "offen"]; }), "Jede Disziplin kommt zweimal je Saison. Je Spieltag ist höchstens ein Einsatz möglich.");
+const tipLaufbahn = (d) => tip(`${d.name}: Laufbahn`, [["Einsätze in 9 Saisons", d.lb[0]], ["Player Points", de(d.lb[1])], ["Gold", d.lb[2]], ["Silber", d.lb[3]], ["Bronze", d.lb[4]], ["Top 10 (mit Medaillen)", d.lb[5]], ["Ø Platz", d.lb[6] ? de(d.lb[6]) : "–"]], "Höchstens zwei Einsätze je Saison und Disziplin.");
+const tipTraegt = (d) => tip(`${d.name}: welche Attribute zählen`, beitraege(d).map((x) => [`<i class="ach" style="background:${ACHSE[x.ber]}"></i>${x.name}`, `${x.g} %`]), "Die Gewichte stehen fest und gelten für alle Spieler.");
+const tipPlaetze = (d) => tip(`${d.name}: ${d.slots} Plätze je Team`, [["Starter je Spieltag (40 Teams)", d.feld], ["Sieg bringt dem Team", `${d.slots >= 5 ? 3 : 2} Punkte`]], d.slots >= 5 ? "Disziplinen mit 5 oder 6 Plätzen zählen mehr und sind grün markiert." : "");
+
+const mzeile = (g, s, b) => g + s + b ? `<span class="mz">${[["gold", g], ["silber", s], ["bronze", b]].map(([f, n]) => `<span style="${n ? "" : "opacity:.3"}"><i style="background:var(--m-${f})"></i>${n}</span>`).join("")}</span>` : nix;
+const SP = [
+  ["name", "Disziplin", "li", (d) => dName(d), (d) => d.name, 9.1],
+  ["gruppe", "Ecke", "li", (d) => `<span class="ecke"><i style="background:${ACHSE[eckeVon(d)[1]]}"></i>${d.gruppe}</span>`, (d) => d.gruppe, 6.2],
+  ["slots", "Plätze", "mi", (d) => `<span class="pl${d.slots >= 5 ? " gross" : ""}"${tipPlaetze(d)}>${d.slots}</span>`, (d) => d.slots, 2.9],
+  null,
+  ["e", "Wert", "", (d) => `<span${tipEignung(d)}>${wk(de(d.e), stufeEignung(d.e))}</span>`, (d) => d.e, 3.7],
+  ["de", "± Saison", "", (d) => delta(+d.de.toFixed(1)), (d) => d.de, 4.2],
+  ["zl", "± Liga", "", (d) => `<span${tipLiga(d)}>${delta(+(d.e - d.mittel).toFixed(1))}</span>`, (d) => d.e - d.mittel, 4.1],
+  ["tr", "getragen von", "li", (d) => `<span class="tr"${tipTraegt(d)}>${beitraege(d).slice(0, 2).map((x) => `<i style="background:${ACHSE[x.ber]}"></i>${x.name} <b>${x.wert}</b>`).join("")}</span>`, (d) => beitraege(d)[0].name, 13.3],
+  null,
+  ["kr", "Kader", "li", (d) => `<span class="kr"${tipKader(d)}>${d.stamm ? `<b>Nr. ${d.kr}</b><span class="stamm">STAMM</span>` : `<span style="color:var(--leise)">Nr. ${d.kr}</span>`}</span>`, (d) => -d.kr, 6.6],
+  ["lr", "Liga", "", (d) => `<span${tipLiga(d)}>${wk(d.lr, stufeRang(d.lr, VON))}</span>`, (d) => -d.lr, 3.6],
+  null,
+  ["eins", "Einsätze", "mi", (d) => `<span class="pkt"${tipSaison(d)}>${d.st.map((n) => `<i class="${d.sp.find((y) => y[0] === n) ? "da" : d.weg?.[n] ? "weg" : d.plan === n ? "kommt" : ""}"></i>`).join("")}</span>`, (d) => d.eins, 3.9],
+  ["pp", "PP", "", (d) => d.eins ? `<b${tipSaison(d)}>${de(d.pp)}</b>` : nix, (d) => d.pp, 2.8],
+  ["oep", "Ø Platz", "", (d) => d.eins ? wk(de(d.oep, Number.isInteger(d.oep) ? 0 : 1), stufeRang(d.oep, d.feld)) : nix, (d) => d.eins ? -d.oep : -999, 3.8],
+  ["best", "Bester", "", (d) => d.eins ? `${d.best <= 3 ? `<span class="med">${med(["gold", "silber", "bronze"][d.best - 1])}</span>` : ""}${d.best}.<small>/ ${d.feld}</small>` : nix, (d) => d.eins ? -d.best : -999, 5.2],
+  ["ppr", "PP-Rang", "", (d) => d.eins ? `<span${tip(`${d.name}: PP-Rang der Saison`, [["Player Points in dieser Disziplin", de(d.pp)], ["Rang unter allen, die sie bestritten", d.ppr]])}>${wk(d.ppr, stufeRang(d.ppr, d.feld * 1.6))}</span>` : nix, (d) => d.eins ? -d.ppr : -999, 3.7],
+  null,
+  ["le", "Eins.", "", (d) => `<span${tipLaufbahn(d)}>${zahlOderNix(d.lb[0])}</span>`, (d) => d.lb[0], 2.8],
+  ["lpp", "PP", "", (d) => d.lb[0] ? de(d.lb[1]) : nix, (d) => d.lb[1], 3.8],
+  ["lm", "Medaillen", "mi", (d) => `<span${tipLaufbahn(d)}>${mzeile(d.lb[2], d.lb[3], d.lb[4])}</span>`, (d) => d.lb[2] * 10000 + d.lb[3] * 100 + d.lb[4], 7.2],
+  ["lt", "Top 10", "", (d) => zahlOderNix(d.lb[5]), (d) => d.lb[5], 2.9],
+  ["lo", "Ø Platz", "", (d) => d.lb[6] ? de(d.lb[6]) : nix, (d) => d.lb[6] ? -d.lb[6] : -999, 3.6],
+  null,
+  ["kommt", "Nächster", "li", (d) => d.kommt == null ? `<span class="kom">durch</span>` : `<span class="kom${d.kommt === HEUTE && d.plan === d.kommt ? " heute" : d.plan === d.kommt ? " ja" : ""}"${tipSaison(d)}>${d.kommt === HEUTE ? "heute" : `ST ${d.kommt}`}${d.plan === d.kommt ? " · gesetzt" : ""}</span>`, (d) => d.kommt ?? 99, 6.9],
+];
+const GRUPPEN = [["", 3, 1], ["Eignung", 4], ["Rang", 2], ["Saison 9", 5], ["Laufbahn", 5], ["", 1, 1]];
+let SORT = { k: "e", hoch: false };
+function tabelle() {
+  let h = `<div class="gr">` + GRUPPEN.map(([n, c, leer], i) => `<span class="ul${leer ? " leer" : ""}" style="--n:${c}">${n}</span>${i < GRUPPEN.length - 1 ? `<span class="leer" style="--n:1"></span>` : ""}`).join("") + `</div>`;
+  h += `<div class="kp">` + SP.map((sp) => sp ? `<span class="${sp[2]}${SORT.k === sp[0] ? ` sort${SORT.hoch ? " hoch" : ""}` : ""}" data-k="${sp[0]}">${sp[1]}</span>` : `<span></span>`).join("") + `</div>`;
+  const sp0 = SP.find((x) => x && x[0] === SORT.k);
+  const L = [...D].sort((a, b) => { const x = sp0[4](a), y = sp0[4](b); return (x < y ? -1 : x > y ? 1 : 0) * (SORT.hoch ? 1 : -1); });
+  h += L.map((d) => `<div class="z${d === SEL ? " gew" : ""}${ECKE && d.gruppe !== ECKE ? " matt" : ""}" data-d="${d.name}">` + SP.map((sp) => sp ? `<span class="${sp[2]} t">${sp[3](d)}</span>` : `<span class="lk"></span>`).join("") + `</div>`).join("");
+  const su = (f) => D.reduce((x, d) => x + f(d), 0), ge = D.filter((d) => d.eins);
+  const o = { name: "Alle 20", gruppe: "", slots: "", e: wk(de(su((d) => d.e) / 20), stufeStaerke(su((d) => d.e) / 20)), de: delta(+(su((d) => d.de) / 20).toFixed(1)), zl: delta(+(su((d) => d.e - d.mittel) / 20).toFixed(1)), tr: `<span class="tr">Ø der 20 Werte = Stärke</span>`,
+    kr: `<span class="kr"><b>${D.filter((d) => d.stamm).length} × Stamm</b></span>`, lr: `Ø ${de(su((d) => d.lr) / 20, 0)}`, eins: `<b>${su((d) => d.eins)}</b>`, pp: `<b>${de(su((d) => d.pp))}</b>`, oep: de(ge.reduce((x, d) => x + d.oep * d.eins, 0) / su((d) => d.eins)), best: "1.", ppr: "",
+    le: su((d) => d.lb[0]), lpp: de(su((d) => d.lb[1]), 0), lm: mzeile(su((d) => d.lb[2]), su((d) => d.lb[3]), su((d) => d.lb[4])), lt: su((d) => d.lb[5]), lo: de(D.reduce((x, d) => x + (d.lb[6] ?? 0) * d.lb[0], 0) / su((d) => d.lb[0])), kommt: "" };
+  h += `<div class="z summe">` + SP.map((sp) => sp ? `<span class="${sp[2]} t">${o[sp[0]] ?? ""}</span>` : `<span class="lk"></span>`).join("") + `</div>`;
+  return h;
+}
+
+// Netz: acht Ecken, Wert = Schnitt der Disziplinen der Ecke. Skala 45 (Mitte) bis 85 (Rand).
+function netzTafel() {
+  const cx = 200, cy = 186, R = 125, lo = 50, hi = 85, n = G.length;
+  const pkt = (i, v, extra = 0) => { const w = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * Math.max(0, Math.min(1.05, (v - lo) / (hi - lo))) + extra; return [cx + Math.cos(w) * r, cy + Math.sin(w) * r]; };
+  const poly = (f) => G.map((g, i) => pkt(i, f(g)).map((x) => x.toFixed(1)).join(",")).join(" ");
+  const ringe = [60, 70, 80, 85].map((v) => `<polygon points="${G.map((_, i) => pkt(i, v).join(",")).join(" ")}" fill="none" stroke="rgba(244,230,196,${v === 85 ? .22 : .09})" stroke-width="1"/><text x="${cx + 3}" y="${cy - R * (v - lo) / (hi - lo) + 10}" font-size="9" opacity=".6">${v === 85 ? "" : v}</text>`).join("");
+  const speichen = G.map((_, i) => { const [x, y] = pkt(i, hi); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(244,230,196,.09)"/>`; }).join("");
+  const ecken = G.map((g, i) => { const [x, y] = pkt(i, hi, i % 4 === 2 ? 26 : 36), [px, py] = pkt(i, g.e), an = ECKE === g.name || (!ECKE && SEL.gruppe === g.name);
+    return `<g class="ek${an ? " an" : ""}" data-e="${g.name}"${tip(`Ecke ${g.name}`, [...g.L.map((d) => [dName(d), de(d.e)]), ["Eckwert (Schnitt)", de(g.e), 1], ["Liga-Mittel", de(g.mittel)], ["Kader-Schnitt", de(g.kad)]], "Klick hebt die Disziplinen der Ecke in der Tabelle hervor.")}><rect x="${x - 48}" y="${y - 21}" width="96" height="42" rx="6" fill="transparent" stroke="transparent"/><circle cx="${x - 38}" cy="${y - 8}" r="4" fill="${ACHSE[g.ber]}"/><text class="n" x="${x - 30}" y="${y - 3}">${g.name.toUpperCase()}</text><text class="v" x="${x - 30}" y="${y + 15}">${de(g.e)}</text><text x="${x + 6}" y="${y + 15}" font-size="12">Nr. ${g.kr}</text><circle cx="${px}" cy="${py}" r="${an ? 5 : 3.5}" fill="var(--creme)"/></g>`; }).join("");
+  const zeilen = [...G].sort((a, b) => b.e - a.e).map((g) => `<div class="z${ECKE === g.name ? " gew" : ""}" data-e="${g.name}"${tip(`Ecke ${g.name}`, [...g.L.map((d) => [dName(d), `${de(d.e)} · Liga ${d.lr}`]), ["Eckwert (Schnitt)", de(g.e), 1], ["Liga-Mittel", de(g.mittel)], ["Platz im Kader", `Nr. ${g.kr}`], ["Rang in beiden Ligen", `${g.lr} von ${VON}`], ["PP in Saison 9", de(g.pp)]])}><span class="li"><span class="ecke" style="color:var(--creme)"><i style="background:${ACHSE[g.ber]}"></i>${g.name}</span></span><span class="t">${wk(de(g.e), stufeEignung(g.e))}</span><span class="t">${wk(g.lr, stufeRang(g.lr, VON))}</span></div>`).join("");
+  return `<section class="tafel"><header><h2>Das Netz</h2><small>acht Ecken, jede der Schnitt ihrer Disziplinen</small><span class="leg"><span><svg viewBox="0 0 24 8"><line x1="0" y1="4" x2="24" y2="4" stroke="#f4e6c4" stroke-width="2.5"/></svg>Amber</span><span><svg viewBox="0 0 24 8"><line x1="0" y1="4" x2="24" y2="4" stroke="#c58cf0" stroke-width="2" stroke-dasharray="4 3"/></svg>Kader</span><span><svg viewBox="0 0 24 8"><line x1="0" y1="4" x2="24" y2="4" stroke="#8f9bb0" stroke-width="2" stroke-dasharray="2 3"/></svg>Liga-Mittel</span></span></header>
+  <div class="netz"><svg viewBox="0 0 400 372" preserveAspectRatio="xMidYMid meet">${ringe}${speichen}
+    <polygon points="${poly((g) => g.mittel)}" fill="none" stroke="#b4bfd2" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <polygon points="${poly((g) => g.kad)}" fill="none" stroke="#c58cf0" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <polygon points="${poly((g) => g.e)}" fill="rgba(244,230,196,.16)" stroke="#f4e6c4" stroke-width="2.4" stroke-linejoin="round"/>${ecken}</svg>
+    <div class="dt et"><div class="kp"><span class="li">Ecke</span><span>Wert</span><span>Liga</span></div>${zeilen}</div></div></section>`;
+}
+
+function woherTafel() {
+  const d = SEL, B = beitraege(d), max = Math.max(...B.map((x) => x.b));
+  const oben = B.slice(0, 10), rest = B.slice(10);
+  return `<section class="tafel"><header><h2>Eignung in ${d.name}</h2><small>Gewicht × Wert</small></header><div class="dt wo"><div class="kp"><span class="li">Attribut</span><span>Gewicht</span><span>Wert</span><span class="li">Beitrag</span><span></span></div>${oben.map((x) => `<div class="z"${tip(`${x.name} in ${d.name}`, [["Ambers Wert", x.wert], ["Gewicht in dieser Disziplin", `${x.g} %`], ["Beitrag zur Eignung", de(x.b), 1], ["Liga-Mittel des Attributs", de(LIGA[ATTR.indexOf(x.name)])]])}><span class="li"><i class="ach" style="background:${ACHSE[x.ber]}"></i>${x.name}</span><span class="t">${x.g} %</span><span class="t">${wk(x.wert, stufeAttr(x.wert))}</span><span class="li"><div class="bk"><i style="width:${x.b / max * 100}%;background:${FARBE[stufeAttr(x.wert)]}"></i></div></span><span class="t"><b>${de(x.b)}</b></span></div>`).join("")}${rest.length ? `<div class="z"><span class="li" style="color:var(--leise)">${rest.map((x) => x.name).join(", ")}</span><span class="t">${rest.reduce((s, x) => s + x.g, 0)} %</span><span></span><span></span><span class="t"><b>${de(rest.reduce((s, x) => s + x.b, 0))}</b></span></div>` : ""}<div class="z summe"><span class="li">Eignung</span><span class="t">100 %</span><span></span><span class="li" style="color:var(--leise);font-weight:500;font-size:.8rem">Liga ${de(d.mittel)}</span><span class="t">${de(d.e)}</span></div></div></section>`;
+}
+function kaderTafel() {
+  const d = SEL, L = kaderListe(d, 12).slice(0, 12);
+  return `<section class="tafel"><header><h2>Im Kader</h2><small>${d.slots} Plätze · ${d.stamm ? (d.kr === 1 ? "Nummer 1" : "Stammplatz") : "kein Stammplatz"}</small></header><div class="dt ik"><div class="kp"><span>Nr.</span><span class="li">Spieler</span><span>Wert</span></div>${L.map((x) => `<div class="z${x.ich ? " ich" : ""}${x.r === d.slots + 1 ? " schnitt" : ""}${x.r > d.slots ? " raus" : ""}"${x.r === d.slots + 1 ? tip("Ab hier kein Stammplatz", [["Plätze je Team", d.slots]], "Die gestrichelte Linie trennt die Besten des Kaders vom Rest.") : ""}><span class="t">${x.r}.</span><span class="li">${x.name}</span><span class="t">${wk(de(x.e), stufeEignung(x.e))}</span></div>`).join("")}</div></section>`;
+}
+
+function kopf() {
+  const k = (titel, wert, klein, t = "") => `<div class="gk"${t}><span class="ul">${titel}</span><div class="w">${wert}<small>${klein}</small></div></div>`;
+  const stamm = D.filter((d) => d.stamm), top50 = D.filter((d) => d.lr <= 50), gs = [...G].sort((a, b) => b.e - a.e), su = (f) => D.reduce((x, d) => x + f(d), 0);
+  return `<section class="kopf">${werKopf()}<div class="gesamt">
+    ${k("Beste Disziplin", `<img class="di" style="width:1.5rem;height:1.5rem" src="${DI(D[0].icon)}" alt="">${de(D[0].e)}`, `${D[0].name} · Liga ${D[0].lr}.`, tipEignung(D[0]))}
+    ${k("Stammplätze", `${stamm.length}<small style="margin-left:-.2rem">/ 20</small>`, `Nr. 1 in ${D.filter((d) => d.kr === 1).length}`, tip("Unter den Besten des Kaders", stamm.map((d) => [dName(d), `Nr. ${d.kr} bei ${d.slots} Plätzen`])))}
+    ${k("Ø Eignung", de(su((d) => d.e) / 20), `Liga ${de(su((d) => d.mittel) / 20)}`, tip("Schnitt aller 20 Disziplinen", [["Amber", de(su((d) => d.e) / 20)], ["Liga-Mittel", de(su((d) => d.mittel) / 20)], ["Kader-Schnitt", de(su((d) => d.kad) / 20)]], "Der Schnitt der 20 Eignungen ist dieselbe Zahl wie die Stärke: jedes Attribut zählt über alle Disziplinen gleich viel."))}
+    ${k("Stärkste Ecke", de(gs[0].e), `${gs[0].name} · Nr. ${gs[0].kr}`, tip(`Ecke ${gs[0].name}`, gs[0].L.map((d) => [dName(d), de(d.e)])))}
+    ${k("Schwächste Ecke", de(gs[7].e), `${gs[7].name} · Nr. ${gs[7].kr}`, tip(`Ecke ${gs[7].name}`, gs[7].L.map((d) => [dName(d), de(d.e)])))}
+    ${k("Top 50 der Liga", `${top50.length}<small style="margin-left:-.2rem">/ 20</small>`, `von ${VON} Spielern`, tip("Disziplinen unter den besten 50", top50.map((d) => [dName(d), `Rang ${d.lr}`])))}
+    ${k("Saison 9", `${D.filter((d) => d.eins).length}<small style="margin-left:-.2rem">/ 20</small>`, `bestritten · ${de(su((d) => d.pp))} PP`, tip("Bestrittene Disziplinen in Saison 9", D.filter((d) => d.eins).sort((a, b) => b.pp - a.pp).map((d) => [dName(d), `${d.eins} × · ${de(d.pp)} PP`])))}
+    ${k("Medaillen Laufbahn", mzeile(su((d) => d.lb[2]), su((d) => d.lb[3]), su((d) => d.lb[4])), `${D.filter((d) => d.lb[2] + d.lb[3] + d.lb[4]).length} Disz.`, tip("Medaillen nach Disziplin", D.filter((d) => d.lb[2] + d.lb[3] + d.lb[4]).sort((a, b) => b.lb[2] - a.lb[2]).map((d) => [dName(d), `${d.lb[2]} · ${d.lb[3]} · ${d.lb[4]}`]), "Gold · Silber · Bronze"))}
+  </div></section>`;
+}
+
+function zeichne() {
+  const el = document.getElementById("seite");
+  const fr = SP.map((sp) => `minmax(0, ${sp ? sp[5] : .45}fr)`).join(" ");
+  el.innerHTML = kopf() + `<div class="haupt"><section class="tafel"><header><h2>Alle 20 Disziplinen</h2><small>Klick auf eine Zeile zeigt rechts, woraus die Eignung kommt</small><span class="schild">Skala absolut · alle Spieler</span></header><div class="st" style="grid-template-columns:${fr}">${tabelle()}</div></section>
+  <div class="rechts">${netzTafel()}<div class="zwei">${woherTafel()}${kaderTafel()}</div></div></div>`;
+  el.querySelectorAll(".st .kp > span[data-k]").forEach((s) => s.onclick = () => { const k = s.dataset.k; SORT = { k, hoch: SORT.k === k ? !SORT.hoch : false }; zeichne(); });
+  el.querySelectorAll(".st .z[data-d]").forEach((z) => z.onclick = () => { SEL = D.find((d) => d.name === z.dataset.d); zeichne(); });
+  el.querySelectorAll("[data-e]").forEach((z) => z.onclick = () => { ECKE = ECKE === z.dataset.e ? null : z.dataset.e; zeichne(); });
+}
+zeichne();
+</script>
+</body>
+</html>
