@@ -1,12 +1,15 @@
 /**
- * GEHALT_AUS_KASSE (Chris 23.12., Stempel `gehaltAusKasse`, Doku `docs/regeln/gehalt-aus-kasse.md`): bis zur Haelfte der Kasse, die nach Ruecklage und
- * allem Verplanten uebrig ist, darf zusaetzlich als Gehaltsbudget der laufenden Saison genutzt werden.
+ * GEHALT_AUS_KASSE (Chris 23.12., Stempel `gehaltAusKasse`, Doku `docs/regeln/gehalt-aus-kasse.md`): die Haelfte der Kasse, die nach Ruecklage, den HEUTIGEN Gehaeltern
+ * und allem sonst Verplanten uebrig bleibt, darf ZUSAETZLICH zum heutigen Gehalt in neue Gehaelter gehen, auch wenn das Budget schon ueberzogen ist.
+ * Freies Gehalt = das Groessere aus dem bisherigen freien Rest und diesem Betrag (nie weniger als ohne die Regel).
  *
- * KEIN KLUB VERLIERT DURCH DIE REGEL: freies Abloesegeld sinkt erst, wenn NEUE Vertraege oder Verlaengerungen den Spielraum wirklich nutzen, und auch dann nur
- * so weit, wie beide denselben Coin brauchen („wahlweise“). Gehaelter, die schon vorher ueber dem Budget lagen, zaehlen dafuer nicht.
+ * Gerechnet nur mit sicherem Geld (keine Leistungspraemien, keine Ziel-Boni) und mit der Apron-Abgabe: die Reserve bleibt am Saisonende stehen.
+ *
+ * KEIN KLUB VERLIERT DURCH DIE REGEL: freies Abloesegeld sinkt erst, wenn NEUE Vertraege oder Verlaengerungen den Betrag wirklich nutzen, und auch dann nur so weit,
+ * wie beide denselben Coin brauchen („wahlweise“).
  *
  * Reine Rechnung ohne Spielstand; `berechneVorstandBudgetStand` liefert die Zahlen, Sperre und Anzeige lesen dasselbe Ergebnis (Mensch und KI gleich).
- * Nichts wird gespeichert: jede Abfrage rechnet neu, darum zaehlt jede Saison frisch.
+ * Nichts wird gespeichert: jede Abfrage rechnet neu und zieht die neuen Gehaelter vom Betrag ab, so kann ihn keiner zweimal nehmen.
  */
 
 /** So viel der freien Kasse darf zusaetzlich in Gehalt gehen. */
@@ -17,17 +20,27 @@ export type GehaltAusKasse = {
   kasse: number;
   /** Ruecklage, die der Klub behalten muss. */
   ruecklage: number;
-  /** Aus der Kasse schon verplant: Gehaltsbudget ueber den festen Einnahmen, Gebaeude-Unterhalt, Kreditraten, offene Abloese-Raten, Abgabe. */
+  /** Sichere Einnahmen der Saison (TV, Sponsor-Garantie, Tickets, Marketing, Gebaeude). */
+  einnahmen: number;
+  /** Aus der Kasse schon verplant: heutige Gehaelter ueber den sicheren Einnahmen, Apron-Abgabe, Unterhalt, Raten. */
   verplant: number;
   /** Kasse minus Ruecklage minus Verplantes (nie unter 0). */
   uebrig: number;
-  /** Wovon der Zuschlag die Haelfte ist: `uebrig`, nach Kaeufen dieser Saison samt der schon bezahlten Abloesen. */
+  /** Wovon der Betrag die Haelfte ist: `uebrig`, nach Kaeufen dieser Saison samt der schon bezahlten Abloesen. */
   zuschlagBasis: number;
-  /** Zuschlag auf das Gehaltsbudget (C je Saison), nie mehr als die Haelfte von `zuschlagBasis`. */
+  /** Neues Gehalt (C je Saison), das die Haelfte traegt, zusaetzlich zum heutigen. */
+  betrag: number;
+  /** Davon noch frei. */
+  frei: number;
+  /** Heutiges Gehalt ohne die neuen Vertraege. */
+  ohneNeue: number;
+  /** So viel liegt das gezeigte Gehaltsbudget ueber dem Regel-Budget. */
   zuschlag: number;
-  /** Zusaetzliche Apron-Abgabe auf den Zuschlag, aus derselben Haelfte bezahlt (0 unter der Linie). */
+  /** Zusaetzliche Apron-Abgabe auf den Betrag, aus derselben Haelfte bezahlt (0 unter der Linie). */
   apronTeil: number;
-  /** Gehalt neuer Vertraege und Verlaengerungen, das im Spielraum liegt. */
+  /** Apron-Abgabe auf das heutige Gehalt und den Betrag zusammen (schon abgezogen). */
+  apronAbgabe: number;
+  /** Gehalt neuer Vertraege und Verlaengerungen, das den Betrag nutzt. */
   genutzt: number;
   /** Was dieses genutzte Gehalt die Kasse kostet (mit Abgabe). */
   gebunden: number;
@@ -37,19 +50,21 @@ export type GehaltAusKasse = {
   transferOhne: number;
   /** Gehalt aller neuen Vertraege und Verlaengerungen, seit der Spielraum gilt. */
   neueGehaelter: number;
-  /** Gehaltsbudget der Regel ohne diesen Zuschlag. */
+  /** Davon die, die den Spielraum wirklich brauchen; nur sie koennen freies Abloesegeld kosten (Vertragslose und Verlaengern gehen mit `kaderSicherung` auch so). */
+  neueMitAbloese: number;
+  /** Gehaltsbudget der Regel ohne die Kasse. */
   regelBudget: number;
-  /** Feste Einnahmen der Saison. */
+  /** Feste Einnahmen der Saison (fuer die Folgejahre). */
   feste: number;
   /** Gehaelter der Vertraege, die ueber diese Saison hinaus laufen. */
   folgeGebunden: number;
-  /** Freies Gehalt ohne den Zuschlag (bisherige Regel). */
+  /** Freies Gehalt ohne die Kasse (bisherige Regel). */
   freiOhne: number;
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
-/** Abrunden auf Cent: ein Zuschlag darf nie mehr versprechen, als die Kasse traegt. */
+/** Abrunden auf Cent: ein Betrag darf nie mehr versprechen, als die Kasse traegt. */
 const ab = (v: number) => Math.floor(v * 100 + 1e-6) / 100;
 
 /** Groesstes Gehalt `z`, das samt Abgabe (`abgabe(z)`, steigend) hoechstens `geld` kostet. */
@@ -67,35 +82,39 @@ function gehaltFuerGeld(geld: number, abgabe: (z: number) => number): number {
 }
 
 /**
- * Was die neuen Vertraege aus dem Spielraum belegen, und um wie viel das freie Abloesegeld dadurch sinkt.
+ * Was die neuen Vertraege vom Betrag belegen, und um wie viel das freie Abloesegeld dadurch sinkt.
  *
- * `genutzt` ist der Teil der neuen Gehaelter zwischen Regel-Budget und Regel-Budget plus Zuschlag. Das Abloesegeld sinkt erst, wenn die Kasse nicht mehr beides traegt.
+ * `genutzt` ist der Teil der neuen Gehaelter, den das Regel-Budget nicht schon trug. Das Abloesegeld sinkt erst, wenn die Kasse nicht mehr beides traegt.
  */
 export function nutzungAusKasse(input: {
   uebrig: number;
   regelBudget: number;
-  zuschlag: number;
+  betrag: number;
   gehaltsSumme: number;
   neueGehaelter: number;
   transferFrei: number;
+  /** Zusaetzliche Apron-Abgabe fuer `z` Gehalt ueber dem Gehalt ohne neue Vertraege. */
   abgabe?: (z: number) => number;
 }): { genutzt: number; gebunden: number; abzug: number } {
   const abgabe = input.abgabe ?? (() => 0);
   const kosten = (z: number) => (z > 0 ? z + abgabe(z) : 0);
   const ohneNeue = input.gehaltsSumme - Math.max(0, input.neueGehaelter);
-  const genutzt = Math.max(0, Math.min(input.gehaltsSumme, input.regelBudget + input.zuschlag) - Math.max(input.regelBudget, ohneNeue));
-  // Was schon vorher ueber dem Budget lag, zahlt die Kasse ohnehin: es schmaelert nur den Puffer, bevor das Abloesegeld angefasst wird.
-  const vorher = Math.max(0, ohneNeue - input.regelBudget);
-  const gebunden = genutzt > 0 ? kosten(vorher + genutzt) - kosten(vorher) : 0;
+  const genutzt = Math.max(0, Math.min(input.gehaltsSumme, ohneNeue + input.betrag) - Math.max(input.regelBudget, ohneNeue));
+  // Was das Regel-Budget noch trug, war nie Geld aus der Kasse.
+  const ausRegel = Math.max(0, input.regelBudget - ohneNeue);
+  const gebunden = genutzt > 0 ? kosten(ausRegel + genutzt) - kosten(ausRegel) : 0;
   const frei = Math.max(0, input.transferFrei);
-  const puffer = Math.max(0, input.uebrig - kosten(vorher) - frei);
+  const puffer = Math.max(0, input.uebrig - frei);
   return { genutzt: r2(genutzt), gebunden: r2(gebunden), abzug: r2(Math.min(frei, Math.max(0, gebunden - puffer))) };
 }
 
 export function berechneGehaltAusKasse(input: {
   kasse: number;
   ruecklage: number;
-  verplant: number;
+  /** Sichere Einnahmen der Saison. */
+  einnahmen: number;
+  /** Ausgaben ausser Gehaeltern und Apron, die aus Kasse und Einnahmen noch zu zahlen sind. */
+  ausgaben: number;
   regelBudget: number;
   gehaltsSumme: number;
   feste: number;
@@ -103,36 +122,49 @@ export function berechneGehaltAusKasse(input: {
   freiOhne: number;
   /** Gehalt neuer Vertraege und Verlaengerungen, seit der Spielraum gilt. */
   neueGehaelter?: number;
+  /** Davon Vertraege, die ohne den Spielraum nicht gingen (Standard: alle). */
+  neueMitAbloese?: number;
   /** Freies Abloesegeld ohne die Regel. */
   transferFrei?: number;
   /** In dieser Saison schon bezahlte Abloesen: was vor dem Kauf genutzt wurde, bleibt gedeckt. */
   abloesenBezahlt?: number;
-  /** Zusaetzliche Apron-Abgabe fuer `z` Gehalt ueber dem Regel-Budget. */
-  abgabe?: (z: number) => number;
+  /** Apron-Abgabe auf eine Gehaltssumme. */
+  apron?: (gehalt: number) => number;
 }): GehaltAusKasse {
-  const abgabe = input.abgabe ?? (() => 0);
-  const uebrig = Math.max(0, input.kasse - input.ruecklage - input.verplant);
-  const haelfte = gehaltFuerGeld(uebrig * GEHALT_AUS_KASSE_ANTEIL, abgabe);
-  const ueberRegel = Math.max(0, input.gehaltsSumme - input.regelBudget);
-  // Wer den Zuschlag genutzt und danach eine Abloese gezahlt hat, wird nicht nachtraeglich „ueber Budget“: gedeckt bleibt, was VOR den Kaeufen der Saison
-  // hoechstens die Haelfte war. Mehr als die Haelfte gibt es nie.
-  const vorKaeufen = gehaltFuerGeld((uebrig + Math.max(0, input.abloesenBezahlt ?? 0)) * GEHALT_AUS_KASSE_ANTEIL, abgabe);
-  const gedeckt = Math.min(ueberRegel, vorKaeufen);
-  const zuschlag = ab(Math.max(haelfte, gedeckt));
-  const nutzung = nutzungAusKasse({ uebrig, regelBudget: input.regelBudget, zuschlag, gehaltsSumme: input.gehaltsSumme, neueGehaelter: input.neueGehaelter ?? 0, transferFrei: input.transferFrei ?? 0, abgabe });
+  const apron = input.apron ?? (() => 0);
+  const neu = Math.max(0, input.neueGehaelter ?? 0);
+  const ohneNeue = Math.max(0, input.gehaltsSumme - neu);
+  const abgabe = (z: number) => Math.max(0, apron(ohneNeue + z) - apron(ohneNeue));
+  // Einnahmen ueber den Gehaeltern werden nicht zum Ueberschuss gezaehlt: nur, was heute schon in der Kasse liegt.
+  const verplant = Math.max(0, ohneNeue + apron(ohneNeue) - input.einnahmen) + Math.max(0, input.ausgaben);
+  const uebrig = Math.max(0, input.kasse - input.ruecklage - verplant);
+  const betrag = ab(gehaltFuerGeld(uebrig * GEHALT_AUS_KASSE_ANTEIL, abgabe));
+  // Wer den Betrag genutzt und danach eine Abloese gezahlt hat, wird nicht nachtraeglich „ueber Budget“: gedeckt bleibt, was VOR den Kaeufen die Haelfte war.
+  const bezahlt = Math.max(0, input.abloesenBezahlt ?? 0);
+  const gedeckt = ab(Math.min(neu, gehaltFuerGeld((uebrig + bezahlt) * GEHALT_AUS_KASSE_ANTEIL, abgabe)));
+  const traegt = Math.max(betrag, gedeckt);
+  const neuAbl = Math.min(neu, Math.max(0, input.neueMitAbloese ?? neu));
+  const ohneAbl = Math.max(0, input.gehaltsSumme - neuAbl);
+  const nutzung = nutzungAusKasse({ uebrig, regelBudget: input.regelBudget, betrag: traegt, gehaltsSumme: input.gehaltsSumme, neueGehaelter: neuAbl, transferFrei: input.transferFrei ?? 0, abgabe: (z) => Math.max(0, apron(ohneAbl + z) - apron(ohneAbl)) });
   return {
     kasse: r2(input.kasse),
     ruecklage: r2(input.ruecklage),
-    verplant: r2(input.verplant),
+    einnahmen: r2(input.einnahmen),
+    verplant: r2(verplant),
     uebrig: r2(uebrig),
-    zuschlagBasis: r2(gedeckt > haelfte + 1e-9 ? uebrig + Math.max(0, input.abloesenBezahlt ?? 0) : uebrig),
-    zuschlag,
-    apronTeil: r2(abgabe(zuschlag)),
+    zuschlagBasis: r2(gedeckt > betrag ? uebrig + bezahlt : uebrig),
+    betrag,
+    frei: ab(Math.max(0, betrag - neu)),
+    ohneNeue: r2(ohneNeue),
+    zuschlag: traegt >= 0.05 ? ab(Math.max(0, ohneNeue + traegt - input.regelBudget)) : 0,
+    apronTeil: r2(abgabe(betrag)),
+    apronAbgabe: r2(apron(ohneNeue) + abgabe(betrag)),
     genutzt: nutzung.genutzt,
     gebunden: nutzung.gebunden,
     abzug: nutzung.abzug,
     transferOhne: r2(Math.max(0, input.transferFrei ?? 0)),
-    neueGehaelter: r2(input.neueGehaelter ?? 0),
+    neueGehaelter: r2(neu),
+    neueMitAbloese: r2(neuAbl),
     regelBudget: r2(input.regelBudget),
     feste: r2(input.feste),
     folgeGebunden: r2(input.folgeGebunden),
@@ -140,20 +172,24 @@ export function berechneGehaltAusKasse(input: {
   };
 }
 
-/** Brauchen Zuschlag und freies Abloesegeld zum Teil dieselben Coins? Dann ist es „wahlweise“, und die Anzeige sagt das. */
-export function gehaltUndAbloeseWahlweise(a: Pick<GehaltAusKasse, "zuschlag" | "apronTeil" | "uebrig" | "transferOhne">): boolean {
-  return a.zuschlag > 0.004 && a.transferOhne > 0.05 && a.zuschlag + a.apronTeil > Math.max(0, a.uebrig - a.transferOhne) + 0.05;
+/** Brauchen der freie Betrag und das freie Abloesegeld zum Teil dieselben Coins? Dann ist es „wahlweise“, und die Anzeige sagt das. */
+export function gehaltUndAbloeseWahlweise(a: Pick<GehaltAusKasse, "frei" | "apronTeil" | "uebrig" | "transferOhne">): boolean {
+  return a.frei > 0.004 && a.transferOhne > 0.05 && a.frei + a.apronTeil > Math.max(0, a.uebrig - a.transferOhne) + 0.05;
 }
 
-/** Freies Gehalt aus Regel-Budget plus Zuschlag, wenn zusaetzlich schon `ausgegebenGehalt` gebunden und `abloese` gezahlt wird. */
+/** Warum es nicht mehr ist: eine kurze Zeile. */
+export function gehaltAusKasseGrund(a: Pick<GehaltAusKasse, "apronAbgabe">): string {
+  return a.apronAbgabe > 0.05 ? "Apron-Abgabe und Reserve sind schon abgezogen." : "Reserve und alles Verplante sind schon abgezogen.";
+}
+
+/** Freies Gehalt aus der Kasse, wenn zusaetzlich schon `ausgegebenGehalt` gebunden und `abloese` gezahlt wird. */
 export function freiAusKasse(a: GehaltAusKasse, gehaltsSumme: number, ausgegebenGehalt = 0, abloese = 0, abgabe: (z: number) => number = () => 0): number {
-  const uebrig = Math.max(0, a.uebrig - abloese);
-  const haelfte = gehaltFuerGeld(uebrig * GEHALT_AUS_KASSE_ANTEIL, abgabe);
-  return ab(Math.max(0, a.regelBudget + haelfte - gehaltsSumme - ausgegebenGehalt));
+  const betrag = gehaltFuerGeld(Math.max(0, a.uebrig - abloese) * GEHALT_AUS_KASSE_ANTEIL, abgabe);
+  return ab(Math.max(0, betrag - Math.max(0, gehaltsSumme - a.ohneNeue) - ausgegebenGehalt));
 }
 
 /**
- * Darf ein Gehalt, das ohne den Zuschlag nicht passt, aus der Kasse kommen? Dann zaehlt Abloese UND Gehalt zusammen (dasselbe Geld nur einmal), und ein Vertrag
+ * Darf ein Gehalt, das ohne die Kasse nicht passt, aus der Kasse kommen? Dann zaehlt Abloese UND Gehalt zusammen (dasselbe Geld nur einmal), und ein Vertrag
  * ueber mehrere Jahre muss in den Folgejahren aus den festen Einnahmen tragbar bleiben (laufende Vertraege plus der neue).
  */
 export function gehaltAusKasseErlaubt(

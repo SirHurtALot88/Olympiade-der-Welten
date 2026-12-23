@@ -709,7 +709,9 @@ function BudgetsAnsicht({
               {gUeber ? MINUS : ""}
               {zahl(gUeber ? gg.ueber : gg.frei)}
               <small>
-                C je Saison {gUeber ? "über dem Budget" : "frei"} · Budget {zahl(gg.budget)} · {zahl(gg.budget / nGes)} je Spieltag
+                {gg.nurKasse
+                  ? <>C je Saison frei, aus der Kasse · Budget {zahl(gg.nurKasse.regelBudget)} · laufend {zahl(gg.nurKasse.laufend)}</>
+                  : <>C je Saison {gUeber ? "über dem Budget" : "frei"} · Budget {zahl(gg.budget)} · {zahl(gg.budget / nGes)} je Spieltag</>}
               </small>
             </span>
           </div>
@@ -782,16 +784,17 @@ function BudgetsAnsicht({
               />
             ) : null}
             {ga.rest < 0 ? (
-              <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
+              <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget - gg.ausKasse)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
             ) : null}
             {ga.rest > 0 ? <Zeile l={s.gehalt.draftBoden ? <>+ Erstes Jahr nach dem Draft<small>mindestens deine Draft-Gehälter und der Spielraum der Kasse</small></> : <>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
-            {s.gehalt.ausKasse ? (
+            {gg.nurKasse ? <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.nurKasse.regelBudget / nGes)} C je Spieltag</small></>} w={C(gg.nurKasse.regelBudget)} sum /> : null}
+            {s.gehalt.ausKasse && gg.ausKasse > 0.004 ? (
               <Zeile
-                l={<span data-testid="fin-gehalt-aus-kasse" title={`Kasse ${C(s.gehalt.ausKasse.kasse, 1)} minus Rücklage ${C(s.gehalt.ausKasse.ruecklage, 1)} minus schon verplant ${C(s.gehalt.ausKasse.verplant, 1)} = ${C(s.gehalt.ausKasse.uebrig, 1)} übrig. Bis zur Hälfte davon darf diese Saison in Gehalt gehen.${gehaltUndAbloeseWahlweise(s.gehalt.ausKasse) ? " Wahlweise mit den Ablösen: erst was du für neue Verträge nutzt, fehlt dort." : ""}${s.gehalt.ausKasse.apronTeil > 0.05 ? ` Darin ${C(s.gehalt.ausKasse.apronTeil, 1)} Apron-Abgabe, die auf das Mehrgehalt fällt.` : ""}`}>+ Aus der Kasse{gehaltUndAbloeseWahlweise(s.gehalt.ausKasse) ? ", wahlweise" : ""} (½ von {zahl(s.gehalt.ausKasse.zuschlagBasis)} C{s.gehalt.ausKasse.zuschlagBasis > s.gehalt.ausKasse.uebrig + 0.05 ? " vor deinen Käufen" : " übrig"})</span>}
-                w={<Delta wert={s.gehalt.ausKasse.zuschlag} nk={1} suffix="C" schwelle={0.05} />}
+                l={<span data-testid="fin-gehalt-aus-kasse" title={`Kasse ${C(s.gehalt.ausKasse.kasse, 1)} minus Rücklage ${C(s.gehalt.ausKasse.ruecklage, 1)} minus schon verplant ${C(s.gehalt.ausKasse.verplant, 1)} = ${C(s.gehalt.ausKasse.uebrig, 1)} übrig. Bis zur Hälfte davon darf diese Saison zusätzlich in Gehalt gehen.${gehaltUndAbloeseWahlweise(s.gehalt.ausKasse) ? " Wahlweise mit den Ablösen: erst was du für neue Verträge nutzt, fehlt dort." : ""}${s.gehalt.ausKasse.apronTeil > 0.05 ? ` Darin ${C(s.gehalt.ausKasse.apronTeil, 1)} Apron-Abgabe, die auf das Mehrgehalt fällt.` : ""}`}>+ Aus der Kasse{gehaltUndAbloeseWahlweise(s.gehalt.ausKasse) ? ", wahlweise" : ""}<small>{gg.nurKasse ? `trägt die laufenden Gehälter darüber und ${zahl(gg.frei)} C frei` : `½ von ${zahl(s.gehalt.ausKasse.zuschlagBasis)} C ${s.gehalt.ausKasse.zuschlagBasis > s.gehalt.ausKasse.uebrig + 0.05 ? "vor deinen Käufen" : "übrig"}`}</small></span>}
+                w={<Delta wert={gg.ausKasse} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
-            <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />
+            <Zeile l={gg.nurKasse ? "= laufend und frei" : <>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />
             {gg.kaderZuschlag > 0.004 ? (
               <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />
             ) : null}

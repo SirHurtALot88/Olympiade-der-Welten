@@ -367,7 +367,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               {v0.stand.kaderpflicht.zuschlagGehalt > 0.004 ? (
                 <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>
               ) : null}
-              {v0.stand.gehalt.ausKasse ? <div data-testid="bg-gehalt-aus-kasse"><span>+ Aus der Kasse<small>bis zur Hälfte von {C(v0.stand.gehalt.ausKasse.zuschlagBasis, 1)} übriger Kasse, nur diese Saison</small></span><b className="t">{C(v0.stand.gehalt.ausKasse.zuschlag, 1)}</b></div> : null}
+              {v0.stand.gehalt.ausKasse ? <div data-testid="bg-gehalt-aus-kasse"><span>+ Aus der Kasse<small>{v0.stand.gehalt.ausgegeben > v0.stand.gehalt.ausKasse.regelBudget + 0.05 ? "trägt laufende Gehälter darüber; " : ""}bis zur Hälfte von {C(v0.stand.gehalt.ausKasse.zuschlagBasis, 1)} übriger Kasse, nur diese Saison</small></span><b className="t">{C(v0.stand.gehalt.ausKasse.zuschlag, 1)}</b></div> : null}
               <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
             </div>
             {kasseV0 ? <div className="kassensatz" data-testid="bg-draft-kasse" title={draftKasseHover(kasseV0, c1)}>{draftKasseSatz(kasseV0, c1)}</div> : null}
