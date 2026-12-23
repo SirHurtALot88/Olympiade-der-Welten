@@ -181,16 +181,56 @@
 .sm-klub .sm-kn button {width:calc(1.45*var(--u));height:calc(1.3*var(--u));border-radius:calc(.2*var(--u));border:1px solid var(--linie);font-size:calc(.82*var(--u));color:var(--leise);display:grid;place-items:center}
 .sm-klub .sm-kn button:hover {color:var(--gold);border-color:var(--gold)}
 /* Teamwahl (20.12.): Ausrichtung POW/SPE/MEN/SOC als vier Kaestchen in der Stufenfarbe unter allen Klubs; zweite Zeile der Kachel. */
-.sm-klub:has(.sm-ausr) {grid-template-rows:auto auto;row-gap:calc(.15*var(--u))}
-.sm-klub .sm-ausr {grid-column:1 / -1;grid-row:2;display:flex;justify-content:space-between;gap:calc(.3*var(--u));padding-bottom:calc(.15*var(--u));align-items:center;min-width:0}
+.sm-klub:has(.sm-ausr) {grid-template-rows:auto auto;align-content:center;row-gap:calc(.15*var(--u));column-gap:calc(.4*var(--u))}
+.sm-klub .sm-ausr {grid-column:1 / -1;grid-row:2;display:flex;justify-content:space-between;gap:calc(.3*var(--u));align-items:center;min-width:0}
 .sm-klub .sm-ausr-achse {display:inline-flex;align-items:center;gap:calc(.15*var(--u));font-size:calc(.7*var(--u))}
 .sm-klub .sm-ausr-achse i {font-style:normal;font-weight:700;letter-spacing:.04em;color:var(--leise)}
-/* 23.12.: zweizeilige Klubnamen schnitten die POW/SPE-Zeile ab; Karten mit Ausrichtung sitzen dichter. */
-.sm-klub:has(.sm-ausr) {row-gap:0;column-gap:calc(.4*var(--u))}
+/* 23.12.: zweizeilige Klubnamen schnitten die POW/SPE-Zeile ab. Die Kachel hat nur noch Name, eine Zeile Kennung/Platz/Start und die
+   Werte; Budget und Aufschlag stehen im Klub-Steckbrief. */
 .sm-klub:has(.sm-ausr) img {width:calc(2.3*var(--u));height:calc(2.3*var(--u))}
 .sm-klub:has(.sm-ausr) .sm-tx {line-height:1}
 .sm-klub:has(.sm-ausr) .sm-tx strong {font-size:calc(.9*var(--u));line-height:1.02;margin:0}
-.sm-klub:has(.sm-ausr) .sm-ausr {padding-bottom:0}
+.sm-klub:has(.sm-ausr) .sm-tx small {font-size:calc(.76*var(--u));margin-top:calc(.1*var(--u))}
+/* Klub-Steckbrief (23.12.): Beschreibung, Ausrichtung, Kern-Typen und die Erwartung des Vorstands zum gewaehlten Klub. */
+.sm-sp-rechts>.sm-steck {max-height:100%}
+.sm-steck .sm-in {display:grid;gap:calc(.5*var(--u));align-content:start}
+.sm-steck-wahl {border-radius:calc(.25*var(--u));font-size:calc(.8*var(--u));font-weight:700;color:var(--leise)}
+.sm .sm-steck-wahl {border:1px solid var(--linie-2);padding:calc(.1*var(--u)) calc(.45*var(--u));white-space:nowrap}
+.sm .sm-steck-wahl.sm-an {background:var(--fb);border-color:var(--fb);color:#10131a}
+.sm-steck-kopf {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(.6*var(--u));align-items:center}
+.sm-steck-kopf img {width:calc(3*var(--u));height:calc(3*var(--u));border-radius:calc(.35*var(--u));object-fit:cover;border:1px solid var(--linie-2)}
+.sm-steck-kopf strong {display:block;font:400 calc(1.35*var(--u))/1.05 var(--schrift-haus);color:#fff}
+.sm-steck-kopf small {display:block;font-size:calc(.86*var(--u));color:var(--leise)}
+.sm-steck-kopf small b {color:var(--creme)}
+.sm-steck-kopf .sm-wem {font-size:calc(.72*var(--u));font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:calc(.08*var(--u)) calc(.4*var(--u));border-radius:calc(.2*var(--u));background:var(--fb);color:#10131a}
+.sm-steck-kopf .sm-wem[data-ki] {background:rgba(255,255,255,.08);color:var(--leise)}
+.sm-steck-text {margin:0;font-size:calc(.94*var(--u));line-height:1.25;color:var(--tinte)}
+.sm-steck-achsen {display:grid;grid-template-columns:repeat(4,1fr);gap:calc(.35*var(--u))}
+.sm-steck-achsen>span {display:flex;align-items:center;justify-content:space-between;gap:calc(.25*var(--u));background:var(--flaeche-2);border-radius:calc(.3*var(--u));padding:calc(.2*var(--u)) calc(.45*var(--u))}
+.sm-steck-achsen i {font-style:normal;font-size:calc(.82*var(--u));font-weight:600;color:var(--leise)}
+.sm-steck-titel {display:flex;align-items:center;gap:calc(.5*var(--u));font-size:calc(.72*var(--u));letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.sm-steck-kern {display:flex;flex-wrap:wrap;gap:calc(.3*var(--u));align-items:center}
+.sm-steck-kern .sm-steck-titel {margin-right:calc(.2*var(--u))}
+.sm-steck-kern b {font-size:calc(.86*var(--u));padding:calc(.05*var(--u)) calc(.5*var(--u));border-radius:calc(.25*var(--u));background:rgba(240,195,90,.14);border:1px solid rgba(240,195,90,.35);color:var(--creme)}
+.sm-steck-kern b.sm-zweit {background:transparent;border-color:var(--linie-2);color:var(--leise)}
+.sm-steck-vorstand {display:grid;gap:calc(.35*var(--u));border-top:1px solid var(--linie-2);padding-top:calc(.5*var(--u))}
+.sm-steck-vorstand dl {margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(.15*var(--u)) calc(.7*var(--u));align-items:baseline}
+.sm-steck-vorstand dl[data-veraltet] {opacity:.4}
+.sm-steck-vorstand dt {font-size:calc(.86*var(--u));color:var(--leise)}
+.sm-steck-vorstand dd {margin:0;font-size:calc(1.1*var(--u));font-weight:700;color:var(--creme)}
+.sm-steck-vorstand dd.sm-bereich-pow {color:var(--bereich-pow,#ff6b57)}
+.sm-steck-vorstand dd.sm-bereich-spe {color:var(--bereich-spe,#62d394)}
+.sm-steck-vorstand dd.sm-bereich-men {color:var(--bereich-men,#5aa9ff)}
+.sm-steck-vorstand dd.sm-bereich-soc {color:var(--bereich-soc,#c78bff)}
+.sm-steck-typ {display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(.6*var(--u));align-items:start}
+.sm-steck-typ img {width:calc(3.4*var(--u));height:calc(3.9*var(--u));object-fit:cover;border-radius:calc(.35*var(--u));border:1px solid var(--linie-2)}
+.sm-steck-typ strong {display:block;font:400 calc(1.1*var(--u))/1.1 var(--schrift-haus);color:var(--creme)}
+.sm-steck-typ small {display:block;font-size:calc(.86*var(--u));line-height:1.25;color:var(--leise)}
+.sm-steck-typ small b {color:var(--creme)}
+.sm-reiterchen {display:flex;gap:calc(.7*var(--u))}
+.sm .sm-reiterchen button {font:400 calc(1.15*var(--u))/1 var(--schrift-haus);color:var(--leise);padding-bottom:calc(.15*var(--u));border-bottom:2px solid transparent;white-space:nowrap}
+.sm .sm-reiterchen button.sm-an {color:var(--creme);border-bottom-color:var(--gold)}
+.sm-steuer .sm-in[hidden] {display:none}
 .sm-mensch {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(.5*var(--u)) calc(.6*var(--u));align-items:center;padding:calc(.45*var(--u)) 0;border-top:1px solid var(--linie)}
 .sm-mensch:first-child {border-top:0;padding-top:0}
 .sm-mensch>i {width:calc(1.9*var(--u));height:calc(1.9*var(--u));border-radius:50%;background:var(--fb);color:#10131a;display:grid;place-items:center;font:700 calc(.95*var(--u)) var(--schrift-zahl);font-style:normal}
