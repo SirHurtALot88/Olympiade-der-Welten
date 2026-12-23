@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { entscheidungsSpieltag, klubHaeltIhn, pruefSpieltagBisMitte } from "@/lib/contracts/vertrags-mitte";
+import { entscheidungsSpieltag, istErgaenzung, klubHaeltIhn, pruefSpieltagBisMitte, sprengtGehaltsbudget, UEBER_GEHALTSBUDGET } from "@/lib/contracts/vertrags-mitte";
 import { abgabeMerker, mitAbgabeMerker, ohneAbgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import { bandInReichweite } from "@/lib/contracts/laufzeit-plan-spielstand";
@@ -62,6 +62,25 @@ describe("Laufzeit bei enger Kasse", () => {
 
   it("aendert nichts, wenn die Spanne erreichbar ist", () => {
     expect(bandInReichweite(laeuft, band, [1, 2, 3, 4, 5])).toBe(band);
+  });
+});
+
+describe("Ergaenzungsspieler und Gehaltsbudget", () => {
+  const stand = createFreshSeasonOneGameState();
+
+  it("ab Kaderplatz 10 angeboten statt verlaengert", () => {
+    expect(istErgaenzung(stand, "A-A", "unbekannt", 9)).toBe(false);
+    expect(istErgaenzung(stand, "A-A", "unbekannt", 10)).toBe(true);
+  });
+
+  it("ueber dem Budget haelt der Klub nur die Leistungstraeger zurueck", () => {
+    expect(klubHaeltIhn(stand, merker({ grund: UEBER_GEHALTSBUDGET, willVerlaengern: true, rang: 6 }))).toBe(true);
+    expect(klubHaeltIhn(stand, merker({ grund: UEBER_GEHALTSBUDGET, willVerlaengern: true, rang: 7 }))).toBe(false);
+  });
+
+  it("gleiches oder niedrigeres Gehalt geht immer", () => {
+    expect(sprengtGehaltsbudget(stand, "A-A", 5, 5)).toBe(false);
+    expect(sprengtGehaltsbudget(stand, "A-A", 5, 4)).toBe(false);
   });
 });
 

@@ -4,7 +4,18 @@ import {
   previewContractRenewalAction,
 } from "@/lib/contracts/contract-renewal-service";
 import { gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
-import { entscheidungsSpieltag, klubHaeltIhn, pruefSpieltagBisMitte } from "@/lib/contracts/vertrags-mitte";
+import {
+  bezahlbarerErsatz,
+  entscheidungsSpieltag,
+  freieSpieler,
+  istErgaenzung,
+  klubHaeltIhn,
+  nachleseSpieltag,
+  pruefSpieltagBisMitte,
+  sprengtGehaltsbudget,
+  UEBER_GEHALTSBUDGET,
+  VERTRAGS_MITTE,
+} from "@/lib/contracts/vertrags-mitte";
 import { mitAbgabeMerker, ohneAbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import {
   gesamtSpieltage,
@@ -48,7 +59,8 @@ const FREIGABE_KADER_UNTEN = 14;
  *
  * VERTRAGS-MITTE (Stempel `vertragsMitte`, Chris 23.12., docs/regeln/vertrags-mitte.md): Sterne nach ein paar Spieltagen, alle anderen kurz danach.
  * Wen der Klub nicht verlaengert, der kommt gleich auf die Transferliste; an der Saisonmitte wird jeder noch offene Vertrag ein zweites Mal entschieden.
- * Der Spielervermittler kommt erst nach allen Angeboten des Mitte-Fensters (`fuehreVertragsMitteAbgabenAus`).
+ * Der Spielervermittler kommt erst nach allen Angeboten des Mitte-Fensters (`fuehreVertragsMitteAbgabenAus`). Ergaenzungsspieler werden bis zur Mitte
+ * angeboten statt verlaengert; am Spieltag nach dem Fenster (Nachlese) verlaengert der Klub, wen er noch hat und nicht besser ersetzen kann.
  */
 
 export type KiVerlaengerungInSaisonErgebnis = {
@@ -70,8 +82,8 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
   const gesamt = gesamtSpieltage(gameState);
   const plan = verlaengerungPlanAktivFuer(gameState);
   const mitte = vertragsMitteAktivFuer(gameState);
-  // Nach der Saisonmitte ist alles entschieden.
-  if (mitte && gespielt > entscheidungsSpieltag(gesamt)) return [];
+  // Nach der Nachlese (ein Spieltag nach der Mitte) ist alles entschieden.
+  if (mitte && gespielt > nachleseSpieltag(gesamt)) return [];
   const rang = plan || mitte ? rangImKader(gameState) : null;
   return gameState.rosters.filter((entry) => {
     if ((entry.contractLength ?? 0) !== 1) return false;
@@ -80,7 +92,7 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
     // VORVERTRAG (22.12.): um Spieler mit fremden Angeboten kaempft der eigene Klub erst, wenn sie entscheiden (`fuehreVorvertraegeAus`).
     if (vorvertragZugesagt(gameState, entry.playerId) || vorvertragOffeneAngebote(gameState, entry.playerId).length > 0) return false;
     const platz = rang?.get(entry.id);
-    if (platz && mitte) return gespielt === entscheidungsSpieltag(gesamt) || pruefSpieltagBisMitte(platz.rang, platz.kader, gesamt) === gespielt;
+    if (platz && mitte) return gespielt >= entscheidungsSpieltag(gesamt) || pruefSpieltagBisMitte(platz.rang, platz.kader, gesamt) === gespielt;
     if (platz) return kiPruefSpieltagNachRang(platz.rang, platz.kader, gesamt) === gespielt;
     return kiPruefSpieltag(gameState.season.id, entry.teamId, entry.playerId, gesamt) === gespielt;
   });
@@ -158,6 +170,20 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
     ergebnis.freigegeben.push({ teamId, playerId });
   };
 
+  // VERTRAGS_MITTE: Ergaenzungsspieler erst anbieten. Ein freier Spieler rechtfertigt je Lauf nur einen Abgang.
+  const spieltagJetzt = gespielteSpieltage(seed.gameState);
+  const nachlese = mitteRegel && spieltagJetzt > entscheidungsSpieltag(gesamtSpieltage(seed.gameState));
+  const freie = nachlese ? freieSpieler(seed.gameState) : [];
+  const belegt = new Set<string>();
+  const gibtBesseren = (stand: GameState, teamId: string, playerId: string, rang: number) => {
+    const vertrag = stand.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
+    const abgang = stand.players.find((p) => p.id === playerId);
+    if (!vertrag || !abgang) return false;
+    const ersatz = bezahlbarerErsatz(stand, { teamId, abgang, vertrag, rang, erloes: 0, freie, belegt, mindestAnteil: VERTRAGS_MITTE.ERSATZ_MW_BESSER });
+    if (ersatz) belegt.add(ersatz.spieler.id);
+    return ersatz !== null;
+  };
+
   for (const zeile of zeilen) {
     const save = persistence.getSaveById(input.saveId);
     if (!save) break;
@@ -173,6 +199,14 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       // FREIGEBEN (Chris 22.12.): wen die KI aus Wertgruenden nicht behalten will, dem sagt sie es; nie einem der sechs Wertvollsten, nie bei Geldmangel.
       if (zeile.renewalBlockReason === "heuristic" || zeile.renewalBlockReason === "bad_value") gibFreiWennEntbehrlich(zeile.teamId, zeile.playerId);
       continue;
+    }
+    const rang = raenge.get(`${zeile.teamId}:${zeile.playerId}`) ?? 99;
+    if (mitteRegel && istErgaenzung(save.gameState, zeile.teamId, zeile.playerId, rang)) {
+      if (!nachlese) {
+        merkeAbgabe(zeile, "ergaenzung");
+        continue;
+      }
+      if (gibtBesseren(save.gameState, zeile.teamId, zeile.playerId, rang)) continue;
     }
     const laufzeit = zeile.recommendedLength;
     // Nur ein Jahr empfohlen (Alter): das verlaengert der Saisonwechsel, kein Fall fuer die Liste.
@@ -192,6 +226,12 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       ergebnis.abgelehnt.push({ teamId: zeile.teamId, playerId: zeile.playerId, grund: vorschau.blockingReasons[0] ?? "blockiert" });
       gescheitert(vorschau.blockingReasons[0] ?? "blockiert");
       merkeAbgabe(zeile, vorschau.blockingReasons[0] ?? "blockiert");
+      continue;
+    }
+    if (mitteRegel && sprengtGehaltsbudget(save.gameState, zeile.teamId, eintrag.salary ?? 0, vorschau.inSaison?.neuesGehaltSaison ?? eintrag.salary ?? 0)) {
+      ergebnis.abgelehnt.push({ teamId: zeile.teamId, playerId: zeile.playerId, grund: UEBER_GEHALTSBUDGET });
+      gescheitert(UEBER_GEHALTSBUDGET);
+      merkeAbgabe(zeile, UEBER_GEHALTSBUDGET);
       continue;
     }
     const angewendet = applyContractRenewalAction({

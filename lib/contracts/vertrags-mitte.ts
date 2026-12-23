@@ -5,6 +5,9 @@
  */
 import { jahresRahmenFuer } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
+import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
+import { LAUFZEIT_PLAN } from "@/lib/contracts/laufzeit-plan";
+import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { abgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -34,6 +37,8 @@ export const VERTRAGS_MITTE = {
   /** Ersatz muss mindestens so viel Marktwert haben (Anteil am Abgang): bei den Leistungstraegern mehr. */
   ERSATZ_MW_KERN: 0.75,
   ERSATZ_MW_REST: 0.5,
+  /** Ergaenzungsspieler gehen erst, wenn der freie Ersatz mindestens so viel Marktwert hat wie sie. */
+  ERSATZ_MW_BESSER: 1,
   /** Ersatz darf hoechstens so viel mehr Gehalt verlangen als der Abgang heute bekommt. */
   ERSATZ_GEHALT_FAKTOR: 1.25,
 } as const;
@@ -41,6 +46,19 @@ export const VERTRAGS_MITTE = {
 /** Der Spieltag (Zahl gebuchter Spieltage), an dem endgueltig entschieden wird: die Saisonmitte, direkt vor dem Fenster. */
 export function entscheidungsSpieltag(gesamt: number): number {
   return Math.max(2, Math.floor(gesamt / 2));
+}
+
+/** Der Spieltag nach dem Fenster: wer noch da ist und bleiben soll, wird jetzt verlaengert. */
+export function nachleseSpieltag(gesamt: number): number {
+  return entscheidungsSpieltag(gesamt) + 1;
+}
+
+/**
+ * Ergaenzungsspieler (Chris 23.12.: „welche Spieler sind nicht so wichtig, damit ich die Flexibilitaet habe“): ab Kaderplatz `STAMM_RANG + 1`, echte
+ * Talente ausgenommen. Sie werden bis zur Mitte angeboten statt verlaengert.
+ */
+export function istErgaenzung(gameState: GameState, teamId: string, playerId: string, rang: number): boolean {
+  return rang > LAUFZEIT_PLAN.STAMM_RANG && kiLaufzeitPlanFuerVerlaengerung(gameState, teamId, playerId)?.band.rolle !== "talent";
 }
 
 /** Erste Pruefung je Spieler: Sterne frueh, alle anderen kurz danach. `rang` 1 = hoechster Marktwert im Kader. */
@@ -66,11 +84,31 @@ export type VerkaufsUrteil =
 /** Was die Vertragszeile der KI ueber einen nicht verlaengerten Spieler sagt. */
 export type VerkaufsFall = AbgabeMerker;
 
+export const UEBER_GEHALTSBUDGET = "vorstand_gehaltsbudget_nicht_freigegeben";
+
+/**
+ * Die KI verlaengert sich nicht weiter ueber ihr Gehaltsbudget: eine Erhoehung geht nur, solange die Gehaltssumme danach hoechstens das Budget erreicht
+ * oder nicht hoeher ist als vor den Verlaengerungen dieser Saison (billigere Unterschriften schaffen Platz). Gleich oder billiger geht immer.
+ * Das ist eine Entscheidung des KI-Klubs, keine Sperre: der Mensch verlaengert wie bisher.
+ */
+export function sprengtGehaltsbudget(gameState: GameState, teamId: string, altesGehalt: number, neuesGehalt: number): boolean {
+  const erhoehung = neuesGehalt - altesGehalt;
+  if (!(erhoehung > 0.005)) return false;
+  const geld = gehaltsgeldFuer(gameState, teamId);
+  if (!geld.gedeckelt) return false;
+  const vorher = gameState.rosters
+    .filter((r) => r.teamId === teamId)
+    .reduce((s, r) => s + (r.inSaisonVerlaengerung?.seasonId === gameState.season.id ? r.inSaisonVerlaengerung.altesGehalt : (r.salary ?? 0)), 0);
+  return geld.gebunden + erhoehung > Math.max(geld.budget, vorher) + 0.005;
+}
+
 /**
  * Fehlt nur die Kasse und geht die Jahresrechnung auf, haelt der Klub ihn (`kader-sicherung.md` verlaengert dann am Saisonende). Er kommt dann weder
  * auf die Liste noch zum Vermittler.
  */
 export function klubHaeltIhn(gameState: GameState, fall: VerkaufsFall): boolean {
+  // Ueber dem Gehaltsbudget haelt der Klub nur die Leistungstraeger zurueck; alle anderen werden angeboten.
+  if (fall.grund === UEBER_GEHALTSBUDGET) return fall.willVerlaengern && fall.rang <= VERTRAGS_MITTE.STERN_RANG;
   if (fall.grund !== "cash_gate" || !fall.willVerlaengern || !kaderSicherungAktivFuer(gameState)) return false;
   const vertrag = gameState.rosters.find((r) => r.teamId === fall.teamId && r.playerId === fall.playerId);
   if (!vertrag) return false;
@@ -90,10 +128,10 @@ export function freieSpieler(gameState: GameState): Player[] {
  */
 export function bezahlbarerErsatz(
   gameState: GameState,
-  input: { teamId: string; abgang: Player; vertrag: RosterEntry; rang: number; erloes: number; freie: readonly Player[]; belegt: ReadonlySet<string> },
+  input: { teamId: string; abgang: Player; vertrag: RosterEntry; rang: number; erloes: number; freie: readonly Player[]; belegt: ReadonlySet<string>; mindestAnteil?: number },
 ): { spieler: Player; kosten: number; marktwert: number } | null {
   const wissen = klubWissenFuer(gameState, input.teamId);
-  const anteil = input.rang <= VERTRAGS_MITTE.STERN_RANG ? VERTRAGS_MITTE.ERSATZ_MW_KERN : VERTRAGS_MITTE.ERSATZ_MW_REST;
+  const anteil = input.mindestAnteil ?? (input.rang <= VERTRAGS_MITTE.STERN_RANG ? VERTRAGS_MITTE.ERSATZ_MW_KERN : VERTRAGS_MITTE.ERSATZ_MW_REST);
   const brauchtMw = anteil * marktwertFuer(gameState, input.abgang);
   const gehaltBis = Math.max(0, input.vertrag.salary ?? 0) * VERTRAGS_MITTE.ERSATZ_GEHALT_FAKTOR;
   const kasse = gameState.teams.find((t) => t.teamId === input.teamId)?.cash ?? 0;
@@ -134,7 +172,9 @@ export function pruefeVerkaufStattAuslaufen(
   if (!listenKaderFrei(gameState, fall.teamId, fall.playerId)) return { verkaufen: false, warum: "kader" };
   const angebot = vermittlerAngebotFuer(gameState, vertrag.id);
   if (!angebot) return { verkaufen: false, warum: "vermittler" };
-  const ersatz = bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: angebot.preisMin, freie, belegt });
+  // Ein Ergaenzungsspieler, den der Klub auch verlaengern wuerde, geht nur fuer einen besseren.
+  const mindestAnteil = fall.grund === "ergaenzung" ? VERTRAGS_MITTE.ERSATZ_MW_BESSER : undefined;
+  const ersatz = bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: angebot.preisMin, freie, belegt, mindestAnteil });
   if (!ersatz) return { verkaufen: false, warum: "kein_ersatz" };
   const gesamt = gesamtSpieltage(gameState);
   const restAnteil = gesamt > 0 ? Math.max(0, gesamt - gespielteSpieltage(gameState)) / gesamt : 0;
