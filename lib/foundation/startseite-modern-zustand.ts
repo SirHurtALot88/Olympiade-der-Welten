@@ -15,6 +15,8 @@ import { moeglichePunkteJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz
 import type { GameState, LineupDraftModifierSide } from "@/lib/data/olyDataTypes";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import { getFormCardFlowStatus } from "@/lib/foundation/form-card-flow";
+import { mittelFensterHinweis } from "@/lib/foundation/transferfenster-mitte-hinweis";
+import { kaderLage, kaderMinimumSatz, kaderMinimumTitel } from "@/lib/market/vorvertrag-abgaenge";
 import {
   getLineupDraftSideCounts,
   getMatchdayLineupSideRequirements,
@@ -84,7 +86,7 @@ export function einsatzStatus(gameState: GameState, teamId: string, matchdayId: 
 
 /* ------------------------------------------------------------------ Entscheidungen aus dem echten Zustand */
 
-export type EntscheidungZiel = { art: "einsatzliste" } | { art: "kader" } | { art: "spieler"; playerId: string } | { art: "inbox" };
+export type EntscheidungZiel = { art: "einsatzliste" } | { art: "kader" } | { art: "markt" } | { art: "spieler"; playerId: string } | { art: "inbox" };
 
 export type AbgeleiteteEntscheidung = {
   id: string;
@@ -131,6 +133,18 @@ export function baueAbgeleiteteEntscheidungen(input: {
     if (pflicht) {
       aus.push({ id: "minuskarte", ton: "rot", titel: pflicht.titel, detail: pflicht.satz, ziel: { art: "einsatzliste" }, zielText: "legen ›" });
     }
+  }
+
+  /* Fenster zur Saisonmitte: ankündigen und Schlusstag nennen */
+  const fenster = saisonEnde ? null : mittelFensterHinweis(gameState);
+  if (fenster) {
+    aus.push({ id: "transferfenster-mitte", ton: fenster.offen ? "gelb" : "grau", titel: fenster.titel, detail: fenster.satz, ziel: { art: "markt" }, zielText: "zum Markt ›" });
+  }
+
+  /* Kader unter dem Minimum */
+  const lage = kaderLage(gameState, teamId);
+  if (lage.kader > 0 && lage.sicher < lage.minimum && gameState.seasonState.leagueSetupStatus !== "in_progress") {
+    aus.push({ id: "kader-minimum", ton: lage.kader < lage.minimum ? "rot" : "gelb", titel: kaderMinimumTitel(lage), detail: kaderMinimumSatz(lage), ziel: { art: "markt" }, zielText: "zum Markt ›" });
   }
 
   /* Spieler verärgert: Moral unter 40, mit Spieltagen ohne Einsatz, wenn die Einsatz-Zeilen da sind */
@@ -188,6 +202,8 @@ const SACHE_NACH_ID: Array<{ id: string; muster: RegExp }> = [
   { id: "einsatzliste", muster: /lineup|aufstellung|einsatzliste|taktik/i },
   { id: "minuskarte", muster: /minuskarte/i },
   { id: "vertraege", muster: /vertr.*(läuft|laufen|endet)/i },
+  { id: "transferfenster-mitte", muster: /transferfenster/i },
+  { id: "kader-minimum", muster: /kader.*minimum/i },
 ];
 
 export function inboxEintragIstDoppelt(inboxTitel: string, abgeleitet: Array<Pick<AbgeleiteteEntscheidung, "id" | "titel">>): boolean {

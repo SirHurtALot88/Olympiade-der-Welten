@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { minuskartenFristFuer, minuskartenHinweis, minuskartenPflichtText } from "@/lib/lineups/minuskarten-frist";
+import { minuskartenDringend, minuskartenFristFuer, minuskartenHinweis, minuskartenPflichtText } from "@/lib/lineups/minuskarten-frist";
 
 const SPIELTAGE = Array.from({ length: 10 }, (_, i) => `md-${i + 1}`);
 
@@ -35,7 +35,7 @@ describe("minuskartenFristFuer", () => {
     const frist = minuskartenFristFuer(stand({ heute: 4, werte: zehn }), "A");
     expect(frist).toMatchObject({ offen: 10, strafpunkte: 18, abSpieltag: 6, heutePflicht: 0, sicherePunkte: 0 });
     expect(minuskartenPflichtText(frist)).toBeNull();
-    expect(minuskartenHinweis(frist)).toBe("10 offen, Pflicht ab Spieltag 6");
+    expect(minuskartenHinweis(frist)).toBe(`10 offen, Pflicht ab Spieltag 6 · liegen lassen kostet ${frist!.strafpunkte} P.`);
   });
 
   it("verlangt am letztmöglichen Spieltag genau so viele, wie sonst übrig blieben", () => {
@@ -43,6 +43,13 @@ describe("minuskartenFristFuer", () => {
     const neun = minuskartenFristFuer(stand({ heute: 6, werte: zehn.slice(1) }), "A");
     expect(neun).toMatchObject({ heutePflicht: 1, sicherePunkte: 0 });
     expect(minuskartenPflichtText(neun)?.titel).toBe("Heute eine Minuskarte legen");
+  });
+
+  it("ist erst ab dem Pflicht-Spieltag dringend und nennt dann Kosten und Ort", () => {
+    expect(minuskartenDringend(minuskartenFristFuer(stand({ heute: 4, werte: zehn }), "A"))).toBe(false);
+    const frist = minuskartenFristFuer(stand({ heute: 6, werte: zehn }), "A");
+    expect(minuskartenDringend(frist)).toBe(true);
+    expect(minuskartenPflichtText(frist)?.satz).toContain(`10 Minuskarten noch offen, liegen lassen kostet ${frist!.strafpunkte} Strafpunkte. Lege sie in der Aufstellung`);
   });
 
   it("nennt die sicheren Strafpunkte, wenn nicht mehr alle passen", () => {

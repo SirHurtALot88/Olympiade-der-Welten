@@ -78,8 +78,8 @@ export function laufzeitTendenzInfo(anziehung: number): LaufzeitTendenzInfo {
 /** Kurzer Grund fuer die Anzeige, `null` bei neutraler Lage. */
 export function laufzeitTendenzGrund(t: LaufzeitTendenzInfo | null | undefined): string | null {
   if (!t) return null;
-  if (t.mindestMinus > 0) return "Ein Team nach seinem Geschmack: Er unterschreibt auch kürzer.";
-  if (t.wunschMinus > 0) return "Passt wenig zum Team: Er will sich nicht lange binden.";
+  if (t.mindestMinus > 0) return "Passt gut zum Team: Unterschreibt auch kürzer.";
+  if (t.wunschMinus > 0) return "Passt wenig zum Team: Will sich nicht lange binden.";
   if (t.anziehung >= 0.15) return "Guter Fit und Ruf: Abweichungen kosten weniger.";
   if (t.anziehung <= -0.15) return "Schwacher Fit oder Ruf: Abweichungen kosten mehr.";
   return null;

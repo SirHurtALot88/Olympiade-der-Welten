@@ -79852,7 +79852,7 @@
         // "Bein" hiess diese Spalte bis 13.10. (1:1 von "Leg" uebersetzt, Chris' Feedback
         // Punkt 11, chris-feedback-breite-runde-13-10.md) — jetzt "Abschnitt", wie ueberall
         // sonst im Projekt (s. "Etappe"/"Abschnitt" auf der Spieltags-Buehne).
-        {id:"bein", kopf:"Abschnitt", titel:"welcher Streckenabschnitt (1 von "+(art.jeSeite||6)+")", wert:z=>z.u.bein!=null?String(z.u.bein+1):null},
+        {id:"bein", kopf:"Teil", titel:"welcher Streckenabschnitt (1 von "+(art.jeSeite||6)+")", wert:z=>z.u.bein!=null?String(z.u.bein+1):null},
         // Beide Zeitspalten in ECHTEN Sekunden, nicht in Simulationssekunden (13.09.,
         // s. bahnRealSek oben) — vorher stand hier "1.8 s" fuer eine Etappe, die der
         // Zuschauer 25,7 Sekunden lang sieht. `wert` traegt weiterhin eine Zahl (die

@@ -283,7 +283,7 @@ function gehaltZeile(item: TransfermarktFreeAgentItem, gameState: GameState | nu
 function wunschHinweis(item: TransfermarktFreeAgentItem, gameState: GameState | null) {
   const wunsch = (item as MarktZeileMitWunsch).wunsch;
   if (!wunsch) return undefined;
-  return `Sein Wunschvertrag: ${laufzeitAuswahlText(gameState, wunsch.laufzeit)}, je Saison ${wunsch.plan.map((wert) => de(wert, 1)).join(" / ")} C. So wird gebucht, wenn du nichts änderst.`;
+  return `Wunschvertrag: ${laufzeitAuswahlText(gameState, wunsch.laufzeit)}, je Saison ${wunsch.plan.map((wert) => de(wert, 1)).join(" / ")} C. So wird gebucht, wenn du nichts änderst.`;
 }
 
 export default function TransfermarktModern(props: TransfermarktModernProps) {
