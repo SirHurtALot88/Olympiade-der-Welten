@@ -199,6 +199,35 @@
     const key=(u)=>{ const k=u?(u.rubberIdx??u.brett):null; return k==null?Infinity:k; };
     return queue.map((u,i)=>({u,i,k:key(u)})).sort((a,b)=>a.k-b.k||a.i-b.i).map(x=>x.u);
   }
+  // SCHACH ZWEI BRETTER (23.12.): je zwei Duelle zu einer Welle verzahnen -- Halbzug h von Brett A, Halbzug h von Brett B, dann h+1.
+  // Die Folge INNERHALB eines Bretts bleibt exakt wie bei duellQueueSortieren() (a, b, a, b), die Gegen-Gates der Enthuellung sehen
+  // dieselben Zustaende; Eintraege ohne Brett stehen weiter am Ende. Reine Enthuellungs-Reihenfolge, kein rr().
+  function duellQueueWellen(queue){
+    const key=(u)=>u?(u.rubberIdx??u.brett??null):null;
+    const jeBrett=new Map(), rest=[];
+    for(const u of queue){ const k=key(u); if(k==null){ rest.push(u); continue; } if(!jeBrett.has(k))jeBrett.set(k,[]); jeBrett.get(k).push(u); }
+    const keys=[...jeBrett.keys()].sort((a,b)=>a-b), wellen=[], out=[];
+    for(let i=0;i<keys.length;i+=2){
+      const welle=keys.slice(i,i+2), listen=welle.map(k=>jeBrett.get(k));
+      for(let h=0;h<Math.max(...listen.map(l=>l.length));h++)for(const l of listen)if(h<l.length)out.push(l[h]);
+      wellen.push(welle);
+    }
+    return {queue:out.concat(rest),wellen};
+  }
+  // Index der Welle, zu der der Warteschlangen-Eintrag `q` gehoert (ohne Brett: die letzte), bzw. -1 ohne Wellen.
+  function schachWelleIndex(q){
+    if(!schachWellen||!buehneQueue.length)return -1;
+    const u=buehneQueue[Math.max(0,Math.min(q,buehneQueue.length-1))], k=u?(u.rubberIdx??u.brett??null):null;
+    const i=schachWellen.findIndex(w=>w.includes(k));
+    return i>=0?i:schachWellen.length-1;
+  }
+  // Die Welle des zuletzt enthuellten Eintrags (vor dem ersten: die erste).
+  const schachWelleJetzt=()=>{ const i=schachWelleIndex(buehneZeiger-1); return i<0?null:{i,bretter:schachWellen[i],von:schachWellen.length}; };
+  // Takt bis zum naechsten Eintrag: steht sein Brett allein, doppelt so lang, damit es nicht doppelt so schnell zieht.
+  function schachWellenTakt(){
+    const i=schachWelleIndex(buehneZeiger);
+    return i<0?1:SCHACH_WELLEN_TAKT*(schachWellen[i].length>1?1:2);
+  }
   // Das Duell, das gerade laeuft (Schluessel = Rubber bzw. Brett des zuletzt enthuellten Eintrags, vor dem ersten der
   // erste), oder null, wenn die Warteschlange nicht Duell fuer Duell laeuft. Fokus/Kamera von Tennis, Fechten und
   // Schach haengen daran, statt alle drei Sekunden auf das knappste Brett zu springen.
@@ -225,6 +254,16 @@
   }
   function stepSchach(dt,art){
     if(!TEILNEHMER.length)return;
+    const welle=schachWelleJetzt();
+    if(welle){   // zwei Bretter im Bild: nur die weich laufende Uhr je Spieler (Zug und Uhrdruck animiert 46-13)
+      for(const u of TEILNEHMER){
+        if(!welle.bretter.includes(u.brett))continue;
+        const ziel=schachUhrWert(u,art);
+        if(u.vizUhrAnzeige==null||ziel>u.vizUhrAnzeige)u.vizUhrAnzeige=ziel;
+        else u.vizUhrAnzeige+=(ziel-u.vizUhrAnzeige)*(1-Math.exp(-dt/0.4));
+      }
+      return;
+    }
     const fb=schachFokus;
     const a=TEILNEHMER.find(u=>u.side===0&&u.brett===fb);
     const b=TEILNEHMER.find(u=>u.side===1&&u.brett===fb);

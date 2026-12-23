@@ -1618,7 +1618,7 @@
         let t=0;
         const grenzeT=buehneLaufGrenze(bd);
         while(!done&&t<grenzeT){ stepBuehne(1/60); t+=1/60; const k=duellLaufendesBrett(); if(fokus[fokus.length-1]!==k)fokus.push(k); }
-        return {folge,fokus,nacheinander:duellQueueNacheinander};
+        return {folge,fokus,nacheinander:duellQueueNacheinander,wellen:schachWellen?schachWellen.map(w=>w.slice()):null};
       } finally { M.zurueck(g); }
     },
     // FOOTBALL: Sonden und Messhebel stehen in 32-03-football-goalline (`sondenFootball()`, Phase 2 Schritt 3, 06.12.).

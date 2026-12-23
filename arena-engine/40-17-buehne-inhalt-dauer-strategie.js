@@ -227,6 +227,12 @@
   let duellNacheinander=true;
   // Pro Spiel: laeuft die Warteschlange gerade Duell fuer Duell (Fechten immer, Tennis/Schach mit duellNacheinander)?
   let duellQueueNacheinander=false;
+  // SCHACH ZWEI BRETTER (23.12., Chris 15.12.: „bei 6 Spielern zwei Bretter zugleich“): die Wellen des laufenden Spiels als Brett-
+  // Schluessel, z. B. [[0,1],[2,3],[4]]; null = ein Duell nach dem anderen (alte 2D-Ansicht, alle anderen Disziplinen).
+  let schachWellen=null;
+  // Takt je Enthuellung als Vielfaches von rundenDauer: in der Welle zieht abwechselnd links und rechts, jedes Brett also alle
+  // 2,2 x 0,5 s; das allein stehende letzte Brett zieht im selben ruhigen Abstand. Sechs gegen sechs dauert damit so lang wie vorher.
+  const SCHACH_WELLEN_TAKT=1.1;
   // Speed-Schach: Brett -> Zugindex, an dem das Remis (S-F1) auf der parallelen Zeitachse fiel; null = live rechnen.
   let schachRemisPlan=null;
   // T-N1 DRUCKMESSER (s. tennisDruckStand() oben): reiner Anzeige-Zustand je Platz, von

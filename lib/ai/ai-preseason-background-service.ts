@@ -1,3 +1,4 @@
+import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { buildAiLeagueManagementPreviewMitLuft, type AiLeagueManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
 import { KI_HAEPPCHEN_MS, kiLuftHolen } from "@/lib/ai/ki-atempause";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
@@ -1130,6 +1131,23 @@ export function starteKiSaisonstartKaufLaufImHintergrund(input: {
   return { gestartet: true, grund: "angestossen", promise };
 }
 
+/** Nach dem Fenster zur Saisonmitte: die KI-Aufstellungen des anstehenden Spieltags aus den fertigen Kadern. */
+function stelleKiNachDemFensterAuf(persistence: PersistenceService, saveId: string, logPrefix: string) {
+  try {
+    const save = persistence.getSaveById(saveId);
+    if (!save || mittelRundeOffen(save.gameState)) return;
+    const { season, matchdayState } = save.gameState;
+    if (!matchdayState?.matchdayId) return;
+    applyAiLegacyLineupBatchLocally(
+      { saveId, seasonId: season.id, matchdayId: matchdayState.matchdayId, dryRun: false, includeWarningTeams: false, overwriteExisting: false },
+      persistence,
+    );
+  } catch (error) {
+    // Kein Schaden: das Aufstellen holt der Spieltag sonst beim Speichern bzw. Buchen nach.
+    console.warn(`${logPrefix} KI-Aufstellungen nach dem Fensterlauf nicht erzeugt:`, error);
+  }
+}
+
 /**
  * DER AUSLOESER FUER DAS FENSTER ZUR SAISONMITTE (Chris 18.12., Stempel `transferMitte`).
  *
@@ -1174,6 +1192,10 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
     .catch((error) => {
       console.error(`${input.logPrefix} KI-Mittelfenster-Lauf ${input.saveId}/${seasonId} fehlgeschlagen:`, error);
       return null;
+    })
+    .then((ergebnis) => {
+      stelleKiNachDemFensterAuf(persistence, input.saveId, input.logPrefix);
+      return ergebnis;
     })
     .finally(() => laufRegister.mittel.delete(runKey));
   laufRegister.mittel.set(runKey, promise);
