@@ -49,6 +49,7 @@ export function MeinKaderListe({
   pflicht,
   wunsch,
   max,
+  entwicklungsPlaetze = 0,
   onProfil,
 }: {
   disziplinName: string;
@@ -58,11 +59,15 @@ export function MeinKaderListe({
   pflicht: number;
   wunsch: number | null;
   max: number;
+  /** Nachwuchsplaetze (bis 23) zusaetzlich zu `max`; die Anzeige nennt dann die Summe, im Hover die Aufteilung. */
+  entwicklungsPlaetze?: number;
   onProfil: (playerId: string) => void;
 }) {
   const { zeilen, trennNach } = baueKaderListe({ eigene, kandidat });
   const eigenerKandidat = kandidat != null && eigene.some((s) => s.playerId === kandidat.playerId);
   const zaehler = baueZaehler({ kader, kandidatDazu: kandidat != null && !eigenerKandidat, pflicht, wunsch, max });
+  const maxGesamt = max + entwicklungsPlaetze;
+  const maxHinweis = entwicklungsPlaetze > 0 ? `${max} plus ${entwicklungsPlaetze} bis 23 Jahre. Im Draft selbst sind höchstens ${max} Picks möglich.` : undefined;
   return (
     <>
       {/* Der ganze Kader steht hier, nicht nur Spieler „in“ der Disziplin; sie ordnet und bewertet nur (Runde 5, R5-5). */}
@@ -107,7 +112,7 @@ export function MeinKaderListe({
         <span>Kader</span>
         <b className="t">
           {kader}{kandidat != null && !eigenerKandidat ? ` → ${zaehler.nachher}` : ""}{" "}
-          <span className="stumm">· Pflicht {pflicht}{wunsch != null ? ` · Wunsch ${wunsch}` : ""} · max. {max}</span>
+          <span className="stumm" title={maxHinweis} data-testid="mein-kader-max">· Pflicht {pflicht}{wunsch != null ? ` · Wunsch ${wunsch}` : ""} · max. {maxGesamt}</span>
         </b>
       </div>
     </>

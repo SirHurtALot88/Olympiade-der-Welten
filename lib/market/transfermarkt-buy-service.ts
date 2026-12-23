@@ -84,6 +84,8 @@ export type TransfermarktBuyParams = {
    * Der volle Preis bleibt `purchasePriceOverride`. Nur der Angebotsweg setzt das.
    */
   abloeseRaten?: { sofort: number; saisonAnteil: number };
+  /** TRANSFER_GELD_SOFORT: der Wechsel ist vereinbart und schon bezahlt; Geld, Vorstand, Kaderplatz und Gespraech sperren ihn nicht mehr. Nie aus dem Client. */
+  vereinbart?: boolean;
   allowRecentlySoldRebuyOverride?: boolean;
   /**
    * Root-cause fix (2026-07-04, W-W chronically stuck below hardMin — see
@@ -117,6 +119,8 @@ export type TransfermarktBuyParams = {
 };
 
 export type TransfermarktBuyPreview = {
+  /** FESTE VERKÄUFE (22.12.): sichere Verkäufe, mit denen die Einigung gerechnet ist; `noetig` = ohne sie ginge sie nicht. */
+  festeVerkaeufe?: { namen: string[]; erloes: number; gehalt: number; noetig: boolean } | null;
   canBuy: boolean;
   blockingReasons: string[];
   warnings: string[];

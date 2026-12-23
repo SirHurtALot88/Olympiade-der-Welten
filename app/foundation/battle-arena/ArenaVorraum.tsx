@@ -645,7 +645,7 @@ function Figur({ zelle, blick, team, verletzt = false }: { zelle: VorstellungZel
           className="p"
           src={zelle.portraitUrl}
           alt=""
-          title="Noch keine PixelLab-Figur: Porträt-Marke wie in der Arena"
+          title="Noch keine Spielfigur: Porträt-Marke wie in der Arena"
           onError={(e) => {
             e.currentTarget.style.display = "none";
           }}
@@ -817,7 +817,7 @@ function SpielerZelle({
           <div className="chips">
             {zelle.mutatorTreffer.map((m) => (
               <span key={m} className="mutchip hit" title="Mutator-Treffer: Formschub in dieser Disziplin (+3,5 auf jedes Attribut je Treffer), kein Score">
-                +{m}
+                +{traitAnzeige(m)}
               </span>
             ))}
           </div>
@@ -1072,7 +1072,12 @@ export function ArenaVorstellung({
             </div>
           </div>
           <div className="schema" data-testid="arena-vorstellung-schema">
-            {punkteSchema(art, tafel.siegPunkte).map((eintrag, eIdx) => (
+            {tafel.playoff ? (
+              <div data-testid="arena-vorstellung-playoff">
+                <small>Best of 3</small>
+                <b className="t">2 Siege gewinnen</b>
+              </div>
+            ) : punkteSchema(art, tafel.siegPunkte).map((eintrag, eIdx) => (
               <div key={eintrag.label} className={eIdx === 0 && tafel.siegPunkte >= 3 ? "drei" : undefined} data-testid={eIdx === 0 && tafel.siegPunkte >= 3 ? "arena-vorstellung-drei-punkte" : undefined}>
                 <small>{eintrag.label}</small>
                 <b className="t">{eintrag.punkte} Pkt</b>

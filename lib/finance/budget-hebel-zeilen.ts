@@ -155,7 +155,7 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
     return {
       schluessel: String(stufe),
       name: INVESTITION_NAME[stufe],
-      text: stufe === 0 ? "nichts gebunden" : `${Math.round(stufe * 100)} % fest für Ausbau`,
+      text: stufe === 0 ? "nichts gebunden" : `${Math.round((stand?.hebel?.anteil ?? stufe) * 100)} % fest für Ausbau`,
       gross: stufe === 0 ? 0 : stand?.hebel?.gebunden ?? 0,
       grossEinheit: "C" as const,
       zusage: pk,

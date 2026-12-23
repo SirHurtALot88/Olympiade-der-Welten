@@ -59,7 +59,7 @@ import { baueKasseMarkt, kandidatSpanne, type EigenerSpieler, type KandidatEintr
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { usePortraetVorschau, type VorschauDaten } from "@/app/foundation/shared/PortraetVorschau";
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
-import { gridVorlage, mindestBreiteU, useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
+import { einpassen, gridVorlage, mindestBreiteU, useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
 import { GrossesProfil } from "@/app/foundation/shared/GrossesProfil";
 import { brauchtKlubVerhandlung, KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
 import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
@@ -94,10 +94,19 @@ import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tasta
 import { bisEinschlText, laufzeitAuswahlText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { leseUnterzustand, useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
 type Ansicht = "markt" | "verkauf" | "vertraege" | "vorgemerkt" | "draft";
+/** Land-Knopf unter „Wird angeboten“: Klubs ohne Land sind unsere Liga. */
+const UNSERE_LIGA = "liga";
+function passtZumAngebotsLand(info: { land: { name: string } | null }, wahl: string) {
+  if (!wahl) return true;
+  return wahl === UNSERE_LIGA ? info.land == null : info.land?.name === wahl;
+}
+
 type SortKey = "eignung" | "hebt" | "abloese" | "schnaeppchen" | "gehalt" | "potenzial" | "value" | "pow" | "spe" | "men" | "soc" | "fit" | "marketability" | "name" | "alter" | "team";
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
@@ -136,7 +145,7 @@ const STAERKE_SORTEN: Array<{ id: StaerkeSort; text: string; titel: string }> = 
 /** Spalten der Markt-Liste (Breiten in u); per Ziehen anpassbar und je Benutzer gespeichert (Chris 19.11.). */
 export const TM_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
-  { id: "por", standard: 2.3, min: 1.6, max: 9 },
+  { id: "por", standard: 4.2, min: 1.6, max: 9, zeilenAb: 2.7 },
   { id: "nm", standard: 12.2, min: 9, max: 24, flex: true },
   { id: "team", standard: 4.2, min: 3.4, max: 14 },
   { id: "alt", standard: 2.2, min: 2, max: 6 },
@@ -149,10 +158,35 @@ export const TM_SPALTEN: SpaltenDef[] = [
   { id: "rang", standard: 4.5, min: 4, max: 10 },
   { id: "ak", standard: 9.8, min: 8, max: 18 },
 ];
+/** Bildstufen zum Anklicken (Chris 22.12.), Porträtbreite in u, „Mittel“ ist Standard; dazwischen geht es per Ziehen am Spaltengriff. */
+export const TM_BILDSTUFEN = [
+  { id: "klein", text: "Klein", u: 2.7 },
+  { id: "mittel", text: "Mittel", u: 4.2 },
+  { id: "gross", text: "Groß", u: 6.2 },
+] as const;
+/** Größere Bilder nehmen zuerst der Namensspalte Platz (Klasse und Weg brechen dann um), damit keine Spalte wegfällt. */
+export function breitenMitBild(breiten: Record<string, number>, defs: SpaltenDef[]): Record<string, number> {
+  const por = defs.find((d) => d.id === "por");
+  const nm = defs.find((d) => d.id === "nm");
+  const ab = por?.zeilenAb ?? por?.standard;
+  if (!por || !nm || ab == null || breiten.por <= ab || breiten.nm !== nm.standard) return breiten;
+  return { ...breiten, nm: Math.max(nm.min, Math.round((nm.standard - (breiten.por - ab)) * 100) / 100) };
+}
+/** Reicht der Platz auch ohne „Kaderrang“ und Zeilen-Knöpfe nicht (MacBook mit Spannen und „Schnäppchen“), geben diese Spalten nach, damit „Gehalt“ rechts nicht abgeschnitten wird. */
+const TM_EINPASSEN = [
+  { id: "nm", boden: 9 },
+  { id: "geh", boden: 3.9 },
+  { id: "abl", boden: 3.8 },
+  { id: "por", boden: 2.7 },
+] as const;
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
-const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.2, min: 3.8, max: 9 }] : [d]));
-/** Scouting-Spannen: „83–103" braucht mehr Platz als eine Zahl, die vier Achsen dürfen nicht abgeschnitten werden. */
-const mitSpannenBreite = (defs: SpaltenDef[]) => defs.map((d) => (d.id === "ax" ? { ...d, standard: 8.6, min: 8.6 } : d));
+// Schmalere Zeilen-Knöpfe (22.12.): sonst fehlt bei 2560 rund 1u, und „Kaderrang“ samt „Verhandeln“ fällt aus der Liste.
+const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) =>
+  d.id === "abl" ? [d, { id: "sn", standard: 3.8, min: 3.8, max: 9 }] : d.id === "ak" ? [{ ...d, standard: 9.2 }] : [d],
+);
+/** Scouting-Spannen: „83–103" braucht mehr Platz als eine Zahl, die vier Achsen dürfen nicht abgeschnitten werden. Den Platz gibt die Namensspalte her. */
+const SPANNEN_BREITEN: Record<string, Partial<SpaltenDef>> = { ax: { standard: 10.2, min: 10.2 }, nm: { standard: 11 }, sn: { standard: 3.8 } };
+const mitSpannenBreite = (defs: SpaltenDef[]) => defs.map((d) => ({ ...d, ...SPANNEN_BREITEN[d.id] }));
 const TM_SPALTEN_SPANNEN = mitSpannenBreite(TM_SPALTEN);
 const TM_SPALTEN_MIT_LISTE_SPANNEN = mitSpannenBreite(TM_SPALTEN_MIT_LISTE);
 
@@ -209,21 +243,23 @@ type KaufVormerkAntwort = {
   mittelFensterLiegtVoraus?: boolean;
   /** Fenster, das eine Vormerkung jetzt ausführen würde (Stempel transferMitte / transferWechsel). */
   naechstesFenster?: "mitte" | "wechsel" | null;
-  vormerkungen?: Array<{ playerId: string; zusage?: unknown }>;
+  vormerkungen?: Array<{ playerId: string; zusage?: unknown; bestaetigung?: "offen" }>;
+  /** ABSCHLUSS_BESTAETIGUNG: nach der Einigung kommt noch „Akzeptieren“ oder „Abbrechen“. */
+  abschlussRegel?: boolean;
   /** KAUF_ZUSAGE: verhandeln geht auch ohne offenes Fenster; `zusageFenster` sagt, wann er dann kommt. */
   zusageFenster?: { fenster: "mitte" | "wechsel"; nachSpieltag: number | null } | null;
   anderswoZugesagt?: string[];
 };
 
 const KAUF_VORMERK_GRUND: Record<string, string> = {
-  regel_aus: "Vormerken ist in diesem Spielstand nicht eingeschaltet.",
+  regel_aus: "Vorab planen ist in diesem Spielstand nicht eingeschaltet.",
   fenster_offen_direkt_kaufen: "Das Fenster ist offen: Du kannst direkt verhandeln.",
   kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
   spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
-  schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
+  schon_vorgemerkt: "Der Spieler ist schon eingeplant.",
   unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis das Fenster der nächsten Saison offen ist.",
-  budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Vormerkungen schon reserviert ist.",
+  budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Zusagen und Pläne schon reserviert ist.",
   [ZUGESAGT_ANDERSWO_GRUND]: "Er hat sich schon mit einem anderen Klub geeinigt.",
 };
 
@@ -267,37 +303,37 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // Kein Sofort-Kauf: bezahlt wird erst im Fenster, zum Preis dieses Zeitpunkts mit den Standard-Konditionen.
   const [kaufVormerk, setKaufVormerk] = useState<KaufVormerkAntwort | null>(null);
   const [kaufVormerkFehler, setKaufVormerkFehler] = useState<string | null>(null);
-  /** Zahl der Vormerkungen (Plakette am Reiter „Vorgemerkt“), von der Liste gemeldet. */
+  /** Zahl der festen Zusagen (Plakette am Reiter „Zugesagt“), von der Liste gemeldet. */
   const [vormerkAnzahl, setVormerkAnzahl] = useState(0);
   async function zaehleVormerkungen() {
     try {
-      const { daten } = await postJson<{ zeilen?: unknown[] }>(
+      const { daten } = await postJson<{ zeilen?: { gruppe?: string }[] }>(
         "/api/transfermarkt/vormerkungen",
         schreibKontext({ saveId: defaultSaveId, teamId, aktion: "lesen", source }, { teamId, controlMode, roomContext: props.roomContext }),
       );
-      setVormerkAnzahl(daten.zeilen?.length ?? 0);
+      setVormerkAnzahl(daten.zeilen?.filter((z) => z.gruppe === "zugesagt").length ?? 0);
     } catch {
       // Ohne Zahl bleibt die Plakette weg.
     }
   }
   /** Gibt bei Fehlschlag den Anzeigetext zurück, sonst `null`. */
-  async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string, vertrag?: ZusageVertrag): Promise<string | null> {
+  async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string, vertrag?: ZusageVertrag, wann?: "sofort" | "fenster"): Promise<string | null> {
     try {
       const { daten } = await postJson<KaufVormerkAntwort>(
         "/api/transfermarkt/buy-vormerken",
         schreibKontext(
-          { saveId: defaultSaveId, teamId, playerId, aktion, source, ...(vertrag ? { vertrag } : {}) },
+          { saveId: defaultSaveId, teamId, playerId, aktion, source, ...(vertrag ? { vertrag } : {}), ...(wann ? { wann } : {}) },
           { teamId, controlMode, roomContext: props.roomContext },
         ),
       );
       setKaufVormerk(daten);
       void zaehleVormerkungen();
-      const meldung = aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? (vertrag ? marktGrundText(daten.error) ?? "Die Einigung hat nicht geklappt." : "Vormerken hat nicht geklappt.")) : null;
+      const meldung = aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? (vertrag ? marktGrundText(daten.error) ?? "Die Einigung hat nicht geklappt." : "Das Einplanen hat nicht geklappt.")) : null;
       setKaufVormerkFehler(meldung);
       return meldung;
     } catch {
-      setKaufVormerkFehler("Vormerken hat nicht geklappt.");
-      return "Vormerken hat nicht geklappt.";
+      setKaufVormerkFehler("Das Einplanen hat nicht geklappt.");
+      return "Das Einplanen hat nicht geklappt.";
     }
   }
   useEffect(() => {
@@ -336,7 +372,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       window.clearTimeout(t);
     };
   }, []);
-  const [ansicht, setAnsicht] = useState<Ansicht>("markt");
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("tm:ansicht", "markt");
   // Filter bleiben beim Reiterwechsel stehen (Chris 21.11.): je Spielstand im sessionStorage, siehe `filter-gedaechtnis.ts`.
   const fk = (feld: string) => filterSchluessel("markt", defaultSaveId, feld, teamId);
   const [disziplin, setDisziplin] = useGemerkterFilter<string>(fk("disziplin"), "hockey");
@@ -345,8 +381,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [nurBezahlbar, setNurBezahlbar] = useGemerkterFilter(fk("bezahlbar"), false);
   const [nurHebt, setNurHebt] = useGemerkterFilter(fk("hebt"), false);
   const [nurMerkliste, setNurMerkliste] = useGemerkterFilter(fk("merkliste"), false);
-  // TRANSFERLISTE (TL1): nur Spieler, die ihr Team abgeben will.
+  // TRANSFERLISTE (TL1): nur Spieler, die ihr Team abgeben will („Wird angeboten“), dazu das Land ihres Klubs.
   const [nurGelistet, setNurGelistet] = useGemerkterFilter(fk("gelistet"), false);
+  const [angebotLand, setAngebotLand] = useGemerkterFilter<string>(fk("angebotLand"), "");
   // Team-Spalte (Chris 19.12.): nur Vereinslose, also Spieler ohne Team.
   const [nurVereinslos, setNurVereinslos] = useGemerkterFilter(fk("vereinslos"), false);
   // Team-Fit (Marktregel wie im alten Markt): negativer Fit ist standardmäßig ausgeblendet, Mercenaries bleiben sichtbar.
@@ -354,7 +391,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // Fit-Schwelle „Fit > X“ (Chris 21.11.): kombinierbar mit dem Schalter; `FIT_AUS` (-1) = aus.
   const [fitMin, setFitMin] = useGemerkterFilter<number>(fk("fitMin"), FIT_AUS);
   const [filter, setFilter] = useGemerkterFilter<WeitereFilter>(fk("weitere"), LEERE_FILTER);
-  const [weitereOffen, setWeitereOffen] = useState(false);
+  const [weitereOffen, setWeitereOffen] = useSeitenStand("tm:weitereOffen", false);
   const vorschau = usePortraetVorschau();
   const [sortierung, setSortierung] = useGemerkterFilter<SortKey>(fk("sortierung"), "eignung");
   // Chris 19.11.: Spaltenköpfe sortieren wieder; ein zweiter Klick auf dieselbe Spalte dreht die Richtung um.
@@ -368,9 +405,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     setBlatt(0);
   };
   const kopfPfeil = (k: SortKey) => (sortierung === k ? ((sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "alter" || sortierung === "name" || sortierung === "team") !== umgekehrt ? " ▲" : " ▼") : "");
-  const [blatt, setBlatt] = useState(0);
-  const [fokusId, setFokusId] = useState<string | null>(props.initialPlayerId ?? null);
-  const [pins, setPins] = useState<string[]>([]);
+  const [blatt, setBlatt] = useSeitenStand("tm:blatt", 0);
+  const [fokusId, setFokusId] = useSeitenStand<string | null>("tm:fokus", props.initialPlayerId ?? null);
+  const [pins, setPins] = useSeitenStand<string[]>("tm:pins", []);
   const [dialog, setDialog] = useState<null | { art: "kauf" | "vergleich" | "verl"; id?: string }>(null);
   const [neuLaden, setNeuLaden] = useState(0);
   const [hinweis, setHinweis] = useState<string | null>(null);
@@ -396,27 +433,43 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
 
   // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
   const hatListe = useMemo(() => feed.items.some((i) => i.transferliste != null), [feed.items]);
+  const angebotAnzahl = useMemo(() => feed.items.filter((i) => i.transferliste != null).length, [feed.items]);
+  // Reihenfolge des Land-Knopfs: alle, unsere Liga, dann jedes Land, aus dem gerade jemand angeboten wird.
+  const angebotsLaender = useMemo(() => {
+    const laender = new Set(feed.items.flatMap((i) => (i.transferliste?.land ? [i.transferliste.land.name] : [])));
+    return laender.size === 0 ? [""] : ["", UNSERE_LIGA, ...[...laender].sort((a, b) => a.localeCompare(b, "de"))];
+  }, [feed.items]);
   const hatSpannen = useMemo(() => feed.items.some((i) => i.scoutSpannen != null), [feed.items]);
   const spaltenDefs = hatSpannen ? (hatListe ? TM_SPALTEN_MIT_LISTE_SPANNEN : TM_SPALTEN_SPANNEN) : hatListe ? TM_SPALTEN_MIT_LISTE : TM_SPALTEN;
   const spalten = useSpaltenLayout("transfermarkt", spaltenDefs);
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={spaltenDefs.find((d) => d.id === id)!} />;
   // SCHMALE LISTE (1710, Spalte „Schnäppchen“ sichtbar): passen nicht alle Spalten hinein, fallen „Kaderrang“ und die Zeilen-Knöpfe weg, statt dass
-  // Gehalt rechts abgeschnitten wird. Beides steht für den gewählten Spieler rechts. Gemessen an einem Lineal mit der vollen Tabellenbreite.
+  // Gehalt rechts abgeschnitten wird. Beides steht für den gewählten Spieler rechts. Reicht auch das nicht, werden Spalten schmaler (TM_EINPASSEN),
+  // aber nur solche, die niemand selbst verstellt hat („Groß“ darf zuletzt bis 4,6 u nachgeben). Der Platz wird in u gemessen (Lineal von 10 u).
   const [tabelle, setTabelle] = useState<HTMLDivElement | null>(null);
   const [lineal, setLineal] = useState<HTMLDivElement | null>(null);
-  const [eng, setEng] = useState(false);
+  const [platzU, setPlatzU] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (!tabelle || !lineal || typeof ResizeObserver === "undefined") return;
-    const messen = () => setEng(lineal.offsetWidth > tabelle.clientWidth + 1);
+    const messen = () => {
+      const zehnU = lineal.getBoundingClientRect().width;
+      setPlatzU(zehnU > 0 ? Math.floor((tabelle.clientWidth * 100) / zehnU) / 10 : null);
+    };
     messen();
     const beobachter = new ResizeObserver(messen);
     beobachter.observe(tabelle);
     beobachter.observe(lineal);
     return () => beobachter.disconnect();
   }, [tabelle, lineal]);
+  const bildBreiten = breitenMitBild(spalten.breiten, spaltenDefs);
+  const bildMinBreite = mindestBreiteU(spaltenDefs, bildBreiten);
+  // Rand 1,4 u = echter Innenabstand samt Markierungsstrich der Zeile.
+  const eng = platzU != null && mindestBreiteU(spaltenDefs, bildBreiten, 0.45, 1.4) > platzU;
   const tmDefs = spaltenDefs.filter((d) => !eng || (d.id !== "rang" && d.id !== "ak"));
-  const tmVorlage = eng ? gridVorlage(tmDefs, spalten.breiten) : spalten.vorlage;
-  const tmMinBreite = eng ? mindestBreiteU(tmDefs, spalten.breiten, 0.35) : spalten.minBreite;
+  const unverstellt = TM_EINPASSEN.filter((s) => spalten.breiten[s.id] === spaltenDefs.find((d) => d.id === s.id)?.standard);
+  const tmBreiten = eng ? einpassen(tmDefs, bildBreiten, platzU, [...unverstellt, { id: "por", boden: 4.6 }], 0.28, 1.4) : bildBreiten;
+  const tmVorlage = gridVorlage(tmDefs, tmBreiten);
+  const tmMinBreite = eng ? mindestBreiteU(tmDefs, tmBreiten, 0.28) : bildMinBreite;
 
   // Von außen geöffnete Deals (Hauptaktion im Kopf, Spieler-Drawer, Scouting): Fokus-Spieler + Angebots-Panel.
   useEffect(() => {
@@ -475,7 +528,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     // „bezahlbar“ = die Topf-Logik des Kaufwegs: Ablöse aus dem Transfertopf UND Gehalt aus dem Gehaltstopf (28.11.); ohne Freigabe-Daten die Kasse.
     if (nurBezahlbar) {
       liste = geld
-        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary, vereinslosMarktwert: z.item.marketValue }).passt)
+        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary, playerId: z.item.playerId }).passt)
         : cash != null
           ? liste.filter((z) => (abloeseFuerKauf(z.item) ?? Infinity) <= cash)
           : liste;
@@ -485,7 +538,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       return w ? w.nachherBest < w.vorher : false;
     });
     if (nurMerkliste) liste = liste.filter((z) => merkliste.has(z.item.playerId));
-    if (nurGelistet) liste = liste.filter((z) => z.item.transferliste != null);
+    if (nurGelistet) liste = liste.filter((z) => z.item.transferliste != null && passtZumAngebotsLand(z.item.transferliste, angebotLand));
     if (nurVereinslos) liste = liste.filter((z) => z.item.transferliste == null);
     if (!fitNegativ) liste = liste.filter((z) => istFitSichtbar(z.item, false));
     if (fitMin >= 0) liste = liste.filter((z) => erfuelltFitSchwelle(z.item, fitMin));
@@ -524,7 +577,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       return umgekehrt ? alpha.reverse() : alpha;
     }
     return sortiereNachSicht(liste, schluessel, aufsteigend ? 1 : -1);
-  }, [zeilen, nurBezahlbar, nurHebt, nurMerkliste, nurGelistet, nurVereinslos, fitNegativ, fitMin, filter, sortierung, umgekehrt, disziplin, cash, geld, wirkungJeZeile, merkliste]);
+  }, [zeilen, nurBezahlbar, nurHebt, nurMerkliste, nurGelistet, angebotLand, nurVereinslos, fitNegativ, fitMin, filter, sortierung, umgekehrt, disziplin, cash, geld, wirkungJeZeile, merkliste]);
 
   const fitAusgeblendet = useMemo(() => zaehleFitAusgeblendet(feed.items), [feed.items]);
   const aktiveWeitere = zaehleAktiveFilter(filter);
@@ -542,7 +595,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   }
   /** Klickregel (UX 19.11.): 1. Klick wählt aus, Klick auf das Ausgewählte öffnet das Profil; der Name tut beides. */
   // Chris 19.11.: das große Profil wie im Draft statt der schmalen Seitenleiste.
-  const [profilId, setProfilId] = useState<string | null>(null);
+  // Das Profil-Blatt ist ein eigener Schritt: Zurück (Browser, Maustaste, Tastatur) schließt es, statt den Markt zu verlassen (Chris 22.12.).
+  const [profilId, setProfilId] = useState<string | null>(() => leseUnterzustand<string | null>("tmProfil") ?? null);
+  useHistorienUnterzustand("tmProfil", profilId, setProfilId, { leer: null });
   function profilOeffnen(id: string) {
     if (props.profilHost) setProfilId(id);
     else props.onOpenPlayerDetails?.({ playerId: id });
@@ -573,6 +628,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const slotsGesamt = Object.values(bedarf).reduce((m, e) => Math.max(m, ...e.auftritte.map((a) => a.nr)), 0);
   // Wer schon zugesagt hat, ist bezahlt reserviert: seine Auswahl rechnet keinen zweiten Kauf vor.
   const zusageEigene = (id: string) => Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === id && v.zusage));
+  const bestaetigungOffen = (id: string) => Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === id && v.bestaetigung === "offen"));
+  const abschlussRegel = Boolean(kaufVormerk?.abschlussRegel) && darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft;
   const fokusZugesagt = fokus ? zusageEigene(fokus.item.playerId) : false;
   const fokusAblöse = fokus && !fokusZugesagt ? abloeseFuerKauf(fokus.item) : null;
   // Regel `vereinslosSofort`: bei geschlossenem Fenster darf ein Vertragsloser trotzdem unterschreiben (der Server prüft es genauso).
@@ -609,20 +666,20 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       })
     : null;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
-  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus && !fokusZugesagt ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslosMarktwert: fokus.item.marketValue }) : null), [geld, fokus, fokusZugesagt]);
-  const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslos: true }) : null), [geld, fokus, fokusPruefung]);
+  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus && !fokusZugesagt ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, playerId: fokus.item.playerId }) : null), [geld, fokus, fokusZugesagt]);
+  const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, playerId: fokus.item.playerId }) : null), [geld, fokus, fokusPruefung]);
   const fokusSperre = fokusPruefung && !fokusPruefung.passt ? fokusPruefung.text : null;
   const ueberKasse = fokusPruefung ? !fokusPruefung.passt : fokusAblöse != null && cash != null && fokusAblöse > cash;
   // Ziel des Knopfs „Budget angleichen“: der bewusst gewählte Spieler, sonst der teuerste Wunsch auf der Merkliste, sonst der erste der Liste.
   const geldZiel = useMemo<GeldZiel | null>(() => {
     // Zugesagte sind keine Kauf-Wünsche mehr: ihr Geld ist schon reserviert.
     const gewaehlt = fokusId && !zusageEigene(fokusId) ? zeilen.find((z) => z.item.playerId === fokusId) : null;
-    if (gewaehlt) return { name: gewaehlt.item.name, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
+    if (gewaehlt) return { name: gewaehlt.item.name, playerId: gewaehlt.item.playerId, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
     const wunsch = zeilen
       .filter((z) => merkliste.has(z.item.playerId) && !zusageEigene(z.item.playerId))
       .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(best.item.marketValue, best.item.marktwertSpanne) ?? 0) ? z : best), undefined);
-    if (wunsch) return { name: wunsch.item.name, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
-    return fokus && !fokusZugesagt ? { name: fokus.item.name, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
+    if (wunsch) return { name: wunsch.item.name, playerId: wunsch.item.playerId, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
+    return fokus && !fokusZugesagt ? { name: fokus.item.name, playerId: fokus.item.playerId, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
   }, [zeilen, fokusId, fokus, merkliste, fokusZugesagt, kaufVormerk]); // eslint-disable-line react-hooks/exhaustive-deps
   async function budgetAngleichen(plan: AngleichPlan) {
     if (!props.onVorstandAktion) return;
@@ -707,7 +764,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 ["markt", "Markt"],
                 ["verkauf", "Verkauf"],
                 ["vertraege", "Verträge"],
-                ["vorgemerkt", "Vorgemerkt"],
+                ["vorgemerkt", "Zugesagt"],
               ] as Array<[Ansicht, string]>
             ).map(([id, label]) => (
               <button key={id} type="button" className={ansicht === id ? "an" : ""} onClick={() => setAnsicht(id)} data-testid={`tm-reiter-${id}`}>
@@ -840,7 +897,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Wunschliste</button>
               {hatListe ? (
                 <>
-                <button type="button" className={`fc${nurGelistet ? " an" : ""}`} aria-pressed={nurGelistet} onClick={() => { setNurGelistet((v) => !v); setBlatt(0); }} title="Nur Spieler, die ihr Team auf die Transferliste gesetzt hat (zu haben). Die Liste ist ein Signal, kein Verkauf." data-testid="tm-filter-gelistet">Transferliste</button>
+                <button type="button" className={`fc${nurGelistet ? " an" : ""}`} aria-pressed={nurGelistet} onClick={() => { setNurGelistet((v) => !v); setBlatt(0); }} title="Nur Spieler, die ihr Klub auf die Transferliste gesetzt hat, egal in welchem Land. Die Liste ist ein Signal, kein Verkauf: verhandelt wird wie immer." data-testid="tm-filter-gelistet">Wird angeboten · {angebotAnzahl}</button>
+                {nurGelistet && angebotsLaender.length > 1 ? (
+                  <button type="button" className={`fc${angebotLand ? " an" : ""}`} onClick={() => { setAngebotLand((v) => angebotsLaender[(angebotsLaender.indexOf(v) + 1) % angebotsLaender.length] ?? ""); setBlatt(0); }} title="Klick wechselt das Land der anbietenden Klubs: alle, unsere Liga, dann die Länder im Ausland." data-testid="tm-filter-angebot-land">
+                    {angebotLand === "" ? "alle Länder" : angebotLand === UNSERE_LIGA ? "unsere Liga" : angebotLand}
+                  </button>
+                ) : null}
                 <button type="button" className={`fc${nurVereinslos ? " an" : ""}`} aria-pressed={nurVereinslos} onClick={() => { setNurVereinslos((v) => !v); setBlatt(0); }} title="Nur Spieler ohne Team und ohne Vertrag." data-testid="tm-filter-vereinslos">vereinslos</button>
                 </>
               ) : null}
@@ -888,28 +950,32 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <button type="button" key={k} className={`fc${sortierung === k ? " an" : ""}`} onClick={() => sortiereNach(k)} data-testid={`tm-sort-${k}`}>{SORT_LABEL[k]}{kopfPfeil(k)}</button>
               ))}
               <span className="sp" />
+              <span className="gk">Bilder</span>
+              {TM_BILDSTUFEN.map((s) => (
+                <button type="button" key={s.id} className={`fc${spalten.breiten.por === s.u ? " an" : ""}`} aria-pressed={spalten.breiten.por === s.u} onClick={() => spalten.waehleBreite("por", s.u)} data-testid={`tm-bilder-${s.id}`}>{s.text}</button>
+              ))}
               <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="tm-spalten-zuruecksetzen">Spalten ↺</button>
-              <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setNurVereinslos(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
+              <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setAngebotLand(""); setNurVereinslos(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
             </div>
             {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht alsZahl={hatSpannen} onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
-            <div ref={setLineal} aria-hidden="true" style={{ position: "absolute", visibility: "hidden", height: 0, width: `calc(${spalten.minBreite} * var(--u))` }} />
-            <div ref={setTabelle} className={`mt sl${spalten.zeilenMin > 0 ? " pg" : ""}${eng ? " eng" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: tmVorlage, ["--minbreite" as string]: `calc(${tmMinBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="tm-tabelle">
+            <div ref={setLineal} aria-hidden="true" style={{ position: "absolute", visibility: "hidden", height: 0, width: "calc(10 * var(--u))" }} />
+            <div ref={setTabelle} className={`mt sl tm${spalten.zeilenMin > 0 ? " pg" : ""}${eng ? " eng" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: tmVorlage, ["--minbreite" as string]: `calc(${tmMinBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: tmBreiten.por }} data-testid="tm-tabelle">
               <div className="mz kopf">
                 <span />
-                <span>{griff("por")}</span>
-                <span className={sortierung === "name" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert nach Name · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("name")} data-testid="tm-kopf-name">Spieler · Weg in {disziplinNamen[disziplin]}{kopfPfeil("name")}{griff("nm")}</span>
+                <span title="Bildgröße: am rechten Rand ziehen oder oben „Bilder“ wählen">Bild{griff("por")}</span>
+                <span className={sortierung === "name" ? "so" : ""} style={{ cursor: "pointer" }} role="button" onClick={() => sortiereNach("name")} data-testid="tm-kopf-name">Spieler · Weg in {disziplinNamen[disziplin]}{kopfPfeil("name")}{griff("nm")}</span>
                 <span className={sortierung === "team" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert: Teams A–Z, Vereinslose danach · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("team")} data-testid="tm-kopf-team">Team{kopfPfeil("team")}{griff("team")}</span>
                 <span className={`re ${sortierung === "alter" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Alter in Jahren · Klick sortiert (jüngste zuerst), nochmal klicken dreht die Richtung" onClick={() => sortiereNach("alter")} data-testid="tm-kopf-alter">Alter{kopfPfeil("alter")}{griff("alt")}</span>
-                <span className={sortierung === "eignung" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("eignung")} data-testid="tm-kopf-eignung">Eignung{kopfPfeil("eignung")}{griff("eg")}</span>
+                <span className={sortierung === "eignung" ? "so" : ""} style={{ cursor: "pointer" }} role="button" onClick={() => sortiereNach("eignung")} data-testid="tm-kopf-eignung">Eignung{kopfPfeil("eignung")}{griff("eg")}</span>
                 <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((a) => <i key={a} role="button" title="Achsen-Summe · Klick sortiert, nochmal klicken dreht die Richtung" className={sortierung === a ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => sortiereNach(a)} data-testid={`tm-kopf-${a}`}>{ACHSEN_LABEL[a]}{kopfPfeil(a)}</i>)}{griff("ax")}</span>
                 <span className={sortierung === "fit" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Team-Fit zu deinem Kader · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("fit")} data-testid="tm-kopf-fit">Fit{kopfPfeil("fit")}{griff("fit")}</span>
                 <span className={sortierung === "marketability" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Vermarktbarkeit für DEIN Team (Fanprofil) · Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("marketability")} data-testid="tm-kopf-marketability">Mkt{kopfPfeil("marketability")}{griff("mk")}</span>
                 <span className={`re ${sortierung === "abloese" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Was der Verkäufer verlangt: Ablöseforderung (Verkaufswert heute bei Gelisteten, Marktwert bei Vereinslosen), darunter das Handgeld bei der Unterschrift · Klick sortiert, günstigste zuerst" onClick={() => sortiereNach("abloese")} data-testid="tm-kopf-abloese">Zu zahlen{kopfPfeil("abloese")}{griff("abl")}</span>
                 {hatListe ? <span className={`re ${sortierung === "schnaeppchen" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Verkaufswert heute ÷ Marktwert der gelisteten Spieler: unter 1,00 ist günstiger als der Marktwert · Klick sortiert, günstigstes zuerst" onClick={() => sortiereNach("schnaeppchen")} data-testid="tm-kopf-schnaeppchen">Schnäppchen{kopfPfeil("schnaeppchen")}{griff("sn")}</span> : null}
-                <span className={`re ${sortierung === "gehalt" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("gehalt")} data-testid="tm-kopf-gehalt">{eng ? "Gehalt" : "Gehalt/Saison"}{kopfPfeil("gehalt")}{griff("geh")}</span>
+                <span className={`re ${sortierung === "gehalt" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" onClick={() => sortiereNach("gehalt")} data-testid="tm-kopf-gehalt">{eng ? "Gehalt" : "Gehalt/Saison"}{kopfPfeil("gehalt")}{griff("geh")}</span>
                 {eng ? null : (
                   <>
-                    <span className={sortierung === "hebt" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("hebt")} data-testid="tm-kopf-kaderrang">Kaderrang{kopfPfeil("hebt")}{griff("rang")}</span>
+                    <span className={sortierung === "hebt" ? "so" : ""} style={{ cursor: "pointer" }} role="button" onClick={() => sortiereNach("hebt")} data-testid="tm-kopf-kaderrang">Kaderrang{kopfPfeil("hebt")}{griff("rang")}</span>
                     <span>{griff("ak")}</span>
                   </>
                 )}
@@ -934,9 +1000,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen)} titel={`${it.name} · Spielerprofil öffnen`} testId="tm-profil-link">{it.name}</NamenLink></b>
-                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={it.race}>· {it.race}</PassendText><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}</small>
+                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={it.race}>· {it.race}</PassendText><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste && !nurGelistet ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}</small>
                     </span>
-                    <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}<small className={`vt${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`} title={vertrag.hover} data-testid="tm-vertrag">{vertrag.kurz}</small></span>
+                    <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}<small className={`vt${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`} title={vertrag.hover} data-testid="tm-vertrag">{it.transferliste?.land ? `${it.transferliste.land.name}${it.transferliste.vertragBisSaison != null ? ` · S${it.transferliste.vertragBisSaison}` : ""}` : vertrag.kurz}</small></span>
                     <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <WertKaestchen wert={wert?.von ?? null} text={eignungText(z.sicht, disziplin)} nebel={!!wert && !wert.exakt} skala="liga" grenzen={props.stufenGrenzen?.[spalteDisziplin(disziplin)] ?? null} feldName="deiner Liga" ohneHover />
@@ -955,7 +1021,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className="re" title={it.marketability ? (it.marketability.exakt ? "Vermarktbarkeit für dein Team (gescoutet)" : `Vermarktbarkeit für dein Team als Stufe ${it.marketability.text} (Scouting-Stufe ${it.marketability.stufe}); Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="tm-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
                     <span className={`re fo ${teuer ? "zt" : ""}`} title={`${forderung.hover}${teuer ? " Das liegt über deiner Kasse." : ""}`} data-testid="tm-forderung">
                       <b className="t">{forderung.text}</b>
-                      {forderung.handgeld > 0 ? <small>+ {de(forderung.handgeld, 1)} Handgeld</small> : it.transferliste || forderung.betrag === 0 ? <small>MW {mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)}</small> : null}
+                      {it.transferliste ? <small data-testid="tm-preisvorstellung">{it.transferliste.wunschpreis != null ? "Wunschpreis" : "Preis offen"}</small> : forderung.handgeld > 0 ? <small>+ {de(forderung.handgeld, 1)} Handgeld</small> : forderung.betrag === 0 ? <small>MW {mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)}</small> : null}
                     </span>
                     {hatListe ? <SchnaeppchenZelle info={it.transferliste ?? null} verschleiert={mwVerschleiert(it.marktwertSpanne)} /> : null}
                     {it.forderungMarkt ? (
@@ -972,7 +1038,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {eng ? null : <span className="ak">
                       {istFokus ? (
                         <>
-                          {zusageEigene(it.playerId) ? (
+                          {bestaetigungOffen(it.playerId) ? (
+                            <button type="button" className="knopf klein haupt" onClick={(e) => { e.stopPropagation(); verhandeln(it); }} title="Er hat zugestimmt. Akzeptieren oder abbrechen." data-testid="tm-zeile-bestaetigen">Bestätigen</button>
+                          ) : zusageEigene(it.playerId) ? (
                             <span className="tag g" title="Er hat dir zugesagt und kommt im nächsten Fenster.">zugesagt</span>
                           ) : zusageAnderswo(it.playerId) ? (
                             <span className="tag a" title="Er hat sich schon mit einem anderen Klub geeinigt.">vergeben</span>
@@ -1016,6 +1084,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 cash={cash}
                 ueberKasse={ueberKasse}
                 freigabeSperre={fokusSperre}
+                freigabeHinweis={fokusPruefung?.hinweis ?? null}
                 freigabeAktiv={geld != null}
                 angleichPlan={fokusPlan}
                 kannAngleichen={Boolean(darfVerwalten && props.onVorstandAktion)}
@@ -1027,7 +1096,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 vormerkFenster={vormerkFensterName}
                 vorgemerkt={Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === fokus.item.playerId))}
                 zusage={
-                  zusageEigene(fokus.item.playerId)
+                  bestaetigungOffen(fokus.item.playerId)
+                    ? { art: "bestaetigen", satz: `${pronomen(fokus.item.gender).Er} hat zugestimmt. Erst mit „Akzeptieren“ ist der Wechsel fest.` }
+                    : zusageEigene(fokus.item.playerId)
                     ? { art: "eigene", satz: `Zugesagt: ${zusageWannSatz(pronomen(fokus.item.gender).Er, zusageFenster ?? { fenster: kaufVormerk?.naechstesFenster ?? "mitte", nachSpieltag: null })}` }
                     : zusageAnderswo(fokus.item.playerId)
                       ? { art: "anderswo", satz: `${pronomen(fokus.item.gender).Er} hat sich schon mit einem anderen Klub geeinigt.` }
@@ -1164,12 +1235,29 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 return null;
               },
             } : null}
+            abschluss={abschlussRegel ? {
+              kontext: { saveId: defaultSaveId, teamId, controlMode, roomContext: props.roomContext },
+              offen: bestaetigungOffen(z.item.playerId),
+              onZugestimmt: async (vertrag, wann) => {
+                const meldung = await ladeKaufVormerkung("vormerken", z.item.playerId, vertrag, wann);
+                if (!meldung) await props.onZusage?.({ teamId });
+                return meldung;
+              },
+              onFertig: (ergebnis, ansicht) => {
+                setDialog(null);
+                props.onCloseOfferPanel?.();
+                setHinweis(ergebnis === "abgebrochen" ? `${z.item.name}: abgebrochen, das kostet nichts.` : `${z.item.name} ist fest, der Wechsel kommt ${ansicht.wann}.`);
+                void ladeKaufVormerkung("lesen");
+                void props.onZusage?.({ teamId });
+                setNeuLaden((n) => n + 1);
+              },
+            } : null}
             disziplinNamen={disziplinNamen}
             cash={cash}
             teamGehalt={teamGehalt}
             kader={kader}
             kaderMin={kaderMin}
-            gesperrtGrund={kaufSperre ?? (zusageEigene(z.item.playerId) ? "Er hat dir schon zugesagt." : zusageAnderswo(z.item.playerId) ? "Er hat sich schon mit einem anderen Klub geeinigt." : null) ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
+            gesperrtGrund={kaufSperre ?? (zusageEigene(z.item.playerId) ? "Er hat dir schon zugesagt." : zusageAnderswo(z.item.playerId) ? "Er hat sich schon mit einem anderen Klub geeinigt." : null) ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash + (zusageFenster ? (geld?.daten.festeVerkaeufe?.erloes ?? 0) : 0) ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
             geld={geld}
             onVorstandAktion={props.onVorstandAktion ?? null}
             darfVerwalten={darfVerwalten}
@@ -1271,6 +1359,7 @@ function FokusSpieler(props: {
   ueberKasse: boolean;
   freigabeSperre: string | null;
   freigabeAktiv: boolean;
+  freigabeHinweis: string | null;
   angleichPlan: AngleichPlan | null;
   kannAngleichen: boolean;
   onAngleichen: (plan: AngleichPlan) => void;
@@ -1282,7 +1371,7 @@ function FokusSpieler(props: {
   vormerkFenster: string;
   vorgemerkt: boolean;
   /** KAUF_ZUSAGE: Satz unter den Knöpfen; `eigene`: er hat zugesagt (zurücknehmen), `anderswo`: vergeben, `moeglich`: wann er käme. */
-  zusage: { art: "eigene" | "anderswo" | "moeglich"; satz: string } | null;
+  zusage: { art: "eigene" | "anderswo" | "moeglich" | "bestaetigen"; satz: string } | null;
   /** Andere Teams, die ihn vorgemerkt haben (nur echte Vormerkungen). */
   konkurrenz: Konkurrenz | null;
   vormerkFehler: string | null;
@@ -1360,25 +1449,28 @@ function FokusSpieler(props: {
               )
             ) : null}
           </div>
-        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
+        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeHinweis ? `Passt. ${props.freigabeHinweis}` : props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <KonkurrenzKasten konkurrenz={props.konkurrenz} pr={pronomen(it.gender)} testid="konkurrenz-markt" />
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
           {props.vormerkenMoeglich ? (
             props.vorgemerkt ? (
-              <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den Spieler wieder von der Vormerkliste." data-testid="tm-kauf-vormerken-zurueck">Vormerkung zurücknehmen</button>
+              <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den geplanten Kauf wieder heraus." data-testid="tm-kauf-vormerken-zurueck">Plan zurücknehmen</button>
             ) : vormerkFrageFuer === it.playerId ? (
               <span className="vorst" data-testid="tm-vormerk-preisfrage">
                 <b>Heute kostet {it.name} {betragC(heutePreis)}.</b>
                 <small>Bezahlt wird zum Preis im Fenster, er kann abweichen.</small>
                 <span className="akt">
                   <button type="button" className="knopf klein" onClick={() => setVormerkFrageFuer(null)} data-testid="tm-vormerk-abbrechen">Abbrechen</button>
-                  <button type="button" className="knopf klein haupt" onClick={() => { setVormerkFrageFuer(null); props.onVormerken(); }} data-testid="tm-vormerk-ja">Vormerken</button>
+                  <button type="button" className="knopf klein haupt" onClick={() => { setVormerkFrageFuer(null); props.onVormerken(); }} data-testid="tm-vormerk-ja">Einplanen</button>
                 </span>
               </span>
             ) : (
-              <button type="button" className="knopf haupt" onClick={vormerkKlick} title={`Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen, dann entfällt die Vormerkung. Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
+              <button type="button" className="knopf haupt" onClick={vormerkKlick} title={`Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen, dann entfällt der Plan. Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel einplanen" : "Zur Saisonmitte einplanen"}</button>
             )
+          ) : null}
+          {props.zusage?.art === "bestaetigen" ? (
+            <button type="button" className="knopf haupt" onClick={props.onVerhandeln} data-testid="tm-bestaetigen">Jetzt bestätigen</button>
           ) : null}
           {props.zusage?.art === "eigene" ? (
             <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Löst die Einigung, das reservierte Geld wird wieder frei." data-testid="tm-zusage-zurueck">Zusage zurücknehmen</button>
@@ -1388,7 +1480,7 @@ function FokusSpieler(props: {
           <button type="button" className="knopf" onClick={props.onMerken}>{props.gemerkt ? "★ Gescoutet" : "★ Scouten"}</button>
         </div>
         {props.zusage ? <div className="hin" data-testid="tm-zusage-satz">{props.zusage.satz}</div> : null}
-        {props.vorgemerkt && props.zusage?.art !== "eigene" ? <div className="hin" title={`Noch nicht zugesagt. Der Kauf läuft im Fenster ${props.vormerkFenster}, zum Preis von dann. Bis dahin wird nichts bezahlt; holt ein anderer Klub den Spieler vorher, entfällt die Vormerkung.`} data-testid="tm-kauf-vormerk-hinweis">{props.vormerkFenster === "zum Saisonwechsel" ? "Vorgemerkt für den Saisonwechsel" : "Vorgemerkt für die Saisonmitte"}</div> : null}
+        {props.vorgemerkt && props.zusage?.art !== "eigene" && props.zusage?.art !== "bestaetigen" ? <div className="hin" title={`Noch nicht zugesagt. Der Kauf läuft im Fenster ${props.vormerkFenster}, zum Preis von dann. Bis dahin wird nichts bezahlt; holt ein anderer Klub den Spieler vorher, entfällt der Plan.`} data-testid="tm-kauf-vormerk-hinweis">{props.vormerkFenster === "zum Saisonwechsel" ? "Geplant für den Saisonwechsel" : "Geplant für die Saisonmitte"}</div> : null}
         {props.vormerkFehler ? <div className="hin w">{props.vormerkFehler}</div> : null}
         <WirkungAufKader wirkungen={props.wirkungen} namen={disziplinNamen} />
         <MeinKaderListe

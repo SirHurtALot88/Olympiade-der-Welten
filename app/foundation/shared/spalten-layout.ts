@@ -17,6 +17,8 @@ export type SpaltenDef = {
   flex?: boolean;
   /** Kein Ziehgriff. */
   fest?: boolean;
+  /** Porträt: ab welcher Breite die Zeilen höher werden (Vorgabe: ab über der Standardbreite). */
+  zeilenAb?: number;
 };
 
 export type SpaltenBreiten = Record<string, number>;
@@ -78,12 +80,34 @@ export function mindestBreiteU(defs: SpaltenDef[], breiten: SpaltenBreiten, luec
   return Math.round((defs.reduce((s, d) => s + breiten[d.id], 0) + luecke * (defs.length - 1) + rand) * 100) / 100;
 }
 
-/** Zeilenhöhe-Untergrenze (in u) aus der Porträtbreite; unter der Standardbreite 0 (die Zeilen füllen wie bisher). */
+/**
+ * Passt die Spalten in `platzU`: nimmt der Reihe nach Breite weg, je Stufe höchstens bis `boden`, und nur so viel wie nötig.
+ * Reicht es auch dann nicht, bleibt der Rest und die Tabelle scrollt quer.
+ */
+export function einpassen(
+  defs: SpaltenDef[],
+  breiten: SpaltenBreiten,
+  platzU: number,
+  stufen: ReadonlyArray<{ id: string; boden: number }>,
+  luecke = 0.45,
+  rand = 1.2,
+): SpaltenBreiten {
+  const neu = { ...breiten };
+  for (const { id, boden } of stufen) {
+    const zuViel = mindestBreiteU(defs, neu, luecke, rand) - platzU;
+    if (zuViel <= 0) break;
+    if (!defs.some((d) => d.id === id)) continue;
+    neu[id] = Math.round(Math.max(Math.min(boden, neu[id]), neu[id] - zuViel - 0.01) * 100) / 100;
+  }
+  return neu;
+}
+
+/** Zeilenhöhe-Untergrenze (in u) aus der Porträtbreite; bis `zeilenAb` bzw. zur Standardbreite 0 (die Zeilen füllen wie bisher). */
 export function zeilenMinU(portraitId: string, defs: SpaltenDef[], breiten: SpaltenBreiten): number {
   const d = defs.find((x) => x.id === portraitId);
   if (!d) return 0;
   const w = breiten[portraitId];
-  return w > d.standard ? Math.round((w * 1.15 + 0.3) * 100) / 100 : 0;
+  return w > (d.zeilenAb ?? d.standard) ? Math.round((w * 1.15 + 0.3) * 100) / 100 : 0;
 }
 
 export function useBenutzerName(): string | null {
@@ -113,6 +137,8 @@ export type SpaltenLayout = {
   angepasst: boolean;
   setBreite: (id: string, w: number) => void;
   setzeStandard: (id: string) => void;
+  /** Breite ohne Ziehen wählen (z. B. Bildstufe) und gleich speichern. */
+  waehleBreite: (id: string, w: number) => void;
   zuruecksetzen: () => void;
   /** Aktuell gezogene Spalte (für die Markierung des Griffs). */
   ziehend: string | null;
@@ -151,15 +177,22 @@ export function useSpaltenLayout(liste: string, defs: SpaltenDef[], portraitId =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ziehend]);
 
-  const setzeStandard = useCallback(
-    (id: string) => {
+  const waehleBreite = useCallback(
+    (id: string, w: number) => {
       const d = defs.find((x) => x.id === id);
       if (!d) return;
-      const neu = { ...breiten, [id]: d.standard };
+      const neu = { ...breiten, [id]: begrenzeBreite(d, w) };
       setBreiten(neu);
       schreibe(neu);
     },
     [defs, breiten, schreibe],
+  );
+  const setzeStandard = useCallback(
+    (id: string) => {
+      const d = defs.find((x) => x.id === id);
+      if (d) waehleBreite(id, d.standard);
+    },
+    [defs, waehleBreite],
   );
   const zuruecksetzen = useCallback(() => {
     const neu = standardBreiten(defs);
@@ -179,11 +212,12 @@ export function useSpaltenLayout(liste: string, defs: SpaltenDef[], portraitId =
       angepasst: defs.some((d) => b[d.id] !== d.standard),
       setBreite,
       setzeStandard,
+      waehleBreite,
       zuruecksetzen,
       ziehend,
       setZiehend,
       };
     },
-    [breiten, defs, portraitId, setBreite, setzeStandard, zuruecksetzen, ziehend],
+    [breiten, defs, portraitId, setBreite, setzeStandard, waehleBreite, zuruecksetzen, ziehend],
   );
 }

@@ -5,6 +5,7 @@
 import type { AngebotStatus, AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ratenAngebotText } from "@/lib/finance/abloese-raten";
 import { klauselSaetze } from "@/lib/market/klauseln";
+import { vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 
 export type { AngebotStatus, AngebotVorgangRecord };
 
@@ -57,7 +58,7 @@ function sortiere(liste: AngebotVorgangRecord[]): AngebotVorgangRecord[] {
 export function angebotReserviert(gameState: Pick<GameState, "seasonState" | "season">, teamId: string): number {
   return angeboteDerSaison(gameState)
     .filter((eintrag) => eintrag.kaeuferTeamId === teamId && angebotLebt(eintrag))
-    .reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
+    .reduce((summe, eintrag) => summe + Math.max(0, (eintrag.reserviert ?? 0) - vorabOffen(gameState, "angebot", eintrag.id)), 0);
 }
 
 export const ANGEBOT_STATUS_TEXT: Record<AngebotStatus, string> = {
@@ -87,11 +88,12 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (code === "vertrag_endet") return "Der Vertrag läuft aus, der Spieler ist bald ablösefrei";
   if (code === "keine_antwort") return "Es kam keine Antwort bis zum Spieltagsabschluss";
   if (code === "spieler_nicht_mehr_im_kader") return "Der Spieler ist inzwischen nicht mehr bei diesem Team";
-  if (code === "budget_reicht_nicht") return "Das Budget reicht nicht (abzüglich anderer Vormerkungen)";
+  if (code === "budget_reicht_nicht") return "Das Budget reicht nicht (abzüglich anderer Zusagen und Pläne)";
   if (code === "vorstand_transferbudget_nicht_freigegeben" || code === "vorstand_budget") return "Der Vorstand gibt dafür nicht genug Transferbudget frei";
   if (code === "vorstand_gehalt") return "Der Vorstand gibt dafür nicht genug Gehaltsbudget frei";
   if (code === "insufficient_cash") return "Die Kasse reicht nicht";
   if (code === "ueberboten") return "Ein anderes Team hat für ihn mehr geboten";
+  if (code === "schon_verkauft") return "Der Spieler ist schon fest an einen anderen Klub vergeben";
   if (code === "verletzt") return "Der Spieler ist verletzt";
   if (code === "kader_voll") return "Der Kader ist voll";
   if (code === "kauf_nicht_moeglich") return "Der Kauf ging nicht";

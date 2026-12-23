@@ -27,6 +27,8 @@ import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 export type AngebotWeg = {
   /** Das aktive Team des Managers (der Kaeufer); `null`, wenn keins steuerbar ist. */
   meinTeamId: string | null;
+  /** ABSCHLUSS_BESTAETIGUNG: nach der Einigung „Akzeptieren“ oder „Abbrechen“. */
+  abschluss?: { kontext: import("@/app/foundation/abschluss/AbschlussKarte").AbschlussKontext; onFertig: () => void };
   /** `klauseln` (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot (nur mit Stempel `verhandlungKlauseln`). */
   /** FREIGEBEN (Chris 22.12.): dem eigenen Spieler sagen, dass nicht verlaengert wird, oder das zuruecknehmen. */
   freigabe?: (teamId: string, playerId: string, action: "freigeben" | "zuruecknehmen") => Promise<{ ok: boolean; reason: string | null }>;

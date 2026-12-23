@@ -6,7 +6,9 @@
  *
  * Browser-tauglich: keine Abhängigkeit auf die Dienste, die kaufen.
  */
+import { offeneVorabPlaene } from "@/lib/finance/transfer-geld-vorab";
 import type { ContractShape, GameState, KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
+import { kaderAmWechselAktiv, kaderBewegungenFuer } from "@/lib/market/erwarteter-kader";
 import { mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -27,6 +29,9 @@ export type ZusageVertrag = {
 
 /** Sperrgrund im Kaufweg: ein anderes Team hat sich mit ihm schon geeinigt. */
 export const ZUGESAGT_ANDERSWO_GRUND = "player_zugesagt_anderswo";
+
+/** Anfang der Verlaufs-Kennung einer geplatzten Einigung; danach `<saison>--<team>--<spieler>-<zeit>`. Das Postfach liest sie. */
+export const ZUSAGE_GEPLATZT_KENNUNG = "kaufzusage-geplatzt-";
 
 type Vormerkung = NonNullable<GameState["seasonState"]["kaufVormerkungen"]>[number];
 
@@ -124,6 +129,15 @@ export function zusagenReserviert(gameState: GameState, teamId: string, ohnePlay
     summe.gehalt += zusage.jahresGehaelter[0] ?? zusage.gehalt;
     summe.kader += 1;
   }
+  // TRANSFER_GELD_SOFORT: ein bezahlter, noch nicht gebuchter Wechsel haelt beim Kaeufer Restabloese, Handgeld, Gehalt und Kaderplatz fest.
+  for (const plan of offeneVorabPlaene(gameState)) {
+    const gebunden = plan.vorab!.gebunden;
+    if (!gebunden || plan.kaeuferTeamId !== teamId || plan.playerId === ohnePlayerId) continue;
+    summe.abloese += gebunden.abloese;
+    summe.kasse += gebunden.abloese + gebunden.handgeld;
+    summe.gehalt += gebunden.gehalt;
+    summe.kader += gebunden.kader;
+  }
   return { kasse: r2(summe.kasse), abloese: r2(summe.abloese), gehalt: r2(summe.gehalt), kader: summe.kader };
 }
 
@@ -132,6 +146,14 @@ export function zusagenReserviert(gameState: GameState, teamId: string, ohnePlay
  * Fenster zuerst). `fuerFenster`: die neue Einigung läuft selbst erst im Fenster, dann zählen die Verkäufe auch ohne andere Zusagen.
  */
 export function kaderMitZusagen(gameState: GameState, teamId: string, kader: number, ohnePlayerId: string, fuerFenster: boolean): number {
+  // KADER_AM_WECHSEL (22.12.): laeuft die Einigung erst im Fenster, zaehlt alles Zugesagte (auch angenommene Angebote, Auslandsverkaeufe, Vorvertraege).
+  // Blosse Kauf-Vormerkungen ohne Einigung halten weiter keinen Platz frei.
+  if (fuerFenster && kaderAmWechselAktiv(gameState)) {
+    const bewegungen = kaderBewegungenFuer(gameState, teamId);
+    const nurVorgemerkt = new Set((gameState.seasonState.kaufVormerkungen ?? []).filter((v) => v.teamId === teamId && !v.zusage).map((v) => v.playerId));
+    const zugaenge = new Set(bewegungen.zugaenge.filter((id) => id !== ohnePlayerId && !nurVorgemerkt.has(id)));
+    return Math.max(0, kader + zugaenge.size - new Set(bewegungen.abgaenge).size);
+  }
   const zugesagt = zusagenReserviert(gameState, teamId, ohnePlayerId).kader;
   if (zugesagt === 0 && !fuerFenster) return kader;
   const verkaeufe = (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && !v.vermittler).length;

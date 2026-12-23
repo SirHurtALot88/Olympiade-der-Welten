@@ -2259,7 +2259,7 @@ function FoundationTeamsDetailPanel({
                                   >
                                     <span className="nl-teams-playername">{row.playerName}</span>
                                   </button>
-                                  {isSellMarked ? <span className="pill pill-warning">Verkauf vorgemerkt</span> : null}
+                                  {isSellMarked ? <span className="pill pill-warning">Verkauf gemerkt</span> : null}
                                 </div>
                               );
                             case "status":
@@ -2537,7 +2537,7 @@ function FoundationTeamsDetailPanel({
                                         })
                                       }
                                     >
-                                      {isSellMarked ? "Verkauf gemerkt" : "Verkauf vormerken"}
+                                      {isSellMarked ? "Verkauf gemerkt" : "Verkauf merken"}
                                     </button>
                                   ) : null}
                                   <span className="nl-teams-action-danger-group">

@@ -16,7 +16,13 @@ import { betragC } from "./tm-format";
  */
 type Antwort = Partial<VormerkUebersicht> & { success?: boolean; error?: string };
 
-const ART_TEXT: Record<VormerkZeile["art"], string> = { kauf: "Kauf", verkauf: "Verkauf", verlaengerung: "Verlängerung", angebot: "Angebot" };
+const ART_TEXT: Record<VormerkZeile["art"], string> = { kauf: "Kauf", verkauf: "Verkauf", verlaengerung: "Verlängerung", angebot: "Kauf" };
+
+const GRUPPEN: Array<{ id: VormerkZeile["gruppe"]; titel: string }> = [
+  { id: "zugesagt", titel: "Fest zugesagt" },
+  { id: "offen", titel: "Noch offen" },
+  { id: "ohne_kaeufer", titel: "Noch kein Käufer" },
+];
 
 export default function VormerkListe(props: {
   saveId: string;
@@ -37,7 +43,7 @@ export default function VormerkListe(props: {
         schreibKontext({ saveId: props.saveId, teamId: props.teamId, source: "sqlite", ...body }, { teamId: props.teamId, controlMode: props.controlMode, roomContext: props.roomContext }),
       );
       setDaten(antwort);
-      props.onAnzahl?.(antwort.zeilen?.length ?? 0);
+      props.onAnzahl?.(antwort.zeilen?.filter((z) => z.gruppe === "zugesagt").length ?? 0);
     },
     [props],
   );
@@ -82,33 +88,46 @@ export default function VormerkListe(props: {
 
   const zeilen = daten?.zeilen ?? [];
   const reserviert = daten?.reserviert ?? 0;
+  const festVerkauft = daten?.festVerkauft ?? 0;
+  const festGekauft = daten?.festGekauft ?? 0;
+  const offenReserviert = Math.max(0, reserviert - festGekauft);
+  const minusText = (wert: number) => (wert > 0 ? `−${betragC(wert).replace("−", "")}` : betragC(0));
   return (
     <div className="vml" data-testid="tm-vormerkliste">
-      <section className="pan" aria-label="Vorgemerkt">
+      <section className="pan" aria-label="Zugesagt">
         <div className="pk">
-          <h2>Vorgemerkt</h2>
+          <h2>Zugesagt</h2>
           <span className="sp" />
           <span className="gk">{zeilen.length} {zeilen.length === 1 ? "Vorgang" : "Vorgänge"}</span>
         </div>
         <div className="vml-kopf">
           <div title="Aktuelle Kasse des Teams"><span>Kasse</span><b className="t">{betragC(daten?.kasse ?? null)}</b></div>
-          <div title="Preise vorgemerkter Käufe und Angebote an andere Teams zählen schon jetzt gegen das Budget. Gebucht wird erst bei der Ausführung im Fenster."><span>Reserviert für Käufe und Angebote</span><b className="t">{reserviert > 0 ? `−${betragC(reserviert).replace("−", "")}` : betragC(0)}</b></div>
-          <div title="Kasse minus Reservierung"><span>Frei</span><b className={`t${(daten?.frei ?? 0) < 0 ? " minus" : ""}`}>{betragC(daten?.frei ?? null)}</b></div>
+          <div title="Erlös der fest zugesagten Verkäufe, gerechnet wie am Verhandlungstisch."><span>Fest verkauft</span><b className="t">{festVerkauft > 0 ? `+${betragC(festVerkauft)}` : betragC(0)}</b></div>
+          <div title="Zugesagte Käufe: Ablöse und Handgeld. Gebucht wird erst bei der Ausführung im Fenster."><span>Fest gekauft</span><b className="t">{minusText(festGekauft)}</b></div>
+          {offenReserviert > 0.004 ? (
+            <div title="Offene Angebote und geplante Käufe halten dieses Geld schon fest."><span>Für Offenes reserviert</span><b className="t">{minusText(offenReserviert)}</b></div>
+          ) : null}
+          <div title="Kasse plus fest verkauft, minus Reserviertes"><span>Frei</span><b className={`t${(daten?.frei ?? 0) < 0 ? " minus" : ""}`}>{betragC(daten?.frei ?? null)}</b></div>
         </div>
+        {daten?.kaderHinweis ? <div className="hin w" data-testid="tm-vormerk-kader-warnung"><b>{daten.kaderHinweis}</b></div> : null}
         {zeilen.length === 0 ? (
           <div className="hin" data-testid="tm-vormerkliste-leer" title="Kauf, Verkauf und Verlängerung gehen jederzeit: ist gerade kein Fenster offen, läuft es im nächsten Fenster (Saisonmitte, Saisonwechsel), ohne Abschlag. Wer schon verhandelt hat, kommt genau zu den vereinbarten Konditionen.">
-            Nichts vorgemerkt.
+            Nichts zugesagt.
           </div>
         ) : (
+          GRUPPEN.filter((gruppe) => zeilen.some((z) => z.gruppe === gruppe.id)).map((gruppe) => (
+          <div key={gruppe.id} data-testid={`tm-vormerkgruppe-${gruppe.id}`}>
+          <h3 className="vml-gruppe">{gruppe.titel}</h3>
           <ul className="vml-liste">
-            {zeilen.map((z) => (
+            {zeilen.filter((z) => z.gruppe === gruppe.id).map((z) => (
               <li key={z.id} data-testid="tm-vormerkzeile" data-art={z.art}>
-                <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{z.aufloesung ? "Auflösung" : z.zugesagt ? "Zugesagt" : ART_TEXT[z.art]}</span>
+                <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{z.aufloesung ? "Auflösung" : ART_TEXT[z.art]}</span>
                 <OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} />
                 <b className="vml-name">{z.spielerName}</b>
-                <span className="vml-wann">{z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>
+                <span className="vml-klub">{z.klub ?? ""}</span>
+                <span className="vml-wann">{z.bestaetigen ? "wartet auf Bestätigung" : z.gruppe === "ohne_kaeufer" ? "erst mit Käufer" : z.gruppe === "offen" && z.art === "verkauf" ? "noch nicht zugesagt" : z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>
                 <span className="vml-detail t">{z.detail ?? ""}</span>
-                <span className="vml-betrag t">{z.reserviert != null ? `reserviert ${betragC(z.reserviert)}` : ""}</span>
+                <span className="vml-betrag t">{z.betrag == null ? "" : z.betrag >= 0 ? `+${betragC(z.betrag)}` : minusText(-z.betrag)}</span>
                 <span className="sp" />
                 {z.angebotStatus === "gegenforderung" ? (
                   <>
@@ -119,7 +138,7 @@ export default function VormerkListe(props: {
                       Ablehnen
                     </button>
                   </>
-                ) : (
+                ) : z.ohneStorno ? null : (
                   <button type="button" className="knopf klein" disabled={!props.darfVerwalten || busy === z.id} onClick={() => void storno(z)} data-testid="tm-vormerk-storno">
                     {z.art === "angebot" ? "Zurücknehmen" : "Stornieren"}
                   </button>
@@ -127,6 +146,8 @@ export default function VormerkListe(props: {
               </li>
             ))}
           </ul>
+          </div>
+          ))
         )}
         {daten?.regelAktiv === false ? <div className="hin w">Die Vormerk-Regel ist in diesem Spielstand aus.</div> : null}
       </section>

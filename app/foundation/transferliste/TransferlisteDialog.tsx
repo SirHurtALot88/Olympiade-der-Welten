@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { pronomen } from "@/lib/text/pronomen";
+import { useEffect, useRef, useState } from "react";
 
+import { BcMoralGesicht } from "@/components/foundation/broadcast/BcMoralGesicht";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { preisText, transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import { abloeseFuer } from "@/lib/market/abloese-modell";
+import type { ListenVorschau } from "@/lib/market/listen-reaktion";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { gueltigerWunschpreis } from "@/lib/market/transferliste";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -29,6 +32,43 @@ export function wunschpreisAusEingabe(text: string): number | null | undefined {
 
 const alsEingabe = (wert: number) => (Math.round(wert * 10) / 10).toLocaleString("de-DE", { maximumFractionDigits: 1, useGrouping: false });
 
+/** `gesicht`: Moralwert, dessen Gesichtsausdruck und Farbe die Reaktion zeigt (ohne Zahl). */
+const REAKTION: Record<ListenVorschau["art"], { gesicht: number; wort: string; vorher: string; nachher: string }> = {
+  gekraenkt: { gesicht: 15, wort: "gekränkt", vorher: "wäre gekränkt", nachher: "ist gekränkt" },
+  erfreut: { gesicht: 85, wort: "erfreut", vorher: "würde sich freuen", nachher: "freut sich" },
+  gelassen: { gesicht: 50, wort: "gelassen", vorher: "nimmt es gelassen", nachher: "nimmt es gelassen" },
+};
+
+/** „So nimmt er es auf“: vor dem Klick die Vorschau, danach der Stand. */
+function ListenReaktionKasten({ vorschau, name, gender, gelistet }: { vorschau: ListenVorschau; name: string; gender?: string | null; gelistet: boolean }) {
+  const r = REAKTION[vorschau.art];
+  const punkte = `${vorschau.punkte > 0 ? "+" : "−"}${Math.abs(vorschau.punkte).toLocaleString("de-DE", { maximumFractionDigits: 1 })}`;
+  const folge =
+    vorschau.art === "gekraenkt"
+      ? `Das sitzt auch noch einige Spieltage, wenn du ${pronomen(gender).ihn} wieder herunternimmst.`
+      : vorschau.art === "erfreut"
+        ? "Die Freude verfliegt, wenn länger nichts passiert."
+        : "";
+  return (
+    <div className={`tl-reaktion is-${vorschau.art}`} data-testid="transferliste-reaktion" data-art={vorschau.art}>
+      <BcMoralGesicht wert={r.gesicht} mitZahl={false} groesse={42} titel={r.wort} />
+      <div>
+        <b>
+          {name} {gelistet ? r.nachher : r.vorher}
+        </b>
+        <span>
+          {vorschau.warum.charAt(0).toUpperCase() + vorschau.warum.slice(1)} · Stimmung {punkte}. {folge}
+        </span>
+        {vorschau.unruhe > 0 ? (
+          <span className="tl-unruhe">
+            {vorschau.gelistet} von {vorschau.kader} {gelistet ? "stehen" : "stünden dann"} auf der Liste: die Kabine wird unruhig.
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 /**
  * DAS FENSTER ZUR TRANSFERLISTE (22.12., Chris: auf die Liste mit oder ohne Wunschpreis), von Profil, Kurzprofil und Teamansicht.
  * Anhaltspunkte sind Marktwert und die uebliche Abloese (mit der die KI-Klubs rechnen, wenn kein Preis genannt ist).
@@ -37,17 +77,33 @@ export function TransferlisteDialog({
   gameState,
   playerId,
   onSchreiben,
+  ladeVorschau,
   onClose,
 }: {
   gameState: GameState;
   playerId: string;
   onSchreiben: (playerId: string, aktion: TransferlisteAktion, wunschpreis: number | null) => Promise<{ ok: boolean; reason: string | null }>;
+  /** Wie nimmt der Spieler es auf? (Vom Server; `null` = in diesem Spielstand keine Reaktion.) */
+  ladeVorschau?: (playerId: string) => Promise<ListenVorschau | null>;
   onClose: () => void;
 }) {
   const stand = transferlisteStandFuer(gameState, playerId);
   const [eingabe, setEingabe] = useState(() => (stand?.wunschpreis != null ? alsEingabe(stand.wunschpreis) : ""));
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [vorschau, setVorschau] = useState<ListenVorschau | null>(null);
+
+  // Nur einmal je Fenster (das Fenster hat je Spieler einen eigenen `key`).
+  const lader = useRef(ladeVorschau);
+  useEffect(() => {
+    let weg = false;
+    void lader.current?.(playerId).then((v) => {
+      if (!weg) setVorschau(v);
+    });
+    return () => {
+      weg = true;
+    };
+  }, [playerId]);
 
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
@@ -86,7 +142,7 @@ export function TransferlisteDialog({
   }
 
   const vorschlaege: Array<{ name: string; wert: number | null }> = [
-    ...(ueblich != null ? [{ name: "Üblich", wert: ueblich }] : []),
+    ...(ueblich != null ? [{ name: "Verkaufswert", wert: ueblich }] : []),
     ...(marktwert > 0 ? [{ name: "Marktwert", wert: marktwert }, { name: "+25 %", wert: marktwert * 1.25 }] : []),
     { name: "Preis offen", wert: null },
   ];
@@ -114,7 +170,7 @@ export function TransferlisteDialog({
             <dd className="bc-t">{marktwert > 0 ? preisText(marktwert) : "—"}</dd>
           </div>
           <div title="Die Ablöse, mit der die KI-Klubs ohne Wunschpreis rechnen (Vertrag, Stärke, Nachfrage).">
-            <dt>Übliche Ablöse</dt>
+            <dt>Verkaufswert heute</dt>
             <dd className="bc-t">{abloese?.abloesefrei ? "ablösefrei" : ueblich != null ? preisText(ueblich) : "—"}</dd>
           </div>
         </dl>
@@ -151,6 +207,7 @@ export function TransferlisteDialog({
                 : "Die Klubs rechnen mit deinem Preis."}{" "}
           KI-Klubs bieten in den Transferfenstern.{auslandBietet ? " Auslandsklubs melden sich bis zur Saisonmitte." : ""} Über jedes Angebot entscheidest du selbst.
         </p>
+        {vorschau ? <ListenReaktionKasten vorschau={vorschau} gender={spieler.gender} name={spieler.name} gelistet={stand.gelistet} /> : null}
         {fehler ? <p className="tl-fehler">{fehler}</p> : null}
         <footer>
           {stand.gelistet ? (

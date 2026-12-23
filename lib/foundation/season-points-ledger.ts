@@ -1,3 +1,4 @@
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type {
   DisciplineCategory,
   DisciplineResultRecord,
@@ -347,6 +348,10 @@ export function buildSeasonPointsLedger(
   gameState: GameState,
   seasonId: string = gameState.season.id,
 ): SeasonPointsLedger {
+  return gemerkt(`punktetabelle:${seasonId}`, gameState, () => rechneSeasonPointsLedger(gameState, seasonId));
+}
+
+function rechneSeasonPointsLedger(gameState: GameState, seasonId: string): SeasonPointsLedger {
   const { seasonMatchdayResults, matchdayResultById, seasonResultIds } = buildSeasonResultLookup(gameState, seasonId);
   const disciplineCategoryById = new Map(
     gameState.disciplines.map((discipline) => [discipline.id, discipline.category] as const),

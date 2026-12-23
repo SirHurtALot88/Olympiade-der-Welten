@@ -285,6 +285,21 @@ export type RatenBelegung = {
   offenGesamt: number;
 };
 
+/**
+ * Wer in einem Plan Kaeufer und Verkaeufer ist. Die Rueckzahlung eines geplatzten Wechsels (TRANSFER_GELD_SOFORT, `vorab.gegenbuchung`) zaehlt nicht als
+ * neuer Kauf und Verkauf, sondern nimmt die urspruengliche Zahlung mit Minuszeichen zurueck.
+ */
+function planRollen(plan: AbloeseRatenPlan): { kaeufer: string; verkaeufer: string; vorzeichen: 1 | -1 } {
+  return plan.vorab?.gegenbuchung
+    ? { kaeufer: plan.verkaeuferTeamId, verkaeufer: plan.kaeuferTeamId, vorzeichen: -1 }
+    : { kaeufer: plan.kaeuferTeamId, verkaeufer: plan.verkaeuferTeamId, vorzeichen: 1 };
+}
+
+/** Was beim VERKAEUFER von einer Zahlung ankommt: bei der Einigung geht die Vermittlergebuehr gleich ab (der Kaeufer zahlt voll). */
+export function verkaeuferBetrag(plan: AbloeseRatenPlan, rate: AbloeseRate): number {
+  return r2(rate.betrag - (plan.vorab?.gebuehr ?? 0));
+}
+
 /** Die Belegung des Transferbudgets durch Raten eines Teams. Alte Saisons mit ungebuchten Raten zaehlen als faellig in der laufenden. */
 export function ratenBelegung(gameState: Pick<GameState, "season" | "seasonState">, teamId: string): RatenBelegung {
   const jetzt = abloeseSaisonNr(gameState.season.id);
@@ -292,10 +307,12 @@ export function ratenBelegung(gameState: Pick<GameState, "season" | "seasonState
   let gebuchtDieseSaison = 0;
   let offenGesamt = 0;
   const spaeter = new Map<number, number>();
-  for (const plan of ratenPlaeneFuer(gameState, teamId)) {
+  for (const plan of gameState.seasonState?.abloeseRatenPlaene ?? []) {
+    const rollen = planRollen(plan);
+    if (rollen.kaeufer !== teamId) continue;
     for (const rate of plan.raten) {
       if (rate.gebucht) {
-        if (abloeseSaisonNr(rate.gebucht.seasonId) === jetzt) gebuchtDieseSaison += rate.betrag;
+        if (abloeseSaisonNr(rate.gebucht.seasonId) === jetzt) gebuchtDieseSaison += rollen.vorzeichen * rate.betrag;
         continue;
       }
       offenGesamt += rate.betrag;
@@ -342,8 +359,10 @@ export function offeneRatenBisSaisonende(
 export function ratenErloeseDerSaison(gameState: Pick<GameState, "season" | "seasonState">, teamId: string): number {
   const jetzt = abloeseSaisonNr(gameState.season.id);
   let summe = 0;
-  for (const plan of ratenPlaeneFuer(gameState, teamId, "verkaeufer")) {
-    for (const rate of plan.raten) if (rate.gebucht && abloeseSaisonNr(rate.gebucht.seasonId) === jetzt) summe += rate.betrag;
+  for (const plan of gameState.seasonState?.abloeseRatenPlaene ?? []) {
+    const rollen = planRollen(plan);
+    if (rollen.verkaeufer !== teamId) continue;
+    for (const rate of plan.raten) if (rate.gebucht && abloeseSaisonNr(rate.gebucht.seasonId) === jetzt) summe += rollen.vorzeichen * verkaeuferBetrag(plan, rate);
   }
   return r2(summe);
 }
@@ -355,8 +374,9 @@ export function ratenGebuchtInSaison(gameState: Pick<GameState, "seasonState">, 
   for (const plan of gameState.seasonState?.abloeseRatenPlaene ?? []) {
     for (const rate of plan.raten) {
       if (!rate.gebucht || rate.gebucht.seasonId !== seasonId) continue;
-      if (plan.kaeuferTeamId === teamId) ausgabe += rate.betrag;
-      if (plan.verkaeuferTeamId === teamId) erloes += rate.betrag;
+      const rollen = planRollen(plan);
+      if (rollen.kaeufer === teamId) ausgabe += rollen.vorzeichen * rate.betrag;
+      if (rollen.verkaeufer === teamId) erloes += rollen.vorzeichen * verkaeuferBetrag(plan, rate);
     }
   }
   return { ausgabe: r2(ausgabe), erloes: r2(erloes) };

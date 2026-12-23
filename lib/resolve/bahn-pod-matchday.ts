@@ -14,7 +14,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
-import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
+import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
 import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import {
   runBahnPodFixtures,
@@ -172,7 +172,7 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
 
   return {
     rohdatenByPodId,
-    playerPpsByPlayerId: tagesanker ? verteilePpNachTagesanker(playerPpsByPlayerId) : playerPpsByPlayerId,
+    playerPpsByPlayerId: tagesanker ? verteilePpNachTagesanker(playerPpsByPlayerId, { verteilung: ppTagesverteilungFuer(input.gameState, input.matchdayId) }) : playerPpsByPlayerId,
     ...(tagesanker ? { playerPpsVorAnkerByPlayerId: ppVorTagesanker(playerPpsByPlayerId) } : {}),
     warnings,
     playerCount: k,

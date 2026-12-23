@@ -16,7 +16,9 @@
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { abloeseFuer, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
+import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG } from "@/lib/market/verkaufs-chance";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
+import { abloeseFuer, restSaisonenMitBruchteil, inGeldnot } from "@/lib/market/abloese-modell";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
@@ -52,6 +54,8 @@ export type VermittlerAngebot = {
   preisMax: number;
   /** Restlaufzeit in Saisons (aufgerundet, 1 bis 5), die den Faktor bestimmt. */
   restSaisons: number;
+  /** VERKAUFSWEGE: was der Vermittler erwartet ("etwa"); das Angebot streut darum. */
+  schaetzung?: number;
   /** NORMALPREIS: die Faktoren gelten auf den Verkaufswert statt auf den Marktwert. */
   basis?: "verkaufswert";
 };
@@ -103,14 +107,20 @@ export function vermittlerAngebotFuer(gameState: GameState, activePlayerId: stri
   if (mw == null || !Number.isFinite(mw) || mw <= 0) return null;
   const restSaisons = rest1bis5(gameState, eintrag);
   if (spieler && normalPreisAktivFuer(gameState)) {
-    const normal = abloeseFuer(gameState, spieler, eintrag, { ohneStempel: true })?.richtpreis;
+    // Wer den Vermittler fragt, bietet selbst an: kein Abschlag fuer „überzählig“ (ausser Geldnot), auch bei der KI schon vor dem Auftrag.
+    const anbieter = verkaufsWegeAktivFuer(gameState) && !inGeldnot(gameState, eintrag.teamId) ? { abgabedruck: 0 } : {};
+    const normal = abloeseFuer(gameState, spieler, eintrag, { ohneStempel: true, ...anbieter })?.richtpreis;
     if (normal != null && normal > 0) {
+      const wege = verkaufsWegeAktivFuer(gameState);
+      const min = wege ? VERMITTLER_VW_MIN : VERMITTLER_VERKAUFSWERT_MIN;
+      const max = wege ? VERMITTLER_VW_MAX : VERMITTLER_VERKAUFSWERT_MAX;
       return {
         mwFix: rundeC(mw),
-        faktorMin: VERMITTLER_VERKAUFSWERT_MIN,
-        faktorMax: VERMITTLER_VERKAUFSWERT_MAX,
-        preisMin: rundeC(normal * VERMITTLER_VERKAUFSWERT_MIN),
-        preisMax: rundeC(normal * VERMITTLER_VERKAUFSWERT_MAX),
+        faktorMin: min,
+        faktorMax: max,
+        preisMin: rundeC(normal * min),
+        preisMax: rundeC(normal * max),
+        ...(wege ? { schaetzung: rundeC(normal * VERMITTLER_VW_SCHAETZUNG) } : {}),
         restSaisons,
         basis: "verkaufswert",
       };
@@ -132,7 +142,8 @@ export function vermittlerAngebotFuer(gameState: GameState, activePlayerId: stri
 }
 
 export function vermittlerAuftraegeFuer(gameState: GameState, teamId: string): VerkaufVormerkung[] {
-  return (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.vermittler);
+  // Verkaufte Spieler zaehlen nicht mehr gegen die Grenze.
+  return (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.vermittler && gameState.rosters.some((r) => r.id === v.activePlayerId));
 }
 
 /**

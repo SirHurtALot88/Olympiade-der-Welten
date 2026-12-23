@@ -1,5 +1,7 @@
 "use client";
 
+import { AbschlussKarteLaden } from "@/app/foundation/abschluss/AbschlussKarte";
+import { angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
 import { jahresplan } from "@/lib/contracts/vertragswert";
 import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
 import { pronomen } from "@/lib/text/pronomen";
@@ -41,7 +43,7 @@ const ANLEGEN_GRUND: Record<string, string> = {
   vertrag_endet: "Der Vertrag läuft aus, der Spieler wird ablösefrei. Warte aufs Fenster.",
   schon_offen_fuer_spieler: "Du hast für den Spieler schon ein Angebot laufen.",
   zu_viele_offene: "Höchstens drei Angebote gleichzeitig.",
-  budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Vormerkungen und anderer Angebote).",
+  budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Zusagen, Pläne und anderer Angebote).",
   vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
   unverkaeuflich: UNVERKAEUFLICH_TEXT,
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis zum Fenster der nächsten Saison.",
@@ -293,12 +295,21 @@ export function AngebotMachen({
       const antwort = await weg.antworte(laufend.id, art);
       setMeldung(
         antwort.ok
-          ? { ok: true, text: art === "gegen_annehmen" ? "Einverstanden. Der Wechsel läuft im nächsten Transferfenster, das Geld ist reserviert." : "Angebot abgelehnt." }
+          ? { ok: true, text: art === "gegen_annehmen" ? "Einverstanden. Der Wechsel läuft im nächsten Transferfenster." : "Angebot abgelehnt." }
           : { ok: false, text: ANLEGEN_GRUND[antwort.reason ?? ""] ?? vormerkGrundText(antwort.reason) },
       );
     } finally {
       setBusy(false);
     }
+  }
+
+  // ABSCHLUSS_BESTAETIGUNG: Klub und Spieler sind einig, jetzt noch „Akzeptieren“ oder „Abbrechen“.
+  if (weg.abschluss && weg.meinTeamId && laufend && angebotBestaetigungFehlt(gameState, laufend).includes(weg.meinTeamId)) {
+    return (
+      <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot">
+        <AbschlussKarteLaden kontext={weg.abschluss.kontext} art="angebot" id={laufend.id} onFertig={() => weg.abschluss?.onFertig()} />
+      </div>
+    );
   }
 
   const liegtAnTeam = laufend?.status === "offen";
@@ -388,7 +399,7 @@ export function AngebotMachen({
       {laufend && !verhandlung ? (
         <div data-testid="spielerprofil-angebot-laufend">
           Dein Angebot: <b>{(laufend.status === "gegenforderung" ? gegenText(laufend, ohneC) : null) ?? gebotText(laufend, ohneC)}</b>, {ANGEBOT_STATUS_TEXT[laufend.status]}
-          {laufend.status === "gegenforderung" ? ". Antworte unter „Vorgemerkt“ im Transfermarkt oder im Postfach." : "."}
+          {laufend.status === "gegenforderung" ? ". Antworte unter „Zugesagt“ im Transfermarkt oder im Postfach." : "."}
           {!vorstandGehaltOk ? <span className="is-minus"> {VORSTAND_SCHEITERT_TEXT}</span> : null}
         </div>
       ) : (

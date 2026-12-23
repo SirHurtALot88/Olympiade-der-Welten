@@ -60,6 +60,8 @@ import { isTeamMatchdayLineupOperationallyReady } from "@/lib/foundation/matchda
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { getSeasonDisciplineScheduleEntry, withNormalizedSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
+import { playoffRundeOffen } from "@/lib/season/playoff-lage";
+import { playoffSicht } from "@/lib/season/playoff-spielstand";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { DEFAULT_ACTIVE_OWNER_ID, canLocalUserManageTeam } from "@/lib/foundation/team-control-settings";
 import { canFoundationLocalUserManageTeam } from "@/lib/foundation/foundation-admin-dev-flags";
@@ -555,7 +557,9 @@ function getSharedLineupContextBase(gameState: GameState, params: LegacyLineupKe
   return sharedBase;
 }
 
-function buildContextFromGameState(gameState: GameState, params: LegacyLineupKeyParams): LegacyLineupContextLoadResult {
+function buildContextFromGameState(rohStand: GameState, params: LegacyLineupKeyParams): LegacyLineupContextLoadResult {
+  // Auf-/Abstiegs-Playoff: sein Spieltag steht nur in einer Kopie (nie speichern).
+  const gameState = playoffSicht(rohStand, params.matchdayId);
   const sharedBase = getSharedLineupContextBase(gameState, params);
   const normalizedGameState = sharedBase?.normalizedGameState ?? withNormalizedSeasonDisciplineSchedule(gameState, params.saveId);
   const season = sharedBase?.season ?? null;
@@ -1440,7 +1444,7 @@ export function saveLocalLegacyFormCardPlan(
     effectiveSaveId,
     input.seasonId,
   );
-  const scheduleEntry = (gameState.seasonState.disciplineSchedule ?? []).find(
+  const scheduleEntry = (playoffSicht(gameState, input.matchdayId).seasonState.disciplineSchedule ?? []).find(
     (entry) => entry.seasonId === input.seasonId && entry.matchdayId === input.matchdayId,
   );
   if (!scheduleEntry) {
@@ -1585,7 +1589,7 @@ export function saveLocalLegacyLineupDraft(
 ): LegacyLineupSaveResult {
   const { persistence: resolvedPersistence, save } = resolveLocalSave(params.saveId, persistence);
   const effectiveParams = { ...params, saveId: save.saveId };
-  if (save.gameState.matchdayState.matchdayId !== effectiveParams.matchdayId) {
+  if (save.gameState.matchdayState.matchdayId !== effectiveParams.matchdayId && !playoffRundeOffen(save.gameState, effectiveParams.matchdayId)) {
     return {
       ok: false,
       errors: ["lineup_matchday_is_not_active"],
@@ -1666,7 +1670,7 @@ export function saveLocalLegacyLineupDraft(
     updatedAt: now,
   };
 
-  if (!isTeamMatchdayLineupOperationallyReady(gameStateWithFormCards, effectiveParams.teamId, nextDraft)) {
+  if (!isTeamMatchdayLineupOperationallyReady(playoffSicht(gameStateWithFormCards, effectiveParams.matchdayId), effectiveParams.teamId, nextDraft)) {
     return {
       ok: false,
       errors: ["lineup_not_operationally_ready"],

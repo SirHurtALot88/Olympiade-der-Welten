@@ -103,7 +103,7 @@ export const SEITEN_INFO = {
         titel: "Die Sperre des Vorstands",
         absaetze: [
           "Die Sperre ist hart und gilt für jeden Kauf, jeden Vertrag und jedes Gebäude, für Mensch und KI gleich.",
-          "Der Vorstand nimmt nichts weg: Das Geld bleibt auf dem Konto, nur ein Teil davon ist ausgebbar. Über dem Budget gibt es keine neuen Verträge und keine Erhöhung, aber auch keinen Zwangsverkauf.",
+          "Der Vorstand nimmt nichts weg: Das Geld bleibt auf dem Konto, nur ein Teil davon ist ausgebbar. Über dem Budget gibt es keine neuen Käufe mit Ablöse, aber auch keinen Zwangsverkauf. Eigene Spieler verlängern und Vertragslose holen geht in neuen Spielen immer.",
           "In Saison 1 gibt der Vorstand beide Budgets voll frei. Sein Urteil kommt nach der ersten Saison.",
         ],
       },

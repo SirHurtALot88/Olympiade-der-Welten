@@ -37,7 +37,10 @@ import { ligageldWertungsRaenge, ligageldWertungsZahl, LIGAGELD_WERTUNG_GEWICHTE
 import { plaetzeAusTabelle } from "./schatten-wertung";
 import { mitLohnKlassen } from "./schatten-lohn";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
+import { kaderAmWechselFuer } from "@/lib/resolve/kader-am-wechsel";
+import type { PersistenceService } from "@/lib/persistence/types";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { auslandsGeldgeberFuer, verbucheKlubDarlehen } from "./klub-darlehen";
 import { sichereAuslandsKader } from "./schatten-kader-sicherung";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
@@ -325,8 +328,24 @@ export function mitAuslandsKaderSicherung(gameState: GameState, welt: SchattenWe
     saisonKredit: saisonKreditAktivFuer(gameState),
     // Zur Saisonmitte deckt der Kredit die laufende Saison, sonst (Jahresabschluss, Start) die kommende.
     deckt: fenster === "mitte" ? saison : saison + 1,
+    // Zur Gruendung der Welt (Start) verleiht niemand: das Geld gehoert dort noch dem Draft.
+    geldgeber: fenster === "start" ? null : auslandsGeldgeberFuer(gameState, welt),
   }).welt;
 }
+
+/**
+ * KADER_AM_WECHSEL (22.12.): nach dem Fenster zum Saisonwechsel noch einmal sichern. Erst dort gehen die vorgemerkten Abgaenge, und der Jahresabschluss
+ * lief schon davor. Ohne den Stempel passiert nichts.
+ */
+export function fuehreAuslandsKaderSicherungAus(input: { saveId: string; persistence: PersistenceService }): void {
+  const save = input.persistence.getSaveById(input.saveId);
+  const welt = save?.gameState.schattenWelt;
+  if (!save || !welt || kaderAmWechselFuer(save.gameState) !== "neu") return;
+  const gameState = save.gameState;
+  const gesichert = mitLohnKlassen(gameState, () => mitAuslandsKaderSicherung(gameState, welt, "wechsel", parseSeasonNumber(gameState.season.id)));
+  if (gesichert !== welt) input.persistence.saveSingleplayerState(input.saveId, { ...gameState, schattenWelt: gesichert }, { status: save.status });
+}
+
 
 /** SAISON_KREDIT: was je Klub in der kommenden Saison ueber den festen Einnahmen an Gehalt, Verwaltung und Raten anfaellt (dieses Geld wird nicht verbaut). */
 function auslandsSaisonLuecken(gameState: GameState, welt: SchattenWeltDaten): Map<string, number> {
@@ -457,7 +476,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     const tabelle = auslandsGmAktivFuer(gameState) ? gmTabelle(welt, saison, (id) => mwVon.get(id) ?? 0) : undefined;
     if (tabelle) fertig = { ...fertig, teams: wechsleAuslandsGms(fertig.teams, tabelle, saison, `auslands-gm:${resolveGmAssignmentSeedSalt(gameState)}`) };
   }
-  return { ...gameState, schattenWelt: fertig };
+  return verbucheKlubDarlehen({ ...gameState, schattenWelt: fertig });
 }
 
 /** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */

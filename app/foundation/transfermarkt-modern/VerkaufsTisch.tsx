@@ -11,7 +11,8 @@ import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMark
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
-import { kaderWarnung, naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
+import { kaderVerkaufsWarnung } from "@/lib/market/erwarteter-kader";
+import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 
 import LeistungsSpalte from "./LeistungsSpalte";
 import VertragAufloesenDialog from "./VertragAufloesenDialog";
@@ -125,7 +126,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
       <div className="schleier" role="dialog" aria-modal="true" aria-label="Verkaufsfenster" data-testid="tm-verkaufs-tisch">
         <div className="dlg kurz">
           <div className="dk">
-            <em>{preview?.aufloesung ? (vormerkModus ? "Auflösung vormerken" : "Auflösung") : vormerkModus && !mitVermittler ? "Verkauf vormerken" : "Verkauf"}</em>
+            <em>{preview?.aufloesung ? (vormerkModus ? "Auflösung zusagen" : "Auflösung") : vormerkModus && !mitVermittler ? "Verkauf zusagen" : "Verkauf"}</em>
             <h2>{subject.playerName}</h2>
             <span className="sp" />
             {mitVermittler ? null : (
@@ -165,12 +166,15 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                       vermittler={vermittler ? {
                         regelAktiv: Boolean(vermittler.regelAktiv),
                         angebot: vermittler.angebot ?? null,
+                        wege: vermittler.wege ?? null,
                         auftrag: vermittlerAuftrag,
                         anzahl: (vermittler.auftraege ?? []).length,
                         max: vermittler.max ?? 3,
                         busy: vermittlung.busy,
                         beauftragen: vermittlung.beauftragen,
                         zurueck: vermittlung.zurueck,
+                        mitZusage: vermittler.mitZusage,
+                        antworte: vermittlung.antworte,
                       } : null}
                       verletzt={istVerletzt(gameState, subject.playerId, teamId)}
                       darfVerwalten={!props.readOnly}
@@ -209,14 +213,14 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 ) : null}
                 {vormerkModus && (!mitVermittler || vorgemerkt || preview?.aufloesung) ? (
                   <div className="hin a" data-testid="tm-verkauf-vormerk-hinweis">
-                    <b>{vorgemerkt ? `Vorgemerkt: ${preview?.aufloesung ? "Auflösung" : "Verkauf"} ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
+                    <b>{vorgemerkt ? `Zugesagt: ${preview?.aufloesung ? "Auflösung" : "Verkauf"} ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
                     {preview?.aufloesung
                       ? `${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Kein Käufer: ${vormerkFenster} wird der Vertrag aufgelöst, ohne Erlös, mit Abfindung.`
                       : `${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Er geht ${vormerkFenster} zum Wert, den er DANN hat, ohne Abschlag.`}
                     Bis dahin lässt sich das zurücknehmen.
                   </div>
                 ) : null}
-                {kaderWarnung(preview?.rosterBefore, pflichtKaderFuer(gameState)) ? <div className="hin w" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnung(preview?.rosterBefore, pflichtKaderFuer(gameState))}</b></div> : null}
+                {kaderVerkaufsWarnung(gameState, teamId, subject.playerId, preview?.rosterBefore, pflichtKaderFuer(gameState)) ? <div className="hin w" data-testid="tm-verkauf-kader-warnung"><b>{kaderVerkaufsWarnung(gameState, teamId, subject.playerId, preview?.rosterBefore, pflichtKaderFuer(gameState))}</b></div> : null}
                 {sperrText && preview ? <div className="hin w" data-testid="tm-verkauf-sperre">{sperrText}</div> : null}
                 <div className="dfuss">
                   <button type="button" className="knopf" onClick={props.onSchliessen} disabled={beschaeftigt}>Abbrechen</button>
@@ -236,7 +240,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                       }
                       data-testid={vorgemerkt ? "tm-vormerken-zurueck" : "tm-vormerken"}
                     >
-                      {vorgemerkt ? "Vormerkung zurücknehmen" : `${vormerkFenster[0].toUpperCase()}${vormerkFenster.slice(1)} vormerken`}
+                      {vorgemerkt ? "Zusage zurücknehmen" : `${vormerkFenster[0].toUpperCase()}${vormerkFenster.slice(1)} zusagen`}
                     </button>
                   ) : nurAufloesung || (mitVermittler && !(preview?.aufloesung && !aufloesung)) ? null : (
                     <button type="button" className={`knopf haupt ${kannVerkaufen ? "" : "zu"}`} disabled={!kannVerkaufen} onClick={() => void props.onVerkaufen()} data-testid="tm-verkaufen">

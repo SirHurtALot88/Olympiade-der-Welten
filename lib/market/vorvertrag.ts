@@ -3,9 +3,11 @@
  * mit dem Spieler (kein Klub-Gespraech, keine Abloese). Der Spieler entscheidet zwischen den Angeboten und seinem eigenen Klub und wechselt beim
  * Saisonwechsel direkt (`vorvertrag-vollzug.ts`); er ist dazwischen nie vereinslos.
  *
- * Die Antwort des Spielers kommt aus der BESTEHENDEN Verhandlung (`previewLocalTransfermarktBuy`: Wechselwille und Verdikt); angeboten werden kann nur, was
+ * Die Antwort des Spielers kommt aus der BESTEHENDEN Verhandlung (`kaufAntwortDesSpielers` aus der Kaufvorschau: Wechselwille und Verdikt); angeboten werden kann nur, was
  * er annehmen wuerde. Mehrere Angebote und der eigene Klub werden ueber Punkte verglichen (`vorvertragPunkte`), der eigene Klub gewinnt bei Gleichstand.
  */
+import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
+import { abschlussAktiv, menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { GameLogEntry, GameState, Player, RosterEntry, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { bewerteVertraegeFuerKi, applyContractRenewalAction, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
@@ -15,9 +17,10 @@ import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufsch
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
+import { kaderAmWechselAktiv, kaderBewegungenFuer, passtInKader } from "@/lib/market/erwarteter-kader";
 import { kaufReserviertGesamt, kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
-import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { kaufAntwortDesSpielers } from "@/lib/market/transfermarkt-local-service";
 import {
   VORVERTRAG,
   mitVorvertraegen,
@@ -68,7 +71,7 @@ function runde(wert: number): number {
 
 function vorschau(gameState: GameState, saveId: string, teamId: string, playerId: string, eingabe: { gehalt?: number; laufzeit?: number; aufschlag?: number }) {
   try {
-    return previewLocalTransfermarktBuy({
+    return kaufAntwortDesSpielers({
       saveId,
       seasonId: gameState.season.id,
       teamId,
@@ -153,7 +156,7 @@ export function legeVorvertragAn(
   if (!team) return { ok: false, grund: "team_unbekannt" };
   const eintrag = gameState.rosters.find((r) => r.playerId === input.playerId);
   const player = gameState.players.find((p) => p.id === input.playerId);
-  if (!eintrag || !player || !vorvertragAnsprechbar(gameState, eintrag)) return { ok: false, grund: "nicht_ansprechbar" };
+  if (!eintrag || !player || !vorvertragAnsprechbar(gameState, eintrag) || spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: "nicht_ansprechbar" };
   if (eintrag.teamId === input.zielTeamId) return { ok: false, grund: "eigenes_team" };
   const laufzeit = Math.round(input.laufzeit);
   if (!Number.isFinite(input.gehalt) || input.gehalt <= 0 || laufzeit < 1 || laufzeit > 5) return { ok: false, grund: "eingabe_ungueltig" };
@@ -168,8 +171,18 @@ export function legeVorvertragAn(
   if (meine.some((v) => v.playerId === input.playerId)) return { ok: false, grund: "schon_angeboten" };
   if (meine.filter((v) => v.status === "offen").length >= VORVERTRAG.maxOffenJeTeam) return { ok: false, grund: "zu_viele_offene" };
   // Kaderplatz in der kommenden Saison: eigene auslaufende Vertraege zaehlen nicht mit, Zusagen und offene Angebote schon.
-  const bleibt = basis.rosters.filter((r) => r.teamId === input.zielTeamId && r.contractLength > 1).length;
-  if (bleibt + meine.length + 1 > getTeamPlayerMax(team)) return { ok: false, grund: "kader_voll" };
+  if (kaderAmWechselAktiv(basis)) {
+    // KADER_AM_WECHSEL (22.12.): zugesagte Abgaenge machen den Platz frei, zugesagte Zugaenge belegen ihn; darueber die Entwicklungsplaetze.
+    const bewegung = kaderBewegungenFuer(basis, input.zielTeamId);
+    const gehen = new Set(bewegung.abgaenge);
+    const amWechseltag = new Set(basis.rosters.filter((r) => r.teamId === input.zielTeamId && r.contractLength > 1 && !gehen.has(r.playerId)).map((r) => r.playerId));
+    for (const id of bewegung.zugaenge) amWechseltag.add(id);
+    for (const v of meine) amWechseltag.add(v.playerId);
+    if (!passtInKader(basis, input.zielTeamId, input.playerId, [...amWechseltag])) return { ok: false, grund: "kader_voll" };
+  } else {
+    const bleibt = basis.rosters.filter((r) => r.teamId === input.zielTeamId && r.contractLength > 1).length;
+    if (bleibt + meine.length + 1 > getTeamPlayerMax(team)) return { ok: false, grund: "kader_voll" };
+  }
   const gehalt = runde(input.gehalt);
   if (!vorstandGibtGehaltFrei(basis, input.zielTeamId, gehalt)) return { ok: false, grund: "vorstand_gehalt" };
   const aufschlag = aktivHandgeld ? aufschlagBetrag(input.handgeldAufschlag) : 0;
@@ -258,7 +271,9 @@ export function entscheideVorvertraege(gameState: GameState): GameState {
       message: `${spieler} einigt sich mit ${ziel} und wechselt zum Saisonende ablösefrei (${v.gehalt.toFixed(1)} C je Saison).`,
       createdAt: new Date().toISOString(),
     });
-    return { ...v, status: "zugesagt" as const, entschiedenSpieltag: spieltag };
+    // ABSCHLUSS_BESTAETIGUNG: ein Mensch drueckt noch „Akzeptieren“, bevor der Vorvertrag fest ist.
+    const bestaetigen = !v.ausland && abschlussAktiv(gameState) && menschEntscheidet(gameState, v.zielTeamId);
+    return { ...v, status: "zugesagt" as const, entschiedenSpieltag: spieltag, ...(bestaetigen ? { bestaetigungOffen: true } : {}) };
   });
   const neu = mitVorvertraegen(gameState, liste);
   return { ...neu, logs: [...neu.logs, ...zeilen] };

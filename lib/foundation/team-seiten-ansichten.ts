@@ -195,7 +195,8 @@ export function transferZeilen(gameState: GameState, teamId: string, seasonId?: 
       name: t.playerName ?? gameState.players.find((p) => p.id === t.playerId)?.name ?? t.playerId,
       vonAn: { teamId: gegenueber, text: teamName(gegenueber) },
       abloese: t.fee,
-      netto: t.netCashImpact ?? (t.buyoutCost != null ? t.fee - t.buyoutCost : null),
+      // TRANSFER_GELD_SOFORT: was schon bei der Einigung geflossen ist, gehoert zum Erloes dieses Verkaufs.
+      netto: t.netCashImpact != null ? t.netCashImpact + (t.transferType === "sell" ? (t.vorabBezahlt ?? 0) : 0) : t.buyoutCost != null ? t.fee - t.buyoutCost : null,
       gehalt: t.salary,
       laufzeit: t.remainingContractLength,
       vertragBis: transferVertragsEndSaison(t, gameState.season?.matchdayIds?.length),

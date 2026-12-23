@@ -19,6 +19,7 @@ import type { ScoutPlanAnsicht } from "@/lib/scouting/scout-plan-ansicht";
 import ProfilAnsicht from "./ProfilAnsicht";
 import MappeAnsicht from "./MappeAnsicht";
 import "./scout-plan.css";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type ScoutPlanProps = {
   gameState: GameState;
@@ -58,9 +59,9 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
   const eigene = useMemo(() => (stand?.auftraege ?? []).filter((a) => a.quelle === "mensch"), [stand]);
   const profile: ProfilStand[] = eigene.length > 0 ? eigene.map(vonAuftrag) : [NEUES_PROFIL];
 
-  const [reiter, setReiter] = useState<"profil" | "mappe">("profil");
-  const [aktiv, setAktiv] = useState(0);
-  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  const [reiter, setReiter] = useSeitenStand<"profil" | "mappe">("scoutPlan:reiter", "profil");
+  const [aktiv, setAktiv] = useSeitenStand("scoutPlan:aktiv", 0);
+  const [gewaehlt, setGewaehlt] = useSeitenStand<string | null>("scoutPlan:gewaehlt", null);
   const [ansicht, setAnsicht] = useState<ScoutPlanAnsicht | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);

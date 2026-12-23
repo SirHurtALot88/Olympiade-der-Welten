@@ -55,6 +55,7 @@ import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
 import { gebuchteQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 import { gebuchteTageVon } from "@/lib/training/zuwachs-quellen-spieler";
+import { baueWachstumsRechnung, type WachstumsRechnung } from "@/lib/training/wachstums-rechnung";
 import { leiteTrainingsVorliebenAb, vorliebeArt, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import {
   ORGANIC_GAP_ACCEL_CAP,
@@ -169,6 +170,8 @@ export type TrainingZeile = {
   quellen: ZuwachsQuellen | null;
   /** Dasselbe für die schon gebuchten Spieltage der Saison (gebucht plus Prognose, 21.12.). */
   quellenGebucht: ZuwachsQuellen | null;
+  /** Wachstumsformel: (Training + Leistung + Grundentwicklung) x Alter x Lerntempo x Potenzial fuer den Hover; `null` ohne Formel. */
+  rechnung: WachstumsRechnung | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
   transparenz: SpieltagsTransparenz | null;
   wunsch: PlayerTrainingMode | null;
@@ -296,6 +299,10 @@ export function baueTrainingZeilen(input: {
         : null,
       quellen: saison?.quellen ?? null,
       quellenGebucht: saison && player ? gebuchteQuellen(gebuchteTageVon(gameState, player), saison.referenzQuellen) : null,
+      rechnung:
+        saison && player
+          ? baueWachstumsRechnung({ gameState, player, prognose: saison.rechnung, zuwachsSaison: Number(saison.nettoSumme.toFixed(2)) + nettoSeitSaisonstart(gameState, player) })
+          : null,
       transparenz: mitAnzeigeZahlen(
         player && bestimmt && !verletzt
           ? (berechneSpieltagsZuwachs({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })?.transparenz ?? null)
@@ -634,7 +641,8 @@ export function potenzialKurz(t: SpieltagsTransparenz | null): string | null {
 }
 
 /** Eine Zeile Regel für die Tabelle im Hover (Chris, 21.12.: kurz, tabellarisch). */
-export function potenzialRegelKurz(): string {
+export function potenzialRegelKurz(t?: SpieltagsTransparenz | null): string {
+  if (t?.formel) return "Bremse: je näher am Potenzial, desto weniger Zuwachs kommt an. Ab 8 Stärke Luft keine Bremse.";
   return "Beschleuniger, nie Bremse: viel Abstand zum Potenzial und ein hohes Potenzial lassen den Zuwachs schneller laufen.";
 }
 
@@ -646,14 +654,17 @@ export function potenzialTabelle(t: SpieltagsTransparenz | null | undefined, sta
     ["Stärke", zahlDe(b.aktuell ?? staerke ?? 0, 1)],
     ["Potenzial", zahlDe(b.potenzial, 1)],
     ["Abstand", zahlDe(b.luecke, 1)],
-    ["Faktor Abstand", `×${zahlDe(b.gapAccel)}`],
+    ...(t?.formel
+      ? ([["Potenzialbremse", `×${zahlDe(b.faktor)}`]] as Array<[string, string]>)
+      : ([["Faktor Abstand", `×${zahlDe(b.gapAccel)}`],
     ["Faktor Höhe", `×${zahlDe(b.poSteep)}`],
-    ["Gesamt", `×${zahlDe(b.faktor)}`],
+    ["Gesamt", `×${zahlDe(b.faktor)}`]] as Array<[string, string]>)),
   ];
 }
 
 export function potenzialTipp(t: SpieltagsTransparenz | null): string {
   const b = t?.beschleuniger;
+  if (t?.formel) return potenzialRegelKurz(t);
   const regel = `Potenzial wirkt nur als Beschleuniger, nie als Bremse: Je größer der Abstand zwischen Stärke und Potenzial und je höher das Potenzial, desto größer der Faktor (Abstand höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}). Je näher ein Spieler am Potenzial ist, desto kleiner der Faktor, bis × 1,00.`;
   if (!b || b.potenzial == null) return `${regel} Für diesen Spieler liegt kein Potenzial vor, es gilt × 1,00.`;
   return `${regel} Hier: Stärke ${zahlDe(b.aktuell ?? 0, 1)}, Potenzial ${zahlDe(b.potenzial, 1)}, Abstand ${zahlDe(b.luecke, 1)} ⇒ × ${zahlDe(b.gapAccel)} (Abstand) × ${zahlDe(b.poSteep)} (Höhe) = × ${zahlDe(b.faktor)}.`;

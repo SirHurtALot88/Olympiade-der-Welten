@@ -98,7 +98,12 @@ export type WachstumsZiel = {
  * Anteil und Tempo einer Saison. `schnitt` und `grund` sind ECHTE Schnitte (Datenbank-Skala). In gestreckten Spielen ist `skala` der Streckungsfaktor der Netto-Budgets und
  * `aufSpielSkala` die Abbildung echter Schnitt -> gespeicherter Schnitt; ohne Streckung fehlen beide Wirkungen (1 und Identitaet).
  */
-export function wachstumsZiel(input: { schnitt: number; alter: number; grund: number; talent?: string | null; potenzial?: number | null; quote: number; skala: number; aufSpielSkala?: (echt: number) => number; haerte?: HaerteWirkung }): WachstumsZiel {
+export function wachstumsZiel(input: { schnitt: number; alter: number; grund: number; talent?: string | null; potenzial?: number | null; quote: number; skala: number; aufSpielSkala?: (echt: number) => number; haerte?: HaerteWirkung; nurTempo?: number }): WachstumsZiel {
+  const zu = input.aufSpielSkala ?? ((x: number) => x);
+  const netto = (bis: number) => (12 * (zu(bis) - zu(input.schnitt))) / input.skala;
+  const platz = Math.max(0, netto(WACHSTUMS_KURVE.absolut));
+  // Wachstumsformel (22.12.): Alter und Potenzial bremsen schon die Menge selbst; die Kurve haelt nur das Saisontempo und die absolute Grenze.
+  if (input.nurTempo != null) return { anteil: 1, tempo: netto(input.schnitt + input.nurTempo), platz };
   const { spanne, form, hoechstens, rest, bisAlter } = WACHSTUMS_KURVE.anteil;
   const ziel = Math.min(WACHSTUMS_KURVE.absolut, zielSchnitt(input.grund, input.talent, input.potenzial, input.quote) + (input.haerte?.zielPlus ?? 0));
   const abstand = ziel - input.schnitt;
@@ -108,9 +113,7 @@ export function wachstumsZiel(input: { schnitt: number; alter: number; grund: nu
   const nachHoehe = Math.max(mindestens, Math.min(1, ziel / vollAb));
   // Nahe an der Zielhoehe wird auch das Tempo klein, sonst traegt viel Zuwachs (Potenzial 99) glatt darueber hinaus.
   const schnittJeSaison = Math.min(jeSaison * nachAlter * nachHoehe * talentVon(input.talent)[1], Math.max(nahMindestens, jeAbstand * Math.max(0, abstand)));
-  const zu = input.aufSpielSkala ?? ((x: number) => x);
-  const netto = (bis: number) => (12 * (zu(bis) - zu(input.schnitt))) / input.skala;
-  return { anteil, tempo: netto(input.schnitt + schnittJeSaison * (input.haerte?.tempoFaktor ?? 1)), platz: Math.max(0, netto(WACHSTUMS_KURVE.absolut)) };
+  return { anteil, tempo: netto(input.schnitt + schnittJeSaison * (input.haerte?.tempoFaktor ?? 1)), platz };
 }
 
 /** Tagesfaktor aus dem bisherigen Netto der Saison. */

@@ -23,6 +23,7 @@ import {
   APRON_RATE_ZONE_2,
 } from "@/lib/season/apron-service";
 import { ledgerText } from "@/lib/finance/kontoauszug-texte";
+import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
@@ -56,6 +57,7 @@ import "./finanzen-modern.css";
 
 export type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type FinanzenModernProps = {
   gameState: GameState;
@@ -272,8 +274,8 @@ function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel
       label: "Einnahmen bisher",
       gross: delta(m.einnahmenBisher),
       klein: "diese Saison",
-      titel: "Alle Zuflüsse dieser Saison laut Kontoauszug.",
-      tipp: `Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`,
+      titel: "Alle Zuflüsse dieser Saison laut Kontoauszug, ohne Kredite.",
+      tipp: `Alle Zuflüsse dieser Saison laut Kontoauszug, ohne Kredite (geliehenes Geld ist keine Einnahme): ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`,
       testId: "fin-kachel-einnahmen",
     },
     {
@@ -319,9 +321,9 @@ function Uebersicht({ m, gew, setGew, sponsorOhneRang }: { m: FinanzSeiteModell;
         <div
           className="fin-hinweis"
           data-testid="fin-frei-vormerk"
-          data-bc-tip={`Kasse ${C(m.kasse)} minus ${C(m.vormerk.reserviert)} für vorgemerkte Käufe. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget.`}
+          data-bc-tip={`Kasse ${C(m.kasse)} minus ${C(m.vormerk.reserviert)} für zugesagte und geplante Käufe. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget.`}
         >
-          <b>Frei nach Vormerkung</b>
+          <b>Frei nach Zusagen</b>
           <span className="bc-t">{C(m.vormerk.frei ?? 0, 1)}</span>
         </div>
       ) : null}
@@ -416,7 +418,7 @@ const ART_TEXT: Record<string, string> = {
   sponsor_ereignis: "Sponsor-Ereignis",
   ereignis: "Ereignis-Brief",
   handgeld: "Handgeld",
-  abloese_rate: "Ablöse-Rate",
+  abloese_rate: "Ablöse (Einigung, Raten)",
   weiterverkauf_anteil: "Weiterverkaufsanteil",
   einsatz_bonus: "Einsatz-Bonus",
   einsatz_praemie: "Einsatzprämie",
@@ -590,7 +592,7 @@ function BudgetsAnsicht({
   const loFehlt = Math.max(0, loSchwelle - lo.verkaufserloese);
   const verkaufText = s.erloesFrei >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${erloesPz} % ins Transferbudget, Gehalt voll zurück`;
   return (
-    <div className="fin-gr" style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }} data-testid="fin-budgets">
+    <div className="fin-gr is-budgets" style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }} data-testid="fin-budgets">
       <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gut)" } as CSSProperties}>
         <div className="fin-kopf">
           Transfer- und Investitionsbudget<small>Ablösen · Gebäude</small>
@@ -598,8 +600,11 @@ function BudgetsAnsicht({
         <div className="fin-in">
           <div className="fin-zl">
             <span className="fin-riesig bc-t">
-              {zahl(s.investition.frei)}
-              <small>C frei von {zahl(s.investition.gesamt)}</small>
+              {zahl(transferFreiAufteilung(s.investition).abloese)}
+              <small>
+                C {transferFreiAufteilung(s.investition).nurBau > 0 ? "frei für Ablösen" : "frei"} von {zahl(s.investition.gesamt)}
+                {transferFreiAufteilung(s.investition).nurBau > 0 ? <span data-testid="fin-nur-bau"> · +{zahl(transferFreiAufteilung(s.investition).nurBau)} nur für Bauten</span> : null}
+              </small>
             </span>
           </div>
           <Topf teile={[[s.investition.ausgegeben, "aus"], [s.investition.frei, "frei"], [s.investition.gesperrt, "gesp"]]} gesamt={tGes} />
@@ -615,7 +620,7 @@ function BudgetsAnsicht({
             </span>
             <span>
               <i className="gesp" />
-              gesperrt {zahl(s.investition.gesperrt)}
+              nicht freigegeben {zahl(s.investition.gesperrt)}
             </span>
           </div>
           <div className="fin-herl">
@@ -676,6 +681,16 @@ function BudgetsAnsicht({
               />
             ) : null}
             <Zeile l="= Transferbudget" w={C(s.investition.gesamt)} sum />
+            {/* Die große Zahl oben ist „frei“: ohne diese zwei Zeilen endet die Rechnung nicht bei ihr (Spieltest 22.12.). */}
+            {s.investition.ausgegeben > 0.004 ? (
+              <>
+                <Zeile l="− schon ausgegeben" w={`${MINUS}${zahl(s.investition.ausgegeben)} C`} />
+                {s.investition.gesamt - s.investition.ausgegeben - s.investition.frei > 0.05 ? (
+                  <Zeile l="− gebunden" w={`${MINUS}${zahl(s.investition.gesamt - s.investition.ausgegeben - s.investition.frei)} C`} />
+                ) : null}
+                <Zeile l="= noch frei" w={C(s.investition.frei)} sum />
+              </>
+            ) : null}
           </div>
         </div>
       </div>
@@ -722,15 +737,22 @@ function BudgetsAnsicht({
             {h.tvErwartung != null ? (
               <>
                 <Zeile l={<>Erwartete TV-Gelder<small>Planwert der Liga</small></>} w={C(h.tvErwartung)} />
-                <Zeile l={<>Erwarteter Sponsor<small>Planwert aus dem Vertrag</small></>} w={C(h.sponsorErwartung - h.tvErwartung)} />
+                <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung - h.tvErwartung)} />
               </>
             ) : h.festeEinnahmen == null ? (
-              <Zeile l={<>Erwarteter Sponsor<small>Planwert aus dem Vertrag</small></>} w={C(h.sponsorErwartung)} />
+              <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung)} />
             ) : null}
             {h.festeEinnahmen != null ? (
-              <Zeile l={<>Feste Einnahmen<small>{h.draftGeldFaktor ? `TV-Gelder und Sponsor × ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : "TV-Gelder und Sponsor"}</small></>} w={C(h.festeEinnahmen)} />
+              <Zeile
+                l={<>{h.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{h.draftGeldFaktor ? `× ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : "TV-Gelder und Sponsor"}</small></>}
+                w={C(h.festeEinnahmen)}
+              />
             ) : null}
-            <Zeile l={<>Gehalt bei Soll-Kader<small>{h.festeEinnahmen != null ? "hebt die Basis höchstens um 10 %" : "Zielgehalt des Teams"}</small></>} w={C(h.zielgehalt)} />
+            {/* Die Zeilen müssen aufgehen: das tragbare Gehalt ist ein Höchstwert, keine Summe aus Einnahmen und Soll-Kader. */}
+            <Zeile
+              l={<span data-testid="fin-gehalt-aufschlag">+ Aufschlag für den Soll-Kader<small>er kostet {zahl(h.zielgehalt)} C{h.festeEinnahmen != null ? ", höchstens 10 % mehr" : ""}</small></span>}
+              w={<Delta wert={h.tragbaresGehalt - (h.festeEinnahmen ?? h.sponsorErwartung)} nk={1} suffix="C" schwelle={0.05} />}
+            />
             <Zeile l="= tragbares Gehalt" w={C(h.tragbaresGehalt)} sum />
             {ga.aufFesteEinnahmen ? (
               <Zeile
@@ -758,7 +780,7 @@ function BudgetsAnsicht({
             {ga.rest < 0 ? (
               <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
             ) : null}
-            {ga.rest > 0 ? <Zeile l={<>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
+            {ga.rest > 0 ? <Zeile l={s.gehalt.draftBoden ? <>+ Erstes Jahr nach dem Draft<small>mindestens deine Draft-Gehälter und der Spielraum der Kasse</small></> : <>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />
             {gg.kaderZuschlag > 0.004 ? (
               <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />
@@ -1431,9 +1453,9 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
           </span>
         </div>
         {m.vormerk.gehaltZugang > 0 || m.vormerk.gehaltAbgang > 0 ? (
-          <div className="fin-rek" data-testid="fin-gehalt-vormerk" data-bc-tip="Gehälter, wenn alle Vormerkungen gelaufen sind: Zugänge dazu (geschätzt, die Forderung heute), Abgänge weg.">
+          <div className="fin-rek" data-testid="fin-gehalt-vormerk" data-bc-tip="Gehälter, wenn alle Zusagen und Pläne gelaufen sind: Zugänge dazu (geschätzt, die Forderung heute), Abgänge weg.">
             <span>
-              <b>{C(m.gehaltSaisonNachVormerk)} nach den Vormerkungen</b>
+              <b>{C(m.gehaltSaisonNachVormerk)} nach den Zusagen</b>
               <small>
                 {m.vormerk.gehaltZugang > 0 ? `+${zahl(m.vormerk.gehaltZugang)} Zugänge` : ""}
                 {m.vormerk.gehaltZugang > 0 && m.vormerk.gehaltAbgang > 0 ? " · " : ""}
@@ -1502,11 +1524,11 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
       {m.vormerk.kaeufe.length + m.vormerk.verkaeufe.length > 0 ? (
         <div className="fin-ab2" data-testid="fin-vormerk">
           <div className="fin-gk">
-            <span>Vorgemerkt</span>
+            <span>Zugesagt</span>
             <em>{(m.vormerk.kaeufe[0]?.fensterText ?? m.vormerk.verkaeufe[0]?.fensterText ?? "im nächsten Fenster")}, gebucht erst dann</em>
           </div>
           {m.vormerk.kaeufe.map((k) => (
-            <div className="fin-rek" key={`k-${k.playerId}`} data-bc-tip={k.zugesagt ? `Zugesagt: kommt ${k.fensterText} zu den vereinbarten Konditionen. Ablöse und Handgeld sind reserviert.` : `Kauf vorgemerkt, wird ${k.fensterText} zum Preis von dann ausgeführt${k.vonKi ? " (vom KI-Manager vorgemerkt)" : ""}. Reserviert ist der Preis von heute.`}>
+            <div className="fin-rek" key={`k-${k.playerId}`} data-bc-tip={k.wartet ? `Einig, Bestätigung offen: im Postfach „Akzeptieren“ oder „Abbrechen“. Das Geld ist bis dahin reserviert.` : k.zugesagt ? `Zugesagt: kommt ${k.fensterText} zu den vereinbarten Konditionen. Ablöse und Handgeld sind reserviert.` : `Kauf geplant, wird ${k.fensterText} zum Preis von dann ausgeführt${k.vonKi ? " (vom KI-Manager vorgemerkt)" : ""}. Reserviert ist der Preis von heute.`}>
               <span>
                 <b>Kauf: {k.name}</b>
               </span>
@@ -1517,10 +1539,10 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
             <div
               className="fin-rek"
               key={`v-${v.activePlayerId}`}
-              data-bc-tip={v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : v.aufloesung ? `Auflösung vorgemerkt, der Vertrag endet ${v.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
+              data-bc-tip={v.lage === "zugesagt" ? `Angebot angenommen, läuft ${v.fensterText}.` : v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : v.aufloesung ? `Auflösung zugesagt, der Vertrag endet ${v.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
             >
               <span>
-                <b>{v.vermittler ? "Vermittler" : v.aufloesung ? "Auflösung" : "Verkauf"}: {v.name}</b>
+                <b>{v.lage === "sucht" ? "Vermittler sucht" : v.lage === "angebot" ? "Angebot" : v.aufloesung ? "Auflösung" : "Verkauf"}: {v.name}</b>
               </span>
               <strong className="bc-t">
                 {v.erloesSchaetzung != null ? <Delta wert={v.erloesSchaetzung} suffix="C" schwelle={0.05} /> : v.vermittler ? `${zahl(v.vermittler.preisMin)}–${zahl(v.vermittler.preisMax)}` : "–"}
@@ -1698,7 +1720,7 @@ export default function FinanzenModern({
   startAnsicht = "uebersicht",
   startKontext = "lage",
 }: FinanzenModernProps) {
-  const [ansicht, setAnsicht] = useState<Ansicht>(startAnsicht);
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("finanzen:ansicht", startAnsicht);
   const [kontext, setKontext] = useState<KontextReiter>(startKontext);
   const [gewStation, setGewStation] = useState<number | null>(null);
   const [gewZeile, setGewZeile] = useState<string | null>(null);
@@ -1787,7 +1809,7 @@ export default function FinanzenModern({
               eyebrow="Vorstand"
               titel="Budgets"
               symbol={<BcIcon name="krone" />}
-              wert={zahl(s.investition.frei, 1)}
+              wert={zahl(transferFreiAufteilung(s.investition).abloese, 1)}
               wertNote="C frei"
             />
             <BcReiter
