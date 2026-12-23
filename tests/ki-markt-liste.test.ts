@@ -117,6 +117,18 @@ describe("kiMarktListeAbschluss und Annahme", () => {
     expect(kiMarktListeAbschluss(nachher)).toBe(nachher);
   });
 
+  it("ein Fehlkauf bleibt auf der Liste, auch neben den neuen Gruenden", () => {
+    const { basis } = welt();
+    const gs = neuesSpiel(basis);
+    const platz = gs.rosters.find((r) => steuertKiTeam(gs, r.teamId))!;
+    const mit = {
+      ...gs,
+      seasonState: { ...gs.seasonState, kiFehlkaufBuch: { seasonId: gs.season.id, liste: [{ teamId: platz.teamId, playerId: platz.playerId, spieltag: 6, grund: "bank", kaeuferTeamId: null, preis: null }] } },
+    } as unknown as GameState;
+    const eintraege = alleTransferlisten(kiMarktListeAbschluss(mit)).filter((e) => e.playerId === platz.playerId);
+    expect(eintraege.map((e) => e.grund)).toEqual(["fehlkauf"]);
+  });
+
   it("ohne Stempel aendert sich nichts", () => {
     const { basis } = welt();
     const alt = stempleAuslandDirektkaufNeuesSpiel(stempleTransferlisteRegel(stempleVerhandlungRegel(basis)));

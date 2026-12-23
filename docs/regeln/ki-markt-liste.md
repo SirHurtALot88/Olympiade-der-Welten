@@ -23,6 +23,7 @@ Heimische KI-Klubs und Auslandsklubs schreiben an jedem Spieltagsabschluss ihre 
 | Hoch im Kurs | oberstes Zehntel der Leistung, nur bei handelsfreudigem Manager oder auslaufendem Vertrag | 1,10 |
 | Letztes Vertragsjahr | höchstens eine Saison Rest, nicht unter den besten 6 | offen |
 | Ersatz | Wunschspieler in Verhandlung, Kader voll | offen |
+| Fehlkauf | als Fehlkauf abgegeben (`ki-fehlkauf.md`), bleibt bis zum Wechsel stehen, zählt nicht gegen die Obergrenze | offen |
 
 - Keine Grenze und keine Quote, nur eine weiche Bremse: jeder weitere freiwillig angebotene Spieler braucht mehr Dringlichkeit (Überzählige ausgenommen).
 - Der Manager-Charakter bestimmt die Verkaufslust (`GM_VERKAUFSLUST`, `ki-markt-annahme.ts`). Auslandsklubs sind neutral, bis sie eigene Manager haben.
@@ -55,7 +56,3 @@ Nur neue Spiele (`seasonState.kiMarktListe`, Abfrage `kiMarktListeAktivFuer`). R
 ## Zählen ohne Saisonlauf
 
 `OLY_APP_SQLITE_PATH=<Kopie> OLY_VERHANDLUNG=neu npx tsx scripts/probe-ki-markt-liste.ts <alt|neu>` rechnet einen Spieltagsabschluss auf einer Kopie und druckt Einträge je Liga und Grund, Angebote, Wechsel und Preis zu Marktwert. Die Kopie wird dabei verändert.
-
-## Offen
-
-- Der Grund „Fehlkauf“ kommt dazu, sobald die Fehlkauf-Erkennung (PR #3036) auf main ist.

@@ -35,6 +35,8 @@ export const KI_LISTE = {
   /** Weiche Bremse: der erste Spieler braucht diese Dringlichkeit, jeder weitere `schritt` mehr. */
   schwelle: 0.35,
   schritt: 0.08,
+  /** Ein Fehlkauf ist dringend, aber kein Notfall: zum Vermittler erst, wenn nach einigen Spieltagen niemand kommt. */
+  fehlkaufDrang: 0.7,
 } as const;
 
 /**
@@ -49,6 +51,7 @@ const PREIS: Record<TransferlisteGrund, number | null> = {
   geld: LISTE_VW_MIN,
   "hoch-im-kurs": LISTE_VW_MAX_GEFRAGT,
   ersatz: null,
+  fehlkauf: null,
 };
 
 export type ListenSpieler = {
@@ -202,7 +205,11 @@ function unsereWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string, P
         gehaltsRang: gehaltsRang.get(r.playerId) ?? 0,
       })),
     };
-    return listenWuensche(klub).map((w) => ({ ...w, teamId: team.teamId }));
+    // KI_FEHLKAUF (lib/ai/ki-fehlkauf.ts): wer in dieser Saison als Fehlkauf abgegeben wird, bleibt bis zum Wechsel auf der Liste.
+    const buch = gameState.seasonState.kiFehlkaufBuch;
+    const fehlkauf = new Set(buch && buch.seasonId === gameState.season.id ? buch.liste.filter((e) => e.teamId === team.teamId).map((e) => e.playerId) : []);
+    const fehlkaeufe: ListenWunsch[] = klub.spieler.filter((s) => fehlkauf.has(s.playerId)).map((s) => ({ activePlayerId: s.activePlayerId, playerId: s.playerId, grund: "fehlkauf", drang: KI_LISTE.fehlkaufDrang, preisAnteil: PREIS.fehlkauf }));
+    return [...fehlkaeufe, ...listenWuensche(klub).filter((w) => !fehlkauf.has(w.playerId))].map((w) => ({ ...w, teamId: team.teamId }));
   });
 }
 
@@ -275,7 +282,7 @@ export function kiMarktListeAbschluss(gameState: GameState, matchdayId?: string 
     if (wert == null) frei.set(teamId, (wert = listenKaderFrei(gameState, teamId)));
     return wert;
   };
-  const wuensche = [...unsereWuensche(gameState, spielerJeId), ...auslandsWuensche(gameState, spielerJeId)].filter((w) => hatPlatz(w.teamId));
+  const wuensche = [...unsereWuensche(gameState, spielerJeId), ...auslandsWuensche(gameState, spielerJeId)].filter((w) => w.grund === "fehlkauf" || hatPlatz(w.teamId));
   const neu: TransferlisteEintrag[] = wuensche.map((w) => {
     const alt = altVon.get(`${w.teamId}|${w.activePlayerId}`);
     const gleicherGrund = alt?.quelle === "ki" && alt.grund === w.grund;
