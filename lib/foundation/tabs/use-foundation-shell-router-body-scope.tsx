@@ -420,6 +420,7 @@ import {
 } from "@/lib/foundation/tabs/season-v2-derivations";
 import { standingsFeedFuerSaison } from "@/lib/foundation/tabs/saisonstand-zeilen-quelle";
 import { useSeasonStandRows } from "@/lib/foundation/tabs/use-season-stand-rows";
+import { baueStartseiteNeu } from "@/lib/foundation/startseite-neu";
 import { baueStartseiteModern } from "@/lib/foundation/startseite-modern";
 import {
   shouldLoadPrizePreviewFeed as resolveShouldLoadPrizePreviewFeed,
@@ -11498,6 +11499,7 @@ export function useFoundationShellRouterBodyScope({
         title: item.title,
         detail: item.description,
         severity: item.severity,
+        targetView: item.targetView,
       })),
     [homeTasks],
   );
@@ -12152,7 +12154,7 @@ export function useFoundationShellRouterBodyScope({
    */
   const homeStartseiteModern = useMemo(() => {
     if (!shouldBuildHomeV2Overview || !selectedTeam) return null;
-    return baueStartseiteModern({
+    const startseite = baueStartseiteModern({
       gameState,
       teamId: selectedTeam.teamId,
       saveId: activeSaveId,
@@ -12173,6 +12175,7 @@ export function useFoundationShellRouterBodyScope({
       verlauf: seasonV2Verlauf,
       bewegungByTeamId: resolveMatchdayRankDelta,
     });
+    return { ...startseite, neu: baueStartseiteNeu({ gameState, teamId: selectedTeam.teamId, saveId: activeSaveId, sd: startseite }) };
   }, [activeSaveId, gameState, resolveMatchdayRankDelta, seasonStandRows, seasonV2Verlauf, selectedTeam, shouldBuildHomeV2Overview]);
   const seasonV2Matchwinner = useMemo(() => {
     if (isViewingArchivedSeason) return null;
