@@ -7,6 +7,7 @@ Konzept: `docs/design/arenabote-dynamisch-23-12.md`. Code: `lib/zeitung/`, `app/
 - „das soll jetzt nicht auf jedes Team zugeschnitten sein, sondern das muss ja für alle gleichermaßen passen.“
 - „Vielleicht dann auch nicht nur Fox pausiert wegen einer Depression, sondern wie war denn die Leistung? Ist das so ein Leistungsträger im Team, dass man so ein Gefühl für die Spieler bekommt“
 - „Apropos Gesicht, da solltest du wahrscheinlich auch mal die Profilbilder dann von den Spielern zeigen, wenn es um die geht. Selbst wenn es erstmal nur klein ist oder so. Also bei der Zeitung.“
+- „Können wir die Zeitung in so einem Paperwhite machen mit schwarzer Schrift? […] so ein gräuliches und dann schwarz drauf geschrieben, als wäre es so eine echte, richtige Zeitung. Das kann auch sogar am Rand noch quasi wirklich so aussehen wie eine Zeitung, die dann da vor dir liegt.“
 
 ## Regeln
 
@@ -17,3 +18,4 @@ Konzept: `docs/design/arenabote-dynamisch-23-12.md`. Code: `lib/zeitung/`, `app/
 - **Gesichter** setzt `mitPortraets` zentral: Aufmacher groß, sonst klein, Listenzeilen mini; Klick öffnet die Akte.
 - **Ton bei Verletzungen:** ohne Witz.
 - **Kein Zitat zweimal** in derselben Ausgabe, auch über beide Ligen.
+- **Aussehen:** graues Zeitungspapier mit schwarzer Schrift auf dem dunklen Tisch der App (Papierkorn, Falz, Schnittkante, zweiter Bogen darunter), Bilder schwarzweiß, Rubriken dunkelrot. Alles in `arenabote.css`, ohne Bilddateien.
