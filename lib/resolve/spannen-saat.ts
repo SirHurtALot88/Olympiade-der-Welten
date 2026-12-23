@@ -5,13 +5,13 @@
  * es muss schon eine gewisse Variation drin bleiben, damit man auch diese Hit-or-Miss-Sachen hat.“ Die Lage jeder Spanne hing nur an Team-Id und
  * Spieler-Id, jedes neue Spiel zeigte also dieselben Spannen.
  *
- * `neu`: beim Anlegen des Spiels wird EINE Zufallssaat gezogen (`seasonState.spannenSaat.saat`), sie bleibt über alle Saisons und wird überall
+ * `neu`: beim Anlegen des Spiels entsteht EINE Saat (`seasonState.spannenSaat.saat`, aus der saveId), sie bleibt über alle Saisons und wird überall
  * eingemischt, wo die Lage einer Spanne oder Schätzung entsteht (`mitSpannenSaat`). Ohne Stempel (alte Spiele, Rückweg) bleibt der Schlüssel
  * unverändert, die Spannen sind dann bitgleich wie vorher. Reine Verteilung der Lage: Breiten und Gleichverteilung ändern sich nicht.
  * Die Saat geht mit dem Spielstand an den Browser, weil er dieselben Spannen rechnet. Er kann damit nicht mehr zurückrechnen als vorher
  * (vorher stand die Lage ganz ohne Saat im Programm).
  *
- * NUR NEUE SPIELE (Muster `verkaufsWege`): nur der Weg „neues Spiel“ stempelt `neu` und zieht die Saat; Laden, Saisonwechsel und Spieltag führen
+ * NUR NEUE SPIELE (Muster `verkaufsWege`): nur der Weg „neues Spiel“ stempelt `neu` und setzt die Saat; Laden, Saisonwechsel und Spieltag führen
  * beides fort und schalten nie von `alt` auf `neu`. Rückweg `OLY_SPANNEN_SAAT=alt` (ab dem nächsten gewerteten Spieltag; der Browser liest den Stempel mit).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -37,8 +37,14 @@ const kern = definiereRegelStempel<SpannenSaat>({
 /** Der Wert, den der Schalter fuer kuenftige Spieltage verlangt. */
 export const spannenSaatSchalter = kern.schalter;
 
-export function neueSpannenSaat(): number {
-  return Math.floor(Math.random() * 1_000_000_000);
+/** Die Saat aus dem Spiel-Schluessel (saveId, je neuem Spiel eigene Zufallsanteile). Kein Zufall in `lib/resolve/**` (Regel `oly/determinismus`). */
+export function spannenSaatAusSchluessel(spielSchluessel: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < spielSchluessel.length; i += 1) {
+    h ^= spielSchluessel.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 1_000_000_000;
 }
 
 type Quelle = RegelStempelQuelle & { seasonState?: { spannenSaat?: SpannenSaatStempel | null } | null };
@@ -58,10 +64,10 @@ export function spannenSaatStempelNachLaden(gameState: Quelle, schalter?: Spanne
   return kern.stempelNachLaden(gameState, schalter ?? wirksamerSchalter(gameState));
 }
 
-function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<SpannenSaat> | null, ursprungNeu: boolean): T {
+function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<SpannenSaat> | null, ursprungNeu: boolean, spielSchluessel?: string | null): T {
   if (!gameState?.seasonState || !stempel) return gameState;
   const alt = (gameState.seasonState as unknown as Record<string, unknown>).spannenSaat as SpannenSaatStempel | null | undefined;
-  const saat = alt?.saat ?? (ursprungNeu ? neueSpannenSaat() : null);
+  const saat = alt?.saat ?? (ursprungNeu && spielSchluessel ? spannenSaatAusSchluessel(spielSchluessel) : null);
   const neu: SpannenSaatStempel = { ...stempel, ...(ursprungNeu ? { ursprung: "neu" as const } : {}), ...(saat != null ? { saat } : {}) };
   if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, spannenSaat: neu } };
@@ -73,11 +79,11 @@ export function stempleSpannenSaat<T extends Pick<GameState, "seasonState" | "se
   return schreibe(gameState, spannenSaatStempelNachLaden(gameState as Quelle), istSaatSpiel(gameState as Quelle));
 }
 
-/** NEUES SPIEL (einziger Weg nach `neu`): stempelt ab Saison 1 und zieht die Saat. Idempotent (eine gezogene Saat bleibt). */
-export function stempleSpannenSaatNeuesSpiel<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
+/** NEUES SPIEL (einziger Weg nach `neu`): stempelt ab Saison 1 und leitet die Saat aus `spielSchluessel` (saveId) ab. Idempotent (eine Saat bleibt). */
+export function stempleSpannenSaatNeuesSpiel<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T, spielSchluessel?: string | null): T {
   if (!gameState?.seasonState) return gameState;
   const schonAlt = Boolean(gameState.seasonState.spannenSaat) && !istSaatSpiel(gameState as Quelle);
-  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, schonAlt ? "alt" : kern.schalter()), !schonAlt && kern.schalter() === "neu");
+  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, schonAlt ? "alt" : kern.schalter()), !schonAlt && kern.schalter() === "neu", spielSchluessel);
 }
 
 /** Die Regel eines Spieltags. Ohne gueltigen Stempel der Saison: Wert der Vorsaison, sonst `alt`. */
