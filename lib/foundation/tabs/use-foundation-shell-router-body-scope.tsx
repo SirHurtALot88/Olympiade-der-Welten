@@ -3276,11 +3276,12 @@ export function useFoundationShellRouterBodyScope({
     oeffneSpielerKurzprofil({ playerId, activePlayerId });
   }
 
-  function navigateHomeTab(tab: "overview" | "office") {
+  function navigateHomeTab(tab: "overview" | "office", springen = true) {
     setHomeV2Tab(tab);
     setFoundationView("homeV2", setActiveView);
     syncFoundationViewInUrl("homeV2", tab === "office" ? "office" : null);
-    scrollToFoundationTarget(tab === "office" ? "foundation-hq" : "foundation-home-v2");
+    // `springen: false`, wenn gleich das Draft-Tor die Ansicht verdeckt: dann gibt es kein Sprungziel.
+    if (springen) scrollToFoundationTarget(tab === "office" ? "foundation-hq" : "foundation-home-v2");
   }
 
   function navigatePrizeFinanceTab(tab: "sponsors" | "prize") {

@@ -65,6 +65,8 @@ export type DraftKontext = {
   /** Vorbereitete Kaderrechnung des eigenen Teams (live mit allen Picks) für „Wirkung auf deinen Kader“; `null` ohne eigenes Team. */
   vorbereitung: TeamVorbereitung | null;
   wahl: string | null;
+  /** `wahl` ist nur die Vormerkung aus dem Vorschlag des GM; der Mensch hat noch nichts selbst gewählt. */
+  wahlIstVorschlag?: boolean;
   setWahl: (playerId: string | null) => void;
   /** Klickregel (UX 19.11.): 1. Klick wählt aus, Klick auf das Ausgewählte öffnet das Profil; Vergebenes öffnet sofort das Profil. */
   klick: (playerId: string) => void;
