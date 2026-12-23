@@ -72,8 +72,10 @@ export function istStandKonflikt(code: string | null | undefined): boolean {
  * Wann muss die Shell den Spielstand nachladen, damit ihr Kopf (Kasse, Status) zum Draft passt? Wenn sich der EIGENE Kader oder
  * die eigene Kasse aendert oder der Draft endet — nicht bei jedem fremden Pick (Abnahme 19.11., Fehler F4).
  */
-export function draftKopfSchluessel(ansicht: { status: string; mein: { kader: number; kasse: number } | null }): string {
-  return `${ansicht.status === "fertig" ? "fertig" : "offen"}|${ansicht.mein?.kader ?? "-"}|${ansicht.mein?.kasse ?? "-"}`;
+export function draftKopfSchluessel(ansicht: { status: string; wartetAufStart?: boolean; mein: { kader: number; kasse: number } | null }): string {
+  // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: der Spielstand muss neu geholt werden, sonst zeigt das Profil den Stand davor.
+  const start = ansicht.wartetAufStart ? "|start" : "";
+  return `${ansicht.status === "fertig" ? "fertig" : "offen"}|${ansicht.mein?.kader ?? "-"}|${ansicht.mein?.kasse ?? "-"}${start}`;
 }
 
 /** Wie oft eine standunabhaengige Aktion nach einem Stand-Konflikt erneut gesendet wird. */

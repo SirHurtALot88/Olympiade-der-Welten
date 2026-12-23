@@ -16,7 +16,7 @@ import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
 import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { scoutKraftProzent, scoutKraftWissen } from "@/lib/scouting/scout-kraft";
 import { scoutEhemaligenStufe } from "@/lib/scouting/scout-wissen";
-import { attributSpanne, attributWissenFuerAnteil, spielerSpannen, scoutStufeAusWissen, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type Spanne, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
+import { attributSpanne, attributWissenFuerAnteil, spannenBreite, spanneUm, spielerSpannen, scoutStufeAusWissen, unsicherheitsAnteil, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type Spanne, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
 import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-state";
 
 /**
@@ -50,6 +50,12 @@ export function scoutSpannenStufeFuer(gameState: GameState, teamId: string, play
 export function scoutAttributWissenFuer(gameState: GameState, teamId: string, playerId: string): AttributWissen {
   const folge = scoutKraftAktivFuer(gameState) ? scoutKraftWissen(gameState, teamId, playerId).folge : [];
   return attributWissenFuerAnteil(scoutWissenProzentFuer(gameState, teamId, playerId), playerId, mitSpannenSaat(gameState, teamId), [], folge);
+}
+
+/** Spanne für einen weiteren Zahlenwert (Vermarktbarkeit): Breite wie bei der Stärke, eigene Lage je Spiel und Team. */
+export function scoutWertSpanne(gameState: GameState, teamId: string, playerId: string, groesse: string, wert: number): Spanne {
+  const anteil = unsicherheitsAnteil(scoutAttributWissenFuer(gameState, teamId, playerId), Object.fromEntries(playerGeneratorAttributeKeys.map((a) => [a, 1])));
+  return spanneUm(wert, spannenBreite("staerke", anteil), { playerId, groesse, saat: mitSpannenSaat(gameState, teamId) });
 }
 
 export const SCOUT_ACHSEN_DISZIPLINEN: Record<SpannenAchse, "power" | "speed" | "mental" | "social"> = { pow: "power", spe: "speed", men: "mental", soc: "social" };

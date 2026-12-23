@@ -116,6 +116,11 @@ function eignungText(z: DraftZeile | undefined, disziplin: string): string {
   return wert ? wert.text : "?";
 }
 
+/** Scouting-Spannen statt Stufen (neue Spiele): dann tragen die Zeilen eine OVR-Spanne. */
+function mitSpannen(k: DraftKontext): boolean {
+  return Boolean(k.zeilen[0]?.sicht.ovr);
+}
+
 function scouteKlasse(z: DraftZeile): string {
   return z.sicht.stufe >= 5 ? "s2" : z.sicht.stufe >= 1 ? "s1" : "s0";
 }
@@ -697,7 +702,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         <button type="button" className={tab === "picks" ? "an" : ""} onClick={() => { setTab("picks"); setBlatt(0); }}>Alle Picks · {a.picks + a.anzeigeVersatz}</button>
       </div>
       <span className="sp" />
-      <span className={`schalter${k.nebelAus ? "" : " an"}`} title="Scouting-Nebel: unbekannt 10er-Stufe, beobachtet 5er-Stufe, gescoutet exakt, die Ablöse Fremder ggf. als Spanne. Eine Einstellung des Spielstands.">
+      <span className={`schalter${k.nebelAus ? "" : " an"}`} title={mitSpannen(k) ? "Scouting-Nebel: Werte Fremder als Spanne, je besser gescoutet desto enger; voll gescoutet genau, Ablöse und Gehalt bleiben eine enge Spanne. Eine Einstellung des Spielstands." : "Scouting-Nebel: unbekannt 10er-Stufe, beobachtet 5er-Stufe, gescoutet exakt, die Ablöse Fremder ggf. als Spanne. Eine Einstellung des Spielstands."}>
         Scouting-Nebel<i />{k.nebelAus ? "aus" : "an"}
       </span>
     </div>
@@ -823,7 +828,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           <span>{sk("eignung", `Eignung ${ovrAn ? "OVR" : (DISZIPLIN_KURZ[k.disziplin] ?? "")}`)}{griff("eg")}</span>
           <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((x) => <i key={x} role="button" title="Achsen-Summe · Klick sortiert" className={sort === x ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => { setSort(x); setBlatt(0); }} data-testid={`draft-kopf-${x}`}>{ACHSEN_LABEL[x]}{sort === x ? " ▾" : ""}</i>)}{griff("ax")}</span>
           <span>{sk("fit", "Fit")}{griff("fit")}</span>
-          <span title="Vermarktbarkeit für DEIN Team (Fanprofil) · Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet · dieselbe Rechnung wie im Transfermarkt">{sk("marketability", "Mkt")}{griff("mk")}</span>
+          <span title={`Vermarktbarkeit für DEIN Team (Fanprofil) · ${mitSpannen(k) ? "Spanne nach Scouting, voll gescoutet genau" : "Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet"} · dieselbe Rechnung wie im Transfermarkt`}>{sk("marketability", "Mkt")}{griff("mk")}</span>
           <span className="re">{sk(sort === "abloese" ? "guenstig" : "abloese", "Ablöse", "re")}{griff("abl")}</span>
           <span className="re" title="Jahresgehalt (je Saison) · Klick sortiert, nochmal klicken dreht die Richtung"><button type="button" className={`re${sort === "gehalt" ? " so" : ""}`} onClick={() => klickSort2("gehalt")} data-testid="draft-kopf-gehalt">Gehalt/Sais.{sort === "gehalt" ? (sortUm ? " ▴" : " ▾") : ""}</button>{griff("geh")}</span>
           <span>{sk("gefragt", "gefragt")}{griff("gef")}</span>
@@ -864,7 +869,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 })}
               </span>
               <FitZelle item={it} />
-              <span className="re" title={it.marketability ? (it.marketability.exakt ? "Vermarktbarkeit für dein Team (gescoutet)" : `Vermarktbarkeit für dein Team als Stufe ${it.marketability.text}; Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="draft-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
+              <span className="re" title={it.marketability ? (it.marketability.exakt ? "Vermarktbarkeit für dein Team (gescoutet)" : `Vermarktbarkeit für dein Team: ${it.marketability.text}; Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="draft-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
               <span className={`re${sperre === "abloese" ? " nicht" : ""}`} title={mwVerschleiert(it.marktwertSpanne) ? "Marktwert verschleiert: je besser gescoutet, desto enger; der Preis des Picks wird genau erst beim Pick gebucht" : undefined}><b className="t">{mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne)}</b></span>
               <span className={`re${sperre === "gehalt" ? " nicht" : ""}`} title={it.gehaltSpanne ? "Gehalt als Spanne: genau steht es nach dem Pick fest" : undefined} data-testid="draft-gehalt"><b className="t">{it.gehaltSpanne ? gehaltSpanneText(it.salary, it.gehaltSpanne) : de(it.salary ?? 0)}</b></span>
               <span><span className={`gef g${Math.min(3, g)} t`}>{g ? `${g}×` : "–"}</span></span>
@@ -898,7 +903,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             "Scouting-Nebel aus: alle Werte exakt"
           ) : (
             <>
-              <span className="scp s0"><i /><i /></span> unbekannt 10er-Stufe · <span className="scp s1"><i /><i /></span> beobachtet 5er-Stufe · <span className="scp s2"><i /><i /></span> gescoutet exakt · Ablöse Fremder ggf. als Spanne ·{" "}
+              <span className="scp s0"><i /><i /></span> {mitSpannen(k) ? "wenig bekannt: breite Spanne" : "unbekannt 10er-Stufe"} · <span className="scp s1"><i /><i /></span> {mitSpannen(k) ? "beobachtet: engere Spanne" : "beobachtet 5er-Stufe"} · <span className="scp s2"><i /><i /></span> {mitSpannen(k) ? "gescoutet: genau, Ablöse und Gehalt eng" : "gescoutet exakt · Ablöse Fremder ggf. als Spanne"} ·{" "}
               <b style={{ color: "var(--nebel)" }}>im Nebel nach Stufe sortiert</b>
             </>
           )}
@@ -974,7 +979,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
               <div><small>Gehalt / Saison</small><strong className={`t${sperre === "gehalt" ? " minus" : ""}`}>{gehaltSpanne ? gehaltSpanneText(z.item.salary, gehaltSpanne) : de(z.item.salary ?? 0)}</strong><em>{gehaltSpanne ? "C · genau beim Pick" : `C · ${de((z.item.salary ?? 0) / 20, 2)} je Spieltag`}</em></div>
               <div><small>{DISZIPLIN_KURZ[k.disziplin] ?? ""}</small><strong className="t">{eignungText(z, k.disziplin)}</strong><em>Eignung</em></div>
               {z.item.marketability ? (
-                <div title="Vermarktbarkeit für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und auf der Seite Marketing" data-testid="draft-mein-marketability"><small>Vermarktbarkeit</small><strong className={`t${z.item.marketability.exakt ? "" : " nb"}`}>{z.item.marketability.text}</strong><em>{z.item.marketability.exakt ? "gescoutet" : "Stufe"}</em></div>
+                <div title="Vermarktbarkeit für dein Team (Fanprofil), Genauigkeit nach Scouting; dieselbe Rechnung wie im Transfermarkt und auf der Seite Marketing" data-testid="draft-mein-marketability"><small>Vermarktbarkeit</small><strong className={`t${z.item.marketability.exakt ? "" : " nb"}`}>{z.item.marketability.text}</strong><em>{z.item.marketability.exakt ? "gescoutet" : mitSpannen(k) ? "Spanne" : "Stufe"}</em></div>
               ) : null}
             </div>
             {mein.apron && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (

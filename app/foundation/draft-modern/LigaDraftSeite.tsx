@@ -165,6 +165,16 @@ export default function LigaDraftSeite({
     void hostProps.loadSave(activeSaveId);
   }, [kopfSchluessel, hostProps, activeSaveId]);
 
+  // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
+  const [nachScoutLauf, setNachScoutLauf] = useState(0);
+  const wartete = useRef(false);
+  const wartet = ansicht?.wartetAufStart;
+  useEffect(() => {
+    if (wartet === undefined) return;
+    if (wartete.current && !wartet) setNachScoutLauf((n) => n + 1);
+    wartete.current = wartet;
+  }, [wartet]);
+
   const feed = useMarktFeed({
     saveId: activeSaveId,
     seasonId: gameState.season.id,
@@ -172,7 +182,7 @@ export default function LigaDraftSeite({
     source: hostProps.readMetaSource,
     bereit: Boolean(teamId),
     suche: "",
-    neuLaden: 0,
+    neuLaden: nachScoutLauf,
     roomContext,
   });
 

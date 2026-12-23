@@ -2500,8 +2500,22 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
             }).map((entry) => [entry.disciplineId, entry.displayedScore] as const),
           )
         : undefined;
+      // Voll gescoutet (nur Anzeige): Wesenszüge wie im Spielerprofil. Die Kurzliste trägt sonst den Stand „ungescoutet“.
+      const wesen =
+        input.anzeige && player && playerScoutingLevel >= 5 && !isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, selectedTeam.teamId, player.id)
+          ? getScoutedTraitView({ traitsPositive: player.traitsPositive, traitsNegative: player.traitsNegative, scoutingLevel: playerScoutingLevel })
+          : null;
       return mitScoutSpannen(selectedTeam.teamId, player, {
         ...baseItem,
+        ...(wesen
+          ? {
+              traitsPositive: wesen.visiblePositiveTraits,
+              traitsNegative: wesen.visibleNegativeTraits,
+              hiddenPositiveTraitCount: wesen.hiddenPositiveTraitCount,
+              hiddenNegativeTraitCount: wesen.hiddenNegativeTraitCount,
+              scoutingDisclosure: wesen.disclosure,
+            }
+          : {}),
         scoutingLevel: playerScoutingLevel,
         // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen den Marktwert als Spanne nach der Wissensstufe dieses Teams; `marketValue` bleibt die wahre Zahl (Kauf, Buchung), die Liste liest die Spanne.
         marktwertSpanne: player ? marktwertAnzeigeFuerTeam(gameState, selectedTeam.teamId, player) : null,
