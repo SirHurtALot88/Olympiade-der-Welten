@@ -236,7 +236,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           {marktwertZahl(data.marketValue, data.marktwertSpanne, 1)}
           <em>C</em>
         </Kennzahl>
-        <Kennzahl klein="Gehalt je Saison" unter={data.gehaltSpanne ? "genau nach dem Pick" : jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
+        <Kennzahl klein="Gehalt je Saison" unter={data.gehaltSpanne ? (data.teamId ? "nur als Spanne bekannt" : "genau nach dem Pick") : jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
           {data.gehaltSpanne ? gehaltSpanneText(data.salary, data.gehaltSpanne) : data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : "—"}
           <em>C</em>
         </Kennzahl>

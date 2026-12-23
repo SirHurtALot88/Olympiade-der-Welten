@@ -59,7 +59,8 @@ export type DraftGehalt = number | { von: number; bis: number; exakt: boolean } 
  * Brett, dort fuer alle sichtbar), auch bei der Zeile „Marktübliches Gehalt“: im Draft wird nicht verhandelt.
  */
 export function mitDraftGehalt(data: PlayerDetailDrawerData, draftGehalt: DraftGehalt): PlayerDetailDrawerData {
-  if (draftGehalt == null || data.teamId) return data;
+  // Eine Spanne kommt auch für gepickte Spieler fremder Teams an (23.12.): sonst zeigte das Profil, was „Alle Picks“ verdeckt.
+  if (draftGehalt == null || (data.teamId && typeof draftGehalt === "number")) return data;
   if (typeof draftGehalt !== "number") return { ...data, salary: null, normalSalary: null, gehaltSpanne: draftGehalt };
   return { ...data, salary: draftGehalt, normalSalary: draftGehalt };
 }
