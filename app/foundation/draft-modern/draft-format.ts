@@ -145,11 +145,19 @@ export function fertigGrundText(grund: string | null | undefined): string | null
   return FERTIG_GRUND_TEXT[grund] ?? grund;
 }
 
+/** Kurze Erklärung zum Sonderregel-Pick (Start-Fenster, Ticker, Pick-Liste): wer Nula ist und warum die Spielerin schon vergeben ist. */
+export const MASKOTTCHEN_ERKLAERUNG = "Nula ist das Maskottchen von Project Suicide (P-S): P-S kauft die Spielerin immer selbst, noch vor dem ersten Pick.";
+
 /** Herkunftszeile eines Picks (Pick-Tafel/Ticker). */
 export function pickHerkunft(e: { quelle: string; grund?: string | null }): string {
   if (e.quelle === "sonderregel") return "Maskottchen · Sonderregel";
   // Der Grund `notkauf_mindestkader` bleibt im Kern, die Seite zeigt ihn neutral als normalen Pick (Chris: keine Notkaeufe).
   return e.quelle === "mensch" || e.quelle === "nachzug" ? "Mensch" : e.quelle === "auto" ? "Auto-Pick" : "KI";
+}
+
+/** Höchste Runde mit einem Pick: so viele Runden hatte ein fertiger Draft. */
+export function gespielteRunden(verlauf: ReadonlyArray<{ art: string; runde: number }>): number {
+  return verlauf.reduce((hoechste, e) => (e.art === "pick" ? Math.max(hoechste, e.runde) : hoechste), 0);
 }
 
 /** Alle Picks in Reihenfolge der Anzeige: der Sonderregel-Pick (Nula, #1) zuerst, dann der gespeicherte Verlauf. */

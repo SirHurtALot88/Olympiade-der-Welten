@@ -98,7 +98,8 @@ describe("Startwahl-Dialog", () => {
       }),
     );
     expect(html).toContain("Dein erster Pick ist R1-P38, 36 Picks kommen vor dir.");
-    expect(html).toContain("Runde 1 hat 41 Picks, einer davon ist Nula für P-S");
+    expect(html).toContain("Runde 1 hat 41 Picks (bis zu 18 Runden).");
+    expect(html).toContain("Nula ist das Maskottchen von Project Suicide (P-S)");
     expect(html).not.toContain("R1-P2");
   });
 });
