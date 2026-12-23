@@ -38,10 +38,10 @@ export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leist
 /** Reiter des Drawers und der Reiter im ganzen Profil, in den der „Voller Bericht“-Link springt. */
 export const KURZ_REITER: ReadonlyArray<{ id: KurzReiterId; label: string; voll: PlayerProfileTabId }> = [
   { id: "ueberblick", label: "Überblick", voll: "overview" },
-  { id: "disziplinen", label: "Disziplinen", voll: "disciplines" },
-  { id: "entwicklung", label: "Entwicklung", voll: "development" },
   { id: "leistung", label: "Leistung", voll: "performance" },
+  { id: "entwicklung", label: "Entwicklung", voll: "development" },
   { id: "vertrag", label: "Vertrag", voll: "contract" },
+  { id: "disziplinen", label: "Disziplinen", voll: "disciplines" },
   { id: "karriere", label: "Karriere", voll: "career" },
 ];
 

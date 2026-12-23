@@ -82,7 +82,7 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "profil.reiter", art: "I", ziel: t("foundation-subnav"), ansichten: ["playerProfile"],
     titel: "Die Reiter des Profils",
-    was: "Überblick, Disziplinen, Leistung, Entwicklung, Vertrag, Karriere, Awards und Charakter. Im Charakter stehen seine Wesenszüge und wer mit wem gut oder schlecht kann.",
+    was: "Überblick, Leistung, Entwicklung, Vertrag, Disziplinen, Vergleich, Charakter, Awards und Karriere. Im Charakter stehen seine Wesenszüge und wer mit wem gut oder schlecht kann.",
     tust: "Reiter anklicken. Was du nicht gescoutet hast, bleibt verschleiert.",
     wirkt: "Nichts wird gebucht, nur der Reiter Vertrag hat Knöpfe.",
   },

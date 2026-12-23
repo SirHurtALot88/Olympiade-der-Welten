@@ -149,7 +149,7 @@
 .rk-mx .rk-tz .spalt { box-shadow: 0 0 0 1px var(--bc-gold); }
 
 /* Spielerliste */
-.rk-sl .rk-th, .rk-sl .rk-tz { grid-template-columns: 3em minmax(10em, 1.2fr) minmax(7em, 0.7fr) 5.5em 4.6em 4.2em repeat(4, 3.6em) minmax(11em, 1.7fr) 3.6em; gap: 0.55em; }
+.rk-sl .rk-th, .rk-sl .rk-tz { grid-template-columns: 3em minmax(10em, 1.2fr) minmax(7em, 0.7fr) 5.5em minmax(9.5em, 1fr) 4.2em repeat(4, 3.6em) minmax(10em, 1.3fr) 3.6em; gap: 0.55em; }
 .rk-sl .rk-tz { flex: none; height: 2.3em; max-height: none; }
 .rk-sl .rk-th .rk-ah { color: var(--ac); font-weight: 800; border-bottom: 2px solid var(--ac); background: color-mix(in srgb, var(--ac) 14%, transparent); padding: 0 0.35em; }
 .rk-sl .rk-aw { color: color-mix(in srgb, var(--ac) 80%, #fff); background: color-mix(in srgb, var(--ac) 9%, transparent); align-self: stretch; display: flex; align-items: center; justify-content: flex-end; padding: 0 0.35em; }
