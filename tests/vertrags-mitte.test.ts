@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { entscheidungsSpieltag, istErgaenzung, klubHaeltIhn, pruefSpieltagBisMitte, sprengtGehaltsbudget, UEBER_GEHALTSBUDGET } from "@/lib/contracts/vertrags-mitte";
+import { entscheidungsSpieltag, istErgaenzung, klubHaeltIhn, pruefSpieltagBisMitte, sprengtGehaltsbudget, UEBER_GEHALTSBUDGET, verkaufVereinbart, vertragsMitteFristenGelten } from "@/lib/contracts/vertrags-mitte";
 import { abgabeMerker, mitAbgabeMerker, ohneAbgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import { bandInReichweite } from "@/lib/contracts/laufzeit-plan-spielstand";
@@ -81,6 +81,24 @@ describe("Ergaenzungsspieler und Gehaltsbudget", () => {
   it("gleiches oder niedrigeres Gehalt geht immer", () => {
     expect(sprengtGehaltsbudget(stand, "A-A", 5, 5)).toBe(false);
     expect(sprengtGehaltsbudget(stand, "A-A", 5, 4)).toBe(false);
+  });
+});
+
+describe("Laufendes Spiel", () => {
+  const stand = createFreshSeasonOneGameState();
+  const ids = stand.season.matchdayIds!;
+  const mitStempel = (ab: string) => ({ ...stand, seasonState: { ...stand.seasonState, vertragsMitte: { seasonId: stand.season.id, wechsel: [{ ab: null, format: "alt" }, { ab, format: "neu" }] } } }) as GameState;
+
+  it("nach der Saisonmitte dazugenommen: diese Saison wie bisher", () => {
+    const mitte = entscheidungsSpieltag(ids.length);
+    expect(vertragsMitteFristenGelten(mitStempel(ids[0]!))).toBe(true);
+    expect(vertragsMitteFristenGelten(mitStempel(ids[mitte]!))).toBe(false);
+  });
+
+  it("vereinbarte Abgaenge werden nicht mehr verlaengert", () => {
+    const zusage = { ...stand, seasonState: { ...stand.seasonState, verkaufVormerkungen: [{ playerId: "p1" }] } } as unknown as GameState;
+    expect(verkaufVereinbart(zusage, "p1")).toBe(true);
+    expect(verkaufVereinbart(zusage, "p2")).toBe(false);
   });
 });
 

@@ -61,6 +61,26 @@ export function istErgaenzung(gameState: GameState, teamId: string, playerId: st
   return rang > LAUFZEIT_PLAN.STAMM_RANG && kiLaufzeitPlanFuerVerlaengerung(gameState, teamId, playerId)?.band.rolle !== "talent";
 }
 
+/**
+ * Gelten die Fristen in DIESER Saison? Ein laufendes Spiel, das die Regel erst nach der Saisonmitte bekommt, verlaengert bis zur naechsten Saison wie bisher:
+ * sonst fielen seine spaeteren Pruefungen ersatzlos weg.
+ */
+export function vertragsMitteFristenGelten(gameState: GameState): boolean {
+  const entscheidung = entscheidungsSpieltag(gesamtSpieltage(gameState));
+  return vertragsMitteAktivFuer(gameState, gameState.season.matchdayIds?.[entscheidung - 1] ?? null);
+}
+
+/** Ist sein Abgang schon vereinbart (angenommenes Angebot, Zusage, Vormerkung)? Dann wird nicht mehr verlaengert. */
+export function verkaufVereinbart(gameState: GameState, playerId: string): boolean {
+  const angenommen = (a: { seasonId: string; playerId: string; status: string }) => a.seasonId === gameState.season.id && a.playerId === playerId && a.status === "angenommen";
+  return (
+    (gameState.seasonState.angebote ?? []).some(angenommen) ||
+    (gameState.seasonState.auslandsAngebotListe ?? []).some(angenommen) ||
+    (gameState.seasonState.verkaufVormerkungen ?? []).some((v) => v.playerId === playerId) ||
+    zugesagteSpieler(gameState).has(playerId)
+  );
+}
+
 /** Erste Pruefung je Spieler: Sterne frueh, alle anderen kurz danach. `rang` 1 = hoechster Marktwert im Kader. */
 export function pruefSpieltagBisMitte(rang: number, kaderGroesse: number, gesamt: number): number {
   const mitte = entscheidungsSpieltag(gesamt);

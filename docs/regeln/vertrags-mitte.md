@@ -19,12 +19,13 @@ Ergänzt `verlaengerung-plan.md` (verlängern in der Saison) und `laufzeit-plan.
 
 - **Nicht auf die Liste** kommt, wen der Klub halten will und nur gerade nicht bezahlen kann, wenn die Jahresrechnung aufgeht (`kader-sicherung.md` verlängert dann am Saisonende), und wem nur ein Jahr angeboten würde (Alter).
 - **Vermittler** nur, wenn alles zutrifft: kein Angebot liegt vor, der Kader trägt den Abgang (nie unter 12), ein Vertragsloser ist als Ersatz bezahlbar (mindestens 75 % des Marktwerts bei den sechs Besten, sonst 50 %; Gehalt höchstens 1,25-fach), und Erlös minus Ersatzkosten liegt über dem Leistungsverlust bis Saisonende (Marktwert-Abstand zum Ersatz mal Anteil der restlichen Spieltage). Nur KI-Teams, nie für Menschen. Die übrige Liste schickt auslaufende Spieler nicht mehr von selbst zum Vermittler.
+- **Verkauf vereinbart:** wen der Klub schon abgegeben hat (angenommenes Angebot, Zusage, Vormerkung), verlängert er nicht mehr.
 - **Gehaltsbudget:** die KI verlängert sich nicht weiter darüber hinaus. Eine Erhöhung geht nur, wenn die Gehaltssumme danach ins Budget passt oder nicht höher ist als vor den Verlängerungen dieser Saison. Sonst kommt der Spieler auf die Liste; die sechs Wertvollsten hält der Klub zurück und versucht es später noch einmal.
 - **Laufzeit:** Ergänzungsspieler und Unsichere bekommen 2 Jahre (eine weitere Saison, höchstens 3), damit der Klub sie austauschen kann. Liegt die Wunschlänge über dem, was der Klub unterschreiben kann (Kasse eng: höchstens 3), verteilt er auf die höchste erlaubte Länge und eine Saison weniger; die Wertvollsten sind zuerst dran (`bandInReichweite`).
 - Diese Regel betrifft nur das letzte Vertragsjahr. Vorzeitiges Verlängern bei längerer Restlaufzeit (Chris 23.12.: „man kann alle spieler vorverlängern“) ist ein eigener Bau.
 
 ## Stempel
 
-`seasonState.vertragsMitte`, Abfrage `vertragsMitteAktivFuer`. Nur neue Spiele. `OLY_VERTRAGS_MITTE=laufend` schaltet es auch in laufenden Spielen ein (ab dem nächsten gebuchten Spieltag; gefahrlos, weil es nur noch offene Verträge betrifft, nach der Saisonmitte erst in der nächsten Saison). Rückweg `alt`, Notbremse `alt-sofort`. Merker `seasonState.vertragsMitteAbgabe` (je Saison).
+`seasonState.vertragsMitte`, Abfrage `vertragsMitteAktivFuer`. Der Code-Standard gilt nur für neue Spiele; **in der compose-Datei steht `laufend`** (23.12., Chris startet sein neues Spiel vor dem Merge): laufende Spiele sind ab dem nächsten Spieltag dabei. Kommt die Regel erst nach der Saisonmitte, verlängert die KI in dieser Saison wie bisher und die Fristen gelten ab der nächsten (`vertragsMitteFristenGelten`). Rückweg `alt`, Notbremse `alt-sofort`. Merker `seasonState.vertragsMitteAbgabe` (je Saison).
 
 Code: `lib/contracts/vertrags-mitte.ts`, `vertrags-mitte-merker.ts`, `ki-verlaengerung-in-saison.ts`, `lib/market/ki-markt-liste.ts`.

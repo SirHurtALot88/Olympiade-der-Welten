@@ -14,7 +14,9 @@ import {
   pruefSpieltagBisMitte,
   sprengtGehaltsbudget,
   UEBER_GEHALTSBUDGET,
+  verkaufVereinbart,
   VERTRAGS_MITTE,
+  vertragsMitteFristenGelten,
 } from "@/lib/contracts/vertrags-mitte";
 import { mitAbgabeMerker, ohneAbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import {
@@ -35,7 +37,6 @@ import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-p
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
-import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 
 /** So viele Spieler behaelt ein KI-Klub mindestens ohne Freigabe (Spielerschnitt 14 bis 15). */
 const FREIGABE_KADER_UNTEN = 14;
@@ -81,7 +82,7 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
   const gespielt = gespielteSpieltage(gameState);
   const gesamt = gesamtSpieltage(gameState);
   const plan = verlaengerungPlanAktivFuer(gameState);
-  const mitte = vertragsMitteAktivFuer(gameState);
+  const mitte = vertragsMitteFristenGelten(gameState);
   // Nach der Nachlese (ein Spieltag nach der Mitte) ist alles entschieden.
   if (mitte && gespielt > nachleseSpieltag(gesamt)) return [];
   const rang = plan || mitte ? rangImKader(gameState) : null;
@@ -91,6 +92,7 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
     if (!plan && istDraftPickFestkonditionen(gameState, entry)) return false;
     // VORVERTRAG (22.12.): um Spieler mit fremden Angeboten kaempft der eigene Klub erst, wenn sie entscheiden (`fuehreVorvertraegeAus`).
     if (vorvertragZugesagt(gameState, entry.playerId) || vorvertragOffeneAngebote(gameState, entry.playerId).length > 0) return false;
+    if (verkaufVereinbart(gameState, entry.playerId)) return false;
     const platz = rang?.get(entry.id);
     if (platz && mitte) return gespielt >= entscheidungsSpieltag(gesamt) || pruefSpieltagBisMitte(platz.rang, platz.kader, gesamt) === gespielt;
     if (platz) return kiPruefSpieltagNachRang(platz.rang, platz.kader, gesamt) === gespielt;
@@ -127,7 +129,7 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
   const persistence = deferred.persistence;
   const zeilen = bewerteVertraegeFuerKi(seed, kandidaten);
   // VERTRAGS_MITTE: vor der Saisonmitte ist ein Nein nur „noch nicht“; an der Mitte zaehlt es, die wertvollsten zuerst (Kasse, Vermittler-Plaetze).
-  const mitteRegel = vertragsMitteAktivFuer(seed.gameState);
+  const mitteRegel = vertragsMitteFristenGelten(seed.gameState);
   const endgueltig = !mitteRegel || gespielteSpieltage(seed.gameState) >= entscheidungsSpieltag(gesamtSpieltage(seed.gameState));
   const raenge = new Map<string, number>();
   if (mitteRegel) {

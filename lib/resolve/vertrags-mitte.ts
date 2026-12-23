@@ -8,7 +8,7 @@
  * geht zum Spielervermittler (wenn Ersatz bezahlbar ist) statt am Saisonende abloesefrei; Ergaenzungsspieler bekommen kurze Vertraege.
  *
  * NUR NEUE SPIELE (Muster `ursprung`). Ein laufendes Spiel laesst sich bewusst dazunehmen: `OLY_VERTRAGS_MITTE=laufend` (ab dem naechsten gewerteten
- * Spieltag; nach der Saisonmitte passiert bis zur naechsten Saison nichts). Rueckweg `OLY_VERTRAGS_MITTE=alt`, Notbremse `alt-sofort`.
+ * Spieltag); so steht es in der compose-Datei des Servers. Kommt die Regel erst nach der Saisonmitte, laeuft diese Saison wie bisher (`vertragsMitteFristenGelten`). Rueckweg `OLY_VERTRAGS_MITTE=alt`, Notbremse `alt-sofort`.
  * Abfrage nur `vertragsMitteAktivFuer(gameState)`, nie `process.env` in einem Rechenweg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
