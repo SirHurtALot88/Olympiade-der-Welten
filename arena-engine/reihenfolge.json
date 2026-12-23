@@ -1149,6 +1149,13 @@
       "inhalt": "zeichneSpurt (Zeichnen aller Bahn-Disziplinen; Requisiten, Tafeln und Leisten je Disziplin in den EIGEN-Modulen), Streckenband"
     },
     {
+      "datei": "65-03-spurt-iso.js",
+      "anker": "  // <hash-aus> SPURT ISO (22.12.)",
+      "davor": 0,
+      "disziplinen": ["spurt"],
+      "inhalt": "Spurt: Huerdenlauf auf der isometrischen Bahn (spiIsoAn/spiZeichnen), reine Anzeige hinter dem Schalter spurtAnsicht"
+    },
+    {
       "datei": "70-01-ui-effekte-zeit-livestand.js",
       "anker": "  // SICHTBARE SKILL-EFFEKTE.",
       "davor": 1,

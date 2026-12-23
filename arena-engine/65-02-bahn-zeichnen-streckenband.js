@@ -1,5 +1,8 @@
   function zeichneSpurt(){
     if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle"){ tkLiveZeichnen(); return; }   // Takeshi-Pool (63-12): eigene Iso-Welt
+    // <hash-aus> SPURT ISO (65-03): nur mit Schalter, reine Anzeige
+    if(spiIsoAn()){ spiZeichnen(); return; }
+    // </hash-aus>
     zeichneBoden();
     // DIE HATZ (s. BAHN_FLAGS/stepSpurtHatz): nur die zusaetzliche Bedrohungs-Zeichnung,
     // ohne `bahnHatzAktiv` ist das ein No-Op -- die Figuren selbst zeichnet der Rest dieser
