@@ -99,13 +99,13 @@ export default function TeamsEwig({ modell, disziplinen, ownTeamId }: Props) {
     { k: "liga", kopf: "Liga", breite: "2.4em", art: "mi", titel: "Liga heute", sortierbar: false },
     { k: "saisons", kopf: "Sais.", breite: "2.4em", titel: "Saisons in dieser Liga" },
     { k: "punkte", kopf: "Punkte", breite: "3.8em", titel: "Tabellenpunkte", erklaerung: `Nur die Saisons in ${ligaName}.` },
-    { k: "schnitt", kopf: "Ø Sais.", breite: "3.4em", titel: "Ø je Saison", erklaerung: "Die laufende Saison zählt anteilig." },
+    { k: "schnitt", kopf: "Ø Sais.", breite: "3.4em", titel: "Ø Punkte je Saison", erklaerung: "Tabellenpunkte geteilt durch die Saisons. Die laufende Saison zählt nur mit ihrem gespielten Teil, nach 5 von 20 Spieltagen also als 0,25 Saisons." },
     { k: "s3", kopf: "3P", breite: "2.5em", titel: "Siege mit 3 Punkten" },
     { k: "s2", kopf: "2P", breite: "2.5em", titel: "Siege mit 2 Punkten" },
     { k: "u", kopf: "U", breite: "2.3em", titel: "Unentschieden" },
     { k: "n", kopf: "N", breite: "2.5em", titel: "Niederlagen" },
     { k: "verlauf", kopf: saisonNummern.length > 1 ? `${S(saisonNummern[0]!)} bis ${S(saisonNummern[saisonNummern.length - 1]!)}` : "Verlauf", breite: "5.6em", art: "mi", titel: "Platz je Saison", erklaerung: "Höher ist besser. Hell: diese Liga, dunkel: die andere, Gold: Meister.", sortierbar: false },
-    { k: "titel", kopf: <Pokal />, breite: "2.3em", titel: "Titel", erklaerung: `Meistertitel in ${ligaName}.` },
+    { k: "titel", kopf: <Pokal />, breite: "2.3em", titel: "Titel", erklaerung: `So oft Erster am Saisonende in ${ligaName}.` },
     { k: "auf", kopf: <span className="hoch">▲</span>, breite: "2.2em", titel: "Aufstiege" },
     { k: "ab", kopf: <span className="runter">▼</span>, breite: "2.2em", titel: "Abstiege" },
     { k: "beste", kopf: "Bestes Jahr", breite: "6em", titel: "Beste Saison", erklaerung: "Bester Platz, bei Gleichstand mehr Punkte." },
@@ -279,7 +279,7 @@ export default function TeamsEwig({ modell, disziplinen, ownTeamId }: Props) {
                     <span className="mi">{t.ligaHeute ? <span className={`bl-lg l${t.ligaHeute}`}>{t.ligaHeute}</span> : "–"}</span>
                     <span className={an("saisons")}>{s.saisons}</span>
                     <Tz className={`staerke${an("punkte")}`} inhalt={tipSaisons(t, "Tabellenpunkte", (y) => z(y.punkte, 0), z(s.punkte, 0))}>{z(s.punkte, 0)}</Tz>
-                    <span className={an("schnitt")}>{z(s.schnitt, 1)}</span>
+                    <Tz className={an("schnitt")} inhalt={<TipInhalt titel={`Ø Punkte je Saison · ${t.name}`} zeilen={[{ l: "Tabellenpunkte", w: z(s.punkte, 0) }, { l: "geteilt durch Saisons", w: z(t.saisons.filter((y) => ligaWahl == null || y.liga === ligaWahl).reduce((a, y) => a + (y.laufend ? anteilLaufend : 1), 0), 2) }, { l: "Ø je Saison", w: z(s.schnitt, 1), summe: true }]} fuss={t.saisons.some((y) => y.laufend && (ligaWahl == null || y.liga === ligaWahl)) ? `Die laufende Saison zählt mit ${saisons.gespielt} von ${saisons.spieltageJeSaison} Spieltagen.` : undefined} />}>{z(s.schnitt, 1)}</Tz>
                     <Tz className={an("s3")} inhalt={tipSaisons(t, "Bilanz 3P-2P-U-N", (y) => (y.bilanz ? y.bilanz.join("-") : "–"), s.bilanz ? s.bilanz.join("-") : "–")}>{bi(0)}</Tz>
                     <span className={an("s2")}>{bi(1)}</span>
                     <span className={an("u")}>{bi(2)}</span>

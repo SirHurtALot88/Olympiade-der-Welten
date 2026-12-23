@@ -110,11 +110,18 @@ export type BlSaisonTeam = {
   achsen: Record<BlAchse, number>;
   plaetze: TeamPlaetze;
   medaillenPunkte: number;
+  /** PP der letzten drei Spieltage. */
+  form: number;
 };
 
 /** Die laufende Saison je Team; Medaillen = Platz je Disziplin (PP) über alle Teams, Stand heute. */
 export function baueSaisonTeams(gameState: GameState, modell: BlTeamModell): BlSaisonTeam[] {
   const achseVon = new Map(bestenlisteDisziplinen(gameState).map((d) => [d.id, d.achse] as const));
+  const spieltagVon = new Map((gameState.season.matchdayIds ?? []).map((id, i) => [id, i + 1] as const));
+  const eintraege = buildSeasonPointsLedger(gameState).pointEntries.filter((e) => e.seasonId === gameState.season.id && e.matchdayId && spieltagVon.has(e.matchdayId) && Number.isFinite(e.points));
+  const letzteDrei = new Set([...new Set(eintraege.map((e) => spieltagVon.get(e.matchdayId!)!))].sort((a, b) => a - b).slice(-3));
+  const form = new Map<string, number>();
+  for (const e of eintraege) if (letzteDrei.has(spieltagVon.get(e.matchdayId!)!)) form.set(e.teamId, (form.get(e.teamId) ?? 0) + e.points);
   const zeilen: BlSaisonTeam[] = [];
   for (const team of modell.teams) {
     const saison = team.saisons.find((x) => x.laufend);
@@ -122,7 +129,7 @@ export function baueSaisonTeams(gameState: GameState, modell: BlTeamModell): BlS
     const achsen: Record<BlAchse, number> = { pow: 0, spe: 0, men: 0, soc: 0 };
     for (const [dId, pp] of saison.ppDisz) achsen[achseVon.get(dId) ?? "soc"] += pp;
     for (const a of BL_ACHSEN) achsen[a] = zehntel(achsen[a]);
-    zeilen.push({ team, saison, achsen, plaetze: leereTeamPlaetze(), medaillenPunkte: 0 });
+    zeilen.push({ team, saison, achsen, plaetze: leereTeamPlaetze(), medaillenPunkte: 0, form: zehntel(form.get(team.teamId) ?? 0) });
   }
   const dIds = new Set(zeilen.flatMap((z) => [...z.saison.ppDisz.keys()]));
   for (const dId of dIds) {

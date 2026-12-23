@@ -270,6 +270,8 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import {
   shouldRequestSeasonArchiveLoad,
+  archivNachNeuladen,
+  shouldLoadSeasonArchiveForView,
   uebernimmGeladenesSaisonarchiv,
 } from "@/lib/foundation/tabs/use-season-archive-load";
 import { buildScoutPipelineSummary } from "@/lib/scouting/facility-scout-pipeline-service";
@@ -1563,6 +1565,7 @@ export function useFoundationShellRouterBodyScope({
     reloadResolvePreview: async () => null,
   });
   const fullSeasonArchiveLoadKeyRef = useRef<string | null>(null);
+  const geladenesSaisonarchivRef = useRef<{ key: string; snapshots: SeasonSnapshotRecord[] } | null>(null);
   const loadedSeasonArchiveSignatureRef = useRef<string | null>(null);
   const pendingPlayerProfileHydrationRef = useRef<{ playerId: string; tab: PlayerProfileTabId } | null>(null);
   const briefingUrlHydratedRef = useRef(false);
@@ -5567,6 +5570,14 @@ export function useFoundationShellRouterBodyScope({
     }
 
     const archiveLoadKey = `${activeSaveId}:${gameState.season.id}:season-archive-full`;
+    const erneut = archivNachNeuladen({ key: archiveLoadKey, gemerkt: geladenesSaisonarchivRef.current, seasonSnapshots: gameState.seasonState.seasonSnapshots });
+    if (erneut && shouldLoadSeasonArchiveForView(activeView as FoundationViewId, { showExtendedTeamPanels })) {
+      setGameState((previous) => ({
+        ...previous,
+        seasonState: { ...previous.seasonState, seasonSnapshots: uebernimmGeladenesSaisonarchiv(previous.seasonState.seasonSnapshots, erneut) },
+      }));
+      return;
+    }
     if (
       !shouldRequestSeasonArchiveLoad({
         activeView: activeView as FoundationViewId,
@@ -5595,6 +5606,7 @@ export function useFoundationShellRouterBodyScope({
           return;
         }
         const loadedSnapshots = payload.seasonSnapshots;
+        geladenesSaisonarchivRef.current = { key: archiveLoadKey, snapshots: loadedSnapshots };
         setGameState((previous) => ({
           ...previous,
           seasonState: {

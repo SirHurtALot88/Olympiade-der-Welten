@@ -1,3 +1,4 @@
+import { archivNachNeuladen } from "@/lib/foundation/tabs/use-season-archive-load";
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -40,12 +41,14 @@ describe("Medaillenpunkte Teams und Awards", () => {
     expect(teamMedaillenPunkte(p)).toBe(10.1);
   });
 
-  it("vergibt Award-Punkte nur an den Sieger", () => {
+  it("vergibt Award-Punkte nur an den Sieger, beim All-Star-Team an alle drei", () => {
     expect(awardPunkte("mvp", 1)).toBe(10);
     expect(awardPunkte("pow", 1)).toBe(5);
     expect(awardPunkte("mip", 1)).toBe(5);
     expect(awardPunkte("allstar", 1)).toBe(3);
-    expect(awardPunkte("allstar", 2)).toBe(0);
+    expect(awardPunkte("allstar", 2)).toBe(3);
+    expect(awardPunkte("allstar", 3)).toBe(3);
+    expect(awardPunkte("mvp", 2)).toBe(0);
     expect(awardPunkte("mvp", 2)).toBe(0);
     expect(awardPunkte("rookie", 1)).toBe(0);
   });
@@ -125,5 +128,18 @@ describe("Spielerwertung über Saisons", () => {
       [1, [1], "beendet"],
       [2, [2], "vereinslos"],
     ]);
+  });
+});
+
+describe("Saisonarchiv nach erneutem Laden", () => {
+  const snapshots = [{ seasonId: "season-1" }] as never[];
+  const gemerkt = { key: "a", snapshots };
+  it("setzt das geholte Archiv wieder ein, wenn der Spielstand kompakt neu geladen wurde", () => {
+    expect(archivNachNeuladen({ key: "a", gemerkt, seasonSnapshots: [] })).toBe(snapshots);
+  });
+  it("lässt einen gefüllten Stand und fremde Spielstände in Ruhe", () => {
+    expect(archivNachNeuladen({ key: "a", gemerkt, seasonSnapshots: snapshots })).toBeNull();
+    expect(archivNachNeuladen({ key: "b", gemerkt, seasonSnapshots: [] })).toBeNull();
+    expect(archivNachNeuladen({ key: "a", gemerkt: null, seasonSnapshots: [] })).toBeNull();
   });
 });

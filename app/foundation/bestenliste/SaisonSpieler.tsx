@@ -133,7 +133,7 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
     { k: "top10", kopf: "Top 10", breite: "2.8em", titel: "Top 10" },
     { k: "top25", kopf: "Top 25", breite: "2.8em", titel: "Top 25" },
     { k: "top50", kopf: "Top 50", breite: "2.8em", titel: "Top 50" },
-    { k: "sds", kopf: "★", breite: "2em", titel: "Spieler des Spieltags" },
+    { k: "sds", kopf: "★", breite: "2em", titel: "Spieler des Spieltags", erklaerung: "So oft mit den meisten Player Points aller Spieler an einem Spieltag, beide Disziplinen zusammen." },
     { k: "hoch", kopf: "Hochr.", breite: "3.4em", titel: "Hochrechnung", erklaerung: "Stand am Saisonende, wenn Schnitt und Einsätze so bleiben." },
   ];
   const raster = spalten.map((s) => s.breite).join(" ");
