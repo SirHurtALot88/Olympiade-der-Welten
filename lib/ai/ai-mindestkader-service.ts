@@ -1,4 +1,5 @@
 import { isPreseasonRepairCandidateEligible, PRESEASON_REPAIR_MARKET_VALUE_CAP } from "@/lib/ai/chunked-redraft-topup-service";
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { getTransferControlSettings as getTeamControlSettings } from "@/lib/ai/ki-delegierte-transfers";
 import { resolveSpitzenbedarf } from "@/lib/ai/ki-schonung-reha-regeln";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -133,7 +134,7 @@ export function applyAiMindestkader(input: { saveId: string; seasonId: string; a
       // Team ohne Luft im Gehaltsrahmen (Stempel `mindestkaderAusnahme` laesst den Kauf trotzdem zu): nicht den teuersten nehmen, sondern gute Eignung bei kleinem Gehalt (Staerke je Gehalt).
       const rahmen = kaufRahmen(state, teamId);
       if (rahmen.gedeckelt && rahmen.gehaltFrei <= KI_MINDESTKADER_ENGER_GEHALTSRAHMEN) {
-        const wert = (e: (typeof kandidaten)[number]) => (e.player.rating ?? 0) / ((e.player.salaryDemand ?? e.player.displaySalary ?? 1) + 1);
+        const wert = (e: (typeof kandidaten)[number]) => (e.player.rating ?? 0) / ((grundGehaltFuer(state, e.player) ?? e.player.displaySalary ?? 1) + 1);
         kandidaten.sort((links, rechts) => wert(rechts) - wert(links));
       }
       if (kandidaten.length === 0) {

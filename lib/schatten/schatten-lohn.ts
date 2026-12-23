@@ -15,6 +15,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildPlayerContractPreference } from "@/lib/market/contract-negotiation-preview";
 import { auslandGehaltWeltAktivFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandKaderAktivFuer } from "@/lib/resolve/ausland-kader";
+import { auslandVolleKaderAktivFuer } from "@/lib/resolve/ausland-volle-kader";
 import { kaderNachBedarfAktivFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
 import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
@@ -98,6 +99,6 @@ export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
       }
     : null;
   return mitSchattenLaufzeitPlan(info, () =>
-    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState)),
+    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState)),
   );
 }
