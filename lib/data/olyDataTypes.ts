@@ -5483,6 +5483,13 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERTRAGS_MITTE (23.12., lib/resolve/vertrags-mitte.ts): KI entscheidet Vertraege bis zur Saisonmitte; nur neue Spiele. */
+  /** VERTRAGS_MITTE: wen ein KI-Klub diese Saison nicht verlaengern will; steht auf der Transferliste (lib/contracts/vertrags-mitte-merker.ts). */
+  vertragsMitteAbgabe?: {
+    seasonId: string;
+    liste: Array<{ teamId: string; playerId: string; rang: number; grund: string | null; willVerlaengern: boolean; neuesGehalt: number | null }>;
+  } | null;
+  vertragsMitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** STARTPLATZ_LIGA (23.12., lib/resolve/startplatz-liga.ts): Wechselliste der laufenden Saison. */
   startplatzLiga?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADERGELD_OHNE_BAU (23.12., lib/resolve/kadergeld-ohne-bau.ts): Wechselliste der laufenden Saison. */

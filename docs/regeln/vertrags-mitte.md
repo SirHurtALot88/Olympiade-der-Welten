@@ -1,0 +1,28 @@
+# Verträge bis zur Saisonmitte entscheiden (Stempel `vertragsMitte`)
+
+## Chris, 23.12., wörtlich
+
+> „Ja, die KI plant zu kurz. Das musst du auf jeden Fall hinbekommen, dass die KI längerfristiger plant. Und vor allen Dingen im letzten Vertragsjahr. Meistens ist es ja so, dass Stars oder so potenziell vorher sogar schon verlängert werden und immer längere Verträge haben, sofern sie das akzeptieren und zufrieden in dem Team sind. […] Das heißt, es macht jetzt auch wenig Sinn, gerade in den großen Teams, wenn die 16, 17 Spieler haben, alle 5 Jahresverträge zu geben. […] spätestens zur Saisonmitte müsste man sich ja ein bisschen entscheiden, okay, welche Leute haben auf jeden Fall eine Zukunft, die Topstars vielleicht schon ein bisschen vorher verlängern oder so. Oder wenn man halt nicht an sie glaubt, dann eben nicht verlängern, weil das Problem ist sonst, dass ab der Saisonhälfte quasi nimmt […] die Ablöse, die du überhaupt noch für einen Spieler generieren könntest, […] immer weiter ab. Und wenn die Verträge auslaufen, dann ist halt der Spieler weg und dann musst du ihn ja auch erstmal ersetzen und das Budget dafür haben“
+
+## Regel
+
+Ergänzt `verlaengerung-plan.md` (verlängern in der Saison) und `laufzeit-plan.md` (Laufzeit nach Rolle, höchstens die Hälfte je Jahr). Gilt für KI-Teams und für Menschen-Teams mit delegiertem Bereich Verträge. Bei 20 Spieltagen:
+
+| Wann | Was die KI tut |
+|---|---|
+| Spieltag 4 bis 6 | die sechs Wertvollsten im Kader: verlängern, wenn sie wollen und es passt |
+| Spieltag 6 bis 8 | alle anderen im letzten Vertragsjahr |
+| gleich beim Nein | wer nicht verlängert wird, kommt auf die Transferliste (auch ein Star), damit bis zur Mitte Angebote eingehen |
+| Spieltag 10 (Saisonmitte) | jeder noch offene Vertrag wird ein zweites Mal entschieden: verlängern, verkaufen oder auslaufen lassen |
+| Ende des Mitte-Fensters | Spielervermittler nur als letzter Ausweg, nach allen Angeboten aus Liga und Ausland |
+
+- **Nicht auf die Liste** kommt, wen der Klub halten will und nur gerade nicht bezahlen kann, wenn die Jahresrechnung aufgeht (`kader-sicherung.md` verlängert dann am Saisonende), und wem nur ein Jahr angeboten würde (Alter).
+- **Vermittler** nur, wenn alles zutrifft: kein Angebot liegt vor, der Kader trägt den Abgang (nie unter 12), ein Vertragsloser ist als Ersatz bezahlbar (mindestens 75 % des Marktwerts bei den sechs Besten, sonst 50 %; Gehalt höchstens 1,25-fach), und Erlös minus Ersatzkosten liegt über dem Leistungsverlust bis Saisonende (Marktwert-Abstand zum Ersatz mal Anteil der restlichen Spieltage). Nur KI-Teams, nie für Menschen. Die übrige Liste schickt auslaufende Spieler nicht mehr von selbst zum Vermittler.
+- **Laufzeit:** Ergänzungsspieler und Unsichere bekommen 2 Jahre (eine weitere Saison, höchstens 3), damit der Klub sie austauschen kann.
+- Verlängern geht weiter nur im letzten Vertragsjahr (Chris 28.11.). Ob Stars mit zwei Saisons Rest früher dürfen, ist offen (23.12. bei Chris nachgefragt).
+
+## Stempel
+
+`seasonState.vertragsMitte`, Abfrage `vertragsMitteAktivFuer`. Nur neue Spiele. `OLY_VERTRAGS_MITTE=laufend` schaltet es auch in laufenden Spielen ein (ab dem nächsten gebuchten Spieltag; gefahrlos, weil es nur noch offene Verträge betrifft, nach der Saisonmitte erst in der nächsten Saison). Rückweg `alt`, Notbremse `alt-sofort`. Merker `seasonState.vertragsMitteAbgabe` (je Saison).
+
+Code: `lib/contracts/vertrags-mitte.ts`, `vertrags-mitte-merker.ts`, `ki-verlaengerung-in-saison.ts`, `lib/market/ki-markt-liste.ts`.

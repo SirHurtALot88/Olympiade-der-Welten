@@ -10,6 +10,7 @@ import { potenzialAbstand, vertragsPlanAktiv, vertragswertSpieler } from "@/lib/
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { laufzeitPlanAktivFuer } from "@/lib/resolve/laufzeit-plan";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
+import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
 export type KiLaufzeitPlan = { band: LaufzeitBand; enden: ReadonlyMap<number, number> };
@@ -66,8 +67,11 @@ const planJeStand = new WeakMap<GameState, Map<string, Map<string, KiLaufzeitPla
  * darum eine Saison mehr (hoechstens 5). Sonst waere ein 4-Jahres-Vertrag mitten in der Saison nur drei kommende Saisons und ein Alter ab 34 gar nicht verlaengerbar.
  */
 function bandFuerZeitpunkt(gameState: GameState, band: LaufzeitBand): LaufzeitBand {
-  if (!verlaengerungPlanAktivFuer(gameState) || !istInSaisonModus(gameState)) return band;
+  const mitte = vertragsMitteAktivFuer(gameState);
+  if ((!verlaengerungPlanAktivFuer(gameState) && !mitte) || !istInSaisonModus(gameState)) return band;
   const plus = (n: number) => Math.min(5, n + 1);
+  // VERTRAGS_MITTE (Chris 23.12.): Ergaenzung und Unsichere bleiben austauschbar, eine bis zwei kommende Saisons.
+  if (mitte && (band.rolle === "ergaenzung" || band.rolle === "unsicher")) return { ...band, min: 2, ziel: 2, max: 3 };
   // Nur die Alten bekommen mitten in der Saison bloss eine kommende Saison; alle anderen mindestens zwei, sonst laufen am naechsten Saisonende wieder zu viele aus.
   const min = band.rolle === "alt" ? plus(band.min) : Math.max(3, plus(band.min));
   return { ...band, min, ziel: Math.max(min, plus(band.ziel)), max: Math.max(min, plus(band.max)) };
