@@ -229,6 +229,13 @@ export default function KaderAnsichten(props: Props) {
       setVorschau(null);
       return;
     }
+    // Die Vorschau gibt der Server nur fuer selbst gefuehrte Teams heraus: bei "Nur Ansicht" nicht fragen (403 in der Konsole).
+    if (!props.darfVerwalten || props.controlMode === "ai" || props.controlMode === "passive") {
+      setVorschau(null);
+      setVorschauLaedt(false);
+      setVorschauFehler(null);
+      return;
+    }
     const abbruch = new AbortController();
     setVorschauLaedt(true);
     setVorschauFehler(null);
@@ -252,7 +259,7 @@ export default function KaderAnsichten(props: Props) {
       }
     })();
     return () => abbruch.abort();
-  }, [modus, gewaehlt?.activePlayerId, props.saveId, props.seasonId, props.source, teamId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, gewaehlt?.activePlayerId, props.saveId, props.seasonId, props.source, teamId, props.darfVerwalten, props.controlMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wirkungen = useMemo(() => {
     if (!gewaehlt) return [];
