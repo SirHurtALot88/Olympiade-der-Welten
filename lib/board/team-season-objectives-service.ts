@@ -440,6 +440,11 @@ function getCurrentSeasonMatchdayResultIds(gameState: GameState) {
   return new Set(getCurrentSeasonMatchdayResults(gameState).map((entry) => entry.id));
 }
 
+/** Noch kein gewerteter Spieltag in dieser Saison: Zwischenstände sagen dann nichts, also meldet die Anzeige kein Ziel als gefährdet. */
+export function vorDemErstenSpieltag(gameState: GameState) {
+  return !getCurrentSeasonMatchdayResults(gameState).some((entry) => entry.status !== "superseded" && entry.status !== "voided");
+}
+
 export function getRemainingMatchdays(gameState: GameState) {
   const playedMatchdayIds = new Set(getCurrentSeasonMatchdayResults(gameState).map((entry) => entry.matchdayId).filter(Boolean));
   const scheduledMatchdays = gameState.season.matchdayIds?.length ?? 0;
@@ -3221,8 +3226,10 @@ export function getTeamBoardFlowSignals(gameState: GameState, teamId: string | n
   const blockers = board.warnings.filter(
     (warning) => warning === "board_objectives_failed" && echte.some((o) => o.status === "failed"),
   );
+  // „Gefährdet“ erst, wenn ein Spieltag gewertet ist (s. `vorDemErstenSpieltag`).
+  const vorStart = vorDemErstenSpieltag(gameState);
   const warnings = board.warnings.filter(
-    (warning) => (warning === "board_objectives_at_risk" && echte.some((o) => o.status === "at_risk")) || warning === "high_board_pressure",
+    (warning) => (warning === "board_objectives_at_risk" && !vorStart && echte.some((o) => o.status === "at_risk")) || warning === "high_board_pressure",
   );
   return { blockers, warnings };
 }

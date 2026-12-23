@@ -82,7 +82,8 @@ function stand(): GameState {
         "H-1": { teamId: "H-1", value: 3.4, pressure: 7.6, warnings: [] },
         "K-1": { teamId: "K-1", value: 6, pressure: 5, warnings: [] },
       },
-      matchdayResults: [], disciplineResults: [], playerDisciplinePerformances: [], contractEvents: [], seasonSnapshots: [],
+      // Ein gewerteter Spieltag: davor meldet das Postfach kein Ziel als „gefährdet“.
+      matchdayResults: [{ id: "r-md-1", seasonId: "season-3", matchdayId: "md-1", status: "preview_applied" }], disciplineResults: [], playerDisciplinePerformances: [], contractEvents: [], seasonSnapshots: [],
     },
     gamePhase: "transfer_buy_phase",
     matchdayState: { matchdayId: "md-1", status: "planning", pendingTeamIds: [], resolvedFixtureIds: [] },
@@ -121,6 +122,13 @@ describe("Vorstandsziel: Meldung, keine Pflicht", () => {
     expect(item.title).toBe("Vorstandsziel gefährdet: Vorstandsvertrauen wiederherstellen");
     expect(item.description).toContain("Aktuell 3,4 · Ziel 5");
     expect(item.status).toBe("open");
+  });
+
+  it("kommt nicht, bevor der erste Spieltag gewertet ist", () => {
+    const vorStart = stand();
+    vorStart.seasonState.matchdayResults = [];
+    const items = buildGameInboxItems({ gameState: vorStart, saveId: "s", activeTeamId: "H-1" });
+    expect(items.filter((entry) => entry.title.startsWith("Vorstandsziel gefährdet"))).toEqual([]);
   });
 
   it("Leertaste geht weiter statt zur Teamseite zu springen", () => {

@@ -108,7 +108,7 @@
 .ssn-paar.luft > span { border-top: 1px solid var(--bl-linie-2); }
 .ssn-paar > span.nl { justify-content: flex-end; padding-right: 0.45em; }
 .ssn-paar > span.nr { padding-left: 0.45em; }
-.ssn-paar > span.rr { justify-content: flex-end; }
+.ssn-paar > span.ssn-rechts { justify-content: flex-end; }
 .ssn-paar > span.mi { justify-content: center; }
 .ssn-paar > span b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .ssn-paar > span.ich b { color: var(--bl-gold); }

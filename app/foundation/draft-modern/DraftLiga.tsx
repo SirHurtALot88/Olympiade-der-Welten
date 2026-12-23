@@ -105,7 +105,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
     <div className="drl" data-testid="draft-liga">
       <section className="pan drl-links">
         <div className="pk">
-          <h2>Meine Kaderstärke in der Liga</h2><small>Rang unter {a.teams.length} Teams · live nach jedem Pick</small><span className="sp" />
+          <h2>Meine Kaderstärke in der Liga</h2><small>Rang unter {sicht?.zeilen[0]?.ligaGroesse ?? a.teams.length} Teams deiner Liga · live nach jedem Pick</small><span className="sp" />
           <span className="sortwahl" role="group" aria-label="Ansicht der Kaderstärke" data-testid="draft-liga-ansicht">
             <button type="button" className={ansichtLinks === "raenge" ? "an" : ""} aria-pressed={ansichtLinks === "raenge"} onClick={() => setAnsichtLinks("raenge")} data-testid="draft-liga-ansicht-raenge">Meine Ränge</button>
             <button type="button" className={ansichtLinks === "vergleich" ? "an" : ""} aria-pressed={ansichtLinks === "vergleich"} title="Meine Stärke je Disziplin im Vergleich mit allen Teams der Liga" onClick={() => setAnsichtLinks("vergleich")} data-testid="draft-liga-ansicht-vergleich">Liga-Vergleich</button>
