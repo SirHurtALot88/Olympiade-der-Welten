@@ -5446,6 +5446,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STARTPLATZ_LIGA (23.12., lib/resolve/startplatz-liga.ts): Wechselliste der laufenden Saison. */
+  startplatzLiga?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MORAL_LEISTUNG (23.12., lib/resolve/moral-leistung.ts): Wechselliste der laufenden Saison. */
   moralLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_VERKAUF_LEISTUNG (23.12., lib/resolve/ki-verkauf-leistung.ts): Wechselliste der laufenden Saison. */

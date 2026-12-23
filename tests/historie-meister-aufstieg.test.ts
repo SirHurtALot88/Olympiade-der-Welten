@@ -174,3 +174,20 @@ describe("Ewige Tabelle ueber beide Ligen", () => {
     expect(d.medals.silver).toBe(0);
   });
 });
+
+describe("Startplatz-Spalte nach einem Ligawechsel", () => {
+  // Regel `startplatzLiga`: c steigt auf und startet als 3. (Letzter) der Liga 1, endet als 1.
+  const folge = saison("season-2", SAISON_2.teams.map((team) => (team.teamId === "c" ? { ...team, startplatz: 3 } : team)));
+
+  it("mit der Regel zaehlt der Startplatz in der Liga der Saison", () => {
+    const zeile = baueHistorieSaisons([SAISON_1, folge], 6, { startplatzInEigenerLiga: true })[1]!.ligen[0]!.zeilen.find((z) => z.teamId === "c")!;
+    expect(zeile.startLiga).toBe(1);
+    expect(zeile.rankDiff).toBe(2);
+  });
+
+  it("ohne die Regel zaehlt er in der Liga der Vorsaison (alte Spielstaende)", () => {
+    const zeile = baueHistorieSaisons([SAISON_1, folge])[1]!.ligen[0]!.zeilen.find((z) => z.teamId === "c")!;
+    expect(zeile.startLiga).toBe(2);
+    expect(zeile.rankDiff).toBeGreaterThan(2);
+  });
+});
