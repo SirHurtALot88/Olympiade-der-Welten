@@ -797,16 +797,25 @@
       return hyroxZustand(b).s-hyroxZustand(a).s||a.id-b.id;
     });
   }
-  // Kamera: folgt dem Feld (alle Laeufer, auch die Eingelaufenen) mit etwas Nahsicht; weiter als die ganze Halle zieht sie nie auf.
+  // Kamera (Sichtung 23.12.): die Halle soll das Bild fuellen. Passt das ganze Feld in diese Naehe, zeigt sie alle; ist es weiter verteilt, folgt sie
+  // der Spitze: der Fuehrende und, der Reihe nach, wer noch ganz mit ins Bild passt.
+  const HX_NAH=1.45, HX_NAEHER=2.0;
   function hxKameraTakt(){
     const R=HYROX_RING, oben=hudBandUnten()+22, fh=SPI.figHoehe;
     const punkte=(liste)=>{ const pkt=[]; for(const [px,py,h] of liste){ const m=hxM(px,py); pkt.push([0.5*(m.x-m.y),0.25*(m.x+m.y)]); if(h)pkt.push([0.5*(m.x-m.y),0.25*(m.x+m.y)-h]); } return pkt; };
     const halle=punkte([[R.l-60,R.o-40,1.4],[R.r+55,R.o-40,1.4],[R.l-40,R.u+40,0],[R.r+40,R.u+44,0]]);
     const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-SPI.unten;
-    const ix=halle.map(p=>p[0]), iy=halle.map(p=>p[1]);
-    const zHalle=Math.min(frei/(Math.max(...ix)-Math.min(...ix)+1.3), freiH/(Math.max(...iy)-Math.min(...iy)+0.5));
-    const feld=LAEUFER.map(u=>hxPx(u));
-    spiKamEinstellen(punkte(feld.flatMap(p=>[[p.x-50,p.y-30,fh+0.9],[p.x+50,p.y+40,0]])),oben,zHalle,zHalle*1.75);
+    const spanne=(pkt)=>{ const ix=pkt.map(p=>p[0]), iy=pkt.map(p=>p[1]); return [Math.max(...ix)-Math.min(...ix), Math.max(...iy)-Math.min(...iy)]; };
+    const [hb,hh]=spanne(halle), zHalle=Math.min(frei/(hb+1.3), freiH/(hh+0.5));
+    const kasten=(l)=>punkte(l.flatMap(u=>{ const p=hxPx(u); return [[p.x-40,p.y-26,fh+0.9],[p.x+40,p.y+32,0]]; }));
+    const offen=hxRang().filter(u=>u.fertig==null);
+    let ziel=offen.length?offen:LAEUFER;
+    const passt=(l)=>{ const [bx,by]=spanne(kasten(l)); return Math.min(frei/(bx+1.3), freiH/(by+0.5))>=zHalle*HX_NAH; };
+    if(offen.length&&!passt(offen)){
+      ziel=[offen[0]];
+      for(const u of offen.slice(1))if(passt([...ziel,u]))ziel.push(u);
+    }
+    spiKamEinstellen(kasten(ziel),oben,zHalle*HX_NAH,zHalle*HX_NAEHER);
   }
   // Boden und Markierungen: in Hallenpixeln gezeichnet, per Matrix in die Raute gelegt.
   function hxBoden(){
@@ -815,7 +824,7 @@
     const o=hxP(0,0);
     ctx.save(); ctx.imageSmoothingEnabled=false;
     ctx.transform(T*0.5/HXI.sx,T*0.25/HXI.sx,-T*0.5/HXI.sy,T*0.25/HXI.sy,o[0],o[1]);
-    const x0=R.l-700, x1=R.r+700, y0=R.o-600, y1=R.u+600;   // der Boden reicht in jeder Kameralage ueber den Bildrand
+    const x0=R.l-3000, x1=R.r+3000, y0=R.o-2600, y1=R.u+2600;   // der Boden reicht in jeder Kameralage ueber den Bildrand
     const boden=spiBild("../sprites/arena/boden_pflaster.png");
     ctx.fillStyle="#4a4038"; ctx.fillRect(x0,y0,x1-x0,y1-y0);
     if(boden){ let p=spiMuster.hxBoden; if(!p){ p=spiMuster.hxBoden=ctx.createPattern(boden,"repeat"); p.setTransform(new DOMMatrix().scale(40/boden.naturalWidth,40/boden.naturalHeight)); }
@@ -836,6 +845,9 @@
     }
     ctx.strokeStyle="#fff"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(HYROX_X_AUS,R.u-bw/2); ctx.lineTo(HYROX_X_AUS,R.u+bw/2); ctx.stroke();
     for(let i=0;i<8;i++)for(let j=0;j<2;j++){ ctx.fillStyle=(i+j)%2?"#f4f1e6":"#17171c"; ctx.fillRect(R.r-bw/2+i*bw/8,yI-7+j*7,bw/8,7); }
+    // Stationsnamen flach auf den Boden der Station (vordere Kante, ein bis zwei Zeilen): Figuren liegen immer darueber.
+    setzeFont(ctx,"800 15px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="rgba(244,230,196,.85)";
+    for(const g of HYROX_GERAETE){ const z=hyroxNameZeilen(g.name); z.forEach((t,i)=>ctx.fillText(t,g.x,yI+hh-9-(z.length-1-i)*14)); }
     const P=HYROX_PFERCH; ctx.fillStyle="rgba(235,196,70,.16)"; ctx.fillRect(P.x0,P.y0,P.x1-P.x0,P.y1-P.y0);
     ctx.strokeStyle="rgba(235,196,70,.85)"; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.strokeRect(P.x0,P.y0,P.x1-P.x0,P.y1-P.y0); ctx.setLineDash([]);
     ctx.restore();
@@ -934,12 +946,6 @@
     ctx.save(); ctx.imageSmoothingEnabled=false;
     for(const d of dinge)d.zeichne();
     ctx.restore();
-    // Geraetenamen aufrecht an der vorderen Inselkante, gestapelt
-    const gelegt=[];
-    HYROX_GERAETE.forEach((g)=>{ const p=hxP(g.x,yI+HYROX_INSEL_H/2+14); let y=p[1];
-      setzeFont(ctx,"700 11px 'Barlow Condensed','Arial Narrow',sans-serif"); const w=ctx.measureText(g.name).width+9;
-      for(let v=0;v<6;v++){ const hit=gelegt.find(e=>Math.abs(e.x-p[0])<(e.w+w)/2&&Math.abs(e.y-y)<17); if(!hit)break; y=hit.y+17; }
-      gelegt.push({x:p[0],y,w}); spiPille(g.name,p[0],y,{px:11,col:"#f4e6c4"}); });
     hxSchilder();
     zeichneEffekte(1/60);
     spiSchwebe();
