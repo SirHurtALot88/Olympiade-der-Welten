@@ -1,0 +1,153 @@
+/* Office, Ansicht „Prämien“ (Namensraum `opr-`). Tafeln aus office-vorstand.css, Tabelle aus office-liste.css. */
+.ov.opr {
+  grid-template-columns: 27em minmax(0, 1fr) 27em;
+}
+.opr-wahl {
+  flex: none;
+  margin-top: 0.3em;
+}
+.opr-wahl + .opr-wahl {
+  margin-top: auto;
+  padding-top: 0.8em;
+}
+.opr-wahl h3 {
+  margin: 0;
+  font: italic 700 1.3em / 1.25 var(--bc-haus);
+  color: var(--bc-creme);
+}
+.ov-tafel .opr-wahl p {
+  color: var(--bc-leise);
+  line-height: 1.3;
+}
+.opr-stufen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.5em;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 0.4em;
+}
+.opr-stufen button {
+  min-width: 0;
+  padding: 0.4em 0.3em 0.45em;
+  border: 0;
+  border-left: 1px solid var(--bc-linie);
+  background: none;
+  color: var(--bc-tinte);
+  font-family: var(--bc-zahl);
+  font-size: 1em;
+  text-align: center;
+  cursor: pointer;
+}
+.opr-stufen button:first-child {
+  border-left: 0;
+}
+.opr-stufen button:disabled {
+  cursor: default;
+}
+.opr-stufen button b {
+  display: block;
+  font-size: 1.15em;
+}
+.opr-stufen button small {
+  display: block;
+  font-size: 0.8em;
+  color: var(--bc-leise);
+  white-space: nowrap;
+}
+.opr-stufen button[aria-pressed="true"] {
+  background: rgba(240, 195, 90, 0.14);
+  box-shadow: inset 0 -2px 0 var(--bc-gold);
+}
+.opr-stufen button[aria-pressed="true"] b {
+  color: var(--bc-gold);
+}
+.opr-marken {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin-top: 0.45em;
+}
+.ov-tab td.opr-plus {
+  color: var(--stufe-gruen);
+  font-weight: 700;
+}
+.ov-tafel p.opr-hinweis {
+  flex: none;
+  margin-top: 0.45em;
+  color: var(--bc-leise);
+  font-size: 0.92em;
+  line-height: 1.3;
+}
+.ov-tafel > .ol-zeilen + p.opr-hinweis {
+  margin-top: auto;
+  padding-top: 0.6em;
+}
+.opr-klasse {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0;
+}
+.opr-klasse em {
+  font-style: normal;
+  color: var(--bc-gold);
+  margin-left: 0.2em;
+}
+.ov-zw.opr-oben {
+  margin-top: 0;
+}
+.opr-passt {
+  flex: none;
+}
+.opr-passt > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5em 3.8em;
+  align-items: center;
+  column-gap: 0.7em;
+  min-height: 1.85em;
+  border-top: 1px solid var(--bc-linie);
+  white-space: nowrap;
+}
+.opr-passt > div > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.opr-fuell {
+  position: relative;
+  height: 0.45em;
+  border-radius: 0.2em;
+  background: #222a3a;
+}
+.opr-fuell i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 0.2em;
+}
+.opr-fuell u {
+  position: absolute;
+  top: -0.35em;
+  bottom: -0.35em;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--bc-creme);
+}
+.opr-passt b {
+  text-align: right;
+}
+.opr-passt b.is-zu-viel {
+  color: var(--stufe-rot);
+}
+.ov-tafel p.opr-meldung {
+  flex: none;
+  margin-top: 0.4em;
+  color: var(--stufe-orange);
+  font-size: 0.92em;
+}
+.ov-tafel p.opr-meldung.is-gut {
+  color: var(--stufe-gruen);
+}
+
+@media (max-width: 1100px) {
+  .ov.opr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
