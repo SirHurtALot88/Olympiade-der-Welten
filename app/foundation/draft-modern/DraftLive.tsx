@@ -372,6 +372,29 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
   const teamArt = a.teams.find((t) => t.teamId === zug.teamId);
   const meinZug = mein?.teamId === zug.teamId;
 
+  // Vor dem ersten Pick wartet der Draft auf die Startwahl, nicht auf einen Pick (B1, 23.12.).
+  if (a.wartetAufStart && !meinZug && !zeig && !vorschau) {
+    const offen = a.teams.filter((t) => t.art === "mensch" && t.startWahl === "offen");
+    const wer = [...new Set(offen.map((t) => t.ownerId))].map(
+      (ownerId) => `${sitzName(ownerId)} (${offen.filter((t) => t.ownerId === ownerId).map((t) => k.teamName(t.teamId)).join(", ")})`,
+    );
+    return (
+      <section className="pan" id="l-zug" data-testid="draft-wartet-startwahl">
+        <div className="pk">
+          <h2>Vor dem Draft</h2>
+          <span className="sp" />
+          <span className="tag go">Draft wartet</span>
+        </div>
+        <div className={`wart ${sitzKlasse(offen[0]?.ownerId)}`}>
+          <h3>Startwahl offen</h3>
+          <p>
+            Gerade <b>pickt niemand</b>. Der Draft geht weiter, sobald alle gewählt haben, ob sie selbst draften. Offen: {wer.join(" · ")}.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   // Mensch am Zug (nicht ich): der Draft wartet, keine Uhr.
   if (zug.art === "mensch" && !zug.automatisch && !meinZug && !zeig) {
     const sk = sitzKlasse(zug.ownerId);
