@@ -9,7 +9,9 @@ import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-moto
  * DUELLE NACHEINANDER + HOCKEY GEZEIGT = GEBUCHT AM TOR (28.11., docs/design/duelle-nacheinander-hockey2v2-28-11.md).
  *
  * (s) Chris (27.11.): „es soll duell für duell gespielt werden! sonst verliert man den überblick“. Tennis und Speed-Schach
- *     enthuellen ihre vorab gerechneten Runden jetzt Platz fuer Platz (wie Fechtstaffel und Heber-Duelle). Waechter:
+ *     enthuellen ihre vorab gerechneten Runden jetzt Platz fuer Platz (wie Fechtstaffel und Heber-Duelle).
+ *     Speed-Schach seit 23.12. (Chris 15.12.: „bei 6 Spielern zwei Bretter zugleich“): je zwei Bretter als Welle, beide
+ *     nebeneinander im Bild, die Zuege abwechselnd; bei ungerader Zahl steht das letzte Brett allein. Waechter:
  *       - die Enthuellungsfolge ist zusammenhaengend je Duell (jedes Duell genau ein Block), die Kamera folgt ihr;
  *       - die Wertung ist in beiden Reihenfolgen bit-gleich (Seitenstand UND Boxscore, auch Speed-Schachs Remis als
  *         Mannschaftstaktik, das am Stand der anderen Bretter haengt), ueber Kader, Feldgroessen und Saaten.
@@ -22,7 +24,7 @@ import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-moto
 
 type Seiten = [number, number];
 type Ergebnis = { seiten: Seiten; boxscore: Array<{ name: string; wert: number }> };
-type Folge = { folge: Array<number | null>; fokus: Array<number | null>; nacheinander: boolean };
+type Folge = { folge: Array<number | null>; fokus: Array<number | null>; nacheinander: boolean; wellen: number[][] | null };
 type TorSonde = { imNetz: Seiten; gebucht: Seiten; spruenge: { anzahl: number; max: number }; feld: Seiten };
 type Arena = {
   spieleBuehneDuell: (d: string, saat: number) => Ergebnis;
@@ -77,12 +79,25 @@ describe("(s) Duelle nacheinander: Tennis und Speed-Schach", () => {
           const f = A.duellEnthuellungsFolge(d, saat);
           const ziel = `${d} Feld ${feld} Saat ${saat}`;
           expect(f.nacheinander, ziel).toBe(true);
-          const b = bloecke(f.folge);
-          // Jedes Duell genau ein Block, aufsteigend (Platz/Brett 1 zuerst).
+          // Schach: Einheit ist die Welle (zwei Bretter), Tennis: das einzelne Duell.
+          const einheit = (k: number | null) => (f.wellen && k != null ? f.wellen.findIndex((w) => w.includes(k)) : k);
+          if (d === "speed-schach") {
+            const bretter = [...new Set(f.folge.filter((k): k is number => k != null))].sort((x, y) => x - y);
+            const soll: number[][] = [];
+            for (let i = 0; i < bretter.length; i += 2) soll.push(bretter.slice(i, i + 2));
+            expect(f.wellen, ziel).toEqual(soll);
+            // In einer Zweier-Welle ziehen die Bretter abwechselnd, jedes kommt gleich oft dran.
+            for (const w of soll.filter((x) => x.length === 2)) {
+              const teil = f.folge.filter((k) => k != null && w.includes(k));
+              teil.forEach((k, i) => expect(k, `${ziel} Zug ${i}`).toBe(w[i % 2]));
+            }
+          } else expect(f.wellen, ziel).toBeNull();
+          const b = bloecke(f.folge.map(einheit));
+          // Jedes Duell (jede Welle) genau ein Block, aufsteigend (Platz/Brett 1 zuerst).
           expect(new Set(b).size, ziel).toBe(b.length);
           expect([...b].sort((x, y) => (x ?? 99) - (y ?? 99)), ziel).toEqual(b);
           // Die Kamera springt nie zu einem frueheren Duell zurueck und besucht jedes laufende Duell in derselben Folge.
-          const fokus = f.fokus.filter((k) => k != null);
+          const fokus = f.fokus.filter((k) => k != null).map(einheit);
           expect(bloecke(fokus), ziel).toEqual(b.filter((k) => k != null));
         }
       }
