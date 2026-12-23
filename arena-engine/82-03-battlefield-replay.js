@@ -53,7 +53,10 @@
       // FUENF PUNKTE (17.11.): wer an der Basis steht (Start, nach dem Respawn), laeuft zu seiner Ecke.
       const d5=bfIstD5(bfPodFormat());
       if(ort==null&&!(d5&&k.basis))continue;
-      const ziel=ort==null?bfd5BasisFuer(u):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
+      // KAMPF-ROLLEN (82-06): auf den gerechneten Platz dieses Takts (dort fallen die Schlaege).
+      const krP=imTakt&&imTakt.plaetze&&imTakt.plaetze[u.bfIdx];
+      if(krP)KR_AM_PLATZ.add(u); else KR_AM_PLATZ.delete(u);
+      const ziel=krP?krBfLeinwand(KP.orte[krP.ort],krP):ort==null?bfd5BasisFuer(u):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
       const tempo=d5?BF_D5.replayTempo:BF_REPLAY_TEMPO;
       const ddx=ziel.x-u.x, ddy=ziel.y-u.y, weg=Math.hypot(ddx,ddy), schritt=tempo*dt;
       if(weg>0.5){ const f=Math.min(1,schritt/weg); u.x+=ddx*f; u.y+=ddy*f; u.vx=ddx/weg*tempo; u.vy=ddy/weg*tempo; }

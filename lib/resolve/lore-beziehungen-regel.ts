@@ -9,13 +9,14 @@
  *   laufendes Spiel ab Saison 2              unverändert.
  *   OLY_LORE_BEZIEHUNGEN=nachtragen          trägt sie auch in ältere laufende Spiele nach.
  *   Nachtragen heisst immer: nur fehlende Einträge, nie überschrieben; jede Lieferung genau einmal (der Stempel merkt sich die Quellen).
+ *   Das GESAMTNETZ (Quelle `netz`, Chris 23.12.) bekommen nur neue Spiele und `nachtragen`, nie der Nachtrag in Saison 1.
  *   OLY_LORE_BEZIEHUNGEN=alt | aus           auch neue Spiele ohne Lore-Beziehungen. Schon Gebuchtes bleibt (Ausschalter der Beziehungen:
  *                                            `OLY_SPIELER_BEZIEHUNGEN`).
  *
  * Nur mit der Beziehungs-Regel (`spielerBeziehungenRegelAktivFuer`). Kein Verbraucher liest diesen Stempel im Rechenweg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { ergaenzeLoreBeziehungen, loreBeziehungPaare, loreQuellen } from "@/lib/beziehungen/lore-beziehungen";
+import { ergaenzeLoreBeziehungen, LORE_QUELLE_NETZ, loreBeziehungPaare, loreQuellen } from "@/lib/beziehungen/lore-beziehungen";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 
 export type LoreBeziehungenStempel = { seasonId: string | null; nachgetragen: boolean; quellen: string[] };
@@ -28,10 +29,10 @@ type Spielstand = Pick<GameState, "seasonState" | "season"> & {
 const schalter = () => (process.env["OLY_LORE_BEZIEHUNGEN"] ?? "").trim().toLowerCase();
 const AUS = ["alt", "aus", "0", "false", "nein", "off", "alt-sofort", "aus-sofort"];
 
-function buche<T extends Spielstand>(gameState: T, nachgetragen: boolean): T {
+function buche<T extends Spielstand>(gameState: T, nachgetragen: boolean, quellen: readonly string[] = loreQuellen()): T {
   if (!gameState?.seasonState) return gameState;
   const gebucht = gameState.seasonState.loreBeziehungen?.quellen ?? [];
-  const fehlend = loreQuellen().filter((q) => !gebucht.includes(q));
+  const fehlend = quellen.filter((q) => !gebucht.includes(q));
   if (fehlend.length === 0 || !spielerBeziehungenRegelAktivFuer(gameState)) return gameState;
   const ids = gameState.players ? new Set(gameState.players.map((p) => p.id)) : null;
   return {
@@ -44,9 +45,9 @@ function buche<T extends Spielstand>(gameState: T, nachgetragen: boolean): T {
   };
 }
 
-/** NEUES SPIEL: Lore-Beziehungen ab Saison 1. Rein und idempotent. */
+/** NEUES SPIEL: alle Lore-Beziehungen samt Netz ab Saison 1. Rein und idempotent. */
 export function stempleLoreBeziehungenNeuesSpiel<T extends Spielstand>(gameState: T): T {
-  return AUS.includes(schalter()) || gameState.seasonState?.loreBeziehungen ? gameState : buche(gameState, false);
+  return AUS.includes(schalter()) ? gameState : buche(gameState, false);
 }
 
 /** Saison 1 nach Kennung (`season-1`); ohne lesbare Nummer lieber nicht. */
@@ -54,8 +55,9 @@ function inSaisonEins(gameState: Spielstand): boolean {
   return /(^|[^0-9])1$/.test(String(gameState.season?.id ?? gameState.seasonState?.seasonId ?? ""));
 }
 
-/** LADE-MIGRATION: Saison-1-Spiele immer, ältere nur mit `OLY_LORE_BEZIEHUNGEN=nachtragen`. Rein und idempotent. */
+/** LADE-MIGRATION: Saison-1-Spiele immer (ohne Netz), ältere und das Netz nur mit `OLY_LORE_BEZIEHUNGEN=nachtragen`. Rein und idempotent. */
 export function trageLoreBeziehungenNach<T extends Spielstand>(gameState: T): T {
   if (AUS.includes(schalter()) || !gameState?.seasonState) return gameState;
-  return schalter() === "nachtragen" || inSaisonEins(gameState) ? buche(gameState, true) : gameState;
+  if (schalter() === "nachtragen") return buche(gameState, true);
+  return inSaisonEins(gameState) ? buche(gameState, true, loreQuellen().filter((q) => q !== LORE_QUELLE_NETZ)) : gameState;
 }

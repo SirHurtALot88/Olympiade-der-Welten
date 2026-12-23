@@ -243,6 +243,9 @@ try {
     await seite.waitForFunction(() => window.__arena && window.__arena.miniDmFfaEvent, null, { timeout: 60000 });
   }
   if (KAMPF) await seite.evaluate((k) => window.__arena.kampfRegel(k), KAMPF);
+  // --rollen=an|alt (23.12.): Kampf-Rollen (arena-engine/82-06) erzwingen.
+  const rollenArg = process.argv.find((a) => a.startsWith("--rollen="));
+  if (rollenArg) await seite.evaluate((w) => window.__arena.kampfRollen(w), rollenArg.slice("--rollen=".length));
   if (DAUER) await seite.evaluate((d) => window.__arena.dauerBloecke(d), DAUER);
   if (LANG) ausgabe.lang = await seite.evaluate((p) => window.__arena.miniDmFfaLang(p), LANG);
   // P4 (18.11.): OLY_FORM_MODUS=echt misst mit einem Einsatzlisten-Szenario je Pod-Team statt der Ersatzkarte
