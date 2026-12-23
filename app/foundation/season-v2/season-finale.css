@@ -293,3 +293,10 @@
   margin-top: calc(0.3 * var(--spu));
   accent-color: var(--bc-gold, #e8b64c);
 }
+
+.nl-season-finale-geht {
+  white-space: nowrap;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--stufe-orange);
+}

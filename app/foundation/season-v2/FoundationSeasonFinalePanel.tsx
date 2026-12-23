@@ -280,6 +280,10 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
   // PER VORVERTRAG WEG (23.12.): wer schon woanders unterschrieben hat, steht hier mit Klub, auch wenn er nicht (mehr) zur Entscheidung steht.
   const abgaenge = useMemo(() => (activeTeamId ? abgaengeDerSaison(gameState, activeTeamId) : []), [gameState, activeTeamId]);
   const abgangVon = new Map(abgaenge.map((a) => [a.playerId, a] as const));
+  // Wer schon woanders unterschrieben hat, braucht keine Entscheidung mehr (der Saisonwechsel bucht den Abgang) und zählt nicht als offen.
+  const gehtOhnehin = (playerId: string) => abgangVon.get(playerId)?.vollzogen === false;
+  const offeneEntscheidungen = entscheidungen.filter((eintrag) => !gehtOhnehin(eintrag.playerId));
+  const abgaengeOhneZeile = abgaenge.filter((a) => !entscheidungen.some((eintrag) => eintrag.playerId === a.playerId));
   const lage = useMemo(() => (activeTeamId ? kaderLage(gameState, activeTeamId) : null), [gameState, activeTeamId]);
   const kiEntscheidetVertraege = activeTeamId ? !entscheidetMenschUeberVertraege(gameState, activeTeamId) : false;
 
@@ -436,15 +440,15 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
     {
       key: "contracts",
       title:
-        entscheidungen.length > 0
-          ? `Verlängern oder freigeben (${entscheidungen.length} offen)`
+        offeneEntscheidungen.length > 0
+          ? `Verlängern oder freigeben (${offeneEntscheidungen.length} offen)`
           : expiringContracts === 0
             ? "Verträge — nichts läuft aus"
             : kiEntscheidetVertraege
               ? `Auslaufende Verträge (${expiringContracts}) — die KI entscheidet`
               : `Auslaufende Verträge (${expiringContracts}) — entschieden`,
       detail:
-        entscheidungen.length === 0
+        offeneEntscheidungen.length === 0
           ? expiringContracts === 0
             ? "Kein Vertrag läuft zum Saisonende aus."
             : kiEntscheidetVertraege
@@ -453,11 +457,11 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
           : sellWindowOpen
                 ? `Pflicht vor der neuen Saison: je Spieler verlängern (Gehaltsverhandlung) oder freigeben. Ob es beim Freigeben eine Ablöse gibt, sagt dir die Rückfrage vorher. Ohne Entscheidung startet keine neue Saison.`
                 : "Pflicht vor der neuen Saison: erst „Verträge öffnen“, dann je Spieler verlängern oder freigeben.",
-      state: entscheidungen.length === 0 ? "done" : sellWindowOpen ? "ready" : "blocked",
+      state: offeneEntscheidungen.length === 0 ? "done" : sellWindowOpen ? "ready" : "blocked",
       // Kein Knopf ins Leere: solange gesperrt ist, was dort zu tun waere, schickt diese Zeile
       // auch niemanden hin. Der Schritt darueber ist dann der einzige, der weiterfuehrt.
       action:
-        entscheidungen.length > 0 && sellWindowOpen && !(onRenewPlayer && onReleasePlayer)
+        offeneEntscheidungen.length > 0 && sellWindowOpen && !(onRenewPlayer && onReleasePlayer)
           ? { label: "Zum Kader", onClick: onOpenRoster }
           : null,
     },
@@ -488,21 +492,21 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
               ? "Offen. Die Klubs haben gehandelt, du kannst kaufen und verkaufen, bis die neue Saison startet."
               : !sellWindowOpen
                 ? "Öffnet nach den Verträgen."
-                : entscheidungen.length > 0
+                : offeneEntscheidungen.length > 0
                   ? "Erst über alle auslaufenden Verträge entscheiden, dann öffnet das Fenster."
                   : "Vorgemerkte Käufe laufen, die Klubs handeln, Angebote aus dem Ausland kommen. Danach kaufst und verkaufst du selbst. Der Klick kann einige Minuten dauern.",
             state: (fensterOffen
               ? "done"
               : wechselLauf.laeuft
                 ? "busy"
-                : readOnly || !sellWindowOpen || entscheidungen.length > 0
+                : readOnly || !sellWindowOpen || offeneEntscheidungen.length > 0
                 ? "blocked"
                 : busy
                   ? "busy"
                   : "ready") as SeasonFinaleStepState,
             action: fensterOffen
               ? { label: "Zum Transfermarkt", onClick: onOpenTransfermarkt }
-              : readOnly || !sellWindowOpen || entscheidungen.length > 0
+              : readOnly || !sellWindowOpen || offeneEntscheidungen.length > 0
                 ? null
                 : wechselLauf.laeuft
                   ? null
@@ -667,7 +671,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
               )}
               {step.key === "contracts" && entscheidungen.length > 0 && onRenewPlayer && onReleasePlayer ? (
                 <ul className="nl-season-finale-vertraege" data-testid="season-finale-vertragsentscheidungen">
-                  {entscheidungen.map((eintrag) => (
+                  {[...entscheidungen].sort((x, y) => Number(gehtOhnehin(x.playerId)) - Number(gehtOhnehin(y.playerId))).map((eintrag) => (
                     <li key={eintrag.rosterId} data-player={eintrag.playerId}>
                       <span>
                         <strong>{eintrag.name}</strong>
@@ -678,34 +682,39 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                           {eintrag.nachzuholen ? " · Vertrag schon ausgelaufen" : ""}
                         </small>
                       </span>
-                      <button
-                        type="button"
-                        className="bc-btn bc-btn--klein"
-                        disabled={busy || readOnly || !(sellWindowOpen || eintrag.nachzuholen) || abgangVon.has(eintrag.playerId)}
-                        title={abgangVon.has(eintrag.playerId) ? "Hat schon woanders unterschrieben und lässt sich nicht mehr verlängern." : undefined}
-                        onClick={() => onRenewPlayer({ playerId: eintrag.playerId, playerName: eintrag.name, contractLength: eintrag.laufzeit })}
-                        data-testid="season-finale-verlaengern"
-                      >
-                        Verlängern
-                      </button>
-                      <button
-                        type="button"
-                        className="bc-btn bc-btn--klein"
-                        disabled={busy || readOnly || !(sellWindowOpen || eintrag.nachzuholen)}
-                        onClick={() => onReleasePlayer({ playerId: eintrag.playerId, playerName: eintrag.name })}
-                        data-testid="season-finale-freigeben"
-                      >
-                        Freigeben
-                      </button>
+                      {gehtOhnehin(eintrag.playerId) ? (
+                        <em className="nl-season-finale-geht" data-testid="season-finale-geht">geht zum Saisonende</em>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="bc-btn bc-btn--klein"
+                            disabled={busy || readOnly || !(sellWindowOpen || eintrag.nachzuholen)}
+                            onClick={() => onRenewPlayer({ playerId: eintrag.playerId, playerName: eintrag.name, contractLength: eintrag.laufzeit })}
+                            data-testid="season-finale-verlaengern"
+                          >
+                            Verlängern
+                          </button>
+                          <button
+                            type="button"
+                            className="bc-btn bc-btn--klein"
+                            disabled={busy || readOnly || !(sellWindowOpen || eintrag.nachzuholen)}
+                            onClick={() => onReleasePlayer({ playerId: eintrag.playerId, playerName: eintrag.name })}
+                            data-testid="season-finale-freigeben"
+                          >
+                            Freigeben
+                          </button>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
               ) : null}
-              {step.key === "contracts" && abgaenge.length > 0 ? (
+              {step.key === "contracts" && abgaengeOhneZeile.length > 0 ? (
                 <div className="nl-season-finale-abgaenge" data-testid="season-finale-abgaenge">
                   <strong>Schon woanders unterschrieben (ablösefrei):</strong>
                   <ul>
-                    {abgaenge.map((a) => (
+                    {abgaengeOhneZeile.map((a) => (
                       <li key={a.playerId}>
                         {a.name} → {a.klub}
                         {a.vollzogen ? "" : " (geht zum Saisonende)"}

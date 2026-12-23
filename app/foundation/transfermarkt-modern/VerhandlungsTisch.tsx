@@ -865,7 +865,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               <div className="regler">
                 <div className="o">
                   <strong className="t">{angebot != null ? de(angebot ?? 0, 1) : "—"}</strong>
-                  <small>C je Saison<br />{betragC(jeSpieltag(angebot ?? null), 2)} je Spieltag{manuell && forderung != null && angebot != null && Math.abs(forderung - angebot) >= 0.05 ? <><br /><span data-testid="tisch-forderung-daneben">seine Forderung {betragC(forderung)}</span></> : null}</small>
+                  <small>C je Saison<br />{betragC(jeSpieltag(angebot ?? null), 2)} je Spieltag{manuell && forderung != null && angebot != null && Math.abs(forderung - angebot) >= 0.05 ? <><br /><span data-testid="tisch-forderung-daneben">Forderung {betragC(forderung)}</span></> : null}</small>
                   {/* Keine „Zusage ab“-Zahl (Chris 19.11.: Spoiler) — die Schwelle bleibt verdeckt, sichtbar sind nur die Chancen. */}
                 </div>
                 <input
@@ -1107,8 +1107,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                   </b>
                 </div>
                 {sofort && wann === "sofort" && stand?.salaryBefore != null && stand.salaryAfter != null ? (
-                  <div className="z" data-testid="tisch-gehalt-rest" title={`Gehalt wird je Spieltag gezahlt. Er kostet diese Saison nur die restlichen ${sofort.spieltageRest} von ${sofort.spieltageGesamt} Spieltagen.`}>
-                    <span>Sein Gehalt bis Saisonende</span>
+                  <div className="z" data-testid="tisch-gehalt-rest" title={`Gehalt wird je Spieltag gezahlt. Diese Saison fallen nur die restlichen ${sofort.spieltageRest} von ${sofort.spieltageGesamt} Spieltagen an.`}>
+                    <span>Gehalt bis Saisonende</span>
                     <b className="t">{betragC(((stand.salaryAfter - stand.salaryBefore) * sofort.spieltageRest) / Math.max(1, sofort.spieltageGesamt))}<small>{sofort.spieltageRest} von {sofort.spieltageGesamt} Spieltagen</small></b>
                   </div>
                 ) : null}

@@ -11,7 +11,7 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
 import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
-import { minuskartenFristFuer, minuskartenHinweis } from "@/lib/lineups/minuskarten-frist";
+import { minuskartenDringend, minuskartenFristFuer, minuskartenHinweis } from "@/lib/lineups/minuskarten-frist";
 import { buildSpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
 import { baueSterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
@@ -101,6 +101,8 @@ export type StartseiteNeu = {
   tageSpielerDisziplin: string | null;
   /** Offene Minuskarten mit Folge („3 offen, Pflicht ab Spieltag 17 · liegen gelassen −6 P.“), sonst `null`. */
   minusHinweis: string | null;
+  /** Ab jetzt Pflicht: Hinweis in Warnfarbe. */
+  minusDringend: boolean;
 };
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -321,6 +323,7 @@ export function baueStartseiteNeu(eingabe: { gameState: GameState; teamId: strin
     tageSpieler: tagesSpieler ? spielerAus(tagesSpieler) : null,
     tageSpielerDisziplin: sdt ? sdt.text.split(",")[0]!.trim() : null,
     minusHinweis: minuskartenHinweis(minuskartenFristFuer(gameState, teamId)),
+    minusDringend: minuskartenDringend(minuskartenFristFuer(gameState, teamId)),
   };
 }
 
