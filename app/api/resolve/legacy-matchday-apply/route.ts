@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { stelleBeiKaderFremdenNeuAuf } from "@/lib/lineups/aufstellung-neu-bei-kaderfremden";
 import { KI_MITTELRUNDE_LAEUFT } from "@/lib/ai/ki-mittelrunde";
 import { holeMittelRundeNach } from "@/lib/ai/ki-mittelrunde-nachholen";
 import { NextResponse } from "next/server";
@@ -75,6 +76,11 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
+  }
+
+  // Haengt ein Spielstand mit kaderfremden Spielern in offenen Aufstellungen, stellt die KI hier neu auf.
+  if (execute && source === "sqlite") {
+    stelleBeiKaderFremdenNeuAuf(createPersistenceService(), { saveId, seasonId, matchdayId });
   }
 
   // Battle Mode PR7 (docs/design/battle-mode-spielmodus-plan.md, Abschnitt 3.4), seit der

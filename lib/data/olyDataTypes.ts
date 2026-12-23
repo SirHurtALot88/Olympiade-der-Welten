@@ -5570,6 +5570,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SPIELER_LEIDEN (23.12., lib/resolve/spieler-leiden.ts): Wechselliste der laufenden Saison. */
   spielerLeiden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAMPF_ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Wechselliste der laufenden Saison. */
+  kampfRollen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_KATALOG (23.12., lib/resolve/verletzungs-katalog.ts): Wechselliste der laufenden Saison. */
   verletzungsKatalog?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERTRAGS_MITTE (23.12., lib/resolve/vertrags-mitte.ts): KI entscheidet Vertraege bis zur Saisonmitte; nur neue Spiele. */
@@ -6744,6 +6746,8 @@ export type LineupDraft = {
   status: "draft" | "submitted" | "locked" | "resolved";
   entries: LineupDraftEntry[];
   modifiers?: LineupDraftModifiers;
+  /** Aufgestellte Spieler, die seit der Abgabe den Kader verlassen haben (`aufstellung-kader-abgleich.ts`). Neu speichern leert es. */
+  abgaenge?: string[];
   createdAt: string;
   updatedAt: string;
 };

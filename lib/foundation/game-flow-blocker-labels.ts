@@ -57,7 +57,8 @@ const GAME_FLOW_BLOCKER_LABELS: Record<string, string> = {
     "Die eigene Liga-1/2-Aufteilung ergab nicht zwei gleich große Ligen (16/16 bzw. 20/20) — es wurde stattdessen automatisch nach Budget zugeteilt. Bitte die Zuordnung im Liga-Picker so anpassen, dass beide Ligen gleich viele Teams haben.",
   "resolve_status:incomplete_lineups": "Mindestens eine Taktik ist noch unvollständig.",
   "resolve_status:missing_lineups": "Mindestens eine Taktik fehlt noch komplett.",
-  "resolve_status:missing_scores": "Mindestens ein Team hat noch fehlende Score-Quellen.",
+  "resolve_status:missing_scores":
+    "In mindestens einer Aufstellung steht ein Spieler ohne Wertung, meist weil er den Kader verlassen hat. Bitte die Taktik prüfen und neu speichern.",
   "resolve_status:missing_sources": "Mindestens eine Resolve-Quelle ist noch unvollständig.",
   "resolve_status:blocked": "Resolve Preview ist aktuell blockiert.",
 };

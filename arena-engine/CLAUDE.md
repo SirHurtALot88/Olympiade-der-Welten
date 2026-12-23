@@ -61,7 +61,7 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | basketball | `30-02` art, `30-07` NBA2K/Kurve/Bewegung (auch Chassis), `31-03` Puste, `31-05` Puste/Defense, `32-02` Dreier-Shootout, `35-06` Korb/Linien/Effekte/Ton/HUD-Verlaufstext, `71-03` Skillkarte der HUD-Spielerkarte (hash-aus) |
 | football | `30-03` art, `32-03` Goal-Line, `33-02` Downs/Snap/NFL/WERTUNG_FOOTBALL/Spielerwert/Live-Schritt/Feld/Ball |
 | hockey | `00-02` Schläger, `30-04` art, `30-06` Schussablauf, `31-02` Torwart/Puck/Check, `31-03` Puste, `31-04` Strafen/Wall/Endphase, `31-06` Torwart-Regel, `31-07` Rollen, `32-01` Shootout, `33-01` Wert/Torwart/Bully, `34-02` Schuss gezeigt = gebucht, Bully, WERTUNG_HOCKEY (+Shootout), `35-02` Eisfläche |
-| gewichtheben | `00-02` Hantel, `40-04` art, `40-16` Lasten/Schicht-Format, `41-01` Rundenrechner, `41-02` Sandsack Weg C, `41-03` Sandsack-Präsentation, `41-04` Schicht, `44-04` Schritt, `45-07` Boden/Tafel, `46-05` Wertung/Bühnenbild/Lampe/Teambank |
+| gewichtheben | `00-02` Hantel, `40-04` art, `40-16` Lasten/Schicht-Format, `41-01` Rundenrechner, `41-02` Sandsack Weg C, `41-03` Sandsack-Präsentation, `41-04` Schicht, `44-04` Schritt, `45-07` Boden/Tafel, `46-05` Wertung/Bühnenbild/Lampe/Teambank (alt, `?hebeniso=0`), `46-15` Iso-Lager (Standardbild) |
 | showcase | `11-02` Requisiten, `40-05` art, `45-02` Bühnenbild-Logik/Boden, `46-01` Talentshow/Acts |
 | eiskunstlauf | `00-02` Kufe/Programme, `40-06` art, `40-21` Bau (auch Bühne), `44-02` Kür/Sturz, `45-08` Eisfläche, `46-02` Duett-Bühne |
 | breaking | `40-01` Folterbank, `40-07` art, `43-01` Motor (Gauntlet, Tag-Team), `44-03` Cypher/Zweierpaar/Cypher-Bühne, `46-11` Iso-Kerker (Standard-Ansicht, Rückweg ?breaking=alt, nur Anzeige) |
@@ -76,8 +76,8 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | staffel | `11-02` Stab, `61-08` Oval-Boden, `62-05` art, `62-08` Oval/Stab/Wechsel-Tafel, `63-03` Kurve/Übergabe/Marke/Paare/Beine im Bau, `63-06` Bilanz/Kurve/Beine/ganze Runde/WERTUNG_STAFFEL, `64-03` Schritt/Wechsel/Zieleinlauf/Feier/Live-Stand |
 | takeshis-castle | `11-02` Startnummer, `61-02` Fallen, `61-04` Route/Boden/Startnummer/Nerven-Leiste/Burgpunkte, `62-06` art, `63-01` Kurs je Saison, `64-04` Schritt/Gedränge/Ausscheiden |
 | tdm | `82-01` Kampf-Zielwahl (mit Mini-DM), `82-02` Gefecht/Best of 3/Verdrahtung/Ziellinien/Live-Stand; Motor im Kampf-Chassis `52-01`, Rezept in `20-04`; gezeichnet in der Raute über `61-00` (Aufruf in `draw()`, `70-01`) |
-| mini-dm | `80-01` Leinwand/Rundenshow-Zustand, `82-01` Kampf-Zielwahl, `83-01` FFA (Motor, Abnahme, interaktiv) |
-| battlefield | `81-01` Pod (Einstiege, Gefecht je Ort, Domination 5), `82-03` Replay; Domination-Grundlage in `20-04` |
+| mini-dm | `80-01` Leinwand/Rundenshow-Zustand, `82-01` Kampf-Zielwahl, `82-06` Kampf-Rollen (mit Battlefield), `83-01` FFA (Motor, Abnahme, interaktiv) |
+| battlefield | `81-01` Pod (Einstiege, Gefecht je Ort, Domination 5), `82-03` Replay, `82-06` Kampf-Rollen (mit Mini-DM); Domination-Grundlage in `20-04` |
 
 ## Gemeinsame Module (CHASSIS und KERN)
 
