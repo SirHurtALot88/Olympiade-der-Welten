@@ -858,6 +858,9 @@
           if(bahnFuehrenderId==null){ bahnFuehrenderId=fuehrer.id; }
           else if(fuehrer.id!==bahnFuehrenderId && (rennT-bahnFuehrenderSeit)>2){
             bahnFuehrenderId=fuehrer.id; bahnFuehrenderSeit=rennT;
+            // <hash-aus> SPURT ISO (65-03): in der Hatz ist die Lage in u.pos nur Kulisse der Rechnung, eine Fuehrungsmeldung waere falsch. Reine Anzeige.
+            if(bahnHatzAktiv&&spiIsoAn()){ /* keine Fuehrungsmeldung */ } else
+            // </hash-aus>
             feed(fuehrer.seite,fuehrer.n+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
           }
         }

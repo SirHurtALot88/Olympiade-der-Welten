@@ -59529,6 +59529,9 @@
           if(bahnFuehrenderId==null){ bahnFuehrenderId=fuehrer.id; }
           else if(fuehrer.id!==bahnFuehrenderId && (rennT-bahnFuehrenderSeit)>2){
             bahnFuehrenderId=fuehrer.id; bahnFuehrenderSeit=rennT;
+            // <hash-aus> SPURT ISO (65-03): in der Hatz ist die Lage in u.pos nur Kulisse der Rechnung, eine Fuehrungsmeldung waere falsch. Reine Anzeige.
+            if(bahnHatzAktiv&&spiIsoAn()){ /* keine Fuehrungsmeldung */ } else
+            // </hash-aus>
             feed(fuehrer.seite,fuehrer.n+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
           }
         }
@@ -89793,7 +89796,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     hxSchilder();
     zeichneEffekte(1/60);
     spiSchwebe();
-    zeichneHyroxRangband(hxRang());
+    // Kein Rangband auf der Leinwand: die Schilder tragen den Platz, die Karten des HUD die Reihenfolge (das Band lag in der App ueber den Teamkarten).
     if(rennFertig.length)spiZielTafel();
     ctx.globalAlpha=1;
   }
