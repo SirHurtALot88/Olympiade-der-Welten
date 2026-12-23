@@ -25,7 +25,8 @@ import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-model
 import { hatEgoAnspruch, rollenNameFuer, rolleMitEgo, rolleNachRang, rollenInfo } from "@/lib/market/kaderrolle";
 import { anzahlGebuchterSpieltage, kapitaenAltFormel } from "@/lib/morale/kapitaens-binde";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
-import type { CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
+import { moralGrundText } from "@/lib/morale/moral-grund-text";
+import { begriffFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import {
   PERSOENLICHKEITS_WERTE,
   PERSOENLICHKEITS_WERT_NAME,
@@ -138,7 +139,8 @@ export type FremdSicht = {
   /** „Bei uns waere sie“: Rolle nach der Staerke, die wir sehen. */
   beiUns: { von: string; bis: string; staerke: string | null; unsereHoechste: number | null } | null;
   unsere: Array<{ id: string; name: string; klasse: string | null; begriff: string; gruppe: "gleich" | "dazwischen" | "gegen"; werte: Array<{ name: string; wert: number }>; beziehung: Beziehungsbild | null }>;
-  begriffMerkmale: Array<{ name: string; richtung: "hoch" | "niedrig" }>;
+  /** Was der Begriff verlangt, in EINEM Wortlaut fuer Netz, Karte und Hover: „niedrig“ bzw. „hoch“ nur, wenn gesichert, sonst „eher …“. */
+  begriffMerkmale: Array<{ key: PersoenlichkeitsWert; name: string; wort: string }>;
   kenntBeziehungen: number;
   beziehungenGefuehrt: boolean;
 };
@@ -265,7 +267,7 @@ function eigenSicht(
     gruende
       .filter((r) => (positiv ? r.valueDelta > 0 : r.valueDelta < 0))
       .sort((a, b) => Math.abs(b.valueDelta) - Math.abs(a.valueDelta))
-      .map((r) => ({ id: r.reasonId, text: r.label, delta: rund(r.valueDelta * 10) / 10 }));
+      .map((r) => ({ id: r.reasonId, text: moralGrundText(r.reasonId, r.label), delta: rund(r.valueDelta * 10) / 10 }));
   const jeMoral = new Map((gameState.playerMoraleState ?? []).filter((z) => z.teamId === teamId).map((z) => [z.playerId, z.morale] as const));
   const kaderMoral = kader.map((s) => jeMoral.get(s.id)).filter((m): m is number => typeof m === "number");
   const vorherNr = zustand?.vorher && zustand.lastUpdatedSeasonId === gameState.season.id ? spieltagNummer(zustand.vorher.matchdayId) : null;
@@ -315,7 +317,7 @@ function eigenSicht(
         id: s.id,
         name: s.name,
         klasse: s.className ?? null,
-        begriff: x.begriff,
+        begriff: begriffFuer(x.begriff, s.gender),
         beziehung: stand ? beziehungsBild(stand, player.id, s.id, true) : null,
         abstand: unterschiede.reduce((sum, u) => sum + u.d, 0) / PERSOENLICHKEITS_WERTE.length,
         unterschied: strip(unterschiede[0]!),
@@ -355,7 +357,7 @@ function eigenSicht(
   return {
     art: "eigen",
     werte,
-    begriff: p.begriff,
+    begriff: begriffFuer(p.begriff, data.gender),
     passung: p.begriffe[0]?.passung ?? 0,
     begriffGruende,
     herkunft,
@@ -409,7 +411,7 @@ function fremdSicht(
       id: s.id,
       name: s.name,
       klasse: s.className ?? null,
-      begriff: x.begriff,
+      begriff: begriffFuer(x.begriff, s.gender),
       gruppe: gleich ? "gleich" : gegen ? "gegen" : "dazwischen",
       werte: merkmale.map((m) => ({ name: PERSOENLICHKEITS_WERT_NAME[m.wert], wert: x.werte[m.wert] })),
       // Nur UNSERE Sicht auf den fremden Spieler; was er von uns haelt, bleibt verdeckt.
@@ -449,8 +451,8 @@ function fremdSicht(
   return {
     art: "fremd",
     wissen: data.revealConfidencePct,
-    begriff,
-    beiwort: charakter.beiwort,
+    begriff: begriff ? begriffFuer(begriff, data.gender) : null,
+    beiwort: charakter.beiwort ? begriffFuer(charakter.beiwort, data.gender) : null,
     sichereAchsen: sichere,
     wesenszuege: wesenszuegeVon(data, gameState),
     verdeckteWesenszuege: data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount,
@@ -461,7 +463,7 @@ function fremdSicht(
     vorlieben,
     beiUns,
     unsere: unsereZeilen,
-    begriffMerkmale: merkmale.map((m) => ({ name: PERSOENLICHKEITS_WERT_NAME[m.wert], richtung: m.richtung > 0 ? "hoch" : "niedrig" })),
+    begriffMerkmale: merkmale.map((m) => ({ key: m.wert, name: PERSOENLICHKEITS_WERT_NAME[m.wert], wort: `${sichere[m.wert] ? "" : "eher "}${m.richtung > 0 ? "hoch" : "niedrig"}` })),
     kenntBeziehungen: unsereZeilen.filter((z) => z.beziehung && Math.abs(z.beziehung.hin) >= 10).length,
     beziehungenGefuehrt: Boolean(stand),
   };

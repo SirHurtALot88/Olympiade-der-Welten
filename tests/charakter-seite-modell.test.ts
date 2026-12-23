@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { baueCharakterSeite } from "@/lib/persoenlichkeit/charakter-seite-modell";
-import { charakterAnzeigeFuer } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
+import { moralGrundText } from "@/lib/morale/moral-grund-text";
+import { begriffFuer, charakterAnzeigeFuer } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import { PERSOENLICHKEITS_WERTE, persoenlichkeitVon, sichereMerkmale, traitPraegung, type PersoenlichkeitsSpieler } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
-import { wesenszugWirkungen } from "@/lib/persoenlichkeit/wesenszug-wirkung";
+import { praegendeZwei, wesenszugWirkungen } from "@/lib/persoenlichkeit/wesenszug-wirkung";
 import { buildTrainingTraitSignal } from "@/lib/training/trait-training-signal";
 
 type Zeile = PersoenlichkeitsSpieler & { id: string; name: string };
@@ -131,5 +132,30 @@ describe("Wesenszug-Wirkungen", () => {
       for (const w of zeilen) expect(w.wert).not.toMatch(/undefined|NaN/);
     }
     expect(PERSOENLICHKEITS_WERTE).toHaveLength(9);
+  });
+});
+
+describe("Anzeige in Worten", () => {
+  it("weibliche Form nur beim Zeigen, der gespeicherte Name bleibt", () => {
+    expect(begriffFuer("Söldner", "f")).toBe("Söldnerin");
+    expect(begriffFuer("Mannschaftsspieler", "female")).toBe("Mannschaftsspielerin");
+    expect(begriffFuer("Söldner", "m")).toBe("Söldner");
+    expect(begriffFuer("Frohnatur", "f")).toBe("Frohnatur");
+    const frau = charakterAnzeigeFuer({ ...spielerVon(fremder), gender: "f" }, false, 100);
+    expect(frau.gender).toBe("f");
+    expect(frau.begriff).toBe(persoenlichkeitVon(spielerVon(fremder)).begriff);
+  });
+
+  it("alte Moralgruende aus dem Spielstand erscheinen auf Deutsch", () => {
+    expect(moralGrundText("poor_personal_performance", "Schwache eigene Season")).toBe("Die eigene Saison läuft schwach");
+    expect(moralGrundText("volatile_negative_traits", "Volatile negative Traits")).toBe("Schwierige Wesenszüge");
+    expect(moralGrundText("player_demand_fulfilled_training_mode", "Forderung erfuellt: Leichteres Training")).toBe("Forderung erfüllt: Leichteres Training");
+    expect(moralGrundText("kapitaen_rueckhalt", "Rückhalt (Kapitän Darius)")).toBe("Rückhalt (Kapitän Darius)");
+  });
+
+  it("ein guter Wesenszug zeigt in der Kurzliste nicht nur Nachteile", () => {
+    const zwei = praegendeZwei(wesenszugWirkungen("Relaxed", { fans: true }));
+    expect(zwei).toHaveLength(2);
+    expect(zwei.every((w) => w.ton === "schlecht")).toBe(false);
   });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
 import { BcMoralGesicht } from "@/components/foundation/broadcast";
 import type { MoralBild as Moral } from "@/lib/persoenlichkeit/charakter-seite-modell";
 import { moralFarbe } from "@/lib/morale/moral-anzeige";
@@ -10,9 +12,23 @@ import { de, Hv, vz, type HoverInhalt } from "./teile";
  * die leeren Spieltage bleiben leer (Erklaerung im Hover).
  */
 export function MoralVerlauf({ moral, gebucht }: { moral: Moral; gebucht: number }) {
+  // Die Zeichenflaeche bekommt das Seitenverhaeltnis des Platzes: so fuellt der Verlauf die Hoehe, ohne Schrift zu verzerren.
+  const flaeche = useRef<HTMLDivElement | null>(null);
+  const [hoehe, setHoehe] = useState(212);
+  useEffect(() => {
+    const el = flaeche.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const beobachter = new ResizeObserver(([eintrag]) => {
+      const { width, height } = eintrag!.contentRect;
+      if (width > 0 && height > 0) setHoehe(Math.round(Math.max(120, Math.min(420, (640 * height) / width))));
+    });
+    beobachter.observe(el);
+    return () => beobachter.disconnect();
+  }, []);
   const n = Math.max(moral.spieltage, 2);
   const x = (i: number) => 34 + i * ((590 - 0) / n);
-  const y = (v: number) => 188 - (Math.max(30, Math.min(100, v)) - 30) * (170 / 70);
+  const unten = hoehe - 24;
+  const y = (v: number) => unten - (Math.max(30, Math.min(100, v)) - 30) * ((unten - 18) / 70);
   const punkte: Array<{ i: number; v: number; vorher: boolean }> = [];
   if (moral.vorher) punkte.push({ i: Math.max(0, moral.vorher.spieltag - 1), v: moral.vorher.wert, vorher: true });
   if (moral.wert != null) punkte.push({ i: moral.vorher ? moral.vorher.spieltag : gebucht, v: moral.wert, vorher: false });
@@ -30,7 +46,8 @@ export function MoralVerlauf({ moral, gebucht }: { moral: Moral; gebucht: number
   };
   return (
     <Hv h={hover} className="chk-mv" testId="charakter-moral-verlauf">
-      <svg viewBox="0 0 640 212" role="img" aria-label="Moral über die Saison">
+      <div ref={flaeche} className="chk-mv__in">
+      <svg viewBox={`0 0 640 ${hoehe}`} role="img" aria-label="Moral über die Saison">
         {band(60, 100, "var(--stufe-gruen)")}
         {band(40, 60, "var(--stufe-gelb)")}
         {band(30, 40, "var(--stufe-rot)")}
@@ -51,7 +68,7 @@ export function MoralVerlauf({ moral, gebucht }: { moral: Moral; gebucht: number
           </>
         ) : null}
         {Array.from({ length: n + 1 }, (_, i) => (
-          <text key={i} className="chk-ax" x={x(i)} y={205} textAnchor="middle">
+          <text key={i} className="chk-ax" x={x(i)} y={hoehe - 7} textAnchor="middle">
             {i === 0 ? "Start" : i}
           </text>
         ))}
@@ -65,6 +82,7 @@ export function MoralVerlauf({ moral, gebucht }: { moral: Moral; gebucht: number
           </g>
         ))}
       </svg>
+      </div>
     </Hv>
   );
 }

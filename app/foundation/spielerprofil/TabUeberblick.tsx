@@ -154,7 +154,7 @@ export function MoralKarte({ data, modell }: { data: PlayerDetailDrawerData; mod
           )}
         </>
       ) : (
-        <div className="spr-leer">Noch keine Moral erfasst.</div>
+        <div className="spr-leer">{modell.moralVerdeckt ? "? · Die Moral kennt nur sein Klub." : "Noch keine Moral erfasst."}</div>
       )}
     </section>
   );

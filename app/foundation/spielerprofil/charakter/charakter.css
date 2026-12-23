@@ -36,7 +36,7 @@
 .chk-ul { font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-leise); font-weight: 700; }
 
 /* ---------- Netz ---------- */
-.chk-netz-raum { flex: 1 1 0; min-height: 10.5em; container-type: size; display: flex; align-items: center; justify-content: center; }
+.chk-netz-raum { flex: 0 1 auto; width: 100%; aspect-ratio: 320 / 250; min-height: 10.5em; container-type: size; display: flex; align-items: center; justify-content: center; }
 .chk-netz { position: relative; width: min(100cqw, 128cqh); aspect-ratio: 320 / 250; }
 .chk-netz svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .chk-netz__feld { position: absolute; border-radius: 4px; cursor: help; }
@@ -54,6 +54,8 @@
 .chk-netz g.is-auf .chk-kasten { stroke: var(--bc-gold); fill: rgba(240, 195, 90, 0.15); }
 .chk-netz g.is-auf .chk-zahl { fill: var(--bc-gold); }
 .chk-wort { font-size: 11px; font-weight: 700; fill: var(--bc-gut); }
+.chk-wort.is-niedrig { fill: var(--bc-tinte); }
+.chk-wort.is-eher { fill: var(--bc-leise); font-size: 9.5px; }
 .chk-zurect { fill: none; stroke: var(--bc-linie-2); stroke-width: 0.7; stroke-dasharray: 2.5 2; }
 .chk-frage { font-size: 9.5px; font-weight: 700; fill: var(--bc-leise); }
 .chk-mitte { font-size: 16px; font-family: var(--bc-haus); font-style: italic; font-weight: 700; fill: var(--bc-creme); paint-order: stroke; stroke: var(--bc-flaeche-1); stroke-width: 3px; }
@@ -61,7 +63,8 @@
 .chk-skala { font-size: 6px; fill: var(--bc-stumm); }
 
 /* ---------- Werte-Tabelle ---------- */
-.chk-wt-tab { display: flex; flex-direction: column; flex: none; }
+.chk-wt-tab { display: flex; flex-direction: column; flex: 1 0 auto; }
+.chk-wt-tab > .chk-wt-zeile:not(.is-kopf) { flex: 1 0 auto; max-height: 2.5em; }
 .chk-wt-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 4em 3.4em 4.6em 3.6em; column-gap: 0.4em; align-items: center; padding: 0.02em 0.25em; border-bottom: 1px solid var(--bc-linie); font-size: 0.92em; line-height: 1.35; cursor: help; }
 .chk-wt-zeile > :not(:first-child) { text-align: right; }
 .chk-wt-zeile b { font-size: 1.08em; }
@@ -121,7 +124,8 @@
 
 /* ---------- Moral ---------- */
 .chk-mitte-spalte > [data-testid="spielerprofil-charakter-moral"] { flex: 1 1 0; }
-.chk-mv { flex: 1 1 0; min-height: 5.5em; }
+.chk-mv { flex: 1 1 0; min-height: 5.5em; position: relative; }
+.chk-mv__in { position: absolute; inset: 0; }
 .chk-mv svg { display: block; width: 100%; height: 100%; }
 .chk-gl { stroke: var(--bc-linie); stroke-width: 1; }
 .chk-kd { stroke: #9aa7ba; stroke-width: 1; stroke-dasharray: 5 4; }
@@ -152,6 +156,10 @@
 .chk-fakt small { font-size: 0.78em; line-height: 1.15; color: var(--bc-leise); white-space: normal; }
 .chk-liste { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; }
 .chk-liste > * { flex: none; }
+/* Die Zeilen teilen sich die Hoehe der Spalte (bis zu einer Obergrenze); reicht sie nicht, rollt die Liste. */
+.chk-liste > .chk-gruppe { display: flex; flex-direction: column; flex-shrink: 0; flex-basis: auto; }
+.chk-liste > .chk-gruppe > .chk-grp { flex: none; }
+.spr .chk-liste .chk-gruppe > .chk-mz, .spr .chk-liste > .chk-mz:not(.is-kopf) { flex: 1 0 auto; max-height: 4.8em; }
 .spr button.chk-mz, .chk-mz { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) 5.6em 4.9em minmax(0, 1.55fr); column-gap: 0.5em; align-items: center; width: 100%; font-size: 0.86em; padding: 0.12em 0.2em; border-bottom: 1px solid var(--bc-linie); min-height: 1.75em; box-sizing: border-box; text-align: left; }
 .chk-mz > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spr button.chk-mz:hover, .spr button.chk-mz:focus-visible { background: var(--bc-flaeche-2); }
@@ -184,7 +192,8 @@
 .chk-leiter span.is-nie { border-style: dashed; }
 .chk-leiter small { font-size: 0.66em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bc-leise); white-space: nowrap; }
 .chk-leiter b { font-size: 0.88em; white-space: nowrap; }
-.chk-fliste { display: flex; flex-direction: column; min-width: 0; }
+.chk-fliste { display: flex; flex-direction: column; min-width: 0; flex: 1 0 auto; }
+.chk-fliste > .chk-fz { flex: 1 0 auto; max-height: 6em; }
 .chk-fz { display: grid; grid-template-columns: 0.55em minmax(0, 1fr) auto; column-gap: 0.55em; align-items: center; border-bottom: 1px solid var(--bc-linie); padding: 0.1em 0; font-size: 0.88em; }
 .chk-fz i { width: 0.55em; height: 0.55em; border-radius: 50%; border: 1px solid var(--bc-leise); box-sizing: border-box; }
 .chk-fz i.is-gut { background: var(--bc-gut); border-color: var(--bc-gut); }
@@ -198,6 +207,9 @@
 .chk-scout button.spr-kn[aria-pressed="true"] { background: var(--bc-gold); color: #17120a; }
 .chk-aussen { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1em; flex: none; }
 .chk-mitte-spalte > [data-testid="spielerprofil-charakter-wissen"] { flex: 1 1 0; }
+[data-testid="spielerprofil-charakter-wissen"] .spr-pb { gap: 0; }
+.chk-wi:not(.is-kopf) { flex: 1 0 auto; max-height: 5.5em; }
+.chk-scout { margin-top: auto; }
 .chk-wi { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 0.6em; align-items: center; border-bottom: 1px solid var(--bc-linie); padding: 0.08em 0.2em; font-size: 0.88em; min-height: 1.5em; }
 .chk-wi > :not(:first-child) { text-align: right; white-space: nowrap; }
 .chk-wi.is-kopf { font-size: 0.74em; color: var(--bc-leise); min-height: 0; border-bottom-color: var(--bc-linie-2); }

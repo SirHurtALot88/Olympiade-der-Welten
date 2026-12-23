@@ -60,7 +60,7 @@ export function FremdSeite({
   const [sortWissen, setSortWissen] = useSeitenStand<Sortierung>("spielerprofil:charakter-wissen", null);
   const begriff = sicht.begriff;
   const spannen = data.scoutSpannen ?? null;
-  const merkmalText = sicht.begriffMerkmale.map((m) => `${m.name} ${m.richtung}`).join(" und ");
+  const merkmalText = sicht.begriffMerkmale.map((m) => `${m.name} ${m.wort}`).join(" und ");
   // Nur Achsen, die bei JEDEM Traeger des Begriffs stimmen; der Rest der Definition ist fuer diesen Spieler nicht gesichert.
   const sicherText = Object.entries(sicht.sichereAchsen)
     .map(([k, richtung]) => `${PERSOENLICHKEITS_WERT_NAME[k as keyof typeof PERSOENLICHKEITS_WERT_NAME]} ${richtung}`)
@@ -106,7 +106,7 @@ export function FremdSeite({
         }
         h={{
           titel: begriff ? `Begriff: ${begriff}` : "Charakter unbekannt",
-          zeilen: [...sicht.begriffMerkmale.map((m) => [m.name, `eher ${m.richtung}`] as [string, string]), ["Scout-Wissen", `${sicht.wissen} %`]],
+          zeilen: [...sicht.begriffMerkmale.map((m) => [m.name, m.wort] as [string, string]), ["Scout-Wissen", `${sicht.wissen} %`]],
           fuss: "Bei fremden Spielern steht nur das Wort. Die neun Zahlen gibt es nur im eigenen Kader.",
         }}
       />
@@ -183,7 +183,7 @@ export function FremdSeite({
   );
 
   const achsen: NetzAchse[] = PERSOENLICHKEITS_WERTE.map((k) => {
-    const richtung = sicht.sichereAchsen[k] ?? null;
+    const richtung = sicht.begriffMerkmale.find((m) => m.key === k)?.wort ?? null;
     return {
       key: k,
       zahl: null,
@@ -192,9 +192,9 @@ export function FremdSeite({
       hover: {
         titel: PERSOENLICHKEITS_WERT_NAME[k],
         zeilen: richtung
-          ? [["Laut Begriff", `eher ${richtung}`], ["Zahl", "nur bei eigenen Spielern"]]
+          ? [["Laut Begriff", richtung], ["Zahl", "nur bei eigenen Spielern"]]
           : [["Wissen", "verdeckt"], ["Zahl", "nur bei eigenen Spielern"]],
-        fuss: richtung ? `Das gilt für jeden, der „${begriff}“ heißt. Gemessen ist es nicht.` : undefined,
+        fuss: richtung ? `Das gehört zum Begriff „${begriff}“. Gemessen ist es nicht.` : undefined,
       },
     };
   });
@@ -246,13 +246,13 @@ export function FremdSeite({
         <Hv
           className="chk-scout"
           h={{
-            titel: merken.gemerkt ? "Gescoutet" : "Scouten",
-            zeilen: [["Scout-Wissen heute", `${sicht.wissen} %`], ["Bis", `${CHARAKTER_GESCOUTET_AB} %`]],
-            fuss: "Mehr Wissen deckt Wesenszüge auf und engt die Spannen ein. Zahlen zum Charakter gibt es nie.",
+            titel: merken.gemerkt ? "Auf der Merkliste" : "Auf die Merkliste",
+            zeilen: [["Scout-Wissen heute", `${sicht.wissen} %`]],
+            fuss: "Merken ändert das Scout-Wissen nicht. Das wächst durch Scout-Aufträge und Beobachtung.",
           }}
         >
-          <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="charakter-scouten">
-            {merken.gemerkt ? "Gescoutet" : "Scouten"}
+          <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="charakter-merken">
+            {merken.gemerkt ? "Gemerkt" : "Merken"}
           </button>
         </Hv>
       ) : null}
@@ -399,7 +399,7 @@ export function FremdSeite({
       ) : (
         <>
           <div className="chk-fakten">
-            <Hv className="chk-fakt" h={{ titel: "Begriff", zeilen: sicht.begriffMerkmale.map((m) => [m.name, `eher ${m.richtung}`]) }}>
+            <Hv className="chk-fakt" h={{ titel: "Begriff", zeilen: sicht.begriffMerkmale.map((m) => [m.name, m.wort]) }}>
               <span>{p.Sein("")} Begriff</span>
               <b>{begriff ?? "unbekannt"}</b>
               <small>{merkmalText || (begriff ? "kein Wert sticht heraus" : "noch nicht gesichtet")}</small>
@@ -427,7 +427,7 @@ export function FremdSeite({
               ? sortiert.map(zeile)
               : verglichen
                 ? gruppen.map((g) => (
-                    <div key={g.titel}>
+                    <div key={g.titel} className="chk-gruppe" style={{ flexGrow: g.liste.length }}>
                       <Hv
                         className={`chk-grp is-${g.ton}`}
                         h={{ titel: g.titel, fuss: "Verglichen wird der Begriff des fremden Spielers mit den Zahlen unserer Spieler. Die eigenen Zahlen des fremden Spielers bleiben verdeckt." }}

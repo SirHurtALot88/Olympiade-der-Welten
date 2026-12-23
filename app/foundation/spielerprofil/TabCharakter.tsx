@@ -4,7 +4,7 @@ import { useMemo } from "react";
 
 import { baueCharakterSeite } from "@/lib/persoenlichkeit/charakter-seite-modell";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import type { CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
+import { begriffFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import { anzahlGebuchterSpieltage } from "@/lib/morale/kapitaens-binde";
 import { EigenSeite } from "./charakter/EigenSeite";
 import { FremdSeite, type MerkenKnopf } from "./charakter/FremdSeite";
@@ -25,16 +25,18 @@ const STUFEN_HINWEIS: Record<number, string> = {
 
 /** Schild mit Begriff und Beiwort im Kopf der Akte, auf jedem Reiter („Hitzkopf, laut“). */
 export function CharakterSchild({ anzeige, kompakt = false }: { anzeige: CharakterAnzeige; kompakt?: boolean }) {
-  const text = anzeige.begriff ? (anzeige.beiwort ? `${anzeige.begriff}, ${anzeige.beiwort}` : anzeige.begriff) : "Charakter unbekannt";
+  const begriff = anzeige.begriff ? begriffFuer(anzeige.begriff, anzeige.gender) : null;
+  const beiwort = anzeige.beiwort ? begriffFuer(anzeige.beiwort, anzeige.gender) : null;
+  const text = begriff ? (beiwort ? `${begriff}, ${beiwort}` : begriff) : "Charakter unbekannt";
   const hinweis = STUFEN_HINWEIS[anzeige.stufe] ?? "Charakter";
   // Kompakt (Kopfband, wenig Platz): nur der Begriff steht im Schild, das Beiwort kommt im Hover, nichts wird mehr abgeschnitten.
-  const titel = kompakt && anzeige.begriff && anzeige.beiwort ? `${text}. ${hinweis}` : hinweis;
+  const titel = kompakt && begriff && beiwort ? `${text}. ${hinweis}` : hinweis;
   return (
-    <span className={`spr-schild${anzeige.begriff ? "" : " is-unbekannt"}`} data-testid="spielerprofil-charakter-schild" title={titel}>
-      {anzeige.begriff ? (
+    <span className={`spr-schild${begriff ? "" : " is-unbekannt"}`} data-testid="spielerprofil-charakter-schild" title={titel}>
+      {begriff ? (
         <>
-          <b>{anzeige.begriff}</b>
-          {anzeige.beiwort && !kompakt ? <i>{anzeige.beiwort}</i> : null}
+          <b>{begriff}</b>
+          {beiwort && !kompakt ? <i>{beiwort}</i> : null}
         </>
       ) : (
         text

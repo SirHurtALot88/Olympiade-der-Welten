@@ -16,6 +16,9 @@ const punkt = (i: number, v: number): [number, number] => {
 };
 const vieleck = (werte: number[]) => werte.map((v, i) => punkt(i, v).map((x) => x.toFixed(1)).join(",")).join(" ");
 
+/** Wie weit die Flaeche beim fremden Spieler je Wort reicht. */
+const BAND: Readonly<Record<string, number>> = { hoch: 82, "eher hoch": 66, niedrig: 18, "eher niedrig": 34 };
+
 export type NetzAchse = {
   key: PersoenlichkeitsWert;
   /** Zahl (eigener Spieler) oder `null`. */
@@ -63,7 +66,7 @@ export function Netz({ achsen, kader, mitteText }: { achsen: NetzAchse[]; kader:
           </>
         ) : mitteText ? (
           <>
-            <polygon className="chk-flaeche-band" points={vieleck(achsen.map((a) => (a.wort === "hoch" ? 82 : a.wort === "niedrig" ? 18 : 50)))} />
+            <polygon className="chk-flaeche-band" points={vieleck(achsen.map((a) => (a.wort ? BAND[a.wort] ?? 50 : 50)))} />
             <text className="chk-mitte" x={CX} y={CY + 2} textAnchor="middle">
               {mitteText}
             </text>
@@ -94,7 +97,7 @@ export function Netz({ achsen, kader, mitteText }: { achsen: NetzAchse[]; kader:
                   </text>
                 </>
               ) : a.wort ? (
-                <text className="chk-wort" x={(m.bx + 12).toFixed(1)} y={(m.by + 11).toFixed(1)} textAnchor="middle">
+                <text className={`chk-wort${a.wort.startsWith("eher") ? " is-eher" : a.wort === "niedrig" ? " is-niedrig" : ""}`} x={(m.bx + 12).toFixed(1)} y={(m.by + 11).toFixed(1)} textAnchor="middle">
                   {a.wort}
                 </text>
               ) : (

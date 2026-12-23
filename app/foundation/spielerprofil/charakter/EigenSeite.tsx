@@ -466,7 +466,7 @@ export function EigenSeite({
         {mitSortiert
           ? mitSortiert.map((x) => <MitSpielerZeile key={x.id} m={x} name={name} onOpenPlayer={onOpenPlayer} />)
           : gruppen.map((g) => (
-              <div key={g.titel}>
+              <div key={g.titel} className="chk-gruppe" style={{ flexGrow: g.liste.length }}>
                 <Hv className={`chk-grp is-${g.ton}`} h={{ titel: g.titel, fuss: "Je ein Drittel des Kaders nach dem mittleren Unterschied der neun Werte." }}>{g.titel}</Hv>
                 {g.liste.map((x) => <MitSpielerZeile key={x.id} m={x} name={name} onOpenPlayer={onOpenPlayer} />)}
               </div>

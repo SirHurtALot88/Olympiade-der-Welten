@@ -3,13 +3,13 @@
 import type { ReactNode } from "react";
 
 import type { Wesenszug } from "@/lib/persoenlichkeit/charakter-seite-modell";
-import type { WesenszugWirkung } from "@/lib/persoenlichkeit/wesenszug-wirkung";
+import { praegendeZwei, type WesenszugWirkung } from "@/lib/persoenlichkeit/wesenszug-wirkung";
 import { Tafel } from "../bausteine";
 import { Hv, Wirk, type HoverInhalt } from "./teile";
 
 /**
  * WESENSZUEGE als Karten: was jeder im Spiel bewirkt. Bis zwei Zuege je eine Karte (plus Herkunft bzw. „verdeckt“), bei mehr Zuegen kompakt
- * eine Zeile je Zug mit den zwei staerksten Wirkungen; alles Weitere steht im Hover (nie ein Seitenscroll).
+ * eine Zeile je Zug mit den zwei praegenden Wirkungen; alles Weitere steht im Hover (nie ein Seitenscroll).
  */
 
 const wirkHover = (name: string, w: WesenszugWirkung): HoverInhalt => ({ titel: `${name}: ${w.name}`, zeilen: w.hover, fuss: w.hinweis });
@@ -69,7 +69,7 @@ export function Wesenszuege({
           {zuege.map((z) => (
             <Hv key={z.kennung} h={zugHover(z)} className="chk-zug" testId={`charakter-zug-${z.kennung}`}>
               <b className={z.gut ? "is-plus" : "is-minus"}>{z.name}</b>
-              {z.wirkungen.slice(0, 2).map((w) => (
+              {praegendeZwei(z.wirkungen).map((w) => (
                 <span key={`${w.id}-${w.name}`}>
                   {w.name} <em className={w.ton === "gut" ? "is-plus" : w.ton === "schlecht" ? "is-minus" : ""}>{w.wert}</em>
                 </span>
