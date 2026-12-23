@@ -5,9 +5,10 @@
  * gelten in jedem Spiel; die Beziehungen sind Spielstand und kommen nur so hinein:
  *
  *   NEUES SPIEL                              Lore-Beziehungen von Anfang an (Stempel `seasonState.loreBeziehungen`).
- *   laufendes Spiel                          unverändert.
- *   OLY_LORE_BEZIEHUNGEN=nachtragen          trägt sie beim Laden in laufende Spiele nach (nur fehlende Einträge, nie überschrieben;
- *                                            jede Lieferung genau einmal, der Stempel merkt sich die Quellen).
+ *   laufendes Spiel in Saison 1              bekommt sie beim Laden nachgetragen (das neue Spiel, das kurz vor dem Ausrollen begann).
+ *   laufendes Spiel ab Saison 2              unverändert.
+ *   OLY_LORE_BEZIEHUNGEN=nachtragen          trägt sie auch in ältere laufende Spiele nach.
+ *   Nachtragen heisst immer: nur fehlende Einträge, nie überschrieben; jede Lieferung genau einmal (der Stempel merkt sich die Quellen).
  *   OLY_LORE_BEZIEHUNGEN=alt | aus           auch neue Spiele ohne Lore-Beziehungen. Schon Gebuchtes bleibt (Ausschalter der Beziehungen:
  *                                            `OLY_SPIELER_BEZIEHUNGEN`).
  *
@@ -48,7 +49,13 @@ export function stempleLoreBeziehungenNeuesSpiel<T extends Spielstand>(gameState
   return AUS.includes(schalter()) || gameState.seasonState?.loreBeziehungen ? gameState : buche(gameState, false);
 }
 
-/** LADE-MIGRATION: nur mit `OLY_LORE_BEZIEHUNGEN=nachtragen`, sonst unverändert. Rein und idempotent. */
+/** Saison 1 nach Kennung (`season-1`); ohne lesbare Nummer lieber nicht. */
+function inSaisonEins(gameState: Spielstand): boolean {
+  return /(^|[^0-9])1$/.test(String(gameState.season?.id ?? gameState.seasonState?.seasonId ?? ""));
+}
+
+/** LADE-MIGRATION: Saison-1-Spiele immer, ältere nur mit `OLY_LORE_BEZIEHUNGEN=nachtragen`. Rein und idempotent. */
 export function trageLoreBeziehungenNach<T extends Spielstand>(gameState: T): T {
-  return schalter() === "nachtragen" ? buche(gameState, true) : gameState;
+  if (AUS.includes(schalter()) || !gameState?.seasonState) return gameState;
+  return schalter() === "nachtragen" || inSaisonEins(gameState) ? buche(gameState, true) : gameState;
 }

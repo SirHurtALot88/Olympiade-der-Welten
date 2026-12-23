@@ -2220,6 +2220,606 @@
    "text": "Von der Absturzstelle geht Judia Hopara ohne Abmeldung los und nimmt in den Städten den Weg über die Dächer, wo keiner nach Papieren fragt. Sie sucht die Teile, die dem Schiff zum Fliegen fehlen. Tzeentch wartet auf dieselben und empfängt sie jedes Mal mit einem Laut, der wohl „Und?“ heißen soll. Abends zählt sie wegen Galactus den Himmel nach. Gestern fehlte ein kleiner Mond, und sie hat so getan, als hätte sie sich verzählt.",
    "kurz": "Sucht in den Städten die Teile, die dem Schiff fehlen",
    "quelle": "lieferung-01"
+  },
+  "player-1566-garka": {
+   "name": "Garka",
+   "text": "Die große Trommel der Clans schlägt nur, wenn Krieg ist, und ihre Schlägel darf allein Garka führen. In einer Herbstnacht dröhnte die Trommel trotzdem über das Kriegslager. Am Morgen saß Garka vor ihrem Zelt, die Felle noch zugedeckt, und Broxingar bürgte vor allen Clans für sie. Nun stimmt Garka jeden Abend nach, aber ein Fell bleibt tiefer als zuvor. So dehnt es sich nur unter einem Arm, der stärker ist als ihrer.",
+   "kurz": "Nur sie darf die Kriegstrommel schlagen, und in jener Nacht schlug sie trotzdem",
+   "quelle": "lieferung-02"
+  },
+  "player-2148-oruk": {
+   "name": "Oruk",
+   "text": "Dass die Ahnen selbst die Kriegstrommel geschlagen haben, ist für Oruk klar, und wer daran zweifelt, zweifelt an ihm. Den Schrein der Ahnen mit Feuer und Masken trägt er auf dem Rücken durchs Kriegslager. Seit jener Nacht hängt dort eine Maske mehr, die keiner geschnitzt hat. Seinen Beweis hat Oruk selbst noch nie gesehen, denn die Maske hängt hinter seinem Kopf. Als Grusha widerspricht, dreht er ihr den Schrein zu und sagt: „Zähl nach.“",
+   "kurz": "Sein Beweis für die Ahnen hängt dort, wo er ihn selbst nicht sehen kann",
+   "quelle": "lieferung-02"
+  },
+  "player-0211-grusha": {
+   "name": "Grusha",
+   "text": "Als die Kriegstrommel schlug, stand Grusha allein in der Schlucht und hörte den Klang aus der falschen Richtung, aus der Steppe hinter dem Kriegslager. Sie glaubt der Trommlerin Garka und sucht die Stelle allein, ohne vorher ein Wort zu melden. Einmal fand sie Gras, im Kreis niedergedrückt, aber für eine solche Trommel war der Kreis zu klein. In ihren Bogen ritzt sie jede abgesuchte Schlucht: neun Kerben, und am Holz ist noch Platz.",
+   "kurz": "Sie hat die Trommel aus der falschen Richtung gehört und sucht die Stelle allein",
+   "quelle": "lieferung-02"
+  },
+  "player-2325-drukk": {
+   "name": "Drukk",
+   "text": "Drukk rannte in der Nacht der Kriegstrommel los, um den fernen Clans den Krieg abzusagen, und bei manchen war er da, bevor sie auch nur einen Schlag gehört hatten. Wer von einem Boten erfährt, dass gar kein Krieg ist, holt sofort die Axt. So kam auch Kora aus Hornfurt gerüstet ins Kriegslager. Dort tippt sie auf die Vierzehn an seinem gelben Hemd, das er in ihrer Stadt einem Händler abgenommen hat, und fragt, wann die anderen dreizehn eintreffen.",
+   "kurz": "Er wollte den Krieg absagen und war schneller als der Trommelschlag",
+   "quelle": "lieferung-02"
+  },
+  "player-2372-stylekill": {
+   "name": "Stylekill",
+   "text": "Zwei Tagesmärsche sind es von Nachtburg ins Kriegslager, das hat Oruk zweimal nachgerechnet. Am Morgen nach der Kriegstrommel stand Stylekill schon da, nass vom Stadtregen, obwohl er geschworen hatte, nie zurückzukommen. Also ist der Stadtork, wie Oruk ihn nennt, vor dem ersten Schlag losgegangen, aus einer Stadt, in der man gar keine Trommel hört. Trotzdem hat Oruk die nasse Lederjacke zum Trocknen am Ahnenschrein hängen lassen.",
+   "kurz": "Er wollte nie zurückkommen und war zu früh wieder da",
+   "quelle": "lieferung-02"
+  },
+  "player-0909-bombblitzer": {
+   "name": "Bombblitzer",
+   "text": "Am Feuer erzählen sie, wie die Kriegstrommel Bombblitzer geweckt hat, der drei Jahre unter dem alten Spielfeld begraben lag. Er stieg heraus, den Helm auf dem Kopf und den brennenden Ball unter dem Arm. Seitdem fragt er jeden, gegen wen es geht und wie es steht. Das Kriegslager hat auf beides keine Antwort und jubelt ihm trotzdem zu. Gestern zog er mit der Ferse die Mittellinie nach, sah in die Runde und sagte: „Kickoff.“",
+   "kurz": "Drei Jahre tot, jetzt fragt er nach Gegner und Spielstand",
+   "quelle": "lieferung-02"
+  },
+  "player-2796-kora": {
+   "name": "Kora",
+   "text": "An Garka und die Clans, von Kora, Wache der Furt zu Hornfurt: Euer Bote Drukk meldet, es gebe keinen Krieg, und daraufhin sind wir selbstverständlich gerüstet angetreten. Die Rechnung für den Marsch liegt bei. Teilt mir schriftlich mit, wer sie bezahlt, wem wir treu sein sollen und gegen wen es geht. Antwortet bis zum nächsten Viehmarkt, bis dahin bleiben wir in Rüstung und essen auf eure Kosten.",
+   "kurz": "Gerüstet angetreten und jetzt will sie es schriftlich",
+   "quelle": "lieferung-02"
+  },
+  "player-2742-roddox-harthelm": {
+   "name": "Roddox Harthelm",
+   "text": "Roddox Harthelm aus Hornfurt, der an diesem Aufmarsch besser verdient als alle anderen und das auch weiß, hat mitten im Kriegslager einen Aushang an sein Viehgatter genagelt.\nOchse: doppelt so teuer wie vor der Kriegstrommel.\nStreit schlichten: zum halben Preis, Oruk lässt schon anschreiben.\nWer noch ein wenig bleibt, und dazu rät Roddox jedem herzlich, bekommt Nachlass.\nAbreise: Preis auf Anfrage.",
+   "kurz": "Viehhändler und Schlichter, der jeden gern noch ein wenig dabehält",
+   "quelle": "lieferung-02"
+  },
+  "player-0614-swiftfoot": {
+   "name": "Swiftfoot",
+   "text": "Drukk oder Swiftfoot, darauf setzt man im Kriegslager ganze Ochsen. Sie läuft trotzdem in Rüstung, weil Boten in der Steppe selten willkommen sind. Am Tag vor der Trommelnacht gab sie draußen in der Steppe einen versiegelten Brief ab, und außer Grusha will davon keiner etwas hören. Als Grusha fragt, wer ihn angenommen hat, schlägt Swiftfoot ihr Botenbuch auf. Statt eines Namens steht dort ein Daumenabdruck in Siegelwachs.",
+   "kurz": "Das Lager wettet auf ihre Beine und keiner auf ihren Brief",
+   "quelle": "lieferung-02"
+  },
+  "player-2726-bronzebrow": {
+   "name": "Bronzebrow",
+   "text": "Warum Bronzebrow in der Trommelnacht als Einzige fehlte, wird im Kriegslager zweierlei erzählt. Die einen sagen, sie habe sich in ihrem Boxkeller verkrochen. Die anderen sagen, sie habe dreihundert Schläge am Sandsack gezählt und dazwischen keine Trommel gehört, also habe die Trommel nicht jeden gerufen. Bronzebrow putzt dazu nur ihre Brille. Bei Bombblitzer, der neuerdings abends zum Üben kommt, schiebt sie wortlos die Deckung höher.",
+   "kurz": "Als Einzige nicht erschienen: feige oder nicht gerufen",
+   "quelle": "lieferung-02"
+  },
+  "player-0392-the-mountain": {
+   "name": "The Mountain",
+   "text": "Name: The Mountain, Hüne aus Vaders Heer, Rüstung geschwärzt, Hammer aus Stein.\nAuftrag: den Golem Vorrak von dem Grab im Wald nach Stonewall zurückholen, bezahlt wird nach Tagen.\nVorgehen: Er sitzt seit Wochen gelassen in Sichtweite und erklärt, einen Berg hole man nicht, man warte, bis er kommt.\nNeueste Anforderung: ein Stuhl, und zwar einer mit Lehne.",
+   "kurz": "Er soll den Golem holen, wird nach Tagen bezahlt und hat Zeit",
+   "quelle": "lieferung-02"
+  },
+  "player-0359-vorrak": {
+   "name": "Vorrak",
+   "text": "Elf Winter lang hat Vorrak am Westtor von Stonewall keinen Schritt getan, den Vader nicht befohlen hatte. Dann ging er eines Nachts hinaus und blieb im Wald zwischen den Linien stehen, vor einem Grabstein ohne Namen. Die Rebellen von William Wallace lässt er vorbei, solange ihre Hände vom Stein bleiben. Das Herbstlaub reicht ihm inzwischen bis an die Knöchel, auf dem Grab dagegen liegt kein einziges Blatt.",
+   "kurz": "Elf Winter am Westtor, dann ging er zu einem Grab ohne Namen",
+   "quelle": "lieferung-02"
+  },
+  "player-1829-esulkar": {
+   "name": "Esulkar",
+   "text": "Im Wachbericht vom Westtor in Stonewall steht „Tor klemmte“, dann „keine Vorkommnisse“, und dazwischen hat Torfeldwebel Esulkar eine Zeile sauber durchgestrichen. Gegen das Licht liest man noch: „Er stand still und wartete, da habe ich aufgemacht.“ Was der Golem Vorrak dabei am Tor abgelegt hat, kommt im Bericht nicht vor. Die letzte Angabe lautet: „Ausrüstung vollzählig. Ein Beutel, privat.“",
+   "kurz": "Im Bericht klemmte das Tor, in Wahrheit hat er aufgemacht",
+   "quelle": "lieferung-02"
+  },
+  "player-1225-kaylen": {
+   "name": "Kaylen",
+   "text": "Wochenlang hat Kaylen auf den Golem am Grab eingeredet, um ihn für William Wallace zu gewinnen. Bekommen hat er genau eine Antwort, in dem Augenblick, als er nach dem Grabstein griff. Die trägt er jetzt als dicken Verband an der rechten Hand. Im Lager des Widerstands hat er Rache geschworen. Für den nächsten Besuch packt er statt des Dolchs einen Meißel ein.",
+   "kurz": "Wochenlang geredet, eine Antwort bekommen, jetzt will er Rache",
+   "quelle": "lieferung-02"
+  },
+  "player-0442-shield": {
+   "name": "Shield",
+   "text": "Weil der Widerstand pünktlicher zahlt als Stonewall, steht Shield dort ganz vorn. Eines Nachts kam der Golem Vorrak quer über das Feld auf ihn zu, und Shield blieb hinter seinem Schild stehen, wie er es gegen Sold gelernt hatte. Der Golem ging einen Schritt neben ihm vorbei. Für diese Nacht hat ihm keiner etwas gezahlt, und er überlegt noch, ob es dann Mut war. Sein Platz ist jetzt neben dem Abdruck, den der Golem im Feld gelassen hat.",
+   "kurz": "Ein Söldner blieb stehen, obwohl ihn dafür keiner bezahlte",
+   "quelle": "lieferung-02"
+  },
+  "player-2031-arabelle-stormtide": {
+   "name": "Arabelle Stormtide",
+   "text": "Die Kriegsgolems von Stonewall lässt die Bannerherrin Arabelle Stormtide bei jeder Heerschau zuletzt zählen. Seit mit Vorrak ein Golem fehlt, meldet sie Vader trotzdem die volle Zahl, mit dem Vermerk „einer auf Außenposten“. Den Außenposten hat sie eigenhändig in die Karte eingetragen, damit der Vermerk stimmt. Im Buch zur letzten Schau steht: „Posten Westwald, Besatzung eins, Ablösung nicht vorgesehen.“",
+   "kurz": "Damit die Zahl stimmt, hat sie einen Außenposten erfunden",
+   "quelle": "lieferung-02"
+  },
+  "player-1541-aerin": {
+   "name": "Aerin",
+   "text": "„Ein Müller liegt da unterm Stein“, singt Aerin, und eine Strophe später liegt dort schon ein Prinz. Nach jedem Namen nimmt sie Wetten an, diesseits wie jenseits der Linie, und weil am Grab keiner graben darf, hat sie noch nie ausgezahlt. Im Lager des Widerstands nennt Kaylen das Verrat. In der neuesten Strophe heißt es: „Hier ruht der gute Hm-hm-hm, und Vorrak hält die Wacht.“",
+   "kurz": "Jede Strophe ein neuer Toter und nach jedem eine Wette",
+   "quelle": "lieferung-02"
+  },
+  "player-0990-scavenger": {
+   "name": "Scavenger",
+   "text": "Hinter dem Grab im Wald, erzählen die Händler in Vaders Landen, wartet Scavenger neben seinem Karren, dass Vorrak umfällt. Den Schrott will er in die Eisernen Hallen fahren. Der Golem hat allerdings elf Winter im Stehen hinter sich, und Scavenger, den er nachts ansieht, ist vor Müdigkeit schon zweimal im Sitzen umgekippt. Abends stellt er den Karren so hin, dass er dem Golem den Rücken zukehren kann. Morgens steht der Karren andersherum.",
+   "kurz": "Er wartet, dass der Golem umfällt, und fällt selbst zuerst um",
+   "quelle": "lieferung-02"
+  },
+  "player-2193-valeria-cruz": {
+   "name": "Valeria Cruz",
+   "text": "Den Takt zum Sturm auf Kuldar schlug Valeria Cruz für Jeanne d'Arc. An einer Stelle des Marktplatzes klingt ihre Trommel inzwischen hohl, genau über der alten Ruine. Am Jahrestag schlägt sie dort denselben Takt wie damals, und der Platz gibt ihn einen halben Schlag später zurück. Danach kniet sie sich hin und zieht den hohlen Fleck mit Kreide nach. Der Umriss fällt jedes Mal ein Stück größer aus als das Mal davor.",
+   "kurz": "Auf dem Marktplatz antwortet ihr etwas einen halben Schlag später",
+   "quelle": "lieferung-02"
+  },
+  "player-1426-macbeth": {
+   "name": "Macbeth",
+   "text": "Seit Macbeth kurz nach der Befreiung in schwarzer Rüstung durchs Tor kam, flüstert halb Kuldar, die stamme vom leeren Sockel in der Ruine. In ihrer Nähe spricht die Stadt sehr laut und nur noch über das Wetter.\nAushang am Markt: „Meine Rüstung hat ein Schmied gemacht. Wer etwas anderes flüstert, trifft mich und meinen Hammer bei Sonnenaufgang am Brunnen. Wer mir meinen Schmied bringt, bekommt zwanzig Goldstücke.“",
+   "kurz": "Wer über ihre Rüstung flüstert, bekommt es mit ihrem Hammer zu tun",
+   "quelle": "lieferung-02"
+  },
+  "player-0048-sir-varrus": {
+   "name": "Sir Varrus",
+   "text": "Von jeder Schlacht erzählt Sir Varrus gern und so laut, dass die ganze Schenke mithört. Nur die eine Stunde in der Ruine unter Kuldar lässt er aus. Jeanne d'Arc hatte ihn als Ersten hinuntergeschickt, um General Maldred zu suchen, und unten war keiner. Er kam trotzdem blutig herauf, das Blut war sein eigenes, und an seinem Schwert klebte nichts. Unten an der Treppe steht noch seine Laterne.",
+   "kurz": "Er erzählt jede Schlacht außer der einen ohne Gegner",
+   "quelle": "lieferung-02"
+  },
+  "player-2056-calista": {
+   "name": "Calista",
+   "text": "„Verehrte Elda, Eure Absage beruht gewiss auf einem Missverständnis über das Erbstück meiner Familie. Es ist ein Spiegel und keineswegs der Kelch aus meinem ersten Brief. Darum kaufe ich die Ruine unter Kuldar vorsichtshalber samt beider Sockel und zahle bar. Calista, vom Hof der Herzogin Namora.\nNachsatz: Das Angebot gilt ausdrücklich auch für leere Sockel.“",
+   "kurz": "Sie will die Ruine kaufen, bar und samt leerer Sockel",
+   "quelle": "lieferung-02"
+  },
+  "player-2302-elda": {
+   "name": "Elda",
+   "text": "Schon bevor General Maldred die Stufen fand, brannte unter Kuldar Eldas Licht. Von einem der beiden Sockel dort unten nahm er seine Rüstung. Nach der Befreiung hielt Elda die Flamme über den zweiten und fand ihn leer, ringsum nur unberührten Staub. Sie hat es nur Jeanne d'Arc gesagt, sehr leise. Jeden Abend streicht sie den Staub dort glatt, damit sie die nächste Spur sofort sieht.",
+   "kurz": "Sie hat den zweiten leeren Sockel als Erste gesehen und wartet auf Spuren",
+   "quelle": "lieferung-02"
+  },
+  "player-0571-talinara": {
+   "name": "Talinara",
+   "text": "Kuldars Marktplatz hat über der alten Ruine ein Rechteck, in dessen Pflasterfugen nichts wächst. Nur am Rand steht ein Kraut, das Talinara nicht kennt. Im Wald zeigte sie War Druid eine Probe, und er warf das Grünzeug ins Feuer und riet ihr, sich die Hände zu waschen. Talinara wusch sich gründlich, zog die zweite Probe aus dem Stiefel und presste das Kraut daheim bei den Amazonen in ihr Sammelbuch. Die Zeile für den Namen ist noch frei.",
+   "kurz": "Ein unbekanntes Kraut, eine verbrannte Probe und eine zweite im Stiefel",
+   "quelle": "lieferung-02"
+  },
+  "player-2051-vorgnar": {
+   "name": "Vorgnar",
+   "text": "Reisewarnung der Legion für die Straße durch die Sümpfe: Für den Bau wurde der Brutplatz von Vorgnar abgebrannt, und das Tier holt sich jetzt alles, was einen Adler trägt. Vor dem Abmarsch ist jeder Adler abzulegen, auch der auf der Gürtelschnalle. Meilensteine wurden bereits durch solche ohne Adler ersetzt. Verlorene Adler sind dem Zeugmeister zu melden, nicht Hauptmann Ares.",
+   "kurz": "Seit dem Straßenbau holt sich das Tier alles mit einem Adler",
+   "quelle": "lieferung-02"
+  },
+  "player-2246-gronkslime": {
+   "name": "Gronkslime",
+   "text": "Gronkslime tauscht alles, was die Sümpfe je verschluckt haben, einen Helm gegen zwei Löffel oder ein Wagenrad gegen eine Glocke. Pestilence bot einmal ihren ganzen Karren für das goldene Ding mit Flügeln, das im grünen Kern in Gronkslimes Brust steckt. Der Golem drückte ihr drei einzelne Stiefel in den Arm und lief davon, so wie vor jedem Suchtrupp der Legion. Bei gutem Licht hält Gronkslime seit diesem Angebot eine Hand vor die Brust.",
+   "kurz": "Der Golem tauscht alles, nur das Goldene in der Brust nicht",
+   "quelle": "lieferung-02"
+  },
+  "player-1464-pestilence": {
+   "name": "Pestilence",
+   "text": "Rechnung an das Kastell der Legion. Geliefert per Karren aus den Sümpfen: 7 Helme und 7 Brustpanzer der Streife, die zu acht ausrückte, jedes Stück einzeln berechnet.\nMengenrabatt entfällt, solange ein Mann fehlt.\nBeigelegt, gratis: drei einzelne Stiefel und ein Husten.\nWer den Preis drücken will, darf gern näher an den Karren treten.",
+   "kurz": "Sie verkauft der Legion ihre Streife Stück für Stück zurück",
+   "quelle": "lieferung-02"
+  },
+  "player-2247-blorgh": {
+   "name": "Blorgh",
+   "text": "Bei Sonnenuntergang steht Blorgh am Tor des Kastells, den Hammer im Schlepp, und meldet: „Weg frei, keine Verluste.“ Er geht jeden Tag allein die alte Runde der Streife, die mit dem Adler der Legion in den Sümpfen verschwand. Die Wache lässt ihn nicht herein, schreibt aber jedes Wort auf. Auf dem Tisch von Hauptmann Ares wächst ein Stapel Zettel, jeder mit denselben vier Wörtern.",
+   "kurz": "Der letzte Mann der Streife meldet jeden Abend: Weg frei, keine Verluste",
+   "quelle": "lieferung-02"
+  },
+  "player-0042-warrior": {
+   "name": "Warrior",
+   "text": "Steckbrief für den Zahlmeister: Echsenkrieger aus den Sümpfen, Klingen an beiden Unterarmen, Führer für Suchtrupps gegen Tagessold. Er führt ehrlich und gründlich, allerdings nur an Stellen, an denen er selbst schon nachgesehen hat. Um das Revier von Vorgnar schlägt er jedes Mal einen weiten Bogen. Den Bogen stellt er Hauptmann Ares trotzdem als Wegzulage in Rechnung.",
+   "kurz": "Er führt jeden Suchtrupp dorthin, wo er schon selbst nachgesehen hat",
+   "quelle": "lieferung-02"
+  },
+  "player-0549-nytharos": {
+   "name": "Nytharos",
+   "text": "Wenn die große Kobra Nytharos aufwacht, brennen in ihrer verfallenen Halle im Sonnentempel schon die Fackeln. Das nimmt sie persönlich. Der Protokollmeister Falcon will wissen, wer da zündelt, und so muss Nytharos zugeben, dass sie jede Nacht durchschläft. Die Reisigkrümel vor ihrer Nase lässt sie als „gehört zum Haus“ eintragen. Unterschrieben hat sie mit einem Biss, und ein Zahn steckt noch im Tisch.",
+   "kurz": "Sie bewacht ihre Halle jede Nacht im Tiefschlaf und muss das nun unterschreiben",
+   "quelle": "lieferung-02"
+  },
+  "player-0589-falcon": {
+   "name": "Falcon",
+   "text": "Seit Ra nach Olympus gereist ist, führt der adlerköpfige Protokollmeister Falcon das Ölbuch des Sonnentempels. Morgens brennt das Feuer, doch in den Krügen fehlt kein Tropfen. Für fremde Arbeit muss eine Rechnung vorliegen, also schreibt Falcon sie selbst, im Namen des Unbekannten. Bezahlen müsste der Tempel, und dort ist für Rechnungen wieder Falcon zuständig. Gegen die dritte Mahnung hat Falcon schriftlich Widerspruch eingelegt.",
+   "kurz": "Das Feuer brennt ohne Öl, also schreibt Falcon eine Rechnung",
+   "quelle": "lieferung-02"
+  },
+  "player-1915-nelchael": {
+   "name": "Nelchael",
+   "text": "Jede Nacht trägt die alte Nelchael ein Bündel Reisig vom Tor zur Unterwelt zum Sonnentempel hinauf, und bei Regen legt sie ihr eigenes Tuch darüber. Morgens brennt dort ein Feuer, das kein Priester angezündet hat. Dann geht sie mit dem Bündel wieder hinunter, und es fehlt kein Zweig. Fragt man sie, wozu sie das Holz trägt, sagt sie: „Für jemanden, der noch nicht friert.“",
+   "kurz": "Jede Nacht trägt sie Holz zum Tempel und bringt jeden Zweig zurück",
+   "quelle": "lieferung-02"
+  },
+  "player-2347-nefruet-pixelwick": {
+   "name": "Nefruet Pixelwick",
+   "text": "In der Teeküche des Sonnentempels zeichnet die Mumie Nefruet Pixelwick Baupläne, jeden dreifach. Nach Dienstschluss plant sie ihre eigene Grabkammer um, diesmal mit Fenster, denn beim ersten Mal war es dort sehr dunkel. Der Protokollmeister Falcon hat „Fenster nur auf Antrag“ an den Rand geschrieben. Der Antrag liegt ausgefüllt unter der Kaffeekanne, denn abgeben müsste sie ihn persönlich, und dafür ist sie zu schüchtern.",
+   "kurz": "Ihre nächste Grabkammer soll ein Fenster haben, dafür braucht es einen Antrag",
+   "quelle": "lieferung-02"
+  },
+  "player-1875-inefinna": {
+   "name": "Inefinna",
+   "text": "Bei der Tempelwache im Sonnentempel gilt: Wer wacht, soll hören und die Augen geschlossen halten. So steht Inefinna Nacht für Nacht auf ihr Schwert gestützt. Einmal knackte vor ihr Reisig, und ein Blick hätte genügt, um zu sehen, wer das Morgenfeuer macht. Sie kniff die Augen fester zu, der Regel wegen und weil ihr vor der Antwort bange war. In der Nacht darauf stellte sie sich eine Säule näher ans Feuer.",
+   "kurz": "Ein Blick hätte genügt, doch sie hielt die Augen geschlossen",
+   "quelle": "lieferung-02"
+  },
+  "player-1904-isuzu": {
+   "name": "Isuzu",
+   "text": "Ihr Speer leuchtet im Dunkeln, und deshalb glaubt der halbe Sonnentempel, die Heilerin Isuzu zünde morgens das Feuer an. Laut zu widersprechen traut sie sich nicht. Die Opfergaben vor ihrer Tür trägt sie nachts heimlich in den Tempel zurück. Das gilt nun als Beweis, denn eine echte Feuerbringerin nimmt natürlich keine Geschenke an. Seit gestern steht morgens auch ein Krug Lampenöl mit Schleife da.",
+   "kurz": "Weil ihr Speer leuchtet, hält man sie für die Feuerbringerin",
+   "quelle": "lieferung-02"
+  },
+  "player-0439-grimma": {
+   "name": "Grimma",
+   "text": "Torbuch Velmar, Wüstentor, geführt von der Orkin Grimma.\nAuszug: vierzig Kamele der Handelsgilde, Treiber vollzählig.\nRückkehr nach vier Wochen: vierzig Kamele, beladen und gesund, Treiber keine, Zoll für jedes Kamel berechnet.\nDie Ladung bleibt hier, bis jemand unterschreibt, und ein Hufabdruck gilt nicht.\nDie Feder hängt an einer Schnur am Torpfosten, auf Kopfhöhe eines Menschen.",
+   "kurz": "Vierzig Kamele sind verzollt, jetzt fehlt nur noch eine Unterschrift",
+   "quelle": "lieferung-02"
+  },
+  "player-1550-ilirana": {
+   "name": "Ilirana",
+   "text": "In einer Gasse von Velmar warten die Väter der Treiber, deren Kamele allein heimgekommen sind. Der Engel Ilirana bringt ihnen Essen und schlägt das Licht mit dem Feuerstein wie jede andere Frau. Von oben könnte sie die Söhne sehen, doch auf Erden ist Engeln das verboten, und den Alten sagt sie davon nichts. Abends faltet sie Grimmas Zettel, auf dem „Treiber keine“ steht, und stellt einen Teller mehr hin, als Väter dasitzen.",
+   "kurz": "Sie könnte nachsehen, wo die Söhne sind, und darf es nicht",
+   "quelle": "lieferung-02"
+  },
+  "player-2892-zhyrra": {
+   "name": "Zhyrra",
+   "text": "Auf dem Hinweg rastete eine Karawane an der Wasserstelle der Goblinfrau Zhyrra, und die Treiber schenkten ihr zu trinken ein. Zurück kamen nur die Kamele, und eines blieb bei ihr, mit demselben Wassersack am Sattel. Erzählen würde sie es nur dem Engel Ilirana, aber nach Velmar traut sie sich nicht. Also band sie dem Kamel eine Frucht aus ihrer Kaktuskrone ans Halfter und drehte seinen Kopf Richtung Stadt. Es blieb stehen.",
+   "kurz": "Ein Kamel ist bei ihr geblieben, und sie traut sich nicht in die Stadt",
+   "quelle": "lieferung-02"
+  },
+  "player-2204-thrizala": {
+   "name": "Thrizala",
+   "text": "Reisewarnung für die Wüste: Die Wege führen seit alters um den Steingolem Thrizala herum, und dabei sollte es bleiben. Von einer Karawane aus Velmar kamen nur die Kamele heim, und die Fußspuren der Treiber enden an Thrizalas riesiger Hand. Die Hand zu heben, ist ihr zu anstrengend. Vom Wecken wird abgeraten, gelungen ist es ohnehin nie. Wer darunter nachsehen will, bringt das Hebezeug bitte mit.",
+   "kurz": "Die Spuren der Treiber enden an ihrer Hand, und sie mag die Hand nicht heben",
+   "quelle": "lieferung-02"
+  },
+  "player-1205-selina": {
+   "name": "Selina",
+   "text": "Auf den Bällen der Handelsgilde in Velmar hat Selina früher Wein nachgeschenkt, heute richtet sie die Bälle aus. Den Degen trägt sie, seit ein Ratsherr ihr wortlos seinen nassen Mantel über den Arm warf. Er bekam ihn in Streifen zurück. Eingeladen wird er trotzdem, denn sie will seinen Sitz im Rat und behält ihn gern im Auge. Seine Tischkarte stellt sie eigenhändig auf, gleich neben die Garderobe.",
+   "kurz": "Früher schenkte sie auf den Bällen nach, heute richtet sie sie aus",
+   "quelle": "lieferung-02"
+  },
+  "player-2471-brontar": {
+   "name": "Brontar",
+   "text": "Von hoch oben sieht der Felsgolem Brontar jede Wasserstelle der Wüste, aber antworten will der Fels nur Personen von Rang. Vor den Schreibern aus Velmar machte der Fels jedes Mal das glühende Auge zu. Dann kletterte ein kleines Mädchen mit einer Krone aus Papier hinauf, und Brontar verneigte sich. Jetzt stehen die Ratsherren unten und bitten das Kind, ihre Fragen weiterzugeben. Die Königin muss allerdings um sieben ins Bett.",
+   "kurz": "Der Fels spricht nur mit Personen von Rang, etwa mit einem Kind mit Papierkrone",
+   "quelle": "lieferung-02"
+  },
+  "player-0770-lucky": {
+   "name": "Lucky",
+   "text": "Als eine Karawane der Handelsgilde aus Velmar zog, nahm der Zwerg Lucky Wetten an und hielt als Einziger dagegen. Vier Wochen später standen vierzig Kamele ohne einen Treiber vor dem Tor, und Lucky kassierte. Die halbe Stadt will wissen, was er gewusst hat. Ein Zwerg, sagt er, wette aus Prinzip gegen alles, was durch Sand muss. Sonst verspielt er jede Münze noch am selben Abend, aber diesen Beutel fasst er nicht an.",
+   "kurz": "Er hat als Einziger gegen die Karawane gewettet und rührt den Gewinn nicht an",
+   "quelle": "lieferung-02"
+  },
+  "player-0899-snarl": {
+   "name": "Snarl",
+   "text": "Steckt in der Wüste jemand im Treibsand, kann er sich auf Snarl verlassen. Die kleine Stachelbestie packt mit dem riesigen Maul zu und zieht, bis Mensch oder Tier frei ist. Dann hält der Reiter auf seinem Rücken die Hand auf und verlangt Geld. Die wenigsten zahlen, denn Snarl packt immer dort zu, wo man danach tagelang nicht sitzen kann. Der Reiter führt eine Liste der Geretteten und eine der Gebissenen, und auf beiden stehen dieselben Namen.",
+   "kurz": "Er zieht jeden aus dem Sand, nur eben mit den Zähnen",
+   "quelle": "lieferung-02"
+  },
+  "player-1917-siren": {
+   "name": "Siren",
+   "text": "Seit die Nebelglocke von Messingflut verschwunden ist, singt die Elfe Siren bei Nebel die Schiffe vom Kai aus in den Hafen. „Hier ist Stein, hier ist Licht, komm heim“, heißt es in ihrem Lied. Die Kapitäne zahlen und rechnen ihr vor, dass die Glocke billiger war, weil sie nur einmal im Jahr Fett brauchte. Siren selbst war noch nie auf einem Schiff. Sobald am Kai eine Planke ausgelegt wird, geht sie einen Schritt rückwärts.",
+   "kurz": "Sie singt jedes Schiff herein und hat noch nie eines betreten",
+   "quelle": "lieferung-02"
+  },
+  "player-1914-emphi": {
+   "name": "Emphi",
+   "text": "Warnung des Hafenamts Messingflut: Bei Nebel leuchtet die Magierin Emphi mit ihrem blauen Kristallstab von der Mole. Die meisten Schiffe folgen dem Licht heil in den Hafen. Die übrigen laufen aufs Riff, wo gute Freunde von ihr schon in Booten warten. Um die Geretteten kümmert sich Emphi rührend, während draußen die Ladung verschwindet. Unser Rat an Kapitäne: Decke annehmen, Quittung verlangen.",
+   "kurz": "Die meisten führt ihr Licht heil herein, die übrigen pflegt sie liebevoll",
+   "quelle": "lieferung-02"
+  },
+  "player-1866-yukine": {
+   "name": "Yukine",
+   "text": "In der Nacht, in der die Nebelglocke von Messingflut verschwand, hatte Yukine die Kaiwache. Für einen Beutel Geld sollte sie eine Stunde lang nur aufs Wasser schauen, und alles, was sie sah, war ein einzelner Handschuh. Seitdem hat sie das Geld weder ausgegeben noch zurückgegeben, denn mit beidem gäbe sie zu, dass sie es nahm. Der Taucherin Madora hätte sie es beinahe erzählt. Dafür übernimmt sie jetzt jede Wache, die sonst keiner will.",
+   "kurz": "Sie wurde bezahlt, eine Stunde lang aufs Wasser zu schauen",
+   "quelle": "lieferung-02"
+  },
+  "player-1613-richelle-foy": {
+   "name": "Richelle Foy",
+   "text": "„Was hier gesagt wird, kostet draußen“, so lautet die Regel im Salon von Richelle Foy in Messingflut. Früher oder später redet dort jeder Kapitän. Deshalb weiß sie auch, wer die Nebelglocke hat, und lässt sich ihr Schweigen darüber monatlich bezahlen. Neben ihrem Sessel hängt jetzt ein Klingelzug aus Glockenseil. Wenn sie daran zieht, läutet nichts, es kommt nur der Wein.",
+   "kurz": "In ihrem Salon redet jeder, und ihr Schweigen kostet monatlich",
+   "quelle": "lieferung-02"
+  },
+  "player-0676-madora": {
+   "name": "Madora",
+   "text": "Die Taucherin Madora sucht im Hafenbecken von Messingflut nach der Nebelglocke und kennt dort jeden Hai beim Namen. Gefunden hat sie bisher nur den Klöppel. Sein Gewinde ist heil: Jemand hat ihn in Ruhe abgeschraubt, damit die Glocke ganz sicher schweigt. So jemandem will sie nicht auffallen. Deshalb hängt der Klöppel in ihrem Bootsschuppen zwischen den Bleigewichten.",
+   "kurz": "Sie hat nur den Klöppel gefunden und behält ihn lieber für sich",
+   "quelle": "lieferung-02"
+  },
+  "player-0777-wavepiercer": {
+   "name": "Wavepiercer",
+   "text": "Reklamation aus Messingflut: Sehr geehrter Herr mit den Flossenohren, in der mir verkauften Bucht lag statt der versprochenen Goldkiste ein rostiger Nachttopf.\nDie Beschwerde ist unzustellbar, denn Wavepiercer findet man nur, solange man noch nicht bezahlt hat. Bloß bei der Taucherin Madora, der er aus Versehen die richtige Bucht genannt hat, meldet er sich von selbst: Er will sie zurückkaufen, zum doppelten Preis und in Raten.",
+   "kurz": "Er verkauft Fundstellen und ärgert sich nur über die eine richtige",
+   "quelle": "lieferung-02"
+  },
+  "player-2920-salvador-mare": {
+   "name": "Salvador Mare",
+   "text": "Kapitäne, die ihrem Gedächtnis nicht trauen, lassen den Hai Salvador Mare ihre Schiffe malen. Einen Tag, bevor die Nebelglocke von Messingflut verschwand, malte er den Hafen mit leerem Glockenstuhl. Er male nur, was da sei, sagt er. Der Hafenmeister hat das Bild verkehrt herum aufgehängt, damit es keiner für ein Geständnis hält. Auf seinem nächsten Bild fehlt bisher nur ein Schiff.",
+   "kurz": "Er hat den leeren Glockenstuhl einen Tag zu früh gemalt",
+   "quelle": "lieferung-02"
+  },
+  "player-1245-vodianoi": {
+   "name": "Vodianoi",
+   "text": "Die Lichter in den Gängen von Mermans Hof zündet die Meerfrau Vodianoi an. Als nachts außer den drei Töchtern des Hauses noch eine vierte Stimme sang, schwamm sie ihr mit einem Licht nach, bis unter den tiefsten Raum. Dort erlosch ihr Licht so langsam, als legte jemand die Hand um die Flamme. Sie will wieder hinunter und erst zuhören, bevor sie urteilt. Dafür hat sie schon zwei Lichter gefüllt.",
+   "kurz": "Sie folgte der vierten Stimme, bis ihr Licht ausging",
+   "quelle": "lieferung-02"
+  },
+  "player-1808-ilara-deepwater": {
+   "name": "Ilara Deepwater",
+   "text": "Zweimal muss man die Schamanin Ilara Deepwater aus den Tiefen von Lunira fragen, sonst bringt sie vor Schüchternheit das Wichtigste nicht heraus. Dass nachts an Mermans Hof vier Stimmen singen, wo drei hingehören, hält sie für ein Zeichen. Wofür, erfährt man erst beim zweiten Mal, und der Hof fragt grundsätzlich einmal. Abends übt sie vor ihrer Wasserkugel laut die Antwort, falls doch noch ein Bote kommt.",
+   "kurz": "Das Wichtige sagt sie erst auf die zweite Frage, und der Hof fragt nur einmal",
+   "quelle": "lieferung-02"
+  },
+  "player-0668-tidesinger": {
+   "name": "Tidesinger",
+   "text": "„Liebe Erna Wellenlaut, Du fragst, ob ich nachts an Mermans Hof als vierte Stimme singe. Seit ich ohne Erlaubnis fort bin, habe ich unter Wasser keinen Ton mehr gesungen, nur oben, wenn der Sturm alles übertönt. Das Lied dringt bis hier herauf, und die schwere Stelle gelingt dieser Stimme sauberer als mir zu meiner besten Zeit. Bitte schreib Deiner Tidesinger, welches Lied es ist.“",
+   "kurz": "Der Hof hält die vierte Stimme für ihre, und sie bestreitet es",
+   "quelle": "lieferung-02"
+  },
+  "player-2937-erna-wellenlaut": {
+   "name": "Erna Wellenlaut",
+   "text": "Für die Nachtlieder stehen an Mermans Hof drei Stimmen auf der Liste, die drei Töchter des Hauses. Die Musikmeisterin Erna Wellenlaut zählt seit dem Frühjahr vier. Sie hat schriftlich gemeldet, dass die vierte sauberer singt als die vorgesehenen. Der Hof ließ antworten, eine vierte Stimme sei nicht geplant. Nun spielt Erna nachts die Querflöte dazu, damit die Neue wenigstens ihren Einsatz bekommt.",
+   "kurz": "Sie hat eine Stimme zu viel gemeldet und begleitet sie nun selbst",
+   "quelle": "lieferung-02"
+  },
+  "player-0675-delamare": {
+   "name": "Delamare",
+   "text": "Als Botin von Mermans Hof schwimmt Delamare in die dunklen Gegenden der Tiefen. Seit dem Frühjahr bringt sie von jeder Reise einen versiegelten Umschlag mit, den keiner bestellt hat. Chyros, das Tor des Hofs, trägt jeden ein: Absender keiner, Empfänger keiner, Porto bezahlt. Fragt man sie, wie weit sie dafür geschwommen ist, wird sie sehr laut. Der siebte Umschlag steht mit dem Zusatz „schwerer als die anderen“ im Buch.",
+   "kurz": "Von jeder Reise bringt sie einen Umschlag mit, den keiner bestellt hat",
+   "quelle": "lieferung-02"
+  },
+  "player-0276-chyros": {
+   "name": "Chyros",
+   "text": "Das Tor von Mermans Hof ist ein Einsiedlerkrebs namens Chyros, und in Chyros' Panzer steht in Runen die Hausordnung. Neun Punkte regeln den Eintritt und keiner den Austritt, also zählt das Tor auch nicht, wer geht. Der erste lautet: „Wer drängelt, wartet länger.“ Der dritte verbietet, die Scheren anzufassen, auch nicht zum Gruß. Der neunte lautet: „Hunde frei.“",
+   "kurz": "Das Tor prüft jeden, der kommt, und keinen, der geht",
+   "quelle": "lieferung-02"
+  },
+  "player-0566-nemo": {
+   "name": "Nemo",
+   "text": "Wenn an Mermans Hof die rätselhafte vierte Stimme singt, schwimmt der Wachhund Nemo zur Felsenküste hinauf und heult mit, als käme die Stimme gar nicht von unten. Die Küstenkinder sagen, der Hund singe die zweite Stimme zu einem Lied, das an Land sonst keiner hört. Am Lieblingsplatz des Hundes haben sie einen Kreis aus Muscheln gelegt. Jetzt setzt Nemo sich jedes Mal brav hinein, tropfnass und sehr zufrieden.",
+   "kurz": "Wenn unten die vierte Stimme singt, heult er oben an der Küste mit",
+   "quelle": "lieferung-02"
+  },
+  "player-0416-kaela-stormshield": {
+   "name": "Kaela Stormshield",
+   "text": "Kein Pfeil kam bisher von dem Langboot vor Frostwacht, und trotzdem lässt Kaela Stormshield jede Nacht die ganze Mauer besetzen. Jede Runde geht sie selbst mit. Sie rechnet aus, wie viele Wochen ihre Leute ohne richtigen Schlaf durchhalten, und die Zahl gefällt ihr nicht. Abends schickt sie dem alten Jorund, der vom Boot an Land kam, Feuerholz und einen Schreiber, der sich daran wärmen soll.",
+   "kurz": "Das Boot tut nichts, und genau das raubt ihren Leuten den Schlaf",
+   "quelle": "lieferung-02"
+  },
+  "player-1436-johanna": {
+   "name": "Johanna",
+   "text": "Jeden Morgen zählt Johanna von der Mauer in Frostwacht die Schilde an der Bordwand des fremden Langboots. Alle sieben Tage hängt dort einer weniger, obwohl außer einem alten Mann keiner an Land kam. Sie führt darüber eine Liste für ihre Wachführerin Kaela Stormshield und schläft schlecht. Gestern hat sie ausgerechnet, wann der letzte Schild verschwindet, und das Datum zweimal unterstrichen.",
+   "kurz": "An der Bordwand verschwindet jede Woche ein Schild",
+   "quelle": "lieferung-02"
+  },
+  "player-1501-jara": {
+   "name": "Jara",
+   "text": "Jara zog das Los und wurde mit weißer Fahne zu dem Langboot vor Frostwacht gerudert. Die Nordmänner gaben ihr eine Decke und etwas Warmes und fragten dann freundlich nach jemandem, der in der Festung Sold bekommt. Den Namen hat sie nur ihrer Wachführerin Kaela Stormshield gesagt. Hebt nun auf der Mauer ein bestimmter Mann die Hand zum Gruß, zieht sie die Riemen ihres Schildes nach und geht vorbei.",
+   "kurz": "Sie kennt den Namen, nach dem das Boot fragt, und grüßt einen Mann nicht mehr",
+   "quelle": "lieferung-02"
+  },
+  "player-0282-hargorin-todbringer": {
+   "name": "Hargorin Todbringer",
+   "text": "Den Namen „Todbringer“ hat ihm bei der Musterung in Frostwacht ein Schreiber verpasst, der nur Schädelhelm und brennendes Schwert sah. Hargorin hätte gern einen anderen, denn mit dem Schwert wärmt er vor allem die Wachstube. Der Schreiber will den Eintrag ändern, braucht dazu aber den Namen von früher. Als Hargorin das hörte, klappte er das Visier fester zu und sagte, er komme morgen wieder.",
+   "kurz": "Er will seinen Namen ändern und müsste dafür den alten verraten",
+   "quelle": "lieferung-02"
+  },
+  "player-0875-vargan": {
+   "name": "Vargan",
+   "text": "Der Nordmann Vargan liest gegen Sold für die Wachführerin Kaela Stormshield jede Fährte im verschneiten Wald. Seit vor Frostwacht das Langboot aus Bruskol liegt, jagt er nur noch mit dem Rücken zum Meer. Die Farben der fremden Schilde kenne er nicht, sagt er, ohne hinzusehen. Noch am selben Abend hängt ihr Befehl an seiner Tür: „Ab morgen Seewache, erste Schicht.“",
+   "kurz": "Sein Blick liest jede Fährte, nur zum Meer schaut er nicht mehr",
+   "quelle": "lieferung-02"
+  },
+  "player-2136-jorund": {
+   "name": "Jorund",
+   "text": "Vom Langboot vor Frostwacht ist nur einer an Land gekommen, der alte Jorund, angeblich zu schwach zum Rudern. Nun sitzt er im Dorf unter der Festung am Feuer und erzählt den Soldaten Geschichten aus Bruskol. Die Wachführerin Kaela Stormshield lässt ihn, denn er verrät mehr über die Leute da draußen als jeder Gefangene. Fragt aber einer, auf wen das Boot wartet, legt Jorund Holz nach und beginnt eine sehr lange Geschichte.",
+   "kurz": "Er erzählt den Soldaten alles über Bruskol, nur eines nicht",
+   "quelle": "lieferung-02"
+  },
+  "player-0109-skenhylde": {
+   "name": "Skenhylde",
+   "text": "„Die Wölfin ging bei Nacht hinaus,\nsie nahm nur Speer und Fell.\nSie fand nicht mehr zurück ins Haus,\nund weiß ist ihr Gesell.“\nSo singt der alte Jorund unter Frostwacht am Dorffeuer von Skenhylde, die aus Bruskol kam und nun allein im Gebirge lebt. Nachts führen ihre Spur und die eines Wolfs über den Grat bis an die Kante, von der man Jorunds Feuer sieht.",
+   "kurz": "Ein Lied aus der Heimat zieht sie nachts bis an die Kante",
+   "quelle": "lieferung-02"
+  },
+  "player-0532-kayle": {
+   "name": "Kayle",
+   "text": "„Speerwurf tadellos, Ton unmöglich“, schrieb Azriel nun schon zum vierten Mal unter Kayles Bewerbung. Kayle will unbedingt die Torwache der Himmelswache führen. Also übt sie Freundlichkeit jetzt so fleißig wie den Wurf, zu festen Zeiten und mit Strichliste. Heute stehen dort sieben freundliche Sätze. Einer davon ging an Azriel, den zählt sie doppelt.",
+   "kurz": "Wirft tadellos und übt jetzt Freundlichkeit mit Strichliste",
+   "quelle": "lieferung-02"
+  },
+  "player-2925-lumen-serene": {
+   "name": "Lumen Serene",
+   "text": "Abends singt Lumen Serene für die Verwundeten der Himmelswache, und ihre Stimme bleibt dabei ganz ruhig. Vor dem Rand ihrer Wolke hat sie dagegen solche Angst, dass sie zehn Schritte davor eine Schnur gespannt hat. Nach dem letzten Lied wartet Elyon dort, gibt ihr die Hand und geht mit ihr genau einen Schritt über die Schnur hinaus. Darüber reden die beiden nicht. Die Schnur liegt jetzt bei neun Schritten.",
+   "kurz": "Singt für Verwundete und wagt sich Schritt für Schritt an den Wolkenrand",
+   "quelle": "lieferung-02"
+  },
+  "player-1463-elyon": {
+   "name": "Elyon",
+   "text": "Nach dem Dienst in der Engelsgarde zwängt sich Elyon gern auf einen viel zu kleinen Stuhl in einer Teestube von Dun'Morogh. Reden muss er dort kaum. Der Zwergengeist Haldor serviert, schenkt aus Gewohnheit auch sich selbst eine Tasse ein und kann sie nicht trinken. Also trinkt Elyon beide, damit keine stehen bleibt. Beim letzten Besuch stellte Haldor ungefragt eine dritte hin, „für den Weg nach oben“.",
+   "kurz": "Trinkt in Dun'Morogh zwei Tassen, damit sein Gastgeber nicht allein ist",
+   "quelle": "lieferung-02"
+  },
+  "player-1190-aolion": {
+   "name": "Aolion",
+   "text": "Tagsüber schreibt Aolion Berichte für die Himmelswache, nach Feierabend Briefe für Engel, die sich selbst nicht trauen. Am liebsten sind ihm die Liebesbriefe. Zwei Engel, die einander schreiben, haben ihn heimlich beide beauftragt, und so führt er den schönsten Briefwechsel der Wache mit sich selbst. Gestern hat er für die eine Seite einen Heiratsantrag aufgesetzt. Heute soll er für die andere antworten, und Aolion bittet sich Bedenkzeit aus.",
+   "kurz": "Schreibt fremden Engeln die Liebesbriefe und antwortet sich selbst",
+   "quelle": "lieferung-02"
+  },
+  "player-2000-gary-the-keeper": {
+   "name": "Gary the Keeper",
+   "text": "Aus der Himmelswache schickt Gary the Keeper seinen Sold ins Marktviertel von Lunira, und die Mutter schickt Wollsocken zurück, denn sie glaubt, er hüte ein zugiges Tor im Norden. Nebenbei sammelt er heimlich Sockenbestellungen, weil die Engel barfuß gehen und mehr frieren, als sie zugeben. Nur Kayle rückt ihre Größe nicht heraus. Gary schreibt nach Hause: „Eine fehlt noch. Strick groß.“",
+   "kurz": "Handelt an der Pforte heimlich mit den Wollsocken seiner Mutter",
+   "quelle": "lieferung-02"
+  },
+  "player-2021-sanctrix": {
+   "name": "Sanctrix",
+   "text": "Den linken Arm hat Sanctrix auf Raten gekauft, in einer Werkstatt in Neonkern. Im Himmel gibt es kein Geld, also steigt Sanctrix an freien Tagen hinunter und arbeitet in derselben Werkstatt die Schulden ab. Die Mahnungen finden trotzdem den Weg zur Himmelswache. Gary the Keeper nimmt sie an der Pforte entgegen wie gewöhnliche Dienstpost, locht die neueste und heftet sie ab unter „Arm, links“.",
+   "kurz": "Stottert im Himmel ohne Geld einen Arm aus Neonkern ab",
+   "quelle": "lieferung-02"
+  },
+  "player-1264-cadrael": {
+   "name": "Cadrael",
+   "text": "Genau über Kayles Übungsplatz hängt die Wolke, auf der Cadrael am liebsten schläft. Jeden Morgen schiebt Kayle die Wolke weg, um Licht zu haben, und Cadrael merkt erst mittags, dass sie verreist ist. Streit fängt sie deswegen nicht an. Sie hat die Wolke bloß mit ihrem goldenen Stab verankert und schläft nun noch fester. Als Kayle schließlich einen Speer hineinwarf, bedankte sich Cadrael und band ihre Hängematte daran.",
+   "kurz": "Schläft auf der Wolke, die Kayle den Übungsplatz verschattet",
+   "quelle": "lieferung-02"
+  },
+  "player-2245-amorhasi": {
+   "name": "Amorhasi",
+   "text": "Der kleine Flügelhase Amorhasi zitterte im Kolosseum so sehr, dass sich der Liebespfeil löste und ausgerechnet den Gegner traf. Der nahm Amorhasi zärtlich auf den Arm, trug die Beute vom Feld und wollte den Hasen nicht mehr hergeben. Die Ränge haben daraus ein Lied gemacht, und Amorhasi schämt sich bei jeder Strophe. An die Himmelswache schickt der Gegner weiter Blumen. Amorhasi frisst sie unter Tränen.",
+   "kurz": "Verschoss vor Angst einen Liebespfeil und hat jetzt einen Verehrer",
+   "quelle": "lieferung-02"
+  },
+  "player-1664-sgt-valfiel": {
+   "name": "Sgt Valfiel",
+   "text": "Diesmal steht bei der Aufnahmeprüfung der Marines die kleine Schwester von Sgt Valfiel in der Reihe. Valfiel hat gesehen, was der Dienst kostet, und will, dass die Kleine durchfällt. Sie jagt die Schwester doppelt so oft über die Hindernisbahn wie die übrigen Anwärter. Gerade deshalb besteht die Schwester vor allen anderen. Am Abend unterschreibt Valfiel den Bogen und lehnt ihren eigenen Schild an das Bett der Kleinen.",
+   "kurz": "Wollte die Schwester durchfallen lassen und machte sie zur Marine",
+   "quelle": "lieferung-02"
+  },
+  "player-1172-vexon": {
+   "name": "Vexon",
+   "text": "Mitschrift vom Nachtfunk am Stützpunkt der Marines:\nFunkerin: „Halle Drei, du meldest dich heute zum fünften Mal.“\nVexon: „Ich wollte nur sagen, dass ich die Sonnenbrille abgenommen habe.“\nSgt Valfiel, die mithört: „Das Ding nimmst du sonst nicht mal zum Schlafen ab. Auf deiner Stube warten zwei Säcke Liebesbriefe, und du funkst einer Frau hinterher, die du nie gesehen hast.“\nVexon: „Halle Drei, alles ruhig. Äh. Schöne Schicht. Ende.“",
+   "kurz": "Gibt sich überall kühl, nur nicht auf der Frequenz der Nachtfunkerin",
+   "quelle": "lieferung-02"
+  },
+  "player-1449-bulwark": {
+   "name": "Bulwark",
+   "text": "Armdrücken gegen den Kriegsmecha Greyhus war keine gute Idee, aber das spricht Bulwark nicht aus. Nach dem Dienst bei den Marines nimmt er Aufträge in Neonkern an und stottert so seine Wettschuld ab. Greyhus würde ihm alles erlassen, für den einen Satz, dass die Wette dumm war. Die neunte Rate ging gestern bar über den Tisch, zusammen mit einem Zettel: „Revanche folgt.“",
+   "kurz": "Zahlt lieber Raten, als eine dumme Wette zuzugeben",
+   "quelle": "lieferung-02"
+  },
+  "player-0067-greyhus": {
+   "name": "Greyhus",
+   "text": "Zum Sergeant fehlt Greyhus nur noch seine Unterschrift. Die Vorschrift der Marines verlangt sie eigenhändig, doch seine Hände wurden für Raketen gebaut. Jeden Abend übt er und drückt dabei den Stift durch den Tisch und weiter durch den Boden, sodass man im Keller seinen Namen sehr gut lesen kann. Sgt Valfiel hat ihm deshalb eine Panzerplatte untergelegt und hält das Blatt mit beiden Händen fest.",
+   "kurz": "Will Sergeant werden und unterschreibt durch den Fußboden",
+   "quelle": "lieferung-02"
+  },
+  "player-0788-kento": {
+   "name": "Kento",
+   "text": "Jede Übungspuppe im Dojo des verborgenen Dorfs steht wie ein echter Gegner und hat auch dessen Schwächen. Kento schnitzt sie nachts und redet nicht darüber. Die neueste hat breite Schultern und einen schiefen Stand. Jin ging zweimal um das Holz herum, erkannte sich und war kein bisschen gekränkt. Er bestellte gleich eine zweite für zu Hause: „Aber größer.“",
+   "kurz": "Schnitzt nachts Übungspuppen, in denen sich Gegner wiedererkennen",
+   "quelle": "lieferung-02"
+  },
+  "player-0576-jin": {
+   "name": "Jin",
+   "text": "Beifall wollte Jin hören, und darum trat er nie in den Orden ein, obwohl er die Schule des verborgenen Dorfs durchlaufen hatte. Für einen Ninja klatscht man nicht. Bei seinem ersten großen Lauf im Kolosseum huschte er aus Gewohnheit durch die Schatten, und die Ränge jubelten dem Mann hinter ihm zu, weil sie den Ersten gar nicht bemerkt hatten. Darum näht Jin sich ein Glöckchen an den Gürtel.",
+   "kurz": "Sucht Beifall und läuft doch so, dass ihn keiner sieht",
+   "quelle": "lieferung-02"
+  },
+  "player-0779-akali": {
+   "name": "Akali",
+   "text": "Akali und Phantomblade wohnen im verborgenen Dorf Wand an Wand und streiten um eine Wäscheleine, ausschließlich mit Zetteln und Wurfsternen.\n„Deine Wäsche tropft auf meine Schwerter.“\n„Dann leg die Schwerter woanders hin.“\nDie Tür zwischen den beiden hat so viele Löcher, dass jede sehen kann, ob die andere liest.\nAkalis neuester Zettel: „Deine Leine hängt auf meiner Seite. Letzte Warnung. Die siebte.“",
+   "kurz": "Führt mit der Nachbarin Krieg um eine Leine, nur schriftlich",
+   "quelle": "lieferung-02"
+  },
+  "player-0562-nachtschatten": {
+   "name": "Nachtschatten",
+   "text": "Was Nachtschatten den Reichen von Nachtburg abnimmt, liegt noch vor dem Frühstück auf den Küchentischen im Hafenviertel. Die Diebesgilde will trotzdem ihren Anteil an jedem Bruch, und bei Nachtschatten ist nie etwas übrig. Am Zahltag stieg sie deshalb bei der Gilde ein und zahlte mit deren eigenem Geld. Don Micelio Valens hat ihr quittiert: „Betrag erhalten, Herkunft bekannt.“ Beigelegt war die Rechnung für ein neues Schloss.",
+   "kurz": "Verschenkt ihre Beute und bezahlt die Gilde mit deren eigenem Geld",
+   "quelle": "lieferung-02"
+  },
+  "player-0825-phantomblade": {
+   "name": "Phantomblade",
+   "text": "Für eine Klingenkämpferin mit Augenbinde zahlen Auftraggeber gern einen Aufschlag, denn sie halten das für hohe Kunst. Phantomblade widerspricht ihnen nicht. In Wahrheit trägt sie die Binde, um kein Blut zu sehen, denn schon ein Schnitt im Finger legt sie flach. In ihrer Tasche stecken drei Ersatzbinden. Beim Schlachter im verborgenen Dorf wartet sie lieber vor der Tür.",
+   "kurz": "Kämpft blind, weil sie kein Blut sehen kann, und kassiert Aufschlag",
+   "quelle": "lieferung-02"
+  },
+  "player-2281-yurei": {
+   "name": "Yurei",
+   "text": "„Nicht erschienen“, rief der Kampfrichter im Kolosseum, während Yurei keine zwei Schritte neben ihm hockte und aussah wie ein Stück Rinde. Die Gottesanbeterin hätte nur einen Fühler heben müssen. Aus Stolz ließ sie es bleiben. Sie nennt den Tag ihren größten Erfolg, denn daheim im verborgenen Dorf lobt man keinen, den man gesehen hat. Auf dem Gruppenbild von damals tippt sie auf einen Ast am Rand: „Das bin ich.“",
+   "kurz": "Wurde als nicht erschienen aufgerufen und nennt das ihren größten Erfolg",
+   "quelle": "lieferung-02"
+  },
+  "player-1838-houndmaster-riaje": {
+   "name": "Houndmaster Riaje",
+   "text": "Höllenhunde aus Drokon sind beim Adel von Ashkara begehrt, nur ist Houndmaster Riaje zum Abrichten zu bequem. Das erledigt seine alte Leithündin, und zwar so gründlich, dass jeder Hund danach allein auf sie hört. Devastator hat einen gekauft und muss die Alte nun jede Woche dazumieten, damit das Tier sich wenigstens setzt. Riaje kassiert zufrieden. Als er neulich selbst einmal pfiff, sah ihn die Hündin an und gähnte.",
+   "kurz": "Züchtet Höllenhunde und überlässt das Abrichten seiner alten Hündin",
+   "quelle": "lieferung-02"
+  },
+  "player-2858-ash": {
+   "name": "Ash",
+   "text": "Als der Paladin Enforcer nach Drokon kam, um Dämonen zu bekehren, blieb genau ein Dämon stehen. Ash hatte sich bloß nicht getraut wegzulaufen. Heute stellt der Aschedämon eigene Fragen und geht sogar auf Wanderschaft, solange Enforcer vorangeht und als Erster um jede Ecke schaut. Beim Abendgebet hält Ash die Kerze und zündet sie mit dem Finger an.",
+   "kurz": "Ein ängstlicher Aschedämon, der aus Versehen zuhörte und nun nachfragt",
+   "quelle": "lieferung-02"
+  },
+  "player-1473-enforcer": {
+   "name": "Enforcer",
+   "text": "Sobald Enforcer in seiner Kapelle in Drokon einen Choral anstimmt, heulen nebenan die Höllenhunde mit. Houndmaster Riaje denkt nicht daran, sie hereinzuholen. Nach der dritten Beschwerde fiel dem Paladin auf, dass die Hunde den Ton besser halten als seine Frühgemeinde, und die besteht aus ihm selbst. Das Gesangbuch, das er über den Zaun warf, kam zerkaut zurück. Er verbucht es als gelesen.",
+   "kurz": "Streitet mit dem Nachbarn um heulende Hunde, die den Ton treffen",
+   "quelle": "lieferung-02"
+  },
+  "player-2379-burster": {
+   "name": "Burster",
+   "text": "Fleischerei Burster, Höllenschlünde. Hier schneiden die Knochenklingen an meinen Armen, und zwar so dünn, dass man durch die Scheibe die Preisliste lesen kann. Wer „am Stück“ verlangt oder nach der Haut fragt, verlässt den Laden durch das Fenster. Herrschaften aus Ashkara stehen an wie alle anderen und werden auch so beschimpft. Geschnitten wird, wie ich es sage.",
+   "kurz": "Schneidet hauchdünn und wirft Kunden mit Sonderwünschen hinaus",
+   "quelle": "lieferung-02"
+  },
+  "player-0342-devastator": {
+   "name": "Devastator",
+   "text": "Dreimal hat sich Devastator verlobt und dreimal so laut entlobt, dass man es an allen sieben Türmen von Ashkara hörte. Die Dame war jedes Mal dieselbe. Der Dämonenadel nimmt schon Wetten auf die vierte Verlobung an, und die höchste Summe hat die Dame selbst gesetzt. Den Ring verkauft der Juwelier den beiden nicht mehr, er vermietet ihn wochenweise.",
+   "kurz": "Verlobt sich immer wieder mit derselben Dame und entlobt sich laut",
+   "quelle": "lieferung-02"
+  },
+  "player-2704-slippery-man": {
+   "name": "Slippery Man",
+   "text": "Slippery Man gewann im Kolosseum, ohne dass der Gegner ihn ein einziges Mal zu fassen bekam, und widmete den Sieg brüllend der Unterstadt. Dann kam die Ehrung. Der Kranz rutschte ihm vom Kopf, jede Hand glitt aus seiner, und das Gratulieren dauerte länger als der Kampf. Den Kranz hat er trotzdem heimgebracht. Dort liegt das gute Stück in einer Schale Öl, damit sich die beiden aneinander gewöhnen.",
+   "kurz": "Zu glatt für den Gegner und erst recht für die Siegerehrung",
+   "quelle": "lieferung-02"
+  },
+  "player-2316-abu-t": {
+   "name": "Abu-T",
+   "text": "König der Unterstadt will Abu-T werden, und eine Haltestelle gehört ihm schon. Wer sich dort auf die Bank setzt, schuldet Sitzzoll, doch über den Preis lässt er mit sich reden. Sein treuestes Volk ist Bana, die täglich dasitzt, noch nie gezahlt hat und von ihrem König nichts ahnt. Nach dem Geld zu fragen, bringt er einfach nicht fertig. Lieber verhandelt er seit dem Frühjahr mit dem Mann vom Kiosk über die Grenze.",
+   "kurz": "Regiert bisher eine Haltestelle und traut sich nicht zu kassieren",
+   "quelle": "lieferung-02"
+  },
+  "player-2787-bana": {
+   "name": "Bana",
+   "text": "Der gelbe Kapuzenpullover reichte Bana bis zu den Knien, als ihr großer Bruder ihn ihr überzog. „Wenn er dir passt, bin ich zurück“, sagte er und ging aus der Unterstadt nach Brackwasser auf ein Schiff. Bana isst jetzt jeden Teller leer und stellt sich jede Woche an den Türrahmen. Heute hat sie wieder nachgesehen. An jedem Ärmel sind es noch zwei Umschläge.",
+   "kurz": "Wächst in den Pullover ihres Bruders hinein und wartet",
+   "quelle": "lieferung-02"
+  },
+  "player-2318-genta": {
+   "name": "Genta",
+   "text": "Seine Schulden am Reisstand im Marktviertel zahlt Genta ab, indem er mittags den Stand bewacht. Er nimmt das sehr ernst und verjagt jeden, der zu lange auf den Reis schaut, Kundschaft eingeschlossen. Nur macht Wachestehen hungrig, und die Reiskugeln liegen direkt vor ihm. Nach jeder Schicht schuldet der Junge aus der Unterstadt mehr als vorher. Auf der Kreidetafel steht „Genta: 212 Kugeln“, und die hintere Zwei ist von heute.",
+   "kurz": "Bewacht den Reisstand, um zu zahlen, und isst dabei weiter",
+   "quelle": "lieferung-02"
+  },
+  "player-2861-kloeschen": {
+   "name": "Kloeschen",
+   "text": "Arme hat Kloeschen keine und hält trotzdem an dem Mann fest, den kein Gegner zu greifen bekommt. Die kleine Larve von der Absturzstelle wohnt jetzt auf der linken Schulter von Slippery Man und reist so ins Kolosseum. Vor jedem Kampf summt Kloeschen dem großen Kerl ins Ohr, bis er ruhig atmet. Diese eine Schulter ölt Slippery Man nicht mehr ein.",
+   "kurz": "Eine Larve ohne Arme hält sich am glattesten Mann des Kolosseums",
+   "quelle": "lieferung-02"
+  },
+  "player-2763-orakelpfropf": {
+   "name": "Orakelpfropf",
+   "text": "Zu wem sich Orakelpfropf legt, der hat recht, so hält man es in der Unterstadt. Zwei Nachbarinnen füttern die dicke Katze mit dem Becher auf dem Kopf, und jede nennt sie ihre. Schließlich haben die beiden das Orakel gefragt, wem das Orakel gehört. Die Katze stand auf und ging zum Fischhändler. Die Frauen streiten noch, für welche von ihnen das ein gutes Zeichen war.",
+   "kurz": "Zwei Nachbarinnen befragen das Orakel, wem das Orakel gehört",
+   "quelle": "lieferung-02"
+  },
+  "player-1883-haldor": {
+   "name": "Haldor",
+   "text": "Die erste und heißeste Tasse in der Teestube von Dun'Morogh geht immer an die Wirtin. Anders hat Haldor ihr seine Liebe zu Lebzeiten nicht zu zeigen gewagt, und als Geist ist er genauso schüchtern. Die Wirtin ist darüber alt geworden und hat es die ganze Zeit gewusst. Neulich sagte sie ihm über den Tassenrand hinweg: „Ich spuke später auch hier. Dann hast du Zeit genug.“",
+   "kurz": "Liebt die Wirtin seit Lebzeiten und zeigt es nur mit heißem Tee",
+   "quelle": "lieferung-02"
+  },
+  "player-2766-die-liebenden": {
+   "name": "Die Liebenden",
+   "text": "Bescheid des Liga-Amts an die Liebenden aus Lichtfurt: Die Anmeldung als eine einzige, eng umschlungene Person wurde nachgezählt und ergab zwei. Dass die Umarmung anfangs nur geübt wurde, um eine Gebühr zu sparen, wirkt sich nicht mildernd aus, die inzwischen echte Liebe auch nicht. Die zweite Gebühr ist aus der gemeinsamen Kasse nachzuzahlen. Vermerk am Rand: Das Paar bittet um Raten und fragt, ob das Amt auch Trauzeugen stellt.",
+   "kurz": "Wollte nur eine Meldegebühr zahlen und hat sich dabei verliebt",
+   "quelle": "lieferung-02"
+  },
+  "player-2794-familie-flauschwinge": {
+   "name": "Familie Flauschwinge",
+   "text": "Im Dachstuhl über Kornmark macht Familie Flauschwinge alles zu viert. Nur die Kleinste will endlich allein wohnen und ist deshalb schon viermal ausgezogen. Jedes Mal kamen die drei anderen mit, um beim Einrichten zu helfen, und blieben gleich da. Jetzt hat die Kleinste ein Astloch gefunden, in das nur ein einziges Fledertier passt. Die drei anderen essen seit gestern auffallend wenig.",
+   "kurz": "Vier Fledertiere, von denen eines ausziehen will und nie allein bleibt",
+   "quelle": "lieferung-02"
+  },
+  "player-2852-glockenfresser": {
+   "name": "Glockenfresser",
+   "text": "In Lichtfurt stellt man die Uhren nach einem Steingolem. An Ketten vor der Brust trägt Glockenfresser eine Glocke, die bei jedem Schritt dröhnt, und vor diesem Dröhnen fürchtet sich der Riese entsetzlich. Darum wagt Glockenfresser nur einen Schritt am Tag, genau um zwölf. Eines Tages wickelten die Kinder einen Lappen um den Klöppel. Glockenfresser ging bis zum Brunnen, und in ganz Lichtfurt blieb die Uhrzeit stehen.",
+   "kurz": "Ein Golem, der vor seiner eigenen Glocke so erschrickt, dass er stillsteht",
+   "quelle": "lieferung-02"
+  },
+  "player-2823-grossmutter-igid": {
+   "name": "Grossmutter Igid",
+   "text": "Kaum war Grossmutter Igid in Kornmark begraben, rückte der Nachbar den Zaun einen Schritt auf ihr Grundstück. Am nächsten Morgen stand die alte Frau im Garten und rückte ihn zurück. Mit dem Totsein hatte sie sich abgefunden, damit nicht. Der Nachbar grüßt jetzt als Erster, aus sicherer Entfernung. Der Zaun steht wieder richtig, aber Igid bleibt, denn von drüben wächst die Hecke herüber.",
+   "kurz": "Stand nach der Beerdigung wieder auf, weil der Nachbar den Zaun versetzte",
+   "quelle": "lieferung-02"
+  },
+  "player-2363-carlito-suge": {
+   "name": "Carlito Suge",
+   "text": "Redensarten nimmt Carlito Suge wörtlich, vor allem den Satz „Meine Hand darauf“. Das Alpaka treibt in Kornmark Schulden ein und trägt die Hände beschriftet in der Umhängetasche, bis bezahlt ist. Der Müller mahlt seit dem Herbst lieber mit links, als das Geld herauszurücken. Carlito nimmt das so persönlich, dass er dem Mann nicht einmal mehr zunickt. Für die Aufbewahrung bekam der Müller neulich eine zweite Rechnung.",
+   "kurz": "Treibt Schulden ein und nimmt das Handgeben wörtlich",
+   "quelle": "lieferung-02"
+  },
+  "player-0600-mushu": {
+   "name": "Mushu",
+   "text": "Vor vollen Rängen im Kolosseum musste Mushu husten, und heraus kamen ein Feuerstein und ein Schwall Lampenöl. Damit hatte der gefiederte Drache jahrelang so getan, als könne er Feuer speien. Daheim in Aldernia fragten die Jungdrachen leise, wie der Trick geht, denn bei einigen klappt es mit dem Feuer auch noch nicht. Heute übt Mushu offen am Hang, hinter sich die Kleinen in einer Schlange, jeder mit eigenem Stein.",
+   "kurz": "Konnte nie Feuer speien und gibt jetzt Unterricht im Schummeln",
+   "quelle": "lieferung-02"
   }
  }
 }

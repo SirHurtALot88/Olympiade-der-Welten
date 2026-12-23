@@ -19,7 +19,8 @@ describe("Lore-Texte", () => {
     // Chris' 270 Texte mit Original; neue Lieferungen tragen eine Quelle und keine internen Felder.
     expect(Object.values(lore).filter((e) => e.original).length).toBe(270);
     expect(Object.values(lore).filter((e) => e.quelle === "lieferung-01").length).toBe(100);
-    expect(JSON.stringify(loreQuelle)).not.toMatch(/"faden"|"bauart"/);
+    expect(Object.values(lore).filter((e) => e.quelle === "lieferung-02").length).toBe(100);
+    expect(JSON.stringify(loreQuelle)).not.toMatch(/"faden"|"bauart"|"gruppe"/);
     for (const [id, e] of Object.entries(lore)) {
       expect(spielerIds.has(id), e.name).toBe(true);
       expect(Boolean(e.original) !== Boolean(e.quelle), e.name).toBe(true);
@@ -99,15 +100,31 @@ describe("Stempel", () => {
     expect(stempleLoreBeziehungenNeuesSpiel(spiel()).seasonState!.spielerBeziehungen).toBeUndefined();
   });
 
-  it("laufendes Spiel: nur mit nachtragen, und nur einmal", () => {
+  const saison = (id: string) => ({ ...(spiel() as object), season: { id, matchdayIds: ["md-1"] }, seasonState: { seasonId: id, matchdayResults: [] } }) as never as ReturnType<typeof spiel>;
+
+  it("laufendes Spiel in Saison 1: kommt beim Laden dazu, nur einmal, ohne Vorhandenes zu ueberschreiben; alt: nicht", () => {
     const gs = spiel();
+    const leona = idVon("Leona");
+    const gabriel = idVon("Gabriel");
+    gs.seasonState!.spielerBeziehungen = { version: 1, von: { [leona]: { [gabriel]: { laufend: -30, narbe: 0 } } } };
+    const nach = trageLoreBeziehungenNach(gs);
+    expect(nach.seasonState!.loreBeziehungen?.nachgetragen).toBe(true);
+    expect(beziehungFuer(nach.seasonState!.spielerBeziehungen, leona, gabriel)).toBe(-30);
+    expect(beziehungFuer(nach.seasonState!.spielerBeziehungen, gabriel, leona)).not.toBe(0);
+    expect(trageLoreBeziehungenNach(nach)).toBe(nach);
+    process.env.OLY_LORE_BEZIEHUNGEN = "alt";
     expect(trageLoreBeziehungenNach(gs)).toBe(gs);
+  });
+
+  it("laufendes Spiel ab Saison 2: nur mit nachtragen", () => {
+    const gs = saison("season-2");
+    expect(trageLoreBeziehungenNach(gs)).toBe(gs);
+    expect(trageLoreBeziehungenNach(saison("season-11"))).not.toHaveProperty("seasonState.loreBeziehungen");
     process.env.OLY_LORE_BEZIEHUNGEN = "nachtragen";
     const nach = trageLoreBeziehungenNach(gs);
     expect(nach.seasonState!.loreBeziehungen?.nachgetragen).toBe(true);
-    expect(trageLoreBeziehungenNach(nach)).toBe(nach);
     // Eine neue Lieferung kommt nach, schon Gebuchtes bleibt.
-    const alt = { ...nach, seasonState: { ...nach.seasonState!, spielerBeziehungen: null, loreBeziehungen: { seasonId: "season-1", nachgetragen: true, quellen: ["chris"] } } };
+    const alt = { ...nach, seasonState: { ...nach.seasonState!, spielerBeziehungen: null, loreBeziehungen: { seasonId: "season-2", nachgetragen: true, quellen: ["chris"] } } };
     const mehr = trageLoreBeziehungenNach(alt);
     expect(mehr.seasonState!.loreBeziehungen!.quellen).toEqual(loreQuellen());
     expect(beziehungFuer(mehr.seasonState!.spielerBeziehungen, idVon("Leona"), idVon("Gabriel"))).toBe(0);
