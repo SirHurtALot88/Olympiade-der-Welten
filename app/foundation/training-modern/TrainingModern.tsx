@@ -77,6 +77,7 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import PlanR2 from "./PlanR2";
 import "./training-modern.css";
 import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
+import { WachstumsHover } from "@/components/foundation/wachstums-rechnung/WachstumsRechnung";
 import { SaisonBalken, SaisonBalkenLegende, ZuwachsBalken } from "@/components/foundation/saison-balken/SaisonBalken";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
@@ -422,7 +423,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
   return (
     <div className="te-trans" data-testid="training-transparenz">
       <div className="te-trans__zeile">
-        <Tipp {...(potenzialTabelle(t) ? { tabelle: { zeilen: potenzialTabelle(t)!, regel: potenzialRegelKurz() } } : { text: potenzialTipp(t) })} rechts={rechts}>
+        <Tipp {...(potenzialTabelle(t) ? { tabelle: { zeilen: potenzialTabelle(t)!, regel: potenzialRegelKurz(t) } } : { text: potenzialTipp(t) })} rechts={rechts}>
           <span className="te-gk">Potenzial</span>
         </Tipp>
         {kurz ? (
@@ -615,6 +616,32 @@ function nettoTabelle(z: TrainingZeile): TipTabelle {
   return { zeilen, regel: "Summe der zwölf Attribute, Prognose bis Saisonende." };
 }
 
+/** Der kurze Grund zum Training im Hover der Rechnung: Ziel, Intensitaet, Vorliebe. */
+function trainingGrund(z: TrainingZeile): string {
+  if (z.verletzt) return "ruht, er ist verletzt";
+  if (!z.ziel) return "kein Ziel gesetzt";
+  const vorliebe = z.vorliebeAktuell === 1 ? " · Lieblingsdisziplin" : z.vorliebeAktuell === -1 ? " · ungeliebt" : "";
+  return `Ziel ${zielLabel(z.ziel.disziplinId)} · ${getTrainingModePresentation(z.modus).label}${vorliebe}`;
+}
+
+/** Die Zahl des Zuwachses mit ihrer Rechnung beim Drueberfahren; ohne Wachstumsformel die bisherige kleine Aufschluesselung. */
+function NettoMitRechnung({ zeile: z }: { zeile: TrainingZeile }) {
+  const wert = (
+    <b className={`bc-t ${ton(nettoSaison(z))}`} data-testid="training-kader-netto">
+      {vz(nettoSaison(z), 1)}
+    </b>
+  );
+  return z.rechnung ? (
+    <WachstumsHover rechnung={z.rechnung} trainingGrund={trainingGrund(z)} ausrichtung="mitte">
+      {wert}
+    </WachstumsHover>
+  ) : (
+    <Tipp tabelle={nettoTabelle(z)} schlicht>
+      {wert}
+    </Tipp>
+  );
+}
+
 function KaderTabelle({
   zeilen,
   gewaehlt,
@@ -696,13 +723,7 @@ function KaderTabelle({
       breite: "6.2em",
       rechts: true,
       ...kopf("netto", "Netto Saison"),
-      render: (z) => (
-        <Tipp tabelle={nettoTabelle(z)} schlicht>
-          <b className={`bc-t ${ton(nettoSaison(z))}`} data-testid="training-kader-netto">
-            {vz(nettoSaison(z), 1)}
-          </b>
-        </Tipp>
-      ),
+      render: (z) => <NettoMitRechnung zeile={z} />,
     },
     {
       key: "potenzial",
@@ -713,7 +734,7 @@ function KaderTabelle({
           <Tipp
             schlicht
             {...(potenzialTabelle(z.transparenz, z.gesamt)
-              ? { tabelle: { zeilen: potenzialTabelle(z.transparenz, z.gesamt)!, regel: potenzialRegelKurz() } }
+              ? { tabelle: { zeilen: potenzialTabelle(z.transparenz, z.gesamt)!, regel: potenzialRegelKurz(z.transparenz) } }
               : { text: `Stärke ${zahl(z.gesamt, 1)} von Potenzial ${zahl(z.potenzial, 1)}.` })}
           >
           <span className="te-pot">
@@ -968,6 +989,14 @@ function ImBlick({
           <div className="te-blick__saison">
             <span className="te-gk">
               Diese Saison{so ? ` · Spieltag ${so.matchdaysPlayed}/${so.totalMatchdays}` : ""}
+              {zeile.rechnung ? (
+                <>
+                  {" · "}
+                  <WachstumsHover rechnung={zeile.rechnung} trainingGrund={trainingGrund(zeile)}>
+                    <b className={`bc-t ${ton(nettoSaison(zeile))}`}>{vz(nettoSaison(zeile), 1)} bis Saisonende</b>
+                  </WachstumsHover>
+                </>
+              ) : null}
             </span>
             {so ? (
               <div className="te-vier">
@@ -1358,7 +1387,15 @@ function SpielerAnsicht({
           )}
         </div>
         <div className="te-blick__plan te-quellen" data-testid="training-quellen">
-          <span className="te-gk">Woher der Zuwachs kommt</span>
+          <span className="te-gk">
+            {zeile.rechnung ? (
+              <WachstumsHover rechnung={zeile.rechnung} trainingGrund={trainingGrund(zeile)}>
+                Woher der Zuwachs kommt
+              </WachstumsHover>
+            ) : (
+              "Woher der Zuwachs kommt"
+            )}
+          </span>
           <ZuwachsQuellenBlock quellen={zeile.quellen} gebucht={zeile.quellenGebucht} />
         </div>
         <div className="te-blick__plan">

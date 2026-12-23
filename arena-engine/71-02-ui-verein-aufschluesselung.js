@@ -71,7 +71,7 @@
     if(!istGegner){
       const tr=traitTreffer(p);
       if(tr.netto)teile.push(["Mutator",tr.netto,
-        [...tr.pos.map(t=>"+"+t),...tr.neg.map(t=>"+"+t)].join(", ")+
+        [...tr.pos.map(t=>"+"+traitDe(t)),...tr.neg.map(t=>"+"+traitDe(t))].join(", ")+
         " — +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut je Treffer"]);
       const ivStufe=fe?fe.int:STUFE, iv=fe?INTENSITAET[fe.int].wert:stufenWert();
       if(iv)teile.push(["Intensität",iv,INTENSITAET[ivStufe].label]);

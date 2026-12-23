@@ -11283,6 +11283,16 @@
   const MUTATOR_NEG=["Timid","Cheater","ColdBlooded","Cruel","Devious","Diva","Egomaniac",
     "FaintHearted","Feisty","Gambler","Lazy","Manipulative","Mercenary","Obsessive",
     "Paranoid","Renegade","Scandalous","Vindictive"];
+  // Deutsche Wesenszug-Namen fuer die ANZEIGE (Spieltest 22.12.: "+Flexible +Lazy"). Kopie von lib/traits/trait-anzeige.ts (Gleichstand prueft
+  // tests/trait-anzeige.test.ts); die Kennungen in p.tp/p.tn bleiben unveraendert, gerechnet wird nur mit ihnen.
+  const TRAIT_DEUTSCH={
+    Altruistic:"Selbstlos",Ambitious:"Ehrgeizig",Caring:"Fürsorglich",Cool:"Abgeklärt",Diligent:"Fleißig",Disciplined:"Diszipliniert",
+    Eloquent:"Redegewandt",Fair:"Fair",FanFavorite:"Fanliebling",Fearless:"Furchtlos",FiredUp:"Feurig",Flexible:"Vielseitig",
+    Healthy:"Robust",Loyal:"Treu",Motivated:"Motiviert",Relaxed:"Gelassen",Resourceful:"Findig",Sexy:"Sexy",
+    Timid:"Schüchtern",Cheater:"Betrügerisch",ColdBlooded:"Kaltblütig",Cruel:"Grausam",Devious:"Hinterhältig",Diva:"Diva",
+    Egomaniac:"Selbstverliebt",FaintHearted:"Feige",Feisty:"Rauflustig",Gambler:"Zocker",Lazy:"Faul",Manipulative:"Intrigant",
+    Mercenary:"Käuflich",Obsessive:"Besessen",Paranoid:"Paranoid",Renegade:"Aufsässig",Scandalous:"Skandalnudel",Vindictive:"Rachsüchtig"};
+  function traitDe(t){ return TRAIT_DEUTSCH[t]||t; }
   // (TRAIT_PUNKTE=6 — der flache +6-Weg — ist seit dem 29.09. durch MUTATOR_ORGANISCH ersetzt.)
 
   // Zwei gezogene Traits je Spieltag, wie im Spiel. Deterministisch aus der Saat, damit
@@ -52332,7 +52342,7 @@
       // vorher fuer JEDEN Spieler "Bollwerk · Standhaft, Deckt", unabhaengig davon, wer
       // tatsaechlich dastand. Dieselbe Herleitung wie die persline() weiter unten.
       r.title=p.c+" · "+p.r+" · "+PERS[persOf[p.n]||"duellant"].l
-        +((p.tp&&p.tp.length)||(p.tn&&p.tn.length)?" · "+[...(p.tp||[]),...(p.tn||[])].join(", "):"");
+        +((p.tp&&p.tp.length)||(p.tn&&p.tn.length)?" · "+[...(p.tp||[]),...(p.tn||[])].map(traitDe).join(", "):"");
       // Das Kuerzel bleibt als Grund, die Figur legt sich darueber — so sieht man auf
       // einen Blick, WER da steht, und nicht nur zwei Buchstaben.
       const ico=el("div","pico"+(gesetzt||anderswo?" belegt":""),p.n.slice(0,2).toUpperCase());
@@ -52534,8 +52544,8 @@
             // "+"-Praefix fuer BEIDE Listen: die Klasse (auf/ab) faerbt nur ein, ob der
             // Trait thematisch als positiv oder negativ gilt — die Wirkung ist immer dieselbe,
             // siehe mutatorTreffer(). Ein "−" hier waere derselbe Anzeigefehler nochmal.
-            for(const t of ta.tr.pos)tz.appendChild(el("span","tchip auf","+"+t));
-            for(const t of ta.tr.neg)tz.appendChild(el("span","tchip ab","+"+t));
+            for(const t of ta.tr.pos)tz.appendChild(el("span","tchip auf","+"+traitDe(t)));
+            for(const t of ta.tr.neg)tz.appendChild(el("span","tchip ab","+"+traitDe(t)));
             // MUTATOR ORGANISCH (29.09.): gezeigt wird, was der Tagesbonus wirklich tut — alle
             // zwoelf Attribute um den Bonus hoeher (mitMutator), die Kampfwerte daraus neu.
             const attrNeu=mitMutator(p.a,ta.tr.treffer);
@@ -52615,7 +52625,7 @@
         pl.tabIndex=0;
         tipOn(pl,PERS[pk].l+" — Persönlichkeit",
           "Entsteht aus "+p.c+" · "+p.r+(p.sub&&p.sub.length?" · "+p.sub.join(", "):"")+
-          ((p.tp&&p.tp.length)||(p.tn&&p.tn.length)?" · "+[...(p.tp||[]),...(p.tn||[])].join(", "):"")+
+          ((p.tp&&p.tp.length)||(p.tn&&p.tn.length)?" · "+[...(p.tp||[]),...(p.tn||[])].map(traitDe).join(", "):"")+
           ". Sie setzt die Grundstellung der drei Skalen darunter — überall dort, wo natürlich eingestellt ist. "+
           // Opus-Review #1531: nur die GRUNDtendenz der Persoenlichkeit (ohne Traits) -- das ist heute die einzige Groesse,
           // die im Spiel wirkt; mit Traits stuende z. B. "nimmt Zweikaempfe mit", obwohl der Spieler real meidet.
@@ -53209,7 +53219,7 @@
     // wurde deshalb ganz entfernt statt mit einem weiteren erfundenen Wert gefuellt.
     const profPers=document.getElementById("profPers"),profNeigungen=document.getElementById("profNeigungen");
     if(profPers)profPers.textContent=PERS[persOf[p.n]||"duellant"].l;
-    if(profNeigungen)profNeigungen.textContent=((p.tp&&p.tp.length)||(p.tn&&p.tn.length))?[...(p.tp||[]),...(p.tn||[])].join(", "):"—";
+    if(profNeigungen)profNeigungen.textContent=((p.tp&&p.tp.length)||(p.tn&&p.tn.length))?[...(p.tp||[]),...(p.tn||[])].map(traitDe).join(", "):"—";
     const box=document.getElementById("profStats");box.textContent="";
     // NACHGEPRUEFT gegen die Simulation — zum zweiten Mal, und zum zweiten Mal stimmte es
     // nicht. Diese Zeilen sind der Ort, an dem die Erklaerung der Mechanik hinterherhinkt:
@@ -70911,6 +70921,8 @@
   // existiert.
   function WERTUNG_RENNEN(art){
     const H=()=>HUERDEN_N(), hw=art.hindernisWort||"Hürde", wucht=(art.lang||{}).WUCHT||"Wucht";
+    // Mehrzahl ausgeschrieben: "Griff"+"n" ergab "griffn" (Spieltest 22.12.).
+    const hwMz={"Hürde":["Hürden","Hürden"],"Griff":["Griffe","Griffen"],"Falle":["Fallen","Fallen"],"Wechsel":["Wechsel","Wechseln"]}[hw]||[hw,hw];
     const zeilen=()=>LAEUFER.map(u=>{
       const erreicht=H().filter(h=>u.pos>=h).length;
       return {n:u.n,side:u.seite,raus:!!u.raus,eig:u.eig,u,erreicht,
@@ -70927,7 +70939,7 @@
     const spalten=[
       ...(pool?tkLiveSpalten():[]),
       ...(mitHindernissen?[
-      {id:"hind", kopf:hw.slice(0,4), titel:hw+"n erreicht", wert:z=>z.erreicht+"/"+H().length},
+      {id:"hind", kopf:hw.slice(0,4), titel:hwMz[0]+" erreicht", wert:z=>z.erreicht+"/"+H().length},
       {id:"sauber",kopf:"Saub", titel:"sauber genommen", top:true, wert:z=>z.sauber||null},
       {id:"durch", kopf:wucht.slice(0,5), titel:wucht, wert:z=>z.u.durchbruch||null},
       {id:"sturz", kopf:"Sturz", wert:z=>z.u.gestolpert||null},
@@ -70946,8 +70958,8 @@
       // langsamerer Laeufer an den Hindernissen selbst die beste Zeit zeigt. `bahnRealSek`
       // (derselbe Massstab wie die "Zeit"-Spalte) rechnet die Simulationssekunden in
       // Zuschauzeit um, `bahnZeitText` formatiert gleich.
-      {id:"hindZeit", kopf:"Ø"+hw.slice(0,4), titel:"durchschnittliche Zeit an den "+hw.toLowerCase()+
-        "n selbst (Kraftzug/Sturz"+(art.hindernisTypen?"/Technik-Stopp":"")+") — unabhängig von der reinen Laufgeschwindigkeit, niedriger ist besser",
+      {id:"hindZeit", kopf:"Ø"+hw.slice(0,4), titel:"durchschnittliche Zeit an den "+hwMz[1]+
+        " selbst (Kraftzug/Sturz"+(art.hindernisTypen?"/Technik-Stopp":"")+") — unabhängig von der reinen Laufgeschwindigkeit, niedriger ist besser",
         wert:z=>z.erreicht>0?+bahnRealSek((z.u.hindernisZeit||0)/z.erreicht).toFixed(2):null,
         fmt:v=>bahnZeitText(v)}]:[]),
       ...(art.schatten?[{id:"sog",kopf:"Sog",titel:"Anteil im Windschatten",
@@ -71001,8 +71013,8 @@
       {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}];
     return {namen:"Läufer", zeilen, spalten,
       sortierung:(a,b)=>((bahnZeit(a.u)??99)-(bahnZeit(b.u)??99))||(b.u.pos-a.u.pos),
-      fuss:mitHindernissen?("„Ø"+hw.slice(0,4)+"\" ist die Zeit an den "+hw.toLowerCase()+
-        "n selbst, gemittelt über alle bisher erreichten — unabhängig von der Zeit auf der freien Strecke."):""};
+      fuss:mitHindernissen?("„Ø"+hw.slice(0,4)+"\" ist die Zeit an den "+hwMz[1]+
+        " selbst, gemittelt über alle bisher erreichten — unabhängig von der Zeit auf der freien Strecke."):""};
   }
 
   // RENNPLAN-ANSAGE, Bedienzustand: welcher EIGENE Laeufer gerade fuer eine Ansage
@@ -82807,8 +82819,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const n of CANYON_KULISSE){ const im=new Image(); im.src=k+n+".png"; canyonBild[n]=im; }
     for(const [pre,ordner] of CANYON_KULISSE_LANG){
       let kk=k.replace("climbing-canyon/",ordner);
-      for(const n of CANYON_KULISSE){ const im=new Image(); im.src=kk+n+".png"; canyonBild[pre+n]=im; }
-      { const im=new Image(); im.src=kk+"wandfuss.png"; canyonBild[pre+"wandfuss"]=im; }
+      // Die Halle hat keinen Wandfuss (CANYON_SAETZE: fuss:null); nichts laden, was es nicht gibt.
+      for(const n of CANYON_KULISSE){ if(n==="wandfuss"&&pre==="h2_")continue; const im=new Image(); im.src=kk+n+".png"; canyonBild[pre+n]=im; }
     }
     for(const n of CANYON_REQUISITEN_LANG){ const im=new Image(); im.src=r+n+".png"; canyonBild[n]=im; }
     for(const n of CANYON_REQUISITEN){ const im=new Image(); im.src=r+n+".png"; canyonBild[n]=im; }
@@ -88784,8 +88796,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const tr=traitTreffer(spieler), hit=new Set([...tr.pos,...tr.neg].map(mutatorSchluessel));
         const reihe=el("div","hud-kmut"); reihe.appendChild(el("small",null,"Mutatoren"));
         for(const t of MUTATOREN){
-          const c=el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf")+(hit.has(mutatorSchluessel(t))?" hit":""),"+"+t);
-          c.title=hit.has(mutatorSchluessel(t))?z.n+" trägt diesen Trait: Formschub +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut (kein Score)":"Mutator des Spieltags, "+z.n+" trägt ihn nicht";
+          const c=el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf")+(hit.has(mutatorSchluessel(t))?" hit":""),"+"+traitDe(t));
+          c.title=hit.has(mutatorSchluessel(t))?z.n+" hat diesen Wesenszug: Formschub +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut (kein Score)":"Mutator des Spieltags, "+z.n+" hat ihn nicht";
           reihe.appendChild(c);
         }
         karte.insertBefore(reihe,aktion);
@@ -89455,7 +89467,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!istGegner){
       const tr=traitTreffer(p);
       if(tr.netto)teile.push(["Mutator",tr.netto,
-        [...tr.pos.map(t=>"+"+t),...tr.neg.map(t=>"+"+t)].join(", ")+
+        [...tr.pos.map(t=>"+"+traitDe(t)),...tr.neg.map(t=>"+"+traitDe(t))].join(", ")+
         " — +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut je Treffer"]);
       const ivStufe=fe?fe.int:STUFE, iv=fe?INTENSITAET[fe.int].wert:stufenWert();
       if(iv)teile.push(["Intensität",iv,INTENSITAET[ivStufe].label]);

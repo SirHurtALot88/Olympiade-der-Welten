@@ -94,6 +94,8 @@ export async function PUT(request: Request) {
      * fragen kann. Siehe `lib/lineups/matchday-lineup-lock.ts` fuer den Missbrauch dahinter.
      */
     confirmLock?: boolean;
+    /** Die Oberfläche fragt nur nach, was sie bestätigen lassen soll: Antwort 200 statt 409 (Spieltest 22.12.). */
+    nurNachfragen?: boolean;
   };
   if (!Array.isArray(body.entries)) {
     return NextResponse.json({ error: "entries array is required." }, { status: 400 });
@@ -137,11 +139,16 @@ export async function PUT(request: Request) {
      * Speichern festgenagelt. Weil das unwiderruflich ist, speichert die Route erst nach
      * ausdruecklicher Bestaetigung — vorher meldet sie nur zurueck, WAS eingesetzt wird.
      *
-     * Der 409 ist kein Fehlerfall, sondern der Normalweg beim ersten Klick. `commitment` sagt
+     * Die Oberflaeche fragt mit `nurNachfragen` und bekommt 200 mit `confirmationRequired`: der
+     * 409 stand bei jeder Abgabe als „Speicher-Konflikt“ im Protokoll. Wer ohne Bestaetigung und
+     * ohne `nurNachfragen` schreibt, bekommt weiter 409. `commitment` sagt
      * der Oberflaeche, wie sie zu fragen hat: ohne Formkarte UND ohne Kapitaen ist die Abgabe
      * fast nie Absicht und braucht eine deutlichere Rueckfrage.
      */
     const commitment = describeLineupCommitment(body.entries, body.modifiers);
+    if (!body.confirmLock && body.nurNachfragen) {
+      return NextResponse.json({ confirmationRequired: true, commitment, warnings: [], blockingReasons: [] });
+    }
     if (!body.confirmLock) {
       return NextResponse.json(
         {

@@ -11,6 +11,7 @@ import { berechneVorstandBudgetStand, resolveVorstandFreigabe, startVertrauenAus
 import {
   BUDGET_VORSCHLAG,
   beurteileBudgetWahl,
+  budgetStartWahl,
   budgetTisch,
   fuehreKiBudgetGespraecheAus,
   lesBudgetVereinbarung,
@@ -18,6 +19,7 @@ import {
   unterschreibeBudgetVereinbarung,
   vorschlagFuerAbwesende,
 } from "@/lib/finance/vorstand-budget-gespraech";
+import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
 import { DELEGATION_STUFEN } from "@/lib/foundation/team-delegation";
 import { toepfeAbSaison1, wirtschaftsRegelnFuerNeueSaison } from "@/lib/resolve/wirtschafts-regeln";
 
@@ -127,6 +129,16 @@ describe("Das gefuehrte Gespraech", () => {
     expect(st?.ruecklageStufe).toBe("vorsichtig");
     expect(st?.transferTopf).toBe(berechneVorstandBudgetStand(r.gameState, "H-1").investition.gesamt);
     expect(r.gameState.seasonState.vorstandGespraeche?.["H-1"]?.genutzt ?? 0).toBe(0);
+  });
+
+  it("eine vorher unter Finanzen eingestellte Aufteilung uebersteht die Unterschrift (Spieltest 22.12.)", () => {
+    const um = setzeUmschichtung(fixture({ saison: 2 }), "H-1", -1);
+    expect(um.ok).toBe(true);
+    const wahl = budgetStartWahl(um.gameState, "H-1");
+    expect(wahl.umschichtung).toBe(-1);
+    const r = unterschreibeBudgetVereinbarung(um.gameState, "H-1", wahl, "user_local");
+    expect(r.ok).toBe(true);
+    expect(berechneVorstandBudgetStand(r.gameState, "H-1").umschichten.aktuell).toBe(-1);
   });
 
   it("nach dem ersten Kauf ist das Gespraech zu", () => {

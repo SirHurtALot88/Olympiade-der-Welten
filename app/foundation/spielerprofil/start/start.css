@@ -136,7 +136,7 @@
 .sps-sechs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.35em; }
 .sps-sechs > div { grid-column: span 4; border: 1px solid var(--bc-linie); border-radius: 0.4em; padding: 0.25em 0.45em 0.3em; background: rgba(0, 0, 0, 0.2); min-width: 0; }
 .sps-sechs > div:nth-child(4) { grid-column: span 6; }
-.sps-sechs > div:nth-child(5), .sps-sechs > div:nth-child(6) { grid-column: span 3; }
+.sps-sechs > div:nth-child(5), .sps-sechs > div:nth-child(6), .sps-sechs > div:nth-child(7) { grid-column: span 2; }
 .sps-sechs small { display: block; font-size: 0.6em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; white-space: nowrap; }
 .sps-sechs b { font-size: 1.25em; line-height: 1.1; display: flex; align-items: center; gap: 0.22em; white-space: nowrap; color: var(--bc-tinte); font-variant-numeric: tabular-nums; }
 .sps-med { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; }
