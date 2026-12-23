@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import type { GeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { betragC, begrenze, de, jeSpieltag } from "./tm-format";
+import { budgetJeSpieler } from "@/lib/market/budget-je-spieler";
 
 export type GeldZiel = {
   name: string;
@@ -29,6 +30,8 @@ type Props = {
   teamGehalt: number | null;
   kader: number | null;
   kaderMin: number;
+  /** Wunschgröße des GM (`playerOpt`); für die Zeile „Budget je Spieler“. */
+  kaderWunsch?: number | null;
   freiePlaetze: number | null;
   /** Entwicklungsplaetze (20.12.): Text wie „2 Entwicklungsplätze (bis 23), 1 belegt“; null = Regel gilt nicht. */
   entwicklungsHinweis?: string | null;
@@ -41,7 +44,7 @@ function prozent(q: number): string {
   return `${Math.round(q * 100)} %`;
 }
 
-export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kaderMin, freiePlaetze, entwicklungsHinweis, ziel, darfVerwalten, onAktion }: Props) {
+export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kaderMin, kaderWunsch, freiePlaetze, entwicklungsHinweis, ziel, darfVerwalten, onAktion }: Props) {
   const [bitte, setBitte] = useState(false);
   const [meldung, setMeldung] = useState<{ ton: "gut" | "acht"; text: string } | null>(null);
   const [entwurf, setEntwurf] = useState<number | null>(null);
@@ -59,6 +62,8 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   const kannSchreiben = Boolean(darfVerwalten && onAktion && d?.gedeckelt);
   const angleichPlan = plan?.moeglich ? plan : !ziel || pruefung?.passt ? (ausgleich?.moeglich ? ausgleich : null) : null;
   const kasseAnzeige = kasse ?? d?.kasse ?? null;
+  // BUDGET JE SPIELER (Chris 23.12.): gegen den Kader nach dem nächsten Wechsel, damit Zugesagte nicht noch einmal fehlen.
+  const je = d ? budgetJeSpieler({ frei: d.transfer.frei, kader: d.kaderErwartet ?? kader ?? 0, wunsch: kaderWunsch }) : null;
 
   async function schreibe(betrag: number) {
     if (!onAktion) return;
@@ -113,6 +118,18 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
       <div className="gross">
         <strong className={`t ${d.transfer.frei <= 0 ? "minus" : ""}`} data-testid="tm-frei">{de(d.transfer.frei, 1)} C</strong>
         <small>{d.transferNurBau > 0 ? "frei für Ablösen" : "Transfertopf frei"}<br />Kasse <b className="t">{betragC(kasseAnzeige)}</b></small>
+        {je ? (
+          je.art === "offen" ? (
+            <div className="je" data-testid="tm-budget-je-spieler" title={`${de(je.frei)} C freies Transferbudget geteilt durch ${je.fehlen} Spieler, die bis zur Wunschgröße ${je.wunsch} deines GM fehlen`}>
+              <b className="t">{de(je.jeSpieler)} C</b>
+              <small>je Spieler · noch {je.fehlen}</small>
+            </div>
+          ) : (
+            <div className="je" data-testid="tm-budget-je-spieler" title={`Die Wunschgröße deines GM von ${je.wunsch} Spielern ist erreicht`}>
+              <small>Wunschgröße<br />erreicht</small>
+            </div>
+          )
+        ) : null}
       </div>
 
       <div className="topf" data-testid="tm-topf-transfer">

@@ -10,6 +10,7 @@ import { figurPoseUrl, getFigurSpriteBySlug } from "@/lib/data/figurenSprites";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { LadeSchritt, VorraumTeam } from "@/lib/foundation/battle-arena/arena-vorraum";
 import { punkteSchema } from "@/lib/foundation/battle-arena/arena-vorraum";
+import { spannenText } from "@/lib/scouting/scout-fremd";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
@@ -459,7 +460,7 @@ function Teamtafel({ team, disziplinName }: { team: VorstellungTeam; disziplinNa
       ) : (
         <>
           {team.ohneAufstellung ? <div className="ohne-aufst">Keine Aufstellung hinterlegt: der Motor stellt reihum auf.</div> : null}
-          <div className="fussn">Eignung im Slot: rohe Eignung plus Slot-Bonus, exakt. Ohne Form, Moral und Karte.</div>
+          <div className="fussn">{team.zellen.some((z) => z?.eignungSpanne) ? "Eignung als Spanne aus deinem Scouting. Ohne Form, Moral und Karte." : "Eignung im Slot: rohe Eignung plus Slot-Bonus, exakt. Ohne Form, Moral und Karte."}</div>
         </>
       )}
     </div>
@@ -872,9 +873,9 @@ function SpielerZelle({
       <Figur zelle={zelle} blick={blick} team={team} verletzt={zelle.verletzt} />
       <div className="wert">
         <small>Eignung</small>
-        <b className="t">{zelle.eignung ?? "–"}</b>
+        <b className="t">{zelle.eignungSpanne ? spannenText(zelle.eignungSpanne) : zelle.eignung ?? "–"}</b>
         <u title={zelle.slotBonus != null && zelle.roh != null ? `roh ${Math.round(zelle.roh)} ${bonusText(zelle.slotBonus)} Slot-Bonus` : undefined}>
-          {zelle.slotBonus != null ? `im Slot · ${bonusText(zelle.slotBonus)}` : "im Slot"}
+          {zelle.eignungSpanne ? "Spanne" : zelle.slotBonus != null ? `im Slot · ${bonusText(zelle.slotBonus)}` : "im Slot"}
         </u>
         {zelle.aufschluesselung ? (
           <button
@@ -1171,7 +1172,7 @@ export function ArenaVorstellung({
               <i style={{ background: "var(--k-yellow)" }} />
               SOC
             </span>
-            <span>Eignung: roh + Slot-Bonus, Gegner ohne Form, Moral</span>
+            <span>{tafel.teams.some((t) => t.zellen.some((z) => z?.eignungSpanne)) ? "Eignung: du mit Slot-Bonus, Gegner als Spanne aus deinem Scouting" : "Eignung: roh + Slot-Bonus, Gegner ohne Form, Moral"}</span>
           </div>
           <button type="button" className="btn neben" data-testid="arena-vorstellung-quicksim" onClick={onQuickSim} disabled={quickSimGesperrt || !bereit}>
             <Ico n="vor" />

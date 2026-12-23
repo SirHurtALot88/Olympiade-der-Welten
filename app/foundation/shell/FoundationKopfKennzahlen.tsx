@@ -1,5 +1,6 @@
 "use client";
 
+import { JeSpieltag } from "@/components/ui/GameTerm";
 import { useMemo } from "react";
 
 import CashGuvKarte from "@/app/foundation/shell/CashGuvKarte";
@@ -75,7 +76,8 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
       <KennzahlKachel
         label="Kaderstärke"
         gross={k.rangLiga != null ? `${k.rangLiga}.` : "—"}
-        klein={feldName}
+        // „10. in Liga 1“ statt „10. Liga 1“: die Zahl ist der Rang, nicht Teil des Liga-Namens (23.12.).
+        klein={k.ligaName ? `in ${k.ligaName}` : feldName}
         titel="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste). Klick öffnet die Spieler-Ranks."
         karte={{ ...staerke, fuss: `${alleTeams}${staerke.fuss ?? ""}` }}
         onKlick={onOpenRanks}
@@ -93,7 +95,7 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
       <KennzahlKachel
         label="Gehälter"
         gross={de(k.gehaltSumme)}
-        klein={`${de(gehaltJeSpieltag(k.gehaltSumme) ?? 0, 2)} je ST`}
+        klein={<>{de(gehaltJeSpieltag(k.gehaltSumme) ?? 0, 2)} <JeSpieltag /></>}
         titel="Gehälter des Kaders: groß je Saison, klein je Spieltag. Klick öffnet die Gehälter aller Teams (günstigstes zuerst, Rang 1 ist das günstigste)."
         karte={gehaltsKarte({ zeilen: k.gehaltZeilen, summe: k.gehaltSumme, feld: k.feldGehaltJeOvr, feldName })}
         onKlick={onOpenAlleTeams ? () => onOpenAlleTeams("gehalt", "auf") : undefined}

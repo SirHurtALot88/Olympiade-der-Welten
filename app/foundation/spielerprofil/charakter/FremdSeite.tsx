@@ -10,7 +10,9 @@ import { CHARAKTER_BEOBACHTET_AB, CHARAKTER_GESCOUTET_AB } from "@/lib/persoenli
 import { PERSOENLICHKEITS_WERTE, PERSOENLICHKEITS_WERT_NAME } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { Tafel } from "../bausteine";
 import { BeziehungsAchse, StufeMarke } from "./EigenSeite";
+import { KlubsTafel } from "./KlubsTafel";
 import { Netz, type NetzAchse } from "./Netz";
+import type { KlubSicht } from "@/lib/klub/klub-sicht";
 import { Hv, Kachel, KlassenName, SortKopf, Verdeckt, vz, type HoverInhalt, type Sortierung } from "./teile";
 import { Wesenszuege } from "./Wesenszuege";
 
@@ -45,13 +47,23 @@ const nie = <Verdeckt text="nie" />;
 export function FremdSeite({
   data,
   sicht,
+  band,
   merken,
   onOpenPlayer,
+  klubs = null,
+  logos,
+  gesicht = () => null,
 }: {
   data: PlayerDetailDrawerData;
   sicht: FremdSicht;
+  /** Band „Vorgeschichte“ zwischen Kacheln und Raster. */
+  band: ReactNode;
   merken: MerkenKnopf | null;
   onOpenPlayer?: (id: string) => void;
+  klubs?: KlubSicht | null;
+  logos?: ReadonlyMap<string, string>;
+  /** Portraet-Adresse je Spieler (Liste unserer Spieler). */
+  gesicht?: (id: string) => string | null;
 }) {
   const name = data.name;
   const p = pronomen(data.gender);
@@ -369,7 +381,7 @@ export function FremdSeite({
     };
     return (
       <Hv key={z.id} h={hover} className="chk-mz" testId={`charakter-unser-${z.id}`} onClick={onOpenPlayer ? () => onOpenPlayer(z.id) : undefined} seitlich="links">
-        <KlassenName name={z.name} klasse={z.klasse} />
+        <KlassenName name={z.name} klasse={z.klasse} bild={gesicht(z.id)} />
         <span className="chk-bg">{z.begriff}</span>
         <span>{z.beziehung ? <BeziehungsAchse b={z.beziehung} /> : "–"}</span>
         <span>
@@ -447,10 +459,18 @@ export function FremdSeite({
   return (
     <>
       {kacheln}
+      {band}
       <div className="chk-grid">
         {links}
         {mitte}
-        {rechts}
+        {klubs ? (
+          <div className="chk-mitte-spalte chk-rechts-spalte">
+            <KlubsTafel sicht={klubs} name={name} gender={data.gender} logos={logos ?? new Map()} />
+            {rechts}
+          </div>
+        ) : (
+          rechts
+        )}
       </div>
     </>
   );

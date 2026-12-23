@@ -27,6 +27,7 @@ Wörtlich: „Scouting kann das Potential niemals vollständig aufdecken, ein bi
 - **POW bis SOC haben zwei Lesarten** (Schnitt der Disziplinen: Disziplin-Reiter, Markt; Schnitt der drei Attribute: Attribute-Kasten im Profil, Chris 20./21.12.). Jede Spanne liegt um die Zahl, die derselbe Kasten bei vollem Wissen zeigt (`achsen` bzw. `attributAchsen`).
 - **Lage:** Der wahre Wert liegt überall in der Spanne gleich oft, engere Spannen liegen in den weiteren. Ragt eine Spanne über die Skala (0, 100, Potenzial 120), wird sie verschoben, nicht gekürzt. Werte darüber bleiben unverschoben.
 - **Büro-Stufe zählt nicht** als Attribut-Wissen. Die eine Stelle für „wie viel weiß ein Team“ ist `scoutWissenProzentFuer` (`lib/scouting/scout-sicht.ts`), Rechnung in `lib/scouting/scout-spanne.ts`.
+- **Alle Ansichten lesen dieselbe Spanne** (23.12.): Profil, Markt, Ränge, „Spieler“, beide Team-Ansichten, Gegner-Aufstellung und Arena über `scoutSichtFuer` (Brücke `lib/scouting/scout-fremd.ts`, keine zweite Rechnung). Sortiert und gefiltert wird nach der Mitte der Spanne. Wächter `tests/scout-spannen-alle-seiten.test.ts`.
 - Nur neue Spiele, Rückweg `OLY_SCOUT_SPANNEN=alt`. Reine Anzeige.
 
 ### Lage je Spiel neu (Stempel `spannenSaat`, Chris 23.12.)

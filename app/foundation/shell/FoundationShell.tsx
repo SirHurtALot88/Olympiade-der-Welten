@@ -33,6 +33,8 @@ type FoundationShellProps = {
   seasonLabel?: string | null;
   matchdayDisplayLabel?: string | null;
   currentMatchday?: number | null;
+  /** Spieltage der laufenden Saison laut Spielplan (Manager Mode 10, Battle Mode 20); ohne Angabe 20. */
+  spieltageGesamt?: number | null;
   headerActions?: ReactNode;
   /** Laufender Hintergrund-Hinweis (z. B. KI-Runde): steht im Fluss der ersten Kopfzeile, zwischen Reitern und rechter Gruppe. */
   bandHinweis?: ReactNode;
@@ -126,6 +128,7 @@ export default function FoundationShell({
   seasonLabel,
   matchdayDisplayLabel,
   currentMatchday,
+  spieltageGesamt,
   headerActions,
   breadcrumb,
   subNav,
@@ -257,6 +260,7 @@ export default function FoundationShell({
   const kiRundeKurz = useKiRundeKurz();
   const spieltag = typeof currentMatchday === "number" && Number.isFinite(currentMatchday) ? currentMatchday : null;
   const saisonNr = seasonLabel?.match(/Season (\d+)/i)?.[1] ?? null;
+  const spieltageDerSaison = spieltageGesamt && spieltageGesamt > 0 ? spieltageGesamt : SAISON_SPIELTAGE;
 
   return (
     <FoundationBandSlotProvider>
@@ -328,9 +332,9 @@ export default function FoundationShell({
                   <small className="fb-ki-kurz" title="Nur der nächste Spieltag wartet." role="status">{kiRundeKurz}</small>
                 ) : null}
                 <span className="fb-saison-stand">
-                  {spieltag != null ? <b>{spieltag} / {SAISON_SPIELTAGE}</b> : null}
+                  {spieltag != null ? <b>{spieltag} / {spieltageDerSaison}</b> : null}
                   <span className="fb-striche" aria-hidden="true">
-                    {Array.from({ length: SAISON_SPIELTAGE }, (_, index) => (
+                    {Array.from({ length: spieltageDerSaison }, (_, index) => (
                       <i key={index} className={spieltag != null && index + 1 < spieltag ? "is-gespielt" : spieltag === index + 1 ? "is-jetzt" : ""} />
                     ))}
                   </span>

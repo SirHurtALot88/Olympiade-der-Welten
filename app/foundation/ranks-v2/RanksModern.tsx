@@ -9,7 +9,7 @@
  * nie ein verdecktes Rohfeld. Reine Leseseite, kein Schreibweg.
  */
 import { leseRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -211,12 +211,30 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const spalten = useMemo(() => ranksSpalten(modell), [modell]);
   const discById = useMemo(() => new Map(modell.disziplinen.map((d) => [d.id, d] as const)), [modell.disziplinen]);
 
+  /* „Gesamt“ der Lesart Punkte ist der Platz der Tabelle (Saisonstand, mit Tiebreakern), nicht eine eigene Gleichstands-Rechnung (23.12.). */
+  const mitTabellenPlatz = useCallback(
+    (tabelle: ReturnType<typeof teamRangTabelle>, teams: typeof modell.teams) => {
+      const stand = gameState.seasonState.standings as Record<string, { rank?: number | null; points?: number | null } | undefined> | undefined;
+      const raenge = teams.map((t) => ({ id: t.teamId, rang: stand?.[t.teamId]?.rank }));
+      const gewertet = teams.some((t) => (stand?.[t.teamId]?.points ?? 0) > 0);
+      if (!gewertet || raenge.some((e) => typeof e.rang !== "number")) return tabelle;
+      return { ...tabelle, ges: new Map(raenge.map((e) => [e.id, 1 + raenge.filter((x) => (x.rang as number) < (e.rang as number)).length] as const)) };
+    },
+    [gameState.seasonState.standings],
+  );
+
   /* Ränge unter allen 32 und in der gewählten Liga, je Lesart */
-  const raengeAlle = useMemo(() => ({ staerke: teamRangTabelle(modell, modell.teams, "staerke"), punkte: teamRangTabelle(modell, modell.teams, "punkte") }), [modell]);
+  const raengeAlle = useMemo(
+    () => ({ staerke: teamRangTabelle(modell, modell.teams, "staerke"), punkte: mitTabellenPlatz(teamRangTabelle(modell, modell.teams, "punkte"), modell.teams) }),
+    [modell, mitTabellenPlatz],
+  );
   /* Stufenfarbe (Chris, 14.12.): dieselbe Skala-Logik wie Spielerliste und Markt, Skala aus den wahren Werten der ganzen Liga. */
   const stufenSchw = useMemo(() => ranksStufenSchwellen(modell), [modell]);
   const teamsInLiga = useMemo(() => modell.teams.filter(inLiga), [modell.teams, inLiga]);
-  const raengeLiga = useMemo(() => teamRangTabelle(modell, teamsInLiga, mass), [modell, teamsInLiga, mass]);
+  const raengeLiga = useMemo(() => {
+    const tabelle = teamRangTabelle(modell, teamsInLiga, mass);
+    return mass === "punkte" ? mitTabellenPlatz(tabelle, teamsInLiga) : tabelle;
+  }, [modell, teamsInLiga, mass, mitTabellenPlatz]);
 
   const selTeamId = selTeam && modell.teams.some((t) => t.teamId === selTeam) ? selTeam : (eigenesTeam && inLiga(eigenesTeam) ? eigenesTeam.teamId : (teamsInLiga[0]?.teamId ?? modell.teams[0]?.teamId ?? null));
 
@@ -357,7 +375,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               ))}
             </div>
             <div className="rk-th">
-              <span className="m">#</span>
+              <span className="m tipll" data-tip={`Rang nach ${mass === "staerke" ? "Stärke (Kader)" : "Punkten (Tabelle)"} in ${ligaName}, klein darunter unter allen ${modell.teams.length}`}>#</span>
               <Kopf k="team" so={soT} onSo={sortTeamsKlick} className="tm">
                 Team
               </Kopf>
@@ -391,7 +409,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               >
                 <span className="rg m t">
                   {rSort ?? "–"}
-                  {liga !== "alle" && rAlle != null ? <small>{rAlle}/{modell.teams.length}</small> : null}
+                  {liga !== "alle" && rAlle != null ? <small title={`Unter allen ${modell.teams.length} Teams nach ${mass === "staerke" ? "Stärke" : "Punkten"}`}>{rAlle}/{modell.teams.length}</small> : null}
                 </span>
                 <TeamZelle team={t} onOpen={onOpenTeam} />
                 {spalten.map((k, j) => {

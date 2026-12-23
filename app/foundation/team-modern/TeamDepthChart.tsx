@@ -39,6 +39,8 @@ type Props = {
   rangLiga: ReadonlyMap<string, TeamRangZeile>;
   rangAlle: ReadonlyMap<string, TeamRangZeile>;
   stufeVon: (playerId: string) => NebelStufe;
+  /** Spannen-Spiel: Disziplin-Spannen fremder Spieler. */
+  spanneVon?: (playerId: string, disziplinId: string) => { von: number; bis: number } | null;
   portraitVon: (playerId: string) => Portrait;
   onOpenSpieler: (playerId: string) => void;
   /** Kennzahlen der Seite in der zweiten Kopfzeile; ohne sie stehen die Zahlen auf der Seite. */
@@ -130,15 +132,15 @@ function EinsaetzeZelle({ pp, name }: { pp: SpielerPpEinsaetze | null; name: str
   );
 }
 
-export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaName, rangLiga, rangAlle, stufeVon, portraitVon, onOpenSpieler, kopfZeile }: Props) {
+export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaName, rangLiga, rangAlle, stufeVon, spanneVon, portraitVon, onOpenSpieler, kopfZeile }: Props) {
   const [fokus, setFokus] = useState<string | null>(null);
   const [reihenArt, setReihenArt] = useState<ReihenSortierung>("achse");
 
   const modell = useMemo(() => {
     const plaetze = buildSeasonDisciplinePlayerCountMap(gameState);
     const schwellen = berechneEngstellenSchwellen({ gameState, plaetze });
-    return baueDepthChart({ gameState, teamId, plaetze, schwellen, rangLiga, rangAlle, stufeVon });
-  }, [gameState, teamId, rangLiga, rangAlle, stufeVon]);
+    return baueDepthChart({ gameState, teamId, plaetze, schwellen, rangLiga, rangAlle, stufeVon, spanneVon });
+  }, [gameState, teamId, rangLiga, rangAlle, stufeVon, spanneVon]);
 
   // Einsätze und PP der laufenden Saison aus dem Punkte-Ledger (gezeigt = gebucht), Stufenfarbe nach Liga-Regel.
   const ppVon = useMemo(() => baueTeamPpEinsaetze(gameState, teamId), [gameState, teamId]);
@@ -166,7 +168,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
         </span>
       );
     }
-    const nebel = stufeVon(z.playerId) < 2;
+    const nebel = !z.exakt;
     const hinweis = `${z.name} · ${r.name} · ${z.verletzt ? `${verletztHinweis(gameState, z.playerId, "verletzt, nicht einsetzbar")} (die Bank rückt nach)` : einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`;
     return (
       <button

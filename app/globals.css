@@ -68937,6 +68937,8 @@ button.foundation-team-portrait-card {
 :root { --bereich-pow: #e8695c; --bereich-spe: #5fcf8f; --bereich-men: #62a6ec; --bereich-soc: #f0c35a; --bereich-pow-hell: #ff8b86; --bereich-spe-hell: #a8e7aa; --bereich-men-hell: #a9ccff; --bereich-soc-hell: #ffd987; }
 /* EINE Palette (Chris, 16.12.): jede Stufenfarbe der App (Listen, Depth Chart, Legenden) liest diese fünf Tokens, kein eigener Hex-Wert. */
 :root { --stufe-blau: #5cd0ff; --stufe-gruen: #62d394; --stufe-gelb: #f0dc50; --stufe-orange: #f79a3e; --stufe-rot: #ee4540; }
+/* 3-Punkte-Zeichen (Disziplin mit 5 oder 6 Plätzen), EINE Stelle für alle Seiten (Chris 23.12.): Gold, nie eine Bereichsfarbe (Grün ist SPE). */
+:root { --drei-punkte: #f0c35a; }
 /* FARBKONZEPT (Chris, 19.12., docs/regeln/farbkonzept.md): Eisblau statt #4da3ff (war kaum von Mental-Blau zu trennen), Orange und Rot ruecken auseinander.
    RICHTUNG (besser/schlechter fuer mich) hat eigene Tokens und nur Gruen/Rot; nie Blau, Gelb, Orange. */
 :root { --richtung-gut: var(--stufe-gruen); --richtung-schlecht: var(--stufe-rot); --stufe-dunkel: #0a0e15; }

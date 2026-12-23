@@ -330,6 +330,11 @@ const FoundationChangelogHost = dynamic(() => import("@/app/foundation/changelog
   loading: () => <FoundationPanelSkeleton label="Changelog wird geladen…" />,
 });
 
+const WeltkarteSeite = dynamic(() => import("@/app/foundation/weltkarte/WeltkarteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Weltkarte wird geladen…" />,
+});
+
 /**
  * Was gerade laeuft, in Worten — fuer Ablaeufe, die spuerbar Zeit brauchen.
  *
@@ -1166,7 +1171,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           onSchritt={geheZuStartSchritt}
           ownerId={effectiveActiveOwnerId}
           onTeamSchritt={geheZuTeamSchritt}
-          ohneDialog={Boolean(startStand) && (activeView === "prize" || activeView === "scoutingCenterV2")}
+          // Solange das Saison-Briefing offen ist, legt sich kein zweiter Dialog darueber (sonst ist „Später“ nicht klickbar, 23.12.).
+          ohneDialog={seasonBriefingOpen || (Boolean(startStand) && (activeView === "prize" || activeView === "scoutingCenterV2"))}
         />
       ) : null}
       {(leagueSetupStatus === "in_progress" && ligaDraftTor.aktiv) || ligaDraftTor.hinweis ? null : leagueSetupStatus === "in_progress" ? (
@@ -1274,6 +1280,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         seasonLabel={canonicalSeasonLabel}
         matchdayDisplayLabel={currentMatchdayDisplayLabel}
         currentMatchday={gameState.season.currentMatchday}
+        spieltageGesamt={gameState.season.matchdayIds?.length}
         onNavigate={(view) => {
           if (view === "prize") {
             openPrizeFinanceView();
@@ -3290,6 +3297,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           {activeView === "saisonFeier" || activeView === "erinnerungsfotos" ? (
             <SaisonendeFeier {...saisonendeFeierProps} start={activeView === "erinnerungsfotos" ? "galerie" : "feier"} />
           ) : null}
+
+          {activeView === "weltkarte" ? <WeltkarteSeite spieler={gameState.players} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}
 
           {activeView === "diszis" ? (
             <SpielplanModern

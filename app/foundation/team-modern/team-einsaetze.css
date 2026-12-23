@@ -35,7 +35,7 @@
 .tte-dz { display: flex; flex-direction: column; align-items: center; min-width: 0; color: var(--c, var(--bc-leise)); font-family: var(--bc-zahl); }
 .tte-dz b { font-size: calc(0.58 * var(--tsu)); height: calc(0.8 * var(--tsu)); line-height: calc(0.8 * var(--tsu)); font-weight: 700; letter-spacing: 0; }
 .tte-dz i { font-style: normal; font-size: calc(0.64 * var(--tsu)); height: calc(0.8 * var(--tsu)); line-height: calc(0.8 * var(--tsu)); color: var(--bc-stumm); font-weight: 500; }
-.tte-dz i.drei { color: var(--stufe-gruen); font-weight: 700; }
+.tte-dz i.drei { color: var(--drei-punkte); font-weight: 700; }
 
 .tte-z { display: flex; align-items: center; justify-content: center; min-width: 0; height: calc(1.95 * var(--tsu)); border-radius: calc(0.25 * var(--tsu)); box-sizing: border-box; font-size: calc(0.82 * var(--tsu)); }
 .tte-z.wk { padding: 0; width: 100%; }

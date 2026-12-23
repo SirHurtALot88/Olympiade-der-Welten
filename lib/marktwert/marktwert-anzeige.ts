@@ -54,3 +54,16 @@ export function marktwertAnzeigeText(a: MwAnzeige, stellen = 1): string {
   const f = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: stellen });
   return a.exakt ? f(a.von) : `${f(a.von)} bis ${f(a.bis)}`;
 }
+
+/** Mitte der sichtbaren Spanne (exakt: der Wert selbst). Nur für Schnitte und Ränge; verrät nichts, was die Spanne nicht zeigt. */
+export const marktwertAnzeigeMitte = (a: MwAnzeige): number => (a.von + a.bis) / 2;
+
+/**
+ * Summe mehrerer Anzeigen (Kaderwert eines fremden Teams): die Ränder addiert, also nur aus Sichtbarem, ohne Rückschluss auf Einzelwerte.
+ * `null`, wenn keine Anzeige verschleiert ist (dann gilt die genaue Zahl wie bisher).
+ */
+export function marktwertSummeVerdeckt(anzeigen: ReadonlyArray<MwAnzeige | null | undefined>): MwAnzeige | null {
+  if (!anzeigen.some((a) => a && !a.exakt)) return null;
+  const summe = anzeigen.reduce((s, a) => ({ von: s.von + (a?.von ?? 0), bis: s.bis + (a?.bis ?? 0) }), { von: 0, bis: 0 });
+  return { von: Math.round(summe.von * 10) / 10, bis: Math.round(summe.bis * 10) / 10, exakt: false };
+}

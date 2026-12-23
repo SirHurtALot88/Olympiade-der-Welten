@@ -102,7 +102,11 @@ export function z01(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
   const B = b.klub;
   const gleich = a.punkte === b.punkte;
   const neu = !gleich && lage.vorher != null && lage.vorher[0]?.klub.id !== A.id;
-  const titel = gleich
+  // Ab drei punktgleichen Klubs an der Spitze nennt die Meldung nicht nur zwei (23.12.).
+  const gleichauf = lage.tabelle.filter((z) => z.punkte === a.punkte);
+  const titel = gleichauf.length > 2
+    ? satz`${Zahlwort(gleichauf.length)} Teams punktgleich an der Spitze.`
+    : gleich
     ? lage.w("Z01g", [
         satz`${A.Nom} und ${B.nom} punktgleich an der Spitze.`,
         satz`An der Spitze wird es eng: ${A.nom} und ${B.nom} haben gleich viele Punkte.`,
@@ -122,7 +126,9 @@ export function z01(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
           satz`Oben nichts Neues: ${A.nom} vor ${B.dat}.`,
           satz`${A.Nom} ${A.v("gibt", "geben")} die Spitze nicht her.`,
         ]);
-  const oben = gleich
+  const oben = gleichauf.length > 2
+    ? satz`${reihe(gleichauf.map((z, i) => (i === 0 ? z.klub.Nom : z.klub.nom)))} haben je ${punkte(a.punkte)}, die Feinwertung entscheidet.`
+    : gleich
     ? satz`Beide haben ${punkte(a.punkte)}, die Feinwertung entscheidet.`
     : a.punkte - b.punkte === 1
       ? satz`Der Vorsprung auf ${B.akk} beträgt nur einen Punkt.`
