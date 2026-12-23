@@ -23,22 +23,25 @@ export function useKarriereDaten(playerId: string, aktiv = true): KarriereLadest
   useEffect(() => {
     if (!aktiv) return;
     let abgebrochen = false;
-    const imBrowser = async (grund: string) => {
+    const imBrowser = async (grund: string, geschichte: string | null) => {
       if (!gameState) return { daten: null, fehler: grund };
       const { baueKarriereSeite } = await import("@/lib/foundation/spielerprofil-karriere-modell");
-      return { daten: baueKarriereSeite(gameState, playerId), fehler: null };
+      return { daten: baueKarriereSeite(gameState, playerId, { geschichte }), fehler: null };
     };
     void (async () => {
       let neu: KarriereLadestand;
+      // Findet der Server den Spielstand nicht, schickt er die Geschichte trotzdem mit: die Texte liegen nur dort.
+      let geschichte: string | null = null;
       try {
         if (!saveId) throw new Error("Kein Spielstand gewählt.");
         const antwort = await fetch(`/api/player/karriere?saveId=${encodeURIComponent(saveId)}&playerId=${encodeURIComponent(playerId)}`, { cache: "no-store" });
-        const json = (await antwort.json()) as { ok?: boolean; daten?: KarriereDaten; error?: string };
+        const json = (await antwort.json()) as { ok?: boolean; daten?: KarriereDaten; error?: string; geschichte?: string | null };
+        geschichte = json.geschichte ?? null;
         if (!antwort.ok || !json.ok || !json.daten) throw new Error(json.error ?? "Karriere konnte nicht geladen werden.");
         neu = { daten: json.daten, fehler: null };
       } catch (fehler) {
         try {
-          neu = await imBrowser(fehler instanceof Error ? fehler.message : "Karriere konnte nicht geladen werden.");
+          neu = await imBrowser(fehler instanceof Error ? fehler.message : "Karriere konnte nicht geladen werden.", geschichte);
         } catch {
           neu = { daten: null, fehler: "Karriere konnte nicht geladen werden." };
         }

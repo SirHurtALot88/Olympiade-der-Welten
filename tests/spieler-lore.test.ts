@@ -17,14 +17,16 @@ const spielerIds = new Set((stats as Array<{ id: string }>).map((p) => p.id));
 
 describe("Lore-Texte", () => {
   it("gehoeren alle zu Spielern und tragen im Spieltext keine Platzhalter", () => {
-    // Chris' 270 Texte mit Original; neue Lieferungen tragen eine Quelle und keine internen Felder.
+    // Chris' 270 Einträge mit Original; neue Lieferungen tragen eine Quelle und keine internen Felder. Zwei von Chris' Einträgen
+    // waren nur eine Notiz ohne Spieltext: ihr Text kommt aus Lieferung 11, die Notiz bleibt stehen.
     expect(Object.values(lore).filter((e) => e.original).length).toBe(270);
     expect(Object.values(lore).filter((e) => e.quelle === "lieferung-01").length).toBe(100);
     expect(Object.values(lore).filter((e) => e.quelle === "lieferung-02").length).toBe(100);
     expect(JSON.stringify(loreQuelle)).not.toMatch(/"faden"|"bauart"|"gruppe"/);
     for (const [id, e] of Object.entries(lore)) {
       expect(spielerIds.has(id), e.name).toBe(true);
-      expect(Boolean(e.original) !== Boolean(e.quelle), e.name).toBe(true);
+      const nurNotiz = e.name === "King Garawall" || e.name === "Varima";
+      expect(Boolean(e.original) !== Boolean(e.quelle), e.name).toBe(!nurNotiz);
       expect(`${e.text ?? ""} ${e.kurz ?? ""}`, e.name).not.toMatch(/XXX|YYY/);
     }
   });
@@ -33,7 +35,6 @@ describe("Lore-Texte", () => {
     const kiti = idVon("Kiti");
     expect(geschichteFuer({ id: kiti, flavorDe: "alt" })).toBe(loreTextFuer(kiti));
     expect(loreKurzFuer(kiti)).toBeTruthy();
-    expect(geschichteFuer({ id: idVon("Varima"), flavorDe: "alt" })).toBe("alt");
     expect(geschichteFuer({ id: "gibt-es-nicht", flavorDe: " " })).toBeNull();
   });
 });

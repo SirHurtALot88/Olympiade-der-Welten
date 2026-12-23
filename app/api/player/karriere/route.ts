@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
 import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { baueKarriereSeite } from "@/lib/foundation/spielerprofil-karriere-modell";
+import { loreTextFuer } from "@/lib/lore/spieler-lore";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resolveLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 
@@ -19,10 +20,14 @@ export async function GET(request: Request) {
     const playerId = searchParams.get("playerId")?.trim();
     if (!playerId) return NextResponse.json({ ok: false, error: "playerId fehlt." }, { status: 400 });
     const resolved = resolveLocalPersistedSave(createPersistenceService(), saveId, await resolveSessionOwnerId());
-    if (!resolved) return NextResponse.json({ ok: false, error: "Save could not be resolved." }, { status: 404 });
+    if (!resolved) return NextResponse.json({ ok: false, error: "Save could not be resolved.", geschichte: loreTextFuer(playerId) }, { status: 404 });
     const { gameState } = resolved.save;
     const ableitungen = getSeasonDerivations({ gameState, saveId: resolved.save.saveId, seasonId: gameState.season.id });
-    const daten = baueKarriereSeite(gameState, playerId, { ledger: ableitungen.ledger.pointEntries, ratingsById: ableitungen.ratingsById });
+    const daten = baueKarriereSeite(gameState, playerId, {
+      ledger: ableitungen.ledger.pointEntries,
+      ratingsById: ableitungen.ratingsById,
+      geschichte: loreTextFuer(playerId),
+    });
     if (!daten) return NextResponse.json({ ok: false, error: "Spieler nicht gefunden." }, { status: 404 });
     return NextResponse.json({ ok: true, saveId: resolved.save.saveId, daten });
   } catch (error) {
