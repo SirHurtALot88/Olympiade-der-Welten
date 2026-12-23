@@ -8,6 +8,9 @@
  *   1. Eine nackte Klassenregel (`.name`, `.name:hover`) steht nur in EINEM Blatt.
  *   2. Außerhalb von `globals.css`/`z-skala.css` hat jede Regel eine Klasse, ID oder ein Attribut (kein `button {}`).
  *   3. Jede Regel der Weltkarte beginnt mit `.wkarte`.
+ *   4. Keine NEUE nackte Regel mit ein oder zwei Buchstaben: `.rr` (Ausrüstung) traf die Rangzelle `span.rr` im
+ *      Saisonstand. Regel 1 sieht das nicht, weil die fremde Regel dort nicht nackt ist.
+ *   5. Was die Karriereenden mit den Krediten an Klassennamen teilen, gilt nur unter `.kre`.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -76,6 +79,31 @@ describe("CSS: keine Regel greift in fremde Seiten", () => {
     const offen = BLAETTER.filter((b) => !UEBERALL_GELADEN.has(b.datei)).flatMap((b) =>
       b.selektoren.filter((s) => !/[.#[]/.test(s)).map((s) => `${b.datei}: ${s}`),
     );
+    expect(offen).toEqual([]);
+  });
+
+  it("keine neue nackte Regel mit ein oder zwei Buchstaben", () => {
+    // Bestand vom 23.12.; hier nichts Neues eintragen, sondern die Klasse länger benennen oder begrenzen.
+    const bestand = new Set(["bl", "gg", "ov", "rk", "vf", "te", "sm", "bc", "sb", "wr", "zq"]);
+    const offen = BLAETTER.filter((b) => !UEBERALL_GELADEN.has(b.datei)).flatMap((b) =>
+      b.selektoren
+        .filter((s) => {
+          const klasse = NACKTE_KLASSE.exec(s)?.[1];
+          return klasse != null && klasse.length <= 2 && !bestand.has(klasse);
+        })
+        .map((s) => `${b.datei}: ${s}`),
+    );
+    expect(offen).toEqual([]);
+  });
+
+  it("Karriereenden: mit den Krediten geteilte Klassen gelten nur unter .kre", () => {
+    const klassen = (s: string) => [...s.matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]);
+    const blatt = (datei: string) => BLAETTER.find((b) => b.datei === datei)!.selektoren;
+    const kredite = new Set(blatt("app/foundation/finances/kredite-modern.css").flatMap(klassen));
+    const offen = blatt("app/foundation/karriereenden/karriereenden.css").filter((s) => {
+      const [erste, zweite] = klassen(s);
+      return erste !== "kre" && kredite.has(erste) && (!zweite || kredite.has(zweite));
+    });
     expect(offen).toEqual([]);
   });
 
