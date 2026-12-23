@@ -3842,7 +3842,7 @@ export default function DisciplineStageArena({
             />
           </ArenaVollflaecheBuehne>
           {/* Dauert der Vorlauf ungewöhnlich lange, führt auch hier ein Knopf weiter (23.12.). */}
-          <div style={{ position: "fixed", left: 16, bottom: 16, zIndex: 3000 }}>
+          <div style={{ position: "fixed", left: 16, bottom: 16, zIndex: "var(--z-hover)" }}>
             <ArenaErneutLadenKnopf nachMs={60_000} onErneut={() => setPreviewReloadNonce((nonce) => nonce + 1)} />
           </div>
         </div>
