@@ -14,6 +14,7 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { meldeWechselAnteil } from "@/lib/season/wechsel-fortschritt";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { angebotVomKaeuferBestaetigt, angebotWartetAufBestaetigung } from "@/lib/market/abschluss-bestaetigung";
@@ -1078,6 +1079,7 @@ export function fuehreAngeboteAus(input: {
     for (const angebot of offen) {
       const vorher = input.persistence.getSaveById(input.saveId);
       if (!vorher) break;
+      meldeWechselAnteil(ergebnisse.length, angenommene.length);
       // OHNE TAUSCH: zwei KI-Klubs kaufen nicht im selben Fenster gegenseitig voneinander, das saehe aus wie Spieler gegen Spieler.
       if (vorabOffen(vorher.gameState, "angebot", angebot.id) === 0 && gegengeschaeft(vorher.gameState, angebot, ergebnisse)) {
         ergebnisse.push({ angebotId: angebot.id, ergebnis: "gescheitert", grund: "kein_tausch" });

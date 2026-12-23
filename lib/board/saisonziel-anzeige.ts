@@ -11,6 +11,7 @@ import { TRANSFER_BILANZ_ZIEL_ID } from "@/lib/board/transfer-bilanz-ziel";
 import { LIEBLING_ZIEL_ID } from "@/lib/board/vorstand-ziele-erweitert";
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { warBeiSaisonAbschlussImKader } from "@/lib/season/saison-abschluss-zeit";
 
 export type SaisonzielAnzeige = { art: "erfuellt" | "verfehlt" | "offen" | "bewertet"; wort: string };
 
@@ -45,8 +46,8 @@ export function saisonzielAnzeige(input: {
   if (row.objectiveId === LIEBLING_ZIEL_ID) {
     // Die Spieler-Id steht im Ziel selbst (`targetValue`).
     const spielerId = typeof row.targetValue === "string" ? row.targetValue : null;
-    const imKader = gameState.rosters.some((entry) => entry.teamId === teamId && entry.playerId === spielerId);
-    if (spielerId && imKader && !offeneVertragsentscheidungen(gameState, teamId).some((offen) => offen.playerId === spielerId)) {
+    // Gemessen am Saisonende: ein Verkauf im Saisonwechsel macht „gehalten“ nicht rückgängig.
+    if (spielerId && warBeiSaisonAbschlussImKader(gameState, teamId, spielerId) && !offeneVertragsentscheidungen(gameState, teamId).some((offen) => offen.playerId === spielerId)) {
       return { art: "erfuellt", wort: "gehalten" };
     }
   }

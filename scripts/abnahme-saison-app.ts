@@ -99,6 +99,24 @@ async function post<T = Record<string, unknown>>(route: string, body: unknown, q
   return { status: res.status, json };
 }
 
+/** „Transferfenster öffnen“: startet den Hintergrundlauf und wartet, bis der Spielstand den Lauf-Vermerk wieder los ist. */
+async function oeffneWechselFenster(saveId: string) {
+  const start = await post<{ success?: boolean; blockingReasons?: string[]; error?: string }>("/api/season/transition", {
+    saveId,
+    source: "sqlite",
+    dryRun: false,
+    action: "open_wechsel_window",
+  });
+  for (let i = 0; i < 360; i += 1) {
+    const status = (await fetch(`${BASE}/api/season/transition?saveId=${encodeURIComponent(saveId)}`)
+      .then((r) => r.json())
+      .catch(() => null)) as { lauf?: { status?: string; fehler?: string } | null } | null;
+    if (status && status.lauf?.status !== "laeuft") return { ...start, lauf: status.lauf ?? null };
+    await new Promise((fertig) => setTimeout(fertig, 5_000));
+  }
+  return { ...start, lauf: { status: "laeuft", fehler: "zeitueberschreitung" } };
+}
+
 function quantil(werte: number[], q: number): number {
   if (werte.length === 0) return NaN;
   const s = [...werte].sort((a, b) => a - b);
@@ -709,6 +727,11 @@ async function saisonende() {
       await vertraegeErledigen();
       continue;
     }
+    if (blocker.includes("wechsel_fenster_nicht_geoeffnet") && versuch < 5) {
+      const fenster = await oeffneWechselFenster(z.saveId);
+      merke("Transferfenster öffnen", fenster.status, fenster.lauf?.status !== "fehler", fenster.json.blockingReasons ?? fenster.lauf?.fehler ?? "");
+      continue;
+    }
     // Haengt die Kette noch in einer Saisonende-Station, schaltet das Cockpit sie weiter (Assistent „advance_step“).
     if (blocker.length) {
       const adv = await post<{ success?: boolean; blockingReasons?: string[]; error?: string }>("/api/season/transition", { saveId: z.saveId, source: "sqlite", dryRun: false, action: "advance_step" });
@@ -1258,6 +1281,8 @@ async function entscheidung() {
     await browser.close();
   }
 
+  const fenster = await oeffneWechselFenster(z.saveId);
+  log(`Transferfenster: ${fenster.status} ${JSON.stringify(fenster.lauf)}`);
   const v2 = await pv();
   const s2 = v2.json.summary?.steps?.find((s) => s.stepId === "next_season_setup");
   const start = await post<{ success?: boolean; summary?: { blockingReasons?: string[] } }>("/api/season/preseason-workflow", {

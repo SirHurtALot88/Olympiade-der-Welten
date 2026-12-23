@@ -14,6 +14,7 @@ import { awardsWirkungFuerSaisonwechsel } from "@/lib/awards/awards-vergabe";
 import { baueLeistungsErwartung } from "@/lib/training/entwicklung-tag";
 import { marketingStempelFuerSaisonwechsel } from "@/lib/marketing/marketing-team";
 import { kreditRegelFuerNeueSaison, kreditSaisonwechsel } from "@/lib/finance/kredit-raten";
+import { WECHSEL_FENSTER_NICHT_GEOEFFNET, wechselFensterNochZuOeffnen } from "@/lib/market/transfer-wechsel-fenster";
 import { createHash, randomUUID } from "node:crypto";
 
 import { vertragsentscheidungSperrgruende } from "@/lib/contracts/vertragsentscheidung";
@@ -1414,6 +1415,8 @@ export async function buildPreSeasonWorkflowPreview(
   // VERLÄNGERN ODER FREIGEBEN (Chris 19.11., lib/contracts/vertragsentscheidung.ts): offene Entscheidungen menschlicher Teams
   // sperren den Saisonwechsel — kein stilles Weiterlaufen mit `renewal_pending`.
   const vertragsSperre = vertragsentscheidungSperrgruende(save.gameState);
+  // Ebenso: erst das Fenster zum Saisonwechsel oeffnen, sonst faellt der ganze Markt aus (lib/market/transfer-wechsel-fenster.ts).
+  const fensterSperre = wechselFensterNochZuOeffnen(save.gameState) ? [WECHSEL_FENSTER_NICHT_GEOEFFNET] : [];
   const marketPreviewWarning = "market_candidate_scan_deferred_use_transfermarkt_tab_or_ai_market_apply_service";
   const nextSeasonConfirmToken = buildConfirmToken({
     saveId: save.saveId,
@@ -1586,7 +1589,7 @@ export async function buildPreSeasonWorkflowPreview(
       productive: true,
       summary: { nextSeasonId, nextSeasonLabel, resetLineups: save.gameState.seasonState.lineupDrafts?.length ?? 0, resetFormCards: save.gameState.seasonState.formCards?.length ?? 0, matchday: 1, standingsReset: true },
       warnings: ["team_control_settings_preserved", "rosters_and_transfer_history_preserved"],
-      blockingReasons: vertragsSperre,
+      blockingReasons: [...vertragsSperre, ...fensterSperre],
       confirmToken: nextSeasonConfirmToken,
     },
     {
@@ -1683,6 +1686,19 @@ export async function applyPreSeasonNextSeasonSetup(
       auditLogId: null,
       warnings: [...preview.warnings, ...penaltyResult.warnings, ...snapshotResult.warnings, ...progressionResult.warnings],
       blockingReasons: snapshotResult.blockingReasons,
+    };
+  }
+
+  // Erst nach den uebrigen Pruefungen (nichts ist geschrieben): ohne geoeffnetes Fenster faellt der Markt zum Saisonwechsel aus.
+  if (wechselFensterNochZuOeffnen(save.gameState)) {
+    return {
+      ...preview,
+      dryRun: false,
+      productiveWrites: true,
+      applied: false,
+      appliedStepId: null,
+      auditLogId: null,
+      blockingReasons: [...new Set([...preview.blockingReasons, WECHSEL_FENSTER_NICHT_GEOEFFNET])],
     };
   }
 

@@ -234,6 +234,63 @@
     if(u.vizIspyFv!=null&&u.vizIspyFn!=null)return u.vizIspyFv+(u.vizIspyFn-u.vizIspyFv)*p;
     return u.vizIspyErfolg?p:Math.min(p,0.86);
   }
+  // NAMENSSCHILDER OHNE UEBERLAPPUNG (Chris 23.12.): frueher standen Name, Punkte und Zugzaehler fest 44/56/66 px unter jeder
+  // Figur und lagen ueber Nachbarn und Fundorten. Jetzt EIN Schild (Name, Punkte) je Figur, nach allen Figuren gezeichnet, an
+  // der ersten freien von sieben Stellen; sonst an der mit der kleinsten Ueberdeckung. Der Zugzaehler je Figur entfaellt (der
+  // Zug steht oben im Kasten und unten im Zugband). Die gewaehlte Stelle bleibt, solange sie frei ist (kein Flackern). Reine
+  // Anzeige: kein rr(), nichts am Teilnehmerobjekt (WeakMap).
+  // PUNKTE = Stand NACH der Enthuellung wie Bug und Ticker (stepBuehne() bucht dort auf u.summe, Opus-Review #1533); nur das
+  // "+N" ueber dem Kopf kommt erst im Ergebnis.
+  const ispySchildStelle=new WeakMap();
+  function ispySchilderZeichnen(art,schilder){
+    const belegt=[];
+    // Hindernisse: die Figuren selbst (Kopf bis Verweilbalken) und die Doppelmoebel samt Sternen und Skill-Zeile.
+    for(const s of schilder){
+      belegt.push({l:s.x-15,r:s.x+15,t:s.y-36,b:s.y+31,u:s.u});
+      // Lupe und Denkblase ueber dem Kopf: auch das eigene Schild bleibt darunter bzw. daneben.
+      const ph=s.u.vizPhase;
+      if(ph==="suchen"||ph==="gehen"||ph==="idle")belegt.push({l:s.x-14,r:s.x+14,t:s.y-(ph==="suchen"?76:52),b:s.y-36});
+    }
+    for(const [idx,f] of (art.fundorte||[]).entries()){
+      const p=ispyFundortXY((ISPY_VISUELLES_LAYOUT&&ISPY_VISUELLES_LAYOUT[idx])||f);
+      belegt.push({l:p.x-26,r:p.x+26,t:p.y-39,b:p.y+11});
+    }
+    const ueber=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
+    ctx.save();
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+    for(const s of schilder){
+      const u=s.u, name=u.n.length>13?u.n.slice(0,12)+"…":u.n, pkt=String(u.summe)+" Pkt";
+      setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+      const w=Math.max(ctx.measureText(name).width,ctx.measureText(pkt).width)+4, h=22;
+      // Stellen als [Mitte x, Oberkante y]: darunter, tiefer, rechts, links, unten rechts, unten links, ueber dem Kopf.
+      const stellen=[
+        [s.x,s.y+32],[s.x,s.y+50],[s.x+17+w/2,s.y-6],[s.x-17-w/2,s.y-6],
+        [s.x+w/2+4,s.y+32],[s.x-w/2-4,s.y+32],[s.x,s.y-100],
+      ];
+      const kasten=([cx,top])=>{
+        const mx=Math.max(w/2+2,Math.min(W-w/2-2,cx)), my=Math.max(2,Math.min(H-h-2,top));
+        return {l:mx-w/2,r:mx+w/2,t:my,b:my+h};
+      };
+      const deckung=k=>belegt.reduce((a,o)=>o.u===u?a:a+ueber(k,o),0);
+      let wahl=ispySchildStelle.get(u);
+      if(wahl==null||deckung(kasten(stellen[wahl]))>0){
+        let beste=Infinity; wahl=0;
+        for(let i=0;i<stellen.length;i++){
+          const d=deckung(kasten(stellen[i]));
+          if(d<beste){ beste=d; wahl=i; }
+          if(d===0)break;
+        }
+        ispySchildStelle.set(u,wahl);
+      }
+      const k=kasten(stellen[wahl]), mx=(k.l+k.r)/2;
+      belegt.push(k);
+      ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+      ctx.strokeText(name,mx,k.t+6); ctx.fillStyle=s.c; ctx.fillText(name,mx,k.t+6);
+      setzeFont(ctx,"400 9px 'RaniraSeason',Georgia,'Times New Roman',serif");
+      ctx.strokeText(pkt,mx,k.t+17); ctx.fillStyle="#dfe6ef"; ctx.fillText(pkt,mx,k.t+17);
+    }
+    ctx.restore();
+  }
   function zeichneSchatzsuche(art){
     if(!TEILNEHMER.length)return;
     ispyHalleAnwenden();
@@ -274,6 +331,7 @@
       }
       ctx.restore();
     }
+    const schilder=[];
     [0,1].forEach(side=>{
       const g=TEILNEHMER.filter(u=>u.side===side);
       const c=side===0?css("--home"):css("--away");
@@ -392,23 +450,11 @@
           }
         }
 
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        const schrift=(txt,dyN,farbe,groesse)=>{
-          setzeFont(ctx,"400 "+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif");
-          ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.lineJoin="round";
-          ctx.strokeText(txt,x+dx,y+dy2+dyN); ctx.fillStyle=farbe; ctx.fillText(txt,x+dx,y+dy2+dyN);
-        };
-        // Opus-Review #1533: das Namensschild zeigt wie der Bug-Spielstand und der Ticker den Stand NACH der
-        // Enthuellung (stepBuehne() bucht r.punkte dort auf u.summe). Ein Abziehen bis zum Ergebnis haette Schild
-        // und Teamstand dauerhaft auseinanderlaufen lassen (und nach schnellDurch() falsche Punkte eingefroren);
-        // nur das "+N" ueber dem Kopf kommt erst im Ergebnis.
-        schrift(u.n.length>13?u.n.slice(0,12)+"…":u.n,44,c,9.5);
-        schrift(String(u.summe)+" Pkt",56,"#dfe6ef",9);
-        setzeFont(ctx,"400 8px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#8a93a3";
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        ctx.fillText((u.aktuell+1)+"/"+art.rundenN,x+dx,y+dy2+66);
+        // Name und Punkte kommen erst NACH allen Figuren (ispySchilderZeichnen), damit keine Figur ueber einem Schild liegt.
+        schilder.push({u,x:x+dx,y:y+dy2,c});
       });
     });
+    ispySchilderZeichnen(art,schilder);
 
     // ERGEBNIS-SCHWEBER ERST AM ENDE DES VERWEILENS (16.11.): der generische Schwebetext aus
     // stepBuehne() (floats, "+N") entsteht schon bei der Enthuellung, also bevor der Laeufer

@@ -1029,6 +1029,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // null und <main> bekommt weder style noch data-team-theme.
   const teamThemeCode = selectedTeam?.shortCode ?? null;
   const teamShellThemeVars = useMemo(() => buildTeamShellThemeVars(teamThemeCode), [teamThemeCode]);
+  // Laeuft die Wertung, sagt es in der Arena-Vollflaeche der Endknopf selbst (arena-hud-erlebnis.css).
+  useEffect(() => {
+    if (cockpitBusyKey !== "matchday-auto-run-execute") return;
+    const wurzel = document.documentElement;
+    wurzel.dataset.olyWertungLaeuft = "1";
+    return () => {
+      delete wurzel.dataset.olyWertungLaeuft;
+    };
+  }, [cockpitBusyKey]);
   useEffect(() => {
     // Der Body-Void (Fläche neben dem Shell auf breiten Monitoren) liegt
     // außerhalb von <main> — die body:has()-Regel in globals.css liest diese
@@ -1931,6 +1940,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             role="status"
             aria-live="polite"
             data-testid="foundation-busy-notice"
+            data-busy-key={cockpitBusyKey}
           >
             <div className="foundation-ai-preseason-copy">
               <span className="eyebrow">Läuft gerade</span>
@@ -3180,10 +3190,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onOpenDevelopment={() => setFoundationView("trainingCompact", setActiveView, { push: true })}
               onOpenRoster={() => setFoundationView("teams", setActiveView, { push: true })}
               onOpenTransferWindow={() => void runSeasonTransition("open_transfer_window")}
+              onOpenWechselFenster={() => void runSeasonTransition("open_wechsel_window")}
+              onOpenTransfermarkt={() => setFoundationView("marketV2", setActiveView, { push: true })}
+              saveId={activeSaveId}
+              onWechselLaufFertig={() => void foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
               /* Ohne diese vier Zeilen ist jede Ablehnung des Servers auf dieser Seite
                  unsichtbar — der Knopf tut dann scheinbar nichts. Siehe die Prop-Doku im
                  Panel. */
-              workflowError={preSeasonWorkflowError}
+              workflowError={preSeasonWorkflowError ?? props.seasonTransitionError ?? null}
               workflowBlockingReasons={preSeasonWorkflowFeed?.blockingReasons ?? []}
               sponsorChoicePending={Number(
                 preSeasonWorkflowFeed?.steps?.find(

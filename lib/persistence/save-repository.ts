@@ -287,6 +287,7 @@ import {
   deleteSeasonDerivationsSidecar,
   writeSeasonDerivationsSidecar,
 } from "@/lib/persistence/season-derivations-sidecar";
+import { pruefeSchreibsperre } from "@/lib/persistence/schreibsperre";
 import type { PersistedSeasonDerivationsRecord } from "@/lib/foundation/materialize-season-derivations";
 import { invalidateStandingsOverviewCache } from "@/lib/season/standings-overview-cache";
 import { invalidateLegacyLineupLabContextCache } from "@/lib/lineups/legacy-lineup-lab-context-cache";
@@ -2027,6 +2028,7 @@ function createPersistedSaveRecord(input: {
   createdBy?: string | null;
   gameState: GameState;
 }) {
+  pruefeSchreibsperre(input.saveId);
   const perfStats = getPersistPerfStats();
   const perfStartedAt = perfStats ? Date.now() : 0;
   const database = getDatabase();
