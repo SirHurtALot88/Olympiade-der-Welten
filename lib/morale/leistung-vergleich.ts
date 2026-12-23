@@ -46,6 +46,21 @@ function vergleichsfeld(gameState: GameState): Vergleichsfeld {
   return feld;
 }
 
+/**
+ * PP je Einsatz als Anteil am Soll der Marktwert-Klasse; `null` = zu wenig Einsaetze oder Vergleichsspieler: kein Urteil.
+ * EINE Rechnung fuer die Leistungs-Moral und die Verkaufsbewertung (`lib/ai/ai-transfermarkt-sell-preview-service.ts`).
+ */
+export function anteilAmSollFuer(gameState: GameState, playerId: string): number | null {
+  const s = getCachedPlayerSeasonPerformanceMap(gameState).get(playerId);
+  const ppJe = s?.averageContribution;
+  if (!s || ppJe == null || s.appearances < TRANSFER_BILANZ_MINDEST_EINSAETZE) return null;
+  const feld = vergleichsfeld(gameState).get(s.seasonId ?? "") ?? [];
+  if (feld.length <= TRANSFER_BILANZ_MINDEST_VERGLEICH) return null;
+  const eigen = feld.find((v) => v.playerId === playerId);
+  const soll = sollImMarktwertBand(feld, playerId, eigen?.mw ?? null);
+  return soll != null && soll > 0 ? ppJe / soll : null;
+}
+
 /** `null` = keine Leistungszahl oder (neue Regel) zu wenig Einsaetze bzw. Vergleichsspieler: kein Urteil. */
 export function leistungsStufeFuer(gameState: GameState, playerId: string): LeistungsStufe | null {
   const s = getCachedPlayerSeasonPerformanceMap(gameState).get(playerId);
@@ -56,13 +71,8 @@ export function leistungsStufeFuer(gameState: GameState, playerId: string): Leis
     if (ppJe >= 12) return "gut";
     return s.appearances >= TRANSFER_BILANZ_MINDEST_EINSAETZE && ppJe < 5 ? "schwach" : "normal";
   }
-  if (s.appearances < TRANSFER_BILANZ_MINDEST_EINSAETZE) return null;
-  const feld = vergleichsfeld(gameState).get(s.seasonId ?? "") ?? [];
-  if (feld.length <= TRANSFER_BILANZ_MINDEST_VERGLEICH) return null;
-  const eigen = feld.find((v) => v.playerId === playerId);
-  const soll = sollImMarktwertBand(feld, playerId, eigen?.mw ?? null);
-  if (soll == null || soll <= 0) return null;
-  const anteil = ppJe / soll;
+  const anteil = anteilAmSollFuer(gameState, playerId);
+  if (anteil == null) return null;
   if (anteil >= MORAL_LEISTUNG_ELITE_AB) return "elite";
   if (anteil >= MORAL_LEISTUNG_GUT_AB) return "gut";
   return anteil < MORAL_LEISTUNG_SCHWACH_UNTER ? "schwach" : "normal";

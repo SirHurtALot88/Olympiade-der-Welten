@@ -272,6 +272,8 @@ Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, a
 
 **Moral nach eigener Leistung** (23.12.): Vergleich mit dem Liga-Median der Marktwert-Klasse statt fester PP-Zahlen, nur neue Spiele (`docs/regeln/moral-leistung.md`).
 
+**Verkaufsbewertung nach eigener Leistung** (23.12.): derselbe Vergleich für die KI, nur neue Spiele; die Sätze im Verkaufsfenster gelten für alle (`docs/regeln/ki-verkauf-leistung.md`).
+
 ## Platz und Medaillen folgen der echten Leistung (22.12.)
 
 Fund beim Bau der Leistungsseite: in Arena-Disziplinen kam `rankInDiscipline` (daraus Medaillen, Top 10/25/50, Tages-MVP) aus der
