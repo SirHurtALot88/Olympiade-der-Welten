@@ -4,7 +4,7 @@
  * Laeuft die KI-Einkaufsrunde zur Saisonmitte, zeigt ein kleiner Hinweis in der Kopfzeile den Fortschritt. Alles andere bleibt bedienbar, nur der naechste Spieltag wartet.
  * Ist sie fertig, wird der Spielstand einmal neu geladen, damit die Kaeufe der KI sichtbar sind.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { mittelRunde, type KiMittelRundenFortschritt } from "@/lib/ai/ki-mittelrunde";
@@ -13,12 +13,34 @@ import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 const TAKT_MS = 3_000;
 
 const SCHRITT: Record<KiMittelRundenFortschritt["schritt"], string> = {
-  planen: "Die KI-Klubs planen",
-  verkaufen: "Die KI-Klubs verkaufen",
-  kaufen: "Die KI-Klubs kaufen",
-  nachkaufen: "Die KI-Klubs kaufen nach",
-  abschluss: "Die KI-Klubs rechnen ab",
+  planen: "KI-Klubs planen",
+  verkaufen: "KI-Klubs verkaufen",
+  kaufen: "KI-Klubs kaufen",
+  nachkaufen: "KI-Klubs kaufen nach",
+  abschluss: "KI-Klubs rechnen ab",
 };
+
+/**
+ * Kurzfassung fuer schmale Bildschirme: dort ist in der Kopfzeile kein Platz, deshalb steht der Fortschritt im Saison-Feld.
+ * Eigener kleiner Speicher, damit nur die Kopfzeile neu zeichnet und nicht die ganze Seite.
+ */
+let kurzText: string | null = null;
+const kurzHoerer = new Set<() => void>();
+function setzeKurzText(text: string | null) {
+  if (text === kurzText) return;
+  kurzText = text;
+  kurzHoerer.forEach((melde) => melde());
+}
+export function useKiRundeKurz(): string | null {
+  return useSyncExternalStore(
+    (melde) => {
+      kurzHoerer.add(melde);
+      return () => kurzHoerer.delete(melde);
+    },
+    () => kurzText,
+    () => null,
+  );
+}
 
 export function KiMittelrundeHinweis({ saveId, gameState, onFertig }: { saveId: string; gameState: GameState; onFertig: () => void }) {
   const marke = mittelRunde(gameState);
@@ -65,14 +87,22 @@ export function KiMittelrundeHinweis({ saveId, gameState, onFertig }: { saveId: 
     };
   }, [offen, saveId]);
 
-  if (!laeuft) return null;
+  const titel = !laeuft
+    ? null
+    : fortschritt && fortschritt.schritt !== "planen"
+      ? `${SCHRITT[fortschritt.schritt]}: ${fortschritt.erledigt} von ${fortschritt.gesamt}`
+      : "KI-Klubs handeln";
+  useEffect(() => {
+    setzeKurzText(titel);
+    return () => setzeKurzText(null);
+  }, [titel]);
+
+  if (!titel) return null;
   return (
     <div className="foundation-action-feedback is-info is-ki-runde" role="status" aria-live="polite" data-testid="ki-mittelrunde-hinweis">
       <div className="foundation-ai-preseason-copy">
-        <strong>
-          {fortschritt && fortschritt.schritt !== "planen" ? `${SCHRITT[fortschritt.schritt]}: ${fortschritt.erledigt} von ${fortschritt.gesamt} Klubs` : "Die KI-Klubs handeln"}
-        </strong>
-        <span className="muted">Weiterspielen geht, nur der nächste Spieltag wartet.</span>
+        <strong>{titel}</strong>
+        <span className="muted">Nur der nächste Spieltag wartet.</span>
       </div>
     </div>
   );

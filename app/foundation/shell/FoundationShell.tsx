@@ -1,5 +1,6 @@
 "use client";
 
+import { useKiRundeKurz } from "@/components/foundation/KiMittelrundeHinweis";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import type { FoundationNavAttentionMap } from "@/lib/foundation/foundation-nav-attention";
@@ -253,6 +254,7 @@ export default function FoundationShell({
     return () => beobachter.disconnect();
   }, []);
 
+  const kiRundeKurz = useKiRundeKurz();
   const spieltag = typeof currentMatchday === "number" && Number.isFinite(currentMatchday) ? currentMatchday : null;
   const saisonNr = seasonLabel?.match(/Season (\d+)/i)?.[1] ?? null;
 
@@ -321,7 +323,10 @@ export default function FoundationShell({
                 title={`${seasonContextLabel} — zum Spielplan`}
                 onClick={onOpenSeason}
               >
-                <small>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</small>
+                <small className={kiRundeKurz ? "fb-saison-titel" : undefined}>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</small>
+                {kiRundeKurz ? (
+                  <small className="fb-ki-kurz" title="Nur der nächste Spieltag wartet." role="status">{kiRundeKurz}</small>
+                ) : null}
                 <span className="fb-saison-stand">
                   {spieltag != null ? <b>{spieltag} / {SAISON_SPIELTAGE}</b> : null}
                   <span className="fb-striche" aria-hidden="true">

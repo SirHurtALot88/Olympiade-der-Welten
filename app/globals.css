@@ -66860,8 +66860,7 @@ button.foundation-team-portrait-card {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* Fortschritt der KI-Runde zur Saisonmitte: steht minutenlang. Ab 1650 px im Fluss der Kopfzeile neben den Reitern, so kann er nichts ueberdecken;
-   darunter ist dort kein Platz, deshalb klein unten rechts. */
+/* Fortschritt der KI-Runde zur Saisonmitte: steht minutenlang, deshalb im Fluss der Kopfzeile neben den Reitern; so kann er nichts ueberdecken. */
 .foundation-action-feedback.is-ki-runde {
   order: 1;
   flex: 1 1 0;
@@ -66884,14 +66883,21 @@ button.foundation-team-portrait-card {
   font-size: 1em;
   line-height: inherit;
 }
-@media (max-width: 1649px) {
+/* Unter 1680 px wuerde der Hinweis auf vollen Seiten zur schmalen Saeule und die Kopfzeile hoch: dann steht der Fortschritt im Saison-Feld. */
+.fb-band .fb-saison .fb-ki-kurz {
+  display: none;
+}
+@media (max-width: 1679px) {
   .foundation-action-feedback.is-ki-runde {
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    width: 250px;
-    font-size: 13px;
-    z-index: 1190;
+    display: none;
+  }
+  .fb-band .fb-saison .fb-saison-titel {
+    display: none;
+  }
+  .fb-band .fb-saison .fb-ki-kurz {
+    display: block;
+    white-space: nowrap;
+    color: #9fc4ff;
   }
 }
 
