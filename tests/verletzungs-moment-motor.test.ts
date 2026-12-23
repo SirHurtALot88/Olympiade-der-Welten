@@ -191,3 +191,53 @@ describe.each([
     for (const b of mit.begegnungen ?? []) expect(b.abstandM).toBeLessThanOrEqual(2);
   }, 120000);
 });
+
+describe("Verletzung und Freundschaft im Motor: Große Staffel", () => {
+  const teamsVon = (): Array<Array<Spieler & { bz?: Record<string, number> }>> => {
+    const varianten = JSON.parse(readFileSync(path.join(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8")).varianten as Array<{ heim: Spieler[]; gast: Spieler[] }>;
+    const gesehen = new Set<string>();
+    const alle = varianten.flatMap((v) => [...v.heim, ...v.gast]).filter((p) => (gesehen.has(p.n) ? false : (gesehen.add(p.n), true)));
+    return Array.from({ length: 5 }, (_, t) => JSON.parse(JSON.stringify(alle.slice(t * 6, t * 6 + 6))));
+  };
+  type Staffel = { verletzungen?: Vorfall[]; begegnungen?: Begegnung[]; teams: unknown[] };
+  async function lauf(teams: Spieler[][], saat: number, format: Record<string, unknown> = {}) {
+    const kontext = baueMotorKontext();
+    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ heim: teams[0], gast: teams[1], formatByDisciplineId: format });
+    vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
+    skripte.rezepte.runInContext(kontext.fenster);
+    skripte.engine.runInContext(kontext.fenster);
+    for (let i = 0; i < 200 && !kontext.fenster.__arena; i += 1) await new Promise((resolve) => setImmediate(resolve));
+    const arena = kontext.fenster.__arena as { spieleBahnPod: (d: string, t: Spieler[][], s: number) => Staffel };
+    return arena.spieleBahnPod("staffel", teams, saat);
+  }
+
+  it("ohne vm und ohne Stempel bleibt alles wie vorher", async () => {
+    const r = await lauf(teamsVon(), 7);
+    expect(r.verletzungen).toBeUndefined();
+    expect(r.begegnungen).toBeUndefined();
+  }, 60000);
+
+  it("genau ein Vorfall je Wurf, Verursacher höchstens 2 m, schwer scheidet aus und das Rennen endet trotzdem", async () => {
+    for (const [i, [ab, faktor]] of ([[0.2, 0.5], [0.6, 0.5], [0.4, 0], [0, 0.5], [0.9, 0]] as const).entries()) {
+      const teams = teamsVon();
+      const ziel = teams[i]![i]!;
+      ziel.vm = { staffel: { ab, faktor, name: "Knieprellung", schwere: faktor ? "mittel" : "schwer", ursache: "einsatz" } };
+      const r = await lauf(teams, 7 + i);
+      expect(r.verletzungen, `${ab}/${faktor}`).toHaveLength(1);
+      const v = r.verletzungen![0]!;
+      expect(v.n).toBe(ziel.n);
+      expect(v.raus).toBe(faktor === 0);
+      if (v.von) expect(v.abstandM!).toBeLessThanOrEqual(2);
+      expect(r.teams).toHaveLength(5);
+    }
+  }, 180000);
+
+  it("Freunde und Rivalen: nur mit Stempel, bei der Übergabe in Griffweite", async () => {
+    const teams = teamsVon();
+    for (const t of teams) for (const p of t) p.bz = Object.fromEntries(t.filter((q) => q.n !== p.n).map((q) => [q.n, -80]));
+    expect((await lauf(teams, 3)).begegnungen).toBeUndefined();
+    const mit = await lauf(teams, 3, { sozialBaustein: "neu" });
+    expect(mit.begegnungen!.length).toBeGreaterThan(0);
+    for (const b of mit.begegnungen!) expect(b.abstandM).toBeLessThanOrEqual(2);
+  }, 120000);
+});

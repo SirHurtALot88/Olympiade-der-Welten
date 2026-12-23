@@ -78845,6 +78845,7 @@
       // Zittern ueber das ganze Rennen. Gated hinter `art.tagesform`; ohne das Feld bleibt
       // `u.formTag` undefined und tempoVon() liest `(u.formTag||1)` als 1.
       if(art.tagesform)L.formTag=1+(rr()-0.5)*2*art.tagesform;
+      if(bahnDisc==="staffel")sgVmMerken(L,p,attr);   // 84-02: Wurf aus p.vm.staffel und Freunde/Rivalen (nur Grosse Staffel)
       if(art.zeitfahren)zfVmMerken(L,p,attr);   // 64-09: Wurf aus p.vm["time-trial"]
       zfKoAttr.set(L,attr);   // BAHN-KONTAKT (H4b): Attribute fuer die Kontakt-Rezepte, nur in einer WeakMap
       { const si=slotListe.findIndex(s=>s.id===sl); zfRfSlotMerken(L,si<0?idx:si); }   // 61-12 (R3): Slot-Rang fuer Startaufstellung, nur WeakMap
@@ -109487,6 +109488,50 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   // Baut ein Rennen. `teamKader`: Liste von Team-Kadern (ArenaSpieler[]) in Startreihenfolge (Index = Team, = Startplatz, wenn
   // opt.startFolge fehlt). Der AUFRUFER hat place/persOf/Formkarten/bahnPodKader gesetzt (staffelGrossLauf tut das).
+  // VERLETZUNG ALS MOMENT UND FREUND/RIVALE (Grosse Staffel): der Wurf (ob, wie schwer, welcher Name) faellt vor dem Rennen in der App und steht als `vm.staffel` am Spieler.
+  // Ab `ab` (Anteil der eigenen Runden) haengt er am ersten echten Kontakt, Felsaufprall oder Stabfall des Laeufers, sonst kurz danach an einen Unfall ohne Fremdeinwirkung.
+  // Danach: kurz am Boden, halbe Kraft; wer ausscheidet, humpelt die Runde zu Ende und laeuft nicht mehr. Zustaende nur in WeakMap/Rennzustand, kein eigener Zufall.
+  const SG_VM=Object.freeze({abFrueh:0.05, vorlauf:0.15, spaet:0.1, ende:0.9, halt:2.6, hinken:0.45});
+  const sgVmPlan=new WeakMap();   // Laeufer -> {v, werte, bz}
+  function sgVmMerken(L,p,attr){
+    const v=verletzungsPlan(p,"staffel"); if(!v&&!(p&&p.bz))return;
+    const halb=v&&v.faktor>0?verletzungsSchwaechen({d:{},a:attr},v.faktor).a:null;
+    sgVmPlan.set(L,{v:v||null, werte:halb?spurtWerte(p,halb):null, bz:p.bz||null});
+  }
+  function sgVmWirkung(u){
+    const e=sgVmPlan.get(u); if(!e.werte)return;
+    const anteil=u.reserveMax>0?u.reserve/u.reserveMax:1;
+    Object.assign(u,e.werte); u.reserveMax=KRAFT_VON(u); u.reserve=u.reserveMax*anteil;
+  }
+  const sgVmRaus=(S,u)=>{ const z=S.vm.get(u.id); return !!(z&&z.raus); };
+  function sgVmEintragen(S,u,q,anteil){
+    const v=sgVmPlan.get(u).v, raus=v.faktor<=0, halt=q.art==="angeschlagen"?0:SG_VM.halt;
+    let von=q.von||null, abstandM=von?+Math.hypot(sgWrapD(von.sg.sAbs,u.sg.sAbs,S.L),von.sg.d-u.sg.d).toFixed(2):null, art=q.art;
+    if(abstandM!=null&&abstandM>2){ von=null; abstandM=null; art="sturz"; }   // Verursacher nur bis 2 m
+    S.vm.set(u.id,{raus, t0:S.t, liegtBis:S.t+halt, halt});
+    sgVmWirkung(u);
+    if(halt)u.sg.vAct=0;
+    S.vmLog.push(vmVorfall(u.n,von?von.n:null,art,+S.t.toFixed(2),anteil,v,abstandM));
+    if(halt)sgEreignis(S,{art:"verletzung", team:u.seite, laeufer:u.n, id:u.id, von:von?von.id:null, vonName:von?von.n:null, wie:art, diagnose:v.name, raus, bis:+(S.t+halt).toFixed(2)});
+  }
+  function sgVmSchritt(S){
+    const neu=S.ereignisse.slice(S.vmLesen); S.vmLesen=S.ereignisse.length;
+    for(const u of S.vmAktive){
+      if(S.vm.has(u.id))continue;
+      const g=u.sg, team=S.teams[u.seite]; if(g.st!=="lauf"||team.fertig)continue;
+      const e=sgVmPlan.get(u), soll=Math.max(1,Math.round(SG.runden/team.k)), anteil=(g.rundenN+sgKl((g.sAbs-g.lapS0)/S.L,0,1))/soll, ab=e.v.ab;
+      let q=null;
+      if(anteil>=Math.max(SG_VM.abFrueh,ab-SG_VM.vorlauf))for(const ev of neu){
+        const holen=(id)=>id==null?null:S.laeufer.find(o=>o.id===id)||null;
+        if((ev.art==="ellbogen"||ev.art==="verhaken"||ev.art==="abprall"||ev.art==="foul")&&(ev.ziel===u.id||ev.akteur===u.id))q={von:ev.ziel===u.id?holen(ev.akteur):null, art:"treffer"};
+        else if(ev.art==="fels_aufprall"&&ev.id===u.id)q={von:holen(ev.von), art:"sturz"};
+        else if(ev.art==="stab_faellt"&&ev.id===u.id)q={von:null, art:"sturz"};
+        if(q)break;
+      }
+      if(!q&&anteil>=Math.min(ab+SG_VM.spaet,SG_VM.ende))q={von:null, art:"unfall"};
+      if(q)sgVmEintragen(S,u,q,anteil);
+    }
+  }
   function staffelGrossBauen(teamKader,saat,opt){
     const o=opt||{}, gelAn=o.gelaende!=null?!!o.gelaende:sgGelaendeAn(), kurs=staffelGrossKurs(gelAn?normalisiereSaat(saat):undefined,gelAn), L=kurs.laenge;
     const N=teamKader.length;
@@ -109497,7 +109542,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const S={saat:normalisiereSaat(saat), t:0, acc:0, kurs, gel:kurs.gelaende||null, abgedraengt:0, nebenStrecke:0, aufpralle:0, stuerze:0, L, N, laeufer:alle, teams:[], ereignisse:[], zufall:sgZufall(saat),
       K:kontaktStufenVon({stufe:3}), fertig:false, sieger:null, siegerT:null, fuehrung:null, fuehrungSeit:-99, platzFolge:[], zielSchleppT:null,
       kontakte:0, stabStuerze:0, ueberrundungen:0, fuehrungswechsel:0, wechselN:0, lapDiff:null, wechselZeiten:[], sogEreignisT:new Map(),
-      opt:o, maxT:o.maxT||SG.maxT, start:{}};
+      opt:o, maxT:o.maxT||SG.maxT, start:{}, vm:new Map(), vmLog:[], vmLesen:0, vmAktive:[], soz:[], sozGesehen:new Set()};
+    momentVerletzt.clear();
     const folge=Array.isArray(o.startFolge)&&o.startFolge.length===N?o.startFolge:Array.from({length:N},(_,i)=>i);
     for(let t=0;t<N;t++){
       const mitglieder=alle.filter(u=>u.seite===t).sort((a,b)=>(a.bein??0)-(b.bein??0)||a.id-b.id);
@@ -109525,6 +109571,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const u of team.runner){ if(u===A)continue; const ort=(u===team.naechster)?kurs.wartePlatz(team.idx,SG.linieS+kurs.laenge):sgBankPlatz(S,team,u); u.sg.sAbs=ort.s; u.sg.d=ort.d; u.sg.ziel=ort; }
       sgPlanSetzen(S,A);
     }
+    S.vmAktive=alle.filter(u=>{ const e=sgVmPlan.get(u); return e&&e.v; });
+    for(const u of S.vmAktive.slice())if(sgVmPlan.get(u).v.ab<=0){ sgVmEintragen(S,u,{von:null,art:"angeschlagen"},0); }
     S.lapDiff=Array.from({length:N},()=>new Array(N).fill(0));
     sgEreignis(S,{art:"start", teams:N});
     staffelGrossZustand=S;
@@ -109541,6 +109589,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function sgNaechsterBereit(S,team){
     const k=team.k, A=team.traeger;
     team.naechster=team.runner[(team.runde+1)%k];
+    // Ausgeschiedene laufen nicht mehr: der naechste gesunde Kollege uebernimmt.
+    for(let j=2;j<=k&&sgVmRaus(S,team.naechster);j++)team.naechster=team.runner[(team.runde+j)%k];
     for(const u of team.runner){
       if(u===A)continue;
       if(u.sg.st==="lauf"||u.sg.st==="anlauf")continue;
@@ -109636,6 +109686,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function sgTick(S){
     const dt=SG.dt, K=S.K, kurs=S.kurs, L=S.L, A_=BA();
     S.t+=dt; rennT=S.t/SG.simS; sgVF=S.gel?SGG.vFaktor:1;
+    if(S.vmAktive.length)sgVmSchritt(S);
     // Puste-Erholung der Nichtlaufenden (Wartende, Bank, Auslaufende): dieselbe Regel wie beim Laufen unter Plantempo (stepSpurt), je Zeit einer Referenzrunde
     for(const u of S.laeufer){
       const g=u.sg; if(g.st==="lauf"||g.st==="anlauf"||u.reserve>=u.reserveMax)continue;
@@ -109686,6 +109737,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Verpasste Uebergabe: der Empfaenger steht hinter dem Gebenden, dieser bleibt stehen und wartet auf ihn
       if(team.anlauf&&team.naechster&&team.naechster.sg.st==="anlauf"&&team.naechster.sg.sAbs-g.sAbs<-0.9)vZiel=0;
       if(g.aufheben>0){ vZiel=0; g.aufheben-=dt; if(g.aufheben<=0){ g.aufheben=0; team.stab="hand"; sgEreignis(S,{art:"stab_aufgehoben", team:team.idx, laeufer:u.n, id:u.id}); } }
+      { const z=S.vm.get(u.id); if(z){ if(S.t<z.liegtBis)vZiel=0; else if(z.raus)vZiel*=SG_VM.hinken; } }
       g.vZiel=vZiel;
       // Gedraenge: wer dicht hinter einem Langsameren laeuft, wird mitgebremst
       let vCap=Infinity;
@@ -109835,7 +109887,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const patzerChance0=Math.max(WECHSEL_PATZER_MIN,WECHSEL_PATZER-koennen*WECHSEL_PATZER_K-verlaesslich*WECHSEL_ROBUST_K);
     const faellt=S.zufall()<patzerChance0*SG.dropAnteil*(1+0.25*Math.min(gMax,gedraenge));
     // echte Sekunden des Stehens bei 35 % Tempo (Sim-Verlust des Duells, auf elf Wechsel verteilt) plus Gedraenge
-    const standS=verlust*SG.simS*SG.wechselGewicht*(1/0.65)*0.65+Math.min(gMax,gedraenge)*SG.gedraengeS;
+    let standS=verlust*SG.simS*SG.wechselGewicht*(1/0.65)*0.65+Math.min(gMax,gedraenge)*SG.gedraengeS;
+    // FREUND UND RIVALE: die Uebergabe (beide in Griffweite) laeuft unter Freunden ein wenig flotter, unter Rivalen zaeher.
+    let sozW=0;
+    if(sozAn()&&sozNah(nah)){ sozW=sozWertVon(sgVmPlan.get(A),B.n)||sozWertVon(sgVmPlan.get(B),A.n); standS*=1-sozNeigung(sozW,"helfen"); }
     B.stolper=standS/SG.kontaktS;
     const wertSim=standS*0.65/SG.simS;     // so viel Sim-Zeit kostet das den Annehmenden (wie wechselVerlust im Duell)
     B.wechselVerlust+=wertSim; A.wechselKonto-=wertSim/2; B.wechselKonto-=wertSim/2; A.wechselN++; B.wechselN++;
@@ -109856,6 +109911,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       sgEreignis(S,{art:"stab_faellt", team:team.idx, laeufer:B.n, id:B.id, geber:A.n, gedraenge, abstandM:+nah.toFixed(2), runde:team.runde});
     }
     S.wechselN++;
+    { const paar=Math.min(A.id,B.id)+"|"+Math.max(A.id,B.id);
+      if(Math.abs(sozW)>=SOZ.schwelle&&!S.sozGesehen.has(paar)){ S.sozGesehen.add(paar);
+        S.soz.push({art:"hilfe", a:A.n, b:B.n, abstandM:+nah.toFixed(2)});
+        sgEreignis(S,{art:"ruf", team:team.idx, laeufer:A.n, id:A.id, ziel:B.id, zielName:B.n, w:sozW}); } }
     sgEreignis(S,{art:"wechsel", team:team.idx, ein:B.n, einId:B.id, aus:A.n, ausId:A.id, runde:team.runde, gasseDauerS:gasseDauer, verlustS:+standS.toFixed(2), gedraenge, abstandM:+nah.toFixed(2)});
   }
 
@@ -110001,7 +110060,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ...(S.gel?{abgedraengt:S.abgedraengt, nebenStrecke:S.nebenStrecke, aufpralle:S.aufpralle, stuerze:S.stuerze, zurueck:zaehle("zurueck_auf_strecke")}:{}),
       maxKontaktM:Math.max(0,...S.ereignisse.filter(e=>e.bodenM!=null&&["ellbogen","verhaken","abprall","foul"].includes(e.art)).map(e=>e.bodenM))};
     return {disziplin:"staffel", format:"gross", ...(S.gel?{strecke:"gelaende"}:{}), saat:S.saat, runden:SG.runden, rundenLaengeM:+S.L.toFixed(2), dauerSieger:S.dauerSieger??null, dauerGesamt:S.dauerGesamt,
-      teams, laeufer, ereignisse:S.ereignisse.slice(), statistik};
+      teams, laeufer, ereignisse:S.ereignisse.slice(), statistik,
+      ...(S.vmLog.length?{verletzungen:S.vmLog.map(v=>({...v}))}:{}), ...(sozNachlese(S.soz).length?{begegnungen:sozNachlese(S.soz)}:{})};
   }
 
   // ---- HEADLESS --------------------------------------------------------------------------------------------------------
@@ -110058,7 +110118,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return {disziplin:"staffel", saat:r.saat,
       teams:r.teams.map(t=>{ const z=t.zielzeit==null?null:+(t.zielzeit/dehnung).toFixed(3);
         return {side:t.side, wert:z, zielzeit:z, eventPlatz:t.platz, ligaPunkte:t.ligaPunkte==null?0:t.ligaPunkte}; }),
-      boxscore:r.laeufer.map(u=>({name:u.n, side:u.side, wert:aufPod(u.punkte)}))};
+      boxscore:r.laeufer.map(u=>({name:u.n, side:u.side, wert:aufPod(u.punkte)})),
+      ...(r.verletzungen?{verletzungen:r.verletzungen}:{}), ...(r.begegnungen?{begegnungen:r.begegnungen}:{})};
   }
 
   // ---- ENTWICKLER-HAKEN (s. Kopfkommentar) ----------------------------------------------------------------------------
@@ -110592,8 +110653,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(g.sogLetzt&&g.st==="lauf"){ const k8=f.blick.k, wi=k8*Math.PI/4, bx=-Math.cos(wi), by=-Math.sin(wi); c.strokeStyle="rgba(235,245,255,.45)"; c.lineWidth=2*Zm; c.lineCap="round"; c.beginPath(); for(let q=-1;q<=1;q++){ const ox=-by*q*5*Zm, oy=bx*q*5*Zm; c.moveTo(x+bx*14*Zm+ox,y-18*Zm+by*7*Zm+oy); c.lineTo(x+bx*34*Zm+ox,y-18*Zm+by*17*Zm+oy); } c.stroke(); }
       // Figur (vorhandene Bilder; ohne Bild ein Platzhalter in Teamfarbe)
       const z=(typeof pixelFigurBereit==="function")?pixelFigurBereit(u.n):null;
+      // Verletzung: die Figur knickt ein und liegt, bevor sie (mit halber Kraft bzw. humpelnd) weiterlaeuft
+      const vz=S.vm.get(u.id), vp=vz&&vz.halt&&S.t<vz.liegtBis+0.05?vmPoseAlter((S.t-vz.t0)<1.6?S.t-vz.t0:Math.max(1.6,(S.t-vz.t0)-(vz.halt-VM_POSE.ende))):null;
+      if(vp){ c.save(); c.translate(x,y); c.rotate((Math.cos(f.blick.k*Math.PI/4)>=0?1:-1)*vp.winkel); c.scale(1,vp.hoehe); c.translate(-x,-y); }
       if(z){ try{ zeichnePixelFigur(c,f.st,x,y-PIXEL_FUSS*ZG,ZG,z,f.blick.r4); }catch(e){} }
       else { c.fillStyle=meta.col; c.strokeStyle="#10131a"; c.lineWidth=1.5*Zm; c.beginPath(); c.ellipse(x,y-20*Zm,9*Zm,16*Zm,0,0,7); c.fill(); c.stroke(); c.beginPath(); c.arc(x,y-42*Zm,6*Zm,0,7); c.fill(); c.stroke(); }
+      if(vp)c.restore();
       // Stab: in der Hand des Traegers, nach dem Fall auf dem Boden
       if(traegt&&team.stab==="hand"&&g.st!=="ziel"){ const seite=Math.cos(f.blick.k*Math.PI/4)>=-0.2?1:-1; sgzStab(c,x+seite*11*Zm,y-30*Zm,-.6*seite,meta.col,Zm); }
       else if(team.stab==="faellt"&&team.traeger===u){ sgzStab(c,x+6*Zm,y-1*Zm,.25,meta.col,Zm); }
@@ -110922,6 +110987,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     while(a.feedPos<S.ereignisse.length){
       const e=S.ereignisse[a.feedPos++], tn=(i)=>(sgz.meta[i]&&sgz.meta[i].name)||("Team "+(i+1)), seite=e.team===a.eigen?0:1;
       if(e.art==="fuehrungswechsel"&&e.vorher!=null)feed(seite,tn(e.team)+" übernimmt die Spitze (Runde "+((e.runde||0)+1)+").",true,undefined,"fuehrungswechsel");
+      else if(e.art==="verletzung"){ momentVerletzt.add(e.laeufer); feed(seite,verletzungsSatz(e.laeufer,e.vonName,e.wie,e.diagnose,e.raus),true,undefined,"verletzt",undefined,e.laeufer); }
+      else if(e.art==="ruf")feed(seite,sozGrund("helfen",e.laeufer,e.zielName,e.w)+".",false,undefined,"zwischenstand");
       else if(e.art==="stab_faellt")feed(seite,e.laeufer+" lässt den Stab fallen ("+tn(e.team)+").",false);
       else if(e.art==="ziel"&&e.platz<=3)feed(seite,tn(e.team)+" erreicht das Ziel als "+e.platz+".",e.platz===1);
     }
@@ -111566,6 +111633,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           else if(e.art==="verhaken")tag("Verhakt! "+name(e.zielTeam)+" und "+name(e.team)+" verlieren Tempo",ids,2.4);
           else if(e.art==="foul")tag("Foul von "+name(e.team),ids,2.2);
           else tag("Zusammenprall",ids,1.6);
+          break; }
+        case "verletzung": {   // Verletzung als Moment: die Kamera faehrt hin, ein Schild nennt die Diagnose
+          const ids=e.von!=null?[e.id,e.von]:[e.id];
+          R.reakt.push({id:"vm:"+idx,zeit:e.t+0.05,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:10,etiketten:["foul","entscheidung"],
+            text:"Verletzt: "+e.laeufer+" ("+name(e.team)+")",grund:e.laeufer+" sich verletzt",ortName:"Verletzung"});
+          tag("VERLETZT · "+e.laeufer+" · "+e.diagnose,[e.id],3.6);
+          break; }
+        case "ruf": {          // Freund oder Rivale bei der Uebergabe: kurzer Ruf
+          tag((e.w>0?"„Hab ihn!“ ":"„Pass doch auf!“ ")+"("+sozGruppe(e.w)+")",[e.id,e.ziel],2.2);
           break; }
         case "fels_aufprall": {    // Gelaende-Rundkurs (84-06): gegen die Felsenwand gestossen, Aufprall und eventuell Sturz kosten Zeit
           const ids=e.von!=null?[e.id,e.von]:[e.id];

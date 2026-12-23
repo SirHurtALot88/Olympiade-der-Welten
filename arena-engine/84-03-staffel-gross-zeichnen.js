@@ -513,8 +513,12 @@
       if(g.sogLetzt&&g.st==="lauf"){ const k8=f.blick.k, wi=k8*Math.PI/4, bx=-Math.cos(wi), by=-Math.sin(wi); c.strokeStyle="rgba(235,245,255,.45)"; c.lineWidth=2*Zm; c.lineCap="round"; c.beginPath(); for(let q=-1;q<=1;q++){ const ox=-by*q*5*Zm, oy=bx*q*5*Zm; c.moveTo(x+bx*14*Zm+ox,y-18*Zm+by*7*Zm+oy); c.lineTo(x+bx*34*Zm+ox,y-18*Zm+by*17*Zm+oy); } c.stroke(); }
       // Figur (vorhandene Bilder; ohne Bild ein Platzhalter in Teamfarbe)
       const z=(typeof pixelFigurBereit==="function")?pixelFigurBereit(u.n):null;
+      // Verletzung: die Figur knickt ein und liegt, bevor sie (mit halber Kraft bzw. humpelnd) weiterlaeuft
+      const vz=S.vm.get(u.id), vp=vz&&vz.halt&&S.t<vz.liegtBis+0.05?vmPoseAlter((S.t-vz.t0)<1.6?S.t-vz.t0:Math.max(1.6,(S.t-vz.t0)-(vz.halt-VM_POSE.ende))):null;
+      if(vp){ c.save(); c.translate(x,y); c.rotate((Math.cos(f.blick.k*Math.PI/4)>=0?1:-1)*vp.winkel); c.scale(1,vp.hoehe); c.translate(-x,-y); }
       if(z){ try{ zeichnePixelFigur(c,f.st,x,y-PIXEL_FUSS*ZG,ZG,z,f.blick.r4); }catch(e){} }
       else { c.fillStyle=meta.col; c.strokeStyle="#10131a"; c.lineWidth=1.5*Zm; c.beginPath(); c.ellipse(x,y-20*Zm,9*Zm,16*Zm,0,0,7); c.fill(); c.stroke(); c.beginPath(); c.arc(x,y-42*Zm,6*Zm,0,7); c.fill(); c.stroke(); }
+      if(vp)c.restore();
       // Stab: in der Hand des Traegers, nach dem Fall auf dem Boden
       if(traegt&&team.stab==="hand"&&g.st!=="ziel"){ const seite=Math.cos(f.blick.k*Math.PI/4)>=-0.2?1:-1; sgzStab(c,x+seite*11*Zm,y-30*Zm,-.6*seite,meta.col,Zm); }
       else if(team.stab==="faellt"&&team.traeger===u){ sgzStab(c,x+6*Zm,y-1*Zm,.25,meta.col,Zm); }
@@ -843,6 +847,8 @@
     while(a.feedPos<S.ereignisse.length){
       const e=S.ereignisse[a.feedPos++], tn=(i)=>(sgz.meta[i]&&sgz.meta[i].name)||("Team "+(i+1)), seite=e.team===a.eigen?0:1;
       if(e.art==="fuehrungswechsel"&&e.vorher!=null)feed(seite,tn(e.team)+" übernimmt die Spitze (Runde "+((e.runde||0)+1)+").",true,undefined,"fuehrungswechsel");
+      else if(e.art==="verletzung"){ momentVerletzt.add(e.laeufer); feed(seite,verletzungsSatz(e.laeufer,e.vonName,e.wie,e.diagnose,e.raus),true,undefined,"verletzt",undefined,e.laeufer); }
+      else if(e.art==="ruf")feed(seite,sozGrund("helfen",e.laeufer,e.zielName,e.w)+".",false,undefined,"zwischenstand");
       else if(e.art==="stab_faellt")feed(seite,e.laeufer+" lässt den Stab fallen ("+tn(e.team)+").",false);
       else if(e.art==="ziel"&&e.platz<=3)feed(seite,tn(e.team)+" erreicht das Ziel als "+e.platz+".",e.platz===1);
     }

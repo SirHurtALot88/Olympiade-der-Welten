@@ -199,6 +199,15 @@
           else if(e.art==="foul")tag("Foul von "+name(e.team),ids,2.2);
           else tag("Zusammenprall",ids,1.6);
           break; }
+        case "verletzung": {   // Verletzung als Moment: die Kamera faehrt hin, ein Schild nennt die Diagnose
+          const ids=e.von!=null?[e.id,e.von]:[e.id];
+          R.reakt.push({id:"vm:"+idx,zeit:e.t+0.05,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:10,etiketten:["foul","entscheidung"],
+            text:"Verletzt: "+e.laeufer+" ("+name(e.team)+")",grund:e.laeufer+" sich verletzt",ortName:"Verletzung"});
+          tag("VERLETZT · "+e.laeufer+" · "+e.diagnose,[e.id],3.6);
+          break; }
+        case "ruf": {          // Freund oder Rivale bei der Uebergabe: kurzer Ruf
+          tag((e.w>0?"„Hab ihn!“ ":"„Pass doch auf!“ ")+"("+sozGruppe(e.w)+")",[e.id,e.ziel],2.2);
+          break; }
         case "fels_aufprall": {    // Gelaende-Rundkurs (84-06): gegen die Felsenwand gestossen, Aufprall und eventuell Sturz kosten Zeit
           const ids=e.von!=null?[e.id,e.von]:[e.id];
           R.reakt.push({id:"fa:"+idx,zeit:e.t+SGR.meldeVerzugS,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:e.sturz?9:8,etiketten:["foul"],
