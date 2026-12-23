@@ -9,6 +9,7 @@
  * erfindet keine Werte: Rang, Punkte, Bilanz, Verhältnis, Geld, Kader und Ergebnisse kommen aus den Props, die der Host ohnehin baut.
  * Die Lage je Liga rechnet `lib/season/saisonstand-liga-modell.ts` EINMAL je Datenstand, nicht beim Sortieren oder Klicken.
  */
+import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { PassendText } from "@/components/foundation/PassendText";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -53,7 +54,7 @@ import { Rennen, Spieltag, TeamTafel } from "@/app/foundation/season-v2/saisonst
 import type { SaisonKontext, SpieltagsPlan, Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { aufAbGrenzen, playoffPaarungenAusErgebnis, playoffPaarungenNachTabelle, playoffSatz } from "@/lib/season/auf-abstieg";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
-import { siegPunkteFuer, siegRegelKurz } from "@/lib/resolve/drei-punkte";
+import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
 import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
@@ -229,7 +230,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       const eintrag = nachId.get(matchdayId);
       const disziplinen = [eintrag?.discipline1, eintrag?.discipline2]
         .filter((s): s is NonNullable<typeof s> => Boolean(s?.disciplineId))
-        .map((s) => ({ ...disziplin(s.disciplineId), slots: s.playerCount ?? null, punkte: siegPunkteFuer(weltQuelle, matchdayId, s.playerCount) }));
+        .map((s) => ({ ...disziplin(s.disciplineId), slots: s.playerCount ?? null, punkte: gebuchteSiegPunkte(weltQuelle, matchdayId, s.disciplineId, s.playerCount) }));
       m.set(i + 1, { nr: i + 1, matchdayId, disziplinen, maxPunkte: maxJeSpieltag[i] ?? 0 });
     });
     return m;
