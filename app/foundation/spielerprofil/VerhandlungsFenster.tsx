@@ -3,11 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
-import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { AngebotMachen, VORSTAND_SCHEITERT_TEXT } from "./AngebotMachen";
 import { geld } from "./bausteine";
 import type { AngebotWeg } from "./TabVertrag";
@@ -97,31 +96,5 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
       </div>
     </div>,
     document.body,
-  );
-}
-
-/**
- * Der Einstieg im Vertrag-Tab: ersetzt den kleinen Angebotskasten. Gleiche Bedingung wie `AngebotMachen` (Stempel `angebotVorgang`, fremder Spieler,
- * steuerbares Team); das Fenster selbst öffnet erst auf Knopfdruck.
- */
-export function VerhandlungsStart({ data, gameState, modell, weg }: { data: PlayerDetailDrawerData; gameState: GameState; modell: SpielerprofilModell; weg: AngebotWeg }) {
-  const [offen, setOffen] = useState(false);
-  const matchdayId = gameState.matchdayState?.matchdayId ?? null;
-  const aktiv = angebotVorgangFuer(gameState, matchdayId) === "neu";
-  const laufend = useMemo(
-    () => (weg.meinTeamId ? angeboteVonKaeufer(gameState, weg.meinTeamId).find((angebot) => angebot.playerId === data.playerId && angebotLebt(angebot)) ?? null : null),
-    [gameState, weg.meinTeamId, data.playerId],
-  );
-  if (!aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId) return null;
-  return (
-    <div className="spr-vor vf-start" data-testid="spielerprofil-verhandlung-start">
-      <button type="button" className="spr-kn is-gold" onClick={() => setOffen(true)} data-testid="spielerprofil-verhandlung-oeffnen">
-        Verhandeln
-      </button>
-      <span>
-        {istUnverkaeuflich(gameState, data.playerId) ? UNVERKAEUFLICH_TEXT : laufend ? `Dein Gebot: ${gebotText(laufend, ohneC)}, ${ANGEBOT_STATUS_TEXT[laufend.status]}.` : `Ein Angebot an ${data.teamName ?? "das Team"}: Ablöse, Zahlweise und Paket in einem Fenster.`}
-      </span>
-      {offen ? <VerhandlungsFenster data={data} gameState={gameState} modell={modell} weg={weg} onZu={() => setOffen(false)} /> : null}
-    </div>
   );
 }
