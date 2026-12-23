@@ -49,7 +49,7 @@ import { createSchnellstartSave } from "@/lib/game/new-game-setup-service";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
-import { schreibsperreGrund } from "@/lib/persistence/schreibsperre";
+import { SCHREIBSPERRE_CODE, schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { foundationBrowserGameStateJson } from "@/lib/persistence/foundation-browser-state-cache";
@@ -505,7 +505,7 @@ export async function PUT(request: Request) {
   // Direkt vor dem Speichern und ohne `await` dazwischen, damit die Sperre nicht zwischen Pruefung und Schreiben fallen kann.
   const sperrgrund = schreibsperreGrund(body.saveId);
   if (sperrgrund) {
-    return NextResponse.json({ error: "save_locked", message: sperrgrund }, { status: 409 });
+    return NextResponse.json({ error: sperrgrund, code: SCHREIBSPERRE_CODE, message: sperrgrund }, { status: 409 });
   }
   const save = persistence.saveSingleplayerState(body.saveId, preparedGameState);
 

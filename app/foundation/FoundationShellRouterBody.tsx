@@ -870,6 +870,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const budgetWartetAuf = budgetOffeneTeams.filter((id) => id !== activeManagerTeamId).map((id) => gameState.teams.find((t: { teamId: string; name?: string }) => t.teamId === id)?.name ?? id);
   const budgetTorOffen = gameState.season.id === "season-1" && toepfeAbSaison1(gameState) && budgetTorQuittiert !== (activeManagerTeamId ?? "") && (gameState.seasonState.ligaDraft?.verlauf?.length ?? 0) === 0;
   const [draftTakt, setDraftTakt] = useState<DraftTaktZustand | null>(null);
+  /** Laufender Schritt des Saisonstarts (`SaisonstartFortschritt`), sonst `null`. */
+  const [saisonstartSchritt, setSaisonstartSchritt] = useState<string | null>(null);
   // START-ZIELE (22.12.): Vorstand, Sponsor und Scouting vor dem Draft (`docs/regeln/start-ziele.md`).
   const startStand = startSchritteStand(gameState, activeManagerTeamId);
   // Vorstand und Sponsor erledigt: kein zweites Mal durchs Gespraech, „Zum Draft“ fuehrt direkt ans Brett.
@@ -1201,6 +1203,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         anstoss={aiPreseasonBusy}
         onFertig={reloadAfterMarketRosterApply}
         onErneut={runAiPreseasonBackground}
+        onSchritt={setSaisonstartSchritt}
       />
       {ligaDraftTor.hinweis ? (
         // 19.11.: statt „Liga wird erstellt …“ der Draft-Hinweis — überall sichtbar, mit Rückweg und der Startwahl.
@@ -1351,6 +1354,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             arenaAnsicht: activeView === "matchdayArena",
             arenaMeldetTakt: arenaTakt != null,
           });
+          // Die KI-Klubs der neuen Saison sind noch am Zug: „Weiter" (Knopf und Leertaste) wartet und nennt den Schritt.
+          if (saisonstartSchritt) {
+            return { label: saisonstartSchritt, title: "Die KI-Klubs stellen ihre Kader auf", statusClass: "is-blocked", onClick: () => {}, busy: true, gesperrt: true };
+          }
           if (anderesTeamWeiter && anderesStartTeam) {
             // Der Knopf schreibt selbst „Weiter“ davor.
             return { ...anderesTeamWeiter, label: `${anderesStartTeam.kuerzel} ${SCHRITT_NAME[anderesStartTeam.fehlt[0]!]}`, title: eigeneOffenText(startOffenStand), statusClass: "is-ready" };

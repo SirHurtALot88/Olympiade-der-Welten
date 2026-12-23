@@ -2052,6 +2052,14 @@ export function useFoundationShellRouterBodyScope({
     );
 
     if (!response.ok) {
+      // Gesperrt, weil die KI-Klubs noch rechnen (Saisonstart): kurzer Hinweis, nach dem Lauf kommt der Schritt wieder.
+      const sperre = response.status === 409 ? ((await response.json().catch(() => null)) as { code?: string; message?: string } | null) : null;
+      if (sperre?.code === "save_locked" && sperre.message) {
+        const meldung = sperre.message;
+        setPersistenceError(meldung);
+        window.setTimeout(() => setPersistenceError((aktuell) => (aktuell === meldung ? null : aktuell)), 8000);
+        return;
+      }
       throw new Error("Flow-Schritt konnte nicht gespeichert werden.");
     }
 
