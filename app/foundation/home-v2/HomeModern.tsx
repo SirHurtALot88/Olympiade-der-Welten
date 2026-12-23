@@ -14,7 +14,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
-import { PassendText } from "@/components/foundation/PassendText";
+import { passeAn, PassendText } from "@/components/foundation/PassendText";
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
@@ -288,7 +288,7 @@ function Kacheln({ p, sd, neu, zuTun }: { p: HomeV2ClientProps; sd: Daten; neu: 
             "–"
           ) : (
             tage.map((t) => (
-              <i key={t.nummer} className={`hm-fp${t.punkte === 0 ? " hm-schlecht" : t.moeglich > 0 && t.punkte / t.moeglich >= 0.5 ? " hm-gut" : ""}`}>
+              <i key={t.nummer} className={`hm-fp${t.punkte === 0 ? " hm-schlecht" : t.punkte >= 3 ? " hm-gut" : ""}`}>
                 {formatPunkte(t.punkte)}
               </i>
             ))
@@ -441,7 +441,48 @@ function Saisonbilanz({ p, sd }: { p: HomeV2ClientProps; sd: Daten }) {
   );
 }
 
+/** Beide Vereinsnamen gleich groß: jeden einpassen, dann beide auf die kleinere Größe setzen. */
+function useGleichGrosseNamen(wurzel: { current: HTMLElement | null }) {
+  useLayoutEffect(() => {
+    const el = wurzel.current;
+    if (!el) return;
+    let rahmen = 0;
+    const gleiche = () => {
+      const namen = [...el.querySelectorAll<HTMLElement>("[data-hm-name]")];
+      // Erst einzeilig; passt ein Name auch verkleinert nicht, brechen beide auf zwei Zeilen um (statt winzig zu werden).
+      const einpassen = (umbruch: string) =>
+        namen.forEach((name) => {
+          name.style.whiteSpace = umbruch;
+          passeAn(name, 0.8);
+        });
+      einpassen("");
+      // Gemessen am Namen selbst: die Kursiv-Zugabe des Namens-Links zählt nicht als Abschneiden.
+      const gekappt = (name: HTMLElement) => {
+        const inhalt = name.querySelector<HTMLElement>(".bc-name") ?? name;
+        return inhalt.scrollWidth > inhalt.clientWidth;
+      };
+      if (namen.some(gekappt)) einpassen("normal");
+      const klein = Math.min(...namen.map((name) => parseFloat(getComputedStyle(name).fontSize)));
+      if (Number.isFinite(klein)) namen.forEach((name) => (name.style.fontSize = `${klein.toFixed(2)}px`));
+    };
+    const neu = () => {
+      cancelAnimationFrame(rahmen);
+      rahmen = requestAnimationFrame(gleiche);
+    };
+    gleiche();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(neu) : null;
+    ro?.observe(el);
+    void document.fonts?.ready.then(neu);
+    return () => {
+      cancelAnimationFrame(rahmen);
+      ro?.disconnect();
+    };
+  });
+}
+
 function NaechstesSpiel({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: StartseiteNeu | null }) {
+  const paarung = useRef<HTMLDivElement>(null);
+  useGleichGrosseNamen(paarung);
   if (sd.saisonEnde && sd.bilanzEnde) return <Saisonbilanz p={p} sd={sd} />;
   const n = sd.naechster;
   const g = n?.gegner ?? null;
@@ -458,11 +499,11 @@ function NaechstesSpiel({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: 
       rechts={n && n.karten.length ? <Chip>{n.karten.length} Disziplinen</Chip> : null}
     >
       {g ? (
-        <div className="hm-match">
+        <div className="hm-match" ref={paarung}>
           <div className="hm-ms">
             <Wappen url={p.teamLogoUrl} initials={p.teamLogoInitials} className="hm-gross-wp" />
             <div>
-              <h3><PassendText as="span" mindest={0.7}><TeamName p={p} teamId={e?.teamId}>{p.teamName}</TeamName></PassendText></h3>
+              <h3><span data-hm-name title={p.teamName}><TeamName p={p} teamId={e?.teamId}>{p.teamName}</TeamName></span></h3>
               <span>{stand(e?.rang, e?.punkte)}</span>
               {e?.bilanz ? <small>{sunText(e.bilanz)}</small> : null}
             </div>
@@ -471,7 +512,7 @@ function NaechstesSpiel({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: 
           <div className="hm-ms hm-re">
             <Wappen url={g.logoUrl} initials={g.logoInitials} className="hm-gross-wp" />
             <div>
-              <h3><PassendText as="span" mindest={0.7}><TeamName p={p} teamId={g.teamId}>{g.name}</TeamName></PassendText></h3>
+              <h3><span data-hm-name title={g.name}><TeamName p={p} teamId={g.teamId}>{g.name}</TeamName></span></h3>
               <span>{stand(g.rang, g.punkte)}</span>
               {g.bilanz ? <small>{sunText(g.bilanz)}</small> : null}
             </div>
@@ -545,7 +586,8 @@ function Verletzte({ p, neu }: { p: HomeV2ClientProps; neu: StartseiteNeu | null
       {kader === 0 ? null : belastet.length === 0 ? (
         <p className="hm-leer">Noch keiner ist belastet.</p>
       ) : (
-        belastet.map((b) => (
+        <div className="hm-bliste">
+        {belastet.map((b) => (
           <HoverKarte<HTMLDivElement>
             key={b.spieler.playerId}
             seitlich="rechts"
@@ -560,7 +602,8 @@ function Verletzte({ p, neu }: { p: HomeV2ClientProps; neu: StartseiteNeu | null
               </div>
             )}
           </HoverKarte>
-        ))
+        ))}
+        </div>
       )}
     </Tafel>
   );
@@ -847,7 +890,7 @@ function Sponsor({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startse
           </div>
           <div className="hm-vier">
             {sp.boxen.slice(0, 4).map((b) => (
-              <div key={b.titel} className={`hm-box${b.erreicht ? " hm-an" : ""}`}>
+              <div key={b.titel} className={`hm-box${b.naechste ? " hm-an" : b.erreicht ? " hm-da" : ""}`}>
                 <span className="hm-ul">{b.titel}</span>
                 <b>{b.wert}</b>
                 <span>{b.unter}</span>
@@ -868,14 +911,25 @@ function vorstandRang(p: HomeV2ClientProps): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** Zonen wie im Saisonstand: Farbstreifen am Rang, gestrichelte Linie dort, wo die Zone wechselt. */
+function zonenKlasse(zone: LigaZeile["zone"], rang: number | null, teams: number): string | null {
+  if (zone === "titel") return "meister";
+  if (zone === "aufstieg") return "auf";
+  if (zone === "abstieg") return "ab";
+  if (zone === "playoff") return rang != null && rang <= teams / 2 ? "relauf" : "rel";
+  return null;
+}
+
+const ZONEN_WORT: Record<string, string> = { auf: "steigt auf", ab: "steigt ab", rel: "Relegation", relauf: "Aufstiegsspiele" };
+
 function Tabelle({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: StartseiteNeu | null }) {
   const vr = vorstandRang(p);
   const sr = neu?.sponsor?.sollRang ?? null;
   const zeilen = waehleTabellenZeilen<LigaZeile>(sd.zeilen, { vorstandRang: vr, sollRang: sr });
   const notiz = (z: LigaZeile): string => {
     const teile: string[] = [];
-    if (z.zone === "playoff") teile.push("Relegation");
-    if (z.zone === "abstieg") teile.push("steigt ab");
+    const zone = zonenKlasse(z.zone, z.rang, sd.zeilen.length);
+    if (zone && ZONEN_WORT[zone]) teile.push(ZONEN_WORT[zone]);
     if (z.istGegner) teile.push("nächster Gegner");
     if (teile.length) return teile.join(" · ");
     if (z.rang === 1 && !z.istEigen) return "Tabellenführer";
@@ -900,26 +954,31 @@ function Tabelle({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startse
           <span data-bc-tip="Disziplin-Duelle: Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen.">3P-2P-U-N</span>
           <span>Pkt.</span>
         </div>
-        {zeilen.map(({ zeile: z, luecke }) => (
+        {zeilen.map(({ zeile: z, luecke }, i) => {
+          const zone = zonenKlasse(z.zone, z.rang, sd.zeilen.length);
+          const davor = i > 0 ? zonenKlasse(zeilen[i - 1]!.zeile.zone, zeilen[i - 1]!.zeile.rang, sd.zeilen.length) : null;
+          const trennt = i > 0 && zone !== davor && (zone != null || davor !== "meister") ? ` hm-trenn hm-z-${zone ?? davor}` : "";
+          return (
           <div key={z.teamId} className="hm-tzw">
             {luecke ? <div className="hm-tluecke" /> : null}
             <div
-              className={`hm-tz${z.istEigen ? " hm-ich" : ""}${z.zone === "playoff" ? " hm-releg" : ""}${z.zone === "abstieg" ? " hm-abst" : ""}`}
+              className={`hm-tz${z.istEigen ? " hm-ich" : ""}${trennt}`}
               data-rang={z.rang ?? undefined}
               onClick={p.onOpenSeason}
               data-bc-tip={z.verhaeltnis != null ? `Verhältnis ${vz(z.verhaeltnis)}` : undefined}
             >
-              <span>{z.rang != null ? `${z.rang}.` : "–"}</span>
+              <span className={zone ? `hm-tr hm-z-${zone}` : "hm-tr"}>{z.rang != null ? `${z.rang}.` : "–"}</span>
               <span className="hm-tn">
                 <Wappen url={z.logoUrl} initials={z.logoInitials} className="hm-wp" />
                 <TeamName p={p} teamId={z.teamId} span>{z.name}</TeamName>
               </span>
-              <span className="hm-note">{notiz(z)}</span>
+              <span className={zone && ZONEN_WORT[zone] ? `hm-note hm-z-${zone}` : "hm-note"}>{notiz(z)}</span>
               <span>{z.bilanz ? sunText(z.bilanz) : "0-0-0-0"}</span>
               <b>{formatPunkte(z.punkte)}</b>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </Tafel>
   );

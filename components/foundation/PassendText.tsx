@@ -22,7 +22,8 @@ export type PassendTextProps = {
 
 const SCHRITT = 0.04;
 
-function passeAn(el: HTMLElement, mindest: number): void {
+/** Auch für Stellen, die mehrere Namen gemeinsam verkleinern (beide gleich groß). */
+export function passeAn(el: HTMLElement, mindest: number): void {
   el.style.fontSize = "";
   // scrollWidth/clientWidth sind ganze Zahlen und übersehen Unterschiede unter einem Pixel; „…“ erscheint aber schon dort.
   // Darum zusätzlich die echte Textbreite (Range) gegen die Innenbreite des Elements.

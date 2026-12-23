@@ -45,7 +45,8 @@ export type StartKasse = {
   zerlegung: Array<{ label: string; betrag: number }>;
 };
 
-export type StartSponsorBox = { titel: string; wert: string; unter: string; erreicht: boolean };
+/** `naechste`: die erste noch nicht erreichte Stufe, im Entwurf golden umrandet. */
+export type StartSponsorBox = { titel: string; wert: string; unter: string; erreicht: boolean; naechste?: boolean };
 
 export type StartSponsor = {
   marke: string;
@@ -193,6 +194,8 @@ function baueSponsor(gameState: GameState, teamId: string, rang: number | null):
         erreicht: fehlt != null && fehlt <= 0,
       });
     }
+    const offen = boxen.slice(1).find((b) => !b.erreicht);
+    if (offen) offen.naechste = true;
     if (v.marken.length === 0) {
       boxen.push({ titel: "Erwartet", wert: `${de1(v.erwartung)} C`, unter: `bei Platz ${v.erwartungsrang}`, erreicht: false });
       boxen.push({ titel: "Höchstens", wert: `${de1(v.maximum)} C`, unter: "im besten Fall", erreicht: false });
@@ -287,7 +290,6 @@ export function baueStartseiteNeu(eingabe: { gameState: GameState; teamId: strin
   const belastet: StartBelastet[] = kader
     .filter((p) => !verletzt.has(p.id) && Number.isFinite(p.fatigue) && Math.round(p.fatigue ?? 0) > 0)
     .sort((a, b) => (b.fatigue ?? 0) - (a.fatigue ?? 0) || a.name.localeCompare(b.name, "de"))
-    .slice(0, 4)
     .map((p) => ({ spieler: spielerAus(p), wert: Math.round(p.fatigue ?? 0) }));
 
   const formKader: StartseiteNeu["formKader"] = [2, 1, 0, -1, -2].map((stufe) => ({
@@ -343,8 +345,11 @@ export function waehleTabellenZeilen<Z extends { teamId: string; rang: number | 
   const nachRang = (r: number | null) => (r == null ? -1 : zeilen.findIndex((z) => z.rang === r));
   nimm(nachRang(opts.vorstandRang));
   nimm(nachRang(opts.sollRang));
-  nimm(zeilen.findIndex((z) => z.zone === "playoff" && (z.rang ?? 0) > n / 2));
+  nimm(zeilen.findIndex((z) => z.zone === "playoff"));
   nimm(zeilen.findIndex((z) => z.zone === "abstieg"));
+  // Liga 2: die erste Zeile unter den Aufstiegsrängen, damit die Linie dort stehen kann.
+  const letzterAuf = zeilen.reduce((bis, z, i) => (z.zone === "aufstieg" || (z.zone === "playoff" && i < n / 2) ? i : bis), -1);
+  if (letzterAuf >= 0) nimm(letzterAuf + 1);
   nimm(ich - 1);
   nimm(ich + 1);
   nimm(ich + 2);

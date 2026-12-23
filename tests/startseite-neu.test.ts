@@ -21,6 +21,13 @@ describe("waehleTabellenZeilen", () => {
     expect(aus.find((a) => a.zeile.rang === 8)!.luecke).toBe(true);
   });
 
+  it("Liga 2: die erste Zeile unter den Aufstiegsrängen ist dabei, damit die Linie dort stehen kann", () => {
+    const liga2 = zeilen.map((z) => ({ ...z, zone: z.rang! <= 2 ? "aufstieg" : z.rang! <= 4 ? "playoff" : null }));
+    const raenge = waehleTabellenZeilen(liga2, { vorstandRang: null, sollRang: null }).map((a) => a.zeile.rang);
+    expect(raenge).toContain(3);
+    expect(raenge).toContain(5);
+  });
+
   it("kommt auch ohne Wertung und bei kleinem Feld zurecht", () => {
     const klein = zeilen.slice(0, 3).map((z) => ({ ...z, rang: null }));
     expect(waehleTabellenZeilen(klein, { vorstandRang: 8, sollRang: null })).toHaveLength(3);
