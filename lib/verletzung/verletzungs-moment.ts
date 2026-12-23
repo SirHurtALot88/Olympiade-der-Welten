@@ -77,3 +77,25 @@ export function planFuerSpieler(
   }
   return plan;
 }
+
+/** Was im Spiel passiert ist (Nachlese aus dem Motor, Namen schon zu IDs aufgelöst): wer, durch wen, bei welchem Moment. */
+export type ArenaVorfall = {
+  playerId: string;
+  verursacherId: string | null;
+  /** ausschaltung|treffer|falle|sturz|unfall|rausschub|angeschlagen (Motor). */
+  art: string;
+};
+
+/** Motor-Protokoll (`r.verletzungen`: {n, von, art}) zu IDs. Ein nicht eindeutiger Name fällt weg (nie raten). */
+export function arenaVorfaelleAusProtokoll(roh: unknown, idVonName: (name: string) => string | null): ArenaVorfall[] {
+  if (!Array.isArray(roh)) return [];
+  const aus: ArenaVorfall[] = [];
+  for (const zeile of roh as Array<{ n?: unknown; von?: unknown; art?: unknown }>) {
+    if (!zeile || typeof zeile.n !== "string" || typeof zeile.art !== "string") continue;
+    const playerId = idVonName(zeile.n);
+    if (!playerId) continue;
+    const verursacherId = typeof zeile.von === "string" ? idVonName(zeile.von) : null;
+    aus.push({ playerId, verursacherId: verursacherId === playerId ? null : verursacherId, art: zeile.art });
+  }
+  return aus;
+}

@@ -1271,6 +1271,8 @@ export class LegacyMatchdayResultApplyService {
           timestamp: now,
           precomputedInjuryRolls: injuryRollMap,
           isMatchdayReplay,
+          // VERLETZUNG ALS MOMENT (23.12.): Verursacher und Art aus der gebuchten Arena-Rechnung.
+          arenaVorfaelle: prepared.preview.disciplinePreviews,
           // Die Ermuedung folgt der Wertung: Nach D1 traegt nur, wer in D1 gelaufen ist.
           // Vorher stand nach dem halben Spieltag bereits die Last des ganzen im Kader.
           commitThroughSide,

@@ -57,7 +57,7 @@ import { halbiertAmSpieltag, spieltageText } from "@/lib/verletzung/verletzungs-
 import { ausdauerDiagnose, ausdauerMoment, wuerfleEinsatzVerletzung, type EinsatzWurfErgebnis } from "@/lib/verletzung/verletzungs-wurf";
 import { verletzungsMomentAktivFuer } from "@/lib/resolve/verletzungs-moment";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
-import { MOMENT_DISZIPLINEN, planFuerSpieler, planeVerletzungsMoment, type ArenaVerletzungsPlan, type VerletzungsMomentWurf } from "@/lib/verletzung/verletzungs-moment";
+import { MOMENT_DISZIPLINEN, planFuerSpieler, planeVerletzungsMoment, type ArenaVerletzungsPlan, type ArenaVorfall, type VerletzungsMomentWurf } from "@/lib/verletzung/verletzungs-moment";
 import { NACH_DEM_MOMENT } from "@/lib/verletzung/verletzungs-tabelle";
 import { verletzungsKatalogFuer } from "@/lib/resolve/verletzungs-katalog";
 import { istPlayoffSpieltagId, playoffSicht } from "@/lib/season/playoff-spielstand";
@@ -1985,6 +1985,8 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
    * beide Seiten an. Ohne Angabe: ganzer Spieltag wie bisher.
    */
   commitThroughSide?: "d1" | "d2";
+  /** VERLETZUNG ALS MOMENT (23.12.): was die Arena dazu erlebt hat (Disziplin-Zeilen der Vorschau); ergaenzt Verursacher und Art am Ereignis. */
+  arenaVorfaelle?: ReadonlyArray<{ disciplineId: string; verletzungen?: readonly ArenaVorfall[] | null }> | null;
 }): {
   gameState: GameState;
   injuryEvents: InjuryEventRecord[];
@@ -2231,6 +2233,12 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
               moment: ausdauerMoment({ saveId: input.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId, playerId: use.playerId }),
             }
         : {};
+    // VERLETZUNG ALS MOMENT: Verursacher und Art des Moments aus der Arena-Rechnung derselben Disziplin.
+    const erlebt =
+      moment && folgenFelder.disziplinId
+        ? input.arenaVorfaelle?.find((z) => z.disciplineId === folgenFelder.disziplinId)?.verletzungen?.find((v) => v.playerId === use.playerId)
+        : null;
+    const verursacher = erlebt?.verursacherId ? gameState.players.find((p) => p.id === erlebt.verursacherId) : null;
     const event: InjuryEventRecord = slimInjuryEvent({
       eventId: buildInjuryEventId({
         saveId: input.saveId,
@@ -2255,6 +2263,8 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
       source: roll.source,
       timestamp: input.timestamp,
       ...folgenFelder,
+      ...(erlebt ? { vorfallArt: erlebt.art } : {}),
+      ...(verursacher ? { verursacherId: verursacher.id, verursacherName: verursacher.name } : {}),
     });
     newEvents.push(event);
     if (verletzt) {
