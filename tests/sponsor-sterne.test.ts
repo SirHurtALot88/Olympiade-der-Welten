@@ -26,6 +26,7 @@ import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
 import {
   SPONSOR_STERNE,
   angebotsSterne,
+  losSterne,
   artenFuer,
   kiLaufzeitSterne,
   kiVertragsartSterne,
@@ -40,6 +41,7 @@ import {
   zielBonus,
   zielErfuellung,
 } from "@/lib/sponsors/sponsor-sterne-modell";
+import { sponsorLosSaat } from "@/lib/resolve/sponsor-los";
 import { farbenMitHausfarbe, kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
 import { berechneTopf, type TopfEingabe } from "@/lib/sponsors/sponsor-topf-modell";
 import { sterneVariabel, topfGrundJahr, topfSaisonendeZeilen, topfStandFuer } from "@/lib/sponsors/sponsor-topf-buchung";
@@ -257,13 +259,32 @@ describe("Sterne: Angebote, KI und gezeigt = gebucht", () => {
   const gs = sterneSpiel();
   const ids = gs.teams.map((t) => t.teamId);
 
-  it("jedes Team hat drei Angebote (sicher, eigen, oben) mit passender Sternzahl und einen Sterne-Vertrag; keine Marke zweimal je Team", () => {
+  it("ohne Auslosung (Stempel `sponsorLos` alt): sicher / eigene Stufe / oben wie bisher", () => {
+    process.env.OLY_SPONSOR_LOS = "alt";
+    const alt = sterneSpiel();
+    delete process.env.OLY_SPONSOR_LOS;
+    const ruf = gueltigerSponsorStempel(alt)!.ruf!;
+    for (const id of ids) {
+      const s = angebotsSterne(ruf[id]!.stufe);
+      const o = getTeamSponsorOffers(alt, id);
+      expect(o.map((x) => x.sponsorSterne!.sterne)).toEqual([s.sicher, s.eigen, s.oben]);
+      expect(o.some((x) => x.sponsorSterne!.los)).toBe(false);
+    }
+  });
+
+  it("jedes Team hat drei ausgeloste Angebote (nach Sternen sortiert), Vertragsarten je Stern und einen Sterne-Vertrag; keine Marke zweimal je Team", () => {
     const ruf = gueltigerSponsorStempel(gs)!.ruf!;
     for (const id of ids) {
       const o = getTeamSponsorOffers(gs, id);
       expect(o.map((x) => x.sponsorSterne?.stufe)).toEqual(["sicher", "eigen", "oben"]);
-      const s = angebotsSterne(ruf[id]!.stufe);
-      expect(o.map((x) => x.sponsorSterne!.sterne)).toEqual([s.sicher, s.eigen, s.oben]);
+      expect(o.map((x) => x.sponsorSterne!.sterne)).toEqual(losSterne(sponsorLosSaat(gs), gs.season.id, id, ruf[id]!.stufe));
+      for (const x of o) {
+        const p = x.sponsorSterne!;
+        expect(p.los).toBe(true);
+        expect(p.arten).toEqual(artenFuer(p.sterne, p.blick));
+        if (p.sterne === 1) expect(p.arten).toEqual(["fest"]);
+        if (p.sterne >= 4) expect(p.arten).not.toContain("fest");
+      }
       expect(new Set(o.map((x) => x.sponsorParentBrandId)).size).toBe(3);
       const c = getTeamSponsorContract(gs, id)!;
       expect(c.sponsorTopf?.sterne).toBeTruthy();
