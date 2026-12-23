@@ -506,4 +506,5 @@
   .drf .db .mz { column-gap: calc(.28 * var(--u)); }
   .drf #l-next .pk h2 { flex: none; }
   .drf.drf .wirk.wirk-neu div b { font-size: calc(.82 * var(--u)); }
+  .drf.drf .kost strong { font-size: calc(1.3 * var(--u)); white-space: nowrap; }
 }

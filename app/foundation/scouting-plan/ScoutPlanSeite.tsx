@@ -96,6 +96,8 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
             signal: abbruch.signal,
           });
           const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; ansicht?: ScoutPlanAnsicht; error?: string };
+          // 23.12.: eine abgelöste Anfrage (mehrere Sterne nacheinander) darf keine Fehlerzeile setzen.
+          if (abbruch.signal.aborted) return;
           if (!antwort.ok || !daten.success || !daten.ansicht) {
             setFehler(daten.error ?? "Die Ansicht konnte nicht geladen werden.");
             return;
