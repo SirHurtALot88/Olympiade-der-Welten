@@ -6,6 +6,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolveGmPressureBehavior } from "@/lib/foundation/gm-pressure-behavior";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { resolveTransferDoctrine } from "@/lib/ai/ai-transfer-doctrine-layer";
+import { verkaufsGruendeFuerAnzeige } from "@/lib/ai/verkaufs-leistung";
 import { computeSellBoardReaction, type SellBoardReaction } from "@/lib/market/transfermarkt-sell-board-reaction";
 import type { SellPricingPolicyBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
 
@@ -66,6 +67,12 @@ export function buildTransfermarktSellCoachingView(input: {
     maxSlots: 1,
   });
 
+  // Nur die Saetze (auch im laufenden Spiel): der Vorstand reagiert oben weiter auf den unveraenderten Kandidaten.
+  const gruende = verkaufsGruendeFuerAnzeige(input.gameState, candidate.playerId, {
+    dafuer: candidate.reasonsToSell,
+    dagegen: candidate.reasonsToKeep,
+  });
+
   return {
     doctrinePersona: doctrine.persona,
     doctrineHint: doctrine.personaHint,
@@ -74,8 +81,8 @@ export function buildTransfermarktSellCoachingView(input: {
     sellPriority: candidate.sellPriority ?? null,
     sellIntentScore: candidate.sellIntentScore ?? null,
     keepIntentScore: candidate.keepIntentScore ?? null,
-    reasonsToSell: candidate.reasonsToSell,
-    reasonsToKeep: candidate.reasonsToKeep,
+    reasonsToSell: gruende.dafuer,
+    reasonsToKeep: gruende.dagegen,
     coachingWarnings: candidate.warnings,
     boardTrustPolicy: candidate.boardTrustPolicy ?? null,
     boardTrustSmiley: candidate.boardTrustSmiley ?? null,
