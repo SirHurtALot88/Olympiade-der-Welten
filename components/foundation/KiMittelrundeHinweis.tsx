@@ -67,7 +67,7 @@ export function KiMittelrundeHinweis({ saveId, gameState, onFertig }: { saveId: 
 
   if (!laeuft) return null;
   return (
-    <div className="foundation-action-feedback is-toast is-info is-ki-runde" role="status" aria-live="polite" data-testid="ki-mittelrunde-hinweis">
+    <div className="foundation-action-feedback is-info is-ki-runde" role="status" aria-live="polite" data-testid="ki-mittelrunde-hinweis">
       <div className="foundation-ai-preseason-copy">
         <strong>
           {fortschritt && fortschritt.schritt !== "planen" ? `${SCHRITT[fortschritt.schritt]}: ${fortschritt.erledigt} von ${fortschritt.gesamt} Klubs` : "Die KI-Klubs handeln"}

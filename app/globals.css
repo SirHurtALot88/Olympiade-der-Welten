@@ -66860,28 +66860,38 @@ button.foundation-team-portrait-card {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* Fortschritt der KI-Runde zur Saisonmitte: steht minutenlang, deshalb klein in der freien Mitte der Kopfzeile, damit er nichts verdeckt. */
-.foundation-action-feedback.is-toast.is-ki-runde {
-  left: auto;
-  right: 1000px;
-  top: 10px;
-  bottom: auto;
-  transform: none;
-  animation: none;
-  width: clamp(230px, calc(100vw - 1490px), 340px);
-  padding: 7px 12px;
-  z-index: 1190;
+/* Fortschritt der KI-Runde zur Saisonmitte: steht minutenlang. Ab 1650 px im Fluss der Kopfzeile neben den Reitern, so kann er nichts ueberdecken;
+   darunter ist dort kein Platz, deshalb klein unten rechts. */
+.foundation-action-feedback.is-ki-runde {
+  order: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 27em;
+  margin: 0;
+  padding: 0.35em 0.9em;
+  font-size: 0.8em;
+  line-height: 1.25;
+  border-radius: 0.8em;
   pointer-events: none;
+}
+.foundation-action-feedback.is-ki-runde .foundation-ai-preseason-copy {
+  display: grid;
+  gap: 0.1em;
 }
 .foundation-action-feedback.is-ki-runde .foundation-ai-preseason-copy > * {
   white-space: normal;
+  margin: 0;
+  font-size: 1em;
+  line-height: inherit;
 }
 @media (max-width: 1649px) {
-  .foundation-action-feedback.is-toast.is-ki-runde {
+  .foundation-action-feedback.is-ki-runde {
+    position: fixed;
     right: 16px;
-    top: auto;
     bottom: 16px;
     width: 250px;
+    font-size: 13px;
+    z-index: 1190;
   }
 }
 

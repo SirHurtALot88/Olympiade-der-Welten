@@ -33,6 +33,8 @@ type FoundationShellProps = {
   matchdayDisplayLabel?: string | null;
   currentMatchday?: number | null;
   headerActions?: ReactNode;
+  /** Laufender Hintergrund-Hinweis (z. B. KI-Runde): steht im Fluss der ersten Kopfzeile, zwischen Reitern und rechter Gruppe. */
+  bandHinweis?: ReactNode;
   breadcrumb?: ReactNode;
   /**
    * Name der aktiven Ansicht — wird als `<h1>` gerendert, nur fuer Screenreader sichtbar.
@@ -138,6 +140,7 @@ export default function FoundationShell({
   onSearch,
   kasseLabel,
   kopfKennzahlen,
+  bandHinweis,
   onOpenSeason,
   teamCrest,
   teamName,
@@ -299,6 +302,7 @@ export default function FoundationShell({
           <div key={activeView} className="foundation-shell-breadcrumb-slot fb-ort">{breadcrumb}</div>
           {subNav && subNavUnten ? <span className="fb-umbruch" aria-hidden="true" /> : null}
           {subNav ? <div className={`fb-reiter${subNavUnten ? " is-unten" : ""}`}>{subNav}</div> : null}
+          {bandHinweis}
           <div className="foundation-shell-header-actions fb-rechts">
             {/* Wechselnde Zusätze stehen VOR den festen Teilen: Teamwerte, Saison, Suche und Weiter-Knopf bleiben so auf jeder Seite an derselben Stelle. */}
             {nurAnsicht ? (

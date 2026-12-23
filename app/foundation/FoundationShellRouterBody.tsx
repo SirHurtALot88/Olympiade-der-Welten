@@ -1230,6 +1230,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         </div>
       ) : null}
       <FoundationShell
+        bandHinweis={
+          readMeta.source === "sqlite" ? (
+            <KiMittelrundeHinweis
+              saveId={activeSaveId}
+              gameState={gameState}
+              onFertig={() => void foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+            />
+          ) : null
+        }
         inhaltSchluessel={ligaDraftTor.aktiv ? "liga-draft" : null}
         activeView={activeView as FoundationViewId}
         attentionByViewId={foundationNavAttention}
@@ -1881,13 +1890,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               <span className="muted">{FOUNDATION_BUSY_NOTICES[cockpitBusyKey ?? ""]!.detail}</span>
             </div>
           </div>
-        ) : null}
-        {readMeta.source === "sqlite" ? (
-          <KiMittelrundeHinweis
-            saveId={activeSaveId}
-            gameState={gameState}
-            onFertig={() => void foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
-          />
         ) : null}
         {foundationActionFeedback ? (
           <div
