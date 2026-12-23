@@ -52,6 +52,7 @@ export async function GET(request: Request) {
       compactList,
       mitTransferliste: searchParams.get("transferliste") === "1",
       fullPool,
+      anzeige: true,
     });
 
     return NextResponse.json(result);

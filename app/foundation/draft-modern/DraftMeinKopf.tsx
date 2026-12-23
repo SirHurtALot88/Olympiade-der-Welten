@@ -7,6 +7,7 @@
  *  - `GehaltsBudgetBlock`: das Gehaltsbudget neben der Kasse (Gehälter der Picks je Saison, „Gehalt noch frei“ aus dem Gehaltstopf des
  *    Vorstands, auch in Saison 1). Reine Anzeige, die Zahlen kommen aus `/api/draft` (`mein.gehaltTopf`, `teams[].gehaltSumme`).
  */
+import { gehaltSpanneRaender } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { draftKasseHover, draftKasseMehr, draftKasseSatz, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { useState } from "react";
@@ -91,6 +92,7 @@ export function GehaltsBudgetBlock({
   gehaltPicks,
   topf,
   gehaltKandidat,
+  kandidatSpanne = null,
   budget,
   onUmschichten,
   darfVerwalten = true,
@@ -103,6 +105,8 @@ export function GehaltsBudgetBlock({
   topf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
   /** Jahresgehalt des ausgewählten Spielers (`null`: nichts ausgewählt oder schon im Kader). */
   gehaltKandidat?: number | null;
+  /** Nur im Startdraft mit Gehaltsspanne: dann zeigt „frei nach Pick“ einen Bereich; `gehaltKandidat` dient nur der Frage, ob es reicht. */
+  kandidatSpanne?: { von: number; bis: number } | null;
   budget?: LigaDraftBudgetAnsicht | null;
   onUmschichten?: BudgetUmschichtFn | null;
   darfVerwalten?: boolean;
@@ -129,8 +133,13 @@ export function GehaltsBudgetBlock({
     gemeinsameKasse != null && gehaltKandidat != null
       ? (preisKandidat ?? 0) + draftKasseMehr(gemeinsameKasse, budget ? budget.gehalt.ausgegeben : topf.ausgegeben, gehaltKandidat) <= gemeinsameKasse.frei + 0.005
       : false;
+  const frei = budget ? budget.gehalt.frei : topf.frei;
+  const rand = kandidatSpanne ? gehaltSpanneRaender(kandidatSpanne) : null;
+  const nachSpanne = rand ? `${de(frei - rand.bis, 1)} bis ${de(frei - rand.von, 1)} C` : null;
   const nachZeile =
-    nach != null ? (
+    nach != null && nachSpanne != null ? (
+      <div className="gz2" data-testid="draft-gehalt-nach"><span>frei nach Pick</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? nachSpanne : gemeinsameKasse && kasseReicht ? "drüber · zahlt die Kasse" : pflichtPick ? "drüber · Pflichtplatz, wählbar" : gemeinsameKasse ? "Kasse reicht nicht" : "reicht nicht"}</b></div>
+    ) : nach != null ? (
       <div className="gz2" data-testid="draft-gehalt-nach"><span>frei nach Pick</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? betragC(nach) : gemeinsameKasse && kasseReicht ? `${betragC(-nach)} drüber · zahlt die Kasse` : pflichtPick ? `${betragC(-nach)} drüber · Pflichtplatz, wählbar` : gemeinsameKasse ? "Kasse reicht nicht" : `reicht nicht · es fehlen ${betragC(-nach)}`}</b></div>
     ) : null;
   const kassenZeile = gemeinsameKasse ? (

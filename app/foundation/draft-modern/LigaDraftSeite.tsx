@@ -27,6 +27,7 @@ import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { bereiteTeamVor } from "@/lib/market/transfermarkt-kaderstaerke";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
@@ -164,6 +165,16 @@ export default function LigaDraftSeite({
     void hostProps.loadSave(activeSaveId);
   }, [kopfSchluessel, hostProps, activeSaveId]);
 
+  // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
+  const [nachScoutLauf, setNachScoutLauf] = useState(0);
+  const wartete = useRef(false);
+  const wartet = ansicht?.wartetAufStart;
+  useEffect(() => {
+    if (wartet === undefined) return;
+    if (wartete.current && !wartet) setNachScoutLauf((n) => n + 1);
+    wartete.current = wartet;
+  }, [wartet]);
+
   const feed = useMarktFeed({
     saveId: activeSaveId,
     seasonId: gameState.season.id,
@@ -171,7 +182,7 @@ export default function LigaDraftSeite({
     source: hostProps.readMetaSource,
     bereit: Boolean(teamId),
     suche: "",
-    neuLaden: 0,
+    neuLaden: nachScoutLauf,
     roomContext,
   });
 
@@ -189,11 +200,12 @@ export default function LigaDraftSeite({
       feed.items.map((roh) => {
         const spieler = spielerById.get(roh.playerId);
         const salary = spieler ? draftGehaltFuer(gameState, spieler, ansicht?.gehaltNorm) : null;
-        const mitGehalt = salary != null ? { ...roh, salary } : roh;
+        // Im Startdraft schickt der Markt-Feed nur eine Spanne (`gehaltSpanne`): die bleibt stehen, die echte Zahl dient nur den Sperren.
+        const mitGehalt = salary != null && !roh.gehaltSpanne ? { ...roh, salary } : roh;
         // Erfragter Preis (Preisauskunft vor dem Pick) zeigt sich diesem Team genau, alles andere bleibt Spanne.
         const erfragt = ansicht?.mein?.preisAuskunft?.[roh.playerId];
         const item = erfragt != null ? { ...mitGehalt, marketValue: erfragt, marktwertSpanne: { von: erfragt, bis: erfragt, exakt: true as const } } : mitGehalt;
-        return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
+        return { item, sicht: baueSpielerSicht(item, { nebelAus }), gehaltEcht: salary ?? roh.salary ?? 0 };
       }),
     [feed.items, nebelAus, spielerById, gameState, ansicht?.gehaltNorm, ansicht?.mein?.preisAuskunft],
   );
@@ -336,7 +348,7 @@ export default function LigaDraftSeite({
               className: item.className,
               race: item.race,
               marketValue: item.marketValue ?? null,
-              salary: item.salary ?? null,
+              salary: item.gehaltSpanne ? null : item.salary ?? null,
               bracket: item.bracket ?? null,
               pow: item.pow ?? null,
               spe: item.spe ?? null,
@@ -372,7 +384,7 @@ export default function LigaDraftSeite({
     if (draft.hintergrund) return { label: "KI pickt fertig …", title: "Die KI-Teams picken im Hintergrund", statusClass: "is-blocked", onClick: () => {} };
     if (mein?.darfPicken && mein.amZug) {
       const z = wahl ? zeilenById.get(wahl) : undefined;
-      const ok = z && !draftSperre(mein, z.item.marketValue ?? 0, z.item.salary ?? 0);
+      const ok = z && !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht);
       return ok && z
         ? { label: `${z.item.name} picken`, title: `Du bist dran · kein Zeitlimit · ${mwVerschleiert(z.item.marktwertSpanne) ? `${mwSpanneText(z.item.marketValue ?? 0, z.item.marktwertSpanne)} C` : betragC(z.item.marketValue)}`, statusClass: "is-ready", onClick: () => void pickMitPreisfrage(z.item.playerId, z.item.name) }
         : { label: "Spieler wählen", title: "Du bist dran · kein Zeitlimit", statusClass: "is-blocked", onClick: () => {} };
@@ -418,7 +430,7 @@ export default function LigaDraftSeite({
   /* Die Zahlen des Drafts als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile. */
   const draftKacheln: SeitenKachel[] = ansicht
     ? [
-        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks} ${ansicht.picks === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
+        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks + ansicht.anzeigeVersatz} ${ansicht.picks + ansicht.anzeigeVersatz === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
         /* Die Zeile fasst fuenf Kacheln: mit dem Sponsorziel rutscht die Pick-Zahl in die Runden-Kachel. */
         ...(sponsorZiel ? [] : [{ id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" }]),
         ...(mein
@@ -513,7 +525,7 @@ export default function LigaDraftSeite({
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
-                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: {draftVertrag}, Gehalt wie angezeigt. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
+                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: {draftVertrag}, {draftGehaltSpanneAktivFuer(gameState) ? "Gehalt innerhalb der gezeigten Spanne (genau nach dem Pick)" : "Gehalt wie angezeigt"}. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>
@@ -546,7 +558,7 @@ export default function LigaDraftSeite({
         <DraftProfil
           hostProps={hostProps}
           playerId={profilId}
-          draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
+          draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.gehaltSpanne ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
           onPicken={(id, name) => pickMitPreisfrage(id, name)}
           onWechsel={(id) => setProfilId(id)}

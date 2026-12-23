@@ -231,6 +231,7 @@ export type SpielerSpannen = {
   potenzial: Spanne | null;
   achsen: Partial<Record<SpannenAchse, Spanne>>;
   attributAchsen: Partial<Record<SpannenAchse, Spanne>>;
+  ovr: Spanne | null;
 };
 
 const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -268,5 +269,14 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
     const breite = spannenBreite("eignung", unsicherheitsAnteil(wissen, Object.fromEntries(angabe.attribute.map((a) => [a, 1]))));
     attributAchsen[achse] = spanneUm(angabe.wert, breite, { playerId, groesse: `attribut-achse:${achse}`, saat });
   }
-  return { disziplinen, staerke, potenzial, achsen, attributAchsen };
+  // Gesamt-Eignung (Draft-Brett, OVR): eigene Spanne um den wahren Schnitt. Der Schnitt der Spannen-Mitten verriete ihn fast genau.
+  const ids = Object.keys(disziplinen);
+  const ovr = ids.length
+    ? spanneUm(
+        ids.reduce((s, id) => s + (eingabe.disziplinen[id] as number), 0) / ids.length,
+        ids.reduce((s, id) => s + spannenBreite("eignung", unsicherheitsAnteil(wissen, resolveDisciplineWeightProfile(id))), 0) / ids.length,
+        { playerId, groesse: "ovr", saat },
+      )
+    : null;
+  return { disziplinen, staerke, potenzial, achsen, attributAchsen, ovr };
 }

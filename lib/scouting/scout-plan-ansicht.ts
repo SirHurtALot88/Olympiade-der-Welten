@@ -36,6 +36,7 @@ import { scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/
 import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 
 /** Ein Wert für die Anzeige: Spanne oder genaue Zahl und die Klassen des Wertkästchens (Farbe nach der Mitte). */
 export type ScoutPlanWert = { von: number; bis: number; exakt: boolean; klasse: string } | null;
@@ -262,7 +263,7 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
       bevorzugt: rahmen.bevorzugt.has(roh.klasse),
       gemieden: rahmen.gemieden.has(roh.rasse),
       beste: beste ? mitte(beste.spanne) : null,
-      irrtum: scoutIrrtum(teamId, player.id, wissen),
+      irrtum: scoutIrrtum(mitSpannenSaat(gameState, teamId), player.id, wissen),
     });
     const urteil: ScoutPlanUrteil = note ? { wort: note.wort, ton: note.ton, satz: note.satz } : { wort: "Zu wenig gesehen", ton: "neutral", satz: "Ich brauche mehr Zeit für ein Urteil." };
     return { ...roh, urteil, note, profile: profile ?? inProfil(player), rang: note?.punkte ?? -1 };

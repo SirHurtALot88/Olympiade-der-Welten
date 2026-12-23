@@ -161,6 +161,7 @@ import {
   type PlayerTrainingRouteImpact,
 } from "@/lib/foundation/player-potential-display-service";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { attributSpanne, spanneMitte } from "@/lib/scouting/scout-spanne";
@@ -257,6 +258,8 @@ export type PlayerDrawerHistoryRow = {
 export type PlayerDetailDrawerData = {
   /** AUSLANDS-DIREKTKAUF: nur bei Spielern eines Auslandsklubs gesetzt. Unsere Ledger kennen sie nicht; `saison` kommt aus der Auslandswertung. */
   ausland?: { saison: { einsaetze: number; pp: number } | null } | null;
+  /** Nur im Startdraft (`mitDraftGehalt`): das Gehalt als Spanne; `salary` ist dann leer. */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   playerId: string;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";
@@ -793,11 +796,11 @@ function maskiereDisziplinenFuerSpannen(
   });
 }
 
-function buildSpannenAttributeStats(player: Player, spannen: PlayerDrawerScoutSpannen, teamId: string) {
+function buildSpannenAttributeStats(gameState: GameState, player: Player, spannen: PlayerDrawerScoutSpannen, teamId: string) {
   return buildRawAttributeStats(player).map((row) => {
     const attribut = row.key as PlayerGeneratorAttributeName;
     const spanne =
-      row.value != null ? attributSpanne({ playerId: player.id, saat: teamId, attribut, wert: row.value, stand: spannen.wissen[attribut] ?? "unbekannt" }) : null;
+      row.value != null ? attributSpanne({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), attribut, wert: row.value, stand: spannen.wissen[attribut] ?? "unbekannt" }) : null;
     return {
       ...row,
       revealed: spanne != null,
@@ -2846,7 +2849,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     classHistory: player.classHistory ?? [],
     attributeVisibility,
     attributeStats: scoutSpannen
-      ? buildSpannenAttributeStats(player, scoutSpannen, scoutingTeamId!)
+      ? buildSpannenAttributeStats(input.gameState, player, scoutSpannen, scoutingTeamId!)
       : applyOrganicAttributeFallback(
           buildAttributeStats(player, attributeVisibility, scoutingLevel, {
             saveId: getGameStateScoutingSeed(input.gameState),

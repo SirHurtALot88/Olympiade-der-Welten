@@ -41,6 +41,7 @@ import { optimaleZuteilung } from "@/lib/lineups/einsatzliste-anzeige";
 import { getScoutingConfidencePct, getScoutingUncertainty } from "@/lib/progression/player-potential-service";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/facility-scout-pipeline-service";
 import { getOpponentOf } from "@/lib/season/season-fixture-schedule";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 
 export type GegnerSeite = "d1" | "d2";
 
@@ -204,7 +205,7 @@ export function schaetzeGegnerAufstellung(input: {
             : gegnerSpanne({
                 wahr,
                 stufe: stufeVon.get(player.id) ?? stufe,
-                schluessel: `${input.eigenesTeamId}|${player.id}|${disciplineId}`,
+                schluessel: mitSpannenSaat(gameState, `${input.eigenesTeamId}|${player.id}|${disciplineId}`),
               }),
       });
     }
@@ -213,7 +214,7 @@ export function schaetzeGegnerAufstellung(input: {
         ? gegnerSpanne({
             wahr: werte.reduce((sum, value) => sum + value, 0) / werte.length,
             stufe,
-            schluessel: `${input.eigenesTeamId}|${gegnerTeamId}|${disciplineId}|schnitt`,
+            schluessel: mitSpannenSaat(gameState, `${input.eigenesTeamId}|${gegnerTeamId}|${disciplineId}|schnitt`),
           })
         : null;
     seiten[seite] = { disciplineId, slots, schnitt };

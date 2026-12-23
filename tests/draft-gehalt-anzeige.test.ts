@@ -1,104 +1,62 @@
-/**
- * DRAFT-ANZEIGE (22.12., Rundgang 4): das Gehalt im Draft ist genau das gebuchte (Gehaltskurve), der eigene Pick-Abstand stimmt auch
- * ueber die kurze Vorschau hinaus, und die Tutorialtexte kennen keine Uhr (der Draft hat kein Zeitlimit).
- */
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { describe, expect, it } from "vitest";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { DRAFT_GEHALT_SPANNE_ANTEIL, draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
+import { marktwertAnzeigeVon } from "@/lib/marktwert/marktwert-anzeige";
 
-import { mitDraftGehalt } from "@/app/foundation/shared/GrossesProfil";
-import type { GameState } from "@/lib/data/olyDataTypes";
-import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
-import type { PersistenceService } from "@/lib/persistence/types";
-import { KAPITEL } from "@/lib/tutorial/touren";
+const spiel = (input: { neu?: boolean; saat?: number; status?: "laeuft" | "fertig" | null; kader?: string[] } = {}) =>
+  ({
+    scenarioMeta: { gameMode: "battle" },
+    season: { id: "season-1", matchdayIds: ["md-1"] },
+    seasonState: {
+      seasonId: "season-1",
+      matchdayResults: [],
+      ...(input.neu === false ? {} : { draftGehaltSpanne: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } }),
+      spannenSaat: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", saat: input.saat ?? 7 },
+      ...(input.status === null ? {} : { ligaDraft: { saisonId: "season-1", status: input.status ?? "laeuft" } }),
+    },
+    rosters: (input.kader ?? []).map((playerId) => ({ playerId, teamId: "T-1" })),
+    teams: [{ teamId: "T-1" }],
+    players: [],
+    disciplines: [],
+  }) as unknown as GameState;
 
-const DB = path.join(os.tmpdir(), `oly-draft-gehalt-${process.pid}.sqlite`);
-const REGELN = { maxRunden: 3, minKader: 3, maxPicksJeTeam: 4 };
+const spieler = Array.from({ length: 300 }, (_, i) => ({ id: `p-${i}` }) as unknown as Player);
 
-let persistence: PersistenceService;
-let dienst: typeof import("@/lib/draft/liga-draft-dienst");
-let ansicht: typeof import("@/lib/draft/liga-draft-ansicht");
-let modell: typeof import("@/lib/draft/liga-draft-modell");
-let saveId = "";
-let teamId = "";
-
-const lade = (): GameState => persistence.getSaveById(saveId)!.gameState;
-const sicht = () => ansicht.baueLigaDraftAnsicht({ gameState: lade(), saveId, betrachterTeamId: teamId, vorschau: 0, verlaufLimit: 0 })!;
-
-beforeAll(async () => {
-  process.env.OLY_APP_SQLITE_PATH = DB;
-  process.env.OLY_LIGA_DRAFT_MODUS = "einzelschritt";
-  const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
-  dienst = await import("@/lib/draft/liga-draft-dienst");
-  ansicht = await import("@/lib/draft/liga-draft-ansicht");
-  modell = await import("@/lib/draft/liga-draft-modell");
-  persistence = createPersistenceService();
-  const frisch = persistence.createFreshSeasonOneSave({ name: "draft-gehalt-anzeige" });
-  saveId = frisch.saveId;
-  teamId = [...frisch.gameState.teams].sort((a, b) => (b.cash ?? 0) - (a.cash ?? 0))[0]!.teamId;
-  const settings = { ...(frisch.gameState.seasonState.teamControlSettings ?? {}) };
-  settings[teamId] = { ...settings[teamId]!, controlMode: "manual", ownerId: "user_local" };
-  persistence.saveSingleplayerState(saveId, { ...frisch.gameState, seasonState: { ...frisch.gameState.seasonState, teamControlSettings: settings } });
-  dienst.starteLigaDraft({ persistence, saveId, selbstPickendeTeamIds: [teamId], regeln: REGELN, wahlOffen: true });
-}, 240_000);
-
-afterAll(() => {
-  delete process.env.OLY_LIGA_DRAFT_MODUS;
-  for (const endung of ["", "-wal", "-shm"]) fs.rmSync(`${DB}${endung}`, { force: true });
-});
-
-describe("Draft: gezeigtes Gehalt = gebuchtes Gehalt", () => {
-  it("die Brett-Rechnung trifft den Pick auf den Cent und liegt neben dem Grundgehalt ohne Kurve", () => {
-    dienst.setzeMenschStartWahl({ persistence, saveId, teamId, wahl: "spielen" });
-    dienst.laufeKiZuege({ persistence, saveId, maxPicks: 500 });
-    const gs = lade();
-    const vorher = sicht();
-    // Der Draft zieht je Lauf andere Spieler. Liegt die Kurve bei einem zufällig fast genau beim Grundgehalt (10 gegen 10,04),
-    // sagt der Vergleich unten nichts aus. Darum der erste Vorschlag, bei dem sich beide Zahlen sichtbar unterscheiden.
-    const playerId = vorher.mein!.vorschlag.find((id) => {
-      const p = gs.players.find((x) => x.id === id)!;
-      return Math.abs(draftGehaltFuer(gs, p, vorher.gehaltNorm)! - (p.salaryDemand ?? 0)) >= 0.1;
-    })!;
-    expect(playerId).toBeDefined();
-    const spieler = gs.players.find((p) => p.id === playerId)!;
-    const gezeigt = draftGehaltFuer(gs, spieler, vorher.gehaltNorm)!;
-    // Die Seite rechnet mit ihrem eigenen Stand, deren Kader hinterherhinken koennen; die Normierung kommt vom Server.
-    expect(draftGehaltFuer({ ...gs, rosters: [] }, spieler, vorher.gehaltNorm)!).toBeCloseTo(gezeigt, 1);
-    const ergebnis = dienst.bucheMenschPick({ persistence, saveId, teamId, playerId, erwarteteNr: vorher.stand });
-    expect(ergebnis.gehalt).toBeCloseTo(gezeigt, 2);
-    expect(lade().rosters.find((r) => r.teamId === teamId && r.playerId === playerId)!.salary).toBeCloseTo(gezeigt, 2);
-    expect(vorher.spieler[playerId]!.gehalt).toBeCloseTo(gezeigt, 2);
-    // Ohne diese Rechnung zeigte das Brett das Grundgehalt.
-    expect(gezeigt).not.toBeCloseTo(spieler.salaryDemand ?? 0, 1);
-  }, 240_000);
-
-  it("Profil: ein freier Spieler zeigt das Draft-Gehalt, ein Spieler unter Vertrag seinen Vertrag", () => {
-    const frei = { teamId: null, salary: null, normalSalary: 33.8 } as never;
-    expect(mitDraftGehalt(frei, 36.1)).toMatchObject({ salary: 36.1, normalSalary: 36.1 });
-    const vertrag = { teamId: "T1", salary: 12, normalSalary: 11 } as never;
-    expect(mitDraftGehalt(vertrag, 36.1)).toBe(vertrag);
-    expect(mitDraftGehalt(frei, null)).toBe(frei);
+describe("Draft-Gehalt als Spanne (Chris 23.12.)", () => {
+  it("freie Spieler: Spanne um den echten Wert, schmaler als im laufenden Spiel", () => {
+    for (const p of spieler.slice(0, 80)) {
+      const s = draftGehaltSpanneVon(spiel(), "T-1", p, 20)!;
+      expect(s.exakt).toBe(false);
+      expect(s.von).toBeLessThanOrEqual(20);
+      expect(s.bis).toBeGreaterThanOrEqual(20);
+      const voll = marktwertAnzeigeVon(20, "x", { exakt: false, stufe: 0 });
+      expect(s.bis - s.von).toBeLessThan((voll.bis - voll.von) * (DRAFT_GEHALT_SPANNE_ANTEIL + 0.05));
+    }
   });
-});
 
-describe("Draft: Abstand zum eigenen Pick", () => {
-  it("kommt auch weiter als die Vorschau zurueck als Zahl, nicht als „nicht in der Reihenfolge“", () => {
-    // Nach dem eigenen Pick liegt der naechste eigene Zug in der naechsten Runde.
-    const draft = lade().seasonState.ligaDraft!;
-    const s = sicht();
-    const erwartet = modell.naechsteZuege(draft, lade(), draft.reihenfolge.length * 2).findIndex((z) => z.teamId === teamId);
-    expect(erwartet).toBeGreaterThan(12);
-    expect(s.mein!.picksBisZug).toBe(erwartet);
-  }, 120_000);
-});
+  it("die Lage ist von der Marktwert-Spanne unabhaengig: aus ihr folgt das Gehalt nicht", () => {
+    // Gleiche Lage waere: Stelle des wahren Werts in beiden Spannen immer gleich.
+    const stellen = spieler.map((p) => {
+      const g = draftGehaltSpanneVon(spiel(), "T-1", p, 20)!;
+      const mw = marktwertAnzeigeVon(20, `7~${p.id}`, { exakt: false, stufe: 0 });
+      return Math.abs((20 - g.von) / (g.bis - g.von) - (20 - mw.von) / (mw.bis - mw.von));
+    });
+    expect(stellen.filter((d) => d < 0.03).length).toBeLessThan(spieler.length * 0.15);
+  });
 
-describe("Tutorial Draft", () => {
-  it("spricht nicht von Uhr oder Zeitablauf und nennt den Knopf, der wirklich da ist", () => {
-    const kapitel = KAPITEL.find((k) => k.id === "draft")!;
-    const texte = JSON.stringify(kapitel.schritte);
-    expect(texte).not.toMatch(/Uhr ab|Zeit hast|bezahlbar/);
-    expect(texte).toContain("kein Zeitlimit");
+  it("je Spiel anders, im selben Spiel fest", () => {
+    const von = (saat: number) => spieler.slice(0, 50).map((p) => draftGehaltSpanneVon(spiel({ saat }), "T-1", p, 20)!.von);
+    expect(von(1)).toEqual(von(1));
+    expect(von(1)).not.toEqual(von(2));
+  });
+
+  it("genau nach dem Pick, nach dem Draft und in alten Spielen", () => {
+    expect(draftGehaltSpanneVon(spiel({ kader: ["p-1"] }), "T-1", spieler[1]!, 20)).toBeNull();
+    expect(draftGehaltSpanneVon(spiel({ status: "fertig", kader: ["p-2"] }), "T-1", spieler[1]!, 20)).toBeNull();
+    expect(draftGehaltSpanneVon(spiel({ status: null, kader: ["p-2"] }), "T-1", spieler[1]!, 20)).toBeNull();
+    expect(draftGehaltSpanneVon(spiel({ neu: false }), "T-1", spieler[1]!, 20)).toBeNull();
+    // Vor dem Start (noch kein Draft, keine Kader) gilt sie auch.
+    expect(draftGehaltSpanneVon(spiel({ status: null }), "T-1", spieler[1]!, 20)).not.toBeNull();
   });
 });

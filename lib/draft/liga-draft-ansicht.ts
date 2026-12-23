@@ -15,12 +15,13 @@
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
-import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/olyDataTypes";
+import type { GameState, LigaDraftEintrag, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import { gehaltsbudgetNachDraft } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { apronKontext, type ApronKontext } from "@/lib/market/apron-warnung";
@@ -172,6 +173,11 @@ export type LigaDraftAnsicht = {
     status: "aktiv" | "fertig" | "nachzug";
     autoPick: boolean;
     amZug: boolean;
+    /**
+     * Der naechste eigene Zug (`platz` ohne den Anzeige-Versatz, s. `rundePick`); `null`, wenn das Team nicht mehr in der Reihenfolge
+     * steht. Haiku-Lauf 23.12.: „R1-P2“ (Stand des Drafts) wurde als eigener Pick gelesen, dabei zog der Mensch erst an Stelle 32.
+     */
+    naechsterZug?: { runde: number; platz: number } | null;
     /** Darf jetzt picken (am Zug ohne Auto-Pick, oder im Nachzug nach dem geordneten Teil). */
     darfPicken: boolean;
     /** Am Zug ohne Auto-Pick UND die restlichen Runden reichen nach dem Auslassen noch bis zum Mindestkader. */
@@ -278,6 +284,7 @@ export function baueLigaDraftAnsicht(input: {
   const pool = freieSpieler(gameState);
   const spielerById = new Map(gameState.players.map((spieler) => [spieler.id, spieler]));
   const karten: Record<string, LigaDraftSpielerKarte> = {};
+  const gehaltGezeigt = (spieler: Player, gehalt: number) => draftGehaltSpanneVon(gameState, input.betrachterTeamId, spieler, gehalt)?.von ?? gehalt;
   const karte = (playerId: string | null | undefined) => {
     if (!playerId || karten[playerId]) return;
     const spieler = spielerById.get(playerId);
@@ -289,7 +296,8 @@ export function baueLigaDraftAnsicht(input: {
       race: spieler.race ?? null,
       marktwert: preisWertFuer(gameState, spieler),
       // Gezeigt = gebucht: der Draft bucht das Grundgehalt MIT Gehaltskurve (Faktor 1, solange der Stempel alt ist).
-      gehalt: Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0),
+      // Freie Spieler im Startdraft (Stempel `draftGehaltSpanne`): nur der untere Rand, nie die genaue Zahl.
+      gehalt: gehaltGezeigt(spieler, Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0)),
       portraitUrl: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath),
       achsenGruppen: spieler.coreStats
         ? {
@@ -409,7 +417,8 @@ export function baueLigaDraftAnsicht(input: {
     vorschlag.forEach(karte);
     // Ueber die ganze Reihenfolge suchen (Rest der Runde plus naechste), nicht nur in der kurzen Vorschau: sonst hiess es ab 13 Picks
     // Abstand „nicht in der Reihenfolge“. Ohne KI-Bewertung, also billig.
-    const index = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2).findIndex((zug) => zug.teamId === teamId);
+    const meineFolge = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2);
+    const index = meineFolge.findIndex((zug) => zug.teamId === teamId);
     const mensch = betrachter.art === "mensch";
     const leer = mensch && betrachter.status !== "fertig" && nichtsLeistbar(gameState, teamId);
     mein = {
@@ -455,6 +464,7 @@ export function baueLigaDraftAnsicht(input: {
       startWahl: betrachter.startWahl ?? null,
       kaderOpt: kaderOptFuer(gameState, teamId, draft.regeln),
       picksBisZug: index >= 0 ? index : null,
+      naechsterZug: index >= 0 ? { runde: meineFolge[index]!.runde, platz: meineFolge[index]!.platz } : null,
       preisAuskunft: Object.fromEntries(
         (betrachter.preisAuskunft ?? []).flatMap((id) => {
           const spieler = gameState.players.find((p) => p.id === id);

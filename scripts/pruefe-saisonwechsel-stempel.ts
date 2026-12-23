@@ -151,6 +151,9 @@ import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
+import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
+import { draftGehaltSpanneFuer } from "@/lib/resolve/draft-gehalt-spanne";
+import { kiScoutZielFuer } from "@/lib/resolve/ki-scout-ziel";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
@@ -473,6 +476,9 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaderNachBedarf", "kaderNachBedarf", kaderNachBedarfFuer(gs, md)),
     z("kiGeldNutzen", "kiGeldNutzen", kiGeldNutzenFuer(gs, md)),
     z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),
+    z("spannenSaat", "spannenSaat", spannenSaatFuer(gs, md)),
+    z("draftGehaltSpanne", "draftGehaltSpanne", draftGehaltSpanneFuer(gs, md)),
+    z("kiScoutZiel", "kiScoutZiel", kiScoutZielFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),

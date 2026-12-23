@@ -11,6 +11,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { fanProfilFuer, leistungsPerzentile, ligaStufeFuer, teamErfolgVorsaison } from "@/lib/marketing/marketing-kontext";
 import { berechneMarketing, type FanProfil } from "@/lib/marketing/marketing-modell";
 import { baueSichtWert } from "@/lib/market/transfermarkt-sicht";
+import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { scoutNurSpannen, scoutWertSpanne } from "@/lib/scouting/scout-sicht";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 
 export type MarktMarketabilitySicht = {
@@ -56,6 +58,11 @@ export function baueMarktMarketability(
     },
     { profil: profilUeberschreiben ?? fanProfilFuer(gameState, teamId), liga: ligaStufeFuer(gameState, teamId), erfolgPunkte: erfolg.punkte, erfolgGrund: erfolg.grund },
   );
+  // Unter den Scouting-Spannen (neue Spiele) auch die Vermarktbarkeit fremder Spieler als Spanne aus dem Scout-Wissen, keine Stufe.
+  if (!isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, teamId, spieler.id)) {
+    const spanne = scoutWertSpanne(gameState, teamId, spieler.id, "vermarktbarkeit", ergebnis.marketability);
+    return { von: spanne.von, bis: spanne.bis, exakt: spanne.exakt, stufe: scoutingStufe, text: spanne.exakt ? String(spanne.von) : `${spanne.von}–${spanne.bis}`, schluessel: (spanne.von + spanne.bis) / 2 };
+  }
   const sicht = baueSichtWert(ergebnis.marketability, scoutingStufe);
   const von = sicht.von ?? 0;
   const bis = sicht.bis ?? 0;

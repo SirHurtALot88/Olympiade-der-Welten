@@ -96,6 +96,8 @@ export type SpielerSicht = {
   disziplinen: Record<string, SichtWert>;
   achsen: Record<MarktAchse, SichtAchse>;
   attribute: Record<string, SichtAttribut>;
+  /** Gesamt-Eignung als Spanne (nur unter den Scouting-Spannen); sonst rechnet sie das Draft-Brett aus den Stufen. */
+  ovr?: SichtWert;
 };
 
 /** Breite der Eignungs-Stufe: 10 ungescoutet, 5 beobachtet, 1 (exakt) bei Stufe 5. */
@@ -275,7 +277,7 @@ function baueSpannenSicht(item: TransfermarktFreeAgentItem, spannen: ScoutListen
       exakt: Boolean(spanne?.exakt),
     };
   }
-  return { playerId: item.playerId, name: item.name, stufe, exakt: false, disziplinen, achsen, attribute };
+  return { playerId: item.playerId, name: item.name, stufe, exakt: false, disziplinen, achsen, attribute, ...(spannen.ovr ? { ovr: sichtWertAusSpanne(spannen.ovr) } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------

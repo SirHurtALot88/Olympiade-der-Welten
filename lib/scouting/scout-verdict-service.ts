@@ -14,6 +14,7 @@ import { getPotentialBand } from "@/lib/progression/player-potential-service";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { getScoutingProgressPercent } from "@/lib/scouting/scouting-reveal-state";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 
 /**
  * SCOUT-URTEIL: Note 1+ bis 6, Empfehlung und kurzer Bericht für einen Wunschlisten-Spieler.
@@ -456,7 +457,7 @@ export function buildScoutVerdict(input: {
   const score = Math.round(Math.min(100, Math.max(0, weighted)) * 10) / 10;
   const exact = scoreToScoutGrade(score);
   // Immer genau EINE Note (Chris, 22.12.): unter vollem Wissen mit dem persönlichen Irrtum des Scouts, nie als Bereich.
-  const gezeigt = visibility === "exact" ? exact : scoreToScoutGrade(score + scoutIrrtum(teamId, player.id, scoutingPercent));
+  const gezeigt = visibility === "exact" ? exact : scoreToScoutGrade(score + scoutIrrtum(mitSpannenSaat(gameState, teamId), player.id, scoutingPercent));
   const display = visibility === "unknown" ? "?" : gezeigt.label;
   const wholeForLabel = visibility === "unknown" ? null : gezeigt.whole;
   const recommendation = getScoutRecommendation(wholeForLabel);

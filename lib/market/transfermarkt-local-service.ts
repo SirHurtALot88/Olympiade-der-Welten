@@ -1,4 +1,6 @@
 import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
+import { draftGehaltSpanneVon, startDraftOffen } from "@/lib/draft/draft-gehalt-anzeige";
+import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { istVertragslos, spielberechtigungFuerNeuzugang, vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -2498,8 +2500,22 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
             }).map((entry) => [entry.disciplineId, entry.displayedScore] as const),
           )
         : undefined;
+      // Voll gescoutet (nur Anzeige): Wesenszüge wie im Spielerprofil. Die Kurzliste trägt sonst den Stand „ungescoutet“.
+      const wesen =
+        input.anzeige && player && playerScoutingLevel >= 5 && !isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, selectedTeam.teamId, player.id)
+          ? getScoutedTraitView({ traitsPositive: player.traitsPositive, traitsNegative: player.traitsNegative, scoutingLevel: playerScoutingLevel })
+          : null;
       return mitScoutSpannen(selectedTeam.teamId, player, {
         ...baseItem,
+        ...(wesen
+          ? {
+              traitsPositive: wesen.visiblePositiveTraits,
+              traitsNegative: wesen.visibleNegativeTraits,
+              hiddenPositiveTraitCount: wesen.hiddenPositiveTraitCount,
+              hiddenNegativeTraitCount: wesen.hiddenNegativeTraitCount,
+              scoutingDisclosure: wesen.disclosure,
+            }
+          : {}),
         scoutingLevel: playerScoutingLevel,
         // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen den Marktwert als Spanne nach der Wissensstufe dieses Teams; `marketValue` bleibt die wahre Zahl (Kauf, Buchung), die Liste liest die Spanne.
         marktwertSpanne: player ? marktwertAnzeigeFuerTeam(gameState, selectedTeam.teamId, player) : null,
@@ -2754,8 +2770,10 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
   const search = input.search?.trim().toLowerCase() ?? "";
   const minMarketValue = input.minMarketValue ?? null;
   const maxMarketValue = input.maxMarketValue ?? null;
-  const minSalary = input.minSalary ?? null;
-  const maxSalary = input.maxSalary ?? null;
+  // Solange das Draft-Gehalt eine Spanne ist, filtert die Seite nicht nach Gehalt (ein Filter auf den echten Wert verriete ihn).
+  const gehaltVerdeckt = Boolean(input.anzeige) && draftGehaltSpanneAktivFuer(gameState) && startDraftOffen(gameState);
+  const minSalary = gehaltVerdeckt ? null : input.minSalary ?? null;
+  const maxSalary = gehaltVerdeckt ? null : input.maxSalary ?? null;
   const recentlySoldBySelectedTeam = selectedTeam
     ? buildRecentlySoldByTeam(gameState, gameState.season.id).get(selectedTeam.teamId) ?? null
     : null;
@@ -2926,7 +2944,17 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
   // VEREINSLOS_ABLOESE (20.12.): was der Kaufweg als Abloese bucht (Vereinslose bei Stempel `neu`: 0). Nur Vereinslose; Gelistete bleiben beim Richtpreis.
   const mitKaufpreis = (item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem =>
     item.transferliste || item.marketValue == null ? item : { ...item, kaufpreis: vereinslosKaufpreis(gameState, item.marketValue) };
-  const visibleItems = orderedItems.slice(offset, offset + boundedLimit).map((item) => mitKaufpreis(mitHandgeld(applyTeamOverlay(item))));
+  // DRAFT_GEHALT_SPANNE (23.12.): im Startdraft geht an die Seite nie das genaue Gehalt eines freien Spielers, auch nicht in abgeleiteten Feldern.
+  const mitDraftGehaltSpanne = (item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
+    const spieler = playersById.get(item.playerId);
+    const spanne = spieler ? draftGehaltSpanneVon(gameState, selectedTeam?.teamId, spieler, grundGehaltFuer(gameState, spieler) ?? item.salary ?? 0) : null;
+    if (!spanne) return item;
+    return { ...item, salary: spanne.von, gehaltSpanne: spanne, marketValueSalaryRatio: null, forderungMarkt: null, handgeldRichtwert: undefined };
+  };
+  const visibleItems = orderedItems
+    .slice(offset, offset + boundedLimit)
+    .map((item) => mitKaufpreis(mitHandgeld(applyTeamOverlay(item))))
+    .map((item) => (input.anzeige ? mitDraftGehaltSpanne(item) : item));
 
   return {
     items: visibleItems,
@@ -4308,7 +4336,8 @@ export function wunschGehaelterFuer(input: { saveId: string; teamId: string; pla
   for (const playerId of input.playerIds) {
     const player = marketContext.playersById.get(playerId);
     const wunsch = player ? buildPlayerContractPreference(player, teamStrategyProfile) : null;
-    if (!player || !wunsch) continue;
+    // DRAFT_GEHALT_SPANNE: solange nur die Spanne gilt, rechnet die Liste auch kein Gehalt zum Wunschvertrag (er nennte die genaue Zahl).
+    if (!player || !wunsch || draftGehaltSpanneVon(gameState, input.teamId, player, grundGehaltFuer(gameState, player) ?? 0)) continue;
     const fenster = laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: input.teamId });
     const contractLength = Math.max(1, Math.round(fenster?.wunsch ?? wunsch.idealLength));
     const contractShape = wunsch.shapePreference;

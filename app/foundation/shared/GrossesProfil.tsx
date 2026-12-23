@@ -51,12 +51,16 @@ export async function pickeAusProfil(
   return ok;
 }
 
+/** Gehalt im Draft: die gebuchte Zahl, oder (Stempel `draftGehaltSpanne`) nur eine Spanne. */
+export type DraftGehalt = number | { von: number; bis: number; exakt: boolean } | null | undefined;
+
 /**
  * Draft: ein noch freier Spieler hat kein Vertragsgehalt. Das Profil zeigt dann genau das, was der Pick bucht (dieselbe Zahl wie im
  * Brett, dort fuer alle sichtbar), auch bei der Zeile „Marktübliches Gehalt“: im Draft wird nicht verhandelt.
  */
-export function mitDraftGehalt(data: PlayerDetailDrawerData, draftGehalt: number | null | undefined): PlayerDetailDrawerData {
+export function mitDraftGehalt(data: PlayerDetailDrawerData, draftGehalt: DraftGehalt): PlayerDetailDrawerData {
   if (draftGehalt == null || data.teamId) return data;
+  if (typeof draftGehalt !== "number") return { ...data, salary: null, normalSalary: null, gehaltSpanne: draftGehalt };
   return { ...data, salary: draftGehalt, normalSalary: draftGehalt };
 }
 
@@ -82,11 +86,12 @@ export function GrossesProfil({
   testidPrefix?: string;
   aktionHinweis?: string;
   /** Nur im Draft: Gehalt, das der Pick dieses Spielers bucht (`mitDraftGehalt`). */
-  draftGehalt?: number | null;
+  draftGehalt?: DraftGehalt;
 }) {
   const { gameState, activeSaveId } = hostProps;
   const draftVertrag = laufzeitAuswahlText(gameState, 1);
-  const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, Gehalt wie angezeigt.`;
+  const gehaltWort = draftGehalt != null && typeof draftGehalt !== "number" ? "Gehalt innerhalb der Spanne" : "Gehalt wie angezeigt";
+  const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, ${gehaltWort}.`;
   const nebelAus = isScoutingNebelAus(gameState);
   const [geladen, setGeladen] = useState<{ id: string; data: PlayerDetailDrawerData } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -164,7 +169,7 @@ export function GrossesProfil({
             }}
             data-testid={`${testidPrefix}-picken`}
           >
-            Picken · Draft-Vertrag {draftVertrag}, Gehalt wie angezeigt
+            Picken · Draft-Vertrag {draftVertrag}, {gehaltWort}
           </button>
         ) : (
           <small>{onPicken ? "Du bist gerade nicht am Zug." : ""}</small>

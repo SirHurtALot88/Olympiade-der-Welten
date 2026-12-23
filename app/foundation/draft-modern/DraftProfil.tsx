@@ -2,7 +2,7 @@
 
 /** Das große Spielerprofil über dem Draft: dünne Hülle um das gemeinsame `GrossesProfil` (siehe dort). */
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
-import { GrossesProfil } from "@/app/foundation/shared/GrossesProfil";
+import { GrossesProfil, type DraftGehalt } from "@/app/foundation/shared/GrossesProfil";
 
 export function DraftProfil({
   hostProps,
@@ -14,7 +14,7 @@ export function DraftProfil({
   onPicken: (playerId: string, name: string) => void;
   onWechsel: (playerId: string) => void;
   onZu: () => void;
-  draftGehalt: number | null;
+  draftGehalt: DraftGehalt;
 }) {
   return <GrossesProfil hostProps={hostProps} {...rest} />;
 }
