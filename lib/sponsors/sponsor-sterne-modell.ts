@@ -8,7 +8,8 @@
  *   Sterne        feste Markeneigenschaft (`sponsor-marken-sterne.ts`): Grundbetrag -6 / -3 / 0 / +3 / +6 %, Vertragsarten, Ziel, Laufzeit, Treue, Termine
  *   Ruf           0..100 je Team; Saison 1: Beliebtheit 70 % + Ambition 30 % (Philosophie nach GM); ab Saison 2: Erfolg 30, Werbewert 25,
  *                 Beliebtheit 20, Ruhm 15, Verlaesslichkeit 10. Stufe 1 bis 5 nach dem Platz in der eigenen Liga (16 Teams: 2 / 3 / 6 / 3 / 2)
- *   Angebote      sicher (Stufe - 1), eigene Stufe, Griff nach oben (Stufe + 1)
+ *   Angebote      je Angebot ausgelost nach der Ruf-Stufe (`SPONSOR_LOS_CHANCEN`, Stempel `sponsorLos`);
+ *                 ohne den Stempel: sicher (Stufe - 1), eigene Stufe, Griff nach oben (Stufe + 1)
  *   Fest          0,98 x G, egal welcher Rang
  *   Leistung      Sockel + 3 % von G je Platz gegen den Zielrang, hoechstens 4 Plaetze; Erwartung 1,00 x G
  *   Praemie       Garantie 0,85 x G + Marken Soll / Ueberraschung / Sensation (Trefferquote ~55 / 27 / 11 %, Anteil 8 / 5 / 4 % von G); Erwartung 1,02 x G
@@ -98,6 +99,56 @@ export function zielMaxFuer(sterne: SponsorSterne, ohneRang = false): number {
 }
 
 export const STERNE_LISTE: readonly SponsorSterne[] = [1, 2, 3, 4, 5];
+
+// ── Auslosung der Angebote (23.12., Stempel `sponsorLos`) ──────────────────────────────────────────
+
+/**
+ * DIE CHANCEN-TABELLE (hier aendern): Zeile = Ruf-Stufe des Teams, Spalte = 1 bis 5 Sterne, Wert in Prozent JE ANGEBOT. Jede Zeile ergibt 100,
+ * kein Wert ist 0. Jedes der drei Angebote eines Teams wird einzeln daraus gezogen.
+ */
+export const SPONSOR_LOS_CHANCEN: Record<SponsorSterne, readonly [number, number, number, number, number]> = {
+  1: [55, 30, 10, 4, 1],
+  2: [25, 40, 25, 7, 3],
+  3: [9, 23, 40, 20, 8],
+  4: [3, 8, 25, 44, 20],
+  5: [1, 4, 17, 43, 35],
+};
+
+/** Die Sterne zu einem Wurf `u` in [0, 1). */
+export function sterneAusWurf(stufe: SponsorSterne, u: number): SponsorSterne {
+  let summe = 0;
+  for (const s of STERNE_LISTE) {
+    summe += SPONSOR_LOS_CHANCEN[stufe][s - 1]! / 100;
+    if (u < summe) return s;
+  }
+  return 5;
+}
+
+/**
+ * Die Sterne der drei Angebote, aufsteigend sortiert. Fest je Spiel (`saat`), Saison und Team. Der Zusatz-Durchmischer ist noetig: der Namens-Hash
+ * allein unterscheidet Schluessel, die nur im letzten Zeichen abweichen, kaum, die drei Zuege waeren sonst fast gleich.
+ */
+export function losSterne(saat: string, seasonId: string, teamId: string, stufe: SponsorSterne): [SponsorSterne, SponsorSterne, SponsorSterne] {
+  const zuege = [0, 1, 2].map((i) => sterneAusWurf(stufe, mische(hash(`los:${saat}:${seasonId}:${teamId}:${i}`))));
+  return zuege.sort((a, b) => a - b) as [SponsorSterne, SponsorSterne, SponsorSterne];
+}
+
+/**
+ * Erwarteter Ziel-Hoechstbetrag des Angebots, das ein Team dieser Stufe unterschreibt (in der Regel das mit den meisten Sternen der drei Zuege).
+ * Plan der Ziel-Reserve VOR dem Stichtag; am Stichtag zaehlt der wirklich unterschriebene Vertrag.
+ */
+export function erwartetesLosZielMax(stufe: SponsorSterne, ohneRang = false): number {
+  let vor = 0;
+  let kumuliert = 0;
+  let erwartet = 0;
+  for (const s of STERNE_LISTE) {
+    kumuliert += SPONSOR_LOS_CHANCEN[stufe][s - 1]! / 100;
+    const bisHier = Math.min(1, kumuliert) ** 3;
+    erwartet += (bisHier - vor) * zielMaxFuer(s, ohneRang);
+    vor = bisHier;
+  }
+  return r1(erwartet);
+}
 export const BLICK_LABEL: Record<SponsorBlick, string> = {
   erfolg: "Erfolg",
   werbewert: "Werbewert",
@@ -106,6 +157,11 @@ export const BLICK_LABEL: Record<SponsorBlick, string> = {
   treue: "Treue",
 };
 export const STUFE_LABEL: Record<SponsorAngebotsStufe, string> = { sicher: "Sicher", eigen: "Deine Stufe", oben: "Griff nach oben" };
+/** Die Kennzeichnung eines AUSGELOSTEN Angebots: seine Sterne gegen die Ruf-Stufe des Teams. */
+export function losLabel(sterne: SponsorSterne, rufStufe: SponsorSterne): string {
+  const d = sterne - rufStufe;
+  return d >= 2 ? "Glückstreffer" : d > 0 ? "Über deiner Stufe" : d === 0 ? "Deine Stufe" : "Unter deiner Stufe";
+}
 
 export function r1(x: number): number {
   return Math.round(x * 10) / 10;
@@ -123,6 +179,13 @@ function hash(seed: string): number {
     h = Math.imul(h, 16777619);
   }
   return (h >>> 0) / 4294967296;
+}
+/** Durchmischer (fmix32) ueber einem Hash-Wert in [0, 1). */
+function mische(u: number): number {
+  let h = Math.floor(u * 4294967296) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 // ── Marke ──────────────────────────────────────────────────────────────────────────────────────────
@@ -241,7 +304,7 @@ export function rufStufen(teams: ReadonlyArray<{ teamId: string; liga: number; w
   return aus;
 }
 
-/** Die Sterne der drei Angebote. */
+/** Die Sterne der drei Angebote ohne Auslosung (Spielstand ohne `sponsorLos`). */
 export function angebotsSterne(stufe: SponsorSterne): Record<SponsorAngebotsStufe, SponsorSterne> {
   return { sicher: Math.max(1, stufe - 1) as SponsorSterne, eigen: stufe, oben: Math.min(5, stufe + 1) as SponsorSterne };
 }

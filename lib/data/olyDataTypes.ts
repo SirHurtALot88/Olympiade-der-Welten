@@ -5483,6 +5483,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPONSOR_LOS (23.12., lib/resolve/sponsor-los.ts): Wechselliste der laufenden Saison; `saat` ist der Spiel-Schluessel der Sponsor-Ziehung. */
+  sponsorLos?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; saat?: string } | null;
   /** STARTPLATZ_LIGA (23.12., lib/resolve/startplatz-liga.ts): Wechselliste der laufenden Saison. */
   startplatzLiga?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADERGELD_OHNE_BAU (23.12., lib/resolve/kadergeld-ohne-bau.ts): Wechselliste der laufenden Saison. */
