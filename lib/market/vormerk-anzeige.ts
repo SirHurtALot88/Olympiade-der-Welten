@@ -9,6 +9,7 @@
  * Regeln: Je Team getrennt (nur das uebergebene Team). Ohne Stempel `transferImmer` bzw. mit `OLY_TRANSFER_IMMER=alt` gibt es keine Reservierung
  * und die Anzeige bleibt leer, soweit nichts vorgemerkt ist. Fremde Teams zeigt niemand (Nebel): die Aufrufer fragen nur das eigene Team.
  */
+import { vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 import { zusageWartet } from "@/lib/market/abschluss-bestaetigung";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -143,7 +144,8 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     const stand = v.vermittler ? vermittlerAngebotStand(gameState, teamId, v.playerId) : null;
     const lage: VormerkVerkauf["lage"] = !v.vermittler ? null : !stand ? "sucht" : stand.status === "offen" ? "angebot" : "zugesagt";
     if (lage === "zugesagt") {
-      erloes = stand!.betrag;
+      // TRANSFER_GELD_SOFORT: was schon in der Kasse ist, wird nicht noch einmal erwartet.
+      erloes = stand!.betrag - vorabOffen(gameState, stand!.ausland ? "ausland" : "angebot", stand!.angebotId);
     } else if (aufloesung) {
       erloes = -aufloesung.abfindung;
     } else if (!v.vermittler && eintrag && spieler) {

@@ -5360,6 +5360,7 @@
   // Requisiten). Reine Canvas-Primitiven (Bordmittel, wie Hantel/Kufe/Schlaeger): eine duenne
   // helle Klinge, ein kurzer dunkler Griff, eine Glocke (Parierteller) am Ankerpunkt — bewusst
   // KEIN ovaler Rahmen wie beim Tennisschlaeger, ein Degen ist keine Saitenflaeche.
+  let tennisSchlaegerAus=false;   // Iso-Court (46-12): dort liegt der Schlaeger an der gemessenen Hand
   let fechtDegenNeigung=0, fechtDegenAus=false;   // Iso-Planke (46-10): Klinge folgt der schraegen Bahn (rad, 0 = alte Bahn); wartende Fechter auf der Galerie ohne Degen
   function zeichneDegen(ctx,x,y,s,richtung,phase){
     if(fechtDegenAus)return;
@@ -6303,7 +6304,7 @@
         const prop=DISZIPLIN_PROP["speed-schach"];
         prop.zeichne(ctx,kopf.kopfX+7*Z,kopf.kopfY+5*Z,Z,r0,(u.vizUhrSchlagT>0)?"schlag":"ruhend");
       }
-      if(feldspiel&&istTennis()&&!u.down){
+      if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
         const prop=DISZIPLIN_PROP.tennis;
         // M2 (Feinschliff 21-09): liest stepTennis()s vizSchlagPhase ueber tennisSchlagAktiv()
         // statt u.lunge direkt (Vorbild: die Fechten-Zeile direkt darunter liest bereits
@@ -6478,7 +6479,7 @@
         const hpV=prop.hand[r0]||prop.hand[2];
         prop.zeichne(ctx,x-32*Z+hpV.x*Z,y-46*Z+hpV.y*Z,Z,r0,(u.vizUhrSchlagT>0)?"schlag":"ruhend");
       }
-      if(feldspiel&&istTennis()&&!u.down){
+      if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
         const prop=DISZIPLIN_PROP.tennis;
         const hpV=prop.hand[r0]||prop.hand[2];
         // M2 (Feinschliff 21-09): dieselbe tennisSchlagAktiv()-Quelle wie im Normalpfad oben.
@@ -7274,7 +7275,7 @@
     // hier `true`, weil zeichneTennis() (wie zeichneHeben()/zeichneSchach()) diesen
     // Parameter fuer ihre eigenen Teilnehmer setzt; istTennis() prueft zusaetzlich
     // istBuehne(disc)/buehneDisc, nicht nur diesen Parameter.
-    if(feldspiel&&istTennis()&&!u.down){
+    if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
       const prop=DISZIPLIN_PROP.tennis;
       const hp=prop.hand[r]||prop.hand[2];
       prop.zeichne(ctx,x-32*Z+hp.x*Z,y-46*Z+hp.y*Z,Z,r,(u.lunge>0)?"schlag":"ruhend");
@@ -36205,6 +36206,9 @@
     buehneT+=dt;
     for(const u of TEILNEHMER)if(u.lunge>0)u.lunge=Math.max(0,u.lunge-dt);
     buehneAkt-=dt;
+    // <hash-aus> Tennis-Iso (46-12): der Ballwechsel laeuft vor der Enthuellung; nur Takt, keine Wertung.
+    if(BB().tennis&&typeof tennisIsoScharf==="function")tennisIsoScharf();
+    // </hash-aus>
     // BUEHNE MEHR INHALT (29.11.): vor dem ersten Eintrag eines neuen Blocks (Runde/Gang/Partie) eine kurze Pause mit
     // Zwischenstand-Einblendung. Ohne Bloecke (buehneBlockGrenzen null) unveraendert.
     if(buehneAkt<=0&&buehneBlockGrenzen&&buehneZeiger<buehneQueue.length&&buehneBlockGrenzen.has(buehneZeiger)
@@ -36311,7 +36315,7 @@
       // Minute, s. buehneGruppenGroesse-Kommentar oben) -- reine Ablesung bereits geschriebener
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length)wettessenMinuteBewerten(wettBuendel);
-      buehneAkt=BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():1);
+      buehneAkt=BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),
@@ -44469,7 +44473,7 @@
     // dasselbe else-if-Muster wie Heben/Eiskunstlauf, s. bodenShowcase() oben.
     // WETTESSEN (Opus-Plan Naechste-Drei-Disziplinen 17-09, D2.a): genau die weitere
     // else-if-Zeile, die der Kommentar oben ankuendigt -- s. bodenWettessen() oben.
-    if(art.fechten&&fechtIsoAktiv())fechtIsoBoden(); else if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&wettessenIsoAktiv()){} else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
+    if(art.fechten&&fechtIsoAktiv())fechtIsoBoden(); else if(art.tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv())tiBodenIso(); else if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&wettessenIsoAktiv()){} else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
     // GEWICHTHEBEN BEKOMMT EIN EIGENES BUEHNENBILD (Plan Schritt S2, Abschnitt 7): zwei
     // Heber mittig statt zwoelf Teilnehmer in zwei Reihen — echtes Gewichtheben zeigt nie
     // mehr als ein Duell gleichzeitig auf der Plattform. Die anderen sechs Buehnen-
@@ -44486,7 +44490,7 @@
     // unten. Aendert nichts an Eiskunstlauf (eigener Duett-Zweig direkt darunter) oder den
     // verbleibenden Nicht-Heben/Nicht-Schach/Nicht-Breaking/Nicht-Tennis-Buehnen (I-Spy/
     // Showcase/Fechten/Wettessen), die ueber die jeweils eigenen Zweige unten laufen.
-    if(art.tennis){ zeichneTennis(art); return; }
+    if(art.tennis){ if(typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()){ tennisIsoZeichnen(); return; } zeichneTennis(art); return; }   // 22.12.: isometrischer Hartplatz (46-12), alte Ansicht per ?tennisiso=0
     // FECHTEN (Ziel 10, 16.09.): eigener Zweig, exklusiv auf `art.fechten` gegated (s.
     // BUEHNE_ART.fechten) — dasselbe Muster wie die vier Zweige oberhalb. Eigene Fechtbahn +
     // Degen an der Hand (DISZIPLIN_PROP.fechten) + Ausfallschritt-/Parade-Bewegung, s.
@@ -49614,6 +49618,625 @@
     bikBanner(farben,kurz);
     ctx.restore();
   }
+  // </hash-aus>
+  // <hash-aus> TENNIS ISO-COURT (22.12.): reine Anzeige plus Enthuellungstakt, kein rr(), kein Feld an Teilnehmern (Blickrichtung wird nur fuer den Zeichenaufruf gestellt und zurueckgesetzt); die Punkte stehen in bauBuehne() fest.
+  // ==================== TENNIS: DER ISOMETRISCHE HARTPLATZ ====================
+  // Stufe 1 zum Mockup tennis-varianten-15-12.html (Reiter A): die HEUTIGE Rechnung auf der Iso-Buehne. Die neuen Regeln (Schlagwahl, Wandtennis) sind ein eigener Schritt.
+  //
+  // WAS GEZEIGT WIRD: je Ballwechsel (ein Paar der Warteschlange: Heim- und Gast-Eintrag desselben Punkts) Aufschlag, Ruecklauf und Ausgang. Aufschlaeger (r.aufschlag) und
+  // Punktgewinner (r.punktGewinner) stehen fest; aus den Punkten beider Seiten folgt dieselbe Einordnung wie in stepTennis() (Ass, Winner, sonst Fehler des Verlierers: knapp = Netz,
+  // sonst Aus). Laufwege, Schlagzahl und Zielstellen sind reine Bildwahl (kuerHash, kein rr()).
+  //
+  // TAKT: der Ballwechsel laeuft VOR der Enthuellung. Erst wenn der Ball entschieden ist, wird der Heim-Eintrag enthuellt, direkt darauf der Gast-Eintrag: Stand, Ticker und Karten
+  // zeigen den Punkt also nie vor dem Bild. Die Rueckfall-Ansicht (?tennisiso=0) behaelt ihren alten Takt.
+  //
+  // WELT in Metern, Netz bei x=0, Heim links (x<0), Gast rechts (x>0), Blick von +x/+y (Raute aus 61-00).
+  const TI=Object.freeze({X:11.885,Y:5.485,EY:4.115,SL:6.4, T:48,OX:-56,FIG:1.25,
+    LEAD:0.34,LEAD_DUELL:0.8,AUFSCHLAG:0.12,SCHLAG:0.22,ENDE:0.2,EINTAKT:0.04,SCHLUSS:1.4});
+  let tiWunsch=null;                                  // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
+  const tiSt={liste:null,listeQ:null,listeN:-1,bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,hand:new WeakMap(),mass:null,massG:null,kam:null,letzteT:null,scharf:null,pausenZ:-1};
+  const TI_BILDER=Object.freeze({
+    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    schlaeger:"../sprites/arena/handgeraete/geraet-tennisschlaeger.png", staub:"../sprites/arena/fx_bodenstaub.png",
+    schiri:"../sprites/figuren/__schiri/south-west.png", pfiff:"../sprites/figuren/__schiri/pfiff-south.png"});
+  function tiBilderStart(){
+    if(tiSt.gestartet)return; tiSt.gestartet=true;
+    for(const n of Object.keys(TI_BILDER)){
+      const im=engineBild(TI_BILDER[n]); tiSt.bilder[n]=im;
+      const fertig=()=>{ tiSt.bake=null; try{ if(!running)draw(); }catch(e){} };
+      if(!(im.complete&&im.naturalWidth>0))im.addEventListener("load",fertig);
+    }
+  }
+  const tiBild=(n)=>{ const im=tiSt.bilder[n]; return (im&&im.complete&&im.naturalWidth>0)?im:null; };
+
+  function tiGewaehlt(){
+    if(tiWunsch)return tiWunsch==="iso";
+    try{
+      const q=typeof location!=="undefined"&&/[?&]tennisiso=([01])\b/.exec(location.search||"");
+      if(q)return q[1]==="1";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyTennisIso")==="0");
+    }catch(e){ return true; }
+  }
+
+  // ---------------- Warteschlange -> Ballwechsel ----------------
+  // null, wenn die Warteschlange nicht aus sauberen Paaren (Heim, Gast, derselbe Platz) besteht: dann bleibt die alte Ansicht.
+  function tiListe(){
+    if(tiSt.listeQ===buehneQueue&&tiSt.listeN===buehneQueue.length)return tiSt.liste;
+    tiSt.listeQ=buehneQueue; tiSt.listeN=buehneQueue.length; tiSt.liste=null;
+    if(!buehneQueue.length||buehneQueue.length%2)return null;
+    const paare=[], zahl=new Map(), stand=new Map(), duelle=[];
+    for(let p=0;2*p<buehneQueue.length;p++){
+      const a=buehneQueue[2*p], b=buehneQueue[2*p+1];
+      if(!a||!b||a.side!==0||b.side!==1||a.brett!==b.brett)return null;
+      const ri=zahl.get(a)||0; zahl.set(a,ri+1);
+      const ra=a.runden[ri], rb=b.runden[ri];
+      if(!ra||!rb||ra.punktGewinner==null)return null;
+      const key=a.rubberIdx??a.brett;
+      let d=duelle.find(x=>x.key===key); if(!d){ d={key,nr:duelle.length+1,letztes:p,seiten:[[],[]],stand:[0,0]}; duelle.push(d); }
+      if(!d.seiten[0].includes(a))d.seiten[0].push(a);
+      if(!d.seiten[1].includes(b))d.seiten[1].push(b);
+      const vorher=[d.stand[0],d.stand[1]]; d.stand[ra.punktGewinner]++; d.letztes=p;
+      paare.push({p,ri,a,b,ra,rb,d,vorher,nachher:[d.stand[0],d.stand[1]],neuDuell:p===0||paare[p-1].d!==d,block:0});
+    }
+    tiSt.liste={paare,duelle};
+    return tiSt.liste;
+  }
+
+  function tennisIsoAktiv(){ return disc==="tennis"&&typeof KERN_ANSICHTEN!=="undefined"&&tiGewaehlt()&&!!tiListe(); }
+
+  // ---------------- Plan eines Ballwechsels (reine Funktion des Paars) ----------------
+  const tiH=(u,k)=>kuerHash(u.id,k*13+5);
+  const tiSeite=(s)=>s===0?-1:1;
+  const tiK=(v,a,b)=>v<a?a:v>b?b:v;
+  const tiPlaene=new WeakMap();
+  function tiPlan(pa){
+    let pl=tiPlaene.get(pa); if(pl)return pl;
+    const {a,b,ra,rb,ri,p}=pa, u=[a,b];
+    const S=ra.aufschlag, W=ra.punktGewinner, L=1-W, R=1-S;
+    const r=[ra,rb];
+    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
+    const art=(S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6)?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
+    const fehler=art==="netz"||art==="aus", letzter=fehler?L:W;
+    const n=art==="ass"?1:(letzter===S?3:2);
+    const lead=pa.neuDuell?TI.LEAD_DUELL:TI.LEAD, ts=lead+TI.AUFSCHLAG, D=ts+(n-1)*TI.SCHLAG+TI.ENDE;
+    const h=(k)=>tiH(u[k%2],p*7+k);
+    const einstand=(pa.vorher[0]+pa.vorher[1])%2===0?1:-1;      // Einstand- oder Vorteilseite wechselt je Punkt
+    // Stellungen beim Aufschlag
+    const pos=[null,null];
+    pos[S]={x:tiSeite(S)*(TI.X+0.35), y:tiSeite(S)*-1*einstand*1.1};
+    pos[R]={x:tiSeite(R)*(TI.X-0.2), y:tiSeite(S)*einstand*2.4};
+    const start=[{...pos[0]},{...pos[1]}];
+    const tracks=[[[0,pos[0].x,pos[0].y],[ts,pos[0].x,pos[0].y]],[[0,pos[1].x,pos[1].y],[ts,pos[1].x,pos[1].y]]];
+    const schlaege=[];
+    let wer=S, von={x:pos[S].x,y:pos[S].y};
+    for(let i=0;i<n;i++){
+      const t0=ts+i*TI.SCHLAG, gg=1-wer, letzte=i===n-1;
+      const s={i,wer,t0,von:{...von},aufschlag:i===0,letzte};
+      let ly, lx;
+      if(letzte&&art==="netz"){
+        ly=tiK(von.y*0.4+(h(i)-0.5)*3,-3.6,3.6);
+        s.netz={y:ly}; s.ziel={x:tiSeite(wer)*0.45,y:ly};
+        s.t1=t0+0.13; s.t2=t0+0.2;
+      } else if(letzte&&art==="aus"){
+        // knapp hinter der Linie oder neben dem Feld
+        if(h(i+1)<0.55){ lx=tiSeite(gg)*(TI.X+0.35+h(i+2)*1.0); ly=(h(i)-0.5)*5; }
+        else { lx=tiSeite(gg)*(4+h(i+2)*6); ly=(h(i)<0.5?-1:1)*(TI.EY+0.3+h(i+2)*0.7); }
+        s.ziel={x:lx,y:ly}; s.t1=t0+0.17; s.t2=t0+0.2;
+      } else if(letzte){
+        // Ass oder Winner: nah an die Linie, in die Ecke, die der Gegner nicht deckt
+        const ecke=pos[gg].y>0?-1:1;
+        if(s.aufschlag){ lx=tiSeite(gg)*(TI.SL-0.35); ly=ecke*(tiSeite(S)*einstand*ecke>0?3.7:0.35); }
+        else { lx=tiSeite(gg)*(TI.X-0.5-h(i+1)*2.4); ly=ecke*(TI.EY-0.25); }
+        s.ziel={x:lx,y:ly}; s.t1=t0+0.16; s.t2=t0+0.2;
+        // der Gegner laeuft hin und kommt nicht mehr ran
+        const k=pos[gg], dx=lx+tiSeite(gg)*1.2-k.x, dy=ly-k.y, weit=Math.hypot(dx,dy), greift=Math.max(0,Math.min(weit-1.8,art==="ass"?0.9:2.6));
+        const ende={x:k.x+dx/Math.max(0.01,weit)*greift,y:k.y+dy/Math.max(0.01,weit)*greift};
+        tracks[gg].push([t0+0.03,k.x,k.y],[t0+TI.ENDE,ende.x,ende.y]); pos[gg]=ende;
+      } else {
+        // Ball kommt zurueck: Aufschlag ins diagonale Feld, sonst tief ins Feld des Gegners, hoechstens 3,4 m Laufweg
+        if(s.aufschlag){ lx=tiSeite(gg)*(3.6+h(i)*2.3); ly=tiSeite(S)*einstand*(0.8+h(i+1)*2.6); }
+        else { lx=tiSeite(gg)*(6.2+h(i)*3.6); ly=tiK(pos[gg].y+(h(i+1)-0.5)*6.4,-TI.EY+0.3,TI.EY-0.3); }
+        s.ziel={x:lx,y:ly}; s.t1=t0+TI.SCHLAG*0.6; s.t2=t0+TI.SCHLAG;
+        const nach={x:tiSeite(gg)*tiK(Math.abs(lx)+2.4,7.4,TI.X+0.5),y:tiK(ly+(ly-von.y)*0.14,-TI.Y,TI.Y)};
+        tracks[gg].push([t0+0.02,pos[gg].x,pos[gg].y],[s.t2,nach.x,nach.y]); pos[gg]=nach;
+      }
+      // der Schlagende laeuft nach dem Schlag Richtung Mitte zurueck
+      const k=pos[wer];
+      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+TI.SCHLAG,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
+      schlaege.push(s);
+      wer=gg; von={x:pos[wer].x,y:pos[wer].y};
+    }
+    pl={S,W,L,art,n,lead,ts,D,schlaege,tracks,start,ende:[{...pos[0]},{...pos[1]}],ecke:Math.round(h(3)*9)};
+    tiPlaene.set(pa,pl);
+    return pl;
+  }
+  function tiSpur(tr,t){
+    if(t<=tr[0][0])return {x:tr[0][1],y:tr[0][2],v:0,dx:0,dy:0};
+    for(let i=1;i<tr.length;i++){
+      const a=tr[i-1],b=tr[i];
+      if(t<=b[0]){
+        const d=b[0]-a[0], k=d>0?(t-a[0])/d:1, q=k*k*(3-2*k), dx=b[1]-a[1], dy=b[2]-a[2];
+        return {x:a[1]+dx*q,y:a[2]+dy*q,v:d>0?Math.hypot(dx,dy)/d:0,dx,dy};
+      }
+    }
+    const z=tr[tr.length-1];
+    return {x:z[1],y:z[2],v:0,dx:0,dy:0};
+  }
+
+  // ---------------- Takt ----------------
+  function tiDauer(p){ const L=tiListe(); if(!L||!L.paare[p])return TI.SCHLUSS; return tiPlan(L.paare[p]).D; }
+  // Nach jeder Enthuellung: Gast direkt hinter dem Heim-Eintrag, davor die Zeit fuer den naechsten Ballwechsel.
+  function tennisIsoTakt(){
+    if(buehneZeiger%2===1)return TI.EINTAKT;
+    if(buehneZeiger>=buehneQueue.length)return TI.SCHLUSS;
+    if(buehneBlockGrenzen&&buehneBlockGrenzen.has(buehneZeiger))return TI.EINTAKT;      // die Blockpause beginnt erst, der Ballwechsel folgt danach (tennisIsoScharf)
+    return tiDauer(buehneZeiger/2);
+  }
+  // Vor dem ersten Ballwechsel und nach jeder Blockpause die Uhr stellen, sonst waere der Punkt schon enthuellt, bevor der Ball fliegt.
+  function tennisIsoScharf(){
+    if(!tennisIsoAktiv())return;
+    if(buehneZeiger===0&&tiSt.scharf!==buehneQueue){ tiSt.scharf=buehneQueue; tiSt.pausenZ=-1; buehneAkt=Math.max(buehneAkt,tiDauer(0)); }
+    if(buehneZeiger%2===0&&buehneZeiger<buehneQueue.length&&buehneBlockPauseGedient===buehneZeiger&&tiSt.pausenZ!==buehneZeiger){
+      tiSt.pausenZ=buehneZeiger; buehneAkt=Math.max(0,buehneBlockPauseBis-buehneT)+tiDauer(buehneZeiger/2);
+    }
+  }
+  // Was gerade zu sehen ist: Paar, Plan, Zeit im Ballwechsel.
+  function tiLage(){
+    const L=tiListe(); if(!L)return null;
+    const P=L.paare.length, q=buehneZeiger;
+    if(q>=2*P){ const pa=L.paare[P-1], pl=tiPlan(pa); return {L,p:P-1,pa,pl,t:pl.D,vor:null,schluss:true}; }
+    const p=Math.floor(q/2), pa=L.paare[p], pl=tiPlan(pa);
+    const t=q===0&&tiSt.scharf!==buehneQueue?0:q%2===1?pl.D:tiK(pl.D-Math.max(0,buehneAkt),0,pl.D);
+    return {L,p,pa,pl,t,vor:p>0?L.paare[p-1]:null,schluss:false};
+  }
+
+  // ---------------- Projektion, gebackener Platz ----------------
+  const tiKern=()=>KERN_ANSICHTEN.raute;
+  function tiKr(){
+    const a=tiKern(), c=tiSt.kam||{x:0,y:0}, T=TI.T;
+    const ex=W/2+TI.OX-T*(a.a*c.x+a.c*c.y), ey=H*0.50-T*(a.b*c.x+a.d*c.y);     // OX: die Gastbank steht weiter draussen als die Heimbank, darum das Bild etwas nach links
+    return {ans:a,T,ex,ey,mx:1,my:1,m:[T*a.a,T*a.b,T*a.c,T*a.d,ex,ey],koerperHoch:19,fig:TI.FIG,mass:T*0.021};
+  }
+  const tiP=(kr,x,y,z)=>[kr.ex+kr.T*(kr.ans.a*x+kr.ans.c*y), kr.ey+kr.T*(kr.ans.b*x+kr.ans.d*y)-(z||0)*kr.T*0.8];
+  function tiPoly(g,pts,fill,stroke,lw){
+    g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath();
+    if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=stroke; g.lineWidth=lw||1; g.stroke(); }
+  }
+  function tiRecht(g,kr,x0,y0,x1,y1,fill,stroke,lw){ tiPoly(g,[tiP(kr,x0,y0),tiP(kr,x1,y0),tiP(kr,x1,y1),tiP(kr,x0,y1)],fill,stroke,lw); }
+  function tiLinie(g,kr,x0,y0,x1,y1,lw,farbe){ const a=tiP(kr,x0,y0),b=tiP(kr,x1,y1); g.strokeStyle=farbe||"rgba(255,255,255,.93)"; g.lineWidth=lw||2.2; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); }
+  const TI_RAND=Object.freeze({x:330,y:190});   // Spielraum der gebackenen Flaeche um die Leinwand, fuer die Kamerafahrt
+  function tiBacken(farben,kurz){
+    const s=[farben[0],farben[1],kurz[0],kurz[1],W,H,tiBild("pub_a")?1:0,tiBild("pub_b")?1:0].join("|");
+    if(tiSt.bake&&tiSt.bakeSchluessel===s)return tiSt.bake;
+    const c=document.createElement("canvas"); c.width=W+2*TI_RAND.x; c.height=H+2*TI_RAND.y;
+    const g=c.getContext("2d"); g.imageSmoothingEnabled=false;
+    const a=tiKern(), T=TI.T, kr={ans:a,T,ex:TI_RAND.x+W/2,ey:TI_RAND.y+H*0.50};
+    g.fillStyle="#10151d"; g.fillRect(0,0,c.width,c.height);
+    // Boden: Umlauf, Spielfeld, Aufschlagfelder, Koernung
+    tiRecht(g,kr,-19,-9.4,21,15,"#24543f");
+    tiRecht(g,kr,-TI.X,-TI.Y,TI.X,TI.Y,"#2b62a0");
+    tiRecht(g,kr,-TI.SL,-TI.EY,TI.SL,TI.EY,"#356fae");
+    for(let i=0;i<2600;i++){
+      const x=-19+kernHash(i,3,7)*40, y=-9.4+kernHash(i,11,5)*24.4, q=tiP(kr,x,y);
+      g.fillStyle=kernHash(i,5,2)<0.5?"rgba(255,255,255,.05)":"rgba(0,0,0,.09)"; g.fillRect(q[0],q[1],2,1);
+    }
+    // Linien: Grund-, Doppel-, Einzel-, Aufschlag-, Mittellinie, Mittelzeichen
+    for(const x of [-TI.X,TI.X])tiLinie(g,kr,x,-TI.Y,x,TI.Y,3);
+    for(const y of [-TI.Y,TI.Y])tiLinie(g,kr,-TI.X,y,TI.X,y,2.6);
+    for(const y of [-TI.EY,TI.EY])tiLinie(g,kr,-TI.X,y,TI.X,y,2.2);
+    for(const x of [-TI.SL,TI.SL])tiLinie(g,kr,x,-TI.EY,x,TI.EY,2.2);
+    tiLinie(g,kr,-TI.SL,0,TI.SL,0,2.2);
+    for(const x of [-TI.X,TI.X])tiLinie(g,kr,x,0,x-Math.sign(x)*0.3,0,2.2);
+    // Tribuene mit Banden hinten (links und rechts), gemischtes Publikum, Fahnen in Vereinsfarbe
+    const tribuene=(von,bis,raus,seite)=>{
+      // von/bis: Bodenkante vorn, raus: Schritt nach hinten je Reihe
+      const bande=1.0;
+      for(let k=2;k>=0;k--){
+        const h=bande+k*0.62, d=k*1.25+0.2;
+        const p0=tiP(kr,von[0]+raus[0]*d,von[1]+raus[1]*d,h), p1=tiP(kr,bis[0]+raus[0]*d,bis[1]+raus[1]*d,h);
+        const q0=tiP(kr,von[0]+raus[0]*(d+1.3),von[1]+raus[1]*(d+1.3),h), q1=tiP(kr,bis[0]+raus[0]*(d+1.3),bis[1]+raus[1]*(d+1.3),h);
+        const u0=tiP(kr,von[0]+raus[0]*d,von[1]+raus[1]*d,0), u1=tiP(kr,bis[0]+raus[0]*d,bis[1]+raus[1]*d,0);
+        tiPoly(g,[u0,u1,p1,p0],k%2?"#2a3040":"#323a4c");
+        tiPoly(g,[p0,p1,q1,q0],k%2?"#3a4255":"#434c62");
+        const len=Math.hypot(bis[0]-von[0],bis[1]-von[1]), nx=(bis[0]-von[0])/len, ny=(bis[1]-von[1])/len;
+        for(let s2=0.9,i=0;s2<len-0.5;s2+=1.75,i++){
+          const im=tiBild(kernHash(i,k,seite+17)<0.5?"pub_a":"pub_b"); if(!im)continue;
+          const q=tiP(kr,von[0]+nx*s2+raus[0]*(d+0.55),von[1]+ny*s2+raus[1]*(d+0.55),h);
+          g.drawImage(im,q[0]-36,q[1]-34,72,42);
+        }
+      }
+      const a0=tiP(kr,von[0],von[1],0), a1=tiP(kr,bis[0],bis[1],0), b1=tiP(kr,bis[0],bis[1],bande), b0=tiP(kr,von[0],von[1],bande);
+      tiPoly(g,[a0,a1,b1,b0],"#161b26","#4c566c",2);
+    };
+    tribuene([-17,-8.6],[17,-8.6],[0,-1],0);
+    tribuene([-17,9],[-17,-8.6],[-1,0],1);
+    // die Raenge etwas zurueckdunkeln, damit Platz und Figuren vorn stehen
+    tiPoly(g,[tiP(kr,-17,-8.6,1),tiP(kr,17,-8.6,1),tiP(kr,17,-14,5),tiP(kr,-22,-14,5),tiP(kr,-22,9,5),tiP(kr,-17,9,1)],"rgba(9,12,20,.34)");
+    const fahne=(x,y,f,k)=>{
+      const fuss=tiP(kr,x,y,0), top=tiP(kr,x,y,3.4);
+      g.strokeStyle="#c9c2b0"; g.lineWidth=3; g.beginPath(); g.moveTo(fuss[0],fuss[1]); g.lineTo(top[0],top[1]); g.stroke();
+      tiPoly(g,[top,[top[0]+58,top[1]+12],[top[0]+52,top[1]+36],[top[0],top[1]+32]],f,"rgba(0,0,0,.55)",2);
+      g.fillStyle="#0b0f17"; g.font="800 17px 'Barlow Condensed',sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(k,top[0]+28,top[1]+20);
+    };
+    fahne(-6.3,14.8,farben[0],kurz[0]);      // vorn links neben der Heimbank: weiter hinten laege sie unter den Heim-Karten der App
+    fahne(8,-7.9,farben[1],kurz[1]); fahne(13.6,-7.9,farben[1],kurz[1]);
+    // Baenke der Mannschaften (vorn links: Heim, hinten rechts am Feldende: Gast)
+    const bank=(x0,y0,x1,y1,f)=>{
+      const h=0.45, o=[tiP(kr,x0,y0,h),tiP(kr,x1,y0,h),tiP(kr,x1,y1,h),tiP(kr,x0,y1,h)];
+      tiPoly(g,[tiP(kr,x0,y1,0),tiP(kr,x1,y1,0),o[2],o[3]],"#3b2a1b");
+      tiPoly(g,[tiP(kr,x1,y0,0),tiP(kr,x1,y1,0),o[2],o[1]],"#2f2216");
+      tiPoly(g,o,"#7a5a38",f,2.5);
+    };
+    bank(TI_BANK[0].x0,TI_BANK[0].y0,TI_BANK[0].x1,TI_BANK[0].y1,farben[0]);
+    bank(TI_BANK[1].x0,TI_BANK[1].y0,TI_BANK[1].x1,TI_BANK[1].y1,farben[1]);
+    tiSt.bake=c; tiSt.bakeSchluessel=s;
+    return c;
+  }
+  const TI_BANK=Object.freeze([{x0:-9.6,y0:8.2,x1:-1.3,y1:8.9},{x0:17.1,y0:-7.8,x1:17.8,y1:0.5}]);
+  const tiBankPlatz=(seite,i)=>seite===0?{x:-8.8+i*1.75,y:7.9}:{x:16.8,y:-7.2+i*1.6};
+
+  // Netz und Stuhl sind gezeichnet (kein passendes Iso-Bild vorhanden, s. Fehlliste im PR).
+  function tiNetz(kr,wackel){
+    const Y=TI.Y+0.75, hoehe=(y)=>0.92+0.15*Math.min(1,Math.abs(y)/Y);
+    const pfosten=(y)=>{ const a=tiP(kr,0,y,0),b=tiP(kr,0,y,1.15); ctx.strokeStyle="#d7d0bd"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); };
+    pfosten(-Y);
+    const wk=(y)=>wackel?Math.sin(y*3+buehneT*60)*wackel*2.5*Math.max(0,1-Math.abs(y-wackel.y||0)):0;
+    const oben=[], unten=[];
+    for(let i=0;i<=24;i++){ const y=-Y+2*Y*i/24, q=tiP(kr,0,y,hoehe(y)), w=wackel?Math.sin(buehneT*55+i)*2.4*Math.max(0,1-Math.abs(y-wackel)/2):0; oben.push([q[0],q[1]+w]); unten.push(tiP(kr,0,y,0.04)); }
+    tiPoly(ctx,oben.concat(unten.slice().reverse()),"rgba(12,16,24,.34)");
+    ctx.strokeStyle="rgba(235,235,240,.28)"; ctx.lineWidth=1;
+    for(let i=0;i<=24;i++){ ctx.beginPath(); ctx.moveTo(oben[i][0],oben[i][1]); ctx.lineTo(unten[i][0],unten[i][1]); ctx.stroke(); }
+    for(const k of [0.33,0.66]){ ctx.beginPath(); oben.forEach((o,i)=>{ const x=o[0]+(unten[i][0]-o[0])*k, y=o[1]+(unten[i][1]-o[1])*k; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke(); }
+    ctx.strokeStyle="#f4f1e8"; ctx.lineWidth=3.4; ctx.beginPath(); oben.forEach((o,i)=>i?ctx.lineTo(o[0],o[1]):ctx.moveTo(o[0],o[1])); ctx.stroke();
+    pfosten(Y);
+  }
+  const TI_STUHL=Object.freeze({x:0,y:-7.2,h:1.7});
+  function tiStuhl(kr,pfiff){
+    const {x,y,h}=TI_STUHL;
+    const bein=(dx,dy)=>{ const a=tiP(kr,x+dx,y+dy,0),b=tiP(kr,x+dx*0.6,y+dy*0.6,h); ctx.strokeStyle="#8a8f9a"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); };
+    bein(-0.6,-0.6); bein(0.6,-0.6); bein(-0.6,0.6); bein(0.6,0.6);
+    for(const k of [0.35,0.7]){ tiLinie3(kr,[x-0.55,y+0.55,h*k],[x+0.55,y+0.55,h*k]); tiLinie3(kr,[x+0.55,y+0.55,h*k],[x+0.55,y-0.55,h*k]); }
+    tiPoly(ctx,[tiP(kr,x-0.55,y-0.55,h),tiP(kr,x+0.55,y-0.55,h),tiP(kr,x+0.55,y+0.55,h),tiP(kr,x-0.55,y+0.55,h)],"#656a75","#c9a227",2);
+    const im=pfiff?(tiBild("pfiff")||tiBild("schiri")):tiBild("schiri"), q=tiP(kr,x,y,h);
+    if(im){ const g=78; ctx.drawImage(im,q[0]-g/2,q[1]-g*0.86,g,g); }
+  }
+  function tiLinie3(kr,a,b){ const p=tiP(kr,a[0],a[1],a[2]),q=tiP(kr,b[0],b[1],b[2]); ctx.strokeStyle="#777d89"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(q[0],q[1]); ctx.stroke(); }
+
+  // ---------------- Figur und Schlaeger ----------------
+  const tiMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>1.12?1.12/g:1; };
+  // Schlaghand aus der Silhouette (wie beim Degen in 46-10): am vorderen Rand auf halber Hoehe.
+  function tiHandMessen(u,dir){
+    try{
+      const M={B:200,H:200,X:100,Y:170,K:2};
+      if(!tiSt.mass){ const c=document.createElement("canvas"); c.width=M.B; c.height=M.H; tiSt.mass=c; tiSt.massG=c.getContext("2d",{willReadFrequently:true}); }
+      const g=tiSt.massG; if(!g||typeof g.getImageData!=="function")return null;
+      g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,M.B,M.H); g.imageSmoothingEnabled=false; g.translate(M.X,M.Y); g.scale(M.K,M.K);
+      zeichneSprite(g,u,0,-19,true);
+      const d=g.getImageData(0,0,M.B,M.H).data, deckt=(x,y)=>d[(y*M.B+x)*4+3]>200;
+      let oben=-1; for(let y=0;y<M.Y&&oben<0;y++){ let n=0; for(let x=0;x<M.B;x++)if(deckt(x,y)&&++n>3){ oben=y; break; } }
+      if(oben<0)return null;
+      const hoch=Math.max(24,Math.min(M.Y,M.Y-oben)), y0=Math.max(0,Math.round(M.Y-hoch*0.60)), y1=Math.round(M.Y-hoch*0.34);
+      let kante=null;
+      for(let i=0;i<M.B&&kante==null;i++){ const x=dir>0?M.B-1-i:i; let n=0; for(let y=y0;y<=y1;y++)if(deckt(x,y))n++; if(n>=10)kante=x; }
+      if(kante==null)return null;
+      let sy=0,n=0; for(let k=0;k<=9;k++){ const x=kante-dir*k; for(let y=y0;y<=y1;y++)if(x>=0&&x<M.B&&deckt(x,y)){ sy+=y; n++; } }
+      return {dx:(kante-dir*7-M.X)/M.K, dy:(sy/n-M.Y)/M.K, hoch:hoch/M.K};
+    }catch(e){ return null; }
+  }
+  // Hand je Figur und Blickseite einmal in Ruhehaltung gemessen.
+  function tiHand(u,dir){
+    let h=tiSt.hand.get(u); if(!h){ h={}; tiSt.hand.set(u,h); }
+    if(h[dir])return h[dir];
+    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+    u.vx=dir*2.9; u.vy=0; u.lunge=0; u.tgt=null;
+    tennisSchlaegerAus=true;
+    let m=null; try{ m=tiHandMessen(u,dir); }finally{ tennisSchlaegerAus=false; u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
+    if(!m)return {dx:dir*9,dy:-22,hoch:46};          // Bild noch nicht geladen: Standardstelle, spaeter neu messen
+    h[dir]=m; return m;
+  }
+  const tiLang=(hand)=>tiK(hand.hoch*0.56,20,30);
+  // Lage des Schlaegers in Figur-Einheiten relativ zum Fusspunkt: Winkel 0 = nach oben, positiv = zum Gegner hin.
+  function tiSchlaegerLage(u,dir,winkel){
+    const h=tiHand(u,dir), len=tiLang(h);
+    return {h,len,kopf:[h.dx+dir*Math.sin(winkel)*len*0.74, h.dy-Math.cos(winkel)*len*0.74]};
+  }
+  const TI_TREFF=Object.freeze({schlag:1.35,aufschlag:0.25});
+  function tiSchlaegerMalen(kr,q,u,dir,winkel,skala){
+    const im=tiBild("schlaeger"); if(!im)return;
+    const s=tiSchlaegerLage(u,dir,winkel), k=kr.fig*skala, len=s.len*k, b=len/56;   // Bildausschnitt 20,4 - 43,60
+    ctx.save(); ctx.translate(q[0]+s.h.dx*k,q[1]+s.h.dy*k); ctx.scale(dir,1); ctx.rotate(winkel);
+    ctx.drawImage(im,20,4,23,56,-23*b/2,-len*0.95,23*b,len);
+    ctx.restore();
+  }
+  function tiFigur(kr,d){
+    const q=tiP(kr,d.x,d.y,0), u=d.u, k=kr.fig*tiMass(u);
+    ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(q[0],q[1],17*k,6.5*k,0,0,6.2832); ctx.fill();
+    if(d.ring){ ctx.strokeStyle=d.ring; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(q[0],q[1],19*k,7.5*k,0,0,6.2832); ctx.stroke(); }
+    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+    u.vx=d.vx; u.vy=d.vy; u.lunge=0; u.tgt=null;   // keine Angriffs-Pose: bei manchen Figuren waere das ein Bogenschuss; der Schwung kommt vom Schlaeger
+    tennisSchlaegerAus=true;
+    ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; ctx.translate(q[0],q[1]); ctx.scale(k,k);
+    try{ zeichneSprite(ctx,u,0,-19,true); }
+    finally{ ctx.restore(); tennisSchlaegerAus=false; u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
+    if(d.winkel!=null){ ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; tiSchlaegerMalen(kr,q,u,d.dir,d.winkel,tiMass(u)); ctx.restore(); }
+  }
+  // Blickrichtung aus der Laufrichtung im Bild: seitlich, sonst vorn/hinten.
+  function tiBlickLauf(dx,dy){
+    const sx=(dx-dy)*0.5, sy=(dx+dy)*0.25;
+    return Math.abs(sx)>=Math.abs(sy)*1.4?{vx:sx>0?12:-12,vy:0}:{vx:0,vy:sy>0?12:-12};
+  }
+  // Schlaegerwinkel rund um den Treffzeitpunkt t0: ausholen, Treffer, durchschwingen.
+  function tiSchwung(t,t0,aufschlag){
+    const tr=aufschlag?TI_TREFF.aufschlag:TI_TREFF.schlag, d=t-t0;
+    if(d<-0.11||d>0.1)return null;
+    const von=aufschlag?-1.5:-1.2, nach=aufschlag?2.3:2.45;
+    if(d<0){ const k=1+d/0.11; return k<0.55?0.6+(von-0.6)*(k/0.55):von+(tr-von)*((k-0.55)/0.45); }
+    return tr+(nach-tr)*(d/0.1);
+  }
+
+  // ---------------- Ball ----------------
+  // Bildpunkt des Schlaegerkopfs beim Treffen: dort beruehrt der Ball den Schlaeger.
+  function tiTreffPunkt(kr,u,pos,dir,aufschlag){
+    const q=tiP(kr,pos.x,pos.y,0), k=kr.fig*tiMass(u), s=tiSchlaegerLage(u,dir,aufschlag?TI_TREFF.aufschlag:TI_TREFF.schlag);
+    return [q[0]+s.kopf[0]*k, q[1]+s.kopf[1]*k];
+  }
+  // Ballort zur Zeit t: {p:[px,py], schatten:[px,py]} oder null.
+  function tiBallOrt(kr,pl,pa,t){
+    const u=[pa.a,pa.b];
+    const S=pl.schlaege;
+    if(t<pl.lead*0.55)return null;
+    const s0=S[0];
+    if(t<s0.t0){        // Ballwurf vor dem Aufschlag
+      const treff=tiTreffPunkt(kr,u[s0.wer],s0.von,-tiSeite(s0.wer),true), boden=tiP(kr,s0.von.x-tiSeite(s0.wer)*0.35,s0.von.y,0);
+      const k=tiK((t-(s0.t0-0.11))/0.11,0,1);
+      return {p:[treff[0],treff[1]+(1-k)*14-Math.sin(k*Math.PI)*16],schatten:boden};
+    }
+    let s=null; for(const x of S)if(t>=x.t0)s=x;
+    const dir=-tiSeite(s.wer), von=tiTreffPunkt(kr,u[s.wer],s.von,dir,s.aufschlag), vonB=tiP(kr,s.von.x+dir*0.6,s.von.y,0);
+    const bogen=(a,b,h,k)=>[a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k-4*h*k*(1-k)];
+    const lerp=(a,b,k)=>[a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k];
+    if(s.netz){
+      const netz=tiP(kr,0,s.netz.y,0.6), fall=tiP(kr,s.ziel.x,s.ziel.y,0);
+      if(t<s.t1){ const k=(t-s.t0)/(s.t1-s.t0); return {p:bogen(von,netz,14,k),schatten:lerp(vonB,tiP(kr,0,s.netz.y,0),k)}; }
+      const k=tiK((t-s.t1)/(s.t2-s.t1),0,1); return {p:bogen(netz,fall,9,k),schatten:fall};
+    }
+    const ziel=tiP(kr,s.ziel.x,s.ziel.y,0);
+    if(t<s.t1){
+      const k=(t-s.t0)/(s.t1-s.t0);
+      return {p:bogen(von,ziel,s.aufschlag?16:(pl.ecke>6?58:30),k),schatten:lerp(vonB,ziel,k)};
+    }
+    if(!s.letzte){
+      const n=S[s.i+1], an=tiTreffPunkt(kr,u[n.wer],n.von,-tiSeite(n.wer),false), k=tiK((t-s.t1)/(n.t0-s.t1),0,1);
+      return {p:bogen(ziel,an,16,k),schatten:lerp(ziel,tiP(kr,n.von.x-tiSeite(n.wer)*0.6,n.von.y,0),k)};
+    }
+    // Ausgang: der Ball springt weiter und bleibt liegen
+    const fx=s.ziel.x+(s.ziel.x-s.von.x)*0.22, fy=s.ziel.y+(s.ziel.y-s.von.y)*0.22, weg=tiP(kr,tiK(fx,-15.5,15.5),tiK(fy,-7.8,7.8),0);
+    const k=tiK((t-s.t1)/0.16,0,1);
+    return {p:bogen(ziel,weg,22,k),schatten:lerp(ziel,weg,k)};
+  }
+  function tiBallMalen(b){
+    if(b.spur)b.spur.forEach((q,i)=>{ ctx.fillStyle="rgba(234,255,77,"+(0.34-i*0.07)+")"; ctx.beginPath(); ctx.arc(q[0],q[1],4-i*0.7,0,6.2832); ctx.fill(); });
+    ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(b.schatten[0],b.schatten[1],5,2.4,0,0,6.2832); ctx.fill();
+    ctx.fillStyle="#eaff4d"; ctx.strokeStyle="#4b5a10"; ctx.lineWidth=1.3; ctx.beginPath(); ctx.arc(b.p[0],b.p[1],5.4,0,6.2832); ctx.fill(); ctx.stroke();
+  }
+  function tiStaub(kr,x,y,alter,gross){
+    const im=tiBild("staub"); if(!im||alter<0||alter>0.2)return;
+    const f=Math.min(7,Math.floor(alter/0.025)), q=tiP(kr,x,y,0), g=gross?46:34;
+    ctx.save(); ctx.globalAlpha=1-alter*3; ctx.drawImage(im,f*32,0,32,32,q[0]-g/2,q[1]-g*0.66,g,g); ctx.restore();
+  }
+
+  // ---------------- Beschriftung ----------------
+  const tiName=(u,max)=>{ const n=String(u&&u.n||"?"); return n.length>(max||16)?n.slice(0,(max||16)-1)+"…":n; };
+  const tiDuellName=(d,s,max)=>d.seiten[s].map(u=>tiName(u,d.seiten[s].length>1?11:(max||18))).join(" / ");
+  function tiText(txt,x,y,farbe,px,ausrichtung,schrift){
+    ctx.font="800 "+px+"px "+(schrift||"'Barlow Condensed',sans-serif"); ctx.textAlign=ausrichtung||"center"; ctx.textBaseline="middle";
+    ctx.lineJoin="round"; ctx.lineWidth=Math.max(3,px*0.2); ctx.strokeStyle="rgba(8,11,17,.9)"; ctx.strokeText(txt,x,y); ctx.fillStyle=farbe; ctx.fillText(txt,x,y);
+  }
+  function tiTafel(x,y,w,h,rand){ ctx.fillStyle="rgba(10,13,20,.86)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=rand||"rgba(255,255,255,.18)"; ctx.lineWidth=1.5; ctx.strokeRect(x,y,w,h); }
+  // Links unten: das laufende Duell (wer schlaegt auf, wie steht es). Rechts unten: alle Duelle (wer hat gewonnen). Unten, weil oben die HUD-Karten der App liegen.
+  function tiStandTafel(L,d,stand,aufschlag,fertig,farben){
+    const x=12, y=H-98, w=292;
+    tiTafel(x,y,w,86);
+    tiText("DUELL "+d.nr+" VON "+L.duelle.length+(d.seiten[0].length>1?" · DOPPEL":""),x+10,y+13,"#aab3c4",13,"left");
+    for(let s=0;s<2;s++){
+      const yy=y+38+s*28;
+      ctx.fillStyle=farben[s]; ctx.fillRect(x+8,yy-11,5,22);
+      tiText(tiDuellName(d,s,20),x+22,yy,"#f2efe6",17,"left");
+      if(aufschlag===s&&!fertig){ ctx.fillStyle="#eaff4d"; ctx.beginPath(); ctx.arc(x+w-52,yy,5,0,6.2832); ctx.fill(); }
+      tiText(String(stand[s]),x+w-18,yy,stand[s]>stand[1-s]?"#ffd66b":"#dfe6ef",24,"right");
+    }
+  }
+  function tiDuellListe(L,p,entschieden,farben){
+    const w=178, x=W-w-6, zh=19, y=8;      // oben rechts ueber den Raengen; unten rechts steht die Gastbank
+    tiTafel(x,y,w,22+L.duelle.length*zh);
+    tiText("DUELLE",x+10,y+12,"#aab3c4",12,"left");
+    L.duelle.forEach((d,i)=>{
+      const yy=y+30+i*zh, bis=entschieden?p:p-1;
+      const stand=[0,0]; let gespielt=0, letztes=-1;
+      for(const pa of L.paare){ if(pa.d!==d)continue; if(pa.p<=bis){ stand[pa.ra.punktGewinner]++; gespielt++; letztes=pa.p; } }
+      const fertig=letztes===d.letztes, vorn=stand[0]>stand[1]?0:stand[1]>stand[0]?1:-1;
+      const jetzt=L.paare[p].d===d&&!fertig;
+      if(jetzt){ ctx.fillStyle="rgba(255,214,107,.16)"; ctx.fillRect(x+3,yy-9,w-6,18); }
+      tiText(String(d.nr),x+14,yy,"#aab3c4",13,"left");
+      if(vorn>=0&&fertig){ ctx.fillStyle=farben[vorn]; ctx.fillRect(x+30,yy-6,12,12); }
+      tiText(tiName(d.seiten[vorn<0?0:vorn][0],13),x+48,yy,gespielt?"#f2efe6":"#7b8496",13,"left");
+      tiText(gespielt?stand[0]+":"+stand[1]:"–",x+w-10,yy,fertig?"#ffd66b":"#dfe6ef",14,"right");
+    });
+  }
+  function tiAusgangWort(pl){ return pl.art==="ass"?"ASS!":pl.art==="winner"?"WINNER!":pl.art==="netz"?"NETZ!":"AUS!"; }
+  // Entscheidung am Aufprall: Wort, Marke und wer den Punkt bekommt.
+  function tiAusgang(kr,pa,pl,alpha,farben){
+    const s=pl.schlaege[pl.schlaege.length-1], q=tiP(kr,s.ziel.x,s.ziel.y,0), W1=pl.W;
+    const farbe=pl.art==="aus"?"#ff6a5e":pl.art==="netz"?"#dfe4ee":pl.art==="ass"?"#ffd23a":"#7fe0a0";
+    ctx.save(); ctx.globalAlpha=alpha;
+    ctx.strokeStyle=farbe; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(q[0],q[1],13,6,0,0,6.2832); ctx.stroke();
+    ctx.fillStyle=farbe; ctx.beginPath(); ctx.ellipse(q[0],q[1],4,2,0,0,6.2832); ctx.fill();
+    const yy=tiK(q[1]-50,60,H-40), xx=tiK(q[0],120,W-190);   // hoch genug, dass der Ball darunter sichtbar bleibt
+    tiText(tiAusgangWort(pl),xx,yy,farbe,30,"center","'RaniraSeason',Georgia,serif");
+    tiText("Punkt "+tiName(W1===0?pa.a:pa.b,18),xx,yy+24,farben[W1],18);
+    ctx.restore();
+  }
+  // Kleine Ansage unten links neben der Stand-Tafel: dort liegt weder der Platz (vordere Ecke unten mittig) noch eine Bank.
+  function tiBanner(titel,zeile,zeile2,farbe,alpha){
+    ctx.save(); ctx.globalAlpha=tiK(alpha,0,1);
+    ctx.font="800 22px 'RaniraSeason',Georgia,serif";
+    let w=ctx.measureText(titel).width;
+    ctx.font="600 15px 'Barlow Condensed','Barlow',sans-serif";
+    w=Math.ceil(Math.max(200,w,ctx.measureText(zeile).width,ctx.measureText(zeile2).width))+28;
+    const h=70, x=314, y=H-h-12, mx=x+w/2;
+    tiTafel(x,y,w,h,farbe);
+    tiText(titel,mx,y+18,farbe,22,"center","'RaniraSeason',Georgia,serif");
+    tiText(zeile,mx,y+40,"#f2efe6",15);
+    tiText(zeile2,mx,y+57,"#aab3c4",15);
+    ctx.restore();
+  }
+
+  // ---------------- Das Bild ----------------
+  function tennisIsoZeichnen(){
+    tiBilderStart();
+    const L=tiLage(); if(!L)return;
+    const {pa,pl,p}=L, liste=L.L, d=pa.d;
+    const farben=[css("--home"),css("--away")];
+    const kurz=[(VEREIN[0]&&VEREIN[0].kurz)||"HEIM",(VEREIN[1]&&VEREIN[1].kurz)||"GAST"];
+    const inPause=!L.schluss&&buehneT<buehneBlockPauseBis;
+    const t=inPause?0:L.t;
+    const vor=L.vor, vorPl=vor?tiPlan(vor):null, inLead=!L.schluss&&t<pl.lead;
+    const entschieden=L.schluss||(t>=pl.D-0.001&&!inLead)||buehneZeiger%2===1;
+    // Kamera: sanft ein Stueck zum Geschehen
+    let bm=null;
+    { const s=pl.schlaege; let x=0,y=0;
+      const akt=s.reduce((z,c)=>t>=c.t0?c:z,null);
+      if(akt){ x=(akt.von.x+akt.ziel.x)*0.5*0.22; y=(akt.von.y+akt.ziel.y)*0.5*0.15; }
+      const dt=tiSt.letzteT==null?1:buehneT-tiSt.letzteT, a=!running||dt<0||dt>1?1:1-Math.exp(-3*dt);
+      const c=tiSt.kam||{x:0,y:0}; tiSt.kam={x:c.x+(x-c.x)*a,y:c.y+(y-c.y)*a}; tiSt.letzteT=buehneT; }
+    const kr=tiKr();
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle="#10151d"; ctx.fillRect(0,0,W,H);
+    const boden=tiBacken(farben,kurz), basis=[W/2,H*0.50];
+    ctx.drawImage(boden,Math.round(kr.ex-TI_RAND.x-basis[0]),Math.round(kr.ey-TI_RAND.y-basis[1]));
+
+    // Figuren: die beiden am Ball, im Doppel die Partner vorn am Netz, alle anderen auf der Bank
+    const szene=[];
+    const akteure=[pa.a,pa.b], imSpiel=new Set([pa.a,pa.b]);
+    for(const s of [0,1]){
+      const u=akteure[s];
+      let pos;
+      if(inLead&&p>0){
+        // vom letzten Standort (oder von der Bank) zur Aufschlagstellung
+        const von=vor&&(s===0?vor.a:vor.b)===u?vorPl.ende[s]:vor&&vor.d===d?(s===0?pa.d.seiten[0]:pa.d.seiten[1]).includes(u)?tiPartnerOrt(vorPl,s):pl.start[s]:tiBankPlatz(s,0);
+        const k=tiK(t/(pl.lead*0.92),0,1), q=k*k*(3-2*k);
+        pos={x:von.x+(pl.start[s].x-von.x)*q,y:von.y+(pl.start[s].y-von.y)*q,v:Math.hypot(pl.start[s].x-von.x,pl.start[s].y-von.y)/pl.lead*(k<1?1:0),dx:pl.start[s].x-von.x,dy:pl.start[s].y-von.y};
+      } else pos=tiSpur(pl.tracks[s],t);
+      const dir=-tiSeite(s);
+      let winkel=0.65, schwingt=false;
+      for(const sl of pl.schlaege){ if(sl.wer!==s)continue; const w=inLead?null:tiSchwung(t,sl.t0,sl.aufschlag); if(w!=null){ winkel=w; schwingt=true; } }
+      // beim Fehlschlag geht der Schlaeger runter
+      if(entschieden&&pl.W!==s&&!schwingt)winkel=2.5;
+      const laeuft=pos.v>0.8&&!schwingt, blick=laeuft?tiBlickLauf(pos.dx,pos.dy):{vx:dir*2.9,vy:0};
+      szene.push({u,x:pos.x,y:pos.y,vx:blick.vx,vy:blick.vy,dir,winkel:laeuft?0.65:winkel,schwingt,ring:farben[s],schild:true,farbe:farben[s]});
+    }
+    for(const s of [0,1]){
+      const partner=d.seiten[s].find(u=>u!==akteure[s]); if(!partner)continue;
+      imSpiel.add(partner);
+      const o=tiPartnerOrt(pl,s), dir=-tiSeite(s);
+      szene.push({u:partner,x:o.x,y:o.y,vx:dir*2.9,vy:0,dir,winkel:0.65,ring:farben[s],schild:true,farbe:farben[s]});
+    }
+    // Bank: wartende Spieler mit ihrem Ergebnis
+    for(const s of [0,1]){
+      let i=0;
+      for(const dd of liste.duelle)for(const u of dd.seiten[s]){
+        if(imSpiel.has(u))continue;
+        const o=tiBankPlatz(s,i++);
+        const bis=entschieden?p:p-1, stand=[0,0]; let letztes=-1;
+        for(const q of liste.paare)if(q.d===dd&&q.p<=bis){ stand[q.ra.punktGewinner]++; letztes=q.p; }
+        const fertig=letztes===dd.letztes;
+        const jubel=entschieden&&pl.W===s&&!inLead;
+        szene.push({u,x:o.x,y:o.y-(jubel?0.15*Math.abs(Math.sin(buehneT*14+i)):0),vx:s===0?0:-2.9,vy:s===0?-2.9:0,dir:-tiSeite(s),ring:farben[s],bank:true,
+          zettel:fertig?(stand[s]>stand[1-s]?"gewonnen "+stand[s]+":"+stand[1-s]:stand[s]<stand[1-s]?"verloren "+stand[s]+":"+stand[1-s]:"remis "+stand[s]+":"+stand[1-s]):"",farbe:farben[s]});
+      }
+    }
+    // Tiefensortierung: Stuhl und alles hinter dem Netz, Netz, davor
+    const tiefe=(x,y)=>x+y;
+    const hinten=szene.filter(o=>o.x<0), vorn=szene.filter(o=>o.x>=0);
+    const ball=inPause||(pa.neuDuell&&inLead&&t>0.15)?null:(inLead&&t<pl.lead*0.55?(vorPl?tiBallOrt(kr,vorPl,vor,vorPl.D+t):null):tiBallOrt(kr,pl,pa,t));
+    // kurze Flugspur: dieselbe Bahn ein paar Augenblicke frueher
+    if(ball&&!inLead&&!entschieden){
+      ball.spur=[];
+      for(let k=1;k<=4;k++){ const b=tiBallOrt(kr,pl,pa,t-k*0.012); if(b&&Math.hypot(b.p[0]-ball.p[0],b.p[1]-ball.p[1])>6)ball.spur.push(b.p); }
+    }
+    const ballHinten=ball&&ball.schatten[0]!=null&&tiBallSeite(kr,ball)<0;
+    let wackel=null;
+    { const s=pl.schlaege[pl.schlaege.length-1]; if(s.netz&&t>=s.t1&&t<s.t1+0.14)wackel=s.netz.y; }
+    const stuhlTiefe=tiefe(TI_STUHL.x,TI_STUHL.y);
+    let stuhlDa=false;
+    const male=(liste2,mitStuhl)=>{
+      for(const o of liste2.sort((a,b)=>tiefe(a.x,a.y)-tiefe(b.x,b.y))){
+        if(mitStuhl&&!stuhlDa&&tiefe(o.x,o.y)>stuhlTiefe){ tiStuhl(kr,entschieden&&!inLead&&pl.art!=="winner"); stuhlDa=true; }
+        tiFigur(kr,o);
+      }
+      if(mitStuhl&&!stuhlDa){ tiStuhl(kr,entschieden&&!inLead&&pl.art!=="winner"); stuhlDa=true; }
+    };
+    male(hinten,true);
+    if(ball&&ballHinten)tiBallMalen(ball);
+    tiNetz(kr,wackel);
+    male(vorn,false);
+    if(ball&&!ballHinten)tiBallMalen(ball);
+    // Staub beim Aufprall
+    if(!inPause){
+      for(const s of pl.schlaege)if(!s.netz)tiStaub(kr,s.ziel.x,s.ziel.y,t-s.t1,s.letzte);
+    }
+    // Namensschilder und Ergebnis-Zettel unter den Fuessen, ohne sich zu verdecken
+    const schilder=[];
+    for(const o of szene){
+      const q=tiP(kr,o.x,o.y,0);
+      schilder.push({x:q[0],y:q[1]+15,text:kernKuerzel(o.u),farbe:o.farbe});
+      if(o.bank&&o.zettel)schilder.push({x:q[0],y:q[1]+31,text:o.zettel,farbe:"#c9ced9"});
+    }
+    feldIsoSchilder(schilder);
+
+    // Entscheidung: am laufenden Ball, waehrend des Anlaufs noch die des vorigen
+    if(!inPause){
+      if(entschieden&&!inLead)tiAusgang(kr,pa,pl,1,farben);
+      else if(inLead&&vor)tiAusgang(kr,vor,vorPl,tiK((0.9-t/pl.lead)*4,0,1),farben);
+    }
+    // Tafeln
+    const stand=entschieden&&!inLead?pa.nachher:pa.vorher;
+    tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben);
+    // im App-HUD steht die Duell-Leiste oben (Stand und Sieger je Duell); dort braucht es die eigene Liste nicht.
+    if(!fiImHud())tiDuellListe(liste,p,entschieden&&!inLead,farben);
+    if(L.schluss){
+      const sieg=[0,0];
+      for(const dd of liste.duelle){ const s=dd.stand; if(s[0]>s[1])sieg[0]++; else if(s[1]>s[0])sieg[1]++; else { sieg[0]+=0.5; sieg[1]+=0.5; } }
+      const fmt=(v)=>String(v).replace(".5","½");
+      const g=sieg[0]>sieg[1]?0:sieg[1]>sieg[0]?1:-1;
+      tiBanner(g<0?"Unentschieden":kurz[g]+" gewinnt","den Mannschaftskampf",kurz[0]+" "+fmt(sieg[0])+" : "+fmt(sieg[1])+" "+kurz[1],g<0?"#dfe6ef":farben[g],1);
+    } else if(!inPause&&pa.neuDuell&&inLead){
+      // erst das Ergebnis des vorigen Duells, dann die Ansage des neuen
+      const vorbei=vor&&vor.p===vor.d.letztes;
+      if(vorbei&&t<pl.lead*0.5){
+        const s=vor.d.stand, g=s[0]>s[1]?0:s[1]>s[0]?1:-1;
+        tiBanner(g<0?"Duell "+vor.d.nr:tiDuellName(vor.d,g,20),g<0?"endet remis":"gewinnt das Duell",s[0]+" : "+s[1],g<0?"#dfe6ef":farben[g],1);
+      } else tiBanner("Duell "+d.nr+(pa.vorher[0]+pa.vorher[1]?" · "+pa.vorher[0]+" : "+pa.vorher[1]:""),tiDuellName(d,0,16)+" gegen "+tiDuellName(d,1,16),"Aufschlag "+tiName(akteure[pl.S],20),"#ffd66b",1);
+    } else if(!inPause&&!entschieden&&t<pl.ts+0.08){
+      tiText("Aufschlag "+tiName(akteure[pl.S],20),W/2,H-22,farben[pl.S],20);
+    } else if(!inPause&&entschieden&&p===d.letztes){
+      const s=d.stand, g=s[0]>s[1]?0:s[1]>s[0]?1:-1;
+      tiBanner(g<0?"Duell "+d.nr:tiDuellName(d,g,20),g<0?"endet remis":"gewinnt das Duell",s[0]+" : "+s[1],g<0?"#dfe6ef":farben[g],1);
+    }
+    ctx.restore();
+  }
+  // Liegt der Ball hinter dem Netz? (x+y allein sagt das nicht: der Schatten am Boden entscheidet.)
+  function tiBallSeite(kr,ball){
+    const a=kr.ans, sx=(ball.schatten[0]-kr.ex)/kr.T, sy=(ball.schatten[1]-kr.ey)/kr.T;
+    const det=a.a*a.d-a.c*a.b; return (a.d*sx-a.c*sy)/det;
+  }
+  // Partner im Doppel: am Netz, auf der Seite, die der Spieler am Ball nicht deckt.
+  function tiPartnerOrt(pl,s){ return {x:tiSeite(s)*3.6, y:pl.start[s].y>0?-2.4:2.4}; }
+  function tiBodenIso(){ ctx.fillStyle="#10151d"; ctx.fillRect(0,0,W,H); }
+  function sondenTennisIso(){ return {
+    tennisBild:(m)=>{ const vorher=tiWunsch; tiWunsch=m==="iso"||m==="alt"?m:null; if(disc==="tennis"&&!running)draw(); return vorher; },
+    tennisIsoStand:()=>{ const L=tennisIsoAktiv()?tiLage():null; return L?{p:L.p,paare:L.L.paare.length,t:L.t,D:L.pl.D,lead:L.pl.lead,ts:L.pl.ts,art:L.pl.art,n:L.pl.n,aufschlag:L.pl.S,gewinner:L.pl.W,duell:L.pa.d.nr,neuDuell:L.pa.neuDuell,stand:L.pa.nachher,schlaege:L.pl.schlaege.map(s=>({wer:s.wer,t0:s.t0,t1:s.t1})),zeiger:buehneZeiger,done}:null; }
+  }; }
   // </hash-aus>
   // ================== EISKUNSTLAUF: DUETT-BUEHNENBILD (#856/#857, gehaertet Ziel 2) ==================
   // Eigene Zeichenfunktion, exklusiv hinter `art.duett` (BUEHNE_ART.eiskunstlauf) — die
@@ -105614,6 +106237,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ...sondenTdm(),
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
+    ...sondenTennisIso(),
     dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(dauerRegel()==='neu2'?DAUER_BLOECKE_NEU2:DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
     // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl
