@@ -57,3 +57,70 @@ describe.each([
     }
   }, 120000);
 });
+
+/** Vier Teams fuer die Mini-DM- und Staffel-Vierergruppe; Namen ueber alle Teams eindeutig. */
+function vierTeams(): Spieler[][] {
+  const varianten = JSON.parse(readFileSync(path.join(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8")).varianten as Array<{ heim: Spieler[]; gast: Spieler[] }>;
+  const gesehen = new Set<string>();
+  const alle = varianten.flatMap((v) => [...v.heim, ...v.gast]).filter((p) => (gesehen.has(p.n) ? false : (gesehen.add(p.n), true)));
+  return [0, 1, 2, 3].map((t) => JSON.parse(JSON.stringify(alle.slice(t * 6, t * 6 + 6))) as Spieler[]);
+}
+
+type Begegnung = { art: string; a: string; b: string; abstandM: number };
+type MiniDm = { verletzungen?: Vorfall[]; begegnungen?: Begegnung[]; teams: unknown[]; runden: unknown[] };
+
+async function miniDm(teams: Spieler[][], saat: number, optionen: Record<string, unknown>) {
+  const kontext = baueMotorKontext();
+  kontext.fenster.__olyNodeUebergabe = JSON.stringify({ heim: teams[0], gast: teams[1] });
+  vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
+  skripte.rezepte.runInContext(kontext.fenster);
+  skripte.engine.runInContext(kontext.fenster);
+  for (let i = 0; i < 200 && !kontext.fenster.__arena; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  const arena = kontext.fenster.__arena as { miniDmFfaEvent: (t: Spieler[][], s: number, p: undefined, o: unknown) => MiniDm };
+  return arena.miniDmFfaEvent(teams, saat, undefined, { kampf: "neu", dauer: "neu2", ...optionen });
+}
+
+describe("Verletzung und Freundschaft im Motor: mini-dm", () => {
+  const besterVon = (team: Array<Spieler & { d?: Record<string, number> }>) => [...team].sort((a, b) => (b.d?.["mini-dm"] ?? 0) - (a.d?.["mini-dm"] ?? 0))[0]!;
+
+  it("ohne vm und ohne Stempel bleibt alles wie vorher", async () => {
+    const r = await miniDm(vierTeams(), 7, {});
+    expect(r.verletzungen).toBeUndefined();
+    expect(r.begegnungen).toBeUndefined();
+  }, 60000);
+
+  it("genau ein Vorfall je Wurf, Verursacher höchstens 2 m, schwer scheidet aus", async () => {
+    for (const [i, [ab, faktor]] of ([[0.2, 0.5], [0.6, 0.5], [0.4, 0], [0, 0.5], [0.9, 0]] as const).entries()) {
+      const teams = vierTeams();
+      const ziel = besterVon(teams[i % 4]!);
+      ziel.vm = { "mini-dm": { ab, faktor, name: "Knieprellung", schwere: faktor ? "mittel" : "schwer", ursache: "einsatz" } };
+      const r = await miniDm(teams, 7 + i, {});
+      if (ab === 0) {
+        expect(r.verletzungen).toBeUndefined(); // schon vorher angeschlagen: kein zweiter Moment
+        continue;
+      }
+      expect(r.verletzungen).toHaveLength(1);
+      const v = r.verletzungen![0]!;
+      expect(v.n).toBe(ziel.n);
+      expect(v.raus).toBe(faktor === 0);
+      if (v.von) expect(v.abstandM!).toBeLessThanOrEqual(2);
+    }
+  }, 120000);
+
+  it("Freunde und Rivalen wirken nur mit Stempel und bei echter Nähe", async () => {
+    const teams = vierTeams() as Array<Array<Spieler & { bz?: Record<string, number>; beziehungen?: Record<string, number> }>>;
+    const namen = teams.flat().map((p) => p.n);
+    for (const p of teams.flat()) {
+      p.bz = Object.fromEntries(namen.filter((n) => n !== p.n).map((n) => [n, -80]));
+    }
+    let gesehen = 0;
+    for (const saat of [3, 4, 5]) {
+      const ohne = await miniDm(teams, saat, {});
+      expect(ohne.begegnungen).toBeUndefined();
+      const mit = await miniDm(teams, saat, { sozialBaustein: "neu" });
+      for (const b of mit.begegnungen ?? []) expect(b.abstandM).toBeLessThanOrEqual(2);
+      gesehen += mit.begegnungen?.length ?? 0;
+    }
+    expect(gesehen).toBeGreaterThan(0);
+  }, 120000);
+});

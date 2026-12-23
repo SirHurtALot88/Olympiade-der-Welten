@@ -5739,12 +5739,18 @@
   // haelt sich kurz (leichtes Wiegen) und steht wieder auf. Ausgeschiedene liegen ohnehin (u.down), sie brauchen das nicht.
   const vmLiegt=new WeakMap();
   const VM_POSE=Object.freeze({knick:0.25, fall:0.5, aufAb:1.8, ende:2.2, winkel:1.35});
-  function vmSturzPose(L){
-    const a=t-L.ab, P=VM_POSE; if(!(a>=0&&a<P.ende))return null;
+  function vmSturzPose(L){ return vmPoseAlter(t-L.ab); }
+  // Dieselbe Pose fuer Buehnen mit eigener Uhr (Mini-DM, Heben, Breaking, Staffel): `a` = Sekunden seit dem Moment.
+  function vmPoseAlter(a){
+    const P=VM_POSE; if(!(a>=0&&a<P.ende))return null;
     if(a<P.knick){ const q=a/P.knick; return {winkel:0.2*q, hoehe:1-0.2*q}; }
     if(a<P.fall){ const q=(a-P.knick)/(P.fall-P.knick); return {winkel:0.2+(P.winkel-0.2)*q, hoehe:0.8+0.2*q}; }
     if(a<P.aufAb)return {winkel:P.winkel+0.05*Math.sin(a*9), hoehe:1};
     const q=(a-P.aufAb)/(P.ende-P.aufAb); return {winkel:P.winkel*(1-q), hoehe:1-0.2*Math.sin(Math.PI*q)};
+  }
+  // Eintrag der Nachlese `r.verletzungen` (App: `arenaVorfaelleAusProtokoll`), Namen statt IDs.
+  function vmVorfall(n,von,art,takt,anteil,plan,abstandM){
+    return {n, von:von||null, art, takt, anteil:+(+anteil).toFixed(3), name:plan.name, schwere:plan.schwere||null, raus:plan.faktor<=0, abstandM:abstandM==null?null:+(+abstandM).toFixed(2)};
   }
   function verletzungsPlan(p,dId){
     const v=p&&p.vm&&p.vm[dId];
@@ -63476,6 +63482,8 @@
         g.translate(0,-9*fall); g.rotate((k.side%2?1:-1)*fall*Math.PI/2); g.translate(0,3*fall);
         try{ g.filter="grayscale("+(0.55*fall).toFixed(2)+") brightness("+(1-0.3*fall).toFixed(2)+")"; }catch(err){}
       }
+      const vmLage=!e.unten&&k.vmAb!=null?vmPoseAlter(now-k.vmAb):null;
+      if(vmLage){ g.translate(0,3); g.rotate((k.side%2?1:-1)*vmLage.winkel); g.scale(1,vmLage.hoehe); g.translate(0,-3); }
       g.scale(MDI_FIG,MDI_FIG);
       if(!e.unten){
         // Kontur in Teamfarbe (Teamring am Boden zeichnet der Aufrufer)
@@ -63534,7 +63542,7 @@
     g.save(); g.textAlign="center"; g.textBaseline="middle"; g.lineJoin="round";
     belegt=belegt.slice();
     for(const f of z.effekte){
-      if(f.art!=="text"||now<f.t)continue;
+      if(f.art!=="text"||now<f.t||mdiVmSzene)continue;
       const a=now-f.t, Z=je.get(f.side); if(!Z||a>0.9)continue;
       const q=a/0.9, p=S(Z.x,Z.y);
       g.globalAlpha=1-q*q*q;
@@ -63546,15 +63554,47 @@
       g.strokeText(txt,wahl.x,y); g.fillStyle=f.farbe; g.fillText(txt,wahl.x,y);
     }
     g.restore();
+    mdiSchildSzene(g,je,z,now,S,belegt);
+  }
+  // Schild an der Figur: "VERLETZT" mit Diagnose bzw. der Ruf unter Freunden und Rivalen (ein Schild je Ereignis, nie ueber dem Liegenden).
+  function mdiSchildSzene(g,je,z,now,S,belegt){
+    for(const f of z.effekte){
+      if((f.art!=="verletzt"&&f.art!=="ruf")||now<f.t)continue;
+      if(f.art==="ruf"&&mdiVmSzene)continue;
+      const Z=je.get(f.side); if(!Z)continue;
+      const p=S(Z.x,Z.y), verletzt=f.art==="verletzt";
+      const kopf=verletzt?"VERLETZT":null, text=verletzt?f.name+(f.raus?" · ausgeschieden":""):f.text;
+      g.save(); g.textAlign="center"; g.textBaseline="middle";
+      g.font="700 "+(verletzt?19:16)+"px 'Barlow Condensed',sans-serif";
+      const b=Math.min(520,Math.max(g.measureText(text).width,verletzt?90:0)+22), h=verletzt?46:24;
+      const zoom=mdiCam.z, oben=p[1]-(Z.unten?44:96)*zoom-h/2;
+      const wahl=mdiFrei([[p[0],Math.max(h/2+34,oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
+      belegt.push(wahl.r);
+      g.globalAlpha=Math.max(0,Math.min(1,(now-f.t)/0.12));
+      g.fillStyle=verletzt?"rgba(150,20,24,.94)":"rgba(8,11,17,.92)"; g.fillRect(wahl.x-b/2,wahl.y-h/2,b,h);
+      g.strokeStyle=verletzt?"#ffb4a8":f.farbe; g.lineWidth=2; g.strokeRect(wahl.x-b/2,wahl.y-h/2,b,h);
+      if(kopf){ g.fillStyle="#fff"; g.fillText(kopf,wahl.x,wahl.y-10); g.font="600 16px 'Barlow Condensed',sans-serif"; g.fillStyle="#ffe3de"; g.fillText(text,wahl.x,wahl.y+11,b-12); }
+      else { g.fillStyle=f.farbe; g.fillText(text,wahl.x,wahl.y+1,b-12); }
+      g.restore();
+    }
   }
 
   // ---- Kamera: leicht dorthin, wo geschlagen wird ----------------------------------------------------------------------
   let mdiCam={t:-1,z:1,cx:620,cy:235};
+  let mdiVmSzene=null;   // Verletzungs-Moment, der gerade laeuft (Effekt art "verletzt"); waehrenddessen schweigen die anderen Zahlen
   function mdiKamera(liste,je,now){
     const pts=[];
     for(const A of liste){ const l=A.k.lunge; if(!l||now<l.t-0.6||now>l.t+l.d*2+0.5)continue; const Z=je.get(l.ziel); if(Z)pts.push(A,Z); }
     let ziel={z:1,cx:620,cy:235};
-    if(pts.length){
+    const vm=mdiVmSzene;
+    if(vm){
+      const A=je.get(vm.side), B=vm.von!=null?je.get(vm.von):null;
+      if(A){
+        const paar=B&&Math.hypot(B.x-A.x,B.y-A.y)<220?[A,B]:[A];
+        const cx=paar.reduce((s,e)=>s+e.x,0)/paar.length, cy=paar.reduce((s,e)=>s+e.y,0)/paar.length-40, zm=1.75;
+        ziel={z:zm,cx:Math.max(620/zm,Math.min(1240-620/zm,cx)),cy:Math.max(235/zm,Math.min(470-235/zm,cy))};
+      }
+    }else if(pts.length){
       let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
       for(const e of pts.concat(liste.filter(e=>!e.unten))){ x0=Math.min(x0,e.x-60); x1=Math.max(x1,e.x+60); y0=Math.min(y0,e.y-120); y1=Math.max(y1,e.y+34); }
       const zm=Math.max(1,Math.min(1.16,1100/(x1-x0),440/(y1-y0)));
@@ -63562,7 +63602,7 @@
     }
     const dt=now-mdiCam.t;
     if(mdiCam.t<0||dt<0||dt>2){ mdiCam={t:now,z:ziel.z,cx:ziel.cx,cy:ziel.cy}; return mdiCam; }
-    const q=1-Math.exp(-Math.min(0.3,dt)*2);
+    const q=1-Math.exp(-Math.min(0.3,dt)*(vm?7:2));
     mdiCam={t:now,z:mdiCam.z+(ziel.z-mdiCam.z)*q,cx:mdiCam.cx+(ziel.cx-mdiCam.cx)*q,cy:mdiCam.cy+(ziel.cy-mdiCam.cy)*q};
     return mdiCam;
   }
@@ -63658,7 +63698,8 @@
   function mdiZeichnen(g,z,now,H){
     mdiBilderStart();
     const farben=H.farben;
-    z.effekte=z.effekte.filter(e=>now<e.t+(e.lang?2.6:e.art==="banner"?1.6:0.9));
+    z.effekte=z.effekte.filter(e=>now<e.t+(e.art==="verletzt"?3.2:e.art==="ruf"?2.2:e.lang?2.6:e.art==="banner"?1.6:0.9));
+    mdiVmSzene=z.effekte.find(e=>e.art==="verletzt"&&now>=e.t-0.2)||null;
     let liste=[], je=new Map();
     if(z.kaempfer){
       for(const k of z.kaempfer)k.hp+=(k.hpZiel-k.hp)*0.18;
@@ -99197,6 +99238,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
 
     function einlauf(eintraege,ereignis){
+      momentVerletzt.clear();
       if(!leinwand())return;
       const namen=new Set();
       for(const r of ereignis.runden)for(const t of r.teams)namen.add(t.n);
@@ -99261,11 +99303,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       const ev=(tk.ereignisse||[]).filter(e=>e.wer!=null||e.ziel!=null||e.typ==="ring");
       const n=Math.max(1,ev.filter(e=>["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)).length);
-      let i=0;
+      let i=0, halteVm=0;
+      const schlagT=new Map();   // wer in diesem Takt wann zuschlaegt (fuer den Verletzungs-Moment und den Ruf)
       for(const e of tk.ereignisse||[]){
         const k=z.kaempfer;
         if(["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)){
           const ta=t0+dauer*(i++)/n;
+          schlagT.set(e.wer,ta+0.08);
           k[e.wer].lunge={ziel:e.ziel, t:ta, d:Math.min(lang?0.45:0.2,dauer*0.9)};
           if(e.typ==="daneben"||e.typ==="leer")effekt({art:"text", side:e.ziel, t:ta+0.08, text:e.typ==="leer"?"ins Leere":"daneben", farbe:"#d8dde6"});
           else if(e.typ==="finisher")effekt({art:"text", side:e.ziel, t:ta+0.08, text:"FINISHER", farbe:"#ffd36b", gross:true});
@@ -99275,6 +99319,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             k[e.ziel].treffer=ta+0.08;
             blutMelden(e,ta+0.08,false); // BLUT-EFFEKTE (07.12.)
           }
+        }else if(e.typ==="verletzung"){
+          // VERLETZUNG ALS MOMENT (23.12.): die Figur geht zu Boden, Schild an der Figur, Kamera haelt kurz drauf (61-23); die Schau wartet so lange.
+          const kv=k[e.wer], ta=e.von!=null&&schlagT.has(e.von)?schlagT.get(e.von):t0+dauer*0.5;
+          momentVerletzt.add(kv.n); kv.vmAb=ta;
+          if(e.raus){ kv.raus=true; kv.rausT=ta; kv.rausArt="verletzt"; }
+          effekt({art:"verletzt", side:e.wer, von:e.von, t:ta, name:e.name, raus:e.raus, lang:true});
+          halteVm=2.4/tempo();
+        }else if(e.typ==="soz"){
+          // FREUND/RIVALE: kurzer Ruf ueber der Figur, nur bei echter Naehe (in der Rechnung geprueft).
+          effekt({art:"ruf", side:e.wer, t:e.wer!=null&&schlagT.has(e.wer)?schlagT.get(e.wer):t0+dauer*0.3, lang:true,
+            text:sozGrund(e.art==="hilfe"?"helfen":"angreifen",k[e.wer].n.split(" ")[0],k[e.ziel].n.split(" ")[0],e.w), farbe:e.w>0?SOZ.farbe.freund:SOZ.farbe.rivale});
         }else if(e.typ==="position")effekt({art:"text", side:e.wer, t:t0, text:"weicht aus", farbe:"#9fe0ff"});
         else if(e.typ==="uebersteht")effekt({art:"text", side:e.wer, t:t0+dauer*0.6, text:"hält stand!", farbe:"#b6f0a0"});
         else if(e.typ==="bruchpunkt")effekt({art:"text", side:e.wer, t:t0+dauer*0.7, text:"angeschlagen", farbe:"#ffb26b"});
@@ -99293,7 +99348,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
       }
       anstossen();
-      return (t0-jetzt())+dauer;
+      return (t0-jetzt())+dauer+halteVm;
     }
     function rundenEnde(r){
       if(!z||!z.kaempfer)return;
@@ -99305,6 +99360,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const k=z.kaempfer[t.side]; k.hpZiel=t.hp; k.max=t.max;
         if(t.down&&!k.raus){ k.raus=true; k.rausT=jetzt()-1; k.rausArt=t.rausArt; }
       }
+      for(const k of z.kaempfer)if(k)k.vmAb=null;
       z.pakt=null;
       if(sieger)effekt({art:"banner", t:jetzt(), text:"Rundensieg: "+sieger.n+" ("+z.teams[sieger.side]+")", lang:true});
       anstossen();
@@ -102114,6 +102170,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
+      if(art==="mini-dm"&&A.rolle==null&&A.beziehung)wk-=KZW_KOERPER.beziehung*kzwBeziehung(A,B);   // Sozial-Baustein: Freund als Gegner weniger gern, Rivale lieber (nur mit Stempel gesetzt)
       if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
       if(wk>bestWert){ bestWert=wk; best=B; }
     });
@@ -106484,7 +106541,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // die Rundensaat. Rueckgabe: die Kaempfer (mit Wertung `wert`) und das Takt-Protokoll fuer
   // Ticker und Anzeige (`takte[i].ereignisse`, `takte[i].stand`). Kein rr(), kein Zustand
   // ausserhalb der Argumente — dieselben Eingaben liefern bitgleich dieselbe Runde.
-  function mdffaSchlagwechsel(kaempfer,saat,neu,duell){
+  // `ext` (nur App-Events mit Verletzungsplan oder Sozial-Stempel, sonst null und alles wie vorher): {vm:[je Seite null | {plan, takt, neu()}], raus0:[je Seite bool], soz:bool}.
+  function mdffaSchlagwechsel(kaempfer,saat,neu,duell,ext){
     const P=MDFFA, Z=MDFFA_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const takte=[];
     // NEUE REGEL (KZW, 28.11.): Plaetze auf dem Kreis, Laufwege und Zielwahl wie im TDM-Gefecht (s. KZW_KONSTANTE).
@@ -106494,6 +106552,35 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(neu)kzwStartMiniDm(kaempfer,duell);
     let pakt=null; // {a,b,gegen,bis}
     let gespielt=0;
+    // VERLETZUNG ALS MOMENT und FREUND/RIVALE (23.12.): Zustaende je Kampf, kein neuer Wurf.
+    const vmOffen=new Map(), vmHalt=new Map(), vorfaelle=[], sozGesehen=new Set(), sozListe=[];
+    const vmEintragen=(k,V,t,von,art,abstand)=>{
+      vmOffen.delete(k.side);
+      const raus=V.plan.faktor<=0;
+      if(raus){ k.raus=true; k.rausTakt=t; k.rausArt="verletzt"; k.stand=0; }
+      else{
+        const neuW=V.neu(), anteil=k.stand0>0?k.stand/k.stand0:1;
+        for(const f of ["eig","stand0","wucht","treffer","ermuedung","setzen","halten","schwach","position","geist","klug"])k[f]=neuW[f];
+        k.stand=Math.max(1,anteil*k.stand0);
+        vmHalt.set(k.side,t+1);   // Bild = Wertung: wer im Bild liegt und sich haelt, schlaegt im naechsten Takt nicht
+      }
+      vorfaelle.push(vmVorfall(k.n,von!=null?kaempfer[von].n:null,art,t,t/P.takte,V.plan,abstand));
+      return {typ:"verletzung", wer:k.side, von:von!=null?von:null, art, name:V.plan.name, raus};
+    };
+    if(ext){
+      for(const k of kaempfer){
+        if(ext.raus0&&ext.raus0[k.side]){ k.raus=true; k.rausTakt=0; k.rausArt="verletzt"; k.stand=0; }
+        else if(ext.vm&&ext.vm[k.side])vmOffen.set(k.side,ext.vm[k.side]);
+      }
+    }
+    const sozRuf=(art,A,B,ereignisse)=>{
+      if(!ext||!ext.soz)return;
+      const w=sozWertVon(A,B.n)||sozWertVon(B,A.n); if(Math.abs(w)<SOZ.schwelle)return;
+      const d=kzwDist(A,B)/44; if(!sozNah(d))return;
+      const key=art+"|"+Math.min(A.side,B.side)+"|"+Math.max(A.side,B.side); if(sozGesehen.has(key))return; sozGesehen.add(key);
+      ereignisse.push({typ:"soz", wer:A.side, ziel:B.side, art, w});
+      sozListe.push({art:art==="hilfe"?"hilfe":"rempler", a:A.n, b:B.n, abstandM:+d.toFixed(2)});
+    };
     const stehend=()=>kaempfer.filter(k=>!k.raus);
     for(let t=1;t<=P.takte;t++){
       const ereignisse=[];
@@ -106513,11 +106600,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const rest=vorn.filter(k=>k!==fuehrer).sort((x,y)=>y.geist-x.geist||x.side-y.side);
         if(rest.length>=2&&fuehrer.wert>0){
           const [a,b]=rest;
-          const chance=Math.max(0,Math.min(0.9,P.buendnis.basis+(a.geist+b.geist)/2));
+          // FREUND/RIVALE: Freunde tun sich eher zusammen, Rivalen seltener (halbes Gewicht, derselbe Wurf).
+          const chance=Math.max(0,Math.min(0.9,P.buendnis.basis+(a.geist+b.geist)/2+(ext&&ext.soz?0.5*sozNeigung(sozWertVon(a,b.n),"helfen"):0)));
           if(wurf(a.side*4+b.side,t,Z.buendnis)<chance){
             pakt={a:a.side,b:b.side,gegen:fuehrer.side,bis:t+P.buendnis.dauer-1};
             a.st.buendnisse++; b.st.buendnisse++;
             ereignisse.push({typ:"buendnis",a:a.side,b:b.side,gegen:fuehrer.side});
+            sozRuf("hilfe",a,b,ereignisse);
           }
         }
       }
@@ -106526,6 +106615,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Vergeltung, sonst Zufall. Alle Wuerfe auf dem Stand vom Taktbeginn.
       const angriffe=[];
       for(const A of vorn){
+        if(vmHalt.get(A.side)===t)continue;   // liegt nach dem Verletzungs-Moment
         const partner=partnerVon(A);
         let ziel=null, schwach=false, zange=false;
         if(partner!=null&&!kaempfer[pakt.gegen].raus){ ziel=kaempfer[pakt.gegen]; zange=true; }
@@ -106605,6 +106695,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ziel.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
         ereignisse.push({typ:x.schwach?"schwachstelle":x.zange?"zange":"treffer",wer:A.side,ziel:ziel.side,wucht:+dmg.toFixed(1)});
+        sozRuf("angriff",A,ziel,ereignisse);
       }
       // 5) DER RING (Fables M-4, Nachtkonzept K5): ab Takt `ring.ab` frisst er Stand, gedaempft
       // durch Ausdauer — erzwingt ein Ende in fester Sendezeit.
@@ -106614,9 +106705,27 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         for(const k of vorn){ k.stand-=roh*k.ermuedung; }
         ereignisse.push({typ:"ring",schaden:roh});
       }
+      // 5b) VERLETZUNG ALS MOMENT: ab dem geplanten Takt beim naechsten Treffer aus der Naehe (hoechstens 2 m), sonst drei Takte spaeter ohne Fremdeinwirkung;
+      // wer vorher ausgeschaltet wird, verletzt sich dabei.
+      if(vmOffen.size){
+        for(const k of vorn){
+          const V=vmOffen.get(k.side); if(!V)continue;
+          const faellt=k.stand<=0||aufgegebenVon.has(k);
+          if(!faellt&&t<V.takt)continue;
+          let von=null, abstand=null, wucht=-1;
+          for(const e of ereignisse){
+            if(e.ziel!==k.side||!(e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="zange"||e.typ==="finisher"))continue;
+            const d=kzwDist(kaempfer[e.wer],k); if(d>88)continue;
+            if((e.wucht||0)>wucht){ wucht=e.wucht||0; von=e.wer; abstand=d/44; }
+          }
+          if(von==null&&!faellt&&t<V.takt+3)continue;
+          ereignisse.push(vmEintragen(k,V,t,von,von!=null?(faellt?"ausschaltung":"treffer"):"unfall",abstand));
+        }
+      }
       // 6) WER GEHT? Aufgabe nach Finisher, Aufgabe durch Schaden (Gutschrift an den, der in
       // diesem Takt am meisten Schaden an ihm gemacht hat), Bruchpunkt.
       for(const k of vorn){
+        if(k.raus)continue;   // eben verletzt ausgeschieden
         // GETEILTE BEUTE: faellt der Gejagte, solange das Zweckbuendnis steht, schreiben die
         // Kampfrichter den Bonus BEIDEN Verbuendeten gut — der Grund, ueberhaupt ein Buendnis
         // einzugehen („um ggf. zu gewinnen").
@@ -106660,7 +106769,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Sieg den Sieger um genau die Taktpunkte, die er sich erkaempft hat.
     const uebrig=stehend();
     if(uebrig.length===1&&gespielt<P.takte)uebrig[0].wert+=P.wertung.takt*(P.takte-gespielt);
-    return neu?{kaempfer, takte, gespielt, start:kaempfer.map(k=>({side:k.side, x:k.startX, y:k.startY}))}:{kaempfer, takte, gespielt};
+    // Die Runde war vor dem Moment vorbei (nur noch einer stand): er passiert im letzten Takt ohne Fremdeinwirkung.
+    for(const [side,V] of [...vmOffen]){ const k=kaempfer[side], letzter=takte[takte.length-1]; if(!letzter||k.raus)continue;
+      letzter.ereignisse.push(vmEintragen(k,V,gespielt,null,"unfall",null)); }
+    const nachlese=ext?{vorfaelle, begegnungen:sozListe}:{};
+    return neu?{kaempfer, takte, gespielt, start:kaempfer.map(k=>({side:k.side, x:k.startX, y:k.startY})), ...nachlese}:{kaempfer, takte, gespielt, ...nachlese};
   }
 
   // TICKERZEILEN EINES TAKTS — reine Textabbildung des fertigen Protokolls (mdffaSchlagwechsel()
@@ -106673,6 +106786,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const e of takt.ereignisse||[]){
       switch(e.typ){
         case "buendnis": z.push({typ:e.typ, text:"Zweckbündnis: "+name(e.a)+" und "+name(e.b)+" tun sich gegen "+name(e.gegen)+" zusammen."}); break;
+        case "verletzung": z.push({typ:e.typ, text:verletzungsSatz(name(e.wer),e.von!=null?name(e.von):null,e.art,e.name,e.raus)}); break;
+        case "soz": z.push({typ:e.typ, text:sozGrund(e.art==="hilfe"?"helfen":"angreifen",name(e.wer),name(e.ziel),e.w)+"."}); break;
         case "buendnis-ende": z.push({typ:e.typ, text:"Das Bündnis von "+name(e.a)+" und "+name(e.b)+" ist vorbei."}); break;
         case "position": z.push({typ:e.typ, text:name(e.wer)+" stellt sich klug — "+(e.gegen.length>1?e.gegen.length+" Angriffe laufen":"ein Angriff läuft")+" ins Leere."}); break;
         case "bruchpunkt": z.push({typ:e.typ, text:name(e.wer)+" ist angeschlagen."}); break;
@@ -106722,7 +106837,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieser Kaempfer eine bewusste Aufstellung war oder der Reihum-Ersatz, NICHT eine Aenderung
   // daran, dass dieser Kaempfer tatsaechlich und ECHT mitgekaempft hat (s. `mini-dm-ffa-matchday.ts`
   // Kopfkommentar: "kein Erzwungen-leer-Resultat").
-  function baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef,gesetztFlags,kampfNeu){
+  function baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef,gesetztFlags,kampfNeu,ext){
     if(!Array.isArray(vierSpieler)||vierSpieler.length!==4){
       throw new Error("baueMiniDmFfaRunde: braucht genau 4 Spieler (einen je Team), bekam "+
         (Array.isArray(vierSpieler)?vierSpieler.length:typeof vierSpieler)+".");
@@ -106738,7 +106853,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const s=normalisiereSaat(saat);
     const kaempfer=vierSpieler.map((p,side)=>mdffaKaempfer(p,side,slotId,slotDef));
     const neu=kampfNeu!=null?!!kampfNeu:kampfZwNeu();
-    const {takte,gespielt,start}=mdffaSchlagwechsel(kaempfer,s,neu);
+    const rundenExt=ext?mdffaExt(ext,vierSpieler,kaempfer,slotId,slotDef):null;
+    const {takte,gespielt,start,vorfaelle,begegnungen}=mdffaSchlagwechsel(kaempfer,s,neu,false,rundenExt);
     const beitraege=kaempfer.map(k=>k.wert);
     const {punkte,platz}=verteilePlatzierungspunkte(beitraege,MINI_DM_FFA_RUNDENPUNKTE);
     const teams=kaempfer.map((k,i)=>({side:k.side,n:k.n,eig:+k.eig.toFixed(2),
@@ -106747,7 +106863,39 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
       gesetzt:(Array.isArray(gesetztFlags)&&gesetztFlags[i]!=null)?!!gesetztFlags[i]:null,
       st:{...k.st, wucht:+k.st.wucht.toFixed(1)}, ...(neu&&krAktiv()?{rolle:krRolle(k)}:{})}));
-    return neu?{slotId, seed:s, dauer:gespielt, takte, teams, start}:{slotId, seed:s, dauer:gespielt, takte, teams};
+    const nachlese=rundenExt?{vorfaelle, begegnungen}:{};
+    return neu?{slotId, seed:s, dauer:gespielt, takte, teams, start, ...nachlese}:{slotId, seed:s, dauer:gespielt, takte, teams, ...nachlese};
+  }
+
+  // VERLETZUNG/FREUND je Runde: `ext.vm[side]` = {plan, frac (Anteil in der Runde), schon (vor dieser Runde verletzt)} -> Eingabe fuer den Schlagwechsel.
+  // Wer schon verletzt ist, startet mit den geschwaechten Kanaelen; wer ausgeschieden ist, liegt von Anfang an.
+  function mdffaExt(ext,spieler,kaempfer,slotId,slotDef){
+    const raus0=[false,false,false,false], vm=[null,null,null,null];
+    kaempfer.forEach((k,side)=>{
+      const p=spieler[side];
+      if(ext.soz){ if(p.beziehungen&&typeof p.beziehungen==="object")k.beziehung=p.beziehungen; if(p.bz)k.bz=p.bz; }
+      const e=ext.vm&&ext.vm[side]; if(!e)return;
+      const neu=()=>mdffaKaempfer(verletzungsSchwaechen(p,e.plan.faktor),side,slotId,slotDef);
+      if(e.schon){
+        if(e.plan.faktor<=0){ raus0[side]=true; return; }
+        const n=neu(); for(const f of ["eig","stand0","stand","wucht","treffer","ermuedung","setzen","halten","schwach","position","geist","klug"])k[f]=n[f];
+        return;
+      }
+      vm[side]={plan:e.plan, takt:Math.max(2,Math.min(MDFFA.takte-2,Math.round(MDFFA.takte*e.frac))), neu};
+    });
+    return {soz:!!ext.soz, vm, raus0};
+  }
+
+  // Kaempfer -> {plan, runde, frac}: der Anteil des Plans (0..1) ueber alle Runden, in denen dieser Spieler antritt.
+  function mdffaVmPlan(auswahl){
+    const auftritte=new Map();
+    auswahl.forEach((vier,r)=>vier.forEach(p=>{ if(!p||!verletzungsPlan(p,"mini-dm"))return; const l=auftritte.get(p)||[]; l.push(r); auftritte.set(p,l); }));
+    const aus=new Map();
+    for(const [p,l] of auftritte){
+      const plan=verletzungsPlan(p,"mini-dm"), x=Math.max(0,Math.min(0.999,plan.ab))*l.length, i=Math.floor(x);
+      aus.set(p,{plan, runde:l[i], frac:x-i});
+    }
+    return aus;
   }
 
   // DAS GANZE EVENT: vier Runden (eine je Rolle, s. MINI_DM_FFA_ROLLEN), Rundenpunkte
@@ -106904,10 +107052,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // waere "false" fuer alle, nicht "unbekannt").
     const hatAufstellung=Array.isArray(platzJeTeam);
     const vierJeRunde=[];
-    const runden=slotIdsGespielt.map((slotId)=>{
+    // VERLETZUNG ALS MOMENT / FREUND UND RIVALE (23.12.): die Auswahl steht vorab (dieselbe Reihenfolge der Aufrufe wie vorher), damit der Moment in der richtigen Runde faellt.
+    const auswahl=slotIdsGespielt.map((slotId)=>mdffaWaehleVier(aufstellung,slotId));
+    const soz=opt.sozialBaustein!=null?opt.sozialBaustein==="neu":sozAn();
+    const vmRunde=mdffaVmPlan(auswahl), vmRaus=new Set();
+    const mitExt=soz||vmRunde.size>0;
+    const extFuer=(vier,r)=>!mitExt?null:{soz, vm:vier.map(p=>{ const e=p&&vmRunde.get(p); return !e||r<e.runde?null:{plan:e.plan, frac:e.frac, schon:e.plan.ab<=0||r>e.runde}; })};
+    const runden=slotIdsGespielt.map((slotId,r)=>{
       const i=rollen.indexOf(slotId);
       const slotDef=rollenDefs?rollenDefs[i]:null;
-      const vier=mdffaWaehleVier(aufstellung,slotId);
+      // Wer verletzt ausgeschieden ist, wird in den spaeteren Runden durch den naechstbesten Mitspieler ersetzt.
+      const vier=auswahl[r].map((p,side)=>p&&vmRaus.has(p)?(aufstellung.sortiert[side].find(q=>!vmRaus.has(q))||p):p);
       if(vier.some(p=>!p))throw new Error("spieleMiniDmFfaEvent: mindestens ein Team stellt keinen einzigen Mini-DM-Kaempfer.");
       const gesetztFlags=hatAufstellung
         ?aufstellung.gesetztJeTeam.map(g=>g.has(slotId))
@@ -106919,8 +107074,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // `slotIdsGespielt` -- ohne optionen/nurGesetzte sind beide Listen identisch (gleiche
       // Reihenfolge), die Saat je Rolle bleibt also fuer den Altpfad exakt wie vorher.
       vierJeRunde.push(vier);
-      const rd=baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags,kampfNeu);
+      const rd=baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags,kampfNeu,extFuer(vier,r));
       if(lang)rd.lang=true;
+      for(const v of rd.vorfaelle||[]){ v.anteil=+((r+v.anteil)/slotIdsGespielt.length).toFixed(3); if(v.raus)for(const p of vier)if(p&&p.n===v.n)vmRaus.add(p); }
       return rd;
     });
     const summeRundenpunkte=[0,1,2,3].map(side=>runden.reduce((a,r)=>a+r.teams[side].rundenPunkte,0));
@@ -106931,7 +107087,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const vergleichswert=[0,1,2,3].map(side=>summeRundenpunkte[side]+summeBeitrag[side]/1e6);
     // FINALE (01.12.): die besten zwei Teams (nach Rundenpunkten, dann Beitrag) spielen ein Duell im selben Takt-Chassis; es entscheidet nur Platz 1/2,
     // Platz 3/4 bleibt nach den Rollenrunden. Liga-Punkte 2-1-0-0 und Rundenpunkte 4-3-2-1 bleiben.
-    const finale=lang?mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis):null;
+    const finale=lang?mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis,mitExt?{soz,vmRunde,vmRaus}:null):null;
+    const verletzungen=runden.flatMap(r=>r.vorfaelle||[]);
+    const begegnungen=mitExt?sozNachlese(runden.concat(finale?[finale]:[]).flatMap(r=>r.begegnungen||[])):[];
     const platzWert=vergleichswert.slice();
     if(finale){ platzWert[finale.sieger]+=1000; platzWert[finale.verlierer]+=500; }
     const {punkte:ligaPunkte,platz:eventPlatz}=verteilePlatzierungspunkte(platzWert,MINI_DM_FFA_LIGAPUNKTE);
@@ -106939,6 +107097,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       saat:saatBasis,
       runden,
       ...(finale?{dauer:"neu2",finale}:{}),
+      ...(verletzungen.length?{verletzungen}:{}),
+      ...(begegnungen.length?{begegnungen}:{}),
       teams:[0,1,2,3].map(side=>({
         side, rundenPunkteSumme:summeRundenpunkte[side], beitragSumme:+summeBeitrag[side].toFixed(2),
         eventPlatz:eventPlatz[side], ligaPunkte:ligaPunkte[side]
@@ -106954,18 +107114,22 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // am Ende steht; fallen beide im selben Takt (Ring) oder laeuft die Zeit ab, entscheidet die Kampfrichterwertung, dann die Vorrunde (Rundenpunkte + Beitrag).
   // Die Wertung des Finalisten fliesst NICHT in die Spieler-PP (sonst zaehlte sein Kampf doppelt): sie legt nur Platz 1/2 fest. Rueckgabe wie eine Runde
   // (`takte` mit den ECHTEN Team-Seiten, `teams`, `start`), dazu `sieger`/`verlierer` (Team-Seiten).
-  function mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis){
+  function mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis,ext){
     const reihe=[0,1,2,3].sort((x,y)=>vergleichswert[y]-vergleichswert[x]||x-y);
     const seiten=[reihe[0],reihe[1]];
     const champion=(side)=>{
-      const liste=vierJeRunde.map(v=>v[side]).filter(Boolean);
+      let liste=vierJeRunde.map(v=>v[side]).filter(Boolean);
+      if(ext){ const heil=liste.filter(p=>!ext.vmRaus.has(p)); if(heil.length)liste=heil; }
       return liste.slice().sort((a,b)=>((b.d&&b.d["mini-dm"])||0)-((a.d&&a.d["mini-dm"])||0)||(a.n<b.n?-1:a.n>b.n?1:0))[0];
     };
     const vorher=MDFFA;
     MDFFA=mdffaLangVon(mdffaBasis,true);
     try{
-      const kaempfer=seiten.map((sd,i)=>mdffaKaempfer(champion(sd),i,null,null));
-      const {takte,gespielt,start}=mdffaSchlagwechsel(kaempfer,((saatBasis*2654435761+9*40503)>>>0),true,true);
+      const champs=seiten.map(champion);
+      const kaempfer=champs.map((p,i)=>mdffaKaempfer(p,i,null,null));
+      // Wer sich vorher verletzt hat, kaempft auch im Finale geschwaecht.
+      const finExt=ext?mdffaExt({soz:ext.soz, vm:champs.map(p=>{ const e=ext.vmRunde.get(p); return e?{plan:e.plan, schon:true}:null; })},champs,kaempfer,null,null):null;
+      const {takte,gespielt,start,begegnungen}=mdffaSchlagwechsel(kaempfer,((saatBasis*2654435761+9*40503)>>>0),true,true,finExt);
       const stehend=kaempfer.filter(k=>!k.raus);
       let lokal;
       if(stehend.length===1)lokal=stehend[0].side;
@@ -106979,7 +107143,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         rundenPlatz:k.side===lokal?1:2, rundenPunkte:0, hp:Math.round(Math.max(0,k.stand)), max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
         gesetzt:null, st:{...k.st,wucht:+k.st.wucht.toFixed(1)}}));
       return {slotId:"finale", lang:true, finale:true, dauer:gespielt, takte:protokoll, teams, start:start.map(x=>({...x,side:abb(x.side)})),
-        sieger:abb(lokal), verlierer:abb(1-lokal)};
+        sieger:abb(lokal), verlierer:abb(1-lokal), ...(begegnungen?{begegnungen}:{})};
     }finally{ MDFFA=vorher; }
   }
 
@@ -107595,7 +107759,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const label=karte.querySelector(".mdffa-hplabel");
         const t=runde.teams.find(tt=>tt.side===s.side);
         if(label)label.textContent=s.raus
-          ?(t&&t.rausArt==="finisher"?"gibt auf (Finisher)":t&&t.rausArt==="ring"?"im Ring liegen geblieben":"K.o.")+" · Takt "+(t?t.rausTakt:tk.t)
+          ?(t&&t.rausArt==="verletzt"?"verletzt ausgeschieden":t&&t.rausArt==="finisher"?"gibt auf (Finisher)":t&&t.rausArt==="ring"?"im Ring liegen geblieben":"K.o.")+" · Takt "+(t?t.rausTakt:tk.t)
           :"Stand "+s.stand+"/"+s.max+" · Takt "+tk.t;
         karte.classList.toggle("mdffa-down",!!s.raus);
         karte.classList.toggle("mdffa-wackelt",!s.raus&&!!s.angeschlagen);
