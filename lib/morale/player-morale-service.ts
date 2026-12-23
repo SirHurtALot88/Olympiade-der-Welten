@@ -1,4 +1,6 @@
 // Zyklus mit marketing-team (das den Moral-Dienst fuer `moralOhneWerbung` liest) ist gewollt: beide nutzen die Funktionen erst zur Laufzeit.
+import { leidenMoralZeilen } from "@/lib/leiden/leiden-wirkung";
+import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
 import { freigabeMoralPunkte } from "@/lib/contracts/vertrag-freigeben";
 import { DISZIPLINEN_JE_SPIELTAG, ROLLEN_VERSPRECHEN_QUELLE } from "@/lib/market/kaderrolle";
 import { pronomen } from "@/lib/text/pronomen";
@@ -991,6 +993,13 @@ function computePlayerMorale(input: {
   if (freigabe !== 0) {
     morale += freigabe;
     addReason(reasons, "vertrag_wird_nicht_verlaengert", "Wird nicht verlängert", freigabe, "contract");
+  }
+  // LANGZEIT-LEIDEN (23.12., lib/leiden/): jedes aktive Leiden drueckt die Stimmung.
+  if (spielerLeidenAktivFuer(gameState)) {
+    for (const zeile of leidenMoralZeilen(player)) {
+      morale += zeile.wert;
+      addReason(reasons, zeile.reasonId, zeile.label, zeile.wert, "leiden");
+    }
   }
   const relativeContext = buildRelativePlayerContext({
     gameState,

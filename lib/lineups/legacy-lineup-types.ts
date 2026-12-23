@@ -33,6 +33,7 @@ import type { BahnPodRohdaten } from "@/lib/resolve/bahn-pod-resolve";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
+import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 
 export type DisciplineSide = "d1" | "d2";
 
@@ -729,6 +730,8 @@ export type LegacyResolvePreviewOptions = {
   /** BEZIEHUNGEN (B2, 15.12., lib/beziehungen/begegnungen.ts): Koerperkontakte je Disziplin aus dem Arena-Lauf (Zeitfahren), reine Nachlese, beruehrt keine Wertung. */
   arenaBegegnungenByDisciplineId?: ReadonlyMap<string, readonly Begegnung[]> | null;
   /** KARTEN (16.12., lib/resolve/schiri-karten.ts): Karten der Schiedsrichter je Disziplin aus dem Arena-Lauf (Zeitfahren, TDM), reine Nachlese, beruehrt keine Wertung. */
+  /** VERLETZUNG ALS MOMENT (23.12.): Vorfaelle je Disziplin aus dem Arena-Vorlauf (Nachlese fuers Buchen). */
+  arenaVerletzungenByDisciplineId?: ReadonlyMap<string, readonly ArenaVorfall[]> | null;
   arenaKartenByDisciplineId?: ReadonlyMap<string, readonly Karte[]> | null;
   /**
    * SICHTBARE ARENA-AUSFÄLLE (Plan `docs/design/battle-arena-auto-run-anbindung-plan-16-10.md`

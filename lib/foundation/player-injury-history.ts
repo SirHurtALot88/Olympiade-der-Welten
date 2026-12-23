@@ -71,7 +71,7 @@ export function injuryEventToPlayerHistoryRecord(
     injuryRecoveryPct,
     timestamp: event.timestamp,
     ...(event.diagnose
-      ? { diagnose: event.diagnose, schwere: event.schwere, ursache: event.ursache, disziplinId: event.disziplinId ?? null, ...(event.ohneAbzug ? { ohneAbzug: true as const } : {}) }
+      ? { diagnose: event.diagnose, schwere: event.schwere, ursache: event.ursache, disziplinId: event.disziplinId ?? null, ...(event.verursacherName ? { verursacherName: event.verursacherName } : {}), ...(event.ohneAbzug ? { ohneAbzug: true as const } : {}) }
       : {}),
   };
 }

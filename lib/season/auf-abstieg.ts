@@ -52,8 +52,13 @@ export function aufAbErgebnis(input: {
   if (liga == null || rank == null) return { aufstieg: false, abstieg: false };
   const g = aufAbGrenzen(ligaGroesse, playoff != null);
   const duell = teamId ? playoff?.find((d) => d.liga1TeamId === teamId || d.liga2TeamId === teamId) : undefined;
-  if (liga === 1) return { aufstieg: false, abstieg: rank >= g.abstiegVon || (duell != null && duell.liga1TeamId === teamId && duell.siegerTeamId !== teamId) };
-  return { aufstieg: rank <= g.aufstiegBis || (duell != null && duell.liga2TeamId === teamId && duell.siegerTeamId === teamId), abstieg: false };
+  // Wer im Duell stand, für den entscheidet allein das Duell (auch wenn sein Tabellenplatz inzwischen ein fester wäre).
+  if (duell) {
+    const verloren = duell.siegerTeamId !== teamId;
+    return liga === 1 ? { aufstieg: false, abstieg: verloren } : { aufstieg: !verloren, abstieg: false };
+  }
+  if (liga === 1) return { aufstieg: false, abstieg: rank >= g.abstiegVon };
+  return { aufstieg: rank <= g.aufstiegBis, abstieg: false };
 }
 
 /** Die gespielten Duelle einer Saison, `null`, wenn es (noch) keine gibt. */

@@ -339,6 +339,9 @@
     const z=PIXEL_FIGUR_AKTIV?pixelFigurLaden(u.n):null, w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
     return !!(w&&w["south-east"]&&w["north-east"]);
   }
+  // Nur Anzeige (Football Goal Line, 61-34): solange true, spielt "angriff" nicht den eigenen Streifen (er traegt bei Zauberern und
+  // Schuetzen ein Geschoss), sondern die Schubsbewegung aus der Grundpose.
+  let PIXEL_NUR_SCHUBSEN=false;
   function zeichnePixelFigur(ctx,u,x,y,G,z,r0){
     const fig=z.fig;
     const grund=z.bilder.get("south.png")||z.bilder.get(fig.r[0]+".png");
@@ -397,7 +400,7 @@
     };
     const vor=(r0===1)?-1:(r0===3)?1:0;
     if(art){
-      const def=fig.a[art];
+      const def=(PIXEL_NUR_SCHUBSEN&&art==="angriff")?null:fig.a[art];
       if(def){
         const wunsch=(r0===2)?"south":(r0===0)?"north":"east";
         const dd=(diagName&&def[diagName])?diagName:null;
@@ -443,7 +446,7 @@
     }
     let dx=0,dy=0,winkel=0;
     if(art==="walk")dy=-Math.abs(Math.sin((t*7+u.id)*Math.PI/4.5))*1.6*G;
-    else if(art==="angriff")dx=(vor||1)*Math.sin(Math.min(1,Math.max(0,1-u.lunge/0.2))*Math.PI)*4*G;
+    else if(art==="angriff")dx=(vor||1)*Math.sin(Math.min(1,Math.max(0,1-u.lunge/0.2))*Math.PI)*(PIXEL_NUR_SCHUBSEN?8:4)*G;
     // `istUnten` vor dem literalen art==="treffer"-Zweig: ohne Animationsstreifen (Grundpose-
     // Ersatzbewegung) soll ein Sturz genauso umkippen wie ein echter K.o. (neutraler als die
     // HP-Zuck-Wobble unten, die bei einem zeitlich unbegrenzten Sturz nie zur Ruhe kaeme).

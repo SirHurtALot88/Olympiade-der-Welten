@@ -15,9 +15,8 @@ import { resolvePortraitVariantForDisplayPx } from "@/lib/media/mediaThumbnailCo
 describe("media assets portrait mapping", () => {
   it("exposes browser-safe api routes for mapped local portrait files", () => {
     expect(getPlayerPortraitPathById("player-0154-riley-le-rouge")).toContain("Riley_Le_Rogue-bef87d06-48fe-4eca-b665-cb9db53399e5.png");
-    expect(getPlayerPortraitBrowserUrl("player-0154-riley-le-rouge")).toBe(
-      "/api/media/player-portrait/player-0154-riley-le-rouge",
-    );
+    // Riley hat seit #3079 eine Datei in public/portraits/; die gewinnt gegen den alten Pfad.
+    expect(getPlayerPortraitBrowserUrl("player-0154-riley-le-rouge")).toBe("/portraits/riley-le-rouge.jpg");
     expect(getPlayerPortraitPathById("player-2969-lakshmi-ekelemann")).toContain("Lakshmi Ekelmann.jpg");
     // public/portraits/ now carries a Dropbox-sourced file for toothkrix (see
     // public/portraits/README.md), and files there always outrank the legacy
@@ -50,11 +49,11 @@ describe("media assets portrait mapping", () => {
       "/api/media/team-logo/ZZ-NOFILE?variant=thumb",
     );
     expect(
-      getPlayerPortraitBrowserUrl("player-0154-riley-le-rouge", null, null, { variant: "thumb" }),
-    ).toBe("/api/media/player-portrait/player-0154-riley-le-rouge?variant=thumb");
+      getPlayerPortraitBrowserUrl("player-2676-peacock", null, null, { variant: "thumb" }),
+    ).toBe("/api/media/player-portrait/player-2676-peacock?variant=thumb");
     expect(
-      getPlayerPortraitBrowserUrl("player-0154-riley-le-rouge", null, null, { variant: "preview" }),
-    ).toBe("/api/media/player-portrait/player-0154-riley-le-rouge?variant=preview");
+      getPlayerPortraitBrowserUrl("player-2676-peacock", null, null, { variant: "preview" }),
+    ).toBe("/api/media/player-portrait/player-2676-peacock?variant=preview");
   });
 
   it("does not append resized variants to external or static browser paths", () => {
@@ -87,16 +86,16 @@ describe("media assets portrait mapping", () => {
   it("builds portrait media models with thumb and preview variants", () => {
     expect(
       getPlayerPortraitMediaModel({
-        id: "player-0154-riley-le-rouge",
-        name: "Riley Le Rogue",
+        id: "player-2676-peacock",
+        name: "Pea Cock",
         portraitUrl: null,
         portraitPath: null,
       }),
     ).toEqual({
-      src: "/api/media/player-portrait/player-0154-riley-le-rouge",
-      thumbSrc: "/api/media/player-portrait/player-0154-riley-le-rouge?variant=thumb",
-      previewSrc: "/api/media/player-portrait/player-0154-riley-le-rouge?variant=preview",
-      initials: "RL",
+      src: "/api/media/player-portrait/player-2676-peacock",
+      thumbSrc: "/api/media/player-portrait/player-2676-peacock?variant=thumb",
+      previewSrc: "/api/media/player-portrait/player-2676-peacock?variant=preview",
+      initials: "PC",
     });
   });
 

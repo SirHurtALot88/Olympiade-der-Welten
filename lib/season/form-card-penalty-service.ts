@@ -40,9 +40,14 @@ export function applyFormCardPenaltyWithRerank(
   const cashById = new Map(gameState.teams.map((team) => [team.teamId, team.cash] as const));
 
   // 1) Punktabzug (geklammert auf >= 0).
+  const details: Record<string, { punkte: number; karten: number }> = {};
   const nextStandings: Record<string, (typeof currentStandings)[string]> = {};
   for (const [teamId, standing] of Object.entries(currentStandings)) {
     const penalty = penaltyByTeamId.get(teamId) ?? 0;
+    const abgezogen = Math.min(penalty, standing.points ?? 0);
+    if (abgezogen > 0) {
+      details[teamId] = { punkte: abgezogen, karten: audit.rows.find((row) => row.teamId === teamId)!.unusedNegativeCards };
+    }
     nextStandings[teamId] =
       penalty > 0 ? { ...standing, points: Math.max(0, (standing.points ?? 0) - penalty) } : { ...standing };
   }
@@ -110,9 +115,34 @@ export function applyFormCardPenaltyWithRerank(
         ...gameState.seasonState,
         standings: nextStandings,
         formCardPenaltyAppliedSeasonIds: [...appliedSeasonIds, seasonId],
+        formCardPenaltyDetails: { ...gameState.seasonState.formCardPenaltyDetails, [seasonId]: details },
       },
     },
     warnings,
     applied: true,
   };
+}
+
+export type FormkartenStrafe = { punkte: number; karten: number };
+
+/**
+ * Der gebuchte Abzug je Team, für die Anzeige. Leer, solange die Saison nicht bestraft ist. Stände, die vor den
+ * Details gebucht wurden, werden für die LAUFENDE Saison aus den Karten nachgerechnet; für alte Saisons gibt es
+ * dann keinen Hinweis (die Karten dort können unvollständig sein).
+ */
+export function formkartenStrafeJeTeam(gameState: GameState, seasonId: string): ReadonlyMap<string, FormkartenStrafe> {
+  if (!(gameState.seasonState.formCardPenaltyAppliedSeasonIds ?? []).includes(seasonId)) return new Map();
+  const gebucht = gameState.seasonState.formCardPenaltyDetails?.[seasonId];
+  if (gebucht) return new Map(Object.entries(gebucht));
+  if (seasonId !== gameState.season.id) return new Map();
+  return new Map(
+    buildFormCardSeasonUsageAudit(gameState, seasonId)
+      .rows.filter((row) => row.negativePenaltyPoints > 0)
+      .map((row) => [row.teamId, { punkte: row.negativePenaltyPoints, karten: row.unusedNegativeCards }]),
+  );
+}
+
+export function formkartenStrafeSatz({ punkte, karten }: FormkartenStrafe): string {
+  const zahl = punkte.toLocaleString("de-DE");
+  return `${zahl} ${punkte === 1 ? "Punkt" : "Punkte"} Abzug: ${karten} ${karten === 1 ? "Minuskarte" : "Minuskarten"} nicht gespielt`;
 }

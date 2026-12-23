@@ -126,7 +126,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
           wert={eigen ? ew.einsaetze : "–"}
           klein={eigen ? `von ${ew.gebuchteSpieltage} Spieltagen` : null}
           titel="Verletzungen (Karriere)"
-          zeilen={verletzungen.slice(0, 6).map((v): TippZeile => [`${saisonAnzeige(v.seasonName ?? v.seasonId)} · ${v.matchdayLabel ?? v.matchdayId}${v.diagnose ? ` · ${v.diagnose}` : ""}`, `${v.matchdaysMissed} Spieltag${v.matchdaysMissed === 1 ? "" : "e"}`])}
+          zeilen={verletzungen.slice(0, 6).map((v): TippZeile => [`${saisonAnzeige(v.seasonName ?? v.seasonId)} · ${v.matchdayLabel ?? v.matchdayId}${v.diagnose ? ` · ${v.diagnose}` : ""}${v.disciplines?.find((d) => d.disciplineId === v.disziplinId) ? ` · ${v.disciplines.find((d) => d.disciplineId === v.disziplinId)!.name}` : ""}${v.verursacherName ? ` durch ${v.verursacherName}` : ""}`, `${v.matchdaysMissed} Spieltag${v.matchdaysMissed === 1 ? "" : "e"}`])}
           text={verletzungen.length === 0 ? "Keine Verletzung in der Karriere." : undefined}
           testId="spielerprofil-verletzungshistorie"
         />

@@ -33,6 +33,7 @@ import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vors
 import TutorialHost from "@/app/foundation/tutorial/TutorialHost";
 import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import { DraftHinweis } from "@/app/foundation/draft-modern/DraftHinweis";
+import { SaisonstartFortschritt } from "@/app/foundation/saisonstart/SaisonstartFortschritt";
 import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
 import { startSchritteStand } from "@/lib/board/start-schritte";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -359,10 +360,6 @@ const FOUNDATION_BUSY_NOTICES: Record<string, { title: string; detail: string } 
     title: "Season-Wechsel wird gestartet",
     detail: "Saisonabschluss wird vorbereitet.",
   },
-  "preseason-next-season-setup": {
-    title: "Neue Saison wird aufgesetzt",
-    detail: "Spielplan, Kader und Ausgangslage werden erzeugt.",
-  },
   "whole-season-dryrun": {
     title: "Saison wird durchsimuliert",
     detail: "Alle Spieltage werden probeweise gerechnet.",
@@ -630,6 +627,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   runContractRenewalAction,
   runPreSeasonWorkflowPreview,
   runPreSeasonNextSeasonSetup,
+  reloadAfterMarketRosterApply,
+  runAiPreseasonBackground,
+  aiPreseasonBusy,
   runSeasonTransition,
   runFoundationCommand,
   savePlayerGeneratorDrafts,
@@ -665,6 +665,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   seasonV2StandingsRows,
   seasonV2TeamTopPlayersByColumn,
   seasonV2FormCardBonusByTeamId,
+  seasonV2FormCardStrafeByTeamId,
   seasonV2AreaVerhaeltnisByTeamId,
   seasonV2TeamBilanzByTeamId,
   seasonV2TeamStrengthRankByTeamId,
@@ -870,6 +871,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const budgetWartetAuf = budgetOffeneTeams.filter((id) => id !== activeManagerTeamId).map((id) => gameState.teams.find((t: { teamId: string; name?: string }) => t.teamId === id)?.name ?? id);
   const budgetTorOffen = gameState.season.id === "season-1" && toepfeAbSaison1(gameState) && budgetTorQuittiert !== (activeManagerTeamId ?? "") && (gameState.seasonState.ligaDraft?.verlauf?.length ?? 0) === 0;
   const [draftTakt, setDraftTakt] = useState<DraftTaktZustand | null>(null);
+  /** Laufender Schritt des Saisonstarts (`SaisonstartFortschritt`), sonst `null`. */
+  const [saisonstartSchritt, setSaisonstartSchritt] = useState<string | null>(null);
   // START-ZIELE (22.12.): Vorstand, Sponsor und Scouting vor dem Draft (`docs/regeln/start-ziele.md`).
   const startStand = startSchritteStand(gameState, activeManagerTeamId);
   // Vorstand und Sponsor erledigt: kein zweites Mal durchs Gespraech, „Zum Draft“ fuehrt direkt ans Brett.
@@ -1194,6 +1197,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <strong>{persistenceError ?? saveSyncError}</strong>
         </div>
       ) : null}
+      {/* „Neue Saison starten": Schritte sichtbar, auch nach Neuladen, solange die KI-Klubs rechnen. */}
+      <SaisonstartFortschritt
+        saveId={activeSaveId}
+        seasonId={gameState.season.id}
+        anstoss={aiPreseasonBusy}
+        onFertig={reloadAfterMarketRosterApply}
+        onErneut={runAiPreseasonBackground}
+        onSchritt={setSaisonstartSchritt}
+      />
       {ligaDraftTor.hinweis ? (
         // 19.11.: statt „Liga wird erstellt …“ der Draft-Hinweis — überall sichtbar, mit Rückweg und der Startwahl.
         <DraftHinweis
@@ -1343,6 +1355,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             arenaAnsicht: activeView === "matchdayArena",
             arenaMeldetTakt: arenaTakt != null,
           });
+          // Die KI-Klubs der neuen Saison sind noch am Zug: „Weiter" (Knopf und Leertaste) wartet und nennt den Schritt.
+          if (saisonstartSchritt) {
+            return { label: saisonstartSchritt, title: "Die KI-Klubs stellen ihre Kader auf", statusClass: "is-blocked", onClick: () => {}, busy: true, gesperrt: true };
+          }
           if (anderesTeamWeiter && anderesStartTeam) {
             // Der Knopf schreibt selbst „Weiter“ davor.
             return { ...anderesTeamWeiter, label: `${anderesStartTeam.kuerzel} ${SCHRITT_NAME[anderesStartTeam.fehlt[0]!]}`, title: eigeneOffenText(startOffenStand), statusClass: "is-ready" };
@@ -1620,6 +1636,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <StartZielLeiste gameState={gameState} teamId={activeManagerTeamId} aktiv="vorstand" />
           <BudgetGespraech
             gameState={gameState}
+            saveId={activeSaveId}
             teamId={activeManagerTeamId}
             onAktion={vorstandBudgetAktion}
             kannSchreiben={kannVerwaltenAktivesTeam}
@@ -2169,6 +2186,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             tab={homeV2Tab}
             officeModern={{
               gameState,
+              saveId: activeSaveId,
               teamId: activeManagerTeamId,
               onVorstandAktion: vorstandBudgetAktion,
               kannVerwalten: kannVerwaltenAktivesTeam,
@@ -3270,6 +3288,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               topPlayers={seasonV2TopPlayers}
               teamTopPlayersByColumn={seasonV2TeamTopPlayersByColumn}
               teamFormCardBonusByTeamId={seasonV2FormCardBonusByTeamId}
+              teamFormCardStrafeByTeamId={seasonV2FormCardStrafeByTeamId}
               areaVerhaeltnisByTeamId={seasonV2AreaVerhaeltnisByTeamId}
               teamBilanzByTeamId={seasonV2TeamBilanzByTeamId}
               teamStrengthRankByTeamId={seasonV2TeamStrengthRankByTeamId}

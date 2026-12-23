@@ -82,3 +82,7 @@ Fund (PM-Sichtung der Einblender-Bilder): die Karte „SUPPORT · The Dark Lady 
 ## Zeitfahren-Rundfahrt auf der echten Karte (22.12., Stempel zeitfahrenEchteKarte)
 
 Buchung und Arena rechnen auf derselben Karte; Zuschauen darf nie ein anderes Ergebnis bringen als Überspringen. Auf der echten Karte gelten immer die Regeln der echten Nähe. Wächter `tests/zeitfahren-echte-karte-gezeigt-gebucht.test.ts`; Messwerte `docs/design/zeitfahren-echte-karte-22-12.md`.
+
+## I-Spy Iso-Halle (23.12.)
+
+`tests/ispy-iso-sicht.test.ts`: Ausschnitt eines Spiels aus dem Node-Motor über `__arena.ispyIsoStand()` (46-15). Geprüft: beim Berühren stehen Angreifer und Ziel eines Schubsers höchstens eine Figurenbreite auseinander (beide im selben Zug am selben Fundort), und wer sichtbar läuft, schaut in Laufrichtung. Keine volle Spur wie beim Zeitfahren (Kamera- und Wegprüfung fehlen).

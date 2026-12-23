@@ -2,7 +2,7 @@
   // ==================== BASKETBALL IN DER RAUTE: HALLE, PARKETT, KOERBE, BALL ================================================================
   // Gezeigt wird nur, was der Motor rechnet: Positionen und Deckung (FSTEAM), Ball (fsBall, fsLive.ball), Wurf-/Pass-Flug, Freiwurf,
   // Schiedsrichter (fsSchiri) und die Schwebetexte. Weltmass = Meter (BK_FIBA: 28 x 15 m). Zuschauer und Schiri kommen aus 61-31 bzw. 61-30.
-  // Der Dreier-Shootout (32-02) zeichnet weiter selbst. Schalter und Rueckweg: s. 61-30.
+  // Der Dreier-Shootout (32-02) hat auf derselben Halle seine eigene Anmeldung (61-33). Schalter und Rueckweg: s. 61-30.
   const bbIsoZpm=(kr)=>30*kr.fig;                        // Bildpunkte je Meter Hoehe (Figur etwa 2 m)
   const bbIsoP=(kr,x,y,h)=>{ const p=kernPunkt(kr,x,y); p[1]-=(h||0)*bbIsoZpm(kr); return p; };
   const bbIsoMeter=(a,b)=>Math.hypot((a.x-b.x)/BK_FIBA.mx,(a.y-b.y)/BK_FIBA.my);
@@ -28,6 +28,7 @@
   }
   // Seite, die gerade jubelt (letzter Korb): 0 Heim, 1 Gast, sonst -1
   function bbIsoJubel(){
+    if(BD)return bdIsoJubel();   // Dreier (61-33): dort gibt es keine Korb-Effekte, der letzte Treffer steht in BD.wuerfe
     const e=bkFx.length?bkFx[bkFx.length-1]:null;
     return e&&e.art==="treffer"&&bkAnzeigeUhr-e.t0<1.6?(e.links?1:0):-1;
   }
@@ -47,7 +48,7 @@
     if(px<-90||px>W+90||py<-10||py>H+90)return;
     const B=bbIsoFanBilder()[blick], im=B[Math.floor(hash*997)%B.length]; if(!feldIsoDa(im))return;
     const f=1.22*kr.fig, bw=im.naturalWidth*f, bh=im.naturalHeight*f;
-    const hops=bbIsoJubel()===side?Math.abs(Math.sin(bkAnzeigeUhr*9+hash*7))*9*kr.fig:Math.sin(fsT*(2+hash*2)+hash*40)>0.95?3:0;
+    const hops=bbIsoJubel()===side?Math.abs(Math.sin((BD?fsT:bkAnzeigeUhr)*9+hash*7))*9*kr.fig:Math.sin(fsT*(2+hash*2)+hash*40)>0.95?3:0;
     ctx.save(); ctx.translate(px,py-hops); if(spiegeln)ctx.scale(-1,1);
     ctx.drawImage(dunkel?bbIsoDunkel(im):im,-bw/2,-bh,bw,bh); ctx.restore();
     if(hash>0.62){
@@ -205,11 +206,12 @@
   // ---- Korbanlage, gezeichnet (Pfosten, Glasbrett, Ring, Netz) --------------------------------------------------------------
   // Zwei Ebenen: "hinten" wird mit den Figuren nach Tiefe sortiert, "vorn" (Ringrand, vorderes Netz, beim rechten Korb das Brett) liegt ueber dem Ball.
   function bbIsoKorb(kr,links,vorne){
-    const F=BK_FIBA, kx=korbXVon(links?1:0), my=H/2, z=links?-1:1, rx=0.36*F.mx, ry=0.36*F.my, wk=bkRingWackeln(links);
+    const F=BK_FIBA, kx=korbXVon(links?1:0), my=H/2, z=links?-1:1, rx=0.36*F.mx, ry=0.36*F.my;
+    const wk=BD?bdIsoKorbStand(links):bkRingWackeln(links);   // Dreier (61-33) rechnet Ring und Netz aus seinen Wuerfen
     const ring=(w,h,f)=>{ const p=bbIsoP(kr,kx+Math.cos(w)*rx*(f||1),my+Math.sin(w)*ry*(f||1),h); return [p[0]+wk.dx*kr.fig,p[1]+wk.dy*kr.fig*1.4]; };
     // hinten = weiter weg von der Kamera (kleineres x+y im Boden)
     const von=vorne?-Math.PI/4:Math.PI*3/4, bogen=(h,f)=>{ const l=[]; for(let i=0;i<=10;i++)l.push(ring(von+Math.PI*i/10,h,f)); return l; };
-    const netz=bkNetzZustand(links), unten=2.55-netz*0.18;
+    const netz=BD?wk.netz:bkNetzZustand(links), unten=2.55-netz*0.18;
     const bx=kx+z*0.4*F.mx, sx=(links?W*0.06:W*0.94)+z*0.7*F.mx;
     const brett=()=>{
       const e=(dy,h)=>bbIsoP(kr,bx,my+dy*F.my,h);
@@ -464,7 +466,7 @@
     return punkte;
   }
   feldIsoAnmelden("basketball",{
-    aktiv:()=>!BD,   // der Dreier-Shootout (32-02) hat seine eigene Ansicht
+    aktiv:()=>!BD,   // der Dreier-Shootout meldet sich selbst an (61-33)
     T:72, Tmin:30, fig:1.25, daempfung:3.5, abstand:66, versatz:86, rand:{seite:80,oben:104,unten:36}, beideRichtungen:true, ballVorn:true,
     mass:()=>({mx:1/BK_FIBA.mx, my:1/BK_FIBA.my}),
     passen:bbIsoPassen,

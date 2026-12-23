@@ -46,9 +46,10 @@ export default function PlayoffSpieltag({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(withRoomBody({ saveId, teamId, ...body })),
     });
-    const inhalt = (await antwort.json().catch(() => ({}))) as { success?: boolean; error?: string };
+    const inhalt = (await antwort.json().catch(() => ({}))) as { success?: boolean; error?: string; neuGepaart?: boolean };
     if (!antwort.ok || !inhalt.success) throw new Error(inhalt.error ?? `HTTP ${antwort.status}`);
     await neuLaden();
+    return inhalt.neuGepaart === true;
   }
 
   useEffect(() => {
@@ -62,10 +63,16 @@ export default function PlayoffSpieltag({
     if (lage.art === "ergebnis" && !lage.offen) return setAnsicht({ art: "ergebnis" });
     laeuft.current = true;
     setAnsicht({ art: "laeuft" });
+    const oder = (naechste: () => void) => (neuGepaart: boolean) =>
+      neuGepaart
+        ? setAnsicht({ art: "meldung", text: "Die Paarungen wurden nach der Endtabelle neu gebildet. Bitte schließen und noch einmal auf Weiter." })
+        : naechste();
     const lauf =
       lage.art === "spielen"
-        ? rechne({ duellNr: lage.duellNr, spielIndex: lage.spielIndex }).then(() => setAnsicht({ art: "spiel", duellNr: lage.duellNr, spielIndex: lage.spielIndex }))
-        : rechne({ rest: true }).then(() => setAnsicht({ art: "ergebnis" }));
+        ? rechne({ duellNr: lage.duellNr, spielIndex: lage.spielIndex }).then(
+            oder(() => setAnsicht({ art: "spiel", duellNr: lage.duellNr, spielIndex: lage.spielIndex })),
+          )
+        : rechne({ rest: true }).then(oder(() => setAnsicht({ art: "ergebnis" })));
     void lauf
       .catch((fehler) => {
         console.error(fehler);

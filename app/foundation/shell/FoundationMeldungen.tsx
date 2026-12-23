@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { bauchbindeAbstandUnten } from "@/lib/foundation/bauchbinde-lage";
 
 export type FoundationMeldung = {
   id: string;
@@ -57,6 +59,27 @@ export default function FoundationMeldungen({ meldungen, zurueckhalten = false, 
     return () => clearTimeout(timer);
   }, [sichtbar]);
 
+  // Nie über einem Knopf stehen: nach dem Erscheinen messen und notfalls darüber rücken.
+  const bindeRef = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const el = bindeRef.current;
+    if (!el) return;
+    el.style.bottom = "";
+    const stil = window.getComputedStyle(el);
+    const knoepfe = Array.from(document.querySelectorAll<HTMLElement>('button, a[href], [role="button"]'))
+      .filter((k) => k !== el)
+      .map((k) => k.getBoundingClientRect())
+      .filter((r) => r.width >= 1 && r.height >= 1)
+      .map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+    const unten = bauchbindeAbstandUnten(
+      { rechts: parseFloat(stil.right) || 0, unten: parseFloat(stil.bottom) || 0, w: el.offsetWidth, h: el.offsetHeight },
+      knoepfe,
+      window.innerWidth,
+      window.innerHeight,
+    );
+    el.style.bottom = `${unten}px`;
+  }, [sichtbar]);
+
   return (
     <>
       {zurueckhalten && wartend.length > 0 ? (
@@ -64,6 +87,7 @@ export default function FoundationMeldungen({ meldungen, zurueckhalten = false, 
       ) : null}
       {sichtbar ? (
         <button
+          ref={bindeRef}
           type="button"
           className={`fb-bauchbinde is-${sichtbar.severity}`}
           data-testid="foundation-bauchbinde"

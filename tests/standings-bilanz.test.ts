@@ -5,7 +5,7 @@
  * weil es gibt ja dort einen Sieger. Das ist der mit den 2 Punkten, unentschieden kriegt der mit
  * 1 Punkt und die anderen beiden Teams kriegen halt eine Niederlage.").
  *
- * (a) `summiereSaisonBilanz`: 2/1/0 ALLER gewerteten Zeilen (Duell UND Vierer-Pod) -> S/U/N, Pods
+ * (a) `summiereSaisonBilanz, staffelAusgleich, formatiereAusgleich`: 2/1/0 ALLER gewerteten Zeilen (Duell UND Vierer-Pod) -> S/U/N, Pods
  *     zusaetzlich nach Platz gezaehlt (`podPlaetze`, fuer den Hover), ungewertete Spieltage und
  *     Manager-Zeilen zaehlen nicht, Manager-Save -> `null`.
  * (b) SSR der Saisonstand-Tabelle: Spalte „3P-2P-U-N" nur mit Bilanz-Karte (Battle), sonst gar nicht.
@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import SeasonStandingsNewLook from "@/app/foundation/season-v2/SeasonStandingsNewLook";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { beschreibeBilanz, formatiereBilanz, summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
+import { beschreibeBilanz, formatiereAusgleich, formatiereBilanz, staffelAusgleich, summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 
 function zeile(input: {
   id: string;
@@ -154,6 +154,20 @@ function render(teamBilanzByTeamId: unknown) {
     } as never),
   );
 }
+
+describe("Große Staffel: Ausgleich zwischen Punkte-Leiter und Viertel-Bilanz", () => {
+  it("3×3P + 2×2P + U + Ausgleich ergibt die gebuchten Punkte", () => {
+    const rennen = [
+      { platz: 1, teams: 20, punkte: 5, art: "3P" as const },
+      { platz: 7, teams: 20, punkte: 3, art: "2P" as const },
+      { platz: 19, teams: 20, punkte: 0, art: "N" as const },
+    ];
+    expect(staffelAusgleich({ staffelRennen: rennen })).toBe(3);
+    expect(formatiereAusgleich(3)).toBe("+3");
+    expect(formatiereAusgleich(-0.5)).toBe("−0,5");
+    expect(formatiereAusgleich(0)).toBe("±0");
+  });
+});
 
 describe("(b) Saisonstand-Tabelle", () => {
   it("Manager Mode (keine Bilanz-Karte): weder Spalte noch Chip", () => {

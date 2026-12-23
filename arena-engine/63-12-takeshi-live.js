@@ -4,6 +4,7 @@
   // tkLive null und der alte Takeshi-Kurs laeuft Zeichen fuer Zeichen wie bisher. `var` statt `let`: das Chassis fragt tkLive auch
   // aus Modulen, die vor diesem geladen werden.
   var tkLive=null;
+  var tkLetzteBegegnungen=null;   // Sozial-Baustein: Begegnungen des zuletzt GERECHNETEN Rennens (ueberlebt M.zurueck), null = keines seit dem letzten Zuruecksetzen
   const tkLiveAttr=new WeakMap();
   // MENGE AUS DER EIGNUNG, FORM AUS DEM REZEPT (wie beim alten Takeshi und bei der Staffel): jeder Wert der Rechnung ist
   // anker + (Disziplinwert - anker) * spreizung + Zuschlaege (Slot, Form, Moral, Mutator: einfach) + (Attribut - Mittel) * form. Ohne das ordnet der Kurs die Laeufer fast zufaellig
@@ -28,7 +29,7 @@
       for(const k of TK_POOL_WERTE)l.werte[k]=W0.anker+(basis-W0.anker)*W0.spreizung+(u.eig-basis)+((+a[k]||0)-mittel)*W0.form;
       eingabe.push(l);
     }
-    const erg=tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat});
+    const erg=tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat,sozial:sozAn()});
     if(!erg.ok){ console.warn("Takeshi-Rechnung: "+(erg.probleme||[]).join("; ")); return; }
     const ids=Object.keys(erg.laeufer), reihe=ids.slice().sort((a,b)=>erg.laeufer[a].zielzeit-erg.laeufer[b].zielzeit);
     const eigen={}; for(const id of ids){ const l=erg.laeufer[id]; eigen[id]=l.zielzeit-l.stationen.reduce((s,x)=>s+x.wartet+x.hilfe,0); }
@@ -36,6 +37,14 @@
     reihe.forEach((id,i)=>{ punkte[id]={tempo:P.basis*Math.pow(med/eigen[id],P.potenz),bonus:(reihe.length-i)*P.bonus,platz:i+1}; });
     const welle={}; erg.wellen.forEach((w,i)=>{ welle[w.id]={start:w.start,nr:i}; });
     tkLive={erg,punkte,welle,plaene:[],dauer:erg.gesamtDauer,saat};
+    tkLetzteBegegnungen=tkLiveBegegnungen();
+  }
+  // Sozial-Baustein: Helfen, Schubsen, Seil kappen des eben gerechneten Rennens fuer die Beziehungen (Namen, Abstand in Metern); leer ohne Stempel sozialBaustein.
+  function tkLiveBegegnungen(){
+    if(!tkLive||!sozAn())return [];
+    const L=tkLive.erg.laeufer, aus=[];
+    for(const e of tkLive.erg.ereignisse){ const t=TK_SOZIAL_ART[e.art], a=L[e.akteur], b=L[e.ziel]; if(t&&a&&b)aus.push({art:t.art,a:a.name,b:b.name,abstandM:e.abstand_m}); }
+    return sozNachlese(aus);
   }
   // Strecke eines Laeufers 0..1 zu seiner Wellenzeit: die Stationen liegen an ihren Kursmarken (TK_KURS_STANDARD), dazwischen linear.
   function tkLivePos(l,t){

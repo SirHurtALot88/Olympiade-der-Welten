@@ -122,7 +122,6 @@ function vz(v: number | null | undefined, stellen = 1): string {
   return `${v > 0 ? "+" : MINUS}${zahl(Math.abs(v), stellen)}`;
 }
 const ton = (v: number | null | undefined) => (v == null || Math.abs(v) < 0.05 ? "bc-delta bc-null" : v > 0 ? "bc-delta bc-plus" : "bc-delta bc-minus");
-const kurzName = (name: string) => name.split(" ")[0] ?? name;
 
 /* ================================================================ kleine Bausteine */
 
@@ -575,7 +574,7 @@ function Halle({
                         style={{ width: `${Math.min(100, z.fatigue)}%` }}
                       />
                     </span>
-                    <span className="te-hf__nm">{kurzName(z.name)}</span>
+                    <span className="te-hf__nm">{z.name}</span>
                   </button>
                 ))}
               </div>

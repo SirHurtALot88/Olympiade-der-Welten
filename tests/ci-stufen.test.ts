@@ -112,6 +112,75 @@ esac
   });
 });
 
+describe("bereit nicht doppelt pruefen", () => {
+  const ordner = mkdtempSync(join(tmpdir(), "oly-bereit-"));
+  afterAll(() => rmSync(ordner, { recursive: true, force: true }));
+
+  type Lauf = { id: number; run_number: number; status: string; conclusion: string | null };
+  const lauf = (nr: number, conclusion: string | null, status = "completed"): Lauf => ({ id: nr * 10, run_number: nr, status, conclusion });
+  const eigener = lauf(9, null, "in_progress");
+
+  /** Ein `gh`, das Laeufe und die Jobs je Lauf als JSON liefert; gefiltert wird mit dem echten `jq` des Skripts. */
+  function frage(volle: string, laeufe: Lauf[], gruen: Record<number, string[]>, kaputt = false): string {
+    writeFileSync(join(ordner, "laeufe.json"), JSON.stringify({ workflow_runs: [...laeufe, eigener] }));
+    for (const l of laeufe) {
+      const namen = gruen[l.id] ?? [];
+      writeFileSync(join(ordner, `jobs-${l.id}.json`), JSON.stringify({ jobs: namen.map((name) => ({ name, conclusion: "success" })) }));
+    }
+    const gh = join(ordner, "gh");
+    writeFileSync(
+      gh,
+      `#!/usr/bin/env bash
+${kaputt ? "exit 1" : ""}
+case "$2" in
+  */jobs*) id="\${2#*actions/runs/}"; cat "${ordner}/jobs-\${id%%/*}.json" ;;
+  *) cat "${ordner}/laeufe.json" ;;
+esac
+`,
+    );
+    chmodSync(gh, 0o755);
+    return execFileSync("bash", ["scripts/ci-pr-schon-gruen.sh", "o/r", "abc", volle, String(eigener.id)], {
+      cwd: WURZEL,
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${ordner}:${process.env.PATH}` },
+    }).trim();
+  }
+
+  const beide = ["pflicht-tests", "volle-pruefung-bestanden", "test-and-smoke"];
+  const schnell = ["pflicht-tests", "test-and-smoke"];
+
+  it("voll gruen im Entwurf: ja", () => {
+    expect(frage("true", [lauf(1, "success")], { 10: beide })).toBe("schon_geprueft=true");
+  });
+
+  it("schnelle Stufe faellig und gruen: ja, auch wenn ein Aufraeum-Lauf dazwischen liegt", () => {
+    expect(frage("false", [lauf(1, "success"), lauf(2, "skipped")], { 10: schnell })).toBe("schon_geprueft=true");
+  });
+
+  it.each([
+    ["gekuerzter Entwurf", "true", [lauf(1, "success")], { 10: ["pflicht-tests", "entwurf-schnell-geprueft"] }],
+    ["voll faellig, nur schnell geprueft", "true", [lauf(1, "success")], { 10: schnell }],
+    ["Sparlauf ohne eigene Tests", "true", [lauf(1, "success")], { 10: ["volle-pruefung-bestanden", "test-and-smoke"] }],
+    ["juengster Lauf rot", "false", [lauf(1, "success"), lauf(2, "failure")], { 10: beide }],
+    ["juengster Lauf abgebrochen", "false", [lauf(1, "success"), lauf(2, "cancelled")], { 10: beide }],
+    ["juengster Lauf noch offen", "false", [lauf(1, "success"), lauf(2, null, "queued")], { 10: beide }],
+    ["neuer Commit ohne Lauf", "false", [], {}],
+    ["Stufe unbekannt", "", [lauf(1, "success")], { 10: beide }],
+  ])("im Zweifel nein: %s", (_fall, volle, laeufe, gruen) => {
+    expect(frage(volle, laeufe, gruen)).toBe("schon_geprueft=false");
+  });
+
+  it("GitHub antwortet nicht: nein", () => {
+    expect(frage("false", [lauf(1, "success")], { 10: beide }, true)).toBe("schon_geprueft=false");
+  });
+
+  it("nur beim Wechsel auf bereit, mit Leserecht auf die Laeufe", () => {
+    expect(jobs.get("weiche")).toContain("github.event.action == 'ready_for_review' }}");
+    expect(jobs.get("weiche")).toContain("actions: read");
+    expect(jobs.get("weiche")).toContain("steps.bereit.outputs.schon_geprueft");
+  });
+});
+
 describe("schnelle Stufe", () => {
   it.each(["lib/persistence/save-repository.ts", "lib/game/neues-spiel-regelstand.ts", "eslint.config.mjs", "package.json"])(
     "%s erzwingt die volle Stufe",

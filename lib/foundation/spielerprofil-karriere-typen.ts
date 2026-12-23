@@ -172,4 +172,6 @@ export type KarriereDaten = {
   ersteSaison: boolean;
   /** Geschichte (`flavorDe`) aus dem vollen Spielstand; im kompakten Browser-Stand ist sie leer. */
   geschichte: string | null;
+  /** Gründe der Lore-Beziehungen dieses Spielers, je Gegenüber; leer, wenn der Browser ohne Server rechnet. */
+  beziehungsGruende: Record<string, string>;
 };

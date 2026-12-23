@@ -59,6 +59,7 @@ const f1 = (v: number) => zahl(v, 1);
 const vzf = (v: number, stellen = 1) => `${v > 0.004 ? "+" : v < -0.004 ? "−" : "±"}${zahl(Math.abs(v), stellen)}`;
 
 export type OfficeBudgetTabProps = {
+  saveId?: string | null;
   gameState: GameState;
   teamId: string;
   spieltag: number;
@@ -76,6 +77,7 @@ export default function OfficeBudgetTab(props: OfficeBudgetTabProps) {
     return (
       <div className="obu-gespraech">
         <BudgetGespraech
+          saveId={props.saveId}
           gameState={props.gameState}
           teamId={props.teamId}
           onAktion={props.onAktion}

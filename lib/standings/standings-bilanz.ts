@@ -23,6 +23,7 @@
  * traegt — jeder Manager-Save zeigt dann gar keine Bilanz-Spalte.
  */
 import type { DisciplineResultRecord, GameState } from "@/lib/data/olyDataTypes";
+import { formatPunkte } from "@/lib/standings/punkte-format";
 
 export type SaisonBilanz = {
   /** ALLE Siege (3P und 2P zusammen); `siege3` ist der Teil davon mit 3 Punkten. */
@@ -38,7 +39,26 @@ export type SaisonBilanz = {
    * solches Rennen gewertet ist (jeder bestehende Spielstand und jede Tabelle ohne Gross-Staffel bleibt unveraendert).
    */
   podPlaetzeGross?: number[];
+  /**
+   * STAFFEL „GROSS“: die einzelnen Rennen mit ganzer Liga. Die Tabelle bucht die Punkte der Leiter (5 / 4,5 / 4 ...), die Bilanz
+   * zaehlt nach Vierteln (3P/2P/U/N). `staffelAusgleich` ist genau die Differenz, damit 3×3P + 2×2P + U + Ausgleich = Punkte.
+   */
+  staffelRennen?: Array<{ platz: number; teams: number; punkte: number; art: BilanzArt }>;
 };
+
+const BILANZ_PUNKTE: Record<BilanzArt, number> = { "3P": 3, "2P": 2, U: 1, N: 0 };
+
+/** Punkte, die die Grosse Staffel ueber (oder unter) das hinaus bringt, was die Bilanz zaehlt. 0 ohne solche Rennen. */
+export function staffelAusgleich(bilanz: Pick<SaisonBilanz, "staffelRennen">): number {
+  const summe = (bilanz.staffelRennen ?? []).reduce((s, r) => s + r.punkte - BILANZ_PUNKTE[r.art], 0);
+  return Math.round(summe * 10) / 10;
+}
+
+/** „+2“, „−0,5“, „±0“. */
+export function formatiereAusgleich(wert: number): string {
+  if (wert === 0) return "±0";
+  return `${wert > 0 ? "+" : "−"}${formatPunkte(Math.abs(wert))}`;
+}
 
 export type BilanzArt = "3P" | "2P" | "U" | "N";
 
@@ -90,6 +110,7 @@ export function summiereSaisonBilanz(
         const plaetze = (eintrag.podPlaetzeGross ??= new Array<number>(row.miniDmPod.teamIds.length ?? 16).fill(0));
         while (plaetze.length < platzGross) plaetze.push(0);
         plaetze[platzGross - 1]! += 1;
+        (eintrag.staffelRennen ??= []).push({ platz: platzGross, teams: plaetze.length, punkte: row.teamPoints!, art });
       }
       bilanz.set(row.teamId, eintrag);
       gefunden = true;
@@ -141,6 +162,10 @@ export function beschreibeBilanz(bilanz: SaisonBilanz): string {
       `davon ${pods} Vierer-Pods: ` +
         bilanz.podPlaetze.map((anzahl, index) => `${anzahl}× Platz ${index + 1}`).join(", "),
     );
+  }
+  const ausgleich = staffelAusgleich(bilanz);
+  if (ausgleich !== 0) {
+    teile.push(`Die Staffel bringt Punkte nach Platz, die Bilanz zählt nach Vierteln: ${formatiereAusgleich(ausgleich)} Punkte zusätzlich zu 3P, 2P und U`);
   }
   return teile.join(" — ");
 }

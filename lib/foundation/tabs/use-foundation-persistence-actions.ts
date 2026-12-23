@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
 import { applyCompactSeasonArchiveSentinelIfNeeded } from "@/lib/foundation/apply-compact-season-archive-sentinel";
 import { invalidatePlayerAttributeSheetCache } from "@/lib/foundation/hydrate-player-attribute-sheet";
 import { invalidatePlayerProfileSessionCache } from "@/lib/foundation/player-profile-session-cache";
@@ -593,6 +594,20 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     return (snapshot.saveVersion ?? 0) === fresh ? snapshot : { ...snapshot, saveVersion: fresh };
   }
 
+  /** 409 wegen Schreibsperre (Hintergrundlauf)? Dann ein kurzer Hinweis, kein Neuladen. */
+  async function zeigeSperrHinweis(response: Response): Promise<boolean> {
+    const konflikt = (await response
+      .clone()
+      .json()
+      .catch(() => null)) as { code?: string; message?: string } | null;
+    if (konflikt?.code !== "save_locked") return false;
+    const meldung = `${konflikt.message ?? "Der Spielstand wird gerade im Hintergrund bearbeitet."} Die Änderung ist noch nicht gespeichert.`;
+    setPersistenceError(meldung);
+    // Von selbst wieder weg: nach dem Hintergrundlauf lädt die Seite neu, ohne die Meldung zu räumen.
+    window.setTimeout(() => setPersistenceError((aktuell) => (aktuell === meldung ? null : aktuell)), 8000);
+    return true;
+  }
+
   // Serialisiert einen Save-Write hinter allen bereits laufenden/wartenden.
   function enqueueSaveWrite<T>(task: () => Promise<T>): Promise<T> {
     const result = saveWriteChainRef.current.then(task, task);
@@ -629,6 +644,9 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     );
 
     if (response.status === 409) {
+      if (await zeigeSperrHinweis(response)) {
+        throw new Error("Die Änderung ist noch nicht gespeichert.");
+      }
       setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
       const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
       if (reloaded) {
@@ -1005,7 +1023,12 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
           }),
         );
         if (response.status === 409) {
-          setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
+          // Gesperrt, weil ein Hintergrundlauf auf dem Stand rechnet: nichts neu laden, nur ein kurzer Hinweis.
+          if (await zeigeSperrHinweis(response)) {
+            return null;
+          }
+          // Im laufenden Draft bucht der Server staendig selbst (KI-Picks): der Konflikt ist der Normalfall und wird still nachgeladen.
+          if (!ligaDraftLaeuft(snapshot)) setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
           const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
           if (reloaded) {
             await applySaveConflictReload(reloaded);
