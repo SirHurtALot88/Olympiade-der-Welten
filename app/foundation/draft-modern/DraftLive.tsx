@@ -13,6 +13,7 @@ import type { DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
 import { scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "../KlassenFarbTag";
+import OptimizedMediaImage from "../OptimizedMediaImage";
 import { useMemo, useState } from "react";
 
 import type { LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
@@ -793,8 +794,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <b className="t" style={{ color: "var(--stumm)" }}>{rundePick(e, a.anzeigeVersatz)}</b>
                 <span className="lg"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></span>
                 <span className="nm"><b>{k.teamName(e.teamId)}</b><small>{pickHerkunft(e)}</small></span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {bild ? <img className="por" src={bild} alt="" loading="lazy" /> : <span className="por" />}
+                <OptimizedMediaImage className="por" src={bild} alt={e.playerId ? spielerName(k, e.playerId) : ""} loading="lazy" />
                 <span className="nm"><b>{e.playerId ? spielerName(k, e.playerId) : "—"}</b><small>{e.playerId ? <><KlassenFarbTag className={z?.item.className ?? info?.className} /> · {z?.item.race ?? info?.race ?? ""}</> : ""}</small></span>
                 <span className="ax t">
                   {MARKT_ACHSEN.map((x) => {
