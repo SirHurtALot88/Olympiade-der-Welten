@@ -314,7 +314,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     gehaltSaison: r2(gehaltSaison),
     gehaltJeSpieltag: r2(gehaltJeSpieltag),
     gehaltsraten: r2(gehaltsraten),
-    einnahmenBisher: kontoauszug.summeZufluss,
+    // Geliehenes Geld ist keine Einnahme (Spieltest 22.12.): die Kredit-Aufnahme bleibt im Kontoauszug, zählt hier aber nicht mit.
+    einnahmenBisher: r2(kontoauszug.summeZufluss - Math.max(0, kontoauszug.jeArt.kredit_aufnahme ?? 0)),
     ausgabenBisher: kontoauszug.summeAbfluss,
     guvPrognose: guv,
     prognoseEnde,

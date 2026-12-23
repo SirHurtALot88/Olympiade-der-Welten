@@ -2431,6 +2431,8 @@ export type SpieltagFinanzBuchung = {
    * (Steh, Sitz, Loge) in C, immer >= 0 und in `cashDelta` enthalten. Fehlt in Zeilen ohne Arena-Regel und an Auswaertsspieltagen (dann 0).
    */
   tickets?: number;
+  /** Davon Tageskasse der Playoff-Heimspiele (in `tickets` und `cashDelta` enthalten; nur an der letzten Zeile der Saison). */
+  playoffTickets?: number;
   /** DAUERKARTEN: das Geld, das an diesem Spieltag gutgeschrieben wurde (nur Spieltag 1, wenn vorher nicht gewaehlt wurde). In `cashDelta` enthalten. */
   dauerkarten?: number;
   /**
@@ -3736,6 +3738,8 @@ export type AbloeseRatenPlan = {
   gesamt: number;
   sofort: number;
   raten: AbloeseRate[];
+  /** TRANSFER_GELD_SOFORT (lib/finance/transfer-geld-vorab.ts): Geld, das mit der Bestaetigung floss (`offen` = Wechsel steht noch aus, `verrechnet`, `zurueck` = geplatzt; `gegenbuchung` = die Rueckzahlung). */
+  vorab?: { art: "angebot" | "ausland"; dealId: string; status: "offen" | "verrechnet" | "zurueck"; gebunden?: { abloese: number; handgeld: number; gehalt: number; kader: 0 | 1 }; /** VERKAUFSWEGE: Vermittlergebuehr, die schon von dieser Zahlung abging; der Kaeufer zahlt voll. */ gebuehr?: number; gegenbuchung?: boolean };
 };
 
 /** Vorgang „Angebot an ein anderes Team“ (siehe `SeasonState.angebote`). */
@@ -3839,7 +3843,7 @@ export type AngebotVorgangRecord = {
   spieler?: SpielerGespraechRecord | null;
   /** VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot. */
   klauseln?: AngebotKlauseln | null;
-  /** VERMITTLER_ANGEBOT (22.12.): vom Spielervermittler geholt; der Mensch nimmt an oder lehnt ab (keine Gegenforderung). */
+  /** VERMITTLER_ANGEBOT (22.12.): vom Spielervermittler geholt. Gegenforderung nur mit `verkaufsWege` und bei Klubs unserer Ligen. */
   vermittler?: boolean;
   /** KI_KAEUFER (S6): Zahlungsbereitschaft des KI-Kaeufers in Sofortgeld (aus `kiGebote`); damit antwortet er auf Gegenforderungen. Fehlt bei Angeboten von Menschen. */
   kiZahlung?: number | null;
@@ -3872,6 +3876,8 @@ export type TransferHistoryEntry = {
   /** Buyout-Kosten (Restgehalt-Ablösung), die vom Bruttoerlös (fee) abgezogen wurden. Nur bei transferType "sell". */
   buyoutCost?: number | null;
   /** Tatsächlicher Cash-Zufluss/-Abfluss (fee − buyoutCost). Bei "buy"/"contract_exit" i.d.R. gleich fee. */
+  /** TRANSFER_GELD_SOFORT: so viel der Abloese war schon mit der Bestaetigung geflossen (eigene Zeile im Ratenplan, nicht in diesem Eintrag). */
+  vorabBezahlt?: number | null;
   netCashImpact?: number | null;
   salary: number;
   /** HANDGELD (H1): bei diesem Kauf zusaetzlich zur Ablöse aus der Kasse gezahlt (nie Teil der Ablöse). */
@@ -3880,6 +3886,8 @@ export type TransferHistoryEntry = {
    * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): bei einem Kauf mit Raten der Teil der Ablöse, der bei der Unterschrift bar gezahlt wurde (Anzahlung).
    * `fee` bleibt der volle Preis; der Rest kommt als Raten (`seasonState.abloeseRatenPlaene`). Ohne Raten fehlt das Feld (dann ist `fee` ganz bar).
    */
+  /** VERKAUFSWEGE: Gebuehr des Spielervermittlers, schon von `netCashImpact` abgezogen. */
+  vermittlerGebuehr?: number | null;
   abloeseSofort?: number | null;
   /** ABGABE_AUFLOESUNG (21.12.): Abgabe ohne Kaeufer = Vertragsaufloesung; `fee` ist 0, `buyoutCost` die gezahlte Abfindung (halbes Restgehalt). */
   aufloesung?: boolean;
@@ -4568,6 +4576,8 @@ export type SeasonSnapshotPlayerDisciplineBreakdownRecord = {
    *   - `starts`: Einsaetze (== `appearances` oben, hier nur der Vollstaendigkeit halber gespiegelt)
    *   - `siege`: Spieltage mit `rankInDiscipline === 1` (ligaweiter Bestwert dieser Disziplin)
    *   - `podien`: Spieltage mit `rankInDiscipline <= 3`
+   *   - `silber`, `bronze`, `top10`, `top25`, `top50` (22.12.): Spieltage auf Platz 2, Platz 3 bzw. Platz 1 bis 10/25/50
+   *     (verschachtelt: Top 25 enthält Top 10). Immer mitgeschrieben, auch als 0; fehlt `top50`, ist die Saison von vorher.
    *   - `rangSumme`: Summe von `rankInDiscipline` ueber alle Spieltage (fuer den Mittelwert beim Lesen)
    *   - `bestRang`: kleinster `rankInDiscipline` der Saison
    *   - `bestWertung`: groesster `finalPlayerScore` der Saison
@@ -4597,6 +4607,8 @@ export type SeasonSnapshotPlayerTeamBreakdownRecord = {
   teamName: string | null;
   appearances: number;
   totalPoints: number | null;
+  /** Nur bei Wechsel in eine andere Liga mitten in der Saison (22.12.): Disziplinen bei diesem Team, damit Liga 1 und 2 trennbar bleiben. */
+  disciplineBreakdown?: Array<Pick<SeasonSnapshotPlayerDisciplineBreakdownRecord, "disciplineId" | "appearances" | "totalContribution" | "laufbahn">>;
 };
 
 export type SeasonSnapshotPlayerPerformanceRecord = {
@@ -4760,6 +4772,31 @@ export type SeasonSnapshotAwardRecord = {
   reason: string;
 };
 
+/** Siehe `lib/season/karriere-archiv.ts`. Kompakte Felder, weil es je Saison rund 2.200 Einträge sind. */
+export type KarriereArchiv = {
+  version: 1;
+  /** [Spieler, Auslandsklub (oder null), Platz des Klubs, PP, Einsätze, Gehalt, Marktwert, Attribut-Schnitt]; `null` = unbekannt. */
+  ausland: Array<[string, string | null, number | null, number | null, number | null, number | null, number | null, (number | null)?]>;
+  /** Verletzungen im Ausland: [Spieler, Spieltag, Ausfall in Spieltagen, Diagnose]. */
+  ausfaelle: Array<[string, number, number, string | null]>;
+  /** Kaderspieler unserer Teams ohne einen Einsatz: [Spieler, Team, Gehalt, Marktwert, Attribut-Schnitt]. */
+  bank: Array<[string, string, number | null, number | null, (number | null)?]>;
+  /** Podest-Plätze: [Spieler, Spieltag, Disziplin, Platz 1 bis 3]. */
+  podeste: Array<[string, number, string, number]>;
+  /** Spieler des Spiels (meiste PP eines Duells): [Spieler, Spieltag, Disziplin]. */
+  spielBeste: Array<[string, number, string]>;
+};
+
+/** Team → Disziplin → [Siege 3P, Siege 2P, Unentschieden, Niederlagen, Punkte, Wertung, Verhältnis]. Siehe `lib/season/statistik-nachlass.ts`. */
+export type TeamDisziplinBilanz = Record<string, Record<string, [number, number, number, number, number, number, number]>>;
+
+/** Zwölf Attribute je Spieler in der Reihenfolge `playerGeneratorAttributeKeys`. `start` nur, wo die Vorsaison keinen Stand hat. */
+export type AttributStaende = {
+  version: 1;
+  ende: Record<string, number[]>;
+  start?: Record<string, number[]>;
+};
+
 export type SeasonSnapshotRecord = {
   snapshotId?: string;
   seasonId: string;
@@ -4797,6 +4834,12 @@ export type SeasonSnapshotRecord = {
    * Spieltag, Team, Disziplin und Formwirkung, `disciplineHighlights` ist leer. Fehlt das Feld, liegen die Einzelzeilen voll vor.
    */
   verdichtet?: { version: 1; auftritte: number };
+  /** KARRIERE-ARCHIV (22.12., lib/season/karriere-archiv.ts): Auslandssaison, Bank und Podest-Spieltage für die Karriereseite; nur Anzeige. Fehlt in älteren Saisons. */
+  karriereArchiv?: KarriereArchiv;
+  /** Bilanz je Team und Disziplin (22.12.); fehlt in älteren Saisons. */
+  teamDisziplinBilanz?: TeamDisziplinBilanz;
+  /** Attribute je Spieler am Saisonende (22.12.); fehlt in älteren Saisons. */
+  attributStaende?: AttributStaende;
   /** Je Spieler und Team: Auftritte und Punkte (Rundung wie `buildEternalPlayerTable`). Nur an verdichteten Saisons. */
   auftrittsSummen?: Array<{ playerId: string; teamId: string; auftritte: number; punkte: number }>;
   /** Je Spieler die Spieltage mit mindestens einem Auftritt (für die Ermüdungs-Anzeige). Nur an verdichteten Saisons. */
@@ -5199,6 +5242,8 @@ export type FrozenValuationPlayerRow = {
   frozenOvr: number | null;
   frozenOvrRank: number | null;
   frozenMvs: number | null;
+  /** MVS als Formel-Betrag (`mvsBetrag`) zum Einfrier-Zeitpunkt (Regel `mvs-skala`); fehlt bei alten Schnappschüssen. */
+  frozenMvsBasis?: number | null;
   frozenMvsRank: number | null;
   frozenPps: number | null;
   frozenPpsRank: number | null;
@@ -5403,6 +5448,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TRANSFER_GELD_SOFORT (22.12., lib/resolve/transfer-geld-sofort.ts): Wechselliste der laufenden Saison. */
+  transferGeldSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABSCHLUSS_BESTAETIGUNG (22.12., lib/resolve/abschluss-bestaetigung.ts): Wechselliste der laufenden Saison. */
   abschlussBestaetigung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERMITTLER_ANGEBOT (22.12., lib/resolve/vermittler-angebot.ts): Wechselliste der laufenden Saison. */
@@ -5413,8 +5460,16 @@ export type SeasonState = {
   listenStimmung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KADER_AM_WECHSEL (22.12., lib/resolve/kader-am-wechsel.ts): Wechselliste der laufenden Saison. */
   kaderAmWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_VOLLE_KADER (22.12., lib/resolve/ausland-volle-kader.ts): Wechselliste der laufenden Saison. */
+  auslandVolleKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDS_GM (22.12., lib/resolve/auslands-gm.ts): Wechselliste der laufenden Saison. */
   auslandsGm?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GELDVERLEIHER (22.12., lib/schatten/klub-darlehen.ts): Geld zwischen unserem Verleiher und Auslandsklubs; Betrag positiv. */
+  klubDarlehen?: Array<{ seasonId: string; geber: string; klub: string; art: "vergabe" | "zins" | "tilgung"; betrag: number; createdAt: string }> | null;
+  /** GELDVERLEIHER (22.12., lib/resolve/geldverleiher.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  geldverleiher?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** MVS_SKALA (22.12., lib/resolve/mvs-skala.ts): Wechselliste der laufenden Saison. */
+  mvsSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
   kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_FEHLKAUF (22.12., lib/resolve/ki-fehlkauf.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
@@ -5478,6 +5533,8 @@ export type SeasonState = {
   /** VERLETZUNGS_QUOTE (22.12., lib/resolve/verletzungs-quote.ts): Wechselliste der laufenden Saison. */
   verletzungsQuote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TRAININGS_HAERTE (22.12., lib/resolve/trainings-haerte.ts): Wechselliste der laufenden Saison. */
+  /** Regel `wachstumsFormel` (22.12.): Quellen des Zuwachses im Kader (`lib/resolve/wachstums-formel.ts`). */
+  wachstumsFormel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   trainingsHaerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
   wachstumsBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; wiedergeburt?: "alt" } | null;
@@ -5567,6 +5624,8 @@ export type SeasonState = {
   verhandlungSpielraum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABLOESE_RATEN (21.12., lib/resolve/abloese-raten.ts): Wechselliste der laufenden Saison. */
   abloeseRaten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** VERKAUFSWEGE (22.12.): Liste und Vermittler mit Chance, Gebuehr und neuen Preisen. */
+  verkaufsWege?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; saat?: number } | null;
   /** ABLOESE-RATEN: Ratenplaene aller Kaeufe mit Raten (bleiben ueber die Saisons, bis die letzte Rate gebucht ist). */
   abloeseRatenPlaene?: AbloeseRatenPlan[];
   /** Offene Raten aufgeloester Vertraege (lib/finance/abfindungs-raten.ts). */
@@ -5807,7 +5866,9 @@ export type SeasonState = {
       preisMax: number;
       quelle: "mensch" | "ki";
       /** Angebote, die der Vermittler SCHON VOR dem Fenster geholt hat (innerhalb eines Spieltags nach dem Beauftragen, danach je Spieltagsabschluss neu); echte KI-Teams mit Bedarf und Geld, beste zuerst. */
-      angebote?: Array<{ teamId: string; preis: number; /** Klub im Ausland (dann ist `teamId` dessen Kennung). */ ausland?: string }>;
+      angebote?: Array<{ teamId: string; preis: number; /** VERKAUFSWEGE: was der Klub hoechstens zahlt (Grundlage zum Nachverhandeln). */ zb?: number; /** Klub im Ausland (dann ist `teamId` dessen Kennung). */ ausland?: string }>;
+      /** VERKAUFSWEGE: Chance bis zum naechsten Fenster zum Zeitpunkt der letzten Suche (0 bis 1). */
+      chance?: number | null;
       /** Spieltag der letzten Suche (Anzeige „geprueft am“). */
       geprueftAm?: string | null;
     } | null;

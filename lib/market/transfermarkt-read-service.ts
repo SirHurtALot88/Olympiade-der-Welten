@@ -93,6 +93,7 @@ export type TransfermarktFreeAgentItem = {
   marktwertSpanne?: { von: number; bis: number; exakt: boolean } | null;
   ovr: number | null;
   mvs: number | null;
+  mvsBasis?: number | null;
   salary: number | null;
   marketValueSalaryRatio: number | null;
   bracket: number | null;
@@ -854,6 +855,7 @@ export async function listTransfermarktFreeAgents(
       marketValue,
       ovr: playerRating?.ovrNormalized ?? null,
       mvs: playerRating?.mvs ?? null,
+      mvsBasis: playerRating?.mvsBasis ?? null,
       salary,
       marketValueSalaryRatio: marketValue != null && salary != null && salary > 0 ? Number((marketValue / salary).toFixed(2)) : null,
       bracket: marketValue == null ? null : getTransfermarktBracket(marketValue),

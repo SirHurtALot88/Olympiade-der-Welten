@@ -17,6 +17,7 @@ import { projectFoundationStateFromPrisma } from "@/lib/db/read/foundation-read-
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { buildPlayerRatingContractMap, type PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
+import { mvsRangGrenzeFuer } from "@/lib/resolve/mvs-skala";
 import { bewerteGehalt, ordneGehaltEin } from "@/lib/contracts/salary-benchmark";
 import {
   buildLeagueSalaryBenchmarks,
@@ -686,7 +687,7 @@ function buildCandidate(
   const starProtection =
     (playerRating?.ovrRank != null && playerRating.ovrRank <= 10) ||
     (playerRating?.ppsSeasonRank != null && playerRating.ppsSeasonRank <= 10) ||
-    (playerRating?.mvsRank != null && playerRating.mvsRank <= 10);
+    (playerRating?.mvsRank != null && playerRating.mvsRank <= mvsRangGrenzeFuer(context.gameState, 10));
   const gmPressure = resolveGmPressureBehavior(context.gameState, team.teamId);
   const gmProfile = getTeamGeneralManager(context.gameState, team.teamId)?.profile ?? null;
   const playerDemands = buildPlayerDemands(context.gameState, player.id, team.teamId);

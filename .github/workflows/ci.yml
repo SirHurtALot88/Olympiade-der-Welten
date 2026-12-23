@@ -10,7 +10,9 @@ on:
     # `closed`-Lauf landet in derselben Gruppe, verdraengt den alten und fuehrt selbst keinen Job aus
     # (jeder Job fragt `github.event.action != 'closed'`). Vorher liefen Laeufe gemergter PRs bis zum Ende weiter
     # und standen in der Schlange vor den Laeufen, auf die jemand wartet (am 19.12. rund jeder sechste wartende).
-    types: [opened, synchronize, reopened, labeled, closed]
+    # `ready_for_review` (22.12.): ein Entwurf faehrt nur die schnelle Stufe und meldet dann kein `test-and-smoke`
+    # (s. Sammel-Job unten). Erst der Lauf beim Wechsel auf "bereit" liefert ihn.
+    types: [opened, synchronize, reopened, labeled, ready_for_review, closed]
   # Manuell startbar: wenn ein Lauf ohne eigenes Zutun stirbt (kein Runner
   # zugeteilt, Kontingent leer, Abbruch von außen), gab es bisher keinen Weg,
   # die Checks eines Branches neu anzufordern — ein Re-run hängt am alten
@@ -32,7 +34,9 @@ concurrency:
   # fehlgeschlagen war (Lauf 31124228216: 15 Minuten, kein Runner, kein
   # ausgeführter Step, trotzdem rot). Für Pull Requests bleibt das Abbrechen
   # richtig: dort macht ein neuer Push den vorherigen Lauf gegenstandslos.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
+  # "Bereit" (`ready_for_review`) bricht nichts ab: derselbe Stand liefe sonst von vorn. Der neue Lauf wartet, und
+  # ist der laufende gruen und der PR gemergt, raeumt ihn `closed` weg.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' && github.event.action != 'ready_for_review' }}
 
 jobs:
   # DIE WEICHE: Moosgrab/Kartenschmiede braucht die Oly-CI nicht (Chris, 18.10.).
@@ -65,6 +69,7 @@ jobs:
       volle_suite: ${{ steps.umfang.outputs.volle_suite }}
       arena_laufen: ${{ steps.umfang.outputs.arena_laufen }}
       seiten_laufen: ${{ steps.umfang.outputs.seiten_laufen }}
+      entwurf_gekuerzt: ${{ steps.umfang.outputs.entwurf_gekuerzt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -102,6 +107,7 @@ jobs:
           EREIGNIS: ${{ github.event_name }}
           BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
           LABEL: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'volle-ci') }}
+          ENTWURF: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
         run: bash scripts/ci-umfang.sh "$EREIGNIS" "$BASIS" "$LABEL" | tee -a "$GITHUB_OUTPUT"
       # MAIN NICHT DOPPELT PRUEFEN (22.12.): ist der gepushte Stand Datei fuer Datei derselbe wie der voll gruen gepruefte
       # PR-Kopf, fallen auf main die Test-Jobs weg (Bau und Lint bleiben, sie fuellen die Caches fuer die PRs).
@@ -1056,11 +1062,17 @@ jobs:
 
   # DER SAMMEL-CHECK (22.12.). Der Regelsatz "main" auf GitHub verlangt genau `test-and-smoke`; Auto-Merge wartete deshalb
   # nur auf diesen einen Job. Jetzt heisst so der Job, der auf ALLE anderen wartet: uebersprungen ist in Ordnung, rot oder
-  # abgebrochen nicht. `always()`, weil ein uebersprungener Pflicht-Check als bestanden zaehlt. Wer einen Job dazulegt,
-  # traegt ihn in beide `needs`-Listen ein (tests/ci-stufen.test.ts wacht darueber). Die Tests selbst: `pflicht-tests`.
+  # abgebrochen nicht. `!cancelled()`: er laeuft auch nach roten und uebersprungenen Jobs (ein uebersprungener
+  # Pflicht-Check zaehlt als bestanden). In einem abgebrochenen Lauf endet er als "cancelled", also nicht bestanden, und
+  # braucht dafuer keinen Runner. Mit `always()` stand jeder abgebrochene Lauf erst noch in der Runner-Schlange und hielt
+  # den Nachfolger desselben PRs auf (22.12.). Wer einen Job dazulegt, traegt ihn in beide `needs`-Listen ein
+  # (tests/ci-stufen.test.ts wacht darueber). Die Tests selbst: `pflicht-tests`.
+  # ENTWURF: wurde die volle Stufe nur wegen des Entwurfs gekuerzt, heisst der Job anders. So fehlt `test-and-smoke`, bis
+  # der Lauf beim Wechsel auf "bereit" (oder mit `volle-ci`) voll geprueft hat.
   test-and-smoke:
+    name: ${{ needs.weiche.outputs.entwurf_gekuerzt == 'true' && 'entwurf-schnell-geprueft' || 'test-and-smoke' }}
     needs: [weiche, lec, oly-lint, kartenschmiede, pflicht-tests, build, seiten-waechter, browser-smokes, full-test-suite, arena-chromium-tests, persistenz-suiten, pps-referenz-frische, lockfile-libc-waechter, volle-pruefung-bestanden]
-    if: ${{ always() && github.event.action != 'closed' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

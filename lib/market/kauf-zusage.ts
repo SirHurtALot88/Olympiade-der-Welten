@@ -6,6 +6,7 @@
  *
  * Browser-tauglich: keine Abhängigkeit auf die Dienste, die kaufen.
  */
+import { offeneVorabPlaene } from "@/lib/finance/transfer-geld-vorab";
 import type { ContractShape, GameState, KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import { kaderAmWechselAktiv, kaderBewegungenFuer } from "@/lib/market/erwarteter-kader";
 import { mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
@@ -127,6 +128,15 @@ export function zusagenReserviert(gameState: GameState, teamId: string, ohnePlay
     summe.kasse += zusage.abloese + (zusage.handgeld?.betrag ?? 0);
     summe.gehalt += zusage.jahresGehaelter[0] ?? zusage.gehalt;
     summe.kader += 1;
+  }
+  // TRANSFER_GELD_SOFORT: ein bezahlter, noch nicht gebuchter Wechsel haelt beim Kaeufer Restabloese, Handgeld, Gehalt und Kaderplatz fest.
+  for (const plan of offeneVorabPlaene(gameState)) {
+    const gebunden = plan.vorab!.gebunden;
+    if (!gebunden || plan.kaeuferTeamId !== teamId || plan.playerId === ohnePlayerId) continue;
+    summe.abloese += gebunden.abloese;
+    summe.kasse += gebunden.abloese + gebunden.handgeld;
+    summe.gehalt += gebunden.gehalt;
+    summe.kader += gebunden.kader;
   }
   return { kasse: r2(summe.kasse), abloese: r2(summe.abloese), gehalt: r2(summe.gehalt), kader: summe.kader };
 }

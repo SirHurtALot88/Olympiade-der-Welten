@@ -23,7 +23,7 @@ function git(ordner: string, ...args: string[]): string {
 }
 
 /** Ein Wegwerf-Repo: ein Basis-Commit, dann eine Aenderung an `datei`; liefert die Ausgabe von ci-umfang.sh. */
-function umfang(datei: string | null, ereignis = "pull_request", label = "false"): Record<string, string> {
+function umfang(datei: string | null, ereignis = "pull_request", label = "false", entwurf = "false"): Record<string, string> {
   const ordner = mkdtempSync(join(tmpdir(), "ci-umfang-"));
   aufraeumen.push(ordner);
   git(ordner, "init", "-q");
@@ -37,7 +37,11 @@ function umfang(datei: string | null, ereignis = "pull_request", label = "false"
     git(ordner, "add", "-A");
     git(ordner, "commit", "-q", "-m", "aenderung");
   }
-  const ausgabe = execFileSync("bash", [join(WURZEL, "scripts/ci-umfang.sh"), ereignis, basis, label], { cwd: ordner, encoding: "utf8" });
+  const ausgabe = execFileSync("bash", [join(WURZEL, "scripts/ci-umfang.sh"), ereignis, basis, label], {
+    cwd: ordner,
+    encoding: "utf8",
+    env: { ...process.env, ENTWURF: entwurf },
+  });
   return Object.fromEntries(ausgabe.trim().split("\n").map((zeile) => zeile.split("=")));
 }
 
@@ -79,6 +83,20 @@ describe("scripts/ci-umfang.sh", () => {
 
   it("Label volle-ci erzwingt alles", () => {
     expect(umfang("docs/x.md", "pull_request", "true")).toEqual({ volle_suite: "true", arena_laufen: "true", seiten_laufen: "true" });
+  });
+
+  it("Entwurf: statt der vollen Stufe nur die schnelle, mit Merkzeichen; Label und main bleiben voll", () => {
+    expect(umfang(".github/workflows/ci.yml", "pull_request", "false", "true")).toEqual({
+      volle_suite: "false",
+      arena_laufen: "false",
+      seiten_laufen: "false",
+      entwurf_gekuerzt: "true",
+    });
+    const alles = { volle_suite: "true", arena_laufen: "true", seiten_laufen: "true" };
+    expect(umfang("package.json", "pull_request", "true", "true")).toEqual(alles);
+    expect(umfang("package.json", "push", "false", "true")).toEqual(alles);
+    // Was ohnehin schnell geprueft wird, ist nicht gekuerzt und meldet `test-and-smoke` wie bisher.
+    expect(umfang("docs/x.md", "pull_request", "false", "true")).not.toHaveProperty("entwurf_gekuerzt");
   });
 
   it("unbekannte Basis (leer) heisst im Zweifel alles", () => {
@@ -191,7 +209,7 @@ describe("ci.yml spart Wartezeit (19.12., Auftrag Chris: CI-Wartezeit verkuerzen
   };
 
   it("ein geschlossener PR fuehrt keinen Job aus, verdraengt aber ueber die Concurrency-Gruppe seine alten Laeufe", () => {
-    expect(ci).toMatch(/types: \[opened, synchronize, reopened, labeled, closed\]/);
+    expect(ci).toMatch(/types: \[opened, synchronize, reopened, labeled, ready_for_review, closed\]/);
     expect(ci).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main'");
     expect(jobs.length).toBeGreaterThan(10);
     for (const name of jobs) {

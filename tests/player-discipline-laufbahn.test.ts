@@ -45,7 +45,19 @@ describe("Laufbahn-Akkumulator (fold/finalize)", () => {
       bestRang: 1,
       bestWertung: 90,
       spielerDesSpieltags: 1,
+      silber: 0,
+      bronze: 1,
+      top10: 3,
+      top25: 3,
+      top50: 3,
     });
+  });
+
+  it("Platz-Zähler sind verschachtelt und zählen Platz 2 und 3 getrennt", () => {
+    const counters = computeLaufbahnCountersForPerformances(
+      [1, 2, 3, 10, 11, 25, 26, 50, 51].map((rankInDiscipline) => perf({ rankInDiscipline })),
+    );
+    expect(counters).toMatchObject({ siege: 1, silber: 1, bronze: 1, podien: 3, top10: 4, top25: 6, top50: 8 });
   });
 
   it("liefert undefined für eine leere Liste (kein Einsatz, keine Zeile)", () => {
@@ -210,7 +222,7 @@ describe("buildPlayerDisciplineLaufbahn: laufende Saison + Schnappschüsse", () 
     const laufbahn = buildPlayerDisciplineLaufbahn(gameState, "p1").get("staffel");
     expect(laufbahn).toBeDefined();
     expect(laufbahn?.careerAppearances).toBe(5); // 1 laufend + 4 Vorsaison
-    expect(laufbahn?.career).toEqual({ starts: 5, siege: 1, podien: 2, rangSumme: 19, bestRang: 1, bestWertung: 95, spielerDesSpieltags: 1 });
+    expect(laufbahn?.career).toEqual({ starts: 5, siege: 1, podien: 2, rangSumme: 19, bestRang: 1, bestWertung: 95, spielerDesSpieltags: 1, silber: 0, bronze: 0, top10: 1, top25: 1, top50: 1 });
     expect(laufbahn?.seasons.map((season) => season.seasonId)).toEqual(["season-2", "season-1"]);
     expect(laufbahn?.seasons[0]?.isActiveSeason).toBe(true);
   });
@@ -282,6 +294,11 @@ describe("Idempotenz je Spieltag-Reihenfolge (O7-Lehre, Achtzehnter Nachtrag Bef
       bestRang: 1,
       bestWertung: 90,
       spielerDesSpieltags: 1,
+      silber: 0,
+      bronze: 0,
+      top10: 2,
+      top25: 2,
+      top50: 2,
     });
   });
 

@@ -302,8 +302,9 @@ export type VorstandTopf = {
   /** EIN TOPF (21.12.): so viel vom Polster behaelt der Vorstand fuer das Mehrgehalt ueber 100 % der festen Einnahmen zurueck; der Transfertopf rechnet erst nach diesem Abzug (nur Gehaltstopf, nur mit dynamischer Quote). */
   gehaltReserve?: number;
   /** KAUF HALTBAR (Stempel `kaufHaltbar`): die festen Einnahmen (C), ueber denen ein Gehalt ueber die Vertragslaufzeit aus dem Polster gedeckt sein muss. Nur gesetzt, wenn die Regel gilt (nur Gehaltstopf). */
-    haltbarApron?: ApronLinien;
   haltbarFeste?: number;
+  /** KI_GELD_NUTZEN: Apron-Linien, ab denen mehr Gehalt nicht mehr aus dem Puffer gedeckt wird. */
+  haltbarApron?: ApronLinien;
   /** DRAFT_GEHALT_BODEN (22.12.): gesetzt, wenn in Saison 1 die Gehaelter nach dem Draft das Budget bestimmen (nur Gehaltstopf). */
   draftBoden?: { gehalt: number; spielraum: number };
   /** KADER_SICHERUNG: eigene verlängern und Vertragslose holen sperrt das Budget nicht (nur für die Anzeige-Sätze). */

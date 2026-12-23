@@ -4,7 +4,8 @@
  * SAISON-EINSTIEG im Designsystem der modernen Seiten (21.11., Chris). Inhalte unverändert (Faktor, Spieltage, Team-Achsen, Cash,
  * Spieltags-Reihenfolge, große Diszis, Farb-Dopplungen), Optik nach docs/design/oly-seiten-modern-17-11.md: Broadcast-Tokens
  * (`.bc`), Barlow-Zahlen, Karten, Disziplin-Icons aus public/discipline-icons. Die Disziplinen stehen in Spielplan-Reihenfolge,
- * Viererdisziplinen (Mini DM, Battlefield, Takeshi, Staffel) tragen eine „4er“-Marke.
+ * Disziplinen mit vier Teams (Mini DM, Battlefield, Takeshi, Staffel) tragen die Marke „4 Teams“
+ * (nicht „4er“: das las sich wie die Zahl der Plätze).
  */
 import type { CSSProperties, ReactNode } from "react";
 
@@ -134,7 +135,7 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
             <section className="sai-tafel sai-tafel--plan" aria-labelledby="sai-plan-titel">
               <header className="sai-tafel__kopf">
                 <h2 id="sai-plan-titel">Spieltags-Reihenfolge</h2>
-                <p>Alle Disziplin-Paare der Saison in Spielplan-Reihenfolge. <i className="sai-vier">4er</i> = Viererdisziplin; Farb-Dopplungen und Kaderdruck sind markiert.</p>
+                <p>Alle Disziplin-Paare der Saison in Spielplan-Reihenfolge. <i className="sai-vier">4 Teams</i> = vier Teams treten gegeneinander an; Farb-Dopplungen und Kaderdruck sind markiert.</p>
               </header>
               <div className="sai-plan">
                 {p.bereit ? (
@@ -155,7 +156,7 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
                                 <b>{d.name}</b>
                                 <small>{d.playerCount ?? "—"} Plätze · {p.kategorieLabel(d.category)}</small>
                               </span>
-                              {isViererPodDiscipline(d.id) ? <i className="sai-vier" title="Viererdisziplin: vier Teams gleichzeitig">4er</i> : null}
+                              {isViererPodDiscipline(d.id) ? <i className="sai-vier" title="Vier Teams treten gegeneinander an. Die Plätze je Team stehen darunter.">4 Teams</i> : null}
                             </span>
                           ))}
                         </div>

@@ -53,7 +53,7 @@ function spielstand({ kader = 12, verletzt = 0 } = {}): GameState {
       standings,
       leagueByTeamId,
       matchdayResults: [{ seasonId: "season-3", matchdayId: "md-1" }],
-      playerAvailabilityState: Array.from({ length: verletzt }, (_, k) => ({ playerId: `A17-p${k}`, injuryStatus: "injured" })),
+      playerAvailabilityState: Array.from({ length: verletzt }, (_, k) => ({ playerId: `A17-p${k}`, teamId: "A17", injuryStatus: "injured", injuredAtMatchdayId: "md-1" })),
       aufstiegPlayoff: { seasonId: "season-3", wechsel: [{ ab: null, format: "neu" }] },
     },
   } as unknown as GameState;
@@ -177,5 +177,29 @@ describe("Playoff als Extra-Spieltag", () => {
     expect(playoffSicht(sicht, RUNDE1)).toBe(sicht);
     expect(stand.season.matchdayIds).toEqual(["md-1"]);
     expect(playoffSicht(stand, "md-1")).toBe(stand);
+  });
+});
+
+describe("Playoff als Extra-Spieltag: Buchung", () => {
+  it("nach Spiel 2 werden Belastung und Verletzungswurf gebucht, nach Spiel 1 noch nicht", async () => {
+    const start = erstellePlayoffSerie(spielstand());
+    const duell = start.seasonState.playoffSerie!.duelle[0]!;
+    const matchdayId = "season-3-playoff-1-r1";
+    const entwurf = {
+      teamId: duell.liga1TeamId,
+      seasonId: "season-3",
+      matchdayId,
+      status: "submitted",
+      entries: [0, 1].map((k) => ({ playerId: `${duell.liga1TeamId}-p${k}`, disciplineId: duell.disziplinen[0], disciplineSide: "d1", slotIndex: k })),
+    };
+    const stand = { ...start, seasonState: { ...start.seasonState, lineupDrafts: [entwurf] } } as unknown as GameState;
+    const { runner } = attrappe([[2, 1]]);
+    const eins = await spieleNaechstesPlayoffSpiel(stand, { saveId: "s", duellNr: 1, ohneWarten: true, runner });
+    expect(eins.seasonState.injuryEvents ?? []).toHaveLength(0);
+    const zwei = await spieleNaechstesPlayoffSpiel(eins, { saveId: "s", duellNr: 1, ohneWarten: true, runner });
+    const wuerfe = (zwei.seasonState.injuryEvents ?? []).filter((e) => e.matchdayId === matchdayId);
+    expect(wuerfe.map((e) => e.playerId).sort()).toEqual(entwurf.entries.map((e) => e.playerId).sort());
+    // Andere Teams bleiben unberührt.
+    expect((zwei.seasonState.playerAvailabilityState ?? []).every((e) => [duell.liga1TeamId, duell.liga2TeamId].includes(e.teamId))).toBe(true);
   });
 });

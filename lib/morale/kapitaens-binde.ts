@@ -12,7 +12,7 @@
  */
 import type { GameState, Player, TeamCaptainRecord } from "@/lib/data/olyDataTypes";
 import { istEinsetzbar } from "@/lib/fatigue/fatigue-injury-service";
-import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
+import { getCachedPlayerRatingContractMap, mvsBetrag } from "@/lib/foundation/player-rating-contract";
 import { getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import {
   alteKapitaensEffekte,
@@ -398,7 +398,7 @@ export function kapitaensHaerteFaktor(gameState: GameState, teamId: string): num
 
 /** Datensatz eines Spielers als Kapitaen (Fuehrungswert, alte Effekte, Rolle). Die EINE Stelle fuer alle Schreibwege. */
 export function baueKapitaensDatensatz(gameState: GameState, teamId: string, player: Player, source: string): TeamCaptainRecord {
-  const mvs = getCachedPlayerRatingContractMap(gameState).get(player.id)?.mvs ?? null;
+  const mvs = mvsBetrag(getCachedPlayerRatingContractMap(gameState).get(player.id));
   const fuehrung = fuehrungswertAlt(player, mvs);
   const traits = kapitaensTraits(player);
   return {

@@ -26,6 +26,7 @@ import { weltKontinente, weltTabelle, type WeltId } from "@/lib/schatten/schatte
 import WeltSpielplan from "@/app/foundation/welt-ansicht/WeltSpielplan";
 import "./spielplan-modern.css";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type SpielplanModernProps = {
   gameState: GameState;
@@ -87,7 +88,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
 
   const eigenesTeam = ownTeamId ? modell.teamVon.get(ownTeamId) ?? null : null;
   const ersterTeam = modell.teams.find((t) => t.liga === 1) ?? modell.teams.at(0) ?? null;
-  const [ansicht, setAnsicht] = useState<SpAnsicht>(start.ansicht);
+  const [ansicht, setAnsicht] = useSeitenStand<SpAnsicht>("spielplan:ansicht", start.ansicht);
   const [st, setSt] = useState(start.st);
   const [dFilter, setDFilter] = useState<string | null>(start.d);
   const [achse, setAchse] = useState<SpAchse | null>(start.achse);
