@@ -80,4 +80,6 @@
     }
     feed(u.seite,verletzungsSatz(u.n,von?von.n:null,q.art,v.name,raus),true,undefined,"verletzt",undefined,u.n);
   }
+  // Ist dieser Kamera-Halt ein Verletzungs-Moment? (61-09: die Regie nennt ihn dann so, statt Sturz oder Tackle)
+  const zfVmKopf=(h)=>zfVmLog.some(e=>e.n===h.b.n&&Math.abs(e.t-h.t0)<0.05);
   const zfVmLogLesen=()=>zfVmLog.map(e=>({...e}));

@@ -50,7 +50,7 @@
     bbugLetztL=null; bbugLetztR=null; bbugLetztMitte=null;
     cssCache.clear();
     bbugWappenCache=[null,null];
-    if(calloutTimer){ptClear(calloutTimer);calloutTimer=null;}
+    calloutVerletztBis=0; if(calloutTimer){ptClear(calloutTimer);calloutTimer=null;}
     const bc=document.getElementById("bbugcallout");
     if(bc){bc.hidden=true;bc.classList.remove("zu");}
     bkLoopStop();

@@ -1194,6 +1194,7 @@
   // s. docs/design/broadcast-praesentation-uebergreifend-recherche-06-09.md Abschnitt 4.4.
   let HIGHLIGHTS=[];
   let calloutTimer=null;
+  let calloutVerletztBis=0;   // eine Verletzungs-Meldung bleibt ihre volle Zeit stehen; spaetere Meldungen stehen nur im Ticker
 
   // CALLOUT: kurzes Highlight-Banner im #bbugcallout-Overlay (Abschnitt 4.3/4.4 derselben
   // Recherche) -- 2,6 s sichtbar, dann automatisch ausgeblendet, dieselbe Empfehlung wie
@@ -1272,6 +1273,7 @@
   // bleibt die dritte, kleinste Zeile. Ohne Titel exakt das alte Bild.
   function callout(txt,caption,titel,seite,kind){
     if(stumm)return;
+    if(kind==="verletzt")calloutVerletztBis=jetztMs()+3400; else if(kind!=="endstand"&&jetztMs()<calloutVerletztBis)return;
     // FECHTEN ISO (22.12.): eine grosse Einblendung zur Zeit -- die Leinwand zeigt Gefecht-Beginn und Sturz selbst, die Motor-Banner laegen auf der Gefecht-Tafel.
     if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="endstand"&&(kind!=="entschieden"||fiImHud()))return;
     // <hash-aus> BREAKING ISO-KERKER (22.12., 46-11): "Gebrochen" und "angeschlagen" zeigt die Leinwand selbst, das Banner laege auf der Tafel.
@@ -1315,6 +1317,7 @@
   // laeuft (bzw. im Vorspulen erst danach feuert). Wird beim Aufbau des Endstands einmal aufgeraeumt --
   // dieselben drei Handgriffe wie im Reset weiter unten. Reine DOM-Anzeige.
   function calloutAus(){
+    calloutVerletztBis=0;
     if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; }
     const bc=document.getElementById("bbugcallout");
     if(bc){ bc.hidden=true; bc.classList.remove("zu"); }

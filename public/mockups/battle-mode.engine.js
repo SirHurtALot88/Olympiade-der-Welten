@@ -66424,14 +66424,14 @@
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
       const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=(halt.art==="abprall"||halt.art==="anschieben"||halt.art==="hilfe")?0.5:(Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q);   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
-      const eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=eisSturz?zfAbsGeb().sturz:halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":halt.art==="anschieben"?"Anschieben":halt.art==="hilfe"?"Hilfe":"Tackle";
+      const verl=zfVmKopf(halt), eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=verl?"Verletzung":eisSturz?zfAbsGeb().sturz:halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":halt.art==="anschieben"?"Anschieben":halt.art==="hilfe"?"Hilfe":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe=(halt.art==="raus"||halt.art==="abprall")&&zfAbsListe?"kontakt":"nah"; k.stufeSeit=rennT;
         if(zfRfGridAn()||zfAbsListe)k.T=zfKontaktMass(halt);   // 20.12. (PM-Sichtung): harter Schnitt auch im Massstab. Bisher glitt er in etwa 0,3 s zur Stufe: im ersten Bild des Kontakts stand die Kamera noch weit weg (Tackle "nah" war eine Totale, Akteur und Ziel klein)
       }
-      k.grund=eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":halt.art==="anschieben"?": schiebt an":halt.art==="hilfe"?": zieht hoch":": raus aus der Spur");
+      k.grund=verl?halt.b.n+" verletzt sich"+(halt.a===halt.b?"":" im Kontakt mit "+halt.a.n):eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":halt.art==="anschieben"?": schiebt an":halt.art==="hilfe"?": zieht hoch":": raus aus der Spur");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -86037,6 +86037,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     feed(u.seite,verletzungsSatz(u.n,von?von.n:null,q.art,v.name,raus),true,undefined,"verletzt",undefined,u.n);
   }
+  // Ist dieser Kamera-Halt ein Verletzungs-Moment? (61-09: die Regie nennt ihn dann so, statt Sturz oder Tackle)
+  const zfVmKopf=(h)=>zfVmLog.some(e=>e.n===h.b.n&&Math.abs(e.t-h.t0)<0.05);
   const zfVmLogLesen=()=>zfVmLog.map(e=>({...e}));
   // ================ SPURT: DER SCHRITT KOMMT AUS DEM TEMPO (stepHuerden, Ziel 9) ================
   // Angeschlossen ueber bahnBewegung() oben, exklusiv auf `art.spurt` gegated
@@ -90609,6 +90611,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // s. docs/design/broadcast-praesentation-uebergreifend-recherche-06-09.md Abschnitt 4.4.
   let HIGHLIGHTS=[];
   let calloutTimer=null;
+  let calloutVerletztBis=0;   // eine Verletzungs-Meldung bleibt ihre volle Zeit stehen; spaetere Meldungen stehen nur im Ticker
 
   // CALLOUT: kurzes Highlight-Banner im #bbugcallout-Overlay (Abschnitt 4.3/4.4 derselben
   // Recherche) -- 2,6 s sichtbar, dann automatisch ausgeblendet, dieselbe Empfehlung wie
@@ -90687,6 +90690,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // bleibt die dritte, kleinste Zeile. Ohne Titel exakt das alte Bild.
   function callout(txt,caption,titel,seite,kind){
     if(stumm)return;
+    if(kind==="verletzt")calloutVerletztBis=jetztMs()+3400; else if(kind!=="endstand"&&jetztMs()<calloutVerletztBis)return;
     // FECHTEN ISO (22.12.): eine grosse Einblendung zur Zeit -- die Leinwand zeigt Gefecht-Beginn und Sturz selbst, die Motor-Banner laegen auf der Gefecht-Tafel.
     if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="endstand"&&(kind!=="entschieden"||fiImHud()))return;
     // <hash-aus> BREAKING ISO-KERKER (22.12., 46-11): "Gebrochen" und "angeschlagen" zeigt die Leinwand selbst, das Banner laege auf der Tafel.
@@ -90730,6 +90734,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // laeuft (bzw. im Vorspulen erst danach feuert). Wird beim Aufbau des Endstands einmal aufgeraeumt --
   // dieselben drei Handgriffe wie im Reset weiter unten. Reine DOM-Anzeige.
   function calloutAus(){
+    calloutVerletztBis=0;
     if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; }
     const bc=document.getElementById("bbugcallout");
     if(bc){ bc.hidden=true; bc.classList.remove("zu"); }
@@ -97366,7 +97371,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     bbugLetztL=null; bbugLetztR=null; bbugLetztMitte=null;
     cssCache.clear();
     bbugWappenCache=[null,null];
-    if(calloutTimer){ptClear(calloutTimer);calloutTimer=null;}
+    calloutVerletztBis=0; if(calloutTimer){ptClear(calloutTimer);calloutTimer=null;}
     const bc=document.getElementById("bbugcallout");
     if(bc){bc.hidden=true;bc.classList.remove("zu");}
     bkLoopStop();
