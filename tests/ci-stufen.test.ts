@@ -146,19 +146,21 @@ esac
     }).trim();
   }
 
-  const beide = ["volle-pruefung-bestanden", "test-and-smoke"];
+  const beide = ["pflicht-tests", "volle-pruefung-bestanden", "test-and-smoke"];
+  const schnell = ["pflicht-tests", "test-and-smoke"];
 
   it("voll gruen im Entwurf: ja", () => {
     expect(frage("true", [lauf(1, "success")], { 10: beide })).toBe("schon_geprueft=true");
   });
 
   it("schnelle Stufe faellig und gruen: ja, auch wenn ein Aufraeum-Lauf dazwischen liegt", () => {
-    expect(frage("false", [lauf(1, "success"), lauf(2, "skipped")], { 10: ["test-and-smoke"] })).toBe("schon_geprueft=true");
+    expect(frage("false", [lauf(1, "success"), lauf(2, "skipped")], { 10: schnell })).toBe("schon_geprueft=true");
   });
 
   it.each([
-    ["gekuerzter Entwurf", "true", [lauf(1, "success")], { 10: ["entwurf-schnell-geprueft"] }],
-    ["voll faellig, nur schnell geprueft", "true", [lauf(1, "success")], { 10: ["test-and-smoke"] }],
+    ["gekuerzter Entwurf", "true", [lauf(1, "success")], { 10: ["pflicht-tests", "entwurf-schnell-geprueft"] }],
+    ["voll faellig, nur schnell geprueft", "true", [lauf(1, "success")], { 10: schnell }],
+    ["Sparlauf ohne eigene Tests", "true", [lauf(1, "success")], { 10: ["volle-pruefung-bestanden", "test-and-smoke"] }],
     ["juengster Lauf rot", "false", [lauf(1, "success"), lauf(2, "failure")], { 10: beide }],
     ["juengster Lauf abgebrochen", "false", [lauf(1, "success"), lauf(2, "cancelled")], { 10: beide }],
     ["juengster Lauf noch offen", "false", [lauf(1, "success"), lauf(2, null, "queued")], { 10: beide }],
