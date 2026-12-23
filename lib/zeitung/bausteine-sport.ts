@@ -11,13 +11,15 @@ import { KABINE, KABINE_OHNE, oeffentlicheWesenszuege, SIEGER_ZITAT, SIEGER_ZITA
 /** Zitat zu einem Spieler, mit Beleg "Name, Klasse, Klub". */
 export function zitatVon(lage: Lage, spieler: Spieler, versatz = 0): NonNullable<Inhalt["zitat"]> {
   const zug = oeffentlicheWesenszuege(spieler).find((t) => SIEGER_ZITAT[t]);
-  const k = klub(lage, spieler.klubId);
+  // Der Klub, fuer den er zuletzt angetreten ist: wer inzwischen entlassen oder ins Ausland verkauft ist, hat heute keinen.
+  const damals = [...lage.saison.tage].reverse().flatMap((t) => (t.nr <= lage.nr ? t.auftritte.filter((x) => x.spielerId === spieler.id) : []))[0];
+  const k = klub(lage, damals?.klubId ?? spieler.klubId);
   return {
     text:
       zug && !lage.vorher8.texte.some((t) => t.includes(SIEGER_ZITAT[zug]!))
         ? SIEGER_ZITAT[zug]!
         : lage.w("zitat", [...SIEGER_ZITAT_OHNE.slice(versatz), ...SIEGER_ZITAT_OHNE.slice(0, versatz)]),
-    von: satz`${spieler.n}, ${spieler.klasse}, ${k.n}`,
+    von: k ? satz`${spieler.n}, ${spieler.klasse}, ${k.n}` : satz`${spieler.n}, ${spieler.klasse}`,
   };
 }
 
