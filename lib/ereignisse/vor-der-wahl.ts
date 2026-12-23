@@ -41,10 +41,12 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
       return f.wette.art === "rang"
         ? `Zusage: Rang ${f.wette.zielRang} nach Spieltag ${f.wette.bisSpieltag}`
         : `Versprechen: ein Neuer${f.wette.minStaerke ? ` ab Stärke ${f.wette.minStaerke}` : ""} bis Spieltag ${f.wette.bisSpieltag}`;
+    case "beziehung":
+      // Chris 23.12.: „deren Beziehung zueinander steigt“ darf stehen, ohne Zahl. Wer sich dabei zerstreitet, bleibt die Ueberraschung.
+      return f.paare.every((p) => p.punkte > 0) ? `Beziehung wächst: ${f.wer.replace(/:$/, "")}` : null;
     case "moral":
     case "vertrauen":
     case "fans":
-    case "beziehung":
     case "regel":
       return null;
   }
@@ -83,6 +85,7 @@ export const VERRAETER: ReadonlyArray<readonly [RegExp, string]> = [
   [/Der Vorstand wartet auf ein Wort, das nicht kommt\./, "Du sagst nichts dazu."],
   [/Keiner weiß so recht, wer das Sagen hat\./, "Die Frage bleibt offen."],
   [/Der Streit schwelt weiter\./, "Du mischst dich nicht ein."],
+  [/, und die beiden geraten aneinander/, ""],
   [/, am Ende gibt es einen Handschlag/, ""],
   [/\s*Am Ende gibt es einen Handschlag\./, ""],
 ];

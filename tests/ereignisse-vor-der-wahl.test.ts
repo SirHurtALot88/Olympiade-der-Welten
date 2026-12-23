@@ -30,6 +30,7 @@ describe("Vor der Wahl", () => {
     ];
     const marken = markenVorDerWahl(folgen);
     expect(marken.map((m) => m.text)).toEqual([
+      "Beziehung wächst: Ada und Bo",
       "kostet 0,3 C an die Stadt",
       "Cleo auf die Merkliste",
       "Zusage: 2 Einsätze in 3 Spieltagen",
@@ -37,6 +38,8 @@ describe("Vor der Wahl", () => {
     ]);
     expect(new Set(marken.map((m) => m.ton))).toEqual(new Set(["n"]));
     expect(marken.map((m) => m.text).join(" ")).not.toMatch(/[+−]|Moral|Fans|Vertrauen/);
+    // Zerstreiten sie sich, ist das die Ueberraschung: davon steht vorher nichts da.
+    expect(markenVorDerWahl([{ art: "beziehung", wer: "Ada und Bo:", paare: [{ a: "a", b: "b", punkte: -5 }] }])).toEqual([]);
   });
 
   it("kennt nur Saetze, die noch in einem Katalog stehen, und entfernt sie", () => {

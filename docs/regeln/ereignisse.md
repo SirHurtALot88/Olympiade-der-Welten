@@ -12,9 +12,15 @@ Katalog und Mockup: `docs/design/ereignis-katalog-21-12.md`, `public/mockups/ere
 
 ## Folgen erst nach der Wahl (`lib/ereignisse/vor-der-wahl.ts`, nur Anzeige)
 
-- **Offene Antwort:** nur Taten (Merkliste, Transferliste, Binde, Training, Absperren), Versprechen mit Frist ohne Zahlen und der eigene Preis („kostet 0,5 C“). Alle Schilder in einer Farbe, Reihenfolge je Brief fest gemischt.
+- **Offene Antwort:** nur Taten (Merkliste, Transferliste, Binde, Training, Absperren), Versprechen mit Frist ohne Zahlen und der eigene Preis („kostet 0,5 C“), dazu ohne Zahl „Beziehung wächst“, wenn alle Paare der Antwort gewinnen (wer sich zerstreitet, bleibt die Überraschung). Alle Schilder in einer Farbe, Reihenfolge je Brief fest gemischt.
 - **Verratende Sätze** in Brief und Antwort werden beim Anzeigen ersetzt (`VERRAETER`), deshalb wirkt das auch auf schon zugestellte Briefe. Neuer Katalogtext: keine Folgen hineinschreiben.
 - **Nach der Wahl:** der Brief bleibt offen und zeigt die gewählte Antwort mit den gebuchten Folgen (Zahlen und Grund), die übrigen Antworten verschwinden ohne ihre Folgen.
+
+**Alle anderen Briefe mit Antwort** (Trainingswunsch, Angebote zwischen Teams und Vermittler, Auslandsangebot, Kreditanfrage; `lib/foundation/inbox-antwort.ts`):
+
+- Vor der Wahl bleibt, was das Geschäft ist (Ablöse, Gehalt, Raten, Zinsen, Laufzeit, Preis). Weg sind Folgen daraus (Moral, Fans, Vorstand) samt „Keine Folgen“, „Empfohlen“, Farben und Hover.
+- Nach der Wahl bleibt der Brief stehen („Deine Wahl“, „Das ist passiert“) und ist später wieder so zu öffnen. Kredit und Ausland lesen die Antwort aus dem Spielstand; Trainingswunsch und Team-Angebot legen eine Marke in der Gelesen-Liste des Managers ab (`antwort|<art>|<brief>`).
+- Offen: „X hat zugestimmt“ (Abschluss-Karte), Sponsorentermin, Spielergespräch.
 
 ## Regeln
 
