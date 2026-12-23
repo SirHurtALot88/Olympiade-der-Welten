@@ -14,6 +14,7 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { angebotVomKaeuferBestaetigt, angebotWartetAufBestaetigung } from "@/lib/market/abschluss-bestaetigung";
 import { nurNochAbloesefrei, vorvertragHandgeldReserviert } from "@/lib/market/vorvertrag-lesen";
@@ -218,7 +219,8 @@ export type AngebotAnlegenGrund =
   | "vorstand_budget"
   | "verhandlung_gesperrt"
   | "unverkaeuflich"
-  | "schon_verkauft";
+  | "schon_verkauft"
+  | FrischVerlaengertGrund;
 
 export type AngebotAnlegenErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
@@ -244,6 +246,8 @@ export function legeAngebotAn(
   if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === input.kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
   if (istUnverkaeuflich(gameState, input.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
+  const frisch = frischVerlaengertGrund(gameState, input.playerId);
+  if (frisch) return { ok: false, grund: frisch };
   // TRANSFER_GELD_SOFORT: fuer ihn ist schon Geld geflossen, er ist vergeben.
   if (spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
@@ -342,7 +346,8 @@ export type AngebotAenderungGrund =
   | "vorstand_budget"
   | "letztes_angebot"
   | "regel_aus"
-  | "unverkaeuflich";
+  | "unverkaeuflich"
+  | FrischVerlaengertGrund;
 
 export type AngebotAenderungErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
@@ -383,6 +388,8 @@ export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: st
   if (angebot.verkaeuferTeamId !== verkaeuferTeamId) return { ok: false, grund: "nicht_dein_angebot" };
   if (angebot.status !== "offen") return { ok: false, grund: "nicht_mehr_offen" };
   if (antwort.art !== "ablehnen" && istUnverkaeuflich(gameState, angebot.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
+  const frisch = antwort.art === "ablehnen" ? null : frischVerlaengertGrund(gameState, angebot.playerId);
+  if (frisch) return { ok: false, grund: frisch };
   if (antwort.art === "annehmen") return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { grund: null }));
   if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
   // Beim Vermittler nur mit `verkaufsWege` und wenn der Klub weiss, was er hoechstens zahlt (Klubs unserer Ligen).
@@ -643,6 +650,8 @@ export function verhandlungsWunschFuer(
   if (!roster) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
   if (istUnverkaeuflich(gameState, playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
+  const frisch = frischVerlaengertGrund(gameState, playerId);
+  if (frisch) return { ok: false, grund: frisch };
   if (nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
   const stand = verhandlungsStandFuer(gameState, kaeuferTeamId, roster.teamId);
   if (stand.sperreRest > 0) return { ok: false, grund: "verhandlung_gesperrt", sperreRest: stand.sperreRest };
@@ -689,6 +698,8 @@ export function antwortDerVerkaeuferKi(
   /** VERKAEUFER_WICHTIGKEIT: der Grund, wenn die Wichtigkeit des Spielers den Preis gehoben hat. */
   wichtigkeit?: string;
 } {
+  const frisch = frischVerlaengertGrund(gameState, angebot.playerId);
+  if (frisch) return { status: "abgelehnt", grund: frisch };
   // MESS-HAKEN: verkauft ein von Claude gefuehrter Auslandsklub, gilt sein Mindestpreis.
   if (istAuslandKlubId(angebot.verkaeuferTeamId)) {
     const ab = beraterHaken()?.auslandVerkauftAb?.(angebot.verkaeuferTeamId, angebot.playerId);
@@ -1258,6 +1269,8 @@ function fuehreEinsAus(
       teamId: angebot.verkaeuferTeamId,
       activePlayerId: roster.id,
       transferSource: ANGEBOT_TRANSFER_QUELLE,
+      // Angenommen heisst: vor einer Verlaengerung vereinbart, der Wechsel laeuft (WECHSELSPERRE).
+      schonVereinbart: true,
       vermittlerPreis: preis,
       ...(mitAnzahlung ? { abloeseSofort: rest.sofort } : {}),
       ...(bezahlt ? { vorabVollzug: true } : {}),

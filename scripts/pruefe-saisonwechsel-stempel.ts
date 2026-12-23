@@ -215,6 +215,7 @@ import { geldverleiherFuer } from "@/lib/resolve/geldverleiher";
 import { vereinslosSofortFuer } from "@/lib/resolve/vereinslos-sofort";
 import { abschlussBestaetigungFuer } from "@/lib/resolve/abschluss-bestaetigung";
 import { kaufZusageFuer } from "@/lib/resolve/kauf-zusage";
+import { verlaengertSperreFuer } from "@/lib/resolve/verlaengert-sperre";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
@@ -241,6 +242,7 @@ import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { sponsorOhneRangFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { sponsorScheinZielFuer } from "@/lib/resolve/sponsor-schein-ziel";
+import { sponsorLosFuer } from "@/lib/resolve/sponsor-los";
 import { startplatzLigaFuer } from "@/lib/resolve/startplatz-liga";
 import { startZieleFuer } from "@/lib/resolve/start-ziele";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
@@ -483,6 +485,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),
     z("startplatzLiga", "startplatzLiga", startplatzLigaFuer(gs, md)),
+    z("sponsorLos", "sponsorLos", sponsorLosFuer(gs, md)),
     z("startZiele", "startZiele", startZieleFuer(gs, md)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),
@@ -557,6 +560,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
     z("kaderAmWechsel", "kaderAmWechsel", kaderAmWechselFuer(gs, md)),
     z("kaufZusage", "kaufZusage", kaufZusageFuer(gs, md)),
+    z("verlaengertSperre", "verlaengertSperre", verlaengertSperreFuer(gs, md)),
     z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
     z("angebotVorgang", "angebotVorgang", angebotVorgangFuer(gs, md)),
     z("archivSaisons", "archivSaisons", archivSaisonsFuer(gs, md)),
