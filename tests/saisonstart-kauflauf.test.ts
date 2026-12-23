@@ -4,6 +4,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { saisonstartKaufStand, starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
@@ -53,7 +54,17 @@ describe("Saisonstart im Nebenlauf", () => {
     expect(saisonstartKaufStand(saveId)).toMatchObject({ status: "laeuft", seasonId: "season-2", schritt: 3 });
     const gesperrt = await speichereUeberDieRoute();
     expect(gesperrt.status).toBe(409);
-    expect((await gesperrt.json()).error).toBe("save_locked");
+    expect(await gesperrt.json()).toMatchObject({ code: "save_locked", error: expect.stringContaining("KI-Klubs") });
+    // Jede andere Schreibroute antwortet ueber dieselbe Stelle: Hinweissatz statt „Stand veraltet".
+    let fehler: unknown = null;
+    try {
+      createPersistenceService().saveSingleplayerState(saveId, createPersistenceService().getSaveById(saveId)!.gameState);
+    } catch (error) {
+      fehler = error;
+    }
+    const antwort = koopSchreibkonfliktAntwort(fehler)!;
+    expect(antwort.status).toBe(409);
+    expect(await antwort.json()).toMatchObject({ code: "save_locked", error: expect.stringContaining("KI-Klubs") });
 
     beende({ ok: false, fehler: "abgebrochen" });
     await lauf.fertig;

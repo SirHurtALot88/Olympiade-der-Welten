@@ -22,6 +22,7 @@ export function SaisonstartFortschritt({
   anstoss,
   onFertig,
   onErneut,
+  onSchritt,
 }: {
   saveId: string;
   seasonId: string;
@@ -30,6 +31,8 @@ export function SaisonstartFortschritt({
   /** Der Lauf ist fertig: Spielstand neu laden. */
   onFertig: () => unknown;
   onErneut: () => unknown;
+  /** Der laufende Schritt (sonst `null`): solange sperrt die Huelle „Weiter" und nennt ihn. */
+  onSchritt: (schritt: string | null) => void;
 }) {
   /** Der Knopfdruck laeuft noch (der Server setzt die Saison auf, die Seite laedt neu). */
   const [aufsetzen, setAufsetzen] = useState(false);
@@ -140,12 +143,17 @@ export function SaisonstartFortschritt({
     return () => clearInterval(takt);
   }, [sichtbar, laeuft, lauf]);
 
-  if (!sichtbar) return null;
-
   const fehler = !aufsetzen && lauf?.status === "fehler";
   const fertig = !aufsetzen && lauf?.status === "fertig";
   // Index in SCHRITTE: 0 = Aufsetzen, danach die Schritte des Nebenlaufs (1-basiert gemeldet).
   const aktiv = aufsetzen ? 0 : fertig ? SCHRITTE.length : (lauf?.schritt ?? 1);
+  const laufenderSchritt = laeuft ? (SCHRITTE[aktiv] ?? null) : null;
+  useEffect(() => {
+    onSchritt(laufenderSchritt);
+  }, [laufenderSchritt, onSchritt]);
+
+  if (!sichtbar) return null;
+
   const zeit = `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, "0")}`;
   const titel = fehler ? "Die KI-Klubs sind nicht fertig geworden" : fertig ? "Die neue Saison steht" : "Die neue Saison startet";
 
