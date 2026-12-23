@@ -416,13 +416,13 @@
       // s. dort) statt in Abstaenden zum Fusspunkt — aus demselben Grund: die Stange
       // erreicht in der Phase "hoch" die alte Badge-Hoehe.
       if(zug.r.kuehn){
-        const kuehnTxt=zug.r.verletzt?"⚠ KÜHNER VERSUCH — VERLETZT"
-          :gueltig?"★ KÜHNER VERSUCH — PUNKTESIEG!"
+        // Der Verletzungswurf der Buehne (r.verletzt, 41-04) wirkt nicht im Spielstand (23.12.), deshalb zeigt ihn nichts an: ein solcher Versuch ist einfach misslungen.
+        const kuehnTxt=gueltig?"★ KÜHNER VERSUCH — PUNKTESIEG!"
           :"KÜHNER VERSUCH GESCHEITERT";
         ctx.font="700 12.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
         ctx.lineWidth=2.5;ctx.strokeStyle="rgba(8,10,14,.9)";ctx.lineJoin="round";
         ctx.strokeText(kuehnTxt,bx,kuehnZeileY);
-        ctx.fillStyle=zug.r.verletzt?css("--crit"):gueltig?"#f2d75a":css("--crit");
+        ctx.fillStyle=gueltig?"#f2d75a":css("--crit");
         ctx.fillText(kuehnTxt,bx,kuehnZeileY);
       }
     } else {

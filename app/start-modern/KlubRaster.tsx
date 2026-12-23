@@ -22,7 +22,7 @@ export type KlubKachel = {
   schwerpunkt?: string;
 };
 
-const ACHSEN = [
+export const ACHSEN = [
   { key: "pow", kuerzel: "POW", name: "Power" },
   { key: "spe", kuerzel: "SPE", name: "Speed" },
   { key: "men", kuerzel: "MEN", name: "Mental" },
@@ -37,6 +37,8 @@ export type KlubRasterProps = {
   /** Wer darf Klicks machen (Warteraum: nur der Host). */
   gesperrt?: boolean;
   onKlick: (teamId: string) => void;
+  /** Maus oder Tastatur steht auf einem Klub (`null` = weg): der Steckbrief zeigt ihn, ohne die Zuordnung zu aendern. */
+  onZeige?: (teamId: string | null) => void;
   onLiga?: (teamId: string) => void;
   /** Warteraum zeigt kein Startgeld. */
   ohneStartkasse?: boolean;
@@ -49,7 +51,6 @@ export type KlubRasterProps = {
 };
 
 function Kachel({ k, wer, p }: { k: KlubKachel; wer: Wer; p: KlubRasterProps }) {
-  const aufschlag = k.startkasse - k.budget;
   const frei = !p.gesperrt && !(p.nurLesen?.(k.teamId) ?? false);
   const src = getTeamLogoBrowserUrl(k.teamId, null) ?? undefined;
   return (
@@ -63,6 +64,10 @@ function Kachel({ k, wer, p }: { k: KlubKachel; wer: Wer; p: KlubRasterProps }) 
       data-team-id={k.teamId}
       data-besitz={wer}
       title={wer === "ki" ? "Klick: an den gewählten Manager geben" : "Klick: wieder an die KI geben oder umhängen"}
+      onMouseEnter={() => p.onZeige?.(k.teamId)}
+      onMouseLeave={() => p.onZeige?.(null)}
+      onFocus={() => p.onZeige?.(k.teamId)}
+      onBlur={() => p.onZeige?.(null)}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("[data-liga]")) return;
         if (frei) p.onKlick(k.teamId);
@@ -77,16 +82,16 @@ function Kachel({ k, wer, p }: { k: KlubKachel; wer: Wer; p: KlubRasterProps }) 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="" loading="lazy" />
       <div className="sm-tx">
-        <em>{k.startRank != null ? `${k.teamId} · Platz ${k.startRank}` : k.teamId}</em>
         <strong>{k.name}</strong>
-        {p.ohneStartkasse ? null : (
-          <small>
-            Start <b className="sm-t">{k.startkasse} C</b>{" "}
-            <span className="sm-t">
-              · {k.budget} + {aufschlag}
-            </span>
-          </small>
-        )}
+        <small>
+          {k.startRank != null ? `${k.teamId} · Platz ${k.startRank}` : k.teamId}
+          {p.ohneStartkasse ? null : (
+            <>
+              {" · "}
+              <b className="sm-t">{k.startkasse} C</b>
+            </>
+          )}
+        </small>
       </div>
       <div className="sm-re">
         <span className="sm-wem">{p.namen?.[wer] ?? WER_INFO[wer].name}</span>

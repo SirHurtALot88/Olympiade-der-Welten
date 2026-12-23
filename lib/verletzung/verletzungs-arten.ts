@@ -17,7 +17,9 @@ export type VerletzungsArt =
   | "trauma"
   | "gesicht"
   | "folterfolge"
-  | "magen";
+  | "magen"
+  /** Nur im Katalog (Stempel `verletzungsKatalog`, `verletzungs-zuordnung.ts`); die alte Mischung zieht diese Art nie. */
+  | "fuss";
 
 export type ArtZeile = { name: string; primaer: PlayerGeneratorAttributeKey; zweit: PlayerGeneratorAttributeKey };
 
@@ -35,6 +37,7 @@ export const ARTEN: Record<VerletzungsArt, ArtZeile> = {
   gesicht: { name: "Gesichtsverletzung", primaer: "charisma", zweit: "spirit" },
   folterfolge: { name: "Folterfolge", primaer: "torment", zweit: "will" },
   magen: { name: "Magenverletzung", primaer: "health", zweit: "stamina" },
+  fuss: { name: "Fuß- und Knöchelverletzung", primaer: "speed", zweit: "dexterity" },
 };
 
 /** Mischung je Disziplin; die Anteile jeder Zeile ergeben 1. Reihenfolge ist Teil der Wuerfelregel (gleiche Saat, gleiche Art), nicht aendern ohne Absicht. */
