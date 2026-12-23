@@ -805,6 +805,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 teamGehalt={teamGehalt}
                 kader={kader}
                 kaderMin={kaderMin}
+                kaderWunsch={feed.teamContext?.playerOpt != null ? Math.max(kaderMin, Math.min(team?.rosterLimit ?? Infinity, Math.round(feed.teamContext.playerOpt))) : null}
                 freiePlaetze={freiePlaetze}
                 entwicklungsHinweis={entwicklungsHinweis}
                 ziel={geldZiel}

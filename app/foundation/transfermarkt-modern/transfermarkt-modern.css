@@ -80,6 +80,9 @@
 .tmk .gf .gross{display:flex;align-items:flex-end;gap:calc(.6 * var(--u))}
 .tmk .gf .gross strong{font-size:calc(2.5 * var(--u));line-height:.9;color:var(--creme);font-weight:700}
 .tmk .gf .gross small{font-size:calc(.85 * var(--u));color:var(--leise);line-height:1.15;padding-bottom:calc(.05 * var(--u))}
+/* Budget je Spieler (Chris 23.12.): rechts neben dem freien Topf, ohne eigene Zeile (die Tafel scrollt nicht). */
+.tmk .gf .gross .je{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;cursor:help;border-left:3px solid var(--gold);padding-left:calc(.5 * var(--u))}
+.tmk .gf .gross .je b{font-size:calc(1.6 * var(--u));line-height:1;color:var(--gold)}
 .tmk .stapel{position:relative;display:flex;height:calc(1.15 * var(--u));transform:skewX(-14deg);border-radius:2px;overflow:visible;background:rgba(255,255,255,.06)}
 .tmk .stapel i{height:100%;min-width:0}
 .tmk .stapel .aus{background:var(--stumm)}
