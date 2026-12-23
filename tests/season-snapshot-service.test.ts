@@ -697,6 +697,11 @@ describe("season snapshot service", () => {
         bestRang: 1,
         bestWertung: 99,
         spielerDesSpieltags: 1,
+        silber: 1,
+        bronze: 0,
+        top10: 2,
+        top25: 2,
+        top50: 2,
       });
       // spe-1 hatte nur den einen Einsatz mit Rang 4 — kein Sieg, kein Top-3. Die Fixture markiert
       // diese Zeile trotzdem als `isMvpCandidate` (unabhängig vom Rang gesetzt), darum TASTE die
@@ -710,6 +715,11 @@ describe("season snapshot service", () => {
         bestRang: 4,
         bestWertung: 42,
         spielerDesSpieltags: 1,
+        silber: 0,
+        bronze: 0,
+        top10: 1,
+        top25: 1,
+        top50: 1,
       });
     });
 

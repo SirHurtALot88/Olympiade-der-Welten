@@ -1899,6 +1899,7 @@
     border:0;border-radius:3px;font-size:12px;line-height:1.25;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--hud-gold);background:#0c0f16}
   .oly-battle-arena.oly-battle-arena .hud-zusatz.txt.eng{color:#fff;background:var(--hud-warn)}
   .oly-battle-arena.oly-battle-arena .hud-zusatz.txt.leer{opacity:1;visibility:hidden}
+  .oly-battle-arena.oly-battle-arena .hud-zusatz.txt.weit{max-width:none;overflow:visible;justify-self:center;letter-spacing:0;position:relative;z-index:2}
   /* Bauteil 4: Momentum, Tauzieh-Balken an der Unterkante */
   .oly-battle-arena.oly-battle-arena .hud-mom{position:relative;height:5px;margin:0 var(--hud-a4);background:rgba(255,255,255,.07)}
   .oly-battle-arena.oly-battle-arena .hud-mom i{position:absolute;top:0;bottom:0;transition:width .6s cubic-bezier(.2,.8,.2,1)}

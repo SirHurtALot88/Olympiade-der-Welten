@@ -242,13 +242,18 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
       add(b.teamId, { ...basis, art: "marketing_spieltag", text: `Marketing Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.marketing ?? 0 });
     }
     // ARENA (22.11.): Tageskasse des Heimspiels und Dauerkarten-Standard (Spieltag 1), je eine Zeile.
-    if ((b.tickets ?? 0) !== 0) {
+    if ((b.playoffTickets ?? 0) !== 0) {
+      add(b.teamId, { ...basis, art: "tickets_spieltag", text: "Ticket-Einnahmen Playoff-Heimspiel", betrag: b.playoffTickets ?? 0 });
+    }
+    // Die Playoff-Kasse steckt in `tickets` der letzten Zeile und hat oben ihre eigene Zeile.
+    const spieltagsTickets = r2((b.tickets ?? 0) - (b.playoffTickets ?? 0));
+    if (spieltagsTickets !== 0) {
       // Am Auswärtsspieltag gibt es keine Tageskasse: gebucht wird dann nur der Rundungsrest (höchstens 0,1) des letzten Heimspiels.
       const nurRundung =
-        Math.abs(b.tickets ?? 0) <= 0.1 + 1e-9 &&
+        Math.abs(spieltagsTickets) <= 0.1 + 1e-9 &&
         (gameState.seasonState.schedule ?? []).some((f) => f.matchdayId === b.matchdayId && f.awayTeamId === b.teamId);
       const tageskasse = nurRundung ? "Rundung Ticket-Einnahmen" : "Ticket-Einnahmen Heimspiel";
-      add(b.teamId, { ...basis, art: "tickets_spieltag", text: `${tageskasse} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tickets ?? 0 });
+      add(b.teamId, { ...basis, art: "tickets_spieltag", text: `${tageskasse} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: spieltagsTickets });
     }
     if ((b.dauerkarten ?? 0) !== 0) {
       add(b.teamId, { ...basis, art: "dauerkarten", text: "Dauerkarten (Standard, vor Spieltag 1 nicht gewählt)", betrag: b.dauerkarten ?? 0 });
@@ -375,7 +380,8 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     if (e.status !== "resolved") continue;
     add(e.teamId, {
       seasonId: e.seasonId, matchdayId: null, phase: "saison", art: "sponsor_ereignis", quelle: "sponsorEvents",
-      text: `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
+      // Die Meldung nennt den Sponsor oft schon selbst ("Cisko Networking: Cisko Networking: ...", Spieltest 22.12.).
+      text: e.message.startsWith(`${e.sponsorName}:`) ? e.message : `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
     });
   }
 

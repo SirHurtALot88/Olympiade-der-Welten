@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spielerprofil · Leistung · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Reiter „Leistung" im Spielerprofil (Chris, 22.12.): diese Saison im Detail,
+  Spieltag für Spieltag, gegen die Erwartung und gegen die Mitspieler.
+  ?grafik=pp|platz|form     Umschalter der Grafik rechts oben
+  Alle Zahlen sind Beispielwerte. Doku: docs/design/profilseiten-22-12.md
+-->
+<link rel="stylesheet" href="basis.css">
+<style>
+.gesamt { grid-template-columns: repeat(4, auto) 1.1fr 1.35fr auto auto 1.2fr; }
+.haupt { display: grid; grid-template-columns: minmax(0, 1262fr) minmax(0, 528fr); gap: .7rem; min-height: 0; }
+.rechts { display: grid; grid-template-rows: 16.2rem minmax(0, 1fr) 9.3rem; gap: .7rem; min-height: 0; }
+.st .z > span.breit { grid-column: span var(--n); justify-content: flex-start; gap: .45rem; color: var(--leise); }
+.st .z > span.breit svg { width: 1.05rem; height: 1.05rem; flex: none; }
+.st .z .zw { color: var(--stumm); margin: 0 .3rem; }
+.erg { font-weight: 700; display: inline-flex; gap: .3rem; align-items: baseline; }
+.erg i { font-style: normal; color: var(--leise); font-weight: 600; font-size: .85em; }
+.erg.s { color: var(--stufe-gruen); } .erg.n { color: var(--stufe-rot); } .erg.u { color: var(--stufe-gelb); }
+.fk { display: inline-flex; align-items: center; justify-content: center; min-width: 1.9em; height: 1.35em; border-radius: .2em; font-weight: 700; font-size: .92em; color: #0a0e15; padding: 0 .25em; }
+.zei { display: inline-flex; gap: .2rem; align-items: center; }
+.zei svg { width: 1.05rem; height: 1.05rem; }
+.hin { font-size: .86rem; color: var(--leise); overflow: hidden; text-overflow: ellipsis; }
+.hin.rot { color: var(--stufe-rot); font-weight: 600; }
+.hin.gold { color: var(--gold); font-weight: 600; }
+/* Grafik */
+.graf { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(20, 1fr); gap: .22rem; padding-top: .5rem; }
+.graf .s { display: flex; flex-direction: column; align-items: center; min-width: 0; height: 100%; }
+.graf .s .wert { font-weight: 700; font-size: .8rem; height: 1rem; white-space: nowrap; }
+.graf .s .raum { flex: 1; width: 100%; position: relative; min-height: 0; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--linie-2); }
+.graf .s .raum i { width: 72%; border-radius: .2rem .2rem 0 0; display: block; min-height: 2px; }
+.graf .s .raum i.offen { background: none; border: 1px dashed #4a556b; border-bottom: 0; }
+.graf .s .raum u { position: absolute; left: 4%; right: 4%; height: 0; border-top: 2px solid #fff; }
+.graf .s .raum .x { position: absolute; bottom: .25rem; color: var(--stufe-rot); font-weight: 700; font-size: .9rem; }
+.graf .s .raum .x.grau { color: var(--stumm); }
+.graf .s img { width: 1rem; height: 1rem; filter: brightness(1.5); margin-top: .25rem; }
+.graf .s .leerbild { width: 1rem; height: 1rem; margin-top: .25rem; }
+.graf .s .nr { font-size: .7rem; color: var(--stumm); font-weight: 700; margin-top: .1rem; }
+.graf .s.heute .nr { color: var(--gold); }
+.leg { display: flex; gap: .9rem; color: var(--stumm); font-size: .74rem; margin-left: .2rem; align-items: center; white-space: nowrap; }
+.leg u { display: inline-block; width: .9rem; border-top: 2px solid #fff; vertical-align: middle; margin-right: .25rem; text-decoration: none; }
+/* Kader */
+.kd { grid-template-columns: 1.7rem minmax(0, 1fr) 2.5rem 3.2rem 3rem 3.5rem 1.7rem 1.7rem 1.7rem 3.1rem; }
+.kd .z > span { height: 1.68rem; }
+.kd .z img.pt { width: 1.3rem; height: 1.3rem; border-radius: 50%; object-fit: cover; object-position: center 15%; margin-right: .4rem; flex: none; }
+.kd .z img.kl { width: 1rem; height: 1rem; margin-left: .35rem; opacity: .9; }
+.kd .kp { position: sticky; top: 0; }
+.unten { display: grid; grid-template-columns: 1fr 1.12fr; gap: .7rem; min-height: 0; }
+.unten .tafel { padding: .5rem .75rem .55rem; }
+.unten .tafel > header { margin-bottom: .3rem; }
+.unten .tafel h2 { font-size: 1.12rem; }
+.br { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr) 2.3rem 2.3rem 2.6rem; gap: .15rem .45rem; align-items: center; font-size: .95rem; }
+.br .bn { height: .55rem; background: rgba(244,230,196,.07); border-radius: .2rem; overflow: hidden; }
+.br .bn i { display: block; height: 100%; border-radius: .2rem; }
+.br b { text-align: right; }
+.br .lab { display: flex; align-items: center; font-weight: 700; }
+.mo { grid-template-columns: minmax(0, 1fr) 1.5rem 1.5rem 1.5rem 1.5rem 2.2rem 2.6rem; font-size: .95rem; }
+.mo .z > span { height: 1.75rem; }
+.mo .z b.gr { color: var(--stufe-gruen); }
+</style>
+</head>
+<body>
+<script src="basis.js"></script>
+<script>
+rahmen("Leistung", "Saison 9 · Spieltag<b>14 / 20</b>");
+let GRAFIK = P.get("grafik") || "pp";
+const TEAM = { "W-D": "Well Done", "B-P": "Black Panthers", "T-G": "The Giants", "C-S": "Cold Steel", "H-R": "Hell Raisers", "R-C": "Royal Court", "W-W": "Wicked Wizards", "P-C": "Pirate Crew", "M-S": "Mortal Sin", "D-L": "Dire Legion", "L-K": "Lost Kingdom", "Z-H": "Zero Heroes", "V-V": "Vigorous Vikings", "G-G": "Golden Gladiators", "L-R": "Last Ride", "S-S": "Silver Soldiers", "T-C": "The Chantry", "N-N": "Nunchuck Ninjas", "B-B": "Blazing Beasts", "R-R": "Riptide Rivers" };
+const BEREICH = { "Time Trial": "SPE", Staffel: "SPE", Spurt: "SPE", Climbing: "SPE", Fechten: "SPE", Tennis: "MEN", "I Spy": "MEN", Takeshi: "MEN", Schach: "MEN", Basketball: "SOC", Football: "SOC", Showcase: "SOC", Eiskunst: "SOC", Battlefield: "SOC", TDM: "POW", MiniDM: "POW", Hockey: "POW", Gewichtheben: "POW", "Breaking Point": "POW", Wettessen: "MEN" };
+const NAME = (d) => ({ MiniDM: "Mini DM", "Breaking Point": "Breaking" }[d] ?? d);
+// Beispielwerte, Saison 9 bis Spieltag 13. Je Spieltag zwei Disziplinen, ein Spieler tritt höchstens in einer an (höchstens 20 Einsätze je Saison).
+// typ: sp=gespielt, verl=verletzt gefehlt, bank=nicht aufgestellt, heute, kommt. dis=gespielte Disziplin, slots=Plätze je Team,
+// e=Eignung, erw=erwartete PP, pp, pl=Platz unter allen Startern beider Ligen, tm=Platz im eigenen Team, f0/f1=Form vorher/nachher,
+// fk=[Farbe, Wert] gespielte Formkarte, kap=Kapitän, sds=Spieler des Spieltags, gelb, sup=[gegeben, bekommen], rang=PP-Rang danach
+const T = [
+  { n: 1, d: ["Time Trial", "Schach"], g: "W-D", typ: "sp", dis: "Time Trial", erg: "S", slots: 4, e: 80.3, erw: 3.6, pp: 4.4, pl: 2, tm: 1, f0: 55, f1: 63, fk: ["SPE", 3], sup: [1, 0], rang: 5 },
+  { n: 2, d: ["Tennis", "Gewichtheben"], g: "B-P", typ: "sp", dis: "Tennis", erg: "N", slots: 3, e: 77.3, erw: 3.0, pp: 2.8, pl: 19, tm: 2, f0: 63, f1: 61, sup: [0, 0], rang: 8 },
+  { n: 3, d: ["Spurt", "Showcase"], g: "T-G", typ: "sp", dis: "Spurt", erg: "S", slots: 2, e: 69.1, erw: 2.2, pp: 0.8, pl: 71, tm: 2, f0: 61, f1: 49, sup: [0, 1], rang: 19, hin: "Zerrung · fällt 1 Spieltag aus", hinArt: "rot", verl: 1 },
+  { n: 4, d: ["Staffel", "TDM"], g: "C-S", typ: "verl", rang: 33, text: "Verletzt gefehlt: Zerrung im Oberschenkel (leicht) · Staffel und TDM verpasst" },
+  { n: 5, d: ["Climbing", "Football"], g: "H-R", typ: "sp", dis: "Climbing", erg: "U", slots: 6, e: 74.7, erw: 2.4, pp: 2.5, pl: 24, tm: 2, f0: 49, f1: 55, sup: [1, 1], rang: 27 },
+  { n: 6, d: ["Fechten", "Wettessen"], g: "R-C", typ: "sp", dis: "Fechten", erg: "S", slots: 5, e: 68.8, erw: 1.7, pp: 3.9, pl: 6, tm: 1, f0: 55, f1: 66, fk: ["SPE", 2], sup: [0, 0], rang: 16, hin: "größte Überraschung der Saison", hinArt: "gold" },
+  { n: 7, d: ["I Spy", "Hockey"], g: "W-W", typ: "sp", dis: "I Spy", erg: "N", slots: 6, e: 67.6, erw: 1.4, pp: 1.2, pl: 71, tm: 3, f0: 66, f1: 64, sup: [0, 0], rang: 18 },
+  { n: 8, d: ["Basketball", "Breaking Point"], g: "P-C", typ: "sp", dis: "Basketball", erg: "S", slots: 6, e: 71.4, erw: 1.6, pp: 1.3, pl: 96, tm: 5, f0: 64, f1: 65, gelb: 1, sup: [3, 1], rang: 21, hin: "Gelbe Karte (Rempler)" },
+  { n: 9, d: ["Takeshi", "Battlefield"], g: "M-S", typ: "sp", dis: "Takeshi", erg: "N", slots: 4, e: 68.0, erw: 1.5, pp: 0.4, pl: 151, tm: 4, f0: 65, f1: 52, sup: [0, 2], rang: 30, hin: "erschöpft nach 5 Einsätzen in Folge" },
+  { n: 10, d: ["MiniDM", "Eiskunst"], g: "D-L", typ: "bank", rang: 38, text: "Nicht aufgestellt: Nr. 9 im Kader in Mini DM (2 Plätze), Nr. 4 in Eiskunst (3 Plätze)" },
+  { n: 11, d: ["Staffel", "Schach"], g: "L-K", typ: "sp", dis: "Staffel", erg: "S", slots: 3, e: 77.0, erw: 3.3, pp: 4.3, pl: 3, tm: 1, f0: 58, f1: 67, kap: 1, sup: [2, 2], rang: 26 },
+  { n: 12, d: ["Time Trial", "Hockey"], g: "Z-H", typ: "sp", dis: "Time Trial", erg: "S", slots: 4, e: 80.5, erw: 3.6, pp: 5.0, pl: 1, tm: 1, f0: 67, f1: 78, fk: ["SPE", 4], sds: 1, sup: [1, 0], rang: 15 },
+  { n: 13, d: ["Tennis", "Breaking Point"], g: "V-V", typ: "sp", dis: "Tennis", erg: "U", slots: 3, e: 77.4, erw: 3.0, pp: 3.6, pl: 8, tm: 1, f0: 78, f1: 76, sup: [0, 0], rang: 11 },
+  { n: 14, d: ["Spurt", "Football"], g: "G-G", typ: "heute", dis: "Spurt", slots: 2, e: 69.2, erw: 2.2, hin: "heute · aufgestellt, Nr. 1 im Kader", hinArt: "gold" },
+  { n: 15, d: ["Climbing", "TDM"], g: "L-R", typ: "kommt", dis: "Climbing", slots: 6, e: 74.8, erw: 2.4, hin: "Nr. 2 im Kader" },
+  { n: 16, d: ["Fechten", "Showcase"], g: "S-S", typ: "kommt", dis: "Fechten", slots: 5, e: 68.9, erw: 1.7, hin: "Nr. 2 im Kader" },
+  { n: 17, d: ["I Spy", "Gewichtheben"], g: "T-C", typ: "kommt", dis: "I Spy", slots: 6, e: 67.7, erw: 1.4, hin: "Nr. 4 im Kader" },
+  { n: 18, d: ["Basketball", "Wettessen"], g: "N-N", typ: "kommt", dis: "Basketball", slots: 6, e: 71.5, erw: 1.6, hin: "Nr. 4 im Kader" },
+  { n: 19, d: ["Takeshi", "MiniDM"], g: "B-B", typ: "kommt", dis: "Takeshi", slots: 4, e: 68.0, erw: 1.5, hin: "Nr. 3 im Kader" },
+  { n: 20, d: ["Battlefield", "Eiskunst"], g: "R-R", typ: "kommt", text: "Voraussichtlich ohne Einsatz: Nr. 7 im Kader in Battlefield (2 Plätze), Nr. 4 in Eiskunst (3 Plätze)" },
+];
+const VON = 526, FELD = (z) => z.slots * 40;
+const SP_ = T.filter((z) => z.typ === "sp");
+{ let k = 0; for (const z of T) { if (z.typ === "sp") k += z.pp; z.kum = +k.toFixed(1); } }
+const su = (f, L = SP_) => L.reduce((x, z) => x + f(z), 0);
+const PP = su((z) => z.pp), ERW = su((z) => z.erw), N = SP_.length;
+const punkte = (z) => z.erg === "S" ? (z.slots >= 5 ? 3 : 2) : z.erg === "U" ? 1 : 0;
+const medArt = (pl) => pl === 1 ? "gold" : pl === 2 ? "silber" : pl === 3 ? "bronze" : null;
+const dn = (d) => `<img class="di" src="${DI(d)}" alt="">${NAME(d)}`;
+const KADER = [
+  ["Voidrake", "Berserker", "POW", 13, 34.9, 1.1, [2, 0, 1], 6], ["Amber", "Rogue", "SPE", N, +PP.toFixed(1), +(PP - ERW).toFixed(1), [1, 1, 1], 11], ["Lady Arthas", "Templar", "SOC", 13, 27.4, -0.8, [1, 0, 2], 19],
+  ["Raquel", "Bard", "SOC", 12, 24.0, 0.4, [0, 1, 0], 31], ["Nysha", "Mage", "MEN", 13, 22.6, -1.9, [0, 1, 1], 38], ["Ardarel", "Sprinter", "SPE", 12, 19.9, 1.2, [0, 0, 1], 52],
+  ["Velvra", "Tactician", "MEN", 11, 17.2, -0.3, [0, 0, 0], 71], ["Munara", "Tank", "POW", 12, 15.1, -2.4, [0, 0, 0], 96], ["Soulsinger", "Bard", "SOC", 10, 13.3, 0.9, [0, 0, 0], 118],
+  ["Akali", "Rogue", "SPE", 9, 11.8, 0.2, [0, 0, 0], 139], ["Onyx", "Warlord", "POW", 8, 9.6, -0.6, [0, 0, 0], 171], ["Zyra", "Mage", "MEN", 7, 7.1, -1.1, [0, 0, 0], 214],
+  ["Cleo", "Hero", "SOC", 5, 4.4, 0.3, [0, 0, 0], 283], ["Alaric", "Charger", "SPE", 3, 1.9, -0.5, [0, 0, 0], 371],
+];
+const KADER_SCHNITT = su((k) => k[4], KADER) / su((k) => k[3], KADER);
+const FREMDE = ["Greybeard", "Camille", "Stonespire", "Bromrik", "Isuzu", "Aelia", "Nebrauk", "Monarch Hawk"];
+
+// Hover-Texte je Zelle
+const tipPP = (z) => { const fb = +((z.f0 - 50) * 0.09).toFixed(1), kb = z.fk ? +(z.fk[1] * 0.8).toFixed(1) : 0, kp = z.kap ? 0.6 : 0;
+  return tip(`So kamen ${de(z.pp)} PP zustande`, [["Eignung in " + NAME(z.dis), de(z.e)], [`Form vorher ${z.f0}`, vz(fb)], [z.fk ? `Formkarte +${z.fk[1]} mit Farbbonus` : "Formkarte", z.fk ? vz(kb) : "keine"], ["Kapitän", z.kap ? vz(kp) : "nein"], ["Wert im Wettkampf", de(z.e + fb + kb + kp), 1], [`Platz ${z.pl} von ${FELD(z)}`, `${de(z.pp)} PP`]], "Die Player Points hängen am Platz im ganzen Starterfeld beider Ligen an diesem Spieltag."); };
+const tipErw = (z) => tip("Gegen die Erwartung", [[`Eignung ${de(z.e)} lässt erwarten`, `${de(z.erw)} PP`], ["Gebucht", `${de(z.pp)} PP`], ["Unterschied", vz(z.pp - z.erw), 1]], "Erwartung: was Spieler mit dieser Eignung an diesem Spieltag im Schnitt geholt haben.");
+const tipPlatz = (z) => { const L = []; let i = 0; for (let p = 1; p <= 3; p++) L.push(p === z.pl ? ["<b style='color:var(--gold)'>" + p + ". Amber</b>", de(z.pp)] : [`${p}. ${FREMDE[(z.n + i++) % FREMDE.length]}`, de(Math.max(z.pp, 4.2) + (z.pl < p ? -0.2 * (p - z.pl) : 0.25 * (Math.min(z.pl, 4) - p)))]);
+  if (z.pl > 3) L.push([`<b style='color:var(--gold)'>${z.pl}. Amber</b>`, de(z.pp), 1]);
+  return tip(`${NAME(z.dis)} · Spieltag ${z.n} · ${FELD(z)} Starter`, L, z.pl <= 10 ? "Zählt als Top 10" + (z.pl <= 3 ? " und als Medaille." : ".") : z.pl <= 25 ? "Zählt als Top 25." : z.pl <= 50 ? "Zählt als Top 50." : ""); };
+const tipTeam = (z) => { const a = 380 + z.e * 0.6 + z.n, b = a + (z.erg === "S" ? -14.2 - z.n : z.erg === "N" ? 11.6 + z.n : 0.4);
+  return tip(`Death Peaches gegen ${TEAM[z.g]}`, [["Team-Wert Death Peaches", de(a)], [`Team-Wert ${TEAM[z.g]}`, de(b)], [z.erg === "S" ? `Sieg in einer ${z.slots}er-Disziplin` : z.erg === "U" ? "Unentschieden" : "Niederlage", `${punkte(z)} Punkte`, 1], ["Ambers Anteil am Team-Wert", `${de(100 / z.slots + (3 - z.tm) * 1.6, 0)} %`]], z.erg === "S" && z.slots >= 5 ? "Ein Sieg mit 5 oder 6 Plätzen bringt 3 Punkte." : ""); };
+const tipImTeam = (z) => { const L = [], andere = KADER.filter((k) => k[0] !== "Amber"); for (let p = 1; p <= z.slots; p++) L.push(p === z.tm ? [`<b style='color:var(--gold)'>${p}. Amber</b>`, de(z.pp)] : [`${p}. ${andere[(z.n * 3 + p) % andere.length][0]}`, de(Math.max(0.1, z.pp + (z.tm - p) * 0.55 + ((z.n + p) % 3) * 0.1))]);
+  return tip(`Death Peaches in ${NAME(z.dis)}`, L); };
+const tipForm = (z) => { const d = z.f1 - z.f0, last = z.n === 9 ? -6 : -3, erh = z.n === 11 ? 4 : 0, vl = z.verl ? -6 : 0; return tip(`Form nach Spieltag ${z.n}`, [["Form vorher", z.f0], ["Leistung gegen die Erwartung", vz(d - last - erh - vl, 0)], ["Belastung durch den Einsatz", vz(last, 0)], ...(erh ? [["Erholung (Spieltag 10 pausiert)", vz(erh, 0)]] : []), ...(vl ? [["Verletzung", vz(vl, 0)]] : []), ["Form danach", z.f1, 1]]); };
+const tipKarte = (z) => tip("Gespielte Formkarte", [["Farbe", "Grün (Speed)"], ["Wert der Karte", `+${z.fk[1]}`], ["Farbbonus", "ja, zählt doppelt"]], "Farbbonus: Die Kartenfarbe ist die Klassenfarbe (Rogue ist grün).");
+const tipSup = (z) => tip(`Support in ${NAME(z.dis)}`, [["Hilfen gegeben", z.sup[0]], ["Hilfen bekommen", z.sup[1]], ...(z.n === 8 ? [["Ardarel freigesperrt", "2 ×"], ["Raquel den Ball aufgelegt", "1 ×"]] : []), ...(z.n === 11 ? [["Stab sauber übergeben", "2 ×"], ["von Ardarel gezogen", "2 ×"]] : [])]);
+const tipRang = (z, v) => tip(`Stand nach Spieltag ${z.n}`, [["Player Points gesamt", de(z.kum)], ["PP-Rang, beide Ligen", `${z.rang} von ${VON}`], ["Veränderung", v ? (v.rang === z.rang ? "±0" : v.rang > z.rang ? `▲ ${v.rang - z.rang} Plätze` : `▼ ${z.rang - v.rang} Plätze`) : "–"], ["Platz im Kader", z.n < 3 ? "1." : z.n < 11 ? "3." : "2."]]);
+
+// Spalten: [Schlüssel, Kopf, Klasse, Zelle, Sortierwert, beste Richtung, Breite]
+const SP = [
+  ["n", "ST", "", (z) => z.n, (z) => z.n, 0, 2.2],
+  ["dis", "Disziplin", "li", (z) => z.dis ? dn(z.dis) : z.d.map((d) => `<img class="di" src="${DI(d)}" alt="">`).join("") + `<span class="nix">kein Einsatz</span>`, (z) => z.dis ?? "", 0, 9.6],
+  ["g", "Gegner", "li", (z) => `<img class="wp" src="${LOGO(z.g)}" alt="">${TEAM[z.g]}`, (z) => TEAM[z.g], 0, 10],
+  ["erg", "Team", "mi", (z) => z.erg ? `<span class="erg ${z.erg.toLowerCase()}"${tipTeam(z)}>${z.erg}<i>${punkte(z)} P</i></span>` : "", (z) => z.erg ? punkte(z) : -1, 0, 3.8],
+  null,
+  ["e", "Eignung", "", (z) => z.e ? (z.typ === "sp" ? wk(de(z.e), stufeEignung(z.e)) : `<span class="wk leer">${de(z.e)}</span>`) : "", (z) => z.e ?? 0, 0, 4],
+  ["erw", "Erw.", "", (z) => z.erw ? de(z.erw) : "", (z) => z.erw ?? 0, 0, 2.9],
+  ["pp", "PP", "", (z) => z.pp != null ? `<b${tipPP(z)}>${de(z.pp)}</b>` : "", (z) => z.pp ?? -1, 1, 3],
+  ["dpp", "± Erw.", "", (z) => z.pp != null ? `<span${tipErw(z)}>${delta(+(z.pp - z.erw).toFixed(1))}</span>` : "", (z) => z.pp != null ? +(z.pp - z.erw).toFixed(1) : -99, 1, 4.2],
+  ["pl", "Platz", "", (z) => z.pl ? `<span${tipPlatz(z)}>${wk(z.pl, stufeRang(z.pl, FELD(z)))}</span><small>/ ${FELD(z)}</small>` : "", (z) => z.pl ?? 999, -1, 5.7],
+  ["med", "", "mi", (z) => medArt(z.pl) ? `<span class="med">${med(medArt(z.pl))}</span>` : "", (z) => z.pl ? -z.pl : -999, 0, 1.9],
+  ["tm", "im Team", "", (z) => z.tm ? `<span${tipImTeam(z)}>${z.tm}.<small>/ ${z.slots}</small></span>` : "", (z) => z.tm ?? 99, 0, 3.9],
+  null,
+  ["f1", "Form", "", (z) => z.f1 ? `<span${tipForm(z)}>${z.f1}${delta(z.f1 - z.f0, 0)}</span>` : "", (z) => z.f1 ?? 0, 1, 4.9],
+  ["fk", "Karte", "mi", (z) => z.fk ? `<span class="fk" style="background:${ACHSE[z.fk[0]]}"${tipKarte(z)}>+${z.fk[1]}</span>` : (z.typ === "sp" ? nix : ""), (z) => z.fk ? z.fk[1] : 0, 0, 3],
+  ["zei", "", "mi", (z) => `<span class="zei">${z.kap ? `<span${tip("Kapitän an diesem Spieltag", [["Kapitänsbonus", "+0,6"]])}>${BINDE}</span>` : ""}${z.sds ? `<span${tip("Spieler des Spieltags", [["Bester Wert des Spieltags", "5,0 PP"], ["Zweiter: Greybeard (Well Done)", "4,8 PP"]])}>${STERN}</span>` : ""}${z.gelb ? `<i class="kt g" style="margin:0"${tip("Gelbe Karte", [["Grund", "Rempler"], ["Offen auf dem Konto", "1 von 5"]])}></i>` : ""}</span>`, (z) => (z.sds ? 4 : 0) + (z.kap ? 2 : 0) + (z.gelb ? 1 : 0), 0, 3.2],
+  ["sup", "Support", "", (z) => z.sup ? (z.sup[0] + z.sup[1] ? `<span${tipSup(z)}>${z.sup[0]}<span class="zw" style="margin:0 .2rem">·</span>${z.sup[1]}</span>` : nix) : "", (z) => z.sup ? z.sup[0] : -1, 0, 3.6],
+  null,
+  ["kum", "PP ges.", "", (z) => z.rang ? de(z.kum) : "", (z) => z.rang ? z.kum : -1, 0, 3.6],
+  ["rang", "Rang", "", (z, v) => z.rang ? `<span${tipRang(z, v)}>${wk(z.rang, stufeRang(z.rang, VON))}</span>` : "", (z) => z.rang ?? 999, 0, 3.4],
+  null,
+  ["hin", "Hinweis", "li", (z) => z.hin ? `<span class="hin ${z.hinArt ?? ""}">${z.hin}</span>` : "", (z) => z.hin ?? "", 0, 13.2],
+];
+const GRUPPEN = [["Spieltag", 4], ["Leistung", 7], ["Zustand und Drumherum", 4], ["Saison danach", 2], ["", 1, 1]];
+let SORT = { k: "n", hoch: true };
+
+function tagTabelle() {
+  const best = {};
+  for (const sp of SP) if (sp && sp[5]) { const w = SP_.map(sp[4]); best[sp[0]] = sp[5] > 0 ? Math.max(...w) : Math.min(...w); }
+  const vor = new Map(T.map((z, i) => [z.n, T[i - 1] ?? null]));
+  const sp0 = SP.find((x) => x && x[0] === SORT.k);
+  const reihen = [...T].sort((a, b) => { const x = sp0[4](a), y = sp0[4](b); return (x < y ? -1 : x > y ? 1 : 0) * (SORT.hoch ? 1 : -1); });
+  let h = `<div class="gr">` + GRUPPEN.map(([n, c, leer], i) => `<span class="ul${leer ? " leer" : ""}" style="--n:${c}">${n}</span>${i < GRUPPEN.length - 1 ? `<span class="leer" style="--n:1"></span>` : ""}`).join("") + `</div>`;
+  h += `<div class="kp">` + SP.map((sp) => sp ? `<span class="${sp[2]}${SORT.k === sp[0] ? ` sort${SORT.hoch ? " hoch" : ""}` : ""}" data-k="${sp[0]}">${sp[1]}</span>` : `<span></span>`).join("") + `</div>`;
+  for (const z of reihen) {
+    const kl = z.typ === "heute" ? " aktiv" : z.typ === "kommt" ? " kommt" : z.typ !== "sp" ? " aus" : "";
+    h += `<div class="z${kl}">`;
+    if (z.text) {
+      // Spieltag ohne Einsatz: eine breite Zelle über „Leistung" und „Zustand" sagt, warum
+      h += SP.slice(0, 4).map((sp) => `<span class="${sp[2]} t">${sp[0] === "erg" ? "" : sp[3](z)}</span>`).join("") + `<span class="lk"></span>`;
+      h += `<span class="breit" style="--n:12">${z.typ === "verl" ? KREUZ : ""}${z.text}</span><span class="lk"></span>`;
+      h += `<span class="t">${z.rang ? de(z.kum) : ""}</span><span class="t">${SP.find((s) => s && s[0] === "rang")[3](z, vor.get(z.n))}</span><span class="lk"></span><span class="li"></span>`;
+    } else {
+      h += SP.map((sp) => {
+        if (!sp) return `<span class="lk"></span>`;
+        const istBest = z.typ === "sp" && best[sp[0]] != null && sp[4](z) === best[sp[0]];
+        const inhalt = sp[3](z, vor.get(z.n));
+        return `<span class="${sp[2]} t">${istBest ? `<span class="best">${inhalt}</span>` : inhalt}</span>`;
+      }).join("");
+    }
+    h += `</div>`;
+  }
+  const bil = [3, 2, 1, 0].map((p) => SP_.filter((z) => punkte(z) === p && (p !== 1 || z.erg === "U") && (p !== 0 || z.erg === "N")).length);
+  const sum = { n: "", dis: `Saison bisher`, g: `${N} von 13 Spieltagen`, erg: `<span${tip("Team-Bilanz mit Amber", [["Siege mit 3 Punkten", bil[0]], ["Siege mit 2 Punkten", bil[1]], ["Unentschieden", bil[2]], ["Niederlagen", bil[3]], ["Punkte", su(punkte), 1]])}>${su(punkte)} P</span>`,
+    e: "", erw: de(ERW), pp: `<b>${de(PP)}</b>`, dpp: delta(+(PP - ERW).toFixed(1)), pl: "", med: "", tm: "", f1: "", fk: `${SP_.filter((z) => z.fk).length} ×`, zei: "", sup: `${su((z) => z.sup[0])}<span class="zw" style="margin:0 .2rem">·</span>${su((z) => z.sup[1])}`, kum: de(PP), rang: wk(11, stufeRang(11, VON)), hin: "" };
+  const schnitt = { n: "", dis: "Ø je Einsatz", g: "", erg: `${de(su(punkte) / N, 2)} P`, e: de(su((z) => z.e) / N), erw: de(ERW / N, 2), pp: de(PP / N, 2), dpp: delta(+((PP - ERW) / N).toFixed(2), 2), pl: `${de(su((z) => z.pl) / N)}<small style="visibility:hidden">/ 240</small>`, med: "", tm: `${de(su((z) => z.tm) / N)}<small style="visibility:hidden">/ 6</small>`, f1: de(su((z) => z.f1) / N, 0), fk: "", zei: "", sup: "", kum: "", rang: "", hin: "" };
+  for (const [kl, o] of [["summe", sum], ["schnitt", schnitt]]) h += `<div class="z ${kl}">` + SP.map((sp) => sp ? `<span class="${sp[2]} t">${o[sp[0]] ?? ""}</span>` : `<span class="lk"></span>`).join("") + `</div>`;
+  return h;
+}
+
+// Grafik rechts oben: je Spieltag eine Säule, weißer Strich = Erwartung
+const GR = { pp: ["PP", (z) => z.pp / 5.4, (z) => de(z.pp), (z) => z.erw / 5.4], platz: ["Platz", (z) => 1 - z.pl / FELD(z), (z) => z.pl, () => null], form: ["Form", (z) => z.f1 / 100, (z) => z.f1, () => null] };
+function grafikTafel() {
+  const g = GR[GRAFIK] ?? GR.pp;
+  const ueber = SP_.filter((z) => z.pp > z.erw).length;
+  const bm = `<div class="bm"><div${tip("Bester Tag", [["Spieltag 12 · Time Trial", "5,0 PP"], ["Spieltag 1 · Time Trial", "4,4 PP"], ["Spieltag 11 · Staffel", "4,3 PP"]])}><small>Bester Tag</small><b>ST 12 · 5,0 PP</b></div><div${tip("Über der Erwartung", SP_.filter((z) => z.pp > z.erw).map((z) => [`ST ${z.n} · ${NAME(z.dis)}`, vz(z.pp - z.erw)]))}><small>Über der Erwartung</small><b>${ueber} von ${N} Einsätzen</b></div><div${tip("Serie über der Erwartung", [["Spieltag 11 · Staffel", "+1,0"], ["Spieltag 12 · Time Trial", "+1,4"], ["Spieltag 13 · Tennis", "+0,6"]], "Die Serie läuft noch.")}><small>Laufende Serie</small><b>3 × darüber</b></div></div>`;
+  const saeulen = T.map((z) => {
+    const kopf = `<span class="wert t">${z.typ === "sp" ? g[2](z) : ""}</span>`;
+    let raum = "";
+    if (z.typ === "sp") raum = `<i style="height:${Math.max(3, g[1](z) * 100)}%;background:${FARBE[stufeRang(z.pl, FELD(z))]}"></i>${g[3](z) != null ? `<u style="bottom:${g[3](z) * 100}%"></u>` : ""}`;
+    else if (z.typ === "verl") raum = `<span class="x">✚</span>`;
+    else if (z.typ === "bank") raum = `<span class="x grau">–</span>`;
+    else if (z.erw && GRAFIK === "pp") raum = `<i class="offen" style="height:${(z.erw / 5.4) * 100}%"></i>`;
+    const bild = z.dis ? `<img src="${DI(z.dis)}" alt="">` : `<span class="leerbild"></span>`;
+    const t = z.typ === "sp" ? tip(`Spieltag ${z.n} · ${NAME(z.dis)}`, [["Player Points", de(z.pp)], ["Erwartet", de(z.erw)], ["Platz", `${z.pl} von ${FELD(z)}`], ["Form danach", z.f1]]) : z.text ? tip(`Spieltag ${z.n}`, [[z.text, ""]]) : z.erw ? tip(`Spieltag ${z.n} · ${NAME(z.dis)}`, [["Erwartet", `${de(z.erw)} PP`], ["Eignung", de(z.e)]]) : "";
+    return `<div class="s${z.typ === "heute" ? " heute" : ""}"${t}>${kopf}<div class="raum">${raum}</div>${bild}<span class="nr t">${z.n}</span></div>`;
+  }).join("");
+  return `<section class="tafel"><header><h2>Verlauf</h2>${GRAFIK === "pp" ? `<span class="leg"><span><u></u>Erwartung</span></span>` : ""}<div class="chips">${Object.entries(GR).map(([k, v]) => `<span data-g="${k}" class="${k === GRAFIK ? "an" : ""}">${v[0]}</span>`).join("")}</div></header>${bm}<div class="graf">${saeulen}</div></section>`;
+}
+
+function kaderTafel() {
+  const zeilen = KADER.map((k, i) => { const m = k[6]; return `<div class="z${k[0] === "Amber" ? " ich" : ""}"${tip(`${k[0]} · Saison 9`, [["Einsätze", k[3]], ["Player Points", de(k[4])], ["Ø PP je Einsatz", de(k[4] / k[3], 2)], ["Gegen die Erwartung", vz(k[5])], ["PP-Rang, beide Ligen", `${k[7]} von ${VON}`]])}><span class="t">${i + 1}.</span><span class="li"><img class="pt" src="../../portraits-1024/${k[0].toLowerCase().replace(" ", "-")}.webp" alt="">${k[0]}<img class="kl" src="../../class-icons/${k[1]}.png" alt=""></span><span class="t">${k[3]}</span><span class="t"><b>${de(k[4])}</b></span><span class="t">${de(k[4] / k[3], 2)}</span><span class="t">${delta(k[5])}</span><span class="t mi">${zahlOderNix(m[0])}</span><span class="t mi">${zahlOderNix(m[1])}</span><span class="t mi">${zahlOderNix(m[2])}</span><span class="t">${wk(k[7], stufeRang(k[7], VON))}</span></div>`; }).join("");
+  return `<section class="tafel"><header><h2>Im Kader</h2><small>14 Spieler · Kader-Ø ${de(KADER_SCHNITT, 2)} PP je Einsatz</small><span class="schild">Alle Spieler · beide Ligen</span></header>
+  <div class="rolle"><div class="dt kd"><div class="kp"><span></span><span class="li">Spieler</span><span>Eins.</span><span>PP</span><span>Ø PP</span><span>± Erw.</span><span class="mi">${med("gold")}</span><span class="mi">${med("silber")}</span><span class="mi">${med("bronze")}</span><span>Rang</span></div>${zeilen}</div></div></section>`;
+}
+
+function bereichTafel() {
+  const B = ["POW", "SPE", "MEN", "SOC"].map((a) => [a, su((z) => BEREICH[z.dis] === a ? z.pp : 0), SP_.filter((z) => BEREICH[z.dis] === a)]);
+  const max = Math.max(...B.map((b) => b[1])), rang = { POW: null, SPE: 4, MEN: 88, SOC: 301 };
+  return `<section class="tafel"><header><h2>PP je Bereich</h2><small>Summe · Ø · Rang</small></header><div class="br">${B.map(([a, pp, L]) => `<span class="lab"><i class="ach" style="background:${ACHSE[a]}"></i>${a}</span><div class="bn"${tip(`${a} · ${L.length} Einsätze`, L.length ? L.map((z) => [`ST ${z.n} · ${NAME(z.dis)}`, de(z.pp)]).concat([["Summe", de(pp), 1]]) : [["noch kein Einsatz", ""]])}><i style="width:${(pp / max) * 100}%;background:${ACHSE[a]}"></i></div><b class="t">${pp ? de(pp) : nix}</b><span class="t" style="text-align:right;color:var(--leise)">${L.length ? de(pp / L.length, 2) : nix}</span><span class="t" style="text-align:right">${rang[a] ? wk(rang[a], stufeRang(rang[a], VON)) : nix}</span>`).join("")}</div></section>`;
+}
+
+function mitOhneTafel() {
+  const mit = [3, 2].map((p) => SP_.filter((z) => z.erg === "S" && punkte(z) === p).length).concat([SP_.filter((z) => z.erg === "U").length, SP_.filter((z) => z.erg === "N").length]);
+  const ohne = [2, 3, 3, 7], pkt = (b) => b[0] * 3 + b[1] * 2 + b[2], n = (b) => b.reduce((x, y) => x + y, 0);
+  const z = (name, b, kl) => `<div class="z"${tip(`Death Peaches ${name.toLowerCase()}`, [["Disziplinen", n(b)], ["Siege mit 3 Punkten", b[0]], ["Siege mit 2 Punkten", b[1]], ["Unentschieden", b[2]], ["Niederlagen", b[3]], ["Punkte", pkt(b), 1]], name === "Ohne Amber" ? "Die andere Disziplin des Spieltags und beide Disziplinen an Spieltag 4 und 10." : "")}><span class="li">${name}</span><span class="t">${b[0]}</span><span class="t">${b[1]}</span><span class="t">${b[2]}</span><span class="t">${b[3]}</span><span class="t">${pkt(b)}</span><span class="t"><b class="${kl}">${de(pkt(b) / n(b), 2)}</b></span></div>`;
+  return `<section class="tafel"><header><h2>Team mit und ohne</h2></header><div class="dt mo"><div class="kp"><span class="li"></span><span>3P</span><span>2P</span><span>U</span><span>N</span><span>Pkt</span><span>Ø</span></div>${z("Mit Amber", mit, "gr")}${z("Ohne Amber", ohne, "")}</div></section>`;
+}
+
+function kopf() {
+  const top = (n) => SP_.filter((z) => z.pl <= n).length, ueber = SP_.filter((z) => z.pp > z.erw);
+  const jeDis = Object.entries(SP_.reduce((o, z) => (o[z.dis] = (o[z.dis] ?? 0) + z.pp, o), {})).sort((a, b) => b[1] - a[1]);
+  const offen = T.filter((z) => z.erw && z.typ !== "sp"), hoch = PP + su((z) => z.erw, offen);
+  const g = SP_.filter((z) => z.pl === 1).length, s = SP_.filter((z) => z.pl === 2).length, b = SP_.filter((z) => z.pl === 3).length;
+  return `<section class="kopf">${werKopf()}
+  <div class="gesamt">
+    <div class="gk"${tip("Einsätze in Saison 9", [["Gespielt", N], ["Verletzt gefehlt (Spieltag 4)", 1], ["Nicht aufgestellt (Spieltag 10)", 1], ["Noch offen", "7 Spieltage"]], "Je Spieltag höchstens ein Einsatz, also höchstens 20 je Saison.")}><span class="ul">Einsätze</span><div class="w">${N}<small>von 13 Spieltagen</small></div></div>
+    <div class="gk"${tip("Player Points je Disziplin", jeDis.map(([d, p]) => [`<img src="${DI(d)}" style="width:1rem;height:1rem;filter:brightness(1.5)">${NAME(d)}`, de(p)]).concat([["Summe", de(PP), 1]]))}><span class="ul">Player Points</span><div class="w">${de(PP)}${wk(11, 1)}<small>/ ${VON}</small></div></div>
+    <div class="gk"${tip("Ø PP je Einsatz", [["Amber", de(PP / N, 2)], ["Schnitt im Kader", de(KADER_SCHNITT, 2)], ["Schnitt der Liga 1", "1,48"], ["Rang nach Ø PP (ab 5 Einsätzen)", "9 von 431"]])}><span class="ul">Ø PP je Einsatz</span><div class="w">${de(PP / N, 2)}<small>Kader ${de(KADER_SCHNITT, 2)}</small></div></div>
+    <div class="gk"${tip("Gegen die Erwartung", [["Erwartet nach Eignung", `${de(ERW)} PP`], ["Gebucht", `${de(PP)} PP`], ["Darüber", `${ueber.length} von ${N} Einsätzen`], ["Größtes Plus: ST 6 · Fechten", "+2,3"], ["Größtes Minus: ST 3 · Spurt", "−1,9"]])}><span class="ul">Gegen die Erwartung</span><div class="w"><span class="auf">▲ ${vz(PP - ERW)}</span><small>${ueber.length} von ${N} darüber</small></div></div>
+    <div class="gk"${tip("Medaillen in Saison 9", SP_.filter((z) => z.pl <= 3).map((z) => [`${med(medArt(z.pl))}ST ${z.n} · ${NAME(z.dis)}`, `${de(z.pp)} PP`]))}><span class="ul">Medaillen</span><div class="w"><span>${med("gold")}${g}</span><span>${med("silber")}${s}</span><span>${med("bronze")}${b}</span></div></div>
+    <div class="gk"${tip("Unter den Besten", SP_.filter((z) => z.pl <= 50).sort((a, c) => a.pl - c.pl).map((z) => [`ST ${z.n} · ${NAME(z.dis)}`, `Platz ${z.pl} von ${FELD(z)}`]), "Top 10, 25 und 50 zählen die besseren Plätze mit.")}><span class="ul">Unter den Besten</span><div class="w"><span class="kl"><i>TOP 10</i>${top(10)}</span><span class="kl"><i>TOP 25</i>${top(25)}</span><span class="kl"><i>TOP 50</i>${top(50)}</span></div></div>
+    <div class="gk"${tip("Spieler des Spieltags", [["ST 12 · Time Trial", "5,0 PP"]], "Bester Wert aller Spieler an diesem Spieltag.")}><span class="ul">Spieler des Spieltags</span><div class="w"><span>${STERN}1</span></div></div>
+    <div class="gk"${tip("Bester im eigenen Team", SP_.filter((z) => z.tm === 1).map((z) => [`ST ${z.n} · ${NAME(z.dis)}`, `${de(z.pp)} PP`]))}><span class="ul">Bester im Team</span><div class="w">${SP_.filter((z) => z.tm === 1).length}<small>von ${N}</small></div></div>
+    <div class="gk"${tip("Hochrechnung bis Saisonende", [["Bisher gebucht", `${de(PP)} PP`], ...offen.map((z) => [`ST ${z.n} · ${NAME(z.dis)} (erwartet)`, de(z.erw)]), ["Hochrechnung", `${de(hoch)} PP`, 1]], "Für jeden offenen Spieltag die Disziplin, in der Amber einen Stammplatz hat.")}><span class="ul">Hochrechnung</span><div class="w">${de(hoch)}<small>PP · ${N + offen.length} Einsätze</small></div></div>
+  </div></section>`;
+}
+
+function zeichne() {
+  const el = document.getElementById("seite");
+  const fr = SP.map((sp) => `minmax(0, ${sp ? sp[6] : .5}fr)`).join(" ");
+  el.innerHTML = kopf() + `<div class="haupt"><section class="tafel"><header><h2>Saison 9, Einsatz für Einsatz</h2><small>unterstrichen ist der Bestwert der Saison</small><span class="schild">Alle Spieler · beide Ligen</span></header><div class="st" style="grid-template-columns:${fr}">${tagTabelle()}</div></section>
+  <div class="rechts">${grafikTafel()}${kaderTafel()}<div class="unten">${bereichTafel()}${mitOhneTafel()}</div></div></div>`;
+  el.querySelectorAll(".st .kp > span[data-k]").forEach((s) => s.onclick = () => { SORT = { k: s.dataset.k, hoch: SORT.k === s.dataset.k ? !SORT.hoch : true }; zeichne(); });
+  el.querySelectorAll(".chips span").forEach((s) => s.onclick = () => { GRAFIK = s.dataset.g; zeichne(); });
+}
+zeichne();
+</script>
+</body>
+</html>

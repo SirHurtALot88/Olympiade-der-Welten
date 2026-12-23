@@ -540,10 +540,16 @@
   }
   // Bildschirm -> Feld (fuer Klicks auf Figuren, s. Fokus-Klick auf der Leinwand).
   function feldKameraInvers(mx,my){
+    // <hash-aus> FELD-ISO (22.12., 61-30): Klick in der Raute zurueckrechnen
+    if(feldIsoCfg())return feldIsoInvers(mx,my);
+    // </hash-aus>
     const a=fkZustand&&fkZustand.anzeige; if(!a||!fkAn||!feldKameraVon())return {x:mx,y:my};
     return {x:(mx-W/2)/a.z+a.cx, y:(my-H/2)/a.z+a.cy};
   }
   function zeichneFeldspielMitKamera(){
+    // <hash-aus> FELD-ISO (22.12., 61-30): grosses Iso-Feld mit Folgekamera, wenn angemeldet und eingeschaltet; sonst die alte Ansicht
+    const iso=feldIsoCfg(); if(iso){ feldIsoZeichnen(iso); return; }
+    // </hash-aus>
     ctx.save();
     try{ feldKameraAnwenden(); zeichneFeldspiel(); } finally { ctx.restore(); }
   }

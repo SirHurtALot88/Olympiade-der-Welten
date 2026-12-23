@@ -477,9 +477,11 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
   // geben dafür nach (3,5 r, mindestens 2,7 r), sonst werden die Marken rechts abgeschnitten.
   const rem = (w: string) => `calc(${w}*var(--r))`;
   // Textspalten (Gegner, Etikett) richten sich nach ihrer längsten Zeile, sonst laufen Namen in die Nachbarspalte.
-  // Was sie über 3,5 r hinaus brauchen, gibt die Namensspalte ab.
+  // Was sie über 3,5 r hinaus brauchen, gibt die Namensspalte ab. Laufzeiten („4:53,9 min“) und der Stand („nicht im Ziel“)
+  // sind länger als eine Zahl und bekommen immer mindestens so viel.
+  const mindest: Record<string, number> = { zeit: 5.6, stand: 4.6 };
   const textBreite = kz.map((c) =>
-    Math.min(7, Math.max(0, ...p.spieler.map((x) => {
+    Math.min(7, Math.max(mindest[c.id] ?? 0, ...p.spieler.map((x) => {
       const text = motorZeile(x.seite, x.n)?.zellen[c.i] ?? "";
       return typeof sortWertAusText(text) === "string" ? text.length * 0.5 : 0;
     }))),

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useAbschlussBewertung } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import AbschlussNetz from "@/app/foundation/abschluss/AbschlussNetz";
+import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { SpanneKaestchen } from "@/app/foundation/spielerprofil/stufen-anzeige";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { betragC } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -135,6 +136,8 @@ export function AbschlussKarte({
         <i aria-hidden>→</i>
         <span>{ansicht.klubNach}</span>
       </div>
+      {/* Über den Zahlen, damit er ohne Scrollen zu sehen ist. */}
+      <ApronHinweis warnung={ansicht.apron} />
       <div className="abk-fakten">
         <Zeile
           // Vereinslose mit Preis gibt es nur in laufenden Spielen mit der alten Regel; Wortlaut wie im Verhandlungstisch.

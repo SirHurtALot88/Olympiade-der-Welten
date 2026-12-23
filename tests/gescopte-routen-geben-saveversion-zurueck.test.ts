@@ -479,3 +479,31 @@ describe("admin/season-simulation gibt saveVersion zurück", () => {
     expect(putResponse.status).toBe(200);
   });
 });
+
+describe("lineups/legacy/form-card-plan gibt saveVersion zurück", () => {
+  it("die Antwort trägt die neue Version, ein generischer PUT direkt danach geht ohne 409 durch", async () => {
+    const gameState = aktuellerGameState();
+    const teamId = gameState.teams[0]!.teamId;
+    const matchdayId = gameState.matchdayState!.matchdayId;
+    const query = new URLSearchParams({ saveId, seasonId: gameState.season.id, matchdayId, teamId });
+
+    const vorher = aktuelleVersion();
+    const { PUT } = await import("@/app/api/lineups/legacy/form-card-plan/route");
+    const response = await PUT(
+      new Request(`http://localhost/api/lineups/legacy/form-card-plan?${query.toString()}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        // Nur ein Push-Ziel: braucht keine Karte, schreibt aber den Spielstand wie ein Kartenklick.
+        body: JSON.stringify({ disciplineSide: "d1", plannedIntensity: "push" }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.saveVersion).toBe(vorher + 1);
+    expect(body.saveVersion).toBe(aktuelleVersion());
+
+    const putResponse = await putOhne409(body.saveVersion);
+    expect(putResponse.status).toBe(200);
+  });
+});

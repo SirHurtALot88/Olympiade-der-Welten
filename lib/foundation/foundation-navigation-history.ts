@@ -1,5 +1,6 @@
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import { normalizeFoundationViewParam } from "@/lib/foundation/foundation-view-routing";
+import { sichereSeitenStand } from "@/lib/foundation/seiten-stand";
 
 export type FoundationPanelId = "offer" | "sell" | "briefing" | "facility" | null;
 
@@ -219,6 +220,7 @@ export function writeFoundationUrlState(state: FoundationUrlState, mode: "push" 
   const historyState = { ...rest, [HISTORY_STATE_KEY]: state };
 
   if (mode === "push") {
+    sichereSeitenStand(); // Reiter, Blatt, Auswahl, Scrollstellen des verlassenen Eintrags (Chris 22.12.)
     window.history.pushState(historyState, "", href);
   } else {
     window.history.replaceState(historyState, "", href);

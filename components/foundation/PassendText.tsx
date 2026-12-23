@@ -23,6 +23,18 @@ export type PassendTextProps = {
 const SCHRITT = 0.04;
 
 function passeAn(el: HTMLElement, mindest: number): void {
+  // Der Tooltip (`data-bc-tip`, ein ::after im Element) zählt beim Überfahren als Inhalt: ein Neuzeichnen in diesem Moment
+  // hielt den Namen für gekappt und schrumpfte ihn (Fehler 22.12.). Für die Messung kurz wegnehmen.
+  const tooltip = el.getAttribute("data-bc-tip");
+  if (tooltip !== null) el.removeAttribute("data-bc-tip");
+  try {
+    passeEin(el, mindest);
+  } finally {
+    if (tooltip !== null) el.setAttribute("data-bc-tip", tooltip);
+  }
+}
+
+function passeEin(el: HTMLElement, mindest: number): void {
   el.style.fontSize = "";
   // scrollWidth/clientWidth sind ganze Zahlen und übersehen Unterschiede unter einem Pixel; „…“ erscheint aber schon dort.
   // Darum zusätzlich die echte Textbreite (Range) gegen die Innenbreite des Elements.

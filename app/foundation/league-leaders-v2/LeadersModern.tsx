@@ -45,6 +45,7 @@ import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
 
 import "./leaders-modern.css";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type LeadersSpieltage = {
   verfuegbar: boolean;
@@ -124,7 +125,7 @@ const MED = ["g", "s", "b"] as const;
 
 export default function LeadersModern(props: LeadersModernProps) {
   const { gameState, ownTeamId: ownProp, spieltage, onOpenPlayer } = props;
-  const [sicht, setSicht] = useState<"spieler" | "teams" | "medaillen">("spieler");
+  const [sicht, setSicht] = useSeitenStand<"spieler" | "teams" | "medaillen">("leaders:sicht", "spieler");
   const [zeit, setZeit] = useState(0);
   const [liga, setLiga] = useState<LeadersLiga | null>(null);
   const [ber, setBer] = useState<LeadersAchse | null>(null);

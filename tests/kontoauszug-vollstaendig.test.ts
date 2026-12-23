@@ -9,6 +9,8 @@ import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-sta
 import { buildKontoauszuege } from "@/lib/finance/kontoauszug";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { applyEarlyPayoff, originateLoan } from "@/lib/finance/loan-service";
+import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
 
 /**
  * KONTOAUSZUG VOLLSTAENDIG (Backlog O6): Startkasse + Summe aller Zeilen = Kassenstand, je Team. Nur Anzeige, keine Buchung geaendert.
@@ -101,6 +103,28 @@ describe("Kontoauszug geht auf (O6)", () => {
       expect(Math.abs(r.restStartPlusSaldo), t.teamId).toBeLessThan(TOLERANZ);
       expect(Math.abs(r.restSummeAlle), t.teamId).toBeLessThan(TOLERANZ);
     }
+  });
+
+  it("Kredit zählt nicht unter „Einnahmen bisher“, steht aber im Kontoauszug (Spieltest 22.12.)", () => {
+    const gs0 = neuesSpiel();
+    const A = gs0.teams[0]!.teamId;
+    const bank = originateLoan(gs0, { borrowerTeamId: A, principal: 12, termSeasons: 3, lenderType: "bank" }, { execute: true, emergency: true });
+    expect(bank.ok).toBe(true);
+    const gs = bank.gameState;
+    expect(buildKontoauszuege(gs).get(A)!.summeZufluss).toBeCloseTo(12, 2);
+    expect(buildFinanzSeiteModell(gs, A, buildFinancesViewModel(gs, A)).einnahmenBisher).toBeCloseTo(0, 2);
+  });
+
+  it("Sponsor-Ereignis nennt den Sponsor nur einmal", () => {
+    const gs0 = neuesSpiel();
+    const A = gs0.teams[0]!.teamId;
+    const event = { saveId: "x", seasonId: gs0.season.id, teamId: A, matchday: 1, eventType: "bonus", sponsorName: "Cisko Networking", cashDelta: 3, status: "resolved", createdAt: "2026-01-02T00:00:00.000Z" };
+    const gs: GameState = {
+      ...gs0,
+      seasonState: { ...gs0.seasonState, sponsorEvents: [{ ...event, eventId: "s1", message: "Cisko Networking: Bonus" }, { ...event, eventId: "s2", message: "Bonus zwei" }] as never },
+    };
+    const texte = buildKontoauszuege(gs).get(A)!.zeilen.filter((z) => z.art === "sponsor_ereignis").map((z) => z.text).sort();
+    expect(texte).toEqual(["Cisko Networking: Bonus", "Cisko Networking: Bonus zwei"]);
   });
 
   it("Nula-Sonderregel: ein Kauf mit netCashImpact = -fee ist ein Abfluss, kein Zufluss", () => {

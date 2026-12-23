@@ -31,6 +31,8 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { berechneOvrLigaJeSpieler } from "@/lib/season/ovr-liga-festschreiben";
+import { baueKarriereArchiv, uebernimmKarriereArchiv } from "@/lib/season/karriere-archiv";
+import { baueAttributStaende, baueTeamDisziplinBilanz, mitTeamDisziplinenBeiLigawechsel } from "@/lib/season/statistik-nachlass";
 import {
   buildAllTimeTableFromSnapshots,
   resolveSeasonSnapshotTeamRecords,
@@ -697,6 +699,32 @@ function buildSeasonSnapshotRecord(
   })();
   const ovrLigaOhneEinsatz = ohneEinsatz;
 
+  // KARRIERE-ARCHIV (22.12.): Auslandssaison, Bank und Podest-Spieltage; reine Anzeige, ein Fehler darf den Schnappschuss nie mitreissen.
+  const karriereArchiv = (() => {
+    try {
+      return baueKarriereArchiv({ gameState, seasonId, ledger: seasonPointsLedger.pointEntries, mitEinsatz: new Set(playerPerformances.map((zeile) => zeile.playerId)) });
+    } catch {
+      return undefined;
+    }
+  })();
+
+  // BILANZ JE TEAM UND DISZIPLIN (22.12.): die Einzelzeilen fallen beim Verdichten weg; ein Fehler darf den Schnappschuss nie mitreissen.
+  const teamDisziplinBilanz = (() => {
+    try {
+      return baueTeamDisziplinBilanz(gameState, seasonDisciplineResults, saveId);
+    } catch {
+      return undefined;
+    }
+  })();
+
+  // LIGA 1 / LIGA 2 (22.12.): wer mitten in der Saison die Liga gewechselt hat, bekommt seine Disziplinen zusätzlich je Team.
+  const zeilenMitLigawechsel = mitTeamDisziplinenBeiLigawechsel(
+    playerPerformances,
+    seasonPlayerPerformances,
+    new Map(finalStandings.map((row) => [row.teamId, row.leagueTier] as const)),
+    (entry) => seasonPointsLedger.pointEntriesByPerformanceId.get(entry.id)?.points ?? entry.scoreContribution,
+  );
+
   return {
     snapshotId: buildSnapshotId(seasonId),
     seasonId,
@@ -716,8 +744,10 @@ function buildSeasonSnapshotRecord(
     // Die Zusatzfelder des Reiters „Leistung“ (`erwartetePp`, `wertTeile`) gelten nur für die laufende Saison und wandern nicht ins Archiv.
     playerDisciplinePerformances: structuredClone(seasonPlayerPerformances.map(({ erwartetePp: _ep, wertTeile: _wt, ...zeile }) => zeile)),
     disciplineHighlights: structuredClone(seasonDisciplineHighlights),
-    playerPerformances,
+    playerPerformances: zeilenMitLigawechsel,
     ...(ovrLigaOhneEinsatz ? { ovrLigaOhneEinsatz } : {}),
+    ...(karriereArchiv ? { karriereArchiv } : {}),
+    ...(teamDisziplinBilanz ? { teamDisziplinBilanz } : {}),
     // `playerPerformanceSnapshots` stand hier bis 2026-08-11 als byte-identischer Zwilling
     // DERSELBEN Variablen daneben (im Live-Spielstand 333 Eintraege, 647 KB, doppelt). Alle
     // Lesestellen fuehren beide Arrays zusammen und bevorzugen das Pflichtfeld — der Zwilling
@@ -1074,6 +1104,19 @@ export function createSeasonSnapshot(
     ...preview.snapshot,
     status: preview.seasonCompleted ? "completed" : "partial",
   };
+  // Karriere-Archiv: beim Ersetzen nie verlieren, was nur am Saisonende zu wissen war (die Auslandswelt zieht weiter).
+  if (replaceExisting && preview.existingSnapshot?.karriereArchiv) {
+    snapshotToPersist = { ...snapshotToPersist, karriereArchiv: uebernimmKarriereArchiv(preview.existingSnapshot.karriereArchiv, snapshotToPersist.karriereArchiv) };
+  }
+  // Dasselbe für Bilanz und Attribute: die Saison-Einzelzeilen sind nach dem Saisonwechsel weg, die Attribute weitergerechnet.
+  if (replaceExisting && preview.existingSnapshot) {
+    const { attributStaende, teamDisziplinBilanz } = preview.existingSnapshot;
+    snapshotToPersist = {
+      ...snapshotToPersist,
+      ...(attributStaende ? { attributStaende } : {}),
+      ...(teamDisziplinBilanz && !snapshotToPersist.teamDisziplinBilanz ? { teamDisziplinBilanz } : {}),
+    };
+  }
   if (replaceExisting && preview.existingSnapshot?.status === "completed") {
     const frozenCashByTeamId = new Map(
       (preview.existingSnapshot.finalStandings ?? []).map(
@@ -1220,8 +1263,19 @@ export function patchSeasonSnapshotMarketValueAfterProgression(
       seasonEndFrozenAt: record.seasonEndFrozenAt ?? frozenAt,
     }));
 
+  // Attribute am Saisonende: einmalig, derselbe Zeitpunkt wie der Marktwert (nach der Entwicklung, vor Karriereende und Wiedergeburt).
+  const attributStaende = (() => {
+    if (snapshot.attributStaende) return snapshot.attributStaende;
+    try {
+      return baueAttributStaende(gameState, snapshot);
+    } catch {
+      return undefined;
+    }
+  })();
+
   const patched: SeasonSnapshotRecord = {
     ...snapshot,
+    ...(attributStaende ? { attributStaende } : {}),
     finalStandings: patchTeams(resolveSeasonSnapshotTeamRecords(snapshot)),
     teamSnapshots: patchTeams(resolveSeasonSnapshotTeamRecords(snapshot)),
   };

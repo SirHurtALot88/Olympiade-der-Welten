@@ -12,6 +12,7 @@
 import type { PlayerLifecycleRecord } from "@/lib/data/olyDataTypes";
 import { CHARAKTER_GESCOUTET_AB } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { alterZukunftFuer, wissenHerkunft } from "@/lib/alter/alter-wissen";
 
 export type AlterTon = "gut" | "neutral" | "warn";
 
@@ -117,14 +118,35 @@ export function alterHinweis(alter: number, worte: AlterWorte): string {
   return `${alter} Jahre · ${worte.verlauf?.wort ?? ""} · ${worte.risiko?.wort ?? ""}`;
 }
 
+const UNKLAR: AlterWort = {
+  wort: "Entwicklung noch unklar",
+  hover: "Ob er früh oder spät aufblüht, zeigt sich erst mit den Jahren.",
+  ton: "neutral",
+};
+
 /** Alter und Woerter eines Spielers aus dem Spielstand (eine Stelle fuer Profil, Scouting-Liste und Markt). */
 export function alterAnzeigeFuerSpieler(
-  gameState: Parameters<typeof alterVonSpieler>[0],
+  gameState: Parameters<typeof alterZukunftFuer>[0],
   playerId: string,
   eigen: boolean,
   aufdeckungProzent: number | null | undefined,
 ): { alter: number | null; worte: AlterWorte } {
   const alter = alterVonSpieler(gameState, playerId);
   const eintrag = lebenslaufFuerSpieler(gameState, playerId);
-  return { alter, worte: alterWorteFuer(eintrag, alter, eigen, aufdeckungProzent) };
+  if (!eigen) return { alter, worte: alterWorteFuer(eintrag, alter, eigen, aufdeckungProzent) };
+  // EIGENE SPIELER (Chris, 22.12.): der Verlauf ist nicht sofort bekannt, sondern zeigt sich ueber die Saisons im Kader (`alter-wissen.ts`).
+  const zukunft = alterZukunftFuer(gameState, playerId);
+  if (!zukunft) return { alter, worte: alterWorteFuer(eintrag, alter, eigen, aufdeckungProzent) };
+  const bekannt = zukunft.wissen.stufe !== "unklar";
+  // Das Risiko-Wort rechnet mit dem geschaetzten Abbaustart, nicht mit dem wahren.
+  const worte = alterWorteFuer({ verlauf: bekannt ? zukunft.verlauf : "regel", abbauStart: zukunft.abbau.mitte }, alter, eigen, aufdeckungProzent);
+  const grund = wissenHerkunft(zukunft.wissen);
+  const verlauf = !worte.verlauf
+    ? null
+    : !bekannt
+      ? { ...UNKLAR, hover: `${UNKLAR.hover} ${grund}` }
+      : zukunft.wissen.stufe === "vermutlich"
+        ? { ...worte.verlauf, wort: `vermutlich ${worte.verlauf.wort}`, hover: `${worte.verlauf.hover} ${grund}` }
+        : { ...worte.verlauf, hover: `${worte.verlauf.hover} ${grund}` };
+  return { alter, worte: { ...worte, verlauf } };
 }
