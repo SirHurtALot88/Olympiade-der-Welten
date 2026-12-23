@@ -56,7 +56,15 @@ export function Portrait({
  * klein dahinter in Grau der **OVR Welt** („W 93“, alle Spieler im Spiel). Der Weltwert bleibt neutral: acht von zehn wären blau und
  * die Farbe sagte nichts. EIN Hover erklärt beide Werte. Ohne Ligatrennung gibt es nur die Weltzahl, dann mit Farbe der Skala „Absolut“.
  */
-export function OvrPaar({ ovr, ovrLiga, sicht }: { ovr: number | null; ovrLiga: number | null; sicht: OvrSicht }) {
+export function OvrPaar({ ovr, ovrLiga, sicht, text = null, feld }: { ovr: number | null; ovrLiga: number | null; sicht: OvrSicht; text?: string | null; feld?: number[] }) {
+  // Fremder Spieler im Spannen-Spiel: nur die Spanne, Farbe nach der Mitte (`ovr`), kein Weltwert und kein Platz.
+  if (text != null) {
+    return (
+      <span className="tue-ovr2" data-testid="tue-ovr-paar" title="Stärke aus deinem Scouting (Spanne)">
+        <WertKaestchen ohneHover wert={ovr} skala="liga" feld={feld ?? []} text={text} />
+      </span>
+    );
+  }
   const welt = ovr != null ? stufeFuer({ wert: ovr, skala: "absolut", feld: sicht.absFeld }) : null;
   const liga = ovrLiga != null ? stufeFuer({ wert: ovrLiga, skala: "liga", feld: sicht.ligaFeld }) : null;
   const ligaName = sicht.ligaName ?? "Liga";

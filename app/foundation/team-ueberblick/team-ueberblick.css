@@ -298,6 +298,13 @@ span.tue-th {
   width: calc(1.1 * var(--tsu));
   height: calc(1.1 * var(--tsu));
 }
+/* Spannen-Spiel: „16 bis 36“ steht in einer Zeile, die Vertragsspalte gibt die Breite ab. */
+.tue-tab--spannen .tue-kr {
+  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(6.2 * var(--tsu)) calc(3.2 * var(--tsu)) calc(2.6 * var(--tsu)) minmax(0, 1.65fr) calc(5 * var(--tsu)) calc(4 * var(--tsu)) calc(7.6 * var(--tsu));
+}
+.tue-tab--spannen .tue-zahl {
+  white-space: nowrap;
+}
 .tue-zahl {
   text-align: right;
   font-family: var(--bc-zahl);
