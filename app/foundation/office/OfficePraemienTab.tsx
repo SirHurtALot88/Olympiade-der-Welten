@@ -9,6 +9,7 @@
  * Stufen, Kosten und Sperre kommen aus `lib/finance/vorstand-praemien.ts`.
  */
 
+import { JeSpieltag } from "@/components/ui/GameTerm";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -262,7 +263,7 @@ export function OfficePraemienTab({
                     <td className="is-mitte">{z.moral == null ? <span className="ol-nix">–</span> : <BcMoralGesicht wert={z.moral} />}</td>
                     <td className="bc-t">
                       <b>{C(z.gehaltSaison, 1)}</b>
-                      <small>{zahl(z.gehaltSpieltag, 2)} je ST</small>
+                      <small>{zahl(z.gehaltSpieltag, 2)} <JeSpieltag /></small>
                     </td>
                     <td className="bc-t">
                       <VertragsEnde saison={z.vertragBisSaison} />

@@ -11,6 +11,7 @@
  * Handgeld, Ausbildungsanteil, Schatten-Klubs und der Kontinent-Filter fehlen bewusst: es gibt dafür noch keine Daten; die Kachel
  * „Herkunft und Ziel“ ist die Stelle dafür.
  */
+import { JeSpieltag } from "@/components/ui/GameTerm";
 import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
 import { verkaufsWort } from "@/lib/market/vormerk-anzeige";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -217,7 +218,7 @@ function TransferTafel({
                 <td className={`bc-t ${geh.klasse ?? ""}`} title={geh.title}>
                   <span className="tsv-geh">
                     <b>{de(z.gehalt)}</b>
-                    <small>{de(gehaltJeSpieltag(z.gehalt) ?? 0, 2)} je ST</small>
+                    <small>{de(gehaltJeSpieltag(z.gehalt) ?? 0, 2)} <JeSpieltag /></small>
                   </span>
                 </td>
                 <td className="bc-t" title={z.mwHeute != null ? `Marktwert heute ${de(z.mwHeute)} C, beim Wechsel ${de(z.mwDamals)} C` : undefined}>

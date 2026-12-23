@@ -248,3 +248,10 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 
 - **Ein Kopf für alle Seiten** (`FoundationShell`): Titel, Reiter, die vier Teamwerte schmal (`fb-kz--kopf`), Spieltag, Suche, Weiter. Kein grauer Kasten um die Seite.
 - **Feste Seitenhöhe nur über die gemessene Variable:** `height: max(Npx, var(--fb-seiten-h, …))`. Keine eigenen Abzüge für Kopfzeile oder Balken (Wächter `tests/seitenhoehe-unter-dem-kopf.test.ts`).
+
+## Fremde Kader: Bilder zuerst, OVR nur ligaweit (Chris, 23.12.)
+
+„beim Überblick, da fehlt mir ehrlicherweise so die Connection zu den Spielern. Da würde ich eher erwarten, dass in der Mitte zumindest es umschaltbar ist, wie es bei uns auch ist, dass da die Profilbilder von den Spielern stehen und dass man das umschalten kann in die Tabelle. Aber standardmäßig will ich erst die Bilder sehen. Und wir hatten uns ja darauf geeinigt, dass wir nur noch ligaweit die Relevanz zeigen. … bei sowas wie Overall Liga dann nur Liga zeigen mit der entsprechenden Farbe und nicht auch noch Welt irgendwie daneben.“
+
+- Teamprofil fremder Teams, Überblick: Porträtkarten sind Standard, Umschalter „Bilder / Tabelle“, die Wahl bleibt je Browser gemerkt. Karte = dieselbe Hülle wie Team › Kader (`KaderKartenHuelle`), alle Karten ohne Scrollen (`ueberblickKartenRaster`).
+- Mit Ligatrennung steht nur der OVR Liga in Ligafarbe, nie ein Weltwert daneben („W 98“) und keiner im Hover.

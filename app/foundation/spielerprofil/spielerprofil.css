@@ -264,7 +264,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-staffel { display: flex; flex-direction: column; flex: none; }
 
 /* ---------- Geschichte (Karriere in der ersten Saison, danach Charakter); die Karriereseite selbst: karriere/karriere.css ---------- */
-.spr-story { font-size: 0.95em; line-height: 1.4; color: var(--bc-creme); overflow: hidden auto; }
+.spr-story { white-space: pre-line; font-size: 0.95em; line-height: 1.4; color: var(--bc-creme); overflow: hidden auto; }
 
 /* ---------- Kurzprofil (Drawer) ---------- */
 .spr-schleier { position: fixed; inset: 0; z-index: 900; background: rgba(2, 3, 5, 0.55); backdrop-filter: blur(2px); }

@@ -86,7 +86,7 @@ describe("Spielstand-Liste (Mockup „Spielstände“)", () => {
   });
 
   it("zeigt Marken und Saison nur aus echten Feldern, „Menschen“ nur wenn der Spielstand es sagt", () => {
-    expect(spielstandMarken(liste[2]!).map((m) => m.text)).toEqual(["Sandbox", "Test Writes", "Stable Testpoint", "S1-Endstand"]);
+    expect(spielstandMarken(liste[2]!).map((m) => m.text)).toEqual(["Testspiel", "Stable Testpoint", "S1-Endstand"]);
     expect(saisonSpieltagText(liste[0]!, 20)).toBe("Saison 2 · Spieltag 3 / 20");
     expect(menschenTeamAnzahl(liste[0]!)).toBeNull();
     expect(menschenTeamAnzahl({ ...liste[0]!, menschenTeams: 2 })).toBe(2);

@@ -512,7 +512,7 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
                 <tr>
                   <SortKopf spalte="nr" sort={vs.sort} waehle={vs.waehle}>ST</SortKopf>
                   <SortKopf spalte="gegner" sort={vs.sort} waehle={vs.waehle} klasse="is-links">Gegner</SortKopf>
-                  <SortKopf spalte="punkte" sort={vs.sort} waehle={vs.waehle}>Erg.</SortKopf>
+                  <SortKopf spalte="punkte" sort={vs.sort} waehle={vs.waehle}>Ergebnis</SortKopf>
                   <SortKopf spalte="form" sort={vs.sort} waehle={vs.waehle}>Form</SortKopf>
                   <th className="is-links">Wirkung</th>
                 </tr>

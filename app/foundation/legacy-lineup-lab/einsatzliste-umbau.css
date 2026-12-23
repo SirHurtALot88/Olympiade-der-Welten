@@ -197,8 +197,8 @@
   color: var(--bc-gold);
 }
 .elm .elm-mk.is-gross {
-  border-color: var(--bc-gut);
-  color: var(--bc-gut);
+  border-color: var(--drei-punkte);
+  color: var(--drei-punkte);
 }
 .elm .elm-mk.is-offen {
   border-color: var(--bc-acht, #f3b54a);

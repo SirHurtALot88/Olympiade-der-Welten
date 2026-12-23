@@ -17,17 +17,18 @@ import {
 } from "./start-modern-model";
 import type { NeuesSpielZustand } from "./use-neues-spiel";
 
-const modiFuer = (klubs: number): Array<{ id: "manager" | "battle"; name: string; tag: string; text: string }> => [
+/** `klubs` = null, solange die Vorschau lädt: dann steht keine Zahl da statt der alten 32. */
+const modiFuer = (klubs: number | null): Array<{ id: "manager" | "battle"; name: string; tag: string; text: string }> => [
   {
     id: "manager",
     name: "Manager Mode",
-    tag: `${klubs} Klubs`,
-    text: `Alle ${klubs} Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel.`,
+    tag: klubs == null ? "… Klubs" : `${klubs} Klubs`,
+    text: `Alle ${klubs == null ? "" : `${klubs} `}Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel.`,
   },
   {
     id: "battle",
     name: "Battle Mode",
-    tag: `2 × ${ligaGroesseFuerTeamAnzahl(klubs)}`,
+    tag: klubs == null ? "2 Ligen" : `2 × ${ligaGroesseFuerTeamAnzahl(klubs)}`,
     text: "Zwei getrennte Ligen: eigene Tabelle, eigener Spielplan, Duelle in der Arena, Kosten liga-intern.",
   },
 ];
@@ -69,7 +70,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
             <small>gilt dauerhaft für diesen Spielstand</small>
           </header>
           <div className="sm-in sm-modus" data-testid="new-game-mode-picker" role="radiogroup" aria-label="Spielmodus">
-            {modiFuer(vorschau?.teams.length || TEAM_COUNT_TOTAL).map((m) => (
+            {modiFuer(vorschau?.teams.length || null).map((m) => (
               <button
                 key={m.id}
                 type="button"
@@ -151,15 +152,15 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
             </div>
             <div className="sm-sch">
               <div>
-                <strong>Als Sandbox / Testspielstand markieren</strong>
-                <small>Eine Marke in der Spielstand-Liste; schaltet Test-Schreibzugriffe für Diagnose-Werkzeuge frei.</small>
+                <strong>Nur zum Ausprobieren (Testspiel)</strong>
+                <small>Marke „Testspiel“ in der Liste, Prüfwerkzeuge dürfen darin Dinge verändern. Für ein richtiges Spiel aus lassen.</small>
               </div>
               <button
                 type="button"
                 className={`sm-kipp${z.sandbox ? " sm-an" : ""}`}
                 role="switch"
                 aria-checked={z.sandbox}
-                aria-label="Sandbox"
+                aria-label="Testspiel"
                 disabled={sperre}
                 onClick={() => z.setSandbox(!z.sandbox)}
                 data-testid="neues-spiel-sandbox"

@@ -169,8 +169,8 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     category: "Spieltag",
     short: "Die Plätze, die du in einer Disziplin besetzt. Bei 5 oder 6 Slots zählt ein Sieg 3 Punkte.",
     meaning:
-      "Jede Disziplin hat eine feste Zahl von Plätzen, bis zu sechs. In der Einsatzliste setzt du dort deine Spieler. Disziplinen mit 5 oder 6 Slots sind grün markiert und bringen für einen Sieg 3 statt 2 Punkte.",
-    factors: ["Zahl der Slots je Disziplin", "Slotrolle je Platz", "5er und 6er grün markiert"],
+      "Jede Disziplin hat eine feste Zahl von Plätzen, bis zu sechs. In der Einsatzliste setzt du dort deine Spieler. Disziplinen mit 5 oder 6 Slots sind golden markiert und bringen für einen Sieg 3 statt 2 Punkte.",
+    factors: ["Zahl der Slots je Disziplin", "Slotrolle je Platz", "5er und 6er golden markiert"],
     usage: "Besetze große Disziplinen mit Bedacht, dort sind die Punkte höher.",
   },
 ];

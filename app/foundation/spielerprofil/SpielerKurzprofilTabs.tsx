@@ -564,11 +564,11 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
       <Abschnitt titel="Gehalt" klein={data.teamName ?? "vertragslos"} testId="spielerkurzprofil-gehalt">
         <div className="spr-dr-gehalt">
           <strong className="spr-t" data-testid="spielerkurzprofil-gehalt-saison">
-            {geld(data.salary, 1)}
+            {modell.gehaltNebel ? `${modell.gehaltNebel.text} C` : geld(data.salary, 1)}
           </strong>
           <small>Gehalt je Saison</small>
           <small className="spr-t" data-testid="spielerkurzprofil-gehalt-spieltag">
-            {geld(gehaltJeSpieltag(data.salary), 2)} je Spieltag
+            {modell.gehaltNebel ? `${modell.gehaltNebel.jeSpieltag} C` : geld(gehaltJeSpieltag(data.salary), 2)} je Spieltag
           </small>
         </div>
         <div className="spr-zeile">
