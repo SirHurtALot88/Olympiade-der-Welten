@@ -80,6 +80,70 @@ export function KartenfarbenLeiste({ klassen, kandidatKlasse, lage }: { klassen:
   );
 }
 
+/**
+ * „Gehalt frei nach diesem Pick“: eine Rechnung für den Budget-Block und die Zeile über dem Pick-Knopf. Mit Gehaltsspanne ein Bereich aus den
+ * gezeigten Rändern (der genaue Wert bleibt verdeckt).
+ */
+export function gehaltNachPick(input: {
+  topf: { ausgegeben: number; frei: number };
+  budget: LigaDraftBudgetAnsicht | null | undefined;
+  gehaltKandidat: number | null | undefined;
+  kandidatSpanne: { von: number; bis: number } | null;
+  gemeinsameKasse: DraftKasse | null;
+  preisKandidat: number | null;
+  pflichtPick: boolean;
+}): { text: string; gut: boolean } | null {
+  const { topf, budget, gehaltKandidat, kandidatSpanne, gemeinsameKasse, preisKandidat, pflichtPick } = input;
+  if (gehaltKandidat == null) return null;
+  const frei = budget ? budget.gehalt.frei : topf.frei;
+  // Gemeinsame Kasse: erst wenn Ablöse plus Gehalt über dem Sockel nicht mehr hineinpassen, reicht es nicht.
+  const kasseReicht = gemeinsameKasse
+    ? (preisKandidat ?? 0) + draftKasseMehr(gemeinsameKasse, budget ? budget.gehalt.ausgegeben : topf.ausgegeben, gehaltKandidat) <= gemeinsameKasse.frei + 0.005
+    : false;
+  const nach = frei - gehaltKandidat;
+  const rand = kandidatSpanne ? gehaltSpanneRaender(kandidatSpanne) : null;
+  const gut = nach >= 0 || Boolean(gemeinsameKasse && (kasseReicht || pflichtPick));
+  if (nach >= 0) return { gut, text: rand ? `${de(frei - rand.bis, 1)} bis ${de(frei - rand.von, 1)} C` : betragC(nach) };
+  const fehlt = rand ? "" : `${betragC(-nach)} `;
+  if (gemeinsameKasse && kasseReicht) return { gut, text: `${fehlt}drüber · zahlt die Kasse` };
+  if (pflichtPick) return { gut, text: `${fehlt}drüber · Pflichtplatz, wählbar` };
+  if (gemeinsameKasse) return { gut, text: "Kasse reicht nicht" };
+  return { gut, text: rand ? "reicht nicht" : `reicht nicht · es fehlen ${betragC(-nach)}` };
+}
+
+/**
+ * Die Zeile direkt über dem Pick-Knopf (PM 23.12.): was nach diesem Pick frei ist, mit der gewählten Vertragslänge. Gehalt wie im Budget-Block
+ * (`gehaltNachPick`); Transfer aus dem Transfertopf, ohne Deckel aus der Kasse. Verschleierte Ablöse bleibt ein Bereich aus den gezeigten Rändern.
+ */
+export function NachPickZeile({
+  gehalt,
+  transferFrei,
+  kasse,
+  preis,
+  preisSpanne,
+}: {
+  gehalt: Parameters<typeof gehaltNachPick>[0];
+  transferFrei: number | null;
+  kasse: number;
+  preis: number;
+  preisSpanne: { von: number; bis: number } | null;
+}) {
+  const g = gehaltNachPick(gehalt);
+  if (!g) return null;
+  const frei = transferFrei ?? kasse;
+  const rest = frei - preis;
+  const transfer = preisSpanne
+    ? { gut: frei - preisSpanne.bis >= 0, text: `${de(Math.floor(frei - preisSpanne.bis), 0)} bis ${de(Math.ceil(frei - preisSpanne.von), 0)} C` }
+    : { gut: rest >= 0, text: betragC(rest) };
+  return (
+    <div className="vtr-frei" data-testid="draft-nach-pick-zeile">
+      <span>Nach dem Pick frei:</span>
+      <span>Gehalt <b className={`t ${g.gut ? "plus" : "minus"}`}>{g.text}</b></span>
+      <span>{transferFrei == null ? "Kasse" : "Transfer"} <b className={`t ${transfer.gut ? "plus" : "minus"}`}>{transfer.text}</b></span>
+    </div>
+  );
+}
+
 export type BudgetUmschichtFn = (betrag: number) => Promise<{ ok: boolean; meldung: string }>;
 
 /**
@@ -130,22 +194,11 @@ export function GehaltsBudgetBlock({
     nachDraft != null ? (
       <div className="gz2" data-testid="draft-gehalt-nach-draft" title={`${nachDraftSatz(nachDraft, betragC)} Was du verkaufst, kannst du neu vergeben.`}><span>Nach dem Draft mindestens</span><b className="t">{nachDraft > 0 ? <>{betragC(nachDraft)}<span className="stumm"> je Saison</span></> : "deine Draft-Gehälter"}</b></div>
     ) : null;
-  const nach = gehaltKandidat != null ? (budget ? budget.gehalt.frei : topf.frei) - gehaltKandidat : null;
-  // Gemeinsame Kasse: erst wenn Abloese plus Gehalt ueber dem Sockel nicht mehr hineinpassen, reicht es nicht.
-  const kasseReicht =
-    gemeinsameKasse != null && gehaltKandidat != null
-      ? (preisKandidat ?? 0) + draftKasseMehr(gemeinsameKasse, budget ? budget.gehalt.ausgegeben : topf.ausgegeben, gehaltKandidat) <= gemeinsameKasse.frei + 0.005
-      : false;
-  const frei = budget ? budget.gehalt.frei : topf.frei;
-  const rand = kandidatSpanne ? gehaltSpanneRaender(kandidatSpanne) : null;
-  const nachSpanne = rand ? `${de(frei - rand.bis, 1)} bis ${de(frei - rand.von, 1)} C` : null;
   const nachLabel = gebundenBisSaison != null ? `frei nach Pick · gebunden bis Saison ${gebundenBisSaison}` : "frei nach Pick";
-  const nachZeile =
-    nach != null && nachSpanne != null ? (
-      <div className="gz2" data-testid="draft-gehalt-nach"><span>{nachLabel}</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? nachSpanne : gemeinsameKasse && kasseReicht ? "drüber · zahlt die Kasse" : pflichtPick ? "drüber · Pflichtplatz, wählbar" : gemeinsameKasse ? "Kasse reicht nicht" : "reicht nicht"}</b></div>
-    ) : nach != null ? (
-      <div className="gz2" data-testid="draft-gehalt-nach"><span>{nachLabel}</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? betragC(nach) : gemeinsameKasse && kasseReicht ? `${betragC(-nach)} drüber · zahlt die Kasse` : pflichtPick ? `${betragC(-nach)} drüber · Pflichtplatz, wählbar` : gemeinsameKasse ? "Kasse reicht nicht" : `reicht nicht · es fehlen ${betragC(-nach)}`}</b></div>
-    ) : null;
+  const nachStand = gehaltNachPick({ topf, budget, gehaltKandidat, kandidatSpanne, gemeinsameKasse, preisKandidat, pflichtPick });
+  const nachZeile = nachStand ? (
+    <div className="gz2" data-testid="draft-gehalt-nach"><span>{nachLabel}</span><b className={`t ${nachStand.gut ? "plus" : "minus"}`}>{nachStand.text}</b></div>
+  ) : null;
   const kassenZeile = gemeinsameKasse ? (
     <div className="bdg-kasse" data-testid="draft-gemeinsame-kasse" title={draftKasseHover(gemeinsameKasse, c1)}>{draftKasseSatz(gemeinsameKasse, c1)}</div>
   ) : null;
