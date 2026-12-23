@@ -546,7 +546,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               <dl>
                 <dt>Freigabe</dt><dd className="t">{prozent(s.wirksamerAnteil)} Transfer · {prozent(s.gehalt.quote)} Gehalt<small>Vertrauen {f1(u.vertrauen ?? 5)} aus {saisonNr <= 1 ? "der Team-Identität" : "der Vorsaison"}{s.wirksamerAnteil !== q ? `, im Gespräch ${s.wirksamerAnteil > q ? "angehoben" : "gesenkt"}` : ""}</small></dd>
                 <dt>Saisonziel</dt><dd className="t">{u.zielRang != null ? `Rang ${u.zielRang} von ${ligaGroesse(gameState, teamId)} · ` : ""}{ambTxt}<small>erreicht {vz(u.folge.ok, 2)} · verfehlt {vz(u.folge.nein, 2)} Vertrauen</small></dd>
-                <dt>Rücklage</dt><dd className="t">{C(Math.max(0, s.herleitung.ruecklageZiel - ang), 1)} · {rlTxt}<small>weich: Unterschreiten kostet Vertrauen, sperrt aber nichts</small></dd>
+                <dt>Rücklage</dt><dd className="t">{kasse ? <>{C(Math.max(0, kassen - s.investition.gesamt), 1)} im Draft, danach </> : null}{C(Math.max(0, s.herleitung.ruecklageZiel - ang), 1)} · {rlTxt}<small>weich: Unterschreiten kostet Vertrauen, sperrt aber nichts</small></dd>
                 {u.hebel ? <><dt>Gehaltsrahmen</dt><dd className="t">{rahmenTxt}<small>freiwillige Zusage für diese Saison, kein Deckel; kein Geldabzug</small></dd></> : null}
                 {u.hebel ? <><dt>Investitionen</dt><dd className="t">{investW > 0 ? `${INVESTITION_NAME[investW]}: ${C(s.hebel?.gebunden ?? 0, 1)} (${Math.round((s.hebel?.anteil ?? investW) * 100)} %) fest für Arena und Gebäude` : "alles in den Kader"}<small>{investW > 0 && u.investFolge ? `investiert ${vz(u.investFolge.ok, 2)} · nicht ${vz(u.investFolge.nein, 2)} Vertrauen am Saisonende; das Geld bleibt sonst in der Kasse` : "keine Zweckbindung"}</small></dd></> : null}
                 <dt>Aufteilung</dt><dd className="t">{Math.abs(um.aktuell) < 0.05 ? "wie vorgeschlagen" : um.aktuell > 0 ? `${f1(um.aktuell)} C ins Gehalt verschoben` : `${f1(-um.aktuell)} C in den Transfer verschoben`}</dd>
@@ -599,7 +599,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         <div className="eck">
           <div><span className="gk">Freigabe</span><strong className="t">{prozent(sA.wirksamerAnteil)}</strong></div>
           <div><span className="gk">Zielrang</span><strong className="t">{u.zielRang != null ? `${u.zielRang}.` : "—"}</strong></div>
-          <div><span className="gk">Rücklage</span><strong className="t">{C(Math.max(0, sA.herleitung.ruecklageZiel - ang), 1)}</strong></div>
+          <div><span className="gk">Rücklage</span><strong className="t">{C(kasse ? Math.max(0, kassen - sA.investition.gesamt) : Math.max(0, sA.herleitung.ruecklageZiel - ang), 1)}</strong>{kasse ? <small className="t" data-testid="bg-draft-ruecklage-danach">im Draft, danach {C(Math.max(0, sA.herleitung.ruecklageZiel - ang), 1)}</small> : null}</div>
         </div>
         <div className="kader">
           <span className="gk">Kader-Ausblick · Marktpreise ({C(platzFee, 1)} Ablöse, {C(platzGeh, 1)} Gehalt)</span>

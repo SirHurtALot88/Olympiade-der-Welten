@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
-import { anzeigeBudgetStand, draftKasseAus, draftKassenPlaetze } from "@/lib/finance/draft-kassen-anzeige";
+import { anzeigeBudgetStand, draftKasseAus, draftKasseMehr, draftKassenPlaetze } from "@/lib/finance/draft-kassen-anzeige";
 import { pruefeGebaeudeGegenStand } from "@/lib/finance/vorstand-budgetfreigabe";
 
 /** Die Zahlen aus Chris' Bild (23.12.): 81,8 Vorstandsbetrag + 399,4 freie Kasse = 481,2. */
@@ -41,6 +41,12 @@ describe("Budget im Startdraft: gezeigt wird Vorstandsbetrag und gemeinsame Kass
     expect(Math.floor(draftKassenPlaetze({ frei: 100, sockel: 63.3, pflicht: 12 }, 25, 1))).toBe(4);
   });
 
+  it("neues Gehalt belastet die Kasse nur ueber dem Sockel", () => {
+    const k = { frei: 100, sockel: 60, pflicht: 12 };
+    expect(draftKasseMehr(k, 0, 50)).toBe(0);
+    expect(draftKasseMehr(k, 50, 25)).toBe(15);
+    expect(draftKasseMehr(k, 80, 10)).toBe(10);
+  });
   it("Gebaeude: `freiGebaeude` begrenzt, ohne das Feld zaehlt `frei`", () => {
     const basis = { gedeckelt: true, stufe: "hoch", alleAufEineKarte: { aktiv: false }, investition: { frei: 40 } };
     expect(pruefeGebaeudeGegenStand(basis as never, "M-M", 30).ok).toBe(true);
