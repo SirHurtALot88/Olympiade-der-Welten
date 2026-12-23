@@ -9,6 +9,9 @@
     // SANDSACK-FINALE VORSCHAU (Paket 2, Task #58): exklusiv auf `sandsackVorschauAktiv`
     // gegated, s. Kommentar bei buehnenBewegung() oben -- bei jedem echten Spielstand false.
     // WEG C PARALLEL (Stufe 3): Buehnenbild der Schicht, nur mit gebauter Szene.
+    // <hash-aus> Gewichtheben-Iso (46-15): Standard fuer Schicht und Hantel-Duell, alte Ansicht per ?hebeniso=0
+    if(art.heben&&hebenIsoAktiv()){ hebenIsoZeichnen(); return; }
+    // </hash-aus>
     if(art.heben && SANDSACK_PAR_SZENE){ zeichneSandsackParBuehne(art); return; }
     if(art.heben && sandsackVorschauAktiv && typeof zeichneSandsackBuehne==="function"){ zeichneSandsackBuehne(art); return; }
     // SHOWCASE (PR S1, Konzept 17.09.): eigener Boden statt des generischen Podests --
