@@ -15,6 +15,7 @@ const ablage = vi.hoisted(() => ({
   buchungen: 0,
   abbruchNach: Number.POSITIVE_INFINITY,
   abgebrochen: false,
+  nurImSpeicher: false,
   sitzungen: [] as string[],
 }));
 
@@ -70,7 +71,10 @@ function transfer(gs: GameState, art: "buy" | "sell", teamId: string, playerId: 
 }
 
 vi.mock("@/lib/persistence/persistence-service", () => ({ createPersistenceService: () => persistenz() }));
-vi.mock("@/lib/persistence/gesammelt-speichern", () => ({ gesammeltSpeichern: (_id: string, ablauf: () => unknown) => ablauf() }));
+vi.mock("@/lib/persistence/gesammelt-speichern", () => ({
+  gesammeltSpeichern: (_id: string, ablauf: () => unknown) => ablauf(),
+  istNurImSpeicher: () => ablage.nurImSpeicher,
+}));
 vi.mock("@/lib/ai/ai-transfer-window-session-service", () => ({
   runTransferWindowSession: async (input: { phase: string; targetTeamIds: string[] }) => {
     ablage.sitzungen.push(input.phase);
@@ -227,6 +231,17 @@ describe("KI-Mittelrunde nach einem Neustart", () => {
     expect(antwort).toMatchObject({ ok: false, status: "blocked", blockingReasons: ["ki_mittelrunde_laeuft"] });
     // Die Sperre hat den Lauf zugleich wieder angestossen; er wird fertig und gibt frei.
     await vi.waitFor(() => expect(gs().seasonState.kiMittelRunde?.status).toBe("fertig"));
+  });
+
+  it("Vorrechnen im Speicher bleibt gesperrt und stoesst keinen Lauf an", async () => {
+    const { nachholen } = await neuerProzess();
+    ablage.nurImSpeicher = true;
+    const offen = await nachholen.holeMittelRundeNach({ saveId: "s", persistence: persistenz() as never, logPrefix: "[test]" });
+    await offen!.lauf;
+    ablage.nurImSpeicher = false;
+    expect(offen).not.toBeNull();
+    expect(ablage.buchungen).toBe(0);
+    expect(gs().seasonState.kiMittelRunde).toMatchObject({ status: "offen", versuche: 0 });
   });
 
   it("alter Spielstand ohne Marke: nichts wird nachgeholt, ein liegengebliebenes „running“ bleibt", async () => {
