@@ -252,3 +252,8 @@ export function draftGeldKachel(mein: {
     titel: "So viel Ablöse darfst du laut Vorstand noch ausgeben. Der Rest deiner Kasse bleibt als Rücklage und Puffer liegen.",
   };
 }
+
+/** Sortier- und Rangwert einer Gehaltssumme: bei einer Spanne (fremdes Team) ihre Mitte, also nur aus den gezeigten Rändern. */
+export function gehaltMitte(team: { gehaltSumme: number; gehaltSpanne?: { von: number; bis: number } | null }): number {
+  return team.gehaltSpanne ? (team.gehaltSpanne.von + team.gehaltSpanne.bis) / 2 : team.gehaltSumme;
+}
