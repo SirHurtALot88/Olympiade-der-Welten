@@ -292,7 +292,8 @@ function FavKarte({
         <small><KlassenFarbTag className={z?.item.className ?? info?.className} mitAchse={false} /> · {z?.item.race ?? info?.race ?? ""}</small>
         <span className="zw">
           <span>{DISZIPLIN_KURZ[k.disziplin] ?? ""} <b className={`t${z && z.sicht.stufe < 5 ? " nb" : ""}`}>{eignungText(z, k.disziplin)}</b></span>
-          <strong className="t">{mwVerschleiert(z?.item.marktwertSpanne) ? mwSpanneText(null, z?.item.marktwertSpanne) : de(info?.marktwert ?? z?.item.marketValue ?? 0)} C</strong>
+          {/* Ohne Brettzeile (Feed lädt noch) ist die Verschleierung unbekannt: dann keine Zahl, nur bei gemachtem Pick die gebuchte. */}
+          <strong className="t">{mwVerschleiert(z?.item.marktwertSpanne) ? mwSpanneText(null, z?.item.marktwertSpanne) : z || zustand === "pick" ? de(info?.marktwert ?? z?.item.marketValue ?? 0) : "…"} C</strong>
         </span>
       </span>
     </button>
@@ -970,7 +971,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
           <>
             <div className="kost">
               <div><small>Ablöse</small><strong className={`t${sperre === "abloese" ? " minus" : ""}`}>{mwSpanneText(preis, z.item.marktwertSpanne)}</strong><em>{mwVerschleiert(z.item.marktwertSpanne) ? "C · verschleiert, Scouten schärft" : "C · exakt"}</em></div>
-              <div><small>Gehalt / Saison</small><strong className={`t${sperre === "gehalt" ? " minus" : ""}`}>{gehaltSpanne ? gehaltSpanneText(z.item.salary, gehaltSpanne) : de(z.item.salary ?? 0)}</strong><em>{gehaltSpanne ? "C · genau nach dem Pick" : `C · ${de((z.item.salary ?? 0) / 20, 2)} je Spieltag`}</em></div>
+              <div><small>Gehalt / Saison</small><strong className={`t${sperre === "gehalt" ? " minus" : ""}`}>{gehaltSpanne ? gehaltSpanneText(z.item.salary, gehaltSpanne) : de(z.item.salary ?? 0)}</strong><em>{gehaltSpanne ? "C · genau beim Pick" : `C · ${de((z.item.salary ?? 0) / 20, 2)} je Spieltag`}</em></div>
               <div><small>{DISZIPLIN_KURZ[k.disziplin] ?? ""}</small><strong className="t">{eignungText(z, k.disziplin)}</strong><em>Eignung</em></div>
               {z.item.marketability ? (
                 <div title="Vermarktbarkeit für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und auf der Seite Marketing" data-testid="draft-mein-marketability"><small>Vermarktbarkeit</small><strong className={`t${z.item.marketability.exakt ? "" : " nb"}`}>{z.item.marketability.text}</strong><em>{z.item.marketability.exakt ? "gescoutet" : "Stufe"}</em></div>

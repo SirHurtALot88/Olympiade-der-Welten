@@ -28,3 +28,20 @@ Wörtlich: „Scouting kann das Potential niemals vollständig aufdecken, ein bi
 - **Lage:** Der wahre Wert liegt überall in der Spanne gleich oft, engere Spannen liegen in den weiteren. Ragt eine Spanne über die Skala (0, 100, Potenzial 120), wird sie verschoben, nicht gekürzt. Werte darüber bleiben unverschoben.
 - **Büro-Stufe zählt nicht** als Attribut-Wissen. Die eine Stelle für „wie viel weiß ein Team“ ist `scoutWissenProzentFuer` (`lib/scouting/scout-sicht.ts`), Rechnung in `lib/scouting/scout-spanne.ts`.
 - Nur neue Spiele, Rückweg `OLY_SCOUT_SPANNEN=alt`. Reine Anzeige.
+
+### Lage je Spiel neu (Stempel `spannenSaat`, Chris 23.12.)
+
+„Wenn ich einmal ein Spiel starte und bei denselben Personen steht immer 40 bis 60 … irgendwann weiß ich ja, was die haben. … es muss schon eine gewisse Variation drin bleiben, damit man auch diese Hit-or-Miss-Sachen hat.“
+
+- Beim Anlegen zieht das Spiel eine Zufallssaat. Sie geht in jeden Lage-Schlüssel ein (`mitSpannenSaat`): Eignung, Stärke, Potenzial, Achsen, Attribute, Aufdeck-Reihenfolge, Marktwert-Spanne, Schätzung der KI, Irrtum der Scout-Note.
+- Innerhalb eines Spiels fest. Breiten und Gleichverteilung bleiben. Neue Lage-Schlüssel immer durch `mitSpannenSaat` führen.
+- Nur neue Spiele, Rückweg `OLY_SPANNEN_SAAT=alt`.
+
+### Gehalt im Startdraft als Spanne (Stempel `draftGehaltSpanne`, Chris 23.12.)
+
+„Hatten wir nicht gesagt, auch beim Draft, dass zumindest Gehalt und Marktwert ein bisschen verschleiert sind? Jetzt vielleicht nicht so krass wie im normalen Spiel, aber da haben wir es ja auch verschleiert.“
+
+- Solange der Startdraft offen ist, zeigen freie Spieler ihr Gehalt als Spanne: `lib/draft/draft-gehalt-anzeige.ts`, Breite 2/3 der üblichen (`DRAFT_GEHALT_SPANNE_ANTEIL`), eigene Lage (aus der Ablöse-Spanne nicht zurückrechenbar). Nach dem Pick genau.
+- Sperren („Gehalt zu hoch“, „nur leistbare“) rechnen mit der echten Zahl (`DraftZeile.gehaltEcht`). Sortieren und Filtern nehmen den unteren Rand. Markt-Feed und Draft-Sicht liefern keine genaue Zahl.
+- Die KI wählt nach ihrer Marktwert-Schätzung; der vor dem Kauf erfragte Preis (`kaufPreis`) begrenzt nur Kasse und Topf und wird gebucht.
+- Nur neue Spiele, Rückweg `OLY_DRAFT_GEHALT_SPANNE=alt`.

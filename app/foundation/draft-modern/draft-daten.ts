@@ -284,7 +284,7 @@ export function useLigaDraft(input: {
         const antwort = await sende("pick", { playerId, idempotencyKey: neueSchluessel() });
         if (antwort.success) {
           setZeig(null);
-          meldung("g", `${name} gepickt`, `Draft-Vertrag: ${draftVertrag}, Gehalt wie angezeigt.`);
+          meldung("g", `${name} gepickt`, `Draft-Vertrag: ${draftVertrag}.`);
         } else if (!istStandKonflikt(antwort.error)) meldung("w", "Pick nicht möglich", fehlerText(antwort.error));
         return Boolean(antwort.success);
       },

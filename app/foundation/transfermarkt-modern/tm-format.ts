@@ -35,9 +35,18 @@ export function mwSpanneText(wert: number | null | undefined, spanne: MwSpanneAn
   return wert == null || !Number.isFinite(wert) ? "—" : de(wert, nachkomma);
 }
 
-/** Gehalt als Text (ohne C): bei einer Spanne nach außen gerundet, damit der wahre Wert immer darin liegt; sonst `nachkomma` Stellen. */
+/** Ränder einer Gehaltsspanne, nach außen gerundet (unter 10 C auf eine Stelle), damit der wahre Wert immer darin liegt. */
+export function gehaltSpanneRaender(spanne: { von: number; bis: number }): { von: number; bis: number; stellen: number } {
+  const stufe = spanne.bis < 10 ? 10 : 1;
+  return { von: Math.floor(spanne.von * stufe + 1e-9) / stufe, bis: Math.ceil(spanne.bis * stufe - 1e-9) / stufe, stellen: stufe > 1 ? 1 : 0 };
+}
+
+/** Gehalt als Text (ohne C): bei einer Spanne „7 bis 12“, sonst `nachkomma` Stellen. */
 export function gehaltSpanneText(wert: number | null | undefined, spanne: MwSpanneAnzeige, nachkomma = 1): string {
-  if (mwVerschleiert(spanne)) return `${de(Math.floor(spanne.von), 0)} bis ${de(Math.ceil(spanne.bis), 0)}`;
+  if (mwVerschleiert(spanne)) {
+    const r = gehaltSpanneRaender(spanne);
+    return `${de(r.von, r.stellen)} bis ${de(r.bis, r.stellen)}`;
+  }
   return wert == null || !Number.isFinite(wert) ? "—" : de(wert, nachkomma);
 }
 

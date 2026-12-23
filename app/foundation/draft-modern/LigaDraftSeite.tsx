@@ -27,6 +27,7 @@ import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { bereiteTeamVor } from "@/lib/market/transfermarkt-kaderstaerke";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
@@ -514,7 +515,7 @@ export default function LigaDraftSeite({
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
-                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: {draftVertrag}, Gehalt wie angezeigt. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
+                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: {draftVertrag}, {draftGehaltSpanneAktivFuer(gameState) ? "Gehalt innerhalb der gezeigten Spanne (genau nach dem Pick)" : "Gehalt wie angezeigt"}. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>
