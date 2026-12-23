@@ -145,11 +145,12 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln aus dieser Datei (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
+| Start-Ziele: Vorstand, Sponsor, Scouting vor dem Draft (`OLY_START_ZIELE`, nur neue Spiele) | `docs/regeln/start-ziele.md` | Spielstart, Vorstandsziele, Sponsorziele vor dem Draft |
 | Ereignis-Briefe (Welt sperrt „Weiter“) | `docs/regeln/ereignisse.md` | Ereignisse, Postfach |
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
-| Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
+| Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
 | Transfer-Neubau, Verhandlungen, Oberschalter `OLY_VERHANDLUNG` | `docs/regeln/verhandlung.md` | Zusagen, Ablöse, Transfer-Stempel |
 | Entwicklungsplätze (2 Plätze U23, Kaufsperre, Apron, KI) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
 | Wirtschaftssystem der Welt (Geldkreislauf, Handgeld, Raten, Vertragsende) | `docs/regeln/wirtschaftssystem-welt.md` | Geld, Transfers, Verträge, Ausland, Gehalt |
@@ -157,6 +158,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Normalpreis zwischen Klubs = Marktwert, Vertragslage, „Verkaufswert heute“ (`OLY_NORMALPREIS`) | `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
 | Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35 | `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
 | Notreserve, Vorstands-Rücklage, KI-Puffer | `docs/regeln/not-reserve.md` | Kasse, Rücklage, Quote, Verkaufserlös |
+| Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`) | `docs/regeln/ki-markt-liste.md`, `transferliste.md` | Liste, KI-Verkauf, Vermittler |
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
 | Stellschrauben (Master-Schrauben, Tag `@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |

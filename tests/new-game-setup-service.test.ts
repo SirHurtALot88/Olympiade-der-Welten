@@ -208,6 +208,8 @@ describe("new-game-setup-service", () => {
   it("Battle-Spiel mit Ligageld: Startbudget je Liga skaliert (Liga 1 etwa 320, Liga 2 etwa 170), Ranks wie vorher, Faktoren im Stempel", () => {
     vi.stubEnv("OLY_LIGAGELD", "neu");
     const { gameState } = buildNewGameStateFromBaseline({ presetId: "solo_1", gameMode: "battle", now: "2026-06-13T10:00:00.000Z" });
+    // Chris 22.12.: ein neues Spiel hat die KI-Marktliste ab Saison 1.
+    expect(gameState.seasonState.kiMarktListe?.ursprung).toBe("neu");
     const faktoren = gameState.seasonState.startbudgetStaffel?.ligageldStart;
     expect(faktoren).toBeTruthy();
     expect(faktoren!.liga1).toBeGreaterThan(1);
