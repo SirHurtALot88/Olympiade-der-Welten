@@ -9,7 +9,7 @@
  * Saisonende, läuft der Abschluss wie bisher im Server-Prozess.
  *
  * Schalter: aktiv bei `NODE_ENV=production` (oder `OLY_ABSCHLUSS_NEBENLAUF=an`), Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; nur das Vorrechnen
- * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Mindestens `OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` (1500) freier Speicher, sonst alter Weg.
+ * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Mindestens `OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` (1800) freier Speicher, sonst alter Weg.
  */
 import { freemem } from "node:os";
 import path from "node:path";
@@ -32,7 +32,7 @@ type Spiel = { saveId: string; seasonId: string };
 type Rechnung = { basis: string; ergebnis: MatchdayProgressResult; daten: Uint8Array };
 type Lauf = { basis: string; seasonId: string; zusage: Promise<Rechnung | null>; abbrechen: () => void };
 
-const MIN_FREI_MB_STANDARD = 1500;
+const MIN_FREI_MB_STANDARD = 1800;
 const ZEITGRENZE_MS_STANDARD = 240_000;
 /** So lange bleibt ein Vorgerechnetes liegen, wenn niemand klickt. */
 const HALTBAR_MS = 15 * 60_000;

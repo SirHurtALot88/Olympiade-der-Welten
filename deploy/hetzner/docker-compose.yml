@@ -142,7 +142,7 @@ services:
       OLY_BUCHUNG_VORRECHNEN: ${OLY_BUCHUNG_VORRECHNEN:-}
       OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB: ${OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB:-}
       # "Spieltag abschliessen" im Nebenlauf (23.12.): leer = an; "aus" = Rueckweg (alter Weg im Hauptprozess).
-      # VORRECHNEN "aus" = Nebenlauf erst beim Klick. Unter MIN_FREI_MB (Standard 1500) freiem Speicher gilt der alte Weg.
+      # VORRECHNEN "aus" = Nebenlauf erst beim Klick. Unter MIN_FREI_MB (Standard 1800) freiem Speicher gilt der alte Weg.
       OLY_ABSCHLUSS_NEBENLAUF: ${OLY_ABSCHLUSS_NEBENLAUF:-}
       OLY_ABSCHLUSS_VORRECHNEN: ${OLY_ABSCHLUSS_VORRECHNEN:-}
       OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB: ${OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB:-}

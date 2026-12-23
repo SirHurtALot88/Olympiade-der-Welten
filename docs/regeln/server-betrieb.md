@@ -208,7 +208,7 @@ bis 20 Minuten, danach (oder bei „denied“, Paket privat) baut der Server ein
 
 ## „Spieltag abschließen“ im Nebenlauf (23.12.)
 
-Nach dem Buchen der zweiten Disziplin rechnet der Server den Abschluss in einem eigenen Thread vor (`lib/season/abschluss-nebenlauf.ts`); geschrieben wird erst beim Klick und nur, wenn der Spielstand seither gleich ist, sonst wird neu gerechnet. Nicht zur Saisonmitte und am Saisonende. Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; `OLY_ABSCHLUSS_VORRECHNEN=aus` rechnet erst beim Klick. Unter 1500 MB freiem Speicher gilt der alte Weg (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB`). Fehler stehen als `[abschluss-nebenlauf]` im Server-Log. Wer im Abschluss neben dem Spielstand schreibt oder etwas im Hintergrund anstößt, muss `istNurImSpeicher()` beachten.
+Nach dem Buchen der zweiten Disziplin rechnet der Server den Abschluss in einem eigenen Thread vor (`lib/season/abschluss-nebenlauf.ts`); geschrieben wird erst beim Klick und nur, wenn der Spielstand seither gleich ist, sonst wird neu gerechnet. Nicht zur Saisonmitte und am Saisonende. Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; `OLY_ABSCHLUSS_VORRECHNEN=aus` rechnet erst beim Klick. Unter 1800 MB freiem Speicher gilt der alte Weg (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB`). Fehler stehen als `[abschluss-nebenlauf]` im Server-Log. Wer im Abschluss neben dem Spielstand schreibt oder etwas im Hintergrund anstößt, muss `istNurImSpeicher()` beachten.
 
 ## Platz auf dem Server: Aktueller Stand der Blocker (Kurzfassung, Verlauf in `docs/CLAUDE-ALT.md`)
 
