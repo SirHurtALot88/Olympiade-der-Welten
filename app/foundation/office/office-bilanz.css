@@ -1,0 +1,90 @@
+/* Office, Ansicht „Bilanz“, laufender Stand (Namensraum `obi-`). Tafeln aus office-vorstand.css, Tabelle aus office-liste.css. */
+.ov.obi {
+  grid-template-columns: minmax(0, 1fr) 27em;
+}
+.ov.obi .ol-tabelle td,
+.ov.obi .ol-tabelle th {
+  padding: 0 0.4em;
+}
+.obi-name {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.obi-name:hover b {
+  text-decoration: underline;
+}
+.ov-tafel p.obi-leer {
+  margin-top: 1em;
+  color: var(--bc-leise);
+}
+.ov-zw.obi-oben {
+  margin-top: 0;
+}
+.obi-lauf,
+.obi-trend {
+  position: relative;
+  flex: none;
+  height: 0.9em;
+  border-radius: 0.2em;
+  background: #222a3a;
+}
+.obi-lauf i {
+  display: block;
+  height: 100%;
+  border-radius: 0.2em;
+  background: var(--stufe-gruen);
+  opacity: 0.6;
+}
+.obi-trend {
+  background: linear-gradient(90deg, rgba(238, 69, 64, 0.45), #222a3a 45%, #222a3a 55%, rgba(98, 211, 148, 0.45));
+}
+.obi-trend i {
+  position: absolute;
+  top: -0.2em;
+  bottom: -0.2em;
+  left: 50%;
+  width: 1px;
+  background: var(--bc-linie-2);
+}
+.obi-trend em {
+  position: absolute;
+  top: -0.3em;
+  bottom: -0.3em;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--bc-creme);
+}
+.obi-skala {
+  display: flex;
+  justify-content: space-between;
+  flex: none;
+  margin: 0.2em 0 0.35em;
+  font-size: 0.82em;
+  color: var(--bc-leise);
+}
+.ov-box > b.obi-minus {
+  color: var(--stufe-rot);
+}
+.ov-box > b.obi-plus {
+  color: var(--stufe-gruen);
+}
+.ov-tafel p.obi-fuss {
+  flex: none;
+  margin-top: auto;
+  padding-top: 0.6em;
+  color: var(--bc-leise);
+  font-size: 0.92em;
+  line-height: 1.3;
+}
+
+@media (max-width: 1100px) {
+  .ov.obi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

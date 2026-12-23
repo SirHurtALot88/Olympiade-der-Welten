@@ -123,7 +123,7 @@ export type ManagerOfficeClientProps = {
   selectedTeamCaptainPlayerId: string | null;
   assignTeamCaptainBusy: boolean;
   captainEffectsTooltip: string;
-  onAssignTeamCaptain: (playerId: string) => void;
+  onAssignTeamCaptain: (playerId: string, rolle?: "kapitaen" | "vize") => void;
   selectedTeamPowers: unknown[];
   hqContractExpiringCount: number;
   hqTransferSellMarkers: HqSellMarker[];
