@@ -1,19 +1,15 @@
 "use client";
 
 /**
- * OFFICE im Broadcast-Stil (21.11., Chris: „ja überall deine empfehlungen nehmen, bau das so").
- * Vorlage: public/mockups/office-vorstand-21-11.html, Erklaerung docs/design/office-vorstand-21-11.md, Bau: docs/design/office-vorstand-bau-21-11.md.
- * Neu gebaut, nicht in die alte Seite eingehaengt: Die Seite ist der Vorstand (Vertrauen, Ziele, Budgets). Gespraech, Praemien, Bilanz und
- * Kabine (Kapitaen und Front Office) sind KEINE Reiter mehr (18.12., Chris: hoechstens zwei Ebenen), sondern Kacheln mit Kurzwert unter
- * dem Kopf; ein Klick oeffnet den Inhalt in einer Schublade ueber der Seite (Esc oder Klick daneben schliesst). Das Budget-Gespraech bleibt
- * eine eigene Seite. Alle Zahlen kommen aus `buildOfficeModell`.
- * Mehrspieler: das Team kommt aus dem aktiven Manager, jeder Schreibweg laeuft serverseitig durch `authorizeServerRoomWrite`.
+ * OFFICE (Mockup public/mockups/office-neu-22-12/office.html, Chris 22.12.: „Office ist freigegeben. Bau das.“).
+ * Die sechs Kacheln sind die Reiter (Vorstand, Gespräch, Budget, Prämien, Bilanz, Kabine), jede zeigt schon ihren wichtigsten Wert;
+ * die gewählte Ansicht steht darunter, ohne Schublade. Neu gestaltet ist die Ansicht Vorstand; die anderen fünf zeigen ihren bisherigen
+ * Inhalt im neuen Rahmen. Alle Zahlen kommen aus `buildOfficeModell`.
+ * Mehrspieler: das Team kommt aus dem aktiven Manager, jeder Schreibweg läuft serverseitig durch `authorizeServerRoomWrite`.
  */
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { BcHero, BcIcon } from "@/components/foundation/broadcast";
-import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState, VorstandBitteArt } from "@/lib/data/olyDataTypes";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
 import { lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
@@ -21,9 +17,10 @@ import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
 import { C, prozent, zahl } from "./office-format";
-import BudgetGespraech from "./BudgetGespraech";
+import OfficeBudgetTab from "./OfficeBudgetTab";
 import { OfficeGespraechTab } from "./OfficeGespraechTab";
 import { gespraecheLimit } from "@/lib/finance/vorstand-gespraech";
+import { selectTeamCaptain } from "@/lib/morale/player-demands-service";
 import { VorstandGespraech } from "./VorstandGespraech";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { OfficePraemienTab } from "./OfficePraemienTab";
@@ -37,13 +34,6 @@ import "./office-modern.css";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type OfficeReiter = "vorstand" | "gespraech" | "praemien" | "transfer" | "kabine" | "budget";
-
-const SCHUBLADE_TITEL: Partial<Record<OfficeReiter, string>> = {
-  gespraech: "Gespräch mit dem Vorstand",
-  praemien: "Prämien aus dem Gehaltstopf",
-  transfer: "Transfer-Bilanz",
-  kabine: "Kabine · Kapitän und Front Office",
-};
 
 export type OfficeModernProps = {
   gameState: GameState;
@@ -63,17 +53,6 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
   const [reiter, setReiter] = useSeitenStand<OfficeReiter>("office:reiter", () => nimmOfficeReiterAnfrage() ?? startReiter);
   useEffect(() => hoereAufOfficeReiterAnfrage(setReiter), []);
   const [startBitte, setStartBitte] = useState<VorstandBitteArt | null>(null);
-  const schubladeOffen = reiter === "gespraech" || reiter === "praemien" || reiter === "transfer" || reiter === "kabine";
-  useEffect(() => {
-    if (!schubladeOffen) return undefined;
-    const beiTaste = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setStartBitte(null);
-      setReiter("vorstand");
-    };
-    window.addEventListener("keydown", beiTaste);
-    return () => window.removeEventListener("keydown", beiTaste);
-  }, [schubladeOffen]);
   const m = useMemo(() => (teamId ? buildOfficeModell(gameState, teamId) : null), [gameState, teamId]);
 
   if (!teamId || !m) {
@@ -83,11 +62,9 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
       </div>
     );
   }
-  const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
   const s = m.stand;
   const aufKurs = m.ziele.filter((z) => z.anzeigeStatus === "completed" || z.anzeigeStatus === "open").length;
   const fordert = vorstandFordertAlleAufEineKarte(gameState, teamId);
-  const spieltagText = m.spieltag <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${m.spieltag} von ${m.spieltageGesamt}`;
   const fragen = (b: VorstandBitteArt) => {
     setStartBitte(b);
     setReiter("gespraech");
@@ -97,149 +74,129 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
     setReiter(r);
   };
   const schreiben = kannVerwalten && Boolean(onVorstandAktion);
-  // Budget-Gespraech (23.11.): eigene Seite im Mockup-Stil, kein Reiter im alten Kopf.
-  if (reiter === "budget") {
-    return <BudgetGespraech gameState={gameState} teamId={teamId} onAktion={onVorstandAktion} kannSchreiben={schreiben} onZurueck={() => wechsle("vorstand")} />;
-  }
   const transferBilanz = neuesteTransferBilanz(gameState, teamId);
   const budgetOffen = toepfeAbSaison1(gameState) && lesBudgetVereinbarung(gameState, teamId) == null;
+  const halbzeit = Math.floor((gameState.season.matchdayIds?.length ?? 20) / 2);
+  const moralWerte = m.praemien.spieler.map((sp) => sp.moral).filter((v): v is number => v != null);
+  const moralSchnitt = moralWerte.length > 0 ? Math.round(moralWerte.reduce((a, b) => a + b, 0) / moralWerte.length) : null;
+  const kapitaenId = selectTeamCaptain(gameState, teamId)?.playerId ?? null;
+  const kapitaen = m.praemien.spieler.find((sp) => sp.playerId === kapitaenId)?.name ?? null;
 
-  const bilanzNote = transferBilanz
-    ? `${transferBilanz.anlass === "ende" ? "Schluss" : "Halbzeit"} · ${transferBilanz.zeilen.length} Neuzugänge`
-    : `nach Spieltag ${Math.floor((gameState.season.matchdayIds?.length ?? 20) / 2)}`;
-  const kacheln: Array<{ id: OfficeReiter; eyebrow: string; titel: string; symbol: ReactNode; wert: ReactNode; note: string; aktiv: boolean }> = [
+  const kacheln: Array<{ id: OfficeReiter; titel: string; wert: ReactNode; farbe?: string; satz: ReactNode }> = [
     {
       id: "vorstand",
-      eyebrow: `Freigabe ${prozent(s.wirksamerAnteil)}`,
       titel: "Vorstand",
-      symbol: <BcIcon name="krone" />,
       wert: m.vertrauen == null ? "—" : zahl(m.vertrauen, 1),
-      note: `Vertrauen · ${aufKurs}/${m.ziele.length} auf Kurs`,
-      aktiv: !schubladeOffen,
+      satz: (
+        <>
+          Vertrauen · Freigabe <b>{prozent(s.wirksamerAnteil)}</b> · <b>{aufKurs} von {m.ziele.length}</b> Zielen auf Kurs
+        </>
+      ),
     },
     {
       id: "gespraech",
-      eyebrow: "Mit dem Vorstand",
       titel: "Gespräch",
-      symbol: <BcIcon name="liste" />,
-      wert: s.gedeckelt ? `${m.gespraech.frei}` : "—",
-      note: s.gedeckelt ? `von ${gespraecheLimit(gameState, teamId)} frei` : "ab Saison 2",
-      aktiv: reiter === "gespraech",
+      wert: s.gedeckelt ? (
+        <>
+          {m.gespraech.frei}
+          <small>von {gespraecheLimit(gameState, teamId)}</small>
+        </>
+      ) : (
+        "—"
+      ),
+      satz: !s.gedeckelt ? "Gespräche ab Saison 2" : m.gespraech.frei > 0 ? "Ein Gespräch mit dem Vorstand ist noch frei" : "Keine Gespräche mehr in dieser Saison",
     },
     ...(toepfeAbSaison1(gameState)
       ? [
           {
             id: "budget" as const,
-            eyebrow: "Pflichttermin",
             titel: "Budget",
-            symbol: <BcIcon name="bank" />,
             wert: budgetOffen ? "offen" : "ok",
-            note: budgetOffen ? "Vereinbarung fehlt" : "unterschrieben",
-            aktiv: false,
+            farbe: budgetOffen ? "is-acht" : "is-gut",
+            satz: budgetOffen ? "Pflichttermin · die Vereinbarung fehlt" : "Pflichttermin · unterschrieben",
           },
         ]
       : []),
     {
       id: "praemien",
-      eyebrow: "Aus dem Gehaltstopf",
       titel: "Prämien",
-      symbol: <BcIcon name="karte" />,
-      wert: zahl(m.praemien.vorschau.fest, 1),
-      note: "C fest geplant",
-      aktiv: reiter === "praemien",
+      wert: C(m.praemien.vorschau.fest, 1),
+      satz: (
+        <>
+          fest geplant · <b>{C(s.gehalt.frei, 1)}</b> im Gehaltstopf frei
+        </>
+      ),
     },
     {
       id: "transfer",
-      eyebrow: "Transfer-Bilanz",
       titel: "Bilanz",
-      symbol: <BcIcon name="check" />,
-      wert: transferBilanz ? <span className="off-tb-wert">{TRANSFER_BILANZ_STUFEN_WORT[transferBilanz.gesamt.stufe]}</span> : "—",
-      note: bilanzNote,
-      aktiv: reiter === "transfer",
+      wert: transferBilanz ? <span className="off-tb-wert">{TRANSFER_BILANZ_STUFEN_WORT[transferBilanz.gesamt.stufe]}</span> : m.neuzugaenge,
+      satz: transferBilanz
+        ? `${transferBilanz.anlass === "ende" ? "Schlussurteil" : "Halbzeit"} · ${transferBilanz.zeilen.length} Neuzugänge`
+        : `Neuzugänge · Urteil des Vorstands nach Spieltag ${halbzeit}`,
     },
     {
       id: "kabine",
-      eyebrow: "Kapitän · Front Office",
       titel: "Kabine",
-      symbol: <BcIcon name="team" />,
-      wert: "→",
-      note: "öffnen",
-      aktiv: reiter === "kabine",
+      wert: moralSchnitt ?? "—",
+      satz: (
+        <>
+          Moral{kapitaen ? <> · Kapitän <b>{kapitaen}</b></> : null}
+        </>
+      ),
     },
   ];
 
   return (
     <div className="bc off" data-testid="office-modern" id="foundation-hq">
-      <BcHero
-        wappen={wappen}
-        wappenAlt={m.teamName}
-        dachzeile={<>Manager-Zentrale · {m.teamName}</>}
-        titel="Office"
-        untertitel={
-          <>
-            Saison {m.saisonNummer} · {spieltagText} · Kasse <b className="bc-t">{C(m.kasse, 1)}</b>
-          </>
-        }
-      />
-      <div className="off-kacheln" role="group" aria-label="Bereiche des Office" data-testid="office-kacheln">
+      <div className="off-kacheln" role="tablist" aria-label="Bereiche des Office" data-testid="office-kacheln">
         {kacheln.map((k) => (
           <button
             key={k.id}
             type="button"
-            className={`off-kachel${k.aktiv ? " is-an" : ""}`}
-            aria-haspopup={k.id === "vorstand" || k.id === "budget" ? undefined : "dialog"}
-            aria-pressed={k.aktiv}
+            role="tab"
+            className={`off-kachel${k.id === reiter ? " is-an" : ""}`}
+            aria-selected={k.id === reiter}
             onClick={() => wechsle(k.id)}
             data-testid={`office-kachel-${k.id}`}
           >
-            <span className="off-kachel__ic">{k.symbol}</span>
-            <span className="off-kachel__txt">
-              <span className="off-kachel__ey">{k.eyebrow}</span>
-              <span className="off-kachel__ti">{k.titel}</span>
-            </span>
-            <span className="off-kachel__wert">
-              <strong className="bc-t">{k.wert}</strong>
-              <span>{k.note}</span>
-            </span>
+            <span className="off-kachel__ti">{k.titel}</span>
+            <strong className={`off-kachel__wert bc-t${k.farbe ? ` ${k.farbe}` : ""}`}>{k.wert}</strong>
+            <span className="off-kachel__satz">{k.satz}</span>
           </button>
         ))}
       </div>
-      <div className="off-koerper">
-      <div className="off-seite">
-        <OfficeVorstandTab
-          m={m}
-          onFrage={fragen}
-          onSprechen={() => wechsle("gespraech")}
-          fordert={fordert}
-          kannSchreiben={schreiben}
-          onFordertAnnehmen={onVorstandAktion ? () => void onVorstandAktion({ aktion: "vorstand_fordert_annehmen" }) : undefined}
-        />
-      </div>
-      {schubladeOffen ? (
-        <>
-          <div className="off-schleier" onClick={() => wechsle("vorstand")} aria-hidden="true" />
-          <aside className="off-schublade" role="dialog" aria-modal="true" aria-label={SCHUBLADE_TITEL[reiter] ?? "Office"} data-testid={`office-schublade-${reiter}`}>
-            <header className="off-schublade__kopf">
-              <h3>{SCHUBLADE_TITEL[reiter]}</h3>
-              <button type="button" className="off-btn" onClick={() => wechsle("vorstand")} aria-label="Schließen" data-testid="office-schublade-zu">
-                <BcIcon name="x" /> Schließen
-              </button>
-            </header>
-            <div className={`off-schublade__inhalt${reiter === "gespraech" && vorstandGespraechNeuFuer(gameState) ? " off-schublade__inhalt--gespraech" : ""}`}>
-              {reiter === "gespraech" ? (
-                vorstandGespraechNeuFuer(gameState) ? (
-                  <VorstandGespraech m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
-                ) : (
-                  <OfficeGespraechTab m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
-                )
-              ) : null}
-              {reiter === "praemien" ? <OfficePraemienTab m={m} onAktion={onVorstandAktion} kannSchreiben={schreiben} /> : null}
-              {reiter === "transfer" ? <OfficeTransferBilanzTab gameState={gameState} teamId={teamId} onSpielerAktion={onTransferSpielerAktion} /> : null}
-              {reiter === "kabine" ? <div className="off-kabine">{kabine}</div> : null}
-            </div>
-          </aside>
-        </>
-      ) : null}
+      <div className="off-koerper" role="tabpanel">
+        {reiter === "vorstand" ? (
+          <OfficeVorstandTab
+            m={m}
+            onFrage={fragen}
+            onSprechen={() => wechsle("gespraech")}
+            fordert={fordert}
+            kannSchreiben={schreiben}
+            onFordertAnnehmen={onVorstandAktion ? () => void onVorstandAktion({ aktion: "vorstand_fordert_annehmen" }) : undefined}
+          />
+        ) : reiter === "budget" ? (
+          <div className="off-ansicht off-ansicht--budget" data-testid="office-ansicht-budget">
+            <OfficeBudgetTab gameState={gameState} teamId={teamId} spieltag={m.spieltag} spieltageGesamt={m.spieltageGesamt} onAktion={onVorstandAktion} kannSchreiben={schreiben} onZurueck={() => wechsle("vorstand")} onGespraech={() => wechsle("gespraech")} />
+          </div>
+        ) : (
+          <div
+            className={`off-ansicht${reiter === "gespraech" && vorstandGespraechNeuFuer(gameState) ? " off-ansicht--gespraech" : ""}`}
+            data-testid={`office-ansicht-${reiter}`}
+          >
+            {reiter === "gespraech" ? (
+              vorstandGespraechNeuFuer(gameState) ? (
+                <VorstandGespraech m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
+              ) : (
+                <OfficeGespraechTab m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
+              )
+            ) : null}
+            {reiter === "praemien" ? <OfficePraemienTab m={m} onAktion={onVorstandAktion} kannSchreiben={schreiben} /> : null}
+            {reiter === "transfer" ? <OfficeTransferBilanzTab gameState={gameState} teamId={teamId} onSpielerAktion={onTransferSpielerAktion} /> : null}
+            {reiter === "kabine" ? <div className="off-kabine">{kabine}</div> : null}
+          </div>
+        )}
       </div>
     </div>
   );

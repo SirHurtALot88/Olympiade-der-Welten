@@ -224,6 +224,11 @@ export type HudMotorStand = {
   staffelGross?: { runde: number; runden: number; punkteLeiter: number[]; bilanzSpalte: string[]; teams: number; eigeneSeite: number | null } | null;
   spieler: HudMotorSpieler[];
   duelle: HudMotorDuell[] | null;
+  /**
+   * Solo-Duelle ohne feste Bretter (Auftritt-Buehnen, Bahnen): die Paarung, nach der der Motor den Stand zaehlt (wmSoloPaarung),
+   * Platz 1 zuerst; `a` = Heim, `b` = Gast, `stand` = die gepaarten Werte, `punkte` 1 / ½ / 0 aus Sicht von `a`, `null` = nicht begonnen.
+   */
+  soloPaare?: Array<{ a: string; b: string; stand: [number, number]; punkte: number | null }> | null;
   fortschritt: number;
   /** Seitenstand im Mass der Buchung (Feldspiel-Punkte, Buehnenstand, Bahn-Teamstand), `null` ohne. */
   seiten: [number, number] | null;
@@ -513,6 +518,36 @@ export const HUD_ERWARTUNG_MINDEST_PP = 0.3;
 
 export function erwartungMitMindestwert(e: HudErwartung): HudErwartung {
   return e.pp >= HUD_ERWARTUNG_MINDEST_PP ? e : { ...e, pp: HUD_ERWARTUNG_MINDEST_PP };
+}
+
+/**
+ * ERWARTUNG EINES EINSATZES AN EINEM GEBUCHTEN SPIELTAG: die EINE Funktion für Arena-HUD, Spielende und die Buchung
+ * (`erwartetePp` an der Einsatzzeile). Lage der Eignung unter allen Eingesetzten der Disziplin an dem Tag, gelesen in den gebuchten
+ * PP dieses Tages (`tagesPpQuantile`), mindestens `HUD_ERWARTUNG_MINDEST_PP`. Unbekannte Eignung zählt als Mitte.
+ */
+export function erwartungImSpieltag(input: {
+  disciplineId: string;
+  eignung: number | null;
+  gruppe: readonly number[];
+  tagQuantile: ReadonlyArray<readonly [number, number]>;
+}): number {
+  const lage = input.eignung == null ? 0.5 : eignungsLage(input.eignung, input.gruppe);
+  const { pp } = erwartungAusEignung({ lage, rho: rangtreueFuer(input.disciplineId), quantile: input.tagQuantile, ppAusWert: (w) => w });
+  return erwartungMitMindestwert({ pp, wert: 0 }).pp;
+}
+
+/**
+ * Wer an dem Spieltag in der Disziplin eingesetzt war und welche Motor-PP dort gebucht werden, aus den Team-Zeilen der Vorschau.
+ * HUD-Kontext und Buchung lesen dieselbe Funktion (`erwartungImSpieltag`).
+ */
+export function tagesErwartungsGrundlage(
+  teamResults: ReadonlyArray<{ entries?: ReadonlyArray<{ playerId?: string | null; pointsAwarded?: number | null; arenaBoxscoreImpactApplied?: boolean }> | null }> | null | undefined,
+): { eingesetzteIds: string[]; tagesPp: number[] } {
+  const zeilen = teamResults ?? [];
+  return {
+    eingesetzteIds: [...new Set(zeilen.flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
+    tagesPp: zeilen.flatMap((z) => (z.entries ?? []).flatMap((e) => (e.arenaBoxscoreImpactApplied && typeof e.pointsAwarded === "number" ? [e.pointsAwarded] : []))),
+  };
 }
 
 /**

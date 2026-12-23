@@ -172,7 +172,7 @@ export type DisziplinKachel = {
   gross: boolean;
 };
 
-export type LetzteMeldung = { id: string; disziplin: string; text: string; ergebnis: string | null; punkte: number; ton: "plus" | "minus" | "acht" | "null" };
+export type LetzteMeldung = { id: string; disciplineId: string; disziplin: string; text: string; ergebnis: string | null; punkte: number; ton: "plus" | "minus" | "acht" | "null" };
 
 export type Saisonbilanz = {
   rang: number | null;
@@ -293,6 +293,68 @@ function playoffWort(gameState: GameState, teamId: string): string {
   const gewonnen = duell.siegerTeamId === teamId;
   if (duell.liga1TeamId === teamId) return gewonnen ? "Playoff: Klassenerhalt" : "Playoff: Abstieg";
   return gewonnen ? "Playoff: Aufstieg" : "Playoff verloren";
+}
+
+/**
+ * Das eigene Ergebnis eines gewerteten Spieltags, je Disziplin eine Meldung (Meldungsband, Form-Kacheln der Startseite).
+ * `null`, wenn das Team an diesem Tag keine Paarung hat.
+ */
+export function spieltagErgebnisse(
+  gameState: GameState,
+  teamId: string,
+  matchdayId: string,
+  uebersicht: SpieltagsUebersicht | null,
+  teamNameFuer: (teamId: string) => string,
+): { meldungen: LetzteMeldung[]; punkte: number; moeglich: number; heim: boolean; gegnerId: string; vierergruppe: boolean } | null {
+  const paarung = eigenePaarung(uebersicht, teamId);
+  if (!paarung) return null;
+  const heim = paarung.homeTeamId === teamId;
+  const gegnerId = heim ? paarung.awayTeamId : paarung.homeTeamId;
+  const gegnerName = teamNameFuer(gegnerId);
+  const meldungen: LetzteMeldung[] = [];
+  let summe = 0;
+  let moeglich = 0;
+  let vierergruppe = false;
+  for (const d of paarung.disziplinen) {
+    if (!d.gespielt) continue;
+    const podId = heim ? d.miniDmPodIdHeim : d.miniDmPodIdGast;
+    if (podId) {
+      vierergruppe = true;
+      const pod = (uebersicht?.miniDmPods ?? []).find((p) => p.podId === podId);
+      const m = pod?.mitglieder.find((x) => x.teamId === teamId);
+      if (m && m.teamPoints != null) {
+        // Staffel „gross“ (18.12.): 16 Teams, Leiter 4,5 … 0,5; Ton aus dem Viertel (wie die Buchung), „möglich“ 4,5.
+        const podTeams = istStaffelGrossGroesse(pod?.mitglieder.length ?? 0) ? pod!.mitglieder.length : 4;
+        const viertel = m.platz ? bilanzNachVierteln(m.platz, podTeams) : null;
+        summe += m.teamPoints;
+        moeglich += leiterPunkte(1, podTeams) ?? moeglichePunkteJeEinsatz(gameState, matchdayId, d.disciplineId);
+        meldungen.push({
+          id: `${d.disciplineId}-pod`,
+          disciplineId: d.disciplineId,
+          disziplin: d.disciplineName,
+          text: m.platz ? (podTeams === 4 ? `Platz ${m.platz} in der Vierergruppe` : `Platz ${m.platz} von ${podTeams}`) : podTeams === 4 ? "Vierergruppe" : `Rennen mit ${podTeams} Teams`,
+          ergebnis: null,
+          punkte: m.teamPoints,
+          ton: viertel ? (viertel === "3P" || viertel === "2P" ? "plus" : viertel === "U" ? "acht" : "null") : m.teamPoints >= 2 ? "plus" : m.teamPoints >= 1 ? "acht" : "null",
+        });
+      }
+      continue;
+    }
+    const s = eigeneSeite(d, heim);
+    if (s.punkte == null) continue;
+    summe += s.punkte;
+    moeglich += moeglichePunkteJeEinsatz(gameState, matchdayId, d.disciplineId);
+    meldungen.push({
+      id: d.disciplineId,
+      disciplineId: d.disciplineId,
+      disziplin: d.disciplineName,
+      text: `${s.punkte >= 2 ? "Sieg" : s.punkte >= 1 ? "Remis" : "Niederlage"}${gegnerName ? ` gegen ${gegnerName}` : ""}`,
+      ergebnis: s.eigen != null && s.fremd != null ? `${s.eigen} : ${s.fremd}` : null,
+      punkte: s.punkte,
+      ton: s.punkte >= 2 ? "plus" : s.punkte >= 1 ? "acht" : "null",
+    });
+  }
+  return { meldungen, punkte: summe, moeglich, heim, gegnerId, vierergruppe };
 }
 
 /* ------------------------------------------------------------------ Hauptfunktion */
@@ -478,52 +540,8 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
   let letzterSpieltag: StartseiteDaten["letzterSpieltag"] = null;
   if (hatWertung) {
     const letzteId = gameState.season.matchdayIds[gespielteSpieltage - 1];
-    const uebersicht = letzteId ? uebersichtFuer(letzteId) : null;
-    const paarung = eigenePaarung(uebersicht, teamId);
-    if (letzteId && paarung) {
-      const heim = paarung.homeTeamId === teamId;
-      const gegnerName = zeileDe(heim ? paarung.awayTeamId : paarung.homeTeamId)?.teamName ?? "";
-      const meldungen: LetzteMeldung[] = [];
-      let summe = 0;
-      let moeglich = 0;
-      for (const d of paarung.disziplinen) {
-        if (!d.gespielt) continue;
-        const podId = heim ? d.miniDmPodIdHeim : d.miniDmPodIdGast;
-        if (podId) {
-          const pod = (uebersicht?.miniDmPods ?? []).find((p) => p.podId === podId);
-          const m = pod?.mitglieder.find((x) => x.teamId === teamId);
-          if (m && m.teamPoints != null) {
-            // Staffel „gross“ (18.12.): 16 Teams, Leiter 4,5 … 0,5; Ton aus dem Viertel (wie die Buchung), „möglich“ 4,5.
-            const podTeams = istStaffelGrossGroesse(pod?.mitglieder.length ?? 0) ? pod!.mitglieder.length : 4;
-            const viertel = m.platz ? bilanzNachVierteln(m.platz, podTeams) : null;
-            summe += m.teamPoints;
-            moeglich += leiterPunkte(1, podTeams) ?? moeglichePunkteJeEinsatz(gameState, letzteId, d.disciplineId);
-            meldungen.push({
-              id: `${d.disciplineId}-pod`,
-              disziplin: d.disciplineName,
-              text: m.platz ? (podTeams === 4 ? `Platz ${m.platz} in der Vierergruppe` : `Platz ${m.platz} von ${podTeams}`) : podTeams === 4 ? "Vierergruppe" : `Rennen mit ${podTeams} Teams`,
-              ergebnis: null,
-              punkte: m.teamPoints,
-              ton: viertel ? (viertel === "3P" || viertel === "2P" ? "plus" : viertel === "U" ? "acht" : "null") : m.teamPoints >= 2 ? "plus" : m.teamPoints >= 1 ? "acht" : "null",
-            });
-          }
-          continue;
-        }
-        const s = eigeneSeite(d, heim);
-        if (s.punkte == null) continue;
-        summe += s.punkte;
-        moeglich += moeglichePunkteJeEinsatz(gameState, letzteId, d.disciplineId);
-        meldungen.push({
-          id: d.disciplineId,
-          disziplin: d.disciplineName,
-          text: `${s.punkte >= 2 ? "Sieg" : s.punkte >= 1 ? "Remis" : "Niederlage"}${gegnerName ? ` gegen ${gegnerName}` : ""}`,
-          ergebnis: s.eigen != null && s.fremd != null ? `${s.eigen} : ${s.fremd}` : null,
-          punkte: s.punkte,
-          ton: s.punkte >= 2 ? "plus" : s.punkte >= 1 ? "acht" : "null",
-        });
-      }
-      if (meldungen.length > 0) letzterSpieltag = { nummer: nummerAusId(gameState, letzteId), punkte: summe, moeglich, meldungen };
-    }
+    const tag = letzteId ? spieltagErgebnisse(gameState, teamId, letzteId, uebersichtFuer(letzteId), (id) => zeileDe(id)?.teamName ?? "") : null;
+    if (letzteId && tag && tag.meldungen.length > 0) letzterSpieltag = { nummer: nummerAusId(gameState, letzteId), punkte: tag.punkte, moeglich: tag.moeglich, meldungen: tag.meldungen };
   }
 
   /* ---- Saisonbilanz (nach Spieltag 20) */

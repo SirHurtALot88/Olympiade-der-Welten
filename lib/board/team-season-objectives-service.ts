@@ -1,5 +1,6 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
+import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
 import { investitionAnteilWirksam } from "@/lib/finance/vorstand-budgetfreigabe";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { ereignisVertrauenPunkte } from "@/lib/ereignisse/buch";
@@ -327,6 +328,39 @@ function getSalaryRatio(row: TeamManagementSnapshotRow): number | null {
   return salaryTotal / Math.max(1, cash + salaryTotal);
 }
 
+/** Ligavergleich der Gehaltsquote. Eine Rechnung für die Buchung und für den Rang, den der Server dem Browser mitgibt. */
+function gehaltsquoteStand(input: { gameState?: GameState | null; teamId: string; rowsByTeamId: Map<string, TeamManagementSnapshotRow> }) {
+  return buildLeagueMetricStanding({
+    teamId: input.teamId,
+    values: [...resolveLeagueScopedRows(input).values()].map((row) => ({ teamId: row.teamId, value: getSalaryRatio(row) })),
+    direction: "lower_is_better",
+  });
+}
+
+/** Ligavergleich der Kasse (Cashpuffer-Ziel). */
+function cashPufferStand(input: { gameState?: GameState | null; teamId: string; rowsByTeamId: Map<string, TeamManagementSnapshotRow> }) {
+  return buildLeagueMetricStanding({
+    teamId: input.teamId,
+    values: [...resolveLeagueScopedRows(input).values()].map((row) => ({ teamId: row.teamId, value: row.cash ?? null })),
+    direction: "higher_is_better",
+  });
+}
+
+/**
+ * NEBEL-KASSE: Der Browser bekommt fremde Kassen nur als Stufe und kann die Ligaränge, die an ihnen hängen, nicht richtig rechnen
+ * (am 22.12. „Rang 11, gefährdet“ statt 9 und auf Kurs). Der Server rechnet sie hier auf den exakten Kassen und gibt nur den Rang
+ * des eigenen Teams mit (`gameState.nebelKasse.raenge`), nie einen fremden Wert.
+ */
+export function exakteKassenZielRaenge(gameState: GameState, teamIds: string[]): Record<string, { gehaltsquote: number | null; cashPuffer: number | null }> {
+  const rowsByTeamId = new Map(buildTeamSeasonOverviewRows({ gameState }).map((row) => [row.teamId, row] as const));
+  return Object.fromEntries(
+    teamIds.map((teamId) => [
+      teamId,
+      { gehaltsquote: gehaltsquoteStand({ gameState, teamId, rowsByTeamId }).rank, cashPuffer: cashPufferStand({ gameState, teamId, rowsByTeamId }).rank },
+    ]),
+  );
+}
+
 function buildSalaryPressureObjective(input: {
   row: TeamManagementSnapshotRow;
   rowsByTeamId: Map<string, TeamManagementSnapshotRow>;
@@ -340,11 +374,9 @@ function buildSalaryPressureObjective(input: {
   // Anspruch des Vorstands auf Finanzdisziplin. Dieselbe Skala, die auch Cashpuffer und
   // Transferdeckel benutzen — ein sparsamer Vorstand ist auf allen drei Feldern sparsam.
   const demand = input.profile?.bias.cashPriority ?? input.identity?.finances ?? 5;
-  const standing = buildLeagueMetricStanding({
-    teamId: input.row.teamId,
-    values: [...resolveLeagueScopedRows({ gameState: input.gameState, teamId: input.row.teamId, rowsByTeamId: input.rowsByTeamId }).values()].map((row) => ({ teamId: row.teamId, value: getSalaryRatio(row) })),
-    direction: "lower_is_better",
-  });
+  const roh = gehaltsquoteStand({ gameState: input.gameState, teamId: input.row.teamId, rowsByTeamId: input.rowsByTeamId });
+  // Im Browser gilt der Rang des Servers (exakte Kassen).
+  const standing = { ...roh, rank: input.gameState?.nebelKasse?.raenge?.[input.row.teamId]?.gehaltsquote ?? roh.rank };
   const target = resolveLeagueRankTarget({ teamCount: standing.teamCount, demand });
   const rawStatus = statusForLeagueRank({ rank: standing.rank, targetRank: target.targetRank, teamCount: standing.teamCount });
   const salaryTotal = input.row.salaryTotal ?? 0;
@@ -393,7 +425,7 @@ function buildSalaryPressureObjective(input: {
     // Malus nur, wenn das Ziel wirklich verfehlt ist — vor der Abrechnung nur bei gedecktem Konto
     // ausgeschlossen, denn ein Minus bleibt ein Minus.
     penaltyCash: status === "failed" ? 4 : undefined,
-    boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.4 : status === "at_risk" ? -0.15 : 0,
+    boardConfidenceDelta: status === "completed" ? ZIEL_VERTRAUEN["finance-salary-ratio"].erfuellt : status === "failed" ? ZIEL_VERTRAUEN["finance-salary-ratio"].verfehlt : status === "at_risk" ? ZIEL_VERTRAUEN["finance-salary-ratio"].knapp : 0,
     provisional,
     source: "roster_salary_active_cash",
   };
@@ -685,7 +717,7 @@ export function getExpectationRankObjective(input: {
   // Graduated confidence swing: beating expectation by many ranks earns a bigger boost than
   // a strong team barely clearing a low bar. rankDelta > 0 means "finished better than expected".
   const rankDelta = currentRank == null ? 0 : expectation.expectedRank - currentRank;
-  const boardConfidenceDelta = clamp(roundValue(0.1 + rankDelta * 0.12, 2), -3, 4);
+  const boardConfidenceDelta = currentRank == null ? 0.1 : erwartungsVertrauen(expectation.expectedRank, currentRank);
   const rewardCash = currentRank != null && rankDelta > 0 ? clamp(Math.round(2 + rankDelta * 0.8), 0, 12) : undefined;
   const penaltyCash = currentRank != null && rankDelta < 0 ? clamp(Math.round(2 + Math.abs(rankDelta) * 0.6), 0, 10) : undefined;
 
@@ -1508,7 +1540,7 @@ function getFormColorObjective(input: {
     targetValue: target.targetRank,
     currentValue: gespielteKarten === 0 ? null : standing.rank,
     status,
-    boardConfidenceDelta: status === "completed" ? 0.2 : status === "failed" ? -0.2 : 0,
+    boardConfidenceDelta: status === "completed" ? ZIEL_VERTRAUEN["roster-form-color-cover"].erfuellt : status === "failed" ? ZIEL_VERTRAUEN["roster-form-color-cover"].verfehlt : 0,
     source: "season_formcards",
   };
 }
@@ -1756,7 +1788,10 @@ function getPlayerTop20Objective(input: {
     status,
     rewardCash: status === "completed" ? (wantsRepeatPeak ? 5 : 3) : undefined,
     penaltyCash: status === "failed" ? (wantsRepeatPeak ? 2 : 1) : undefined,
-    boardConfidenceDelta: status === "completed" ? (wantsRepeatPeak ? 0.55 : 0.35) : status === "failed" ? -0.5 : status === "at_risk" ? -0.15 : 0,
+    boardConfidenceDelta: (() => {
+      const folge = ZIEL_VERTRAUEN[wantsRepeatPeak ? "player-top20-repeat" : "player-top20-breakthrough"];
+      return status === "completed" ? folge.erfuellt : status === "failed" ? folge.verfehlt : status === "at_risk" ? folge.knapp : 0;
+    })(),
     rankTarget: true,
     source: summary.bestRank == null ? "player_performance_pending" : "player_discipline_performance_rank",
   };
@@ -1781,11 +1816,8 @@ function getRebuildCashObjective(input: {
   // −1,2 Cash gegen Vorgaben von 159,3 / 136,5 / 195 — allesamt unerreichbar, weil Cash mitten in
   // der Saison am Boden liegt und die Einnahmen erst am Ende kommen. Der Puffer wird deshalb gegen
   // die LIGA gemessen: wer im Vergleich zu den anderen 31 Teams liquide dasteht, hat den Puffer.
-  const standing = buildLeagueMetricStanding({
-    teamId: input.row.teamId,
-    values: [...resolveLeagueScopedRows({ gameState: input.gameState, teamId: input.row.teamId, rowsByTeamId: input.rowsByTeamId }).values()].map((row) => ({ teamId: row.teamId, value: row.cash ?? null })),
-    direction: "higher_is_better",
-  });
+  const roh = cashPufferStand({ gameState: input.gameState, teamId: input.row.teamId, rowsByTeamId: input.rowsByTeamId });
+  const standing = { ...roh, rank: input.gameState?.nebelKasse?.raenge?.[input.row.teamId]?.cashPuffer ?? roh.rank };
   const target = resolveLeagueRankTarget({ teamCount: standing.teamCount, demand: cashPriority });
   const rawStatus = statusForLeagueRank({ rank: standing.rank, targetRank: target.targetRank, teamCount: standing.teamCount });
   // Wie beim Gehaltsziel: ein Konto im Minus ist keine Hochrechnung, sondern ein Befund.
@@ -2687,6 +2719,11 @@ const ERST_BEI_ABRECHNUNG = new Set<string>([
   "vorstand-budget-investition",
 ]);
 
+/** Welche Ziele schon während der Saison im Vertrauen stecken (dieselbe Liste wie oben, fuer die Anzeige). */
+export function zaehltInsLaufendeVertrauen(objectiveId: string): boolean {
+  return !ERST_BEI_ABRECHNUNG.has(objectiveId);
+}
+
 export function calculateBoardConfidence(input: {
   teamId: string;
   identity: TeamIdentity | null;
@@ -2739,7 +2776,7 @@ export function calculateBoardConfidence(input: {
   }
   // Zusagen aus den Vorstandsgespraechen wirken erst mit der Abrechnung (`ERST_BEI_ABRECHNUNG`), nicht sofort.
   const delta = input.objectives.reduce(
-    (sum, objective) => sum + (!input.abgerechnet && ERST_BEI_ABRECHNUNG.has(objective.objectiveId) ? 0 : objective.boardConfidenceDelta ?? 0),
+    (sum, objective) => sum + (!input.abgerechnet && !zaehltInsLaufendeVertrauen(objective.objectiveId) ? 0 : objective.boardConfidenceDelta ?? 0),
     0,
   ) + (input.ereignisPunkte ?? 0);
   // Optionale Zusatzziele (herabgestufte Rang-Ziele) erzeugen keinen Druck: Der Vorstand hat sie

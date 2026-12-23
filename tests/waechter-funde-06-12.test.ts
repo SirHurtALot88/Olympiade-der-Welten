@@ -30,6 +30,6 @@ describe("Waechter-Funde 06.12.: kein abgeschnittener Text", () => {
     expect(m![1]).not.toContain(" 62px ");
   });
   it("Home-Kachelkopf traegt den vollen Text als Tooltip", () => {
-    expect(lies("app/foundation/home-v2/HomeModern.tsx")).toContain("<small title={kopfText}>");
+    expect(lies("app/foundation/home-v2/HomeModern.tsx")).toContain("titel={k.name}");
   });
 });

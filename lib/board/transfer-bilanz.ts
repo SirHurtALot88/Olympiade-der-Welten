@@ -184,7 +184,7 @@ type Neuzugang = {
   quelle: "kauf" | "draft" | "liga";
 };
 
-function neuzugaengeVon(gameState: GameState, teamId: string): Neuzugang[] {
+export function neuzugaengeVon(gameState: GameState, teamId: string): Neuzugang[] {
   const seasonId = gameState.season.id;
   const aus = new Map<string, Neuzugang>();
   for (const r of gameState.rosters) {

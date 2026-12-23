@@ -5,7 +5,7 @@ import { assessPlayerBoardTrust } from "@/lib/ai/player-board-trust-service";
 describe("player board trust service", () => {
   it("penalizes expensive starters when actual ranks trail expected ranks", () => {
     const result = assessPlayerBoardTrust({
-      boardConfidence: 55,
+      boardConfidence: 5.5,
       appearances: 8,
       averageContribution: 24,
       averageFinalScore: 41,
@@ -32,7 +32,7 @@ describe("player board trust service", () => {
 
   it("keeps more patience for cheap depth players with acceptable rank gaps", () => {
     const result = assessPlayerBoardTrust({
-      boardConfidence: 55,
+      boardConfidence: 5.5,
       appearances: 5,
       averageContribution: 42,
       averageFinalScore: 52,
@@ -55,7 +55,7 @@ describe("player board trust service", () => {
 
   it("rewards players who outperform expected rank", () => {
     const result = assessPlayerBoardTrust({
-      boardConfidence: 50,
+      boardConfidence: 5,
       appearances: 7,
       averageContribution: 70,
       averageFinalScore: 76,
@@ -79,7 +79,7 @@ describe("player board trust service", () => {
 
   it("does not block renewal for productive league elite players", () => {
     const result = assessPlayerBoardTrust({
-      boardConfidence: 9,
+      boardConfidence: 1,
       appearances: 10,
       averageContribution: 3.1,
       averageFinalScore: 70.4,
@@ -102,5 +102,24 @@ describe("player board trust service", () => {
     expect(result.renewalPolicy).toBe("salary_cap");
     expect(result.reasons).not.toContain("performance_below_board_expectation");
     expect(result.reasons).toContain("elite_player_retention_floor");
+  });
+
+  it.each([
+    [3, 20, "critical"],
+    [6, 60, "neutral"],
+    [9, 90, "happy"],
+  ])("reads team confidence %s on the 1 to 10 scale", (boardConfidence, trustScore, mood) => {
+    const result = assessPlayerBoardTrust({
+      boardConfidence,
+      appearances: 0,
+      averageContribution: null,
+      averageFinalScore: null,
+      expectedPerformanceValue: 60,
+      contractLength: 2,
+      weakTeamFit: false,
+    });
+
+    expect(result.trustScore).toBe(trustScore);
+    expect(result.mood).toBe(mood);
   });
 });

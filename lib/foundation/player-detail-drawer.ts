@@ -13,7 +13,6 @@ import {
   type PlayerBoardTrustRenewalPolicy,
 } from "@/lib/ai/player-board-trust-service";
 import { buildPlayerSeasonAwards, type PlayerSeasonAward } from "@/lib/foundation/player-season-awards";
-import { baueAchievements, type AchievementsModell } from "@/lib/awards/awards-historie";
 import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import { buildPlayerSupport, type PlayerSupportSicht } from "@/lib/season/player-support";
 import { kartenSichtVon, type KartenSicht } from "@/lib/resolve/schiri-karten";
@@ -671,8 +670,6 @@ export type PlayerDetailDrawerData = {
   support?: PlayerSupportSicht | null;
   /** KARTEN (16.12., lib/resolve/schiri-karten.ts): Gelb, Zeitstrafe, Rot und Sperren der Schiedsrichter, Saison und Karriere; `null`, solange der Spieler nie eine Karte hatte. */
   karten?: KartenSicht | null;
-  /** Achievements (29.11., lib/awards/awards-historie.ts): Awards mit Stufen, Zaehler, Laufbahn. Optional: der Arena-Drawer traegt sie nicht. */
-  achievements?: AchievementsModell;
   ratingWarnings: string[];
 };
 
@@ -2907,7 +2904,6 @@ export function buildPlayerDrawerDataFromGameState(input: {
     ovrLigaVerlauf: buildOvrLigaVerlauf(input.gameState, player.id),
     support: buildPlayerSupport(input.gameState, player.id),
     karten: kartenSichtVon(input.gameState, player.id, input.gameState.matchdayState?.matchdayId ?? null),
-    achievements: baueAchievements(input.gameState, player.id),
     ratingWarnings: playerRating?.warnings ?? [],
   };
 }

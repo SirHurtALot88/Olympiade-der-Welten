@@ -154,7 +154,7 @@ export function MoralKarte({ data, modell }: { data: PlayerDetailDrawerData; mod
           )}
         </>
       ) : (
-        <div className="spr-leer">Noch keine Moral erfasst.</div>
+        <div className="spr-leer">{modell.moralVerdeckt ? "? · Die Moral kennt nur sein Klub." : "Noch keine Moral erfasst."}</div>
       )}
     </section>
   );
@@ -456,7 +456,14 @@ export function TabUeberblick({
             <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>
-          <StartLeistung modell={modell} felder={felder} leistung={data.ausland ? null : leistung} leer={leerText(data)} onTab={onTab} />
+          <StartLeistung
+            modell={modell}
+            felder={felder}
+            leistung={data.ausland ? null : leistung}
+            leer={leerText(data)}
+            disziplinWert={(id) => data.disciplineValues.find((zeile) => zeile.id === id)?.value}
+            onTab={onTab}
+          />
           <StartKarriere modell={modell} karriere={karriere} ohneLigaDaten={Boolean(data.ausland)} onTab={onTab} />
         </div>
       </div>

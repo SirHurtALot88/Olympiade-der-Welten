@@ -173,7 +173,7 @@ function FormMoral({ data, modell }: Gemeinsam) {
             )}
           </>
         ) : (
-          <small>Noch keine Moral erfasst.</small>
+          <small>{modell.moralVerdeckt ? "? · Die Moral kennt nur sein Klub." : "Noch keine Moral erfasst."}</small>
         )}
       </section>
     </div>

@@ -88,7 +88,7 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
       grossEinheit: "%" as const,
       zusage: p?.zusage ?? 0,
       bitte: p?.bitte ?? 0,
-      folge: `erreicht ${f2(f.ok)} · verfehlt ${f2(f.nein)}`,
+      folge: schritt === 0 ? "zählt nach Endplatz" : `dazu erreicht ${f2(f.ok)} · verfehlt ${f2(f.nein)}`,
       gewaehlt: !alles && w.schritt === schritt,
       vorschlag: schritt === 0,
       gesperrt:

@@ -919,6 +919,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const einsatzlisteAbgabe = useSyncExternalStore(abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe, () => null);
   const arenaTakt = useSyncExternalStore(abonniereArenaTakt, getArenaTakt, () => null);
   const [trainingLook] = useTrainingLook();
+  // Den Reiter „Office“ aus der Adresse kennt erst der Browser: der Server rendert „Start“, sonst bricht die Hydration.
+  const imBrowser = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const officeKopf = imBrowser && activeView === "homeV2" && homeV2Tab === "office";
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
@@ -930,7 +933,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
         activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
         ? { ...breadcrumbBasis, view: "Teamprofil" }
-        : breadcrumbBasis;
+        : // Office (22.12.): eigene Überschrift, die sechs Kacheln darunter sind die Reiter.
+          officeKopf && breadcrumbBasis
+          ? { group: "Verein", view: "Office" }
+          : breadcrumbBasis;
   // Regieband (18.11.): goldene Kopfzeile (Gruppe, bei Teamseiten das Team) über dem Seitentitel.
   const newLookBreadcrumb = newLookBreadcrumbData ? (
     <nav className="foundation-shell-breadcrumb nl-breadcrumb" aria-label="Brotkrumen-Navigation" data-testid="foundation-breadcrumb">
@@ -1352,7 +1358,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               }}
             />
             ) : null
-          ) : activeView === "homeV2" ? (
+          ) : activeView === "homeV2" && !officeKopf ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
               items={[
@@ -2109,6 +2115,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               boardRating: selectedBoardConfidence?.value ?? null,
               boardObjectives: homeV2BoardObjectives,
               nextStepLabel: globalNextLabel,
+              nextStepTargetView: gameFlowActionStep.targetView,
               nextStepStatus: getGameFlowStatusLabel(gameFlowActionStep.status),
               nextStepDetail:
                 gameFlowActionStep.blockers[0]
@@ -2319,6 +2326,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   syncFoundationViewInUrl("homeV2");
                 }}
                 onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+                onOpenBestenliste={() => onOpenLeagueLeaders("pps", { playerId: playerProfileData.playerId, playerName: playerProfileData.name })}
                 onOpenTeamTab={(teamId, tab) => {
                   foundationTeamsViewHostProps.onSelectTeam?.(teamId);
                   foundationTeamsViewHostProps.setSelectedTeamDetailTab?.(tab);

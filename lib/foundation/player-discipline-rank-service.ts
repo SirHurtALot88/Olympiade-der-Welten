@@ -1,3 +1,4 @@
+import type { PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 /**
@@ -129,6 +130,8 @@ export function buildPlayerDisciplineRankOverride(input: {
 
   const allTimePointsByDisciplineId: Record<string, number> = {};
   const allTimeAppearancesByDisciplineId: Record<string, number> = {};
+  const laufbahnByDisciplineId: Record<string, PlayerDisciplineLaufbahn> = {};
+  const disciplineDeltaByDisciplineId: Record<string, number> = {};
   if (attributeVisibility === "exact") {
     const seasonPerformance = seasonDerivations.performanceByPlayerId.get(input.playerId) ?? null;
     const latestArchivedPerformance = findLatestArchivedPlayerPerformance(input.gameState, input.playerId);
@@ -148,6 +151,12 @@ export function buildPlayerDisciplineRankOverride(input: {
       if (zeile.allTimeAppearances != null) {
         allTimeAppearancesByDisciplineId[zeile.id] = zeile.allTimeAppearances;
       }
+      if (zeile.laufbahn) {
+        laufbahnByDisciplineId[zeile.id] = zeile.laufbahn;
+      }
+      if (zeile.disciplineDelta != null) {
+        disciplineDeltaByDisciplineId[zeile.id] = zeile.disciplineDelta;
+      }
     }
   }
 
@@ -156,5 +165,7 @@ export function buildPlayerDisciplineRankOverride(input: {
     allTimePointsRankByDisciplineId,
     allTimePointsByDisciplineId,
     allTimeAppearancesByDisciplineId,
+    // Nur bei voller Sichtbarkeit: sonst bliebe ein leeres Objekt, das die lokale Rechnung des Browsers überschriebe.
+    ...(attributeVisibility === "exact" ? { laufbahnByDisciplineId, disciplineDeltaByDisciplineId } : {}),
   };
 }

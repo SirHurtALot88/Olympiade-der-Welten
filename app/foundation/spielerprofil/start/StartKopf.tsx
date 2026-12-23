@@ -279,7 +279,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
                 {nebel ? null : <WertKaestchen wert={moral} skala="fest" feldName="Fest 0 bis 100" tip={moralStufe(moral).wort} text={zahl(moral, 0)} />}
               </>
             ) : (
-              <span className="is-stumm">–</span>
+              <span className="is-stumm" title={modell.moralVerdeckt ? "Die Moral kennt nur sein Klub." : undefined}>{modell.moralVerdeckt ? "?" : "–"}</span>
             )}
           </span>
         </div>

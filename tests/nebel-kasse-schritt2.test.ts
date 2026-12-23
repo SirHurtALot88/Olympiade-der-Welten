@@ -53,6 +53,19 @@ describe("Nebel-Kasse Schritt 2 und 3", () => {
     expect(aus.seasonState.sponsorPayoutLogs!.map((z) => z.teamId)).toEqual(["CHR"]);
   });
 
+  it("gibt nur die Ränge des eigenen Teams mit, gerechnet auf den exakten Kassen", () => {
+    const z = zustand();
+    const kader = Object.keys(WAHR).map((teamId) => ({ id: `r-${teamId}`, teamId, playerId: `p-${teamId}`, salary: 10 }));
+    const aus = nebelKasseFuerBrowser(
+      { ...z, disciplines: [], rosters: kader, seasonState: { ...z.seasonState, seasonSnapshots: [], standings: {} } } as unknown as GameState,
+      "user_local",
+    );
+    // K1 (140,1) und K2 (140,9) haben mehr Kasse als CHR; bei gleichem Gehalt ist auch CHRs Gehaltsquote die drittbeste.
+    expect(aus.nebelKasse!.raenge).toEqual({ CHR: { gehaltsquote: 3, cashPuffer: 3, kasse: 3 } });
+    const marke = text(aus.nebelKasse);
+    for (const w of VERBOTEN) expect(marke).not.toContain(w);
+  });
+
   it("abgeschlossene Saison und Transfersummen bleiben exakt", () => {
     const aus = nebelKasseFuerBrowser(zustand(), "user_local");
     expect(aus.seasonState.seasonSnapshots![0]!.finalStandings.find((r) => r.teamId === "FRA")!.cashEnd).toBe(88.8);

@@ -21,18 +21,20 @@ import { AlterWorteChips } from "./AlterWorte";
 import { alterHinweis } from "@/lib/alter/alter-anzeige";
 import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import { TabAchievements } from "./TabAchievements";
-import { TabLeistung } from "./TabLeistung";
+import { TabLeistung } from "./leistung/TabLeistung";
 import { TabUeberblick } from "./TabUeberblick";
 import { TabVergleich } from "./vergleich/TabVergleich";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
-import { useSpielerprofilModell } from "./use-spielerprofil-modell";
+import { useMoralSicht, useSpielerprofilModell } from "./use-spielerprofil-modell";
+import { TABS_MIT_SEITENKOPF } from "./gemeinsam/seitenkopf-tabs";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { merkeAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
 import type { ProfilSkala } from "./start/start-felder";
 import { GegnerWahl } from "./vergleich/GegnerWahl";
 import "./spielerprofil.css";
+import "./gemeinsam/gemeinsam.css";
 
 export type SpielerprofilSeiteProps = {
   data: PlayerDetailDrawerData;
@@ -44,6 +46,8 @@ export type SpielerprofilSeiteProps = {
   onOpenTeam?: (teamId: string) => void;
   /** Öffnet einen Reiter der Team-Seite (Depth Chart in „Rolle im Kader“); fehlt er, fehlt der Knopf. */
   onOpenTeamTab?: (teamId: string, tab: "depth") => void;
+  /** Öffnet die Bestenliste der Liga (Reiter „Leistung“); fehlt er, fehlt der Knopf. */
+  onOpenBestenliste?: () => void;
   training: TrainingSteuerung;
   aktionen: VertragsAktionen;
   ownerId?: string | null;
@@ -59,19 +63,21 @@ export type SpielerprofilSeiteProps = {
  * wandert genau dieser Kopf in dessen Seiten-Slot.
  */
 export default function SpielerprofilSeite({
-  data,
+  data: rohData,
   activeTab,
   onTabChange,
   onClose,
   onNavigatePlayer,
   onOpenTeam,
   onOpenTeamTab,
+  onOpenBestenliste,
   training,
   aktionen,
   ownerId,
   startDisziplin,
   onStartDisziplin,
 }: SpielerprofilSeiteProps) {
+  const data = useMoralSicht(rohData);
   const modell = useSpielerprofilModell(data);
   // „Zuletzt angesehen“ für die Auswahl im Disziplin-Netz (je Manager-Team, nur lokal im Browser).
   const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
@@ -119,9 +125,10 @@ export default function SpielerprofilSeite({
   const form = modell.form;
   const moral = form?.moral ?? data.morale?.morale ?? null;
   const liga = formatLeagueTierShortLabel(modell.raenge?.ligaName ?? null);
+  const mitSeitenkopf = TABS_MIT_SEITENKOPF.includes(activeTab);
 
   return (
-    <div className={`bc spr${schlanker ? " spr--start" : ""}`} data-testid="spielerprofil-seite" data-spieler={data.playerId}>
+    <div className={`bc spr${schlanker || mitSeitenkopf ? " spr--start" : ""}`} data-testid="spielerprofil-seite" data-spieler={data.playerId}>
       {/* Regieband des App-Rahmens: Name, Blättern und Zustand stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
           des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. */}
       <FoundationBandSlot>
@@ -174,12 +181,12 @@ export default function SpielerprofilSeite({
             <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
             {merken.verfuegbar && !aktionen.steuerbar ? (
               <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
-                {merken.gemerkt ? "Gescoutet" : "Scouten"}
+                {merken.gemerkt ? "Gemerkt" : "Merken"}
               </button>
             ) : null}
           </div>
         ) : (
-        <div className={`bc spr-slot${modell.verletzung.verletzt ? " is-verletzt" : ""}`} data-testid="spielerprofil-kopf">
+        <div className={`bc spr-slot${modell.verletzung.verletzt ? " is-verletzt" : ""}${mitSeitenkopf ? " spr-slot--mitkopf" : ""}`} data-testid="spielerprofil-kopf">
           {onClose ? (
             <button type="button" className="spr-zurueck" aria-label="Zurück" title="Zurück" onClick={onClose} data-testid="spielerprofil-zurueck">
               <BcIcon name="links" /> <span className="spr-zurueck__text">Zurück</span>
@@ -197,6 +204,11 @@ export default function SpielerprofilSeite({
                 <button type="button" disabled={!nachher} onClick={() => nachher && onNavigatePlayer?.(nachher)} aria-label="Nächster Spieler" title="Nächster Spieler (↓)">
                   <BcIcon name="ab" />
                 </button>
+                {mitSeitenkopf && position >= 0 ? (
+                  <span className="spr-blaettern__stand" title="Platz im Kader">
+                    <b>{position + 1}</b> von {modell.kaderIds.length} im Kader
+                  </span>
+                ) : null}
               </span>
             </h2>
             <div className="spr-kopf__sub">
@@ -228,7 +240,11 @@ export default function SpielerprofilSeite({
                 {modell.nebel ? null : <span className="spr-t">{Math.round(form.form ?? 0)}</span>}
               </span>
             ) : null}
-            {moral != null ? <BcMoralGesicht wert={moral} mitZahl={!modell.nebel} groesse={22} /> : null}
+            {moral != null ? (
+              <BcMoralGesicht wert={moral} mitZahl={!modell.nebel} groesse={22} />
+            ) : modell.moralVerdeckt ? (
+              <span className="spr-zst is-stumm" title="Moral: die kennt nur sein Klub." data-testid="spielerprofil-kopf-moral-verdeckt">Moral ?</span>
+            ) : null}
             {modell.verletzung.verletzt ? (
               <span className="spr-marke is-rot spr-marke--band" data-testid="spielerprofil-status-verletzt" title={modell.verletzung.text ?? undefined}>
                 {modell.verletzung.text}
@@ -242,7 +258,7 @@ export default function SpielerprofilSeite({
             <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
             {merken.verfuegbar && !aktionen.steuerbar ? (
               <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
-                {merken.gemerkt ? "Gescoutet" : "Scouten"}
+                {merken.gemerkt ? "Gemerkt" : "Merken"}
               </button>
             ) : null}
           </div>
@@ -264,13 +280,13 @@ export default function SpielerprofilSeite({
         />
       ) : null}
       {activeTab === "disciplines" ? <TabDisziplinen key={`${data.playerId}-${startDisziplin ?? ""}`} data={data} modell={modell} startDisziplin={startDisziplin} /> : null}
-      {activeTab === "performance" ? <TabLeistung data={data} modell={modell} /> : null}
-      {activeTab === "compare" ? <TabVergleich data={data} modell={modell} skala={skala} gegnerId={vergleichId} onGegner={setVergleichId} /> : null}
+      {activeTab === "performance" ? <TabLeistung data={data} modell={modell} onOpenPlayer={onNavigatePlayer} onOpenBestenliste={onOpenBestenliste} /> : null}
+      {activeTab === "compare" ? <TabVergleich data={data} modell={modell} skala={skala} gegnerId={vergleichId} onGegner={setVergleichId} ownerId={ownerId} /> : null}
       {activeTab === "development" ? <TabEntwicklung data={data} modell={modell} training={training} /> : null}
-      {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} /> : null}
+      {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTabChange} merken={merken} /> : null}
       {activeTab === "career" ? <TabKarriere data={data} modell={modell} charakterReiter={charakterReiter} /> : null}
-      {activeTab === "achievements" ? <TabAchievements data={data} /> : null}
-      {activeTab === "relations" && modell.charakter ? <TabCharakter data={data} charakter={modell.charakter} beziehungen={beziehungen} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}
+      {activeTab === "achievements" ? <TabAchievements key={data.playerId} data={data} modell={modell} /> : null}
+      {activeTab === "relations" && modell.charakter ? <TabCharakter data={data} modell={modell} charakter={modell.charakter} betrachterTeamId={betrachterTeamId} merken={merken.verfuegbar && !aktionen.steuerbar ? merken : null} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}
       {activeTab === "relations" && !modell.charakter ? <TabBeziehungen name={data.name} anzeige={beziehungen} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}
     </div>
   );

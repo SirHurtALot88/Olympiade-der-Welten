@@ -100,6 +100,8 @@ describe("Spielertexte nach Geschlecht", () => {
     const verboten: Array<[string, RegExp]> = [
       ["app/foundation/spielerprofil/TabAchievements.tsx", /in seinen Vertragsjahren/],
       ["app/foundation/spielerprofil/TabAchievements.tsx", /an denen er die meisten PP/],
+      ["app/foundation/spielerprofil/awards/RechteTafeln.tsx", /meiste PP seines Teams/],
+      ["app/foundation/spielerprofil/awards/kacheln.tsx", /hält er gerade/],
       ["app/foundation/training-modern/PlanR2.tsx", /Trainiert seine Lieblingsdisziplin/],
       ["app/foundation/training-modern/PlanR2.tsx", /was er nicht mag/],
       ["app/foundation/spielerprofil/TabUeberblick.tsx", /titel="Hier ist er stark"/],

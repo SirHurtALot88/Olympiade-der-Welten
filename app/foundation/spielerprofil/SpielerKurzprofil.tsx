@@ -24,7 +24,7 @@ import {
 } from "./SpielerKurzprofilTabs";
 import type { VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
-import { useSpielerprofilModell } from "./use-spielerprofil-modell";
+import { useMoralSicht, useSpielerprofilModell } from "./use-spielerprofil-modell";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import "./spielerprofil.css";
 import { KlasseUndRasse } from "@/app/foundation/ClassIcon";
@@ -48,7 +48,8 @@ export type SpielerKurzprofilProps = {
  * OVR/MVS/PP, Status) bleibt stehen, darunter sechs Reiter wie im ganzen Profil, je mit „Voller Bericht ›“. Alle Zahlen
  * stammen aus denselben Quellen wie die Seite. Eigene Komponente, kein Teil der Seite.
  */
-export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen, ownerId, manageableTeamIds, startReiter = "ueberblick" }: SpielerKurzprofilProps) {
+export default function SpielerKurzprofil({ data: rohData, onClose, onOpenFull, aktionen, ownerId, manageableTeamIds, startReiter = "ueberblick" }: SpielerKurzprofilProps) {
+  const data = useMoralSicht(rohData);
   const modell = useSpielerprofilModell(data);
   const merken = useSpielerMerken(data.playerId, ownerId);
   const huelle = useRef<HTMLDivElement | null>(null);
@@ -191,7 +192,7 @@ export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen,
           <TransferlisteKnopf gameState={gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
           {merken.verfuegbar && !eigener ? (
             <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten}>
-              {merken.gemerkt ? "Gescoutet" : "Scouten"}
+              {merken.gemerkt ? "Gemerkt" : "Merken"}
             </button>
           ) : null}
           <button type="button" className="spr-kn" onClick={() => onOpenFull()} data-testid="spielerkurzprofil-ganzes-profil">

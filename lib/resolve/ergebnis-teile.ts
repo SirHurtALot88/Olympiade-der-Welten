@@ -40,6 +40,8 @@ export type ErgebnisTeile = {
   spieler?: ErgebnisTeileSpieler[];
 };
 
+import type { EinsatzWertRoh } from "@/lib/resolve/einsatz-wert-teile";
+
 const r1 = (n: number) => Math.round((Number.isFinite(n) ? n : 0) * 10) / 10;
 const zahl = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? n : 0);
 
@@ -112,6 +114,8 @@ export function baueErgebnisTeilePps(input: {
   kapitaen: number | null | undefined;
   gesamt: number;
   mitSpielern: boolean;
+  /** Füllt je Spieler die Werte für die Einsatzzeile (`einsatz-wert-teile.ts`). */
+  jeSpieler?: Map<string, EinsatzWertRoh>;
 }): ErgebnisTeile {
   let ermuedung = 0;
   let verletzung = 0;
@@ -140,6 +144,7 @@ export function baueErgebnisTeilePps(input: {
     karte += e.formShare == null || e.formShare === 0 ? 0 : karteS;
     rolle += rolleS;
     spieler.push({ playerId: e.playerId, form: formS, karte: e.formShare ? karteS : 0, moral: mor, rolle: rolleS, kapitaen: zahl(e.captainBonus), verletzung: vrl });
+    input.jeSpieler?.set(e.playerId, { quelle: "pps", eignung: basis, wert: basis, form: formS, karte: e.formShare ? karteS : 0, kapitaen: zahl(e.captainBonus), verletzung: vrl, rolle: rolleS });
   }
   return schliesseErgebnisTeile({
     quelle: "pps",

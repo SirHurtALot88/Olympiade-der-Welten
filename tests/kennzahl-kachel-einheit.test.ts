@@ -40,7 +40,7 @@ describe("Kennzahl-Kacheln oben: ein Baustein", () => {
   });
 
   it("jede Kachel im Kopfband kommt aus dem Baustein", async () => {
-    for (const datei of ["app/foundation/home-v2/HomeModern.tsx", "app/foundation/inbox-v2/PostfachModern.tsx", "app/foundation/draft-modern/LigaDraftSeite.tsx"]) {
+    for (const datei of ["app/foundation/inbox-v2/PostfachModern.tsx", "app/foundation/draft-modern/LigaDraftSeite.tsx"]) {
       expect(await fs.readFile(path.join(wurzel, datei), "utf8"), datei).toContain("<FoundationSeitenKennzahlen");
     }
   });

@@ -584,10 +584,10 @@ function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): B
     amb === "alles"
       ? { ok: 0.75, nein: -1 }
       : amb === "hoch"
-        ? { ok: 0.5, nein: -0.9 }
+        ? { ok: 0.5, nein: -0.5 }
         : amb === "tief"
           ? { ok: 0.3, nein: -0.4 }
-          : { ok: 0.5, nein: -0.4 };
+          : { ok: 0, nein: 0 };
   const viertel = wirksam.ruecklage === "mutig" ? 2 : 0;
   const sofort = r2(
     (urteil === "zustimmung" && wirksam.zusagen.includes("vertrauen") ? -0.25 : 0) +

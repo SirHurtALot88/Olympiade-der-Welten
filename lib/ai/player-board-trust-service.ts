@@ -2,6 +2,7 @@ export type PlayerBoardTrustMood = "happy" | "neutral" | "worried" | "critical";
 export type PlayerBoardTrustRenewalPolicy = "normal" | "salary_cap" | "renewal_warning" | "do_not_renew";
 
 export type PlayerBoardTrustInput = {
+  /** Vorstandsvertrauen ins Team auf der Skala 1 bis 10 (wie `teamIdentities.boardConfidence`); die Bewertung selbst rechnet 0 bis 100. */
   boardConfidence: number | null;
   appearances: number;
   averageContribution: number | null;
@@ -38,6 +39,11 @@ function clamp(value: number, min: number, max: number) {
 
 function roundValue(value: number, digits = 0) {
   return Number(value.toFixed(digits));
+}
+
+/** Einzige Umrechnung von der Skala 1 bis 10 auf 0 bis 100. Ohne Wert zaehlt die Mitte. */
+function vertrauenAufHundert(value: number | null) {
+  return value != null && Number.isFinite(value) && value >= 1 ? clamp(value, 1, 10) * 10 : 50;
 }
 
 function getMood(score: number): PlayerBoardTrustMood {
@@ -117,9 +123,7 @@ function getCostPressure(input: PlayerBoardTrustInput) {
 }
 
 export function assessPlayerBoardTrust(input: PlayerBoardTrustInput): PlayerBoardTrustAssessment {
-  const boardConfidence = input.boardConfidence != null && Number.isFinite(input.boardConfidence)
-    ? clamp(input.boardConfidence, 0, 100)
-    : 50;
+  const boardConfidence = vertrauenAufHundert(input.boardConfidence);
   const expected = input.expectedPerformanceValue != null && Number.isFinite(input.expectedPerformanceValue)
     ? Math.max(input.expectedPerformanceValue, 1)
     : null;

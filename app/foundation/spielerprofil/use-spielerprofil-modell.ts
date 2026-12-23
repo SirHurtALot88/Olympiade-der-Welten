@@ -25,6 +25,7 @@ import {
 } from "@/lib/foundation/spielerprofil-modell";
 import { marketabilityFuerSpieler, type MarktMarketabilitySicht } from "@/lib/marketing/marketing-markt";
 import { baueFormMoralAnzeige, moralUrsachen, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
+import { moralGrundText } from "@/lib/morale/moral-grund-text";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { charakterAnzeigeFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
@@ -53,6 +54,8 @@ export type SpielerprofilModell = {
   liga: LigaFelder | null;
   ppReihe: PpSpieltag[];
   form: FormMoralAnzeige | null;
+  /** Fremder Spieler: seine Moral kennt nur sein Klub. `form.moral` ist dann `null`, `moralGruende` leer; die Ansicht zeigt „?“. */
+  moralVerdeckt: boolean;
   moralGruende: Array<{ id: string; label: string; delta: number }>;
   /** Marketability für das aktive Team (Stufe nach Scouting), dieselbe Rechnung wie im Transfermarkt; `null`, wenn Marketing nicht gilt. */
   marketability: MarktMarketabilitySicht | null;
@@ -94,6 +97,21 @@ export type SpielerprofilModell = {
   marktwertSpanneSaison: (wert: number | null | undefined, laeuft: boolean) => MwAnzeige | null;
 };
 
+/** Moral sieht nur der eigene Klub. Ohne aktives Team (kein Spielkontext) wird nichts verdeckt. */
+export function istMoralVerdeckt(teamId: string | null | undefined, betrachterTeamId: string | null | undefined): boolean {
+  return Boolean(betrachterTeamId) && teamId !== betrachterTeamId;
+}
+
+/**
+ * Profildaten ohne das, was nur der Klub des Spielers weiss: bei fremden Spielern faellt `morale` (Wert, Gruende, Stimmung zum Vertrag) weg.
+ * Seite und Kurzprofil reichen DIESE Daten an alle Reiter weiter, damit kein Reiter die Moral einzeln verdecken muss.
+ */
+export function useMoralSicht(data: PlayerDetailDrawerData): PlayerDetailDrawerData {
+  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
+  const verdeckt = istMoralVerdeckt(data.teamId, betrachterTeamId);
+  return useMemo(() => (verdeckt ? { ...data, morale: null } : data), [data, verdeckt]);
+}
+
 /**
  * Alles, was Seite und Kurzprofil zusätzlich zum `PlayerDetailDrawerData` brauchen und aus dem GameState kommt.
  * Ohne GameState (Kontext fehlt) bleiben Ränge, PP-Reihe und Form leer; die Ansicht blendet sie aus.
@@ -113,8 +131,10 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const ovrKarte = gameState ? getCachedPlayerRatingContractMap(gameState) : null;
     const liga = gameState ? baueLigaFelder(gameState, ligaBezug, ids, (id) => ovrKarte?.get(id)?.ovrNormalized) : null;
     const ppReihe = gameState ? baueMatchdayPpReihe(gameState, data.playerId) : [];
-    const form = gameState ? baueFormMoralAnzeige(gameState, data.playerId) : null;
-    const moralGruende = gameState && !nebel ? moralUrsachen(gameState, data.playerId, data.teamId, 4) : [];
+    const moralVerdeckt = istMoralVerdeckt(data.teamId, betrachterTeamId);
+    const rohForm = gameState ? baueFormMoralAnzeige(gameState, data.playerId) : null;
+    const form = rohForm && moralVerdeckt ? { ...rohForm, moral: null, moralPct: 0 } : rohForm;
+    const moralGruende = gameState && !nebel && !moralVerdeckt ? moralUrsachen(gameState, data.playerId, data.teamId, 4).map((g) => ({ ...g, label: moralGrundText(g.id, g.label) })) : [];
     const marketability = gameState ? marketabilityFuerSpieler(gameState, betrachterTeamId, data.playerId, breite) : null;
     const experte = bestimmeExperte(data, 6);
     const werte = attributWerteAusDaten(data);
@@ -183,12 +203,13 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       nebel,
       nebelBreite: breite,
       spannen: data.scoutSpannen ?? null,
-      // Unter den Spannen verriete jeder Rang (auch grob) mehr als die Spanne selbst.
+      // Unter den Spannen verriete jeder Disziplin-Rang (auch grob) mehr als die Spanne selbst; PP-Raenge sind Ergebnisse und bleiben.
       verletzung,
-      raenge: data.scoutSpannen && nebel ? null : raenge,
+      raenge: data.scoutSpannen && nebel && raenge ? { ...raenge, disziplinen: new Map(), kaderStaerkeBeste6: new Map() } : raenge,
       liga,
       ppReihe,
       form,
+      moralVerdeckt,
       moralGruende,
       marketability,
       experte,

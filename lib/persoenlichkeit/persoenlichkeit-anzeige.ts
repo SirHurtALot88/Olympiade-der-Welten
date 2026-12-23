@@ -38,11 +38,35 @@ export type CharakterAnzeige = {
   herleitung: PersoenlichkeitsHerleitung | null;
   /** Nur Stufe 3: Veraenderung dieser Saison je Wert samt Anlass; heute immer leer (kommt mit der Praegung). */
   veraenderung: Partial<Record<PersoenlichkeitsWert, WertVeraenderung[]>>;
+  /** Nur gesetzt, wenn die Anzeige die weibliche Form braucht (`begriffFuer`); `begriff` selbst bleibt der Name aus der Matrix. */
+  gender?: string;
 };
 
 /** Aufdeckung (Prozent), ab der ein fremder Spieler als beobachtet gilt (wie `nebelBreite`) bzw. voll gescoutet ist. */
 export const CHARAKTER_BEOBACHTET_AB = 40;
 export const CHARAKTER_GESCOUTET_AB = 100;
+
+/** Weibliche Form nur fuer die Anzeige; gerechnet und gespeichert wird immer der Name aus der Matrix. Was hier fehlt, gilt fuer beide. */
+const WEIBLICH: Readonly<Record<string, string>> = {
+  Perfektionist: "Perfektionistin",
+  "Anführer": "Anführerin",
+  Mannschaftsspieler: "Mannschaftsspielerin",
+  "Söldner": "Söldnerin",
+  Egomane: "Egomanin",
+  "Nörgler": "Nörglerin",
+  Unbeugsamer: "Unbeugsame",
+  Hasardeur: "Hasardeurin",
+  Sportsmann: "Sportsfrau",
+  Zauderer: "Zauderin",
+  "Einzelgänger": "Einzelgängerin",
+  "Mitläufer": "Mitläuferin",
+};
+
+const istWeiblich = (gender: string | null | undefined) => ["f", "w", "female", "weiblich"].includes(String(gender ?? "").trim().toLowerCase());
+
+export function begriffFuer(begriff: string, gender: string | null | undefined): string {
+  return istWeiblich(gender) ? WEIBLICH[begriff] ?? begriff : begriff;
+}
 
 export function charakterStufe(eigen: boolean, aufdeckungProzent: number | null | undefined): CharakterStufe {
   if (eigen) return 3;
@@ -52,7 +76,11 @@ export function charakterStufe(eigen: boolean, aufdeckungProzent: number | null 
   return 0;
 }
 
-export function charakterAnzeigeFuer(spieler: PersoenlichkeitsSpieler, eigen: boolean, aufdeckungProzent: number | null | undefined): CharakterAnzeige {
+export function charakterAnzeigeFuer(
+  spieler: PersoenlichkeitsSpieler & { gender?: string | null },
+  eigen: boolean,
+  aufdeckungProzent: number | null | undefined,
+): CharakterAnzeige {
   const stufe = charakterStufe(eigen, aufdeckungProzent);
   if (stufe === 0) return { stufe, begriff: null, beiwort: null, werte: null, herleitung: null, veraenderung: {} };
   const p = persoenlichkeitVon(spieler);
@@ -63,5 +91,6 @@ export function charakterAnzeigeFuer(spieler: PersoenlichkeitsSpieler, eigen: bo
     werte: stufe === 3 ? p.werte : null,
     herleitung: stufe === 3 ? persoenlichkeitsHerleitung(spieler) : null,
     veraenderung: {},
+    ...(istWeiblich(spieler.gender) ? { gender: "f" } : {}),
   };
 }

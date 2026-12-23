@@ -75,5 +75,7 @@ export async function GET(request: Request) {
     // deshalb faehrt die Zahl denselben Weg wie ihr Rang (`l4835p`).
     allTimePointsByDisciplineId: override.allTimePointsByDisciplineId,
     allTimeAppearancesByDisciplineId: override.allTimeAppearancesByDisciplineId,
+    laufbahnByDisciplineId: override.laufbahnByDisciplineId,
+    disciplineDeltaByDisciplineId: override.disciplineDeltaByDisciplineId,
   });
 }
