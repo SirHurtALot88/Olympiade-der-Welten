@@ -1482,30 +1482,6 @@ export default function DisciplineStageArena({
     [gameState, matchdayId],
   );
 
-  // Bühne muss mit einer Disziplin DES aktuellen Spieltags starten, nicht mit dem
-  // hart kodierten Default ("staffel"). Sonst zeigt die Arena eine Disziplin ohne
-  // Preview-Daten → vereinfachtes Modell statt der bestätigten Einsatzliste, und es
-  // wirkt wie der falsche Spieltag. Einmal pro Spieltag ausrichten (respektiert
-  // manuelle Dropdown-Auswahl); beim Spieltagswechsel richtet es neu aus.
-  //
-  // Halber Spieltag: ist D1 laut Save schon gebucht und D2 offen, richtet die
-  // Bühne auf D2 aus — der Spieler soll nach einem Reload dort weitermachen, wo
-  // der Spieltag wirklich steht, nicht vor der bereits gewerteten Staffel.
-  const alignedMatchdayRef = useRef<string | null | undefined>(null);
-  useEffect(() => {
-    const d1Id = matchdayPanel?.d1?.disciplineId ?? null;
-    const d2Id = matchdayPanel?.d2?.disciplineId ?? null;
-    if (!d1Id && !d2Id) return;
-    if (alignedMatchdayRef.current === matchdayId) return;
-    // Bevorzugte Start-Disziplin: die erste noch UNGEWERTETE Seite des Spieltags.
-    const preferred =
-      scoringProgress?.d1.scored && !scoringProgress?.d2.scored && d2Id ? d2Id : d1Id ?? d2Id;
-    if (preferred && disciplineId !== preferred && disciplineId !== d2Id) {
-      setDisciplineId(preferred);
-    }
-    alignedMatchdayRef.current = matchdayId;
-  }, [matchdayId, matchdayPanel?.d1?.disciplineId, matchdayPanel?.d2?.disciplineId, disciplineId, scoringProgress]);
-
   // Spieltags-Disziplinen (d1/d2) DIREKT aus dem Saison-Spielplan — unabhängig von der Engine-Preview.
   // `matchdayPanel` liefert dieselbe Info, ist aber an `preview` gekoppelt (frühes `if (!preview) return null`).
   // Fällt die Preview aus (Netzfehler/leeres Ergebnis), wusste die Bühne vorher NICHT mehr, welche zwei
@@ -1537,6 +1513,31 @@ export default function DisciplineStageArena({
     }),
     [matchdayPanel, scheduleSides],
   );
+
+  // Bühne muss mit einer Disziplin DES aktuellen Spieltags starten, nicht mit dem
+  // hart kodierten Default ("staffel"). Sonst zeigt die Arena eine Disziplin ohne
+  // Preview-Daten → vereinfachtes Modell statt der bestätigten Einsatzliste, und es
+  // wirkt wie der falsche Spieltag. Einmal pro Spieltag ausrichten (respektiert
+  // manuelle Dropdown-Auswahl); beim Spieltagswechsel richtet es neu aus.
+  //
+  // Halber Spieltag: ist D1 laut Save schon gebucht und D2 offen, richtet die
+  // Bühne auf D2 aus — der Spieler soll nach einem Reload dort weitermachen, wo
+  // der Spieltag wirklich steht, nicht vor der bereits gewerteten Staffel.
+  //
+  // Beim Rendern statt in einem Effekt und schon aus dem Spielplan (23.12.): sonst zeigte
+  // die Ladeseite nach einem Neuladen kurz „Staffel“, bis die Vorschau geladen war.
+  const [ausgerichtetFuer, setAusgerichtetFuer] = useState<string | null>(null);
+  const d1Id = matchdaySides.d1?.disciplineId ?? null;
+  const d2Id = matchdaySides.d2?.disciplineId ?? null;
+  const spieltagsPaar = d1Id || d2Id ? `${matchdayId}|${d1Id}|${d2Id}` : null;
+  if (spieltagsPaar && ausgerichtetFuer !== spieltagsPaar) {
+    setAusgerichtetFuer(spieltagsPaar);
+    // Bevorzugte Start-Disziplin: die erste noch UNGEWERTETE Seite des Spieltags.
+    const preferred = scoringProgress?.d1.scored && !scoringProgress?.d2.scored && d2Id ? d2Id : d1Id ?? d2Id;
+    if (preferred && disciplineId !== preferred && disciplineId !== d2Id) {
+      setDisciplineId(preferred);
+    }
+  }
 
   /**
    * PERF: Feld-Chunk der NICHT aktiven Spieltags-Disziplin still im Hintergrund vorladen

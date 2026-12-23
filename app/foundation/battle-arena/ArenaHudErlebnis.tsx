@@ -168,15 +168,23 @@ function hudMaengel(host: HTMLElement): number {
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
 /**
- * Duellkarten (23.12.): passt in einer Leiste auch nur ein Name nicht ganz in seine Karte, stehen in der ganzen Leiste nur Bilder und
- * Punkte (beide Namen im Hover), nie ein Rest wie „Z…“.
+ * Duellkarten (23.12.): die Namen bleiben so lange wie moeglich stehen. Passt auch nur einer nicht ganz in seine Karte (z. B. bei
+ * zweistelligen Staenden wie „10 : 5“), wird die ganze Leiste in Stufen enger: erst kleinere Zahlen und Bilder, dann Namen ohne
+ * Bilder. Erst wenn auch das nicht reicht, stehen nur Bilder und Punkte (beide Namen im Hover), nie ein Rest wie „Z…“.
  */
 function namenNurWennSiePassen(leiste: HTMLElement | null): void {
   if (!leiste) return;
   const karten = [...leiste.querySelectorAll<HTMLElement>(".pip")];
-  karten.forEach((k) => k.classList.remove("ohne-namen")); // erst mit Namen messen
-  const eng = [...leiste.querySelectorAll<HTMLElement>(".pip .n")].some((n) => n.scrollWidth > n.clientWidth);
-  if (eng) karten.forEach((k) => k.classList.add("ohne-namen"));
+  const setze = (klasse: string, an: boolean) => karten.forEach((k) => k.classList.toggle(klasse, an));
+  const eng = () => [...leiste.querySelectorAll<HTMLElement>(".pip .n")].some((n) => n.scrollWidth > n.clientWidth);
+  ["dicht", "ohne-bild", "ohne-namen"].forEach((klasse) => setze(klasse, false)); // erst voll messen
+  if (!eng()) return;
+  setze("dicht", true);
+  if (!eng()) return;
+  setze("ohne-bild", true);
+  if (!eng()) return;
+  setze("ohne-bild", false);
+  setze("ohne-namen", true);
 }
 
 type Fenster = { __arena?: { zeitfahrenRundfahrtWeiter?: () => boolean; zfProfil?: (modus?: "klein" | "zu") => string; hudErlebnis?: () => HudMotorStand; hudKampf?: () => HudKampfStand | null; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };

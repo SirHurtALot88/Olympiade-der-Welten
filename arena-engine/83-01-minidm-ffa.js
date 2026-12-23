@@ -1655,6 +1655,9 @@
         const runde=ereignis.runden[i];
         tickerKopf(runde,i+1);
         for(const tk of runde.takte)for(const z of mdffaTaktZeilen(tk,nameIn(runde)))tickerZeile(tk.t,z);
+        // LEERE GRUBE NACH QUICK-SIM (23.12.): ohne Kaempfer auf der Buehne stand am Ende nur "Ecke bereit". Die Runde wird
+        // aufgestellt, damit das Endbild wie nach dem Zuschauen aussieht (reine Anzeige, die Runde ist laengst gerechnet).
+        mdffaBuehne.runde(runde,i+1,mdffaRollenLabel(runde.slotId));
         aktualisiereHpBalken(runde);
         schreibeRundentafelSofort(runde);
         runde.teams.forEach(t=>{ laufendeSumme[t.side]+=t.rundenPunkte; });
@@ -1664,6 +1667,8 @@
         const fin=ereignis.finale;
         tickerKopf(fin,0);
         for(const tk of fin.takte)for(const z of mdffaTaktZeilen(tk,nameIn(fin)))tickerZeile(tk.t,z);
+        mdffaBuehne.runde(fin,null,mdffaRollenLabel(fin.slotId));
+        mdffaBuehne.rundenEnde(fin);
       }
       sortiereEckkartenUm();
       zeigeEndstand();
