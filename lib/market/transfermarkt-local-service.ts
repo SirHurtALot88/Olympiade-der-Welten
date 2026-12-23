@@ -4270,6 +4270,17 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
     ],
   };
 
+  // Wer weg ist, hat keinen offenen Verkaufsauftrag mehr: sonst zeigt Finanzen weiter "Vermittler sucht" fuer einen verkauften Spieler.
+  if (nextState.seasonState.verkaufVormerkungen?.some((v) => v.activePlayerId === params.activePlayerId)) {
+    nextState = {
+      ...nextState,
+      seasonState: {
+        ...nextState.seasonState,
+        verkaufVormerkungen: nextState.seasonState.verkaufVormerkungen.filter((v) => v.activePlayerId !== params.activePlayerId),
+      },
+    };
+  }
+
   if (preview.coaching?.boardReaction) {
     nextState = applySellBoardReactionToGameState({
       gameState: nextState,

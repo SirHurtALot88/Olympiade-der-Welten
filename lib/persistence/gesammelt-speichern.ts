@@ -11,6 +11,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { KoopSchreibkonfliktError } from "@/lib/persistence/koop-schreibkonflikt";
 import { angleichenWieBeimSchreiben, createSaveRepository } from "@/lib/persistence/save-repository";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 
@@ -73,4 +74,38 @@ export async function nurImSpeicher<T>(saveId: string, ablauf: () => Promise<T>)
   } finally {
     eigener.geschlossen = true;
   }
+}
+
+const warteschlange = new Map<string, Promise<unknown>>();
+
+/**
+ * ALLES ODER NICHTS (23.12., Saisonwechsel): `ablauf` rechnet im Speicher, geschrieben wird EINMAL am Ende. Bricht der Server mittendrin ab oder wirft der Ablauf,
+ * ist nichts geschrieben, derselbe Klick rechnet alles neu und nichts passiert doppelt. Ein zweiter Aufruf fuer denselben Spielstand (Doppelklick) wartet, bis der
+ * erste fertig ist, und liest dann dessen Ergebnis. Hat inzwischen ein anderer Weg den Spielstand geschrieben, wird nicht ueberschrieben, sondern abgebrochen.
+ * Kennt die Datenbank den Spielstand nicht (Test-Persistenz), laeuft `ablauf` direkt.
+ */
+export function allesOderNichts<T>(saveId: string, ablauf: () => Promise<T>): Promise<T> {
+  if (aktuellerPuffer()) return ablauf();
+  const lauf = async (): Promise<T> => {
+    const vorher = createSaveRepository().getSaveVersionMetadata(saveId);
+    const gerechnet = await nurImSpeicher(saveId, ablauf);
+    if (!gerechnet) return ablauf();
+    if (gerechnet.geaendert) {
+      const repository = createSaveRepository();
+      const jetzt = repository.getSaveVersionMetadata(saveId);
+      if (jetzt?.saveVersion !== vorher?.saveVersion || jetzt?.contentSignature !== vorher?.contentSignature) {
+        throw new KoopSchreibkonfliktError({ saveId, geleseneVersion: vorher?.saveVersion ?? 0, gespeicherteVersion: jetzt?.saveVersion ?? 0 });
+      }
+      // Ohne `status`: der gilt aus der Datenbank (wie beim Uebernehmen einer Vorbuchung).
+      repository.saveGameState({ saveId, gameState: gerechnet.stand.gameState });
+    }
+    return gerechnet.ergebnis;
+  };
+  const dran = (warteschlange.get(saveId) ?? Promise.resolve()).then(lauf, lauf);
+  const ruhe = dran.catch(() => undefined);
+  warteschlange.set(saveId, ruhe);
+  void ruhe.then(() => {
+    if (warteschlange.get(saveId) === ruhe) warteschlange.delete(saveId);
+  });
+  return dran;
 }

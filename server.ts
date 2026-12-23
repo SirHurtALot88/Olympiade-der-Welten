@@ -7,6 +7,7 @@ import { getDatabase } from "@/lib/persistence/sqlite";
 import { ladeSpielerOptikInDb } from "@/lib/persistence/spieler-optik-db";
 import { startOnlineSaveAutoExport } from "@/lib/persistence/online-save-auto-export";
 import { rehydrateRuntimeRoomsFromPersistence } from "@/lib/room/room-store";
+import { holeOffeneWechselLaeufeNach } from "@/lib/season/wechsel-fenster-lauf";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
@@ -46,6 +47,8 @@ app
       // Hält data/online-saves/ im Hintergrund aktuell (und pusht optional nach GitHub),
       // damit die Saves "online" und überall zugänglich bleiben. Env-gesteuert, siehe Modul.
       startOnlineSaveAutoExport();
+      // Ein beim Neustart abgebrochenes „Transferfenster öffnen“ rechnet neu (nichts davon war gebucht).
+      holeOffeneWechselLaeufeNach();
     });
   })
   .catch((error) => {

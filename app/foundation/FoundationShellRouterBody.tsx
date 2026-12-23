@@ -3155,10 +3155,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onOpenDevelopment={() => setFoundationView("trainingCompact", setActiveView, { push: true })}
               onOpenRoster={() => setFoundationView("teams", setActiveView, { push: true })}
               onOpenTransferWindow={() => void runSeasonTransition("open_transfer_window")}
+              onOpenWechselFenster={() => void runSeasonTransition("open_wechsel_window")}
+              onOpenTransfermarkt={() => setFoundationView("marketV2", setActiveView, { push: true })}
+              saveId={activeSaveId}
+              onWechselLaufFertig={() => void foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
               /* Ohne diese vier Zeilen ist jede Ablehnung des Servers auf dieser Seite
                  unsichtbar — der Knopf tut dann scheinbar nichts. Siehe die Prop-Doku im
                  Panel. */
-              workflowError={preSeasonWorkflowError}
+              workflowError={preSeasonWorkflowError ?? props.seasonTransitionError ?? null}
               workflowBlockingReasons={preSeasonWorkflowFeed?.blockingReasons ?? []}
               sponsorChoicePending={Number(
                 preSeasonWorkflowFeed?.steps?.find(
