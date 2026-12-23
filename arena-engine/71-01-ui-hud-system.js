@@ -1132,7 +1132,7 @@
           art:"stand", live, ...(team?{team}:{})});
       }
       // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
-      if(spiIsoAn()&&rennFertig.length)basis.ohneEinblender=true;
+      if(spiIsoAn()&&(rennFertig.length||bahnHatzAktiv))basis.ohneEinblender=true;   // Hatz: die Lage in u.pos ist nur Kulisse der Rechnung, Fuehrungsmeldungen waeren falsch
       // </hash-aus>
       return basis;
     }

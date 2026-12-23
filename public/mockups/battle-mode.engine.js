@@ -59776,7 +59776,7 @@
     // Messung als "Banner" zaehlt -- sie greift NUR, wenn dort gerade nichts Echtes steht
     // (Fuehrungswechsel/Hot-Seat/Anker-Meldungen oben behalten Vorrang) und hoechstens alle
     // BAHN_BAUCHBINDE_PAUSE_MS. Reine Anzeige, liest nur Rangliste/Positionen/Zeitabstaende.
-    if(!done&&(BA().spurt||BA().startAbstand||BA().staffel)){
+    if(!done&&!bahnHatzAktiv&&(BA().spurt||BA().startAbstand||BA().staffel)){
       const banner=document.getElementById("bbugcallout");
       const jetzt=jetztMs();
       if(banner&&banner.hidden&&jetzt>=bahnBauchbindeNaechste){
@@ -76086,6 +76086,7 @@
     staffelBeinDuellGemeldet=new Set();
     spurtStationBest=[]; spurtFotofinishGezeigt=false;
     spurtStationStats=(BA().hindernisse||[]).map(()=>({sauber:0,durch:0,sturz:0}));
+    spurtTackleLog.length=0;
     cam={zoom:1,cx:0.5}; bahnWahl=null; bahnFokus=null; bahnFokusAuto=true; ttPanelSig=""; zfIsoReset();
     // Route: Kameramitte auf den Start setzen und die Bogenlaengen-Tabelle verwerfen —
     // letzteres, damit ein spaeterer Ausbau (eine Wegpunkt-Liste JE KURS, Plan 4.3 C)
@@ -79707,9 +79708,11 @@
         const naechste=HUERDEN_N().find(hh=>hh>u.pos);
         tackleOk=naechste!=null && (naechste-u.pos)<=TA.tackleFenster;
       }
-      if(tackleOk && rr()<willTackeln*dt*(TA.tackleRate??1.6)*(bahnKursChaos||1)){
+      if(tackleOk && rr()<willTackeln*dt*(TA.spurt&&spurtNaeheAktiv()?SPURT_NAEHE.rate:(TA.tackleRate??1.6))*(bahnKursChaos||1)){
         const opfer=LAEUFER.filter(o=>o!==u&&(TA.tackleAlleSeiten||o.seite!==u.seite)&&o.fertig==null&&!(o.huerde>0)
-          && Math.abs(o.bahnZ-u.bahnZ)<=(TA.tackleSpur??1.6) && Math.abs(o.pos-u.pos)<(TA.kursF?0.035/TA.kursF:0.035)
+          // SPURT, TACKLE NUR BEI NAEHE (23.12., Stempel spurtTackleNaehe, 64-07): unter der Regel zaehlt die echte Entfernung (hoechstens 1,4 m) statt Fenster 7 m / 1,6 Spuren.
+          && (spurtNaeheAktiv()&&TA.spurt?spurtAbstandM(u,o)<=SPURT_NAEHE.maxM
+              :Math.abs(o.bahnZ-u.bahnZ)<=(TA.tackleSpur??1.6) && Math.abs(o.pos-u.pos)<(TA.kursF?0.035/TA.kursF:0.035))
           // SCHUTZREGELN 3 und 6 (Kontakt-Schritt 1, nur mit Flag): Opfer in der Schonfrist und
           // jeder auf den letzten 5 % der Strecke sind kein Ziel. Ohne K steht hier `true`.
           && (!K||!K.schutz||(kontaktZustandVon(o).schonBis<=rennT
@@ -79726,6 +79729,7 @@
             ?opfer.sort((a,b)=>(Math.abs(a.pos-u.pos)-Math.abs(b.pos-u.pos))||(a.id-b.id))[0]
             :opfer.sort((a,b)=>b.pos-a.pos)[0];
           kontaktZaehle(u,"versuch"); kontaktZaehle(o,"angegangen");
+          const rempVorher=u.tackles, abstandVorher=TA.spurt?spurtAbstandM(u,o):0;
           if(K){ kontaktBahnVersuch(u,o,TA,K); }
           else {
           if(TA.kontakt){
@@ -79825,6 +79829,8 @@
             }
           }
           }   // Ende "else" ohne Kontakt-Stufen (Kontakt-Schritt 1)
+          // Nur ein AUSGEFUEHRTER Rempler zaehlt (nicht der Verzicht der Stufe 2): Anzeige (65-03) und Messung.
+          if(TA.spurt&&u.tackles>rempVorher)spurtTackleLog.push({t:rennT,id:u.id,ziel:o.id,abstandM:abstandVorher});
         }
       }
 
@@ -86082,6 +86088,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
 
+  // ---- SPURT, TACKLE NUR BEI ECHTER NAEHE (23.12., Stempel spurtTackleNaehe, lib/resolve/spurt-tackle-naehe.ts). Gerempelt wird nur, wenn beide in der
+  // Rechnung hoechstens SPURT_NAEHE.maxM auseinander sind (Vorbild Zeitfahren, 1,4 m). Weltmass wie die Iso-Bahn (65-03): 200 m, Spurbreite 1,35 m.
+  // Nur der Kader-Umschlag (`formatByDisciplineId.spurtTackleNaehe="nah"`) oder der Messhebel schalten ein; ohne beides rechnet der Spurt wie vorher.
+  // `rate` ersetzt unter der Regel die Gelegenheitsrate (BAHN_ART.spurt.tackleRate 1,0): echte Naehe ist selten, wer dran ist, langt zu. Gezaehlt am 23.12.
+  // (40 Rennen): Versuche je Rennen alt 0,45 (Abstand bis 6,5 m), neu ohne Rate 0,03, neu mit Rate 30 rund 0,53 (Abstand nie ueber 1,4 m).
+  const SPURT_NAEHE=Object.freeze({weltM:200, spurM:1.35, maxM:1.4, rate:30});
+  let spurtNaeheExplizit=null;          // Messhebel window.__arena.spurtTackleNaehe("neu"|"alt"|null)
+  const spurtTackleLog=[];              // nur Buchhaltung je Rennen: {t, id, ziel, abstandM}; ohne Wirkung auf die Rechnung
+  function spurtNaeheAktiv(){
+    if(spurtNaeheExplizit)return spurtNaeheExplizit==="neu";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.spurtTackleNaehe;
+    return f==="nah";
+  }
+  function spurtAbstandM(u,o){ return Math.hypot((o.pos-u.pos)*SPURT_NAEHE.weltM,(o.bahnZ-u.bahnZ)*SPURT_NAEHE.spurM); }
+
   // ===================================================================================
   // SONDEN SPURT (Hatz, HYROX) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
@@ -86092,7 +86113,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // <hash-aus> SPURT ISO (65-03): Ansicht-Schalter (reine Anzeige): "iso" | "alt" | null (= Adresse/Speicher)
     spurtAnsicht:(wert)=>{ spiQa=(wert==="iso"||wert==="alt")?wert:null; spiKam.T=0; return spiWunsch(); },
     spurtIsoStand:()=>spiStand(),   // was die Iso-Ansicht gerade zeigt (fuer Aufnahmen und Tests)
+    // Vorspulen fuer Aufnahmen: rechnet das Rennen mit denselben 1/60-Schritten wie die App bis rennT=ziel und zeichnet dabei (Kamera zieht nach); HUD-DOM erst am Ende.
+    spurtVorlauf:(ziel,nachSek)=>{
+      sondenAktiv=true; const zf=zeitFaktor(); let n=0;
+      while(!done&&rennT<ziel&&n<6000){ stepSpurt(1/60); sondenSimMs+=1000/60*zf; if((++n)%6===0){ stepFloats(); draw(); } }
+      for(let i=0;i<Math.round((nachSek||0)*10);i++){ sondenSimMs+=100; stepFloats(); draw(); }   // Nachlauf in Zuschauzeit (nach dem Ziel)
+      updateHudBahn(); spiKam.T=0; draw(); return rennT;
+    },
     // </hash-aus>
+    // TACKLE-NAEHE: Messhebel und Lesezugriff auf die Versuche des laufenden bzw. zuletzt gerechneten Rennens.
+    spurtTackleNaehe:(v)=>{ const vorher=spurtNaeheExplizit; spurtNaeheExplizit=(v==="neu"||v==="alt")?v:null; return vorher; },
+    spurtTackleLog:()=>spurtTackleLog.map(e=>({...e})),
     // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
     // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,
     // die Kombinationsgewichte INNERHALB einer Browser-Sitzung durchzuprobieren, ohne die
@@ -88829,12 +88860,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // nichts an Laeufern oder Spiel (eigener Speicher in modulweiten Variablen), kein rr(), kein Math.random(). Im Node-Motor wird nie gezeichnet.
   //
   // SCHALTER: Standard ist die Iso-Bahn. Zur alten Ansicht ueber ?spurtAnsicht=alt in der Adresse, localStorage
-  // "olyArenaSpurtAnsicht"="alt" oder window.__arena.spurtAnsicht("alt"); zurueck mit "iso". Gilt nur fuer das klassische Format (Huerdenlauf); Hatz und HYROX
-  // behalten ihre Ansicht (dieses Modul kann sie spaeter aufnehmen: eigene Welt ueber spiWelt()).
+  // "olyArenaSpurtAnsicht"="alt" oder window.__arena.spurtAnsicht("alt"); zurueck mit "iso". Gilt fuer den Huerdenlauf, die Hatz (Steinbruch, sph*-Funktionen unten,
+  // 23.12.) und die HYROX-Halle (hx*-Funktionen ganz unten).
   //
-  // MASSSTAB: die Bahn ist SPI.L = 200 m lang, die Kamera faehrt mit der Spitze mit. Ein Rempler ist gerechnet bis 0,035 Abstand (7 m) und 1,6 Spuren
-  // Seitenversatz; damit man ihn nur bei echter Naehe sieht (Regel "Bild = Wertung"), ruecken die beiden im Bild kurz zusammen (spiRempler, nur
-  // Anzeige: der Hintere macht 70 % des Wegs, der Vordere nimmt 30 % Tempo raus) und stehen waehrend des Stosses direkt nebeneinander.
+  // MASSSTAB: die Bahn ist SPI.L = 200 m lang, die Kamera faehrt mit der Spitze mit. Unter der Regel spurtTackleNaehe (64-07) ist ein Rempler nur bis 1,4 m
+  // gerechnet; im Bild macht der Taeter dann nur einen Ausfallschritt zur Seite. NUR im alten Rueckweg (bis 7 m und 1,6 Spuren) schiebt die Anzeige die
+  // beiden noch zusammen (der Hintere macht 70 % des Wegs), damit man den Stoss ueberhaupt sieht. Das Paar kommt aus dem Versuchs-Protokoll (64-07).
   //
   // HINDERNISSE: jede Spur hat ihr eigenes. Was die Figur dort tut, folgt der gebuchten Rechnung: sauber = darueber bzw. darunter durch,
   // u.durchbruch = Hindernis umgerissen und hindurch, u.gestolpert = Hindernis gekippt und gestuerzt.
@@ -88861,7 +88892,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let spiBilder=null;
   const spiKam={x:0,y:0,T:0,zeit:0,rennT:-1};
   const spiStoesse=new Map();         // id des Remplenden -> {ziel, ab (Wanduhr ms), ein (Sekunden Anlauf)}
-  const spiGesehen=new WeakSet();     // schon ausgewertete Schwebetexte
+  let spiGelesen=0;                   // schon ausgewertete Eintraege des Versuchs-Protokolls
   const spiZaehler=new Map();         // id -> {d: durchbruch, g: gestolpert} beim letzten Bild
   const spiAusgang=new Map();         // "id|station" -> "durch" | "sturz"
   const spiKaputt=new Map();          // "spur|station" -> "durch" | "sturz" (Hindernis liegt bzw. haengt schief)
@@ -88881,7 +88912,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return spiWunschGelesen;
   }
   function spiIsoAn(){
-    return !!BA().spurt&&!bahnHatzAktiv&&!bahnHyroxAktiv&&!istRoute()&&!istHyroxHalle()&&spiWunsch()==="iso";
+    return !!BA().spurt&&!istRoute()&&(!bahnHyroxAktiv||istHyroxHalle())&&spiWunsch()==="iso";
   }
   function spiBild(pfad){
     if(!spiBilder)spiBilder=Object.create(null);
@@ -88905,29 +88936,28 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return t<s.ein?t/s.ein:(t<s.ein+1?1:Math.max(0,1-(t-s.ein-1)/0.8));
   }
   function spiOrt(u){
-    const o=spiGrundOrt(u);
+    if(bahnHatzAktiv)return sphOrt(u);
+    if(bahnHyroxAktiv)return hxOrt(u);
+    const o=spiGrundOrt(u), nah=spurtNaeheAktiv();
     for(const [id,s] of spiStoesse){
       if(u.id!==id&&u.id!==s.ziel)continue;
       const a=LAEUFER.find(x=>x.id===id), z=LAEUFER.find(x=>x.id===s.ziel); if(!a||!z)continue;
       const ao=spiGrundOrt(a), zo=spiGrundOrt(z), k=spiStossAnteil(s);
-      const treff=ao.x<=zo.x?ao.x+(zo.x-ao.x)*0.7:ao.x-(ao.x-zo.x)*0.7;   // beide auf dieselbe Hoehe: der Taeter macht 70 % des Wegs
+      if(nah)return u===z?o:{x:o.x, y:o.y+(zo.y-ao.y)*0.45*k};     // echte Naehe: nur der Ausfallschritt des Taeters, sonst bleibt alles, wo gerechnet
+      const treff=ao.x<=zo.x?ao.x+(zo.x-ao.x)*0.7:ao.x-(ao.x-zo.x)*0.7;   // alter Rueckweg: beide auf dieselbe Hoehe, der Taeter macht 70 % des Wegs
       if(u===z)return {x:o.x+(treff+0.15-o.x)*k, y:o.y};
       const dy=ao.y<=zo.y?-0.95:0.95;
       return {x:o.x+(treff-0.15-o.x)*k, y:o.y+(zo.y+dy-o.y)*k};
     }
     return o;
   }
-  // Neue Rempler erkennt die Anzeige an den gebuchten Schwebetexten: Ziel = _laeufer, Taeter = der Gegner mit der frischesten Stoss-Pose.
+  // Neue Rempler aus dem Versuchs-Protokoll der Rechnung (nur gelesen): wer (id) wen (ziel).
   function spiRempler(){
-    for(const f of floats){
-      if(spiGesehen.has(f)||f._laeufer==null)continue;
-      spiGesehen.add(f);
-      if(!/^(getackelt|gerammt|h\u00e4lt stand|weicht aus|foul)/i.test(f.txt||""))continue;
-      const z=LAEUFER.find(x=>x.id===f._laeufer); if(!z)continue;
-      const zo=spiGrundOrt(z);
-      const taeter=LAEUFER.filter(u=>u!==z&&u.lungeVis>0).map(u=>({u,d:Math.hypot(spiGrundOrt(u).x-zo.x,spiGrundOrt(u).y-zo.y)}))
-        .sort((a,b)=>b.u.lungeVis-a.u.lungeVis||a.d-b.d)[0];
-      if(taeter)spiStoesse.set(taeter.u.id,{ziel:z.id,ab:jetztMs(),ein:0.3+Math.abs(spiGrundOrt(taeter.u).x-zo.x)/10});
+    if(spurtTackleLog.length<spiGelesen)spiGelesen=0;
+    for(;spiGelesen<spurtTackleLog.length;spiGelesen++){
+      const e=spurtTackleLog[spiGelesen];
+      const a=LAEUFER.find(x=>x.id===e.id), z=LAEUFER.find(x=>x.id===e.ziel); if(!a||!z)continue;
+      spiStoesse.set(a.id,{ziel:z.id,ab:jetztMs(),ein:spurtNaeheAktiv()?0.15:0.3+Math.abs(spiGrundOrt(a).x-spiGrundOrt(z).x)/10});
     }
     for(const [id,s] of spiStoesse)if((jetztMs()-s.ab)/1000>s.ein+1.9)spiStoesse.delete(id);
   }
@@ -88958,8 +88988,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Alles Gemerkte verwerfen, sobald ein neues Rennen bereitsteht.
   function spiNeu(){
-    spiStoesse.clear(); spiZaehler.clear(); spiAusgang.clear(); spiKaputt.clear();
+    spiGelesen=0; spiStoesse.clear(); spiZaehler.clear(); spiAusgang.clear(); spiKaputt.clear();
     spiFuehrung.id=null; spiFuehrung.neu=null; spiZielfoto.text="";
+    sphAufgedeckt.clear();
   }
   // Welt (Meter) -> Bild
   function spiP(x,y){ const T=spiKam.T; return [W*0.5+T*0.5*((x-y)-(spiKam.x-spiKam.y)), H*0.55+T*0.25*((x+y)-(spiKam.x+spiKam.y))]; }
@@ -88983,9 +89014,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(start){ punkt(-1.5,B+0.7,fh*1.55); punkt(-1.5,-0.7,fh*1.6); punkt(1.6,B/2); }
     else { punkt(Math.min(SPI.L+6,vorn+4),spitze.y); punkt(Math.min(SPI.L+6,vorn+4),B/2); }
     if(vorn>SPI.L-14){ punkt(SPI.L+0.5,0,fh*2.0); punkt(SPI.L+0.5,B,fh*0.5); }
+    spiKamEinstellen(pkt,oben);
+  }
+  // Rahmen um die gemerkten Bildpunkte (in Meter-Einheiten) legen und weich dorthin fahren.
+  function spiKamEinstellen(pkt,oben,zMin,zMax){
+    const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-SPI.unten;
     const ix=pkt.map(p=>p[0]), iy=pkt.map(p=>p[1]);
     const bx=Math.max(...ix)-Math.min(...ix)+1.3, by=Math.max(...iy)-Math.min(...iy)+0.5;
-    const T=Math.max(SPI.zMin,Math.min(SPI.zMax,frei/bx,freiH/by));
+    const T=Math.max(zMin||SPI.zMin,Math.min(zMax||SPI.zMax,frei/bx,freiH/by));
     const cx=(Math.max(...ix)+Math.min(...ix))/2, cy=(Math.max(...iy)+Math.min(...iy))/2;
     const sx=(SEITEN_RAND_L+W-SEITEN_RAND_R)/2, sy=(oben+H-SPI.unten)/2;
     const mx=cx-(sx-W*0.5)/T, my=cy-(sy-H*0.55)/T;
@@ -89188,6 +89224,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.fillStyle=o.col||"#eef2f8"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(text,x,y+1);
     return [w,h];
   }
+  // Ein Schild (w x h um x,y) so weit nach oben schieben, bis es weder eine fremde Figur noch ein anderes Schild deckt (hoechstens 4 Figurhoehen).
+  function spiFrei(gelegt,id,x,y,w,h){
+    const oben=y-spiKam.T*SPI.figHoehe*4;
+    for(let v=0;v<16&&y>oben;v++){ const hit=gelegt.find(g=>g.id!==id&&Math.abs(g.x-x)<(g.w+w)/2&&Math.abs(g.y-y)<(g.h+h)/2); if(!hit)break; y=hit.y-(hit.h+h)/2-1; }
+    return y;
+  }
   function spiRang(){
     return [...LAEUFER].sort((a,b)=>{ const pa=rennFertig.indexOf(a), pb=rennFertig.indexOf(b);
       if(pa>=0||pb>=0)return pa<0?1:(pb<0?-1:pa-pb); return b.pos-a.pos||a.id-b.id; });
@@ -89197,17 +89239,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const hoch=SPI.figHoehe*spiKam.T*0.98;
     // hinten zuerst legen, damit die Schilder von vorn nach oben ausweichen
     const reihe=[...LAEUFER].map(u=>{ const o=spiOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],y:p[1]-hoch-spiPose(u,o).hub*SPI.figHoehe*spiKam.T}; }).filter(s=>s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
+    for(const u of LAEUFER){ const o=spiOrt(u), p=spiP(o.x,o.y); gelegt.push({id:u.id,x:p[0],y:p[1]-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5}); }
     for(const s of reihe){
       const u=s.u, platz=rang.indexOf(u), fuehrt=los&&platz===0;
       const zurueck=los&&platz>0&&platz<3&&u.fertig==null&&!rennFertig.length?Math.max(0,spiGrundOrt(rang[0]).x-spiGrundOrt(u).x):null;
       const text=(los?(platz+1)+" ":"")+kernKuerzel(u)+(zurueck!=null?"  -"+zurueck.toFixed(1).replace(".",",")+" m":"");
       setzeFont(ctx,"700 12px 'Barlow Condensed','Arial Narrow',sans-serif");
       const w=ctx.measureText(text).width+11, h=23; let y=s.y;
-      for(let v=0;v<12;v++){ const hit=gelegt.find(g=>Math.abs(g.x-s.x)<(g.w+w)/2&&Math.abs(g.y-y)<h); if(!hit)break; y=hit.y-h; }
+      y=spiFrei(gelegt,u.id,s.x,y,w,h);
       y=Math.max(y,hudBandUnten()+10);
-      gelegt.push({x:s.x,y,w});
+      gelegt.push({x:s.x,y,w,h});
       spiPille(text,s.x,y,{rand:bahnSeitenFarbe(u.seite),bg:fuehrt?"#f0c35a":undefined,col:fuehrt?"#1a1206":undefined});
-      if(fuehrt&&spiFuehrung.neu===u.id&&jetztMs()-spiFuehrung.ab<2600){ const yn=Math.max(hudBandUnten()+10,y-22); gelegt.push({x:s.x,y:yn,w:90}); spiPille("NEUE F\u00dcHRUNG",s.x,yn,{px:13,bg:"#d9534f",col:"#fff"}); }
+      if(fuehrt&&spiFuehrung.neu===u.id&&jetztMs()-spiFuehrung.ab<2600){ const yn=Math.max(hudBandUnten()+10,y-22); gelegt.push({x:s.x,y:yn,w:90,h:21}); spiPille("NEUE F\u00dcHRUNG",s.x,yn,{px:13,bg:"#d9534f",col:"#fff"}); }
       const a=u.reserveMax>0?Math.max(0,Math.min(1,u.reserve/u.reserveMax)):1;
       ctx.fillStyle="rgba(8,10,14,.7)"; ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w),4);
       ctx.fillStyle=u.leer?"#ff6058":(a<0.3?"#f3b54a":"#62d394"); ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w*a),4);
@@ -89275,6 +89318,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function spiZeichnen(){
     if(rennT<=0)spiNeu();
+    if(bahnHatzAktiv){ sphZeichnen(); return; }
+    if(bahnHyroxAktiv){ hxZeichnen(); return; }
     spiRempler();
     spiAusgaenge();
     spiEreignisse();
@@ -89298,6 +89343,456 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zeichneEffekte(1/60);
     spiSchwebe();
     spiZielTafel();
+    ctx.globalAlpha=1;
+  }
+  // ===================================================================================
+  // DIE HATZ IM STEINBRUCH (23.12.), reine Anzeige. Gerechnet (63-08) sind nur die Wellen: wer am Wellenende raus ist, mit welchem Rang. Die Wege im Bild sind eine
+  // reine Funktion aus rennT und diesen Vorgaben: wer durchkommt, ist vor dem Fallgitter durch; wer rausfliegt, steht davor, wenn es faellt, und wird dort vom
+  // Jaeger gepackt (Abstand unter 1 m). Die Huerden und Rempler der Wellenrechnung sind keine einzelnen Ereignisse und werden deshalb nicht gezeigt.
+  // Fallgitter und Steinbruchwaende sind als Iso-Koerper gezeichnet (keine neuen Bilder), Jaeger ist der vorhandene Waechter aus Takeshi.
+  // ===================================================================================
+  const SPH=Object.freeze({ torH:3.2, sturz:0.35, jagd:0.9, torK:0.4 });
+  const sphAufgedeckt=new Map();   // Wellenindex -> Wanduhr-Zeit (ms), ab der das Bild die Aufdeckung zeigt
+  const sphGitterX=(k)=>((k+1)/Math.max(1,HATZ_WELLEN.length))*HATZ_SPANNE*SPI.L;
+  const sphDauerSeit=(k)=>sphAufgedeckt.has(k)?(jetztMs()-sphAufgedeckt.get(k))/1000:-1;
+  // Der Weg eines Laeufers zum Zeitpunkt rennT: {x, laeuft, raus (Wellenindex oder -1), phase}
+  function sphLauf(u){
+    let x=0, laeuft=false, raus=-1;
+    if(!HATZ_WELLEN)return {x,laeuft,raus};
+    let feld=[...LAEUFER];
+    for(let k=0;k<HATZ_WELLEN.length;k++){
+      const w=HATZ_WELLEN[k], t0=w.ende-HATZ_WELLEN_DAUER;
+      if(rennT<=t0)break;
+      const weg=new Set(w.rausIds), nachRang=(a,b)=>(a.hatzRang||99)-(b.hatzRang||99)||a.id-b.id;
+      const durch=feld.filter(v=>!weg.has(v.id)).sort(nachRang), gepackt=feld.filter(v=>weg.has(v.id)).sort(nachRang);
+      const gx=sphGitterX(k), i=durch.indexOf(u), j=gepackt.indexOf(u);
+      if(i<0&&j<0)break;
+      const ziel=i>=0?gx+7-i*(5/Math.max(1,durch.length-1)):gx-2-j*(10/Math.max(1,gepackt.length-1));
+      const eigen=i>=0?0.78+0.14*(durch.length>1?i/(durch.length-1):0):1;
+      const p=Math.min(1,(rennT-t0)/(HATZ_WELLEN_DAUER*eigen));
+      const e=0.6*p+0.4*p*p*(3-2*p);
+      x+=(ziel-x)*e; laeuft=p<1&&rennT>t0;
+      if(j>=0){ if(rennT>=w.ende){ raus=k; laeuft=false; } break; }
+      feld=durch;
+      if(p<1)break;
+    }
+    return {x,laeuft,raus};
+  }
+  function sphOrt(u){
+    const l=sphLauf(u), y=spiSpurY(u.bahnZ);
+    return {x:l.x, y:y+(l.laeuft?Math.sin(l.x*0.35+u.id*1.7)*0.12:0)};
+  }
+  // Die Jaeger: waehrend der Welle zwei hinter dem Feld; nach dem Fallgitter je Gepacktem einer, der von der Wandseite herankommt.
+  function sphJaeger(){
+    const liste=[]; if(!HATZ_WELLEN)return liste;
+    const B=spiBreite();
+    HATZ_WELLEN.forEach((w,k)=>{
+      const t0=w.ende-HATZ_WELLEN_DAUER; if(rennT<=t0)return;
+      const s=sphDauerSeit(k);
+      if(s>=0){
+        for(const id of w.rausIds){ const u=LAEUFER.find(v=>v.id===id); if(!u)continue;
+          const o=sphOrt(u), a=Math.min(1,s/SPH.jagd);
+          liste.push({x:o.x-0.7-(1-a)*4, y:o.y-0.55-(1-a)*Math.max(1,o.y+2.2), laeuft:a<1, opfer:u, da:a>=1});
+        }
+        return;
+      }
+      const offen=LAEUFER.filter(u=>{ const l=sphLauf(u); return l.raus<0; }); if(!offen.length)return;
+      const hinten=Math.min(...offen.map(u=>sphOrt(u).x)), p=Math.min(1,(rennT-t0)/HATZ_WELLEN_DAUER);
+      [0.1,B-0.1].forEach((y,i)=>liste.push({x:hinten-3.2-(1-p)*4-i*0.9, y, laeuft:p<1, opfer:null, da:false}));
+    });
+    return liste;
+  }
+  function sphP(x,y,z){ const p=spiP(x,y); return [p[0],p[1]-(z||0)*spiKam.T]; }
+  function sphPoly(pkt,farbe){ ctx.fillStyle=farbe; ctx.beginPath(); pkt.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fill(); }
+  // Iso-Steinblock: Deckflaeche und die zwei sichtbaren Seiten (+x rechts, +y links), mit Lagerfugen und versetzten Stossfugen.
+  function sphBlock(x0,x1,y0,y1,z0,z1,ton){
+    sphPoly([sphP(x1,y0,z0),sphP(x1,y1,z0),sphP(x1,y1,z1),sphP(x1,y0,z1)],ton[1]);
+    sphPoly([sphP(x0,y1,z0),sphP(x1,y1,z0),sphP(x1,y1,z1),sphP(x0,y1,z1)],ton[2]);
+    sphPoly([sphP(x0,y0,z1),sphP(x1,y0,z1),sphP(x1,y1,z1),sphP(x0,y1,z1)],ton[0]);
+    ctx.strokeStyle="rgba(20,14,10,.55)"; ctx.lineWidth=1;
+    const linie=(a,b)=>{ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); };
+    for(let z=z0,r=0;z<z1-0.05;z+=0.55,r++){
+      const zo=Math.min(z1,z+0.55);
+      linie(sphP(x1,y0,zo),sphP(x1,y1,zo)); linie(sphP(x0,y1,zo),sphP(x1,y1,zo));
+      for(let y=y0+(r%2?0.45:0.9);y<y1-0.1;y+=0.9)linie(sphP(x1,y,z),sphP(x1,y,zo));
+      for(let x=x0+(r%2?0.9:0.45);x<x1-0.1;x+=0.9)linie(sphP(x,y1,z),sphP(x,y1,zo));
+    }
+    linie(sphP(x1,y1,z0),sphP(x1,y1,z1)); linie(sphP(x0,y0,z1),sphP(x1,y0,z1)); linie(sphP(x0,y0,z1),sphP(x0,y1,z1));
+  }
+  const SPH_TON=Object.freeze([["#8d867a","#6a645b","#514c45"],["#7f776a","#5d574e","#46423b"],["#968a76","#716756","#574f42"]]);
+  // Steinbruch: drei Terrassen hinter der Strecke (die hinterste am hoechsten), Blockmasse aus festem Streuwert, damit nichts flimmert.
+  function sphWaende(v){
+    for(const [t,y0,y1,h0,h1,L] of [[0,-13,-9.4,3.6,5.6,3.2],[1,-9.4,-6.2,2.2,3.6,2.6],[2,-6.2,-4.2,0.7,1.6,2.1]]){
+      const xa=Math.floor((v.xa-6)/L), xb=Math.ceil(Math.min(SPI.L+16,v.xb+4)/L);
+      for(let k=xa;k<xb;k++){
+        const z=kernHash(k,t,41), z2=kernHash(k,t,57);
+        sphBlock(k*L,k*L+L*1.02,y0,y1-z2*0.9,0,h0+(h1-h0)*z,SPH_TON[(k*7+t*3)%3<0?0:(k*7+t*3)%3]);
+      }
+    }
+    const xa=Math.floor(v.xa), xb=Math.min(SPI.L+14,v.xb);
+    const fackel=spiBild("../sprites/arena/vielfalt/viel-fackel.png");
+    for(let k=Math.floor(xa/11);k*11<xb;k++){
+      if(fackel){ const p=spiP(k*11+3,-3.4), h=spiKam.T*2.1, w=h*fackel.naturalWidth/fackel.naturalHeight; ctx.drawImage(fackel,Math.round(p[0]-w/2),Math.round(p[1]-h*0.95),Math.round(w),Math.round(h)); }
+    }
+    const fels=spiBild("../sprites/arena/showcase/showcase-felsbrocken.png"), gruppe=spiBild("../sprites/arena/vielfalt/viel-felsgruppe.png");
+    for(let k=Math.floor(xa/4);k*4<xb;k++){
+      const z=kernHash(k,3,61); if(z<0.35)continue;
+      const im=z<0.7?fels:gruppe; if(!im)continue;
+      const p=spiP(k*4+z*2,-2.7-z*0.8), w=spiKam.T*(1+z*0.8), h=w*im.naturalHeight/im.naturalWidth;
+      ctx.drawImage(im,Math.round(p[0]-w/2),Math.round(p[1]-h*0.82),Math.round(w),Math.round(h));
+    }
+  }
+  function sphBoden(v){
+    const T=spiKam.T, B=spiBreite(), o=spiP(0,0);
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle="#3b3128"; ctx.fillRect(0,0,W,H);
+    ctx.transform(T*0.5,T*0.25,-T*0.5,T*0.25,o[0],o[1]);
+    const flaeche=(x0,y0,x1,y1,f)=>{ if(x1<v.xa||x0>v.xb||x1<=x0||y1<=y0)return; ctx.fillStyle=f; ctx.fillRect(x0,y0,x1-x0,y1-y0); };
+    const erde=sphMuster("boden_erde",1.6,"#5a4634"), kies=sphMuster("boden_kies",1.3,"#8a8378");
+    flaeche(v.xa,v.ya,v.xb,v.yb,erde); flaeche(v.xa,v.ya,v.xb,v.yb,"rgba(20,12,6,.28)");
+    const x0=Math.max(-5,v.xa), x1=Math.min(SPI.L+12,v.xb);
+    flaeche(x0,-0.6,x1,B+0.6,kies); flaeche(x0,-0.6,x1,B+0.6,"rgba(120,88,50,.42)");
+    // ausgefahrene Spur je Bahn, ohne Kaestchen: lange, schmale Schleifspuren an festen Stellen
+    for(let i=0;i<spiBahnN();i++)for(let k=Math.floor(x0/7);k*7<x1;k++){ const z=kernHash(k,i,67); flaeche(k*7+z*3,spiSpurY(i)-0.12+z*0.2,k*7+z*3+2+z*2,spiSpurY(i)+0.02+z*0.2,"rgba(52,36,22,.28)"); }
+    for(const y of [-0.6,B+0.46])flaeche(x0,y,x1,y+0.14,"rgba(30,22,16,.7)");
+    flaeche(0.45,-0.45,0.66,B+0.45,"#e8e0cc");
+    for(let m=20;m<SPI.L;m+=20)flaeche(m-0.04,-0.45,m+0.04,B+0.45,"rgba(240,228,200,.35)");
+    HATZ_WELLEN&&HATZ_WELLEN.forEach((w,k)=>{ const gx=sphGitterX(k); flaeche(gx-0.08,-0.45,gx+0.08,B+0.45,"#d9534f"); flaeche(gx-1.2,-0.45,gx-0.3,B+0.45,"rgba(0,0,0,.18)"); });
+    ctx.restore();
+  }
+  function sphMuster(name,meter,ersatz){
+    const im=spiBild("../sprites/arena/"+name+".png"); if(!im)return ersatz;
+    let p=spiMuster[name];
+    if(!p){ p=spiMuster[name]=ctx.createPattern(im,"repeat"); p.setTransform(new DOMMatrix().scale(meter/im.naturalWidth,meter/im.naturalHeight)); }
+    return p;
+  }
+  // Fallgitter: zwei Steinpfeiler, Sturz darueber, rostige Eisenstaebe quer zur Laufrichtung. hob = Unterkante in Metern (0 = geschlossen).
+  function sphTor(k,dinge){
+    const gx=sphGitterX(k), B=spiBreite(), s=sphDauerSeit(k), finale=HATZ_WELLEN[k].finale;
+    const hob=s<0?2.25:Math.max(0,2.25*(1-s/SPH.sturz));
+    for(const yc of [-1.0,B+1.0])dinge.push({t:gx+yc,zeichne:()=>{ sphBlock(gx-0.45,gx+0.45,yc-0.4,yc+0.4,0,SPH.torH,SPH_TON[0]); sphBlock(gx-0.55,gx+0.55,yc-0.5,yc+0.5,SPH.torH,SPH.torH+0.35,SPH_TON[2]); }});
+    const balken=(x,y,z0,z1,farbe,dick)=>{ const a=sphP(x,y,z0), b=sphP(x,y,z1); ctx.strokeStyle=farbe; ctx.lineWidth=dick; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); };
+    const dick=Math.max(2,spiKam.T*0.07), schritt=0.42, n=Math.ceil((B+1.2)/schritt);
+    for(let i=0;i<n;i++){
+      const y=-0.6+(i+0.5)*(B+1.2)/n, yb=-0.6+(i+1)*(B+1.2)/n, ya=-0.6+i*(B+1.2)/n;
+      dinge.push({t:gx+y,zeichne:()=>{
+        const oben=Math.min(SPH.torH,hob+2.9);
+        balken(gx,y,hob+0.18,oben,"#2a1a12",dick+2); balken(gx,y,hob+0.18,oben,"#8a4b2a",dick);
+        for(const z of [hob+0.55,hob+1.5,hob+2.45]){ if(z>SPH.torH)continue; const a=sphP(gx,ya,z), b=sphP(gx,yb,z); ctx.strokeStyle="#2a1a12"; ctx.lineWidth=dick+2; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); ctx.strokeStyle="#6f3b22"; ctx.lineWidth=dick; ctx.stroke(); }
+        const sp=sphP(gx,y,hob), l=sphP(gx,y-0.07,hob+0.2), r=sphP(gx,y+0.07,hob+0.2); sphPoly([l,r,sp],"#b9bfc9");
+      }});
+    }
+    dinge.push({t:gx+B/2,zeichne:()=>{
+      sphBlock(gx-0.35,gx+0.35,-1.4,B+1.4,SPH.torH,SPH.torH+0.8,SPH_TON[1]);
+      const text=finale?"ZIEL":"FALLGITTER "+(k+1), a=sphP(gx+0.36,B+1.4,SPH.torH+0.4), b=sphP(gx+0.36,-1.4,SPH.torH+0.4);
+      const m=[(a[0]+b[0])/2,(a[1]+b[1])/2], px=Math.max(12,Math.round(spiKam.T*0.42));
+      ctx.save(); ctx.translate(m[0],m[1]); ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
+      setzeFont(ctx,"800 "+px+"px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textAlign="center"; ctx.textBaseline="middle";
+      const tw=ctx.measureText(text).width+16; ctx.fillStyle=finale?"#14161c":"#7c2420"; ctx.fillRect(-tw/2,-px*0.62,tw,px*1.24);
+      ctx.fillStyle="#fff"; ctx.fillText(text,0,1); ctx.restore();
+    }});
+    if(s>=0&&s<0.8)dinge.push({t:gx+B+2,zeichne:()=>{ for(let i=0;i<14;i++){ const z=kernHash(i,k,71), p=sphP(gx+(z-0.5)*1.4,-0.5+i*(B+1)/14,z*0.6*(s/0.8));
+      ctx.fillStyle="rgba(214,196,160,"+(0.7*(1-s/0.8)).toFixed(2)+")"; ctx.beginPath(); ctx.arc(p[0],p[1],spiKam.T*(0.04+z*0.1),0,6.283); ctx.fill(); } }});
+  }
+  function sphJaegerZeichnen(j){
+    const im=spiBild("../sprites/arena/takeshi-iso/waechter.png"); if(!im)return;
+    const p=spiP(j.x,j.y), h=spiKam.T*2.35, w=h*im.naturalWidth/im.naturalHeight;
+    const tritt=j.laeuft?Math.abs(Math.sin(j.x*2.4))*spiKam.T*0.09:0;
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle="rgba(0,0,0,.42)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.42,spiKam.T*0.2,0,0,6.283); ctx.fill();
+    ctx.strokeStyle="#c0392b"; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.44,spiKam.T*0.21,0,0,6.283); ctx.stroke();
+    ctx.translate(Math.round(p[0]),Math.round(p[1]-tritt)); ctx.scale(-1,1);   // das Bild schaut nach Suedwest, gejagt wird nach Suedost
+    ctx.drawImage(im,Math.round(-w/2),Math.round(-h*0.97),Math.round(w),Math.round(h));
+    ctx.restore();
+  }
+  // Fangkette des Jaegers: Glieder von seiner Faust um den Gepackten, damit der Zugriff zu sehen ist.
+  function sphKette(j,o){
+    const a=sphP(j.x+0.25,j.y+0.2,1.15), m=sphP(o.x,o.y,0.7);
+    const zug=(x,y)=>{ const n=Math.max(4,Math.round(Math.hypot(x-a[0],y-a[1])/5)); for(let i=0;i<=n;i++){ const f=i/n;
+      ctx.beginPath(); ctx.ellipse(a[0]+(x-a[0])*f,a[1]+(y-a[1])*f+Math.sin(Math.PI*f)*4,3,2,i%2?0.9:-0.3,0,6.283); ctx.stroke(); } };
+    ctx.lineWidth=2.5; ctx.strokeStyle="#1b1d22"; zug(m[0],m[1]); ctx.lineWidth=1.2; ctx.strokeStyle="#c9ced8"; zug(m[0],m[1]);
+    ctx.lineWidth=3.5; ctx.strokeStyle="#1b1d22"; ctx.beginPath(); ctx.ellipse(m[0],m[1],spiKam.T*0.3,spiKam.T*0.12,0,0,6.283); ctx.stroke();
+    ctx.lineWidth=1.8; ctx.strokeStyle="#c9ced8"; ctx.stroke();
+  }
+  function sphLaeufer(u){
+    const l=sphLauf(u), o=sphOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite);
+    const liegt=l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd;
+    ctx.save();
+    if(l.laeuft)for(let i=0;i<3;i++){ const f=(l.x*0.4+i/3)%1, q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
+      ctx.fillStyle="rgba(214,196,160,"+(0.45*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill(); }
+    ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3,spiKam.T*0.15,0,0,6.283); ctx.fill();
+    ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
+    ctx.translate(p[0],p[1]); ctx.scale(sk,sk*(liegt?0.82:1));   // gepackt: geduckt
+    zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:l.laeuft?3.6:0,vy:l.laeuft?1.8:0,vizBlick:3,vizBlick8:1,
+      vizAniPhase:l.laeuft?l.x/1.1:undefined, down:liegt, vizSturz:liegt, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
+    ctx.restore();
+  }
+  // Schilder: wer noch laeuft mit Kuerzel, wer durch oder gepackt ist mit Endrang; "GEPACKT" kurz nach dem Zugriff.
+  function sphSchilder(){
+    const gelegt=[], hoch=SPI.figHoehe*spiKam.T*0.98, K=HATZ_WELLEN.length, ende=sphAufgedeckt.has(K-1);
+    const reihe=LAEUFER.map(u=>{ const l=sphLauf(u), o=sphOrt(u), p=spiP(o.x,o.y); const liegt=l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd;
+      return {u,l,liegt,x:p[0],y:p[1]-(liegt?spiKam.T*0.7:hoch)}; }).filter(s=>s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
+    // Figurenflaechen zuerst vormerken, damit kein Schild auf einer Figur liegt
+    for(const u of LAEUFER){ const o=sphOrt(u), p=spiP(o.x,o.y); gelegt.push({id:u.id,x:p[0],y:p[1]-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5}); }
+    for(const j of sphJaeger()){ const p=spiP(j.x,j.y); gelegt.push({id:null,x:p[0],y:p[1]-spiKam.T*1.1,w:spiKam.T*1.1,h:spiKam.T*2.1}); }
+    for(const s of reihe){
+      const u=s.u, fertig=s.l.raus>=0||ende;
+      const text=(fertig?(u.hatzRang||"")+" ":"")+kernKuerzel(u);
+      setzeFont(ctx,"700 12px 'Barlow Condensed','Arial Narrow',sans-serif");
+      const w=ctx.measureText(text).width+11, h=19; let y=s.y;
+      y=spiFrei(gelegt,u.id,s.x,y,w,h);
+      y=Math.max(y,hudBandUnten()+10); gelegt.push({x:s.x,y,w,h});
+      const durch=ende&&s.l.raus<0;
+      spiPille(text,s.x,y,{rand:bahnSeitenFarbe(u.seite),bg:durch?"#f0c35a":(s.liegt?"rgba(40,40,46,.92)":undefined),col:durch?"#1a1206":(s.liegt?"#b9c0cc":undefined)});
+      const t=s.l.raus>=0?sphDauerSeit(s.l.raus)-SPH.jagd:-1;
+      if(t>=0&&t<1.8){ const yn=Math.max(hudBandUnten()+10,y-20); gelegt.push({x:s.x,y:yn,w:70,h:19}); spiPille("GEPACKT",s.x,yn,{px:13,bg:"#c0392b",col:"#fff"}); }
+    }
+  }
+  function sphTafeln(){
+    const K=HATZ_WELLEN.length, w=HATZ_WELLEN.find((v,k)=>!sphAufgedeckt.has(k)||sphDauerSeit(k)<2.6);
+    if(w){
+      const k=HATZ_WELLEN.indexOf(w), s=sphDauerSeit(k), rest=Math.max(0,bahnRealSek(w.ende-rennT));
+      const offen=LAEUFER.filter(u=>sphLauf(u).raus<0).length;
+      const text=s<0?(w.finale?"ENDSPURT  \u00b7  nur 2 kommen durch":"WELLE "+(k+1)+" von "+K+"  \u00b7  "+(offen-w.rausIds.length)+" von "+offen+" kommen durch")+"  \u00b7  Fallgitter in "+Math.ceil(rest)+" s"
+        :"GITTER ZU  \u00b7  "+w.rausIds.length+" gepackt";
+      spiPille(text,(SEITEN_RAND_L+W-SEITEN_RAND_R)/2,hudBandUnten()+22,{px:20,bg:s<0?"rgba(10,13,20,.93)":"#c0392b",col:s<0?"#f4e6c4":"#fff",rand:"#f0c35a"});
+    }
+    const raus=LAEUFER.filter(u=>{ const l=sphLauf(u); return l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd; }), ende=sphAufgedeckt.has(K-1)&&sphDauerSeit(K-1)>=SPH.jagd;
+    const liste=(ende?[...LAEUFER]:raus).sort((a,b)=>(a.hatzRang||99)-(b.hatzRang||99));
+    if(!liste.length)return;
+    const bw=196, zh=18, x=W-SEITEN_RAND_R-bw-12, y=hudBandUnten()+44;
+    ctx.fillStyle="rgba(10,13,20,.93)"; ctx.fillRect(x,y,bw,26+liste.length*zh);
+    ctx.fillStyle="#c0392b"; ctx.fillRect(x,y,bw,3);
+    setzeFont(ctx,"800 14px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textBaseline="middle";
+    ctx.textAlign="left"; ctx.fillStyle="#f0c35a"; ctx.fillText(ende?"REIHENFOLGE":"GEPACKT",x+10,y+15);
+    liste.forEach((u,i)=>{ const yz=y+33+i*zh, weg=sphLauf(u).raus>=0;
+      ctx.fillStyle=bahnSeitenFarbe(u.seite); ctx.fillRect(x+8,yz-7,4,14);
+      ctx.textAlign="left"; ctx.fillStyle=weg?"#c3cad6":"#f0c35a"; ctx.fillText((u.hatzRang||"")+".  "+u.n.slice(0,16),x+18,yz);
+      ctx.textAlign="right"; ctx.fillStyle="#9aa7ba"; ctx.fillText(weg?"gepackt":"durch",x+bw-8,yz);
+    });
+  }
+  // Kamera: solange gelaufen wird das offene Feld (und das Gitter, sobald es nah ist); nach dem Zugriff Gitter und Gepackte.
+  function sphKameraTakt(){
+    const B=spiBreite(), fh=SPI.figHoehe, oben=hudBandUnten()+40;
+    const pkt=[], punkt=(x,y,hoch)=>{ pkt.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pkt.push([0.5*(x-y),0.25*(x+y)-hoch]); };
+    let k=HATZ_WELLEN.findIndex((v,i)=>!sphAufgedeckt.has(i)||sphDauerSeit(i)<2.8); if(k<0)k=HATZ_WELLEN.length-1;
+    const w=HATZ_WELLEN[k], s=sphDauerSeit(k), gx=sphGitterX(k);
+    const offen=LAEUFER.filter(u=>sphLauf(u).raus<0).map(u=>sphOrt(u));
+    if(s>=0){
+      for(const id of w.rausIds){ const u=LAEUFER.find(v=>v.id===id); if(u){ const o=sphOrt(u); punkt(o.x,o.y,fh+0.4); punkt(o.x-1.4,o.y-0.8,2.4); } }
+      punkt(gx,-1.0,SPH.torH+1); punkt(gx,B+1.0,SPH.torH);
+      for(const o of offen)if(o.x<gx+9)punkt(o.x,o.y,fh+0.4);
+    } else {
+      const vorn=offen.length?Math.max(...offen.map(o=>o.x)):gx;
+      const hinten=offen.length?Math.max(vorn-22,Math.min(...offen.map(o=>o.x))):gx-10;
+      for(const o of offen)if(o.x>=hinten-0.01)punkt(o.x,o.y,fh+0.45);
+      punkt(hinten-6,-0.3,2.4); punkt(vorn+4,B/2,0); punkt(vorn,-2.5,1.5);
+      if(gx-vorn<24){ punkt(gx,-1.0,SPH.torH+1); punkt(gx,B+1.0,SPH.torH); }
+      if(rennT<0.05){ punkt(-1.5,B+0.7,fh*1.5); punkt(-1.5,-1.5,fh*1.8); }
+    }
+    spiKamEinstellen(pkt,oben);
+  }
+  function sphZeichnen(){
+    if(!HATZ_WELLEN)return;
+    HATZ_WELLEN.forEach((w,k)=>{ if(rennT<w.ende)sphAufgedeckt.delete(k); else if(!sphAufgedeckt.has(k))sphAufgedeckt.set(k,jetztMs()); });
+    sphKameraTakt();
+    const v=spiSicht();
+    sphBoden(v);
+    ctx.save(); ctx.imageSmoothingEnabled=false; sphWaende(v); ctx.restore();
+    const B=spiBreite(), dinge=[];
+    HATZ_WELLEN.forEach((w,k)=>sphTor(k,dinge));
+    for(const u of LAEUFER){ const o=sphOrt(u), liegt=sphLauf(u).raus>=0; dinge.push({t:o.x+o.y-(liegt?0.3:0),zeichne:()=>sphLaeufer(u)}); }
+    for(const j of sphJaeger()){
+      dinge.push({t:j.x+j.y,zeichne:()=>sphJaegerZeichnen(j)});
+      if(j.da&&j.opfer){ const o=sphOrt(j.opfer); dinge.push({t:o.x+o.y+0.05,zeichne:()=>sphKette(j,o)}); }
+    }
+    const start=spiTor(-1.5,"START",false);
+    dinge.push({t:-1e3,zeichne:()=>{ start.pfostenFern(); start.vorn(); }});
+    const fels=spiBild("../sprites/arena/showcase/showcase-felsbrocken.png");
+    if(fels)for(let k=Math.floor(Math.max(-4,v.xa)/6);k*6<Math.min(SPI.L+12,v.xb);k++){ const z=kernHash(k,9,73); if(z<0.45)continue;
+      const x=k*6+z*3, y=B+2.2+z*2;
+      dinge.push({t:x+y,zeichne:()=>{ const p=spiP(x,y), bw=spiKam.T*(0.6+z*0.7), bh=bw*fels.naturalHeight/fels.naturalWidth; ctx.drawImage(fels,Math.round(p[0]-bw/2),Math.round(p[1]-bh*0.8),Math.round(bw),Math.round(bh)); }}); }
+    dinge.sort((a,b)=>a.t-b.t);
+    for(const d of dinge)d.zeichne();
+    sphSchilder();
+    zeichneEffekte(1/60);
+    spiSchwebe();
+    sphTafeln();
+    ctx.globalAlpha=1;
+  }
+  // ===================================================================================
+  // HYROX-HALLE ISO (23.12.), reine Anzeige. Dieselbe Geometrie (HYROX_RING, Inseln, Geraete) und dieselben Lagen (hyroxAnzeigeXY) wie die bisherige Totale, nur
+  // als Iso-Raute: Hallenpixel -> Meter (hxM). Gerechnet wird nichts, gelesen werden hyroxZustand(u), u.fertig und rennT.
+  // ===================================================================================
+  const HXI=Object.freeze({ sx:24, sy:19, figPx:22, wand:2.4 });
+  const hxM=(px,py)=>({x:(px-HYROX_RING.l)/HXI.sx, y:(py-HYROX_RING.o)/HXI.sy});
+  const hxP=(px,py,z)=>{ const m=hxM(px,py), p=spiP(m.x,m.y); return [p[0],p[1]-(z||0)*spiKam.T]; };
+  // Lage eines Laeufers in Hallenpixeln: Fertige im Zielpferch, sonst auf dem Weg.
+  function hxPx(u){
+    const i=rennFertig.indexOf(u);
+    if(i>=0){ const P=HYROX_PFERCH; return {x:P.spX[i%2], y:P.y+Math.floor(i/2)*P.dy, z:null}; }
+    const z=hyroxZustand(u), p=hyroxAnzeigeXY(z.s,u.bahnZ,z.gruppe);
+    // Start: alle stehen rechnerisch auf derselben Stelle. Das Bild faechert sie hinter der Linie in zwei Reihen auf und zieht sie auf den ersten Metern zusammen.
+    const eng=z.art==="lauf"&&z.lauf===1?Math.max(0,1-z.s/0.07):0;
+    if(eng>0){ const i=LAEUFER.indexOf(u); return {x:p.x-eng*(Math.floor(i/2)*44+8), y:p.y+eng*((i%2)*34-17), z}; }
+    return {x:p.x, y:p.y, z};
+  }
+  const hxOrt=(u)=>{ const p=hxPx(u); return hxM(p.x,p.y); };
+  function hxRang(){
+    return [...LAEUFER].sort((a,b)=>{
+      if((a.fertig!=null)!==(b.fertig!=null))return a.fertig!=null?-1:1;
+      if(a.fertig!=null)return a.fertig-b.fertig;
+      return hyroxZustand(b).s-hyroxZustand(a).s||a.id-b.id;
+    });
+  }
+  // Kamera: folgt dem Feld (alle Laeufer, auch die Eingelaufenen) mit etwas Nahsicht; weiter als die ganze Halle zieht sie nie auf.
+  function hxKameraTakt(){
+    const R=HYROX_RING, oben=hudBandUnten()+22, fh=SPI.figHoehe;
+    const punkte=(liste)=>{ const pkt=[]; for(const [px,py,h] of liste){ const m=hxM(px,py); pkt.push([0.5*(m.x-m.y),0.25*(m.x+m.y)]); if(h)pkt.push([0.5*(m.x-m.y),0.25*(m.x+m.y)-h]); } return pkt; };
+    const halle=punkte([[R.l-60,R.o-40,1.4],[R.r+55,R.o-40,1.4],[R.l-40,R.u+40,0],[R.r+40,R.u+44,0]]);
+    const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-SPI.unten;
+    const ix=halle.map(p=>p[0]), iy=halle.map(p=>p[1]);
+    const zHalle=Math.min(frei/(Math.max(...ix)-Math.min(...ix)+1.3), freiH/(Math.max(...iy)-Math.min(...iy)+0.5));
+    const feld=LAEUFER.map(u=>hxPx(u));
+    spiKamEinstellen(punkte(feld.flatMap(p=>[[p.x-50,p.y-30,fh+0.9],[p.x+50,p.y+40,0]])),oben,zHalle,zHalle*1.75);
+  }
+  // Boden und Markierungen: in Hallenpixeln gezeichnet, per Matrix in die Raute gelegt.
+  function hxBoden(){
+    const T=spiKam.T, R=HYROX_RING, bw=R.brt, yI=HYROX_INSEL_Y, hh=HYROX_INSEL_H/2;
+    ctx.fillStyle="#141418"; ctx.fillRect(0,0,W,H);
+    const o=hxP(0,0);
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    ctx.transform(T*0.5/HXI.sx,T*0.25/HXI.sx,-T*0.5/HXI.sy,T*0.25/HXI.sy,o[0],o[1]);
+    const x0=R.l-700, x1=R.r+700, y0=R.o-600, y1=R.u+600;   // der Boden reicht in jeder Kameralage ueber den Bildrand
+    const boden=spiBild("../sprites/arena/boden_pflaster.png");
+    ctx.fillStyle="#4a4038"; ctx.fillRect(x0,y0,x1-x0,y1-y0);
+    if(boden){ let p=spiMuster.hxBoden; if(!p){ p=spiMuster.hxBoden=ctx.createPattern(boden,"repeat"); p.setTransform(new DOMMatrix().scale(40/boden.naturalWidth,40/boden.naturalHeight)); }
+      ctx.fillStyle=p; ctx.fillRect(x0,y0,x1-x0,y1-y0); }
+    ctx.fillStyle="rgba(18,14,12,.62)"; ctx.fillRect(x0,y0,x1-x0,y1-y0);
+    ctx.beginPath(); hyroxRundPfad(R.l-bw/2,R.o-bw/2,R.r+bw/2,R.u+bw/2,R.rad+bw/2); hyroxRundPfad(R.l+bw/2,R.o+bw/2,R.r-bw/2,R.u-bw/2,Math.max(2,R.rad-bw/2));
+    ctx.fillStyle="rgba(176,104,62,.62)"; ctx.fill("evenodd");
+    ctx.strokeStyle="rgba(244,232,206,.75)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath(); hyroxRundPfad(R.l,R.o,R.r,R.u,R.rad); ctx.strokeStyle="rgba(244,232,206,.3)"; ctx.lineWidth=1.5; ctx.setLineDash([10,12]); ctx.stroke();
+    ctx.beginPath(); hyroxRundPfad(R.l+bw/2+3,R.o+bw/2+3,R.r-bw/2-3,R.u-bw/2-3,Math.max(2,R.rad-bw/2-3)); ctx.strokeStyle="rgba(235,196,70,.85)"; ctx.lineWidth=2.5; ctx.setLineDash([9,7]); ctx.stroke(); ctx.setLineDash([]);
+    const gFarbe={technik:"rgba(69,176,201,.95)", kletter:"rgba(242,160,61,.95)", kraft:"rgba(214,82,82,.95)"};
+    for(const g of ["technik","kletter","kraft"]){
+      const I=HYROX_INSELN[g], a=yI-hh, b=yI+hh;
+      ctx.fillStyle="rgba(12,12,16,.72)"; ctx.fillRect(I.x0,a,I.x1-I.x0,b-a);
+      ctx.strokeStyle="rgba(235,222,190,.22)"; ctx.lineWidth=1; ctx.setLineDash([6,7]);
+      for(let k=1;k<I.bahnen;k++){ const y=a+(b-a)*k/I.bahnen; ctx.beginPath(); ctx.moveTo(I.x0,y); ctx.lineTo(I.x1,y); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.strokeStyle=gFarbe[g]; ctx.lineWidth=3; ctx.strokeRect(I.x0+1,a+1,I.x1-I.x0-2,b-a-2);
+    }
+    ctx.strokeStyle="#fff"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(HYROX_X_AUS,R.u-bw/2); ctx.lineTo(HYROX_X_AUS,R.u+bw/2); ctx.stroke();
+    for(let i=0;i<8;i++)for(let j=0;j<2;j++){ ctx.fillStyle=(i+j)%2?"#f4f1e6":"#17171c"; ctx.fillRect(R.r-bw/2+i*bw/8,yI-7+j*7,bw/8,7); }
+    const P=HYROX_PFERCH; ctx.fillStyle="rgba(235,196,70,.16)"; ctx.fillRect(P.x0,P.y0,P.x1-P.x0,P.y1-P.y0);
+    ctx.strokeStyle="rgba(235,196,70,.85)"; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.strokeRect(P.x0,P.y0,P.x1-P.x0,P.y1-P.y0); ctx.setLineDash([]);
+    ctx.restore();
+  }
+  function hxFan(x,y,z,w){
+    const im=spiBild(SPI_DEKO["pub"+(w<0.6?0:(w<0.85?1:2))]); if(!im)return;
+    const p=sphP(x,y,z), bw=spiKam.T*1.25, bh=bw*im.naturalHeight/im.naturalWidth;
+    if(p[0]<-bw||p[0]>W+bw||p[1]<-10||p[1]>H+bh)return;
+    ctx.drawImage(im,Math.round(p[0]-bw/2),Math.round(p[1]-bh*0.82),Math.round(bw),Math.round(bh));
+  }
+  // Rueckwaende (Norden und Westen) mit Werbebahnen und Zeittafel.
+  function hxWaende(){
+    const R=HYROX_RING, TON=["#6d6a72","#3f3d46","#2e2c34"];
+    const a=hxM(R.l-90,R.o-70), b=hxM(R.r+80,R.u+40);
+    // Tribuenen hinter den Rueckwaenden (dieselben Zuschauerbilder wie am Huerdenlauf): zwei Stufen, mit Luecken, damit es nicht wie eine Tapete wirkt
+    for(const [tiefe,hoch] of [[2.9,HXI.wand+0.9],[1.5,HXI.wand+0.3]]){
+      const st=a.y-0.6-tiefe;
+      sphBlock(a.x-0.6,b.x,st,st+1.4,0,hoch-0.9,["#3a3d49","#2a2c35","#23252d"]);
+      sphBlock(a.x-0.6-tiefe,a.x-0.6-tiefe+1.4,a.y-0.6,b.y,0,hoch-0.9,["#3a3d49","#2a2c35","#23252d"]);
+      for(let k=0;k<b.x-a.x;k+=1.7){ const z=kernHash(Math.round(k*10),Math.round(tiefe),83); if(z<0.25)continue; hxFan(a.x+k+z*0.4,st+0.7,hoch-0.9,z); }
+      for(let k=0;k<b.y-a.y;k+=1.7){ const z=kernHash(Math.round(k*10),Math.round(tiefe),89); if(z<0.25)continue; hxFan(a.x-0.6-tiefe+0.7,a.y+k+z*0.4,hoch-0.9,z); }
+    }
+    sphBlock(a.x,b.x,a.y-0.6,a.y,0,HXI.wand,TON);
+    sphBlock(a.x-0.6,a.x,a.y-0.6,b.y,0,HXI.wand,TON);
+    const tafel=(m0,m1,text,bg,col)=>{   // Schild auf der Nordwand (y = a.y), von x=m0 bis x=m1
+      const l=sphP(m0,a.y,HXI.wand*0.82), r=sphP(m1,a.y,HXI.wand*0.82);
+      ctx.save(); ctx.translate((l[0]+r[0])/2,(l[1]+r[1])/2); ctx.rotate(Math.atan2(r[1]-l[1],r[0]-l[0]));
+      const w=Math.hypot(r[0]-l[0],r[1]-l[1]), px=Math.max(11,Math.round(spiKam.T*0.62)), h=px*1.35;
+      ctx.fillStyle=bg; ctx.fillRect(-w/2,-h/2,w,h);
+      setzeFont(ctx,"800 "+px+"px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillStyle=col; ctx.fillText(text,0,1,w-8); ctx.restore();
+    };
+    tafel(4,13,"HYROX-HALLE","#8f2723","#fff");
+    tafel(17,22,"TECHNIK","rgba(20,40,48,.96)","#6fd0e6");
+    tafel(28,33,"KLETTERN","rgba(48,32,14,.96)","#f5b25a");
+    tafel(36,41,"KRAFT","rgba(48,18,18,.96)","#ee7b7b");
+    tafel(b.x-4.6,b.x-0.6,bahnZeitText(bahnRealSek(rennT)),"rgba(10,8,6,.96)","#f2d75a");
+  }
+  function hxBild(name,px,py,breitePx,zielFuss){
+    const im=spiBild("../sprites/arena/"+name+".png"); if(!im)return;
+    const p=hxP(px,py), w=spiKam.T*(breitePx||im.naturalWidth)/HXI.figPx, h=w*im.naturalHeight/im.naturalWidth;
+    ctx.drawImage(im,Math.round(p[0]-w/2),Math.round(p[1]-h*(zielFuss||0.85)),Math.round(w),Math.round(h));
+  }
+  // Anteil der laufenden Arbeit an der Station (0..1) aus dem Fahrplan, nur gelesen.
+  function hxAnteil(u,z){
+    const P=u.hyroxPlan; if(!P||z.art!=="arbeit"||z.j<0)return 0;
+    return Math.max(0,Math.min(1,(Math.min(rennT,u.hyroxZeit)-P.t0[z.j])/Math.max(1e-9,P.t0[z.j+1]-P.t0[z.j])));
+  }
+  function hxLaeufer(u){
+    const q=hxPx(u), p=hxP(q.x,q.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite), z=q.z;
+    let dx=1,dy=0;
+    if(z){ const a=hallenXY(z.s), b=hallenXY(Math.min(1,z.s+0.004)); if(Math.hypot(b.x-a.x,b.y-a.y)>1e-3){ dx=b.x-a.x; dy=b.y-a.y; } else { dx=a.tx; dy=a.ty; } }
+    const sx=(dx/HXI.sx-dy/HXI.sy)*0.5, sy=(dx/HXI.sx+dy/HXI.sy)*0.25;
+    const blick=blickAusWinkel8(u,sx,sy);
+    const arbeit=!!z&&z.art==="arbeit", laeuft=!!z&&!arbeit&&rennT>0&&u.fertig==null;
+    ctx.save();
+    ctx.fillStyle="rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3,spiKam.T*0.15,0,0,6.283); ctx.fill();
+    ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
+    const pumpen=arbeit?Math.abs(Math.sin(Math.PI*z.prog))*0.14:0;
+    ctx.translate(p[0],p[1]); ctx.scale(sk*(1+pumpen*0.4),sk*(1-pumpen));
+    zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:laeuft?sx*40:0,vy:laeuft?sy*40:0,vizBlick:blick.r4,vizBlick8:blick.k,
+      vizAniPhase:laeuft?(q.x+q.y)/34:undefined, lunge:arbeit?Math.max(0.001,(1-z.prog)*0.2):0, hyroxPose:arbeit?z.gruppe:null, hyroxProg:arbeit?z.prog:0,
+      down:false, vizSturz:false, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
+    ctx.restore();
+  }
+  // Schilder: Platz und Kuerzel, unter der Arbeit ein Balken (wie weit die Station ist), ohne Figuren zu decken.
+  function hxSchilder(){
+    const rang=hxRang(), gelegt=[], los=rennT>0.3;
+    for(const u of LAEUFER){ const o=hxOrt(u), p=spiP(o.x,o.y); gelegt.push({id:u.id,x:p[0],y:p[1]-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5}); }
+    const reihe=LAEUFER.map(u=>{ const o=hxOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],y:p[1]-spiKam.T*SPI.figHoehe*0.98}; }).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
+    for(const s of reihe){
+      const u=s.u, platz=rang.indexOf(u), z=u.fertig!=null?null:hyroxZustand(u);
+      const text=(los?(platz+1)+" ":"")+kernKuerzel(u);
+      setzeFont(ctx,"700 12px 'Barlow Condensed','Arial Narrow',sans-serif");
+      const w=ctx.measureText(text).width+11, h=23;
+      let y=spiFrei(gelegt,u.id,s.x,s.y,w,h); y=Math.max(y,hudBandUnten()+22); gelegt.push({x:s.x,y,w,h});
+      const fuehrt=los&&platz===0;
+      spiPille(text,s.x,y,{rand:bahnSeitenFarbe(u.seite),bg:fuehrt?"#f0c35a":undefined,col:fuehrt?"#1a1206":undefined});
+      if(z&&z.art==="arbeit"){ const a=hxAnteil(u,z);
+        ctx.fillStyle="rgba(8,10,14,.75)"; ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w),4);
+        ctx.fillStyle="#f0c35a"; ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w*a),4); }
+    }
+  }
+  function hxZeichnen(){
+    hxKameraTakt();
+    hxBoden();
+    ctx.save(); ctx.imageSmoothingEnabled=false; hxWaende(); ctx.restore();
+    const R=HYROX_RING, yI=HYROX_INSEL_Y, dinge=[];
+    HYROX_GERAETE.forEach((g)=>{ const n=HYROX_INSELN[g.gruppe].bahnen;
+      for(let k=0;k<n;k++){ const py=hyroxBahnY(k,n)-6, m=hxM(g.x,py); dinge.push({t:m.x+m.y-0.5,zeichne:()=>hxBild(g.bild,g.x,py,0,0.7)}); } });
+    for(const [name,px,py] of [["spurt_bogen_in",R.l,318],["spurt_bogen_finish",R.r,yI+34]]){ const m=hxM(px,py), im=spiBild("../sprites/arena/"+name+".png");
+      // Boegen halb durchsichtig, damit sie Start, Ziel und Pferch nicht verdecken
+      if(im)dinge.push({t:m.x+m.y,zeichne:()=>{ ctx.globalAlpha=0.6; hxBild(name,px,py,im.naturalWidth/2,0.97); ctx.globalAlpha=1; }}); }
+    for(const u of LAEUFER){ const o=hxOrt(u); dinge.push({t:o.x+o.y,zeichne:()=>hxLaeufer(u)}); }
+    dinge.sort((a,b)=>a.t-b.t);
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    for(const d of dinge)d.zeichne();
+    ctx.restore();
+    // Geraetenamen aufrecht an der vorderen Inselkante, gestapelt
+    const gelegt=[];
+    HYROX_GERAETE.forEach((g)=>{ const p=hxP(g.x,yI+HYROX_INSEL_H/2+14); let y=p[1];
+      setzeFont(ctx,"700 11px 'Barlow Condensed','Arial Narrow',sans-serif"); const w=ctx.measureText(g.name).width+9;
+      for(let v=0;v<6;v++){ const hit=gelegt.find(e=>Math.abs(e.x-p[0])<(e.w+w)/2&&Math.abs(e.y-y)<17); if(!hit)break; y=hit.y+17; }
+      gelegt.push({x:p[0],y,w}); spiPille(g.name,p[0],y,{px:11,col:"#f4e6c4"}); });
+    hxSchilder();
+    zeichneEffekte(1/60);
+    spiSchwebe();
+    zeichneHyroxRangband(hxRang());
+    if(rennFertig.length)spiZielTafel();
     ctx.globalAlpha=1;
   }
   // </hash-aus>
@@ -94125,7 +94620,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           art:"stand", live, ...(team?{team}:{})});
       }
       // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
-      if(spiIsoAn()&&rennFertig.length)basis.ohneEinblender=true;
+      if(spiIsoAn()&&(rennFertig.length||bahnHatzAktiv))basis.ohneEinblender=true;   // Hatz: die Lage in u.pos ist nur Kulisse der Rechnung, Fuehrungsmeldungen waeren falsch
       // </hash-aus>
       return basis;
     }

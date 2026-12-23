@@ -1102,7 +1102,7 @@
     // Messung als "Banner" zaehlt -- sie greift NUR, wenn dort gerade nichts Echtes steht
     // (Fuehrungswechsel/Hot-Seat/Anker-Meldungen oben behalten Vorrang) und hoechstens alle
     // BAHN_BAUCHBINDE_PAUSE_MS. Reine Anzeige, liest nur Rangliste/Positionen/Zeitabstaende.
-    if(!done&&(BA().spurt||BA().startAbstand||BA().staffel)){
+    if(!done&&!bahnHatzAktiv&&(BA().spurt||BA().startAbstand||BA().staffel)){
       const banner=document.getElementById("bbugcallout");
       const jetzt=jetztMs();
       if(banner&&banner.hidden&&jetzt>=bahnBauchbindeNaechste){
