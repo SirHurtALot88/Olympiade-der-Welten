@@ -13,6 +13,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { istEinsetzbar } from "@/lib/fatigue/fatigue-injury-service";
 import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { laufenderSpieltag, vereinslosSofortFensterLage } from "@/lib/market/vereinslos-sofort-lage";
+import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
@@ -46,10 +47,13 @@ function gesunde(state: GameState, teamId: string, matchdayId: string): number {
 }
 
 /** Stärke des sechstbesten Spielers (die besten sechs tragen den Kader). */
-function sechstbesteStaerke(state: GameState, teamId: string, spielerById: Map<string, Player>): number {
+function sechstbesteStaerke(state: GameState, teamId: string, spielerById: Map<string, Player>, staerke: (p: Player) => number): number {
   const werte = state.rosters
     .filter((entry) => entry.teamId === teamId)
-    .map((entry) => spielerById.get(entry.playerId)?.rating ?? 0)
+    .map((entry) => {
+      const spieler = spielerById.get(entry.playerId);
+      return spieler ? staerke(spieler) : 0;
+    })
     .sort((links, rechts) => rechts - links);
   return werte[5] ?? 0;
 }
@@ -97,7 +101,7 @@ export function fuehreKiVereinslosSofortAus(input: { saveId: string; persistence
         saveId: input.saveId,
         seasonId,
         teamId,
-        kandidaten: vereinsloseNachGehalt(state, new Set()).map((entry) => entry.player.id),
+        kandidaten: vereinsloseNachGehalt(state, new Set(), teamId).map((entry) => entry.player.id),
         reicht: (v) => (v.purchasePrice ?? 0) + (v.handgeld?.betrag ?? 0) + ((v.salary ?? 0) * NOTKADER_RATEN) / NOTKADER_SPIELTAGE <= cash,
       });
       if (!playerId) break;
@@ -110,13 +114,20 @@ export function fuehreKiVereinslosSofortAus(input: { saveId: string; persistence
   const state = lese();
   if (!state) return kaeufe;
   const spielerById = new Map(state.players.map((p) => [p.id, p] as const));
-  const freie = vereinsloseNachGehalt(state, new Set()).sort((links, rechts) => (rechts.player.rating ?? 0) - (links.player.rating ?? 0));
+  const freie = vereinsloseNachGehalt(state, new Set());
   const nachKasse = state.teams
     .filter((team) => kiTeams.some((ki) => ki.teamId === team.teamId) && !kaeufe.some((k) => k.teamId === team.teamId))
     .sort((links, rechts) => (rechts.cash ?? 0) - (links.cash ?? 0));
   for (const team of nachKasse) {
-    const schwelle = sechstbesteStaerke(state, team.teamId, spielerById);
-    const kandidaten = freie.filter((entry) => (entry.player.rating ?? 0) > schwelle).map((entry) => entry.player.id);
+    // KI_KLUB_WISSEN: „stärker“ nach dem, was das Team sieht (eigene Spieler echt); ohne die Regel wie bisher nach `rating`.
+    const wissen = klubWissenFuer(state, team.teamId);
+    const staerke = (p: Player) => (wissen ? wissen.staerke(p) : (p.rating ?? 0));
+    const schwelle = sechstbesteStaerke(state, team.teamId, spielerById, staerke);
+    const kandidaten = freie
+      .map((entry) => ({ id: entry.player.id, wert: staerke(entry.player) }))
+      .filter((entry) => entry.wert > schwelle)
+      .sort((links, rechts) => rechts.wert - links.wert)
+      .map((entry) => entry.id);
     if (kandidaten.length === 0) continue;
     const cash = team.cash ?? 0;
     const playerId = kaufeErsten({

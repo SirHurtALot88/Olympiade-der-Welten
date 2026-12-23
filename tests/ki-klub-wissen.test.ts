@@ -5,6 +5,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { kbWettstreit, type KbBieter } from "@/lib/ai/kaeufer-gebot-kern";
+import { buildOrganicSquadPlan, createOrganicPlanStepState, organicBuyStep, type OrganicSquadPlanInput } from "@/lib/ai/organic-squad/draft-builder";
+import { deriveUtilityWeights } from "@/lib/ai/organic-squad/weights";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { kiEroeffnung } from "@/lib/market/ki-kaeufer";
 import { marktwertAnzeigeVon } from "@/lib/marktwert/marktwert-anzeige";
@@ -99,5 +101,56 @@ describe("KI-Klub-Wissen", () => {
     const ohne = kbWettstreit(10, 10, bieter)!;
     const gleich = kbWettstreit(10, 10, bieter.map((b) => ({ ...b, richtpreis: 10 })))!;
     expect([gleich.gebot, gleich.zweitesGebot, gleich.sieger.teamId]).toEqual([ohne.gebot, ohne.zweitesGebot, ohne.sieger.teamId]);
+  });
+});
+
+describe("KI-Klub-Wissen im Draft und Kader (Teil C)", () => {
+  const pool = Array.from({ length: 30 }, (_, i) => ({
+    playerId: `v${i}`,
+    pow: 70,
+    spe: 60,
+    men: 60,
+    soc: 60,
+    disciplineRatings: { tdm: 60 + (i % 20) },
+    marketValue: 10 + (i % 6), // Schätzung
+    salary: 3,
+  }));
+  const echt = new Map(pool.map((p, i) => [p.playerId, i % 2 === 0 ? p.marketValue * 1.4 : p.marketValue * 0.7]));
+
+  it("fragt vor dem Kauf den echten Preis: der gewaehlte Spieler steht mit ihm im Plan und ist bezahlbar", () => {
+    const input: OrganicSquadPlanInput = {
+      startingSquad: [],
+      candidates: pool.map((p) => ({ ...p, reservePreis: echt.get(p.playerId)! })),
+      identityAxisWeights: { pow: 0.55, spe: 0.15, men: 0.15, soc: 0.15 },
+      disciplines: [{ id: "tdm", category: "power" }],
+      economy: {
+        cash: 200,
+        cashBuffer: 0,
+        salaryTotal: 0,
+        boardRisk: 0.4,
+        expectedPrize: 0,
+        sponsorIncome: 0,
+        facilityNet: 0,
+        netTransfer: 0,
+        weights: deriveUtilityWeights({ ambition: 55, finances: 55, boardConfidence: 50, harmony: 50, playerOpt: 11 }, {}),
+      },
+      preisErfragen: (id) => echt.get(id)!,
+    };
+    const schritt = createOrganicPlanStepState(input);
+    const ergebnis = organicBuyStep(input, schritt);
+    expect(ergebnis.best).not.toBeNull();
+    expect(ergebnis.best!.marketValue).toBeCloseTo(echt.get(ergebnis.best!.playerId)!);
+    expect(ergebnis.top).toHaveLength(1);
+    expect(schritt.erfragt!.size).toBeGreaterThan(0);
+    const fertig = buildOrganicSquadPlan(input);
+    expect(fertig.finalCash).toBeGreaterThanOrEqual(0);
+    for (const kauf of fertig.finalSquad) expect(kauf.marketValue).toBeCloseTo(echt.get(kauf.playerId)!);
+  });
+
+  it("eigene Spieler: Staerke und Potenzial echt", () => {
+    const p = { ...spieler("e1"), disciplineRatings: { tdm: 80, spurt: 40 } } as Player;
+    const wissen = klubWissenFuer(zustand({ eigene: ["e1"] }), "T-1")!;
+    expect(wissen.staerke(p)).toBe(60);
+    expect(wissen.potenzial(p, 77)).toBe(77);
   });
 });

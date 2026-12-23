@@ -68,6 +68,7 @@ import { istKiGeldKlub, kiGeldKaderZiel, KI_OFFENSIV_PLATZ_ANTEIL, kiGeldGehalts
 import { istFensterAufOpt } from "@/lib/market/transferfenster-gemeinsam";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { baueKiSichtKontext, kiSichtAufSpieler, type KiSichtKontext } from "@/lib/ai/ki-nebel";
+import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 import {
   istKiRuecklageV2Aktiv,
   resolveKiRuecklageFuerTeam,
@@ -233,10 +234,10 @@ export function toOrganicPlayerView(
   const sicht = kiSicht ? kiSichtAufSpieler(kiSicht, player, wahresPotenzial) : null;
   return {
     playerId: player.id,
-    pow: player.coreStats?.pow ?? 0,
-    spe: player.coreStats?.spe ?? 0,
-    men: player.coreStats?.men ?? 0,
-    soc: player.coreStats?.soc ?? 0,
+    pow: sicht?.achsen?.pow ?? player.coreStats?.pow ?? 0,
+    spe: sicht?.achsen?.spe ?? player.coreStats?.spe ?? 0,
+    men: sicht?.achsen?.men ?? player.coreStats?.men ?? 0,
+    soc: sicht?.achsen?.soc ?? player.coreStats?.soc ?? 0,
     disciplineRatings: sicht ? sicht.disciplineRatings : (player.disciplineRatings ?? {}),
     marketValue,
     salary: Math.max(0, grundGehaltFuer(gameState as Parameters<typeof grundGehaltFuer>[0], player) ?? player.displaySalary ?? 0),
@@ -645,6 +646,16 @@ export function istKaderplanAktiv(gameState: Pick<GameState, "season">): boolean
   return istSaisonEins(gameState) || istFensterAufOpt();
 }
 
+/** Die Preisauskunft vor dem Kauf: der genaue Preis eines Kandidaten, wie ihn der Verkäufer nennt. */
+function preisAuskunftFuer(gameState: GameState, kandidaten: readonly Player[]): (playerId: string) => number {
+  let nachId: Map<string, Player> | null = null;
+  return (playerId) => {
+    nachId ??= new Map(kandidaten.map((player) => [player.id, player]));
+    const spieler = nachId.get(playerId);
+    return spieler ? preisWertFuer(gameState as never, spieler) : 0;
+  };
+}
+
 /** Assemble utility inputs from gameState and run the greedy organic plan for one team. */
 export function planOrganicDraftForTeam(input: OrganicDraftPlanInput): OrganicDraftPlanResult {
   const frame = buildOrganicDraftFrame(input);
@@ -693,6 +704,9 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   // KAUF HALTBAR (Stempel `kaufHaltbar`): das Handgeld gehoert zum Paket aus Abloese, Handgeld und Gehalt. Im Startdraft gelten Festkonditionen ohne Handgeld.
   const ligaDraftStatus = input.gameState.seasonState?.ligaDraft?.status;
   const handgeldHinweis = kaufHaltbarAktivFuer(input.gameState) && !(ligaDraftStatus != null && ligaDraftStatus !== "fertig");
+  // KI_KLUB_WISSEN (Teil C): Draft, Kaufplan und Merkliste rechnen mit dem Marktwert, den der Klub schätzt, nicht mit dem echten.
+  const klubWissen = input.marktwertSicht ? null : klubWissenFuer(input.gameState, input.team.teamId);
+  const marktwertSicht = input.marktwertSicht ?? (klubWissen ? (player: Player) => klubWissen.spieler(player).marktwert : undefined);
   const candidates = input.candidates
     .map((player) => {
       const view = toOrganicPlayerView(
@@ -704,7 +718,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
         kiSicht,
       );
       const abschlag = selbstAbschlag?.get(player.id);
-      const geschaetzt = input.marktwertSicht ? { ...view, marketValue: input.marktwertSicht(player) } : view;
+      const geschaetzt = marktwertSicht ? { ...view, marketValue: marktwertSicht(player), ...(klubWissen ? { reservePreis: view.marketValue } : {}) } : view;
       const mitAbschlag = abschlag != null && abschlag < 1 ? { ...geschaetzt, salary: geschaetzt.salary * abschlag } : geschaetzt;
       if (!handgeldHinweis) return mitAbschlag;
       const handgeld = handgeldFuerKauf(input.gameState, player, { jahresgehalt: mitAbschlag.salary, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG })?.betrag ?? 0;
@@ -1010,6 +1024,8 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     // KI_GELD_NUTZEN: fuer KI-Klubs ist die Puffer-Rechnung die Grenze, nicht die Gehaltsdecke aus der Haltung.
     economy: economyFuer(planWeights, gmRuecklage != null ? undefined : salaryCeilingDebug?.salaryCeiling),
     draftSeed: input.draftSeed ?? null,
+    // KI_KLUB_WISSEN: vor dem Kauf erfragt das Team den genauen Preis (wie der Mensch im Draft); die Merkliste (`marktModus`) rechnet nur mit der Schätzung.
+    ...(klubWissen && !input.marktModus ? { preisErfragen: preisAuskunftFuer(input.gameState, input.candidates) } : {}),
     // Nur gesetzt, wenn der Kaderplan laeuft (sonst fehlt das Feld: Builder bit-gleich zum Stand davor).
     ...(kaderplan ? { kaderplan: { gmOptGesenkt } } : {}),
   };
