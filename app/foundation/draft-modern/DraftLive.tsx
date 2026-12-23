@@ -13,6 +13,7 @@ import type { DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
 import { scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "../KlassenFarbTag";
+import OptimizedMediaImage from "../OptimizedMediaImage";
 import { useMemo, useState } from "react";
 
 import type { LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
@@ -74,9 +75,12 @@ export function NichtPicken({
   onAuslassen,
   onFertig,
   onSkip,
+  nachzug = false,
 }: {
   mein: NonNullable<DraftKontext["ansicht"]["mein"]>;
   minKader: number;
+  /** Im Nachzug: sind alle drei Wege gesperrt, reicht eine Zeile (23.12., die Spalte braucht den Platz fürs Budget). */
+  nachzug?: boolean;
   onAuslassen: () => void;
   onFertig: () => void;
   onSkip: () => void;
@@ -85,6 +89,14 @@ export function NichtPicken({
   const auslassenGrund = auslassenSperrGrund(mein);
   const fertigGrund = fertigSperrGrund(mein, minKader);
   const fehlend = Math.max(0, minKader - mein.kader);
+  if (nachzug && !mein.darfAuslassen && !mein.darfFertig && !mein.darfUeberspringen) {
+    return (
+      <div className="np-zu" data-testid="draft-nicht-picken" title={fertigGrund ?? auslassenGrund ?? undefined}>
+        <b>Nicht picken?</b>
+        <span>{fehlend > 0 ? `„Ich bin fertig“ ab ${minKader} Spielern · noch ${fehlend} Pflichtplätze` : "gerade nicht möglich"}</span>
+      </div>
+    );
+  }
   return (
     <>
       <h4 data-testid="draft-nicht-picken-kopf">Nicht picken? <span>drei Wege</span></h4>
@@ -212,11 +224,14 @@ export function Kopfleiste({
         </div>
         {!vorbei && a.mein?.art === "mensch" ? (
           <>
+            {/* 23.12.: im Nachzug läuft kein KI-Takt mehr, es gibt nichts abzuspielen */}
+            {a.status === "nachzug" ? null : (
             <div className="seg" title="Tempo der KI-Picks. Für deinen Pick gibt es kein Zeitlimit.">
               <button type="button" className={tempo === 0 ? "an" : ""} onClick={() => { setVor(false); setTempo(0); }} title="Pause" aria-label="Pause">❚❚</button>
               <button type="button" className={tempo === 1 ? "an" : ""} onClick={() => setTempo(1)} data-testid="draft-tempo-1">1×</button>
               <button type="button" className={tempo === 3 ? "an" : ""} onClick={() => setTempo(3)} data-testid="draft-tempo-3">3×</button>
             </div>
+            )}
             {a.status === "laeuft" && !a.wartetAufStart && !a.mein.amZug && a.amZug?.automatisch ? (
               <button type="button" className="knopf haupt" onClick={onVor} disabled={k.hintergrund} title="Die KI-Picks laufen in einem Rutsch bis zum nächsten menschlichen Zug. Sie bleiben im Ticker und unter „Alle Picks“ sichtbar." data-testid="draft-vor-zu-meinem-pick">
                 {k.hintergrund ? "KI pickt …" : "Vor zu meinem Pick"}
@@ -793,8 +808,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <b className="t" style={{ color: "var(--stumm)" }}>{rundePick(e, a.anzeigeVersatz)}</b>
                 <span className="lg"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></span>
                 <span className="nm"><b>{k.teamName(e.teamId)}</b><small>{pickHerkunft(e)}</small></span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {bild ? <img className="por" src={bild} alt="" loading="lazy" /> : <span className="por" />}
+                <OptimizedMediaImage className="por" src={bild} alt={e.playerId ? spielerName(k, e.playerId) : ""} loading="lazy" />
                 <span className="nm"><b>{e.playerId ? spielerName(k, e.playerId) : "—"}</b><small>{e.playerId ? <><KlassenFarbTag className={z?.item.className ?? info?.className} /> · {z?.item.race ?? info?.race ?? ""}</> : ""}</small></span>
                 <span className="ax t">
                   {MARKT_ACHSEN.map((x) => {
@@ -1127,7 +1141,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
               </button>
               <button type="button" className="knopf" title="Merkliste" onClick={() => k.toggleWunsch(z.item)}>{k.wunsch.has(z.item.playerId) ? "★" : "☆"}</button>
             </div>
-            <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} />
+            <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} nachzug={a.status === "nachzug" || mein.status === "nachzug"} />
             {konkurrenz.length ? (
               <div className="hin a" data-testid="draft-konkurrenz"><b>Achtung:</b> {konkurrenz.map((x) => `${k.teamName(x.t.teamId)} (${x.rang}.)`).join(", ")} {konkurrenz.length > 1 ? "haben" : "hat"} {pronomen(z.item.gender).ihn} in den Top 3 und {konkurrenz.length > 1 ? "picken" : "pickt"} vor dir.</div>
             ) : null}
@@ -1135,9 +1149,11 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
         ) : (
           <>
             <div className="hin">Ein Klick auf einen Spieler im Brett oder bei den Vorschlägen wählt ihn aus. Hier stehen dann Preis und Pick.</div>
-            <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} />
+            <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} nachzug={a.status === "nachzug" || mein.status === "nachzug"} />
           </>
         )}
+        {/* Auf schmalen Schirmen (16:10) rutscht dieser Teil per CSS unter Kasse und Budget. */}
+        <div className="kaderteil">
         {z ? <WirkungAufKader wirkungen={wirkungen} namen={disziplinNamen} /> : null}
         <MeinKaderListe
           disziplinName={disziplinNamen[k.disziplin] ?? k.disziplin}
@@ -1152,6 +1168,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
         />
         {k.laufzeitWahl && mein.art === "mensch" ? <VertragsEnden enden={k.meineVertragsEnden} neu={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? vertrag.laufzeit : null} ersteSaison={vertrag.angebot?.zeilen[0]?.endeSaison ?? k.saisonNummer} /> : null}
         <KartenfarbenLeiste klassen={k.meinKader.map((s) => s.className)} kandidatKlasse={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? z.item.className : null} lage={k.kartenfarbenLage} />
+        </div>
         <KasseBlock kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis={mein.transferFrei == null ? "Der Draft prüft Kasse und Pflichtplätze; der Vorstand setzt keinen Deckel." : `Alles Geld auf dem Konto. Sobald du ${mein.pflichtKader} Spieler hast, begrenzt der Transfertopf darunter die Ablösen; bis dahin die Kasse samt Reserve.`} />
         <GehaltsBudgetBlock gehaltPicks={a.teams.find((t) => t.teamId === mein.teamId)?.gehaltSumme ?? 0} topf={mein.gehaltTopf} nachDraft={mein.gehaltNachDraft ?? null} gehaltKandidat={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? gehaltEcht : null} kandidatSpanne={gehaltSpanne} budget={mein.budget} onUmschichten={k.umschichten} darfVerwalten={mein.art === "mensch"} pflichtPick={mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null} gemeinsameKasse={mein.gemeinsameKasse} preisKandidat={z?.item.marketValue ?? 0} gebundenBisSaison={vertrag.angebot?.zeilen.find((x) => x.laufzeit === vertrag.laufzeit)?.endeSaison ?? null} />
         <div className="autopick-zeile">
