@@ -4,7 +4,7 @@
   // rechnet in denselben Leinwandpunkten wie 32-03: ein Yard laengs = GF_YPX() Punkte, quer GFI_QUER Punkte. Stadion und Publikum teilt sie mit
   // dem Football-Feld (61-31). Rueckweg wie 61-30: ?feldiso=0.
   const GFI_QUER=26;          // Leinwandpunkte je Yard quer zum Feld
-  const GFI_HALB=7;           // halbe Feldbreite im Bild (Yards)
+  const GFI_HALB=6.5;         // halbe Feldbreite im Bild (Yards)
   const GFI_ENDE=5;           // Tiefe der gezeigten Endzone (Yards)
   const GFI_PAAR=66;          // gezeigter Abstand: Verteidiger im Kontakt je so weit nach hinten, Angreifer nach vorn (rund 1 m zwischen beiden)
   const gfiY0=()=>H*0.52;     // Feldmitte quer (Mitte der Lanes von 32-03)
@@ -47,7 +47,8 @@
   function gfiFigur(kr,u,px,py,zeichnen){
     const w=GF_KIPPE.get(u)||0;
     if(w){ ctx.translate(px,py-6); ctx.rotate(w); ctx.translate(-px,-(py-6)); }
-    zeichnen();
+    PIXEL_NUR_SCHUBSEN=true;   // Blocken und Tackeln ohne Geschoss
+    try{ zeichnen(); }finally{ PIXEL_NUR_SCHUBSEN=false; }
   }
 
   // ---- Kamera: der ganze Versuch samt Torlinie; beim Tackle kurz nah auf Laeufer und Tackler -----------------------------------------
@@ -122,7 +123,7 @@
     for(const k of [1,2,3,4,5,10])for(const y of [-4.9,5.2])zahl(String(k),-k,y,"800 40px 'Barlow Condensed',sans-serif","rgba(255,255,255,.82)");
     // Name in der Endzone, laengs der Torlinie
     { const name=gfiName(def).toUpperCase();
-      oc.save(); oc.translate(E*0.5,1.2); oc.rotate(-Math.PI/2); oc.scale(1/60,1/60);   // neben den Torpfosten, sie verdecken die Buchstaben nicht
+      oc.save(); oc.translate(E*0.4,1.2); oc.rotate(-Math.PI/2); oc.scale(1/60,1/60);   // neben den Torpfosten, sie verdecken die Buchstaben nicht
       let gr=96; oc.font="400 "+gr+"px 'RaniraSeason',Georgia,serif";
       const breit=oc.measureText(name).width, platz=330;          // rund 5,5 Yards quer
       if(breit>platz){ gr=gr*platz/breit; oc.font="400 "+gr+"px 'RaniraSeason',Georgia,serif"; }
@@ -131,10 +132,10 @@
     linie(0,0.2,"#ffffff");
     if(v){
       // Anspiellinie (blau) und der Rest bis zur Torlinie (gelbes Mass)
-      const rem=v.rem;
-      linie(-rem,0.11,"rgba(70,150,255,.95)");
+      linie(-v.rem,0.11,"rgba(70,150,255,.95)");
+      const mass=gfRestLive(v,fsT);
       oc.fillStyle="rgba(255,210,58,.95)";
-      oc.fillRect(-rem,3.55,rem,0.14); oc.fillRect(-rem-0.04,3.15,0.08,0.95); oc.fillRect(-0.04,3.15,0.08,0.95);
+      if(mass>0){ oc.fillRect(-mass,3.55,mass,0.14); oc.fillRect(-mass-0.04,3.15,0.08,0.95); oc.fillRect(-0.04,3.15,0.08,0.95); }
     }
     oc.restore();
   }
@@ -243,7 +244,7 @@
     for(const q of [-5,4.9,-3.6,3.4,-6.2,6.2,-2,2])torOrte.push([gfiX(0),gfiY(q)]);
     for(const q of [3.6,4.3,5.2,6])for(const f of [0.5,0.1,0.9,1.3])massOrte.push([gfiX(-v.rem*f),gfiY(q)]);
     gfiSchildAn(kr,torOrte,"TORLINIE","#ffffff",punkte);
-    const rest=fsT>=v.tEnde?v.rest:v.rem;
+    const rest=gfRestLive(v,fsT);
     if(!(fsT>=v.tEnde&&v.td))gfiSchildAn(kr,massOrte,"noch "+hsKomma(rest)+" Yd","#ffd23a",punkte);
     const c=punkte.find(q=>q.u===gfiLaeufer(v)), t=punkte.find(q=>q.u===v.T);
     // Tackle: Staub zwischen den beiden, Wort dazu; am letzten Yard sagt es, ob der Laeufer sich durchbeisst.
@@ -268,7 +269,7 @@
   feldIsoAnmelden("football",{
     aktiv:()=>!!GF,   // das Mannschaftsspiel zeichnet 61-31
     T:104, Tmin:30, fig:1.6, daempfung:5, abstand:30, versatz:14,
-    rand:{seite:185,oben:70,unten:112},
+    rand:{seite:185,oben:62,unten:122},
     mass:()=>({mx:1/GF_YPX(), my:1/GFI_QUER}),
     passen:gfiPassen,
     hintergrund:gfiHintergrund, boden:gfiBoden, dinge:gfiDinge, ball:gfiBall, stellung:gfiStellung, blick:gfiBlick, blickFest:gfiBlickFest,

@@ -624,6 +624,16 @@
     }
     gfZeichneHud(v,serie,tt);
   }
+  // <hash-aus> GOAL LINE (23.12.): gezeigte Yards, reine Anzeige.
+  // Gezeigte Yards bis zur Linie: sie laufen mit dem Ballträger mit (vor dem Tackle zaehlt ein Rueckschritt hinter die Anspiellinie noch
+  // nicht), nach dem Versuch steht der gebuchte Rest. Nur Anzeige.
+  function gfRestLive(v,tt){
+    if(tt>=v.tEnde)return v.rest;
+    if(tt<v.tSnap)return v.rem;
+    const d=(GF_XG()-v.O[v.c].x)/GF_YPX(), tief=tt<v.tK?Math.min(v.rem,d):d;
+    return Math.max(v.td?0:0.1,tief);
+  }
+  // </hash-aus>
   // HUD IN DER LEINWAND (unten): Serie n von 10, wer angreift, Versuchs-Punkte 1 bis 4, Yards bis zur Linie, Serienleiste mit allen
   // zehn Serien (Touchdown gruen, Stand rot, offen grau), Laeufer und sein Weg. Gezeigt = gebucht: Serien-Ergebnisse stehen erst nach
   // dem letzten Versuch der Serie in der Leiste.
@@ -650,12 +660,12 @@
       hsText(String(d),x+8,y,{px:9,gewicht:"800",farbe:fertig||aktiv?"#fff":"#7f8a99"});
     }
     // Yards bis zur Linie und Laeufer
-    const nach=tt>=v.tEnde?v.rest:v.rem;
+    const nach=gfRestLive(v,tt);
     const cx=x0+190;
     hsText(v.letzter&&tt>=v.tEnde?(v.td?"TOUCHDOWN":"STAND"):v.down+". VERSUCH",cx,y0+11,{ausrichtung:"left",px:8.5,farbe:"#9aa6b5",gewicht:"800"});
     hsText(v.td&&tt>=v.tEnde?"in der Endzone":hsKomma(nach)+" Yd zur Linie",cx,y0+28,{ausrichtung:"left",px:15,gewicht:"800",farbe:"#fff"});
     const cu=v.O[v.c], zc=GF.zahl.get(cu)||{};
-    hsText("Läufer "+cu.n+" · "+(zc.yards>=0?"+":"")+hsKomma(zc.yards||0)+" Yd · "+(zc.tds||0)+" TD",cx,y0+44,{ausrichtung:"left",px:9.5,farbe:"#c3ccd8",gewicht:"600"});
+    hsText("Läufer "+cu.n+" · bisher "+(zc.yards>=0?"+":"")+hsKomma(zc.yards||0)+" Yd · "+(zc.tds||0)+" TD",cx,y0+44,{ausrichtung:"left",px:9.5,farbe:"#c3ccd8",gewicht:"600"});
     // Serienleiste: ein Feld je Serie.
     const sx0=x0+420, fw=Math.min(42,(x1-sx0-170)/nS-3);
     hsText("SERIEN",sx0,y0+10,{ausrichtung:"left",px:7.5,farbe:"#9aa6b5",gewicht:"800"});
