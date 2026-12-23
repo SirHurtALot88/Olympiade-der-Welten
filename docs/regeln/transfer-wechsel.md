@@ -12,8 +12,20 @@ Stempel `seasonState.transferWechsel` (`lib/resolve/transfer-wechsel.ts`, `trans
 - **KI:** unverändert. Die KI-Teams kaufen weiter im Saisonstart-Fenster der neuen Saison (`fuehreKiPreseasonLaufAus`) und im Mitte-Fenster; der Markt-Apply sperrt KI-Käufe in den Stationen der Kette weiter (`tests/kein-kauf-und-kein-draft-am-saisonende.test.ts`). Menschen kaufen im Fenster also vor der KI. Ein KI-Lauf zum Saisonwechsel ist eine spätere Scheibe (Käufer-Bewertung, Gesamtkonzept Abschnitt 8c).
 - **Mehrspieler:** Vormerken läuft wie bisher über `authorizeServerRoomWrite` (nur das eigene Team, `activeManagerTeamId`), Liste je Team. Nichts rechnet beim Klick: die Ausführung hängt am Schritt des Saisonende-Assistenten.
 
+## In der App: „Transferfenster öffnen“ (23.12.)
+
+Die App ging früher nie durch das Fenster: „Verträge öffnen“ hielt bei den Verträgen, „Neue Saison starten“ sprang in die nächste Saison. Damit liefen keine Vormerkungen, keine Angebote zwischen Klubs, kein Ausland und keine KI-Wechsel.
+
+- Nach den Verträgen steht im Saisonfinale „Transferfenster öffnen“. Es rechnet alle restlichen Stationen mit **demselben Code** wie der Weg Stufe für Stufe (`advanceSeasonTransitionToWechselFenster` → `wendeStationAn`).
+- Der Lauf dauert Minuten und läuft in einem eigenen Prozess (`lib/season/wechsel-fenster-lauf.ts`, `scripts/saisonwechsel-lauf.ts`). Der Spielstand ist solange gegen andere Schreibwege gesperrt (`lib/persistence/schreibsperre.ts`), die Seite zeigt den Fortschritt.
+- **Alles oder nichts, genau einmal:** ein Schreibvorgang am Ende (`allesOderNichts`). Bricht der Server mitten im Lauf ab, steht der Stand unverändert da und der Lauf startet neu (Vermerk `seasonState.wechselFensterLauf`, höchstens 3 Anläufe).
+- „Neue Saison starten“ ist gesperrt (`wechsel_fenster_nicht_geoeffnet`), bis das Fenster einmal offen war. Das gilt auch für vorher angelegte Spielstände mit dem Stempel.
+- Ohne den Stempel `transferWechsel` gibt es den Schritt nicht.
+
 ## Oberfläche
 Transfermarkt (`TransfermarktModern.tsx`): ist kein Kauffenster offen, steht am Knopf „Zur Saisonmitte vormerken“ bzw. „Zum Saisonwechsel vormerken“ (je nach `naechstesFenster` der Route `app/api/transfermarkt/buy-vormerken`). Ist das Fenster offen, steht oben „Transferfenster Saisonwechsel“ und „Verhandeln“ ist frei.
+
+**Rückblick bleibt stehen (23.12.):** Die Wechsel des Fensters tragen noch die alte Saison-Id, zählen aber nicht zur abgelaufenen Saison. „Bester Transfer“, die Transfer-Höhepunkte und „Lieblingsspieler gehalten“ rechnen nur bis zum Saisonabschluss (`lib/season/saison-abschluss-zeit.ts`). Wer im Rückblick der alten Saison neu rechnet, liest dort.
 
 ## Noch nicht gebaut (Folgen)
 - Fenster-Beschriftung und Hinweis im Saisonende-Assistenten („Fenster offen, Kaufen jetzt möglich“) und im Kader; Zusage- und Bietfenster (Gesamtkonzept 4, 4a).

@@ -36,6 +36,10 @@ import {
 } from "@/lib/resolve/kader-regel";
 import { startbudgetStaffelFuerNeuesSpiel } from "@/lib/resolve/startbudget-staffel";
 
+// Fast jeder Test legt neue Spiele an (lokal 2 bis 4 s, auf dem Prüfrechner 10 bis 13 s). Neben rechenschweren Nachbarn im selben Shard
+// riss das die 20 s aus der Grundeinstellung (23.12., Lauf zu #3172).
+vi.setConfig({ testTimeout: 120_000 });
+
 // Die Quelle enthaelt seit dem Liga-Format 40 auch die acht neuen Teams; ein Spiel im bisherigen Format
 // (32 Teams) traegt sie nicht. Verglichen wird deshalb nur, was im jeweiligen Spiel wirklich steht.
 const QUELLE_ALLE = teamIdentitiesSource as TeamIdentity[];

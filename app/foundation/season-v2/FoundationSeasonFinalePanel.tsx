@@ -17,7 +17,7 @@
  * Handler, die auch das Cockpit aufruft. Neu ist ausschließlich die REIHENFOLGE und die
  * Sprache: was ist passiert → was steht an → ein Knopf je Schritt.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast/BcPanel";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
@@ -27,7 +27,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
-import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
+import { WECHSEL_SCHRITTE } from "@/lib/season/wechsel-fortschritt";
+import { istWechselFensterOffen, transferWechselAktiv, wechselFensterNochZuOeffnen } from "@/lib/market/transfer-wechsel-fenster";
 import { buildSeasonReview } from "@/lib/season/season-review-service";
 import type { SeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
@@ -80,6 +81,12 @@ export type FoundationSeasonFinalePanelProps = {
    * die Phase nicht zuliess.
    */
   onOpenTransferWindow: () => void;
+  /** Nach den Verträgen: öffnet das Fenster zum Saisonwechsel (Route-Aktion `open_wechsel_window`). */
+  onOpenWechselFenster: () => void;
+  onOpenTransfermarkt: () => void;
+  /** Für die Statusfrage des Hintergrundlaufs (GET `/api/season/transition`). */
+  saveId: string;
+  onWechselLaufFertig: () => void;
   /**
    * Was der Server zuletzt abgelehnt hat — oder `null`.
    *
@@ -120,6 +127,70 @@ export type FoundationSeasonFinalePanelProps = {
   vertragsMeldung?: string | null;
 };
 
+type WechselLaufAntwort = {
+  lauf: { status: "laeuft" | "fertig" | "fehler"; gestartetAm: string; fortschritt: { schritt: number; fertig?: number; gesamt?: number }; fehler: string | null } | null;
+};
+
+/**
+ * Fragt den Hintergrundlauf „Transferfenster öffnen“ ab, solange seine Marke im Spielstand steht. Ist er fertig, lädt die Seite den
+ * Spielstand neu.
+ */
+function useWechselFensterLauf(gameState: GameState, saveId: string, onFertig: () => void) {
+  const marke = gameState.seasonState.wechselFensterLauf;
+  const offen = Boolean(marke && marke.seasonId === gameState.season.id && gameState.gamePhase === "season_end_management");
+  const [stand, setStand] = useState<WechselLaufAntwort["lauf"]>(null);
+  const [jetzt, setJetzt] = useState(() => Date.now());
+  const [anlauf, setAnlauf] = useState(0);
+  const fertigRef = useRef(onFertig);
+  fertigRef.current = onFertig;
+
+  useEffect(() => {
+    if (!offen) return;
+    let beendet = false;
+    let uhr: ReturnType<typeof setTimeout> | null = null;
+    const frage = async () => {
+      try {
+        const antwort = (await (await fetch(`/api/season/transition?saveId=${encodeURIComponent(saveId)}`, { cache: "no-store" })).json()) as WechselLaufAntwort;
+        if (beendet) return;
+        setStand(antwort.lauf);
+        setJetzt(Date.now());
+        if (antwort.lauf?.status === "fertig") fertigRef.current();
+        if (antwort.lauf?.status !== "laeuft") return;
+      } catch {
+        // Server gerade nicht erreichbar (Neustart): weiter fragen.
+      }
+      if (!beendet) uhr = setTimeout(() => void frage(), 3000);
+    };
+    void frage();
+    return () => {
+      beendet = true;
+      if (uhr) clearTimeout(uhr);
+    };
+  }, [offen, saveId, anlauf]);
+
+  const abgebrochen = offen && stand?.status === "fehler";
+  const laeuft = offen && !abgebrochen;
+  const f = stand?.status === "laeuft" ? stand.fortschritt : null;
+  const innerhalb = f?.gesamt ? (f.fertig ?? 0) / f.gesamt : 0;
+  const minuten = stand ? Math.max(0, Math.floor((jetzt - Date.parse(stand.gestartetAm)) / 60000)) : 0;
+  return {
+    laeuft,
+    abgebrochen,
+    anteil: f ? (f.schritt - 1 + innerhalb) / WECHSEL_SCHRITTE.length : null,
+    text: abgebrochen
+      ? `Der Lauf wurde abgebrochen, es ist nichts gebucht: ${stand?.fehler ?? "unbekannter Fehler"}`
+      : f
+        ? `Die Klubs handeln. Schritt ${f.schritt} von ${WECHSEL_SCHRITTE.length}: ${WECHSEL_SCHRITTE[f.schritt - 1]}${f.gesamt ? ` (${f.fertig ?? 0} von ${f.gesamt})` : ""}. Läuft seit ${minuten} Min., das dauert einige Minuten. Du kannst die Seite offen lassen oder später wiederkommen.`
+        : laeuft
+          ? "Die Klubs handeln …"
+          : null,
+    neu: () => {
+      setStand(null);
+      setAnlauf((n) => n + 1);
+    },
+  };
+}
+
 /**
  * Blocker-Codes in Alltagssprache.
  *
@@ -133,6 +204,7 @@ const BLOCKER_TEXTE: Record<string, string> = {
   transfer_window_open: "Das Transferfenster ist noch offen.",
   pending_payout: "Die Sponsorenzahlung dieser Saison ist noch nicht gebucht.",
   vertragsentscheidung_offen: "Über auslaufende Verträge ist noch nicht entschieden — je Spieler verlängern oder freigeben.",
+  wechsel_fenster_nicht_geoeffnet: "Erst das Transferfenster zum Saisonwechsel öffnen.",
 };
 
 function blockerText(code: string): string {
@@ -167,7 +239,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
     seasonEndPayoutStatus,
     developmentApplied,
     nextSeasonReady,
-    busy,
+    busy: busyVonAussen,
     readOnly,
     onApplyPrize,
     onLoadNextSeasonPreview,
@@ -175,6 +247,10 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
     onOpenDevelopment,
     onOpenRoster,
     onOpenTransferWindow,
+    onOpenWechselFenster,
+    onOpenTransfermarkt,
+    saveId,
+    onWechselLaufFertig,
     workflowError,
     workflowBlockingReasons,
     sponsorChoicePending,
@@ -221,11 +297,18 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
   const gemeinsamesFenster = istTransferfensterGemeinsam();
   // FENSTER ZUM SAISONWECHSEL (Chris 19.12., Stempel `transferWechsel`): gekauft wird schon nach den Verträgen, nicht erst in der neuen Saison.
   const kaufImWechselFenster = transferWechselAktiv(gameState);
+  const fensterOffen = istWechselFensterOffen(gameState);
+  const fensterFehlt = wechselFensterNochZuOeffnen(gameState);
+  const wechselLauf = useWechselFensterLauf(gameState, saveId, onWechselLaufFertig);
+  // Solange die Klubs handeln, schreibt der Server nichts: die anderen Knöpfe warten.
+  const busy = busyVonAussen || wechselLauf.laeuft;
+  // Nach dem Öffnen ist Verlängern wieder zu; der Schritt „Verträge öffnen“ bleibt trotzdem erledigt.
+  const vertraegeGeoeffnet = sellWindowOpen || fensterOffen;
   const kaufHinweis = kaufImWechselFenster ? "Gekauft wird, sobald die Verträge entschieden sind." : "Gekauft wird in der neuen Saison, vor dem 1. Spieltag.";
 
   // Der Server öffnet die Verträge erst nach der gebuchten Saisonabrechnung (`season_end_cash_settlement_pending`). Vorher
   // bot die Liste den Knopf trotzdem an, und ein Klick tat sichtbar nichts.
-  const abrechnungFehlt = !sellWindowOpen && seasonEndPayoutStatus !== "paid";
+  const abrechnungFehlt = !vertraegeGeoeffnet && seasonEndPayoutStatus !== "paid";
 
   // `buildSeasonReview` ist rein und liest nur den GameState — es gibt hier nichts zu
   // laden. Memoisiert, weil es die komplette Saison durchrechnet.
@@ -323,15 +406,15 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
       detail: abrechnungFehlt
         ? `Erst die Saisonabrechnung buchen (Schritt oben), dann lassen sich die Verträge öffnen. ${gemeinsamesFenster ? kaufHinweis : "Gekauft wird in der neuen Saison."}`
         : gemeinsamesFenster
-        ? sellWindowOpen
+        ? vertraegeGeoeffnet
           ? `Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen (Kader und Spielerprofil). ${kaufHinweis}`
           : `Verlängern ist bis dahin gesperrt, Verkaufen geht schon jetzt (Kader und Spielerprofil). Ein Klick schaltet den Saisonwechsel bis zum Verlängern durch. ${kaufHinweis}`
         : sellWindowOpen
           ? "Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen. Gekauft wird noch nicht: die Kaufphase kommt in der neuen Saison, vor dem 1. Spieltag."
           : "Verlängern und verkaufen sind bis dahin gesperrt. Ein Klick schaltet den Saisonwechsel bis dorthin durch. Kaufen bleibt zu — das ist ein eigener Schritt in der neuen Saison.",
-      state: sellWindowOpen ? "done" : readOnly || abrechnungFehlt ? "blocked" : busy ? "busy" : "ready",
+      state: vertraegeGeoeffnet ? "done" : readOnly || abrechnungFehlt ? "blocked" : busy ? "busy" : "ready",
       action:
-        sellWindowOpen || readOnly || abrechnungFehlt
+        vertraegeGeoeffnet || readOnly || abrechnungFehlt
           ? null
           : { label: gemeinsamesFenster ? "Verträge öffnen" : "Verkäufe & Verträge öffnen", onClick: onOpenTransferWindow },
     },
@@ -379,6 +462,45 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
      * ist der Fall, in dem es wirklich nicht weitergeht, und dann fuehrt die Zeile direkt zur
      * Sponsorenseite statt in den Cockpit-Assistenten.
      */
+    ...(kaufImWechselFenster
+      ? [
+          {
+            key: "wechsel-fenster",
+            title: "Transferfenster zum Saisonwechsel",
+            detail: wechselLauf.text
+              ? wechselLauf.text
+              : fensterOffen
+              ? "Offen. Die Klubs haben gehandelt, du kannst kaufen und verkaufen, bis die neue Saison startet."
+              : !sellWindowOpen
+                ? "Öffnet nach den Verträgen."
+                : entscheidungen.length > 0
+                  ? "Erst über alle auslaufenden Verträge entscheiden, dann öffnet das Fenster."
+                  : "Vorgemerkte Käufe laufen, die Klubs handeln, Angebote aus dem Ausland kommen. Danach kaufst und verkaufst du selbst. Der Klick kann einige Minuten dauern.",
+            state: (fensterOffen
+              ? "done"
+              : wechselLauf.laeuft
+                ? "busy"
+                : readOnly || !sellWindowOpen || entscheidungen.length > 0
+                ? "blocked"
+                : busy
+                  ? "busy"
+                  : "ready") as SeasonFinaleStepState,
+            action: fensterOffen
+              ? { label: "Zum Transfermarkt", onClick: onOpenTransfermarkt }
+              : readOnly || !sellWindowOpen || entscheidungen.length > 0
+                ? null
+                : wechselLauf.laeuft
+                  ? null
+                  : {
+                      label: wechselLauf.abgebrochen ? "Erneut versuchen" : "Transferfenster öffnen",
+                      onClick: () => {
+                        wechselLauf.neu();
+                        onOpenWechselFenster();
+                      },
+                    },
+          },
+        ]
+      : []),
     ...(workflowBlockingReasons.includes("manual_sponsor_choice_pending")
       ? [
           {
@@ -397,15 +519,17 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
       title: "Neue Saison starten",
       // Sagt hier, wo das Kaufen geblieben ist. Ohne diesen Satz endet die Liste mit einem
       // gesperrten Transfermarkt und ohne Hinweis, wann er aufgeht.
-      detail: gemeinsamesFenster
+      detail: fensterFehlt
+        ? "Erst das Transferfenster zum Saisonwechsel öffnen (Schritt oben)."
+        : gemeinsamesFenster
         ? nextSeasonReady
           ? "Alles geprüft. Der Start schreibt Entwicklung, neuen Spielplan und Formkarten — danach öffnet das Transferfenster: kaufen und verkaufen, vor dem 1. Spieltag."
           : "Erst prüfen lassen, was der Saisonwechsel verändert — dann starten. Gekauft und verkauft wird danach im selben Fenster, vor dem 1. Spieltag der neuen Saison."
         : nextSeasonReady
           ? "Alles geprüft. Der Start schreibt Entwicklung, neuen Spielplan und Formkarten — danach öffnet die Kaufphase, vor dem 1. Spieltag."
           : "Erst prüfen lassen, was der Saisonwechsel verändert — dann starten. Gekauft wird danach, vor dem 1. Spieltag der neuen Saison.",
-      state: readOnly || entscheidungen.length > 0 ? "blocked" : busy ? "busy" : "ready",
-      action: readOnly || entscheidungen.length > 0
+      state: readOnly || entscheidungen.length > 0 || fensterFehlt ? "blocked" : busy ? "busy" : "ready",
+      action: readOnly || entscheidungen.length > 0 || fensterFehlt
         ? null
         : nextSeasonReady
           ? { label: "Neue Saison starten", onClick: onStartNextSeason }
@@ -509,6 +633,9 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
               <div className="nl-season-finale-step-text">
                 <strong>{step.title}</strong>
                 <small>{step.detail}</small>
+                {step.key === "wechsel-fenster" && wechselLauf.anteil != null ? (
+                  <progress className="nl-season-finale-fortschritt" max={1} value={wechselLauf.anteil} data-testid="season-finale-wechsel-fortschritt" />
+                ) : null}
               </div>
               {step.action ? (
                 <button

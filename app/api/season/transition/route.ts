@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -12,6 +13,7 @@ import {
   buildSeasonTransitionPreview,
   startSeasonTransition,
 } from "@/lib/season/season-transition-service";
+import { holeWechselFensterLaufNach, starteWechselFensterLauf } from "@/lib/season/wechsel-fenster-lauf";
 
 type SeasonTransitionBody = {
   saveId?: string;
@@ -26,13 +28,21 @@ type SeasonTransitionBody = {
    * Transferfenster durch. Der Saisonabschluss-Bildschirm schickt zum Kader ("Im Kader kannst
    * du verhandeln") — ohne diesen Weg war dort jede Handlung gesperrt.
    */
-  action?: "start_transition" | "advance_step" | "open_transfer_window" | "preview";
+  /** `open_wechsel_window`: nach den Vertraegen das Fenster zum Saisonwechsel oeffnen (alle restlichen Stationen samt Markt). */
+  action?: "start_transition" | "advance_step" | "open_transfer_window" | "open_wechsel_window" | "preview";
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
   seatToken?: string | null;
   userId?: string | null;
 };
+
+/** Stand des Hintergrundlaufs „Transferfenster öffnen“; holt nach einem Neustart auch einen liegengebliebenen Lauf nach. */
+export async function GET(request: Request) {
+  const saveId = new URL(request.url).searchParams.get("saveId")?.trim() ?? "";
+  if (!saveId) return NextResponse.json({ success: false, error: "saveId is required." }, { status: 400 });
+  return NextResponse.json({ success: true, lauf: holeWechselFensterLaufNach(saveId) });
+}
 
 export async function POST(request: Request) {
   try {
@@ -71,10 +81,35 @@ export async function POST(request: Request) {
       );
     }
 
-    // `advance_step` ist seit der KI-Verkaufs-Verdrahtung asynchron (der Schritt „Verkaeufe" laesst
-    // die Transferfenster-Sitzung laufen). Das `await` steht vor dem ganzen Ausdruck, damit die
-    // uebrigen, weiterhin synchronen Zweige unveraendert bleiben — `await` auf einen Nicht-Promise
-    // reicht ihn unveraendert durch.
+    // Das Fenster zum Saisonwechsel rechnet minutenlang: es laeuft im Hintergrund, die Antwort kommt sofort. Auch der Cockpit-Einzelschritt
+    // an den Vertraegen loest genau diesen Lauf aus (sonst stuende der Server solange still).
+    const oeffnetFenster =
+      body.action === "open_wechsel_window" ||
+      (body.action === "advance_step" && save.gameState.gamePhase === "season_end_management" && transferWechselAktiv(save.gameState));
+    if (!dryRun && oeffnetFenster) {
+      const { stand, blockingReasons } = starteWechselFensterLauf({
+        save,
+        persistence,
+        onFertig: () =>
+          notifyRoomGameplayWrite(writeAuth, {
+            saveId,
+            action: "season_transition",
+            eventType: "season_advanced",
+            affectedViews: ["home", "season", "team", "contracts"],
+            dryRun,
+            success: true,
+          }),
+      });
+      const preview = buildSeasonTransitionPreview(persistence.getSaveById(saveId) ?? save);
+      const success = blockingReasons.length === 0;
+      return NextResponse.json(
+        { success, summary: preview, lauf: stand, warnings: writeAuth.warnings, blockingReasons },
+        { status: success ? (stand ? 202 : 200) : 409 },
+      );
+    }
+
+    // Die Schaltwege sind asynchron (der Schritt „Verkaeufe" laesst die Transferfenster-Sitzung laufen);
+    // `await` auf die synchronen Zweige reicht sie unveraendert durch.
     const summary = await (dryRun
       ? buildSeasonTransitionPreview(save)
       : body.action === "start_transition"

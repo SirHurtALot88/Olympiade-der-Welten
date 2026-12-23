@@ -305,7 +305,7 @@ describe("Saisonfinale: die Pflichtliste ist verdrahtet", () => {
   });
 
   it("„Neue Saison starten“ ist gesperrt, solange eine Entscheidung offen ist", () => {
-    expect(PANEL).toContain('state: readOnly || entscheidungen.length > 0 ? "blocked"');
+    expect(PANEL).toContain('state: readOnly || entscheidungen.length > 0 || fensterFehlt ? "blocked"');
     expect(PANEL).toContain("vertragsentscheidung_offen:");
   });
 

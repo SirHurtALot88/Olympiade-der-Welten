@@ -21,6 +21,7 @@ import {
 import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { isLeagueSplitActive } from "@/lib/season/league-split";
 import { resolveProjectedRankWithTiePolicy } from "@/lib/standings/standings-tiebreaker-policy";
+import { transfersBisSaisonAbschluss } from "@/lib/season/saison-abschluss-zeit";
 
 export type SeasonReviewAward = {
   awardId: string;
@@ -310,9 +311,9 @@ export function rueckblickRangfolgen(gameState: GameState) {
     .filter((entry) => resultIds.has(entry.matchdayResultId))
     .sort((left, right) => roundValue(right.finalPlayerScore, 1) - roundValue(left.finalPlayerScore, 1))
     .map((entry) => entry.playerId);
-  const kaeufe = sortiereValueKaeufe(
-    (gameState.transferHistory ?? []).filter((entry) => entry.seasonId === gameState.season.id && entry.transferType === "buy"),
-  ).map((entry) => entry.playerId);
+  const kaeufe = sortiereValueKaeufe(transfersBisSaisonAbschluss(gameState).filter((entry) => entry.transferType === "buy")).map(
+    (entry) => entry.playerId,
+  );
   return {
     player_of_the_season: performances,
     mvs_king: mvs,
@@ -325,7 +326,7 @@ export function rueckblickRangfolgen(gameState: GameState) {
 function buildTransferHighlights(gameState: GameState) {
   const teamsById = new Map(gameState.teams.map((team) => [team.teamId, team]));
   const playersById = new Map(gameState.players.map((player) => [player.id, player]));
-  const transfers = (gameState.transferHistory ?? []).filter((entry) => entry.seasonId === gameState.season.id);
+  const transfers = transfersBisSaisonAbschluss(gameState);
   const buys = transfers.filter((entry) => entry.transferType === "buy");
   const sells = transfers.filter((entry) => entry.transferType === "sell");
   const transferToHighlight = (entry: TransferHistoryEntry, label: string): SeasonReviewTransferHighlight => {
