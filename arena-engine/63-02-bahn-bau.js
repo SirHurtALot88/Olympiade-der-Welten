@@ -80,7 +80,8 @@
     // letzteres, damit ein spaeterer Ausbau (eine Wegpunkt-Liste JE KURS, Plan 4.3 C)
     // beim Kurswechsel nicht auf der alten Kurve zeichnet.
     routeCache=null; waldCache=null; bodenCacheT=bodenCacheT===false?false:null;
-    if(BA().route){ const r0=routeXY(0); camR={x:r0.x,y:r0.y}; }
+    // Am Kartenrand festhalten wie die laufende Kamera (kameraUpdate), sonst steht vor dem Start links eine schwarze Flaeche neben dem Kurs (23.12.).
+    if(BA().route){ const r0=routeXY(0); camR={x:Math.max(W/2,Math.min(tkWeltW()-W/2,r0.x)),y:H/2}; }
     const d=bahnDisc, art=BA(), n=art.jeSeite;
     // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE): einmal je Rennen gewaehlt, jede andere Bahn faehrt mit Faktor 1.
     bahnZfStrecke=art.zeitfahren?zeitfahrenStreckeWaehlen():ZF_STRECKE_KONSTANTE.alt;

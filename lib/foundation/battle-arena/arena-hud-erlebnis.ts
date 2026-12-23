@@ -231,6 +231,8 @@ export type HudMotorStand = {
    * Platz 1 zuerst; `a` = Heim, `b` = Gast, `stand` = die gepaarten Werte, `punkte` 1 / ½ / 0 aus Sicht von `a`, `null` = nicht begonnen.
    */
   soloPaare?: Array<{ a: string; b: string; stand: [number, number]; punkte: number | null }> | null;
+  /** Breaking: besiegte Gegner je Seite [heim, gast] wie in der Buchung; die grossen Zahlen zeigen diese statt der noch Stehenden (`seiten`). */
+  besiegt?: [number, number] | null;
   fortschritt: number;
   /** Seitenstand im Mass der Buchung (Feldspiel-Punkte, Buehnenstand, Bahn-Teamstand), `null` ohne. */
   seiten: [number, number] | null;
