@@ -38,6 +38,16 @@ describe("KI-Aufstellungen werden im Hintergrund aufgewaermt", () => {
     expect(koerper).not.toContain("setCockpitBusyKey");
   });
 
+  it("stoesst das Aufwaermen auch nach dem Spieltagswechsel an (sonst wartet man beim Abgeben)", async () => {
+    const source = await readSource("lib/foundation/tabs/cockpit-matchday-handlers.ts");
+
+    const wechsel = source.slice(source.indexOf("async function runCockpitMatchdayAdvance"));
+    const koerper = wechsel.slice(0, wechsel.indexOf("\n  type MatchdayAutoRunOptionOverrides"));
+    expect(koerper).toContain("startAiLineupPrewarm()");
+    // Erst neu laden, dann aufwaermen: der Aufwaermlauf schreibt, der Client soll die neue Version kennen.
+    expect(koerper.indexOf("loadSave(activeSaveId)")).toBeLessThan(koerper.indexOf("startAiLineupPrewarm()"));
+  });
+
   it("erzeugt die Aufstellungen NICHT mehr im Spieltagswechsel", async () => {
     const source = await readSource("lib/season/matchday-progress-service.ts");
 

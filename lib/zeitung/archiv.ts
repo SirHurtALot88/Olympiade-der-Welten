@@ -1,0 +1,64 @@
+/**
+ * EINGEFRORENE AUSGABEN (23.12., docs/design/arenabote-dynamisch-23-12.md Abschnitt 5) und der Spieltag an Vertrags- und
+ * Bau-Ereignissen. Beides laeuft einmal beim Spieltagswechsel (`lib/season/matchday-progress-service.ts`), nur Server, ohne
+ * Wirkung auf Wertung, Kasse oder Kader. Ein Fehler hier haelt den Spieltag nie auf.
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { ausgabeArt, baueReihe } from "@/lib/zeitung/ausgabe";
+import { fertigeSpieltage } from "@/lib/zeitung/lage";
+import type { ZeitungsArchivEintrag } from "@/lib/zeitung/typen";
+
+/**
+ * Das Archiv nach diesem Spieltag (nur die laufende Saison): jede fertige Ausgabe, die noch fehlt, wird einmal gebaut und
+ * abgelegt. Die Halbzeit-Sonderausgabe erst einen Spieltag spaeter, damit die Wechsel des Fensters zur Saisonmitte noch
+ * hineinkommen; die Schlussausgabe nie (Playoffs und Abschiede stehen erst danach fest).
+ */
+export function friereAusgabenEin(gameState: GameState, saveId: string): ZeitungsArchivEintrag[] {
+  const seasonId = gameState.season.id;
+  const bisher = (gameState.seasonState.zeitungsArchiv ?? []).filter((e) => e.seasonId === seasonId);
+  const fertig = fertigeSpieltage(gameState);
+  const juengster = fertig[fertig.length - 1];
+  if (juengster == null) return bisher;
+  const laenge = gameState.season.matchdayIds.length;
+  const saison = { halbzeit: Math.floor(laenge / 2), letzterSpieltag: laenge };
+  const offen = fertig.filter((nr) => {
+    const art = ausgabeArt(saison, nr);
+    return !bisher.some((e) => e.nr === nr) && art !== "saisonende" && (art !== "halbzeit" || nr < juengster);
+  });
+  if (!offen.length) return bisher;
+  const neu = baueReihe(gameState, saveId, offen[offen.length - 1]!)
+    .reihe.filter((a) => offen.includes(a.nr))
+    .map((a) => ({ seasonId, nr: a.nr, meldungen: a.meldungen }));
+  return [...bisher, ...neu].sort((a, b) => a.nr - b.nr);
+}
+
+/**
+ * Vertrags- und Bau-Ereignisse tragen nur eine Uhrzeit. Beim Spieltagswechsel bekommt alles, was seit dem vorigen Wechsel
+ * dazukam, den gerade abgeschlossenen Spieltag: die Ausgabe, in die es gehoert.
+ */
+export function stempleSpieltag(vorher: GameState, nachher: GameState, matchdayId: string): GameState {
+  const seasonId = vorher.season.id;
+  const wechsel = (vorher.seasonState.matchdayAdvanceLogs ?? []).filter((l) => l.seasonId === seasonId);
+  const seit = wechsel[wechsel.length - 1]?.createdAt ?? "";
+  // Ohne frueheren Wechsel mitten in der Saison (alter Stand) laesst sich nichts zuordnen.
+  if (!seit && vorher.season.matchdayIds.indexOf(matchdayId) > 0) return nachher;
+  const stemple = <T extends { seasonId: string; timestamp: string; matchdayId?: string | null }>(liste: T[] | undefined): T[] | undefined => {
+    const offen = (e: T) => e.matchdayId == null && e.seasonId === seasonId && e.timestamp > seit;
+    return liste?.some(offen) ? liste.map((e) => (offen(e) ? { ...e, matchdayId } : e)) : liste;
+  };
+  const contractEvents = stemple(nachher.seasonState.contractEvents);
+  const facilityEvents = stemple(nachher.seasonState.facilityEvents);
+  if (contractEvents === nachher.seasonState.contractEvents && facilityEvents === nachher.seasonState.facilityEvents) return nachher;
+  return { ...nachher, seasonState: { ...nachher.seasonState, contractEvents, facilityEvents } };
+}
+
+/** Beides zusammen. `vorher` = Stand nach dem gewerteten Spieltag (den die Leser gesehen haben), `nachher` = nach dem Wechsel. */
+export function zeitungBeimSpieltagswechsel(vorher: GameState, nachher: GameState, input: { saveId: string; matchdayId: string }): GameState {
+  try {
+    const gestempelt = stempleSpieltag(vorher, nachher, input.matchdayId);
+    return { ...gestempelt, seasonState: { ...gestempelt.seasonState, zeitungsArchiv: friereAusgabenEin(vorher, input.saveId) } };
+  } catch (error) {
+    console.error("[zeitung] einfrieren", error);
+    return nachher;
+  }
+}
