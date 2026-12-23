@@ -35,6 +35,12 @@ export function mwSpanneText(wert: number | null | undefined, spanne: MwSpanneAn
   return wert == null || !Number.isFinite(wert) ? "—" : de(wert, nachkomma);
 }
 
+/** Gehalt als Text (ohne C): bei einer Spanne nach außen gerundet, damit der wahre Wert immer darin liegt; sonst `nachkomma` Stellen. */
+export function gehaltSpanneText(wert: number | null | undefined, spanne: MwSpanneAnzeige, nachkomma = 1): string {
+  if (mwVerschleiert(spanne)) return `${de(Math.floor(spanne.von), 0)} bis ${de(Math.ceil(spanne.bis), 0)}`;
+  return wert == null || !Number.isFinite(wert) ? "—" : de(wert, nachkomma);
+}
+
 /** Sortier- und Filterwert eines Marktwerts: bei einer Spanne nur der untere Rand (nie die wahre Zahl, Nebel), sonst der Wert. */
 export function mwSortWert(wert: number | null | undefined, spanne: MwSpanneAnzeige): number | null {
   if (mwVerschleiert(spanne)) return spanne.von;

@@ -83,7 +83,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { ZUGESAGT_ANDERSWO_GRUND, zusageWannSatz, type ZusageVertrag } from "@/lib/market/kauf-zusage";
 import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import { useWunschGehaelter, type MarktZeileMitWunsch } from "./wunsch-gehalt";
-import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
+import { betragC, begrenze, de, gehaltSpanneText, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
@@ -271,6 +271,7 @@ function gehaltOffen(item: TransfermarktFreeAgentItem) {
 /** Unter dem Gehalt im Kasten: weichen die Vertragsjahre ab (vorne oder hinten schwer), stehen beide Zahlen da. */
 function gehaltZeile(item: TransfermarktFreeAgentItem, gameState: GameState | null) {
   if (gehaltOffen(item)) return "wird berechnet";
+  if (item.gehaltSpanne) return "C je Saison · genau nach dem Pick";
   const wunsch = (item as MarktZeileMitWunsch).wunsch;
   if (wunsch && Math.abs(wunsch.erstesJahr - wunsch.jeSaison) >= 0.05) return `1. Saison · Ø ${de(wunsch.jeSaison, 1)} C ${bisEinschlText(neuerVertragEndSaison(gameState, wunsch.laufzeit))}`;
   return `je Saison · ${de(jeSpieltag(item.salary) ?? 0, 2)} C je Spieltag`;
@@ -1036,7 +1037,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                         </small>
                       </span>
                     ) : (
-                      <span className="re" data-testid="tm-gehalt"><b className="t">{gehaltOffen(it) ? "…" : de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{gehaltOffen(it) ? "" : `${de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag`}</small></span>
+                      <span className="re" data-testid="tm-gehalt"><b className="t">{gehaltOffen(it) ? "…" : gehaltSpanneText(it.salary ?? 0, it.gehaltSpanne)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{gehaltOffen(it) ? "" : it.gehaltSpanne ? "je Saison" : `${de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag`}</small></span>
                     )}
                     {eng ? null : <RangAnzeige w={w} />}
                     {eng ? null : <span className="ak">
@@ -1436,7 +1437,7 @@ function FokusSpieler(props: {
           {it.forderungMarkt ? (
             <div title={it.forderungMarkt.hover} data-testid="tm-fokus-forderung-jetzt"><small>Forderung jetzt</small><strong className="t">{de(it.forderungMarkt.jetzt, 1)} C</strong><em>normal <s>{de(it.forderungMarkt.normal, 1)} C</s> · je Saison</em></div>
           ) : (
-            <div title={wunschHinweis(it, gameState)} data-testid="tm-fokus-gehalt"><small>Forderung</small><strong className="t">{gehaltOffen(it) ? "…" : `${de(it.salary ?? 0, 1)} C`}</strong><em>{gehaltZeile(it, gameState)}</em></div>
+            <div title={wunschHinweis(it, gameState)} data-testid="tm-fokus-gehalt"><small>Forderung</small><strong className="t">{gehaltOffen(it) ? "…" : it.gehaltSpanne ? `${gehaltSpanneText(it.salary ?? 0, it.gehaltSpanne)} C` : `${de(it.salary ?? 0, 1)} C`}</strong><em>{gehaltZeile(it, gameState)}</em></div>
           )}
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>

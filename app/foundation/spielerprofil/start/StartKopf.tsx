@@ -20,6 +20,7 @@ import type { StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-
 import { CharakterSchild } from "../TabCharakter";
 import { figurEinpassen, useFigurHuelle } from "../figur-huelle";
 import { geld, marktwertZahl, zahl, useKastenGroesse } from "../bausteine";
+import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
 import { SpanneKaestchen } from "../stufen-anzeige";
@@ -235,8 +236,8 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           {marktwertZahl(data.marketValue, data.marktwertSpanne, 1)}
           <em>C</em>
         </Kennzahl>
-        <Kennzahl klein="Gehalt je Saison" unter={jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
-          {data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : "—"}
+        <Kennzahl klein="Gehalt je Saison" unter={data.gehaltSpanne ? "genau nach dem Pick" : jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
+          {data.gehaltSpanne ? gehaltSpanneText(data.salary, data.gehaltSpanne) : data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : "—"}
           <em>C</em>
         </Kennzahl>
         <Kennzahl klein="Vertrag" unter={absicht}>

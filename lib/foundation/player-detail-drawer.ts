@@ -258,6 +258,8 @@ export type PlayerDrawerHistoryRow = {
 export type PlayerDetailDrawerData = {
   /** AUSLANDS-DIREKTKAUF: nur bei Spielern eines Auslandsklubs gesetzt. Unsere Ledger kennen sie nicht; `saison` kommt aus der Auslandswertung. */
   ausland?: { saison: { einsaetze: number; pp: number } | null } | null;
+  /** Nur im Startdraft (`mitDraftGehalt`): das Gehalt als Spanne; `salary` ist dann leer. */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   playerId: string;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";

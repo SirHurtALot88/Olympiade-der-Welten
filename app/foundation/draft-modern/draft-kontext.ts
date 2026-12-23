@@ -9,7 +9,8 @@ import type { TeamVorbereitung } from "@/lib/market/transfermarkt-kaderstaerke";
 /** Ein Spieler des eigenen Kaders (Spielstand plus Draft-Picks) mit seinen exakten Eignungen. */
 export type DraftMeinKaderSpieler = { playerId: string; name: string; className: string; ratings: Record<string, number | null | undefined> | null | undefined };
 
-export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
+/** `gehaltEcht` = was der Pick bucht; nur für Sperren. Gezeigt wird `item.salary` bzw. `item.gehaltSpanne`. */
+export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht; gehaltEcht: number };
 
 /** Was jede Teil-Ansicht der Draft-Seite braucht. Alles nur lesend; geschrieben wird über `aktionen`. */
 export type DraftKontext = {

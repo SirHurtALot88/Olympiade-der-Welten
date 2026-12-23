@@ -30,13 +30,14 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 /**
  * Die Anzeige eines Marktwerts. `exakt` (oder ohne Eingabe) = eine genaue Zahl (zwei Stellen, `von` = `bis`); sonst eine Spanne, in der der wahre Wert an fester, nicht mittiger Stelle liegt.
  */
-export function marktwertAnzeigeVon(mw: number, playerId?: string, input?: { exakt: boolean; stufe: number; alter?: number | null }): MwAnzeige {
+export function marktwertAnzeigeVon(mw: number, playerId?: string, input?: { exakt: boolean; stufe: number; alter?: number | null; anteil?: number }): MwAnzeige {
   const wert = Math.max(0, Number.isFinite(mw) ? mw : 0);
   if (!input || !playerId || input.exakt || wert <= 0) {
     const w = Math.round(wert * 100) / 100;
     return { von: w, bis: w, exakt: true };
   }
-  const halb = spannenHalbbreite(input.stufe) * jugendBreite(input.stufe, input.alter);
+  // `anteil` = Stellschraube der Breite (1 = wie im laufenden Spiel; das Draft-Gehalt ist schmaler).
+  const halb = spannenHalbbreite(input.stufe) * jugendBreite(input.stufe, input.alter) * (input.anteil ?? 1);
   // Lage 0,15 bis 0,40 oder 0,60 bis 0,85: der wahre Wert sitzt nie in der Mitte (0,5) und nie am Rand.
   const z = altersZufall(playerId, "mw", "spanne");
   const lage = z < 0.5 ? 0.15 + 0.25 * (z / 0.5) : 0.6 + 0.25 * ((z - 0.5) / 0.5);

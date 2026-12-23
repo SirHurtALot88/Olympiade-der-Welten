@@ -15,12 +15,13 @@
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
-import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/olyDataTypes";
+import type { GameState, LigaDraftEintrag, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import { gehaltsbudgetNachDraft } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { apronKontext, type ApronKontext } from "@/lib/market/apron-warnung";
@@ -278,6 +279,7 @@ export function baueLigaDraftAnsicht(input: {
   const pool = freieSpieler(gameState);
   const spielerById = new Map(gameState.players.map((spieler) => [spieler.id, spieler]));
   const karten: Record<string, LigaDraftSpielerKarte> = {};
+  const gehaltGezeigt = (spieler: Player, gehalt: number) => draftGehaltSpanneVon(gameState, input.betrachterTeamId, spieler, gehalt)?.von ?? gehalt;
   const karte = (playerId: string | null | undefined) => {
     if (!playerId || karten[playerId]) return;
     const spieler = spielerById.get(playerId);
@@ -289,7 +291,8 @@ export function baueLigaDraftAnsicht(input: {
       race: spieler.race ?? null,
       marktwert: preisWertFuer(gameState, spieler),
       // Gezeigt = gebucht: der Draft bucht das Grundgehalt MIT Gehaltskurve (Faktor 1, solange der Stempel alt ist).
-      gehalt: Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0),
+      // Freie Spieler im Startdraft (Stempel `draftGehaltSpanne`): nur der untere Rand, nie die genaue Zahl.
+      gehalt: gehaltGezeigt(spieler, Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0)),
       portraitUrl: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath),
       achsenGruppen: spieler.coreStats
         ? {

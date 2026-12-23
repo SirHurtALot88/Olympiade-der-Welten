@@ -1468,7 +1468,7 @@ function simuliereNachkauf(i: {
     const staerke = besten.reduce((a, b) => a + b, 0);
     const kasse = ergebnis.finalCash;
     // Vermoegen = Kasse + Kaderwert (Chris’ Liga-Wert): ein Kauf zum Marktwert tauscht Geld gegen einen gleich viel werten Spieler.
-    const kaderwert = ergebnis.finalSquad.reduce((summe, view) => summe + Math.max(0, view.marketValue), 0);
+    const kaderwert = ergebnis.finalSquad.reduce((summe, view) => summe + Math.max(0, view.kaufPreis ?? view.marketValue), 0);
     return {
       wert: i.punktwert * staerke + kasse + kaderwert - UMBAU_GEHALT_HORIZONT * ergebnis.finalSalaryTotal,
       staerke,
