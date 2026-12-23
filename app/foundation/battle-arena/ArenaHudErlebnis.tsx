@@ -190,7 +190,6 @@ type SpielerModell = {
   rang: number;
   verlauf: number[];
   zeile: ReactNode;
-  wertText: string;
   brett: number | null;
   dran: boolean;
   wartet: boolean;
@@ -1025,7 +1024,6 @@ export default function ArenaHudErlebnis({
         rang: 0,
         verlauf: [erw.pp, ...hist.map((h) => h[1])],
         zeile: null,
-        wertText: "",
         brett: s.brett ?? null,
         dran: (!!duell?.dran && duell.status !== "fertig") || (!!s.live?.fokus && !!s.live?.faehrt),
         wartet,
@@ -1134,7 +1132,6 @@ export default function ArenaHudErlebnis({
       } else {
         x.zeile = <>{anteil}</>;
       }
-      x.wertText = de1(s.wert);
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
@@ -1493,23 +1490,22 @@ export default function ArenaHudErlebnis({
         })}
       </div>
     );
-  } else if (mass.art === "duell") {
-    // Solo-Duelle ohne feste Bretter: Platz 1 gegen Platz 1 usw. nach der eigenen Leistung im Spiel (wie der Motor paart).
-    const a = [...seite(0)].sort((x, y) => y.impact - x.impact);
-    const b = [...seite(1)].sort((x, y) => y.impact - x.impact);
+  } else if (mass.art === "duell" && stand.soloPaare?.length) {
+    // Solo-Duelle ohne feste Bretter: die Paarung kommt aus dem Motor, dieselbe wie im Stand oben (kein eigenes Paaren hier).
     viz = (
-      <div className={`pips ${Math.min(a.length, b.length) >= 5 ? "eng" : ""}`}>
-        {a.slice(0, Math.min(a.length, b.length)).map((x, i) => {
-          const y = b[i]!;
-          const kl = x.impact > y.impact ? "h" : y.impact > x.impact ? "g" : "";
+      <div className={`pips ${stand.soloPaare.length >= 5 ? "eng" : ""}`} data-testid="arena-hud-solo-paare">
+        {stand.soloPaare.map((d, i) => {
+          const x = spieler.find((s) => s.seite === 0 && s.n === d.a);
+          const y = spieler.find((s) => s.seite === 1 && s.n === d.b);
+          const kl = d.punkte == null ? "" : d.punkte > 0.5 ? "h" : d.punkte < 0.5 ? "g" : "";
           return (
             <div key={i} className={`pip ${stand.done ? kl : "live"}`}>
               <small>{stand.done ? (kl === "h" ? `${heim?.shortCode ?? ""} gewinnt` : kl === "g" ? `${gast?.shortCode ?? ""} gewinnt` : "remis") : `Platz ${i + 1}`}</small>
-              <Por src={x.portrait} name={x.n} />
-              <span className="n">{x.n.split(" ")[0]}</span>
-              <span className="st t" title={stand.chassis === "bahn" && !stand.zf ? "Platzpunkte: je weiter vorn im Ziel, desto mehr. Die höhere Zahl gewinnt das Duell." : undefined}>{x.wertText} : {y.wertText}</span>
-              <span className="n r">{y.n.split(" ")[0]}</span>
-              <Por src={y.portrait} name={y.n} />
+              <Por src={x?.portrait ?? null} name={d.a} />
+              <span className="n">{d.a.split(" ")[0]}</span>
+              <span className="st t" title={stand.chassis === "bahn" ? "Platzpunkte: je weiter vorn im Ziel, desto mehr. Die höhere Zahl gewinnt das Duell." : undefined}>{duellStandText({ status: "live", stand: d.stand, punkte: d.punkte }, " : ")}</span>
+              <span className="n r">{d.b.split(" ")[0]}</span>
+              <Por src={y?.portrait ?? null} name={d.b} />
             </div>
           );
         })}

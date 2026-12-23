@@ -329,6 +329,10 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbug,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bahnhud,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.livestand{display:none!important}
+/* FOKUSZEILE (23.12., nur Testansicht): sie stand rechtsbuendig in derselben Hoehe wie die Bedienleiste und lag dahinter („Kein Fokus“
+   abgeschnitten). Jetzt links im freien Platz neben der Leiste; ein langer Fokus-Name endet mit Punkten statt darunter zu laufen. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.fokuszeile{justify-content:flex-start;justify-self:start;align-self:start;max-width:26%;margin:0 0 0 calc(.8*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.fokuszeile #fokustext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* STEUERLEISTE OBEN (07.12.): die EINE Bedienleiste des Motors sitzt in der obersten Leiste der Buehne, rechts neben „Du steuerst“
    (ArenaHudErlebnis zieht den Knoten dorthin um, ArenaVollflaecheBuehne haelt den Platz `.oly-arena-buehne-bedien`). Der Platz liegt ausserhalb
    von `.oly-battle-arena`, deshalb tragen die Regeln hier ihre Farben und Masse selbst (Pixel wie die Leiste, Hoehe 34 px in 56 px). */
@@ -612,6 +616,8 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 :is(#mdffaEndstandKopf,#mdffaEndstand){display:none}
 /* Mittelfeld der Anzeigetafel: lange Format-Titel ("BASKETBALL · MANNSCHAFTSSPIEL") werden nicht mehr gekappt. */
 .oly-hud-erlebnis .mi .dn{letter-spacing:.09em}
+/* 23.12.: „BATTLE ARENA · TEST · MANNSCHAFTSSPIEL“ war auch damit breiter als das Mittelfeld (abgeschnitten). Lange Titel brechen um. */
+.oly-hud-erlebnis .mi .dn{justify-content:center;max-width:100%;padding:0 calc(.4*var(--r));white-space:normal;text-align:center;line-height:1.1}
 
 /* GROESSER ALS 100 % (13.12., H3b, docs/design/arena-hud-groesser-h3b): Karten, Stand und Fussleiste fuellen schon bei 100 % die volle
    Breite. Ab > 100 % (Attribut data-hud-gross, von ArenaHudErlebnis gesetzt) wird deshalb umgebrochen statt nur eingepasst:

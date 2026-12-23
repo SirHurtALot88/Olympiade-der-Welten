@@ -268,11 +268,16 @@
     });
     return {reihe,punkte,seiten,vorStart};
   }
+  // Der Wert, nach dem die Bahnen ihre Solo-Duelle paaren (Stand UND Duellkarten): Laeuferpunkte auf eine Nachkommastelle.
+  function wmBahnWert(w,u){ return Math.round((w.punkte.get(u.id)??0)*10)/10; }
+  function wmBahnKarten(){
+    const w=bahnRangliste(), seite=(s)=>LAEUFER.filter(u=>u.seite===s);
+    return wmSoloKarten(seite(0),seite(1),u=>wmBahnWert(w,u),!!w.vorStart);
+  }
   function wmBahnStand(){
     const w=bahnRangliste();
     const alleFertig=LAEUFER.length>0&&LAEUFER.every(u=>u.fertig!=null);
-    const r1=(v)=>Math.round(v*10)/10;
-    const werte=(s)=>LAEUFER.filter(u=>u.seite===s).map(u=>r1(w.punkte.get(u.id)??0));
+    const werte=(s)=>LAEUFER.filter(u=>u.seite===s).map(u=>wmBahnWert(w,u));
     const p=w.vorStart?{seiten:[0,0],paare:[]}:wmSoloPaarung(werte(0),werte(1),false);
     const gewertet=BA().wertung==="zeit"?alleFertig:true;
     return {seiten:p.seiten, suffix:WM_TEXT.solo+(gewertet||done?"":" (Zwischenstand)"), punkte:w.punkte, gewertet,

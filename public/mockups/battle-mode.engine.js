@@ -28368,15 +28368,25 @@
   // Gegner und zaehlen nicht (wie ein Brett ohne Gegner im Duell). Gleichstand einer Paarung = ½ : ½. `live`: eine Paarung,
   // in der beide noch bei 0 stehen, zaehlt noch nicht (sonst stuende vor dem ersten Auftritt "3 : 3").
   function wmSoloPaarung(wa,wb,live){
-    const a=[...wa].sort((x,y)=>y-x), b=[...wb].sort((x,y)=>y-x), n=Math.min(a.length,b.length);
-    let pa=0,pb=0; const paare=[];
+    // Reihenfolge je Seite als Indizes (gleiche Werte: urspruengliche Reihenfolge), damit `brett` zu jedem Paar die Spieler nennen kann.
+    const absteigend=(w)=>w.map((_,i)=>i).sort((x,y)=>w[y]-w[x]);
+    const ia=absteigend(wa), ib=absteigend(wb), n=Math.min(ia.length,ib.length);
+    let pa=0,pb=0; const paare=[], brett=[];
     for(let i=0;i<n;i++){
-      if(live&&a[i]===0&&b[i]===0)continue;
-      const r=a[i]>b[i]?1:a[i]<b[i]?0:0.5;
-      pa+=r; pb+=1-r; paare.push([a[i],b[i],r]);
+      const a=wa[ia[i]], b=wb[ib[i]], r=a>b?1:a<b?0:0.5, offen=live&&a===0&&b===0;
+      brett.push({a:ia[i],b:ib[i],stand:[a,b],punkte:offen?null:r});
+      if(offen)continue;
+      pa+=r; pb+=1-r; paare.push([a,b,r]);
     }
-    return {seiten:[pa,pb],paare};
+    return {seiten:[pa,pb],paare,brett};
   }
+  // DUELLKARTEN DES HUD (23.12.): dieselbe Paarung wie der Stand, mit Namen. Vorher paarte das HUD selbst nach dem Live-Impact,
+  // oben stand dann z. B. 6 : 0 und eine Karte zeigte 330 : 517. Reine Anzeige.
+  function wmSoloKarten(la,lb,wert,live){
+    return wmSoloPaarung(la.map(wert),lb.map(wert),live).brett.map(p=>({a:la[p.a].n, b:lb[p.b].n, stand:p.stand, punkte:p.punkte}));
+  }
+  // Der Wert, nach dem die Auftritt-Buehnen ihre Solo-Duelle paaren (Stand UND Duellkarten).
+  function wmAuftrittWert(u){ return Math.round(u.summe||0); }
   // TEAM-SCORE DER DUELL-BUEHNEN: Tennis = Summe der gewonnenen Ballwechsel ueber alle Plaetze (Doppel = ein Rubber, einmal
   // gezaehlt), Fechten = Summe der Treffer (die Mannschaftsstaffel). `nurEnthuellt` fuer den laufenden Stand.
   function wmDuellTeamScore(art,s,nurEnthuellt){
@@ -28409,7 +28419,7 @@
     }
     // SHOWCASE DOPPELBUEHNE (S2): Solo-Duelle = je Runde der Sieger der Publikum-Gunst (showcaseDoppelStand), nicht Platz gegen Platz nach Punkten.
     if(art.showcase&&showcaseDoppelAktiv()){ const ds=showcaseDoppelStand("solo"); return {a:ds.a,b:ds.b,text:ds.text,einheit:null,paare:ds.paare}; }
-    const w=(s)=>TEILNEHMER.filter(u=>u.side===s).map(u=>Math.round(u.summe||0));
+    const w=(s)=>TEILNEHMER.filter(u=>u.side===s).map(wmAuftrittWert);
     const p=wmSoloPaarung(w(0),w(1),!done);
     return {a:p.seiten[0],b:p.seiten[1],text:fmtBrettpunkte(p.seiten[0])+" : "+fmtBrettpunkte(p.seiten[1]),einheit:null,paare:p.paare};
   }
@@ -56905,11 +56915,16 @@
     });
     return {reihe,punkte,seiten,vorStart};
   }
+  // Der Wert, nach dem die Bahnen ihre Solo-Duelle paaren (Stand UND Duellkarten): Laeuferpunkte auf eine Nachkommastelle.
+  function wmBahnWert(w,u){ return Math.round((w.punkte.get(u.id)??0)*10)/10; }
+  function wmBahnKarten(){
+    const w=bahnRangliste(), seite=(s)=>LAEUFER.filter(u=>u.seite===s);
+    return wmSoloKarten(seite(0),seite(1),u=>wmBahnWert(w,u),!!w.vorStart);
+  }
   function wmBahnStand(){
     const w=bahnRangliste();
     const alleFertig=LAEUFER.length>0&&LAEUFER.every(u=>u.fertig!=null);
-    const r1=(v)=>Math.round(v*10)/10;
-    const werte=(s)=>LAEUFER.filter(u=>u.seite===s).map(u=>r1(w.punkte.get(u.id)??0));
+    const werte=(s)=>LAEUFER.filter(u=>u.seite===s).map(u=>wmBahnWert(w,u));
     const p=w.vorStart?{seiten:[0,0],paare:[]}:wmSoloPaarung(werte(0),werte(1),false);
     const gewertet=BA().wertung==="zeit"?alleFertig:true;
     return {seiten:p.seiten, suffix:WM_TEXT.solo+(gewertet||done?"":" (Zwischenstand)"), punkte:w.punkte, gewertet,
@@ -89224,6 +89239,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             stand:begonnen?[Math.round(wertH(a)),Math.round(wertH(b))]:null, punkte:pa, label:"Duell "+(k+1), einheit:"Sinclair"};
         }).filter(Boolean);
       }
+      // SOLO-DUELLE DER AUFTRITT-BUEHNEN (23.12.): keine festen Bretter, die Duellkarten zeigen die Paarung des Stands (wmBuehneStand()).
+      if(wmAnders(disc)&&!art.duell&&!art.heben&&!(art.showcase&&showcaseDoppelAktiv()))
+        basis.soloPaare=wmSoloKarten(TEILNEHMER.filter(u=>u.side===0),TEILNEHMER.filter(u=>u.side===1),wmAuftrittWert,!done);
       if(art.duell){
         const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
         const laufend=duellLaufendesBrett();
@@ -89268,6 +89286,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // des Zeitfahrens -- die Zeitsumme entscheidet. Das HUD zeigt den Stand im gebuchten Mass.
       basis.einMass=!!(st&&st.einMass);
       basis.zeitMass=BA().wertung==="zeit"&&!(st&&st.einMass);
+      // SOLO-DUELLE DER BAHNEN (23.12.): die Duellkarten zeigen die Paarung des Stands (wmBahnStand()).
+      if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))basis.soloPaare=wmBahnKarten();
       // ZEITFAHREN: WER GERADE FAEHRT UND WIE (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4). Je Fahrer der Live-Platz
       // (bahnRangliste: Fertige nach Zeit, Fahrende nach Hochrechnung -- dieselbe Reihe wie die Punkte), die Prognose (Hochrechnung der
       // Zielzeit), der Abstand zum Hot Seat bzw. zur Bestzeit (zfLuecke, wie die Blase im Bild), die letzte Zwischenzeit, ob er noch auf
