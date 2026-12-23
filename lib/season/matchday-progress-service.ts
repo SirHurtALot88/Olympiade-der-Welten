@@ -4,6 +4,7 @@ import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
+import { zeitungBeimSpieltagswechsel } from "@/lib/zeitung/archiv";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
@@ -512,7 +513,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // verschieben.
   const gameStateMitMerkliste = lerneAmMarktBeimAbschluss(berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr), spieltagNr);
   // FENSTER ZUR SAISONMITTE: die KI-Einkaufsrunde steht ab diesem Schreibvorgang als „offen“ im Spielstand, damit sie einen Neustart ueberlebt.
-  const finalGameState: GameState = prepared.nextMatchdayId
+  const gewerteterStand: GameState = prepared.nextMatchdayId
     ? merkeMittelRundeOffen(gameStateMitMerkliste)
     : {
         ...gameStateMitMerkliste,
@@ -522,6 +523,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
         },
       };
 
+  // ARENABOTE (23.12., lib/zeitung/archiv.ts): die Ausgabe des abgeschlossenen Spieltags wird eingefroren (Stand, den die Leser nach dem
+  // Spieltag gesehen haben), Vertrags- und Bau-Ereignisse bekommen ihren Spieltag. Reine Anzeige.
+  const finalGameState = zeitungBeimSpieltagswechsel(save.gameState, gewerteterStand, { saveId: save.saveId, matchdayId: prepared.currentMatchdayId });
   persistence.saveSingleplayerState(save.saveId, finalGameState);
 
   // HIER WIRD NUR DER SPIELTAG GESCHRIEBEN — die KI-Aufstellungen fuer den neuen

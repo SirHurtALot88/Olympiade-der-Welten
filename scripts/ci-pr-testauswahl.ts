@@ -87,17 +87,22 @@ const basis = process.argv[2] && !process.argv[2].startsWith("--") ? process.arg
 
 let betroffen: string[] | null = null;
 if (basis && !/^0+$/.test(basis)) {
-  try {
-    const ausgabe = execFileSync("npx", ["vitest", "list", "--changed", basis, "--filesOnly"], {
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    betroffen = ausgabe
-      .split("\n")
-      .map((zeile) => zeile.trim())
-      .filter((zeile) => inhalt.has(zeile));
-  } catch (fehler) {
-    console.error(`vitest list --changed ${basis} fehlgeschlagen, es laeuft die volle Liste:`, fehler);
+  // Zweiter Versuch (23.12.): laeuft `tests/ci-auswahlen-wachsen-mit` nebenher, kann seine kurzlebige Probedatei waehrend der
+  // Abfrage verschwinden; die Abfrage bricht dann ab und `tests/ci-stufen` sah die volle Liste (rot in der CI).
+  for (let versuch = 1; versuch <= 3 && betroffen === null; versuch += 1) {
+    try {
+      const ausgabe = execFileSync("npx", ["vitest", "list", "--changed", basis, "--filesOnly"], {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      betroffen = ausgabe
+        .split("\n")
+        .map((zeile) => zeile.trim())
+        .filter((zeile) => inhalt.has(zeile));
+    } catch (fehler) {
+      console.error(`vitest list --changed ${basis} fehlgeschlagen (Versuch ${versuch} von 3, danach laeuft die volle Liste):`, fehler);
+      if (versuch < 3) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2_000);
+    }
   }
 }
 

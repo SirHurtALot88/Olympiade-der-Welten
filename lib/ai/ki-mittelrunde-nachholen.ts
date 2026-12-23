@@ -3,6 +3,7 @@
  * Der schwere Lauf wird erst bei Bedarf geladen.
  */
 import { mittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
+import { istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import type { PersistenceService } from "@/lib/persistence/types";
 
 /** So viele zuletzt bewegte Spielstaende prueft der Serverstart; alle anderen holt die Sperre beim Weiterspielen nach. */
@@ -19,6 +20,8 @@ export async function holeMittelRundeNach(input: {
 }): Promise<{ lauf: Promise<unknown> } | null> {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save || !mittelRundeOffen(save.gameState)) return null;
+  // Vorrechnen im Speicher (`nurImSpeicher`): dort darf nichts im Hintergrund starten, die Sperre gilt trotzdem.
+  if (istNurImSpeicher()) return { lauf: Promise.resolve(null) };
   const modul = await import("@/lib/ai/ai-preseason-background-service");
   const start = modul.starteKiMittelFensterLaufImHintergrund(input);
   return { lauf: start.promise ?? Promise.resolve(null) };

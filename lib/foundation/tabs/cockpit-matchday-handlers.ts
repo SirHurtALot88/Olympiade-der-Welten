@@ -73,6 +73,8 @@ export type CockpitMatchdayApplyHandlers = {
   runCockpitStandingsApply: (execute: boolean, forceReplace?: boolean) => Promise<FoundationApplySummary | null>;
   runCockpitCashApply: (execute: boolean) => Promise<FoundationApplySummary | null>;
   runCockpitMatchdayAdvance: (execute: boolean) => Promise<FoundationApplySummary | null>;
+  /** Rechnet die Buchung einer Disziplin nur im Speicher vor (`matchday-vorbuchung.ts`). */
+  prepareCockpitMatchdayAutoRun: (commitThroughSide: "d1" | "d2", submittedPreview: LegacyMatchdayResolvePreview | null) => Promise<void>;
   runCockpitMatchdayAutoRun: (
     execute: boolean,
     commitThroughSide?: "d1" | "d2",
@@ -434,6 +436,9 @@ export function createCockpitMatchdayApplyHandlers(
         });
         await Promise.all([loadSave(activeSaveId), reloadResolvePreview(), reloadStandingsPreviewFeed(), reloadPrizePreviewFeed()]);
         bumpMarketReloadToken();
+        // Die KI-Aufstellungen fuer den NEUEN Spieltag entstehen jetzt im Hintergrund, nicht erst
+        // beim Abgeben der eigenen Aufstellung (23.12.: dort kosteten sie rund 6 s Wartezeit).
+        startAiLineupPrewarm();
       }
       return payload;
     } finally {
@@ -450,6 +455,8 @@ export function createCockpitMatchdayApplyHandlers(
      * Arena-Vorlauf dann per Node statt Chromium (`arenaModus: "quick-sim"`). Cockpit: nie.
      */
     arenaQuickSim?: boolean;
+    /** Nur im Speicher vorrechnen (s. `matchday-vorbuchung.ts`), nichts schreiben. */
+    vorbereiten?: boolean;
   };
 
   /** Ein einzelner POST an `/api/season/matchday-auto-run`, ohne Busy-Key- oder Folgefahrt-Logik. */
@@ -481,6 +488,7 @@ export function createCockpitMatchdayApplyHandlers(
             commitThroughSide,
             submittedPreview,
             ...(optionOverrides.arenaQuickSim ? { arenaQuickSim: true } : {}),
+            ...(optionOverrides.vorbereiten ? { vorbereiten: true } : {}),
           },
         }),
       ),
@@ -493,6 +501,20 @@ export function createCockpitMatchdayApplyHandlers(
       setMatchdayAutoRunFeed(payload.summary);
     }
     return payload.summary ?? null;
+  }
+
+  /**
+   * VORRECHNEN (23.12.): schickt waehrend der Disziplin denselben Auftrag, den die Buehne am Ende bucht, mit `vorbereiten`. Der Server rechnet nur
+   * im Speicher; am Ende ist die echte Buchung dann sofort da. Keine Oberflaechen-Folgen, Fehler sind egal (dann wird wie bisher gebucht).
+   */
+  async function prepareCockpitMatchdayAutoRun(commitThroughSide: "d1" | "d2", submittedPreview: LegacyMatchdayResolvePreview | null) {
+    if (readMetaSource === "prisma") return;
+    await performMatchdayAutoRunCall(true, commitThroughSide, false, submittedPreview, {
+      includeWarningLineups: false,
+      overwriteExistingLineups: false,
+      stopOnTie: false,
+      vorbereiten: true,
+    }).catch(() => null);
   }
 
   /** Nachlauf nach einer AUSFUEHRENDEN Buchung (egal ob erfolgreich oder blockiert) — Caches
@@ -685,5 +707,6 @@ export function createCockpitMatchdayApplyHandlers(
     runCockpitMatchdayAdvance,
     runCockpitMatchdayAutoRun,
     runCockpitMatchdayAutoRunWithAutoRetry,
+    prepareCockpitMatchdayAutoRun,
   };
 }
