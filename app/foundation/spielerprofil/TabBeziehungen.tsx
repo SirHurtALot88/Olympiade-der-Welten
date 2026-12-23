@@ -123,7 +123,7 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
   const leer = anzeige.freunde.length === 0 && anzeige.rivalen.length === 0 && anzeige.eingehend.length === 0;
   return (
     <Huelle eingebettet={eingebettet} geschichte={geschichte}>
-      <Tafel titel="Beziehungen" klein={<span title={WIRKUNG_HOVER}>Freunde und Rivalen, wie sie in den Spielen entstanden sind</span>} testId="spielerprofil-beziehungen" koerperClass="spr-bz-koerper">
+      <Tafel titel="Beziehungen" klein={<span title={WIRKUNG_HOVER}>Freunde und Rivalen aus Vorgeschichte und Spielen</span>} testId="spielerprofil-beziehungen" koerperClass="spr-bz-koerper">
         {leer ? (
           <div className="spr-leer" data-testid="beziehungen-leer">
             Noch keine Beziehung. Sie entsteht nur aus Begegnungen in echter Nähe: Windschatten, Hilfe, Rempler, Heilung und Ausschalten. Alles beginnt bei null.
@@ -141,7 +141,7 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
           </div>
         )}
       </Tafel>
-      <Tafel titel="Sicht der anderen" klein="deutlich, aber nicht erwidert" testId="spielerprofil-beziehungen-eingehend">
+      <Tafel titel="Sicht der anderen" klein={anzeige.eingehend.length > 0 ? `${anzeige.eingehend.length} deutlich, aber nicht erwidert` : "deutlich, aber nicht erwidert"} testId="spielerprofil-beziehungen-eingehend">
         {anzeige.eingehend.length > 0 ? (
           anzeige.eingehend.map((z) => <Karte key={z.spielerId} zeile={z} onOpenPlayer={onOpenPlayer} eingehendFuer={name} />)
         ) : (

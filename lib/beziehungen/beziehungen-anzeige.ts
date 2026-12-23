@@ -9,10 +9,11 @@
  *
  * REGELN DER ANZEIGE (Chris): Stufe als WORT, nie eine Zahl daneben. Bund in unserem hellen Blau (nicht gelb). Nie "~Zahl".
  * NEBEL: Beziehungen eigener Spieler sind voll sichtbar; bei einem nicht voll gescouteten fremden Spieler (`nebel`) zeigt die Akte nur den Hinweis, dass Scouting sie aufdeckt.
- * ANLASS: der Stand speichert keinen Ereignis-Text. Gezeigt wird nur, was er wirklich weiss (Story-Geschwister, Narbe, gleiches Team, Gegenseite), nie ein erfundener Anlass.
+ * ANLASS: der Stand speichert keinen Ereignis-Text. Gezeigt wird nur, was er wirklich weiss (Grund aus der Vorgeschichte, Narbe, gleiches Team, Gegenseite), nie ein erfundener Anlass.
+ * Die Gründe stehen in der großen Quelldatei, nicht im Spielstand. Dieses Modul importiert sie deshalb NICHT selbst (sonst landete
+ * sie auch auf Einsatzliste und Transfermarkt); die Spielerakte lädt `loreAnlass` nach und reicht es als `loreGrund` herein.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { loreAnlass } from "@/lib/beziehungen/lore-beziehungen";
 import {
   BEZIEHUNG_STUFE_FARBE,
   BEZIEHUNG_STUFE_NAME,
@@ -27,7 +28,7 @@ import {
 
 /** Gezeigt werden Freunde ab "Bekannter" (+10) und Rivalen ab "Reibung" (-10), wie im Mockup. Fremd (-9..+9) steht nie in der Akte. */
 export const ANZEIGE_SCHWELLE = 10;
-/** Bis zu drei je Seite (Konzept Abschnitt 6). */
+/** Bis zu drei je Seite (Konzept Abschnitt 6), eingehend doppelt so viele. Die Spielerakte zeigt alle. */
 export const ANZEIGE_MAX_JE_SEITE = 3;
 /** In der Aufstellung zaehlen nur deutliche Paare: Freund/Bund und Reibung/Rivale/Erzfeind. */
 export const AUFSTELLUNG_SCHWELLE_FREUND = 30;
@@ -102,16 +103,21 @@ function spielerTabelle(gameState: Pick<GameState, "players" | "rosters" | "team
   return tabelle;
 }
 
-function storyAnlass(a: string, b: string): string | null {
+/** Grund aus der Vorgeschichte; `"laedt"`, solange die Quelldatei noch kommt (dann kein Ersatz-Satz). */
+export type LoreGrund = ((a: string, b: string) => string | null) | "laedt";
+
+function storyAnlass(a: string, b: string, loreGrund: LoreGrund | undefined): string | null {
   const paar = startBeziehungPaare().find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
-  return paar?.anlass ?? loreAnlass(a, b);
+  const text = paar?.anlass ?? (typeof loreGrund === "function" ? loreGrund(a, b) : null);
+  // Die Gründe stehen wortgleich in der Quelle, oft ohne Satzzeichen am Ende.
+  return text ? (/[.!?…“"]$/.test(text) ? text : `${text}.`) : null;
 }
 
-function anlassText(stand: SpielerBeziehungenStand, von: string, zu: string, imEigenenTeam: boolean, stufe: BeziehungsStufe): string {
+function anlassText(stand: SpielerBeziehungenStand, von: string, zu: string, imEigenenTeam: boolean, stufe: BeziehungsStufe, loreGrund: LoreGrund | undefined): string {
   const teile: string[] = [];
-  const story = storyAnlass(von, zu);
+  const story = storyAnlass(von, zu, loreGrund);
   if (story) teile.push(story);
-  else teile.push(stufe === "bekannter" || stufe === "freund" || stufe === "bund" ? "Aus gemeinsamen Begegnungen in den Spielen gewachsen." : "Aus Zusammenstößen in den Spielen entstanden.");
+  else if (loreGrund !== "laedt") teile.push(stufe === "bekannter" || stufe === "freund" || stufe === "bund" ? "Aus gemeinsamen Begegnungen in den Spielen gewachsen." : "Aus Zusammenstößen in den Spielen entstanden.");
   const e = eintragVon(stand, von, zu);
   if (e && e.narbe < 0) teile.push("Eine Narbe bleibt, sie baut sich nur durch große Gegenereignisse ab.");
   else if (e && e.narbe > 0 && !story) teile.push("Eine tiefe Verbindung bleibt auch über die Saisons.");
@@ -119,7 +125,7 @@ function anlassText(stand: SpielerBeziehungenStand, von: string, zu: string, imE
   return teile.join(" ");
 }
 
-function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerKurz>, von: string, zu: string, wert: number, narbe: number): BeziehungsZeile | null {
+function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerKurz>, von: string, zu: string, wert: number, narbe: number, loreGrund?: LoreGrund): BeziehungsZeile | null {
   const ziel = tabelle.get(zu);
   if (!ziel) return null;
   const quelle = tabelle.get(von);
@@ -143,7 +149,7 @@ function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerK
     imEigenenTeam,
     gegenStufeName: gegenStufe ? BEZIEHUNG_STUFE_NAME[gegenStufe] : null,
     gegenFarbe: gegenStufe ? BEZIEHUNG_STUFE_FARBE[gegenStufe] : null,
-    anlass: anlassText(stand, von, zu, imEigenenTeam, stufe),
+    anlass: anlassText(stand, von, zu, imEigenenTeam, stufe, loreGrund),
   };
 }
 
@@ -151,7 +157,7 @@ function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerK
 export function beziehungenAnzeigeFuer(
   gameState: Pick<GameState, "seasonState" | "players" | "rosters" | "teams"> | null | undefined,
   spielerId: string,
-  optionen: { nebel?: boolean; maxJeSeite?: number } = {},
+  optionen: { nebel?: boolean; maxJeSeite?: number; alleEingehend?: boolean; loreGrund?: LoreGrund } = {},
 ): BeziehungenAnzeige | null {
   const stand = spielerBeziehungenVon(gameState);
   if (!gameState || !stand) return null;
@@ -162,7 +168,7 @@ export function beziehungenAnzeigeFuer(
   const zeilen = (positiv: boolean) =>
     ausgehend
       .filter((b) => (positiv ? b.wert >= ANZEIGE_SCHWELLE : b.wert <= -ANZEIGE_SCHWELLE))
-      .map((b) => baueZeile(stand, tabelle, spielerId, b.zu, b.wert, b.narbe))
+      .map((b) => baueZeile(stand, tabelle, spielerId, b.zu, b.wert, b.narbe, optionen.loreGrund))
       .filter((z): z is BeziehungsZeile => z != null)
       .slice(0, maxJeSeite);
   // Eingehend: wer diesen Spieler deutlich sieht, waehrend er selbst ihn nicht (oder anders) sieht.
@@ -174,14 +180,15 @@ export function beziehungenAnzeigeFuer(
     if (!e) continue;
     const wert = Math.round((e.laufend + e.narbe) * 100) / 100;
     if (Math.abs(wert) < ANZEIGE_SCHWELLE) continue;
-    const z = baueZeile(stand, tabelle, von, spielerId, wert, e.narbe);
+    const z = baueZeile(stand, tabelle, von, spielerId, wert, e.narbe, optionen.loreGrund);
     if (!z) continue;
     // Name und Bild sind die des ANDEREN (von), nicht die des Spielers.
     const andere = tabelle.get(von);
     if (!andere) continue;
     eingehend.push({ ...z, spielerId: von, name: andere.name, teamId: andere.teamId, teamName: andere.teamName, portraitUrl: andere.portraitUrl, gegenStufeName: null, gegenFarbe: null });
   }
-  eingehend.sort((a, b) => Math.abs(b.wert) - Math.abs(a.wert) || a.name.localeCompare(b.name, "de")).splice(maxJeSeite * 2);
+  eingehend.sort((a, b) => Math.abs(b.wert) - Math.abs(a.wert) || a.name.localeCompare(b.name, "de"));
+  if (!optionen.alleEingehend) eingehend.splice(maxJeSeite * 2);
   return { verdeckt: false, freunde: zeilen(true), rivalen: zeilen(false), eingehend };
 }
 
