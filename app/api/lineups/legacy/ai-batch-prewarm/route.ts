@@ -7,6 +7,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { requireLocalPersistedSave, SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { parseRoomWriteContextFromRequestAndBody } from "@/lib/room/parse-room-write-context";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
+import { uebernimmAufstellungen } from "@/lib/season/abschluss-nebenlauf";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
@@ -32,6 +33,9 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
  * stehen, und `saveLocalLegacyLineupDraftBatch` liest den Spielstand beim Schreiben frisch
  * ein und verweigert die Arbeit, wenn der Spieltag nicht mehr der aktive ist. Ein Lauf, der
  * ins Leere geht (Spieler ist laengst weiter), schreibt also nichts.
+ *
+ * SCHON GERECHNET (23.12.): Kam der Abschluss aus dem Nebenlauf, hat dessen Kindprozess die Aufstellungen gleich mitgerechnet
+ * (`abschluss-nebenlauf.ts`); hier werden sie dann nur noch geschrieben und der Server bleibt erreichbar.
  *
  * KEIN VERLASS NOETIG: Bleibt der Aufruf aus — Abbruch, Reload, Fehler —, aendert sich nur
  * der Zeitpunkt. Der Spieltags-Lauf und das Speichern der eigenen Aufstellung rufen den
@@ -63,7 +67,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
   }
 
+  const meldeAufstellungen = () =>
+    notifyRoomGameplayWrite(writeAuth, {
+      saveId,
+      teamId: null,
+      action: "lineup_ai_batch_apply",
+      eventType: "lineup_updated",
+      affectedViews: ["home", "lineup", "matchday", "arena"],
+      dryRun: false,
+      success: true,
+    });
+
   try {
+    const vorbereitet = uebernimmAufstellungen({ saveId, seasonId });
+    if (vorbereitet) {
+      if (vorbereitet.summary.savedTeams > 0) meldeAufstellungen();
+      return NextResponse.json({ ok: true, skipped: false, matchdayId: vorbereitet.matchdayId, summary: vorbereitet.summary });
+    }
+
     const persistence = createPersistenceService();
     const { save } = requireLocalPersistedSave(persistence, saveId);
     const matchdayId = save.gameState.matchdayState?.matchdayId ?? "";
@@ -86,17 +107,7 @@ export async function POST(request: Request) {
       persistence,
     );
 
-    if (result.summary.savedTeams > 0) {
-      notifyRoomGameplayWrite(writeAuth, {
-        saveId,
-        teamId: null,
-        action: "lineup_ai_batch_apply",
-        eventType: "lineup_updated",
-        affectedViews: ["home", "lineup", "matchday", "arena"],
-        dryRun: false,
-        success: true,
-      });
-    }
+    if (result.summary.savedTeams > 0) meldeAufstellungen();
 
     return NextResponse.json({ ok: true, skipped: false, matchdayId, summary: result.summary });
   } catch (error) {

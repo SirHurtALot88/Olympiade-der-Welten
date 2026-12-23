@@ -3,13 +3,13 @@
  * Paare (ohne `quelle`), dann die Lieferungen (`quelle`).
  * Jede Stufe hat eine NARBE, damit die Vorgeschichte nicht beim Verblassen zum Saisonwechsel verschwindet. Gerichtet: eine Seite
  * kann fehlen (einseitiges Vorbild, einseitige Rache). Höchstens 8 je Spieler: die stärksten zuerst, Vorhandenes bleibt immer.
+ * Die Quelle `netz` ist das Gesamtnetz über alle Figuren (`scripts/lore-netz.mjs`, höchstens 5 eigene Gefühle je Figur mit den
+ * älteren Paaren zusammen, damit 3 Plätze für das Spiel frei bleiben). Die Datei ist groß: im Client nur nachladen (`import()`).
  * Wann gebucht wird, entscheidet `lib/resolve/lore-beziehungen-regel.ts`.
  */
 import quelle from "@/data/source/spieler-lore-beziehungen.json";
 import {
   BEZIEHUNG_MAX_JE_SPIELER,
-  bucheBeziehung,
-  eintragVon,
   leereSpielerBeziehungen,
   type BeziehungsStufe,
   type SpielerBeziehungenStand,
@@ -31,6 +31,8 @@ export type LorePaar = { a: string; b: string; aZuB: LoreStufe | null; bZuA: Lor
 /** Chris' eigene Paare tragen keine `quelle`. */
 export const LORE_QUELLE_CHRIS = "chris";
 const quelleVon = (p: LorePaar) => p.quelle ?? LORE_QUELLE_CHRIS;
+/** Das Gesamtnetz: nur neue Spiele und `nachtragen`, nie der automatische Nachtrag in Saison 1. */
+export const LORE_QUELLE_NETZ = "netz";
 
 /** Alle Quellen in Vorrang-Reihenfolge (Chris zuerst, dann die Lieferungen). */
 export function loreQuellen(): string[] {
@@ -41,8 +43,12 @@ export function loreBeziehungPaare(): LorePaar[] {
   return (quelle as { paare: LorePaar[] }).paare;
 }
 
+const paarSchluessel = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+let anlaesse: Map<string, string> | null = null;
+
 export function loreAnlass(a: string, b: string): string | null {
-  return loreBeziehungPaare().find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a))?.anlass ?? null;
+  anlaesse ??= new Map(loreBeziehungPaare().map((p) => [paarSchluessel(p.a, p.b), p.anlass] as const));
+  return anlaesse.get(paarSchluessel(a, b)) ?? null;
 }
 
 /**
@@ -67,12 +73,20 @@ export function ergaenzeLoreBeziehungen(
   const staerke = (s: LoreStufe) => Math.abs(LORE_STUFE_WERTE[s].laufend + LORE_STUFE_WERTE[s].narbe);
   // Erst nach Quelle (Chris vor Lieferungen), dann die staerksten; stabil: bei Gleichstand gilt die Reihenfolge der Datei.
   gerichtet.sort((x, y) => x.rang - y.rang || staerke(y.stufe) - staerke(x.stufe));
-  let neu = stand ?? leereSpielerBeziehungen();
-  for (const { von, zu, stufe } of gerichtet) {
-    if (spielerIds && (!spielerIds.has(von) || !spielerIds.has(zu))) continue;
-    if (eintragVon(neu, von, zu)) continue;
-    if (Object.keys(neu.von[von] ?? {}).length >= BEZIEHUNG_MAX_JE_SPIELER) continue;
-    neu = bucheBeziehung(neu, von, zu, { ...LORE_STUFE_WERTE[stufe], begegnet: false });
+  // Eine Kopie in einem Zug statt `bucheBeziehung` je Eintrag: das kopiert bei tausenden Paaren jedes Mal den ganzen Stand.
+  // Hier kommen nur NEUE Eintraege dazu (nie eine volle Zeile), das Ergebnis ist dasselbe wie mit `bucheBeziehung`.
+  const basis = stand ?? leereSpielerBeziehungen();
+  const von = { ...basis.von };
+  const kopiert = new Set<string>();
+  for (const { von: wer, zu, stufe } of gerichtet) {
+    if (wer === zu || (spielerIds && (!spielerIds.has(wer) || !spielerIds.has(zu)))) continue;
+    const zeile = von[wer];
+    if (zeile && (zeile[zu] || Object.keys(zeile).length >= BEZIEHUNG_MAX_JE_SPIELER)) continue;
+    if (!kopiert.has(wer)) {
+      von[wer] = { ...zeile };
+      kopiert.add(wer);
+    }
+    von[wer]![zu] = { ...LORE_STUFE_WERTE[stufe] };
   }
-  return neu;
+  return kopiert.size > 0 ? { ...basis, von } : basis;
 }

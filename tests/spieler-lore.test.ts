@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import stats from "@/data/generated/oly-player-stats.json";
 import loreQuelle from "@/data/source/spieler-lore.json";
-import { ergaenzeLoreBeziehungen, loreBeziehungPaare, loreQuellen, LORE_STUFE_WERTE } from "@/lib/beziehungen/lore-beziehungen";
+import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
+import { ergaenzeLoreBeziehungen, loreAnlass, loreBeziehungPaare, loreQuellen, LORE_QUELLE_NETZ, LORE_STUFE_WERTE } from "@/lib/beziehungen/lore-beziehungen";
 import { beziehungFuer, bucheBeziehung, startBeziehungPaare, verblasseSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { geschichteFuer, loreKurzFuer, loreTextFuer } from "@/lib/lore/spieler-lore";
 import { stempleLoreBeziehungenNeuesSpiel, trageLoreBeziehungenNach } from "@/lib/resolve/lore-beziehungen-regel";
@@ -63,6 +64,47 @@ describe("Lore-Beziehungen", () => {
     expect(beziehungFuer(stand, idVon("Merman"), idVon("Edana"))).toBe(65);
   });
 
+  it("Netz: hoechstens 5 eigene Gefuehle am Start, ausser den zwei Figuren, die schon aus den aelteren Paaren mehr haben", () => {
+    const stand = ergaenzeLoreBeziehungen(null);
+    const ueberFuenf = Object.entries(stand.von)
+      .filter(([, z]) => Object.keys(z).length > 5)
+      .map(([id]) => id)
+      .sort();
+    expect(ueberFuenf).toEqual([idVon("King Calen"), idVon("Leona")].sort());
+    const netz = loreBeziehungPaare().filter((p) => p.quelle === LORE_QUELLE_NETZ);
+    expect(netz.length).toBeGreaterThan(3000);
+    expect(netz.every((p) => p.anlass.trim().length > 0)).toBe(true);
+    // Jedes Netz-Gefuehl kommt an: keines faellt an der Grenze weg.
+    for (const p of netz) {
+      if (p.aZuB) expect(stand.von[p.a]?.[p.b], p.anlass).toEqual(LORE_STUFE_WERTE[p.aZuB]);
+      if (p.bZuA) expect(stand.von[p.b]?.[p.a], p.anlass).toEqual(LORE_STUFE_WERTE[p.bZuA]);
+    }
+  });
+
+  it("die Akte zeigt den Grund auf beiden Seiten, auch wenn eine Seite nichts empfindet, und alle eingehenden", () => {
+    const calen = idVon("King Calen");
+    const stand = ergaenzeLoreBeziehungen(null);
+    const ids = Object.keys(stand.von);
+    const gs = {
+      seasonState: { spielerBeziehungen: stand },
+      teams: [],
+      rosters: [],
+      players: [...new Set([...ids, ...Object.values(stand.von).flatMap((z) => Object.keys(z))])].map((id) => ({ id, name: id })),
+    } as never;
+    const a = beziehungenAnzeigeFuer(gs, calen, { maxJeSeite: 8, alleEingehend: true, loreGrund: loreAnlass })!;
+    expect(a.eingehend.length).toBeGreaterThan(16);
+    for (const z of a.eingehend) {
+      const grund = loreAnlass(z.spielerId, calen)!;
+      expect(z.anlass, z.spielerId).toContain(grund);
+      // Aus der anderen Akte derselbe Grund, als eigene Sicht.
+      const dort = beziehungenAnzeigeFuer(gs, z.spielerId, { maxJeSeite: 8, loreGrund: loreAnlass })!;
+      expect([...dort.freunde, ...dort.rivalen].find((x) => x.spielerId === calen)?.anlass).toContain(grund);
+    }
+    // Ohne Quelldatei (laedt noch) steht kein Ersatz-Satz da, als waere die Beziehung im Spiel entstanden.
+    const laedt = beziehungenAnzeigeFuer(gs, calen, { loreGrund: "laedt" })!;
+    expect(laedt.eingehend.map((z) => z.anlass).join(" ")).not.toContain("in den Spielen entstanden");
+  });
+
   it("jede Stufe hat eine Narbe und uebersteht Saisonwechsel", () => {
     for (const w of Object.values(LORE_STUFE_WERTE)) expect(w.narbe).not.toBe(0);
     let stand = ergaenzeLoreBeziehungen(null);
@@ -111,7 +153,13 @@ describe("Stempel", () => {
     expect(nach.seasonState!.loreBeziehungen?.nachgetragen).toBe(true);
     expect(beziehungFuer(nach.seasonState!.spielerBeziehungen, leona, gabriel)).toBe(-30);
     expect(beziehungFuer(nach.seasonState!.spielerBeziehungen, gabriel, leona)).not.toBe(0);
+    // Das Gesamtnetz kommt nicht von selbst in laufende Spiele.
+    expect(nach.seasonState!.loreBeziehungen!.quellen).toEqual(loreQuellen().filter((q) => q !== LORE_QUELLE_NETZ));
     expect(trageLoreBeziehungenNach(nach)).toBe(nach);
+    process.env.OLY_LORE_BEZIEHUNGEN = "nachtragen";
+    const mitNetz = trageLoreBeziehungenNach(nach);
+    expect(mitNetz.seasonState!.loreBeziehungen!.quellen).toEqual(loreQuellen());
+    expect(beziehungFuer(mitNetz.seasonState!.spielerBeziehungen, leona, gabriel)).toBe(-30);
     process.env.OLY_LORE_BEZIEHUNGEN = "alt";
     expect(trageLoreBeziehungenNach(gs)).toBe(gs);
   });
