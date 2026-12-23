@@ -6695,6 +6695,8 @@ export type LineupDraft = {
   status: "draft" | "submitted" | "locked" | "resolved";
   entries: LineupDraftEntry[];
   modifiers?: LineupDraftModifiers;
+  /** Aufgestellte Spieler, die seit der Abgabe den Kader verlassen haben (`aufstellung-kader-abgleich.ts`). Neu speichern leert es. */
+  abgaenge?: string[];
   createdAt: string;
   updatedAt: string;
 };

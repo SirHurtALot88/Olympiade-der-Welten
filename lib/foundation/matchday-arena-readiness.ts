@@ -69,9 +69,15 @@ export function getMatchdayArenaReadiness(gameState: GameState, activeTeamId: st
     blocker = formCardFlow.blocker as MatchdayArenaBlockerReason;
   }
 
+  // Wer seit der Abgabe den Kader verlassen hat (`aufstellung-kader-abgleich.ts`) — damit die Meldung den Grund nennt.
+  const departedPlayerNames = (lineup?.abgaenge ?? []).map(
+    (playerId) => gameState.players.find((player) => player.id === playerId)?.name ?? playerId,
+  );
+
   return {
     isReady,
     blocker,
+    departedPlayerNames,
     openLineupSlots,
     undeployedRosterCount,
     lineupSlotComplete,
@@ -145,9 +151,12 @@ export function formatLineupOperationalGapDetail(
   readiness: Pick<
     ReturnType<typeof getMatchdayArenaReadiness>,
     "openLineupSlots" | "undeployedRosterCount"
-  >,
+  > & { departedPlayerNames?: string[] },
 ) {
   const parts: string[] = [];
+  if (readiness.departedPlayerNames?.length && (readiness.openLineupSlots > 0 || readiness.undeployedRosterCount > 0)) {
+    parts.push(`Nicht mehr im Kader: ${readiness.departedPlayerNames.join(", ")}. Bitte neu aufstellen`);
+  }
   if (readiness.openLineupSlots > 0) {
     parts.push(`${readiness.openLineupSlots} offene Slot${readiness.openLineupSlots === 1 ? "" : "s"}`);
   }

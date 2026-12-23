@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { mittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave, SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { parseRoomWriteContextFromRequestAndBody } from "@/lib/room/parse-room-write-context";
@@ -72,6 +73,12 @@ export async function POST(request: Request) {
     // anderen Saison steht: nichts aufzuwaermen, und schon gar nichts zu schreiben.
     if (!matchdayId || save.gameState.season.id !== seasonId) {
       return NextResponse.json({ ok: true, skipped: true, reason: "no_active_matchday_for_season", matchdayId: null });
+    }
+
+    // Solange die KI zur Saisonmitte noch handelt, entstuenden die Aufstellungen aus dem alten Kader; der Fensterlauf
+    // holt sie am Ende selbst nach.
+    if (mittelRundeOffen(save.gameState)) {
+      return NextResponse.json({ ok: true, skipped: true, reason: "ki_mittelrunde_laeuft", matchdayId });
     }
 
     const result = applyAiLegacyLineupBatchLocally(
