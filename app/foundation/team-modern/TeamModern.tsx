@@ -12,7 +12,7 @@ import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
-import { scoutFremdSichtFuer, spannenText } from "@/lib/scouting/scout-fremd";
+import { scoutFremdSichtFuer, spannenText, scoutKaderwertSpanneFuer } from "@/lib/scouting/scout-fremd";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import type { ScoutListenSicht } from "@/lib/scouting/scout-sicht";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -45,6 +45,7 @@ import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import { buildCaptainCandidateProfiles, buildCaptainEffectExplanations, getTeamCaptainEffectsTooltip } from "@/lib/morale/team-captain-service";
+import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -203,6 +204,8 @@ type KartenSpieler = {
   vk: number | null;
   diff: number | null;
   mwVkZahl: number | null;
+  /** Fremder Spieler im Spannen-Spiel: Marktwert-Spanne wie in Profil und Liste (statt `mw`, das dann ihr unterer Rand ist). */
+  mwText: string | null;
   gehalt: number | null;
   rest: number;
   /** Letzte Vertragssaison (Anzeige „bis einschl. S4“); sortiert wird weiter nach `rest`. */
@@ -352,6 +355,7 @@ export default function TeamModern(props: TeamModernProps) {
       const fm = stufe >= 2 ? baueFormMoralAnzeige(gameState, player.id) : null;
       const fatigue = typeof player.fatigue === "number" && Number.isFinite(player.fatigue) ? player.fatigue : null;
       const sicht = sichtVon(player.id);
+      const mwAnzeigeVonSpieler = gameState.players.find((p) => p.id === player.id)?.marktwertAnzeige;
       return {
         id: player.id,
         row,
@@ -370,6 +374,7 @@ export default function TeamModern(props: TeamModernProps) {
         vk: anzeige.istVk ? anzeige.zahl : null,
         diff: anzeige.differenz,
         mwVkZahl: anzeige.zahl,
+        mwText: sicht && mwAnzeigeVonSpieler && !mwAnzeigeVonSpieler.exakt ? marktwertAnzeigeText(mwAnzeigeVonSpieler, 0) : null,
         gehalt: eigenesTeam && typeof gehaltRoh === "number" && Number.isFinite(gehaltRoh) ? gehaltRoh : null,
         rest: entry.contractLength,
         vertragBis: vertragsEndSaisonFuerSpieler(gameState, player.id, selectedTeam.teamId),
@@ -459,6 +464,9 @@ export default function TeamModern(props: TeamModernProps) {
 
   /* ---- Kopf-Kennzahlen ---- */
   const mwSumme = spieler.reduce((s, x) => s + (x.mw ?? 0), 0);
+  // Fremdes Team im Spannen-Spiel: Kaderwert nur als Summe der sichtbaren Spannen.
+  const kaderSpanne = verdeckt ? scoutKaderwertSpanneFuer(gameState, selectedTeam.teamId) : null;
+  const kaderwertText = kaderSpanne ? marktwertAnzeigeText(kaderSpanne, 0) : null;
   const gehaltSumme = eigenesTeam ? spieler.reduce((s, x) => s + (x.gehalt ?? 0), 0) : null;
 
   const inSaisonOffen = darfVerwalten && istVerlaengernInSaisonOffen(gameState);
@@ -697,7 +705,7 @@ export default function TeamModern(props: TeamModernProps) {
               <span className="mwvk" title={s.vk != null ? "MW = aktueller Verkaufspreis (VK), Klammer = VK − Marktwert" : "Marktwert"}>
                 <small title={s.vk != null ? "VK = Verkaufswert (Marktwert mal Faktor)" : "MW = Marktwert"}>{s.vk != null ? "VK" : "MW"}</small>
                 <b className="bc-t">
-                  {s.mwVkZahl != null ? de(s.mwVkZahl) : "—"}
+                  {s.mwText ?? (s.mwVkZahl != null ? de(s.mwVkZahl) : "—")}
                   {s.diff != null && Math.abs(s.diff) >= 0.05 ? <> <Delta wert={s.diff} klammer tag="em" /></> : null}
                 </b>
               </span>
@@ -784,7 +792,13 @@ export default function TeamModern(props: TeamModernProps) {
     feldName,
     spannen: verdeckt,
   });
-  const wertKarte = marktwertKarte({ zeilen: kartenZeilen((s) => s.mw), summe: mwSumme, feld: ligaFeldMw, feldName });
+  const wertKarte = marktwertKarte({
+    zeilen: kartenZeilen((s) => s.mw).map((z) => ({ ...z, text: spieler.find((s) => s.id === z.id)?.mwText ?? undefined })),
+    summe: mwSumme,
+    summeText: kaderwertText,
+    feld: ligaFeldMw,
+    feldName,
+  });
   const gehaltKarte = eigenesTeam ? gehaltsKarte({ zeilen: kartenZeilen((s) => s.gehalt), summe: gehaltSumme, feldName }) : GEHALT_IM_NEBEL;
 
   const sortChips: Array<{ key: keyof typeof spalten; text: string; titel: string }> = [
@@ -820,8 +834,8 @@ export default function TeamModern(props: TeamModernProps) {
         {
           id: "kaderwert",
           label: "Kaderwert MW",
-          gross: de(mwSumme),
-          klein: "Marktwert exakt sichtbar",
+          gross: kaderwertText ?? de(mwSumme),
+          klein: kaderwertText ? "Spanne aus deinem Scouting" : "Marktwert exakt sichtbar",
           titel: "Kaderwert: Summe der Marktwerte. Klick öffnet die Kaderwerte aller Teams.",
           karte: wertKarte,
           onKlick: () => { setLigaStart({ key: "kaderwert", richtung: "ab" }); props.onTab("liga"); },
@@ -1429,7 +1443,7 @@ function ListenAnsicht({
               <td className="bc-t">{formatPpKarte(s.pps)}</td>
               <td className="bc-t">{formatMvsKarte(s.mvs)}</td>
               <td className="bc-t">
-                {s.mwVkZahl != null ? de(s.mwVkZahl) : "—"}
+                {s.mwText ?? (s.mwVkZahl != null ? de(s.mwVkZahl) : "—")}
                 {s.diff != null && Math.abs(s.diff) >= 0.05 ? <> <Delta wert={s.diff} klammer tag="em" /></> : null}
               </td>
               {eigenesTeam ? (

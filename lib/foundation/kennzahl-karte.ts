@@ -62,10 +62,10 @@ export function kaderstaerkeKarte(input: {
   };
 }
 
-export function marktwertKarte(input: { zeilen: ReadonlyArray<KaderZeileRoh>; summe: number; feld: ReadonlyArray<number>; feldName: string }): KennzahlKarte {
+export function marktwertKarte(input: { zeilen: ReadonlyArray<KaderZeileRoh>; summe: number; summeText?: string | null; feld: ReadonlyArray<number>; feldName: string }): KennzahlKarte {
   return {
     titel: "Marktwert je Spieler",
-    summe: de(input.summe),
+    summe: input.summeText ?? de(input.summe),
     feld: input.feld,
     feldName: input.feldName,
     zeilen: zeilenMit(input.zeilen, 1),

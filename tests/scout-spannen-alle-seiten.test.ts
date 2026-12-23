@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { baueSpielerZeilen } from "@/app/foundation/spieler-modern/spieler-modell";
+import { baueSpielerZeilen, gehaltImNebelFuer } from "@/app/foundation/spieler-modern/spieler-modell";
 import type { Discipline, GameState, Player } from "@/lib/data/olyDataTypes";
 import { erwartungImNebel } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { baueVorstellungsTafel } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
@@ -201,6 +201,65 @@ describe("Spannen-Spiel: alle Seiten zeigen für Fremde die Spanne des Profils",
     const b = erwartungImNebel(WERTE[FREMD[0]!]! - 9, 0, erwartungFuer, s);
     expect(a.nebel).toMatchObject({ von: s.von, bis: s.bis, exakt: false, ausScouting: true });
     expect(b).toEqual(a);
+  });
+});
+
+/** Wie ausgeliefert: eigene Marktwerte genau, fremde als Spanne; dazu Gehälter in den Kaderzeilen. */
+function mitGeld(gs: GameState): GameState {
+  return {
+    ...gs,
+    players: gs.players.map((p) => ({ ...p, marktwertAnzeige: EIGEN.includes(p.id) ? { von: 12, bis: 12, exakt: true } : { von: 10, bis: 30, exakt: false } })),
+    rosters: gs.rosters.map((r) => ({ ...r, salary: 14 })),
+  } as GameState;
+}
+
+function ueberblick(gs: GameState) {
+  return baueTeamUeberblick({
+    gameState: gs,
+    data: {
+      teamId: "b",
+      teamName: "Team b",
+      players: FREMD.map((id) => ({ playerId: id, activePlayerId: `r-${id}`, name: id, ovr: WERTE[id], pps: 0, mvs: 0, marketValue: 10, salary: 14, contractLength: 2, topDisciplines: [] })),
+      marketValueTotal: 43.7,
+    } as never,
+    standRows: [],
+    meinTeamId: "a",
+    viewerOwnerId: null,
+    ovrSicht: { liga: new Map(), absFeld: [], ligaFeld: [], ligaName: null } as never,
+    rangLiga: new Map(),
+    disziplinen: DISZIPLINEN,
+  });
+}
+
+describe("Marktwert und Gehalt fremder Spieler: überall dieselbe Spanne", () => {
+  const gs = mitGeld(spielstand(true));
+
+  it("Ø Marktwert rechnet mit der Spannenmitte, nie mit einem Einzelrand", () => {
+    const zeilen = baueSpielerZeilen(rowsVon(gs), { gameState: gs, viewerTeamId: "a", disziplinen: DISZIPLINEN, zeitraum: "saison" } as never);
+    for (const id of FREMD) {
+      const z = zeilen.find((x) => x.id === id)!;
+      expect(z.mwSpanne).toBe("10 bis 30");
+      expect(z.mwSchnittWert).toBe(20);
+    }
+  });
+
+  it("fremdes Teamprofil: Marktwert je Spieler wie in der Liste, Kaderwert als Summe der Spannen", () => {
+    const modell = ueberblick(gs);
+    for (const z of modell.kader) expect(z.marktwertText).toBe("10 bis 30");
+    expect(modell.kaderwertText).toBe("20 bis 60");
+    expect(modell.kaderwert).toBe(40);
+  });
+
+  it("alter Spielstand: Teamprofil unverändert", () => {
+    const modell = ueberblick(mitGeld(spielstand(false)));
+    expect(modell.kaderwertText).toBeNull();
+    expect(modell.kaderwert).toBe(43.7);
+    for (const z of modell.kader) expect(z.marktwertText).toBeNull();
+  });
+
+  it("Profil-Gehalt: dieselbe grobe Stufe wie die Liste, alte Stände wie bisher", () => {
+    expect(gehaltImNebelFuer(gs, "a", FREMD[0]!, "b")).toEqual({ text: "12–16", jeSpieltag: "0,6–0,8" });
+    expect(gehaltImNebelFuer(mitGeld(spielstand(false)), "a", FREMD[0]!, "b")).toBeNull();
   });
 });
 

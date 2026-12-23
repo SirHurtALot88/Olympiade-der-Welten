@@ -554,7 +554,7 @@ export default function SpielerModern(props: SpielerModernProps) {
 
   /* ---- Kopf-Kennzahlen der Auswahl ---- */
   const exaktN = gefiltert.filter((z) => (spannenSpiel ? !z.spannen : z.stufe >= 2)).length;
-  const mwSchnitt = gefiltert.length ? gefiltert.reduce((s, z) => s + (z.mw ?? 0), 0) / gefiltert.length : null;
+  const mwSchnitt = gefiltert.length ? gefiltert.reduce((s, z) => s + (z.mwSchnittWert ?? 0), 0) / gefiltert.length : null;
   const verletztN = gefiltert.filter((z) => z.verletzt).length;
 
   const umfangOptionen: Array<{ id: Umfang; text: string; n?: number }> = [
@@ -789,12 +789,12 @@ export default function SpielerModern(props: SpielerModernProps) {
   const S: Record<string, Spalte> = {
     ov: { key: "ov", titel: gesamtName, breite: W(spannenSpiel ? 5 : 3.9), rechts: true, tip: spannenSpiel ? "Stärke (Mittel der zwölf Attribute). Fremde Spieler: Spanne aus deinem Scouting, sortiert nach ihrer Mitte." : "Gesamtwert (OVR). Fremde Spieler im Nebel: Stufe.", zelle: (z) => (z.ovr == null ? <span className="spm-zu">–</span> : wk(z.ovr, z, "ovr", z.stufe >= 2 ? Math.round(z.ovr) : nebelText(z.ovr, z.stufe), "spm-wk-gr", { feld: "ov" })) },
     ax: {
-      key: "ax", titel: "", breite: W(8.4),
+      key: "ax", titel: "", breite: W(spannenSpiel ? 10 : 8.4),
       kopf: <span className="ax4">{ACHSEN_KUERZEL.map((a, i) => sk(`ax${i}`, a, `Nach ${a} sortieren`))}</span>,
       zelle: (z) => (
         <span className="ax4">
           {z.ax.map((v, i) => (
-            <i key={i}>{wk(v, z, ACHSEN_SPALTEN[i]!, undefined, undefined, { feld: "ax", index: i, zweizeilig: true })}</i>
+            <i key={i}>{wk(v, z, ACHSEN_SPALTEN[i]!, undefined, undefined, { feld: "ax", index: i })}</i>
           ))}
         </span>
       ),
@@ -1274,7 +1274,7 @@ export default function SpielerModern(props: SpielerModernProps) {
   );
 
   return (
-    <div className="bc spm" ref={wurzelRef} data-testid="spieler-modern" data-ansicht={ansicht} data-nebel={nebelAus ? "aus" : "an"}>
+    <div className={`bc spm${spannenSpiel ? " spm--spannen" : ""}`} ref={wurzelRef} data-testid="spieler-modern" data-ansicht={ansicht} data-nebel={nebelAus ? "aus" : "an"}>
       <header className="spm-kopf">
         <span className="spm-dach">Team › {dachText}</span>
         <nav className="spm-reiter" aria-label="Umfang" {...tastenReiter()}>
@@ -1288,7 +1288,7 @@ export default function SpielerModern(props: SpielerModernProps) {
         <div className="spm-kpis" data-testid="spieler-kennzahlen">
             <div><small>In der Auswahl</small><strong className="bc-t">{gefiltert.length}</strong><span>Spieler</span></div>
             <div title="Spieler, deren Werte du exakt siehst: eigener Kader und gescoutete Spieler"><small>Exakt bekannt</small><strong className="bc-t">{exaktN}</strong><span>{nebelAus ? "Nebel aus" : "gescoutet, eigen"}</span></div>
-            <div title="Marktwert ist immer exakt sichtbar"><small>Ø Marktwert</small><strong className="bc-t">{mwSchnitt != null ? de(mwSchnitt) : "–"}</strong><span>C</span></div>
+            <div title={mwVerdeckt && spannenSpiel ? "Schnitt der Auswahl. Fremde Spieler zählen mit der Mitte ihrer Spanne." : "Marktwert ist immer exakt sichtbar"}><small>Ø Marktwert</small><strong className="bc-t">{mwSchnitt != null ? de(mwSchnitt) : "–"}</strong><span>C</span></div>
             <div title="Verletzte sind nicht einsetzbar"><small>Verletzt</small><strong className="bc-t">{verletztN}</strong><span>nicht einsetzbar</span></div>
           </div>
       </header>
@@ -1388,7 +1388,7 @@ export default function SpielerModern(props: SpielerModernProps) {
                   {nebelAus ? (
                     <><b>Nebel ist ausgeschaltet</b> (Einstellung): alle Werte exakt.</>
                   ) : spannenSpiel ? (
-                    <><b>Scouting:</b> eigene Spieler exakt, fremde als Spanne wie im Profil. Sortiert und gefiltert wird nach der Mitte der Spanne. <b>{mwVerdeckt ? "PP, Form, Verletzung, Vertragsende" : "Marktwert, PP, Form, Verletzung, Vertragsende"}</b> sieht jeder{mwVerdeckt ? ", den Marktwert Fremder nur als Spanne" : ""}.</>
+                    <><b>Scouting:</b> eigene Spieler exakt, fremde als Spanne wie im Profil. Sortiert und gefiltert wird nach der Mitte der Spanne{mwVerdeckt ? " (Marktwert: nach dem unteren Wert)" : ""}. <b>{mwVerdeckt ? "PP, Form, Verletzung, Vertragsende" : "Marktwert, PP, Form, Verletzung, Vertragsende"}</b> sieht jeder{mwVerdeckt ? ", den Marktwert Fremder nur als Spanne" : ""}.</>
                   ) : (
                     <><b>Nebel:</b> unbekannt 10er-, beobachtet 5er-Stufe, gescoutet exakt. Sortiert und gefiltert wird nach der Stufe. <b>{mwVerdeckt ? "PP, Form, Verletzung, Vertragsende" : "Marktwert, PP, Form, Verletzung, Vertragsende"}</b> sieht jeder{mwVerdeckt ? ", den Marktwert Fremder nur als Spanne (sortiert und gefiltert wird nach dem unteren Wert)" : ""}.</>
                   )}

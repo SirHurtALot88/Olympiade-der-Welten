@@ -7,6 +7,7 @@
  * Reine Anzeige: nichts hier schreibt in den Spielstand oder ändert eine Wertung.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { marktwertSummeVerdeckt, type MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
@@ -49,3 +50,13 @@ export function scoutFremdPotenzialFuer(gameState: GameState, teamId: string | n
 
 /** „45“ bzw. „30–50“. */
 export const spannenText = (s: Pick<Spanne, "von" | "bis">): string => (s.von === s.bis ? String(s.von) : `${s.von}–${s.bis}`);
+
+/**
+ * Kaderwert eines fremden Teams im Spannen-Spiel: die Summe der sichtbaren Marktwert-Spannen seiner Spieler (dieselben wie in Profil und
+ * Liste). `null`, wenn nichts verschleiert ist: dann gilt die genaue Zahl wie bisher (eigenes Team, alte Spielstände, Fog of War aus).
+ */
+export function scoutKaderwertSpanneFuer(gameState: GameState, teamId: string): MwAnzeige | null {
+  if (!scoutSpannenAktivFuer(gameState)) return null;
+  const ids = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  return marktwertSummeVerdeckt(gameState.players.filter((p) => ids.has(p.id)).map((p) => p.marktwertAnzeige));
+}

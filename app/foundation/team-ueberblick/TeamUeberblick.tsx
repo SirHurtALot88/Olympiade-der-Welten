@@ -194,10 +194,10 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
           <Kachel
             testid="ue-kaderwert"
             titel="Kaderwert"
-            wert={modell.kaderwert != null ? `${de(modell.kaderwert)} C` : "—"}
+            wert={modell.kaderwertText != null ? `${modell.kaderwertText} C` : modell.kaderwert != null ? `${de(modell.kaderwert)} C` : "—"}
             note={modell.kaderwertRang != null ? `Rang ${modell.kaderwertRang} der Liga` : "Marktwert exakt"}
             extra="tue-kz--wert"
-            hover="Summe der Marktwerte des Kaders (für alle Teams exakt sichtbar), Rang in der eigenen Liga (Rang 1 ist der höchste Wert)"
+            hover={modell.kaderwertText != null ? "Summe der Marktwert-Spannen aus deinem Scouting. Rang in der eigenen Liga nach der Mitte (Rang 1 ist der höchste Wert)" : "Summe der Marktwerte des Kaders (für alle Teams exakt sichtbar), Rang in der eigenen Liga (Rang 1 ist der höchste Wert)"}
           />
           <Kachel
             testid="ue-gehaelter"
@@ -237,7 +237,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
           }
           data-testid="team-ueberblick-kader"
         >
-          <div className="tue-tab" role="table">
+          <div className={`tue-tab${modell.verdeckt ? " tue-tab--spannen" : ""}`} role="table">
             <div className="tue-kr tue-kr--kopf" role="row">
               <span />
               {th("name", "Spieler", "Name", true)}
@@ -247,7 +247,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
               {th("pp", "PP", "Player Points der Saison")}
               {th("mvs", "MVS", "Marktwert-Score")}
               {th("dz", "Stärkste Disziplin", "Beste Eignung des Spielers, im Scouting-Nebel nur als Bereich", true)}
-              {th("mw", "MW", "Marktwert, für alle Spieler exakt sichtbar")}
+              {th("mw", "MW", modell.verdeckt ? "Marktwert: fremde Spieler als Spanne aus deinem Scouting, sortiert nach dem unteren Wert" : "Marktwert, für alle Spieler exakt sichtbar")}
               <span className="tue-th r" title="Gehalt je Saison: fremde Spieler als 4er-Stufe, solange sie nicht gescoutet sind">
                 Gehalt
               </span>
@@ -289,7 +289,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                   )}
                   {!z.staerkste ? "—" : null}
                 </span>
-                <span className="tue-zahl">{f1(z.marktwert)}</span>
+                <span className="tue-zahl">{z.marktwertText ?? f1(z.marktwert)}</span>
                 <span className="tue-zahl">{z.gehaltText ?? "—"}</span>
                 <span className={`tue-vt${z.laeuftAus ? " aus" : ""}`}>
                   <span className="tue-vtt">

@@ -14,7 +14,7 @@
  * `scout-sicht.ts` (wie Profil, Markt, Ränge). Ihre Felder `ovr`, `ax`, `d`, `at`, `staerke`, `potenzial` enthalten dann die MITTE der
  * Spanne, nie den wahren Wert; gezeigt und verglichen wird über `zeilenSicht`. „Gesamt“ ist dort die Stärke, für alle Spieler.
  */
-import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
+import { marktwertAnzeigeMitte, marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import type { Discipline, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
@@ -134,6 +134,8 @@ export type SpielerZeile = {
   mw: number | null;
   /** „52 bis 112“, wenn der Marktwert fuer dich verschleiert ist (fremder Spieler); sonst `null`. `mw` ist dann der untere Rand (Sortieren, Filtern). */
   mwSpanne: string | null;
+  /** Für den Schnitt „Ø Marktwert“: im Spannen-Spiel bei verschleiertem Wert die Mitte der Spanne, sonst `mw`. */
+  mwSchnittWert: number | null;
   mwAnzeige: MwVkAnzeige;
   gehalt: number | null;
   forderung: number | null;
@@ -199,6 +201,23 @@ export function stufeFuerBetrachter(gameState: GameState, viewerTeamId: string |
   if (eigen || isScoutingNebelAus(gameState)) return 2;
   if (!viewerTeamId) return 0;
   return nebelStufeFuer(gameState, viewerTeamId, playerId);
+}
+
+/**
+ * Profil eines fremden Spielers, dessen Gehalt verdeckt ist (Spannen-Spiel): dieselbe grobe Stufe wie in der Liste „Spieler“,
+ * damit dort nicht „12–16“ steht und im Profil ein Strich. `null` = wie bisher (alte Spielstände, vertragslos).
+ */
+export function gehaltImNebelFuer(gameState: GameState, viewerTeamId: string | null, playerId: string, teamId: string | null | undefined): { text: string; jeSpieltag: string } | null {
+  if (!scoutSpannenAktivFuer(gameState)) return null;
+  const roster = gameState.rosters.find((r) => r.playerId === playerId && r.teamId === teamId);
+  const player = gameState.players.find((p) => p.id === playerId);
+  const gehalt = roster && player ? zahl(getRosterEntryDisplaySalary(roster, player)) : null;
+  if (gehalt == null) return null;
+  const stufe = stufeFuerBetrachter(gameState, viewerTeamId, playerId, false);
+  const g = gehaltStufe(gehalt, stufe);
+  const f = (x: number, stellen: number) => x.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+  const unten = g.sort ?? 0;
+  return { text: g.text, jeSpieltag: stufe >= 2 ? f(gehaltJeSpieltag(gehalt) ?? 0, 2) : `${f(unten / 20, 1)}–${f((unten + 4) / 20, 1)}` };
 }
 
 /** Sortierschluessel unter Nebel: untere Stufengrenze (alle Spieler einer Stufe gleich), exakt nur bei Stufe 2. */
@@ -387,6 +406,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       belastung: fatigue,
       mw,
       mwSpanne: player.marktwertAnzeige && !player.marktwertAnzeige.exakt ? marktwertAnzeigeText(player.marktwertAnzeige, 0) : null,
+      mwSchnittWert: spannenSpiel && player.marktwertAnzeige && !player.marktwertAnzeige.exakt ? marktwertAnzeigeMitte(player.marktwertAnzeige) : mw,
       mwAnzeige,
       gehalt: salary,
       forderung,

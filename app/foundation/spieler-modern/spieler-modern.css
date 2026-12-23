@@ -316,4 +316,9 @@
 .spm-pips.spm-vt { align-items: center; gap: 0.35em; white-space: nowrap; }
 
 /* Scouting-Spannen: in schmalen Zellen stehen die beiden Grenzen untereinander. */
+/* Spannen-Spiel: POW bis SOC einzeilig („70–90“) braucht Breite; dafür etwas engere Spaltenabstände, sonst fällt rechts Text weg. */
+.spm.spm--spannen .spm-th, .spm.spm--spannen .spm-tr { column-gap: calc(0.36 * var(--spu)); }
+.spm.spm--spannen .spm-tr .ax4 > i .wk { font-size: 0.96em; }
+/* Zweizeilige Spanne: das Kästchen wächst mit, sonst schneidet der gestrichelte Rahmen die Zahlen an. */
+.spm .wk:has(.spm-sp2) { height: auto; padding-block: 0.12em; }
 .spm .spm-sp2 { display: flex; flex-direction: column; align-items: center; line-height: 1.02; font-size: 0.86em; }

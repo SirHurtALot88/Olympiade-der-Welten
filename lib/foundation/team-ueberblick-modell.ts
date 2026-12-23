@@ -18,7 +18,8 @@ import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import type { OvrSicht } from "@/lib/foundation/ovr-sicht";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
-import { scoutFremdSichtFuer, spannenText } from "@/lib/scouting/scout-fremd";
+import { marktwertAnzeigeMitte, marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
+import { scoutFremdSichtFuer, scoutKaderwertSpanneFuer, spannenText } from "@/lib/scouting/scout-fremd";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import { achseDerDisziplin, ligaFeldJeKader, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
 import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
@@ -55,6 +56,8 @@ export type UeberblickKaderZeile = {
   staerkste: UeberblickDisziplin | null;
   zweitStaerkste: UeberblickDisziplin | null;
   marktwert: number | null;
+  /** Fremder Spieler im Spannen-Spiel: Marktwert-Spanne wie in Profil und Liste; `marktwert` ist dann ihr unterer Rand (Sortieren). */
+  marktwertText: string | null;
   /** Gehalt je Saison als Text: exakt bei Stufe 2, sonst die 4er-Stufe („4–8“). */
   gehaltText: string | null;
   restSaisons: number | null;
@@ -111,6 +114,8 @@ export type TeamUeberblickModell = {
   verhaeltnis: number | null;
   kasse: { exakt: boolean; text: string | null; wert: number | null; rang: number | null };
   kaderwert: number | null;
+  /** Spannen-Spiel: Kaderwert als Spanne; `kaderwert` ist dann nur ihre Mitte (Rang). */
+  kaderwertText: string | null;
   kaderwertRang: number | null;
   ligaTeams: number;
   /** Beide OVR-Zahlen (absolut und in der Liga) mit ihren Vergleichsfeldern; leere Felder = keine Farbe. */
@@ -174,9 +179,16 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
   const kasse = sicht?.kasse ?? null;
   const gehalt = sicht?.gehalt ?? null;
 
-  const kaderwert = stand?.marketValueTotal ?? data.marketValueTotal ?? null;
+  // Spannen-Spiel: Kaderwert des fremden Teams nur als Summe der sichtbaren Spannen; der Rang dann aus den Spannenmitten.
+  const kaderwertSpanne = scoutKaderwertSpanneFuer(gameState, teamId);
+  const kaderwert = kaderwertSpanne ? marktwertAnzeigeMitte(kaderwertSpanne) : (stand?.marketValueTotal ?? data.marketValueTotal ?? null);
+  const vergleichsWert = (r: TeamManagementSnapshotRow): number | null => {
+    if (!kaderwertSpanne) return r.marketValueTotal ?? null;
+    const spanne = scoutKaderwertSpanneFuer(gameState, r.teamId);
+    return spanne ? marktwertAnzeigeMitte(spanne) : (r.marketValueTotal ?? null);
+  };
   const kaderwertRang = endlich(kaderwert)
-    ? 1 + ligaZeilen.filter((r) => endlich(r.marketValueTotal) && r.marketValueTotal > kaderwert).length
+    ? 1 + ligaZeilen.filter((r) => r.teamId !== teamId && (vergleichsWert(r) ?? -Infinity) > kaderwert).length
     : null;
 
   const letzte = stand && stand.historicalLastSeasonRank != null ? stand.historicalPointsBySeason.at(-1) ?? null : null;
@@ -218,6 +230,10 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
   const jetzt = saisonNr(gameState.season?.id);
   const staerkeVon = new Map(data.players.map((p) => [p.playerId, sichtVon(p.playerId)] as const));
   const verdeckt = [...staerkeVon.values()].some((x) => x != null);
+  const mwVerdecktVon = (playerId: string) => {
+    const anzeige = staerkeVon.get(playerId) ? spielerVon.get(playerId)?.marktwertAnzeige : null;
+    return anzeige && !anzeige.exakt ? anzeige : null;
+  };
   const ovrVon = (p: (typeof data.players)[number]) => {
     const sicht = staerkeVon.get(p.playerId);
     return !sicht ? p.ovr : sicht.staerke ? spanneMitte(sicht.staerke) : null;
@@ -246,7 +262,8 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       mvs: p.mvs,
       staerkste: dz[0] ?? null,
       zweitStaerkste: dz[1] ?? null,
-      marktwert: p.marketValue,
+      marktwert: mwVerdecktVon(p.playerId)?.von ?? p.marketValue,
+      marktwertText: mwVerdecktVon(p.playerId) ? marktwertAnzeigeText(mwVerdecktVon(p.playerId)!, 0) : null,
       gehaltText: endlich(roh) ? (stufe >= 2 ? String(Math.round(roh * 10) / 10).replace(".", ",") : formatSpanne(gehaltsStufe4(roh))) : null,
       restSaisons: p.contractLength,
       vertragBisSaison: vertragsEndSaisonFuerSpieler(gameState, p.playerId, data.teamId),
@@ -340,6 +357,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       rang: sicht?.kasseRang ?? null,
     },
     kaderwert: endlich(kaderwert) ? kaderwert : null,
+    kaderwertText: kaderwertSpanne ? marktwertAnzeigeText(kaderwertSpanne, 0) : null,
     kaderwertRang,
     ligaTeams: ligaZeilen.length,
     ovrSicht: eingabe.ovrSicht,
