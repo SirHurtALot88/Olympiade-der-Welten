@@ -5,12 +5,12 @@
  */
 export const ABSCHLUSS_SCHRITTE = [
   "Spieltag auswerten",
-  "Verkäufe und Vormerkungen ausführen",
+  "Verkäufe und Vormerkungen",
   "KI-Klubs machen Angebote",
-  "Angebote zwischen den Klubs verhandeln",
-  "Nachrücker und Käufe im Ausland",
+  "Klubs verhandeln",
+  "Nachrücker und Auslandskäufe",
   "Auslandsangebote und Nachwuchs",
-  "Verträge und Transferliste abschließen",
+  "Verträge und Transferliste",
 ] as const;
 
 export type AbschlussSchritt = (typeof ABSCHLUSS_SCHRITTE)[number];
@@ -28,7 +28,7 @@ export function meldeAbschlussSchritt(schritt: AbschlussSchritt) {
 /** Die Zeile unter „Spieltag wird abgeschlossen“, solange die Rechnung läuft (Saisonmitte und Saisonende dauern Minuten). */
 export function abschlussWarteText(schritt: AbschlussSchritt | null, sekunden: number): string {
   const nummer = schritt ? ABSCHLUSS_SCHRITTE.indexOf(schritt) + 1 : 0;
-  const wo = nummer > 0 ? `Schritt ${nummer} von ${ABSCHLUSS_SCHRITTE.length}: ${schritt}` : "Die Rechnung läuft";
+  const wo = nummer > 0 ? `Schritt ${nummer}/${ABSCHLUSS_SCHRITTE.length}: ${schritt}` : "Die Rechnung läuft";
   const zeit = `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, "0")}`;
-  return `${wo} (${zeit} Minuten). Bitte solange nichts ändern, sonst wird neu gerechnet.`;
+  return `${wo} · ${zeit}. Bitte nichts ändern.`;
 }

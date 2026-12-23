@@ -690,7 +690,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // VORGEMERKTE VERKAEUFE (18.12., lib/market/verkauf-vormerkung.ts, Stempel `transferMitte`): ist jetzt ein Verkaufsfenster offen (Saisonmitte
   // oder Saisonende), gehen die vorgemerkten Spieler zum Wert dieses Zeitpunkts. Die Fensterlogik der KI laeuft danach (siehe unten).
   // Ohne Vormerkung ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
-  meldeAbschlussSchritt("Verkäufe und Vormerkungen ausführen");
+  meldeAbschlussSchritt("Verkäufe und Vormerkungen");
   try {
     fuehreVerkaufsVormerkungenAus({ saveId: save.saveId, persistence });
   } catch {
@@ -713,7 +713,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
-  meldeAbschlussSchritt("Angebote zwischen den Klubs verhandeln");
+  meldeAbschlussSchritt("Klubs verhandeln");
   try {
     // KI ALS KAEUFER (S6, Stempel `kiKaeufer`): die KI-Klubs legen aus ihren Geboten neue Angebote an; unten antwortet der Vorgang (Verkaeufer-KI und Kaeufer-KI im Wechsel).
     // GESAMMELT_SPEICHERN: je Block wird der Spielstand einmal geschrieben statt bei jeder Buchung (lib/persistence/gesammelt-speichern.ts).
@@ -722,7 +722,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
       fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true, auslandFolgt: true });
     });
     // MEHR_WECHSEL: wer leer ausging, nimmt noch im selben Fenster das naechstbeste Ziel.
-    meldeAbschlussSchritt("Nachrücker und Käufe im Ausland");
+    meldeAbschlussSchritt("Nachrücker und Auslandskäufe");
     gesammeltSpeichern(save.saveId, () => fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
@@ -762,7 +762,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
-  meldeAbschlussSchritt("Verträge und Transferliste abschließen");
+  meldeAbschlussSchritt("Verträge und Transferliste");
   // VERTRAGS_MITTE (Stempel `vertragsMitte`): letzter Ausweg Spielervermittler fuer Nicht-Verlaengerte, erst NACH allen Angeboten aus Liga und Ausland.
   // Ohne Regel oder ausserhalb der Saisonmitte ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {
