@@ -259,7 +259,7 @@ const SPALTEN: Spalte[] = [
       </Tipp>
     ),
   },
-  { k: "welt", kopf: "Welt", breite: 5.2, seite: "li", erklaerung: "In welcher Welt: unsere Olympiade oder ein Auslandskontinent", sort: (z) => z.welt, zelle: (z) => z.welt ?? <Nix /> },
+  { k: "welt", kopf: "Welt", breite: 4.6, seite: "li", erklaerung: "In welcher Welt: unsere Olympiade oder ein Auslandskontinent", sort: (z) => z.welt, zelle: (z) => z.welt ?? <Nix /> },
   { k: "liga", kopf: "Liga", breite: 2.3, seite: "mi", erklaerung: "Liga 1 oder 2 der jeweiligen Welt", sort: (z) => z.liga, zelle: (z) => z.liga ?? <Nix /> },
   {
     k: "platz",
@@ -419,7 +419,7 @@ const SPALTEN: Spalte[] = [
   {
     k: "gehalt",
     kopf: "Gehalt",
-    breite: 4.1,
+    breite: 6.2,
     erklaerung: "Gehalt je Saison",
     sort: (z) => z.gehalt,
     zelle: (z, c) => (

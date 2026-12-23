@@ -129,13 +129,15 @@
 .kr-zs__nix { color: #56617a; }
 .kr-zs__geist { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; width: min(72%, 4.4em); border: 1px dashed var(--bc-gold); border-bottom: 0; border-radius: 0.25em 0.25em 0 0; flex: none; }
 .kr-zs__geist .kr-zs__balken { width: 100%; opacity: 0.75; }
-.kr-zs__geist em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 0.68em; line-height: 1.05; color: var(--bc-gold); text-align: center; white-space: nowrap; pointer-events: none; }
+/* Die Beschriftung läuft nach rechts in die noch leeren Jahre, nie über die Säule davor. */
+.kr-zs__geist em { position: absolute; bottom: 100%; left: 0; font-style: normal; font-size: 0.68em; line-height: 1.05; color: var(--bc-gold); text-align: left; white-space: nowrap; pointer-events: none; }
 .kr-zs__geist em b { display: block; font-size: 1.15em; }
 .kr-zs__wappen { grid-row: 2; display: flex; justify-content: center; align-items: center; min-width: 0; overflow: hidden; }
 .kr-zs__wappen img { width: 1.4em; height: 1.4em; border-radius: 0.2em; object-fit: contain; }
 .kr-zs__vertrag { grid-row: 2; align-self: center; height: 0; border-top: 2px dashed var(--bc-linie-2); }
 .kr-zs__ende { grid-row: 2; align-self: center; padding-left: 0.35em; font-size: 0.7em; color: var(--bc-leise); white-space: nowrap; }
 .kr-zs__ph { grid-row: 3; align-self: stretch; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; border-radius: 0.25em; font-size: 0.7em; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.kr-zs__ph.is-eng { font-size: 0.6em; letter-spacing: 0; }
 .kr-zs__ph.is-wachstum { background: rgba(98, 196, 116, 0.18); color: var(--stufe-gruen); }
 .kr-zs__ph.is-hochphase { background: rgba(84, 160, 232, 0.2); color: #8cc4ff; }
 .kr-zs__ph.is-abbau { background: repeating-linear-gradient(135deg, rgba(238, 69, 64, 0.2) 0 0.5em, rgba(238, 69, 64, 0.08) 0.5em 1em); color: #ff9a92; }
@@ -146,7 +148,7 @@
 
 /* Awards: eine Karte je Auszeichnung */
 .kr-awards .spr-pb { overflow: hidden; }
-.kr-aw { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35em; }
+.kr-aw { flex: 1; min-height: 0; display: grid; gap: 0.35em; }
 .kr-aw .kr-ak { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15em; max-width: none; min-width: 0; min-height: 0; overflow: hidden; text-align: center; white-space: normal; border: 1px solid rgba(242, 201, 76, 0.38); background: rgba(242, 201, 76, 0.05); border-radius: 0.45em; padding: 0.3em 0.2em; }
 .kr-aw .kr-ak.is-offen { border-color: var(--bc-linie); border-style: dashed; background: none; }
 .kr-aw .kr-ak > svg { width: 2.5em; height: 2.5em; flex: none; }
@@ -176,14 +178,14 @@
 .kr-dt th { position: sticky; top: 0; z-index: 1; background: var(--bc-flaeche-1); height: 2em; vertical-align: bottom; padding-bottom: 0.2em; color: var(--bc-leise); font-size: 0.76em; font-weight: 600; }
 .kr-dt th:first-child,
 .kr-dt td:first-child { text-align: left; }
-.kr-dt th:nth-child(2) { width: 4em; }
+.kr-dt th:nth-child(2) { width: 3.6em; }
 .kr-dt th:nth-child(3),
 .kr-dt th:nth-child(4),
-.kr-dt th:nth-child(5) { width: 2.6em; }
-.kr-dt th:nth-child(6) { width: 4em; }
-.kr-dt th:nth-child(7) { width: 4.9em; }
-.kr-dt th:nth-child(8) { width: 3.9em; }
-.kr-dt th:nth-child(9) { width: 4.5em; }
+.kr-dt th:nth-child(5) { width: 2.4em; }
+.kr-dt th:nth-child(6) { width: 3.6em; }
+.kr-dt th:nth-child(7) { width: 4.5em; }
+.kr-dt th:nth-child(8) { width: 3.6em; }
+.kr-dt th:nth-child(9) { width: 4em; }
 .kr-dt td { height: 1.82em; border-top: 1px solid rgba(244, 230, 196, 0.07); }
 .spr .kr-dt th button { font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 0.15em; cursor: pointer; white-space: nowrap; }
 .spr .kr-dt th[aria-sort] button { color: var(--bc-tinte); }

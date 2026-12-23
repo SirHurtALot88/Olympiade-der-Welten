@@ -20,6 +20,7 @@ export function AwardsTafel({
   geschlecht,
   sds,
   vorgabe,
+  zeilen: reihen = 3,
 }: {
   playerId: string;
   name: string;
@@ -28,11 +29,13 @@ export function AwardsTafel({
   sds: number | null;
   /** Fertiges Modell statt Abruf (Tests, Aufnahmen). */
   vorgabe?: AwardsReiterModell | null;
+  /** Kartenreihen: zwei, wenn die Tafel breit liegt (bis drei Saisons), sonst drei. */
+  zeilen?: number;
 }) {
   const { modell, fehler } = useAwardsReiter(playerId, vorgabe);
   const karten = useMemo(() => (modell ? awardKarten(modell) : []), [modell]);
   const wie = pronomen(geschlecht);
-  const reihen = Math.max(1, Math.ceil((karten.length + 1) / 7));
+  const spalten = Math.max(1, Math.ceil((karten.length + 1) / reihen));
   return (
     <Tafel
       titel="Awards"
@@ -42,7 +45,7 @@ export function AwardsTafel({
       rechts={modell ? <Marken modell={modell} wie={wie} /> : null}
     >
       {modell ? (
-        <div className="kr-aw" style={{ gridTemplateRows: `repeat(${reihen}, minmax(0, 1fr))` }}>
+        <div className="kr-aw" style={{ gridTemplateRows: `repeat(${reihen}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${spalten}, minmax(0, 1fr))` }}>
           <SdsKarte anzahl={sds} wie={wie} />
           {karten.map((k) => (
             <Karte key={k.id} karte={k} modell={modell} name={name} />

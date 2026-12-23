@@ -188,8 +188,8 @@ export function VerlaufTafel({
           </>
         ) : null}
         {phasen.map((p) => (
-          <span key={p.name} className={`kr-zs__ph is-${p.name.toLowerCase()}`} style={{ gridColumn: `${spalte(p.von)} / ${spalte(p.bis + 1)}` }}>
-            {p.bis - p.von >= 1 ? (p.name === "Abbau" && fremd ? "Abbau (Schätzung)" : p.name) : null}
+          <span key={p.name} className={`kr-zs__ph is-${p.name.toLowerCase()}${p.bis - p.von < 2 ? " is-eng" : ""}`} title={p.name} style={{ gridColumn: `${spalte(p.von)} / ${spalte(p.bis + 1)}` }}>
+            {p.bis - p.von >= 1 || n <= 12 ? (p.name === "Abbau" && fremd ? "Abbau (Schätzung)" : p.name) : null}
           </span>
         ))}
         {Array.from({ length: n }, (_, i) => (
