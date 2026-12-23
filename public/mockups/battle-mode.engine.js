@@ -50078,10 +50078,11 @@
   }
   function tiTafel(x,y,w,h,rand){ ctx.fillStyle="rgba(10,13,20,.86)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=rand||"rgba(255,255,255,.18)"; ctx.lineWidth=1.5; ctx.strokeRect(x,y,w,h); }
   // Links unten: das laufende Duell (wer schlaegt auf, wie steht es). Rechts unten: alle Duelle (wer hat gewonnen). Unten, weil oben die HUD-Karten der App liegen.
-  function tiStandTafel(L,d,stand,aufschlag,fertig,farben){
+  function tiStandTafel(L,d,stand,aufschlag,fertig,farben,ri){
     const x=12, y=H-98, w=292;
     tiTafel(x,y,w,86);
-    tiText("DUELL "+d.nr+" VON "+L.duelle.length+(d.seiten[0].length>1?" · DOPPEL":""),x+10,y+13,"#aab3c4",13,"left");
+    const runden=bnBloecke(BB());   // Tennis in Runden (23.12.): welche Runde dieses Duell gerade spielt
+    tiText("DUELL "+d.nr+" VON "+L.duelle.length+(d.seiten[0].length>1?" · DOPPEL":"")+(runden>1?" · RUNDE "+(bnBlockVon(BB(),ri)+1)+" VON "+runden:""),x+10,y+13,"#aab3c4",13,"left");
     for(let s=0;s<2;s++){
       const yy=y+38+s*28;
       ctx.fillStyle=farben[s]; ctx.fillRect(x+8,yy-11,5,22);
@@ -50245,7 +50246,8 @@
     }
     // Tafeln
     const stand=entschieden&&!inLead?pa.nachher:pa.vorher;
-    tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben);
+    // Waehrend der Zwischenstand-Karte (zeichneBuehneZwischenstand) nicht: die Karte laege sonst auf der Tafel.
+    if(!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis&&!L.schluss))tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben,pa.ri);
     // im App-HUD steht die Duell-Leiste oben (Stand und Sieger je Duell); dort braucht es die eigene Liste nicht.
     if(!fiImHud())tiDuellListe(liste,p,entschieden&&!inLead,farben);
     if(L.schluss){
@@ -50260,7 +50262,7 @@
       if(vorbei&&t<pl.lead*0.5){
         const s=vor.d.stand, g=s[0]>s[1]?0:s[1]>s[0]?1:-1;
         tiBanner(g<0?"Duell "+vor.d.nr:tiDuellName(vor.d,g,20),g<0?"endet remis":"gewinnt das Duell",s[0]+" : "+s[1],g<0?"#dfe6ef":farben[g],1);
-      } else tiBanner("Duell "+d.nr+(pa.vorher[0]+pa.vorher[1]?" · "+pa.vorher[0]+" : "+pa.vorher[1]:""),tiDuellName(d,0,16)+" gegen "+tiDuellName(d,1,16),"Aufschlag "+tiName(akteure[pl.S],20),"#ffd66b",1);
+      } else tiBanner("Duell "+d.nr+(bnBloecke(BB())>1?" · Runde "+(bnBlockVon(BB(),pa.ri)+1):"")+(pa.vorher[0]+pa.vorher[1]?" · "+pa.vorher[0]+" : "+pa.vorher[1]:""),tiDuellName(d,0,16)+" gegen "+tiDuellName(d,1,16),"Aufschlag "+tiName(akteure[pl.S],20),"#ffd66b",1);
     } else if(!inPause&&!entschieden&&t<pl.ts+0.08){
       tiText("Aufschlag "+tiName(akteure[pl.S],20),W/2,H-22,farben[pl.S],20);
     } else if(!inPause&&entschieden&&p===d.letztes){
@@ -93935,6 +93937,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
             dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
         });
+        // TENNIS IN RUNDEN (23.12.): jedes Duell spielt eine Runde, dann das naechste (duellQueueBlockweise). Ohne Rundenangabe
+        // standen die unterbrochenen Duelle als "laeuft" neben "Duell 3 von 3", als liefen sie gleichzeitig. Reine Anzeige.
+        if(art.tennis&&!done&&duellQueueNacheinander&&bnBloecke(art)>1&&buehneQueue.length){
+          // Der Iso-Platz spielt den Ballwechsel VOR der Enthuellung (46-12): auf dem Platz steht dann schon der naechste Eintrag.
+          const vorab=typeof tennisIsoAktiv==="function"&&tennisIsoAktiv();
+          const lz=buehneQueue[Math.min(Math.max(vorab?buehneZeiger:buehneZeiger-1,0),buehneQueue.length-1)];
+          const platz=lz.rubberIdx??lz.brett, ri=Math.min((lz.aktuell??-1)+(vorab?1:0),art.rundenN-1);
+          basis.duelle=basis.duelle.map(d=>{ const dran=d.brett===platz; return {...d, dran, pause:d.status==="live"&&!dran}; });
+          basis.duellDurchgang="Runde "+(bnBlockVon(art,ri)+1)+" von "+bnBloecke(art);
+        }
         // FECHTEN ISO (22.12.): Karten und Kopf zeigen denselben Stand zum selben Zeitpunkt wie die Gefecht-Tafel auf der Leinwand (fechtIsoGezeigt).
         const G=art.fechten&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()?fechtIsoGezeigt():null;
         if(G){

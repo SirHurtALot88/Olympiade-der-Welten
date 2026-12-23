@@ -1125,7 +1125,7 @@ export default function ArenaHudErlebnis({
         const gegner = (x.seite === 0 ? duell.b : duell.a).join(" & ");
         const eigen = duell.stand ? (x.seite === 0 ? duell.stand : [duell.stand[1], duell.stand[0]]) : null;
         const nr = sortierteDuelle!.indexOf(duell) + 1;
-        const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" && (!duell.wort || duell.dran) ? " · läuft" : "";
+        const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.pause ? " · Pause" : duell.status === "live" && (!duell.wort || duell.dran) ? " · läuft" : "";
         x.duellLabel = `${duell.a.length > 1 || duell.b.length > 1 ? "Doppel" : `${duell.wort ?? "Duell"} ${nr}`}${ergebnis}`;
         x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? duellStandText({ status: duell.status, stand: [eigen[0]!, eigen[1]!], punkte: null }, " : ") : duell.status === "live" ? "läuft" : ""}</b>{eigen && duell.einheit ? ` ${duell.einheit}` : ""} · gegen {gegner}</>;
       } else if (x.zf && stand.zf) {
@@ -1506,10 +1506,10 @@ export default function ArenaHudErlebnis({
           const pa = spieler.find((x) => x.seite === 0 && x.brett === d.brett);
           const pb = spieler.find((x) => x.seite === 1 && x.brett === d.brett);
           const sieg = d.status === "fertig" && d.punkte != null ? (d.punkte > 0.5 ? "h" : d.punkte < 0.5 ? "g" : "") : "";
-          const kl = d.status === "offen" ? "offen" : d.status === "live" || d.dran ? "live" : sieg;
+          const kl = d.status === "offen" ? "offen" : d.pause ? "pause" : d.status === "live" || d.dran ? "live" : sieg;
           return (
             <div key={d.brett} className={`pip ${kl}`} title={[`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`, d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : null].filter(Boolean).join(" · ")}>
-              <small>{d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
+              <small>{d.pause ? `${d.wort ?? "Duell"} ${i + 1} · Pause` : d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
               <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
