@@ -10,6 +10,7 @@ import type { PersistedSaveGame } from "@/lib/persistence/types";
  * schreiben, nur auf unverändertem Stand, Rückfall auf den bisherigen Weg). Der Abschluss im Kindprozess rechnet hier nur „Kasse des ersten Klubs + 100“.
  */
 const lauf = vi.hoisted(() => ({ gestartet: 0, verhalten: "rechnet" as "rechnet" | "stuerzt" | "haengt", waehrenddessen: null as null | (() => void) }));
+const speicher = vi.hoisted(() => ({ freiMb: null as number | null }));
 const alterWeg = vi.hoisted(() => vi.fn(async () => ({ ok: true, applied: true, auditLogId: "alter-weg" })));
 
 vi.mock("node:child_process", async (original) => {
@@ -46,6 +47,12 @@ vi.mock("node:child_process", async (original) => {
   return { ...echt, default: { ...echt, fork }, fork };
 });
 
+vi.mock("node:os", async (original) => {
+  const echt = await original<typeof import("node:os")>();
+  const freemem = () => (speicher.freiMb == null ? echt.freemem() : speicher.freiMb * 1024 * 1024);
+  return { ...echt, default: { ...echt, freemem }, freemem };
+});
+
 vi.mock("@/lib/season/matchday-progress-service", () => ({
   ADVANCE_MATCHDAY_CONFIRM_TOKEN: "ADVANCE_LOCAL_MATCHDAY",
   previewMatchdayAdvance: vi.fn(async () => ({ canApply: true })),
@@ -78,6 +85,7 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     lauf.gestartet = 0;
     lauf.verhalten = "rechnet";
     lauf.waehrenddessen = null;
+    speicher.freiMb = null;
     alterWeg.mockClear();
     setzeKasse(0, 1);
   });
@@ -158,6 +166,20 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     await klick();
     expect(letzterAbschluss()).toMatchObject({ weg: "alter-weg", grund: "zu wenig Speicher" });
     expect(typeof letzterAbschluss()!.dauerSekunden).toBe("number");
+  });
+
+  it("verlangt am Fensterspieltag mehr freien Speicher als sonst", async () => {
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", "");
+    speicher.freiMb = 1400;
+    expect((await klick()).auditLogId).toBe("nebenlauf");
+    const spieltage = stand().season.matchdayIds;
+    const gs = stand();
+    persistence.saveSingleplayerState(save.saveId, { ...gs, matchdayState: { ...gs.matchdayState, matchdayId: spieltage.at(-1)! } });
+    expect((await klick()).auditLogId).toBe("alter-weg");
+    speicher.freiMb = 1600;
+    expect((await klick()).auditLogId).toBe("nebenlauf");
+    const danach = stand();
+    persistence.saveSingleplayerState(save.saveId, { ...danach, matchdayState: { ...danach.matchdayState, matchdayId: spieltage[0]! } });
   });
 
   it("laesst sich abschalten", async () => {

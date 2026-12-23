@@ -13,7 +13,8 @@
  * Server-Prozess.
  *
  * Schalter: aktiv bei `NODE_ENV=production` (oder `OLY_ABSCHLUSS_NEBENLAUF=an`), Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; nur das Vorrechnen
- * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Mindestens `OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` (1800) freier Speicher, sonst alter Weg.
+ * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Freier Speicher mindestens 1300 MB (Fensterspieltag 1500), sonst alter Weg
+ * (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` setzt beide Grenzen auf einen Wert).
  */
 import { fork, type ChildProcess } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -44,9 +45,14 @@ export type NachrichtVomKind =
   | { art: "fehler"; fehler: string };
 type Lauf = { basis: string; seasonId: string; zusage: Promise<Rechnung | null>; abbrechen: () => void };
 
-const MIN_FREI_MB_STANDARD = 1800;
-/** Speichergrenze des Kindprozesses. 1024 MB reichten für das Fenster zur Saisonmitte mit 40 Klubs, ohne sie nimmt sich V8 das Doppelte. */
-const MAX_HEAP_MB_STANDARD = 1280;
+/**
+ * Freier Speicher für den Start (gemessen 23.12., 40 Klubs, Kind samt Zuwachs im Server): normaler Spieltag rund 0,7 GB, Saisonmitte und
+ * Saisonende rund 1,2 GB. Der Server (3,7 GB) meldet im Leerlauf rund 1,7 GB frei.
+ */
+const MIN_FREI_MB_STANDARD = 1300;
+const MIN_FREI_FENSTER_MB_STANDARD = 1500;
+/** Speichergrenze des Kindprozesses. 1024 MB reichen für das Fenster zur Saisonmitte mit 40 Klubs, ohne Grenze nimmt sich V8 das Doppelte. */
+const MAX_HEAP_MB_STANDARD = 1024;
 const ZEITGRENZE_MS_STANDARD = 240_000;
 /** Fenster zur Saisonmitte und letzter Spieltag: lokal rund 3 Minuten, der Server ist langsamer. */
 const ZEITGRENZE_FENSTER_MS_STANDARD = 900_000;
@@ -79,7 +85,7 @@ export function abschlussNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env): b
 
 function genugSpeicher(saveId: string): boolean {
   const freiMb = Math.round(freemem() / (1024 * 1024));
-  const noetigMb = zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", MIN_FREI_MB_STANDARD);
+  const noetigMb = zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", istFensterSpieltag(saveId) ? MIN_FREI_FENSTER_MB_STANDARD : MIN_FREI_MB_STANDARD);
   if (freiMb >= noetigMb) return true;
   console.warn(`[abschluss-nebenlauf] ${saveId}: zu wenig Speicher frei (${freiMb} von ${noetigMb} MB), bisheriger Weg`);
   return false;
