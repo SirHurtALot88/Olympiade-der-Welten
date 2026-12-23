@@ -130,7 +130,7 @@ export function SkipDialog({ k, onZu, onWahl }: { k: DraftKontext; onZu: () => v
           </div>
         </div>
         <div className="skf">
-          <span>{andere.length ? <><b>Mitspieler:</b> {andere.map((t) => sitzName(t.ownerId)).join(" und ")} entscheiden für sich. Wer live bleibt, pickt weiter an seinem Platz.</> : "Du bist der einzige Mensch im Draft."}</span>
+          <span>{andere.length ? <><b>Mitspieler:</b> {andere.map((t) => sitzName(t.ownerId)).join(" und ")} {andere.length > 1 ? "entscheiden" : "entscheidet"} für sich. Wer live bleibt, pickt weiter an seinem Platz.</> : "Du bist der einzige Mensch im Draft."}</span>
           <span className="sp" />
           <button type="button" className="knopf" onClick={onZu}>Zurück zum Draft</button>
         </div>

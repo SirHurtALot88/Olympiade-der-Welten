@@ -36,7 +36,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { createRoom, joinRoom, setParticipantReadyState, startRoom } from "@/lib/room/room-store";
 import { getProtectedHumanTeamIds } from "@/lib/ai/ai-preseason-manual-team-guard";
-import { resolveScopedNewGameFlow } from "@/lib/game/new-game-flow-scope";
+import { applyNewGameFlowStepUpdate, resolveScopedNewGameFlow } from "@/lib/game/new-game-flow-scope";
 import { buildNewGameStateFromBaseline } from "@/lib/game/new-game-setup-service";
 import type { NewGameFlowStepId } from "@/lib/data/olyDataTypes";
 
@@ -316,4 +316,21 @@ describe("Koop-Onboarding: zwei Sitzungen am newGameFlow (Fix: byParticipant)", 
     // Kein Koop-Feld wird fuer Solo je befuellt.
     expect(flow?.byParticipant).toBeUndefined();
   }, AUFBAU_ZEITGRENZE_MS);
+
+  it("6) ein Sitz-Eintrag enthaelt nie selbst `byParticipant` (sonst schachtelt sich der Spielstand)", () => {
+    const basis = {
+      status: "completed" as const,
+      selectedTeamId: "P-S",
+      stepIds: ["season_intro", "team_confirm"] as NewGameFlowStepId[],
+      now: "2026-12-22T00:00:00.000Z",
+    };
+    const erst = applyNewGameFlowStepUpdate({ ...basis, previous: null, participantId: "sitz-1", stepId: "season_intro" });
+    const zweit = applyNewGameFlowStepUpdate({ ...basis, previous: erst, participantId: "sitz-2", stepId: "team_confirm" });
+    const dritt = applyNewGameFlowStepUpdate({ ...basis, previous: zweit, participantId: "sitz-2", stepId: "season_intro" });
+
+    expect(Object.keys(dritt.byParticipant ?? {})).toEqual(["sitz-1", "sitz-2"]);
+    for (const eintrag of Object.values(dritt.byParticipant ?? {})) {
+      expect(eintrag.byParticipant).toBeUndefined();
+    }
+  });
 });

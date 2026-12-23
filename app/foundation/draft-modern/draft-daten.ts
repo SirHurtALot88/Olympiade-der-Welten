@@ -343,7 +343,16 @@ export function useLigaDraft(input: {
       },
       autoPick: async (an: boolean, zielTeamId?: string) => {
         const antwort = await sendeStandfest("auto_pick", { an, ...(zielTeamId ? { zielTeamId } : {}) });
-        if (!antwort.success && !istStandKonflikt(antwort.error)) meldung("w", "Auto-Pick", fehlerText(antwort.error));
+        if (!antwort.success) {
+          if (!istStandKonflikt(antwort.error)) meldung("w", "Auto-Pick", fehlerText(antwort.error));
+          return;
+        }
+        const mein = antwort.ansicht?.mein;
+        if (!an || zielTeamId || mein?.status !== "nachzug") return;
+        // Im Nachzug füllt der GM in einem Zug und schaltet sich wieder ab; das muss man sehen.
+        if (antwort.ansicht?.status !== "nachzug") meldung("g", "Auto-Pick", "Sobald die KI fertig ist, füllt dein GM deine Pflichtplätze.");
+        else if (mein.kader >= (antwort.ansicht?.regeln.minKader ?? 0)) meldung("g", "Auto-Pick", `Dein GM hat die Pflichtplätze gefüllt: ${mein.kader} Spieler im Kader.`);
+        else meldung("w", "Auto-Pick", `Dein GM findet nichts Bezahlbares mehr. Es fehlen noch ${(antwort.ansicht?.regeln.minKader ?? 0) - mein.kader} Pflichtplätze.`);
       },
       ueberspringen: async (variante: "A" | "B") => {
         const antwort = await sendeStandfest("ueberspringen", { variante });

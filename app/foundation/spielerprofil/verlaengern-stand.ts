@@ -1,3 +1,4 @@
+import { fruehStatus } from "@/lib/contracts/frueh-verlaengern";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { IN_SAISON_MINDEST_LAUFZEIT, pruefeInSaisonVerlaengerung, verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { darfVertragsentscheidungTrotzPhase } from "@/lib/contracts/vertragsentscheidung";
@@ -30,7 +31,10 @@ export function verlaengernStand(
   // Dieselben beiden Riegel wie in `/api/contracts/renewal`: Spielphase (mit Nachholen alter Entscheidungen) und Moral.
   const phaseZu = !evaluateGamePhaseAction(gameState, "renew_contract").allowed && !darfVertragsentscheidungTrotzPhase(eintrag, gameState);
   const willNicht = absicht === "refuses_extension";
+  const frueh = fruehStatus(gameState, eintrag);
   const status = verlaengernStatus({
+    frueh,
+    vertragBis: zeit.endSaison,
     restSaisons: eintrag.contractLength,
     darfVerwalten: aktionen.darfHandeln,
     aktionenFrei: true,
@@ -48,8 +52,10 @@ export function verlaengernStand(
         ? "freigegeben"
         : zugesagt
           ? "Vorvertrag"
-          : !zeit.letztesJahr
+          : !zeit.letztesJahr && !frueh
             ? `ab Saison ${zeit.endSaison ?? "–"}`
+            : frueh?.sperrText
+              ? "geht nicht"
             : sperr === "erst am Saisonende möglich"
               ? "am Saisonende"
               : willNicht

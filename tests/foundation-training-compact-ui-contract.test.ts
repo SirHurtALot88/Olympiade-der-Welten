@@ -22,7 +22,7 @@ describe("foundation training compact UI contract", () => {
     expect(trainingCrossTabSource).toContain("recommendedTrainingMode");
     const postfachSource = readFileSync(join(root, "app/foundation/inbox-v2/PostfachModern.tsx"), "utf8");
     // Trainingswunsch: die Inbox setzt die Intensität über denselben Weg wie die Entwicklungsseite (`onTrainingModus`).
-    expect(postfachSource).toContain("onTrainingModus(item.playerId, wunsch.wunsch)");
+    expect(postfachSource).toContain("onTrainingModus(item.playerId, wunsch.wunsch, marke)");
     expect(postfachSource).toContain("getInboxQuickActions");
     expect(foundationSource).toContain("seasonReadinessChecklist");
     expect(trainingShared).toContain('data-testid="training-ai-recommendation"');

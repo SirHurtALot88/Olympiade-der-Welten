@@ -134,7 +134,8 @@ function vorstandGibtGehaltFrei(gameState: GameState, teamId: string, gehalt: nu
   const geholt = vorvertraegeDerSaison(gameState).filter((v) => v.zielTeamId === teamId && (v.status === "offen" || v.status === "zugesagt"));
   if (bleiben.length + geholt.length < rahmen.pflichtKader) return true;
   const gebunden = bleiben.reduce((summe, r) => summe + (r.salary ?? 0), 0) + geholt.reduce((summe, v) => summe + v.gehalt, 0);
-  return gebunden + gehalt <= rahmen.stand.gehalt.gesamt + 1e-9;
+  // GEHALT_AUS_KASSE: das Gehalt faellt erst naechste Saison an, der Zuschlag aus der Kasse gilt nur fuer diese.
+  return gebunden + gehalt <= rahmen.stand.gehalt.gesamt - (rahmen.stand.gehalt.ausKasse?.zuschlag ?? 0) + 1e-9;
 }
 
 export function legeVorvertragAn(

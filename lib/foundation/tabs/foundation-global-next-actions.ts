@@ -107,7 +107,7 @@ export type UpdateInboxItemStatusDeps = {
 };
 
 export function createUpdateInboxItemStatus(deps: UpdateInboxItemStatusDeps) {
-  return (item: GameInboxItem, status: GameInboxItem["status"]) => {
+  return (item: GameInboxItem, status: GameInboxItem["status"], mitStand?: (stand: GameState) => GameState) => {
     if (deps.readMeta.readOnly) {
       deps.showReadOnlyNotice();
       return;
@@ -118,10 +118,11 @@ export function createUpdateInboxItemStatus(deps: UpdateInboxItemStatusDeps) {
     const nextItems = hasStoredItem
       ? existingItems.map((entry) => (entry.itemId === item.itemId ? { ...entry, status } : entry))
       : [...existingItems, { ...item, status }];
-    const nextGameState = {
+    const mitMeldung = {
       ...deps.gameState,
       gameInboxItems: nextItems,
     };
+    const nextGameState = mitStand ? mitStand(mitMeldung) : mitMeldung;
 
     deps.setGameState(nextGameState);
     if (deps.readMeta.source !== "prisma" && !deps.readMeta.readOnly && deps.activeSaveId !== "loading-save") {

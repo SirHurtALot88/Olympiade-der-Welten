@@ -23,6 +23,7 @@ import { abloeseFuer, restSaisonenMitBruchteil, inGeldnot } from "@/lib/market/a
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { alleTransferlisten, kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
 import { spieltageSeit, listenKaderFrei } from "@/lib/market/ki-markt-annahme";
+import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -230,8 +231,10 @@ export const KI_VERMITTLER = { sofortAb: 0.75, spaeterAb: 0.45, abSpieltag: 9, w
 function kiVermittlerAusDerListe(gameState: GameState): GameState {
   const spieltag = (gameState.season.matchdayIds ?? []).indexOf(gameState.matchdayState.matchdayId ?? "") + 1;
   const umworben = new Set((gameState.seasonState.angebote ?? []).filter((a) => a.seasonId === gameState.season.id && (a.status === "offen" || a.status === "angenommen")).map((a) => a.playerId));
+  // VERTRAGS_MITTE: ueber auslaufende Vertraege entscheidet erst das Ende des Mitte-Fensters (`fuehreVertragsMitteAbgabenAus`).
+  const mitte = vertragsMitteAktivFuer(gameState);
   const faellig = alleTransferlisten(gameState)
-    .filter((e) => e.quelle === "ki" && steuertKiTeam(gameState, e.teamId) && !umworben.has(e.playerId))
+    .filter((e) => e.quelle === "ki" && steuertKiTeam(gameState, e.teamId) && !umworben.has(e.playerId) && !(mitte && e.grund === "letztes-jahr"))
     .filter((e) => {
       const drang = e.drang ?? 0;
       return drang >= KI_VERMITTLER.sofortAb || (drang >= KI_VERMITTLER.spaeterAb && spieltag >= KI_VERMITTLER.abSpieltag && spieltageSeit(gameState, e.seit, e.seasonId) >= KI_VERMITTLER.wartezeit);

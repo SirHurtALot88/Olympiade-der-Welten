@@ -3,8 +3,10 @@
 /**
  * EREIGNIS-BRIEF im Postfach (22.12., Vorlage public/mockups/ereignis-katalog-21-12.html). Zeigt genau den Eintrag aus dem Ereignisbuch;
  * die Folgen-Schilder kommen aus `wirkungFuer`, also aus derselben Funktion, die bucht.
+ * Vor der Wahl steht nichts, was Plus oder Minus verraet (Chris 23.12., lib/ereignisse/vor-der-wahl.ts); danach zeigt der Brief,
+ * was die Antwort wirklich bewirkt hat.
  */
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 import { NamenLink } from "@/components/foundation/broadcast";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -12,7 +14,8 @@ import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { istBezahlbar, wirkungFuer, zusageFenster } from "@/lib/ereignisse/anwenden";
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
-import type { EreignisEbene, EreignisEintrag } from "@/lib/ereignisse/typen";
+import type { EreignisEbene, EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
+import { gemischteOptionen, markenVorDerWahl, textVorDerWahl } from "@/lib/ereignisse/vor-der-wahl";
 
 import ZusageDisziplinen from "./ZusageDisziplinen";
 
@@ -21,6 +24,13 @@ export const EREIGNIS_EBENE_WORT: Record<EreignisEbene, string> = { spieler: "Sp
 const ABSENDER_WORT: Record<EreignisEintrag["absender"], string> = { kabine: "Kabine", vorstand: "Vorstand", fanblock: "Fanblock", liga_zeitung: "Liga-Zeitung" };
 
 const VON_WEM = { mensch: "Deine Antwort", ki: "Die KI hat geantwortet", frist: "Die Frist ist abgelaufen" } as const;
+const WER_GEWAEHLT = { mensch: "Deine Wahl", ki: "Die KI hat gewählt", frist: "Die Frist ist abgelaufen, es galt" } as const;
+
+/** Wirkt eine Geste schwaecher als im Brief vorgesehen (Gewoehnung), steht das als Grund dabei. */
+function abgeschwaecht(vorgesehen: EreignisFolge[], gebucht: EreignisFolge[]): boolean {
+  const plus = (folgen: EreignisFolge[]) => folgen.reduce((s, f) => s + (f.art === "moral" && f.punkte > 0 ? f.punkte : f.art === "fans" && f.prozent > 0 ? f.prozent : 0), 0);
+  return plus(gebucht) < plus(vorgesehen) - 0.01;
+}
 
 /** Wie die anderen Klubs derselben Lage geantwortet haben (erst nach der eigenen Antwort sichtbar). */
 function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
@@ -34,6 +44,11 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
 }
 
 function merktText(eintrag: EreignisEintrag): string {
+  if (istOffen(eintrag)) {
+    return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt" || f.art === "wette"))
+      ? "Ein Versprechen wird nachgehalten."
+      : "Deine Antwort kommt ins Ereignisbuch.";
+  }
   const z = eintrag.zusage;
   if (z?.bedingung === "pause") {
     if (z.status === "offen") return `Zusage für Spieltag ${z.bisSpieltag}: nicht aufstellen.`;
@@ -52,8 +67,9 @@ function merktText(eintrag: EreignisEintrag): string {
     const was = w.art === "rang" ? `Zusage Rang ${w.zielRang} nach Spieltag ${w.bisSpieltag}` : `Versprechen: ein Neuer${w.minStaerke ? ` ab Stärke ${w.minStaerke}` : ""} bis Spieltag ${w.bisSpieltag}`;
     return w.status === "offen" ? `${was}.` : `${was}: ${w.status}.`;
   }
-  if (eintrag.optionen?.some((o) => o.geste)) return "Dieselbe nette Geste wirkt beim zweiten Mal halb, beim dritten Mal ein Viertel.";
-  if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
+  // Nur was zur gewaehlten Antwort gehoert.
+  if (eintrag.antwort?.geste) return "Dieselbe nette Geste wirkt beim zweiten Mal halb, beim dritten Mal ein Viertel.";
+  if (eintrag.antwort?.wirkung.some((f) => f.art === "zusage" || f.art === "bleibt")) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
   return "Die Antwort steht im Ereignisbuch.";
 }
 
@@ -90,6 +106,17 @@ export default function EreignisBrief({
   const standard = eintrag.optionen?.find((o) => o.id === eintrag.standardOptionId);
   const liga = eintrag.ebene === "liga" || eintrag.ebene === "welt";
   const antworten = liga && !offen ? ligaAntworten(gameState, eintrag) : null;
+  const gewaehlteOption = eintrag.optionen?.find((o) => o.id === gewaehlt);
+  const optionen = gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
+  const zusage = eintrag.zusage?.status === "offen" ? eintrag.zusage : null;
+
+  // Wurde der Brief gerade eben beantwortet, rueckt das Ergebnis in den Blick.
+  const ergebnis = useRef<HTMLDivElement>(null);
+  const warOffen = useRef<string | null>(null);
+  useEffect(() => {
+    if (!offen && warOffen.current === eintrag.id) ergebnis.current?.scrollIntoView({ block: "nearest" });
+    warOffen.current = offen ? eintrag.id : null;
+  }, [offen, eintrag.id]);
 
   return (
     <>
@@ -141,7 +168,7 @@ export default function EreignisBrief({
       <div className="ibx-pb ibx-sc" style={{ gap: 0 }} data-testid="ereignis-brief" data-ereignis={eintrag.katalogNr} data-offen={offen ? "1" : "0"}>
         {(eintrag.text ?? []).map((absatz) => (
           <p key={absatz} className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-text">
-            {absatz}
+            {offen ? textVorDerWahl(absatz) : absatz}
           </p>
         ))}
         {eintrag.kacheln?.length ? (
@@ -155,60 +182,91 @@ export default function EreignisBrief({
           </div>
         ) : null}
 
-        {eintrag.art === "bericht" ? null : (
+        {eintrag.art === "bericht" || !offen ? null : (
           <>
             <div className="ibx-ab">
               <b>Deine Optionen</b>
-              <span>Was hier steht, passiert genau so.</span>
+              <span>Was es bewirkt, siehst du nach deiner Wahl.</span>
             </div>
-            {(eintrag.optionen ?? []).map((option) => {
-              const istGewaehlt = gewaehlt === option.id;
-              const wirkung = istGewaehlt ? eintrag.antwort!.wirkung : wirkungFuer(gameState, eintrag, option);
-              const bezahlbar = !offen || istBezahlbar(gameState, eintrag.teamId, option);
-              // Antwort mit Einsatz-Zusage: welche Disziplinen die zugesagten Spieltage betreffen (offen: ab heute; gewaehlt: solange die Zusage laeuft).
+            {optionen.map((option) => {
+              const wirkung = wirkungFuer(gameState, eintrag, option);
+              const marken = markenVorDerWahl(wirkung);
+              const detail = textVorDerWahl(option.detail);
+              const bezahlbar = istBezahlbar(gameState, eintrag.teamId, option);
+              // Antwort mit Einsatz-Zusage: welche Disziplinen die zugesagten Spieltage betreffen (ab heute).
               const zusageFolge = wirkung.find((f) => f.art === "zusage");
               const fenster =
                 zusageFolge?.art !== "zusage" || zusageFolge.bedingung === "pause"
                   ? null
-                  : offen
-                    ? {
-                        playerId: zusageFolge.spielerId,
-                        einsaetze: zusageFolge.einsaetze,
-                        disziplinId: zusageFolge.disziplinId,
-                        ...(zusageFolge.nurSpieltag ? { abSpieltag: zusageFolge.nurSpieltag, bisSpieltag: zusageFolge.nurSpieltag } : zusageFenster(gameState, zusageFolge.spieltage)),
-                      }
-                    : istGewaehlt && eintrag.zusage?.status === "offen"
-                      ? { playerId: eintrag.zusage.spielerId, einsaetze: eintrag.zusage.einsaetze, disziplinId: eintrag.zusage.disziplinId, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
-                      : null;
+                  : {
+                      playerId: zusageFolge.spielerId,
+                      einsaetze: zusageFolge.einsaetze,
+                      disziplinId: zusageFolge.disziplinId,
+                      ...(zusageFolge.nurSpieltag ? { abSpieltag: zusageFolge.nurSpieltag, bisSpieltag: zusageFolge.nurSpieltag } : zusageFenster(gameState, zusageFolge.spieltage)),
+                    };
               return (
                 <Fragment key={option.id}>
-                  <button
-                    type="button"
-                    className={`ibx-wahl${istGewaehlt ? " ibx-ev-gewaehlt" : ""}${!offen && !istGewaehlt ? " ibx-ev-aus" : ""}`}
-                    onClick={() => offen && onAntwort(eintrag.id, option.id)}
-                    disabled={!offen || schreibgeschuetzt || !bezahlbar}
-                    data-testid={`ereignis-option-${option.id}`}
-                  >
+                  <button type="button" className="ibx-wahl" onClick={() => onAntwort(eintrag.id, option.id)} disabled={schreibgeschuetzt || !bezahlbar} data-testid={`ereignis-option-${option.id}`}>
                     <b>
                       {option.label}
-                      {offen && restFrist != null && option.id === eintrag.standardOptionId ? <span className="ibx-mk">Gilt ohne Antwort</span> : null}
+                      {restFrist != null && option.id === eintrag.standardOptionId ? <span className="ibx-mk">Gilt ohne Antwort</span> : null}
                       {!bezahlbar ? <span className="ibx-mk ibx-krit">Kasse reicht nicht</span> : null}
                     </b>
-                    <small>{option.detail}</small>
-                    <span className="ibx-fo">
-                      {folgenMarkenVon(wirkung).map((m) => (
-                        <i key={m.text} className={`ibx-${m.ton}`}>
-                          {m.text}
-                        </i>
-                      ))}
-                    </span>
-                    <span className="ibx-ar">{istGewaehlt ? "Gewählt" : offen ? "Wählen ›" : ""}</span>
+                    {detail ? <small>{detail}</small> : null}
+                    {marken.length ? (
+                      <span className="ibx-fo">
+                        {marken.map((m) => (
+                          <i key={m.text} className="ibx-n">
+                            {m.text}
+                          </i>
+                        ))}
+                      </span>
+                    ) : null}
+                    <span className="ibx-ar">Wählen ›</span>
                   </button>
                   {fenster ? <ZusageDisziplinen gameState={gameState} teamId={eintrag.teamId} {...fenster} /> : null}
                 </Fragment>
               );
             })}
           </>
+        )}
+
+        {eintrag.art === "bericht" || offen || !eintrag.antwort ? null : (
+          <div ref={ergebnis} className="ibx-ev-ergebnis" data-testid="ereignis-ergebnis">
+            <div className="ibx-ab">
+              <b>{WER_GEWAEHLT[eintrag.antwort.von]}</b>
+            </div>
+            <div className="ibx-wahl ibx-ev-gewaehlt">
+              <b>{gewaehlteOption?.label ?? "Ohne Folge verfallen"}</b>
+              {gewaehlteOption?.detail ? <small>{gewaehlteOption.detail}</small> : null}
+              <span className="ibx-ev-wirkung" data-testid="ereignis-wirkung">
+                <span>Das ist passiert</span>
+                {eintrag.antwort.wirkung.length ? (
+                  <span className="ibx-fo">
+                    {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => (
+                      <i key={m.text} className={`ibx-${m.ton}`}>
+                        {m.text}
+                      </i>
+                    ))}
+                  </span>
+                ) : (
+                  <em>Diese Antwort hat nichts verändert.</em>
+                )}
+                {gewaehlteOption?.geste && abgeschwaecht(gewaehlteOption.folgen, eintrag.antwort.wirkung) ? <em>Schwächer als beim ersten Mal: dieselbe Geste nutzt sich ab.</em> : null}
+              </span>
+            </div>
+            {zusage && eintrag.antwort.wirkung.some((f) => f.art === "zusage" && f.bedingung !== "pause") ? (
+              <ZusageDisziplinen
+                gameState={gameState}
+                teamId={eintrag.teamId}
+                playerId={zusage.spielerId}
+                einsaetze={zusage.einsaetze}
+                disziplinId={zusage.disziplinId}
+                abSpieltag={zusage.abSpieltag}
+                bisSpieltag={zusage.bisSpieltag}
+              />
+            ) : null}
+          </div>
         )}
 
         {eintrag.art === "bericht" && eintrag.antwort?.wirkung.length ? (
@@ -226,7 +284,7 @@ export default function EreignisBrief({
 
         {!offen && eintrag.art !== "bericht" && eintrag.antwort ? (
           <div className="ibx-ev-buch" data-testid="ereignis-eingetragen">
-            Eingetragen ins Ereignisbuch, Spieltag {eintrag.antwort.spieltag}: „{eintrag.optionen?.find((o) => o.id === gewaehlt)?.label ?? "Ohne Folge verfallen"}“ · {VON_WEM[eintrag.antwort.von]}
+            Eingetragen ins Ereignisbuch, Spieltag {eintrag.antwort.spieltag} · {VON_WEM[eintrag.antwort.von]}
           </div>
         ) : null}
 

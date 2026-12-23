@@ -169,6 +169,8 @@ import { ereignisseFuer } from "@/lib/resolve/ereignisse";
 import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { laufzeitPlanFuer } from "@/lib/resolve/laufzeit-plan";
 import { verlaengerungPlanFuer } from "@/lib/resolve/verlaengerung-plan";
+import { vertragsMitteFuer } from "@/lib/resolve/vertrags-mitte";
+import { fruehVerlaengernFuer } from "@/lib/resolve/frueh-verlaengern";
 import { vorvertragFuer } from "@/lib/resolve/vorvertrag";
 import { tvGeldSpieltagFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { handgeldAufschlagFuer } from "@/lib/resolve/handgeld-aufschlag";
@@ -178,6 +180,7 @@ import { auslandsVerletzungenFuer } from "@/lib/resolve/auslands-verletzungen";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
+import { gehaltAusKasseFuer } from "@/lib/resolve/gehalt-aus-kasse";
 import { mehrWechselFuer } from "@/lib/resolve/mehr-wechsel";
 import { verkaeuferWichtigkeitFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { angebotsStreuungFuer } from "@/lib/resolve/angebots-streuung";
@@ -185,6 +188,7 @@ import { vermittlerAngebotRegelFuer } from "@/lib/resolve/vermittler-angebot";
 import { listenStimmungFuer } from "@/lib/resolve/listen-stimmung";
 import { kiFehlkaufFuer } from "@/lib/resolve/ki-fehlkauf";
 import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
+import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
@@ -429,16 +433,20 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verletzungsQuote", "verletzungsQuote", verletzungsQuoteFuer(gs, md)),
     z("laufzeitPlan", "laufzeitPlan", laufzeitPlanFuer(gs, md)),
     z("verlaengerungPlan", "verlaengerungPlan", verlaengerungPlanFuer(gs, md)),
+    z("vertragsMitte", "vertragsMitte", vertragsMitteFuer(gs, md)),
+    z("fruehVerlaengern", "fruehVerlaengern", fruehVerlaengernFuer(gs, md)),
     z("auslandsVerletzungen", "auslandsVerletzungen", auslandsVerletzungenFuer(gs, md)),
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
+    z("gehaltAusKasse", "gehaltAusKasse", gehaltAusKasseFuer(gs, md)),
     z("mehrWechsel", "mehrWechsel", mehrWechselFuer(gs, md)),
     z("verkaeuferWichtigkeit", "verkaeuferWichtigkeit", verkaeuferWichtigkeitFuer(gs, md)),
     z("angebotsStreuung", "angebotsStreuung", angebotsStreuungFuer(gs, md)),
     z("kaeuferEinstieg", "kaeuferEinstieg", kaeuferEinstiegFuer(gs, md)),
     z("listenStimmung", "listenStimmung", listenStimmungFuer(gs, md)),
     z("vermittlerAngebot", "vermittlerAngebot", vermittlerAngebotRegelFuer(gs, md)),
+    z("kapitaenVerletzt", "kapitaenVerletzt", kapitaenVerletztFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),

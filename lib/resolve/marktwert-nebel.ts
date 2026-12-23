@@ -10,6 +10,7 @@
  * Rueckweg `OLY_MARKTWERT_NEBEL=alt` (ab dem naechsten gewerteten Spieltag; die Spanne in der Anzeige folgt sofort dem Stempel), Notbremse `alt-sofort` (sofort fuer jeden Spielstand). Abfrage nur
  * `marktwertNebelAktivFuer(gameState)`, nie `process.env` in einem Rechenweg. Ohne Marktwert-Modell (`marktwertModell` alt) gibt es keinen Marktwert und damit keinen Nebel.
  */
+import { schalterGemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -82,8 +83,10 @@ export function marktwertNebelFuer(gameState: Quelle, matchdayId?: string | null
 
 /** NOTBREMSE `OLY_MARKTWERT_NEBEL=alt-sofort` (kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */
 export function marktwertNebelNotbremse(): boolean {
-  const roh = (process.env["NEXT_PUBLIC_OLY_MARKTWERT_NEBEL"] ?? process.env["OLY_MARKTWERT_NEBEL"] ?? "").trim().toLowerCase();
-  return roh === "alt-sofort" || roh === "aus-sofort";
+  return schalterGemerkt("marktwertNebelNotbremse", () => {
+    const roh = (process.env["NEXT_PUBLIC_OLY_MARKTWERT_NEBEL"] ?? process.env["OLY_MARKTWERT_NEBEL"] ?? "").trim().toLowerCase();
+    return roh === "alt-sofort" || roh === "aus-sofort";
+  });
 }
 
 /** Gilt der Marktwert-Nebel? EINE Frage fuer alle Rechenstellen; ohne Spielstand (null) und bei Notbremse immer alt. */

@@ -86,8 +86,12 @@ export function applyNewGameFlowStepUpdate(input: {
   });
   const isHandled = nextSteps.every((step) => step.status === "completed" || step.status === "skipped");
 
+  // Ohne eigenen Eintrag liefert `resolveScopedNewGameFlow` das TOP-LEVEL-Objekt samt `byParticipant` —
+  // das darf nicht in den Teilnehmer-Eintrag hinein, sonst schachtelt sich der Spielstand bei jedem Sitz tiefer.
+  const { byParticipant: _andereSitze, ...scopedOhneSitze } = scopedPrevious;
+
   const nextScoped: NewGameFlowState = {
-    ...scopedPrevious,
+    ...scopedOhneSitze,
     active: !isHandled,
     dismissed: isHandled,
     selectedTeamId: input.selectedTeamId ?? scopedPrevious.selectedTeamId ?? null,

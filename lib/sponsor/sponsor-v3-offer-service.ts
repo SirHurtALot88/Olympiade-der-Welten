@@ -143,13 +143,17 @@ export function sponsorV3ReferenzGehalt(gameState: GameState): number {
  * `expectedSalary` bleibt reine Anzeige-Glaettung und fasst kein Geld mehr an.
  */
 export function getTeamRealSalaryTotal(gameState: GameState, teamId: string): number {
-  const playerById = new Map(gameState.players.map((player) => [player.id, player] as const));
-  const total = gameState.rosters
-    .filter((entry) => entry.teamId === teamId)
-    .reduce((sum, entry) => {
-      const player = playerById.get(entry.playerId) ?? null;
-      return sum + (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0);
-    }, 0);
+  return realeGehaltsSumme(
+    new Map(gameState.players.map((player) => [player.id, player] as const)),
+    gameState.rosters.filter((entry) => entry.teamId === teamId),
+  );
+}
+
+function realeGehaltsSumme(playerById: Map<string, GameState["players"][number]>, kader: GameState["rosters"]): number {
+  const total = kader.reduce((sum, entry) => {
+    const player = playerById.get(entry.playerId) ?? null;
+    return sum + (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0);
+  }, 0);
   return Math.round(total * 10) / 10;
 }
 
@@ -161,7 +165,15 @@ export function getSponsorV3SalaryFactor(gameState: GameState): number {
 
 /** Die echten Gehaelter der Liga, mit Plausibilitaetsschranke gegen den Frisch-Save-Kollaps. */
 export function getSponsorV3LeagueSalaries(gameState: GameState): { salaries: number[]; usedReference: boolean } {
-  const measured = gameState.teams.map((team) => getTeamRealSalaryTotal(gameState, team.teamId));
+  // Spielerverzeichnis und Kader einmal fuer die ganze Liga statt je Team (dieselben Zahlen, deutlich schneller).
+  const playerById = new Map(gameState.players.map((player) => [player.id, player] as const));
+  const kaderJeTeam = new Map<string, GameState["rosters"]>();
+  for (const entry of gameState.rosters) {
+    const kader = kaderJeTeam.get(entry.teamId);
+    if (kader) kader.push(entry);
+    else kaderJeTeam.set(entry.teamId, [entry]);
+  }
+  const measured = gameState.teams.map((team) => realeGehaltsSumme(playerById, kaderJeTeam.get(team.teamId) ?? []));
   const teamCount = Math.max(1, measured.length);
   const measuredSum = measured.reduce((sum, value) => sum + value, 0);
   const referenz = sponsorV3ReferenzGehalt(gameState);
