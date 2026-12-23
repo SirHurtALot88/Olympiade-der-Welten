@@ -204,6 +204,29 @@
     const vor=LAEUFER.find(q=>q.seite===o.seite&&q.bein===o.bein-1);
     return !!(vor&&vor.aktiv);
   }
+  // WARTEPLATZ IM INNENFELD (aus ovalPunkt gezogen, 23.12.): Wartende und eingelaufene Vorlaeufer teilen ihn sich.
+  function staffelWarteplatz(u,idx){
+    const rInnenkante=OVAL_R_AUSSEN-OVAL_BAHNEN*OVAL_BAHN_ABSTAND;
+    // EINE WECHSELZONE (17.11., ganze Runde je Bein): jetzt warten bis zu fuenf je Mannschaft an
+    // derselben Ziellinie. Sie stehen deshalb als kleiner Block je Mannschaft im Innenfeld: zwei
+    // nebeneinander, bis zu drei Reihen (Radius 106/61/16), die Mannschaften nebeneinander (vx unten).
+    const eineZone=OVAL_BEINE_JE_RUNDE===1;
+    const bahnR=eineZone
+      ? Math.max(16,rInnenkante-26-Math.floor(Math.min(4,idx)/2)*45)
+      : Math.max(16,rInnenkante-26-Math.min(4,idx)*30);
+    // ZWEI WARTEBEREICHE STATT EINEM: ohne einen seitenfesten Horizontal-Schub staenden
+    // die beiden Warteschlangen ineinander, denn an einer Wechselzone liegen die Spuren
+    // beider Mannschaften senkrecht untereinander. Seite 0 links, Seite 1 rechts von der
+    // Zonenmitte: zwei Wechselzonen nebeneinander, wie bei einer echten Staffel.
+    let vx=(u.seite===0?-1:1)*40;
+    // VIER MANNSCHAFTEN / EINE ZONE (17.11.): je Mannschaft ein eigener Block an der Ziellinie,
+    // mittig verteilt (150 px Abstand, im Duell +-80), darin zwei Laeufer nebeneinander (62 px),
+    // damit sich Figuren und Namensschilder nicht decken.
+    const seitenN=bahnSeitenN();
+    if(eineZone)vx=(seitenN>2?(u.seite-(seitenN-1)/2)*150:(u.seite===0?-1:1)*80)+((Math.min(4,idx)%2)-0.5)*62;
+    else if(seitenN>2)vx=(u.seite-(seitenN-1)/2)*52;
+    return {bahnR,vx};
+  }
   // `endPunkt` (07.12.): fuer den Geber nach der Uebergabe den ZIELpunkt im Innenfeld liefern statt der
   // Zwischenposition auf dem Weg dorthin (staffelAnzeigeBewegung braucht die Gehrichtung).
   function ovalPunkt(u,endPunkt){
@@ -244,7 +267,15 @@
       // Versatz entlang der Tangente auf: an BEIDEN Zonen ist die waagerecht (beides sind
       // Geraden, s. ovalAmZiel), also entlang x, genau wie der camX-Zweig auf der Geraden.
       // Gemessen bleiben zwischen zwei Figuren derselben Zone 18 px.
-      vx=12+platz*9;
+      // 23.12. (gebuchtes Spiel, Vierergruppe): bei EINER Wechselzone standen dort alle fertigen Laeufer aller Mannschaften
+      // als ein Knaeuel. Wer schon uebergeben hatte, bleibt jetzt auf seinem Warteplatz im Innenfeld (kein Sprung), nur der
+      // Schlusslaeufer steht hinter der Linie, je Mannschaft nach Einlauf weiter rechts. Reine Zeichenposition.
+      if(OVAL_BEINE_JE_RUNDE===1){
+        const team=LAEUFER.filter(o=>o.seite===u.seite).sort((a,b)=>(a.bein??0)-(b.bein??0));
+        const idx=team.indexOf(u);
+        if(idx>=0&&idx<team.length-1)({bahnR,vx}=staffelWarteplatz(u,idx));
+        else vx=12+[...new Set(rennFertig.map(o=>o.seite))].indexOf(u.seite)*34;
+      } else vx=12+platz*9;
     } else if(!u.aktiv && u.fertig==null){
       // WARTENDE STEHEN AN IHRER EIGENEN WECHSELZONE. u.pos steht fuer sie exakt auf einer
       // Beingrenze (`L.pos=L.beinVon` beim Aufstellen, `naechster.pos=u.beinBis` beim
@@ -289,25 +320,7 @@
       // ein negativer Radius spiegelt den Punkt auf die andere Bahnseite, statt nur eng zu
       // werden). Kadergroessen sind 2/4/5/6 (s. season-discipline-schedule.ts), und in jeder
       // davon bleibt die groesste Zonengruppe bei drei.
-      const rInnenkante=OVAL_R_AUSSEN-OVAL_BAHNEN*OVAL_BAHN_ABSTAND;
-      // EINE WECHSELZONE (17.11., ganze Runde je Bein): jetzt warten bis zu fuenf je Mannschaft an
-      // derselben Ziellinie. Sie stehen deshalb als kleiner Block je Mannschaft im Innenfeld: zwei
-      // nebeneinander, bis zu drei Reihen (Radius 106/61/16), die Mannschaften nebeneinander (vx unten).
-      const eineZone=OVAL_BEINE_JE_RUNDE===1;
-      bahnR=eineZone
-        ? Math.max(16,rInnenkante-26-Math.floor(Math.min(4,idx)/2)*45)
-        : Math.max(16,rInnenkante-26-Math.min(4,idx)*30);
-      // ZWEI WARTEBEREICHE STATT EINEM: ohne einen seitenfesten Horizontal-Schub staenden
-      // die beiden Warteschlangen ineinander, denn an einer Wechselzone liegen die Spuren
-      // beider Mannschaften senkrecht untereinander. Seite 0 links, Seite 1 rechts von der
-      // Zonenmitte: zwei Wechselzonen nebeneinander, wie bei einer echten Staffel.
-      vx=(u.seite===0?-1:1)*40;
-      // VIER MANNSCHAFTEN / EINE ZONE (17.11.): je Mannschaft ein eigener Block an der Ziellinie,
-      // mittig verteilt (150 px Abstand, im Duell +-80), darin zwei Laeufer nebeneinander (62 px),
-      // damit sich Figuren und Namensschilder nicht decken.
-      const seitenN=bahnSeitenN();
-      if(eineZone)vx=(seitenN>2?(u.seite-(seitenN-1)/2)*150:(u.seite===0?-1:1)*80)+((Math.min(4,idx)%2)-0.5)*62;
-      else if(seitenN>2)vx=(u.seite-(seitenN-1)/2)*52;
+      ({bahnR,vx}=staffelWarteplatz(u,idx));
       // ANLAUF (stepStaffel, Ziel 6 M1/M2): der NAECHSTE in der Wartereihe (idx===0) zieht
       // sichtbar Richtung Bahn, sobald sein Vordermann sich der Wechselzone naehert.
       // u.vizAnlauf (0..1) schreibt ausschliesslich stepStaffel; hier wird es nur GELESEN,

@@ -35885,7 +35885,7 @@
     }
     const mx=mcx-mitteW/2;
     ttFlaeche(mx,kopfY,mitteW,kopfH,"rgba(244,230,196,.34)");
-    const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(u=>gauntletRausJetzt(u)).length);
+    const gebrochen=[gauntletBesiegt(0),gauntletBesiegt(1)];
     ttText((ttRundenN>1?"RUNDE "+((r&&r.runde||0)+1)+" · ":"")+"GANG "+(r?r.gang:1)+" · UMLAUF "+(r?r.umlauf:1),mcx,kopfY+px(13),px(11),"#f0c35a","center");
     ttText(String(gebrochen[0]),mcx-px(32),kopfY+px(41),px(30),farbe[0],"center");
     ttText(":",mcx,kopfY+px(38),px(20),"#66738a","center");
@@ -36122,6 +36122,11 @@
   function gauntletRausJetzt(u){
     const r=gauntletZugJetzt(u);
     return !!(r&&r.hpNach<=0&&(r.runde||0)>=gauntletAnzeigeRunde);
+  }
+  // BESIEGTE GEGNER bis zum gezeigten Zug, ueber alle Runden (23.12.): die Zahl, die die Buchung nennt (`anzeige` "besiegt" in
+  // spieleBuehneGauntlet). Kopf, Endstand und Kerker-Anzeige zeigen dieselbe; reine Anzeige, liest nur.
+  function gauntletBesiegt(s){
+    return gauntletLebendeFrueher(1-s,true)+(gauntletReihen[1-s]||[]).filter(gauntletRausJetzt).length;
   }
 
   // ===================================================================================
@@ -49621,7 +49626,7 @@
 
   // Tafel oben Mitte: Gang und Umlauf, gebrochene Gegner je Seite, wer fuehrt.
   function bikTafel(L,farben,kurz){
-    const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(gauntletRausJetzt).length);
+    const gebrochen=[gauntletBesiegt(0),gauntletBesiegt(1)];
     const r=L.r, d=gebrochen[0]-gebrochen[1];
     const kopf=!r?"DER KERKER":ttBauteAktiv?(ttRundenN>1?"RUNDE "+((r.runde||0)+1)+" · ":"")+"GANG "+r.gang+" · UMLAUF "+r.umlauf:"KAMPF "+((r.bout||0)+1);
     // schmale Zeile: Namen und Gesamtstand stehen in der App schon im Kopf der Arena, darunter bleibt Platz fuer die Einblendungen
@@ -74913,6 +74918,29 @@
     const vor=LAEUFER.find(q=>q.seite===o.seite&&q.bein===o.bein-1);
     return !!(vor&&vor.aktiv);
   }
+  // WARTEPLATZ IM INNENFELD (aus ovalPunkt gezogen, 23.12.): Wartende und eingelaufene Vorlaeufer teilen ihn sich.
+  function staffelWarteplatz(u,idx){
+    const rInnenkante=OVAL_R_AUSSEN-OVAL_BAHNEN*OVAL_BAHN_ABSTAND;
+    // EINE WECHSELZONE (17.11., ganze Runde je Bein): jetzt warten bis zu fuenf je Mannschaft an
+    // derselben Ziellinie. Sie stehen deshalb als kleiner Block je Mannschaft im Innenfeld: zwei
+    // nebeneinander, bis zu drei Reihen (Radius 106/61/16), die Mannschaften nebeneinander (vx unten).
+    const eineZone=OVAL_BEINE_JE_RUNDE===1;
+    const bahnR=eineZone
+      ? Math.max(16,rInnenkante-26-Math.floor(Math.min(4,idx)/2)*45)
+      : Math.max(16,rInnenkante-26-Math.min(4,idx)*30);
+    // ZWEI WARTEBEREICHE STATT EINEM: ohne einen seitenfesten Horizontal-Schub staenden
+    // die beiden Warteschlangen ineinander, denn an einer Wechselzone liegen die Spuren
+    // beider Mannschaften senkrecht untereinander. Seite 0 links, Seite 1 rechts von der
+    // Zonenmitte: zwei Wechselzonen nebeneinander, wie bei einer echten Staffel.
+    let vx=(u.seite===0?-1:1)*40;
+    // VIER MANNSCHAFTEN / EINE ZONE (17.11.): je Mannschaft ein eigener Block an der Ziellinie,
+    // mittig verteilt (150 px Abstand, im Duell +-80), darin zwei Laeufer nebeneinander (62 px),
+    // damit sich Figuren und Namensschilder nicht decken.
+    const seitenN=bahnSeitenN();
+    if(eineZone)vx=(seitenN>2?(u.seite-(seitenN-1)/2)*150:(u.seite===0?-1:1)*80)+((Math.min(4,idx)%2)-0.5)*62;
+    else if(seitenN>2)vx=(u.seite-(seitenN-1)/2)*52;
+    return {bahnR,vx};
+  }
   // `endPunkt` (07.12.): fuer den Geber nach der Uebergabe den ZIELpunkt im Innenfeld liefern statt der
   // Zwischenposition auf dem Weg dorthin (staffelAnzeigeBewegung braucht die Gehrichtung).
   function ovalPunkt(u,endPunkt){
@@ -74953,7 +74981,15 @@
       // Versatz entlang der Tangente auf: an BEIDEN Zonen ist die waagerecht (beides sind
       // Geraden, s. ovalAmZiel), also entlang x, genau wie der camX-Zweig auf der Geraden.
       // Gemessen bleiben zwischen zwei Figuren derselben Zone 18 px.
-      vx=12+platz*9;
+      // 23.12. (gebuchtes Spiel, Vierergruppe): bei EINER Wechselzone standen dort alle fertigen Laeufer aller Mannschaften
+      // als ein Knaeuel. Wer schon uebergeben hatte, bleibt jetzt auf seinem Warteplatz im Innenfeld (kein Sprung), nur der
+      // Schlusslaeufer steht hinter der Linie, je Mannschaft nach Einlauf weiter rechts. Reine Zeichenposition.
+      if(OVAL_BEINE_JE_RUNDE===1){
+        const team=LAEUFER.filter(o=>o.seite===u.seite).sort((a,b)=>(a.bein??0)-(b.bein??0));
+        const idx=team.indexOf(u);
+        if(idx>=0&&idx<team.length-1)({bahnR,vx}=staffelWarteplatz(u,idx));
+        else vx=12+[...new Set(rennFertig.map(o=>o.seite))].indexOf(u.seite)*34;
+      } else vx=12+platz*9;
     } else if(!u.aktiv && u.fertig==null){
       // WARTENDE STEHEN AN IHRER EIGENEN WECHSELZONE. u.pos steht fuer sie exakt auf einer
       // Beingrenze (`L.pos=L.beinVon` beim Aufstellen, `naechster.pos=u.beinBis` beim
@@ -74998,25 +75034,7 @@
       // ein negativer Radius spiegelt den Punkt auf die andere Bahnseite, statt nur eng zu
       // werden). Kadergroessen sind 2/4/5/6 (s. season-discipline-schedule.ts), und in jeder
       // davon bleibt die groesste Zonengruppe bei drei.
-      const rInnenkante=OVAL_R_AUSSEN-OVAL_BAHNEN*OVAL_BAHN_ABSTAND;
-      // EINE WECHSELZONE (17.11., ganze Runde je Bein): jetzt warten bis zu fuenf je Mannschaft an
-      // derselben Ziellinie. Sie stehen deshalb als kleiner Block je Mannschaft im Innenfeld: zwei
-      // nebeneinander, bis zu drei Reihen (Radius 106/61/16), die Mannschaften nebeneinander (vx unten).
-      const eineZone=OVAL_BEINE_JE_RUNDE===1;
-      bahnR=eineZone
-        ? Math.max(16,rInnenkante-26-Math.floor(Math.min(4,idx)/2)*45)
-        : Math.max(16,rInnenkante-26-Math.min(4,idx)*30);
-      // ZWEI WARTEBEREICHE STATT EINEM: ohne einen seitenfesten Horizontal-Schub staenden
-      // die beiden Warteschlangen ineinander, denn an einer Wechselzone liegen die Spuren
-      // beider Mannschaften senkrecht untereinander. Seite 0 links, Seite 1 rechts von der
-      // Zonenmitte: zwei Wechselzonen nebeneinander, wie bei einer echten Staffel.
-      vx=(u.seite===0?-1:1)*40;
-      // VIER MANNSCHAFTEN / EINE ZONE (17.11.): je Mannschaft ein eigener Block an der Ziellinie,
-      // mittig verteilt (150 px Abstand, im Duell +-80), darin zwei Laeufer nebeneinander (62 px),
-      // damit sich Figuren und Namensschilder nicht decken.
-      const seitenN=bahnSeitenN();
-      if(eineZone)vx=(seitenN>2?(u.seite-(seitenN-1)/2)*150:(u.seite===0?-1:1)*80)+((Math.min(4,idx)%2)-0.5)*62;
-      else if(seitenN>2)vx=(u.seite-(seitenN-1)/2)*52;
+      ({bahnR,vx}=staffelWarteplatz(u,idx));
       // ANLAUF (stepStaffel, Ziel 6 M1/M2): der NAECHSTE in der Wartereihe (idx===0) zieht
       // sichtbar Richtung Bahn, sobald sein Vordermann sich der Wechselzone naehert.
       // u.vizAnlauf (0..1) schreibt ausschliesslich stepStaffel; hier wird es nur GELESEN,
@@ -75987,7 +76005,8 @@
     // letzteres, damit ein spaeterer Ausbau (eine Wegpunkt-Liste JE KURS, Plan 4.3 C)
     // beim Kurswechsel nicht auf der alten Kurve zeichnet.
     routeCache=null; waldCache=null; bodenCacheT=bodenCacheT===false?false:null;
-    if(BA().route){ const r0=routeXY(0); camR={x:r0.x,y:r0.y}; }
+    // Am Kartenrand festhalten wie die laufende Kamera (kameraUpdate), sonst steht vor dem Start links eine schwarze Flaeche neben dem Kurs (23.12.).
+    if(BA().route){ const r0=routeXY(0); camR={x:Math.max(W/2,Math.min(tkWeltW()-W/2,r0.x)),y:H/2}; }
     const d=bahnDisc, art=BA(), n=art.jeSeite;
     // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE): einmal je Rennen gewaehlt, jede andere Bahn faehrt mit Faktor 1.
     bahnZfStrecke=art.zeitfahren?zeitfahrenStreckeWaehlen():ZF_STRECKE_KONSTANTE.alt;
@@ -93863,6 +93882,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // Breaking (23.12.): `seiten` zaehlt die noch Stehenden (Sieger, E1), angezeigt werden wie bei der Buchung die besiegten Gegner.
+      if(art.gauntlet){ basis.besiegt=[gauntletBesiegt(0),gauntletBesiegt(1)]; basis.suffix=basis.suffix.replace("Verbliebene","Besiegte"); }
       // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
       if(art.showcase&&typeof showcaseHudBlock==="function"){ const sh=showcaseHudBlock(); if(sh)basis.showcase=sh; }
       // </hash-aus>

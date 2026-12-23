@@ -1373,7 +1373,9 @@ export default function ArenaHudErlebnis({
   const gast = teamsById.get(gastTeamId);
   const tabZeile = (teamId: string) => kontext?.tabelle.find((z) => z.teamId === teamId) ?? null;
   const p = stand.fortschritt;
-  const { spieler, alle, zahlen, mass, e1, istPod } = modell;
+  const { spieler, alle, mass, e1, istPod } = modell;
+  // Breaking: angezeigt werden die besiegten Gegner wie in der Buchung statt der noch Stehenden; E1 rechnet im Modell weiter ueber die Stehenden.
+  const zahlen = stand.besiegt ?? modell.zahlen;
   // REPLAY OHNE ABLAGE (06.12.): das gebuchte Ergebnis des eigenen Spiels in Heim-Orientierung, fuer den ehrlichen Hinweis.
   const gebuchtFuerHinweis = (() => {
     if (wiedergabe !== "heute" || !stand.done || istPod) return null;
@@ -2296,6 +2298,7 @@ export default function ArenaHudErlebnis({
         formatAnzeige?.kurzName ?? null,
         stand.zf?.rundfahrt ? `Rundfahrt · ${stand.zf.rundfahrt.von} Etappen` : null,
         istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : zfStarter ? `${zfStarter[0]} gegen ${zfStarter[1]} Fahrer${zfStarter[0] !== zfStarter[1] ? " (ungleich besetzt)" : ""}` : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null,
+        stand.besiegt ? "besiegte Gegner" : null,
       ].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
       dauer={stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
