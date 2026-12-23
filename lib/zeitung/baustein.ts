@@ -1,7 +1,7 @@
 /** Gemeinsames Handwerkszeug der Bausteine: Kandidat, Fassungswahl, Duelle, Serien. */
 import type { Klub, Paarung, Rangzeile, Saison, Spieler, Tag } from "@/lib/zeitung/lage";
 import { klartext, streu } from "@/lib/zeitung/sprache";
-import type { Inhalt, Platz, Text } from "@/lib/zeitung/typen";
+import type { AusgabeArt, Inhalt, Platz, Text } from "@/lib/zeitung/typen";
 
 /** Ein Baustein, der an diesem Spieltag etwas zu melden hat. */
 export type Kandidat = {
@@ -26,6 +26,8 @@ export type Lage = {
   /** Fassung dieses Spieltags: was in den letzten acht Ausgaben stand, kommt nicht wieder, solange es noch Neues gibt. */
   w: <T>(z: string, fassungen: readonly T[]) => T;
   vorher8: Vorgeschichte;
+  /** Sonderausgabe zur Halbzeit bzw. nach dem letzten Spieltag (siehe `ausgabeArt`). */
+  art: AusgabeArt;
 };
 
 /** Was in den acht Ausgaben davor stand (aelteste zuerst). */

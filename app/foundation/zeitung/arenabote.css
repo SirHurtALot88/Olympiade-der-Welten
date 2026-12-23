@@ -78,6 +78,20 @@
   text-transform: uppercase;
   color: rgba(244, 230, 196, 0.72);
 }
+/* Sonderausgabe: goldenes Band im Kopf, sonst derselbe Aufbau. */
+.arb.sonder {
+  border-color: var(--gold);
+}
+.arb .arb-titel p.arb-sonderband {
+  display: inline-block;
+  margin-top: 0.25em;
+  padding: 0.05em 0.7em;
+  border-radius: 0.3em;
+  background: var(--gold);
+  color: #17120a;
+  font-weight: 700;
+}
+
 .arb-titel > div:last-child {
   text-align: right;
 }
@@ -305,6 +319,37 @@
 .arb .arb-knopf.ok {
   background: var(--gold);
   color: #17120a;
+}
+
+.arb-akte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0.6em 1.4em;
+  margin-top: 0.6em;
+  padding-top: 0.5em;
+  border-top: 1px dotted rgba(244, 230, 196, 0.25);
+}
+.arb-akte h4,
+.arb-akte dt {
+  margin: 0;
+  font-family: var(--zahl);
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.arb-akte dl {
+  margin: 0;
+}
+.arb-akte dd {
+  margin: 0 0 0.35em;
+}
+.arb-akte .voll {
+  grid-column: 1 / -1;
+}
+.arb-akte .arb-funke {
+  height: 3.6em;
 }
 
 .arb-funke {

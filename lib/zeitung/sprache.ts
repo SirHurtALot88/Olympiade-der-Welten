@@ -79,6 +79,7 @@ export type KlubSatz = {
   dat: Text;
   /** "bei den Hell Raisers", "beim Lost Kingdom", "bei Well Done". */
   bei: Text;
+  Bei: Text;
   /** Verbform: erst Einzahl, dann Mehrzahl. */
   v: (einzahl: string, mehrzahl: string) => string;
 };
@@ -99,6 +100,7 @@ export function klubSatz(id: string, name: string): KlubSatz {
     akk: mit(akk),
     dat: mit(dat),
     bei,
+    Bei: [(bei[0] as string).replace(/^b/, "B"), ...bei.slice(1)],
     v: (einzahl, plural) => (mehrzahl ? plural : einzahl),
   };
 }

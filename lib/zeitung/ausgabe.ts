@@ -6,15 +6,27 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
+import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten } from "@/lib/zeitung/bausteine-sport";
 import { ladeSaison, tabelle, type Saison, type Tag } from "@/lib/zeitung/lage";
 import { streu } from "@/lib/zeitung/sprache";
-import type { Ausgabe, Meldung, Platz } from "@/lib/zeitung/typen";
+import type { Ausgabe, AusgabeArt, Meldung, Platz } from "@/lib/zeitung/typen";
 
 /** Reihenfolge des Fuellens: Tabelle, Aufmacher, Mitte, Kasten, Geruechte, Welt, Kurz notiert. */
 const FOLGE: Platz[] = ["B", "A", "C", "C", "C", "F", "D", "D", "E", "E", "G", "G"];
 
-type Wahl = { k: Kandidat; platz: Platz };
+type Wahl = { k: Kandidat; platz: Platz; fest?: boolean };
+
+/** Was in den Sonderausgaben sicher steht, wenn es etwas zu melden gibt. Der Rest fuellt sich wie gewohnt. */
+const PFLICHT: Record<AusgabeArt, Array<[Platz, string]>> = {
+  normal: [],
+  halbzeit: [["A", "Z16"], ["B", "Z01"], ["C", "Z15"], ["C", "Z30"], ["F", "Z33"], ["G", "Z58"]],
+  saisonende: [["A", "Z16"], ["B", "Z01"], ["C", "Z25"], ["C", "Z10"], ["C", "Z15"], ["E", "Z49"], ["F", "Z59"], ["G", "Z56"], ["G", "Z18"]],
+};
+
+export function ausgabeArt(saison: Pick<Saison, "halbzeit" | "letzterSpieltag">, nr: number): AusgabeArt {
+  return nr === saison.letzterSpieltag ? "saisonende" : nr === saison.halbzeit ? "halbzeit" : "normal";
+}
 
 function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte): Lage {
   const i = saison.tage.indexOf(tag);
@@ -27,13 +39,21 @@ function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte): Lage {
     vorher: davor ? tabelle(saison, saison.klubs, davor.nr) : null,
     w: fassungsWahl(saison.saveId, saison.nummer, tag.nr, vorher8.texte),
     vorher8,
+    art: ausgabeArt(saison, tag.nr),
   };
 }
 
 function fuelle(lage: Lage, vorige: ReadonlyMap<string, Platz>): Wahl[] {
   const andere = tabelle(lage.saison, lage.saison.andere, lage.nr);
-  const alle = [...sportKandidaten(lage, andere), ...buntKandidaten(lage)];
+  const alle = [...sportKandidaten(lage, andere), ...buntKandidaten(lage), ...sonderKandidaten(lage)];
   const gewaehlt: Wahl[] = [];
+  const offeneSlots = [...FOLGE];
+  for (const [platz, z] of PFLICHT[lage.art]) {
+    const k = alle.find((c) => c.z === z && c.plaetze.includes(platz) && !gewaehlt.some((g) => g.k === c));
+    if (!k) continue;
+    gewaehlt.push({ k, platz, fest: true });
+    offeneSlots.splice(offeneSlots.indexOf(platz), 1);
+  }
   const zMal = () => new Set(gewaehlt.map((g) => g.k.z));
   const zuOft = (k: Kandidat, ohne?: Wahl) => {
     const rest = gewaehlt.filter((g) => g !== ohne);
@@ -43,7 +63,7 @@ function fuelle(lage: Lage, vorige: ReadonlyMap<string, Platz>): Wahl[] {
     );
   };
   const wert = (k: Kandidat) => k.punkte + (streu(`${lage.saison.saveId}:${k.z}:${lage.nr}`) % 16) - (vorige.has(k.z) ? 14 : 0);
-  for (const platz of FOLGE) {
+  for (const platz of offeneSlots) {
     const benutzt = zMal();
     const offen = alle.filter((k) => k.plaetze.includes(platz) && !benutzt.has(k.z) && !zuOft(k));
     if (platz === "G" && !benutzt.has("Z57")) {
@@ -58,7 +78,7 @@ function fuelle(lage: Lage, vorige: ReadonlyMap<string, Platz>): Wahl[] {
   for (const k of [...lage.saison.klubs.values()].filter((x) => x.mensch)) {
     if (gewaehlt.some((g) => g.platz !== "B" && g.k.klubs.includes(k.id))) continue;
     const tausch = gewaehlt
-      .filter((g) => (g.platz === "C" || g.platz === "G") && !g.k.klubs.some((id) => lage.saison.klubs.get(id)?.mensch))
+      .filter((g) => !g.fest && (g.platz === "C" || g.platz === "G") && !g.k.klubs.some((id) => lage.saison.klubs.get(id)?.mensch))
       .sort((a, b) => wert(a.k) - wert(b.k));
     for (const alt of tausch) {
       const benutzt = zMal();
@@ -102,5 +122,6 @@ export function baueAusgabe(gameState: GameState, input: { saveId: string; teamI
     const geruechte = meldungen.filter((m) => m.z === "Z31").map((m) => ({ klubId: m.klubs[0]!, spielerId: m.spieler[0]! }));
     vorher8.geruechte = [...vorher8.geruechte, geruechte].slice(-8);
   }
-  return { nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, verfuegbar, meldungen };
+  const art = ausgabeArt(saison, nr);
+  return { art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, verfuegbar, meldungen };
 }
