@@ -299,8 +299,8 @@ describe("Buehne mehr Inhalt im Motor", () => {
       }
       expect(s.seiten).toEqual([brettpunkte0, brettpunkte1]);
       expect(A.spieleBuehneDuell("speed-schach", saat).seiten).toEqual(s.seiten);
-      // Zwei Partiewechsel je Brett -> zwei Pausen je Brett.
-      expect(s.pausen).toBe(2 * heim.length);
+      // Zwei Partiewechsel je Welle (zwei Bretter gleichzeitig, 23.12.) -> zwei Pausen je Welle.
+      expect(s.pausen).toBe(2 * Math.ceil(heim.length / 2));
       expect(s.simT).toBeGreaterThan(180);
       expect(s.simT).toBeLessThan(360);
     }

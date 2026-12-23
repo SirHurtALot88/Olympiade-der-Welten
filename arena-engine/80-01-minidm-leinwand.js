@@ -173,7 +173,7 @@
         const ort=st?stageOrt(st):{x:ECK[side].x,y:ECK[side].y};
         return {side, n:t.n, max:t.max, hp:t.max, hpZiel:t.max, raus:false, rausT:null, rausArt:null,
           angeschlagen:false, lunge:null, treffer:-1e9, reihum:t.gesetzt===false,
-          eigRunde:t.eig, kachel:k0?k0.eig:null, verletzt:!!(k0&&k0.verletzt),
+          eigRunde:t.eig, kachel:k0?k0.eig:null, verletzt:!!(k0&&k0.verletzt), kr:t.rolle||null,
           von:ort, nach:ort, lauf0:0, laufD:0, ziel:null};
       });
       z.mitOrt=!!r.start;
