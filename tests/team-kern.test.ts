@@ -36,6 +36,17 @@ describe("Kern-Typ je Team", () => {
     expect(signaturWert("unbekannt", spieler({}))).toBeUndefined();
   });
 
+  it("stellt Echsen vor Trickster und laesst Menschen bei A-A schwach mitzaehlen", () => {
+    const echse = spieler({ race: "Lizard" });
+    const trickser = spieler({ race: "Construct", subclasses: ["Trickster"] });
+    expect(kernStufe("Z-H", { race: "Lizard" })).toBe("kern");
+    expect(kernStufe("Z-H", { race: "Construct", subclasses: ["Trickster"] })).toBe("zweit");
+    expect(kernPlus("Z-H", echse, 4)).toBeGreaterThan(kernPlus("Z-H", trickser, 4));
+    expect(signaturWert("Z-H", echse)!).toBeGreaterThan(signaturWert("Z-H", trickser)!);
+    expect(kernStufe("A-A", { race: "Human" })).toBe("zweit");
+    expect(kernStufe("A-A", { race: "Human", subclasses: ["Isolated"] })).toBe("kern");
+  });
+
   it("zeigt den Superfit nur auf Wunsch als 10", () => {
     const pirat = spieler({ subclasses: ["Pirate"] });
     const ohne = calculateTransfermarktFit(pirat, [], { teamId: "P-C" });

@@ -16,6 +16,8 @@ export type TeamKern = {
   rassen?: string[];
   /** Eigenschaften, die das Team ausmachen (nur Söldner). */
   eigen?: string[];
+  /** Zweiter Kern: passt, zählt aber klar weniger als der Kern (halber Zuschlag, kein Superfit). */
+  zweit?: { unter?: string[]; rassen?: string[] };
   /** Stichwörter der Bildbeschreibung, die auch ohne Unterklasse zum Kern zählen (nur Draft, braucht `spieler-optik.json`). */
   bild?: string[];
   /** Nahe Verwandte: passen, zählen aber klar weniger als der Kern (deckelt die Draft-Passung). */
@@ -41,7 +43,8 @@ export const TEAM_KERN: Record<string, TeamKern> = {
   "V-D": { unter: ["Amazoness", "Pet Master"] },
   "V-V": { unter: ["Viking"] },
   "V-W": { unter: ["Vigilante"] },
-  "A-A": { unter: ["Isolated", "Hunter"] },
+  // Chris 23.12.: „A-A isolated passt gut human ggf. auch“; Menschen nur als zweiter Kern, es gibt zu viele.
+  "A-A": { unter: ["Isolated", "Hunter"], zweit: { rassen: ["Human"] } },
   "B-B": { unter: ["Beast", "Behemoth"] },
   "B-P": { unter: ["Spec Ops", "Warrior"] },
   "C-S": { unter: ["Swashbuckler", "Knight"] },
@@ -61,7 +64,8 @@ export const TEAM_KERN: Record<string, TeamKern> = {
   "T-T": { unter: ["Strategist", "Guardian"] },
   "W-L": { eigen: ["Mercenary"] },
   "W-W": { unter: ["Mage", "Warlock"] },
-  "Z-H": { unter: ["Trickster"], rassen: ["Lizard"] },
+  // Chris 23.12.: „Z-H auf jeden fall lizard“; Trickster nur als zweiter Kern.
+  "Z-H": { rassen: ["Lizard"], zweit: { unter: ["Trickster"] } },
   "L-D": { unter: ["Trickster", "Swashbuckler"] },
   // Adel wie R-C, dazu eigene Merkmale, sonst bleibt fuer die Kronenlosen kaum etwas uebrig.
   "C-K": { unter: ["Royalty", "Lord", "Prime Evil", "Vampire"] },
@@ -94,7 +98,7 @@ export function teamKernVon(teamId: string | null | undefined): TeamKern | null 
   return (teamId && TEAM_KERN[teamId]) || null;
 }
 
-export type KernStufe = "kern" | "neben" | "fueller" | "keine";
+export type KernStufe = "kern" | "zweit" | "neben" | "fueller" | "keine";
 
 /** Wo steht der Spieler zum Kern des Teams? `bildText` = Text und Schlagworte der Bildbeschreibung (nur im Draft). */
 export function kernStufe(teamId: string, spieler: KernSpieler, bildText?: string | null): KernStufe {
@@ -105,6 +109,7 @@ export function kernStufe(teamId: string, spieler: KernSpieler, bildText?: strin
   if (enthaelt(k.rassen, [spieler.race])) return "kern";
   if (enthaelt(k.eigen, [...(spieler.traitsPositive ?? []), ...(spieler.traitsNegative ?? [])])) return "kern";
   if (bildText && k.bild?.some((wort) => new RegExp(`(^|[^a-zäöüß])${wort}`, "i").test(bildText))) return "kern";
+  if (enthaelt(k.zweit?.unter, unter) || enthaelt(k.zweit?.rassen, [spieler.race])) return "zweit";
   if (enthaelt(k.neben, unter)) return "neben";
   if (enthaelt(k.fueller, unter)) return "fueller";
   return "keine";

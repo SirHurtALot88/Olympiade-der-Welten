@@ -23,7 +23,7 @@ const NEBEN_MAX = 4;
 const FUELLER_MAX = 2.5;
 
 /** Kaufnutzen-Zuschlag auf den drei teuersten Plaetzen (1 Punkt Passung = 12 Nutzen). */
-export const SIGNATUR = { kern: 20, hoherFit: -5, sonst: -25, falscheRasse: -50 } as const;
+export const SIGNATUR = { kern: 20, zweit: 0, hoherFit: -5, sonst: -25, falscheRasse: -50 } as const;
 /** Ab dieser Matrix-Summe (Rasse + Unterklassen) gilt ein Spieler ohne Kernmerkmal als klar passend. */
 const HOHER_FIT_AB = 8;
 
@@ -67,17 +67,21 @@ export function kernDeckel(teamId: string, player: Player, wert: number | undefi
   return wert;
 }
 
-/** Zusatz an Passungspunkten fuer den Kern (0 fuer alle anderen). Der Draft staffelt ihn nach Kaderplatz. */
+/** Zusatz an Passungspunkten fuer den Kern (zweiter Kern halb, sonst 0). Der Draft staffelt ihn nach Kaderplatz. */
 export function kernPlus(teamId: string, player: Player, wert: number | undefined): number {
-  if (!teamKernVon(teamId) || kernStufeImDraft(teamId, player) !== "kern") return 0;
+  if (!teamKernVon(teamId)) return 0;
+  const stufe = kernStufeImDraft(teamId, player);
+  if (stufe !== "kern" && stufe !== "zweit") return 0;
   const voll = Math.min(KERN_PASSUNG_MAX, Math.max(KERN_PASSUNG_BODEN, (wert ?? 0) + KERN_PASSUNG_PLUS));
-  return Math.max(0, voll - (wert ?? 0));
+  return Math.max(0, voll - (wert ?? 0)) * (stufe === "kern" ? 1 : 0.5);
 }
 
 /** Zuschlag bzw. Abschlag, falls dieser Kandidat einer der drei teuersten im Kader wuerde. */
 export function signaturWert(teamId: string, player: Player): number | undefined {
   if (!teamKernVon(teamId)) return undefined;
-  if (kernStufeImDraft(teamId, player) === "kern") return SIGNATUR.kern;
+  const stufe = kernStufeImDraft(teamId, player);
+  if (stufe === "kern") return SIGNATUR.kern;
+  if (stufe === "zweit") return SIGNATUR.zweit;
   const rasse = getTeamRaceFit({ teamId, race: player.race }) ?? 0;
   if (rasse < 0) return SIGNATUR.falscheRasse;
   const unter = getTeamSubclassFitSum({ teamId, subclasses: player.subclasses ?? [] }) ?? 0;
