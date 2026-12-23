@@ -1,5 +1,6 @@
 "use client";
 
+import { JeSpieltag } from "@/components/ui/GameTerm";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
@@ -216,7 +217,7 @@ type KartenSpieler = {
 };
 
 const RANGCHIP_KUERZEL: Record<string, string> = {
-  OVR: "OVR = Gesamtwert des Spielers",
+  OVR: "OVR = Gesamtwert aus Können und Saisonleistung, verglichen mit den anderen Spielern (0 bis 100). Der „Attribut-Schnitt“ im Training ist ein anderer Wert: nur die zwölf Attribute.",
   PP: "PP = Leistungspunkte (PPs) der Saison",
   MVS: "MVS = Marktwert-Score",
 };
@@ -664,7 +665,7 @@ export default function TeamModern(props: TeamModernProps) {
                 <small>Gehalt</small>
                 {s.gehalt != null ? (
                   <b className="bc-t">
-                    {de(s.gehalt)} <em>{de(gehaltJeSpieltag(s.gehalt) ?? 0, 2)} je ST</em>
+                    {de(s.gehalt)} <em>{de(gehaltJeSpieltag(s.gehalt) ?? 0, 2)} <JeSpieltag /></em>
                   </b>
                 ) : (
                   <b className="bc-t">—</b>
@@ -784,7 +785,7 @@ export default function TeamModern(props: TeamModernProps) {
           id: "gehalt",
           label: "Gehälter / Saison",
           gross: gehaltText,
-          klein: gehaltSumme != null ? `${de(gehaltJeSpieltag(gehaltSumme) ?? 0, 2)} je ST` : "in 10er-Schritten",
+          klein: gehaltSumme != null ? <>{de(gehaltJeSpieltag(gehaltSumme) ?? 0, 2)} <JeSpieltag /></> : "in 10er-Schritten",
           titel: "Gehälter des Kaders. Klick öffnet die Gehälter aller Teams (günstigstes zuerst).",
           karte: gehaltKarte,
           onKlick: () => { setLigaStart({ key: "gehalt", richtung: "auf" }); props.onTab("liga"); },
@@ -1383,7 +1384,7 @@ function ListenAnsicht({
               {eigenesTeam ? (
                 <td className="bc-t">
                   {s.gehalt != null ? de(s.gehalt) : "—"}
-                  {s.gehalt != null ? <small> {de(gehaltJeSpieltag(s.gehalt) ?? 0, 2)} je ST</small> : null}
+                  {s.gehalt != null ? <small> {de(gehaltJeSpieltag(s.gehalt) ?? 0, 2)} <JeSpieltag /></small> : null}
                 </td>
               ) : null}
               <td className={`bc-t${s.rest <= 1 ? " acht" : ""}`}><VertragsEnde saison={s.vertragBis} /></td>

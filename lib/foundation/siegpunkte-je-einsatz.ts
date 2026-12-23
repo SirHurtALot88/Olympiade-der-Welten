@@ -38,7 +38,7 @@ export function moeglichePunkteJeEinsatz(
   return siegPunkteFuer(gameState, matchdayId, slotsJeEinsatz(gameState, matchdayId, disciplineId));
 }
 
-/** Disziplinen, die in dieser Saison mindestens einen Auftritt mit 5 oder 6 Slots haben (grün markiert). */
+/** Disziplinen, die in dieser Saison mindestens einen Auftritt mit 5 oder 6 Slots haben (golden markiert). */
 export function grosseDisziplinenDerSaison(gameState: Pick<GameState, "seasonState">): Set<string> {
   const aus = new Set<string>();
   for (const eintrag of gameState.seasonState.disciplineSchedule ?? []) {

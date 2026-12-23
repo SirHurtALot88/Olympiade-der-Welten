@@ -701,11 +701,24 @@ export default function DisciplineStageArena({
   );
 
   const defaultDisciplineId = useMemo(() => {
+    // Erst die Disziplin des laufenden Spieltags (sonst zeigt die Ladeseite nach einem Neuladen kurz „Staffel“): D1, nach gebuchter D1 die D2.
+    if (matchdayId) {
+      try {
+        const eintrag = getSeasonDisciplineScheduleEntry(gameState, matchdayId);
+        const stand = getMatchdayScoringProgress(gameState, matchdayId);
+        const d1 = eintrag?.discipline1?.disciplineId;
+        const d2 = eintrag?.discipline2?.disciplineId;
+        const erste = stand?.d1.scored && !stand?.d2.scored && d2 ? d2 : (d1 ?? d2);
+        if (erste && disciplines.some((d) => d.id === erste)) return erste;
+      } catch {
+        // Spielplan unlesbar: Rückfall wie bisher.
+      }
+    }
     if (disciplines.some((d) => d.id === "staffel")) {
       return "staffel";
     }
     return disciplines.find((d) => NATIVE_PRIMITIVE[d.id])?.id ?? disciplines[0]?.id ?? "staffel";
-  }, [disciplines]);
+  }, [disciplines, gameState, matchdayId]);
 
   const [disciplineId, setDisciplineId] = useState<string>(defaultDisciplineId);
   const [mode, setMode] = useState<"real" | "random">("real");

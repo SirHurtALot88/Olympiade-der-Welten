@@ -64,7 +64,8 @@ function warumText(input: {
 }): string {
   if (input.verlaengerung) return "Dein bisheriger Sponsor möchte verlängern: jede weitere Saison zählt als Treue.";
   const platz = input.reihenfolge.indexOf(input.hausfarbe);
-  const F = input.hausfarbe.toUpperCase();
+  // Ausgeschrieben, damit „POW“ auch im Postfach verständlich ist (23.12.).
+  const F = farbName(input.hausfarbe);
   const farbe =
     platz === 0
       ? `${F} ist deine stärkste Farbe (Platz ${Math.round(input.farbRang)} der Liga)`

@@ -719,8 +719,8 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   const saveName =
     input.saveName?.trim() ||
     (input.presetId === "online_4v4"
-      ? `Oly Online 4v4 New Game ${formatGermanDateTime(now)}`
-      : `Oly New Game ${getPreset(input.presetId).label} ${formatGermanDateTime(now)}`);
+      ? `Online-Spiel 4v4 ${formatGermanDateTime(now)}`
+      : `Neues Spiel ${formatGermanDateTime(now)}`);
 
   const baseGameStateBeforeSponsorOffers: GameState = {
     ...resetGameState,

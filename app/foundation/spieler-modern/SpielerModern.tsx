@@ -22,7 +22,7 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitModel, getTeamLogoModel } from "@/app/foundation/foundation-page-client-exports";
 import { BcFormPfeil, BcMoralGesicht, NamenLink } from "@/components/foundation/broadcast";
-import { KuerzelHover, kuerzelTitel } from "@/components/ui/GameTerm";
+import { JeSpieltag, KuerzelHover, kuerzelTitel } from "@/components/ui/GameTerm";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatMwVkDifferenz } from "@/lib/foundation/teams-portrait-sell-value";
 import type { TransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
@@ -614,7 +614,7 @@ export default function SpielerModern(props: SpielerModernProps) {
       return z.forderung != null ? (
         <span className="spm-gh" title="Gehaltsforderung je Saison (freier Spieler)">
           <b className="t">{de(z.forderung)}</b>
-          <small>{de(gehaltJeSpieltag(z.forderung) ?? 0, 2)} je ST</small>
+          <small>{de(gehaltJeSpieltag(z.forderung) ?? 0, 2)} <JeSpieltag /></small>
         </span>
       ) : (
         <span className="spm-zu">–</span>
@@ -626,7 +626,7 @@ export default function SpielerModern(props: SpielerModernProps) {
       return (
         <span className="spm-gh" title="Gehalt: groß je Saison, klein je Spieltag">
           <b className="t">{g.text}</b>
-          <small>{de(gehaltJeSpieltag(z.gehalt) ?? 0, 2)} je ST</small>
+          <small>{de(gehaltJeSpieltag(z.gehalt) ?? 0, 2)} <JeSpieltag /></small>
         </span>
       );
     const unten = g.sort ?? 0;
@@ -634,7 +634,7 @@ export default function SpielerModern(props: SpielerModernProps) {
       <span className="spm-gh" title="Gehalt im Nebel: Stufe von vier C, je Spieltag durch 20">
         <b className="t">{g.text}</b>
         <small>
-          {de(unten / 20, 1)}–{de((unten + 4) / 20, 1)} je ST
+          {de(unten / 20, 1)}–{de((unten + 4) / 20, 1)} <JeSpieltag />
         </small>
       </span>
     );
