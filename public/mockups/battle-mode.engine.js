@@ -50793,7 +50793,7 @@
     if(stark>0){
       zZiel=zMax*(0.93+0.07*stark);
       const spiel=Math.max(0,(F.r-F.l)/2-halbW*zZiel);
-      xZiel=sciBx(plaetze[mi].x,plaetze[mi].y)>0?spiel*stark:-spiel*stark;
+      xZiel=Math.sign(sciBx(plaetze[mi].x,plaetze[mi].y))*spiel*stark;   // das einzelne Brett steht schon in der Mitte: 0
     }
     const sanft=!running||dt<0||dt>1?1:1-Math.exp(-6*dt);
     const c=sciSt.kam||{z:zZiel,x:xZiel};
