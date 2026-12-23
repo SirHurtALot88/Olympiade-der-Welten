@@ -12,6 +12,7 @@ import {
   mittelRundeOffen,
   teamsMitVerkaufInDieserRunde,
 } from "@/lib/ai/ki-mittelrunde";
+import { meldeSaisonstartSchritt } from "@/lib/ai/ki-saisonstart-fortschritt";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
@@ -368,6 +369,7 @@ async function executeAiPreseasonBackgroundWork(input: {
     }
 
     // Season-Market-Modus: Kader existieren bereits → alle Manager-Aktionen in einer Runde, dann Markt.
+    meldeSaisonstartSchritt(1);
     const managerPlan = (teamIds: string[], ligaPlan?: AiLeagueManagementPreview) =>
       applyAiManagerPlan({
         save: persistence.getSaveById(saveId) ?? latestBeforeManager,
@@ -461,6 +463,7 @@ async function executeAiPreseasonBackgroundWork(input: {
     let fensterVerkaeufe = 0;
     const fensterNotizen: string[] = [];
     if (gemeinsamesFenster && !fertig.has("verkauf")) {
+      meldeSaisonstartSchritt(2);
       // Nachgeholt nach Abbruch: wer in dieser Runde schon verkauft hat, verkauft nicht noch einmal.
       const stand = nachgeholt ? persistence.getSaveById(saveId) : null;
       const schonVerkauft = stand ? teamsMitVerkaufInDieserRunde(stand.gameState) : new Set<string>();
@@ -549,6 +552,7 @@ async function executeAiPreseasonBackgroundWork(input: {
      * Ligarunden, Opt-Luecken-Runde). Kein Marktplan mit Kurzliste mehr, kein Notkauf, kein Auffuellen mit Billigst-Spielern.
      * `docs/design/fenster-auf-opt-18-11.md`. Schalter `OLY_FENSTER_AUF_OPT=0`: der Marktplan-Weg darunter (Stand #1634).
      */
+    meldeSaisonstartSchritt(3);
     let marktKaeufe = 0;
     let marktVerkaeufe = 0;
     let marktWarnungen: string[] = [];
@@ -694,6 +698,7 @@ async function executeAiPreseasonBackgroundWork(input: {
       merkeFortschritt(saveId, { schritt: "abschluss", erledigt: kaufTeamIds.length, gesamt: kaufTeamIds.length });
       await kiLuftHolen();
     }
+    meldeSaisonstartSchritt(4);
     return gesammeltSpeichern(saveId, () => {
       // Owner request: after a season with too many injuries, an AI team should buy one or two
       // cheap depth players. Runs AFTER the regular market pipeline above (so it only tops up
@@ -1083,6 +1088,31 @@ export class KiPreseasonLaufFehler extends Error {
   }
 }
 
+/** Darf das Kauffenster der Folgesaison jetzt starten? Dieselbe Frage fuer den Lauf im Prozess und im Nebenlauf. */
+export function pruefeKiSaisonstartKaufLauf(
+  saveId: string,
+  persistence: PersistenceService = createPersistenceService(),
+): { ok: true; seasonId: string } | { ok: false; grund: string } {
+  const save = persistence.getSaveById(saveId);
+  if (!save) return { ok: false, grund: "save_nicht_gefunden" };
+  const gameState = save.gameState;
+  const seasonId = gameState.season.id;
+  if (/season[-_\s]*1\b/i.test(`${gameState.season.id} ${gameState.season.name ?? ""}`)) {
+    return { ok: false, grund: "saison_1_hat_setup_draft" };
+  }
+  if (!getTransferWindowStatus(gameState).isSeasonStartSetup) {
+    return { ok: false, grund: "kein_saisonstart_fenster" };
+  }
+  const vorhanden = gameState.seasonState.aiPreseasonAutomationRuns?.[seasonId] ?? null;
+  if (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden))) {
+    return { ok: false, grund: `lauf_${vorhanden.status}` };
+  }
+  if (inFlightRunKeys.has(buildRunKey(saveId, seasonId))) {
+    return { ok: false, grund: "lauf_im_prozess" };
+  }
+  return { ok: true, seasonId };
+}
+
 /**
  * DER SERVERSEITIGE AUSLOESER FUER DAS KAUFFENSTER DER FOLGESAISON.
  *
@@ -1099,23 +1129,9 @@ export function starteKiSaisonstartKaufLaufImHintergrund(input: {
   persistence?: PersistenceService;
 }): { gestartet: boolean; grund: string; promise: Promise<KiPreseasonLaufAntwort | null> | null } {
   const persistence = input.persistence ?? createPersistenceService();
-  const save = persistence.getSaveById(input.saveId);
-  if (!save) return { gestartet: false, grund: "save_nicht_gefunden", promise: null };
-  const gameState = save.gameState;
-  const seasonId = gameState.season.id;
-  if (/season[-_\s]*1\b/i.test(`${gameState.season.id} ${gameState.season.name ?? ""}`)) {
-    return { gestartet: false, grund: "saison_1_hat_setup_draft", promise: null };
-  }
-  if (!getTransferWindowStatus(gameState).isSeasonStartSetup) {
-    return { gestartet: false, grund: "kein_saisonstart_fenster", promise: null };
-  }
-  const vorhanden = gameState.seasonState.aiPreseasonAutomationRuns?.[seasonId] ?? null;
-  if (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden))) {
-    return { gestartet: false, grund: `lauf_${vorhanden.status}`, promise: null };
-  }
-  if (inFlightRunKeys.has(buildRunKey(input.saveId, seasonId))) {
-    return { gestartet: false, grund: "lauf_im_prozess", promise: null };
-  }
+  const pruefung = pruefeKiSaisonstartKaufLauf(input.saveId, persistence);
+  if (!pruefung.ok) return { gestartet: false, grund: pruefung.grund, promise: null };
+  const { seasonId } = pruefung;
   const promise = fuehreKiPreseasonLaufAus({ saveId: input.saveId, seasonId, scope: input.scope, persistence })
     .then((ergebnis) => {
       console.info(

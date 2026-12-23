@@ -18,6 +18,11 @@ export function entsperreSpielstand(saveId: string): void {
   sperren.delete(saveId);
 }
 
+/** Meldung der laufenden Sperre, sonst `null`. */
+export function schreibsperreGrund(saveId: string): string | null {
+  return sperren.get(saveId) ?? null;
+}
+
 /** Wirft, solange der Spielstand gesperrt ist. Die Routen antworten darauf wie auf einen Schreibkonflikt (409 mit Meldung). */
 export function pruefeSchreibsperre(saveId: string): void {
   const grund = sperren.get(saveId);

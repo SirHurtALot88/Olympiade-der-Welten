@@ -9,6 +9,7 @@ import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
 
 /**
  * KI-Preseason-Lauf (Setup-Draft in Saison 1, Kauffenster der Folgesaison).
@@ -62,10 +63,30 @@ export async function POST(request: Request) {
   const scopeOwnerId = await resolveAuthoritativeWriteOwnerId();
 
   try {
+    const scope = { room: writeAuth.room, participant: writeAuth.participant, activeOwnerId: scopeOwnerId };
+    // Kauffenster der Folgesaison im Nebenprozess (Server bleibt frei): die Antwort kommt sofort, den Fortschritt zeigt die Oberflaeche.
+    const nebenlauf = starteSaisonstartKaufNebenlauf({
+      saveId,
+      scope,
+      persistence,
+      onFertig: () =>
+        notifyRoomGameplayWrite(writeAuth, {
+          saveId,
+          teamId: null,
+          action: "ai_preseason_background",
+          eventType: "save_updated",
+          affectedViews: ["home", "team", "market", "lineup", "facilities", "training"],
+          dryRun: false,
+          success: true,
+        }),
+    });
+    if (nebenlauf) {
+      return NextResponse.json({ ok: true, skipped: true, reason: "ai_preseason_im_nebenlauf", run: null, saveVersion: null });
+    }
     const ergebnis = await fuehreKiPreseasonLaufAus({
       saveId,
       seasonId,
-      scope: { room: writeAuth.room, participant: writeAuth.participant, activeOwnerId: scopeOwnerId },
+      scope,
       persistence,
     });
     if (ergebnis.succeeded) {

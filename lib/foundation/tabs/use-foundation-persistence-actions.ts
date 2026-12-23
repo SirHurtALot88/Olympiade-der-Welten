@@ -1005,6 +1005,15 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
           }),
         );
         if (response.status === 409) {
+          const konflikt = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
+          // Gesperrt, weil ein Hintergrundlauf auf dem Stand rechnet: nichts neu laden, die Aenderung bleibt offen.
+          if (konflikt?.error === "save_locked") {
+            const meldung = konflikt.message ?? "Der Spielstand wird gerade im Hintergrund bearbeitet.";
+            setPersistenceError(meldung);
+            // Von selbst wieder weg: nach dem Hintergrundlauf laedt die Seite neu, ohne die Meldung zu raeumen.
+            window.setTimeout(() => setPersistenceError((aktuell) => (aktuell === meldung ? null : aktuell)), 8000);
+            return null;
+          }
           setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
           const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
           if (reloaded) {
