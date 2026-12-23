@@ -34,7 +34,36 @@ export function mittelRundeOffen(gameState: GameState): boolean {
 }
 
 export function mitMittelRunde(gameState: GameState, marke: KiMittelRunde): GameState {
-  return { ...gameState, seasonState: { ...gameState.seasonState, kiMittelRunde: marke } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, kiMittelRunde: { ...marke, stand: (marke.stand ?? 0) + 1 } } };
+}
+
+/** Hat die Runde seit dem Laden dieses Browser-Stands etwas gebucht? Nur der Server schreibt die Marke. */
+export function istHinterKiRunde(vomBrowser: { seasonState?: GameState["seasonState"] }, vomServer: GameState): boolean {
+  const marke = mittelRunde(vomServer);
+  if (!marke) return false;
+  const gesehen = vomBrowser.seasonState?.kiMittelRunde;
+  return gesehen?.seasonId !== marke.seasonId || (gesehen.stand ?? 0) !== (marke.stand ?? 0);
+}
+
+/** Zwischenstand einer gebuchten Stufe: nur den Zaehler weiterdrehen. */
+export function mitNaechstemStand(gameState: GameState): GameState {
+  const marke = mittelRunde(gameState);
+  return marke ? mitMittelRunde(gameState, marke) : gameState;
+}
+
+/** „23 von 38 Klubs“: nur Anzeige, deshalb im Prozess statt im Spielstand (kein Schreibvorgang je Klub, nach einem Neustart ohnehin neu). */
+export type KiMittelRundenFortschritt = { schritt: "planen" | "verkaufen" | "kaufen" | "nachkaufen" | "abschluss"; erledigt: number; gesamt: number };
+
+const prozess = globalThis as typeof globalThis & { __olyKiFortschritt?: Map<string, KiMittelRundenFortschritt> };
+
+export function merkeFortschritt(saveId: string, fortschritt: KiMittelRundenFortschritt | null) {
+  const karte = (prozess.__olyKiFortschritt ??= new Map());
+  if (fortschritt) karte.set(saveId, fortschritt);
+  else karte.delete(saveId);
+}
+
+export function leseFortschritt(saveId: string): KiMittelRundenFortschritt | null {
+  return prozess.__olyKiFortschritt?.get(saveId) ?? null;
 }
 
 /** Beim Spieltagsabschluss: oeffnet sich das Fenster zur Saisonmitte, steht die Runde ab jetzt als „offen“ im Spielstand. */

@@ -329,6 +329,10 @@ export type KiMittelRunde = {
   verkaeufe: number;
   /** Nach zu vielen gescheiterten Anlaeufen nicht mehr versucht. */
   aufgegeben?: boolean;
+  /** Zaehlt jede gebuchte Stufe der Runde: ein Browser-Stand mit anderem Wert kennt die Kaeufe noch nicht (PUT in `singleplayer-state`). */
+  stand?: number;
+  /** Teams, deren Manager-Aktionen (Gebaeude, Training) schon gebucht sind; sie laufen beim Nachholen nicht noch einmal. */
+  managerTeams?: string[];
 };
 
 export type PlayerMoraleVisibleMood = "angry" | "unhappy" | "neutral" | "happy" | "excellent";

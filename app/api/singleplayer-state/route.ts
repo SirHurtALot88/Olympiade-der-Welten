@@ -51,7 +51,8 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { foundationBrowserGameStateJson } from "@/lib/persistence/foundation-browser-state-cache";
-import { uebernehmeFremdeTeamsVomServer } from "@/lib/foundation/fremde-teams-schutz";
+import { mischeEigeneEingabenAufServerstand, uebernehmeFremdeTeamsVomServer } from "@/lib/foundation/fremde-teams-schutz";
+import { istHinterKiRunde } from "@/lib/ai/ki-mittelrunde";
 
 /**
  * Room-write context a caller may attach to a team-scoped gameplay action so it can be
@@ -414,8 +415,11 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: `Save ${body.saveId} not found.` }, { status: 404 });
   }
 
+  // KI-Einkaufsrunde zur Saisonmitte: hat sie seit dem Laden gebucht, kennt der Browser die Kaeufe noch nicht. Dann kein Konflikt, sondern der
+  // Server-Stand als Grundlage plus die eigenen Eingaben (unten) – nichts geht verloren, weder die Eingabe noch ein Kauf der KI.
+  const hinterKiRunde = istHinterKiRunde(body.gameState, existing.gameState);
   const currentSaveVersion = existing.gameState.saveVersion ?? 0;
-  if (body.expectedSaveVersion !== undefined && body.expectedSaveVersion !== currentSaveVersion) {
+  if (!hinterKiRunde && body.expectedSaveVersion !== undefined && body.expectedSaveVersion !== currentSaveVersion) {
     return NextResponse.json(
       {
         error: "save_version_conflict",
@@ -425,7 +429,7 @@ export async function PUT(request: Request) {
       { status: 409 },
     );
   }
-  if (body.expectedUpdatedAt !== undefined && body.expectedUpdatedAt !== existing.updatedAt) {
+  if (!hinterKiRunde && body.expectedUpdatedAt !== undefined && body.expectedUpdatedAt !== existing.updatedAt) {
     return NextResponse.json(
       {
         error: "save_version_conflict",
@@ -483,7 +487,9 @@ export async function PUT(request: Request) {
     erstellerId,
   );
   // Die Marke der KI-Einkaufsrunde zur Saisonmitte schreibt nur der Server: ein veralteter Stand im Browser darf sie nicht wieder auf „offen“ setzen.
-  const normalisiert = withNormalizedLocalTeamSettings(rehydratedGameState);
+  const normalisiert = withNormalizedLocalTeamSettings(
+    hinterKiRunde ? mischeEigeneEingabenAufServerstand(rehydratedGameState, existing.gameState, sitzungsBesitzer, erstellerId) : rehydratedGameState,
+  );
   const nextGameState = {
     ...normalisiert,
     seasonState: { ...normalisiert.seasonState, kiMittelRunde: existing.gameState.seasonState.kiMittelRunde },

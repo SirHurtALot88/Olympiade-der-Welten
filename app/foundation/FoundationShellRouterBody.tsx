@@ -24,6 +24,7 @@ import { karriereendenZeigen } from "@/lib/alter/karriere-ende";
 import { FoundationShellRouterCockpit, FoundationShellRouterHistoryV2, FoundationShellRouterMarketSell, FoundationShellRouterMarketV2, FoundationShellRouterPrize, FoundationShellRouterSeasonPreview, FoundationShellRouterTeams, FoundationShellRouterTraining } from "@/app/foundation/FoundationShellRouter";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
+import { KiMittelrundeHinweis } from "@/components/foundation/KiMittelrundeHinweis";
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLigaDraftTor } from "@/app/foundation/draft-modern/draft-tor";
@@ -1880,6 +1881,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               <span className="muted">{FOUNDATION_BUSY_NOTICES[cockpitBusyKey ?? ""]!.detail}</span>
             </div>
           </div>
+        ) : null}
+        {readMeta.source === "sqlite" ? (
+          <KiMittelrundeHinweis
+            saveId={activeSaveId}
+            gameState={gameState}
+            onFertig={() => void foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+          />
         ) : null}
         {foundationActionFeedback ? (
           <div

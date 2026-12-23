@@ -17,6 +17,7 @@ const ablage = vi.hoisted(() => ({
   abgebrochen: false,
   nurImSpeicher: false,
   sitzungen: [] as string[],
+  managerTeams: [] as string[],
 }));
 
 function persistenz() {
@@ -102,7 +103,15 @@ vi.mock("@/lib/ai/ai-transfer-window-session-service", () => ({
   },
 }));
 vi.mock("@/lib/ai/ai-market-plan-apply-service", () => ({ applyAiMarketPlanLocally: vi.fn() }));
-vi.mock("@/lib/ai/ai-manager-apply-service", () => ({ applyAiManagerPlan: () => ({ actions: [], warnings: [], blockers: [] }) }));
+vi.mock("@/lib/ai/ai-manager-apply-service", () => ({
+  applyAiManagerPlan: (input: { teamIds: string[] }) => {
+    ablage.managerTeams.push(...input.teamIds);
+    return { actions: [], warnings: [], blockers: [] };
+  },
+}));
+vi.mock("@/lib/ai/ai-team-management-preview-service", () => ({
+  buildAiLeagueManagementPreviewMitLuft: async (gameState: GameState) => ({ teams: gameState.teams.map((team) => ({ teamId: team.teamId })), generatedAt: "" }),
+}));
 vi.mock("@/lib/ai/ai-injury-depth-topup-service", () => ({ applyAiInjuryDepthTopup: () => ({ playersBoughtTotal: 0, warnings: [] }) }));
 vi.mock("@/lib/ai/ai-mindestkader-service", () => ({ applyAiMindestkader: () => ({ playersBoughtTotal: 0, warnings: [] }) }));
 vi.mock("@/lib/ai/ki-kassensturz", () => ({
@@ -159,6 +168,7 @@ async function zuerstAbbrechen(nachBuchung: number) {
 beforeEach(async () => {
   ablage.buchungen = 0;
   ablage.sitzungen = [];
+  ablage.managerTeams = [];
   const { runde } = await neuerProzess();
   ablage.stand = { saveId: "s", name: "s", status: "active", updatedAt: "", gameState: runde.merkeMittelRundeOffen(ausgangsstand()) };
 });
@@ -175,6 +185,8 @@ describe("KI-Mittelrunde nach einem Neustart", () => {
     expect(gs().seasonState.kiMittelRunde).toMatchObject({ status: "fertig", kaeufe: 4, verkaeufe: 2 });
     // 2 Verkaeufe, dann je Klub von 1 auf 3 Spieler.
     expect(ergebnis().transfers).toHaveLength(6);
+    // Manager-Aktionen nur fuer die KI-Klubs, jeder genau einmal; der Klub des Menschen bleibt unangetastet.
+    expect(ablage.managerTeams).toEqual(["A", "B"]);
     expect(gs().seasonState.aiPreseasonAutomationRuns?.["season-1@mitte"]).toMatchObject({ status: "completed", transferBuysApplied: 4, transferSellsApplied: 2 });
   });
 

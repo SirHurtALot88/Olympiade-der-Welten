@@ -1,9 +1,13 @@
+import { buildAiLeagueManagementPreviewMitLuft, type AiLeagueManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
+import { KI_HAEPPCHEN_MS, kiLuftHolen } from "@/lib/ai/ki-atempause";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import {
   MAX_VERSUCHE,
+  merkeFortschritt,
   mitFertigerPhase,
   mitFertigerRunde,
   mitMittelRunde,
+  mitNaechstemStand,
   mittelRunde,
   mittelRundeOffen,
   teamsMitVerkaufInDieserRunde,
@@ -232,12 +236,23 @@ async function executeAiPreseasonBackgroundWork(input: {
   const rundenStand = marke ? mittelRunde(marke.gameState) : null;
   const fertig = new Set<KiMittelRundenPhase>(rundenStand?.fertigePhasen ?? []);
   const nachgeholt = (rundenStand?.versuche ?? 0) > 1;
+  // Atempause nach jedem Klub (nur Saisonmitte): der Server antwortet weiter, der Stand eines Menschen wird nie ueberschrieben (`ki-atempause.ts`).
+  const atempause = (schritt: "verkaufen" | "kaufen" | "nachkaufen") =>
+    fenster !== "mitte"
+      ? undefined
+      : {
+          vorDemSpeichern: mitNaechstemStand,
+          nachKlub: (stelle: { erledigt: number; gesamt: number; leagueRound: number }) => {
+            if (stelle.leagueRound === 1) merkeFortschritt(saveId, { schritt, erledigt: stelle.erledigt, gesamt: stelle.gesamt });
+          },
+        };
   const merkePhase = (phase: KiMittelRundenPhase, zahlen?: { kaeufe?: number; verkaeufe?: number }) => {
     if (fenster !== "mitte") return;
     aendereMittelRunde(persistence, saveId, (gameState) => mitFertigerPhase(gameState, phase, zahlen));
   };
 
   try {
+    if (fenster === "mitte") merkeFortschritt(saveId, { schritt: "planen", erledigt: 0, gesamt: kaufTeamIds.length });
     const latestBeforeManager = persistence.getSaveById(saveId) ?? protectedSave;
 
     if (setupDraftMode) {
@@ -353,20 +368,52 @@ async function executeAiPreseasonBackgroundWork(input: {
     }
 
     // Season-Market-Modus: Kader existieren bereits → alle Manager-Aktionen in einer Runde, dann Markt.
+    const managerPlan = (teamIds: string[], ligaPlan?: AiLeagueManagementPreview) =>
+      applyAiManagerPlan({
+        save: persistence.getSaveById(saveId) ?? latestBeforeManager,
+        dryRun: false,
+        teamIds,
+        actionTypes: ALL_PRESEASON_MANAGER_ACTIONS,
+        persistence,
+        ligaPlan,
+      });
+    const managerResult = { actions: [] as AiManagerAction[], warnings: [] as string[], blockers: [] as string[] };
+    const uebernimm = (ergebnis: ReturnType<typeof managerPlan>) => {
+      managerResult.actions.push(...ergebnis.actions);
+      managerResult.warnings.push(...ergebnis.warnings);
+      managerResult.blockers.push(...ergebnis.blockers);
+    };
     // Aktionen und Marke in EINEM Schreibvorgang: nach einem Abbruch wird nichts doppelt gebaut oder gebucht.
-    const managerResult = fertig.has("manager")
-      ? { actions: [] as AiManagerAction[], warnings: [] as string[], blockers: [] as string[] }
-      : gesammeltSpeichern(saveId, () => {
-          const ergebnis = applyAiManagerPlan({
-            save: persistence.getSaveById(saveId) ?? latestBeforeManager,
-            dryRun: false,
-            teamIds: aiTeamIds,
-            actionTypes: ALL_PRESEASON_MANAGER_ACTIONS,
-            persistence,
+    if (!fertig.has("manager") && fenster !== "mitte") {
+      uebernimm(gesammeltSpeichern(saveId, () => managerPlan(aiTeamIds)));
+      merkePhase("manager");
+    } else if (!fertig.has("manager")) {
+      // Saisonmitte, in Haeppchen: erst die Ligaplanung Team fuer Team (nur lesend), dann einige Teams buchen, Luft holen, weiter.
+      let letzteAtempause = Date.now();
+      const ligaPlan = await buildAiLeagueManagementPreviewMitLuft(latestBeforeManager.gameState, async () => {
+        if (Date.now() - letzteAtempause < KI_HAEPPCHEN_MS) return;
+        await kiLuftHolen();
+        letzteAtempause = Date.now();
+      });
+      const erledigt = new Set(rundenStand?.managerTeams ?? []);
+      const offen = aiTeamIds.filter((teamId) => !erledigt.has(teamId));
+      for (let i = 0; i < offen.length; ) {
+        await kiLuftHolen();
+        gesammeltSpeichern(saveId, () => {
+          const beginn = Date.now();
+          do {
+            const teamId = offen[i++]!;
+            uebernimm(managerPlan([teamId], { ...ligaPlan, teams: ligaPlan.teams.filter((team) => team.teamId === teamId) }));
+            erledigt.add(teamId);
+          } while (i < offen.length && Date.now() - beginn < KI_HAEPPCHEN_MS);
+          aendereMittelRunde(persistence, saveId, (gameState) => {
+            const marke = mittelRunde(gameState);
+            return marke ? mitMittelRunde(gameState, { ...marke, managerTeams: [...erledigt] }) : gameState;
           });
-          merkePhase("manager");
-          return ergebnis;
         });
+      }
+      merkePhase("manager");
+    }
 
     /**
      * KREDITE — der Schritt, den es nie gab.
@@ -429,6 +476,7 @@ async function executeAiPreseasonBackgroundWork(input: {
           transferPhase: LOCAL_TRANSFER_WINDOW_PHASE,
           teamScope: "all",
           targetTeamIds: verkaufsTeamIds,
+          atempause: atempause("verkaufen"),
           allowBuys: false,
           skipIfExistingMarketTransfers: false,
           progressLog: false,
@@ -443,8 +491,13 @@ async function executeAiPreseasonBackgroundWork(input: {
     }
 
     const kreditNotizen: string[] = [];
-    const kreditPass = () => {
+    const kreditPass = async () => {
+      let letzteAtempause = Date.now();
       for (const teamId of aiTeamIds) {
+        if (fenster === "mitte" && Date.now() - letzteAtempause >= KI_HAEPPCHEN_MS) {
+          await kiLuftHolen();
+          letzteAtempause = Date.now();
+        }
         const aktuell = persistence.getSaveById(saveId);
         if (!aktuell) break;
         const entscheidung = resolveAiLoanDecision(aktuell.gameState, teamId);
@@ -504,6 +557,7 @@ async function executeAiPreseasonBackgroundWork(input: {
     let completedTeams = 0;
     let nachrundeKaeufe = 0;
     if (gemeinsamesFenster && istFensterAufOpt()) {
+      let kaufSchritt: "kaufen" | "nachkaufen" = "kaufen";
       const fensterKauf = () =>
         runTransferWindowSession({
           saveId,
@@ -515,6 +569,7 @@ async function executeAiPreseasonBackgroundWork(input: {
           transferPhase: LOCAL_TRANSFER_WINDOW_PHASE,
           teamScope: "all",
           targetTeamIds: kaufTeamIds,
+          atempause: atempause(kaufSchritt),
           allowBuys: true,
           skipIfExistingMarketTransfers: false,
           progressLog: false,
@@ -530,6 +585,7 @@ async function executeAiPreseasonBackgroundWork(input: {
       // NACHRUNDE: dieselbe Sitzung noch einmal fuer Teams, die noch unter ihrem Opt stehen (andere Teams haben inzwischen gekauft,
       // der zweite Kredit-Durchgang ist gelaufen). Teams am Ziel fasst die Sitzung nicht an.
       if (!fertig.has("nachrunde")) {
+        kaufSchritt = "nachkaufen";
         const nachrunde = await fensterKauf();
         nachrundeKaeufe = nachrunde.appliedBuys;
         marktWarnungen.push(...nachrunde.warnings.filter((w) => !w.startsWith("organic_squad_builder_")));
@@ -542,7 +598,7 @@ async function executeAiPreseasonBackgroundWork(input: {
         ? kaufTeamIds.filter((teamId) => nachKauf.gameState.rosters.some((r) => r.teamId === teamId)).length
         : 0;
     } else if (!fertig.has("kauf")) {
-      kreditPass();
+      await kreditPass();
 
       const market = await applyAiMarketPlanLocally({
         source: "sqlite",
@@ -567,7 +623,7 @@ async function executeAiPreseasonBackgroundWork(input: {
       ).length;
       // Zweiter Kredit-Durchgang: jetzt ist die Kasse leer und die Luecke sichtbar (Begruendung und
       // Messung oben beim ersten Pass). Er laeuft vor dem Fuell-Lauf, damit das Geld noch wirkt.
-      kreditPass();
+      await kreditPass();
 
       /**
        * NACHRUNDE FUER OFFENE PLAETZE (gemeinsames Fenster): derselbe Planer noch einmal, nachdem andere Teams
@@ -634,6 +690,10 @@ async function executeAiPreseasonBackgroundWork(input: {
      * automatischen Preseason-Kette ist er raus.
      */
     // ABSCHLUSS IN EINEM SCHREIBVORGANG: Topups, Kredite, Kassensturz, Lauf-Datensatz und die Marke „fertig“ stehen gemeinsam oder gar nicht.
+    if (fenster === "mitte") {
+      merkeFortschritt(saveId, { schritt: "abschluss", erledigt: kaufTeamIds.length, gesamt: kaufTeamIds.length });
+      await kiLuftHolen();
+    }
     return gesammeltSpeichern(saveId, () => {
       // Owner request: after a season with too many injuries, an AI team should buy one or two
       // cheap depth players. Runs AFTER the regular market pipeline above (so it only tops up
@@ -781,6 +841,7 @@ async function executeAiPreseasonBackgroundWork(input: {
     console.error("AI preseason background failed.", error);
     return failedRecord;
   } finally {
+    merkeFortschritt(saveId, null);
     inFlightRunKeys.delete(buildRunKey(saveId, seasonId, fenster));
   }
 }

@@ -166,7 +166,7 @@ describe("Fenster-Ablauf (Quellpruefung)", () => {
 
   it("Kauf- und Nachrunde laufen ueber die Kauffenster-Sitzung (organischer Planer), der Marktplan nur im alten Stand", () => {
     const dienst = quelle("lib/ai/ai-preseason-background-service.ts");
-    const neu = dienst.slice(dienst.indexOf("if (gemeinsamesFenster && istFensterAufOpt()) {"), dienst.indexOf("} else if (!fertig.has(\"kauf\")) {\n      kreditPass();"));
+    const neu = dienst.slice(dienst.indexOf("if (gemeinsamesFenster && istFensterAufOpt()) {"), dienst.indexOf("} else if (!fertig.has(\"kauf\")) {\n      await kreditPass();"));
     expect(neu).toContain('phase: "preseason"');
     expect(neu).toContain("runTransferWindowSession({");
     expect(neu).toContain("const nachrunde = await fensterKauf();");
