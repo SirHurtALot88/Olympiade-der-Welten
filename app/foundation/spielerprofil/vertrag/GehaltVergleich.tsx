@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import type { GehaltsFeld, LeistungFuersGeld, VertragsZeit } from "@/lib/foundation/spielerprofil-vertrag-modell";
+import { offeneAbrechnung, type GehaltsFeld, type LeistungFuersGeld, type VertragsZeit } from "@/lib/foundation/spielerprofil-vertrag-modell";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { pronomen } from "@/lib/text/pronomen";
@@ -174,7 +174,7 @@ export function LeistungsTabelle({ name, l, saison }: { name: string; l: Leistun
         zeilen={[
           {
             z: ["Player Points je 1 C Gehalt", <b key="b">{l.ppJeC == null ? "–" : fest(l.ppJeC)}</b>, l.ppJeCSchnitt == null ? "–" : fest(l.ppJeCSchnitt), rang(l.ppJeCRang)],
-            tip: { titel: "Player Points je 1 C Gehalt", zeilen: [["Player Points bisher", fest(l.ich.pp)], ["Gehalt für die gespielten Spieltage", c(l.ich.gezahlt)], ["Je 1 C", l.ppJeC == null ? "–" : fest(l.ppJeC)]], hinweis: l.ppJeC == null ? "Vor dem ersten gebuchten Spieltag gibt es noch keine Zahl." : undefined },
+            tip: { titel: "Player Points je 1 C Gehalt", zeilen: [["Player Points bisher", fest(l.ich.pp)], ["Bisher gezahltes Gehalt", c(l.ich.gezahlt)], ["Je 1 C", l.ppJeC == null ? "–" : fest(l.ppJeC)]], hinweis: l.ppJeC == null ? "Vor dem ersten gebuchten Spieltag gibt es noch keine Zahl." : l.abrechnung ?? undefined },
           },
           {
             z: ["Anteil an den Player Points", <b key="b">{pct(l.anteilPp)}</b>, pct(schnitt), rang(l.rangAnteilPp)],
@@ -203,8 +203,10 @@ export function GehaltStaffel({ data, zeit, grenze, forderung }: { data: PlayerD
   const gezahlt = jeSpieltag * zeit.bezahlt;
   const staffel = data.yearlySalarySchedule ?? [];
   const rest = gehalt - gezahlt + zeit.spaeter.reduce((a, s) => a + s.gehalt, 0);
-  const zeilen: Array<{ z: ReactNode[]; summe?: boolean }> = [
+  const abrechnung = offeneAbrechnung(zeit);
+  const zeilen: Array<{ z: ReactNode[]; summe?: boolean; tip?: TippDaten }> = [
     {
+      tip: { titel: "Diese Saison", zeilen: [["Gezahlt", c(gezahlt)], ["Offen", c(Math.max(0, gehalt - gezahlt))]], hinweis: abrechnung?.satz },
       z: [
         saisonAnzeige(staffel[0]?.label) || "Diese Saison",
         <span key="m">

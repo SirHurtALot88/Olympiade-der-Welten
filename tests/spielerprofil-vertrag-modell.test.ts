@@ -68,6 +68,18 @@ describe("Reiter Vertrag: Rechnung", () => {
     expect(plan.bahnen.map((b) => b.name)).toEqual(expect.arrayContaining(["Vertrag und Gehalt", "Verlängern", "Verkaufen gegen Ablöse", "Verkauf bringt", "Auflösen kostet"]));
   });
 
+  it("gespielt, aber noch nicht abgerechnet: eigenes Stueck im Fahrplan, gezahlt nur das Gebuchte", () => {
+    const vertrag = baueFahrplan(eingabe(true)).bahnen[0]!.segmente;
+    expect(vertrag.slice(0, 3).map((s) => [s.von, s.bis, s.art])).toEqual([["1", "3", "gezahlt"], ["4", "4", "offen"], ["5", "20", "offen"]]);
+    expect(vertrag[1]!.tip?.hinweis).toBe("Spieltag 4 ist gespielt, aber noch nicht abgerechnet.");
+    expect(vertrag[2]!.text).toContain("4,8 C offen");
+  });
+
+  it("Zeile zum fremden Vertrag folgt dem Geschlecht", () => {
+    const name = (g: string | null) => baueFahrplan({ ...eingabe(false), pronomen: pronomen(g) }).bahnen[0]!.name;
+    expect([name("m"), name("f"), name(null)]).toEqual(["Sein Vertrag", "Ihr Vertrag", "Vertrag"]);
+  });
+
   it("fremder Spieler: kein Gehalt, keine Abfindung, keine Forderung im Fahrplan (Scouting-Nebel)", () => {
     const plan = baueFahrplan(eingabe(false));
     const namen = plan.bahnen.map((b) => b.name);

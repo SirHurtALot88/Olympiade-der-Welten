@@ -31,6 +31,11 @@
 .spr .vtg-pan .spr-pk { height: 2.4em; }
 .spr .vtg-pan .spr-pb { padding: 0.5em 0.75em 0.55em; gap: 0.25em; }
 .spr .vtg-pan .spr-pb > * { flex: none; }
+/* Die Tafeln fuellen ihre Hoehe (1710 x 1112, fremde Spieler, flacher Kopf): Diagramme und Tabellen wachsen mit, gedeckelt. */
+.spr .vtg-pan .spr-pb > .vtg-gv { flex: 3 1 0; grid-template-rows: repeat(3, minmax(2.1em, 1fr)) auto; max-height: 17em; }
+.spr .vtg-pan .spr-pb > .vtg-mwv { flex: 4 1 0; height: auto; max-height: 18em; min-height: 6em; }
+/* Basis 0 und `min-height: auto`: nie kleiner als die Zeilen selbst, nur der freie Rest wird verteilt. */
+.spr .vtg-pan .spr-pb > .vtg-dt { flex: 2 1 0; grid-auto-rows: minmax(1.6em, 1fr); max-height: 17em; }
 .spr .vtg-tun .spr-pb > .vtg-aks { flex: 1; }
 .vtg-los { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.6em; min-height: 0; }
 
@@ -70,7 +75,7 @@
 
 /* ---------- Was tun ---------- */
 .vtg-aks { display: flex; flex-direction: column; gap: 0.45em; min-height: 0; }
-.vtg-ak { flex: 1 1 0; border: 1px solid var(--bc-linie); border-radius: 0.45em; padding: 0.4em 0.65em; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 0.15em; column-gap: 0.5em; background: rgba(244, 230, 196, 0.02); min-height: 0; max-height: 11em; cursor: help; overflow: hidden; }
+.vtg-ak { flex: 1 1 0; border: 1px solid var(--bc-linie); border-radius: 0.45em; padding: 0.4em 0.65em; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 0.15em; column-gap: 0.5em; background: rgba(244, 230, 196, 0.02); min-height: 0; max-height: 17em; cursor: help; overflow: hidden; }
 .spr .vtg-ak__kn { justify-self: start; align-self: center; font-weight: 700; letter-spacing: 0.1em; font-size: 0.86em; padding: 0.28em 1em; border: 1px solid var(--bc-linie-2); border-radius: 0.25em; color: var(--bc-tinte); white-space: nowrap; text-transform: uppercase; }
 .spr .vtg-ak__kn:hover:not([aria-disabled]) { border-color: var(--bc-gold); color: var(--bc-gold); }
 .vtg-ak.is-haupt { border-color: rgba(240, 195, 90, 0.5); background: linear-gradient(180deg, rgba(240, 195, 90, 0.09), rgba(244, 230, 196, 0.02) 70%); }
@@ -85,7 +90,7 @@
 .vtg-ak__gross > span { color: var(--bc-leise); font-size: 0.86em; overflow: hidden; text-overflow: ellipsis; }
 .vtg-ak__fk { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5em; border-top: 1px solid rgba(244, 230, 196, 0.08); padding-top: 0.22em; }
 .vtg-ak__fk > div { min-width: 0; }
-.vtg-ak__fk span { display: block; color: var(--bc-stumm); font-size: 0.62em; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vtg-ak__fk > div > span { display: block; color: var(--bc-stumm); font-size: 0.62em; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vtg-ak__fk b { display: block; font-size: 0.9em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vtg-vst { display: flex; align-items: center; gap: 0.3em; padding-top: 0.35em; border-top: 1px solid var(--bc-linie); color: var(--bc-leise); font-size: 0.82em; white-space: nowrap; cursor: help; }
 .vtg-vst b { color: var(--bc-tinte); }
@@ -94,7 +99,7 @@
 .vtg-gv { position: relative; display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 7.4em; row-gap: 0.2em; column-gap: 0.5em; align-items: center; }
 .vtg-gv__gl { font-weight: 600; font-size: 0.9em; white-space: nowrap; line-height: 1.1; }
 .vtg-gv__gl small { display: block; color: var(--bc-stumm); font-size: 0.78em; font-weight: 500; }
-.vtg-gv__bahn { position: relative; height: 2.1em; background: rgba(244, 230, 196, 0.035); border-radius: 0.2em; }
+.vtg-gv__bahn { position: relative; min-height: 1.9em; align-self: stretch; margin: 0.1em 0; background: rgba(244, 230, 196, 0.035); border-radius: 0.2em; }
 .vtg-gv__bahn[tabindex] { cursor: help; }
 .vtg-gv__bahn i { position: absolute; top: 50%; width: 0.55em; height: 0.55em; margin: -0.275em 0 0 -0.275em; border-radius: 50%; background: #5b6680; }
 .vtg-gv__bahn i.t { width: 0.16em; height: 0.95em; margin: -0.475em 0 0 -0.08em; border-radius: 0.05em; }
@@ -140,10 +145,12 @@
 .vtg-mwx span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .vtg-liste { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.spr .vtg-pan .spr-pb > .vtg-liste { flex: 1; overflow: hidden auto; }
+.spr .vtg-pan .spr-pb > .vtg-liste { flex: 1 1 auto; overflow: hidden auto; }
 .vtg-gk2 { margin-top: 0.5em; }
 .vtg-li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.55em; align-items: center; padding: 0.22em 0; border-top: 1px solid rgba(244, 230, 196, 0.07); flex: none; }
 .vtg-li[tabindex] { cursor: help; }
+.spr .vtg-pan .spr-pb > .vtg-liste > .vtg-li, .spr .vtg-pan .spr-pb > .vtg-liste > div > .vtg-li { flex: 1 0 auto; max-height: 4.2em; }
+.spr .vtg-pan .spr-pb > .vtg-liste > .spr-leer { flex: 1; display: grid; place-content: center; text-align: center; }
 .vtg-pt { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--bc-stumm); }
 .vtg-pt.is-gut { background: var(--bc-gut); }
 .vtg-pt.is-warn { background: var(--stufe-orange); }

@@ -77,6 +77,17 @@ export function vertragsZeit(gameState: GameState, entry: RosterEntry): Vertrags
 }
 
 /**
+ * Gespielt, aber noch nicht abgerechnet: das Gehalt wird erst beim Weiterschalten gebucht, deshalb kann ein Spieltag mehr Gehalt offen sein
+ * als noch zu spielen ist. `null`, wenn alles gebucht ist.
+ */
+export function offeneAbrechnung(zeit: Pick<VertragsZeit, "gespielt" | "bezahlt">): { anzahl: number; wort: string; satz: string } | null {
+  const anzahl = zeit.gespielt - zeit.bezahlt;
+  if (anzahl <= 0) return null;
+  const wort = anzahl === 1 ? `Spieltag ${zeit.gespielt}` : `Spieltage ${zeit.bezahlt + 1} bis ${zeit.gespielt}`;
+  return { anzahl, wort, satz: `${wort} ${anzahl === 1 ? "ist" : "sind"} gespielt, aber noch nicht abgerechnet.` };
+}
+
+/**
  * Verkaufswert an Spieltag `t` (1-basiert, vor dessen Wertung) bei heutigem Marktwert: heutiger Richtpreis mal Verhaeltnis der Vertragslage.
  * `restHeute` ist die Restlaufzeit, mit der der Richtpreis gerechnet wurde. Ohne Vertragslage (0) bleibt `null`.
  */
@@ -132,7 +143,7 @@ export type FahrplanEingabe = {
   abloese: AbloeseAnzeige | null;
   /** Was er heute etwa fordern wuerde (nur eigene, nur wenn das Spiel die Zahl kennt). */
   forderung: number | null;
-  pronomen: { er: string; Er: string; ihn: string };
+  pronomen: { key: string; er: string; Er: string; ihn: string };
 };
 
 /** Der Fahrplan: eine Zeile je Moeglichkeit, eine Spalte je Spieltag, dazu Winterfenster, Saisonwechsel und spaetere Saisons. */
@@ -166,20 +177,22 @@ export function baueFahrplan(input: FahrplanEingabe): Fahrplan {
   /* 1. Vertrag und Gehalt */
   {
     const segmente: BahnSegment[] = [];
-    if (eigen && gespielt > 0) segmente.push({ von: "1", bis: String(gespielt), art: "gezahlt", text: `${c(jeSpieltag * bezahlt)} gezahlt` });
+    const offen = offeneAbrechnung(zeit);
+    if (eigen && bezahlt > 0) segmente.push({ von: "1", bis: String(Math.min(bezahlt, gespielt)), art: "gezahlt", text: bezahlt > 2 ? `${c(jeSpieltag * bezahlt)} gezahlt` : de(jeSpieltag * bezahlt) });
+    if (eigen && offen) segmente.push({ von: String(bezahlt + 1), bis: String(gespielt), art: "offen", text: de(jeSpieltag * offen.anzahl), tip: { titel: offen.wort, zeilen: [["Gehalt dafür", c(jeSpieltag * offen.anzahl, 2)]], hinweis: offen.satz } });
     if (ab) {
       segmente.push({
         von: ab,
         bis: letzterTag,
         art: "offen",
-        text: eigen ? `${c(jeSpieltag * (N - bezahlt))} offen · ${c(jeSpieltag, 2)} je Spieltag` : `läuft bei ${klubName} · Gehalt verdeckt`,
-        tip: eigen ? { titel: "Gehalt je Spieltag", zeilen: [["Je Saison", c(gehalt)], ["Je Spieltag", c(jeSpieltag, 2)], ["Noch offen", c(jeSpieltag * (N - bezahlt))]] } : undefined,
+        text: eigen ? `${c(jeSpieltag * (N - gespielt))} offen · ${c(jeSpieltag, 2)} je Spieltag` : `läuft bei ${klubName} · Gehalt verdeckt`,
+        tip: eigen ? { titel: "Gehalt je Spieltag", zeilen: [["Je Saison", c(gehalt)], ["Je Spieltag", c(jeSpieltag, 2)], [`Offen für ${N - gespielt} Spieltage`, c(jeSpieltag * (N - gespielt))], ...(offen ? [[`Offen für ${offen.wort}`, c(jeSpieltag * offen.anzahl, 2)] as [string, string]] : [])], hinweis: offen?.satz } : undefined,
       });
     }
     for (const s of spaeter) segmente.push({ von: `S${s.saisonNr}`, bis: `S${s.saisonNr}`, art: "offen", text: eigen ? c(s.gehalt) : "Vertrag läuft" });
     segmente.push({ von: ende, bis: ende, art: "ende", text: "endet" });
     segmente.push(nach);
-    bahnen.push({ name: eigen ? "Vertrag und Gehalt" : "Ihr Vertrag", segmente });
+    bahnen.push({ name: eigen ? "Vertrag und Gehalt" : pr.key === "m" ? "Sein Vertrag" : pr.key === "f" ? "Ihr Vertrag" : "Vertrag", segmente });
   }
 
   const letzteSaisonSpalte = spaeter.length ? `S${spaeter[spaeter.length - 1]!.saisonNr}` : null;
@@ -420,13 +433,16 @@ export type LeistungFuersGeld = {
   gehaltZuMwSchnitt: number | null;
   rangAnteilPp: number | null;
   rangAnteilGehalt: number | null;
+  /** Satz zur noch ausstehenden Abrechnung (`offeneAbrechnung`), sonst `null`. */
+  abrechnung: string | null;
 };
 
 /** Player Points je 1 C Gehalt und die Anteile am Kader. Nur fuer den eigenen Kader (dort sind alle Gehaelter bekannt). */
 export function leistungFuersGeld(gameState: GameState, teamId: string, playerId: string, marktwertVon: (id: string) => number | null): LeistungFuersGeld | null {
   const spieltage = Math.max(1, gesamtSpieltage(gameState));
   const gespielt = Math.min(spieltage, gespielteSpieltage(gameState));
-  /** Leistung und Gehalt ueber denselben Zeitraum: die gespielten Spieltage (auch wenn die letzte Rate noch nicht gebucht ist). */
+  /** „Gezahlt“ ist ueberall auf der Seite dasselbe: die schon abgerechneten Spieltage (`vertragsZeit().bezahlt`). */
+  const bezahlt = istJeSpieltagSaison(gameState) ? Math.min(spieltage, summeSpieltagBuchungen(gameState, teamId).anzahl) : gespielt;
   const namen = new Map(gameState.players.map((p) => [p.id, p.name] as const));
   /** Player Points aus demselben Buch wie „PP gesamt“ im Profil-Ueberblick. */
   const ppJeSpieler = new Map<string, number>();
@@ -441,7 +457,7 @@ export function leistungFuersGeld(gameState: GameState, teamId: string, playerId
         playerId: r.playerId,
         name: namen.get(r.playerId) ?? r.playerId,
         pp: ppJeSpieler.get(r.playerId) ?? 0,
-        gezahlt: (gehalt * gespielt) / spieltage,
+        gezahlt: (gehalt * bezahlt) / spieltage,
         gehalt,
         marktwert: marktwertVon(r.playerId),
       };
@@ -470,5 +486,6 @@ export function leistungFuersGeld(gameState: GameState, teamId: string, playerId
     gehaltZuMwSchnitt: zuMwAlle.length ? zuMwAlle.reduce((a, x) => a + x, 0) / zuMwAlle.length : null,
     rangAnteilPp: rang((z) => z.pp),
     rangAnteilGehalt: rang((z) => z.gehalt),
+    abrechnung: offeneAbrechnung({ gespielt, bezahlt })?.satz ?? null,
   };
 }

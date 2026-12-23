@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
@@ -21,9 +21,11 @@ import {
   baueFahrplan,
   gehaltsFeld,
   leistungFuersGeld,
+  offeneAbrechnung,
   verkaufswertAm,
   vertragsZeit,
 } from "@/lib/foundation/spielerprofil-vertrag-modell";
+import { buildOfficeModell } from "@/lib/finance/office-modell";
 import { verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
@@ -142,7 +144,7 @@ export function TabVertrag({
   aktionen: VertragsAktionen;
   /** Reiterwechsel im Profil (Weg „Vergleichen“). */
   onTab?: (tab: "compare") => void;
-  /** Merkliste des Betrachters (Weg „Scouten“ bei fremden Spielern). */
+  /** Merkliste des Betrachters (Weg „Merken“ bei fremden Spielern). */
   merken?: { verfuegbar: boolean; gemerkt: boolean; umschalten: () => void };
 }) {
   const gameState = modell.gameState;
@@ -207,7 +209,7 @@ function Schild({ text, tip, gut }: { text: string; tip: TippDaten; gut?: boolea
 function Vertragslos({ data, modell, onTab, merken }: ReiterProps) {
   const aktionen: Aktion[] = [
     ...(merken?.verfuegbar
-      ? [{ id: "merken", knopf: merken.gemerkt ? "Gescoutet" : "Scouten", gross: "Merkliste", grossText: "nur für dich sichtbar", fakten: [["Meldet", "Angebote"]] as Aktion["fakten"], tip: { titel: "Merkliste", hinweis: "Nur du siehst, wen du dir merkst." }, onKlick: merken.umschalten }]
+      ? [{ id: "merken", knopf: merken.gemerkt ? "Gemerkt" : "Merken", gross: "Merkliste", grossText: "nur für dich sichtbar", fakten: [["Zu finden", "Scouting · Merkliste"]] as Aktion["fakten"], tip: { titel: "Merkliste", hinweis: "Ein Lesezeichen: es kostet nichts und deckt nichts auf. Nur du siehst, wen du dir merkst." }, onKlick: merken.umschalten }]
       : []),
     ...(onTab ? [{ id: "vergleichen", knopf: "Vergleichen", gross: "Vergleich", grossText: "gegen deinen Kader", fakten: [["Reiter", "Vergleich"]] as Aktion["fakten"], tip: { titel: "Vergleichen", hinweis: "Öffnet den Reiter Vergleich." }, onKlick: () => onTab("compare") }] : []),
   ];
@@ -267,6 +269,9 @@ function MitVertrag({
   const [freigabeFrage, setFreigabeFrage] = useState(false);
   const [vorvertragOffen, setVorvertragOffen] = useState(pendelnd);
   const [verhandlungOffen, setVerhandlungOffen] = useState(false);
+  /** Dieselbe Zahl wie im Office beim Vorstand: das Vertrauen ins Team (nicht die Spielerbewertung der KI). */
+  const vorstandVertrauen = useMemo(() => (eigen ? buildOfficeModell(gameState, teamId)?.vertrauen ?? null : null), [eigen, gameState, teamId]);
+  const abrechnung = offeneAbrechnung(zeit);
   const vorvertrag = vorvertragAktivFuer(gameState) && !ausland;
   const abloese = data.transferContext.abloese && !data.transferContext.abloese.abloesefrei ? data.transferContext.abloese : null;
   const spanne = abloese?.spanne ?? null;
@@ -333,9 +338,16 @@ function MitVertrag({
         ["Vertrag läuft", zeit.endSaison != null ? `bis einschließlich Saison ${zeit.endSaison}` : "offen"],
         ["Heute", `Saison ${zeit.saisonNr ?? "–"}, nach Spieltag ${zeit.gespielt}`],
         ["Offene Spieltage dieser Saison", zeit.spieltage - zeit.gespielt],
+        ...(eigen && abrechnung ? [["Gehalt noch offen für", `${zeit.spieltage - zeit.gespielt} Spieltage und ${abrechnung.wort}`] as [string, string]] : []),
         ...zeit.spaeter.map((s): [string, string] => [`Saison ${s.saisonNr}`, "ganze Saison"]),
       ],
-      hinweis: zeit.letztesJahr ? (eigen ? `Nach Spieltag ${zeit.spieltage} ist ${pr.er} ohne Vertrag, wenn du nicht verlängerst.` : `Nach Spieltag ${zeit.spieltage} ist ${pr.er} ablösefrei, wenn ${klubName} nicht verlängert.`) : undefined,
+      hinweis:
+        [
+          zeit.letztesJahr ? (eigen ? `Nach Spieltag ${zeit.spieltage} ist ${pr.er} ohne Vertrag, wenn du nicht verlängerst.` : `Nach Spieltag ${zeit.spieltage} ist ${pr.er} ablösefrei, wenn ${klubName} nicht verlängert.`) : null,
+          eigen ? abrechnung?.satz : null,
+        ]
+          .filter(Boolean)
+          .join(" ") || undefined,
     },
     testId: "spielerprofil-laufzeit",
   };
@@ -367,6 +379,7 @@ function MitVertrag({
             ...zeit.spaeter.map((s): [string, string] => [`Saison ${s.saisonNr}`, c(s.gehalt)]),
             ["Restgehalt gesamt", c(rest)],
           ],
+          hinweis: abrechnung?.satz,
         }
       : { titel: "Gehalt", hinweis: "Was einzelne fremde Spieler verdienen, ist verdeckt." },
   };
@@ -418,7 +431,8 @@ function MitVertrag({
   /** Die Rechnung hinter der Abfindung, Zeile fuer Zeile (Kachel und Knopf zeigen denselben Hover). */
   const aufloesenZeilen: Array<[string, string]> = aufloesen
     ? [
-        [`${zeit.spieltage - zeit.bezahlt} offene Spieltage × ${c((gehalt ?? 0) / zeit.spieltage, 2)}`, c(((gehalt ?? 0) * (zeit.spieltage - zeit.bezahlt)) / zeit.spieltage)],
+        [`${zeit.spieltage - zeit.gespielt} offene Spieltage × ${c((gehalt ?? 0) / zeit.spieltage, 2)}`, c(((gehalt ?? 0) * (zeit.spieltage - zeit.gespielt)) / zeit.spieltage)],
+        ...(abrechnung ? [[`${abrechnung.wort}, noch nicht abgerechnet`, c(((gehalt ?? 0) * abrechnung.anzahl) / zeit.spieltage, 2)] as [string, string]] : []),
         ...zeit.spaeter.map((s): [string, string] => [`Saison ${s.saisonNr}`, c(s.gehalt)]),
         ["Restgehalt", c(aufloesen.heute / aufloesen.anteil)],
         [`Davon ${Math.round(aufloesen.anteil * 100)} %`, c(aufloesen.heute)],
@@ -483,7 +497,6 @@ function MitVertrag({
   const angebotAb = gameState.seasonState.angebotVorgang?.wechsel.find((w) => w.format === "neu" && w.ab != null)?.ab ?? null;
   const angebotAbSpieltag = angebotAb != null ? (gameState.season.matchdayIds?.indexOf(angebotAb) ?? -1) + 1 || null : null;
   const naechstesFenster = zeit.mitte != null && zeit.gespielt < zeit.mitte ? `Wechsel nach Spieltag ${zeit.mitte}` : "Wechsel zum Saisonwechsel";
-  const vorstandVertrauen = data.boardTrust?.trustScore ?? null;
 
   const wege: Aktion[] = [];
   if (eigen) {
@@ -648,12 +661,12 @@ function MitVertrag({
     if (merken?.verfuegbar) {
       wege.push({
         id: "merken",
-        knopf: merken.gemerkt ? "Gescoutet" : "Scouten",
+        knopf: merken.gemerkt ? "Gemerkt" : "Merken",
         marke: merken.gemerkt ? { art: "gold", text: "auf der Liste" } : { art: "gut", text: "geht jetzt" },
         gross: "Merkliste",
         grossText: "nur für dich sichtbar",
-        fakten: [["Meldet", "Vertragsende und Angebote"]],
-        tip: { titel: "Merkliste", hinweis: "Nur du siehst, wen du dir merkst." },
+        fakten: [["Zu finden", "Scouting · Merkliste"]],
+        tip: { titel: "Merkliste", hinweis: "Ein Lesezeichen: es kostet nichts und deckt nichts auf. Nur du siehst, wen du dir merkst." },
         onKlick: merken.umschalten,
       });
     }
@@ -774,13 +787,13 @@ function MitVertrag({
             <Tipp
               daten={{
                 titel: "Vorstand-Freigabe",
-                zeilen: vorstandVertrauen != null ? [["Vertrauen in diesen Spieler", zahl1(vorstandVertrauen)]] : [],
+                zeilen: vorstandVertrauen != null ? [["Vertrauen ins Team", `${zahl1(vorstandVertrauen)} von 10`]] : [],
                 hinweis: "Gilt für Verlängerung, Gehaltserhöhung und Verkauf. Der Vorstand nimmt nichts weg: nur ein Teil des Kontos darf für Ablösen und Gehälter ausgegeben werden, Verkaufserlöse eingeschlossen. Die Sperre ist hart.",
               }}
             >
               {(p) => (
                 <div {...p} className="vtg-vst" data-testid="spielerprofil-freigabe">
-                  Vorstand-Freigabe{vorstandVertrauen != null ? <> · Vertrauen <b>{zahl1(vorstandVertrauen)}</b></> : null}
+                  Vorstand-Freigabe{vorstandVertrauen != null ? <> · Vertrauen ins Team <b>{zahl1(vorstandVertrauen)}</b> von 10</> : null}
                 </div>
               )}
             </Tipp>
@@ -849,7 +862,7 @@ function MitVertrag({
                     kopf={[`Wenn ${pr.er} heute ginge`, ""]}
                     zeilen={[
                       { z: ["Kaufpreis", <span key="a" className="is-minus">−{c(data.purchasePrice)}</span>], tip: { titel: "Kaufpreis", zeilen: [["Gekauft für", c(data.purchasePrice)]] } },
-                      { z: ["Gehalt diese Saison", <span key="a" className="is-minus">−{c(gezahltHeuer)}</span>], tip: { titel: "Gehalt", hinweis: "Nur diese Saison. Frühere Saisons sind nicht mitgeschrieben." } },
+                      { z: ["Gehalt diese Saison", <span key="a" className="is-minus">−{c(gezahltHeuer)}</span>], tip: { titel: "Gehalt", hinweis: ["Nur diese Saison. Frühere Saisons sind nicht mitgeschrieben.", abrechnung?.satz].filter(Boolean).join(" ") } },
                       { z: ["Verkauf zum Verkaufswert heute", <span key="a" className="is-plus">+{c(vkZahl)}</span>], tip: { titel: "Verkaufswert heute", zeilen: [["Wert", c(vkZahl)]] } },
                       { z: ["Bilanz", vzC(bilanz)], summe: true, tip: { titel: "Bilanz", hinweis: "Verkaufswert heute minus Kaufpreis minus Gehalt dieser Saison." } },
                     ]}
