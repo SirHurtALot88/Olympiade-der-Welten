@@ -15,7 +15,7 @@
   --bl-m-bronze: #d08a4e;
   display: flex;
   flex-direction: column;
-  height: max(640px, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
   border: 1px solid var(--bl-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
