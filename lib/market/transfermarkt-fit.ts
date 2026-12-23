@@ -1,4 +1,5 @@
-import { getTeamRaceFit, getTeamSubclassFitSum } from "@/lib/market/team-fit-matrix";
+import { KERN_FIT, teamKernVon } from "@/lib/foundation/team-kern";
+import { getTeamRaceFit, getTeamSubclassFit, getTeamSubclassFitSum } from "@/lib/market/team-fit-matrix";
 
 type TokenizedPlayer = {
   race: string | null | undefined;
@@ -177,6 +178,9 @@ export function calculateTransfermarktFit(
      * scoring MANY candidates against the same roster to avoid rebuilding it per candidate — it is a
      * pure speedup, identical to the value buildTokenCounts(rosterPlayers) would return. */
     rosterTokenCounts?: TransfermarktRosterTokenCounts;
+    /** SUPERFIT (Stempel `teamKern`): Kern-Rasse und Kern-Unterklasse zaehlen 10. Nur fuer die ANZEIGE; Gehalt, Vertrag, Moral und Preis
+     * lassen das Feld weg und rechnen mit der Matrix (hoechstens 5 je Merkmal). */
+    superfit?: boolean;
   },
 ): TransfermarktFitBreakdown {
   if (!rosterPlayers.length && !options?.teamId) {
@@ -199,9 +203,14 @@ export function calculateTransfermarktFit(
   const matrixSubclassFit = getTeamSubclassFitSum({ teamId: options?.teamId, subclasses: player.subclasses });
   const hasRosterContext = rosterPlayers.length > 0;
 
-  const fitRace = matrixRaceFit ?? scorePresenceToken(raceKey, tokenCounts.races, -2);
+  const kern = options?.superfit ? teamKernVon(options.teamId) : null;
+  const kernRasse = kern?.rassen?.some((rasse) => normalizeTransfermarktToken(rasse) === raceKey) ?? false;
+  const kernAufschlag = (kern?.unter ?? [])
+    .filter((unter) => subclassKeys.includes(normalizeTransfermarktToken(unter)))
+    .reduce((sum, unter) => sum + KERN_FIT - (getTeamSubclassFit({ teamId: options?.teamId, subclass: unter }) ?? 0), 0);
+  const fitRace = kernRasse ? KERN_FIT : matrixRaceFit ?? scorePresenceToken(raceKey, tokenCounts.races, -2);
   const fitAlignment = hasRosterContext ? scorePresenceToken(alignmentKey, tokenCounts.alignments, -1) : 0;
-  const fitSubclasses = matrixSubclassFit ?? scorePresenceArray(subclassKeys, tokenCounts.subclasses, -1);
+  const fitSubclasses = (matrixSubclassFit ?? scorePresenceArray(subclassKeys, tokenCounts.subclasses, -1)) + kernAufschlag;
   const fitTraits = hasRosterContext ? scorePresenceArray(traitKeys, tokenCounts.traits, -1) : 0;
 
   const teamFit =

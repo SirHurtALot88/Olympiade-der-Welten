@@ -1,0 +1,79 @@
+/**
+ * KERN-TYP IM KI-DRAFT (23.12., Stempel `teamKern`, Regel `docs/regeln/ki-draft-story.md`). Nur Server (liest die Bildbeschreibungen).
+ *
+ *  1. Passung: der Kern (`lib/foundation/team-kern.ts`) rueckt nach oben, Nebenarten und Fueller werden begrenzt. Ohne das zaehlte bei
+ *     harten Klubs jede Nebenart wie der Kern (P-C: Wayfarer wie Pirate, beides am Anschlag 6).
+ *  2. Signature-Spieler: die drei teuersten Verpflichtungen eines Teams sollen zum Kern passen. Weich (Zu- und Abschlag auf den Kaufnutzen),
+ *     kein Verbot: ist nichts Passendes bezahlbar, wird trotzdem gekauft.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+import { kernStufe, teamKernVon, type KernStufe } from "@/lib/foundation/team-kern";
+import { getTeamRaceFit, getTeamSubclassFitSum } from "@/lib/market/team-fit-matrix";
+import type { Player } from "@/lib/data/olyDataTypes";
+
+/** Passung wie im Draft ueblich -4..6; Kern darf bis hierhin darueber hinaus. */
+export const KERN_PASSUNG_MAX = 8;
+const KERN_PASSUNG_BODEN = 4;
+const KERN_PASSUNG_PLUS = 3;
+/** Obergrenzen fuer Nebenarten und Fueller (nur Teams, die sie nennen). */
+const NEBEN_MAX = 4;
+const FUELLER_MAX = 2.5;
+
+/** Kaufnutzen-Zuschlag auf den drei teuersten Plaetzen (1 Punkt Passung = 12 Nutzen). */
+export const SIGNATUR = { kern: 20, hoherFit: -5, sonst: -25, falscheRasse: -50 } as const;
+/** Ab dieser Matrix-Summe (Rasse + Unterklassen) gilt ein Spieler ohne Kernmerkmal als klar passend. */
+const HOHER_FIT_AB = 8;
+
+let bildCache: Map<string, string> | null | undefined;
+
+/** Bildbeschreibung samt Schlagworten je Spieler; nur die Teams mit `bild` lesen sie. */
+export function ladeKernBild(pfad = path.join(process.cwd(), "data/generated/spieler-optik.json")): Map<string, string> | null {
+  if (bildCache !== undefined) return bildCache;
+  let karte: Map<string, string> | null = null;
+  try {
+    const roh = JSON.parse(fs.readFileSync(pfad, "utf8")) as Record<string, unknown>;
+    const eintraege = (roh.spieler ?? roh.players ?? roh) as Record<string, { wesenFrei?: unknown; hintergrund?: unknown; schlagworte?: unknown }>;
+    karte = new Map();
+    for (const [schluessel, e] of Object.entries(eintraege)) {
+      const id = String((e as { playerId?: unknown }).playerId ?? schluessel);
+      const worte = Array.isArray(e.schlagworte) ? e.schlagworte.join(" ") : "";
+      karte.set(id, `${String(e.wesenFrei ?? "")} ${String(e.hintergrund ?? "")} ${worte}`.toLowerCase());
+    }
+  } catch {
+    karte = null;
+  }
+  bildCache = karte;
+  return karte;
+}
+
+export function kernStufeImDraft(teamId: string, player: Player): KernStufe {
+  const bild = teamKernVon(teamId)?.bild ? ladeKernBild()?.get(player.id) : undefined;
+  return kernStufe(
+    teamId,
+    { race: player.race, subclasses: player.subclasses, traitsPositive: player.traitsPositive, traitsNegative: player.traitsNegative },
+    bild,
+  );
+}
+
+/** Passung eines Kandidaten mit Kern-Schicht. `wert` = Passung aus Team-Geschichte, wie bisher. */
+export function kernPassung(teamId: string, player: Player, wert: number | undefined): number | undefined {
+  if (!teamKernVon(teamId)) return wert;
+  const stufe = kernStufeImDraft(teamId, player);
+  if (stufe === "kern") return Math.min(KERN_PASSUNG_MAX, Math.max(KERN_PASSUNG_BODEN, (wert ?? 0) + KERN_PASSUNG_PLUS));
+  if (wert == null) return wert;
+  if (stufe === "neben") return Math.min(NEBEN_MAX, wert);
+  if (stufe === "fueller") return Math.min(FUELLER_MAX, wert);
+  return wert;
+}
+
+/** Zuschlag bzw. Abschlag, falls dieser Kandidat einer der drei teuersten im Kader wuerde. */
+export function signaturWert(teamId: string, player: Player): number | undefined {
+  if (!teamKernVon(teamId)) return undefined;
+  if (kernStufeImDraft(teamId, player) === "kern") return SIGNATUR.kern;
+  const rasse = getTeamRaceFit({ teamId, race: player.race }) ?? 0;
+  if (rasse < 0) return SIGNATUR.falscheRasse;
+  const unter = getTeamSubclassFitSum({ teamId, subclasses: player.subclasses ?? [] }) ?? 0;
+  return rasse + unter >= HOHER_FIT_AB ? SIGNATUR.hoherFit : SIGNATUR.sonst;
+}

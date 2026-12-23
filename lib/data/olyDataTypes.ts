@@ -5495,6 +5495,8 @@ export type SeasonState = {
   spannenSaat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; saat?: number } | null;
   /** KI_SCOUT_ZIEL (23.12., lib/resolve/ki-scout-ziel.ts): Wechselliste der laufenden Saison. */
   kiScoutZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TEAM_KERN (23.12., lib/resolve/team-kern.ts): Wechselliste der laufenden Saison. */
+  teamKern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPONSOR_LOS (23.12., lib/resolve/sponsor-los.ts): Wechselliste der laufenden Saison; `saat` ist der Spiel-Schluessel der Sponsor-Ziehung. */
   sponsorLos?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; saat?: string } | null;
   /** VERLAENGERT_SPERRE (23.12., lib/resolve/verlaengert-sperre.ts): Wechselliste der laufenden Saison. */

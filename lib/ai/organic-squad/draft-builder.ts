@@ -545,6 +545,8 @@ export function buildStepTeamState(input: OrganicSquadPlanInput, step: OrganicPl
     cashBuffer,
     salaryTotal: step.salaryTotal,
     rosterSize: step.squad.length,
+    // TEAM_KERN: Schwelle der drei teuersten Plaetze (gelesen nur, wenn der Kandidat `signaturWert` traegt).
+    drittTeuersterMarktwert: step.squad.map((view) => view.marketValue).sort((a, b) => b - a)[2] ?? 0,
     boardRisk: input.economy.boardRisk,
     forecast,
     weights: input.economy.weights,

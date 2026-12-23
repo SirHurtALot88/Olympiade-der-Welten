@@ -112,6 +112,8 @@ export type OrganicPlayerView = {
   werbeBonus?: number;
   /** KI_SCOUT_ZIEL (23.12.): kleiner Kaufwert-Zuschlag fuer gescoutete Spieler, nur im Startdraft. */
   bekanntBonus?: number;
+  /** TEAM_KERN (23.12.): Zu- oder Abschlag, falls der Kandidat einer der drei teuersten im Kader wuerde. Nur im Startdraft. */
+  signaturWert?: number;
 };
 
 /** A discipline definition (id + which core axis it loads on). */
@@ -229,6 +231,8 @@ export type OrganicTeamState = {
    * (undefined ⇒ treated as 0 ⇒ the front-load may still fire, which is the intended draft-from-empty case).
    */
   coreAxisPeakQuality?: number;
+  /** TEAM_KERN: Marktwert des drittteuersten Spielers im Kader (0, solange es keine drei gibt). Nur mit `signaturWert` gelesen. */
+  drittTeuersterMarktwert?: number;
   /**
    * Optional EXPLICIT role-composition plan (flag-gated OLY_DRAFT_COMPOSE — see draft-adapter.ts
    * planOrganicDraftForTeam / lib/ai/organic-squad/composition-plan.ts). Feeds the soft compositionValue

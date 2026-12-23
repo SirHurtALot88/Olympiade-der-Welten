@@ -15,6 +15,7 @@ import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { getScoutingProgressPercent } from "@/lib/scouting/scouting-reveal-state";
 import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
+import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
 
 /**
  * SCOUT-URTEIL: Note 1+ bis 6, Empfehlung und kurzer Bericht für einen Wunschlisten-Spieler.
@@ -357,7 +358,7 @@ export function buildScoutVerdict(input: {
       traitsPositive: entry.traitsPositive ?? [],
       traitsNegative: entry.traitsNegative ?? [],
     })),
-    { teamId },
+    { teamId, superfit: teamKernAktivFuer(gameState) },
   );
   const teamFit = fit.teamFit ?? 0;
   const fitScore = clamp01((teamFit + 5) / 25);

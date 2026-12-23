@@ -158,6 +158,7 @@ import type {
   TransfermarktReadResult,
 } from "@/lib/market/transfermarkt-read-service";
 import { neuerVertragEndSaison, vertragsEndSaison } from "@/lib/contracts/vertragsende";
+import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
 
 function roundValue(value: number, digits = 2) {
   return Number(value.toFixed(digits));
@@ -2474,6 +2475,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       };
       const fitBreakdown = calculateTransfermarktFit(compactFitPlayer, selectedRosterPlayers, {
         teamId: selectedTeam.teamId,
+        superfit: teamKernAktivFuer(gameState),
       });
       const topDisciplineScores = player
         ? getTopDisciplineScores({
@@ -2591,7 +2593,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       : null;
     const fitBreakdown =
       scoutedFitPlayer
-        ? calculateTransfermarktFit(scoutedFitPlayer, selectedRosterPlayers, { teamId: selectedTeam.teamId })
+        ? calculateTransfermarktFit(scoutedFitPlayer, selectedRosterPlayers, { teamId: selectedTeam.teamId, superfit: teamKernAktivFuer(gameState) })
         : {
             fitRace: 0,
             fitSubclasses: 0,

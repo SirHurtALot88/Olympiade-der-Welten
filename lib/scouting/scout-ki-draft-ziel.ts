@@ -9,6 +9,7 @@
  * Geprueft mit `passtInsProfil`, geordnet mit `profilZielwert` (erster Eindruck) plus Team-Geschichte aus oeffentlichen Merkmalen. Kein Zugriff auf
  * verdeckte Werte. Dieselben 8.000 Punkte wie beim Menschen (`laufeScoutKraft`).
  */
+import { kernPassung } from "@/lib/ai/organic-squad/team-kern-draft";
 import { buildIdentityAxisWeights, computeThemeFit } from "@/lib/ai/organic-squad/team-passung";
 import { CORE_AXES, type CoreAxis } from "@/lib/ai/organic-squad/types";
 import { buildTeamThemeCompositionRuntimeContext } from "@/lib/ai/team-theme-composition-service";
@@ -17,6 +18,7 @@ import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { KLASSEN_FARBE } from "@/lib/marketing/marketing-daten";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { passtInsProfil, profilFokusAttribute, profilZielwert, scoutProfilFeld } from "@/lib/scouting/scout-profil";
+import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
 import { SCOUT_ACHSEN_DISZIPLINEN } from "@/lib/scouting/scout-sicht";
 
 /**
@@ -85,13 +87,19 @@ export function kiScoutZielListen(gameState: GameState, teamId: string): KiScout
   const fremde = gameState.players.filter((p) => !eigene.has(p.id));
   const feld = scoutProfilFeld(gameState, teamId);
   const geschichte = buildTeamThemeCompositionRuntimeContext(gameState, team);
+  // TEAM_KERN (23.12.): der Chefscout sucht den Kern des Teams mit, sonst kennt die KI ihn im Draft schlechter als den Rest.
+  const mitKern = teamKernAktivFuer(gameState);
+  const passung = (player: (typeof fremde)[number]) => {
+    const wert = computeThemeFit(gameState, team, player, geschichte);
+    return mitKern ? kernPassung(teamId, player, wert) : wert;
+  };
 
   return profile.map(({ suche, ...lauf }) => ({
     ...lauf,
     zuerst: profilFokusAttribute(gameState, suche),
     kandidaten: fremde
       .filter((p) => passtInsProfil(feld, suche, p))
-      .map((player) => ({ id: player.id, wert: profilZielwert(feld, suche, player) + KI_SCOUT_GESCHICHTE * (computeThemeFit(gameState, team, player, geschichte) ?? 0) }))
+      .map((player) => ({ id: player.id, wert: profilZielwert(feld, suche, player) + KI_SCOUT_GESCHICHTE * (passung(player) ?? 0) }))
       .sort((a, b) => b.wert - a.wert || (a.id < b.id ? -1 : 1))
       .map((e) => e.id),
   }));

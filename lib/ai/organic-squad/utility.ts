@@ -537,7 +537,9 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
     compositionValue +
     // GELDVERLEIHER: Vermarktbarkeit zaehlt fuer die Cash Creators beim Kauf mit (`lib/ai/werbe-wahl.ts`), sonst fehlt das Feld.
     (player.werbeBonus ?? 0) +
-    (player.bekanntBonus ?? 0)
+    (player.bekanntBonus ?? 0) +
+    // TEAM_KERN: nur die drei teuersten Plaetze fragen nach dem Kern (Signature-Spieler).
+    (player.signaturWert != null && player.marketValue >= (state.drittTeuersterMarktwert ?? 0) ? player.signaturWert : 0)
   );
 }
 
