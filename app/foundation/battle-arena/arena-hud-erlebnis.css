@@ -461,12 +461,19 @@
    .oly-arena-fortsetzung die Szene fort, statt leere Buehne zu zeigen. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.arenaHaupt{position:relative;z-index:1;background:transparent}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.oly-arena-fortsetzung{
-  position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;
-  filter:blur(calc(.55*var(--r))) saturate(.9);transform:scale(1.04);transform-origin:center}
-/* Oberer Rand läuft weich in die unscharfe Fortsetzung aus (22.12., vorher harte Kante). Nur ein schmaler Saum, die
-   Kopfzeilen auf der Leinwand (Tennis, Zeitfahren) liegen darunter. Der frühere Schatten zog dort eine dunkle Linie. */
+  position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:calc(100% + 24px);z-index:0;pointer-events:none;display:block;
+  filter:blur(calc(.3*var(--r))) saturate(.95)}
+/* KEINE KANTE (23.12.): die Fortsetzung liegt deckungsgleich unter der Leinwand (nicht mehr per scale vergroessert, der
+   Ueberstand oben faengt den Unschaerfe-Saum), und die Leinwand blendet oben und unten weich in sie aus. Links und rechts
+   nur, wenn sie schmaler als die Buehne ist (data-hud-rand-seite, ArenaHudErlebnis). */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>#cv{
-  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 calc(1.6*var(--r)));mask-image:linear-gradient(to bottom,transparent,#000 calc(1.6*var(--r)))}
+  --rand:calc(2.2*var(--r));
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent)}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-rand-seite] #p2 .arenaraum>#cv{
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent),linear-gradient(to right,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent),linear-gradient(to right,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
 /* Spielerkarten aus (Taste S): nur die Spalten, Stand/Band/Top-3/Leiste bleiben. */
 .oly-hud-erlebnis.ohne-karten .kol{display:none!important}
 /* EINE MELDUNG ZUR ZEIT: das Banner des Motors ("ENTSCHIEDEN", "BREAK!" ...) steht im HUD-Modus mittig am OBEREN RAND der
