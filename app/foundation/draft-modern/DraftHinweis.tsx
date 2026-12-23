@@ -18,10 +18,12 @@ import { useCallback, useEffect, useState } from "react";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import { startSchritteStand } from "@/lib/board/start-schritte";
+import { canOwnerManageTeam, getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { StartSchrittKette, StartZielZeile } from "@/app/foundation/start-ziele/StartZielLeiste";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { budgetWartetText, ersterEigenerPickText, fehlerText, naechsterPickText } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper } from "./draft-protokoll";
+import { SCHRITT_KNOPF, SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen, type TeamOffen } from "./start-offen";
 import "./draft-hinweis.css";
 
 /** Dialog der Startwahl (21.11.): modal, unübersehbar, beide Wege in zwei Sätzen. Reine Anzeige; die Wahl trifft der Aufrufer. */
@@ -100,10 +102,13 @@ export function StartSchritteDialog({
   vorstandOffen,
   onSchritt,
   onSpaeter,
+  offenText,
 }: {
   gameState: GameState;
   teamId: string;
   vorstandOffen: boolean;
+  /** Mehrere eigene Teams: was insgesamt noch fehlt. */
+  offenText?: string | null;
   onSchritt: () => void;
   onSpaeter: () => void;
 }) {
@@ -119,10 +124,30 @@ export function StartSchritteDialog({
             ? "Der Vorstand hat dir ein Rangziel und ein Bereichsziel gesetzt und will mit dir über das Budget reden. Danach wählst du den Sponsor, kannst Suchprofile fürs Scouting anlegen und gehst in den Draft."
             : "Dein Budget steht. Die Sponsoren zeigen, was sie verlangen und was sie zahlen. Danach kommen Scouting und Draft."}
         </p>
+        {offenText ? <p data-testid="start-offen-text">{offenText}</p> : null}
         <button type="button" className="drf-wahl-opt haupt" onClick={onSchritt} data-testid="start-schritte-weiter">
           <b>{vorstandOffen ? "Zum Vorstand" : "Sponsor wählen"}</b>
         </button>
         <button type="button" className="drf-wahl-spaeter" onClick={onSpaeter} data-testid="start-schritte-spaeter">
+          Erst das Office ansehen
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 23.12.: Das aktive Team ist fertig, ein anderes eigenes Team nicht. Ein Knopf wechselt dorthin. */
+export function TeamOffenDialog({ team, offenText, onWeiter, onSpaeter }: { team: TeamOffen; offenText: string; onWeiter: () => void; onSpaeter: () => void }) {
+  return (
+    <div className="drf-wahl-schleier" role="dialog" aria-modal="true" aria-labelledby="drf-teamoffen-titel" data-testid="start-team-offen-dialog">
+      <div className="drf-wahl-karte">
+        <small>Saisonstart · vor dem Draft</small>
+        <h2 id="drf-teamoffen-titel">Noch nicht alle Teams sind bereit</h2>
+        <p data-testid="start-offen-text">{offenText} Erst wenn bei jedem unterschrieben ist, beginnt der Draft.</p>
+        <button type="button" className="drf-wahl-opt haupt" onClick={onWeiter} data-testid="start-team-offen-weiter">
+          <b>Weiter zu {team.name}: {SCHRITT_NAME[team.fehlt[0]!]}</b>
+        </button>
+        <button type="button" className="drf-wahl-spaeter" onClick={onSpaeter} data-testid="start-team-offen-spaeter">
           Erst das Office ansehen
         </button>
       </div>
@@ -137,9 +162,15 @@ export function DraftHinweis({
   onOeffnen,
   gameState,
   onSchritt,
+  ownerId,
+  onTeamSchritt,
   ohneDialog = false,
 }: {
   saveId: string;
+  /** Der Mensch an diesem Bildschirm: welche Teams sind seine? */
+  ownerId: string | null | undefined;
+  /** 23.12.: wechselt zu einem anderen eigenen Team und auf dessen offenen Schritt. */
+  onTeamSchritt: (teamId: string, schritt: StartSchrittOffen) => void;
   /** START-ZIELE: auf der Sponsoren- oder Scouting-Seite ist man schon beim Schritt, da legt sich kein Dialog darueber. */
   ohneDialog?: boolean;
   teamId: string | null;
@@ -176,6 +207,8 @@ export function DraftHinweis({
     return () => window.clearInterval(id);
   }, [lade, rechnet]);
 
+  const teamName = (id: string) => gameState.teams.find((team) => team.teamId === id)?.name ?? id;
+
   const waehle = async (wahl: "spielen" | "selbst") => {
     if (!teamId || !ansicht) return;
     setBusy(true);
@@ -202,7 +235,7 @@ export function DraftHinweis({
             onOeffnen();
             return;
           }
-          setFehler(budgetWartetText(wartet));
+          setFehler(budgetWartetText(wartet.map(teamName)));
           return;
         }
         if (daten.error === "sponsor_wahl_fehlt") {
@@ -211,8 +244,7 @@ export function DraftHinweis({
             onSchritt("sponsor");
             return;
           }
-          const namen = wartet.map((id) => gameState.teams.find((team) => team.teamId === id)?.name ?? id);
-          setFehler(`Der Draft wartet auf die Sponsorwahl von ${namen.join(", ")}.`);
+          setFehler(`Der Draft wartet auf die Sponsorwahl von ${wartet.map(teamName).join(", ")}.`);
           return;
         }
         setFehler(fehlerText(daten.error));
@@ -235,16 +267,27 @@ export function DraftHinweis({
   const meinPick = ersterEigenerPickText(ansicht);
   const dran = Boolean(mein?.amZug && !ansicht.wartetAufStart);
   const start = startSchritteStand(gameState, teamId);
-  const startSchritt = start?.vorstandOffen ? "vorstand" : start?.sponsorOffen ? "sponsor" : null;
-  const scoutingDran = Boolean(start && !startSchritt && offen);
-  const phase = startSchritt ?? "wahl";
+  // 23.12.: der Draft wartet auf ALLE Menschen-Teams. Fehlt beim aktiven nichts mehr, zeigt der Hinweis auf das naechste eigene bzw. den Mitspieler.
+  const offenStand = startOffen(gameState, ownerId, teamId);
+  const anderesTeam = anderesOffenesTeam(offenStand, teamId);
+  const aktivEigen = Boolean(teamId) && canOwnerManageTeam(getTeamControlSettings(gameState, teamId!), ownerId ?? undefined);
+  const startSchritt = !aktivEigen ? null : start?.vorstandOffen ? "vorstand" : start?.sponsorOffen ? "sponsor" : null;
+  const wartetNurAufAndere = offenStand.eigene.length === 0 && offenStand.fremde.length > 0;
+  const mehrereOffen = offenStand.eigene.length > 1;
+  const gesperrt = Boolean(anderesTeam) || wartetNurAufAndere;
+  const scoutingDran = Boolean(start && !startSchritt && !gesperrt && offen);
+  const phase = startSchritt ?? (anderesTeam ? `team:${anderesTeam.teamId}` : "wahl");
   const spaeter = ohneDialog || spaeterPhase === phase;
   // START-ZIELE: auf der Seite des Schritts traegt deren Leiste Kette und Knopf, ein zweiter Balken waere doppelt.
   if (ohneDialog) return null;
   const text = startSchritt
-    ? startSchritt === "vorstand"
-      ? "Erst zum Vorstand: Ziele ansehen und Budget unterschreiben. Danach Sponsor, Scouting und Draft."
-      : "Jetzt den Sponsor wählen. Danach Scouting und Draft."
+    ? `${startSchritt === "vorstand"
+        ? "Erst zum Vorstand: Ziele ansehen und Budget unterschreiben. Danach Sponsor, Scouting und Draft."
+        : "Jetzt den Sponsor wählen. Danach Scouting und Draft."}${mehrereOffen ? ` ${eigeneOffenText(offenStand)}` : ""}`
+    : anderesTeam
+    ? eigeneOffenText(offenStand)
+    : wartetNurAufAndere
+    ? wartetAufText(offenStand)
     : rechnet && !offen
     ? "Die KI rechnet gerade alle Picks durch — gleich kaufst du aus dem Rest im Transfermarkt."
     : offen
@@ -264,13 +307,24 @@ export function DraftHinweis({
         gameState={gameState}
         teamId={teamId}
         vorstandOffen={startSchritt === "vorstand"}
+        offenText={mehrereOffen ? eigeneOffenText(offenStand) : null}
         onSchritt={() => {
           setSpaeterPhase(phase);
           onSchritt(startSchritt);
         }}
         onSpaeter={() => setSpaeterPhase(phase)}
       />
-    ) : offen && !startSchritt && !spaeter ? (
+    ) : anderesTeam && !spaeter ? (
+      <TeamOffenDialog
+        team={anderesTeam}
+        offenText={eigeneOffenText(offenStand)}
+        onWeiter={() => {
+          setSpaeterPhase(phase);
+          onTeamSchritt(anderesTeam.teamId, anderesTeam.fehlt[0]!);
+        }}
+        onSpaeter={() => setSpaeterPhase(phase)}
+      />
+    ) : offen && !startSchritt && !gesperrt && !spaeter ? (
       <StartWahlDialog
         nr={nr}
         teams={ansicht.teams.length + ansicht.anzeigeVersatz}
@@ -302,16 +356,20 @@ export function DraftHinweis({
     <div className={`drf-hinweis${dran ? " dran" : ""}`} role="status" aria-live="polite" data-testid="draft-hinweis">
       <span className="drf-hinweis-ic" aria-hidden>◆</span>
       <div className="drf-hinweis-text">
-        <strong>{startSchritt ? "Vor dem Draft" : offen ? "Draft wartet" : "Liga-Draft"}</strong>
+        <strong>{startSchritt || anderesTeam ? "Vor dem Draft" : offen || wartetNurAufAndere ? "Draft wartet" : "Liga-Draft"}</strong>
         <span>{text}</span>
         {fehler ? <em>{fehler}</em> : null}
       </div>
       <div className="drf-hinweis-knoepfe">
         {startSchritt ? (
           <button type="button" className="drf-hinweis-knopf haupt" onClick={() => onSchritt(startSchritt)} data-testid="draft-hinweis-schritt">
-            {startSchritt === "vorstand" ? "Zum Vorstand" : "Sponsor wählen"}
+            {SCHRITT_KNOPF[startSchritt]}
           </button>
-        ) : offen ? (
+        ) : anderesTeam ? (
+          <button type="button" className="drf-hinweis-knopf haupt" onClick={() => onTeamSchritt(anderesTeam.teamId, anderesTeam.fehlt[0]!)} data-testid="draft-hinweis-team">
+            Weiter zu {anderesTeam.name}
+          </button>
+        ) : offen && !wartetNurAufAndere ? (
           <>
             <button type="button" className="drf-hinweis-knopf haupt" disabled={busy} onClick={() => void waehle("spielen")} data-testid="draft-hinweis-spielen">Draft spielen</button>
             <button type="button" className="drf-hinweis-knopf" onClick={onOeffnen} title="Die Draft-Seite ansehen, ohne zu wählen" data-testid="draft-hinweis-zum-draft">Zum Draft</button>

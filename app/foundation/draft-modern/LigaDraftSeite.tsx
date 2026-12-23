@@ -73,6 +73,7 @@ export default function LigaDraftSeite({
   onTakt,
   onWeiter,
   onZumOffice,
+  startSperre,
 }: {
   hostProps: FoundationMarketV2ShellHostProps;
   /** Solo oder Raum-Gastgeber: nur dann gibt es „Draft abbrechen“ (die Route prüft es ebenfalls). */
@@ -80,6 +81,8 @@ export default function LigaDraftSeite({
   /** Die Shell steht auf `leagueSetupStatus: "failed"` — der Draft wird über `ki_hintergrund` fortgesetzt. */
   setupFehlgeschlagen?: boolean;
   onTakt: (t: DraftTaktZustand | null) => void;
+  /** 23.12.: vor dem ersten Pick fehlt noch eine Unterschrift. Mit `weiter` bei einem eigenen Team, ohne bei einem Mitspieler. */
+  startSperre?: { text: string; weiter: { label: string; onClick: () => void } | null } | null;
   onWeiter: () => void;
   /** „Zurück ins Office“ — der Draft pausiert (Takt läuft hier), der Zustand liegt im Spielstand. */
   onZumOffice?: () => void;
@@ -599,6 +602,12 @@ export default function LigaDraftSeite({
             <small>Saisonstart-Draft</small>
             <h2>Der Draft steht bei Pick 1</h2>
             <p>Noch ist nichts gepickt. Entscheide, wie du deinen Kader aufbaust — vorher läuft kein Pick, auch nicht der der KI.</p>
+            {startSperre ? <p data-testid="draft-start-sperre"><strong>{startSperre.text}</strong></p> : null}
+            {startSperre?.weiter ? (
+              <button type="button" className="drf-start-opt haupt" onClick={startSperre.weiter.onClick} data-testid="draft-start-team">
+                <b>{startSperre.weiter.label}</b>
+              </button>
+            ) : (
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
@@ -609,6 +618,7 @@ export default function LigaDraftSeite({
                 <span>Die KI pickt sofort durch. Danach kaufst du frei aus dem Rest im Transfermarkt.</span>
               </button>
             </div>
+            )}
             {onZumOffice ? <button type="button" className="knopf" onClick={onZumOffice} data-testid="draft-start-office">← Erst ins Office</button> : null}
             <em>Der Draft pausiert, solange du nicht hier bist. Der Hinweis im Office bringt dich zurück.</em>
           </div>
