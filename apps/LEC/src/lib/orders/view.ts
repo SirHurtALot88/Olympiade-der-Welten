@@ -50,6 +50,8 @@ export interface OrderItemView {
   ordner?: string | null;
   /** Seltenheit aus dem Titel. */
   rarity?: string | null;
+  /** Kartenart (Synchro, Xyz ...), null = unbekannt. */
+  kartenart?: string | null;
   /** 3er-Pack (liegt nicht in den Ordnern, Chris 23.12.2026). */
   pack?: boolean;
 }
@@ -239,6 +241,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
       reorderedQty: row?.reorderedQty ?? null,
       ordner: row?.ordner ?? ordnerOf(rarityFromTitle(i.title), null),
+      kartenart: row?.kartenart ?? null,
       rarity: rarityFromTitle(i.title),
       pack: (i.article?.packQty ?? 1) > 1 || /^\s*[2-9]\s*x\s/i.test(i.title),
     };

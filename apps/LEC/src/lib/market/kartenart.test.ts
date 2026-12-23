@@ -32,6 +32,11 @@ describe("ordnerOf (Chris' Ordnerstruktur)", () => {
     expect(ordnerOf("Secret Rare", "Falle")).toBe(ORDNER.zf);
     expect(ordnerOf("Super Rare", "Zauber")).toBe(ORDNER.zf);
   });
+  it("Gold Rare aus MGED/MAGO (Monster) in Ordner 3, Zauber nicht", () => {
+    expect(ordnerOf("Gold Rare", "Effekt", "Yu-Gi-Oh! MGED-DE001 X Gold Rare NM")).toBe(ORDNER.farbig);
+    expect(ordnerOf("Gold Rare", "Zauber", "Yu-Gi-Oh! MGED-DE146 X Gold Rare NM")).toBe(ORDNER.zf);
+    expect(ordnerOf("Gold Rare", "Effekt", "Yu-Gi-Oh! LDK2-DE001 X Gold Rare NM")).toBe(ORDNER.monster);
+  });
   it("ohne Kartenart und ohne hohe Seltenheit unbekannt", () => {
     expect(ordnerOf("Ultra Rare", null)).toBeNull();
   });

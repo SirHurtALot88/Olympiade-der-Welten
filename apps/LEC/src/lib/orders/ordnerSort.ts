@@ -1,11 +1,11 @@
-import { ORDNER } from "../market/kartenart";
+import { istGoldExtraDeck, ORDNER, type Kartenart } from "../market/kartenart";
 
 /**
  * Positionen einer Bestellung in Chris' Ordner-Reihenfolge (Wunsch 23.12.2026), damit er sie der Reihe nach aus den Ordnern holen kann:
  * Ordner 1 (Starlight/25th, Platinum, Ultimate, Collector's), 2 Secret-Monster, 3 farbige Monster, 4 Ultra bis Common, 5 Zauber & Fallen.
  * Unbekannter Ordner zuletzt. Innerhalb des Ordners nach Seltenheit, dann nach Titel (Set-Code steht im Titel vorn).
  */
-export type OrdnerSortierbar = { ordner?: string | null; rarity?: string | null; title: string; pack?: boolean };
+export type OrdnerSortierbar = { ordner?: string | null; rarity?: string | null; title: string; pack?: boolean; kartenart?: string | null };
 
 const ORDNER_REIHE: string[] = [ORDNER.hoch, ORDNER.secretMonster, ORDNER.farbig, ORDNER.monster, ORDNER.zf];
 
@@ -40,6 +40,14 @@ export function ordnerUeberschrift(i: OrdnerSortierbar): string {
   return nr ? ORDNER_TITEL[nr] : "Ordner unbekannt";
 }
 
+/** Ordner 3 (Chris, 23.12.2026): Gold Rares aus MGED/MAGO, dann weiß (Synchro), schwarz (Xyz), lila (Fusion), blau (Link), ganz hinten Pendel. */
+const FARBREIHE = ["Synchro", "Xyz", "Fusion", "Link", "Ritual", "Pendel"];
+export function rangImExtraDeck(i: OrdnerSortierbar): number {
+  if (istGoldExtraDeck(i.rarity ?? null, i.title, (i.kartenart ?? null) as Kartenart | null)) return 0;
+  const k = FARBREIHE.indexOf(i.kartenart ?? "");
+  return k < 0 ? FARBREIHE.length + 1 : k + 1;
+}
+
 export function sortiereNachOrdner<T extends OrdnerSortierbar>(items: T[]): T[] {
   const key = (i: T) => {
     const nr = ordnerNummer(i.ordner);
@@ -48,6 +56,6 @@ export function sortiereNachOrdner<T extends OrdnerSortierbar>(items: T[]): T[] 
   return [...items].sort((a, b) => {
     const ka = key(a);
     const kb = key(b);
-    return ka.nr - kb.nr || ka.rang - kb.rang || a.title.replace(/^\s*\d+\s*x\s+/i, "").localeCompare(b.title.replace(/^\s*\d+\s*x\s+/i, ""), "de");
+    return ka.nr - kb.nr || (ka.nr === 3 ? rangImExtraDeck(a) - rangImExtraDeck(b) : 0) || ka.rang - kb.rang || a.title.replace(/^\s*\d+\s*x\s+/i, "").localeCompare(b.title.replace(/^\s*\d+\s*x\s+/i, ""), "de");
   });
 }

@@ -54,9 +54,16 @@ const HOCH = /(starlight|platinum|ultimate|collector|ghost|grand master)/i;
 const SECRET = /secret/i;
 const FARBIG: Kartenart[] = ["Synchro", "Xyz", "Fusion", "Link", "Ritual", "Pendel"];
 
+/** Gold Rares aus MGED und MAGO (Monster) liegen vorn im Extra-Deck-Ordner (Chris, 23.12.2026), auch normale Effekt-/Normalmonster. */
+export function istGoldExtraDeck(rarity: string | null, titel: string | null | undefined, art: Kartenart | null): boolean {
+  if (!rarity || !titel || !art || art === "Zauber" || art === "Falle") return false;
+  return /gold rare/i.test(rarity) && !/secret|ghost/i.test(rarity) && /\b(MGED|MAGO)-(?:DE|EN)/i.test(titel);
+}
+
 /** Ordner nach Chris' Reihenfolge; null, wenn die Kartenart noch unbekannt ist und die Seltenheit allein nicht reicht. */
-export function ordnerOf(rarity: string | null, art: Kartenart | null): Ordner | null {
+export function ordnerOf(rarity: string | null, art: Kartenart | null, titel?: string | null): Ordner | null {
   if (rarity && HOCH.test(rarity)) return ORDNER.hoch;
+  if (istGoldExtraDeck(rarity, titel, art)) return ORDNER.farbig;
   if (art === "Zauber" || art === "Falle") return ORDNER.zf;
   if (!art) return null;
   // Farbe geht vor (Chris 23.12.): ein Secret-Synchro liegt im Extra-Deck-Ordner, nicht bei den Secrets. Die hohen Seltenheiten bleiben in Ordner 1 (Kontrolle am Ordnerfoto-Bestand).
