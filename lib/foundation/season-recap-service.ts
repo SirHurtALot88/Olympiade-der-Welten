@@ -29,7 +29,7 @@ import type { GameState, SeasonSnapshotRecord, SeasonSnapshotTeamRecord, Transfe
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
-import { formatLeagueTierLabel } from "@/lib/season/league-history";
+import { formatLeagueTierLabel, platzGewinn, getLeagueLevel } from "@/lib/season/league-history";
 import { resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-helpers";
 import { istKaderaufbauSaison } from "@/lib/season/transferbilanz-buchung";
 
@@ -347,10 +347,25 @@ export function buildSeasonRecap(input: {
   // Nur RÜCKBLICKEN: solange die abgeschlossene Saison noch die laufende ist, ist nichts vorbei.
   if (snapshot.seasonId === input.gameState.season.id) return null;
 
-  const records = resolveSeasonSnapshotTeamRecords(snapshot);
+  const vorsaison = abgeschlossen[abgeschlossen.length - 2] ?? null;
+  // Platzgewinne aus Start- und Endplatz (das gespeicherte `rankDiff` steht auf 0), ueber beide Ligen gezaehlt.
+  const gespeichert = resolveSeasonSnapshotTeamRecords(snapshot);
+  const ligaGroesse = gespeichert.filter((record) => getLeagueLevel(record.leagueTier) === 1).length || undefined;
+  const ligaDavor = new Map(
+    (vorsaison ? resolveSeasonSnapshotTeamRecords(vorsaison) : []).map((record) => [record.teamId, record.leagueTier ?? null] as const),
+  );
+  const records = gespeichert.map((record) => ({
+    ...record,
+    rankDiff: platzGewinn({
+      startplatz: record.startplatz,
+      startLiga: ligaDavor.get(record.teamId),
+      rank: record.rank,
+      liga: record.leagueTier,
+      ligaGroesse,
+    }),
+  }));
   if (records.length === 0) return null;
 
-  const vorsaison = abgeschlossen[abgeschlossen.length - 2] ?? null;
   const teamNameById = new Map(input.gameState.teams.map((team) => [team.teamId, team.name] as const));
   const eigeneTeamIds =
     input.eigeneTeamIds ??

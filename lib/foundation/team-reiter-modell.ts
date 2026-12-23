@@ -51,8 +51,9 @@ import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-
 import { leseSaisonHistorie, type FoundationSeasonHistoryPlayerEntry } from "@/lib/persistence/foundation-season-history-projection";
 import { getSeasonPointsLedger } from "@/lib/foundation/get-season-derivations";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
-import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { isLeagueSplitActive } from "@/lib/season/league-split";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import type { UeberblickKaderZeile } from "@/lib/foundation/team-ueberblick-modell";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
@@ -289,10 +290,10 @@ export function baueTeamVerlauf(
 
   // Laufende Saison: aus der Saisonstand-Zeile; fehlt sie dort (noch nicht archiviert), wird sie angehängt.
   const liga = isLeagueSplitActive(gameState)
-    ? getLeagueOf(gameState, teamId)
+    ? ligaDerSaisonVon(gameState, teamId)
     : null;
   const ligaZeilen = liga
-    ? standRows.filter((r) => getLeagueOf(gameState, r.teamId) === liga)
+    ? standRows.filter((r) => ligaDerSaisonVon(gameState, r.teamId) === liga)
     : [...standRows];
   const bereitsArchiviert = saisons.some((s) => s.seasonId === aktuellId);
   if (stand && aktuellId && !bereitsArchiviert) {
@@ -416,11 +417,11 @@ export function baueKaderDisziplinen(
   const { gameState, data, standRows, disziplinen } = e;
   const teamId = data.teamId;
   const liga = isLeagueSplitActive(gameState)
-    ? getLeagueOf(gameState, teamId)
+    ? ligaDerSaisonVon(gameState, teamId)
     : null;
   const ligaTeams = new Set(
     (liga
-      ? standRows.filter((r) => getLeagueOf(gameState, r.teamId) === liga)
+      ? standRows.filter((r) => ligaDerSaisonVon(gameState, r.teamId) === liga)
       : [...standRows]
     ).map((r) => r.teamId),
   );

@@ -88,11 +88,16 @@ export function teamErfolgAusSnapshot(
   const zeile = snap?.finalStandings?.find((z) => z.teamId === teamId);
   if (!snap || !zeile || zeile.rank == null) return { punkte: 0, grund: "erste Saison, noch kein Teamerfolg", stufe: "keiner" };
   // Obere Haelfte der EIGENEN Liga (16 -> Platz 8, Liga-Format 40: 20 -> Platz 10). Ohne Ligazuordnung gilt die bisherige Zahl.
-  const ligaGroesse = gleicheLiga ? snap.finalStandings.filter((z) => gleicheLiga(z.teamId)).length || LEAGUE_SIZE : LEAGUE_SIZE;
+  // Der Schnappschuss friert die Liga der gespielten Saison je Zeile ein. Sie geht der heutigen Zuordnung vor: nach dem Auf-/Abstieg
+  // vergliche ein Aufsteiger seine Farbpunkte sonst mit den Klubs seiner NEUEN Liga (und damit fremden Tabellen).
+  const inSeinerLiga = zeile.leagueTier
+    ? (anderes: string) => snap.finalStandings.find((z) => z.teamId === anderes)?.leagueTier === zeile.leagueTier
+    : gleicheLiga;
+  const ligaGroesse = inSeinerLiga ? snap.finalStandings.filter((z) => inSeinerLiga(z.teamId)).length || LEAGUE_SIZE : LEAGUE_SIZE;
   const farben = ["pow", "spe", "men", "soc"] as const;
   const nameDe = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" } as const;
   for (const f of farben) {
-    const meiste = Math.max(...snap.finalStandings.filter((z) => !gleicheLiga || gleicheLiga(z.teamId)).map((z) => z.disciplinePointsByArea?.[f] ?? -Infinity));
+    const meiste = Math.max(...snap.finalStandings.filter((z) => !inSeinerLiga || inSeinerLiga(z.teamId)).map((z) => z.disciplinePointsByArea?.[f] ?? -Infinity));
     if ((zeile.disciplinePointsByArea?.[f] ?? -Infinity) === meiste && meiste > 0) {
       return { punkte: 6, grund: `Farb-Meister ${nameDe[f]} in der Vorsaison`, stufe: "titel" };
     }

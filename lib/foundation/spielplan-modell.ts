@@ -46,7 +46,7 @@ import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { WERTUNGS_MODUS_MARKE, wertungsModusAnzeige, wertungsModusFuer, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
-import { getLeagueOf } from "@/lib/season/league-split";
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { getSeasonDisciplineSchedule, isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
 import { beschreibeBilanz, formatiereBilanz, summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 
@@ -265,7 +265,7 @@ const rund1 = (v: number) => Math.round(v * 10) / 10;
 const rund2 = (v: number) => Math.round(v * 100) / 100;
 
 function ligaNr(gameState: GameState, teamId: string): 1 | 2 | null {
-  const t = getLeagueOf(gameState, teamId);
+  const t = ligaDerSaisonVon(gameState, teamId);
   return t === "liga1" ? 1 : t === "liga2" ? 2 : null;
 }
 

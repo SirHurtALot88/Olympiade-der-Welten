@@ -1,3 +1,4 @@
+import { NUR_ENTWICKLER_ANSICHTEN } from "@/lib/foundation/foundation-nav-config";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 
 import { GAME_ENCYCLOPEDIA_ENTRIES } from "@/lib/ui/game-encyclopedia";
@@ -37,7 +38,7 @@ export function useFoundationCrossTabCommandPalette(input: {
       ...foundationPrimaryViews,
       ...foundationAdminViews,
       ...foundationSecondaryViews,
-    ].map((view) => ({
+    ].filter((view) => !NUR_ENTWICKLER_ANSICHTEN.has(view.id)).map((view) => ({
       id: `view-${view.id}`,
       label: view.label,
       detail: resolveFoundationViewTarget(view.id) === input.activeView ? "aktuelle Ansicht" : "Ansicht öffnen",

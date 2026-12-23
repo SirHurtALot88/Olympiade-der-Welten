@@ -80,6 +80,29 @@ export function toLeagueSpanningPosition(
   return level == null ? rank : (level - 1) * leagueSize + rank;
 }
 
+/**
+ * GEWONNENE PLAETZE gegenueber dem Start (positiv = besser), ueber beide Ligen gezaehlt. `startplatz` ist der Endplatz der Vorsaison in der
+ * Liga von DAMALS (`startLiga`), `rank` der Platz in der Liga dieser Saison: ein Aufsteiger von Platz 1 der Liga 2 auf Platz 12 der Liga 1 hat
+ * Plaetze gewonnen, nicht elf verloren. Das gespeicherte Feld `rankDiff` steht seit dem Saisonstart auf 0 und wird deshalb nirgends gelesen.
+ */
+export function platzGewinn(input: {
+  startplatz: number | null | undefined;
+  startLiga?: string | null;
+  rank: number | null | undefined;
+  liga: string | null | undefined;
+  ligaGroesse?: number;
+}): number | null {
+  const start = toLeagueSpanningPosition(input.startplatz, input.startLiga ?? input.liga, input.ligaGroesse);
+  const ende = toLeagueSpanningPosition(input.rank, input.liga, input.ligaGroesse);
+  return start == null || ende == null ? null : start - ende;
+}
+
+/** Kennung der Saison davor (`season-4` → `season-3`); `null`, wenn die Kennung auf keine Zahl endet. */
+export function vorsaisonId(seasonId: string | null | undefined): string | null {
+  const teile = /^(.*?)(\d+)$/.exec(seasonId ?? "");
+  return teile ? `${teile[1]}${Number(teile[2]) - 1}` : null;
+}
+
 export type HistoricalLeagueTierLookup = (
   seasonId: string | null | undefined,
   teamId: string | null | undefined,
