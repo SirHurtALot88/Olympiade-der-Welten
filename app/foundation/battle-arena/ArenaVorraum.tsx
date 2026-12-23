@@ -925,7 +925,9 @@ function feldWert(team: VorstellungTeam, spalte: FeldSpalte): number | string {
   if (spalte === "rang") return team.diszRang ? (team.diszRang.liga ?? team.diszRang.gesamt) : 999;
   if (spalte === "saison") return team.rang ?? 999;
   if (spalte === "staerke") return -(team.marke ?? 0) * 1000 - (team.eigen ? (team.kaderStaerke ?? 0) : 0);
-  return -(team.zellen[spalte]?.eignung ?? -1);
+  // Verdeckte Gegner zaehlen mit der Mitte ihrer Spanne, sonst verriete die Sortierung den wahren Wert.
+  const zelle = team.zellen[spalte];
+  return -(zelle?.eignungSpanne ? (zelle.eignungSpanne.von + zelle.eignungSpanne.bis) / 2 : (zelle?.eignung ?? -1));
 }
 
 /** Große Staffel: oben das eigene Team mit seinen Läuferkarten, darunter das ganze Feld als sortierbare Liste. */
@@ -1013,7 +1015,7 @@ function GrossesFeldTafel({
               return (
                 <span key={slot.slotIndex} className="lz" title={zelle?.name}>
                   <em>{zelle?.name ?? "unbesetzt"}</em>
-                  <b className="t">{zelle?.eignung ?? "–"}</b>
+                  <b className="t">{zelle?.eignungSpanne ? spannenText(zelle.eignungSpanne) : (zelle?.eignung ?? "–")}</b>
                 </span>
               );
             })}
