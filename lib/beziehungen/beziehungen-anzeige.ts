@@ -119,8 +119,8 @@ function anlassText(stand: SpielerBeziehungenStand, von: string, zu: string, imE
   if (story) teile.push(story);
   else if (loreGrund !== "laedt") teile.push(stufe === "bekannter" || stufe === "freund" || stufe === "bund" ? "Aus gemeinsamen Begegnungen in den Spielen gewachsen." : "Aus Zusammenstößen in den Spielen entstanden.");
   const e = eintragVon(stand, von, zu);
-  if (e && e.narbe < 0) teile.push("Eine Narbe bleibt, sie baut sich nur durch große Gegenereignisse ab.");
-  else if (e && e.narbe > 0 && !story) teile.push("Eine tiefe Verbindung bleibt auch über die Saisons.");
+  // Die negative Narbe steht nicht im Satz (sie hinge an fast jeder schlechten Beziehung): `narbe` trägt sie, die Oberfläche erklärt sie beim Darüberfahren.
+  if (e && e.narbe > 0 && !story) teile.push("Eine tiefe Verbindung bleibt auch über die Saisons.");
   if (imEigenenTeam) teile.push(stufe === "freund" || stufe === "bund" || stufe === "bekannter" ? "Im selben Team." : "Im selben Team, das hilft später und nie ganz.");
   return teile.join(" ");
 }

@@ -13,7 +13,7 @@ import { pronomen } from "@/lib/text/pronomen";
 /** Eine Beziehung mit Grund: Name (springt zum Spieler), Stufe als Wort, dahinter der Grund. */
 function Zeile({ z, onOpenPlayer }: { z: BeziehungsZeile; onOpenPlayer?: (id: string) => void }) {
   return (
-    <p className="chk-vg-zeile" style={{ borderColor: z.farbe }} data-testid={`vg-beziehung-${z.spielerId}`}>
+    <p className="chk-vg-zeile" style={{ borderColor: z.farbe }} title={z.narbe === "alt" ? "Eine Narbe bleibt, sie baut sich nur durch große Gegenereignisse ab." : undefined} data-testid={`vg-beziehung-${z.spielerId}`}>
       <button type="button" disabled={!onOpenPlayer} onClick={() => onOpenPlayer?.(z.spielerId)}>
         {z.name}
       </button>{" "}
