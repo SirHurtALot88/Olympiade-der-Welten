@@ -50503,6 +50503,18 @@
 
   // ---------------- Figuren ----------------
   const sciMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>1.12?1.12/g:1; };
+  const sciSohlen=new Map();   // Figur+Blick -> unterste deckende Zeile relativ zum Zeichenanker (Schatten zaehlen nicht)
+  function sciSohle(u,k8){
+    const key=u.n+"|"+k8+"|"+(pixelFigurBereit(u.n)?1:0), merk=sciSohlen.get(key); if(merk!==undefined)return merk;
+    try{
+      const n=192, c=document.createElement("canvas"); c.width=n; c.height=n;
+      const g=c.getContext("2d",{willReadFrequently:true}), jubel=u.vizJubel; u.vizJubel=false;
+      try{ zeichneSpriteKoerper(g,u,96,120,false); } finally{ u.vizJubel=jubel; }
+      const d=g.getImageData(0,0,n,n).data;
+      for(let y=n-1;y>=0;y--){ let z=0; for(let x=0;x<n;x++)if(d[(y*n+x)*4+3]>200)z++; if(z>=2){ sciSohlen.set(key,y+1-120); return y+1-120; } }
+    }catch(e){ /* Leinwand gesperrt oder noch nichts geladen: alter Anker */ }
+    return null;
+  }
   // Blick k8: 0 = Ost (Weiss am Brett, seitlich zum Brett), 3 = Suedwest (Schwarz), 1 = Suedost (Zuschauer Heim). jubel: Huepfer des Siegers.
   function sciFigur(u,px,py,k8,ring,jubel){
     const k=SCI.FIG*sciMass(u);
@@ -50511,7 +50523,8 @@
     const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,blick8:u.vizBlick8,blick:u.vizBlick,jubel:u.vizJubel};
     u.vx=(k8===0||k8===1||k8===7)?2.9:-2.9; u.vy=0; u.lunge=0; u.tgt=null; u.vizBlick8=k8; u.vizBlick=undefined; u.vizJubel=!!jubel;
     ctx.save(); ctx.translate(px,py); ctx.scale(k,k);
-    try{ zeichneSprite(ctx,u,0,-19,false); }
+    // Fuesse in den Ring: die Sohle wird am gemalten Bild gemessen (die Saetze sitzen verschieden hoch, kleine schwebten sonst)
+    try{ const sohle=sciSohle(u,k8); zeichneSprite(ctx,u,0,sohle==null?-19:1-sohle,false); }
     finally{ ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt;
       for(const [f,v] of [["vizBlick8",alt.blick8],["vizBlick",alt.blick],["vizJubel",alt.jubel]]){ if(v===undefined)delete u[f]; else u[f]=v; } }
   }
@@ -50899,13 +50912,7 @@
         ctx.globalAlpha=1;
       }
     }
-    if(alleFertig){
-      const titel=gesamt<0?"Unentschieden":kurz[gesamt]+" gewinnt den Mannschaftskampf";
-      const bw=Math.max(340,sciBreite(titel,24)+44), bx=(F.l+F.r)/2-bw/2, by=F.o+6, farbe=gesamt<0?"#dfe6ef":farben[gesamt];
-      ctx.fillStyle="#0c101a"; ctx.fillRect(bx,by,bw,60); sciTafel(bx,by,bw,60,farbe);
-      sciText(titel,bx+bw/2,by+22,farbe,24,"center","'RaniraSeason',Georgia,serif");
-      sciText(kurz[0]+" "+sciPkt(p0)+" : "+sciPkt(p1)+" "+kurz[1],bx+bw/2,by+45,"#f2efe6",16);
-    }
+    // Den Sieger meldet das Banner oben (71-08); hier keine zweite Tafel, beide Bretter bleiben frei.
     ctx.restore();
   }
   function sondenSchachIso(){ return {
