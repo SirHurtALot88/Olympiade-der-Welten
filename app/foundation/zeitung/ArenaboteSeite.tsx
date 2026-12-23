@@ -8,6 +8,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 import type { Ausgabe, Bild, Meldung, Platz, Text } from "@/lib/zeitung/typen";
@@ -83,9 +84,7 @@ function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
 }
 
 function Portrait({ bild, klasse }: { bild: Bild; klasse: string }) {
-  if (!bild.src) return <span className={`${klasse} arb-initialen`}>{bild.initialen}</span>;
-  // eslint-disable-next-line @next/next/no-img-element -- lokale Spiel-Bilder in fester Groesse, wie auf den anderen Seiten
-  return <img className={klasse} src={bild.src} alt="" />;
+  return <OptimizedMediaImage src={bild.src} alt="" className={klasse} onErrorClassName={`${klasse} arb-initialen`} fallbackLabel={bild.initialen} />;
 }
 
 function TabellenBlock({ m, ownTeamId, ziele }: { m: Meldung; ownTeamId: string | null; ziele: Ziele }) {

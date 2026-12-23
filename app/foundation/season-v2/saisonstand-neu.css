@@ -5,7 +5,7 @@
  */
 .bc.bl.ssn { font-size: clamp(11px, min(0.8vw, 1.45vh), 21px); }
 .ssn .hoch { color: var(--stufe-gruen, #62d394); }
-.ssn .runter { color: var(--stufe-rot, #ee4540); }
+.ssn .runter { color: var(--stufe-rot); }
 
 /* Zonenfarben */
 .ssn-z-meister { --zf: var(--bl-m-gold); }

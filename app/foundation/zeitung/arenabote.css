@@ -329,7 +329,7 @@
   border-radius: 0.1em 0.1em 0 0;
 }
 .arb-funke .tief u {
-  background: #ee4540;
+  background: var(--stufe-rot);
 }
 .arb-funke .jetzt u {
   background: var(--gold);
