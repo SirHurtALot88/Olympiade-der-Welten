@@ -1,6 +1,7 @@
 "use client";
 
 import type { KlubSicht, KlubZeile } from "@/lib/klub/klub-sicht";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { pronomen } from "@/lib/text/pronomen";
 import { Tafel } from "../bausteine";
 import { Hv, Kachel, vz, type HoverInhalt } from "./teile";
@@ -49,8 +50,7 @@ function Zeile({ z, name, logo }: { z: KlubZeile; name: string; logo: string | n
   const ton = z.stufe ? TON[z.stufe.id] : "neutral";
   return (
     <Hv h={h} className={`chk-kl__zeile is-${ton}`} testId={`charakter-klub-${z.teamId}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {logo ? <img src={logo} alt="" /> : <span className="chk-kl__leer" />}
+      {logo ? <OptimizedMediaImage className="chk-kl__logo" src={logo} alt="" fallback={<span className="chk-kl__leer" />} /> : <span className="chk-kl__leer" />}
       <span className="chk-kl__name">
         <b>{z.name}</b>
         <small>{z.text}</small>

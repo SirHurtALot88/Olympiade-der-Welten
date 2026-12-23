@@ -1,5 +1,6 @@
 "use client";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { CSSProperties, ReactNode } from "react";
 
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
@@ -68,8 +69,7 @@ const FARB_VAR: Record<string, string> = { red: "var(--spr-pow)", green: "var(--
 export function Gesicht({ bild }: { bild: string | null }) {
   return (
     <span className="chk-gesicht" aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {bild ? <img src={bild} alt="" loading="lazy" decoding="async" /> : null}
+      {bild ? <OptimizedMediaImage className="chk-gesicht__bild" src={bild} alt="" /> : null}
     </span>
   );
 }

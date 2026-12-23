@@ -488,7 +488,7 @@ function Tafel({
     <aside className="wk-tafel">
       <h2>Die Welt der Olympiade</h2>
       <div className="wk-art">
-        Eine Hauptinsel, vier Länder jenseits der Meere. Klick auf einen Ort oder einen Gebietsnamen. Das Mausrad zoomt, Ziehen verschiebt die Karte.
+        Eine Hauptinsel, vier Länder jenseits der Meere. Klick auf Ort oder Gebietsnamen. Mausrad zoomt, Ziehen verschiebt die Karte.
       </div>
       <div className="wk-zahlen">
         <div>

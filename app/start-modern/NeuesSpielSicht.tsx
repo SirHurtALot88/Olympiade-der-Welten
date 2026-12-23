@@ -153,7 +153,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
             <div className="sm-sch">
               <div>
                 <strong>Nur zum Ausprobieren (Testspiel)</strong>
-                <small>Das Spiel bekommt in der Spielstand-Liste die Marke „Testspiel“, und Prüfwerkzeuge dürfen darin Dinge verändern. Für ein richtiges Spiel aus lassen.</small>
+                <small>Marke „Testspiel“ in der Liste, Prüfwerkzeuge dürfen darin Dinge verändern. Für ein richtiges Spiel aus lassen.</small>
               </div>
               <button
                 type="button"
