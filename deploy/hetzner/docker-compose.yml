@@ -328,6 +328,8 @@ services:
       OLY_STRECKEN_ABSCHNITTE: ${OLY_STRECKEN_ABSCHNITTE:-abschnitte}
       # spieler-beziehungen-regel (lib/resolve/spieler-beziehungen-regel.ts): im Code ist leer = neue Regel, auf dem SERVER steht der Standard seit 15.12. auf "neu" (an; Chris: einschalten, Beziehungen wertungsneutral). Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt in deploy/hetzner/.env; "alt" = Rueckweg, "aus-sofort" = Notbremse.
       OLY_SPIELER_BEZIEHUNGEN: ${OLY_SPIELER_BEZIEHUNGEN:-neu}
+      # lore-beziehungen (lib/resolve/lore-beziehungen-regel.ts): neue Spiele starten mit den Beziehungen aus Chris' Geschichten. "alt" = ohne; "nachtragen" = einmal auch in laufende Spiele (nur fehlende Eintraege).
+      OLY_LORE_BEZIEHUNGEN: ${OLY_LORE_BEZIEHUNGEN:-neu}
       # jury-regel (lib/resolve/jury-regel.ts): leer/"alt" = alte Jury mit drei Juroren (Standard bis zur Abnahme), "an" = fuenf Juroren, beste und schlechteste Note fallen weg (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
       # SERVER-STANDARD seit 20.12. "an" (Chris 20.12.: fertige Regeln live einschalten); Rueckweg OLY_JURY=alt in deploy/hetzner/.env. Wirkt, sobald ein Motor den Stempel liest (Showcase-Jury S4, Eiskunstlauf).
       OLY_JURY: ${OLY_JURY:-an}

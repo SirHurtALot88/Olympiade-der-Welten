@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { pronomen } from "@/lib/text/pronomen";
@@ -80,13 +80,14 @@ export function EigenSeite({
   data,
   sicht,
   gebucht,
-  geschichte,
+  band,
   onOpenPlayer,
 }: {
   data: PlayerDetailDrawerData;
   sicht: EigenSicht;
   gebucht: number;
-  geschichte: string | null;
+  /** Band „Vorgeschichte“ zwischen Kacheln und Raster. */
+  band: ReactNode;
   onOpenPlayer?: (id: string) => void;
 }) {
   const name = data.name;
@@ -415,11 +416,6 @@ export function EigenSeite({
           {sicht.wuensche.length === 0 ? <div className="is-stumm">keine Wünsche</div> : null}
         </div>
       </Tafel>
-      {geschichte ? (
-        <Tafel titel="Geschichte" testId="spielerprofil-geschichte" className="chk-story">
-          <div className="spr-story">{geschichte}</div>
-        </Tafel>
-      ) : null}
     </div>
   );
 
@@ -499,6 +495,7 @@ export function EigenSeite({
   return (
     <>
       {kacheln}
+      {band}
       <div className="chk-grid">
         {links}
         {mitte}
