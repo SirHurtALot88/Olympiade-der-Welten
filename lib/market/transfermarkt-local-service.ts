@@ -2281,6 +2281,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         marketValue,
         ovr: playerRating?.ovrNormalized ?? player.rating ?? null,
         mvs: playerRating?.mvs ?? null,
+        mvsBasis: playerRating?.mvsBasis ?? null,
         salary,
         marketValueSalaryRatio:
           marketValue != null && salary != null && salary > 0 ? roundValue(marketValue / salary, 2) : null,

@@ -7860,8 +7860,8 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
     if (panel === "sponsor-choice") {
-      // Sponsor-Meldungen (Wahl, Termin, Ereignis, Sponsorziel) gehoeren auf die Sponsoren-Seite. Ihr `targetView` ist "teams",
-      // deshalb landete "Termin beantworten" bisher im Kader.
+      // Sponsor-Meldungen ("Termin beantworten", "Sponsor wählen", ...) gehören auf die Sponsorenseite, nicht auf die Teamseite (Spieltest 22.12.).
+      if (navigationTeamId) setSelectedTeamId(navigationTeamId);
       openPrizeFinanceView({ push: true });
       setShowGameFlowPanel(false);
       return;
@@ -10418,18 +10418,22 @@ export function useFoundationShellRouterBodyScope({
     matchdayId: string;
     teamId: string;
     plans: FormCardPlanRecord[];
+    saveVersion?: number | null;
   }) => {
     if (payload.saveId !== activeSaveId) {
       return;
     }
 
-    setGameState((current) =>
-      mergeFormCardPlansIntoGameState(current, payload.plans, {
+    setGameState((current) => {
+      const merged = mergeFormCardPlansIntoGameState(current, payload.plans, {
         seasonId: payload.seasonId,
         teamId: payload.teamId,
-      }),
-    );
-
+      });
+      // Der Server hat beim Kartenklick selbst geschrieben; ohne seine Version liefe das naechste Speichern in 409.
+      return payload.saveVersion != null && payload.saveVersion > (merged.saveVersion ?? 0)
+        ? { ...merged, saveVersion: payload.saveVersion }
+        : merged;
+    });
   };
   const handleHumanLineupSaved = (payload: {
     saveId: string;
@@ -12524,7 +12528,7 @@ export function useFoundationShellRouterBodyScope({
       null;
     const watchPick =
       sortedTransferMarketRows.find((row) => transferWishlistByPlayerId.has(row.item.playerId)) ??
-      sortedTransferMarketRows.find((row) => (row.item.mvs ?? 0) >= 4 || (row.item.ovr ?? 0) >= 65) ??
+      sortedTransferMarketRows.find((row) => (row.item.mvsBasis ?? row.item.mvs ?? 0) >= 4 || (row.item.ovr ?? 0) >= 65) ??
       sortedTransferMarketRows[1] ??
       null;
     const sellPick =

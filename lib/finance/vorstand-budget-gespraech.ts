@@ -177,6 +177,15 @@ export function punkteAmbition(
 /** Der Vorschlag des Vorstands: keine Bitte ueber ihn hinaus. */
 export const BUDGET_VORSCHLAG: BudgetWahl = { ambition: "ziel", ruecklage: "normal", umschichtung: 0, zusagen: [] };
 
+/**
+ * Womit das Gespraech am Bildschirm beginnt: Vorschlag des Vorstands, aber mit der Aufteilung, die der
+ * Manager unter Finanzen → Budgets schon eingestellt hat. Sonst setzte die Unterschrift sie still auf 0
+ * zurueck (Spieltest 22.12.).
+ */
+export function budgetStartWahl(gameState: GameState, teamId: string): BudgetWahl {
+  return { ...BUDGET_VORSCHLAG, umschichtung: lesVorstandZustand(gameState, teamId).umschichtung };
+}
+
 export const BUDGET_ZUSAGE_TEXT: Record<BudgetZusage, string> = {
   deckel: "Gehaltsdeckel (kein Umschichten ins Gehalt)",
   vertrauen: "Vertrauen einsetzen (−0,25)",

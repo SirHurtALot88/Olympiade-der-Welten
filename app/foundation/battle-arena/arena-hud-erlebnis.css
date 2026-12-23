@@ -350,6 +350,14 @@
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien :is(#play,#mdffaStart){background:var(--gold);border-color:var(--gold);color:#17120a;min-width:92px;padding:0 16px;font-size:15px}
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien :is(#play,#mdffaStart):hover{background:#f6d27c;border-color:#f6d27c}
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien .btn[aria-pressed="true"]{border-color:rgba(240,195,90,.55)}
+/* Motor-Leiste (Climbing): Die Regeln der battle-mode.css gelten hier oben nicht, deshalb stehen die Doppel (Start, Tempo, Stand, Spieler, Filter) und
+   die Kamera nackt da („KameraK“). Wie in der Arena bleibt nur die Kamera, mit abgesetztem Tastenkürzel (Spieltest 22.12.). */
+.oly-arena-buehne-bedien .hud-bedien{display:flex;align-items:center;gap:4px}
+.oly-arena-buehne-bedien .hud-bedien>[data-hud-aktion]:not([data-hud-aktion="kamera"]){display:none}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .hud-tb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--linie);
+  background:rgba(255,255,255,.04);color:var(--tinte);font:700 14px/1 var(--zahl);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .hud-tb.an{color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne-bedien .hud-tb kbd{font:600 11px/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:3px;padding:2px 4px;letter-spacing:0;margin:0}
 /* Finale in Echtzeit: eine Zeile in der Leiste. */
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien #finaleschalter{max-width:none;font-size:13px;letter-spacing:.05em}
 /* Reiter des HUD (Spieltag, Tabelle, Leistung, Spieler, HUD, Vollbild, Tasten): Symbol, Name, Kuerzel in einer Zeile. */

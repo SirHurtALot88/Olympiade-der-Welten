@@ -3,7 +3,7 @@
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
-import { medailleFuerPlatz, type LeistungEinsatz, type LeistungStart } from "@/lib/foundation/spielerprofil-leistung-modell";
+import { medailleFuerPlatz, PLATZ_ERKLAERUNG, type LeistungEinsatz, type LeistungStart } from "@/lib/foundation/spielerprofil-leistung-modell";
 import { ACHSEN, SPIELTAGE_JE_SAISON, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import { saisonAnzeige } from "@/lib/season/season-label";
@@ -183,13 +183,17 @@ export function StartLeistung({
                   <MedaillenReihe gold={leistung.medaillen.gold} silber={leistung.medaillen.silber} bronze={leistung.medaillen.bronze} />
                 </b>
               </div>
-              <div title="Einsätze auf Platz 1 bis 10 der Disziplin">
+              <div title={PLATZ_ERKLAERUNG}>
                 <small>Top 10</small>
                 <b>{leistung.top10}</b>
               </div>
-              <div title="Einsätze auf Platz 1 bis 25 der Disziplin">
+              <div title={PLATZ_ERKLAERUNG}>
                 <small>Top 25</small>
                 <b>{leistung.top25}</b>
+              </div>
+              <div title={PLATZ_ERKLAERUNG}>
+                <small>Top 50</small>
+                <b>{leistung.top50}</b>
               </div>
             </div>
             <h3>Punkte je Bereich</h3>

@@ -3,6 +3,7 @@ import type { GameState, Player, PlayerDisciplinePerformanceRecord } from "@/lib
 import { buildSeasonPointsLedger, type SeasonPlayerPointsSummary, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { isFiniteNumber, roundValue } from "@/lib/foundation/foundation-number-utils";
 import { getFrozenRatingRowsMap, isValuationFrozen } from "@/lib/season/frozen-valuation-snapshot";
+import { MVS_BETRAG_FAKTOR, mvsKurvenPunkte, mvsSkalaFuer, type MvsSkala } from "@/lib/resolve/mvs-skala";
 
 export type PlayerRatingWarning =
   | "ovr_raw_source_missing"
@@ -30,6 +31,11 @@ export function mvsAlsGuete(mvs: number | null | undefined): number | null {
   return typeof mvs === "number" && Number.isFinite(mvs) && mvs > 0 ? mvs : null;
 }
 
+/** Der MVS-Betrag für Formeln (`mvsBasis`), ersatzweise `mvs` (Zeilen von vor der Regel). */
+export function mvsBetrag(rating: { mvs?: number | null; mvsBasis?: number | null } | null | undefined): number | null {
+  return rating?.mvsBasis ?? rating?.mvs ?? null;
+}
+
 export type PlayerRatingSourceStatus = {
   rawOvr: "ready" | "missing_source";
   normalizedOvr: "ready" | "missing_source" | "pool_no_spread";
@@ -54,6 +60,11 @@ export type PlayerRatingContractRow = {
   ppSocRank: number | null;
   ratingPps: number | null;
   mvs: number | null;
+  /**
+   * DERSELBE MVS in der Größenordnung, auf die Formeln geeicht sind (`mvs × MVS_BETRAG_FAKTOR`, bei alter Skala gleich `mvs`):
+   * kein zweiter Wert, gleiche Reihenfolge. Lesen über `mvsBetrag`. Regel: `lib/resolve/mvs-skala.ts`.
+   */
+  mvsBasis?: number | null;
   mvsRank: number | null;
   marketValue: number | null;
   sourceStatus: PlayerRatingSourceStatus;
@@ -99,7 +110,7 @@ function getThresholdScore(player: Pick<Player, "coreStats">) {
   return above60 + above80 * 2;
 }
 
-function getMarketValueBracketId(marketValue: number | null) {
+export function getMarketValueBracketId(marketValue: number | null) {
   if (marketValue == null || !Number.isFinite(marketValue)) {
     return 1;
   }
@@ -266,6 +277,8 @@ function buildRetoolMvsByPlayerId(input: {
   players: Player[];
   seasonPointsLedger?: SeasonPointsLedger | null;
   mvsPerformances: PlayerDisciplinePerformanceRecord[];
+  /** `alt` = Tabelle Platz 1 bis 30, `neu` = Kurve Platz 1 bis 50 (`lib/resolve/mvs-skala.ts`). */
+  skala: MvsSkala;
 }) {
   const playerIds = new Set(input.players.map((player) => player.id));
   const pointsByPlayerDiscipline = new Map<string, Map<string, number>>();
@@ -330,7 +343,7 @@ function buildRetoolMvsByPlayerId(input: {
       if (playerPoints <= 0) continue;
       appearanceCount += 1;
       const rank = rankByDisciplinePlayer.get(disciplineId)?.get(player.id) ?? null;
-      const rankPoints = mapRetoolMvsRankToPoints(rank);
+      const rankPoints = input.skala === "neu" ? mvsKurvenPunkte(rank) : mapRetoolMvsRankToPoints(rank);
       disciplineScore += rankPoints;
       if (RETOOL_MVS_CLUTCH_DISCIPLINES.has(disciplineId)) {
         clutchScore += rankPoints * 0.3;
@@ -350,6 +363,8 @@ export function buildPlayerRatingContractRows(input: {
   mvsPlayers?: Player[] | null;
   seasonPointsLedger?: SeasonPointsLedger | null;
   mvsPerformances?: PlayerDisciplinePerformanceRecord[] | null;
+  /** MVS-Skala des Spielstands (`mvsSkalaFuer`); ohne Angabe die alte. */
+  mvsSkala?: MvsSkala;
   normalizationPoolPlayerIds?: string[] | null;
   rankPoolPlayerIds?: string[] | null;
   // Perf (Audit #2 F2): `players` bleibt der VOLLE Pool (Normalisierungs-Maxima, MVS-Retool),
@@ -393,6 +408,7 @@ export function buildPlayerRatingContractRows(input: {
           players: mvsPlayers,
           seasonPointsLedger,
           mvsPerformances: performanceRows,
+          skala: input.mvsSkala ?? "alt",
         })
       : new Map<string, number>();
 
@@ -415,13 +431,14 @@ export function buildPlayerRatingContractRows(input: {
      * eine 0 als Guete waere dort keine Aussage, sondern ein Zufallsgenerator. Dafuer gibt es
      * `mvsAlsGuete` (unten) — die vier Lesestellen im Spiel benutzen sie.
      */
-    const mvs =
-      performanceRows == null ? null : roundValue(mvsByPlayerId.get(row.player.id) ?? 0, 2);
+    const mvs = performanceRows == null ? null : (mvsByPlayerId.get(row.player.id) ?? 0);
+    const mvsBasis = mvs == null ? null : input.mvsSkala === "neu" ? roundValue(mvs * MVS_BETRAG_FAKTOR, 2) : mvs;
 
     return {
       ...row,
       seasonPoints,
       mvs,
+      mvsBasis,
       bracketId: getMarketValueBracketId(row.marketValue),
     };
   });
@@ -530,6 +547,7 @@ export function buildPlayerRatingContractRows(input: {
       ppSocRank: null,
       ratingPps: row.ratingPps,
       mvs: row.mvs,
+      mvsBasis: row.mvsBasis,
       mvsRank: null,
       marketValue: row.marketValue,
       sourceStatus: buildSourceStatus({
@@ -672,6 +690,7 @@ export function buildPlayerRatingContractMap(
       mvsPlayers: gameState.players,
       seasonPointsLedger: pointsLedger,
       mvsPerformances: gameState.seasonState.playerDisciplinePerformances ?? [],
+      mvsSkala: mvsSkalaFuer(gameState),
       normalizationPoolPlayerIds: activePlayerIds,
       rankPoolPlayerIds: activePlayerIds,
       outputPlayerIds: outputOnlyPlayerIds,

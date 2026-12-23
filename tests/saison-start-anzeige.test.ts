@@ -93,12 +93,16 @@ describe("Saisonstart ohne gespeicherten Startwert: Zurueckrechnen aus dem Verla
 
 describe("Entwicklungs-Tafel nutzt den Saisonstart", () => {
   it("liest den Startwert aus dem Saisonstart, nicht aus der Basislinie, und zeigt die Veraenderung mit einer Nachkommastelle", async () => {
-    const quelle = await lies("app/foundation/spielerprofil/TabEntwicklung.tsx");
-    expect(quelle).toContain("data.saisonStartAttribute");
-    expect(quelle).not.toContain("baseline.get(");
-    expect(quelle).toMatch(/zahl\(heute, 1\)/);
-    expect(quelle).toMatch(/vorzeichen\(delta, 1\)/);
-    expect(quelle).toMatch(/is-plus/);
-    expect(quelle).toMatch(/is-minus/);
+    // Seit 22.12. (Paket 7, #3064) rechnet der Reiter in `entwicklung/`: Start im Modell, Anzeige in der Attribut-Tabelle.
+    const modell = await lies("app/foundation/spielerprofil/entwicklung/entwicklung-modell.ts");
+    const tabelle = await lies("app/foundation/spielerprofil/entwicklung/AttributTabelle.tsx");
+    const bausteine = await lies("app/foundation/spielerprofil/entwicklung/bausteine.tsx");
+    expect(modell).toContain("data.saisonStartAttribute");
+    expect(modell).not.toContain("baseline.get(");
+    expect(tabelle).toContain("ton(a.delta)");
+    expect(tabelle).toContain("pfeil(a.delta)");
+    expect(bausteine).toMatch(/const de = \(wert[^\n]*stellen = 1\)/);
+    expect(bausteine).toMatch(/is-plus/);
+    expect(bausteine).toMatch(/is-minus/);
   });
 });

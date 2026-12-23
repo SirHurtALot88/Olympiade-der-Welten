@@ -4576,6 +4576,8 @@ export type SeasonSnapshotPlayerDisciplineBreakdownRecord = {
    *   - `starts`: Einsaetze (== `appearances` oben, hier nur der Vollstaendigkeit halber gespiegelt)
    *   - `siege`: Spieltage mit `rankInDiscipline === 1` (ligaweiter Bestwert dieser Disziplin)
    *   - `podien`: Spieltage mit `rankInDiscipline <= 3`
+   *   - `silber`, `bronze`, `top10`, `top25`, `top50` (22.12.): Spieltage auf Platz 2, Platz 3 bzw. Platz 1 bis 10/25/50
+   *     (verschachtelt: Top 25 enthält Top 10). Immer mitgeschrieben, auch als 0; fehlt `top50`, ist die Saison von vorher.
    *   - `rangSumme`: Summe von `rankInDiscipline` ueber alle Spieltage (fuer den Mittelwert beim Lesen)
    *   - `bestRang`: kleinster `rankInDiscipline` der Saison
    *   - `bestWertung`: groesster `finalPlayerScore` der Saison
@@ -4605,6 +4607,8 @@ export type SeasonSnapshotPlayerTeamBreakdownRecord = {
   teamName: string | null;
   appearances: number;
   totalPoints: number | null;
+  /** Nur bei Wechsel in eine andere Liga mitten in der Saison (22.12.): Disziplinen bei diesem Team, damit Liga 1 und 2 trennbar bleiben. */
+  disciplineBreakdown?: Array<Pick<SeasonSnapshotPlayerDisciplineBreakdownRecord, "disciplineId" | "appearances" | "totalContribution" | "laufbahn">>;
 };
 
 export type SeasonSnapshotPlayerPerformanceRecord = {
@@ -4768,6 +4772,31 @@ export type SeasonSnapshotAwardRecord = {
   reason: string;
 };
 
+/** Siehe `lib/season/karriere-archiv.ts`. Kompakte Felder, weil es je Saison rund 2.200 Einträge sind. */
+export type KarriereArchiv = {
+  version: 1;
+  /** [Spieler, Auslandsklub (oder null), Platz des Klubs, PP, Einsätze, Gehalt, Marktwert, Attribut-Schnitt]; `null` = unbekannt. */
+  ausland: Array<[string, string | null, number | null, number | null, number | null, number | null, number | null, (number | null)?]>;
+  /** Verletzungen im Ausland: [Spieler, Spieltag, Ausfall in Spieltagen, Diagnose]. */
+  ausfaelle: Array<[string, number, number, string | null]>;
+  /** Kaderspieler unserer Teams ohne einen Einsatz: [Spieler, Team, Gehalt, Marktwert, Attribut-Schnitt]. */
+  bank: Array<[string, string, number | null, number | null, (number | null)?]>;
+  /** Podest-Plätze: [Spieler, Spieltag, Disziplin, Platz 1 bis 3]. */
+  podeste: Array<[string, number, string, number]>;
+  /** Spieler des Spiels (meiste PP eines Duells): [Spieler, Spieltag, Disziplin]. */
+  spielBeste: Array<[string, number, string]>;
+};
+
+/** Team → Disziplin → [Siege 3P, Siege 2P, Unentschieden, Niederlagen, Punkte, Wertung, Verhältnis]. Siehe `lib/season/statistik-nachlass.ts`. */
+export type TeamDisziplinBilanz = Record<string, Record<string, [number, number, number, number, number, number, number]>>;
+
+/** Zwölf Attribute je Spieler in der Reihenfolge `playerGeneratorAttributeKeys`. `start` nur, wo die Vorsaison keinen Stand hat. */
+export type AttributStaende = {
+  version: 1;
+  ende: Record<string, number[]>;
+  start?: Record<string, number[]>;
+};
+
 export type SeasonSnapshotRecord = {
   snapshotId?: string;
   seasonId: string;
@@ -4805,6 +4834,12 @@ export type SeasonSnapshotRecord = {
    * Spieltag, Team, Disziplin und Formwirkung, `disciplineHighlights` ist leer. Fehlt das Feld, liegen die Einzelzeilen voll vor.
    */
   verdichtet?: { version: 1; auftritte: number };
+  /** KARRIERE-ARCHIV (22.12., lib/season/karriere-archiv.ts): Auslandssaison, Bank und Podest-Spieltage für die Karriereseite; nur Anzeige. Fehlt in älteren Saisons. */
+  karriereArchiv?: KarriereArchiv;
+  /** Bilanz je Team und Disziplin (22.12.); fehlt in älteren Saisons. */
+  teamDisziplinBilanz?: TeamDisziplinBilanz;
+  /** Attribute je Spieler am Saisonende (22.12.); fehlt in älteren Saisons. */
+  attributStaende?: AttributStaende;
   /** Je Spieler und Team: Auftritte und Punkte (Rundung wie `buildEternalPlayerTable`). Nur an verdichteten Saisons. */
   auftrittsSummen?: Array<{ playerId: string; teamId: string; auftritte: number; punkte: number }>;
   /** Je Spieler die Spieltage mit mindestens einem Auftritt (für die Ermüdungs-Anzeige). Nur an verdichteten Saisons. */
@@ -5207,6 +5242,8 @@ export type FrozenValuationPlayerRow = {
   frozenOvr: number | null;
   frozenOvrRank: number | null;
   frozenMvs: number | null;
+  /** MVS als Formel-Betrag (`mvsBetrag`) zum Einfrier-Zeitpunkt (Regel `mvs-skala`); fehlt bei alten Schnappschüssen. */
+  frozenMvsBasis?: number | null;
   frozenMvsRank: number | null;
   frozenPps: number | null;
   frozenPpsRank: number | null;
@@ -5431,6 +5468,8 @@ export type SeasonState = {
   klubDarlehen?: Array<{ seasonId: string; geber: string; klub: string; art: "vergabe" | "zins" | "tilgung"; betrag: number; createdAt: string }> | null;
   /** GELDVERLEIHER (22.12., lib/resolve/geldverleiher.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
   geldverleiher?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** MVS_SKALA (22.12., lib/resolve/mvs-skala.ts): Wechselliste der laufenden Saison. */
+  mvsSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
   kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_FEHLKAUF (22.12., lib/resolve/ki-fehlkauf.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
@@ -5494,6 +5533,8 @@ export type SeasonState = {
   /** VERLETZUNGS_QUOTE (22.12., lib/resolve/verletzungs-quote.ts): Wechselliste der laufenden Saison. */
   verletzungsQuote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TRAININGS_HAERTE (22.12., lib/resolve/trainings-haerte.ts): Wechselliste der laufenden Saison. */
+  /** Regel `wachstumsFormel` (22.12.): Quellen des Zuwachses im Kader (`lib/resolve/wachstums-formel.ts`). */
+  wachstumsFormel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   trainingsHaerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
   wachstumsBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; wiedergeburt?: "alt" } | null;

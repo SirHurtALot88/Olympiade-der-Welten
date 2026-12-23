@@ -1507,7 +1507,7 @@ export default function ArenaHudErlebnis({
               <small>{stand.done ? (kl === "h" ? `${heim?.shortCode ?? ""} gewinnt` : kl === "g" ? `${gast?.shortCode ?? ""} gewinnt` : "remis") : `Platz ${i + 1}`}</small>
               <Por src={x.portrait} name={x.n} />
               <span className="n">{x.n.split(" ")[0]}</span>
-              <span className="st t">{x.wertText} : {y.wertText}</span>
+              <span className="st t" title={stand.chassis === "bahn" && !stand.zf ? "Platzpunkte: je weiter vorn im Ziel, desto mehr. Die höhere Zahl gewinnt das Duell." : undefined}>{x.wertText} : {y.wertText}</span>
               <span className="n r">{y.n.split(" ")[0]}</span>
               <Por src={y.portrait} name={y.n} />
             </div>
