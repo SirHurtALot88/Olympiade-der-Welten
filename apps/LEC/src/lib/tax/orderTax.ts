@@ -1,4 +1,5 @@
 import { berlinTag } from "../zeit";
+import { istPrivateBestellung } from "../sonstiges/privat";
 import type { PrismaClient } from "@prisma/client";
 import type { BillbeeClient } from "../billbee/client";
 import { steuerartFuer, teileZu, VAT_MODE_DIFF, VAT_MODE_REGEL, type Zuteilung } from "./lots";
@@ -51,11 +52,13 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
     // Billbee sie mit seinen Positionen bestätigt, sonst würden die Lose nach der vorläufigen Fassung zugeteilt.
     where: { placedAt: { gte: STEUERART_AB }, billbeeId: { not: null } },
     orderBy: { placedAt: "asc" },
-    select: { ref: true, billbeeId: true, placedAt: true, country: true, items: { select: { articleId: true, qty: true } } },
+    select: { ref: true, billbeeId: true, placedAt: true, country: true, items: { select: { articleId: true, qty: true, title: true, article: { select: { isCard: true } } } } },
   });
   let zugeteilt = 0;
   for (const o of orders) {
     if (known.has(o.ref)) continue;
+    // Privatverkäufe (Chris, 23.12.2026): keine Rechnung, kein Los, nicht in die Steuer.
+    if (istPrivateBestellung(o.items.map((i) => ({ title: i.title, articleIsCard: i.article?.isCard ?? null })))) continue;
     await prisma.$transaction(async (tx) => {
       const ids = [...new Set(o.items.map((i) => i.articleId).filter((a): a is string => !!a))];
       const lots = await tx.stockLot.findMany({ where: { articleId: { in: ids }, rest: { gt: 0 } } });

@@ -14,7 +14,7 @@
  */
 
 import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
-import { zusagenReserviert } from "@/lib/market/kauf-zusage";
+import { kaderMitZusagen, zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { mindestkaderAusnahmeGilt, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
@@ -29,6 +29,8 @@ export type GeldTopf = { gesamt: number; ausgegeben: number; frei: number; gespe
 
 export type GeldDaten = {
   /** Greift die harte Sperre? Nein in Saison 1 (alles frei) und bei abgeschalteter Freigabe. */
+  /** Kadergroesse nach dem naechsten Wechsel (Zusagen und sichere Abgaenge eingerechnet). */
+  kaderErwartet?: number;
   gedeckelt: boolean;
   kasse: number;
   /** `transfer.frei` ist, was für Ablösen frei ist (dieselbe Zahl wie in der Kopfzeile). */
@@ -129,6 +131,8 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
   const daten: GeldDaten = {
     gedeckelt: rahmen.gedeckelt,
     kasse,
+    // BUDGET JE SPIELER (23.12.): Kader, wie er nach dem Wechsel steht (Zusagen dazu, sichere Abgaenge weg), dieselbe Zaehlung wie im Kaufweg.
+    kaderErwartet: kaderMitZusagen(rechen, teamId, rechen.rosters.filter((r) => r.teamId === teamId).length, "", true),
     transfer: { ...topf(stand.investition), frei: ohneGebunden(transferFreiAufteilung(stand.investition).abloese, gebunden.abloese) },
     transferNurBau: rahmen.gedeckelt ? transferFreiAufteilung(stand.investition).nurBau : 0,
     gehalt: { ...topf(stand.gehalt), frei: ohneGebunden(stand.gehalt.frei, gebunden.gehalt) },

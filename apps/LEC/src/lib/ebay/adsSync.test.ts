@@ -231,7 +231,7 @@ describe("Ablauf mit Datenbank", () => {
     await saveEbayKeys(db.prisma, KEYS, SECRET);
     await saveRefreshToken(db.prisma, "refresh-1", new Date("2028-01-01T00:00:00Z"), SECRET);
   }
-  const TRADING = `<GetMyeBaySellingResponse><Ack>Success</Ack><ActiveList><ItemArray><Item><ItemID>111111111</ItemID><Title>Karte A</Title><Quantity>2</Quantity><SellingStatus><CurrentPrice>5.99</CurrentPrice></SellingStatus></Item></ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages><TotalNumberOfEntries>1</TotalNumberOfEntries></PaginationResult></ActiveList></GetMyeBaySellingResponse>`;
+  const TRADING = `<GetMyeBaySellingResponse><Ack>Success</Ack><ActiveList><ItemArray><Item><ItemID>111111111</ItemID><Title>Yu-Gi-Oh! ABCD-DE001 Karte A</Title><Quantity>2</Quantity><SellingStatus><CurrentPrice>5.99</CurrentPrice></SellingStatus></Item></ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages><TotalNumberOfEntries>1</TotalNumberOfEntries></PaginationResult></ActiveList></GetMyeBaySellingResponse>`;
   function fakeEbay(opts: { tokenFail?: boolean } = {}): typeof fetch {
     return (async (url: string | URL | Request, init?: RequestInit) => {
       const u = String(url);
@@ -254,7 +254,7 @@ describe("Ablauf mit Datenbank", () => {
 
   it("Erfolg: Schnappschuss mit Zeilen, Stand gespeichert, danach nicht mehr fällig", async () => {
     await connect();
-    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Yu-Gi-Oh! ABCD-DE001 Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
     await db.prisma.sale.create({ data: { articleId: art.id, soldAt: new Date("2026-12-10T10:00:00Z"), qty: 3, unitPrice: 5.99, source: "t" } });
     const res = await runAdsSyncIfDue(db.prisma, fakeEbay(), NIGHT);
     expect(res?.ok).toBe(true);
@@ -281,7 +281,7 @@ describe("Ablauf mit Datenbank", () => {
 
   it("Fehler bei den Artikelzahlen: alte Zahlen bleiben, Schnappschuss-Stand bleibt, Fehler gemeldet", async () => {
     await connect();
-    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true, trafficImpressions: 7, trafficAt: new Date("2026-12-10T12:00:00Z") } });
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Yu-Gi-Oh! ABCD-DE001 Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true, trafficImpressions: 7, trafficAt: new Date("2026-12-10T12:00:00Z") } });
     const base = fakeEbay();
     // Traffic-Report scheitert nur beim langen Zeitraum (Tageslimit o. ä.)
     const f = (async (url: string | URL | Request, init?: RequestInit) =>
@@ -299,7 +299,7 @@ describe("Ablauf mit Datenbank", () => {
 
   it("eBay lehnt 90 Tage mit 400 ab: Rückfall auf 60 Tage, Überschrift zeigt die echte Tageszahl", async () => {
     await connect();
-    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Yu-Gi-Oh! ABCD-DE001 Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
     const base = fakeEbay();
     const f = (async (url: string | URL | Request, init?: RequestInit) =>
       String(url).includes("/traffic_report") && String(url).includes("20260921") ? new Response(JSON.stringify({ errors: [{ message: "date range" }] }), { status: 400 }) : base(url, init)) as typeof fetch;
@@ -313,7 +313,7 @@ describe("Ablauf mit Datenbank", () => {
 
   it("jüngerer Stand (CSV) wird von den API-Zahlen nicht überschrieben", async () => {
     await connect();
-    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true, trafficImpressions: 7, trafficAt: new Date("2026-12-20T12:00:00Z") } });
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Yu-Gi-Oh! ABCD-DE001 Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true, trafficImpressions: 7, trafficAt: new Date("2026-12-20T12:00:00Z") } });
     const res = await runAdsSync(db.prisma, fakeEbay(), NIGHT, undefined, { articles: true, snapshot: false });
     expect(res.ok).toBe(true);
     expect((await db.prisma.article.findUnique({ where: { id: art.id } }))?.trafficImpressions).toBe(7);

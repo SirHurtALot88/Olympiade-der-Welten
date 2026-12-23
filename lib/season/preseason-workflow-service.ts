@@ -66,6 +66,7 @@ import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-se
 import { buildCaptainRecordForPlayer } from "@/lib/morale/team-captain-service";
 import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-service";
 import { advanceSponsorContractsForNewSeason } from "@/lib/sponsor/sponsor-contract-lifecycle";
+import { stempleSponsorLos } from "@/lib/resolve/sponsor-los";
 import { sponsorRegelFuerSpielmodus } from "@/lib/resolve/sponsor-regel";
 import { stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
@@ -934,7 +935,8 @@ function buildNextSeasonGameState(
   };
 
   // AUSRUESTUNG (Phase 2, Entscheidung 5): Teile von Spielern, die mit dem Vertragsende gegangen sind, zurueck ins Lager bzw. zerlegen.
-  const baseGameState: GameState = raeumeAusruestungAuf({
+  // SPONSOR-AUSLOSUNG (23.12., lib/resolve/sponsor-los.ts): Stempel der neuen Saison VOR den neuen Angeboten; der Spiel-Schluessel wandert mit.
+  const baseGameState: GameState = stempleSponsorLos(raeumeAusruestungAuf({
     ...save.gameState,
     gamePhase: "season_active",
     teamCaptains: carryOverTeamCaptains(save.gameState, nextSeasonId),
@@ -965,7 +967,7 @@ function buildNextSeasonGameState(
       },
       ...save.gameState.logs,
     ],
-  });
+  }), save.saveId);
 
   const nextGameStateOhneVorab = transferPipelineFast
     ? // FAST-Pfad (Sims/Long-Run): die teuren Schritte (Season-End-Progression, FormCards, Sponsor-

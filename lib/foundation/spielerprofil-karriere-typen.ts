@@ -91,6 +91,39 @@ export type KarriereVerletzung = {
   disziplinId: string | null;
   dauer: number;
   ausland: boolean;
+  /** Ausdauer- oder Einsatzverletzung; bei alten Einträgen und im Ausland unbekannt. */
+  ursache: "ausdauer" | "einsatz" | null;
+  /** Wurde die Leistung am Spieltag der Verletzung halbiert? Im Ausland unbekannt. */
+  halbiert: boolean | null;
+  /** Erster Spieltag, an dem er wieder antreten kann („ST 9“, „nächste Saison“). */
+  rueckkehr: string | null;
+  /** Nur bei der LAUFENDEN Verletzung: was sie heute bewirkt. */
+  aktuell: { restText: string; trainiertNicht: boolean } | null;
+  /**
+   * Attributschaden je Wert. Heute rechnet das Spiel keinen (Verletzungsfolgen V4 ist nicht gebaut): immer leer, gezeigt wird
+   * „keine bleibenden Schäden“. V4 füllt die Liste in `attributFolgenVon` (Modell); die Hover-Karte zeigt sie dann von selbst.
+   */
+  attributFolgen: KarriereAttributFolge[];
+};
+
+export type KarriereAttributFolge = { attribut: string; vorher: number; jetzt: number; bleibend: number };
+
+/** Eine Station auf dem Weg im Kopf: ein Verein, von welcher bis zu welcher Saison. */
+export type KarriereWegStation = {
+  key: string;
+  teamId: string | null;
+  teamName: string | null;
+  logoUrl: string | null;
+  ort: KarriereOrt;
+  von: number;
+  bis: number;
+  /** Bis heute. */
+  jetzt: boolean;
+  wie: "draft" | "verpflichtet" | "wechsel" | null;
+  abloese: number | null;
+  verlaengertIn: number[];
+  /** Letzte Vertragssaison (nur an der heutigen Station). */
+  vertragBis: number | null;
 };
 
 export type KarriereStationArt = "award" | "titel" | "medaille" | "wechsel" | "verpflichtet" | "verlaengert" | "ende";
@@ -130,6 +163,8 @@ export type KarriereDaten = {
   karten: { karriere: KarriereKarten; sperren: number; gelbOffen: number } | null;
   support: { hilfen: number; bekommen: number } | null;
   stationen: KarriereStationZeile[];
+  /** Der Weg durch die Vereine, älteste Station zuerst (Kopf der Seite). */
+  weg: KarriereWegStation[];
   /** Laufende Saison je Einsatz (für „Spieltag für Spieltag“ in der ersten Saison). */
   tage: KarriereSpieltag[];
   fruehere: KarriereFruehesLeben[];

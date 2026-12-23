@@ -47,6 +47,7 @@ const nie = <Verdeckt text="nie" />;
 export function FremdSeite({
   data,
   sicht,
+  band,
   merken,
   onOpenPlayer,
   klubs = null,
@@ -55,6 +56,8 @@ export function FremdSeite({
 }: {
   data: PlayerDetailDrawerData;
   sicht: FremdSicht;
+  /** Band „Vorgeschichte“ zwischen Kacheln und Raster. */
+  band: ReactNode;
   merken: MerkenKnopf | null;
   onOpenPlayer?: (id: string) => void;
   klubs?: KlubSicht | null;
@@ -456,6 +459,7 @@ export function FremdSeite({
   return (
     <>
       {kacheln}
+      {band}
       <div className="chk-grid">
         {links}
         {mitte}

@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, ScoutAuftrag, ScoutProfilAlter, ScoutProfilArt, ScoutProfilSuche, ScoutAuftragAchse, Team } from "@/lib/data/olyDataTypes";
 import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
+import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import { aendereScoutAuftrag, beendeScoutAuftrag, legeScoutAuftragAn, scoutAuftragStand, scoutProfilSignatur, setzeScoutProfil } from "@/lib/scouting/scout-auftraege";
 import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_PROFILE_MAX, SCOUT_KRAFT_REGLER } from "@/lib/scouting/scout-kraft-zahlen";
 import type { ScoutPlanAnsicht } from "@/lib/scouting/scout-plan-ansicht";
@@ -29,6 +30,8 @@ export type ScoutPlanProps = {
   onAendern: (aenderung: (aktuell: GameState) => GameState) => void;
   onNeuLaden: () => Promise<unknown> | void;
   onInboxGelesen: (teamId: string, itemIds: string[], gelesen: boolean) => unknown;
+  /** Solange ein Draft offen ist: führt ans Draft-Brett (Merkliste-Filter an). `null`: keiner offen. */
+  onInDenDraft?: (() => void) | null;
   onOpenPlayer: (playerId: string) => void;
   mitRaum: <T extends Record<string, unknown>>(body: T) => Record<string, unknown>;
 };
@@ -71,7 +74,7 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
   const profilSchluessel = JSON.stringify(profile.map(({ profil, anteil, breite }) => ({ profil, anteil, breite })));
   const wissenSchluessel = gameState.seasonState.scoutWissen?.gelaufen ?? "";
   const vorDraftSchluessel = gameState.seasonState.scoutWissen?.vorDraft?.[teamId] ?? "";
-  const favoritenSchluessel = (gameState.seasonState.scoutingWatchlist ?? []).filter((e) => e.teamId === teamId).length;
+  const favoritenSchluessel = [...leseFavoritenIds(gameState, { teamId })].sort().join(",");
 
   const koerper = useCallback(
     (extra: Record<string, unknown>) =>
@@ -93,6 +96,8 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
             signal: abbruch.signal,
           });
           const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; ansicht?: ScoutPlanAnsicht; error?: string };
+          // 23.12.: eine abgelöste Anfrage (mehrere Sterne nacheinander) darf keine Fehlerzeile setzen.
+          if (abbruch.signal.aborted) return;
           if (!antwort.ok || !daten.success || !daten.ansicht) {
             setFehler(daten.error ?? "Die Ansicht konnte nicht geladen werden.");
             return;
@@ -286,6 +291,8 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
           onGewaehlt={setGewaehlt}
           gameState={gameState}
           teamId={teamId}
+          saveId={saveId}
+          onInDenDraft={props.onInDenDraft ?? null}
           kannSchreiben={kannSchreiben}
           onAendern={onAendern}
           onOpenPlayer={props.onOpenPlayer}

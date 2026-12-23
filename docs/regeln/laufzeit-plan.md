@@ -23,7 +23,7 @@ Klares Potenzial heißt: das Potenzial liegt mindestens 15 Punkte weiter über d
 
 **Verteilung:** Innerhalb der Spanne nimmt der Klub das Jahr, in dem noch am wenigsten Verträge enden. Bei Verlängerungen werden die auslaufenden Verträge in Rang-Reihenfolge vergeben. Kasse eng, Moral-Grenze und die Laufzeit-Forderung des Spielers gelten weiter. Laufen in einem Jahr schon 5 Verträge aus und sind alle Jahre der Spanne so voll, geht es eine Saison länger oder kürzer (`HOECHSTENS_JE_JAHR`).
 
-**Wo:** KI-Kauf, Vereinslose, Verlängerung (in der Saison, am Saisonwechsel, im Fenster) und alle Verträge der Auslandsklubs. Menschen wählen frei 1–5; delegierte Teams laufen wie KI. Draft-Verträge bleiben bei einer Saison.
+**Wo:** KI-Kauf, Vereinslose, Verlängerung (in der Saison, am Saisonwechsel, im Fenster) und alle Verträge der Auslandsklubs. Menschen wählen frei 1–5; delegierte Teams laufen wie KI. Draft-Verträge bleiben nur in Ständen ohne Stempel `draftLaufzeit` bei einer Saison; neue Spiele siehe `draft-laufzeit.md`.
 
 **Nachlass (Mensch und KI gleich):** 2 Saisons 2 %, 3 Saisons 3,5 %, 4 Saisons 5 %, 5 Saisons 6,5 % gegenüber dem Ein-Jahres-Gehalt (Mercenaries die Hälfte). Der Treue-Nachlass bei der Verlängerung ist auf 1,5 % begrenzt, zusammen höchstens rund 8 %. Vorher gaben fünf Saisons 22 bis 38 % Nachlass, dazu bis 15 % Treue. Im Ausland gab und gibt es keinen Laufzeit-Nachlass.
 

@@ -11,7 +11,7 @@ const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * Reine Lese-Route: Umsatz und eBay-Gebühren je Berliner Verkaufstag (Bestelldatum).
  * GET /api/umsatz-tag?von=2026-12-01&bis=2026-12-20 (beide Tage inklusive).
- * `verkaufskosten` = eBay-Gebühr + Anzeigengebühr (wie in der Tabelle „Verkaufskosten inkl. Shopgebühr“).
+ * `privat…` = Privatverkäufe (nicht Sammelkarten), stehen nicht in den Summen. `verkaufskosten` = eBay-Gebühr + Anzeigengebühr (wie in der Tabelle „Verkaufskosten inkl. Shopgebühr“).
  */
 export async function GET(req: NextRequest) {
   const von = req.nextUrl.searchParams.get("von") ?? "";
@@ -23,21 +23,28 @@ export async function GET(req: NextRequest) {
   const ende = new Date(startOfBerlinDay(bis).getTime() + 86_400_000);
   const ctx = await loadOrdersContext(prisma);
   const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: start, lt: ende } }, include: ORDER_INCLUDE });
-  const tage = new Map<string, { tag: string; bestellungen: number; umsatz: number; ebayGebuehr: number; anzeigenGebuehr: number; verkaufskosten: number }>();
+  const tage = new Map<string, { tag: string; bestellungen: number; umsatz: number; ebayGebuehr: number; anzeigenGebuehr: number; verkaufskosten: number; privatBestellungen: number; privatUmsatz: number; privatEbayGebuehr: number }>();
   for (const r of rows) {
     const o = viewOrder(r, ctx);
     const tag = dayKey(o.placedAt);
-    const t = tage.get(tag) ?? { tag, bestellungen: 0, umsatz: 0, ebayGebuehr: 0, anzeigenGebuehr: 0, verkaufskosten: 0 };
+    const t = tage.get(tag) ?? { tag, bestellungen: 0, umsatz: 0, ebayGebuehr: 0, anzeigenGebuehr: 0, verkaufskosten: 0, privatBestellungen: 0, privatUmsatz: 0, privatEbayGebuehr: 0 };
+    tage.set(tag, t);
+    // Privatverkäufe (Chris, 23.12.2026) zählen nicht in den Gewerbeumsatz; sie stehen als eigener Topf daneben (Grund für Abweichungen zu eBay).
+    if (o.privat) {
+      t.privatBestellungen += 1;
+      t.privatUmsatz += o.rating.revenue;
+      t.privatEbayGebuehr += o.rating.fee + o.rating.adFee;
+      continue;
+    }
     t.bestellungen += 1;
     t.umsatz += o.rating.revenue;
     t.ebayGebuehr += o.rating.fee;
     t.anzeigenGebuehr += o.rating.adFee;
     t.verkaufskosten += o.rating.fee + o.rating.adFee;
-    tage.set(tag, t);
   }
   const r2 = (v: number) => Math.round(v * 100) / 100;
   const liste = [...tage.values()]
     .sort((a, b) => a.tag.localeCompare(b.tag))
-    .map((t) => ({ ...t, umsatz: r2(t.umsatz), ebayGebuehr: r2(t.ebayGebuehr), anzeigenGebuehr: r2(t.anzeigenGebuehr), verkaufskosten: r2(t.verkaufskosten) }));
+    .map((t) => ({ ...t, umsatz: r2(t.umsatz), ebayGebuehr: r2(t.ebayGebuehr), anzeigenGebuehr: r2(t.anzeigenGebuehr), verkaufskosten: r2(t.verkaufskosten), privatUmsatz: r2(t.privatUmsatz), privatEbayGebuehr: r2(t.privatEbayGebuehr) }));
   return NextResponse.json({ von, bis, tage: liste, stand: new Date().toISOString() });
 }

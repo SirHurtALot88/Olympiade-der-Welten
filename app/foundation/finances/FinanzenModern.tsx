@@ -1857,7 +1857,7 @@ export default function FinanzenModern({
         <section className="fin-pan" aria-label="Finanzen">
           <div className="fin-ktabs" role="tablist">
             {tabs.map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : ""} onClick={() => setAnsicht(id)} data-testid={`fin-tab-${id}`}>
+              <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : ""} onClick={() => setAnsicht(id)} data-testid={`fin-tab-${id}`} title={id === "apron" ? titel.apron[1] : undefined}>
                 {label}
               </button>
             ))}

@@ -19,6 +19,7 @@ import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kiKlubWissenAktivFuer } from "@/lib/resolve/ki-klub-wissen";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { altersZufall } from "@/lib/training/entwicklung-alter";
 
 export const KLUB_WISSEN = {
@@ -84,8 +85,8 @@ export function klubWissenFuer(gameState: GameState, klubId: string, parameter: 
       const wahr = marktwertFuer(gameState, spieler);
       if (sicht.eigeneIds.has(spieler.id) || !(wahr > 0)) return { von: wahr, bis: wahr, marktwert: wahr, wunschFaktor: 1, eroeffnungFaktor: 1, lernSpielraum: 0 };
       const stufe = kiWissensStufe(sicht, spieler.id);
-      const { von, bis } = marktwertAnzeigeVon(wahr, spieler.id, { exakt: false, stufe, alter: alterVonSpieler(gameState as never, spieler.id) });
-      const lage = parameter.lageMin + (parameter.lageMax - parameter.lageMin) * altersZufall(`${klubId}|${spieler.id}`, "klub", "wissen");
+      const { von, bis } = marktwertAnzeigeVon(wahr, mitSpannenSaat(gameState, spieler.id), { exakt: false, stufe, alter: alterVonSpieler(gameState as never, spieler.id) });
+      const lage = parameter.lageMin + (parameter.lageMax - parameter.lageMin) * altersZufall(mitSpannenSaat(gameState, `${klubId}|${spieler.id}`), "klub", "wissen");
       const halbbreite = von + bis > 0 ? (bis - von) / (bis + von) : 0;
       const marktwert = Math.round(Math.max(von, (von + lage * (bis - von)) * (1 - parameter.vorsicht * halbbreite)) * 100) / 100;
       const sicherheit = Math.max(sicht.sicherheitJeSpieler.get(spieler.id) ?? 0, sicht.potenzialSicherheit.get(spieler.id) ?? 0);

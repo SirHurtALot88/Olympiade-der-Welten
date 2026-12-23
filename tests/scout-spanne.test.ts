@@ -172,3 +172,16 @@ describe("Achsen als Schnitt der drei Attribute (Attribute-Kasten im Profil)", (
     }
   });
 });
+
+describe("Lage der Spannen", () => {
+  it("bleibt an festen Stellen gleich: eine schnellere Rechnung darf keinen Spielstand verschieben", () => {
+    expect([
+      punkteDarunter("p-1", "staerke", 20, "M-M"),
+      punkteDarunter("p-1", "football", 20, "M-M"),
+      punkteDarunter("p-2", "schach", 30, ""),
+      punkteDarunter("p-3", "potenzial", 30, "C-C"),
+      punkteDarunter("p-4", "achse:pow", 20, "A-A"),
+      punkteDarunter("p-5", "attribut:power", 8, "B-B"),
+    ]).toEqual([15, 13, 1, 16, 14, 5]);
+  });
+});

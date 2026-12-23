@@ -7,6 +7,7 @@ import { eignungImNebel, type NebelStufeHud } from "@/lib/foundation/battle-aren
 import { resolveEffectiveLineupModifiers } from "@/lib/lineups/legacy-lineup-modifiers";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import type { ErgebnisTeile } from "@/lib/resolve/ergebnis-teile";
+import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
 
 export type WarumKarte = { farbe: string; wert: number; spieler: string };
@@ -93,7 +94,13 @@ export function baueWarumDaten(input: {
   const { gameState, preview, matchdayId, disciplineId, teamIds, ownTeamId } = input;
   const spielerVon = new Map((gameState.players ?? []).map((p) => [p.id, p] as const));
   const eignungVon = (teamId: string, playerId: string) => {
-    const roh = spielerVon.get(playerId)?.disciplineRatings?.[disciplineId as keyof Player["disciplineRatings"]];
+    const spieler = spielerVon.get(playerId);
+    if (ownTeamId && teamId !== ownTeamId && spieler) {
+      // Spannen-Spiel: fremde Eignung wie im Profil.
+      const d = scoutFremdSichtFuer(gameState as GameState, ownTeamId, spieler)?.disziplinen[disciplineId];
+      if (d) return { von: d.von, bis: d.bis, exakt: d.von === d.bis };
+    }
+    const roh = spieler?.disciplineRatings?.[disciplineId as keyof Player["disciplineRatings"]];
     if (typeof roh !== "number" || !Number.isFinite(roh)) return null;
     let stufe: NebelStufeHud = 2;
     if (ownTeamId && teamId !== ownTeamId) {

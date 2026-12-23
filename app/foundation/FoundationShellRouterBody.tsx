@@ -27,6 +27,7 @@ import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/n
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLigaDraftTor } from "@/app/foundation/draft-modern/draft-tor";
+import { merkeBrettAufMerkliste } from "@/app/foundation/draft-modern/brett-merkliste";
 import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
 import TutorialHost from "@/app/foundation/tutorial/TutorialHost";
 import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
@@ -325,6 +326,11 @@ const NachDemSpieltagHost = dynamic(() => import("@/app/foundation/nach-dem-spie
 const FoundationChangelogHost = dynamic(() => import("@/app/foundation/changelog/FoundationChangelogHost"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Changelog wird geladen…" />,
+});
+
+const WeltkarteSeite = dynamic(() => import("@/app/foundation/weltkarte/WeltkarteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Weltkarte wird geladen…" />,
 });
 
 /**
@@ -1137,7 +1143,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           onOeffnen={ligaDraftTor.oeffnen}
           gameState={gameState}
           onSchritt={geheZuStartSchritt}
-          ohneDialog={Boolean(startStand) && (activeView === "prize" || activeView === "scoutingCenterV2")}
+          // Solange das Saison-Briefing offen ist, legt sich kein zweiter Dialog darueber (sonst ist „Später“ nicht klickbar, 23.12.).
+          ohneDialog={seasonBriefingOpen || (Boolean(startStand) && (activeView === "prize" || activeView === "scoutingCenterV2"))}
         />
       ) : null}
       {(leagueSetupStatus === "in_progress" && ligaDraftTor.aktiv) || ligaDraftTor.hinweis ? null : leagueSetupStatus === "in_progress" ? (
@@ -1236,11 +1243,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         seasonLabel={canonicalSeasonLabel}
         matchdayDisplayLabel={currentMatchdayDisplayLabel}
         currentMatchday={gameState.season.currentMatchday}
+        spieltageGesamt={gameState.season.matchdayIds?.length}
         onNavigate={(view) => {
           if (view === "prize") {
             openPrizeFinanceView();
             return;
           }
+          // 23.12.: während des Drafts führt „Scouting“ zur Scout-Mappe statt wieder nur auf die Draft-Seite; „Zum Draft“ oben bringt zurück.
+          if (view === "scoutingCenterV2" && ligaDraftTor.aktiv && scoutKraftAktivFuer(gameState)) ligaDraftTor.schliessen();
           setFoundationView(view as FoundationView, setActiveView, { push: true });
         }}
         onPrefetchView={prefetchFoundationPanel}
@@ -2529,6 +2539,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onInboxGelesen={(teamId: string, itemIds: string[], gelesen: boolean) => void markiereInboxGelesen(teamId, itemIds, gelesen)}
                 onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
                 mitRaum={props.mitRaum}
+                onInDenDraft={
+                  ligaDraftTor.hinweis && !startStand?.vorstandOffen && !startStand?.sponsorOffen
+                    ? () => {
+                        merkeBrettAufMerkliste(activeSaveId, activeManagerTeamId);
+                        geheZuStartSchritt("draft");
+                      }
+                    : null
+                }
               />
               </>
             ) : activeView === "scoutingCenterV2" && scoutingCenterTab === "auftraege" ? (
@@ -3230,6 +3248,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           {activeView === "saisonFeier" || activeView === "erinnerungsfotos" ? (
             <SaisonendeFeier {...saisonendeFeierProps} start={activeView === "erinnerungsfotos" ? "galerie" : "feier"} />
           ) : null}
+
+          {activeView === "weltkarte" ? <WeltkarteSeite spieler={gameState.players} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}
 
           {activeView === "diszis" ? (
             <SpielplanModern

@@ -23,6 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { frischVerlaengertGrund, istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
 import { vorabGebuehr, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
 import { beraterHaken } from "@/lib/ai/berater-haken";
@@ -323,7 +324,7 @@ export function sucheAuslandsKaeufer(
     for (const ziel of ziele) {
       const eintrag = gameState.rosters.find((r) => r.playerId === ziel.playerId);
       const spieler = gameState.players.find((p) => p.id === ziel.playerId);
-      if (!eintrag || !spieler || vorvertragZugesagt(gameState, spieler.id) || istUnverkaeuflich(gameState, spieler.id)) continue;
+      if (!eintrag || !spieler || vorvertragZugesagt(gameState, spieler.id) || istUnverkaeuflich(gameState, spieler.id) || istFrischVerlaengert(gameState, spieler.id)) continue;
       const vk = buildExpectedSellValueForRosterEntry(gameState, spieler, eintrag)?.grossSalePrice ?? 0;
       const liste: AuslandsKaeufer[] = [];
       for (const team of welt.teams) {
@@ -484,6 +485,7 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
     !verkaufSperrtKader(gameState, e.teamId, (kaderGroesse.get(e.teamId) ?? 0) - (zusagen.get(e.teamId) ?? 0)) &&
     !vorvertragZugesagt(gameState, e.playerId) &&
     !istUnverkaeuflich(gameState, e.playerId) &&
+    !istFrischVerlaengert(gameState, e.playerId) &&
     // Auslaufende Vertraege im offenen Vorvertragsfenster gehen nur ueber den Vorvertrag (keine Abloese).
     !(e.contractLength === 1 && vorvertragFensterOffen(gameState)) &&
     !(matchdayId && getPlayerAvailabilityView(gameState, e.playerId, e.teamId, matchdayId).isUnavailable);
@@ -606,7 +608,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
     const spielerMw = spieler ? marktwertFuer(gameState, spieler) : 0;
     const listen = spieler ? gelistet.get(spieler.id) : undefined;
     if (!spieler || (!listen && (nurListe || spielerMw < schwelle))) continue;
-    if (hatAngebot.has(spieler.id) || vorvertragZugesagt(gameState, spieler.id) || istUnverkaeuflich(gameState, spieler.id)) continue;
+    if (hatAngebot.has(spieler.id) || vorvertragZugesagt(gameState, spieler.id) || istUnverkaeuflich(gameState, spieler.id) || istFrischVerlaengert(gameState, spieler.id)) continue;
     if (!listen && (deckel.angeboteJeTeam.get(eintrag.teamId) ?? 0) >= regeln.angeboteJeTeam) continue;
     if (!listen && (deckel.jeTeam.get(eintrag.teamId) ?? 0) >= regeln.verkaufJeTeam) continue;
     if (verkaufSperrtKader(gameState, eintrag.teamId, kaderGroesse.get(eintrag.teamId) ?? 0)) continue;
@@ -829,6 +831,8 @@ function antworteIntern(gameState: GameState, angebotId: string, antwort: "anneh
     return { ok: false, reason: grund, gameState: ersetze(gameState, fertig), angebot: fertig };
   };
   if (istUnverkaeuflich(gameState, angebot.playerId)) return entfallen(UNVERKAEUFLICH_GRUND);
+  const frisch = frischVerlaengertGrund(gameState, angebot.playerId);
+  if (frisch) return entfallen(frisch);
   const erlaubt = angebot.verkaufsweg ? { ok: true as const } : deckelErlaubt(gameState, auslandsDeckel(gameState, angebot.fenster), angebot.teamId, angebot.betrag);
   if (!erlaubt.ok) return entfallen(erlaubt.grund);
   const pruefung = pruefeKaeuferJetzt(gameState, angebot);
@@ -930,6 +934,8 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
     teamId: angebot.teamId,
     activePlayerId: angebot.activePlayerId,
     transferSource: "auslandsangebot",
+    // Angenommen heisst: vor einer Verlaengerung vereinbart, der Wechsel laeuft (WECHSELSPERRE).
+    schonVereinbart: true,
     // Der Klub ist der Kaeufer: ohne zugesagten Preis buchte der Verkauf als Abgabe an den freien Markt (Stempel `abgabeAufloesung`: Abfindung obendrauf).
     vermittlerPreis: angebot.betrag,
     ...(vorab > 0 ? { abloeseSofort: Math.max(0, runde(angebot.betrag - vorab)), vorabVollzug: true } : {}),
@@ -1173,7 +1179,7 @@ export function verkaufeUeberVermittlerInsAusland(input: {
   const eintrag = gs?.rosters.find((r) => r.id === input.activePlayerId && r.teamId === input.teamId);
   const klub = gs?.schattenWelt?.teams.find((t) => t.id === input.klubId);
   const spieler = gs?.players.find((p) => p.id === eintrag?.playerId);
-  if (!save || !gs || !eintrag || !klub || !spieler || !auslandsAngeboteWirken(gs) || !isTransferSellPhaseOpen(gs) || istUnverkaeuflich(gs, spieler.id)) return null;
+  if (!save || !gs || !eintrag || !klub || !spieler || !auslandsAngeboteWirken(gs) || !isTransferSellPhaseOpen(gs) || istUnverkaeuflich(gs, spieler.id) || istFrischVerlaengert(gs, spieler.id)) return null;
   const angebot = vermittlerAuslandsRecord(gs, { teamId: input.teamId, eintrag, spieler, klub, preis: input.preis }, "angenommen");
   const id = angebot.id;
   const ctx = createLocalTransfermarktRunContext({ save, persistence: input.persistence });
@@ -1189,7 +1195,7 @@ export function legeVermittlerAuslandsAngebot(gameState: GameState, input: { tea
   const eintrag = gameState.rosters.find((r) => r.id === input.activePlayerId && r.teamId === input.teamId);
   const klub = gameState.schattenWelt?.teams.find((t) => t.id === input.klubId);
   const spieler = gameState.players.find((p) => p.id === eintrag?.playerId);
-  if (!eintrag || !klub || !spieler || !auslandsAngeboteWirken(gameState) || istUnverkaeuflich(gameState, spieler.id)) return null;
+  if (!eintrag || !klub || !spieler || !auslandsAngeboteWirken(gameState) || istUnverkaeuflich(gameState, spieler.id) || istFrischVerlaengert(gameState, spieler.id)) return null;
   const angebot = vermittlerAuslandsRecord(gameState, { teamId: input.teamId, eintrag, spieler, klub, preis: input.preis }, "offen");
   const bisher = gameState.seasonState.auslandsAngebotListe ?? [];
   if (bisher.some((a) => a.id === angebot.id)) return null;

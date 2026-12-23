@@ -96,6 +96,8 @@ export type SpielerSicht = {
   disziplinen: Record<string, SichtWert>;
   achsen: Record<MarktAchse, SichtAchse>;
   attribute: Record<string, SichtAttribut>;
+  /** Gesamt-Eignung als Spanne (nur unter den Scouting-Spannen); sonst rechnet sie das Draft-Brett aus den Stufen. */
+  ovr?: SichtWert;
 };
 
 /** Breite der Eignungs-Stufe: 10 ungescoutet, 5 beobachtet, 1 (exakt) bei Stufe 5. */
@@ -243,19 +245,16 @@ export function sichtWertAusSpanne(spanne: Spanne): SichtWert {
   };
 }
 
+/** Ein Achsenwert (POW/SPE/MEN/SOC) aus einer Spanne; gleiche Rechnung für Markt, Draft-Brett und „Alle Picks“. */
+export function achseAusSpanne(achse: MarktAchse, spanne: Spanne | null | undefined): SichtAchse {
+  const wert = spanne ? sichtWertAusSpanne(spanne) : null;
+  const mitte = wert?.schaetzung != null ? Math.round(wert.schaetzung) : null;
+  return { achse, summe: mitte, anzeige: wert?.text ?? null, sortWert: tierBereichSortWert(mitte == null ? null : getTransfermarktTierFromPoints(mitte)), exakt: wert?.exakt ?? false };
+}
+
 function baueSpannenSicht(item: TransfermarktFreeAgentItem, spannen: ScoutListenSicht, stufe: number): SpielerSicht {
   const disziplinen = Object.fromEntries(Object.entries(spannen.disziplinen).map(([id, spanne]) => [id, sichtWertAusSpanne(spanne)]));
-  const achsen = Object.fromEntries(
-    MARKT_ACHSEN.map((achse) => {
-      const spanne = spannen.achsen[achse];
-      const wert = spanne ? sichtWertAusSpanne(spanne) : null;
-      const mitte = wert?.schaetzung != null ? Math.round(wert.schaetzung) : null;
-      return [
-        achse,
-        { achse, summe: mitte, anzeige: wert?.text ?? null, sortWert: tierBereichSortWert(mitte == null ? null : getTransfermarktTierFromPoints(mitte)), exakt: wert?.exakt ?? false },
-      ];
-    }),
-  ) as Record<MarktAchse, SichtAchse>;
+  const achsen = Object.fromEntries(MARKT_ACHSEN.map((achse) => [achse, achseAusSpanne(achse, spannen.achsen[achse])])) as Record<MarktAchse, SichtAchse>;
   const attribute: Record<string, SichtAttribut> = {};
   // Aufdeck-Plan nur noch für die Beschriftungen und die Reihenfolge; was bekannt ist, sagen die Spannen.
   for (const reihe of buildTransfermarktScoutedAttributeRows({ ratings: attributRatings(item), scoutingLevel: 4, playerId: item.playerId })) {
@@ -275,7 +274,7 @@ function baueSpannenSicht(item: TransfermarktFreeAgentItem, spannen: ScoutListen
       exakt: Boolean(spanne?.exakt),
     };
   }
-  return { playerId: item.playerId, name: item.name, stufe, exakt: false, disziplinen, achsen, attribute };
+  return { playerId: item.playerId, name: item.name, stufe, exakt: false, disziplinen, achsen, attribute, ...(spannen.ovr ? { ovr: sichtWertAusSpanne(spannen.ovr) } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------

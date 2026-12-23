@@ -140,7 +140,7 @@ export const REST_SCHRITTE: readonly TourSchritt[] = [
     id: "teamprofil.kader", art: "I", ziel: t("team-ueberblick-kader"), ansichten: ["teamProfile"],
     titel: "Der Kader",
     was: "Die Spieler des Teams mit den Werten, die du sehen darfst. Was du nicht gescoutet hast, bleibt verdeckt.",
-    tust: "Eine Zeile anklicken öffnet das Spielerprofil. Auf eine Spalte klicken sortiert.",
+    tust: "Eine Karte anklicken öffnet das Spielerprofil. Mit Bilder und Tabelle schaltest du um; in der Tabelle sortiert ein Klick auf die Spalte.",
     wirkt: "Mit Scouting wird mehr sichtbar, Marktwert und PP sind immer offen.",
   },
   {

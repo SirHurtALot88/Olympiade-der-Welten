@@ -3384,6 +3384,12 @@ export type RosterEntry = {
    * eine neue Unterschrift (Verlaengerung) ersetzt den Vertrag und damit den Eintrag.
    */
   handgeld?: { betrag: number; proJahr: number; laufzeit: number } | null;
+  /**
+   * WECHSELSPERRE NACH VERLAENGERUNG (23.12., `lib/market/verlaengert-sperre.ts`): bei der Verlaengerung gesetzt, sperrt Verkauf und
+   * Abwerben bis einschliesslich Winterfenster (`winter`) bzw. Fenster zum Saisonwechsel (`saisonwechsel`) der Saison `saison`.
+   * Ein neuer Vertrag (Kauf, Vorvertrag) ersetzt den Eintrag.
+   */
+  wechselSperre?: { saison: number; bis: "winter" | "saisonwechsel" } | null;
   upkeep: number;
   purchasePrice?: number | null;
   currentValue?: number | null;
@@ -5269,6 +5275,8 @@ export type LigaDraftZustand = {
   erstelltAm: string;
   aktualisiertAm: string;
   beendetAm: string | null;
+  /** DRAFT_LAUFZEIT (23.12.): der Nachlauf hat KI- und Auto-Picks ihre Vertragslängen gegeben (nur einmal). */
+  laufzeitenVergeben?: boolean;
 };
 
 /**
@@ -5489,6 +5497,20 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DRAFT_LAUFZEIT (23.12., lib/resolve/draft-laufzeit.ts): Wechselliste der laufenden Saison. */
+  draftLaufzeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DRAFT_GEHALT_SPANNE (23.12., lib/resolve/draft-gehalt-spanne.ts): Wechselliste der laufenden Saison. */
+  draftGehaltSpanne?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SPANNEN_SAAT (23.12., lib/resolve/spannen-saat.ts): Wechselliste der laufenden Saison. */
+  spannenSaat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; saat?: number } | null;
+  /** KI_SCOUT_ZIEL (23.12., lib/resolve/ki-scout-ziel.ts): Wechselliste der laufenden Saison. */
+  kiScoutZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TEAM_KERN (23.12., lib/resolve/team-kern.ts): Wechselliste der laufenden Saison. */
+  teamKern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SPONSOR_LOS (23.12., lib/resolve/sponsor-los.ts): Wechselliste der laufenden Saison; `saat` ist der Spiel-Schluessel der Sponsor-Ziehung. */
+  sponsorLos?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; saat?: string } | null;
+  /** VERLAENGERT_SPERRE (23.12., lib/resolve/verlaengert-sperre.ts): Wechselliste der laufenden Saison. */
+  verlaengertSperre?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STARTPLATZ_LIGA (23.12., lib/resolve/startplatz-liga.ts): Wechselliste der laufenden Saison. */
   startplatzLiga?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADERGELD_OHNE_BAU (23.12., lib/resolve/kadergeld-ohne-bau.ts): Wechselliste der laufenden Saison. */
@@ -6061,6 +6083,8 @@ export type SeasonState = {
    * SPIELER-BEZIEHUNGEN (15.12., lib/beziehungen/spieler-beziehungen.ts): gerichtete Beziehung je Spielerpaar, -100..+100 aus laufendem Anteil und Narbe,
    * hoechstens 8 je Spieler. Nicht zu verwechseln mit `playerRelationshipEvents` (Spieler <-> Verein). Nur gebucht, wenn die Regel gilt; B1 ohne Wirkung.
    */
+  /** LORE_BEZIEHUNGEN (23.12., lib/resolve/lore-beziehungen-regel.ts): einmalige Marke, dass die Startbeziehungen aus der Lore gebucht sind. */
+  loreBeziehungen?: { seasonId: string | null; nachgetragen: boolean; quellen: string[] } | null;
   spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean }>>; gebucht?: string[] } | null;
   /** SCHIRI_REGEL (15.12., lib/resolve/schiri-regel.ts): Wechselliste der laufenden Saison. */
   schiriRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;

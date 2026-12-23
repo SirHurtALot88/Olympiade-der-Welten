@@ -11,6 +11,7 @@
  * Verkauf selbst.
  */
 
+import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 
 /** Letzter Fallback: nie rohes snake_case zeigen — in lesbaren Satz wandeln. */
@@ -127,6 +128,9 @@ export function formatReadinessAfterSellLabel(status: string | null | undefined)
 
 /** Blocking-Reason-Codes der Sell-Preview → Spieltext. */
 export function translateSellBlockingReason(reason: string): string {
+  if (istFrischVerlaengertGrund(reason)) {
+    return `${frischVerlaengertText(reason)}.`;
+  }
   if (looksLikeSentence(reason)) {
     return reason;
   }

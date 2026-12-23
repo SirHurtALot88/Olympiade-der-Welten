@@ -23,6 +23,7 @@
  *
  * Alles hier ist rein; die Stempel (`gehaltskurveAktivFuer`, `lohnKlassenAktivFuer`) entscheiden nur in `gehaltskurveFaktorFuer`.
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract, spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
 import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
@@ -407,7 +408,16 @@ export function gehaltskurveFaktorFuer(
   gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">> | null | undefined,
   player: Player | null | undefined,
 ): number {
-  if (!gameState || !player || !(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState))) return 1;
+  if (!gameState || !player) return 1;
+  // Im Spieltagsabschluss je Spielstand und Spieler einmal: 40 KI-Teams fragen dieselben Spieler.
+  return gemerktJe("gehaltskurve-faktor", gameState, player, () => gehaltskurveFaktorRoh(gameState, player));
+}
+
+function gehaltskurveFaktorRoh(
+  gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">>,
+  player: Player,
+): number {
+  if (!(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState))) return 1;
   const liste = gameState.players;
   if (!Array.isArray(liste) || liste.length === 0) return 1;
   const pool = poolFuer(liste);
