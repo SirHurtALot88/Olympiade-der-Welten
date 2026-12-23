@@ -155,6 +155,8 @@ export function useLigaDraft(input: {
   }, [lade]);
 
   const hintergrundAnstossRef = useRef(false);
+  /** Der laufende `ki_schritt` des Takts: der Hintergrundlauf wartet ihn ab, statt mit dem Stand von davor zu senden. */
+  const kiSchrittRef = useRef<Promise<unknown> | null>(null);
 
   const sende = useCallback(
     async (aktion: string, extra: Record<string, unknown> = {}): Promise<PostAntwort> => {
@@ -251,7 +253,11 @@ export function useLigaDraft(input: {
       const maxPicks = vor
         ? Math.max(1, Math.min(DRAFT_MAX_PICKS_JE_SCHRITT, naechsterIndex ?? 1))
         : Math.max(1, Math.min(PICKS_JE_SCHRITT[tempo === 3 ? 3 : 1], naechsterIndex ?? 1));
-      const antwort = await sende("ki_schritt", { maxPicks });
+      // Ist „Vor zu meinem Pick“ unterwegs, kommt kein weiterer Schritt dazwischen.
+      if (hintergrundAnstossRef.current) return;
+      const schritt = sende("ki_schritt", { maxPicks });
+      kiSchrittRef.current = schritt;
+      const antwort = await schritt;
       if (!antwort.success) {
         setVor(false);
         if (antwort.error && !istStandKonflikt(antwort.error)) meldung("w", "KI-Schritt", fehlerText(antwort.error));
@@ -374,6 +380,8 @@ export function useLigaDraft(input: {
         // endeten als 409 in der Konsole. Solange einer unterwegs ist, reicht er für alle.
         if (hintergrundAnstossRef.current) return true;
         hintergrundAnstossRef.current = true;
+        // Bugsuche 23.12.: ging der Anstoß raus, während ein `ki_schritt` rechnete, trug er den Stand von davor → 409.
+        await kiSchrittRef.current;
         const lauf = await sendeStandfest("ki_hintergrund", { schnell: true }).finally(() => {
           hintergrundAnstossRef.current = false;
         });

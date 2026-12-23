@@ -21,7 +21,7 @@ import { startSchritteStand } from "@/lib/board/start-schritte";
 import { canOwnerManageTeam, getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { StartSchrittKette, StartZielZeile } from "@/app/foundation/start-ziele/StartZielLeiste";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
-import { budgetWartetText, ersterEigenerPickText, fehlerText, naechsterPickText } from "./draft-format";
+import { budgetWartetText, ersterEigenerPickText, fehlerText, MASKOTTCHEN_ERKLAERUNG, naechsterPickText } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper } from "./draft-protokoll";
 import { SCHRITT_KNOPF, SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen, type TeamOffen } from "./start-offen";
 import "./draft-hinweis.css";
@@ -66,7 +66,7 @@ export function StartWahlDialog({
           Dein Team ist noch leer. {meinPick ? <><strong>{meinPick}.</strong> </> : null}
           Jede Runde beginnt beim schwächsten Team; solange alle Kader leer sind, zieht mit mehr Kasse später.{" "}
           {meinPick ? null : <>Der Draft steht bei {nr}. </>}
-          Runde 1 hat {teams} Picks{sonderPick ? ", einer davon ist Nula für P-S" : ""} (bis zu {maxRunden} Runden). Noch ist nichts
+          Runde 1 hat {teams} Picks (bis zu {maxRunden} Runden). {sonderPick ? <span data-testid="draft-maskottchen-hinweis">Einer davon steht schon fest: {MASKOTTCHEN_ERKLAERUNG} </span> : null}Noch ist nichts
           gepickt, und kein KI-Team pickt, bevor du gewählt hast.
         </p>
         <div className="drf-wahl-optionen">
