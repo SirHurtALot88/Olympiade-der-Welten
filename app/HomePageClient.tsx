@@ -9,6 +9,7 @@ import { SpielstaendeSicht, type ResetVorschau } from "@/app/start-modern/Spiels
 import { StartRahmen, Ico } from "@/app/start-modern/StartRahmen";
 import { FLOW_SCHRITTE, type StartAnsicht, type Uebersicht } from "@/app/start-modern/start-modern-model";
 import { useNeuesSpiel } from "@/app/start-modern/use-neues-spiel";
+import { useMeineRaeume } from "@/app/start-modern/use-meine-raeume";
 import type { NewGameSetupApplyResult } from "@/lib/game/new-game-setup-service";
 import { SEASON_START_RESET_CONFIRM_TOKEN } from "@/lib/persistence/season-start-reset-contract";
 import type { SaveSummary } from "@/lib/persistence/types";
@@ -291,7 +292,11 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
     }
   }
 
-  const weiter = () => router.push("/foundation");
+  // Zurueck in den Raum (23.12.): ist der aktive Spielstand an einen Raum gebunden, fuehrt „Weiterspielen“ dorthin — ohne Raum
+  // liesse sich dort nicht abgeben.
+  const meineRaeume = useMeineRaeume();
+  const raumDesAktiven = meineRaeume.find((raum) => raum.saveId === aktiveId) ?? null;
+  const weiter = () => router.push(raumDesAktiven ? `/room/${raumDesAktiven.roomCode}` : "/foundation");
   const anmeldeName = sessionDisplayName;
 
   const onlineProps = {
@@ -317,7 +322,7 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
   } as const;
 
   const cta =
-    ansicht === "start" && aktiveId ? (
+    ansicht === "start" && aktiveId && !raumDesAktiven ? (
       <button type="button" className="sm-btn sm-haupt" onClick={weiter} data-testid="solo-continue-kopf">
         Weiterspielen <Ico name="weiter" />
       </button>
@@ -336,6 +341,17 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
       meldung={meldung}
       dock={ansicht === "neu" && !neu.angelegt ? <NeuesSpielDock z={neu} gesperrt={false} /> : undefined}
     >
+      {meineRaeume.map((raum) => (
+        <div key={raum.roomCode} className="sm-raumzurueck" data-testid="start-raum-zurueck">
+          <span>
+            <strong>Dein Online-Raum {raum.roomCode} läuft noch</strong>
+            {raum.mit.length > 0 ? ` mit ${raum.mit.join(" und ")}` : ""}.
+          </span>
+          <a className="sm-btn sm-haupt" href={`/room/${raum.roomCode}`}>
+            Zurück in den Raum <Ico name="weiter" />
+          </a>
+        </div>
+      ))}
       {ansicht === "start" ? (
         <SpielstaendeSicht
           uebersicht={uebersicht}
@@ -347,6 +363,7 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
           resetVorschau={resetVorschau}
           resetBusy={resetBusy}
           onWeiter={weiter}
+          weiterText={raumDesAktiven ? "Zurück in den Raum" : "Weiterspielen"}
           onNeu={() => setAnsicht("neu")}
           onAktivieren={(s) => void aktivieren(s)}
           onKlonen={(s) => void klonen(s)}

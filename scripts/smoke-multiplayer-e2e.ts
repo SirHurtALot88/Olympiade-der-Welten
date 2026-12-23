@@ -1098,8 +1098,21 @@ async function main() {
 
     await pageA.reload({ waitUntil: "networkidle" });
     await pageB.reload({ waitUntil: "networkidle" });
-    await pageA.getByText("Saisonstand ansehen").first().waitFor({ timeout: 20_000 });
-    await pageB.getByText("Saisonstand ansehen").first().waitFor({ timeout: 20_000 });
+    // 23.12.: Die Leiste zeigt nicht mehr den Knopftext des Raum-Schritts („Saisonstand ansehen") und ist in der Arena (dorthin springt
+    // die Ansicht hier) ausgeblendet. Geprueft wird darum im Warteraum: beide Browser sehen dort denselben Stand der Abgaben.
+    const raumStand: string[] = [];
+    for (const page of [pageA, pageB]) {
+      const spielUrl = page.url();
+      await page.goto(`${options.baseUrl}/room/${roomCode}`, { waitUntil: "networkidle" });
+      const stand = page.getByTestId("room-stand-abgaben");
+      await stand.waitFor({ timeout: 20_000 });
+      raumStand.push((await stand.innerText()).replace(/\s+/g, " ").trim());
+      await page.goto(spielUrl, { waitUntil: "networkidle" });
+    }
+    if (raumStand[0] !== raumStand[1]) {
+      throw new Error(`Raum-Stand weicht ab: Host „${raumStand[0]}", Gast „${raumStand[1]}"`);
+    }
+    console.error(`Raum-Stand nach Neuladen: ${raumStand[0]}`);
     screenshots.resultSync = await screenshot(pageA, "resultSync");
 
     // Das ist der frueher dokumentierte CI-Blocker: nach einem Reload der Foundation-Ansicht

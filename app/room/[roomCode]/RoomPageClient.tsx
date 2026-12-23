@@ -19,13 +19,15 @@ import {
   resolveFrankyParticipant,
   resolveRoomParticipantActiveOwnerId,
 } from "@/lib/room/online-room-model";
-import { describeRoomFlowButton, getRoomFlowStep, isSandboxRoomSave } from "@/lib/room/room-flow-controller";
+import { describeRoomFlowButton, isSandboxRoomSave } from "@/lib/room/room-flow-controller";
 import { emitRoomFlowButtonAction } from "@/lib/room/room-flow-socket-actions";
 import {
   RAUM_EXISTIERT_NICHT_MEHR_MELDUNG,
   RAUM_NICHT_GEFUNDEN_MELDUNG,
   RAUM_VOLL_MELDUNG,
 } from "@/lib/room/room-session-fehler";
+import { standTextFuer, standUeberschrift, standWarteText } from "@/lib/room/spieltag-stand";
+import { useRaumSpieltagStand } from "@/lib/room/use-raum-spieltag-stand";
 import { SocketProvider, useSocket } from "@/lib/socket/socket-context";
 import type { RoomErrorPayload, RoomJoinedPayload, RoomOwnershipPreset } from "@/types/events";
 import type { OlyRoomState } from "@/types/game";
@@ -207,9 +209,16 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   const isHost = currentParticipant?.role === "host";
   const seatToken = typeof window !== "undefined" ? localStorage.getItem(roomStorageKey(roomCode)) : null;
   const roomFlowButton = state ? describeRoomFlowButton({ state, participantId }) : null;
-  const currentFlowStep = state ? getRoomFlowStep(state.roomFlowState.step) : null;
   const aiTeamCount = state?.teamOwnership.filter((entry) => entry.controllerType === "ai").length ?? 0;
-  const aiReadyCount = state?.roomFlowState.aiAutoCompletedTeamIds.length ?? 0;
+  // Nach dem Spielstart zaehlt der echte Stand des Spieltags, die Bereit-Schritte gelten nur noch in der Lobby (23.12.).
+  const stand = useRaumSpieltagStand(roomCode.toUpperCase(), participantId ? seatToken : null, state);
+  const eigenerStand = stand?.teilnehmer.find((entry) => entry.participantId === participantId) ?? null;
+  const spielZiel =
+    stand?.art === "aufstellen" && eigenerStand && eigenerStand.abgegeben < eigenerStand.teams
+      ? "lineup"
+      : stand?.art === "alle_abgegeben"
+        ? "matchdayArena"
+        : "home";
 
   function buildFoundationHref(view: string, teamId?: string | null) {
     const params = new URLSearchParams({
@@ -235,15 +244,9 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
     return `/foundation?${params.toString()}`;
   }
 
-  const foundationHref = roomFlowButton
-    ? buildFoundationHref(roomFlowButton.targetView, roomFlowButton.activeTeamId)
-    : buildFoundationHref("home");
+  const foundationHref = buildFoundationHref(spielZiel);
 
-  const primaryCtaLabel = useMemo(() => {
-    if (!state) return "Ins Spiel";
-    if (state.multiplayerRoom.status === "lobby") return "Zum Spieltag";
-    return "Ins Spiel";
-  }, [state]);
+  const primaryCtaLabel = state?.multiplayerRoom.status === "lobby" ? "Zum Spieltag" : "Ins Spiel";
 
   const isLobby = state?.multiplayerRoom.status === "lobby";
   // Stufe 1.3 (docs/MULTIPLAYER_VOLLAUSBAU_PLAN.md): der Host darf Teams auch NACH dem Start
@@ -259,8 +262,6 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   // generic flow CTA to the clearer "Spiel starten".
   const roomFlowButtonLabel =
     isLobby && roomFlowButton?.isHostAction && roomFlowButton?.canClick ? "Spiel starten" : roomFlowButton?.label ?? "Lädt ...";
-
-  const teamRosterParticipants = state?.roomParticipants.filter((participant) => participant.controlledTeamIds.length > 0) ?? [];
 
   // Mirrors the server-side host/Franky resolution in buildExplicitTeamOwnership /
   // buildOwnershipForPreset (resolveFrankyParticipant: Sitzrolle statt Namens-Regex) so the
@@ -347,7 +348,12 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
 
   const rahmenTitel = {
     h1: "Warteraum",
-    sub: <>Teile den Raum-Code. Sobald alle bereit sind, geht es gemeinsam ins Spiel.</>,
+    sub:
+      state && state.multiplayerRoom.status !== "lobby" ? (
+        <>Das Spiel läuft. Hier siehst du, wer abgegeben hat, und kommst zurück ins Spiel.</>
+      ) : (
+        <>Teile den Raum-Code. Sobald alle bereit sind, geht es gemeinsam ins Spiel.</>
+      ),
   };
 
   const verbindungTag = (
@@ -407,7 +413,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
             <section className="sm-pan">
               <header>
                 <h2>Mitspieler</h2>
-                <small>wer ist im Raum, wer ist bereit</small>
+                <small>{isLobby ? "wer ist im Raum, wer ist bereit" : "wer ist im Raum"}</small>
               </header>
               <div className="sm-in sm-tabelle">
                 <table>
@@ -430,10 +436,16 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                           {participant.controlledTeamIds.length || "—"}
                         </td>
                         <td>
-                          <span className={`sm-tag ${participant.readyState === "ready" ? "sm-g" : "sm-a"}`}>
-                            {readyLabel(participant.readyState)}
-                            {participant.connectionStatus === "offline" ? " · offline" : ""}
-                          </span>
+                          {isLobby ? (
+                            <span className={`sm-tag ${participant.readyState === "ready" ? "sm-g" : "sm-a"}`}>
+                              {readyLabel(participant.readyState)}
+                              {participant.connectionStatus === "offline" ? " · offline" : ""}
+                            </span>
+                          ) : (
+                            <span className={`sm-tag ${participant.connectionStatus === "offline" ? "sm-a" : "sm-g"}`}>
+                              {participant.connectionStatus === "offline" ? "getrennt" : "verbunden"}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -445,28 +457,30 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                         <td className="sm-leise">automatisch</td>
                         <td className="sm-z sm-t">{aiTeamCount}</td>
                         <td>
-                          <span className={`sm-tag ${aiReadyCount >= aiTeamCount ? "sm-g" : "sm-a"}`}>{aiReadyCount >= aiTeamCount ? "bereit" : "wartet"}</span>
+                          <span className="sm-tag sm-g">spielt mit</span>
                         </td>
                       </tr>
                     ) : null}
                   </tbody>
                 </table>
                 <div className="sm-wz sm-unten">
-                  <button
-                    className="sm-btn"
-                    type="button"
-                    disabled={!seatToken}
-                    onClick={() => {
-                      if (!seatToken) return;
-                      socket.emit("setReadyState", {
-                        roomCode: roomCode.toUpperCase(),
-                        seatToken,
-                        ready: currentParticipant?.readyState !== "ready",
-                      });
-                    }}
-                  >
-                    {currentParticipant?.readyState === "ready" ? "Bereit ✓" : "Bereit melden"}
-                  </button>
+                  {isLobby ? (
+                    <button
+                      className="sm-btn"
+                      type="button"
+                      disabled={!seatToken}
+                      onClick={() => {
+                        if (!seatToken) return;
+                        socket.emit("setReadyState", {
+                          roomCode: roomCode.toUpperCase(),
+                          seatToken,
+                          ready: currentParticipant?.readyState !== "ready",
+                        });
+                      }}
+                    >
+                      {currentParticipant?.readyState === "ready" ? "Bereit ✓" : "Bereit melden"}
+                    </button>
+                  ) : null}
                   {isHost ? (
                     /**
                      * DAS ENDE EINES RAUMS WAR NICHT VORGESEHEN. `closeRoom` gibt es serverseitig
@@ -567,27 +581,27 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
             <section className="sm-pan" data-testid="room-flow-controller">
               <header>
                 <h2>Spielstand</h2>
-                <small>{currentFlowStep?.label ?? "Room Flow"}</small>
+                <small>{isLobby ? "Raum bereit machen" : stand ? standUeberschrift(stand) : "wird gelesen"}</small>
                 <div className="sm-re">
-                  <span className={`sm-tag ${state.roomFlowState.canHostAdvance ? "sm-g" : "sm-a"}`}>{state.roomFlowState.canHostAdvance ? "Bereit" : "Wartet"}</span>
-                </div>
-              </header>
-              <div className="sm-in">
-                <div className="sm-wz">
-                  {teamRosterParticipants.map((participant) => {
-                    const ready = state.roomFlowState.completedParticipantIds.includes(participant.participantId);
-                    return (
-                      <span key={participant.participantId} className={`sm-tag ${ready ? "sm-g" : "sm-a"}`}>
-                        {participant.displayName}: {ready ? participant.controlledTeamIds.length : 0}/{participant.controlledTeamIds.length} Teams bereit
-                      </span>
-                    );
-                  })}
-                  {aiTeamCount > 0 ? (
-                    <span className={`sm-tag ${aiReadyCount >= aiTeamCount ? "sm-g" : "sm-a"}`}>
-                      KI: {aiReadyCount}/{aiTeamCount} bereit
+                  {isLobby ? (
+                    <span className={`sm-tag ${state.roomFlowState.canHostAdvance ? "sm-g" : "sm-a"}`}>{state.roomFlowState.canHostAdvance ? "Bereit" : "Wartet"}</span>
+                  ) : stand && stand.art !== "keiner" ? (
+                    <span className={`sm-tag ${stand.art === "alle_abgegeben" ? "sm-g" : "sm-a"}`} data-testid="room-stand-warten">
+                      {standWarteText(stand)}
                     </span>
                   ) : null}
                 </div>
+              </header>
+              <div className="sm-in">
+                {!isLobby && stand && stand.art !== "keiner" ? (
+                  <div className="sm-wz" data-testid="room-stand-abgaben">
+                    {stand.teilnehmer.map((entry) => (
+                      <span key={entry.participantId} className={`sm-tag ${entry.abgegeben >= entry.teams ? "sm-g" : "sm-a"}`}>
+                        {entry.name}: {standTextFuer(entry)}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
                 {isHost && isLobby ? (
                   <p className="sm-leise sm-raumtext">
                     {hasExistingRealSave
@@ -596,34 +610,35 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                   </p>
                 ) : null}
                 <div className="sm-wz foundation-flow-actions">
-                  <button
-                    className={`sm-btn sm-haupt foundation-flow-button${roomFlowButton?.status === "waiting_for_player" ? " is-blocked" : ""}`}
-                    type="button"
-                    disabled={!seatToken || !roomFlowButton?.canClick}
-                    onClick={() => {
-                      if (!seatToken || !roomFlowButton) return;
-                      // Welches Socket-Event ein Klick sendet, entscheidet `roomFlowButton.action`
-                      // (typisiert, von `describeRoomFlowButton` gesetzt) — NICHT mehr ein
-                      // String-Vergleich auf `label`. Ein Vergleich auf die Beschriftung brach
-                      // lautlos, sobald jemand nur den Text aenderte (siehe Commit-Historie);
-                      // `action` ist von `label` unabhaengig und dafuer typsicher verdrahtet.
-                      emitRoomFlowButtonAction({
-                        action: roomFlowButton.action,
-                        roomCode: roomCode.toUpperCase(),
-                        seatToken,
-                        toggleReadyTo: currentParticipant?.readyState !== "ready",
-                      });
-                    }}
-                  >
-                    {roomFlowButtonLabel}
-                  </button>
                   {isLobby ? (
-                    // Do NOT navigate while still in the lobby: the room save is only bound the
-                    // moment the host presses "Spiel starten". Entering now would carry the stale
-                    // sandbox saveId, so keep the CTA inert until status leaves "lobby".
-                    <button type="button" className="sm-btn oly-primary-cta" disabled title="Erst nach dem Spielstart verfügbar">
-                      {primaryCtaLabel}
+                    <>
+                    <button
+                      className={`sm-btn sm-haupt foundation-flow-button${roomFlowButton?.status === "waiting_for_player" ? " is-blocked" : ""}`}
+                      type="button"
+                      disabled={!seatToken || !roomFlowButton?.canClick}
+                      onClick={() => {
+                        if (!seatToken || !roomFlowButton) return;
+                        // Welches Socket-Event ein Klick sendet, entscheidet `roomFlowButton.action`
+                        // (typisiert, von `describeRoomFlowButton` gesetzt) — NICHT mehr ein
+                        // String-Vergleich auf `label`. Ein Vergleich auf die Beschriftung brach
+                        // lautlos, sobald jemand nur den Text aenderte (siehe Commit-Historie);
+                        // `action` ist von `label` unabhaengig und dafuer typsicher verdrahtet.
+                        emitRoomFlowButtonAction({
+                          action: roomFlowButton.action,
+                          roomCode: roomCode.toUpperCase(),
+                          seatToken,
+                          toggleReadyTo: currentParticipant?.readyState !== "ready",
+                        });
+                      }}
+                    >
+                      {roomFlowButtonLabel}
                     </button>
+                      {/* Do NOT navigate while still in the lobby: the room save is only bound the moment the host presses
+                          "Spiel starten". Entering now would carry the stale sandbox saveId, so keep the CTA inert until then. */}
+                      <button type="button" className="sm-btn oly-primary-cta" disabled title="Erst nach dem Spielstart verfügbar">
+                        {primaryCtaLabel}
+                      </button>
+                    </>
                   ) : (
                     <Link className="sm-btn sm-haupt oly-primary-cta" href={foundationHref}>
                       {primaryCtaLabel}
@@ -631,7 +646,9 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                   )}
                 </div>
                 <p className="sm-leise sm-raumtext sm-klein-text">
-                  „{primaryCtaLabel}“ wird erst nach dem Spielstart frei. Ist ein Mitspieler getrennt, kann der Host im Spiel ohne ihn weitergehen.
+                  {isLobby
+                    ? `„${primaryCtaLabel}“ wird erst nach dem Spielstart frei.`
+                    : "Jeder stellt seine Teams auf und gibt ab. Danach geht es gemeinsam in die Arena."}
                 </p>
               </div>
             </section>
