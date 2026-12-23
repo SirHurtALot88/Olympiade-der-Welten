@@ -23,6 +23,7 @@ import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
 import { begegnungenAusProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
@@ -1842,7 +1843,7 @@ export type RunBattlefieldPodFixturesOptions = {
 };
 
 async function simuliereBattlefieldPodsImBrowser(payload: {
-  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen: { jeSeite?: number; formSaat: number; format?: string; kampfRollen?: "an" } }>;
+  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen: { jeSeite?: number; formSaat: number; format?: string; kampfRollen?: "an"; battlefieldBund?: "an" } }>;
   timeoutMs: number;
 }): Promise<Array<RoherBattlefieldPodErgebnis | null>> {
   const fenster = window as unknown as {
@@ -1851,7 +1852,7 @@ async function simuliereBattlefieldPodsImBrowser(payload: {
         teams: ArenaSpieler[][],
         saat: number,
         platzJeTeam?: ArenaAufstellung[],
-        optionen?: { jeSeite?: number; formSaat?: number; format?: string; kampfRollen?: "an" },
+        optionen?: { jeSeite?: number; formSaat?: number; format?: string; kampfRollen?: "an"; battlefieldBund?: "an" },
       ) => RoherBattlefieldPodErgebnis | null;
     };
   };
@@ -1981,6 +1982,7 @@ export async function runBattlefieldPodFixtures(
           formSaat: pod.seed,
           ...battlefieldPodFormatOption(format),
           ...kampfRollenUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
+          ...battlefieldBundUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
         },
       })),
       timeoutMs,
