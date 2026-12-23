@@ -862,6 +862,7 @@
     ...sondenEiskunstlauf(),
     // WETTESSEN: Sonden und Messhebel stehen in 44-09-wettessen-schritt-buehnenbild (`sondenWettessen()`, Phase 2 Schritt 3, 06.12.).
     ...sondenWettessen(),
+    ...sondenWettessenIso(),
     // A0.2 — DETERMINISTISCHER SONDEN-MODUS FUER SCREENSHOT-QA
     // (docs/design/deterministischer-sonden-modus-19-09.md, Opus-Synthese Echtzeit-vs-
     // rundenbasiert Abschnitt 5.0). Ersetzt fuer Playwright-Screenshots den bisherigen Weg

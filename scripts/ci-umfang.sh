@@ -14,6 +14,10 @@
 #                         Oberfläche (App, Komponenten, Foundation-Lib, Bilder/Schrift/Mockups), der Wächter selbst oder die
 #                         Infrastruktur berührt sind.
 #
+# ENTWUERFE (22.12.): steht ENTWURF=true in der Umgebung und fehlt das Label, faellt die volle Suite weg; Arena und
+# Seiten-Waechter folgen dann nur den Pfaden. Zusaetzlich kommt `entwurf_gekuerzt=true` heraus, ci.yml meldet dann kein
+# `test-and-smoke`.
+#
 # IM ZWEIFEL IMMER true: push und workflow_dispatch (also main), unbekannte Basis, nicht holbarer Diff.
 set -euo pipefail
 
@@ -21,6 +25,8 @@ ereignis="${1:-}"
 basis="${2:-}"
 label="${3:-false}"
 kopf="${4:-HEAD}"
+entwurf="${ENTWURF:-false}"
+gekuerzt=false
 
 # Änderungen, die ALLE Tests betreffen können (Konfiguration, Testgerüst, CI selbst).
 INFRA='^(package(-lock)?\.json|vitest\.config\.[^/]*|tsconfig[^/]*\.json|\.github/|tests/(setup|helpers|_helpers|_fixtures)/|scripts/(ci-|fahre-)[^/]*|next\.config\.[^/]*|Dockerfile|\.dockerignore)'
@@ -52,9 +58,17 @@ else
   seiten="$(beruehrt "$SEITEN")"
   # Infrastruktur berührt = alles prüfen, auch die Chromium-Seite.
   if [[ "$volle" == "true" ]]; then
-    arena=true
-    seiten=true
+    if [[ "$entwurf" == "true" ]]; then
+      volle=false
+      gekuerzt=true
+    else
+      arena=true
+      seiten=true
+    fi
   fi
 fi
 
 printf 'volle_suite=%s\narena_laufen=%s\nseiten_laufen=%s\n' "$volle" "$arena" "$seiten"
+if [[ "$gekuerzt" == "true" ]]; then
+  printf 'entwurf_gekuerzt=true\n'
+fi

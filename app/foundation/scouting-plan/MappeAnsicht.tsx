@@ -11,6 +11,7 @@ import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-pl
 import { spielerBild } from "./ScoutPlanSeite";
 import SpielerKarte from "./SpielerKarte";
 import { fitText, Geld, Klasse, mitte, Note, Ring, Wert } from "./Werte";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "marktwert" | "beste" | "gehalt" | "fit" | "urteil";
 
@@ -52,9 +53,9 @@ type Props = {
 export default function MappeAnsicht(p: Props) {
   const mappe = useMemo(() => p.ansicht.mappe ?? [], [p.ansicht.mappe]);
   const geldMax = { marktwert: p.ansicht.marktwertMax, gehalt: p.ansicht.gehaltMax };
-  const [filter, setFilter] = useState<string>("alle");
-  const [sort, setSort] = useState<{ spalte: Spalte; auf: boolean }>({ spalte: "rang", auf: false });
-  const [seite, setSeite] = useState(0);
+  const [filter, setFilter] = useSeitenStand<string>("mappe:filter", "alle");
+  const [sort, setSort] = useSeitenStand<{ spalte: Spalte; auf: boolean }>("mappe:sort", { spalte: "rang", auf: false });
+  const [seite, setSeite] = useSeitenStand("mappe:seite", 0);
   const [jeSeite, setJeSeite] = useState(12);
   const [meldung, setMeldung] = useState<string | null>(null);
   const tabelle = useRef<HTMLDivElement>(null);

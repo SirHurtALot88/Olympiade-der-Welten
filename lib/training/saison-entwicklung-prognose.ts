@@ -15,6 +15,8 @@
  * Nichts hier schreibt in den Spielstand.
  */
 import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
+import { leistungErwartungFormelJeTag, wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
+import { leereRechnungsSumme, type RechnungsSumme } from "@/lib/training/wachstums-rechnung";
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
 import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type { GameState, Player, PlayerGeneratorAttributeName, PlayerTrainingsZiel } from "@/lib/data/olyDataTypes";
@@ -47,6 +49,8 @@ export type SaisonEntwicklungsPrognose = {
   quellen: ZuwachsQuellen;
   /** Herkunft des ersten trainierten Spieltags: Faktoren, mit denen die schon gebuchten Tage fuer die Anzeige aufgeteilt werden (nur Anzeige), `null` ohne Training. */
   referenzQuellen: TagesQuellen | null;
+  /** Wachstumsformel: Mengen vor und nach den Faktoren fuer die Anzeige der Rechnung (`wachstums-rechnung.ts`); `null` ohne Formel. */
+  rechnung: RechnungsSumme | null;
   /** Trainingsguete des ersten trainierten Spieltags (Wunsch-Passung, Belastung, Entfaltung), `null` ausserhalb von neu2. */
   guete: TrainingsGuete | null;
   /** Der Spieler mit den projizierten Attributen (fuer die Eignung ueber den Ligarang). */
@@ -73,11 +77,11 @@ function addiere(ziel: AttributWerte, werte: AttributWerte, vorzeichen = 1) {
  * Erwartete Leistung EINES Spieltags je Attribut: Schnitt der gebuchten Leistung dieser Saison, mit der Erwartung aus der Vorsaison
  * gemischt (`erwartungGewichtTage`), wie die Saisonend-Prognose (`restLeistung` in `organic-season-progression.ts`).
  */
-function erwarteteLeistungJeTag(gameState: GameState, player: Player): AttributWerte {
+export function erwarteteLeistungJeTag(gameState: GameState, player: Player): AttributWerte {
   const akku = player.seasonTrainingAccumulator;
   const verlauf = akku && akku.seasonId === gameState.season.id ? (akku.verlauf ?? []) : [];
   const gebucht = verlauf.filter((e) => e.s === "t" && !e.o);
-  const erwartung = leistungsErwartungJeTag(player, entwicklungsParameterFuer(gameState), kaderTrainingFaktorFuer(gameState, player.id) * wachstumsQuelleFuer(gameState, "leistung"), kaderSymmetrieFaktorFuer(gameState, player.id) * wachstumsQuelleFuer(gameState, "leistung"));
+  const erwartung = leistungErwartungFormelJeTag(gameState, player) ?? leistungsErwartungJeTag(player, entwicklungsParameterFuer(gameState), kaderTrainingFaktorFuer(gameState, player.id) * wachstumsQuelleFuer(gameState, "leistung"), kaderSymmetrieFaktorFuer(gameState, player.id) * wachstumsQuelleFuer(gameState, "leistung"));
   const gewicht = erwartung ? entwicklungsParameter().erwartungGewichtTage : 0;
   const nenner = gebucht.length + gewicht;
   const l: AttributWerte = {};
@@ -111,15 +115,19 @@ export function prognostiziereSaisonEntwicklung(input: {
   quelle: "manager" | "ki";
   modus: PlayerTrainingMode;
   spieltage?: number;
+  /** Gedankenspiel „Was wäre, wenn“: die ganze Saison ab Spieltag 1 statt ab heute. */
+  abSaisonstart?: boolean;
+  /** Gedankenspiel: angenommene Leistung je Spieltag statt der erwarteten. */
+  leistungAnnahme?: AttributWerte;
 }): SaisonEntwicklungsPrognose | null {
   const { gameState, modus } = input;
   if (!hatVollenAttributbogen(input.player) || !attributeVon(input.player)) return null;
   const ids = gameState.season.matchdayIds ?? [];
   const aktuell = gameState.matchdayState?.matchdayId ?? ids[0] ?? null;
-  const abIndex = aktuell ? Math.max(0, ids.indexOf(aktuell)) : 0;
+  const abIndex = input.abSaisonstart || !aktuell ? 0 : Math.max(0, ids.indexOf(aktuell));
   const fenster = ids.slice(abIndex, input.spieltage != null ? abIndex + Math.max(0, Math.floor(input.spieltage)) : undefined);
   const mitEntwicklung = entwicklungNeuFuer(gameState);
-  const leistungJeTag = mitEntwicklung ? erwarteteLeistungJeTag(gameState, input.player) : {};
+  const leistungJeTag = mitEntwicklung ? (input.leistungAnnahme ?? erwarteteLeistungJeTag(gameState, input.player)) : {};
 
   let player = input.player;
   // Saison-Deckel (13.12.): der Start der Saison ist der gebuchte `startAttribute`, ohne gebuchten Spieltag der Stand jetzt; die Projektion
@@ -131,6 +139,11 @@ export function prognostiziereSaisonEntwicklung(input: {
   const leistung: AttributWerte = {};
   const abbau: AttributWerte = {};
   const quellen = leereQuellen();
+  // Die erwartete Leistung oben ist mit den Faktoren am Start gerechnet; fuer die Rechnung teilen wir sie wieder heraus.
+  const formelStart = wachstumsFaktorenFuer(gameState, input.player);
+  const rechnung: RechnungsSumme | null = formelStart ? leereRechnungsSumme() : null;
+  const leistungNach = summe(leistungJeTag);
+  const leistungRoh = formelStart && formelStart.gesamt > 1e-6 ? leistungNach / formelStart.gesamt : 0;
   let trainiert = 0;
   let verletzt = 0;
   let guete: TrainingsGuete | null = null;
@@ -159,6 +172,16 @@ export function prognostiziereSaisonEntwicklung(input: {
     addiere(leistung, tag.p);
     addiere(abbau, tag.a);
     addiereTagesQuellen(quellen, { t: summe(tag.t), l: summe(tag.p), a: summe(tag.a) }, schritt.quellen);
+    const formel = schritt.quellen.formel;
+    if (rechnung && formel?.roh) {
+      const faktor = formel.alter * formel.potenzial;
+      rechnung.training += formel.roh.training;
+      rechnung.grund += formel.roh.grund;
+      rechnung.leistung += leistungRoh;
+      rechnung.nachFaktoren += (formel.roh.training + formel.roh.grund) * faktor + leistungNach;
+      rechnung.angekommen += summe(tag.t) + summe(tag.p);
+      rechnung.abbau += summe(tag.a);
+    }
     const stats = { ...(player.attributeSheetStats as NonNullable<Player["attributeSheetStats"]>) };
     for (const attribute of PROGRESSION_ATTRIBUTE_ORDER) {
       const delta = (tag.t[attribute] ?? 0) + (tag.p[attribute] ?? 0) - (tag.a[attribute] ?? 0);
@@ -185,6 +208,7 @@ export function prognostiziereSaisonEntwicklung(input: {
     nettoSumme: r3(summe(training) + summe(leistung) - summe(abbau)),
     quellen,
     referenzQuellen,
+    rechnung,
     guete,
     spielerNachher: player,
     ersterTrainingsSpieltag,

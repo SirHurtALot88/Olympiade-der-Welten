@@ -857,6 +857,44 @@ button.fin-tz:hover {
     padding: 2px 0;
   }
 }
+/* Budgets: Umschichten (beide Höhen) und Sonderwege waren unten abgeschnitten (Spieltest 22.12.). Die obere Reihe wird flacher: ab 1200 px Höhe
+   stehen die Unterzeilen der Herleitung neben der Zeile statt darunter, die Unterzeilen der Aktionsleiste stehen im Hover. Gemessen bei
+   1920×1080 und 2560×1440: kein Überlauf mehr. */
+@media (min-height: 1200px) {
+  .fin .fin-gr.is-budgets .fin-herl {
+    gap: 0;
+    padding-block: 5px;
+  }
+  .fin .fin-gr.is-budgets .fin-herl .fin-zl {
+    line-height: 1.25;
+  }
+  .fin .fin-gr.is-budgets .fin-herl .fin-zl small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .fin .fin-gr.is-budgets .fin-sd > .fin-in {
+    gap: 6px;
+  }
+  .fin .fin-gr.is-budgets .fin-strip small {
+    display: none;
+  }
+}
+@media (max-height: 1199px) {
+  .fin .fin-gr.is-budgets .fin-herl {
+    padding-block: 2px;
+  }
+  .fin .fin-gr.is-budgets .fin-herl .fin-zl,
+  .fin .fin-gr.is-budgets .fin-txt {
+    line-height: 1.18;
+  }
+  .fin .fin-gr.is-budgets .fin-herl .fin-zl {
+    line-height: 1.16;
+  }
+  .fin .fin-gr.is-budgets .fin-sd > .fin-in {
+    gap: 3px;
+    padding-block: 5px;
+  }
+}
 .fin-zl.is-knoepfe {
   align-items: center;
 }

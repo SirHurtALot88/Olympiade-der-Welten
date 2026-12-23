@@ -10,6 +10,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 import { parseRoomWriteContextFromRequest } from "@/lib/room/parse-room-write-context";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
 
 function parseKeyParams(request: Request): LegacyLineupKeyParams | null {
   const { searchParams } = new URL(request.url);
@@ -104,5 +105,9 @@ export async function PUT(request: Request) {
     success: true,
   });
 
-  return NextResponse.json({ source: "sqlite", readOnly: false, plans: result.plans, warnings: result.warnings });
+  // Die neue Version muss zurueck: sonst speichert der Client wenige Sekunden spaeter mit der alten und bekommt
+  // 409 „Save-Konflikt“ fuer seinen eigenen Kartenklick (Spieltest 22.12.).
+  const saveVersion = createPersistenceService().getSaveVersionMetadata(params.saveId)?.saveVersion ?? null;
+
+  return NextResponse.json({ source: "sqlite", readOnly: false, plans: result.plans, warnings: result.warnings, saveVersion });
 }
