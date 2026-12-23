@@ -314,7 +314,7 @@ export type AiPreseasonAutomationRunRecord = {
 };
 
 /** Abschnitte der KI-Einkaufsrunde zur Saisonmitte, die nach einem Neustart nicht noch einmal laufen (`lib/ai/ki-mittelrunde.ts`). */
-export type KiMittelRundenPhase = "manager" | "verkauf" | "kauf" | "nachrunde" | "abschluss";
+export type KiMittelRundenPhase = "manager" | "verkauf" | "kauf" | "nachrunde";
 
 /** Stand der KI-Einkaufsrunde zur Saisonmitte im Spielstand: ueberlebt einen Server-Neustart mitten im Lauf. */
 export type KiMittelRunde = {
