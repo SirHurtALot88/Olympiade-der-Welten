@@ -12,6 +12,7 @@
  * Der Kader des Kaeufers bleibt gleich gross (1 gegen 1), ein volles Kaeufer-Team darf deshalb auch bieten. Rein, ohne Zustand; je eine Zeile in `kaeufer-gebot.ts`,
  * `ki-angebote.ts`, `ki-kaeufer-ablauf.ts` und `angebot-vorgang.ts` ruft diese Dateien.
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { buildSoldPlayerSeasonBans } from "@/lib/market/transfer-sold-cooldown";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -49,6 +50,11 @@ export function schonGewechselt(gameState: GameState): ReadonlySet<string> {
 
 /** Die Abgaenge, die ueberhaupt in Frage kommen (nicht unter den besten sechs), billigster Marktwert zuerst. */
 export function tauschKandidaten(gameState: GameState, teamId: string) {
+  // Im Spieltagsabschluss je Spielstand und Team einmal: jedes Kaufziel fragt erneut (nur lesen, die Liste ist geteilt).
+  return gemerktJe("tausch-kandidaten", gameState, teamId, () => tauschKandidatenRoh(gameState, teamId));
+}
+
+function tauschKandidatenRoh(gameState: GameState, teamId: string) {
   const spielerJeId = new Map(gameState.players.map((spieler) => [spieler.id, spieler] as const));
   const gewechselt = schonGewechselt(gameState);
   return gameState.rosters

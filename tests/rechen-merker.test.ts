@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { gemerkt, mitRechenMerker } from "@/lib/foundation/rechen-merker";
+import { gemerkt, gemerktJe, mitRechenMerker, schalterGemerkt } from "@/lib/foundation/rechen-merker";
 
 describe("Rechen-Merker", () => {
   it("rechnet ausserhalb des Blocks jedes Mal", () => {
@@ -23,5 +23,22 @@ describe("Rechen-Merker", () => {
     expect(rechne).toHaveBeenCalledTimes(3);
     mitRechenMerker(() => gemerkt("a", stand, rechne));
     expect(rechne).toHaveBeenCalledTimes(4);
+  });
+
+  it("merkt je Eingabe viele Ergebnisse und Server-Schalter nur im Block", () => {
+    const rechne = vi.fn(() => 1);
+    const stand = {};
+    gemerktJe("a", stand, "x", rechne);
+    schalterGemerkt("s", rechne);
+    schalterGemerkt("s", rechne);
+    expect(rechne).toHaveBeenCalledTimes(3);
+    mitRechenMerker(() => {
+      gemerktJe("a", stand, "x", rechne);
+      gemerktJe("a", stand, "x", rechne);
+      gemerktJe("a", stand, "y", rechne);
+      schalterGemerkt("s", rechne);
+      schalterGemerkt("s", rechne);
+    });
+    expect(rechne).toHaveBeenCalledTimes(6);
   });
 });
