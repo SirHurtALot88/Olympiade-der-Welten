@@ -9,6 +9,7 @@
  */
 import { draftBodenSatz, kaufRahmen, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { gehaltUndAbloeseWahlweise } from "@/lib/finance/gehalt-aus-kasse";
 
 export type Gehaltsgeld = {
   gedeckelt: boolean;
@@ -39,8 +40,8 @@ const c = (v: number) => `${(Math.round(v * 10) / 10).toFixed(1).replace(".", ",
 const cent = (v: number) => Math.round(v * 100) / 100;
 
 /** Der eine Satz zum Zuschlag aus der Kasse (Finanzen, Budget-Gespraech, Hover in Team, Profil und Markt). */
-export function gehaltAusKasseSatz(a: { zuschlag: number; zuschlagBasis: number }): string {
-  return `${c(a.zuschlag)} davon kommen aus der Kasse: nach Rücklage und allem schon Verplanten bleiben ${c(a.zuschlagBasis)} übrig, bis zur Hälfte davon darfst du diese Saison in Gehalt stecken. Mehrjährige Verträge müssen auch in den Folgejahren aus den festen Einnahmen bezahlbar sein.`;
+export function gehaltAusKasseSatz(a: { zuschlag: number; zuschlagBasis: number; apronTeil: number; uebrig: number; transferOhne: number }): string {
+  return `${c(a.zuschlag)} davon kommen aus der Kasse: nach Rücklage und allem schon Verplanten bleiben ${c(a.zuschlagBasis)} übrig, bis zur Hälfte davon darfst du diese Saison in Gehalt stecken. Mehrjährige Verträge müssen auch in den Folgejahren aus den festen Einnahmen bezahlbar sein.${gehaltUndAbloeseWahlweise(a) ? " Wahlweise mit den Ablösen: erst was du wirklich für neue Verträge nutzt, fehlt dort." : ""}`;
 }
 
 export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: number): Gehaltsgeld {

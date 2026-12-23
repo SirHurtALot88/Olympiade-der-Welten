@@ -54,6 +54,10 @@ describe("gehalt-aus-kasse: Stempel und Rueckweg", () => {
     const an = stempleGehaltAusKasse(alt);
     expect(gehaltAusKasseFuer(an, "md-1")).toBe("alt");
     expect(gehaltAusKasseFuer(an, "md-2")).toBe("neu");
+    // Der Zeitpunkt des Einschaltens bleibt stehen: aeltere Vertraege senken nie das Abloesegeld.
+    const seit = an.seasonState.gehaltAusKasse?.seit;
+    expect(seit).toBeTruthy();
+    expect(stempleGehaltAusKasse(an).seasonState.gehaltAusKasse?.seit).toBe(seit);
     process.env.OLY_GEHALT_AUS_KASSE = "alt";
     const aus = stempleGehaltAusKasse({ ...an, seasonState: { ...an.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }, { seasonId: "season-1", matchdayId: "md-2" }] } } as never);
     expect(gehaltAusKasseFuer(aus, "md-2")).toBe("neu");

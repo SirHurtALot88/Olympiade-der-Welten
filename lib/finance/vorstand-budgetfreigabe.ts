@@ -68,7 +68,7 @@ import { draftGehaltBodenVon } from "@/lib/finance/draft-gehalt-boden";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
 import { berechneGebaeudeSaisonbetraege } from "@/lib/facilities/gebaeude-saisonbetraege";
 import { kreditBeendeteKredite, kreditLaeuft, kreditSaisonZerlegung } from "@/lib/finance/kredit-raten";
-import { berechneGehaltAusKasse, freiAusKasse, gehaltAusKasseErlaubt, type GehaltAusKasse as GehaltAusKasseRechnung } from "@/lib/finance/gehalt-aus-kasse";
+import { berechneGehaltAusKasse, freiAusKasse, gehaltAusKasseErlaubt, nutzungAusKasse, type GehaltAusKasse as GehaltAusKasseRechnung } from "@/lib/finance/gehalt-aus-kasse";
 import { gehaltAusKasseAktivFuer } from "@/lib/resolve/gehalt-aus-kasse";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { apronLevyForSalary, resolveApronSalaryFactor, resolveSeasonApronLinesForTeam } from "@/lib/season/apron-service";
@@ -420,11 +420,33 @@ function sponsorFuerDieseSaisonOffen(gameState: GameState, teamId: string): bool
   return !(gameState.seasonState.sponsorPayoutLogs ?? []).some((log) => log.seasonId === gameState.season.id && log.teamId === teamId && log.phase === "season_end");
 }
 
+/**
+ * GEHALT_AUS_KASSE: Gehalt der Vertraege, die seit Geltung des Spielraums neu dazugekommen sind (Kauf, Vertragsloser, Verlaengerung als Mehrbetrag). Nur sie koennen den Spielraum
+ * nutzen; was vorher schon im Kader stand, senkt nie das Abloesegeld. „Seit“ = Sponsorwahl dieser Saison bzw. das spaetere Einschalten im laufenden Spiel.
+ */
+function neueGehaelterSeitSpielraum(gameState: GameState, teamId: string): number {
+  const seit = [getTeamSponsorContract(gameState, teamId)?.chosenAt, gameState.seasonState.gehaltAusKasse?.seit].filter(Boolean).sort().at(-1) ?? "";
+  const seasonId = gameState.season.id;
+  const kader = new Map(gameState.rosters.filter((r) => r.teamId === teamId && !r.draftPickS1).map((r) => [r.playerId, r]));
+  const gekauft = new Set(
+    (gameState.transferHistory ?? [])
+      .filter((e) => e.seasonId === seasonId && e.transferType === "buy" && e.toTeamId === teamId && (e.happenedAt ?? "") > seit)
+      .map((e) => e.playerId),
+  );
+  let summe = 0;
+  for (const playerId of gekauft) summe += kader.get(playerId)?.salary ?? 0;
+  for (const e of gameState.seasonState.contractEvents ?? []) {
+    if (e.seasonId !== seasonId || e.teamId !== teamId || e.eventType !== "contract_renewed" || (e.timestamp ?? "") <= seit) continue;
+    if (kader.has(e.playerId) && !gekauft.has(e.playerId)) summe += Math.max(0, (e.newSalary ?? 0) - (e.oldSalary ?? 0));
+  }
+  return summe;
+}
+
 /** GEHALT_AUS_KASSE: die Zahlen aus dem Spielstand fuer die reine Rechnung. */
 function gehaltAusKasseStand(
   gameState: GameState,
   teamId: string,
-  input: { kasse: number; ruecklage: number; offeneRaten: number; regelBudget: number; gehaltsSumme: number; freiOhne: number; abloesenBezahlt: number },
+  input: { kasse: number; ruecklage: number; offeneRaten: number; regelBudget: number; gehaltsSumme: number; freiOhne: number; abloesenBezahlt: number; transferFrei: number },
 ): VorstandGehaltAusKasse | null {
   const feste = festeEinnahmenFuer(gameState, teamId);
   if (!(feste > 0)) return null;
@@ -436,7 +458,7 @@ function gehaltAusKasseStand(
     + apronMehr(apron, 0, input.regelBudget);
   const folgeGebunden = gameState.rosters.filter((r) => r.teamId === teamId && (r.contractLength ?? 1) > 1).reduce((x, r) => x + (r.salary ?? 0), 0);
   return {
-    ...berechneGehaltAusKasse({ ...input, verplant, feste, folgeGebunden, abgabe: (z) => apronMehr(apron, input.regelBudget, z) }),
+    ...berechneGehaltAusKasse({ ...input, verplant, feste, folgeGebunden, neueGehaelter: neueGehaelterSeitSpielraum(gameState, teamId), abgabe: (z) => apronMehr(apron, input.regelBudget, z) }),
     apron,
   };
 }
@@ -1018,30 +1040,6 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       ? "Gehaltsbudget voll freigegeben."
       : `Gehaltsbudget auf ${Math.round(gehaltsQuote * 100)} % gekürzt (nie unter 75 %); frei werdendes Gehalt aus Verkäufen kommt zu 100 % zurueck.`;
 
-  // GEHALT_AUS_KASSE (Chris 23.12., Stempel `gehaltAusKasse`): mit gewaehltem Sponsor darf bis zur Haelfte der uebrigen Kasse zusaetzlich in Gehalt gehen (Mensch wie KI, Rechnung
-  // `gehalt-aus-kasse.ts`). Nicht im Startdraft (eigene Regeln), nicht nach der Saisonabrechnung, nicht bei freiwilligem Sparkurs und nicht bei Puffer-Klubs (`gehaltPuffer`: sie
-  // duerfen schon heute die ganze freie Kasse ins Gehalt nehmen, mehr als die Haelfte).
-  const ausKasse = gedeckelt && !pufferAktiv && rahmenAnteil >= 0 && gehaltAusKasseAktivFuer(gameState) && !imStartdraft(gameState) && !imStartdraftLaufend(gameState)
-    && sponsorFuerDieseSaisonOffen(gameState, teamId)
-    ? gehaltAusKasseStand(gameState, teamId, {
-        kasse: cash - jeSpieltagGebucht,
-        ruecklage: ruecklageZiel + gehaltspuffer,
-        offeneRaten: ratenBel.offenDieseSaison,
-        regelBudget: gehaltGesamt,
-        gehaltsSumme,
-        freiOhne: gehaltFrei,
-        // In Saison 1 waeren das die Draft-Kaeufe (das ganze Startgeld), nicht „Kasse ueber der Ruecklage“: nicht mitzaehlen.
-        abloesenBezahlt: saisonNr >= 2 ? kaeufe : 0,
-      })
-    : null;
-  // Jeder Coin nur einmal: was Gehaelter ueber dem Regel-Budget aus der Kasse belegen, steht nicht mehr fuer Abloesen oder Gebaeude bereit.
-  const kasseGebunden = ausKasse?.gebunden ?? 0;
-  if (ausKasse && kasseGebunden > 0) {
-    const rest = Math.max(0, ausKasse.uebrig - kasseGebunden);
-    transferFrei = Math.min(transferFrei, rest);
-    transferFreiVorUmschicht = Math.min(transferFreiVorUmschicht, rest);
-  }
-
   // Kaderpflicht-Freigabe (Chris 18.11.): Geld da, aber nicht freigegeben, waehrend das Team das Minimum nicht erreicht oder sich dem Opt
   // nicht naehern kann, ist ein Notfall: der Rahmen ist dann nie kleiner als die Kosten dieser Plaetze (Platzpreis, Ablose UND Gehalt).
   const kaderIst = gameState.rosters.filter((r) => r.teamId === teamId).length;
@@ -1055,7 +1053,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const bisOpt = quoteAlt || kaderFuelltBisOpt(gameState);
   const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0, billigFee: 0, billigSalary: 0 };
   const zuschlagRoh = gedeckelt
-    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, billigAbloese: platz.billigFee, billigGehalt: platz.billigSalary, cash: kaderIst >= kaderMin ? cash - kasseGebunden : cash, notruecklage: gmRuecklage ?? ruecklageErg.ruecklage, bisOpt })
+    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, billigAbloese: platz.billigFee, billigGehalt: platz.billigSalary, cash, notruecklage: gmRuecklage ?? ruecklageErg.ruecklage, bisOpt })
     : { abloese: 0, gehalt: 0 };
   // AUFFUELL-DECKEL (Stempel `vorstandGehaltBasis`): die Plaetze zwischen Pflichtkader und Opt tragen das Gehalt zum Platzpreis des GANZEN Marktes (Median 7,8 C), unabhaengig von den
   // Einnahmen des Klubs, und zwar ueber den Topf hinaus. Liga 2 (43 Einnahmen) kam so auf 67 Gehalt (156 %). Jetzt endet auch dieser Zuschlag an der harten Sperre (110 % der Einnahmen).
@@ -1086,12 +1084,37 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const kpAbloese = fest ? Math.max(0, fest.transfer - transferGesamt) : Math.max(0, zuschlag.abloese - basisFreiAbloese);
   const kpGehalt = fest ? Math.max(0, fest.gehalt - gehaltGesamt) : Math.max(0, zuschlag.gehalt - basisFreiGehalt);
   // KADERGELD_OHNE_BAU: fuer Gebaeude zaehlt der freie Topf OHNE das Extrageld fuer offene Kaderplaetze (vor dem Aufschlag festgehalten, beim festen Draft-Budget abgezogen).
-  const freiOhneKadergeld = fest && !draftPuffer ? Math.max(0, transferFrei - kpAbloese) : transferFrei;
+  let freiOhneKadergeld = fest && !draftPuffer ? Math.max(0, transferFrei - kpAbloese) : transferFrei;
   if (kpAbloese > 0.004) {
     if (!fest) transferFrei = Math.min(cash, transferFrei + kpAbloese);
     transferGesamt += kpAbloese;
   }
   if (kpGehalt > 0.004 && !fest) gehaltFrei += kpGehalt;
+  // GEHALT_AUS_KASSE (Chris 23.12., Stempel `gehaltAusKasse`): mit gewaehltem Sponsor darf bis zur Haelfte der uebrigen Kasse zusaetzlich in Gehalt gehen (Mensch wie KI, Rechnung
+  // `gehalt-aus-kasse.ts`). Nicht im Startdraft (eigene Regeln), nicht nach der Saisonabrechnung, nicht bei freiwilligem Sparkurs und nicht bei Puffer-Klubs (`gehaltPuffer`: sie
+  // duerfen schon heute die ganze freie Kasse ins Gehalt nehmen, mehr als die Haelfte).
+  const ausKasse = gedeckelt && !pufferAktiv && rahmenAnteil >= 0 && gehaltAusKasseAktivFuer(gameState) && !imStartdraft(gameState) && !imStartdraftLaufend(gameState)
+    && sponsorFuerDieseSaisonOffen(gameState, teamId)
+    ? gehaltAusKasseStand(gameState, teamId, {
+        kasse: cash - jeSpieltagGebucht,
+        ruecklage: ruecklageZiel + gehaltspuffer,
+        offeneRaten: ratenBel.offenDieseSaison,
+        regelBudget: gehaltGesamt,
+        gehaltsSumme,
+        freiOhne: gehaltFrei,
+        transferFrei,
+        // In Saison 1 waeren das die Draft-Kaeufe (das ganze Startgeld), nicht „Kasse ueber der Ruecklage“: nicht mitzaehlen.
+        abloesenBezahlt: saisonNr >= 2 ? kaeufe : 0,
+      })
+    : null;
+  // Jeder Coin nur einmal: erst was neue Vertraege aus dem Spielraum wirklich belegen, fehlt bei Abloesen und Gebaeuden (und nur, soweit die Kasse nicht beides traegt).
+  // Gerechnet gegen das GANZE freie Abloesegeld samt Kaderplatz-Anteil; unter dem Pflichtkader (quotenfrei) wird nie gekuerzt.
+  if (ausKasse && kaderIst < kaderMin) ausKasse.abzug = 0;
+  const kasseGebunden = ausKasse?.gebunden ?? 0;
+  if (ausKasse && ausKasse.abzug > 0) {
+    transferFrei = Math.max(0, transferFrei - ausKasse.abzug);
+    freiOhneKadergeld = Math.max(0, freiOhneKadergeld - ausKasse.abzug);
+  }
   // GEHALT_AUS_KASSE: der Zuschlag und der Kaderplatz-Zuschlag stapeln sich nicht (der Kauf nimmt den groesseren von beiden); der Kaderplatz-Anteil zeigt nur, was darueber hinausgeht.
   const kasseFrei = ausKasse ? freiAusKasse(ausKasse, gehaltsSumme, 0, 0, (z) => apronMehr(ausKasse.apron, ausKasse.regelBudget, z)) : 0;
   const kpGehaltRest = ausKasse ? Math.max(0, kpGehalt - Math.max(0, kasseFrei - Math.max(0, gehaltGesamt - gehaltsSumme))) : kpGehalt;
@@ -1323,7 +1346,7 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
         platzGehalt: kp.platzGehalt,
         billigAbloese: kp.billigAbloese,
         billigGehalt: kp.billigGehalt,
-        cash: cash - spentFee - (rosterBefore >= kp.kaderMin ? ak?.gebunden ?? 0 : 0),
+        cash: cash - spentFee,
         notruecklage: kp.notruecklage,
         bisOpt: kp.bisOpt,
       });
@@ -1332,9 +1355,18 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
       const salaryRegel = Math.max(kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary, zGehalt + kp.umschichtWirkungGehalt);
       // GEHALT_AUS_KASSE: was dieser Lauf schon an Abloese und Gehalt ausgibt, senkt den Zuschlag mit.
       const salaryKasse = ak ? freiAusKasse(ak, stand.gehalt.ausgegeben, spentSalary, spentFee, (g) => apronMehr(ak.apron, ak.regelBudget, g)) : 0;
+      // Was neue Vertraege (samt denen dieses Laufs) aus dem Spielraum belegen, fehlt zugleich bei den Abloesen, soweit die Kasse nicht beides traegt.
+      const ohneGehaltsNutzung = (fee: number, gehaltImLauf: number | null, feeImLauf: number) => (!ak || gehaltImLauf == null ? fee : Math.max(0, fee - nutzungAusKasse({
+        uebrig: ak.uebrig - feeImLauf, regelBudget: ak.regelBudget, zuschlag: ak.zuschlag, gehaltsSumme: stand.gehalt.ausgegeben + gehaltImLauf,
+        neueGehaelter: ak.neueGehaelter + gehaltImLauf, transferFrei: fee, abgabe: (g) => apronMehr(ak.apron, ak.regelBudget, g),
+      }).abzug));
       return {
         // Die Umschichtung geht in Basis UND Kaderpflicht-Boden ein (wie im Stand: Zuschlag = Boden minus Basis vor dem Regler).
-        fee: Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
+        fee: ohneGehaltsNutzung(
+          Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
+          rosterBefore >= kp.kaderMin ? spentSalary : null,
+          spentFee,
+        ),
         salary: ak ? Math.max(salaryRegel, salaryKasse) : salaryRegel,
         ...(ak ? { salaryOhneKasse: salaryRegel } : {}),
       };

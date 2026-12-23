@@ -16,8 +16,8 @@ export type GehaltAusKasse = "alt" | "neu";
 
 export type GehaltAusKasseWechsel = RegelWechsel<GehaltAusKasse>;
 
-/** `ursprung: "neu"` = das Spiel wurde mit der Regel angelegt. */
-export type GehaltAusKasseStempel = RegelStempel<GehaltAusKasse> & { ursprung?: "neu" };
+/** `ursprung: "neu"` = das Spiel wurde mit der Regel angelegt. `seit` = Zeitpunkt des Einschaltens in einem laufenden Spiel: aeltere Vertraege senken nie das Abloesegeld. */
+export type GehaltAusKasseStempel = RegelStempel<GehaltAusKasse> & { ursprung?: "neu"; seit?: string };
 
 export const GEHALT_AUS_KASSE_VORGABE: GehaltAusKasse = "neu";
 
@@ -53,8 +53,10 @@ export function gehaltAusKasseStempelNachLaden(gameState: Quelle, schalter?: Geh
 
 function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<GehaltAusKasse> | null, ursprungNeu: boolean): T {
   if (!gameState?.seasonState || !stempel) return gameState;
-  const neu: GehaltAusKasseStempel = ursprungNeu ? { ...stempel, ursprung: "neu" } : stempel;
-  const alt = (gameState.seasonState as unknown as Record<string, unknown>).gehaltAusKasse;
+  const alt = (gameState.seasonState as unknown as Record<string, unknown>).gehaltAusKasse as GehaltAusKasseStempel | null | undefined;
+  const nachgeschaltet = !ursprungNeu && stempel.wechsel.some((w) => w.format === "neu");
+  const seit = alt?.seit ?? (nachgeschaltet ? new Date().toISOString() : undefined);
+  const neu: GehaltAusKasseStempel = { ...stempel, ...(ursprungNeu ? { ursprung: "neu" as const } : {}), ...(seit ? { seit } : {}) };
   if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, gehaltAusKasse: neu } };
 }

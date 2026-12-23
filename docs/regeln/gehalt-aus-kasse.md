@@ -12,8 +12,10 @@ Sein Beispiel: 66 C Kasse, 20 C Rücklage, 46 C übrig, bis zu 23 C mehr Gehalt.
 - Zuschlag aufs Gehaltsbudget = höchstens die **Hälfte** der übrigen Kasse (`GEHALT_AUS_KASSE_ANTEIL`).
 - **Übrig** = Kasse minus Rücklage und Gehaltspuffer minus schon Verplantes: Gehaltsbudget über den festen Einnahmen, Gebäude-Unterhalt, Kreditraten, offene Ablöse-Raten, Apron-Abgabe. Das ist strenger als das Beispiel oben, damit kein Klub ins Minus rutscht.
 - Löst das Mehrgehalt Apron-Abgabe aus, kommt sie aus derselben Hälfte.
-- **Jeder Coin nur einmal:** eine Ablöse senkt den Zuschlag, belegtes Gehalt senkt das freie Ablöse- und Baugeld. Wer den Zuschlag genutzt und danach gekauft hat, wird nicht rückwirkend „über Budget“ (ab Saison 2; Draft-Käufe zählen nicht mit).
-- Gehälter, die schon vorher über dem Budget lagen, werden nur bis zur Hälfte gedeckt. Die Kasse, die sie kosten, steht trotzdem nicht für Ablösen bereit. Darum kann das freie Ablösegeld bei solchen Klubs **sinken**.
+- **Kein Klub verliert durch die Regel** (Koordinator-Vorgabe zu Chris' „mehr Spielraum“): Ablöse- und Gehaltsanzeige dürfen denselben Coin als **wahlweise** zeigen, ausgegeben werden kann er nur einmal. Das freie Ablösegeld sinkt erst, wenn **neue** Verträge oder Verlängerungen den Spielraum wirklich nutzen, und nur so weit, wie die Kasse nicht beides trägt. Gehälter, die vorher schon über dem Budget lagen, senken es nie. Unter dem Pflichtkader wird nie gekürzt.
+- **Neu** sind Verträge seit der Sponsorwahl dieser Saison, in einem nachträglich eingeschalteten Spiel erst seit dem Einschalten (`seit` im Stempel). Draft-Picks zählen nicht.
+- Eine Ablöse senkt umgekehrt den Zuschlag. Wer den Zuschlag genutzt und danach gekauft hat, wird nicht rückwirkend „über Budget“ (ab Saison 2; Draft-Käufe zählen nicht mit).
+- Gehälter, die schon vorher über dem Budget lagen, werden nur bis zur Hälfte gedeckt.
 - **Folgejahre:** ein Vertrag über mehrere Jahre, der nur dank des Zuschlags passt, geht nur, wenn die weiterlaufenden Gehälter plus das neue aus den festen Einnahmen tragbar sind. Einjahresverträge brauchen das nicht. Mit `kaderSicherung` sperrt das Verlängerungen weiterhin nie.
 - Nächste-Saison-Rechnungen (KI-Verlängern, Vorvertrag) lassen den Zuschlag weg.
 - Mensch und KI rechnen in derselben Funktion. Klubs mit Gehaltspuffer (`gehalt-puffer`, KI ab Saison 2) dürfen schon heute die ganze freie Kasse ins Gehalt nehmen; für sie ändert sich nichts.
@@ -39,4 +41,4 @@ Sein Beispiel: 66 C Kasse, 20 C Rücklage, 46 C übrig, bis zu 23 C mehr Gehalt.
 
 ## Nachgerechnet (23.12., kein Saisonlauf)
 
-Saisonstart Saison 2 eines Laufs vom 22.12.: 10 Menschen-Vorstand-Klubs bekommen 9 bis 18 C mehr Gehaltsbudget, kein KI-Klub ändert sich, kein Klub fiele bei voller Nutzung unter 0. Mitten in Saison 1 (alter Stand, Regel erzwungen) ändern sich 25 Klubs. Ob die KI das Geld auch ausgibt, ist nicht gemessen.
+An zwei Ständen eines Laufs vom 22.12. (Saisonstart S2, Mitte S1): beim Einschalten verliert kein Klub freies Ablösegeld; nutzt ein Klub den neuen Gehaltsraum ganz, bleibt Gehaltskosten plus Ablöse innerhalb der freien Kasse bzw. des vorherigen Ablöse-Topfs. Am Saisonstart S2 bekommen 10 Klubs mit Menschen-Vorstand mehr Gehaltsbudget, kein KI-Klub ändert sich. Ob die KI das Geld auch ausgibt, ist nicht gemessen.

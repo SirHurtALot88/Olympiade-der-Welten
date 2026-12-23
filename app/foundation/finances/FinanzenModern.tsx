@@ -30,6 +30,7 @@ import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
 import { gehaltAufschluesselung, transferAufschluesselung } from "@/lib/finance/budget-aufschluesselung";
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
+import { gehaltUndAbloeseWahlweise } from "@/lib/finance/gehalt-aus-kasse";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -691,6 +692,9 @@ function BudgetsAnsicht({
                 <Zeile l="= noch frei" w={C(s.investition.frei)} sum />
               </>
             ) : null}
+            {(s.gehalt.ausKasse?.abzug ?? 0) > 0.05 ? (
+              <Zeile l={<span data-testid="fin-ablose-ins-gehalt">Schon für neue Gehälter genutzt<small>aus derselben Kasse, darum weniger frei</small></span>} w={`${MINUS}${zahl(s.gehalt.ausKasse!.abzug)} C`} />
+            ) : null}
           </div>
         </div>
       </div>
@@ -783,7 +787,7 @@ function BudgetsAnsicht({
             {ga.rest > 0 ? <Zeile l={s.gehalt.draftBoden ? <>+ Erstes Jahr nach dem Draft<small>mindestens deine Draft-Gehälter und der Spielraum der Kasse</small></> : <>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
             {s.gehalt.ausKasse ? (
               <Zeile
-                l={<span data-testid="fin-gehalt-aus-kasse" title={`Kasse ${C(s.gehalt.ausKasse.kasse, 1)} minus Rücklage ${C(s.gehalt.ausKasse.ruecklage, 1)} minus schon verplant ${C(s.gehalt.ausKasse.verplant, 1)} = ${C(s.gehalt.ausKasse.uebrig, 1)} übrig. Bis zur Hälfte davon darf diese Saison in Gehalt gehen.${s.gehalt.ausKasse.apronTeil > 0.05 ? ` Darin ${C(s.gehalt.ausKasse.apronTeil, 1)} Apron-Abgabe, die auf das Mehrgehalt fällt.` : ""}`}>+ Aus der Kasse (½ von {zahl(s.gehalt.ausKasse.zuschlagBasis)} C{s.gehalt.ausKasse.zuschlagBasis > s.gehalt.ausKasse.uebrig + 0.05 ? " vor deinen Käufen" : " übrig"}){s.gehalt.ausKasse.apronTeil > 0.05 ? <small>davon {zahl(s.gehalt.ausKasse.apronTeil)} C Apron-Abgabe abgezogen</small> : null}</span>}
+                l={<span data-testid="fin-gehalt-aus-kasse" title={`Kasse ${C(s.gehalt.ausKasse.kasse, 1)} minus Rücklage ${C(s.gehalt.ausKasse.ruecklage, 1)} minus schon verplant ${C(s.gehalt.ausKasse.verplant, 1)} = ${C(s.gehalt.ausKasse.uebrig, 1)} übrig. Bis zur Hälfte davon darf diese Saison in Gehalt gehen.${gehaltUndAbloeseWahlweise(s.gehalt.ausKasse) ? " Wahlweise mit den Ablösen: erst was du für neue Verträge nutzt, fehlt dort." : ""}${s.gehalt.ausKasse.apronTeil > 0.05 ? ` Darin ${C(s.gehalt.ausKasse.apronTeil, 1)} Apron-Abgabe, die auf das Mehrgehalt fällt.` : ""}`}>+ Aus der Kasse{gehaltUndAbloeseWahlweise(s.gehalt.ausKasse) ? ", wahlweise" : ""} (½ von {zahl(s.gehalt.ausKasse.zuschlagBasis)} C{s.gehalt.ausKasse.zuschlagBasis > s.gehalt.ausKasse.uebrig + 0.05 ? " vor deinen Käufen" : " übrig"})</span>}
                 w={<Delta wert={s.gehalt.ausKasse.zuschlag} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
