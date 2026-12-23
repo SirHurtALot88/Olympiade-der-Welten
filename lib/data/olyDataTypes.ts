@@ -2581,6 +2581,8 @@ export type LeagueMovementLogRecord = {
   relegatedTeamIds: string[];
   /** AUFSTIEG_PLAYOFF (19.12., `lib/season/aufstieg-playoff.ts`): die zwei Duelle dieser Saison; fehlt bei der alten Regel. */
   playoff?: LeagueMovementPlayoffRecord[];
+  /** Die gespielten Duelle passten nicht zur Endtabelle (23.12.): Klartext fürs Postfach; fehlt, wenn alles passte. */
+  playoffHinweis?: string;
 };
 
 /** Ein Playoff-Duell im Protokoll: nur IDs und Ränge, Namen kommen beim Anzeigen aus den Teams. */

@@ -8,6 +8,7 @@
  * Ansage mit Gegner und Disziplinen; „Weiter“ führt über den Spielfluss hin. Rein, kein React.
  */
 import type { GameInboxItem, GameState, LeagueMovementPlayoffRecord, Team } from "@/lib/data/olyDataTypes";
+import { playoffAbweichung } from "@/lib/season/league-movement-service";
 import { standDesDuells } from "@/lib/season/playoff-anlegen";
 import { offenePlayoffSerie } from "@/lib/season/playoff-lage";
 
@@ -60,7 +61,12 @@ function buildPlayoffAnsage({ saveId, gameState, team, createdAt }: Eingabe): Ga
       category: "task",
       severity: "warning",
       title: inLiga1 ? `Playoff um den Klassenerhalt gegen ${gegner}` : `Playoff um den Aufstieg gegen ${gegner}`,
-      description: `Ein Extra-Spieltag, Best of 3: ${erste} und ${zweite}, bei Gleichstand entscheidet ${dritte}. Du stellst selbst auf, mit Kapitän und restlichen Formkarten. Der Sieger spielt nächste Saison in Liga 1. Verletzungen und Zuschauer zählen wie an jedem Spieltag, Ligapunkte und Gehälter gibt es nicht.`,
+      description: [
+        `Ein Extra-Spieltag, Best of 3: ${erste} und ${zweite}, bei Gleichstand entscheidet ${dritte}. Du stellst selbst auf, mit Kapitän und restlichen Formkarten. Der Sieger spielt nächste Saison in Liga 1. Verletzungen und Zuschauer zählen wie an jedem Spieltag, Ligapunkte und Gehälter gibt es nicht.`,
+        playoffAbweichung(gameState),
+      ]
+        .filter(Boolean)
+        .join(" "),
       ctaLabel: "Playoff aufstellen",
       targetView: "lineup",
       targetParams: { team: team.teamId },
@@ -79,7 +85,8 @@ export function buildAufstiegPlayoffMeldung(input: Eingabe): GameInboxItem[] {
   const duell = log.playoff.find((d) => d.liga1TeamId === teamId || d.liga2TeamId === teamId);
   const festAuf = log.promotedTeamIds.includes(teamId) && !duell;
   const festAb = log.relegatedTeamIds.includes(teamId) && !duell;
-  if (!duell && !festAuf && !festAb) return [];
+  // Passte das Playoff nicht zur Tabelle, erfährt es jeder Mensch, auch ohne eigenes Duell.
+  if (!duell && !festAuf && !festAb && !log.playoffHinweis) return [];
 
   let title: string;
   let description: string;
@@ -99,10 +106,14 @@ export function buildAufstiegPlayoffMeldung(input: Eingabe): GameInboxItem[] {
   } else if (festAuf) {
     title = "Aufstieg in Liga 1";
     description = "Ihr steigt als einer der zwei besten Plätze der Liga 2 direkt in Liga 1 auf, ohne Playoff.";
-  } else {
+  } else if (festAb) {
     title = "Abstieg in Liga 2";
     description = "Ihr steigt als einer der zwei letzten Plätze der Liga 1 direkt ab, ohne Playoff.";
+  } else {
+    title = "Playoff und Endtabelle weichen ab";
+    description = "";
   }
+  if (log.playoffHinweis) description = [description, log.playoffHinweis].filter(Boolean).join(" ");
   return [
     {
       itemId: `aufstieg_playoff:${input.saveId}:${log.seasonId}:${teamId}`,

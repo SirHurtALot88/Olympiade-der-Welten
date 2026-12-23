@@ -16,7 +16,7 @@ import {
 import { schalteAlleLeihgabenNachTabelle } from "@/lib/sponsor/sponsor-rangmarke";
 import { zieheSaisonstandGuvNachSpieltag } from "@/lib/finance/season-guv-nachbuchung";
 import { zieheSaisonstandPunkteNach } from "@/lib/standings/saisonstand-punkte-nachbuchung";
-import { erstellePlayoffSerie } from "@/lib/season/playoff-anlegen";
+import { bucheStrafeVorDemPlayoff, erstellePlayoffSerie } from "@/lib/season/playoff-anlegen";
 
 export const STANDINGS_APPLY_CONFIRM_TOKEN = "APPLY_LOCAL_STANDINGS";
 
@@ -285,6 +285,13 @@ function buildResult(prepared: PrepareStandingsApplyResult, input: { applied: bo
   };
 }
 
+/** Die eben geschriebenen Punkte enthalten keine Formkarten-Strafe: eine frühere Buchung (Neuwertung) zählt nicht mehr. */
+function ohneStrafMarke(gameState: GameState, seasonId: string): GameState {
+  const marken = gameState.seasonState.formCardPenaltyAppliedSeasonIds ?? [];
+  if (!marken.includes(seasonId)) return gameState;
+  return { ...gameState, seasonState: { ...gameState.seasonState, formCardPenaltyAppliedSeasonIds: marken.filter((id) => id !== seasonId) } };
+}
+
 function writeLocalStandingsApply(input: {
   persistence: PersistenceService;
   saveId: string;
@@ -398,19 +405,19 @@ function writeLocalStandingsApply(input: {
    * Gemessen kostet die Ableitung auf den echten Ständen 0,6 bis 1,4 s beim ersten Aufruf und
    * danach 17 bis 67 ms — im Tabellenaufbau wäre das unbezahlbar, hier nicht.
    */
-  const korrigierterGameState = zieheSaisonstandGuvNachSpieltag(nachbuchung.gameState);
+  const mitGuv = zieheSaisonstandGuvNachSpieltag(nachbuchung.gameState);
+
+  // AUFSTIEG_PLAYOFF (22.12./23.12.): mit der vollständig gewerteten Tabelle des letzten Spieltags stehen die Duelle fest. Die
+  // Formkarten-Strafe kommt vorher hinein, und VOR den Schritten, die den Tabellenplatz lesen.
+  const istLetzter = matchdayId === mitGuv.season.matchdayIds[mitGuv.season.matchdayIds.length - 1];
+  const korrigierterGameState = istLetzter ? bucheStrafeVorDemPlayoff(ohneStrafMarke(mitGuv, input.preview.scope.seasonId)) : mitGuv;
 
   // DIE RANGMARKE DER GEBAEUDE-LEIHE SCHALTET GENAU HIER, weil genau hier der Tabellenplatz
   // entsteht. Frueher waere der alte Rang gemessen, spaeter haette ein ruhendes Gebaeude einen
   // Spieltag zu lang gewirkt. Ohne Leihgaben im Spielstand gibt die Funktion ihn unveraendert
   // zurueck — dieser Schritt ist fuer jeden Save ohne Sponsor-Gebaeude ein No-op.
   const fertig = refreshTeamObjectiveState(schalteAlleLeihgabenNachTabelle(korrigierterGameState));
-  // AUFSTIEG_PLAYOFF (22.12.): mit der Tabelle des letzten Spieltags stehen die Duelle fest; gespielt werden sie in der Arena.
-  const letzterSpieltag = fertig.season.matchdayIds[fertig.season.matchdayIds.length - 1];
-  input.persistence.saveSingleplayerState(
-    save.saveId,
-    input.preview.scope.matchdayId === letzterSpieltag ? erstellePlayoffSerie(fertig) : fertig,
-  );
+  input.persistence.saveSingleplayerState(save.saveId, istLetzter ? erstellePlayoffSerie(fertig) : fertig);
 
   return auditLog;
 }

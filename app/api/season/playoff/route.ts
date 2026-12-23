@@ -9,7 +9,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { PlayoffAufstellungFehlt, spieleNaechstesPlayoffSpiel } from "@/lib/season/playoff-arena";
-import { standDesDuells } from "@/lib/season/playoff-anlegen";
+import { erstellePlayoffSerie, standDesDuells } from "@/lib/season/playoff-anlegen";
 import { playoffStelltSelbstAuf } from "@/lib/season/playoff-lage";
 
 type PlayoffBody = {
@@ -55,6 +55,9 @@ export async function POST(request: Request) {
     if (!save) {
       return NextResponse.json({ success: false, error: "save_not_found" }, { status: 404 });
     }
+    // Noch ungespielte, falsch gebildete Paarungen werden zuerst neu gebildet (23.12.); gespielt wird erst mit den neuen.
+    const abgeglichen = erstellePlayoffSerie(save.gameState);
+    const neuGepaart = Boolean(save.gameState.seasonState.playoffSerie) && abgeglichen !== save.gameState;
     const serie = save.gameState.seasonState.playoffSerie;
     const duell = serie?.duelle.find((d) => (rest ? true : d.nr === duellNr));
     if (!serie || !duell || serie.seasonId !== save.gameState.season.id) {
@@ -80,7 +83,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: writeAuth.reason }, { status: writeAuth.status });
     }
     let nextGameState = save.gameState;
-    if (rest) {
+    if (neuGepaart) {
+      nextGameState = abgeglichen;
+    } else if (rest) {
       for (const offen of serie.duelle) {
         if ([offen.liga1TeamId, offen.liga2TeamId].some((id) => playoffStelltSelbstAuf(save.gameState, id))) continue;
         for (let i = standDesDuells(offen).naechstesSpiel; i != null && i < offen.disziplinen.length; i++) {
@@ -111,7 +116,7 @@ export async function POST(request: Request) {
       dryRun: false,
       success: true,
     });
-    return NextResponse.json({ success: true, saveVersion: persisted.gameState.saveVersion });
+    return NextResponse.json({ success: true, saveVersion: persisted.gameState.saveVersion, ...(neuGepaart ? { neuGepaart } : {}) });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

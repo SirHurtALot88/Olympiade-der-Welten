@@ -42,6 +42,7 @@ import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier
 import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId, type ServerRoomWriteAuthorization } from "@/lib/room/server-authoritative-write-guard";
 import { applyNewGameFlowStepUpdate } from "@/lib/game/new-game-flow-scope";
 import { ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
+import { erstellePlayoffSerie } from "@/lib/season/playoff-anlegen";
 import { heileSponsorAchsenAusgangslage } from "@/lib/sponsor/sponsor-achsen-ausgangslage-heilung";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
@@ -232,6 +233,12 @@ function healSponsorOffersForSave(persistence: PersistenceService, save: Persist
    */
   const mitGeheilterAchse = heileSponsorAchsenAusgangslage(save.gameState);
   const basis = mitGeheilterAchse === save.gameState ? save.gameState : persistence.saveSingleplayerState(save.saveId, mitGeheilterAchse).gameState;
+
+  // Zu früh oder aus der falschen Tabelle gebildete Playoff-Paarungen (23.12.): solange nichts gespielt ist, neu bilden.
+  if (basis.seasonState.playoffSerie) {
+    const mitPaarungen = erstellePlayoffSerie(basis);
+    if (mitPaarungen !== basis) return healSponsorOffersForSave(persistence, persistence.saveSingleplayerState(save.saveId, mitPaarungen));
+  }
 
   const needsHeal = basis.teams.some((team) => {
     if (!team.humanControlled) {
