@@ -986,7 +986,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           const wunsch = k.wunsch.has(it.playerId);
           const gewaehlt = k.wahl === it.playerId;
           return (
-            <div key={it.playerId} className={`mz kb-zeile${gewaehlt ? " an" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · nochmal klicken oder Enter öffnet das Profil` : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
+            <div key={it.playerId} className={`mz${gewaehlt ? " an" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · nochmal klicken oder Enter öffnet das Profil` : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
               <button type="button" className={`st${wunsch ? " an" : ""}`} title="Merkliste" aria-pressed={wunsch} onClick={(e) => { e.stopPropagation(); k.toggleWunsch(it); }}>{wunsch ? "★" : "☆"}</button>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="draft-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}

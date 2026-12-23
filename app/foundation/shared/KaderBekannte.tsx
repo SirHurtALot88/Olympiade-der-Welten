@@ -126,7 +126,7 @@ export function BekanntZeichen({ kandidatId, kandidatName, bekannte, fokussierba
   const gruppen = [bekannte.filter((b) => b.freund), bekannte.filter((b) => !b.freund)].filter((g) => g.length > 0);
   // Der Hinweis hängt an der ganzen Zeile bzw. Top-3-Karte, nicht am Zeichen: so bleiben Name und Klasse darunter lesbar.
   const auf = (el: Element) => {
-    const zeile = (el.closest(".kb-zeile, .fk") ?? el).getBoundingClientRect();
+    const zeile = (el.closest(".mz, .fk") ?? el).getBoundingClientRect();
     const zeichen = el.getBoundingClientRect();
     setAnker(new DOMRect(zeichen.left, zeile.top, zeichen.width, zeile.height));
   };

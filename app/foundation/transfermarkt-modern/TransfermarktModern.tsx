@@ -1017,7 +1017,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 const bild = bildUrlVon(it);
                 const istFokus = fokus?.item.playerId === it.playerId;
                 return (
-                  <div key={it.playerId} className={`mz kb-zeile${istFokus ? " an" : ""}`} onClick={() => zeilenKlick(z)} title={istFokus ? "Ausgewählt · Enter oder Klick auf den Namen öffnet das Profil" : "Klick wählt aus, Klick auf den Namen öffnet das Profil"} aria-selected={istFokus} data-testid="tm-zeile" data-player-id={it.playerId}>
+                  <div key={it.playerId} className={`mz${istFokus ? " an" : ""}`} onClick={() => zeilenKlick(z)} title={istFokus ? "Ausgewählt · Enter oder Klick auf den Namen öffnet das Profil" : "Klick wählt aus, Klick auf den Namen öffnet das Profil"} aria-selected={istFokus} data-testid="tm-zeile" data-player-id={it.playerId}>
                     <Stern an={merkliste.has(it.playerId)} titel="Wunschliste" onClick={() => props.onToggleWishlist?.(it)} />
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">

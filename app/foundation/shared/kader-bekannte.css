@@ -5,7 +5,7 @@
 .kb-zeichen i b { font: 700 calc(.72 * var(--u, 16px))/1 var(--schrift-zahl); color: #fff; }
 /* Tabellenzeile: auf der Porträtspalte unten rechts, außerhalb des Rasterflusses (nichts verschiebt sich, kein Name wird kürzer).
    Beide Rasterlinien nennen: bei absoluter Lage heißt ein fehlendes Ende „bis zum Zeilenrand“. */
-.mz.kb-zeile { position: relative; }
+.mz:has(> .kb-zeichen.ecke) { position: relative; }
 .kb-zeichen.ecke { position: absolute; grid-column: 2 / 3; grid-row: 1 / 2; right: calc(-.35 * var(--u, 16px)); bottom: 1px; z-index: 2; gap: 1px; }
 .kb-zeichen.ecke i { height: calc(.95 * var(--u, 16px)); padding: 0 calc(.16 * var(--u, 16px)); box-shadow: 0 0 0 1px #0c1017; }
 .kb-zeichen.ecke svg { width: calc(.82 * var(--u, 16px)); height: calc(.62 * var(--u, 16px)); }
