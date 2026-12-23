@@ -26,6 +26,8 @@ Braucht `auslandLohn`. **Nur neue Spiele**; Rückweg `OLY_AUSLAND_BESTE_FREIE=al
 
 **Saisonende, nur gerechnet** (Schalter `--saisonende`, derselbe Jahresabschluss wie im Spiel, keine gespielte Saison): kein Auslandsklub im Minus, mit und ohne Regel. Kleinste Kasse eines Klubs 9,0 (mit) gegen 13,3 (ohne).
 
+**Nachgemessen 23.12. auf dem Stand mit Paket 6** (ein echtes neues Spiel, Stempel darin gesetzt): beste 20 Freie im Schnitt 26,8 (ohne Regel 42,7), 82 Freie; nach gerechnetem Saisonende 0 von 160 Auslandsklubs im Minus, kleinste Kasse 11,2.
+
 Die Spalte „Gehalt/fest“ im Messwerkzeug rechnet gegen den Saison-Plan (feste Einnahmen / 0,9); die echten Anteile liegen um den Faktor 1,11 höher.
 
 ## Messen
