@@ -182,15 +182,23 @@ function z02(lage: Lage): Kandidat[] {
 }
 
 /** Ergebnissatz je Disziplin, aus Sicht des Siegers dieser Disziplin. */
-function disziplinSaetze(lage: Lage, p: Paarung): Text {
+/** `rollen`: statt des Klubnamens "der Aussenseiter" bzw. "der Favorit" (der Name steht dann schon davor). */
+function disziplinSaetze(lage: Lage, p: Paarung, rollen?: { aussenseiterId: string; favoritId: string }): Text {
+  const siegerVon = (d: Paarung["duelle"][number]) => (d.punkteA === d.punkteB ? null : d.punkteB > d.punkteA ? p.b : p.a);
   const teile: Text[] = p.duelle.map((d, i) => {
     const dz = lage.saison.disziplinName(d.disziplinId);
-    const wer = d.punkteB > d.punkteA ? klub(lage, p.b) : klub(lage, p.a);
+    const id = siegerVon(d);
     const [x, y] = d.punkteB > d.punkteA ? [d.b, d.a] : [d.a, d.b];
-    if (d.punkteA === d.punkteB) return satz`${i ? "Dazu kommt ein Remis" : "Es gab ein Remis"} ${dz.im} (${x} zu ${y}).`;
+    if (!id) return satz`${i ? "Dazu kommt ein Remis" : "Es gab ein Remis"} ${dz.im} (${x} zu ${y}).`;
+    // Zweimal derselbe Sieger: nicht noch einmal den Namen.
+    if (i > 0 && siegerVon(p.duelle[i - 1]!) === id) return satz`Auch ${dz.im} reicht es, mit ${x} zu ${y}.`;
+    const wer = klub(lage, id);
+    const rolle = id === rollen?.aussenseiterId ? "Außenseiter" : id === rollen?.favoritId ? "Favorit" : null;
+    const gewinnt = rolle ? "gewinnt" : wer.v("gewinnt", "gewinnen");
+    const setzt = rolle ? "setzt" : wer.v("setzt", "setzen");
     return i === 0
-      ? satz`${wer.Nom} ${wer.v("gewinnt", "gewinnen")} ${dz.das} mit ${x} zu ${y}.`
-      : satz`${dz.im.replace(/^i/, "I")} ${wer.v("setzt", "setzen")} sich ${wer.nom} mit ${x} zu ${y} durch.`;
+      ? satz`${rolle ? `Der ${rolle}` : wer.Nom} ${gewinnt} ${dz.das} mit ${x} zu ${y}.`
+      : satz`${dz.im.replace(/^i/, "I")} ${setzt} sich ${rolle ? `der ${rolle}` : wer.nom} mit ${x} zu ${y} durch.`;
   });
   return teile.flatMap((t, i) => (i ? [" ", ...t] : t));
 }
@@ -259,7 +267,7 @@ function z03(lage: Lage): Kandidat[] {
         return {
           titel,
           unter: satz`${punktstand} ${pointe}`,
-          text: [disziplinSaetze(lage, p), satz`${rangSatz(lage, W)} ${rangSatz(lage, L).length ? satz`${L.Nom} ${L.v("liegt", "liegen")} auf Rang ${zeile(lage, L.id)!.rang}.` : []}`],
+          text: [disziplinSaetze(lage, p), zeile(lage, W.id) && zeile(lage, L.id) ? satz`In der Tabelle stehen die beiden damit auf den Rängen ${zeile(lage, W.id)!.rang} und ${zeile(lage, L.id)!.rang}.` : []],
           bild: star?.bild ?? W.bild,
           zitat: star ? zitatVon(lage, star) : undefined,
         };
@@ -303,7 +311,7 @@ function z04(lage: Lage): Kandidat[] {
         ]);
         if (platz !== "A") return { titel, text: [satz`${papier} ${pointe}`], bild: W.bild };
         const star = besterVon(lage, W.id);
-        return { titel, unter: satz`${pointe}`, text: [papier, satz`${disziplinSaetze(lage, p)} ${rangSatz(lage, W)}`], bild: star?.bild ?? W.bild, zitat: star ? zitatVon(lage, star) : undefined };
+        return { titel, unter: satz`${pointe}`, text: [papier, satz`${disziplinSaetze(lage, p, { aussenseiterId: W.id, favoritId: L.id })} ${zeile(lage, W.id) ? satz`In der Tabelle bedeutet das Rang ${zeile(lage, W.id)!.rang}.` : []}`], bild: star?.bild ?? W.bild, zitat: star ? zitatVon(lage, star) : undefined };
       },
     },
   ];

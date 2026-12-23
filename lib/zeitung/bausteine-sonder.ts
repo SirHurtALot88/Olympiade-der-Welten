@@ -588,7 +588,7 @@ function z22(lage: Lage): Kandidat[] {
       spieler: [P.id],
       baue: (platz) => ({
         titel: lage.w("Z22t", [satz`${P.n} ist zurück.`, satz`Wieder dabei: ${P.n}.`, satz`${K.Nom} ${K.v("begrüßt", "begrüßen")} ${P.n} zurück.`, satz`Die Pause ist vorbei für ${P.n}.`]),
-        text: [satz`${P.n} stand nach ${zahlwort(pause)} Spieltagen Pause wieder ${K.bei} im Einsatz.`, ...(e ? [rueckkehrSatz(lage, P, K, e)] : [])].filter((t) => t.length),
+        text: [satz`${P.n} stand nach ${zahlwort(pause)} Spieltagen Pause wieder ${K.bei} im Einsatz.`, ...(e ? [rueckkehrSatz(lage, P, e)] : [])].filter((t) => t.length),
         ...(platz === "C" ? { bild: P.bild } : {}),
       }),
     },

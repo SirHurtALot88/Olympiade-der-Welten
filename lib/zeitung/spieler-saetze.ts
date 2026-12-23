@@ -61,12 +61,12 @@ export function ausfallSaetze(lage: Lage, P: Spieler, K: Klub, e: SpielerEinordn
 }
 
 /** Comeback: wer da zurueck ist, mit dem Stand vor der Pause. */
-export function rueckkehrSatz(lage: Lage, P: Spieler, K: Klub, e: SpielerEinordnung): Text {
+export function rueckkehrSatz(lage: Lage, P: Spieler, e: SpielerEinordnung): Text {
   if (!e.einsaetze) return [];
   if (e.rolle === "leistungstraeger")
     return lage.w("Z22träger", [
-      satz`Vor der Pause gehörte ${P.erOderName} ${K.bei} zu den Leistungsträgern.`,
-      satz`${K.Nom} ${K.v("bekommt", "bekommen")} damit jemanden aus der ersten Reihe zurück.`,
+      satz`Vor der Pause gehörte ${P.erOderName} dort zu den Leistungsträgern.`,
+      satz`Damit kommt jemand aus der ersten Reihe zurück.`,
       satz`Vor der Pause stand ${P.erOderName} nach PP auf Platz ${e.rangImTeam!} im Team.`,
     ]);
   if (e.rolle === "stammkraft")
