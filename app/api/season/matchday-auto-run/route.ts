@@ -5,7 +5,9 @@ import { NextResponse } from "next/server";
 import {
   MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
   runLocalMatchdayAutoRun,
+  type MatchdayAutoRunParams,
 } from "@/lib/season/matchday-auto-run-service";
+import { rechneBuchungVor, uebernimmVorbuchung } from "@/lib/season/matchday-vorbuchung";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -37,6 +39,8 @@ type MatchdayAutoRunBody = {
      * dann rechnet der Arena-Vorlauf per Node statt Chromium (s. `arenaModus` unten).
      */
     arenaQuickSim?: boolean;
+    /** Nur vorrechnen, nichts schreiben (waehrend die Disziplin laeuft), s. `matchday-vorbuchung.ts`. */
+    vorbereiten?: boolean;
   };
 };
 
@@ -99,7 +103,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await runLocalMatchdayAutoRun({
+    const params: MatchdayAutoRunParams = {
       saveId,
       seasonId,
       matchdayId,
@@ -121,7 +125,13 @@ export async function POST(request: Request) {
         // Node-Vorlauf (begrenzt durch `OLY_ARENA_NODE_TIMEOUT_MS`), weiterhin NIE auf Chromium.
         arenaModus: body.options?.arenaQuickSim === true ? "quick-sim" : "hintergrund",
       },
-    });
+    };
+
+    if (body.options?.vorbereiten === true) {
+      return NextResponse.json({ success: true, vorbereitet: await rechneBuchungVor(params) });
+    }
+
+    const result = (await uebernimmVorbuchung(params)) ?? (await runLocalMatchdayAutoRun(params));
 
     if (!result.ok) {
       // ARENA-VORLAUF LAEUFT NOCH (Plan Abschnitt 2.3/2.4): kein Fehler, sondern "bitte gleich

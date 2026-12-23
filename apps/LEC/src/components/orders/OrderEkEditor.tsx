@@ -31,7 +31,7 @@ export function OrderEkEditor({ orderRef, title, current, manual }: { orderRef: 
     <div className="bst-ek">
       {!open ? (
         <button type="button" className="bst-btn" onClick={() => setOpen(true)}>
-          {manual ? "EK von Hand ändern" : "EK anpassen"}
+          {manual ? "EK ✎" : "EK"}
         </button>
       ) : (
         <div className="bst-ek-form">

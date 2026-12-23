@@ -206,6 +206,8 @@ export type DisciplineStageArenaProps = {
         optionen?: { quickSim?: boolean },
       ) => Promise<unknown>)
     | null;
+  /** Rechnet die Buchung der laufenden Disziplin schon vor, ohne zu schreiben (23.12.). */
+  onPrepareDiscipline?: ((side: "d1" | "d2", shownPreview: LegacyMatchdayResolvePreview | null) => void) | null;
   onOpenPlayer?: ((playerId: string) => void) | null;
   onOpenTeam?: ((teamId: string) => void) | null;
   /**
@@ -576,6 +578,9 @@ function slotLabel(disciplineId: string, index: number, total: number): string {
   return `Etappe ${index + 1}`;
 }
 
+/** So lange laeuft die Disziplin, bevor die Buchung vorgerechnet wird (die Buehne laedt vorher in Ruhe). */
+const VORRECHNEN_NACH_MS = 6_000;
+
 /**
  * Legt Spieler auf IHRE Slot-Position statt sie dicht durchzureichen — Ticket #35.
  *
@@ -611,6 +616,7 @@ export default function DisciplineStageArena({
   matchdayId,
   onAdvanceMatchday,
   onCommitDiscipline,
+  onPrepareDiscipline,
   onOpenPlayer,
   onOpenTeam,
   onOpenLineup,
@@ -3130,6 +3136,16 @@ export default function DisciplineStageArena({
     !activeSideScoredInSave &&
     commitStateByDiscipline[disciplineId] !== "failed" &&
     commitStateByDiscipline[disciplineId] !== "unknown";
+  // VORRECHNEN (23.12.): laeuft die Spieltags-Disziplin ein paar Sekunden, rechnet der Server die Buchung schon einmal im Speicher. Am Ende ist
+  // „Weiter“ dann fast sofort da. Geschrieben und gezeigt wird weiter erst beim Zieleinlauf. Die Wartezeit laesst die Buehne erst in Ruhe laden.
+  useEffect(() => {
+    if (!onPrepareDiscipline || devMode || !preview || !istSpieltagsDisziplin || activeSideScoredInSave) return;
+    if (roomContext && !istRaumHost) return;
+    const side = matchdaySides.d1?.disciplineId === disciplineId ? "d1" : matchdaySides.d2?.disciplineId === disciplineId ? "d2" : null;
+    if (!side || (side === "d2" && !scoringProgress?.d1.scored)) return;
+    const timer = window.setTimeout(() => onPrepareDiscipline(side, preview), VORRECHNEN_NACH_MS);
+    return () => window.clearTimeout(timer);
+  }, [onPrepareDiscipline, devMode, preview, istSpieltagsDisziplin, activeSideScoredInSave, roomContext, istRaumHost, matchdaySides, disciplineId, scoringProgress]);
   const weiterZuZweiter = useMemo(() => {
     if (devMode || !zweiteDisziplinId || zweiteDisziplinId === disciplineId) return null;
     // Erst wenn die gezeigte Seite im Spielstand gewertet ist (sonst meldet die Seite unten die fehlende Buchung). Waehrend der

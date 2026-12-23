@@ -25,6 +25,6 @@
 
 
 /* Klubname in der Namenszeile als Link (23.12.). */
-.spr-klub { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
-.spr-klub:hover { text-decoration-color: currentColor; }
+.bc button.spr-klub { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
+.bc button.spr-klub:hover { text-decoration-color: currentColor; }
 .spr-slot .spr-kopf__klubzeile { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
