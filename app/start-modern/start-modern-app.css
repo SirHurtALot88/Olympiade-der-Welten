@@ -27,6 +27,19 @@ body:has(.sm) .oly-auth-status-badge {
   background: rgba(243, 181, 74, 0.1);
   color: var(--acht);
 }
+.sm-raumzurueck {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(1 * var(--u));
+  margin: calc(0.8 * var(--u)) calc(1 * var(--u)) 0;
+  padding: calc(0.6 * var(--u)) calc(1 * var(--u));
+  border: 1px solid var(--acht);
+  border-radius: calc(0.5 * var(--u));
+  background: rgba(243, 181, 74, 0.1);
+  font-size: calc(1.1 * var(--u));
+}
 .sm-bereich {
   width: calc(11 * var(--u));
   height: calc(1.9 * var(--u));
