@@ -19,6 +19,12 @@ export type DraftKontext = {
   saveId: string;
   /** Laufzeit und Ende des Draft-Vertrags, z. B. „1 Saison, bis einschl. S1“. */
   draftVertrag: string;
+  /** Regel `draftLaufzeit`: die Vertragslänge wird beim Pick gewählt (Chips 1 bis 5 Saisons). */
+  laufzeitWahl: boolean;
+  /** Eigene Verträge je Endsaison (Index 0 = endet nach der laufenden Saison), für „Verträge enden nach“. */
+  meineVertragsEnden: number[];
+  /** Nummer der laufenden Saison. */
+  saisonNummer: number;
   ansicht: LigaDraftAnsicht;
   hintergrund: boolean;
   /** Freie Spieler des Bretts (Feed minus gebuchte Picks), mit Scouting-Sicht. */

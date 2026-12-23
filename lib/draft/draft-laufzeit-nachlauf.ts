@@ -1,0 +1,104 @@
+/**
+ * NACHLAUF AM DRAFT-ENDE (Stempel `draftLaufzeit`): KI und Auto-Pick picken mit 1 Saison; hier bekommt jeder dieser Verträge seine Länge nach dem
+ * fertigen Kader (`DRAFT_LAUFZEIT_PLAN`). Vom Menschen selbst gewählte Längen bleiben und zählen nur beim Staffeln mit.
+ *
+ * Gehalt je Länge: nur innerhalb des Fensters des Spielers, also nie mit Aufschlag. Ein Gehalt wird dabei höchstens kleiner (Nachlass), nie größer:
+ * kein Budget und keine Kasse werden angefasst. Warum erst am Ende: die KI pickt nicht nach Marktwert, der Rang stimmt erst beim fertigen Kader.
+ */
+import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { hatKlaresPotenzial } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
+import { endSaisonNummer, planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
+import { draftHoechstensJeJahr, draftLaufzeitBand, draftLaufzeitFaktor, draftLaufzeitFenster, DRAFT_LAUFZEITEN } from "@/lib/draft/draft-laufzeit";
+import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
+import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { buildFastLocalYearlySalarySchedule } from "@/lib/market/transfermarkt-local-service";
+import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
+
+/** Picks eines Menschen: seine Länge hat er selbst gewählt. */
+const VOM_MENSCHEN = new Set(["mensch", "nachzug"]);
+
+export function vergibDraftLaufzeiten(gameState: GameState): GameState {
+  const draft = gameState.seasonState?.ligaDraft;
+  if (!draft || draft.laufzeitenVergeben || !draftLaufzeitAktivFuer(gameState)) return gameState;
+
+  const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const picks = new Map(draft.verlauf.filter((e) => e.art === "pick" && e.playerId).map((e) => [`${e.teamId}:${e.playerId}`, e] as const));
+  const wert = (playerId: string) => {
+    const p = spieler.get(playerId);
+    return p ? preisWertFuer(gameState, p) : 0;
+  };
+  const saisonLabel = planBeschriftungsBasis(gameState).seasonIdBase;
+  const neueEintraege = new Map<string, RosterEntry>();
+  const gehaltJeTransfer = new Map<string, { gehalt: number; laufzeit: number }>();
+  const gehaltJePick = new Map<string, number>();
+
+  for (const team of gameState.teams) {
+    const kader = gameState.rosters
+      .filter((r) => r.teamId === team.teamId)
+      .sort((a, b) => wert(b.playerId) - wert(a.playerId) || (a.playerId < b.playerId ? -1 : 1));
+    if (kader.length === 0) continue;
+    const offen = (r: RosterEntry) => {
+      const pick = picks.get(`${team.teamId}:${r.playerId}`);
+      return pick != null && !VOM_MENSCHEN.has(pick.quelle);
+    };
+    const enden = new Map<number, number>();
+    const merke = (laufzeit: number) => enden.set(laufzeit, (enden.get(laufzeit) ?? 0) + 1);
+    for (const eintrag of kader) if (!offen(eintrag)) merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)));
+    const hoechstens = draftHoechstensJeJahr(kader.length);
+
+    kader.forEach((eintrag, index) => {
+      if (!offen(eintrag)) return;
+      const player = spieler.get(eintrag.playerId);
+      if (!player) return merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)));
+      const fenster = draftLaufzeitFenster(gameState, team.teamId, player);
+      const erlaubt = fenster ? DRAFT_LAUFZEITEN.filter((l) => l >= fenster.mindest && l <= fenster.hoechst) : [...DRAFT_LAUFZEITEN];
+      const band = draftLaufzeitBand({
+        alter: alterVonSpieler(gameState, player.id),
+        rang: index + 1,
+        klaresPotenzial: hatKlaresPotenzial(gameState, player),
+      });
+      const laufzeit = waehleStaffelLaufzeit(band, enden, erlaubt.length > 0 ? erlaubt : DRAFT_LAUFZEITEN, hoechstens);
+      merke(laufzeit);
+
+      const bisher = eintrag.negotiatedAnnualSalary ?? eintrag.salary;
+      const gehalt = Math.round(bisher * draftLaufzeitFaktor(gameState, team.teamId, player, laufzeit) * 100) / 100;
+      const jahresplan = buildFastLocalYearlySalarySchedule({ salary: gehalt, contractLength: laufzeit, contractShape: "balanced", seasonId: saisonLabel });
+      const ohneEnde: RosterEntry = { ...eintrag, contractLength: laufzeit, contractShape: "balanced", yearlySalarySchedule: jahresplan };
+      delete ohneEnde.contractEndSeasonNumber;
+      const ende = endSaisonNummer(ohneEnde, gameState);
+      neueEintraege.set(eintrag.id, {
+        ...ohneEnde,
+        ...(ende == null ? {} : { contractEndSeasonNumber: ende }),
+        salary: gehaltAusJahresplan(jahresplan, gehalt),
+        upkeep: gehaltAusJahresplan(jahresplan, gehalt),
+        negotiatedAnnualSalary: gehalt,
+      });
+      const pick = picks.get(`${team.teamId}:${eintrag.playerId}`)!;
+      if (pick.transferId) gehaltJeTransfer.set(pick.transferId, { gehalt, laufzeit });
+      gehaltJePick.set(`${team.teamId}:${eintrag.playerId}`, gehalt);
+    });
+  }
+
+  return {
+    ...gameState,
+    rosters: gameState.rosters.map((r) => neueEintraege.get(r.id) ?? r),
+    // „Alle Picks“ und die Transferhistorie zeigen, was gebucht ist.
+    transferHistory: (gameState.transferHistory ?? []).map((t) => {
+      const neu = gehaltJeTransfer.get(t.id);
+      return neu ? { ...t, salary: neu.gehalt, remainingContractLength: neu.laufzeit } : t;
+    }),
+    seasonState: {
+      ...gameState.seasonState,
+      ligaDraft: {
+        ...draft,
+        laufzeitenVergeben: true,
+        verlauf: draft.verlauf.map((e) => {
+          const gehalt = e.art === "pick" && e.playerId ? gehaltJePick.get(`${e.teamId}:${e.playerId}`) : undefined;
+          return gehalt == null ? e : { ...e, gehalt };
+        }),
+      },
+    },
+  };
+}

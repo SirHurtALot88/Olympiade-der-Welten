@@ -212,6 +212,7 @@ export async function POST(request: Request) {
           teamId,
           playerId,
           idempotencyKey: params.idempotencyKey,
+          contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
         });
         summary = pick.kauf;
       } catch (fehler) {

@@ -2,6 +2,8 @@ import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { draftGehaltSpanneVon, startDraftOffen } from "@/lib/draft/draft-gehalt-anzeige";
 import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
+import { draftLaufzeitFaktor } from "@/lib/draft/draft-laufzeit";
+import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
 import { istVertragslos, spielberechtigungFuerNeuzugang, vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -1374,10 +1376,14 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const { moeglich: aufschlagMoeglich, betrag: handgeldAufschlag } = kaufHandgeldAufschlag(params, gameState, player);
   // Liga-Draft (Festkonditionen): angezeigtes Gehalt, ohne Verdikt/Zuschlag; sonst unveraendert.
   const festkonditionen = params.draftFestkonditionen === true && salary != null;
+  // DRAFT_LAUFZEIT (23.12.): die gewählte Länge hat ihren Preis; der Vertrag läuft mit gleichem Gehalt je Saison.
+  const laufzeitPreis = festkonditionen && params.draftLaufzeitPreis === true && player != null && draftLaufzeitAktivFuer(gameState);
+  const festGehalt = laufzeitPreis ? roundValue((salary as number) * draftLaufzeitFaktor(gameState, params.teamId, player, contractLength), 2) : (salary as number);
+  const festForm: ContractShape = laufzeitPreis ? "balanced" : contractShape;
   const festSchedule = festkonditionen
-    ? buildFastLocalYearlySalarySchedule({ salary: salary as number, contractLength, contractShape, seasonId: planBeschriftungsBasis(gameState).seasonIdBase })
+    ? buildFastLocalYearlySalarySchedule({ salary: festGehalt, contractLength, contractShape: festForm, seasonId: planBeschriftungsBasis(gameState).seasonIdBase })
     : null;
-  const contractSalaryBasis = festkonditionen ? (salary as number) : (negotiationPreview.offeredSalary ?? salary);
+  const contractSalaryBasis = festkonditionen ? festGehalt : (negotiationPreview.offeredSalary ?? salary);
   // WERBEKLAUSEL (23.11.): das gebuchte Gehalt ist das verhandelte Gehalt mit dem Klausel-Faktor; Draft-Festkonditionen bleiben Standard.
   const klauselAktiv = werbeklauselAktiv(gameState) && !festkonditionen && player != null;
   const klauselTraits = player ? alleTraitsVon(player) : [];
@@ -1503,14 +1509,14 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     purchasePrice,
     salary,
     contractLength,
-    contractShape,
+    contractShape: festForm,
     promisedRole,
     currentValue: marketValueReference ?? purchasePrice,
     joinedSeasonId: gameState.season.id,
     expectedSalary: negotiationPreview.expectedSalary,
     baseExpectedSalary: negotiationPreview.baseExpectedSalary,
     demandMultiplier: negotiationPreview.demandMultiplier,
-    offeredSalary: festkonditionen ? (salary as number) : negotiationPreview.offeredSalary,
+    offeredSalary: festkonditionen ? festGehalt : negotiationPreview.offeredSalary,
     gehaltMitKlausel: klauselAktiv ? contractSalary : null,
     vertragswertAnzeige:
       player && team && isHumanInitiatedTransferSource(params.transferSource) && vertragsPlanAktiv(gameState)
@@ -3082,7 +3088,7 @@ export function kaufAntwortDesSpielers(params: TransfermarktBuyParams) {
   };
 }
 
-function buildFastLocalYearlySalarySchedule(input: {
+export function buildFastLocalYearlySalarySchedule(input: {
   salary: number;
   contractLength: number;
   contractShape: ContractShape;

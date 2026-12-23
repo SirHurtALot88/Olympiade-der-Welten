@@ -100,6 +100,7 @@ export function GehaltsBudgetBlock({
   nachDraft = null,
   gemeinsameKasse = null,
   preisKandidat = null,
+  gebundenBisSaison,
 }: {
   gehaltPicks: number;
   topf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
@@ -118,6 +119,8 @@ export function GehaltsBudgetBlock({
   gemeinsameKasse?: DraftKasse | null;
   /** Abloese des ausgewaehlten Spielers. */
   preisKandidat?: number | null;
+  /** Vertragslänge gewählt (Regel `draftLaufzeit`): bis zu welcher Saison das Gehalt des Kandidaten gebunden ist. */
+  gebundenBisSaison?: number | null;
 }) {
   const [entwurf, setEntwurf] = useState<number | null>(null);
   const [bitte, setBitte] = useState(false);
@@ -136,11 +139,12 @@ export function GehaltsBudgetBlock({
   const frei = budget ? budget.gehalt.frei : topf.frei;
   const rand = kandidatSpanne ? gehaltSpanneRaender(kandidatSpanne) : null;
   const nachSpanne = rand ? `${de(frei - rand.bis, 1)} bis ${de(frei - rand.von, 1)} C` : null;
+  const nachLabel = gebundenBisSaison != null ? `frei nach Pick · gebunden bis Saison ${gebundenBisSaison}` : "frei nach Pick";
   const nachZeile =
     nach != null && nachSpanne != null ? (
-      <div className="gz2" data-testid="draft-gehalt-nach"><span>frei nach Pick</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? nachSpanne : gemeinsameKasse && kasseReicht ? "drüber · zahlt die Kasse" : pflichtPick ? "drüber · Pflichtplatz, wählbar" : gemeinsameKasse ? "Kasse reicht nicht" : "reicht nicht"}</b></div>
+      <div className="gz2" data-testid="draft-gehalt-nach"><span>{nachLabel}</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? nachSpanne : gemeinsameKasse && kasseReicht ? "drüber · zahlt die Kasse" : pflichtPick ? "drüber · Pflichtplatz, wählbar" : gemeinsameKasse ? "Kasse reicht nicht" : "reicht nicht"}</b></div>
     ) : nach != null ? (
-      <div className="gz2" data-testid="draft-gehalt-nach"><span>frei nach Pick</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? betragC(nach) : gemeinsameKasse && kasseReicht ? `${betragC(-nach)} drüber · zahlt die Kasse` : pflichtPick ? `${betragC(-nach)} drüber · Pflichtplatz, wählbar` : gemeinsameKasse ? "Kasse reicht nicht" : `reicht nicht · es fehlen ${betragC(-nach)}`}</b></div>
+      <div className="gz2" data-testid="draft-gehalt-nach"><span>{nachLabel}</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? betragC(nach) : gemeinsameKasse && kasseReicht ? `${betragC(-nach)} drüber · zahlt die Kasse` : pflichtPick ? `${betragC(-nach)} drüber · Pflichtplatz, wählbar` : gemeinsameKasse ? "Kasse reicht nicht" : `reicht nicht · es fehlen ${betragC(-nach)}`}</b></div>
     ) : null;
   const kassenZeile = gemeinsameKasse ? (
     <div className="bdg-kasse" data-testid="draft-gemeinsame-kasse" title={draftKasseHover(gemeinsameKasse, c1)}>{draftKasseSatz(gemeinsameKasse, c1)}</div>
