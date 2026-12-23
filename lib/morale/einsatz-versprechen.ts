@@ -53,7 +53,8 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
     const heute = aktuellerSpieltag(gameState);
     for (const eintrag of ereignisEintraege(gameState)) {
       const z = eintrag.zusage;
-      if (!z || eintrag.teamId !== teamId || eintrag.seasonId !== saison || z.status !== "offen") continue;
+      // „Schonen“ ist eine Zusage, NICHT aufzustellen: die bekommt keine Einsatz-Marke.
+      if (!z || z.bedingung === "pause" || eintrag.teamId !== teamId || eintrag.seasonId !== saison || z.status !== "offen") continue;
       const offen = z.einsaetze - z.stand;
       if (offen <= 0 || heute > z.bisSpieltag || !imKader.has(z.spielerId)) continue;
       merke({

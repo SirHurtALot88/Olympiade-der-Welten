@@ -7,11 +7,15 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { NUTZEN, WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon, type Anlass, type Wichtigkeit } from "@/lib/ereignisse/charakter";
+import { STADT, aufgestelltAm, ergebnisseAm, hatZug, kader, kassenKachel, listbar, moralVon, saat, schnittMoral, type KaderSpieler } from "@/lib/ereignisse/helfer";
+import { SPIELER_VORLAGEN } from "@/lib/ereignisse/katalog-spieler";
+import { SPIELER_VORLAGEN_B } from "@/lib/ereignisse/katalog-spieler-b";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
-import { istVerletzt, kaderEinesTeams } from "@/lib/marketing/marketing-kontext";
-import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
+
+export { aufgestelltAm, ergebnisseAm, kader, moralVon, saat, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
 
 export type EreignisKontext = {
   gameState: GameState;
@@ -30,6 +34,8 @@ export type EreignisBrief = {
   kacheln: { label: string; wert: string }[];
   optionen: EreignisOption[];
   standardOptionId: string | null;
+  /** Kuerzere Frist als ueblich (z. B. wenn es um das Spiel am naechsten Spieltag geht). */
+  fristSpieltage?: number;
 };
 
 export type EreignisVorlage = {
@@ -42,68 +48,6 @@ export type EreignisVorlage = {
   /** `null` = heute kein Anlass. */
   baue: (ctx: EreignisKontext) => EreignisBrief | null;
 };
-
-/** Feste, plattformunabhaengige Saat (FNV-1a). */
-export function saat(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-/* ---------- Helfer ueber den Spielstand ---------- */
-
-export type KaderSpieler = { id: string; name: string; player: Player };
-
-export function kader(gameState: GameState, teamId: string): KaderSpieler[] {
-  return kaderEinesTeams(gameState, teamId).map(({ player }) => ({ id: player.id, name: player.name, player }));
-}
-
-function hatZug(player: Player, zuege: string[]): boolean {
-  const alle = [...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].map((t) => String(t).toLowerCase().replace(/[^a-z]/g, ""));
-  return zuege.some((z) => alle.includes(z));
-}
-
-export function moralVon(gameState: GameState, playerId: string): number {
-  return gameState.playerMoraleState?.find((m) => m.playerId === playerId)?.morale ?? 50;
-}
-
-function schnittMoral(gameState: GameState, teamId: string): number {
-  const k = kader(gameState, teamId);
-  if (!k.length) return 50;
-  return Math.round(k.reduce((s, p) => s + moralVon(gameState, p.id), 0) / k.length);
-}
-
-/** Ergebniszeilen eines Teams an einem Spieltag (1-basiert) der laufenden Saison. */
-export function ergebnisseAm(gameState: GameState, teamId: string, spieltag: number) {
-  const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
-  if (!matchdayId) return [];
-  const seasonId = gameState.seasonState.seasonId;
-  const ids = new Set((gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === seasonId && r.matchdayId === matchdayId).map((r) => r.id));
-  return (gameState.seasonState.disciplineResults ?? []).filter((r) => r.teamId === teamId && ids.has(r.matchdayResultId));
-}
-
-/** Spieler-Ids, die ein Team an einem Spieltag (1-basiert) aufgestellt hatte; `null`, wenn es keine Aufstellung gibt. */
-export function aufgestelltAm(gameState: GameState, teamId: string, spieltag: number): Set<string> | null {
-  const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
-  const seasonId = gameState.seasonState.seasonId;
-  const drafts = (gameState.seasonState.lineupDrafts ?? []).filter((d) => d.teamId === teamId && d.seasonId === seasonId && d.matchdayId === matchdayId);
-  if (!drafts.length) return null;
-  const ids = new Set<string>();
-  for (const d of drafts) for (const e of d.entries) ids.add(e.activePlayerId || e.playerId), ids.add(e.playerId);
-  return ids;
-}
-
-export function teamName(gameState: GameState, teamId: string): string {
-  return gameState.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
-}
-
-const c = (betrag: number) => `${betrag.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
-const kassenKachel = (gameState: GameState, teamId: string) => ({ label: "Kasse heute", wert: c(gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) });
-
-const STADT = "an die Stadt";
 
 /** Was der Auftritt an Fans bringt, in einer Zahl mit kurzem Grund. */
 function auftrittFans(gameState: GameState, teamId: string, liste: KaderSpieler[]): EreignisFolge {
@@ -132,14 +76,14 @@ const S03: EreignisVorlage = {
     const gewicht = (p: KaderSpieler) => (hatZug(p.player, ["ambitious", "diva"]) ? 1000 : 0) + (p.player.rating ?? 0) + (saat(`${ctx.saveId}|${p.id}`) % 100) / 1000;
     const p = [...bank].sort((a, b) => gewicht(b) - gewicht(a))[0]!;
     const stufe = wichtigkeitVon(gameState, teamId, p.id);
-    // Unverkaeuflichen Spielern wird nie ein Wechsel angeboten.
-    const darfGehen = !istUnverkaeuflich(gameState, p.id);
+    // Nur wer wirklich auf die Transferliste kann (nie Unverkaeufliche), bekommt diese Antwort.
+    const darfGehen = listbar(gameState, teamId, p.id);
     return {
       spielerId: p.id,
       titel: `${p.name} will spielen`,
       text: [
         `${p.name} stand in den letzten drei Spieltagen nicht in der Aufstellung, obwohl nichts dagegen sprach. Heute nach dem Training kam die klare Ansage: So kann es nicht weitergehen.`,
-        `Du kannst ${darfGehen ? "Einsätze versprechen, um Geduld bitten oder einen Wechsel anbieten" : "Einsätze versprechen oder um Geduld bitten"}. Ein Versprechen solltest du nur geben, wenn du es halten willst.`,
+        `Du kannst ${darfGehen ? "Einsätze versprechen, um Geduld bitten oder auf die Transferliste setzen" : "Einsätze versprechen oder um Geduld bitten"}. Ein Versprechen solltest du nur geben, wenn du es halten willst.`,
       ],
       kacheln: [
         { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[stufe] },
@@ -150,7 +94,7 @@ const S03: EreignisVorlage = {
         {
           id: "zusagen",
           label: "Einsätze zusagen",
-          detail: "Zwei Einsätze in den nächsten drei Spieltagen.",
+          detail: "Zwei Einsätze in den nächsten drei Spieltagen. Bei Verletzung oder Sperre gilt die Zusage nicht als gebrochen.",
           folgen: [
             { art: "moral", spielerIds: [p.id], punkte: 5, wer: p.name },
             { art: "zusage", spielerId: p.id, wer: p.name, einsaetze: 2, spieltage: 3, gehalten: 3, gebrochen: NUTZEN.zusageGebrochen[stufe] },
@@ -161,8 +105,8 @@ const S03: EreignisVorlage = {
           ? [
               {
                 id: "wechsel",
-                label: "Wechsel anbieten",
-                detail: `${p.name} wird zum Verkauf gemerkt. Verkauft wird erst, wenn du es willst.`,
+                label: "Auf die Transferliste setzen",
+                detail: `${p.name} kommt auf die Transferliste. Verkauft ist damit noch nichts, über Angebote entscheidest du.`,
                 folgen: [
                   { art: "vormerken" as const, spielerId: p.id, wer: p.name },
                   moralFolge(gameState, teamId, p, "wechsel"),
@@ -491,5 +435,5 @@ const W04: EreignisVorlage = {
   },
 };
 
-export const EREIGNIS_VORLAGEN = { S03, S16, T05, T06, T07, L12, L18, W01, W02, W04 } as const;
+export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04 } as const;
 export type EreignisNr = keyof typeof EREIGNIS_VORLAGEN;

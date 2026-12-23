@@ -8,7 +8,21 @@ export type EreignisAbsender = "kabine" | "vorstand" | "fanblock" | "liga_zeitun
 /** brief = mit Antworten; schlagzeile = Welt, Pflicht; bericht = ohne Wahl, sofort gebucht. */
 export type EreignisArt = "brief" | "schlagzeile" | "bericht";
 
-export type EreignisZusageVorgabe = { einsaetze: number; spieltage: number; gehalten: number; gebrochen: number };
+export type EreignisZusageVorgabe = {
+  einsaetze: number;
+  spieltage: number;
+  gehalten: number;
+  gebrochen: number;
+  /** Nur Einsaetze in dieser Disziplin zaehlen (`disziplinName` fuer die Anzeige). */
+  disziplinId?: string;
+  disziplinName?: string;
+  /** Die Zusage gilt genau fuer diesen Spieltag (Spiel gegen den alten Klub). */
+  nurSpieltag?: number;
+  /** "pause": zugesagt ist, NICHT aufzustellen. "sieg": Einsatz zugesagt, die Moral haengt am Ausgang der Disziplin. */
+  bedingung?: "pause" | "sieg";
+  /** Nur bei "sieg": Moral, wenn die Disziplin verloren geht oder unentschieden endet. */
+  verloren?: number;
+};
 
 export type EreignisFolge =
   /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
@@ -17,7 +31,18 @@ export type EreignisFolge =
   | { art: "moral"; spielerIds: string[]; punkte: number; wer: string; grund?: string }
   | { art: "vertrauen"; punkte: number }
   | { art: "fans"; prozent: number; grund?: string }
+  /** Setzt auf die Transferliste (der Name „vormerken“ steht in alten Ereignisbuechern). */
   | { art: "vormerken"; spielerId: string; wer: string }
+  /** Vorschuss: die Auszahlung steht als Kasse-Folge daneben, das Geld kommt in Raten je Spieltag zurueck. */
+  | { art: "vorschuss"; spielerId: string; wer: string; betrag: number; raten: number }
+  /** Nur Anzeige: Moral, die eine bestehende Spielregel wegen dieser Antwort selbst bucht (z. B. der Kapitaenswechsel). */
+  | { art: "regel"; wer: string; punkte: number; dauer: string }
+  /** Beziehung zweier Spieler, beide Richtungen. Nur mit aktivem Beziehungs-Stand. `wer` = kurze Beschreibung der Paare. */
+  | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
+  /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
+  | { art: "kapitaen"; spielerId: string; wer: string; rolle: "kapitaen" | "vize" }
+  /** Versprechen „bleibt auch naechste Saison“: abgerechnet am ersten Spieltag der neuen Saison (lib/ereignisse/takt-spieler.ts). */
+  | { art: "bleibt"; spielerId: string; wer: string; gebrochen: number; fans: number }
   | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe);
 
 export type EreignisOption = {
@@ -38,6 +63,8 @@ export type EreignisZusage = EreignisZusageVorgabe & {
   stand: number;
   /** Gesetzt beim Abschluss. */
   geschlossenSpieltag?: number;
+  /** War im Fenster verletzt oder gesperrt: dann gilt die Zusage nicht als gebrochen. */
+  verhindert?: boolean;
 };
 
 export type EreignisAntwort = {
@@ -64,13 +91,15 @@ export type EreignisEintrag = {
   spieltag: number;
   matchdayId: string;
   /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt"). */
-  platz: EreignisEbene;
+  platz: EreignisEbene | "nachtrag";
   titel: string;
   text?: string[];
   kacheln?: { label: string; wert: string }[];
   optionen?: EreignisOption[];
   standardOptionId: string | null;
   fristSpieltage: number | null;
+  /** Vorschuss: so viele Raten sind schon zurueckgeflossen. */
+  zurueck?: number;
   antwort?: EreignisAntwort | null;
   zusage?: EreignisZusage | null;
 };

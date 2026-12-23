@@ -49,6 +49,23 @@ S03 „Einsätze zusagen“: Moral +5 sofort, gehalten +3, gebrochen −8 / −1
 
 Zum Vergleich L18: „Stand bezahlen“ bringt Fans +3 % für 0,5 C, „Absagen“ Fans −2 %. Zwei Stars bringen also bis zu +5 %, kosten bei zwei Unwilligen aber zusammen 24 Moral.
 
+## Spieler-Ereignisse (S-Teil, 22.12.)
+
+Vorlagen in `lib/ereignisse/katalog-spieler.ts` mit eigenen Charakter-Tabellen (Moral je Haltung und Wichtigkeit, wie oben), Takt, KI und Zusagen in `takt-spieler.ts`, Lesehelfer für alle Kataloge in `helfer.ts`.
+
+- **Gleiche Zahl Briefe:** Der Spieler-Platz je Halbserie bleibt. Seltene Anlässe (Abschied, Strafe, alter Klub) gehen vor, der Rest mischt je Team.
+- **KI** wählt bei den neuen Spieler-Briefen nach Harmonie, Popularität und Finanzen ihres Sportchefs, gibt nur ab 15 C Kassenpolster Geld aus und verspricht nie etwas. Delegierte Manager nie mit Geld.
+- **Zusage mit Disziplin** (Wunschdisziplin) zählt nur Einsätze darin; kommt sie in der Frist nicht dran, entfällt die Zusage. **Zusage gegen den alten Klub** gilt genau für diesen Spieltag, der Brief hat dafür nur einen Spieltag Frist.
+- **Versprechen „bleibt“** (Treueschwur): abgerechnet am ersten Spieltag der neuen Saison, als eigener Bericht im Postfach.
+- **Transferliste statt „zum Verkauf merken“** (22.12.): die Antwort setzt wirklich auf die Liste (nur wenn sie im Spielstand gilt). Die Stimmung steht im Brief, die Liste bucht keine zweite Reaktion. Die KI listet nur nach ihrer eigenen Regel.
+- **Einsatz-Zusagen:** wer im Fenster verletzt oder gesperrt ist, hat das Wort nicht gebrochen (Zusage entfällt).
+- **Kapitänswechsel:** Der Preis steht als rote Folge im Brief (`art: "regel"`, nur Anzeige); gebucht wird er von der Kapitänsregel.
+- **Nichts tun ist nie die beste Antwort** (22.12.): auch die passive Antwort kostet etwas.
+- **Zweiter Teil** (`katalog-spieler-b.ts`): S04, S08, S10, S12, S15, S18 bis S21, S27 bis S31, S33. „Klar über Erwartung“ heißt: die letzten drei Einsätze liegen mindestens 15 % über dem Grundwert. Berichte (S08, S10, S30, S33) teilen sich den Spieler-Platz mit den Briefen.
+- **Zusage „Schonen“** (S20) ist gehalten, wenn der Spieler NICHT aufgestellt war; **„Ins kalte Wasser“** bucht die Moral nach dem Ausgang der Disziplin. **Vorschuss** (S15) fließt in fünf Raten je Spieltag zurück, der Rest zum Saisonwechsel.
+- Nicht gebaut: S13 (ein Beiname hat keinen Ort im Spiel), S24 (Leiden-System fehlt).
+- Katalogpunkte ohne Mechanik entfallen: keine Liga-Akte, kein Gehaltsabzug beim Spieler, keine Forderung „+5 % später“.
+
 ## Wo was liegt
 
 `lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.

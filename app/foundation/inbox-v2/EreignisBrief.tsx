@@ -35,15 +35,20 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
 
 function merktText(eintrag: EreignisEintrag): string {
   const z = eintrag.zusage;
+  if (z?.bedingung === "pause") {
+    if (z.status === "offen") return `Zusage für Spieltag ${z.bisSpieltag}: nicht aufstellen.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    if (z.status === "gebrochen") return "Zusage gebrochen, der Einsatz fand trotzdem statt.";
+  }
   if (z) {
     const stand = `${z.stand} von ${z.einsaetze} Einsätzen`;
     if (z.status === "offen") return `Zusage bis Spieltag ${z.bisSpieltag}: ${stand}.`;
     if (z.status === "gehalten") return "Zusage gehalten.";
     if (z.status === "gebrochen") return `Zusage gebrochen (${stand}).`;
-    return "Die Zusage ist entfallen, weil er nicht mehr einsatzfähig ist.";
+    return "Die Zusage ist entfallen: Verletzung, Sperre, Abgang oder keine Gelegenheit.";
   }
   if (eintrag.optionen?.some((o) => o.geste)) return "Dieselbe nette Geste wirkt beim zweiten Mal halb, beim dritten Mal ein Viertel.";
-  if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
+  if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
   return "Die Antwort steht im Ereignisbuch.";
 }
 
@@ -158,12 +163,17 @@ export default function EreignisBrief({
               // Antwort mit Einsatz-Zusage: welche Disziplinen die zugesagten Spieltage betreffen (offen: ab heute; gewaehlt: solange die Zusage laeuft).
               const zusageFolge = wirkung.find((f) => f.art === "zusage");
               const fenster =
-                zusageFolge?.art !== "zusage"
+                zusageFolge?.art !== "zusage" || zusageFolge.bedingung === "pause"
                   ? null
                   : offen
-                    ? { playerId: zusageFolge.spielerId, einsaetze: zusageFolge.einsaetze, ...zusageFenster(gameState, zusageFolge.spieltage) }
+                    ? {
+                        playerId: zusageFolge.spielerId,
+                        einsaetze: zusageFolge.einsaetze,
+                        disziplinId: zusageFolge.disziplinId,
+                        ...(zusageFolge.nurSpieltag ? { abSpieltag: zusageFolge.nurSpieltag, bisSpieltag: zusageFolge.nurSpieltag } : zusageFenster(gameState, zusageFolge.spieltage)),
+                      }
                     : istGewaehlt && eintrag.zusage?.status === "offen"
-                      ? { playerId: eintrag.zusage.spielerId, einsaetze: eintrag.zusage.einsaetze, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
+                      ? { playerId: eintrag.zusage.spielerId, einsaetze: eintrag.zusage.einsaetze, disziplinId: eintrag.zusage.disziplinId, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
                       : null;
               return (
                 <Fragment key={option.id}>
