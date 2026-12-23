@@ -393,7 +393,7 @@
       if(art==="pfosten"&&d<0.4){ const p=hsiAn(kr,HSI_TOR,-HSI_POST,0.75); hsiStern(p[0],p[1],10+40*d,"#ffd23a",1-d/0.4); }
       if(art==="parade"&&d<0.3)hkIsoEisspritzer(q[0],q[1],1-d/0.3);
       const [wort,farbe,box,px]=HSI_RUF[art], o=hsiAn(kr,HSI_TOR,0,HSI_HOCH);
-      const x=Math.max(250,Math.min(W-250,o[0]+92*kr.fig)), y=Math.max(64,Math.min(330,o[1]-8));
+      const x=Math.max(250,Math.min(W-250,o[0]+92*kr.fig)), y=Math.max(112,Math.min(330,o[1]-8));   // nicht hoeher: sonst spiegelt ihn die Szene-Fortsetzung nach oben
       hsText(wort,x,y,{px,haus:true,gewicht:"400",farbe,box,rand:"#10141d",pad:12});
     }
     // ueber dem Schuetzen: Schuss Nummer, Restzeit und was er gerade tut
@@ -418,7 +418,7 @@
   // Leiste oben: wer schiesst, wer im Tor steht, der wievielte Schuss, wie es steht. Vor dem Fenster die Ansage.
   function hsiKopf(f,t){
     if(!f||done)return;
-    const R=HS_REGEL, gleich=t<f.start, nSch=HS.fenster.filter(g=>g.seite===f.seite).length, nr=HS.fenster.filter(g=>g.seite===f.seite&&g.nr<=f.nr).length;
+    const gleich=t<f.start;
     const stand=hsSeiten(), y=24;
     const eigene=hsSchuesseVon(f), imF=eigene.filter(e=>t>=e.tAus), tore=imF.filter(e=>e.tor).length;
     const dran=hsiDran(f,t), schuss=dran?dran.puck+1:eigene.length||1;
@@ -441,7 +441,8 @@
       x+=br[i];
     });
     ctx.restore();
-    hsText("SCHÜTZE "+nr+" VON "+nSch+(f.durchgang?" · 2. DURCHGANG":""),W/2,y+24,{px:10,gewicht:"800",farbe:"#dfe6ee",box:"rgba(13,17,24,.8)",pad:6});
+    // Die Szene-Fortsetzung der App (arena-szenen-fortsetzung.ts) spiegelt den oberen Bildrand nach oben: die Leiste nicht mitnehmen.
+    if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((y+18)/H);
   }
   // Nach der Buehne: Anzeigen der alten Ansicht unten (gleiche Zaehler); der knappe Fehlschuss heisst auch dort Pfosten.
   function hsiUeber(){
