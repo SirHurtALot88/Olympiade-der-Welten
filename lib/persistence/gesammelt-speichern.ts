@@ -4,31 +4,50 @@
  *
  * NUR fuer synchrone Ablaeufe: ohne `await` kann in diesem Prozess nichts dazwischen lesen oder schreiben. Die Persistenzdienste aus `createPersistenceService` lesen und
  * schreiben diesen einen Stand waehrenddessen hier, auch die, die sich ein Buchungsweg selbst anlegt. Bricht der Prozess mittendrin ab, ist vom Block nichts geschrieben.
+ *
+ * `nurImSpeicher` (23.12.) ist die asynchrone Fassung fuers Vorrechnen: der Puffer haengt am Aufrufkontext (AsyncLocalStorage), nur dieser Ablauf sieht ihn, alle anderen
+ * Anfragen lesen weiter die Datenbank. Geschrieben wird nichts; der Aufrufer entscheidet, was mit dem Stand passiert.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angleichenWieBeimSchreiben, createSaveRepository } from "@/lib/persistence/save-repository";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 
-type Puffer = { saveId: string; save: PersistedSaveGame; geaendert: boolean };
+type Puffer = { saveId: string; save: PersistedSaveGame; geaendert: boolean; geschlossen?: boolean };
 
 let puffer: Puffer | null = null;
+const kontextPuffer = new AsyncLocalStorage<Puffer>();
+
+const aktuellerPuffer = () => kontextPuffer.getStore() ?? puffer;
+
+/** Laeuft dieser Aufruf gerade nur im Speicher (Vorrechnen)? Dann darf nichts Eigenes im Hintergrund angestossen werden. */
+export function istNurImSpeicher(): boolean {
+  return kontextPuffer.getStore() != null;
+}
 
 /** Der gesammelte Stand dieser Kennung, oder null: dann gilt die Datenbank. */
 export function gesammelterStand(saveId: string): PersistedSaveGame | null {
-  return puffer?.saveId === saveId ? puffer.save : null;
+  const aktiv = aktuellerPuffer();
+  return aktiv?.saveId === saveId ? aktiv.save : null;
 }
 
 /** Ein Schreibvorgang waehrend des Sammelns: nur merken. */
 export function sammleStand(saveId: string, gameState: GameState, status?: PersistedSaveGame["status"]): PersistedSaveGame | null {
-  if (puffer?.saveId !== saveId) return null;
+  const aktiv = aktuellerPuffer();
+  if (kontextPuffer.getStore() && (aktiv?.saveId !== saveId || aktiv.geschlossen)) {
+    // Aus einem Vorrechnen darf nie etwas in die Datenbank durchrutschen (anderer Spielstand oder ein Nachzuegler nach dem Ende).
+    throw new Error(`vorrechnen_darf_nicht_schreiben:${saveId}`);
+  }
+  if (aktiv?.saveId !== saveId) return null;
   // Dieselben Angleichungen wie beim echten Schreiben: sonst rechnet die naechste Buchung mit anderen Werten (z. B. Vorstandsvertrauen) als ohne Sammeln.
-  puffer.save = { ...puffer.save, status: status ?? puffer.save.status, updatedAt: new Date().toISOString(), gameState: angleichenWieBeimSchreiben(gameState, saveId) };
-  puffer.geaendert = true;
-  return puffer.save;
+  aktiv.save = { ...aktiv.save, status: status ?? aktiv.save.status, updatedAt: new Date().toISOString(), gameState: angleichenWieBeimSchreiben(gameState, saveId) };
+  aktiv.geaendert = true;
+  return aktiv.save;
 }
 
 export function gesammeltSpeichern<T>(saveId: string, ablauf: () => T): T {
-  if (puffer) return ablauf();
+  if (aktuellerPuffer()) return ablauf();
   const repository = createSaveRepository();
   const save = repository.getSaveById(saveId);
   if (!save) return ablauf();
@@ -40,5 +59,18 @@ export function gesammeltSpeichern<T>(saveId: string, ablauf: () => T): T {
     puffer = null;
     // Auch nach einem Fehler: was bis dahin gebucht war, stand frueher ebenfalls schon auf der Platte.
     if (eigener.geaendert) repository.saveGameState({ saveId, status: eigener.save.status, gameState: eigener.save.gameState });
+  }
+}
+
+/** Fuehrt `ablauf` auf einer Kopie im Speicher aus und gibt den entstandenen Stand zurueck (`null`, wenn es den Spielstand nicht gibt). */
+export async function nurImSpeicher<T>(saveId: string, ablauf: () => Promise<T>): Promise<{ ergebnis: T; stand: PersistedSaveGame; geaendert: boolean } | null> {
+  const save = createSaveRepository().getSaveById(saveId);
+  if (!save) return null;
+  const eigener: Puffer = { saveId, save, geaendert: false };
+  try {
+    const ergebnis = await kontextPuffer.run(eigener, ablauf);
+    return { ergebnis, stand: eigener.save, geaendert: eigener.geaendert };
+  } finally {
+    eigener.geschlossen = true;
   }
 }

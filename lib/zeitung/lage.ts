@@ -23,10 +23,13 @@ export type Tag = {
   matchdayId: string;
   disziplinen: string[];
   paarungen: Paarung[];
+  /** Einsaetze der Klubs dieser Liga. */
   auftritte: Auftritt[];
+  /** Einsaetze aller Klubs beider Ligen (Einordnung eines Spielers, Kasten „Aus Liga 2“). */
+  alleAuftritte: Auftritt[];
   /** Teampunkte je Klub an diesem Spieltag. */
   punkte: Map<string, number>;
-  verletzte: Array<{ klubId: string; spielerId: string; spieltage: number }>;
+  verletzte: Array<{ klubId: string; spielerId: string; spieltage: number; diagnose: string | null }>;
   /** Zuschauer je Heimspiel dieses Spieltags (nur Klubs dieser Liga). */
   zuschauer: Array<{ klubId: string; personen: number; ausverkauft: boolean }>;
 };
@@ -54,6 +57,26 @@ export type Saison = {
 
 export type Rangzeile = { klub: Klub; rang: number; punkte: number };
 
+export type LigaNummer = 1 | 2;
+
+/**
+ * Wo die Zeitung spielt, unabhaengig davon, wer sie liest: die gespielte Liga ist jede Liga mit mindestens einem Klub eines
+ * Menschen. `haupt` = die mit den meisten (bei Gleichstand Liga 1), `beide` = Menschen in beiden Ligen. Ohne Ligateilung `null`.
+ */
+export function zeitungsLigen(gameState: GameState): { haupt: LigaNummer | null; beide: boolean } {
+  const kontrolle = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
+  const menschen = [0, 0];
+  let geteilt = false;
+  for (const team of gameState.teams) {
+    const liga = getLeagueOf(gameState, team.teamId);
+    if (liga == null) continue;
+    geteilt = true;
+    if (kontrolle[team.teamId]?.controlMode === "manual" && kontrolle[team.teamId]?.ownerId) menschen[liga === "liga1" ? 0 : 1]! += 1;
+  }
+  if (!geteilt) return { haupt: null, beide: false };
+  return { haupt: menschen[1]! > menschen[0]! ? 2 : 1, beide: menschen[0]! > 0 && menschen[1]! > 0 };
+}
+
 /** Nur Spieltage, an denen beide Disziplinen gebucht sind: die Zeitung erscheint NACH dem Spieltag. */
 export function fertigeSpieltage(gameState: GameState): number[] {
   return gameState.season.matchdayIds
@@ -66,11 +89,11 @@ function paarschluessel(a: string, b: string) {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-export function ladeSaison(gameState: GameState, input: { saveId: string; teamId: string | null }): Saison {
+export function ladeSaison(gameState: GameState, input: { saveId: string; liga: LigaNummer | null }): Saison {
   const seasonId = gameState.season.id;
   const nummer = Number(seasonId.replace(/\D+/g, "")) || 1;
-  const tier = input.teamId ? getLeagueOf(gameState, input.teamId) : null;
-  const liga = tier === "liga1" ? 1 : tier === "liga2" ? 2 : null;
+  const liga = input.liga;
+  const tier = liga === 1 ? "liga1" : liga === 2 ? "liga2" : null;
   const kontrolle = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
   const identitaet = new Map((gameState.teamIdentities ?? []).map((t) => [t.teamId, t]));
   const staerke = (gameState.seasonState.teamStrengthRankCaptures ?? []).find((c) => c.seasonId === seasonId);
@@ -146,8 +169,8 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; teamId
       paarung.punkteB += gegen.teamPoints ?? 0;
       paarungen.set(key, paarung);
     }
-    const auftritte: Auftritt[] = (gameState.seasonState.playerDisciplinePerformances ?? [])
-      .filter((p) => resultIds.has(p.matchdayResultId) && klubs.has(p.teamId))
+    const alleAuftritte: Auftritt[] = (gameState.seasonState.playerDisciplinePerformances ?? [])
+      .filter((p) => resultIds.has(p.matchdayResultId))
       .map((p) => ({
         klubId: p.teamId,
         spielerId: p.playerId,
@@ -156,10 +179,11 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; teamId
         pp: ledger.pointEntriesByPerformanceId.get(p.id)?.points ?? 0,
         support: p.support?.gegeben ?? 0,
       }));
+    const auftritte = alleAuftritte.filter((a) => klubs.has(a.klubId));
     const disziplinen = [...new Set(zeilen.sort((x, y) => x.disciplineSide.localeCompare(y.disciplineSide)).map((z) => z.disciplineId))];
     const verletzte = (gameState.seasonState.injuryEvents ?? [])
       .filter((e) => e.seasonId === seasonId && e.matchdayId === matchdayId && e.result === "injured" && klubs.has(e.teamId))
-      .map((e) => ({ klubId: e.teamId, spielerId: e.playerId, spieltage: e.unavailableForMatchdays ?? 1 }));
+      .map((e) => ({ klubId: e.teamId, spielerId: e.playerId, spieltage: e.unavailableForMatchdays ?? 1, diagnose: e.diagnose ?? null }));
     const zuschauer = [...klubs.keys()].flatMap((id) => {
       const heim = gameState.seasonState.arena?.[id]?.heimspiele.find((h) => h.seasonId === seasonId && h.matchdayId === matchdayId);
       if (!heim) return [];
@@ -168,7 +192,7 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; teamId
       const ausverkauft = arten.every((a) => heim.plaetze[a] === 0 || heim.auslastung[a] >= 0.995);
       return [{ klubId: id, personen, ausverkauft }];
     });
-    tage.push({ nr, matchdayId, disziplinen, paarungen: [...paarungen.values()], auftritte, punkte: punkteJeKlub, verletzte, zuschauer });
+    tage.push({ nr, matchdayId, disziplinen, paarungen: [...paarungen.values()], auftritte, alleAuftritte, punkte: punkteJeKlub, verletzte, zuschauer });
   }
 
   // Wechsel der Saison, ohne die Auffuellung beim Draft. Kauf und Verkauf desselben Wechsels zaehlen einmal.
