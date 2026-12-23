@@ -906,6 +906,9 @@
         return {brett:i, a:[d.a.n], b:[d.b.n], status:d.fertig?"fertig":d.begonnen?"live":"offen", dran:false, stand:[d.stand[0],d.stand[1]],
           punkte:d.fertig?r:null, label:"Slot "+(i+1)};
       });
+      // <hash-aus> GOAL LINE (23.12.): die Mitte des Arena-HUDs nennt Serie und Versuch statt "Duell 1 von 6". Reine Anzeige.
+      if(!done&&sj&&vj)basis.duellText="Serie "+(sj.nr+1)+" · "+vj.down+". Versuch";
+      // </hash-aus>
       return basis;
     }
     // HOCKEY-SHOOTOUT (29.11.): Fortschritt je Spieler aus seinen Fenstern, Duell-Leiste (Schuetze i gegen Schuetze i, Torwart

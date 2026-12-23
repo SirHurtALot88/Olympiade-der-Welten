@@ -32,6 +32,8 @@
   //   ballOben               optional: der Ball liegt ueber allen Figuren (Hockey-Puck: immer zu sehen)
   //   laufGezeigt            optional: die Laufrichtung folgt der gezeigten Stelle (stellung) statt der gerechneten
   //   wer(u)                 optional: nur diese Figuren zeigen (z. B. je Bildhaelfte eine Seite)
+  //   blickFest(u)           optional: Punkt, zu dem die Figur schaut, auch wenn sie sich bewegt (Zweikampf)
+  //   vorn(u)                optional: diese Figur liegt obenauf und wird nie durchscheinend
   //   fenster()              optional statt allem anderen: [{x,w,cfg}] - das Bild in Teilbilder nebeneinander (Breite in Leinwandpunkten),
   //                          jedes mit eigener cfg und eigener Kamera (Basketball-Dreier 61-33: zwei Halbfelder). Die Teil-cfg muss
   //                          stehen bleiben (ein Objekt, nicht je Bild neu), sonst springt ihre Kamera.
@@ -145,12 +147,13 @@
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort){
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest){
     const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
     if(pose&&pose.angriff){ u.vx=0; u.vy=0; u.lunge=0.1; u.tgt=pose.angriff; }
+    if(fest){ u.vx=0; u.vy=0; u.tgt=fest; }
     const c=feldIsoMass(u)*(pose&&pose.sturz?1.15:1), k2=c!==1?Object.assign({},kr,{fig:kr.fig*c}):kr;
     // Sturz: die Figur kippt um ihren Fusspunkt vom Gegner weg und bleibt liegen. Die eigenen Treffer-Bilder enden bei vielen Figuren im Stehen.
     const kipp=pose&&pose.sturz?(pose.kipp==null?1:pose.kipp)*(pose.seite||1)*1.38:0;
@@ -287,11 +290,13 @@
       const verdeckt=punkte.some(o=>o!==q&&o.py<py&&py-o.py<56*kr.fig&&Math.abs(o.px-px)<32*kr.fig);
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
       const stoert=!q.pose&&!paar.some(o=>o.pose.angriff===q.u)&&paar.some(o=>Math.abs(o.px-px)<34*kr.fig&&Math.abs(o.py-py)<44*kr.fig);
-      const alpha=q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
+      q.vorn=!!(cfg.vorn&&cfg.vorn(q.u));
+      const alpha=q.vorn||q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort);
-      dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
+      const fest=cfg.blickFest?cfg.blickFest(q.u):null;
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest);
+      dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):q.vorn?py+300:py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
     if(ballJetzt){
@@ -299,11 +304,13 @@
       const tr=traegerId!=null?punkte.find(q=>q.u.id===traegerId):null;
       let [px,py]=kernPunkt(kr,ballJetzt.x,ballJetzt.y);
       if(tr){ px=tr.px+11*kr.fig; py=tr.py; }
-      dinge.push({t:cfg.ballVorn?1e8:cfg.ballOben?1e6:tr&&tr.pose?py+1001:py+0.4,zeichne:()=>ballJetzt.zeichne(kr,px,py,!!tr,tr?tr.hub:0)});
+      dinge.push({t:cfg.ballVorn?1e8:cfg.ballOben?1e6:tr&&(tr.pose||tr.vorn)?py+1001:py+0.4,zeichne:()=>ballJetzt.zeichne(kr,px,py,!!tr,tr?tr.hub:0)});
     }
+    // cfg.schildOrt darf Schilder von Figuren wegruecken oder in die Bildtiefe ihrer Figur legen; zurueck kommen die obenauf liegenden.
+    const obenauf=cfg.schildOrt?cfg.schildOrt(kr,punkte,schilder,dinge):schilder;
     dinge.sort((a,b)=>a.t-b.t);
     for(const d of dinge)d.zeichne();
-    feldIsoSchilder(schilder);
+    feldIsoSchilder(obenauf);
 
     // Ausrufe: je Stelle hoechstens einer, der juengere gewinnt (rueckwaerts durch die Liste).
     feldIsoWortOrte=[];
