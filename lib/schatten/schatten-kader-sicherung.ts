@@ -16,6 +16,7 @@ import { annuityInstallment, computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS,
 import { KADER_SICHERUNG_ZIEL } from "@/lib/resolve/kader-sicherung";
 
 import { bucheKonto, kontoSaison } from "./kontobuch";
+import type { KlubDarlehenBuchung, SchattenKredit } from "./schatten-typen";
 import { auslandsEinnahmen, gehaltZiel, handgeldVon, laufzeitZiehen, runde, saatAus, zufall, type SpielerMw, type TeamStammKurz } from "./schatten-kern";
 import { schattenJahresRaten, schattenRestschuld } from "./schatten-kredit";
 import { VERWALTUNG, type AuslandBuchungModus } from "./schatten-parameter";
@@ -23,6 +24,17 @@ import type { SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
 
 /** Ein Auslandsklub hat keinen Finanzwert; er zahlt den Bankzins eines mittleren Teams von uns (Standardwert ohne Identitaet). */
 export const SCHATTEN_KREDIT_FINANZWERT = 5;
+
+/** Stempel `geldverleiher`: eines unserer Teams leiht den Auslandsklubs, wenn es guenstiger ist als die Bank. */
+export type AuslandsGeldgeber = {
+  teamId: string;
+  /** Was er jetzt insgesamt noch verleihen kann (C). */
+  frei: number;
+  /** Hoechstens so viel darf bei einem Klub offen sein. */
+  jeSchuldner: number;
+  /** Sein Zinssatz je Saison zum Bankzins. */
+  zins: (bankZins: number) => number;
+};
 
 export type AuslandsSicherungErgebnis = {
   welt: SchattenWeltDaten;
@@ -46,6 +58,8 @@ export function sichereAuslandsKader(input: {
   saisonKredit?: boolean;
   /** Stempel `saisonKredit`: die Saison, die dieser Kredit deckt (fehlt = `saison`). */
   deckt?: number;
+  /** Stempel `geldverleiher` (nur mit `saisonKredit`, ganze C). */
+  geldgeber?: AuslandsGeldgeber | null;
 }): AuslandsSicherungErgebnis {
   kontoSaison(input.saison);
   const rng = zufall(saatAus(`${input.seed}:sicherung:${input.kennung}`));
@@ -74,6 +88,25 @@ export function sichereAuslandsKader(input: {
 
   const plan = auslandsEinnahmen({ teams, stammVon, faktor: 1, topfAlt: input.welt.topf, modus: input.buchung ?? "alt", ligageld: input.welt.ligageld ? {} : null }).plan;
   const kredite: AuslandsSicherungErgebnis["kredite"] = [];
+  const geber = input.saisonKredit ? input.geldgeber ?? null : null;
+  let frei = geber?.frei ?? 0;
+  const darlehen: KlubDarlehenBuchung[] = [];
+  /** Kann der Geber diesem Klub `betrag` leihen? */
+  const geberKann = (team: SchattenTeam, betrag: number): boolean =>
+    geber != null &&
+    betrag <= frei + 1e-9 &&
+    (team.kredite ?? []).reduce((a, k) => a + (k.geber === geber.teamId ? k.rest : 0), 0) + betrag <= geber.jeSchuldner + 1e-9;
+  const zahleAus = (team: SchattenTeam, betrag: number, teamGeld: string | null): void => {
+    if (teamGeld) {
+      frei -= betrag;
+      bucheKonto(team.id, "klubkredit_aufnahme", betrag, { gegenpartei: `uns:${teamGeld}` });
+      darlehen.push({ geber: teamGeld, klub: team.id, art: "vergabe", betrag, saison: input.saison });
+    } else {
+      bucheKonto(team.id, "kredit_aufnahme", betrag);
+    }
+    team.kasse = runde(team.kasse + betrag);
+    kredite.push({ teamId: team.id, betrag });
+  };
   for (const team of teams) {
     if (!stammVon.has(team.id)) continue;
     const einnahmen = plan.get(team.id) ?? 0;
@@ -89,7 +122,8 @@ export function sichereAuslandsKader(input: {
         })
       : auffuellKreditBetrag({ kasse: team.kasse, auffuellKosten: 0, gehaltSumme: 0, unterhalt: 0, kreditRaten: 0, festeEinnahmen: 0, restAnteil: 0 });
     const deckt = input.deckt ?? input.saison;
-    const laufend = input.saisonKredit ? (team.kredite ?? []).find((k) => k.saison === deckt) ?? null : null;
+    const laufende = input.saisonKredit ? (team.kredite ?? []).filter((k) => k.saison === deckt) : [];
+    const laufend: SchattenKredit | null = laufende[0] ?? null;
     if (input.saisonKredit) {
       // Mit laufendem Saison-Kredit nur bei Kasse im Minus: eine bloss schlechtere Vorschau loest nichts aus.
       if (laufend && team.kasse >= 0) continue;
@@ -105,20 +139,23 @@ export function sichereAuslandsKader(input: {
       }
     }
     if (betrag <= 0) continue;
-    if (laufend) {
-      laufend.rest = runde(laufend.rest + betrag);
-      laufend.rate = annuityInstallment(laufend.rest, laufend.zins, Math.max(1, laufend.raten));
-      team.kredite = team.kredite!.map((k) => (k === laufend ? { ...laufend } : k));
-      bucheKonto(team.id, "kredit_aufnahme", betrag);
-      team.kasse = runde(team.kasse + betrag);
-      kredite.push({ teamId: team.id, betrag });
+    // Aufstocken: beim selben Geldgeber, solange er kann; sonst beim Bankkredit dieser Saison (ein Bankkredit fuer die Saison genuegt).
+    const stocken = laufende.find((k) => k.geber && geberKann(team, betrag)) ?? laufende.find((k) => !k.geber) ?? null;
+    if (stocken) {
+      stocken.rest = runde(stocken.rest + betrag);
+      stocken.rate = annuityInstallment(stocken.rest, stocken.zins, Math.max(1, stocken.raten));
+      team.kredite = team.kredite!.map((k) => (k === stocken ? { ...stocken } : k));
+      zahleAus(team, betrag, stocken.geber ?? null);
       continue;
     }
     const konditionen = computeLoanTerms({ principal: betrag, termSeasons: INSOLVENCY_BACKSTOP_TERM_SEASONS, finances: SCHATTEN_KREDIT_FINANZWERT });
-    team.kredite = [...(team.kredite ?? []), { rest: betrag, zins: konditionen.interestRatePerSeason, rate: konditionen.installmentPerSeason, raten: INSOLVENCY_BACKSTOP_TERM_SEASONS, ...(input.saisonKredit ? { saison: deckt } : {}) }];
-    bucheKonto(team.id, "kredit_aufnahme", betrag);
-    team.kasse = runde(team.kasse + betrag);
-    kredite.push({ teamId: team.id, betrag });
+    // Guenstigstes Angebot: der Geldverleiher, wenn sein Zins unter dem der Bank liegt und er kann.
+    const geberZins = geber ? geber.zins(konditionen.interestRatePerSeason) : Number.POSITIVE_INFINITY;
+    const vomGeber = geber && geberZins < konditionen.interestRatePerSeason && geberKann(team, betrag) ? geber.teamId : null;
+    const zins = vomGeber ? geberZins : konditionen.interestRatePerSeason;
+    const rate = vomGeber ? annuityInstallment(betrag, zins, INSOLVENCY_BACKSTOP_TERM_SEASONS) : konditionen.installmentPerSeason;
+    team.kredite = [...(team.kredite ?? []), { rest: betrag, zins, rate, raten: INSOLVENCY_BACKSTOP_TERM_SEASONS, ...(input.saisonKredit ? { saison: deckt } : {}), ...(vomGeber ? { geber: vomGeber } : {}) }];
+    zahleAus(team, betrag, vomGeber);
   }
 
   if (verpflichtet === 0 && kredite.length === 0) return { welt: input.welt, verpflichtet, kredite };
@@ -134,5 +171,5 @@ export function sichereAuslandsKader(input: {
       kaderSchnitt: runde(klubs.reduce((a, t) => a + t.spieler.length, 0) / Math.max(1, klubs.length)),
     };
   });
-  return { welt: { ...input.welt, teams, verlauf }, verpflichtet, kredite };
+  return { welt: { ...input.welt, teams, verlauf, ...(darlehen.length > 0 ? { darlehenBuchungen: [...(input.welt.darlehenBuchungen ?? []), ...darlehen] } : {}) }, verpflichtet, kredite };
 }

@@ -33,6 +33,7 @@ import {
   zapfeRuecklageAn,
 } from "@/lib/finance/vorstand-budget-aktionen";
 import {
+  investitionAnteilWirksam,
   ANZAPFEN_VERTRAUEN_JE_VIERTEL,
   berechneVorstandBudgetStand,
   lesVorstandZustand,
@@ -176,6 +177,15 @@ export function punkteAmbition(
 
 /** Der Vorschlag des Vorstands: keine Bitte ueber ihn hinaus. */
 export const BUDGET_VORSCHLAG: BudgetWahl = { ambition: "ziel", ruecklage: "normal", umschichtung: 0, zusagen: [] };
+
+/**
+ * Womit das Gespraech am Bildschirm beginnt: Vorschlag des Vorstands, aber mit der Aufteilung, die der
+ * Manager unter Finanzen → Budgets schon eingestellt hat. Sonst setzte die Unterschrift sie still auf 0
+ * zurueck (Spieltest 22.12.).
+ */
+export function budgetStartWahl(gameState: GameState, teamId: string): BudgetWahl {
+  return { ...BUDGET_VORSCHLAG, umschichtung: lesVorstandZustand(gameState, teamId).umschichtung };
+}
 
 export const BUDGET_ZUSAGE_TEXT: Record<BudgetZusage, string> = {
   deckel: "Gehaltsdeckel (kein Umschichten ins Gehalt)",
@@ -619,7 +629,7 @@ function hebelPosten(gameState: GameState, teamId: string, wahl: BudgetWahl, q0:
     zusagen.push({ text: w.gehaltsrahmen === "sparkurs" ? "Gehalt: Sparkurs (−10 %)" : "Gehalt: diszipliniert (kein Umschichten ins Gehalt)", punkte: punkteGehaltsrahmen(w.gehaltsrahmen, charakter) });
     if (w.umschichtung > 1e-9) sperre ??= "Ein disziplinierter Gehaltsrahmen verträgt sich nicht mit Umschichten ins Gehalt.";
   }
-  if (w.investition > 0) zusagen.push({ text: `${Math.round(w.investition * 100)} % des Transfertopfs für Arena und Gebäude binden`, punkte: punkteInvestition(w.investition, charakter) });
+  if (w.investition > 0) zusagen.push({ text: `${Math.round(investitionAnteilWirksam(gameState, w.investition) * 100)} % des Transfertopfs für Arena und Gebäude binden`, punkte: punkteInvestition(w.investition, charakter) });
   if (w.vertrauen) zusagen.push({ text: BUDGET_ZUSAGE_TEXT.vertrauen, punkte: ZUSAGE_WERT.vertrauen[charakter] });
   return { w, bitten, zusagen, sperre };
 }
@@ -645,7 +655,7 @@ function hebelKandidaten(gameState: GameState, teamId: string, wahl: BudgetWahl,
   const invJetzt = punkteInvestition(w.investition, charakter);
   for (const st of [0.05, 0.1, 0.15] as const) {
     const gewinn = punkteInvestition(st, charakter) - invJetzt;
-    if (gewinn > 0) out.push({ hebel: "investition", text: `${Math.round(st * 100)} % für Arena und Gebäude binden`, punkte: gewinn, patch: { investition: st } });
+    if (gewinn > 0) out.push({ hebel: "investition", text: `${Math.round(investitionAnteilWirksam(gameState, st) * 100)} % für Arena und Gebäude binden`, punkte: gewinn, patch: { investition: st } });
   }
   if (!w.vertrauen) out.push({ hebel: "extra", text: "Vertrauen einsetzen", punkte: ZUSAGE_WERT.vertrauen[charakter], patch: { zusagen: [...new Set([...wahl.zusagen, "vertrauen" as const])] } });
   void gameState;

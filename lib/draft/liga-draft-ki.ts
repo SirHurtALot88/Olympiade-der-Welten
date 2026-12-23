@@ -22,7 +22,7 @@ import {
   buildOrganicDraftFrame,
   istKaderplanAktiv,
   kaderplanPlatzPreise,
-  toOrganicPlayerView,
+  eigenerSpielerView,
   type KaderplanOptEntscheidung,
 } from "@/lib/ai/organic-squad/draft-adapter";
 import { computeDisciplineNeeds } from "@/lib/ai/organic-squad/discipline-need";
@@ -194,7 +194,7 @@ export function bewerteKiPick(input: {
   for (const playerId of draftPickIdsDesTeams(draft, teamId).playerIds) {
     const spieler = spielerById.get(playerId);
     if (!spieler || !kaderIds.has(playerId)) continue;
-    applyOrganicBuyStep(frame.planInput, schritt, toOrganicPlayerView(spieler, undefined, undefined, undefined, gameState));
+    applyOrganicBuyStep(frame.planInput, schritt, eigenerSpielerView(gameState, teamId, spieler));
   }
   // Die echte Kasse gilt (Ablöse = Marktwert beim Kauf; weicht sie ab, zählt das Konto, nicht die Rechnung).
   schritt.cash = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? schritt.cash;

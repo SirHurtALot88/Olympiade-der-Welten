@@ -1,5 +1,6 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
+import { investitionAnteilWirksam } from "@/lib/finance/vorstand-budgetfreigabe";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { ereignisVertrauenPunkte } from "@/lib/ereignisse/buch";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
@@ -2285,7 +2286,7 @@ function buildVorstandBudgetObjectiveDrafts(input: {
       objectiveId: "vorstand-budget-investition",
       category: "finance",
       label: `Investiert: ${betrag.toFixed(1).replace(".", ",")} C in Arena und Gebäude`,
-      detail: `Im Budget-Gespräch vereinbart: ${Math.round((zustand.investitionAnteil ?? 0) * 100)} % des Transfertopfs sind für Arena und Gebäude gebunden. Bis Saisonende investiert bringt +${folge.toFixed(2)} Vertrauen, nicht investiert kostet ${folge.toFixed(2)}. Das Geld bleibt in der Kasse; keine Geldstrafe.`,
+      detail: `Im Budget-Gespräch vereinbart: ${Math.round(investitionAnteilWirksam(input.gameState, zustand.investitionAnteil ?? 0) * 100)} % des Transfertopfs sind für Arena und Gebäude gebunden. Bis Saisonende investiert bringt +${folge.toFixed(2)} Vertrauen, nicht investiert kostet ${folge.toFixed(2)}. Das Geld bleibt in der Kasse; keine Geldstrafe.`,
       targetValue: `${betrag.toFixed(1)} C`,
       currentValue: `${ausgegeben.toFixed(1)} C`,
       status,

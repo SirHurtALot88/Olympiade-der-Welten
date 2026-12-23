@@ -24,6 +24,7 @@
  * abwesende Menschen. Kein Exklusivrecht: zwei Teams können denselben Spieler finden.
  * STEMPEL: nur mit `scoutAuftragRegelFuer(...) === "neu"` (Rückweg `OLY_SCOUT_AUFTRAEGE=aus`); dann entfallen die passiven Scouts.
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { baueKiSichtKontext, kiNebelBreite, kiSichtAufSpieler, kiWissensStufe, type KiSichtKontext } from "@/lib/ai/ki-nebel";
 import type {
   GameState,
@@ -492,6 +493,8 @@ type SuchfeldKontext = {
   marktwert: (player: Player) => number;
   /** Erster Eindruck für Suchprofile (faul: nur gerechnet, wenn ein Profil ihn braucht). */
   profilFeld: () => ScoutProfilFeld;
+  /** Die eine Gehaltsrechnung (wie beim Kauf). */
+  gehalt: (player: Player) => number | null;
 };
 
 /**
@@ -520,7 +523,7 @@ function baueSuchfeldKontext(gameState: GameState, teamId: string): SuchfeldKont
     vergeben.add(eintrag.playerId);
     if (eintrag.teamId === teamId) eigene.add(eintrag.playerId);
   }
-  return { eigeneIds: eigene, vergebeneIds: vergeben, marktwert: scoutMarktwertFuer(gameState, teamId), profilFeld: () => scoutProfilFeld(gameState, teamId) };
+  return { eigeneIds: eigene, vergebeneIds: vergeben, marktwert: scoutMarktwertFuer(gameState, teamId), gehalt: (player: Player) => grundGehaltFuer(gameState, player), profilFeld: () => scoutProfilFeld(gameState, teamId) };
 }
 
 /** Öffentliche Kriterien: Achse, Klasse, Rasse, Marktwert, Gehalt, frei oder auch andere Teams. Verdeckte Stärken zählen hier nie. */
@@ -532,7 +535,7 @@ function erfuelltOeffentliches(player: Player, bereich: ScoutAuftragBereich, sta
     if (filter.marktwertVon != null && marktwert < filter.marktwertVon) return false;
     if (filter.marktwertBis != null && marktwert > filter.marktwertBis) return false;
   }
-  if (filter.gehaltBis != null && (player.salaryDemand ?? 0) > filter.gehaltBis) return false;
+  if (filter.gehaltBis != null && (kontext.gehalt(player) ?? 0) > filter.gehaltBis) return false;
   if (bereich.art === "achse" && (player.coreStats?.[bereich.achse] ?? 0) < bereich.ab) return false;
   if (bereich.art === "klasse" && player.className !== bereich.className) return false;
   if (bereich.art === "rasse" && player.race !== bereich.race) return false;

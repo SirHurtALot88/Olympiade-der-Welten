@@ -21,6 +21,7 @@
  *
  * NIE hart ein Team: alles läuft über `gameState.teams`, Besitz nur über die Steuerung (`controlMode`), Delegation über `isBereichDelegiert`.
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { LORE_MARKT, loreMarktAktiv, loreMarktPassung } from "@/lib/ai/organic-squad/draft-story";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
@@ -141,7 +142,8 @@ export function berechneScoutBedarf(gameState: GameState, teamId: string, schlue
   // und ließ kaum ein Suchfeld übrig (Markt im Mittel 26 C).
   const kasse = Math.max(0, frame.planInput.economy.cash);
   const grenze = Math.min(kasse, Math.max(frame.planInput.economy.feeCap ?? kasse, kasse * 0.5));
-  const eigeneGehaelter = startkader.map((p) => p.salaryDemand ?? 0);
+  const vertraege = new Map(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => [r.playerId, r.salary] as const));
+  const eigeneGehaelter = startkader.map((p) => vertraege.get(p.id) ?? grundGehaltFuer(gameState, p) ?? 0);
   return {
     schluessel,
     disziplinen,
@@ -209,7 +211,7 @@ function wunschEintrag(gameState: GameState, teamId: string, player: Player, auf
     className: player.className,
     race: player.race,
     marketValue: player.marketValue ?? null,
-    salary: player.salaryDemand ?? null,
+    salary: grundGehaltFuer(gameState, player),
     bracket: null,
     pow: player.coreStats?.pow ?? null,
     spe: player.coreStats?.spe ?? null,

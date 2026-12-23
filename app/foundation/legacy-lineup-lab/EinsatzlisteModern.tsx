@@ -267,8 +267,8 @@ export default function EinsatzlisteModern(props: Props) {
     undoInfo,
     isReadOnly,
     isBusy,
+    abgabeFest = false,
     isSavingLineup = false,
-    festgelegt = false,
     lineupFlowSummary,
     lineupSaveCta,
     lineupReadyToSave,
@@ -340,9 +340,10 @@ export default function EinsatzlisteModern(props: Props) {
   const [ruettel, setRuettel] = useState(false);
   const [flaechenFehler, setFlaechenFehler] = useState<string[]>([]);
   const toastTimer = useRef<number | null>(null);
-  const kannBedienen = !isReadOnly && !isBusy;
+  const kannBedienen = !isReadOnly && !isBusy && !abgabeFest;
+  const kannVerteilen = kannBedienen;
   // Nach der Abgabe ist die Einsatzliste festgelegt; Verteilen und Leeren wuerde der Server nur noch ablehnen.
-  const kannVerteilen = kannBedienen && !festgelegt;
+  const festgelegt = abgabeFest;
   const festHinweis = "Schon abgegeben: die Aufstellung ist für diesen Spieltag festgelegt.";
 
   const meldung = useCallback((text: string) => {
@@ -806,7 +807,8 @@ export default function EinsatzlisteModern(props: Props) {
     return [...gesehen.values()];
   }, [candidateGroups, platzWahl, seite, slotsJeSeite, fokusWert, fokusBesetzer, platzVonSpieler, echtZahl, eignung, gold, belastungFuer]);
   /**
-   * Freie Spieler für einen Platz. Gezeigt wird die echte Stärke, die Reihenfolge ist die der Aufstell-Knöpfe: Erschöpfung zählt mit.
+   * Freie Spieler für einen Platz, sortiert nach der Zahl, die daneben steht (Rang 1 ist der beste; Spieltest 22.12.: Devi 64,2 stand hinter
+   * Rocky 59,1). Die Wertung der Aufstell-Knöpfe (mit Erschöpfung) entscheidet nur noch bei Gleichstand.
    */
   const auswahlWert = (id: string, slotKey: string) =>
     playerBestSlotSummaryByActivePlayerId.get(id)?.find((e) => e.slotKey === slotKey)?.projectedScore ?? -Infinity;
@@ -817,7 +819,7 @@ export default function EinsatzlisteModern(props: Props) {
         const a = arenaWertFuer(z.id, slotKey);
         return a ? [{ id: z.id, name: z.karte.name, wert: platzZahl(a), erklaerung: arenaWertKurztext(a) }] : [];
       })
-      .sort((a, b) => auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || b.wert - a.wert || a.name.localeCompare(b.name, "de"));
+      .sort((a, b) => b.wert - a.wert || auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || a.name.localeCompare(b.name, "de"));
 
   const sichtbarBasis = useMemo(() => {
     const suche = playerFilter.trim().toLowerCase();
@@ -1866,6 +1868,52 @@ export default function EinsatzlisteModern(props: Props) {
         )}
       </div>
 
+      {/* Direkt unter der Besetzung: am Ende der Spalte lag die Liste bei 1920×1080 unter dem sichtbaren Rand (Spieltest 22.12.). */}
+      <div className="elm-ab">
+        <span className="bc-gk" data-bc-tip="Sortiert nach der echten Stärke, also der Zahl daneben.">Beste Kandidaten</span>
+        {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
+        {topKandidaten.map((k, index) => (
+          <button key={k.id} type="button" className="elm-kand" onClick={() => klick({ typ: "spieler", id: k.id })} data-bc-tip={k.erklaerung}>
+            <span className="bc-t bc-null">{index + 1}</span>
+            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} />
+            <b>
+              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.id)?.id ?? k.id, k.id)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
+                {k.name}
+              </NamenLink>
+            </b>
+            <strong className="bc-t">{f1(k.wert)}</strong>
+            {kannBedienen && selections[fokusSlot.key] !== k.id ? (
+              <span
+                role="button"
+                tabIndex={0}
+                className="elm-kz__setzen"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
+                  }
+                }}
+              >
+                Einsetzen
+              </span>
+            ) : null}
+          </button>
+        ))}
+        <div className="elm-akt">
+          {fokusBesetzer && kannBedienen ? (
+            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onClearSlot(fokusSlot.key)}>Platz leeren</button>
+          ) : null}
+          {fokusKarte?.id ? (
+            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)}>Spielerprofil</button>
+          ) : null}
+        </div>
+      </div>
+
       <div className="elm-ab">
         <span className="bc-gk">
           <span>Was hier zählt</span>
@@ -1947,50 +1995,6 @@ export default function EinsatzlisteModern(props: Props) {
         </div>
       ) : null}
 
-      <div className="elm-ab">
-        <span className="bc-gk" data-bc-tip="Die Reihenfolge achtet auch darauf, wie müde jemand ist. Die Zahl ist die echte Stärke.">Beste Kandidaten</span>
-        {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
-        {topKandidaten.map((k, index) => (
-          <button key={k.id} type="button" className="elm-kand" onClick={() => klick({ typ: "spieler", id: k.id })} data-bc-tip={k.erklaerung}>
-            <span className="bc-t bc-null">{index + 1}</span>
-            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} />
-            <b>
-              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.id)?.id ?? k.id, k.id)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
-                {k.name}
-              </NamenLink>
-            </b>
-            <strong className="bc-t">{f1(k.wert)}</strong>
-            {kannBedienen && selections[fokusSlot.key] !== k.id ? (
-              <span
-                role="button"
-                tabIndex={0}
-                className="elm-kz__setzen"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
-                  }
-                }}
-              >
-                Einsetzen
-              </span>
-            ) : null}
-          </button>
-        ))}
-        <div className="elm-akt">
-          {fokusBesetzer && kannBedienen ? (
-            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onClearSlot(fokusSlot.key)}>Platz leeren</button>
-          ) : null}
-          {fokusKarte?.id ? (
-            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)}>Spielerprofil</button>
-          ) : null}
-        </div>
-      </div>
     </>
   ) : spielerWahl && spielerWertSlot ? (
     <div className="elm-ab">
@@ -2741,7 +2745,9 @@ export default function EinsatzlisteModern(props: Props) {
           <span className={`bc-lampe ${fehlerAnzahl > 0 ? "is-fe" : warnAnzahl > 0 ? "is-wa" : ""}`} />
           <b>{abgegeben ? "ABGEGEBEN" : gesperrt ? "NICHT ABGABEBEREIT" : "ABGABEBEREIT"}</b>
           <span>
-            {abgegeben
+            {abgabeFest
+              ? "Für diesen Spieltag festgelegt. Aufstellung, Kapitän und Formkarten lassen sich nicht mehr ändern."
+              : abgegeben
               ? lineupSaveCta.detail
               : gesperrt
                 ? (pruefsaetze.find((s) => s.ton === "fehler")?.satz ?? lineupSaveCta.detail)

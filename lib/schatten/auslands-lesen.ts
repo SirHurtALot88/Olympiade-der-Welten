@@ -42,7 +42,7 @@ export function auslandsKaderWarnung(kaderDanach: number | null | undefined): st
 
 /** Titel und Text der Meldung. Nur Fakten; was ein Wert heisst, steht in der Hover-Erklaerung (`auslandsAngebotHover`). */
 export function auslandsAngebotTexte(spielerName: string, a: AuslandsAngebotRecord, kaderDanach?: number | null): { titel: string; text: string } {
-  const bedingungen = `${a.kaeuferName} (${a.kontinentName}) ${a.nachgebote ? "legt nach und " : ""}bietet ${zahl(a.betrag)} C für ${spielerName}. ${a.preisRegel === "neu" ? `Der Marktwert liegt bei ${zahl(a.mw)} C.` : `Dein Verkaufswert liegt bei ${zahl(a.vk)} C.`}${a.verkaufsweg?.art === "transferliste" ? ` Er steht auf deiner Transferliste${a.verkaufsweg.wunschpreis != null ? ` (Wunschpreis ${zahl(a.verkaufsweg.wunschpreis)} C)` : ""}.` : a.verkaufsweg?.art === "vermittler" ? " Dein Spielervermittler hat den Klub gefunden." : ""} Gehalt dort ${zahl(a.gehaltDort)} C je Saison, bei dir ${zahl(a.gehaltJetzt)} C.`;
+  const bedingungen = `${a.kaeuferName} (${a.kontinentName}) ${a.nachgebote ? "legt nach und " : ""}bietet ${zahl(a.betrag)} C für ${spielerName}. ${a.preisRegel === "neu" ? `Der Marktwert liegt bei ${zahl(a.mw)} C.` : `Dein Verkaufswert liegt bei ${zahl(a.vk)} C.`}${a.verkaufsweg?.art === "transferliste" ? ` Er steht auf deiner Transferliste${a.verkaufsweg.wunschpreis != null ? ` (Wunschpreis ${zahl(a.verkaufsweg.wunschpreis)} C)` : ""}.` : a.verkaufsweg?.art === "vermittler" ? ` Dein Spielervermittler hat den Klub gefunden.${a.vermittlerGebuehr ? ` Er bekommt ${zahl(a.vermittlerGebuehr)} C, für dich bleiben ${zahl(a.betrag - a.vermittlerGebuehr)} C.` : ""}` : ""} Gehalt dort ${zahl(a.gehaltDort)} C je Saison, bei dir ${zahl(a.gehaltJetzt)} C.`;
   const warnung = auslandsKaderWarnung(kaderDanach);
   if (a.status === "offen") return { titel: `Angebot aus dem Ausland für ${spielerName}`, text: `${bedingungen} ${warnung}`.trim() };
   const wer = a.entscheidung === "ki" ? "Die KI hat für dein Team" : "Du hast";
@@ -74,6 +74,8 @@ export type AuslandsAngebotHoverDaten = {
   /** Gewollter Verkauf (Transferliste oder Spielervermittler), siehe `AuslandsAngebotRecord.verkaufsweg`. Flach, weil die Postfach-Meldung nur einfache Werte traegt. */
   verkaufsweg?: "transferliste" | "vermittler";
   wunschpreis?: number;
+  /** VERKAUFSWEGE: Gebuehr des Spielervermittlers. */
+  vermittlerGebuehr?: number;
   /** Moral-Abzug (vor der Streckung) bei Ablehnen und die Lockung, solange es offen ist; 0 = kostet nichts. */
   moralAblehnen: number;
   lockung: number;
@@ -98,6 +100,7 @@ export function auslandsAngebotHoverDaten(gameState: GameState, a: AuslandsAngeb
     ...(a.preisRegel === "neu" ? { neuMw: a.mw, neuLuecke: a.luecke ?? 0 } : {}),
     ...(a.verkaufsweg ? { verkaufsweg: a.verkaufsweg.art } : {}),
     ...(a.verkaufsweg?.wunschpreis != null ? { wunschpreis: a.verkaufsweg.wunschpreis } : {}),
+    ...(a.vermittlerGebuehr ? { vermittlerGebuehr: a.vermittlerGebuehr } : {}),
     restgehalt: a.restgehalt,
     gehaltDort: a.gehaltDort,
     gehaltJetzt: a.gehaltJetzt,
@@ -115,7 +118,7 @@ export function auslandsAngebotHover(d: AuslandsAngebotHoverDaten) {
   const restSatz = d.restgehalt > 0.005 ? ` Das Restgehalt (${zahl(d.restgehalt)} C) geht wie bei jedem Verkauf ab.` : "";
   const wunsch = d.wunschpreis ?? null;
   const angebot = d.verkaufsweg === "vermittler"
-    ? `Dein Spielervermittler verkauft ${d.spieler} an ${d.klub} für ${zahl(d.betrag)} C.${restSatz}`
+    ? `Dein Spielervermittler verkauft ${d.spieler} an ${d.klub} für ${zahl(d.betrag)} C.${d.vermittlerGebuehr ? ` Davon gehen ${zahl(d.vermittlerGebuehr)} C Gebühr an ihn.` : ""}${restSatz}`
     : d.verkaufsweg
     ? `${d.klub} hat ${d.spieler} auf deiner Transferliste gesehen und bietet ${zahl(d.betrag)} C.${wunsch == null ? " Du hast keinen Preis genannt, der Klub bietet nach seiner Schätzung." : d.betrag + 0.05 >= wunsch ? ` Du hattest ${zahl(wunsch)} C genannt.` : ` Dein Wunschpreis (${zahl(wunsch)} C) ist ihm zu hoch.`}${restSatz}`
     : neu
