@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { KaderKartenHuelle, KlasseTag, TIER_KLASSE } from "@/app/foundation/team-modern/KaderKartenHuelle";
@@ -57,7 +57,6 @@ export default function TeamUeberblickBilder({
           const holo = isHoloPlayerStarTier(tier);
           const oeffnen = () => onOpenPlayer(z.playerId, z.activePlayerId);
           const dz = z.staerkste;
-          const dzIcon = dz ? getDisciplineIconSrc(dz.id, dz.name) : null;
           return (
             <KaderKartenHuelle
               key={z.playerId}
@@ -93,10 +92,7 @@ export default function TeamUeberblickBilder({
                 </span>
               </div>
               <div className="tue-karte__dz" title={dz ? `Stärkste Disziplin: ${dz.name} ${dz.text}` : "Stärkste Disziplin"}>
-                {dzIcon ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={dzIcon} alt="" width={20} height={20} loading="lazy" />
-                ) : null}
+                {dz ? <DisziplinIkon disciplineId={dz.id} label={dz.name} size="1.35em" rand="0" /> : null}
                 <span>{dz?.name ?? "—"}</span>
                 {dz ? <b className="bc-t">{dz.text}</b> : null}
               </div>
