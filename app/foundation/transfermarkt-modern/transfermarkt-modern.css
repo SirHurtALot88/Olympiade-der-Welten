@@ -156,6 +156,10 @@
 .tmk .mz .st.an{color:var(--gold)}
 .tmk .mz .por{width:calc(2.3 * var(--u));height:100%;max-height:calc(2.6 * var(--u));min-height:calc(1.4 * var(--u))}
 .tmk .mz .nm{min-width:0;line-height:1.1}
+/* Markt-Liste: das Portraet folgt der Spaltenbreite; bei groesseren Bildern sind die Zeilen hoch genug zum Umbrechen. */
+.tmk .mt.sl.tm .mz:not(.kopf) .por{width:100%;max-height:calc(var(--pw, 2.7) * 1.15 * var(--u))}
+.tmk .mt.sl.tm.pg .mz .nm b{font-size:calc(1.2 * var(--u));white-space:normal;line-height:1.15}
+.tmk .mt.sl.tm.pg .mz .nm small{flex-wrap:wrap;row-gap:calc(.2 * var(--u))}
 .tmk .mz .nm{display:flex;flex-direction:column;justify-content:center;gap:calc(.12 * var(--u));overflow:hidden}
 .tmk .mz .nm b{display:block;font:400 calc(1.06 * var(--u))/1.25 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tmk .mz .nm small{display:flex;flex-wrap:nowrap;gap:0 calc(.35 * var(--u));align-items:center;font-size:calc(.76 * var(--u));line-height:1.2;color:var(--leise);overflow:hidden;min-width:0}
@@ -779,7 +783,7 @@
 .tmk .mz .team{display:flex;flex-direction:column;justify-content:center}
 /* Lange Teamnamen brechen in zwei Zeilen um statt „Terrible Teach…“; in der schmalen Liste zusätzlich engere Spaltenabstände. */
 .tmk .mz .team b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;line-height:1.05;overflow-wrap:anywhere}
-.tmk .mt.sl.sl.eng .mz{gap:calc(.35 * var(--u))}
+.tmk .mt.sl.sl.eng .mz{gap:calc(.28 * var(--u))}
 .tmk .mz .team .vt{display:block;overflow:hidden;text-overflow:ellipsis;font-size:calc(.7 * var(--u));color:var(--stumm);font-variant-numeric:tabular-nums}
 .tmk .mz .team .vt.aus{color:var(--acht);font-weight:600}
 .tmk .mz .team .vt.frei{color:var(--leise);font-style:italic}
