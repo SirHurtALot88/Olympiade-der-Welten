@@ -57,6 +57,7 @@ import {
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { buildLeidenMeldungen } from "@/lib/leiden/leiden-meldungen";
 import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
 import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
@@ -1242,6 +1243,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       }),
       // EREIGNISSE (22.12.): die Briefe des Teams aus dem Ereignisbuch; Pflicht-Briefe sind kritisch.
       ...buildEreignisMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
+      // LEIDEN (23.12.): neu, Besserung, ausgeheilt. Nur Information.
+      ...buildLeidenMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
       // SCOUT-KRAFT (22.12.): fertige Suchprofile, ungelesen rot.
       ...buildScoutFertigMeldungen({ saveId: input.saveId, gameState: input.gameState, team, controlMode, createdAt }),
       // Postfach 21.11.: Wieder einsetzbar, Moral gekippt, Vorstand-Freigabe.
@@ -2198,7 +2201,7 @@ export const INBOX_DECISION_CATEGORIES = [
 export const INBOX_CHRONICLE_CATEGORIES = ["news", "result"] as const;
 
 /** Reine Information (Postfach 21.11.): zählt nicht als offene Aufgabe, steht in der Info-Bahn. */
-const INBOX_INFO_ONLY_SOURCES = new Set(["vorstand_freigabe", "baufreigabe", "moral_gekippt", "player_return", "ki_interesse"]);
+const INBOX_INFO_ONLY_SOURCES = new Set(["vorstand_freigabe", "baufreigabe", "moral_gekippt", "player_return", "ki_interesse", "player_leiden"]);
 
 export function isGameInboxDecisionItem(item: GameInboxItem) {
   if (isGameInboxChronicleOnlySource(item.source) || INBOX_INFO_ONLY_SOURCES.has(item.source)) {

@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { LeidenIcon } from "@/components/foundation/leiden";
+import "@/components/foundation/leiden/leiden.css";
 import "./arena-vorstellung.css";
 import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -813,6 +815,16 @@ function SpielerZelle({
         {zelle.verletzt && !eigen ? (
           <div className="chips">
             <VerletztChip />
+          </div>
+        ) : null}
+        {eigen && zelle.leiden?.length ? (
+          <div className="chips" data-testid="arena-vorstellung-leiden">
+            {zelle.leiden.map((l) => (
+              <span key={l.id} className="leiden-marke is-pille" title={l.hover}>
+                <LeidenIcon id={l.id} groesse={14} hover={false} />
+                <span>{l.name}</span>
+              </span>
+            ))}
           </div>
         ) : null}
         {eigen && zelle.mutatorTreffer.length > 0 ? (

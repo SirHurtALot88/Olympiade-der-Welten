@@ -1271,6 +1271,43 @@ export type PlayerGeneratorDraft = {
   updatedAt?: string;
 };
 
+/** Ein Leiden an einem Spieler (`lib/leiden/leiden-spieltag.ts`). */
+export type PlayerLeidenRecord = {
+  id: import("@/lib/leiden/leiden-icons").LeidenId;
+  /** Stufe heute (1 leicht, 2 mittel, 3 schwer); sinkt mit der Heilung. */
+  stufe: 1 | 2 | 3;
+  /** Stufe beim Beginn. */
+  start: 1 | 2 | 3;
+  seit: { seasonId: string; matchdayId: string };
+  /** Der Anlass als Satz, wie er in der Akte steht. */
+  ausloeser: string;
+  /** Dauer in Spieltagen und was davon noch offen ist; `null` = chronisch. */
+  dauer: number | null;
+  rest: number | null;
+  /** Ausgeheilt, ein Teil bleibt (nur Attribute, kein Training/Moral mehr). */
+  bleibt?: true;
+};
+
+/** Eine Zeile im Abzug-Konto: `werte` = tatsächlich vom gespeicherten Attributbogen abgezogen. */
+export type AttributAbzugRecord = {
+  quelle: "leiden" | "verletzung";
+  ref: string;
+  werte: Partial<Record<PlayerGeneratorAttributeName, number>>;
+};
+
+/** Leiden-Meldung der laufenden Saison (Postfach). */
+export type LeidenEreignisRecord = {
+  id: string;
+  seasonId: string;
+  matchdayId: string;
+  playerId: string;
+  teamId: string;
+  leidenId: import("@/lib/leiden/leiden-icons").LeidenId;
+  stufe: 1 | 2 | 3;
+  art: "neu" | "besser" | "geheilt" | "bleibend";
+  ausloeser?: string;
+};
+
 export type Player = {
   id: string;
   name: string;
@@ -1378,6 +1415,12 @@ export type Player = {
     createdAt: string;
   }>;
   injuryHistory?: PlayerInjuryHistoryRecord[];
+  /** LANGZEIT-LEIDEN (23.12., lib/leiden/, Stempel `spielerLeiden`): laufende Leiden und bleibende Folgen; fehlt = keine. */
+  leiden?: PlayerLeidenRecord[];
+  /** Ausgeheilte Leiden (nur Kennungen, für das Rückfallrisiko). */
+  leidenFrueher?: import("@/lib/leiden/leiden-icons").LeidenId[];
+  /** ABZUG-KONTO: was wegen Leiden (später auch Verletzungsfolgen, V4) gerade von den Attributwerten abgezogen ist. */
+  attributAbzuege?: AttributAbzugRecord[];
   lastOrganicProgression?: {
     seasonId: string;
     classBefore: string;
@@ -5418,6 +5461,10 @@ export type SeasonState = {
   contractEvents?: ContractEventRecord[];
   playerAvailabilityState?: PlayerAvailabilityStateRecord[];
   injuryEvents?: InjuryEventRecord[];
+  /** LANGZEIT-LEIDEN: welche Spieltage schon verrechnet sind und wie viele neue Fälle die Saison bisher hat. */
+  leidenStand?: { seasonId: string; gewertet: string[]; neu: { liga: number; ausland: number } } | null;
+  /** LANGZEIT-LEIDEN: Meldungen der laufenden Saison (nur eigene Ligen). */
+  leidenEreignisse?: LeidenEreignisRecord[];
   preSeasonWorkflowLogs?: PreSeasonWorkflowLogRecord[];
   playerGeneratorDrafts?: PlayerGeneratorDraft[];
   contractNegotiationDrafts?: ContractNegotiationDraft[];
@@ -5529,6 +5576,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_MOMENT (23.12., lib/resolve/verletzungs-moment.ts): Wechselliste der laufenden Saison. */
   verletzungsMoment?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SPIELER_LEIDEN (23.12., lib/resolve/spieler-leiden.ts): Wechselliste der laufenden Saison. */
+  spielerLeiden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPF_ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Wechselliste der laufenden Saison. */
   kampfRollen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_KATALOG (23.12., lib/resolve/verletzungs-katalog.ts): Wechselliste der laufenden Saison. */

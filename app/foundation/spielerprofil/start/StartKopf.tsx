@@ -7,10 +7,12 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { LeidenMarken } from "@/components/foundation/leiden";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
@@ -135,6 +137,7 @@ function Kennzahl({ klein, children, unter, tip }: { klein: string; children: Re
 
 export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; felder: StartFelder }) {
   const nebel = modell.nebel;
+  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const raenge = modell.raenge;
   const staerkste = useMemo(
     () =>
@@ -178,11 +181,10 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               {modell.alter != null ? <> · <span data-testid="spielerprofil-alter">{modell.alter} J.</span></> : null}
             </span>
           </div>
-          {modell.charakter ? (
-            <div className="sps-zeile">
-              <CharakterSchild anzeige={modell.charakter} kompakt />
-            </div>
-          ) : null}
+          <div className="sps-zeile">
+            {modell.charakter ? <CharakterSchild anzeige={modell.charakter} kompakt /> : null}
+            <LeidenMarken gameState={modell.gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} groesse={18} mitName />
+          </div>
         </div>
         <KleineFigur playerId={data.playerId} />
       </div>
