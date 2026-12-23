@@ -21,7 +21,7 @@ import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufSta
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
-import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
+import { draftGehaltSpanneNachPick, draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import { gehaltsbudgetNachDraft } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { apronKontext, type ApronKontext } from "@/lib/market/apron-warnung";
@@ -40,7 +40,7 @@ export type LigaDraftSpielerKarte = {
   race: string | null;
   /** Abloese = Marktwert, exakt. */
   marktwert: number;
-  /** Gehaltsforderung, exakt. */
+  /** Gehaltsforderung, exakt; wo der Betrachter nur eine Spanne kennt (Stempel `draftGehaltSpanne`), deren unterer Rand. */
   gehalt: number;
   /** Portrait, falls der Spieler eines hat (gebuchte Picks stehen nicht mehr im Brett-Feed). */
   portraitUrl?: string | null;
@@ -55,6 +55,8 @@ export type LigaDraftSpielerKarte = {
 export type LigaDraftVerlaufEintrag = Omit<LigaDraftEintrag, "top3" | "quelle"> & {
   top3: string[] | null;
   quelle: LigaDraftEintrag["quelle"] | "sonderregel";
+  /** Nur bei fremden Picks mit Stempel `draftGehaltSpanne`: dann ist `gehalt` bloß der untere Rand. */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
 };
 
 /**
@@ -282,10 +284,18 @@ export function baueLigaDraftAnsicht(input: {
   const spielerById = new Map(gameState.players.map((spieler) => [spieler.id, spieler]));
   const karten: Record<string, LigaDraftSpielerKarte> = {};
   const gehaltGezeigt = (spieler: Player, gehalt: number) => draftGehaltSpanneVon(gameState, input.betrachterTeamId, spieler, gehalt)?.von ?? gehalt;
+  const kaderEintrag = new Map(gameState.rosters.map((eintrag) => [eintrag.playerId, eintrag]));
+  /** Fremder Kader: auch nach dem Pick nur die Spanne (`draftGehaltSpanneNachPick`). */
+  const spanneNachPick = (playerId: string | null | undefined, teamId: string, gehalt: number | null | undefined) => {
+    const spieler = playerId ? spielerById.get(playerId) : undefined;
+    return spieler && gehalt != null ? draftGehaltSpanneNachPick(gameState, input.betrachterTeamId, teamId, spieler, gehalt) : null;
+  };
   const karte = (playerId: string | null | undefined) => {
     if (!playerId || karten[playerId]) return;
     const spieler = spielerById.get(playerId);
     if (!spieler) return;
+    const imKader = kaderEintrag.get(playerId);
+    const verdeckt = imKader ? spanneNachPick(playerId, imKader.teamId, imKader.salary) : null;
     karten[playerId] = {
       playerId,
       name: spieler.name,
@@ -294,7 +304,7 @@ export function baueLigaDraftAnsicht(input: {
       marktwert: preisWertFuer(gameState, spieler),
       // Gezeigt = gebucht: der Draft bucht das Grundgehalt MIT Gehaltskurve (Faktor 1, solange der Stempel alt ist).
       // Freie Spieler im Startdraft (Stempel `draftGehaltSpanne`): nur der untere Rand, nie die genaue Zahl.
-      gehalt: gehaltGezeigt(spieler, Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0)),
+      gehalt: verdeckt?.von ?? gehaltGezeigt(spieler, Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0)),
       portraitUrl: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath),
     };
   };
@@ -381,13 +391,18 @@ export function baueLigaDraftAnsicht(input: {
 
   const verlaufLimit = input.verlaufLimit ?? 40;
   const verlaufRoh = verlaufLimit > 0 ? draft.verlauf.slice(-verlaufLimit) : draft.verlauf;
-  const sonderPick = nulaSonderPickFuer(gameState, draft);
+  const verdecke = (eintrag: LigaDraftVerlaufEintrag): LigaDraftVerlaufEintrag => {
+    const spanne = spanneNachPick(eintrag.playerId, eintrag.teamId, eintrag.gehalt);
+    return spanne ? { ...eintrag, gehalt: spanne.von, gehaltSpanne: spanne } : eintrag;
+  };
+  const sonderRoh = nulaSonderPickFuer(gameState, draft);
+  const sonderPick = sonderRoh ? verdecke(sonderRoh) : null;
   const versatz: 0 | 1 = sonderPick ? 1 : 0;
   const verlauf: LigaDraftVerlaufEintrag[] = verlaufRoh.map((eintrag) => {
     karte(eintrag.playerId);
     merkeAchsen(eintrag.playerId);
     // Nur die ANZEIGE-Nummer wandert um eins (Nula ist #1); `nr` (Protokoll) bleibt, wie gespeichert.
-    return { ...eintrag, pickNr: eintrag.pickNr != null ? eintrag.pickNr + versatz : null, top3: eintrag.top3 ? eintrag.top3.map((t) => t.playerId) : null };
+    return verdecke({ ...eintrag, pickNr: eintrag.pickNr != null ? eintrag.pickNr + versatz : null, top3: eintrag.top3 ? eintrag.top3.map((t) => t.playerId) : null });
   });
   if (sonderPick) {
     karte(sonderPick.playerId);

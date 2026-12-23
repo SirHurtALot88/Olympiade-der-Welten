@@ -41,7 +41,9 @@ Wörtlich: „Scouting kann das Potential niemals vollständig aufdecken, ein bi
 
 „Hatten wir nicht gesagt, auch beim Draft, dass zumindest Gehalt und Marktwert ein bisschen verschleiert sind? Jetzt vielleicht nicht so krass wie im normalen Spiel, aber da haben wir es ja auch verschleiert.“
 
-- Solange der Startdraft offen ist, zeigen freie Spieler ihr Gehalt als Spanne: `lib/draft/draft-gehalt-anzeige.ts`, Breite 2/3 der üblichen (`DRAFT_GEHALT_SPANNE_ANTEIL`), eigene Lage (aus der Ablöse-Spanne nicht zurückrechenbar). Nach dem Pick genau.
+- Solange der Startdraft offen ist, zeigen freie Spieler ihr Gehalt als Spanne: `lib/draft/draft-gehalt-anzeige.ts`, Breite 2/3 der üblichen (`DRAFT_GEHALT_SPANNE_ANTEIL`), eigene Lage (aus der Ablöse-Spanne nicht zurückrechenbar). Nach dem Pick steht der eigene Spieler genau da.
 - Sperren („Gehalt zu hoch“, „nur leistbare“) rechnen mit der echten Zahl (`DraftZeile.gehaltEcht`). Sortieren und Filtern nehmen den unteren Rand. Markt-Feed und Draft-Sicht liefern keine genaue Zahl.
 - Die KI wählt nach ihrer Marktwert-Schätzung; der vor dem Kauf erfragte Preis (`kaufPreis`) begrenzt nur Kasse und Topf und wird gebucht.
 - Nur neue Spiele, Rückweg `OLY_DRAFT_GEHALT_SPANNE=alt`.
+
+**Nach dem Pick (23.12.):** „Alle Picks“ zeigt das Gehalt fremder Kader weiter als dieselbe Spanne (`draftGehaltSpanneNachPick`), sonst wäre der Nebel dort umgangen. Der eigene Kader steht genau da.

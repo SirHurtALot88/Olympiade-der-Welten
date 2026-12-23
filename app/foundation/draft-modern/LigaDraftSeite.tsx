@@ -618,7 +618,7 @@ export default function LigaDraftSeite({
         <DraftProfil
           hostProps={hostProps}
           playerId={profilId}
-          draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.gehaltSpanne ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
+          draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehaltSpanne ?? ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.gehaltSpanne ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
           onPicken={(id, name) => pickMitPreisfrage(id, name)}
           onWechsel={(id) => setProfilId(id)}
