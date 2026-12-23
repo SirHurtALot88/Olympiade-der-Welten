@@ -114,6 +114,15 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite, unten = false }: { we
   // `unten`: der zweite Ort auf der Seite unter der Arena (Mehrspieler); eigene Test-Kennungen, ohne den Leertasten-Hinweis.
   const kennung = unten ? "oly-arena-seite" : "oly-arena-buehne";
   const a = weiterAnsicht(weiter);
+  // Solange dieser Knopf steht, sagt er selbst, dass gewertet wird; der Toast der Shell wuerde in der Vollflaeche die Kopfleiste
+  // verdecken (arena-hud-erlebnis.css).
+  useEffect(() => {
+    const wurzel = document.documentElement;
+    wurzel.dataset.olyArenaEndknopf = "1";
+    return () => {
+      delete wurzel.dataset.olyArenaEndknopf;
+    };
+  }, []);
   const klick = () => {
     if (a.gesperrt) return;
     if (a.aktion === "bereit") weiter?.onBereit?.();
