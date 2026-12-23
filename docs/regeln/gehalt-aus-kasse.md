@@ -35,11 +35,13 @@ Koordinator-Vorgabe 23.12. (Weg A): „Die Reserve hält immer („20 muss ich b
 
 ## Schalter
 
-`OLY_GEHALT_AUS_KASSE` (nur Server, `deploy/hetzner/.env`):
+`OLY_GEHALT_AUS_KASSE` (nur Server). **Auf dem Server steht in der compose-Datei `alle`** (23.12., damit niemand etwas eintragen muss): laufende Spiele bekommen die Regel nach dem Ausrollen beim nächsten Laden. Der Code-Standard ohne die Variable bleibt „nur neue Spiele“. Abweichen geht über `deploy/hetzner/.env`, dann `oly-app` neu starten:
 
-- nicht gesetzt: nur neue Spiele.
-- `alle`: auch laufende Spiele, sobald sie nach dem Neustart geladen werden. So wird die Regel später eingeschaltet (in `deploy/hetzner/.env` eintragen, `oly-app` neu starten). Der Spielstand merkt sich das (`seit`); die Regel bleibt an, auch wenn die Zeile wieder verschwindet. Gilt für alle Spielstände auf dem Server, die geladen werden. Nachgestellt am 23.12.: ein ohne die Regel angelegter Stand vor Spieltag 1 hat sie nach dem Laden mit `alle` und behält sie nach Speichern und Neuladen ohne die Zeile. Sind schon alle Spieltage gewertet, greift sie erst mit der neuen Saison (die Zeile muss bis dahin stehen).
+- leer oder `alle`: auch laufende Spiele. Der Spielstand merkt sich das (`seit`); die Regel bleibt an, auch wenn `alle` später wegfällt. Sind alle Spieltage gewertet, greift sie erst mit der neuen Saison.
+- `neu`: nur neue (und schon eingeschaltete) Spiele.
 - `alt`: Rückweg ab dem nächsten gewerteten Spieltag. `alt-sofort` / `aus-sofort`: sofort.
+
+Nachgestellt am 23.12.: ein ohne die Regel angelegter Stand vor Spieltag 1 hat sie nach dem Laden mit `alle` und behält sie nach Speichern und Neuladen ohne die Variable.
 
 ## Nachgerechnet (23.12., kein Saisonlauf)
 

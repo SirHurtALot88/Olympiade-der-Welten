@@ -4,7 +4,7 @@
  * Anlass, Chris 23.12.: „Wenn man schon einen Sponsor gepickt hat und weiß, was die Saison rauskommt, dass bis zu 50% von dem Cash-Puffer, nicht die Cash-Reserve,
  * sondern das, was man dann noch zusätzlich an Cash hat, dass man das noch zusätzlich als Gehaltsbudget nutzen darf.“
  *
- * NUR NEUE SPIELE (Muster `ursprung`, wie `gehaltPuffer`): nur der Weg „neues Spiel“ stempelt `neu`. SPAETER IM LAUFENDEN SPIEL EINSCHALTEN:
+ * IM CODE NUR NEUE SPIELE (Muster `ursprung`, wie `gehaltPuffer`): nur der Weg „neues Spiel“ stempelt `neu`. Die compose-Datei des Servers setzt `alle`. LAUFENDE SPIELE:
  * `OLY_GEHALT_AUS_KASSE=alle` schaltet auch alte Staende ein, sobald sie geladen werden. Der Stand merkt sich das (`seit`), die Regel bleibt an, auch wenn `alle` wieder
  * aus der `.env` faellt. Das ist gefahrlos, weil die Regel nichts speichert: sie rechnet
  * bei jeder Abfrage neu. Rueckweg `alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`.
