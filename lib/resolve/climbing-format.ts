@@ -59,6 +59,7 @@ import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type Spie
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
+import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
@@ -226,6 +227,8 @@ export type ArenaFormatByDisciplineId = {
   kampfLeicht?: "an";
   /** TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn ("an", nur TDM und "alle", nur mit kampfLeicht wirksam); fehlt unter "alt" (Umschlag byte-gleich). */
   tdmRollen?: "an";
+  /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
+  kampfRollen?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
   showcaseRegel?: "alt";
   /** SHOWCASE JURY-SCHLUSSWERTUNG (20.12., lib/resolve/showcase-regel.ts `showcaseJuryUmschlag`): fuenf Juroren werten am Ende, nur Showcase und "alle", nur mit Doppelbuehne UND `juryRegel` "neu"; fehlt sonst (Umschlag byte-gleich). */
@@ -305,7 +308,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
-    Parameters<typeof schiriRegelFuer>[0],
+    Parameters<typeof schiriRegelFuer>[0] &
+    Parameters<typeof kampfRollenFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -342,7 +346,10 @@ export function arenaFormatByDisciplineId(
   const mitSc = sc.showcaseRegel ? { ...(mitLeicht ?? {}), ...sc } : mitLeicht;
   // SHOWCASE JURY (20.12., S4): nur fuer Showcase (und "alle"); nur die neue Regel reist mit, ohne Feld wertet der Motor wie nach S3 (Publikum-Gunst allein).
   const jury = disziplin === "showcase" || disziplin === "alle" ? showcaseJuryUmschlag(gameState, matchdayId) : {};
-  return jury.juryRegel ? { ...(mitSc ?? {}), ...jury } : mitSc;
+  const mitJury = jury.juryRegel ? { ...(mitSc ?? {}), ...jury } : mitSc;
+  // KAMPF-ROLLEN (23.12.): nur fuer Mini-DM, Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher. TDM bleibt unberuehrt.
+  const kr = disziplin === "mini-dm" || disziplin === "battlefield" || disziplin === "alle" ? kampfRollenUmschlag(gameState, matchdayId) : {};
+  return kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

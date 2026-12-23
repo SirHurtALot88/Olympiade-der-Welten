@@ -30,6 +30,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       spurtTackleNaehe: wechsel("neu"),   // 23.12.: Spurt-Rempler nur bei echter Naehe, wie in einem neuen Spiel
       fechtenPlanke: wechsel("neu"),   // 22.12.: Fechten in der Testansicht wie in einem neuen Spiel (Planke mit Wortgefecht, Durchgaenge)
       juryRegel: wechsel("neu"),
+      kampfRollen: wechsel("neu"),   // 23.12.: Kampfrollen in Mini-DM und Battlefield wie in einem neuen Spiel
       schiriRegel: wechsel("neu"),
       spielerBeziehungenRegel: wechsel("neu"),
       streckenAbschnitte: wechsel("abschnitte"),

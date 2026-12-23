@@ -279,6 +279,14 @@ Regel für **jede Interaktion in jeder Disziplin** (Tackle, Sturz, Platz machen,
 - **Dichtere Startfolge (Chris, 14.12.): Startabstand 3,0 → 2,0 s bei Streckenfaktor 1,7 statt 1,4** (Regel `dicht` im Stempel `zeitfahrenStrecke`, Rückweg `OLY_ZEITFAHREN_STRECKE=lang`). Der Abstand ist der Hebel für die Nähe, die Nähe-Regel bleibt (jetzt 1,4 m, #2225); die längere Strecke hält die Spieldauer bei 3:06 (mit 2,0 s und Faktor 1,4 wären es 2:47, unter der Mindestdauer). Messung 200 Spiele: gegnerische Kontakte 0,1 → etwa 1,75 je Spiel, größter Kontaktabstand 1,4 m, rho 0,914, Pp 14,5 / 14,0. Doku `docs/design/zeitfahren-startabstand-14-12.md`.
 - Aufnahmen mit Ereignis: `scripts/suche-zeitfahren-kontakt-saat.mjs` findet eine echte Saat mit Begegnung, `AV_SAAT=<saat> AV_QA=neu` in `aufnahme-zeitfahren-tackle-13-12.mjs` filmt sie ohne Hebel.
 
+## Kampf-Rollen in Mini-DM und Battlefield (Chris, 23.12.)
+
+Chris, 23.12.: „Dann beim Team Deathmatch sowieso nebeneinander stehen, aber nicht alle auf einem Klumpen. Wenn es Heiler oder Fernkämpfer gibt, stehen die natürlich weiter hinten.“ und „Ja, das ist okay, aber wie ist es mit, ich sage mal so Assassinen-Types?“
+
+- Nahkämpfer vorn, Fernkämpfer und Magier halten Abstand (Mini-DM: weichen aus), Heiler ganz hinten, Assassinen gehen auf die Hinterreihe. Battlefield: ein Nahkämpfer trifft nur die gegnerische Front, solange eine am Ort steht. Nahkampf zählt nur bei echter Nähe, Bild und Rechnung nutzen denselben Platz.
+- Rollen wie im TDM (`tdmKoerperRolleVon`), Baustein `arena-engine/82-06-kampf-rollen.js`. Keine Heilung in Mini-DM und Battlefield (nicht gebaut).
+- Stempel `seasonState.kampfRollen` (`lib/resolve/kampf-rollen.ts`), **nur neue Spiele**, Rückweg `OLY_KAMPF_ROLLEN=alt`, Messhebel `window.__arena.kampfRollen("an"|"alt"|null)` bzw. `--rollen=an|alt` in `scripts/miss-{battlefield-pod,mini-dm}-ffa-abnahme.mjs`.
+
 ## Wertungs-Fingerabdruck der Arena-Engine (aktueller Stand, ohne Verlauf)
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs --node` lässt die Wertung (alle Disziplinen, Spurt-Formate Hatz/HYROX, Saaten 1/7/42) über den Node-Motor

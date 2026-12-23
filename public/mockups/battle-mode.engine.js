@@ -61977,7 +61977,8 @@
   const bfiAlphaGefallen=(seit)=>seit<BFI_FALL?1:Math.max(0,(BFI_WEG-seit)/(BFI_WEG-BFI_FALL));
 
   // Fernkampf oder Nahkampf (nur fuer das Bild): dieselbe Rolle/Waffe wie in den Profilen
-  const bfiNah=(u)=>{ const r=kampfRolle(u); return r==="nahkampf"||r==="assassine"; };
+  // KAMPF-ROLLEN (82-06): mit Stempel gilt die gerechnete Rolle, sonst die Bild-Rolle.
+  const bfiNah=(u)=>{ const g=KP&&KP.pod&&KP.pod.replay&&KP.pod.replay.g, r=(g&&g.rollen&&g.rollen[u.bfIdx])||kampfRolle(u); return r==="nahkampf"||r==="assassine"; };
   const bfiGeschoss=(u)=>{ const w=kampfWaffe(u); return w==="bogen"?"pfeil":w==="kanone"?"lava":w==="schusswaffe"?"kugel":"zauber"; };
 
   // ---- Figuren: Platz in der Welt --------------------------------------------------------------------------------------
@@ -62026,7 +62027,7 @@
         const sx=lx+(-vy)*quer-vx*tief, sy=ly+vx*quer-vy*tief;
         const b=bfiWelt(basis.x,basis.y), w=Math.max(0,Math.min(1,(170-db)/130));
         zx=(sx-b[0])*w; zy=(sy-b[1])*w;
-      }else if(oi!=null){
+      }else if(oi!=null&&!KR_AM_PLATZ.has(u)){   // mit Kampf-Rollen steht die Figur schon auf ihrem gerechneten Platz
         const am=U.filter(x=>x.side===u.side&&orte.get(x)===oi), m=am.length, j=am.indexOf(u);
         const [cx,cy]=bfiWelt(KP.orte[oi].x,KP.orte[oi].y);
         const seiten=seitenAm[oi].includes(u.side)?seitenAm[oi]:[...seitenAm[oi],u.side];
@@ -62071,7 +62072,8 @@
       const reihe=(Z.angreifer||[]).filter(q=>bfiNah(q.A.u)&&Math.abs(q.p.t-p.t)<0.7).map(q=>q.A);
       const k=Math.max(0,reihe.indexOf(A));
       const sx0=(A.hx-Z.hx-(A.hy-Z.hy))>=0?1:-1;
-      const [ox,oy]=[[30*sx0,3],[-30*sx0,3],[6*sx0,22],[-6*sx0,-20]][k%4];
+      // Mit Kampf-Rollen stehen die Paare schon quer nebeneinander: nicht wieder halb uebereinander ziehen.
+      const [ox,oy]=(KR_AM_PLATZ.has(A.u)?[[58*sx0,3],[-58*sx0,3],[20*sx0,34],[-20*sx0,-32]]:[[30*sx0,3],[-30*sx0,3],[6*sx0,22],[-6*sx0,-20]])[k%4];
       const [ax,ay]=bfiVonBild(kr,ox,oy);
       A.gx=A.hx+(Z.hx+ax-A.hx)*w; A.gy=A.hy+(Z.hy+ay-A.hy)*w;
       if(w>0&&w<1){ const dir=t<p.t?1:-1; A.vx=(Z.hx+ax-A.hx)*dir*3; A.vy=(Z.hy+ay-A.hy)*dir*3; } else { A.vx=0; A.vy=0; }
@@ -62509,10 +62511,12 @@
   // Buehnenpunkt der alten Ansicht (80-01 stageOrt) -> Platz in der Grube; der Kampfkreis der Rechnung wird zur Ellipse in der Raute.
   function mdiOrt(k,now,H){
     const g=H.grundOrt(k,now), sx=(g.x-H.stageMitte.x)/1.9, sy=(g.y-(H.stageMitte.y-5))/0.75;
-    return {...mdiKlemme({x:MDI_CX+sx*1.75,y:MDI_CY+sy*0.9},0.84),laeuft:!!g.laeuft};
+    // KAMPF-ROLLEN (82-06): die Schuetzen stehen weiter auseinander, darum etwas enger und etwas tiefer abgebildet, damit
+    // hinten niemand mit Kopf und Portraet aus dem Bild ragt.
+    return {...mdiKlemme({x:MDI_CX+sx*(k.kr?1.5:1.75),y:MDI_CY+(k.kr?18+sy*0.74:sy*0.9)},k.kr?0.95:0.84),laeuft:!!g.laeuft};
   }
-  const mdiFern=(n)=>{ const r=kampfRolle({n}); return r==="fernkampf"||r==="magie"||r==="heiler"; };
-  const MDI_ABSTAND=190;                              // so weit haelt ein Fernkaempfer im Bild Abstand von seinem Ziel
+  // Fern oder nah: mit Kampf-Rollen (82-06) die gerechnete Rolle, sonst die Bild-Rolle. Den Abstand selbst bestimmt nur die Rechnung.
+  const mdiFern=(k)=>{ const r=k.kr||kampfRolle({n:k.n}); return r==="fernkampf"||r==="magie"||r==="heiler"; };
   const MDI_HIN=0.34, MDI_ZURUECK=0.34;
   function mdiPlaetze(z,now,H){
     const da=z.kaempfer.filter(k=>!k.abwesend);
@@ -62523,15 +62527,6 @@
       return {k,x:p.x,y:p.y,unten,laeuft:p.laeuft,fest:unten};
     });
     const je=new Map(liste.map(e=>[e.k.side,e]));
-    // Fernkampf haelt Abstand zum Ziel (nur Bild; die Rechnung bleibt)
-    for(const e of liste){
-      if(e.unten||!mdiFern(e.k.n))continue;
-      const l=e.k.lunge, zi=l&&now>=l.t-0.8&&now<=l.t+l.d*2?l.ziel:e.k.ziel, Z=zi!=null?je.get(zi):null; if(!Z||Z===e)continue;
-      let dx=e.x-Z.x, dy=(e.y-Z.y)*1.8; const d=Math.hypot(dx,dy);
-      if(d>=MDI_ABSTAND)continue;
-      if(d<1){ dx=(e.k.side%2?1:-1); dy=e.k.side<2?-0.5:0.5; }
-      const n=Math.hypot(dx,dy)||1; e.x=Z.x+dx/n*MDI_ABSTAND; e.y=Z.y+dy/n*MDI_ABSTAND/1.8; mdiKlemme(e,0.84);
-    }
     // Kein Knaeuel: zu nahe Figuren auseinanderschieben
     for(let lauf=0;lauf<4;lauf++)for(let i=0;i<liste.length;i++)for(let j=i+1;j<liste.length;j++){
       const A=liste[i], B=liste[j]; let dx=B.x-A.x, dy=(B.y-A.y)*1.2; const d=Math.hypot(dx,dy);
@@ -62556,7 +62551,7 @@
     // angelaufen wird und zur selben Zeit zurueckschlaegt, bleibt stehen (er ist ja schon beim Gegner), sonst wuerden die beiden Plaetze tauschen.
     const belegt=new Map(), angelaufen=new Map();
     for(const e of liste.slice().sort((a,b)=>((a.k.lunge&&a.k.lunge.t)||0)-((b.k.lunge&&b.k.lunge.t)||0))){
-      const l=e.k.lunge; if(!l||e.unten||mdiFern(e.k.n))continue;
+      const l=e.k.lunge; if(!l||e.unten||mdiFern(e.k))continue;
       const Z=je.get(l.ziel); if(!Z||Z===e)continue;
       const bis=l.t+l.d;
       const w=now<l.t?mdiGlatt((now-(l.t-MDI_HIN))/MDI_HIN):now<=bis?1:mdiGlatt((bis+MDI_ZURUECK-now)/MDI_ZURUECK);
@@ -62641,7 +62636,7 @@
   const MDI_BRUST=40;
   function mdiGeschosse(g,liste,je,z,now,farben){
     for(const A of liste){
-      const l=A.k.lunge; if(!l||!mdiFern(A.k.n))continue;
+      const l=A.k.lunge; if(!l||!mdiFern(A.k))continue;
       const Z=je.get(l.ziel); if(!Z||Z===A)continue;
       const an=l.t+0.08, ab=an-0.34; if(now<ab||now>an+0.12||(A.unten&&A.k.rausT<ab))continue;
       const daneben=!z.effekte.some(f=>f.art==="hieb"&&f.von===A.k.side&&f.side===l.ziel&&Math.abs(f.t-an)<0.02);
@@ -62663,7 +62658,7 @@
         const Z=je.get(f.side); if(!Z)continue;
         const x=Z.x, y=Z.y-MDI_BRUST, q=a/0.4;
         g.save(); g.globalAlpha=1-q; g.strokeStyle=f.schwach?"#ffd36b":"#ffffff"; g.lineWidth=3.5;
-        if(f.von!=null&&!mdiFern(((je.get(f.von)||{k:{}}).k.n))){ g.beginPath(); g.arc(x,y,24+q*10,-2.4+q*1.6,-0.5+q*1.6); g.stroke(); }
+        if(f.von!=null&&!mdiFern((je.get(f.von)||{k:{}}).k)){ g.beginPath(); g.arc(x,y,24+q*10,-2.4+q*1.6,-0.5+q*1.6); g.stroke(); }
         g.strokeStyle=f.farbe; g.lineWidth=2.5; g.beginPath(); g.arc(x,y,8+q*20,0,6.2832); g.stroke(); g.restore();
       }else if(f.art==="text"&&f.text==="hält stand!"&&a<0.9){
         const Z=je.get(f.side), im=mdiBild("schutz"); if(!Z||!im)continue;
@@ -98077,7 +98072,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const ort=st?stageOrt(st):{x:ECK[side].x,y:ECK[side].y};
         return {side, n:t.n, max:t.max, hp:t.max, hpZiel:t.max, raus:false, rausT:null, rausArt:null,
           angeschlagen:false, lunge:null, treffer:-1e9, reihum:t.gesetzt===false,
-          eigRunde:t.eig, kachel:k0?k0.eig:null, verletzt:!!(k0&&k0.verletzt),
+          eigRunde:t.eig, kachel:k0?k0.eig:null, verletzt:!!(k0&&k0.verletzt), kr:t.rolle||null,
           von:ort, nach:ort, lauf0:0, laufD:0, ziel:null};
       });
       z.mitOrt=!!r.start;
@@ -99299,7 +99294,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // (Anteil am Gesamtbeitrag des Kampfes, jetzt ueber alle 4k Kaempfer).
   function spieleBattlefieldPod(teams,saat,platzJeTeam,optionen){
     const opt=optionen||{};
-    const formVorher=FORMKARTE, formatVorher=BF_POD_FORMAT;
+    const formVorher=FORMKARTE, formatVorher=BF_POD_FORMAT, krVorher=KR_LAUF;
+    if(opt.kampfRollen!=null)KR_LAUF=opt.kampfRollen;   // KAMPF-ROLLEN (82-06): vom Runner aus dem Saison-Stempel
     // FORMAT (17.11.): `optionen.format` ("orte3" | "domination5") gilt nur fuer diesen Lauf.
     if(opt.format!=null)BF_POD_FORMAT=bfPodFormatPruefen(opt.format);
     // ECHTZEIT + FUENF PUNKTE (Review N5 17.11., nach der Vorgabe-Umstellung 22.11. wieder ausdruecklich): der Echtzeit-Pod
@@ -99321,7 +99317,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(r.format==="gefecht"&&BF_POD_FORMAT!=="orte3")aus.podFormat=BF_POD_FORMAT;
       if(r.format==="echtzeit")aus.podFormat=r.podFormat;
       return aus;
-    } finally { FORMKARTE=formVorher; BF_POD_FORMAT=formatVorher; }
+    } finally { FORMKARTE=formVorher; BF_POD_FORMAT=formatVorher; KR_LAUF=krVorher; }
   }
 
   // RANGTREUE-SONDE, dieselbe Bauart wie bahnPodSonde()/miniDmFfaSonde(): `kader` Liste von
@@ -99560,7 +99556,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const klemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
     const stand0=P.stand*klemme(1+kanal(H.stand,["health"]),0.25,3);
     const rolle=kpRolleVonSlot(slotId);
-    return {
+    return krMerke({
       idx, side, n:p.n, slot:slotId||null, eig:E, eigOhneMutator, mutatorTreffer:mutatorTreffer(p),
       stand0, stand:stand0,
       wucht:P.wucht*klemme(1+kanal(H.wucht,["charisma","torment","power"]),0.2,3),
@@ -99584,7 +99580,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       wert:0,
       st:{treffer:0, schlaege:0, wucht:0, kos:0, erob:0, halte:0, schwachstellen:0, ausgewichen:0,
           atem:0, rotationen:0, takteAmOrt:[0,0,0]}
-    };
+    },p);
   }
   // kpRolleVon() liest KP.rolle — im Gefecht gibt es kein KP; dieselben Gewichte direkt aus
   // ARENA_DOMINATION.battlefield, mit denselben Untergrenzen.
@@ -99880,6 +99876,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const eigMittel=kaempfer.reduce((a,k)=>a+k.eig,0)/Math.max(1,kaempfer.length);
     const balkenEig=(k)=>frei&&F.erobernEig?Math.max(0.3,Math.min(3,1+F.erobernEig*(k.eig-eigMittel)/Math.max(1,Math.abs(eigMittel)))):1;
     const wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
+    const rollenAn=krAktiv();   // KAMPF-ROLLEN (23.12., 82-06): Front, Hinterreihe, Assassinen; nur mit Stempel
     const M=D.orte.length;
     const orte=D.orte.map(o=>({name:o.name, besitz:null, fortschritt:0, erobertVon:null}));
     // Nur "frei" (Laufzustand neben den Orten, nicht im Protokoll): Eroberungsanteile des laufenden Balkens,
@@ -100045,8 +100042,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const A of kaempfer){
         if(A.raus||A.ort==null)continue;
         A.st.takteAmOrt[A.ort]++;
-        const feinde=kaempfer.filter(B=>!B.raus&&B.ort===A.ort&&B.side!==A.side);
+        let feinde=kaempfer.filter(B=>!B.raus&&B.ort===A.ort&&B.side!==A.side);
         if(!feinde.length)continue;
+        if(rollenAn)feinde=krBfZiele(A,feinde);
         let ziel, schwach=false;
         if(wurf(A.idx,t,Z.schwachstelle)<A.schwach){
           ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.idx-y.idx)[0];
@@ -100056,6 +100054,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
         angriffe.push({A,ziel,schwach,aktiv:true});
       }
+      // KAMPF-ROLLEN: wer wo steht (Front, Hinterreihe, Nahkaempfer neben ihrem Ziel).
+      const krPos=rollenAn?krBfPlaetze(kaempfer,angriffe):null;
+      const krPlaetze=krPos?kaempfer.map(k=>{ const q=krPos.get(k); return q?{ort:k.ort, x:q.x, y:q.y}:null; }):null;
       // 3) POSITIONIERUNG.
       for(const Zk of kaempfer){
         if(Zk.raus)continue;
@@ -100077,6 +100078,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const muede=(k)=>t4>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(t4-P.muedeAb+1)*k.ermuedung):1;
       for(const x of angriffe){
         const {A,ziel}=x;
+        // KAMPF-ROLLEN: ein Nahkampf-Schlag zaehlt nur bei echter Naehe (wer nicht herankam, laeuft an).
+        if(krPos&&krVorn(A)&&krDist(krPos.get(A),krPos.get(ziel))>KR_BF.treffer+0.05){ ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
         A.st.schlaege++;
         if(!x.aktiv){ ereignisse.push({typ:"leer", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
@@ -100165,13 +100168,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*r;
       // 7) PLANUNG fuer den naechsten Takt.
       if(frei)planenFrei(t,ereignisse); else planen(t,ereignisse);
-      takte.push({t, ereignisse, ...schnapp()});
+      takte.push({t, ereignisse, ...schnapp(), ...(krPlaetze?{plaetze:krPlaetze}:{})});
       if(punkte.some(x=>x>=limit)){ ende="limit"; break; }
     }
     // Mit Respawn scheidet niemand dauerhaft aus: rausTakt bleibt null (Platzierung nach Punkten,
     // dann Stehende am Ende, dann Kampfrichterwertung).
     for(const k of kaempfer){ if(k.raus)k.rausTakt=null; }
-    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:frei?"domination5frei":"domination5"};
+    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:frei?"domination5frei":"domination5", ...(rollenAn?{rollen:kaempfer.map(krRolle)}:{})};
   }
 
   // ANZEIGE: Leinwand-Orte, Ecken, Platz am Ort, Zone und Kontur. Reine Zeichnung.
@@ -100370,6 +100373,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenBattlefield(){ return {
+    // KAMPF-ROLLEN (82-06, Mini-DM und Battlefield): Messhebel "an" | "alt" | null (= Stempel/Umschlag).
+    kampfRollen:(w)=>{ KR_EXPLIZIT=(w==="an"||w==="alt")?w:null; return KR_EXPLIZIT; },
     // <hash-aus> ISO-ANSICHT (22.12., 61-22): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
     battlefieldAnsicht:(w)=>{ bfIsoQa=(w==="iso"||w==="alt")?w:null; try{ draw(); }catch(e){} return bfIsoWahl(); },
     // </hash-aus>
@@ -100863,7 +100868,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // DIE WAHL. `A` greift an, `feinde` sind die erlaubten Ziele (lebend, nicht verbuendet), `alle` alle Kaempfer (Index
   // = kzwI), `wurf(wer,takt,zweck)` der Wuerfel des Gefechts. Rueckgabe {ziel, schwach}.
-  function kzwWahl(art,A,feinde,alle,t,wurf,schwachChance){
+  function kzwWahl(art,A,feinde,alle,t,wurf,schwachChance,zusatz){
     const K=KZW[art], G=K.gew, q=A.klug!=null?A.klug:0.5;
     const d=feinde.map(B=>kzwDist(A,B)), dMin=Math.min(...d);
     const nah=feinde.filter((B,i)=>d[i]<=dMin+K.nahFenster);
@@ -100938,6 +100943,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
+      if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
       if(wk>bestWert){ bestWert=wk; best=B; }
     });
     return {ziel:best, schwach:false};
@@ -103318,6 +103324,214 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }; }
 
   // ===================================================================================
+  // KAMPF-ROLLEN (23.12.) -- Rollen, Hinterreihe, Assassinen und Abstand in Mini-DM und Battlefield.
+  //
+  // Chris 23.12.: „Dann beim Team Deathmatch sowieso nebeneinander stehen, aber nicht alle auf einem Klumpen. Wenn es
+  // Heiler oder Fernkaempfer gibt, stehen die natuerlich weiter hinten." und „wie ist es mit, ich sage mal so Assassinen-Types?"
+  //
+  // Gemeinsamer Baustein mit dem TDM: dieselbe Rollenquelle (`tdmKoerperRolleVon`, KAMPFROLLEN), dieselbe Einteilung
+  // (`kzwKoerperArt`: Nahkampf, Assassine, Fern/Magie, Heiler) und dieselben Zielgewichte (`KZW_KOERPER.ziel`). Das TDM
+  // selbst rechnet unveraendert.
+  //
+  // Die Regel gilt nur mit Stempel (`seasonState.kampfRollen`, lib/resolve/kampf-rollen.ts): Umschlag
+  // `formatByDisciplineId.kampfRollen="an"` bzw. Event-Option `kampfRollen:"an"`; Messhebel
+  // `window.__arena.kampfRollen("an"|"alt"|null)`. Ohne sie rechnet jeder Takt Zeichen fuer Zeichen wie vorher.
+  // Die Rolle steht in einer WeakMap (kein neues Feld am Kaempfer-Objekt).
+  // ===================================================================================
+  let KR_EXPLIZIT=null, KR_LAUF=null;
+  function krAktiv(){
+    if(KR_EXPLIZIT!=null)return KR_EXPLIZIT==="an";
+    if(KR_LAUF!=null)return KR_LAUF==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.kampfRollen;
+    return f==="an";
+  }
+  const KR_ROLLE=new WeakMap(), KR_WARTE=new WeakMap();
+  const krMerke=(k,p)=>{ KR_ROLLE.set(k,tdmKoerperRolleVon(p)); return k; };
+  const krRolle=(k)=>KR_ROLLE.get(k)||"nahkampf";
+  const krArt=(k)=>kzwKoerperArt({rolle:krRolle(k)});              // "nah" | "assassine" | "fern" | "heiler"
+  const krVorn=(k)=>{ const a=krArt(k); return a==="nah"||a==="assassine"; };
+  const krDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const KR_VERSATZ=[0,0.95,-0.95,1.9,-1.9,Math.PI];                 // mehrere Angreifer verteilen sich um ihr Ziel
+
+  // ---- MINI-DM (vier Einzelkaempfer, Protokollpunkte um 0/0) ------------------------------------------------------------
+  // `nah`: Standplatz neben dem Ziel, `treffer`: Schlagreichweite; `halt`/`reich`: Schussabstand und Reichweite;
+  // `gefahr`/`weg`/`warte`: ein Schuetze weicht einem Nahkaempfer aus (schiesst in dem Takt nicht), danach Pause.
+  const KR_MD=Object.freeze({start:Object.freeze({vorn:110, hinten:160}), rand:170, nah:56, treffer:70, abstand:56,
+    fern:Object.freeze({halt:180, reich:250}), heiler:Object.freeze({halt:170, reich:210}), gefahr:90, weg:90, warte:3});
+  function krMiniDmStart(kaempfer,duell){
+    kaempfer.forEach((k)=>{
+      const w=duell?Math.PI*(1-k.side):-Math.PI/2+k.side*Math.PI/2, r=krVorn(k)?KR_MD.start.vorn:KR_MD.start.hinten;
+      k.x=Math.round(Math.cos(w)*r); k.y=Math.round(Math.sin(w)*r); k.startX=k.x; k.startY=k.y; KR_WARTE.set(k,0);
+    });
+  }
+  // Zielwahl nach Rolle, als Zusatz zur Abwaegung von kzwWahl: Assassinen jagen Fernkaempfer, Magier und Heiler, ein
+  // Schuetze wehrt den ab, der ihn angeht, ein Heiler nimmt den Naechsten.
+  function krZusatz(A){
+    const Z=KZW_KOERPER.ziel, a=krArt(A);
+    return (B,d)=>{
+      let w=0;
+      if(a==="assassine"&&!krVorn(B))w+=Z.jagd;
+      if(a==="fern"&&B.kzwZiel===A.kzwI)w+=Z.bedroht;
+      if(a==="heiler")w+=Z.naheHeiler*(1-Math.min(1,d/KZW["mini-dm"].naehe));
+      return w;
+    };
+  }
+  // Ein Schritt von `e` weg; am Rand der Kampfflaeche an ihm entlang.
+  function krWeg(a,e,L){
+    const d=krDist(a,e)||1, ux=(a.x-e.x)/d, uy=(a.y-e.y)/d;
+    const p={x:a.x+ux*L, y:a.y+uy*L};
+    if(Math.hypot(p.x,p.y)<=KR_MD.rand)return p;
+    const s=(uy*a.x-ux*a.y)>=0?1:-1, r=Math.hypot(a.x,a.y)||1;
+    return {x:a.x-a.y/r*s*L, y:a.y+a.x/r*s*L};
+  }
+  // Laufwege eines Takts: Schuetzen halten Abstand, Nahkaempfer gehen an ihr Ziel, Assassinen in dessen Ruecken.
+  // Setzt k.x/k.y und `reicht` je Angriff (Nahkampf nur bei echter Naehe, Schuss nur in Reichweite).
+  function krMiniDmBewegen(angriffe,alle){
+    const M=KR_MD, K=KZW["mini-dm"];
+    const alt=new Map(alle.map(k=>[k,{x:k.x,y:k.y}]));
+    const von=new Map(angriffe.map(x=>[x.A,x]));
+    const neu=new Map(), weicht=new Set();
+    const stehend=alle.filter(k=>!k.raus);
+    for(const k of stehend)KR_WARTE.set(k,Math.max(0,(KR_WARTE.get(k)||0)-1));
+    for(const x of angriffe){
+      const A=x.A; if(krVorn(A))continue;
+      const a=alt.get(A), b=alt.get(x.ziel), R=krArt(A)==="heiler"?M.heiler:M.fern;
+      const E=stehend.filter(k=>k!==A&&krVorn(k)&&krDist(a,alt.get(k))<M.gefahr)
+        .sort((p,q)=>krDist(a,alt.get(p))-krDist(a,alt.get(q))||p.kzwI-q.kzwI)[0];
+      if(E&&!KR_WARTE.get(A)){ neu.set(A,krWeg(a,alt.get(E),M.weg)); weicht.add(A); KR_WARTE.set(A,M.warte); continue; }
+      const d=krDist(a,b);
+      if(d<=R.reich&&d>=R.halt*0.7){ neu.set(A,a); continue; }      // wer schiessen kann, steht
+      const w=Math.atan2(a.y-b.y,a.x-b.x);
+      neu.set(A,{x:b.x+Math.cos(w)*R.halt, y:b.y+Math.sin(w)*R.halt});
+    }
+    const platz=new Map();
+    const setze=(x,besucht)=>{
+      const A=x.A, B=x.ziel; if(neu.has(A))return;
+      besucht.add(A);
+      const y=von.get(B), a=alt.get(A);
+      if(y&&y.ziel===A&&krVorn(B)&&!neu.has(B)){                     // beide gehen sich an: sie treffen sich in der Mitte
+        const b=alt.get(B), dd=krDist(a,b)||1, mx=(a.x+b.x)/2, my=(a.y+b.y)/2, h=M.nah/2;
+        neu.set(A,{x:mx-(b.x-a.x)/dd*h, y:my-(b.y-a.y)/dd*h}); neu.set(B,{x:mx+(b.x-a.x)/dd*h, y:my+(b.y-a.y)/dd*h});
+        return;
+      }
+      if(y&&krVorn(B)&&!neu.has(B)&&!besucht.has(B))setze(y,besucht); // das Ziel zuerst, sonst liefe A an dessen alten Platz
+      const z=neu.get(B)||alt.get(B);
+      let w=Math.atan2(a.y-z.y,a.x-z.x);
+      if(krArt(A)==="assassine"){                                     // in den Ruecken: die Seite, auf die das Ziel nicht schaut
+        const c=y&&y.ziel!==A?alt.get(y.ziel):{x:0,y:0};
+        w=Math.atan2(z.y-c.y,z.x-c.x);
+      }
+      const j=platz.get(B)||0; platz.set(B,j+1); w+=KR_VERSATZ[j%KR_VERSATZ.length];
+      let p={x:z.x+Math.cos(w)*M.nah, y:z.y+Math.sin(w)*M.nah};
+      if(Math.hypot(p.x,p.y)>M.rand){ w+=(Math.cos(w)*z.y-Math.sin(w)*z.x)>0?-Math.PI/2:Math.PI/2; p={x:z.x+Math.cos(w)*M.nah, y:z.y+Math.sin(w)*M.nah}; }
+      neu.set(A,p);
+    };
+    for(const x of angriffe.filter(x=>krVorn(x.A)).sort((u,v)=>krDist(alt.get(u.A),alt.get(u.ziel))-krDist(alt.get(v.A),alt.get(v.ziel))||u.A.kzwI-v.A.kzwI))setze(x,new Set());
+    for(const k of stehend){
+      const z=neu.get(k); if(!z)continue;
+      const a=alt.get(k), d=krDist(a,z), f=d>K.schritt?K.schritt/d:1;
+      k.x=a.x+(z.x-a.x)*f; k.y=a.y+(z.y-a.y)*f;
+    }
+    // Abstand halten (kein Stapeln) wie im TDM: hoch gemessen staerker, Figuren sind hoeher als breit.
+    for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
+      const p=stehend[i], o=stehend[j], dx=o.x-p.x, dy=(o.y-p.y)*KZW_HOCH, dd=Math.hypot(dx,dy);
+      if(dd>=M.abstand)continue;
+      const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(M.abstand-dd)/2;
+      p.x-=ux*schub; p.y-=uy*schub/KZW_HOCH; o.x+=ux*schub; o.y+=uy*schub/KZW_HOCH;
+    }
+    for(const k of stehend){ const r=Math.hypot(k.x,k.y); if(r>M.rand){ k.x*=M.rand/r; k.y*=M.rand/r; } k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10; }
+    for(const x of angriffe){
+      const d=krDist(x.A,x.ziel);
+      x.reicht=weicht.has(x.A)?false:krVorn(x.A)?d<=M.treffer:d<=(krArt(x.A)==="heiler"?M.heiler.reich:M.fern.reich);
+    }
+  }
+
+  // ---- BATTLEFIELD (vier Teams, Kampf je Ort) ---------------------------------------------------------------------------
+  // Plaetze in Welteinheiten (etwa Meter) um die Ortsmitte, je Team in seinem Viertel: vorn Nahkampf und Assassinen,
+  // dahinter Fernkampf und Magie, ganz hinten die Heiler. Ein Nahkampf-Schlag zaehlt nur bis `treffer`.
+  // `ring`: Zweikaempfe liegen auf einem Kreis um die Ortsmitte (acht Plaetze und die Mitte) statt alle aufeinander.
+  // Gerechnet wird in Bild-Achsen der Iso-Raute: u = quer im Bild, v = in die Tiefe (im Bild halb so hoch). Der Abstand
+  // in Weltmetern ist in beiden Achsensystemen derselbe. `paar`: Nahkampf steht QUER nebeneinander, sonst verdecken sich
+  // die Figuren. `quer`/`tief`: Mindestabstand je Achse. `brunnen`: die Mitte bleibt um den Brunnen frei.
+  const KR_BF=Object.freeze({paar:1.5, treffer:2, quer:1.7, tief:2.4, rand:3.2, randMitte:4.4, brunnen:1.6});
+  const KR_VIERTEL=Object.freeze([[-1,-1],[1,-1],[-1,1],[1,1]]);   // je Seite ein Bildviertel: oben links, oben rechts, unten links, unten rechts
+  const KR_REIHE=Object.freeze([[1.4,1.1],[2.8,1.9],[3,2.6]]);      // [u, v] je Reihe: Front, Fernkampf, Heiler
+  const KR_SLOTS=Object.freeze([[0,0],[-2,-1.3],[2,-1.3],[-2,1.3],[2,1.3],[0,-2.6],[0,2.6]]);
+  const KR_SLOTS_MITTE=Object.freeze([[-2.9,0],[2.9,0],[-2,2.4],[2,2.4],[-2,-2.4],[2,-2.4],[0,3.5],[0,-3.5]]);
+  // Wen `A` angehen darf: Nahkaempfer muessen an der gegnerischen Front vorbei (steht dort eine, trifft er nur sie),
+  // Assassinen umgehen sie und nehmen die Hinterreihe, Schuetzen und Heiler waehlen frei.
+  function krBfZiele(A,feinde){
+    const a=krArt(A);
+    if(a==="assassine"){ const h=feinde.filter(B=>!krVorn(B)); return h.length?h:feinde; }
+    if(a==="nah"){ const f=feinde.filter(B=>krVorn(B)||!feinde.some(C=>C.side===B.side&&krVorn(C))); return f.length?f:feinde; }
+    return feinde;
+  }
+  function krBfPlaetze(kaempfer,angriffe){
+    const P=KR_BF, pos=new Map(), reihen=new Map();
+    for(const k of kaempfer){
+      if(k.raus||k.ort==null)continue;
+      const r=krVorn(k)?0:krArt(k)==="heiler"?2:1, key=k.ort+"|"+k.side+"|"+r;
+      if(!reihen.has(key))reihen.set(key,{r,l:[]});
+      reihen.get(key).l.push(k);
+    }
+    for(const {r,l} of reihen.values()){
+      const [qu,qv]=KR_VIERTEL[l[0].side%4], [u,v]=KR_REIHE[r];
+      l.forEach((k,i)=>pos.set(k,{x:qu*(u+(i%2)*P.paar*0.5), y:qv*(v+i*0.8)}));
+    }
+    // Zweikaempfe: das Paar bekommt den freien Platz, der seinen beiden Teams am naechsten liegt.
+    const fest=new Set(), anzahl=new Map(), belegt=new Map(), paare=[];
+    const nebenan=(A,B,ruecken)=>{
+      const b=pos.get(B), j=anzahl.get(B)||0; anzahl.set(B,j+1);
+      let s=KR_VIERTEL[(ruecken?B:A).side%4][0]; if(j%2)s=-s;
+      paare.push([A,B]);
+      pos.set(A,j<2?{x:b.x+s*P.paar, y:b.y}:{x:b.x+s*0.7, y:b.y+(j<4?1.6:-1.6)});
+    };
+    const platzFuer=(A,B)=>{
+      const liste=B.ort===BF_D5F.mitte?KR_SLOTS_MITTE:KR_SLOTS;
+      const [au,av]=KR_VIERTEL[A.side%4], [bu,bv]=KR_VIERTEL[B.side%4], wunsch={x:(au+bu)*0.8, y:(av+bv)*0.8};
+      let voll=belegt.get(B.ort); if(!voll){ voll=new Set(); belegt.set(B.ort,voll); }
+      let best=null, bd=Infinity;
+      liste.forEach(([u,v],i)=>{ const d=krDist({x:u,y:v},wunsch); if(!voll.has(i)&&d<bd-1e-9){ bd=d; best=i; } });
+      if(best==null)return {x:wunsch.x, y:wunsch.y};
+      voll.add(best);
+      // der Verteidiger steht auf seiner Bildseite des Platzes, der Angreifer kommt von der anderen
+      return {x:liste[best][0]-KR_VIERTEL[A.side%4][0]*P.paar/2, y:liste[best][1]};
+    };
+    const nahe=angriffe.filter(x=>krVorn(x.A)).sort((u,v)=>(krVorn(u.ziel)?1:0)-(krVorn(v.ziel)?1:0)||u.A.idx-v.A.idx);
+    for(const x of nahe){
+      const A=x.A, B=x.ziel; if(!pos.has(A)||!pos.has(B))continue;
+      if(!fest.has(A)){
+        if(krVorn(B)&&!fest.has(B))pos.set(B,platzFuer(A,B));
+        nebenan(A,B,krArt(A)==="assassine"); fest.add(A); fest.add(B);
+      }
+      else if(krDist(pos.get(A),pos.get(B))>P.treffer&&!fest.has(B)&&krVorn(B)){ nebenan(B,A,false); fest.add(B); }
+    }
+    // Entzerren: niemand steht im Bild auf einem anderen, die Mitte bleibt um den Brunnen frei, alle bleiben am Ort.
+    const da=[...pos.keys()];
+    for(let it=0;it<6;it++){
+      for(let i=0;i<da.length;i++)for(let j=i+1;j<da.length;j++){
+        if(da[i].ort!==da[j].ort)continue;
+        const a=pos.get(da[i]), b=pos.get(da[j]), n=Math.hypot((b.x-a.x)/P.quer,(b.y-a.y)/P.tief); if(n>=1)continue;
+        const ux=n>1e-6?(b.x-a.x)*(1/n-1)/2:(i<j?0.6:-0.6), uy=n>1e-6?(b.y-a.y)*(1/n-1)/2:0;
+        a.x-=ux; a.y-=uy; b.x+=ux; b.y+=uy;
+      }
+      for(const [k,p] of pos){
+        const mitte=k.ort===BF_D5F.mitte, rand=mitte?P.randMitte:P.rand, r=Math.hypot(p.x,p.y);
+        if(r>rand){ p.x*=rand/r; p.y*=rand/r; }
+        else if(mitte&&r<P.brunnen){ if(r<1e-6)p.x=KR_VIERTEL[k.side%4][0]*P.brunnen; else { p.x*=P.brunnen/r; p.y*=P.brunnen/r; } }
+      }
+      // Wer in einem Zweikampf steht, bleibt in Reichweite: notfalls ruecken die Paare enger als die anderen.
+      for(const [A,B] of paare){ const a=pos.get(A), b=pos.get(B), d=krDist(a,b); if(d>P.treffer-0.1){ const s=(P.treffer-0.1)/d; a.x=b.x+(a.x-b.x)*s; a.y=b.y+(a.y-b.y)*s; } }
+    }
+    // Bild-Achsen -> Weltachsen
+    for(const p of pos.values()){ const u=p.x, v=p.y; p.x=Math.round((u+v)*70.71)/100; p.y=Math.round((v-u)*70.71)/100; }
+    return pos;
+  }
+  // Anzeige: welche Figur steht auf einem gerechneten Platz (dann verschiebt die Iso-Buehne sie nicht zusaetzlich).
+  const KR_AM_PLATZ=new WeakSet();
+  // Gerechneter Platz -> Leinwandpunkt (Umkehrung von bfiWelt, 61-22).
+  function krBfLeinwand(ortXY,p){ return {x:ortXY.x+p.x*W*0.3/8, y:ortXY.y+p.y*H*0.225/8}; }
+  // ===================================================================================
   // DAS REPLAY — die sichtbare Arena spielt das fertige Gefecht ab (02.11.).
   //
   // Alle vier Teams stehen gleichzeitig auf demselben Feld und kaempfen gleichzeitig an allen drei
@@ -103372,7 +103586,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // FUENF PUNKTE (17.11.): wer an der Basis steht (Start, nach dem Respawn), laeuft zu seiner Ecke.
       const d5=bfIstD5(bfPodFormat());
       if(ort==null&&!(d5&&k.basis))continue;
-      const ziel=ort==null?bfd5BasisFuer(u):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
+      // KAMPF-ROLLEN (82-06): auf den gerechneten Platz dieses Takts (dort fallen die Schlaege).
+      const krP=imTakt&&imTakt.plaetze&&imTakt.plaetze[u.bfIdx];
+      if(krP)KR_AM_PLATZ.add(u); else KR_AM_PLATZ.delete(u);
+      const ziel=krP?krBfLeinwand(KP.orte[krP.ort],krP):ort==null?bfd5BasisFuer(u):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
       const tempo=d5?BF_D5.replayTempo:BF_REPLAY_TEMPO;
       const ddx=ziel.x-u.x, ddy=ziel.y-u.y, weg=Math.hypot(ddx,ddy), schritt=tempo*dt;
       if(weg>0.5){ const f=Math.min(1,schritt/weg); u.x+=ddx*f; u.y+=ddy*f; u.vx=ddx/weg*tempo; u.vy=ddy/weg*tempo; }
@@ -104831,7 +105048,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const kanal=kanalMit(dvGrund), weg=kanalMit(dvWeg);
     const klemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
     const stand0=P.stand*klemme(1+kanal(H.stand,["health"]),0.25,3);
-    return {
+    return krMerke({
       side, n:p.n, slot:slotId||null, eig:E, eigOhneMutator, mutatorTreffer:mutatorTreffer(p),
       // Kanalwerte (fertig gerechnet, damit die Runde nur noch wuerfelt)
       stand0, stand:stand0,
@@ -104857,7 +105074,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       raus:false, rausTakt:null, rausArt:null, angeschlagen:false, wert:0, letzterAngreifer:null,
       st:{treffer:0, schlaege:0, wucht:0, finishes:0, kos:0, ueberstanden:0, schwachstellen:0,
           ausgewichen:0, buendnisse:0, beute:0, bruch:null}
-    };
+    },p);
   }
 
   // Wie viel einer aus einem Zweckbuendnis macht: 1 = Mitte, 0 = gar nichts, hoechstens 2.
@@ -104871,7 +105088,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const P=MDFFA, Z=MDFFA_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const takte=[];
     // NEUE REGEL (KZW, 28.11.): Plaetze auf dem Kreis, Laufwege und Zielwahl wie im TDM-Gefecht (s. KZW_KONSTANTE).
-    if(neu)kzwStartMiniDm(kaempfer,duell);
+    // KAMPF-ROLLEN (23.12., 82-06): nur auf der neuen Kampf-Regel (mit Orten) und nur mit Stempel.
+    const rollenAn=!!neu&&krAktiv();
+    if(rollenAn)krMiniDmStart(kaempfer,duell);
+    else if(neu)kzwStartMiniDm(kaempfer,duell);
     let pakt=null; // {a,b,gegen,bis}
     let gespielt=0;
     const stehend=()=>kaempfer.filter(k=>!k.raus);
@@ -104917,7 +105137,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             // sonst die Abwaegung (Schwachstelle nur auf wirklich Angeschlagene).
             const rache=A.letzterAngreifer!=null&&feinde.includes(kaempfer[A.letzterAngreifer])?kaempfer[A.letzterAngreifer]:null;
             if(rache&&kzwDist(A,rache)<=KZW["mini-dm"].naehe*0.6&&wurf(A.side,t,Z.vergeltung)<P.vergeltung)ziel=rache;
-            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach)); if(schwach)A.st.schwachstellen++; }
+            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach,rollenAn?krZusatz(A):null)); if(schwach)A.st.schwachstellen++; }
           }else if(wurf(A.side,t,Z.schwachstelle)<A.schwach){
             ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.side-y.side)[0];
             schwach=true; A.st.schwachstellen++;
@@ -104932,7 +105152,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       // NEUE REGEL: hinlaufen; wer danach nicht in Reichweite steht, laeuft an statt zu schlagen.
       if(neu){
-        kzwBewegen("mini-dm",angriffe,kaempfer);
+        if(rollenAn)krMiniDmBewegen(angriffe,kaempfer);
+        else kzwBewegen("mini-dm",angriffe,kaempfer);
         for(const x of angriffe)x.A.kzwZiel=x.ziel.kzwI;
       }
       // 3) POSITIONIERUNG (Intelligence): wer von mindestens zwei zugleich angegangen wird,
@@ -105030,7 +105251,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const k of vorn)if(!k.raus)k.wert+=P.wertung.takt;
       takte.push({t, ereignisse, stand:kaempfer.map(k=>neu
         ?({side:k.side, stand:Math.round(k.stand), max:Math.round(k.stand0), raus:k.raus, angeschlagen:k.angeschlagen,
-           wert:+k.wert.toFixed(1), x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel})
+           wert:+k.wert.toFixed(1), x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, ...(rollenAn?{rolle:krRolle(k)}:{})})
         :({side:k.side, stand:Math.round(k.stand),
         max:Math.round(k.stand0), raus:k.raus, angeschlagen:k.angeschlagen, wert:+k.wert.toFixed(1)})),
         pakt:pakt?{...pakt}:null});
@@ -105125,7 +105346,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       rundenPlatz:platz[i], rundenPunkte:punkte[i], hp:Math.round(Math.max(0,k.stand)),
       max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
       gesetzt:(Array.isArray(gesetztFlags)&&gesetztFlags[i]!=null)?!!gesetztFlags[i]:null,
-      st:{...k.st, wucht:+k.st.wucht.toFixed(1)}}));
+      st:{...k.st, wucht:+k.st.wucht.toFixed(1)}, ...(neu&&krAktiv()?{rolle:krRolle(k)}:{})}));
     return neu?{slotId, seed:s, dauer:gespielt, takte, teams, start}:{slotId, seed:s, dauer:gespielt, takte, teams};
   }
 
@@ -105259,9 +105480,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const opt=optionen||{};
     if(opt.formSaat!=null)mdffaFormkartenFuer(vierTeams,normalisiereSaat(opt.formSaat));
     // GESPIELTE FORMKARTE (18.11.): die `form` aus `platzJeTeam` fuer die Dauer des Events, s. FORM_POD.
-    const formPodVorher=FORM_POD, mdffaBasis=MDFFA;
+    const formPodVorher=FORM_POD, mdffaBasis=MDFFA, krVorher=KR_LAUF;
+    if(opt.kampfRollen!=null)KR_LAUF=opt.kampfRollen;   // KAMPF-ROLLEN: vom Runner aus dem Saison-Stempel
     FORM_POD=mdffaFormAusPlatz(platzJeTeam)||formPodVorher;
-    try{
+    try{ try{
     const {rollen,rollenDefs}=mdffaRollenFuerK(opt.k);
     // KAMPF-REGEL (28.11.): `opt.kampf` ("alt"|"neu", vom Runner aus dem Saison-Stempel) vor Messhebel/Umschlag.
     const kampfNeu=opt.kampf!=null?opt.kampf!=="alt":kampfZwNeu();
@@ -105323,6 +105545,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }))
     };
     } finally { FORM_POD=formPodVorher; MDFFA=mdffaBasis; }
+    } finally { KR_LAUF=krVorher; }
   }
 
   // DAS FINALE (01.12., Dauer-Regel "neu2"). Die besten zwei Teams nach den Rollenrunden schicken je EINEN Kaempfer: den mit der hoechsten Mini-DM-Eignung unter

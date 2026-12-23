@@ -733,6 +733,8 @@ services:
       OLY_KAPITAEN_VERLETZT: ${OLY_KAPITAEN_VERLETZT:-}
       # verletzungs-katalog (lib/resolve/verletzungs-katalog.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERLETZUNG_KATALOG: ${OLY_VERLETZUNG_KATALOG:-}
+      # kampf-rollen (lib/resolve/kampf-rollen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KAMPF_ROLLEN: ${OLY_KAMPF_ROLLEN:-}
       # spurt-tackle-naehe (lib/resolve/spurt-tackle-naehe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPURT_TACKLE_NAEHE: ${OLY_SPURT_TACKLE_NAEHE:-}
     volumes:

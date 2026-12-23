@@ -25,6 +25,7 @@ import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
@@ -316,6 +317,8 @@ export function berechneMiniDmFfaEingabeHash(input: {
         motorHash: leseMotorDateiHash(),
         // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Zielwahl/Laufwege bestimmen den Pod mit.
         kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId),
+        // KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): nur unter dem Stempel (ohne bleibt der Hash wie vorher).
+        ...kampfRollenUmschlag(input.gameState, input.matchdayId),
       }),
     )
     .digest("hex");
@@ -412,6 +415,8 @@ export function berechneBattlefieldPodEingabeHash(input: {
         // Format-Umschalter (17.11.): "orte3" bleibt der Hash Zeichen fuer Zeichen der alte. Seit 22.11. je Spieltag
         // aus dem Spielstand-Stempel (lib/resolve/battlefield-format.ts): ein Wechsel nach dem Vorlauf verwirft ihn.
         format: ((f) => (f === "orte3" ? "pod-gefecht-je-ort" : `pod-${f}`))(battlefieldFormatFuer(input.gameState, input.matchdayId)),
+        // KAMPF-ROLLEN (23.12.): nur unter dem Stempel.
+        ...kampfRollenUmschlag(input.gameState, input.matchdayId),
         playerCount: input.playerCount,
         teile,
         mutatoren,

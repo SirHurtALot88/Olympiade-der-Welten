@@ -309,7 +309,8 @@
   const bfiAlphaGefallen=(seit)=>seit<BFI_FALL?1:Math.max(0,(BFI_WEG-seit)/(BFI_WEG-BFI_FALL));
 
   // Fernkampf oder Nahkampf (nur fuer das Bild): dieselbe Rolle/Waffe wie in den Profilen
-  const bfiNah=(u)=>{ const r=kampfRolle(u); return r==="nahkampf"||r==="assassine"; };
+  // KAMPF-ROLLEN (82-06): mit Stempel gilt die gerechnete Rolle, sonst die Bild-Rolle.
+  const bfiNah=(u)=>{ const g=KP&&KP.pod&&KP.pod.replay&&KP.pod.replay.g, r=(g&&g.rollen&&g.rollen[u.bfIdx])||kampfRolle(u); return r==="nahkampf"||r==="assassine"; };
   const bfiGeschoss=(u)=>{ const w=kampfWaffe(u); return w==="bogen"?"pfeil":w==="kanone"?"lava":w==="schusswaffe"?"kugel":"zauber"; };
 
   // ---- Figuren: Platz in der Welt --------------------------------------------------------------------------------------
@@ -358,7 +359,7 @@
         const sx=lx+(-vy)*quer-vx*tief, sy=ly+vx*quer-vy*tief;
         const b=bfiWelt(basis.x,basis.y), w=Math.max(0,Math.min(1,(170-db)/130));
         zx=(sx-b[0])*w; zy=(sy-b[1])*w;
-      }else if(oi!=null){
+      }else if(oi!=null&&!KR_AM_PLATZ.has(u)){   // mit Kampf-Rollen steht die Figur schon auf ihrem gerechneten Platz
         const am=U.filter(x=>x.side===u.side&&orte.get(x)===oi), m=am.length, j=am.indexOf(u);
         const [cx,cy]=bfiWelt(KP.orte[oi].x,KP.orte[oi].y);
         const seiten=seitenAm[oi].includes(u.side)?seitenAm[oi]:[...seitenAm[oi],u.side];
@@ -403,7 +404,8 @@
       const reihe=(Z.angreifer||[]).filter(q=>bfiNah(q.A.u)&&Math.abs(q.p.t-p.t)<0.7).map(q=>q.A);
       const k=Math.max(0,reihe.indexOf(A));
       const sx0=(A.hx-Z.hx-(A.hy-Z.hy))>=0?1:-1;
-      const [ox,oy]=[[30*sx0,3],[-30*sx0,3],[6*sx0,22],[-6*sx0,-20]][k%4];
+      // Mit Kampf-Rollen stehen die Paare schon quer nebeneinander: nicht wieder halb uebereinander ziehen.
+      const [ox,oy]=(KR_AM_PLATZ.has(A.u)?[[58*sx0,3],[-58*sx0,3],[20*sx0,34],[-20*sx0,-32]]:[[30*sx0,3],[-30*sx0,3],[6*sx0,22],[-6*sx0,-20]])[k%4];
       const [ax,ay]=bfiVonBild(kr,ox,oy);
       A.gx=A.hx+(Z.hx+ax-A.hx)*w; A.gy=A.hy+(Z.hy+ay-A.hy)*w;
       if(w>0&&w<1){ const dir=t<p.t?1:-1; A.vx=(Z.hx+ax-A.hx)*dir*3; A.vy=(Z.hy+ay-A.hy)*dir*3; } else { A.vx=0; A.vy=0; }
