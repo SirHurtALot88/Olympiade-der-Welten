@@ -36,7 +36,7 @@ import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
-import { KartenfarbenLeiste, GehaltsBudgetBlock } from "./DraftMeinKopf";
+import { KartenfarbenLeiste, GehaltsBudgetBlock, NachPickZeile } from "./DraftMeinKopf";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
 import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
@@ -1065,6 +1065,15 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
               ) : null}
             </div>
             <VertragWahl sicht={vertrag} name={z.item.name} listenpreis={`${z.item.gehaltSpanne ? gehaltSpanneText(z.item.salary, z.item.gehaltSpanne) : de(z.item.salary ?? 0)} C`} />
+            {vertrag.laufzeit != null && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (
+              <NachPickZeile
+                gehalt={{ topf: mein.gehaltTopf, budget: mein.budget, gehaltKandidat: gehaltEcht, kandidatSpanne: gehaltSpanne, gemeinsameKasse: mein.gemeinsameKasse ?? null, preisKandidat: preis, pflichtPick: mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null }}
+                transferFrei={mein.transferFrei}
+                kasse={mein.kasse}
+                preis={preis}
+                preisSpanne={mwVerschleiert(z.item.marktwertSpanne) ? z.item.marktwertSpanne : null}
+              />
+            ) : null}
             <div className="akt">
               <button
                 type="button"

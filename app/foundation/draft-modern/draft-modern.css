@@ -164,7 +164,7 @@
 .drf .kost strong.minus { color:var(--warn) }
 .drf .vtr { display:flex;flex-direction:column;gap:calc(.35 * var(--u));flex:none }
 .drf .vtr h4 { display:flex;align-items:baseline;justify-content:space-between;gap:calc(.5 * var(--u)) }
-.drf .vtr .chips { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(.35 * var(--u));padding-top:calc(.3 * var(--u)) }
+.drf .vtr .chips { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(.35 * var(--u));padding-top:calc(.55 * var(--u)) }
 .drf .vtr .chips button { position:relative;display:flex;flex-direction:column;align-items:center;line-height:1.1;padding:calc(.3 * var(--u)) 0;border:1px solid var(--linie-2);border-radius:calc(.3 * var(--u));background:var(--flaeche-2);color:var(--tinte);cursor:pointer }
 .drf .vtr .chips button.fen { box-shadow:inset 0 calc(-.16 * var(--u)) 0 var(--gut) }
 .drf .vtr .chips button.an { background:var(--gold);border-color:var(--gold);color:#17120a }
@@ -173,7 +173,11 @@
 .drf .vtr .chips small.teurer { color:var(--warn) }
 .drf .vtr .chips small.billiger { color:var(--gut) }
 .drf .vtr .chips button.an small { color:#17120a }
-.drf .vtr .chips em { position:absolute;top:calc(-.5 * var(--u));left:50%;transform:translateX(-50%);font-style:normal;font-size:calc(.56 * var(--u));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold);background:var(--flaeche);padding:0 calc(.3 * var(--u));white-space:nowrap }
+.drf .vtr .chips em { position:absolute;top:calc(-.55 * var(--u));left:50%;transform:translateX(-50%);z-index:1;font-style:normal;font-size:calc(.56 * var(--u));line-height:1.35;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold);background:var(--flaeche-1);border:1px solid var(--gold);border-radius:calc(.25 * var(--u));padding:0 calc(.3 * var(--u));white-space:nowrap }
+.drf .vtr-frei { display:flex;flex-wrap:wrap;gap:0 calc(.6 * var(--u));flex:none;font-size:calc(.84 * var(--u));color:var(--leise);line-height:1.35 }
+.drf .vtr-frei b { color:var(--tinte) }
+.drf .vtr-frei b.plus { color:var(--gut) }
+.drf .vtr-frei b.minus { color:var(--warn) }
 .drf .vtr p { margin:0;font-size:calc(.8 * var(--u));line-height:1.3;color:var(--leise) }
 .drf .vtr p b { color:var(--tinte) }
 .drf .vtr p b.warn { color:var(--warn) }
