@@ -737,7 +737,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
         {max > 4 ? (
           <>
             <em>·</em>
-            <span style={{ color: "var(--gut)", fontWeight: 700 }}>3 P</span> Sieg zählt 3 Punkte
+            <span style={{ color: "var(--drei-punkte)", fontWeight: 700 }}>3 P</span> Sieg zählt 3 Punkte
           </>
         ) : null}
         {ansicht === "tabelle" ? (

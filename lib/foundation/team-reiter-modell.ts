@@ -52,6 +52,8 @@ import { leseSaisonHistorie, type FoundationSeasonHistoryPlayerEntry } from "@/l
 import { getSeasonPointsLedger } from "@/lib/foundation/get-season-derivations";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
+import { marktwertAnzeigeMitte } from "@/lib/marktwert/marktwert-anzeige";
+import { scoutKaderwertSpanneFuer } from "@/lib/scouting/scout-fremd";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { isLeagueSplitActive } from "@/lib/season/league-split";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
@@ -105,6 +107,8 @@ export type VerlaufSaison = {
   gesamt: number | null;
   kasse: VerlaufKasse;
   kaderwert: number | null;
+  /** Nur laufende Saison im Spannen-Spiel: Kaderwert als Spanne; `kaderwert` ist dann ihre Mitte (Balkenhöhe). */
+  kaderwertSpanne?: { von: number; bis: number } | null;
   /** Echte Spieler-PP des Teams je Bereich (nie Tabellenpunkte; Quelle: Spielerzeilen des Saisonarchivs, laufende Saison: Punkte-Ledger); `null` ohne Aufteilung. */
   pp: VerlaufPp | null;
   /** Ligaplatz je Bereich (und gesamt); `null`, wenn die Aufteilung fehlt oder die Liga zu wenige Vergleichsteams hat. */
@@ -119,6 +123,8 @@ export type TeamVerlauf = {
   /** Kaderwert plus Kasse (bei Nebel die Mitte der Spanne), für die Kopfzeile des Vermögens. */
   vermoegen: number | null;
   vermoegenCa: boolean;
+  /** Spannen-Spiel: Vermögen als Spanne (Kaderwert-Spanne plus Kasse). */
+  vermoegenSpanne?: { von: number; bis: number } | null;
 };
 
 function kasseSicht(sicht: GeldSicht | null | undefined): VerlaufKasse {
@@ -309,6 +315,7 @@ export function baueTeamVerlauf(
     ).kasse;
     const ppJeTeam = ppJeTeamAusLedger(gameState);
     const pp = ppJeTeam.get(teamId) ?? null;
+    const kaderSpanne = scoutKaderwertSpanneFuer(gameState, teamId);
     saisons.push({
       seasonId: aktuellId,
       nr: saisonNr(aktuellId),
@@ -324,7 +331,8 @@ export function baueTeamVerlauf(
       gespielt: gesp,
       gesamt: ges,
       kasse: kasseSicht(sicht),
-      kaderwert: stand.marketValueTotal ?? data.marketValueTotal ?? null,
+      kaderwert: kaderSpanne ? marktwertAnzeigeMitte(kaderSpanne) : (stand.marketValueTotal ?? data.marketValueTotal ?? null),
+      kaderwertSpanne: kaderSpanne,
       pp,
       ppRang: ppRaenge(
         pp,
@@ -347,6 +355,12 @@ export function baueTeamVerlauf(
         ? laufend.kaderwert + kaMitte
         : null,
     vermoegenCa: laufend ? !laufend.kasse.exakt : false,
+    vermoegenSpanne: laufend?.kaderwertSpanne
+      ? {
+          von: laufend.kaderwertSpanne.von + (laufend.kasse.exakt ? (laufend.kasse.wert ?? 0) : (laufend.kasse.von ?? 0)),
+          bis: laufend.kaderwertSpanne.bis + (laufend.kasse.exakt ? (laufend.kasse.wert ?? 0) : (laufend.kasse.bis ?? 0)),
+        }
+      : null,
   };
 }
 
@@ -371,6 +385,8 @@ export type KdZeile = {
   portraitUrl: string | null;
   portraitInitials: string;
   ovr: number | null;
+  /** Fremder Spieler im Spannen-Spiel: Stärke-Spanne, `ovr` ist ihre Mitte. */
+  ovrText: string | null;
   /** OVR in der Liga (zweite Zahl, mit Sternchen); `null` ohne Ligatrennung. */
   ovrLiga: number | null;
   /** PP je Disziplin-Id; fehlt = nicht eingesetzt. */
@@ -487,8 +503,13 @@ export function baueKaderDisziplinen(
       className: p.className,
       portraitUrl: p.portraitUrl,
       portraitInitials: p.portraitInitials,
-      ovr: p.ovr,
-      ovrLiga: p.ovr != null ? (e.ovrSicht.liga.get(p.playerId) ?? null) : null,
+      // Dieselbe Sicht wie der Überblick (verdeckt = Spanne).
+      ...(() => {
+        const z = e.kader.find((k) => k.playerId === p.playerId);
+        return z?.ovrText
+          ? { ovr: z.ovr, ovrText: z.ovrText, ovrLiga: null }
+          : { ovr: p.ovr, ovrText: null, ovrLiga: p.ovr != null ? (e.ovrSicht.liga.get(p.playerId) ?? null) : null };
+      })(),
       pp,
       summe: r1(Object.values(pp).reduce((a, b) => a + b, 0)),
       fuehrt: [],
@@ -672,6 +693,8 @@ export type TeamFinanzen = {
   /** Gehaltssumme je Saison: fremde Teams in 10er-Schritten. */
   gehaltText: string | null;
   kaderwert: number | null;
+  /** Spannen-Spiel: Kaderwert als Spanne (dann statt `kaderwert` zeigen). */
+  kaderwertSpanne?: { von: number; bis: number } | null;
   transfers: FinTransfer[];
   /** Transfersaldo je Saison (Erlöse minus Ablösen), alle Saisons mit Wechseln, aufsteigend. */
   saldoJeSaison: Array<{ nr: number; laufend: boolean; saldo: number }>;
@@ -921,6 +944,7 @@ export function baueTeamFinanzen(
     kasse: kasseSicht(sicht),
     gehaltText: sichtZeile.gehalt ? (sichtZeile.gehalt.exakt ? (sichtZeile.gehalt.wert != null ? String(r1(sichtZeile.gehalt.wert)).replace(".", ",") : null) : sichtZeile.gehalt.spanneText) : null,
     kaderwert: stand?.marketValueTotal ?? data.marketValueTotal ?? null,
+    kaderwertSpanne: scoutKaderwertSpanneFuer(gameState, teamId),
     transfers,
     saldoJeSaison: [...saldoNr.entries()]
       .sort((a, b) => a[0] - b[0])

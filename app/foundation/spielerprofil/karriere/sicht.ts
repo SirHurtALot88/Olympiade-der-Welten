@@ -3,8 +3,16 @@
  * Marktwert steht als Spanne. Sortieren, Bestwert und Verlauf rechnen nur mit dem Sichtbaren (bei Spannen die Untergrenze).
  */
 import type { KarriereZeile } from "@/lib/foundation/spielerprofil-karriere-typen";
+import type { Spanne } from "@/lib/scouting/scout-spanne";
 
-export type SichtZeile = KarriereZeile & { mwText: string | null; mwSpanne: boolean; staerkeVerdeckt: boolean; gehaltVerdeckt: boolean };
+export type SichtZeile = KarriereZeile & {
+  mwText: string | null;
+  mwSpanne: boolean;
+  staerkeVerdeckt: boolean;
+  gehaltVerdeckt: boolean;
+  /** Scouting-Spiel, fremder Spieler: die Stärke von HEUTE als dieselbe Spanne wie im Überblick; frühere Saisons haben keine. */
+  staerkeSpanne: Spanne | null;
+};
 
 export type Sichtregeln = {
   staerkeVerdeckt: boolean;
@@ -12,6 +20,8 @@ export type Sichtregeln = {
   /** Wie im Reiter Vertrag: ohne volle Aufdeckung ist das Gehalt eines Fremden unbekannt. */
   gehaltVerdeckt: boolean;
   marktwertSpanne: (wert: number | null, laeuft: boolean) => { von: number; bis: number; exakt: boolean } | null;
+  /** Die Stärke-Spanne des Profils (`data.scoutSpannen.staerke`), falls es eine gibt. */
+  staerkeSpanne?: Spanne | null;
 };
 
 const c = (x: number, stellen = 1) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: stellen });
@@ -25,7 +35,7 @@ export function sichtZeilen(zeilen: ReadonlyArray<KarriereZeile>, regeln: Sichtr
       marktwert == null
         ? null
         : alsSpanne
-          ? `${c(spanne!.von)}–${c(spanne!.bis)} C`
+          ? `${c(spanne!.von)} bis ${c(spanne!.bis)} C`
           : `${marktwert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
     return {
       ...z,
@@ -34,6 +44,7 @@ export function sichtZeilen(zeilen: ReadonlyArray<KarriereZeile>, regeln: Sichtr
       staerkeStufe: regeln.staerkeVerdeckt ? null : z.staerkeStufe,
       staerkeRoh: regeln.staerkeVerdeckt ? null : z.staerkeRoh,
       staerkeVerdeckt: regeln.staerkeVerdeckt,
+      staerkeSpanne: regeln.staerkeVerdeckt && z.laeuft ? (regeln.staerkeSpanne ?? null) : null,
       gehalt: regeln.gehaltVerdeckt ? null : z.gehalt,
       gehaltVerdeckt: regeln.gehaltVerdeckt,
       marktwert,

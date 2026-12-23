@@ -138,7 +138,8 @@ export async function POST(request: Request) {
       // ARENA-VORLAUF LAEUFT NOCH (Plan Abschnitt 2.3/2.4): kein Fehler, sondern "bitte gleich
       // nochmal fragen" — 202 statt 422, damit die UI das von einer echten Blockade (fehlende
       // Aufstellung o.ae.) unterscheiden kann.
-      if (result.blockingReasons.includes("arena_vorlauf_laeuft")) {
+      // Ebenso, solange die KI-Einkaufsrunde zur Saisonmitte laeuft (`ki_mittelrunde_laeuft`).
+      if (result.blockingReasons.includes("arena_vorlauf_laeuft") || result.blockingReasons.includes("ki_mittelrunde_laeuft")) {
         return NextResponse.json(
           {
             success: true,

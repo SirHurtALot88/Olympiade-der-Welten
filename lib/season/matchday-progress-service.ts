@@ -1,4 +1,6 @@
+import { bucheKlubMoral } from "@/lib/klub/klub-buch";
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { merkeMittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
 import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
@@ -477,7 +479,8 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // FINANZEN JE SPIELTAG (22.11., docs/design/finanzen-je-spieltag-22-11.md): Gehalt, Sponsor-Basis, Gebaeude-Einnahme
   // und -Unterhalt dieses Spieltags, fuer alle Teams gleich und idempotent je Spieltag. Ohne Saison-Stempel unveraendert.
   // ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): die Raten zur Saisonmitte werden mit dem Mittelspieltag gebucht (Kasse des Kaeufers runter, des Verkaeufers rauf), idempotent je Rate.
-  const nextGameStateNachFinanzen: GameState = bucheKlauselnImAbschluss(bucheFaelligeAbloeseRaten(bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId), prepared.currentMatchdayId), prepared.currentMatchdayId);
+  // KLUB-VERHAELTNIS (23.12.): Moral-Schnitt der Saison mitzaehlen (nur mit Stempel, sonst dieselbe Referenz).
+  const nextGameStateNachFinanzen: GameState = bucheKlubMoral(bucheKlauselnImAbschluss(bucheFaelligeAbloeseRaten(bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId), prepared.currentMatchdayId), prepared.currentMatchdayId), prepared.currentMatchdayId);
   // SAISON_KREDIT (22.12., Stempel `saisonKredit`): nach dem Buchen schaut jedes KI-Team auf seine Vorschau bis Saisonende; zeigt sie ins Minus, leiht es
   // EINMAL den ganzen Betrag (ohne Stempel dieselbe Referenz). Vor dem Kassensturz: wer geliehen hat, bekommt keine Baufreigabe.
   const nextGameStateNachSaisonKredit: GameState = sichereKiZahlungsfaehigkeit(nextGameStateNachFinanzen).gameState;
@@ -511,8 +514,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // sorgt dafür, dass spätere Verkäufe/Roster-Änderungen die Werte der übrigen Spieler nicht mehr
   // verschieben.
   const gameStateMitMerkliste = lerneAmMarktBeimAbschluss(berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr), spieltagNr);
+  // FENSTER ZUR SAISONMITTE: die KI-Einkaufsrunde steht ab diesem Schreibvorgang als „offen“ im Spielstand, damit sie einen Neustart ueberlebt.
   const gewerteterStand: GameState = prepared.nextMatchdayId
-    ? gameStateMitMerkliste
+    ? merkeMittelRundeOffen(gameStateMitMerkliste)
     : {
         ...gameStateMitMerkliste,
         seasonState: {

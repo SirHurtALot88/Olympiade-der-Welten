@@ -3,9 +3,11 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
-import { AwardZeichen, MedailleZeichen, VerletztZeichen } from "@/app/foundation/spielerprofil/start/Zeichen";
+import { MedailleZeichen, VerletztZeichen } from "@/app/foundation/spielerprofil/start/Zeichen";
+import { AwardEmblem } from "@/components/foundation/awards/AwardEmblem";
 import { PassendText } from "@/components/foundation/PassendText";
 import { kaestchenKlasse, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import {
   bestwert,
   disziplinSummen,
@@ -19,11 +21,15 @@ import {
 } from "@/lib/foundation/spielerprofil-karriere-anzeige";
 import { PLATZ_ERKLAERUNG } from "@/lib/foundation/spielerprofil-leistung-modell";
 import { gehaltJeSpieltag, type AchseId } from "@/lib/foundation/spielerprofil-modell";
+import { emblemFuerAward } from "@/lib/foundation/spielerprofil-karriere-awards";
 import type { KarriereDaten, KarriereZeile } from "@/lib/foundation/spielerprofil-karriere-typen";
+import { SpanneKaestchen } from "../stufen-anzeige";
 import type { SichtZeile } from "./sicht";
 import { de, DiszZeichen, Liste, Nix, spieltageText, Tipp, type Eintrag } from "./teile";
 
 type Ctx = {
+  /** Feld aller Spieler, an dem eine Stärke-Spanne eingefärbt wird (wie im Überblick). */
+  staerkeFeld?: readonly number[];
   daten: KarriereDaten;
   zeilen: SichtZeile[];
   vorige: Map<string, SichtZeile | null>;
@@ -183,10 +189,12 @@ function bereichSpalte(achse: AchseId, breite: number, neu = false): Spalte {
   };
 }
 
-const delta = (jetzt: number | null, vorher: number | null | undefined) => {
+const delta = (jetzt: number | null, vorher: number | null | undefined, stellen = 1, nurGeaendert = false) => {
   if (jetzt == null || vorher == null) return null;
-  const x = Math.round((jetzt - vorher) * 10) / 10;
-  return <span className={`kr-dl ${x > 0 ? "is-plus" : x < 0 ? "is-minus" : "is-stumm"}`}>{x > 0 ? "▲ +" : x < 0 ? "▼ −" : "± "}{de(Math.abs(x))}</span>;
+  const f = 10 ** stellen;
+  const x = Math.round((jetzt - vorher) * f) / f;
+  if (x === 0 && nurGeaendert) return null;
+  return <span className={`kr-dl ${x > 0 ? "is-plus" : x < 0 ? "is-minus" : "is-stumm"}`}>{x > 0 ? "▲ +" : x < 0 ? "▼ −" : "± "}{de(Math.abs(x), stellen)}</span>;
 };
 
 const karten = (k: { gelb: number; zeit: number; rot: number } | null) =>
@@ -255,7 +263,7 @@ const SPALTEN: Spalte[] = [
       </Tipp>
     ),
   },
-  { k: "welt", kopf: "Welt", breite: 5.2, seite: "li", erklaerung: "In welcher Welt: unsere Olympiade oder ein Auslandskontinent", sort: (z) => z.welt, zelle: (z) => z.welt ?? <Nix /> },
+  { k: "welt", kopf: "Welt", breite: 4.6, seite: "li", erklaerung: "In welcher Welt: unsere Olympiade oder ein Auslandskontinent", sort: (z) => z.welt, zelle: (z) => z.welt ?? <Nix /> },
   { k: "liga", kopf: "Liga", breite: 2.3, seite: "mi", erklaerung: "Liga 1 oder 2 der jeweiligen Welt", sort: (z) => z.liga, zelle: (z) => z.liga ?? <Nix /> },
   {
     k: "platz",
@@ -365,75 +373,19 @@ const SPALTEN: Spalte[] = [
     schnitt: (c) => de(schnittJeSaison(c.zeilen, (z) => z.ppRang, "mittel"), 0),
   },
   {
-    k: "mvs",
-    kopf: "MVS",
-    breite: 2.9,
-    erklaerung: "Punktewert aus den Saisonplatzierungen (je höher, desto wertvoller)",
-    sort: (z) => z.mvs,
-    best: { wert: (z) => z.mvs, richtung: 1 },
-    zelle: (z) => <Tipp inhalt={<Liste titel={`MVS · ${saisonKurz(z)}`} hinweis={z.mvs == null ? (z.ort === "ausland" ? imAusland : vorErfassung) : "Punktewert aus den Saisonplatzierungen, über beide Ligen."} />}>{z.mvs == null ? <Nix /> : de(z.mvs, z.mvs < 100 ? 1 : 0)}</Tipp>,
-    schnitt: (c) => de(schnittJeSaison(c.zeilen, (z) => z.mvs, "mittel")),
-  },
-  {
-    k: "mvsrang",
-    kopf: "Rang",
-    breite: 3.2,
-    erklaerung: "Platz nach MVS",
-    sort: (z) => z.mvsRang,
-    best: { wert: (z) => z.mvsRang, richtung: -1 },
-    zelle: (z) => (
-      <Tipp inhalt={<Liste titel={`MVS-Rang · ${saisonKurz(z)}`} hinweis={z.mvsRang == null ? (z.ort === "ausland" ? imAusland : vorErfassung) : `Platz ${z.mvsRang} von ${z.mvsRangVon}.`} />}>
-        {z.mvsRang == null ? <Nix /> : <PlatzKasten erg={platzStufe(z.mvsRang, z.mvsRangVon)}>{z.mvsRang}</PlatzKasten>}
-      </Tipp>
-    ),
-    schnitt: (c) => de(schnittJeSaison(c.zeilen, (z) => z.mvsRang, "mittel"), 0),
-  },
-  platzSpalte("gold", <MedailleZeichen stufe="gold" />, 2.5, "Gold: Platz 1 in einer Disziplin an einem Spieltag, über beide Ligen", true),
-  platzSpalte("silber", <MedailleZeichen stufe="silber" />, 2.2, "Silber: Platz 2 in einer Disziplin an einem Spieltag"),
-  platzSpalte("bronze", <MedailleZeichen stufe="bronze" />, 2.2, "Bronze: Platz 3 in einer Disziplin an einem Spieltag"),
-  platzSpalte("top10", "Top 10", 2.9, PLATZ_ERKLAERUNG),
-  platzSpalte("top25", "Top 25", 2.9, PLATZ_ERKLAERUNG),
-  platzSpalte("top50", "Top 50", 2.9, PLATZ_ERKLAERUNG),
-  platzSpalte("sds", "SdS", 2.5, "Spieler des Spiels: die meisten PP im Duell, beide Teams zusammen"),
-  {
-    k: "awards",
-    kopf: "Awards",
-    breite: 3.3,
-    seite: "mi",
-    erklaerung: "Auszeichnungen am Saisonende",
-    sort: (z) => z.awards?.length ?? null,
-    best: { wert: (z) => z.awards?.length ?? null, richtung: 1 },
-    zelle: (z) => (
-      <Tipp inhalt={<Liste titel={`Awards · ${saisonKurz(z)}`} eintraege={awardEintraege([z])} hinweis={z.awards == null ? vorErfassung : z.awards.length === 0 ? (z.laeuft ? "Werden am Saisonende vergeben." : "Keine Auszeichnung.") : undefined} />}>
-        {z.awards == null ? <Nix /> : z.awards.length === 0 ? <span className="kr-nix">0</span> : (
-          <span className="kr-pokal">
-            <AwardZeichen />
-            {z.awards.length}
-          </span>
-        )}
-      </Tipp>
-    ),
-    laufbahn: (c) => {
-      const t = summe(c.zeilen, (z) => z.awards?.length);
-      return {
-        inhalt: t.wert == null ? <Nix /> : <span className="kr-pokal"><AwardZeichen />{teilText(t)}</span>,
-        hover: <Liste titel="Awards · Laufbahn" eintraege={awardEintraege(c.zeilen)} hinweis={mindestens(t) ?? (t.wert === 0 ? "Noch keine Auszeichnung." : undefined)} />,
-      };
-    },
-  },
-  bereichSpalte("pow", 2.8, true),
-  bereichSpalte("spe", 2.9),
-  bereichSpalte("men", 2.9),
-  bereichSpalte("soc", 2.8),
-  {
     k: "staerke",
     kopf: "Stärke",
     breite: 6.3,
     neu: true,
     erklaerung: "Stärke wie oben im Profil, am Saisonende bzw. heute, mit Veränderung zur Vorsaison. 100 entspricht einem echten Attribut-Schnitt von 78",
-    sort: (z) => z.staerke,
+    sort: (z) => z.staerke ?? (z.staerkeSpanne ? spanneMitte(z.staerkeSpanne) : null),
     best: { wert: (z) => z.staerke, richtung: 1 },
-    zelle: (z, c) => (
+    zelle: (z, c) => z.staerkeSpanne ? (
+      <>
+        <SpanneKaestchen spanne={z.staerkeSpanne} skala="absolut" feld={c.staerkeFeld} feldName="Alle Spieler" tip="Stärke: Spanne aus den bekannten Attributen" />
+        <span className="kr-dl" />
+      </>
+    ) : (
       <Tipp
         inhalt={
           <Liste
@@ -476,12 +428,13 @@ const SPALTEN: Spalte[] = [
   {
     k: "gehalt",
     kopf: "Gehalt",
-    breite: 4.1,
+    breite: 6.2,
     erklaerung: "Gehalt je Saison",
     sort: (z) => z.gehalt,
-    zelle: (z) => (
+    zelle: (z, c) => (
       <Tipp inhalt={<Liste titel={`Gehalt · ${saisonKurz(z)}`} hinweis={z.gehalt == null ? ((z as SichtZeile).gehaltVerdeckt ? "Nicht aufgedeckt." : z.ort === "frei" ? "Ohne Verein kein Gehalt." : vorErfassung) : `${de(z.gehalt, 2)} C je Saison · ${de(gehaltJeSpieltag(z.gehalt), 2)} C je Spieltag`} />}>
         {z.gehalt == null ? <Nix /> : `${de(z.gehalt, 2)} C`}
+        {delta(z.gehalt, c.vorige.get(z.key)?.gehalt, 2, true)}
       </Tipp>
     ),
     laufbahn: (c) => {
@@ -493,45 +446,58 @@ const SPALTEN: Spalte[] = [
       return x == null ? <Nix /> : `${de(x, 2)} C`;
     },
   },
+  platzSpalte("gold", <MedailleZeichen stufe="gold" />, 2.5, "Gold: Platz 1 in einer Disziplin an einem Spieltag, über beide Ligen", true),
+  platzSpalte("silber", <MedailleZeichen stufe="silber" />, 2.2, "Silber: Platz 2 in einer Disziplin an einem Spieltag"),
+  platzSpalte("bronze", <MedailleZeichen stufe="bronze" />, 2.2, "Bronze: Platz 3 in einer Disziplin an einem Spieltag"),
+  platzSpalte("top10", "Top 10", 2.9, PLATZ_ERKLAERUNG),
+  platzSpalte("top25", "Top 25", 2.9, PLATZ_ERKLAERUNG),
+  platzSpalte("top50", "Top 50", 2.9, PLATZ_ERKLAERUNG),
+  platzSpalte("sds", "SdS", 2.5, "Spieler des Spiels: die meisten PP im Duell, beide Teams zusammen"),
   {
-    k: "verl",
-    kopf: "Verl.",
-    breite: 2.6,
+    k: "awards",
+    kopf: "Awards",
+    breite: 6.8,
+    seite: "li",
+    erklaerung: "Gewonnene Auszeichnungen am Saisonende, Farbe nach Gold, Silber, Bronze",
+    sort: (z) => z.awards?.length ?? null,
+    best: { wert: (z) => z.awards?.length ?? null, richtung: 1 },
+    zelle: (z) => (
+      <Tipp inhalt={<Liste titel={`Awards · ${saisonKurz(z)}`} eintraege={awardEintraege([z])} hinweis={z.awards == null ? vorErfassung : z.awards.length === 0 ? (z.laeuft ? "Werden am Saisonende vergeben." : "Keine Auszeichnung.") : undefined} />}>
+        {z.awards == null ? <Nix /> : z.awards.length === 0 ? <span className="kr-nix">{z.laeuft ? "offen" : "–"}</span> : (
+          <span className="kr-em">
+            {z.awards.slice(0, 5).map((a) => (
+              <AwardEmblem key={a.id} emblem={emblemFuerAward(a.id)} stufe={(a.stufe === 2 || a.stufe === 3 ? a.stufe : 1) as 1 | 2 | 3} label={a.label} groesse={1.3} ohneTitel />
+            ))}
+            {z.awards.length > 5 ? <small>+{z.awards.length - 5}</small> : null}
+          </span>
+        )}
+      </Tipp>
+    ),
+  },
+  bereichSpalte("pow", 2.8, true),
+  bereichSpalte("spe", 2.9),
+  bereichSpalte("men", 2.9),
+  bereichSpalte("soc", 2.8),
+  {
+    k: "ausfall",
+    kopf: "Ausfall",
+    breite: 3.8,
     neu: true,
-    erklaerung: "Verletzungen der Saison",
-    sort: (z) => z.verletzungen,
+    erklaerung: "Durch Verletzung verpasste Spieltage der Saison",
+    sort: (z) => z.verpasst,
     zelle: (z, c) => (
-      <Tipp inhalt={<Liste titel={`Verletzungen · ${saisonKurz(z)}`} eintraege={verletzungsEintraege(c.daten, (v) => v.saisonNr === z.saisonNr && v.ausland === (z.ort === "ausland"))} hinweis={z.verletzungen == null ? vorErfassung : z.verletzungen === 0 ? "Ohne Ausfall." : undefined} />}>
-        {z.verletzungen == null ? <Nix /> : z.verletzungen === 0 ? <span className="kr-nix">0</span> : (
+      <Tipp inhalt={<Liste titel={`Ausfall · ${saisonKurz(z)}`} eintraege={verletzungsEintraege(c.daten, (v) => v.saisonNr === z.saisonNr && v.ausland === (z.ort === "ausland"))} hinweis={z.verpasst == null ? vorErfassung : z.verpasst === 0 ? "Keinen Spieltag verpasst." : z.verletzungen != null ? `${z.verletzungen} ${z.verletzungen === 1 ? "Verletzung" : "Verletzungen"}.` : undefined} />}>
+        {z.verpasst == null ? <Nix /> : z.verpasst === 0 ? <span className="kr-nix">0</span> : (
           <span className="kr-kreuz">
             <VerletztZeichen />
-            {z.verletzungen}
+            {z.verpasst} ST
           </span>
         )}
       </Tipp>
     ),
     laufbahn: (c) => {
-      const t = summe(c.zeilen, (z) => z.verletzungen);
-      return {
-        inhalt: t.wert == null ? <Nix /> : <span className="kr-kreuz"><VerletztZeichen />{teilText(t)}</span>,
-        hover: <Liste titel="Verletzungen · Laufbahn" eintraege={verletzungsEintraege(c.daten, () => true)} hinweis={mindestens(t)} />,
-      };
-    },
-  },
-  {
-    k: "vp",
-    kopf: "verpasst",
-    breite: 3.4,
-    erklaerung: "Durch Verletzung verpasste Spieltage",
-    sort: (z) => z.verpasst,
-    zelle: (z, c) => (
-      <Tipp inhalt={<Liste titel={`Verpasst · ${saisonKurz(z)}`} eintraege={verletzungsEintraege(c.daten, (v) => v.saisonNr === z.saisonNr && v.ausland === (z.ort === "ausland"))} hinweis={z.verpasst == null ? vorErfassung : z.verpasst === 0 ? "Keinen Spieltag verpasst." : undefined} />}>
-        {z.verpasst == null ? <Nix /> : z.verpasst === 0 ? <span className="kr-nix">0</span> : `${z.verpasst} ST`}
-      </Tipp>
-    ),
-    laufbahn: (c) => {
       const t = summe(c.zeilen, (z) => z.verpasst);
-      return { inhalt: t.wert == null ? <Nix /> : <>{teilText(t)} ST</>, hover: <Liste titel="Verpasste Spieltage · Laufbahn" eintraege={verletzungsEintraege(c.daten, () => true)} hinweis={mindestens(t)} /> };
+      return { inhalt: t.wert == null ? <Nix /> : <span className="kr-kreuz"><VerletztZeichen />{teilText(t)} ST</span>, hover: <Liste titel="Verpasste Spieltage · Laufbahn" eintraege={verletzungsEintraege(c.daten, () => true)} hinweis={mindestens(t)} /> };
     },
     schnitt: (c) => {
       const x = schnittJeSaison(c.zeilen, (z) => z.verpasst);
@@ -560,7 +526,7 @@ const SPALTEN: Spalte[] = [
     breite: 6.4,
     seite: "li",
     neu: true,
-    erklaerung: "Disziplin mit dem stärksten Einzelauftritt der Saison",
+    erklaerung: "Disziplin mit den meisten Player Points",
     sort: (z) => z.beste?.label ?? null,
     zelle: (z) =>
       z.beste ? (
@@ -579,11 +545,11 @@ const SPALTEN: Spalte[] = [
 
 const GRUPPEN: Array<{ name: string; spalten: number }> = [
   { name: "", spalten: 6 },
-  { name: "Einsatz und Punkte", spalten: 6 },
-  { name: "Plätze in den Disziplinen", spalten: 8 },
+  { name: "Einsatz und Punkte", spalten: 4 },
+  { name: "Wert und Gehalt", spalten: 3 },
+  { name: "Plätze und Auszeichnungen", spalten: 8 },
   { name: "PP je Bereich", spalten: 4 },
-  { name: "Wert", spalten: 3 },
-  { name: "Ausfälle", spalten: 3 },
+  { name: "Ausfälle", spalten: 2 },
   { name: "", spalten: 1 },
 ];
 
@@ -592,13 +558,13 @@ const BREITE = SPALTEN.reduce((s, sp) => s + sp.breite, 0);
 /** Ab so vielen Zeilen scrollt nur die Tabelle; Kopf und Summen bleiben stehen (Chris: nie die Seite). */
 export const TABELLE_VOLL_AB = 10;
 
-export function SaisonTabelle({ daten, zeilen }: { daten: KarriereDaten; zeilen: SichtZeile[] }) {
+export function SaisonTabelle({ daten, zeilen, staerkeFeld }: { daten: KarriereDaten; zeilen: SichtZeile[]; staerkeFeld?: readonly number[] }) {
   const [sort, setSort] = useState<{ k: string; auf: boolean }>({ k: "s", auf: false });
   const ctx = useMemo<Ctx>(() => {
     const vorige = new Map<string, SichtZeile | null>();
     for (const z of zeilen) vorige.set(z.key, [...zeilen].reverse().find((v) => v.saisonNr === z.saisonNr - 1) ?? null);
-    return { daten, zeilen, vorige };
-  }, [daten, zeilen]);
+    return { daten, zeilen, vorige, staerkeFeld };
+  }, [daten, zeilen, staerkeFeld]);
 
   const reihen = useMemo(() => {
     const sp = SPALTEN.find((s) => s.k === sort.k) ?? SPALTEN[0]!;

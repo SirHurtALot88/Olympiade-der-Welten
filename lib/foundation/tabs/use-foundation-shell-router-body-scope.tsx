@@ -4924,12 +4924,15 @@ export function useFoundationShellRouterBodyScope({
       // die Versuchsgrenze erreicht ist -- ein echt haengender Vorlauf ist serverseitig durch B1
       // (genau eine automatische Wiederholung) und B2 (Gesamt-Timeout) begrenzt, diese Schranke
       // hier ist nur die Client-Entsprechung, damit die Seite nicht ebenfalls endlos pollt).
-      const vorlaufLaeuftNoch = blockers.includes("arena_vorlauf_laeuft") || blockers.includes("arena_eingabe_divergenz");
+      const kiHandeltNoch = blockers.includes("ki_mittelrunde_laeuft");
+      const vorlaufLaeuftNoch = kiHandeltNoch || blockers.includes("arena_vorlauf_laeuft") || blockers.includes("arena_eingabe_divergenz");
       if (vorlaufLaeuftNoch && pollVersuch < ARENA_VORLAUF_POLL_MAX_VERSUCHE) {
         setFoundationActionFeedback({
           tone: "info",
-          title: "Arena-Duelle werden ausgetragen …",
-          detail: "Die Punkte werden automatisch gebucht, sobald der Vorlauf fertig ist.",
+          title: kiHandeltNoch ? "KI-Klubs handeln noch …" : "Arena-Duelle werden ausgetragen …",
+          detail: kiHandeltNoch
+            ? "Das Transferfenster zur Saisonmitte wird abgeschlossen, danach werden die Punkte automatisch gebucht."
+            : "Die Punkte werden automatisch gebucht, sobald der Vorlauf fertig ist.",
         });
         await new Promise((resolve) => setTimeout(resolve, ARENA_VORLAUF_POLL_INTERVAL_MS));
         return commitArenaDiscipline(side, shownPreview, optionen, pollVersuch + 1);

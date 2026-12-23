@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 // KARRIERESEITE (22.12.): Archivfelder und Modell. Kern: Unbekanntes steht als `null` („–“), nie als 0; eine Auslandssaison
 // erscheint mit Welt, Klub und ihren Werten; der Saisonwechsel verliert nichts.
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
+import { sichtZeilen } from "@/app/foundation/spielerprofil/karriere/sicht";
 import { bestwert, spieltageHinter, summe } from "@/lib/foundation/spielerprofil-karriere-anzeige";
 import { baueKarriereSeite } from "@/lib/foundation/spielerprofil-karriere-modell";
 import type { KarriereDisziplin, KarriereZeile } from "@/lib/foundation/spielerprofil-karriere-typen";
@@ -200,5 +201,22 @@ describe("Karriereseite: Summen und Bestwerte", () => {
     expect(spieltageHinter(d, "gold")).toEqual([1, 4]);
     expect(spieltageHinter(d, "top10")).toEqual([]);
     expect(spieltageHinter({ ...d, gold: 3 }, "gold")).toEqual([]);
+  });
+});
+
+describe("Karriereseite: Scouting-Spannen bei fremden Spielern", () => {
+  const zeile = (saisonNr: number, laeuft: boolean) => ({ saisonNr, laeuft, staerke: 68, staerkeRoh: 60, marktwert: 30.1, gehalt: 5 }) as unknown as KarriereZeile;
+  const spanne = { von: 58, bis: 78, exakt: false };
+
+  it("zeigt die Spanne von heute, frühere Saisons bleiben leer und das Gehalt verdeckt", () => {
+    const [frueher, heute] = sichtZeilen([zeile(1, false), zeile(2, true)], {
+      staerkeVerdeckt: true,
+      alterVerdeckt: false,
+      gehaltVerdeckt: true,
+      staerkeSpanne: spanne,
+      marktwertSpanne: () => ({ von: 24.7, bis: 56.4, exakt: false }),
+    });
+    expect(heute).toMatchObject({ staerke: null, staerkeRoh: null, staerkeSpanne: spanne, gehalt: null, mwText: "24,7 bis 56,4 C" });
+    expect(frueher).toMatchObject({ staerke: null, staerkeSpanne: null, gehalt: null });
   });
 });

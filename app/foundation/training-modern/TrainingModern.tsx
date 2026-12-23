@@ -874,7 +874,7 @@ function Radar({
             >
               <b>{getDisciplineIconSrc(k.disziplinId, k.label) ? <DisziplinIkon disciplineId={k.disziplinId} label={k.label} size="1.3em" rand="0" /> : disziplinKuerzelVon(k.disziplinId, k.label)}</b>
               <span className="bc-t">×{k.offen}</span>
-              <small className="bc-t">{k.plaetze != null ? `${k.plaetze} Pl.` : "—"}</small>
+              <small className="bc-t">{k.plaetze != null ? `${k.plaetze} Plätze` : "—"}</small>
               <i className="te-rk__bar" style={{ opacity: trainieren > 0 ? 1 : 0.25 }}>
                 <u style={{ width: `${Math.min(100, trainieren * 25)}%` }} />
               </i>
@@ -950,7 +950,7 @@ function ImBlick({
           <div>
             <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
-              <KlasseTag klasse={zeile.klasse} /> · Stärke {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
+              <KlasseTag klasse={zeile.klasse} /> · <span title="Attribut-Schnitt: Mittel der zwölf Attribute. Nicht der OVR auf der Kaderkarte, der auch die Leistung zählt.">Attribut-Schnitt {zahl(zeile.gesamt, 1)}</span> / Potenzial {zahl(zeile.potenzial, 1)}
             </p>
           </div>
         </div>

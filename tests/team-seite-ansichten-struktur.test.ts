@@ -58,7 +58,7 @@ describe("Alte Ansichten hängen nicht mehr im Pfad", () => {
 
 describe("Verträge", () => {
   it("Gehalt groß je Saison, klein je Spieltag; Verlängern und Verkaufen öffnen die vorhandenen Fenster", () => {
-    expect(dateien.vertraege).toContain("je ST");
+    expect(dateien.vertraege).toContain("<JeSpieltag />");
     expect(dateien.vertraege).toContain("gehaltJeSpieltag");
     expect(dateien.modern).toContain("props.openContractRenewalNegotiation(");
     expect(dateien.modern).toContain("props.openMarketSellModal(");
