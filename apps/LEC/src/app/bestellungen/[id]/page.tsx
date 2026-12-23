@@ -77,7 +77,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   )}
                   <span>
                     <span className="n">
-                      {i.qty > 1 ? `${i.qty}× ` : ""}
+                      {i.qty > 1 && <span className="bst-menge" aria-label={`${i.qty} Stück`}>{i.qty}×</span>}
                       {i.title}
                     </span>
                     <br />
@@ -105,11 +105,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <div key={`${n}-${i.title}`}>
                   {kopf && <div className="bst-ordnerkopf">{kopf}</div>}
                   {i.articleId ? (
-                    <Link href={`/sortiment?artikel=${encodeURIComponent(i.articleId)}`} className="bst-pos">
+                    <Link href={`/sortiment?artikel=${encodeURIComponent(i.articleId)}`} className={i.qty > 1 ? "bst-pos mehr" : "bst-pos"}>
                       {inner}
                     </Link>
                   ) : (
-                    <div className="bst-pos">{inner}</div>
+                    <div className={i.qty > 1 ? "bst-pos mehr" : "bst-pos"}>{inner}</div>
                   )}
                   <div className="bst-acts">
                     {i.cmUrl && (
