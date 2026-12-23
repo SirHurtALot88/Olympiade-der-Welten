@@ -59,3 +59,12 @@ export function KuerzelHover({ kuerzel, children, className }: { kuerzel: string
     </span>
   );
 }
+
+/** „je ST“ mit Hinweis beim Darüberfahren (23.12.): eine Stelle für die Abkürzung „ST“ = Spieltag bei Gehältern. */
+export function JeSpieltag() {
+  return (
+    <span className="kuerzel-hover" title="je ST = je Spieltag (ST). Der Betrag je Saison, auf die Spieltage verteilt.">
+      je ST
+    </span>
+  );
+}

@@ -615,7 +615,11 @@ export function createCockpitMatchdayApplyHandlers(
   const MATCHDAY_AUTO_RUN_POLL_MAX_VERSUCHE = 300;
 
   function istArenaVorlaufNochOffen(blockingReasons: string[]) {
-    return blockingReasons.includes("arena_vorlauf_laeuft") || blockingReasons.includes("arena_eingabe_divergenz");
+    return (
+      blockingReasons.includes("arena_vorlauf_laeuft") ||
+      blockingReasons.includes("arena_eingabe_divergenz") ||
+      blockingReasons.includes("ki_mittelrunde_laeuft")
+    );
   }
 
   /**
@@ -670,8 +674,10 @@ export function createCockpitMatchdayApplyHandlers(
         }
         setFoundationActionFeedback({
           tone: "info",
-          title: "Arena-Vorlauf läuft noch …",
-          detail:
+          title: blockingReasons.includes("ki_mittelrunde_laeuft") ? "KI-Klubs handeln noch …" : "Arena-Vorlauf läuft noch …",
+          detail: blockingReasons.includes("ki_mittelrunde_laeuft")
+            ? "Das Transferfenster zur Saisonmitte wird abgeschlossen. Der Spieltag wird danach automatisch gebucht — ein erneuter Klick ist nicht nötig."
+            :
             "Die Disziplinen des Spieltags werden im Hintergrund simuliert. Der Spieltag wird automatisch gebucht, sobald der Vorlauf fertig ist — ein erneuter Klick ist nicht nötig.",
         });
         await new Promise((resolve) => setTimeout(resolve, MATCHDAY_AUTO_RUN_POLL_INTERVAL_MS));

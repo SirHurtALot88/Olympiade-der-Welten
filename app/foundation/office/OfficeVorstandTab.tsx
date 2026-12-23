@@ -396,7 +396,7 @@ export function OfficeVorstandTab({
             <span>{tiefer ? `Bis ${prozent(tiefer.anteil)} Freigabe` : "Unterste Stufe"}</span>
             <b className="bc-t is-acht">
               {tiefer && hier && v != null ? zahl(Math.max(0, v - hier.abVertrauen), 1) : "—"}
-              {tiefer ? <small>Luft</small> : null}
+              {tiefer ? <small title="So viele Vertrauenspunkte darfst du verlieren, bevor die nächstniedrigere Freigabe greift.">Punkte Puffer</small> : null}
             </b>
           </div>
         </div>

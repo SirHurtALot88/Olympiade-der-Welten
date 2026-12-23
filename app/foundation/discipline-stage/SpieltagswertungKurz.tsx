@@ -755,7 +755,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
         {d1.siegPunkte > 2 || d2.siegPunkte > 2 ? (
           <>
             <em>·</em>
-            <span style={{ color: "var(--gut)", fontWeight: 700 }}>3 P</span> Sieg zählt 3 Punkte
+            <span style={{ color: "var(--drei-punkte)", fontWeight: 700 }}>3 P</span> Sieg zählt 3 Punkte
           </>
         ) : null}
         {ansicht === "tabelle" ? (

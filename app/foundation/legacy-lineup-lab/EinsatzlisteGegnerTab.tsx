@@ -21,7 +21,7 @@ import { berechneDisziRang } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { baueGruppenStand, duellStand, spannenMitte, type GruppenEingang } from "@/lib/lineups/einsatzliste-gegner-vergleich";
 import { PassendText } from "@/components/foundation/PassendText";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
-import { schaetzeGegnerAufstellung, type GegnerSchaetzung, type GegnerSeite } from "@/lib/lineups/gegner-schaetzung";
+import { minMaxText, schaetzeGegnerAufstellung, type GegnerSchaetzung, type GegnerSeite } from "@/lib/lineups/gegner-schaetzung";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 const vz = (wert: number) => `${wert > 0.05 ? "+" : wert < -0.05 ? "−" : "±"}${ZAHL.format(Math.abs(wert))}`;
@@ -249,11 +249,11 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
 
       {gegnerSeite && !istPod ? (
         <section className="gg-block">
-          <span className="bc-gk"><span>Platz gegen Platz</span><span>geschätzt ± {ZAHL.format(geschaetzt?.unschaerfe ?? 0)}</span></span>
+          <span className="bc-gk"><span>Platz gegen Platz</span><span>{geschaetzt?.spannen ? "aus deinem Scouting" : `geschätzt ± ${ZAHL.format(geschaetzt?.unschaerfe ?? 0)}`}</span></span>
           <div className="gg-schnitt" data-testid="elm-gegner-schnitt">
             <span>Seite im Schnitt (Ø Stärke)</span>
             <b className="bc-t">Wir {eigenSchnitt != null ? Math.round(eigenSchnitt) : "–"}</b>
-            <b className="bc-t is-g">Gegner {gegnerSeite.schnitt ? `${gegnerSeite.schnitt.min}–${gegnerSeite.schnitt.max}` : "?"}</b>
+            <b className="bc-t is-g">Gegner {gegnerSeite.schnitt ? minMaxText(gegnerSeite.schnitt) : "?"}</b>
           </div>
           {plaetze.map((pl) => {
             const g = gegnerSeite.slots.find((s) => s.slotIndex === pl.slotIndex);
@@ -273,7 +273,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                   {abstand != null ? vz(abstand) : "–"}
                 </span>
                 <span className="gg-duell__r">
-                  <strong className="bc-t">{g?.spanne ? `${g.spanne.min}–${g.spanne.max}` : "?"}</strong>
+                  <strong className="bc-t">{g?.spanne ? minMaxText(g.spanne) : "?"}</strong>
                   <span className="gg-duell__nm">
                     <PassendText as="b" mindest={0.72} title={g?.spielerName ?? undefined}>{g?.spielerName ? spielerLink(g.spielerId, g.spielerName) : "unbekannt"}</PassendText>
                     <small title="Derselbe Platz wie links: gleiche Rolle auf beiden Seiten">

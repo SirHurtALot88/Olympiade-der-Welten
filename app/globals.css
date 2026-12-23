@@ -66860,6 +66860,47 @@ button.foundation-team-portrait-card {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
+/* Fortschritt der KI-Runde zur Saisonmitte: steht minutenlang, deshalb im Fluss der Kopfzeile neben den Reitern; so kann er nichts ueberdecken. */
+.foundation-action-feedback.is-ki-runde {
+  order: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 27em;
+  margin: 0;
+  padding: 0.35em 0.9em;
+  font-size: 0.8em;
+  line-height: 1.25;
+  border-radius: 0.8em;
+  pointer-events: none;
+}
+.foundation-action-feedback.is-ki-runde .foundation-ai-preseason-copy {
+  display: grid;
+  gap: 0.1em;
+}
+.foundation-action-feedback.is-ki-runde .foundation-ai-preseason-copy > * {
+  white-space: normal;
+  margin: 0;
+  font-size: 1em;
+  line-height: inherit;
+}
+/* Unter 1680 px wuerde der Hinweis auf vollen Seiten zur schmalen Saeule und die Kopfzeile hoch: dann steht der Fortschritt im Saison-Feld. */
+.fb-band .fb-saison .fb-ki-kurz {
+  display: none;
+}
+@media (max-width: 1679px) {
+  .foundation-action-feedback.is-ki-runde {
+    display: none;
+  }
+  .fb-band .fb-saison .fb-saison-titel {
+    display: none;
+  }
+  .fb-band .fb-saison .fb-ki-kurz {
+    display: block;
+    white-space: nowrap;
+    color: #9fc4ff;
+  }
+}
+
 /* --- Spieler-Tabelle: Achsen-Zelle (POW/SPE/MEN/SOC) ------------------
    Ein Balken, die Zahl steht darin.
 
@@ -68896,6 +68937,8 @@ button.foundation-team-portrait-card {
 :root { --bereich-pow: #e8695c; --bereich-spe: #5fcf8f; --bereich-men: #62a6ec; --bereich-soc: #f0c35a; --bereich-pow-hell: #ff8b86; --bereich-spe-hell: #a8e7aa; --bereich-men-hell: #a9ccff; --bereich-soc-hell: #ffd987; }
 /* EINE Palette (Chris, 16.12.): jede Stufenfarbe der App (Listen, Depth Chart, Legenden) liest diese fünf Tokens, kein eigener Hex-Wert. */
 :root { --stufe-blau: #5cd0ff; --stufe-gruen: #62d394; --stufe-gelb: #f0dc50; --stufe-orange: #f79a3e; --stufe-rot: #ee4540; }
+/* 3-Punkte-Zeichen (Disziplin mit 5 oder 6 Plätzen), EINE Stelle für alle Seiten (Chris 23.12.): Gold, nie eine Bereichsfarbe (Grün ist SPE). */
+:root { --drei-punkte: #f0c35a; }
 /* FARBKONZEPT (Chris, 19.12., docs/regeln/farbkonzept.md): Eisblau statt #4da3ff (war kaum von Mental-Blau zu trennen), Orange und Rot ruecken auseinander.
    RICHTUNG (besser/schlechter fuer mich) hat eigene Tokens und nur Gruen/Rot; nie Blau, Gelb, Orange. */
 :root { --richtung-gut: var(--stufe-gruen); --richtung-schlecht: var(--stufe-rot); --stufe-dunkel: #0a0e15; }
