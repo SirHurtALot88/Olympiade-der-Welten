@@ -66,8 +66,9 @@
       for(const u of zfVmAktive)if(zfVmRaus.get(u)&&u.fertig==null){ u.fertig=rennT; rennFertig.push(u); }
   }
   function zfVmEintragen(u,q,anteil){
-    const v=zfVmPlan.get(u).v, raus=v.faktor<=0, von=q.von?LAEUFER.find(o=>o.n===q.von)||null:null;
-    const abstandM=von?+(Math.abs(von.pos-u.pos)*zfKoMeter()).toFixed(2):null;
+    const v=zfVmPlan.get(u).v, raus=v.faktor<=0;
+    let von=q.von?LAEUFER.find(o=>o.n===q.von)||null:null, abstandM=von?+(Math.abs(von.pos-u.pos)*zfKoMeter()).toFixed(2):null;
+    if(abstandM!=null&&abstandM>2){ von=null; abstandM=null; q={von:null, art:"sturz"}; }   // Verursacher nur bis 2 m, sonst ohne Fremdeinwirkung
     zfVmGeschehen.add(zfRfSchluessel(u));
     zfVmWirkung(u);
     momentVerletzt.add(u.n);
