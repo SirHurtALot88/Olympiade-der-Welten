@@ -1,20 +1,35 @@
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
-import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
+import { IN_SAISON_MINDEST_LAUFZEIT, pruefeInSaisonVerlaengerung, verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
+import { darfVertragsentscheidungTrotzPhase } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { vertragsZeit } from "@/lib/foundation/spielerprofil-vertrag-modell";
+import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { verlaengernStatus } from "@/lib/foundation/team-seite-karten";
-import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { vorvertragOffeneAngebote, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import type { VertragsAktionen } from "./TabVertrag";
 
 /**
  * Ob „Verlängern“ gerade geht, mit kurzem Grund für den gesperrten Knopf. Eine Stelle für den Profilkopf (alle Reiter) und den Reiter Vertrag,
  * damit beide nie etwas Verschiedenes sagen. Die Regeln selbst stehen in `verlaengernStatus` und `verlaengernSperrText` (wie der Server).
  */
-export function verlaengernStand(gameState: GameState, eintrag: RosterEntry, aktionen: Pick<VertragsAktionen, "darfHandeln" | "grundGesperrt">) {
+export function verlaengernStand(
+  gameState: GameState,
+  eintrag: RosterEntry,
+  aktionen: Pick<VertragsAktionen, "darfHandeln" | "grundGesperrt">,
+  /** Verlängerungswille aus der Moral; wer ablehnt, den nimmt auch der Server nicht an. */
+  absicht?: string | null,
+) {
   const zeit = vertragsZeit(gameState, eintrag);
   const frei = istFreigegeben(gameState, eintrag);
   const zugesagt = Boolean(vorvertragZugesagt(gameState, eintrag.playerId));
-  const sperr = verlaengernSperrText(gameState, eintrag);
+  // Wie der Server: liegen fremde Angebote vor, darf auch ein Draft-Pick aus Saison 1 dagegen halten.
+  const haeltDagegen =
+    vorvertragOffeneAngebote(gameState, eintrag.playerId).length > 0 &&
+    pruefeInSaisonVerlaengerung(gameState, eintrag, IN_SAISON_MINDEST_LAUFZEIT).every((grund) => grund === "in_season_renewal_draft_s1");
+  const sperr = haeltDagegen ? null : verlaengernSperrText(gameState, eintrag);
+  // Dieselben beiden Riegel wie in `/api/contracts/renewal`: Spielphase (mit Nachholen alter Entscheidungen) und Moral.
+  const phaseZu = !evaluateGamePhaseAction(gameState, "renew_contract").allowed && !darfVertragsentscheidungTrotzPhase(eintrag, gameState);
+  const willNicht = absicht === "refuses_extension";
   const status = verlaengernStatus({
     restSaisons: eintrag.contractLength,
     darfVerwalten: aktionen.darfHandeln,
@@ -24,7 +39,7 @@ export function verlaengernStand(gameState: GameState, eintrag: RosterEntry, akt
     phasenHinweis: aktionen.grundGesperrt,
     sperrText: sperr,
   });
-  const geht = aktionen.darfHandeln && status.aktiv && !frei && !zugesagt;
+  const geht = aktionen.darfHandeln && status.aktiv && !frei && !zugesagt && !phaseZu && !willNicht;
   const kurz = geht
     ? null
     : !aktionen.darfHandeln
@@ -37,13 +52,19 @@ export function verlaengernStand(gameState: GameState, eintrag: RosterEntry, akt
             ? `ab Saison ${zeit.endSaison ?? "–"}`
             : sperr === "erst am Saisonende möglich"
               ? "am Saisonende"
-              : "geht nicht";
+              : willNicht
+                ? "will nicht"
+                : "geht nicht";
   const titel = !aktionen.darfHandeln
     ? (aktionen.grundGesperrt ?? status.titel)
     : frei
       ? "Freigegeben: erst im Reiter Vertrag zurücknehmen."
       : zugesagt
         ? "Es gibt schon einen Vorvertrag."
-        : status.titel;
+        : status.aktiv && willNicht
+          ? "Will nicht verlängern (Moral)."
+          : status.aktiv && phaseZu
+            ? "In dieser Spielphase nimmt das Büro keine Verlängerung an."
+            : status.titel;
   return { geht, kurz, titel, status };
 }

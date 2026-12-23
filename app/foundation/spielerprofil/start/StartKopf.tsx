@@ -23,6 +23,7 @@ import { geld, marktwertZahl, zahl, useKastenGroesse } from "../bausteine";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
 import { SpanneKaestchen } from "../stufen-anzeige";
+import { KlubName } from "../gemeinsam/KlubName";
 
 const ABSICHT: Record<string, string> = {
   willing_to_extend: "verlängerungsbereit",
@@ -173,7 +174,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             <span className="is-stumm">·</span>
             {/* Team und Alter bleiben zusammen, sonst rutscht „22 J.“ allein in die zweite Zeile. */}
             <span style={{ whiteSpace: "nowrap" }}>
-              {data.teamName ?? "Vertragslos"}
+              <KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />
               {modell.alter != null ? <> · <span data-testid="spielerprofil-alter">{modell.alter} J.</span></> : null}
             </span>
           </div>

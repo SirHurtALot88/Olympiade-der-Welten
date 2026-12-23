@@ -74,12 +74,8 @@
 .spr-slot .spr-zurueck:hover { color: var(--bc-gold); }
 /* Alter steht schon in der Zeile unter dem Namen; die Marke daneben sprengte den Kopf (20.12.) */
 .spr-slot [data-testid="spielerprofil-alter-marke"] { display: none; }
-.spr-slot .spr-kopf__zustand { display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
-.spr-slot .spr-zst { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 700; font-size: 1.05em; }
 .spr-slot .spr-kn { height: 2em; padding: 0 0.9em; border: 1px solid var(--bc-linie-2); border-radius: 0.4em; font-size: 0.9em; font-weight: 600; color: var(--bc-tinte); display: inline-flex; align-items: center; }
 .spr-marke { font-size: 0.72em; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; padding: 0.15em 0.55em; border-radius: 0.2em; background: rgba(242, 160, 61, 0.18); color: var(--bc-heim); border: 1px solid rgba(242, 160, 61, 0.5); white-space: nowrap; }
-.spr-slot .spr-kopf__zustand { min-width: 0; }
-.spr-marke--band { letter-spacing: 0.04em; font-size: 0.64em; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .spr-marke.is-rot { background: rgba(255, 96, 88, 0.16); color: var(--bc-warn); border-color: rgba(255, 96, 88, 0.55); }
 .spr-marke.is-gruen { background: rgba(98, 211, 148, 0.14); color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.5); }
 .spr-marke.is-grau { background: none; color: var(--bc-leise); border-color: var(--bc-linie-2); }
@@ -88,9 +84,6 @@
 .spr-pfeil.s2, .spr-pfeil.s1 { color: var(--bc-gut); }
 .spr-pfeil.s0 { color: var(--bc-stumm); letter-spacing: 0; }
 .spr-pfeil.sm1, .spr-pfeil.sm2 { color: var(--bc-warn); }
-.spr-slot.is-verletzt .spr-kopf__name { color: #ffd2cf; }
-/* Im Band ist bei Verletzung kein Platz für das Wort: nur der Pfeil, das Wort steht im Titel. */
-.spr-slot.is-verletzt .spr-zurueck__text { display: none; }
 
 /* ---------- Tafel-Gerüst ---------- */
 .spr-tab { flex: 1; min-height: 0; display: grid; gap: 0.72em; }
@@ -455,13 +448,6 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .fb-band:has(.spr-slot) .foundation-subnav-item { padding: 0.4em 0.38em; letter-spacing: 0.05em; }
 
 .spr-slot .spr-zurueck__text { display: none; }
-.spr-slot > div:has(> .spr-kopf__name) { flex: 1 1 13em !important; min-width: 13em !important; }
-/* Sichtung 19.12.: Der Name schrumpfte bis auf „A“ und das Schild („Söldner …“) lief am Rand aus. Jetzt hat der Name Vorrang (mindestens 5,5 em),
-   das Schild steht hinter der Teamzeile (dort kürzt „…“ zuerst), die Marke rechts kürzt mit „…“, der volle Text steht im Hover. */
-.spr-slot .spr-kopf__name > span:first-child { flex: 0 1 auto; min-width: 5.5em; }
-.spr-slot .spr-kopf__sub .spr-schild { font-size: 0.8em; margin-left: 0.3em; vertical-align: 0.05em; }
-.spr-slot .spr-kopf__zustand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-.spr-slot .spr-marke--band { flex: 0 1 auto; min-width: 0; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; }
 
 /* Gehalt aus der Lage (G2): Lücke als Kästchen in Stufenfarbe (Farbkonzept: gefüllt = stark, Rahmen = schwächer), Gründe als eingerückte Zeilen. */
 .spr .spr-lage { display: flex; flex-direction: column; margin-top: 0.4em; }
@@ -518,7 +504,6 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-slot .spr-blaettern__stand b { color: var(--bc-tinte); }
 
 /* Wahl des Vergleichsspielers im Regieband (Chris, 21.12.) */
-.spr-slot .spr-vgl-wahl { display: inline-flex; align-items: center; gap: 0.5em; }
 .spr-slot .vgl-wahl { margin-top: 0; align-self: center; }
 .vgl-liste--fest { position: fixed; right: auto; width: 340px; z-index: var(--z-hover); }
 .vgl-portal { display: contents; }
@@ -559,5 +544,3 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-verl-name { color: var(--bc-warn); font-weight: 700; }
 /* Scouting-Spannen: eine weite Spanne ist blass, eine enge steht klar. */
 .spr-spanne-blass { opacity: 0.58; }
-.spr-slot .spr-kopf__klub { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--bc-tinte); cursor: pointer; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.spr-slot .spr-kopf__klub:hover { text-decoration: underline; }

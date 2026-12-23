@@ -502,7 +502,7 @@ function MitVertrag({
 
   const wege: Aktion[] = [];
   if (eigen) {
-    const { geht: verlaengernGeht, kurz: verlaengernGrund, status } = verlaengernStand(gameState, eintrag, aktionen);
+    const { geht: verlaengernGeht, kurz: verlaengernGrund, status } = verlaengernStand(gameState, eintrag, aktionen, data.morale?.contractIntent);
     wege.push({
       id: "verlaengern",
       knopf: "Verlängern",

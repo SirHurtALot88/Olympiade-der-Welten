@@ -15,6 +15,7 @@ import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { Tipp, de, pfeil, ton, type TippZeile } from "./bausteine";
 import type { EntwicklungsModell } from "./entwicklung-modell";
 import { useStaerkeSeitStart } from "./use-staerke-seit-start";
+import { KlubName } from "../gemeinsam/KlubName";
 
 const AUSBLICK: Record<string, string> = {
   breakout: "Durchbruch",
@@ -58,7 +59,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
           <h3>{data.name}</h3>
           <p>
             <ClassColorChip className={data.className} />
-            {[data.race, data.teamName ?? "Vertragslos", modell.alter != null ? `${modell.alter} J.` : null].filter(Boolean).join(" · ")}
+            {data.race ? `${data.race} · ` : null}<KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />{modell.alter != null ? ` · ${modell.alter} J.` : null}
           </p>
           <p>
             {form?.formVerfuegbar ? (

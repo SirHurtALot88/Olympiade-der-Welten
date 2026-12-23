@@ -36,11 +36,12 @@ describe("Spielerprofil: Bedienung (Chris 21.12.)", () => {
     expect(netz).not.toMatch(/<SkalaSchild/);
     expect(netz).not.toContain("sps-mitte");
   });
-  it("Keine Skala-Wahl mehr (immer Liga, Chris 23.12.), oben steht die Wahl des Vergleichsspielers", () => {
+  it("Kopfzeile in allen Reitern gleich: keine Skala-Wahl, keine Vergleichswahl, kein Zustand (Chris 23.12.)", () => {
     expect(seite).not.toContain("Absolut");
     expect(seite).not.toContain('data-testid="spielerprofil-skala"');
-    expect(seite).toContain("spielerprofil-vergleich-wahl");
-    expect(seite).toContain("onLoesche");
+    expect(seite).not.toContain("spielerprofil-vergleich-wahl");
+    expect(seite).not.toContain('data-testid="spielerprofil-zustand"');
+    expect(seite).toContain("KlubSprung.Provider");
   });
   it("maximales Potenzial nur ohne Vergleich und nur bei voll aufgedeckten Obergrenzen", () => {
     const netzQuelle = readFileSync("app/foundation/spielerprofil/start/StartNetz.tsx", "utf8");
