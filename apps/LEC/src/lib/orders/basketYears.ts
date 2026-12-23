@@ -28,7 +28,7 @@ export async function loadBasketYears(prisma: PrismaClient, now: Date = new Date
   // Jahresgrenzen in Berliner Zeit (Mitternacht MEZ = 23 Uhr UTC am Vortag).
   const start = (y: number) => new Date(Date.UTC(y - 1, 11, 31, 23, 0, 0));
   const load = (from: Date, to: Date) =>
-    prisma.sale.findMany({ where: { source: "billbee-api", orderRef: { not: null }, soldAt: { gte: from, lt: to } }, select: { orderRef: true, qty: true, unitPrice: true } });
+    prisma.sale.findMany({ where: { source: "billbee-api", orderRef: { not: null }, soldAt: { gte: from, lt: to }, article: { isCard: true } }, select: { orderRef: true, qty: true, unitPrice: true } });
   const [cur, prev] = await Promise.all([load(start(year), start(year + 1)), load(start(year - 1), start(year))]);
   return { year, current: basketFromSales(cur), previous: basketFromSales(prev) };
 }

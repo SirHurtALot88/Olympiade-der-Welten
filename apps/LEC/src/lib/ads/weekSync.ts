@@ -3,6 +3,7 @@ import { berlinDayAndHour } from "../dailyRun";
 import { dayKey, startOfBerlinDay, weekStartKey } from "../orders/days";
 import { adsSyncRunningSince, isEbayConnected } from "../ebay/adsSync";
 import { fetchTraffic } from "../ebay/analytics";
+import { istPrivatTitel } from "../sonstiges/regel";
 import { buildCampaignFromApi } from "../ebay/campaignFromApi";
 import { fetchAdListingReport, type AdListingRow } from "../ebay/marketing";
 import { EbayError, getAccessToken } from "../ebay/oauth";
@@ -87,9 +88,11 @@ async function holeZeilen(
     .filter((r) => r.adImpressions > 0 || r.adClicks > 0 || r.adSold > 0 || r.organicSold > 0 || r.organicImpressions > 0 || r.adFees > 0)
     .map((r) => {
       const art = articleOf.get(r.itemId);
+      // Privatverkäufe (Chris, 23.12.2026) laufen ohne Artikelbezug mit: so greift keine artikelbezogene Auswertung nach ihnen.
+      const privat = !!r.title && istPrivatTitel(r.title);
       return {
         itemId: r.itemId,
-        articleId: art?.id ?? null,
+        articleId: privat ? null : (art?.id ?? null),
         title: r.title || art?.nameRaw || null,
         price: r.price,
         adImpressions: r.adImpressions,
@@ -117,15 +120,17 @@ async function fetchAndSaveWeek(
 ): Promise<void> {
   const range = weekRange(weekStart);
   const rows = await holeZeilen(prisma, token, listings, range, fetchFn, sleep);
-  const totals: WeekStats = sumStats(rows);
-  const rates = setRateStats(rows);
+  // Privatverkäufe (nicht Sammelkarten) zählen nicht in die Wochensummen, Zahl der Angebote und Satzspanne; ihre Zeilen bleiben für die Seite „Sonstige Artikel“.
+  const zaehlend = rows.filter((r) => !(r.title && istPrivatTitel(r.title)));
+  const totals: WeekStats = sumStats(zaehlend);
+  const rates = setRateStats(zaehlend);
   await prisma.adWeek.deleteMany({ where: { weekStart: range.from } });
   const created = await prisma.adWeek.create({
     data: {
       weekStart: range.from,
       weekEnd: range.to,
       fetchedAt: now,
-      offers: rows.length,
+      offers: zaehlend.length,
       ...totals,
       rateMin: rates.min,
       rateMax: rates.max,

@@ -11,6 +11,7 @@
  * Wert fuettert nur die weiche Prognose (`projectCashFlow` -> Bleed-Druck im Kauf-/Stop-Nutzen).
  */
 
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { estimateTeamAnnualRevenue } from "@/lib/finance/loan-service";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
@@ -31,6 +32,10 @@ export function istSponsorForecastAktiv(): boolean {
  * Kreditpruefung rufen bewusst die reine Fassung unten (nur Sponsor), damit nichts doppelt gezaehlt wird.
  */
 export function erwarteterSponsorFuerKaufplanung(gameState: GameState, teamId: string): number {
+  return gemerktJe("sponsor-kaufplanung", gameState, teamId, () => erwarteterSponsorFuerKaufplanungRoh(gameState, teamId));
+}
+
+function erwarteterSponsorFuerKaufplanungRoh(gameState: GameState, teamId: string): number {
   const topf = topfPlanungSponsor(gameState, teamId, { mitVerdraengtem: true });
   return topf != null ? topf : erwarteterSponsorFuerPlanung(gameState, teamId);
 }

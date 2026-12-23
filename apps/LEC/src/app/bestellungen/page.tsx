@@ -280,7 +280,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const tage = parseWindowDays(sp.tage);
   const m = neueMessung("bestellungen");
-  const { orders: all, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
+  const { orders: all, privat, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
@@ -401,6 +401,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             )}
           </aside>
           </div>
+        )}
+        {privat.length > 0 && (
+          <section className="bst-card" aria-label="Privatverkäufe">
+            <h3>Privatverkäufe ({privat.length})</h3>
+            <p className="bst-sub">Kein Sammelkartenartikel, keine Rechnung: diese Bestellungen stehen nur hier. Sie zählen in keine Summe, Statistik, Prognose oder Steuer. Gesamt in diesem Zeitraum: {eur(privat.reduce((sum, o) => sum + o.rating.revenue + o.rating.shippingIncome, 0))} Umsatz.</p>
+            <div className="bst-list">
+              {privat.map((o) => (
+                <Link key={o.id} href={`/bestellungen/${o.id}`} className="bst-item">
+                  <span className="t">{dayKey(o.placedAt).slice(8, 10)}.{dayKey(o.placedAt).slice(5, 7)}. {timeFmt.format(new Date(o.placedAt))}<span className="bst-m"> Uhr</span></span>
+                  <span className="bst-name" title={o.items.map((it) => `${it.qty}× ${it.title}`).join("\n")}>{o.items.map((it) => `${it.qty > 1 ? `${it.qty}× ` : ""}${it.title}`).join(", ")}</span>
+                  <span className="bst-sub bst-c-rev">{eur(o.rating.revenue + o.rating.shippingIncome)}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
         )}
         {older > 0 && (
           <BereichFehlerRand titel="Ältere Monate">

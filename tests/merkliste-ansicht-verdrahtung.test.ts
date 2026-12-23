@@ -55,7 +55,8 @@ describe("Merkliste ist ein Reiter der Scouting-Seite (22.11.)", () => {
     expect(SCOPE).toContain("normalisiereMerklistenBesitzer(activeOwnerId)");
     expect(SCOPE).toContain("baueMerklistenAnsicht(");
     expect(SCOPE).toContain('art: "team", id: teamId');
-    expect(SCOPE).toContain('art: "spieler", id: playerId');
+    // Spieler gehen über die eine Favoriten-Liste (ein Stern, eine Merkliste, 23.12.).
+    expect(SCOPE).toMatch(/onEntfernenSpieler[\s\S]{0,200}setzeFavorit\(/);
   });
 
   it("schreibt auch hier ohne Netzaufruf — der Autosave nimmt es mit", () => {

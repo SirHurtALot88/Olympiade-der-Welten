@@ -1,3 +1,4 @@
+import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { transferQuelleText } from "@/lib/finance/kontoauszug-texte";
 import type { ContractShape, GameInboxItem, TeamControlMode } from "@/lib/data/olyDataTypes";
 import type { PlayerContractPreference } from "@/lib/market/contract-negotiation-preview";
@@ -539,6 +540,7 @@ export function formatNegotiationSignalLabel(value: string) {
     }
     return `Verkauft in Saison ${nr(sperre[2]!)} — erst wieder ab Transferfenster Saison ${nr(sperre[3]!)} verfügbar.`;
   }
+  if (istFrischVerlaengertGrund(value)) return `${frischVerlaengertText(value)}.`;
   const label = NEGOTIATION_SIGNAL_LABELS[value];
   if (label) {
     return label;

@@ -19,6 +19,8 @@ export type MarktZeileMitWunsch = TransfermarktFreeAgentItem & { wunsch?: Wunsch
  */
 export function mitWunschGehalt(items: TransfermarktFreeAgentItem[], gehaelter: ReadonlyMap<string, WunschGehalt | null>): MarktZeileMitWunsch[] {
   return items.map((item) => {
+    // Startdraft mit Gehaltsspanne: die Spanne bleibt stehen, es gibt keinen Wunschvertrag dazu.
+    if (item.gehaltSpanne) return item;
     if (!gehaelter.has(item.playerId)) return { ...item, salary: null, forderungMarkt: null, handgeldRichtwert: undefined, gehaltOffen: true };
     const wunsch = gehaelter.get(item.playerId);
     if (!wunsch) return item;

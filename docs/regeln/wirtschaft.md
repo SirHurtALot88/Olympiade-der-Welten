@@ -155,6 +155,14 @@ Empfehlungen des Konzepts** (`docs/design/sponsoren-sterne-konzept-07-12.md`, Ab
 - **Sponsor-Ruf** entscheidet, welche Sterne anklopfen: Saison 1 Philosophie (Beliebtheit 70 %, Ambition 30 %, nach GM), ab Saison 2 Erfolg 30,
   Werbewert 25, Beliebtheit 20, Ruhm 15, Verlässlichkeit 10; Stufe nach dem Platz in der eigenen Liga (2 / 3 / 6 / 3 / 2 je 16). Drei Angebote:
   sicher, eigene Stufe, Griff nach oben.
+- **Angebote nach Ruf ausgelost (Chris, 23.12., Stempel `sponsorLos`).** Wörtlich: „Ich würde sagen, das hängt ja wirklich am Ruf ab. Ich würde nicht sagen,
+  du bekommst 1 drunter, 1 auf deinem Level und 1 drüber, sondern die 3 sind random in einem gewissen Bereich. Und selbst als kleines Team hast du quasi eine
+  Chance, einen 5-Sterne-Sponsor zu bekommen, die ist aber sehr gering. Die Chance hängt dann ab von deinem Ruf.“ Die drei festen Stufen oben entfallen damit:
+  jedes Angebot wird einzeln nach der Ruf-Stufe gezogen. Tabelle an EINER Stelle (`SPONSOR_LOS_CHANCEN`, `lib/sponsors/sponsor-sterne-modell.ts`), in Prozent
+  je Angebot für 1 bis 5 Sterne: Stufe 1 = 55/30/10/4/1, Stufe 2 = 25/40/25/7/3, Stufe 3 = 9/23/40/20/8, Stufe 4 = 3/8/25/44/20, Stufe 5 = 1/4/17/43/35.
+  Fest je Spiel, Saison und Team (Neuladen ändert nichts, jedes neue Spiel zieht anders), drei verschiedene Marken, Mensch und KI gleich. Der bisherige
+  Sponsor kommt nur zurück, wenn seine Sternzahl gezogen wird. Vor dem Stichtag plant der Topf die Ziel-Reserve mit dem erwarteten Ziel-Höchstbetrag.
+  Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel; Rückweg `OLY_SPONSOR_LOS=alt` (wirkt ab der nächsten Saison).
 - **Fest / Leistung / Prämie:** Fest 0,98 × G ohne Rangwirkung; Leistung 3 % von G je Platz gegen den Zielrang, höchstens 4 Plätze; Prämie
   Garantie 0,85 × G plus drei Prämien-Marken. Wagniszuschlag 0,98 / 1,00 / 1,02 ist topfneutral. Je Spieltag wird **nur die Garantie** gebucht,
   Prämien, Platzgeld, Ziel und Farben am Saisonende. **Vorstand, Kreditprüfung und KI-Kaufplanung planen nur mit der Garantie.**

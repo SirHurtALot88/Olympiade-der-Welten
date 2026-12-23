@@ -20,7 +20,7 @@ import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import { startSchritteStand } from "@/lib/board/start-schritte";
 import { StartSchrittKette, StartZielZeile } from "@/app/foundation/start-ziele/StartZielLeiste";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
-import { budgetWartetText, fehlerText, naechsterPickText } from "./draft-format";
+import { budgetWartetText, ersterEigenerPickText, fehlerText, naechsterPickText } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper } from "./draft-protokoll";
 import "./draft-hinweis.css";
 
@@ -35,7 +35,13 @@ export function StartWahlDialog({
   onSpaeter,
   onScouting,
   ziele,
+  meinPick,
+  sonderPick,
 }: {
+  /** `ersterEigenerPickText`: wann man selbst das erste Mal zieht. */
+  meinPick?: string | null;
+  /** 1 = Runde 1 hat einen Pick mehr als Teams (Nula für P-S, Sonderregel). */
+  sonderPick?: boolean;
   /** START-ZIELE (22.12.): Schritt 3, ueberspringbar. */
   onScouting?: () => void;
   /** START-ZIELE: Kette und Vorstandsziele ueber der Wahl. */
@@ -54,9 +60,12 @@ export function StartWahlDialog({
         <small>Saisonstart · Kader aufbauen</small>
         <h2 id="drf-wahl-titel">Wie baust du deinen Kader auf?</h2>
         {ziele}
-        <p>
-          Dein Team ist noch leer. Der Liga-Draft steht bei {nr} (Runde 1 hat {teams} Picks, bis zu {maxRunden} Runden) — es ist noch
-          nichts gepickt, und kein KI-Team pickt, bevor du gewählt hast.
+        <p data-testid="draft-startwahl-text">
+          Dein Team ist noch leer. {meinPick ? <><strong>{meinPick}.</strong> </> : null}
+          Jede Runde beginnt beim schwächsten Team; solange alle Kader leer sind, zieht mit mehr Kasse später.{" "}
+          {meinPick ? null : <>Der Draft steht bei {nr}. </>}
+          Runde 1 hat {teams} Picks{sonderPick ? ", einer davon ist Nula für P-S" : ""} (bis zu {maxRunden} Runden). Noch ist nichts
+          gepickt, und kein KI-Team pickt, bevor du gewählt hast.
         </p>
         <div className="drf-wahl-optionen">
           <button type="button" className="drf-wahl-opt haupt" disabled={busy} onClick={() => onWahl("spielen")} data-testid="draft-startwahl-spielen">
@@ -223,6 +232,7 @@ export function DraftHinweis({
   const mein = ansicht.mein;
   const offen = mein?.startWahl === "offen";
   const nr = naechsterPickText(ansicht);
+  const meinPick = ersterEigenerPickText(ansicht);
   const dran = Boolean(mein?.amZug && !ansicht.wartetAufStart);
   const start = startSchritteStand(gameState, teamId);
   const startSchritt = start?.vorstandOffen ? "vorstand" : start?.sponsorOffen ? "sponsor" : null;
@@ -238,7 +248,7 @@ export function DraftHinweis({
     : rechnet && !offen
     ? "Die KI rechnet gerade alle Picks durch — gleich kaufst du aus dem Rest im Transfermarkt."
     : offen
-    ? `Erster Zug ${nr} (Runde 1 hat ${ansicht.teams.length + ansicht.anzeigeVersatz} Picks, bis zu ${ansicht.regeln.maxRunden} Runden) — noch ist nichts gepickt. Richte erst dein Office ein, dann entscheidest du:`
+    ? `${meinPick ?? `Der Draft steht bei ${nr}`} (Runde 1 hat ${ansicht.teams.length + ansicht.anzeigeVersatz} Picks, bis zu ${ansicht.regeln.maxRunden} Runden). Noch ist nichts gepickt. Richte erst dein Office ein, dann entscheidest du:`
     : ansicht.wartetAufStart
       ? "Du hast gewählt — der Draft startet, sobald alle Mitspieler gewählt haben."
       : mein?.status === "nachzug"
@@ -265,6 +275,8 @@ export function DraftHinweis({
         nr={nr}
         teams={ansicht.teams.length + ansicht.anzeigeVersatz}
         maxRunden={ansicht.regeln.maxRunden}
+        meinPick={meinPick}
+        sonderPick={ansicht.anzeigeVersatz === 1}
         busy={busy}
         fehler={fehler}
         onWahl={(wahl) => void waehle(wahl)}

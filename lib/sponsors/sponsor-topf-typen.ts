@@ -44,6 +44,8 @@ export type SponsorSterneProfil = {
   treue: [number, number, number];
   /** Ein Satz: warum diese Marke anklopft (Ruf, Farbe, Blick). */
   warum: string;
+  /** Die Sterne dieses Angebots wurden ausgelost (Stempel `sponsorLos`); die Seite zeigt dann Stufe gegen Ruf statt „Sicher / Griff nach oben“. */
+  los?: boolean;
 };
 
 /** Eine Praemien-Marke: wer Rang `rang` oder besser erreicht, bekommt `betrag` (Trefferquote `quote` aus der festen Rangverteilung). */

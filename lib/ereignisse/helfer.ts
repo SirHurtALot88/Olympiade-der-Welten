@@ -2,6 +2,7 @@
  * EREIGNISSE: Lesehelfer ueber den Spielstand fuer alle Kataloge (Spieler, Team, Liga). Eigene Datei, damit die Katalog-Teile keinen Import-Ring mit
  * `katalog.ts` bilden. `katalog.ts` reicht die bisherigen Namen weiter.
  */
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { istVerletzt, kaderEinesTeams } from "@/lib/marketing/marketing-kontext";
 import { istGelistet, transferlisteAktiv } from "@/lib/market/transferliste";
@@ -74,7 +75,7 @@ export function verhindertZwischen(gameState: GameState, teamId: string, spieler
 /** Kann dieser Spieler jetzt auf die Transferliste? Nur dann bietet ein Brief die Antwort an. */
 export function listbar(gameState: GameState, teamId: string, spielerId: string): boolean {
   const vertrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === spielerId);
-  return Boolean(vertrag) && transferlisteAktiv(gameState) && !istUnverkaeuflich(gameState, spielerId) && !istGelistet(gameState, teamId, vertrag!.id);
+  return Boolean(vertrag) && transferlisteAktiv(gameState) && !istUnverkaeuflich(gameState, spielerId) && !istFrischVerlaengert(gameState, spielerId) && !istGelistet(gameState, teamId, vertrag!.id);
 }
 
 export function teamName(gameState: GameState, teamId: string): string {

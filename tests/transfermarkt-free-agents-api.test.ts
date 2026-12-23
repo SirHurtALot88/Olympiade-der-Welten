@@ -69,6 +69,8 @@ describe("transfermarkt free agents api", () => {
       compactList: true,
       // Ohne `fullPool=true` bleibt es bei der Seite — der Voll-Pool ist ausdrueckliches Opt-in.
       fullPool: false,
+      // 23.12. (draftGehaltSpanne): die Route ist eine Anzeige und bekommt deshalb Spannen.
+      anzeige: true,
       // Seit TL1 (#2568) reicht die Route `transferliste=1` durch; ohne den Parameter ist es false.
       mitTransferliste: false,
     });
@@ -135,6 +137,8 @@ describe("transfermarkt free agents api", () => {
       compactList: true,
       // Der Prisma-Referenzpfad bekommt nie den Voll-Pool: er deckelt `limit` hart auf 250.
       fullPool: false,
+      // 23.12. (draftGehaltSpanne): die Route ist eine Anzeige und bekommt deshalb Spannen.
+      anzeige: true,
       // Seit TL1 (#2568) reicht die Route `transferliste=1` durch; ohne den Parameter ist es false.
       mitTransferliste: false,
     });
