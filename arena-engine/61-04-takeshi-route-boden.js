@@ -543,7 +543,7 @@
       ctx.save(); ctx.globalAlpha=u.raus?0.45:1; ctx.fillStyle=farbe; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=1.5; ctx.lineJoin="round";
       ctx.beginPath(); ctx.moveTo(x-4.5,y-27); ctx.lineTo(x+4.5,y-27); ctx.lineTo(x,y-20); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
     }
-    if(u.seite===0&&!u.raus&&u.fertig==null){
+    if(u.seite===bahnEigeneSeite()&&!u.raus&&u.fertig==null){
       ctx.save(); ctx.strokeStyle=farbe; ctx.globalAlpha=0.9; ctx.lineWidth=2;
       ctx.beginPath(); ctx.ellipse(x,y+17,12,4.2,0,0,6.283); ctx.stroke(); ctx.restore();
     }
@@ -601,8 +601,10 @@
     return !!BA().takeshi&&istRoute()&&u.fertig==null&&!u.raus&&u.pos<TAKESHI_START_ANTEIL;
   }
   function takeshiStartfeldZeichnen(amStart){
-    const eigene=amStart.filter(a=>a.u.seite===0);
+    const seite=bahnEigeneSeite();
+    const eigene=amStart.filter(a=>a.u.seite===seite);
     if(!eigene.length)return;
+    const titel="AM START · "+String((VEREIN[seite]&&VEREIN[seite].name)||"").toUpperCase(), titelFont="700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
     ctx.save();
     const namen="400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif", plan="400 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
     const zeilen=eigene.map(a=>{
@@ -611,19 +613,20 @@
       setzeFont(ctx,plan); return {n,p,wn,w:wn+5+ctx.measureText(p).width};
     });
     const spalten=zeilen.length>3?2:1, je=Math.ceil(zeilen.length/spalten);
-    const sb=Math.max(...zeilen.map(z=>z.w))+12, bw=sb*spalten+4, bh=13+je*12+3;
+    setzeFont(ctx,titelFont);
+    const sb=Math.max(...zeilen.map(z=>z.w))+12, bw=Math.max(sb*spalten+4,ctx.measureText(titel).width+14), bh=13+je*12+3;
     let bx=Math.max(4,Math.min(...amStart.map(a=>a.x))-14), by=Math.min(...amStart.map(a=>a.y))-bh-44;
     // Reicht der Platz ueber dem Pulk nicht (Kamera nah dran, oben liegt das Fortschrittsband), rueckt die Tafel rechts daneben.
     const tr=ctx.getTransform(), oben=tr.d>0?(40-tr.f)/tr.d:4;
     if(by<oben){ by=oben; bx=Math.max(...amStart.map(a=>a.x))+28; }
     ctx.fillStyle="rgba(8,10,14,.78)"; ctx.fillRect(bx,by,bw,bh);
-    ctx.fillStyle=bahnSeitenFarbe(0); ctx.fillRect(bx,by,2,bh);
+    ctx.fillStyle=bahnSeitenFarbe(seite); ctx.fillRect(bx,by,2,bh);
     ctx.textAlign="left"; ctx.textBaseline="middle";
-    setzeFont(ctx,"700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#f2e9d8";
-    ctx.fillText("AM START",bx+7,by+8);
+    setzeFont(ctx,titelFont); ctx.fillStyle="#f2e9d8";
+    ctx.fillText(titel,bx+7,by+8);
     zeilen.forEach((z,i)=>{
       const x=bx+7+Math.floor(i/je)*sb, y=by+19+(i%je)*12;
-      setzeFont(ctx,namen); ctx.fillStyle=bahnSeitenFarbe(0); ctx.fillText(z.n,x,y);
+      setzeFont(ctx,namen); ctx.fillStyle=bahnSeitenFarbe(seite); ctx.fillText(z.n,x,y);
       setzeFont(ctx,plan); ctx.fillStyle="#8795A9"; ctx.fillText(z.p,x+z.wn+5,y);
     });
     ctx.restore();

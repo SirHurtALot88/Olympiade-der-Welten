@@ -64127,7 +64127,7 @@
       ctx.save(); ctx.globalAlpha=u.raus?0.45:1; ctx.fillStyle=farbe; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=1.5; ctx.lineJoin="round";
       ctx.beginPath(); ctx.moveTo(x-4.5,y-27); ctx.lineTo(x+4.5,y-27); ctx.lineTo(x,y-20); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
     }
-    if(u.seite===0&&!u.raus&&u.fertig==null){
+    if(u.seite===bahnEigeneSeite()&&!u.raus&&u.fertig==null){
       ctx.save(); ctx.strokeStyle=farbe; ctx.globalAlpha=0.9; ctx.lineWidth=2;
       ctx.beginPath(); ctx.ellipse(x,y+17,12,4.2,0,0,6.283); ctx.stroke(); ctx.restore();
     }
@@ -64185,8 +64185,10 @@
     return !!BA().takeshi&&istRoute()&&u.fertig==null&&!u.raus&&u.pos<TAKESHI_START_ANTEIL;
   }
   function takeshiStartfeldZeichnen(amStart){
-    const eigene=amStart.filter(a=>a.u.seite===0);
+    const seite=bahnEigeneSeite();
+    const eigene=amStart.filter(a=>a.u.seite===seite);
     if(!eigene.length)return;
+    const titel="AM START · "+String((VEREIN[seite]&&VEREIN[seite].name)||"").toUpperCase(), titelFont="700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
     ctx.save();
     const namen="400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif", plan="400 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
     const zeilen=eigene.map(a=>{
@@ -64195,19 +64197,20 @@
       setzeFont(ctx,plan); return {n,p,wn,w:wn+5+ctx.measureText(p).width};
     });
     const spalten=zeilen.length>3?2:1, je=Math.ceil(zeilen.length/spalten);
-    const sb=Math.max(...zeilen.map(z=>z.w))+12, bw=sb*spalten+4, bh=13+je*12+3;
+    setzeFont(ctx,titelFont);
+    const sb=Math.max(...zeilen.map(z=>z.w))+12, bw=Math.max(sb*spalten+4,ctx.measureText(titel).width+14), bh=13+je*12+3;
     let bx=Math.max(4,Math.min(...amStart.map(a=>a.x))-14), by=Math.min(...amStart.map(a=>a.y))-bh-44;
     // Reicht der Platz ueber dem Pulk nicht (Kamera nah dran, oben liegt das Fortschrittsband), rueckt die Tafel rechts daneben.
     const tr=ctx.getTransform(), oben=tr.d>0?(40-tr.f)/tr.d:4;
     if(by<oben){ by=oben; bx=Math.max(...amStart.map(a=>a.x))+28; }
     ctx.fillStyle="rgba(8,10,14,.78)"; ctx.fillRect(bx,by,bw,bh);
-    ctx.fillStyle=bahnSeitenFarbe(0); ctx.fillRect(bx,by,2,bh);
+    ctx.fillStyle=bahnSeitenFarbe(seite); ctx.fillRect(bx,by,2,bh);
     ctx.textAlign="left"; ctx.textBaseline="middle";
-    setzeFont(ctx,"700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#f2e9d8";
-    ctx.fillText("AM START",bx+7,by+8);
+    setzeFont(ctx,titelFont); ctx.fillStyle="#f2e9d8";
+    ctx.fillText(titel,bx+7,by+8);
     zeilen.forEach((z,i)=>{
       const x=bx+7+Math.floor(i/je)*sb, y=by+19+(i%je)*12;
-      setzeFont(ctx,namen); ctx.fillStyle=bahnSeitenFarbe(0); ctx.fillText(z.n,x,y);
+      setzeFont(ctx,namen); ctx.fillStyle=bahnSeitenFarbe(seite); ctx.fillText(z.n,x,y);
       setzeFont(ctx,plan); ctx.fillStyle="#8795A9"; ctx.fillText(z.p,x+z.wn+5,y);
     });
     ctx.restore();
@@ -88010,7 +88013,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // </hash-aus>
     // LESBARKEIT TAKESHI-POD (Welle 4, 22.11., Chris: "unuebersichtlich"): bei 24 Laeufern auf einer Route stapelten
     // sich 24 dreizeilige Etiketten. Im Vier-Team-Pod tragen nur noch die Hauptdarsteller Name/Plan/Punkte: das eigene
-    // Team (Seite 0, Heim), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
+    // Team (`bahnEigeneSeite`), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
     // Teamfarbe ueber dem Kopf (Teamzugehoerigkeit bleibt lesbar), der Name steht weiter im Ticker und der Wertung.
     // Liest nur u.pos/u.seite/u.fertig/u.raus, schreibt nichts zurueck; Menge in WeakSet-freier Lokalvariable je Bild.
     const takeshiHaupt=new Set();
@@ -88398,7 +88401,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // nach der Laeuferschleife gezeichnet (`bahnSpaeteTexte`) -- sonst malte jeder spaeter
       // gezeichnete Laeufer (Nachbarbahn, Staffel-Wartereihe, Takeshi-Pulk) seinen Sprite ueber die
       // Etiketten der frueheren. Position, Schrift, Farbe, Kontur und Deckkraft sind unveraendert.
-      bahnTextAus=podLesbar&&u.seite!==0&&u.fertig==null&&!takeshiHaupt.has(u);
+      bahnTextAus=podLesbar&&u.seite!==bahnEigeneSeite()&&u.fertig==null&&!takeshiHaupt.has(u);
       if(podLesbar)takeshiPodMarkeZeichnen(u,x,y,bahnTextAus);   // Takeshi-Pod: Marke/Bodenring (61-04)
       if(takeshiAmStart(u)){ takeshiStartListe.push({u,x,y}); bahnTextAus=true; }   // am Start: gesammelt statt gestapelt
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
@@ -88495,7 +88498,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
     // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die
     // Namen, Plan- und Punktzeilen verschiedener Laeufer trotzdem uebereinander. Jetzt wird der fertig vorgemerkte Textblock je Laeufer
-    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (Seite 0), Fuehrende, Rest.
+    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (`bahnEigeneSeite`), Fuehrende, Rest.
     // Kollidiert ein Block mit einem schon gelegten, rutscht er hoch (gerade so weit, dass er frei steht), mit duenner Haltelinie zur
     // Figur. Passt ein fremder Block nicht in die Hoehe, entfaellt er (Lesbarkeit vor Vollstaendigkeit); der eigene bleibt immer.
     // Reine Anzeige: aendert nur die Zeichenliste dieses Bildes (Position/Entfall), keine Wertung, kein rr().
@@ -88513,7 +88516,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(!it){ it={q,idx:[]}; blk.items.set(key,it); blk.eintraege.push(it); }
         it.idx.push(i);
       }
-      const prio=(u)=>u.id===bahnFokus?0:(u.seite===0?1:(takeshiHaupt.has(u)?2:3));
+      const prio=(u)=>u.id===bahnFokus?0:(u.seite===bahnEigeneSeite()?1:(takeshiHaupt.has(u)?2:3));
       const reihenfolge=bloecke.map((b,i)=>({b,i,p:prio(b.u)})).sort((a,b)=>a.p-b.p||a.i-b.i);
       // Sichtgrenzen in Weltkoordinaten (Kamera-Transform ohne Drehung; sonst keine Grenze): unterhalb der Kopfleiste, oberhalb der Fusszeile.
       const tr=ctx.getTransform(), kam=Math.abs(tr.b)<1e-6&&Math.abs(tr.c)<1e-6&&tr.d>0;
@@ -105713,7 +105716,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // in diesem Rennen gar nicht laufen.
     pixelFigurenImSpiel=[];
     try{ pixelFigurVorladen(kader.flat().map(p=>p&&p.n)); }catch(e){}
-    bahnPodAnzeige={kader, vereinSnap:bfPodVereinSchnappschuss(), saat:pod.saat};
+    const eigen=Number.isInteger(pod.eigeneSeite)&&pod.eigeneSeite>=0&&pod.eigeneSeite<pod.teams.length?pod.eigeneSeite:null;
+    bahnPodAnzeige={kader, vereinSnap:bfPodVereinSchnappschuss(), saat:pod.saat, eigen};
     bfPodVereineSetzen(pod.teams);
     // Aufstellung, Formkarten und Persoenlichkeiten wirken nur beim Bau (setz/formVon/`pers` in
     // bauSpurt; stepSpurt liest keins davon, der Laeufer traegt `u.pers` selbst) — danach sofort
@@ -105739,6 +105743,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       Object.assign(persOf,persVorher);
     }
   }
+  // EIGENE SEITE IM BILD (23.12.): die Gruppenreihenfolge ist die der Buchung, das eigene Team steht oft NICHT vorn. Der Host nennt seine
+  // Seite (`eigeneSeite`); ohne sie (Duell, Sonden) bleibt es bei Seite 0. Nur fuer Zeichnung (Startfeld, Bodenring, Namen), nie fuer die Rechnung.
+  function bahnEigeneSeite(){ return bahnPodAnzeige&&bahnPodAnzeige.eigen!=null?bahnPodAnzeige.eigen:0; }
   function bahnPodAnzeigeAbbauen(){
     if(typeof sgzAnschlussAbbau==="function")sgzAnschlussAbbau();   // Staffel „Gross“: Zeichner, Rangturm und Vereinsnamen 4 bis 19 zurueck (84-03)
     bahnPodLeisteAus();

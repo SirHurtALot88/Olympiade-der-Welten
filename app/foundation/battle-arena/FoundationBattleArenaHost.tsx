@@ -1831,7 +1831,7 @@ export default function FoundationBattleArenaHost({
                 <span
                   className="oly-arena-tip"
                   tabIndex={0}
-                  data-bc-tip={pod.teams.length > 4 ? `Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter${staffelLeiterSpanne(pod.teams.length) ? ` ${staffelLeiterSpanne(pod.teams.length)}` : ""}).` : "Gezeigt wird die gebuchte Vierergruppe (2-1-0-0 nach Platz)."}
+                  data-bc-tip={pod.teams.length > 4 ? `Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter${staffelLeiterSpanne(pod.teams.length) ? ` ${staffelLeiterSpanne(pod.teams.length)}` : ""}).` : `Gezeigt wird die gebuchte Vierergruppe (${moeglichePunkteJeEinsatz(gameState, gameState.matchdayState?.matchdayId ?? null, disciplineId)}-1-0-0 nach Platz).`}
                 >
                   {disciplineId === "staffel" && pod.teams.length > 4
                     ? `Staffel als Liga-Rennen mit allen ${pod.teams.length} Teams der Liga`
