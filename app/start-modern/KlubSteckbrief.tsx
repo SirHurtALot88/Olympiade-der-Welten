@@ -4,6 +4,7 @@
  * KLUB-STECKBRIEF bei „Neues Spiel“ (23.12., Chris: „Wenn ich eins davon picke, weiß ich gar nicht, was der Vorstand von mir erwartet.“).
  * Nur Anzeige: alle Angaben kommen aus der Vorschau des Anlegens (`teamWahlAnzeige`, `teamWahlKern`, `teamWahlVorstand`).
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { NewGameTeamPreview } from "@/lib/game/new-game-setup-service";
@@ -66,8 +67,7 @@ export function KlubSteckbrief({
       {team ? (
         <div className="sm-in">
           <div className="sm-steck-kopf">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={getTeamLogoBrowserUrl(team.teamId, null) ?? undefined} alt="" />
+            <OptimizedMediaImage key={team.teamId} className="sm-steck-logo" src={getTeamLogoBrowserUrl(team.teamId, null)} alt="" fallbackLabel={team.teamId} loading="eager" />
             <div>
               <strong>{team.name}</strong>
               <small>
@@ -137,8 +137,7 @@ export function KlubSteckbrief({
               )}
               {ligaUngleich && v.ziel ? <p className="sm-meld sm-a">Ligen ungleich groß: die Ziele gelten für die Zuteilung nach Startbudget.</p> : null}
               <div className="sm-steck-typ">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/portraits/vorstand/${PORTRAET[v.charakter]}.png`} alt="" />
+                <OptimizedMediaImage key={v.charakter} className="sm-steck-portraet" src={`/portraits/vorstand/${PORTRAET[v.charakter]}.png`} alt="" fallbackLabel="V" loading="eager" />
                 <div>
                   <strong>{v.charakterName}</strong>
                   <small>{v.charakterSatz}</small>

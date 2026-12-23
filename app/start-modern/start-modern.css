@@ -198,7 +198,7 @@
 .sm .sm-steck-wahl {border:1px solid var(--linie-2);padding:calc(.1*var(--u)) calc(.45*var(--u));white-space:nowrap}
 .sm .sm-steck-wahl.sm-an {background:var(--fb);border-color:var(--fb);color:#10131a}
 .sm-steck-kopf {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(.6*var(--u));align-items:center}
-.sm-steck-kopf img {width:calc(3*var(--u));height:calc(3*var(--u));border-radius:calc(.35*var(--u));object-fit:cover;border:1px solid var(--linie-2)}
+.sm-steck-logo {display:grid;place-items:center;width:calc(3*var(--u));height:calc(3*var(--u));border-radius:calc(.35*var(--u));object-fit:cover;border:1px solid var(--linie-2)}
 .sm-steck-kopf strong {display:block;font:400 calc(1.35*var(--u))/1.05 var(--schrift-haus);color:#fff}
 .sm-steck-kopf small {display:block;font-size:calc(.86*var(--u));color:var(--leise)}
 .sm-steck-kopf small b {color:var(--creme)}
@@ -223,7 +223,7 @@
 .sm-steck-vorstand dd.sm-bereich-men {color:var(--bereich-men,#5aa9ff)}
 .sm-steck-vorstand dd.sm-bereich-soc {color:var(--bereich-soc,#c78bff)}
 .sm-steck-typ {display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(.6*var(--u));align-items:start}
-.sm-steck-typ img {width:calc(3.4*var(--u));height:calc(3.9*var(--u));object-fit:cover;border-radius:calc(.35*var(--u));border:1px solid var(--linie-2)}
+.sm-steck-portraet {display:grid;place-items:center;width:calc(3.4*var(--u));height:calc(3.9*var(--u));object-fit:cover;border-radius:calc(.35*var(--u));border:1px solid var(--linie-2)}
 .sm-steck-typ strong {display:block;font:400 calc(1.1*var(--u))/1.1 var(--schrift-haus);color:var(--creme)}
 .sm-steck-typ small {display:block;font-size:calc(.86*var(--u));line-height:1.25;color:var(--leise)}
 .sm-steck-typ small b {color:var(--creme)}
@@ -234,7 +234,7 @@
 .sm-mensch {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(.5*var(--u)) calc(.6*var(--u));align-items:center;padding:calc(.45*var(--u)) 0;border-top:1px solid var(--linie)}
 .sm-mensch:first-child {border-top:0;padding-top:0}
 .sm-mensch>i {width:calc(1.9*var(--u));height:calc(1.9*var(--u));border-radius:50%;background:var(--fb);color:#10131a;display:grid;place-items:center;font:700 calc(.95*var(--u)) var(--schrift-zahl);font-style:normal}
-.sm-mensch strong {font:400 calc(1.1*var(--u))/1 var(--schrift-haus)}
+.sm-mensch strong {font:400 calc(1.1*var(--u))/1 var(--schrift-haus);margin-right:calc(.25*var(--u))}
 .sm-mensch small {display:block;font-size:calc(.86*var(--u));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sm-ber {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:calc(.25*var(--u))}
 .sm-ber span {font-size:calc(.76*var(--u));padding:calc(.05*var(--u)) calc(.4*var(--u));border-radius:calc(.2*var(--u));background:rgba(255,255,255,.06);color:var(--leise)}
