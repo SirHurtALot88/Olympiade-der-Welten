@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import {
@@ -229,7 +230,7 @@ export function buildScoutingReport(input: {
     marketValue: marktwertSichtVon(input.gameState, input.teamId, player).von,
     marketValueText: marktwertSichtText(marktwertSichtVon(input.gameState, input.teamId, player)),
     marketValueExakt: marktwertSichtVon(input.gameState, input.teamId, player).exakt,
-    salary: player.salaryDemand ?? null,
+    salary: grundGehaltFuer(input.gameState, player),
     certainty,
     effectiveScoutingLevel,
     neededCertainty,

@@ -14,6 +14,7 @@
  *
  * Seit der Abnahme 19.11. ist dieser Draft der Standard fuer neue Ligen; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg.
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { friereDraftGehaltBodenEin } from "@/lib/finance/draft-gehalt-boden-einfrieren";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -70,6 +71,7 @@ import {
   neuerClaudeDraftHinweis,
   waehleClaudePick,
 } from "@/lib/draft/claude-draft";
+import { bauKiNachStartdraft } from "@/lib/ai/ki-draft-bau";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -156,6 +158,7 @@ export function ligaDraftWarnungen(gameState: GameState, draft: LigaDraftZustand
 
 /** Schreibt den Draft-Zustand in den Spielstand des Laufkontexts (ohne zu speichern). */
 function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
+  const warFertig = ctx.save.gameState.seasonState.ligaDraft?.status === "fertig";
   const gameStateOhneWelt = stempleDraftPicksS1(ctx.save.gameState);
   const geordneterTeilVorbei = draft.status !== "laeuft";
   // SCHATTEN-WELT (20.12.): ist der Startdraft ganz fertig (KI und Menschen), entsteht die Welt aus dem uebrigen Pool, nie vorher.
@@ -175,6 +178,8 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
       },
     },
   };
+  // KI_GELD_NUTZEN: was der Vorstand für Gebäude gebunden hat, verbauen die KI-Klubs gleich nach dem Draft.
+  if (draft.status === "fertig" && !warFertig) ctx.save = bauKiNachStartdraft(ctx.save);
   ctx.deferredWrites += 1;
 }
 
@@ -973,7 +978,7 @@ export function setzeDraftWunschliste(input: {
           className: e.className ?? spieler.className ?? "",
           race: e.race ?? spieler.race ?? "",
           marketValue: e.marketValue ?? preisWertFuer(gameState, spieler),
-          salary: e.salary ?? spieler.salaryDemand ?? spieler.displaySalary ?? null,
+          salary: e.salary ?? grundGehaltFuer(gameState, spieler) ?? spieler.displaySalary ?? null,
           bracket: e.bracket ?? null,
           pow: e.pow ?? null,
           spe: e.spe ?? null,
