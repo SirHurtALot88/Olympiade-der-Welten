@@ -153,13 +153,15 @@ export function baueArenaHudKontext(input: {
     const tp = typeof h?.teamPoints === "number" && typeof g?.teamPoints === "number" ? ([h.teamPoints, g.teamPoints] as [number, number]) : null;
     const eigenes = (f.homeTeamId === input.heimTeamId || f.homeTeamId === input.gastTeamId) && (f.awayTeamId === input.heimTeamId || f.awayTeamId === input.gastTeamId);
     const arena = h?.resolutionSource === "arena" && seiten && !h?.miniDmPod;
+    // Breaking: angezeigt werden die besiegten Gegner (wie Wertung und Spieltagswertung), nicht die noch Stehenden aus `duellSeiten`.
+    const besiegt = h?.ergebnisAnzeige?.art === "besiegt" ? h.ergebnisAnzeige.werte : null;
     return {
       heimTeamId: f.homeTeamId,
       gastTeamId: f.awayTeamId,
       eigenes,
       ergebnis,
       teamPunkte: tp,
-      seiten: arena ? ([seiten![0], seiten![1]] as [number, number]) : null,
+      seiten: arena ? ([(besiegt ?? seiten!)[0], (besiegt ?? seiten!)[1]] as [number, number]) : null,
       verhaeltnis: typeof h?.verhaeltnis === "number" ? h.verhaeltnis : null,
       wertungsModus: h?.wertungsModus ?? null,
     };

@@ -17,7 +17,7 @@ import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { berechneStaerke, type LigaStaerken } from "@/lib/market/transfermarkt-kaderstaerke";
 import { getLeagueOf } from "@/lib/season/league-split";
-import { rundePick } from "./draft-format";
+import { gehaltMitte, rundePick } from "./draft-format";
 import { baueDraftKaderSicht, kaderMitPicks } from "./draft-liga";
 
 /** Ab dieser Eignung zählt ein Spieler für „Abdeckung“ und „Bedarf“ (Mockup: ein Spieltag braucht bis zu 6). */
@@ -82,7 +82,10 @@ export type ErgebnisTeam = {
   ovr: number;
   teuersterPick: { abloese: number; name: string } | null;
   abloese: number;
+  /** Sortierwert (`gehaltMitte`); gezeigt wird bei fremden Teams `gehaltSpanne`, nie diese Zahl. */
   gehalt: number;
+  gehaltSumme: number;
+  gehaltSpanne: { von: number; bis: number; exakt: boolean } | null;
   kasse: number;
 };
 
@@ -228,7 +231,9 @@ export function baueDraftErgebnis(input: {
       ovr: o && o.n ? o.s / o.n : 0,
       teuersterPick: teuer.get(t.teamId) ?? null,
       abloese: t.abloeseSumme,
-      gehalt: t.gehaltSumme,
+      gehalt: gehaltMitte(t),
+      gehaltSumme: t.gehaltSumme,
+      gehaltSpanne: t.gehaltSpanne ?? null,
       kasse: t.kasse,
     };
   });
@@ -311,7 +316,7 @@ export function baueDraftErgebnis(input: {
   };
   const vergleich = [
     vgl("staerke", "Kaderstärke", (t) => t.kaderStaerke),
-    vgl("gehalt", "Gehaltssumme", (t) => t.gehaltSumme, "weniger_besser"),
+    vgl("gehalt", "Gehaltssumme", gehaltMitte, "weniger_besser"),
     vgl("abloese", "Ablösen", (t) => t.abloeseSumme, "weniger_besser"),
     vgl("kasse", "Kasse", (t) => t.kasse),
     vgl("kader", "Kadergröße", (t) => t.kader),

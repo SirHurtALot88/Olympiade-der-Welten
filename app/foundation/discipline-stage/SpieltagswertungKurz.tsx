@@ -6,6 +6,8 @@
  * Gegner und genau ein Weiter-Knopf oben. Reine Anzeige: Zahlen aus den Zeilen der Wertung (`baueWertungsZeilen`) und dem Spielstand.
  */
 
+import { formatPunkte } from "@/lib/standings/punkte-format";
+import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import "./spieltagswertung-kurz.css";
@@ -42,6 +44,7 @@ import {
 } from "@/lib/foundation/discipline-stage/spieltag-kurz";
 import { mutatorAufloesung, mutatorTrefferSumme } from "@/lib/foundation/discipline-stage/mutator-aufloesung";
 import { dreiPunkteFuer, siegPunkteFuer } from "@/lib/resolve/drei-punkte";
+import { tagespunkteMaxJeSpieltag } from "@/lib/season/saisonstand-modern-logik";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import { PLAYOFF_MIN_LIGA, playoffPlaetze } from "@/lib/season/aufstieg-playoff";
@@ -209,8 +212,23 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
     const leiste = document.querySelector(".foundation-sidebar");
     const beobachter = typeof ResizeObserver === "function" && leiste ? new ResizeObserver(messen) : null;
     if (leiste) beobachter?.observe(leiste);
+    // Generalprobe 23.12.: Nach der Arena-Vollfläche ist die Schiene noch weggefahren (linker Rand 0) und kommt per `transform`
+    // zurück; das meldet kein ResizeObserver, die Menüleiste lag dann über dem linken Rand der Wertung.
+    leiste?.addEventListener("transitionend", messen);
+    const rahmen = document.querySelector(".foundation-shell-layout");
+    const nachfahren: number[] = [];
+    const klassen = new MutationObserver(() => {
+      messen();
+      nachfahren.push(window.setTimeout(messen, 450));
+    });
+    if (rahmen) klassen.observe(rahmen, { attributes: true, attributeFilter: ["class"] });
+    if (leiste) klassen.observe(leiste, { attributes: true, attributeFilter: ["data-rail"] });
+    nachfahren.push(window.setTimeout(messen, 450));
     return () => {
       window.removeEventListener("resize", messen);
+      leiste?.removeEventListener("transitionend", messen);
+      klassen.disconnect();
+      nachfahren.forEach((t) => window.clearTimeout(t));
       beobachter?.disconnect();
     };
   }, []);
@@ -257,7 +275,9 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
   const d1 = disziplinInfo("d1");
   const d2 = disziplinInfo("d2");
   const disziplinen: [KurzDisziplin, KurzDisziplin] = [d1, d2];
-  const max = d1.siegPunkte + d2.siegPunkte;
+  // Höchste Tagespunkte wie Saisonstand und Spielplan (Generalprobe 23.12.: „+5,5 von 4“): die große Staffel zählt mit ihrer Leiter, nicht mit 2.
+  const spieltagIndex = gameState.season?.matchdayIds?.indexOf(matchdayId) ?? -1;
+  const max = (spieltagIndex >= 0 ? tagespunkteMaxJeSpieltag(gameState)[spieltagIndex] : undefined) ?? d1.siegPunkte + d2.siegPunkte;
 
   const mein = ich ? (teams.get(ich) ?? null) : null;
   const gegner = ich ? (gegnerVon.get(ich) ?? null) : null;
@@ -734,7 +754,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
           </>
         )}
         Formkarten in Kartenfarbe: <i className="sw-kp sw-blue sw-plus-k">+2</i> Pluskarte, <i className="sw-kp sw-red">−2</i> Minuskarte, – keine
-        {max > 4 ? (
+        {d1.siegPunkte > 2 || d2.siegPunkte > 2 ? (
           <>
             <em>·</em>
             <span style={{ color: "var(--drei-punkte)", fontWeight: 700 }}>3 P</span> Sieg zählt 3 Punkte
@@ -904,7 +924,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
         if (!p) return [];
         const katalog = gameState.disciplines.find((d) => d.id === p.disciplineId);
         const name = katalog?.name ?? p.disciplineId;
-        return { id: p.disciplineId, name, slots: p.playerCount, siegPunkte: siegPunkteFuer(gameState, naechster.matchdayId, p.playerCount), farbe: BEREICH[katalog?.category ?? ""] ?? "var(--creme)", icon: getDisciplineIconSrc(p.disciplineId, name) };
+        return { id: p.disciplineId, name, slots: p.playerCount, siegPunkte: gebuchteSiegPunkte(gameState, naechster.matchdayId, p.disciplineId, p.playerCount), farbe: BEREICH[katalog?.category ?? ""] ?? "var(--creme)", icon: getDisciplineIconSrc(p.disciplineId, name) };
       })
     : [];
   const tafelC = (
@@ -1002,7 +1022,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                   {d.name}
                 </b>
                 <span>
-                  {d.slots} gegen {d.slots} · {d.siegPunkte >= 3 ? <i>Sieg zählt 3</i> : `Sieg zählt ${d.siegPunkte}`}
+                  {d.slots} gegen {d.slots} · {d.siegPunkte === 3 ? <i>Sieg zählt 3</i> : `Sieg zählt ${formatPunkte(d.siegPunkte)}`}
                 </span>
               </div>
             ))}

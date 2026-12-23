@@ -26,9 +26,10 @@
 .chk-kacheln { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.65em; }
 .chk-kachel { display: flex; flex-direction: column; justify-content: center; gap: 0.2em; padding: 0.4em 0.85em; min-width: 0; min-height: 4.1em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); }
 .chk-kachel:hover, .chk-kachel:focus-visible { border-color: var(--bc-linie-2); outline: none; }
-.chk-kachel__kopf { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; min-width: 0; }
+/* Lange Begriffe („Mannschaftsspieler“) passen bei 1920 nicht neben den Titel: dann rutschen sie in die zweite Zeile, statt ihn zu beruehren. */
+.chk-kachel__kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.7em; min-width: 0; }
 .chk-kachel__titel { flex: none; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.1em; color: var(--bc-leise); white-space: nowrap; }
-.chk-kachel__wert { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.3em; min-width: 0; font-family: var(--schrift-zahl); font-weight: 700; font-size: 1.3em; line-height: 1.1; color: #fff; white-space: nowrap; }
+.chk-kachel__wert { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.3em; margin-left: auto; min-width: 0; max-width: 100%; overflow: hidden; font-family: var(--schrift-zahl); font-weight: 700; font-size: 1.3em; line-height: 1.1; color: #fff; white-space: nowrap; }
 .chk-kachel__wert .chk-klein { font-size: 0.74em; overflow: hidden; text-overflow: ellipsis; }
 .chk-kachel__unter { font-size: 0.82em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chk-kachel__unter b { color: var(--bc-tinte); font-weight: 600; }

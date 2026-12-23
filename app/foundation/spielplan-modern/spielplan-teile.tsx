@@ -71,10 +71,10 @@ export function podArt(slot: Partial<Pick<SpSlot, "pod" | "podGroesse">>): PodAr
 export const podKurz = (art: PodArt) => (art === "alle" ? "ALLE" : art === "vier" ? "4ER" : "");
 
 /** Satz fuer den Hover: was die Gruppe fuer diese Disziplin bedeutet. */
-export function podErklaerung(slot: Partial<Pick<SpSlot, "pod" | "podGroesse" | "name">>): string {
+export function podErklaerung(slot: Partial<Pick<SpSlot, "pod" | "podGroesse" | "name" | "siegPunkte">>): string {
   const art = podArt(slot);
   if (art === "alle") return `${slot.name ?? "Diese Disziplin"}: alle ${slot.podGroesse} Teams der Liga starten gemeinsam, keine Paarung. Es zählt der Platz im ganzen Feld.`;
-  if (art === "vier") return `${slot.name ?? "Diese Disziplin"}: Vierergruppe, vier Teams gleichzeitig, Platz 1 bis 4 (2-1-0-0 Punkte). Die Paarung gibt nur das Heimrecht.`;
+  if (art === "vier") return `${slot.name ?? "Diese Disziplin"}: Vierergruppe, vier Teams gleichzeitig, Platz 1 bis 4 (${slot.siegPunkte ?? 2}-1-0-0 Punkte). Die Paarung gibt nur das Heimrecht.`;
   return "";
 }
 

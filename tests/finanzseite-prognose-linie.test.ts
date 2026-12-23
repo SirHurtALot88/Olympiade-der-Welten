@@ -68,6 +68,19 @@ describe("Finanzseite: Prognose-Linie", () => {
     expect(mit.prognoseEnde).toBeCloseTo(ohne.prognoseEnde - 10 + 0, 0);
   });
 
+  it("schon bezahlte Ereignis-Briefe stehen nicht noch einmal unter „Noch zu buchen“, offene Vorschuss-Raten schon (Generalprobe 23.12.)", () => {
+    const brief = { id: "e1", teamId: TEAM, seasonId: basis.seasonState.seasonId, matchdayId: basis.season.matchdayIds[0], titel: "Spielschulden", zurueck: 1,
+      antwort: { spieltag: 1, wirkung: [{ art: "kasse", betrag: 3, an: "x" }, { art: "vorschuss", spielerId: "p", wer: "x", betrag: 3, raten: 5 }] } };
+    const gs = { ...basis, seasonState: { ...basis.seasonState, ereignisBuch: { version: 1, eintraege: [brief] } } } as unknown as GameState;
+    const fake = (mitBrief: boolean) => ({ status: "ready", team: { guv: mitBrief ? -13 : -10, guvPosten: mitBrief ? [{ key: "ereignisse", label: "Ereignis-Briefe", amount: -3, counted: true }] : [], transfer: { net: 0 } } }) as never;
+    const ohne = buildFinanzSeiteModell(basis, TEAM, fake(false));
+    const mit = buildFinanzSeiteModell(gs, TEAM, fake(true));
+    expect(mit.prognoseEnde - ohne.prognoseEnde).toBeCloseTo(2.4, 6);
+    const posten = mit.verlauf[mit.verlauf.length - 1]!.prognosePosten ?? [];
+    expect(posten.some((p) => p.key === "ereignisse")).toBe(false);
+    expect(posten.find((p) => p.key === "vorschuss_raten")?.betrag).toBeCloseTo(2.4, 6);
+  });
+
   it("vor dem Draft ohne Gehälter ist die Lage nicht „Knapp“ (Rundgang 3, M5)", () => {
     const m = modell(basis);
     expect(m.gehaltSaison).toBe(0);

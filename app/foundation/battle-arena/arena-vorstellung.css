@@ -261,3 +261,24 @@
 .oly-vst .mutchip.hit{box-shadow:0 0 0 1px currentColor inset}
 .oly-vst .mutchip b{font-variant-numeric:tabular-nums}
 .oly-vst .info .chips .mutchip{height:auto;padding:calc(.05*var(--u)) calc(.4*var(--u));font-size:calc(.72*var(--u))}
+
+/* GROSSE STAFFEL (23.12.): 16 oder 20 Teams passen nicht in Spalten. Oben das eigene Team, darunter das Feld als Liste. */
+.oly-vst .tafel.pod.gross{grid-template-rows:calc(9.6*var(--u)) minmax(0,1fr);gap:calc(.6*var(--u));padding-bottom:calc(.6*var(--u))}
+.oly-vst .gross .eigene{display:grid;grid-template-columns:calc(27*var(--u)) repeat(var(--k),minmax(0,1fr));gap:calc(.5*var(--u));min-height:0}
+.oly-vst .gross .feldliste{display:flex;flex-direction:column;min-height:0;border:1px solid var(--linie);border-radius:calc(.55*var(--u));background:var(--glas);overflow:auto}
+.oly-vst .gross .fk,.oly-vst .gross .fz{display:grid;grid-template-columns:calc(8*var(--u)) calc(25*var(--u)) calc(5*var(--u)) calc(11*var(--u)) repeat(var(--k),minmax(0,1fr));gap:calc(.8*var(--u));align-items:center;padding:0 calc(.9*var(--u))}
+.oly-vst .gross .fk{flex:none;min-height:calc(2.8*var(--u));border-bottom:1px solid var(--linie-2);font-size:calc(.74*var(--u));letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.oly-vst .gross .fk button{text-transform:inherit;letter-spacing:inherit;white-space:nowrap;text-align:left}
+.oly-vst .gross .fk button.an{color:var(--gold)}
+.oly-vst .gross .fk .lauf{display:flex;align-items:center;gap:calc(.6*var(--u));min-width:0}
+.oly-vst .gross .fk .erkl{width:calc(1.4*var(--u));height:calc(1.4*var(--u));border:1px solid var(--linie-2);border-radius:50%;text-align:center}
+.oly-vst .gross .fk .vgl{letter-spacing:.04em;white-space:nowrap}
+.oly-vst .gross .fz{flex:1 0 calc(1.9*var(--u));border-bottom:1px solid var(--linie);border-left:calc(.25*var(--u)) solid var(--tf);font-size:calc(1.02*var(--u))}
+.oly-vst .gross .fz.eigen{background:color-mix(in srgb,var(--heim) 16%,transparent);box-shadow:0 0 0 1px var(--heim) inset}
+.oly-vst .gross .fz .tn{display:flex;align-items:center;gap:calc(.5*var(--u));min-width:0}
+.oly-vst .gross .fz .tn img,.oly-vst .gross .fz .tn .lgf{width:calc(1.6*var(--u));height:calc(1.6*var(--u));border-radius:calc(.25*var(--u));object-fit:cover;flex:none}
+.oly-vst .gross .fz .tn b{font:400 calc(1.15*var(--u))/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-vst .gross .fz .st{display:flex;align-items:center;gap:calc(.5*var(--u));color:var(--leise);white-space:nowrap}
+.oly-vst .gross .fz .lz{display:flex;justify-content:space-between;gap:calc(.6*var(--u));min-width:0;border-left:1px solid var(--linie);padding-left:calc(.6*var(--u))}
+.oly-vst .gross .fz .lz em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-vst .gross .fz .lz b{font-weight:700}

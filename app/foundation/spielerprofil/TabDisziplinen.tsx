@@ -1,5 +1,6 @@
 "use client";
 
+import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { useMemo, useState } from "react";
 
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
@@ -67,7 +68,7 @@ export function TabDisziplinen({
       name: data.name,
       liga: modell.liga?.name ?? "Liga",
       teams: gameState?.teams.length ?? 0,
-      siegPunkte: (slots) => (gameState ? siegPunkteFuer(gameState, spieltag, slots) : 2),
+      siegPunkte: (slots, id) => (!gameState ? 2 : id ? gebuchteSiegPunkte(gameState, spieltag, id, slots) : siegPunkteFuer(gameState, spieltag, slots)),
     };
   }, [dm, data.name, modell.gameState, modell.liga]);
   const zeile = dm.zeilen.find((z) => z.id === wahl) ?? sortiereZeilen(dm.zeilen, "wert")[0] ?? null;

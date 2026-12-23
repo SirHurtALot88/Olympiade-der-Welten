@@ -471,7 +471,7 @@
 
   // Tafel oben Mitte: Gang und Umlauf, gebrochene Gegner je Seite, wer fuehrt.
   function bikTafel(L,farben,kurz){
-    const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(gauntletRausJetzt).length);
+    const gebrochen=[gauntletBesiegt(0),gauntletBesiegt(1)];
     const r=L.r, d=gebrochen[0]-gebrochen[1];
     const kopf=!r?"DER KERKER":ttBauteAktiv?(ttRundenN>1?"RUNDE "+((r.runde||0)+1)+" · ":"")+"GANG "+r.gang+" · UMLAUF "+r.umlauf:"KAMPF "+((r.bout||0)+1);
     // schmale Zeile: Namen und Gesamtstand stehen in der App schon im Kopf der Arena, darunter bleibt Platz fuer die Einblendungen

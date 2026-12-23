@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import "./arena-overlay-blaetter.css";
@@ -224,7 +225,7 @@ export function BlattSpieltagLive({
           ) : (
             <>
               Mit dem Stand jetzt: <b>{eigeneZeile.platz}. Platz</b> in der Live-Tabelle (vorher {eigeneZeile.rang}.
-              {eigeneZeile.plus ? `, +${eigeneZeile.plus} Pkt` : ""}).
+              {eigeneZeile.plus ? `, +${formatPunkte(eigeneZeile.plus)} Pkt` : ""}).
               {eigeneGruppe && eigenerPlatz != null ? ` In der Gruppe Platz ${eigenerPlatz}.` : ""}
               {gegnerZeile ? ` ${name(gegnerZeile.teamId)} steht dann auf Platz ${gegnerZeile.platz}.` : ""}
             </>
@@ -350,11 +351,11 @@ export function BlattTabelleLive({ liveTabelle, ownTeamId, ligaName, bereitsGewe
         <span className="r"><b className="t">{x.platz}.</b></span>
         <span className={`t ${dif > 0 ? "plus" : dif < 0 ? "minus" : "null"}`}>{dif > 0 ? `▲${dif}` : dif < 0 ? `▼${-dif}` : "–"}</span>
         <span><Wappen teamId={x.teamId} kurz={x.kurz} />{x.name}</span>
-        <span className="r t">{x.punkte}</span>
+        <span className="r t">{formatPunkte(x.punkte)}</span>
         <span className={`r t ${x.plus >= 2 ? "plus" : x.plus === 1 ? "acht" : "null"}`} title={x.status === "laeuft" || x.status === "dieses" ? "Zwischenstand: Punkte, wenn es jetzt endete" : undefined}>
-          {!bereitsGewertet && x.plus === 0 && (x.status === "offen" || x.status == null) ? "offen" : `${x.plus > 0 ? "+" : ""}${x.plus}${!bereitsGewertet && (x.status === "laeuft" || x.status === "dieses") ? "…" : ""}`}
+          {!bereitsGewertet && x.plus === 0 && (x.status === "offen" || x.status == null) ? "offen" : `${x.plus > 0 ? "+" : ""}${formatPunkte(x.plus)}${!bereitsGewertet && (x.status === "laeuft" || x.status === "dieses") ? "…" : ""}`}
         </span>
-        <span className="r"><b className="t gross">{x.jetzt}</b></span>
+        <span className="r"><b className="t gross">{formatPunkte(x.jetzt)}</b></span>
       </div>
     );
   };
@@ -875,7 +876,7 @@ function LeistungGruppe({
         ))}
         <LeistungMutatorChips details={details} />
         <span className="x" />
-        <small>Vierergruppe · Platz 1 bis 4 · {mitPp ? "PP live = Hochrechnung der Buchung, ± zum Mittel aller Läufer" : "Kennzahlen aus der Wertungstabelle des Spiels"}</small>
+        <small>{reihe.length > 4 ? `Alle ${reihe.length} Teams` : "Vierergruppe · Platz 1 bis 4"} · {mitPp ? "PP live = Hochrechnung der Buchung, ± zum Mittel aller Läufer" : "Kennzahlen aus der Wertungstabelle des Spiels"}</small>
       </div>
       {zeilen.length ? (
         <div className="ohe-lei-t">
