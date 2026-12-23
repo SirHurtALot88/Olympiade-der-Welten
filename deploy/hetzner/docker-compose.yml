@@ -138,6 +138,9 @@ services:
       OLY_MINI_DM_FFA_VORLAUF: ${OLY_MINI_DM_FFA_VORLAUF:-}
       # Arena-Vorlauf im Hintergrund (23.12.): leer = Node-Rechner, Chromium nur als Rueckfall; "chromium" = wie vorher.
       OLY_ARENA_VORLAUF_RUNNER: ${OLY_ARENA_VORLAUF_RUNNER:-}
+      # Buchung waehrend der Disziplin vorrechnen (23.12.): leer = an; "aus" = Rueckweg. Faellt bei weniger als MIN_FREI_MB (Standard 700) aus.
+      OLY_BUCHUNG_VORRECHNEN: ${OLY_BUCHUNG_VORRECHNEN:-}
+      OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB: ${OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB:-}
       # E1, Plan Abschnitt 4.1/9.5: Platzhalter fuer einen expliziten Chromium-Pfad-Override
       # (Fund F7, Revision 1194 lokal vs. 1223 in CI/Prod). Leer = kein Override, der Runner
       # faellt automatisch auf die im Image installierte Revision zurueck (s. Dockerfile-

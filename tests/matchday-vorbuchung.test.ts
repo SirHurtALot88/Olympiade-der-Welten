@@ -61,6 +61,18 @@ describe("Buchung vorrechnen", () => {
     expect(aufDerPlatte().teams[0]!.cash).toBe(5);
   });
 
+  it("faellt aus, wenn abgeschaltet oder der Speicher knapp ist", async () => {
+    setzeKasse(7);
+    vi.stubEnv("OLY_BUCHUNG_VORRECHNEN", "aus");
+    expect(await rechneBuchungVor(auftrag())).toBe(false);
+    vi.stubEnv("OLY_BUCHUNG_VORRECHNEN", "");
+    vi.stubEnv("OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB", "999999999");
+    expect(await rechneBuchungVor(auftrag())).toBe(false);
+    vi.unstubAllEnvs();
+    expect(await uebernimmVorbuchung(auftrag())).toBeNull();
+    expect(aufDerPlatte().teams[0]!.cash).toBe(7);
+  });
+
   it("rechnet nie vor, wenn der Lauf den Spieltag weiterschalten wuerde", async () => {
     expect(await rechneBuchungVor(auftrag({ advanceAfterCashApply: true }))).toBe(false);
   });
