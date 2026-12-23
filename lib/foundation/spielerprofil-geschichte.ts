@@ -1,6 +1,6 @@
 /**
- * Wo steht die Geschichte eines Spielers (`flavorDe`)? In seiner ersten Saison auf der Karriereseite, danach im Reiter
- * Charakter (Entscheidung 22.12., `docs/design/karriereseite-22-12.md`). Beide Reiter fragen diese eine Regel.
+ * Zeigt die Karriereseite die Geschichte eines Spielers? Nur in seiner ersten Saison (22.12., `docs/design/karriereseite-22-12.md`).
+ * Der Reiter Charakter zeigt sie seit 23.12. immer (Lore, `lib/lore/spieler-lore.ts`).
  */
 import { lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState } from "@/lib/data/olyDataTypes";

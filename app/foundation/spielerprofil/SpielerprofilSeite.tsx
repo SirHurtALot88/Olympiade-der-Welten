@@ -14,6 +14,7 @@ import { TabKarriere } from "./TabKarriere";
 import { TabBeziehungen } from "./TabBeziehungen";
 import { TabCharakter } from "./TabCharakter";
 import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
+import { BEZIEHUNG_MAX_JE_SPIELER } from "@/lib/beziehungen/spieler-beziehungen";
 import { TabLeistung } from "./leistung/TabLeistung";
 import { TabUeberblick } from "./TabUeberblick";
 import { TabVergleich } from "./vergleich/TabVergleich";
@@ -108,15 +109,15 @@ export default function SpielerprofilSeite({
   }, [vorher, nachher, onNavigatePlayer]);
 
   const beziehungen = useMemo(
-    () => (activeTab === "relations" ? beziehungenAnzeigeFuer(modell.gameState, data.playerId, { nebel: modell.nebel }) : null),
-    [activeTab, modell.gameState, modell.nebel, data.playerId],
+    () => (activeTab === "relations" ? beziehungenAnzeigeFuer(modell.gameState, data.playerId, { nebel: modell.nebel, maxJeSeite: modell.charakter ? BEZIEHUNG_MAX_JE_SPIELER : undefined }) : null),
+    [activeTab, modell.gameState, modell.nebel, modell.charakter, data.playerId],
   );
   // Reiter „Charakter“ bzw. „Beziehungen“ da? Dann steht die Geschichte dort (die Karriereseite führt sie nur sonst).
   const charakterReiter = Boolean(modell.charakter || modell.gameState?.seasonState.spielerBeziehungen);
   const geschichteHierZeigen = charakterReiter && modell.gameState != null;
-  // Der kompakte Browser-Stand führt keine Geschichten; sie kommt mit den Karrieredaten vom Server.
-  const geschichteVomServer = useKarriereDaten(data.playerId, activeTab === "relations" && geschichteHierZeigen && !data.flavorDe).daten?.geschichte ?? null;
-  const geschichteImReiter = geschichteHierZeigen ? (data.flavorDe ?? geschichteVomServer) : null;
+  // Die Geschichte (Lore) kommt mit den Karrieredaten vom Server; der kompakte Browser-Stand führt keine.
+  const geschichteVomServer = useKarriereDaten(data.playerId, activeTab === "relations" && geschichteHierZeigen).daten?.geschichte ?? null;
+  const geschichteImReiter = geschichteHierZeigen ? (geschichteVomServer ?? data.flavorDe ?? null) : null;
   // Aktionen am eigenen Spieler (Chris 23.12.): in allen Reitern an derselben Stelle; bei fremden Spielern keine der beiden.
   const eintrag = modell.gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
   const verlaengern = aktionen.steuerbar && modell.gameState && eintrag ? verlaengernStand(modell.gameState, eintrag, aktionen, data.morale?.contractIntent) : null;
@@ -196,7 +197,7 @@ export default function SpielerprofilSeite({
         {planErlaubt && planOffen === data.playerId ? <TrainingsplanFenster data={data} modell={modell} training={training} onZu={() => setPlanOffen(null)} /> : null}
         {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTabChange} merken={merken} /> : null}
         {activeTab === "career" ? <TabKarriere key={data.playerId} data={data} modell={modell} charakterReiter={charakterReiter} /> : null}
-        {activeTab === "relations" && modell.charakter ? <TabCharakter data={data} modell={modell} charakter={modell.charakter} betrachterTeamId={betrachterTeamId} merken={merken.verfuegbar && !aktionen.steuerbar ? merken : null} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}
+        {activeTab === "relations" && modell.charakter ? <TabCharakter data={data} modell={modell} charakter={modell.charakter} betrachterTeamId={betrachterTeamId} merken={merken.verfuegbar && !aktionen.steuerbar ? merken : null} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} beziehungen={beziehungen} /> : null}
         {activeTab === "relations" && !modell.charakter ? <TabBeziehungen name={data.name} anzeige={beziehungen} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}
       </div>
     </KlubSprung.Provider>

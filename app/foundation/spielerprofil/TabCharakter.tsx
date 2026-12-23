@@ -8,6 +8,8 @@ import { begriffFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoe
 import { anzahlGebuchterSpieltage } from "@/lib/morale/kapitaens-binde";
 import { EigenSeite } from "./charakter/EigenSeite";
 import { FremdSeite, type MerkenKnopf } from "./charakter/FremdSeite";
+import { Vorgeschichte, vorgeschichteSichtbar } from "./charakter/Vorgeschichte";
+import type { BeziehungenAnzeige } from "@/lib/beziehungen/beziehungen-anzeige";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import "./charakter/charakter.css";
 
@@ -65,6 +67,7 @@ export function TabCharakter({
   merken = null,
   onOpenPlayer,
   geschichte = null,
+  beziehungen = null,
 }: {
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
@@ -72,8 +75,9 @@ export function TabCharakter({
   betrachterTeamId: string | null;
   merken?: MerkenKnopf | null;
   onOpenPlayer?: (id: string) => void;
-  /** Ab der zweiten Saison steht die Geschichte hier statt auf der Karriereseite. */
+  /** Geschichte (Lore) vom Server. */
   geschichte?: string | null;
+  beziehungen?: BeziehungenAnzeige | null;
 }) {
   const { gameState, ppReihe } = modell;
   const sichtbar = sichtbareStaerkeAus(data, modell);
@@ -82,12 +86,19 @@ export function TabCharakter({
     () => (gameState ? baueCharakterSeite({ gameState, data, charakter, betrachterTeamId, ppReihe, moralWert, sichtbareStaerke: sichtbar }) : null),
     [gameState, data, charakter, betrachterTeamId, ppReihe, moralWert, sichtbar?.von, sichtbar?.bis],
   );
+  // Scouting-Nebel: bei fremden Spielern zeigt das Band die Beziehungen erst, wenn er voll gescoutet ist (Stufe 2). Die Geschichte ist oeffentlich.
+  const bandBeziehungen =
+    beziehungen && sicht?.art === "fremd" && charakter.stufe < 2 ? { verdeckt: true, freunde: [], rivalen: [], eingehend: [] } : beziehungen;
+  const band =
+    sicht && vorgeschichteSichtbar(geschichte, bandBeziehungen) ? (
+      <Vorgeschichte name={data.name} gender={data.gender} geschichte={geschichte} beziehungen={bandBeziehungen} onOpenPlayer={onOpenPlayer} />
+    ) : null;
   return (
-    <div className={`spr-tab spr-t-chk is-${sicht?.art ?? "leer"}`} data-testid="spielerprofil-tab-charakter" data-stufe={charakter.stufe}>
+    <div className={`spr-tab spr-t-chk is-${sicht?.art ?? "leer"}${band ? " hat-vorgeschichte" : ""}`} data-testid="spielerprofil-tab-charakter" data-stufe={charakter.stufe}>
       {sicht?.art === "eigen" ? (
-        <EigenSeite data={data} sicht={sicht} gebucht={gameState ? anzahlGebuchterSpieltage(gameState) : 0} geschichte={geschichte} onOpenPlayer={onOpenPlayer} />
+        <EigenSeite data={data} sicht={sicht} gebucht={gameState ? anzahlGebuchterSpieltage(gameState) : 0} band={band} onOpenPlayer={onOpenPlayer} />
       ) : sicht ? (
-        <FremdSeite data={data} sicht={sicht} merken={merken} onOpenPlayer={onOpenPlayer} />
+        <FremdSeite data={data} sicht={sicht} band={band} merken={merken} onOpenPlayer={onOpenPlayer} />
       ) : null}
     </div>
   );

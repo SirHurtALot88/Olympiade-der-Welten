@@ -4,6 +4,23 @@
  */
 .spr-t-chk { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.65em; }
 .spr-t-chk.is-leer { grid-template-rows: minmax(0, 1fr); }
+/* ---------- Band „Vorgeschichte“ (Geschichte und Beziehungen) ---------- */
+.spr-t-chk.hat-vorgeschichte { grid-template-rows: auto auto minmax(0, 1fr); }
+.chk-vg { position: relative; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); column-gap: 1.2em; padding: 0.45em 0.85em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); min-width: 0; }
+.chk-vg-spalte { display: flex; flex-direction: column; gap: 0.2em; min-height: 0; min-width: 0; }
+.chk-vg-text { white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; font-size: 0.95em; line-height: 1.3; color: var(--bc-creme); }
+.spr button.chk-vg-mehr { align-self: flex-start; font-size: 0.82em; font-weight: 700; color: var(--bc-gold); text-decoration: underline; text-underline-offset: 0.2em; }
+.spr .chk-vg-ganz { position: absolute; top: 0; left: 0; right: 0; z-index: var(--z-dialog, 50); display: flex; flex-direction: column; gap: 0.7em; max-height: 32em; padding: 0.9em 1.1em 1.1em; background: var(--bc-flaeche-2, #151b27); border: 1px solid var(--bc-gold); border-radius: var(--bc-r); box-shadow: 0 1.2em 3em rgba(0, 0, 0, 0.6); }
+.chk-vg-ganz header { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex: none; }
+.spr .chk-vg-ganz header button { padding: 0.3em 1.1em; border: 1px solid var(--bc-gold); border-radius: 0.35em; color: var(--bc-gold); font-weight: 700; }
+.spr .chk-vg-ganz header button:hover, .spr .chk-vg-ganz header button:focus-visible { background: var(--bc-flaeche-1); }
+.chk-vg-ganz h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-size: 1.4em; }
+.chk-vg-ganz p { white-space: pre-line; margin: 0; min-height: 0; overflow: auto; max-width: 76em; font-size: 1.12em; line-height: 1.5; color: var(--bc-creme); }
+.chk-vg-chips { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 0.3em 0.4em; max-height: 6.2em; min-height: 0; overflow: hidden auto; }
+.spr button.chk-vg-chip { display: inline-flex; align-items: baseline; gap: 0.4em; padding: 0.1em 0.6em; border: 1px solid var(--bc-linie-2); border-radius: 0.3em; background: var(--bc-flaeche-2); font-size: 0.88em; white-space: nowrap; }
+.spr button.chk-vg-chip:not(:disabled):hover, .spr button.chk-vg-chip:focus-visible { background: var(--bc-flaeche-1); outline: none; text-decoration: underline; }
+.chk-vg-chip i { font-style: normal; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+.chk-vg-wer { font-size: 0.8em; color: var(--bc-leise); }
 
 /* ---------- Kachelreihe ---------- */
 .chk-kacheln { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.65em; }
@@ -145,7 +162,6 @@
 
 /* ---------- Vorlieben, Geschichte ---------- */
 .chk-wz { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55em !important; flex: none; }
-.chk-story { max-height: 7em; flex: none; }
 
 /* ---------- Kabine ---------- */
 .chk-fakten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55em; flex: none; }

@@ -20,6 +20,7 @@ import { spielBesteEintraege } from "@/lib/season/karriere-archiv";
 import { buildSeasonPointsLedger, type SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { getSnapshotPlayerPerformances } from "@/lib/foundation/snapshot-player-performance";
 import { istErsteSaison } from "@/lib/foundation/spielerprofil-geschichte";
+import { geschichteFuer } from "@/lib/lore/spieler-lore";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { stufeFuer, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
 import type {
@@ -804,6 +805,6 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       .sort((a, b) => a.spieltag - b.spieltag),
     fruehere: fruehere.map((f) => ({ leben: f.leben, saisonNr: f.saison, alterEnde: f.alterEnde, teamName: teamName(f.teamId) })),
     ersteSaison: istErsteSaison(gameState, playerId),
-    geschichte: player.flavorDe?.trim() || null,
+    geschichte: geschichteFuer(player),
   };
 }
