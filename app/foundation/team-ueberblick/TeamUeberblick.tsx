@@ -8,7 +8,7 @@
  * noch das aktive Team. Erklärungen stehen als Hover (`title`), nicht als Fließtext. Alle Zahlen kommen aus
  * `lib/foundation/team-ueberblick-modell.ts` (dort steht, aus welcher Rechenstelle welche Zahl stammt).
  */
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -33,8 +33,9 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import TeamFinanzenTransfers from "./TeamFinanzenTransfers";
 import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
+import TeamUeberblickBilder from "./TeamUeberblickBilder";
 import TeamVerlaufPanels from "./TeamVerlauf";
-import { f1, OvrPaar, Portrait } from "./tue-bausteine";
+import { f1, OvrWert, Portrait } from "./tue-bausteine";
 
 import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
@@ -80,6 +81,31 @@ function Kachel({ titel, wert, note, hover, extra, testid }: { titel: string; we
   );
 }
 
+type KaderAnsicht = "bilder" | "tabelle";
+const ANSICHT_MERKER = "oly:teamprofil:kader-ansicht";
+
+/** Bilder sind Standard; die Wahl bleibt je Browser gemerkt, über alle fremden Teams hinweg. */
+function useKaderAnsicht(): [KaderAnsicht, (a: KaderAnsicht) => void] {
+  const [ansicht, setAnsicht] = useState<KaderAnsicht>(() => {
+    try {
+      return window.localStorage.getItem(ANSICHT_MERKER) === "tabelle" ? "tabelle" : "bilder";
+    } catch {
+      return "bilder";
+    }
+  });
+  return [
+    ansicht,
+    (a) => {
+      setAnsicht(a);
+      try {
+        window.localStorage.setItem(ANSICHT_MERKER, a);
+      } catch {
+        /* Ohne Speicher gilt die Wahl nur bis zum Verlassen der Seite. */
+      }
+    },
+  ];
+}
+
 export type TeamProfilReiterId = "ueberblick" | "kader" | "finanzen";
 
 const REITER: ReadonlyArray<{ id: TeamProfilReiterId; text: string; hover: string }> = [
@@ -117,6 +143,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
     vt: { wert: (z: UeberblickKaderZeile) => z.restSaisons, standard: "auf" as const },
   };
   const { sortiert, kopf } = useTabellenSortierung(modell.kader, spalten, { key: "ovr", richtung: "ab" });
+  const [ansicht, setAnsicht] = useKaderAnsicht();
   const th = (key: keyof typeof spalten, text: string, titel: string, links?: boolean) => {
     const k = kopf(key);
     return (
@@ -233,17 +260,28 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
               <SkalaSchild skala="liga" name={feldName} />
               <span className="tsm-tag">{modell.spielerZahl} Spieler</span>
               <span className="tue-hinweis">Klick auf einen Spieler öffnet sein Profil</span>
+              <span className="tsm-chips tue-ansicht" role="group" aria-label="Ansicht">
+                <button type="button" aria-pressed={ansicht === "bilder"} className={ansicht === "bilder" ? "an" : undefined} onClick={() => setAnsicht("bilder")} data-testid="ue-ansicht-bilder">
+                  Bilder
+                </button>
+                <button type="button" aria-pressed={ansicht === "tabelle"} className={ansicht === "tabelle" ? "an" : undefined} onClick={() => setAnsicht("tabelle")} data-testid="ue-ansicht-tabelle">
+                  Tabelle
+                </button>
+              </span>
             </>
           }
           data-testid="team-ueberblick-kader"
         >
+          {ansicht === "bilder" ? (
+            <TeamUeberblickBilder modell={modell} kader={sortiert} onOpenPlayer={onOpenPlayer} />
+          ) : (
           <div className={`tue-tab${modell.verdeckt ? " tue-tab--spannen" : ""}`} role="table">
             <div className="tue-kr tue-kr--kopf" role="row">
               <span />
               {th("name", "Spieler", "Name", true)}
               {modell.verdeckt
                 ? th("ovr", "Stärke", "Stärke aus deinem Scouting als Spanne, sortiert nach der Mitte")
-                : th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel")}
+                : th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga.")}
               {th("pp", "PP", "Player Points der Saison")}
               {th("mvs", "MVS", "Marktwert-Score")}
               {th("dz", "Stärkste Disziplin", "Beste Eignung des Spielers, im Scouting-Nebel nur als Bereich", true)}
@@ -270,7 +308,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                   <small>{[z.className, z.race].filter(Boolean).join(" · ")}</small>
                 </span>
                 <span className="tue-zahl">
-                  <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} text={z.ovrText} feld={modell.staerkeFeld} />
+                  <OvrWert ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} text={z.ovrText} feld={modell.staerkeFeld} />
                 </span>
                 <span className="tue-zahl tue-pp">{formatPpKarte(z.pps)}</span>
                 <span className="tue-zahl">{formatMvsKarte(z.mvs)}</span>
@@ -301,6 +339,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
               </button>
             ))}
           </div>
+          )}
         </BcPanel>
 
         <div className="tue-rechts">
@@ -336,7 +375,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                       </span>
                       <span className="tue-gk__ovr">
                         <small>{z.ovrText != null ? "Stärke" : "OVR Liga"}</small>
-                        <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} text={z.ovrText} feld={modell.staerkeFeld} />
+                        <OvrWert ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} text={z.ovrText} feld={modell.staerkeFeld} />
                       </span>
                     </span>
                     <span className="tue-gk__tx">
