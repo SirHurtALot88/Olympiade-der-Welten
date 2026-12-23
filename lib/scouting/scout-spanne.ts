@@ -59,7 +59,7 @@ export function scoutStufeAusWissen(prozent: number): number {
 
 export type Spanne = { von: number; bis: number; exakt: boolean };
 
-/** FNV-Zustand nach `text`, fortsetzbar: `mischeFnv(fnvWeiter(fnvWeiter(FNV_START, a), b))` ist `fnv(a + b)`. */
+/** FNV-Zustand nach `text`, fortsetzbar: `fnvWeiter(fnvWeiter(FNV_START, a), b)` ist derselbe Zustand wie `fnvWeiter(FNV_START, a + b)`. */
 function fnvWeiter(hash: number, text: string): number {
   for (let i = 0; i < text.length; i += 1) {
     hash ^= text.charCodeAt(i);
@@ -78,8 +78,6 @@ function mischeFnv(hash: number): number {
   hash ^= hash >>> 16;
   return (hash >>> 0) / 4294967296;
 }
-
-const fnv = (text: string): number => mischeFnv(fnvWeiter(FNV_START, text));
 
 /**
  * Wie oft ein Wert die Lage-Neigung seines Spielers übernimmt statt eine eigene zu ziehen. Jede Spanne bleibt für sich gleichverteilt; weil die
