@@ -3072,6 +3072,8 @@ export default function DisciplineStageArena({
   const battleOhneMotorGrund = battleModusArena && !battleArenaSpieltag
     ? grundOhneMotorSpiel({ zeilen: battleWertungsZeilen, vorlaufLaeuft: arenaVorlaufStatus === "in_progress" })
     : null;
+  // Wertung (noch) nicht da: dann steht nur die Meldung mit „Erneut laden“, keine Vorschau-Marke und kein zweiter Knopf.
+  const nurLadeHinweis = battleOhneMotorGrund === "offen";
   // Die Disziplin hat ein Arena-Spiel, es liegt aber keines vor: technisch gescheitert, nicht "gibt es noch nicht".
   const arenaBildFehlt = battleOhneMotorGrund === "bruecke" && wirdAusMotorGebucht(disciplineId);
   const istSpieltagsDisziplin =
@@ -3972,7 +3974,7 @@ export default function DisciplineStageArena({
       {/* P1-17: Engine-Status auch AUSSERHALB des Dev-Modus sichtbar. Ohne diese Zeile bekamen
           normale Spieler bei „loading"/„unavailable" keinerlei Rückmeldung und saßen still fest.
           Nur eingeblendet, solange NICHT engine-echt gerendert wird (sonst wäre es Rauschen). */}
-      {!devMode && mode === "real" && !useEngine ? (
+      {!devMode && mode === "real" && !useEngine && !nurLadeHinweis ? (
         <div
           role="status"
           aria-live="polite"
@@ -4284,7 +4286,7 @@ export default function DisciplineStageArena({
           onTeam={(teamId) => openDrawerPinned({ kind: "team", teamId })}
           tastaturGesperrt={drawerTarget != null}
         />
-      ) : mode === "real" && !wertungVerfuegbar ? (
+      ) : mode === "real" && !wertungVerfuegbar && !nurLadeHinweis ? (
         <div style={{ marginTop: 14 }}>
           <VeloPendingRanking
             eyebrow="Spieltags-Wertung"
