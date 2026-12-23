@@ -103,7 +103,7 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
     <section className="bc wk" data-testid="weltkarte">
       <div className="wk-kopf">
         <div className="wk-zeile">
-          <h1>Die Welt der Olympiade</h1>
+          <h2 className="wk-titel">Die Welt der Olympiade</h2>
           <span className="wk-ul">Zeigen</span>
           {KARTEN_FILTER.map((f) => (
             <button
