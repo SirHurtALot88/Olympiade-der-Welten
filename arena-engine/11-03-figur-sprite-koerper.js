@@ -574,7 +574,7 @@
         const prop=DISZIPLIN_PROP["speed-schach"];
         prop.zeichne(ctx,kopf.kopfX+7*Z,kopf.kopfY+5*Z,Z,r0,(u.vizUhrSchlagT>0)?"schlag":"ruhend");
       }
-      if(feldspiel&&istTennis()&&!u.down){
+      if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
         const prop=DISZIPLIN_PROP.tennis;
         // M2 (Feinschliff 21-09): liest stepTennis()s vizSchlagPhase ueber tennisSchlagAktiv()
         // statt u.lunge direkt (Vorbild: die Fechten-Zeile direkt darunter liest bereits
@@ -749,7 +749,7 @@
         const hpV=prop.hand[r0]||prop.hand[2];
         prop.zeichne(ctx,x-32*Z+hpV.x*Z,y-46*Z+hpV.y*Z,Z,r0,(u.vizUhrSchlagT>0)?"schlag":"ruhend");
       }
-      if(feldspiel&&istTennis()&&!u.down){
+      if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
         const prop=DISZIPLIN_PROP.tennis;
         const hpV=prop.hand[r0]||prop.hand[2];
         // M2 (Feinschliff 21-09): dieselbe tennisSchlagAktiv()-Quelle wie im Normalpfad oben.
@@ -1545,7 +1545,7 @@
     // hier `true`, weil zeichneTennis() (wie zeichneHeben()/zeichneSchach()) diesen
     // Parameter fuer ihre eigenen Teilnehmer setzt; istTennis() prueft zusaetzlich
     // istBuehne(disc)/buehneDisc, nicht nur diesen Parameter.
-    if(feldspiel&&istTennis()&&!u.down){
+    if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
       const prop=DISZIPLIN_PROP.tennis;
       const hp=prop.hand[r]||prop.hand[2];
       prop.zeichne(ctx,x-32*Z+hp.x*Z,y-46*Z+hp.y*Z,Z,r,(u.lunge>0)?"schlag":"ruhend");

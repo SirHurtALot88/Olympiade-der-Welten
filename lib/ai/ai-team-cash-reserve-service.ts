@@ -1,3 +1,4 @@
+import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import {
   resolveApronTighteningMultiplier,
@@ -47,7 +48,7 @@ export function resolveMarketPlannerCashBuffer(
   if (opts?.coverageFallback) return 0;
   if (isTeamRosterBelowOpt(gameState, teamId)) return 0;
   if (usesSingleCashPlanningPolicy(gameState)) {
-    return resolveTeamLiquidityBufferTarget(gameState, teamId);
+    return resolveTeamLiquidityBufferTarget(gameState, teamId) + verleihPufferFuer(gameState, teamId);
   }
   return resolveTeamCashRunwayReserve(gameState, teamId, {
     expectedSalaryAfterPlan: opts?.expectedSalaryAfterPlan,

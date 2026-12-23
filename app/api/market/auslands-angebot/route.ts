@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -66,6 +67,8 @@ export async function POST(request: Request) {
       persistence.saveSingleplayerState(saveId, ergebnis.gameState);
       // Angenommen und das Fenster ist offen: der Wechsel läuft gleich (sonst tut `vollziehAngenommene` nichts).
       const vollzug = body.antwort === "annehmen" ? vollziehAngenommene({ saveId, persistence }) : [];
+      // Geschlossenes Fenster: das Geld fliesst trotzdem jetzt (TRANSFER_GELD_SOFORT).
+      gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
       notifyRoomGameplayWrite(writeAuth, {
         saveId,
         teamId,

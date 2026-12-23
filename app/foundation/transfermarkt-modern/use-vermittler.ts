@@ -6,7 +6,7 @@ import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
 import { postJson, schreibKontext } from "./tm-daten";
-import { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
+import { VERMITTLER_GRUND, type VerkaufsWegeAnzeige, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
 
 /** Antwort von `/api/transfermarkt/sell-vermittler` (Stempel `spielervermittler`, Chris 19.12.). */
 export type VermittlerAntwort = {
@@ -21,6 +21,8 @@ export type VermittlerAntwort = {
   mitZusage?: boolean;
   auftraege?: Array<VermittlerAuftragAnzeige>;
   angebot?: VermittlerAngebotAnzeige | null;
+  /** VERKAUFSWEGE: Chancen beider Wege fuer den gewaehlten Spieler. */
+  wege?: VerkaufsWegeAnzeige | null;
   /** Nur nach einem Auftrag im offenen Fenster: was der Vermittler sofort erreicht hat. */
   sofort?: "verkauft" | "kein_kaeufer" | null;
 };

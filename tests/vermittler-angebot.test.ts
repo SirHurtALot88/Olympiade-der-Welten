@@ -6,6 +6,7 @@ import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { antworteAlsVerkaeufer } from "@/lib/market/angebot-vorgang";
+import { vermittlerWechselTermin } from "@/lib/market/vermittler-stand";
 import { legeVermittlerAngebote, verkauftNurNachZusage, vermittlerAngebotStand, zieheVermittlerAngeboteZurueck } from "@/lib/market/vermittler-angebot";
 
 /** Zwei KI-Klubs mit Geld bieten fuer einen Spieler des menschlichen Teams; die Fenster sind zu (Spieltag 3). */
@@ -67,6 +68,20 @@ describe("Vermittler: erst die Zusage, dann der Verkauf", () => {
     expect(neu.teams).toBe(gs.teams);
     // Ein zweiter Durchlauf legt nichts dazu.
     expect(legeVermittlerAngebote(neu)).toBe(neu);
+  });
+
+  it("Termin am Angebot: ein Klub unserer Ligen holt erst im Fenster, auch vor Spieltag 1", () => {
+    const { gs, ich, star } = spielstand();
+    const neu = legeVermittlerAngebote(gs);
+    expect(vermittlerAngebotStand(neu, ich, star.id)?.wechsel).toContain("zur Saisonmitte");
+    const vorStart = {
+      ...neu,
+      season: { ...neu.season, currentMatchday: 1 },
+      matchdayState: { ...neu.matchdayState, matchdayId: neu.season.matchdayIds[0]! },
+      seasonState: { ...neu.seasonState, matchdayResults: [] },
+    } as GameState;
+    expect(vermittlerWechselTermin(vorStart, false)).toContain("zur Saisonmitte");
+    expect(vermittlerWechselTermin(vorStart, true)).toBeNull();
   });
 
   it("abgelehnt: derselbe Klub kommt nicht wieder, der naechste darf", () => {

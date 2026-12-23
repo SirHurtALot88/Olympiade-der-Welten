@@ -5,6 +5,8 @@ const gelistet = {
   teamId: "D-P",
   teamName: "Death Peaches",
   teamKuerzel: "DEP",
+  land: null,
+  wunschpreis: null,
   activePlayerId: "a1",
   seit: null,
   quelle: "ki" as const,
