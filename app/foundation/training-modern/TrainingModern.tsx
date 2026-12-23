@@ -83,6 +83,7 @@ import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
   gameState: GameState;
@@ -1489,9 +1490,9 @@ export default function TrainingModern(props: TrainingModernProps) {
     onOpenFacilities,
     onZurKlassik,
   } = props;
-  const [ansicht, setAnsicht] = useState<Ansicht>("kader");
-  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
-  const [diszFilter, setDiszFilter] = useState<string | null>(null);
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("training:ansicht", "kader");
+  const [gewaehlt, setGewaehlt] = useSeitenStand<string | null>("training:gewaehlt", null);
+  const [diszFilter, setDiszFilter] = useSeitenStand<string | null>("training:diszFilter", null);
   const [entwurf, setEntwurf] = useState<Entwurf>({});
   const [legendeOffen, setLegendeOffen] = useState(false);
   const wurzelRef = useRef<HTMLDivElement | null>(null);

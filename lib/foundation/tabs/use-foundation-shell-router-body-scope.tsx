@@ -836,6 +836,7 @@ import {
 } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { laufzeitAuswahlText, naechsteSaisonNummer, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
+import { stelleSeitenScrollWiederHer } from "@/lib/foundation/seiten-stand";
 
 
 const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/TeamProfileClient"), {
@@ -5472,6 +5473,7 @@ export function useFoundationShellRouterBodyScope({
   useEffect(() => {
     function handlePopState() {
       setRoomContext(readFoundationRoomContextFromLocation());
+      stelleSeitenScrollWiederHer();
       const fromHistory = readFoundationHistoryState();
       if (fromHistory) {
         applyFoundationNavigationStateRef.current(fromHistory);

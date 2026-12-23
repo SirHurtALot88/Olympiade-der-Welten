@@ -151,6 +151,8 @@ Wörtlich: „wenn du zb assets erstellst etc bitte erst sichtprüfung machen be
 
 - **Schnelle Stufe** (PR ohne `volle-ci`, ohne Kern- und Infrastruktur-Dateien): Bau mit Typprüfung und kurzem Starttest, Lint der geänderten Dateien, flow-smoke, betroffene Tests plus Wächter. Ein Wächter über 20 s (`scripts/ci-testdauern.json`), den die Änderung nicht berührt, läuft erst auf `main`. Arena-Pfade fahren zusätzlich Arena und Browser-Smokes, Oberflächen-Pfade den Seiten-Wächter.
 - **Volle Stufe** (Label `volle-ci`, `package*.json`, `.github/`, Testgerüst, `lib/persistence/`, Stempel-Kette; Muster `INFRA` und `KERN` in `scripts/ci-umfang.sh`): alles, jede Testdatei genau einmal (`scripts/ci-testgruppen.ts`).
+- **Entwürfe** (22.12.) fahren ohne Label `volle-ci` höchstens die schnelle Stufe. Wäre die volle fällig, heißt der Sammel-Check `entwurf-schnell-geprueft` und `test-and-smoke` fehlt; er kommt mit dem Lauf beim Wechsel auf „bereit“. Wer die volle Prüfung schon im Entwurf braucht (Bündel-PR), setzt das Label.
+- **Abgebrochene Läufe** dürfen keinen Runner mehr brauchen: kein Job mit `always()` in seiner `if`-Bedingung, sonst wartet der Nachfolger desselben PR hinter der ganzen Schlange.
 - **`main`** fährt alles, außer der Stand ist Datei für Datei derselbe wie ein voll grün geprüfter PR-Kopf (`scripts/ci-schon-geprueft.sh`, Merkzeichen `volle-pruefung-bestanden`); dann nur Bau und Lint.
 - **`test-and-smoke` ist der Sammel-Check:** er wartet auf alle Jobs. Wer einen Job dazulegt, trägt ihn in beide `needs`-Listen am Ende der `ci.yml` ein (`tests/ci-stufen.test.ts`).
 - **Nach dem Merge eines schnell geprüften PR die `main`-CI ansehen:** ein dort roter Wächter ist der des Mergenden.

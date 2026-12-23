@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 import { VorschauKarte } from "@/app/foundation/shared/PortraetVorschau";
 import {
   begrenzeBreite,
+  einpassen,
   gridVorlage,
   ladeBreiten,
+  mindestBreiteU,
   speichereBreiten,
   spaltenSchluessel,
   standardBreiten,
@@ -14,7 +16,7 @@ import {
   type SpaltenDef,
 } from "@/app/foundation/shared/spalten-layout";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
-import { TM_SPALTEN } from "@/app/foundation/transfermarkt-modern/TransfermarktModern";
+import { breitenMitBild, TM_BILDSTUFEN, TM_SPALTEN } from "@/app/foundation/transfermarkt-modern/TransfermarktModern";
 import { DRAFT_SPALTEN } from "@/app/foundation/draft-modern/DraftLive";
 
 const DEFS: SpaltenDef[] = [
@@ -76,6 +78,49 @@ describe("Spaltenbreiten: speichern, laden, zurücksetzen", () => {
     const tm = readFileSync("app/foundation/transfermarkt-modern/TransfermarktModern.tsx", "utf8");
     expect(tm).not.toContain("ppz");
     expect(tm).not.toContain("Klick sortiert nach Eignung");
+  });
+});
+
+describe("Bildstufen im Transfermarkt", () => {
+  const por = TM_SPALTEN.find((d) => d.id === "por")!;
+  const nm = TM_SPALTEN.find((d) => d.id === "nm")!;
+
+  it("Mittel ist der Standard; Klein füllt wie früher, Mittel und Groß machen die Zeilen höher", () => {
+    expect(TM_BILDSTUFEN[1].u).toBe(por.standard);
+    const hoehen = TM_BILDSTUFEN.map((s) => zeilenMinU("por", TM_SPALTEN, { ...standardBreiten(TM_SPALTEN), por: s.u }));
+    expect(hoehen[0]).toBe(0);
+    expect(hoehen[1]).toBeGreaterThan(0);
+    expect(hoehen[2]).toBeGreaterThan(hoehen[1]);
+    for (const s of TM_BILDSTUFEN) expect(begrenzeBreite(por, s.u)).toBe(s.u);
+  });
+
+  it("Größere Bilder nehmen der Namensspalte Platz, aber nie unter ihr Minimum und nicht bei selbst gezogener Breite", () => {
+    const basis = standardBreiten(TM_SPALTEN);
+    const klein = { ...basis, por: TM_BILDSTUFEN[0].u };
+    expect(breitenMitBild(klein, TM_SPALTEN)).toBe(klein);
+    expect(breitenMitBild({ ...basis, por: 4.2 }, TM_SPALTEN).nm).toBeCloseTo(nm.standard - 1.5);
+    expect(breitenMitBild({ ...basis, por: 9 }, TM_SPALTEN).nm).toBe(nm.min);
+    expect(breitenMitBild({ ...basis, por: 6.2, nm: 15 }, TM_SPALTEN).nm).toBe(15);
+  });
+});
+
+describe("Schmale Liste: Spalten geben nach", () => {
+  const basis = standardBreiten(TM_SPALTEN);
+  const voll = mindestBreiteU(TM_SPALTEN, basis);
+  const stufen = [{ id: "nm", boden: 9 }, { id: "geh", boden: 3.9 }];
+
+  it("nimmt der Reihe nach nur so viel weg wie nötig", () => {
+    expect(einpassen(TM_SPALTEN, basis, voll, stufen)).toEqual(basis);
+    const knapp = einpassen(TM_SPALTEN, basis, voll - 1, stufen);
+    expect(knapp.geh).toBe(basis.geh);
+    expect(mindestBreiteU(TM_SPALTEN, knapp)).toBeLessThanOrEqual(voll - 1);
+  });
+
+  it("geht nie unter den Boden und verbreitert keine schmalere Spalte", () => {
+    const eng = einpassen(TM_SPALTEN, basis, 10, stufen);
+    expect(eng.nm).toBe(9);
+    expect(eng.geh).toBe(3.9);
+    expect(einpassen(TM_SPALTEN, { ...basis, nm: 8 }, 10, stufen).nm).toBe(8);
   });
 });
 
