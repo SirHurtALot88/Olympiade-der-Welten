@@ -9,7 +9,7 @@
   --haus: var(--schrift-haus);
   --zahl: var(--schrift-zahl);
   font-size: clamp(12px, min(0.8vw, 1.36vh), 30px);
-  height: max(640px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04))));
   box-sizing: border-box;
   display: grid;
   /* Jede Zeile so hoch wie ihr Inhalt; die Schriftgroesse waehlt die Seite so, dass das Blatt voll ist. */
