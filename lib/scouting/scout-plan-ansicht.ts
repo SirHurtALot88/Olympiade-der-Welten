@@ -34,7 +34,9 @@ import { scoutListenSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/sco
 import { scoutIrrtum } from "@/lib/scouting/scout-irrtum";
 import { scoutBegruendungKontext, type ScoutBegruendung } from "@/lib/scouting/scout-begruendung";
 import type { ScoutMeinung } from "@/lib/scouting/scout-meinung";
-import { potenzialFarbGrenzen } from "@/lib/scouting/potenzial-farbe";
+import { POTENZIAL_GRENZEN_7 } from "@/lib/scouting/potenzial-farbe";
+import { scoutBerichtBudgetFuer } from "@/lib/scouting/scout-bericht-budget";
+import { scoutKasseFreiFuer } from "@/lib/scouting/scout-kauf-grenze";
 import { scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
@@ -134,13 +136,13 @@ type Rahmen = {
   note: ScoutNoteRahmen;
 };
 
-/** Die Farbgrenzen (sieben Stufen) aus dem ersten Eindruck aller Fremden (Potenzial: `potenzial-farbe.ts`): dieselben für Mappe und Draft-Steckbrief. */
-function baueGrenzen(gameState: GameState, alle: ReadonlyArray<ReturnType<ScoutProfilFeld["eindruck"]>>): Record<string, number[] | null> {
+/** Die Farbgrenzen (sieben Stufen) aus dem ersten Eindruck aller Fremden (Potenzial fest: `potenzial-farbe.ts`): dieselben für Mappe und Draft-Steckbrief. */
+function baueGrenzen(alle: ReadonlyArray<ReturnType<ScoutProfilFeld["eindruck"]>>): Record<string, number[] | null> {
   const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   const disziplinWerte = alle.flatMap((e) => Object.values(e.disziplinen));
   return {
     staerke: stufe7GrenzenAusFeld(zahlen((e) => e.staerke)),
-    potenzial: potenzialFarbGrenzen(gameState),
+    potenzial: [...POTENZIAL_GRENZEN_7],
     disziplin: stufe7GrenzenAusFeld(disziplinWerte),
     ...Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, stufe7GrenzenAusFeld(zahlen((e) => e.achsen[a]))])),
   };
@@ -164,7 +166,7 @@ export function scoutPlanEinordnungFuer(gameState: GameState, teamId: string, pl
   if (!grenzen) {
     const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
     const feld = scoutProfilFeld(gameState, teamId);
-    jeTeam.set(teamId, (grenzen = baueGrenzen(gameState, gameState.players.filter((p) => !eigene.has(p.id)).map(feld.eindruck))));
+    jeTeam.set(teamId, (grenzen = baueGrenzen(gameState.players.filter((p) => !eigene.has(p.id)).map(feld.eindruck))));
   }
   const sicht = mappenSicht(gameState, teamId, player);
   const gerundet = (s: Spanne | null | undefined) => (s ? { von: Math.round(s.von), bis: Math.round(s.bis), exakt: s.exakt } : null);
@@ -177,7 +179,7 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
   const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   const staerke = zahlen((e) => e.staerke);
   const beste = alle.map((e) => Math.max(0, ...Object.values(e.disziplinen)));
-  const grenzen = baueGrenzen(gameState, alle);
+  const grenzen = baueGrenzen(alle);
   const geld = gehaltsgeldFuer(gameState, teamId);
   const strategie = getTeamStrategyProfile(gameState, teamId);
   // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
@@ -198,6 +200,8 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
       feld: { staerke: sortiert(zahlen((e) => e.staerke)), potenzial: sortiert(zahlen((e) => e.potenzial)), gehalt: sortiert(zahlen((e) => e.gehalt)), marktwert: sortiert(zahlen((e) => e.mw)) },
       eigene: vierte,
       gehaltDeckel,
+      restGehalt: scoutBerichtBudgetFuer(gameState, teamId)?.rest ?? null,
+      kasseFrei: scoutKasseFreiFuer(gameState, teamId),
       spezialist: quantil(beste, 0.92),
     },
     bevorzugt: new Set(strategie?.preferredClasses ?? []),
@@ -302,6 +306,7 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
       gemieden: rahmen.gemieden.has(roh.rasse),
       beste: beste ? mitte(beste.spanne) : null,
       irrtum: scoutIrrtum(mitSpannenSaat(gameState, teamId), player.id, wissen),
+      eigener: eigene.has(player.id),
     });
     const urteil: ScoutPlanUrteil = note ? { wort: note.wort, ton: note.ton, satz: note.satz } : { wort: "Zu wenig gesehen", ton: "neutral", satz: "Ich brauche mehr Zeit für ein Urteil." };
     const meinung = scout.meinung({ ...roh, note }, player, sicht.disziplinen);

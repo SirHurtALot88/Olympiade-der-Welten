@@ -169,3 +169,24 @@ describe("Scout-Note als Punkte je Teil (24.12.)", () => {
     expect(scoutNoteZerlegung(rahmen, spieler()).kappung).toBeNull();
   });
 });
+
+describe("Wer nicht ins Budget passt, bekommt höchstens eine 2− (24.12.)", () => {
+  const top = { staerke: genau(97), potenzial: genau(97), gehalt: genau(20), marktwert: genau(20) };
+
+  it.each([
+    ["Restgehalt", { restGehalt: 10 }],
+    ["Kasse", { kasseFrei: 10 }],
+  ])("%s reicht nicht: 2−, und die Aufschlüsselung nennt es", (_, grenze) => {
+    const eng = { ...rahmen, ...grenze };
+    const note = scoutNote(eng, spieler(top))!;
+    expect(note.text).toBe("2−");
+    expect(note.passtNicht).toBe(true);
+    expect(note.zerlegung.kappung).toEqual({ auf: 67, grund: "zu teuer: höchstens 2−" });
+    expect(50 + note.zerlegung.teile.reduce((a, t) => a + t.punkte, 0)).toBe(note.zerlegung.summe);
+  });
+
+  it("passt er, oder gehört er uns schon, bleibt die 1", () => {
+    expect(scoutNote({ ...rahmen, restGehalt: 30, kasseFrei: 30 }, spieler(top))!.stufe).toBe(1);
+    expect(scoutNote({ ...rahmen, restGehalt: 0, kasseFrei: 0 }, spieler({ ...top, eigener: true }))!.stufe).toBe(1);
+  });
+});
