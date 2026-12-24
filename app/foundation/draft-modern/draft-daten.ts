@@ -36,6 +36,7 @@ type PostAntwort = {
   laufzeit?: number;
   /** Antwort auf `laufzeit_fragen`. */
   angebot?: DraftLaufzeitAngebot | null;
+  schnellerPick?: boolean;
 };
 
 // 19.11. (Chris): „3x sollte standard geschwindigkeit sein“ — die frühere 3× (800 ms) ist die neue 1×; die neue 3× ist dreimal so schnell.
@@ -50,6 +51,8 @@ const PICKS_JE_SCHRITT: Record<1 | 3, number> = { 1: 1, 3: 6 };
 const ZEIG_NACHLAUF_MS = 1500;
 const NACHFRAGE_MS = 3000;
 const HINTERGRUND_NACHFRAGE_MS = 300;
+/** Kurz nach der sofortigen Antwort die übrigen Top 3 holen. */
+const VORSCHAU_NACHHOLEN_MS = 150;
 const VOR_MS = 120;
 
 /**
@@ -123,6 +126,8 @@ export function useLigaDraft(input: {
   const [ansicht, setAnsicht] = useState<LigaDraftAnsicht | null>(null);
   const [geladen, setGeladen] = useState(false);
   const [hintergrund, setHintergrund] = useState(false);
+  // Rückweg `OLY_DRAFT_SCHNELLER_PICK=aus` (Server): dann bleibt es beim bisherigen Nachladen.
+  const [schnellerPick, setSchnellerPick] = useState(false);
   const [tempo, setTempo] = useState<DraftTempo>(1);
   const [vor, setVor] = useState(false);
   // Die Pause-Taste (nicht: „Draft überspringen“, das setzt nur das Tempo auf 0): dann startet auch die Seite selbst keinen Vorlauf.
@@ -162,9 +167,11 @@ export function useLigaDraft(input: {
     ladenRef.current += 1;
     try {
       const parameter = baueDraftLeseParameter({ saveId, teamId, roomContext: roomRef.current, vorschau: 12, verlauf: 0 });
+      parameter.set("vorschau_spaeter", "1");
       const antwort = await fetch(`/api/draft?${parameter.toString()}`, { cache: "no-store" });
-      const daten = (await antwort.json()) as { ansicht?: LigaDraftAnsicht | null; hintergrundLaeuft?: boolean; error?: string };
+      const daten = (await antwort.json()) as { ansicht?: LigaDraftAnsicht | null; hintergrundLaeuft?: boolean; schnellerPick?: boolean; error?: string };
       if (!antwort.ok) return;
+      setSchnellerPick(Boolean(daten.schnellerPick));
       ansichtRef.current = daten.ansicht ?? null;
       setAnsicht(daten.ansicht ?? null);
       setHintergrund(Boolean(daten.hintergrundLaeuft));
@@ -194,7 +201,7 @@ export function useLigaDraft(input: {
       busyRef.current = true;
       setBusy(true);
       try {
-        const koerper = baueDraftPostKoerper({ saveId, teamId, aktion, stand: ansichtRef.current?.stand, roomContext: roomRef.current, extra });
+        const koerper = baueDraftPostKoerper({ saveId, teamId, aktion, stand: ansichtRef.current?.stand, roomContext: roomRef.current, extra: { ...extra, vorschauSpaeter: true } });
         const antwort = await postDraft(koerper);
         const daten = (await antwort.json().catch(() => ({}))) as PostAntwort;
         if (daten.ansicht) {
@@ -279,6 +286,34 @@ export function useLigaDraft(input: {
     }, NACHFRAGE_MS);
     return () => window.clearInterval(id);
   }, [geladen, ansicht?.status, taktet, fragNach]);
+
+  // SCHNELLER PICK: fehlen Top 3, holt die Seite sie, sobald der Draft wartet. Läuft die KI, wäre die Rechnung gleich überholt.
+  const vorschauLaeuft = useRef(false);
+  const vorschauNachholen = Boolean(ansicht?.vorschauOffen) && !hintergrund && !busy && !(ansicht?.amZug?.automatisch && tempo > 0);
+  useEffect(() => {
+    if (!vorschauNachholen) return undefined;
+    const id = window.setTimeout(async () => {
+      if (vorschauLaeuft.current || busyRef.current) return;
+      vorschauLaeuft.current = true;
+      try {
+        const parameter = baueDraftLeseParameter({ saveId, teamId, roomContext: roomRef.current, vorschau: 12, verlauf: 0 });
+        parameter.set("vorschau_spaeter", "1");
+        parameter.set("vorschau_voll", "1");
+        const antwort = await fetch(`/api/draft?${parameter.toString()}`, { cache: "no-store" });
+        const daten = (await antwort.json()) as { ansicht?: LigaDraftAnsicht | null };
+        // Nur zum selben Stand: inzwischen kann ein Pick gefallen sein.
+        if (antwort.ok && daten.ansicht && !busyRef.current && daten.ansicht.stand === ansichtRef.current?.stand) {
+          ansichtRef.current = daten.ansicht;
+          setAnsicht(daten.ansicht);
+        }
+      } catch {
+        /* die nächste Nachfrage versucht es wieder */
+      } finally {
+        vorschauLaeuft.current = false;
+      }
+    }, VORSCHAU_NACHHOLEN_MS);
+    return () => window.clearTimeout(id);
+  }, [vorschauNachholen, ansicht, saveId, teamId]);
 
   const stand = ansicht?.stand ?? -1;
   const naechsterIndex = mein?.picksBisZug ?? null;
@@ -497,6 +532,7 @@ export function useLigaDraft(input: {
 
   return {
     ansicht,
+    schnellerPick,
     geladen,
     hintergrund,
     immerVor,

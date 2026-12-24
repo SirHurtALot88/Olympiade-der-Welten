@@ -7,6 +7,7 @@ import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { ohneUeberlappung } from "@/lib/foundation/ohne-ueberlappung";
+import { istLigaStatusAbfragePausiert } from "@/lib/foundation/stand-abgleich";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
@@ -10868,6 +10869,8 @@ export function useFoundationShellRouterBodyScope({
      *     genau einmal statt im Sekundentakt.
      */
     const pollLeagueSetupStatus = async () => {
+      // Die offene Draft-Seite führt ihren Stand selbst und lädt beim Draft-Ende (`pausiereLigaStatusAbfrage`).
+      if (istLigaStatusAbfragePausiert()) return;
       const nextGameState = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
       if (cancelled || !nextGameState) return;
       const nextStatus = nextGameState.seasonState.leagueSetupStatus;

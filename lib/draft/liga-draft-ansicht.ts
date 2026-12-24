@@ -12,7 +12,8 @@
  * `vorschau` Folgezuege (Standard 6 = „Danach am Zug“ im Mockup) und merkt sich das Ergebnis je Draft-Stand.
  * „gefragt“ zaehlt deshalb ueber diese Teams, nicht ueber alle 32.
  */
-import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { mitZielwertSpeicher, neuerZielwertSpeicher, preisWertFuer, type ZielwertSpeicher } from "@/lib/marktwert/marktwert-spielstand";
+import { mitPreisMerker } from "@/lib/foundation/rechen-merker";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, LigaDraftEintrag, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
@@ -157,6 +158,8 @@ export type LigaDraftAnsicht = {
   kette: Array<{ teamId: string; platz: number; erledigt: boolean; amZug: boolean }>;
   /** Der Zug jetzt plus die Folgezuege (`vorschau`). */
   naechste: LigaDraftZugAnsicht[];
+  /** `vorschauSpaeter`: einige Top 3 fehlen noch oder sind vom Stand davor, die Seite holt sie nach. */
+  vorschauOffen?: boolean;
   /** Spieler-ID -> wie viele der angezeigten KI-Zuege ihn in den Top 3 haben. */
   gefragt: Record<string, number>;
   teams: LigaDraftTeamAnsicht[];
@@ -243,11 +246,25 @@ type KiCacheWert = { top: string[]; gruende: LigaDraftPickGrund[]; absicht: "pic
 const kiCache = new Map<string, KiCacheWert>();
 const KI_CACHE_MAX = 256;
 
-function kiBewertungGemerkt(gameState: GameState, saveId: string, draft: LigaDraftZustand, teamId: string, pool: ReturnType<typeof freieSpieler>): KiCacheWert {
-  const schluessel = `${saveId}|${draft.verlauf.length}|${draft.aktualisiertAm}|${teamId}`;
+/** Letzte gerechnete Top 3 je Team, nur als Platzhalter in der sofortigen Sicht (`vorschauSpaeter`). */
+const kiZuletzt = new Map<string, KiCacheWert>();
+
+const kiSchluessel = (saveId: string, draft: LigaDraftZustand, teamId: string) => `${saveId}|${draft.verlauf.length}|${draft.aktualisiertAm}|${teamId}`;
+const zuletztSchluessel = (saveId: string, draft: LigaDraftZustand, teamId: string) => `${saveId}|${draft.saisonId}|${teamId}`;
+
+function kiBewertungGemerkt(
+  gameState: GameState,
+  saveId: string,
+  draft: LigaDraftZustand,
+  teamId: string,
+  pool: ReturnType<typeof freieSpieler>,
+  zielwerte: ZielwertSpeicher,
+): KiCacheWert {
+  const schluessel = kiSchluessel(saveId, draft, teamId);
   const gemerkt = kiCache.get(schluessel);
   if (gemerkt) return gemerkt;
-  const bewertung = bewerteKiPick({ gameState, saveId, draft, teamId, topN: 3, freiePool: pool });
+  // Dieselben Merker wie beim KI-Pick: alle Teams bewerten denselben Stand, die Werte sind gleich, nur schneller.
+  const bewertung = mitPreisMerker(() => mitZielwertSpeicher(() => bewerteKiPick({ gameState, saveId, draft, teamId, topN: 3, freiePool: pool }), zielwerte));
   const wert: KiCacheWert = {
     top: bewertung.top.map((eintrag) => eintrag.playerId),
     gruende: bewertung.top.map((eintrag) => eintrag.grund),
@@ -255,7 +272,41 @@ function kiBewertungGemerkt(gameState: GameState, saveId: string, draft: LigaDra
   };
   if (kiCache.size >= KI_CACHE_MAX) kiCache.delete(kiCache.keys().next().value as string);
   kiCache.set(schluessel, wert);
+  kiZuletzt.delete(zuletztSchluessel(saveId, draft, teamId));
+  if (kiZuletzt.size >= KI_CACHE_MAX) kiZuletzt.delete(kiZuletzt.keys().next().value as string);
+  kiZuletzt.set(zuletztSchluessel(saveId, draft, teamId), wert);
   return wert;
+}
+
+/**
+ * Rechnet die Top 3 vor, die `baueLigaDraftAnsicht` gleich braucht, eine je Schritt der Ereignisschleife: ein Pick wartet
+ * höchstens eine Bewertung lang statt auf alle. `false`: abgebrochen, weil `vorbei` (der Stand ist weitergegangen).
+ */
+export async function fuelleDraftVorschau(input: {
+  gameState: GameState;
+  saveId: string;
+  betrachterTeamId?: string | null;
+  vorschau?: number;
+  vorbei: () => boolean;
+}): Promise<boolean> {
+  const { gameState, saveId } = input;
+  const draft = gameState.seasonState.ligaDraft;
+  if (!draft || draft.saisonId !== gameState.season.id) return true;
+  const vorschau = Math.max(0, Math.min(12, Math.floor(input.vorschau ?? 6)));
+  const teamIds = naechsteZuege(draft, gameState, vorschau + 1)
+    .filter((zug) => zug.automatisch)
+    .map((zug) => zug.teamId);
+  const betrachter = input.betrachterTeamId ? draft.teams[input.betrachterTeamId] : undefined;
+  if (betrachter && (draft.status === "laeuft" || (betrachter.status === "nachzug" && draft.status === "nachzug"))) teamIds.unshift(betrachter.teamId);
+  const pool = freieSpieler(gameState);
+  const zielwerte = neuerZielwertSpeicher();
+  for (const teamId of teamIds) {
+    if (kiCache.has(kiSchluessel(saveId, draft, teamId))) continue;
+    await new Promise<void>((weiter) => setImmediate(weiter));
+    if (input.vorbei()) return false;
+    kiBewertungGemerkt(gameState, saveId, draft, teamId, pool, zielwerte);
+  }
+  return true;
 }
 
 /** Wunsch-Kadergroesse des Teams (siehe `LigaDraftAnsicht.mein.kaderOpt`). */
@@ -277,6 +328,11 @@ export function baueLigaDraftAnsicht(input: {
   betrachterTeamId?: string | null;
   vorschau?: number;
   verlaufLimit?: number;
+  /**
+   * SCHNELLER PICK (24.12.): sofort gerechnet werden nur das Team am Zug und der eigene Vorschlag, wenn man picken darf. Die
+   * übrigen Top 3 kommen aus dem Merker oder sind vom Stand davor (`vorschauOffen`); die Seite holt sie nach.
+   */
+  vorschauSpaeter?: boolean;
 }): LigaDraftAnsicht | null {
   const { gameState, saveId } = input;
   const draft = gameState.seasonState.ligaDraft;
@@ -325,13 +381,28 @@ export function baueLigaDraftAnsicht(input: {
     eintrag.achsen = { pow: exakt(pow), spe: exakt(spe), men: exakt(men), soc: exakt(soc) };
   };
 
-  const zugAnsicht = (zug: { teamId: string; runde: number; platz: number; automatisch: boolean }): LigaDraftZugAnsicht => {
+  const zielwerte = neuerZielwertSpeicher();
+  let vorschauOffen = false;
+  let freieIds: Set<string> | null = null;
+  const topDrei = (teamId: string, sofort: boolean): KiCacheWert | null => {
+    if (sofort || !input.vorschauSpaeter || kiCache.has(kiSchluessel(saveId, draft, teamId))) {
+      return kiBewertungGemerkt(gameState, saveId, draft, teamId, pool, zielwerte);
+    }
+    vorschauOffen = true;
+    const zuletzt = kiZuletzt.get(zuletztSchluessel(saveId, draft, teamId));
+    if (!zuletzt) return null;
+    const frei = (freieIds ??= new Set(pool.map((spieler) => spieler.id)));
+    const noch = zuletzt.top.map((playerId, index) => ({ playerId, grund: zuletzt.gruende[index]! })).filter((e) => frei.has(e.playerId));
+    return noch.length > 0 ? { top: noch.map((e) => e.playerId), gruende: noch.map((e) => e.grund), absicht: zuletzt.absicht } : null;
+  };
+
+  const zugAnsicht = (zug: { teamId: string; runde: number; platz: number; automatisch: boolean }, index: number): LigaDraftZugAnsicht => {
     const team = draft.teams[zug.teamId]!;
     let top3: string[] | null = null;
     let top3Gruende: LigaDraftPickGrund[] | null = null;
     let absicht: LigaDraftZugAnsicht["absicht"] = null;
-    if (zug.automatisch) {
-      const bewertung = kiBewertungGemerkt(gameState, saveId, draft, zug.teamId, pool);
+    const bewertung = zug.automatisch ? topDrei(zug.teamId, index === 0) : null;
+    if (bewertung) {
       top3 = bewertung.top;
       top3Gruende = bewertung.gruende;
       absicht = bewertung.absicht;
@@ -421,6 +492,9 @@ export function baueLigaDraftAnsicht(input: {
     merkeAchsen(sonderPick.playerId);
   }
 
+  // Nur sofortige Sicht: die Karten der zuletzt gezogenen Top 3, falls die Vorschau davor sie noch nicht kannte (Aufdeckung im Takt).
+  if (input.vorschauSpaeter) for (const eintrag of verlauf.slice(-12)) eintrag.top3?.forEach(karte);
+
   let mein: LigaDraftAnsicht["mein"] = null;
   const betrachter = input.betrachterTeamId ? draft.teams[input.betrachterTeamId] : undefined;
   if (betrachter) {
@@ -444,10 +518,8 @@ export function baueLigaDraftAnsicht(input: {
       (min, spieler) => Math.min(min, preisWertFuer(gameState, spieler)),
       Number.POSITIVE_INFINITY,
     );
-    const vorschlag =
-      draft.status === "laeuft" || imNachzugOffen
-        ? kiBewertungGemerkt(gameState, saveId, draft, teamId, pool).top
-        : [];
+    const darfPicken = betrachter.art === "mensch" && ((amZug && !betrachter.autoPick) || imNachzugOffen);
+    const vorschlag = draft.status === "laeuft" || imNachzugOffen ? (topDrei(teamId, darfPicken)?.top ?? []) : [];
     vorschlag.forEach(karte);
     // Ueber die ganze Reihenfolge suchen (Rest der Runde plus naechste), nicht nur in der kurzen Vorschau: sonst hiess es ab 13 Picks
     // Abstand „nicht in der Reihenfolge“. Ohne KI-Bewertung, also billig.
@@ -461,7 +533,7 @@ export function baueLigaDraftAnsicht(input: {
       status: betrachter.status,
       autoPick: betrachter.autoPick,
       amZug,
-      darfPicken: betrachter.art === "mensch" && ((amZug && !betrachter.autoPick) || imNachzugOffen),
+      darfPicken,
       // Auslassen nur, solange die restlichen Runden noch bis zum Mindestkader reichen (oder nichts leistbar ist).
       darfAuslassen: mensch && amZug && !betrachter.autoPick && darfAuslassen(draft, kader, leer),
       // „Ich bin fertig“ ab dem Mindestkader — darunter nur, wenn nichts mehr leistbar ist.
@@ -509,6 +581,7 @@ export function baueLigaDraftAnsicht(input: {
   }
 
   return {
+    ...(vorschauOffen ? { vorschauOffen: true } : {}),
     saveId,
     status: draft.status,
     regeln: draft.regeln,
