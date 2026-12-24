@@ -142,9 +142,13 @@ async function draftMessen({ ruf, saveId, teamId, spiel, merke }) {
       const beginn = performance.now();
       let r = await ruf("/api/transfermarkt/buy", { ...kauf, dryRun: false });
       if (r.status !== 200 && forderung) r = await ruf("/api/transfermarkt/buy", { ...kauf, dryRun: false, offeredSalary: forderung });
-      if (r.status !== 200) r = await ruf("/api/draft", { saveId, teamId, aktion: "pick", erwarteteNr: ansicht.stand, playerId });
+      // Aeltere Spielstaende ohne Verhandlungstisch picken direkt; mit Tisch lehnt der Draft das ab.
+      if (r.status !== 200) {
+        const direkt = await ruf("/api/draft", { saveId, teamId, aktion: "pick", erwarteteNr: ansicht.stand, playerId });
+        if (direkt.status === 200) r = direkt;
+      }
+      // Nicht bezahlbar oder sagt ab: der naechste Kandidat.
       if (r.status === 200) return { beginn };
-      console.log(`Kandidat abgelehnt (${r.json?.error ?? r.json?.summary?.blockingReasons?.join(",") ?? r.status}), naechster.`);
     }
     return null;
   }
