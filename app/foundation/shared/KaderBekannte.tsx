@@ -35,23 +35,39 @@ export function useKaderBekannte(
   }, [karte, offenSchluessel]);
 }
 
-// Die Gründe stehen in der großen Quelldatei: sie wird erst geladen, wenn ein Hinweis offen ist.
-let loreGeladen: LoreGrund = "laedt";
-let loreLaden: Promise<void> | null = null;
+// Die Gründe stehen in einer großen Quelldatei, die nur am Server bleibt: je Kandidat einmal holen, erst wenn ein Hinweis offen ist.
+const gruendeGeholt = new Map<string, Promise<Record<string, string>>>();
 
-function useLoreGrund(): LoreGrund {
-  const [grund, setGrund] = useState<LoreGrund>(() => loreGeladen);
+function holeGruende(kandidatId: string): Promise<Record<string, string>> {
+  let anfrage = gruendeGeholt.get(kandidatId);
+  if (!anfrage) {
+    anfrage = fetch(`/api/player/karriere?nur=lore&playerId=${encodeURIComponent(kandidatId)}`)
+      .then(async (antwort) => {
+        const daten = (await antwort.json()) as { lore?: { beziehungsGruende?: Record<string, string> } };
+        if (!antwort.ok || !daten.lore) throw new Error("ohne Gründe");
+        return daten.lore.beziehungsGruende ?? {};
+      })
+      .catch(() => {
+        // Beim nächsten Öffnen neu versuchen; bis dahin steht der allgemeine Satz da.
+        gruendeGeholt.delete(kandidatId);
+        return {};
+      });
+    gruendeGeholt.set(kandidatId, anfrage);
+  }
+  return anfrage;
+}
+
+function useLoreGrund(kandidatId: string): LoreGrund {
+  const [geholt, setGeholt] = useState<{ id: string; gruende: Record<string, string> } | null>(null);
   useEffect(() => {
-    if (grund !== "laedt") return;
     let weg = false;
-    loreLaden ??= import("@/lib/beziehungen/lore-beziehungen").then(
-      (m) => { loreGeladen = m.loreAnlass; },
-      () => { loreGeladen = () => null; },
-    );
-    void loreLaden.then(() => { if (!weg) setGrund(() => loreGeladen); });
+    void holeGruende(kandidatId).then((gruende) => { if (!weg) setGeholt({ id: kandidatId, gruende }); });
     return () => { weg = true; };
-  }, [grund]);
-  return grund;
+  }, [kandidatId]);
+  return useMemo(() => {
+    if (geholt?.id !== kandidatId) return "laedt";
+    return (a: string, b: string) => geholt.gruende[a === kandidatId ? b : a] ?? null;
+  }, [geholt, kandidatId]);
 }
 
 function Stufe({ stufe }: { stufe: BeziehungsStufe }) {
@@ -63,7 +79,7 @@ function Stufe({ stufe }: { stufe: BeziehungsStufe }) {
 }
 
 function BekanntZeilen({ kandidatId, kandidatName, bekannte }: { kandidatId: string; kandidatName: string; bekannte: Bekannter[] }) {
-  const lore = useLoreGrund();
+  const lore = useLoreGrund(kandidatId);
   return (
     <ul className="kb-liste">
       {bekannte.map((b) => {
@@ -157,7 +173,7 @@ export function BekanntZeichen({ kandidatId, kandidatName, bekannte, fokussierba
 function Hinweis({ anker, kandidatId, kandidatName, bekannte }: { anker: DOMRect; kandidatId: string; kandidatName: string; bekannte: Bekannter[] }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
-  const lore = useLoreGrund();
+  const lore = useLoreGrund(kandidatId);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
