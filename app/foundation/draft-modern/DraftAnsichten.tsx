@@ -234,7 +234,11 @@ export function FertigDialog({ k, busy, onZu, onJa }: { k: DraftKontext; busy: b
         <div className="dk"><em>Draft · Runde {a.runde}</em><h2>Draft für dich beenden?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
         <div className="sk2 eins">
           <div className="sopt">
-            <p>Du gehst <b>aus der Reihenfolge</b> und pickst in diesem Draft nicht mehr. Die anderen Teams picken weiter. <b>Das lässt sich nicht zurücknehmen.</b> Nachkaufen geht danach am Transfermarkt.</p>
+            {mein.status === "nachzug" ? (
+              <p>Damit ist dein Kaderaufbau an der Draft-Tafel beendet. <b>Das lässt sich nicht zurücknehmen.</b> Nachkaufen geht danach am Transfermarkt.</p>
+            ) : (
+              <p>Du gehst <b>aus der Reihenfolge</b> und pickst in diesem Draft nicht mehr. Die anderen Teams picken weiter. <b>Das lässt sich nicht zurücknehmen.</b> Nachkaufen geht danach am Transfermarkt.</p>
+            )}
             <div className="fakt">
               <div><small>Kader</small><b className="t">{mein.kader}</b><span>{pflichtZeile}</span></div>
               <div><small>Wunschgröße deines GM</small><b className="t">{opt ?? "–"}</b><span>{opt == null ? "keine Angabe" : mein.kader < opt ? `dir fehlen ${opt - mein.kader}` : "erreicht"}</span></div>

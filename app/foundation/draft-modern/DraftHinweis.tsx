@@ -23,6 +23,8 @@ import { StartSchrittKette, StartZielZeile } from "@/app/foundation/start-ziele/
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { budgetWartetText, ersterEigenerPickText, fehlerText, MASKOTTCHEN_ERKLAERUNG, naechsterPickText, draftAntwortFehler, SERVER_WEG, wiederholeWennServerWeg } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper } from "./draft-protokoll";
+import { kiFortschrittText, taktFortschritt, type KiFortschritt } from "./ki-fortschritt";
+import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { SCHRITT_KNOPF, SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen, type TeamOffen } from "./start-offen";
 import "./draft-hinweis.css";
 
@@ -77,7 +79,7 @@ export function StartWahlDialog({
           </button>
           <button type="button" className="drf-wahl-opt" disabled={busy} onClick={() => onWahl("selbst")} data-testid="draft-startwahl-selbst">
             <b>Selbst kaufen</b>
-            <span>Die KI-Teams picken sofort durch. Danach kaufst du frei aus dem Rest im Transfermarkt — ohne Reihenfolge, mit Verhandlung.</span>
+            <span title="Die KI-Teams kaufen ihre ganzen Kader, bevor du drankommst. Spieler von deiner Merkliste können dann weg sein. Danach wählst du ohne Reihenfolge aus dem Rest.">Die KI-Teams kaufen zuerst, auch Spieler deiner Merkliste (einige Minuten). Dann nimmst du dir den Rest, ohne Reihenfolge.</span>
             <em>Für alle, die in Ruhe auswählen und verhandeln wollen.</em>
           </button>
         </div>
@@ -189,6 +191,7 @@ export function DraftHinweis({
   /** „Spaeter“ gilt je Phase: nach Vorstand und Sponsor meldet sich die Draft-Wahl wieder. */
   const [spaeterPhase, setSpaeterPhase] = useState<string | null>(null);
   const [rechnet, setRechnet] = useState(false);
+  const [fortschritt, setFortschritt] = useState<KiFortschritt | null>(null);
 
   const lade = useCallback(async () => {
     try {
@@ -204,11 +207,15 @@ export function DraftHinweis({
   }, [saveId, teamId, roomContext]);
 
   useEffect(() => {
+    // Rechnet die KI gerade (nach „Selbst kaufen“), fragt der Hinweis nur den Fortschritt ab und laedt am Ende die Sicht neu.
+    if (rechnet) return taktFortschritt({ saveId, ms: 1500, beiFortschritt: setFortschritt, beiEnde: () => void lade() });
     void lade();
-    // Rechnet die KI gerade (nach „Selbst kaufen“), fragt der Hinweis öfter nach und verschwindet, sobald sie durch ist.
-    const id = window.setInterval(() => void lade(), rechnet ? 700 : 4000);
+    const id = window.setInterval(() => void lade(), 4000);
     return () => window.clearInterval(id);
-  }, [lade, rechnet]);
+  }, [lade, rechnet, saveId]);
+
+  // Jeder Schub des Laufs schreibt den Spielstand: ohne Pause laedt die Shell ihn jedes Mal ganz nach (15 MB) und haengt.
+  useEffect(() => (rechnet ? pausiereStandAbgleich() : undefined), [rechnet]);
 
   const teamName = (id: string) => gameState.teams.find((team) => team.teamId === id)?.name ?? id;
 
@@ -300,7 +307,7 @@ export function DraftHinweis({
     : wartetNurAufAndere
     ? wartetAufText(offenStand)
     : rechnet && !offen
-    ? "Die KI rechnet gerade alle Picks durch — gleich kaufst du aus dem Rest im Transfermarkt."
+    ? `Die KI-Teams kaufen gerade ihre Kader, das dauert einige Minuten. ${fortschritt ? `${kiFortschrittText(fortschritt, teamName)}. ` : ""}Du kannst dich solange umsehen oder neu laden.`
     : offen
     ? `${meinPick ?? `Der Draft steht bei ${nr}`} (Runde 1 hat ${ansicht.teams.length + ansicht.anzeigeVersatz} Picks, bis zu ${ansicht.regeln.maxRunden} Runden). Noch ist nichts gepickt. Richte erst dein Office ein, dann entscheidest du:`
     : ansicht.wartetAufStart
@@ -384,7 +391,7 @@ export function DraftHinweis({
           <>
             <button type="button" className="drf-hinweis-knopf haupt" disabled={busy} onClick={() => void waehle("spielen")} data-testid="draft-hinweis-spielen">Draft spielen</button>
             <button type="button" className="drf-hinweis-knopf" onClick={onOeffnen} title="Die Draft-Seite ansehen, ohne zu wählen" data-testid="draft-hinweis-zum-draft">Zum Draft</button>
-            <button type="button" className="drf-hinweis-knopf" disabled={busy} onClick={() => void waehle("selbst")} title="Die KI pickt sofort durch, du kaufst danach selbst im Transfermarkt." data-testid="draft-hinweis-selbst">Selbst kaufen</button>
+            <button type="button" className="drf-hinweis-knopf" disabled={busy} onClick={() => void waehle("selbst")} title="Die KI-Teams kaufen zuerst ihre Kader, auch Spieler deiner Merkliste. Danach kaufst du aus dem Rest." data-testid="draft-hinweis-selbst">Selbst kaufen</button>
           </>
         ) : (
           <button type="button" className="drf-hinweis-knopf haupt" onClick={onOeffnen} data-testid="draft-hinweis-zum-draft">Zum Draft</button>

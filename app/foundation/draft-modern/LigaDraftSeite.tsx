@@ -51,6 +51,7 @@ import { ErgebnisSeite } from "./DraftErgebnis";
 import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import DraftGeldZeile from "./DraftGeldZeile";
+import { kiFortschrittText } from "./ki-fortschritt";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { useKaderBekannte } from "@/app/foundation/shared/KaderBekannte";
@@ -652,7 +653,7 @@ export default function LigaDraftSeite({
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>
-                <span>Die KI pickt sofort durch. Danach kaufst du frei aus dem Rest im Transfermarkt.</span>
+                <span title="Die KI-Teams kaufen ihre ganzen Kader, bevor du drankommst. Spieler von deiner Merkliste können dann weg sein. Danach wählst du ohne Reihenfolge aus dem Rest.">Die KI-Teams kaufen zuerst, auch Spieler deiner Merkliste (einige Minuten). Dann nimmst du dir den Rest, ohne Reihenfolge.</span>
               </button>
             </div>
             )}
@@ -664,7 +665,8 @@ export default function LigaDraftSeite({
 
       {draft.hintergrund && ansicht && ansicht.status !== "fertig" ? (
         // 21.11. (Chris: „die KI soll nur rechnen, nichts anzeigen“): „Vor zu meinem Pick“, „Selbst kaufen“ und Überspringen A
-        // rechnen alle KI-Picks in einem Rutsch auf dem Server (~2 s); bis dahin steht hier nur dieser Hinweis, danach der fertige Stand.
+        // rechnen die KI-Picks auf dem Server; bis dahin steht hier nur dieser Hinweis, danach der fertige Stand. 24.12.: das
+        // dauert bis zu mehreren Minuten, deshalb mit Fortschritt (Runde, Käufe, Team) und dem Weg ins Office.
         <div className="drf-rechnet" role="status" aria-live="polite" data-testid="draft-rechnet">
           <div className="drf-rechnet-karte">
             <span className="drf-rechnet-dreh" aria-hidden />
@@ -672,8 +674,17 @@ export default function LigaDraftSeite({
             <span>
               {mein?.picksBisZug
                 ? `${mein.picksBisZug} KI-Picks bis zu deinem Pick — gleich siehst du den fertigen Stand.`
-                : "Die KI-Teams picken durch — gleich siehst du den fertigen Stand."}
+                : "Die KI-Teams kaufen ihre Kader. Das dauert einige Minuten."}
             </span>
+            {draft.fortschritt ? (
+              <span data-testid="draft-rechnet-fortschritt">
+                {kiFortschrittText(draft.fortschritt, (id) => ansicht.teams.find((t) => t.teamId === id)?.name ?? teamsById.get(id)?.name ?? id)}
+              </span>
+            ) : null}
+            {!mein?.picksBisZug ? <span>Du kannst neu laden oder weggehen, der Kauf läuft auf dem Server weiter.</span> : null}
+            {!mein?.picksBisZug && onZumOffice ? (
+              <button type="button" className="knopf" onClick={onZumOffice} data-testid="draft-rechnet-office">Solange ins Office</button>
+            ) : null}
           </div>
         </div>
       ) : null}
