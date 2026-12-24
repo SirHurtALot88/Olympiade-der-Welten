@@ -19,6 +19,7 @@ import {
   buildMarketValueDisciplineInputsFromPlayers,
   resolveLeagueMarketValueMap,
 } from "@/lib/player-formulas/market-value-apply";
+import { resolveLeagueMarketValuesFor } from "@/lib/player-formulas/league-market-value-snapshot";
 import type { MarketValueFixtureResult } from "@/lib/player-formulas/player-formula-types";
 import { calculateSalaryFromMarketValue } from "@/lib/player-formulas/salary-engine";
 
@@ -481,7 +482,9 @@ export function buildPlayerEconomyCompareReport(input: {
   let marketValueByPlayerId: Map<string, MarketValueFixtureResult>;
 
   if (useCachedLeagueMarketValueMap) {
-    const cachedMarketValueByPlayerId = resolveLeagueMarketValueMap(gameState);
+    const cachedMarketValueByPlayerId = input.playerIds
+      ? resolveLeagueMarketValuesFor(gameState, new Set(input.playerIds))
+      : resolveLeagueMarketValueMap(gameState);
     marketValueByPlayerId = new Map(
       [...cachedMarketValueByPlayerId.entries()].map(([playerId, marketValueNew]) => [
         playerId,
@@ -737,13 +740,4 @@ export function buildPlayerEconomyCompareReport(input: {
       traitSalaryFactors: playerFormulaSources.traitSalaryFactorsStatus,
     },
   };
-}
-
-export function buildPlayerEconomyCompareMap(input: {
-  gameState: GameState;
-  economyMode?: PlayerEconomyMode;
-}) {
-  return new Map(
-    buildPlayerEconomyCompareReport(input).players.map((row) => [row.playerId, row] as const),
-  );
 }
