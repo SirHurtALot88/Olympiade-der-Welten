@@ -15,6 +15,7 @@ import type { LigaDraftEintrag } from "@/lib/data/olyDataTypes";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { saisonsText } from "@/lib/contracts/vertragsende";
 import type { DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
+import { taktFortschritt, type KiFortschritt } from "./ki-fortschritt";
 import { draftAntwortFehler, fehlerText, istStandKonflikt, SERVER_WEG, wiederholeBeiStandKonflikt, wiederholeWennServerWeg } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper, DRAFT_MAX_PICKS_JE_SCHRITT } from "./draft-protokoll";
 
@@ -50,7 +51,8 @@ const PICKS_JE_SCHRITT: Record<1 | 3, number> = { 1: 1, 3: 6 };
 /** Nachlauf des aufgedeckten KI-Picks, bevor „Du bist dran“ (oder das Ende) die Karte übernimmt. */
 const ZEIG_NACHLAUF_MS = 1500;
 const NACHFRAGE_MS = 3000;
-const HINTERGRUND_NACHFRAGE_MS = 300;
+/** Takt waehrend des KI-Laufs (24.12.): nur der Fortschritt, ohne den Spielstand. Die volle Sicht kommt einmal am Ende. */
+const HINTERGRUND_NACHFRAGE_MS = 1000;
 /** Kurz nach der sofortigen Antwort die übrigen Top 3 holen. */
 const VORSCHAU_NACHHOLEN_MS = 150;
 const VOR_MS = 120;
@@ -128,6 +130,7 @@ export function useLigaDraft(input: {
   const [hintergrund, setHintergrund] = useState(false);
   // Rückweg `OLY_DRAFT_SCHNELLER_PICK=aus` (Server): dann bleibt es beim bisherigen Nachladen.
   const [schnellerPick, setSchnellerPick] = useState(false);
+  const [fortschritt, setFortschritt] = useState<KiFortschritt | null>(null);
   const [tempo, setTempo] = useState<DraftTempo>(1);
   const [vor, setVor] = useState(false);
   // Die Pause-Taste (nicht: „Draft überspringen“, das setzt nur das Tempo auf 0): dann startet auch die Seite selbst keinen Vorlauf.
@@ -169,12 +172,13 @@ export function useLigaDraft(input: {
       const parameter = baueDraftLeseParameter({ saveId, teamId, roomContext: roomRef.current, vorschau: 12, verlauf: 0 });
       parameter.set("vorschau_spaeter", "1");
       const antwort = await fetch(`/api/draft?${parameter.toString()}`, { cache: "no-store" });
-      const daten = (await antwort.json()) as { ansicht?: LigaDraftAnsicht | null; hintergrundLaeuft?: boolean; schnellerPick?: boolean; error?: string };
+      const daten = (await antwort.json()) as { ansicht?: LigaDraftAnsicht | null; hintergrundLaeuft?: boolean; fortschritt?: KiFortschritt | null; schnellerPick?: boolean; error?: string };
       if (!antwort.ok) return;
       setSchnellerPick(Boolean(daten.schnellerPick));
       ansichtRef.current = daten.ansicht ?? null;
       setAnsicht(daten.ansicht ?? null);
       setHintergrund(Boolean(daten.hintergrundLaeuft));
+      setFortschritt(daten.fortschritt ?? null);
       setGeladen(true);
     } catch {
       /* Netz weg: der nächste Takt versucht es wieder */
@@ -280,12 +284,13 @@ export function useLigaDraft(input: {
   const taktet = kannTakten && !immerVor && (vor || tempo > 0);
 
   useEffect(() => {
-    if (!brauchtNachfrage({ geladen, status: ansicht?.status ?? null, taktet })) return undefined;
+    // Waehrend des KI-Laufs fragt nur der leichte Fortschritts-Takt unten; die volle Sicht laedt sonst alle 3 s den Spielstand.
+    if (hintergrund || !brauchtNachfrage({ geladen, status: ansicht?.status ?? null, taktet })) return undefined;
     const id = window.setInterval(() => {
       if (!busyRef.current) fragNach();
     }, NACHFRAGE_MS);
     return () => window.clearInterval(id);
-  }, [geladen, ansicht?.status, taktet, fragNach]);
+  }, [geladen, ansicht?.status, taktet, fragNach, hintergrund]);
 
   // SCHNELLER PICK: fehlen Top 3, holt die Seite sie, sobald der Draft wartet. Läuft die KI, wäre die Rechnung gleich überholt.
   const vorschauLaeuft = useRef(false);
@@ -369,11 +374,9 @@ export function useLigaDraft(input: {
   // Der Hintergrundlauf (Überspringen A, reine KI-Liga) kündigt sein Ende nur über GET an.
   useEffect(() => {
     if (!hintergrund) return undefined;
-    // 19.11.: 300 statt 1500 ms — der Vor-Lauf schreibt in grossen Happen (~1 s), die Seite soll jeden sofort zeigen und das Ende
-    // ohne Wartezeit bemerken. Die Antwort ist klein (vorschau 6, verlauf 0).
-    const id = window.setInterval(fragNach, HINTERGRUND_NACHFRAGE_MS);
-    return () => window.clearInterval(id);
-  }, [hintergrund, fragNach]);
+    // 24.12.: vorher alle 300 ms die volle Sicht (Spielstand lesen) — bei „Selbst kaufen“ minutenlang, die Seite wirkte eingefroren.
+    return taktFortschritt({ saveId, ms: HINTERGRUND_NACHFRAGE_MS, beiFortschritt: setFortschritt, beiEnde: fragNach });
+  }, [hintergrund, saveId, fragNach]);
 
   const aktionen = useMemo(
     () => ({
@@ -406,7 +409,7 @@ export function useLigaDraft(input: {
         if (!antwort.success) meldung("w", "Startwahl", fehlerText(antwort.error));
         else if (wahl === "selbst") {
           setHintergrund(true);
-          meldung("g", "Selbst kaufen", "Die KI pickt jetzt durch. Danach kaufst du aus dem Rest im Transfermarkt.");
+          meldung("g", "Selbst kaufen", "Die KI-Teams kaufen jetzt zuerst ihre Kader. Danach bist du mit dem Rest dran.");
         }
         return Boolean(antwort.success);
       },
@@ -539,6 +542,7 @@ export function useLigaDraft(input: {
     setImmerVor,
     pausiere,
     pausiert,
+    fortschritt,
     tempo,
     setTempo,
     vor,

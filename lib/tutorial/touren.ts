@@ -107,6 +107,13 @@ export const KAPITEL: readonly Kapitel[] = [
     titel: "Budget-Gespräch",
     schritte: [
       {
+        id: "budget.geld", art: "I", ziel: t("liga-geld"),
+        titel: "Erst der Überblick",
+        tust: "Schau, was die Liga zahlt und wo die anderen Klubs stehen.",
+        wirkt: "So weißt du vor dem ersten Pick, wie viel Gehalt sich trägt und wo der Apron beginnt.",
+        bereich: "vorstand",
+      },
+      {
         id: "budget.lage", art: "I", ziel: t("budget-lage"),
         titel: "So viel Geld gibt dir der Vorstand",
         was: "Vier Töpfe für die Saison: Ablösen, Gehälter, Gebäude und die Rücklage.",
@@ -179,8 +186,8 @@ export const KAPITEL: readonly Kapitel[] = [
         id: "draft.picken", art: "P", ziel: t("draft-mein-picken"),
         titel: "Picken",
         was: "Dein Zug im Draft. Der ausgesuchte Spieler steht auf dem Knopf.",
-        tust: "Klick auf „picken“.",
-        wirkt: "Der Spieler ist sofort in deinem Kader, Ablöse und Gehalt sind gebucht. Dann ist das nächste Team dran.",
+        tust: "Klick auf den Knopf. Verhandelst du, öffnet sich das Vertragsfenster.",
+        wirkt: "Nach dem Pick ist der Spieler in deinem Kader, Ablöse und Gehalt sind gebucht. Dann ist das nächste Team dran.",
         bereich: "draft",
       },
       {

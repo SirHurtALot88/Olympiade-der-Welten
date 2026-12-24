@@ -434,7 +434,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     roomContext: props.roomContext,
   });
   // GEZEIGT = GEBUCHT (22.12.): Gehalt je Zeile = was sein Wunschvertrag bucht (`wunsch-gehalt.ts`), nicht das Grundgehalt des Feeds.
-  const gehaelter = useWunschGehaelter({ items: feed.items, saveId: defaultSaveId, teamId, stand: neuLaden, aktiv: source === "sqlite" });
+  // TEMPO (24.12.): den ganzen Pool (rund 2500 Spieler) nur rechnen, wenn nach Gehalt sortiert oder gefiltert wird.
+  const alleGehaelter = sortierung === "gehalt" || sortierung === "value" || nurBezahlbar || filter.gehaltMax != null || filter.valueMin != null;
+  const gehaelter = useWunschGehaelter({ items: feed.items, saveId: defaultSaveId, teamId, stand: neuLaden, aktiv: source === "sqlite", alle: alleGehaelter });
 
   // ALTER (19.12., Regel `alterRegel`): steht VOR der Rasse in der kleinen Zeile (bei Platzmangel faellt die Rasse hinten weg, nicht das Alter); ohne Lebenslauf nichts.
   const alterKontext = useFoundationStateOptional()?.gameState ?? null;
@@ -604,7 +606,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const fokus = zeilen.find((z) => z.item.playerId === fokusId) ?? gefiltert[0] ?? null;
 
   const { setzeVorrang } = gehaelter;
-  useEffect(() => setzeVorrang([...(fokus ? [fokus.item.playerId] : []), ...sichtbar.map((z) => z.item.playerId), ...pins]));
+  useEffect(() => setzeVorrang([...(fokus ? [fokus.item.playerId] : []), ...sichtbar.map((z) => z.item.playerId), ...pins, ...(dialog && "id" in dialog && dialog.id ? [dialog.id] : []), ...merkliste]));
 
   function waehle(id: string, name: string) {
     setFokusId(id);

@@ -25,6 +25,7 @@ import { istKaderplanAktiv } from "@/lib/ai/organic-squad/draft-adapter";
 import { mitZielwertSpeicher, preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istFavorit, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type {
+  ContractShape,
   Player,
   TransferWishlistEntry,
   GameState,
@@ -55,6 +56,7 @@ import {
   bucheUeberspringen,
   darfAuslassen,
   erzeugeLigaDraft,
+  ligaDraftDieserSaison,
   setzeAutoPick,
   waehleKiPlatz,
   werIstDran,
@@ -75,6 +77,8 @@ import { draftLaufzeitAngebot, draftLaufzeitStandard, gueltigeDraftLaufzeit, typ
 import { vergibDraftLaufzeiten } from "@/lib/draft/draft-laufzeit-nachlauf";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
 import { mitVorrechnungsKette, type DraftBewerten } from "@/lib/draft/draft-vorrechnen-speicher";
+import { draftAbgesagteSpieler } from "@/lib/draft/draft-verhandlung";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -785,11 +789,11 @@ export async function laufeKiZuegeMitClaude(input: Parameters<typeof laufeKiZueg
 // ---------------------------------------------------------------------------------------------------------------
 
 /** Was ein Mensch fuer diesen Pick hoechstens ausgeben darf: Kasse minus Reserve fuer die noch fehlenden Pflichtplaetze. */
-export function pflichtReserve(gameState: GameState, teamId: string, minKader: number, ohnePlayerId?: string | null): number {
+export function pflichtReserve(gameState: GameState, teamId: string, minKader: number, ohnePlayerId?: string | null, abgesagt?: ReadonlySet<string>): number {
   const fehlenNachPick = Math.max(0, minKader - (kaderGroesse(gameState, teamId) + 1));
   if (fehlenNachPick === 0) return 0;
   const preise = freieSpieler(gameState)
-    .filter((spieler) => spieler.id !== ohnePlayerId)
+    .filter((spieler) => spieler.id !== ohnePlayerId && !abgesagt?.has(spieler.id))
     .map((spieler) => preisWertFuer(gameState, spieler))
     .filter((preis) => preis > 0)
     .sort((a, b) => a - b);
@@ -873,6 +877,39 @@ function pruefeDarfPicken(draft: LigaDraftZustand, team: LigaDraftTeamZustand, t
   if (team.autoPick) throw new LigaDraftFehler("auto_pick_ist_an");
 }
 
+/**
+ * DRAFT_VERHANDLUNG (24.12.): darf dieses Menschen-Team im laufenden Draft verhandeln, und was stuende dem Pick dieses Spielers im Weg?
+ * `null` = die Regel gilt hier nicht (dann bleibt die Kauf-Route beim bisherigen Weg).
+ */
+export function draftVerhandlungsLage(gameState: GameState, teamId: string, playerId: string, extraHandgeld = 0): { darfPicken: boolean; sperren: string[] } | null {
+  if (!draftVerhandlungAktivFuer(gameState)) return null;
+  const draft = ligaDraftDieserSaison(gameState);
+  if (!draft || draft.status === "fertig") return null;
+  const team = draft.teams[teamId];
+  if (!team || team.art !== "mensch") return null;
+  const zug = werIstDran(draft);
+  const darfPicken = !wartetAufStartWahl(draft) && (team.status === "nachzug" ? draft.status === "nachzug" : zug?.teamId === teamId && !team.autoPick);
+  const sperren: string[] = darfPicken ? [] : ["nicht_am_zug"];
+  const abgesagt = draftAbgesagteSpieler(draft, teamId);
+  if (abgesagt.has(playerId)) sperren.push("spieler_abgesagt");
+  const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
+  if (spieler && reserveFuerPflichtplaetzeVerletzt(gameState, draft, teamId, spieler, abgesagt, extraHandgeld)) sperren.push("reserve_fuer_pflichtplaetze");
+  return { darfPicken, sperren };
+}
+
+/**
+ * Pflichtplaetze: nach dem Pick muss die Kasse die billigsten Spieler fuer die noch fehlenden Pflichtplaetze tragen. Unter dem Minimum
+ * bleibt der billigste freie Spieler immer pickbar (Mockup, Abschnitt 3). Wer abgesagt hat, zaehlt nicht als billigste Moeglichkeit.
+ * Freiwilliges Extra-Handgeld darf die Reserve nie anbrechen, auch nicht beim billigsten Spieler.
+ */
+function reserveFuerPflichtplaetzeVerletzt(gameState: GameState, draft: LigaDraftZustand, teamId: string, spieler: GameState["players"][number], abgesagt: ReadonlySet<string>, extraHandgeld = 0): boolean {
+  const preis = preisWertFuer(gameState, spieler);
+  const kasse = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0;
+  const reserve = pflichtReserve(gameState, teamId, draft.regeln.minKader, spieler.id, abgesagt);
+  const billigster = Math.min(...freieSpieler(gameState).filter((eintrag) => !abgesagt.has(eintrag.id)).map((eintrag) => preisWertFuer(gameState, eintrag)));
+  return kasse - preis - extraHandgeld < reserve && (preis > billigster || extraHandgeld > 0);
+}
+
 /** Mensch-Pick: am eigenen Platz (geordnete Phase) oder im Nachzug. Kauf ueber den Produktionsweg der Kauf-Route. */
 export function bucheMenschPick(input: {
   persistence: PersistenceService;
@@ -885,6 +922,8 @@ export function bucheMenschPick(input: {
   contractLength?: number | null;
   /** Nur das Vorrechnen: auf diesem Kontext rechnen, nichts speichern. */
   kontext?: RunContext;
+  /** DRAFT_VERHANDLUNG: die am Tisch vereinbarten Konditionen; ohne Angabe der Pick zu Festkonditionen. */
+  verhandelt?: { contractShape?: ContractShape; offeredSalary?: number; marketingKlausel?: -1 | 0 | 1 | null; handgeldAufschlag?: number } | null;
 }): LigaDraftMenschPickErgebnis {
   if (input.kontext) nurProbe.add(input.kontext);
   return aufStand(input, (ctx) => {
@@ -905,15 +944,12 @@ export function bucheMenschPick(input: {
     if (gameState.rosters.some((eintrag) => eintrag.playerId === input.playerId)) {
       throw new LigaDraftFehler("spieler_vergeben");
     }
-    // Pflichtplaetze: nach dem Pick muss die Kasse die billigsten Spieler fuer die noch fehlenden Pflichtplaetze tragen.
-    // Unter dem Minimum bleibt der billigste freie Spieler immer pickbar (Mockup, Abschnitt 3).
+    const mitVerhandlung = draftVerhandlungAktivFuer(gameState);
+    const abgesagt = mitVerhandlung ? draftAbgesagteSpieler(draft, input.teamId) : new Set<string>();
+    if (abgesagt.has(input.playerId)) throw new LigaDraftFehler("spieler_abgesagt");
     const preis = preisWertFuer(gameState, spieler);
-    const kasse = gameState.teams.find((eintrag) => eintrag.teamId === input.teamId)?.cash ?? 0;
-    const reserve = pflichtReserve(gameState, input.teamId, draft.regeln.minKader, input.playerId);
-    const billigster = Math.min(
-      ...freieSpieler(gameState).map((eintrag) => preisWertFuer(gameState, eintrag)),
-    );
-    if (kasse - preis < reserve && preis > billigster) throw new LigaDraftFehler("reserve_fuer_pflichtplaetze");
+    const verhandelt = mitVerhandlung ? (input.verhandelt ?? null) : null;
+    if (reserveFuerPflichtplaetzeVerletzt(gameState, draft, input.teamId, spieler, abgesagt, verhandelt?.handgeldAufschlag ?? 0)) throw new LigaDraftFehler("reserve_fuer_pflichtplaetze");
 
     const kauf = executeLocalTransfermarktBuy({
       saveId: input.saveId,
@@ -930,6 +966,10 @@ export function bucheMenschPick(input: {
             draftLaufzeitPreis: true,
           }
         : { contractLength: LIGA_DRAFT_VERTRAGSLAUFZEIT }),
+      // DRAFT_VERHANDLUNG (24.12.): dieselben Eingaben wie die Vorschau am Tisch, gezeigt = gebucht.
+      ...(verhandelt
+        ? { draftVerhandlung: true, contractShape: verhandelt.contractShape, offeredSalary: verhandelt.offeredSalary, marketingKlausel: verhandelt.marketingKlausel, handgeldAufschlag: verhandelt.handgeldAufschlag }
+        : {}),
       draftFestkonditionen: true,
       localRunContext: ctx,
       deferPersist: true,
@@ -1196,6 +1236,57 @@ export const LIGA_DRAFT_HAPPEN_BUDGET_MS = 3000;
  */
 export const LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS = 8000;
 export const LIGA_DRAFT_VOR_JE_HAPPEN = 1000;
+/**
+ * SEITE BLEIBT ANSPRECHBAR (24.12., „Selbst kaufen“: die KI kauft rund 600 Spieler, mehrere Minuten). Spielt kein Mensch mehr mit,
+ * laeuft der Rest in kurzen Happen mit einer echten Pause dazwischen. Vorher lag zwischen zwei 8-s-Happen nur ein `setImmediate`:
+ * eine Anfrage braucht mehrere Durchlaeufe der Event-Loop und hing deshalb bis zu viereinhalb Minuten.
+ */
+export const LIGA_DRAFT_REST_HAPPEN_BUDGET_MS = 4000;
+/** Pause nach jedem Happen: in ihr werden wartende Anfragen ganz abgearbeitet. */
+export const LIGA_DRAFT_HAPPEN_PAUSE_MS = 200;
+
+/** Stand eines laufenden Hintergrundlaufs, nur im Speicher: die Abfrage dazu liest den Spielstand nicht. */
+export type LigaDraftFortschritt = { runde: number; maxRunden: number; kaeufe: number; letztesTeamId: string | null; kiTeams: number };
+const hintergrundFortschritt = new Map<string, LigaDraftFortschritt>();
+
+export function liesHintergrundFortschritt(saveId: string): LigaDraftFortschritt | null {
+  return hintergrundFortschritt.get(saveId) ?? null;
+}
+
+function fortschrittVon(draft: LigaDraftZustand): LigaDraftFortschritt {
+  let kaeufe = 0;
+  let letztesTeamId: string | null = null;
+  for (const eintrag of draft.verlauf) {
+    if (eintrag.art !== "pick") continue;
+    kaeufe += 1;
+    letztesTeamId = eintrag.teamId;
+  }
+  const kiTeams = Object.values(draft.teams).filter((team) => team.art !== "mensch").length;
+  return { runde: draft.runde, maxRunden: draft.regeln.maxRunden, kaeufe, letztesTeamId, kiTeams };
+}
+
+/** Der Verlaufsstand, zu dem zuletzt von selbst fortgesetzt wurde: ein dauerhaft scheiternder Lauf startet nicht in Schleife neu. */
+const fortgesetztBei = new Map<string, number>();
+
+/**
+ * Liegengebliebener Lauf (Server-Neustart beim Ausrollen, abgebrochener Happen): die KI ist dran, kein Mensch spielt mehr mit,
+ * und niemand rechnet. Dann setzt die naechste Abfrage den Draft fort, auch wenn keine Draft-Seite offen ist.
+ */
+export function setzeLiegengebliebenenLaufFort(input: { persistence: PersistenceService; saveId: string; gameState: GameState; logPrefix: string }): boolean {
+  const draft = ligaDraftDieserSaison(input.gameState);
+  if (!draft || draft.status !== "laeuft" || draft.verlauf.length === 0) return false;
+  if (wartetAufStartWahl(draft) || spieltNochEinMensch(draft) || laufendeHintergrundLaeufe.has(input.saveId)) return false;
+  if (fortgesetztBei.get(input.saveId) === draft.verlauf.length) return false;
+  fortgesetztBei.set(input.saveId, draft.verlauf.length);
+  void laufeKiImHintergrund({
+    persistence: input.persistence,
+    saveId: input.saveId,
+    logPrefix: input.logPrefix,
+    jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN,
+    happenBudgetMs: LIGA_DRAFT_REST_HAPPEN_BUDGET_MS,
+  }).catch(() => undefined);
+  return true;
+}
 
 /** Pause bzw. „Immer vorspulen“ aus: ein laufender Hintergrundlauf hört nach seinem aktuellen Schub auf. Ändert nichts am Spielstand. */
 export function halteHintergrundLaufAn(saveId: string): void {
@@ -1208,7 +1299,7 @@ export function istHintergrundLaufAktiv(saveId: string): boolean {
 
 /**
  * Faehrt die KI-Zuege im Hintergrund, bis ein Mensch dran ist oder die geordnete Phase vorbei ist. In Haeppchen mit einer
- * Pause fuer die Event-Loop dazwischen (Statusabfragen und andere Routen kommen dran), je Happen ein Schreibvorgang. Ohne
+ * echten Pause (`LIGA_DRAFT_HAPPEN_PAUSE_MS`) fuer die Event-Loop dazwischen (Statusabfragen und andere Routen kommen dran), je Happen ein Schreibvorgang. Ohne
  * Angabe ist ein Happen eine Draft-Runde; mit `jeHappen` sind es so viele Zuege, ueber Rundengrenzen hinweg (Vor-Modus).
  * Ein Lauf je Spielstand und Prozess.
  */
@@ -1227,10 +1318,10 @@ export async function laufeKiImHintergrund(input: {
   const lauf = (async () => {
     let picks = 0;
     try {
-      for (;;) {
-        // Kurz Luft holen (24.12.): ein Schub rechnet blockierend, dazwischen sollen wartende Anfragen (Anhalten, Seitenaufruf) drankommen.
-        await new Promise<void>((resolve) => setTimeout(resolve, 50));
+      for (let happen = 0; ; happen += 1) {
+        await new Promise<void>((resolve) => (happen === 0 ? setImmediate(resolve) : setTimeout(resolve, LIGA_DRAFT_HAPPEN_PAUSE_MS)));
         if (hintergrundAbbruch.has(input.saveId) || input.sollAbbrechen?.()) return { halt: "abgebrochen" as const, picks };
+        const happenStart = Date.now();
         const ergebnis = await laufeKiZuegeMitClaude({
           persistence: input.persistence,
           saveId: input.saveId,
@@ -1239,6 +1330,8 @@ export async function laufeKiImHintergrund(input: {
           zeitBudgetMs: input.happenBudgetMs ?? LIGA_DRAFT_HAPPEN_BUDGET_MS,
         });
         picks += ergebnis.eintraege.length;
+        hintergrundFortschritt.set(input.saveId, fortschrittVon(ergebnis.draft));
+        console.info(`${input.logPrefix} Liga-Draft Happen ${happen + 1}: ${ergebnis.eintraege.length} Zuege in ${Date.now() - happenStart} ms (Runde ${ergebnis.draft.runde})`);
         if (ergebnis.halt !== "max_picks") return { halt: ergebnis.halt, picks };
       }
     } catch (error) {
@@ -1247,6 +1340,7 @@ export async function laufeKiImHintergrund(input: {
     } finally {
       laufendeHintergrundLaeufe.delete(input.saveId);
       hintergrundAbbruch.delete(input.saveId);
+      hintergrundFortschritt.delete(input.saveId);
     }
   })();
   meldeHintergrundArbeit(lauf, () => hintergrundAbbruch.add(input.saveId));

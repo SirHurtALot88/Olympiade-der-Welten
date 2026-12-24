@@ -7,7 +7,6 @@ import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { ohneUeberlappung } from "@/lib/foundation/ohne-ueberlappung";
-import { istLigaStatusAbfragePausiert } from "@/lib/foundation/stand-abgleich";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
@@ -1602,6 +1601,8 @@ export function useFoundationShellRouterBodyScope({
     changeFoundationSaveMode,
     clearSaveScopedFeeds,
     skipNextFullPersistCountRef,
+    speichereGezielt,
+    vermerkeGespeichert,
     hasPersistedInitialState,
     hasLoadedPersistentState,
     foundationViewTransitionUntilRef,
@@ -2172,23 +2173,28 @@ export function useFoundationShellRouterBodyScope({
     if (!besitzer) {
       return;
     }
-    setGameState((current) => setzeInboxGelesen(current, besitzer, itemIds, gelesen));
-    try {
-      const response = await fetch("/api/inbox/gelesen", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, itemIds, gelesen })),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (await handleStaleRoomSaveWrite(payload)) {
-        return;
+    const aenderung = (stand: GameState) => setzeInboxGelesen(stand, besitzer, itemIds, gelesen);
+    setGameState(aenderung);
+    await speichereGezielt(aenderung, async () => {
+      try {
+        const response = await fetch("/api/inbox/gelesen", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, itemIds, gelesen })),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (await handleStaleRoomSaveWrite(payload)) {
+          return true;
+        }
+        if (response.ok && payload.success && payload.saveVersion != null) {
+          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+        }
+        return Boolean(response.ok && payload.success);
+      } catch (error) {
+        console.error(error);
+        return false;
       }
-      if (response.ok && payload.success && payload.saveVersion != null) {
-        setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
-      }
-    } catch (error) {
-      console.error(error);
-    }
+    });
   }
 
   /**
@@ -2203,23 +2209,28 @@ export function useFoundationShellRouterBodyScope({
     if (!besitzer) {
       return;
     }
-    setGameState((current) => setzeFeierGesehen(current, besitzer, seasonId));
-    try {
-      const response = await fetch("/api/season/feier-gesehen", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, seasonId })),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (await handleStaleRoomSaveWrite(payload)) {
-        return;
+    const aenderung = (stand: GameState) => setzeFeierGesehen(stand, besitzer, seasonId);
+    setGameState(aenderung);
+    await speichereGezielt(aenderung, async () => {
+      try {
+        const response = await fetch("/api/season/feier-gesehen", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, seasonId })),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (await handleStaleRoomSaveWrite(payload)) {
+          return true;
+        }
+        if (response.ok && payload.success && payload.saveVersion != null) {
+          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+        }
+        return Boolean(response.ok && payload.success);
+      } catch (error) {
+        console.error(error);
+        return false;
       }
-      if (response.ok && payload.success && payload.saveVersion != null) {
-        setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
-      }
-    } catch (error) {
-      console.error(error);
-    }
+    });
   }
 
   /**
@@ -2234,23 +2245,28 @@ export function useFoundationShellRouterBodyScope({
     if (!besitzer) {
       return;
     }
-    setGameState((current) => setzeTutorialStand(current, besitzer, aktion));
-    try {
-      const response = await fetch("/api/team-settings/tutorial", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, ...aktion })),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (await handleStaleRoomSaveWrite(payload)) {
-        return;
+    const aenderung = (stand: GameState) => setzeTutorialStand(stand, besitzer, aktion);
+    setGameState(aenderung);
+    await speichereGezielt(aenderung, async () => {
+      try {
+        const response = await fetch("/api/team-settings/tutorial", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, ...aktion })),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (await handleStaleRoomSaveWrite(payload)) {
+          return true;
+        }
+        if (response.ok && payload.success && payload.saveVersion != null) {
+          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+        }
+        return Boolean(response.ok && payload.success);
+      } catch (error) {
+        console.error(error);
+        return false;
       }
-      if (response.ok && payload.success && payload.saveVersion != null) {
-        setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
-      }
-    } catch (error) {
-      console.error(error);
-    }
+    });
   }
 
   // Sammelt synchrone Trainingsmodus-Aufrufe (z.B. die Team-Rail "alle Spieler
@@ -10454,7 +10470,7 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
 
-    setGameState((current) => {
+    const uebernehmen = (current: GameState) => {
       const merged = mergeFormCardPlansIntoGameState(current, payload.plans, {
         seasonId: payload.seasonId,
         teamId: payload.teamId,
@@ -10463,7 +10479,10 @@ export function useFoundationShellRouterBodyScope({
       return payload.saveVersion != null && payload.saveVersion > (merged.saveVersion ?? 0)
         ? { ...merged, saveVersion: payload.saveVersion }
         : merged;
-    });
+    };
+    // Der Server hat die Karten schon: nicht noch einmal den ganzen Spielstand schicken.
+    vermerkeGespeichert(uebernehmen);
+    setGameState(uebernehmen);
   };
   const handleHumanLineupSaved = (payload: {
     saveId: string;
@@ -10493,7 +10512,7 @@ export function useFoundationShellRouterBodyScope({
     skipNextFullPersistCountRef.current += 1;
 
     if (payload.draft) {
-      setGameState((current) => {
+      const uebernehmen = (current: GameState) => {
         const lineupDrafts = [...(current.seasonState.lineupDrafts ?? [])];
         const draftIndex = lineupDrafts.findIndex(
           (entry) =>
@@ -10514,7 +10533,9 @@ export function useFoundationShellRouterBodyScope({
             lineupDrafts,
           },
         };
-      });
+      };
+      vermerkeGespeichert(uebernehmen);
+      setGameState(uebernehmen);
     } else if (payload.saveVersion != null) {
       setGameState((current) => ({
         ...current,
@@ -10869,8 +10890,12 @@ export function useFoundationShellRouterBodyScope({
      *     genau einmal statt im Sekundentakt.
      */
     const pollLeagueSetupStatus = async () => {
-      // Die offene Draft-Seite führt ihren Stand selbst und lädt beim Draft-Ende (`pausiereLigaStatusAbfrage`).
-      if (istLigaStatusAbfragePausiert()) return;
+      // 24.12.: erst nur das Feld fragen. Solange der Aufbau laeuft, bleibt es dabei; der volle Stand (15 MB, sperrt den Server
+      // sekundenlang) kommt erst, wenn er fertig oder gescheitert ist — oder die kurze Abfrage nicht antwortet.
+      const kurz = (await fetch(`/api/draft?saveId=${encodeURIComponent(activeSaveId)}&nur=status`, { cache: "no-store" })
+        .then((antwort) => (antwort.ok ? antwort.json() : null))
+        .catch(() => null)) as { leagueSetupStatus?: string | null } | null;
+      if (cancelled || kurz?.leagueSetupStatus === "in_progress") return;
       const nextGameState = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
       if (cancelled || !nextGameState) return;
       const nextStatus = nextGameState.seasonState.leagueSetupStatus;

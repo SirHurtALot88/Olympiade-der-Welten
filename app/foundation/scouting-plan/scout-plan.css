@@ -49,6 +49,8 @@
 .scoutplan .sp-grp>span{padding-top:calc(var(--u)*.3);line-height:1.15}
 .scoutplan .sp-grp>span small{display:block;letter-spacing:0;text-transform:none;font-size:calc(var(--u)*.74);color:var(--stumm);font-weight:500}
 .scoutplan .sp-tags{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.28);min-width:0}
+/* In der Mappe gibt zuerst der Hinweistext nach (er kürzt sich), sonst brechen die Reiter um und werden oben abgeschnitten. */
+.scoutplan .sp-buehne.mappe .sp-pk .sp-tags{flex:none}
 .scoutplan .sp-tag{flex:0 0 auto;width:auto;display:inline-flex;align-items:center;height:calc(var(--u)*1.62);padding:0 calc(var(--u)*.6);border-radius:calc(var(--u)*.9);background:rgba(255,255,255,.045);border:1px solid var(--linie);font-size:calc(var(--u)*.9);font-weight:600;color:var(--leise);white-space:nowrap}
 .scoutplan .sp-tag.kl{height:calc(var(--u)*1.42);font-size:calc(var(--u)*.82);padding:0 calc(var(--u)*.46)}
 .scoutplan .sp-tag.an{background:var(--gold);border-color:var(--gold);color:#17120a}
@@ -116,8 +118,9 @@
 .scoutplan .sp-urteil.warn{border-color:rgba(243,181,74,.6)}.scoutplan .sp-urteil.warn b{color:#f3b54a}
 .scoutplan .sp-urteil.nein{border-color:rgba(255,96,88,.6)}.scoutplan .sp-urteil.nein b{color:#ff6058}
 .scoutplan .sp-note{justify-self:start;min-width:calc(var(--u)*2.8);text-align:center;font-family:var(--schrift-zahl);font-weight:800;font-size:calc(var(--u)*1.15);line-height:1.5;border:1px solid currentColor;border-radius:calc(var(--u)*.35);color:var(--leise);white-space:nowrap;cursor:help}
-.scoutplan .sp-note.n1{color:#0b0f17;background:#f0c35a;border-color:#f0c35a}
-.scoutplan .sp-note.n2{color:#62d394}.scoutplan .sp-note.n3{color:var(--stufe-blau)}.scoutplan .sp-note.n4{color:#f3b54a}.scoutplan .sp-note.n5,.scoutplan .sp-note.n6{color:#ff6058}
+/* Farbe je Note: eine Stelle, `scoutNoteFarbe` (setzt `wk-*`, daraus `--wk-f`). */
+.scoutplan .sp-note:where(.n1,.n2,.n3,.n4,.n5,.n6){color:var(--wk-f)}
+.scoutplan .sp-note.n1{color:var(--stufe-dunkel);background:var(--wk-f);border-color:var(--wk-f)}
 .scoutplan .sp-note.gross{font-size:calc(var(--u)*2.2);min-width:calc(var(--u)*5);line-height:1.6}
 .scoutplan .sp-notenfeld{display:flex;flex-direction:column;align-items:center;justify-self:start;gap:calc(var(--u)*.05);min-width:0;cursor:help}
 .scoutplan .sp-notenfeld>small{font-size:calc(var(--u)*.62);color:var(--stumm);white-space:nowrap;line-height:1.1}
@@ -145,21 +148,29 @@
 .scoutplan .sp-dis>div.pow{border-left-color:var(--pow)}.scoutplan .sp-dis>div.spe{border-left-color:var(--spe)}.scoutplan .sp-dis>div.men{border-left-color:var(--men)}.scoutplan .sp-dis>div.soc{border-left-color:var(--soc)}
 .scoutplan .sp-dis small{font-size:calc(var(--u)*.64);letter-spacing:.04em;text-transform:uppercase;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .scoutplan .wk{font-size:calc(var(--u)*.95)}
-.scoutplan .sp-tabelle{flex:1;min-height:0;overflow:hidden;padding:0 calc(var(--u)*.5)}
-.scoutplan .sp-zk,.scoutplan .sp-zr{display:grid;grid-template-columns:calc(var(--u)*1.3) calc(var(--u)*2.6) minmax(calc(var(--u)*7),1.2fr) calc(var(--u)*1.9) calc(var(--u)*2.6) repeat(6,minmax(calc(var(--u)*3.3),calc(var(--u)*3.6))) minmax(calc(var(--u)*4.4),calc(var(--u)*4.8)) minmax(calc(var(--u)*5),calc(var(--u)*6.4)) minmax(calc(var(--u)*4),calc(var(--u)*4.6)) calc(var(--u)*2.6) calc(var(--u)*4.6) minmax(calc(var(--u)*8),1.6fr);gap:calc(var(--u)*.3);align-items:center}
+.scoutplan .sp-tabelle{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;padding:0 calc(var(--u)*.5)}
+/* Spaltenbreiten kommen aus --sp-spalten (mappe-spalten.ts); wird es zu eng, scrollt nur die Tabelle quer. */
+.scoutplan .sp-zk,.scoutplan .sp-zr{display:grid;grid-template-columns:var(--sp-spalten);gap:calc(var(--u)*.3);align-items:center;min-width:var(--sp-minbreite)}
+.scoutplan .sp-kopfzelle{position:relative;display:flex;align-items:center;justify-content:center;height:100%;min-width:0;font-size:calc(var(--u)*.66);letter-spacing:.08em;text-transform:uppercase;color:var(--leise);font-weight:700;white-space:nowrap}
+.scoutplan .sp-kopfzelle>button{width:100%;min-width:0;height:100%}
 .scoutplan .sp-zk{height:calc(var(--u)*2);border-bottom:1px solid var(--linie)}
 .scoutplan .sp-zk button{font-size:calc(var(--u)*.66);letter-spacing:.08em;text-transform:uppercase;color:var(--leise);font-weight:700;white-space:nowrap;overflow:hidden}
 .scoutplan .sp-zk button.an{color:var(--gold)}
-.scoutplan .sp-zr{height:calc(var(--u)*3.05);border-bottom:1px solid var(--linie);cursor:pointer}
+.scoutplan .sp-zr{height:max(calc(var(--u)*3.05),var(--sp-zeile,0px));border-bottom:1px solid var(--linie);cursor:pointer}
 .scoutplan .sp-zr:hover{background:rgba(255,255,255,.03)}
 .scoutplan .sp-zr.an{background:rgba(240,195,90,.1);box-shadow:inset calc(var(--u)*.18) 0 0 var(--gold)}
-.scoutplan .sp-zr img{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);border-radius:calc(var(--u)*.3);object-fit:cover;object-position:center 18%}
+.scoutplan .sp-zr img{width:var(--sp-bild,calc(var(--u)*2.6));height:var(--sp-bildhoehe,calc(var(--u)*2.6));border-radius:calc(var(--u)*.3);object-fit:cover;object-position:center 18%}
 .scoutplan .sp-stern{font-size:calc(var(--u)*1.1);color:var(--stumm);text-align:center}
 .scoutplan button.sp-stern.an{color:var(--gold)}
 .scoutplan .sp-wer{min-width:0}
-.scoutplan .sp-wer b{display:block;font:400 calc(var(--u)*1.02)/1.15 var(--schrift-haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scoutplan .sp-zeilenname{display:block;max-width:100%;text-align:left;font:400 calc(var(--u)*1.02)/1.15 var(--schrift-haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scoutplan .sp-link{cursor:pointer}
+.scoutplan button.sp-link:hover{text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:.18em}
+.scoutplan img.sp-link:hover{outline:1px solid var(--gold)}
+.scoutplan .sp-zumprofil{flex:none;padding:calc(var(--u)*.2) calc(var(--u)*.7);border:1px solid var(--gold);border-radius:calc(var(--u)*.3);font-size:calc(var(--u)*.9);font-weight:700;color:var(--gold);white-space:nowrap;cursor:pointer}
+.scoutplan .sp-fit.soeldner{cursor:help;color:var(--leise)}
 .scoutplan .sp-wer small{display:flex;align-items:center;font-size:calc(var(--u)*.76);color:var(--leise);white-space:nowrap;overflow:hidden}
-.scoutplan .sp-zr.weg img,.scoutplan .sp-zr.weg .sp-wer b{opacity:.55}
+.scoutplan .sp-zr.weg img,.scoutplan .sp-zr.weg .sp-zeilenname{opacity:.55}
 .scoutplan .sp-wer small em{font-style:normal;color:#e8a05a;overflow:hidden;text-overflow:ellipsis}
 .scoutplan .sp-zr .sp-geld{font-size:calc(var(--u)*.9)}
 .scoutplan .sp-beste{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
@@ -184,3 +195,11 @@
 .scoutplan .sp-geruecht b{color:#fff}
 /* Der Scout-Plan füllt den Schirm ohne Seitenscroll: der übliche Fußabstand der Hülle entfällt hier. */
 .app-shell:has(.scoutplan){padding-bottom:4px}
+/* 24.12.: Scout-Meinung statt Wort und Satz. Der Rat steht weiß ohne Stufenfarbe, vergebene Spieler grau. */
+.scoutplan .sp-urt b{color:#fff}
+.scoutplan .sp-urt.vergeben b{color:var(--leise)}
+.scoutplan .sp-urteil{align-content:center}
+.scoutplan .sp-urteil>b{width:100%;font-size:calc(var(--u)*1.05)}
+.scoutplan .sp-meinung{flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*.3)}
+.scoutplan .sp-meinung p{font-size:calc(var(--u)*.9);line-height:1.22}
+.scoutplan button.sp-ganz{flex:none;padding:calc(var(--u)*.35) calc(var(--u)*.7);border-radius:calc(var(--u)*.3);background:var(--gold);color:#17120a;font-weight:700;text-align:center;font-size:calc(var(--u)*.95)}

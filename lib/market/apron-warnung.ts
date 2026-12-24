@@ -7,15 +7,14 @@
  *
  * WAS „WAHRSCHEINLICH“ BLEIBT, und warum:
  *   - Endrang: der Deckel (halbes Wertungsgeld) hängt an ihm. Vor dem ersten gespielten Spieltag gibt es keinen, dann ohne Deckel (Obergrenze).
- *   - Linien: sie wandern bis zum Kaderschluss mit dem Median. Im laufenden Draft sind die Kader noch halb leer, der Median also zu tief; dort
- *     gilt mindestens das Referenzgehalt, mit dem auch ein leeres neues Spiel rechnet.
+ *   - Linien: sie wandern bis zum Kaderschluss mit dem Median. Im laufenden Draft sind die Kader noch halb leer; dort gilt die Prognose aus
+ *     bisherigen Picks und Restkassen (`apron-prognose.ts`, Chris 24.12.).
  */
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
+import { apronPrognoseFuer } from "@/lib/market/apron-prognose";
 import { festeVerkaeufeFuer } from "@/lib/market/feste-verkaeufe";
-import { sponsorV3ReferenzGehalt } from "@/lib/sponsor/sponsor-v3-offer-service";
 import {
   apronLevyForSalary,
-  apronLinienFaktoren,
   apronWertungsanteil,
   APRON_CAP_SHARE_OF_RANK_PAYOUT,
   areSeasonApronLinesFrozen,
@@ -124,11 +123,8 @@ function draftLaeuft(gameState: GameState): boolean {
 }
 
 function linien(gameState: GameState, teamId: string): { line1: number; line2: number } {
-  const jetzt = resolveSeasonApronLinesForTeam(gameState, teamId);
-  if (!draftLaeuft(gameState)) return jetzt;
-  const median = Math.max(jetzt.medianSalary, sponsorV3ReferenzGehalt(gameState));
-  const faktoren = apronLinienFaktoren(gameState);
-  return { line1: Math.round(median * faktoren.line1 * 10) / 10, line2: Math.round(median * faktoren.line2 * 10) / 10 };
+  // Im Draft die laufende Prognose aus Picks und Restkassen (`apron-prognose.ts`), dieselbe Zahl wie auf „Geld in der Liga“.
+  return apronPrognoseFuer(gameState, teamId) ?? resolveSeasonApronLinesForTeam(gameState, teamId);
 }
 
 /** Eigener Deckel und Ausgleich nach heutigem Stand, gerechnet wie die Buchung; im Draft unbekannt. */

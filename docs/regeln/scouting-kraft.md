@@ -76,6 +76,26 @@ ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
   „erster Eindruck“, „recht sicher“ oder „sicher“. Werte wie Stärke, Marktwert und Gehalt bleiben Spannen.
 - **Wort und Note aus einer Rechnung:** das Wort nennt die Rolle (Talent, Stammspieler, Spezialist, Ergänzung, Kaderfüller), der Satz den Grund,
   die Farbe des Worts folgt der Note (ab 4 nie grün). Bei 100 % Wissen ist die Stärke eine genaue Zahl.
+- **Farbe der Note** (Chris, 24.12.: „note ist im falschen farbformat“): Heat-Skala Blau > Grün > Gelb > Orange > Rot (`--stufe-*`): 1 blau, 2 grün,
+  3 gelb, 4 orange, 5 und 6 rot; kein Gold. Eine Stelle: `scoutNoteFarbe` (`scout-plan-note.ts`), für Mappe, Spielerbericht, Draft und Scout-Ring.
+- **Gehalt und Fit in der Mappe farbig** (Chris, 24.12.: „gehalt und fit sollte besser farblich markiert werden“): Gehalt nach günstig/teuer **für
+  die Leistung** (`ScoutNote.preis`, dieselben Schwellen wie der Satz daneben, nur aus Gezeigtem); Fit ab 12 blau, ab 6 grün, um 0 gelb, ab −6
+  orange, ab −12 rot; Söldner neutral.
+- **Mappe** (Chris, 24.12.): Name und Porträt öffnen das Profil, dazu „Zum Profil“ am Bericht; „Zurück“ stellt Filter, Seite, Sortierung und
+  Auswahl wieder her. Spaltenbreiten ziehbar (`shared/spalten-layout.ts`, Spalten in `scouting-plan/mappe-spalten.ts`).
+- **Alter und Potenzial im Draft-Brett** (Chris, 24.12.: „vor dem OVR müsste noch das alter stehen jetzt wo das so wichtig ist!“ und „es
+  fehlt nicht nur alter sondern auch das potential!“): sortierbare Spalten Alter, Eignung/OVR, Potenzial, dazu Alter, OVR, Potenzial in der
+  Spielerkarte rechts. Potenzial ist dieselbe Spanne wie im Profil (Stärke-Skala, der Server rechnet sie im Feed), Alter immer sichtbar.
 - **Nichts über 100:** Spannen für Disziplinen, Stärke, Potenzial und POW/SPE/MEN/SOC enden bei 100, auch die groben 10er- und 5er-Körbe
   alter Spielstände (`lib/foundation/nebel-korb.ts`: „90–100“). Gemessen 22.12. (Testspiel und Live-Abbild): höchstes echtes Attribut 99,
   Attribut-Obergrenze 99, Disziplin 100, Stärke 98, Potenzial 100.
+
+## Scout-Bericht im Profil und Scout-Meinung (Chris, 24.12.)
+
+- Chris 24.12. 01:23: „sollte es … nicht wenigstens wie beim FM einen reiter für berichte geben im spielerprofil? … ne begründung warum der
+  spieler die note hat die er hat und warum er so gut ins team passt?“ Chris 02:58: die Texte sollen zum Spieler und seiner Persönlichkeit
+  passen, „ne wirklich gute fundierte scout meinung“.
+- Reiter „Bericht“ (nur fremde Spieler, nur mit `scoutKraft`): aus Scout-Mappe und Scouting öffnet das Profil direkt dort. Reine Anzeige,
+  die Notenrechnung ist unverändert (`lib/scouting/scout-meinung.ts`, `scout-begruendung.ts`, `app/foundation/spielerprofil/bericht/`).
+- Der Server liefert nichts, was der Scout nicht weiß: Charakter-Begriff erst ab 40 % Wissen, Beiwort und Gesinnung erst bei 100 %
+  (Test `tests/scout-begruendung.test.ts`). Restgehalt: eine Stelle in `lib/scouting/scout-bericht-budget.ts`.

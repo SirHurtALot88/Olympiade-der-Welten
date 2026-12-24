@@ -41,21 +41,3 @@ export function pausiereStandAbgleich(): () => void {
 export function istStandAbgleichPausiert(): boolean {
   return pausen.size > 0;
 }
-
-/**
- * SCHNELLER PICK (24.12.): im Draft fragte die Shell alle 5 s den ganzen Spielstand ab, nur um das Draft-Ende zu bemerken. Die
- * Draft-Seite bemerkt es selbst und lädt dann; solange sie offen ist, ruht diese Abfrage.
- */
-const ligaStatusPausen = new Set<symbol>();
-
-export function pausiereLigaStatusAbfrage(): () => void {
-  const marke = Symbol("liga-status-pause");
-  ligaStatusPausen.add(marke);
-  return () => {
-    ligaStatusPausen.delete(marke);
-  };
-}
-
-export function istLigaStatusAbfragePausiert(): boolean {
-  return ligaStatusPausen.size > 0;
-}

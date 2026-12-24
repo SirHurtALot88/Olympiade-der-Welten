@@ -2,16 +2,18 @@
 
 /**
  * START-LEISTE (22.12., `docs/regeln/start-ziele.md`): zeigt auf dem Weg zum Draft den Auftrag des Vorstands und, solange noch nicht
- * gedraftet wird, an welcher Stelle der Reihenfolge Vorstand, Sponsor, Scouting, Draft man steht. Nur Anzeige.
+ * gedraftet wird, an welcher Stelle der Reihenfolge Geld in der Liga, Vorstand, Sponsor, Scouting, Draft man steht. Nur Anzeige.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import LigaGeldKnopf from "@/app/foundation/liga-geld/LigaGeldDialog";
 import { startSchritteStand, startZielText } from "@/lib/board/start-schritte";
 
 import "./start-ziele.css";
 
-export type StartSchrittId = "vorstand" | "sponsor" | "scouting" | "draft";
+export type StartSchrittId = "geld" | "vorstand" | "sponsor" | "scouting" | "draft";
 
 const SCHRITTE: Array<[StartSchrittId, string]> = [
+  ["geld", "Geld in der Liga"],
   ["vorstand", "Vorstand"],
   ["sponsor", "Sponsor"],
   ["scouting", "Scouting"],
@@ -51,6 +53,7 @@ export default function StartZielLeiste({
   aktiv,
   weiter,
   offenText,
+  ohneGeldKnopf = false,
 }: {
   gameState: GameState;
   teamId: string | null | undefined;
@@ -58,10 +61,14 @@ export default function StartZielLeiste({
   weiter?: { label: string; onClick: () => void } | null;
   /** 23.12.: bei welchen anderen eigenen Teams noch eine Unterschrift fehlt. */
   offenText?: string | null;
+  /** 24.12.: die Sponsorenseite hat den Knopf „Geld in der Liga“ schon in ihrem Kopf. */
+  ohneGeldKnopf?: boolean;
 }) {
   const stand = startSchritteStand(gameState, teamId);
   if (!stand || !startZielText(gameState, teamId)) return null;
   const fertig = {
+    // Ab dem Vorstand ist der Überblick abgehakt; er bleibt über den Knopf erreichbar.
+    geld: aktiv !== "geld",
     vorstand: !stand.vorstandOffen,
     sponsor: !stand.sponsorOffen,
   };
@@ -70,6 +77,7 @@ export default function StartZielLeiste({
       <StartSchrittKette aktiv={aktiv} fertig={fertig} />
       <StartZielZeile gameState={gameState} teamId={teamId} />
       {offenText ? <span className="stz-offen" data-testid="start-ziel-offen">{offenText}</span> : null}
+      {!ohneGeldKnopf && (aktiv === "vorstand" || aktiv === "scouting") ? <LigaGeldKnopf gameState={gameState} teamId={teamId!} /> : null}
       {weiter ? (
         <button type="button" className="stz-weiter" onClick={weiter.onClick} data-testid="start-ziel-weiter">
           {weiter.label} →
