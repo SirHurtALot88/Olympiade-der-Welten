@@ -21,6 +21,7 @@ import { basketballReboundAktivFuer } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
+import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
@@ -242,6 +243,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "takeshis-castle" && takeshiPoolAktivFuer(input.gameState, input.matchdayId) ? { takeshiPool: "pool" } : {}),
       // SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur Zeitfahren und Takeshi, nur die neue Regel -- jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "time-trial" || input.disciplineId === "takeshis-castle" ? sozialBausteinUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
+      // CHARAKTER UND ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): nur TDM und Zeitfahren, nur die neue Regel -- Anweisungen und Charakterwerte aendern das Ergebnis.
+      ...(input.disciplineId === "tdm" || input.disciplineId === "time-trial" ? charakterAnweisungenUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
       // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): nur Showcase, Wettessen, Speed-Schach; jede andere Disziplin behaelt ihren Hash.
       ...(istBuehneInhaltDisziplin(input.disciplineId) ? { buehneInhalt: buehneInhaltFuer(input.gameState, input.disciplineId, input.matchdayId) } : {}),
       // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): nur Hockey, Basketball, Gewichtheben, Spurt; jede andere Disziplin behaelt ihren Hash.

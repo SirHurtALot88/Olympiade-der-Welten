@@ -5578,6 +5578,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** CHARAKTER_ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): Wechselliste der laufenden Saison. */
+  charakterAnweisungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_MOMENT (23.12., lib/resolve/verletzungs-moment.ts): Wechselliste der laufenden Saison. */
   verletzungsMoment?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPIELER_LEIDEN (23.12., lib/resolve/spieler-leiden.ts): Wechselliste der laufenden Saison. */
@@ -6730,6 +6732,11 @@ export type LineupDraftModifierSide = {
    * (die Folge wiederholt sich). Fehlt das Feld oder ein Eintrag, waehlt die KI deterministisch (Konterwahl).
    */
   breakingWaffen?: Record<string, Array<string | null>> | null;
+  /**
+   * ANWEISUNG je Spieler (23.12., docs/regeln/charakter-anweisungen.md): Spieler-Id -> "angriff" | "halten" | "schutz" | "jagd".
+   * Fehlt das Feld oder ein Eintrag, entscheidet der Motor nach Rolle und Persoenlichkeit. Nur TDM und Zeitfahren.
+   */
+  anweisungen?: Record<string, string> | null;
   /**
    * ZURUF-PLAN (Konzept 4.2): höchstens zwei vorab gesetzte Wenn-dann-Anweisungen. Im Pilot
    * Wettessen bewusst NICHT gelesen — Bühnen-Würfe fallen vorab, Bühnen haben keinen Zuruf

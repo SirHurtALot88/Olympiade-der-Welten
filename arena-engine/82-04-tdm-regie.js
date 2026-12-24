@@ -20,6 +20,7 @@
         case "ko": return 0.98;
         case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // wie tdmRespZeitpunkt() in 82-02
         case "rempler": return 0.5;
+        case "anweisung": return 0.06+0.8*(((e.wer??0)*0.6180339887)%1);   // wie tdmRespZeitpunkt() in 82-02
         case "taumeln": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1))+0.03;   // K4: wie tdmRespZeitpunkt() in 82-02
         case "zielwechsel": return 0.3;
         case "rueckzug": case "ausweichen": return 0.35;

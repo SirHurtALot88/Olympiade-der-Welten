@@ -4,6 +4,7 @@ import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { useAbgabeFrage } from "./AbgabeFrage";
 import { kapitaenAnzeigeBonus } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { wertungsModusAnzeige, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 import { geltendeFarbregel, kartenEffekt, kartenEffektText } from "@/lib/lineups/formkarten-wirkung";
@@ -5355,6 +5356,21 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	    });
 	  }
 
+	  // ANWEISUNGEN (23.12., lib/lineups/anweisungen.ts): eine je Spieler, `null` = automatisch (Feld fehlt = Standard).
+	  function updateAnweisung(disciplineSide: "d1" | "d2", activePlayerId: string, anweisung: string | null) {
+      if (festNachAbgabe()) return;
+	    setDraft(null);
+	    setModifiers((current) => {
+	      const seite = { ...current[disciplineSide] };
+	      const alle = { ...(seite.anweisungen ?? {}) };
+	      if (anweisung) alle[activePlayerId] = anweisung;
+	      else delete alle[activePlayerId];
+	      if (Object.keys(alle).length > 0) seite.anweisungen = alle;
+	      else delete seite.anweisungen;
+	      return { ...current, [disciplineSide]: seite };
+	    });
+	  }
+
 	  function updateDisciplineIntensityStage(disciplineSide: "d1" | "d2", intensity: MatchdayIntensityStage) {
       if (festNachAbgabe()) return;
 	    // Die letzte Vorschau BLEIBT stehen (Chris 18.11.: „erwartet“ sprang erst runter, dann wieder hoch). Form-,
@@ -6353,6 +6369,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           spieler: (seite) => breakingWaffenSpieler(seite),
           folge: (seite, activePlayerId) => modifiers[seite]?.breakingWaffen?.[activePlayerId] ?? [],
           setze: updateBreakingWaffe,
+        }}
+        anweisungen={{
+          aktiv: ((gs) => (gs ? charakterAnweisungenFuer(gs, params.matchdayId) === "neu" : false))(props.embeddedGameState ?? context?.gameState),
+          spieler: (seite) => breakingWaffenSpieler(seite),
+          wahl: (seite, activePlayerId) => modifiers[seite]?.anweisungen?.[activePlayerId] ?? null,
+          setze: updateAnweisung,
         }}
         playerFilter={playerFilter}
         onPlayerFilterChange={setPlayerFilter}

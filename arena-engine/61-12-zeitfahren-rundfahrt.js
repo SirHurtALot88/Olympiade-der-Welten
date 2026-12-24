@@ -516,6 +516,7 @@
     if(!zfRfR6An())return;
     const R=zfRfR6Rennen(), K=ZF_RF_R6, D=zfSimVon(K.dauerS), aktiv=LAEUFER.filter(u=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.01);
     for(const u of aktiv)zfRfR6Von(u);
+    zfChaEinrichten(R); zfChaRufe(aktiv);
     // 1. Enden
     for(const u of aktiv){
       const s=zfRfR6W.get(u), a=s.atk; if(!a)continue;
@@ -534,7 +535,7 @@
         const rf=zfRfR6Rf(u); s.ent.add(lage.id);
         if(rf<K.kraftMin)continue;
         const fuehrt=u===spitze&&zweit&&(u.pos-zweit.pos)*zfRfL()>1.5?0.5:1;
-        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt;
+        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt*zfChaNeig(u,"angriff");
         if(kernHash(R.saat,u.id*131+li,0xA77A)>=p)continue;
         s.atk={art:"angriff",t0:rennT,bis:rennT+D,lage,mit:null,gruppe:[u],jagdGeprueft:false}; s.n++; aktivA++; R.z.angriff++;
         if(!stumm)schwebe({...laeuferSchwebeXY(u,-20),txt:"Angriff!",life:1.3,crit:true,_laeufer:u.id});
@@ -544,7 +545,7 @@
         for(const o of aktiv){
           const so=zfRfR6W.get(o); if(o===u||so.atk||rennT<so.cd||so.n>=K.jeLaeufer||mit>=2)continue;
           const d=zfRfR6Abstand(u,o); if(d[0]<0.3||d[0]>K.mitgehM||d[1]>K.mitgehSeitM||zfRfR6Rf(o)<K.kraftMin)continue;
-          const pm=so.nei*(0.5+0.5*zfRfR6Passung(so,lage.typ))*zfRfR6Klemme(zfRfR6Rf(o)/0.7,0,1)+zfBzMitPosten(o,u);   // B3b: Freund oder Rivale vorn zieht ein wenig mit (<= 0,3)
+          const pm=(so.nei*(0.5+0.5*zfRfR6Passung(so,lage.typ))*zfRfR6Klemme(zfRfR6Rf(o)/0.7,0,1)+zfBzMitPosten(o,u))*zfChaNeig(o,"mitgehen");   // B3b: Freund oder Rivale vorn zieht ein wenig mit (<= 0,3)
           if(kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
           so.atk={art:"mitgehen",t0:rennT,bis:s.atk.bis,lage,mit:u}; so.n++; mit++; R.z.mitgehen++; s.atk.gruppe.push(o);
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"geht mit",life:1.2,_laeufer:o.id});
@@ -561,11 +562,11 @@
       for(const seite of [0,1]){
         if(!solo&&vorn.has(seite))continue;
         const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
-          .sort((p,q)=>q.pos-p.pos);
+          .sort((p,q)=>(zfChaJagt(q,u)?1:0)-(zfChaJagt(p,u)?1:0)||q.pos-p.pos);   // wer genau diesen Angreifer jagen soll (und hoert), geht zuerst
         let n=0;
         for(const o of kand){
           if(n>=2)break; const so=zfRfR6W.get(o);
-          if(solo&&kernHash(R.saat,o.id*131+7,0x6A6D)>=so.nei*0.8)continue;
+          if(solo&&!zfChaJagt(o,u)&&kernHash(R.saat,o.id*131+7,0x6A6D)>=so.nei*0.8)continue;
           so.atk={art:"jagd",t0:rennT,bis:rennT+zfSimVon(K.jagdS),lage:a.lage,mit:u}; n++; R.z.jagd++;
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"jagt",life:1.2,_laeufer:o.id});
           if(n===1)zfRfR6Ereignis(R,"angriff",o,"Nachjagen",zfBzPers(o).wort+" "+o.n+" jagt "+u.n,[["Rückstand",((u.pos-o.pos)*zfRfL()).toFixed(1).replace(".",",")+" m"],["Seite",VEREIN[o.seite]?VEREIN[o.seite].kurz:""]],{p:[o,u],w:"jagt"});
@@ -949,6 +950,35 @@
   const zfBzStufe=(w)=>sozStufe(w);
   // Posten fuer eine Kontakt-Entscheidung (64-06, 61-13), nur unter dem Stempel sozialBaustein; `absicht` "helfen" | "angreifen". Ohne Stempel 0.
   const zfSoz=(a,b,absicht)=>sozAn()?sozNeigung(zfBzWert(a,b),absicht):0;
+  // CHARAKTER UND ANWEISUNGEN (23.12., 20-06): Anweisung des Laeufers (Wahl des Managers aus der Aufstellung, sonst Standard aus der Persoenlichkeit) und ob er hoert. Einmal je Laeufer gesetzt,
+  // gewuerfelt aus der Spielsaat (zfRfSaat0, ueber alle Etappen gleich), kein rr(). Ohne Stempel null, dann ist jeder Faktor 1.
+  function zfCha(u){
+    if(!chaAn())return null;
+    let e=chaVon(u); if(e)return e;
+    const auf=typeof place!=="undefined"?place[u.n]:null;
+    return chaSetzen(u,kontaktSpielerMap.get(u),auf&&auf.d==="time-trial"?auf.anweisung:null,null,zfBzPers(u).key,kernHash(zfRfSaat0,chaNamenZahl(u.n),CHA_ZWECK));
+  }
+  const zfChaNeig=(u,was)=>{ zfCha(u); return chaNeig(u,was); };
+  const zfChaHilfe=(u)=>{ zfCha(u); return chaHilfe(u); };
+  const zfChaStoss=(u,ziel)=>{ zfCha(u); return chaStoss(u,ziel); };
+  // ist `o` in der Jagd-Anweisung auf `u` und hoert darauf?
+  const zfChaJagt=(o,u)=>{ const e=zfCha(o); return !!e&&chaFolgt(o,"jagd")&&e.beute===u; };
+  // Vor dem ersten Angriff der Feld-Etappe: Anweisungen setzen und jedem Jaeger seine Beute geben.
+  function zfChaEinrichten(R){
+    if(R.chaFertig||!chaAn())return; R.chaFertig=true;
+    for(const u of LAEUFER)zfCha(u);
+    chaBeute(LAEUFER,(u)=>u.seite,(u)=>{ const p=kontaktSpielerMap.get(u); return (p&&p.d&&p.d["time-trial"])||0; },(a,b)=>zfBzWert(a,b));
+  }
+  // Wer nicht hoert, ruft es einmal je Etappe (nur Anzeige, gestaffelt, damit die Rufe nicht uebereinander stehen).
+  function zfChaRufe(aktiv){
+    if(!chaAn()||stumm)return;
+    for(const u of aktiv){
+      const e=chaVon(u); if(!e||e.folgt||e.gerufen||rennT<(u.startT||0)+zfSimVon(1.2+0.7*(u.id%8)))continue;
+      e.gerufen=true;
+      schwebe({...laeuferSchwebeXY(u,-34),txt:CHA.ruf,life:2.2,crit:true,_laeufer:u.id});
+      feedEreignis(u.seite,u.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
+    }
+  }
   // Persoenlichkeit des Laeufers (Schluessel und Wort), einmal je Laeufer
   function zfBzPers(u){
     let q=zfBzPersW.get(u); if(q)return q;
