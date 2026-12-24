@@ -146,8 +146,8 @@ function istFensterSpieltag(saveId: string): boolean {
   return nummer > 0 && (nummer >= spieltage.length || kaeuferGeboteFensterNach(nummer, spieltage.length));
 }
 
-/** Darf dieser Spielstand jetzt abschließen? Nur lesend. */
-async function abschliessbar({ saveId, seasonId }: Spiel): Promise<boolean> {
+/** Darf dieser Spielstand jetzt abschließen, ist der Spieltag also fertig gewertet? Nur lesend. */
+export async function abschliessbar({ saveId, seasonId }: Spiel): Promise<boolean> {
   return (await previewMatchdayAdvance({ saveId, seasonId, source: "sqlite" })).canApply;
 }
 

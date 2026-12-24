@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { parseRoomWriteContextFromRequestAndBody } from "@/lib/room/parse-room-write-context";
+import { abschliessbar } from "@/lib/season/abschluss-nebenlauf";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -62,17 +63,21 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Ist der Spieltag fertig gewertet (wartet nur noch auf den Abschluss), aendert keine Aufstellung mehr etwas. Ein Schreiben verwarf aber den
+    // vorgerechneten Abschluss; deshalb dann nur rechnen.
+    const nurRechnen = dryRun || (await abschliessbar({ saveId, seasonId }));
+
     const result = applyAiLegacyLineupBatchLocally({
       saveId,
       seasonId,
       matchdayId,
-      dryRun,
+      dryRun: nurRechnen,
       includeWarningTeams: body.includeWarningTeams ?? false,
       overwriteExisting: body.overwriteExisting ?? false,
       forceAiTeams: body.forceAiTeams ?? false,
     });
 
-    if (!dryRun && result.summary.savedTeams > 0) {
+    if (!nurRechnen && result.summary.savedTeams > 0) {
       notifyRoomGameplayWrite(writeAuth, {
         saveId,
         teamId: null,
