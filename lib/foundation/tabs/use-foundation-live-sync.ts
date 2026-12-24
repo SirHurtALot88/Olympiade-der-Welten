@@ -68,7 +68,7 @@ export type UseFoundationLiveSyncInput = {
   loadSave: (
     saveId?: string,
     saveMode?: FoundationSaveMode,
-    options?: { compactInitial?: boolean },
+    options?: { compactInitial?: boolean; beiUnveraendert?: () => void },
   ) => Promise<GameState | null>;
   marketFeedReloadersRef: MutableRefObject<FoundationMarketFeedReloaders>;
   seasonFeedReloadersRef: MutableRefObject<FoundationSeasonFeedReloaders>;
@@ -122,7 +122,13 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
 
   async function reloadLiveSeasonState(
     reason: LiveSeasonReloadReason = "local_save_version",
-    options: { skipGameStateReload?: boolean; reloadFullGameState?: boolean; compactReload?: boolean } = {},
+    options: {
+      skipGameStateReload?: boolean;
+      reloadFullGameState?: boolean;
+      compactReload?: boolean;
+      /** Schon geladener Stand (bei `skipGameStateReload`), damit die Saison-Uebersicht die richtige Saison zeigt. */
+      geladeneSaisonId?: string;
+    } = {},
   ): Promise<boolean> {
     if (
       reason === "local_save_version" &&
@@ -134,19 +140,22 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       options.compactReload ||
       options.reloadFullGameState ||
       (options.skipGameStateReload !== true && reason !== "local_save_version");
+    let unveraendert = false;
     const nextGameState = shouldReloadGameState
       ? await loadSave(activeSaveId, foundationSaveMode, {
           compactInitial: options.reloadFullGameState ? false : true,
+          // Takt-Abfrage: derselbe Stand wie im Browser muss nicht neu gezeichnet werden.
+          ...(reason === "local_save_version" ? { beiUnveraendert: () => void (unveraendert = true) } : {}),
         })
       : null;
-    if (nextGameState) {
+    if (nextGameState && !unveraendert) {
       autoPersistPausedRef.current = true;
       setGameState(nextGameState);
       window.setTimeout(() => {
         autoPersistPausedRef.current = false;
       }, 0);
     }
-    const nextSeasonId = nextGameState?.season.id ?? gameState.season.id;
+    const nextSeasonId = nextGameState?.season.id ?? options.geladeneSaisonId ?? gameState.season.id;
     if (nextSeasonId && seasonOverviewSeasonId !== nextSeasonId) {
       setSeasonOverviewSeasonId(nextSeasonId);
     }
@@ -242,7 +251,8 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
 
       void (async () => {
         const marketReloaders = marketFeedReloadersRef.current;
-        await loadSave(activeSaveId);
+        // EIN Nachladen je Ereignis (Umbauplan Schritt 3): der Saison-Zweig unten laedt nicht noch einmal.
+        const geladen = await loadSave(activeSaveId, undefined, { compactInitial: true, beiUnveraendert: () => {} });
         if (affectedViews.some((view) => ["market", "team", "contracts"].includes(view))) {
           await Promise.all([
             marketReloaders.reloadMarketFeed(),
@@ -252,7 +262,10 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
         }
         if (affectedViews.some((view) => ["season", "standings", "matchday", "arena", "lineup"].includes(view))) {
           const seasonReloaders = seasonFeedReloadersRef.current;
-          await Promise.all([seasonReloaders.reloadResolvePreview(), reloadLiveSeasonState("room_event")]);
+          await Promise.all([
+            seasonReloaders.reloadResolvePreview(),
+            reloadLiveSeasonState("room_event", geladen ? { skipGameStateReload: true, geladeneSaisonId: geladen.season.id } : {}),
+          ]);
         }
         setMarketReloadToken((current) => current + 1);
       })();

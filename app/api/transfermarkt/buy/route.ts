@@ -10,6 +10,7 @@ import { vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { zusageFensterLage } from "@/lib/market/kauf-zusage";
 import { foundationBrowserGameState } from "@/lib/persistence/foundation-browser-state-cache";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { standDeltaAktiv } from "@/lib/persistence/stand-delta/manifest";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
@@ -57,6 +58,8 @@ type BuyRequestBody = {
   controlMode?: "human" | "ai" | "passive" | "manual" | null;
   confirmToken?: string | null;
   expectedConfirmToken?: string | null;
+  /** Der Browser laedt nach dem Kauf selbst nur die Aenderung nach (`stand-delta/client.ts`). */
+  standDelta?: boolean;
 };
 
 export async function POST(request: Request) {
@@ -255,7 +258,8 @@ export async function POST(request: Request) {
       }
     } else {
       const executed = executeLocalTransfermarktBuy(params);
-      if (executed.gameStateAfter) {
+      // Umbauplan Schritt 3: laedt der Browser nur Aenderungen nach, braucht er den ganzen Stand (9 MB) nicht in der Antwort.
+      if (executed.gameStateAfter && !(body.standDelta === true && standDeltaAktiv())) {
         // Genau die Auslieferung von GET /api/singleplayer-state: Ausruestung, fremde Kassen (Nebel-Kasse) UND Marktwert-Anzeige. Ohne den Marktwert-Schritt bekam der Browser nach jedem Kauf
         // den verdeckten Leistungswert als „Marktwert“ (Kaderwert sprang) und das verdeckte Buch dazu.
         const betrachter = await resolveSessionOwnerId();

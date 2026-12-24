@@ -3,6 +3,7 @@ import { resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-wri
 import {
   foundationBrowserGameState,
   foundationBrowserGameStateJson,
+  foundationBrowserStandAntwort,
   type FoundationBrowserStateInput,
 } from "@/lib/persistence/foundation-browser-state-cache";
 import {
@@ -12,6 +13,7 @@ import {
   type FoundationSaveMode,
 } from "@/lib/persistence/foundation-save-mode";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { standDeltaAktiv } from "@/lib/persistence/stand-delta/manifest";
 import type { SaveSummary } from "@/lib/persistence/types";
 
 export type FoundationPersistenceReadMeta = {
@@ -132,8 +134,10 @@ export function loadFoundationInitialPersistenceStateJson(input?: FoundationInit
   const gelesen = readFoundationInitial(input);
   if (!gelesen) return null;
   const kopf = JSON.stringify({ saveId: gelesen.saveId, name: gelesen.name });
+  // Umbauplan Schritt 3: die Seite bekommt die Kennung mit, damit schon das erste Nachladen nur die Aenderung holt.
+  const antwort = standDeltaAktiv() ? foundationBrowserStandAntwort(gelesen.stateInput, null) : null;
   return (
-    `{"save":${kopf.slice(0, -1)},"gameState":${foundationBrowserGameStateJson(gelesen.stateInput)}},` +
-    `"saves":${JSON.stringify(gelesen.saves)},"_meta":${JSON.stringify(gelesen.meta)}}`
+    `{"save":${kopf.slice(0, -1)},"gameState":${antwort?.gameStateJson ?? foundationBrowserGameStateJson(gelesen.stateInput)}},` +
+    `"saves":${JSON.stringify(gelesen.saves)},"_meta":${JSON.stringify(gelesen.meta)}${antwort ? `,"stand":${JSON.stringify({ kennung: antwort.kennung })}` : ""}}`
   );
 }

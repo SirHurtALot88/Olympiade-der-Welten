@@ -45,6 +45,7 @@ import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-co
 import { angebotAmTisch } from "./tisch-angebot";
 import { bisEinschlText, laufzeitAuswahlText, laufzeitKlammerText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
 import { IN_SAISON_MINDEST_LAUFZEIT } from "@/lib/contracts/verlaengerung-in-saison";
+import { standGrundlageKennung } from "@/lib/persistence/stand-delta/client";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -621,6 +622,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 ...(sofortAktiv ? { sofort: true } : {}),
                 dryRun: false,
                 source,
+                ...(standGrundlageKennung() ? { standDelta: true } : {}),
               },
               kontext,
             )

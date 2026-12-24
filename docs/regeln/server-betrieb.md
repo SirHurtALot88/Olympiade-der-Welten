@@ -112,6 +112,14 @@ Jedes Speichern prüft, ob der gelesene Stand noch der gespeicherte ist, auch al
 
 Schalter `OLY_PC_ABGLEICH` (leer = aus, `an` = dieser Server verleiht Spielstände an den PC). Alles Weitere: `docs/regeln/pc-abgleich.md`.
 
+## Nur Änderungen nachladen (24.12.)
+
+Der kompakte Spielstand für den Browser kommt mit einer Kennung (Prüfsumme des Inhalts). Beim nächsten Laden nennt der Browser sie
+(`?stand=`), der Server schickt nur die Teile mit anderer Prüfsumme (`lib/persistence/stand-delta/`); der Server merkt sich dafür nur
+Prüfsummen, keine alten Stände. Kennt er die Kennung nicht (Neustart) oder passt die Änderung nicht zum Stand im Browser, wird
+vollständig geladen. Zusage (Test `tests/stand-delta.test.ts`): zusammengesetzt = vollständig geladen, zeichengleich, je Mitspieler
+gefiltert. Rückweg nur Server: `OLY_SPIELSTAND_DELTA=aus`.
+
 ## Spielstand gepackt ablegen (O25, 13.12.)
 
 `season_states` (der große Spielstand-Blob, 9 bis 17 MB) kann gepackt in SQLite liegen (etwa ein Zehntel). Standard seit 14.12. gepackt
