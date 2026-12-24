@@ -73,7 +73,8 @@ async function bauen(env) {
   const marke = path.join(spiel, ".next", ".oly-lokal");
   const stand = execFileSync("git", ["rev-parse", "HEAD"], { cwd: spiel, encoding: "utf8" }).trim();
   const oeffentlich = Object.keys(env).filter((n) => n.startsWith("NEXT_PUBLIC_OLY_") && !n.startsWith("NEXT_PUBLIC_OLY_BUILD")).sort();
-  const soll = `${stand} ${oeffentlich.map((n) => `${n}=${env[n]}`).join(" ")}`;
+  // Ohne Leerzeichen am Ende: `lese` schneidet es ab, und dann baute jeder Start neu.
+  const soll = [stand, ...oeffentlich.map((n) => `${n}=${env[n]}`)].join(" ");
   if (lese(marke) === soll && existsSync(path.join(spiel, ".next", "BUILD_ID"))) return;
   schritt("Spiel bauen (nur beim ersten Mal und nach Updates, einige Minuten)");
   const beginn = Date.now();
@@ -117,7 +118,8 @@ async function starteServer(env) {
 
 function oeffne(url) {
   const [befehl, argumente] =
-    process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
+    // `explorer` statt `cmd /c start`: Avast hat am 24.12. eine Befehlszeile ueber cmd.exe blockiert.
+    process.platform === "win32" ? ["explorer", [url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
   spawn(befehl, argumente, { stdio: "ignore", detached: true }).on("error", () => undefined).unref();
 }
 

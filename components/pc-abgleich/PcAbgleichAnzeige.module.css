@@ -114,20 +114,21 @@
 
 .marke {
   position: fixed;
-  bottom: 8px;
+  bottom: 2px;
   left: 50%;
   z-index: var(--z-toast);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   max-width: calc(100vw - 32px);
-  padding: 4px 14px;
+  padding: 0 10px;
   border: 1px solid rgba(148, 163, 184, 0.3);
   border-radius: 999px;
   background: rgba(12, 17, 28, 0.94);
   color: #dbe3ee;
   font-family: var(--schrift-zahl);
-  font-size: 0.95rem;
+  font-size: 0.8rem;
+  line-height: 1.25;
   transform: translateX(-50%);
   /* Liegt ueber der Seite, darf aber keinen Klick darunter schlucken. */
   pointer-events: none;

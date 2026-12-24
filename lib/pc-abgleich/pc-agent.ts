@@ -345,7 +345,8 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
           naechsterPuls = jetzt + takt;
         } else if (jetzt >= naechsterPuls) {
           naechsterPuls = jetzt + takt;
-          const server = await herzschlag(erste !== 0);
+          // `erste` steht auch nach fremden Schreibzugriffen (Zwischenspeicher): "offen" nur melden, wenn es stimmt.
+          const server = await herzschlag(erste !== 0 && offeneAenderungen());
           if (server.status !== "aktiv") {
             if (offeneAenderungen()) await legeNebenstandAb();
             else sperreNachUebernahme();
