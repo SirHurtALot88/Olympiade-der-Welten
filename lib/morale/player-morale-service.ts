@@ -1,4 +1,5 @@
 // Zyklus mit marketing-team (das den Moral-Dienst fuer `moralOhneWerbung` liest) ist gewollt: beide nutzen die Funktionen erst zur Laufzeit.
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { leidenMoralZeilen } from "@/lib/leiden/leiden-wirkung";
 import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
 import { freigabeMoralPunkte } from "@/lib/contracts/vertrag-freigeben";
@@ -595,8 +596,11 @@ function findPreviousSeasonTeamCaptain(gameState: GameState, teamId: string): Te
 }
 
 function getRosterPlayers(gameState: GameState, teamId: string, excludedPlayerId: string) {
-  const ids = new Set(gameState.rosters.filter((entry) => entry.teamId === teamId && entry.playerId !== excludedPlayerId).map((entry) => entry.playerId));
-  return gameState.players.filter((player) => ids.has(player.id));
+  const kader = gemerktJe("moral-kaderspieler", gameState, teamId, () => {
+    const ids = new Set(gameState.rosters.filter((entry) => entry.teamId === teamId).map((entry) => entry.playerId));
+    return gameState.players.filter((player) => ids.has(player.id));
+  });
+  return kader.filter((player) => player.id !== excludedPlayerId);
 }
 
 function getPlayerCoreAverage(player: Player) {
@@ -619,16 +623,12 @@ function getStrongestTeamAxis(teamIdentity: TeamIdentity | null): CoreAxis | nul
   return CORE_AXES.reduce((best, axis) => ((teamIdentity[axis] ?? 0) > (teamIdentity[best] ?? 0) ? axis : best), "pow");
 }
 
-function buildRelativePlayerContext(input: {
-  gameState: GameState;
-  player: Player;
-  rosterEntry: RosterEntry;
-  teamIdentity: TeamIdentity | null;
-}) {
-  const rosterRows = input.gameState.rosters
-    .filter((entry) => entry.teamId === input.rosterEntry.teamId)
+/** Kader eines Teams, staerkster zuerst. Im Rechen-Merker einmal je Team (jeder Kaderspieler fragt dieselbe Liste). */
+function kaderNachStaerke(gameState: GameState, teamId: string) {
+  return gameState.rosters
+    .filter((entry) => entry.teamId === teamId)
     .map((entry) => {
-      const player = input.gameState.players.find((candidate) => candidate.id === entry.playerId) ?? null;
+      const player = gameState.players.find((candidate) => candidate.id === entry.playerId) ?? null;
       return player
         ? {
             entry,
@@ -639,6 +639,16 @@ function buildRelativePlayerContext(input: {
     })
     .filter((entry): entry is { entry: RosterEntry; player: Player; strength: number } => Boolean(entry))
     .sort((left, right) => right.strength - left.strength);
+}
+
+function buildRelativePlayerContext(input: {
+  gameState: GameState;
+  player: Player;
+  rosterEntry: RosterEntry;
+  teamIdentity: TeamIdentity | null;
+}) {
+  const teamId = input.rosterEntry.teamId;
+  const rosterRows = gemerktJe("moral-kaderreihen", input.gameState, teamId, () => kaderNachStaerke(input.gameState, teamId));
 
   const rosterCount = rosterRows.length;
   const rosterRank = Math.max(1, rosterRows.findIndex((row) => row.player.id === input.player.id) + 1 || rosterCount);
