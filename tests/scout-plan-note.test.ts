@@ -30,9 +30,16 @@ describe("Scout-Note 1+ bis 6 (Chris 22.12.)", () => {
     expect(scoutNotePunkte(rahmen, spieler({ gehalt: genau(20), marktwert: genau(20) }))).toBeGreaterThan(scoutNotePunkte(rahmen, spieler()));
   });
 
-  it("ein teurer Star ist nicht von selbst eine 1", () => {
-    const star = scoutNote(rahmen, spieler({ staerke: genau(97), potenzial: genau(97), gehalt: genau(79), marktwert: genau(97) }))!;
+  it("ein Star, der so teuer wie stark ist, ist nicht von selbst eine 1", () => {
+    const star = scoutNote(rahmen, spieler({ staerke: genau(97), potenzial: genau(97), gehalt: genau(97), marktwert: genau(97) }))!;
     expect(star.stufe).toBeGreaterThanOrEqual(2);
+  });
+
+  it("viele Sterne kosten nur den halben Aufschlag: ein starker, fair bezahlter Spieler bekommt eine 1 (24.12.)", () => {
+    const fair = scoutNote(rahmen, spieler({ staerke: genau(97), potenzial: genau(97), gehalt: genau(79), marktwert: genau(97) }))!;
+    expect(fair.stufe).toBe(1);
+    // Preisrang 0,88, Stärkerang 0,97: Teil „Preis“ = 0,5 + 0,09 − 0,5 · 0,38 = 0,40 statt 0,21.
+    expect(fair.zerlegung.teile.find((t) => t.id === "preis")!.punkte).toBeGreaterThanOrEqual(-6);
   });
 
   it("zu teuer ist höchstens eine 4, eine gemiedene Rasse höchstens eine 5", () => {
@@ -160,5 +167,26 @@ describe("Scout-Note als Punkte je Teil (24.12.)", () => {
     expect(scoutNoteZerlegung(teuer, star).kappung).toEqual({ auf: 30, grund: "für uns zu teuer" });
     expect(scoutNoteZerlegung(teuer, { ...star, gemieden: true }).kappung).toEqual({ auf: 16, grund: "von einer Rasse, die wir meiden" });
     expect(scoutNoteZerlegung(rahmen, spieler()).kappung).toBeNull();
+  });
+});
+
+describe("Wer nicht ins Budget passt, bekommt höchstens eine 2− (24.12.)", () => {
+  const top = { staerke: genau(97), potenzial: genau(97), gehalt: genau(20), marktwert: genau(20) };
+
+  it.each([
+    ["Restgehalt", { restGehalt: 10 }],
+    ["Kasse", { kasseFrei: 10 }],
+  ])("%s reicht nicht: 2−, und die Aufschlüsselung nennt es", (_, grenze) => {
+    const eng = { ...rahmen, ...grenze };
+    const note = scoutNote(eng, spieler(top))!;
+    expect(note.text).toBe("2−");
+    expect(note.passtNicht).toBe(true);
+    expect(note.zerlegung.kappung).toEqual({ auf: 67, grund: "zu teuer: höchstens 2−" });
+    expect(50 + note.zerlegung.teile.reduce((a, t) => a + t.punkte, 0)).toBe(note.zerlegung.summe);
+  });
+
+  it("passt er, oder gehört er uns schon, bleibt die 1", () => {
+    expect(scoutNote({ ...rahmen, restGehalt: 30, kasseFrei: 30 }, spieler(top))!.stufe).toBe(1);
+    expect(scoutNote({ ...rahmen, restGehalt: 0, kasseFrei: 0 }, spieler({ ...top, eigener: true }))!.stufe).toBe(1);
   });
 });

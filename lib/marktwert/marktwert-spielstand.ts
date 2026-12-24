@@ -208,7 +208,13 @@ export function marktwertFuer(gameState: Quelle | null | undefined, spieler: Pla
 type ZielwertEingaben = Pick<Quelle, "playerLifecycle" | "playerPotential" | "playerFormState" | "season"> & { welt: object; results: unknown; buch: MarktwertBuch | null };
 type ZielwertZeile = { eingaben: ZielwertEingaben; wert: number };
 type WeltMarke = { liste: Player[]; boegen: unknown[]; werte: unknown[]; marke: object };
-let zielwertSpeicher: { zeilen: WeakMap<Player, ZielwertZeile>; welt: WeltMarke | null } | null = null;
+export type ZielwertSpeicher = { zeilen: WeakMap<Player, ZielwertZeile>; welt: WeltMarke | null };
+let zielwertSpeicher: ZielwertSpeicher | null = null;
+
+/** Für einen Lauf, der zwischen zwei Blöcken Luft holt (Draft vorrechnen) und seinen Speicher behält. */
+export function neuerZielwertSpeicher(): ZielwertSpeicher {
+  return { zeilen: new WeakMap(), welt: null };
+}
 
 /**
  * Die Welt-Kurve (`lwKurveVon`) haengt an Attributbogen und Leistungswert aller Spieler. Ein Kauf erzeugt eine neue Spielerliste (Trainingsvorgaben
@@ -235,9 +241,9 @@ function gemerktUeberStaende(speicher: NonNullable<typeof zielwertSpeicher>, g: 
 }
 
 /** `ablauf` muss synchron sein. */
-export function mitZielwertSpeicher<T>(ablauf: () => T): T {
+export function mitZielwertSpeicher<T>(ablauf: () => T, speicher: ZielwertSpeicher = neuerZielwertSpeicher()): T {
   if (zielwertSpeicher) return ablauf();
-  zielwertSpeicher = { zeilen: new WeakMap(), welt: null };
+  zielwertSpeicher = speicher;
   try {
     return ablauf();
   } finally {

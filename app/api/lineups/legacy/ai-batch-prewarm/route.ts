@@ -8,7 +8,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { requireLocalPersistedSave, SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { parseRoomWriteContextFromRequestAndBody } from "@/lib/room/parse-room-write-context";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
-import { uebernimmAufstellungen } from "@/lib/season/abschluss-nebenlauf";
+import { abschliessbar, uebernimmAufstellungen } from "@/lib/season/abschluss-nebenlauf";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     });
 
   try {
-    const vorbereitet = uebernimmAufstellungen({ saveId, seasonId });
+    const vorbereitet = await uebernimmAufstellungen({ saveId, seasonId });
     if (vorbereitet) {
       if (vorbereitet.summary.savedTeams > 0) meldeAufstellungen();
       return NextResponse.json({ ok: true, skipped: false, matchdayId: vorbereitet.matchdayId, summary: vorbereitet.summary });
@@ -94,6 +94,12 @@ export async function POST(request: Request) {
     // anderen Saison steht: nichts aufzuwaermen, und schon gar nichts zu schreiben.
     if (!matchdayId || save.gameState.season.id !== seasonId) {
       return NextResponse.json({ ok: true, skipped: true, reason: "no_active_matchday_for_season", matchdayId: null });
+    }
+
+    // Der Spieltag ist fertig gewertet und wartet nur noch auf den Abschluss: hier gibt es nichts aufzustellen. Trotzdem schrieb der Lauf den
+    // Stand (auch unveraendert) und verwarf damit den vorgerechneten Abschluss, der Klick rechnete dann neu.
+    if (await abschliessbar({ saveId, seasonId })) {
+      return NextResponse.json({ ok: true, skipped: true, reason: "spieltag_schon_gewertet", matchdayId });
     }
 
     // Solange die KI zur Saisonmitte noch handelt, entstuenden die Aufstellungen aus dem alten Kader; der Fensterlauf

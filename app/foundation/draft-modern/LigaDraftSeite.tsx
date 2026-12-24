@@ -13,12 +13,13 @@
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import { draftPotenzial, potenzialMitte, POTENZIAL_SPALTE } from "./draft-potenzial";
+import { draftPotenzial, POTENZIAL_SPALTE } from "./draft-potenzial";
 import { useDraftScoutNoten } from "@/app/foundation/draft-modern/draft-scout-noten";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
 import { sterneZielKachel } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
+import { POTENZIAL_SCHWELLEN } from "@/lib/scouting/potenzial-farbe";
 import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -49,6 +50,7 @@ import { useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand"
 import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import { AmZug, DanachAmZug, DraftBrett, Kopfleiste, LiveTicker, MeinDraft } from "./DraftLive";
 import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, PreisDialog, SkipDialog } from "./DraftAnsichten";
+import { AbschlussFenster, WunschBericht, WunschLaeuftFenster } from "./DraftWunschBericht";
 import { ErgebnisSeite } from "./DraftErgebnis";
 import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
@@ -68,6 +70,22 @@ import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
 
 /** So oft holt die Seite den Spielstand nach, wenn die Kopfzeile nicht zum Brett passt (je Draft-Stand). */
 const KOPF_VERSUCHE = 5;
+
+function leseBericht(schluessel: string): string | null {
+  try {
+    return window.localStorage.getItem(schluessel);
+  } catch {
+    return null; // Speicher gesperrt: die Liste kommt dann nach einem Neuladen noch einmal
+  }
+}
+
+function schreibeBericht(schluessel: string, marke: string): void {
+  try {
+    window.localStorage.setItem(schluessel, marke);
+  } catch {
+    /* s. leseBericht */
+  }
+}
 
 export type DraftTaktZustand = { label: string; title: string; statusClass: string; onClick: () => void };
 
@@ -150,6 +168,9 @@ export default function LigaDraftSeite({
   const [abbruchOffen, setAbbruchOffen] = useState(false);
   const [auslassenOffen, setAuslassenOffen] = useState(false);
   const [fertigOffen, setFertigOffen] = useState(false);
+  const [schliesstAb, setSchliesstAb] = useState(false);
+  // Schlussliste des Drafts am Stück: je Durchlauf einmal, „Verstanden“ merkt sich der Browser je Spielstand und Team.
+  const [berichtZu, setBerichtZu] = useState<string | null>(null);
   const [marktOeffnet, setMarktOeffnet] = useState(false);
   const [profilId, setProfilId] = useState<string | null>(null);
   // 21.11.: Zurück/Vor (Maustasten 4/5) führen aus dem Profilblatt und zwischen den Reitern, nicht aus der ganzen Draft-Seite.
@@ -195,16 +216,19 @@ export default function LigaDraftSeite({
     kopfLadung.current = ladung;
     return ladung;
   }, [activeSaveId]);
+  // SCHNELLER PICK (24.12.): fährt die KI nach dem eigenen Pick ohne Klick weiter, lädt die Kopfzeile erst, wenn du wieder dran
+  // bist. Sonst rechnet der Server den ganzen Spielstand samt Listen mitten in die KI-Züge (gemessen rund 2,5 s).
+  const kopfWartet = draft.schnellerPick && draft.tempo > 0 && Boolean(ansicht?.amZug?.automatisch) && (draft.immerVor || draft.vor || draft.hintergrund);
   useEffect(() => {
     if (!kopfSchluessel) return;
     if (kopfGesehen.current === null) {
       kopfGesehen.current = kopfSchluessel;
       return;
     }
-    if (kopfGesehen.current === kopfSchluessel) return;
+    if (kopfGesehen.current === kopfSchluessel || kopfWartet) return;
     kopfGesehen.current = kopfSchluessel;
     void ladeKopf();
-  }, [kopfSchluessel, ladeKopf]);
+  }, [kopfSchluessel, kopfWartet, ladeKopf]);
 
   // 23.12.: ein einziger Nachlade-Anstoss reicht nicht — kommt die Seite erst nach dem Pick zum ersten Mal an die Ansicht oder geht die
   // Ladung verloren (eine neuere Anfrage gewinnt), bleiben Kaderwert, Gehälter und Cash oben stehen. Darum vergleicht die Seite den
@@ -217,7 +241,7 @@ export default function LigaDraftSeite({
   const kopfVersuche = useRef<{ schluessel: string; zahl: number }>({ schluessel: "", zahl: 0 });
   const [kopfRunde, setKopfRunde] = useState(0);
   useEffect(() => {
-    if (!kopfHinkt || !kopfSchluessel) return undefined;
+    if (!kopfHinkt || !kopfSchluessel || kopfWartet) return undefined;
     if (kopfVersuche.current.schluessel !== kopfSchluessel) kopfVersuche.current = { schluessel: kopfSchluessel, zahl: 0 };
     if (kopfVersuche.current.zahl >= KOPF_VERSUCHE) return undefined;
     let weg = false;
@@ -236,7 +260,7 @@ export default function LigaDraftSeite({
       weg = true;
       window.clearTimeout(timer);
     };
-  }, [kopfHinkt, kopfSchluessel, kopfRunde, ladeKopf]);
+  }, [kopfHinkt, kopfSchluessel, kopfRunde, kopfWartet, ladeKopf]);
 
   // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
   const [nachScoutLauf, setNachScoutLauf] = useState(0);
@@ -292,11 +316,8 @@ export default function LigaDraftSeite({
   );
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
-  // Potenzial-Farbe wie beim OVR (10/20/40/20/10), gerechnet nur aus den gezeigten Spannen.
-  const schwellenMitPotenzial = useMemo(() => {
-    const potenzial = stufenSchwellenAusPool(alleZeilen.map((z) => potenzialMitte(z.potenzial)));
-    return potenzial ? { ...stufenSchwellen, [POTENZIAL_SPALTE]: potenzial } : stufenSchwellen;
-  }, [stufenSchwellen, alleZeilen]);
+  // Potenzial-Farbe: dieselben Grenzen wie in der Scout-Mappe (`potenzial-farbe.ts`).
+  const schwellenMitPotenzial = useMemo(() => ({ ...stufenSchwellen, [POTENZIAL_SPALTE]: POTENZIAL_SCHWELLEN }), [stufenSchwellen]);
   // Verdeckte Ablöse: vor dem verbindlichen Pick nennt der Verkäufer den genauen Preis, erst die Bestätigung bucht.
   const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number; laufzeit: number | null } | null>(null);
   const pickMitPreisfrage = async (playerId: string, name: string, laufzeit?: number | null) => {
@@ -333,6 +354,22 @@ export default function LigaDraftSeite({
       setWahlIstVorschlag(true);
     } else if (wahl && gepickt.has(wahl)) setWahl(null);
   }, [wahl, wahlIstVorschlag, gepickt, vorschlag, ansicht?.mein, setWahl]);
+
+  // VORRECHNEN (24.12.): während du überlegst, rechnet der Server die KI-Züge nach deinem Pick schon einmal, für den ausgewählten Spieler.
+  // Kurz warten, damit beim Durchklicken nicht jeder Spieler angefangen wird; die Merkliste steht dabei, weil sie den Spielstand ändert.
+  const vorrechnenFuer = ansicht?.mein?.darfPicken && ansicht.mein.amZug && !ansicht.mein.wunschliste?.lauf?.an && wahl && !gepickt.has(wahl) ? wahl : null;
+  const vorrechnen = aktionen.vorrechnen;
+  useEffect(() => {
+    if (!vorrechnenFuer) return undefined;
+    const warte = window.setTimeout(() => vorrechnen(vorrechnenFuer), 900);
+    return () => window.clearTimeout(warte);
+  }, [vorrechnenFuer, ansicht?.stand, wunsch, vorrechnen]);
+  // Draft verlassen: aufhören.
+  const vorrechnenRef = useRef(vorrechnen);
+  useEffect(() => {
+    vorrechnenRef.current = vorrechnen;
+  });
+  useEffect(() => () => vorrechnenRef.current(null), []);
 
   const fertigGesehen = useRef(false);
   useEffect(() => {
@@ -500,6 +537,7 @@ export default function LigaDraftSeite({
         ? { label: "Wahl treffen", title: "Draft spielen oder selbst kaufen — vorher läuft nichts", statusClass: "is-warning", onClick: () => {} }
         : { label: "Warten auf Mitspieler", title: "Der Draft startet, sobald alle gewählt haben", statusClass: "is-blocked", onClick: () => {} };
     }
+    if (mein?.wunschliste?.lauf?.an) return { label: "Anhalten", title: "Der Draft läuft mit deiner Wunschliste", statusClass: "is-warning", onClick: () => void aktionen.wunschStopp() };
     if (draft.hintergrund) return { label: "KI pickt fertig …", title: "Die KI-Teams picken im Hintergrund", statusClass: "is-blocked", onClick: () => {} };
     if (mein?.darfPicken && mein.amZug) {
       const z = wahl ? zeilenById.get(wahl) : undefined;
@@ -535,6 +573,10 @@ export default function LigaDraftSeite({
   useEffect(() => () => onTakt(null), [onTakt]);
 
   const mein = ansicht?.mein ?? null;
+  const wunschLauf = mein?.wunschliste?.lauf ?? null;
+  const berichtSchluessel = teamId ? `oly-draft-wunschbericht:${activeSaveId}:${teamId}` : null;
+  const berichtMarke = wunschLauf && !wunschLauf.an && wunschLauf.halt ? `${gameState.season.id}:${wunschLauf.ab}:${wunschLauf.bis}` : null;
+  const berichtOffen = Boolean(berichtMarke && berichtMarke !== berichtZu && !draft.hintergrund && berichtSchluessel && leseBericht(berichtSchluessel) !== berichtMarke);
   // VERTRAGSLÄNGE IM PROFIL (23.12.): der Profil-Knopf nennt und schickt dieselbe Länge (Wunschlänge vom Server), sonst stand „1 Saison“
   // am Knopf und gebucht wurde die Wunschlänge.
   const profilVertrag = useDraftLaufzeit({
@@ -683,7 +725,9 @@ export default function LigaDraftSeite({
         </div>
       ) : null}
 
-      {draft.hintergrund && ansicht && ansicht.status !== "fertig" ? (
+      {draft.hintergrund && wunschLauf?.an && kontext ? (
+        <WunschLaeuftFenster k={kontext} fortschritt={draft.fortschritt} onStopp={() => void aktionen.wunschStopp()} />
+      ) : draft.hintergrund && ansicht && ansicht.status !== "fertig" ? (
         // 21.11. (Chris: „die KI soll nur rechnen, nichts anzeigen“): „Vor zu meinem Pick“, „Selbst kaufen“ und Überspringen A
         // rechnen die KI-Picks auf dem Server; bis dahin steht hier nur dieser Hinweis, danach der fertige Stand. 24.12.: das
         // dauert bis zu mehreren Minuten, deshalb mit Fortschritt (Runde, Käufe, Team) und dem Weg ins Office.
@@ -786,7 +830,21 @@ export default function LigaDraftSeite({
           onZu={() => setFertigOffen(false)}
           onJa={() => {
             setFertigOffen(false);
-            void aktionen.fertig();
+            // Der Abschluss rechnet Verträge und KI-Kader in einem Zug (rund 20 s): bis dahin zeigen, dass gerechnet wird.
+            setSchliesstAb(true);
+            void aktionen.fertig().finally(() => setSchliesstAb(false));
+          }}
+        />
+      ) : null}
+
+      {schliesstAb ? <AbschlussFenster /> : null}
+
+      {berichtOffen && kontext && !schliesstAb ? (
+        <WunschBericht
+          k={kontext}
+          onZu={() => {
+            schreibeBericht(berichtSchluessel!, berichtMarke!);
+            setBerichtZu(berichtMarke);
           }}
         />
       ) : null}

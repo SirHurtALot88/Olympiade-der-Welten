@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { merkeDraftAbsage } from "@/lib/draft/draft-verhandlung";
+import { mitVorrechnungsKette } from "@/lib/draft/draft-vorrechnen-speicher";
 import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
@@ -1009,7 +1010,9 @@ async function bearbeitePost(request: Request) {
         ? { ...nextGameState, seasonState: { ...nextGameState.seasonState, ligaDraft: merkeDraftAbsage(draftZustand, summaryTeam.id, summaryPlayer.id, absageVerdikt) } }
         : nextGameState;
 
-    save = persistence.saveSingleplayerState(body.saveId, stand);
+    // Draft-Vorrechnen (24.12.): die Verhandlungsrunde kommt direkt vor dem Pick und ändert nichts, was die KI-Teams lesen.
+    const negotiationSaveId = body.saveId;
+    save = mitVorrechnungsKette(negotiationSaveId, () => persistence.saveSingleplayerState(negotiationSaveId, stand), true);
     notifyRoomGameplayWrite(negotiationWriteAuth, {
       saveId: body.saveId,
       teamId: summaryTeam.id,

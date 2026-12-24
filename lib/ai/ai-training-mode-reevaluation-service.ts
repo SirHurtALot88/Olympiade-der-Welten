@@ -6,6 +6,7 @@ import {
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { resolveTeamDelegation } from "@/lib/foundation/team-delegation";
 import { buildTeamPlayerTrainingClassPlans } from "@/lib/ai/ai-player-training-class-service";
+import { persistGameStateWithMaterializedDerivations } from "@/lib/foundation/materialize-season-derivations";
 import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-persistence";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
@@ -159,6 +160,7 @@ export function reevaluateAiTrainingModesForMatchday(input: {
       preview.confirmToken,
       persistence,
       trainingDelegiert ? "delegation_matchday_training_reeval" : "ai_matchday_training_reeval",
+      { ohneAbleitungen: true },
     );
     if (result.applied) {
       teamsUpdated += 1;
@@ -167,6 +169,8 @@ export function reevaluateAiTrainingModesForMatchday(input: {
     }
   }
 
+  // Die Saison-Ableitungen einmal auf dem fertigen Stand, nicht je Team (nur der letzte Wert bliebe ohnehin stehen).
+  if (deferred.isDirty()) persistGameStateWithMaterializedDerivations(persistence, input.saveId, currentSave.gameState);
   deferred.flush();
 
   return {
@@ -199,6 +203,6 @@ function fillMissingTrainingClassesForDelegatedTeam(
   if (assignments.length === 0) return save;
   const preview = previewPlayerTrainingClasses({ save, teamId, assignments });
   if (!preview.ok || !preview.confirmToken) return save;
-  const result = applyPlayerTrainingClasses(save, teamId, assignments, preview.confirmToken, persistence);
+  const result = applyPlayerTrainingClasses(save, teamId, assignments, preview.confirmToken, persistence, { ohneAbleitungen: true });
   return result.applied ? (result.save ?? persistence.getSaveById(save.saveId) ?? save) : save;
 }

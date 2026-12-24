@@ -32,6 +32,8 @@ import type {
   LeagueSetupTeamWarning,
   LigaDraftFertigGrund,
   LigaDraftTeamZustand,
+  LigaDraftWunschHalt,
+  LigaDraftWunschLauf,
   LigaDraftZustand,
 } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
@@ -78,6 +80,7 @@ import { vergibDraftLaufzeiten } from "@/lib/draft/draft-laufzeit-nachlauf";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
 import { draftAbgesagteSpieler } from "@/lib/draft/draft-verhandlung";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
+import { mitVorrechnungsKette, type DraftBewerten } from "@/lib/draft/draft-vorrechnen-speicher";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -88,6 +91,9 @@ import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 export const LIGA_DRAFT_VERTRAGSLAUFZEIT = 1;
 
 type RunContext = ReturnType<typeof createLocalTransfermarktRunContext>;
+
+/** Laufkontexte des Vorrechnens (`draft-vorrechnen.ts`): sie werden nie gespeichert, der Abschluss des Drafts lohnt darin nicht. */
+const nurProbe = new WeakSet<RunContext>();
 
 export { istEinzelschrittDraftAktiv, ligaDraftLaeuft, ligaDraftSperrtMarktkauf } from "@/lib/draft/liga-draft-modell";
 
@@ -170,7 +176,8 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
   // SCHATTEN-WELT (20.12.): ist der Startdraft ganz fertig (KI und Menschen), entsteht die Welt aus dem uebrigen Pool, nie vorher.
   // DRAFT_GEHALT_BODEN (22.12.): mit dem Ende des Drafts stehen je Team die Gehaelter und der Kaderplatz-Zuschlag fest (einmal).
   // DRAFT_LAUFZEIT (23.12.): erst bekommen KI- und Auto-Picks ihre Längen (Nachlauf, ändert auch den Verlauf), dann frieren die Gehälter ein.
-  const gameState = draft.status === "fertig" ? friereDraftGehaltBodenEin(vergibDraftLaufzeiten(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } }))) : gameStateOhneWelt;
+  const abschliessen = draft.status === "fertig" && !nurProbe.has(ctx);
+  const gameState = abschliessen ? friereDraftGehaltBodenEin(vergibDraftLaufzeiten(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } }))) : gameStateOhneWelt;
   const draftNachher = draft.status === "fertig" ? (gameState.seasonState.ligaDraft ?? draft) : draft;
   ctx.save = {
     ...ctx.save,
@@ -187,7 +194,7 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
     },
   };
   // KI_GELD_NUTZEN: was der Vorstand für Gebäude gebunden hat, verbauen die KI-Klubs gleich nach dem Draft.
-  if (draft.status === "fertig" && !warFertig) ctx.save = bauKiNachStartdraft(ctx.save);
+  if (abschliessen && !warFertig) ctx.save = bauKiNachStartdraft(ctx.save);
   ctx.deferredWrites += 1;
 }
 
@@ -446,8 +453,14 @@ function mitKaderplanGrund(draft: LigaDraftZustand, kaderplan: LigaDraftKiBewert
   return { ...draft, verlauf };
 }
 
+/** Ein Zug des Vorrechnens: nur im Speicher, nie gespeichert. `false`: ein Mensch ist dran oder die geordnete Phase ist vorbei. */
+export function rechneDraftZugImSpeicher(ctx: RunContext, saveId: string, bewerten: DraftBewerten): boolean {
+  nurProbe.add(ctx);
+  return fuehreAutomatischenZugAus(ctx, saveId, bewerten) != null;
+}
+
 /** Ein automatischer Zug (KI-Team oder Mensch mit Auto-Pick) auf dem Laufkontext. */
-function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZustand["verlauf"][number] | null {
+function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string, bewerten: DraftBewerten = bewerteKiPick): LigaDraftZustand["verlauf"][number] | null {
   const draft = draftAusKontext(ctx);
   const zug = werIstDran(draft);
   if (!zug || !zug.automatisch) return null;
@@ -458,7 +471,7 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
 
   if (kaderGroesse(gameState, zug.teamId) >= rosterMaxFuer(gameState, zug.teamId)) {
     // KADERPLAN: auch der Ausstieg am Kader-Maximum traegt das Protokoll (Grund, Fueller unter Opt als Notweg).
-    const kaderplan = istKaderplanAktiv(gameState) ? bewerteKiPick({ gameState, saveId, draft, teamId: zug.teamId, topN: 1 }).kaderplan : undefined;
+    const kaderplan = istKaderplanAktiv(gameState) ? bewerten({ gameState, saveId, draft, teamId: zug.teamId, topN: 1 }).kaderplan : undefined;
     const naechster = mitKaderplanGrund(
       bucheAusstieg({ draft, gameState, teamId: zug.teamId, grund: "kader_voll", quelle, jetzt }),
       kaderplan,
@@ -468,7 +481,7 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
   }
 
   // Die Bewertung liest nur: je Stand einmal rechnen, was sie mehrfach fragt (Schalter, Preise, Gehaltskurve).
-  const bewertung = mitPreisMerker(() => bewerteKiPick({ gameState, saveId, draft, teamId: zug.teamId, topN: 3 }));
+  const bewertung = mitPreisMerker(() => bewerten({ gameState, saveId, draft, teamId: zug.teamId, topN: 3 }));
   const top3 = bewertung.top.map((eintrag) => ({ playerId: eintrag.playerId, nutzen: eintrag.nutzen }));
   if (bewertung.kind !== "buy") {
     const naechster = mitKaderplanGrund(
@@ -512,7 +525,7 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
       const roh =
         topN <= bewertung.top.length || bewertung.top.length < 3
           ? bewertung.top.slice(0, topN).map((eintrag) => eintrag.playerId)
-          : bewerteKiPick({ gameState, saveId, draft, teamId: zug.teamId, topN }).top.map((eintrag) => eintrag.playerId);
+          : bewerten({ gameState, saveId, draft, teamId: zug.teamId, topN }).top.map((eintrag) => eintrag.playerId);
       // Der gewaehlte Platz steht vorn, der Rest in Bewertungsreihenfolge (Nachruecken wie bisher).
       return gewaehlt ? [gewaehlt, ...roh.filter((id) => id !== gewaehlt)] : roh;
     },
@@ -711,7 +724,7 @@ export function laufeKiZuege(input: {
 }): LigaDraftKiSchrittErgebnis {
   const maxPicks = Math.max(1, Math.floor(input.maxPicks ?? 1));
   const frist = input.zeitBudgetMs != null ? Date.now() + Math.max(0, input.zeitBudgetMs) : null;
-  return mitZielwertSpeicher(() => mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+  return mitZielwertSpeicher(() => mitVorrechnungsKette(input.saveId, (bewerten) => mitFrischemStand(input.persistence, input.saveId, (ctx) => {
     pruefeStand(draftAusKontext(ctx), input.erwarteteNr);
     // CLAUDE-DRAFT: ist der Monatsdeckel erreicht, traegt der Spielstand den Hinweis (Postfach-Meldung fuer die Menschen).
     const hinweis = neuerClaudeDraftHinweis(ctx.save.gameState);
@@ -738,7 +751,7 @@ export function laufeKiZuege(input: {
       if (input.nurRunde != null && draft.runde !== input.nurRunde) break;
       if (input.bisRundenEnde && draft.runde !== rundeZuBeginn) break;
       if (input.vorZugUnterbrechen?.(ctx.save.gameState, draft, zug.teamId)) break;
-      const eintrag = fuehreAutomatischenZugAus(ctx, input.saveId);
+      const eintrag = fuehreAutomatischenZugAus(ctx, input.saveId, bewerten);
       if (!eintrag) break;
       eintraege.push(eintrag);
     }
@@ -749,7 +762,7 @@ export function laufeKiZuege(input: {
       else if (!zug.automatisch) halt = "mensch_am_zug";
     }
     return { eintraege, draft: ende, halt };
-  }));
+  })));
 }
 
 /**
@@ -817,7 +830,8 @@ export function frageDraftPreis(input: {
   teamId: string;
   playerId: string;
 }): { preis: number; kasseDanach: number } {
-  return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+  // Die Auskunft ist der letzte Schritt vor dem Pick und ändert nichts, was die KI liest: das Vorgerechnete bleibt gültig.
+  return mitVorrechnungsKette(input.saveId, () => mitFrischemStand(input.persistence, input.saveId, (ctx) => {
     const draft = draftAusKontext(ctx);
     if (wartetAufStartWahl(draft)) throw new LigaDraftFehler("draft_wartet_auf_start");
     const team = pruefeMenschTeam(draft, input.teamId);
@@ -833,7 +847,7 @@ export function frageDraftPreis(input: {
       setzeDraftImKontext(ctx, { ...draft, teams: { ...draft.teams, [input.teamId]: { ...team, preisAuskunft: [...bekannt, input.playerId] } } });
     }
     return { preis: Math.round(preis * 100) / 100, kasseDanach: Math.round((kasse - preis) * 100) / 100 };
-  });
+  }), true);
 }
 
 /**
@@ -890,7 +904,7 @@ export function draftVerhandlungsLage(gameState: GameState, teamId: string, play
  * bleibt der billigste freie Spieler immer pickbar (Mockup, Abschnitt 3). Wer abgesagt hat, zaehlt nicht als billigste Moeglichkeit.
  * Freiwilliges Extra-Handgeld darf die Reserve nie anbrechen, auch nicht beim billigsten Spieler.
  */
-function reserveFuerPflichtplaetzeVerletzt(gameState: GameState, draft: LigaDraftZustand, teamId: string, spieler: GameState["players"][number], abgesagt: ReadonlySet<string>, extraHandgeld = 0): boolean {
+export function reserveFuerPflichtplaetzeVerletzt(gameState: GameState, draft: LigaDraftZustand, teamId: string, spieler: GameState["players"][number], abgesagt: ReadonlySet<string>, extraHandgeld = 0): boolean {
   const preis = preisWertFuer(gameState, spieler);
   const kasse = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0;
   const reserve = pflichtReserve(gameState, teamId, draft.regeln.minKader, spieler.id, abgesagt);
@@ -910,8 +924,13 @@ export function bucheMenschPick(input: {
   contractLength?: number | null;
   /** DRAFT_VERHANDLUNG: die am Tisch vereinbarten Konditionen; ohne Angabe der Pick zu Festkonditionen. */
   verhandelt?: { contractShape?: ContractShape; offeredSalary?: number; marketingKlausel?: -1 | 0 | 1 | null; handgeldAufschlag?: number } | null;
+  /** Kurzgrund im Verlauf, z. B. `wunschliste` (Pick des Drafts am Stück). */
+  grund?: string | null;
+  /** Nur das Vorrechnen: auf diesem Kontext rechnen, nichts speichern. */
+  kontext?: RunContext;
 }): LigaDraftMenschPickErgebnis {
-  return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+  if (input.kontext) nurProbe.add(input.kontext);
+  return aufStand(input, (ctx) => {
     const draft = draftAusKontext(ctx);
     pruefeStand(draft, input.erwarteteNr);
     if (wartetAufStartWahl(draft)) throw new LigaDraftFehler("draft_wartet_auf_start");
@@ -973,6 +992,7 @@ export function bucheMenschPick(input: {
       gehalt: kauf.offeredSalary ?? kauf.salary ?? null,
       transferId: kauf.transferId,
       top3: null,
+      grund: input.grund ?? null,
       jetzt: jetztIso(),
     });
     setzeDraftImKontext(ctx, naechster);
@@ -985,6 +1005,12 @@ export function bucheMenschPick(input: {
       kauf: kaufOhneStand,
     };
   });
+}
+
+/** Der Zug eines Menschen: auf dem Spielstand (und in der Kette des Vorrechnens) oder auf dem Kontext des Vorrechnens. */
+function aufStand<T>(input: { persistence: PersistenceService; saveId: string; kontext?: RunContext }, arbeit: (ctx: RunContext) => T): T {
+  if (input.kontext) return arbeit(input.kontext);
+  return mitVorrechnungsKette(input.saveId, () => mitFrischemStand(input.persistence, input.saveId, arbeit));
 }
 
 /**
@@ -1140,6 +1166,54 @@ export function setzeDraftWunschliste(input: {
   });
 }
 
+/**
+ * Schreibt nur Felder des eigenen Teams in den Draft-Zustand. Bewusst nicht `setzeDraftImKontext`: die Merkliste ändert nichts am
+ * Draft selbst und darf auf einem fertigen Draft nicht noch einmal den Abschluss (Verträge, Welt, KI-Gebäude) auslösen.
+ */
+function setzeDraftTeamFelder(ctx: RunContext, teamId: string, felder: Partial<Pick<LigaDraftTeamZustand, "wunschReihenfolge" | "wunschLauf" | "autoPick">>): void {
+  const draft = draftAusKontext(ctx);
+  const naechster: LigaDraftZustand = { ...draft, teams: { ...draft.teams, [teamId]: { ...draft.teams[teamId]!, ...felder } } };
+  ctx.save = { ...ctx.save, gameState: { ...ctx.save.gameState, seasonState: { ...ctx.save.gameState.seasonState, ligaDraft: naechster } } };
+  ctx.deferredWrites += 1;
+}
+
+export function setzeWunschReihenfolge(input: { persistence: PersistenceService; saveId: string; teamId: string; reihenfolge: readonly string[] }): void {
+  mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+    pruefeMenschTeam(draftAusKontext(ctx), input.teamId);
+    setzeDraftTeamFelder(ctx, input.teamId, { wunschReihenfolge: [...new Set(input.reihenfolge)].slice(0, 500) });
+  });
+}
+
+/** „Draft am Stück mit Merkliste“ einschalten. Schaltet Auto-Pick aus: an diesem Platz nimmt jetzt die Merkliste. */
+export function starteWunschLaufZustand(input: { persistence: PersistenceService; saveId: string; teamId: string }): void {
+  mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+    const draft = draftAusKontext(ctx);
+    const team = pruefeMenschTeam(draft, input.teamId);
+    if (draft.status !== "laeuft") throw new LigaDraftFehler("draft_laeuft_nicht");
+    if (wartetAufStartWahl(draft)) throw new LigaDraftFehler("draft_wartet_auf_start");
+    if (team.status !== "aktiv") throw new LigaDraftFehler("team_nicht_aktiv");
+    const wunschLauf: LigaDraftWunschLauf = { an: true, ab: draft.verlauf.length, bis: null, halt: null, uebersprungen: [] };
+    setzeDraftTeamFelder(ctx, input.teamId, { wunschLauf, autoPick: false });
+  });
+}
+
+export function beendeWunschLauf(input: {
+  persistence: PersistenceService;
+  saveId: string;
+  teamId: string;
+  halt: LigaDraftWunschHalt;
+  uebersprungen?: LigaDraftWunschLauf["uebersprungen"];
+}): void {
+  mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+    const draft = draftAusKontext(ctx);
+    const lauf = pruefeMenschTeam(draft, input.teamId).wunschLauf;
+    if (!lauf?.an) return;
+    setzeDraftTeamFelder(ctx, input.teamId, {
+      wunschLauf: { ...lauf, an: false, halt: input.halt, bis: draft.verlauf.length, uebersprungen: input.uebersprungen ?? [] },
+    });
+  });
+}
+
 export function setzeMenschAutoPick(input: {
   persistence: PersistenceService;
   saveId: string;
@@ -1225,7 +1299,15 @@ export const LIGA_DRAFT_REST_HAPPEN_BUDGET_MS = 4000;
 export const LIGA_DRAFT_HAPPEN_PAUSE_MS = 200;
 
 /** Stand eines laufenden Hintergrundlaufs, nur im Speicher: die Abfrage dazu liest den Spielstand nicht. */
-export type LigaDraftFortschritt = { runde: number; maxRunden: number; kaeufe: number; letztesTeamId: string | null; kiTeams: number };
+export type LigaDraftFortschritt = {
+  runde: number;
+  maxRunden: number;
+  kaeufe: number;
+  letztesTeamId: string | null;
+  kiTeams: number;
+  /** Picks des Drafts am Stück mit Merkliste (öffentlich wie jeder Pick). */
+  wunschPicks: Array<{ teamId: string; playerId: string }>;
+};
 const hintergrundFortschritt = new Map<string, LigaDraftFortschritt>();
 
 export function liesHintergrundFortschritt(saveId: string): LigaDraftFortschritt | null {
@@ -1235,13 +1317,15 @@ export function liesHintergrundFortschritt(saveId: string): LigaDraftFortschritt
 function fortschrittVon(draft: LigaDraftZustand): LigaDraftFortschritt {
   let kaeufe = 0;
   let letztesTeamId: string | null = null;
+  const wunschPicks: LigaDraftFortschritt["wunschPicks"] = [];
   for (const eintrag of draft.verlauf) {
     if (eintrag.art !== "pick") continue;
     kaeufe += 1;
     letztesTeamId = eintrag.teamId;
+    if (eintrag.grund === "wunschliste" && eintrag.playerId) wunschPicks.push({ teamId: eintrag.teamId, playerId: eintrag.playerId });
   }
   const kiTeams = Object.values(draft.teams).filter((team) => team.art !== "mensch").length;
-  return { runde: draft.runde, maxRunden: draft.regeln.maxRunden, kaeufe, letztesTeamId, kiTeams };
+  return { runde: draft.runde, maxRunden: draft.regeln.maxRunden, kaeufe, letztesTeamId, kiTeams, wunschPicks };
 }
 
 /** Der Verlaufsstand, zu dem zuletzt von selbst fortgesetzt wurde: ein dauerhaft scheiternder Lauf startet nicht in Schleife neu. */
@@ -1291,6 +1375,10 @@ export async function laufeKiImHintergrund(input: {
   happenBudgetMs?: number;
   /** Zusaetzliche Abbruchbedingung des Aufrufers (z. B. ein abgebrochener Anstoss), vor jedem Happen gefragt. */
   sollAbbrechen?: () => boolean;
+  /** Ein Mensch ist dran: bucht der Aufrufer selbst einen Pick (Merkliste), läuft der Lauf weiter (`true`). */
+  beiMenschAmZug?: () => boolean;
+  /** Der Lauf endet von selbst (Mensch am Zug, Draft vorbei). */
+  beiEnde?: (halt: LigaDraftKiSchrittErgebnis["halt"]) => void;
 }): Promise<{ halt: LigaDraftKiSchrittErgebnis["halt"] | "laeuft_schon" | "abgebrochen"; picks: number }> {
   if (laufendeHintergrundLaeufe.has(input.saveId)) return { halt: "laeuft_schon", picks: 0 };
   laufendeHintergrundLaeufe.add(input.saveId);
@@ -1311,7 +1399,16 @@ export async function laufeKiImHintergrund(input: {
         picks += ergebnis.eintraege.length;
         hintergrundFortschritt.set(input.saveId, fortschrittVon(ergebnis.draft));
         console.info(`${input.logPrefix} Liga-Draft Happen ${happen + 1}: ${ergebnis.eintraege.length} Zuege in ${Date.now() - happenStart} ms (Runde ${ergebnis.draft.runde})`);
-        if (ergebnis.halt !== "max_picks") return { halt: ergebnis.halt, picks };
+        if (ergebnis.halt === "mensch_am_zug" && input.beiMenschAmZug?.()) {
+          picks += 1;
+          const stand = ladeSave(input.persistence, input.saveId).gameState.seasonState.ligaDraft;
+          if (stand) hintergrundFortschritt.set(input.saveId, fortschrittVon(stand));
+          continue;
+        }
+        if (ergebnis.halt !== "max_picks") {
+          input.beiEnde?.(ergebnis.halt);
+          return { halt: ergebnis.halt, picks };
+        }
       }
     } catch (error) {
       console.error(`${input.logPrefix} Liga-Draft (Einzelschritt): Hintergrundlauf abgebrochen:`, error);

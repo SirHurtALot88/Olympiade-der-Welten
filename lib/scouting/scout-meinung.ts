@@ -24,7 +24,7 @@ export type MeinungSpieler = {
   staerke: Spanne | null;
   potenzial: Spanne | null;
   gehalt: Spanne;
-  note: { stufe: number } | null;
+  note: { stufe: number; passtNicht?: boolean } | null;
   disz: ReadonlyArray<{ id: string; name: string; kategorie: string; wert: Spanne }>;
   /** Name des Teams, das ihn im laufenden Draft geholt hat. */
   weg: string | null;
@@ -173,7 +173,7 @@ function ratFuer(s: MeinungSpieler, f: Fakten): string {
   const anteil = f.anteil ?? 0;
   if (s.weg) return "Vergeben.";
   if (f.sicherheit === 0) return "Erst einmal ansehen.";
-  if (anteil > 1) return n && n <= 2 ? "Stark, aber zu teuer für uns." : "Zu teuer für uns.";
+  if (anteil > 1 || s.note?.passtNicht) return n && n <= 2 ? "Stark, aber zu teuer für uns." : "Zu teuer für uns.";
   if (f.sicherheit === 1) return n <= 2 ? "Unbedingt weiter scouten." : n === 3 || talent ? "Noch nicht holen, erst fertig scouten." : "Eher nichts für uns.";
   if (n >= 5) return spitze ? "Nur als Spezialist holen." : "Lass die Finger davon.";
   const eng = f.erste.length <= 4 ? schwerpunkt(f.erste) : null;

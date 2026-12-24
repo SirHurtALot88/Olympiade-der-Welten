@@ -60,7 +60,7 @@ export type DraftGehalt = number | { von: number; bis: number; exakt: boolean } 
 
 /**
  * Draft: ein noch freier Spieler hat kein Vertragsgehalt. Das Profil zeigt dann genau das, was der Pick bucht (dieselbe Zahl wie im
- * Brett, dort fuer alle sichtbar), auch bei der Zeile „Marktübliches Gehalt“: im Draft wird nicht verhandelt.
+ * Brett, dort fuer alle sichtbar), auch bei der Zeile „Marktübliches Gehalt“ (verhandelt wird erst am Tisch, Stempel `draftVerhandlung`).
  */
 export function mitDraftGehalt(data: PlayerDetailDrawerData, draftGehalt: DraftGehalt): PlayerDetailDrawerData {
   // Eine Spanne kommt auch für gepickte Spieler fremder Teams an (23.12.): sonst zeigte das Profil, was „Alle Picks“ verdeckt.
