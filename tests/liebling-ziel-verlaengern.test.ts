@@ -3,19 +3,13 @@
  * offen bis zur Unterschrift; ein auslaufender Vertrag zählt nach dem letzten Spieltag wie ein Verkauf; wer während der Saison nicht
  * verlängern konnte, zahlt nichts.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { lieblingVertrag, lieblingVertragSatz } from "@/lib/board/liebling-ziel";
 import { baueLieblingsspielerZiel, LIEBLING_VERKAUF_VERTRAUEN, LIEBLING_VERLAENGERUNG_VERTRAUEN } from "@/lib/board/vorstand-ziele-erweitert";
 import { berechneZielKurs } from "@/lib/board/ziel-kurs";
 import type { GameState, TeamSeasonObjectiveRecord } from "@/lib/data/olyDataTypes";
 import { pronomen } from "@/lib/text/pronomen";
-
-const moral = vi.hoisted(() => ({ absicht: "willing_to_extend" }));
-vi.mock("@/lib/morale/player-morale-service", async (original) => ({
-  ...(await original<typeof import("@/lib/morale/player-morale-service")>()),
-  assessPlayerMorale: () => ({ contractIntent: moral.absicht }),
-}));
 
 function stand(opts: { laufzeit?: number; gespielt?: number; verlaengert?: boolean; saison?: number; draft?: boolean; extra?: Record<string, unknown> } = {}): GameState {
   const saison = `season-${opts.saison ?? 3}`;
@@ -77,19 +71,15 @@ describe("Lieblingsspieler-Ziel: verlängern statt halten", () => {
   });
 
   it("er will nicht verlängern (Moral): kein Minus, kein „Verlängere“", () => {
-    moral.absicht = "refuses_extension";
-    try {
-      const gs = stand({ laufzeit: 1, gespielt: 3 });
-      const v = lieblingVertrag(gs, "H", "p", false)!;
-      expect(v.stand).toBe("will_nicht");
-      expect(v.auslaufenKostet).toBe(false);
-      const ziel = baueLieblingsspielerZiel(gs, "H")!;
-      expect(ziel.status).toBe("open");
-      expect(ziel.boardConfidenceDelta).toBe(0);
-      expect(ziel.detail).toContain("Er will zurzeit nicht verlängern");
-    } finally {
-      moral.absicht = "willing_to_extend";
-    }
+    const gs = stand({ laufzeit: 1, gespielt: 3 });
+    gs.playerMoraleState = [{ playerId: "p", teamId: "H", contractIntent: "refuses_extension" }] as unknown as GameState["playerMoraleState"];
+    const v = lieblingVertrag(gs, "H", "p", false)!;
+    expect(v.stand).toBe("will_nicht");
+    expect(v.auslaufenKostet).toBe(false);
+    const ziel = baueLieblingsspielerZiel(gs, "H")!;
+    expect(ziel.status).toBe("open");
+    expect(ziel.boardConfidenceDelta).toBe(0);
+    expect(ziel.detail).toContain("Er will zurzeit nicht verlängern");
   });
 
   it("delegierte Verträge: kein Minus fürs Auslaufen", () => {

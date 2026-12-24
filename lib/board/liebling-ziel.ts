@@ -11,7 +11,6 @@ import { bisEinschlText, vertragsEndSaison } from "@/lib/contracts/vertragsende"
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import { gespielteSpieltage, istDraftPickFestkonditionen, verlaengerungInSaisonAktiv } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { lieblingZielFuer } from "@/lib/resolve/liebling-ziel";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
@@ -51,8 +50,10 @@ export function lieblingVertrag(gameState: GameState, teamId: string, playerId: 
   const endSaison = vertragsEndSaison(gameState, eintrag);
   const laeuftAus = laeuftMitDieserSaisonAus(eintrag, gameState);
   const draftFest = !verlaengerungPlanAktivFuer(gameState) && istDraftPickFestkonditionen(gameState, eintrag);
-  // Dieselbe Sperre wie im Verlängerungsweg (`morale_refuses_extension`): wer nicht will, kann nicht gehalten werden.
-  const willNicht = !verlaengert && laeuftAus && assessPlayerMorale({ gameState, playerId, teamId })?.contractIntent === "refuses_extension";
+  // Wer nicht will, sperrt auch den Verlängerungsweg (`morale_refuses_extension`). Gelesen wird die gespeicherte Moral vom letzten Spieltag (die der Akte):
+  // hier neu rechnen würde in der Spieltagsbuchung den ganzen Moralweg mitziehen.
+  const willNicht =
+    !verlaengert && laeuftAus && (gameState.playerMoraleState ?? []).some((z) => z.playerId === playerId && z.teamId === teamId && z.contractIntent === "refuses_extension");
   const stand: LieblingVertragStand = (() => {
     if (verlaengert) return "verlaengert";
     if (willNicht) return "will_nicht";
