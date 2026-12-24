@@ -94,8 +94,8 @@ function neueSchluessel(): string {
 }
 
 /** Der EINE Schreibaufruf der Seite (Körper aus `baueDraftPostKoerper`). */
-function postDraft(koerper: Record<string, unknown>): Promise<Response> {
-  return fetch("/api/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(koerper) });
+function postDraft(koerper: Record<string, unknown>, keepalive = false): Promise<Response> {
+  return fetch("/api/draft", { method: "POST", keepalive, headers: { "content-type": "application/json" }, body: JSON.stringify(koerper) });
 }
 
 function leseMerker(schluessel: string): boolean {
@@ -458,6 +458,13 @@ export function useLigaDraft(input: {
         } else meldung("g", "Auto-Draft", "Dein GM pickt an deinem Platz in der Reihenfolge.");
         return true;
       },
+      /** VORRECHNEN (24.12.): sagt dem Server, wer gerade ausgewählt ist (`null`: aufhören). Still und ohne `busy`. */
+      vorrechnen: (playerId: string | null) => {
+        if (!saveId || !teamId) return;
+        const koerper = baueDraftPostKoerper({ saveId, teamId, aktion: "vorrechnen", stand: ansichtRef.current?.stand, roomContext: roomRef.current, extra: playerId ? { playerId } : {} });
+        // `keepalive`: auch beim Schließen der Seite ankommen. Ein Fehler ist egal, dann rechnet der echte Lauf.
+        void postDraft(koerper, true).catch(() => undefined);
+      },
       kiHintergrund: async (leise = false) => {
         // Haiku-Lauf 23.12.: schnelles Klicken (Knopf, Leertaste) schickte je Klick denselben Anstoß, alle bis auf den ersten
         // endeten als 409 in der Konsole. Solange einer unterwegs ist, reicht er für alle.
@@ -484,7 +491,7 @@ export function useLigaDraft(input: {
         return Boolean(antwort.success);
       },
     }),
-    [sende, sendeStandfest, sendeNeustartfest, meldung, laufzeitFragen],
+    [sende, sendeStandfest, sendeNeustartfest, meldung, laufzeitFragen, saveId, teamId],
   );
 
   // „Immer vorspulen“: sobald nach dem eigenen Pick wieder die KI dran ist, ohne weiteren Klick bis zum nächsten Menschen. Pause (Tempo 0)

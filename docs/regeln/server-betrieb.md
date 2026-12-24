@@ -229,6 +229,15 @@ bis 20 Minuten, danach (oder bei „denied“, Paket privat) baut der Server ein
 
 Nach dem Buchen der zweiten Disziplin rechnet der Server den Abschluss in einem eigenen Kindprozess vor (`lib/season/abschluss-nebenlauf.ts`), auch zur Saisonmitte und am Saisonende; geschrieben wird erst beim Klick und nur, wenn der Stand seither gleich ist, sonst wird neu gerechnet. Die Oberfläche zeigt währenddessen den Schritt. Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; `OLY_ABSCHLUSS_VORRECHNEN=aus` rechnet erst beim Klick. Unter 1300 MB freiem Speicher (Saisonmitte und letzter Spieltag: 1500 MB) gilt der alte Weg (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` setzt beide Grenzen); der Kindprozess ist auf 1024 MB Heap gedeckelt (`OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB`). Dauer, Gründe für den alten Weg und Neuberechnungen stehen als `[abschluss-nebenlauf]` im Server-Log, `/api/health` zeigt den freien Arbeitsspeicher (`arbeitsspeicher`) und Weg, Dauer und Grund des letzten Abschlusses (`letzterAbschluss`). Derselbe Kindprozess rechnet gleich die KI-Aufstellungen des neuen Spieltags mit (sonst stand der Server dafür nach jedem Spieltag mehrere Sekunden); geschrieben werden sie beim Aufruf `ai-batch-prewarm`, und nur, wenn seit dem Abschluss niemand gespeichert hat. Er ist vor dem Schreiben beendet, braucht also nicht mehr Speicher als vorher; ein Klick ohne Vorrechnen dauert dafür um die Aufstellungen länger. Bei offenem Fenster zur Saisonmitte und im alten Weg rechnet weiter die Route selbst. Rückweg `OLY_ABSCHLUSS_AUFSTELLUNGEN=aus`. Wer im Abschluss neben dem Spielstand schreibt oder etwas im Hintergrund anstößt, muss `istNurImSpeicher()` beachten.
 
+## KI-Picks im Draft vorrechnen (24.12.)
+
+Solange ein Mensch am Zug ist, meldet die Draft-Seite den ausgewählten Spieler (`aktion: "vorrechnen"`). Der Server rechnet die KI-Züge nach diesem Pick
+auf einem eigenen Laufkontext durch (`lib/draft/draft-vorrechnen.ts`, kein Kindprozess, ein Zug je Schritt) und merkt sich nur die Bewertungen; nichts wird
+geschrieben. Pick und KI-Lauf gehen den normalen Weg und schlagen die Bewertungen nach, wenn seither nichts anderes gespeichert wurde und Kader,
+Kassen, Apron-Linien und Verlauf gleich sind (`lib/draft/draft-vorrechnen-speicher.ts`). Wer im Draft eine neue Eingabe in die KI-Bewertung einbaut,
+die der Vertrag des Menschen verändert, muss sie in den Schlüssel aufnehmen. Rückweg `OLY_DRAFT_VORRECHNEN=aus`.
+Speicher (24.12., Cloud): beim Überlegen rund 500 MB zusätzlich (Prozess 1,2 → 1,7 GB), die Spitze ist mit und ohne etwa gleich. Unter 900 MB frei fällt es aus.
+
 ## Platz auf dem Server: Aktueller Stand der Blocker (Kurzfassung, Verlauf in `docs/CLAUDE-ALT.md`)
 
 Dockers und Containerds Datenwurzel liegen seit 16.11. auf dem Hetzner-Volume (`/mnt/HC_Volume_106761772`); wer "no space left on device" sieht, prüft zuerst

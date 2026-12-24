@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  *   POST /api/draft { saveId, teamId, aktion, erwarteteNr, … , roomCode/participantId/seatToken/userId }
  *
  * Aktionen: `ki_schritt` (maxPicks, Standard 1, hoechstens 8), `ki_anhalten` (Hintergrundlauf nach dem Schub anhalten), `ki_hintergrund` (KI faehrt im Hintergrund bis zum
- * naechsten Menschen), `pick` (playerId), `auslassen`, `fertig`, `ueberspringen` (variante "A" | "B"), `auto_pick` (an,
+ * naechsten Menschen), `vorrechnen` (playerId: waehrend des eigenen Zugs die folgenden KI-Zuege vorrechnen, ohne playerId aufhoeren), `pick` (playerId), `auslassen`, `fertig`, `ueberspringen` (variante "A" | "B"), `auto_pick` (an,
  * optional zielTeamId: fuer ein fremdes Team nur der Gastgeber), `starten` (Gastgeber; legt den Draft an, falls keiner
  * laeuft), `abbrechen` (Gastgeber; Draft -> fertig, Marktsperre weg), `wunsch_reihenfolge` (eigene Merkliste ordnen), `wunsch_lauf`
  * (an/aus: Draft am Stueck mit Merkliste, `lib/draft/draft-wunschlauf.ts`).
@@ -59,6 +59,7 @@ import {
   spieltNochEinMensch,
   starteLigaDraft,
 } from "@/lib/draft/liga-draft-dienst";
+import { starteDraftVorrechnung, stoppeDraftVorrechnung } from "@/lib/draft/draft-vorrechnen";
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, wartetAufStartWahl } from "@/lib/draft/liga-draft-modell";
 import { setzeWunschLaufFort, starteWunschHintergrund, wunschHaken } from "@/lib/draft/draft-wunschlauf";
 import { baueLigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
@@ -75,6 +76,7 @@ type DraftAktion =
   | "ki_schritt"
   | "ki_hintergrund"
   | "ki_anhalten"
+  | "vorrechnen"
   | "pick"
   | "preis_fragen"
   | "laufzeit_fragen"
@@ -93,6 +95,7 @@ const AKTIONEN = new Set<DraftAktion>([
   "ki_schritt",
   "ki_hintergrund",
   "ki_anhalten",
+  "vorrechnen",
   "pick",
   "preis_fragen",
   "laufzeit_fragen",
@@ -250,11 +253,12 @@ export async function POST(request: Request) {
     } else if (aktion !== "starten" && !ligaDraftLaeuft(vorher.gameState)) {
       // Reine Abfrage nach dem letzten Pick (23.12.): es gibt nichts mehr anzubieten, das ist kein Fehler.
       if (aktion === "laufzeit_fragen") return NextResponse.json({ success: true, angebot: null });
+      if (aktion === "vorrechnen") return NextResponse.json({ success: true, laeuft: false });
       return fehler("draft_laeuft_nicht", 409);
     }
 
     // BUDGET-GESPRAECH (23.11.): in Saison 1 wartet der Draft, bis alle Menschen, die selbst verhandeln, unterschrieben haben.
-    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste" && aktion !== "wunsch_reihenfolge" && aktion !== "laufzeit_fragen") {
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste" && aktion !== "wunsch_reihenfolge" && aktion !== "laufzeit_fragen" && aktion !== "vorrechnen") {
       const wartet = teamsOhneVereinbarung(vorher.gameState);
       if (wartet.length > 0) {
         return NextResponse.json({ success: false, error: "budget_vereinbarung_fehlt", wartetAuf: wartet }, { status: 409 });
@@ -268,7 +272,7 @@ export async function POST(request: Request) {
 
     // A6: jede schreibende Aktion ausser `starten` nennt den Stand, den sie gesehen hat.
     const erwarteteNr = typeof body.erwarteteNr === "number" && Number.isInteger(body.erwarteteNr) ? body.erwarteteNr : null;
-    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "laufzeit_fragen" && erwarteteNr == null) return fehler("erwarteteNr_fehlt", 400);
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "laufzeit_fragen" && aktion !== "vorrechnen" && erwarteteNr == null) return fehler("erwarteteNr_fehlt", 400);
     /**
      * STANDUNABHAENGIGE AKTIONEN (Abnahme 19.11., Fehler F2, docs/design/abnahme-saison-19-11.md): Ueberspringen, Auto-Pick und
      * „Ich bin fertig“ haengen nicht am Platz im Draft. Waehrend die KI im Hintergrund pickt (0,1–0,2 s je Pick), war jeder
@@ -317,6 +321,15 @@ export async function POST(request: Request) {
       halteHintergrundLaufAn(saveId);
       return NextResponse.json({ success: true });
     }
+
+    // VORRECHNEN (24.12.): schreibt nichts. Ohne Spieler (Draft-Seite verlassen) hört es auf.
+    if (aktion === "vorrechnen") {
+      if (!body.playerId) stoppeDraftVorrechnung(saveId);
+      const laeuft = body.playerId ? starteDraftVorrechnung({ persistence, saveId, teamId, playerId: body.playerId }) : false;
+      return NextResponse.json({ success: true, laeuft });
+    }
+    // Alles, was außer Picks und KI-Zügen am Draft ändert, macht das Vorgerechnete wertlos.
+    if (aktion !== "pick" && aktion !== "preis_fragen" && aktion !== "ki_hintergrund" && aktion !== "ki_schritt") stoppeDraftVorrechnung(saveId);
 
     let ergebnis: Record<string, unknown> = {};
     switch (aktion) {
