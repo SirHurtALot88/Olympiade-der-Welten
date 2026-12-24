@@ -22,6 +22,8 @@ import { berechneGeldRestStand, geldRestGrundVorDraft, geldRestSchaetzungVorDraf
 import { geldRestAnzeigeSicht } from "@/lib/sponsors/geld-rest-anzeige";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
 import { ligageldTeam } from "@/lib/sponsors/ligageld-spielstand";
+import { waehleSponsorenNachDraft } from "@/lib/sponsors/sponsor-nach-draft-wahl";
+import { stempleSponsorNachDraftNeuesSpiel } from "@/lib/resolve/sponsor-nach-draft";
 import { berechneVorlaeufig, sichereSponsorTopf, stempleGeldRestVorabMitZusage, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 
 vi.setConfig({ testTimeout: 240_000 });
@@ -122,6 +124,16 @@ describe("Geldregel am Spielstand", () => {
       }, 0);
       expect(stand.tvJeLiga[liga] + sponsor).toBeCloseTo(stand.restJeLiga[liga], 0);
     }
+  });
+
+  it("Draft-Ende: nach der Sponsorwahl der KI steht das TV-Geld schon richtig, Laden aendert es nicht mehr", () => {
+    const basis = stempleSponsorNachDraftNeuesSpiel(spiel({ kasse: 40 }), true);
+    const ohne: GameState = { ...basis, seasonState: { ...basis.seasonState, sponsorContractsByTeamId: {}, geldRestStand: undefined, ligaDraft: { status: "fertig", saisonId: basis.season.id } as never } };
+    const nachWahl = waehleSponsorenNachDraft(stempleGeldRestVorabMitZusage(ohne));
+    const vertraege = Object.keys(nachWahl.seasonState.sponsorContractsByTeamId ?? {}).length;
+    expect(vertraege).toBeGreaterThan(0);
+    expect(nachWahl.seasonState.geldRestStand!.signatur.endsWith(`|${vertraege}`)).toBe(true);
+    expect(stempleGeldRestVorabMitZusage(nachWahl)).toBe(nachWahl);
   });
 
   it("Schaetzung: fehlende Plaetze bis zur Kadergroesse der Vorsaison, und bei jeder Kaderaenderung neu", () => {
