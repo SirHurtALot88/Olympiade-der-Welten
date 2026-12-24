@@ -33,6 +33,8 @@ import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitS
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
 import { useListenTasten } from "@/app/foundation/shared/klickregel";
 import { usePortraetVorschau, type VorschauDaten } from "@/app/foundation/shared/PortraetVorschau";
+import { anzeigeText } from "@/lib/foundation/potenzial-anzeige";
+import { potenzialMitte, POTENZIAL_SPALTE } from "./draft-potenzial";
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
@@ -610,7 +612,7 @@ function PickKopf({ k, re, children }: { k: { aktiv: boolean; pfeil: string; ari
   );
 }
 
-type SortKey = "alter" | "eignung" | "note" | "abloese" | "guenstig" | "gefragt" | "fit" | "name" | "gehalt" | "marketability" | MarktAchse;
+type SortKey = "alter" | "potenzial" | "eignung" | "note" | "abloese" | "guenstig" | "gefragt" | "fit" | "name" | "gehalt" | "marketability" | MarktAchse;
 
 /** Spalten des Draft-Bretts (Breiten in u); per Ziehen anpassbar und je Benutzer gespeichert, getrennt vom Transfermarkt. */
 export const DRAFT_SPALTEN: SpaltenDef[] = [
@@ -620,6 +622,8 @@ export const DRAFT_SPALTEN: SpaltenDef[] = [
   // Alter vor der Eignung (Chris, 24.12.: „jetzt wo das so wichtig ist“).
   { id: "alt", standard: 2.2, min: 2, max: 6 },
   { id: "eg", standard: 8.6, min: 5, max: 14 },
+  // Potenzial gleich neben der Eignung (Chris, 24.12.).
+  { id: "pot", standard: 4.4, min: 3.6, max: 10 },
   { id: "ax", standard: 9, min: 7, max: 18 },
   { id: "fit", standard: 3.6, min: 3, max: 8 },
   { id: "mk", standard: 3.8, min: 3, max: 8 },
@@ -632,10 +636,10 @@ export const DRAFT_SPALTEN: SpaltenDef[] = [
  * Mit Scout-Kraft steht hinter der Eignung die Scout-Note. Eignung, Fit und Mkt geben dafür Breite ab, sonst schneidet das Brett
  * bei 1920 die Namen ab und läuft quer. Spielstände ohne Scout-Kraft behalten `DRAFT_SPALTEN`.
  */
-const DRAFT_ENGER: Record<string, number> = { eg: 6.4, fit: 3.2, mk: 3.2 };
+const DRAFT_ENGER: Record<string, number> = { eg: 6.4, pot: 3.8, fit: 3.2, mk: 3.2 };
 export const DRAFT_SPALTEN_MIT_NOTE: SpaltenDef[] = DRAFT_SPALTEN.flatMap((d) => {
   const eng = { ...d, standard: DRAFT_ENGER[d.id] ?? d.standard };
-  return d.id === "eg" ? [eng, { id: "note", standard: 2.8, min: 2.6, max: 6 }] : [eng];
+  return d.id === "pot" ? [eng, { id: "note", standard: 2.8, min: 2.6, max: 6 }] : [eng];
 });
 
 function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild: string | null): VorschauDaten {
@@ -657,6 +661,13 @@ function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild:
  */
 export function brettFitPasst(item: Parameters<typeof istFitSichtbar>[0], nurWunsch: boolean, negativeZeigen: boolean): boolean {
   return nurWunsch || istFitSichtbar(item, negativeZeigen);
+}
+
+/** Potenzial-Zahl bzw. -Spanne in unseren Stufenfarben (Farbe nach der Mitte), verdeckt wie die Eignung umrandet. */
+function PotenzialZahl({ z, schwellen }: { z: DraftZeile; schwellen: DraftKontext["stufenSchwellen"] }) {
+  const p = z.potenzial;
+  if (!p) return <b className="t nb">?</b>;
+  return <b className={`t${p.exakt ? "" : " nb sf-kante"} ${stufenKlasseFuer(potenzialMitte(p), POTENZIAL_SPALTE, schwellen)}`}>{anzeigeText(p)}</b>;
 }
 
 function ScoutNoteZelle({ eintrag }: { eintrag: DraftScoutNote | undefined }) {
@@ -756,6 +767,8 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         // Nur die Jahre: die stehen immer da, die Abbau-Phase Fremder verraten sie nicht.
         case "alter":
           return k.alterVon?.(z.item.playerId) ?? null;
+        case "potenzial":
+          return potenzialMitte(z.potenzial);
         case "eignung":
           return eignungVon(z)?.schaetzung ?? null;
         case "note":
@@ -968,6 +981,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           <span><button type="button" className={sort === "name" ? "so" : ""} onClick={() => klickSort2("name")} title="Klick sortiert · nochmal klicken dreht die Richtung" data-testid="draft-kopf-name">Spieler{sort === "name" ? (sortUm ? " ▴" : " ▾") : ""}</button>{griff("nm")}</span>
           <span><button type="button" className={sort === "alter" ? "so" : ""} onClick={() => klickSort2("alter")} title="Alter in Jahren · Klick sortiert (jüngste zuerst), nochmal klicken dreht die Richtung" data-testid="draft-kopf-alter">Alter{sort === "alter" ? (sortUm ? " ▾" : " ▴") : ""}</button>{griff("alt")}</span>
           <span>{sk("eignung", `Eignung ${ovrAn ? "OVR" : (DISZIPLIN_KURZ[k.disziplin] ?? "")}`)}{griff("eg")}</span>
+          <span title="Potenzial, dieselbe Zahl wie im Profil (Stärke-Skala, nicht die Skala des OVR) · Klick sortiert">{sk("potenzial", "Potenzial")}{griff("pot")}</span>
           {mitNote ? <span data-testid="draft-kopf-note" title="Scout-Note wie in der Scout-Mappe (1+ bis 6) · Klick sortiert, ungesehene stehen hinten">{sk("note", "Note")}{griff("note")}</span> : null}
           <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((x) => <i key={x} role="button" title="Achsen-Summe · Klick sortiert" className={sort === x ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => { setSort(x); setBlatt(0); }} data-testid={`draft-kopf-${x}`}>{ACHSEN_LABEL[x]}{sort === x ? " ▾" : ""}</i>)}{griff("ax")}</span>
           <span>{sk("fit", "Fit")}{griff("fit")}</span>
@@ -1008,6 +1022,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <b className={`t${wert && !wert.exakt ? " nb sf-kante" : ""} ${stufenKlasseFuerSichtWert(wert, ovrAn ? OVR_SPALTE : spalteDisziplin(k.disziplin), k.stufenSchwellen)}`}>{wert ? wert.text : "?"}</b>
                 <span className="bal">{wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}</span>
               </span>
+              <span className="pot" title={z.potenzial ? (z.potenzial.exakt ? "Potenzial (gescoutet), Stärke-Skala wie im Profil" : "Potenzial als Spanne nach Scouting, Stärke-Skala wie im Profil") : "Potenzial unbekannt"} data-testid="draft-potenzial"><PotenzialZahl z={z} schwellen={k.stufenSchwellen} /></span>
               {mitNote ? <ScoutNoteZelle eintrag={k.scoutNoten?.get(it.playerId)} /> : null}
               <span className="ax t">
                 {MARKT_ACHSEN.map((x) => {
@@ -1161,6 +1176,11 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
               {z.item.marketability ? (
                 <div title="Vermarktbarkeit für dein Team (Fanprofil), Genauigkeit nach Scouting; dieselbe Rechnung wie im Transfermarkt und auf der Seite Marketing" data-testid="draft-mein-marketability"><small>Vermarktbarkeit</small><strong className={`t${z.item.marketability.exakt ? "" : " nb"}`}>{z.item.marketability.text}</strong><em>{z.item.marketability.exakt ? "gescoutet" : mitSpannen(k) ? "Spanne" : "Stufe"}</em></div>
               ) : null}
+            </div>
+            <div className="kost" data-testid="draft-mein-alter-potenzial">
+              <div><small>Alter</small><strong className="t">{k.alterVon?.(z.item.playerId) ?? "—"}</strong><em>Jahre</em></div>
+              <div><small>OVR</small><strong className={`t ${stufenKlasseFuerSichtWert(ovrAusSicht(z.sicht), OVR_SPALTE, k.stufenSchwellen)}`}>{ovrAusSicht(z.sicht)?.text ?? "?"}</strong><em>Ø Eignung</em></div>
+              <div><small>Potenzial</small><strong><PotenzialZahl z={z} schwellen={k.stufenSchwellen} /></strong><em>Stärke-Skala</em></div>
             </div>
             {k.scoutNoten ? <ScoutUrteilZeile eintrag={k.scoutNoten.get(z.item.playerId)} /> : null}
             <BekanntBlock kandidatId={z.item.playerId} kandidatName={z.item.name} bekannte={k.bekannte?.get(z.item.playerId)} />

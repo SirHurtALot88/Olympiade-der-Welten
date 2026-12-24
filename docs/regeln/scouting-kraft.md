@@ -83,6 +83,9 @@ ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
   orange, ab −12 rot; Söldner neutral.
 - **Mappe** (Chris, 24.12.): Name und Porträt öffnen das Profil, dazu „Zum Profil“ am Bericht; „Zurück“ stellt Filter, Seite, Sortierung und
   Auswahl wieder her. Spaltenbreiten ziehbar (`shared/spalten-layout.ts`, Spalten in `scouting-plan/mappe-spalten.ts`).
+- **Alter und Potenzial im Draft-Brett** (Chris, 24.12.: „vor dem OVR müsste noch das alter stehen jetzt wo das so wichtig ist!“ und „es
+  fehlt nicht nur alter sondern auch das potential!“): sortierbare Spalten Alter, Eignung/OVR, Potenzial, dazu Alter, OVR, Potenzial in der
+  Spielerkarte rechts. Potenzial ist dieselbe Spanne wie im Profil (Stärke-Skala, der Server rechnet sie im Feed), Alter immer sichtbar.
 - **Nichts über 100:** Spannen für Disziplinen, Stärke, Potenzial und POW/SPE/MEN/SOC enden bei 100, auch die groben 10er- und 5er-Körbe
   alter Spielstände (`lib/foundation/nebel-korb.ts`: „90–100“). Gemessen 22.12. (Testspiel und Live-Abbild): höchstes echtes Attribut 99,
   Attribut-Obergrenze 99, Disziplin 100, Stärke 98, Potenzial 100.

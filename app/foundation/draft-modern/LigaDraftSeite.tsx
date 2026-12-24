@@ -13,6 +13,7 @@
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { draftPotenzial, potenzialMitte, POTENZIAL_SPALTE } from "./draft-potenzial";
 import { useDraftScoutNoten } from "@/app/foundation/draft-modern/draft-scout-noten";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
@@ -277,12 +278,17 @@ export default function LigaDraftSeite({
         // Erfragter Preis (Preisauskunft vor dem Pick) zeigt sich diesem Team genau, alles andere bleibt Spanne.
         const erfragt = ansicht?.mein?.preisAuskunft?.[roh.playerId];
         const item = erfragt != null ? { ...mitGehalt, marketValue: erfragt, marktwertSpanne: { von: erfragt, bis: erfragt, exakt: true as const } } : mitGehalt;
-        return { item, sicht: baueSpielerSicht(item, { nebelAus }), gehaltEcht: salary ?? roh.salary ?? 0 };
+        return { item, sicht: baueSpielerSicht(item, { nebelAus }), gehaltEcht: salary ?? roh.salary ?? 0, potenzial: draftPotenzial(gameState, item) };
       }),
     [feed.items, nebelAus, spielerById, gameState, ansicht?.gehaltNorm, ansicht?.mein?.preisAuskunft],
   );
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
+  // Potenzial-Farbe wie beim OVR (10/20/40/20/10), gerechnet nur aus den gezeigten Spannen.
+  const schwellenMitPotenzial = useMemo(() => {
+    const potenzial = stufenSchwellenAusPool(alleZeilen.map((z) => potenzialMitte(z.potenzial)));
+    return potenzial ? { ...stufenSchwellen, [POTENZIAL_SPALTE]: potenzial } : stufenSchwellen;
+  }, [stufenSchwellen, alleZeilen]);
   // Verdeckte Ablöse: vor dem verbindlichen Pick nennt der Verkäufer den genauen Preis, erst die Bestätigung bucht.
   const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number; laufzeit: number | null } | null>(null);
   const pickMitPreisfrage = async (playerId: string, name: string, laufzeit?: number | null) => {
@@ -389,7 +395,7 @@ export default function LigaDraftSeite({
         scoutNoten,
         alterVon: (id) => alterVonSpieler(gameState, id),
         nebelAus,
-        stufenSchwellen,
+        stufenSchwellen: schwellenMitPotenzial,
         disziplin,
         setDisziplin,
         wappen: (id) => {
