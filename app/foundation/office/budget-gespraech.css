@@ -107,7 +107,7 @@
 .bgs .karte h3 .sp{flex:1}
 .bgs .karte .unter{font-size:calc(.94 * var(--bgu));color:var(--leise);line-height:1.25;margin-bottom:calc(.5 * var(--bgu))}
 .bgs .kassensatz{font-size:calc(.94 * var(--bgu));color:var(--creme);line-height:1.25;margin-top:calc(.4 * var(--bgu));cursor:help}
-.bgs .kassensatz.warnung{color:var(--stufe-rot);font-weight:700;cursor:default}
+.bgs .kassensatz.bgs-warnung{color:var(--stufe-rot);font-weight:700;cursor:default}
 .bgs .karte.breit{grid-column:1/-1}
 .bgs .rech{display:flex;flex-direction:column;flex:1;min-height:0;font-size:calc(1.12 * var(--bgu))}
 .bgs .rech div{flex:1;display:flex;justify-content:space-between;align-items:center;gap:calc(.75 * var(--bgu));padding:calc(.2 * var(--bgu)) 0;border-bottom:1px dashed var(--linie)}

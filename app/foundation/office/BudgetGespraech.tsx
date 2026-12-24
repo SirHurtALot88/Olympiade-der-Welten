@@ -457,7 +457,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               )}
             </div>
             {wunsch ? <div className="kassensatz" data-testid="bg-gehalt-wunsch">{wunschSatz(wunsch, (v) => C(v, 1))}</div> : null}
-            {wunsch?.warnung ? <div className="kassensatz warnung" role="alert" data-testid="bg-gehalt-warnung">{wunsch.warnung}</div> : null}
+            {wunsch?.warnung ? <div className="kassensatz bgs-warnung" role="alert" data-testid="bg-gehalt-warnung">{wunsch.warnung}</div> : null}
             {kasseV0 ? <div className="kassensatz" data-testid="bg-draft-kasse" title={draftKasseHover(kasseV0, c1)}>{draftKasseSatz(kasseV0, c1)}</div> : null}
           </div>
           <div className="karte">
@@ -706,7 +706,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           ) : (
             <div className="balken"><i className="frei g" style={{ width: `${Math.min(100, (sA.gehalt.gesamt / Math.max(0.1, sA.herleitung.tragbaresGehalt)) * 100)}%` }} /><i className="vb" style={{ flex: 1 }} /></div>
           )}
-          {wunsch?.warnung ? <div className="kassensatz warnung" data-testid="bg-gehalt-warnung-entwurf">{wunsch.warnung}</div> : null}
+          {wunsch?.warnung ? <div className="kassensatz bgs-warnung" data-testid="bg-gehalt-warnung-entwurf">{wunsch.warnung}</div> : null}
           {kasse ? (
             <div className="kassensatz" data-testid="bg-draft-kasse-entwurf" title={draftKasseHover(kasse, c1)}>{draftKasseSatz(kasse, c1)}</div>
           ) : (
