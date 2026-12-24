@@ -216,6 +216,7 @@ import { trainingsHaerteFuer } from "@/lib/resolve/trainings-haerte";
 import { wachstumsFormelFuer } from "@/lib/resolve/wachstums-formel";
 import { kampfRollenFuer } from "@/lib/resolve/kampf-rollen";
 import { battlefieldBundFuer } from "@/lib/resolve/battlefield-bund";
+import { draftRuecklageFestFuer } from "@/lib/resolve/draft-ruecklage-fest";
 import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
 import { mindestkaderAusnahmeFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { ersatzDeckelFuer } from "@/lib/resolve/ersatz-deckel";
@@ -482,6 +483,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("wachstumsFormel", "wachstumsFormel", wachstumsFormelFuer(gs, md)),
     z("kampfRollen", "kampfRollen", kampfRollenFuer(gs, md)),
     z("battlefieldBund", "battlefieldBund", battlefieldBundFuer(gs, md)),
+    z("draftRuecklageFest", "draftRuecklageFest", draftRuecklageFestFuer(gs, md)),
     z("kaderSymmetrie", "kaderSymmetrie", kaderSymmetrieFuer(gs, md)),
     z("mindestkaderAusnahme", "mindestkaderAusnahme", mindestkaderAusnahmeFuer(gs, md)),
     z("ersatzDeckel", "ersatzDeckel", ersatzDeckelFuer(gs, md)),
