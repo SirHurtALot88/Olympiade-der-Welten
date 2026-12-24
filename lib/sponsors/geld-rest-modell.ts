@@ -20,6 +20,15 @@ export const GELD_REST = {
   termineAnteil: 0.1,
   /** Kosten je Klub (Gehalt und Unterhalt), solange es vor dem Startdraft noch keine Kader gibt (Stand Oly 0.5 S-C nach dem Draft: 1551 und 852 C auf je 20 Klubs). */
   richtwertKostenJeTeam: { 1: 77, 2: 43 } as Record<1 | 2, number>,
+  /**
+   * Kasse je Klub NACH dem Startdraft, fuer die Zeit davor und waehrenddessen: die Startkasse wird im Draft fast ganz ausgegeben, mit ihr zu rechnen drueckte das Soll unter Faktor 1
+   * auf 0 (kein Sponsor, kein TV-Geld). Stand Oly 0.5 S-C nach dem Draft: 757 und 830 C auf je 20 Klubs.
+   */
+  richtwertKasseJeTeam: { 1: 38, 2: 42 } as Record<1 | 2, number>,
+  /** Marketing-Geld je Klub mit vollem Kader (Planwert vor dem Weltfaktor): es haengt an den Spielern und ist vor dem Draft fast leer. Stand Oly 0.5 S-C: 217 und 143 C auf je 20 Klubs. */
+  richtwertMarketingJeTeam: { 1: 11, 2: 7.2 } as Record<1 | 2, number>,
+  /** Unter so vielen Spielern je Klub im Schnitt ist noch nicht gedraftet (ein neues Spiel hat schon einzelne fest vergebene Spieler): dann gelten die Richtwerte. */
+  kaderAbDraftJeTeam: 4,
   /** Ein Kader unter dieser Zahl zaehlt jeden fehlenden Platz mit dem Schnittgehalt seiner Liga (sonst zahlt die Regel direkt nach dem Draft zu wenig). */
   mindestKader: 12,
   /** Gehaltsbremse: von einer Gehaltserhoehung zaehlt nur (1 − Bremse) in die Kosten. 0 = aus (Stand 24.12.). */
