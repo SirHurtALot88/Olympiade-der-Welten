@@ -2858,6 +2858,8 @@ export type TeamSeasonObjectiveRecord = {
    * Spielstände führen das Feld nicht; fehlend bedeutet "steht fest".
    */
   provisional?: boolean;
+  /** `vorstandEinZiel`: das urspruengliche Rang-Ziel des Vorstands, wenn `targetValue` das vereinbarte ist. */
+  vorstandRang?: number;
   /**
    * Laufzeit des Ziels in Saisons (Office 21.11.): `vonSaisonNr` bis `bisSaisonNr` einschliesslich. Fehlt das Feld,
    * gilt das Ziel nur diese Saison. Ein Ziel mit Laufzeit wird in jeder Saison der Laufzeit neu vergeben und
@@ -2964,7 +2966,7 @@ export type VorstandBudgetZustand = {
   /** Budget-Gespraech (23.11.): Zusage „Ruecklage voll halten“ — die volle Ruecklage gilt auch in Saison 1 / im ersten Fenster. */
   ruecklageVoll?: boolean;
   /** Budget-Gespraech (23.11.): Ambition „Bescheiden“ — zusaetzliches Rang-Ziel zwei Plaetze unter dem Ziel des Vorstands. */
-  zielTief?: { zielRang: number; basisRang: number; plaetze?: number; ausTisch?: boolean } | null;
+  zielTief?: { zielRang: number; basisRang: number; plaetze?: number; ausTisch?: boolean; /** `vorstandEinZiel`: ersetzt das Rang-Ziel, statt nur dazuzukommen. */ ersetzt?: boolean } | null;
   /**
    * BUDGET-HEBEL (13.12., `lib/resolve/budget-hebel.ts`): Schritte der Freigabe-Quote gegen den Vorschlag (−2 Sicherheitskurs … +2 Angriff) auf der
    * Leiter 50/70/80/90/100/110 %. Ersetzt unter der Hebel-Regel `stufenAnhebung`/`stufenSenkung`.
@@ -3077,7 +3079,7 @@ export type VorstandGespraechZustand = {
   offen: VorstandGespraechOffen | null;
   /** Gebundene Zusagen dieser Saison (wirken als Vorstandsziele bzw. Sperren). */
   /** `betrag`: eingesetztes Vertrauen (Verhandlungstisch), sonst gilt der Standard. */
-  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number; zielId?: string; betrag?: number }>;
+  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number; zielId?: string; betrag?: number; /** nur `zielhoch`, `vorstandEinZiel`: ersetzt das Rang-Ziel. */ ersetzt?: boolean }>;
   /** Der Lieblingsspieler darf ohne Vertrauensverlust verkauft werden. */
   lieblingFreigegeben: boolean;
   /** VORSTAND_GESPRAECH_REGEL „neu": so viele Gespraeche hat der Mensch als Gegenleistung abgegeben (verringert die zwei je Saison). */
@@ -5646,6 +5648,7 @@ export type SeasonState = {
   /** CHARAKTER_ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): Wechselliste der laufenden Saison. */
   charakterAnweisungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_ZIEL_ZUSAGE (24.12., lib/resolve/vorstand-ziel-zusage.ts): Wechselliste der laufenden Saison. */
+  vorstandEinZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   vorstandZielZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_MOMENT (23.12., lib/resolve/verletzungs-moment.ts): Wechselliste der laufenden Saison. */
   verletzungsMoment?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;

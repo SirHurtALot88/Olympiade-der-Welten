@@ -307,7 +307,7 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
   const nr = saisonNr(gameState) ?? 1;
   const ziele: ZielEntwurf[] = [];
   for (const zusage of z.zusagen) {
-    if (zusage.art === "zielhoch" && zusage.zielRang != null) {
+    if (zusage.art === "zielhoch" && zusage.zielRang != null && !zusage.ersetzt) {
       const geschafft = rangAktuell != null && rangAktuell <= zusage.zielRang;
       const aus = verbleibendeSpieltage(gameState) === 0;
       const status: TeamSeasonObjectiveStatus = rangAktuell == null ? "open" : geschafft ? "completed" : aus ? "failed" : "open";

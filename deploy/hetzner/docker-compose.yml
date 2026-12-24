@@ -766,6 +766,7 @@ services:
       OLY_BATTLEFIELD_BUND: ${OLY_BATTLEFIELD_BUND:-}
       # vorstand-ziel-zusage (lib/resolve/vorstand-ziel-zusage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VORSTAND_ZIEL_ZUSAGE: ${OLY_VORSTAND_ZIEL_ZUSAGE:-}
+      OLY_VORSTAND_EIN_ZIEL: ${OLY_VORSTAND_EIN_ZIEL:-}
       # spurt-tackle-naehe (lib/resolve/spurt-tackle-naehe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPURT_TACKLE_NAEHE: ${OLY_SPURT_TACKLE_NAEHE:-}
       # draft-verhandlung (lib/resolve/draft-verhandlung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

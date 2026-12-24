@@ -7,12 +7,13 @@ Stempel `seasonState.verhandlungstisch` (Modul `lib/resolve/verhandlungstisch.ts
 - „Wollten wir hier nicht dynamischer werden dass es 10 optionen oder so gibt aus denen man picken kann?“
 - „nee nicht mit so einzelnen punkten sondern so ein verhandlungsmenü wie bei civilization wo man einzelne punkte hinzufügen kann oder bie warhammer total war … modular bauen - wie viele GUTE punkte findest du denn zum verhandeln?“
 - Zum Mockup: „ja genau so!“
+- „wenn ich ein neues ziel verhandel gilt natürlich das neue nicht das alte bisschen logisch denken bitte, gibt ja nicht 2 ziele“
 
 ## Was die Regel tut
 
 - Schritt 2 des Budget-Gesprächs ist der Tisch: links „Du kannst geben“, Mitte Tisch mit Stufen und Waage, rechts „Er kann geben“.
 - **Eine Zahl:** Vertrauen × 1,25 + Gewicht deiner Angebote − Preis seiner Zugeständnisse. Ab 0 Zusage, bis 12 darunter „noch nicht“, darunter Ablehnung. Kein Würfel.
-- **Zielleiste:** ein getauschtes Bereichsziel ersetzt die Zeile. Das leichtere Saisonziel ist ein **Zusatzziel** (+0,3 / −0,4); das Rang-Ziel des Vorstands gilt und zählt weiter, deshalb zeigt die Leiste beides.
+- **Ein Ziel:** ein ausgehandeltes Saisonziel und ein getauschtes Bereichsziel ersetzen das alte. Leiste, Vereinbarung und Wertung nennen nur das neue (siehe unten).
 - **Gezeigt = gebucht:** Seite und Server rufen `beurteileTisch`; der Bildschirm schickt nur Punkt und Stufe (Aktion `tisch_unterschreiben`). Das alte `budget_unterschreiben` lehnt der Server in Tisch-Spielen ab.
 - **Grau** heißt: wirkt nicht (Grund im Hover) und zählt auch über den Server nichts.
 - **Abnutzung** (Rivale, Star, Blamagen, Kasse, Gebäude bauen, Stimmung): die zwei stärksten zählen voll, der dritte und vierte halb, ab dem fünften ein Viertel.
@@ -20,6 +21,16 @@ Stempel `seasonState.verhandlungstisch` (Modul `lib/resolve/verhandlungstisch.ts
 - **Zwei Fragen:** „Was brauchst du dafür?“ legt den kleinsten Schritt von dir dazu, der reicht, sonst bis zu vier, nie Vertrauen. „Was gibst du mir dafür?“ legt das Größte dazu, das noch passt (Rücklage, dann Freigabe).
 - KI-Teams, „Voll KI“ und abwesende Menschen verhandeln wie bisher.
 - Zahlen: `TISCH_GEWICHT` in `lib/finance/verhandlungstisch-punkte.ts` (Startwerte, nicht gemessen; Kaufmann-Werte ohne Vorgabe sind die Mitte).
+
+## Ein Saisonziel, nicht zwei (Stempel `vorstandEinZiel`)
+
+Gilt am Tisch **und** im Budget- und Office-Gespräch ohne Tisch, für Mensch und KI (`lib/resolve/vorstand-ein-ziel.ts`, Rechnung `lib/finance/vereinbartes-ziel.ts`). Rückweg `OLY_VORSTAND_EIN_ZIEL=alt`.
+
+- Das ausgehandelte Ziel (leichter oder höher) ist das Ziel im `expectation-rank`: erreicht oder verfehlt, Geld, Anzeige.
+- **Vertrauen:** die Skala wandert um dieselben Plätze mit. Das neue Ziel zu erreichen bringt so viel wie vorher das alte, je Platz weiter ±0,12.
+- Die frühere Zusatzwette (`vorstand-budget-ziel-tief`, `vorstand-gespraech-zielhoch`) entfällt. `vorstandRang` im gespeicherten Ziel hält fest, was der Vorstand selbst wollte; von dort wird neu verhandelt.
+- **Schon Unterschriebenes bleibt:** nur eine Vereinbarung, die unter der Regel entsteht, trägt `ersetzt`. Deshalb wirkt die Regel auch in laufenden Spielen ab der nächsten Vereinbarung.
+- „Alles auf eine Karte“ ist unverändert eine eigene Wette neben dem Saisonziel.
 
 ## Stand
 

@@ -14,6 +14,7 @@
  * Die KI fuehrt keine Gespraeche; sie ruft weiter dieselben Wirkfunktionen direkt (`entscheideKiVorstandMassnahmen`).
  */
 
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { pronomen } from "@/lib/text/pronomen";
 import { findeZielErsatz, istZielTauschbar, tauscheVorstandsZiel, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
 import { bereichDesZiels, ersterWiderspruch, kaderUnterSoll, lieblingFuerSaison, verlaengertDieseSaison } from "@/lib/board/vorstand-ziele-erweitert";
@@ -166,6 +167,8 @@ export const GEGENANGEBOT_SPANNE = 10;
 
 export const BUDGET_PREIS_ZIEL_SENKEN: Record<GespraechCharakter, number> = { antreiber: 16, kaufmann: 10, kassenwart: 6 };
 export { ANZAPF_FAKTOR };
+/** `vorstandEinZiel`: der Satz zum höheren Ziel, wenn es das alte ersetzt statt dazuzukommen. */
+export const ZIEL_HOCH_ERSETZT_TEXT = "Das neue Saisonziel liegt einen Platz höher und ersetzt das alte.";
 /** Hoechstens so viele Runden je Gespraech. */
 export const GESPRAECH_RUNDEN = 2;
 
@@ -652,7 +655,7 @@ export function bindeZusagen(gameState: GameState, teamId: string, zusagen: Vors
       if (art === "zusatz") return { art, seit, zielId: zusatzZielId };
       if (art === "zielhoch") {
         const rang = verbindlichesRangZiel(gameState, teamId);
-        return { art, seit, zielRang: rang ? Math.max(1, rang.rang - 1) : undefined };
+        return { art, seit, zielRang: rang ? Math.max(1, rang.rang - 1) : undefined, ...(rang && rang.rang > 1 && vorstandEinZielAktivFuer(gameState) ? { ersetzt: true } : {}) };
       }
       if (art === "binden") return { art, seit, playerId: lieblingFuerSaison(gameState, teamId)?.playerId };
       return { art, seit };

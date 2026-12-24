@@ -13,7 +13,7 @@ import { startZielText } from "@/lib/board/start-schritte";
 import { getTeamObjectives, zaehltInsLaufendeVertrauen } from "@/lib/board/team-season-objectives-service";
 import { vorstandAktionAnfrage } from "@/lib/finance/vorstand-aktion-anfrage";
 import { liesBudgetEntwurf, merkeBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
-import { BUDGET_VORSCHLAG, beurteileBudgetWahl, kiBudgetWahl, lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
+import { BUDGET_VORSCHLAG, beurteileBudgetWahl, kiBudgetWahl, lesBudgetVereinbarung, wendeWahl } from "@/lib/finance/vorstand-budget-gespraech";
 import {
   beurteileTisch,
   bereinigeTischWahl,
@@ -115,16 +115,27 @@ describe("Verhandlungstisch im echten neuen Spiel", () => {
     expect(u.ok).toBe(true);
     expect(lesBudgetVereinbarung(u.gameState, "S-C")).toMatchObject({ gefuehrtVon: "mensch", ambition: "tief", zusagen: ["budget:vertrauen"] });
     const nachher = ziele(u.gameState, "S-C");
-    for (const id of ["vorstand-tisch-rivale", "vorstand-tisch-star", "vorstand-tisch-haus", "vorstand-tisch-moral", "vorstand-budget-ziel-tief", "vorstand-gespraech-vertrauen"]) {
+    for (const id of ["vorstand-tisch-rivale", "vorstand-tisch-star", "vorstand-tisch-haus", "vorstand-tisch-moral", "vorstand-gespraech-vertrauen"]) {
       expect(nachher.map((o) => o.objectiveId), id).toContain(id);
       expect(zaehltInsLaufendeVertrauen(id), id).toBe(false);
     }
     expect(nachher.find((o) => o.objectiveId === "vorstand-tisch-rivale")).toMatchObject({ status: "open" });
+    // Das leichtere Ziel ist kein eigenes Ziel mehr, es ist das Saisonziel selbst.
+    expect(nachher.map((o) => o.objectiveId)).not.toContain("vorstand-budget-ziel-tief");
     // Noch einmal mit leerem Tisch: die Zusagen sind weg.
     const leer = unterschreibeTisch(u.gameState, "S-C", {}, "user_local");
     expect(leer.ok).toBe(true);
     expect(ziele(leer.gameState, "S-C").filter((o) => o.objectiveId.startsWith("vorstand-tisch-") || o.objectiveId === "vorstand-gespraech-vertrauen")).toEqual([]);
     expect(leer.gameState.seasonState.vorstandGespraeche?.["S-C"]?.zusagen ?? []).toEqual([]);
+  });
+
+  it("im Office-Gespräch schon eingesetztes Vertrauen zählt am Tisch nicht noch einmal", () => {
+    const zusagen = [{ art: "vertrauen" as const, seit: "2026-12-24T12:00:00.000Z" }];
+    const office = { seasonId: gs.season.id, genutzt: 1, offen: null, zusagen, lieblingFreigegeben: false, protokoll: [] };
+    const mit = { ...gs, seasonState: { ...gs.seasonState, vorstandGespraeche: { ...(gs.seasonState.vorstandGespraeche ?? {}), "S-C": office } } } as GameState;
+    const lage = tischLage(mit, "S-C");
+    expect(zu(lage, "vertrauen")).toBe("Schon im Gespräch eingesetzt.");
+    expect(rechneTisch(lage, { vertrauen: 1 }).netto).toBe(rechneTisch(lage, {}).netto);
   });
 
   it("Bereichsziel tauschen ersetzt die Zeile und geht beim Neuverhandeln zurück", () => {
@@ -140,19 +151,62 @@ describe("Verhandlungstisch im echten neuen Spiel", () => {
     expect(bereich(zurueck.gameState).map((o) => o.label)).toEqual(vorherZiel.map((o) => o.label));
   });
 
-  it("Zielleiste sagt, was gewertet wird: Rang-Ziel bleibt, leichteres Ziel kommt dazu, getauschter Bereich ersetzt", () => {
+  const rangZiel = (z: GameState) => ziele(z, "S-C").find((o) => o.objectiveId === "expectation-rank")!;
+  const rang = (wert: unknown) => Number(String(wert).replace("Top ", ""));
+  const erwartung = (z: GameState) => Number(/#(\d+)\//.exec(rangZiel(z).detail ?? "")![1]);
+  const zusatzwetten = (z: GameState) => ziele(z, "S-C").filter((o) => o.objectiveId === "vorstand-budget-ziel-tief" || o.objectiveId === "vorstand-gespraech-zielhoch");
+  const tischWahl = { tausch: 0, tief: 0, rivale: 0, star: 1, haus: 0, blamage: 1, kasse: 2, bau: 2, vertrauen: 1 };
+  const mitRegelAlt = (z: GameState): GameState => ({ ...z, seasonState: { ...z.seasonState, vorstandEinZiel: { seasonId: z.season.id, wechsel: [{ ab: null, format: "alt" }] } } });
+
+  it("ein ausgehandeltes Ziel ersetzt das alte: Leiste, Vereinbarung und Wertung nennen nur das neue", () => {
     const vorher = startZielText(gs, "S-C")!;
-    const rangZiel = (z: GameState) => ziele(z, "S-C").find((o) => o.objectiveId === "expectation-rank")?.targetValue;
-    const u = unterschreibeTisch(gs, "S-C", { tausch: 0, tief: 0, rivale: 0, star: 1, haus: 0, blamage: 1, kasse: 2, bau: 2, vertrauen: 1 }, "user_local");
+    const altesZiel = rang(rangZiel(gs).targetValue);
+    const lage = tischLage(gs, "S-C");
+    const neuesZiel = altesZiel + lage.angebot.nimm.find((p) => p.id === "tief")!.stufen[0]!.wert!;
+    expect(beurteileTisch(gs, "S-C", lage, tischWahl).zielRang).toBe(neuesZiel);
+
+    const u = unterschreibeTisch(gs, "S-C", tischWahl, "user_local");
     expect(u.ok, u.meldung).toBe(true);
-    const nachher = startZielText(u.gameState, "S-C")!;
-    expect(nachher.rang).toBe(vorher.rang);
-    expect(rangZiel(u.gameState)).toBe(rangZiel(gs));
-    const zusatz = ziele(u.gameState, "S-C").find((o) => o.objectiveId === "vorstand-budget-ziel-tief")!;
-    expect(nachher.dazu).toBe(`Dazu vereinbart: unter die besten ${String(zusatz.targetValue).replace("Top ", "")}`);
-    expect(nachher.bereich).toBe("Stimmung ab 60");
+    expect(rang(rangZiel(u.gameState).targetValue)).toBe(neuesZiel);
+    expect(rangZiel(u.gameState).vorstandRang).toBe(altesZiel);
+    // Die Erwartung, gegen die das Vertrauen zählt, wandert um dieselben Plätze mit; keine Zusatzwette mehr.
+    expect(erwartung(u.gameState)).toBe(erwartung(gs) + (neuesZiel - altesZiel));
+    expect(zusatzwetten(u.gameState)).toEqual([]);
+    const banner = startZielText(u.gameState, "S-C")!;
+    expect(banner.rang).toBe(vorher.rang.replace(String(altesZiel), String(neuesZiel)));
+    expect(banner.dazu).toBeUndefined();
+    expect(banner.bereich).toBe("Stimmung ab 60");
+    // Der Vorstand selbst rechnet beim Neuverhandeln wieder von seinem Ziel aus.
+    expect(tischLage(u.gameState, "S-C").zielRang).toBe(altesZiel);
+
     const zurueck = unterschreibeTisch(u.gameState, "S-C", {}, "user_local");
     expect(startZielText(zurueck.gameState, "S-C")).toEqual(vorher);
+    expect(rang(rangZiel(zurueck.gameState).targetValue)).toBe(altesZiel);
+    expect(rangZiel(zurueck.gameState).vorstandRang).toBeUndefined();
+    expect(erwartung(zurueck.gameState)).toBe(erwartung(gs));
+  });
+
+  it("schon Unterschriebenes rechnet unverändert weiter, auch wenn die Regel danach gilt", () => {
+    const altesZiel = rang(rangZiel(gs).targetValue);
+    const u = unterschreibeTisch(mitRegelAlt(gs), "S-C", tischWahl, "user_local");
+    expect(u.ok, u.meldung).toBe(true);
+    const jetzt: GameState = { ...u.gameState, seasonState: { ...u.gameState.seasonState, vorstandEinZiel: gs.seasonState.vorstandEinZiel } };
+    expect(rang(rangZiel(jetzt).targetValue)).toBe(altesZiel);
+    expect(zusatzwetten(jetzt)).toHaveLength(1);
+    expect(startZielText(jetzt, "S-C")!.dazu).toContain("Dazu vereinbart");
+  });
+
+  it("dieselbe Regel im Budget-Gespräch ohne Tisch (auch KI): tiefer und höher ersetzen das Ziel", () => {
+    const ohneTisch: GameState = { ...gs, seasonState: { ...gs.seasonState, verhandlungstisch: null } };
+    const altesZiel = rang(rangZiel(ohneTisch).targetValue);
+    const tief = wendeWahl(ohneTisch, "S-C", { ...BUDGET_VORSCHLAG, ambition: "tief", ambitionSchritt: -1 }, "ki").gameState;
+    expect(rang(rangZiel(tief).targetValue)).toBe(altesZiel + 2);
+    expect(zusatzwetten(tief)).toEqual([]);
+    const hoch = wendeWahl(ohneTisch, "S-C", { ...BUDGET_VORSCHLAG, ambition: "hoch", ambitionSchritt: 1 }, "ki").gameState;
+    expect(rang(rangZiel(hoch).targetValue)).toBe(altesZiel - 1);
+    expect(erwartung(hoch)).toBe(erwartung(ohneTisch) - 1);
+    expect(zusatzwetten(hoch)).toEqual([]);
+    expect(beurteileBudgetWahl(ohneTisch, "S-C", { ...BUDGET_VORSCHLAG, ambition: "hoch", ambitionSchritt: 1 }).folge).toMatchObject({ ok: 0, nein: 0 });
   });
 
   it("die Auswahl kommt im Request an: Punkte, Wahl und Ziel des Teams (sonst wird der leere Vorschlag unterschrieben)", () => {

@@ -3,6 +3,7 @@
  * aendert (aus `standFuerWahl`, derselben Rechnung wie die Buchung), ihren Punkten (Zusage gruen, Bitte orange) und der Vertrauensfolge.
  * Gezeigt = gebucht: Anzeige und Buchung lesen `punkteAmbition` / `punkteRuecklage` / `punkteGehaltsrahmen` / `punkteInvestition`.
  */
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import {
@@ -98,7 +99,7 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
       grossEinheit: "%" as const,
       zusage: p?.zusage ?? 0,
       bitte: p?.bitte ?? 0,
-      folge: schritt === 0 ? "zählt nach Endplatz" : `dazu erreicht ${f2(f.ok)} · verfehlt ${f2(f.nein)}`,
+      folge: schritt === 0 ? "zählt nach Endplatz" : vorstandEinZielAktivFuer(gameState) ? "ersetzt sein Ziel" : `dazu erreicht ${f2(f.ok)} · verfehlt ${f2(f.nein)}`,
       gewaehlt: !alles && w.schritt === schritt,
       vorschlag: schritt === 0,
       gesperrt:

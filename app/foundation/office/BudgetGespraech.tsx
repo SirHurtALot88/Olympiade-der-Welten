@@ -118,7 +118,10 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const empfohlen = (topf: number) => (draftLage ? empfohlenesGehalt(draftLage.einnahmen, draftLage.line1, topf) : null);
   const nachDraft = useMemo(() => gehaltsbudgetNachDraft(gameState, teamId), [gameState, teamId]);
   const tisch = useMemo(() => budgetTisch(gameState), [gameState]);
-  const buchung = useMemo(() => budgetZielBuchung(gameState, teamId), [gameState, teamId]);
+  // Vorschau: mit einem ausgehandelten Ziel wandert die Vertrauens-Skala mit ("Alles auf eine Karte" ist eine eigene Wette).
+  const zielVorschau = wahlAlles(u) ? null : u.zielRang;
+  const buchung = useMemo(() => budgetZielBuchung(gameState, teamId, zielVorschau), [gameState, teamId, zielVorschau]);
+  const buchungVorschlag = useMemo(() => budgetZielBuchung(gameState, teamId, v0.zielRang), [gameState, teamId, v0.zielRang]);
   // Pflichtkader und Hoechstkader aus dem Spielstand (Mindestkader 12), nie fest.
   const pflicht = pflichtKaderFuer(gameState);
   const maxKader = kaderGrenzenFuer(gameState).maximum;
@@ -421,7 +424,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="zielzeile">
               <div className="rang t">{v0.zielRang != null ? `${v0.zielRang}.` : "—"}<small> von {ligaGroesse(gameState, teamId)}</small></div>
               <div className="folgen">
-                <ZielFolgeZeilen buchung={buchung} zielRang={v0.zielRang} zusatz={v0.folge} einheit=" Vertrauen" />
+                <ZielFolgeZeilen buchung={buchungVorschlag} zielRang={v0.zielRang} zusatz={v0.folge} einheit=" Vertrauen" />
                 <div><span>Folge im nächsten Jahr</span><b>neue Freigabe-Stufe</b></div>
               </div>
             </div>
@@ -704,7 +707,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     const unter = (x: number) => (Math.abs(x) < 0.05 ? "unverändert" : `${x > 0 ? "+" : "−"}${f1(Math.abs(x))} C`);
     const betrag = (name: string, jetzt: number, vorher: number): TischKachel => ({ name, wert: C(jetzt, 1), klein: unter(jetzt - vorher), art: art(jetzt - vorher) });
     const tief = punkte.tief == null ? null : lageTisch.angebot.nimm.find((p) => p.id === "tief")?.stufen[punkte.tief] ?? null;
-    const rang: TischKachel = { name: "Saisonziel", wert: u.zielRang != null ? `Rang ${u.zielRang}` : "—", klein: tief ? `dazu ${tief.text}` : "sein Vorschlag" };
+    const rang: TischKachel = { name: "Saisonziel", wert: u.zielRang != null ? `Rang ${u.zielRang}` : "—", klein: tief ? (u.zielRang !== lageTisch!.zielRang ? `statt Rang ${lageTisch!.zielRang}` : `dazu ${tief.text}`) : "sein Vorschlag" };
     const ruecklage = (st: typeof sT, k: ReturnType<typeof draftKasseAus>) => (k ? Math.max(0, st.herleitung.anfangskasse - st.investition.gesamt) : Math.max(0, st.herleitung.ruecklageZiel - st.ruecklageAnzapfen.bereitsAngezapft));
     const rl = betrag("Rücklage", ruecklage(sT, kT), ruecklage(v, kasseV0));
     let kacheln: TischKachel[];

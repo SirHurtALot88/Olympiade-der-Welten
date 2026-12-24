@@ -29,11 +29,14 @@ import {
   baueVertragslaufzeitZiel,
   ersterWiderspruch,
   GESPRAECH_VERTRAUEN_ID,
+  GESPRAECH_ZIEL_HOCH_ID,
   kaderUnterSoll,
   type ZielKontext,
 } from "@/lib/board/vorstand-ziele-erweitert";
 import { sponsorAnkerFuer } from "@/lib/resolve/sponsor-regel";
 import { wendeLatteAn } from "@/lib/board/ziel-latte";
+import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { buildTeamSeasonOverviewRows, type TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
@@ -147,6 +150,7 @@ type ObjectiveDraft = {
   penaltyCash?: number;
   boardConfidenceDelta?: number;
   source?: string;
+  vorstandRang?: number;
   /**
    * Das Ziel wird gegen eine Rangmarke gewertet (Liga-Rang, Achsen-Rang, Disziplin-Rang eines
    * Spielers). Der Vorstand stellt pro Saison nur EIN verbindliches Rang-Ziel — jedes weitere im
@@ -699,6 +703,8 @@ export function getExpectationRankObjective(input: {
   targetRankOverride?: number | null;
   /** START_ZIELE: die beim Anlegen festgeschriebene Erwartung (statt der heutigen Kaderstärke), sonst verschöbe jeder Draft-Pick die Wertung. */
   erwartungRangOverride?: number | null;
+  /** `vorstandEinZiel`: um so viele Plaetze hat die Vereinbarung das Ziel verschoben (positiv = leichter). Die Erwartung wandert mit. */
+  verschiebung?: number;
   // Bei aktivem Liga-Split muss der erwartete Rang (Kaderstärke) ligalokal gebildet werden, damit
   // er mit `row.rank` (ebenfalls ligalokal) vergleichbar ist — siehe `resolveLeagueScopedRows`.
   // Optional, damit bestehende Aufrufer/Tests ohne gameState (Legacy/Manager-Mode) unverändert
@@ -714,29 +720,36 @@ export function getExpectationRankObjective(input: {
   const expectation = input.erwartungRangOverride != null ? { ...berechnet, expectedRank: input.erwartungRangOverride } : berechnet;
   const ambition = input.identity?.ambition ?? 5;
   const overachieveGap = Math.max(1, Math.round(1 + ambition / 3));
-  const targetRank =
+  const vorstandRang =
     input.targetRankOverride != null
       ? clamp(Math.round(input.targetRankOverride), 1, expectation.teamCount)
       : clamp(expectation.expectedRank - overachieveGap, 1, expectation.teamCount);
+  // EIN ZIEL: das Vereinbarte ersetzt das Ziel des Vorstands. Die Vertrauens-Skala wandert mit, das neue Ziel zaehlt wie vorher das alte.
+  const targetRank = clamp(vorstandRang + (input.verschiebung ?? 0), 1, expectation.teamCount);
+  const verschoben = targetRank - vorstandRang;
+  const erwartet = clamp(expectation.expectedRank + verschoben, 1, expectation.teamCount);
   const currentRank = input.row.rank ?? null;
   const status = statusForRank(currentRank, targetRank);
 
   // Graduated confidence swing: beating expectation by many ranks earns a bigger boost than
   // a strong team barely clearing a low bar. rankDelta > 0 means "finished better than expected".
-  const rankDelta = currentRank == null ? 0 : expectation.expectedRank - currentRank;
-  const boardConfidenceDelta = currentRank == null ? 0.1 : erwartungsVertrauen(expectation.expectedRank, currentRank);
+  const rankDelta = currentRank == null ? 0 : erwartet - currentRank;
+  const boardConfidenceDelta = currentRank == null ? 0.1 : erwartungsVertrauen(erwartet, currentRank);
   const rewardCash = currentRank != null && rankDelta > 0 ? clamp(Math.round(2 + rankDelta * 0.8), 0, 12) : undefined;
   const penaltyCash = currentRank != null && rankDelta < 0 ? clamp(Math.round(2 + Math.abs(rankDelta) * 0.6), 0, 10) : undefined;
 
   return {
     objectiveId: "expectation-rank",
     category: "sport",
-    label: `Übertreffe die Erwartung (Top ${targetRank})`,
-    detail: `${input.erwartungRangOverride != null ? "Budget und Vereinsprofil erwarten" : "Kaderstärke erwartet"} Rang #${expectation.expectedRank}/${expectation.teamCount}. Ziel: ${
-      expectation.expectedRank - targetRank <= 0
-        ? `Rang ${targetRank} halten.`
-        : `mindestens ${expectation.expectedRank - targetRank} ${expectation.expectedRank - targetRank === 1 ? "Platz" : "Plätze"} besser abschneiden.`
-    }`,
+    label: verschoben ? `Vereinbartes Saisonziel (Top ${targetRank})` : `Übertreffe die Erwartung (Top ${targetRank})`,
+    detail: verschoben
+      ? `Mit dem Vorstand vereinbart: unter die besten ${targetRank}, statt ${vorstandRang}. Das Vertrauen zählt gegen Rang #${erwartet}/${expectation.teamCount}.`
+      : `${input.erwartungRangOverride != null ? "Budget und Vereinsprofil erwarten" : "Kaderstärke erwartet"} Rang #${expectation.expectedRank}/${expectation.teamCount}. Ziel: ${
+          expectation.expectedRank - targetRank <= 0
+            ? `Rang ${targetRank} halten.`
+            : `mindestens ${expectation.expectedRank - targetRank} ${expectation.expectedRank - targetRank === 1 ? "Platz" : "Plätze"} besser abschneiden.`
+        }`,
+    ...(verschoben ? { vorstandRang } : {}),
     actionHint: "Transfers und Aufstellung so priorisieren, dass die Erwartung der Kaderstärke übertroffen wird.",
     targetValue: `Top ${targetRank}`,
     currentValue: currentRank ?? "offen",
@@ -2386,7 +2399,7 @@ function buildVorstandBudgetObjectiveDrafts(input: {
   }
   // Budget-Gespraech (23.11.): „Bescheiden“ = zusaetzliches, leichteres Rang-Ziel (+0,3 / −0,4); „Ruecklage voll halten“ = +0,2.
   // Beide wirken wie die Zusage „Vertrauen einsetzen“ erst bei der naechsten Festlegung, nicht in der laufenden Quote.
-  if (zustand.zielTief && !karte) {
+  if (zustand.zielTief && !zustand.zielTief.ersetzt && !karte) {
     const rank = input.row.rank ?? null;
     const geschafft = rank != null && rank <= zustand.zielTief.zielRang;
     const aus = getRemainingMatchdays(input.gameState) === 0;
@@ -2559,6 +2572,7 @@ function buildTeamObjectives(input: {
         rowsByTeamId,
         targetRankOverride: startZiel ? startZiel.rang : boardV2 ? sportTarget.rank : null,
         erwartungRangOverride: startZiel?.rangErwartung ?? null,
+        verschiebung: vereinbarteZielVerschiebung(gameState, team.teamId),
         gameState,
       }),
       getUpsetAvoidanceObjective({ team, identity, profile, row, rowsByTeamId, gameState }),
@@ -2758,6 +2772,14 @@ function mergeStoredTeamObjectives(input: {
     if (isRetiredSponsorPlaceholder(storedObjective) || istAbgeschaltetesScheinZiel(input.gameState, storedObjective)) {
       continue;
     }
+    // EIN ZIEL: eine alte Zusatzwette, die eine neue Vereinbarung ersetzt hat, bleibt nicht als zweites Ziel stehen.
+    if (
+      (storedObjective.objectiveId === "vorstand-budget-ziel-tief" || storedObjective.objectiveId === GESPRAECH_ZIEL_HOCH_ID) &&
+      vorstandEinZielAktivFuer(input.gameState) &&
+      !generatedById.has(storedObjective.objectiveId)
+    ) {
+      continue;
+    }
     const generatedObjective =
       generatedById.get(storedObjective.objectiveId) ??
       (() => {
@@ -2809,6 +2831,7 @@ function mergeStoredTeamObjectives(input: {
       // aus einem Moment, in dem die Einnahmen noch nicht gebucht waren. Bliebe er stehen, trüge das
       // Ziel den Hinweis auch noch in der Abrechnung, in der es längst feststeht.
       provisional: generatedObjective.provisional,
+      vorstandRang: generatedObjective.vorstandRang,
       source: appendObjectiveSource(storedObjective.source, "status_refresh"),
       // VORSTAND_GESPRAECH_REGEL „neu": im Gespraech auf eine andere Latte getauscht. Marke, Status und Vertrauenswirkung rechnen
       // gegen die getauschte Marke (Stand kommt weiter vom Generator); Label und Text bleiben die beim Tausch geschriebenen.

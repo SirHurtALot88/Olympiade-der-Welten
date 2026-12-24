@@ -22,6 +22,8 @@ import {
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { gegenangebotSpanneFuer, gespraechCharakter, verhandlungNeuFuer, vertrauensGewicht } from "@/lib/finance/vorstand-gespraech";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
+import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { tischAngebot, type TischAngebot, type TischPunkt, type TischPunktId, type TischWahl } from "@/lib/finance/verhandlungstisch-punkte";
 import { budgetHebelAktivFuer } from "@/lib/resolve/budget-hebel";
 import { verhandlungstischAktivFuer } from "@/lib/resolve/verhandlungstisch";
@@ -229,7 +231,9 @@ export function wendeTisch(gameState: GameState, teamId: string, lage: TischLage
   const zustand: VorstandBudgetZustand = {
     ...lesVorstandZustand(gs, teamId),
     ...(stufe("freigabe") ? { quoteSchritte: 1 } : {}),
-    ...(tief && lage.zielRang != null ? { zielTief: { zielRang: lage.zielRang + tief.wert!, basisRang: lage.zielRang, plaetze: tief.wert!, ausTisch: true } } : {}),
+    ...(tief && lage.zielRang != null
+      ? { zielTief: { zielRang: lage.zielRang + tief.wert!, basisRang: lage.zielRang, plaetze: tief.wert!, ausTisch: true, ...(vorstandEinZielAktivFuer(gameState) ? { ersetzt: true } : {}) } }
+      : {}),
     tisch: {
       wahl: wahl as Record<string, number>,
       ziele,
@@ -238,6 +242,10 @@ export function wendeTisch(gameState: GameState, teamId: string, lage: TischLage
     },
   };
   gs = mitZustand(gs, teamId, zustand);
+  // Der Gehaltsrahmen misst sich am selben Saisonziel wie alles andere.
+  if (zustand.zielTief?.ersetzt && zustand.gehaltsRahmenZielRang != null) {
+    gs = mitZustand(gs, teamId, { ...zustand, gehaltsRahmenZielRang: zielRangNach(gs, teamId, lage.zielRang) });
+  }
   if (wahl.bau != null) {
     const betrag = berechneVorstandBudgetStand(gs, teamId).hebel?.gebunden ?? 0;
     gs = mitZustand(gs, teamId, { ...lesVorstandZustand(gs, teamId), investitionBetrag: betrag });
@@ -263,6 +271,11 @@ export function wendeTisch(gameState: GameState, teamId: string, lage: TischLage
     };
   }
   return { gameState: gs, gebunden, wahl, budgetWahl };
+}
+
+/** Das Rang-Ziel, das nach dieser Vereinbarung gewertet wird. */
+function zielRangNach(nach: GameState, teamId: string, vorstandRang: number | null): number | null {
+  return vorstandRang == null ? null : Math.max(1, vorstandRang + vereinbarteZielVerschiebung(nach, teamId));
 }
 
 function mitZustand(gameState: GameState, teamId: string, zustand: VorstandBudgetZustand): GameState {
@@ -296,8 +309,8 @@ export function beurteileTisch(gameState: GameState, teamId: string, lage: Tisch
     urteil: waage.urteil,
     vorschlag: [],
     sperre: lage.sperre,
-    // Das Rang-Ziel des Vorstands bleibt gewertet; das leichtere Ziel ist ein Zusatzziel daneben.
-    zielRang: lage.zielRang,
+    // EIN ZIEL: gezeigt wird das Rang-Ziel, das nach der Unterschrift gewertet wird.
+    zielRang: zielRangNach(nach.gameState, teamId, lage.zielRang),
     folge: { ok: waage.gut, nein: waage.schlecht, sofort: waage.sofort },
     stand: zu ? antrag : standVorschlag,
     standVorschlag,

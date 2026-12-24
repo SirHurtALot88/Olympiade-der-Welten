@@ -18,6 +18,8 @@
 
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
+import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { NULA_BUY_TRANSFER_SOURCE } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { getTeamObjectives } from "@/lib/board/team-season-objectives-service";
@@ -285,7 +287,7 @@ export function vorstandZielRang(gameState: GameState, teamId: string): number |
   }
   const ziele = (gameState.seasonState.teamSeasonObjectives ?? []).filter((o) => o.seasonId === gameState.season.id && o.teamId === teamId);
   const gespeichert = ziele.find((o) => !o.optional && (o.objectiveId === "expectation-rank" || /^sport-rank-\d+$/.test(o.objectiveId)));
-  if (gespeichert) return lies(gespeichert.targetValue);
+  if (gespeichert) return gespeichert.vorstandRang ?? lies(gespeichert.targetValue);
   // Frisch gerechnet (Saison 1 vor dem Draft gibt es noch keine gespeicherten Ziele). Der Rang haengt nicht an der Wahl, deshalb je
   // Kaderstand einmal (die Stempel-Schleife ueber 32 Teams baut sonst 32 Mal die ganze Zielliste der Liga).
   const bekannt = RANG_CACHE.get(gameState.rosters);
@@ -293,7 +295,7 @@ export function vorstandZielRang(gameState: GameState, teamId: string): number |
   let rang: number | null = null;
   try {
     const frisch = getTeamObjectives(gameState, teamId).find((o) => !o.optional && (o.objectiveId === "expectation-rank" || /^sport-rank-\d+$/.test(o.objectiveId)));
-    rang = frisch ? lies(frisch.targetValue) : null;
+    rang = frisch ? (frisch.vorstandRang ?? lies(frisch.targetValue)) : null;
   } catch {
     rang = null;
   }
@@ -396,7 +398,7 @@ function bindeBudgetZusage(gameState: GameState, teamId: string, art: VorstandZu
       ...gameState.seasonState,
       vorstandGespraeche: {
         ...(gameState.seasonState.vorstandGespraeche ?? {}),
-        [teamId]: { ...g, zusagen: [...g.zusagen, { art, seit: new Date().toISOString(), ...(zielRang != null ? { zielRang } : {}), ...(plaetze != null && plaetze > 1 ? { plaetze } : {}) }] },
+        [teamId]: { ...g, zusagen: [...g.zusagen, { art, seit: new Date().toISOString(), ...(zielRang != null ? { zielRang } : {}), ...(plaetze != null && plaetze > 1 ? { plaetze } : {}), ...(art === "zielhoch" && vorstandEinZielAktivFuer(gameState) ? { ersetzt: true } : {}) }] },
       },
     },
   };
@@ -426,7 +428,7 @@ export function wendeWahl(gameState: GameState, teamId: string, wahlRoh: BudgetW
       gebunden.push("budget:zielhoch");
     }
     if (wahl.ambition === "tief") {
-      mitZustand((z) => ({ ...z, stufenSenkung: 1, zielTief: zielRang != null ? { zielRang: zielRang + 2, basisRang: zielRang } : null }));
+      mitZustand((z) => ({ ...z, stufenSenkung: 1, zielTief: zielRang != null ? { zielRang: zielRang + 2, basisRang: zielRang, ...(vorstandEinZielAktivFuer(gameState) ? { ersetzt: true } : {}) } : null }));
     }
     if (wahl.ruecklage === "vorsichtig") mitZustand((z) => ({ ...z, ruecklageVoll: true }));
     if (wahl.ruecklage === "mutig") {
@@ -482,7 +484,7 @@ function wendeHebelWahl(gameState: GameState, teamId: string, wahl: BudgetWahl, 
       if (w.schritt < 0) {
         const plaetze = -AMBITION_PLAETZE[w.schritt];
         wirksamerZielRang = zielRang != null ? zielRang + plaetze : null;
-        mitZustand((z) => ({ ...z, zielTief: zielRang != null ? { zielRang: zielRang + plaetze, basisRang: zielRang, plaetze } : null }));
+        mitZustand((z) => ({ ...z, zielTief: zielRang != null ? { zielRang: zielRang + plaetze, basisRang: zielRang, plaetze, ...(vorstandEinZielAktivFuer(gameState) ? { ersetzt: true } : {}) } : null }));
       }
     }
     if (w.ruecklage === "eisern" || w.ruecklage === "vorsichtig") mitZustand((z) => ({ ...z, ruecklageStufe: w.ruecklage as "eisern" | "vorsichtig" }));
@@ -614,9 +616,13 @@ function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): B
   const stand = urteil === "zustimmung" || Math.abs(wirksam.umschichtung) > 1e-9 ? berechneVorstandBudgetStand(nach, teamId) : standVorschlag;
   const alles = wirksam.ambition === "alles" && stand.alleAufEineKarte.aktiv;
   const amb = alles ? "alles" : wirksam.ambition;
+  // EIN ZIEL: ein ausgehandeltes Rang-Ziel ersetzt seines; dann gibt es keine Zusatzwette, nur das neue Ziel.
+  const einZiel = vorstandEinZielAktivFuer(gameState) && amb !== "alles";
   const folge =
     amb === "alles"
       ? { ok: 0.75, nein: -1 }
+      : einZiel
+        ? { ok: 0, nein: 0 }
       : amb === "hoch"
         ? { ok: 0.5, nein: -0.5 }
         : amb === "tief"
@@ -628,7 +634,7 @@ function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): B
       (amb === "alles" ? 0 : viertel * -ANZAPFEN_VERTRAUEN_JE_VIERTEL) +
       (wirksam.ruecklage === "vorsichtig" && amb !== "alles" ? 0.2 : 0),
   );
-  const zielRangWirksam = zielRang == null ? null : amb === "alles" ? Math.max(1, zielRang - 2) : amb === "hoch" ? Math.max(1, zielRang - 1) : amb === "tief" ? zielRang + 2 : zielRang;
+  const zielRangWirksam = zielRang == null ? null : einZiel ? Math.max(1, zielRang + vereinbarteZielVerschiebung(nach, teamId)) : amb === "alles" ? Math.max(1, zielRang - 2) : amb === "hoch" ? Math.max(1, zielRang - 1) : amb === "tief" ? zielRang + 2 : zielRang;
   return { charakter, vertrauen, quoteBasis: q0, bitten, zusagen, preis, basis, gewicht, luecke, urteil, vorschlag, sperre, zielRang: zielRangWirksam, folge: { ...folge, sofort }, stand, standVorschlag, wirksam, hebel: false, gegenangebot: [], standAntrag: null, investFolge: null };
 }
 
@@ -757,14 +763,15 @@ function beurteileHebel(gameState: GameState, teamId: string, wahl: BudgetWahl):
   const alles = wirksam.ambition === "alles" && stand.alleAufEineKarte.aktiv;
   const wirksamW = normalisiereHebelWahl(wirksam);
   const schritt = alles ? 0 : wirksamW.schritt;
-  const folgeAmbition = alles ? { ok: 0.75, nein: -1 } : AMBITION_FOLGE[schritt];
+  const einZiel = vorstandEinZielAktivFuer(gameState) && !alles;
+  const folgeAmbition = alles ? { ok: 0.75, nein: -1 } : einZiel ? { ok: 0, nein: 0 } : AMBITION_FOLGE[schritt];
   const rahmenExtra = wirksamW.gehaltsrahmen === "stars" || wirksamW.gehaltsrahmen === "grosszuegig" ? GEHALTSRAHMEN_FOLGE_VERFEHLT[wirksamW.gehaltsrahmen] : 0;
   const sofort = r2(
     (urteil === "zustimmung" && wirksamW.vertrauen ? -0.25 : 0) +
       (alles ? 0 : RUECKLAGE_SOFORT[wirksamW.ruecklage]),
   );
   const plaetze = alles ? 2 : AMBITION_PLAETZE[schritt];
-  const zielRangWirksam = zielRang == null ? null : Math.max(1, zielRang - plaetze);
+  const zielRangWirksam = zielRang == null ? null : Math.max(1, einZiel ? zielRang + vereinbarteZielVerschiebung(nach, teamId) : zielRang - plaetze);
   const investFolge = wirksamW.investition > 0 ? { ok: INVESTITION_FOLGE[wirksamW.investition as 0.05 | 0.1 | 0.15], nein: -INVESTITION_FOLGE[wirksamW.investition as 0.05 | 0.1 | 0.15] } : null;
   void w;
   return {

@@ -5,6 +5,7 @@
  */
 import { getTeamObjectives } from "@/lib/board/team-season-objectives-service";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { lieblingFuerSaison, verlaengertDieseSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type { GameState, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
 import { RUECKLAGE_ANZAPF_ANTEIL, quoteFuerSchritt } from "@/lib/finance/budget-hebel-tabellen";
@@ -249,6 +250,8 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
     zu: hausStufen.length ? null : "Alles ist schon ausgebaut.",
   });
 
+  // Was das Office-Gespräch schon gebunden hat, bucht der Tisch kein zweites Mal: dann darf es hier auch nichts bringen.
+  const schonGebunden = (art: "binden" | "vertrauen") => gespraech.zusagen.some((z) => z.art === art);
   const lieblingZu = draft && roster === 0 ? "Du hast noch keinen Kader." : !liebling ? "Du hast keinen Lieblingsspieler." : null;
   const lieblingP = punkt({
     id: "liebling",
@@ -257,7 +260,7 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
     titel: liebling ? `${lieblingName} verlängern` : "Liebling verlängern",
     hinweis: draft ? "nach dem Draft" : "sein Liebling",
     stufen: [{ text: "", gewicht: g.liebling[charakter], folge: "neuer Vertrag bis Saisonende", kurz: `den Vertrag mit ${lieblingName}`, ok: 0.3, nein: -0.5, id: liebling?.playerId }],
-    zu: draft ? "Du hast noch keinen Kader." : lieblingZu ?? (verlaengertDieseSaison(gameState, teamId, liebling!.playerId) ? "Schon verlängert." : null),
+    zu: draft ? "Du hast noch keinen Kader." : lieblingZu ?? (schonGebunden("binden") ? "Schon im Gespräch zugesagt." : verlaengertDieseSaison(gameState, teamId, liebling!.playerId) ? "Schon verlängert." : null),
     schliesstAus: ["verkauf"],
   });
 
@@ -289,6 +292,7 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
       kurz: i === 0 ? "etwas Vertrauen" : "viel Vertrauen",
       sofort: -v,
     })),
+    zu: schonGebunden("vertrauen") ? "Schon im Gespräch eingesetzt." : null,
   });
 
   /* ---------------------------------------------------------------- nimm */
@@ -328,11 +332,15 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
     zu: freigabeZu,
   });
 
+  const einZiel = vorstandEinZielAktivFuer(gameState);
   const tiefStufen: TischStufe[] = zielRang == null
     ? []
     : ([2, 3] as const).flatMap((plaetze, i) => {
         const rang = zielRang + plaetze;
-        return rang > RANG_GROESSE ? [] : [{ text: `Rang ${rang}`, gewicht: g.tief[charakter][i]!, folge: `zusätzlich, Rang ${zielRang} gilt weiter`, kurz: `Rang ${rang} als Zusatzziel`, ok: i === 0 ? 0.3 : 0.2, nein: i === 0 ? -0.4 : -0.3, wert: plaetze }];
+        const basis = { text: `Rang ${rang}`, gewicht: g.tief[charakter][i]!, wert: plaetze };
+        // EIN ZIEL: das leichtere Ziel ersetzt seines, ohne Zusatzwette. Ohne die Regel kommt es wie früher nur dazu.
+        if (einZiel) return rang > RANG_GROESSE ? [] : [{ ...basis, folge: `ersetzt Rang ${zielRang}`, kurz: `Rang ${rang} statt Rang ${zielRang}` }];
+        return rang > RANG_GROESSE ? [] : [{ ...basis, folge: `zusätzlich, Rang ${zielRang} gilt weiter`, kurz: `Rang ${rang} als Zusatzziel`, ok: i === 0 ? 0.3 : 0.2, nein: i === 0 ? -0.4 : -0.3 }];
       });
   const tiefP = punkt({
     id: "tief",
