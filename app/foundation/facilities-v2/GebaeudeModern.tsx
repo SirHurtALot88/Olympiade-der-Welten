@@ -21,12 +21,14 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { ARENA_BEREICHE, type ArenaBereich } from "@/lib/arena/arena-typen";
 import type { FacilityId } from "@/lib/facilities/facility-catalog";
+import { istTrainingsgebaeude } from "@/lib/facilities/gebaeude-wirkung";
 
 import type { FacilitiesV2ClientProps, FacilityRowView } from "@/app/foundation/facilities-v2/facilities-v2-types";
 import { ArenaBlatt, ArenaBlock, KiHinweis, useArenaModell } from "@/app/foundation/facilities-v2/GebaeudeArena";
 import GebaeudeBlatt, { type BlattTab } from "@/app/foundation/facilities-v2/GebaeudeBlatt";
 import GebaeudeStadt from "@/app/foundation/facilities-v2/GebaeudeStadt";
 import { GebaeudeSymbol, Stufen, TON_FARBE } from "@/app/foundation/facilities-v2/gebaeude-bits";
+import { WirkungZeile, useGebaeudeWirkung } from "@/app/foundation/facilities-v2/GebaeudeWirkungBlock";
 import {
   C,
   MAX_STUFE,
@@ -81,6 +83,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
     beliebtheit = null,
     trainingFacilityEffectPreview = null,
     facilityRows,
+    saveId = null,
   } = props;
   const teamId = selectedTeam.teamId;
   const readOnly = source === "prisma" || managementLocked;
@@ -124,6 +127,13 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
     else props.onRunFacilityUpgradePreview(facilityPanelTarget.facilityId, facilityPanelTarget.action);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- die Vorschau-Funktionen sind je Render neu, der Sprung soll nur beim Wechsel des Ziels laufen
   }, [zielSchluessel]);
+
+  // WIRKUNG AUF DEN KADER (24.12.): nur für das eigene Team; in der Kartenansicht für alle Trainingsgebäude, sonst für das gewählte.
+  const wirkung = useGebaeudeWirkung(
+    { saveId: readOnly ? null : (saveId ?? null), teamId, gameState, variante: props.specialistWingVariant },
+    rows,
+    ansicht === "karten" ? rows.map((r) => r.id) : rows.filter((r) => r.id === sel).map((r) => r.id),
+  );
 
   const gefiltert = useMemo(
     () => (filter === "alle" ? rows : filter === "bau" ? rows.filter((r) => r.bau != null) : rows.filter((r) => zustandsTon(r) === filter)),
@@ -306,6 +316,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                       </span>
                     </span>
                     <small>{r.level > 0 ? effektText(r.currentEffect) : "noch nicht gebaut"}</small>
+                    {istTrainingsgebaeude(r.id) ? <WirkungZeile stand={wirkung[r.id]} /> : null}
                     {r.bau ? (
                       <small data-testid={`gebaeude-karte-bau-${r.id}`}>
                         <b className="bc-t" style={{ color: TON_FARBE.bau }}>{bauStufenText(r)}</b> · {bauRestText(r.bau)}
@@ -489,6 +500,9 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
           ) : selRow ? (
             <GebaeudeBlatt
               row={selRow}
+              gameState={gameState}
+              teamId={teamId}
+              wirkung={istTrainingsgebaeude(selRow.id) ? wirkung[selRow.id] : undefined}
               tab={tab}
               onTab={setTab}
               ziel={zielVon(selRow)}
