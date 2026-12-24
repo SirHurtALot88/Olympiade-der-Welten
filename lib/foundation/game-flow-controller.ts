@@ -6,6 +6,7 @@ import {
   activeTeamHasFormCardPool,
   activeTeamTransfersFinalized,
   getFormCardFlowStatus,
+  offenePflichtplaetzeNachDraft,
 } from "@/lib/foundation/form-card-flow";
 import {
   getTeamMatchdayLineupDraft,
@@ -679,6 +680,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
   // form-card pool distribution before the active team may field a lineup.
   // Reuses hasFormCardPool as the completion signal (see form-card-flow.ts).
   const transfersFinalized = activeTeamTransfersFinalized(gameState, activeTeamId);
+  const offenePflichtplaetze = offenePflichtplaetzeNachDraft(gameState, activeTeamId);
   const hasResults = hasCurrentMatchdayResult(gameState) || gameState.matchdayState.status === "resolved";
   // Fuer den Spieltagswechsel reicht "irgendein Ergebnis existiert" NICHT: die Arena bucht
   // D1 und D2 einzeln (commitThroughSide), ein D1-Teil-Commit legt aber schon eine
@@ -870,7 +872,10 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
         : activeRosterCount === 0
           ? ["empty_roster"]
           : [],
-      warnings: hasActiveTeam && activeRosterCount > 0 && !transfersFinalized ? ["transfers_finalize_pending"] : [],
+      warnings:
+        hasActiveTeam && activeRosterCount > 0 && !transfersFinalized
+          ? [offenePflichtplaetze > 0 ? `transfers_pflichtplaetze_offen:${offenePflichtplaetze}` : "transfers_finalize_pending"]
+          : [],
     }),
     ...buildPostTransferSteps(gameState, activeTeamId, { transfersFinalized, hasLineup, hasResults }),
     step({
