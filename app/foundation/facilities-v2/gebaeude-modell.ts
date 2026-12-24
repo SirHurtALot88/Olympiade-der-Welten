@@ -10,6 +10,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { einnahmeBeliebtheitSkaliert, fanartikelBetragFuerStufe, fanartikelWirkungText } from "@/lib/resolve/gebaeude-arten";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getFacilityLevelDefinition, type FacilityId, type SpecialistWingVariant, SPECIALIST_WING_VARIANTS } from "@/lib/facilities/facility-catalog";
+import { facilityLevelDefinitionFuer } from "@/lib/facilities/facility-effects";
 import { berechneVorstandBudgetStand, pruefeGebaeudeGegenStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { vorschauNaechsterKassensturz, type KassensturzVorschau } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import { baufreigabeWirktFuer } from "@/lib/resolve/vorstand-baufreigabe";
@@ -160,9 +161,15 @@ export function rueckbauErstattung(row: Pick<FacilityRowView, "id" | "level">): 
 }
 
 /** Unterhalt, Einnahme und Wirkung einer Stufe 0..5 aus dem Katalog (Stufe 0 = nichts). */
-export function stufenDaten(facilityId: FacilityId, stufe: number, fanartikelFaktor?: number | null, rehaAktiv = false): { wirkung: string; unterhalt: number; einnahme: number } {
+export function stufenDaten(
+  facilityId: FacilityId,
+  stufe: number,
+  fanartikelFaktor?: number | null,
+  rehaAktiv = false,
+  gebaeudeWerte?: FacilityRowView["gebaeudeWerte"],
+): { wirkung: string; unterhalt: number; einnahme: number } {
   if (stufe <= 0) return { wirkung: "kein Effekt", unterhalt: 0, einnahme: 0 };
-  const d = getFacilityLevelDefinition(facilityId, stufe);
+  const d = facilityLevelDefinitionFuer(gebaeudeWerte ? { gebaeudeWerte } : null, facilityId, stufe);
   // GEBAEUDE_ARTEN (21.12.): im neuen Regelstand zahlt der Fanshop kleine Fanartikel-Betraege mal Fan-Faktor und bremst den Fan-Schwund.
   if (facilityId === "fan_shop" && typeof fanartikelFaktor === "number") {
     return { wirkung: effektText(fanartikelWirkungText(stufe)), unterhalt: d?.seasonUpkeep ?? 0, einnahme: fanartikelBetragFuerStufe(stufe, fanartikelFaktor) };
@@ -308,8 +315,13 @@ const ACHSE_LABEL = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" } as const;
  * Was die gewaehlte Variante des Specialist Wing real tut: sie setzt die Trainings-Fokusachse und hebt den Routenbonus passender Spieler.
  * Die Zahl kommt aus dem Katalog (`modifierPct`), gewichtet mit der Effizienz wie `getSpecialistWingFocusBonusPct`.
  */
-export function beschreibeVariante(variante: SpecialistWingVariant, stufe: number, effizienzPct: number): string {
+export function beschreibeVariante(variante: SpecialistWingVariant, stufe: number, effizienzPct: number, gebaeudeWerte?: FacilityRowView["gebaeudeWerte"]): string {
   const eintrag = SPECIALIST_WING_VARIANTS[variante];
+  if (gebaeudeWerte) {
+    const pct = facilityLevelDefinitionFuer({ gebaeudeWerte }, "specialist_wing", Math.max(1, stufe))?.modifierPct ?? DEVELOPMENT_ROUTE_BONUS_BASE_PCT;
+    const wirksam = DEVELOPMENT_ROUTE_BONUS_BASE_PCT + (Math.max(0, pct - DEVELOPMENT_ROUTE_BONUS_BASE_PCT) * effizienzPct) / 100;
+    return `${eintrag.label}: Fokusachse ${ACHSE_LABEL[eintrag.focusAxis]} · +${zahl(wirksam, 0)} % Training für passende Trainingsziele`;
+  }
   const katalog = getFacilityLevelDefinition("specialist_wing", Math.max(1, stufe))?.modifierPct ?? DEVELOPMENT_ROUTE_BONUS_BASE_PCT;
   const bonus = DEVELOPMENT_ROUTE_BONUS_BASE_PCT + (Math.max(0, katalog - DEVELOPMENT_ROUTE_BONUS_BASE_PCT) * Math.max(effizienzPct, 100)) / 100;
   return `${eintrag.label}: Fokusachse ${ACHSE_LABEL[eintrag.focusAxis]} · +${zahl(bonus, 1)} % für passende Wege`;

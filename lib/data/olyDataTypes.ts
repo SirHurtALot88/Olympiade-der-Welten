@@ -1813,6 +1813,15 @@ export type TeamFacilityCollection = {
   facilities: Record<string, TeamFacilityRecord>;
   /** GEBAEUDE_ARTEN (21.12.): ABGELEITET, nie gespeichert (`getTeamFacilityState` setzt ihn bei jedem Lesen neu). Gesetzt = Fanshop ist ein Fanartikel-Gebaeude mit diesem Fan-Faktor; fehlt = alte Zahlen. */
   fanartikelFaktor?: number;
+  /** GEBAEUDE_WERTE (24.12.): ABGELEITET, nie gespeichert (wie `fanartikelFaktor`). Gesetzt = neue Trainingsgebäude-Werte; fehlt = Katalogwerte. */
+  gebaeudeWerte?: GebaeudeWerteKontext;
+};
+
+export type GebaeudeWerteKontext = {
+  /** Akademie nach Alter (bis 23) statt nach F/E/D: nur wo die Alter-Regel gilt. */
+  akademieNachAlter: boolean;
+  /** Der Spezialtrakt behandelt Leiden nur, wo die Behandlungs-Regel gilt (sonst verschweigt die Karte die Plätze). */
+  leidenPlaetze: boolean;
 };
 
 /**
@@ -5655,6 +5664,8 @@ export type SeasonState = {
   verhandlungstisch?: { seasonId: string; alle?: true; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERLOES_NACH_FREIGABE (24.12., lib/resolve/erloes-nach-freigabe.ts): Wechselliste der laufenden Saison. */
   erloesNachFreigabe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEBAEUDE_WERTE (24.12., lib/resolve/gebaeude-werte.ts): Wechselliste der laufenden Saison. */
+  gebaeudeWerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */

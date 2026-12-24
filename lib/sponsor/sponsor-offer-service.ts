@@ -47,8 +47,12 @@ import {
 } from "@/lib/sponsor/sponsor-leih-slate";
 import { baueRangmarke, sponsorRangraumFuer } from "@/lib/sponsor/sponsor-rangmarke";
 import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
+import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { GEBAEUDE_WERTE } from "@/lib/resolve/gebaeude-werte";
 import {
   ACADEMY_RATING_GRENZE,
+  LEIH_ACADEMY_MEDIAN_ANTEIL_ALTER,
   sponsorLeihPassungFuerTeam,
 } from "@/lib/sponsor/sponsor-leih-passung";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
@@ -1143,6 +1147,7 @@ function scoreOfferForAi(input: {
     entwicklerGrad: number;
     /** Anteil Kader mit Rating < 45; `null`, solange es keinen Kader gibt (Saison 1 vor dem Draft). */
     academyBerechtigtAnteil: number | null;
+    academyMedianAnteil?: number;
     kaderLuecke: number;
   };
 }): number {
@@ -1317,6 +1322,7 @@ function scoreOfferForAi(input: {
             verkaufsneigung: profile?.bias.sellForProfitAggression ?? 5,
             kaderTiefeNeigung: profile?.bias.rosterDepthPreference ?? 5,
             academyBerechtigtAnteil: input.leihPassung.academyBerechtigtAnteil,
+            academyMedianAnteil: input.leihPassung.academyMedianAnteil,
             kaderLuecke: input.leihPassung.kaderLuecke,
           })
         : 1;
@@ -1482,9 +1488,12 @@ export function chooseSponsorOfferForAiTeams(
     // (gemessen: 1 Spieler in der ganzen Liga), und ein Anteil „0 von 0 berechtigten Spielern" waere
     // kein Befund, sondern eine Falschaussage ueber jedes Team der Liga.
     const kader = nextGameState.rosters.filter((entry) => entry.teamId === team.teamId);
-    const berechtigt = kader.filter(
-      (entry) => (ratingByPlayerId.get(entry.playerId) ?? Number.POSITIVE_INFINITY) < ACADEMY_RATING_GRENZE,
-    ).length;
+    // GEBAEUDE_WERTE (24.12.): die Akademie trifft nach Alter (bis 23), sonst wie bisher nach Wertung.
+    const akademieNachAlter = getTeamFacilityState(nextGameState, team.teamId).gebaeudeWerte?.akademieNachAlter === true;
+    const berechtigt = kader.filter((entry) => {
+      const alter = akademieNachAlter ? alterVonSpieler(nextGameState, entry.playerId) : null;
+      return alter != null ? alter <= GEBAEUDE_WERTE.akademieAlterBis : (ratingByPlayerId.get(entry.playerId) ?? Number.POSITIVE_INFINITY) < ACADEMY_RATING_GRENZE;
+    }).length;
     const leihPassung = {
       beliebtheit: computeTeamBeliebtheitFromGameState(nextGameState, team.teamId).value,
       entwicklerGrad: getTeamDevelopmentTendency({
@@ -1494,6 +1503,7 @@ export function chooseSponsorOfferForAiTeams(
         gmArchetype: getTeamGeneralManager(nextGameState, team.teamId)?.profile?.archetype ?? null,
       }).score,
       academyBerechtigtAnteil: kader.length > 0 ? berechtigt / kader.length : null,
+      ...(akademieNachAlter ? { academyMedianAnteil: LEIH_ACADEMY_MEDIAN_ANTEIL_ALTER } : {}),
       // OHNE KADER GIBT ES KEINE KADERLUECKE, sondern gar keine Aussage. Rechnete man hier
       // `playerOpt − 0`, bekaeme in Saison 1 JEDES Team dieselbe maximale Luecke (gemessen: 8 bis 14)
       // — ein konstanter Zuschlag fuer alle statt einer Unterscheidung, und der Reha-/Scouting-Term

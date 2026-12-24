@@ -167,6 +167,7 @@ import { teamKernFuer } from "@/lib/resolve/team-kern";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
+import { gebaeudeWerteFuer } from "@/lib/resolve/gebaeude-werte";
 import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { abgangsRegelnFuer } from "@/lib/resolve/abgangs-regeln";
@@ -439,6 +440,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("lohnUnten", "lohnUnten", lohnUntenFuer(gs, md)),
     z("gebaeudeUeberschuss", "gebaeudeUeberschuss", gebaeudeUeberschussFuer(gs, md)),
     z("gebaeudeArten", "gebaeudeArten", gebaeudeArtenFuer(gs, md)),
+    z("gebaeudeWerte", "gebaeudeWerte", gebaeudeWerteFuer(gs, md)),
     z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("abgabeAufloesung", "abgabeAufloesung", abgabeAufloesungFuer(gs, md)),
     z("vertragAufloesen", "vertragAufloesen", vertragAufloesenFuer(gs, md)),
