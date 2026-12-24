@@ -1226,6 +1226,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           onTeamSchritt={geheZuTeamSchritt}
           // Solange das Saison-Briefing offen ist, legt sich kein zweiter Dialog darueber (sonst ist „Später“ nicht klickbar, 23.12.).
           ohneDialog={seasonBriefingOpen || (Boolean(startStand) && (activeView === "prize" || activeView === "scoutingCenterV2"))}
+          nurBalken={(activeView as string) === "playerProfile"}
         />
       ) : null}
       {(leagueSetupStatus === "in_progress" && ligaDraftTor.aktiv) || ligaDraftTor.hinweis ? null : leagueSetupStatus === "in_progress" ? (

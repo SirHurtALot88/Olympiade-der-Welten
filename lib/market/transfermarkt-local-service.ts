@@ -9,6 +9,7 @@ import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -2468,7 +2469,11 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     if (!player || isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, player.id)) {
       return item;
     }
-    const scoutSpannen = scoutListenSichtFuer(gameState, teamId, player, { potenzial: scoutPotenzialWert(gameState, player) });
+    // Mit Stärke wie im Profil: das Potenzial liegt nie unter dem, was der Spieler nach derselben Schätzung heute schon kann.
+    const scoutSpannen = scoutListenSichtFuer(gameState, teamId, player, {
+      staerke: staerkeSkalaFuer(gameState)?.jeSpieler.get(player.id) ?? null,
+      potenzial: scoutPotenzialWert(gameState, player),
+    });
     return {
       ...item,
       scoutSpannen,

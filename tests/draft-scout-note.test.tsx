@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { brettFitPasst, DraftBrett } from "@/app/foundation/draft-modern/DraftLive";
+import { draftPotenzial } from "@/app/foundation/draft-modern/draft-potenzial";
+import { brettFitPasst, DraftBrett, DRAFT_SPALTEN_MIT_NOTE } from "@/app/foundation/draft-modern/DraftLive";
 
 /** Chris 23.12.: Favoriten aus der Scout-Mappe im Draft „mit allen Informationen“ wiederfinden. */
 
@@ -52,7 +53,7 @@ describe("Draft-Brett: Scout-Note wie in der Mappe", () => {
   it("zeigt je Zeile die Note, ungesehene bekommen „?“", () => {
     const h = brett(["a", "b"], { scoutNoten: new Map([["a", { note, urteil: { wort: note.wort, ton: note.ton, satz: note.satz } }]]) });
     expect(h).toContain('data-testid="draft-kopf-note"');
-    const zellen = [...h.matchAll(/data-testid="draft-scout-note"><span class="dsn n(\d)"[^>]*>([^<]*)</g)].map((m) => `${m[1]}:${m[2]}`);
+    const zellen = [...h.matchAll(/data-testid="draft-scout-note"><span class="dsn n(\d)[^"]*"[^>]*>([^<]*)</g)].map((m) => `${m[1]}:${m[2]}`);
     expect(zellen).toEqual(["2:2+", "0:?"]);
   });
 
@@ -87,5 +88,30 @@ describe("Draft-Brett: die Merkliste zeigt jeden Favoriten", () => {
 
   it("ohne Merkliste bleibt er, wie er war (abschaltbar)", () => {
     expect(brettFitPasst(passtNicht, false, true)).toBe(true);
+  });
+});
+
+describe("Draft-Brett: Alter vor der Eignung", () => {
+  it("steht je Zeile da, auch ohne Scouting, und ohne Lebenslauf als Strich", () => {
+    const h = brett(["a", "b"], { alterVon: (id: string) => (id === "a" ? 33 : null) });
+    expect(h).toContain('data-testid="draft-kopf-alter"');
+    const alter = [...h.matchAll(/data-testid="draft-alter"><b class="t">([^<]*)</g)].map((m) => m[1]);
+    expect(alter.sort()).toEqual(["33", "—"]);
+  });
+});
+
+describe("Draft-Brett: Potenzial neben der Eignung", () => {
+  it("zeigt Spanne oder „?“ und sortiert die Spalten Alter, Eignung, Potenzial, Note", () => {
+    const h = brett(["a"], { scoutNoten: new Map() });
+    expect(h).toContain('data-testid="draft-potenzial"');
+    const ids = DRAFT_SPALTEN_MIT_NOTE.map((d) => d.id);
+    expect(ids.slice(ids.indexOf("alt"), ids.indexOf("alt") + 4)).toEqual(["alt", "eg", "pot", "note"]);
+  });
+
+  it("nimmt unter den Scouting-Spannen nur die gezeigte Spanne und erfindet keine Zahl", () => {
+    const item = { playerId: "a", scoutSpannen: { potenzial: { von: 60, bis: 80, exakt: false } }, potentialRange: { min: 1, max: 2 } };
+    expect(draftPotenzial({} as never, item as never)).toEqual({ von: 60, bis: 80, exakt: false });
+    expect(draftPotenzial({} as never, { playerId: "a", scoutSpannen: { potenzial: null } } as never)).toBeNull();
+    expect(draftPotenzial({} as never, { playerId: "a", potentialRange: null } as never)).toBeNull();
   });
 });

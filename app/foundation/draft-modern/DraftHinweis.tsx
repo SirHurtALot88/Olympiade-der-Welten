@@ -165,6 +165,7 @@ export function DraftHinweis({
   ownerId,
   onTeamSchritt,
   ohneDialog = false,
+  nurBalken = false,
 }: {
   saveId: string;
   /** Der Mensch an diesem Bildschirm: welche Teams sind seine? */
@@ -173,6 +174,8 @@ export function DraftHinweis({
   onTeamSchritt: (teamId: string, schritt: StartSchrittOffen) => void;
   /** START-ZIELE: auf der Sponsoren- oder Scouting-Seite ist man schon beim Schritt, da legt sich kein Dialog darueber. */
   ohneDialog?: boolean;
+  /** 24.12.: im Spielerprofil liegt kein Dialog darueber (er verdeckte das Profil aus der Scout-Mappe); der Balken oben bleibt. */
+  nurBalken?: boolean;
   teamId: string | null;
   roomContext: FoundationRoomContext | null | undefined;
   onOeffnen: () => void;
@@ -285,7 +288,7 @@ export function DraftHinweis({
   const gesperrt = Boolean(anderesTeam) || wartetNurAufAndere;
   const scoutingDran = Boolean(start && !startSchritt && !gesperrt && offen);
   const phase = startSchritt ?? (anderesTeam ? `team:${anderesTeam.teamId}` : "wahl");
-  const spaeter = ohneDialog || spaeterPhase === phase;
+  const spaeter = ohneDialog || nurBalken || spaeterPhase === phase;
   // START-ZIELE: auf der Seite des Schritts traegt deren Leiste Kette und Knopf, ein zweiter Balken waere doppelt.
   if (ohneDialog) return null;
   const text = startSchritt

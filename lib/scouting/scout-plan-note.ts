@@ -6,6 +6,7 @@
  * Irrtum des Scouts (`scout-irrtum.ts`). Der Scout gibt genau EINE Note (Chris, 22.12.), nie einen Bereich, und darf damit danebenliegen.
  * Die Notenstufen sind dieselben wie im Scout-Urteil (`scoreToScoutGrade`). Rein: kein Spielstand, keine Suche.
  */
+import type { StufenFarbe } from "@/lib/foundation/stufen-farbe";
 import { scoutSicherheit } from "@/lib/scouting/scout-irrtum";
 import { scoreToScoutGrade } from "@/lib/scouting/scout-verdict-service";
 
@@ -54,6 +55,8 @@ export type ScoutNote = {
   punkte: number;
   /** Wie sicher sich der Scout ist. */
   sicher: string;
+  /** Günstig oder teuer für die Leistung: färbt das Gehalt, aus derselben Rechnung wie „hebt“/„drückt“. */
+  preis: { farbe: StufenFarbe; text: string };
   hebt: string[];
   drueckt: string[];
   /** Die Rolle („Stammspieler“, „Talent“ …) samt Grund; aus derselben Rechnung wie die Note. */
@@ -119,11 +122,11 @@ export function scoutNote(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNote | 
   const drueckt: string[] = [];
   if (zuTeuer) drueckt.push("für uns zu teuer");
   if (!s.soeldner && s.gemieden) drueckt.push("von einer Rasse, die wir meiden");
-  if (!zuTeuer && t.preis >= 0.65) hebt.push(t.preis >= 0.8 ? "sehr günstig für die Leistung" : "günstig für die Leistung");
+  const preis = preisUrteil(t, zuTeuer);
+  if (preis.farbe === "blau" || preis.farbe === "gruen") hebt.push(preis.text);
   if (t.staerke >= 0.85) hebt.push("sehr stark");
   else if (t.staerke <= 0.35) drueckt.push("schwach im Vergleich");
-  // „teuer für die Leistung“ nur, wenn der Preis über der Leistung liegt; ein Star, der hält, was er kostet, ist bloß „teuer“.
-  if (!zuTeuer && t.preis <= 0.4) drueckt.push(t.preisRang - t.staerke >= 0.1 ? "teuer für die Leistung" : "teuer");
+  if (!zuTeuer && (preis.farbe === "orange" || preis.farbe === "rot")) drueckt.push(preis.text);
   if (t.jugend > 0.5 && t.decke >= 0.75) hebt.push("mit viel Zukunft");
   if (s.alter != null && s.alter >= 32) drueckt.push(`schon ${s.alter} Jahre alt`);
   if (t.bedarf != null && t.bedarf >= 0.5) hebt.push(`Verstärkung in ${t.besser} Disziplinen`);
@@ -138,7 +141,33 @@ export function scoutNote(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNote | 
   const ton: ScoutUrteilTon = farbe >= 5 ? "nein" : farbe === 4 ? "warn" : farbe === 3 ? "neutral" : talent ? "talent" : "gut";
   const grund = [hebt.slice(0, 2).join(" und "), drueckt[0]].filter(Boolean).join(", aber ") || "solide, nichts sticht heraus";
   const satz = `${grund.charAt(0).toUpperCase()}${grund.slice(1)}.`;
-  return { text, stufe: farbe, punkte, sicher: scoutSicherheit(s.wissen), hebt, drueckt, wort, ton, satz };
+  return { text, stufe: farbe, punkte, sicher: scoutSicherheit(s.wissen), preis, hebt, drueckt, wort, ton, satz };
+}
+
+const NOTEN_FARBE: readonly StufenFarbe[] = ["blau", "gruen", "gelb", "orange", "rot", "rot"];
+
+/**
+ * DIE eine Farbzuordnung der Scout-Note (Chris, 24.12.): Heat-Skala Blau > Grün > Gelb > Orange > Rot, Farben `--stufe-*`.
+ * Note 1 blau, 2 grün, 3 gelb, 4 orange, 5 und 6 rot; `null` ohne Note.
+ */
+export function scoutNoteFarbe(stufe: number | null | undefined): StufenFarbe | null {
+  return stufe == null ? null : (NOTEN_FARBE[stufe - 1] ?? null);
+}
+
+/** Preis-Urteil aus denselben Schwellen wie der Satz daneben, damit Farbe und Text sich nie widersprechen. */
+function preisUrteil(t: { preis: number; preisRang: number; staerke: number }, zuTeuer: boolean): ScoutNote["preis"] {
+  if (zuTeuer) return { farbe: "rot", text: "für uns zu teuer" };
+  if (t.preis >= 0.8) return { farbe: "blau", text: "sehr günstig für die Leistung" };
+  if (t.preis >= 0.65) return { farbe: "gruen", text: "günstig für die Leistung" };
+  if (t.preis > 0.4) return { farbe: "gelb", text: "Preis passt zur Leistung" };
+  // „teuer für die Leistung“ nur, wenn der Preis über der Leistung liegt; ein Star, der hält, was er kostet, ist bloß „teuer“.
+  return t.preisRang - t.staerke >= 0.1 ? { farbe: "rot", text: "teuer für die Leistung" } : { farbe: "orange", text: "teuer" };
+}
+
+/** Fit auf derselben Skala; die 6 ist dieselbe Grenze wie „gut/schlecht für die Kabine“. */
+export function scoutFitFarbe(fit: number): StufenFarbe {
+  const f = Math.round(fit);
+  return f >= 12 ? "blau" : f >= 6 ? "gruen" : f > -6 ? "gelb" : f > -12 ? "orange" : "rot";
 }
 
 /** Der Hinweis beim Überfahren. */

@@ -22,6 +22,7 @@ import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { formatScoutedImpactDelta } from "@/lib/market/transfermarkt-scouting";
+import { scoutNoteFarbe } from "@/lib/scouting/scout-plan-note";
 import type { GescouteterSpieler } from "@/lib/scouting/scout-uebersicht-gescoutet";
 import type { ScoutVerdict } from "@/lib/scouting/scout-verdict-service";
 import type { ScoutingReportData } from "@/lib/scouting/scouting-report-service";
@@ -91,19 +92,8 @@ function statusVon(e: ScoutingQueueRow): Status {
 }
 
 function tonVon(v: ScoutVerdict | null | undefined): string {
-  if (!v || v.displayWholeGrade == null) return "var(--bc-stumm)";
-  switch (v.recommendationTone) {
-    case "elite":
-      return "var(--stufe-blau)";
-    case "good":
-      return "var(--stufe-gruen)";
-    case "warn":
-      return "var(--stufe-orange)";
-    case "risk":
-      return "var(--stufe-rot)";
-    default:
-      return "var(--bc-leise)";
-  }
+  const farbe = scoutNoteFarbe(v?.displayWholeGrade);
+  return farbe ? `var(--stufe-${farbe})` : "var(--bc-stumm)";
 }
 
 /* ------------------------------------------------------------------ Bausteine */

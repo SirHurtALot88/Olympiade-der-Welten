@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { mappeSpaltenVorlage, MAPPE_SPALTEN } from "@/app/foundation/scouting-plan/mappe-spalten";
+import { standardBreiten } from "@/app/foundation/shared/spalten-layout";
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
 import { SCOUT_IRRTUM_PUNKTE, scoutIrrtum } from "@/lib/scouting/scout-irrtum";
-import { scoutNote, scoutNotePunkte, type ScoutNoteEingabe, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
+import { scoutFitFarbe, scoutNote, scoutNoteFarbe, scoutNotePunkte, type ScoutNoteEingabe, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 
 const reihe = Array.from({ length: 101 }, (_, i) => i);
 const rahmen: ScoutNoteRahmen = { feld: { staerke: reihe, potenzial: reihe, gehalt: reihe, marktwert: reihe }, eigene: {}, gehaltDeckel: 80, spezialist: 90 };
@@ -103,5 +105,29 @@ describe("Nebel-Körbe enden bei 100 (Chris 22.12.)", () => {
     }
     expect(nebelKorb(100, 10)).toEqual({ von: 90, bis: 100 });
     expect(nebelKorb(73, 10)).toEqual({ von: 70, bis: 79 });
+  });
+});
+
+describe("Scout-Note: Farbe (Chris, 24.12.)", () => {
+  it("Heat-Skala: 1 blau, 2 grün, 3 gelb, 4 orange, 5 und 6 rot; ohne Note keine Farbe", () => {
+    expect([1, 2, 3, 4, 5, 6].map((n) => scoutNoteFarbe(n))).toEqual(["blau", "gruen", "gelb", "orange", "rot", "rot"]);
+    expect(scoutNoteFarbe(null)).toBeNull();
+    expect(scoutNoteFarbe(0)).toBeNull();
+  });
+});
+
+describe("Scout-Mappe: Gehalt- und Fit-Farbe (Chris, 24.12.)", () => {
+  it("Fit: hohe Pluswerte blau und grün, um null gelb, Minus orange und rot", () => {
+    expect([17, 12, 8, 6, 5, 0, -5, -6, -11, -12].map(scoutFitFarbe)).toEqual(["blau", "blau", "gruen", "gruen", "gelb", "gelb", "gelb", "orange", "orange", "rot"]);
+  });
+
+  it("Spalten: unberührt bleibt die alte Spur, gezogen gilt genau die Breite", () => {
+    const standard = standardBreiten(MAPPE_SPALTEN);
+    const ohne = mappeSpaltenVorlage(standard);
+    expect(ohne.vorlage).toContain("minmax(calc(var(--u) * 7), 1.2fr)");
+    expect(ohne.minBreite).toBeCloseTo(68.6, 1);
+    const gezogen = mappeSpaltenVorlage({ ...standard, por: 6 });
+    expect(gezogen.vorlage).toContain("calc(var(--u) * 6)");
+    expect(gezogen.minBreite).toBeCloseTo(72, 1);
   });
 });

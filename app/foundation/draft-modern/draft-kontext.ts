@@ -1,3 +1,4 @@
+import type { AnzeigeSpanne } from "@/lib/foundation/potenzial-anzeige";
 import type { DraftScoutNote } from "@/app/foundation/draft-modern/draft-scout-noten";
 import type { KartenfarbenLage } from "./DraftMeinKopf";
 import type { StufenSchwellen } from "@/lib/foundation/stufen-farbe";
@@ -12,7 +13,7 @@ import type { Bekannter } from "@/lib/beziehungen/kader-bekannte";
 export type DraftMeinKaderSpieler = { playerId: string; name: string; className: string; ratings: Record<string, number | null | undefined> | null | undefined };
 
 /** `gehaltEcht` = was der Pick bucht; nur für Sperren. Gezeigt wird `item.salary` bzw. `item.gehaltSpanne`. */
-export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht; gehaltEcht: number };
+export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht; gehaltEcht: number; potenzial?: AnzeigeSpanne | null };
 
 /** Was jede Teil-Ansicht der Draft-Seite braucht. Alles nur lesend; geschrieben wird über `aktionen`. */
 export type DraftKontext = {
@@ -37,6 +38,8 @@ export type DraftKontext = {
   feedNachladen?: boolean;
   /** Scout-Note und Urteil je gesichtetem Spieler wie in der Scout-Mappe; `null`/fehlt = Spielstand ohne Scout-Kraft. */
   scoutNoten?: Map<string, DraftScoutNote> | null;
+  /** Alter in Jahren (immer sichtbar, auch ungescoutet); `null` ohne Lebenslauf. */
+  alterVon?: (playerId: string) => number | null;
   nebelAus: boolean;
   /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte, aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
   stufenSchwellen: StufenSchwellen;
