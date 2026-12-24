@@ -3,6 +3,8 @@ import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerGroesse } from "@/lib/data/playerSizeData";
 import { beziehungenVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
+import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
+import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { beziehungenFuerMotor, beziehungenStandFuerArena } from "@/lib/beziehungen/arena-beziehungen";
@@ -64,6 +66,11 @@ export type ArenaSpieler = {
    * Rundfahrt-Feld (hinter dessen eigenem Stempel); gerechnet wird damit nirgends sonst.
    */
   bz?: Record<string, number>;
+  /**
+   * CHARAKTER (23.12., docs/regeln/charakter-anweisungen.md): die drei Werte aus der Persoenlichkeit, die bestimmen, was jemand tut (Teamgeist, Professionalitaet, Aggressivitaet, 1..100).
+   * Gesetzt nur unter dem Stempel `charakterAnweisungen`; ohne ihn ist der Kader Byte fuer Byte der alte.
+   */
+  cw?: { TEA: number; PRO: number; AGG: number };
   /**
    * HEUTE VERLETZT (28.11., Mini-DM-Befund docs/design/kampf-tdm-minidm-28-11.md): `d` und `a` sind dann schon mit `faktor`
    * skaliert (INJURY_PERFORMANCE_MULTIPLIER). Der Motor rechnet damit nicht -- er zeigt es nur an (Eignung der Kachel = d/faktor,
@@ -230,6 +237,7 @@ export function buildArenaTeam(
     return name && namenZaehler.get(name) === 1 ? name : null;
   };
   const beziehungen = spielerBeziehungenRegelAktivFuer(gameState) ? spielerBeziehungenVon(gameState) : null;
+  const mitCharakter = charakterAnweisungenFuer(gameState) === "neu";
   for (const playerId of spielerIds) {
     if (gesperrt && gesperrt.size > 0 && gesperrt.has(`${teamId}::${playerId}`)) continue;
     const basisSpieler = spielerById.get(playerId);
@@ -243,6 +251,10 @@ export function buildArenaTeam(
     if (beziehungen) {
       const bz = bezugsMap(beziehungen, playerId, spielerById);
       if (bz) arenaSpieler.bz = bz;
+    }
+    if (mitCharakter) {
+      const w = berechnePersoenlichkeitsWerte(player);
+      arenaSpieler.cw = { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG };
     }
     const signal = formMoral?.get(playerId);
     kader.push(signal ? scaleArenaPlayerByMultiplier(arenaSpieler, signal.multiplier) : arenaSpieler);

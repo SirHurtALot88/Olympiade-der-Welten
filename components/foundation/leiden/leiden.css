@@ -10,3 +10,14 @@
 .leiden-akte__wirkung { opacity: 1; color: #ffb36b; }
 .leiden-marke.is-pille { align-items: center; gap: 5px; padding: 2px 9px 2px 5px; border: 1px solid rgba(255, 170, 70, 0.55); border-radius: 999px; background: rgba(255, 150, 40, 0.12); color: #ffc58a; font-family: var(--schrift-zahl); font-weight: 700; white-space: nowrap; }
 .leiden-attribut { display: inline-flex; margin-left: 4px; vertical-align: middle; cursor: help; }
+
+.leiden-kur { margin-top: 0.45em; border: 1px solid var(--linie, rgba(148, 163, 184, 0.28)); border-radius: 6px; padding: 0.5em 0.6em; }
+.leiden-kur__werte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5em; margin: 0 0 0.45em; }
+.leiden-kur__werte dt { font-size: 0.78em; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.04em; }
+.leiden-kur__werte dd { margin: 0; font-family: var(--schrift-zahl, inherit); font-size: 1.05em; }
+.leiden-kur__werte small { display: block; opacity: 0.7; font-size: 0.8em; }
+.leiden-kur__fuss { display: flex; align-items: center; gap: 0.7em; flex-wrap: wrap; }
+.leiden-kur .leiden-kur__fuss button { font: inherit; border-radius: 5px; border: 1px solid rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.14); color: inherit; padding: 0.22em 0.9em; cursor: pointer; }
+.leiden-kur .leiden-kur__fuss button.is-an { border-color: rgba(148, 163, 184, 0.45); background: transparent; }
+.leiden-kur .leiden-kur__fuss button:disabled { opacity: 0.45; cursor: not-allowed; }
+.leiden-kur p { margin: 0; font-size: 0.86em; opacity: 0.85; }

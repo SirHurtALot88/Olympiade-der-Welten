@@ -34,6 +34,8 @@ import {
   type BudgetWahl,
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { gespraechCharakter } from "@/lib/finance/vorstand-gespraech";
+import { ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
+import { vorstandZielZusageAktivFuer } from "@/lib/resolve/vorstand-ziel-zusage";
 
 export type HebelZeile = {
   /** Eindeutiger Schluessel der Stufe innerhalb des Hebels. */
@@ -78,12 +80,15 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
   };
   const sperrAlles = alles ? "Ersetzt durch den Sonderantrag" : null;
 
+  const ohneGeld = vorstandZielZusageAktivFuer(gameState);
   const ambition: HebelZeile[] = AMBITION_SCHRITTE.map((schritt) => {
-    const p = punkteAmbition(schritt, charakter, q0, saison, zielRang);
+    const p = punkteAmbition(schritt, charakter, q0, saison, zielRang, ohneGeld);
     const plaetze = AMBITION_PLAETZE[schritt];
     const ziel = zielRang != null ? ` (Rang ${Math.max(1, zielRang - plaetze)})` : "";
+    // Weniger Geldstufen als Zielschritte (Regel VORSTAND_ZIEL_ZUSAGE): die Zeile sagt, was es nicht gibt.
+    const geld = p != null && schritt > 0 && p.geldStufen < schritt ? (p.geldStufen === 0 ? " · kein Geld extra" : ` · Geld nur bis ${prozent(p.quote)}`) : "";
     const text =
-      schritt === 0 ? "sein Vorschlag" : plaetze > 0 ? `Ziel ${plaetze} ${plaetze === 1 ? "Platz" : "Plätze"} besser${ziel}` : `Ziel ${-plaetze} Plätze tiefer${ziel}`;
+      schritt === 0 ? "sein Vorschlag" : plaetze > 0 ? `Ziel ${plaetze} ${plaetze === 1 ? "Platz" : "Plätze"} besser${ziel}${geld}` : `Ziel ${-plaetze} Plätze tiefer${ziel}`;
     const f = AMBITION_FOLGE[schritt];
     return {
       schluessel: String(schritt),
@@ -98,7 +103,7 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
       vorschlag: schritt === 0,
       gesperrt:
         sperrAlles ??
-        (p == null ? (schritt > 0 ? (saison <= 2 && (quoteFuerSchritt(q0, schritt, 3) ?? 0) > 1 ? "ab Saison 3: Vorgriff auf die Rücklage erst, wenn sie voll ist" : "über 110 % geht es nicht") : saison <= 1 ? "in Saison 1 nicht unter 80 %" : "nicht unter 70 %") : null),
+        (p == null ? (schritt > 0 ? (ohneGeld ? (zielRang === 1 ? "er erwartet schon Rang 1" : zielRang == null ? "es gibt kein Rang-Ziel" : "höher als Rang 1 geht nicht") : saison <= 2 && (quoteFuerSchritt(q0, schritt, 3) ?? 0) > 1 ? "ab Saison 3: Vorgriff auf die Rücklage erst, wenn sie voll ist" : "über 110 % geht es nicht") : saison <= 1 ? "in Saison 1 nicht unter 80 %" : "nicht unter 70 %") : null),
     };
   });
   // Die Quote einer gesperrten Stufe ist 0: dann zeigt die Zeile den Gedankenstrich im UI, nicht „0 %“.
@@ -110,9 +115,12 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
     locker: "ein Viertel anzapfen",
     mutig: "die Hälfte anzapfen",
   };
+  // Im Startdraft aendert die Stufe nichts: ganze Spalte fest auf „Normal“, nur dort steht eine Zahl, keine Punkte.
+  const ruecklageFest = ruecklageImStartdraftFest(gameState);
   const ruecklage: HebelZeile[] = RUECKLAGE_STUFEN.map((stufe) => {
-    const stand = alles ? null : mit({ ruecklage: stufe });
-    const pk = punkteRuecklage(stufe, charakter);
+    const nurNormal = ruecklageFest && stufe !== "normal";
+    const stand = alles || nurNormal ? null : mit({ ruecklage: stufe });
+    const pk = ruecklageFest ? 0 : punkteRuecklage(stufe, charakter);
     return {
       schluessel: stufe,
       name: { eisern: "Eisern", vorsichtig: "Vorsichtig", normal: "Normal", locker: "Locker", mutig: "Mutig" }[stufe],
@@ -122,9 +130,9 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
       zusage: pk > 0 ? pk : 0,
       bitte: pk < 0 ? -pk : 0,
       folge: RUECKLAGE_SOFORT[stufe] === 0 ? "ohne Folge" : `Vertrauen ${f2(RUECKLAGE_SOFORT[stufe])} sofort`,
-      gewaehlt: !alles && w.ruecklage === stufe,
+      gewaehlt: !alles && (ruecklageFest ? stufe === "normal" : w.ruecklage === stufe),
       vorschlag: stufe === "normal",
-      gesperrt: sperrAlles,
+      gesperrt: sperrAlles ?? (ruecklageFest ? (stufe === "normal" ? "im Startdraft fest" : "erst nach dem Draft") : null),
     };
   });
 

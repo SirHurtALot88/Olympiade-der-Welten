@@ -26,6 +26,7 @@ export const dynamic = "force-dynamic";
  * Reserve) gibt es nur fuer ein Team, fuer das der Aufrufer dasselbe Schreibrecht hat (A7) — sonst nur die oeffentliche.
  */
 import { teamsOhneStartSponsor } from "@/lib/board/start-schritte";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
 import { NextResponse } from "next/server";
 
@@ -133,6 +134,15 @@ function holeScoutVorDraftNach(persistence: ReturnType<typeof createPersistenceS
   }
 }
 
+/**
+ * Ging der Server zwischen Startwahl und Scout-Lauf neu an (24.12.), kommt keine Startwahl mehr. Darum vor dem ersten Pick noch
+ * einmal nachsehen; war der Lauf schon da, ändert das nichts.
+ */
+function holeScoutVorDraftNachVorErstemPick(persistence: ReturnType<typeof createPersistenceService>, saveId: string, gameState: GameState): void {
+  const draft = ligaDraftDieserSaison(gameState);
+  if (draft && draft.verlauf.length === 0 && !wartetAufStartWahl(draft)) holeScoutVorDraftNach(persistence, saveId);
+}
+
 function zahl(wert: string | null, standard: number): number {
   const n = Number(wert);
   return Number.isFinite(n) ? n : standard;
@@ -184,11 +194,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  /** Fürs Protokoll: welche Aktion an welchem Spielstand gescheitert ist. */
+  let wobei = "";
   try {
     const body = (await request.json().catch(() => ({}))) as DraftRequestBody;
     const saveId = body.saveId?.trim() ?? "";
     const teamId = body.teamId?.trim() ?? "";
     const aktion = body.aktion as DraftAktion;
+    wobei = `${String(aktion)} (${saveId}, ${teamId})`;
     if (!saveId || !AKTIONEN.has(aktion)) return fehler("saveId_oder_aktion_fehlt", 400);
 
     // Schalter (Review #1619, S1): ohne ihn ist die Route stumm — nur `abbrechen` bleibt als Ausweg.
@@ -277,6 +290,7 @@ export async function POST(request: Request) {
         ergebnis = { draft: brecheLigaDraftAb({ persistence, saveId }) };
         break;
       case "ki_schritt": {
+        holeScoutVorDraftNachVorErstemPick(persistence, saveId, vorher.gameState);
         const maxPicks = Math.max(1, Math.min(LIGA_DRAFT_MAX_PICKS_JE_SCHRITT, Math.floor(Number(body.maxPicks) || 1)));
         ergebnis = await laufeKiZuegeMitClaude({ persistence, saveId, maxPicks, erwarteteNr });
         break;
@@ -285,6 +299,7 @@ export async function POST(request: Request) {
         if (ligaDraftDieserSaison(vorher.gameState)?.verlauf.length !== erwarteteNr) {
           throw new LigaDraftFehler("draft_stand_veraltet");
         }
+        holeScoutVorDraftNachVorErstemPick(persistence, saveId, vorher.gameState);
         // Kehrt sofort zurueck; den Fortschritt liest die Seite ueber GET (Variante A/B: „KI pickt fertig“).
         // `schnell`: „Vor zu meinem Pick“ — grosse Happen, ein Schreiben je ~1 s Picks (Dienst: LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS).
         void laufeKiImHintergrund({
@@ -417,6 +432,7 @@ export async function POST(request: Request) {
     }
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;
+    console.error(`[api/draft] ${wobei} fehlgeschlagen:`, error);
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : "draft_aktion_fehlgeschlagen" },
       { status: 500 },

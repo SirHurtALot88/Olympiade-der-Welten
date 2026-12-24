@@ -127,7 +127,7 @@ export const KAPITEL: readonly Kapitel[] = [
         titel: "Verhandeln: bitten und zusagen",
         was: "Drei Hebel und ein Sonderantrag. Links antwortet der Vorstand sofort.",
         tust: "Hebel stellen, bis die Antwort „Zustimmung“ lautet. Dann weiter zur Vereinbarung.",
-        wirkt: "Mehr Ambition heißt mehr Geld, aber auch ein härteres Ziel.",
+        wirkt: "Mehr Ambition heißt ein härteres Ziel. Mehr Geld gibt es dafür nur, wenn der Vorstand mehr freigeben kann.",
         bereich: "vorstand",
       },
       {

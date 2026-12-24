@@ -58,6 +58,7 @@ import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
+import { ANWEISUNGEN, ANWEISUNG_DISZIPLINEN } from "@/lib/lineups/anweisungen";
 import { halbiertAmSpieltag, verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { klickAuswahl, NICHTS_GEWAEHLT, type Auswahl, type AuswahlKlick } from "@/lib/lineups/einsatzliste-auswahl";
@@ -138,9 +139,9 @@ const SPERRTEXT: Record<string, string> = {
 };
 
 /** Ausfall-Zeichen (16.12.): rotes Kreuz = verletzt, rote Karte = gesperrt (Karten-Sperre). Nur Anzeige. */
-function AusfallZeichen({ gesperrt, neuzugang = false, klasse = "", testid, hinweis = "Verletzt: nicht einsetzbar" }: { gesperrt: boolean; neuzugang?: boolean; klasse?: string; testid?: string; hinweis?: string }) {
+function AusfallZeichen({ gesperrt, neuzugang = false, verweigert = false, klasse = "", testid, hinweis = "Verletzt: nicht einsetzbar" }: { gesperrt: boolean; neuzugang?: boolean; verweigert?: boolean; klasse?: string; testid?: string; hinweis?: string }) {
   return gesperrt ? (
-    <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label={neuzugang ? "Neu verpflichtet" : "Gesperrt"} data-bc-tip={neuzugang ? "Neu verpflichtet: erst ab dem nächsten Spieltag einsetzbar" : "Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter"} data-testid={testid} />
+    <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label={neuzugang ? "Neu verpflichtet" : verweigert ? "Tritt nicht an" : "Gesperrt"} data-bc-tip={neuzugang ? "Neu verpflichtet: erst ab dem nächsten Spieltag einsetzbar" : verweigert ? "Tritt wegen eines Leidens diesen Spieltag nicht an" : "Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter"} data-testid={testid} />
   ) : (
     <span className={`elm-aus elm-aus--kreuz ${klasse}`} role="img" aria-label="Verletzt" data-bc-tip={hinweis} data-testid={testid}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="#fff" /></svg>
@@ -293,6 +294,7 @@ export default function EinsatzlisteModern(props: Props) {
     getDisciplineStrategie,
     onUpdateDisciplineStrategie,
     breakingWaffen,
+    anweisungen,
     formCardControlsBySide,
     onAssignDisciplineFormCard,
     formCardSavePendingSide,
@@ -323,6 +325,7 @@ export default function EinsatzlisteModern(props: Props) {
     };
   }, []);
   const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
+  const [anweisungOffen, setAnweisungOffen] = useState<Seite | null>(null);
   const [steuerungOffen, setSteuerungOffen] = useState(false);
   const [sortKey, setSortKey] = useState<"platz" | "disz" | "last" | "name" | "res" | "lasthier" | "form" | "moral">("platz");
   /** Zweiter Klick auf dieselbe Spalte dreht die Richtung (Designregel: alle Tabellen sortierbar). */
@@ -789,7 +792,7 @@ export default function EinsatzlisteModern(props: Props) {
           ).key;
         const wert = wertSlot ? echtZahl(id, wertSlot) : null;
         const grund = asc?.blockReason ?? null;
-        const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? (eintrag.player.neuzugang ? "neu verpflichtet" : "gesperrt (Karte)") : (SPERRTEXT[grund] ?? "gesperrt")) : null;
+        const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? (eintrag.player.neuzugang ? "neu verpflichtet" : eintrag.player.verweigert ? "tritt nicht an" : "gesperrt (Karte)") : (SPERRTEXT[grund] ?? "gesperrt")) : null;
         gesehen.set(id, {
           id,
           karte: eintrag.player,
@@ -1116,13 +1119,14 @@ export default function EinsatzlisteModern(props: Props) {
 
   // Waffen-Blatt (Breaking): Escape oder Klick daneben schliesst es.
   useEffect(() => {
-    if (!waffenOffen) return undefined;
-    const taste = (e: KeyboardEvent) => { if (e.key === "Escape") setWaffenOffen(null); };
-    const klick = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.(".elm-waffen")) setWaffenOffen(null); };
+    if (!waffenOffen && !anweisungOffen) return undefined;
+    const zu = () => { setWaffenOffen(null); setAnweisungOffen(null); };
+    const taste = (e: KeyboardEvent) => { if (e.key === "Escape") zu(); };
+    const klick = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.(".elm-waffen")) zu(); };
     document.addEventListener("keydown", taste);
     document.addEventListener("pointerdown", klick);
     return () => { document.removeEventListener("keydown", taste); document.removeEventListener("pointerdown", klick); };
-  }, [waffenOffen]);
+  }, [waffenOffen, anweisungOffen]);
   if (!context) {
     return (
       <div
@@ -1250,7 +1254,7 @@ export default function EinsatzlisteModern(props: Props) {
           }
         }}
       >
-        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} neuzugang={Boolean(karte?.neuzugang)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} hinweis={verletztHinweis(gs, id)} /> : null}
+        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} neuzugang={Boolean(karte?.neuzugang)} verweigert={Boolean(karte?.verweigert)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} hinweis={verletztHinweis(gs, id)} /> : null}
         <span
           className="elm-slot__ro"
           role="button"
@@ -1466,7 +1470,7 @@ export default function EinsatzlisteModern(props: Props) {
         <span className="elm-kz__porw">
           <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
           <ZusageMarke liste={versprochen.get(z.karte.id)} klasse="elm-zusage--kader" testid={`elm-zusage-kader-${z.id}`} />
-          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} neuzugang={Boolean(z.karte.neuzugang)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
+          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} neuzugang={Boolean(z.karte.neuzugang)} verweigert={Boolean(z.karte.verweigert)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
         </span>
       ),
     },
@@ -2560,6 +2564,59 @@ export default function EinsatzlisteModern(props: Props) {
                                   </select>
                                 </label>
                               ))}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })() : null}
+            {anweisungen && anweisungen.aktiv && dSeite && ANWEISUNG_DISZIPLINEN.has(dSeite.disciplineId) ? (() => {
+              // Anweisungen (23.12.): gleiches Muster wie der Waffenplan: in der Zeile die Zusammenfassung, die Wahl klappt als Blatt auf.
+              const spieler = anweisungen.spieler(seite);
+              const gesetzt = spieler.filter((sp) => Boolean(anweisungen.wahl(seite, sp.activePlayerId))).length;
+              const offen = anweisungOffen === seite;
+              const hinweis = "Sag jedem Spieler, was er tun soll. „Automatisch“ wählt nach Rolle und Charakter. Eigensinnige hören nicht immer und machen dann ihr Ding.";
+              return (
+                <div className={`elm-waffen elm-anweisungen${offen ? " is-offen" : ""}`} data-testid={`elm-anweisungen-${seite}`}>
+                  <span className="bc-gk">Anweisungen</span>
+                  <button
+                    type="button"
+                    className="elm-waffen__knopf"
+                    aria-expanded={offen}
+                    data-testid={`elm-anweisungen-knopf-${seite}`}
+                    data-bc-tip={offen ? undefined : hinweis}
+                    onClick={() => setAnweisungOffen(offen ? null : seite)}
+                  >
+                    <b>{gesetzt} von {spieler.length}</b> gewählt, Rest automatisch <i aria-hidden="true">{offen ? "▾" : "▴"}</i>
+                  </button>
+                  {offen ? (
+                    <div className="elm-waffen__blatt" role="group" aria-label="Anweisungen">
+                      <div className="elm-waffen__kopf">
+                        <span className="bc-gk">Anweisungen</span>
+                        <button type="button" className="elm-waffen__zu" onClick={() => setAnweisungOffen(null)}>Fertig</button>
+                      </div>
+                      <small>{hinweis}</small>
+                      <div className="elm-waffen__raster">
+                        {spieler.map((sp) => {
+                          const gewaehlt = anweisungen.wahl(seite, sp.activePlayerId);
+                          return (
+                            <div className="elm-waffen-zeile elm-anweisung-zeile" key={sp.activePlayerId}>
+                              <span className="elm-waffen-name"><b>{sp.slotNr}</b> {sp.name}</span>
+                              <select
+                                aria-label={`${sp.name}, Anweisung`}
+                                data-testid={`elm-anweisung-${seite}-${sp.slotNr}`}
+                                disabled={!kannBedienen}
+                                value={gewaehlt ?? ""}
+                                onChange={(e) => anweisungen.setze(seite, sp.activePlayerId, e.target.value || null)}
+                              >
+                                <option value="">Automatisch</option>
+                                {ANWEISUNGEN.map((a) => (
+                                  <option key={a.id} value={a.id} title={a.profil}>{a.name}</option>
+                                ))}
+                              </select>
                             </div>
                           );
                         })}

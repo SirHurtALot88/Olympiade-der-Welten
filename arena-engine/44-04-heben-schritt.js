@@ -180,6 +180,8 @@
     // Messpfad.
     letzterHebenLampenZug={u,r};
     if(stumm)return;
+    // Verletzung am selben Moment wie die Lampe: Marke, Ticker, kurze Pause.
+    if(r.vm)buehneVmEnthuellen(r.vm,null);
     const zeigeKg=sinclairAnzeige(r.kg,u.groesse);
     const versuchBig=(r.gueltig&&r.versuch===hebenVersucheAnzahl())||r.kuehn;
     schwebe({x:0,y:0,txt:r.gueltig?r.kg+" kg":"X",life:1,
@@ -447,6 +449,8 @@
       // ungerade Zahl, kein Gleichstand), `gesamtKg` das abgelieferte Sandsack-Gewicht je Seite
       // (der kg-Tiebreak bei 3:3 kann in diesem Format nicht mehr eintreten). Bei Flag 0 liefert
       // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
+      // Verletzungen und Begegnungen dieses Baus, gelesen bevor `M.zurueck()` neu aufbaut.
+      const nachlese=buehneNachlese();
       if(SANDSACK_WEGC){
         const wegc=SANDSACK_WEGC;
         // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
@@ -454,19 +458,19 @@
         if(SANDSACK_PAR_FILM){
           const st=ghSchichtStand(Infinity);
           M.zurueck(g);
-          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc};
+          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc, ...nachlese};
         }
         M.zurueck(g);
-        return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
+        return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc, ...nachlese};
       }
       // WERTUNGSMODUS (28.11.): im Team-Score zaehlt die Gesamt-kg-Summe (wmBuehneStand(), dieselbe Zahl wie Kopf/Banner; Einheit Sinclair).
-      if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore}; }
+      if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore, ...nachlese}; }
       const seiten=[duelle(0),duelle(1)];
       const gesamtKg=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
       M.zurueck(g);
       // EIN MASS (0b, 28.11.): ein 3 : 3 der Duelle ist ein Remis -- die Arena zeigt es als UNENTSCHIEDEN, also bucht die
       // Wertung auch eins. Ohne `gesamtKg` faellt arenaTeamPointsForFixtureMitTiebreak() auf 2/1/0 zurueck. Rueckweg "alt".
-      return einMassNeu()?{disziplin:bd, seiten, boxscore}:{disziplin:bd, seiten, boxscore, gesamtKg};
+      return einMassNeu()?{disziplin:bd, seiten, boxscore, ...nachlese}:{disziplin:bd, seiten, boxscore, gesamtKg, ...nachlese};
     },
     // SANDSACK-FINALE-SONDE (Paket 1, 03.10.): eigener Einstiegspunkt NEBEN
     // spieleBuehneHeben(), aus demselben Grund, den spieleBuehneHeben() selbst fuer

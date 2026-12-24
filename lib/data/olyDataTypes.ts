@@ -1286,6 +1286,8 @@ export type PlayerLeidenRecord = {
   rest: number | null;
   /** Ausgeheilt, ein Teil bleibt (nur Attribute, kein Training/Moral mehr). */
   bleibt?: true;
+  /** Stempel `leidenBehandlung`: die Entscheidung des Klubs; gilt nur, solange der Spieler bei `teamId` ist. */
+  behandlung?: { teamId: string; an: boolean; von: "mensch" | "ki" };
 };
 
 /** Eine Zeile im Abzug-Konto: `werte` = tatsächlich vom gespeicherten Attributbogen abgezogen. */
@@ -1304,8 +1306,10 @@ export type LeidenEreignisRecord = {
   teamId: string;
   leidenId: import("@/lib/leiden/leiden-icons").LeidenId;
   stufe: 1 | 2 | 3;
-  art: "neu" | "besser" | "geheilt" | "bleibend";
+  art: "neu" | "besser" | "geheilt" | "bleibend" | "verweigert";
   ausloeser?: string;
+  /** Nur `verweigert`: der Spieltag, an dem der Spieler nicht antritt. */
+  zielMatchdayId?: string;
 };
 
 export type Player = {
@@ -2511,6 +2515,8 @@ export type SpieltagFinanzBuchung = {
   kreditTilgung?: number;
   /** Rate einer Vertragsaufloesung (<= 0, Stempel `vertragAufloesen`). */
   abfindungRate?: number;
+  /** Behandlung chronischer Leiden an diesem Spieltag (<= 0, Stempel `leidenBehandlung`). */
+  leidenBehandlung?: number;
   kreditEingang?: number;
   kredit?: SpieltagKreditPosten[];
   /**
@@ -2531,6 +2537,7 @@ export type SpieltagFinanzBuchung = {
     marketing?: number;
     tickets?: number;
     tvGeld?: number;
+    leidenBehandlung?: number;
   };
   createdAt: string;
 };
@@ -5466,7 +5473,15 @@ export type SeasonState = {
   playerAvailabilityState?: PlayerAvailabilityStateRecord[];
   injuryEvents?: InjuryEventRecord[];
   /** LANGZEIT-LEIDEN: welche Spieltage schon verrechnet sind und wie viele neue Fälle die Saison bisher hat. */
-  leidenStand?: { seasonId: string; gewertet: string[]; neu: { liga: number; ausland: number } } | null;
+  leidenStand?: {
+    seasonId: string;
+    gewertet: string[];
+    neu: { liga: number; ausland: number };
+    /** Behandlungskosten je Spieltag und Team (Stempel `leidenBehandlung`), gebucht mit den Spieltagsfinanzen. */
+    kosten?: Record<string, Record<string, number>>;
+    /** Verweigerungen: der Spieler tritt an `matchdayId` nicht an. `mindestKader` = kleiner darf der Kader dafür nicht werden. */
+    verweigert?: Array<{ matchdayId: string; playerId: string; teamId: string; mindestKader: number }>;
+  } | null;
   /** LANGZEIT-LEIDEN: Meldungen der laufenden Saison (nur eigene Ligen). */
   leidenEreignisse?: LeidenEreignisRecord[];
   preSeasonWorkflowLogs?: PreSeasonWorkflowLogRecord[];
@@ -5584,12 +5599,20 @@ export type SeasonState = {
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
   draftVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** CHARAKTER_ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): Wechselliste der laufenden Saison. */
+  charakterAnweisungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORSTAND_ZIEL_ZUSAGE (24.12., lib/resolve/vorstand-ziel-zusage.ts): Wechselliste der laufenden Saison. */
+  vorstandZielZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_MOMENT (23.12., lib/resolve/verletzungs-moment.ts): Wechselliste der laufenden Saison. */
   verletzungsMoment?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPIELER_LEIDEN (23.12., lib/resolve/spieler-leiden.ts): Wechselliste der laufenden Saison. */
   spielerLeiden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Chronische Leiden: Behandlung wählbar und mit Kosten (lib/resolve/leiden-behandlung.ts). */
+  leidenBehandlung?: import("@/lib/resolve/leiden-behandlung").LeidenBehandlungStempel;
   /** SOZIAL_BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): Wechselliste der laufenden Saison. */
   sozialBaustein?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DRAFT_RUECKLAGE_FEST (24.12., lib/resolve/draft-ruecklage-fest.ts): Wechselliste der laufenden Saison. */
+  draftRuecklageFest?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPF_ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Wechselliste der laufenden Saison. */
   kampfRollen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** BATTLEFIELD_BUND (23.12., lib/resolve/battlefield-bund.ts): Wechselliste der laufenden Saison. */
@@ -6738,6 +6761,11 @@ export type LineupDraftModifierSide = {
    * (die Folge wiederholt sich). Fehlt das Feld oder ein Eintrag, waehlt die KI deterministisch (Konterwahl).
    */
   breakingWaffen?: Record<string, Array<string | null>> | null;
+  /**
+   * ANWEISUNG je Spieler (23.12., docs/regeln/charakter-anweisungen.md): Spieler-Id -> "angriff" | "halten" | "schutz" | "jagd".
+   * Fehlt das Feld oder ein Eintrag, entscheidet der Motor nach Rolle und Persoenlichkeit. Nur TDM und Zeitfahren.
+   */
+  anweisungen?: Record<string, string> | null;
   /**
    * ZURUF-PLAN (Konzept 4.2): höchstens zwei vorab gesetzte Wenn-dann-Anweisungen. Im Pilot
    * Wettessen bewusst NICHT gelesen — Bühnen-Würfe fallen vorab, Bühnen haben keinen Zuruf
