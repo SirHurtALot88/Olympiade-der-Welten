@@ -24,6 +24,7 @@ import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/spon
 import { spieltagStand } from "@/lib/season/spieltag-stand";
 
 import { SponsorWappenBild } from "./sponsoren-bits";
+import { ZielInfo, ZielLeiterListe, mitFarbwort, zielInfoAbsaetze } from "./SponsorZielBausteine";
 import TvGelderAnsicht, { WeltwirtschaftKachel } from "./TvGelderAnsicht";
 import "./sponsoren-sterne.css";
 
@@ -212,6 +213,25 @@ function Spanne({ garantie, erwartung, maximum, skala }: { garantie: number; erw
   );
 }
 
+/** mindestens / im Schnitt / höchstens: das feste Geld, dazu der Bonus (halb = Plan, ganz = Ziel geschafft). */
+function BonusBalken({ fest, bonus, schnitt, skala }: { fest: number; bonus: number; schnitt: number; skala: number }) {
+  const p = (x: number) => `${Math.max(0, Math.min(100, (x / Math.max(1, skala)) * 100))}%`;
+  return (
+    <div className="st-bbalken">
+      <div className="bahn" aria-hidden="true">
+        <i className="max" style={{ width: p(fest + bonus) }} />
+        <i className="mitt" style={{ width: p(schnitt) }} />
+        <i className="fest" style={{ width: p(fest) }} />
+      </div>
+      <div className="werte">
+        <span>mindestens {zahlDe(fest, 1)}</span>
+        <span>im Schnitt {zahlDe(schnitt, 1)}</span>
+        <span>höchstens {zahlDe(fest + bonus, 1)}</span>
+      </div>
+    </div>
+  );
+}
+
 function Balken({ werte, skala, eng }: { werte: Array<{ rang: number; betrag: number; zielrang: boolean }>; skala: number; eng?: boolean }) {
   const zr = werte.find((w) => w.zielrang)?.rang ?? 0;
   return (
@@ -247,6 +267,7 @@ function AngebotKarte({
   onWaehlen,
   onArt,
   onLaufzeit,
+  bonusSkala,
 }: {
   a: SterneAngebotKarte;
   u: SterneUebersicht;
@@ -258,11 +279,18 @@ function AngebotKarte({
   onWaehlen: () => void;
   onArt: (art: SponsorVertragsart) => void;
   onLaufzeit: (l: 1 | 2 | 3) => void;
+  /** Gemeinsame Skala der Balken „mindestens / im Schnitt / höchstens“ ueber alle Karten. */
+  bonusSkala: number;
 }) {
   const p = a.profil;
   const x = a.arten.find((k) => k.art === art) ?? a.arten.find((k) => k.verfuegbar)!;
   const fest = x.art === "fest";
   const unten = x.art === "fest" ? "jeder Rang zahlt gleich" : x.art === "leistung" ? `höchstens ${a.konditionen.deckel} Plätze rauf oder runter` : `nie unter ${zahlDe(x.garantie, 1)} C`;
+  const bonus = a.ziel?.zielMax ?? 0;
+  const planFest = Math.round((x.garantie + a.treueJahr1) * 10) / 10;
+  const info = (
+    <ZielInfo titel={a.ziel ? "So zählt das Ziel" : "Dieses Angebot"} absaetze={a.ziel ? zielInfoAbsaetze(a.ziel, p.warum) : [p.warum]} />
+  );
   return (
     <article className={`st-karte st-angebot ${p.hausfarbe}${an ? " gewaehlt" : ""}`} data-testid={`st-angebot-${p.stufe}`}>
       <div className="st-ak">
@@ -284,22 +312,44 @@ function AngebotKarte({
           </span>
         ) : null}
       </div>
-      <div className="st-geld">
-        <div className="zeile">
-          <span className="st-gk">{u.ohneRang ? "Sockel je Saison" : fest ? "Sicher je Saison" : "Erwartung je Saison"}</span>
-          <span className="je bc-t">
-            {fest ? `${zahlDe(x.garantie / u.spieltage, 2)} C je Spieltag` : `Garantie ${zahlDe(x.garantie / u.spieltage, 2)} C je Spieltag`}
-          </span>
+      {u.ohneRang ? (
+        <div className="st-geld st-zwei" data-testid="st-geld-zwei">
+          <div>
+            <span className="st-gk">Fest je Saison</span>
+            <span className="gross bc-t">
+              {zahlDe(x.garantie, 1)}
+              <small>C</small>
+            </span>
+            <span className="je bc-t">{zahlDe(x.garantie / u.spieltage, 2)} C je Spieltag</span>
+          </div>
+          <div className="bonus">
+            <span className="st-gk">Bonus bis zu</span>
+            <span className="gross bc-t">
+              {bonus > 0 ? `+${zahlDe(bonus, 1)}` : "0"}
+              <small>C</small>
+            </span>
+            <span className="je bc-t">{bonus > 0 ? "am Saisonende" : "kein Sonderziel"}</span>
+          </div>
+          <BonusBalken fest={x.garantie} bonus={bonus} schnitt={x.garantie + a.planQuote * bonus} skala={bonusSkala} />
         </div>
-        <div className="zeile">
-          <span className="gross bc-t">
-            {zahlDe(fest ? x.garantie : x.erwartung, 1)}
-            <small>C</small>
-          </span>
-          <span className="je bc-t">{fest ? "ohne Wenn und Aber" : `${zahlDe(x.garantie, 1)} bis ${zahlDe(x.maximum, 1)} C`}</span>
+      ) : (
+        <div className="st-geld">
+          <div className="zeile">
+            <span className="st-gk">{fest ? "Sicher je Saison" : "Erwartung je Saison"}</span>
+            <span className="je bc-t">
+              {fest ? `${zahlDe(x.garantie / u.spieltage, 2)} C je Spieltag` : `Garantie ${zahlDe(x.garantie / u.spieltage, 2)} C je Spieltag`}
+            </span>
+          </div>
+          <div className="zeile">
+            <span className="gross bc-t">
+              {zahlDe(fest ? x.garantie : x.erwartung, 1)}
+              <small>C</small>
+            </span>
+            <span className="je bc-t">{fest ? "ohne Wenn und Aber" : `${zahlDe(x.garantie, 1)} bis ${zahlDe(x.maximum, 1)} C`}</span>
+          </div>
+          <Spanne garantie={x.garantie} erwartung={x.erwartung} maximum={x.maximum} skala={u.skalaMax} />
         </div>
-        <Spanne garantie={x.garantie} erwartung={x.erwartung} maximum={x.maximum} skala={u.skalaMax} />
-      </div>
+      )}
       {u.ohneRang ? null : (
       <div className="st-arten" role="radiogroup" aria-label="Vertragsart">
         {a.arten.map((k) => (
@@ -319,37 +369,20 @@ function AngebotKarte({
       </div>
       )}
       {u.ohneRang ? (
-        <div className="st-wenn st-teile" data-testid="st-ohne-rang">
+        <div className="st-zielblock" data-testid="st-ohne-rang">
           <div className="kopf">
-            <span className="st-gk">So kommst du an das Geld</span>
-            <span className="st-leise">Tabellenplatz: TV-Gelder der Liga</span>
+            <span className="st-gk">Dein Ziel</span>
+            {info}
           </div>
-          <div className="st-teilzeilen">
-            <div>
-              <span className="nr">1</span>
-              <span>
-                <b>Sockel</b>
-                <small>fest, je Spieltag gebucht</small>
-              </span>
-              <b className="bc-t">{zahlDe(x.garantie, 1)} C</b>
-            </div>
-            <div>
-              <span className="nr">2</span>
-              <span>
-                <b>Sonderziele</b>
-                <small>Aufgaben vom Sponsor, anteilig bezahlt{p.termine > 0 ? `, ${p.termine} Sponsorentermin${p.termine > 1 ? "e" : ""}` : ""}</small>
-              </span>
-              <b className="bc-t">bis +{zahlDe(p.zielMax + p.termine * 1.5, 1)} C</b>
-            </div>
-            <div>
-              <span className="nr">3</span>
-              <span>
-                <b>Farb-Partner</b>
-                <small>Bonustopf deiner zwei Farben</small>
-              </span>
-              <b className="bc-t">je nach Farbpunkten</b>
-            </div>
-          </div>
+          {a.ziel ? (
+            <>
+              <p className="st-zielsatz">{mitFarbwort(a.ziel.aufgabe)}</p>
+              <p className="st-stand">{a.ziel.standSatz}</p>
+              <ZielLeiterListe z={a.ziel} />
+            </>
+          ) : (
+            <p className="st-zielsatz">Kein Ziel und keine Auflagen.</p>
+          )}
         </div>
       ) : (
         <div className="st-wenn">
@@ -361,13 +394,27 @@ function AngebotKarte({
         </div>
       )}
       <div className="st-bed">
-        <div>
-          <b>{u.ohneRang ? "Sonderziel" : "Ziel"}</b>
-          <span className="umbruch">
-            {a.zeilen.ziel}
-            {a.staffel ? <small data-testid="st-staffel">{a.staffel}</small> : null}
-          </span>
-        </div>
+        {u.ohneRang ? (
+          <div>
+            <b>Farben</b>
+            <span>Farb-Partner zahlt zusätzlich, nach Farbpunkten</span>
+          </div>
+        ) : (
+          <div>
+            <b>Ziel</b>
+            <span className="umbruch" data-testid="st-ziel-zeile">
+              {a.ziel ? (
+                <>
+                  {mitFarbwort(a.ziel.aufgabe)} {info}
+                  <small>{a.ziel.standSatz}</small>
+                  <ZielLeiterListe z={a.ziel} quer />
+                </>
+              ) : (
+                <>keines, keine Auflagen {info}</>
+              )}
+            </span>
+          </div>
+        )}
         <div>
           <b>Laufzeit</b>
           <span className="st-lauf">
@@ -385,11 +432,13 @@ function AngebotKarte({
         </div>
         <div>
           <b>Termine</b>
-          <span>{a.zeilen.termine}</span>
+          <span className="umbruch">{a.zeilen.termine}</span>
         </div>
       </div>
       <div className="st-fuss">
-        <span className="warum">{p.warum}</span>
+        <span className="warum" data-testid="st-vorstand-plant">
+          Der Vorstand plant mit <b className="bc-t">{zahlDe(planFest, 1)} C</b>.
+        </span>
         <button type="button" className={`st-knopf${an ? " haupt" : ""}`} onClick={onWaehlen} disabled={!kannVerwalten && !an}>
           {an ? (vorschlag ? "Vorschlag" : "Ausgewählt") : "Wählen"}
         </button>
@@ -555,6 +604,7 @@ function AngeboteAnsicht(
   const { u, gewaehlt } = props;
   const karte = u.angebote.find((a) => a.offerId === gewaehlt) ?? null;
   const busy = props.beschaeftigt != null;
+  const bonusSkala = Math.max(1, ...u.angebote.map((a) => Math.max(0, ...a.arten.map((x) => x.garantie)) + (a.ziel?.zielMax ?? 0)));
   if (u.angebote.length === 0) {
     return (
       <div className="st-sicht st-v-angebote leer">
@@ -601,6 +651,7 @@ function AngeboteAnsicht(
           art={props.artVon(a)}
           laufzeit={props.laufzeitVon(a)}
           kannVerwalten={props.kannVerwalten}
+          bonusSkala={bonusSkala}
           onWaehlen={() => props.setGewaehlt(a.offerId)}
           onArt={(art) => {
             props.setGewaehlt(a.offerId);
@@ -688,6 +739,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
   const maximum = v?.maximum ?? ka?.maximum ?? 0;
   const marken = v?.marken ?? karte?.marken ?? [];
   const skala = Math.max(10, ...raenge.map((r) => Math.max(r.betrag, r.vergleich ?? 0)));
+  const zielHier = v ? u.ziel : karte?.ziel ?? null;
   if (!profil && !v) {
     return (
       <div className="st-sicht st-v-vertrag">
@@ -700,7 +752,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
     );
   }
   const markenBoxen = u.ohneRang
-    ? [{ titel: "Sonderziele", haupt: `bis +${zahlDe((profil?.zielMax ?? 0) + (profil?.termine ?? 0) * 1.5, 1)} C`, text: "Aufgaben vom Sponsor, anteilig bezahlt, kein Abzug beim Verfehlen" }]
+    ? [{ titel: "Sonderziele", haupt: `bis +${zahlDe((profil?.zielMax ?? 0) + (profil?.termine ?? 0) * 1.5, 1)} C`, text: "am Saisonende" }]
     : aktArt === "praemie"
       ? marken.map((m) => ({ titel: `${m.name === "Ueberraschung" ? "Überraschung" : m.name} · Trefferquote ${Math.round(m.quote * 100)} %`, haupt: m.rang === 1 ? "Meister:" : `Rang ${m.rang} oder besser:`, text: `+${zahlDe(m.betrag, 1)} C` }))
       : aktArt === "leistung"
@@ -749,7 +801,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                   {zahlDe(garantie, 1)}
                   <small>C</small>
                 </b>
-                <span>fester Betrag, je Spieltag {zahlDe(garantie / u.spieltage, 2)} C, auch als Letzter</span>
+                <span>je Spieltag {zahlDe(garantie / u.spieltage, 2)} C</span>
               </div>
               <div className="st-kz3 hell">
                 <span className="st-gk">2 · Sonderziele</span>
@@ -757,7 +809,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                   bis +{zahlDe((profil?.zielMax ?? 0) + (profil?.termine ?? 0) * 1.5, 1)}
                   <small>C</small>
                 </b>
-                <span>Aufgaben vom Sponsor, anteilig bezahlt, kein Abzug</span>
+                <span>Marken-Ziel und Termine</span>
               </div>
               <div className="st-kz3">
                 <span className="st-gk">3 · Farb-Partner</span>
@@ -765,7 +817,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                   ≈ +{zahlDe(farbErwartungVon(u, profil?.hausfarbe), 1)}
                   <small>C</small>
                 </b>
-                <span>{v ? `Bonustopf ${v.farben.map((f) => f.toUpperCase()).join(" + ")}, nach Farbpunkten geteilt` : "Hausfarbe, dazu eine frei gewählte Farbe; nach Farbpunkten geteilt"}</span>
+                <span>{v ? `${v.farben.map((f) => f.toUpperCase()).join(" + ")}, nach Farbpunkten` : "nach Farbpunkten"}</span>
               </div>
             </div>
           ) : (
@@ -834,20 +886,20 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
           {u.ohneRang ? (
             <div className="st-teile voll" data-testid="st-ohne-rang-ziele">
             <div className="st-teilzeilen">
-              <div>
+              <div className="st-markenziel">
                 <span className="nr">1</span>
                 <span>
-                  <b>Marken-Ziel</b>
-                  <small>{u.ziel?.aufgabe ?? karte?.zeilen.ziel ?? "keines, keine Auflagen"}</small>
-                  {!u.ziel && karte?.staffel ? <small>{karte.staffel}</small> : null}
-                  {u.ziel ? (
-                    <>
-                      <small>{u.ziel.wasZaehlt}</small>
-                      <small>
-                        Heute {u.ziel.kleinerBesser ? `Platz ${Math.round(u.ziel.stand)}` : ZIEL_EINHEIT_ZAHL(u.ziel.stand)}, bei Abrechnung heute +{zahlDe(u.ziel.bonusHeute, 1)} C
-                      </small>
-                    </>
+                  <b>
+                    Marken-Ziel {zielHier ? <ZielInfo titel="So zählt das Ziel" absaetze={zielInfoAbsaetze(zielHier)} /> : null}
+                  </b>
+                  <small>{zielHier ? mitFarbwort(zielHier.aufgabe) : "keines, keine Auflagen"}</small>
+                  {zielHier ? (
+                    <small>
+                      {zielHier.standSatz}
+                      {v && !zielHier.kaderOffen ? ` Bei Abrechnung heute: +${zahlDe(zielHier.bonusHeute, 1)} C.` : ""}
+                    </small>
                   ) : null}
+                  {zielHier ? <ZielLeiterListe z={zielHier} quer /> : null}
                 </span>
                 <b className="bc-t">bis +{zahlDe(profil?.zielMax ?? 0, 1)} C</b>
               </div>
@@ -1125,35 +1177,28 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
     <section className="st-karte st-ziel">
       <header>
         <h2>Sponsorziel von {v?.markeName}</h2>
-        <span className="st-gk">bis +{zahlDe(z.zielMax, 0)} C · anteilig, kein Abzug bei Verfehlen</span>
+        <span className="st-gk">
+          bis +{zahlDe(z.zielMax, 0)} C am Saisonende <ZielInfo titel="So zählt das Ziel" absaetze={zielInfoAbsaetze(z, z.woSehen)} />
+        </span>
       </header>
       <div className="st-inh">
-        <p className="st-aufgabe">{z.aufgabe}</p>
-        <div className="st-dreier">
-          <div className="st-kasten">
-            <em>Was zählt</em>
-            <p>{z.wasZaehlt}</p>
-          </div>
-          <div className="st-kasten">
-            <em>So nimmst du Einfluss</em>
-            <p>
-              {z.einfluss.map((l, i) => (
-                <span key={l.ansicht}>
-                  {i > 0 ? ", " : ""}
-                  <button type="button" className="st-link" onClick={() => onOeffne?.(l.ansicht)}>
-                    {l.text}
-                  </button>
-                </span>
-              ))}
-              .
-            </p>
-          </div>
-          <div className="st-kasten">
-            <em>Wo du es siehst</em>
-            <p>{z.woSehen}</p>
-          </div>
-        </div>
-        <Fortschritt z={z} liga={u.ruf.ligaGroesse} />
+        <p className="st-aufgabe">{mitFarbwort(z.aufgabe)}</p>
+        <p className="st-stand gross" data-testid="st-stand">
+          {z.standSatz}
+          {u.gebuchteSpieltage > 0 ? ` Stand nach Spieltag ${u.gebuchteSpieltage}.` : ""}
+          {z.naechsteStufe ? <b> {z.naechsteStufe}</b> : null}
+        </p>
+        <ZielLeiterListe z={z} quer />
+        <p className="st-einfluss">
+          <span className="st-gk">So nimmst du Einfluss</span>
+          {z.einfluss.map((l) => (
+            <button key={l.ansicht} type="button" className="st-link" onClick={() => onOeffne?.(l.ansicht)}>
+              {l.text}
+            </button>
+          ))}
+        </p>
+        {z.kaderOffen ? null : <Fortschritt z={z} liga={u.ruf.ligaGroesse} />}
+        {z.kaderOffen ? null : (
         <div className="st-zielunten">
           <div className="st-verlaufbox">
             <span className="st-gk">
@@ -1184,6 +1229,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
             <span>Prognose +{zahlDe(z.bonusPrognose, 1)} C</span>
           </div>
         </div>
+        )}
       </div>
     </section>
   );
@@ -1473,7 +1519,7 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
               <p>
                 <b>Sponsorziel: {z ? z.aufgabe.replace(/\.$/, "") : "–"}</b>
               </p>
-              {z ? (
+              {z && !z.kaderOffen ? (
                 <div className="st-mini">
                   <i>
                     <u style={{ width: `${z.erfuellung * 100}%` }} />
@@ -1491,7 +1537,7 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
                 <b>Sponsor +{zahlDe((u.hochrechnung?.garantie ?? 0) / u.spieltage, 1)} C {u.ohneRang ? "Sockel" : "Garantie"} gebucht</b>
               </p>
               <p className="st-leise">
-                {z ? `Ziel: ${z.einheit} ${z.kleinerBesser ? `Platz ${z.stand}` : ZIEL_EINHEIT_ZAHL(z.stand)} (+${zahlDe(z.bonusHeute, 1)} C)` : "kein Ziel"}
+                {z ? (z.kaderOffen ? "Ziel: Zahl noch offen" : `Ziel: ${z.einheit} ${z.kleinerBesser ? `Platz ${z.stand}` : ZIEL_EINHEIT_ZAHL(z.stand)} (+${zahlDe(z.bonusHeute, 1)} C)`) : "kein Ziel"}
                 {u.praemien?.rang != null ? ` · Rang ${u.praemien.rang}` : ""}
               </p>
             </div>
@@ -1500,7 +1546,7 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
               <p>
                 <b>{z ? (z.erfuellung >= 1 ? "Sponsorziel erfüllt" : z.erfuellung >= 0.5 ? "Sponsorziel: Halbzeit erreicht" : z.erfuellungPrognose < 0.5 && u.gebuchteSpieltage > 0 ? "Sponsorziel in Gefahr" : "Meldung bei 50 %, Erfüllung, Gefahr") : "–"}</b>
               </p>
-              <p className="st-leise">{z ? `${z.aufgabe} Stand ${z.kleinerBesser ? `Platz ${z.stand}` : ZIEL_EINHEIT_ZAHL(z.stand)}, Prognose ${z.kleinerBesser ? `Platz ${z.prognose}` : ZIEL_EINHEIT_ZAHL(z.prognose)}.` : ""}</p>
+              <p className="st-leise">{z ? `${z.aufgabe} ${z.standSatz}` : ""}</p>
             </div>
           </div>
           <p className="st-hinweis">
