@@ -397,6 +397,12 @@ export type FinanceLeagueTableRow = {
   kasse: import("@/lib/finance/finanz-vergleich").GeldSicht | null;
   /** Rang der Kasse (1 = meiste), aus der Stufe abgeleitet. */
   kasseRang: number | null;
+  /** GuV-Posten p.a.: eigene Teams alle, fremde nur die öffentlichen (TV-Gelder, Apron) plus eine Sammelzeile für den Rest. */
+  guvPosten?: Array<{ key: string; label: string; betrag: number }>;
+  /** `false` = Posten eines fremden Klubs, gekürzt (Scouting-Nebel). */
+  guvPostenVoll?: boolean;
+  /** Gehaltssumme eines fremden Klubs, nur als 10er-Spanne (Scouting-Nebel). */
+  guvGehaltSpanne?: string | null;
   /** Sponsor + Preisgeld p.a. (Näherungswert, ohne Transfer-Saldo). */
   incomeAnnual: number;
   /**

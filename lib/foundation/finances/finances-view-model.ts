@@ -10,6 +10,7 @@ import { baueBuchungsKontext, bucheTransferEintrag, istKaderaufbauSaison } from 
 import type { GameState, SponsorOfferComponentKind } from "@/lib/data/olyDataTypes";
 import { estimateTeamAnnualRevenue, getTeamAnnualLoanInterest } from "@/lib/finance/loan-service";
 import { buildApronProjection } from "@/lib/finance/apron-projection";
+import { bauFolgenDerSaison } from "@/lib/finance/bau-folgekosten";
 import { buildSeasonGuv, computeFacilitySeasonCash, computeTeamLoanShareRows } from "@/lib/finance/season-end-guv";
 import { roundValue as round1 } from "@/lib/foundation/foundation-number-utils";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
@@ -470,6 +471,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   // wich dadurch von der Zahl im Saisonstand ab. Genau das war die Meldung.
   // TV-Gelder (Ligageld) stecken in der Sponsor-Einnahme und stehen in der GuV als eigener Posten (gleiche Summe). Bei einer reinen Schaetzung ohne Buchung wird nichts herausgeschnitten.
   const tvGeld = sponsor?.totalIsEstimate ? null : tvGeldDerSaison(gameState, teamId);
+  const bau = bauFolgenDerSaison(gameState, teamId);
   const seasonGuv = buildSeasonGuv({
     teamId,
     sponsorCash: sponsor?.total ?? 0,
@@ -478,11 +480,12 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
     sponsorEventCash: sponsorEventCash.byTeamId.get(teamId) ?? 0,
     ereignisCash: ereignisKasse.get(teamId) ?? 0,
     sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(teamId) ?? 0,
-    facilityIncome: facilityIncome?.total ?? 0,
+    facilityIncome: (facilityIncome?.total ?? 0) + bau.income,
     marketingCash: marketingSaisonbetrag(gameState, teamId),
     ticketsCash: ticketsSaisonbetrag(gameState, teamId),
     medaillenCash: medaillenGeldDerSaison(gameState, teamId).gesamt,
-    facilityUpkeep: facilityUpkeepTotal,
+    facilityUpkeep: facilityUpkeepTotal + bau.upkeep,
+    facilityUpkeepNotiz: bau.upkeep > 0 ? `davon ${bau.upkeep.toLocaleString("de-DE")} C für ${bau.namen.join(", ")} nach der Fertigstellung` : null,
     apronNetto: apronNettoDelta?.nettoDelta ?? 0,
     apronRank: apronNettoDelta?.rank ?? null,
     apronGedeckelt: apronNettoDelta?.gedeckelt ?? false,

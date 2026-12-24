@@ -52,13 +52,17 @@ import { heileSponsorAchsenAusgangslage } from "@/lib/sponsor/sponsor-achsen-aus
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { createSchnellstartSave } from "@/lib/game/new-game-setup-service";
+import { PC_KEIN_NEUES_SPIEL } from "@/lib/pc-abgleich/ausleihe";
+import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { SCHREIBSPERRE_CODE, schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
-import { foundationBrowserGameStateJson } from "@/lib/persistence/foundation-browser-state-cache";
+import { foundationBrowserGameStateJson, foundationBrowserStandAntwort } from "@/lib/persistence/foundation-browser-state-cache";
+import { STAND_PARAMETER } from "@/lib/persistence/stand-delta/client";
+import { standDeltaAktiv } from "@/lib/persistence/stand-delta/manifest";
 import { mischeEigeneEingabenAufServerstand, uebernehmeFremdeTeamsVomServer } from "@/lib/foundation/fremde-teams-schutz";
 import { istHinterKiRunde } from "@/lib/ai/ki-mittelrunde";
 
@@ -274,6 +278,7 @@ function loadSqliteResponse(
   requestedSaveMode: FoundationSaveMode = "all",
   compactInitial = false,
   ownerId: string | null = null,
+  standKennung: string | null = null,
 ) {
   const persistence = createPersistenceService();
   let allSaves = persistence.listSaves().map(enrichSaveSummary);
@@ -335,14 +340,18 @@ function loadSqliteResponse(
     // Zwischenspeicher (Tempo-Check 16.12.): der kompakte, je Betrachter gefilterte Stand samt fertigem JSON-Text wird je Stand und
     // Betrachter einmal gebaut (lib/persistence/foundation-browser-state-cache.ts), derselbe wie in der HTML-Seite. Ausruestung und
     // Nebel-Kasse werden dort angewendet (Betrachter im Schluessel).
-    const gameStateJson = foundationBrowserGameStateJson({
+    const stateInput = {
       quelle: healedGameState,
       saveId: save.saveId,
       name: save.name,
       updatedAt: healedGameState === save.gameState ? save.updatedAt : null,
       ownerId,
       erstellerId: ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
-    });
+    };
+    // Umbauplan Schritt 3: nennt der Browser seinen Stand (`?stand=`), geht nur die Aenderung raus (stand-delta/manifest.ts).
+    const antwort = standKennung !== null && standDeltaAktiv() ? foundationBrowserStandAntwort(stateInput, standKennung) : null;
+    const standTeil = antwort?.deltaJson !== undefined ? `"delta":${antwort.deltaJson}` : `"gameState":${antwort?.gameStateJson ?? foundationBrowserGameStateJson(stateInput)}`;
+    const standMarke = antwort ? `,"stand":${JSON.stringify({ kennung: antwort.kennung, ...(antwort.deltaJson !== undefined ? { basis: antwort.basis } : {}) })}` : "";
     const kopf = JSON.stringify({
       saveId: save.saveId,
       name: save.name,
@@ -351,8 +360,8 @@ function loadSqliteResponse(
       updatedAt: save.updatedAt,
     });
     return new Response(
-      `{"save":${kopf.slice(0, -1)},"gameState":${gameStateJson}},` +
-        `"saves":${JSON.stringify(finalResponseModeSaves.map(serializeSaveSummary))},"_meta":${JSON.stringify(meta)}}`,
+      `{"save":${kopf.slice(0, -1)},${standTeil}},` +
+        `"saves":${JSON.stringify(finalResponseModeSaves.map(serializeSaveSummary))},"_meta":${JSON.stringify(meta)}${standMarke}}`,
       { status: 200, headers: { "content-type": "application/json" } },
     );
   }
@@ -390,7 +399,7 @@ export async function GET(request: Request) {
   }
 
   const ownerId = await resolveSessionOwnerId();
-  return loadSqliteResponse(saveId, saveMode, compactInitial, ownerId);
+  return loadSqliteResponse(saveId, saveMode, compactInitial, ownerId, searchParams.get(STAND_PARAMETER));
 }
 
 export async function PUT(request: Request) {
@@ -564,6 +573,9 @@ async function bearbeitePost(request: Request) {
   }
 
   const body = (await request.json()) as SaveActionBody;
+  if (pcAbgleichRolle() === "pc" && ["create", "clone", "snapshot", "fresh-season-1"].includes(body.action)) {
+    return NextResponse.json({ error: PC_KEIN_NEUES_SPIEL }, { status: 409 });
+  }
   const persistence = createPersistenceService();
   // Stufe 0.3 (Befund B2): Identitaet AUSSERHALB eines Raums kommt serverseitig aus der Sitzung,
   // nie aus `body.activeOwnerId` — siehe Kommentar an `resolveAuthoritativeWriteOwnerId`. Einmal

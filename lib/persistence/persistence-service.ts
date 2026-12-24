@@ -5,7 +5,9 @@ import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation
 import { gesammelterStand, sammleStand } from "@/lib/persistence/gesammelt-speichern";
 import { entferneAbgaengeAusAufstellungen } from "@/lib/lineups/aufstellung-kader-abgleich";
 import { assertKeinVeralteterKoopSchreibvorgang } from "@/lib/persistence/koop-schreibkonflikt";
+import { pruefeStandNachAusleihe } from "@/lib/pc-abgleich/ausleihe";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
+import { getDatabase } from "@/lib/persistence/sqlite";
 import { withScenarioMeta } from "@/lib/persistence/scenario-meta";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { formatGermanDateTime } from "@/lib/utils/format-datetime";
@@ -132,6 +134,7 @@ export function createPersistenceService(): PersistenceService {
           geleseneVersion: gameState.saveVersion,
           gespeicherteVersion: existing?.gameState.saveVersion,
         });
+        pruefeStandNachAusleihe(getDatabase(), saveId, gameState.saveVersion, existing?.gameState.saveVersion);
       }
       // Stempel `vertrauenAktuell`: ein Vorstandsvertrauen fuer Anzeige und Budget-Freigabe (`vertrauen-abgleich.ts`).
       // Abgaenge aus offenen Aufstellungen: an dieser Stelle kommt jeder Verkauf vorbei (`aufstellung-kader-abgleich.ts`).

@@ -1227,6 +1227,18 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <strong>{persistenceError ?? saveSyncError}</strong>
         </div>
       ) : null}
+      {/* Ganz oben und damit in JEDER Ansicht (auch Draft, der den Rest ersetzt): das Nachladen des Stands ist gescheitert. */}
+      {foundationActionFeedback?.neuLaden ? (
+        <div className="foundation-action-feedback is-toast is-warning" role="alert" data-testid="foundation-stand-veraltet">
+          <div className="foundation-ai-preseason-copy">
+            <strong>{foundationActionFeedback.title}</strong>
+            <span className="muted">{foundationActionFeedback.detail}</span>
+          </div>
+          <button className="table-link-button" type="button" data-testid="foundation-neu-laden" onClick={() => window.location.reload()}>
+            Neu laden
+          </button>
+        </div>
+      ) : null}
       {/* „Neue Saison starten": Schritte sichtbar, auch nach Neuladen, solange die KI-Klubs rechnen. */}
       <SaisonstartFortschritt
         saveId={activeSaveId}
@@ -2049,7 +2061,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             onNein={() => freigabeFrage.antworte(false)}
           />
         ) : null}
-        {foundationActionFeedback ? (
+        {foundationActionFeedback && !foundationActionFeedback.neuLaden ? (
           <div
             className={`foundation-action-feedback is-toast is-${foundationActionFeedback.tone}`}
             role="status"

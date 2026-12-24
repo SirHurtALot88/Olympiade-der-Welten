@@ -10,6 +10,7 @@ import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
+import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansichten";
 import type { FinanceLeagueTableRow } from "@/lib/foundation/finances/finances-types";
 
 /** Gleiche Rundung wie `use-finances-view-model.ts` (1 Nachkommastelle). */
@@ -94,6 +95,22 @@ export function buildFinancesLeagueTable(gameState: GameState, viewerOwnerId: st
       liga: (() => {
         const liga = ligaVon?.(team.teamId);
         return liga === "liga1" || liga === "liga2" ? liga : null;
+      })(),
+      // Fremde Klubs: nur, was ohnehin öffentlich ist (TV-Gelder nach Tabelle, Apron-Reiter); eigene und Nebel aus: alles.
+      ...(() => {
+        const voll = vergleich.byTeamId.get(team.teamId)?.kasse?.exakt === true;
+        const posten = (seasonGuv?.posten ?? [])
+          .filter((p) => p.counted && Math.abs(p.amount) > 0.004 && (voll || p.key === "tvgeld" || p.key === "apron"))
+          .map((p) => ({ key: p.key as string, label: p.label, betrag: p.amount }));
+        if (voll) return { guvPostenVoll: true, guvPosten: posten };
+        // Damit die Aufstellung auf die GuV aufgeht: alles Übrige in EINER Zeile, die Gehälter dazu nur als Spanne (dieselbe Stufe wie auf den Teamseiten).
+        const gehalt = Math.abs(seasonGuv?.posten.find((p) => p.key === "gehaelter")?.amount ?? 0);
+        const rest = round1((seasonGuv?.guv ?? 0) - posten.reduce((summe, p) => summe + p.betrag, 0));
+        return {
+          guvPostenVoll: false,
+          guvPosten: [...posten, { key: "rest", label: "Alles andere", betrag: rest }],
+          guvGehaltSpanne: gehalt > 0 ? formatSpanne(gehaltsSpanne10(gehalt)) : null,
+        };
       })(),
       kasse: vergleich.byTeamId.get(team.teamId)?.kasse ?? null,
       kasseRang: vergleich.byTeamId.get(team.teamId)?.kasseRang ?? null,

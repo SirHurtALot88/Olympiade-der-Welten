@@ -36,6 +36,15 @@ const PFADE = {
       <path d="M5.5 10v7M10 10v7M14 10v7M18.5 10v7M3 20h18" />
     </>
   ),
+  fluss: <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />,
+  balken: <path d="M4 20h16M7 20v-7M12 20V5M17 20v-10" />,
+  waage: <path d="M12 4v16M8 20h8M4 7h16M7 7l-3 6a3 3 0 006 0zM17 7l-3 6a3 3 0 006 0z" />,
+  stadion: (
+    <>
+      <ellipse cx="12" cy="9" rx="9" ry="4" />
+      <path d="M3 9v7c0 2.2 4 4 9 4s9-1.8 9-4V9M8 13v6.5M16 13v6.5" />
+    </>
+  ),
   auf2: <path d="M6 12l6-6 6 6M6 18l6-6 6 6" />,
   auf: <path d="M6 15l6-6 6 6" />,
   gleich: <path d="M6 12h12" />,

@@ -10,12 +10,15 @@ import { vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { zusageFensterLage } from "@/lib/market/kauf-zusage";
 import { foundationBrowserGameState } from "@/lib/persistence/foundation-browser-state-cache";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { standDeltaAktiv } from "@/lib/persistence/stand-delta/manifest";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { ligaDraftDieserSaison, ligaDraftSperrtMarktkauf, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { bucheMenschPick, draftVerhandlungsLage, LigaDraftFehler } from "@/lib/draft/liga-draft-dienst";
+import { starteDraftVorrechnung } from "@/lib/draft/draft-vorrechnen";
+import { draftKaufSchluessel } from "@/lib/draft/draft-vorrechnen-speicher";
 
 /** Ist dieses Team ein Mensch, der im Liga-Draft gerade am Zug ist (ohne Auto-Pick)? */
 function menschAmZug(gameState: GameState, teamId: string): boolean {
@@ -55,6 +58,8 @@ type BuyRequestBody = {
   controlMode?: "human" | "ai" | "passive" | "manual" | null;
   confirmToken?: string | null;
   expectedConfirmToken?: string | null;
+  /** Der Browser laedt nach dem Kauf selbst nur die Aenderung nach (`stand-delta/client.ts`). */
+  standDelta?: boolean;
 };
 
 export async function POST(request: Request) {
@@ -209,6 +214,11 @@ export async function POST(request: Request) {
     // er (alte Summary-Form, Preview, Batch-Pfad), bleibt es bei `null` — der Client fällt dann auf
     // den bisherigen vollständigen Reload zurück.
     let gameStateAfter: GameState | null = null;
+    // So gibt die Route Länge und Konditionen an den Pick; das Vorrechnen nach der Vorschau nimmt dieselben.
+    const pickKonditionen = {
+      contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
+      verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel, handgeldAufschlag: params.handgeldAufschlag } : null,
+    };
     let summary: TransfermarktBuyPreview | TransfermarktBuyExecuteResult;
     if (draftPickAmZug) {
       try {
@@ -218,8 +228,7 @@ export async function POST(request: Request) {
           teamId,
           playerId,
           idempotencyKey: params.idempotencyKey,
-          contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
-          verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel, handgeldAufschlag: params.handgeldAufschlag } : null,
+          ...pickKonditionen,
         });
         summary = pick.kauf;
       } catch (fehler) {
@@ -236,9 +245,21 @@ export async function POST(request: Request) {
       if (verhandlung && verhandlung.sperren.length > 0) {
         summary = { ...summary, canBuy: false, blockingReasons: [...verhandlung.sperren, ...summary.blockingReasons] };
       }
+      // DRAFT VORRECHNEN (24.12.): mit genau den Konditionen dieser Vorschau die KI-Züge danach vorrechnen, erst nach der Antwort.
+      if (verhandlung?.darfPicken && summary.canBuy) {
+        const ergebnis = draftKaufSchluessel(summary);
+        setImmediate(() => {
+          try {
+            starteDraftVorrechnung({ persistence, saveId, teamId, playerId, konditionen: pickKonditionen, ergebnis });
+          } catch (fehler) {
+            console.warn(`[draft-vorrechnen] ${saveId}: ${fehler instanceof Error ? fehler.message : String(fehler)}`);
+          }
+        });
+      }
     } else {
       const executed = executeLocalTransfermarktBuy(params);
-      if (executed.gameStateAfter) {
+      // Umbauplan Schritt 3: laedt der Browser nur Aenderungen nach, braucht er den ganzen Stand (9 MB) nicht in der Antwort.
+      if (executed.gameStateAfter && !(body.standDelta === true && standDeltaAktiv())) {
         // Genau die Auslieferung von GET /api/singleplayer-state: Ausruestung, fremde Kassen (Nebel-Kasse) UND Marktwert-Anzeige. Ohne den Marktwert-Schritt bekam der Browser nach jedem Kauf
         // den verdeckten Leistungswert als „Marktwert“ (Kaderwert sprang) und das verdeckte Buch dazu.
         const betrachter = await resolveSessionOwnerId();

@@ -139,6 +139,7 @@ function Kachel({
   hover,
   testId,
   alarm,
+  wertIstWort,
 }: {
   titel: string;
   wert: ReactNode;
@@ -147,13 +148,15 @@ function Kachel({
   hover: ReactNode;
   testId: string;
   alarm?: boolean;
+  /** Wort statt Zahl („Auswärts“): kleiner, damit der Titel daneben ganz lesbar bleibt (Chris 24.12.). */
+  wertIstWort?: boolean;
 }) {
   return (
     <HoverKarte<HTMLButtonElement> inhalt={hover}>
       {(h) => (
         <button {...h} type="button" className={`hm-ok${alarm ? " hm-alarm" : ""}`} onClick={onOpen} data-testid={testId}>
           <h3>{titel}</h3>
-          <span className="hm-wert">{wert}</span>
+          <span className="hm-wert">{wertIstWort ? <span className="hm-wort">{wert}</span> : wert}</span>
           <span className="hm-satz">{satz}</span>
         </button>
       )}
@@ -207,6 +210,7 @@ function Kacheln({ p, sd, neu, zuTun }: { p: HomeV2ClientProps; sd: Daten; neu: 
       <Kachel
         titel="Nächstes Spiel"
         testId="start-kachel-spiel"
+        wertIstWort
         onOpen={p.onOpenLineup}
         wert={sd.saisonEnde ? "–" : n?.heim == null ? "–" : n.heim ? "Heim" : "Auswärts"}
         satz={

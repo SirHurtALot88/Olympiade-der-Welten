@@ -25,6 +25,7 @@ export type {
   TeamControlFilter,
   TeamStrategyProfile,
 } from "@/app/foundation/foundation-page-client-exports";
+import { merkeStandGrundlage, type StandMarke } from "@/lib/persistence/stand-delta/client";
 
 export default function FoundationPageClient(rohProps: FoundationPageClientProps) {
   // Startstand: als JSON-Text von der Seite (schnell zu liefern), hier einmal zum Objekt.
@@ -33,7 +34,12 @@ export default function FoundationPageClient(rohProps: FoundationPageClientProps
     if (!initialPersistenceStateJson) return rohProps;
     const { initialPersistenceStateJson: _text, ...rest } = rohProps;
     void _text;
-    return { ...rest, initialPersistenceState: JSON.parse(initialPersistenceStateJson) as FoundationPageClientProps["initialPersistenceState"] };
+    const startStand = JSON.parse(initialPersistenceStateJson) as NonNullable<FoundationPageClientProps["initialPersistenceState"]> & { stand?: StandMarke };
+    // Umbauplan Schritt 3: die Seite bringt die Kennung ihres Standes mit (nur im Browser merken, nie beim Vorrendern auf dem Server).
+    if (typeof window !== "undefined" && startStand.stand?.kennung && startStand.save?.gameState) {
+      merkeStandGrundlage(startStand.save.saveId, startStand.stand.kennung, startStand.save.gameState);
+    }
+    return { ...rest, initialPersistenceState: startStand };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rohProps wechselt nur mit seinen Einzelwerten, der Text bestimmt den Stand
   }, [initialPersistenceStateJson]);
   const foundationShellRouterBodyProps = useFoundationShellRouterBodyScope(props);

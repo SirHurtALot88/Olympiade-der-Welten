@@ -68,6 +68,22 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Delegates POST to ai/market-plan-apply which enforces the write guard.",
   },
   {
+    routePath: "ausleihe",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason:
+      "PC-Abgleich (docs/regeln/pc-abgleich.md): beendet nur die eigene Ausleihe bzw. sperrt eigene Geraete; prueft Anmeldung " +
+      "und Besitz selbst, schreibt keinen Spielstand. Raum-gebundene Spielstaende koennen nicht ausgeliehen werden.",
+  },
+  {
+    routePath: "pc-abgleich/[aktion]",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason:
+      "PC-Abgleich: eigener Schluessel je Geraet statt Sitzung, Besitz je Spielstand (server-dienst.ts); Raum-gebundene " +
+      "Spielstaende werden beim Ausleihen abgewiesen. Ohne OLY_PC_ABGLEICH=an 404.",
+  },
+  {
     routePath: "auth/login",
     methods: ["POST"],
     policy: "allowlisted",

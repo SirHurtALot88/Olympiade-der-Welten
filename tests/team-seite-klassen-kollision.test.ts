@@ -2,7 +2,7 @@
  * TEAM-SEITE (06.12.): Klassen-Kollisions-Waechter. Ursache der Chris-Meldung „Team › Verträge: Laufzeit-Zelle füllt die ganze
  * Tabellenhöhe“ (01.12.): die Laufzeit trug die Klasse `aus` („läuft aus“). Next.js bündelt alle CSS-Dateien global, und
  * `app/foundation/ausruestung/ausruestung-modern.css` hat eine Wurzelklasse `.aus` (display:flex, height: max(660px, 100dvh − 152px),
- * Rand, overflow:hidden). Sobald ein Vertrag ≤ 1 Saison Rest hatte, wurde die kleine Laufzeit-Marke zur Seitenschale aufgeblasen.
+ * Rand, overflow:hidden; seit 24.12. heisst sie `.ausr-seite`). Sobald ein Vertrag ≤ 1 Saison Rest hatte, wurde die kleine Laufzeit-Marke zur Seitenschale aufgeblasen.
  *
  * Regel: Kein Klassenname in den Team-Komponenten darf einer Klasse entsprechen, die irgendwo ausserhalb von `team-modern/`
  * als blosse Einzelklasse (`.name { … }`, `.name:hover`, `.name,`) gestylt wird. Ausnahme: die gewollten Bausteine `bc` und `bc-*`.
@@ -62,8 +62,10 @@ describe("Team-Seite: Klassennamen kollidieren nicht mit fremden Seiten-CSS", ()
     expect(kollisionen).toEqual([]);
   });
 
-  it("der Wächter erkennt die alte Ursache: `.aus` ist die Wurzelklasse der Ausrüstung-Seite", () => {
-    expect(fremdeEinzelklassen().get("aus")).toBe("app/foundation/ausruestung/ausruestung-modern.css");
+  it("die alte Ursache ist weg: keine Seite stylt `.aus` oder `.ein` als blosse Wurzelklasse", () => {
+    const fremd = fremdeEinzelklassen();
+    expect(fremd.get("aus")).toBeUndefined();
+    expect(fremd.get("ein")).toBeUndefined();
   });
 
   it("die Laufzeit-Marke heisst `ist-aus` und trägt kein blosses `aus`", () => {

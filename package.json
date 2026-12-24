@@ -8,7 +8,7 @@
     "dev": "tsx server.ts",
     "dev:clean": "./scripts/run-foundation-dev.sh --clean",
     "play": "./scripts/start-oly-game.sh",
-    "build": "tsx scripts/run-next-build.ts",
+    "build": "tsx scripts/run-next-build.ts && node scripts/baue-abschluss-kind.mjs",
     "start": "NODE_ENV=production tsx server.ts",
     "lint": "eslint .",
     "seiten-waechter": "node scripts/seiten-waechter.mjs",

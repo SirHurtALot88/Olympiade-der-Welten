@@ -301,23 +301,14 @@ export default function FoundationShell({
             „Zum Hauptinhalt springen" (Ziel `#foundation-main-content`) direkt auf sie faellt. */}
         {viewTitle ? <h1 className="sr-only">{viewTitle}</h1> : null}
         {/* Regieband (18.11., App-Rahmen modern): EIN Band statt Rahmenzeile + Seitenkopf + Reiterzeile.
-            ZEILE 1 (Mockup office-neu-22-12, von Chris freigegeben 22.12.; auf allen Seiten gleich): Ort (feste Spalte) · Reiter der Seite ·
-            rechts Zusätze der Seite, die vier Teamwerte schmal (Kaderstärke, Kaderwert, Gehälter, Cash), Saison · Suche · Taktgeber.
+            ZEILE 1 (Mockup office-neu-22-12, 22.12.; auf allen Seiten gleich): Ort (feste Spalte) · die vier Teamwerte schmal (Kaderstärke,
+            Kaderwert, Gehälter, Cash) und Saison, linksbündig ab der Kante der zweiten Zeile (Chris 24.12.) · Reiter der Seite ·
+            rechts Zusätze der Seite · Suche · Taktgeber.
             ZEILE 2: Seiten-Slot, den die Seite über `FoundationBandSlot` füllt (seiteneigene Kennzahlen, Reiter); leer = Zeile entfällt. */}
         <header ref={kopfRef} className="foundation-shell-header fb-band" data-testid="foundation-regieband">
           <div key={activeView} className="foundation-shell-breadcrumb-slot fb-ort">{breadcrumb}</div>
-          {subNav && subNavUnten ? <span className="fb-umbruch" aria-hidden="true" /> : null}
-          {subNav ? <div className={`fb-reiter${subNavUnten ? " is-unten" : ""}`}>{subNav}</div> : null}
-          {bandHinweis}
-          <div className="foundation-shell-header-actions fb-rechts">
-            {/* Wechselnde Zusätze stehen VOR den festen Teilen: Teamwerte, Saison, Suche und Weiter-Knopf bleiben so auf jeder Seite an derselben Stelle. */}
-            {nurAnsicht ? (
-              <span className="fb-hinweis" data-testid="foundation-band-nur-ansicht" title={nurAnsicht} role="status">
-                Nur Ansicht
-              </span>
-            ) : null}
-            <InfoSlotTarget />
-            {headerActions}
+          {/* Teamwerte und Spieltag stehen links, an derselben Kante wie die Kacheln der zweiten Zeile (Chris 24.12.). */}
+          <div className="fb-werte">
             {kopfKennzahlen && !istArena ? kopfKennzahlen : null}
             {seasonContextLabel ? (
               <button
@@ -347,6 +338,19 @@ export default function FoundationShell({
                 <b>{kasseLabel}</b>
               </span>
             ) : null}
+          </div>
+          {subNav && subNavUnten ? <span className="fb-umbruch" aria-hidden="true" /> : null}
+          {subNav ? <div className={`fb-reiter${subNavUnten ? " is-unten" : ""}`}>{subNav}</div> : null}
+          {bandHinweis}
+          <div className="foundation-shell-header-actions fb-rechts">
+            {/* Wechselnde Zusätze stehen VOR den festen Teilen: Suche und Weiter-Knopf bleiben so auf jeder Seite an derselben Stelle. */}
+            {nurAnsicht ? (
+              <span className="fb-hinweis" data-testid="foundation-band-nur-ansicht" title={nurAnsicht} role="status">
+                Nur Ansicht
+              </span>
+            ) : null}
+            <InfoSlotTarget />
+            {headerActions}
             {onSearch ? (
               <button
                 className="fb-icon foundation-tab foundation-tab-search"
