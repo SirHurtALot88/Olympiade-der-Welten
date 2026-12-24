@@ -15,12 +15,15 @@ cd /root/Olympiade-der-Welten && echo "OLY_PC_ABGLEICH=an" >> deploy/hetzner/.en
 ## Regeln
 
 - **Ein Spiel läuft nur an einem Ort.** Solange der PC ausgeliehen hat, ist der Spielstand auf der Website nur lesbar (auch nicht löschbar, auch nicht für KI-Läufe). „Hier weiterspielen“ beendet die Ausleihe; der PC sperrt sich und überschreibt nichts mehr.
-- **Kein stiller Verlust.** Zurückgeschrieben wird nur, wenn der Server noch genau den Stand hat, auf dem der PC aufbaut (Prüfsumme über alle Zeilen), in einer Transaktion mit Gegenprobe. Vorher Sicherung unter `<Datenordner>/sicherungen/pc-abgleich/<saveId>/` (10 vor Abgleich, 5 je Ausleihe). Passt der PC-Stand nicht mehr, liegt er als eigener Spielstand „Name (PC Datum)“ daneben (Kategorie `recovery`, wird nie weggeräumt) und die Website fragt, mit welchem es weitergeht.
-- **Ohne Netz** spielt man am PC weiter; die Änderungen werden nachgereicht, auch nach einem Neustart.
-- Ein Fenster der Website, das vor der PC-Sitzung geladen wurde, darf danach nicht mehr schreiben (`end_version`).
+- **Kein stiller Verlust.** Zurückgeschrieben wird nur, wenn der Server noch genau den Stand hat, auf dem der PC aufbaut (Prüfsumme über alle Zeilen), in einer Transaktion mit Gegenprobe. Vorher Sicherung unter `<Datenordner>/sicherungen/pc-abgleich/<saveId>/` (10 vor Abgleich, höchstens eine je 10 Minuten; 5 je Ausleihe). Passt der PC-Stand nicht mehr, liegt er als eigener Spielstand „Name (PC Datum)“ daneben (Kategorie `recovery`, wird nie weggeräumt) und die Website fragt, mit welchem es weitergeht.
+- **Ohne Netz** spielt man am PC weiter; die Änderungen werden nachgereicht, auch nach einem Neustart oder wenn die letzte Ausleihe schon zurückgegeben war.
+- **Verlorene Antwort:** vor der nächsten Sendung fragt der PC, ob die vorige angekommen ist; der Server merkt das in derselben Transaktion wie die Zeilen.
+- **Zustand am PC** (`abgleich.json`) wird mit `fsync` geschrieben, die vorige Fassung bleibt als `.vorher`. Sind beide unlesbar, kommt die PC-Kopie erst als eigener Spielstand auf die Website, dann wird neu geholt.
+- **Nichts wird am PC weggeräumt, was nur dort liegt** (`spielstand/alt/behalten/`). Der Abgleich startet neu, wenn er ausfällt; bleibt sein Lebenszeichen 60 s aus, zeigt das Spiel rot. Je Ordner läuft nur ein Start (`laeuft.pid`).
+- Ein Fenster, das vor der PC-Sitzung (Website) oder vor dem letzten Herunterladen (PC) geladen wurde, darf nicht mehr schreiben (`end_version`); am PC lädt es nach dem Neustart selbst neu.
 - **Zugang:** einmal Website-Benutzer und Passwort am PC, danach ein Schlüssel je Gerät (`pc-geraete.json` neben der Datenbank, nur Hash, nicht im Spielstand-Spiegel; verfällt nach 90 Tagen ohne Nutzung). „Alle PCs abmelden“ auf der Website sperrt sie. Passwort wird am PC nicht gespeichert, Anmeldebremse wie beim Website-Login.
 - **Gleiche Programmversion:** der PC holt den Commit des Servers (`/api/health`), dazu Schema-Kennung bei jedem Austausch. Die nicht geheimen `OLY_…`-Regelschalter des Servers gelten auch am PC.
-- **Grenzen:** nur Spiele des Standard-Besitzers (Chris), weil das lokale Spiel ohne Anmeldung läuft. Spiele in einem gemeinsamen Raum bleiben auf dem Server. Neue Spiele, die am PC angelegt werden, werden nicht abgeglichen.
+- **Grenzen:** nur Spiele des Standard-Besitzers (Chris), weil das lokale Spiel ohne Anmeldung läuft. Spiele in einem gemeinsamen Raum bleiben auf dem Server. Am PC lässt sich kein Spielstand neu anlegen oder kopieren (klare Absage), er käme nicht auf die Website. In der Datenbank steht als Gerät nur „PC“, weil sie in den öffentlichen Zweig `live-save` wandert.
 
 ## Teile
 

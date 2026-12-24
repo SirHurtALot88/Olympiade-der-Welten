@@ -352,7 +352,7 @@ import { normalisiereSpielerRasse } from "@/lib/players/rasse-umbenennung";
 import { stempleVorstandFensterTopf } from "@/lib/resolve/vorstand-fenster-topf";
 import { stempleKiOhneTausch } from "@/lib/resolve/ki-ohne-tausch";
 import { stempleWechselGehalt } from "@/lib/resolve/wechsel-gehalt";
-import { pruefePcSperre, verlieheneSpielstaende } from "@/lib/pc-abgleich/ausleihe";
+import { pruefePcSperre, verlieheneSpielstaende, pruefeNeuesSpielErlaubt } from "@/lib/pc-abgleich/ausleihe";
 import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
 
 export { enforceRollingSaveRetention };
@@ -2450,6 +2450,7 @@ export function createSaveRepository(): SaveRepository {
       return this.getSaveById(saveId);
     },
     createSaveFromSeed({ saveId, name, status, seedData, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       // scheduleSeedId ties the initial season discipline schedule to this save's unique
       // saveId so every new save/season gets its own pairing + player-count rolls instead of
       // reusing the default "local-game-state" seed for every save (see season-discipline-schedule.ts).
@@ -2474,6 +2475,7 @@ export function createSaveRepository(): SaveRepository {
       return persisted;
     },
     cloneSave({ sourceSaveId, saveId, name, status, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       const source = this.getSaveById(sourceSaveId);
       if (!source) {
         throw new Error(`Source save ${sourceSaveId} could not be found.`);
@@ -2500,6 +2502,7 @@ export function createSaveRepository(): SaveRepository {
       return persisted;
     },
     createScenarioSnapshot({ sourceSaveId, saveId, name, status, scenarioMeta, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       const source = this.getSaveById(sourceSaveId);
       if (!source) {
         throw new Error(`Source save ${sourceSaveId} could not be found.`);

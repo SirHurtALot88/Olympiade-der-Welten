@@ -5,7 +5,7 @@
  * gesichert; alles andere wird als eigener Spielstand neben den Server-Stand gelegt.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { AUTH_USERS, type AuthUsername } from "@/lib/auth/config";
@@ -85,13 +85,32 @@ export function spieleFuerPc(benutzer: AuthUsername) {
 const sicherungsOrdner = (saveId: string) => path.join(path.dirname(getDatabasePath()), "sicherungen", "pc-abgleich", saveId.replace(/[^A-Za-z0-9_-]/g, "_"));
 const SICHERUNGEN_JE_ART = { ausleihe: 5, "vor-abgleich": 10 } as const;
 
+/** Waehrend eines Spiels kommt nach jedem Zug ein Abgleich: gesichert wird davor hoechstens so oft. */
+const ABSTAND_VOR_ABGLEICH_MS = 10 * 60_000;
+
+const sicherungen = async (ordner: string, art: string) =>
+  (await readdir(ordner).catch(() => [] as string[])).filter((n) => n.startsWith(`${art}-`) && n.endsWith(".sqlite.gz")).sort();
+
+export async function sicherungFaellig(saveId: string, jetzt = Date.now()): Promise<boolean> {
+  const ordner = sicherungsOrdner(saveId);
+  const neueste = (await sicherungen(ordner, "vor-abgleich")).at(-1);
+  return !neueste || jetzt - (await stat(path.join(ordner, neueste))).mtimeMs >= ABSTAND_VOR_ABGLEICH_MS;
+}
+
 /** Legt ein volles Paket als Sicherung ab und raeumt die aeltesten derselben Art weg. */
 async function sichere(saveId: string, art: keyof typeof SICHERUNGEN_JE_ART, datei: Buffer) {
   const ordner = sicherungsOrdner(saveId);
   await mkdir(ordner, { recursive: true });
-  await writeFile(path.join(ordner, `${art}-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite.gz`), datei);
-  const alte = (await readdir(ordner)).filter((n) => n.startsWith(`${art}-`)).sort().slice(0, -SICHERUNGEN_JE_ART[art]);
-  for (const name of alte) await rm(path.join(ordner, name), { force: true });
+  const ziel = path.join(ordner, `${art}-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite.gz`);
+  // Erst fertig schreiben, dann benennen: eine volle Platte hinterlaesst so keine kaputte Sicherung, die eine gute verdraengt.
+  try {
+    await writeFile(`${ziel}.neu`, datei);
+    await rename(`${ziel}.neu`, ziel);
+  } catch (fehler) {
+    await rm(`${ziel}.neu`, { force: true });
+    throw fehler;
+  }
+  for (const name of (await sicherungen(ordner, art)).slice(0, -SICHERUNGEN_JE_ART[art])) await rm(path.join(ordner, name), { force: true });
 }
 
 export type AusleihEingabe = {
@@ -162,6 +181,7 @@ export async function zurueckschreiben(eingabe: { benutzer: AuthUsername; auslei
   const { save_id: saveId } = aktiveAusleihe(eingabe.benutzer, eingabe.ausleiheId);
   pruefeUebertragung(eingabe.datei, eingabe.sha256);
   if (eingabe.schema !== schemaKennung(db)) throw new AbgleichFehler("version", "Der Server hat eine neuere Programmversion. Bitte den PC neu starten.");
+  if (!eingabe.basis || !eingabe.ziel) throw new AbgleichFehler("paket", "Die Übertragung ist unvollständig beschrieben.", 400);
 
   const fertig = () => {
     const version = spielZeile(saveId)?.save_version ?? 0;
@@ -177,13 +197,21 @@ export async function zurueckschreiben(eingabe: { benutzer: AuthUsername; auslei
   // Schon angekommen (die Antwort ging unterwegs verloren).
   if (vorher === eingabe.ziel) return fertig();
   if (vorher !== eingabe.basis) throw auseinander();
-  await sichere(saveId, "vor-abgleich", (await bauePaket(db, saveId)).datei);
+  if (await sicherungFaellig(saveId)) await sichere(saveId, "vor-abgleich", (await bauePaket(db, saveId)).datei);
 
   return mitPaket(eingabe.datei, (paket, meta) => {
     // Waehrend der Sicherung kann die Website uebernommen haben; ab hier laeuft alles ohne Unterbrechung.
     aktiveAusleihe(eingabe.benutzer, eingabe.ausleiheId);
     try {
-      spielePaketEin(db, paket, meta, { saveId, modus: "aendern", basis: eingabe.basis, ziel: eingabe.ziel, katalog: "ergaenzen" });
+      spielePaketEin(db, paket, meta, {
+        saveId,
+        modus: "aendern",
+        basis: eingabe.basis,
+        ziel: eingabe.ziel,
+        katalog: "ergaenzen",
+        // Zusammen mit den Zeilen: nach einem Absturz dazwischen wuesste der PC sonst nicht, ob sein Stand angekommen ist.
+        danach: () => schreibeAusleihe(db, saveId, { server_pruefsumme: eingabe.ziel }),
+      });
     } catch (fehler) {
       if (fehler instanceof Error && fehler.message === "basis_veraltet") throw auseinander();
       throw fehler;
@@ -197,21 +225,28 @@ export async function zurueckschreiben(eingabe: { benutzer: AuthUsername; auslei
 export async function legeNebenstandAb(eingabe: { benutzer: AuthUsername; saveId: string; datei: Buffer; sha256: string; pruefsumme: string; schema: string }) {
   pruefePcBenutzer(eingabe.benutzer);
   const db = getDatabase();
-  const original = eigenesSpiel(eingabe.benutzer, eingabe.saveId);
+  // Das Original darf inzwischen geloescht sein (dann ist der PC-Stand der einzige); ein fremdes bleibt tabu.
+  const original = spielZeile(eingabe.saveId) ? eigenesSpiel(eingabe.benutzer, eingabe.saveId) : null;
   pruefeUebertragung(eingabe.datei, eingabe.sha256);
   if (eingabe.schema !== schemaKennung(db)) throw new AbgleichFehler("version", "Der Server hat eine neuere Programmversion. Bitte den PC neu starten.");
+  if (!eingabe.pruefsumme) throw new AbgleichFehler("paket", "Die Übertragung ist unvollständig beschrieben.", 400);
+  if (original && pruefsummeAus(leseVerzeichnis(db, eingabe.saveId)) === eingabe.pruefsumme) {
+    return { saveId: eingabe.saveId, name: original.name, gleich: true };
+  }
   const ausleihe = leseAusleihe(db, eingabe.saveId);
   if (ausleihe?.nebenstand_pruefsumme === eingabe.pruefsumme && ausleihe.nebenstand_save_id && spielZeile(ausleihe.nebenstand_save_id)) {
     return { saveId: ausleihe.nebenstand_save_id, name: ausleihe.nebenstand_name ?? "" };
   }
   const neueId = `${eingabe.saveId}-pc-${Date.now().toString(36)}`;
   const zeit = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date());
-  const name = `${original.name} (PC ${zeit})`;
+  let name = "";
   await mitPaket(eingabe.datei, (paket, meta) => {
     if (meta.saveId !== eingabe.saveId) throw new AbgleichFehler("falsch", "Das Paket gehört zu einem anderen Spielstand.", 400);
+    const imPaket = paket.prepare("SELECT name FROM saves").get() as { name: string } | undefined;
+    name = `${original?.name ?? imPaket?.name ?? "Spielstand"} (PC ${zeit})`;
     db.transaction(() => {
       spielePaketEin(db, paket, meta, { saveId: neueId, modus: "ersetzen", katalog: "ergaenzen", umbenennen: true });
-      db.prepare("UPDATE saves SET name = ?, status = 'archived', created_by = ?, updated_at = ? WHERE save_id = ?").run(name, original.created_by, new Date().toISOString(), neueId);
+      db.prepare("UPDATE saves SET name = ?, status = 'archived', created_by = ?, updated_at = ? WHERE save_id = ?").run(name, original?.created_by ?? AUTH_USERS[eingabe.benutzer].ownerId, new Date().toISOString(), neueId);
       // "recovery" wird von der rollierenden Aufbewahrung nie weggeraeumt.
       db.prepare("UPDATE game_metadata SET payload_json = json_set(payload_json, '$.scenarioMeta.saveCategory', 'recovery') WHERE save_id = ?").run(neueId);
     })();

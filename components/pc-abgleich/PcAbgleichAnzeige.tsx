@@ -14,12 +14,12 @@ type Stand = {
   nichtAbgeglichen?: boolean;
   ausleihe?: {
     status: "aktiv" | "zurueckgegeben" | "uebernommen";
-    geraet: string;
     letzterAbgleich: string | null;
     zuletztGesehen: string | null;
     offen: boolean;
     hinweis: string | null;
     netz: string | null;
+    ausgeliehenAm: string | null;
   } | null;
   nebenstand?: { saveId: string; name: string } | null;
 };
@@ -29,6 +29,8 @@ const zeit = (iso: string | null | undefined) =>
 
 /** Der PC meldet sich alle zehn Sekunden; nach zwei Minuten Stille ist er aus oder ohne Netz. */
 const still = (iso: string | null | undefined) => !iso || Date.now() - Date.parse(iso) > 120_000;
+/** Am PC schreibt der Abgleich alle zehn Sekunden ein Lebenszeichen (gleiche Uhr, kein Netz dazwischen). */
+const steht = (iso: string | null | undefined) => !iso || Date.now() - Date.parse(iso) > 60_000;
 
 export function PcAbgleichAnzeige() {
   const [stand, setStand] = useState<Stand | null>(null);
@@ -37,6 +39,7 @@ export function PcAbgleichAnzeige() {
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState("");
   const vorherVerliehen = useRef(false);
+  const vorherAmPc = useRef<{ saveId: string; ausgeliehenAm: string | null; status: string } | null>(null);
 
   const lade = useCallback(async () => {
     const saveId = new URLSearchParams(window.location.search).get("saveId");
@@ -47,6 +50,14 @@ export function PcAbgleichAnzeige() {
       // Der PC hat zurueckgegeben, waehrend die Seite offen war: was hier steht, ist alt.
       if (neu.rolle === "server" && vorherVerliehen.current && neu.ausleihe && neu.ausleihe.status !== "aktiv") window.location.reload();
       vorherVerliehen.current = neu.ausleihe?.status === "aktiv";
+      // Am PC wurde neu geholt (Neustart) oder die Sperre aufgehoben: was in diesem Fenster steht, ist alt.
+      if (neu.rolle === "pc" && neu.saveId && neu.ausleihe) {
+        const vorher = vorherAmPc.current;
+        if (vorher?.saveId === neu.saveId && (vorher.ausgeliehenAm !== neu.ausleihe.ausgeliehenAm || (vorher.status === "uebernommen" && neu.ausleihe.status !== "uebernommen"))) {
+          window.location.reload();
+        }
+        vorherAmPc.current = { saveId: neu.saveId, ausgeliehenAm: neu.ausleihe.ausgeliehenAm, status: neu.ausleihe.status };
+      }
       setStand(neu);
     } catch {
       // ohne Netz bleibt die letzte Anzeige stehen
@@ -101,13 +112,17 @@ export function PcAbgleichAnzeige() {
     if (!ausleihe && !stand.nichtAbgeglichen) return null;
     const [art, text] = !ausleihe
       ? ["warnung", "Dieses Spiel ist nur auf dem PC und wird nicht abgeglichen"]
-      : ausleihe.netz === "offline"
-        ? ["warnung", `Kein Netz · wird nachgereicht (zuletzt ${zeit(ausleihe.letzterAbgleich)})`]
-        : ausleihe.hinweis
-          ? ["warnung", ausleihe.hinweis]
-          : ausleihe.offen
-            ? ["offen", "Auf diesem PC · wird übertragen …"]
-            : ["gut", `Auf diesem PC · abgeglichen ${zeit(ausleihe.letzterAbgleich)}`];
+      : steht(ausleihe.zuletztGesehen)
+        ? ["kaputt", "Der Abgleich läuft nicht. Bitte das schwarze Fenster schließen und neu starten."]
+        : ausleihe.netz === "offline"
+          ? ["warnung", `Kein Netz · wird nachgereicht (zuletzt ${zeit(ausleihe.letzterAbgleich)})`]
+          : ausleihe.hinweis
+            ? ["warnung", ausleihe.hinweis]
+            : ausleihe.status !== "aktiv"
+              ? ["warnung", "Noch nicht mit der Website verbunden · noch nicht übertragen"]
+              : ausleihe.offen
+                ? ["offen", "Auf diesem PC · wird übertragen …"]
+                : ["gut", `Auf diesem PC · abgeglichen ${zeit(ausleihe.letzterAbgleich)}`];
     return (
       <div className={`${styles.marke} ${styles[art]}`} role="status">
         <span className={styles.punkt} aria-hidden="true" />
@@ -139,8 +154,6 @@ export function PcAbgleichAnzeige() {
         <div className={styles.tafel}>
           <h2 id="pc-abgleich-titel">Dieses Spiel läuft gerade auf dem PC</h2>
           <dl>
-            <dt>Gerät</dt>
-            <dd>{ausleihe.geraet}</dd>
             <dt>Letzter Abgleich</dt>
             <dd>{zeit(ausleihe.letzterAbgleich)}</dd>
           </dl>

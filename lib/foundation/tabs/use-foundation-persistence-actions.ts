@@ -785,7 +785,9 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         }, fetchRetryOptions);
 
         if (!response.ok) {
-          setPersistenceError("Save-Aktion fehlgeschlagen. Bitte erneut versuchen.");
+          // Eine Absage mit Begruendung (z. B. "am PC kann nichts neu angelegt werden") wird gezeigt.
+          const grund = response.response?.status === 409 ? ((await response.response.json().catch(() => null)) as { error?: string } | null)?.error : null;
+          setPersistenceError(grund ?? "Save-Aktion fehlgeschlagen. Bitte erneut versuchen.");
           return;
         }
 

@@ -9,7 +9,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { Writable } from "node:stream";
 
-import { Absage, leseZustand, NetzFehler, pcAgent, speichereZustand, type Spiel } from "@/lib/pc-abgleich/pc-agent";
+import { Absage, leseZustand, NetzFehler, pcAgent, ServerFehler, speichereZustand, type Spiel } from "@/lib/pc-abgleich/pc-agent";
 
 const args = process.argv.slice(2);
 const wert = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
@@ -93,6 +93,8 @@ async function vorbereiten() {
     console.log(geladen ? "Spielstand geholt." : "Der Stand auf dem PC ist aktuell.");
   } catch (fehler) {
     if (fehler instanceof NetzFehler && agent.hatKopie()) {
+      agent.ohneNetz();
+      if (fehler instanceof ServerFehler) console.log(`\n${fehler.message}`);
       console.log(`\nKeine Verbindung zum Server. Du spielst mit dem Stand auf dem PC weiter („${zustand.spiel!.name}“).`);
       console.log("Die Änderungen werden nachgereicht. Wurde inzwischen auf der Website weitergespielt, liegen danach beide Stände dort.\n");
       return;
@@ -104,7 +106,10 @@ async function vorbereiten() {
 }
 
 async function begleiten() {
-  const tick = agent.begleiter();
+  const tick = agent.begleiter({ commit: process.env.OLY_LOKAL_COMMIT ?? "" });
+  // Eigener Takt: auch waehrend einer langen Uebertragung zeigt das Spiel, dass der Abgleich laeuft.
+  agent.lebenszeichen();
+  setInterval(() => agent.lebenszeichen(), 10_000).unref();
   let ende = false;
   const beenden = async () => {
     if (ende) return;

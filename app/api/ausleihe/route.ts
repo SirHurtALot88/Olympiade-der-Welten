@@ -30,12 +30,13 @@ function spielstandId(benutzer: AuthUsername, gewuenscht: string | null): string
 
 const oeffentlich = (a: Ausleihe) => ({
   status: a.status,
-  geraet: a.geraet,
   letzterAbgleich: a.letzter_abgleich_am,
   zuletztGesehen: a.zuletzt_gesehen_am,
   offen: a.offen === 1,
   hinweis: a.hinweis,
   netz: a.netz,
+  /** Am PC: aendert sich, wenn der Stand neu geholt wurde (dann laedt das Fenster neu). */
+  ausgeliehenAm: a.ausgeliehen_am,
 });
 
 export async function GET(request: Request) {

@@ -39,6 +39,8 @@ export type PcZustand = {
 
 /** Kein Netz, Server startet neu, Zeitueberschreitung: spaeter noch einmal. */
 export class NetzFehler extends Error {}
+/** Der Server ist erreichbar, hat aber selbst einen Fehler (z. B. Speicher voll): spaeter noch einmal, aber so benennen. */
+export class ServerFehler extends NetzFehler {}
 /** Der Server lehnt ab; `code` sagt warum. */
 export class Absage extends Error {
   constructor(
@@ -49,21 +51,35 @@ export class Absage extends Error {
   }
 }
 
-export function leseZustand(datei: string, server: string, geraet: string): PcZustand {
+const liesJson = (datei: string): PcZustand | null => {
   try {
     const gelesen = JSON.parse(fs.readFileSync(datei, "utf8")) as PcZustand;
-    // Schluessel und Stand gelten nur fuer den Server, von dem sie stammen.
-    if (gelesen.server === server) return gelesen;
+    return typeof gelesen?.server === "string" ? gelesen : null;
   } catch {
-    // erster Start
+    return null;
   }
-  return { server, geraet };
+};
+
+export function leseZustand(datei: string, server: string, geraet: string): PcZustand {
+  // Ist die Datei nach einem Stromausfall leer oder kaputt, gilt die vorige Fassung.
+  const gelesen = liesJson(datei) ?? liesJson(`${datei}.vorher`);
+  // Schluessel und Stand gelten nur fuer den Server, von dem sie stammen.
+  return gelesen?.server === server ? gelesen : { server, geraet };
 }
 
 export function speichereZustand(datei: string, zustand: PcZustand): void {
   fs.mkdirSync(path.dirname(datei), { recursive: true });
-  fs.writeFileSync(`${datei}.neu`, JSON.stringify(zustand), { mode: 0o600 });
-  fs.renameSync(`${datei}.neu`, datei);
+  const neu = `${datei}.neu`;
+  const offen = fs.openSync(neu, "w", 0o600);
+  try {
+    fs.writeFileSync(offen, JSON.stringify(zustand));
+    // Erst auf der Platte, dann benennen: sonst kann nach einem Stromausfall eine leere Datei unter dem richtigen Namen liegen.
+    fs.fsyncSync(offen);
+  } finally {
+    fs.closeSync(offen);
+  }
+  if (liesJson(datei)) fs.copyFileSync(datei, `${datei}.vorher`);
+  fs.renameSync(neu, datei);
 }
 
 export type Holen = typeof fetch;
@@ -82,6 +98,7 @@ export function serverZugang(zustand: Pick<PcZustand, "server" | "schluessel">, 
     }
     if (antwort.ok) return antwort;
     const inhalt = (await antwort.json().catch(() => null)) as { code?: string; meldung?: string } | null;
+    if (inhalt?.code && antwort.status === 500) throw new ServerFehler(inhalt.meldung ?? inhalt.code);
     if (!inhalt?.code || antwort.status >= 500) throw new NetzFehler(`Der Server antwortet mit ${antwort.status}.`);
     throw new Absage(inhalt.code, inhalt.meldung ?? inhalt.code);
   }
@@ -114,12 +131,30 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
   const merke = () => speichereZustand(optionen.zustandsDatei, zustand);
   const uhr = () => new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
-  /** Status fuer die Anzeige im Spiel und fuer die Sperre nach einer Uebernahme. */
-  function status(werte: Parameters<typeof schreibeAusleihe>[2]) {
+  /** Nach `beende` leiht die Schleife nichts mehr aus. */
+  let beendet = false;
+  /** Der gerade laufende Schritt der Schleife: `beende` wartet darauf, damit nie zwei Sendungen nebeneinander laufen. */
+  let laufend: Promise<unknown> = Promise.resolve();
+
+  function schreibeStatus(werte: Parameters<typeof schreibeAusleihe>[2]) {
     const spiel = zustand.spiel;
     if (!spiel) return;
     schreibeAusleihe(getDatabase(), spiel.saveId, { ausleihe_id: spiel.ausleiheId ?? "", benutzer: zustand.benutzer ?? "", geraet: zustand.geraet, ...werte });
   }
+
+  /** Status fuer die Anzeige im Spiel. Wirft nie: eine gerade nicht schreibbare Datenbank darf den Abgleich nicht beenden. */
+  function status(werte: Parameters<typeof schreibeAusleihe>[2]) {
+    try {
+      schreibeStatus(werte);
+    } catch (fehler) {
+      melde(`${uhr()} Anzeige im Spiel nicht aktualisiert (${fehler instanceof Error ? fehler.message : String(fehler)}).`);
+    }
+  }
+
+  /** Bleibt das aus, zeigt das Spiel rot, dass der Abgleich nicht laeuft. */
+  const lebenszeichen = () => status({ zuletzt_gesehen_am: new Date().toISOString() });
+
+  const ohneNetz = () => status({ netz: "offline" });
 
   function hatKopie(): boolean {
     return Boolean(zustand.spiel && fs.existsSync(getDatabasePath()) && getDatabase().prepare("SELECT 1 FROM saves WHERE save_id = ?").get(zustand.spiel.saveId));
@@ -131,14 +166,16 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
 
   const offeneAenderungen = () => hatKopie() && lokalePruefsumme() !== zustand.spiel!.basis;
 
-  function uebernimmStand(verzeichnis: Verzeichnis | Array<[string, string]>, pruefsumme: string) {
+  /** `katalog: false`, wenn eine fruehere Sendung nachtraeglich bestaetigt wird: seither Neues geht noch einmal mit. */
+  function uebernimmStand(verzeichnis: Verzeichnis | Array<[string, string]>, pruefsumme: string, katalog = true) {
     const spiel = zustand.spiel!;
     spiel.basis = pruefsumme;
     spiel.verzeichnis = [...verzeichnis];
-    spiel.katalog = [...katalogSchluessel(getDatabase())];
+    if (katalog) spiel.katalog = [...katalogSchluessel(getDatabase())];
     delete spiel.unterwegs;
     merke();
-    status({ status: "aktiv", letzter_abgleich_am: new Date().toISOString(), offen: 0, netz: "ok", hinweis: null });
+    const jetzt = new Date().toISOString();
+    status({ status: "aktiv", letzter_abgleich_am: jetzt, zuletzt_gesehen_am: jetzt, offen: 0, netz: "ok", hinweis: null });
   }
 
   async function anmelden(benutzer: string, passwort: string) {
@@ -156,17 +193,30 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
     return antwort.spiele;
   }
 
-  /** Alte Kopie zur Seite legen (die letzten drei bleiben), damit nichts unwiederbringlich verschwindet. */
+  /** Liegt in der Kopie etwas, das es (vielleicht) nur hier gibt? */
+  function nurHier(): boolean {
+    const bekannt = zustand.spiel?.saveId ?? "";
+    if (getDatabase().prepare("SELECT 1 FROM saves WHERE save_id != ? AND status != 'template'").get(bekannt)) return true;
+    return offeneAenderungen();
+  }
+
+  /**
+   * Alte Kopie zur Seite legen (die letzten drei bleiben). Eine Kopie mit etwas, das nur hier liegt, kommt nach
+   * `alt/behalten` und wird nie weggeraeumt.
+   */
   function legeKopieZurSeite() {
     const datei = getDatabasePath();
     if (!fs.existsSync(datei)) return;
+    const behalten = nurHier();
     getDatabase().pragma("wal_checkpoint(TRUNCATE)");
     closeDatabaseForMaintenance();
     const ordner = path.join(path.dirname(datei), "alt");
-    fs.mkdirSync(ordner, { recursive: true });
-    fs.renameSync(datei, path.join(ordner, `${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`));
+    const ziel = behalten ? path.join(ordner, "behalten") : ordner;
+    fs.mkdirSync(ziel, { recursive: true });
+    fs.renameSync(datei, path.join(ziel, `${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`));
     for (const rest of ["-wal", "-shm"]) fs.rmSync(`${datei}${rest}`, { force: true });
-    for (const name of fs.readdirSync(ordner).sort().slice(0, -3)) fs.rmSync(path.join(ordner, name), { force: true });
+    const alte = fs.readdirSync(ordner).filter((name) => name.endsWith(".sqlite"));
+    for (const name of alte.sort().slice(0, -3)) fs.rmSync(path.join(ordner, name), { force: true });
   }
 
   /**
@@ -174,6 +224,7 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
    * unuebertragenen Aenderungen vorliegen (sonst `wiederAufnehmen`).
    */
   async function leiheAus(saveId: string, commit: string) {
+    beendet = false;
     const bekannt = zustand.spiel?.saveId === saveId && hatKopie() ? lokalePruefsumme() : undefined;
     const antwort = await zugang().rufe("ausleihen", {
       method: "POST",
@@ -204,55 +255,47 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
     }
     zustand.spiel = { saveId, name: daten.name, ausleiheId: daten.ausleiheId, basis: daten.pruefsumme, verzeichnis: [], katalog: [] };
     uebernimmStand(leseVerzeichnis(getDatabase(), saveId), daten.pruefsumme);
+    // Grenze fuer alte Fenster: was vor diesem Holen geladen wurde, darf nicht mehr schreiben (`pruefeStandNachAusleihe`).
+    const geholt = getDatabase().prepare("SELECT save_version FROM saves WHERE save_id = ?").get(saveId) as { save_version: number };
+    status({ end_version: geholt.save_version });
     return { geladen: Boolean(datei), name: daten.name };
   }
 
   /** Den abweichenden PC-Stand auf dem Server ablegen und hier sperren. Nichts geht verloren, der Mensch waehlt. */
-  async function legeNebenstandAb(): Promise<string> {
+  async function legeNebenstandAb(): Promise<void> {
     const spiel = zustand.spiel!;
     const paket = await bauePaket(getDatabase(), spiel.saveId, { katalog: new Set(spiel.katalog), packstufe: 6 });
-    const antwort = await zugang().paket<{ name: string }>("nebenstand", paket.datei, { spiel: spiel.saveId, ziel: paket.pruefsumme, schema: schemaKennung(getDatabase()) });
-    const hinweis = `Auf der Website wurde weitergespielt. Dein PC-Stand liegt dort als eigener Spielstand „${antwort.name}“.`;
+    const antwort = await zugang().paket<{ name: string; gleich?: boolean }>("nebenstand", paket.datei, {
+      spiel: spiel.saveId,
+      ziel: paket.pruefsumme,
+      schema: schemaKennung(getDatabase()),
+    });
+    const hinweis = antwort.gleich
+      ? "Auf der Website wurde weitergespielt. Alles vom PC war schon übertragen."
+      : `Auf der Website wurde weitergespielt. Dein PC-Stand liegt dort als eigener Spielstand „${antwort.name}“.`;
+    // Zuerst die Sperre (darf werfen, dann gibt es einen neuen Versuch), erst danach gilt die Ausleihe als beendet.
+    schreibeStatus({ status: "uebernommen", offen: 0, netz: "ok", hinweis });
     spiel.basis = paket.pruefsumme;
     spiel.verzeichnis = [...paket.verzeichnis];
     delete spiel.unterwegs;
     delete spiel.ausleiheId;
     merke();
-    status({ status: "uebernommen", offen: 0, netz: "ok", hinweis });
     melde(hinweis);
-    return antwort.name;
   }
 
   function sperreNachUebernahme() {
     const hinweis = "Auf der Website wurde weitergespielt. Alles vom PC war schon übertragen.";
+    schreibeStatus({ status: "uebernommen", offen: 0, netz: "ok", hinweis });
     delete zustand.spiel!.ausleiheId;
+    delete zustand.spiel!.unterwegs;
     merke();
-    status({ status: "uebernommen", offen: 0, netz: "ok", hinweis });
     melde(hinweis);
   }
 
-  /** Die geaenderten Zeilen zurueckschreiben. */
-  async function uebertrage(): Promise<"nichts" | "uebertragen" | "uebernommen"> {
-    const spiel = zustand.spiel!;
-    if (!spiel.ausleiheId) return "uebernommen";
-    const db = getDatabase();
-    const paket = await bauePaket(db, spiel.saveId, { bekannt: new Map(spiel.verzeichnis), katalog: new Set(spiel.katalog), packstufe: 6 });
-    if (paket.pruefsumme === spiel.basis) return "nichts";
-    status({ offen: 1 });
-    spiel.unterwegs = { ziel: paket.pruefsumme, verzeichnis: [...paket.verzeichnis] };
-    merke();
-    try {
-      await zugang().paket("zurueckschreiben", paket.datei, { ausleihe: spiel.ausleiheId, basis: spiel.basis, ziel: paket.pruefsumme, schema: schemaKennung(db) });
-    } catch (fehler) {
-      if (fehler instanceof Absage && (fehler.code === "uebernommen" || fehler.code === "auseinander")) {
-        await legeNebenstandAb();
-        return "uebernommen";
-      }
-      throw fehler;
-    }
-    uebernimmStand(paket.verzeichnis, paket.pruefsumme);
-    melde(`${uhr()} abgeglichen (${Math.max(1, Math.round(paket.datei.length / 1024))} KB).`);
-    return "uebertragen";
+  /** Die Website hat das Spiel: Ungesendetes daneben legen, sonst nur sperren. */
+  async function endeDerAusleihe(): Promise<void> {
+    if (offeneAenderungen()) await legeNebenstandAb();
+    else sperreNachUebernahme();
   }
 
   const herzschlag = (offen: boolean) =>
@@ -262,34 +305,113 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
       30_000,
     );
 
-  /** Beim Start mit einer vorhandenen Kopie: weiterspielen, nachreichen oder Nebenstand ablegen. Liefert, ob neu auszuleihen ist. */
-  async function wiederAufnehmen(commit: string): Promise<"weiter" | "neu-holen"> {
-    const spiel = zustand.spiel;
-    if (!spiel || !hatKopie()) return "neu-holen";
-    if (!spiel.ausleiheId) {
-      if (!offeneAenderungen()) return "neu-holen";
-      // Ohne laufende Ausleihe weitergespielt (Start ohne Netz): nur anschliessen, wenn der Server seither unveraendert ist.
-      const antwort = await zugang().rufe("ausleihen", {
+  /** Die geaenderten Zeilen zurueckschreiben. */
+  async function uebertrage(nochEinmal = true): Promise<"nichts" | "uebertragen" | "uebernommen"> {
+    const spiel = zustand.spiel!;
+    if (!spiel.ausleiheId) return "uebernommen";
+    const frueher = spiel.unterwegs;
+    if (frueher) {
+      // Die Antwort auf die letzte Sendung fehlt: erst klaeren, ob sie angekommen ist, sonst haelt der Server uns fuer veraltet.
+      const server = await herzschlag(true);
+      if (server.pruefsumme === frueher.ziel) uebernimmStand(frueher.verzeichnis, frueher.ziel, false);
+      if (server.status !== "aktiv") {
+        await endeDerAusleihe();
+        return "uebernommen";
+      }
+    }
+    const db = getDatabase();
+    const paket = await bauePaket(db, spiel.saveId, { bekannt: new Map(spiel.verzeichnis), katalog: new Set(spiel.katalog), packstufe: 6 });
+    if (paket.pruefsumme === spiel.basis) {
+      status({ offen: 0 });
+      return "nichts";
+    }
+    status({ offen: 1 });
+    spiel.unterwegs = { ziel: paket.pruefsumme, verzeichnis: [...paket.verzeichnis] };
+    merke();
+    try {
+      await zugang().paket("zurueckschreiben", paket.datei, { ausleihe: spiel.ausleiheId, basis: spiel.basis, ziel: paket.pruefsumme, schema: schemaKennung(db) });
+    } catch (fehler) {
+      if (!(fehler instanceof Absage) || (fehler.code !== "uebernommen" && fehler.code !== "auseinander")) throw fehler;
+      if (fehler.code === "auseinander" && frueher && nochEinmal) {
+        // Die vorige Sendung kann erst nach der Nachfrage angekommen sein.
+        const server = await herzschlag(true);
+        if (server.status === "aktiv" && server.pruefsumme === frueher.ziel) {
+          uebernimmStand(frueher.verzeichnis, frueher.ziel, false);
+          return uebertrage(false);
+        }
+      }
+      await legeNebenstandAb();
+      return "uebernommen";
+    }
+    uebernimmStand(paket.verzeichnis, paket.pruefsumme);
+    melde(`${uhr()} abgeglichen (${Math.max(1, Math.round(paket.datei.length / 1024))} KB).`);
+    return "uebertragen";
+  }
+
+  /** Ohne laufende Ausleihe (Start ohne Netz): neu ausleihen und nur anschliessen, wenn der Server seither unveraendert ist. */
+  async function schliesseAn(commit: string): Promise<"angeschlossen" | "abgewichen"> {
+    const spiel = zustand.spiel!;
+    let antwort: Response;
+    try {
+      antwort = await zugang().rufe("ausleihen", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ saveId: spiel.saveId, commit, schema: schemaKennung(getDatabase()), bekannt: spiel.basis }),
       });
-      if (antwort.headers.get("content-type")?.includes("application/json")) {
-        const daten = (await antwort.json()) as { ausleiheId: string };
-        spiel.ausleiheId = daten.ausleiheId;
-        merke();
-        await uebertrage();
-        return "weiter";
-      }
-      const daten = JSON.parse(decodeURIComponent(antwort.headers.get("x-oly-antwort") ?? "{}")) as { ausleiheId: string };
-      await antwort.arrayBuffer();
-      await zugang().json("zurueckgeben", { ausleiheId: daten.ausleiheId });
-      await legeNebenstandAb();
+    } catch (fehler) {
+      // Inzwischen auf der Website geloescht: der PC-Stand ist dann der einzige.
+      if (!(fehler instanceof Absage) || fehler.code !== "unbekannt") throw fehler;
+      await endeDerAusleihe();
+      return "abgewichen";
+    }
+    if (antwort.headers.get("content-type")?.includes("application/json")) {
+      const daten = (await antwort.json()) as { ausleiheId: string };
+      spiel.ausleiheId = daten.ausleiheId;
+      merke();
+      status({ status: "aktiv", netz: "ok", hinweis: null });
+      return "angeschlossen";
+    }
+    const daten = JSON.parse(decodeURIComponent(antwort.headers.get("x-oly-antwort") ?? "{}")) as { ausleiheId: string };
+    await antwort.arrayBuffer();
+    await zugang().json("zurueckgeben", { ausleiheId: daten.ausleiheId });
+    await endeDerAusleihe();
+    return "abgewichen";
+  }
+
+  /**
+   * Der Zustand ist weg (abgleich.json unlesbar), die Kopie noch da: was in ihr vom Server abweicht, kommt erst als
+   * eigener Spielstand dorthin, dann wird neu geholt.
+   */
+  async function retteKopie(): Promise<void> {
+    if (!fs.existsSync(getDatabasePath())) return;
+    const db = getDatabase();
+    for (const { save_id } of db.prepare("SELECT save_id FROM saves WHERE status != 'template'").all() as Array<{ save_id: string }>) {
+      const paket = await bauePaket(db, save_id, { katalog: "alle", packstufe: 6 });
+      const antwort = await zugang().paket<{ name: string; gleich?: boolean }>("nebenstand", paket.datei, {
+        spiel: save_id,
+        ziel: paket.pruefsumme,
+        schema: schemaKennung(db),
+      });
+      if (!antwort.gleich) melde(`Der Stand von diesem PC liegt jetzt auf der Website als eigener Spielstand „${antwort.name}“.`);
+    }
+  }
+
+  /** Beim Start mit einer vorhandenen Kopie: weiterspielen, nachreichen oder Nebenstand ablegen. Liefert, ob neu auszuleihen ist. */
+  async function wiederAufnehmen(commit: string): Promise<"weiter" | "neu-holen"> {
+    const spiel = zustand.spiel;
+    if (!spiel) {
+      await retteKopie();
       return "neu-holen";
+    }
+    if (!hatKopie()) return "neu-holen";
+    if (!spiel.ausleiheId) {
+      if (!offeneAenderungen() || (await schliesseAn(commit)) !== "angeschlossen") return "neu-holen";
+      await uebertrage();
+      return zustand.spiel?.ausleiheId ? "weiter" : "neu-holen";
     }
     const offen = offeneAenderungen();
     const server = await herzschlag(offen);
-    if (spiel.unterwegs && server.pruefsumme === spiel.unterwegs.ziel) uebernimmStand(spiel.unterwegs.verzeichnis, spiel.unterwegs.ziel);
+    if (spiel.unterwegs && server.pruefsumme === spiel.unterwegs.ziel) uebernimmStand(spiel.unterwegs.verzeichnis, spiel.unterwegs.ziel, false);
     if (server.status === "aktiv") {
       status({ status: "aktiv", netz: "ok", hinweis: null });
       if (offeneAenderungen()) await uebertrage();
@@ -303,6 +425,8 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
 
   /** Fenster wird geschlossen: Rest uebertragen und zurueckgeben, damit die Website sofort frei ist. */
   async function beende() {
+    beendet = true;
+    await laufend;
     const spiel = zustand.spiel;
     if (!spiel?.ausleiheId) return;
     await uebertrage();
@@ -316,8 +440,9 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
   /**
    * Die Schleife neben dem Spiel: ein Aufruf je Sekunde. Uebertraegt, wenn seit der letzten Aenderung kurz Ruhe ist (oder
    * spaetestens nach 20 s), fragt alle 10 s nach einer Uebernahme und wartet ohne Netz immer laenger (hoechstens 60 s).
+   * Ein Aufruf wirft nie.
    */
-  function begleiter({ ruhe = 4_000, hoechstens = 20_000, takt = 10_000 } = {}) {
+  function begleiter({ commit = "", ruhe = 4_000, hoechstens = 20_000, takt = 10_000 } = {}) {
     let datenVersion = -1;
     let erste = 0;
     let letzte = 0;
@@ -325,12 +450,13 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
     let pause = 0;
     let gesperrtBis = 0;
     let offline = false;
+    let serverMeldet = false;
     let laeuft = false;
-    return async function tick(jetzt = Date.now()) {
-      const spiel = zustand.spiel;
-      if (laeuft || !spiel?.ausleiheId || leseAusleihe(getDatabase(), spiel.saveId)?.status === "uebernommen") return;
-      laeuft = true;
+
+    async function schritt(jetzt: number) {
+      const spiel = zustand.spiel!;
       try {
+        if (leseAusleihe(getDatabase(), spiel.saveId)?.status === "uebernommen") return;
         const version = getDatabase().pragma("data_version", { simple: true }) as number;
         if (version !== datenVersion) {
           datenVersion = version;
@@ -338,44 +464,70 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
           letzte = jetzt;
         }
         if (jetzt < gesperrtBis) return;
+        if (!spiel.ausleiheId) {
+          // Start ohne Netz: anschliessen, sobald der Server wieder da ist, und das Liegengebliebene gleich senden.
+          if (!hatKopie() || (await schliesseAn(commit)) !== "angeschlossen") return;
+          erste ||= jetzt;
+          letzte = jetzt - ruhe;
+        }
         if (erste && (jetzt - letzte >= ruhe || jetzt - erste >= hoechstens)) {
           const gesehen = letzte;
-          await uebertrage();
+          const ergebnis = await uebertrage();
           if (letzte === gesehen) erste = 0;
+          // „nichts“ hat den Server nicht gefragt: ob die Verbindung wieder steht, zeigt erst der Puls.
+          if (ergebnis === "nichts") {
+            if (offline || serverMeldet) naechsterPuls = jetzt;
+            return;
+          }
           naechsterPuls = jetzt + takt;
         } else if (jetzt >= naechsterPuls) {
           naechsterPuls = jetzt + takt;
           // `erste` steht auch nach fremden Schreibzugriffen (Zwischenspeicher): "offen" nur melden, wenn es stimmt.
           const server = await herzschlag(erste !== 0 && offeneAenderungen());
-          if (server.status !== "aktiv") {
-            if (offeneAenderungen()) await legeNebenstandAb();
-            else sperreNachUebernahme();
-          }
-        }
-        if (offline) {
+          if (server.status !== "aktiv") await endeDerAusleihe();
+        } else return;
+        if (offline || serverMeldet) {
           melde(`${uhr()} wieder verbunden.`);
-          status({ netz: "ok" });
-          offline = false;
-          pause = 0;
+          if (zustand.spiel?.ausleiheId) status({ netz: "ok", hinweis: null });
+          offline = serverMeldet = false;
         }
+        pause = 0;
       } catch (fehler) {
         pause = Math.min(60_000, pause ? pause * 2 : 3_000);
         gesperrtBis = jetzt + pause;
         erste ||= jetzt;
-        if (fehler instanceof NetzFehler) {
+        let offen = 1;
+        try {
+          offen = offeneAenderungen() ? 1 : 0;
+        } catch {
+          // Datenbank gerade nicht lesbar: lieber "noch nicht uebertragen" anzeigen.
+        }
+        const meldung = fehler instanceof Error ? fehler.message : String(fehler);
+        if (fehler instanceof ServerFehler) {
+          if (!serverMeldet) melde(`${uhr()} ${meldung} Es wird weiter versucht.`);
+          serverMeldet = true;
+          status({ netz: "ok", offen, hinweis: `${meldung} Es wird weiter versucht.` });
+        } else if (fehler instanceof NetzFehler) {
           if (!offline) melde(`${uhr()} keine Verbindung zum Server. Du kannst weiterspielen, die Änderungen werden nachgereicht.`);
           offline = true;
-          status({ netz: "offline", offen: 1 });
+          status({ netz: "offline", offen });
         } else {
-          const meldung = fehler instanceof Error ? fehler.message : String(fehler);
           melde(`${uhr()} Abgleich nicht möglich: ${meldung}`);
-          status({ netz: "ok", offen: 1, hinweis: meldung });
+          serverMeldet = true;
+          status({ netz: "ok", offen, hinweis: meldung });
         }
-      } finally {
-        laeuft = false;
       }
+    }
+
+    return async function tick(jetzt = Date.now()) {
+      if (laeuft || beendet || !zustand.spiel) return;
+      laeuft = true;
+      laufend = schritt(jetzt).finally(() => {
+        laeuft = false;
+      });
+      await laufend;
     };
   }
 
-  return { anmelden, spiele, leiheAus, wiederAufnehmen, uebertrage, legeNebenstandAb, beende, begleiter, hatKopie, offeneAenderungen, herzschlag };
+  return { anmelden, spiele, leiheAus, wiederAufnehmen, uebertrage, legeNebenstandAb, beende, begleiter, hatKopie, offeneAenderungen, herzschlag, lebenszeichen, ohneNetz };
 }

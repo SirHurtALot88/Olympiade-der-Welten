@@ -57,9 +57,11 @@ function zeilenAbdruck(zeile: Zeile, tabelle: string): string {
   for (const name of Object.keys(zeile).sort()) {
     if (tabelle === "saves" && EIGENE_SPALTEN.has(name)) continue;
     const wert = zeile[name];
+    // Leere Spalten zaehlen nicht: sonst macht eine neu nachgeruestete Spalte jeden Stand "verschieden".
+    if (wert === null || wert === undefined) continue;
     hash.update(`\u0000${name}\u0001`);
     if (Buffer.isBuffer(wert)) hash.update("b").update(wert);
-    else hash.update(wert === null || wert === undefined ? "n" : `${typeof wert === "string" ? "s" : "z"}${String(wert)}`);
+    else hash.update(`${typeof wert === "string" ? "s" : "z"}${String(wert)}`);
   }
   return hash.digest("base64");
 }
@@ -244,13 +246,20 @@ export type EinspielOptionen = {
   katalog?: "ergaenzen" | "ueberschreiben";
   /** Als neuen Spielstand unter dieser Kennung einspielen (`saveId` ist dann die Zielkennung). */
   umbenennen?: boolean;
+  /** Laeuft in derselben Transaktion nach bestandener Gegenprobe: was zum neuen Stand gehoert, ist nie halb. */
+  danach?: () => void;
 };
 
 export function spielePaketEin(ziel: Database.Database, paket: Database.Database, meta: Record<string, string>, optionen: EinspielOptionen): void {
   const { saveId, modus } = optionen;
   if (!optionen.umbenennen && meta.saveId !== saveId) throw new PaketFehler("Das Paket gehoert zu einem anderen Spielstand.");
   if (modus === "ersetzen" && meta.art !== "voll") throw new PaketFehler("Zum Ersetzen braucht es ein volles Paket.");
-  const mitId = (zeile: Zeile) => (optionen.umbenennen ? { ...zeile, save_id: saveId } : zeile);
+  if (optionen.basis === "" || optionen.ziel === "") throw new PaketFehler("Pruefsumme fehlt.");
+  const mitId = (zeile: Zeile) => {
+    // Jede Zeile muss zu dem Spielstand gehoeren, den das Paket nennt, sonst traefe sie einen fremden.
+    if (zeile.save_id !== meta.saveId) throw new PaketFehler("Das Paket enthaelt Zeilen eines anderen Spielstands.");
+    return optionen.umbenennen ? { ...zeile, save_id: saveId } : zeile;
+  };
   const lauf = ziel.transaction(() => {
     if (optionen.basis && pruefsummeAus(leseVerzeichnis(ziel, saveId)) !== optionen.basis) throw new PaketFehler("basis_veraltet");
     for (const tabelle of KATALOG_TABELLEN) {
@@ -288,6 +297,7 @@ export function spielePaketEin(ziel: Database.Database, paket: Database.Database
       );
     }
     if (optionen.ziel && pruefsummeAus(leseVerzeichnis(ziel, saveId)) !== optionen.ziel) throw new PaketFehler("Gegenprobe fehlgeschlagen.");
+    optionen.danach?.();
   });
   lauf.immediate();
 }

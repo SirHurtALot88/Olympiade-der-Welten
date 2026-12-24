@@ -11,6 +11,7 @@ import { anmeldeBremse, herkunftAus } from "@/lib/auth/anmelde-bremse";
 import { getAuthUserConfig, verifyCredentials } from "@/lib/auth/config";
 import { erzeugeGeraeteSchluessel, pruefeGeraeteSchluessel } from "@/lib/pc-abgleich/geraete";
 import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
+import { PaketFehler } from "@/lib/pc-abgleich/stand";
 import {
   AbgleichFehler,
   ausleihen,
@@ -23,7 +24,8 @@ import {
   zurueckschreiben,
 } from "@/lib/pc-abgleich/server-dienst";
 
-const GROESSTES_PAKET = 200 * 1024 * 1024;
+/** Mehr laesst Next nicht durch (`proxyClientMaxBodySize`): darueber kaeme nur ein abgeschnittenes Paket an. */
+const GROESSTES_PAKET = 64 * 1024 * 1024;
 
 type Kontext = { params: Promise<{ aktion: string }> };
 
@@ -55,7 +57,7 @@ async function behandle(request: Request, { params }: Kontext) {
     if (aktion === "anmelden" && request.method === "POST") return await anmelden(request);
     const wer = pruefeGeraeteSchluessel(request.headers.get("authorization"));
     if (!wer) return nein(401, "nicht_angemeldet", "Dieser PC ist nicht angemeldet.");
-    const { benutzer, geraet } = wer;
+    const { benutzer } = wer;
 
     if (request.method === "GET") {
       if (aktion === "spiele") return NextResponse.json(spieleFuerPc(benutzer));
@@ -66,6 +68,7 @@ async function behandle(request: Request, { params }: Kontext) {
     if (aktion === "zurueckschreiben" || aktion === "nebenstand") {
       if (Number(request.headers.get("content-length") ?? 0) > GROESSTES_PAKET) return nein(413, "zu_gross", "Das Paket ist zu groß.");
       const datei = Buffer.from(await request.arrayBuffer());
+      if (datei.length > GROESSTES_PAKET) return nein(413, "zu_gross", "Das Paket ist zu groß.");
       const kopf = (name: string) => request.headers.get(`x-oly-${name}`) ?? "";
       const gemeinsam = { benutzer, datei, sha256: kopf("sha256"), schema: kopf("schema") };
       return NextResponse.json(
@@ -84,7 +87,8 @@ async function behandle(request: Request, { params }: Kontext) {
     if (aktion === "ausleihen") {
       const { datei, ...antwort } = await ausleihen({
         benutzer,
-        geraet,
+        // Ohne den Windows-Namen: die Datenbank wandert in den oeffentlichen Zweig `live-save`.
+        geraet: "PC",
         saveId: text(body.saveId),
         schema: text(body.schema),
         commit: text(body.commit),
@@ -103,8 +107,10 @@ async function behandle(request: Request, { params }: Kontext) {
     return nein(404, "unbekannt", "Unbekannte Anfrage.");
   } catch (fehler) {
     if (fehler instanceof AbgleichFehler) return nein(fehler.status, fehler.code, fehler.message);
+    if (fehler instanceof PaketFehler && fehler.message !== "basis_veraltet") return nein(400, "paket", fehler.message);
     console.error(`[pc-abgleich] ${aktion} fehlgeschlagen`, fehler);
-    return nein(500, "fehler", "Auf dem Server ist beim Abgleich etwas schiefgegangen.");
+    const voll = /SQLITE_FULL|ENOSPC|disk is full/i.test(`${(fehler as { code?: string })?.code ?? ""} ${fehler instanceof Error ? fehler.message : ""}`);
+    return nein(500, "fehler", voll ? "Auf dem Server ist der Speicher voll." : "Auf dem Server ist beim Abgleich etwas schiefgegangen.");
   }
 }
 

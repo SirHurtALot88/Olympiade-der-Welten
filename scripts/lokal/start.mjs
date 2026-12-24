@@ -116,6 +116,37 @@ async function starteServer(env) {
   throw new Error("Server antwortet nach 5 Minuten nicht");
 }
 
+/** Lebt der Prozess mit dieser Nummer noch? */
+const lebt = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (fehler) {
+    return fehler.code === "EPERM";
+  }
+};
+
+/**
+ * Nur ein Start je Ordner: ein zweites Fenster, waehrend das erste noch baut, wuerde beim Schliessen dessen Ausleihe
+ * beenden. Liefert false, wenn schon einer laeuft. Ein Rest von vor dem letzten Hochfahren zaehlt nicht.
+ */
+function nimmSperre() {
+  const datei = path.join(ordner, "laeuft.pid");
+  for (let versuch = 0; versuch < 2; versuch += 1) {
+    try {
+      writeFileSync(datei, `${process.pid} ${Date.now()}`, { flag: "wx" });
+      process.on("exit", () => rmSync(datei, { force: true }));
+      return true;
+    } catch (fehler) {
+      if (fehler.code !== "EEXIST") throw fehler;
+      const [pid, seit] = lese(datei).split(" ").map(Number);
+      if (seit > Date.now() - os.uptime() * 1000 && lebt(pid)) return false;
+      rmSync(datei, { force: true });
+    }
+  }
+  return false;
+}
+
 function oeffne(url) {
   const [befehl, argumente] =
     // `explorer` statt `cmd /c start`: Avast hat am 24.12. eine Befehlszeile ueber cmd.exe blockiert.
@@ -129,6 +160,10 @@ async function main() {
   if (await antwortet(PORT)) {
     console.log(`Das Spiel laeuft schon: ${adresse}`);
     if (!ohneBrowser) oeffne(adresse);
+    return;
+  }
+  if (!nimmSperre()) {
+    console.log("Das Spiel startet schon in einem anderen Fenster. Bitte dort warten.");
     return;
   }
   const spielstand = path.join(ordner, "spielstand", "oly-app.sqlite");
@@ -157,21 +192,40 @@ async function main() {
   console.log(`Server bereit nach ${sekunden(beginn)}.`);
 
   // Eigene Prozessgruppe gibt es hier absichtlich nicht: beim Schliessen des Fensters soll der Abgleich das Signal bekommen.
-  const abgleich = spawn(process.execPath, ["--import", "tsx", "scripts/lokal/abgleich.ts", "begleiten", ...gemeinsam], {
-    cwd: spiel,
-    env: { ...abgleichEnv, ...schalter, OLY_PC_ABGLEICH: "pc" },
-    stdio: ["inherit", "inherit", "inherit", "ipc"],
-  });
+  let abgleich;
+  let schluss = false;
+  let abgleichFertig;
+  const bisAbgleichEndet = new Promise((fertig) => (abgleichFertig = fertig));
+  // Faellt der Abgleich unerwartet aus, startet er neu; sonst wuerde weitergespielt, ohne dass etwas ankommt.
+  const starteAbgleich = () => {
+    abgleich = spawn(process.execPath, ["--import", "tsx", "scripts/lokal/abgleich.ts", "begleiten", ...gemeinsam], {
+      cwd: spiel,
+      env: { ...abgleichEnv, ...schalter, OLY_PC_ABGLEICH: "pc" },
+      stdio: ["inherit", "inherit", "inherit", "ipc"],
+    });
+    abgleich.once("exit", (code) => {
+      if (schluss || code === 0) return abgleichFertig();
+      console.log("\nDer Abgleich ist ausgefallen und wird neu gestartet.");
+      setTimeout(() => (schluss ? abgleichFertig() : starteAbgleich()), 5_000);
+    });
+  };
+  starteAbgleich();
   const beenden = () => {
+    schluss = true;
     if (abgleich.connected) abgleich.send("ende");
     server.kill();
   };
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) process.on(signal, () => abgleich.once("exit", () => process.exit(0)));
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) {
+    process.on(signal, () => {
+      schluss = true;
+      void bisAbgleichEndet.then(() => process.exit(0));
+    });
+  }
   server.once("exit", beenden);
 
   console.log(`\n  Die Olympiade laeuft auf deinem PC:  ${adresse}\n  Dieses Fenster offen lassen. Zum Beenden das Fenster schliessen.\n`);
   if (!ohneBrowser) oeffne(adresse);
-  await Promise.all([new Promise((fertig) => server.once("exit", fertig)), new Promise((fertig) => abgleich.once("exit", fertig))]);
+  await Promise.all([new Promise((fertig) => server.once("exit", fertig)), bisAbgleichEndet]);
 }
 
 main().catch((fehler) => {

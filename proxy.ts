@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { pruefMethodeErlaubt, pruefTokenGueltig } from "@/lib/auth/pruefer";
 import { SESSION_COOKIE_NAME, verifySession } from "@/lib/auth/session-cookie";
+import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
 
 /**
  * API-ANMELDEPFLICHT (Stabilitaets-Durchlauf 07.12., docs/design/stabilitaet-07-12.md, Befund S1).
@@ -24,7 +25,7 @@ export function apiBrauchtAnmeldung(pathname: string, env: NodeJS.ProcessEnv = p
   // (Spiegel auf den Branch `bug-reports`). Nur dieses Lesen bleibt frei; das Melden selbst (POST) braucht die Sitzung.
   if (p === "/api/bug-report" && method.toUpperCase() === "GET") return false;
   // PC-Abgleich (24.12.): die Route prueft selbst einen Schluessel je Geraet (`lib/pc-abgleich/geraete.ts`) und antwortet ohne Schalter 404.
-  if (env.OLY_PC_ABGLEICH === "an" && p.startsWith("/api/pc-abgleich/")) return false;
+  if (pcAbgleichRolle(env) === "server" && p.startsWith("/api/pc-abgleich/")) return false;
   return true;
 }
 

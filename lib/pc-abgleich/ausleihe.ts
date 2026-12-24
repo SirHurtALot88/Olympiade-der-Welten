@@ -65,6 +65,14 @@ export const PC_SPERRE_UEBERNOMMEN = "Auf der Website wurde weitergespielt. Hier
 export const pcSperreVerliehen = (ausleihe: Pick<Ausleihe, "letzter_abgleich_am">) =>
   `Dieses Spiel läuft gerade auf dem PC (letzter Abgleich ${uhrzeit(ausleihe.letzter_abgleich_am)}). Zum Weiterspielen hier „Hier weiterspielen“ wählen.`;
 
+export const PC_KEIN_NEUES_SPIEL =
+  "Am PC kann noch kein Spielstand neu angelegt oder kopiert werden, er käme nicht auf die Website. Bitte dort anlegen und den PC neu starten.";
+
+/** Am PC entsteht kein neuer Spielstand: abgeglichen wird nur der geholte, ein neuer ginge beim naechsten Holen unter. */
+export function pruefeNeuesSpielErlaubt(): void {
+  if (pcAbgleichRolle() === "pc") throw new Error(PC_KEIN_NEUES_SPIEL);
+}
+
 /** Wirft, wenn dieser Ort den Spielstand gerade nicht schreiben darf. Bei ausgeschaltetem Abgleich ohne jede Wirkung. */
 export function pruefePcSperre(db: Database.Database, saveId: string): void {
   const rolle = pcAbgleichRolle();
@@ -84,7 +92,8 @@ export function pruefePcSperre(db: Database.Database, saveId: string): void {
  * ueberschreiben, was am PC gespielt wurde. Anders als der allgemeine Spielstand-Schutz gilt das immer als "abweisen".
  */
 export function pruefeStandNachAusleihe(db: Database.Database, saveId: string, geleseneVersion: number | null | undefined): void {
-  if (pcAbgleichRolle() !== "server" || !Number.isFinite(geleseneVersion)) return;
+  // Auf beiden Seiten: am PC setzt das Herunterladen die Grenze, damit ein Fenster von vorher nichts zurueckschreibt.
+  if (pcAbgleichRolle() === "aus" || !Number.isFinite(geleseneVersion)) return;
   const grenze = leseAusleihe(db, saveId)?.end_version;
   if (grenze == null || (geleseneVersion as number) >= grenze) return;
   throw new KoopSchreibkonfliktError({ saveId, geleseneVersion: geleseneVersion as number, gespeicherteVersion: grenze });

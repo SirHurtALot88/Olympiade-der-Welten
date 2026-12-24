@@ -167,3 +167,11 @@
 .warnung .punkt {
   background: #f59e0b;
 }
+
+.kaputt {
+  border-color: #f87171;
+}
+
+.kaputt .punkt {
+  background: #ef4444;
+}
