@@ -1,7 +1,7 @@
 # Olympiade auf dem eigenen PC (Probe)
 
 1. `Olympiade-lokal.cmd` speichern und doppelklicken. Meldet Windows „Der Computer wurde durch Windows geschützt“: **Weitere Informationen**, dann **Trotzdem ausführen**.
-2. Beim ersten Mal dauert es (Download rund 1 GB, dann Bauen). Rund 5 GB freier Platz.
+2. Beim ersten Mal dauert es (Download rund 1 GB, dann Bauen). Rund 8 GB freier Platz.
 3. Auswahl: **Enter** spielen, **Z** spielen mit Stoppuhr, **W** Stoppuhr auf der Website, **M** automatisch messen.
 
 Gespielt wird mit einer **Kopie** des Spielstands. Nichts geht zurück auf den Server, die Website bleibt wie sie ist.
