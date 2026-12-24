@@ -3277,11 +3277,12 @@ export default function DisciplineStageArena({
   const nochmalBuchen = useMemo(
     () =>
       nochmalBuchenEingabe({
-        commitState: commitStateByDiscipline[disciplineId],
+        // Steht die Wertung inzwischen doch im Spielstand, bucht nichts mehr: dann gilt wieder der normale Knopf.
+        commitState: activeSideScoredInSave ? "booked" : commitStateByDiscipline[disciplineId],
         nurZuschauer: Boolean(roomContext) && !istRaumHost,
         onNochmal: () => commitFinishedDiscipline(disciplineId),
       }),
-    [commitStateByDiscipline, disciplineId, roomContext, istRaumHost, commitFinishedDiscipline],
+    [activeSideScoredInSave, commitStateByDiscipline, disciplineId, roomContext, istRaumHost, commitFinishedDiscipline],
   );
   const weiterKnopfEingabe = useMemo(
     () =>
