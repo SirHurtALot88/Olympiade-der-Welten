@@ -632,7 +632,7 @@ export default function LigaDraftSeite({
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>
-                <span>Die KI-Teams kaufen zuerst ihre ganzen Kader, auch Spieler von deiner Merkliste. Das dauert einige Minuten. Danach nimmst du dir Spieler aus dem Rest, ohne Reihenfolge.</span>
+                <span title="Die KI-Teams kaufen ihre ganzen Kader, bevor du drankommst. Spieler von deiner Merkliste können dann weg sein. Danach wählst du ohne Reihenfolge aus dem Rest.">Die KI-Teams kaufen zuerst, auch Spieler deiner Merkliste (einige Minuten). Dann nimmst du dir den Rest, ohne Reihenfolge.</span>
               </button>
             </div>
             )}
