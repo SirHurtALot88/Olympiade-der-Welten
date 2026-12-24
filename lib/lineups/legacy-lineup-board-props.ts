@@ -46,6 +46,8 @@ export type LineupBoardRosterCard = {
   gesperrt?: boolean;
   /** Neu verpflichtet, erst ab dem nächsten Spieltag (Regel `vereinslosSofort`); nur für den Text, immer zusammen mit `gesperrt`. */
   neuzugang?: boolean;
+  /** Verweigert wegen eines Leidens (Stempel `leidenBehandlung`); nur für den Text, immer zusammen mit `gesperrt`. */
+  verweigert?: boolean;
   fatigueCount?: number | null;
   selectedSides?: Array<"d1" | "d2">;
   traitsPositive?: string[];

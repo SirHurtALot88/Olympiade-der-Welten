@@ -1,3 +1,4 @@
+import { verweigertAmSpieltag } from "@/lib/leiden/leiden-verweigerung-stand";
 import type {
   BelastungsPauseRecord,
   GameState,
@@ -411,7 +412,7 @@ export type PlayerAvailabilityView = PlayerAvailabilityStateRecord & {
    * (`isUnavailable` und `blocker` tragen es mit, damit Aufstellung, Wertung und KI ihn ausschliessen), aber NICHT verletzt: `injuryStatus` bleibt, Training laeuft weiter.
    * Nur fuer die Anzeige und die Texte („Gesperrt“ statt „Verletzt“). Fehlt ohne Sperre.
    */
-  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" } | null;
+  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" } | null;
 };
 
 export type PlayerAvailabilityViewOptions = {
@@ -1034,7 +1035,9 @@ export function getPlayerAvailabilityView(
   // Regel `vereinslosSofort`: wer unterschrieben hat, während der Spieltag schon feststand, darf erst ab dem nächsten (wie eine Sperre, nicht wie eine Verletzung).
   const ab = gameState.rosters.find((entry) => entry.playerId === playerId && entry.teamId === teamId)?.spielberechtigtAb;
   const neuzugang = Boolean(ab && ab.seasonId === gameState.season.id && currentIndex >= 0 && currentIndex + 1 < ab.matchdayIndex);
-  const sperre = kartenSperre ? { grund: kartenSperre.grund } : neuzugang ? { grund: "neuzugang" as const } : null;
+  // VERWEIGERUNG (Stempel `leidenBehandlung`): angekuendigt nach dem Spieltag davor, wirkt wie eine Sperre.
+  const verweigert = verweigertAmSpieltag(gameState, playerId, teamId, matchdayId);
+  const sperre = kartenSperre ? { grund: kartenSperre.grund } : neuzugang ? { grund: "neuzugang" as const } : verweigert ? { grund: "leiden" as const } : null;
   const isUnavailable = isUnavailableInLaterMatchday || isBlockedForRemainingDisciplineSide || sperre !== null;
   // Ausfallzeit vorbei, aber Erholungsfenster noch offen -> "recovering" (einsatzfähig).
   const inRecoveryWindow =
@@ -1591,6 +1594,10 @@ export function ermittleVerletzungsgesperrteAmSpieltag(
     if (!sperreFuer(gameState, sperre.spielerId, matchdayId)) continue;
     const team = getRosterTeamForPlayer(gameState, sperre.spielerId);
     if (team) gesperrt.add(buildMatchdayUseKey(team, sperre.spielerId));
+  }
+  // VERWEIGERUNG wegen eines Leidens: wie die Kartensperre unabhaengig vom Verletzungsstatus.
+  for (const v of gameState.seasonState?.leidenStand?.verweigert ?? []) {
+    if (v.matchdayId === matchdayId && verweigertAmSpieltag(gameState, v.playerId, v.teamId, matchdayId)) gesperrt.add(buildMatchdayUseKey(v.teamId, v.playerId));
   }
   if (kandidaten.length === 0) return gesperrt;
   const hergestellt: GameState = {

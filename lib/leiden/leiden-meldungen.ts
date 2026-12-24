@@ -9,11 +9,14 @@ import { LEIDEN_STUFE_NAME, leidenDef } from "./leiden-anzeige";
 
 export const LEIDEN_QUELLE = "player_leiden";
 
-function texte(e: LeidenEreignisRecord, name: string): { titel: string; text: string } {
+function texte(e: LeidenEreignisRecord, name: string, zielSpieltag: number): { titel: string; text: string } {
   const leiden = leidenDef(e.leidenId).name;
   const stufe = LEIDEN_STUFE_NAME[e.stufe];
   if (e.art === "besser") return { titel: `${name}: ${leiden} bessert sich`, text: `Jetzt nur noch ${stufe}.` };
   if (e.art === "geheilt") return { titel: `${name}: ${leiden} ist ausgeheilt`, text: "Die Werte sind wieder wie vorher." };
+  if (e.art === "verweigert") {
+    return { titel: `${name} tritt an Spieltag ${zielSpieltag} nicht an`, text: `${e.ausloeser ?? ""} Grund: ${leiden} (${stufe}). Für diesen Spieltag bitte anders aufstellen.`.trim() };
+  }
   if (e.art === "bleibend") return { titel: `${name}: von ${leiden} bleibt etwas zurück`, text: "Ausgeheilt, aber ein Teil der Einbuße bleibt." };
   return {
     titel: `${name}: ${leiden} (${stufe})`,
@@ -31,8 +34,9 @@ export function buildLeidenMeldungen(input: { saveId: string; gameState: GameSta
     .filter((e) => e.seasonId === saison && e.teamId === input.teamId)
     .map((e) => {
       const spieltag = (input.gameState.season.matchdayIds?.indexOf(e.matchdayId) ?? -1) + 1;
-      const { titel, text } = texte(e, namen.get(e.playerId) ?? "Spieler");
-      const neu = e.art === "neu";
+      const ziel = e.zielMatchdayId ? (input.gameState.season.matchdayIds?.indexOf(e.zielMatchdayId) ?? -1) + 1 : spieltag;
+      const { titel, text } = texte(e, namen.get(e.playerId) ?? "Spieler", ziel);
+      const neu = e.art === "neu" || e.art === "verweigert";
       return {
         itemId: `leiden:${input.saveId}:${e.id}`,
         saveId: input.saveId,
@@ -48,7 +52,8 @@ export function buildLeidenMeldungen(input: { saveId: string; gameState: GameSta
         ctaLabel: "Akte öffnen",
         targetView: "playerProfile",
         targetParams: { team: e.teamId, player: e.playerId, tab: "career" },
-        status: spieltag >= heute - 1 ? ("open" as const) : ("done" as const),
+        // Die Verweigerung bleibt offen, bis der betroffene Spieltag vorbei ist.
+        status: (e.art === "verweigert" ? ziel >= heute : spieltag >= heute - 1) ? ("open" as const) : ("done" as const),
         createdAt: input.createdAt,
         source: LEIDEN_QUELLE,
       };

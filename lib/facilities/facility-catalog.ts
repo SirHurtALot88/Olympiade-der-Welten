@@ -108,7 +108,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
     // Spiel rechnete. Die Wahrheit steht in `RECOVERY_FLAT_BONUS_BY_LEVEL`
     // (`lib/facilities/facility-effects.ts`); diese Zeilen sind ihre Beschriftung und muessen bei
     // jeder Aenderung dort mitgezogen werden.
-    description: "Verbessert Erholung und Fatigue-Signale, macht Push aber nicht kostenlos.",
+    description: "Verbessert Erholung und Fatigue-Signale, macht Push aber nicht kostenlos. Behandelt chronische Leiden, ab Stufe 3 auch seelische; höhere Stufen günstiger und schneller.",
     maxLevel: 5,
     effectType: "recovery",
     effectDescription: "Erholungs-Bonus",
@@ -249,7 +249,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
     facilityId: "specialist_wing",
     label: "Spezialtrakt",
     description:
-      "Die gewählte Variante ist die Trainings-Fokusachse des Teams (POW/SPE/MEN/SOC) und ersetzt die Trainingseinstellung. Spieler mit passender Entwicklungsroute wachsen schneller.",
+      "Die gewählte Variante ist die Trainings-Fokusachse des Teams (POW/SPE/MEN/SOC) und ersetzt die Trainingseinstellung. Spieler mit passender Entwicklungsroute wachsen schneller. Ab Stufe 3 behandelt er außerdem passende Leiden mit eigenen, günstigeren Plätzen.",
     maxLevel: 5,
     effectType: "specialist_focus_axis",
     effectDescription: "Team-Fokusachse + Routenbonus",

@@ -137,7 +137,7 @@ export type LegacyRosterPlayerRef = {
   belastungsBasis?: LegacyBelastungsBasisRef | null;
   availabilityBlocker?: "player_injured_unavailable" | null;
   /** Karten-Sperre (16.12., lib/resolve/schiri-karten.ts): der Spieler ist wegen Rot oder fuenf Gelber gesperrt (nicht verletzt); der Blocker oben gilt trotzdem. Nur Anzeige und Texte. */
-  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" } | null;
+  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" } | null;
   form?: number | null;
   traitsPositive?: string[];
   traitsNegative?: string[];
