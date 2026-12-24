@@ -886,7 +886,7 @@ export function VorstandGespraech({
                 Gehalt <b>{l.gehaltSaison == null ? "—" : C(l.gehaltSaison, 1)}</b> je Saison · Marktwert <b>{l.marktwert == null ? "—" : C(l.marktwert, 1)}</b>
               </p>
               <p>
-                Verlängern bringt <b className="is-gut">+0,3</b> Vertrauen, verkaufen kostet <b className="is-schlecht">1,0</b>.
+                Verlängern bringt <b className="is-gut">+0,3</b> Vertrauen, verkaufen{m.liebling?.vertrag?.auslaufenKostet ? " oder auslaufen lassen" : ""} kostet <b className="is-schlecht">1,0</b>.
               </p>
             </div>
           </div>

@@ -11,6 +11,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { BcIcon } from "@/components/foundation/broadcast";
 import { RangKaestchen } from "@/app/foundation/spielerprofil/stufen-anzeige";
+import { lieblingVertragSatz } from "@/lib/board/liebling-ziel";
 import { bisEinschlText } from "@/lib/contracts/vertragsende";
 import { TRANSFER_BILANZ_SAISON_MAX } from "@/lib/board/transfer-bilanz-ziel";
 import { LIEBLING_VERKAUF_VERTRAUEN, LIEBLING_VERLAENGERUNG_VERTRAUEN, VERTRAUEN_ZUSAGE_KOSTEN } from "@/lib/board/vorstand-ziele-erweitert";
@@ -114,7 +115,7 @@ function Bogen({ wert, grenzen }: { wert: number | null; grenzen: number[] }) {
 }
 
 /** Die Spalte „Was noch fehlt“: Rangleiste, Punktekästchen oder Saisonlauf, darunter ein Satz. */
-function Fortschritt({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
+function Fortschritt({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; onVerlaengern?: (playerId: string, playerName: string) => void }) {
   if (z.art === "rang" && z.rang) {
     const { ist, soll, von } = z.rang;
     const luecke = ist == null ? null : ist - soll;
@@ -153,6 +154,9 @@ function Fortschritt({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
       </>
     );
   }
+  if (z.art === "halten" && m.liebling?.vertrag) {
+    return <LieblingsVertrag m={m} onVerlaengern={onVerlaengern} />;
+  }
   if (z.art === "halten") {
     const offen = Math.max(0, m.spieltageGesamt - m.spieltag);
     return (
@@ -190,6 +194,42 @@ function Fortschritt({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
   return <p className="ov-rest">{z.kursGrund}</p>;
 }
 
+/** Verlängern-Ziel: statt des Saisonbalkens die Vertragslaufzeit und der direkte Weg an den Verhandlungstisch. */
+function LieblingsVertrag({ m, onVerlaengern }: { m: OfficeModell; onVerlaengern?: (playerId: string, playerName: string) => void }) {
+  const liebling = m.liebling!;
+  const v = liebling.vertrag!;
+  const spieltage = Math.max(0, m.spieltageGesamt - m.spieltag);
+  const zusatz =
+    v.stand === "verlaengert"
+      ? "Verlängert"
+      : v.auslaufenKostet
+        ? `Läuft aus, noch ${spieltage} ${spieltage === 1 ? "Spieltag" : "Spieltage"} Zeit`
+        : v.stand === "erst_saisonende"
+          ? "Verlängern erst am Saisonende"
+          : v.stand === "erst_letztes_jahr"
+            ? `Verlängern erst in Saison ${v.endSaison ?? "?"}`
+            : v.stand === "volle_laufzeit"
+              ? "Volle Laufzeit"
+              : v.stand === "gerade_verlaengert"
+                ? "Gerade erst verlängert"
+                : v.laeuftAus
+                  ? "Läuft mit dieser Saison aus"
+                  : "Verlängern geht schon jetzt";
+  return (
+    <div className="ov-vertrag" data-testid="office-liebling-vertrag">
+      <p className="ov-rest">
+        Vertrag {bisEinschlText(v.endSaison)}
+        <small>{zusatz}</small>
+      </p>
+      {v.stand === "jetzt" && onVerlaengern ? (
+        <button type="button" className="ov-chip is-gut" onClick={() => onVerlaengern(liebling.playerId, liebling.name)} data-testid="office-liebling-verlaengern">
+          Vertrag verlängern
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function Stand({ z }: { z: OfficeZiel }) {
   if (z.art === "halten") return <b className="ov-stand__wort">{z.ist}</b>;
   if (z.art === "rang" && z.rang) {
@@ -218,21 +258,31 @@ function Stand({ z }: { z: OfficeZiel }) {
   );
 }
 
-function ZielZeile({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
+function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; onVerlaengern?: (playerId: string, playerName: string) => void }) {
   const liebling = z.art === "halten" ? m.liebling : null;
   // Anrede und Fürwörter kommen immer vom Spieler.
   const p = liebling ? pronomen(liebling.geschlecht) : null;
   const klar = klartext(z);
-  const titel = liebling && p ? `${p.key === "f" ? "Lieblingsspielerin" : "Lieblingsspieler"} ${liebling.name} halten` : klar.titel;
+  const vertrag = liebling?.vertrag ?? null;
+  const satz = vertrag && liebling && p ? lieblingVertragSatz(vertrag, liebling.name, p) : null;
+  const titel = liebling && p ? (vertrag ? `Vertrag mit ${liebling.name} verlängern` : `${p.key === "f" ? "Lieblingsspielerin" : "Lieblingsspieler"} ${liebling.name} halten`) : klar.titel;
+  // Verlängern-Ziel: bis zur Unterschrift „Offen“, nicht „Auf Kurs“.
+  const offen = vertrag != null && z.anzeigeStatus === "open";
   const text: ReactNode =
-    liebling && p ? (
+    satz && liebling ? (
+      <>
+        Der Vorstand hängt an {liebling.name}. {satz.vor}
+        {satz.fett ? <b>{satz.fett}</b> : null}
+        {satz.nach}
+      </>
+    ) : liebling && p ? (
       <>
         Der Vorstand hängt an {liebling.name}. {p.Er} soll <b>bis zum Saisonende</b> im Kader bleiben.
       </>
     ) : (
       klar.text
     );
-  const lage = z.anzeigeStatus === "failed" ? "is-schlecht" : z.anzeigeStatus === "at_risk" ? "is-warn" : "is-gut";
+  const lage = z.anzeigeStatus === "failed" ? "is-schlecht" : z.anzeigeStatus === "at_risk" || (z.art === "halten" && m.liebling?.vertrag && z.anzeigeStatus === "open") ? "is-warn" : "is-gut";
   const hinweis = [z.detail, z.hinweis ? `Hinweis des Vorstands: ${z.hinweis}` : null, z.kursGrund].filter(Boolean).join(" ");
   return (
     <article className={`ov-zeile ${lage}`} data-testid={`office-ziel-${z.id}`}>
@@ -250,7 +300,7 @@ function ZielZeile({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
             {z.freiwillig ? <i className="is-zu">Freiwillig</i> : null}
             {z.neu ? <i className="is-neu">Neu</i> : null}
             <i className={lage} title={z.kursGrund}>
-              {LAGE_TEXT[z.anzeigeStatus]}
+              {offen ? "Offen" : LAGE_TEXT[z.anzeigeStatus]}
             </i>
           </div>
           <h3>{titel}</h3>
@@ -262,7 +312,7 @@ function ZielZeile({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
         </div>
       </div>
       <div className="ov-fehlt">
-        <Fortschritt z={z} m={m} />
+        <Fortschritt z={z} m={m} onVerlaengern={onVerlaengern} />
       </div>
       <div className="ov-stand">
         <Stand z={z} />
@@ -289,6 +339,7 @@ export function OfficeVorstandTab({
   onFrage,
   onSprechen,
   onFordertAnnehmen,
+  onVerlaengern,
   fordert,
   kannSchreiben,
 }: {
@@ -296,6 +347,8 @@ export function OfficeVorstandTab({
   onFrage: (bitte: VorstandBitteArt) => void;
   onSprechen: () => void;
   onFordertAnnehmen?: () => void;
+  /** Lieblingsspieler verlängern: öffnet den Verhandlungstisch. Fehlt er, gibt es den Knopf nicht (nur lesen). */
+  onVerlaengern?: (playerId: string, playerName: string) => void;
   fordert: boolean;
   kannSchreiben: boolean;
 }) {
@@ -313,7 +366,8 @@ export function OfficeVorstandTab({
   const hoechste = m.stufenTabelle[0]!;
 
   const ziele = m.ziele;
-  const aufKurs = ziele.filter((z) => z.anzeigeStatus === "completed" || z.anzeigeStatus === "open").length;
+  // Das Verlängern-Ziel zählt erst mit der Unterschrift als „auf Kurs“.
+  const aufKurs = ziele.filter((z) => z.anzeigeStatus === "completed" || (z.anzeigeStatus === "open" && !(z.art === "halten" && m.liebling?.vertrag))).length;
   const summeSchlecht = ziele.reduce((a, z) => a + z.szenario.verfehlt, 0);
   const summeGut = ziele.reduce((a, z) => a + z.szenario.erfuellt, 0);
   const liebling = m.liebling;
@@ -325,7 +379,7 @@ export function OfficeVorstandTab({
     ...(liebling && lp
       ? ([
           [`${liebling.name} verlängern`, vertrauenText(LIEBLING_VERLAENGERUNG_VERTRAUEN), "is-plus"],
-          [`${liebling.name} verkaufen`, vertrauenText(LIEBLING_VERKAUF_VERTRAUEN), "is-minus"],
+          [`${liebling.name} verkaufen${liebling.vertrag?.auslaufenKostet ? " oder auslaufen lassen" : ""}`, vertrauenText(LIEBLING_VERKAUF_VERTRAUEN), "is-minus"],
         ] as Array<[string, string, string]>)
       : []),
     ["Im Gespräch Vertrauen einsetzen", vertrauenText(VERTRAUEN_ZUSAGE_KOSTEN), "is-minus"],
@@ -477,7 +531,7 @@ export function OfficeVorstandTab({
         </div>
         <div className="ov-ziele">
           {ziele.map((z) => (
-            <ZielZeile key={z.id} z={z} m={m} />
+            <ZielZeile key={z.id} z={z} m={m} onVerlaengern={kannSchreiben ? onVerlaengern : undefined} />
           ))}
         </div>
         <div className="ov-abr">

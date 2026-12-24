@@ -46,11 +46,13 @@ export type OfficeModernProps = {
   startReiter?: OfficeReiter;
   /** Spieler-Aktionen der Transfer-Bilanz (Profil, Einsatzliste, Verkaufen); fehlt sie, sind die Knoepfe aus. */
   onTransferSpielerAktion?: TransferBilanzSpielerAktion;
+  /** Vorstandsziel „verlängern“: öffnet den Verhandlungstisch für den Spieler. */
+  onVerlaengern?: (playerId: string, playerName: string) => void;
   /** Spielstand-Kennung fuer das Merken des Budget-Gespraechs. */
   saveId?: string | null;
 };
 
-export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand", onTransferSpielerAktion, saveId }: OfficeModernProps) {
+export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand", onTransferSpielerAktion, saveId, onVerlaengern }: OfficeModernProps) {
   // Transfer-Bilanz (07.12.): Postfach und „Nach dem Spieltag" oeffnen den Reiter ueber eine Anfrage (lib/foundation/office-reiter-anfrage.ts).
   const [reiter, setReiter] = useSeitenStand<OfficeReiter>("office:reiter", () => nimmOfficeReiterAnfrage() ?? startReiter);
   useEffect(() => hoereAufOfficeReiterAnfrage(setReiter), []);
@@ -176,6 +178,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
             onSprechen={() => wechsle("gespraech")}
             fordert={fordert}
             kannSchreiben={schreiben}
+            onVerlaengern={onVerlaengern}
             onFordertAnnehmen={onVorstandAktion ? () => void onVorstandAktion({ aktion: "vorstand_fordert_annehmen" }) : undefined}
           />
         ) : reiter === "budget" ? (

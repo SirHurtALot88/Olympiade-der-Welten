@@ -7,6 +7,7 @@
  */
 
 import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
+import { lieblingVertrag, lieblingZielNeuFuer, type LieblingVertrag } from "@/lib/board/liebling-ziel";
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
 import { istTransferBilanzZiel } from "@/lib/board/transfer-bilanz-ziel";
 import { neuzugaengeVon } from "@/lib/board/transfer-bilanz";
@@ -19,6 +20,7 @@ import {
   LIEBLING_VERKAUF_VERTRAUEN,
   LIEBLING_VERLAENGERUNG_VERTRAUEN,
   LIEBLING_ZIEL_ID,
+  verlaengertDieseSaison,
   VERTRAGSLAUFZEIT_ZIEL_ID,
   lieblingFuerSaison,
   pruefeZielSatz,
@@ -135,6 +137,8 @@ export type OfficeModell = {
     gehaltSaison: number | null;
     gehaltSpieltag: number | null;
     marktwert: number | null;
+    /** Verlängern-Ziel (Stempel `lieblingZiel`): Vertragslage; `null` in der alten Regel oder wenn der Spieler weg ist. */
+    vertrag: LieblingVertrag | null;
   };
   vertraege: { grenze: number; kader: number; balken: Array<{ saison: number; n: number; ueber: boolean }> } | null;
   /** Wo das Vertrauen am Saisonende landet, je nach Ausgang der Ziele (gleiche Summe wie das laufende Vertrauen, `calculateBoardConfidence`). */
@@ -260,9 +264,11 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     } else if (o.objectiveId === LIEBLING_ZIEL_ID) {
       // Halten allein bucht nichts: nur Verlängern und Verkaufen bewegen das Vertrauen.
       szenario = { verfehlt: LIEBLING_VERKAUF_VERTRAUEN, heute: gebucht, erfuellt: Math.max(gebucht, LIEBLING_VERLAENGERUNG_VERTRAUEN) };
+      const id = typeof o.targetValue === "string" ? o.targetValue : null;
+      const vertrag = id && lieblingZielNeuFuer(gameState) ? lieblingVertrag(gameState, teamId, id, verlaengertDieseSaison(gameState, teamId, id)) : null;
       stufen = [
         { wort: "Verlängern", delta: LIEBLING_VERLAENGERUNG_VERTRAUEN },
-        { wort: "Halten", delta: 0 },
+        vertrag?.auslaufenKostet ? { wort: "Auslaufen", delta: LIEBLING_VERKAUF_VERTRAUEN } : { wort: lieblingZielNeuFuer(gameState) ? "Offen" : "Halten", delta: 0 },
         { wort: "Verkaufen", delta: LIEBLING_VERKAUF_VERTRAUEN },
       ];
     } else if (o.objectiveId === GESPRAECH_VERTRAUEN_ID) {
@@ -333,6 +339,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       gehaltSaison: roster ? r2(roster.salary ?? 0) : null,
       gehaltSpieltag: roster ? r2((roster.salary ?? 0) / Math.max(1, gameState.season.matchdayIds?.length ?? 20)) : null,
       marktwert: p ? (marktwertUeberschreibung(gameState, p) ?? p.marketValue ?? p.displayMarketValue ?? null) : null,
+      vertrag: lieblingZielNeuFuer(gameState) ? lieblingVertrag(gameState, teamId, l.playerId, verlaengertDieseSaison(gameState, teamId, l.playerId)) : null,
     };
   }
 

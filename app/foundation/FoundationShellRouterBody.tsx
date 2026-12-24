@@ -2243,6 +2243,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onVorstandAktion: vorstandBudgetAktion,
               kannVerwalten: kannVerwaltenAktivesTeam,
               onTransferSpielerAktion: props.oeffneTransferBilanzSpieler,
+              onVerlaengern: (playerId: string, playerName: string) => vertragVerlaengern({ playerId, playerName, contractLength: null }),
             }}
             overview={{
               teamName: selectedTeam?.name ?? "Kein Team",

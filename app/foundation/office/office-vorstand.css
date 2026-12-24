@@ -454,6 +454,12 @@ button.ov-chip:disabled {
   font-weight: 500;
   color: var(--bc-leise);
 }
+.ov-vertrag {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+}
 .ov-pips {
   display: flex;
   gap: 0.35em;
