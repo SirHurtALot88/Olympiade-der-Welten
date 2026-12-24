@@ -156,6 +156,17 @@ export const STELLSCHRAUBEN: readonly Stellschraube[] = [
     status: "angeschlossen",
   },
   {
+    id: "wirtschaft.vorstandpraemie",
+    system: "Wirtschaft",
+    name: "Erwartete Vorstandspraemien je Klub (Geldregel)",
+    richtung: "Hoeher = mehr wird vorab abgezogen, TV und fester Sponsor sinken.",
+    austritt: { datei: "lib/sponsors/geld-rest-modell.ts", stelle: "GELD_REST.vorstandPraemieJeTeam" },
+    koppelt: "Rest ueber TV und Sponsor, Vorstandsbudget; die Praemien selbst bleiben unveraendert.",
+    symptom: "Die Kassen wachsen am Saisonende staerker oder schwaecher als der Faktor vorgibt.",
+    messung: BENCHMARK,
+    status: "angeschlossen",
+  },
+  {
     id: "wirtschaft.lohnwachstum",
     system: "Wirtschaft",
     name: "Lohnwachstum neuer Vertraege je Saison (Geldregel)",
