@@ -138,17 +138,20 @@ export type FoundationBrowserStandAntwort = { kennung: string } & (
 /** Wie `foundationBrowserGameStateJson`, aber mit Kennung und, wenn der Browser einen bekannten Stand nennt, nur der Aenderung. */
 export function foundationBrowserStandAntwort(input: FoundationBrowserStateInput, basisKennung: string | null): FoundationBrowserStandAntwort {
   const ablage = ablageFuer(input);
+  // Kennung, ganzer Stand und Aenderung kommen aus DEMSELBEN eingefrorenen Text, nie aus dem lebenden Objekt: haette jemand
+  // dieses nach dem Bauen veraendert, passten Pruefsummen und Inhalt sonst nicht zusammen. Geparst wird nur bei Bedarf.
+  const json = (ablage.json ??= JSON.stringify(ablage.gameState));
+  let geparst: unknown;
+  const eingefroren = () => (geparst ??= JSON.parse(json) as unknown);
   if (!ablage.stand) {
-    const gebaut = baueStandManifest(ablage.gameState);
-    ablage.json ??= gebaut.json;
+    const gebaut = baueStandManifest(eingefroren());
     ablage.stand = { kennung: gebaut.kennung, knoten: gebaut.knoten };
   }
   const { kennung, knoten } = ablage.stand;
   const vorher = basisKennung ? holeStandManifest(basisKennung) : null;
   merkeStandManifest(kennung, knoten);
-  const json = (ablage.json ??= JSON.stringify(ablage.gameState));
   if (basisKennung && vorher) {
-    const deltaJson = JSON.stringify(baueStandPatch(vorher, knoten, ablage.gameState) ?? { o: {} });
+    const deltaJson = JSON.stringify(baueStandPatch(vorher, knoten, eingefroren()) ?? { o: {} });
     if (deltaJson.length < json.length * DELTA_HOECHSTANTEIL) return { kennung, basis: basisKennung, deltaJson };
   }
   return { kennung, gameStateJson: json };

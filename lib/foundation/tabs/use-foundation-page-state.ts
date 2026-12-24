@@ -539,6 +539,8 @@ export function useFoundationPageState({
     tone: "success" | "warning" | "info" | "blocked" | "error";
     title: string;
     detail: string;
+    /** Zeigt „Neu laden“ und bleibt stehen (Nachladen des Spielstands gescheitert). */
+    neuLaden?: boolean;
   } | null>(null);
   const [seasonBriefingOpen, setSeasonBriefingOpen] = useState<boolean>(false);
   const [freshSeasonStartMessage, setFreshSeasonStartMessage] = useState<string | null>(null);

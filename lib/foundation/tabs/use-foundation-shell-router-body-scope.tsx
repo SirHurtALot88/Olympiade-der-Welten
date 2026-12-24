@@ -1109,7 +1109,7 @@ export function useFoundationShellRouterBodyScope({
   // Aktions-Feedback beim View-Wechsel leeren, damit ein "Kapitän ernannt" o.ä.
   // nicht veraltet über anderen Ansichten stehen bleibt.
   useEffect(() => {
-    setFoundationActionFeedback(null);
+    setFoundationActionFeedback((current) => (current?.neuLaden ? current : null));
   }, [activeView, setFoundationActionFeedback]);
 
   // Erfolg/Info/Warnung nach kurzer Zeit selbst ausblenden; Fehler bleiben
@@ -1118,7 +1118,7 @@ export function useFoundationShellRouterBodyScope({
     if (!foundationActionFeedback) {
       return;
     }
-    if (foundationActionFeedback.tone === "error" || foundationActionFeedback.tone === "blocked") {
+    if (foundationActionFeedback.neuLaden || foundationActionFeedback.tone === "error" || foundationActionFeedback.tone === "blocked") {
       return;
     }
     const timer = setTimeout(() => setFoundationActionFeedback(null), 6000);

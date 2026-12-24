@@ -59,16 +59,14 @@ export function wendeStandPatchAn(basis: unknown, patch: StandPatch): unknown {
 }
 
 /**
- * Eigene Behälter (Listen und die oberen Objekte), dieselben Einträge: ein versehentliches `sort`/`push`/`splice` auf dem
- * angezeigten Stand verfälscht so nie die Grundlage der nächsten Änderung. Unveränderte Einträge bleiben dieselben Objekte.
+ * Tiefe Kopie eines Stands (reines JSON). Was der Browser anzeigt, teilt mit der Grundlage der nächsten Änderung KEIN Objekt:
+ * auch ein versehentliches Schreiben tief im angezeigten Stand (`ligaDraft.picks.push`, `player.name = …`) verfälscht sie nicht.
+ * Kostet bei 15 MB rund 30 ms, weniger als das frühere Einlesen des ganzen Stands.
  */
-export function kopiereStandGeruest<T>(wert: T, tiefe = 0): T {
-  if (Array.isArray(wert)) return wert.slice() as T;
-  if (!istObjekt(wert) || tiefe > 2) return wert;
+export function kopiereStand<T>(wert: T): T {
+  if (wert === null || typeof wert !== "object") return wert;
+  if (Array.isArray(wert)) return wert.map((eintrag) => kopiereStand(eintrag)) as T;
   const kopie: Record<string, unknown> = {};
-  for (const schluessel of Object.keys(wert)) {
-    const kind = (wert as Record<string, unknown>)[schluessel];
-    kopie[schluessel] = tiefe < 2 ? kopiereStandGeruest(kind, tiefe + 1) : kind;
-  }
+  for (const schluessel of Object.keys(wert)) kopie[schluessel] = kopiereStand((wert as Record<string, unknown>)[schluessel]);
   return kopie as T;
 }

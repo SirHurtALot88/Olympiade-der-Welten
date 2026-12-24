@@ -15,7 +15,7 @@ import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
-import { erzeugeStandLader } from "@/lib/persistence/stand-delta/client";
+import { erzeugeStandLader, erzeugeUebernahmeMerker, ladeMitZweitemVersuch } from "@/lib/persistence/stand-delta/client";
 import { baueStandManifest, baueStandPatch, vergissStandManifeste } from "@/lib/persistence/stand-delta/manifest";
 import { wendeStandPatchAn } from "@/lib/persistence/stand-delta/patch";
 
@@ -114,6 +114,41 @@ describe("Änderung bauen und zusammensetzen", () => {
     expect(() => wendeStandPatchAn([1, 2], { a: [[0, 5]], n: 5 })).toThrow(/stand_patch_passt_nicht/);
     expect(() => wendeStandPatchAn({ a: 1 }, { o: {}, r: ["a", "b"] })).toThrow(/stand_patch_passt_nicht/);
     expect(() => wendeStandPatchAn(undefined, { o: {} })).toThrow(/stand_patch_passt_nicht/);
+  });
+});
+
+describe("Abkürzen und zweiter Versuch", () => {
+  it("abgekürzt wird nur, wenn noch genau der übernommene Stand gezeigt wird", () => {
+    const uebernommen = { kasse: 10 };
+    const merker = erzeugeUebernahmeMerker<{ kasse: number }>(null, uebernommen);
+    merker.merke("k1", uebernommen);
+    expect(merker.unveraendert("k1", uebernommen)).toBe(true);
+    expect(merker.unveraendert("k2", uebernommen)).toBe(false);
+    expect(merker.unveraendert(null, uebernommen)).toBe(false);
+    // Im Browser vorgegriffen (Schreiben danach gescheitert) oder ein alter Stand kam zurück: normal übernehmen.
+    expect(merker.unveraendert("k1", { ...uebernommen, kasse: 7 })).toBe(false);
+    expect(merker.unveraendert("k1", { ...uebernommen })).toBe(false);
+  });
+
+  it("gescheitertes Nachladen: einmal wiederholen, dann melden; eine überholte Ladung ist kein Fehler", async () => {
+    async function lauf(ergebnisse: Array<"gut" | "fehler" | "ueberholt">, nachladen = true) {
+      let rufe = 0;
+      const antwort = await ladeMitZweitemVersuch(
+        async (meldeFehler) => {
+          const art = ergebnisse[rufe++]!;
+          if (art === "fehler") meldeFehler();
+          return art === "gut" ? "stand" : null;
+        },
+        () => nachladen,
+        async () => {},
+      );
+      return { ...antwort, rufe };
+    }
+    expect(await lauf(["gut"])).toEqual({ ergebnis: "stand", fehlgeschlagen: false, rufe: 1 });
+    expect(await lauf(["fehler", "gut"])).toEqual({ ergebnis: "stand", fehlgeschlagen: false, rufe: 2 });
+    expect(await lauf(["fehler", "fehler"])).toEqual({ ergebnis: null, fehlgeschlagen: true, rufe: 2 });
+    expect(await lauf(["ueberholt"])).toEqual({ ergebnis: null, fehlgeschlagen: false, rufe: 1 });
+    expect(await lauf(["fehler"], false)).toEqual({ ergebnis: null, fehlgeschlagen: false, rufe: 1 });
   });
 });
 
@@ -259,6 +294,31 @@ describe("Nachladen über die Route, Zwei-Spieler", () => {
     setzeKasse(eigen, 31);
     expect(JSON.stringify(await tab.lade())).toBe(await vollstaendig(DEFAULT_ACTIVE_OWNER_ID));
     expect(nurAenderung(tab.protokoll.at(-1)!)).toBe(true);
+  });
+
+  it("auch tiefes Schreiben im angezeigten Stand verfälscht die nächste Änderung nicht", async () => {
+    aendere((stand) => ({
+      ...stand,
+      seasonState: {
+        ...stand.seasonState,
+        ligaDraft: { status: "laeuft", picks: Array.from({ length: 40 }, (_, i) => ({ nummer: i, teamId: eigen, playerId: stand.players[i]!.id })) },
+      } as unknown as GameState["seasonState"],
+    }));
+    const tab = fenster(DEFAULT_ACTIVE_OWNER_ID);
+    const gezeigt = await tab.lade();
+    const tief = gezeigt as unknown as { seasonState: { ligaDraft: { picks: Array<{ nummer: number }> } }; players: Array<{ name: string }> };
+    tief.seasonState.ligaDraft.picks.reverse();
+    tief.seasonState.ligaDraft.picks[0]!.nummer = 999;
+    tief.players[0]!.name = "verfälscht";
+    // Die Änderung trifft dieselbe Liste: die unveränderten Einträge kommen aus der Grundlage.
+    aendere((stand) => {
+      const draft = (stand.seasonState as unknown as { ligaDraft: { picks: unknown[] } }).ligaDraft;
+      return { ...stand, seasonState: { ...stand.seasonState, ligaDraft: { ...draft, picks: [...draft.picks, { nummer: 40 }] } } as unknown as GameState["seasonState"] };
+    });
+    const danach = await tab.lade();
+    expect(nurAenderung(tab.protokoll.at(-1)!)).toBe(true);
+    expect(JSON.stringify(danach)).toBe(await vollstaendig(DEFAULT_ACTIVE_OWNER_ID));
+    expect(JSON.stringify(danach)).not.toContain("verfälscht");
   });
 
   it("die Aufbereitung im Browser verändert den geladenen Stand nicht", async () => {
