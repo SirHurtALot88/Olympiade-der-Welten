@@ -213,7 +213,7 @@ function ganzerStand(): unknown {
         : typeof wert === "string"
           ? feld === "contentSignature"
             ? wert.split("|").filter((_, teil) => teil !== 2).join("|") // enthält die saveVersion
-            : wert.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, nenne).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "_")
+            : wert.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, nenne).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "_").replace(/^(wishlist-.+)-\d{13}$/, "$1")
           : wert,
     ),
   );
@@ -425,4 +425,103 @@ describe("Draft: vorgerechneten KI-Lauf übernehmen", () => {
     speicher.verwirfDraftVorrechnung();
     await rechnen.draftVorrechnungFertig();
   }, 900_000);
+});
+
+/** Zwei Menschen in einem Draft: vorgerechnet wird immer nur für den, der am Zug ist; der andere kann jederzeit etwas schreiben. */
+describe("Draft vorrechnen: zwei Menschen", () => {
+  let zweiter = "";
+  let wunsch = "";
+  const amZugIst = () => modell.werIstDran(lade().seasonState.ligaDraft!);
+  const fremdeMerkliste = () => dienst.setzeDraftWunschliste({ persistence, saveId, teamId: zweiter, playerId: wunsch, an: true });
+  const gehalt = (playerId: string, faktor: number): Konditionen => ({
+    contractLength: 2,
+    verhandelt: { offeredSalary: Math.round((lade().players.find((p) => p.id === playerId)!.displaySalary ?? 5) * faktor * 100) / 100 },
+  });
+
+  beforeAll(async () => {
+    const { baueLigaDraftAnsicht } = await import("@/lib/draft/liga-draft-ansicht");
+    speicher.verwirfDraftVorrechnung();
+    const frisch = persistence.createFreshSeasonOneSave({ name: "vorrechnen-zu-zweit" });
+    saveId = frisch.saveId;
+    const nachKasse = [...frisch.gameState.teams].sort((a, b) => (b.cash ?? 0) - (a.cash ?? 0));
+    const menschen = [nachKasse[0]!.teamId, nachKasse[Math.floor(nachKasse.length / 2)]!.teamId];
+    const settings = { ...(frisch.gameState.seasonState.teamControlSettings ?? {}) };
+    for (const id of menschen) settings[id] = { ...settings[id]!, controlMode: "manual", ownerId: "user_local" };
+    const neu = { seasonId: frisch.gameState.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } as never;
+    persistence.saveSingleplayerState(saveId, {
+      ...frisch.gameState,
+      seasonState: { ...frisch.gameState.seasonState, teamControlSettings: settings, draftLaufzeit: neu, handgeldRegel: neu, handgeldAufschlag: neu, draftVerhandlung: undefined },
+    });
+    dienst.starteLigaDraft({ persistence, saveId, selbstPickendeTeamIds: menschen, regeln: REGELN });
+    dienst.laufeKiZuege({ persistence, saveId, maxPicks: 200 });
+    team = amZugIst()!.teamId;
+    zweiter = menschen.find((id) => id !== team)!;
+    // Wer zuerst dran ist, steht erst jetzt fest: er gehört dem lokalen Besitzer (die Route unten prüft das).
+    const stand = lade();
+    const besitz = { ...stand.seasonState.teamControlSettings! };
+    besitz[team] = { ...besitz[team]!, ownerId: "user_local" };
+    besitz[zweiter] = { ...besitz[zweiter]!, ownerId: "franky_local" };
+    persistence.saveSingleplayerState(saveId, { ...stand, seasonState: { ...stand.seasonState, teamControlSettings: besitz } });
+    await protokolliere(lade().players[0]!.id, lade());
+    await protokolliere(lade().players[1]!.id, lade());
+    amZug = lade();
+    vorschlag = baueLigaDraftAnsicht({ gameState: amZug, saveId, betrachterTeamId: team, vorschau: 0 })!.mein!.vorschlag;
+    wunsch = amZug.players.find((p) => !vorschlag.includes(p.id) && !amZug.rosters.some((r) => r.playerId === p.id))!.id;
+  }, 240_000);
+
+  /** Beide picken nacheinander; `stoerung` schreibt der Zweite, während der Erste am Zug ist bzw. zwischen dessen Pick und den KI-Zügen. */
+  async function runde(vorrechnen: boolean, stoerung?: "beim_rechnen" | "nach_dem_pick") {
+    zurueck();
+    const zaehler = speicher.draftVorrechnungZaehler();
+    const uebernommen: number[] = [];
+    const zuege: number[] = [];
+    const picke = async (teamId: string, playerId: string, angenommen: Konditionen, gebucht: Konditionen, stoert?: typeof stoerung) => {
+      if (vorrechnen) {
+        expect(rechnen.starteDraftVorrechnung({ persistence, saveId, teamId, playerId, konditionen: angenommen })).toBe(true);
+        if (stoert === "beim_rechnen") while (!speicher.laufendeDraftVorrechnung()?.lauf?.zuege) await new Promise((r) => setTimeout(r, 1));
+        else await rechnen.draftVorrechnungFertig();
+      }
+      if (stoert === "beim_rechnen") fremdeMerkliste();
+      dienst.bucheMenschPick({ persistence, saveId, teamId, playerId, ...gebucht });
+      if (stoert === "nach_dem_pick") fremdeMerkliste();
+      const vorher = zaehler.uebernommen;
+      zuege.push(dienst.laufeKiZuege({ persistence, saveId, maxPicks: 200 }).eintraege.length);
+      uebernommen.push(zaehler.uebernommen - vorher);
+      await rechnen.draftVorrechnungFertig();
+    };
+    await picke(team, vorschlag[0]!, gehalt(vorschlag[0]!, 1.3), gehalt(vorschlag[0]!, 1.3), stoerung);
+    expect(amZugIst()).toMatchObject({ teamId: zweiter, automatisch: false });
+    const frei = vorschlag.find((id) => id !== wunsch && !lade().rosters.some((r) => r.playerId === id))!;
+    // Der Zweite ändert sein Gehalt noch nach dem Vorrechnen.
+    await picke(zweiter, frei, gehalt(frei, 1.2), gehalt(frei, stoerung ? 1.5 : 1.2));
+    return { stand: ganzerStand(), zuege, uebernommen };
+  }
+
+  it("beide nacheinander: jeder übernimmt seinen eigenen Lauf, gleicher ganzer Spielstand", async () => {
+    const ohne = await runde(false);
+    const mit = await runde(true);
+    expect(Math.min(...ohne.zuege)).toBeGreaterThan(2);
+    expect(mit.uebernommen).toEqual(ohne.zuege);
+    expect(mit.stand).toEqual(ohne.stand);
+  }, 900_000);
+
+  it.each(["beim_rechnen", "nach_dem_pick"] as const)("der Zweite schreibt dazwischen (%s) und ändert selbst sein Gehalt: verworfen, gleicher ganzer Spielstand", async (stoerung) => {
+    const ohne = await runde(false, stoerung);
+    const mit = await runde(true, stoerung);
+    expect(mit.uebernommen).toEqual([0, 0]);
+    expect(mit.stand).toEqual(ohne.stand);
+  }, 900_000);
+
+  it("wer nicht am Zug ist, kann weder picken noch das Vorrechnen des anderen ersetzen", async () => {
+    zurueck();
+    rechnen.starteDraftVorrechnung({ persistence, saveId, teamId: team, playerId: vorschlag[0]! });
+    const auftrag = speicher.laufendeDraftVorrechnung()!.auftrag;
+    expect(rechnen.starteDraftVorrechnung({ persistence, saveId, teamId: zweiter, playerId: wunsch })).toBe(false);
+    expect(speicher.laufendeDraftVorrechnung()!.auftrag).toBe(auftrag);
+    const vorher = speicher.draftStandKennung(saveId);
+    expect(() => dienst.bucheMenschPick({ persistence, saveId, teamId: zweiter, playerId: wunsch })).toThrow();
+    expect(speicher.draftStandKennung(saveId)).toBe(vorher);
+    speicher.verwirfDraftVorrechnung();
+    await rechnen.draftVorrechnungFertig();
+  }, 240_000);
 });
