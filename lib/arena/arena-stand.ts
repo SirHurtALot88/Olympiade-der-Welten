@@ -25,6 +25,7 @@ import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreak
 import { tabellenKennzahlenVon } from "@/lib/standings/tabellen-kennzahlen";
 import { arenaAusAltemGebaeude, arenaAktiv, gueltigerArenaStempel } from "@/lib/arena/arena-regel";
 import { arenaStartAusTabelle } from "@/lib/arena/arena-start-tabelle";
+import { arenaSpreizungFuer } from "@/lib/resolve/arena-spreizung";
 import { arenaStartTabelleFuer } from "@/lib/resolve/arena-start";
 import {
   DAUERKARTEN_ANTEIL,
@@ -200,7 +201,7 @@ export function neuerArenaStand(gameState: GameState, teamId: string): ArenaTeam
   const bel = computeTeamBeliebtheitFromGameState(gameState, teamId).value;
   // START-TABELLE (18.12., Stempel arenaStart): neue Spiele nehmen Stadion UND Start-Fanbasis je Team aus `data/source/team-arena-start.json`
   // (getrennte Zahlen). Der Umstieg vom alten Gebaeude behaelt seine Rechnung; ein Team ohne Eintrag faellt auf die Formel zurueck.
-  const tabelle = !umstieg && arenaStartTabelleFuer(gameState) ? arenaStartAusTabelle(teamId) : null;
+  const tabelle = !umstieg && arenaStartTabelleFuer(gameState) ? arenaStartAusTabelle(teamId, arenaSpreizungFuer(gameState)) : null;
   if (tabelle) plaetze = tabelle.plaetze;
   // Fanbasis unabhaengig vom Stadion (23.11.). Umstieg: die Arena ist schon da, die Fans sollen sie fuellen koennen (halbes Haus x Beliebtheit).
   const start = tabelle ? tabelle.fanbasis : fanbasisStart(bel, matrixBeliebtheit(gameState, teamId));

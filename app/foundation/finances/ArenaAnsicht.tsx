@@ -267,13 +267,15 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
         <div className="fin-in">
           <table className="arena-tab">
             <thead>
-              <tr><th>Bereich</th><th>Ein Schritt</th><th>Bau je Schritt</th><th>Unterhalt</th><th>Volles Haus je Schritt</th><th>Netto je Schritt</th><th>Bezahlt nach</th><th>Gebaut · Obergrenze</th></tr>
+              <tr><th>Bereich</th><th>Ein Schritt</th><th>Bau je Schritt</th><th>Unterhalt</th><th>Volles Haus je Schritt</th><th title="Mehr Tageskasse je Saison durch einen Schritt, mit Fanbasis und Stimmung von heute">Bei heutiger Nachfrage</th><th>Netto je Schritt</th><th>Bezahlt nach</th><th>Gebaut · Obergrenze</th></tr>
             </thead>
             <tbody>
               {ARENA_BEREICHE.map((b) => {
                 const erste = leiterZeile(b, 1, liga1, heim);
                 const letzte = leiterZeile(b, maxSchritte(b), liga1, heim);
                 const zweite = leiterZeile(b, BAU_STAFFEL[b].erste + 1, liga1, heim);
+                const einSchritt = ausbauVorschau({ plaetze: stand.plaetze, schritte: { [b]: 1 }, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim });
+                const amEnde = schritteGebaut(b, stand.plaetze[b]) >= maxSchritte(b);
                 return (
                   <tr key={b}>
                     <td>{BEREICH_NAME[b]}</td>
@@ -281,6 +283,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
                     <td className="bc-t">{zahl(erste.bau, 1)} · {zahl(letzte.bau, 1)} C</td>
                     <td className="bc-t">{zahl(erste.unterhalt, 1)} C</td>
                     <td className="bc-t">{zahl(SCHRITT_GROESSE[b] * preisJePlatz(b, liga1) * heim, 1)} C</td>
+                    <td className="bc-t" data-testid={`arena-leiter-heute-${b}`}>{amEnde ? "–" : `${zahl(einSchritt.nettoErwartet + einSchritt.unterhalt, 1)} C`}</td>
                     <td className="bc-t">{zahl(erste.nettoSchritt, 1)} C</td>
                     <td className="bc-t">{saisons(erste.bezahlt)} · {saisons(zweite.bezahlt)}</td>
                     <td className="bc-t">{ganz(stand.plaetze[b])} · {ganz(OBERGRENZE[b])}</td>
@@ -290,7 +293,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
               <tr className="is-su">
                 <td>Voll ausgebaut</td><td />
                 <td className="bc-t" colSpan={2}>{C(ARENA_BEREICHE.reduce((s, b) => s + leiterZeile(b, maxSchritte(b), liga1, heim).bauGesamt, 0), 1)} gesamt</td>
-                <td className="bc-t">{C(volleHausSaison(OBERGRENZE, liga1, heim), 1)}</td><td colSpan={2} /><td className="bc-t">{ganz(gesamtPlaetze(OBERGRENZE))}</td>
+                <td className="bc-t">{C(volleHausSaison(OBERGRENZE, liga1, heim), 1)}</td><td colSpan={3} /><td className="bc-t">{ganz(gesamtPlaetze(OBERGRENZE))}</td>
               </tr>
             </tbody>
           </table>

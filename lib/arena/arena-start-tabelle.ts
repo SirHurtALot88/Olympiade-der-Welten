@@ -5,6 +5,9 @@
  * `docs/design/arena-start-18-12.md`). Die Datei ersetzt die Wuerfel-Formel (`startStadionFuer`, `fanbasisStart`) nur fuer neue Spiele
  * (Stempel `seasonState.arenaStart`, `lib/resolve/arena-start.ts`); die Formel bleibt als Rueckfall fuer jedes Team ohne Eintrag.
  *
+ * Seit 24.12. steht je Team zusaetzlich `weit`: dieselben Zahlen weiter auseinander (Stempel `seasonState.arenaSpreizung`, nur neue Spiele,
+ * `lib/resolve/arena-spreizung.ts`). Die Werte oben sind der Stand vom 18.12. und der Rueckweg.
+ *
  * Reine Daten, keine Wertung: Stadion und Start-Fans beruehren Wertung und PP nicht (nur Tickets).
  */
 import tabelleQuelle from "@/data/source/team-arena-start.json";
@@ -19,6 +22,8 @@ export type ArenaStartEintrag = {
   /** Geplante Liga laut Tabelle („Liga nachher“); nur fuer den Waechter, die Liga im Spiel haengt am Startbudget. */
   liga: 1 | 2;
   hinweis: string;
+  /** Start-Werte der Spreizung vom 24.12. (Stempel `arenaSpreizung` = "neu"). */
+  weit: { steh: number; sitz: number; loge: number; fanbasis: number };
 };
 
 export const ARENA_START_TABELLE: readonly ArenaStartEintrag[] = tabelleQuelle as ArenaStartEintrag[];
@@ -31,8 +36,9 @@ export function arenaStartEintragFuer(teamId: string): ArenaStartEintrag | null 
 }
 
 /** Start-Plaetze und Start-Fanbasis aus der Tabelle; `null` ohne Eintrag. Gibt immer frische Objekte zurueck. */
-export function arenaStartAusTabelle(teamId: string): { plaetze: ArenaPlaetze; fanbasis: number } | null {
-  const e = NACH_TEAM.get(teamId);
-  if (!e) return null;
+export function arenaStartAusTabelle(teamId: string, spreizung: "alt" | "neu" = "alt"): { plaetze: ArenaPlaetze; fanbasis: number } | null {
+  const eintrag = NACH_TEAM.get(teamId);
+  if (!eintrag) return null;
+  const e = spreizung === "neu" ? eintrag.weit : eintrag;
   return { plaetze: { steh: e.steh, sitz: e.sitz, loge: e.loge }, fanbasis: e.fanbasis };
 }

@@ -106,6 +106,8 @@ bezahlt aus dem Rangprämien-Topf. Regeln im Spielstand (`seasonState.arenaRegel
 
 Stadion (Steh/Sitz/Loge) und Start-Fanbasis sind zwei getrennte Zahlen je Team und stehen in `data/source/team-arena-start.json` (40 Teams, Lesen und Rückfall in `lib/arena/arena-start-tabelle.ts`, Einbau in `neuerArenaStand`); die Würfel-Formel (`startStadionFuer`, `fanbasisStart`) bleibt als Rückfall für ein Team ohne Eintrag. Chris (18.12.): Traditionsteams größer (Mavericks, Golden Gladiators +2.000, übrige Dynastie +1.000), Hostile Takeover großes Stadion bei kaum Fans, Black Panthers Elite (Fanbasis +15 %), Royal Court 5 % Adelslogen. Stempel `seasonState.arenaStart` „neu“ (`lib/resolve/arena-start.ts`, Abfrage nur `arenaStartFuer`/`arenaStartTabelleFuer`), **nur neue Spiele**: ein laufender Spielstand bleibt in der laufenden Saison „alt“, und wo ein Arena-Stand schon gespeichert ist, ändert die Regel nichts. Rückweg `OLY_ARENA_START=alt` (Notbremse `aus-sofort`, wirkt gleich), nur Server. Wächter `tests/arena-start-tabelle.test.ts` (Liga 1 mindestens 7.000, Liga 2 nie größer, H-T = 7.000 als Grenze). Doku `docs/design/arena-start-18-12.md`. Teil B (Sponsor-Schlüssel nach Bedarf, Marketing nach Fan-Index, Fan Shop) ist noch nicht gebaut.
 
+**Spreizung (Chris, 24.12.):** neue Spiele starten weiter auseinander (Spalte `weit` derselben Datei, Stempel `arenaSpreizung`, Rückweg `OLY_ARENA_SPREIZUNG=alt`): `arena-start-spreizung.md`.
+
 ## Bauzeit für Gebäude (Chris, 07.12.)
 
 Chris (07.12., wörtlich): „bitte bei den gebäuden noch eine bauzeit mit einbauen je höher die stufe desto länger dauert es“. Entscheidungen des PM (Doku `docs/design/bauzeit-07-12.md`):

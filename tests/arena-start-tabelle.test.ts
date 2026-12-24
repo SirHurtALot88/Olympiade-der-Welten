@@ -4,6 +4,7 @@ import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
 import { ARENA_START_TABELLE, arenaStartAusTabelle, arenaStartEintragFuer } from "@/lib/arena/arena-start-tabelle";
 import { neuerArenaStand } from "@/lib/arena/arena-stand";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
+import { stempleArenaSpreizungNeuesSpiel } from "@/lib/resolve/arena-spreizung";
 import { arenaStartFuer, stempleArenaStart } from "@/lib/resolve/arena-start";
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -160,5 +161,68 @@ describe("arena-start: neuerArenaStand mit Stempel und Rueckweg", () => {
     } as unknown as GameState;
     const s = neuerArenaStand(gs, "M-M");
     expect(s.plaetze.steh + s.plaetze.sitz + s.plaetze.loge).toBeLessThanOrEqual(7500);
+  });
+});
+
+describe("arena-spreizung: Werte vom 24.12. (Spalte `weit`)", () => {
+  const weit = (teamId: string) => arenaStartEintragFuer(teamId)!.weit;
+  const fanSumme = (liga: typeof liga1, f: (e: (typeof liga1)[number]) => number) => liga.reduce((s, e) => s + f(e), 0);
+
+  it("Liga 1: 7.000 bis 16.000 Plaetze, 3.000 bis 14.000 Fans; Liga 2: 3.000 bis 7.000 Plaetze, 1.500 bis 8.500 Fans", () => {
+    for (const e of ARENA_START_TABELLE) {
+      const [minP, maxP, minF, maxF] = e.liga === 1 ? [7000, 16000, 3000, 14000] : [3000, 7000, 1500, 8500];
+      expect(plaetze(e.weit), e.teamId).toBeGreaterThanOrEqual(minP);
+      expect(plaetze(e.weit), e.teamId).toBeLessThanOrEqual(maxP);
+      expect(e.weit.fanbasis, e.teamId).toBeGreaterThanOrEqual(minF);
+      expect(e.weit.fanbasis, e.teamId).toBeLessThanOrEqual(maxF);
+      expect(e.weit.loge % 50, e.teamId).toBe(0);
+    }
+  });
+
+  it("Summe der Fanbasis: Liga 1 hoechstens 3 % neben dem Stand vom 18.12., Liga 2 darf bis 8 % darunter (die ganz Kleinen starten tiefer)", () => {
+    const verhaeltnis = (liga: typeof liga1) => fanSumme(liga, (e) => e.weit.fanbasis) / fanSumme(liga, (e) => e.fanbasis) - 1;
+    expect(Math.abs(verhaeltnis(liga1))).toBeLessThanOrEqual(0.03);
+    expect(verhaeltnis(liga2)).toBeLessThanOrEqual(0.03);
+    expect(verhaeltnis(liga2)).toBeGreaterThanOrEqual(-0.08);
+  });
+
+  it("keine Klone: je Liga keine zwei gleichen Fanbasen, hoechstens zwei gleiche Stadiongroessen", () => {
+    for (const liga of [liga1, liga2]) {
+      expect(new Set(liga.map((e) => e.weit.fanbasis)).size).toBe(liga.length);
+      for (const e of liga) expect(liga.filter((x) => plaetze(x.weit) === plaetze(e.weit)).length, e.teamId).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("die Reihenfolge nach Stadiongroesse dreht sich nirgends", () => {
+    for (const liga of [liga1, liga2]) {
+      for (const a of liga) for (const b of liga) if (plaetze(a) > plaetze(b)) expect(plaetze(a.weit), `${a.teamId} vor ${b.teamId}`).toBeGreaterThanOrEqual(plaetze(b.weit));
+    }
+  });
+
+  it("Chris' Regeln vom 18.12.: Traditionsteams groesser als ihre Fans, H-T, Royal Court, Black Panthers", () => {
+    for (const id of ["M-M", "G-G"]) expect(plaetze(weit(id)) - weit(id).fanbasis, id).toBeGreaterThanOrEqual(2000);
+    expect(plaetze(weit("H-T"))).toBe(7000);
+    expect(weit("H-T").fanbasis).toBe(2500);
+    expect(weit("R-C").loge / plaetze(weit("R-C"))).toBeCloseTo(0.05, 2);
+    expect(plaetze(weit("B-P"))).toBe(Math.max(...ARENA_START_TABELLE.map((e) => plaetze(e.weit))));
+    expect(weit("B-P").fanbasis).toBe(Math.max(...ARENA_START_TABELLE.map((e) => e.weit.fanbasis)));
+  });
+
+  it("neues Spiel mit Spreizung: Arena-Stand aus `weit`; ohne Stempel und mit OLY_ARENA_START=alt nicht", () => {
+    const basis = stempleArenaStart(stempleArenaBeimAnlegen(createFreshSeasonOneGameState()));
+    const ohne = { ...basis, seasonState: { ...basis.seasonState, arenaSpreizung: null } };
+    const mit = stempleArenaSpreizungNeuesSpiel(ohne);
+    expect(neuerArenaStand(mit, "B-P").fanbasis).toBe(14000);
+    expect(neuerArenaStand(mit, "B-P").plaetze).toEqual({ steh: 9300, sitz: 6500, loge: 200 });
+    expect(neuerArenaStand(ohne, "B-P").fanbasis).toBe(10000);
+    const alt = process.env.OLY_ARENA_START;
+    process.env.OLY_ARENA_START = "alt";
+    try {
+      const formel = stempleArenaSpreizungNeuesSpiel(stempleArenaStart({ ...ohne, seasonState: { ...ohne.seasonState, arenaStart: null } }));
+      expect(neuerArenaStand(formel, "B-P").fanbasis).not.toBe(14000);
+    } finally {
+      if (alt === undefined) delete process.env.OLY_ARENA_START;
+      else process.env.OLY_ARENA_START = alt;
+    }
   });
 });
