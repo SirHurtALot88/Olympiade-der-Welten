@@ -319,14 +319,14 @@ function ausstiegJeJahr(plan: ReadonlyArray<{ salary?: number | null }>): number
 }
 
 /** Die Summenzeile eines Topfs: was danach frei ist, oder (wie die Sperre rechnet) was fehlt. */
-function TopfSumme({ zeile, testId }: { zeile: TopfVorherNachher | null; testId: string }) {
+function TopfSumme({ zeile, testId, darueber = "darüber" }: { zeile: TopfVorherNachher | null; testId: string; darueber?: string }) {
   if (zeile && zeile.fehlt > 0) {
     return <div className="z sum neg" data-testid={testId}><span>Es fehlen</span><b className="t">{betragC(zeile.fehlt)}</b></div>;
   }
   return (
     <div className={`z sum ${zeile && zeile.darueber > 0 ? "neg" : ""}`} data-testid={testId}>
       <span>Danach frei</span>
-      <b className="t">{betragC(zeile?.nachher ?? null)}{zeile && zeile.darueber > 0 ? <small>{betragC(zeile.darueber)} darüber</small> : null}</b>
+      <b className="t">{betragC(zeile?.nachher ?? null)}{zeile && zeile.darueber > 0 ? <small>{betragC(zeile.darueber)} {darueber}</small> : null}</b>
     </div>
   );
 }
@@ -1147,9 +1147,15 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : null}
                   {budget?.gehalt ? (
                     <>
-                      <div className="z"><span>Gehaltstopf frei</span><b className="t">{betragC(budget.gehalt.vorher)}</b></div>
+                      {budget.gehaltsWunsch != null ? (
+                        <div className="z" data-testid="tisch-gehalt-wunsch" title={`Der Vorstand wünscht sich höchstens ${betragC(budget.gehaltsWunsch)} Gehalt je Saison. In Saison 1 ist das keine harte Grenze.`}>
+                          <span>Gehalt frei bis zum Wunsch</span><b className={`t ${budget.gehalt.vorher < 0 ? "minus" : ""}`}>{betragC(budget.gehalt.vorher)}</b>
+                        </div>
+                      ) : (
+                        <div className="z"><span>Gehaltstopf frei</span><b className="t">{betragC(budget.gehalt.vorher)}</b></div>
+                      )}
                       <div className="z"><span>Gehalt im 1. Jahr</span><b className="t minus">{(kaufGehalt ?? 0) > 0 ? "−" : ""}{betragC(kaufGehalt)}</b></div>
-                      <TopfSumme zeile={budget.gehalt} testId="tisch-gehalt-danach" />
+                      <TopfSumme zeile={budget.gehalt} testId="tisch-gehalt-danach" darueber={budget.gehaltsWunsch != null ? "über dem Wunsch" : undefined} />
                     </>
                   ) : budget ? (
                     <div className="z"><span>Gehaltstopf</span><b className="t">kein Deckel</b></div>
