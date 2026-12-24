@@ -128,6 +128,8 @@ export function useLigaDraft(input: {
   const [ansicht, setAnsicht] = useState<LigaDraftAnsicht | null>(null);
   const [geladen, setGeladen] = useState(false);
   const [hintergrund, setHintergrund] = useState(false);
+  // Der Anstoß zum Vorlauf ist unterwegs: seine Antwort kommt oft erst, wenn die KI fertig ist (der Server rechnet am Stück).
+  const [angestossen, setAngestossen] = useState(false);
   // Rückweg `OLY_DRAFT_SCHNELLER_PICK=aus` (Server): dann bleibt es beim bisherigen Nachladen.
   const [schnellerPick, setSchnellerPick] = useState(false);
   const [fortschritt, setFortschritt] = useState<KiFortschritt | null>(null);
@@ -505,6 +507,7 @@ export function useLigaDraft(input: {
         // endeten als 409 in der Konsole. Solange einer unterwegs ist, reicht er für alle.
         if (hintergrundAnstossRef.current) return true;
         hintergrundAnstossRef.current = true;
+        setAngestossen(true);
         // Bugsuche 23.12.: ging der Anstoß raus, während ein `ki_schritt` rechnete, trug er den Stand von davor → 409.
         await kiSchrittRef.current;
         const lauf = await sendeNeustartfest("ki_hintergrund", { schnell: true }).finally(() => {
@@ -516,6 +519,7 @@ export function useLigaDraft(input: {
           setZeig(null);
           setHintergrund(true);
         } else if (!leise && !istStandKonflikt(lauf.error)) meldung("w", "KI-Lauf", fehlerText(lauf.error));
+        setAngestossen(false);
         return Boolean(lauf.success);
       },
       /** Nur Gastgeber (die Route prüft es): Draft → fertig, offene Teams „abgebrochen“. Danach zurück ins Spiel. */
@@ -571,6 +575,7 @@ export function useLigaDraft(input: {
     schnellerPick,
     geladen,
     hintergrund,
+    angestossen,
     immerVor,
     setImmerVor,
     pausiere,

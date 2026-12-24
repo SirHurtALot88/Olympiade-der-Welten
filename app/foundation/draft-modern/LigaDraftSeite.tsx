@@ -70,6 +70,8 @@ import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
 
 /** So oft holt die Seite den Spielstand nach, wenn die Kopfzeile nicht zum Brett passt (je Draft-Stand). */
 const KOPF_VERSUCHE = 5;
+/** Schonfrist für das Nachladen der Kopfzeile, solange die KI dran ist: in ihr kommt meist der Klick auf „Vor zu meinem Pick“. */
+const KOPF_VERZUG_MS = 3000;
 
 function leseBericht(schluessel: string): string | null {
   try {
@@ -218,17 +220,29 @@ export default function LigaDraftSeite({
   }, [activeSaveId]);
   // SCHNELLER PICK (24.12.): fährt die KI nach dem eigenen Pick ohne Klick weiter, lädt die Kopfzeile erst, wenn du wieder dran
   // bist. Sonst rechnet der Server den ganzen Spielstand samt Listen mitten in die KI-Züge (gemessen rund 2,5 s).
-  const kopfWartet = draft.schnellerPick && draft.tempo > 0 && Boolean(ansicht?.amZug?.automatisch) && (draft.immerVor || draft.vor || draft.hintergrund);
+  const kiDran = draft.schnellerPick && draft.tempo > 0 && Boolean(ansicht?.amZug?.automatisch);
+  const kopfWartet = kiDran && (draft.immerVor || draft.vor || draft.hintergrund || draft.angestossen);
+  // Ohne „Immer vorspulen“ kommt der Klick auf „Vor zu meinem Pick“ erst kurz nach dem eigenen Pick: so lange wartet die Kopfzeile,
+  // sonst läuft ihr Nachladen samt Folgeanfragen mitten in die KI-Züge (gemessen rund 1,5 s).
+  const kopfVerzug = kiDran ? KOPF_VERZUG_MS : 0;
   useEffect(() => {
-    if (!kopfSchluessel) return;
+    if (!kopfSchluessel) return undefined;
     if (kopfGesehen.current === null) {
       kopfGesehen.current = kopfSchluessel;
-      return;
+      return undefined;
     }
-    if (kopfGesehen.current === kopfSchluessel || kopfWartet) return;
-    kopfGesehen.current = kopfSchluessel;
-    void ladeKopf();
-  }, [kopfSchluessel, kopfWartet, ladeKopf]);
+    if (kopfGesehen.current === kopfSchluessel || kopfWartet) return undefined;
+    const lade = () => {
+      kopfGesehen.current = kopfSchluessel;
+      void ladeKopf();
+    };
+    if (kopfVerzug === 0) {
+      lade();
+      return undefined;
+    }
+    const timer = window.setTimeout(lade, kopfVerzug);
+    return () => window.clearTimeout(timer);
+  }, [kopfSchluessel, kopfWartet, kopfVerzug, ladeKopf]);
 
   // 23.12.: ein einziger Nachlade-Anstoss reicht nicht — kommt die Seite erst nach dem Pick zum ersten Mal an die Ansicht oder geht die
   // Ladung verloren (eine neuere Anfrage gewinnt), bleiben Kaderwert, Gehälter und Cash oben stehen. Darum vergleicht die Seite den
@@ -255,12 +269,12 @@ export default function LigaDraftSeite({
           if (!weg) setKopfRunde((n) => n + 1);
         });
       }, 500);
-    }, 1000);
+    }, 1000 + kopfVerzug);
     return () => {
       weg = true;
       window.clearTimeout(timer);
     };
-  }, [kopfHinkt, kopfSchluessel, kopfRunde, kopfWartet, ladeKopf]);
+  }, [kopfHinkt, kopfSchluessel, kopfRunde, kopfWartet, kopfVerzug, ladeKopf]);
 
   // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
   const [nachScoutLauf, setNachScoutLauf] = useState(0);
