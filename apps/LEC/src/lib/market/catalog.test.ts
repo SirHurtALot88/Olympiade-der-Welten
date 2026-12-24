@@ -159,6 +159,22 @@ describe("resolveMarket: Rang-Rueckfall fuer Sets ohne rarityMap", () => {
 });
 
 
+describe("resolveMarket: v2 im Titel ohne rarityMap (Full Art)", () => {
+  const ygoMams = [{ name: "Cyber Karte", card_sets: [{ set_code: "MAMS-EN005", set_rarity: "Ultra Rare" }] }];
+  const prods = [
+    { idProduct: 30, name: "Cyber Karte", idExpansion: 901, dateAdded: "2026-01-01" },
+    { idProduct: 31, name: "Cyber Karte", idExpansion: 901, dateAdded: "2026-01-01" },
+  ];
+  const idx = buildCatalogIndex(ygoMams, prods, [price(30, 1.2), price(31, 29)]);
+  it("v1 behaelt den Rang-Rueckfall (billigstes Produkt)", () => {
+    expect(resolveMarket(idx, "MAMS-DE005", "X Cyber Karte UR v1 NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 30 });
+  });
+  it("v2 bekommt nie den Preis der billigsten Version", () => {
+    const r = resolveMarket(idx, "MAMS-DE005", "X Cyber Karte UR v2 NM", {});
+    expect(r).toMatchObject({ quality: "mehrdeutig", why: "rang_mehrdeutig", trendMin: 1.2, trendMax: 29 });
+  });
+});
+
 describe("cardmarketPfadFuerProdukt", () => {
   const y = [{ name: "Karte Z", card_sets: [{ set_code: "RA03-EN001", set_name: "Quarter Century Bonanza", set_rarity: "Ultra Rare" }, { set_code: "RA03-EN001", set_name: "Quarter Century Bonanza", set_rarity: "Secret Rare" }] }];
   const pr = [{ idProduct: 5, name: "Karte Z", idExpansion: 1 }, { idProduct: 9, name: "Karte Z", idExpansion: 1 }];
