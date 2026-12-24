@@ -59,6 +59,7 @@ import { GLYPHE, SELTENHEIT_FARBE } from "./TeilIcon";
 import RuhmTruhenAnsicht from "./RuhmTruhenAnsicht";
 import { spieltagKurz, spieltagStand } from "@/lib/season/spieltag-stand";
 import "./ausruestung-modern.css";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type AusruestungAktionFn = (
   input: AusruestungAktion,
@@ -164,7 +165,7 @@ export default function AusruestungModern({
   startAnsicht = "ruhm",
 }: AusruestungModernProps) {
   // „lager“ und „phase2“ sind die alten Namen: das Lager ging im Reiter „Ausruesten“ auf (Entscheidung 8, 06.12.).
-  const [ansicht, setAnsicht] = useState<Ansicht>(startAnsicht === "lager" || startAnsicht === "phase2" ? "ausruesten" : startAnsicht);
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("ausruestung:ansicht", startAnsicht === "lager" || startAnsicht === "phase2" ? "ausruesten" : startAnsicht);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [waehlenIndex, setWaehlenIndex] = useState<number | null>(null);
