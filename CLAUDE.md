@@ -141,7 +141,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Arena-Einnahmen, Medaillen, Feier, Scouting-Nebel | `docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md` | alles mit Geld, Transfers, Verträgen, Sponsoren |
 | PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve | `docs/regeln/pixellab.md` | jede Bestellung, jedes neue Bildasset |
 | Stil, Mockup-Abgleich, Sichtprüfung, Zielbildschirme, Schrift, Rangregel | `docs/regeln/ui-stil.md` | jeder Seiten-, HUD- oder Arena-Bau |
-| Sicht-Wächter (Bild = Wertung), Freund/Rivale, neue Disziplin | `docs/regeln/sicht-waechter.md`, `sozial-baustein.md`, `charakter-anweisungen.md` | jede Abnahme, Änderung an Kontakt, Kamera, Blick |
+| Sicht-Wächter, Freund/Rivale, Charakter, neue Disziplin | `docs/regeln/sicht-waechter.md`, `sozial-baustein.md`, `charakter-anweisungen.md` | Abnahme, Kontakt, Kamera, Blick |
 | Server, Spielstände, Meldungen, Spiegel, Deploy, Volumes, Zurückspielen, Kader auffüllen | `docs/regeln/server-betrieb.md` | jeder Zugriff auf Server, Spielstände, Deploy |
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln hieraus (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
