@@ -25,6 +25,7 @@ import { istKaderplanAktiv } from "@/lib/ai/organic-squad/draft-adapter";
 import { mitZielwertSpeicher, preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istFavorit, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type {
+  ContractShape,
   Player,
   TransferWishlistEntry,
   GameState,
@@ -60,6 +61,7 @@ import {
   waehleKiPlatz,
   werIstDran,
   wartetAufStartWahl,
+  ligaDraftDieserSaison,
 } from "@/lib/draft/liga-draft-modell";
 import { bewerteKiPick, freieSpieler, superstarLizenzZuDraftBeginn, type LigaDraftKiBewertung } from "@/lib/draft/liga-draft-ki";
 import {
@@ -75,6 +77,8 @@ import { bauKiNachStartdraft } from "@/lib/ai/ki-draft-bau";
 import { draftLaufzeitAngebot, draftLaufzeitStandard, gueltigeDraftLaufzeit, type DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
 import { vergibDraftLaufzeiten } from "@/lib/draft/draft-laufzeit-nachlauf";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
+import { draftAbgesagteSpieler } from "@/lib/draft/draft-verhandlung";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -775,11 +779,11 @@ export async function laufeKiZuegeMitClaude(input: Parameters<typeof laufeKiZueg
 // ---------------------------------------------------------------------------------------------------------------
 
 /** Was ein Mensch fuer diesen Pick hoechstens ausgeben darf: Kasse minus Reserve fuer die noch fehlenden Pflichtplaetze. */
-export function pflichtReserve(gameState: GameState, teamId: string, minKader: number, ohnePlayerId?: string | null): number {
+export function pflichtReserve(gameState: GameState, teamId: string, minKader: number, ohnePlayerId?: string | null, abgesagt?: ReadonlySet<string>): number {
   const fehlenNachPick = Math.max(0, minKader - (kaderGroesse(gameState, teamId) + 1));
   if (fehlenNachPick === 0) return 0;
   const preise = freieSpieler(gameState)
-    .filter((spieler) => spieler.id !== ohnePlayerId)
+    .filter((spieler) => spieler.id !== ohnePlayerId && !abgesagt?.has(spieler.id))
     .map((spieler) => preisWertFuer(gameState, spieler))
     .filter((preis) => preis > 0)
     .sort((a, b) => a - b);
@@ -862,6 +866,39 @@ function pruefeDarfPicken(draft: LigaDraftZustand, team: LigaDraftTeamZustand, t
   if (team.autoPick) throw new LigaDraftFehler("auto_pick_ist_an");
 }
 
+/**
+ * DRAFT_VERHANDLUNG (24.12.): darf dieses Menschen-Team im laufenden Draft verhandeln, und was stuende dem Pick dieses Spielers im Weg?
+ * `null` = die Regel gilt hier nicht (dann bleibt die Kauf-Route beim bisherigen Weg).
+ */
+export function draftVerhandlungsLage(gameState: GameState, teamId: string, playerId: string, extraHandgeld = 0): { darfPicken: boolean; sperren: string[] } | null {
+  if (!draftVerhandlungAktivFuer(gameState)) return null;
+  const draft = ligaDraftDieserSaison(gameState);
+  if (!draft || draft.status === "fertig") return null;
+  const team = draft.teams[teamId];
+  if (!team || team.art !== "mensch") return null;
+  const zug = werIstDran(draft);
+  const darfPicken = !wartetAufStartWahl(draft) && (team.status === "nachzug" ? draft.status === "nachzug" : zug?.teamId === teamId && !team.autoPick);
+  const sperren: string[] = darfPicken ? [] : ["nicht_am_zug"];
+  const abgesagt = draftAbgesagteSpieler(draft, teamId);
+  if (abgesagt.has(playerId)) sperren.push("spieler_abgesagt");
+  const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
+  if (spieler && reserveFuerPflichtplaetzeVerletzt(gameState, draft, teamId, spieler, abgesagt, extraHandgeld)) sperren.push("reserve_fuer_pflichtplaetze");
+  return { darfPicken, sperren };
+}
+
+/**
+ * Pflichtplaetze: nach dem Pick muss die Kasse die billigsten Spieler fuer die noch fehlenden Pflichtplaetze tragen. Unter dem Minimum
+ * bleibt der billigste freie Spieler immer pickbar (Mockup, Abschnitt 3). Wer abgesagt hat, zaehlt nicht als billigste Moeglichkeit.
+ * Freiwilliges Extra-Handgeld darf die Reserve nie anbrechen, auch nicht beim billigsten Spieler.
+ */
+function reserveFuerPflichtplaetzeVerletzt(gameState: GameState, draft: LigaDraftZustand, teamId: string, spieler: GameState["players"][number], abgesagt: ReadonlySet<string>, extraHandgeld = 0): boolean {
+  const preis = preisWertFuer(gameState, spieler);
+  const kasse = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0;
+  const reserve = pflichtReserve(gameState, teamId, draft.regeln.minKader, spieler.id, abgesagt);
+  const billigster = Math.min(...freieSpieler(gameState).filter((eintrag) => !abgesagt.has(eintrag.id)).map((eintrag) => preisWertFuer(gameState, eintrag)));
+  return kasse - preis - extraHandgeld < reserve && (preis > billigster || extraHandgeld > 0);
+}
+
 /** Mensch-Pick: am eigenen Platz (geordnete Phase) oder im Nachzug. Kauf ueber den Produktionsweg der Kauf-Route. */
 export function bucheMenschPick(input: {
   persistence: PersistenceService;
@@ -872,6 +909,8 @@ export function bucheMenschPick(input: {
   idempotencyKey?: string;
   /** DRAFT_LAUFZEIT: gewählte Vertragslänge 1 bis 5; ohne Angabe die Wunschlänge des Spielers. Ohne die Regel immer 1. */
   contractLength?: number | null;
+  /** DRAFT_VERHANDLUNG: die am Tisch vereinbarten Konditionen; ohne Angabe der Pick zu Festkonditionen. */
+  verhandelt?: { contractShape?: ContractShape; offeredSalary?: number; marketingKlausel?: -1 | 0 | 1 | null; handgeldAufschlag?: number } | null;
 }): LigaDraftMenschPickErgebnis {
   return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
     const draft = draftAusKontext(ctx);
@@ -891,15 +930,12 @@ export function bucheMenschPick(input: {
     if (gameState.rosters.some((eintrag) => eintrag.playerId === input.playerId)) {
       throw new LigaDraftFehler("spieler_vergeben");
     }
-    // Pflichtplaetze: nach dem Pick muss die Kasse die billigsten Spieler fuer die noch fehlenden Pflichtplaetze tragen.
-    // Unter dem Minimum bleibt der billigste freie Spieler immer pickbar (Mockup, Abschnitt 3).
+    const mitVerhandlung = draftVerhandlungAktivFuer(gameState);
+    const abgesagt = mitVerhandlung ? draftAbgesagteSpieler(draft, input.teamId) : new Set<string>();
+    if (abgesagt.has(input.playerId)) throw new LigaDraftFehler("spieler_abgesagt");
     const preis = preisWertFuer(gameState, spieler);
-    const kasse = gameState.teams.find((eintrag) => eintrag.teamId === input.teamId)?.cash ?? 0;
-    const reserve = pflichtReserve(gameState, input.teamId, draft.regeln.minKader, input.playerId);
-    const billigster = Math.min(
-      ...freieSpieler(gameState).map((eintrag) => preisWertFuer(gameState, eintrag)),
-    );
-    if (kasse - preis < reserve && preis > billigster) throw new LigaDraftFehler("reserve_fuer_pflichtplaetze");
+    const verhandelt = mitVerhandlung ? (input.verhandelt ?? null) : null;
+    if (reserveFuerPflichtplaetzeVerletzt(gameState, draft, input.teamId, spieler, abgesagt, verhandelt?.handgeldAufschlag ?? 0)) throw new LigaDraftFehler("reserve_fuer_pflichtplaetze");
 
     const kauf = executeLocalTransfermarktBuy({
       saveId: input.saveId,
@@ -916,6 +952,10 @@ export function bucheMenschPick(input: {
             draftLaufzeitPreis: true,
           }
         : { contractLength: LIGA_DRAFT_VERTRAGSLAUFZEIT }),
+      // DRAFT_VERHANDLUNG (24.12.): dieselben Eingaben wie die Vorschau am Tisch, gezeigt = gebucht.
+      ...(verhandelt
+        ? { draftVerhandlung: true, contractShape: verhandelt.contractShape, offeredSalary: verhandelt.offeredSalary, marketingKlausel: verhandelt.marketingKlausel, handgeldAufschlag: verhandelt.handgeldAufschlag }
+        : {}),
       draftFestkonditionen: true,
       localRunContext: ctx,
       deferPersist: true,

@@ -1,5 +1,8 @@
 export const dynamic = "force-dynamic";
 
+import { merkeDraftAbsage } from "@/lib/draft/draft-verhandlung";
+import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 import { NextResponse } from "next/server";
 
@@ -997,7 +1000,16 @@ async function bearbeitePost(request: Request) {
       },
     });
 
-    save = persistence.saveSingleplayerState(body.saveId, nextGameState);
+    // DRAFT_VERHANDLUNG (24.12.): eine Absage beim Draft-Pick sperrt den Spieler bis zum naechsten eigenen Zug.
+    const draftZustand = ligaDraftDieserSaison(nextGameState);
+    const absageVerdikt = summary.verdict;
+    const stand =
+      draftZustand && draftZustand.status !== "fertig" && body.status === "rejected_bad_experience" && draftVerhandlungAktivFuer(nextGameState) &&
+      (absageVerdikt === "reject_lowball" || absageVerdikt === "reject_not_about_money" || absageVerdikt === "reject_affront")
+        ? { ...nextGameState, seasonState: { ...nextGameState.seasonState, ligaDraft: merkeDraftAbsage(draftZustand, summaryTeam.id, summaryPlayer.id, absageVerdikt) } }
+        : nextGameState;
+
+    save = persistence.saveSingleplayerState(body.saveId, stand);
     notifyRoomGameplayWrite(negotiationWriteAuth, {
       saveId: body.saveId,
       teamId: summaryTeam.id,

@@ -10,7 +10,7 @@ import type { TeamVorbereitung } from "@/lib/market/transfermarkt-kaderstaerke";
 import type { Bekannter } from "@/lib/beziehungen/kader-bekannte";
 
 /** Ein Spieler des eigenen Kaders (Spielstand plus Draft-Picks) mit seinen exakten Eignungen. */
-export type DraftMeinKaderSpieler = { playerId: string; name: string; className: string; ratings: Record<string, number | null | undefined> | null | undefined };
+export type DraftMeinKaderSpieler = { playerId: string; name: string; className: string; ratings: Record<string, number | null | undefined> | null | undefined; vertragText?: string | null };
 
 /** `gehaltEcht` = was der Pick bucht; nur für Sperren. Gezeigt wird `item.salary` bzw. `item.gehaltSpanne`. */
 export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht; gehaltEcht: number; potenzial?: AnzeigeSpanne | null };
@@ -23,6 +23,8 @@ export type DraftKontext = {
   draftVertrag: string;
   /** Regel `draftLaufzeit`: die Vertragslänge wird beim Pick gewählt (Chips 1 bis 5 Saisons). */
   laufzeitWahl: boolean;
+  /** Regel `draftVerhandlung`: jeder eigene Pick läuft durch den Verhandlungstisch. */
+  verhandlung: boolean;
   /** Eigene Verträge je Endsaison (Index 0 = endet nach der laufenden Saison), für „Verträge enden nach“. */
   meineVertragsEnden: number[];
   /** Nummer der laufenden Saison. */

@@ -95,6 +95,7 @@ export function MeinKaderListe({
                 <small>
                   {/* Klassen immer in Klassenfarbe (Chris 07.12.: wegen der Formkarten relevant) */}
                   {z.neu ? <>NEU · <KlassenFarbTag className={z.className} mitAchse={false} /></> : z.raus ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark">raus aus Top 6</i></> : z.verletzt ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark" title={z.verletzungText ?? undefined}>verletzt</i></> : <KlassenFarbTag className={z.className} mitAchse={false} />}
+                  {z.vertragText ? <span className="vtg" data-testid="mein-kader-vertrag"> · {z.vertragText}</span> : null}
                 </small>
               </PassendText>
               <span className="mkbal"><i className={z.neu ? "" : "z"} style={{ width: `${Math.max(0, Math.min(100, z.wert))}%` }} /></span>
