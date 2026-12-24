@@ -93,6 +93,12 @@
   color: #f0d694;
 }
 
+.tafel .nachfrage {
+  margin: 16px 0 0;
+  font-size: 0.9rem;
+  color: #94a3b8;
+}
+
 .verweis {
   margin-top: 16px;
   padding: 0;

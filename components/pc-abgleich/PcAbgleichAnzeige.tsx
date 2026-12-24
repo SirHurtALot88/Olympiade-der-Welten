@@ -33,6 +33,7 @@ const still = (iso: string | null | undefined) => !iso || Date.now() - Date.pars
 export function PcAbgleichAnzeige() {
   const [stand, setStand] = useState<Stand | null>(null);
   const [nurAnsehen, setNurAnsehen] = useState(false);
+  const [abmeldenFragen, setAbmeldenFragen] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState("");
   const vorherVerliehen = useRef(false);
@@ -53,10 +54,11 @@ export function PcAbgleichAnzeige() {
   }, []);
 
   useEffect(() => {
-    void lade();
+    const erster = window.setTimeout(() => void lade(), 0);
     const takt = window.setInterval(() => void lade(), 10_000);
     window.addEventListener("focus", lade);
     return () => {
+      window.clearTimeout(erster);
       window.clearInterval(takt);
       window.removeEventListener("focus", lade);
     };
@@ -157,21 +159,29 @@ export function PcAbgleichAnzeige() {
               Nur ansehen
             </button>
           </div>
-          <button
-            type="button"
-            className={styles.verweis}
-            disabled={laeuft}
-            onClick={() => {
-              if (!window.confirm("Alle angemeldeten PCs abmelden? Sie müssen sich danach neu mit dem Passwort anmelden.")) return;
-              void tue(async () => {
-                await sende("/api/ausleihe", { aktion: "geraete-sperren", saveId: stand.saveId });
-                await sende("/api/ausleihe", { aktion: "uebernehmen", saveId: stand.saveId });
-                window.location.reload();
-              });
-            }}
-          >
-            Nicht dein PC? Alle PCs abmelden
-          </button>
+          {abmeldenFragen ? (
+            <p className={styles.nachfrage}>
+              Wirklich alle PCs abmelden? Sie brauchen danach wieder das Passwort.{" "}
+              <button
+                type="button"
+                className={styles.klein}
+                disabled={laeuft}
+                onClick={() =>
+                  tue(async () => {
+                    await sende("/api/ausleihe", { aktion: "geraete-sperren", saveId: stand.saveId });
+                    await sende("/api/ausleihe", { aktion: "uebernehmen", saveId: stand.saveId });
+                    window.location.reload();
+                  })
+                }
+              >
+                Ja, abmelden
+              </button>
+            </p>
+          ) : (
+            <button type="button" className={styles.verweis} disabled={laeuft} onClick={() => setAbmeldenFragen(true)}>
+              Nicht dein PC? Alle PCs abmelden
+            </button>
+          )}
         </div>
       </div>
     );
@@ -198,7 +208,7 @@ export function PcAbgleichAnzeige() {
               tue(async () => {
                 await sende("/api/singleplayer-state", { action: "activate", saveId: nebenstand.saveId });
                 await gesehen();
-                window.location.assign("/foundation");
+                window.location.href = "/foundation";
               })
             }
           >
