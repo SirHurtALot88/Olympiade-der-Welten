@@ -153,10 +153,8 @@ async function startePc(hoechstens = 1_200_000) {
     strom.on("data", (d) => (pcText += d));
     strom.pipe(log, { end: false });
   }
-  await bis("PC-Spiel laeuft", async () => {
-    if (pc.exitCode !== null) throw new Error("PC-Start abgebrochen");
-    return pcText.includes("laeuft auf deinem PC");
-  }, hoechstens);
+  await bis("PC-Spiel laeuft", async () => pc.exitCode !== null || pcText.includes("laeuft auf deinem PC"), hoechstens);
+  if (!pcText.includes("laeuft auf deinem PC")) throw new Error("PC-Start abgebrochen (siehe pc.log)");
 }
 /** Wie Fenster schliessen: das Signal geht an die ganze Gruppe. */
 async function schliessePc(signal = "SIGINT") {

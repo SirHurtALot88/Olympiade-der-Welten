@@ -6,7 +6,7 @@
  */
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -78,7 +78,10 @@ async function bauen(env) {
   if (lese(marke) === soll && existsSync(path.join(spiel, ".next", "BUILD_ID"))) return;
   schritt("Spiel bauen (nur beim ersten Mal und nach Updates, einige Minuten)");
   const beginn = Date.now();
-  rmSync(marke, { force: true });
+  // Der alte Bau muss vorher weg (nur der Zwischenspeicher bleibt): `run-next-build` legt waehrend des Bauens Hilfsdateien
+  // in `.next` an, und Nexts eigenes Aufraeumen bricht dann ab (ENOTEMPTY), also genau nach einem Update.
+  const bau = path.join(spiel, ".next");
+  for (const name of existsSync(bau) ? readdirSync(bau) : []) if (name !== "cache") rmSync(path.join(bau, name), { recursive: true, force: true, maxRetries: 5 });
   await lauf(process.execPath, [TSX, "scripts/run-next-build.ts"], {
     ...env,
     NODE_OPTIONS: SPEICHER,
