@@ -11,6 +11,7 @@ import { bisEinschlText, vertragsEndSaison } from "@/lib/contracts/vertragsende"
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import { gespielteSpieltage, istDraftPickFestkonditionen, verlaengerungInSaisonAktiv } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { lieblingZielFuer } from "@/lib/resolve/liebling-ziel";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
@@ -22,6 +23,8 @@ export function lieblingZielNeuFuer(gameState: GameState): boolean {
 
 export type LieblingVertragStand =
   | "verlaengert"
+  /** Der Vertrag läuft aus und er verweigert die Verlängerung (Moral): der Verhandlungsweg ist zu. */
+  | "will_nicht"
   /** Verhandeln geht heute. */
   | "jetzt"
   /** Draft-Vertrag aus Saison 1 ohne `verlaengerungPlan`: während der Saison zu. */
@@ -37,7 +40,7 @@ export type LieblingVertrag = {
   endSaison: number | null;
   /** Der Vertrag endet mit dieser Saison. */
   laeuftAus: boolean;
-  /** Nicht verlängert bis zum letzten Spieltag zählt wie ein Verkauf. Nie, wenn während der Saison gar nicht verlängert werden konnte. */
+  /** Nicht verlängert bis zum letzten Spieltag zählt wie ein Verkauf. Nie, wenn während der Saison nicht verlängert werden konnte oder er nicht will. */
   auslaufenKostet: boolean;
 };
 
@@ -48,8 +51,11 @@ export function lieblingVertrag(gameState: GameState, teamId: string, playerId: 
   const endSaison = vertragsEndSaison(gameState, eintrag);
   const laeuftAus = laeuftMitDieserSaisonAus(eintrag, gameState);
   const draftFest = !verlaengerungPlanAktivFuer(gameState) && istDraftPickFestkonditionen(gameState, eintrag);
+  // Dieselbe Sperre wie im Verlängerungsweg (`morale_refuses_extension`): wer nicht will, kann nicht gehalten werden.
+  const willNicht = !verlaengert && laeuftAus && assessPlayerMorale({ gameState, playerId, teamId })?.contractIntent === "refuses_extension";
   const stand: LieblingVertragStand = (() => {
     if (verlaengert) return "verlaengert";
+    if (willNicht) return "will_nicht";
     if (!laeuftAus) {
       if (!fruehVerlaengernAktivFuer(gameState)) return "erst_letztes_jahr";
       const sperre = fruehSperrGrund(gameState, eintrag);
@@ -60,7 +66,7 @@ export function lieblingVertrag(gameState: GameState, teamId: string, playerId: 
   })();
   // Delegiert der Mensch die Verträge, entscheidet die KI erst beim Altern der Verträge: das kreidet der Vorstand ihm nicht an.
   const auslaufenKostet =
-    !verlaengert && laeuftAus && !draftFest && verlaengerungInSaisonAktiv() && entscheidetMenschUeberVertraege(gameState, teamId);
+    !verlaengert && !willNicht && laeuftAus && !draftFest && verlaengerungInSaisonAktiv() && entscheidetMenschUeberVertraege(gameState, teamId);
   return { stand, endSaison, laeuftAus, auslaufenKostet };
 }
 
@@ -77,6 +83,8 @@ export function lieblingVertragSatz(v: LieblingVertrag, name: string, p: Pronome
         : v.laeuftAus
           ? { vor: `${p.Sein()} Vertrag läuft mit dieser Saison aus. `, fett: "Verlängere " + p.ihn, nach: "." }
           : { vor: `${laeuft}. `, fett: `Verlängere ${p.ihn} vorzeitig`, nach: ", das geht schon jetzt." };
+    case "will_nicht":
+      return { vor: `${p.Sein()} Vertrag läuft mit dieser Saison aus. `, fett: `${p.Er} will zurzeit nicht verlängern`, nach: ", bis dahin nicht verkaufen." };
     case "erst_saisonende":
       return { vor: `${laeuft}. Verlängern geht erst `, fett: "nach dem letzten Spieltag", nach: ", bis dahin nicht verkaufen." };
     case "erst_letztes_jahr":

@@ -7,7 +7,7 @@
 1. Das Ziel heißt „Vertrag mit X verlängern“. Offen, bis in dieser Saison unterschrieben ist.
 2. Verlängert +0,3 · noch offen ±0 · verkauft −1,0 (Werte unverändert; Gesprächs-Zusage und Vorstands-Freigabe wie bisher).
 3. Läuft der Vertrag mit dieser Saison aus und ist er nach dem letzten Spieltag nicht verlängert, zählt das wie ein Verkauf (−1,0). Der Vorstand rechnet vor dem Vertragsfenster ab, eine Unterschrift danach zählt nicht mehr.
-4. Kein Minus für Auslaufen, wenn während der Saison nicht verlängert werden konnte (Saison-1-Draft-Vertrag ohne `verlaengerungPlan`, In-Saison-Verlängern abgeschaltet), bei delegierten Verträgen oder freigegebenem Spieler.
+4. Kein Minus für Auslaufen, wenn während der Saison nicht verlängert werden konnte (Saison-1-Draft-Vertrag ohne `verlaengerungPlan`, In-Saison-Verlängern abgeschaltet), bei delegierten Verträgen oder freigegebenem Spieler. Ebenso wenn er nicht will: die Moral sperrt die Verlängerung (`refuses_extension`, dieselbe Sperre wie am Verhandlungstisch). Eine einzelne Absage am Tisch oder ein knappes Vorstandsbudget entschuldigen nicht.
 5. Läuft der Vertrag länger, kostet Nicht-Verlängern nichts. Der Zieltext sagt, ob und ab wann verlängert werden kann.
 6. Nur Mensch-Teams (KI-Teams haben das Ziel wie bisher nicht).
 

@@ -204,7 +204,9 @@ function LieblingsVertrag({ m, onVerlaengern }: { m: OfficeModell; onVerlaengern
       ? "Verlängert"
       : v.auslaufenKostet
         ? `Läuft aus, noch ${spieltage} ${spieltage === 1 ? "Spieltag" : "Spieltage"} Zeit`
-        : v.stand === "erst_saisonende"
+        : v.stand === "will_nicht"
+          ? "Will zurzeit nicht verlängern"
+          : v.stand === "erst_saisonende"
           ? "Verlängern erst am Saisonende"
           : v.stand === "erst_letztes_jahr"
             ? `Verlängern erst in Saison ${v.endSaison ?? "?"}`
