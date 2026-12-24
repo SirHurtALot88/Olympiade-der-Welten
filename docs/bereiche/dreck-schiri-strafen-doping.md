@@ -24,7 +24,7 @@ Schiedsrichter-Charaktere, Liga-Strafen, Doping, Bestechung: **nicht gebaut**. V
 **15.12.:** Schiri-Kern gebaut (`lib/resolve/schiri-kern.ts`, Stempel `schiriRegel`, Standard aus, wertungsneutral), Doku `docs/design/schiri-kern-15-12.md`; noch nicht in Zeitfahren/TDM angedockt.
 
 ## Offene Aufgaben
-1. Konzept (Fable, Mockup und Erklärung): Schiedsrichter-Auswahl, Strafenkatalog, Liga-Strafen, Doping, Bestechung, Revanche. Danach Chris' „bau das“.
+1. Konzept (Opus, Mockup und Erklärung): Schiedsrichter-Auswahl, Strafenkatalog, Liga-Strafen, Doping, Bestechung, Revanche. Danach Chris' „bau das“.
 2. Liga-Strafen in `docs/regeln/wirtschaft.md` von Vorstands-Strafen abgrenzen.
 3. Schiedsrichter in die Einsatzliste (wer pfeift, wie er drauf ist).
 4. Kontakt- und Verletzungsmechanik hängt am Kern (`kern-kampf-kontakt.md`).
