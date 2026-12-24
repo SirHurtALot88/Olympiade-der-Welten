@@ -61,7 +61,6 @@ import {
   waehleKiPlatz,
   werIstDran,
   wartetAufStartWahl,
-  ligaDraftDieserSaison,
 } from "@/lib/draft/liga-draft-modell";
 import { bewerteKiPick, freieSpieler, superstarLizenzZuDraftBeginn, type LigaDraftKiBewertung } from "@/lib/draft/liga-draft-ki";
 import {
