@@ -1276,8 +1276,10 @@ export default function ArenaHudErlebnis({
       } else if (k === "e" && !ev.repeat && spielEnde) {
         nimm();
         setTafelnAus((v) => !v);
-      } else if (k === " " && spielEnde && ziele?.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLElement>('[data-testid="oly-arena-buehne-weiter"]')) {
+      } else if (k === " " && ziele?.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLElement>('[data-testid="oly-arena-buehne-weiter"]')) {
         // Nach dem Spielende gehoert die Leertaste dem Hauptknopf „Weiter“ (Kopfleiste der Buehne), nicht mehr der Pause.
+        // Den Knopf gibt es nur nach dem Ende. Auf `spielEnde` nicht zusaetzlich pruefen: die Vierergruppe (Mini-DM) meldet dem
+        // HUD kein Ende, dort tat die Leertaste nichts, obwohl sie am Knopf „Bereit“ steht (24.12., Zwei-Spieler-Test).
         nimm();
         if (!ev.repeat) ziele.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLButtonElement>('[data-testid="oly-arena-buehne-weiter"]')?.click();
       } else if (k === " ") {

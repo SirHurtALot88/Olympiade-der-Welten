@@ -200,13 +200,33 @@ export function Kopfleiste({
   const a = k.ansicht;
   const teamZeile = new Map(a.teams.map((t) => [t.teamId, t]));
   const vorbei = a.status === "fertig";
-  const dran = zeig ? zeig.zug.teamId : a.amZug?.teamId ?? null;
+  const wartetStart = a.wartetAufStart && !vorbei;
+  const dran = zeig ? zeig.zug.teamId : wartetStart ? null : a.amZug?.teamId ?? null;
   const n = a.mein?.picksBisZug ?? null;
   const rest = a.status === "nachzug" || (a.mein?.status === "nachzug");
-  const wann = vorbei ? "Fertig" : rest ? "Du pickst" : a.mein?.amZug ? "Du bist dran" : n != null && n > 0 ? `in ${n} Picks` : a.mein ? "nicht in der Reihenfolge" : "";
+  const meinNachzug = a.status === "nachzug" && a.mein?.status === "nachzug";
+  // 24.12. (Zwei-Spieler-Test): wer im Nachzug schon fertig ist, pickt nicht; vor der Startwahl ist niemand dran.
+  const wann = vorbei
+    ? "Fertig"
+    : wartetStart
+      ? "Noch nicht"
+      : meinNachzug
+        ? "Du pickst"
+        : a.status === "nachzug"
+          ? "Du wartest"
+          : a.mein?.status === "nachzug"
+            ? "Du pickst später"
+            : a.mein?.amZug
+              ? "Du bist dran"
+              : n != null && n > 0
+                ? `in ${n} Picks`
+                : a.mein
+                  ? "nicht in der Reihenfolge"
+                  : "";
+  const wannDazu = vorbei || meinNachzug ? "ohne Reihenfolge" : wartetStart ? "Startwahl offen" : a.status === "nachzug" ? "Mitspieler kauft noch" : dran ? `am Zug: ${k.teamKuerzel(dran)}` : "";
   const sitze = a.teams.filter((t) => t.art === "mensch");
   const zustand = (t: (typeof sitze)[number]) =>
-    t.teamId === a.mein?.teamId ? (t.status === "nachzug" ? "pickst später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? "fertig" : "") : t.status === "nachzug" ? "pickt später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? (t.fertigGrund === "abgebrochen" ? "abgebrochen" : "fertig") : "online";
+    t.teamId === a.mein?.teamId ? (t.status === "nachzug" ? "pickst später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? "fertig" : "") : t.status === "nachzug" ? "pickt später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? (t.fertigGrund === "abgebrochen" ? "abgebrochen" : "fertig") : "spielt mit";
   return (
     <>
       <div className="rd">
@@ -280,9 +300,9 @@ export function Kopfleiste({
             ) : null}
           </>
         ) : null}
-        <div className={`wann${a.mein?.amZug || rest ? " jetzt" : ""}`}>
+        <div className={`wann${a.mein?.amZug || meinNachzug ? " jetzt" : ""}`}>
           <b className="t">{wann}</b>
-          <small>{vorbei ? "ohne Reihenfolge" : dran ? `am Zug: ${k.teamKuerzel(dran)}` : ""}</small>
+          <small>{wannDazu}</small>
         </div>
       </div>
     </>
@@ -393,7 +413,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
   const meinZug = mein?.teamId === zug.teamId;
 
   // Vor dem ersten Pick wartet der Draft auf die Startwahl, nicht auf einen Pick (B1, 23.12.).
-  if (a.wartetAufStart && !meinZug && !zeig && !vorschau) {
+  if (a.wartetAufStart && !zeig && !vorschau) {
     const offen = a.teams.filter((t) => t.art === "mensch" && t.startWahl === "offen");
     const wer = [...new Set(offen.map((t) => t.ownerId))].map(
       (ownerId) => `${sitzName(ownerId)} (${offen.filter((t) => t.ownerId === ownerId).map((t) => k.teamName(t.teamId)).join(", ")})`,
@@ -926,6 +946,23 @@ export function DraftBrett({
     if (el && el.scrollTop + el.clientHeight > el.scrollHeight - 200 && grenze < gefiltert.length) setGrenze((n) => n + ZEILEN_JE_SCHUB);
   };
   const verstaerkt = (z: DraftZeile): number | null => (k.vorbereitung ? verstaerktIn(k.vorbereitung, z) : null);
+  // SACKGASSE IM NACHZUG (24.12., Zwei-Spieler-Test): waren alle noch Bezahlbaren nur weggefiltert, hieß es „niemand bezahlbar“,
+  // „Draft abschließen“ fehlte aber (es geht ja noch etwas) — der Spieler kam ohne Filtersuche nicht weiter.
+  const versteckteLeistbare = useMemo(
+    () => (sichtbar.length === 0 && mein ? k.zeilen.filter((z) => !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, k.verhandlung) && !mein.abgesagt?.includes(z.item.playerId)).length : 0),
+    [sichtbar.length, mein, k.zeilen, k.verhandlung],
+  );
+  const zeigeAlleBezahlbaren = () => {
+    setSuche("");
+    setNurLeistbar(true);
+    setNurWunsch(false);
+    setNurScouting(false);
+    setNurBekannte(false);
+    setFitNegativ(true);
+    setFitMin(FIT_AUS);
+    setAchsenMin({});
+    setWeitere(LEERE_FILTER);
+  };
   const ausgeblendetTeuer = useMemo(
     () => (nurLeistbar && mein ? k.zeilen.filter((z) => draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, k.verhandlung)).length : 0),
     [k.zeilen, k.verhandlung, mein, nurLeistbar],
@@ -1198,7 +1235,20 @@ export function DraftBrett({
             </div>
           );
         })}
-        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 && sichtbarWeg.length === 0 ? <div className="drf-leerzeile">{ausgeblendetTeuer > 0 ? "Gerade ist hier niemand bezahlbar. Ein Klick auf „Leistbar“ zeigt alle." : "Keine Spieler für diese Filter."}</div> : null}
+        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 && sichtbarWeg.length === 0 ? (
+          <div className="drf-leerzeile">
+            {versteckteLeistbare > 0 ? (
+              <>
+                Bezahlbar {versteckteLeistbare === 1 ? "ist noch 1 Spieler, deine Filter blenden ihn" : `sind noch ${versteckteLeistbare} Spieler, deine Filter blenden sie`} aus (zum Beispiel wegen negativem Team-Fit).{" "}
+                <button type="button" className="fc" onClick={zeigeAlleBezahlbaren} data-testid="draft-bezahlbare-zeigen">Bezahlbare zeigen</button>
+              </>
+            ) : ausgeblendetTeuer > 0 ? (
+              "Gerade ist hier niemand bezahlbar. Ein Klick auf „Leistbar“ zeigt alle."
+            ) : (
+              "Keine Spieler für diese Filter."
+            )}
+          </div>
+        ) : null}
         {/* Erst 250, dann alle: ohne diese Zeile sähen die Favoriten aus der Mappe so lange aus, als fehlten sie. */}
         {!k.feedBusy && !k.feedFehler && k.feedNachladen && sichtbar.length < ZEILEN_JE_BLATT && (nurWunsch || sichtbar.length === 0) ? (
           <div className="drf-leerzeile" data-testid="draft-laedt-rest">Die restlichen Spieler werden noch geladen …</div>

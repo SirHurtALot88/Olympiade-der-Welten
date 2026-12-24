@@ -172,6 +172,15 @@ Vorher: VK (bis 1,65 × MW) × Kontinent-Aufschlag, also bis 2,06 × MW (AUR). C
 - **Probe** (`scripts/schatten/probe-angebote.ts`, CF1-Abbild, eine Saison, kein Messlauf): 5 Verkäufe, Preise 1,07 bis 1,09 × MW (kein Fall mit Lücke), Aufschlag über MW zusammen 18 C gegen etwa 33 C bei derselben Auswahl mit der alten Regel. Geld insgesamt, das ins Spiel kommt: die Ablöse (hier 218 C, Deckel 3 % der Kader-MW), also etwa 5 bis 6 C je Team und Saison, davon nur der Aufschlag ist „zusätzlich“ (etwa 0,5 C je Team).
 - **Offen:** Vertragsende zahlt weiter den Verkaufswert (eigene Regel, Chris 07.12.; Entscheidung 18.12.: ablösefrei geplant).
 
+## Ausland zahlt höchstens den Marktwert (Chris 24.12., Stempel `auslandsMarktpreis`)
+
+Chris: „Zahlt Ausland immer so viel? Für alle? Das wäre zu stark“.
+
+- **Normal höchstens der Marktwert** (der echte, den wir sehen). Mehr nur bei echter Kaderlücke des Käufers (`lueckenNutzen`, Schwellen wie oben), dann höchstens **+20 %** (`AUSLAND_LUECKE_AUFSCHLAG_MAX`). Der Abschlag der Vertragslage (auslaufender Vertrag, rund 68 %) wirkt weiter darauf.
+- Gilt für jeden Weg: Welle, Bedarfsrunde, Nachlegen, Transferliste, Spielervermittler. Ausnahme: ein gefragter Star auf der Transferliste darf weiter bis 110 % vom Verkaufswert bringen.
+- **Woher die 147 % kamen** (Moonveil, 60,1 C bei 41 C Marktwert): zwei Aufschläge hintereinander. Erst das Gebot (Spanne bis +26 %, Untergrenze 1,1 × Marktwert, GM-Mut), dann legte derselbe Klub nach der Absage der KI noch einmal je 15 % nach (`AUSLAND_MUT.nachlegenSchritt`, bis zu zweimal). Nachlegen gibt es weiter, aber nur bis zum Höchstgebot.
+- **Stempel:** `seasonState.auslandsMarktpreis` (`lib/resolve/auslands-marktpreis.ts`), nur neue Spiele ab Saison 1. Rückweg `OLY_AUSLANDS_MARKTPREIS=alt`, Notbremse `alt-sofort`. Test `tests/auslands-marktpreis.test.ts`.
+
 ## Welt ab Spielstart und Geld als Bremse (20.12.2026, Stempel `schattenBremse`)
 
 Chris 20.12.: „Die Schattenligen duerfen nicht erst am Ende von Saison 1 beginnen; ich will an Spieltag 6 ein anderes Team ansehen und Angebote von aussen bekommen.“ Dazu: **keine harten Deckel**, das Geld bremst; ein guter Spieler bleibt nicht eine Saison arbeitslos; die Freien sind eher die Schwaecheren.

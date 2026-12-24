@@ -83,6 +83,12 @@ describe("Verhandlung beim Draft-Pick", () => {
     expect(() => dienst.bucheMenschPick({ persistence, saveId, teamId, playerId, verhandelt: {} })).toThrow("spieler_abgesagt");
   }, 120_000);
 
+  it("Nachkauf ohne Ausweg: haben alle Spieler abgesagt, gilt nichts als leistbar", () => {
+    const gs = lade();
+    expect(dienst.nichtsLeistbar(gs, teamId)).toBe(false);
+    expect(dienst.nichtsLeistbar(gs, teamId, new Set(gs.players.map((p) => p.id)))).toBe(true);
+  }, 120_000);
+
   it("Extra-Handgeld: nur das Extra wird fällig, zählt für die Zusage und wird gebucht; der Steckbrief liegt bei", () => {
     const gs = lade();
     const playerId = vorschlag(gs, draftAbgesagteSpieler(gs.seasonState.ligaDraft!, teamId));

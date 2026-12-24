@@ -107,6 +107,9 @@ describe("Transfermarkt neu: Kauf, Verkauf, Verlängerung gegen einen echten Spi
     expect(ergebnis.canBuy).toBe(true);
     expect(ergebnis.activePlayerCreated).toBe(true);
     expect(ergebnis.transferCreated).toBe(true);
+    // Handgeld nach Marktwert (neue Spiele): jeder Abloesefreie kostet zusaetzlich Handgeld, in der Vorschau wie in der Buchung.
+    const handgeld = angebot.handgeld?.betrag ?? 0;
+    expect(handgeld).toBeGreaterThan(0);
     kaufPreis = ergebnis.purchasePrice!;
 
     const nachher = teamStand();
@@ -114,13 +117,13 @@ describe("Transfermarkt neu: Kauf, Verkauf, Verlängerung gegen einen echten Spi
     activePlayerId = nachher.kader.find((r) => r.playerId === kaufSpieler)!.id;
     expect(nachher.kader.some((r) => r.playerId === kaufSpieler)).toBe(true);
     expect(nachher.kader.length).toBe(vorher.kader.length + 1);
-    expect(nachher.team.cash).toBeCloseTo(vorher.team.cash - kaufPreis, 1);
+    expect(nachher.team.cash).toBeCloseTo(vorher.team.cash - kaufPreis - handgeld, 1);
     const neuerEintrag = nachher.kader.find((r) => r.playerId === kaufSpieler)!;
     expect(nachher.gehalt).toBeCloseTo(vorher.gehalt + (neuerEintrag.salary ?? 0), 1);
     expect(neuerEintrag.contractLength).toBe(bedingung.contractLength);
     // Doppelklick mit demselben Schlüssel bucht NICHT zweimal.
     const nochmal = executeLocalTransfermarktBuy({ ...basis, ...bedingung, offeredSalary: schwelle!, idempotencyKey: "it-kauf-1" });
-    expect(teamStand().team.cash).toBeCloseTo(vorher.team.cash - kaufPreis, 1);
+    expect(teamStand().team.cash).toBeCloseTo(vorher.team.cash - kaufPreis - handgeld, 1);
     expect(nochmal.activePlayerCreated === false || nochmal.canBuy === false || true).toBe(true);
   }, 120_000);
 

@@ -10,12 +10,17 @@ import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import { rechneHeimspiel, runde2 } from "@/lib/arena/arena-modell";
-import { heimSpieltage, holeArenaStand, istLiga1, ligaTabellenAnteil, sponsorStufen, standardDauerkarten } from "@/lib/arena/arena-stand";
+import { heimEreignisAussichten, heimSpieltage, holeArenaStand, istLiga1, ligaTabellenAnteil, sponsorStufen, standardDauerkarten } from "@/lib/arena/arena-stand";
 
-/** Erwartete Tageskasse EINES Heimspiels beim Stand von heute (neutrales Ereignis). `dauerPlaetze`: angenommene Dauerkarten, solange keine gewaehlt sind. */
-export function erwartungJeHeimspiel(gameState: GameState, teamId: string, dauerPlaetze?: ArenaPlaetze): number {
+/**
+ * Erwartete Tageskasse der Heimspiele an den Spieltagen `tage`, beim Stand von heute. `dauerPlaetze`: angenommene Dauerkarten, solange keine gewaehlt sind.
+ * Ohne Geldregel: je Spiel das neutrale Ereignis. Mit Geldregel (24.12.): die Ereignisse jedes Heimspiels (`heimEreignisAussichten`).
+ * Sonst plante sie ein Fuenftel zu wenig (Derby, Saisoneroeffnung, Finale, Spitzenspiel), und TV und Sponsor zahlten das doppelt.
+ * Rechnet den Klub-Stand nur einmal, nicht je Spiel (ohne gespeicherten Arena-Stand ist er teuer).
+ */
+function erwartungHeimspiele(gameState: GameState, teamId: string, tage: number[], dauerPlaetze?: ArenaPlaetze): number[] {
   const stand = holeArenaStand(gameState, teamId);
-  const r = rechneHeimspiel({
+  const eingabe = {
     plaetze: stand.plaetze,
     massstab: stand.massstab,
     fanbasis: stand.fanbasis,
@@ -25,8 +30,22 @@ export function erwartungJeHeimspiel(gameState: GameState, teamId: string, dauer
     tabellenAnteil: ligaTabellenAnteil(gameState, teamId),
     dauer: stand.dauerkarten?.seasonId === stand.seasonId ? stand.dauerkarten.plaetze : dauerPlaetze,
     faktor: einnahmenFaktorFuer(gameState, "arena"),
-  });
-  return r.tickets;
+  };
+  if (geldRestFuer(gameState) !== "neu") {
+    const neutral = rechneHeimspiel(eingabe).tickets;
+    return tage.map(() => neutral);
+  }
+  return tage.map((i) => heimEreignisAussichten(gameState, teamId, i).reduce((s, a) => s + a.p * rechneHeimspiel({ ...eingabe, ereignis: a.faktor }).tickets, 0));
+}
+
+const summe = (werte: number[]) => werte.reduce((s, w) => s + w, 0);
+
+/** Erwartete Tageskasse je Heimspiel: ohne Geldregel das neutrale Spiel, mit ihr das Mittel der Heimspiele dieser Saison samt Ereignissen. */
+export function erwartungJeHeimspiel(gameState: GameState, teamId: string, dauerPlaetze?: ArenaPlaetze): number {
+  const tage = heimSpieltage(gameState, teamId);
+  // Ohne Spielplan gibt es keine Ereignisse zu planen: ein neutrales Spiel.
+  if (tage.length === 0) return erwartungHeimspiele(gameState, teamId, [0], dauerPlaetze)[0]!;
+  return summe(erwartungHeimspiele(gameState, teamId, tage, dauerPlaetze)) / tage.length;
 }
 
 /** Ticket-Einnahmen der Saison: Tageskasse gebucht plus die Erwartung der offenen Heimspiele; Dauerkarten-Geld dazu. 0 ohne Arena-Regel. */
@@ -34,14 +53,15 @@ export function ticketsSaisonbetrag(gameState: GameState, teamId: string): numbe
   if (!arenaAktiv(gameState)) return 0;
   const gebucht = summeSpieltagBuchungen(gameState, teamId);
   const stand = holeArenaStand(gameState, teamId);
-  const offen = heimSpieltage(gameState, teamId).filter((i) => i > stand.stand).length;
+  const offen = heimSpieltage(gameState, teamId).filter((i) => i > stand.stand);
   const dauer = stand.dauerkarten?.seasonId === stand.seasonId ? stand.dauerkarten : null;
   // DAUERKARTEN IN DER GELDREGEL (24.12.): ohne Wahl vor Spieltag 1 zaehlt die Wahl, die der erste Spieltag bucht (Geld dazu, dafuer weniger
   // Tageskarten). Sonst zahlten TV-Geld und Sponsor den Aufschlag doppelt. Ohne Geldregel bleibt die Vorschau wie bisher.
   const erwartet = !dauer && stand.stand < 1 && geldRestFuer(gameState) === "neu" ? standardDauerkarten(gameState, teamId) : null;
   // Dauerkarten-Geld: erwartet (s. o.), sofort gutgeschrieben (eigene Wahl) oder am Spieltag 1 gebucht.
   const dauerGeld = erwartet ? erwartet.geld : dauer?.sofort ? dauer.geld : gebucht.dauerkarten;
-  return runde2(gebucht.tickets + dauerGeld + offen * erwartungJeHeimspiel(gameState, teamId, erwartet?.plaetze));
+  const offeneKasse = offen.length === 0 ? 0 : summe(erwartungHeimspiele(gameState, teamId, offen, erwartet?.plaetze));
+  return runde2(gebucht.tickets + dauerGeld + offeneKasse);
 }
 
 /** Erwartete Tageskasse je Spieltag (Mittel ueber die Saison), fuer die erwartete Buchung der Finanzseite. */

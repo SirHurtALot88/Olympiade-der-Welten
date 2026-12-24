@@ -41,6 +41,9 @@ type Eingabe = {
 
 const LEER: Omit<Eingabe, "playerId"> = { laenge: null, form: null, gehalt: null, antwort: null };
 
+/** Nach einer Vorschau, die an Netz oder Server gescheitert ist, rechnet das Feld so lange später noch einmal. */
+const VORSCHAU_NEUER_VERSUCH_MS = 3000;
+
 /** Schritt der Gehalts-Knöpfe und Pfeiltasten in C je Saison. */
 export const GEHALT_SCHRITT = 0.1;
 
@@ -136,6 +139,11 @@ export function useDraftAngebot(input: {
     const jetzt = Date.now();
     const blaettert = wechselRef.current.playerId !== playerId && jetzt - wechselRef.current.zeit < 900;
     if (wechselRef.current.playerId !== playerId) wechselRef.current = { playerId, zeit: jetzt };
+    // Ohne neuen Versuch bliebe „Angebot wird gerechnet …“ stehen: Am Zug ändert sich der Schlüssel von allein nicht.
+    let neuerVersuch: number | undefined;
+    const spaeterNochmal = () => {
+      neuerVersuch = window.setTimeout(() => setNachlauf((n) => n + 1), VORSCHAU_NEUER_VERSUCH_MS);
+    };
     const timer = window.setTimeout(async () => {
       try {
         const werte = eingabeRef.current;
@@ -147,12 +155,17 @@ export function useDraftAngebot(input: {
           if (typeof laenge === "number") aendere({ laenge: Math.min(5, Math.max(1, laenge)), form: werte.form ?? stand.neg.contractPreference.shapePreference ?? null });
         }
         setErgebnis({ schluessel, stand, fehler: !stand && (!ok || fehlerCode) ? marktGrundText(fehlerCode) ?? "Vorschau konnte nicht geladen werden." : null });
+        // Ein benannter Grund (Spieler weg, falsches Team) bleibt stehen; alles andere kann beim nächsten Mal klappen.
+        if (!stand && !ok && !marktGrundText(fehlerCode)) spaeterNochmal();
       } catch {
-        if (!abbruch.signal.aborted) setErgebnis({ schluessel, stand: null, fehler: "Vorschau konnte nicht geladen werden." });
+        if (abbruch.signal.aborted) return;
+        setErgebnis({ schluessel, stand: null, fehler: "Vorschau konnte nicht geladen werden." });
+        spaeterNochmal();
       }
     }, blaettert ? 500 : 220);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(neuerVersuch);
       abbruch.abort();
     };
     // `schluessel` fasst alle Eingaben zusammen.

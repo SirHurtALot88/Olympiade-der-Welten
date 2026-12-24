@@ -51,6 +51,8 @@ const PICKS_JE_SCHRITT: Record<1 | 3, number> = { 1: 1, 3: 6 };
 /** Nachlauf des aufgedeckten KI-Picks, bevor „Du bist dran“ (oder das Ende) die Karte übernimmt. */
 const ZEIG_NACHLAUF_MS = 1500;
 const NACHFRAGE_MS = 3000;
+/** Nach einem fehlgeschlagenen KI-Schritt (Server weg, Netz weg) Pause, dann Stand holen und weiter takten. */
+const TAKT_NACH_FEHLER_MS = 2000;
 /** Takt waehrend des KI-Laufs (24.12.): nur der Fortschritt, ohne den Spielstand. Die volle Sicht kommt einmal am Ende. */
 const HINTERGRUND_NACHFRAGE_MS = 1000;
 /** Kurz nach der sofortigen Antwort die übrigen Top 3 holen. */
@@ -328,8 +330,19 @@ export function useLigaDraft(input: {
 
   const stand = ansicht?.stand ?? -1;
   const naechsterIndex = mein?.picksBisZug ?? null;
+  // 24.12. (Zwei-Spieler-Test): antwortet ein neu startender Server sofort mit „weg“, ist `busy` wieder aus, bevor React gerendert
+  // hat — dann lief der Takt nie wieder an, und beide Seiten blieben bis zum Neuladen auf dem alten Stand stehen.
+  const [taktWartet, setTaktWartet] = useState(false);
   useEffect(() => {
-    if (!taktet || busy) return undefined;
+    if (!taktWartet) return undefined;
+    const id = window.setTimeout(() => {
+      fragNach();
+      setTaktWartet(false);
+    }, TAKT_NACH_FEHLER_MS);
+    return () => window.clearTimeout(id);
+  }, [taktWartet, fragNach]);
+  useEffect(() => {
+    if (!taktet || busy || taktWartet) return undefined;
     const warte = vor ? VOR_MS : TAKT_MS[tempo === 3 ? 3 : 1];
     const id = window.setTimeout(async () => {
       const vorherAnsicht = ansichtRef.current;
@@ -347,6 +360,7 @@ export function useLigaDraft(input: {
         const stumm = antwort.error === SERVER_WEG && Date.now() - serverWegGemeldet.current < 30_000;
         if (antwort.error === SERVER_WEG && !stumm) serverWegGemeldet.current = Date.now();
         if (antwort.error && !stumm && !istStandKonflikt(antwort.error)) meldung("w", "KI-Schritt", fehlerText(antwort.error));
+        if (!istStandKonflikt(antwort.error)) setTaktWartet(true);
         return;
       }
       if (antwort.halt === "mensch_am_zug" || antwort.halt === "draft_vorbei") setVor(false);
@@ -369,13 +383,22 @@ export function useLigaDraft(input: {
       }
     }, warte);
     return () => window.clearTimeout(id);
-  }, [taktet, busy, stand, vor, tempo, naechsterIndex, sende, meldung]);
+  }, [taktet, busy, taktWartet, stand, vor, tempo, naechsterIndex, sende, meldung]);
 
   // Sicherung (Fix 19.12.): Läuft der Hintergrund oder ist der Draft vorbei, gehört keine Aufdeckung mehr auf den Schirm. Die
   // Aufdeckung des Takts räumt sich nur nach `halt` selbst ab und blieb sonst auf dem alten KI-Pick stehen.
   useEffect(() => {
     if (zeig && (hintergrund || ansicht?.status === "fertig")) setZeig(null);
   }, [zeig, hintergrund, ansicht?.status]);
+
+  // 24.12. (Zwei-Spieler-Test): ist inzwischen ein Mensch dran, ohne dass der eigene Takt das gemeldet hat (die KI-Schritte liefen
+  // beim Mitspieler), muss die alte Aufdeckung weg. Sonst stand „Du bist dran · am Zug: <KI-Team>“ da.
+  const wartetAufMensch = Boolean(ansicht?.wartetAufMensch);
+  useEffect(() => {
+    if (!zeig || !wartetAufMensch) return undefined;
+    const id = window.setTimeout(() => setZeig((z) => (z === zeig ? null : z)), ZEIG_NACHLAUF_MS);
+    return () => window.clearTimeout(id);
+  }, [zeig, wartetAufMensch]);
 
   // Der Hintergrundlauf (Überspringen A, reine KI-Liga) kündigt sein Ende nur über GET an.
   useEffect(() => {

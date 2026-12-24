@@ -58,8 +58,8 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     category: "Finanzen",
     short: "Einmalige Zahlung an einen Spieler bei der Unterschrift, zusätzlich zum Gehalt.",
     meaning:
-      "Handgeld bekommt ein Spieler, wenn er bei dir unterschreibt. Es wird nach seinem Marktwert gestaffelt und in Raten je Saison gezahlt. Wer ohne Klub ist, kostet keine Ablöse, verlangt dafür aber Handgeld und Gehalt.",
-    factors: ["Staffel nach Marktwert", "Raten je Saison", "Verkauf oder Entlassung macht den Rest fällig"],
+      "Wer ohne Klub zu dir kommt, kostet keine Ablöse, verlangt dafür aber Handgeld und Gehalt. Je höher sein Marktwert, desto größer der Anteil: bei kleinen Werten etwa ein Zehntel, bei großen gut die Hälfte. Verlängerungen, Käufe mit Ablöse und der Startdraft kosten kein Handgeld.",
+    factors: ["steigt mit dem Marktwert", "einmalig bei der Unterschrift aus der Kasse", "zählt über die Laufzeit zur Apron-Linie"],
     usage: "Rechne Handgeld plus Gehalt über die ganze Laufzeit und vergleiche es mit einer Ablöse.",
   },
   {

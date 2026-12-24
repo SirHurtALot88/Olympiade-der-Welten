@@ -22,7 +22,7 @@ import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
-import { draftExtraHandgeld, handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
+import { draftExtraHandgeld, handgeldBlockiertNicht, handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
@@ -1515,7 +1515,9 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     const vorstand = pruefeVorstand(params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.saisonAnteil) : purchasePrice);
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
-  if (team && handgeldBetrag > 0 && purchasePrice != null) {
+  // Mindestkader: unter der Pflichtgroesse blockiert das Handgeld eines billigen Vertragslosen nicht (ein freiwilliges Extra schon).
+  const handgeldFrei = handgeldAufschlag === 0 && handgeldBlockiertNicht(rechenStand, rechenKader, vereinslosMarktwertFuer(gameState, params.playerId));
+  if (team && handgeldBetrag > 0 && purchasePrice != null && !handgeldFrei) {
     const frei = resolveControlAwareBuyAffordabilityCash({
       gameState: rechenStand,
       teamId: params.teamId,
@@ -3415,7 +3417,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     }, params.playerId);
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
-  if (team && purchasePrice != null && handgeldBetragFast > 0) {
+  if (team && purchasePrice != null && handgeldBetragFast > 0 && !handgeldBlockiertNicht(gameState, rosterEntries.length, vereinslosMarktwertFuer(gameState, params.playerId))) {
     const frei = resolveControlAwareBuyAffordabilityCash({
       gameState,
       teamId: params.teamId,

@@ -545,7 +545,9 @@ export function baueLigaDraftAnsicht(input: {
     const teamId = betrachter.teamId;
     const kader = kaderJeTeam.get(teamId) ?? 0;
     const kasse = gameState.teams.find((team) => team.teamId === teamId)?.cash ?? 0;
-    const amZug = jetzt?.teamId === teamId;
+    // Vor der Startwahl aller Menschen ist noch niemand dran: sonst stand beim Ersten in der Reihenfolge „Du bist dran“, und die
+    // Spielerwahl blieb nach der Wahl des Mitspielers ohne Biet-Knopf stehen (24.12., Zwei-Spieler-Test).
+    const amZug = !wartetAufStartWahl(draft) && jetzt?.teamId === teamId;
     const imNachzugOffen = betrachter.status === "nachzug" && draft.status === "nachzug";
     const reserve = pflichtReserve(gameState, teamId, draft.regeln.minKader);
     // Vorstands-Freigabe: dieselbe Grenze wie die harte Sperre im Kaufweg. Unter dem Pflichtkader sperrt der Vorstand nie.
@@ -578,7 +580,7 @@ export function baueLigaDraftAnsicht(input: {
     const meineFolge = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2);
     const index = meineFolge.findIndex((zug) => zug.teamId === teamId);
     const mensch = betrachter.art === "mensch";
-    const leer = mensch && betrachter.status !== "fertig" && nichtsLeistbar(gameState, teamId);
+    const leer = mensch && betrachter.status !== "fertig" && nichtsLeistbar(gameState, teamId, draftAbgesagteSpieler(draft, teamId));
     mein = {
       teamId,
       art: betrachter.art,

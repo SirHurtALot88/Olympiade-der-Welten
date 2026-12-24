@@ -79,6 +79,34 @@ describe("Zurueck in den Raum von einem neuen Geraet", () => {
   });
 });
 
+describe("Zwei-Spieler-Modus behaelt die gewaehlten Klubs (24.12.)", () => {
+  it(
+    "1 + 1 ersetzt die im Spielstand gewaehlten Klubs nicht durch die festen Standardteams",
+    () => {
+      resetDatabaseForTests();
+      const persistence = createPersistenceService();
+      const angelegt = persistence.createFreshSeasonOneSave({ name: "Zwei eigene Klubs" });
+      const [meins, seins] = angelegt.gameState.teams.map((team) => team.teamId).filter((id) => !["P-S", "M-S"].includes(id));
+      const stand = applyGameModeOwnership(angelegt.gameState, { saveMode: "online_1v1", chrisTeamIds: [meins!], frankyTeamIds: [seins!] });
+      persistence.saveSingleplayerState(angelegt.saveId, stand);
+
+      const host = createRoom("s-1", { saveId: angelegt.saveId, preset: "chris_1_franky_1_rest_ai" }, CHRIS, { persistence });
+      const gast = joinRoom(host.room.roomCode, "s-2", {}, FRANKY, { persistence });
+      if (!gast.ok) throw new Error(gast.error);
+      const vonHand = gast.room.state.teamOwnership.filter((e) => e.controllerType === "human").map((e) => [e.teamId, e.userId]);
+      expect(vonHand.sort()).toEqual([[meins, CHRIS.ownerId], [seins, FRANKY.ownerId]].sort());
+
+      setParticipantReadyState(host.room.roomCode, host.seat.seatToken, true);
+      setParticipantReadyState(host.room.roomCode, gast.seat.seatToken, true);
+      expect(startRoom(host.room.roomCode, host.seat.seatToken, { persistence }).ok).toBe(true);
+      const nachStart = persistence.getSaveById(angelegt.saveId)!.gameState.seasonState.teamControlSettings!;
+      expect([nachStart[meins!]?.controlMode, nachStart[seins!]?.controlMode]).toEqual(["manual", "manual"]);
+      expect(["P-S", "M-S"].map((id) => nachStart[id]?.controlMode)).toEqual(["ai", "ai"]);
+    },
+    AUFBAU_ZEITGRENZE_MS,
+  );
+});
+
 describe("Raum und Spielstand stimmen ueberein", () => {
   it(
     "Raum aus einem Solo-Stand mit anderem Team: das alte Team wird KI und bleibt es ueber den Saisonwechsel; ein Widerspruch heilt beim Wiederverbinden",

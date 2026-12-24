@@ -141,7 +141,7 @@ function preisVon(gameState: GameState, spieler: Player): number {
  * Ist fuer dieses Team nichts mehr leistbar? Kader voll, oder kein freier Spieler mit Ablöse ≤ Kasse (ab dem Pflichtkader ≤ Vorstands-Freigabe). Grundlage fuer die
  * Ausnahmen der Mindestkader-Regel (Auslassen, „Ich bin fertig“; Review #1619, A5).
  */
-export function nichtsLeistbar(gameState: GameState, teamId: string): boolean {
+export function nichtsLeistbar(gameState: GameState, teamId: string, abgesagt?: ReadonlySet<string>): boolean {
   if (kaderGroesse(gameState, teamId) >= rosterMaxFuer(gameState, teamId)) return true;
   const kasse = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0;
   // Ab dem Pflichtkader zaehlt auch die Vorstands-Freigabe (07.12.): sonst hiesse es „leistbar“, obwohl der Kauf gesperrt ist.
@@ -150,6 +150,8 @@ export function nichtsLeistbar(gameState: GameState, teamId: string): boolean {
   const vorstand = !rahmen.gedeckelt || kader < rahmen.pflichtKader ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(kader, 0, 0).fee);
   const grenze = Math.min(kasse, vorstand);
   return !freieSpieler(gameState).some((spieler) => {
+    // Wer gerade abgesagt hat, ist für dieses Team nicht leistbar: sonst gäbe es im Nachzug weder Kauf noch „fertig“ (24.12.).
+    if (abgesagt?.has(spieler.id)) return false;
     const preis = preisVon(gameState, spieler);
     return preis > 0 && preis <= grenze;
   });
@@ -1089,7 +1091,7 @@ export function bucheMenschAuslassen(input: {
     if (!zug || zug.teamId !== input.teamId) throw new LigaDraftFehler("nicht_am_zug");
     if (team.autoPick) throw new LigaDraftFehler("auto_pick_ist_an");
     const gameState = ctx.save.gameState;
-    const leer = nichtsLeistbar(gameState, input.teamId);
+    const leer = nichtsLeistbar(gameState, input.teamId, draftAbgesagteSpieler(draft, input.teamId));
     if (!darfAuslassen(draft, kaderGroesse(gameState, input.teamId), leer)) {
       throw new LigaDraftFehler("auslassen_unter_mindestkader");
     }
@@ -1116,7 +1118,7 @@ export function bucheMenschFertig(input: {
     if (team.status === "fertig") return draft;
     const gameState = ctx.save.gameState;
     const unterMinimum = kaderGroesse(gameState, input.teamId) < draft.regeln.minKader;
-    if (unterMinimum && !nichtsLeistbar(gameState, input.teamId)) {
+    if (unterMinimum && !nichtsLeistbar(gameState, input.teamId, draftAbgesagteSpieler(draft, input.teamId))) {
       throw new LigaDraftFehler("kader_unter_minimum");
     }
     const naechster = bucheAusstieg({
@@ -1442,7 +1444,9 @@ export async function laufeKiImHintergrund(input: {
     let picks = 0;
     try {
       for (let happen = 0; ; happen += 1) {
-        await new Promise<void>((resolve) => (happen === 0 ? setImmediate(resolve) : setTimeout(resolve, LIGA_DRAFT_HAPPEN_PAUSE_MS)));
+        // Auch VOR dem ersten Happen eine echte Pause (24.12., Zwei-Spieler-Test): mit `setImmediate` rechnete der erste Happen, bevor
+        // die Antwort auf den Anstoß raus war. Die Seite stand bis zu 14 s ohne „KI rechnet …“ mit altem Brett da.
+        await new Promise<void>((resolve) => setTimeout(resolve, LIGA_DRAFT_HAPPEN_PAUSE_MS));
         if (hintergrundAbbruch.has(input.saveId) || input.sollAbbrechen?.()) return { halt: "abgebrochen" as const, picks };
         const happenStart = Date.now();
         const ergebnis = await laufeKiZuegeMitClaude({

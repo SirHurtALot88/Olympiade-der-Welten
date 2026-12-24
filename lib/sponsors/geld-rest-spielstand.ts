@@ -10,6 +10,7 @@
  * Liga 1 und Liga 2 sind die unseren; das Ausland liest weiter `LIGAGELD.summeJeKlub` und bleibt unberuehrt.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { erwarteteKiGeldBauten } from "@/lib/ai/ki-geld-bau-aussicht";
 import { geldGebaeudeImBau } from "@/lib/facilities/gebaeude-ertrag";
 import { berechneGebaeudeSaisonbetraege } from "@/lib/facilities/gebaeude-saisonbetraege";
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
@@ -118,14 +119,9 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
   const ruf = sterne ? rufFuer(gameState) : null;
   const ohneRang = sponsorOhneRangGilt(gameState);
   const ausgelost = sponsorLosFuer(gameState) === "neu";
-  const vorstand = new Map<string, number>();
   const saison = gameState.seasonState.seasonId;
   const treueRegel = sponsorTreueAktivFuer(gameState);
   const vertragsformen = vertragsformGilt(gameState);
-  for (const o of gameState.seasonState.teamSeasonObjectives ?? []) {
-    if (o.seasonId !== saison) continue;
-    vorstand.set(o.teamId, (vorstand.get(o.teamId) ?? 0) + (Number(o.rewardCash) || 0));
-  }
   const aus: Record<string, Posten> = {};
   for (const team of gameState.teams) {
     const id = team.teamId;
@@ -141,7 +137,8 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
     const zielMaxPlan = !vertragsformen ? zielMax : ruf ? (ausgelost ? erwartetesLosZielMax(stufe, ohneRang, zielMaxVon) : zielMaxVon(stufe)) : 0;
     const boni = (vertragsformen ? SPONSOR_VERTRAGSFORM.planQuote : GELD_REST.bonusQuote[liga]) * zielMaxPlan;
     const boniVorstand = vertragsformen && sp?.form ? SPONSOR_VERTRAGSFORM.planQuote * sp.zielMax : boni;
-    const premien = GELD_REST.vorstandQuote[liga] * (vorstand.has(id) ? vorstand.get(id)! : SPONSOR_TOPF.planVorstandsziele);
+    // Vorstandspraemien: fester Erwartungswert je Liga. Die Ziele selbst taugen am Stichtag nicht: sie sind oft noch nicht angelegt, und eine Belohnung steht erst bei Erfuellung im Ziel.
+    const premien = GELD_REST.vorstandPraemieJeTeam[liga];
     const farb = (4 * runde1(SPONSOR_TOPF.farbTopf[liga] * faktorSponsor)) / Math.max(1, klubsJeLiga[liga] ?? 1);
     const zusage = vertrag?.sponsorTopf?.zugesagt?.seasonId === saison ? vertrag.sponsorTopf : null;
     const tickets = (plan.tickets ?? 0) * faktorArena;
@@ -149,10 +146,12 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
     const treue = sp ? treueBonusSterne(sp, vertrag!.sponsorTopf!.jahr, vertrag!.sponsorTopf!.treueSaisons) : vertrag?.sponsorTopf ? treueBonus(vertrag.sponsorTopf.jahr) : 0;
     // Fanshop und Marketing-Zentrale, die gerade gebaut werden, zahlen schon diese Saison: der Plan rechnet sie anteilig mit.
     const imBau = geldGebaeudeImBau(gameState, id);
-    const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + imBau.einnahme + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien;
+    // Und die KI beginnt waehrend der Saison weitere (nach dem Stichtag), ebenfalls anteilig.
+    const spaeter = erwarteteKiGeldBauten(gameState, id);
+    const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + imBau.einnahme + spaeter.einnahme + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien;
     aus[id] = {
       gehalt: kaderJahresgehaltAmSpieltag(gameState, id, null),
-      unterhalt: berechneGebaeudeSaisonbetraege(gameState, id).upkeep + imBau.unterhalt,
+      unterhalt: berechneGebaeudeSaisonbetraege(gameState, id).upkeep + imBau.unterhalt + spaeter.unterhalt,
       kader: kaderJe.get(id) ?? 0,
       kasse: team.cash,
       eigen,

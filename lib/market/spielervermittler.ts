@@ -17,7 +17,8 @@
  */
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG } from "@/lib/market/verkaufs-chance";
+import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG, vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
+import { kiErsatzLohnt } from "@/lib/contracts/handgeld-spielstand";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseFuer, restSaisonenMitBruchteil, inGeldnot } from "@/lib/market/abloese-modell";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
@@ -214,11 +215,21 @@ export function kiVermittlerAbschluss(gameState: GameState, matchdayId?: string 
     if (!steuertKiTeam(stand, team.teamId)) continue;
     const kandidaten = kiListenKandidaten(stand, team.teamId).filter((k) => k.grund === "ueberzaehlig");
     for (const kandidat of kandidaten) {
+      if (!kiVermittlerLohnt(stand, team.teamId, kandidat.activePlayerId)) continue;
       const ergebnis = bucheVermittler(stand, { teamId: team.teamId, activePlayerId: kandidat.activePlayerId, quelle: "ki" });
       if (ergebnis.ok) stand = ergebnis.gameState;
     }
   }
   return stand;
+}
+
+/** Handgeld nach Marktwert: die KI beauftragt den Vermittler nur, wenn sein Nettoerloes (Schaetzung minus Gebuehr) den Ersatz samt Handgeld lohnt. */
+function kiVermittlerLohnt(gameState: GameState, teamId: string, activePlayerId: string): boolean {
+  const eintrag = gameState.rosters.find((r) => r.id === activePlayerId);
+  const angebot = vermittlerAngebotFuer(gameState, activePlayerId);
+  if (!eintrag || !angebot) return true;
+  const schaetzung = angebot.schaetzung ?? (angebot.preisMin + angebot.preisMax) / 2;
+  return kiErsatzLohnt(gameState, teamId, eintrag.playerId, schaetzung - vermittlerGebuehrAuf(schaetzung));
 }
 
 /** Ab dieser Dringlichkeit geht der Klub sofort zum Vermittler; darunter erst nach einigen erfolglosen Spieltagen (etwa ab Spieltag 9). */
@@ -244,6 +255,7 @@ function kiVermittlerAusDerListe(gameState: GameState): GameState {
   const versorgt = new Set<string>();
   for (const eintrag of faellig) {
     if (versorgt.has(eintrag.teamId) || !listenKaderFrei(stand, eintrag.teamId, eintrag.playerId)) continue;
+    if (!kiVermittlerLohnt(stand, eintrag.teamId, eintrag.activePlayerId)) continue;
     const ergebnis = bucheVermittler(stand, { teamId: eintrag.teamId, activePlayerId: eintrag.activePlayerId, quelle: "ki" });
     if (ergebnis.ok || ergebnis.grund === "schon_beauftragt") versorgt.add(eintrag.teamId);
     if (ergebnis.ok) stand = ergebnis.gameState;

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { geldBauLohnt, KI_GELD_BAU_MAX_SAISONS, kiBauGesperrt, waehleKiGeldBau, bauKiGeldGebaeude } from "@/lib/ai/ki-geld-bau";
 import type { GameState, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
 import { facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { erwarteteKiGeldBauten } from "@/lib/ai/ki-geld-bau-aussicht";
 import { bauPosition, legeBauAn } from "@/lib/facilities/facility-bauzeit";
 import { gebaeudeErtrag, geldGebaeudeImBau } from "@/lib/facilities/gebaeude-ertrag";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
@@ -79,6 +80,11 @@ describe("Zahlen und Faktoren", () => {
   });
 });
 
+const mitKontrolle = (g: GameState, teamId: string, controlMode: "ai" | "manual"): GameState => ({
+  ...g,
+  seasonState: { ...g.seasonState, teamControlSettings: { ...g.seasonState.teamControlSettings, [teamId]: { controlMode } as never } },
+});
+
 describe("Rueckzahlung und Plan", () => {
   it("gebaeudeErtrag: Stufe 0 ist leer, Netto und Rueckzahlung folgen aus Ertrag, Unterhalt und Baukosten", () => {
     const g = spiel();
@@ -102,8 +108,10 @@ describe("Rueckzahlung und Plan", () => {
   });
 
   it("ein Fanshop, der zum Saisonstart noch im Bau ist, steht anteilig im Plan; die Schaetzung wird dafuer neu gerechnet", () => {
-    const ohne = spiel();
-    const teamId = ohne.teams[0]!.teamId;
+    const basis = spiel();
+    const teamId = basis.teams[0]!.teamId;
+    // Selbst gefuehrter Klub: die Planung raet ihm keine spaeteren Bauten dazu, sichtbar ist nur der laufende Bau.
+    const ohne = mitKontrolle(basis, teamId, "manual");
     const start = bauPosition(ohne);
     const spieltage = ohne.season.matchdayIds!.length;
     const mit = legeBauAn(ohne, teamId, {
@@ -117,6 +125,20 @@ describe("Rueckzahlung und Plan", () => {
     const [a, b] = [berechneGeldRestStand(ohne)!, berechneGeldRestStand(mit)!];
     expect(b.eigenJeTeam[teamId]! - a.eigenJeTeam[teamId]!).toBeCloseTo(imBau.einnahme, 0);
     expect(b.signatur).not.toBe(a.signatur);
+  });
+});
+
+describe("Geldregel-Plan: Bauten, die die KI waehrend der Saison erst beginnt", () => {
+  it("zaehlt fuer KI-Klubs anteilig, fuer selbst gefuehrte Klubs gar nicht", () => {
+    const basis = spiel();
+    const teamId = basis.teams[0]!.teamId;
+    const reich = { ...basis, teams: basis.teams.map((t) => (t.teamId === teamId ? { ...t, cash: 500 } : t)) };
+    const ki = erwarteteKiGeldBauten(mitKontrolle(reich, teamId, "ai"), teamId);
+    expect(ki.einnahme).toBeGreaterThan(0);
+    expect(ki.unterhalt).toBeGreaterThanOrEqual(0);
+    expect(erwarteteKiGeldBauten(mitKontrolle(reich, teamId, "manual"), teamId)).toEqual({ einnahme: 0, unterhalt: 0 });
+    const arm = { ...reich, teams: reich.teams.map((t) => (t.teamId === teamId ? { ...t, cash: 0 } : t)) };
+    expect(erwarteteKiGeldBauten(mitKontrolle(arm, teamId, "ai"), teamId).einnahme).toBe(0);
   });
 });
 
