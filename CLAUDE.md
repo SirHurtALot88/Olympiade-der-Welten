@@ -68,12 +68,12 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 
 ## Wirtschaft: harte Vorgaben (Wortlaut, Stempel und Rückwege in `docs/regeln/wirtschaft.md`)
 
-Stempel, Rückweg und voller Wortlaut: `docs/regeln/wirtschaft.md`, „Kurzregeln aus der Wurzel“. Neue Regeltexte dorthin.
+Neue Regeltexte: `docs/regeln/wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 
 - **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); Verkauf unter Marktwert erlaubt. **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf vormerken, Kauf verbindlich einigen (`kauf-zusage.md`), kein Sofort, kein Abschlag**; Geld fließt schon mit der Einigung (`transfer-geld-sofort.md`) (Chris, 18./19.12.; Ausnahme Vertragslose: immer). **Vertragsende ist ablösefrei**, Vorvertrag ab Mitte.
 - **Frisch verlängert, kein Wechsel im nächsten Fenster** (Chris, 23.12.; auflösen bleibt; `docs/regeln/verlaengert-sperre.md`).
 - **Kein harter Gehaltsdeckel.** **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei; die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
-- **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht).
+- **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht); Trainingsgebäude: `gebaeude-werte.md`.
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
 - **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **keine Rollen-Etiketten**. Verlängern: `frueh-verlaengern.md`, `vertrags-mitte.md`.
 - **Gehaltsanzeige:** groß je Saison, klein je Spieltag. Einheit C. Kaderstärke: die besten 6. Messläufe: 32 KI-Teams von Anfang an.

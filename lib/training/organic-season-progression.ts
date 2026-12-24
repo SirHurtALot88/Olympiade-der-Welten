@@ -7,6 +7,8 @@ import type {
   PlayerPotentialRecord,
   TeamFacilityCollection,
 } from "@/lib/data/olyDataTypes";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { gebaeudeStapelPct } from "@/lib/resolve/gebaeude-werte";
 import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
 import { leistungErwartungFormelJeTag, wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
@@ -25,6 +27,7 @@ import {
 } from "@/lib/training/entwicklung-tag";
 import {
   getAcademyDevelopmentBoostPct,
+  maxRoutenBonusPct,
   getFacilityEfficiency,
   getFacilityLevel,
   getRecoveryTrainingFatigueReductionPct,
@@ -1304,6 +1307,7 @@ export function buildOrganicSeasonProgression(input: {
   const academyDevelopmentBoostPct = getAcademyDevelopmentBoostPct(
     resolveLowTierGrade(input.player.rating),
     input.facilities,
+    input.facilities?.gebaeudeWerte ? alterVonSpieler(input.gameState, input.player.id) : null,
   );
   const primaryTrainingClass =
     normalizeProgressionClassName(input.player.trainingClass) ??
@@ -1376,14 +1380,29 @@ export function buildOrganicSeasonProgression(input: {
     input.trainingRouteOverride ?? classNameToDevelopmentRoute(primaryTrainingClass),
     resolveTeamTrainingFocusAxis(input.gameState, input.player.id),
     getSpecialistWingFocusBonusPct(input.facilities),
+    maxRoutenBonusPct(input.facilities),
   );
+  // GEBAEUDE_WERTE (24.12.): mit Spezialtrakt ersetzt sein Prozentsatz den Team-Schwerpunkt ganz, die Aufteilung zeigt ihn als Gebäude.
+  const fluegelErsetztSchwerpunkt = Boolean(input.facilities?.gebaeudeWerte) && getSpecialistWingFocusAxis(input.facilities) != null;
+  // GEBAEUDE_WERTE (24.12.): Zentrum, Akademie und Spezialtrakt stapeln sich nicht voll (`gebaeudeStapelPct`); die Team-Ausrichtung ist kein Gebäude und bleibt additiv.
+  const stapel = input.facilities?.gebaeudeWerte
+    ? (() => {
+        const zentrumPct = getFacilityTrainingModifierTeile(input.facilities, developmentTendency?.score ?? 0).zentrumPct;
+        const traktPct = fluegelErsetztSchwerpunkt ? (routeBonusMultiplier - 1) * 100 : 0;
+        const teile = { zentrum: zentrumPct, akademie: academyDevelopmentBoostPct, spezialtrakt: traktPct };
+        const gebaeudePct = gebaeudeStapelPct(Object.values(teile));
+        const teamPct = facilityModifierPct - zentrumPct;
+        return { teile, gebaeudePct, teamPct, faktor: Math.max(0, 1 + (gebaeudePct + teamPct) / 100) };
+      })()
+    : null;
+  const gebaeudeFaktor = stapel
+    ? stapel.faktor * (fluegelErsetztSchwerpunkt ? 1 : routeBonusMultiplier)
+    : routeBonusMultiplier * (1 + facilityModifierPct / 100) * (1 + academyDevelopmentBoostPct / 100);
   const trainingSetpoints = roundValue(
     baseTrainingBudget *
       traitSignal.trainingTraitMultiplier *
       potentialTrainingMultiplier *
-      routeBonusMultiplier *
-      (1 + facilityModifierPct / 100) *
-      (1 + academyDevelopmentBoostPct / 100),
+      gebaeudeFaktor,
     2,
   );
   const primaryShare = secondaryTrainingClass && !profileOverride ? 0.7 : 1;
@@ -1626,6 +1645,24 @@ export function buildOrganicSeasonProgression(input: {
     })),
     facilityModifierPct,
     trainingsFaktoren: (() => {
+      if (stapel) {
+        // Der gemeinsame Gebäude-Faktor wird nach Logarithmen auf Gebäude und Team verteilt, die Gebäude nach ihrem Prozentwert.
+        const lnGesamt = stapel.faktor > 0 ? Math.log(stapel.faktor) : 0;
+        const nenner = stapel.gebaeudePct + stapel.teamPct;
+        const lnGebaeude = nenner !== 0 ? (lnGesamt * stapel.gebaeudePct) / nenner : 0;
+        const summePct = Object.values(stapel.teile).reduce((a, b) => a + b, 0);
+        const anteil = (pct: number) => (summePct > 0 ? Math.exp((lnGebaeude * pct) / summePct) : 1);
+        const routeBasis = fluegelErsetztSchwerpunkt ? 1 : routeBonusMultiplier;
+        return {
+          routeBasis,
+          spezialtrakt: anteil(stapel.teile.spezialtrakt),
+          zentrum: anteil(stapel.teile.zentrum),
+          akademie: anteil(stapel.teile.akademie),
+          team: Math.exp(lnGesamt - lnGebaeude) * talentBuilderPotentialFactor,
+          potenzial: globalPotentialAccelerator,
+          wesenszuege: traitSignal.trainingTraitMultiplier,
+        };
+      }
       const teile = getFacilityTrainingModifierTeile(input.facilities, developmentTendency?.score ?? 0);
       const gebaeude = 1 + facilityModifierPct / 100;
       const gesamtPct = teile.zentrumPct + teile.teamPct;

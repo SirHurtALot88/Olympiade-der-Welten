@@ -15,6 +15,7 @@ import {
 import { deriveAttributeAffinityProfile, getAttributeAffinityKind } from "@/lib/training/training-levelup-service";
 import {
   DEVELOPMENT_ROUTE_BONUS_BASE_PCT,
+  DEVELOPMENT_ROUTE_BONUS_MAX_PCT,
   getDevelopmentRouteBonusMultiplier,
 } from "@/lib/training/development-route-bonus";
 import type { PlayerDevelopmentRouteSuggestion } from "@/lib/progression/player-potential-service";
@@ -142,9 +143,11 @@ export function estimateClassTrainingGains(input: ClassTrainingGainEstimateInput
   const currentClass = normalizeProgressionClassName(input.currentClassName);
   const trainingFocusAxis = input.trainingFocusAxis ?? null;
   const trainingFocusBonusPct = input.trainingFocusBonusPct ?? DEVELOPMENT_ROUTE_BONUS_BASE_PCT;
+  // Der Wert ist an der Quelle schon begrenzt (`getSpecialistWingFocusBonusPct`), hier nicht ein zweites Mal enger klemmen.
+  const maxBonusPct = Math.max(DEVELOPMENT_ROUTE_BONUS_MAX_PCT, trainingFocusBonusPct);
 
   const currentRouteMultiplier = currentClass
-    ? getDevelopmentRouteBonusMultiplier(classNameToDevelopmentRoute(currentClass), trainingFocusAxis, trainingFocusBonusPct)
+    ? getDevelopmentRouteBonusMultiplier(classNameToDevelopmentRoute(currentClass), trainingFocusAxis, trainingFocusBonusPct, maxBonusPct)
     : 1;
   const budgetBase =
     currentRouteMultiplier > 0 ? input.trainingSetpoints / currentRouteMultiplier : input.trainingSetpoints;
@@ -163,7 +166,7 @@ export function estimateClassTrainingGains(input: ClassTrainingGainEstimateInput
     const attributeGains: ClassTrainingAttributeGain[] = [];
     let estimatedGainRaw = 0;
     if (positiveTotal > 0 && budgetBase > 0) {
-      const routeMultiplier = getDevelopmentRouteBonusMultiplier(developmentRoute, trainingFocusAxis, trainingFocusBonusPct);
+      const routeMultiplier = getDevelopmentRouteBonusMultiplier(developmentRoute, trainingFocusAxis, trainingFocusBonusPct, maxBonusPct);
       for (const key of PROGRESSION_ATTRIBUTE_ORDER) {
         const weight = Math.max(0, profile[key]);
         if (weight <= 0) continue;
