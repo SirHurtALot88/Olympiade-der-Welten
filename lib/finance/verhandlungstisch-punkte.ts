@@ -6,6 +6,7 @@
 import { getTeamObjectives } from "@/lib/board/team-season-objectives-service";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
+import { ligaGroesseVon } from "@/lib/finance/vereinbartes-ziel";
 import { lieblingFuerSaison, verlaengertDieseSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type { GameState, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
 import { RUECKLAGE_ANZAPF_ANTEIL, quoteFuerSchritt } from "@/lib/finance/budget-hebel-tabellen";
@@ -98,7 +99,6 @@ export const BEREICH_WORT: Record<"pow" | "spe" | "men" | "soc", string> = { pow
 export const BEREICH_SCHRITT = 3;
 
 /** Der Rang-Spielraum der Liga (20er-Liga; nur als Obergrenze für leichtere Ziele). */
-const RANG_GROESSE = 20;
 
 export type TischAngebot = {
   charakter: GespraechCharakter;
@@ -333,14 +333,15 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
   });
 
   const einZiel = vorstandEinZielAktivFuer(gameState);
+  const letzter = ligaGroesseVon(gameState, teamId);
   const tiefStufen: TischStufe[] = zielRang == null
     ? []
     : ([2, 3] as const).flatMap((plaetze, i) => {
         const rang = zielRang + plaetze;
         const basis = { text: `Rang ${rang}`, gewicht: g.tief[charakter][i]!, wert: plaetze };
         // EIN ZIEL: das leichtere Ziel ersetzt seines, ohne Zusatzwette. Ohne die Regel kommt es wie früher nur dazu.
-        if (einZiel) return rang > RANG_GROESSE ? [] : [{ ...basis, folge: `ersetzt Rang ${zielRang}`, kurz: `Rang ${rang} statt Rang ${zielRang}` }];
-        return rang > RANG_GROESSE ? [] : [{ ...basis, folge: `zusätzlich, Rang ${zielRang} gilt weiter`, kurz: `Rang ${rang} als Zusatzziel`, ok: i === 0 ? 0.3 : 0.2, nein: i === 0 ? -0.4 : -0.3 }];
+        if (einZiel) return rang > letzter ? [] : [{ ...basis, folge: `ersetzt Rang ${zielRang}`, kurz: `Rang ${rang} statt Rang ${zielRang}` }];
+        return rang > letzter ? [] : [{ ...basis, folge: `zusätzlich, Rang ${zielRang} gilt weiter`, kurz: `Rang ${rang} als Zusatzziel`, ok: i === 0 ? 0.3 : 0.2, nein: i === 0 ? -0.4 : -0.3 }];
       });
   const tiefP = punkt({
     id: "tief",
@@ -358,7 +359,8 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
     ? []
     : [
         { text: "Stimmung", gewicht: g.tausch[charakter][0]!, folge: `Moral ab 60 statt ${achsenName} Top ${bereichRang}`, kurz: "ein Stimmungsziel", ok: 0.55, nein: -0.45, id: "stimmung" },
-        { text: `Top ${bereichRang + BEREICH_SCHRITT}`, gewicht: g.tausch[charakter][1]!, folge: `${achsenName} Top ${bereichRang + BEREICH_SCHRITT} statt Top ${bereichRang}`, kurz: "ein leichteres Bereichsziel", ok: 0.55, nein: -0.45, id: "leichter", wert: bereichRang + BEREICH_SCHRITT },
+        // Unter den letzten Platz der Liga gibt es nichts.
+        ...(bereichRang + BEREICH_SCHRITT <= ligaGroesseVon(gameState, teamId) ? [{ text: `Top ${bereichRang + BEREICH_SCHRITT}`, gewicht: g.tausch[charakter][1]!, folge: `${achsenName} Top ${bereichRang + BEREICH_SCHRITT} statt Top ${bereichRang}`, kurz: "ein leichteres Bereichsziel", ok: 0.55, nein: -0.45, id: "leichter", wert: bereichRang + BEREICH_SCHRITT }] : []),
         ...(bereichRang > 1 ? [{ text: `Top ${Math.max(1, bereichRang - BEREICH_SCHRITT)}`, gewicht: g.tausch[charakter][2]!, folge: `${achsenName} Top ${Math.max(1, bereichRang - BEREICH_SCHRITT)} statt Top ${bereichRang}`, kurz: "ein anderes Bereichsziel", ok: 0.55, nein: -0.45, id: "schwerer", wert: Math.max(1, bereichRang - BEREICH_SCHRITT) }] : []),
       ];
   const tauschP = punkt({

@@ -10,10 +10,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { startZielText } from "@/lib/board/start-schritte";
-import { getTeamObjectives, zaehltInsLaufendeVertrauen } from "@/lib/board/team-season-objectives-service";
+import { frischeVerschobenesZielAuf, getTeamObjectives, zaehltInsLaufendeVertrauen } from "@/lib/board/team-season-objectives-service";
 import { vorstandAktionAnfrage } from "@/lib/finance/vorstand-aktion-anfrage";
+import { ligaGroesseVon } from "@/lib/finance/vereinbartes-ziel";
+import { bindeZusagen } from "@/lib/finance/vorstand-gespraech";
 import { liesBudgetEntwurf, merkeBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
-import { BUDGET_VORSCHLAG, beurteileBudgetWahl, kiBudgetWahl, lesBudgetVereinbarung, wendeWahl } from "@/lib/finance/vorstand-budget-gespraech";
+import { BUDGET_VORSCHLAG, beurteileBudgetWahl, fuehreKiBudgetGespraech, kiBudgetWahl, lesBudgetVereinbarung, stempleVorschlag, vorstandZielRang, wendeWahl } from "@/lib/finance/vorstand-budget-gespraech";
 import {
   beurteileTisch,
   bereinigeTischWahl,
@@ -207,6 +209,75 @@ describe("Verhandlungstisch im echten neuen Spiel", () => {
     expect(erwartung(hoch)).toBe(erwartung(ohneTisch) - 1);
     expect(zusatzwetten(hoch)).toEqual([]);
     expect(beurteileBudgetWahl(ohneTisch, "S-C", { ...BUDGET_VORSCHLAG, ambition: "hoch", ambitionSchritt: 1 }).folge).toMatchObject({ ok: 0, nein: 0 });
+  });
+
+  const gespeichert = (z: GameState) => z.seasonState.teamSeasonObjectives!.find((o) => o.seasonId === z.season.id && o.teamId === "S-C" && o.objectiveId === "expectation-rank")!;
+  /** Ein laufender Stand, in dem die Ziele schon gespeichert sind. */
+  const mitZielen = (): GameState => ({ ...gs, seasonState: { ...gs.seasonState, teamSeasonObjectives: getTeamObjectives(gs, "S-C") } });
+  /** Der Stand nach einem Zieltausch im Gespräch: das Saisonziel trägt eine andere Latte. */
+  const getauschtAuf = (marke: number): GameState => {
+    const z = mitZielen();
+    return {
+      ...z,
+      seasonState: {
+        ...z.seasonState,
+        teamSeasonObjectives: z.seasonState.teamSeasonObjectives!.map((o) =>
+          o.objectiveId === "expectation-rank"
+            ? { ...o, targetValue: `Top ${marke}`, label: `Saisonziel (Top ${marke})`, lattenTausch: { richtung: "rang" as const, format: "top" as const, marke, deltaOk: 0.5, deltaFail: 0.5 } }
+            : o,
+        ),
+      },
+    };
+  };
+
+  it("nach einem Zieltausch bewegt ein höheres Ziel die getauschte Marke, und zurück geht es auch", () => {
+    const tausch = getauschtAuf(8);
+    const zugesagt = frischeVerschobenesZielAuf(tausch, bindeZusagen(tausch, "S-C", ["zielhoch"]), "S-C");
+    expect(zugesagt.seasonState.vorstandGespraeche!["S-C"]!.zusagen.at(-1)).toMatchObject({ art: "zielhoch", zielRang: 7, ersetzt: true });
+    expect(gespeichert(zugesagt).targetValue).toBe("Top 7");
+    expect(rang(rangZiel(zugesagt).targetValue)).toBe(7);
+    expect(startZielText(zugesagt, "S-C")!.rang).toContain(" 7 ");
+    expect(vorstandZielRang(zugesagt, "S-C")).toBe(8);
+    const tief = wendeWahl(tausch, "S-C", { ...BUDGET_VORSCHLAG, ambition: "tief", ambitionSchritt: -1 }, "mensch").gameState;
+    expect(rang(rangZiel(tief).targetValue)).toBe(10);
+    const zurueck = wendeWahl(frischeVerschobenesZielAuf(tausch, tief, "S-C"), "S-C", BUDGET_VORSCHLAG, "mensch").gameState;
+    expect(rang(rangZiel(zurueck).targetValue)).toBe(8);
+  });
+
+  it("nach der Unterschrift steht das neue Ziel sofort im Spielstand (Tisch, Budget)", () => {
+    const vor = mitZielen();
+    const tisch = unterschreibeTisch(vor, "S-C", { rivale: 0, star: 1, haus: 0, moral: 0, tief: 0, vertrauen: 0 }, "user_local");
+    expect(tisch.ok, tisch.meldung).toBe(true);
+    expect(rang(gespeichert(tisch.gameState).targetValue)).toBe(rang(rangZiel(tisch.gameState).targetValue));
+    expect(rang(gespeichert(tisch.gameState).targetValue)).not.toBe(rang(gespeichert(vor).targetValue));
+    const zurueck = unterschreibeTisch(tisch.gameState, "S-C", {}, "user_local");
+    expect(gespeichert(zurueck.gameState).targetValue).toBe(gespeichert(vor).targetValue);
+    const ohneTisch: GameState = { ...vor, seasonState: { ...vor.seasonState, verhandlungstisch: null } };
+    const budget = stempleVorschlag(ohneTisch, "S-C");
+    expect(gespeichert(budget).targetValue).toBe(gespeichert(ohneTisch).targetValue);
+    const ki = fuehreKiBudgetGespraech(ohneTisch, "S-C");
+    expect(rang(gespeichert(ki).targetValue)).toBe(rang(rangZiel(ki).targetValue));
+  });
+
+  it("tiefer als der letzte Platz der Liga geht kein Ziel", () => {
+    const n = ligaGroesseVon(gs, "S-C");
+    const knapp = getauschtAuf(n - 1);
+    expect(tischLage(knapp, "S-C").angebot.nimm.find((p) => p.id === "tief")!.stufen).toEqual([]);
+    const wahl = { ...BUDGET_VORSCHLAG, ambition: "tief" as const, ambitionSchritt: -1 as const };
+    expect(beurteileBudgetWahl(knapp, "S-C", wahl).zielRang).toBeLessThanOrEqual(n);
+    expect(wendeWahl(knapp, "S-C", wahl, "mensch").gameState.seasonState.vorstandBudget!["S-C"]!.zielTief!.zielRang).toBe(n);
+  });
+
+  it("höher bringt nichts, wenn das Ziel nicht mehr steigen kann", () => {
+    const hoch = (s: 1 | 2) => ({ ...BUDGET_VORSCHLAG, ambition: "hoch" as const, ambitionSchritt: s });
+    const zusageZiel = (z: GameState, s: 1 | 2) => beurteileBudgetWahl(z, "S-C", hoch(s)).zusagen.filter((p) => p.text.startsWith("Ziel "));
+    expect(zusageZiel(getauschtAuf(1), 1)).toEqual([]);
+    // Rang 2: auch „zwei Plätze“ zählt nur als der eine, den es noch gibt.
+    expect(zusageZiel(getauschtAuf(2), 2).map((p) => p.text)).toEqual(zusageZiel(getauschtAuf(2), 2).length ? ["Ziel einen Platz besser"] : []);
+    // Schon im Office-Gespräch zugesagt: das Budget-Gespräch rechnet dafür nichts noch einmal an.
+    const schon = bindeZusagen(mitZielen(), "S-C", ["zielhoch"]);
+    expect(zusageZiel(schon, 1)).toEqual([]);
+    expect(wendeWahl(schon, "S-C", hoch(1), "mensch").gebunden).not.toContain("budget:zielhoch");
   });
 
   it("die Auswahl kommt im Request an: Punkte, Wahl und Ziel des Teams (sonst wird der leere Vorschlag unterschrieben)", () => {

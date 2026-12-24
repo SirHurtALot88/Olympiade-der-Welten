@@ -32,6 +32,10 @@ Gilt am Tisch **und** im Budget- und Office-Gespräch ohne Tisch, für Mensch un
 - **Schon Unterschriebenes bleibt:** nur eine Vereinbarung, die unter der Regel entsteht, trägt `ersetzt`. Deshalb wirkt die Regel auch in laufenden Spielen ab der nächsten Vereinbarung.
 - „Alles auf eine Karte“ ist unverändert eine eigene Wette neben dem Saisonziel.
 
+- Zieltausch und höheres/niedrigeres Ziel gelten in beiden Reihenfolgen: beim Saisonziel wandert die getauschte Marke um die Differenz (`lattenTausch.verschiebung`).
+- Nach jeder Unterschrift (Tisch, Budget, Office, KI) wird das gespeicherte Ziel sofort nachgezogen (`frischeVerschobenesZielAuf`).
+- Kein Ziel unter dem letzten Platz der eigenen Liga; geht „höher“ nicht mehr (Rang 1 oder schon zugesagt), zählt es auch nichts.
+
 ## Stand
 
 - **Scheibe 1:** die vorhandenen Punkte. Rücklage anzapfen nur in Vierteln (Viertel oder Hälfte), weil die Buchung je angefangenes Viertel Vertrauen kostet.

@@ -4,7 +4,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
-import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
+import { getauschtesRangZiel, vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import { vereinbarungFehlt } from "@/lib/finance/vorstand-budget-gespraech";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { startZieleAktivFuer } from "@/lib/resolve/start-ziele";
@@ -68,7 +68,7 @@ export function startZielText(gameState: GameState | null | undefined, teamId: s
   const tisch = zustand && zustand.seasonId === gameState.season.id ? zustand : null;
   const tausch = tisch?.tisch?.bereich;
   const bereichName = START_ZIEL_BEREICH_NAME[ziel.bereich];
-  const rang = Math.min(ziel.ligaGroesse, Math.max(1, ziel.rang + vereinbarteZielVerschiebung(gameState, teamId)));
+  const rang = Math.min(ziel.ligaGroesse, Math.max(1, (getauschtesRangZiel(gameState, teamId) ?? ziel.rang) + vereinbarteZielVerschiebung(gameState, teamId)));
   return {
     rang: rang === 1 ? `Platz 1 von ${ziel.ligaGroesse}` : `Unter die besten ${rang} von ${ziel.ligaGroesse}`,
     bereich: tausch?.art === "stimmung" ? "Stimmung ab 60" : `${bereichName}: unter die besten ${tausch?.rang ?? ziel.bereichRang}`,

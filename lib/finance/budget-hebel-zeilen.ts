@@ -26,6 +26,8 @@ import {
 import {
   normalisiereHebelWahl,
   punkteAmbition,
+  ohneWahl,
+  zielRangFuerHoeher,
   punkteGehaltsrahmen,
   punkteInvestition,
   punkteRuecklage,
@@ -82,8 +84,9 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
   const sperrAlles = alles ? "Ersetzt durch den Sonderantrag" : null;
 
   const ohneGeld = vorstandZielZusageAktivFuer(gameState);
+  const hoeherAb = zielRangFuerHoeher(ohneWahl(gameState, teamId), teamId, zielRang);
   const ambition: HebelZeile[] = AMBITION_SCHRITTE.map((schritt) => {
-    const p = punkteAmbition(schritt, charakter, q0, saison, zielRang, ohneGeld);
+    const p = punkteAmbition(schritt, charakter, q0, saison, schritt > 0 ? hoeherAb : zielRang, ohneGeld);
     const plaetze = AMBITION_PLAETZE[schritt];
     const ziel = zielRang != null ? ` (Rang ${Math.max(1, zielRang - plaetze)})` : "";
     // Weniger Geldstufen als Zielschritte (Regel VORSTAND_ZIEL_ZUSAGE): die Zeile sagt, was es nicht gibt.

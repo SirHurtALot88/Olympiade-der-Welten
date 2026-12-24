@@ -35,7 +35,7 @@ import {
 } from "@/lib/board/vorstand-ziele-erweitert";
 import { sponsorAnkerFuer } from "@/lib/resolve/sponsor-regel";
 import { wendeLatteAn } from "@/lib/board/ziel-latte";
-import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
+import { ligaGroesseVon, vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { buildTeamSeasonOverviewRows, type TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
@@ -2716,6 +2716,25 @@ function objectiveFamilyPrefix(objectiveId: string): string | null {
 const SPONSOR_CHOICE_PENDING_SOURCE = "sponsor_v2_choice_pending";
 const SPONSOR_CONTRACT_SOURCE = "sponsor_v2_contract";
 
+/** Getauschte Latte, dazu das danach Vereinbarte: beim Saisonziel wandert die Marke um die Differenz zum Stand beim Tausch. */
+function latteNachVereinbarung(gameState: GameState, teamId: string, stored: TeamSeasonObjectiveRecord, generated: TeamSeasonObjectiveRecord) {
+  const l = stored.lattenTausch!;
+  const getauscht = { ...wendeLatteAn(stored, generated), label: stored.label, detail: stored.detail ?? null, lattenTausch: l };
+  if (stored.objectiveId !== "expectation-rank") return getauscht;
+  const jetzt = vereinbarteZielVerschiebung(gameState, teamId);
+  const delta = jetzt - (l.verschiebung ?? 0);
+  const marke = Math.max(1, Math.min(ligaGroesseVon(gameState, teamId), l.marke + delta));
+  const vorstandRang = jetzt ? marke - jetzt : undefined;
+  if (!delta && !stored.label.startsWith("Vereinbartes Saisonziel")) return { ...getauscht, vorstandRang };
+  return {
+    ...wendeLatteAn({ ...stored, lattenTausch: { ...l, marke } }, generated),
+    label: `Vereinbartes Saisonziel (Top ${marke})`,
+    detail: `Mit dem Vorstand vereinbart: unter die besten ${marke}.`,
+    lattenTausch: l,
+    vorstandRang,
+  };
+}
+
 function mergeStoredTeamObjectives(input: {
   gameState: GameState;
   teamId: string;
@@ -2835,9 +2854,7 @@ function mergeStoredTeamObjectives(input: {
       source: appendObjectiveSource(storedObjective.source, "status_refresh"),
       // VORSTAND_GESPRAECH_REGEL „neu": im Gespraech auf eine andere Latte getauscht. Marke, Status und Vertrauenswirkung rechnen
       // gegen die getauschte Marke (Stand kommt weiter vom Generator); Label und Text bleiben die beim Tausch geschriebenen.
-      ...(storedObjective.lattenTausch
-        ? { ...wendeLatteAn(storedObjective, generatedObjective), label: storedObjective.label, detail: storedObjective.detail ?? null, lattenTausch: storedObjective.lattenTausch }
-        : {}),
+      ...(storedObjective.lattenTausch ? latteNachVereinbarung(input.gameState, input.teamId, storedObjective, generatedObjective) : {}),
     });
   }
 
@@ -3339,6 +3356,18 @@ export function applyTeamSeasonObjectiveRewards(
     gameState: refreshTeamObjectiveState(nextGameState),
     warnings,
   };
+}
+
+/**
+ * EIN ZIEL: hat eine Unterschrift das Saisonziel verschoben, wird der gespeicherte Stand dieses Teams sofort nachgezogen. Sonst lasen
+ * Office und Gespraeche bis zum naechsten Auffrischen noch das alte Ziel.
+ */
+export function frischeVerschobenesZielAuf(vorher: GameState, nachher: GameState, teamId: string): GameState {
+  if (vereinbarteZielVerschiebung(vorher, teamId) === vereinbarteZielVerschiebung(nachher, teamId)) return nachher;
+  const alle = nachher.seasonState.teamSeasonObjectives ?? [];
+  const eigene = (o: TeamSeasonObjectiveRecord) => o.seasonId === nachher.season.id && o.teamId === teamId;
+  if (!alle.some(eigene)) return nachher;
+  return { ...nachher, seasonState: { ...nachher.seasonState, teamSeasonObjectives: [...alle.filter((o) => !eigene(o)), ...getTeamObjectives(nachher, teamId)] } };
 }
 
 export function getTeamObjectives(gameState: GameState, teamId: string) {

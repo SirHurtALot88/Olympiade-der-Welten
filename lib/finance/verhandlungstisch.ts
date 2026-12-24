@@ -5,7 +5,7 @@
  * GEZEIGT = GEBUCHT: Seite und Server rechnen dieselbe Funktion; der Bildschirm schickt nur Punkt und Stufe.
  * Nur Menschen sitzen am Tisch: die KI verhandelt wie bisher (`vorstand-budget-gespraech.ts`).
  */
-import { START_BEREICH_ZIEL_SOURCE } from "@/lib/board/team-season-objectives-service";
+import { frischeVerschobenesZielAuf, START_BEREICH_ZIEL_SOURCE } from "@/lib/board/team-season-objectives-service";
 import type { GameState, VerhandlungstischZiel, VorstandBudgetZustand, VorstandZusageArt } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand, lesVorstandZustand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
@@ -353,6 +353,6 @@ export function unterschreibeTisch(gameState: GameState, teamId: string, wahl: T
     ok: true,
     reason: null,
     meldung: "Vereinbart. Die zwei Töpfe gelten ab dem ersten Pick.",
-    gameState: schreibeStempel(neu, teamId, { ...st, ...(r.wahl.tief != null ? { ambition: "tief" as const } : {}) }),
+    gameState: frischeVerschobenesZielAuf(gameState, schreibeStempel(neu, teamId, { ...st, ...(r.wahl.tief != null ? { ambition: "tief" as const } : {}) }), teamId),
   };
 }

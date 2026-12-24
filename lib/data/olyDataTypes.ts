@@ -2872,7 +2872,7 @@ export type TeamSeasonObjectiveRecord = {
    * VORSTAND_GESPRAECH_REGEL „neu": im Gespraech getauscht gegen DASSELBE Ziel mit anderer Latte. Der Refresh rechnet Stand
    * und Status weiter aus dem Generator, aber gegen diese Marke (`lib/board/ziel-tausch-angebote.ts`), nicht gegen die Vorgabe.
    */
-  lattenTausch?: { richtung: "rang" | "min"; marke: number; format: "zahl" | "top" | "min"; deltaOk: number; deltaFail: number; rewardCash?: number };
+  lattenTausch?: { richtung: "rang" | "min"; marke: number; format: "zahl" | "top" | "min"; deltaOk: number; deltaFail: number; rewardCash?: number; /** `vorstandEinZiel`: Vereinbartes, das beim Tausch schon galt. */ verschiebung?: number };
 };
 
 /**
