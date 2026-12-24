@@ -1,12 +1,13 @@
 /**
  * START-SCHRITTE (22.12., `docs/regeln/start-ziele.md`): Vorstand, Sponsor und Scouting kommen vor dem Startdraft. Hier steht, was einem
- * Team davon noch fehlt. Rein, ohne Schreibwege; Shell, Draft-Hinweis und `POST /api/draft` fragen dieselbe Funktion.
+ * Team davon noch fehlt. Mit `sponsorNachDraft` (24.12.) ist der Sponsor kein Schritt davor mehr, er kommt nach dem Draft. Rein, ohne Schreibwege; Shell, Draft-Hinweis und `POST /api/draft` fragen dieselbe Funktion.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
 import { getauschtesRangZiel, vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import { vereinbarungFehlt } from "@/lib/finance/vorstand-budget-gespraech";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
+import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { startZieleAktivFuer } from "@/lib/resolve/start-ziele";
 import { getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 
@@ -20,7 +21,7 @@ export function startSchritteLaufen(gameState: GameState | null | undefined): bo
 
 /** Ein selbst gefuehrtes Menschen-Team ohne Sponsor, obwohl Angebote da sind. Delegierte Teams erledigt die KI. */
 export function startSponsorFehlt(gameState: GameState, teamId: string): boolean {
-  if (!startSchritteLaufen(gameState)) return false;
+  if (!startSchritteLaufen(gameState) || sponsorNachDraftFuer(gameState) === "neu") return false;
   return sponsorNochZuWaehlen(gameState, teamId);
 }
 
@@ -38,7 +39,7 @@ export function saisonVorschauWartet(gameState: GameState | null | undefined, te
   const draftWirdAngelegt =
     ligaDraft == null && leagueSetupStatus === "in_progress" && gameState.season.id === "season-1" && startZieleAktivFuer(gameState);
   if (!draftWirdAngelegt && !startSchritteLaufen(gameState)) return false;
-  return vereinbarungFehlt(gameState, teamId) || sponsorNochZuWaehlen(gameState, teamId);
+  return vereinbarungFehlt(gameState, teamId) || (sponsorNachDraftFuer(gameState) !== "neu" && sponsorNochZuWaehlen(gameState, teamId));
 }
 
 export function teamsOhneStartSponsor(gameState: GameState): string[] {
@@ -46,12 +47,22 @@ export function teamsOhneStartSponsor(gameState: GameState): string[] {
   return gameState.teams.filter((team) => startSponsorFehlt(gameState, team.teamId)).map((team) => team.teamId);
 }
 
-export type StartSchritteStand = { vorstandOffen: boolean; sponsorOffen: boolean };
+export type StartSchritteStand = {
+  vorstandOffen: boolean;
+  /** Muss der Sponsor noch VOR dem Draft gewaehlt werden? Mit `sponsorNachDraft` nie. */
+  sponsorOffen: boolean;
+  /** Reihenfolge Vorstand, Scouting, Draft, Sponsor. */
+  sponsorNachDraft: boolean;
+};
 
 /** Was fehlt dem Team vor dem Draft? `null`, wenn die Reihenfolge hier nicht gilt. */
 export function startSchritteStand(gameState: GameState | null | undefined, teamId: string | null | undefined): StartSchritteStand | null {
   if (!gameState || !teamId || !startSchritteLaufen(gameState)) return null;
-  return { vorstandOffen: vereinbarungFehlt(gameState, teamId), sponsorOffen: startSponsorFehlt(gameState, teamId) };
+  return {
+    vorstandOffen: vereinbarungFehlt(gameState, teamId),
+    sponsorOffen: startSponsorFehlt(gameState, teamId),
+    sponsorNachDraft: sponsorNachDraftFuer(gameState) === "neu",
+  };
 }
 
 export type StartZielText = { rang: string; bereich: string; bereichKey: "pow" | "spe" | "men" | "soc"; dazu?: string };

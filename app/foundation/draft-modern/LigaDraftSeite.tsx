@@ -103,6 +103,8 @@ export default function LigaDraftSeite({
   setupFehlgeschlagen = false,
   onTakt,
   onWeiter,
+  onWeiterZumMarkt,
+  weiterLabel,
   onZumOffice,
   startSperre,
 }: {
@@ -115,6 +117,10 @@ export default function LigaDraftSeite({
   /** 23.12.: vor dem ersten Pick fehlt noch eine Unterschrift. Mit `weiter` bei einem eigenen Team, ohne bei einem Mitspieler. */
   startSperre?: { text: string; weiter: { label: string; onClick: () => void } | null } | null;
   onWeiter: () => void;
+  /** 24.12.: „Zum Transfermarkt“ nach dem Draft laedt und schliesst wie `onWeiter`, fuehrt aber nirgends sonst hin. */
+  onWeiterZumMarkt?: () => void;
+  /** 24.12.: was nach „Weiter“ kommt, wenn es nicht die Uebersicht ist. */
+  weiterLabel?: string;
   /** „Zurück ins Office“ — der Draft pausiert (Takt läuft hier), der Zustand liegt im Spielstand. */
   onZumOffice?: () => void;
 }) {
@@ -690,7 +696,7 @@ export default function LigaDraftSeite({
   const takt = ((): DraftTaktZustand | null => {
     if (!ansicht) return null;
     const mein = ansicht.mein;
-    if (ansicht.status === "fertig") return { label: "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
+    if (ansicht.status === "fertig") return { label: weiterLabel ?? "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
     if (mein?.status === "nachzug" && ansicht.status === "nachzug") {
       // Die Leertaste bleibt beim Bieten. Beendet wird mit dem eigenen Knopf oben (ohne Leertaste, mit Rückfrage), sonst beendet der Rhythmus aus Versehen den Draft.
       return pickKnopf ?? { label: mein.darfFertig ? "Nachzug" : `Noch ${Math.max(0, ansicht.regeln.minKader - mein.kader)} Pflichtplätze`, title: "Du pickst in Ruhe", statusClass: "is-blocked", onClick: () => {} };
@@ -818,13 +824,14 @@ export default function LigaDraftSeite({
           k={kontext}
           daten={ergebnis}
           onWeiter={onWeiter}
+          weiterLabel={weiterLabel}
           marktOeffnet={marktOeffnet}
           // 22.12.: die Draft-Seite bleibt stehen, bis der Spielstand da ist (`onWeiter` laedt und schliesst dann). Der Wechsel
           // baut sie nicht mehr neu auf (Shell-Schluessel „liga-draft“) und steht mit in der Adresse, sonst landete ein Neuladen im Office.
           onZumMarkt={() => {
             setMarktOeffnet(true);
             setFoundationView("marketV2", hostProps.setActiveView);
-            onWeiter();
+            (onWeiterZumMarkt ?? onWeiter)();
           }}
         />
       ) : (

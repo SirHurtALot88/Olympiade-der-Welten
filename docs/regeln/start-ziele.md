@@ -1,10 +1,22 @@
-# Start-Ziele: Vorstand, Sponsor und Scouting vor dem Draft (22.12., Stempel `startZiele`)
+# Start-Ziele: Vorstand und Scouting vor dem Draft, Sponsor danach (22.12./24.12., Stempel `startZiele`, `sponsorNachDraft`)
 
 Chris (22.12.): „Sollte man nicht erst mit dem Vorstand sprechen, damit man erstens seine Ziele kennt, dann zweitens mit den Sponsoren [...], bevor man dann in den Draft reingeht und Spieler kauft, weil man muss ja wissen, wenn man [...] das Ziel hat, wäre in Power der Drittbeste, dann kaufe ich entsprechend ja da vielleicht stärkere Spieler.“
 
 Nur neue Spiele. Rückweg `OLY_START_ZIELE=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Gilt nur in Saison 1 (ab Saison 2 gibt es keinen Startdraft).
 
-## Reihenfolge
+## Reihenfolge seit 24.12. (Stempel `sponsorNachDraft`, nur neue Spiele)
+Chris (24.12.): „die sponsoren etc entstehen doch schon vorher oder nicht? da ggf. sonst die reihenfogle anpassen wenn ötig“.
+
+**Geld in der Liga → Vorstand → Scouting → Draft → Sponsor → letzte Transfers → Spieltag 1.**
+
+- Vor dem Draft-Ende gibt es weder Sponsorangebote noch Unterschriften, auch nicht bei der KI (`sponsorWartetAufDraft`). Die Sponsorenseite sagt „Angebote kommen nach dem Draft“, Postfach und Weiter-Knopf melden nichts, der Draft wartet nur noch auf den Vorstand.
+- Mit dem Draft-Ende (auch Abbruch) entstehen die Angebote aus den echten Kadern; KI-Teams und delegierte Teams unterschreiben sofort (`lib/sponsors/sponsor-nach-draft-wahl.ts`). Zu zweit wählt jeder für sich, keiner wartet auf den anderen.
+- Das Farbziel kommt dann aus dem Kader (nicht aus dem festen Startwert). Vorstandsziele bleiben vor dem Draft fest.
+- Bis zur Unterschrift rechnet der Vorstand mit dem erwarteten Sponsorbetrag (Vorab-Schätzung, `topfPlanungSponsor`). Niemand hängt fest: wer bis Spieltag 1 nicht wählt, bekommt am Stichtag den Vertrag von selbst (`sichereSponsorTopf`).
+- „Weiter“ nach dem Draft führt auf die Sponsorenseite.
+- Gilt nur für neue Spiele mit Startdraft (Draft Pick für Pick) und nur in Saison 1; laufende Spiele behalten die Reihenfolge unten. Rückweg `OLY_SPONSOR_NACH_DRAFT=alt` (neue Spiele), Notbremse `alt-sofort`.
+
+## Reihenfolge ohne `sponsorNachDraft` (laufende Spiele)
 0. „Geld in der Liga“ (24.12., nur Anzeige, unten).
 1. Vorstand: Rangziel und Bereichsziel ansehen, Budget-Gespräch unterschreiben.
 2. Sponsor wählen. Danach geht einmal die Saison-Vorschau („Saison 1“) auf, nicht schon beim Start (Chris, 24.12.: „würde den erst nach den infos zeigen also nach verhadnlung mit vorstand und sponsoren vor transfermarkt“). „Erledigt“ führt ins Scouting, „Später“ lässt einen auf der Seite; im Ablauf („▾“ am Weiter-Knopf) bleibt sie erreichbar. Nur das Aufgehen von selbst wartet (`saisonVorschauWartet`).
@@ -37,6 +49,7 @@ Chris: „vllt das mit die Gelder in der Liga verteilung als 1. screen einblende
 - Dieselbe Zahl beim Rangziel auf jeder Seite.
 
 ## Code
+`lib/resolve/sponsor-nach-draft.ts` (Stempel und `sponsorWartetAufDraft`), `lib/sponsors/sponsor-nach-draft-wahl.ts` (Schritt am Draft-Ende), Test `tests/start-ziele-zwei-menschen.test.ts`.
 `lib/board/start-ziele-stand.ts` (Ziele, `startZielFuer`), `lib/resolve/start-ziele.ts` (Stempel). Gespeichert in `seasonState.startZielStand`.
 
 ## Rücklage im Startdraft fest auf „Normal“ (24.12., Stempel `draftRuecklageFest`)

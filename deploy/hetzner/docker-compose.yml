@@ -787,6 +787,8 @@ services:
       OLY_GELD_REST: ${OLY_GELD_REST:-}
       # verhandlungstisch (lib/resolve/verhandlungstisch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERHANDLUNGSTISCH: ${OLY_VERHANDLUNGSTISCH:-}
+      # sponsor-nach-draft (lib/resolve/sponsor-nach-draft.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SPONSOR_NACH_DRAFT: ${OLY_SPONSOR_NACH_DRAFT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

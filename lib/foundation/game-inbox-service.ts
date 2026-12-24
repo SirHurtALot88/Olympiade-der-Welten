@@ -1,3 +1,4 @@
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
@@ -891,7 +892,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       );
     }
 
-    if (controlMode === "manual") {
+    // SPONSOR_NACH_DRAFT (24.12.): die Sponsorwahl meldet sich erst, wenn der Draft vorbei ist.
+    if (controlMode === "manual" && !sponsorWartetAufDraft(input.gameState)) {
       const sponsorChosen = Boolean(getTeamSponsorContract(input.gameState, team.teamId));
       items.push(
         createItem({

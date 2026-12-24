@@ -6,6 +6,7 @@
  *
  * `null`, wenn die Sterne-Regel in dieser Saison nicht gilt (dann bleibt die Topf-Seite bzw. die alte Seite zustaendig).
  */
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { tvGeldDerSaison, type TvGeldDerSaison } from "@/lib/sponsors/tv-geld";
@@ -133,6 +134,8 @@ export type SterneUebersicht = {
   tvGeld: TvGeldDerSaison | null;
   farben: SterneFarbZeile[];
   angebote: SterneAngebotKarte[];
+  /** Stempel `sponsorNachDraft`: die Angebote kommen erst, wenn der Draft vorbei ist. */
+  wartetAufDraft: boolean;
   /** Stempel `sponsorLos`: die Sterne der Angebote werden ausgelost. Gilt auch nach dem Unterschreiben, wenn keine Angebote mehr offen sind. */
   losRegel: boolean;
   kiWahl: SterneKiWahl | null;
@@ -495,6 +498,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     tvGeld: tvGeldDerSaison(gameState, teamId, !contract),
     farben,
     angebote,
+    wartetAufDraft: sponsorWartetAufDraft(gameState),
     losRegel: sponsorLosFuer(gameState) === "neu",
     kiWahl,
     skalaMax: Math.ceil(skalaMax / 10) * 10,

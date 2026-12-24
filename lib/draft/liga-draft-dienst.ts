@@ -15,6 +15,7 @@
  * Seit der Abnahme 19.11. ist dieser Draft der Standard fuer neue Ligen; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg.
  */
 import { stempleGeldRestVorabMitZusage } from "@/lib/sponsors/sponsor-topf-stichtag";
+import { waehleSponsorenNachDraft } from "@/lib/sponsors/sponsor-nach-draft-wahl";
 import { mitPreisMerker } from "@/lib/foundation/rechen-merker";
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { friereDraftGehaltBodenEin } from "@/lib/finance/draft-gehalt-boden-einfrieren";
@@ -178,7 +179,9 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
   // DRAFT_GEHALT_BODEN (22.12.): mit dem Ende des Drafts stehen je Team die Gehaelter und der Kaderplatz-Zuschlag fest (einmal).
   // DRAFT_LAUFZEIT (23.12.): erst bekommen KI- und Auto-Picks ihre Längen (Nachlauf, ändert auch den Verlauf), dann frieren die Gehälter ein.
   const abschliessen = draft.status === "fertig" && !nurProbe.has(ctx);
-  const gameState = abschliessen ? stempleGeldRestVorabMitZusage(friereDraftGehaltBodenEin(vergibDraftLaufzeiten(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } })))) : gameStateOhneWelt;
+  const gameStateNachDraft = abschliessen ? stempleGeldRestVorabMitZusage(friereDraftGehaltBodenEin(vergibDraftLaufzeiten(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } })))) : gameStateOhneWelt;
+  // SPONSOR_NACH_DRAFT (24.12.): mit dem Draft-Ende stehen die Kader, jetzt entstehen die Angebote; KI und delegierte Teams waehlen sofort.
+  const gameState = abschliessen && !warFertig ? waehleSponsorenNachDraft(gameStateNachDraft) : gameStateNachDraft;
   const draftNachher = draft.status === "fertig" ? (gameState.seasonState.ligaDraft ?? draft) : draft;
   ctx.save = {
     ...ctx.save,

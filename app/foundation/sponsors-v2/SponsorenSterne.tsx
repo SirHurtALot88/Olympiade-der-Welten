@@ -560,7 +560,7 @@ function AngeboteAnsicht(
       <div className="st-sicht st-v-angebote leer">
         <section className="st-karte st-leerkarte">
           <header>
-            <h2>{u.vertrag ? `Unter Vertrag: ${u.vertrag.markeName}` : "Keine Angebote"}</h2>
+            <h2 data-testid="sponsor-leer-titel">{u.vertrag ? `Unter Vertrag: ${u.vertrag.markeName}` : u.wartetAufDraft ? "Angebote kommen nach dem Draft" : "Keine Angebote"}</h2>
           </header>
           <div className="st-inh">
             <p className="st-hinweis">
@@ -570,13 +570,20 @@ function AngeboteAnsicht(
                   er ausläuft; bis dahin bestimmt dein Ruf, welche Stufe dann kommt.
                   {u.vertrag.altVertrag ? " Dieser Vertrag stammt aus der Saison vor den Sternen und rechnet bis zu seinem Ende nach der alten Topf-Regel." : ""}
                 </>
+              ) : u.wartetAufDraft ? (
+                <>
+                  Die Sponsoren wollen erst deinen Kader sehen. Nach dem Draft liegen hier drei Angebote, mit Zielen, die zu deinen Spielern passen. Bis dahin rechnet der Vorstand mit dem erwarteten
+                  Sponsorbetrag, du kannst also normal weitermachen.
+                </>
               ) : (
                 <>Für diese Saison liegen keine Angebote vor.</>
               )}
             </p>
-            <button type="button" className="st-knopf" onClick={props.onDetail}>
-              Vertrag im Detail
-            </button>
+            {!u.vertrag && u.wartetAufDraft ? null : (
+              <button type="button" className="st-knopf" onClick={props.onDetail}>
+                Vertrag im Detail
+              </button>
+            )}
           </div>
         </section>
         <div className="st-rechts">
