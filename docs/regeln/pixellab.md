@@ -190,6 +190,19 @@ werden“. Also: **Porträt bleibt die Vorlage der Figur**, der Agent ergänzt e
 ausmacht. Die Vorgeschichte (`data/source/spieler-lore.json`) kann dafür Stoff liefern, taugt aber nicht allein als
 Bildbeschreibung.
 
+Arbeitsregel aus der zweiten Probe am 24.12. (Porträt als Vorlage, Auftragstexte per Skript aus Beschreibung und Geschichte):
+
+- **Fürs Aussehen zählt das Porträt.**
+- **Je Animation ein kurzer englischer Satz, was sich bewegt**, abgeleitet aus `data/generated/spieler-optik.json` und der
+  Vorgeschichte, z. B. „whips her long dark tentacles forward and lashes them hard at an enemy in front of her, then returns to
+  the starting pose“. **Keine ganzen Geschichten in den Animationsauftrag:** damit stand die Figur still oder griff nicht an,
+  auch „attack“ allein brachte fast nichts.
+- **Genug Platz auf der Leinwand**, damit Tentakel, Schweif, Flügel oder Waffen nicht abgeschnitten werden; jede Animation vor
+  der Abnahme Bild für Bild ansehen. Ab 96 px kostet eine Richtung 2 Generationen statt 1: dann 12 statt 16 Bilder nehmen
+  (Grenze von Chris am 07.12., siehe oben).
+- **Nicht getrennt geprüft:** Die Skripttexte waren deutsch und lang, die wirksamen Sätze englisch und kurz. Ob die Sprache
+  oder die Länge den Ausschlag gab, ist offen; je Fall gab es nur einen Versuch.
+
 - **Vor jeder Bestellung die Eigenheiten aus Bild und Namen sammeln** (Markenzeichen, Requisit, Gimmick, Wortspiel im Namen,
   Haltung). Beispiel: Jolia Noireclair („noir éclair“) trägt ein schwarzes Eclair und wirft es im Angriff; Korgo Velvetmane
   Gehstock und Zigarre; Kaelthra den blutigen Kadaver; Morphobrick besteht aus Bausteinen.
