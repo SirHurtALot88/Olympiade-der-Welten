@@ -91,6 +91,8 @@ export type ArenaDauerkarten = {
 export type ArenaTeamStand = {
   plaetze: ArenaPlaetze;
   fanbasis: number;
+  /** Massstab der Plaetze und Fans (`arena-modell.ts`, `ARENA_MASSSTAB_WEIT`); fehlt = 1 (alle Spiele vor dem 24.12.). */
+  massstab?: number;
   /** Fan-Stimmung 0..100. */
   stimmung: number;
   /** Serie: positive Zahl = Siege in Folge, negative = Niederlagen in Folge. */

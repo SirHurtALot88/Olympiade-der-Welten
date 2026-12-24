@@ -1,11 +1,8 @@
 /**
  * REGEL ARENA_SPREIZUNG (24.12., Scheibe 7 des Gesamtpakets Wirtschaft, Doku `docs/regeln/arena-start-spreizung.md`): Stadion und Start-Fanbasis
- * liegen zum Start weiter auseinander. Die Regel waehlt nur, WELCHE Spalte der Start-Tabelle gilt (`data/source/team-arena-start.json`):
- *
- *   "neu"  die Werte unter `weit` je Team (24.12.)
- *   "alt"  die Tabelle vom 18.12.
- *
- * Sie wirkt nur, wenn ueberhaupt die Tabelle gilt (Stempel `arenaStart`, `lib/resolve/arena-start.ts`); mit `OLY_ARENA_START=alt` rechnet weiter die Formel.
+ * liegen zum Start weiter auseinander. "neu" waehlt die Spalte `weit` der Start-Tabelle (`data/source/team-arena-start.json`) und den Massstab 2,5
+ * (`ARENA_MASSSTAB_WEIT` in `lib/arena/arena-modell.ts`), den der Arena-Stand beim Anlegen mitbekommt; "alt" ist die Tabelle vom 18.12. im Massstab 1.
+ * Ohne Start-Tabelle (`OLY_ARENA_START=alt`) wird die Formel im selben Massstab gerechnet.
  *
  * ANLASS, Chris am 24.12.: groessere Unterschiede bei Arenagroesse und Fanbasis zum Start.
  *

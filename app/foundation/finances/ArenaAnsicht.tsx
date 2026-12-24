@@ -20,8 +20,8 @@ import {
   DAUERKARTEN_LABEL,
   DAUERKARTEN_RABATT,
   DAUERKARTEN_STUFEN,
-  OBERGRENZE,
-  SCHRITT_GROESSE,
+  obergrenze,
+  schrittGroesse,
   ausbauVorschau,
   dauerkartenGeld,
   gesamtPlaetze,
@@ -82,9 +82,9 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
   const schnitt = letzteDreiSchnitt(stand);
   const nachfrage = useMemo(() => nachfrageHeute(gameState, teamId), [gameState, teamId]);
   const nachfrageSchnitt = schnitt?.nachfrage ?? nachfrage;
-  const auslastung = schnitt?.auslastung ?? rechneHeimspiel({ plaetze: stand.plaetze, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle }).auslastung;
+  const auslastung = schnitt?.auslastung ?? rechneHeimspiel({ plaetze: stand.plaetze, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, massstab: stand.massstab }).auslastung;
   const vorschau = useMemo(
-    () => ausbauVorschau({ plaetze: stand.plaetze, schritte: plan, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim }),
+    () => ausbauVorschau({ plaetze: stand.plaetze, schritte: plan, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim, massstab: stand.massstab }),
     [stand, plan, liga1, sponsor, tabelle, heim],
   );
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
@@ -112,7 +112,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
     );
   }
 
-  const aendere = (b: ArenaBereich, d: number) => setPlan((p) => ({ ...p, [b]: Math.max(0, Math.min(maxSchritte(b) - schritteGebaut(b, stand.plaetze[b]), p[b] + d)) }));
+  const aendere = (b: ArenaBereich, d: number) => setPlan((p) => ({ ...p, [b]: Math.max(0, Math.min(maxSchritte(b) - schritteGebaut(b, stand.plaetze[b], stand.massstab), p[b] + d)) }));
   const absenden = async () => {
     if (!onAktion || laeuft) return;
     setLaeuft(true);
@@ -129,8 +129,10 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
   const wenigVoll = ARENA_BEREICHE.filter((b) => vorschau.zeilen.find((z) => z.bereich === b)?.schritte && vorschau.zeilen.find((z) => z.bereich === b)?.nichtVoll);
   const geplant = ARENA_BEREICHE.some((b) => plan[b] > 0);
   const empfohlen = kiHinweis ? ARENA_BEREICHE.filter((b) => (kiHinweis.schritte[b] ?? 0) > 0) : [];
-  const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => dauerkartenGeld(stand.plaetze, s, liga1, heim));
-  const voll = volleHausSaison(stand.plaetze, liga1, heim);
+  const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => dauerkartenGeld(stand.plaetze, s, liga1, heim, stand.massstab));
+  const voll = volleHausSaison(stand.plaetze, liga1, heim, stand.massstab);
+  const schritt = schrittGroesse(stand.massstab);
+  const hoechstens = obergrenze(stand.massstab);
   const letztes = stand.heimspiele[stand.heimspiele.length - 1] ?? null;
   const fanSaisonDelta = stand.fanbasis - (stand.fanStart ?? stand.fanbasis);
   const fanLetzte = stand.fanLetzte;
@@ -159,7 +161,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
       <div className="arena-zeile">
         <section className="fin-sd arena-ausbau" data-testid="arena-ausbau">
           <div className="fin-kopf">
-            Arena · Ausbau von Hand<small>{ganz(gesamtPlaetze(stand.plaetze))} von {ganz(gesamtPlaetze(OBERGRENZE))} Plätzen</small>
+            Arena · Ausbau von Hand<small>{ganz(gesamtPlaetze(stand.plaetze))} von {ganz(gesamtPlaetze(hoechstens))} Plätzen</small>
           </div>
           <div className="fin-in">
             <div className="arena-hoch">
@@ -182,7 +184,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
                   <span className="arena-prozent bc-t">{stand.plaetze[b] > 0 ? pct(a) : "–"}</span>
                   <span className="arena-regler">
                     <button type="button" aria-label={`${BEREICH_NAME[b]} weniger`} disabled={plan[b] <= 0} onClick={() => aendere(b, -1)}>−</button>
-                    <b className="bc-t">+{ganz(plan[b] * SCHRITT_GROESSE[b])}</b>
+                    <b className="bc-t">+{ganz(plan[b] * schritt[b])}</b>
                     <button type="button" aria-label={`${BEREICH_NAME[b]} mehr`} disabled={z.amLimit} onClick={() => aendere(b, 1)}>+</button>
                   </span>
                 </div>
@@ -271,29 +273,29 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
             </thead>
             <tbody>
               {ARENA_BEREICHE.map((b) => {
-                const erste = leiterZeile(b, 1, liga1, heim);
-                const letzte = leiterZeile(b, maxSchritte(b), liga1, heim);
-                const zweite = leiterZeile(b, BAU_STAFFEL[b].erste + 1, liga1, heim);
-                const einSchritt = ausbauVorschau({ plaetze: stand.plaetze, schritte: { [b]: 1 }, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim });
-                const amEnde = schritteGebaut(b, stand.plaetze[b]) >= maxSchritte(b);
+                const erste = leiterZeile(b, 1, liga1, heim, stand.massstab);
+                const letzte = leiterZeile(b, maxSchritte(b), liga1, heim, stand.massstab);
+                const zweite = leiterZeile(b, BAU_STAFFEL[b].erste + 1, liga1, heim, stand.massstab);
+                const einSchritt = ausbauVorschau({ plaetze: stand.plaetze, schritte: { [b]: 1 }, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim, massstab: stand.massstab });
+                const amEnde = schritteGebaut(b, stand.plaetze[b], stand.massstab) >= maxSchritte(b);
                 return (
                   <tr key={b}>
                     <td>{BEREICH_NAME[b]}</td>
-                    <td className="bc-t">+{ganz(SCHRITT_GROESSE[b])}</td>
+                    <td className="bc-t">+{ganz(schritt[b])}</td>
                     <td className="bc-t">{zahl(erste.bau, 1)} · {zahl(letzte.bau, 1)} C</td>
                     <td className="bc-t">{zahl(erste.unterhalt, 1)} C</td>
-                    <td className="bc-t">{zahl(SCHRITT_GROESSE[b] * preisJePlatz(b, liga1) * heim, 1)} C</td>
+                    <td className="bc-t">{zahl(schritt[b] * preisJePlatz(b, liga1, stand.massstab) * heim, 1)} C</td>
                     <td className="bc-t" data-testid={`arena-leiter-heute-${b}`}>{amEnde ? "–" : `${zahl(einSchritt.nettoErwartet + einSchritt.unterhalt, 1)} C`}</td>
                     <td className="bc-t">{zahl(erste.nettoSchritt, 1)} C</td>
                     <td className="bc-t">{saisons(erste.bezahlt)} · {saisons(zweite.bezahlt)}</td>
-                    <td className="bc-t">{ganz(stand.plaetze[b])} · {ganz(OBERGRENZE[b])}</td>
+                    <td className="bc-t">{ganz(stand.plaetze[b])} · {ganz(hoechstens[b])}</td>
                   </tr>
                 );
               })}
               <tr className="is-su">
                 <td>Voll ausgebaut</td><td />
-                <td className="bc-t" colSpan={2}>{C(ARENA_BEREICHE.reduce((s, b) => s + leiterZeile(b, maxSchritte(b), liga1, heim).bauGesamt, 0), 1)} gesamt</td>
-                <td className="bc-t">{C(volleHausSaison(OBERGRENZE, liga1, heim), 1)}</td><td colSpan={3} /><td className="bc-t">{ganz(gesamtPlaetze(OBERGRENZE))}</td>
+                <td className="bc-t" colSpan={2}>{C(ARENA_BEREICHE.reduce((s, b) => s + leiterZeile(b, maxSchritte(b), liga1, heim, stand.massstab).bauGesamt, 0), 1)} gesamt</td>
+                <td className="bc-t">{C(volleHausSaison(hoechstens, liga1, heim, stand.massstab), 1)}</td><td colSpan={3} /><td className="bc-t">{ganz(gesamtPlaetze(hoechstens))}</td>
               </tr>
             </tbody>
           </table>

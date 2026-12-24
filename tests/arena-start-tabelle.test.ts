@@ -6,6 +6,8 @@ import { neuerArenaStand } from "@/lib/arena/arena-stand";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { stempleArenaSpreizungNeuesSpiel } from "@/lib/resolve/arena-spreizung";
 import { arenaStartFuer, stempleArenaStart } from "@/lib/resolve/arena-start";
+import { ARENA_MASSSTAB_WEIT, ausbauVorschau, obergrenze, rechneHeimspiel } from "@/lib/arena/arena-modell";
+import { ARENA_BEREICHE } from "@/lib/arena/arena-typen";
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
@@ -164,26 +166,35 @@ describe("arena-start: neuerArenaStand mit Stempel und Rueckweg", () => {
   });
 });
 
-describe("arena-spreizung: Werte vom 24.12. (Spalte `weit`)", () => {
-  const weit = (teamId: string) => arenaStartEintragFuer(teamId)!.weit;
-  const fanSumme = (liga: typeof liga1, f: (e: (typeof liga1)[number]) => number) => liga.reduce((s, e) => s + f(e), 0);
+describe("arena-spreizung: Werte vom 24.12. (Spalte `weit`, Massstab 2,5)", () => {
+  const eintrag = (teamId: string) => arenaStartEintragFuer(teamId)!;
+  const weit = (teamId: string) => eintrag(teamId).weit;
+  const M = ARENA_MASSSTAB_WEIT;
+  const tickets = (e: { steh: number; sitz: number; loge: number; fanbasis: number }, l1: boolean, massstab = 1) =>
+    rechneHeimspiel({ plaetze: { steh: e.steh, sitz: e.sitz, loge: e.loge }, fanbasis: e.fanbasis, stimmung: 50, liga1: l1, sponsorStufe: 0.5, tabellenAnteil: 0.5, massstab }).tickets * 10;
 
-  it("Liga 1: 7.000 bis 16.000 Plaetze, 3.000 bis 14.000 Fans; Liga 2: 3.000 bis 7.000 Plaetze, 1.500 bis 8.500 Fans", () => {
-    for (const e of ARENA_START_TABELLE) {
-      const [minP, maxP, minF, maxF] = e.liga === 1 ? [7000, 16000, 3000, 14000] : [3000, 7000, 1500, 8500];
-      expect(plaetze(e.weit), e.teamId).toBeGreaterThanOrEqual(minP);
-      expect(plaetze(e.weit), e.teamId).toBeLessThanOrEqual(maxP);
-      expect(e.weit.fanbasis, e.teamId).toBeGreaterThanOrEqual(minF);
-      expect(e.weit.fanbasis, e.teamId).toBeLessThanOrEqual(maxF);
-      expect(e.weit.loge % 50, e.teamId).toBe(0);
+  it("Groesse: Spitze rund 40.000, kleinster Klub 5.000 bis 6.000, alles unter den Obergrenzen", () => {
+    const alle = ARENA_START_TABELLE.map((e) => plaetze(e.weit));
+    expect(Math.max(...alle)).toBeGreaterThanOrEqual(38000);
+    expect(Math.max(...alle)).toBeLessThanOrEqual(45000);
+    expect(Math.min(...alle)).toBeGreaterThanOrEqual(5000);
+    expect(Math.min(...alle)).toBeLessThanOrEqual(6000);
+    for (const e of ARENA_START_TABELLE) for (const b of ARENA_BEREICHE) expect(e.weit[b], `${e.teamId} ${b}`).toBeLessThanOrEqual(obergrenze(M)[b]);
+  });
+
+  it("das Ticketgeld je Liga bleibt wie vor der Skalierung (hoechstens 1 % daneben)", () => {
+    for (const [liga, l1] of [[liga1, true], [liga2, false]] as const) {
+      const alt = liga.reduce((s, e) => s + tickets(e, l1), 0);
+      const neu = liga.reduce((s, e) => s + tickets(e.weit, l1, M), 0);
+      expect(Math.abs(neu / alt - 1), `Liga ${l1 ? 1 : 2}: ${alt.toFixed(1)} -> ${neu.toFixed(1)}`).toBeLessThanOrEqual(0.01);
     }
   });
 
-  it("Summe der Fanbasis: Liga 1 hoechstens 3 % neben dem Stand vom 18.12., Liga 2 darf bis 8 % darunter (die ganz Kleinen starten tiefer)", () => {
-    const verhaeltnis = (liga: typeof liga1) => fanSumme(liga, (e) => e.weit.fanbasis) / fanSumme(liga, (e) => e.fanbasis) - 1;
-    expect(Math.abs(verhaeltnis(liga1))).toBeLessThanOrEqual(0.03);
-    expect(verhaeltnis(liga2)).toBeLessThanOrEqual(0.03);
-    expect(verhaeltnis(liga2)).toBeGreaterThanOrEqual(-0.08);
+  it("der Massstab allein aendert kein Geld: gleiche Arena mal 2,5 bringt dieselben Tickets", () => {
+    for (const e of ARENA_START_TABELLE) {
+      const mal = { steh: e.steh * M, sitz: e.sitz * M, loge: e.loge * M, fanbasis: e.fanbasis * M };
+      expect(tickets(mal, e.liga === 1, M)).toBeCloseTo(tickets(e, e.liga === 1), 8);
+    }
   });
 
   it("keine Klone: je Liga keine zwei gleichen Fanbasen, hoechstens zwei gleiche Stadiongroessen", () => {
@@ -193,33 +204,48 @@ describe("arena-spreizung: Werte vom 24.12. (Spalte `weit`)", () => {
     }
   });
 
-  it("die Reihenfolge nach Stadiongroesse dreht sich nirgends", () => {
-    for (const liga of [liga1, liga2]) {
-      for (const a of liga) for (const b of liga) if (plaetze(a) > plaetze(b)) expect(plaetze(a.weit), `${a.teamId} vor ${b.teamId}`).toBeGreaterThanOrEqual(plaetze(b.weit));
+  it("Chris' Geschichte: Mavericks groesster Klub, Zero Heroes darunter, Black Panthers kleine Elite, H-T grosses Haus ohne Volk, Royal Court Logen", () => {
+    const max = (f: (e: (typeof ARENA_START_TABELLE)[number]) => number) => Math.max(...ARENA_START_TABELLE.map(f));
+    expect(plaetze(weit("M-M"))).toBe(max((e) => plaetze(e.weit)));
+    expect(weit("M-M").fanbasis).toBe(max((e) => e.weit.fanbasis));
+    expect(plaetze(weit("Z-H"))).toBeLessThan(plaetze(weit("M-M")));
+    expect(weit("Z-H").fanbasis).toBeLessThan(weit("M-M").fanbasis / 2);
+    const groessenLiga1 = liga1.map((e) => plaetze(e.weit)).sort((a, b) => b - a);
+    expect(plaetze(weit("B-P"))).toBeLessThan(groessenLiga1[9]!);
+    expect(weit("B-P").fanbasis).toBeGreaterThan(plaetze(weit("B-P")));
+    expect(plaetze(weit("H-T"))).toBeGreaterThanOrEqual(30000);
+    expect(weit("H-T").fanbasis).toBeLessThan(plaetze(weit("H-T")) / 5);
+    expect(weit("R-C").loge / plaetze(weit("R-C"))).toBeCloseTo(0.05, 2);
+  });
+
+  it("volles Haus ist gewollt: mehr Fans als Plaetze, und ein Schritt Sitzplaetze zahlt sich dort in hoechstens vier Saisons aus", () => {
+    for (const id of ["P-I", "M-S", "D-P"]) {
+      const w = weit(id);
+      expect(w.fanbasis, id).toBeGreaterThan(plaetze(w));
+      const v = ausbauVorschau({ plaetze: { steh: w.steh, sitz: w.sitz, loge: w.loge }, schritte: { sitz: 1 }, fanbasis: w.fanbasis, stimmung: 50, liga1: false, sponsorStufe: 0.5, tabellenAnteil: 0.5, massstab: M });
+      expect(v.nettoErwartet, id).toBeGreaterThan(0.5);
+      expect(v.bezahltErwartet!, id).toBeLessThanOrEqual(4);
     }
   });
 
-  it("Chris' Regeln vom 18.12.: Traditionsteams groesser als ihre Fans, H-T, Royal Court, Black Panthers", () => {
-    for (const id of ["M-M", "G-G"]) expect(plaetze(weit(id)) - weit(id).fanbasis, id).toBeGreaterThanOrEqual(2000);
-    expect(plaetze(weit("H-T"))).toBe(7000);
-    expect(weit("H-T").fanbasis).toBe(2500);
-    expect(weit("R-C").loge / plaetze(weit("R-C"))).toBeCloseTo(0.05, 2);
-    expect(plaetze(weit("B-P"))).toBe(Math.max(...ARENA_START_TABELLE.map((e) => plaetze(e.weit))));
-    expect(weit("B-P").fanbasis).toBe(Math.max(...ARENA_START_TABELLE.map((e) => e.weit.fanbasis)));
-  });
-
-  it("neues Spiel mit Spreizung: Arena-Stand aus `weit`; ohne Stempel und mit OLY_ARENA_START=alt nicht", () => {
+  it("neues Spiel mit Spreizung: Arena-Stand aus `weit` mit Massstab; ohne Stempel nicht; OLY_ARENA_START=alt: Formel mal Massstab", () => {
     const basis = stempleArenaStart(stempleArenaBeimAnlegen(createFreshSeasonOneGameState()));
     const ohne = { ...basis, seasonState: { ...basis.seasonState, arenaSpreizung: null } };
     const mit = stempleArenaSpreizungNeuesSpiel(ohne);
-    expect(neuerArenaStand(mit, "B-P").fanbasis).toBe(14000);
-    expect(neuerArenaStand(mit, "B-P").plaetze).toEqual({ steh: 9300, sitz: 6500, loge: 200 });
-    expect(neuerArenaStand(ohne, "B-P").fanbasis).toBe(10000);
+    const stand = neuerArenaStand(mit, "M-M");
+    expect(stand.massstab).toBe(M);
+    expect(stand.fanbasis).toBe(weit("M-M").fanbasis);
+    expect(stand.plaetze).toEqual({ steh: weit("M-M").steh, sitz: weit("M-M").sitz, loge: weit("M-M").loge });
+    expect(neuerArenaStand(ohne, "M-M").massstab).toBeUndefined();
+    expect(neuerArenaStand(ohne, "M-M").fanbasis).toBe(7400);
     const alt = process.env.OLY_ARENA_START;
     process.env.OLY_ARENA_START = "alt";
     try {
-      const formel = stempleArenaSpreizungNeuesSpiel(stempleArenaStart({ ...ohne, seasonState: { ...ohne.seasonState, arenaStart: null } }));
-      expect(neuerArenaStand(formel, "B-P").fanbasis).not.toBe(14000);
+      const nurFormel = stempleArenaStart({ ...ohne, seasonState: { ...ohne.seasonState, arenaStart: null } });
+      const klein = neuerArenaStand(nurFormel, "M-M");
+      const gross = neuerArenaStand(stempleArenaSpreizungNeuesSpiel(nurFormel), "M-M");
+      expect(gross.fanbasis).toBe(Math.round(klein.fanbasis * M));
+      expect(plaetze(gross.plaetze)).toBe(plaetze(klein.plaetze) * M);
     } finally {
       if (alt === undefined) delete process.env.OLY_ARENA_START;
       else process.env.OLY_ARENA_START = alt;

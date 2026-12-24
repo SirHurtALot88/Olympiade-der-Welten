@@ -5,7 +5,7 @@
  * `docs/design/arena-start-18-12.md`). Die Datei ersetzt die Wuerfel-Formel (`startStadionFuer`, `fanbasisStart`) nur fuer neue Spiele
  * (Stempel `seasonState.arenaStart`, `lib/resolve/arena-start.ts`); die Formel bleibt als Rueckfall fuer jedes Team ohne Eintrag.
  *
- * Seit 24.12. steht je Team zusaetzlich `weit`: dieselben Zahlen weiter auseinander (Stempel `seasonState.arenaSpreizung`, nur neue Spiele,
+ * Seit 24.12. steht je Team zusaetzlich `weit`: die Werte fuer neue Spiele im Massstab 2,5 (Stempel `seasonState.arenaSpreizung`,
  * `lib/resolve/arena-spreizung.ts`). Die Werte oben sind der Stand vom 18.12. und der Rueckweg.
  *
  * Reine Daten, keine Wertung: Stadion und Start-Fans beruehren Wertung und PP nicht (nur Tickets).
@@ -22,7 +22,7 @@ export type ArenaStartEintrag = {
   /** Geplante Liga laut Tabelle („Liga nachher“); nur fuer den Waechter, die Liga im Spiel haengt am Startbudget. */
   liga: 1 | 2;
   hinweis: string;
-  /** Start-Werte der Spreizung vom 24.12. (Stempel `arenaSpreizung` = "neu"). */
+  /** Start-Werte vom 24.12. (Stempel `arenaSpreizung` = "neu"), Massstab 2,5. */
   weit: { steh: number; sitz: number; loge: number; fanbasis: number };
 };
 

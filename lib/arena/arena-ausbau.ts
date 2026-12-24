@@ -30,7 +30,7 @@ export function ausbauErlaubt(gameState: GameState): boolean {
 
 export function ausbauKosten(gameState: GameState, teamId: string, schritte: Partial<Record<ArenaBereich, number>>): number {
   const stand = holeArenaStand(gameState, teamId);
-  return runde2(ARENA_BEREICHE.reduce((s, b) => s + bauKosten(b, schritteGebaut(b, stand.plaetze[b]), Math.max(0, Math.round(schritte[b] ?? 0))), 0));
+  return runde2(ARENA_BEREICHE.reduce((s, b) => s + bauKosten(b, schritteGebaut(b, stand.plaetze[b], stand.massstab), Math.max(0, Math.round(schritte[b] ?? 0))), 0));
 }
 
 export function bauArenaAus(
@@ -51,7 +51,7 @@ export function bauArenaAus(
   if (ARENA_BEREICHE.some((b) => Number.isNaN(wunsch[b]) || wunsch[b] < 0)) return fehler(gameState, "ungueltig", "Die Schritte müssen ganze Zahlen ab 0 sein.");
   if (ARENA_BEREICHE.every((b) => wunsch[b] === 0)) return fehler(gameState, "nichts_zu_bauen", "Es ist kein Schritt gewählt.");
   for (const b of ARENA_BEREICHE) {
-    if (schritteGebaut(b, stand.plaetze[b]) + wunsch[b] > maxSchritte(b)) {
+    if (schritteGebaut(b, stand.plaetze[b], stand.massstab) + wunsch[b] > maxSchritte(b)) {
       return fehler(gameState, "obergrenze", `${BEREICH_NAME[b]}: die Obergrenze ist erreicht.`);
     }
   }
@@ -78,13 +78,13 @@ export function bauArenaAus(
     matchdayIndex: Math.max(0, index - 1),
     bereich: b,
     schritte: wunsch[b],
-    kosten: bauKosten(b, schritteGebaut(b, stand.plaetze[b]), wunsch[b]),
+    kosten: bauKosten(b, schritteGebaut(b, stand.plaetze[b], stand.massstab), wunsch[b]),
     von: optionen?.von ?? "mensch",
     zeit,
   }));
   const neuerStand = {
     ...stand,
-    plaetze: plaetzeNachSchritten(stand.plaetze, wunsch),
+    plaetze: plaetzeNachSchritten(stand.plaetze, wunsch, stand.massstab),
     ausbau: [...stand.ausbau, ...zeilen],
     ausbauSaison: mapBereiche((b) => stand.ausbauSaison[b] + wunsch[b]),
   };
@@ -102,8 +102,8 @@ export function bauArenaAus(
           seasonId,
           teamId,
           facilityId: "arena_upgrade",
-          previousLevel: ARENA_BEREICHE.reduce((sum, b) => sum + schritteGebaut(b, stand.plaetze[b]), 0),
-          nextLevel: ARENA_BEREICHE.reduce((sum, b) => sum + schritteGebaut(b, neuerStand.plaetze[b]), 0),
+          previousLevel: ARENA_BEREICHE.reduce((sum, b) => sum + schritteGebaut(b, stand.plaetze[b], stand.massstab), 0),
+          nextLevel: ARENA_BEREICHE.reduce((sum, b) => sum + schritteGebaut(b, neuerStand.plaetze[b], stand.massstab), 0),
           cost: kosten,
           timestamp: zeit,
           source: "manual_facility_upgrade" as const,
