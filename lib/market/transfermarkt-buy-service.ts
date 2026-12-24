@@ -1,3 +1,4 @@
+import type { GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import type { KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import type { ForderungAufschlagAnzeige } from "@/lib/contracts/forderung-aufschlag";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
@@ -118,9 +119,25 @@ export type TransfermarktBuyParams = {
    * Jahresplan. KI und Auto-Pick picken ohne diese Marke mit 1 Saison; ihre Länge kommt im Nachlauf am Draft-Ende.
    */
   draftLaufzeitPreis?: boolean;
+  /**
+   * DRAFT_VERHANDLUNG (24.12.): Draft-Pick ueber den Verhandlungstisch (zusammen mit `draftFestkonditionen`: die Abloese bleibt der
+   * Draft-Preis ohne Handgeld, Gehalt und Vertrag werden verhandelt und das Verdikt gilt).
+   */
+  draftVerhandlung?: boolean;
   fastLocalBatch?: boolean;
   localRunContext?: unknown;
   deferPersist?: boolean;
+};
+
+export type DraftSteckbrief = {
+  alter: number | null;
+  /** Nur bei voller Aufdeckung, z. B. „Im Abbau“. */
+  alterWort: string | null;
+  /** Stärke und Potenzial wie in der Scout-Mappe (dieselbe Zahl, dieselbe Skala). */
+  staerke: { von: number; bis: number; exakt: boolean } | null;
+  potenzial: { von: number; bis: number; exakt: boolean } | null;
+  /** Farbgrenzen der Mappe (sieben Stufen). */
+  grenzen: { staerke: number[] | null; potenzial: number[] | null; disziplin: number[] | null };
 };
 
 export type TransfermarktBuyPreview = {
@@ -174,9 +191,13 @@ export type TransfermarktBuyPreview = {
   handgeld?: HandgeldInfo | null;
   /** EXTRA-HANDGELD (22.12.): darf der Mensch hier freiwillig drauflegen, und wie viel mehr Gehalt zählt es für die Zusage (Anteil)? */
   handgeldAufschlagMoeglich?: boolean;
+  /** DRAFT_VERHANDLUNG: was das Team über den Spieler weiß (Alter, Stärke, Potenzial), statt der im Startdraft leeren Vorsaisons. */
+  draftSteckbrief?: DraftSteckbrief | null;
   handgeldBonus?: number;
   /** Aufschlaege auf die Forderung (V4): Ego, Talent (nur als Wort), Interessenten; `null` ohne Aufschlag. */
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;
+  /** GEHALTSNACHLASS (24.12.): warum er beim Gehalt nachgibt. */
+  gehaltsNachlass?: { titel: string; gruende: string[]; stufe: GehaltsNachlass["stufe"] } | null;
   /** Werbeklausel (23.11.): gewaehlte Stufe und die drei Zeilen der Verhandlung (Gehalt, Team-Anteil, Werbegeld, Saldo); `null` ohne Regel. */
   /** `teamSatz`: Star-Kurve, die eine Zeile zeigt den Werbesatz des Teams (nur Anzeige). */
   klausel?: { gewaehlt: Werbeklausel; teamSatz?: boolean; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;

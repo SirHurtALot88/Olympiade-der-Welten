@@ -1,3 +1,4 @@
+import type { AnzeigeSpanne } from "@/lib/foundation/potenzial-anzeige";
 import type { DraftScoutNote } from "@/app/foundation/draft-modern/draft-scout-noten";
 import type { KartenfarbenLage } from "./DraftMeinKopf";
 import type { StufenSchwellen } from "@/lib/foundation/stufen-farbe";
@@ -9,10 +10,10 @@ import type { TeamVorbereitung } from "@/lib/market/transfermarkt-kaderstaerke";
 import type { Bekannter } from "@/lib/beziehungen/kader-bekannte";
 
 /** Ein Spieler des eigenen Kaders (Spielstand plus Draft-Picks) mit seinen exakten Eignungen. */
-export type DraftMeinKaderSpieler = { playerId: string; name: string; className: string; ratings: Record<string, number | null | undefined> | null | undefined };
+export type DraftMeinKaderSpieler = { playerId: string; name: string; className: string; ratings: Record<string, number | null | undefined> | null | undefined; vertragText?: string | null };
 
 /** `gehaltEcht` = was der Pick bucht; nur für Sperren. Gezeigt wird `item.salary` bzw. `item.gehaltSpanne`. */
-export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht; gehaltEcht: number };
+export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht; gehaltEcht: number; potenzial?: AnzeigeSpanne | null };
 
 /** Was jede Teil-Ansicht der Draft-Seite braucht. Alles nur lesend; geschrieben wird über `aktionen`. */
 export type DraftKontext = {
@@ -22,6 +23,8 @@ export type DraftKontext = {
   draftVertrag: string;
   /** Regel `draftLaufzeit`: die Vertragslänge wird beim Pick gewählt (Chips 1 bis 5 Saisons). */
   laufzeitWahl: boolean;
+  /** Regel `draftVerhandlung`: jeder eigene Pick läuft durch den Verhandlungstisch. */
+  verhandlung: boolean;
   /** Eigene Verträge je Endsaison (Index 0 = endet nach der laufenden Saison), für „Verträge enden nach“. */
   meineVertragsEnden: number[];
   /** Nummer der laufenden Saison. */
@@ -37,6 +40,8 @@ export type DraftKontext = {
   feedNachladen?: boolean;
   /** Scout-Note und Urteil je gesichtetem Spieler wie in der Scout-Mappe; `null`/fehlt = Spielstand ohne Scout-Kraft. */
   scoutNoten?: Map<string, DraftScoutNote> | null;
+  /** Alter in Jahren (immer sichtbar, auch ungescoutet); `null` ohne Lebenslauf. */
+  alterVon?: (playerId: string) => number | null;
   nebelAus: boolean;
   /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte, aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
   stufenSchwellen: StufenSchwellen;

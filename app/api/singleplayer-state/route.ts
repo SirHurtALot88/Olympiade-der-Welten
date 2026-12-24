@@ -1,5 +1,9 @@
 export const dynamic = "force-dynamic";
 
+import { merkeDraftAbsage } from "@/lib/draft/draft-verhandlung";
+import { mitVorrechnungsKette } from "@/lib/draft/draft-vorrechnen-speicher";
+import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 import { NextResponse } from "next/server";
 
@@ -37,6 +41,7 @@ import { setTeamCaptain } from "@/lib/morale/team-captain-service";
 import { buildContractNegotiationDraft } from "@/lib/market/contract-negotiation-preview";
 import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import { getActiveRoomBySaveId } from "@/lib/room/room-store";
+import { leseSpielstandUpload } from "@/lib/server/spielstand-upload";
 import { findSeatByToken } from "@/lib/room/rejoin";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId, type ServerRoomWriteAuthorization } from "@/lib/room/server-authoritative-write-guard";
@@ -401,7 +406,7 @@ export async function PUT(request: Request) {
     );
   }
 
-  const body = (await request.json()) as {
+  const body = (await leseSpielstandUpload(request)) as {
     saveId?: string;
     gameState?: GameState;
     expectedSaveVersion?: number;
@@ -996,7 +1001,18 @@ async function bearbeitePost(request: Request) {
       },
     });
 
-    save = persistence.saveSingleplayerState(body.saveId, nextGameState);
+    // DRAFT_VERHANDLUNG (24.12.): eine Absage beim Draft-Pick sperrt den Spieler bis zum naechsten eigenen Zug.
+    const draftZustand = ligaDraftDieserSaison(nextGameState);
+    const absageVerdikt = summary.verdict;
+    const stand =
+      draftZustand && draftZustand.status !== "fertig" && body.status === "rejected_bad_experience" && draftVerhandlungAktivFuer(nextGameState) &&
+      (absageVerdikt === "reject_lowball" || absageVerdikt === "reject_not_about_money" || absageVerdikt === "reject_affront")
+        ? { ...nextGameState, seasonState: { ...nextGameState.seasonState, ligaDraft: merkeDraftAbsage(draftZustand, summaryTeam.id, summaryPlayer.id, absageVerdikt) } }
+        : nextGameState;
+
+    // Draft-Vorrechnen (24.12.): die Verhandlungsrunde kommt direkt vor dem Pick und ändert nichts, was die KI-Teams lesen.
+    const negotiationSaveId = body.saveId;
+    save = mitVorrechnungsKette(negotiationSaveId, () => persistence.saveSingleplayerState(negotiationSaveId, stand), true);
     notifyRoomGameplayWrite(negotiationWriteAuth, {
       saveId: body.saveId,
       teamId: summaryTeam.id,

@@ -14,7 +14,9 @@ import { createHash } from "node:crypto";
 import { freemem } from "node:os";
 import { getHeapStatistics } from "node:v8";
 
+import { beschleunigeArenaVorlaufPerQuickSim } from "@/lib/battle/arena-vorlauf-service";
 import { readArenaVorlaufRecord } from "@/lib/foundation/matchday-resolve-snapshot";
+import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
 import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
@@ -116,6 +118,23 @@ export function rechneBuchungVor(params: MatchdayAutoRunParams): Promise<boolean
     .finally(() => laufend.delete(params.saveId));
   laufend.set(params.saveId, { auftrag, zusage });
   return zusage;
+}
+
+/**
+ * DIREKTES BUCHEN MIT EINEM SCHREIBVORGANG (24.12., Quick-Sim oder ohne Zuschauen): Bisher schrieb die Buchung den ganzen Spielstand viermal
+ * (KI-Aufstellungen, Ergebnis, Tabelle, dazu der Arena-Vorlauf). Jetzt rechnet sie wie das Vorrechnen im Speicher und schreibt einmal; damit
+ * gibt es auch keinen halb gebuchten Stand mehr, wenn dazwischen etwas abbricht. `null` = bitte wie bisher buchen (nichts geschrieben).
+ * Schalter `OLY_SPIELTAG_BUENDELN=aus`.
+ */
+export async function bucheGebuendelt(params: MatchdayAutoRunParams): Promise<MatchdayAutoRunResult | null> {
+  if (!vorrechenbar(params) || !spieltagBuendeln()) return null;
+  if (params.options?.arenaModus === "quick-sim") {
+    // Die Arena-Rechnung wie bisher (schreibt ihren Vorlauf selbst); erst die Buchung danach wird gesammelt.
+    const scope = { saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId };
+    await beschleunigeArenaVorlaufPerQuickSim(scope, {}, createPersistenceService());
+  }
+  if (!(await rechneBuchungVor(params))) return null;
+  return uebernimmVorbuchung(params);
 }
 
 /** Schreibt das Vorgerechnete, falls es noch genau passt. `null` = bitte normal buchen. */

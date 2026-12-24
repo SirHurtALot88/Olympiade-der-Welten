@@ -22,6 +22,8 @@ import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
 import { verlaengernStand } from "./verlaengern-stand";
 import { TrainingsplanFenster } from "./entwicklung/TrainingsplanFenster";
+import { TabBericht } from "./bericht/TabBericht";
+import { scoutBerichtReiterFuer } from "@/lib/scouting/scout-bericht-reiter";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { useMoralSicht, useSpielerprofilModell } from "./use-spielerprofil-modell";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
@@ -58,7 +60,7 @@ export type SpielerprofilSeiteProps = {
  */
 export default function SpielerprofilSeite({
   data: rohData,
-  activeTab,
+  activeTab: gewaehlterReiter,
   onTabChange,
   onClose,
   onNavigatePlayer,
@@ -75,6 +77,9 @@ export default function SpielerprofilSeite({
   const modell = useSpielerprofilModell(data);
   // „Zuletzt angesehen“ für die Auswahl im Disziplin-Netz (je Manager-Team, nur lokal im Browser).
   const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
+  // „Bericht“ gibt es nur bei fremden Spielern mit Scout-Kraft; sonst zeigt die Seite an dieser Stelle den Überblick.
+  const berichtAn = scoutBerichtReiterFuer(modell.gameState, betrachterTeamId, data.playerId);
+  const activeTab: PlayerProfileTabId = gewaehlterReiter === "report" && !berichtAn ? "overview" : gewaehlterReiter;
   useEffect(() => {
     merkeAngesehen(betrachterTeamId, data.playerId);
   }, [betrachterTeamId, data.playerId]);
@@ -181,6 +186,7 @@ export default function SpielerprofilSeite({
             <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
           </div>
         </FoundationBandSlot>
+        {activeTab === "report" ? <TabBericht key={data.playerId} data={data} modell={modell} /> : null}
         {activeTab === "overview" ? (
           <TabUeberblick
             data={data}

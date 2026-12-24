@@ -6,7 +6,8 @@
  * ein Zug je Schritt im Server-Prozess und dazwischen Luft, damit andere Anfragen drankommen (höchstens ein Zug Wartezeit).
  *
  * SCHREIBT NIE: alles läuft in `nurImSpeicher` und wird nie gespeichert. Schalter `OLY_DRAFT_VORRECHNEN=aus` stellt es ab; bei weniger als
- * `OLY_DRAFT_VORRECHNEN_MIN_FREI_MB` (Standard 500) freiem Speicher fällt es aus.
+ * `OLY_DRAFT_VORRECHNEN_MIN_FREI_MB` (Standard 900) freiem Speicher fällt es aus. Gemessen braucht es rund 500 MB zusätzlich (24.12.);
+ * läuft gerade der Abschluss-Nebenlauf (eigener Prozess, rund 1,2 GB), bleibt auf dem Server weniger als das frei.
  */
 import { freemem } from "node:os";
 import { getHeapStatistics } from "node:v8";
@@ -21,7 +22,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { normalizeLegacyFinanceScale } from "@/lib/persistence/save-repository";
 import type { PersistenceService } from "@/lib/persistence/types";
 
-const MIN_FREI_MB_STANDARD = 500;
+const MIN_FREI_MB_STANDARD = 900;
 /** Ungenutzt soll nichts liegen bleiben; Ungültiges verwirft ohnehin die Stand-Kennung. */
 const HALTBAR_MS = 15 * 60_000;
 /** Luft zwischen zwei Zügen. */

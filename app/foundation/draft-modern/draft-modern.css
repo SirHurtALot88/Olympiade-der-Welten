@@ -151,6 +151,8 @@
 .drf .db .mz.pz { grid-template-columns:calc(3.8 * var(--u)) calc(2 * var(--u)) minmax(calc(6 * var(--u)),1fr) calc(2.3 * var(--u)) minmax(calc(7 * var(--u)),1.1fr) calc(4.5 * var(--u)) calc(4 * var(--u)) calc(7 * var(--u)) }
 .drf .db .mz.pz img.lg { width:calc(2 * var(--u));height:calc(2 * var(--u));border-radius:calc(.25 * var(--u));object-fit:cover }
 .drf .nb { color:var(--nebel)!important;font-weight:600!important;font-size:.9em!important;letter-spacing:-.01em }
+/* Spannen mit Stufe zeigen auch im Nebel unsere Farbe (Chris, 24.12.), wie die Kästchen im Profil; ohne Stufe bleibt es Nebelblau. */
+.drf .nb.sf-kante { color:var(--sf-farbe, var(--nebel))!important }
 .drf .nb0 { opacity:.78 }
 .drf .mz .ax i.nb { background:rgba(143,180,217,.08) }
 .drf .scp { display:inline-flex;gap:calc(.12 * var(--u));flex:none }
@@ -512,13 +514,11 @@
 
 /* Scout-Note im Brett und in der Auswahl: dieselben Farben wie in der Scout-Mappe (scout-plan.css). */
 .drf .dsn { display:inline-block;min-width:calc(2.6 * var(--u));text-align:center;font-family:var(--schrift-zahl);font-weight:800;font-size:calc(1.05 * var(--u));line-height:1.45;border:1px solid currentColor;border-radius:calc(.35 * var(--u));color:var(--leise);white-space:nowrap;cursor:help }
-.drf .dsn.n1 { color:#0b0f17;background:#f0c35a;border-color:#f0c35a }
-.drf .dsn.n2 { color:#62d394 }
-.drf .dsn.n3 { color:var(--stufe-blau) }
-.drf .dsn.n4 { color:#f3b54a }
-.drf .dsn.n5, .drf .dsn.n6 { color:#ff6058 }
+.drf .dsn:where(.n1,.n2,.n3,.n4,.n5,.n6) { color:var(--wk-f) }
+.drf .dsn.n1 { color:var(--stufe-dunkel);background:var(--wk-f);border-color:var(--wk-f) }
 .drf .dsn.gross { font-size:calc(1.5 * var(--u));min-width:calc(3.6 * var(--u));line-height:1.6;flex:none }
 .drf .mz .sn { text-align:center }
+.drf .mz .alt, .drf .mz .pot { text-align:center }
 .drf-urteil { display:flex;align-items:flex-start;gap:calc(.7 * var(--u));margin:calc(.5 * var(--u)) 0;font-size:calc(.9 * var(--u));line-height:1.3;color:var(--leise) }
 .drf-urteil p { margin:0;min-width:0 }
 .drf-urteil b { color:var(--tinte) }
