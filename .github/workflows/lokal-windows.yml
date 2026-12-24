@@ -25,7 +25,7 @@ jobs:
         env:
           OLY_LOKAL_AUTO: "1"
           OLY_LOKAL_MODUS: messen
-          OLY_LOKAL_ZWEIG: ${{ github.head_ref || github.ref_name }}
+          OLY_LOKAL_ZWEIG: ${{ github.event.pull_request.head.sha || github.sha }}
           OLY_LOKAL_ORDNER: ${{ runner.temp }}\OlyLokal
         run: call scripts\lokal\Olympiade-lokal.cmd
       - name: Messergebnis zeigen
@@ -35,3 +35,24 @@ jobs:
           Get-Content $datei
           Get-Content $datei >> $env:GITHUB_STEP_SUMMARY
           if (Select-String -Path $datei -Pattern 'BLOCKIERT|nicht gemessen' -Quiet) { throw 'Ein Messschritt ist nicht durchgelaufen.' }
+      - name: Zweiter Start mit Update (aelteren Spielstand des Codes vortaeuschen)
+        shell: pwsh
+        env:
+          OLY_LOKAL_AUTO: "1"
+          OLY_LOKAL_MODUS: messen
+          OLY_LOKAL_NUR_HOLEN: "1"
+          GH_TOKEN: ${{ github.token }}
+          OLY_LOKAL_ZWEIG: ${{ github.event.pull_request.head.sha || github.sha }}
+          OLY_LOKAL_ORDNER: ${{ runner.temp }}\OlyLokal
+        run: |
+          $spiel = Join-Path $env:OLY_LOKAL_ORDNER 'spiel'
+          $git = Join-Path $env:OLY_LOKAL_ORDNER 'werkzeug\mingit-2.54.0\cmd\git.exe'
+          $alt = '445e4542'
+          $voll = (gh api "repos/${{ github.repository }}/commits/$alt" --jq .sha)
+          & $git -C $spiel fetch --depth 1 origin $voll
+          & $git -C $spiel checkout -f -B main FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Zurueckstellen auf den aelteren Stand klappt nicht' }
+          $ausgabe = & scripts\lokal\Olympiade-lokal.cmd *>&1 | Out-String
+          $ausgabe
+          if ($LASTEXITCODE -ne 0) { throw 'Zweiter Start ist gescheitert' }
+          if ($ausgabe -match 'neu geholt') { throw 'Update ging nur ueber neu Herunterladen' }

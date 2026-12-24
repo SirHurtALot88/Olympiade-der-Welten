@@ -2,7 +2,7 @@
  * Olympiade auf dem eigenen PC: Pakete holen, bauen, KOPIE des Spielstands holen, Server starten.
  * Aufgerufen von `lokal.ps1` (Windows); laeuft genauso unter Linux:
  *
- *   node scripts/lokal/start.mjs --ordner /tmp/olylokal [--modus messen] [--frisch]
+ *   node scripts/lokal/start.mjs --ordner /tmp/olylokal [--modus spielen|stoppuhr|website|messen] [--frisch]
  *
  * Nichts geht zurueck auf den Server oder nach GitHub (siehe server-schalter.mjs).
  */
@@ -24,10 +24,11 @@ const ordner = path.resolve(wert("ordner", path.join(os.homedir(), "OlyLokal")))
 const modus = wert("modus", "spielen");
 const frisch = args.includes("--frisch");
 const ohneBrowser = args.includes("--ohne-browser");
+const WEBSITE = process.env.OLY_LOKAL_WEBSITE ?? "https://olympiade.duckdns.org";
 const PORT = Number(wert("port", modus === "messen" ? 3312 : 3311));
 const STAND_URL = "https://raw.githubusercontent.com/SirHurtALot88/Olympiade-der-Welten/live-save/data/online-saves/hetzner-live.sqlite.gz";
 
-process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(ordner, "browser");
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(ordner, "browser");
 const SPEICHER = "--max-old-space-size=8192";
 
 const schritt = (text) => console.log(`\n=== ${text} ===`);
@@ -137,6 +138,13 @@ function oeffne(url) {
 
 async function main() {
   mkdirSync(ordner, { recursive: true });
+  if (modus === "website") {
+    // Stoppuhr auf der Website: nur Zuschauen, kein eigener Server.
+    await pakete();
+    const { messfenster } = await import("./messfenster.mjs");
+    await messfenster({ basis: WEBSITE, ordner, art: "website" });
+    return;
+  }
   const adresse = `http://127.0.0.1:${PORT}/foundation`;
   if (await antwortet(PORT)) {
     console.log(`Das Spiel laeuft schon: ${adresse}`);
@@ -162,6 +170,16 @@ async function main() {
     try {
       const { messen } = await import("./messen.mjs");
       await messen({ port: PORT, ordner, saveId: gesund.database?.activeSaveId, commit: gesund.commit, oeffnen: !ohneBrowser });
+    } finally {
+      server.kill();
+    }
+    return;
+  }
+
+  if (modus === "stoppuhr") {
+    try {
+      const { messfenster } = await import("./messfenster.mjs");
+      await messfenster({ basis: `http://127.0.0.1:${PORT}`, ordner, art: "pc" });
     } finally {
       server.kill();
     }

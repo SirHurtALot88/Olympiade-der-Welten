@@ -8,6 +8,7 @@ $Wurzel = if ($env:OLY_LOKAL_ORDNER) { $env:OLY_LOKAL_ORDNER } else { Join-Path 
 $Werkzeug = Join-Path $Wurzel 'werkzeug'
 $Spiel = Join-Path $Wurzel 'spiel'
 $Repo = 'https://github.com/SirHurtALot88/Olympiade-der-Welten.git'
+$Raw = 'https://raw.githubusercontent.com/SirHurtALot88/Olympiade-der-Welten'
 $Curl = Join-Path $env:SystemRoot 'System32\curl.exe'
 $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 
@@ -44,7 +45,20 @@ try {
     $env:Path = "$nodeBin;$(Join-Path $gitOrdner 'cmd');$env:Path"
     $env:GIT_TERMINAL_PROMPT = '0'
 
-    if (-not (Test-Path (Join-Path $Wurzel '.spiel-geholt'))) {
+    $marke = Join-Path $Wurzel '.spiel-geholt'
+    if (Test-Path $marke) {
+        Write-Host "`n=== Nach Updates schauen ==="
+        try {
+            git -C $Spiel fetch --depth 1 origin main
+            Pruefe 'Update'
+            git -C $Spiel checkout -f -B main FETCH_HEAD
+            Pruefe 'Update'
+        } catch {
+            Write-Host 'Update klappt nicht, das Spiel wird neu geholt.'
+            Remove-Item $marke
+        }
+    }
+    if (-not (Test-Path $marke)) {
         Write-Host "`n=== Spiel herunterladen (rund 1 GB, nur beim ersten Mal) ==="
         if (Test-Path $Spiel) { Remove-Item $Spiel -Recurse -Force }
         git -c core.autocrlf=false -c core.longpaths=true clone --depth 1 --filter=blob:none --no-checkout $Repo $Spiel
@@ -57,30 +71,29 @@ try {
         Pruefe 'Herunterladen'
         git -C $Spiel checkout -f main
         Pruefe 'Herunterladen'
-        Set-Content (Join-Path $Wurzel '.spiel-geholt') 'ok'
-    } else {
-        Write-Host "`n=== Nach Updates schauen ==="
-        git -C $Spiel fetch --depth 1 origin main
-        Pruefe 'Update'
-        git -C $Spiel checkout -f -B main FETCH_HEAD
-        Pruefe 'Update'
+        Set-Content $marke 'ok'
     }
-    # Solange die Start-Dateien noch nicht zum Spiel gehören (oder ein Test-Zweig verlangt ist), kommen sie vom Zweig.
-    if ($env:OLY_LOKAL_ZWEIG -or -not (Test-Path (Join-Path $Spiel 'scripts\lokal\start.mjs'))) {
-        git -C $Spiel fetch --depth 1 origin $Zweig
-        Pruefe 'Start-Dateien'
-        git -C $Spiel checkout FETCH_HEAD -- scripts/lokal
-        Pruefe 'Start-Dateien'
+    # Solange die Start-Dateien noch nicht zum Spiel gehören (oder ein Test-Zweig verlangt ist), kommen sie direkt vom Zweig.
+    if ($env:OLY_LOKAL_ZWEIG -or -not (git -C $Spiel ls-files 'scripts/lokal/start.mjs')) {
+        $ziel = Join-Path $Spiel 'scripts\lokal'
+        New-Item -ItemType Directory -Force $ziel | Out-Null
+        foreach ($datei in 'start.mjs', 'server-schalter.mjs', 'nur-lokal.mjs', 'messen.mjs', 'messfenster.mjs') {
+            & $Curl -sSfL --retry 3 -o (Join-Path $ziel $datei) "$Raw/$Zweig/scripts/lokal/$datei"
+            Pruefe "Start-Datei $datei"
+        }
     }
+    if ($env:OLY_LOKAL_NUR_HOLEN) { exit 0 }
 
     $modus = $env:OLY_LOKAL_MODUS
     if (-not $modus) {
-        Write-Host "`n  [Enter]  Spielen"
-        Write-Host "  [M]      Messen: wie schnell ist dieser PC? (ca. 10 Minuten, nichts anklicken)`n"
-        $modus = if ((Read-Host 'Auswahl').Trim().ToLower() -eq 'm') { 'messen' } else { 'spielen' }
+        Write-Host "`n  [Enter]  Spielen (auf diesem PC)"
+        Write-Host "  [Z]      Spielen mit Stoppuhr: zeigt je Klick, was der PC gerechnet und was die Anzeige gebraucht hat"
+        Write-Host "  [W]      Dieselbe Stoppuhr auf der Website, zum Vergleichen (dein echtes Spiel!)"
+        Write-Host "  [M]      Automatisch messen (ca. 10 Minuten, nichts anklicken)`n"
+        $modus = switch ((Read-Host 'Auswahl').Trim().ToLower()) { 'z' { 'stoppuhr' } 'w' { 'website' } 'm' { 'messen' } default { 'spielen' } }
     }
     $weitere = @('--ordner', $Wurzel, '--modus', $modus)
-    if ($modus -eq 'spielen' -and (Test-Path (Join-Path $Wurzel 'spielstand\oly-app.sqlite')) -and -not $env:OLY_LOKAL_AUTO) {
+    if (($modus -eq 'spielen' -or $modus -eq 'stoppuhr') -and (Test-Path (Join-Path $Wurzel 'spielstand\oly-app.sqlite')) -and -not $env:OLY_LOKAL_AUTO) {
         Write-Host "`n  [Enter]  Mit deiner Kopie auf dem PC weiterspielen"
         Write-Host "  [N]      Neue Kopie vom Server holen (überschreibt, was du auf dem PC gespielt hast)`n"
         if ((Read-Host 'Auswahl').Trim().ToLower() -eq 'n') { $weitere += '--frisch' }
