@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     });
 
   try {
-    const vorbereitet = uebernimmAufstellungen({ saveId, seasonId });
+    const vorbereitet = await uebernimmAufstellungen({ saveId, seasonId });
     if (vorbereitet) {
       if (vorbereitet.summary.savedTeams > 0) meldeAufstellungen();
       return NextResponse.json({ ok: true, skipped: false, matchdayId: vorbereitet.matchdayId, summary: vorbereitet.summary });
