@@ -37,6 +37,11 @@ describe("ordnerOf (Chris' Ordnerstruktur)", () => {
     expect(ordnerOf("Gold Rare", "Zauber", "Yu-Gi-Oh! MGED-DE146 X Gold Rare NM")).toBe(ORDNER.zf);
     expect(ordnerOf("Gold Rare", "Effekt", "Yu-Gi-Oh! LDK2-DE001 X Gold Rare NM")).toBe(ORDNER.monster);
   });
+  it("Full Art (UR v2) liegt in Ordner 1", () => {
+    expect(ordnerOf("Ultra Rare", "Effekt", "Yu-Gi-Oh! MAMS-DE005 Cyber Drache UR v2 NM 1st")).toBe(ORDNER.hoch);
+    expect(ordnerOf("Ultra Rare", "Effekt", "Yu-Gi-Oh! MAMS-DE005 Cyber Drache UR v1 NM 1st")).toBe(ORDNER.monster);
+    expect(ordnerOf("Ultra Rare", "Effekt", "Yu-Gi-Oh! RA02-DE006 Kauz Ultra Rare NM 1st v2")).toBe(ORDNER.monster);
+  });
   it("ohne Kartenart und ohne hohe Seltenheit unbekannt", () => {
     expect(ordnerOf("Ultra Rare", null)).toBeNull();
   });

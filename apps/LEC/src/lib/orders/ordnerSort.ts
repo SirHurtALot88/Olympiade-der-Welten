@@ -1,4 +1,4 @@
-import { istGoldExtraDeck, ORDNER, type Kartenart } from "../market/kartenart";
+import { istFullArt, istGoldExtraDeck, ORDNER, type Kartenart } from "../market/kartenart";
 
 /**
  * Positionen einer Bestellung in Chris' Ordner-Reihenfolge (Wunsch 23.12.2026), damit er sie der Reihe nach aus den Ordnern holen kann:
@@ -16,14 +16,15 @@ export function ordnerNummer(ordner: string | null | undefined): number | null {
 }
 
 /** Rang der Seltenheit innerhalb des Ordners; kleiner = weiter vorn. */
-export function seltenheitImOrdner(ordnerNr: number | null, rarity: string | null | undefined): number {
+export function seltenheitImOrdner(ordnerNr: number | null, rarity: string | null | undefined, titel?: string): number {
   const t = (rarity ?? "").toLowerCase();
   if (ordnerNr === 1) {
     if (/starlight|quarter century|25th/.test(t)) return 0;
-    if (/platinum/.test(t)) return 1;
-    if (/ultimate/.test(t)) return 2;
-    if (/collector/.test(t)) return 3;
-    return 4;
+    if (istFullArt(rarity ?? null, titel)) return 1;
+    if (/platinum/.test(t)) return 2;
+    if (/ultimate/.test(t)) return 3;
+    if (/collector/.test(t)) return 4;
+    return 5;
   }
   if (/ultra/.test(t)) return 0;
   if (/super/.test(t)) return 1;
@@ -51,7 +52,7 @@ export function rangImExtraDeck(i: OrdnerSortierbar): number {
 export function sortiereNachOrdner<T extends OrdnerSortierbar>(items: T[]): T[] {
   const key = (i: T) => {
     const nr = ordnerNummer(i.ordner);
-    return { nr: i.pack ? 100 : (nr ?? 99), rang: seltenheitImOrdner(nr, i.rarity) };
+    return { nr: i.pack ? 100 : (nr ?? 99), rang: seltenheitImOrdner(nr, i.rarity, i.title) };
   };
   return [...items].sort((a, b) => {
     const ka = key(a);

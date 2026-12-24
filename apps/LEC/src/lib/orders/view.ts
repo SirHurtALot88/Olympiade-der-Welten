@@ -243,7 +243,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       verdict,
       reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
       reorderedQty: row?.reorderedQty ?? null,
-      ordner: row?.ordner ?? ordnerOf(rarityFromTitle(i.title), null),
+      ordner: row?.ordner ?? ordnerOf(rarityFromTitle(i.title), null, i.title),
       kartenart: row?.kartenart ?? null,
       rarity: rarityFromTitle(i.title),
       pack: (i.article?.packQty ?? 1) > 1 || /^\s*[2-9]\s*x\s/i.test(i.title),
