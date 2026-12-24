@@ -12,6 +12,7 @@
  * `vorschau` Folgezuege (Standard 6 = „Danach am Zug“ im Mockup) und merkt sich das Ergebnis je Draft-Stand.
  * „gefragt“ zaehlt deshalb ueber diese Teams, nicht ueber alle 32.
  */
+import { draftGeldLageFuer, type GeldLage } from "@/lib/finance/liga-geld";
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
@@ -218,6 +219,8 @@ export type LigaDraftAnsicht = {
     gehaltNachDraft?: number | null;
     /** Stand für die Apron-Warnung (Linien im Draft mindestens am Referenzgehalt); `null` ohne Linien. */
     apron: ApronKontext | null;
+    /** „Geld in der Liga“ (24.12.): Gehalt, tragbar, empfohlen, geschätzte Linien; `null` außerhalb des Startdrafts. */
+    geld: GeldLage | null;
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
     pflichtReserve: number;
     /** Hoechstens so viel Abloese fuer diesen Pick (Kasse − Pflichtreserve; unter dem Minimum bleibt der billigste immer). */
@@ -487,6 +490,7 @@ export function baueLigaDraftAnsicht(input: {
       },
       gemeinsameKasse: draftKasseAus(gameState, rahmen.stand),
       apron: apronKontext(gameState, teamId),
+      geld: draftGeldLageFuer(gameState, teamId, zeige),
       maxAbloese:
         Math.round(
           Math.min(
