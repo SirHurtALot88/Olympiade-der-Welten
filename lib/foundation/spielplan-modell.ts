@@ -594,6 +594,7 @@ export function ticketFuer(gameState: GameState, teamId: string, matchdayId: str
   }
   const erwartet = rechneHeimspiel({
     plaetze: stand.plaetze,
+    massstab: stand.massstab,
     fanbasis: stand.fanbasis,
     stimmung: stand.stimmung,
     liga1: istLiga1(gameState, teamId),

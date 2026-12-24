@@ -11,8 +11,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 import { ausbauErlaubt, BEREICH_NAME } from "@/lib/arena/arena-ausbau";
 import {
-  OBERGRENZE,
-  SCHRITT_GROESSE,
+  obergrenze,
+  schrittGroesse,
   ausbauVorschau,
   gesamtPlaetze,
   maxSchritte,
@@ -49,11 +49,11 @@ export function useArenaModell(gameState: GameState, teamId: string, f: Freigabe
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
 
   const vorschau = useMemo(
-    () => ausbauVorschau({ plaetze: stand.plaetze, schritte: plan, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim }),
+    () => ausbauVorschau({ plaetze: stand.plaetze, schritte: plan, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim, massstab: stand.massstab }),
     [stand, plan, liga1, sponsor, tabelle, heim],
   );
   const heute = useMemo(
-    () => rechneHeimspiel({ plaetze: stand.plaetze, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle }),
+    () => rechneHeimspiel({ plaetze: stand.plaetze, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, massstab: stand.massstab }),
     [stand, liga1, sponsor, tabelle],
   );
   const schnitt = letzteDreiSchnitt(stand);
@@ -70,7 +70,7 @@ export function useArenaModell(gameState: GameState, teamId: string, f: Freigabe
   const setzeSchritt = (b: ArenaBereich, d: number) => {
     setGeprueft(false);
     setMeldung(null);
-    setPlan((p) => ({ ...p, [b]: Math.max(0, Math.min(maxSchritte(b) - schritteGebaut(b, stand.plaetze[b]), p[b] + d)) }));
+    setPlan((p) => ({ ...p, [b]: Math.max(0, Math.min(maxSchritte(b) - schritteGebaut(b, stand.plaetze[b], stand.massstab), p[b] + d)) }));
   };
   const kannBauen = kannSchreiben && Boolean(onAktion) && aktiv && erlaubt && geplant && !sperre && !laeuft;
   const bauen = async () => {
@@ -94,7 +94,9 @@ export function useArenaModell(gameState: GameState, teamId: string, f: Freigabe
 
 function ArenaSchema({ a, sel }: { a: ArenaModell; sel: string }) {
   const p = a.stand.plaetze;
-  const r = (b: ArenaBereich, plus: number) => 20 + 60 * Math.sqrt(Math.min(OBERGRENZE[b], p[b] + plus * SCHRITT_GROESSE[b]) / OBERGRENZE[b]);
+  const schritt = schrittGroesse(a.stand.massstab);
+  const hoechstens = obergrenze(a.stand.massstab);
+  const r = (b: ArenaBereich, plus: number) => 20 + 60 * Math.sqrt(Math.min(hoechstens[b], p[b] + plus * schritt[b]) / hoechstens[b]);
   const font = { fontFamily: "var(--schrift-zahl)" } as const;
   return (
     <svg viewBox="0 0 240 190" role="img" aria-label="Schema der Arena">
@@ -133,6 +135,8 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
     );
   }
   const { stand } = a;
+  const schritt = schrittGroesse(stand.massstab);
+  const hoechstens = obergrenze(stand.massstab);
   return (
     <div className="geb-arena" data-testid="gebaeude-arena">
       <div className="geb-arena__schema">
@@ -141,10 +145,10 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
       <div className="geb-arena__ber">
         {ARENA_BEREICHE.map((b) => {
           const z = a.vorschau.zeilen.find((x) => x.bereich === b)!;
-          const gebaut = schritteGebaut(b, stand.plaetze[b]);
+          const gebaut = schritteGebaut(b, stand.plaetze[b], stand.massstab);
           const alle = maxSchritte(b);
-          const pro = (SCHRITT_GROESSE[b] * preisJePlatz(b, a.liga1) * a.heim);
-          const nach = stand.plaetze[b] + a.plan[b] * SCHRITT_GROESSE[b];
+          const pro = schritt[b] * preisJePlatz(b, a.liga1, stand.massstab) * a.heim;
+          const nach = stand.plaetze[b] + a.plan[b] * schritt[b];
           return (
             <div
               key={b}
@@ -164,15 +168,15 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
               <div>
                 <h4>{BEREICH_NAME[b]}</h4>
                 <small className="bc-t">
-                  {gebaut < alle ? `Schritt +${ganz(SCHRITT_GROESSE[b])} · ${C(schrittPreis(b, gebaut + 1))}` : "Obergrenze erreicht"}
+                  {gebaut < alle ? `Schritt +${ganz(schritt[b])} · ${C(schrittPreis(b, gebaut + 1))}` : "Obergrenze erreicht"}
                 </small>
               </div>
               <div>
-                <div className="geb-bz__bal" title={`Ausbaustand: ${ganz(stand.plaetze[b])} Plätze gebaut, höchstens ${ganz(OBERGRENZE[b])}. Der Balken zeigt den Ausbau, nicht die Auslastung.`}>
-                  <b style={{ width: `${(stand.plaetze[b] / OBERGRENZE[b]) * 100}%` }} />
-                  <em style={{ left: `${(stand.plaetze[b] / OBERGRENZE[b]) * 100}%`, width: `${((a.plan[b] * SCHRITT_GROESSE[b]) / OBERGRENZE[b]) * 100}%` }} />
+                <div className="geb-bz__bal" title={`Ausbaustand: ${ganz(stand.plaetze[b])} Plätze gebaut, höchstens ${ganz(hoechstens[b])}. Der Balken zeigt den Ausbau, nicht die Auslastung.`}>
+                  <b style={{ width: `${(stand.plaetze[b] / hoechstens[b]) * 100}%` }} />
+                  <em style={{ left: `${(stand.plaetze[b] / hoechstens[b]) * 100}%`, width: `${((a.plan[b] * schritt[b]) / hoechstens[b]) * 100}%` }} />
                   <span className="bc-t">
-                    {ganz(nach)} / {ganz(OBERGRENZE[b])}
+                    {ganz(nach)} / {ganz(hoechstens[b])}
                   </span>
                 </div>
                 <small className="bc-t">
@@ -186,7 +190,7 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
               </div>
               <div>
                 <strong className="bc-t">{a.plan[b] > 0 ? C(z.kosten) : "–"}</strong>
-                <small className="bc-t">{a.plan[b] > 0 ? `+${ganz(a.plan[b] * SCHRITT_GROESSE[b])} · Unterhalt +${C(z.unterhalt)}` : "kein Ausbau geplant"}</small>
+                <small className="bc-t">{a.plan[b] > 0 ? `+${ganz(a.plan[b] * schritt[b])} · Unterhalt +${C(z.unterhalt)}` : "kein Ausbau geplant"}</small>
               </div>
               <span className="geb-step" onClick={(e) => e.stopPropagation()}>
                 <button type="button" aria-label={`${BEREICH_NAME[b]} weniger`} disabled={a.plan[b] <= 0} onClick={() => {
@@ -243,6 +247,8 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
 /** Das Blatt "Ausbau planen" rechts, wenn eine Platzart gewaehlt ist. */
 export function ArenaBlatt({ a, sel, onWaehle, delegiert, kasse }: { a: ArenaModell; sel: string; onWaehle: (b: ArenaBereich) => void; delegiert: boolean; kasse: number }) {
   const { stand, vorschau } = a;
+  const schritt = schrittGroesse(stand.massstab);
+  const hoechstens = obergrenze(stand.massstab);
   const bringt = vorschau.nettoErwartet;
   const label = !a.geplant ? "Erst Schritte wählen" : a.geprueft ? `Ausbau bestätigen · ${C(a.kosten)}` : `Ausbau prüfen · ${C(a.kosten)}`;
   return (
@@ -251,7 +257,7 @@ export function ArenaBlatt({ a, sel, onWaehle, delegiert, kasse }: { a: ArenaMod
         <em>Arena · Ausbau von Hand</em>
         <h2>Ausbau planen</h2>
         <p>
-          Stehplätze und Sitzplätze in Schritten zu 1.000, Logen zu 100. Obergrenzen {ganz(OBERGRENZE.steh)} / {ganz(OBERGRENZE.sitz)} / {ganz(OBERGRENZE.loge)}. Die Plätze zählen ab dem nächsten gebuchten Heimspiel. Kein Rückbau.
+          Stehplätze und Sitzplätze in Schritten zu {ganz(schritt.steh)}, Logen zu {ganz(schritt.loge)}. Obergrenzen {ganz(hoechstens.steh)} / {ganz(hoechstens.sitz)} / {ganz(hoechstens.loge)}. Die Plätze zählen ab dem nächsten gebuchten Heimspiel. Kein Rückbau.
         </p>
       </div>
       <div className="geb-bi">
@@ -271,7 +277,7 @@ export function ArenaBlatt({ a, sel, onWaehle, delegiert, kasse }: { a: ArenaMod
                 <span>
                   {BEREICH_NAME[b]}{" "}
                   <span className="bc-t geb-leise">
-                    {ganz(stand.plaetze[b])} → {ganz(stand.plaetze[b] + a.plan[b] * SCHRITT_GROESSE[b])}
+                    {ganz(stand.plaetze[b])} → {ganz(stand.plaetze[b] + a.plan[b] * schritt[b])}
                   </span>
                 </span>
                 <i className="bc-t">{a.plan[b]}</i>

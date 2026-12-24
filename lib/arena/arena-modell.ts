@@ -57,6 +57,17 @@ export const UEBERLAUF_SITZ_ZU_STEH = 0.8;
 /** Zuschlag auf Tageskarten bei ausverkauftem Haus: halber Ueberhang, hoechstens +25 % (Logen +50 %). */
 export const ZUSCHLAG_MAX: Record<ArenaBereich, number> = { steh: 0.25, sitz: 0.25, loge: 0.5 };
 
+/**
+ * MASSSTAB (Chris, 24.12.; Stempel `arenaSpreizung`): in neuen Spielen haben die Stadien rund 2,5-mal so viele Plaetze und Fans, dafuer kostet eine
+ * Karte nur zwei Fuenftel. Grundarena, Ausbau-Schritt und Obergrenzen wachsen mit, Bau und Unterhalt je Schritt bleiben gleich: das Geld bleibt dasselbe.
+ * Der Massstab steht am Arena-Stand (`ArenaTeamStand.massstab`, fehlt = 1); jede Rechnung mit Plaetzen bekommt ihn von dort.
+ */
+export const ARENA_MASSSTAB_WEIT = 2.5;
+export const malMassstab = (p: ArenaPlaetze, massstab: number): ArenaPlaetze => ({ steh: p.steh * massstab, sitz: p.sitz * massstab, loge: p.loge * massstab });
+export const grundPlaetze = (massstab = 1): ArenaPlaetze => malMassstab(GRUND_PLAETZE, massstab);
+export const schrittGroesse = (massstab = 1): ArenaPlaetze => malMassstab(SCHRITT_GROESSE, massstab);
+export const obergrenze = (massstab = 1): ArenaPlaetze => malMassstab(OBERGRENZE, massstab);
+
 export const NULL_PLAETZE: ArenaPlaetze = { steh: 0, sitz: 0, loge: 0 };
 export const EINS_PLAETZE: ArenaPlaetze = { steh: 1, sitz: 1, loge: 1 };
 
@@ -72,20 +83,20 @@ export function gesamtPlaetze(p: ArenaPlaetze): number {
 }
 
 /** Preis EINES Platzes je Heimspiel in C. */
-export function preisJePlatz(bereich: ArenaBereich, liga1: boolean): number {
-  return (PREIS_JE_1000[bereich] / 1000) * (liga1 ? LIGA1_PREISFAKTOR : 1);
+export function preisJePlatz(bereich: ArenaBereich, liga1: boolean, massstab = 1): number {
+  return ((PREIS_JE_1000[bereich] / 1000) * (liga1 ? LIGA1_PREISFAKTOR : 1)) / massstab;
 }
 
 /** Volles Haus je Saison (`heimspiele` Heimspiele) in C. */
-export function volleHausSaison(plaetze: ArenaPlaetze, liga1: boolean, heimspiele = HEIMSPIELE_REFERENZ): number {
-  return ARENA_BEREICHE.reduce((s, b) => s + plaetze[b] * preisJePlatz(b, liga1) * heimspiele, 0);
+export function volleHausSaison(plaetze: ArenaPlaetze, liga1: boolean, heimspiele = HEIMSPIELE_REFERENZ, massstab = 1): number {
+  return ARENA_BEREICHE.reduce((s, b) => s + plaetze[b] * preisJePlatz(b, liga1, massstab) * heimspiele, 0);
 }
 
 /* ------------------------------------------------------------------------------------------------ Ausbau */
 
 /** Zahl der Schritte, die ein Bereich ueber der Grundarena hat. */
-export function schritteGebaut(bereich: ArenaBereich, plaetze: number): number {
-  return Math.max(0, Math.round((plaetze - GRUND_PLAETZE[bereich]) / SCHRITT_GROESSE[bereich]));
+export function schritteGebaut(bereich: ArenaBereich, plaetze: number, massstab = 1): number {
+  return Math.max(0, Math.round((plaetze / massstab - GRUND_PLAETZE[bereich]) / SCHRITT_GROESSE[bereich]));
 }
 
 export function maxSchritte(bereich: ArenaBereich): number {
@@ -105,12 +116,12 @@ export function bauKosten(bereich: ArenaBereich, gebaut: number, schritte: numbe
   return runde2(summe);
 }
 
-export function unterhaltSaison(plaetze: ArenaPlaetze): number {
-  return runde2(ARENA_BEREICHE.reduce((s, b) => s + schritteGebaut(b, plaetze[b]) * UNTERHALT_JE_SCHRITT[b], 0));
+export function unterhaltSaison(plaetze: ArenaPlaetze, massstab = 1): number {
+  return runde2(ARENA_BEREICHE.reduce((s, b) => s + schritteGebaut(b, plaetze[b], massstab) * UNTERHALT_JE_SCHRITT[b], 0));
 }
 
-export function plaetzeNachSchritten(plaetze: ArenaPlaetze, schritte: Partial<Record<ArenaBereich, number>>): ArenaPlaetze {
-  return mapBereiche((b) => Math.min(OBERGRENZE[b], plaetze[b] + (schritte[b] ?? 0) * SCHRITT_GROESSE[b]));
+export function plaetzeNachSchritten(plaetze: ArenaPlaetze, schritte: Partial<Record<ArenaBereich, number>>, massstab = 1): ArenaPlaetze {
+  return mapBereiche((b) => Math.min(OBERGRENZE[b] * massstab, plaetze[b] + (schritte[b] ?? 0) * SCHRITT_GROESSE[b] * massstab));
 }
 
 /* ------------------------------------------------------------------------------------------------ Nachfrage und Kasse */
@@ -131,6 +142,8 @@ export type HeimspielEingabe = {
   dauer?: ArenaPlaetze;
   /** LIGA-FAKTOR (07.12., `einnahmenFaktorFuer`): wirkt auf die Tageskasse; 1 ohne die Regel. */
   faktor?: number;
+  /** Massstab des Arena-Stands (`ArenaTeamStand.massstab`); 1 ohne. */
+  massstab?: number;
 };
 
 export type HeimspielErgebnis = {
@@ -193,7 +206,7 @@ export function rechneHeimspiel(e: HeimspielEingabe): HeimspielErgebnis {
     const tages = a * (pl - d);
     auslastung[b] = a;
     zuschlag[b] = z;
-    kasse[b] = tages * preisJePlatz(b, e.liga1) * (1 + z) * (e.faktor ?? 1);
+    kasse[b] = tages * preisJePlatz(b, e.liga1, e.massstab) * (1 + z) * (e.faktor ?? 1);
     besucher += d + tages;
   }
   const tickets = kasse.steh + kasse.sitz + kasse.loge;
@@ -237,15 +250,25 @@ export function serieNachSpieltag(serie: number, deltaPunkte: number | null): nu
 
 /* ------------------------------------------------------------------------------------------------ Dauerkarten */
 
-export function dauerkartenPlaetze(plaetze: ArenaPlaetze, stufe: DauerkartenStufe): ArenaPlaetze {
-  const a = DAUERKARTEN_ANTEIL[stufe];
-  return mapBereiche((b) => Math.round(plaetze[b] * a));
+/**
+ * ARENA-SPREIZUNG (24.12.): mit dem neuen Massstab werden je Bereich hoechstens so viele Dauerkarten verkauft, wie Fans kommen
+ * wollen. Sonst verkauft ein grosses leeres Stadion mehr Dauerkarten, als der Klub Fans hat. Laufende Spiele (Massstab 1)
+ * rechnen unveraendert (`undefined`); die Tageskasse rechnet wie bisher.
+ */
+export function dauerkartenBasis(stand: { plaetze: ArenaPlaetze; fanbasis: number; stimmung: number; massstab?: number }): ArenaPlaetze | undefined {
+  if ((stand.massstab ?? 1) === 1) return undefined;
+  return nachfrageJeBereich({ plaetze: stand.plaetze, fanbasis: stand.fanbasis, stimmung: stand.stimmung, sponsorStufe: 0.5, tabellenAnteil: 0.5 });
 }
 
-/** Das Geld der Dauerkarten (sofort), bei `heimspiele` Heimspielen und Rabatt 25 %. */
-export function dauerkartenGeld(plaetze: ArenaPlaetze, stufe: DauerkartenStufe, liga1: boolean, heimspiele: number): number {
-  const d = dauerkartenPlaetze(plaetze, stufe);
-  return runde2(ARENA_BEREICHE.reduce((s, b) => s + d[b] * preisJePlatz(b, liga1) * heimspiele * (1 - DAUERKARTEN_RABATT), 0));
+export function dauerkartenPlaetze(plaetze: ArenaPlaetze, stufe: DauerkartenStufe, nachfrage?: ArenaPlaetze): ArenaPlaetze {
+  const a = DAUERKARTEN_ANTEIL[stufe];
+  return mapBereiche((b) => Math.round(Math.min(plaetze[b] * a, nachfrage?.[b] ?? Infinity)));
+}
+
+/** Das Geld der Dauerkarten (sofort), bei `heimspiele` Heimspielen und Rabatt 25 %. `nachfrage` aus `dauerkartenBasis`. */
+export function dauerkartenGeld(plaetze: ArenaPlaetze, stufe: DauerkartenStufe, liga1: boolean, heimspiele: number, massstab = 1, nachfrage?: ArenaPlaetze): number {
+  const d = dauerkartenPlaetze(plaetze, stufe, nachfrage);
+  return runde2(ARENA_BEREICHE.reduce((s, b) => s + d[b] * preisJePlatz(b, liga1, massstab) * heimspiele * (1 - DAUERKARTEN_RABATT), 0));
 }
 
 /** Die KI-Regel (f.2): erwartete Auslastung unter 70 % -> viel, ueber 80 % -> wenig, sonst normal; Kasse knapp -> eine Stufe hoeher. */
@@ -310,20 +333,24 @@ export function ausbauVorschau(input: {
   sponsorStufe: number;
   tabellenAnteil: number;
   heimspiele?: number;
+  massstab?: number;
 }): AusbauVorschau {
   const n = input.heimspiele ?? HEIMSPIELE_REFERENZ;
-  const nachher = plaetzeNachSchritten(input.plaetze, input.schritte);
-  const basis = { fanbasis: input.fanbasis, stimmung: input.stimmung, liga1: input.liga1, sponsorStufe: input.sponsorStufe, tabellenAnteil: input.tabellenAnteil };
+  const m = input.massstab ?? 1;
+  const nachher = plaetzeNachSchritten(input.plaetze, input.schritte, m);
+  const basis = { fanbasis: input.fanbasis, stimmung: input.stimmung, liga1: input.liga1, sponsorStufe: input.sponsorStufe, tabellenAnteil: input.tabellenAnteil, massstab: m };
   const alt = rechneHeimspiel({ ...basis, plaetze: input.plaetze });
   const neu = rechneHeimspiel({ ...basis, plaetze: nachher });
   const zeilen: AusbauZeile[] = ARENA_BEREICHE.map((b) => {
     const gewuenscht = Math.max(0, Math.round(input.schritte[b] ?? 0));
-    const gebaut = schritteGebaut(b, input.plaetze[b]);
+    const gebaut = schritteGebaut(b, input.plaetze[b], m);
     const schritte = Math.min(gewuenscht, maxSchritte(b) - gebaut);
     const kosten = bauKosten(b, gebaut, schritte);
-    const unterhalt = runde2(schritte * UNTERHALT_JE_SCHRITT[b]);
+    // Mehr Unterhalt = was die Buchung danach nimmt (kleine Stadien unter der Grundarena zahlen erst ab ihr); gezeigt = gebucht.
+    const gebautNachher = schritteGebaut(b, input.plaetze[b] + Math.max(0, schritte) * SCHRITT_GROESSE[b] * m, m);
+    const unterhalt = runde2((gebautNachher - gebaut) * UNTERHALT_JE_SCHRITT[b]);
     const mehrPlaetze = nachher[b] - input.plaetze[b];
-    const voll = mehrPlaetze * preisJePlatz(b, input.liga1) * n - unterhalt;
+    const voll = mehrPlaetze * preisJePlatz(b, input.liga1, m) * n - unterhalt;
     const erwartet = (neu.kasse[b] - alt.kasse[b]) * n - unterhalt;
     return {
       bereich: b,
@@ -355,13 +382,13 @@ export function ausbauVorschau(input: {
 }
 
 /** Eine Zeile der Ausbau-Leiter (h.2 / i.1): Schritt `nr` eines Bereichs. */
-export function leiterZeile(bereich: ArenaBereich, nr: number, liga1: boolean, heimspiele = HEIMSPIELE_REFERENZ) {
-  const plaetze = GRUND_PLAETZE[bereich] + nr * SCHRITT_GROESSE[bereich];
+export function leiterZeile(bereich: ArenaBereich, nr: number, liga1: boolean, heimspiele = HEIMSPIELE_REFERENZ, massstab = 1) {
+  const plaetze = (GRUND_PLAETZE[bereich] + nr * SCHRITT_GROESSE[bereich]) * massstab;
   const bauGesamt = bauKosten(bereich, 0, nr);
   const unterhalt = runde2(nr * UNTERHALT_JE_SCHRITT[bereich]);
   const schrittPreisNr = nr > 0 ? schrittPreis(bereich, nr) : 0;
-  const hausSaison = plaetze * preisJePlatz(bereich, liga1) * heimspiele;
-  const nettoSchritt = SCHRITT_GROESSE[bereich] * preisJePlatz(bereich, liga1) * heimspiele - UNTERHALT_JE_SCHRITT[bereich];
+  const hausSaison = plaetze * preisJePlatz(bereich, liga1, massstab) * heimspiele;
+  const nettoSchritt = SCHRITT_GROESSE[bereich] * massstab * preisJePlatz(bereich, liga1, massstab) * heimspiele - UNTERHALT_JE_SCHRITT[bereich];
   return {
     nr,
     plaetze,

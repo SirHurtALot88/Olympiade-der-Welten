@@ -88,6 +88,7 @@ import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { arenaStartFuer } from "@/lib/resolve/arena-start";
+import { arenaSpreizungFuer } from "@/lib/resolve/arena-spreizung";
 import { startVertrauenFuer } from "@/lib/resolve/start-vertrauen";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
@@ -560,6 +561,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
+    z("arenaSpreizung", "arenaSpreizung", arenaSpreizungFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
     z("staffelStrecke", "staffelStrecke", staffelStreckeFuer(gs, md)),

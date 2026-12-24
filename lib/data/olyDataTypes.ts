@@ -5674,6 +5674,8 @@ export type SeasonState = {
   gebaeudeWerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SPONSOR_VERTRAGSFORM (24.12., lib/resolve/sponsor-vertragsform.ts): Wechselliste der laufenden Saison; `ursprung` = nur neue Spiele. */
   sponsorVertragsform?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** ARENA_SPREIZUNG (24.12., lib/resolve/arena-spreizung.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
+  arenaSpreizung?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
