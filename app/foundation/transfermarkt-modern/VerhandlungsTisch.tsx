@@ -11,7 +11,8 @@ import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import { CONTRACT_SHAPE_LABELS } from "@/lib/foundation/contract-shape-label";
 import type { ContractNegotiationPreview } from "@/lib/market/contract-negotiation-preview";
-import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
+import type { ReactNode } from "react";
+import type { DraftSteckbrief, TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import type { RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { istVorstandFreigabeGrund, marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import type { GeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
@@ -35,6 +36,7 @@ import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { pronomen } from "@/lib/text/pronomen";
+import { kaestchenKlasseFuerStufe } from "@/lib/foundation/stufen-farbe";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { angebotAmTisch } from "./tisch-angebot";
@@ -75,7 +77,7 @@ export type TischProps = {
   kulisseUrl: string | null;
   disziplinName: string;
   /** Zeile unter dem Namen, z. B. „Eignung ~72 in Hockey · ≈ 3,1 PP". */
-  eignungText: string | null;
+  eignungText: ReactNode;
   wirkungen: RangWirkung[];
   /** Verlängerung: Kaderränge ohne ihn (Mockup „Kaderstärke: Rang, wenn er geht“), dieselbe Rechnung wie der Reiter „Verkauf“. */
   raengeWennErGeht?: RangWirkung[] | null;
@@ -124,6 +126,8 @@ export type TischProps = {
    * eigenen Pick, hoehere Forderung), und die Beschriftungen sprechen vom Pick.
    */
   draftPick?: boolean;
+  /** Im Draft statt der Vorsaisons (die es noch nicht gibt): Steckbrief mit Scout-Note und besten Disziplinen. */
+  draftSpalte?: (steckbrief: DraftSteckbrief | null) => ReactNode;
   /** Freigabe-Text, solange die Vorstand-Freigabe nicht gebaut ist. */
   gesperrtGrund: string | null;
   /** Geld & Freigabe (28.11.): Transfer- und Gehaltstopf mit Kaufprüfung und Angleich-Plan; `null` = keine Daten, keine Sperre. */
@@ -166,6 +170,8 @@ type Stand = {
   anzeige: VertragswertAnzeige | null;
   /** Verhandlungsfenster (28.11.): Leistung, Entwicklung, Form/Moral, Verletzungen, Kaderrang — im Nebel vom Server vergroebert. */
   info: VerhandlungsInfo | null;
+  /** Nur im Draft: der Steckbrief des Spielers (Server). */
+  steckbrief?: DraftSteckbrief | null;
   /** Laufzeit-Forderung (28.11.): Fenster und Bewertung der angebotenen Laufzeit; `null` ohne Regel. */
   laufzeit: LaufzeitBewertung | null;
   /** Nur Verlaengerung: Abgang zum Verkaufswert, falls nicht verlaengert wird. */
@@ -229,6 +235,12 @@ const BLOCK_TEXT: Record<string, string> = {
 
 const FORMEN: ContractShape[] = ["balanced", "front_loaded", "back_loaded"];
 
+/** Fit auf der Farbskala (wie `scoutFitFarbe` in PR #3225): ab +12 blau, ab +6 grün, über −6 gelb, über −12 orange, sonst rot. */
+function fitKaestchen(fit: number): string {
+  const f = Math.round(fit);
+  return kaestchenKlasseFuerStufe(f >= 12 ? 1 : f >= 6 ? 3 : f > -6 ? 4 : f > -12 ? 5 : 7);
+}
+
 function normalisiere(modus: TischModus, antwort: any): Stand | null {
   const summary = antwort?.summary;
   if (!summary) return null;
@@ -250,6 +262,7 @@ function normalisiere(modus: TischModus, antwort: any): Stand | null {
       gehaltK: s.gehaltMitKlausel ?? null,
       anzeige: s.vertragswertAnzeige ?? null,
       info: s.verhandlungsInfo ?? null,
+      steckbrief: s.draftSteckbrief ?? null,
       laufzeit: s.laufzeitForderung ?? null,
       abgang: null,
       vwUrteil: null,
@@ -776,7 +789,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               <div className="txt">
                 <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
                 <h3>{name}</h3>
-                <small>{props.eignungText ?? ""}</small>
+                <small>{props.eignungText}</small>
               </div>
             </div>
             <div className="dsp">
@@ -786,8 +799,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                 {props.fit == null ? (
                   <b className="t">{props.mercenary ? "Käuflich" : fitPunkte != null ? `${fitPunkte > 0 ? "+" : ""}${de(fitPunkte, 1)}` : "—"}{fitPunkte != null && !props.mercenary ? <small>Wechselwille</small> : null}</b>
                 ) : (
-                  <b className="t" style={{ color: props.fit > 0 ? "var(--gut)" : props.fit < 0 ? "var(--warn)" : undefined }}>
-                    {props.fit > 0 ? "+" : ""}{de(props.fit, 1)}
+                  <b className="t" style={props.draftPick ? undefined : { color: props.fit > 0 ? "var(--gut)" : props.fit < 0 ? "var(--warn)" : undefined }}>
+                    {props.draftPick ? <span className={`wk ${fitKaestchen(props.fit)}`}>{props.fit > 0 ? "+" : ""}{de(props.fit, 1)}</span> : <>{props.fit > 0 ? "+" : ""}{de(props.fit, 1)}</>}
                     {fitPunkte != null ? <small>{fitPunkte > 0 ? "+" : ""}{de(fitPunkte, 1)} Wechselwille</small> : null}
                   </b>
                 )}
@@ -876,7 +889,7 @@ export default function VerhandlungsTisch(props: TischProps) {
             ) : null}
           </div>
           {/* Leistung (28.11.): was der Spieler gebracht hat und wie er drauf ist — gezeigt = gebucht, im Nebel vom Server vergroebert. */}
-          <LeistungsSpalte info={stand?.info ?? null} modus={modus} laedt={!stand} />
+          {props.draftPick && props.draftSpalte ? props.draftSpalte(stand?.steckbrief ?? null) : <LeistungsSpalte info={stand?.info ?? null} modus={modus} laedt={!stand} />}
           {/* Angebot */}
           <div>
             <div className="dsp">

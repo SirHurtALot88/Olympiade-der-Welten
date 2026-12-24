@@ -129,6 +129,17 @@ export type TransfermarktBuyParams = {
   deferPersist?: boolean;
 };
 
+export type DraftSteckbrief = {
+  alter: number | null;
+  /** Nur bei voller Aufdeckung, z. B. „Im Abbau“. */
+  alterWort: string | null;
+  /** Stärke und Potenzial wie in der Scout-Mappe (dieselbe Zahl, dieselbe Skala). */
+  staerke: { von: number; bis: number; exakt: boolean } | null;
+  potenzial: { von: number; bis: number; exakt: boolean } | null;
+  /** Farbgrenzen der Mappe (sieben Stufen). */
+  grenzen: { staerke: number[] | null; potenzial: number[] | null; disziplin: number[] | null };
+};
+
 export type TransfermarktBuyPreview = {
   /** FESTE VERKÄUFE (22.12.): sichere Verkäufe, mit denen die Einigung gerechnet ist; `noetig` = ohne sie ginge sie nicht. */
   festeVerkaeufe?: { namen: string[]; erloes: number; gehalt: number; noetig: boolean } | null;
@@ -180,6 +191,8 @@ export type TransfermarktBuyPreview = {
   handgeld?: HandgeldInfo | null;
   /** EXTRA-HANDGELD (22.12.): darf der Mensch hier freiwillig drauflegen, und wie viel mehr Gehalt zählt es für die Zusage (Anteil)? */
   handgeldAufschlagMoeglich?: boolean;
+  /** DRAFT_VERHANDLUNG: was das Team über den Spieler weiß (Alter, Stärke, Potenzial), statt der im Startdraft leeren Vorsaisons. */
+  draftSteckbrief?: DraftSteckbrief | null;
   handgeldBonus?: number;
   /** Aufschlaege auf die Forderung (V4): Ego, Talent (nur als Wort), Interessenten; `null` ohne Aufschlag. */
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;

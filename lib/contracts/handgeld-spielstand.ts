@@ -83,6 +83,20 @@ export function handgeldFuerKauf(
   return berechneHandgeld({ perzentil: marktwertPerzentilListe(gameState, player), jahresgehalt: vertrag.jahresgehalt, laufzeit: vertrag.laufzeit, aufschlag });
 }
 
+/**
+ * DRAFT_VERHANDLUNG (24.12.): beim Draft-Pick ist die Ablöse fällig, also kein Handgeld der Marktklasse. Gebucht wird nur das freiwillige
+ * Extra (Stempel `handgeldAufschlag`), mit dem der Mensch ein knappes Gehaltsangebot versüßt.
+ */
+export function draftExtraHandgeld(
+  gameState: GameState,
+  player: Player,
+  vertrag: { jahresgehalt: number | null | undefined; laufzeit: number; aufschlag: number },
+): HandgeldInfo | null {
+  if (!(vertrag.aufschlag > 0) || !handgeldAktivFuer(gameState) || !handgeldAufschlagAktivFuer(gameState)) return null;
+  const info = berechneHandgeld({ perzentil: marktwertPerzentilListe(gameState, player), jahresgehalt: vertrag.jahresgehalt, laufzeit: vertrag.laufzeit, aufschlag: vertrag.aufschlag });
+  return { ...info, anteil: 0, betrag: info.aufschlag, proJahr: Math.round((info.aufschlag / info.laufzeit) * 100) / 100 };
+}
+
 /** Was auf den Kadereintrag und in die Transferhistorie kommt (schlank). */
 export function handgeldBuchung(info: HandgeldInfo | null): { betrag: number; proJahr: number; laufzeit: number } | null {
   if (!info || info.betrag <= 0) return null;

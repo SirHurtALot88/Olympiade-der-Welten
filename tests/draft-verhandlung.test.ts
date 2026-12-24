@@ -39,6 +39,8 @@ beforeAll(async () => {
       ...frisch.gameState.seasonState,
       teamControlSettings: settings,
       draftLaufzeit: { seasonId: frisch.gameState.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } as never,
+      handgeldRegel: { seasonId: frisch.gameState.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } as never,
+      handgeldAufschlag: { seasonId: frisch.gameState.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } as never,
       // Wie ein laufender Spielstand vor der Regel: noch ohne eigenen Stempel.
       draftVerhandlung: undefined,
     },
@@ -59,7 +61,8 @@ describe("Verhandlung beim Draft-Pick", () => {
     expect(lage?.darfPicken).toBe(true);
     const playerId = gs.seasonState.ligaDraft!.teams[teamId] ? vorschlag(gs) : "";
     const fest = markt.previewLocalTransfermarktBuy({ ...basis(gs, playerId), contractLength: 2, draftLaufzeitPreis: true });
-    const tisch = markt.previewLocalTransfermarktBuy({ ...basis(gs, playerId), contractLength: 2, draftVerhandlung: true });
+    // Ausgeglichene Vertragsform: eine vorne oder hinten lastige ändert die Forderung um wenige Prozent.
+    const tisch = markt.previewLocalTransfermarktBuy({ ...basis(gs, playerId), contractLength: 2, draftVerhandlung: true, contractShape: "balanced" });
     expect(tisch.purchasePrice).toBe(fest.purchasePrice);
     expect(tisch.handgeld ?? null).toBeNull();
     expect(tisch.expectedSalary!).toBeCloseTo(fest.offeredSalary!, 1);
@@ -80,6 +83,21 @@ describe("Verhandlung beim Draft-Pick", () => {
     expect(() => dienst.bucheMenschPick({ persistence, saveId, teamId, playerId, verhandelt: {} })).toThrow("spieler_abgesagt");
   }, 120_000);
 
+  it("Extra-Handgeld: nur das Extra wird fällig, zählt für die Zusage und wird gebucht; der Steckbrief liegt bei", () => {
+    const gs = lade();
+    const playerId = vorschlag(gs, draftAbgesagteSpieler(gs.seasonState.ligaDraft!, teamId));
+    const ohne = markt.previewLocalTransfermarktBuy({ ...basis(gs, playerId), contractLength: 2, draftVerhandlung: true });
+    const mit = markt.previewLocalTransfermarktBuy({ ...basis(gs, playerId), contractLength: 2, draftVerhandlung: true, handgeldAufschlag: 0.5 });
+    expect(mit.handgeldAufschlagMoeglich).toBe(true);
+    expect(mit.handgeld?.betrag).toBe(0.5);
+    expect(mit.handgeld?.anteil).toBe(0);
+    expect(mit.handgeldBonus!).toBeGreaterThan(0);
+    expect(mit.cashAfter).toBeCloseTo(ohne.cashAfter! - 0.5, 2);
+    expect(mit.draftSteckbrief?.staerke).not.toBeNull();
+    // Ohne den Verhandlungstisch (Festkonditionen) bleibt ein Draft-Pick ohne Handgeld.
+    expect(markt.previewLocalTransfermarktBuy({ ...basis(gs, playerId), contractLength: 2, handgeldAufschlag: 0.5 }).handgeld ?? null).toBeNull();
+  }, 120_000);
+
   it("Einigung: gebucht wird genau das verhandelte Gehalt und die Länge; danach ist die Sperre weg", () => {
     const gs = lade();
     const abgesagt = draftAbgesagteSpieler(gs.seasonState.ligaDraft!, teamId);
@@ -88,9 +106,10 @@ describe("Verhandlung beim Draft-Pick", () => {
     const angebot = Math.round(forderung * 1.3 * 100) / 100;
     const vorschau = markt.previewLocalTransfermarktBuy({ ...basis(gs, playerId), contractLength: 3, draftVerhandlung: true, offeredSalary: angebot });
     expect(vorschau.canBuy).toBe(true);
-    const pick = dienst.bucheMenschPick({ persistence, saveId, teamId, playerId, contractLength: 3, verhandelt: { offeredSalary: angebot } });
+    const pick = dienst.bucheMenschPick({ persistence, saveId, teamId, playerId, contractLength: 3, verhandelt: { offeredSalary: angebot, handgeldAufschlag: 0.5 } });
     const eintrag = lade().rosters.find((r) => r.playerId === playerId && r.teamId === teamId)!;
     expect(eintrag.contractLength).toBe(3);
+    expect(eintrag.handgeld?.betrag).toBe(0.5);
     expect(pick.gehalt).toBe(vorschau.offeredSalary);
     expect(draftAbgesagteSpieler(lade().seasonState.ligaDraft!, teamId).size).toBe(0);
   }, 120_000);

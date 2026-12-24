@@ -15,7 +15,9 @@ import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild
 import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
+import { spalteDisziplin, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
 import type { DraftKontext } from "./draft-kontext";
+import { DraftSteckbriefSpalte } from "./DraftSteckbriefSpalte";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 
 export function DraftVerhandlungsTisch({
@@ -40,6 +42,8 @@ export function DraftVerhandlungsTisch({
   const kader = gameState.rosters.filter((r) => r.teamId === mein.teamId);
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
   const eignung = sicht.disziplinen[k.disziplin];
+  // Dieselbe Liga-Farbe wie in der Zeile im Draft-Brett.
+  const eignungFarbe = stufenKlasseFuerSichtWert(eignung, spalteDisziplin(k.disziplin), k.stufenSchwellen).replace("sf-", "wk-");
   const umschichten = k.umschichten;
   // Am `body`, nicht in der Draft-Seite: deren Stile (`.drf .seg`, `.drf .dlg`) würden sonst die Knöpfe im Tisch abschneiden.
   return createPortal(
@@ -47,6 +51,9 @@ export function DraftVerhandlungsTisch({
       <VerhandlungsTisch
         modus="kauf"
         draftPick
+        draftSpalte={(steckbrief) => (
+          <DraftSteckbriefSpalte steckbrief={steckbrief} note={k.scoutNoten?.get(playerId)} sicht={sicht} vorbereitung={k.vorbereitung} disziplinNamen={disziplinNamen} />
+        )}
         saveId={activeSaveId}
         seasonId={gameState.season.id}
         teamId={mein.teamId}
@@ -64,7 +71,7 @@ export function DraftVerhandlungsTisch({
         bildUrl={k.portrait(playerId)}
         kulisseUrl={einsatzlisteKulisseBild(k.disziplin)}
         disziplinName={disziplinNamen[k.disziplin] ?? k.disziplin}
-        eignungText={eignung ? `Eignung ${eignung.text} in ${disziplinNamen[k.disziplin] ?? k.disziplin}` : null}
+        eignungText={eignung ? <>Eignung <span className={`wk ${eignungFarbe ? `${eignungFarbe} wk-zahl` : "wk-leer"}`}>{eignung.text}</span> in {disziplinNamen[k.disziplin] ?? k.disziplin}</> : null}
         wirkungen={k.vorbereitung ? officialDisciplineWeightOrder.map((d) => wirkungMitKandidat(k.vorbereitung!, d, kandidatSpanne(sicht, d))) : []}
         disziplinNamen={disziplinNamen}
         cash={team?.cash ?? mein.kasse}
