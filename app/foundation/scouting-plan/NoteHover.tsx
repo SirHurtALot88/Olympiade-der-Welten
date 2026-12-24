@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * DIE NOTE MIT BEGRÜNDUNG BEIM ÜBERFAHREN (24.12.): Note, Rat, Kurzmeinung, Punkte je Teil und die Summe. Ein Klick öffnet den Reiter „Bericht“.
+ * DIE NOTE MIT BEGRÜNDUNG BEIM ÜBERFAHREN (24.12.): Note, Rat, Kurzmeinung, Punkte je Teil und die Summe. Auf der Karte öffnet ein Klick den Reiter „Bericht“.
  * Die Karte hängt über `HoverKarte` an der Seitenwurzel und wird darum von der Tabelle nie abgeschnitten; unten klappt sie nach oben.
  */
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
@@ -13,7 +13,7 @@ import "./note-hover.css";
 
 const TEIL: Record<ScoutNoteTeilId, string> = { staerke: "Stärke", preis: "Preis", team: "Team", zukunft: "Zukunft", alter: "Alter" };
 
-function Karte({ s }: { s: ScoutPlanSpieler }) {
+function Karte({ s, klickt }: { s: ScoutPlanSpieler; klickt: boolean }) {
   const note = s.note;
   const farbe = scoutNoteFarbe(note?.stufe);
   const z = note?.zerlegung;
@@ -41,32 +41,37 @@ function Karte({ s }: { s: ScoutPlanSpieler }) {
               50 zum Start, zusammen <b>{z.summe} Punkte{z.kappung ? "" : ` = ${note.text}`}</b>
               {z.kappung ? `, gekappt auf ${z.kappung.auf}: ${z.kappung.grund} = ${note.text}` : ""}
             </span>
-            <i>Klick: ganzer Bericht ›</i>
+            {klickt ? <i>Klick: ganzer Bericht ›</i> : null}
           </div>
         </>
       ) : (
         <div className="sbh-fuss">
           <span>Zu wenig gesehen für eine Note.</span>
-          <i>Klick: ganzer Bericht ›</i>
+          {klickt ? <i>Klick: ganzer Bericht ›</i> : null}
         </div>
       )}
     </div>
   );
 }
 
-export function NoteHover({ s, gross, onOpen }: { s: ScoutPlanSpieler; gross?: boolean; onOpen: () => void }) {
+/** Ohne `onOpen` (in Listenzeilen) zeigt die Note nur ihre Aufschlüsselung; der Klick gehört der Zeile und wählt aus. */
+export function NoteHover({ s, gross, onOpen }: { s: ScoutPlanSpieler; gross?: boolean; onOpen?: () => void }) {
   return (
-    <HoverKarte<HTMLButtonElement> inhalt={<Karte s={s} />} klasse="sbh" ausrichtung="rechts">
+    <HoverKarte<HTMLButtonElement> inhalt={<Karte s={s} klickt={Boolean(onOpen)} />} klasse="sbh" ausrichtung="rechts">
       {(p) => (
         <button
           type="button"
           {...p}
           className="sp-notenknopf"
-          aria-label={`Scout-Note ${s.note?.text ?? "keine"}: ganzen Bericht öffnen`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpen();
-          }}
+          aria-label={`Scout-Note ${s.note?.text ?? "keine"}${onOpen ? ": ganzen Bericht öffnen" : ""}`}
+          onClick={
+            onOpen
+              ? (e) => {
+                  e.stopPropagation();
+                  onOpen();
+                }
+              : undefined
+          }
           data-testid="scout-note-knopf"
         >
           <Note note={s.note} gross={gross} hinweis={false} />

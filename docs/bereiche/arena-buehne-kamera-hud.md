@@ -25,7 +25,7 @@ Die Arena fühlt sich an wie eine moderne Sportübertragung (Vorbild Formel 1, d
 - Ruckeln bei Takeshi (24 Läufer): Ursache ungemessen.
 
 ## Offene Aufgaben
-1. Kamera- und Bühnenkonzept (Fable) mit 2,5D für alle 20; Takeshi neu denken (Wellen zu 4, Zwischenzeiten).
+1. Kamera- und Bühnenkonzept (Opus) mit 2,5D für alle 20; Takeshi neu denken (Wellen zu 4, Zwischenzeiten).
 2. Time Trial: Fokus per Klick, Höhenprofil scrollen, Streckenleiste klickbar (Pro-Cycling-Manager-Stil).
 3. Automatischer Arena-Sichtwächter über alle 20 Disziplinen.
 4. Solo/Team klar in Einsatzliste und Score-Banner.

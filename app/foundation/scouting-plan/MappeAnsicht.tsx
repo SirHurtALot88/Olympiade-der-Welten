@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import "@/app/foundation/shared/portraet-vorschau.css";
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { useSpaltenLayout } from "@/app/foundation/shared/spalten-layout";
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
 
@@ -14,6 +14,7 @@ import { spielerBild } from "./ScoutPlanSeite";
 import SpielerKarte from "./SpielerKarte";
 import { MAPPE_SPALTEN, mappeSpaltenVorlage } from "./mappe-spalten";
 import { NoteHover } from "./NoteHover";
+import { profilMarken } from "./profil-marken";
 import { Fit, Geld, Klasse, mitte, Ring, Wert } from "./Werte";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
@@ -44,7 +45,12 @@ function sortWert(s: ScoutPlanSpieler, spalte: Spalte): number | string {
 
 type Props = {
   ansicht: ScoutPlanAnsicht;
-  anzahlProfile: number;
+  /** Die gespeicherten Suchen der eigenen Profile, in der Reihenfolge der Reiter (nach ihnen ordnet auch der Server die Zeilen zu). */
+  profile: ScoutProfilSuche[];
+  /** Führt zu Schritt 1, mit diesem Profil ausgewählt. */
+  onProfilAendern: (i: number) => void;
+  /** Die Spieler der sichtbaren Seite: für sie werden die Akten im Voraus geholt. */
+  onSichtbar: (ids: string[]) => void;
   gewaehlt: string | null;
   onGewaehlt: (id: string | null) => void;
   gameState: GameState;
@@ -106,7 +112,8 @@ export default function MappeAnsicht(p: Props) {
 
   const liste = useMemo(() => {
     const gefiltert = mappe.filter((s) =>
-      filter === "alle" ? true : filter === "favoriten" ? favoriten.has(s.id) : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter)),
+      // „Ganze Mappe“ ohne Weltstars (Chris, 24.12.: sie verfälschen das Bild); sie haben ihren eigenen Reiter.
+      filter === "alle" ? !s.weltstar : filter === "favoriten" ? favoriten.has(s.id) : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter)),
     );
     const richtung = sort.auf ? 1 : -1;
     return [...gefiltert].sort((a, b) => {
@@ -120,7 +127,13 @@ export default function MappeAnsicht(p: Props) {
   const seiten = Math.max(1, Math.ceil(liste.length / jeSeite));
   const blatt = Math.min(seite, seiten - 1);
   const zeilen = liste.slice(blatt * jeSeite, blatt * jeSeite + jeSeite);
-  const karte = p.gewaehlt && mappe.some((s) => s.id === p.gewaehlt) ? p.gewaehlt : liste[0]?.id ?? null;
+  // Die Karte bleibt beim gewählten Spieler, solange ihn die Liste zeigt; sonst der erste der Liste.
+  const karte = p.gewaehlt && liste.some((s) => s.id === p.gewaehlt) ? p.gewaehlt : liste[0]?.id ?? null;
+  const karteZeile = liste.find((s) => s.id === karte) ?? null;
+  const sichtbar = zeilen.map((s) => s.id).join(",");
+  useEffect(() => {
+    p.onSichtbar(sichtbar ? sichtbar.split(",") : []);
+  }, [sichtbar]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (karte && p.gewaehlt !== karte) p.onGewaehlt(karte);
   }, [karte, p.gewaehlt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -131,11 +144,15 @@ export default function MappeAnsicht(p: Props) {
     p.onAendern((aktuell) => setzeFavorit({ gameState: aktuell, teamId: p.teamId, playerId: s.id, an, saveId: p.saveId }));
   };
 
-  const reiter = (id: string, text: string, n: number) => (
-    <button key={id} type="button" className={`sp-tag${filter === id ? " an" : ""}`} onClick={() => { setFilter(id); setSeite(0); }}>
+  const reiter = (id: string, text: string, n: number, titel?: string) => (
+    <button key={id} type="button" title={titel} className={`sp-tag${filter === id ? " an" : ""}`} onClick={() => { setFilter(id); setSeite(0); }}>
       {text} · {n}
     </button>
   );
+
+  const profilNr = filter !== "alle" && filter !== "favoriten" && filter !== "welt" ? Number(filter) : null;
+  const gesucht = profilNr != null ? p.profile[profilNr] : undefined;
+  const marken = (i: number) => (p.profile[i] ? profilMarken(p.profile[i]!, p.ansicht.disziplinen) : []);
 
   return (
     <div className="sp-buehne mappe">
@@ -143,8 +160,8 @@ export default function MappeAnsicht(p: Props) {
         <div className="sp-pk">
           <h2>Scout-Mappe</h2>
           <div className="sp-tags">
-            {reiter("alle", "Ganze Mappe", mappe.length)}
-            {Array.from({ length: p.anzahlProfile }, (_, i) => reiter(String(i), `Profil ${i + 1}`, mappe.filter((s) => s.profile.includes(i)).length))}
+            {reiter("alle", "Ganze Mappe", mappe.filter((s) => !s.weltstar).length, "Alle Spieler der Mappe ohne die Weltstars")}
+            {p.profile.map((_, i) => reiter(String(i), `Profil ${i + 1}`, mappe.filter((s) => s.profile.includes(i)).length, `Gesucht: ${marken(i).join(" · ")}`))}
             {reiter("welt", "Weltstars", mappe.filter((s) => s.weltstar).length)}
             {reiter("favoriten", "★ Favoriten", mappe.filter((s) => favoriten.has(s.id)).length)}
           </div>
@@ -159,6 +176,16 @@ export default function MappeAnsicht(p: Props) {
             </button>
           ) : null}
         </div>
+        {profilNr != null && gesucht ? (
+          <div className="sp-suche" data-testid="scout-mappe-suche">
+            <span className="sp-gk">Gesucht</span>
+            {marken(profilNr).map((m) => (
+              <span key={m} className="sp-marke">{m}</span>
+            ))}
+            <span className="sp-sp" />
+            <button type="button" className="sp-aendern" onClick={() => p.onProfilAendern(profilNr)} data-testid="scout-mappe-suche-aendern">ändern ›</button>
+          </div>
+        ) : null}
         <div
           className="sp-tabelle"
           ref={tabelle}
@@ -178,6 +205,8 @@ export default function MappeAnsicht(p: Props) {
               <span key={id} className="sp-kopfzelle">
                 <button
                   type="button"
+                  // Die Farbe der Beträge ist kein Höhenmaß, sondern das Preis-Urteil der Scout-Note (`preisUrteil`).
+                  title={id === "gehalt" ? "Farbe: Gehalt im Verhältnis zur Leistung. Blau oder grün heißt günstig, orange oder rot heißt teuer." : undefined}
                   className={`${sort.spalte === id ? "an" : ""}${id === "pow" || id === "spe" || id === "men" || id === "soc" ? ` kf ${id}` : ""}`}
                   aria-sort={sort.spalte === id ? (sort.auf ? "ascending" : "descending") : "none"}
                   onClick={() => { setSort((s) => ({ spalte: id, auf: s.spalte === id ? !s.auf : id === "name" })); setSeite(0); }}
@@ -195,7 +224,7 @@ export default function MappeAnsicht(p: Props) {
               <button type="button" className={`sp-stern${favoriten.has(s.id) ? " an" : ""}`} aria-label={favoriten.has(s.id) ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
                 ★
               </button>
-              <img src={spielerBild(s)} alt="" loading="lazy" className="sp-link" title="Profil öffnen" onClick={(e) => { e.stopPropagation(); p.onOpenPlayer(s.id); }} />
+              <img src={spielerBild(s)} alt="" loading="lazy" />
               <span className="sp-wer">
                 <button type="button" className="sp-zeilenname sp-link" title="Profil öffnen" onClick={(e) => { e.stopPropagation(); p.onOpenPlayer(s.id); }} data-testid="scout-mappe-name">{s.name}</button>
                 <small>
@@ -217,7 +246,7 @@ export default function MappeAnsicht(p: Props) {
               </span>
               <Geld wert={s.gehalt} max={geldMax.gehalt} urteil={s.note?.preis} />
               <Fit s={s} />
-              <NoteHover s={s} onOpen={() => p.onOpenPlayer(s.id)} />
+              <NoteHover s={s} />
               <span className={`sp-urt${s.meinung.rat === "Vergeben." ? " vergeben" : ""}`}>
                 <b>{s.meinung.rat}</b>
                 <small>{s.meinung.kurz}</small>
@@ -241,10 +270,10 @@ export default function MappeAnsicht(p: Props) {
           ) : null}
         </div>
         <div className="sp-pb">
-          {p.ansicht.bericht && p.ansicht.bericht.spieler.id === karte ? (
-            <SpielerKarte bericht={p.ansicht.bericht} onOpenPlayer={p.onOpenPlayer} urteil geldMax={geldMax} />
+          {karteZeile ? (
+            <SpielerKarte spieler={karteZeile} bericht={p.ansicht.bericht?.spieler.id === karteZeile.id ? p.ansicht.bericht : null} onOpenPlayer={p.onOpenPlayer} urteil geldMax={geldMax} />
           ) : (
-            <p className="sp-leer">{karte ? "Der Scout holt die Akte …" : "Wähle einen Spieler."}</p>
+            <p className="sp-leer">Wähle einen Spieler.</p>
           )}
         </div>
       </section>

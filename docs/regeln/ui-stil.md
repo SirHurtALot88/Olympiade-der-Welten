@@ -87,7 +87,7 @@ gefunden, der modern ist und den ich richtig cool finde! jetzt können wir die g
 nächsten Wochen hardcore verbessern!!"
 
 - **Ablauf für jedes größere Konzept** (neue Seite, Umbau einer Seite, neues System wie Finanzen,
-  Form/Moral, Sponsoren): (1) klickbares Mockup + kurze Erklärung (Fable als Design-Berater), (2) Chris
+  Form/Moral, Sponsoren): (1) klickbares Mockup + kurze Erklärung (Opus als Entwerfer, seit 24.12.), (2) Chris
   sagt „bau das“ oder korrigiert, (3) Bau mit Sonnet, (4) Prüfung/Merge durch die Hauptsitzung. Erst
   bauen, wenn Chris das Mockup gesehen hat.
 - **Der verbindliche Stil** ist der der Mockups vom 17.11.: `public/mockups/basketball-ui-mockup-17-11.html`,
@@ -227,6 +227,14 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 - **Kaderkarte ohne CA/PO-Sterne.** Auswahlliste „Sortieren“ dunkel mit heller Schrift (`color-scheme: dark`).
 - **Hover kurz und tabellarisch:** Zeile je Wert, höchstens eine Zeile Regel (`Tipp` mit `tabelle` in `TrainingModern.tsx`); keine Absatz-Hover.
 - **CSS-Klassen allgemein benannter Seiten immer unter der Seitenwurzel** (`.oly-vst …`); ein loses `.bank img` verkleinerte im Produktionsbau die Porträts der Depth-Chart-Bank (Wächter `tests/achsen-schnitt.test.ts`).
+
+## Zeile wählt aus, nur der Name öffnet das Profil (Chris, 24.12.)
+
+„wenn ich in die zeile klicke bitte zeile auswählen nur auf dem namen soll sich das profil öffnen! -> das ist auch sowas was überall gelten soll“
+
+- Ein Klick irgendwo in eine Spielerzeile wählt nur aus (rechte Spalte, Hervorhebung), auch ein zweiter. Das Profil öffnet nur der Klick auf den Namen. Bild, Werte und Note in der Zeile öffnen nichts.
+- Stern und Knöpfe in der Zeile behalten ihre Funktion und wählen nicht mit aus. Enter wählt aus.
+- Umgesetzt: Draft-Brett (Freie Spieler, Wunschliste, Alle Picks, Am-Zug-Karten) und Scout-Mappe (`app/foundation/shared/klickregel.ts`). Andere Spielertabellen beim nächsten Anfassen angleichen.
 
 ## Tastatursteuerung (Chris, 21.12.)
 

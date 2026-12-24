@@ -203,3 +203,8 @@
 .scoutplan .sp-meinung{flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*.3)}
 .scoutplan .sp-meinung p{font-size:calc(var(--u)*.9);line-height:1.22}
 .scoutplan button.sp-ganz{flex:none;padding:calc(var(--u)*.35) calc(var(--u)*.7);border-radius:calc(var(--u)*.3);background:var(--gold);color:#17120a;font-weight:700;text-align:center;font-size:calc(var(--u)*.95)}
+
+/* Mappe: womit das gewählte Profil gesucht hat (24.12.). */
+.scoutplan .sp-suche{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*.32);padding:calc(var(--u)*.35) calc(var(--u)*.9);border-bottom:1px solid var(--linie);flex:none}
+.scoutplan .sp-suche .sp-marke{text-transform:none;letter-spacing:0;font-size:calc(var(--u)*.86)}
+.scoutplan .sp-aendern{flex:none;font-size:calc(var(--u)*.9);font-weight:700;color:var(--gold);cursor:pointer;white-space:nowrap}

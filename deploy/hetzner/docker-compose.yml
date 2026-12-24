@@ -173,8 +173,8 @@ services:
       OLY_TEIL_SPEICHERN: ${OLY_TEIL_SPEICHERN:-}
       # Spielstand-Schutz (24.12., lib/persistence/spielstand-schutz.ts): leer = "beobachten" (nur protokollieren); "scharf" = veraltete Staende abweisen; "aus" = wie vorher.
       OLY_SPIELSTAND_SCHUTZ: ${OLY_SPIELSTAND_SCHUTZ:-}
-      # PC-Abgleich (24.12., docs/regeln/pc-abgleich.md): leer = AUS; "an" = dieser Server verleiht Spielstände an den PC.
-      OLY_PC_ABGLEICH: ${OLY_PC_ABGLEICH:-}
+      # PC-Abgleich (24.12., docs/regeln/pc-abgleich.md): leer = AN, dieser Server verleiht Spielstände an den PC; "aus" = Weg zurueck.
+      OLY_PC_ABGLEICH: ${OLY_PC_ABGLEICH:-an}
       # Nur Aenderungen nachladen (24.12., lib/persistence/stand-delta): leer = an; "aus" = der Browser laedt wie frueher immer den ganzen Spielstand.
       OLY_SPIELSTAND_DELTA: ${OLY_SPIELSTAND_DELTA:-}
       OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB: ${OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB:-}

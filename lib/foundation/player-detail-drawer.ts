@@ -19,7 +19,7 @@ import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-la
 import { buildPlayerSupport, type PlayerSupportSicht } from "@/lib/season/player-support";
 import { kartenSichtVon, type KartenSicht } from "@/lib/resolve/schiri-karten";
 import type { PlayerEconomyCompareRow } from "@/lib/foundation/player-economy-compare-service";
-import { buildPlayerEconomyCompareMap } from "@/lib/foundation/player-economy-compare-service";
+import { buildPlayerEconomyCompareReport } from "@/lib/foundation/player-economy-compare-service";
 import { resolvePlayerEconomyContract, type PlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { isFiniteNumber, roundValue } from "@/lib/foundation/foundation-number-utils";
 import { baueBelastungsVerlauf, type BelastungsPunkt } from "@/lib/foundation/belastungs-verlauf";
@@ -2341,7 +2341,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
     playerId: player.id,
     referenceSeasonId: seasonPerformance?.seasonId ?? input.gameState.season.id,
   });
-  const economyCompare = buildPlayerEconomyCompareMap({ gameState: input.gameState }).get(player.id) ?? null;
+  // Nur diesen einen Spieler rechnen: die ganze Liga fuer ein Profil kostete zwei Drittel der Ladezeit (24.12.).
+  const economyCompare =
+    buildPlayerEconomyCompareReport({ gameState: input.gameState, playerIds: [player.id], includeSummary: false })
+      .players[0] ?? null;
   // T-023: economy wird direkt nach der Auflösung maskiert, sodass jede nachgelagerte
   // Verwendung (Output-Felder, historyRows, boardTrust-Input, transferContext) automatisch
   // die maskierte Fassung sieht.
