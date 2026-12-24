@@ -1388,7 +1388,9 @@ export async function laufeKiImHintergrund(input: {
     let picks = 0;
     try {
       for (let happen = 0; ; happen += 1) {
-        await new Promise<void>((resolve) => (happen === 0 ? setImmediate(resolve) : setTimeout(resolve, LIGA_DRAFT_HAPPEN_PAUSE_MS)));
+        // Auch VOR dem ersten Happen eine echte Pause (24.12., Zwei-Spieler-Test): mit `setImmediate` rechnete der erste Happen, bevor
+        // die Antwort auf den Anstoß raus war. Die Seite stand bis zu 14 s ohne „KI rechnet …“ mit altem Brett da.
+        await new Promise<void>((resolve) => setTimeout(resolve, LIGA_DRAFT_HAPPEN_PAUSE_MS));
         if (hintergrundAbbruch.has(input.saveId) || input.sollAbbrechen?.()) return { halt: "abgebrochen" as const, picks };
         const happenStart = Date.now();
         const ergebnis = await laufeKiZuegeMitClaude({
