@@ -4,6 +4,7 @@
  *
  * NUR fuer synchrone Ablaeufe: ohne `await` kann in diesem Prozess nichts dazwischen lesen oder schreiben. Die Persistenzdienste aus `createPersistenceService` lesen und
  * schreiben diesen einen Stand waehrenddessen hier, auch die, die sich ein Buchungsweg selbst anlegt. Bricht der Prozess mittendrin ab, ist vom Block nichts geschrieben.
+ * Wirft der Ablauf, gilt `spielstand-schutz.ts`: bei `scharf` wird nichts geschrieben, sonst wie bisher der halbe Stand (bei `beobachten` mit Vermerk).
  *
  * `nurImSpeicher` (23.12.) ist die asynchrone Fassung fuers Vorrechnen: der Puffer haengt am Aufrufkontext (AsyncLocalStorage), nur dieser Ablauf sieht ihn, alle anderen
  * Anfragen lesen weiter die Datenbank. Geschrieben wird nichts; der Aufrufer entscheidet, was mit dem Stand passiert.
@@ -13,6 +14,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { KoopSchreibkonfliktError } from "@/lib/persistence/koop-schreibkonflikt";
 import { angleichenWieBeimSchreiben, createSaveRepository } from "@/lib/persistence/save-repository";
+import { meldeSpielstandSchutz, spielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 
 type Puffer = { saveId: string; save: PersistedSaveGame; geaendert: boolean; geschlossen?: boolean };
@@ -53,14 +55,27 @@ export function gesammeltSpeichern<T>(saveId: string, ablauf: () => T): T {
   const save = repository.getSaveById(saveId);
   if (!save) return ablauf();
   const eigener: Puffer = { saveId, save, geaendert: false };
+  const gelesen = save.gameState.saveVersion ?? 0;
+  const schreibe = () => repository.saveGameState({ saveId, status: eigener.save.status, gameState: eigener.save.gameState, erwarteteVersion: gelesen });
+  let ergebnis: T;
   puffer = eigener;
   try {
-    return ablauf();
-  } finally {
+    ergebnis = ablauf();
+  } catch (error) {
     puffer = null;
-    // Auch nach einem Fehler: was bis dahin gebucht war, stand frueher ebenfalls schon auf der Platte.
-    if (eigener.geaendert) repository.saveGameState({ saveId, status: eigener.save.status, gameState: eigener.save.gameState });
+    if (eigener.geaendert && darfHalbenStandSchreiben(saveId, error)) schreibe();
+    throw error;
   }
+  puffer = null;
+  if (eigener.geaendert) schreibe();
+  return ergebnis;
+}
+
+function darfHalbenStandSchreiben(saveId: string, error: unknown): boolean {
+  const stufe = spielstandSchutzStufe();
+  if (stufe === "aus") return true;
+  meldeSpielstandSchutz({ art: "abbruch", saveId, grund: (error instanceof Error ? error.message : String(error)).slice(0, 300) });
+  return stufe !== "scharf";
 }
 
 /**
@@ -111,7 +126,7 @@ export function allesOderNichts<T>(saveId: string, ablauf: () => Promise<T>): Pr
         throw new KoopSchreibkonfliktError({ saveId, geleseneVersion: vorher?.saveVersion ?? 0, gespeicherteVersion: jetzt?.saveVersion ?? 0 });
       }
       // Ohne `status`: der gilt aus der Datenbank (wie beim Uebernehmen einer Vorbuchung).
-      repository.saveGameState({ saveId, gameState: gerechnet.stand.gameState });
+      repository.saveGameState({ saveId, gameState: gerechnet.stand.gameState, erwarteteVersion: vorher?.saveVersion });
     }
     return gerechnet.ergebnis;
   };

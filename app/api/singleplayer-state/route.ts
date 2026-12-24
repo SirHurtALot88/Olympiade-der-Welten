@@ -519,7 +519,15 @@ export async function PUT(request: Request) {
   if (sperrgrund) {
     return NextResponse.json({ error: sperrgrund, code: SCHREIBSPERRE_CODE, message: sperrgrund }, { status: 409 });
   }
-  const save = persistence.saveSingleplayerState(body.saveId, preparedGameState);
+  let save: PersistedSaveGame;
+  try {
+    save = persistence.saveSingleplayerState(body.saveId, preparedGameState);
+  } catch (error) {
+    // Veralteter Stand (Spielstand-Schutz) ist ein Konflikt (409): der Browser laedt dann neu.
+    const konflikt = istKoopSchreibkonflikt(error) ? koopSchreibkonfliktAntwort(error) : null;
+    if (konflikt) return konflikt;
+    throw error;
+  }
 
   return NextResponse.json({
     save: {

@@ -20,7 +20,9 @@ import {
 import { legeVorvertragAn, vorvertragWunsch, zieheVorvertragZurueck } from "@/lib/market/vorvertrag";
 import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 import { spielerGespraechLesen, spielerGespraechRunde, type SpielerAktion } from "@/lib/market/spieler-gespraech";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { spielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -79,6 +81,11 @@ type Body = {
   confirmToken?: string | null;
   expectedConfirmToken?: string | null;
 };
+
+/** Vorgang, Ausfuehrung und Geld eines Klicks landen in EINEM Schreibvorgang (Rueckweg `OLY_SPIELSTAND_SCHUTZ=aus`). */
+function inEinemZug<T>(saveId: string, ablauf: () => T): T {
+  return spielstandSchutzStufe() === "aus" ? ablauf() : gesammeltSpeichern(saveId, ablauf);
+}
 
 const AKTIONEN = new Set<Aktion>(["vorvertrag_lesen", "vorvertrag_bieten", "vorvertrag_zurueck", "lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
 
@@ -180,16 +187,20 @@ export async function POST(request: Request) {
           : aktion === "spieler_gegen_annehmen"
             ? { art: "gegen_annehmen" }
             : { art: "standard" };
-      const runde = spielerGespraechRunde({ saveId, persistence, kaeuferTeamId: teamId, angebotId }, spielerAktion);
-      if (!runde.ok) return NextResponse.json({ success: false, error: runde.grund, ...antwortLesen(gameState) }, { status: 409 });
-      // Stehen die Bedingungen und ist das Fenster offen, bucht der Wechsel gleich (sonst im Fenster bzw. im naechsten Abschluss).
       let ausfuehrungen: Awaited<ReturnType<typeof fuehreAngeboteAus>> = [];
-      try {
-        ausfuehrungen = fuehreAngeboteAus({ saveId, persistence, abschluss: false });
-      } catch {
-        // Die Einigung steht; die Ausfuehrung holt der naechste Abschluss nach.
-      }
-      gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
+      const runde = inEinemZug(saveId, () => {
+        const gesprochen = spielerGespraechRunde({ saveId, persistence, kaeuferTeamId: teamId, angebotId }, spielerAktion);
+        if (!gesprochen.ok) return gesprochen;
+        // Stehen die Bedingungen und ist das Fenster offen, bucht der Wechsel gleich (sonst im Fenster bzw. im naechsten Abschluss).
+        try {
+          ausfuehrungen = fuehreAngeboteAus({ saveId, persistence, abschluss: false });
+        } catch {
+          // Die Einigung steht; die Ausfuehrung holt der naechste Abschluss nach.
+        }
+        gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
+        return gesprochen;
+      });
+      if (!runde.ok) return NextResponse.json({ success: false, error: runde.grund, ...antwortLesen(gameState) }, { status: 409 });
       const neu = persistence.getSaveById(saveId)?.gameState ?? runde.gameState;
       notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: "transfermarkt_buy", eventType: "transfer_completed", affectedViews: ["team", "market", "inbox"], dryRun: false, success: true });
       return NextResponse.json({ success: true, gespraech: runde.gespraech, angebot: (neu.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebotId) ?? runde.angebot, ausfuehrungen, ...antwortLesen(neu) });
@@ -217,16 +228,19 @@ export async function POST(request: Request) {
     }
     if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
 
-    persistence.saveSingleplayerState(saveId, ergebnis.gameState, { status: save.status });
-    // Ist ein Kauffenster schon offen, antwortet die Verkaeufer-KI gleich und ein angenommenes Angebot laeuft sofort (sonst tut der Aufruf nichts).
+    const gebucht = ergebnis.gameState;
     let ausfuehrungen: Awaited<ReturnType<typeof fuehreAngeboteAus>> = [];
-    try {
-      ausfuehrungen = fuehreAngeboteAus({ saveId, persistence, abschluss: false });
-    } catch {
-      // Der Vorgang steht; die Ausfuehrung holt der naechste Spieltagsabschluss nach.
-    }
-    // TRANSFER_GELD_SOFORT: ist der Wechsel jetzt endgueltig, fliesst das Geld, auch ohne offenes Fenster.
-    gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
+    inEinemZug(saveId, () => {
+      persistence.saveSingleplayerState(saveId, gebucht, { status: save.status });
+      // Ist ein Kauffenster schon offen, antwortet die Verkaeufer-KI gleich und ein angenommenes Angebot laeuft sofort (sonst tut der Aufruf nichts).
+      try {
+        ausfuehrungen = fuehreAngeboteAus({ saveId, persistence, abschluss: false });
+      } catch {
+        // Der Vorgang steht; die Ausfuehrung holt der naechste Spieltagsabschluss nach.
+      }
+      // TRANSFER_GELD_SOFORT: ist der Wechsel jetzt endgueltig, fliesst das Geld, auch ohne offenes Fenster.
+      gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
+    });
     const neu = persistence.getSaveById(saveId)?.gameState ?? ergebnis.gameState;
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
