@@ -35,7 +35,7 @@ const identity = (teamId: string, boardConfidence: number, extra: Partial<TeamId
 const spieler = (id: string): Player =>
   ({ id, name: id, rating: 60, marketValue: 20, salaryDemand: 5, className: "Hero", race: "Human", disciplineRatings: { d1: 50 }, coreStats: { pow: 40, spe: 40, men: 40, soc: 40 }, fatigue: 0, form: 0, potential: 0 }) as unknown as Player;
 
-function fixture(opts: { hebel?: "neu" | "alt" | null; saison?: number; cash?: number; vertrauenH1?: number; extraH1?: Partial<TeamIdentity> } = {}): GameState {
+function fixture(opts: { hebel?: "neu" | "alt" | null; saison?: number; cash?: number; vertrauenH1?: number; extraH1?: Partial<TeamIdentity>; zielZusage?: "neu" | "alt" } = {}): GameState {
   const saison = opts.saison ?? 1;
   const seasonId = `season-${saison}`;
   const cash = opts.cash ?? 200;
@@ -54,6 +54,8 @@ function fixture(opts: { hebel?: "neu" | "alt" | null; saison?: number; cash?: n
       seasonSnapshots: [],
       wirtschaftsRegeln: { ...wirtschaftsRegelnFuerNeueSaison(seasonId), toepfeS1: "neu" },
       budgetHebel: hebel,
+      // Das hoehere Ziel ohne Mehrgeld (24.12.) hat unten seine eigenen Faelle; die uebrigen pruefen die Stufen davor.
+      vorstandZielZusage: { seasonId, wechsel: [{ ab: null, format: opts.zielZusage ?? "alt" }] },
       // Dieses Gespraech wird mit den Zahlen von vor #2202 geprueft (Vertrauen x2, feste Preise); die neue Verhandlung hat ihren eigenen Test.
       vorstandVerhandlung: { seasonId, wechsel: [{ ab: null, format: "alt" }] },
       boardConfidence: { "H-1": { value: opts.vertrauenH1 ?? 7.4 }, "H-2": { value: 2.4 }, "K-1": { value: 9 } },
@@ -414,5 +416,69 @@ describe("Stempel, KI, Rueckweg alt", () => {
     expect(st.investition).toBe(0.05);
     expect(st.ruecklageStufe).toBe("vorsichtig");
     expect(st.transferTopf).toBe(berechneVorstandBudgetStand(r.gameState, "H-1").investition.gesamt);
+  });
+});
+
+describe("Hoeheres Ziel ohne Mehrgeld (Regel VORSTAND_ZIEL_ZUSAGE, 24.12.)", () => {
+  // Antreiber (Ambition 8, Finanzwert 6) mit Zielrang 6; der Kadereintrag sorgt dafuer, dass das gespeicherte Ziel zaehlt.
+  const antreiber = (opts: Parameters<typeof fixture>[0] = {}, zielRang = 6): GameState => {
+    const gs = fixture({ zielZusage: "neu", vertrauenH1: 9, extraH1: { ambition: 8 }, ...opts });
+    return {
+      ...gs,
+      rosters: [{ teamId: "H-1", playerId: "frei-0" } as unknown as RosterEntry],
+      seasonState: {
+        ...gs.seasonState,
+        teamSeasonObjectives: [{ seasonId: gs.season.id, teamId: "H-1", objectiveId: "expectation-rank", targetValue: zielRang, optional: false }] as never,
+      },
+    };
+  };
+  const hoch = (s: 1 | 2, p: Partial<BudgetWahl> = {}) => wahl({ ambitionSchritt: s, ambition: "hoch", ...p });
+  const zeile = (gs: GameState, s: string) => baueHebelSpalten(gs, "H-1", BUDGET_VORSCHLAG, beurteileBudgetWahl(gs, "H-1", BUDGET_VORSCHLAG).quoteBasis, false).ambition.find((z) => z.schluessel === s)!;
+
+  it("bei 100 % in Saison 1: gesperrt ohne die Regel, mit ihr eine reine Zusage ohne Preis und ohne mehr Geld", () => {
+    expect(beurteileBudgetWahl(antreiber({ zielZusage: "alt" }), "H-1", hoch(1)).sperre).toBeTruthy();
+    const gs = antreiber();
+    expect(beurteileBudgetWahl(gs, "H-1", BUDGET_VORSCHLAG).quoteBasis).toBe(1);
+    for (const [s, punkte, rang, folge] of [[1, 8, 5, 0.5], [2, 14, 4, 0.6]] as const) {
+      const u = beurteileBudgetWahl(gs, "H-1", hoch(s));
+      expect(u.sperre).toBeFalsy();
+      expect(u.urteil).toBe("zustimmung");
+      expect(u.bitten).toEqual([]);
+      expect(u.zusagen.map((z) => z.punkte)).toEqual([punkte]);
+      expect(u.zielRang).toBe(rang);
+      expect(u.folge).toMatchObject({ ok: folge, nein: -folge });
+      expect(u.stand.wirksamerAnteil).toBe(1);
+      expect(u.stand.investition.gesamt).toBe(u.standVorschlag.investition.gesamt);
+      expect(zeile(gs, String(s))).toMatchObject({ gesperrt: null, gross: 100, zusage: punkte, bitte: 0 });
+      expect(zeile(gs, String(s)).text).toContain("kein Geld extra");
+    }
+  });
+
+  it("die Zusage wird gebucht (Ziel und Plaetze) und wiegt andere Bitten auf", () => {
+    const gs = antreiber({ vertrauenH1: 9 });
+    const ohne = beurteileBudgetWahl(gs, "H-1", wahl({ gehaltsrahmen: "stars" }));
+    const mit = beurteileBudgetWahl(gs, "H-1", hoch(2, { gehaltsrahmen: "stars" }));
+    expect(mit.gewicht).toBe(ohne.gewicht + 14);
+    const r = unterschreibeBudgetVereinbarung(gs, "H-1", hoch(2), "user_local");
+    expect(r.ok).toBe(true);
+    expect(lesBudgetVereinbarung(r.gameState, "H-1")).toMatchObject({ ambition: "hoch", ambitionSchritt: 2, quote: 1 });
+    expect(r.gameState.seasonState.vorstandGespraeche?.["H-1"]?.zusagen.find((z) => z.art === "zielhoch")).toMatchObject({ zielRang: 4, plaetze: 2 });
+  });
+
+  it("geht nur eine Geldstufe, kostet nur diese: 90 % in Saison 1, Angriff = 100 % und 2 Plaetze", () => {
+    const gs = antreiber({ vertrauenH1: 7.4 });
+    const u = beurteileBudgetWahl(gs, "H-1", hoch(2));
+    expect(u.bitten.map((b) => b.punkte)).toEqual([14]);
+    expect(u.zusagen.map((z) => z.punkte)).toEqual([14]);
+    expect(u.standAntrag?.wirksamerAnteil).toBe(1);
+    expect(zeile(gs, "2").text).toContain("Geld nur bis 100 %");
+  });
+
+  it("ab Saison 3 geht das Geld ueber 100 % wie bisher; ueber Rang 1 hinaus gibt es nichts", () => {
+    const s3 = antreiber({ saison: 3, cash: 300 });
+    expect(beurteileBudgetWahl(s3, "H-1", hoch(1)).bitten.map((b) => b.punkte)).toEqual([16]);
+    expect(zeile(antreiber({}, 1), "1").gesperrt).toBe("er erwartet schon Rang 1");
+    expect(zeile(antreiber({}, 2), "1").gesperrt).toBeNull();
+    expect(zeile(antreiber({}, 2), "2").gesperrt).toBe("höher als Rang 1 geht nicht");
   });
 });

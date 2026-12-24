@@ -5595,6 +5595,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** CHARAKTER_ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): Wechselliste der laufenden Saison. */
   charakterAnweisungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORSTAND_ZIEL_ZUSAGE (24.12., lib/resolve/vorstand-ziel-zusage.ts): Wechselliste der laufenden Saison. */
+  vorstandZielZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_MOMENT (23.12., lib/resolve/verletzungs-moment.ts): Wechselliste der laufenden Saison. */
   verletzungsMoment?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPIELER_LEIDEN (23.12., lib/resolve/spieler-leiden.ts): Wechselliste der laufenden Saison. */

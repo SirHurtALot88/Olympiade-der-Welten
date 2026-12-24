@@ -11,6 +11,7 @@ import { useMemo } from "react";
 
 import { baueHebelSpalten, type HebelZeile } from "@/lib/finance/budget-hebel-zeilen";
 import { DRAFT_RUECKLAGE_GRUND, ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
+import { vorstandZielZusageAktivFuer } from "@/lib/resolve/vorstand-ziel-zusage";
 import type { BudgetUrteil, BudgetWahl } from "@/lib/finance/vorstand-budget-gespraech";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { zahl } from "./office-format";
@@ -71,7 +72,9 @@ export default function BudgetHebelSpalten({ gameState, teamId, wahl, urteil, se
   );
   const ruecklageFest = ruecklageImStartdraftFest(gameState);
   const unter = {
-    ambition: `Freigabe gegen Zielrang. Über 100 % ist ein Vorgriff auf die Rücklage, nie ein Kredit.`,
+    ambition: vorstandZielZusageAktivFuer(gameState)
+      ? "Höheres Ziel: bringt Gewicht, Geld nur, wenn er mehr freigeben kann. Über 100 % ist ein Vorgriff auf die Rücklage."
+      : "Freigabe gegen Zielrang. Über 100 % ist ein Vorgriff auf die Rücklage, nie ein Kredit.",
     ruecklage: ruecklageFest
       ? DRAFT_RUECKLAGE_GRUND
       : imDraft
