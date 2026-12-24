@@ -54,6 +54,15 @@ const HOCH = /(starlight|platinum|ultimate|collector|ghost|grand master)/i;
 const SECRET = /secret/i;
 const FARBIG: Kartenart[] = ["Synchro", "Xyz", "Fusion", "Link", "Ritual", "Pendel"];
 
+/**
+ * Full Art (Artwork geht über den Rahmen, Chris 24.12.2026): im Titel „UR v2“ (z. B. MAMS-DE001 bis 015), meist teurer, liegt im Ordner 1 bei Starlight.
+ * Nur Ultra Rare mit „v2“ als eigenes Wort; Full Arts ohne dieses Merkmal im Titel sind nicht erkennbar.
+ */
+export function istFullArt(rarity: string | null, titel: string | null | undefined): boolean {
+  if (!rarity || !titel) return false;
+  return /^ultra rare$/i.test(rarity) && /(?<![a-z0-9])v2(?![a-z0-9])/i.test(titel);
+}
+
 /** Gold Rares aus MGED und MAGO (Monster) liegen vorn im Extra-Deck-Ordner (Chris, 23.12.2026), auch normale Effekt-/Normalmonster. */
 export function istGoldExtraDeck(rarity: string | null, titel: string | null | undefined, art: Kartenart | null): boolean {
   if (!rarity || !titel || !art || art === "Zauber" || art === "Falle") return false;
@@ -63,6 +72,7 @@ export function istGoldExtraDeck(rarity: string | null, titel: string | null | u
 /** Ordner nach Chris' Reihenfolge; null, wenn die Kartenart noch unbekannt ist und die Seltenheit allein nicht reicht. */
 export function ordnerOf(rarity: string | null, art: Kartenart | null, titel?: string | null): Ordner | null {
   if (rarity && HOCH.test(rarity)) return ORDNER.hoch;
+  if (istFullArt(rarity, titel)) return ORDNER.hoch;
   if (istGoldExtraDeck(rarity, titel, art)) return ORDNER.farbig;
   if (art === "Zauber" || art === "Falle") return ORDNER.zf;
   if (!art) return null;
