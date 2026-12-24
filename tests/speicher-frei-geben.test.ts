@@ -44,6 +44,15 @@ describe("speicher-frei-geben", () => {
     expect(freierSpeicherMb(1300, 140_000)).toBe(2200);
     expect(gc).toHaveBeenCalledTimes(2);
   });
+
+  it("lässt sich mit OLY_SPEICHER_AUFRAEUMEN=aus abschalten", async () => {
+    const { freierSpeicherMb } = await import("@/lib/persistence/speicher-frei-geben");
+    speicher.freiMb = 700;
+    vi.stubEnv("OLY_SPEICHER_AUFRAEUMEN", "aus");
+    expect(freierSpeicherMb(1300, 100_000)).toBe(700);
+    expect(gc).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
 });
 
 describe("save-session-cache", () => {

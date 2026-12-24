@@ -8,6 +8,7 @@
  * Es muss der `last-resort`-Lauf sein: ein gewöhnlicher voller Lauf leert den Heap, behält den Platz aber belegt (gemessen nach der
  * Saisonmitte: 2322 → 2302 MB gegen 2322 → 1075 MB). Er hält den Server rund eine Sekunde an, deshalb nur, wenn es wirklich knapp ist,
  * und höchstens alle 30 Sekunden. Ändert nichts am Spielstand und an keinem Ergebnis.
+ * Rückweg: `OLY_SPEICHER_AUFRAEUMEN=aus`.
  */
 import { freemem } from "node:os";
 import { setFlagsFromString } from "node:v8";
@@ -43,7 +44,7 @@ function holeAufraeumen(): Gc | null {
 export function freierSpeicherMb(noetigMb: number, jetzt = Date.now()): number {
   const frei = () => Math.round(freemem() / MB);
   const vorher = frei();
-  if (vorher >= noetigMb || jetzt - zuletzt < MIN_ABSTAND_MS) return vorher;
+  if (vorher >= noetigMb || jetzt - zuletzt < MIN_ABSTAND_MS || process.env.OLY_SPEICHER_AUFRAEUMEN?.trim() === "aus") return vorher;
   const gc = holeAufraeumen();
   if (!gc) return vorher;
   zuletzt = jetzt;
