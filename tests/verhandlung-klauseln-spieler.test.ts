@@ -240,15 +240,15 @@ describe("Ausstiegsklausel: Hoehe", () => {
     expect(ausstiegVielfachesBegrenzen(null, 1.5)).toBe(1.5);
   });
 
-  it("die Verhandlung ueber die Hoehe: ueber seinem Wunsch mehr Rabatt, darunter weniger, nie negativ", () => {
+  it("die Verhandlung ueber die Hoehe: unter seinem Wunsch mehr Rabatt, darueber weniger, nie negativ", () => {
     expect(ausstiegRabatt(1.6, 1.6)).toBeCloseTo(AUSSTIEG.rabatt, 5);
-    expect(ausstiegRabatt(1.9, 1.6)).toBeGreaterThan(ausstiegRabatt(1.6, 1.6));
-    expect(ausstiegRabatt(1.4, 1.6)).toBeLessThan(ausstiegRabatt(1.6, 1.6));
-    expect(ausstiegRabatt(1.3, 2)).toBe(0);
-    expect(ausstiegRabatt(2, 1.3)).toBeLessThanOrEqual(AUSSTIEG.rabattMax);
+    expect(ausstiegRabatt(1.9, 1.6)).toBeLessThan(ausstiegRabatt(1.6, 1.6));
+    expect(ausstiegRabatt(1.4, 1.6)).toBeGreaterThan(ausstiegRabatt(1.6, 1.6));
+    expect(ausstiegRabatt(2, 1.4)).toBe(0);
+    expect(ausstiegRabatt(1.3, 2)).toBeLessThanOrEqual(AUSSTIEG.rabattMax);
     const { f } = findeForderung("ausstieg", { V1: "liga1", M1: "liga2" });
-    expect(klauselFaktor(f, true, 2)).toBeLessThanOrEqual(klauselFaktor(f, true, f!.ausstiegWunsch));
-    expect(klauselFaktor(f, true, 1.3)).toBeGreaterThanOrEqual(klauselFaktor(f, true, f!.ausstiegWunsch));
+    expect(klauselFaktor(f, true, 2)).toBeGreaterThanOrEqual(klauselFaktor(f, true, f!.ausstiegWunsch));
+    expect(klauselFaktor(f, true, 1.3)).toBeLessThanOrEqual(klauselFaktor(f, true, f!.ausstiegWunsch));
   });
 
   it("Rollenname nach Geschlecht: Stammspielerin, Star bleibt", () => {
