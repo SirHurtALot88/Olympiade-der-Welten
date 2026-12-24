@@ -319,6 +319,53 @@ table.st-profil td.stumm { color: var(--stumm); }
 .st-mini i { display: block; height: 0.45em; border-radius: 999px; background: rgba(244, 230, 196, 0.1); overflow: hidden; }
 .st-mini i u { display: block; height: 100%; background: var(--gut); }
 
+/* SPONSORZIEL AUF EINEN BLICK (24.12.): zwei Geldzahlen, Zielsatz, Stufen mit echten Betraegen, „i“ fuer die Erklaerungen. */
+b.st-farbwort.pow { --f: var(--bereich-pow); }
+b.st-farbwort.spe { --f: var(--bereich-spe); }
+b.st-farbwort.men { --f: var(--bereich-men); }
+b.st-farbwort.soc { --f: var(--bereich-soc); }
+.st-seite b.st-farbwort, .bc-hk b.st-farbwort, b.st-farbwort { color: var(--f); }
+.st-info { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; padding: 0; border-radius: 50%; border: 1px solid var(--linie-2); background: none; font-weight: 700; font-size: 0.95em; line-height: 1; color: var(--creme); vertical-align: middle; text-transform: none; letter-spacing: 0; }
+.st-info:hover, .st-info:focus-visible { border-color: var(--gold); color: var(--gold); }
+.bc-hk.st-info-karte { max-width: 24em; white-space: normal; }
+.bc-hk.st-info-karte p { margin: 0.35em 0 0; line-height: 1.3; }
+.st-geld.st-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2em 0.9em; padding-bottom: 0.5em; }
+.st-geld.st-zwei > div { display: flex; flex-direction: column; min-width: 0; }
+.st-geld.st-zwei .bonus { text-align: right; align-items: flex-end; }
+.st-geld.st-zwei .bonus .gross { color: var(--gold); }
+.st-geld .st-bbalken { grid-column: 1 / -1; margin-top: 0.35em; }
+.st-bbalken .bahn { position: relative; height: 0.6em; border-radius: 999px; background: rgba(244, 230, 196, 0.08); overflow: hidden; }
+.st-bbalken .bahn i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.st-bbalken .bahn .max { background: repeating-linear-gradient(135deg, rgba(240, 195, 90, 0.4) 0 0.25em, rgba(240, 195, 90, 0.12) 0.25em 0.5em); }
+.st-bbalken .bahn .mitt { background: color-mix(in srgb, var(--gold) 75%, transparent); }
+.st-bbalken .bahn .fest { background: var(--f); }
+.st-bbalken .werte { display: flex; justify-content: space-between; gap: 0.6em; margin-top: 0.2em; font-size: 0.82em; font-weight: 600; color: var(--leise); white-space: nowrap; }
+.st-zielblock { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.35em; padding: 0.6em 0.9em 0; overflow: hidden; }
+.st-zielblock .kopf { display: flex; align-items: center; justify-content: space-between; }
+.st-zielsatz { margin: 0; font-size: 1.14em; font-weight: 700; line-height: 1.22; color: #fff; }
+.st-stand { margin: 0; font-size: 0.92em; font-weight: 600; color: var(--leise); line-height: 1.2; }
+.st-stand b { color: var(--creme); font-weight: 700; }
+.st-stand.gross { font-size: 1.02em; }
+.st-leiter { list-style: none; margin: 0.15em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.18em; }
+.st-leiter li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(2.5em, 6em) 4.8em; gap: 0.6em; align-items: center; padding: 0.12em 0.45em; border: 1px solid transparent; border-radius: 0.3em; background: rgba(0, 0, 0, 0.22); font-size: 0.92em; font-weight: 600; color: var(--tinte); }
+.st-leiter li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-leiter li > i { height: 0.45em; border-radius: 999px; background: rgba(244, 230, 196, 0.08); overflow: hidden; }
+.st-leiter li > i u { display: block; height: 100%; border-radius: 999px; background: var(--gold); }
+.st-leiter li > b { text-align: right; color: var(--creme); white-space: nowrap; }
+.st-leiter li.voll { color: #fff; }
+.st-leiter li.voll > b { color: var(--gold); }
+.st-leiter li.nichts, .st-leiter li.nichts > b { color: var(--leise); }
+.st-leiter li.du { border-color: var(--gold); background: rgba(240, 195, 90, 0.12); }
+.st-leiter em { margin-left: 0.5em; padding: 0 0.45em; border-radius: 999px; background: var(--gold); color: #17120a; font-style: normal; font-size: 0.82em; font-weight: 700; }
+.st-leiter.quer { flex-direction: row; flex-wrap: wrap; gap: 0.3em; }
+.st-leiter.quer li { display: flex; gap: 0.5em; border-color: var(--linie); }
+.st-leiter.quer li > i { display: none; }
+.st-leiter.quer li.du { border-color: var(--gold); }
+.st-markenziel .st-leiter { margin-top: 0.35em; }
+.st-einfluss { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3em 0.9em; font-size: 0.95em; }
+.st-bed .st-leiter.quer { margin-top: 0.3em; }
+.st-bed .st-leiter span { white-space: nowrap; }
+
 @media (max-width: 1800px) {
   .st-v-angebote { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(24em, 28em); }
   .st-mess { grid-template-columns: 8.6em minmax(0, 1fr) 2.6em; }

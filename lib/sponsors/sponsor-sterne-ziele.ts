@@ -17,9 +17,10 @@ import { zaehleEntwickelteSpieler } from "@/lib/progression/spieler-entwicklung-
 import { baueSaisonFortschritt } from "@/lib/training/training-heatmap";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { SPONSOR_FARBE_LABEL } from "@/lib/sponsors/sponsor-topf-modell";
-import { r1, zielBonus, zielErfuellung } from "@/lib/sponsors/sponsor-sterne-modell";
+import { r1, zielBonus } from "@/lib/sponsors/sponsor-sterne-modell";
+import { naechsteStufeSatz, zielAnteil, zielLeiter, type ZielLatte, type ZielLeiter } from "@/lib/sponsors/sponsor-ziel-leiter";
 import { farbStaerkeAlle } from "@/lib/sponsors/sponsor-sterne-eingaben";
-import { ligaVonAlle } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { ligaGroesseVon, ligaVonAlle } from "@/lib/sponsors/sponsor-topf-eingaben";
 import type { SponsorFarbe, SponsorZielTyp } from "@/lib/sponsors/sponsor-topf-typen";
 
 const KATEGORIE: Record<SponsorFarbe, "power" | "speed" | "mental" | "social"> = { pow: "power", spe: "speed", men: "mental", soc: "social" };
@@ -34,7 +35,18 @@ export const FARB_DISZIPLINEN = DISZIPLINEN;
 /** Ein Link auf eine Seite der App (Ansicht der Icon-Schiene). */
 export type ZielLink = { text: string; ansicht: string };
 
-export type ZielLatte = { start: number; ziel: number; null: number };
+export type { ZielLatte };
+
+/** Ziel „entwicklung“: voll bei so viel des Kaders, nichts bei so viel. */
+const ENTWICKLUNG_LATTE = { voll: 0.85, nichts: 0.45, mindestens: 4 } as const;
+/** Ab so vielen Spielern steht ein Kader (Kader-Minimum); darunter nennen kaderabhaengige Ziele vor dem Stichtag keine feste Zahl. */
+const KADER_STEHT_AB = 12;
+/** Beispiel-Kadergroesse der Leiter, solange der Kader noch nicht steht. */
+export const BEISPIEL_KADER = 16;
+
+export function entwicklungLatte(kader: number): ZielLatte {
+  return { start: 0, ziel: Math.max(ENTWICKLUNG_LATTE.mindestens, Math.round(kader * ENTWICKLUNG_LATTE.voll)), null: Math.max(0, Math.round(kader * ENTWICKLUNG_LATTE.nichts)) };
+}
 
 export type SterneZielStand = {
   typ: SponsorZielTyp;
@@ -59,6 +71,15 @@ export type SterneZielStand = {
   verlauf: Array<{ spieltag: number; wert: number }>;
   /** true = vor dem Stichtag (Start und Zielwert noch nicht eingefroren). */
   vorlaeufig: boolean;
+  /** true = der Kader steht noch nicht, die Zielzahl ist noch offen (Anzeige nennt Regel und Beispiel statt Zahl). */
+  kaderOffen: boolean;
+  /** „Heute: Platz 7 von 20.“ */
+  standSatz: string;
+  /** Erklaerung fuer den Hover (was genau gezaehlt wird). */
+  hinweis: string;
+  /** Stufen mit echten Betraegen; bei offenem Kader nur als Beispiel (Entwicklung) oder `null`. */
+  leiter: ZielLeiter | null;
+  naechsteStufe: string | null;
 };
 
 // ── Messgroessen ────────────────────────────────────────────────────────────────────────────────────
@@ -257,7 +278,7 @@ export function zielLatte(
       const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
       // Gemessen 07.12. (Lauf STERNE-S1, Saison 1): mit Training je Spieltag legen 9 bis 10 von 14 Spielern netto 2 Punkte zu; die Latte liegt
       // deshalb bei 85 % des Kaders (voll) und 45 % (nichts), damit die Trefferquote in der Mitte liegt (Konzept: 35 bis 65 %).
-      return { start: 0, ziel: Math.max(4, Math.round(kader * 0.85)), null: Math.max(0, Math.round(kader * 0.45)) };
+      return entwicklungLatte(kader);
     }
     case "saisonergebnis": {
       // Latte aus der Hochrechnung (Konzept 6.2: „Latte je Team aus der Hochrechnung bei Unterschrift“): voll 15 C ueber, nichts 20 C unter ihr.
@@ -269,34 +290,42 @@ export function zielLatte(
   }
 }
 
+const komma = (x: number) => String(Math.round(x * 10) / 10).replace(".", ",");
+
+type TextLage = { spielerName: string | null; kader: number; kaderOffen: boolean };
+
+/** Zielsatz mit Zahl, was gezaehlt wird und wie man Einfluss nimmt. */
 function texte(
   typ: SponsorZielTyp,
   l: ZielLatte,
   hausfarbe: SponsorFarbe,
-  spieler?: { name: string | null; gender?: string | null } | null,
-): Pick<SterneZielStand, "aufgabe" | "wasZaehlt" | "einfluss" | "woSehen" | "einheit" | "kleinerBesser"> {
+  lage: TextLage,
+): Pick<SterneZielStand, "aufgabe" | "hinweis" | "einfluss" | "woSehen" | "einheit" | "kleinerBesser"> {
   const F = hausfarbe.toUpperCase();
   switch (typ) {
     case "aushaengeschild": {
-      const name = spieler?.name ?? "Dein Markenbotschafter";
-      const sein = spieler?.name ? besitzWort(spieler.gender, spieler.name) : "sein";
+      const name = lage.spielerName;
       return {
-        aufgabe: `Mach ${name} zum Star: unter die besten ${l.ziel} PP-Sammler deiner Liga.`,
-        wasZaehlt: `Der Platz deines Markenbotschafters (${name}) unter allen Spielern deiner Liga nach PP dieser Saison. Erwartet war Platz ${l.start} (nach Bewertung); voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}, dazwischen anteilig. ${sein.charAt(0).toUpperCase()}${sein.slice(1)} Werbewert steigt mit.`,
+        aufgabe: lage.kaderOffen
+          ? "Bring deinen Markenbotschafter bis zum Saisonende weit nach vorn unter alle Spieler deiner Liga (nach PP)."
+          : `Bring ${name ?? "deinen Markenbotschafter"} bis zum Saisonende auf Platz ${l.ziel} oder besser unter allen Spielern deiner Liga (nach PP).`,
+        hinweis: `${name && !lage.kaderOffen ? `Dein Markenbotschafter ist ${name}. ` : ""}Gezählt wird der Platz deines Markenbotschafters unter allen Spielern deiner Liga nach PP der Saison. Verlässt dieser Spieler den Kader, zählt ab dann dein neu gewählter, sonst dein bestbewerteter Spieler.`,
         einfluss: [
-          { text: "Einsatzliste (Einsätze, starke Disziplinen)", ansicht: "lineup" },
-          { text: "Marketing › Markenbotschafter wählen", ansicht: "marketing" },
+          { text: "Einsatzliste", ansicht: "lineup" },
+          { text: "Markenbotschafter wählen", ansicht: "marketing" },
           { text: "Training", ansicht: "trainingV2" },
         ],
-        woSehen: "Hier (Platz je Spieltag), im Postfach bei 50 %, bei Erfüllung und bei Gefahr, und in der Rangliste der Spieler.",
+        woSehen: "Hier je Spieltag, im Postfach und in der Rangliste der Spieler.",
         einheit: "Platz (PP)",
         kleinerBesser: true,
       };
     }
     case "werbegeld":
       return {
-        aufgabe: `Bring das Werbegeld deines Kaders auf ${l.ziel.toFixed(1).replace(".", ",")} C.`,
-        wasZaehlt: `Die Summe des Werbegelds aller Spieler (dieselbe Zahl wie auf der Marketing-Seite) am Saisonende. Start ${l.start.toFixed(1).replace(".", ",")} C.`,
+        aufgabe: lage.kaderOffen
+          ? "Steigere das Werbegeld deines Kaders bis zum Saisonende um 15 %."
+          : `Bring das Werbegeld deines Kaders bis zum Saisonende auf ${komma(l.ziel)} C.`,
+        hinweis: "Gezählt wird die Summe des Werbegelds aller Spieler am Saisonende, dieselbe Zahl wie auf der Marketing-Seite.",
         einfluss: [{ text: "Marketing", ansicht: "marketing" }, { text: "Transfers", ansicht: "marketV2" }],
         woSehen: "Hier, auf der Marketing-Seite und auf der Office-Startseite.",
         einheit: "C Werbegeld",
@@ -304,35 +333,39 @@ function texte(
       };
     case "farbplatz":
       return {
-        aufgabe: l.start <= 3 ? `Halte in ${F} Platz ${l.ziel} deiner Liga.` : `Werde in ${F} mindestens ${l.ziel}. deiner Liga.`,
-        wasZaehlt: `Dein Platz nach Punkten in den fünf ${SPONSOR_FARBE_LABEL[hausfarbe]}-Disziplinen (${DISZIPLINEN[hausfarbe]}) gegen alle Teams deiner Liga. Voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}, dazwischen anteilig.`,
+        aufgabe: `Beende die Saison in ${F} auf Platz ${l.ziel} oder besser deiner Liga.`,
+        hinweis: `Gezählt wird deine Platzierung in der Liga nur in den ${SPONSOR_FARBE_LABEL[hausfarbe]}-Disziplinen (${DISZIPLINEN[hausfarbe]}). Abgerechnet wird nach dem letzten Spieltag.`,
         einfluss: [{ text: "Einsatzliste", ansicht: "lineup" }, { text: "Training", ansicht: "trainingV2" }, { text: "Transfers", ansicht: "marketV2" }],
-        woSehen: "Hier (Farbpunkte je Spieltag), im Spieltag-Abschluss und auf der Office-Startseite.",
+        woSehen: "Hier je Spieltag, im Spieltag-Abschluss und auf der Office-Startseite.",
         einheit: `Platz in ${F}`,
         kleinerBesser: true,
       };
     case "entwicklung":
       return {
-        aufgabe: `${l.ziel} deiner Spieler sollen sich um je 2 Attributpunkte verbessern.`,
-        wasZaehlt: `Spieler deines Kaders, die in dieser Saison netto mindestens 2 Attributpunkte zulegen (Training, Einsätze; dieselbe Saisonbilanz wie auf der Trainingsseite). Voll bei ${l.ziel}, nichts bis ${l.null}.`,
-        einfluss: [{ text: "Training (Ziel-Disziplin, Vorlieben)", ansicht: "trainingV2" }, { text: "Einsatzliste", ansicht: "lineup" }],
-        woSehen: "Hier, auf der Trainingsseite (Zuwachs) und auf der Office-Startseite.",
+        aufgabe: lage.kaderOffen
+          ? `${Math.round(ENTWICKLUNG_LATTE.voll * 100)} % deines Kaders legen bis zum Saisonende je mindestens 2 Attributpunkte zu (bei ${BEISPIEL_KADER} Spielern: ${entwicklungLatte(BEISPIEL_KADER).ziel}).`
+          : `${l.ziel} ${lage.kader >= l.ziel ? `deiner ${lage.kader} Spieler` : "deiner Spieler"} legen bis zum Saisonende je mindestens 2 Attributpunkte zu.`,
+        hinweis: "Gezählt werden Spieler deines Kaders, deren Attribute seit Saisonstart zusammen um mindestens 2 Punkte gestiegen sind (Training, Einsätze).",
+        einfluss: [{ text: "Training", ansicht: "trainingV2" }, { text: "Einsatzliste", ansicht: "lineup" }],
+        woSehen: "Hier, auf der Trainingsseite und auf der Office-Startseite.",
         einheit: "Spieler",
         kleinerBesser: false,
       };
     case "saisonergebnis":
       return {
-        aufgabe: `Beende die Saison mit mindestens ${l.ziel} C Ergebnis der Spieltage.`,
-        wasZaehlt: `Das Ergebnis deiner Spieltage auf der Finanzseite (Sponsor-Garantie, Tickets, Marketing, Gebäude minus Gehälter, Unterhalt, Zinsen). Hochgerechnet waren ${l.ziel - 15} C: voll bei ${l.ziel} C, nichts bei ${l.null} C, dazwischen anteilig.`,
+        aufgabe: lage.kaderOffen
+          ? "Schließe die Saison mit einem Ergebnis der Spieltage ab, das 15 C über der Hochrechnung liegt."
+          : `Schließe die Saison mit mindestens ${l.ziel} C Ergebnis der Spieltage ab.`,
+        hinweis: "Gezählt wird das Ergebnis deiner Spieltage auf der Finanzseite: Sponsor, Tickets, Marketing und Gebäude minus Gehälter, Unterhalt und Zinsen.",
         einfluss: [{ text: "Finanzen", ansicht: "finances" }, { text: "Transfers (Gehälter)", ansicht: "marketV2" }],
-        woSehen: "Hier und auf der Finanzseite (Zeile Ergebnis der Saison).",
+        woSehen: "Hier und auf der Finanzseite.",
         einheit: "C Ergebnis",
         kleinerBesser: false,
       };
     case "termine":
       return {
-        aufgabe: l.ziel === 1 ? "Sag den Sponsorentermin zu." : `Sag alle ${l.ziel} Sponsorentermine zu.`,
-        wasZaehlt: "Zugesagte Sponsorentermine dieser Saison (jeder kostet einen Spieler eine Form-Stufe am nächsten Spieltag).",
+        aufgabe: l.ziel === 1 ? "Sag bis zum Saisonende den Sponsorentermin zu." : `Sag bis zum Saisonende alle ${l.ziel} Sponsorentermine zu.`,
+        hinweis: "Gezählt werden zugesagte Sponsorentermine dieser Saison. Jeder kostet einen Spieler eine Form-Stufe am nächsten Spieltag.",
         einfluss: [{ text: "Sponsorentermin beantworten", ansicht: "inboxV2" }],
         woSehen: "Hier und im Postfach, sobald ein Termin ansteht.",
         einheit: "Termine",
@@ -340,6 +373,33 @@ function texte(
       };
   }
 }
+
+/** „Heute: …“ unter dem Zielsatz. */
+function standSatz(typ: SponsorZielTyp, stand: number, l: ZielLatte, lage: { gebucht: number; liga: number; vorlaeufig: boolean; kaderOffen: boolean }): string {
+  if (lage.kaderOffen) {
+    if (typ === "entwicklung" || typ === "aushaengeschild") return "Die genaue Zahl steht fest, sobald dein Kader steht.";
+    return "Die Zahl steht nach dem Draft fest.";
+  }
+  const wort = lage.gebucht > 0 ? "Heute" : "Erwartet";
+  const fest = lage.vorlaeufig && typ !== "farbplatz" && typ !== "termine" ? " Die Zahl steht am ersten Spieltag fest." : "";
+  switch (typ) {
+    case "farbplatz":
+      return `${wort}: Platz ${Math.round(stand)} von ${lage.liga}.`;
+    case "aushaengeschild":
+      return `${lage.gebucht > 0 ? "Heute" : "Erwartet nach Bewertung"}: Platz ${Math.round(stand)}.${fest}`;
+    case "entwicklung":
+      return `Heute: ${komma(stand)} Spieler.${fest}`;
+    case "saisonergebnis":
+      return `${lage.gebucht > 0 ? `Heute: ${komma(stand)} C nach ${lage.gebucht} Spieltag${lage.gebucht > 1 ? "en" : ""}.` : "Noch kein Spieltag gewertet."}${fest}`;
+    case "termine":
+      return `Heute: ${komma(stand)} von ${l.ziel} zugesagt.`;
+    case "werbegeld":
+      return `Heute: ${komma(stand)} C.${fest}`;
+  }
+}
+
+/** Der Satz zur Staffel: was die Stufen zahlen. */
+export const STAFFEL_HINWEIS = "Zwischen den Stufen zählt jeder Schritt anteilig. Es gibt nie einen Abzug.";
 
 /** Prognose zum Saisonende: Trend seit dem Start (Zaehler und Ergebnis linear hochgerechnet, Plaetze und Werte vom Stand). */
 function prognoseVon(typ: SponsorZielTyp, l: ZielLatte, stand: number, gebucht: number, n: number): number {
@@ -368,23 +428,37 @@ export function messeSterneZiel(
   const n = Math.max(1, spieltageDerSaison(gameState));
   const gebucht = gebuchteSpieltage(gameState);
   const prognose = prognoseVon(typ, l, stand, gebucht, n);
-  const erfuellung = zielErfuellung(stand, l.null, l.ziel);
-  const erfuellungPrognose = zielErfuellung(prognose, l.null, l.ziel);
+  const erfuellung = zielAnteil(l, stand);
+  const erfuellungPrognose = zielAnteil(l, prognose);
+  const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
+  const kaderOffen = !latte && kader < KADER_STEHT_AB && typ !== "farbplatz" && typ !== "termine";
+  const spielerName = typ === "aushaengeschild" ? aushaengeschildSpieler(gameState, teamId)?.name ?? null : null;
+  const t = texte(typ, l, vertrag.hausfarbe, { spielerName, kader, kaderOffen });
+  const leiter = !kaderOffen
+    ? zielLeiter(typ, vertrag.zielMax, l)
+    : typ === "entwicklung"
+      ? zielLeiter(typ, vertrag.zielMax, entwicklungLatte(BEISPIEL_KADER))
+      : null;
   const verlauf = gueltigerSponsorStempel(gameState)?.zielVerlauf?.[teamId] ?? [];
   return {
     typ,
-    ...texte(typ, l, vertrag.hausfarbe, typ === "aushaengeschild" ? aushaengeschildSpieler(gameState, teamId) : null),
+    ...t,
+    wasZaehlt: `${t.hinweis}${kaderOffen || !leiter ? "" : ` Voller Bonus bei ${leiter.stufen[0]!.text}, nichts ${leiter.nichts.text}.`} ${STAFFEL_HINWEIS}`,
     start: l.start,
     ziel: l.ziel,
     nullWert: l.null,
     stand,
     prognose,
-    erfuellung: Math.round(erfuellung * 1000) / 1000,
-    erfuellungPrognose: Math.round(erfuellungPrognose * 1000) / 1000,
+    erfuellung,
+    erfuellungPrognose,
     zielMax: vertrag.zielMax,
     bonusHeute: zielBonus(vertrag.zielMax, erfuellung),
     bonusPrognose: zielBonus(vertrag.zielMax, erfuellungPrognose),
     verlauf,
     vorlaeufig: !latte,
+    kaderOffen,
+    standSatz: standSatz(typ, stand, l, { gebucht, liga: ligaGroesseVon(gameState, teamId), vorlaeufig: !latte, kaderOffen }),
+    leiter,
+    naechsteStufe: kaderOffen ? null : naechsteStufeSatz(typ, l, stand),
   };
 }

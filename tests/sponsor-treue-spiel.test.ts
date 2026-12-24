@@ -19,7 +19,7 @@ import {
   sterneProfil,
   treueBonusSterne,
 } from "@/lib/sponsors/sponsor-sterne-modell";
-import { baueSterneUebersicht, staffelText, treueText } from "@/lib/sponsors/sponsor-sterne-uebersicht";
+import { baueSterneUebersicht, treueText } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { sichereSponsorTopf, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 
 vi.setConfig({ testTimeout: 240_000 });
@@ -120,9 +120,4 @@ describe("Sponsor-Treue und Liga-2-Sockel", () => {
     expect(s.zielMax).toBe(SPONSOR_OHNE_RANG.zielMax[s.sterne]);
   });
 
-  it("die Staffel nennt die Betraege je Farb-Platz und den Nullpunkt", () => {
-    expect(staffelText(7, { ziel: 4, null: 9 })).toBe("Anteilig: Platz 4 +7,0 · Platz 5 +5,6 · Platz 6 +4,2 … · ab Platz 9 nichts, kein Abzug.");
-    expect(staffelText(7, null)).toContain("Anteilig");
-    expect(staffelText(0, null)).toBeNull();
-  });
 });

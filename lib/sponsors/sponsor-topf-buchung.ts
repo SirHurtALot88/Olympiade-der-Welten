@@ -484,6 +484,16 @@ export function sterneZielStand(gameState: GameState, contract: TeamSponsorContr
   }
 }
 
+/** Das Sponsorziel eines ANGEBOTS, so wie es die Unterschrift bzw. der Stichtag festschreiben wuerden (`sterneBlock` rechnet die Latte genauso). `null` ohne Ziel. */
+export function angebotZielStand(gameState: GameState, teamId: string, profil: SponsorSterneProfil, garantie: number): SterneZielStand | null {
+  try {
+    const hoch = profil.zielTyp === "saisonergebnis" ? saisonHochrechnung(gameState, teamId, garantie) : undefined;
+    return messeSterneZiel(gameState, teamId, profil, null, hoch);
+  } catch {
+    return null;
+  }
+}
+
 /** Die vier Zeilen eines Vertrags am Saisonende (Grundbetrag, Leistungsteil beim Endrang, Farb-Partner, Ziel). */
 export function topfSaisonendeZeilen(gameState: GameState, contract: TeamSponsorContract): TopfAbrechnungsZeile[] {
   const stand = topfStandFuer(gameState);
