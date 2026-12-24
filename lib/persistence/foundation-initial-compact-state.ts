@@ -169,6 +169,25 @@ function schlankeBasislinien(gameState: GameState): GameState["playerBaselines"]
   })) as GameState["playerBaselines"];
 }
 
+/**
+ * Zustand für die Einsatzliste (`/api/lineups/legacy/lab-context`): ohne die großen Blöcke, die die Seite nicht liest
+ * (Rechen-Zwischenspeicher, Schreibschutz-Protokoll, Transfer-Merkliste, lange Basislinien). Vorher gingen rund 27 MB an den
+ * Browser, gemessen 24.12. Nur zum Anzeigen, nie zurückschreiben.
+ */
+export function schlankerEinsatzlistenStand(gameState: GameState): GameState {
+  return {
+    ...gameState,
+    playerBaselines: schlankeBasislinien(gameState),
+    baselineWriteGuardEvents: undefined,
+    seasonState: {
+      ...gameState.seasonState,
+      persistedSeasonDerivations: undefined,
+      matchdayResolveSnapshots: undefined,
+      transferWishlist: undefined,
+    },
+  };
+}
+
 /** Slim initial Foundation payload: strips heavy history and non-active matchday slices. */
 export function compactFoundationInitialGameState(gameState: GameState): GameState {
   // Keep the OWN team's attribute sheets in the compact payload so whole-roster

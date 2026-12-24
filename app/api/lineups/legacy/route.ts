@@ -11,7 +11,7 @@ import {
   getLocalLegacyLineupDraft,
   saveLocalLegacyLineupDraft,
 } from "@/lib/lineups/legacy-lineup-local-service";
-import type { LineupDraftModifiers } from "@/lib/data/olyDataTypes";
+import type { GameState, LineupDraftModifiers } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { LegacyLineupService } from "@/lib/lineups/legacy-lineup-service";
 import type { LegacyLineupEntryInput, LegacyLineupKeyParams } from "@/lib/lineups/legacy-lineup-types";
@@ -22,6 +22,8 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
 
 function parseKeyParams(request: Request): LegacyLineupKeyParams | null {
   const { searchParams } = new URL(request.url);
@@ -54,6 +56,62 @@ function parseRoomWriteContext(request: Request) {
     // damit niemand versehentlich wieder darauf zurueckfaellt.
     controlMode: searchParams.get("controlMode") as "human" | "ai" | "passive" | "manual" | null,
   };
+}
+
+/**
+ * Sobald der Spieler seine Aufstellung abgibt, geben die KI-Teams ihre auch ab.
+ * Das muss VOR der Arena passieren: Die Buehne ist nicht mehr nur Vorschau, sie
+ * zeigt genau das, was am Ende jeder Disziplin gebucht wird — und dafuer muessen
+ * die Gegner-Aufstellungen feststehen. Frueher entstanden sie erst beim Abschluss,
+ * die Vorschau eines frischen Spieltags rechnete also gegen ein halb leeres Feld.
+ * Ein Fehlschlag darf das Speichern der eigenen Aufstellung nicht kippen — die
+ * fehlenden KI-Aufstellungen holt der Ergebnis-Commit dann wie bisher nach.
+ */
+function rechneNachAbgabe(params: LegacyLineupKeyParams, standVorAbgabe: GameState) {
+  try {
+    // `overwriteExisting: false` laesst bereits vorhandene Aufstellungen unangetastet; der Aufruf ist damit idempotent und bei
+    // vollstaendigem Feld praktisch kostenlos. Waehrend die KI zur Saisonmitte noch handelt, keine KI-Aufstellungen aus halbem Kader
+    // (der Fensterlauf holt sie nach).
+    if (!mittelRundeOffen(standVorAbgabe)) applyAiLegacyLineupBatchLocally({
+      saveId: params.saveId,
+      seasonId: params.seasonId,
+      matchdayId: params.matchdayId,
+      dryRun: false,
+      // `true` wie frueher der zweite Client-Batch nach dem Speichern (entfaellt seit 21.11.):
+      // auch KI-Teams mit Vorschau-Status "warning" bekommen ihre Aufstellung sofort.
+      includeWarningTeams: true,
+      overwriteExisting: false,
+    });
+  } catch {
+    // bewusst geschluckt, siehe oben
+  }
+
+  // Steht das Feld, wird der Spieltag hier EINMAL gerechnet und abgelegt. Ab da
+  // lesen die Arena-Buehne und beide Disziplin-Buchungen aus demselben Ergebnis,
+  // statt jeweils neu zu rechnen — nur so zeigt die Buehne exakt das, was gebucht
+  // wird. Der Weg zur Arena fuehrt ohnehin ueber diesen Aufruf, die Rechnung laeuft
+  // also dann, wenn der Spieler ohnehin gerade den Reiter wechselt.
+  // Auch hier gilt: ein Fehlschlag kippt das Speichern nicht, es wird nur spaeter
+  // live gerechnet wie vorher.
+  try {
+    ensureMatchdayResolveSnapshot({
+      saveId: params.saveId,
+      seasonId: params.seasonId,
+      matchdayId: params.matchdayId,
+    });
+  } catch {
+    // bewusst geschluckt, siehe oben
+  }
+
+  // ARENA-VORLAUF (PR 3, K1 — Plan Abschnitt 2.3): genau der Moment, in dem die "eine Rechnung"
+  // oben steht, ist auch der richtige Moment, den Arena-Vorlauf anzustossen (detached, kein
+  // Chromium in diesem Request). Battle Mode ohne arena-aufgeloeste Disziplin an D1/D2 liefert
+  // `applicable: false` und tut nichts — unveraendertes Verhalten dort.
+  try {
+    kickoffArenaVorlauf({ saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId });
+  } catch {
+    // bewusst geschluckt, siehe oben
+  }
 }
 
 export async function GET(request: Request) {
@@ -162,9 +220,17 @@ export async function PUT(request: Request) {
       );
     }
 
+    const playoff = findePlayoffRunde(save.gameState, params.matchdayId) != null;
+    const abgeben = () => {
+      const gespeichert = saveLocalLegacyLineupDraft(params, body.entries!, body.modifiers, undefined, { lockMatchday: true });
+      // Auf-/Abstiegs-Playoff: kein Liga-Spieltag, also weder KI-Aufstellungen für alle noch Vorausrechnung.
+      if (gespeichert.ok && !playoff) rechneNachAbgabe(params, save.gameState);
+      return gespeichert;
+    };
     let result;
     try {
-      result = saveLocalLegacyLineupDraft(params, body.entries, body.modifiers, undefined, { lockMatchday: true });
+      // Aufstellung, KI-Aufstellungen, Vorausrechnung und Vorlauf in EINEM Schreibvorgang statt vier (Tempo 24.12., `OLY_SPIELTAG_BUENDELN=aus`).
+      result = spieltagBuendeln() ? gesammeltSpeichern(params.saveId, abgeben) : abgeben();
     } catch (error) {
       const mapped = mapSaveResolutionErrorToResponse(error);
       if (mapped) return mapped;
@@ -181,17 +247,7 @@ export async function PUT(request: Request) {
         { status: 422 },
       );
     }
-    // Sobald der Spieler seine Aufstellung abgibt, geben die KI-Teams ihre auch ab.
-    // Das muss VOR der Arena passieren: Die Buehne ist nicht mehr nur Vorschau, sie
-    // zeigt genau das, was am Ende jeder Disziplin gebucht wird — und dafuer muessen
-    // die Gegner-Aufstellungen feststehen. Frueher entstanden sie erst beim Abschluss,
-    // die Vorschau eines frischen Spieltags rechnete also gegen ein halb leeres Feld.
-    // `overwriteExisting: false` laesst bereits vorhandene Aufstellungen unangetastet;
-    // der Aufruf ist damit idempotent und bei vollstaendigem Feld praktisch kostenlos.
-    // Ein Fehlschlag darf das Speichern der eigenen Aufstellung nicht kippen — die
-    // fehlenden KI-Aufstellungen holt der Ergebnis-Commit dann wie bisher nach.
-    // Auf-/Abstiegs-Playoff: kein Liga-Spieltag, also weder KI-Aufstellungen für alle noch Vorausrechnung.
-    if (findePlayoffRunde(save.gameState, params.matchdayId)) {
+    if (playoff) {
       notifyRoomGameplayWrite(writeAuth, {
         saveId: params.saveId,
         teamId: params.teamId,
@@ -210,48 +266,6 @@ export async function PUT(request: Request) {
         source: "sqlite",
         readOnly: false,
       });
-    }
-    try {
-      // Waehrend die KI zur Saisonmitte noch handelt, keine KI-Aufstellungen aus halbem Kader (der Fensterlauf holt sie nach).
-      if (!mittelRundeOffen(save.gameState)) applyAiLegacyLineupBatchLocally({
-        saveId: params.saveId,
-        seasonId: params.seasonId,
-        matchdayId: params.matchdayId,
-        dryRun: false,
-        // `true` wie frueher der zweite Client-Batch nach dem Speichern (entfaellt seit 21.11.):
-        // auch KI-Teams mit Vorschau-Status "warning" bekommen ihre Aufstellung sofort.
-        includeWarningTeams: true,
-        overwriteExisting: false,
-      });
-    } catch {
-      // bewusst geschluckt, siehe oben
-    }
-
-    // Steht das Feld, wird der Spieltag hier EINMAL gerechnet und abgelegt. Ab da
-    // lesen die Arena-Buehne und beide Disziplin-Buchungen aus demselben Ergebnis,
-    // statt jeweils neu zu rechnen — nur so zeigt die Buehne exakt das, was gebucht
-    // wird. Der Weg zur Arena fuehrt ohnehin ueber diesen Aufruf, die Rechnung laeuft
-    // also dann, wenn der Spieler ohnehin gerade den Reiter wechselt.
-    // Auch hier gilt: ein Fehlschlag kippt das Speichern nicht, es wird nur spaeter
-    // live gerechnet wie vorher.
-    try {
-      ensureMatchdayResolveSnapshot({
-        saveId: params.saveId,
-        seasonId: params.seasonId,
-        matchdayId: params.matchdayId,
-      });
-    } catch {
-      // bewusst geschluckt, siehe oben
-    }
-
-    // ARENA-VORLAUF (PR 3, K1 — Plan Abschnitt 2.3): genau der Moment, in dem die "eine Rechnung"
-    // oben steht, ist auch der richtige Moment, den Arena-Vorlauf anzustossen (detached, kein
-    // Chromium in diesem Request). Battle Mode ohne arena-aufgeloeste Disziplin an D1/D2 liefert
-    // `applicable: false` und tut nichts — unveraendertes Verhalten dort.
-    try {
-      kickoffArenaVorlauf({ saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId });
-    } catch {
-      // bewusst geschluckt, siehe oben
     }
 
     notifyRoomGameplayWrite(writeAuth, {

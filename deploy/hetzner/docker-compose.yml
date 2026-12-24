@@ -148,6 +148,8 @@ services:
       OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB: ${OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB:-}
       # Der Nebenlauf rechnet die KI-Aufstellungen des neuen Spieltags gleich mit; "aus" = wieder im Server-Prozess.
       OLY_ABSCHLUSS_AUFSTELLUNGEN: ${OLY_ABSCHLUSS_AUFSTELLUNGEN:-}
+      # Spieltag bündeln (24.12.): Aufstellung abgeben und Quick-Sim speichern nur noch einmal; "aus" = jeder Schritt einzeln wie vorher.
+      OLY_SPIELTAG_BUENDELN: ${OLY_SPIELTAG_BUENDELN:-}
       # KI-Kauffenster nach "Neue Saison starten" im Nebenlauf (23.12.): leer = an; "aus" = alter Weg im Server-Prozess. Unter MIN_FREI_MB (Standard 1300) gilt er von selbst.
       OLY_SAISONSTART_NEBENLAUF: ${OLY_SAISONSTART_NEBENLAUF:-}
       OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB: ${OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB:-}

@@ -38,7 +38,15 @@ export function kodiereJsonSpalte(json: string, modus: BlobAblageModus = blobAbl
   if (modus !== "gz" || json.length < BLOB_MINDESTGROESSE) {
     return json;
   }
-  return zlib.gzipSync(json, { level: 6 });
+  return zlib.gzipSync(json, { level: blobPackStufe() });
+}
+
+/**
+ * Packstufe (Tempo 24.12.): Stufe 1 statt 6. Jeder Speichervorgang packt rund 12 MB, mit Stufe 1 in etwa der halben Zeit (lokal 70 statt 130 ms,
+ * auf dem Server rund das Dreifache), die Zeile wird rund ein Fünftel größer. Lesen bleibt gleich. `OLY_BLOB_ABLAGE=gz6` = wie vorher.
+ */
+export function blobPackStufe(env: Record<string, string | undefined> = process.env): number {
+  return env.OLY_BLOB_ABLAGE?.trim().toLowerCase() === "gz6" ? 6 : 1;
 }
 
 /** JSON-Text aus dem Spaltenwert, egal ob Text oder gepackter BLOB. */
