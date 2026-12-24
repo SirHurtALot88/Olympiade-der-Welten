@@ -34,6 +34,7 @@ import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
 import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-service";
 import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
+import { bauKiGeldBeiSpieltagsabschluss } from "@/lib/ai/ki-geld-bau";
 import { bauKiArenaBeiSpieltagsabschluss } from "@/lib/arena/arena-ki";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { fuehreKiFruehVerlaengerungenAus } from "@/lib/contracts/ki-frueh-verlaengerung";
@@ -581,6 +582,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // (und jedes Menschen-Team mit delegiertem Bereich Gebaeude) hoechstens EINE Recovery-Center-Stufe je Spieltag.
     try {
       bauKiRehaBeiSpieltagsabschluss({ saveId: save.saveId, persistence });
+    } catch {
+      // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
+    // KI BAUT GELDGEBAEUDE (24.12., Stempel `gebaeudeWerte`, lib/ai/ki-geld-bau.ts): Fanshop und Marketing-Zentrale, die sich in vier Saisons bezahlen; ohne Regel ein No-Op.
+    try {
+      bauKiGeldBeiSpieltagsabschluss({ saveId: save.saveId, persistence });
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }

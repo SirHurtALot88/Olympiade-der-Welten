@@ -103,11 +103,13 @@ export function calculateFacilityMaintenanceCost(input: {
   facilityId: FacilityId;
   level: number;
   conditionPct: number;
+  /** Kosten und Unterhalt der Stufe nach den Regeln des Spielstands (`facilityLevelDefinitionFuer`); ohne Angabe gilt der Katalog. */
+  definition?: { upgradeCost: number; seasonUpkeep: number } | null;
 }) {
   if (input.level <= 0 || input.conditionPct >= FACILITY_CONDITION_FULL) {
     return 0;
   }
-  const definition = getFacilityLevelDefinition(input.facilityId, input.level);
+  const definition = input.definition ?? getFacilityLevelDefinition(input.facilityId, input.level);
   const missingConditionShare = (FACILITY_CONDITION_FULL - clampFacilityCondition(input.conditionPct)) / 100;
   const costBase = Math.max(definition?.upgradeCost ?? 0, definition?.seasonUpkeep ?? 0);
   return roundValue(Math.max(1, costBase * missingConditionShare * FACILITY_MAINTENANCE_COST_FACTOR));

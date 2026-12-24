@@ -35,12 +35,18 @@ import {
 import { einnahmeBeliebtheitSkaliert } from "@/lib/resolve/gebaeude-arten";
 import { FreigabeKarte } from "@/app/foundation/facilities-v2/gebaeude-bits";
 import { KiHinweis } from "@/app/foundation/facilities-v2/GebaeudeArena";
+import GebaeudeWirkungBlock, { type WirkungStand } from "@/app/foundation/facilities-v2/GebaeudeWirkungBlock";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 
 export type BlattTab = "ausbau" | "wartung" | "rueck";
 
 export type GebaeudeBlattProps = {
   row: FacilityRowView;
+  gameState: GameState;
+  teamId: string;
+  /** Wirkung der nächsten Stufe auf den eigenen Kader (nur Trainingsgebäude; `undefined` bei fremden Teams). */
+  wirkung?: WirkungStand;
   tab: BlattTab;
   onTab: (tab: BlattTab) => void;
   ziel: number;
@@ -191,6 +197,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
 
         {tab === "ausbau" ? (
           <>
+            {p.readOnly ? null : <GebaeudeWirkungBlock row={row} gameState={p.gameState} teamId={p.teamId} stand={p.wirkung} />}
             {bau ? (
               <div className="geb-bau" data-testid="gebaeude-bau-karte">
                 <h4>Im Bau: Stufe {row.level} → {bau.zielStufe}</h4>
@@ -405,5 +412,5 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
 
 function einnahmeVon(row: FacilityRowView, stufe: number, beliebtheit: { value: number } | null): number {
   const d = stufenDaten(row.id, stufe, row.fanartikelFaktor, row.rehaAktiv, row.gebaeudeWerte);
-  return einnahmeBeliebtheitSkaliert(row.id) && beliebtheit ? d.einnahme * beliebtheit.value : d.einnahme;
+  return einnahmeBeliebtheitSkaliert(row.id, row.gebaeudeWerte ? { gebaeudeWerte: row.gebaeudeWerte } : null) && beliebtheit ? d.einnahme * beliebtheit.value : d.einnahme;
 }

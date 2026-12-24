@@ -7,7 +7,9 @@
  *   "neu"  Akademie wirkt auf Spieler bis 23 Jahre (ohne Alter im Spielstand: wie bisher F/E/D), Spezialtrakt deutlich stärker für passende Trainingsziele
  *   "alt"  die Katalogwerte
  *
- * Unter demselben Stempel kommen später die Werte der Geldgebäude dazu (Scheibe 3).
+ * GELDGEBÄUDE (Scheibe 3, Chris 24.12.): Fanshop und Marketing-Zentrale sollen sich für Klubs mit Fans oder Stars in 2 bis 5 Saisons bezahlen, höhere Stufen nie lohnender.
+ *   "neu"  Fanshop: Betrag × Fan-Faktor × Liga-Faktor × Wirtschaftsfaktor; Marketing-Zentrale: Prozent auf das Marketing-Geld der Kasse; Lagezentrum billiger
+ *   "alt"  wie `gebaeudeArten` bzw. Katalog
  *
  * WANN ES GILT (Gezeigt = gebucht: die Regel steht IM SPIELSTAND, `seasonState.gebaeudeWerte`):
  *  - neues Spiel: ab Saison 1;
@@ -15,7 +17,7 @@
  *    von `alt` auf `neu` geschaltet (ein Stand ohne jeden Stempel bekommt `alt` für seine laufende Saison).
  *  - Rückweg `OLY_GEBAEUDE_WERTE=alt` ab dem nächsten gewerteten Spieltag, Notbremse `alt-sofort` / `aus-sofort`.
  */
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, GeldGebaeudeKontext } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type GebaeudeWerte = "alt" | "neu";
@@ -117,6 +119,59 @@ export const GEBAEUDE_WERTE = {
    */
   stapelAnteil: 0.2,
 } as const;
+
+/** ZAHLEN DER GELDGEBÄUDE (24.12.), Stufe 1 bis 5. Kosten in C, Unterhalt und Ertrag in C je Saison. Weiche Werte, kein Deckel. */
+export const GELD_GEBAEUDE = {
+  fanshop: {
+    bau: [2, 3, 5, 6, 8] as readonly number[],
+    unterhalt: [0.2, 0.4, 0.6, 0.9, 1.2] as readonly number[],
+    /** Ertrag bei Fan-Faktor 1, Liga 1, Wirtschaftsfaktor 1. */
+    ertrag: [1.2, 2.4, 3.6, 4.8, 6.0] as readonly number[],
+    /** Liga 2 wie bei den Ticketpreisen. Ersetzt den allgemeinen Gebäude-Rabatt (0,8), nie beides. */
+    liga2Faktor: 0.75,
+  },
+  marketing: {
+    bau: [2, 2, 3, 4, 6] as readonly number[],
+    unterhalt: [0.2, 0.3, 0.5, 0.7, 0.9] as readonly number[],
+    /** Aufschlag in Prozent auf den Marketing-Betrag der Kasse (Teammarke + Team-Anteile). */
+    pct: [8, 16, 24, 32, 40] as readonly number[],
+  },
+  lagezentrum: {
+    bau: [2, 4, 7, 11, 16] as readonly number[],
+    unterhalt: [0.2, 0.4, 0.7, 1.0, 1.5] as readonly number[],
+  },
+  /** Fan-Faktor = (Fanbasis ÷ Schnitt aller Klubs) hoch `fanExponent`, weich gegen `fanMin` und `fanMax`. */
+  fanExponent: 0.75,
+  fanMin: 0.5,
+  fanMax: 1.8,
+} as const;
+
+/** Stufenwert einer Liste, Stufe 0 = 0. */
+export function geldStufenWert(liste: readonly number[], stufe: number): number {
+  return stufenWert(liste, stufe);
+}
+
+/** Fan-Faktor aus dem Verhältnis Fanbasis ÷ Schnitt: weich begrenzt (tanh), nahe 1 ist er das Verhältnis hoch 0,75. */
+export function geldFanFaktorAus(verhaeltnis: number): number {
+  if (!(verhaeltnis > 0)) return 1;
+  const r = Math.pow(verhaeltnis, GELD_GEBAEUDE.fanExponent);
+  const oben = GELD_GEBAEUDE.fanMax - 1;
+  const unten = 1 - GELD_GEBAEUDE.fanMin;
+  return r >= 1 ? 1 + oben * Math.tanh((r - 1) / oben) : 1 - unten * Math.tanh((1 - r) / unten);
+}
+
+/** Einnahme je Saison eines Geldgebäudes (C, bei Zustand 100 %); `null`, wenn das Gebäude kein neues Geldgebäude ist. */
+export function geldGebaeudeEinnahme(geld: GeldGebaeudeKontext, facilityId: string, stufe: number): number | null {
+  if (facilityId === "fan_shop") {
+    const betrag = stufenWert(GELD_GEBAEUDE.fanshop.ertrag, stufe);
+    return betrag > 0 ? betrag * geld.fanFaktor * geld.ligaFaktor * geld.wirtschaftsFaktor : 0;
+  }
+  if (facilityId === "marketing_center") {
+    const pct = stufenWert(GELD_GEBAEUDE.marketing.pct, stufe);
+    return pct > 0 ? (pct / 100) * geld.marketingKasse : 0;
+  }
+  return null;
+}
 
 function stufenWert(liste: readonly number[], stufe: number): number {
   const i = Math.max(0, Math.min(5, Math.round(stufe))) - 1;

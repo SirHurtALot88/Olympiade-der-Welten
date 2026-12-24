@@ -1822,6 +1822,16 @@ export type GebaeudeWerteKontext = {
   akademieNachAlter: boolean;
   /** Der Spezialtrakt behandelt Leiden nur, wo die Behandlungs-Regel gilt (sonst verschweigt die Karte die Plätze). */
   leidenPlaetze: boolean;
+  /** GELDGEBÄUDE (24.12., Scheibe 3): Faktoren für Fanshop und Marketing-Zentrale. Fehlt = bisherige Einnahmen. */
+  geld?: GeldGebaeudeKontext;
+};
+
+export type GeldGebaeudeKontext = {
+  fanFaktor: number;
+  ligaFaktor: number;
+  wirtschaftsFaktor: number;
+  /** Marketing-Betrag der Kasse je Saison (C). Wird erst beim Lesen gerechnet (Marketing liest Moral und Kader). */
+  readonly marketingKasse: number;
 };
 
 /**
@@ -6443,6 +6453,10 @@ export type SeasonState = {
     verlauf?: Record<string, Array<{ seasonId: string; farbe: [number, number, number, number]; grund: string }>>;
     /** Teamerfolg der VORSAISON je Team, beim Saisonwechsel aus dem Snapshot geschrieben (Browser ohne Snapshots rechnet damit gleich). */
     teamErfolg?: Record<string, { punkte: number; grund: string; stufe: "verfehlt" | "erreicht" | "titel" | "keiner" }>;
+    /** Teammarke je Liga zur Haelfte gleich, zur Haelfte nach Fanbasis × Beliebtheit (24.12., `lib/marketing/teammarke-fans.ts`); fehlt = nach Budget-Rang. */
+    teammarke?: "fans";
+    /** Spiegel der Notbremse `OLY_TEAMMARKE=alt-sofort`, vom Server beim naechsten Buchen gesetzt. */
+    teammarkeNotbremse?: boolean;
     /** Spiegel der Notbremse `OLY_MARKETING=aus-sofort`, vom Server beim naechsten Buchen gesetzt: ab dann buchen/wirken keine neuen Anteile, Gebuchtes bleibt. */
     notbremse?: boolean;
     /**
@@ -6479,6 +6493,8 @@ export type SeasonState = {
       seasonId: string;
       kaderHash: string;
       berechnetAmSpieltag: number;
+      /** Teammarke nach Fans, fuer die Saison eingefroren (Stempel `teammarke: "fans"`). */
+      teammarke?: number;
       /** Teammarke + Team-Anteile je Saison (Betrag fuer die Kasse). */
       ansKasse: number;
       /** Moral OHNE Werbe-Zuschlag je Spieler zum Stand der Berechnung (eingefroren). */

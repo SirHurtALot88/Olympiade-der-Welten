@@ -493,7 +493,7 @@ export function computeFacilitySeasonCash(
   const rows = FACILITY_CATALOG.map((facility) => {
     const effectLevel = getFacilityLevel(teamFacilities, facility.facilityId);
     const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
-    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
+    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId, teamFacilities) ? arenaPopularityFactor : 1;
     return {
       label: facility.label,
       income: round2((facilityBaseIncome(teamFacilities, facility.facilityId, effectLevel) * efficiencyPct * popularityFactor) / 100),

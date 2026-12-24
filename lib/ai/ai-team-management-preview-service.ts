@@ -15,6 +15,7 @@ import { previewFacilitySeasonEndFinance } from "@/lib/facilities/facility-seaso
 import { FACILITY_CATALOG, getFacilityLevelDefinition, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { calculateFacilityMaintenanceCost, FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
 import { applyRecoveryFacilityModifiers, applyTrainingXpFacilityModifiers, facilityBaseIncome, facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { geldBauLohnt, KI_GELD_BAU_MAX_SAISONS, kiBauGesperrt } from "@/lib/ai/ki-geld-bau";
 import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { countTeamRosterFocusAxes } from "@/lib/facilities/specialist-wing-variant-choice";
 import { countTeamInjuredPlayers, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-injury-service";
@@ -134,6 +135,8 @@ export type AiTeamBuildingPlanRow = {
   warnings: string[];
   cashBefore: number;
   cashAfter: number;
+  /** KI baut diese Stufe nicht, egal wie hoch der Wert ist (alte Arena, Lagezentrum ueber Stufe 1, Geldgebaeude ohne Rueckzahlung in vier Saisons). */
+  gesperrt?: boolean;
 };
 
 export type AiTeamTrainingPlanPreview = {
@@ -653,7 +656,7 @@ function buildBudgetPlan(gameState: GameState, context: TeamContext): AiTeamBudg
         const level = record?.level ?? 0;
         const conditionPct = record?.conditionPct ?? FACILITY_CONDITION_FULL;
         return level > 0 && conditionPct < FACILITY_CONDITION_FULL
-          ? calculateFacilityMaintenanceCost({ facilityId: facility.facilityId, level, conditionPct })
+          ? calculateFacilityMaintenanceCost({ facilityId: facility.facilityId, level, conditionPct, definition: facilityLevelDefinitionFuer(teamFacilities, facility.facilityId, level) })
           : 0;
       }),
     ),
@@ -841,8 +844,8 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
     const currentLevel = teamFacilities.facilities[facility.facilityId]?.level ?? 0;
     const nextLevel = Math.min(facility.maxLevel, currentLevel + 1);
     const downgradeLevel = Math.max(0, currentLevel - 1);
-    const currentDefinition = getFacilityLevelDefinition(facility.facilityId, currentLevel);
-    const nextDefinition = getFacilityLevelDefinition(facility.facilityId, nextLevel);
+    const currentDefinition = facilityLevelDefinitionFuer(teamFacilities, facility.facilityId, currentLevel);
+    const nextDefinition = facilityLevelDefinitionFuer(teamFacilities, facility.facilityId, nextLevel);
     const maintenanceCost = currentDefinition?.seasonUpkeep ?? 0;
     const currentIncome = facilityBaseIncome(teamFacilities, facility.facilityId, currentLevel);
     const upgradeCost = nextDefinition?.upgradeCost ?? 0;
@@ -1064,6 +1067,18 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
     if (context.gmArchetype === "facility_architect") {
       score += 12;
     }
+    // GELDGEBAEUDE (24.12., Scheibe 6 Punkte 1 und 5): Fanshop und Marketing-Zentrale zaehlen nach Rueckzahlung, nicht nach Neigung; nie die alte Arena, Lagezentrum hoechstens Stufe 1.
+    let gesperrt = kiBauGesperrt(gameState, facility.facilityId, currentLevel);
+    if (teamFacilities.gebaeudeWerte?.geld && (facility.facilityId === "fan_shop" || facility.facilityId === "marketing_center") && currentLevel < facility.maxLevel) {
+      const geld = geldBauLohnt(gameState, context.team.teamId, facility.facilityId, nextLevel);
+      if (geld.lohnt) {
+        score = 60 + (KI_GELD_BAU_MAX_SAISONS - geld.saisons!) * 10;
+        positive.push(`bezahlt sich in ${geld.saisons} Saisons`);
+      } else {
+        gesperrt = true;
+        negative.push("bezahlt sich nicht in vier Saisons");
+      }
+    }
     score = round(clamp(score, 0, 100), 2);
     const canSpend = spendCursor + upgradeCost <= budgetPlan.bucketsBefore.buildingBudget;
     const hasCashPressure =
@@ -1116,7 +1131,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
      * Was wirklich fehlte, war nicht das OB, sondern das WARUM — siehe die Gebäude-Zweige oben.
      */
     const wantsBuildOrUpgrade =
-      score >= buildScoreThreshold && currentLevel < facility.maxLevel && canSpend && !bauLaeuft && bauPasstInSaison;
+      score >= buildScoreThreshold && currentLevel < facility.maxLevel && canSpend && !bauLaeuft && bauPasstInSaison && !gesperrt;
     const action: AiManagementBuildingAction = shouldDowngrade
       ? "downgrade_or_ignore_if_no_cash"
       : wantsBuildOrUpgrade
@@ -1166,6 +1181,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       warnings,
       cashBefore,
       cashAfter,
+      ...(gesperrt ? { gesperrt } : {}),
     } satisfies AiTeamBuildingPlanRow;
   });
 }

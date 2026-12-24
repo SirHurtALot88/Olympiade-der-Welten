@@ -86,6 +86,8 @@ export type FacilityMaintenancePreviewView = {
 export type FacilitiesV2ClientProps = {
   /** Spielstand: Vorstands-Freigabe, Arena-Stand und Delegation werden daraus gelesen (nie geschrieben). */
   gameState: GameState;
+  /** Aktiver Spielstand: damit rechnet der Server die Wirkung der Trainingsgebäude auf den Kader. */
+  saveId?: string | null;
   /** Schreibweg der Arena (`POST /api/arena`), derselbe wie auf der Finanzseite. */
   onArenaAktion?: ArenaAktionFn;
   /** Sprung zur Finanzseite (Dauerkarten, Ereignisse, „Alles auf eine Karte“). */

@@ -22,6 +22,7 @@ import { beziehungFolge, derbyGegner, kapitaenVon, maskottchenNamen, maskottchen
 import type { EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { calculateFacilityMaintenanceCost } from "@/lib/facilities/facility-condition";
+import { facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 import { buildTrainingModeDemandMap } from "@/lib/training/training-mode-demand-service";
@@ -242,7 +243,7 @@ const T15 = brief("T15", "vorstand", (ctx) => {
   if (!definition) return null;
   const zustand = Math.round(gebaeude[1].conditionPct ?? 100);
   // Dieselben Kosten wie der Reparatur-Knopf beim Gebaeude, auf eine Nachkommastelle.
-  const voll = Math.round(calculateFacilityMaintenanceCost({ facilityId, level: gebaeude[1].level, conditionPct: zustand }) * 10) / 10;
+  const voll = Math.round(calculateFacilityMaintenanceCost({ facilityId, level: gebaeude[1].level, conditionPct: zustand, definition: facilityLevelDefinitionFuer(getTeamFacilityState(gameState, teamId), facilityId, gebaeude[1].level) }) * 10) / 10;
   const flicken = Math.round(voll * ((FLICKEN_BIS - zustand) / (100 - zustand)) * 10) / 10;
   const name = definition.label;
   const reparatur = (id: string, label: string, detail: string, betrag: number, bis: number): EreignisOption => ({

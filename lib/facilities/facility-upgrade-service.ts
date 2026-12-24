@@ -5,7 +5,6 @@ import { createHash, randomUUID } from "node:crypto";
 import type { GameState, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
 import {
   FACILITY_CATALOG_BY_ID,
-  getFacilityLevelDefinition,
   SPECIALIST_WING_VARIANTS,
   type FacilityId,
   type SpecialistWingVariant,
@@ -13,6 +12,7 @@ import {
 import {
   calculateFacilityIncome,
   facilityEffectText,
+  facilityLevelDefinitionFuer,
   calculateFacilityUpkeep,
   getFacilityEfficiency,
   getTeamFacilityState,
@@ -198,9 +198,9 @@ export function previewFacilityUpgrade(
       ? Math.max(currentLevel - 1, 0)
       : Math.min(currentLevel + 1, facility.maxLevel)
     : null;
-  const currentDefinition = facility ? getFacilityLevelDefinition(facilityId, currentLevel) : null;
-  const nextDefinition = facility && nextLevel != null ? getFacilityLevelDefinition(facilityId, nextLevel) : null;
-  const downgradeRefundSourceDefinition = action === "downgrade" && facility ? getFacilityLevelDefinition(facilityId, currentLevel) : null;
+  const currentDefinition = facility ? facilityLevelDefinitionFuer(teamFacilities, facilityId, currentLevel) : null;
+  const nextDefinition = facility && nextLevel != null ? facilityLevelDefinitionFuer(teamFacilities, facilityId, nextLevel) : null;
+  const downgradeRefundSourceDefinition = action === "downgrade" && facility ? facilityLevelDefinitionFuer(teamFacilities, facilityId, currentLevel) : null;
   const existingVariant = teamFacilities.facilities.specialist_wing?.activeVariant ?? null;
   const normalizedVariant =
     facilityId === "specialist_wing"
@@ -220,6 +220,8 @@ export function previewFacilityUpgrade(
           }),
           // GEBAEUDE_ARTEN (21.12.): der abgeleitete Fan-Faktor reist in die Vorschau mit (nur zum Rechnen, nie gespeichert).
           ...(teamFacilities.fanartikelFaktor != null ? { fanartikelFaktor: teamFacilities.fanartikelFaktor } : {}),
+          // GELDGEBAEUDE (24.12.): dasselbe fuer die abgeleiteten Gebaeudewerte (neue Kosten, Fan-/Liga-/Wirtschaftsfaktor).
+          ...(teamFacilities.gebaeudeWerte ? { gebaeudeWerte: teamFacilities.gebaeudeWerte } : {}),
         }
       : teamFacilities;
   const currentUpkeep = calculateFacilityUpkeep(teamFacilities);

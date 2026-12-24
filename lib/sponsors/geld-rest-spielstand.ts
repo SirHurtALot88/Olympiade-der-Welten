@@ -10,6 +10,7 @@
  * Liga 1 und Liga 2 sind die unseren; das Ausland liest weiter `LIGAGELD.summeJeKlub` und bleibt unberuehrt.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { geldGebaeudeImBau } from "@/lib/facilities/gebaeude-ertrag";
 import { berechneGebaeudeSaisonbetraege } from "@/lib/facilities/gebaeude-saisonbetraege";
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
 import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
@@ -146,10 +147,12 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
     const tickets = (plan.tickets ?? 0) * faktorArena;
     const marketing = (richtwert ? GELD_REST.richtwertMarketingJeTeam[liga] : (plan.marketing ?? 0)) * faktorMarketing;
     const treue = sp ? treueBonusSterne(sp, vertrag!.sponsorTopf!.jahr, vertrag!.sponsorTopf!.treueSaisons) : vertrag?.sponsorTopf ? treueBonus(vertrag.sponsorTopf.jahr) : 0;
-    const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien;
+    // Fanshop und Marketing-Zentrale, die gerade gebaut werden, zahlen schon diese Saison: der Plan rechnet sie anteilig mit.
+    const imBau = geldGebaeudeImBau(gameState, id);
+    const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + imBau.einnahme + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien;
     aus[id] = {
       gehalt: kaderJahresgehaltAmSpieltag(gameState, id, null),
-      unterhalt: berechneGebaeudeSaisonbetraege(gameState, id).upkeep,
+      unterhalt: berechneGebaeudeSaisonbetraege(gameState, id).upkeep + imBau.unterhalt,
       kader: kaderJe.get(id) ?? 0,
       kasse: team.cash,
       eigen,
@@ -181,12 +184,13 @@ export function kaderGroessen(gameState: Pick<GameState, "rosters">): Record<str
   return aus;
 }
 
-/** Aendert sich Kader, Gehalt oder eine Unterschrift, wird die Vorab-Schaetzung neu gerechnet. */
+/** Aendert sich Kader, Gehalt, eine Unterschrift oder ein Geldgebaeude im Bau, wird die Vorab-Schaetzung neu gerechnet. */
 function signaturVon(gameState: GameState): string {
   const saison = gameState.seasonState.seasonId;
   const gehalt = gameState.rosters.reduce((s, r) => s + (Number(r.salary) || 0), 0);
   const zusagen = Object.values(gameState.seasonState.sponsorContractsByTeamId ?? {}).filter((v) => v.sponsorTopf?.zugesagt?.seasonId === saison).length;
-  return `${gameState.rosters.length}|${Math.round(gehalt * 10)}|${zusagen}`;
+  const imBau = Object.values(gameState.seasonState.gebaeudeBauten ?? {}).reduce((n, b) => n + (b.fan_shop?.zielStufe ?? 0) + (b.marketing_center?.zielStufe ?? 0), 0);
+  return `${gameState.rosters.length}|${Math.round(gehalt * 10)}|${zusagen}${imBau ? `|${imBau}` : ""}`;
 }
 
 type StandOptionen = {
