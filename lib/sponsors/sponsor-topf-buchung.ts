@@ -13,7 +13,7 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { gueltigerSponsorStempel, sponsorLeistungAktiv, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
-import { SPONSOR_STERNE, r1 as rs1, sterneAuszahlung, sterneGarantie, sterneKonditionen, sternfaktor, wagnisFaktor, zielBonus, type SterneKonditionen } from "@/lib/sponsors/sponsor-sterne-modell";
+import { SPONSOR_STERNE, grundMitSockelPlus, r1 as rs1, sterneAuszahlung, sterneGarantie, sterneKonditionen, sternfaktor, treueBonusSterne, wagnisFaktor, zielBonus, type SterneKonditionen } from "@/lib/sponsors/sponsor-sterne-modell";
 import { messeSterneZiel, zielLatte, type SterneZielStand } from "@/lib/sponsors/sponsor-sterne-ziele";
 import { evaluateSpecialComponentStage } from "@/lib/sponsor/sponsor-objective-evaluator";
 import {
@@ -210,7 +210,7 @@ function vorlaeufigerStand(gameState: GameState, stempel: NonNullable<ReturnType
     const vertrag = gameState.seasonState.sponsorContractsByTeamId?.[team.teamId];
     const tv = vertrag?.sponsorTopf;
     const profil = sterne ? tv?.sterne ?? null : null;
-    const gVorl = profil ? rs1((vorl?.grund[team.teamId] ?? 0) * sternfaktor(profil.sterne)) : vorl?.grund[team.teamId] ?? 0;
+    const gVorl = profil ? rs1(grundMitSockelPlus(vorl?.grund[team.teamId] ?? 0, profil)) : vorl?.grund[team.teamId] ?? 0;
     const nLiga = ligaGroesseVon(gameState, team.teamId);
     teams[team.teamId] = {
       ...(profil && tv ? { sterne: sterneBlockOhneZiel(profil, tv.vertragsart, gVorl, (nLiga + 1) / 2, nLiga, istErsteSaison(gameState)) } : {}),
@@ -221,7 +221,7 @@ function vorlaeufigerStand(gameState: GameState, stempel: NonNullable<ReturnType
       hebel: vertragsartHebel(tv?.vertragsart),
       vertragsart: tv?.vertragsart ?? null,
       passung: 1,
-      treue: profil && tv ? profil.treue[Math.min(3, Math.max(1, tv.jahr)) - 1] ?? 0 : tv ? treueBonus(tv.jahr) : 0,
+      treue: profil && tv ? treueBonusSterne(profil, tv.jahr, tv.treueSaisons) : tv ? treueBonus(tv.jahr) : 0,
       grundbetrag: gVorl,
       kosten: 0,
       planEinnahmen: 0,

@@ -6,6 +6,8 @@
  *
  * `null`, wenn die Sterne-Regel in dieser Saison nicht gilt (dann bleibt die Topf-Seite bzw. die alte Seite zustaendig).
  */
+import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { tvGeldDerSaison, type TvGeldDerSaison } from "@/lib/sponsors/tv-geld";
 import { sponsorCashStand } from "@/lib/sponsors/sponsor-cash-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -16,6 +18,8 @@ import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/spon
 import {
   FARBEN,
   SPONSOR_STERNE,
+  SPONSOR_LIGA2,
+  SPONSOR_TREUE_NEU,
   STERNE_BALKEN_RAENGE,
   STERNE_LISTE,
   artenFuer,
@@ -27,6 +31,8 @@ import {
   sterneMaximum,
   type SterneKonditionen,
   zielMaxFuer,
+  zielBonus,
+  zielErfuellung,
 } from "@/lib/sponsors/sponsor-sterne-modell";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { ANGEBOTS_REIHENFOLGE, kiSterneWahl, sterneAngebotRechnung, type SterneKiWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
@@ -84,6 +90,8 @@ export type SterneAngebotKarte = {
   marken: SponsorPraemienMarke[];
   konditionen: SterneKonditionen;
   zeilen: { ziel: string; laufzeit: string; treue: string; termine: string };
+  /** Wie der Zielbonus gestaffelt ist (anteilig, kein Abzug); `null` ohne Ziel. */
+  staffel: string | null;
   /** START-ZIELE (22.12.): liegt die Hausfarbe im Bereichsziel des Vorstands? `null` ohne die Regel. */
   vorstandBereich?: { passt: boolean; name: string; rang: number } | null;
 };
@@ -202,9 +210,29 @@ function artKurz(art: SponsorVertragsart, k: SterneKonditionen): string {
   return `${k.marken.length} Prämien-Marken`;
 }
 
-function zeilenText(p: SponsorSterneProfil, zielAufgabe: string | null): SterneAngebotKarte["zeilen"] {
+/** Treue in einem Satz. Mit `treueUeberSaisons` zaehlen die Saisons, die das Team schon bei der Marke war (`davor`). */
+export function treueText(p: Pick<SponsorSterneProfil, "treue" | "treueUeberSaisons">, davor = 0): string {
+  if (!(p.treue[1] > 0 || p.treue[2] > 0)) return "kein Treuebonus";
+  if (!p.treueUeberSaisons) return `+${zahl(p.treue[1])} C im 2. Jahr, +${zahl(p.treue[2])} C im 3. Jahr`;
+  if (davor >= 2) return `du warst schon ${davor} Saisons dabei: ab sofort +${zahl(p.treue[2])} C je Saison`;
+  if (davor === 1) return `du warst schon 1 Saison dabei: ab sofort +${zahl(p.treue[1])} C, danach +${zahl(p.treue[2])} C`;
+  return `+${zahl(p.treue[1])} C im 2. Jahr, +${zahl(p.treue[2])} C ab dem 3., auch nach Verlängerung`;
+}
+
+/** Die Staffel des Zielbonus: beim Farb-Platz die Betraege je Platz, sonst der Satz „anteilig“. */
+export function staffelText(zielMax: number, latte: { ziel: number; null: number } | null): string | null {
+  if (!(zielMax > 0)) return null;
+  if (!latte) return "Anteilig: auch knapp verfehlt zahlt einen Teil. Kein Abzug.";
+  const stufen: string[] = [];
+  for (let platz = latte.ziel; platz < latte.null && stufen.length < 3; platz += 1) {
+    stufen.push(`Platz ${platz} +${zahl(zielBonus(zielMax, zielErfuellung(platz, latte.null, latte.ziel)))}`);
+  }
+  return `Anteilig: ${stufen.join(" · ")}${latte.null - latte.ziel > 3 ? " …" : ""} · ab Platz ${latte.null} nichts, kein Abzug.`;
+}
+
+function zeilenText(p: SponsorSterneProfil, zielAufgabe: string | null, davor = 0): SterneAngebotKarte["zeilen"] {
   const lauf = p.laufzeiten.length > 1 ? `${p.laufzeiten[0]} ${p.laufzeiten.length > 2 ? "bis" : "oder"} ${p.laufzeiten[p.laufzeiten.length - 1]} Saisons` : `${p.laufzeiten[0]} Saison`;
-  const treue = p.treue[1] > 0 || p.treue[2] > 0 ? `+${zahl(p.treue[1])} C im 2. Jahr, +${zahl(p.treue[2])} C im 3. Jahr` : "kein Treuebonus";
+  const treue = treueText(p, davor);
   const termine = p.termine === 0 ? "keine Sponsorentermine" : `${p.termine} Sponsorentermin${p.termine > 1 ? "e" : ""} (je +${zahl(SPONSOR_STERNE.terminBetrag)} C, Form −1)`;
   return { ziel: zielAufgabe ? `${zielAufgabe} bis +${zahl(p.zielMax)} C` : "keines, keine Auflagen", laufzeit: lauf, treue, termine };
 }
@@ -222,6 +250,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
   if (!sponsorSterneAktiv(gameState)) return null;
   const stempel = gueltigerSponsorStempel(gameState)!;
   const ohneRang = sponsorOhneRangGilt(gameState);
+  const treueRegel = sponsorTreueAktivFuer(gameState);
   const eingefroren = Boolean(stempel.eingefroren);
   // Vor dem Stichtag gilt der vorlaeufige Stand (Vorab-Zusage x Sternfaktor; Konzept Frage 12: Garantie und Erwartung sind zugesagt, Zielrang und
   // Marken setzt der Stichtag). Die Live-Rechnung haette vor dem Draft keine Kosten und damit keinen Topf.
@@ -304,6 +333,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
         alleRaenge: Object.fromEntries(p.arten.map((art) => [art, Array.from({ length: n }, (_, i) => sterneAuszahlung(k, art, i + 1))])),
         marken: k.marken,
         konditionen: k,
+        staffel: staffelText(p.zielMax, p.zielTyp === "farbplatz" ? zielLatte(gameState, teamId, "farbplatz", p.hausfarbe, p.termine) : null),
         zeilen: zeilenText(
           p,
           // START-ZIELE: beim Farbziel steht der verlangte Platz schon vor der Unterschrift da.
@@ -312,6 +342,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
             : p.zielTyp
               ? ZIEL_KURZ[p.zielTyp]
               : null,
+          treueSaisonsFuerMarke(gameState, teamId, o.sponsorParentBrandId),
         ),
         vorstandBereich: startZiel ? { passt: p.hausfarbe === startZiel.bereich, name: SPONSOR_FARBE_LABEL[startZiel.bereich], rang: startZiel.bereichRang } : null,
       };
@@ -470,6 +501,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     ohneRang,
     sterneTabelle: STERNE_LISTE.map((st) => {
       const x = SPONSOR_STERNE.stufen[st];
+      const treue = treueRegel ? SPONSOR_TREUE_NEU[st] : x.treue;
       const ja = (a: SponsorVertragsart) => (st === 3 && a !== "leistung" ? "ja*" : x.arten.includes(a) || artenFuer(st, "erfolg").includes(a) ? "ja" : "nein");
       return {
         sterne: st,
@@ -478,9 +510,9 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
         fest: ohneRang ? "ja" : st === 3 ? "ja*" : ja("fest"),
         leistung: ohneRang ? "nein" : ja("leistung"),
         praemie: ohneRang ? "nein" : st === 3 ? "ja*" : ja("praemie"),
-        ziel: zielMaxFuer(st, ohneRang),
+        ziel: treueRegel && ohneRang && t.liga === 2 ? SPONSOR_LIGA2.zielMax[st] : zielMaxFuer(st, ohneRang),
         laufzeit: `${x.laufzeiten[0]}–${x.laufzeiten[x.laufzeiten.length - 1]}`,
-        treue: x.treue[1] > 0 || x.treue[2] > 0 ? `+${zahl(x.treue[1]).replace(",0", "")} / +${zahl(x.treue[2]).replace(",0", "")}` : "keine",
+        treue: treue[1] > 0 || treue[2] > 0 ? `+${zahl(treue[1]).replace(",0", "")} / +${zahl(treue[2]).replace(",0", "")}` : "keine",
         termine: x.termine,
       };
     }),

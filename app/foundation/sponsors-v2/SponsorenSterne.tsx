@@ -16,7 +16,7 @@ import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels";
 import { BLICK_LABEL, SPONSOR_LOS_CHANCEN, STERNE_LISTE, STUFE_LABEL, losLabel } from "@/lib/sponsors/sponsor-sterne-modell";
-import { ART_LABEL, type SterneAngebotKarte, type SterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
+import { ART_LABEL, treueText, type SterneAngebotKarte, type SterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import { baueTvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
@@ -337,7 +337,7 @@ function AngebotKarte({
               <span className="nr">2</span>
               <span>
                 <b>Sonderziele</b>
-                <small>Aufgaben vom Sponsor{p.termine > 0 ? `, ${p.termine} Sponsorentermin${p.termine > 1 ? "e" : ""}` : ""}</small>
+                <small>Aufgaben vom Sponsor, anteilig bezahlt{p.termine > 0 ? `, ${p.termine} Sponsorentermin${p.termine > 1 ? "e" : ""}` : ""}</small>
               </span>
               <b className="bc-t">bis +{zahlDe(p.zielMax + p.termine * 1.5, 1)} C</b>
             </div>
@@ -363,7 +363,10 @@ function AngebotKarte({
       <div className="st-bed">
         <div>
           <b>{u.ohneRang ? "Sonderziel" : "Ziel"}</b>
-          <span>{a.zeilen.ziel}</span>
+          <span className="umbruch">
+            {a.zeilen.ziel}
+            {a.staffel ? <small data-testid="st-staffel">{a.staffel}</small> : null}
+          </span>
         </div>
         <div>
           <b>Laufzeit</b>
@@ -378,7 +381,7 @@ function AngebotKarte({
         </div>
         <div>
           <b>Treue</b>
-          <span>{a.zeilen.treue}</span>
+          <span className="umbruch">{a.zeilen.treue}</span>
         </div>
         <div>
           <b>Termine</b>
@@ -697,7 +700,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
     );
   }
   const markenBoxen = u.ohneRang
-    ? [{ titel: "Sonderziele", haupt: `bis +${zahlDe((profil?.zielMax ?? 0) + (profil?.termine ?? 0) * 1.5, 1)} C`, text: "Aufgaben vom Sponsor, kein Abzug beim Verfehlen" }]
+    ? [{ titel: "Sonderziele", haupt: `bis +${zahlDe((profil?.zielMax ?? 0) + (profil?.termine ?? 0) * 1.5, 1)} C`, text: "Aufgaben vom Sponsor, anteilig bezahlt, kein Abzug beim Verfehlen" }]
     : aktArt === "praemie"
       ? marken.map((m) => ({ titel: `${m.name === "Ueberraschung" ? "Überraschung" : m.name} · Trefferquote ${Math.round(m.quote * 100)} %`, haupt: m.rang === 1 ? "Meister:" : `Rang ${m.rang} oder besser:`, text: `+${zahlDe(m.betrag, 1)} C` }))
       : aktArt === "leistung"
@@ -754,7 +757,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                   bis +{zahlDe((profil?.zielMax ?? 0) + (profil?.termine ?? 0) * 1.5, 1)}
                   <small>C</small>
                 </b>
-                <span>Aufgaben vom Sponsor, am Saisonende abgerechnet, kein Abzug beim Verfehlen</span>
+                <span>Aufgaben vom Sponsor, anteilig bezahlt, kein Abzug</span>
               </div>
               <div className="st-kz3">
                 <span className="st-gk">3 · Farb-Partner</span>
@@ -836,6 +839,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                 <span>
                   <b>Marken-Ziel</b>
                   <small>{u.ziel?.aufgabe ?? karte?.zeilen.ziel ?? "keines, keine Auflagen"}</small>
+                  {!u.ziel && karte?.staffel ? <small>{karte.staffel}</small> : null}
                   {u.ziel ? (
                     <>
                       <small>{u.ziel.wasZaehlt}</small>
@@ -859,9 +863,9 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                 <span className="nr">3</span>
                 <span>
                   <b>Treuebonus</b>
-                  <small>{profil && (profil.treue[1] > 0 || profil.treue[2] > 0) ? `+${zahlDe(profil.treue[1], 1)} C im 2. Jahr, +${zahlDe(profil.treue[2], 1)} C im 3. Jahr mit derselben Marke` : "kein Treuebonus bei dieser Marke"}</small>
+                  <small>{profil ? (v ? treueText(profil) : karte?.zeilen.treue ?? treueText(profil)) : "kein Treuebonus bei dieser Marke"}</small>
                 </span>
-                <b className="bc-t">{v ? `Jahr ${v.jahr} von ${v.laufzeit}` : "ab dem 2. Jahr"}</b>
+                <b className="bc-t">{v ? (v.treue > 0 ? `+${zahlDe(v.treue, 1)} C · Jahr ${v.jahr}/${v.laufzeit}` : `Jahr ${v.jahr} von ${v.laufzeit}`) : "ab dem 2. Jahr"}</b>
               </div>
               <div>
                 <span className="nr">4</span>
@@ -1088,7 +1092,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
       <section className="st-karte st-ziel">
         <header>
           <h2>Sponsorziel{v ? ` von ${v.markeName}` : ""}</h2>
-          <span className="st-gk">kein Abzug bei Verfehlen</span>
+          <span className="st-gk">anteilig, kein Abzug bei Verfehlen</span>
         </header>
         <div className="st-inh">
           <p className="st-aufgabe">{v ? (v.profil ? "Kein Ziel: eine lokale Marke stellt keine Auflagen." : "Dieser Vertrag stammt aus der Topf-Saison und hat kein Sterne-Ziel.") : "Noch kein Vertrag."}</p>
@@ -1121,7 +1125,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
     <section className="st-karte st-ziel">
       <header>
         <h2>Sponsorziel von {v?.markeName}</h2>
-        <span className="st-gk">bis +{zahlDe(z.zielMax, 0)} C · kein Abzug bei Verfehlen</span>
+        <span className="st-gk">bis +{zahlDe(z.zielMax, 0)} C · anteilig, kein Abzug bei Verfehlen</span>
       </header>
       <div className="st-inh">
         <p className="st-aufgabe">{z.aufgabe}</p>
