@@ -852,7 +852,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         <button type="button" className={tab === "frei" ? "an" : ""} onClick={() => { setTab("frei"); setBlatt(0); }}>Freie Spieler · {k.zeilen.length}</button>
         {mein?.art === "mensch" ? (
           <button type="button" className={tab === "wunsch" ? "an" : ""} onClick={() => setTab("wunsch")} data-testid="draft-tab-wunschliste">
-            Wunschliste · {mein.wunschliste.reihenfolge.filter((id) => !vergebenIds.has(id)).length}
+            Wunschliste · {mein.wunschliste?.reihenfolge.filter((id) => !vergebenIds.has(id)).length ?? 0}
           </button>
         ) : null}
         <button type="button" className={tab === "picks" ? "an" : ""} onClick={() => { setTab("picks"); setBlatt(0); }}>Alle Picks · {a.picks + a.anzeigeVersatz}</button>

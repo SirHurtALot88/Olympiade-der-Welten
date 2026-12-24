@@ -19,6 +19,10 @@ import type { DraftKontext } from "./draft-kontext";
 import { de, rundePick, sitzName } from "./draft-format";
 import { verschiebe, wunschZeilen, WUNSCH_SPERRE_TEXT, type WunschZeile } from "./wunsch-zeilen";
 
+/** Erklärung als Hover, nicht fest im Bild (Seiten-Regel). */
+const ERKLAERUNG =
+  "Die KI pickt ganz normal. An deinem Zug nimmst du von oben den ersten, der frei und bezahlbar ist, zu seinem Wunsch bei Laufzeit und Gehalt. Geht keiner, hält der Draft an und du wählst selbst.";
+
 type Spalte = "rang" | "name" | "alter" | "staerke" | "potenzial" | "note" | "fit" | "abloese" | "gehalt";
 
 /** Stärke und Potenzial wie in der Scout-Mappe: fertige Stufenfarbe, im Nebel Spanne und gestrichelt. */
@@ -140,7 +144,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
       >
         <span className="wsl-nr t">{nr != null ? <><i aria-hidden>⠿</i>{nr}</> : null}</span>
         <OptimizedMediaImage className="por" src={bild} alt={name} loading="lazy" />
-        <span className="nm">
+        <span className="wsl-nm">
           <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(id); }}>{name}</b>
           <small>{klasse ? <KlassenFarbTag className={klasse} mitAchse={false} /> : null} · {eintrag?.item.race ?? info?.race ?? ""}</small>
         </span>
@@ -182,10 +186,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
   return (
     <div className={`wsl${mitNote ? " mit-note" : ""}`} data-testid="draft-wunschliste">
       <div className="wsl-kopf">
-        <p>
-          Die KI pickt ganz normal. An deinem Zug nimmst du <b>von oben</b> den ersten, der frei und bezahlbar ist, zu seinem Wunsch bei
-          Laufzeit und Gehalt. Geht keiner, hält der Draft an und du wählst selbst.
-        </p>
+        <span className="wsl-info" title={ERKLAERUNG}>So läuft der Durchlauf <i aria-hidden>ⓘ</i></span>
         {laeuft ? (
           <>
             <span className="wsl-laeuft">{a.wartetAufMensch && a.amZug?.teamId !== mein.teamId ? `Wartet auf ${a.amZug ? sitzName(a.amZug.ownerId) : "Mitspieler"} …` : "Läuft …"}</span>

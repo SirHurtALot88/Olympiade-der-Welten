@@ -511,7 +511,7 @@ export default function LigaDraftSeite({
         ? { label: "Wahl treffen", title: "Draft spielen oder selbst kaufen — vorher läuft nichts", statusClass: "is-warning", onClick: () => {} }
         : { label: "Warten auf Mitspieler", title: "Der Draft startet, sobald alle gewählt haben", statusClass: "is-blocked", onClick: () => {} };
     }
-    if (mein?.wunschliste.lauf?.an) return { label: "Anhalten", title: "Der Draft läuft mit deiner Wunschliste", statusClass: "is-warning", onClick: () => void aktionen.wunschStopp() };
+    if (mein?.wunschliste?.lauf?.an) return { label: "Anhalten", title: "Der Draft läuft mit deiner Wunschliste", statusClass: "is-warning", onClick: () => void aktionen.wunschStopp() };
     if (draft.hintergrund) return { label: "KI pickt fertig …", title: "Die KI-Teams picken im Hintergrund", statusClass: "is-blocked", onClick: () => {} };
     if (mein?.darfPicken && mein.amZug) {
       const z = wahl ? zeilenById.get(wahl) : undefined;
@@ -547,7 +547,7 @@ export default function LigaDraftSeite({
   useEffect(() => () => onTakt(null), [onTakt]);
 
   const mein = ansicht?.mein ?? null;
-  const wunschLauf = mein?.wunschliste.lauf ?? null;
+  const wunschLauf = mein?.wunschliste?.lauf ?? null;
   const berichtSchluessel = teamId ? `oly-draft-wunschbericht:${activeSaveId}:${teamId}` : null;
   const berichtMarke = wunschLauf && !wunschLauf.an && wunschLauf.halt ? `${gameState.season.id}:${wunschLauf.ab}:${wunschLauf.bis}` : null;
   const berichtOffen = Boolean(berichtMarke && berichtMarke !== berichtZu && !draft.hintergrund && berichtSchluessel && leseBericht(berichtSchluessel) !== berichtMarke);
