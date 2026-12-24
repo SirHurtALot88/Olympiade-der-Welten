@@ -74,6 +74,26 @@ describe("Vertragsform im Spiel", () => {
     }
   });
 
+  it("vor dem Draft: drei Angebote mit Vertragsform und festem Betrag ueber 0", () => {
+    const voll = grundspiel(true);
+    const leer: GameState = {
+      ...voll,
+      rosters: voll.rosters.slice(0, 1),
+      seasonState: { ...voll.seasonState, geldRestStand: null, sponsorRegel: { ...voll.seasonState.sponsorRegel!, vorlaeufig: undefined }, sponsorOffersByTeamId: {} },
+    };
+    const g = stempleVorlaeufig(ensureSeasonSponsorOffers(leer));
+    expect(g.seasonState.geldRestStand ?? null).toBeNull();
+    const team = g.teams[0]!.teamId;
+    const karte = baueSterneUebersicht(g, team)!.angebote;
+    expect(karte).toHaveLength(3);
+    const basis = vertragsformBasis(g, team)!;
+    expect(basis).toBeGreaterThan(0);
+    for (const a of karte) {
+      expect(a.profil.form).toBeDefined();
+      expect(a.arten.find((x) => x.art === "fest")!.garantie).toBeCloseTo(vertragsformZahlen(basis, a.profil.sterne, a.profil.form!).fest, 0);
+    }
+  });
+
   it("die Karte zeigt die Zahlen der Formel, und die Unterschrift haelt genau sie fest (gezeigt = gebucht)", () => {
     const g = grundspiel(true);
     const team = g.teams[0]!.teamId;
