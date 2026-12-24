@@ -826,19 +826,24 @@ function antworteIntern(gameState: GameState, angebotId: string, antwort: "anneh
     return { ok: true, reason: null, gameState: neuerStand, angebot: fertig };
   }
   // Annehmen: Deckel und Kaeufer am Stand von JETZT pruefen, sonst entfaellt das Angebot (keine Geister-Zusage).
-  const entfallen = (grund: string): AuslandsAntwortErgebnis => {
-    const fertig: AuslandsAngebotRecord = { ...angebot, status: "entfallen", entschiedenSpieltag: gebucht, entscheidung: wer, grund };
-    return { ok: false, reason: grund, gameState: ersetze(gameState, fertig), angebot: fertig };
-  };
-  if (istUnverkaeuflich(gameState, angebot.playerId)) return entfallen(UNVERKAEUFLICH_GRUND);
-  const frisch = frischVerlaengertGrund(gameState, angebot.playerId);
-  if (frisch) return entfallen(frisch);
-  const erlaubt = angebot.verkaufsweg ? { ok: true as const } : deckelErlaubt(gameState, auslandsDeckel(gameState, angebot.fenster), angebot.teamId, angebot.betrag);
-  if (!erlaubt.ok) return entfallen(erlaubt.grund);
-  const pruefung = pruefeKaeuferJetzt(gameState, angebot);
-  if (!pruefung.ok) return entfallen(`kaeufer_${pruefung.grund}`);
+  const hindernis = auslandsAnnahmeHindernis(gameState, angebot);
+  if (hindernis) {
+    const fertig: AuslandsAngebotRecord = { ...angebot, status: "entfallen", entschiedenSpieltag: gebucht, entscheidung: wer, grund: hindernis };
+    return { ok: false, reason: hindernis, gameState: ersetze(gameState, fertig), angebot: fertig };
+  }
   const fertig: AuslandsAngebotRecord = { ...angebot, status: "angenommen", entschiedenSpieltag: gebucht, entscheidung: wer };
   return { ok: true, reason: null, gameState: ersetze(gameState, fertig), angebot: fertig };
+}
+
+/** Warum ein offenes Angebot heute nicht mehr angenommen werden kann; `null` = geht. Dieselbe Prüfung für Antwort und Postfach. */
+export function auslandsAnnahmeHindernis(gameState: GameState, angebot: AuslandsAngebotRecord): string | null {
+  if (istUnverkaeuflich(gameState, angebot.playerId)) return UNVERKAEUFLICH_GRUND;
+  const frisch = frischVerlaengertGrund(gameState, angebot.playerId);
+  if (frisch) return frisch;
+  const erlaubt = angebot.verkaufsweg ? { ok: true as const } : deckelErlaubt(gameState, auslandsDeckel(gameState, angebot.fenster), angebot.teamId, angebot.betrag);
+  if (!erlaubt.ok) return erlaubt.grund;
+  const pruefung = pruefeKaeuferJetzt(gameState, angebot);
+  return pruefung.ok ? null : `kaeufer_${pruefung.grund}`;
 }
 
 export function pruefeKaeuferJetzt(gameState: GameState, angebot: AuslandsAngebotRecord) {

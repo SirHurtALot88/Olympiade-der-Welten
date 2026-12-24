@@ -44,6 +44,7 @@ import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import WeitereFilterPanel, { GeschlechtChips } from "./WeitereFilterPanel";
+import { BEKANNT_FILTER_TEXT, BekanntBlock, BekanntZeichen, useKaderBekannte } from "@/app/foundation/shared/KaderBekannte";
 import {
   erfuelltFilter,
   LEERE_FILTER,
@@ -58,6 +59,7 @@ import { LeidenMarken } from "@/components/foundation/leiden";
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import { baueKasseMarkt, kandidatSpanne, type EigenerSpieler, type KandidatEintrag, type KasseAnsicht } from "@/app/foundation/shared/mein-kader-daten";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
+import type { Bekannter } from "@/lib/beziehungen/kader-bekannte";
 import { usePortraetVorschau, type VorschauDaten } from "@/app/foundation/shared/PortraetVorschau";
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { einpassen, gridVorlage, mindestBreiteU, useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
@@ -281,7 +283,7 @@ function gehaltZeile(item: TransfermarktFreeAgentItem, gameState: GameState | nu
 function wunschHinweis(item: TransfermarktFreeAgentItem, gameState: GameState | null) {
   const wunsch = (item as MarktZeileMitWunsch).wunsch;
   if (!wunsch) return undefined;
-  return `Sein Wunschvertrag: ${laufzeitAuswahlText(gameState, wunsch.laufzeit)}, je Saison ${wunsch.plan.map((wert) => de(wert, 1)).join(" / ")} C. So wird gebucht, wenn du nichts änderst.`;
+  return `Wunschvertrag: ${laufzeitAuswahlText(gameState, wunsch.laufzeit)}, je Saison ${wunsch.plan.map((wert) => de(wert, 1)).join(" / ")} C. So wird gebucht, wenn du nichts änderst.`;
 }
 
 export default function TransfermarktModern(props: TransfermarktModernProps) {
@@ -392,6 +394,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [angebotLand, setAngebotLand] = useGemerkterFilter<string>(fk("angebotLand"), "");
   // Team-Spalte (Chris 19.12.): nur Vereinslose, also Spieler ohne Team.
   const [nurVereinslos, setNurVereinslos] = useGemerkterFilter(fk("vereinslos"), false);
+  const [nurBekannteGemerkt, setNurBekannte] = useGemerkterFilter(fk("bekannte"), false);
   // Team-Fit (Marktregel wie im alten Markt): negativer Fit ist standardmäßig ausgeblendet, Mercenaries bleiben sichtbar.
   const [fitNegativ, setFitNegativ] = useGemerkterFilter(fk("fitNegativ"), false);
   // Fit-Schwelle „Fit > X“ (Chris 21.11.): kombinierbar mit dem Schalter; `FIT_AUS` (-1) = aus.
@@ -519,6 +522,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
   }), [gehaelter.items, nebelAus, alterKontext]);
   const merkliste = useMemo(() => new Set(props.wishlistPlayerIds ?? []), [props.wishlistPlayerIds]);
+  // Bekannte im Kader (23.12.): einmal je Kaderstand gerechnet, die Zeilen schlagen nur nach.
+  const meinKaderIds = useMemo(() => rosterRows.filter((r) => r.teamId === teamId).map((r) => r.playerId), [rosterRows, teamId]);
+  const bekanntKandidaten = useMemo(() => zeilen.map((z) => ({ id: z.item.playerId, offen: z.sicht.stufe >= 5 })), [zeilen]);
+  const bekannte = useKaderBekannte(alterKontext, meinKaderIds, bekanntKandidaten, (id) => rosterRows.find((r) => r.playerId === id)?.name ?? id);
+  const nurBekannte = nurBekannteGemerkt && bekannte != null;
+  const bekanntAnzahl = useMemo(() => (bekannte ? zeilen.filter((z) => bekannte.has(z.item.playerId)).length : 0), [zeilen, bekannte]);
   const auftragsFunde = useMemo(() => new Set(props.scoutingAuftragFundIds ?? []), [props.scoutingAuftragFundIds]);
   const cash = feed.teamContext?.teamCash ?? team?.cash ?? null;
   const geld = props.geld ?? null;
@@ -546,7 +555,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     if (nurMerkliste) liste = liste.filter((z) => merkliste.has(z.item.playerId));
     if (nurGelistet) liste = liste.filter((z) => z.item.transferliste != null && passtZumAngebotsLand(z.item.transferliste, angebotLand));
     if (nurVereinslos) liste = liste.filter((z) => z.item.transferliste == null);
-    if (!fitNegativ) liste = liste.filter((z) => istFitSichtbar(z.item, false));
+    if (nurBekannte) liste = liste.filter((z) => bekannte!.has(z.item.playerId));
+    // „kennt jemanden“ zeigt auch negativen Fit, sonst passt die Zahl am Knopf nicht zur Liste.
+    if (!fitNegativ && !nurBekannte) liste = liste.filter((z) => istFitSichtbar(z.item, false));
     if (fitMin >= 0) liste = liste.filter((z) => erfuelltFitSchwelle(z.item, fitMin));
     if (zaehleAktiveFilter(filter) > 0) liste = liste.filter((z) => erfuelltFilter(z.item, z.sicht, filter));
     const schluessel = (z: Zeile): number | null => {
@@ -583,7 +594,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       return umgekehrt ? alpha.reverse() : alpha;
     }
     return sortiereNachSicht(liste, schluessel, aufsteigend ? 1 : -1);
-  }, [zeilen, nurBezahlbar, nurHebt, nurMerkliste, nurGelistet, angebotLand, nurVereinslos, fitNegativ, fitMin, filter, sortierung, umgekehrt, disziplin, cash, geld, wirkungJeZeile, merkliste]);
+  }, [zeilen, nurBezahlbar, nurHebt, nurMerkliste, nurGelistet, angebotLand, nurVereinslos, fitNegativ, fitMin, filter, sortierung, umgekehrt, disziplin, cash, geld, wirkungJeZeile, merkliste, nurBekannte, bekannte]);
 
   const fitAusgeblendet = useMemo(() => zaehleFitAusgeblendet(feed.items), [feed.items]);
   const aktiveWeitere = zaehleAktiveFilter(filter);
@@ -912,6 +923,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className={`fc${nurBezahlbar ? " an" : ""}`} onClick={() => { setNurBezahlbar((v) => !v); setBlatt(0); }}>bezahlbar</button>
               <button type="button" className={`fc${nurHebt ? " an" : ""}`} onClick={() => { setNurHebt((v) => !v); setBlatt(0); }} title="Könnte den Kaderrang heben (obere Grenze der sichtbaren Spanne)">kann meinen Rang heben</button>
               <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Wunschliste</button>
+              {bekannte ? (
+                <button type="button" className={`fc${nurBekannte ? " an" : ""}`} aria-pressed={nurBekannte} onClick={() => { setNurBekannte((v) => !v); setBlatt(0); }} title="Nur Spieler, die jemanden aus deinem Kader kennen (Freund oder Feind)." data-testid="tm-filter-bekannte">
+                  {BEKANNT_FILTER_TEXT} · {bekanntAnzahl}
+                </button>
+              ) : null}
               {hatListe ? (
                 <>
                 <button type="button" className={`fc${nurGelistet ? " an" : ""}`} aria-pressed={nurGelistet} onClick={() => { setNurGelistet((v) => !v); setBlatt(0); }} title="Nur Spieler, die ihr Klub auf die Transferliste gesetzt hat, egal in welchem Land. Die Liste ist ein Signal, kein Verkauf: verhandelt wird wie immer." data-testid="tm-filter-gelistet">Wird angeboten · {angebotAnzahl}</button>
@@ -1019,6 +1035,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                       <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen)} titel={`${it.name} · Spielerprofil öffnen`} testId="tm-profil-link">{it.name}</NamenLink></b>
                       <small><KlassenFarbTag className={it.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={it.race}>· {it.race}</PassendText><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste && !nurGelistet ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}<LeidenMarken gameState={alterKontext} playerId={it.playerId} viewerTeamId={teamId} groesse={14} /></small>
                     </span>
+                    <BekanntZeichen ecke kandidatId={it.playerId} kandidatName={it.name} bekannte={bekannte?.get(it.playerId)} />
                     <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}<small className={`vt${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`} title={vertrag.hover} data-testid="tm-vertrag">{it.transferliste?.land ? `${it.transferliste.land.name}${it.transferliste.vertragBisSaison != null ? ` · S${it.transferliste.vertragBisSaison}` : ""}` : vertrag.kurz}</small></span>
                     <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
@@ -1145,6 +1162,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 kaderMax={team?.rosterLimit ?? 14}
                 kasse={kasseAnsicht}
                 onProfil={profilOeffnen}
+                bekannte={bekannte?.get(fokus.item.playerId)}
               />
             ) : (
               <div className="tmk-leer">Wähle einen Spieler in der Liste.</div>
@@ -1415,6 +1433,8 @@ function FokusSpieler(props: {
   kaderMax: number;
   kasse: KasseAnsicht;
   onProfil: (playerId: string) => void;
+  /** Wen er aus meinem Kader kennt (sichtbare Einträge). */
+  bekannte: Bekannter[] | undefined;
 }) {
   const { z, disziplin, disziplinNamen } = props;
   const it = z.item;
@@ -1458,6 +1478,7 @@ function FokusSpieler(props: {
           )}
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
+        <BekanntBlock kandidatId={it.playerId} kandidatName={it.name} bekannte={props.bekannte} />
         {props.zusage?.art === "eigene" || props.zusage?.art === "anderswo" ? null : props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen. Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.` : undefined}>{props.kaufSperre}</div> : props.platzSperre ? (
           <div className="hin w" data-testid="tm-fokus-platz"><b>Gesperrt:</b> {props.platzSperre}</div>
         ) : props.freigabeSperre ? (

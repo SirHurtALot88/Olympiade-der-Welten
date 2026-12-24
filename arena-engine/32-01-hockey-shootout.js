@@ -398,6 +398,9 @@
   }
   function zeichneHockeyShootout(){
     if(!HS)return;
+    // <hash-aus> PENALTY ISO (23.12., 61-35): reine Anzeige auf der Feld-Iso-Buehne; die Zeichnung darunter ist der Rueckweg (?feldiso=0).
+    const iso=feldIsoCfg(); if(iso){ if(!hockeyPublikumAn){ try{ tonLoopStart("hockey"); }catch(e){} hockeyPublikumAn=true; } feldIsoZeichnen(iso); hsiUeber(); return; }
+    // </hash-aus>
     const tt=fsT, f=hsFensterJetzt(tt), R=HS_REGEL;
     // Boden: die vorhandene Eis-Kulisse (PixelLab, hockey/eis), sonst ein kalter Verlauf.
     if(!hockeyPublikumAn){ try{ tonLoopStart("hockey"); }catch(e){} hockeyPublikumAn=true; }
@@ -668,6 +671,9 @@
       clock.textContent=done?"Shootout · Ende":f?("Fenster "+(f.nr+1)+" von "+HS.fenster.length+(lauf?" · "+hsKomma(Math.max(0,f.start+R.fenster-fsT))+" s":" · Ansage")):"Shootout";
     }
     const ph=document.getElementById("phase"); if(ph)ph.textContent=done?"beendet":(running?"läuft":"bereit");
+    // <hash-aus> PENALTY (23.12.): ein angehaltenes Schiessen ist nicht "bereit"; oben steht dann weiter "läuft". Reine Anzeige.
+    if(ph&&!done&&!running&&fsT>0)ph.textContent="läuft";
+    // </hash-aus>
     if(done){ const pl=document.getElementById("play"); if(pl)pl.textContent="Vorbei"; }
     const st=fsStand();
     const sc=document.getElementById("score");
@@ -835,6 +841,9 @@
       return vorher;
     },
     hockeyModusKonstante:()=>hsKopie(HS_KONSTANTE),
+    // <hash-aus> PENALTY ISO (23.12., 61-35): Lesesonde der Iso-Buehne. Read-only.
+    hockeyPenaltyIsoStand:()=>hockeyPenaltyIsoStand(),
+    // </hash-aus>
     // Lesesonde fuer Tests und Sichtpruefung: Fenster, Schuesse, Zaehler, Stand (gezeigt = gebucht). Read-only.
     hockeyShootoutStand:()=>HS?{dauer:HS.dauer,n:HS.n,wertung:HS.wertung,t:fsT,done,seiten:hsSeiten(),tore:[HS.tore[0],HS.tore[1]],
       fenster:HS.fenster.map(f=>({nr:f.nr,seite:f.seite,schuetze:f.schuetze.n,tw:f.tw?f.tw.n:null,start:+f.start.toFixed(3),ende:+f.ende.toFixed(3),schuesse:f.schussZahl,durchgang:f.durchgang})),

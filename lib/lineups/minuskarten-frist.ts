@@ -119,24 +119,24 @@ const karten = (n: number) => (n === 1 ? "1 Minuskarte" : `${n} Minuskarten`);
 export function minuskartenPflichtText(frist: MinuskartenFrist | null): { titel: string; satz: string } | null {
   if (!frist || frist.heutePflicht <= 0) return null;
   const titel = frist.heutePflicht === 1 ? "Heute eine Minuskarte legen" : `Heute ${frist.heutePflicht} Minuskarten legen`;
-  const wohin =
-    frist.heutePflicht === 1
-      ? frist.heuteFrei > 1
-        ? "In mindestens einer Disziplin muss heute eine liegen."
-        : "In der offenen Disziplin muss heute eine liegen."
-      : "In jeder Disziplin muss heute eine liegen.";
-  const folge =
-    frist.sicherePunkte > 0
-      ? `Nicht mehr alle passen unter, ${frist.sicherePunkte} Strafpunkte sind schon sicher.`
-      : "Sonst gibt es am Saisonende Strafpunkte.";
-  return { titel, satz: `${karten(frist.offen)} noch offen. ${wohin} ${folge}` };
+  // Kurz halten (23.12.): die Startseite zeigt den Satz ganz; wie viele heute, steht schon im Titel.
+  const kosten = frist.strafpunkte > 0 ? `, liegen lassen kostet ${frist.strafpunkte} Strafpunkte.` : ".";
+  const sicher = frist.sicherePunkte > 0 ? ` ${frist.sicherePunkte} Strafpunkte sind schon sicher.` : "";
+  return { titel, satz: `${karten(frist.offen)} noch offen${kosten} Lege sie in der Aufstellung bei den Formkarten.${sicher}` };
+}
+
+/** Ab jetzt muss gelegt werden (oder es passen schon nicht mehr alle unter): der Hinweis wird in Warnfarbe gezeigt. */
+export function minuskartenDringend(frist: MinuskartenFrist | null): boolean {
+  return Boolean(frist && (frist.heutePflicht > 0 || frist.abSpieltag == null));
 }
 
 /** Ruhiger Zähler am Ort, wo man Formkarten legt. */
 export function minuskartenHinweis(frist: MinuskartenFrist | null): string | null {
   if (!frist) return null;
   const offen = `${frist.offen} offen`;
-  if (frist.heutePflicht > 0) return `${offen}, ab jetzt Pflicht`;
-  if (frist.abSpieltag == null) return `${offen}, passen nicht mehr alle`;
-  return `${offen}, Pflicht ab Spieltag ${frist.abSpieltag}`;
+  // Was liegen bleibt, kostet am Saisonende Punkte (23.12.): das gehört an den Zähler, nicht erst in die Abrechnung.
+  const kosten = frist.strafpunkte > 0 ? ` · liegen lassen kostet ${frist.strafpunkte} P.` : "";
+  if (frist.heutePflicht > 0) return `${offen}, ab jetzt Pflicht${kosten}`;
+  if (frist.abSpieltag == null) return `${offen}, passen nicht mehr alle${kosten}`;
+  return `${offen}, Pflicht ab Spieltag ${frist.abSpieltag}${kosten}`;
 }

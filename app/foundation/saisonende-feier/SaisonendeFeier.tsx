@@ -31,6 +31,7 @@ import { feierBesitzerFuerTeam, hatFeierGesehen } from "@/lib/feier/feier-gesehe
 import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
 import { resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
+import { formkartenAbzugFuer, formkartenAbzugSatz } from "@/lib/season/formkarten-abzug-hinweis";
 import { aufAbGrenzen, playoffPaarungenAusErgebnis } from "@/lib/season/auf-abstieg";
 import { sortiereZeilen, type SortRichtung, type SortWert } from "@/lib/ui/tabellen-sortierung";
 
@@ -285,6 +286,8 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
   const kader = foto.gruppen[0]!.figuren.slice().sort((a, b) => b.pp - a.pp).slice(0, 14);
   const ligaZeilen = foto.art === "siegerehrung" ? feier.zeilen.filter((z) => z.liga === foto.liga && z.rank != null && z.rank <= 3).sort((a, b) => a.rank! - b.rank!) : [];
   const gesamtPP = foto.gruppen[0]!.figuren.reduce((s, q) => s + q.pp, 0);
+  // Formkarten-Abzug: nur für die Saison, die der Spielstand gerade abschließt.
+  const meinAbzug = mein && feier.seasonId === gameState.season.id ? formkartenAbzugFuer(gameState, mein.teamId) : null;
   const meinMedaillen = mein && feier.medaillen ? (feier.medaillen[mein.teamId] ?? [0, 0, 0]) : null;
   const fotoZeile = foto.gruppen[0] ? feier.zeilen.find((z) => z.teamId === foto.gruppen[0]!.team) ?? null : null;
 
@@ -297,7 +300,7 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
           <>
             <Kpi titel="Meister Liga 1" haus wert={m1?.teamName ?? "–"} sub={m1 ? `${pkt(m1.points)} P.` : undefined} />
             <Kpi titel="Meister Liga 2" haus wert={m2?.teamName ?? "–"} sub={m2 ? `${pkt(m2.points)} P.` : undefined} />
-            {mein ? <Kpi titel="Dein Team" wert={`${mein.rank ?? "–"}.`} sub={`Liga ${mein.liga ?? "–"}${mein.aufstieg ? " · Aufstieg" : mein.abstieg ? " · Abstieg" : ""}`} /> : null}
+            {mein ? <Kpi titel="Dein Team" wert={`${mein.rank ?? "–"}.`} sub={<span title={meinAbzug ? formkartenAbzugSatz(meinAbzug) : undefined} data-testid={meinAbzug ? "feier-abzug" : undefined}>{`Liga ${mein.liga ?? "–"}${mein.aufstieg ? " · Aufstieg" : mein.abstieg ? " · Abstieg" : ""}`}{meinAbzug ? <b className="sfe-abzug">{meinAbzug.gebucht ? ` · −${de(meinAbzug.punkte, 0)} P. Formkarten` : ` · noch −${de(meinAbzug.punkte, 0)} P. Formkarten`}</b> : null}</span>} /> : null}
           </>
         }
       />
@@ -539,11 +542,13 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
 
   const neueSaison = gameState.season.id !== feier.seasonId;
   const meinDuell = mein ? feier.playoff?.find((d) => d.liga1TeamId === mein.teamId || d.liga2TeamId === mein.teamId) ?? null : null;
+  const meinAbzug = mein && !neueSaison ? formkartenAbzugFuer(gameState, mein.teamId) : null;
   const fazit = mein
     ? [
         meinDuell ? `Playoff ${meinDuell.siegerTeamId === mein.teamId ? "gewonnen" : "verloren"}.` : null,
         mein.aufstieg ? "Der Aufstieg in Liga 1 ist geschafft." : mein.abstieg ? "Der Abstieg in Liga 2 ist besiegelt." : `Das Team bleibt in Liga ${mein.liga ?? ""}.`,
         mein.startplatz != null ? `Gestartet als ${startText(mein)}, Endplatz ${mein.rank}. in Liga ${mein.liga}${mein.rankDiff ? ` (${mein.rankDiff > 0 ? `${mein.rankDiff} Plätze gutgemacht` : `${-mein.rankDiff} Plätze verloren`})` : ""}.` : `Endplatz ${mein.rank}. in Liga ${mein.liga}.`,
+        meinAbzug ? formkartenAbzugSatz(meinAbzug) : null,
         vorstand?.freigabeProzent != null ? `Für die neue Saison gibt der Vorstand ${vorstand.freigabeProzent} % des Budgets frei.` : "Die Freigabe des Vorstands steht nach dem Saisonabschluss fest.",
       ].join(" ")
     : "";

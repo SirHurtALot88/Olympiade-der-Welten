@@ -44,6 +44,7 @@ import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-pla
 import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
 import { buildSelbstAngebotMeldungen } from "@/lib/foundation/inbox-selbstangebote";
 import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
+import { buildKaderLageMeldungen } from "@/lib/foundation/inbox-kader-lage";
 import { buildAbschlussMeldungen } from "@/lib/foundation/inbox-abschluss";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
@@ -486,6 +487,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildAngebotMeldungen(input),
     ...buildSelbstAngebotMeldungen(input),
     ...buildVorvertragMeldungen(input),
+    ...buildKaderLageMeldungen(input),
     ...buildKiInteresseMeldungen(input),
     ...buildScoutFundeMeldung(input),
     ...buildScoutGeruechtMeldungen(input),

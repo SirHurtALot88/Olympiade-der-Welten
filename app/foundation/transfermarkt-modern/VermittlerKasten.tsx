@@ -174,7 +174,10 @@ export default function VermittlerKasten(props: {
   const aufVerkaufswert = angebot.basis === "verkaufswert";
   const anteil = aufVerkaufswert ? "des Verkaufswerts" : "des Marktwerts";
   const erklaerung = `Der Vermittler ist der schnelle, bequeme Weg und zahlt deshalb weniger (${prozent(angebot.faktorMin)} bis ${prozent(angebot.faktorMax)} % ${anteil}). Der Spieler geht nur zu einem Klub mit Bedarf und Geld; findet sich keiner, bleibt der Spieler hier.`;
+  // Grauer Knopf nie ohne Grund (23.12.): der Satz steht sichtbar darunter, nicht nur beim Überfahren.
+  const grauGrund = !props.darfVerwalten ? "Dieses Team ist nur zum Ansehen freigegeben." : props.verletzt ? VERMITTLER_GRUND.verletzt : voll ? VERMITTLER_GRUND.zu_viele : null;
   const knoepfe = (
+    <>
     <div className="akt">
       {bestaetigen ? (
         <>
@@ -194,6 +197,8 @@ export default function VermittlerKasten(props: {
         </button>
       )}
     </div>
+    {grauGrund ? <small data-testid="tm-vermittler-grund">{grauGrund}</small> : null}
+    </>
   );
   const wege = props.wege;
   if (wege && angebot.schaetzung != null) {
