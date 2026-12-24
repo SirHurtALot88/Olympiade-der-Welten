@@ -34,11 +34,11 @@ export function budgetZielBuchung(gameState: GameState, teamId: string, neuesZie
 const vz = (v: number) => `${v > 0.001 ? "+" : v < -0.001 ? "−" : "±"}${Math.abs(v).toFixed(2).replace(".", ",")}`;
 
 /** Ein Satz für die Stellen, die früher „erreicht +x · verfehlt −y“ sagten. `zusatz` = Extra aus dem gewählten Ehrgeiz. */
-export function zielBuchungSatz(buchung: BudgetZielBuchung, zielRang: number | null, zusatz: { ok: number; nein: number }): string {
+export function zielBuchungSatz(buchung: BudgetZielBuchung, zielRang: number | null, zusatz: { ok: number; nein: number }, herkunft = "deinem Ziel"): string {
   const nachPlatz =
     zielRang != null && buchung.fuerPlatz(zielRang) != null
       ? `Vertrauen zählt nach Endplatz: Platz ${zielRang} bringt ${vz(buchung.fuerPlatz(zielRang)!)}, je Platz ±0,12`
       : "Vertrauen zählt nach Endplatz: die Erwartung treffen bringt +0,10, je Platz ±0,12";
   if (Math.abs(zusatz.ok) < 0.001 && Math.abs(zusatz.nein) < 0.001) return nachPlatz;
-  return `${nachPlatz}; dazu aus deinem Ziel: erreicht ${vz(zusatz.ok)}, verfehlt ${vz(zusatz.nein)}`;
+  return `${nachPlatz}; dazu aus ${herkunft}: erreicht ${vz(zusatz.ok)}, verfehlt ${vz(zusatz.nein)}`;
 }

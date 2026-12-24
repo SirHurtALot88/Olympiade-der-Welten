@@ -118,6 +118,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const empfohlen = (topf: number) => (draftLage ? empfohlenesGehalt(draftLage.einnahmen, draftLage.line1, topf) : null);
   const nachDraft = useMemo(() => gehaltsbudgetNachDraft(gameState, teamId), [gameState, teamId]);
   const tisch = useMemo(() => budgetTisch(gameState), [gameState]);
+  // Am Tisch kommt der Zusatz aus den Zusagen, nicht aus dem Saisonziel (das gibt es nur einmal).
+  const herkunft = lageTisch ? "deinen Zusagen" : "deinem Ziel";
   // Vorschau: mit einem ausgehandelten Ziel wandert die Vertrauens-Skala mit ("Alles auf eine Karte" ist eine eigene Wette).
   const zielVorschau = wahlAlles(u) ? null : u.zielRang;
   const buchung = useMemo(() => budgetZielBuchung(gameState, teamId, zielVorschau), [gameState, teamId, zielVorschau]);
@@ -307,7 +309,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         </div>
         <div className="vfolgen">
           <span className="gk">Was das fürs Vertrauen heißt{u.zielRang != null ? ` · Ziel Rang ${u.zielRang}` : ""}</span>
-          <ZielFolgeZeilen buchung={buchung} zielRang={u.zielRang} zusatz={u.folge} />
+          <ZielFolgeZeilen buchung={buchung} zielRang={u.zielRang} zusatz={u.folge} herkunft={herkunft} />
           {u.investFolge ? <div><span>Investition gehalten / nicht, Saisonende</span><b className="t"><span className="plus">{vz(u.investFolge.ok, 2)}</span> / <span className="minus">{vz(u.investFolge.nein, 2)}</span></b></div> : null}
           <div><span>Aus Zusagen und Rücklage, nächste Festlegung</span><b className={`t ${u.folge.sofort < 0 ? "minus" : u.folge.sofort > 0 ? "plus" : ""}`}>{u.folge.sofort ? vz(u.folge.sofort, 2) : "0,0"}</b></div>
           <div><span>Nächste Stufe nach oben</span><b className="t">{u.quoteBasis >= 1 ? "schon 100 %" : stufeSchwelle != null ? `ab ${f1(stufeSchwelle)}` : "—"}</b></div>
@@ -424,7 +426,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="zielzeile">
               <div className="rang t">{v0.zielRang != null ? `${v0.zielRang}.` : "—"}<small> von {ligaGroesse(gameState, teamId)}</small></div>
               <div className="folgen">
-                <ZielFolgeZeilen buchung={buchungVorschlag} zielRang={v0.zielRang} zusatz={v0.folge} einheit=" Vertrauen" />
+                <ZielFolgeZeilen buchung={buchungVorschlag} zielRang={v0.zielRang} zusatz={v0.folge} einheit=" Vertrauen" herkunft={herkunft} />
                 <div><span>Folge im nächsten Jahr</span><b>neue Freigabe-Stufe</b></div>
               </div>
             </div>
@@ -530,7 +532,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   );
 
   const schrittW = (u.wirksam.ambitionSchritt ?? (u.wirksam.ambition === "hoch" ? 1 : u.wirksam.ambition === "tief" ? -1 : 0)) as -2 | -1 | 0 | 1 | 2;
-  const ambTxt = alles ? "Alles auf eine Karte" : u.hebel ? AMBITION_NAME[schrittW] : u.wirksam.ambition === "hoch" ? "Ehrgeizig" : u.wirksam.ambition === "tief" ? "Bescheiden" : "Ziel des Vorstands";
+  const ambTxt = lageTisch && u.zielRang !== lageTisch.zielRang ? `statt Rang ${lageTisch.zielRang}` : alles ? "Alles auf eine Karte" : u.hebel ? AMBITION_NAME[schrittW] : u.wirksam.ambition === "hoch" ? "Ehrgeizig" : u.wirksam.ambition === "tief" ? "Bescheiden" : "Ziel des Vorstands";
   const rlTxt = alles
     ? "entfällt, 5 % Puffer"
     : u.wirksam.ruecklage === "eisern"
@@ -593,7 +595,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               <h3>Was vereinbart ist</h3>
               <dl>
                 <dt>Freigabe</dt><dd className="t">{prozent(s.wirksamerAnteil)} Transfer · {prozent(s.gehalt.quote)} Gehalt<small>Vertrauen {f1(u.vertrauen ?? 5)} aus {saisonNr <= 1 ? "der Team-Identität" : "der Vorsaison"}{s.wirksamerAnteil !== q ? `, im Gespräch ${s.wirksamerAnteil > q ? "angehoben" : "gesenkt"}` : ""}</small></dd>
-                <dt>Saisonziel</dt><dd className="t">{u.zielRang != null ? `Rang ${u.zielRang} von ${ligaGroesse(gameState, teamId)} · ` : ""}{ambTxt}<small>{zielBuchungSatz(buchung, u.zielRang, u.folge)}</small></dd>
+                <dt>Saisonziel</dt><dd className="t">{u.zielRang != null ? `Rang ${u.zielRang} von ${ligaGroesse(gameState, teamId)} · ` : ""}{ambTxt}<small>{zielBuchungSatz(buchung, u.zielRang, u.folge, herkunft)}</small></dd>
                 <dt>Rücklage</dt><dd className="t">{kasse ? <>{C(Math.max(0, kassen - s.investition.gesamt), 1)} im Draft, danach </> : null}{C(Math.max(0, s.herleitung.ruecklageZiel - ang), 1)} · {rlTxt}<small>weich: Unterschreiten kostet Vertrauen, sperrt aber nichts</small></dd>
                 {u.hebel ? <><dt>Gehaltsrahmen</dt><dd className="t">{rahmenTxt}<small>freiwillige Zusage für diese Saison, kein Deckel; kein Geldabzug</small></dd></> : null}
                 {u.hebel ? <><dt>Investitionen</dt><dd className="t">{investW > 0 ? `${INVESTITION_NAME[investW]}: ${C(s.hebel?.gebunden ?? 0, 1)} (${Math.round((s.hebel?.anteil ?? investW) * 100)} %) fest für Arena und Gebäude` : "alles in den Kader"}<small>{investW > 0 && u.investFolge ? `investiert ${vz(u.investFolge.ok, 2)} · nicht ${vz(u.investFolge.nein, 2)} Vertrauen am Saisonende; das Geld bleibt sonst in der Kasse` : "keine Zweckbindung"}</small></dd></> : null}
@@ -677,7 +679,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           {u.hebel ? <div><span>davon für Ablösen</span><b className={`t ${dl((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))}`}>{dv((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))} C</b></div> : null}
           <div><span>{draftLage ? "Gehalt höchstens möglich" : "Gehaltstopf je Saison"}</span><b className={`t ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</b></div>
           <div><span>Kader-Ausblick</span><b className={`t ${dl(kader - kaderV0)}`}>{kader === kaderV0 ? "gleich" : `${kader > kaderV0 ? "+" : "−"}${Math.abs(kader - kaderV0)} Spieler`}</b></div>
-          <div><span>Zusätzlich bei verfehltem Ziel</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{u.folge.nein ? `${vz(u.folge.nein, 2)} Vertrauen` : "nichts"}</b></div>
+          <div><span>{lageTisch ? "Wenn Zusagen scheitern" : "Zusätzlich bei verfehltem Ziel"}</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{u.folge.nein ? `${vz(u.folge.nein, 2)} Vertrauen` : "nichts"}</b></div>
         </div>
         <div className="tisch">
           <span className="gk">Am Tisch · jeder Manager verhandelt für sich</span>
@@ -796,7 +798,7 @@ function postenSumme(posten: Array<{ text: string; punkte: number }>, name: stri
 }
 
 /** Was das Saisonziel wirklich bucht: nach Endplatz, dazu der Zusatz aus dem gewählten Ehrgeiz. */
-function ZielFolgeZeilen({ buchung, zielRang, zusatz, einheit = "" }: { buchung: BudgetZielBuchung; zielRang: number | null; zusatz: { ok: number; nein: number }; einheit?: string }) {
+function ZielFolgeZeilen({ buchung, zielRang, zusatz, einheit = "", herkunft }: { buchung: BudgetZielBuchung; zielRang: number | null; zusatz: { ok: number; nein: number }; einheit?: string; herkunft: string }) {
   const amZiel = zielRang != null ? buchung.fuerPlatz(zielRang) : null;
   return (
     <>
@@ -804,7 +806,7 @@ function ZielFolgeZeilen({ buchung, zielRang, zusatz, einheit = "" }: { buchung:
       <div><span>{buchung.erwartung != null ? `Platz ${buchung.erwartung}, die Erwartung` : "Erwartung treffen"}</span><b className="t plus">+0,10{einheit}</b></div>
       <div><span>Jeder Platz besser oder schlechter</span><b className="t">±0,12{einheit}</b></div>
       {zusatz.ok || zusatz.nein ? (
-        <div><span>Dazu aus deinem Ziel: erreicht / verfehlt</span><b className="t"><span className="plus">{vz(zusatz.ok, 2)}</span> / <span className="minus">{vz(zusatz.nein, 2)}</span></b></div>
+        <div><span>Dazu aus {herkunft}: erreicht / verfehlt</span><b className="t"><span className="plus">{vz(zusatz.ok, 2)}</span> / <span className="minus">{vz(zusatz.nein, 2)}</span></b></div>
       ) : null}
     </>
   );
