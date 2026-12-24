@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { setzeLiegengebliebenenLaufFort } from "@/lib/draft/liga-draft-dienst";
+import { istHintergrundLaufAktiv, setzeLiegengebliebenenLaufFort } from "@/lib/draft/liga-draft-dienst";
 import type { PersistenceService } from "@/lib/persistence/types";
 
 const persistence = { getSaveById: () => null } as unknown as PersistenceService;
@@ -27,16 +27,19 @@ function stand(input: { status?: string; verlauf?: number; menschStatus?: string
   } as unknown as GameState;
 }
 
+/** Der Lauf macht vor dem ersten Happen eine Pause: warten, bis er wirklich vorbei ist, statt eine feste Zeit. */
+const laufVorbei = (saveId: string) => vi.waitFor(() => expect(istHintergrundLaufAktiv(saveId)).toBe(false), { timeout: 5000 });
+
 const rufe = (saveId: string, gameState: GameState) => setzeLiegengebliebenenLaufFort({ persistence, saveId, gameState, logPrefix: "[test]" });
 
 describe("Liegengebliebener KI-Lauf", () => {
   it("setzt fort, wenn die KI dran ist und kein Mensch mehr mitspielt — je Stand einmal", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(rufe("a", stand())).toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await laufVorbei("a");
     expect(rufe("a", stand())).toBe(false);
     expect(rufe("a", stand({ verlauf: 41 }))).toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await laufVorbei("a");
   });
 
   it("laesst die Finger weg bei fertigem Draft, ohne ersten Pick, offener Wahl oder mitspielendem Menschen", () => {
