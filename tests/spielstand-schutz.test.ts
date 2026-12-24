@@ -2,9 +2,17 @@
  * SPIELSTAND-SCHUTZ (24.12., `lib/persistence/spielstand-schutz.ts`): zwei Schreiber allein, Speichern eines anderen Prozesses
  * zwischen Prüfen und Schreiben, Abbruch mitten im gebündelten Abschluss. Der Raum-Riegel steht in `koop-gleichzeitiges-schreiben.test.ts`.
  */
-import { rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import Database from "better-sqlite3";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Das Protokoll liegt neben der Datenbank. Test-Datenbanken liegen alle direkt in /tmp, parallel laufende Dateien schrieben
+// sonst in dasselbe Protokoll: deshalb ein eigenes Verzeichnis.
+const eigenesVerzeichnis = mkdtempSync(path.join(os.tmpdir(), "oly-spielstand-schutz-"));
+process.env.OLY_APP_SQLITE_PATH = path.join(eigenesVerzeichnis, "oly-schutz.sqlite");
+afterAll(() => rmSync(eigenesVerzeichnis, { recursive: true, force: true }));
 
 const geldAbgleich = vi.hoisted(() => ({ bricht: false }));
 vi.mock("@/lib/market/transfer-geld-sofort", async (original) => {
