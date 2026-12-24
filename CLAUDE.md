@@ -14,7 +14,7 @@
 
 ## Server und Spielstände (Details: `docs/regeln/server-betrieb.md`)
 
-Die Olympiade läuft **ausschließlich** auf dem Hetzner-Server `OlympiadeServer` (IPv4 `135.181.102.2`, IPv6 `2a01:4f9:c012:9009::`, Benutzer `root`). PC-Spiel nur per `docs/regeln/pc-abgleich.md`; „der Spielstand“ ist der auf dem Server.
+Die Olympiade läuft **ausschließlich** auf dem Hetzner-Server `OlympiadeServer` (IPv4 `135.181.102.2`, IPv6 `2a01:4f9:c012:9009::`, Benutzer `root`). PC-Spiel: `docs/regeln/pc-abgleich.md`; „der Spielstand“ liegt am Server.
 App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo dort `/root/Olympiade-der-Welten`, Spielstand `/app/data/persistence/oly-app.sqlite` (Volume `oly-data`), `deploy/hetzner/docker-compose.yml`, Dienst `oly-app`. Zugang und `deploy/hetzner/.env` hat Chris, nie im Repo.
 - **Per SSH kommen Agenten nicht an den Server, per HTTPS schon**. Vor „komme nicht ran“ neu messen. Die App steht hinter `/login`; Testbenutzer **Franky** (Passwort bei Chris, nie ins Repo). Live-Tests legen echte Spielstände an: eigene Kartenschmiede-Testabende löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`, nur `gespeichertVon: "Franky"`).
 - **Befehle für Chris immer ohne nachgestellte `#`-Kommentare** (seine Shell ist zsh); Erklärungen in den Fließtext.
