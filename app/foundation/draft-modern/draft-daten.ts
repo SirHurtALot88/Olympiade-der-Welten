@@ -96,6 +96,23 @@ function postDraft(koerper: Record<string, unknown>): Promise<Response> {
   return fetch("/api/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(koerper) });
 }
 
+function leseMerker(schluessel: string): boolean {
+  try {
+    return window.localStorage.getItem(schluessel) === "1";
+  } catch {
+    return false; // Speicher gesperrt (privates Fenster): der Schalter gilt dann nur bis zum Neuladen
+  }
+}
+
+function schreibeMerker(schluessel: string, an: boolean): void {
+  try {
+    if (an) window.localStorage.setItem(schluessel, "1");
+    else window.localStorage.removeItem(schluessel);
+  } catch {
+    /* s. leseMerker */
+  }
+}
+
 export function useLigaDraft(input: {
   saveId: string;
   teamId: string | null;
@@ -108,6 +125,16 @@ export function useLigaDraft(input: {
   const [hintergrund, setHintergrund] = useState(false);
   const [tempo, setTempo] = useState<DraftTempo>(1);
   const [vor, setVor] = useState(false);
+  // Die Pause-Taste (nicht: „Draft überspringen“, das setzt nur das Tempo auf 0): dann startet auch die Seite selbst keinen Vorlauf.
+  const [pausiert, setPausiert] = useState(false);
+  // „Immer vorspulen“ (24.12.): je Spielstand und Team in diesem Browser gemerkt, gilt auch nach einem Neuladen.
+  const merkSchluessel = teamId ? `oly-draft-immer-vorspulen:${saveId}:${teamId}` : null;
+  const [immerVor, setImmerVorZustand] = useState(false);
+  const immerVorGestartet = useRef<number | null>(null);
+  useEffect(() => {
+    immerVorGestartet.current = null;
+    setImmerVorZustand(merkSchluessel != null && leseMerker(merkSchluessel));
+  }, [merkSchluessel]);
   const [busy, setBusy] = useState(false);
   const [zeig, setZeig] = useState<DraftZeig | null>(null);
   const [meldungen, setMeldungen] = useState<DraftMeldung[]>([]);
@@ -232,7 +259,8 @@ export function useLigaDraft(input: {
       !ansicht.wartetAufStart &&
       !hintergrund,
   );
-  const taktet = kannTakten && (vor || tempo > 0);
+  // Mit „Immer vorspulen“ fährt der Hintergrundlauf, der sichtbare Takt ruht.
+  const taktet = kannTakten && !immerVor && (vor || tempo > 0);
 
   useEffect(() => {
     if (!brauchtNachfrage({ geladen, status: ansicht?.status ?? null, taktet })) return undefined;
@@ -366,6 +394,8 @@ export function useLigaDraft(input: {
           if (!istStandKonflikt(antwort.error)) meldung("w", "Überspringen nicht möglich", fehlerText(antwort.error));
           return false;
         }
+        // Überspringen hebt eine Pause auf, sonst bliebe der Auto-Draft (B) stehen.
+        setPausiert(false);
         if (variante === "A") {
           const lauf = await sendeStandfest("ki_hintergrund", { schnell: true });
           if (lauf.success) {
@@ -404,10 +434,51 @@ export function useLigaDraft(input: {
     [sende, sendeStandfest, meldung, laufzeitFragen],
   );
 
+  // „Immer vorspulen“: sobald nach dem eigenen Pick wieder die KI dran ist, ohne weiteren Klick bis zum nächsten Menschen. Pause (Tempo 0)
+  // hält an. Je Stand nur ein Anstoß, damit ein gescheiterter Lauf nicht im Kreis neu startet.
+  const vorspulenFaellig = immerVor && tempo > 0 && kannTakten && !busy;
+  useEffect(() => {
+    if (!vorspulenFaellig || immerVorGestartet.current === stand) return;
+    immerVorGestartet.current = stand;
+    void aktionen.kiHintergrund(true);
+  }, [vorspulenFaellig, stand, aktionen]);
+
+  // Ohne `sende`: kein Sperren der Knöpfe, während der Server noch am Schub rechnet.
+  const halteAn = useCallback(() => {
+    if (!saveId || !teamId) return;
+    void postDraft(baueDraftPostKoerper({ saveId, teamId, aktion: "ki_anhalten", stand: ansichtRef.current?.stand, roomContext: roomRef.current, extra: {} })).catch(() => undefined);
+  }, [saveId, teamId]);
+
+  /** Schalter „Immer vorspulen“. Aus hält einen laufenden Vorlauf nach seinem aktuellen Schub an. */
+  const setImmerVor = useCallback(
+    (an: boolean) => {
+      immerVorGestartet.current = null;
+      setImmerVorZustand(an);
+      if (merkSchluessel) schreibeMerker(merkSchluessel, an);
+      if (an) setTempo((alt) => (alt === 0 ? 1 : alt));
+      else halteAn();
+    },
+    [merkSchluessel, halteAn],
+  );
+
+  /** Pause: kein neuer Anstoß, ein laufender Vorlauf hält nach seinem aktuellen Schub. */
+  const pausiere = useCallback(() => {
+    immerVorGestartet.current = null;
+    setVor(false);
+    setTempo(0);
+    setPausiert(true);
+    // Immer senden: die Antwort auf den Anstoß kann noch unterwegs sein, obwohl der Server schon rechnet.
+    halteAn();
+  }, [halteAn]);
+
   return {
     ansicht,
     geladen,
     hintergrund,
+    immerVor,
+    setImmerVor,
+    pausiere,
+    pausiert,
     tempo,
     setTempo,
     vor,

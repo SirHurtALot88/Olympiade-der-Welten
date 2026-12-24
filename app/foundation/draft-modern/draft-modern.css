@@ -66,6 +66,7 @@
 .drf .seg :is(a,button):hover { color:var(--tinte);background:var(--flaeche-2) }
 .drf .seg :is(a,button).an { background:var(--gold);color:#17120a }
 .drf .dst .knopf { height:calc(2.2 * var(--u));font-size:calc(.8 * var(--u));padding:0 calc(.8 * var(--u)) }
+.drf .dst .knopf.an { background:var(--gold);color:#17120a;border-color:var(--gold) }
 .drf .dst .tx { font-size:calc(.62 * var(--u));letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--stumm);text-align:right;line-height:1.3 }
 .drf .zt { display:grid;grid-template-columns:calc(3.4 * var(--u)) minmax(0,1fr) auto;gap:calc(.7 * var(--u));align-items:center;padding:calc(.6 * var(--u)) calc(.9 * var(--u)) calc(.55 * var(--u));flex:none }
 .drf .zt .lg { width:calc(3.4 * var(--u));height:calc(3.4 * var(--u));border-radius:calc(.5 * var(--u));overflow:hidden;border:2px solid var(--gold) }

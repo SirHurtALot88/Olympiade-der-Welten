@@ -1176,6 +1176,11 @@ export const LIGA_DRAFT_HAPPEN_BUDGET_MS = 3000;
 export const LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS = 8000;
 export const LIGA_DRAFT_VOR_JE_HAPPEN = 1000;
 
+/** Pause bzw. „Immer vorspulen“ aus: ein laufender Hintergrundlauf hört nach seinem aktuellen Schub auf. Ändert nichts am Spielstand. */
+export function halteHintergrundLaufAn(saveId: string): void {
+  if (laufendeHintergrundLaeufe.has(saveId)) hintergrundAbbruch.add(saveId);
+}
+
 export function istHintergrundLaufAktiv(saveId: string): boolean {
   return laufendeHintergrundLaeufe.has(saveId);
 }
@@ -1202,7 +1207,8 @@ export async function laufeKiImHintergrund(input: {
     let picks = 0;
     try {
       for (;;) {
-        await new Promise<void>((resolve) => setImmediate(resolve));
+        // Kurz Luft holen (24.12.): ein Schub rechnet blockierend, dazwischen sollen wartende Anfragen (Anhalten, Seitenaufruf) drankommen.
+        await new Promise<void>((resolve) => setTimeout(resolve, 50));
         if (hintergrundAbbruch.has(input.saveId) || input.sollAbbrechen?.()) return { halt: "abgebrochen" as const, picks };
         const ergebnis = await laufeKiZuegeMitClaude({
           persistence: input.persistence,
