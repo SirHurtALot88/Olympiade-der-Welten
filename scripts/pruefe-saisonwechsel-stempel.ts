@@ -260,6 +260,7 @@ import { auslandReichtumFuer } from "@/lib/resolve/ausland-reichtum";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { sponsorOhneRangFuer } from "@/lib/resolve/sponsor-ohne-rang";
+import { sponsorTreueFuer } from "@/lib/resolve/sponsor-treue";
 import { sponsorScheinZielFuer } from "@/lib/resolve/sponsor-schein-ziel";
 import { sponsorLosFuer } from "@/lib/resolve/sponsor-los";
 import { startplatzLigaFuer } from "@/lib/resolve/startplatz-liga";
@@ -514,6 +515,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("teamKern", "teamKern", teamKernFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
+    z("sponsorTreue", "sponsorTreue", sponsorTreueFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),
     z("startplatzLiga", "startplatzLiga", startplatzLigaFuer(gs, md)),
     z("sponsorLos", "sponsorLos", sponsorLosFuer(gs, md)),

@@ -305,7 +305,7 @@ function texte(
     case "farbplatz":
       return {
         aufgabe: l.start <= 3 ? `Halte in ${F} Platz ${l.ziel} deiner Liga.` : `Werde in ${F} mindestens ${l.ziel}. deiner Liga.`,
-        wasZaehlt: `Dein Platz nach Punkten in den fünf ${SPONSOR_FARBE_LABEL[hausfarbe]}-Disziplinen (${DISZIPLINEN[hausfarbe]}) gegen alle Teams deiner Liga. Voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}.`,
+        wasZaehlt: `Dein Platz nach Punkten in den fünf ${SPONSOR_FARBE_LABEL[hausfarbe]}-Disziplinen (${DISZIPLINEN[hausfarbe]}) gegen alle Teams deiner Liga. Voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}, dazwischen anteilig.`,
         einfluss: [{ text: "Einsatzliste", ansicht: "lineup" }, { text: "Training", ansicht: "trainingV2" }, { text: "Transfers", ansicht: "marketV2" }],
         woSehen: "Hier (Farbpunkte je Spieltag), im Spieltag-Abschluss und auf der Office-Startseite.",
         einheit: `Platz in ${F}`,

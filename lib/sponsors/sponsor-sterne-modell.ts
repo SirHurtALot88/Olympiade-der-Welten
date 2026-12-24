@@ -93,6 +93,36 @@ export const SPONSOR_OHNE_RANG = {
   zielMax: { 1: 0, 2: 7, 3: 10, 4: 13, 5: 16 } as Record<SponsorSterne, number>,
 } as const;
 
+/**
+ * SPONSOR-TREUE (24.12., Stempel `sponsorTreue`, Chris: "finde treue wird zu wenig belohnt"): Treuebonus im 1. / 2. / 3. Jahr mit der Marke in C je Saison. Er zaehlt die Saisons mit der
+ * Marke, auch ueber eine Verlaengerung hinweg (`treueUeberSaisons` am Angebot). Er kommt wie bisher vorab aus dem Topf.
+ */
+export const SPONSOR_TREUE_NEU: Record<SponsorSterne, [number, number, number]> = {
+  1: [0, 2.5, 4],
+  2: [0, 2, 3.5],
+  3: [0, 2, 3.5],
+  4: [0, 1.5, 3],
+  5: [0, 1, 2],
+};
+
+/**
+ * LIGA 2 (24.12., Stempel `sponsorTreue`, Chris: "denkst du 10,7 sponsor fuer 2. liga passt? aber dann 13 bonus fuer erreichen des ziels?"): kleinerer Ziel-Hoechstbetrag als in
+ * `SPONSOR_OHNE_RANG.zielMax`. Der Plan-Wert (50 %) der Kuerzung kommt fest in den Sockel (`sockelPlus`), die Erwartung je Klub bleibt gleich, Liga 1 ist nicht betroffen.
+ */
+export const SPONSOR_LIGA2 = {
+  zielMax: { 1: 0, 2: 4, 3: 5, 4: 7, 5: 8 } as Record<SponsorSterne, number>,
+} as const;
+
+/** Fester Sockel-Zuschlag der Liga 2 fuer diese Stern-Stufe: geplanter Wert der Ziel-Kuerzung. */
+export function liga2SockelPlus(sterne: SponsorSterne): number {
+  return r1(SPONSOR_STERNE.zielPlan * (SPONSOR_OHNE_RANG.zielMax[sterne] - SPONSOR_LIGA2.zielMax[sterne]));
+}
+
+/** Grundbetrag eines Angebots: Vorab-Grundbetrag x Sternfaktor, dazu der feste Sockel-Zuschlag (so, dass der Festvertrag ihn voll zahlt). */
+export function grundMitSockelPlus(grundTeam: number, profil: Pick<SponsorSterneProfil, "sterne" | "sockelPlus">): number {
+  return grundTeam * sternfaktor(profil.sterne) + (profil.sockelPlus ?? 0) / SPONSOR_STERNE.wagnis.fest;
+}
+
 /** Ziel-Hoechstbetrag einer Stern-Stufe; mit `ohneRang` (Stempel `sponsorOhneRang`) die hoehere Tabelle. */
 export function zielMaxFuer(sterne: SponsorSterne, ohneRang = false): number {
   return ohneRang ? SPONSOR_OHNE_RANG.zielMax[sterne] : SPONSOR_STERNE.stufen[sterne].zielMax;
@@ -231,14 +261,24 @@ export function wagnisFaktor(art: SponsorVertragsart | null | undefined): number
   return art ? SPONSOR_STERNE.wagnis[art] : 1;
 }
 
-export function treueBonusSterne(profil: Pick<SponsorSterneProfil, "treue">, jahr: number): number {
-  return profil.treue[clamp(Math.round(jahr), 1, 3) - 1] ?? 0;
+/** Treuebonus im Vertragsjahr `jahr`; mit `treueUeberSaisons` zaehlen die Saisons mit der Marke vor der Unterschrift (`treueSaisons`) mit. */
+export function treueBonusSterne(profil: Pick<SponsorSterneProfil, "treue" | "treueUeberSaisons">, jahr: number, treueSaisons = 0): number {
+  const davor = profil.treueUeberSaisons ? Math.max(0, treueSaisons) : 0;
+  return profil.treue[clamp(Math.round(jahr + davor), 1, 3) - 1] ?? 0;
 }
 
 /** Das vollstaendige Profil eines Angebots dieser Marke auf einer Angebotsstufe. */
-export function sterneProfil(parentId: string | null | undefined, stufe: SponsorAngebotsStufe, warum: string, ohneRang = false): SponsorSterneProfil {
+export function sterneProfil(
+  parentId: string | null | undefined,
+  stufe: SponsorAngebotsStufe,
+  warum: string,
+  ohneRang = false,
+  /** Stempel `sponsorTreue`: neue Treue-Tabelle; in Liga 2 dazu der kleinere Ziel-Hoechstbetrag mit festem Sockel-Zuschlag. */
+  treueRegel: { liga2: boolean } | null = null,
+): SponsorSterneProfil {
   const m = markenProfilVon(parentId);
   const s = SPONSOR_STERNE.stufen[m.sterne];
+  const liga2 = Boolean(treueRegel?.liga2) && ohneRang;
   return {
     sterne: m.sterne,
     hausfarbe: m.hausfarbe,
@@ -247,9 +287,11 @@ export function sterneProfil(parentId: string | null | undefined, stufe: Sponsor
     arten: artenFuer(m.sterne, m.blick, ohneRang),
     laufzeiten: [...s.laufzeiten],
     zielTyp: zielTypFuer(m.sterne, m.blick),
-    zielMax: zielMaxFuer(m.sterne, ohneRang),
+    zielMax: liga2 ? SPONSOR_LIGA2.zielMax[m.sterne] : zielMaxFuer(m.sterne, ohneRang),
+    ...(liga2 && liga2SockelPlus(m.sterne) > 0 ? { sockelPlus: liga2SockelPlus(m.sterne) } : {}),
     termine: s.termine,
-    treue: [...s.treue] as [number, number, number],
+    treue: [...(treueRegel ? SPONSOR_TREUE_NEU[m.sterne] : s.treue)] as [number, number, number],
+    ...(treueRegel ? { treueUeberSaisons: true } : {}),
     warum,
   };
 }

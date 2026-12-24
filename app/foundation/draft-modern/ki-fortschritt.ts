@@ -25,7 +25,7 @@ export function taktFortschritt(input: {
   beiEnde: () => void;
 }): () => void {
   let unterwegs = false;
-  const id = window.setInterval(async () => {
+  const frage = async () => {
     if (unterwegs) return;
     unterwegs = true;
     try {
@@ -39,6 +39,9 @@ export function taktFortschritt(input: {
     } finally {
       unterwegs = false;
     }
-  }, input.ms);
+  };
+  // Gleich einmal: der Anstoß antwortet oft erst, wenn die KI schon fertig ist, dann wartete die Seite einen vollen Takt umsonst.
+  void frage();
+  const id = window.setInterval(frage, input.ms);
   return () => window.clearInterval(id);
 }

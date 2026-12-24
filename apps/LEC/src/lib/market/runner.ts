@@ -3,7 +3,7 @@ import { laufEintragen, fehlerText } from "../protokoll/lauf";
 import { syncMarketPrices, type MarketSyncReport } from "./sync";
 import { notifyPriceMoves } from "./priceAlert";
 import { loadMorningSettings } from "../report/store";
-import { marketRunDetail, rememberRun } from "../syncMemory";
+import { marketRunDetail, recallRun, rememberRun } from "../syncMemory";
 
 /** Hoechstens ein Marktwert-Lauf gleichzeitig je Server-Prozess (Muster wie images/runner.ts). */
 
@@ -51,4 +51,16 @@ export function startMarketSync(prisma: PrismaClient): boolean {
       s.running = false;
     });
   return true;
+}
+
+/**
+ * Marktwerte beim Serverstart nur holen, wenn der letzte erfolgreiche Lauf älter als `maxAgeH` Stunden ist (Chris 24.12.2026, Arbeitsspeicher):
+ * jeder Lauf lädt die großen Listen von Cardmarket und YGOPRODeck (zusammen gut 50 MB) und lässt den Speicher kurz stark anwachsen.
+ * Nach jedem Update ist das unnötig, der tägliche Lauf um 0 Uhr hält die Werte frisch. Nach einem Fehler wird beim Start nachgeholt.
+ */
+export async function marketSyncStale(prisma: PrismaClient, now: Date = new Date(), maxAgeH = 20): Promise<boolean> {
+  const last = await recallRun(prisma, "market");
+  if (!last || last.error) return true;
+  const t = Date.parse(last.finishedAt);
+  return !Number.isFinite(t) || now.getTime() - t > maxAgeH * 3_600_000;
 }
