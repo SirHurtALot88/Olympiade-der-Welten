@@ -580,7 +580,7 @@ export function baueLigaDraftAnsicht(input: {
     const meineFolge = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2);
     const index = meineFolge.findIndex((zug) => zug.teamId === teamId);
     const mensch = betrachter.art === "mensch";
-    const leer = mensch && betrachter.status !== "fertig" && nichtsLeistbar(gameState, teamId);
+    const leer = mensch && betrachter.status !== "fertig" && nichtsLeistbar(gameState, teamId, draftAbgesagteSpieler(draft, teamId));
     mein = {
       teamId,
       art: betrachter.art,

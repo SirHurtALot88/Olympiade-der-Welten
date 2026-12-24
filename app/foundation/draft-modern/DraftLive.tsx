@@ -946,6 +946,23 @@ export function DraftBrett({
     if (el && el.scrollTop + el.clientHeight > el.scrollHeight - 200 && grenze < gefiltert.length) setGrenze((n) => n + ZEILEN_JE_SCHUB);
   };
   const verstaerkt = (z: DraftZeile): number | null => (k.vorbereitung ? verstaerktIn(k.vorbereitung, z) : null);
+  // SACKGASSE IM NACHZUG (24.12., Zwei-Spieler-Test): waren alle noch Bezahlbaren nur weggefiltert, hieß es „niemand bezahlbar“,
+  // „Draft abschließen“ fehlte aber (es geht ja noch etwas) — der Spieler kam ohne Filtersuche nicht weiter.
+  const versteckteLeistbare = useMemo(
+    () => (sichtbar.length === 0 && mein ? k.zeilen.filter((z) => !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, k.verhandlung) && !mein.abgesagt?.includes(z.item.playerId)).length : 0),
+    [sichtbar.length, mein, k.zeilen, k.verhandlung],
+  );
+  const zeigeAlleBezahlbaren = () => {
+    setSuche("");
+    setNurLeistbar(true);
+    setNurWunsch(false);
+    setNurScouting(false);
+    setNurBekannte(false);
+    setFitNegativ(true);
+    setFitMin(FIT_AUS);
+    setAchsenMin({});
+    setWeitere(LEERE_FILTER);
+  };
   const ausgeblendetTeuer = useMemo(
     () => (nurLeistbar && mein ? k.zeilen.filter((z) => draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, k.verhandlung)).length : 0),
     [k.zeilen, k.verhandlung, mein, nurLeistbar],
@@ -1218,7 +1235,20 @@ export function DraftBrett({
             </div>
           );
         })}
-        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 && sichtbarWeg.length === 0 ? <div className="drf-leerzeile">{ausgeblendetTeuer > 0 ? "Gerade ist hier niemand bezahlbar. Ein Klick auf „Leistbar“ zeigt alle." : "Keine Spieler für diese Filter."}</div> : null}
+        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 && sichtbarWeg.length === 0 ? (
+          <div className="drf-leerzeile">
+            {versteckteLeistbare > 0 ? (
+              <>
+                Bezahlbar {versteckteLeistbare === 1 ? "ist noch 1 Spieler, deine Filter blenden ihn" : `sind noch ${versteckteLeistbare} Spieler, deine Filter blenden sie`} aus (zum Beispiel wegen negativem Team-Fit).{" "}
+                <button type="button" className="fc" onClick={zeigeAlleBezahlbaren} data-testid="draft-bezahlbare-zeigen">Bezahlbare zeigen</button>
+              </>
+            ) : ausgeblendetTeuer > 0 ? (
+              "Gerade ist hier niemand bezahlbar. Ein Klick auf „Leistbar“ zeigt alle."
+            ) : (
+              "Keine Spieler für diese Filter."
+            )}
+          </div>
+        ) : null}
         {/* Erst 250, dann alle: ohne diese Zeile sähen die Favoriten aus der Mappe so lange aus, als fehlten sie. */}
         {!k.feedBusy && !k.feedFehler && k.feedNachladen && sichtbar.length < ZEILEN_JE_BLATT && (nurWunsch || sichtbar.length === 0) ? (
           <div className="drf-leerzeile" data-testid="draft-laedt-rest">Die restlichen Spieler werden noch geladen …</div>
