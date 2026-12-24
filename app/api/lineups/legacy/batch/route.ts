@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { applyAiLegacyLineupBatchLocally, ergaenzeDelegierteFormkarten } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { ensureMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve-snapshot";
 import { kickoffArenaVorlauf } from "@/lib/battle/arena-vorlauf-service";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -156,11 +156,17 @@ export async function PUT(request: Request) {
   let batchResult;
   try {
     batchResult = saveLocalLegacyLineupDraftBatch(
-      authorizedTeams.map((team) => ({
-        params: { saveId, seasonId, matchdayId, teamId: team.teamId },
-        entries: team.entries,
-        modifiers: team.modifiers,
-      })),
+      authorizedTeams.map((team) => {
+        const params = { saveId, seasonId, matchdayId, teamId: team.teamId };
+        // Wie in der Einzelroute: delegierte „Taktik und Formkarten“ bekommen ihre Karten VOR dem Sperren.
+        let modifiers = team.modifiers;
+        try {
+          modifiers = ergaenzeDelegierteFormkarten({ gameState: save.gameState, params, entries: team.entries, modifiers }) ?? undefined;
+        } catch (error) {
+          console.warn("[lineups] delegierte Formkarten nicht nachgelegt", team.teamId, error);
+        }
+        return { params, entries: team.entries, modifiers };
+      }),
       undefined,
       {
         lockMatchday: true,
