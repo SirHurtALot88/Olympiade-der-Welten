@@ -558,7 +558,7 @@ function AngeboteAnsicht(
   if (u.angebote.length === 0) {
     return (
       <div className="st-sicht st-v-angebote leer">
-        <section className="st-karte st-leerkarte">
+        <section className={`st-karte st-leerkarte${!u.vertrag && u.wartetAufDraft ? " wartet" : ""}`}>
           <header>
             <h2 data-testid="sponsor-leer-titel">{u.vertrag ? `Unter Vertrag: ${u.vertrag.markeName}` : u.wartetAufDraft ? "Angebote kommen nach dem Draft" : "Keine Angebote"}</h2>
           </header>

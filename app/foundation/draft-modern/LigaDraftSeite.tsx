@@ -696,7 +696,7 @@ export default function LigaDraftSeite({
   const takt = ((): DraftTaktZustand | null => {
     if (!ansicht) return null;
     const mein = ansicht.mein;
-    if (ansicht.status === "fertig") return { label: weiterLabel ?? "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
+    if (ansicht.status === "fertig") return { label: weiterLabel?.replace(/^Weiter zum/, "Zum") ?? "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
     if (mein?.status === "nachzug" && ansicht.status === "nachzug") {
       // Die Leertaste bleibt beim Bieten. Beendet wird mit dem eigenen Knopf oben (ohne Leertaste, mit Rückfrage), sonst beendet der Rhythmus aus Versehen den Draft.
       return pickKnopf ?? { label: mein.darfFertig ? "Nachzug" : `Noch ${Math.max(0, ansicht.regeln.minKader - mein.kader)} Pflichtplätze`, title: "Du pickst in Ruhe", statusClass: "is-blocked", onClick: () => {} };
