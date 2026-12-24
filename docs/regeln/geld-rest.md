@@ -10,15 +10,20 @@ Soll-Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassensumme.
 - **Schere:** Liga 1 bekommt 1,75 × n1, Liga 2 n2 Anteile, auf alle Einnahmen.
 - **Rest je Liga** = Soll minus eigene Plan-Einnahmen (Tickets, Marketing, Gebäude, Medaillen, Termine, Farb-Partner, erwartete Sponsorboni und Vorstandsprämien). Unter 0 wird 0.
 - Der Rest teilt sich in TV-Geld und festen Sponsor im Verhältnis der bisherigen Beträge. Der Faktor steckt im Rest und wird nicht noch einmal aufmultipliziert.
-- Erwartete Quote der Boni und Prämien: Liga 1 63 %, Liga 2 50 %.
+- Erwartete Quoten (gemessen): Sponsorboni Liga 1 63 %, Liga 2 50 %; Vorstandsprämien 79 % und 83 % (Lauf 22.12.); Sponsorentermine ein Zehntel vom Planwert.
 
 Zahlen: `lib/sponsors/geld-rest-modell.ts` (`GELD_REST`, Stellschrauben `wirtschaft.geldschere`, `wirtschaft.bonusquote`, `wirtschaft.gehaltsbremse`; die Bremse steht auf 0).
 
 ## Wann gerechnet wird
 
-- **Vorab-Schätzung** beim Saisonwechsel und am Ende des Startdrafts (beim Laden als Rückfall): Grundlage für Anzeige, Vorstand und KI.
+- **Angebote vor dem Draft** (noch keine Kader): Richtwert für volle Kader (`GELD_REST.richtwertKostenJeTeam`).
+- **Vorab-Schätzung** beim Saisonwechsel und am Ende des Startdrafts (beim Laden als Rückfall), neu gerechnet bei jeder Kaderänderung bis zum Stichtag: Grundlage für Anzeige, Vorstand und KI. Fehlende Plätze werden bis zur Kadergröße der Vorsaison aufgefüllt (mindestens 12), sonst ist die Schätzung direkt nach Vertragsende viel zu niedrig.
 - **Stichtag** direkt vor der Wertung des ersten Spieltags (`sichereSponsorTopf`): neu gerechnet, gilt für die ganze Saison.
 - **Während des Startdrafts** gilt die bisherige Rechnung samt Draft-Geld. Halb leere Kader sind kein Maßstab (Fehler vom 21.12.: die Vorgängerregel zahlte dann zu wenig; Test in `tests/geld-rest-spielstand.test.ts`).
+
+## Unterschriebener Sponsorbetrag bleibt (Chris 24.12.)
+
+Wer unterschreibt, dem wird der gezeigte Betrag am Vertrag festgehalten (`sponsorTopf.zugesagt`). Am Stichtag gilt genau diese Garantie; die Verschiebung fängt das TV-Geld der Liga auf (TV = Rest minus Sponsorsumme). Nicht festgehalten: KI-Wahl ohne vorläufigen Betrag (Spielstart) und mehrjährige Verträge aus früheren Saisons.
 
 ## Stempel und Rückweg
 

@@ -5,6 +5,8 @@
  *   Stichtag           direkt vor der Wertung des ersten Spieltags (`sichereSponsorTopf`): neu gerechnet und fuer die Saison fest (TV, fester Sponsor, Vorstandsbasis).
  *
  * Waehrend des laufenden Startdrafts und ohne Kader gibt es keinen Stand: dann gilt die bisherige Rechnung (halb leere Kader waeren kein Massstab, 21.12.), samt Draft-Geld.
+ * Nur die Sponsorangebote vor dem Draft rechnen schon nach der neuen Regel, mit einem Richtwert fuer volle Kader (`geldRestGrundVorDraft`).
+ * Unterschriebene Betraege bleiben (`sponsorTopf.zugesagt`): verschiebt sich der Rest danach, faengt das TV-Geld es auf.
  * Liga 1 und Liga 2 sind die unseren; das Ausland liest weiter `LIGAGELD.summeJeKlub` und bleibt unberuehrt.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -24,20 +26,41 @@ import { LIGAGELD, ligageldMitte } from "@/lib/sponsors/ligageld-modell";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
-import { erwartetesLosZielMax, liga2SockelPlus, SPONSOR_LIGA2, treueBonusSterne, zielMaxFuer } from "@/lib/sponsors/sponsor-sterne-modell";
+import { erwartetesLosZielMax, liga2SockelPlus, SPONSOR_LIGA2, sternfaktor, treueBonusSterne, wagnisFaktor, zielMaxFuer } from "@/lib/sponsors/sponsor-sterne-modell";
 import type { SponsorSterne } from "@/lib/sponsors/sponsor-topf-typen";
 import { markeJeKlub, sponsorFaktor, sponsorFaktorRoh, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { runde1, SPONSOR_TOPF, treueBonus } from "@/lib/sponsors/sponsor-topf-modell";
 
+function geldRestGilt(gameState: GameState): boolean {
+  return geldRestFuer(gameState) === "neu" && ligageldAktiv(gameState) && eigeneSponsorenAktivFuer(gameState);
+}
+
 /** Gilt die Regel fuer diesen Stand (Stempel, TV-Geld, feste Sponsoren, keine laufende Draft-Phase, Kader vorhanden)? */
 export function geldRestRechenbar(gameState: GameState): boolean {
-  if (geldRestFuer(gameState) !== "neu" || !ligageldAktiv(gameState) || !eigeneSponsorenAktivFuer(gameState)) return false;
+  if (!geldRestGilt(gameState)) return false;
   const draft = gameState.seasonState.ligaDraft;
   if (draft && draft.status !== "fertig") return false;
   return gameState.rosters.length > 0;
 }
 
-type Posten = { gehalt: number; unterhalt: number; kader: number; kasse: number; eigen: number; boni: number; farb: number; treue: number; sockel: number };
+type Posten = { gehalt: number; unterhalt: number; kader: number; kasse: number; eigen: number; boni: number; farb: number; treue: number; sockel: number; zugesagt: { garantie: number; erwartung: number } | null };
+
+/** Erwarteter Sternfaktor des unterschriebenen Angebots, je Liga gemittelt (1 ohne Sterne). */
+function sterneMittelJeLiga(gameState: GameState, ids: Record<GeldRestLiga, string[]>): JeLiga {
+  const aus: JeLiga = { 1: 1, 2: 1 };
+  if (!sponsorSterneAktiv(gameState)) return aus;
+  const ruf = rufFuer(gameState);
+  const ausgelost = sponsorLosFuer(gameState) === "neu";
+  for (const l of [1, 2] as const) {
+    if (ids[l].length === 0) continue;
+    const werte = ids[l].map((id) => {
+      const stufe = ruf[id]?.stufe ?? 3;
+      return ausgelost ? erwartetesLosZielMax(stufe, false, sternfaktor) : sternfaktor(stufe);
+    });
+    aus[l] = werte.reduce((s, w) => s + w, 0) / werte.length || 1;
+  }
+  return aus;
+}
 
 /** Erwarteter fester Sockel-Zuschlag der Liga 2 fuer ein Team dieser Ruf-Stufe, solange noch kein Vertrag unterschrieben ist. */
 function liga2SockelErwartet(stufe: SponsorSterne, ausgelost: boolean): number {
@@ -79,6 +102,7 @@ function postenJeTeam(gameState: GameState): Record<string, Posten> {
     const boni = GELD_REST.bonusQuote[liga] * zielMax;
     const premien = GELD_REST.vorstandQuote[liga] * (vorstand.has(id) ? vorstand.get(id)! : SPONSOR_TOPF.planVorstandsziele);
     const farb = (4 * runde1(SPONSOR_TOPF.farbTopf[liga] * faktorSponsor)) / Math.max(1, klubsJeLiga[liga] ?? 1);
+    const zusage = vertrag?.sponsorTopf?.zugesagt?.seasonId === saison ? vertrag.sponsorTopf : null;
     const tickets = (plan.tickets ?? 0) * faktorArena;
     const marketing = (plan.marketing ?? 0) * faktorMarketing;
     const treue = sp ? treueBonusSterne(sp, vertrag!.sponsorTopf!.jahr, vertrag!.sponsorTopf!.treueSaisons) : vertrag?.sponsorTopf ? treueBonus(vertrag.sponsorTopf.jahr) : 0;
@@ -87,19 +111,40 @@ function postenJeTeam(gameState: GameState): Record<string, Posten> {
       unterhalt: berechneGebaeudeSaisonbetraege(gameState, id).upkeep,
       kader: kaderJe.get(id) ?? 0,
       kasse: team.cash,
-      eigen: tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + (plan.medaillen ?? 0) + (plan.termine ?? 0) + farb + boni + premien,
+      eigen: tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien,
       boni,
       farb,
       treue,
       sockel: sp ? (sp.sockelPlus ?? 0) : treueRegel && liga === 2 && ohneRang && ruf ? liga2SockelErwartet(stufe, ausgelost) : 0,
+      zugesagt: zusage ? { garantie: zusage.zugesagt!.garantie, erwartung: zusage.zugesagt!.grund * wagnisFaktor(zusage.vertragsart) } : null,
     };
   }
   return aus;
 }
 
-/** Die ganze Rechnung mit dem heutigen Stand (rein, schreibt nichts); `null`, wenn die Regel nicht rechenbar ist. */
-export function berechneGeldRestStand(gameState: GameState, stichtag: string | null = null): GeldRestStand | null {
-  if (!geldRestRechenbar(gameState)) return null;
+/** Kadergroessen je Klub. */
+export function kaderGroessen(gameState: Pick<GameState, "rosters">): Record<string, number> {
+  const aus: Record<string, number> = {};
+  for (const r of gameState.rosters) aus[r.teamId] = (aus[r.teamId] ?? 0) + 1;
+  return aus;
+}
+
+/** Aendert sich Kader, Gehalt oder eine Unterschrift, wird die Vorab-Schaetzung neu gerechnet. */
+function signaturVon(gameState: GameState): string {
+  const saison = gameState.seasonState.seasonId;
+  const gehalt = gameState.rosters.reduce((s, r) => s + (Number(r.salary) || 0), 0);
+  const zusagen = Object.values(gameState.seasonState.sponsorContractsByTeamId ?? {}).filter((v) => v.sponsorTopf?.zugesagt?.seasonId === saison).length;
+  return `${gameState.rosters.length}|${Math.round(gehalt * 10)}|${zusagen}`;
+}
+
+type StandOptionen = {
+  stichtag?: string | null;
+  kaderVorher?: Record<string, number>;
+  /** Vor dem Startdraft: die Kosten je Klub aus dem Richtwert statt aus den (noch leeren) Kadern. */
+  richtwert?: boolean;
+};
+
+function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
   const posten = postenJeTeam(gameState);
   const ligaVon = new Map(gameState.teams.map((t) => [t.teamId, sponsorLigaVon(gameState, t.teamId) as GeldRestLiga] as const));
   const ids: Record<GeldRestLiga, string[]> = { 1: [], 2: [] };
@@ -109,6 +154,22 @@ export function berechneGeldRestStand(gameState: GameState, stichtag: string | n
     const kader = ids[liga].reduce((s, id) => s + posten[id]!.kader, 0);
     return kader > 0 ? gehalt / kader : 0;
   };
+
+  // Vorsaison: aus dem Aufruf (Saisonwechsel), sonst aus dem Stand (diese Saison) bzw. den Kadern am Stichtag der letzten.
+  const da = gameState.seasonState.geldRestStand;
+  const dieseSaison = da?.seasonId === gameState.seasonState.seasonId;
+  const kaderVorher: Record<string, number> = { ...(dieseSaison ? da!.kaderVorher : (da?.kaderJeTeam ?? {})) };
+  for (const [id, n] of Object.entries(opts.kaderVorher ?? {})) kaderVorher[id] = Math.max(kaderVorher[id] ?? 0, n);
+  const kostenVon = (id: string, l: GeldRestLiga) =>
+    opts.richtwert
+      ? GELD_REST.richtwertKostenJeTeam[l]
+      : kostenMitFehlendenPlaetzen({
+          gehalt: posten[id]!.gehalt,
+          unterhalt: posten[id]!.unterhalt,
+          kader: posten[id]!.kader,
+          schnittGehaltLiga: schnitt(l),
+          mindestKader: Math.max(GELD_REST.mindestKader, kaderVorher[id] ?? 0),
+        });
 
   // Der heutige Betrag beider Wege (TV-Geld und fester Sponsor), nur als Verhaeltnis fuer die Aufteilung des Rests.
   const faktor = einnahmenFaktorFuer(gameState);
@@ -126,15 +187,14 @@ export function berechneGeldRestStand(gameState: GameState, stichtag: string | n
 
   const liga = (l: GeldRestLiga) => ({
     klubs: ids[l].length,
-    kosten: ids[l].reduce((s, id) => s + kostenMitFehlendenPlaetzen({ gehalt: posten[id]!.gehalt, unterhalt: posten[id]!.unterhalt, kader: posten[id]!.kader, schnittGehaltLiga: schnitt(l) }), 0),
+    kosten: ids[l].reduce((s, id) => s + kostenVon(id, l), 0),
     kassen: ids[l].reduce((s, id) => s + posten[id]!.kasse, 0),
     planEigen: ids[l].reduce((s, id) => s + posten[id]!.eigen, 0),
     tvAlt: ids[l].length * ligageldMitte({ liga: l, n1: ids[1].length, n2: ids[2].length, faktor, liga2Anteil }),
     festAlt: hauptAlt * anteilSumme(l) + ids[l].reduce((s, id) => s + posten[id]!.treue, 0),
   });
   // Anerkannte Kosten der VORSAISON (nur fuer die Gehaltsbremse); die Vorab-Schaetzung der laufenden Saison traegt sie weiter.
-  const da = gameState.seasonState.geldRestStand;
-  const kostenVorher = !da ? null : da.seasonId !== gameState.seasonState.seasonId ? da.kostenAnerkannt : da.kostenVorher;
+  const kostenVorher = !da ? null : !dieseSaison ? da.kostenAnerkannt : da.kostenVorher;
   const ergebnis = berechneGeldRest({
     faktor,
     liga: { 1: liga(1), 2: liga(2) },
@@ -143,31 +203,62 @@ export function berechneGeldRestStand(gameState: GameState, stichtag: string | n
 
   const eigenJeTeam: Record<string, number> = {};
   const festJeTeam: Record<string, number> = {};
+  const grundJeTeam: Record<string, number> = {};
   const sponsorAnteilRest = {} as JeLiga;
   const sponsorTopfGesamt = {} as JeLiga;
+  const verschiebung = {} as JeLiga;
+  const tvJeLiga = {} as JeLiga;
+  // Die Karte zeigt Grundbetrag x Sternfaktor; der Topf normiert die Sterne je Liga. Damit die Summe der gezeigten Betraege beim Rest bleibt, ist der Grundbetrag vorab um den
+  // erwarteten mittleren Sternfaktor der Liga geteilt.
+  const sternMittel = sterneMittelJeLiga(gameState, ids);
   for (const l of [1, 2] as const) {
     const treue = ids[l].reduce((s, id) => s + posten[id]!.treue, 0);
     const haupt = Math.max(0, ergebnis.festJeLiga[l] - treue);
     // Der feste Sockel-Zuschlag (Sponsor-Treue, Liga 2) gehoert einzelnen Klubs; verteilt wird nur, was danach uebrig ist.
     const verteilbar = Math.max(0, haupt - ids[l].reduce((s, id) => s + posten[id]!.sockel, 0));
     const summe = anteilSumme(l);
+    let sponsorSumme = 0;
     for (const id of ids[l]) {
-      eigenJeTeam[id] = runde1(posten[id]!.eigen);
-      festJeTeam[id] = runde1((summe > 0 ? (verteilbar * (anteil[id] ?? 0)) / summe : verteilbar / Math.max(1, ids[l].length)) + posten[id]!.sockel + posten[id]!.treue);
+      const p = posten[id]!;
+      const teil = summe > 0 ? (verteilbar * (anteil[id] ?? 0)) / summe : verteilbar / Math.max(1, ids[l].length);
+      eigenJeTeam[id] = runde1(p.eigen);
+      grundJeTeam[id] = runde1(teil / sternMittel[l]);
+      // Unterschrieben: der gezeigte Betrag bleibt. Sonst der Anteil am Sponsor-Rest.
+      festJeTeam[id] = runde1((p.zugesagt ? p.zugesagt.garantie : teil + p.sockel) + p.treue);
+      sponsorSumme += (p.zugesagt ? p.zugesagt.erwartung : teil + p.sockel) + p.treue;
     }
+    verschiebung[l] = runde1(sponsorSumme - ergebnis.festJeLiga[l]);
+    tvJeLiga[l] = runde1(Math.max(0, ergebnis.restJeLiga[l] - sponsorSumme));
     sponsorAnteilRest[l] = runde1(haupt);
-    sponsorTopfGesamt[l] = runde1(haupt + treue + ids[l].reduce((s, id) => s + posten[id]!.boni + posten[id]!.farb, 0));
+    sponsorTopfGesamt[l] = runde1(sponsorSumme + ids[l].reduce((s, id) => s + posten[id]!.boni + posten[id]!.farb, 0));
   }
   return {
     ...ergebnis,
+    tvJeLiga,
     seasonId: gameState.seasonState.seasonId,
-    stichtag,
+    stichtag: opts.stichtag ?? null,
     kostenVorher,
     sponsorAnteilRest,
     sponsorTopfGesamt,
     eigenJeTeam,
     festJeTeam,
+    grundJeTeam,
+    verschiebung,
+    kaderVorher,
+    kaderJeTeam: kaderGroessen(gameState),
+    signatur: signaturVon(gameState),
   };
+}
+
+/** Die ganze Rechnung mit dem heutigen Stand (rein, schreibt nichts); `null`, wenn die Regel nicht rechenbar ist. */
+export function berechneGeldRestStand(gameState: GameState, opts: Omit<StandOptionen, "richtwert"> = {}): GeldRestStand | null {
+  return geldRestRechenbar(gameState) ? rechneStand(gameState, opts) : null;
+}
+
+/** Grundbetraege fuer die Sponsorangebote VOR dem Startdraft (Richtwert fuer volle Kader); `null`, wenn die Regel nicht gilt oder die Kader schon rechenbar sind. */
+export function geldRestGrundVorDraft(gameState: GameState): Record<string, number> | null {
+  if (!geldRestGilt(gameState) || geldRestRechenbar(gameState)) return null;
+  return rechneStand(gameState, { richtwert: true }).grundJeTeam;
 }
 
 function schreibe(gameState: GameState, stand: GeldRestStand): GameState {
@@ -175,12 +266,14 @@ function schreibe(gameState: GameState, stand: GeldRestStand): GameState {
 }
 
 /**
- * VORAB-SCHAETZUNG (Saisonwechsel, Ende des Startdrafts, Laden): nur wenn die Regel rechenbar ist und die Saison noch keinen Stand hat. Idempotent; sonst dieselbe Referenz.
+ * VORAB-SCHAETZUNG (Saisonwechsel, Ende des Startdrafts, Laden): nur wenn die Regel rechenbar ist. Bis zum Stichtag wird bei jeder Kaderaenderung (und Unterschrift) neu
+ * geschaetzt. Ohne Aenderung dieselbe Referenz.
  */
-export function stempleGeldRestStandVorab(gameState: GameState): GameState {
+export function stempleGeldRestStandVorab(gameState: GameState, opts: { kaderVorher?: Record<string, number> } = {}): GameState {
   if (!gameState?.seasonState || !gameState.teams?.length) return gameState;
-  if (gameState.seasonState.geldRestStand?.seasonId === gameState.seasonState.seasonId) return gameState;
-  const stand = berechneGeldRestStand(gameState);
+  const da = gameState.seasonState.geldRestStand;
+  if (da?.seasonId === gameState.seasonState.seasonId && (da.stichtag || da.signatur === signaturVon(gameState))) return gameState;
+  const stand = berechneGeldRestStand(gameState, opts);
   return stand ? schreibe(gameState, stand) : gameState;
 }
 
@@ -188,6 +281,15 @@ export function stempleGeldRestStandVorab(gameState: GameState): GameState {
 export function friereGeldRestStandEin(gameState: GameState, jetzt: string): GameState {
   const da = gameState.seasonState?.geldRestStand;
   if (da && da.seasonId === gameState.seasonState.seasonId && da.stichtag) return gameState;
-  const stand = berechneGeldRestStand(gameState, jetzt);
+  const stand = berechneGeldRestStand(gameState, { stichtag: jetzt });
   return stand ? schreibe(gameState, stand) : gameState;
+}
+
+/** Nach der Verteilung des Sponsortopfs am Stichtag: das TV-Geld ist der Rest, den die gebuchten festen Sponsoren (Erwartung) uebrig lassen. */
+export function setzeTvNachSponsoren(gameState: GameState, sponsorJeLiga: JeLiga): GameState {
+  const stand = gameState.seasonState.geldRestStand;
+  if (!stand || stand.seasonId !== gameState.seasonState.seasonId) return gameState;
+  const tvJeLiga = { 1: runde1(Math.max(0, stand.restJeLiga[1] - sponsorJeLiga[1])), 2: runde1(Math.max(0, stand.restJeLiga[2] - sponsorJeLiga[2])) };
+  const verschiebung = { 1: runde1(sponsorJeLiga[1] - stand.festJeLiga[1]), 2: runde1(sponsorJeLiga[2] - stand.festJeLiga[2]) };
+  return schreibe(gameState, { ...stand, tvJeLiga, verschiebung });
 }

@@ -19,6 +19,15 @@ export type GeldRestStand = GeldRestErgebnis & {
   /** Schnittstelle zum Sponsoren-Umbau: Sponsor-Anteil des Rests je Liga (ohne Treue) und der ganze erwartete Sponsortopf (Anteil + Treue + erwartete Boni + Farb-Partner). */
   sponsorAnteilRest: JeLiga;
   sponsorTopfGesamt: JeLiga;
+  /** Je Klub: Grundbetrag vor Sternfaktor, mit dem die Angebote gezeigt werden (Vorab-Zusage). */
+  grundJeTeam: Record<string, number>;
+  /** Unterschriebene Betraege bleiben: um so viel liegt der feste Sponsor der Liga ueber dem Sponsor-Anteil des Rests; das TV-Geld faengt es auf. */
+  verschiebung: JeLiga;
+  /** Kadergroessen der Vorsaison (bis dahin werden fehlende Plaetze mit dem Schnittgehalt gerechnet) und die vom Stichtag dieser Saison. */
+  kaderVorher: Record<string, number>;
+  kaderJeTeam: Record<string, number>;
+  /** Kurzform des Standes, aus dem die Vorab-Schaetzung gerechnet ist; weicht sie ab, wird neu geschaetzt. */
+  signatur: string;
 };
 
 export function geldRestStandVon(gameState: GameState): GeldRestStand | null {

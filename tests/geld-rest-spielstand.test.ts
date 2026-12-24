@@ -14,10 +14,10 @@ import { stempleSponsorOhneRangNeuesSpiel } from "@/lib/resolve/sponsor-ohne-ran
 import { stempleSponsorTreueNeuesSpiel } from "@/lib/resolve/sponsor-treue";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { chooseSponsorOfferForAiTeams, ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
-import { berechneGeldRestStand, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
+import { berechneGeldRestStand, geldRestGrundVorDraft, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
 import { ligageldTeam } from "@/lib/sponsors/ligageld-spielstand";
-import { sichereSponsorTopf, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
+import { berechneVorlaeufig, sichereSponsorTopf, stempleGeldRestVorabMitZusage, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 
 vi.setConfig({ testTimeout: 240_000 });
 
@@ -30,7 +30,8 @@ function spiel(opts: { geldRest?: boolean; kasse?: number; faktor?: number } = {
   if (opts.faktor != null) gs.seasonState.seasonEconomyFactors = [{ seasonId: gs.seasonState.seasonId, horizonIndex: 0, factor: opts.faktor } as never];
   let g = stempleSponsorTreueNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleGeldVerteilungNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleSponsorRegelBeimAnlegen(stempleMedaillenBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(gs))))))));
   if (opts.geldRest !== false) g = stempleGeldRestNeuesSpiel(g);
-  g = ensureSeasonSponsorOffers(g);
+  // Wie im Spiel: die Vorab-Zusage (mit der Schaetzung) steht, bevor unterschrieben wird.
+  g = stempleVorlaeufig(stempleGeldRestStandVorab(ensureSeasonSponsorOffers(g)));
   const alleKi = Object.fromEntries(g.teams.map((t) => [t.teamId, { controlMode: "ai" }])) as never;
   return stempleVorlaeufig(chooseSponsorOfferForAiTeams(g, alleKi));
 }
@@ -95,6 +96,56 @@ describe("Geldregel am Spielstand", () => {
     const gehaltHalb = halb.rosters.reduce((s, r) => s + (r.salary ?? 0), 0);
     expect(kHalb.kosten).toBeGreaterThan(gehaltHalb * 1.6);
     expect(summe(kHalb.restJeLiga)).toBeGreaterThan(summe(kVoll.restJeLiga) * 0.5);
+  });
+
+  it("der unterschriebene Sponsorbetrag bleibt, das TV-Geld faengt die Verschiebung auf", () => {
+    const g = spiel({ kasse: 40 });
+    const zugesagt = g.teams.map((t) => getTeamSponsorContract(g, t.teamId)?.sponsorTopf?.zugesagt);
+    expect(zugesagt.every((z) => z && z.garantie > 0)).toBe(true);
+    // Nach der Unterschrift werden die Kader billiger (10 % weniger Gehalt): der Rest sinkt, die Sponsorbetraege nicht.
+    const billiger = { ...g, rosters: g.rosters.map((r) => ({ ...r, salary: (r.salary ?? 0) * 0.9 })) };
+    const fest = sichereSponsorTopf(stempleGeldRestVorabMitZusage(billiger), "2026-12-24T00:00:00.000Z");
+    const stand = fest.seasonState.geldRestStand!;
+    g.teams.forEach((t, i) => {
+      const e = fest.seasonState.sponsorRegel!.eingefroren!.teams[t.teamId]!;
+      expect(Math.abs(e.sterne!.garantie - zugesagt[i]!.garantie)).toBeLessThanOrEqual(0.1);
+    });
+    for (const [liga, teams] of [[1, fest.teams.slice(0, 16)], [2, fest.teams.slice(16)]] as const) {
+      const sponsor = teams.reduce((s, t) => {
+        const e = fest.seasonState.sponsorRegel!.eingefroren!.teams[t.teamId]!;
+        return s + e.grundbetrag * e.sterne!.wagnis + e.treue;
+      }, 0);
+      expect(stand.tvJeLiga[liga] + sponsor).toBeCloseTo(stand.restJeLiga[liga], 0);
+    }
+  });
+
+  it("Schaetzung: fehlende Plaetze bis zur Kadergroesse der Vorsaison, und bei jeder Kaderaenderung neu", () => {
+    const voll = spiel({ kasse: 40 });
+    const vorher = Object.fromEntries(voll.teams.map((t) => [t.teamId, voll.rosters.filter((r) => r.teamId === t.teamId).length]));
+    // Vertragsende: jeder dritte Vertrag laeuft aus.
+    const halb = { ...voll, rosters: voll.rosters.filter((_, i) => i % 3 !== 0) };
+    const kVoll = berechneGeldRestStand(voll)!;
+    const ohne = berechneGeldRestStand(halb)!;
+    const mit = berechneGeldRestStand(halb, { kaderVorher: vorher })!;
+    expect(mit.kosten).toBeGreaterThan(ohne.kosten);
+    expect(Math.abs(mit.kosten / kVoll.kosten - 1)).toBeLessThan(0.05);
+    expect(ohne.kosten / kVoll.kosten).toBeLessThan(0.9);
+    const erst = stempleGeldRestStandVorab(halb, { kaderVorher: vorher });
+    expect(stempleGeldRestStandVorab(erst)).toBe(erst);
+    const nachKauf = stempleGeldRestStandVorab({ ...erst, rosters: voll.rosters });
+    expect(nachKauf.seasonState.geldRestStand!.signatur).not.toBe(erst.seasonState.geldRestStand!.signatur);
+    expect(nachKauf.seasonState.geldRestStand!.kaderVorher).toEqual(erst.seasonState.geldRestStand!.kaderVorher);
+  });
+
+  it("vor dem Startdraft zeigen die Angebote schon die neue Groessenordnung (Richtwert fuer volle Kader)", () => {
+    const g = spiel({ kasse: 40 });
+    const vorDraft = { ...g, rosters: [], seasonState: { ...g.seasonState, geldRestStand: null, ligaDraft: { status: "laeuft" } as never } };
+    const grund = geldRestGrundVorDraft(vorDraft)!;
+    expect(grund).not.toBeNull();
+    expect(berechneVorlaeufig(vorDraft).grund).toEqual(grund);
+    expect(geldRestGrundVorDraft(g)).toBeNull();
+    const ohneRegel = spiel({ geldRest: false });
+    expect(geldRestGrundVorDraft({ ...ohneRegel, rosters: [] })).toBeNull();
   });
 
   it("das Ausland bleibt gleich: LIGAGELD.summeJeKlub ist unveraendert", () => {
