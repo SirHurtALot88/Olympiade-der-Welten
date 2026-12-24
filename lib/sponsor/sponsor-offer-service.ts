@@ -1,3 +1,4 @@
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { randomUUID } from "@/lib/utils/random-id";
 
 import type {
@@ -539,8 +540,14 @@ export function regenerateSponsorOffersForSeason(gameState0: GameState, teamIds?
   };
 }
 
-export function ensureSeasonSponsorOffers(gameState0: GameState): GameState {
+export function ensureSeasonSponsorOffers(
+  gameState0: GameState,
+  /** `auchVorDraftEnde`: nur der Stichtag vor Spieltag 1, damit niemand ohne Angebot in die Wertung geht. */
+  optionen?: { auchVorDraftEnde?: boolean },
+): GameState {
   const gameState = stempleRuf(gameState0);
+  // SPONSOR_NACH_DRAFT (24.12.): Angebote und Ziele entstehen aus dem gedrafteten Kader, vorher gibt es keine.
+  if (sponsorWartetAufDraft(gameState) && !optionen?.auchVorDraftEnde) return gameState;
   const seasonId = gameState.season.id;
   const existingOffers = gameState.seasonState.sponsorOffersByTeamId ?? {};
   const nextOffers: Record<string, SponsorOffer[]> = {};
@@ -1415,6 +1422,8 @@ export function chooseSponsorOfferForAiTeams(
     delegierteMenschen?: boolean;
   },
 ): GameState {
+  // SPONSOR_NACH_DRAFT (24.12.): auch KI und delegierte Teams waehlen erst nach dem Draft.
+  if (sponsorWartetAufDraft(gameState)) return gameState;
   const controlSettings = settingsMap ?? buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
   let nextGameState = ensureSeasonSponsorOffers(gameState);
 

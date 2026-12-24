@@ -1,10 +1,11 @@
 /**
  * WAS FEHLT VOR DEM DRAFT (23.12.): der Hinweis nennt die eigenen Teams mit offener Unterschrift, sonst den Mitspieler.
  * Echter Koop-Raum und die echten Routen, wie in `start-ziele-zwei-menschen.test.ts`; die Regel selbst wird nicht geaendert.
+ * Geprueft mit Sponsor VOR dem Draft (`OLY_SPONSOR_NACH_DRAFT=alt`, laufende Spiele); mit der neuen Reihenfolge fehlt vor dem Draft nur das Budget.
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { TeamOffenDialog } from "@/app/foundation/draft-modern/DraftHinweis";
 import { anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText } from "@/app/foundation/draft-modern/start-offen";
@@ -78,6 +79,14 @@ function nurEinTeam(gs: GameState, bleibt: string): GameState {
 }
 
 describe("Vor dem Draft: offene Unterschriften benennen", () => {
+  const vorher = process.env.OLY_SPONSOR_NACH_DRAFT;
+  beforeAll(() => {
+    process.env.OLY_SPONSOR_NACH_DRAFT = "alt";
+  });
+  afterAll(() => {
+    if (vorher === undefined) delete process.env.OLY_SPONSOR_NACH_DRAFT;
+    else process.env.OLY_SPONSOR_NACH_DRAFT = vorher;
+  });
   afterAll(async () => {
     await beendeHintergrundArbeit();
   });

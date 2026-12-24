@@ -7,6 +7,7 @@
  * sie aus dem heutigen Stand (vorlaeufig). Die Messung je Spieltag schreibt `zeichneZielVerlauf` in den Stempel (Verlauf, Postfach-Meldungen).
  * Seite, Office-Kachel, Postfach und Saisonende-Abrechnung lesen ALLE `messeSterneZiel` (gezeigt = gebucht).
  */
+import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
@@ -249,7 +250,8 @@ export function zielLatte(
     case "farbplatz": {
       const n = farbStaerkeAlle(gameState)[teamId]?.ligaGroesse ?? 16;
       // START_ZIELE (22.12.): der Startwert kommt aus Budget und Vereinsprofil und bleibt stehen, sonst machte jeder starke Pick das Ziel haerter.
-      const von = startZielFuer(gameState, teamId)?.farbStart[hausfarbe] ?? start;
+      // SPONSOR_NACH_DRAFT (24.12.): dort wird erst nach dem Draft unterschrieben, das Ziel kommt aus dem echten Kader.
+      const von = (sponsorNachDraftFuer(gameState) === "neu" ? undefined : startZielFuer(gameState, teamId)?.farbStart[hausfarbe]) ?? start;
       const ziel = von <= 3 ? Math.max(1, von) : Math.max(1, von - 2);
       return { start: von, ziel, null: Math.min(n + 1, ziel + 5) };
     }

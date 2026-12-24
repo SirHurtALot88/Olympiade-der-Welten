@@ -26,7 +26,8 @@ import { berechneTopfLive, istErsteSaison, sammleTopfEingabe, type TopfSammlung 
 import { rechneTopfLive, teamStandenAusLive } from "@/lib/sponsors/sponsor-topf-buchung";
 import { baueTopfWahlKontext, besteAngebotNachPassung, type TopfWahlKontext } from "@/lib/sponsors/sponsor-topf-wahl";
 import type { SponsorRegelStempel, SponsorTopfVorlaeufig } from "@/lib/sponsors/sponsor-topf-typen";
-import { chooseSponsorOffer } from "@/lib/sponsor/sponsor-offer-service";
+import { chooseSponsorOffer, ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
+import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 
 function schreibeStempel(gameState: GameState, stempel: SponsorRegelStempel): GameState {
   return { ...gameState, seasonState: { ...gameState.seasonState, sponsorRegel: stempel } };
@@ -101,7 +102,9 @@ export function stempleGeldRestVorabMitZusage(gameState: GameState): GameState {
 
 /** Teams ohne Vertrag am Stichtag: Leistungsvertrag der Marke mit der besten Passung, Laufzeit 1, KI-Farben (Konzept 8). */
 export function fuelleFehlendeVertraege(gameState: GameState): GameState {
-  let g = gameState;
+  // SPONSOR_NACH_DRAFT (24.12.): wer vor Spieltag 1 noch keine Angebote hat (Draft nie beendet), bekommt sie hier, sonst ginge das Team ohne Sponsor in die Saison.
+  const ohneAngebot = gameState.teams.some((t) => !getTeamSponsorContract(gameState, t.teamId) && getTeamSponsorOffers(gameState, t.teamId).length === 0);
+  let g = sponsorNachDraftFuer(gameState) === "neu" && ohneAngebot ? ensureSeasonSponsorOffers(gameState, { auchVorDraftEnde: true }) : gameState;
   let kontext: TopfWahlKontext | undefined;
   for (const team of gameState.teams) {
     if (getTeamSponsorContract(g, team.teamId)) continue;
@@ -115,7 +118,7 @@ export function fuelleFehlendeVertraege(gameState: GameState): GameState {
       if (!r.error) g = r.gameState;
       continue;
     }
-    kontext ??= baueTopfWahlKontext(gameState);
+    kontext ??= baueTopfWahlKontext(g);
     const ergebnis = chooseSponsorOffer({
       gameState: g,
       teamId: team.teamId,

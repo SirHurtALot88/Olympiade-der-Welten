@@ -190,6 +190,8 @@
 .st-farbfuss { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.6em; font-size: 0.9em; }
 .st-farbfuss > .st-leise { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-leerkarte .st-inh { justify-content: flex-start; align-items: flex-start; }
+/* SPONSOR_NACH_DRAFT (24.12.): vor dem Draft ist es nur eine kurze Nachricht, kein bildschirmhoher leerer Kasten. */
+.st-leerkarte.wartet { align-self: start; }
 
 /* Vertrag im Detail */
 .st-v-vertrag { grid-template-columns: minmax(0, 1fr) minmax(30em, 40em); }

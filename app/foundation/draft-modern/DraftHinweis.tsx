@@ -105,10 +105,13 @@ export function StartSchritteDialog({
   onSchritt,
   onSpaeter,
   offenText,
+  sponsorNachDraft = false,
 }: {
   gameState: GameState;
   teamId: string;
   vorstandOffen: boolean;
+  /** 24.12.: Reihenfolge Vorstand, Scouting, Draft, Sponsor. */
+  sponsorNachDraft?: boolean;
   /** Mehrere eigene Teams: was insgesamt noch fehlt. */
   offenText?: string | null;
   onSchritt: () => void;
@@ -119,10 +122,12 @@ export function StartSchritteDialog({
       <div className="drf-wahl-karte">
         <small>Saisonstart · vor dem Draft</small>
         <h2 id="drf-schritte-titel">{vorstandOffen ? "Erst zum Vorstand" : "Jetzt den Sponsor wählen"}</h2>
-        <StartSchrittKette aktiv={vorstandOffen ? "vorstand" : "sponsor"} fertig={{ vorstand: !vorstandOffen }} />
+        <StartSchrittKette aktiv={vorstandOffen ? "vorstand" : "sponsor"} fertig={{ vorstand: !vorstandOffen }} sponsorNachDraft={sponsorNachDraft} />
         <StartZielZeile gameState={gameState} teamId={teamId} />
         <p>
-          {vorstandOffen
+          {vorstandOffen && sponsorNachDraft
+            ? "Der Vorstand hat dir ein Rangziel und ein Bereichsziel gesetzt und will mit dir über das Budget reden. Danach kannst du Suchprofile fürs Scouting anlegen und gehst in den Draft. Den Sponsor wählst du nach dem Draft, wenn er deinen Kader kennt."
+            : vorstandOffen
             ? "Der Vorstand hat dir ein Rangziel und ein Bereichsziel gesetzt und will mit dir über das Budget reden. Danach wählst du den Sponsor, kannst Suchprofile fürs Scouting anlegen und gehst in den Draft."
             : "Dein Budget steht. Die Sponsoren zeigen, was sie verlangen und was sie zahlen. Danach kommen Scouting und Draft."}
         </p>
@@ -300,7 +305,9 @@ export function DraftHinweis({
   if (ohneDialog) return null;
   const text = startSchritt
     ? `${startSchritt === "vorstand"
-        ? "Erst zum Vorstand: Ziele ansehen und Budget unterschreiben. Danach Sponsor, Scouting und Draft."
+        ? start?.sponsorNachDraft
+          ? "Erst zum Vorstand: Ziele ansehen und Budget unterschreiben. Danach Scouting und Draft, der Sponsor kommt nach dem Draft."
+          : "Erst zum Vorstand: Ziele ansehen und Budget unterschreiben. Danach Sponsor, Scouting und Draft."
         : "Jetzt den Sponsor wählen. Danach Scouting und Draft."}${mehrereOffen ? ` ${eigeneOffenText(offenStand)}` : ""}`
     : anderesTeam
     ? eigeneOffenText(offenStand)
@@ -325,6 +332,7 @@ export function DraftHinweis({
         gameState={gameState}
         teamId={teamId}
         vorstandOffen={startSchritt === "vorstand"}
+        sponsorNachDraft={start?.sponsorNachDraft}
         offenText={mehrereOffen ? eigeneOffenText(offenStand) : null}
         onSchritt={() => {
           setSpaeterPhase(phase);
@@ -364,7 +372,7 @@ export function DraftHinweis({
         ziele={
           start && teamId ? (
             <>
-              <StartSchrittKette aktiv="draft" fertig={{ vorstand: true, sponsor: true }} />
+              <StartSchrittKette aktiv="draft" fertig={{ vorstand: true, sponsor: !start?.sponsorNachDraft }} sponsorNachDraft={start?.sponsorNachDraft} />
               <StartZielZeile gameState={gameState} teamId={teamId} />
             </>
           ) : null
