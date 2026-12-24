@@ -62,7 +62,8 @@ import {
 import { starteDraftVorrechnung, stoppeDraftVorrechnung } from "@/lib/draft/draft-vorrechnen";
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, wartetAufStartWahl } from "@/lib/draft/liga-draft-modell";
 import { setzeWunschLaufFort, starteWunschHintergrund, wunschHaken } from "@/lib/draft/draft-wunschlauf";
-import { baueLigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
+import { baueLigaDraftAnsicht, fuelleDraftVorschau } from "@/lib/draft/liga-draft-ansicht";
+import { draftStandKennung } from "@/lib/draft/draft-vorrechnen-speicher";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { laufeScoutVorDraft } from "@/lib/scouting/scout-auftraege";
@@ -111,6 +112,14 @@ const AKTIONEN = new Set<DraftAktion>([
   "abbrechen",
 ]);
 
+/**
+ * SCHNELLER PICK (24.12., Chris: „unter 10 Sekunden“). Rückweg `OLY_DRAFT_SCHNELLER_PICK=aus`: jede Antwort rechnet wieder alle Top 3
+ * sofort, und die Seite lädt den Spielstand im Draft wieder alle 5 s nach.
+ */
+function schnellerPickAn(): boolean {
+  return process.env.OLY_DRAFT_SCHNELLER_PICK?.trim().toLowerCase() !== "aus";
+}
+
 /** Obergrenze fuer `maxPicks` je `ki_schritt` (Review #1619, A3): ein Aufruf rechnet synchron, ~0,1–0,2 s je Pick. */
 const LIGA_DRAFT_MAX_PICKS_JE_SCHRITT = 8;
 
@@ -123,6 +132,8 @@ type DraftRequestBody = {
   an?: boolean;
   zielTeamId?: string;
   maxPicks?: number;
+  /** Antwort ohne die Top 3 der weiter hinten liegenden Züge (die Seite holt sie nach). */
+  vorschauSpaeter?: boolean;
   /** `ki_hintergrund`: Vor-Modus mit grossen Happen (Tempo, 19.11.). */
   schnell?: boolean;
   erwarteteNr?: number;
@@ -218,14 +229,24 @@ export async function GET(request: Request) {
       });
       if (recht.allowed) betrachterTeamId = angefragtesTeam;
     }
+    const schnell = schnellerPickAn();
+    const vorschau = zahl(url.searchParams.get("vorschau"), 6);
+    const sofort = schnell && url.searchParams.get("vorschau_spaeter") === "1";
+    // Nachholen: in Häppchen, damit ein Pick nicht auf alle Bewertungen wartet. Geht der Stand weiter, ist die Antwort überholt.
+    if (sofort && url.searchParams.get("vorschau_voll") === "1") {
+      const kennung = draftStandKennung(saveId);
+      const fertig = await fuelleDraftVorschau({ gameState: save.gameState, saveId, betrachterTeamId, vorschau, vorbei: () => draftStandKennung(saveId) !== kennung });
+      if (!fertig) return NextResponse.json({ ansicht: null, ueberholt: true });
+    }
     const ansicht = baueLigaDraftAnsicht({
       gameState: save.gameState,
       saveId,
       betrachterTeamId,
-      vorschau: zahl(url.searchParams.get("vorschau"), 6),
+      vorschau,
       verlaufLimit: zahl(url.searchParams.get("verlauf"), 40),
+      ...(sofort && url.searchParams.get("vorschau_voll") !== "1" ? { vorschauSpaeter: true } : {}),
     });
-    return NextResponse.json({ ansicht, hintergrundLaeuft: istHintergrundLaufAktiv(saveId), fortschritt: liesHintergrundFortschritt(saveId) });
+    return NextResponse.json({ ansicht, hintergrundLaeuft: istHintergrundLaufAktiv(saveId), fortschritt: liesHintergrundFortschritt(saveId), ...(schnell ? { schnellerPick: true } : {}) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "draft_lesen_fehlgeschlagen" }, { status: 500 });
   }
@@ -496,13 +517,14 @@ export async function POST(request: Request) {
     });
 
     const save = persistence.getSaveById(saveId);
+    const schnell = schnellerPickAn();
     const ansicht = save
       // Voller Verlauf wie der Abruf der Seite (verlauf=0): sonst rechnet das Draft-Ergebnis nach dem letzten Klick nur aus den letzten 40 Einträgen (Picks, teuerster Pick, „noch frei“).
-      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12, verlaufLimit: 0 })
+      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12, verlaufLimit: 0, ...(schnell && body.vorschauSpaeter === true ? { vorschauSpaeter: true } : {}) })
       : null;
     // Den rohen Draft-Zustand nicht doppelt schicken — die Sicht traegt alles, was die Seite braucht.
     const { draft: _draft, ...rest } = ergebnis as { draft?: unknown };
-    return NextResponse.json({ success: true, ...rest, ansicht });
+    return NextResponse.json({ success: true, ...rest, ansicht, ...(schnell ? { schnellerPick: true } : {}) });
   } catch (error) {
     if (error instanceof LigaDraftFehler) {
       return NextResponse.json({ success: false, error: error.code }, { status: error.status });

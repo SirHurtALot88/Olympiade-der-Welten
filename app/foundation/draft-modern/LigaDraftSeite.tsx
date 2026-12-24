@@ -215,16 +215,19 @@ export default function LigaDraftSeite({
     kopfLadung.current = ladung;
     return ladung;
   }, [activeSaveId]);
+  // SCHNELLER PICK (24.12.): fährt die KI nach dem eigenen Pick ohne Klick weiter, lädt die Kopfzeile erst, wenn du wieder dran
+  // bist. Sonst rechnet der Server den ganzen Spielstand samt Listen mitten in die KI-Züge (gemessen rund 2,5 s).
+  const kopfWartet = draft.schnellerPick && draft.tempo > 0 && Boolean(ansicht?.amZug?.automatisch) && (draft.immerVor || draft.vor || draft.hintergrund);
   useEffect(() => {
     if (!kopfSchluessel) return;
     if (kopfGesehen.current === null) {
       kopfGesehen.current = kopfSchluessel;
       return;
     }
-    if (kopfGesehen.current === kopfSchluessel) return;
+    if (kopfGesehen.current === kopfSchluessel || kopfWartet) return;
     kopfGesehen.current = kopfSchluessel;
     void ladeKopf();
-  }, [kopfSchluessel, ladeKopf]);
+  }, [kopfSchluessel, kopfWartet, ladeKopf]);
 
   // 23.12.: ein einziger Nachlade-Anstoss reicht nicht — kommt die Seite erst nach dem Pick zum ersten Mal an die Ansicht oder geht die
   // Ladung verloren (eine neuere Anfrage gewinnt), bleiben Kaderwert, Gehälter und Cash oben stehen. Darum vergleicht die Seite den
@@ -237,7 +240,7 @@ export default function LigaDraftSeite({
   const kopfVersuche = useRef<{ schluessel: string; zahl: number }>({ schluessel: "", zahl: 0 });
   const [kopfRunde, setKopfRunde] = useState(0);
   useEffect(() => {
-    if (!kopfHinkt || !kopfSchluessel) return undefined;
+    if (!kopfHinkt || !kopfSchluessel || kopfWartet) return undefined;
     if (kopfVersuche.current.schluessel !== kopfSchluessel) kopfVersuche.current = { schluessel: kopfSchluessel, zahl: 0 };
     if (kopfVersuche.current.zahl >= KOPF_VERSUCHE) return undefined;
     let weg = false;
@@ -256,7 +259,7 @@ export default function LigaDraftSeite({
       weg = true;
       window.clearTimeout(timer);
     };
-  }, [kopfHinkt, kopfSchluessel, kopfRunde, ladeKopf]);
+  }, [kopfHinkt, kopfSchluessel, kopfRunde, kopfWartet, ladeKopf]);
 
   // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
   const [nachScoutLauf, setNachScoutLauf] = useState(0);

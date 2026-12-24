@@ -488,7 +488,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
           ))}
         </div>
       ) : (
-        <div className="wart"><p>{meinZug && !zeig ? "Dein GM hat gerade keinen Vorschlag. Wähle selbst im Brett oder lass den Pick aus." : "Dieses Team pickt nicht mehr."}</p></div>
+        <div className="wart"><p>{meinZug && !zeig ? "Dein GM hat gerade keinen Vorschlag. Wähle selbst im Brett oder lass den Pick aus." : a.vorschauOffen && !meinZug && !zug.absicht ? "Die Top 3 werden berechnet …" : "Dieses Team pickt nicht mehr."}</p></div>
       )}
       <div className="zfuss">
         {meinZug && k.verhandlung ? (
@@ -545,6 +545,8 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
                 <small>
                   {z.absicht === "aufhoeren"
                     ? "hört auf"
+                    : top.length === 0 && a.vorschauOffen
+                    ? "Top 3 folgen …"
                     : top.map((id, j) => {
                         const wunsch = k.wunsch.has(id) || k.wahl === id;
                         return (

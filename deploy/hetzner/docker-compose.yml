@@ -144,6 +144,8 @@ services:
       # KI-Picks im Draft vorrechnen, waehrend der Mensch am Zug ist (24.12.): leer = an; "aus" = Rueckweg. Unter MIN_FREI_MB (Standard 900) aus.
       OLY_DRAFT_VORRECHNEN: ${OLY_DRAFT_VORRECHNEN:-}
       OLY_DRAFT_VORRECHNEN_MIN_FREI_MB: ${OLY_DRAFT_VORRECHNEN_MIN_FREI_MB:-}
+      # Eigener Pick im Draft schneller (24.12.): leer = an; "aus" = Rueckweg.
+      OLY_DRAFT_SCHNELLER_PICK: ${OLY_DRAFT_SCHNELLER_PICK:-}
       # "Spieltag abschliessen" im Nebenlauf (23.12.): leer = an; "aus" = Rueckweg (alter Weg im Hauptprozess).
       # VORRECHNEN "aus" = Nebenlauf erst beim Klick. Unter MIN_FREI_MB freiem Speicher (Standard 1300, Saisonmitte und Saisonende 1500) gilt der alte Weg.
       OLY_ABSCHLUSS_NEBENLAUF: ${OLY_ABSCHLUSS_NEBENLAUF:-}
