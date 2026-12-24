@@ -43,6 +43,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 import type { AbschlussSchritt } from "@/lib/season/abschluss-fortschritt";
+import { meldeAbschlussKind } from "@/lib/season/abschluss-kind-marke";
 import { merkeAbschluss, type AbschlussGrund } from "@/lib/season/abschluss-verlauf";
 import {
   ADVANCE_MATCHDAY_CONFIRM_TOKEN,
@@ -223,6 +224,7 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
   const ende = new Promise<Aufstellungen | null>((resolve) => (meldeEnde = resolve));
   let erledigt = false;
   let zeitgrenze: NodeJS.Timeout | null = null;
+  let meldeKindEnde: (() => void) | null = null;
   // Was nach dem fertigen Abschluss schiefgeht, verwirft nur die Aufstellungen.
   const fertig = (aufstellungen: Aufstellungen | null, grund?: string) => {
     if (erledigt) return;
@@ -235,6 +237,7 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
     }
     // SIGKILL wirkt auch mitten in der Rechnung; der Kindprozess hat nichts zu retten, er schreibt nie.
     kind?.kill("SIGKILL");
+    meldeKindEnde?.();
     meldeAbschluss(null);
     meldeEnde(aufstellungen);
   };
@@ -258,6 +261,7 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
       stdio: ["ignore", "inherit", "inherit", "ipc"],
     });
     kind = prozess;
+    meldeKindEnde = meldeAbschlussKind();
     try {
       // Wird der Speicher im Ganzen knapp, soll der Kern zuerst den Kindprozess beenden, nicht den Server (nur Linux).
       writeFileSync(`/proc/${prozess.pid}/oom_score_adj`, "600");

@@ -356,7 +356,7 @@ export default function LigaDraftSeite({
 
   // VORRECHNEN (24.12.): während du überlegst, rechnet der Server die KI-Züge nach deinem Pick schon einmal, für den ausgewählten Spieler.
   // Kurz warten, damit beim Durchklicken nicht jeder Spieler angefangen wird; die Merkliste steht dabei, weil sie den Spielstand ändert.
-  const vorrechnenFuer = ansicht?.mein?.darfPicken && ansicht.mein.amZug && wahl && !gepickt.has(wahl) ? wahl : null;
+  const vorrechnenFuer = ansicht?.mein?.darfPicken && ansicht.mein.amZug && !ansicht.mein.wunschliste?.lauf?.an && wahl && !gepickt.has(wahl) ? wahl : null;
   const vorrechnen = aktionen.vorrechnen;
   useEffect(() => {
     if (!vorrechnenFuer) return undefined;

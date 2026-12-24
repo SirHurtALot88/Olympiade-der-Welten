@@ -7,7 +7,7 @@
  *
  * SCHREIBT NIE: alles läuft in `nurImSpeicher` und wird nie gespeichert. Schalter `OLY_DRAFT_VORRECHNEN=aus` stellt es ab; bei weniger als
  * `OLY_DRAFT_VORRECHNEN_MIN_FREI_MB` (Standard 900) freiem Speicher fällt es aus. Gemessen braucht es rund 500 MB zusätzlich (24.12.);
- * läuft gerade der Abschluss-Nebenlauf (eigener Prozess, rund 1,2 GB), bleibt auf dem Server weniger als das frei.
+ * solange der Abschluss-Nebenlauf rechnet (eigener Prozess, rund 1,2 GB), fängt es nicht an und hört auf (`abschluss-kind-marke.ts`).
  */
 import { freemem } from "node:os";
 import { getHeapStatistics } from "node:v8";
@@ -21,6 +21,7 @@ import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { normalizeLegacyFinanceScale } from "@/lib/persistence/save-repository";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { abschlussKindLaeuft } from "@/lib/season/abschluss-kind-marke";
 
 const MIN_FREI_MB_STANDARD = 900;
 /** Ungenutzt soll nichts liegen bleiben; Ungültiges verwirft ohnehin die Stand-Kennung. */
@@ -56,7 +57,7 @@ export function draftVorrechnungFertig(): Promise<void> {
  */
 export function starteDraftVorrechnung(input: { persistence: PersistenceService; saveId: string; teamId: string; playerId: string }): boolean {
   const { saveId, teamId, playerId } = input;
-  if (!erlaubt()) return false;
+  if (abschlussKindLaeuft() || !erlaubt()) return false;
   const kennung = draftStandKennung(saveId);
   const save = input.persistence.getSaveById(saveId);
   if (!kennung || !save || !ligaDraftLaeuft(save.gameState)) return false;
@@ -73,7 +74,10 @@ export function starteDraftVorrechnung(input: { persistence: PersistenceService;
   };
   vorrechnung.auftrag = auftrag;
   // Verworfen, ersetzt oder der Stand hat sich geändert: aufhören.
-  const vorbei = () => abgebrochen || laufendeDraftVorrechnung() !== vorrechnung || draftStandKennung(saveId) !== vorrechnung.kennung;
+  const vorbei = () => {
+    if (abschlussKindLaeuft() && vorrechnung.auftrag === auftrag) vorrechnung.auftrag = null; // später darf dieselbe Auswahl neu anlaufen
+    return abgebrochen || abschlussKindLaeuft() || laufendeDraftVorrechnung() !== vorrechnung || draftStandKennung(saveId) !== vorrechnung.kennung;
+  };
 
   lauf = nurImSpeicher(
     saveId,
