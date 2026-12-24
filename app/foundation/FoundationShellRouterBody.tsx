@@ -62,6 +62,7 @@ import { getFoundationBreadcrumb } from "@/lib/foundation/foundation-breadcrumb"
 import { RanksRankCell } from "@/components/foundation/RanksRankCell";
 import { RivalTag } from "@/components/foundation/RivalTag";
 import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
+import ArenaSeiteLaedt from "@/app/foundation/discipline-stage/ArenaSeiteLaedt";
 import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkeleton";
 import { FoundationRoomFlowBar } from "@/components/foundation/FoundationRoomFlowBar";
 import type { FoundationShellRouterBodyProps } from "@/app/foundation/foundation-shell-router-body-props";
@@ -306,7 +307,7 @@ const ArenaboteSeite = dynamic(() => import("@/app/foundation/zeitung/ArenaboteS
 });
 const FoundationDisciplineStageHost = dynamic(() => import("@/app/foundation/discipline-stage/FoundationDisciplineStageHost"), {
   ssr: false,
-  loading: () => <FoundationPanelSkeleton label="Arena wird geladen…" />,
+  loading: () => <ArenaSeiteLaedt />,
 });
 const FoundationFinancesHost = dynamic(() => import("@/app/foundation/finances/FoundationFinancesHost"), {
   ssr: false,
@@ -1403,7 +1404,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: taktPlan };
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
-            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, plan: taktPlan };
+            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
           }
           return { label: globalNextLabel, title: globalNextTitle, statusClass: globalNextStatusClass, onClick: triggerGlobalNext, plan: taktPlan, gesperrt: globalNextDisabled, istGlobal: true };
         })()}
