@@ -416,8 +416,8 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     category: "Finanzen",
     short: "Geld der Liga: ein gleicher Sockel für alle und ein Anteil nach dem Tabellenplatz.",
     meaning:
-      "Die TV-Gelder kommen von der Liga, nicht vom Sponsor. Die Hälfte ist ein Sockel, der für alle Klubs der Liga gleich ist. Die andere Hälfte hängt am Platz: die laufende Saison zählt am meisten, dazu die vier Saisons davor. So bezahlt das Spiel den Tabellenplatz.",
-    factors: ["Liga 2 bekommt etwa halb so viel wie Liga 1", "der Platz heute verschiebt die Zahlung von Spieltag zu Spieltag", "gilt für neue Spiele; ältere Spielstände können eine andere Regel haben"],
+      "Die TV-Gelder kommen von der Liga, nicht vom Sponsor. Die Hälfte ist ein Sockel, der für alle Klubs der Liga gleich ist. Die andere Hälfte hängt am Platz: die laufende Saison zählt am meisten, dazu die vier Saisons davor. So bezahlt das Spiel den Tabellenplatz. Wie groß der Topf ist, richtet sich danach, was die Klubs beider Ligen kosten und wie die Weltwirtschaft läuft: bei Faktor 1,00 bleiben alle Kassen zusammen etwa gleich.",
+    factors: ["Liga 2 bekommt deutlich weniger als Liga 1", "der Platz heute verschiebt die Zahlung von Spieltag zu Spieltag", "gilt für neue Spiele; ältere Spielstände können eine andere Regel haben"],
     usage: "Ein guter Tabellenplatz zahlt sich auch in den nächsten Saisons aus.",
   },
   {

@@ -1,5 +1,7 @@
 # Ligageld und Luxusabgabe-Linien 1,15/1,35 (Stempel `ligageld`, Chris 20.12., Bundesliga-Art 21.12.)
 
+> **Seit 24.12. (Stempel `geldRest`):** In unseren zwei Ligen bestimmt die Geldregel die Summe des TV-Gelds je Liga; die Verteilung darin (Wertung, Platzgeld) bleibt wie hier. Siehe `docs/regeln/geld-rest.md`.
+
 > **Seit 22.12. (Stempel `geldVerteilung`, nur neue Spiele):** Liga 2 bekommt von den festen Einnahmen mehr (unsere Liga, Brumeval und Vesperia 2:1,5), TV Aurelien 3,2. Siehe `docs/regeln/geld-verteilung.md`.
 
 **Anlass:** Gehaltskonzept Schritt 1 und 1b (Papier `/mnt/project-files/transferwelt/gehalt-ligageld-fable-20-12.md`, Abschnitt 15.4/15.6/15.9, Speicher `gehalt-ligageld-konzept.md`). Das Geld einer Liga hängt an Weltwirtschaft und Kontinent, nicht an den Gehältern; die Gehälter stellen sich darauf ein (spätere Schritte). Chris 20.12. 22:04: „ich will das mal ingame testen“, deshalb **nur neue Spiele**.

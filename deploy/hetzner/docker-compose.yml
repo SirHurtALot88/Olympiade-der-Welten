@@ -792,6 +792,8 @@ services:
       OLY_DRAFT_RUECKLAGE_FEST: ${OLY_DRAFT_RUECKLAGE_FEST:-}
       # gehalts-nachlass (lib/resolve/gehalts-nachlass.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GEHALTS_NACHLASS: ${OLY_GEHALTS_NACHLASS:-}
+      # geld-rest (lib/resolve/geld-rest.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_GELD_REST: ${OLY_GELD_REST:-}
       # verhandlungstisch (lib/resolve/verhandlungstisch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERHANDLUNGSTISCH: ${OLY_VERHANDLUNGSTISCH:-}
       # liebling-ziel (lib/resolve/liebling-ziel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

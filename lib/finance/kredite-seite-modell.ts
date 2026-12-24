@@ -24,7 +24,7 @@ import {
   originateLoan,
   type LoanOffer,
 } from "@/lib/finance/loan-service";
-import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
+import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { berechneVorstandBudgetStand, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -257,7 +257,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
   const schulden = r1(aktive.reduce((s, k) => s + k.restschuld, 0));
   const rateJeSaison = getTeamAnnualLoanInstallment(gameState, teamId);
   const zinsSchnitt = schulden > 0 ? aktive.reduce((s, k) => s + k.restschuld * k.zins, 0) / schulden : 0;
-  const planEinnahmen = erwarteterSponsorFuerPlanung(gameState, teamId);
+  const planEinnahmen = erwarteteEinnahmenFuer(gameState, teamId);
   const freigabe = resolveVorstandFreigabe(gameState, teamId);
   const phase = evaluateGamePhaseAction(gameState, "credit_take");
 
@@ -265,7 +265,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
     computeLoanTerms({ principal: 1, termSeasons: 1, finances: gameState.teamIdentities.find((i) => i.teamId === id)?.finances ?? 5 }).interestRatePerSeason;
   const liga: LigaZeile[] = gameState.teams.map((t) => {
     const rate = getTeamAnnualLoanInstallment(gameState, t.teamId);
-    const plan = erwarteterSponsorFuerPlanung(gameState, t.teamId);
+    const plan = erwarteteEinnahmenFuer(gameState, t.teamId);
     return {
       teamId: t.teamId,
       name: t.name,

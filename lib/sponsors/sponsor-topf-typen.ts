@@ -218,6 +218,8 @@ export type SponsorTopfVertrag = {
   vorherAnker?: number | null;
   /** Felder, die die KI gefuellt hat, obwohl ein Mensch gewaehlt hat ("von" je Feld); leer = alles vom Waehlenden. */
   kiFelder?: Array<"vertragsart" | "laufzeit" | "farben">;
+  /** GELD_REST (24.12.): der bei der Unterschrift gezeigte feste Betrag (und der Grundbetrag dazu). Er gilt am Stichtag derselben Saison; das TV-Geld faengt die Differenz auf. */
+  zugesagt?: { seasonId: string; garantie: number; grund: number };
   /** "sterne": das Profil der Marke (Sterne, Hausfarbe, Blick, Arten, Ziel, Termine, Treue). Fehlt = Vertrag rechnet nach "topf". */
   sterne?: SponsorSterneProfil;
 };

@@ -68,7 +68,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 
 ## Wirtschaft: harte Vorgaben (Wortlaut, Stempel und Rückwege in `docs/regeln/wirtschaft.md`)
 
-Stempel, Rückweg und voller Wortlaut: `docs/regeln/wirtschaft.md`, „Kurzregeln aus der Wurzel“. Neue Regeltexte dorthin.
+Neue Regeltexte dorthin.
 
 - **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); Verkauf unter Marktwert erlaubt. **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf vormerken, Kauf verbindlich einigen (`kauf-zusage.md`), kein Sofort, kein Abschlag**; Geld fließt schon mit der Einigung (`transfer-geld-sofort.md`) (Chris, 18./19.12.; Ausnahme Vertragslose: immer). **Vertragsende ist ablösefrei**, Vorvertrag ab Mitte.
 - **Frisch verlängert, kein Wechsel im nächsten Fenster** (Chris, 23.12.; auflösen bleibt; `docs/regeln/verlaengert-sperre.md`).
@@ -80,7 +80,7 @@ Stempel, Rückweg und voller Wortlaut: `docs/regeln/wirtschaft.md`, „Kurzregel
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.
 - **Wirtschaftssystem der Welt** (Chris, 20.12.; `docs/regeln/wirtschaftssystem-welt.md`): geschlossenes Geld, Kader 12–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
-- **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte**; der Liga-Faktor wirkt auf alle Einnahmen. Ligageld Bundesliga-Art (`ligageld.md`, nur neue Spiele). VK und Preis-Brackets entfallen (`vk-weg.md`). 16 + 2 Entwicklungsplätze bis 23.
+- **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte**; der Liga-Faktor wirkt auf alle Einnahmen. **Geldregel** (`geld-rest.md`, `OLY_GELD_REST`): Einnahmen beider Ligen = Kosten + (Faktor−1)×Kassen; TV/Sponsor zahlen den Rest, 1,75:1. VK und Preis-Brackets entfallen (`vk-weg.md`). 16 + 2 Entwicklungsplätze bis 23.
 - **Kleine Notreserve statt Horten** (`not-reserve.md`). Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), **Kader überall mindestens 12** (`kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster (`saison-kredit.md`); C-C verleiht Geld (`geldverleiher.md`). KI-Klubs geben ihr Geld aus (`ki-geld-nutzen.md`). Kasse ins Gehalt: `gehalt-aus-kasse.md`.
 
 ## Stil und Bau (Details `docs/regeln/ui-stil.md`)

@@ -8,6 +8,7 @@
  */
 import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
+import { geldRestAnzeigeSicht } from "@/lib/sponsors/geld-rest-anzeige";
 import { tvGeldDerSaison, type TvGeldDerSaison } from "@/lib/sponsors/tv-geld";
 import { sponsorCashStand } from "@/lib/sponsors/sponsor-cash-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -492,7 +493,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     ligaTopf,
     ligaFaktor: einnahmenFaktorAktiv(gameState) ? einnahmenFaktorFuer(gameState) : null,
     // Vor der Unterschrift zeigt die Kachel schon den Wert, den der Klub mit Vertrag bekommt (gebucht wird der Sockel erst mit dem Vertrag).
-    tvGeld: tvGeldDerSaison(gameState, teamId, !contract),
+    tvGeld: tvGeldDerSaison(geldRestAnzeigeSicht(gameState), teamId, !contract),
     farben,
     angebote,
     losRegel: sponsorLosFuer(gameState) === "neu",

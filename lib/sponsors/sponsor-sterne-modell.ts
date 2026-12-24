@@ -167,14 +167,14 @@ export function losSterne(saat: string, seasonId: string, teamId: string, stufe:
  * Erwarteter Ziel-Hoechstbetrag des Angebots, das ein Team dieser Stufe unterschreibt (in der Regel das mit den meisten Sternen der drei Zuege).
  * Plan der Ziel-Reserve VOR dem Stichtag; am Stichtag zaehlt der wirklich unterschriebene Vertrag.
  */
-export function erwartetesLosZielMax(stufe: SponsorSterne, ohneRang = false): number {
+export function erwartetesLosZielMax(stufe: SponsorSterne, ohneRang = false, zielMaxVon: (sterne: SponsorSterne) => number = (s) => zielMaxFuer(s, ohneRang)): number {
   let vor = 0;
   let kumuliert = 0;
   let erwartet = 0;
   for (const s of STERNE_LISTE) {
     kumuliert += SPONSOR_LOS_CHANCEN[stufe][s - 1]! / 100;
     const bisHier = Math.min(1, kumuliert) ** 3;
-    erwartet += (bisHier - vor) * zielMaxFuer(s, ohneRang);
+    erwartet += (bisHier - vor) * zielMaxVon(s);
     vor = bisHier;
   }
   return r1(erwartet);

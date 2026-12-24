@@ -25,6 +25,7 @@ import { getLeagueOf } from "@/lib/season/league-split";
 import { ligageldAktiv, ligageldEigenAnteil } from "@/lib/sponsors/ligageld-spielstand";
 import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
+import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { beliebtheitZutat, rufTraege, starsWert, type MarkenZutaten } from "@/lib/sponsors/eigene-sponsoren-marke";
 import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
@@ -320,6 +321,8 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
   // folgt den Kosten der Liga, GuV ≈ 0 bei Faktor 1).
   const alle = einnahmenFaktorAktiv(gameState);
   const wertKorrektur = alle ? 0 : (stempel?.ligaWertKorrektur ?? 0) + (ligaWertDrift != null ? SPONSOR_TOPF.wertRueckkopplung * ligaWertDrift : 0);
+  // GELD_REST (24.12.): der feste Sponsor zahlt den Sponsor-Anteil des Rests je Liga (statt des festen Topfs); der Treuebonus kommt je Vertrag dazu.
+  const geldRest = festerEigenerTopf(gameState) != null ? geldRestStandVon(gameState) : null;
   const eingabe: TopfEingabe = {
     teams,
     wertKorrektur,
@@ -329,6 +332,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
     betriebsteilVorjahr: stempel?.betriebsteilVorjahr ?? null,
     uebertrag: stempel?.uebertrag ?? 0,
     ...(festerEigenerTopf(gameState) != null ? { festerTopf: festerEigenerTopf(gameState) as number } : {}),
+    ...(geldRest ? { festJeLiga: { 1: geldRest.sponsorAnteilRest[1], 2: geldRest.sponsorAnteilRest[2] } } : {}),
     ...(geldVerteilungAktivFuer(gameState) ? { ligaSicht2: GELD_VERTEILUNG.liga2Anteil.OLY } : {}),
     ...(stempel?.ohneBremse || alle ? { ohneBremse: true } : {}),
     ...(zusage ? { zusage } : {}),

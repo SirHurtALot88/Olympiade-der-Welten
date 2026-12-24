@@ -72,7 +72,9 @@ import { buildSeasonStrategyState } from "@/lib/ai/ai-manager-doctrine-service";
 import { resolveChallengeSlotIndex } from "@/lib/sponsor/sponsor-special-objectives";
 import { gueltigerSponsorStempel, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { topfStandFuer } from "@/lib/sponsors/sponsor-topf-buchung";
-import { baueSterneAngebote, hatSterneAngebote, kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
+import { baueSterneAngebote, hatSterneAngebote, kiSterneWahl, sterneAngebotRechnung } from "@/lib/sponsors/sponsor-sterne-angebote";
+import type { SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { baueTopfWahlKontext, ergaenzeTopfWahl, pruefeSterneWahl, pruefeTopfWahl, wendeTopfWahlAn, type TopfWahl, type TopfWahlKontext } from "@/lib/sponsors/sponsor-topf-wahl";
@@ -615,6 +617,31 @@ export function ensureSeasonSponsorOffers(gameState0: GameState): GameState {
 export { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 
 
+/**
+ * GELD_REST (24.12.): haelt am Vertrag fest, was die Karte bei der Unterschrift als festen Betrag zeigt. Der Stichtag bucht genau diesen Betrag (`sichereSponsorTopf`). Nur vor dem
+ * Stichtag und nur unter der Geldregel; die Auto-Fuellung am Stichtag zeigt nichts an und merkt sich nichts.
+ */
+function merkeZugesagtenBetrag(
+  vorher: GameState,
+  gameState: GameState,
+  teamId: string,
+  profil: NonNullable<SponsorOffer["sponsorSterne"]>,
+  art: SponsorVertragsart,
+  von: string,
+): GameState {
+  const stempel = gueltigerSponsorStempel(vorher);
+  // Ohne vorlaeufigen Grundbetrag hat noch niemand einen Betrag gesehen (KI-Wahl beim Spielstart): nichts festhalten.
+  if (von === "auto" || geldRestFuer(vorher) !== "neu" || stempel?.eingefroren || stempel?.vorlaeufig?.grund[teamId] == null) return gameState;
+  const vertraege = gameState.seasonState.sponsorContractsByTeamId ?? {};
+  const vertrag = vertraege[teamId];
+  if (!vertrag?.sponsorTopf) return gameState;
+  const rechnung = sterneAngebotRechnung(vorher, teamId, profil);
+  const gezeigt = rechnung.arten.find((a) => a.art === art);
+  if (!gezeigt) return gameState;
+  const sponsorTopf = { ...vertrag.sponsorTopf, zugesagt: { seasonId: gameState.seasonState.seasonId, garantie: gezeigt.garantie, grund: rechnung.grund } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, sponsorContractsByTeamId: { ...vertraege, [teamId]: { ...vertrag, sponsorTopf } } } };
+}
+
 export function chooseSponsorOffer(input: {
   gameState: GameState;
   teamId: string;
@@ -772,6 +799,7 @@ export function chooseSponsorOffer(input: {
       treueSaisonsFuerMarke(input.gameState, input.teamId, offer.sponsorParentBrandId),
       offer.sponsorSterne,
     );
+    nextGameState = merkeZugesagtenBetrag(input.gameState, nextGameState, input.teamId, offer.sponsorSterne, ki.vertragsart, input.topf?.von ?? "ki");
   } else if (sponsorTopfAktiv(nextGameState)) {
     const fehler = pruefeTopfWahl(input.topf);
     if (fehler) return { gameState: input.gameState, contract: null, error: fehler };
