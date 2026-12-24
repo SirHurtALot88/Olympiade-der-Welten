@@ -27,7 +27,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
-import { WECHSEL_SCHRITTE } from "@/lib/season/wechsel-fortschritt";
+import { WECHSEL_SCHRITTE, WECHSEL_SPEICHER_KNAPP_TEXT } from "@/lib/season/wechsel-fortschritt";
 import { istWechselFensterOffen, transferWechselAktiv, wechselFensterNochZuOeffnen } from "@/lib/market/transfer-wechsel-fenster";
 import { abgaengeDerSaison, kaderLage, kaderMinimumSatz } from "@/lib/market/vorvertrag-abgaenge";
 import { buildSeasonReview } from "@/lib/season/season-review-service";
@@ -212,6 +212,7 @@ const BLOCKER_TEXTE: Record<string, string> = {
   pending_payout: "Die Sponsorenzahlung dieser Saison ist noch nicht gebucht.",
   vertragsentscheidung_offen: "Über auslaufende Verträge ist noch nicht entschieden — je Spieler verlängern oder freigeben.",
   wechsel_fenster_nicht_geoeffnet: "Erst das Transferfenster zum Saisonwechsel öffnen.",
+  server_speicher_knapp: WECHSEL_SPEICHER_KNAPP_TEXT,
 };
 
 function blockerText(code: string): string {

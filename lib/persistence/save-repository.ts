@@ -304,6 +304,8 @@ import {
   writeSeasonDerivationsSidecar,
 } from "@/lib/persistence/season-derivations-sidecar";
 import { pruefeSchreibsperre } from "@/lib/persistence/schreibsperre";
+import { meldeSpielstandSchutz, spielstandSchutzStufe, type SpielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
+import { KoopSchreibkonfliktError } from "@/lib/persistence/koop-schreibkonflikt";
 import type { PersistedSeasonDerivationsRecord } from "@/lib/foundation/materialize-season-derivations";
 import { invalidateStandingsOverviewCache } from "@/lib/season/standings-overview-cache";
 import { invalidateLegacyLineupLabContextCache } from "@/lib/lineups/legacy-lineup-lab-context-cache";
@@ -2034,6 +2036,19 @@ export function angleichenWieBeimSchreiben(gameState: GameState, saveId: string)
   return putzeVorDemSchreiben(normalisiereVorDemSchreiben(gameState, saveId));
 }
 
+/** Liegt noch der Stand in der Datenbank, den der Aufrufer gelesen hat? Nur innerhalb der Schreib-Transaktion aufrufen. */
+function pruefeNichtsDazwischen(database: ReturnType<typeof getDatabase>, saveId: string, erwarteteVersion: number, stufe: SpielstandSchutzStufe) {
+  const zeile = database.prepare("SELECT save_version, content_signature FROM saves WHERE save_id = ?").get(saveId) as
+    | { save_version?: number; content_signature?: string }
+    | undefined;
+  // Ohne Signatur (sehr alte Zeile) ist die Versionsspalte nicht gepflegt: nichts feststellbar.
+  if (!zeile?.content_signature) return;
+  const gespeichert = zeile.save_version ?? 0;
+  if (gespeichert === erwarteteVersion) return;
+  meldeSpielstandSchutz({ art: "dazwischen", saveId, geleseneVersion: erwarteteVersion, gespeicherteVersion: gespeichert });
+  if (stufe === "scharf") throw new KoopSchreibkonfliktError({ saveId, geleseneVersion: erwarteteVersion, gespeicherteVersion: gespeichert });
+}
+
 function createPersistedSaveRecord(input: {
   saveId: string;
   name: string;
@@ -2043,6 +2058,8 @@ function createPersistedSaveRecord(input: {
   /** Owner-ID des Anlegenden — greift nur beim INSERT (siehe Upsert unten). */
   createdBy?: string | null;
   gameState: GameState;
+  /** Version, die beim Aufrufer als gespeichert gilt; liegt inzwischen eine andere in der Datenbank, hat jemand dazwischen geschrieben. */
+  erwarteteVersion?: number;
 }) {
   pruefeSchreibsperre(input.saveId);
   const perfStats = getPersistPerfStats();
@@ -2157,7 +2174,9 @@ function createPersistedSaveRecord(input: {
     ((guardedGameState.seasonState.seasonSnapshots?.length ?? 0) === 0 ||
       sichereVorErstemArchivieren(database, input.saveId, getDatabasePath()));
 
+  const schutzStufe = input.erwarteteVersion === undefined ? "aus" : spielstandSchutzStufe();
   const transaction = database.transaction(() => {
+    if (schutzStufe !== "aus") pruefeNichtsDazwischen(database, input.saveId, input.erwarteteVersion!, schutzStufe);
     upsertSave.run({
       saveId: input.saveId,
       name: input.name,
@@ -2225,7 +2244,9 @@ function createPersistedSaveRecord(input: {
     enforceRollingSaveRetention(database, [input.saveId]);
   });
 
-  transaction();
+  // `immediate` sperrt vor dem Lesen: kein anderer Prozess kann zwischen Pruefung und Schreiben speichern.
+  if (schutzStufe === "aus") transaction();
+  else transaction.immediate();
   invalidateStandingsOverviewCache(input.saveId);
   invalidateSeasonDerivationsCache(input.saveId);
   invalidateLegacyLineupLabContextCache(input.saveId);
@@ -2486,9 +2507,10 @@ export function createSaveRepository(): SaveRepository {
 
       return persisted;
     },
-    saveGameState({ saveId, name, status, gameState }) {
+    saveGameState({ saveId, name, status, gameState, erwarteteVersion }) {
       const existing = loadSaveRow(saveId);
       const persisted = createPersistedSaveRecord({
+        erwarteteVersion,
         saveId,
         name: name ?? existing?.name ?? "Oly Save",
         status: status ?? existing?.status ?? "active",

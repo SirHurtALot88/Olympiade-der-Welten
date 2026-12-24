@@ -9,6 +9,7 @@ import { withRoomContextBody, type FoundationRoomContext } from "@/lib/room/foun
 // Dieselbe Tabelle wie ueberall sonst; unbekannte, bereits deutsche Texte gehen unveraendert
 // durch, weshalb `blockingReasons` als Rueckfall unveraendert dahinter stehen bleibt.
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
+import { WECHSEL_SPEICHER_KNAPP_TEXT } from "@/lib/season/wechsel-fortschritt";
 import type { FoundationAiMarketPlanApplyResponse } from "@/lib/foundation/tabs/foundation-page-types";
 import type {
   FoundationAiLineupBatchApplyResponse,
@@ -429,6 +430,7 @@ const UEBERGANGS_BLOCKER_TEXTE: Record<string, string> = {
   season_transition_host_only:
     "Der Saisonwechsel gehört dem Host: Nur er kann die Saison abschließen und in die neue Saison wechseln. Deine eigenen Saisonende-Aktionen (Verträge, Sponsor, Verkäufe) bleiben davon unberührt.",
   wechsel_fenster_erst_nach_den_vertraegen: "Erst die Verträge öffnen, dann das Transferfenster.",
+  server_speicher_knapp: WECHSEL_SPEICHER_KNAPP_TEXT,
 };
 
 /**
