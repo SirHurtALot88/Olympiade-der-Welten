@@ -6,6 +6,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { bedarfsRangfolge } from "@/lib/ai/ai-ueberschuss-bau-service";
 import { buildAiTeamManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
+import { bauKiGeldGebaeude } from "@/lib/ai/ki-geld-bau";
 import { kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { applyFacilityUpgrade, previewFacilityUpgrade } from "@/lib/facilities/facility-upgrade-service";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -27,6 +28,19 @@ function loeseUnbaubareBindung(save: PersistedSaveGame, teamId: string): Persist
 }
 
 export function bauKiNachStartdraft(save: PersistedSaveGame): PersistedSaveGame {
+  // Erst das gebundene Gebaeudegeld, dann die Geldgebaeude, die sich rechnen (`lib/ai/ki-geld-bau.ts`; ohne Regel ein No-Op).
+  return bauKiGeldGebaeude(bauAusGebaeudegeld(save), imSpeicher(save), 2);
+}
+
+/** Speichert nur im Speicher; der Draft-Lauf schreibt selbst. */
+function imSpeicher(save: PersistedSaveGame): PersistenceService {
+  let stand = save;
+  return {
+    saveSingleplayerState: (_saveId: string, gameState: GameState) => (stand = { ...stand, gameState }),
+  } as unknown as PersistenceService;
+}
+
+function bauAusGebaeudegeld(save: PersistedSaveGame): PersistedSaveGame {
   if (!kiGeldNutzenAktivFuer(save.gameState)) return save;
   let stand = save;
   const persistence = {

@@ -10,7 +10,16 @@ import {
 } from "@/lib/facilities/facility-catalog";
 import { clampFacilityCondition, getFacilityEfficiencyPct } from "@/lib/facilities/facility-condition";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
-import { GEBAEUDE_WERTE, akademiePctFuerStufe, gebaeudeWerteAktivFuer, spezialtraktPctFuerStufe } from "@/lib/resolve/gebaeude-werte";
+import {
+  GEBAEUDE_WERTE,
+  GELD_GEBAEUDE,
+  akademiePctFuerStufe,
+  gebaeudeWerteAktivFuer,
+  geldGebaeudeEinnahme,
+  geldStufenWert,
+  spezialtraktPctFuerStufe,
+} from "@/lib/resolve/gebaeude-werte";
+import { geldGebaeudeKontextFuer } from "@/lib/facilities/geld-gebaeude-kontext";
 import { leidenBehandlungAktivFuer } from "@/lib/resolve/leiden-behandlung";
 import { einnahmeBeliebtheitSkaliert, fanartikelBetragFuerStufe, fanartikelWirkungText, fanartikelFanFaktor, gebaeudeArtenAktivFuer, GEBAEUDE_ARTEN } from "@/lib/resolve/gebaeude-arten";
 import { legeLeihgabenUeberBestand, type SponsorLeihgabe } from "@/lib/sponsor/sponsor-leih-overlay";
@@ -78,7 +87,13 @@ export function getTeamFacilityState(source: FacilityStateSource, teamId: string
   const abgeleitet = {
     ...(fanartikelFaktor == null ? {} : { fanartikelFaktor }),
     ...(gebaeudeWerteAktivFuer(gameState)
-      ? { gebaeudeWerte: { akademieNachAlter: alterRegelFuer(gameState) === "neu", leidenPlaetze: leidenBehandlungAktivFuer(gameState) } }
+      ? {
+          gebaeudeWerte: {
+            akademieNachAlter: alterRegelFuer(gameState) === "neu",
+            leidenPlaetze: leidenBehandlungAktivFuer(gameState),
+            geld: geldGebaeudeKontextFuer(gameState, teamId),
+          },
+        }
       : {}),
   };
   const leihgaben = gameState.seasonState.sponsorLeihgabenByTeamId?.[teamId] ?? [];
@@ -91,7 +106,7 @@ export function getTeamFacilityState(source: FacilityStateSource, teamId: string
 
 /**
  * GEBAEUDE_WERTE (24.12.): die Stufendefinition eines Gebäudes für DIESE Sammlung. EINE Stelle für Buchung, Vorschau, KI-Plan und Karten: ohne den Stempel der Katalog,
- * mit ihm tragen Akademie und Spezialtrakt die neuen Prozente und Texte (die Kosten bleiben die des Katalogs).
+ * mit ihm tragen Akademie und Spezialtrakt die neuen Prozente und Texte (deren Kosten bleiben die des Katalogs), Fanshop, Marketing-Zentrale und Lagezentrum neue Baukosten und Unterhalt.
  */
 export function facilityLevelDefinitionFuer(
   teamFacilities: Pick<TeamFacilityCollection, "gebaeudeWerte"> | null | undefined,
@@ -101,6 +116,34 @@ export function facilityLevelDefinitionFuer(
   const katalog = getFacilityLevelDefinition(facilityId, level);
   const werte = teamFacilities?.gebaeudeWerte;
   if (!katalog || !werte) return katalog;
+  if (facilityId === "fan_shop") {
+    const { bau, unterhalt, ertrag } = GELD_GEBAEUDE.fanshop;
+    const bremse = Math.round(GEBAEUDE_ARTEN.schwundBremseJeStufe * level * 100);
+    const betrag = geldStufenWert(ertrag, level);
+    return {
+      ...katalog,
+      upgradeCost: geldStufenWert(bau, level),
+      seasonUpkeep: geldStufenWert(unterhalt, level),
+      seasonIncome: betrag,
+      effectDescription: `+${betrag.toFixed(1)} Cash/Saison × Fans · Fan-Schwund −${bremse} %`,
+    };
+  }
+  if (facilityId === "marketing_center") {
+    const { bau, unterhalt, pct } = GELD_GEBAEUDE.marketing;
+    const p = geldStufenWert(pct, level);
+    return {
+      ...katalog,
+      upgradeCost: geldStufenWert(bau, level),
+      seasonUpkeep: geldStufenWert(unterhalt, level),
+      seasonIncome: undefined,
+      modifierPct: p,
+      effectDescription: `+${p} % Marketing-Geld`,
+    };
+  }
+  if (facilityId === "analytics_room") {
+    const { bau, unterhalt } = GELD_GEBAEUDE.lagezentrum;
+    return { ...katalog, upgradeCost: geldStufenWert(bau, level), seasonUpkeep: geldStufenWert(unterhalt, level) };
+  }
   if (facilityId === "academy") {
     const pct = akademiePctFuerStufe(level);
     const wer = werte.akademieNachAlter ? `Spieler bis ${GEBAEUDE_WERTE.akademieAlterBis}` : "F-E-D-Spieler";
@@ -122,6 +165,12 @@ export function facilityBeschreibung(
   const katalog = FACILITY_CATALOG_BY_ID[facilityId].description;
   const werte = teamFacilities?.gebaeudeWerte;
   if (!werte) return katalog;
+  if (facilityId === "fan_shop") {
+    return "Fanartikel für die Fans: der Ertrag wächst mit der Fanbasis, in der zweiten Liga etwas kleiner. Bremst den Fan-Schwund.";
+  }
+  if (facilityId === "marketing_center") {
+    return "Schlägt Prozente auf das Marketing-Geld der Kasse auf (Teammarke und Team-Anteile). Lohnt sich mit Fans und Stars.";
+  }
   if (facilityId === "academy") {
     return werte.akademieNachAlter
       ? `Beschleunigt das Training der Spieler bis ${GEBAEUDE_WERTE.akademieAlterBis} Jahre, auch auf den Entwicklungsplätzen.`
@@ -139,12 +188,18 @@ export function facilityBeschreibung(
  * Im Regelstand `gebaeudeArten` (Sammlung traegt `fanartikelFaktor`) zahlt der Fanshop die kleinen Fanartikel-Betraege mal Fan-Faktor, sonst steht der Katalog.
  */
 export function facilityBaseIncome(teamFacilities: TeamFacilityCollection | null | undefined, facilityId: FacilityId, level: number): number {
+  const geld = teamFacilities?.gebaeudeWerte?.geld;
+  if (geld && level > 0) {
+    const neu = geldGebaeudeEinnahme(geld, facilityId, level);
+    if (neu != null) return neu;
+  }
   if (facilityId === "fan_shop" && typeof teamFacilities?.fanartikelFaktor === "number") return fanartikelBetragFuerStufe(level, teamFacilities.fanartikelFaktor);
   return getFacilityLevelDefinition(facilityId, level)?.seasonIncome ?? 0;
 }
 
 /** Wirkungstext einer Stufe fuer Karten und Vorschau: im Regelstand `gebaeudeArten` traegt der Fanshop den Fanartikel-Text, sonst steht der Katalogtext. */
 export function facilityEffectText(teamFacilities: TeamFacilityCollection | null | undefined, facilityId: FacilityId, level: number): string | null {
+  if (teamFacilities?.gebaeudeWerte) return facilityLevelDefinitionFuer(teamFacilities, facilityId, level)?.effectDescription ?? null;
   if (facilityId === "fan_shop" && level > 0 && typeof teamFacilities?.fanartikelFaktor === "number") return fanartikelWirkungText(level);
   return facilityLevelDefinitionFuer(teamFacilities, facilityId, level)?.effectDescription ?? null;
 }
@@ -229,7 +284,7 @@ export function calculateFacilityIncome(
     FACILITY_CATALOG.reduce((sum, facility) => {
       const level = getFacilityLevel(teamFacilities, facility.facilityId);
       const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
-      const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
+      const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId, teamFacilities) ? arenaPopularityFactor : 1;
       return sum + (facilityBaseIncome(teamFacilities, facility.facilityId, level) * efficiencyPct * popularityFactor) / 100;
     }, 0) * incomeFaktor,
   );
@@ -457,7 +512,7 @@ export function calculateFacilitySeasonUpkeep(
   teamFacilities: TeamFacilityCollection | null | undefined,
 ) {
   const level = getFacilityLevel(teamFacilities, facilityId);
-  const baseUpkeep = getFacilityLevelDefinition(facilityId, level)?.seasonUpkeep ?? 0;
+  const baseUpkeep = facilityLevelDefinitionFuer(teamFacilities, facilityId, level)?.seasonUpkeep ?? 0;
   if (baseUpkeep <= 0) {
     return 0;
   }

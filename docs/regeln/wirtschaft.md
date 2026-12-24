@@ -220,6 +220,7 @@ Bau, Messung, Beispielrechnung: `docs/design/ruhm-regel-2-bau-05-12.md`; Konzept
 Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten "Marketing"), Spieler-Anteil hebt die Moral; wirkt nie auf Wertung
 und Marktwert; auf den Sponsor nur offen über Ruf und Sponsorziel (Sterne-Regel, Chris 07.12., Konzept-Empfehlung 2). Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
 Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
+Seit 24.12. verteilt sich die Teammarke je Liga zur Hälfte nach Fanbasis × Beliebtheit (Stempel `marketingRegel.teammarke`, `gebaeude-werte.md`).
 
 ### Werbegeld-Star-Kurve (Chris, 22.12.; nur neue Spiele)
 

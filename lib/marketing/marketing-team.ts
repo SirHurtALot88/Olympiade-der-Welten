@@ -32,9 +32,12 @@ import {
   marketingAktiv,
   marketingRegelFuerNeueSaison,
   marketingSchalter,
+  teammarkeNachFans,
+  teammarkeSchalter,
   werbeKurveFuer,
   werbeKurveSchalter,
 } from "@/lib/marketing/marketing-regel";
+import { teammarkeNachFansFuer } from "@/lib/marketing/teammarke-fans";
 import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 import { summeSpieltagBuchungen, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
 import { buildMoraleLookupIndex, moralOhneWerbung, type MoraleLookupIndex } from "@/lib/morale/player-morale-service";
@@ -69,8 +72,9 @@ export type MarketingTeamUebersicht = {
   teamAnteile: number;
   /** Summe der Spieler-Anteile je Saison (hebt die Moral, nie die Kasse). */
   spielerAnteile: number;
-  /** Teammarke (Sockel) je Saison, umgekehrt nach Budget-Rang gestaffelt (reich zahlt weniger). */
+  /** Teammarke (Sockel) je Saison: nach Fans (Stempel `teammarke`), sonst umgekehrt nach Budget-Rang gestaffelt (reich zahlt weniger). */
   teammarke: number;
+  teammarkeNachFans: boolean;
   /** Summe der Team-Anteile vor dem Deckel; greift der Deckel, geht der Rest als Spieler-Anteil an die Moral. */
   teamAnteileVorDeckel: number;
   deckelGreift: boolean;
@@ -97,7 +101,7 @@ export function marketingKaderHash(gameState: GameState, teamId: string): string
     .join(",");
   // Die Kurve gehoert zum Hash (nur wenn sie gilt, alte Hashes bleiben): nach der Notbremse rechnet die Buchung den Stand neu.
   const kurve = werbeKurveFuer(gameState);
-  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader, ...(kurve ? [kurve, werbesatzFuer(gameState, teamId)] : [])].join("|");
+  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader, ...(kurve ? [kurve, werbesatzFuer(gameState, teamId)] : []), ...(teammarkeNachFans(gameState) ? ["fans"] : [])].join("|");
 }
 
 /** Der Marketing-Stand des Teams in der laufenden Saison (egal ob der Kader-Hash noch passt), sonst `null`. */
@@ -123,7 +127,7 @@ export function marketingTeamUebersicht(gameState: GameState, teamId: string, in
   if (bekannt) return bekannt;
   const stand = marketingStandFuer(gameState, teamId);
   const gueltig = stand != null && stand.kaderHash === marketingKaderHash(gameState, teamId);
-  const neu = berechneUebersicht(gameState, teamId, gueltig ? stand : null, index);
+  const neu = berechneUebersicht(gameState, teamId, gueltig ? stand : null, index, stand?.teammarke);
   jeTeam.set(teamId, { ...neu, vorschau: !gueltig });
   return jeTeam.get(teamId)!;
 }
@@ -151,6 +155,10 @@ export function aktualisiereMarketingStand(gameState: GameState, spieltagIndex: 
     naechster = { ...gameState, seasonState: { ...gameState.seasonState, marketingRegel: { ...stempel, werbeKurveNotbremse: true } } };
     gameState = naechster;
   }
+  if (teammarkeSchalter() === "alt-sofort" && teammarkeNachFans(gameState)) {
+    naechster = { ...gameState, seasonState: { ...gameState.seasonState, marketingRegel: { ...gueltigerMarketingStempel(gameState)!, teammarkeNotbremse: true } } };
+    gameState = naechster;
+  }
   const seasonId = gameState.seasonState.seasonId ?? gameState.season.id;
   // Frische Huelle ohne Stand: alle Lesewege (Perzentil, Moral) rechnen mit den heutigen Werten.
   const live: GameState = { ...gameState, seasonState: { ...gameState.seasonState, marketingStand: null } };
@@ -163,7 +171,7 @@ export function aktualisiereMarketingStand(gameState: GameState, spieltagIndex: 
     const hash = marketingKaderHash(gameState, team.teamId);
     const alt = marketingStandFuer(gameState, team.teamId);
     if (alt && alt.kaderHash === hash && alt.formStand === formStand) continue;
-    const u = berechneUebersicht(live, team.teamId, null, ix);
+    const u = berechneUebersicht(live, team.teamId, null, ix, alt?.teammarke);
     const perz = leistungsPerzentile(live);
     const moralOhne: Record<string, number | null> = {};
     const leistungPerz: Record<string, number> = {};
@@ -175,14 +183,21 @@ export function aktualisiereMarketingStand(gameState: GameState, spieltagIndex: 
       leistungPerz[z.playerId] = perz.get(z.playerId) ?? 0;
       moralZuschlag[z.playerId] = z.ergebnis.moralZuschlag;
     }
-    neuerStand[team.teamId] = { seasonId, kaderHash: hash, berechnetAmSpieltag: spieltagIndex, ansKasse: u.ansKasse, moralOhne, leistungPerz, moralZuschlag, ...(formStand != null ? { form, formStand } : {}) };
+    neuerStand[team.teamId] = { seasonId, kaderHash: hash, berechnetAmSpieltag: spieltagIndex, ansKasse: u.ansKasse, ...(u.teammarkeNachFans ? { teammarke: u.teammarke } : {}), moralOhne, leistungPerz, moralZuschlag, ...(formStand != null ? { form, formStand } : {}) };
     geaendert = true;
   }
   if (geaendert) naechster = { ...gameState, seasonState: { ...gameState.seasonState, marketingStand: neuerStand } };
   return naechster;
 }
 
-function berechneUebersicht(gameState: GameState, teamId: string, stand: MarketingStandEintrag | null, index?: MoraleLookupIndex): MarketingTeamUebersicht {
+function berechneUebersicht(
+  gameState: GameState,
+  teamId: string,
+  stand: MarketingStandEintrag | null,
+  index?: MoraleLookupIndex,
+  /** Teammarke nach Fans, die diese Saison schon eingefroren wurde: ein Kauf oder Verkauf verschiebt sie nicht, die Liga-Summe bleibt. */
+  eingefroreneTeammarke?: number,
+): MarketingTeamUebersicht {
   // Eingefroren: nur wenn ein Stand die Moral des Spielers kennt, sonst der heutige Wert (Vorschau).
   let ixLazy = index;
   const ix = () => (ixLazy ??= buildMoraleLookupIndex(gameState));
@@ -218,7 +233,8 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
     spielerAnteile += z.ergebnis.anIhn;
   }
   const budgetRang = budgetRangFuer(gameState, teamId);
-  const teammarke = teammarkeAusRang(liga, budgetRang.rang, budgetRang.anzahl);
+  const nachFans = teammarkeNachFans(gameState);
+  const teammarke = nachFans ? (eingefroreneTeammarke ?? teammarkeNachFansFuer(gameState, teamId)) : teammarkeAusRang(liga, budgetRang.rang, budgetRang.anzahl);
   return {
     teamId,
     profil: fanProfilFuer(gameState, teamId),
@@ -230,6 +246,7 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
     teamAnteile,
     spielerAnteile,
     teammarke,
+    teammarkeNachFans: nachFans,
     teamAnteileVorDeckel,
     deckelGreift,
     // LIGA-FAKTOR (07.12.): der Betrag an die Kasse traegt den Faktor der Saison (Werbegeld und Moral bleiben).

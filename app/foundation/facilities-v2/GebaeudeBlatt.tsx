@@ -405,5 +405,5 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
 
 function einnahmeVon(row: FacilityRowView, stufe: number, beliebtheit: { value: number } | null): number {
   const d = stufenDaten(row.id, stufe, row.fanartikelFaktor, row.rehaAktiv, row.gebaeudeWerte);
-  return einnahmeBeliebtheitSkaliert(row.id) && beliebtheit ? d.einnahme * beliebtheit.value : d.einnahme;
+  return einnahmeBeliebtheitSkaliert(row.id, row.gebaeudeWerte ? { gebaeudeWerte: row.gebaeudeWerte } : null) && beliebtheit ? d.einnahme * beliebtheit.value : d.einnahme;
 }

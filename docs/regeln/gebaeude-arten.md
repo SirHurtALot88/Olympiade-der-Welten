@@ -21,6 +21,8 @@
 
 `seasonState.gebaeudeArten` (`lib/resolve/gebaeude-arten.ts`, Abfrage nur `gebaeudeArtenAktivFuer`), **nur neue Spiele** (Marke `ursprung`, wie `gebaeudeUeberschuss`). Ein laufendes Spiel behält den alten Fanshop (25 C auf Stufe 5), und die Marketing-Zentrale ist dort **nicht baubar** (`marketing_zentrale_nur_neue_spiele`) und im Gebäude-Bildschirm ausgeblendet. Rückweg `OLY_GEBAEUDE_ARTEN=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Keine Wertungsänderung (Fingerabdruck unberührt).
 
+**Seit dem 24.12.** (Stempel `gebaeudeWerte`, `gebaeude-werte.md`, Abschnitt „Geldgebäude“) gelten dort die neuen Zahlen für Fanshop und Marketing-Zentrale, und die Zentrale ist auch in laufenden Spielen ab dem Saisonwechsel baubar.
+
 ## Eine Rechenstelle
 
 `getTeamFacilityState` (`lib/facilities/facility-effects.ts`) hängt im neuen Regelstand den **abgeleiteten** Fan-Faktor an die Gebäude-Sammlung (`fanartikelFaktor`, nie gespeichert). Daraus lesen alle: `facilityBaseIncome` (Buchung `buildRows`, GuV `season-end-guv.ts`, Vorschau, KI-Plan, Gebäude-Seite), `facilityEffectText` (Karten, Vorschau), `fanSchwundFaktor` (Fan-Modell, `lib/arena/arena-stand.ts`). Gezeigt = gebucht.

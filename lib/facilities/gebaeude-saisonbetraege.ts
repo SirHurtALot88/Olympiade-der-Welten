@@ -65,7 +65,9 @@ export function buildRows(
     const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
     const enabled = Boolean(state?.enabled) && rawLevel > 0;
     // Arena-Einnahme = Basis × Beliebtheit(Team). Alle anderen Gebäude flach.
-    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
+    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId, teamFacilities) ? arenaPopularityFactor : 1;
+    // Geldgebäude (`gebaeudeWerte`) tragen ihren Liga-Faktor selbst: hier nie ein zweiter Liga-2-Abschlag.
+    const ligaRabatt = teamFacilities.gebaeudeWerte?.geld && (facility.facilityId === "fan_shop" || facility.facilityId === "marketing_center") ? 1 : incomeFaktor;
     return {
       facilityId: facility.facilityId,
       label: facility.label,
@@ -74,7 +76,7 @@ export function buildRows(
       upkeep: calculateFacilitySeasonUpkeep(facility.facilityId, teamFacilities),
       // Liga-2-Rabatt wirkt NACH der Effekt-/Effizienzrechnung (Stufe, Zustand, Beliebtheit bleiben
       // fuer beide Ligen identisch) — reines Kuerzen des Endergebnisses, wie von Chris gefordert.
-      income: roundValue(((facilityBaseIncome(teamFacilities, facility.facilityId, effectLevel) * efficiencyPct * popularityFactor) / 100) * incomeFaktor),
+      income: roundValue(((facilityBaseIncome(teamFacilities, facility.facilityId, effectLevel) * efficiencyPct * popularityFactor) / 100) * ligaRabatt),
       status: rawLevel <= 0 ? "not_built" : enabled ? "enabled" : "disabled",
       warning: !enabled && rawLevel > 0 ? state?.disabledReason ?? "facility_disabled" : null,
     } satisfies FacilitySeasonEndFinanceFacilityRow;
