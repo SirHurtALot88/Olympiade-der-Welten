@@ -32,7 +32,8 @@ import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft
 import { anzeigeBudgetStand, draftKasseAus, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
-import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
+import { scoutPlanKurzFuer } from "@/lib/scouting/scout-plan-ansicht";
+import { scoutNurSpannen, scoutSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
 import type { Spanne, SpannenAchse } from "@/lib/scouting/scout-spanne";
 
 export type LigaDraftSpielerKarte = {
@@ -229,6 +230,8 @@ export type LigaDraftAnsicht = {
     /** Merkliste in der eigenen Reihenfolge und der Stand des Drafts am Stück (24.12.). */
     wunschliste: {
       reihenfolge: string[];
+      /** Je gemerktem Spieler: Alter, Stärke und Potenzial wie in der Scout-Mappe. */
+      werte: Record<string, ReturnType<typeof scoutPlanKurzFuer>>;
       lauf: null | {
         an: boolean;
         ab: number;
@@ -258,6 +261,28 @@ export type LigaDraftAnsicht = {
 type KiCacheWert = { top: string[]; gruende: LigaDraftPickGrund[]; absicht: "pick" | "aufhoeren" };
 const kiCache = new Map<string, KiCacheWert>();
 const KI_CACHE_MAX = 256;
+
+/**
+ * Die Werte der Wunschliste sind über alle Spieler zu rechnen (rund eine Viertelsekunde) und ändern sich im Draft nicht: je Spieler gemerkt,
+ * neu erst, wenn das Team mehr über ihn weiß oder der Nebel umgestellt wird.
+ */
+const KURZ_CACHE = new Map<string, ReturnType<typeof scoutPlanKurzFuer>>();
+
+function wunschWerte(gameState: GameState, saveId: string, teamId: string, ids: readonly string[]) {
+  const werte: Record<string, ReturnType<typeof scoutPlanKurzFuer>> = {};
+  for (const id of ids) {
+    const schluessel = `${saveId}|${gameState.season.id}|${teamId}|${id}|${scoutWissenProzentFuer(gameState, teamId, id)}|${isScoutingNebelAus(gameState)}`;
+    let wert = KURZ_CACHE.get(schluessel);
+    if (!wert) {
+      const player = gameState.players.find((p) => p.id === id);
+      if (!player) continue;
+      if (KURZ_CACHE.size >= 2000) KURZ_CACHE.clear();
+      KURZ_CACHE.set(schluessel, (wert = scoutPlanKurzFuer(gameState, teamId, player)));
+    }
+    werte[id] = wert;
+  }
+  return werte;
+}
 
 function kiBewertungGemerkt(gameState: GameState, saveId: string, draft: LigaDraftZustand, teamId: string, pool: ReturnType<typeof freieSpieler>): KiCacheWert {
   const schluessel = `${saveId}|${draft.verlauf.length}|${draft.aktualisiertAm}|${teamId}`;
@@ -521,6 +546,7 @@ export function baueLigaDraftAnsicht(input: {
       vorschlag,
       wunschliste: {
         reihenfolge,
+        werte: wunschWerte(gameState, saveId, teamId, reihenfolge),
         lauf: lauf
           ? {
               an: wunschLaeuft(betrachter),

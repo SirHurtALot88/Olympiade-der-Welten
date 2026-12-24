@@ -8,13 +8,24 @@ import { useState } from "react";
 
 import KlassenFarbTag from "../KlassenFarbTag";
 import OptimizedMediaImage from "../OptimizedMediaImage";
-import { stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
+import { FitZelle } from "@/app/foundation/shared/FitMarke";
+import { fertigesKaestchen, kaestchenKlasseFuerStufe } from "@/lib/foundation/stufen-farbe";
+import { scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
+import type { ScoutPlanWert } from "@/lib/scouting/scout-plan-ansicht";
+import { NOTEN_STUFE } from "./DraftSteckbriefSpalte";
 import { gehaltSpanneText, mwSortWert, mwSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { DraftAktionen } from "./DraftLive";
 import type { DraftKontext } from "./draft-kontext";
-import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
 import { de, rundePick, sitzName } from "./draft-format";
 import { verschiebe, wunschZeilen, WUNSCH_SPERRE_TEXT, type WunschZeile } from "./wunsch-zeilen";
+
+type Spalte = "rang" | "name" | "alter" | "staerke" | "potenzial" | "note" | "fit" | "abloese" | "gehalt";
+
+/** Stärke und Potenzial wie in der Scout-Mappe: fertige Stufenfarbe, im Nebel Spanne und gestrichelt. */
+function Wert({ wert }: { wert: ScoutPlanWert | undefined }) {
+  if (!wert) return <span className="wk wk-leer">?</span>;
+  return <span className={fertigesKaestchen(wert.klasse, !wert.exakt)}>{wert.exakt ? wert.von : `${wert.von}–${wert.bis}`}</span>;
+}
 
 export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: DraftAktionen }) {
   const a = k.ansicht;
@@ -27,7 +38,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
   const [gezogen, setGezogen] = useState<string | null>(null);
 
   // Spaltenköpfe sortieren nur die Ansicht; die eigene Reihenfolge bleibt, „Rang“ zeigt sie wieder.
-  const [sort, setSort] = useState<"rang" | "name" | "ovr" | "abloese" | "gehalt">("rang");
+  const [sort, setSort] = useState<Spalte>("rang");
   const [um, setUm] = useState(false);
   const zeilen = wunschZeilen(k, ids);
   const frei = zeilen.filter((z) => z.art === "frei");
@@ -35,10 +46,17 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
   const lauf = mein.wunschliste.lauf;
   const laeuft = Boolean(lauf?.an);
 
+  const werte = mein.wunschliste.werte;
+  // Sortiert nur nach dem, was gezeigt wird (Mitte der Spanne); Unbekanntes steht unten.
+  const mitte = (w: ScoutPlanWert | undefined) => (w ? (w.von + w.bis) / 2 : 0);
   const wert = (z: WunschZeile): string | number => {
     const e = k.zeilenById.get(z.playerId);
     if (sort === "name") return k.spielerName(z.playerId);
-    if (sort === "ovr") return -(e ? (ovrAusSicht(e.sicht).schaetzung ?? 0) : 0);
+    if (sort === "alter") return werte[z.playerId]?.alter ?? 999;
+    if (sort === "staerke") return -mitte(werte[z.playerId]?.staerke);
+    if (sort === "potenzial") return -mitte(werte[z.playerId]?.potenzial);
+    if (sort === "note") return -(k.scoutNoten?.get(z.playerId)?.note?.punkte ?? -1);
+    if (sort === "fit") return -(e?.item.fit ?? -999);
     // MARKTWERT-NEBEL: bei einer Spanne sortiert nur der untere Rand, nie der wahre Preis.
     if (sort === "abloese") return -(e ? (mwSortWert(e.item.marketValue, e.item.marktwertSpanne) ?? 0) : 0);
     return -(e?.item.salary ?? 0);
@@ -51,7 +69,8 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
           const d = typeof a1 === "string" ? a1.localeCompare(String(b1), "de") : a1 - Number(b1);
           return um ? -d : d;
         });
-  const spalte = (key: typeof sort, text: string, cls = "") => (
+  const mitNote = k.scoutNoten != null;
+  const spalte = (key: Spalte, text: string, cls = "") => (
     <button
       type="button"
       className={`${cls}${sort === key ? " so" : ""}`}
@@ -94,7 +113,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
     const info = a.spieler[id];
     const name = k.spielerName(id);
     const klasse = eintrag?.item.className ?? info?.className;
-    const ovr = eintrag ? ovrAusSicht(eintrag.sicht) : undefined;
+    const note = k.scoutNoten?.get(id)?.note;
     const i = frei.findIndex((f) => f.playerId === id);
     return (
       <div
@@ -125,7 +144,15 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
           <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(id); }}>{name}</b>
           <small>{klasse ? <KlassenFarbTag className={klasse} mitAchse={false} /> : null} · {eintrag?.item.race ?? info?.race ?? ""}</small>
         </span>
-        <span className="wsl-ovr">{ovr ? <b className={`t ${stufenKlasseFuerSichtWert(ovr, OVR_SPALTE, k.stufenSchwellen)}`}>{ovr.text}</b> : null}</span>
+        <span className="wsl-wert t" data-testid="draft-wunsch-alter">{werte[id]?.alter ?? "?"}</span>
+        <span className="wsl-wert t" data-testid="draft-wunsch-staerke"><Wert wert={werte[id]?.staerke} /></span>
+        <span className="wsl-wert t" data-testid="draft-wunsch-potenzial"><Wert wert={werte[id]?.potenzial} /></span>
+        {mitNote ? (
+          <span className="wsl-wert t" title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."} data-testid="draft-wunsch-note">
+            <span className={`wk ${note ? kaestchenKlasseFuerStufe(NOTEN_STUFE[note.stufe - 1] ?? 7) : "wk-leer"}`}>{note?.text ?? "?"}</span>
+          </span>
+        ) : null}
+        {eintrag ? <FitZelle item={eintrag.item} /> : <span />}
         <span className="re">{z.art === "frei" && eintrag ? <b className="t">{mwSpanneText(eintrag.item.marketValue ?? 0, eintrag.item.marktwertSpanne)}</b> : z.art !== "frei" && z.art !== "vergeben" ? <b className="t">{de(z.eintrag.abloese ?? 0)}</b> : null}</span>
         <span className="re">{z.art === "frei" && eintrag ? <b className="t">{eintrag.item.gehaltSpanne ? gehaltSpanneText(eintrag.item.salary, eintrag.item.gehaltSpanne) : de(eintrag.item.salary ?? 0)}</b> : z.art === "meiner" ? <b className="t">{de(z.eintrag.gehalt ?? 0)}</b> : null}</span>
         <span className="wsl-stand">
@@ -134,7 +161,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
           ) : z.art === "meiner" ? (
             <span className="tag go">in deinem Kader</span>
           ) : z.art === "weg" ? (
-            <span className="wsl-weg">weg an <b>{k.teamName(z.eintrag.teamId)}</b> · {rundePick(z.eintrag, a.anzeigeVersatz)}</span>
+            <span className="wsl-weg">weg · {rundePick(z.eintrag, a.anzeigeVersatz)}<b title={k.teamName(z.eintrag.teamId)}>{k.teamName(z.eintrag.teamId)}</b></span>
           ) : (
             <span className="wsl-weg">nicht mehr frei</span>
           )}
@@ -153,7 +180,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
   };
 
   return (
-    <div className="wsl" data-testid="draft-wunschliste">
+    <div className={`wsl${mitNote ? " mit-note" : ""}`} data-testid="draft-wunschliste">
       <div className="wsl-kopf">
         <p>
           Die KI pickt ganz normal. An deinem Zug nimmst du <b>von oben</b> den ersten, der frei und bezahlbar ist, zu seinem Wunsch bei
@@ -179,7 +206,11 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
             {spalte("rang", "Rang")}
             <span />
             {spalte("name", "Spieler")}
-            {spalte("ovr", "OVR")}
+            {spalte("alter", "Alter", "mi")}
+            {spalte("staerke", "Stärke", "mi")}
+            {spalte("potenzial", "Potenzial", "mi")}
+            {mitNote ? spalte("note", "Scout", "mi") : null}
+            {spalte("fit", "Fit", "mi")}
             {spalte("abloese", "Ablöse", "re")}
             {spalte("gehalt", "Gehalt", "re")}
             <span>Stand</span>

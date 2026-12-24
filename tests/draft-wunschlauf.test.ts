@@ -80,6 +80,8 @@ describe("Draft am Stück mit Wunschliste", () => {
     dienst.setzeWunschReihenfolge({ persistence, saveId, teamId, reihenfolge: [c, a, b] });
     const sicht = () => ansicht.baueLigaDraftAnsicht({ gameState: lade(), saveId, betrachterTeamId: teamId, vorschau: 0, verlaufLimit: 0 })!;
     expect(sicht().mein!.wunschliste.reihenfolge).toEqual([c, a, b]);
+    expect(Object.keys(sicht().mein!.wunschliste.werte).sort()).toEqual([a, b, c].sort());
+    expect(sicht().mein!.wunschliste.werte[c]!.staerke).toBeTruthy();
 
     dienst.starteWunschLaufZustand({ persistence, saveId, teamId });
     await lauf(saveId);

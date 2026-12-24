@@ -68,8 +68,8 @@ export function WunschBericht({ k, onZu }: { k: DraftKontext; onZu: () => void }
             </div>
           ))}
         </div>
-        <button type="button" className="drf-start-opt haupt" onClick={onZu} data-testid="draft-wunsch-bericht-zu">
-          <b>Verstanden</b>
+        <button type="button" className="knopf haupt" onClick={onZu} data-testid="draft-wunsch-bericht-zu">
+          Verstanden
         </button>
       </div>
     </div>

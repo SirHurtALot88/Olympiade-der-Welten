@@ -5,6 +5,7 @@
 ## Was passiert
 
 - Reiter „Wunschliste“ im Draft-Brett: die gemerkten Spieler (★), Reihenfolge per Ziehen oder ▲▼. Gemerkt je Team in `seasonState.ligaDraft.teams[<team>].wunschReihenfolge`; neu Gemerkte hängen hinten an.
+- Je Zeile Alter, Stärke, Potenzial (dieselben Zahlen und Farben wie in der Scout-Mappe, `scoutPlanKurzFuer`), Scout-Note (nur mit Scout-Kraft) und Fit.
 - „Draft am Stück mit Wunschliste“: die KI pickt wie sonst. Am eigenen Zug wird der oberste freie genommen, zum Wunsch des Spielers bei Laufzeit (und mit Verhandlung bei Gehalt und Vertragsform; nennt er ein Gegenangebot, gilt das).
 - Übersprungen wird: zu teuer, Reserve für die Pflichtplätze verletzt, Gehalt passt nicht in den Rahmen (einschließlich der billigsten Spieler für noch fehlende Pflichtplätze), abgesagt, sagt ab.
 - Der Lauf hält an, wenn die Liste leer oder nichts bezahlbar ist, der Kader voll oder der Draft in Reihenfolge vorbei ist, oder beim Klick auf „Anhalten“. Danach eine kurze Schlussliste: bekommen, weg (an wen), noch frei mit Grund.

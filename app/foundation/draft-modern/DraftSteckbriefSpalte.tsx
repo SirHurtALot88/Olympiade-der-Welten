@@ -25,7 +25,7 @@ function Wert({ wert, grenzen }: { wert: Spanne | null | undefined; grenzen: num
 }
 
 /** Note 1 blau, 2 grün, 3 gelb, 4 orange, 5 und 6 rot (dieselbe Zuordnung wie in PR #3225, `scoutNoteFarbe`). */
-const NOTEN_STUFE: readonly Stufe7[] = [1, 3, 4, 5, 7, 7];
+export const NOTEN_STUFE: readonly Stufe7[] = [1, 3, 4, 5, 7, 7];
 
 /** Platz im eigenen Kader, wenn er dazukäme: aus dem gezeigten Bereich, also bei Unschärfe „2.–3.“. */
 function platzImKader(eigene: readonly number[], von: number, bis: number): { text: string; von: number; gesamt: number } {
