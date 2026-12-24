@@ -146,6 +146,7 @@
     }
 
     function einlauf(eintraege,ereignis){
+      momentVerletzt.clear();
       if(!leinwand())return;
       const namen=new Set();
       for(const r of ereignis.runden)for(const t of r.teams)namen.add(t.n);
@@ -210,11 +211,13 @@
       }
       const ev=(tk.ereignisse||[]).filter(e=>e.wer!=null||e.ziel!=null||e.typ==="ring");
       const n=Math.max(1,ev.filter(e=>["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)).length);
-      let i=0;
+      let i=0, halteVm=0;
+      const schlagT=new Map();   // wer in diesem Takt wann zuschlaegt (fuer den Verletzungs-Moment und den Ruf)
       for(const e of tk.ereignisse||[]){
         const k=z.kaempfer;
         if(["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)){
           const ta=t0+dauer*(i++)/n;
+          schlagT.set(e.wer,ta+0.08);
           k[e.wer].lunge={ziel:e.ziel, t:ta, d:Math.min(lang?0.45:0.2,dauer*0.9)};
           if(e.typ==="daneben"||e.typ==="leer")effekt({art:"text", side:e.ziel, t:ta+0.08, text:e.typ==="leer"?"ins Leere":"daneben", farbe:"#d8dde6"});
           else if(e.typ==="finisher")effekt({art:"text", side:e.ziel, t:ta+0.08, text:"FINISHER", farbe:"#ffd36b", gross:true});
@@ -224,6 +227,17 @@
             k[e.ziel].treffer=ta+0.08;
             blutMelden(e,ta+0.08,false); // BLUT-EFFEKTE (07.12.)
           }
+        }else if(e.typ==="verletzung"){
+          // VERLETZUNG ALS MOMENT (23.12.): die Figur geht zu Boden, Schild an der Figur, Kamera haelt kurz drauf (61-23); die Schau wartet so lange.
+          const kv=k[e.wer], ta=e.von!=null&&schlagT.has(e.von)?schlagT.get(e.von):t0+dauer*0.5;
+          momentVerletzt.add(kv.n); kv.vmAb=ta;
+          if(e.raus){ kv.raus=true; kv.rausT=ta; kv.rausArt="verletzt"; }
+          effekt({art:"verletzt", side:e.wer, von:e.von, t:ta, name:e.name, raus:e.raus, lang:true});
+          halteVm=2.4/tempo();
+        }else if(e.typ==="soz"){
+          // FREUND/RIVALE: kurzer Ruf ueber der Figur, nur bei echter Naehe (in der Rechnung geprueft).
+          effekt({art:"ruf", side:e.wer, t:e.wer!=null&&schlagT.has(e.wer)?schlagT.get(e.wer):t0+dauer*0.3, lang:true,
+            text:sozGrund(e.art==="hilfe"?"helfen":"angreifen",k[e.wer].n.split(" ")[0],k[e.ziel].n.split(" ")[0],e.w), farbe:e.w>0?SOZ.farbe.freund:SOZ.farbe.rivale});
         }else if(e.typ==="position")effekt({art:"text", side:e.wer, t:t0, text:"weicht aus", farbe:"#9fe0ff"});
         else if(e.typ==="uebersteht")effekt({art:"text", side:e.wer, t:t0+dauer*0.6, text:"hält stand!", farbe:"#b6f0a0"});
         else if(e.typ==="bruchpunkt")effekt({art:"text", side:e.wer, t:t0+dauer*0.7, text:"angeschlagen", farbe:"#ffb26b"});
@@ -242,7 +256,7 @@
         }
       }
       anstossen();
-      return (t0-jetzt())+dauer;
+      return (t0-jetzt())+dauer+halteVm;
     }
     function rundenEnde(r){
       if(!z||!z.kaempfer)return;
@@ -254,6 +268,7 @@
         const k=z.kaempfer[t.side]; k.hpZiel=t.hp; k.max=t.max;
         if(t.down&&!k.raus){ k.raus=true; k.rausT=jetzt()-1; k.rausArt=t.rausArt; }
       }
+      for(const k of z.kaempfer)if(k)k.vmAb=null;
       z.pakt=null;
       if(sieger)effekt({art:"banner", t:jetzt(), text:"Rundensieg: "+sieger.n+" ("+z.teams[sieger.side]+")", lang:true});
       anstossen();

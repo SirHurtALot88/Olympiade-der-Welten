@@ -220,15 +220,18 @@
     if(!alle.length)return;
     // Eine Einblendung je Ereigniskette: Meldungen, die dieselbe Figur betreffen (Abgedraengt, Neben der Strecke, Gegen den Felsen), gelten als eine Kette; nur die neueste bleibt stehen
     const ketten=[], aktiv=[];
-    for(const tg of alle){ const ids=tg.ids||[]; let k=ids.length?ketten.find(q=>ids.some(i=>q.ids.has(i))):null; if(!k){ k={ids:new Set(),tg:null}; ketten.push(k); } for(const i of ids)k.ids.add(i); if(!k.tg||tg.t0>=k.tg.t0)k.tg=tg; }
+    for(const tg of alle){ const ids=tg.ids||[]; let k=ids.length?ketten.find(q=>ids.some(i=>q.ids.has(i))):null; if(!k){ k={ids:new Set(),tg:null}; ketten.push(k); } for(const i of ids)k.ids.add(i); if(!k.tg||tg.art==="verletzung"||(k.tg.art!=="verletzung"&&tg.t0>=k.tg.t0))k.tg=tg; }
     for(const k of ketten)aktiv.push(k.tg);
     const em=sga.em, karteL=CW-(1+15)*em, karteU=(1+11.4)*em, oben=5.5*em+8*U, gesetzt=[], px=17*U; let topN=0; const figPos=[]; for(const q of S.laeufer){ if(q.sg.st!=="lauf"&&q.sg.st!=="anlauf")continue; const l=sgzLage(q,S); figPos.push([SX(l.ix),SY(l.iy)]); }
-    for(const tg of aktiv.slice(-4)){
+    // hoechstens vier Schilder; eine Verletzung faellt nie heraus und bekommt zuerst ihren Platz an der Figur
+    const vmT=aktiv.filter(t=>t.art==="verletzung"), rest=aktiv.filter(t=>t.art!=="verletzung");
+    for(const tg of vmT.concat(rest.slice(Math.max(0,rest.length-Math.max(0,4-vmT.length))))){
       const u=(S.t-tg.t0)/tg.dauer; let ax=0,ay=0,n=0,hoch=110;
       for(const id of tg.ids||[]){ const q=R.byId&&R.byId.get(id); if(!q)continue; const l=sgzLage(q,S); ax+=SX(l.ix); ay+=SY(l.iy); n++; }
-      if(n){ ax/=n; ay/=n; }
+      if(n){ ax/=n; ay/=n; if(tg.art==="verletzung")hoch=56; }   // der Verletzte liegt: das Schild sitzt knapp ueber ihm
       else if(tg.punkt){ const wx=tg.punkt.x+SGZ.versatz[0], wy=tg.punkt.y+SGZ.versatz[1], q=sgzIso(wx,wy,sgzH(wx,wy)); ax=SX(q[0]); ay=SY(q[1]); hoch=40; }
       else continue;
+      if(tg.art==="ruf"&&(ax<sga.links||ax>CW||ay<oben||ay>CH))continue;   // ein Ruf steht nur bei Figuren im Bild, nie an den Rand geklemmt
       const fn="700 "+px+"px 'Barlow Condensed',sans-serif", w=sgzBreite(c,tg.text,fn)+px*.9, h=px*1.45;
       let x=Math.max(sga.links+w/2,Math.min(CW-w/2-6*U,ax)), y=Math.max(oben+h/2,ay-(hoch*Zm+14*Zm*sgSm(u*3)));
       if(x+w/2>karteL&&y-h/2<karteU)y=karteU+h/2+4*U;

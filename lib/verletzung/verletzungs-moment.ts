@@ -9,7 +9,7 @@ import { weiterspielbareDiagnose } from "@/lib/verletzung/verletzungs-diagnosen"
 import { NACH_DEM_MOMENT, type VerletzungsSchwere } from "@/lib/verletzung/verletzungs-tabelle";
 
 /** Disziplinen, deren Motor den Moment zeigt und wertet. Nur sie nehmen den Wurf aus der alten Ganz-Disziplin-Halbierung heraus. */
-export const MOMENT_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "time-trial"]);
+export const MOMENT_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "time-trial", "gewichtheben", "breaking", "mini-dm", "staffel"]);
 
 /** Was der Motor je Spieler und Disziplin bekommt. `ab` = Anteil der Disziplin (0 = schon angeschlagen ins Spiel). */
 export type ArenaVerletzungsMoment = {

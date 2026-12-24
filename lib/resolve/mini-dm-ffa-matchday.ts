@@ -26,6 +26,8 @@
  * schliesslich wirklich gegen diesen Reihum-Kaempfer, das Ergebnis fuer SIE ist nicht erfunden.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import type { Begegnung } from "@/lib/beziehungen/begegnungen";
+import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import { ppAusKurveSkaliert, ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
@@ -247,6 +249,9 @@ export type RunMiniDmFfaMatchdayErgebnis = {
   playerPpsByPlayerId: Map<string, number>;
   /** Nur mit Tagesanker: C2-PP VOR dem Anker (gedeckelt wie kalibriert), ausschliesslich fuer E1. */
   playerPpsVorAnkerByPlayerId?: Map<string, number>;
+  /** SOZIAL-BAUSTEIN und VERLETZUNG ALS MOMENT (23.12.): Begegnungen und Vorfaelle aller gueltigen Pods. */
+  begegnungen?: Begegnung[];
+  verletzungen?: ArenaVorfall[];
   warnings: string[];
 };
 
@@ -299,6 +304,8 @@ export async function runMiniDmFfaMatchday(input: RunMiniDmFfaMatchdayInput): Pr
   const tagesanker = ppTagesankerFuer(input.gameState, input.matchdayId);
   const dauerFaktor = dauerWertFaktorFuer(input.gameState, MINI_DM_DISCIPLINE_ID, k, input.matchdayId);
   const warnings: string[] = [];
+  const begegnungen: Begegnung[] = [];
+  const verletzungen: ArenaVorfall[] = [];
 
   pods.forEach((pod, index) => {
     const ergebnis = ergebnisse[index] ?? null;
@@ -316,6 +323,8 @@ export async function runMiniDmFfaMatchday(input: RunMiniDmFfaMatchdayInput): Pr
       return;
     }
     rohdatenByPodId.set(pod.id, uebersetzeMotorErgebnisZuRohdaten(input.gameState, input.matchdayId, pod, k, ergebnis));
+    if (ergebnis.begegnungen) begegnungen.push(...ergebnis.begegnungen);
+    if (ergebnis.verletzungen) verletzungen.push(...ergebnis.verletzungen);
     const gesetzteRollenJeTeam = new Map(pod.teamIds.map((teamId) => [teamId, baueGesetzteRollenFuerTeam(input.gameState, teamId, input.matchdayId)] as const));
     for (const [playerId, pp] of berechnePlayerPpsAusMotorErgebnis(pod, k, ergebnis, gesetzteRollenJeTeam, ppSkalaModus(input.gameState, input.matchdayId), tagesanker, kampfRegelFuer(input.gameState, input.matchdayId), dauerFaktor)) {
       playerPpsByPlayerId.set(playerId, pp);
@@ -327,6 +336,8 @@ export async function runMiniDmFfaMatchday(input: RunMiniDmFfaMatchdayInput): Pr
     rohdatenByPodId,
     playerPpsByPlayerId: tagesanker ? verteilePpNachTagesanker(playerPpsByPlayerId, { verteilung: ppTagesverteilungFuer(input.gameState, input.matchdayId) }) : playerPpsByPlayerId,
     ...(tagesanker ? { playerPpsVorAnkerByPlayerId: ppVorTagesanker(playerPpsByPlayerId) } : {}),
+    ...(begegnungen.length > 0 ? { begegnungen } : {}),
+    ...(verletzungen.length > 0 ? { verletzungen } : {}),
     warnings,
   };
 }

@@ -1717,6 +1717,9 @@
   }
   // team[i] = {u, haltung, wurfVon, entVon, aw, s (Startstation 0..2), frei (Modus oder null =
   // kein Wechsel), modus? (feste Kettenwahl, nur Messung)}.
+  // VERLETZUNG IN DER SCHICHT: Liegezeit in Schicht-Sekunden; `ab` = Anteil der Schicht (0 = schon angeschlagen an den Start).
+  const SANDSACK_VM_HALT=4, SANDSACK_VM_KANAELE=Object.freeze(["LAST","TECHNIK","NERVEN","ERHOLUNG","ANSAGE"]);
+  function sandsackFreiSchwaechen(u,faktor){ for(const k of SANDSACK_VM_KANAELE)if(typeof u[k]==="number")u[k]=Math.round(Math.max(0,Math.min(100,u[k]*faktor))*100)/100; }
   function sandsackFreiStart(team){
     const KO=SANDSACK_PAR_KONF;
     const leerEntsch=()=>({normal:0,durch:0,direkt:0,erzwungen:0});
@@ -1727,8 +1730,9 @@
         legs:[], seg:[], pausen:0, pausenZeit:0, rutscher:0, doppelt:0, rastZeit:0, wartZeit:0, walk:null,
         wartetSeit:0, wartetAuf:-1, entsch:leerEntsch(), entschSt:[leerEntsch(),leerEntsch(),leerEntsch()],
         wechsel:[], warten:0,
+        vm:c.vm||null, vmDone:false, bz:c.bz||null,
         schwelle:KO.pauseSchwelle+SANDSACK_PAUSE_SCHWELLE_NERVEN_K*(c.u.NERVEN-50)})),
-      haufen:[[],[],[]], lieferungen:[], protokoll:null, entscheidungen:null, verstoesse:0};
+      haufen:[[],[],[]], lieferungen:[], protokoll:null, entscheidungen:null, verstoesse:0, sozGesehen:new Set()};
   }
   // DIE EREIGNIS-SIMULATION. Dieselben Schritte wie sandsackKetteSchicht() (Rechnung Zeichen fuer
   // Zeichen uebernommen), mit drei Unterschieden: (1) die Station haengt am Traeger (a.s), (2)
@@ -1815,10 +1819,23 @@
     const warteEnde=(y,bis)=>{ if(F&&bis>y.wartetSeit)rec(y,"wartet",y.wartetSeit,bis,y.pos,y.pos,{auf:y.wartetAuf}); };
     const andere=(a)=>ag.filter(x=>x!==a&&x.s===a.s);
     const wartetAufA=(a)=>{ for(const x of ag)if(x.zustand==="wartet"&&x.wartetAuf===a.i&&x.s===a.s)return x; return null; };
+    // VERLETZUNG: an einer Entscheidung des Traegers (nie mitten auf einer Strecke) knickt er ein: liegt kurz und traegt danach mit
+    // halber Kraft weiter, oder scheidet aus (Sack bleibt liegen, wer auf ihn wartete, geht zum Stapel). Ohne `vm` passiert nichts.
+    const verletzt=(a)=>{
+      a.vmDone=true;
+      const raus=a.vm.faktor<=0, halt=a.vm.ab<=0?0:SANDSACK_VM_HALT, x=a.pos, tV=a.t;
+      if(F&&halt){ rec(a,"verletzt",tV,raus?1e9:tV+halt,x,x,{kg:a.last?a.last.kg:0, saecke:a.last?a.last.saecke:0, raus}); }
+      if(F)F.vorfall.push({i:a.i, s:a.s, t:tV, raus, start:!halt});
+      if(raus){
+        for(const y of ag)if(y.zustand==="wartet"&&y.wartetAuf===a.i){ warte(y,a.t); warteEnde(y,a.t); y.t=a.t; y.wartetAuf=-1; zumStapel(y,markeVon(st[y.s])); }
+        a.last=null; a.zustand="raus"; a.t=Infinity;
+      }else{ sandsackFreiSchwaechen(a.u,a.vm.faktor); a.t+=halt; }
+    };
     for(let guard=0;guard<40000;guard++){
       let a=null;
       for(const x of ag)if(x.zustand!=="wartet"&&(!a||x.t<a.t))a=x;
       if(!a||a.t>tStop)break;
+      if(a.vm&&!a.vmDone&&a.zustand!=="zurueck"&&a.t>=(a.vm.ab<=0?0:Math.min(0.82,Math.max(0.05,a.vm.ab))*T)){ verletzt(a); continue; }
       const S=st[a.s], D=S.d, m=markeVon(S), fE=fEVon(S), hatAblage=m>0&&m<D, haufen=Z.haufen[a.s];
       if(a.zustand==="amStapel"){
         if(a.bereit){
@@ -1893,7 +1910,14 @@
             warte(P,t0);
             warteEnde(P,t0);
           }
-          const tUeb=a.t+SANDSACK_WECHSEL_SEK;
+          // FREUND UND RIVALE: die Uebergabe von Hand zu Hand (beide stehen beieinander) laeuft unter Freunden ein wenig flotter, unter Rivalen zaeher.
+          let tUeb=a.t+SANDSACK_WECHSEL_SEK;
+          if(sozAn()){
+            const wA=sozWertVon(a,P.u.n)||sozWertVon(P,a.u.n);
+            tUeb=a.t+SANDSACK_WECHSEL_SEK*(1-sozNeigung(wA,"helfen"));
+            const paar=Math.min(a.i,P.i)+"|"+Math.max(a.i,P.i);
+            if(F&&Math.abs(wA)>=SOZ.schwelle&&!Z.sozGesehen.has(paar)){ Z.sozGesehen.add(paar); F.soz.push({t:a.t, i:a.i, an:P.i, s:a.s, w:wA}); }
+          }
           if(F){ rec(a,"uebergabe",a.t,tUeb,x,x,{kg:a.last.kg, saecke:a.last.saecke, sack:a.last, rolle:"gibt", an:P.i});
             rec(P,"uebergabe",a.t,tUeb,x,x,{kg:a.last.kg, saecke:a.last.saecke, sack:a.last, rolle:"nimmt", von:a.i}); }
           P.last=a.last; P.pos=x; P.t=tUeb; P.zustand="traegtAb"; P.walk=null; P.wartetAuf=-1;
@@ -1941,8 +1965,11 @@
     const Z=sandsackFreiStart(team);
     // FILM (Stufe 3, reine Anzeige) nur im Hauptlauf — derselbe Schalter wie das Protokoll.
     if(protokoll){ Z.protokoll=[]; Z.entscheidungen=[]; Z.warteEntscheidungen=[];
-      Z.film={spuren:Z.ag.map(()=>[]), haufen:[], entsch:[]}; }
+      Z.film={spuren:Z.ag.map(()=>[]), haufen:[], entsch:[], vorfall:[], soz:[]}; }
+    // Eine Verletzung aendert die Heberwerte nur fuer diesen Durchlauf; danach stehen sie wieder wie vorher (die Gegenrechnungen starten frisch).
+    const vorher=Z.ag.filter(a=>a.vm).map(a=>[a.u,Object.fromEntries(SANDSACK_VM_KANAELE.map(k=>[k,a.u[k]]))]);
     sandsackFreiLauf(Z,st,T,T,true);
+    for(const [u,alt] of vorher)Object.assign(u,alt);
     return {agenten:Z.ag, lieferungen:Z.lieferungen.filter(l=>l.ablieferung<=T), protokoll:Z.protokoll,
       entscheidungen:Z.entscheidungen, warteEntscheidungen:Z.warteEntscheidungen, haufenRest:Z.haufen.reduce((s,h)=>s+h.length,0), verstoesse:Z.verstoesse,
       film:Z.film||null};
@@ -1953,7 +1980,7 @@
   function sandsackFreiVorschau(Z,st,T,a,x,mitA,tEnd,aufbau){
     const leer=()=>({normal:0,durch:0,direkt:0,erzwungen:0});
     const kl=(y)=>({...y, wurfVon:()=>1, legs:[], seg:[], walk:y.walk?{...y.walk}:null, entsch:leer(),
-      entschSt:[leer(),leer(),leer()], wechsel:[], frei:null, bereit:false});
+      entschSt:[leer(),leer(),leer()], wechsel:[], frei:null, bereit:false, vm:null});
     const ag=[];
     for(const y of Z.ag)if(y!==a&&y.s===x)ag.push(kl(y));
     if(mitA&&aufbau){ const c=kl(a); aufbau(c); ag.push(c); }
@@ -2068,7 +2095,7 @@
     const KO=SANDSACK_PAR_KONF, T=KO.zeitfenster, tab=[], schritt=Math.max(1,KO.freiNoteSchritt);
     const folgt=KO.freiNoteRef===1&&team[k].frei!=null;
     for(let v=0;v<=100+1e-9;v+=schritt){
-      const t2=team.map((c,j)=>j===k?{...c, u:sandsackWegCRefProfil(v), haltung:{mut:0.5,team:0.5}, wurfVon:()=>1,
+      const t2=team.map((c,j)=>j===k?{...c, vm:null, u:sandsackWegCRefProfil(v), haltung:{mut:0.5,team:0.5}, wurfVon:()=>1,
           aw:KO.freiNoteAw===1?50:c.aw, ...(folgt?{frei:5, pfad:pfad||[]}:{})}
         :{...c, wurfVon:()=>1});
       tab.push({v, w:sandsackFreiMass(sandsackFreiSchicht(t2,st,T,false).agenten[k],T,st)});
@@ -2114,10 +2141,16 @@
       const zut=sandsackParZuteilung(u6,wahl===2?"formel":"last");
       const team=u6.map((u,i)=>{
         const w=sandsackParWuerfe(saat,side,i), e=sandsackFreiWuerfe(saat,side,i);
+        const plan=buehnePlan.get(u);
         return {u, haltung:sandsackKetteHaltung(spieler.find(p=>p.n===u.n)), wurfVon:(j)=>w[j]??1,
-          entVon:(j)=>e[j]??0.5, aw:awVon(u), s:zut[i], frei:freiVon(side)};
+          entVon:(j)=>e[j]??0.5, aw:awVon(u), s:zut[i], frei:freiVon(side), vm:plan?plan.vm:null, bz:plan?plan.bz:null};
       });
       const erg=sandsackFreiSchicht(team,st,T,true);
+      // Verletzungen und Begegnungen dieses Hauptlaufs fuer die App (`r.verletzungen`/`r.begegnungen`).
+      if(erg.film){
+        for(const v of erg.film.vorfall){ const c=team[v.i]; buehneVorfaelle.push(vmVorfall(c.u.n,null,v.start?"angeschlagen":"sturz",Math.round(v.t),v.t/T,c.vm,null)); c.vm.gemeldet=true; }
+        for(const q of erg.film.soz)buehneSozListe.push({art:"hilfe", a:team[q.i].u.n, b:team[q.an].u.n, abstandM:0.5});
+      }
       const kgVon=(e)=>e.lieferungen.reduce((a,l)=>a+l.kg,0);
       const kg=kgVon(erg), saecke=erg.lieferungen.reduce((a,l)=>a+l.saecke,0);
       // Arbeitswert (immer berechnet; Mannschaftswertung nur bei freiWertung 1) und kg je Station
@@ -2193,7 +2226,7 @@
       stationen:st.map(s=>({id:s.id, label:s.label, fable:s.fableLabel, kg:s.kg, d:s.d,
         marke:s.ketteMarke!=null?s.ketteMarke:KO.ketteMarke})),
       seiten:seitenDaten.map((S,side)=>({side, arbeit:S.arbeit, kg:S.kg, saecke:S.saecke,
-        spuren:S.film?S.film.spuren:[], haufen:S.film?S.film.haufen:[], entsch:S.film?S.film.entsch:[],
+        spuren:S.film?S.film.spuren:[], haufen:S.film?S.film.haufen:[], entsch:S.film?S.film.entsch:[], soz:S.film?S.film.soz:[],
         lieferungen:S.filmLieferungen.map(l=>({t:l.ablieferung, kg:l.kg, saecke:l.saecke, s:l.s, n:l.u.n})),
         traeger:S.filmTeam.map((c,i)=>({u:c.u, start:c.s, aw:c.aw, schwelle:S.filmAgenten[i].schwelle}))}))};
     buehneQueue=[];

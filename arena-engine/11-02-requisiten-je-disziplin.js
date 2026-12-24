@@ -606,12 +606,18 @@
   // haelt sich kurz (leichtes Wiegen) und steht wieder auf. Ausgeschiedene liegen ohnehin (u.down), sie brauchen das nicht.
   const vmLiegt=new WeakMap();
   const VM_POSE=Object.freeze({knick:0.25, fall:0.5, aufAb:1.8, ende:2.2, winkel:1.35});
-  function vmSturzPose(L){
-    const a=t-L.ab, P=VM_POSE; if(!(a>=0&&a<P.ende))return null;
+  function vmSturzPose(L){ return vmPoseAlter(t-L.ab); }
+  // Dieselbe Pose fuer Buehnen mit eigener Uhr (Mini-DM, Heben, Breaking, Staffel): `a` = Sekunden seit dem Moment.
+  function vmPoseAlter(a){
+    const P=VM_POSE; if(!(a>=0&&a<P.ende))return null;
     if(a<P.knick){ const q=a/P.knick; return {winkel:0.2*q, hoehe:1-0.2*q}; }
     if(a<P.fall){ const q=(a-P.knick)/(P.fall-P.knick); return {winkel:0.2+(P.winkel-0.2)*q, hoehe:0.8+0.2*q}; }
     if(a<P.aufAb)return {winkel:P.winkel+0.05*Math.sin(a*9), hoehe:1};
     const q=(a-P.aufAb)/(P.ende-P.aufAb); return {winkel:P.winkel*(1-q), hoehe:1-0.2*Math.sin(Math.PI*q)};
+  }
+  // Eintrag der Nachlese `r.verletzungen` (App: `arenaVorfaelleAusProtokoll`), Namen statt IDs.
+  function vmVorfall(n,von,art,takt,anteil,plan,abstandM){
+    return {n, von:von||null, art, takt, anteil:+(+anteil).toFixed(3), name:plan.name, schwere:plan.schwere||null, raus:plan.faktor<=0, abstandM:abstandM==null?null:+(+abstandM).toFixed(2)};
   }
   function verletzungsPlan(p,dId){
     const v=p&&p.vm&&p.vm[dId];

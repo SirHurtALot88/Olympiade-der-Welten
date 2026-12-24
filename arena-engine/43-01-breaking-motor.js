@@ -118,6 +118,51 @@
   // gewaehlten Foltergeraets fuer DIESEN Zug -- optional, damit ein Aufruf ohne drittes
   // Argument (sollte es ihn je geben) auf das alte Verhalten (familienlos, stufe 0)
   // zurueckfaellt, statt zu crashen.
+  // VERLETZUNG ALS MOMENT (23.12.) in der Folterkette: der Moment faellt beim ersten Anschlag, nach dem der Verletzte genug eingesteckt hat (Anteil `ab` x 0,7 seiner Lebenspunkte);
+  // ab dann zaehlen seine Fertigkeiten mit dem Faktor (nur fuer die Rechnung der Kette, danach wieder die alten Werte fuer die Anzeige), bei 0 bricht er.
+  const BK_VM_KANAELE=Object.freeze(["NERVEN","TECHNIK","AUSDAUER","SPITZENMOMENT","GRUNDLAGE","PUBLIKUM","WAGNIS"]);
+  let bkVmZurueck=[];
+  function bkVmSchwaechen(u,faktor){ const alt={}; for(const k of BK_VM_KANAELE){ alt[k]=u[k]; if(typeof u[k]==="number")u[k]=u[k]*faktor; } bkVmZurueck.push([u,alt]); }
+  function bkVmWiederherstellen(){ for(const [u,alt] of bkVmZurueck)Object.assign(u,alt); bkVmZurueck=[]; }
+  // Wer angeschlagen an den Start geht (`ab` 0, der Moment war in der ersten Disziplin), ist von Anfang an geschwaecht.
+  function bkVmVorab(u){
+    const e=buehnePlan.get(u); if(!e||!e.vm||e.vm.ab>0)return;
+    e.fertig=true; if(e.vm.faktor<=0){ u.hp=0; u.raus=true; } else bkVmSchwaechen(u,e.vm.faktor);
+  }
+  // Wer verletzt ausgeschieden ist, bleibt auch in der zweiten Runde draussen.
+  function bkVmDraussen(u){ const e=buehnePlan.get(u); return !!(e&&e.vm&&e.fertig&&e.vm.faktor<=0); }
+  const bkErster=(l,ab)=>{ let i=ab; while(i<l.length&&l[i].hp<=0)i++; return i; };
+  function bkVmFaellig(z){
+    const e=buehnePlan.get(z); if(!e||!e.vm||e.fertig)return null;
+    return (1-z.hp/z.hpMax)>=Math.min(0.85,e.vm.ab*0.7)?e:null;
+  }
+  // Moment an diesen Anschlag haengen (`rec.vm`, die Anzeige zeigt ihn beim Enthuellen) und in die Nachlese. `von` = der Folterer (steht direkt daneben) oder null.
+  function bkVmMelden(e,z,von,rec){
+    e.fertig=true;
+    const raus=e.vm.faktor<=0, art=von?"treffer":"unfall";
+    rec.vm={n:z.n, side:z.side, von:von?von.n:null, name:e.vm.name, raus, art};
+    buehneVorfaelle.push(vmVorfall(z.n,von?von.n:null,art,buehneVorfaelle.length+1,e.vm.ab,e.vm,von?1.0:null));
+    if(!raus)bkVmSchwaechen(z,e.vm.faktor);
+  }
+  // Wer bis zum Ende nicht so weit kam: der Moment haengt am letzten Anschlag, den er eingesteckt hat, sonst an seinem ersten als Folterer (ohne Fremdeinwirkung). Aendert nichts mehr.
+  function bkVmNachholen(alle){
+    for(const u of alle){
+      const e=buehnePlan.get(u); if(!e||!e.vm||e.fertig)continue;
+      const eigen=u.runden.filter(r=>!r.vm);
+      if(eigen.length){ const r=eigen[eigen.length-1]; bkVmMelden(e,u,alle.find(x=>x.side!==u.side&&x.n===(r.peinigerN||r.gegnerN))||null,r); continue; }
+      for(const o of alle){ const r=o.runden.find(x=>!x.vm&&o.side!==u.side&&(x.peinigerN||x.gegnerN)===u.n); if(r){ bkVmMelden(e,u,null,r); break; } }
+    }
+  }
+  // FREUND UND RIVALE: der Folterer haelt sich gegen Freunde etwas zurueck, gegen Rivalen langt er mehr zu (hoechstens rund 9 %). Ohne Stempel exakt 1.
+  function bkSozFaktor(p,z){ return sozAn()?1+0.3*sozNeigung(sozWertVon(buehnePlan.get(p),z.n),"angreifen"):1; }
+  // Der Ruf beim ersten Anschlag eines Paares mit Beziehung (der Folterer steht am Opfer, das ist die echte Naehe).
+  function bkSozRuf(p,z,rec){
+    if(!sozAn())return;
+    const w=sozWertVon(buehnePlan.get(p),z.n)||sozWertVon(buehnePlan.get(z),p.n); if(Math.abs(w)<SOZ.schwelle)return;
+    if(buehneSozListe.some(x=>x.a===p.n&&x.b===z.n))return;
+    buehneSozListe.push({art:"rempler",a:p.n,b:z.n,abstandM:1.0});
+    rec.ruf={w, a:p.n, b:z.n, side:p.side};
+  }
   function gauntletRunde(L,ri,art,geraet){
     const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*Math.min(1,ri/gauntletErmuedN());
     const basis=(20+L.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
@@ -179,15 +224,16 @@
     gauntletReihen={0:A,1:B};
     buehneQueue=[];
     if(!A.length||!B.length)return; // Ein leeres Team: niemand tritt an -- leere Kette.
+    bkVmZurueck=[]; A.concat(B).forEach(bkVmVorab);
     // ZWEI RUNDEN (01.12., Dauer-Regel "neu2"): eine Runde = eine ganze Kette bis ein Team aufgebraucht ist. Vor Runde 2 stehen alle wieder bei
     // vollen HP; die Geraete-Leiter beginnt drei Stufen hoeher (haerter). `rec.runde` markiert die Runde jedes Anschlags (Anzeige, Zwischenstand).
     const RUNDEN=gauntletRundenN(), rundenStart=[];
     gauntletEigeneGrenzen=null; gauntletAnzeigeRunde=0;
-    let ai=0, bi=0, x=A[0], y=B[0], bout=0;
+    let ai=bkErster(A,0), bi=bkErster(B,0), x=A[ai]||A[0], y=B[bi]||B[0], bout=0;
     for(let runde=0;runde<RUNDEN;runde++){
     if(runde>0){
-      for(const u of A.concat(B)){ u.hp=u.hpMax; u.raus=false; }
-      ai=0; bi=0; x=A[0]; y=B[0];
+      for(const u of A.concat(B)){ const weg=bkVmDraussen(u); u.hp=weg?0:u.hpMax; u.raus=weg; }
+      ai=bkErster(A,0); bi=bkErster(B,0); x=A[ai]||A[0]; y=B[bi]||B[0];
       rundenStart.push(buehneQueue.length);
     }
     bout++;
@@ -223,8 +269,10 @@
       // (gauntletSchadenFaktor(), ±20 % um den alten Festwert), nicht mehr nur mit dem Erfolg/
       // Fail-Ausgang des Ertragenden -- derselbe gewuerfelte Ausgang (`r.haelt`), nur die FOLGE
       // skaliert durch den, der gerade zufuegt.
-      const schaden=Math.round((r.haelt?GAUNTLET_SCHADEN_ERFOLG:GAUNTLET_SCHADEN_FAIL)*gauntletSchadenFaktor(peiniger));
+      const schaden=Math.round((r.haelt?GAUNTLET_SCHADEN_ERFOLG:GAUNTLET_SCHADEN_FAIL)*gauntletSchadenFaktor(peiniger)*bkSozFaktor(peiniger,ertragende));
       ertragende.hp=Math.max(0,ertragende.hp-schaden);
+      const vmE=bkVmFaellig(ertragende);
+      if(vmE&&vmE.vm.faktor<=0)ertragende.hp=0;
       // `hpVor`/`hpNach`/`gegnerN`/`bout` reisen PRO RUNDE mit (nicht nur auf `u` selbst) --
       // stepBuehne()/zeichneBreaking() enthuellen chronologisch und muessen fuer eine LAENGST
       // vergangene Runde denselben Gegner/HP-Stand zeigen koennen, den diese Runde damals
@@ -237,11 +285,12 @@
       ertragende.runden.push({punkte:r.punkte,ereignis:r.ereignis,
         gegnerN:peiniger.n,bout:ertragende.bout,hpVor,hpNach:ertragende.hp,hpMax:ertragende.hpMax,
         stufe,familie:geraet.familie,provoziert,schaden,...(RUNDEN>1?{runde}:{})});
+      { const rec=ertragende.runden[ertragende.runden.length-1]; if(vmE)bkVmMelden(vmE,ertragende,peiniger,rec); else bkSozRuf(peiniger,ertragende,rec); }
       buehneQueue.push(ertragende);
       if(ertragende.hp<=0){
         ertragende.raus=true;
         if(ertragende===y){
-          bi++;
+          bi=bkErster(B,bi+1);
           if(bi>=B.length)break; // Team Gast komplett aufgebraucht -> Team Heim gewinnt.
           y=B[bi]; bout++; x.bout=bout; y.bout=bout;
           ertragenderIstX=false; // der frische Herausforderer ertraegt zuerst.
@@ -249,7 +298,7 @@
           // Herausforderer antritt -- deterministisch, kein rr(), gedeckelt auf hpMax.
           x.hp=Math.min(x.hpMax,x.hp+gauntletVerschnaufen(x));
         } else {
-          ai++;
+          ai=bkErster(A,ai+1);
           if(ai>=A.length)break; // Team Heim komplett aufgebraucht -> Team Gast gewinnt.
           x=A[ai]; bout++; x.bout=bout; y.bout=bout;
           ertragenderIstX=true;
@@ -262,6 +311,7 @@
     }
     for(const u of A.concat(B))u.rausRunden[runde]=!!u.raus;
     }
+    bkVmNachholen(A.concat(B)); bkVmWiederherstellen();
     if(RUNDEN>1){
       gauntletEigeneGrenzen=new Map();
       rundenStart.forEach((q,i)=>gauntletEigeneGrenzen.set(q,{block:i+1,brett:null,gauntlet:true,runden:RUNDEN}));
@@ -371,8 +421,10 @@
     gauntletReihen={0:A,1:B};
     buehneQueue=[]; ttSeitenZusatz=[0,0]; ttEnde=null; ttGezeigt=null; ttProtokoll=[];
     if(!A.length||!B.length)return;
+    bkVmZurueck=[]; alle.forEach(bkVmVorab);
     const T=[A,B], akt=[0,0];
-    ttSt.get(A[0]).einsaetze=1; ttSt.get(B[0]).einsaetze=1;
+    akt[0]=bkErster(A,0)%A.length; akt[1]=bkErster(B,0)%B.length;
+    ttSt.get(A[akt[0]]).einsaetze=1; ttSt.get(B[akt[1]]).einsaetze=1;
     const lebt=(u)=>u.hp>0;
     const snapDe=(extra)=>Object.assign({hp:alle.map(u=>u.hp),erh:alle.map(u=>Math.round(ttSt.get(u).erh)),akt:[akt[0],akt[1]],
       stand:[ttSt.get(T[0][akt[0]]).stand,ttSt.get(T[1][akt[1]]).stand],ein:[ttSt.get(T[0][akt[0]]).einsaetze,ttSt.get(T[1][akt[1]]).einsaetze]},extra);
@@ -401,8 +453,10 @@
         const stufe=Math.min(FOLTER_GERAETE.length-1,Math.min(2,stufeUm)*TT.stufeJeUmlauf+(provoziert?1:0));
         const r=gauntletRunde(z,ri,art,{stufe,familie:w.id,provoziert});
         const hpVor=z.hp;
-        const schaden=Math.max(1,Math.round((r.haelt?w.halt:w.bricht)*(TT.eskal[stufeUm]*eskalMal)*ttSchadenFaktor(p)));
+        const schaden=Math.max(1,Math.round((r.haelt?w.halt:w.bricht)*(TT.eskal[stufeUm]*eskalMal)*ttSchadenFaktor(p)*bkSozFaktor(p,z)));
         z.hp=Math.max(0,z.hp-schaden);
+        const vmE=bkVmFaellig(z);
+        if(vmE&&vmE.vm.faktor<=0)z.hp=0;
         const echt=hpVor-z.hp, stz=ttSt.get(z);
         stz.erh=Math.min(stz.erh+echt*w.erh,z.hpMax-z.hp);
         // GUTSCHRIFT des Peinigers: aus SEINEM Schlag (erwarteter Schaden dieses Anschlags x Peinigerfaktor x Eskalation), nicht aus dem
@@ -414,6 +468,7 @@
           tt:true,gut,peinigerN:p.n,peinigerSide:pT,waffe:w.id,waffeQuelle:wahl.quelle,umlauf,gang,phase:phaseNr,
           anschlagNr:i+1,phasenN:w.n,wechsel:null,snap:null,...(TT.runden>1?{runde:rundeNr}:{})};
         z.runden.push(rec);
+        if(vmE)bkVmMelden(vmE,z,p,rec); else bkSozRuf(p,z,rec);
         if(z.hp<=0){ z.raus=true; }
         rec.snap=snapDe({umlauf,gang,phase:phaseNr,peiniger:pT,ertrager:zT,haelt:r.haelt});
         if(wechselNotiz.length){ rec.wechsel=wechselNotiz; wechselNotiz=[]; }
@@ -457,8 +512,8 @@
     for(let runde=0;runde<RN;runde++){
     rundeNr=runde; versatz=runde>0?(TT.eskalVersatz||0):0; eskalMal=runde>0?(TT.eskalFaktor||1):1;
     if(runde>0){
-      for(const u of alle){ u.hp=u.hpMax; u.raus=false; ttSt.set(u,{einsaetze:0,gaenge:0,stand:0,erh:0}); }
-      akt[0]=0; akt[1]=0; ttSt.get(A[0]).einsaetze=1; ttSt.get(B[0]).einsaetze=1; ersteSeite=0; wechselNotiz=[];
+      for(const u of alle){ const weg=bkVmDraussen(u); u.hp=weg?0:u.hpMax; u.raus=weg; ttSt.set(u,{einsaetze:0,gaenge:0,stand:0,erh:0}); }
+      akt[0]=bkErster(A,0)%A.length; akt[1]=bkErster(B,0)%B.length; ttSt.get(A[akt[0]]).einsaetze=1; ttSt.get(B[akt[1]]).einsaetze=1; ersteSeite=0; wechselNotiz=[];
     }
     const gang0=gang, anschlag0=anschlaege; ende="aufgabe";
     for(;;){
@@ -515,6 +570,7 @@
     const letzteR=ergebnisse[ergebnisse.length-1];
     ttEnde={art:ergebnisse.some(e=>e.art==="notbremse")?"notbremse":"aufgabe",lebende:ergebnisse.length>1?[ergebnisse.reduce((a,e)=>a+e.lebende[0],0),ergebnisse.reduce((a,e)=>a+e.lebende[1],0)]:letzteR.lebende,
       anteil:letzteR.anteil,gaenge:gang,anschlaege,...(RN>1?{runden:ergebnisse}:{})};
+    bkVmNachholen(alle); bkVmWiederherstellen();
     ttBlockGrenzenBauen();
   }
   // ZWISCHENSTAND (01.12.): bei zwei Runden eine Tafel vor Runde 2 (Lebende nach Runde 1); reine Anzeige-Taktung, kein rr().
@@ -917,7 +973,7 @@
       const gesamt=(s)=>gauntletGesamtEnde(s);
       const anzeige={art:"besiegt",werte:[gesamt(1)-alive(1),gesamt(0)-alive(0)]};
       M.zurueck(g);
-      return {disziplin:bd, seiten, boxscore, anzeige};
+      return {disziplin:bd, seiten, boxscore, anzeige, ...buehneNachlese()};
     },
     // CYPHER-VIZ-PROBE (Ziel 4, Opus-Plan 7.1): rein diagnostisch, wie renderProbe/
     // figurProbe daneben — liest die fuenf viz*-Felder aller TEILNEHMER von aussen

@@ -19,7 +19,12 @@ Chris, 23.12. (Sprachnachricht): „Funktioniert das, dass die Freunde schützen
 | Zeitfahren / Rundfahrt | Rempeln, Anschieben, Hochziehen, enge Stelle (neu, Stempel); Mitgehen (wie vorher) | ja (vorher schon) | Faden und Einblender mit Grund |
 | Takeshi's Castle (Pool) | Räuberleiter, Zuflüstern, Bluff, Schubsen, Leiter umstoßen, Seil kappen (neu, Stempel, halbes Gewicht) | neu | Einblender mit Grund |
 
-Offen: die übrigen 17 Disziplinen, je eine eigene Scheibe.
+| Mini-DM | Zielwahl im Nahkampf | neu | kurzer Ruf an der Figur |
+| Breaking (beide Formate) | Zuruf an der Kerkerbank, Werkzeugwahl im Zweikampf | neu | Schild unter den Füßen |
+| Gewichtheben | nur Sandsack-Schicht: Zuruf bei der direkten Übergabe zweier Heber derselben Station | neu | Ruf am Heber |
+| Staffel (nur Große Staffel) | Ruf bei der Stabübergabe | neu | Ruf an den beiden Läufern, nur wenn sie im Bild sind |
+
+**Grenzen (24.12.):** Die Sandsack-Schicht hat direkte Übergaben erst ab vier Hebern (mit drei Hebern in allen 16 geprüften Paarungen keine), das Hantel-Duell hat keinen sozialen Moment (Gegner stehen rund 3,5 m auseinander). Schach hat keinen Moment mit Nähe und bleibt offen. Offen: die übrigen 13 Disziplinen, je eine eigene Scheibe.
 
 ## Der Baustein (`arena-engine/20-05-kern-sozial-baustein.js`)
 

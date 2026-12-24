@@ -320,10 +320,17 @@
     const zoom=1+HBI.ZOOM*an, hz=H/(2*zoom);
     const zielY=H/2+(Math.max(hz,Math.min(H-hz,fy))-H/2)*an;
     const dt=hbiSt.letzteT==null?1:sz.t-hbiSt.letzteT, sanft=!running||dt<0||dt>1?1:1-Math.exp(-3*dt);
-    const c=hbiSt.kam||{y:zielY,z:zoom};
-    hbiSt.kam={y:c.y+(zielY-c.y)*sanft,z:c.z+(zoom-c.z)*sanft}; hbiSt.letzteT=sz.t;
+    // Verletzung: die Kamera faehrt nah an den Liegenden heran.
+    const unfall=abschnitt==="schicht"?sz.hoehepunkte.find(h=>h.typ==="verletzt"&&tauB>=h.t-0.3&&tauB<h.t+h.dauer):null;
+    let zx=HBI.CX, zy=zielY, zz=zoom;
+    if(unfall){
+      const p=hbiAuf(unfall.side,unfall.s,Math.max(0,Math.min(1,hbiAnteil(sz,unfall.s,sspGVon(sz,unfall.s,unfall.x)))));
+      zz=1.6; zx=Math.max(W/(2*zz),Math.min(W-W/(2*zz),p.x)); zy=Math.max(H/(2*zz),Math.min(H-H/(2*zz),p.y-34));
+    }
+    const c=hbiSt.kam||{x:zx,y:zy,z:zz};
+    hbiSt.kam={x:(c.x??HBI.CX)+(zx-(c.x??HBI.CX))*sanft,y:c.y+(zy-c.y)*sanft,z:c.z+(zz-c.z)*sanft}; hbiSt.letzteT=sz.t;
     ctx.save();
-    ctx.translate(HBI.CX,H/2); ctx.scale(hbiSt.kam.z,hbiSt.kam.z); ctx.translate(-HBI.CX,-hbiSt.kam.y);
+    ctx.translate(HBI.CX,H/2); ctx.scale(hbiSt.kam.z,hbiSt.kam.z); ctx.translate(-hbiSt.kam.x,-hbiSt.kam.y);
     const bake=hbiHalle(farben,kurz); ctx.drawImage(bake.c,-bake.M,-bake.M);
     hbiPublikum(0);
     hbiSchichtWege(sz,fokus.w,farben);
@@ -395,7 +402,14 @@
         hbiSchatten(f.x,y,15*f.sk,6*f.sk,0.34);
         ctx.strokeStyle=farben[f.side]; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(f.x,y,17*f.sk,7*f.sk,0,0,6.2832); ctx.stroke();
         let kopf;
-        if(z.phase){
+        if(z.liegt){
+          // Der Verletzte knickt ein und liegt; wer ausscheidet, bleibt liegen.
+          const a=z.liegt.a, P=VM_POSE;
+          const pose=z.liegt.raus?(a<P.fall?vmPoseAlter(a):{winkel:P.winkel,hoehe:1}):vmPoseAlter(a<P.aufAb?a:Math.max(P.aufAb-0.2,a-(z.liegt.dauer-P.ende)));
+          ctx.save(); if(pose){ ctx.translate(f.x,y); ctx.rotate(f.vor*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-f.x,-y); }
+          hbiFigur(u,f.x,y,f.sk,f.vor>0?3:1,{vizAniPhase:SANDSACK_TP_RUHEBILD},false); ctx.restore();
+          kopf={x:f.x,y:y-58*f.sk};
+        } else if(z.phase){
           const stufeIdx=sspStufe(z.s,z.kg,u);
           ctx.save();
           if(ent){ const k=1-(tauB-ent.t)/0.9; ctx.translate(f.x,y); ctx.rotate(f.vor*0.10*k); ctx.translate(-f.x,-y); }
@@ -448,12 +462,24 @@
           }
         });
       });
+      // Solange ein Ruf unter Freunden oder Rivalen steht, schweigen die uebrigen Schildchen dieser Seite (sonst verdeckt "DIREKT" den Ruf).
+      const rufJetzt=sz.hoehepunkte.find(h=>h.typ==="ruf"&&tauB>=h.t&&tauB<=h.t+Math.max(1.4,(h.dauer||0)+0.5));
       for(const h of sz.hoehepunkte){
-        const bis=h.t+Math.max(1.4,(h.typ==="pause"||h.typ==="rutscher"||h.typ==="wechsel")?(h.dauer||0)+0.5:0);
+        if(rufJetzt&&h.typ!=="ruf"&&h.typ!=="verletzt"&&h.side===rufJetzt.side)continue;
+        const bis=h.t+Math.max(1.4,(h.typ==="pause"||h.typ==="rutscher"||h.typ==="wechsel"||h.typ==="verletzt"||h.typ==="ruf")?(h.dauer||0)+0.5:0);
         if(tauB<h.t||tauB>bis)continue;
         const f=figuren.find(x=>x.side===h.side&&x.tr.i===h.i); if(!f||!f.kopf)continue;
         const imFokus=fokus.row===f.reihe;
         if(!imFokus&&h.prio<2)continue;
+        // Waehrend eines Unfalls schweigen die anderen Schildchen.
+        if(unfall&&h!==unfall)continue;
+        if(h.typ==="verletzt"){ const vm=(buehnePlan.get(f.u)||{}).vm;
+          etiketten.push({x:f.x,y:f.y-f.hoch-14*f.sk,text:"VERLETZT"+(vm?" · "+vm.name:""),farbe:"#ff7a6b",sk:1.1,a:1}); continue; }
+        if(h.typ==="ruf"){
+          const b=figuren.find(x=>x.side===h.side&&x.tr.i===h.an);
+          etiketten.push({x:f.kopf.x,y:f.kopf.y-22,text:h.w>0?"„Hab ihn!“":"„Pass doch auf!“",farbe:h.w>0?SOZ.farbe.freund:SOZ.farbe.rivale,sk:1.4,a:Math.min(1,(bis-tauB)/0.4)});
+          if(b&&b.kopf)etiketten.push({x:b.kopf.x,y:b.kopf.y-6,text:sozGruppe(h.w),farbe:h.w>0?SOZ.farbe.freund:SOZ.farbe.rivale,sk:0.9,a:Math.min(1,(bis-tauB)/0.4)});
+          continue; }
         const text=h.typ==="rutscher"?"RUTSCHER":h.typ==="pause"?"PAUSE":h.typ==="wechsel"?"→ STATION "+(h.nach+1):h.typ==="ablage"?"ABLAGE + RAST":SSP_WAHL_TEXT[h.typ]||h.typ.toUpperCase();
         const farbe=h.typ==="rutscher"?"#ff7a6b":h.typ==="pause"?"#9cc4ff":h.typ==="direkt"?"#8ee09b":h.typ==="wechsel"?"#eef1f7":h.typ==="durch"?"#ffd66b":"#cbd2de";
         etiketten.push({x:f.kopf.x,y:f.kopf.y-22,text,farbe,sk:imFokus?1.5:1,a:Math.min(1,(bis-tauB)/0.4)});
@@ -648,6 +674,7 @@
     hbiLampen(zug);
     // Die zwei Heber im Profil, einander zugewandt
     const fussY=deck+6, orte=[{u:a,x:HBI.CX-108,side:0},{u:b,x:HBI.CX+108,side:1}];
+    let liegt=null;
     for(const o of orte){
       const u=o.u, aktiv=zug&&zug.u===u;
       ctx.save(); ctx.strokeStyle=farben[o.side]; ctx.lineWidth=aktiv?3.5:2; ctx.globalAlpha=aktiv?1:0.65; ctx.beginPath(); ctx.ellipse(o.x,fussY,36,14,0,0,6.2832); ctx.stroke(); ctx.restore();
@@ -657,7 +684,17 @@
       const extra={_vizKg:aktiv?zug.r.kg:zwSoFar};
       hbiSt.stange=hbiStange(u,zug,art);
       extra.vizOhneMarke=hbiSt.stange.anteil<0.3;   // Stange oben: die Gesichtsmarke ueber dem Kopf wuerde sie verdecken
-      const kopf=hbiFigur(u,o.x,fussY,1.55,o.side===0?3:1,extra,true);
+      // Verletzung: ab dem Lampen-Moment knickt der Heber ein und liegt neben der Hantel.
+      let pose=null;
+      if(aktiv&&zug.r.vm&&u.vizPhase!=="antritt"&&u.vizPhase!=="zug"){
+        if(zug._vmT==null)zug._vmT=buehneT;
+        const a=buehneT-zug._vmT; pose=zug.r.vm.raus?(a<VM_POSE.fall?vmPoseAlter(a):{winkel:VM_POSE.winkel,hoehe:1}):vmPoseAlter(Math.min(a,VM_POSE.ende-0.01));
+        liegt={o,vm:zug.r.vm};
+      }
+      ctx.save(); if(pose){ ctx.translate(o.x,fussY); ctx.rotate((o.side===0?-1:1)*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-o.x,-fussY); }
+      const kopf=hbiFigur(u,o.x,fussY,1.55,o.side===0?3:1,extra,!pose);
+      ctx.restore();
+      if(pose){ hbiSt.stange={anteil:0.9,neigung:0.25}; hbiHantelMalen(ctx,o.x+(o.side===0?26:-26),kopf.y+8,1.4,o.side===0?3:1,null,zug.r.kg); }
       // Kreidewolke beim Antritt an den Haenden
       if(aktiv&&u.vizPhase==="antritt"){
         const t=Math.max(0,Math.min(1,(u.vizPhaseT||0)/((HEBEN_ANTRITT_T*(art.rundenDauer||1))||1)));
@@ -675,13 +712,16 @@
       hbiText(hebenZweikampfText(u),o.x,fussY+49,"#dfe4ee",13);
       hbiKaestchen(u,o.x,fussY+60);
     }
+    if(liegt){ const t="VERLETZT · "+liegt.vm.name, x=liegt.o.x, y=fussY-128;
+      ctx.save(); ctx.font="700 20px 'Barlow Condensed',sans-serif"; const bw=ctx.measureText(t).width+22; ctx.restore();
+      hbiTafelKasten(x-bw/2,y-16,bw,32,"#ff7a6b"); hbiText(t,x,y,"#ff7a6b",20); }
     hbiTon(zug);
     const bx=zug?(zug.u.side===0?orte[0].x:orte[1].x):HBI.CX;
     if(zug){
       const gueltig=zug.r.gueltig, gezeigt=done||(ph!=="antritt"&&ph!=="zug"), aus=zug.u.side===0?-1:1;
       const tx=bx+aus*96, ty=fussY-78;
       hbiText(sinclairAnzeige(zug.r.kg,zug.u.groesse)+" kg",tx,ty,gezeigt?(gueltig?"#8ee09b":"#ff7a6b"):"#f2ede0",30,"center","'RaniraSeason',Georgia,serif");
-      if(gezeigt)hbiText((gueltig?"✓ gültig":"✗ ungültig"),tx,ty+27,gueltig?"#8ee09b":"#ff7a6b",18);
+      if(gezeigt&&!liegt)hbiText((gueltig?"✓ gültig":"✗ ungültig"),tx,ty+27,gueltig?"#8ee09b":"#ff7a6b",18);
       hbiText((zug.r.uebung==="reissen"?"Reißen":"Stoßen")+", "+zug.r.versuch+". Versuch",tx,ty+47,"#b9c0cd",13);
       if(zug.r.kuehn){
         const t=gezeigt?(gueltig?"★ KÜHNER VERSUCH: PUNKTESIEG":"KÜHNER VERSUCH GESCHEITERT"):"KÜHNER VERSUCH";
@@ -708,7 +748,7 @@
     if(!imHud){
       const paare=[];
       for(let d=0;d<gesamt;d++){ if(d===aktivNr)continue; const pa=TEILNEHMER.find(u=>u.side===0&&u.duellNr===d), pb=TEILNEHMER.find(u=>u.side===1&&u.duellNr===d); if(!pa||!pb)continue;
-        const fertig=pa.aktuell+1>=art.rundenN; paare.push({d,pa,pb,fertig,status:!fertig&&pa.aktuell<0?"wartet":!fertig?"läuft":(pa.duellGewonnen?"1:0 für "+pa.n.split(" ")[0]:"1:0 für "+pb.n.split(" ")[0])}); }
+        const aus=[pa,pb].some(x=>(buehnePlan.get(x)||{}).raus), fertig=aus?pa.aktuell+1>=pa.runden.length&&pb.aktuell+1>=pb.runden.length:pa.aktuell+1>=art.rundenN; paare.push({d,pa,pb,fertig,status:!fertig&&pa.aktuell<0?"wartet":!fertig?"läuft":(pa.duellGewonnen?"1:0 für "+pa.n.split(" ")[0]:"1:0 für "+pb.n.split(" ")[0])}); }
       paare.forEach((p,i)=>{ const x=80+(W-160)*(paare.length>1?i/(paare.length-1):0.5);
         hbiText((p.d+1)+". "+p.pa.n.split(" ")[0]+" – "+p.pb.n.split(" ")[0],x,H-22,p.fertig?"#8a93a3":"#dfe4ee",12);
         hbiText(p.status,x,H-8,p.fertig?farben[p.pa.duellGewonnen?0:1]:"#8a93a3",11); });
