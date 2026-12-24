@@ -632,6 +632,7 @@ export default function LigaDraftSeite({
     const gegen = angebot.antwort?.art === "gegen" ? angebot.antwort : null;
     if (angebot.sperre) return bereit("Vertragsdetails öffnen", angebot.sperre, () => setTischSpieler(z.item.playerId));
     if (gegen) return bereit(gegen.gegenGehalt != null ? `${betragC(gegen.gegenGehalt)} annehmen und picken` : "Annehmen und picken", `${z.item.name}: ${gegen.text}`, () => void angebot.annehmen());
+    if (!angebot.stand && angebot.fehler) return bereit("Angebot neu laden", angebot.fehler, () => angebot.neu());
     if (angebot.laedt || angebot.angebot == null) return bereit("Angebot wird gerechnet …", z.item.name, () => {});
     return bereit(`${betragC(angebot.angebot)} bieten: ${z.item.name}`, "Du bist dran · kein Zeitlimit · bei Zusage ist er sofort gepickt", () => void angebot.bieten());
   })();

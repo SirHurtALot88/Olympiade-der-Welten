@@ -377,6 +377,8 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
         if (!response.ok || !payload.ok || !nextSignature) {
           return;
         }
+        // Der Server antwortet wieder: der Hinweis „Save-Sync fehlgeschlagen“ nach einem Netzaussetzer gilt nicht mehr.
+        setSaveSyncError(null);
 
         const previousSignature = liveSaveVersionSignatureRef.current;
         if (!previousSignature) {
