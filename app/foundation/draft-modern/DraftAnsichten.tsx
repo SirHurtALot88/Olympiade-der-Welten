@@ -26,7 +26,7 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
   const teuer = picks.reduce<(typeof picks)[number] | null>((m, e) => (!m || (e.abloese ?? 0) > (m.abloese ?? 0) ? e : m), null);
   // Wie das Brett: nach dem Sortierwert (bei einer Spanne der untere Rand), und bei Fremden die Spanne statt der genauen Zahl.
   const besterRest = k.zeilen.reduce<(typeof k.zeilen)[number] | null>((m, z) => (!m || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(m.item.marketValue, m.item.marktwertSpanne) ?? 0) ? z : m), null);
-  const leistbar = mein ? k.zeilen.filter((z) => !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht)).length : 0;
+  const leistbar = mein ? k.zeilen.filter((z) => !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, k.verhandlung)).length : 0;
   return (
     <section className="pan" id="l-zug" data-testid="draft-nachzug">
       <div className="pk"><h2>{kiFertig ? "Du pickst in Ruhe" : "KI pickt fertig …"}</h2><span className="sp" /><span className="tag g">keine Reihenfolge</span></div>

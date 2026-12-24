@@ -119,6 +119,11 @@ export type TischProps = {
     onZugestimmt: (vertrag: ZusageVertrag, wann: "sofort" | "fenster") => Promise<string | null>;
     onFertig: (ergebnis: "akzeptiert" | "abgebrochen", ansicht: AbschlussAnsicht) => void;
   } | null;
+  /**
+   * DRAFT_VERHANDLUNG (nur Kauf): der Tisch ist der Draft-Pick. Nach einer Absage holt er die Vorschau neu (Sperre bis zum naechsten
+   * eigenen Pick, hoehere Forderung), und die Beschriftungen sprechen vom Pick.
+   */
+  draftPick?: boolean;
   /** Freigabe-Text, solange die Vorstand-Freigabe nicht gebaut ist. */
   gesperrtGrund: string | null;
   /** Geld & Freigabe (28.11.): Transfer- und Gehaltstopf mit Kaufprüfung und Angleich-Plan; `null` = keine Daten, keine Sperre. */
@@ -217,6 +222,9 @@ const BLOCK_TEXT: Record<string, string> = {
   insufficient_cash_handgeld: "Die Kasse reicht nicht für Ablöse und Handgeld zusammen.",
   roster_full: "Der Kader ist voll.",
   roster_limit_reached: "Der Kader ist voll.",
+  spieler_abgesagt: "Die Verhandlung ist geplatzt. Du bleibst am Zug und kannst einen anderen wählen; diesen erst bei deinem nächsten Pick wieder.",
+  reserve_fuer_pflichtplaetze: "Das lässt zu wenig Geld für die Pflichtplätze.",
+  nicht_am_zug: "Du bist im Draft gerade nicht am Zug.",
 };
 
 const FORMEN: ContractShape[] = ["balanced", "front_loaded", "back_loaded"];
@@ -449,7 +457,9 @@ export default function VerhandlungsTisch(props: TischProps) {
     if (verdikt === "reject_lowball" || verdikt === "reject_not_about_money" || verdikt === "reject_affront") {
       void schreibeErgebnis("rejected_bad_experience", [
         verdikt === "reject_affront" ? "negotiation_rejected_affront" : verdikt === "reject_not_about_money" ? "negotiation_rejected_not_about_money" : "negotiation_rejected_bad_experience",
-      ]);
+      ]).then(() => {
+        if (props.draftPick) setNachlauf((n) => n + 1);
+      });
       setAntwort({
         art: "nein",
         titel: verdikt === "reject_not_about_money" ? "Absage: am Geld liegt es nicht" : verdikt === "reject_affront" ? "Absage: Rückzieher" : "Angebot abgelehnt",
@@ -714,7 +724,9 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Apron-Warnung (Chris 22.12.): bemessen wird das verhandelte Jahresgehalt (nicht die Jahresrate im Plan), plus Handgeld je Jahr.
   const apronGehalt = stand?.gehaltK ?? angebot ?? null;
   const apronWarnung = props.geld && stand && apronGehalt != null ? props.geld.apronWarnung({ playerId, gehalt: apronGehalt, handgeldProJahr: stand.neg.handgeld?.proJahr ?? null }) : null;
-  const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt;
+  // Nach einem Abbruch beim Draft-Pick gibt es nichts mehr zu verhandeln.
+  const abgebrochen = modus === "kauf" && Boolean(props.draftPick) && Boolean(stand?.blocking.includes("spieler_abgesagt"));
+  const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt && !abgebrochen;
   const kannAbschliessen = antwort?.art === "ja" && stand?.canDo === true && !gesperrt && !beschaeftigt;
   // Zusage ja, Abschluss nein: dann sagt die Antwort, was im Weg steht, statt „Du kannst jetzt abschließen“.
   const abschlussGrund =
@@ -722,7 +734,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       ? null
       : (sperrGrund ??
         (stand.canDo ? null : (stand.blocking.filter((b) => b !== "negotiation_verdict_rejected").map((b) => hinweisMitFrei(b))[0] ?? null)));
-  const antwortText = abschlussGrund && antwort ? `${name} ist einverstanden. Abschließen geht noch nicht: ${abschlussGrund}` : antwort?.text;
+  const antwortText = abschlussGrund && antwort ? `${name} ist einverstanden. Abschließen geht noch nicht: ${abschlussGrund}` : abgebrochen && antwort?.art === "nein" ? `${name} lehnt ab und will jetzt nicht weiterreden.` : antwort?.text;
   const sliderMin = forderung != null ? forderung * 0.7 : 0;
   const sliderMax = forderung != null ? forderung * 1.25 : 1;
 
@@ -747,7 +759,7 @@ export default function VerhandlungsTisch(props: TischProps) {
     <div className="schleier" role="dialog" aria-modal="true" aria-label={modus === "kauf" ? "Verhandlungstisch Kauf" : "Verhandlungstisch Verlängerung"} data-testid="tm-tisch">
       <div className="dlg">
         <div className="dk">
-          <em>{modus === "kauf" ? "Kauf" : "Verlängerung"}</em>
+          <em>{modus === "kauf" ? (props.draftPick ? "Draft-Pick" : "Kauf") : "Verlängerung"}</em>
           <h2>{name}</h2>
           <span className="sp" />
           <div className="schritte">
@@ -1005,6 +1017,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 </div>
               )}
               {kaderVollSatz && !antwort ? <div className="hin w" data-testid="tisch-kader-voll">{kaderVollSatz}</div> : null}
+              {abgebrochen ? <div className="hin w" data-testid="tisch-abgebrochen">{BLOCK_TEXT.spieler_abgesagt}</div> : null}
               {fehler && <div className="hin w">{fehler}</div>}
               {sofort?.vormerkFenster ? (
                 <div className="wann" role="group" aria-label={`Wann soll ${pr.er} kommen?`} data-testid="tm-wann">
@@ -1031,7 +1044,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <>
                     <button type="button" className={`knopf ${antwort?.art === "ja" ? "" : "haupt"} ${kannVerhandeln ? "" : "zu"}`} disabled={!kannVerhandeln} onClick={verhandeln} data-testid="tm-verhandeln">Verhandeln</button>
                     <button type="button" className={`knopf ${kannAbschliessen ? "haupt" : "zu"}`} disabled={!kannAbschliessen} onClick={() => void abschliessen()} data-testid="tm-abschliessen" title={kannAbschliessen ? undefined : (abschlussGrund ?? kaderVollSatz ?? undefined)}>
-                      {kaderVoll ? "Kader voll" : modus === "kauf" ? (abschluss ? "Einigen" : "Kauf abschließen") : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
+                      {kaderVoll ? "Kader voll" : modus === "kauf" ? (abschluss ? "Einigen" : props.draftPick ? "Pick abschließen" : "Kauf abschließen") : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
                     </button>
                   </>
                 )}
@@ -1185,8 +1198,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                 )}
               </div>
               </>)}
-              {stand && stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b)) && !(kaderVoll && (b === "roster_limit_reached" || b === "roster_full"))).length > 0 && (
-                <div className="hin w" data-testid="tisch-blocker">{Array.from(new Set(stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b)) && !(kaderVoll && (b === "roster_limit_reached" || b === "roster_full"))).map((b) => hinweisMitFrei(b)))).join(" · ")}</div>
+              {stand && stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b)) && !(kaderVoll && (b === "roster_limit_reached" || b === "roster_full")) && !(abgebrochen && b === "spieler_abgesagt")).length > 0 && (
+                <div className="hin w" data-testid="tisch-blocker">{Array.from(new Set(stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b)) && !(kaderVoll && (b === "roster_limit_reached" || b === "roster_full")) && !(abgebrochen && b === "spieler_abgesagt")).map((b) => hinweisMitFrei(b)))).join(" · ")}</div>
               )}
               <div className="hin">Bis zur Zusage (und innerhalb der Freigabe) bleibt „Abschließen“ gesperrt. Die Vorschau rechnet bei jeder Änderung neu.</div>
             </div>

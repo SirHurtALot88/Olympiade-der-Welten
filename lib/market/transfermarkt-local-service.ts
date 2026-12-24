@@ -1225,7 +1225,10 @@ type KaufVerhandlungsFelder = Pick<
   | "priorDefianceSurchargePct"
   | "lastCounterSalary"
   | "lastNegotiatedSalary"
->;
+> & {
+  /** Das Draft-Gehalt (nur fuer die Draft-Verhandlung gebraucht). */
+  salary?: number | null;
+};
 
 /** EXTRA-HANDGELD (Stempel `handgeldAufschlag`): nur dort, wo es Handgeld gibt (Vertragslose und Vorvertrag, nie auf eine Ablöse). */
 function kaufHandgeldAufschlag(params: TransfermarktBuyParams, gameState: GameState, player: LocalTransfermarktBuyContext["player"]) {
@@ -1258,7 +1261,12 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
   const scoutingLevel = team ? getFacilityLevel(getTeamFacilityState(gameState, team.teamId), "scouting_office") : 0;
   // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
   const laufzeitFensterKauf =
-    params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId });
+    params.draftFestkonditionen === true && params.draftVerhandlung !== true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId });
+  // DRAFT_VERHANDLUNG: die Ausgangsforderung ist das Draft-Gehalt mal Laengenfaktor, dieselbe Preisliste wie bisher beim Pick.
+  const draftForderung =
+    params.draftVerhandlung === true && player != null && felder.salary != null
+      ? { grundGehalt: felder.salary, laufzeitFaktor: draftLaufzeitFaktor(gameState, params.teamId, player, contractLength) }
+      : null;
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
   // VERHANDLUNG-SPIELER (S5): das versprochene Rollen-Gewicht skaliert die Forderung (nicht das Gebot); begrenzt auf 0,85 bis 1,6 (Reserve statt Star = +50 %).
   const rollenFaktorKauf =
@@ -1292,6 +1300,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}-${laufzeitFensterKauf.wunsch}-${laufzeitFensterKauf.tendenz?.aufschlagFaktor ?? "x"}` : "-",
     gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
+    draftForderung ? `df${draftForderung.grundGehalt}x${draftForderung.laufzeitFaktor}` : "-",
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
   let negotiationPreview = localNegotiationPreviewCache.get(negotiationCacheKey)?.value;
@@ -1317,6 +1326,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       laufzeitFenster: laufzeitFensterKauf,
       gehaltskurveFaktor: gehaltskurveFaktorKauf,
       forderungAufschlag: forderungAufschlagKauf,
+      draftForderung,
       handgeldAufschlag,
       laufzeitNachlass: laufzeitNachlassFuer(gameState),
       ...planBeschriftungsBasis(gameState),
@@ -1376,7 +1386,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const negotiationPreview = kaufVerhandlung(params, context);
   const { moeglich: aufschlagMoeglich, betrag: handgeldAufschlag } = kaufHandgeldAufschlag(params, gameState, player);
   // Liga-Draft (Festkonditionen): angezeigtes Gehalt, ohne Verdikt/Zuschlag; sonst unveraendert.
-  const festkonditionen = params.draftFestkonditionen === true && salary != null;
+  const festkonditionen = params.draftFestkonditionen === true && params.draftVerhandlung !== true && salary != null;
   // DRAFT_LAUFZEIT (23.12.): die gewählte Länge hat ihren Preis; der Vertrag läuft mit gleichem Gehalt je Saison.
   const laufzeitPreis = festkonditionen && params.draftLaufzeitPreis === true && player != null && draftLaufzeitAktivFuer(gameState);
   const festGehalt = laufzeitPreis ? roundValue((salary as number) * draftLaufzeitFaktor(gameState, params.teamId, player, contractLength), 2) : (salary as number);
@@ -1416,7 +1426,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   // HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift, sofort aus der Kasse, nie ueber die freie Kasse hinaus und durch die
   // Vorstands-Freigabe wie die Ablöse. Draft-Festkonditionen sind ausgenommen.
   const zusage = params.zusage ?? null;
-  const handgeld = zusage ? zusage.handgeld : !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese, aufschlag: handgeldAufschlag }) : null;
+  // Keine Abloese, kein Handgeld gilt auch umgekehrt: ein Draft-Pick zahlt die Abloese, also nie Handgeld (auch verhandelt nicht).
+  const handgeld = zusage ? zusage.handgeld : params.draftFestkonditionen !== true && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese, aufschlag: handgeldAufschlag }) : null;
   const handgeldBetrag = handgeld?.betrag ?? 0;
   const handgeldBlocker: string[] = [];
   // VORSTANDS-SPERRE (22.12.): geprueft wird genau das Gehalt, das gebucht wird (erste Saison des Jahresplans), nicht das Grundgehalt.

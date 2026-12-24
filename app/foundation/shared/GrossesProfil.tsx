@@ -20,6 +20,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import "./grosses-profil.css";
 import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 
 const SpielerprofilSeite = dynamic(() => import("@/app/foundation/spielerprofil/SpielerprofilSeite"), { ssr: false, loading: () => null });
 
@@ -101,7 +102,9 @@ export function GrossesProfil({
   const aufschlag = Math.round((draftLaufzeitFaktor - 1) * 1000) / 10;
   const gehaltBasis = draftGehalt != null && typeof draftGehalt !== "number" ? "Gehalt innerhalb der Spanne" : "Gehalt wie angezeigt";
   const gehaltWort = aufschlag === 0 ? gehaltBasis : `${gehaltBasis}, ${aufschlag > 0 ? "+" : "−"}${String(Math.abs(aufschlag)).replace(".", ",")} % für die Länge`;
-  const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, ${gehaltWort}.`;
+  // DRAFT_VERHANDLUNG (24.12.): dann öffnet der Knopf den Verhandlungstisch, Gehalt und Länge stehen noch nicht fest.
+  const verhandlung = draftVerhandlungAktivFuer(gameState);
+  const hinweisImDraft = aktionHinweis ?? (verhandlung ? "Im Draft verhandelst du beim Pick: Gehalt, Laufzeit und Vertragsform. Die Ablöse ist fest." : `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, ${gehaltWort}.`);
   const nebelAus = isScoutingNebelAus(gameState);
   const [geladen, setGeladen] = useState<{ id: string; data: PlayerDetailDrawerData } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -179,7 +182,7 @@ export function GrossesProfil({
             }}
             data-testid={`${testidPrefix}-picken`}
           >
-            Picken · Draft-Vertrag {draftVertrag}, {gehaltWort}
+            {verhandlung ? "Verhandeln" : <>Picken · Draft-Vertrag {draftVertrag}, {gehaltWort}</>}
           </button>
         ) : (
           <small>{onPicken ? "Du bist gerade nicht am Zug." : ""}</small>

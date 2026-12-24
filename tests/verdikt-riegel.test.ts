@@ -70,7 +70,8 @@ describe("Beide Schreibwege halten sich daran", () => {
   });
 
   it("nur der Liga-Draft (draftFestkonditionen) und die Kauf-Zusage duerfen am Verdikt vorbei kaufen", () => {
-    expect(kauf).toContain("const festkonditionen = params.draftFestkonditionen === true && salary != null;");
+    // Seit 24.12. (Stempel draftVerhandlung) verhandelt der eigene Draft-Pick: dann gilt auch dort das Verdikt.
+    expect(kauf).toContain("const festkonditionen = params.draftFestkonditionen === true && params.draftVerhandlung !== true && salary != null;");
     expect(kauf).toContain(
       // Seit der Werbeklausel (23.11.) haengt dahinter noch der Klausel-Blocker; Festkonditionen bleiben davon frei.
       // Seit der Kauf-Zusage (22.12.) auch die Buchung einer Einigung: ihr Verdikt fiel beim Verhandeln.

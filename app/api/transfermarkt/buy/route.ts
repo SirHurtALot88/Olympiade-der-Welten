@@ -15,7 +15,7 @@ import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId } from "@/lib/roo
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { ligaDraftDieserSaison, ligaDraftSperrtMarktkauf, werIstDran } from "@/lib/draft/liga-draft-modell";
-import { bucheMenschPick, LigaDraftFehler } from "@/lib/draft/liga-draft-dienst";
+import { bucheMenschPick, draftVerhandlungsLage, LigaDraftFehler } from "@/lib/draft/liga-draft-dienst";
 
 /** Ist dieses Team ein Mensch, der im Liga-Draft gerade am Zug ist (ohne Auto-Pick)? */
 function menschAmZug(gameState: GameState, teamId: string): boolean {
@@ -146,7 +146,13 @@ export async function POST(request: Request) {
     // Schalter an (`ligaDraftSperrtMarktkauf` fragt ihn selbst): ein liegengebliebener Draft sperrt sonst nichts.
     // AUSNAHME (Chris 19.11.: „der Draft geht nicht weiter, wenn ich den Vertrag abschließe“): ist dieses Menschen-Team im
     // Draft am Zug, zaehlt der am Verhandlungstisch abgeschlossene Vertrag als sein Pick (mit den verhandelten Konditionen).
-    const draftPickAmZug = !dryRun && ligaDraftSperrtMarktkauf(save.gameState) && menschAmZug(save.gameState, teamId);
+    // DRAFT_VERHANDLUNG (24.12.): dann laeuft jeder eigene Pick ueber diesen Tisch. Die Abloese bleibt der Draft-Preis, Gehalt und Vertrag
+    // werden verhandelt, und die Vorschau traegt dieselben Sperren wie die Buchung (gezeigt = gebucht). Auch im Nachzug.
+    const verhandlung = draftVerhandlungsLage(save.gameState, teamId, playerId);
+    const tischParams = verhandlung
+      ? { ...params, sofort: false, fuerFenster: false, draftFestkonditionen: true, draftVerhandlung: true, transferSource: "manual_transfermarkt_buy" }
+      : params;
+    const draftPickAmZug = !dryRun && (verhandlung ? verhandlung.darfPicken : ligaDraftSperrtMarktkauf(save.gameState) && menschAmZug(save.gameState, teamId));
     if (!dryRun && ligaDraftSperrtMarktkauf(save.gameState) && !draftPickAmZug) {
       return NextResponse.json(
         {
@@ -213,6 +219,7 @@ export async function POST(request: Request) {
           playerId,
           idempotencyKey: params.idempotencyKey,
           contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
+          verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel } : null,
         });
         summary = pick.kauf;
       } catch (fehler) {
@@ -225,7 +232,10 @@ export async function POST(request: Request) {
         throw fehler;
       }
     } else if (dryRun) {
-      summary = previewLocalTransfermarktBuy(params);
+      summary = previewLocalTransfermarktBuy(tischParams);
+      if (verhandlung && verhandlung.sperren.length > 0) {
+        summary = { ...summary, canBuy: false, blockingReasons: [...verhandlung.sperren, ...summary.blockingReasons] };
+      }
     } else {
       const executed = executeLocalTransfermarktBuy(params);
       if (executed.gameStateAfter) {

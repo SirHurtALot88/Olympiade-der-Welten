@@ -118,6 +118,11 @@ export type TransfermarktBuyParams = {
    * Jahresplan. KI und Auto-Pick picken ohne diese Marke mit 1 Saison; ihre Länge kommt im Nachlauf am Draft-Ende.
    */
   draftLaufzeitPreis?: boolean;
+  /**
+   * DRAFT_VERHANDLUNG (24.12.): Draft-Pick ueber den Verhandlungstisch (zusammen mit `draftFestkonditionen`: die Abloese bleibt der
+   * Draft-Preis ohne Handgeld, Gehalt und Vertrag werden verhandelt und das Verdikt gilt).
+   */
+  draftVerhandlung?: boolean;
   fastLocalBatch?: boolean;
   localRunContext?: unknown;
   deferPersist?: boolean;

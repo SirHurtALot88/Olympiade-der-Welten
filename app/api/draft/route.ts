@@ -52,6 +52,7 @@ import {
 } from "@/lib/draft/liga-draft-dienst";
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, wartetAufStartWahl } from "@/lib/draft/liga-draft-modell";
 import { baueLigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { laufeScoutVorDraft } from "@/lib/scouting/scout-auftraege";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -297,6 +298,9 @@ export async function POST(request: Request) {
       }
       case "pick":
         if (!body.playerId) return fehler("playerId_fehlt", 400);
+        // DRAFT_VERHANDLUNG (24.12.): der Pick laeuft ueber den Verhandlungstisch (`/api/transfermarkt/buy`). Eine offene alte Seite, die noch
+        // direkt pickt, bekommt den Hinweis zum Neuladen statt eines Vertrags zu Festkonditionen.
+        if (draftVerhandlungAktivFuer(vorher.gameState)) return fehler("draft_nur_mit_verhandlung", 409);
         ergebnis = bucheMenschPick({
           persistence,
           saveId,

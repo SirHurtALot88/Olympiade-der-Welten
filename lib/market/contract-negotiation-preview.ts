@@ -89,6 +89,12 @@ type NegotiationPreviewInput = {
    * `null` solange die Unterstempel alt sind. Steht wie die Laufzeit-Forderung AUSSERHALB der Klammer 0,5 bis 1,45.
    */
   forderungAufschlag?: ForderungAufschlagEingabe | null;
+  /**
+   * DRAFT_VERHANDLUNG (24.12.): beim Draft-Pick ist die Ausgangsforderung das Draft-Gehalt mal Laengenfaktor (ohne Fit-, Kultur- und
+   * Laufzeit-Aufschlaege, die der Draft nie verlangt hat). Vertragsform und Vertrauensbruch wirken weiter; Schwellen und Wechselwille
+   * sind die der gemeinsamen Verhandlung.
+   */
+  draftForderung?: { grundGehalt: number; laufzeitFaktor: number } | null;
   scoutingLevel?: number | null;
   priorBadExperience?: boolean;
   /**
@@ -1988,8 +1994,10 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     typeof input.gehaltskurveFaktor === "number" && Number.isFinite(input.gehaltskurveFaktor) && input.gehaltskurveFaktor > 0
       ? input.gehaltskurveFaktor
       : 1;
-  const baseExpectedSalary =
-    economy?.expectedSalary != null ? roundMoney(economy.expectedSalary * gehaltskurveFaktor, 2) : null;
+  const draftForderung = input.draftForderung && input.draftForderung.grundGehalt > 0 ? input.draftForderung : null;
+  const baseExpectedSalary = draftForderung
+    ? roundMoney(draftForderung.grundGehalt, 2)
+    : economy?.expectedSalary != null ? roundMoney(economy.expectedSalary * gehaltskurveFaktor, 2) : null;
   let expectedSalary = baseExpectedSalary;
   let forderungAufschlaegeAnzeige: ForderungAufschlagAnzeige | null = null;
   let offeredSalary =
@@ -2034,7 +2042,32 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
   // LAUFZEIT-FORDERUNG (28.11.): Aufschlag fuer die Abweichung von seinem Fenster, Absage bei mehr als einer Saison darunter.
   const laufzeitBewertung = input.laufzeitFenster && input.player ? bewerteLaufzeit(input.laufzeitFenster, contractLength) : null;
 
-  if (input.player && baseExpectedSalary != null && baseExpectedSalary > 0) {
+  if (draftForderung && input.player && baseExpectedSalary != null) {
+    const shapeSignal = deriveContractShapeDemandSignal(contractShape);
+    const trustMultiplier = input.priorBadExperience ? 1.12 : 1;
+    demandBreakdown.push(buildDemandEntry({ key: "base_salary", label: "Draft-Gehalt", category: "base", multiplier: 1, reason: "Das Gehalt, mit dem der Spieler in den Draft geht." }));
+    pushDemandBreakdown(demandBreakdown, {
+      key: "laufzeit_forderung",
+      label: "Laufzeit",
+      category: "contract",
+      multiplier: draftForderung.laufzeitFaktor,
+      reason: draftForderung.laufzeitFaktor > 1 ? "Diese Laenge ist nicht sein Wunsch und kostet Aufschlag." : "Bei dieser Laenge gibt er etwas nach.",
+    });
+    demandBreakdown.push(...shapeSignal.entries);
+    pushDemandBreakdown(demandBreakdown, {
+      key: "prior_bad_experience",
+      label: "Vertrauensbruch",
+      category: "history",
+      multiplier: trustMultiplier,
+      reason: "Spieler ist nach der letzten geplatzten Runde noch angefressen und zieht die Forderung hoch.",
+    });
+    demandMultiplier = draftForderung.laufzeitFaktor * shapeSignal.salaryMultiplier * trustMultiplier;
+    expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+    if (contractPreference) {
+      reasons.push(...contractPreference.reasons);
+      warnings.push(...contractPreference.warnings);
+    }
+  } else if (input.player && baseExpectedSalary != null && baseExpectedSalary > 0) {
     const cultureSignals = deriveTraitCultureSignals(input.player, input.teamIdentity);
     const natureSignals = derivePlayerNatureDemandSignals(input.player);
     const moodDemand = deriveNegotiationMood(input) / 100;

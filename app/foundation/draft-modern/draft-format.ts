@@ -45,6 +45,8 @@ export const FEHLER_TEXTE: Record<string, string> = {
   spieler_vergeben: "Der Spieler ist schon weg.",
   spieler_unbekannt: "Den Spieler gibt es nicht mehr.",
   reserve_fuer_pflichtplaetze: "Das lässt zu wenig Geld für die Pflichtplätze.",
+  spieler_abgesagt: "Die Verhandlung ist geplatzt. Erst bei deinem nächsten Pick wieder ansprechbar.",
+  draft_nur_mit_verhandlung: "Im Draft wird jetzt verhandelt. Bitte lade die Seite neu.",
   nachzug_erst_nach_dem_draft: "Der Nachzug beginnt, sobald die KI fertig gepickt hat.",
   draft_laeuft_nicht: "Der Draft läuft gerade nicht.",
   team_nicht_aktiv: "Dein Team pickt nicht mehr.",
@@ -228,9 +230,11 @@ export function draftSperre(
   mein: { maxAbloese: number; freigabeGehalt: number | null; gehaltAusnahmeBisMw: number | null; kasse: number },
   preis: number,
   gehalt: number,
+  /** Stempel `draftVerhandlung`: das Gehalt steht erst nach der Verhandlung fest, vorab sperrt nur die Ablöse (der Vorstand prüft am Tisch). */
+  ohneGehalt = false,
 ): "abloese" | "gehalt" | null {
   if (preis > mein.maxAbloese + 1e-9) return "abloese";
-  if (mein.freigabeGehalt == null || gehalt <= mein.freigabeGehalt + 0.005) return null;
+  if (ohneGehalt || mein.freigabeGehalt == null || gehalt <= mein.freigabeGehalt + 0.005) return null;
   const ausnahme = mein.gehaltAusnahmeBisMw != null && preis <= mein.gehaltAusnahmeBisMw && mein.kasse - preis - gehalt >= 0;
   return ausnahme ? null : "gehalt";
 }
