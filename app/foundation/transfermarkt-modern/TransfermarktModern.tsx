@@ -76,6 +76,7 @@ import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
 import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { potenzialFarbKlasse } from "@/lib/scouting/potenzial-farbe";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import VormerkListe from "./VormerkListe";
@@ -90,7 +91,7 @@ import { betragC, begrenze, de, gehaltSpanneText, jeSpieltag, mwSortWert, mwSpan
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
-import { absoluteStufenKlasse, spalteDisziplin } from "@/lib/foundation/stufen-farbe";
+import { spalteDisziplin } from "@/lib/foundation/stufen-farbe";
 import { PassendText } from "@/components/foundation/PassendText";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
@@ -1469,7 +1470,7 @@ function FokusSpieler(props: {
           {props.nebelAus ? <span className="tag go">Nebel aus (Test)</span> : (it.scoutingLevel ?? 0) >= 5 ? <span className="tag g">voll gescoutet</span> : (it.scoutingLevel ?? 0) === 0 ? <span className="tag a">ungescoutet · Nebel</span> : <span className="tag a">teilweise gescoutet · Stufe {it.scoutingLevel}</span>}
           {props.gemerkt && <span className="tag go">★ Wunschliste</span>}
         </div>
-        <div className="gr"><strong className={`t ${it.scoutSpannen?.potenzial ? absoluteStufenKlasse(spanneMitte(it.scoutSpannen.potenzial)) : ""}`.trim()}>{potenzial}</strong><small>Potenzial (Spanne)</small></div>
+        <div className="gr"><strong className={`t ${it.scoutSpannen?.potenzial ? potenzialFarbKlasse(gameState, spanneMitte(it.scoutSpannen.potenzial)) : ""}`.trim()}>{potenzial}</strong><small>Potenzial (Spanne)</small></div>
         <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><PassendText as="h3" mindest={0.5} title={it.name}>{it.name}</PassendText></div>
       </div>
       <div className="fb">
