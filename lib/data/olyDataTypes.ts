@@ -5580,6 +5580,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
+  gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
   draftVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_MOMENT (23.12., lib/resolve/verletzungs-moment.ts): Wechselliste der laufenden Saison. */

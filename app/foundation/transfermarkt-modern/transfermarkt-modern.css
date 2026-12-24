@@ -603,6 +603,11 @@
 .tmk .seg :is(a,button).lz-nein.an{background:rgba(255,96,88,.14);border-color:var(--warn)}
 .tmk .seg :is(a,button).lz-auf small{color:var(--acht)}
 .tmk .lz-wahl{font-size:calc(.92 * var(--u));font-weight:700;color:var(--creme);margin-top:calc(.35 * var(--u))}
+.tmk .nachlass{margin-top:calc(.35 * var(--u));padding:calc(.4 * var(--u)) calc(.55 * var(--u));border:1px solid rgba(244,230,196,.18);border-radius:calc(.35 * var(--u));display:grid;gap:calc(.1 * var(--u));font-size:calc(.88 * var(--u));line-height:1.2}
+.tmk .nachlass b{color:var(--tinte);font-size:calc(1.05 * var(--u))}
+.tmk .nachlass span{color:var(--leise)}
+.tmk .nachlass.gut{border-color:var(--gut);background:rgba(98,211,148,.08)}
+.tmk .nachlass.gut b{color:var(--gut)}
 .tmk .lz-satz{font-size:calc(.8 * var(--u));line-height:1.2;color:var(--leise);margin-top:calc(.3 * var(--u))}
 .tmk .lz-satz.w{color:var(--warn)}
 .tmk .lz-satz.a{color:var(--acht)}
