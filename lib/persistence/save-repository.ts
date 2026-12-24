@@ -354,6 +354,8 @@ import { normalisiereSpielerRasse } from "@/lib/players/rasse-umbenennung";
 import { stempleVorstandFensterTopf } from "@/lib/resolve/vorstand-fenster-topf";
 import { stempleKiOhneTausch } from "@/lib/resolve/ki-ohne-tausch";
 import { stempleWechselGehalt } from "@/lib/resolve/wechsel-gehalt";
+import { pruefePcSperre, verlieheneSpielstaende, pruefeNeuesSpielErlaubt } from "@/lib/pc-abgleich/ausleihe";
+import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
 
 export { enforceRollingSaveRetention };
 
@@ -2064,6 +2066,7 @@ function createPersistedSaveRecord(input: {
   erwarteteVersion?: number;
 }) {
   pruefeSchreibsperre(input.saveId);
+  pruefePcSperre(getDatabase(), input.saveId);
   const perfStats = getPersistPerfStats();
   const perfStartedAt = perfStats ? Date.now() : 0;
   const database = getDatabase();
@@ -2178,6 +2181,8 @@ function createPersistedSaveRecord(input: {
 
   const schutzStufe = input.erwarteteVersion === undefined ? "aus" : spielstandSchutzStufe();
   const transaction = database.transaction(() => {
+    // Noch einmal in der Transaktion: eine Ausleihe kann waehrend des Rechnens begonnen haben.
+    pruefePcSperre(database, input.saveId);
     if (schutzStufe !== "aus") pruefeNichtsDazwischen(database, input.saveId, input.erwarteteVersion!, schutzStufe);
     upsertSave.run({
       saveId: input.saveId,
@@ -2247,7 +2252,7 @@ function createPersistedSaveRecord(input: {
   });
 
   // `immediate` sperrt vor dem Lesen: kein anderer Prozess kann zwischen Pruefung und Schreiben speichern.
-  if (schutzStufe === "aus") transaction();
+  if (schutzStufe === "aus" && pcAbgleichRolle() === "aus") transaction();
   else transaction.immediate();
   invalidateStandingsOverviewCache(input.saveId);
   invalidateSeasonDerivationsCache(input.saveId);
@@ -2285,6 +2290,17 @@ function createPersistedSaveRecord(input: {
   }
 
   return persistedSave;
+}
+
+/** Alles Zwischengespeicherte zu einem Spielstand verwerfen, wenn seine Zeilen an `saveGameState` vorbei geaendert wurden (PC-Abgleich). */
+export function vergissZwischenstaende(saveId: string) {
+  invalidateSaveSessionCache(saveId);
+  invalidateStandingsOverviewCache(saveId);
+  invalidateSeasonDerivationsCache(saveId);
+  invalidateLegacyLineupLabContextCache(saveId);
+  invalidateStandingsPreviewCache(saveId);
+  invalidateArenaPreviewCache(saveId);
+  deleteSeasonDerivationsSidecar(saveId);
 }
 
 export function createSaveRepository(): SaveRepository {
@@ -2436,6 +2452,7 @@ export function createSaveRepository(): SaveRepository {
       return this.getSaveById(saveId);
     },
     createSaveFromSeed({ saveId, name, status, seedData, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       // scheduleSeedId ties the initial season discipline schedule to this save's unique
       // saveId so every new save/season gets its own pairing + player-count rolls instead of
       // reusing the default "local-game-state" seed for every save (see season-discipline-schedule.ts).
@@ -2460,6 +2477,7 @@ export function createSaveRepository(): SaveRepository {
       return persisted;
     },
     cloneSave({ sourceSaveId, saveId, name, status, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       const source = this.getSaveById(sourceSaveId);
       if (!source) {
         throw new Error(`Source save ${sourceSaveId} could not be found.`);
@@ -2486,6 +2504,7 @@ export function createSaveRepository(): SaveRepository {
       return persisted;
     },
     createScenarioSnapshot({ sourceSaveId, saveId, name, status, scenarioMeta, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       const source = this.getSaveById(sourceSaveId);
       if (!source) {
         throw new Error(`Source save ${sourceSaveId} could not be found.`);
@@ -2579,6 +2598,9 @@ export function createSaveRepository(): SaveRepository {
       if (globalActiveRow) {
         activeSaveIds.add(globalActiveRow.save_id);
       }
+
+      // Ein Spielstand, der gerade auf dem PC laeuft, wird nicht geloescht.
+      for (const saveId of verlieheneSpielstaende(database)) activeSaveIds.add(saveId);
 
       const existsStatement = database.prepare("SELECT 1 FROM saves WHERE save_id = ?");
       const deleteSaveStatement = database.prepare("DELETE FROM saves WHERE save_id = ?");

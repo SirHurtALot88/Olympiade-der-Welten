@@ -52,6 +52,8 @@ import { heileSponsorAchsenAusgangslage } from "@/lib/sponsor/sponsor-achsen-aus
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { createSchnellstartSave } from "@/lib/game/new-game-setup-service";
+import { PC_KEIN_NEUES_SPIEL } from "@/lib/pc-abgleich/ausleihe";
+import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -564,6 +566,9 @@ async function bearbeitePost(request: Request) {
   }
 
   const body = (await request.json()) as SaveActionBody;
+  if (pcAbgleichRolle() === "pc" && ["create", "clone", "snapshot", "fresh-season-1"].includes(body.action)) {
+    return NextResponse.json({ error: PC_KEIN_NEUES_SPIEL }, { status: 409 });
+  }
   const persistence = createPersistenceService();
   // Stufe 0.3 (Befund B2): Identitaet AUSSERHALB eines Raums kommt serverseitig aus der Sitzung,
   // nie aus `body.activeOwnerId` — siehe Kommentar an `resolveAuthoritativeWriteOwnerId`. Einmal

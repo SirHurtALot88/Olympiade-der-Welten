@@ -1,0 +1,75 @@
+name: Lokal-Start unter Windows
+
+# PC-Abgleich (docs/regeln/pc-abgleich.md): baut den Ordner „Oly Online“, startet ihn auf einem echten Windows per
+# „Olympiade starten.cmd“ (Pfad mit Leerzeichen) und prüft den Abgleich gegen einen Testserver auf einer KOPIE des
+# Spielstands. Der Ordner liegt danach als Artefakt „Oly-Online“ bereit. Nur wenn sich an diesen Dateien etwas ändert.
+on:
+  pull_request:
+    paths:
+      - "scripts/lokal/**"
+      - "lib/pc-abgleich/**"
+      - ".github/workflows/lokal-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: Zeilenenden so lassen wie im Repo
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.24.0"
+      - run: npm ci --no-audit --no-fund
+      - run: npx prisma generate
+      - name: Testserver bauen
+        shell: bash
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          OLY_BUILD_OHNE_TYPPRUEFUNG: "1"
+        run: |
+          git checkout -B pruefung
+          NEXT_PUBLIC_OLY_BUILD_SHA=$(git rev-parse HEAD) npx tsx scripts/run-next-build.ts
+      - name: Kopie des Spielstands holen
+        shell: bash
+        run: |
+          git fetch --depth 1 origin live-save
+          git show FETCH_HEAD:data/online-saves/hetzner-live.sqlite.gz | gunzip > "$RUNNER_TEMP/abbild.sqlite"
+      - name: Ordner „Oly Online“ bauen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $paket = Join-Path $env:RUNNER_TEMP 'Oly Test\Oly Online'
+          $werkzeug = Join-Path $paket 'werkzeug'
+          New-Item -ItemType Directory -Force $werkzeug | Out-Null
+          function Hole($url, $sha, $ziel) {
+            $zip = "$ziel.zip"
+            & curl.exe -sSfL --retry 3 -o $zip $url
+            if ($LASTEXITCODE -ne 0) { throw "Download $url" }
+            if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha.ToUpper()) { throw "Pruefsumme $url" }
+            Expand-Archive $zip $ziel
+            Remove-Item $zip
+          }
+          Hole 'https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip' '4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366' (Join-Path $werkzeug 'node-zip')
+          Move-Item (Join-Path $werkzeug 'node-zip\node-v22.24.0-win-x64') (Join-Path $werkzeug 'node')
+          Remove-Item (Join-Path $werkzeug 'node-zip') -Recurse -Force
+          Hole 'https://github.com/git-for-windows/git/releases/download/v2.54.0.windows.1/MinGit-2.54.0-64-bit.zip' '04f937e1f0918b17b9be6f2294cb2bb66e96e1d9832d1c298e2de088a1d0e668' (Join-Path $werkzeug 'git')
+          Copy-Item 'scripts\lokal\paket\*' $paket
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Oly-Online
+          path: ${{ runner.temp }}\Oly Test
+      - name: Start per Doppelklick-Datei und Abgleich pruefen
+        shell: bash
+        run: npx tsx scripts/lokal/pruefe-abgleich.mjs --db "$RUNNER_TEMP/abbild.sqlite" --paket "$RUNNER_TEMP/Oly Test/Oly Online" --arbeit "$RUNNER_TEMP/abgleich"
+      - name: Protokolle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: protokolle
+          path: ${{ runner.temp }}\abgleich\*.log

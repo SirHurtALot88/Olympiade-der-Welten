@@ -195,6 +195,29 @@ function runMigrations(database: Database.Database) {
     );
   `);
 
+  // PC-Abgleich (24.12., lib/pc-abgleich/ausleihe.ts): wer einen Spielstand gerade verliehen hat. Bleibt leer, solange `OLY_PC_ABGLEICH` aus ist.
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS pc_ausleihen (
+      save_id TEXT PRIMARY KEY,
+      ausleihe_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      benutzer TEXT NOT NULL DEFAULT '',
+      geraet TEXT NOT NULL DEFAULT '',
+      ausgeliehen_am TEXT NOT NULL,
+      letzter_abgleich_am TEXT,
+      zuletzt_gesehen_am TEXT,
+      offen INTEGER NOT NULL DEFAULT 0,
+      server_pruefsumme TEXT NOT NULL DEFAULT '',
+      end_version INTEGER,
+      nebenstand_save_id TEXT,
+      nebenstand_name TEXT,
+      nebenstand_pruefsumme TEXT,
+      nebenstand_gesehen INTEGER NOT NULL DEFAULT 0,
+      hinweis TEXT,
+      netz TEXT
+    );
+  `);
+
   ensureSaveVersionColumns(database);
   backfillDefaultActiveSavePointer(database);
 }
