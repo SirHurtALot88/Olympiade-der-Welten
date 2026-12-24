@@ -1610,7 +1610,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           injuryStatus: player.injuryStatus ?? null,
           injuryRiskLabel: player.injuryRiskLabel ?? null,
           availabilityBlocker: player.availabilityBlocker ?? null,
-          ...(player.gesperrt ? { gesperrt: true, ...(player.gesperrt.grund === "neuzugang" ? { neuzugang: true } : {}) } : {}),
+          ...(player.gesperrt ? { gesperrt: true, ...(player.gesperrt.grund === "neuzugang" ? { neuzugang: true } : {}), ...(player.gesperrt.grund === "leiden" ? { verweigert: true } : {}) } : {}),
           demands: (demandMap.get(player.id) ?? []).map((demand) => ({
             demandId: demand.demandId,
             label: demand.label,

@@ -120,7 +120,10 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     const ticketsBetrag = arena ? runde1(ticketsRoh) : 0;
     const ticketsRest = arena ? ticketsRoh - ticketsBetrag : (rest0.tickets ?? 0);
     const dauerkarten = runde1(arenaTeil?.dauerkarten ?? 0);
-    const delta = runde1(-gehalt.betrag + sponsor.betrag + einnahme.betrag - unterhalt.betrag + rangAbschlag + marketing.betrag + ticketsBetrag + dauerkarten + (tvKorrektur ?? 0));
+    // LEIDEN-BEHANDLUNG (24.12., Stempel `leidenBehandlung`): die Kosten dieses Spieltags stehen aus der Leiden-Buchung (lib/leiden/leiden-spieltag.ts).
+    const behandlungRoh = (gameState.seasonState.leidenStand?.seasonId === seasonId ? (gameState.seasonState.leidenStand.kosten?.[matchdayId]?.[team.teamId] ?? 0) : 0) + (rest0.leidenBehandlung ?? 0);
+    const behandlung = runde1(behandlungRoh);
+    const delta = runde1(-gehalt.betrag + sponsor.betrag + einnahme.betrag - unterhalt.betrag + rangAbschlag + marketing.betrag + ticketsBetrag + dauerkarten + (tvKorrektur ?? 0) - behandlung);
     neue.push({
       id: spieltagBuchungsId(seasonId, matchdayId, team.teamId),
       seasonId,
@@ -139,6 +142,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
       ...(dauerkarten !== 0 ? { dauerkarten } : {}),
       ...(tvAktiv ? { tvGeld: tv.betrag } : {}),
       ...(tvKorrektur != null ? { tvKorrektur } : {}),
+      ...(behandlung > 0 ? { leidenBehandlung: -behandlung } : {}),
       cashDelta: delta,
       rest: {
         gehalt: gehalt.rest,
@@ -148,6 +152,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
         ...(j.marketing > 0 || marketing.betrag !== 0 ? { marketing: marketing.rest } : {}),
         ...(arena ? { tickets: ticketsRest } : {}),
         ...(tvAktiv ? { tvGeld: tv.rest } : {}),
+        ...(behandlungRoh !== 0 ? { leidenBehandlung: behandlungRoh - behandlung } : {}),
       },
       createdAt: jetzt,
     });
