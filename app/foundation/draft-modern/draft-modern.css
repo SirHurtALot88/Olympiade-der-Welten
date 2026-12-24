@@ -154,7 +154,7 @@
 /* Spannen mit Stufe zeigen auch im Nebel unsere Farbe (Chris, 24.12.), wie die Kästchen im Profil; ohne Stufe bleibt es Nebelblau. */
 .drf .nb.sf-kante { color:var(--sf-farbe, var(--nebel))!important }
 .drf .nb0 { opacity:.78 }
-.drf .mz .ax i.nb { background:rgba(143,180,217,.08) }
+.drf .mz .ax i.nb { background:color-mix(in srgb, var(--sf-farbe, var(--nebel)) 10%, transparent) }
 .drf .scp { display:inline-flex;gap:calc(.12 * var(--u));flex:none }
 .drf .scp i { width:calc(.4 * var(--u));height:calc(.4 * var(--u));border-radius:50%;background:rgba(255,255,255,.14) }
 .drf .scp.s1 i:first-child { background:var(--nebel) }
@@ -633,6 +633,10 @@
 .drf .dsb-gehalt > .sp { flex: 1; }
 .drf .dsb-danach { display: flex; flex-direction: column; text-align: right; font-size: calc(.82 * var(--u)); color: var(--leise); white-space: nowrap; }
 .drf .dsb-danach b { font-size: calc(1.3 * var(--u)); color: var(--tinte); }
+.drf .dsb-budget { display: grid; grid-template-columns: 1fr 1fr; gap: calc(.6 * var(--u)); border-top: 1px solid var(--linie); padding-top: calc(.45 * var(--u)); }
+.drf .dsb-budget .dsb-danach { text-align: left; }
+.drf .dsb-budget b i { font-style: normal; font-size: calc(1.02 * var(--u)); color: var(--leise); }
+.drf .dsb-budget b.minus { color: var(--warn); }
 .drf .dsb-jahre { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(.4 * var(--u)); }
 .drf .dsb-jahre button { display: flex; flex-direction: column; align-items: center; line-height: 1.1; padding: calc(.25 * var(--u)) 0; border: 1px solid var(--linie); border-radius: calc(.4 * var(--u)); cursor: pointer; }
 .drf .dsb-jahre button b { font-size: calc(1.15 * var(--u)); }

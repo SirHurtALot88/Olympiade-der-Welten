@@ -479,7 +479,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
               pickNr={zeig ? rundePick(zeig.eintrag, a.anzeigeVersatz) : null}
               konflikt={konflikte.has(id)}
               aktiv={k.wahl === id}
-              onClick={() => (gewaehlt === id ? k.profil(id) : k.klick(id))}
+              onClick={() => (gewaehlt === id && !k.wahlIstVorschlag ? k.profil(id) : k.klick(id))}
             />
           ))}
         </div>
@@ -1002,7 +1002,7 @@ export function DraftBrett({
                     // Erst die Karte des Picks (Stand jetzt), sonst das Brett: gebuchte Spieler stehen nach dem Neuladen nicht mehr im Feed.
                     const sicht = info?.achsen ? achseAusSpanne(x, info.achsen[x]) : z?.sicht.achsen[x];
                     if (!sicht) return <i key={x} className="nb">?</i>;
-                    return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`}>{sicht.anzeige ?? "?"}</i>;
+                    return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb sf-kante"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`}>{sicht.anzeige ?? "?"}</i>;
                   })}
                 </span>
                 <span className="re"><b className="t">{de(e.abloese ?? 0)}</b></span>
@@ -1162,7 +1162,7 @@ export function DraftBrett({
               <span className="ax t">
                 {MARKT_ACHSEN.map((x) => {
                   const s = z.sicht.achsen[x];
-                  return <i key={x} className={`${s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "nb"} ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`} title={`${ACHSEN_LABEL[x]}-Summe`}>{s.anzeige ?? "?"}</i>;
+                  return <i key={x} className={`${s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "nb sf-kante"} ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`} title={`${ACHSEN_LABEL[x]}-Summe`}>{s.anzeige ?? "?"}</i>;
                 })}
               </span>
               <FitZelle item={it} />

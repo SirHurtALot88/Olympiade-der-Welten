@@ -16,7 +16,7 @@ import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import { absageSignal, verhandlungsSchritt } from "@/app/foundation/transfermarkt-modern/verhandlung-kern";
 import { hinweisText, normalisiere, type Stand } from "@/app/foundation/transfermarkt-modern/VerhandlungsTisch";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
-import type { GeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import type { GeldFreigabe, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import { saisonsText } from "@/lib/contracts/vertragsende";
 import type { ContractShape } from "@/lib/data/olyDataTypes";
 
@@ -55,6 +55,8 @@ export type DraftAngebot = {
   laenge: number | null;
   /** Grund, warum so nicht gebucht werden kann (Vorstand, Kader, Kasse); dann führt der Weg über die Vertragsdetails. */
   sperre: string | null;
+  /** Dieselbe Geldprüfung wie der Kaufweg für dieses Angebot. */
+  pruefung: KaufPruefung | null;
   setzeGehalt: (wert: number) => void;
   setzeLaenge: (wert: number) => void;
   bieten: () => Promise<void>;
@@ -77,7 +79,8 @@ export function useDraftAngebot(input: {
   /** Stand des Drafts: ein neuer Stand rechnet die Vorschau neu. */
   draftStand: number | undefined;
   geld: GeldFreigabe | null;
-  onGepickt: (vertrag: { laenge: number | null; gehalt: number | null }) => void;
+  /** Darf das Nachladen zurückgeben: solange gilt das Angebot als unterwegs. */
+  onGepickt: (vertrag: { laenge: number | null; gehalt: number | null }) => void | Promise<void>;
   onGedaechtnis: () => void;
 }): DraftAngebot {
   const { aktiv, playerId, saveId, seasonId, teamId, source, roomContext, draftStand, name } = input;
@@ -166,9 +169,11 @@ export function useDraftAngebot(input: {
     input.geld && stand && stand.purchasePrice != null
       ? input.geld.pruefe({ fee: stand.purchasePrice, salary: neg?.yearlySalarySchedule?.[0]?.salary ?? stand.gehaltK ?? angebot, playerId: playerId ?? "" })
       : null;
+  // Eine voraussichtliche Absage sperrt nichts: wie am Tisch darf man trotzdem bieten.
+  const gruende = stand?.blocking.filter((b) => b !== "negotiation_verdict_rejected") ?? [];
   const sperre =
-    stand && !stand.canDo && stand.blocking.length
-      ? hinweisText(stand.blocking[0]!)
+    stand && !stand.canDo && gruende.length
+      ? hinweisText(gruende[0]!)
       : geldPruefung && !geldPruefung.passt && geldPruefung.art !== "kasse"
         ? geldPruefung.text
         : null;
@@ -194,7 +199,7 @@ export function useDraftAngebot(input: {
         input.onGedaechtnis();
         return;
       }
-      input.onGepickt({ laenge: werte.laenge, gehalt: werte.gehalt });
+      await input.onGepickt({ laenge: werte.laenge, gehalt: werte.gehalt });
     },
     [anfrage, merkeErgebnis, input],
   );
@@ -287,7 +292,17 @@ export function useDraftAngebot(input: {
     angebot,
     laenge: eingabe.laenge,
     sperre,
-    setzeGehalt: useCallback((wert: number) => aendere({ gehalt: Math.max(GEHALT_SCHRITT, Math.round(wert * 10) / 10), antwort: null }), [aendere]),
+    pruefung: geldPruefung,
+    setzeGehalt: useCallback(
+      (wert: number) => {
+        // Dieselbe Spanne wie der Schieber am Tisch: 70 bis 125 % seiner Forderung.
+        const forderung = neg?.expectedSalary ?? null;
+        const unten = forderung != null ? Math.ceil(forderung * 7) / 10 : GEHALT_SCHRITT;
+        const oben = forderung != null ? Math.floor(forderung * 12.5) / 10 : Number.POSITIVE_INFINITY;
+        aendere({ gehalt: Math.max(unten, Math.min(oben, Math.round(wert * 10) / 10)), antwort: null });
+      },
+      [aendere, neg?.expectedSalary],
+    ),
     // Eine andere Länge verschiebt seine Forderung: das eigene Gehalt gilt dann nicht mehr (wie am Tisch ohne Handeingabe).
     setzeLaenge: useCallback((wert: number) => aendere({ laenge: wert, gehalt: null, antwort: null }), [aendere]),
     bieten,

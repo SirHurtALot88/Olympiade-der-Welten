@@ -8,6 +8,7 @@ import { BekanntBlock } from "@/app/foundation/shared/KaderBekannte";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { kandidatSpanne } from "@/app/foundation/shared/mein-kader-daten";
 import { betragC, de, gehaltSpanneText, mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
+import { draftKasseHover, draftKasseMehr } from "@/lib/finance/draft-kassen-anzeige";
 import { apronWarnungAus } from "@/lib/market/apron-warnung";
 import { hebtInDisziplinen, wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { MARKT_ACHSEN, type MarktAchse } from "@/lib/market/transfermarkt-sicht";
@@ -59,13 +60,56 @@ function Werte({ k, z, preis }: { k: DraftKontext; z: DraftZeile; preis: number 
   );
 }
 
+/**
+ * BUDGET IM ANGEBOT (Chris 24.12.: „wie viel cash man hat … nicht das budget“): was du ausgeben DARFST, vorher und nach diesem Pick. Dieselben
+ * Zahlen wie die Kachel „Transfer frei“ und der Reiter „Mein Kader“. Nur ohne Vorstandsdeckel ist die Kasse die Grenze und heißt dann auch so.
+ */
+function BudgetZeile({ mein, ablöse, gehalt, pruefung }: { mein: NonNullable<DraftKontext["ansicht"]["mein"]>; ablöse: number | null; gehalt: number | null; pruefung: DraftAngebot["pruefung"] }) {
+  const gehaltFrei = mein.budget ? mein.budget.gehalt.frei : mein.gehaltTopf.frei;
+  const transferFrei = mein.transferFrei ?? mein.kasse;
+  // Startdraft mit einer Kasse: Gehalt über dem Sockel kommt aus demselben Topf wie die Ablöse.
+  const mehr = mein.gemeinsameKasse && gehalt != null ? draftKasseMehr(mein.gemeinsameKasse, mein.budget ? mein.budget.gehalt.ausgegeben : mein.gehaltTopf.ausgegeben, gehalt) : 0;
+  const posten = [
+    {
+      id: "transfer",
+      name: mein.transferFrei == null ? "Kasse frei" : "Transfer frei",
+      vor: transferFrei,
+      // Sperrt der Kaufweg, steht hier sein Fehlbetrag: dieselbe Zahl wie im Satz darunter.
+      nach: pruefung && pruefung.fehltTransfer > 0 ? -pruefung.fehltTransfer : ablöse != null ? transferFrei - ablöse - mehr : null,
+      titel:
+        mein.transferFrei == null
+          ? "Der Vorstand setzt gerade keinen Deckel: bezahlt wird aus der Kasse."
+          : `Dein Budget für Ablösen laut Vorstand, jetzt und nach diesem Pick.${mein.kader < mein.pflichtKader ? ` Unter ${mein.pflichtKader} Spielern stoppt es noch keinen Pick.` : ""}${mein.gemeinsameKasse ? ` ${draftKasseHover(mein.gemeinsameKasse, betragC)}` : ""}`,
+    },
+    {
+      id: "gehalt",
+      name: "Gehalt frei",
+      vor: gehaltFrei,
+      nach: pruefung && pruefung.fehltGehalt > 0 ? -pruefung.fehltGehalt : gehalt != null ? gehaltFrei - gehalt : null,
+      titel: `Dein Gehaltsbudget je Saison, jetzt und mit diesem Vertrag.${mein.gemeinsameKasse ? " Was darüber liegt, zahlt der Transfertopf." : ""}`,
+    },
+  ];
+  return (
+    <div className="dsb-budget" data-testid="draft-angebot-budget">
+      {posten.map((p) => (
+        <span key={p.id} className="dsb-danach" title={p.titel}>
+          {p.name}
+          <b className={`t${p.nach != null && p.nach < -0.004 ? " minus" : ""}`} data-testid={`draft-angebot-budget-${p.id}`}>
+            <i>{de(p.vor, 1)} → </i>
+            {p.nach != null ? betragC(p.nach) : "…"}
+          </b>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: DraftZeile; angebot: DraftAngebot; onDetails: () => void }) {
   const mein = k.ansicht.mein!;
   const { stand, antwort } = angebot;
   const neg = stand?.neg;
   const forderung = neg?.expectedSalary ?? null;
   const gehalt = angebot.angebot;
-  const nachher = stand?.salaryBefore != null ? stand.salaryBefore + (neg?.yearlySalarySchedule?.[0]?.salary ?? gehalt ?? 0) : null;
   const chancen = [neg?.acceptChance ?? 0, neg?.counterChance ?? 0, neg?.rejectChance ?? 0];
   const summe = Math.max(1, chancen[0]! + chancen[1]! + chancen[2]!);
   const wunsch = stand?.laufzeit?.wunsch ?? neg?.contractPreference?.idealLength ?? null;
@@ -82,10 +126,8 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
         <button type="button" onClick={() => angebot.setzeGehalt((gehalt ?? 0) - GEHALT_SCHRITT)} disabled={gehalt == null} title="Weniger bieten (Pfeil links)" aria-label="Weniger Gehalt">−</button>
         <b className="t" data-testid="draft-angebot-gehalt">{gehalt != null ? de(gehalt) : "…"}</b>
         <button type="button" onClick={() => angebot.setzeGehalt((gehalt ?? 0) + GEHALT_SCHRITT)} disabled={gehalt == null} title="Mehr bieten (Pfeil rechts)" aria-label="Mehr Gehalt">+</button>
-        <span className="sp" />
-        <span className="dsb-danach" title="Gehälter deines Kaders je Saison mit ihm">Gehalt danach<b className="t">{nachher != null ? betragC(nachher) : "…"}</b></span>
-        <span className="dsb-danach" title="Kasse nach Ablöse und Handgeld">Kasse danach<b className="t">{stand?.cashAfter != null ? betragC(stand.cashAfter) : stand?.purchasePrice != null ? betragC(mein.kasse - stand.purchasePrice) : "…"}</b></span>
       </div>
+      <BudgetZeile mein={mein} ablöse={stand?.purchasePrice ?? null} gehalt={antwort?.gegenGehalt ?? neg?.yearlySalarySchedule?.[0]?.salary ?? gehalt} pruefung={angebot.pruefung} />
       <div className="dsb-jahre" role="group" aria-label="Vertragslänge">
         {[1, 2, 3, 4, 5].map((j) => (
           <button key={j} type="button" className={angebot.laenge === j ? "an" : ""} aria-pressed={angebot.laenge === j} onClick={() => angebot.setzeLaenge(j)} title={`${saisonsText(j)} (Taste ${j})`} data-testid={`draft-angebot-laenge-${j}`}>

@@ -206,6 +206,30 @@ describe("Draft-Brett: die Zeile wählt aus, gehandelt wird rechts", () => {
   });
 });
 
+describe("Draft-Brett: Achsen-Spannen tragen die Stufenfarbe (Chris, 24.12.)", () => {
+  it("auch eine ungenaue Spanne ist nach ihrer Mitte gefärbt, nicht einheitlich nebelblau", () => {
+    const achse = (summe: number) => ({ anzeige: "40–60", exakt: false, sortWert: 3, summe });
+    const z = {
+      item: { playerId: "a", name: "Spieler a", className: "Rogue", race: "Lizard", marketValue: 50, salary: 10, traitsPositive: [], traitsNegative: [] },
+      sicht: { playerId: "a", name: "Spieler a", stufe: 0, disziplinen: {}, achsen: { pow: achse(90), spe: achse(5), men: achse(25), soc: achse(35) } },
+    };
+    const k = {
+      ansicht: { mein: mein({ darfPicken: false }), gefragt: {}, verlauf: [], picks: 0 },
+      zeilen: [z],
+      zeilenById: new Map([["a", z]]),
+      feedBusy: false,
+      nebelAus: false,
+      disziplin: "hockey",
+      stufenSchwellen: { pow: [10, 20, 30, 40], spe: [10, 20, 30, 40], men: [10, 20, 30, 40], soc: [10, 20, 30, 40] },
+      wunsch: new Set<string>(),
+      portrait: () => null,
+      wahl: null,
+    } as never;
+    const h = renderToStaticMarkup(createElement(DraftBrett, { k, aktionen: {} as never, tastenAktiv: false }));
+    for (const farbe of ["blau", "rot", "gelb", "gruen"]) expect(h).toContain(`class="nb sf-kante sf-${farbe}"`);
+  });
+});
+
 describe("Verdrahtung: Draft und Transfermarkt folgen derselben Regel", () => {
   const lies = (p: string) => readFileSync(p, "utf8");
 

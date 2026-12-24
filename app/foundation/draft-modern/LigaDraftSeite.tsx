@@ -65,6 +65,7 @@ import { useKaderBekannte } from "@/app/foundation/shared/KaderBekannte";
 import { betragC, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, gespielteRunden, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
+import { erzeugeTaktSchutz, istGehalteneLeertaste, knopfDarfPicken, taktSchutzSchluessel } from "./draft-takt-schutz";
 import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
@@ -526,7 +527,8 @@ export default function LigaDraftSeite({
         wahl,
         wahlIstVorschlag,
         setWahl,
-        klick: (id) => (gepickt.has(id) ? setProfilId(id) : klickAuswahlOderProfil(id, wahl, setWahl, setProfilId)),
+        // Eine nur vorgewählte Zeile öffnet beim ersten Klick noch nicht das Profil, sonst springt man ungewollt weg.
+        klick: (id) => (gepickt.has(id) ? setProfilId(id) : klickAuswahlOderProfil(id, wahlIstVorschlag ? null : wahl, setWahl, setProfilId)),
         nameKlick: (id) => nameKlickAuswahlUndProfil(id, !gepickt.has(id), setWahl, setProfilId),
         schau,
         setSchau,
@@ -554,7 +556,8 @@ export default function LigaDraftSeite({
     onGepickt: (vertrag) => {
       const name = wahlZeile?.item.name ?? "Spieler";
       draft.meldung("g", `${name} unterschreibt`, [vertrag.laenge != null ? saisonsText(vertrag.laenge) : null, vertrag.gehalt != null ? `${betragC(vertrag.gehalt)} je Saison` : null].filter(Boolean).join(" · ") || "Vertrag wie angeboten.");
-      void draft.lade();
+      // Bis der neue Stand da ist, bleibt das Angebot „beschäftigt“: kein zweiter Klick auf den alten.
+      return draft.lade();
     },
     onGedaechtnis: () => void draft.lade(),
   });
@@ -583,23 +586,33 @@ export default function LigaDraftSeite({
       }
     }
   };
-  // Seit wann du dran bist: eine gehaltene oder nachgedrückte Leertaste soll nicht gleich bieten.
-  const dranSeit = useRef(0);
-  const binDran = Boolean(meinStand?.darfPicken);
+  // Eine gehaltene oder nachgedrückte Leertaste soll nichts Neues auslösen (`draft-takt-schutz`).
+  const [taktSchutz] = useState(() => erzeugeTaktSchutz());
+  const schutzSchluessel = taktSchutzSchluessel({ binDran: Boolean(meinStand?.darfPicken), draftStand: ansicht?.stand, antwort: angebot.antwort, beschaeftigt: angebot.beschaeftigt, vorwahl: wahlIstVorschlag ? wahl : null });
   useEffect(() => {
-    if (binDran) dranSeit.current = Date.now();
-  }, [binDran]);
+    taktSchutz.merke(schutzSchluessel);
+  }, [taktSchutz, schutzSchluessel]);
+  // Gehaltene Taste: vor der Schale abfangen (Aufnahme-Phase), sonst löst jede Wiederholung den Knopf wieder aus.
+  useEffect(() => {
+    const schlucke = (e: KeyboardEvent) => {
+      if (!istGehalteneLeertaste(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("keydown", schlucke, true);
+    return () => window.removeEventListener("keydown", schlucke, true);
+  }, []);
 
   /** Der goldene Knopf am eigenen Zug: er sagt immer, was als Nächstes passiert. */
   const pickKnopf = ((): { label: string; title: string; statusClass: string; onClick: () => void } | null => {
     const mein = meinStand;
-    if (!mein?.darfPicken || !mein.amZug) return null;
+    if (!mein || !knopfDarfPicken(mein)) return null;
     const bereit = (label: string, title: string, tun: () => void) => ({
       label,
       title,
       statusClass: "is-ready",
       onClick: () => {
-        if (Date.now() - dranSeit.current > 400) tun();
+        if (taktSchutz.frei()) tun();
       },
     });
     const z = wahlZeile;
