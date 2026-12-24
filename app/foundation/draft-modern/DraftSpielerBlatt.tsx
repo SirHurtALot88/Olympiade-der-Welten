@@ -209,7 +209,6 @@ export function DraftSpielerBlatt({
   vergleichId,
   onVergleich,
   onDetails,
-  knopf,
 }: {
   k: DraftKontext;
   playerId: string | null;
@@ -220,7 +219,6 @@ export function DraftSpielerBlatt({
   onVergleich: (id: string | null) => void;
   onDetails: () => void;
   /** Im Nachzug steht oben „Draft abschließen“: dann braucht das Angebot hier seinen eigenen Knopf. */
-  knopf: { label: string; onClick: () => void } | null;
 }) {
   const mein = k.ansicht.mein;
   const z = playerId ? k.zeilenById.get(playerId) : undefined;
@@ -314,9 +312,6 @@ export function DraftSpielerBlatt({
           {!k.verhandlung ? <VertragWahl sicht={vertrag} name={it.name} listenpreis={`${it.gehaltSpanne ? gehaltSpanneText(it.salary, it.gehaltSpanne) : de(it.salary ?? 0)} C`} /> : null}
         </div>
       )}
-      {knopf && !weg && !abgesagt ? (
-        <button type="button" className="knopf haupt dsb-pick" onClick={knopf.onClick} data-testid="draft-mein-picken">{knopf.label}</button>
-      ) : null}
 
       {vergleich ? (
         <Vergleich k={k} a={vergleich} b={z} />

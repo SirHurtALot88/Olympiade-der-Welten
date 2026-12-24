@@ -180,6 +180,7 @@ export function Kopfleiste({
   setImmerVor,
   onSkip,
   onVor,
+  onFertig,
   zeig,
 }: {
   k: DraftKontext;
@@ -192,6 +193,8 @@ export function Kopfleiste({
   onSkip: () => void;
   /** KI-Picks bis zum nächsten menschlichen Zug in einem Rutsch fahren (19.11.). */
   onVor: () => void;
+  /** Nachzug: „Draft abschließen“ (fragt nach). Bewusst nicht auf der Leertaste. */
+  onFertig: () => void;
   zeig: DraftZeig | null;
 }) {
   const a = k.ansicht;
@@ -252,6 +255,9 @@ export function Kopfleiste({
         {!vorbei && a.mein?.art === "mensch" ? (
           <>
             {/* 23.12.: im Nachzug läuft kein KI-Takt mehr, es gibt nichts abzuspielen */}
+            {a.status === "nachzug" && a.mein.status === "nachzug" && a.mein.darfFertig ? (
+              <button type="button" className="knopf" onClick={onFertig} title={`Kader ${a.mein.kader} · beendet deinen Kaderaufbau an der Draft-Tafel (fragt nach)`} data-testid="draft-abschliessen">Draft abschließen</button>
+            ) : null}
             {a.status === "nachzug" ? null : (
             <div className="seg" title="Tempo der KI-Picks. Für deinen Pick gibt es kein Zeitlimit.">
               <button type="button" className={tempo === 0 ? "an" : ""} onClick={onPause} title="Pause" aria-label="Pause">❚❚</button>

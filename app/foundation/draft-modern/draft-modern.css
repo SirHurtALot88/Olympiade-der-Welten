@@ -651,7 +651,6 @@
 .drf .dsb-fuss { align-items: center; }
 .drf .dsb-sperre { color: var(--warn); font-size: calc(.82 * var(--u)); line-height: 1.2; }
 .drf .dsb-gross { font: 400 calc(1.5 * var(--u))/1.2 var(--haus); color: var(--creme); }
-.drf .dsb-pick { align-self: stretch; }
 
 .drf .dsb-werte { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(.3 * var(--u)) calc(.4 * var(--u)); }
 .drf .dsb-werte > div { background: var(--flaeche-2); border: 1px solid var(--linie); padding: calc(.25 * var(--u)) calc(.55 * var(--u)); min-width: 0; }
