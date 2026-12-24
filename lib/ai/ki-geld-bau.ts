@@ -36,8 +36,9 @@ export function geldBauLohnt(gameState: GameState, teamId: string, facilityId: F
 
 /** Was die KI unter diesen Regeln nie baut: die alte Arena (wo die neue gilt) und das Lagezentrum über Stufe 1. */
 export function kiBauGesperrt(gameState: GameState, facilityId: FacilityId, aktuelleStufe: number): boolean {
+  if (!gebaeudeWerteAktivFuer(gameState)) return false; // laufende Saison ohne die Regel: der Bauplan bleibt, wie er ist
   if (facilityId === "arena_upgrade") return arenaAktiv(gameState);
-  return facilityId === "analytics_room" && aktuelleStufe >= 1 && gebaeudeWerteAktivFuer(gameState);
+  return facilityId === "analytics_room" && aktuelleStufe >= 1;
 }
 
 export type KiGeldBauWahl = { facilityId: FacilityId; stufe: number; kosten: number; saisons: number };

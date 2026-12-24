@@ -27,6 +27,8 @@ export function fanbasisVon(gameState: GameState, teamId: string): number {
 function fanSchnitt(gameState: GameState): number {
   const bekannt = fanSchnittMerker.get(gameState);
   if (bekannt != null) return bekannt;
+  // Schutz vor einem Kreis: die Ausgangslage einer Umstiegs-Arena fragt selbst wieder die Gebaeude (dann gilt Fan-Faktor 1).
+  fanSchnittMerker.set(gameState, 0);
   let summe = 0;
   let n = 0;
   for (const t of gameState.teams ?? []) {
