@@ -1,6 +1,6 @@
 /* Gemeinsames rechtes Panel (UX-Umbau 19.11., PR B): Wirkung, Mein Kader in ⟨Disziplin⟩, Kasse. Gilt in Draft (.tmk.drf) und Markt (.tmk). */
-.tmk #m-fokus .fb h4, .tmk #l-ich .fb h4 { margin: calc(.2 * var(--u)) 0 0; font: 400 calc(1.05 * var(--u))/1 var(--haus); letter-spacing: .03em; text-transform: none; color: var(--creme); white-space: nowrap; }
-.tmk #m-fokus .fb h4 span, .tmk #l-ich .fb h4 span { margin-left: auto; font: 700 calc(.58 * var(--u)) var(--zahl, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--stumm); }
+.tmk #m-fokus .fb h4, .tmk .drf-blatt-kader .fb h4 { margin: calc(.2 * var(--u)) 0 0; font: 400 calc(1.05 * var(--u))/1 var(--haus); letter-spacing: .03em; text-transform: none; color: var(--creme); white-space: nowrap; }
+.tmk #m-fokus .fb h4 span, .tmk .drf-blatt-kader .fb h4 span { margin-left: auto; font: 700 calc(.58 * var(--u)) var(--zahl, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--stumm); }
 .tmk .wirk.wirk-neu div { padding: calc(.3 * var(--u)) calc(.5 * var(--u)); }
 .tmk .wirk.wirk-neu div b { font: 400 calc(.98 * var(--u))/1.1 var(--haus); color: #fff; }
 .tmk .wirk.wirk-neu .t { font-size: calc(.78 * var(--u)); color: var(--leise); }

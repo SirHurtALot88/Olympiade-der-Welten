@@ -82,7 +82,7 @@ const FoundationBattleArenaHost = dynamic(ladeBattleArenaHost, {
 import SpieltagswertungKurz from "@/app/foundation/discipline-stage/SpieltagswertungKurz";
 import { saisonRangOffen } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
 import { baueArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
-import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS } from "@/lib/foundation/battle-arena/arena-spielende";
+import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS, nochmalBuchenEingabe } from "@/lib/foundation/battle-arena/arena-spielende";
 import type {
   MatchdayPanelPlayerRow,
   MatchdayPanelSideResult,
@@ -2873,7 +2873,8 @@ export default function DisciplineStageArena({
       // zweites Mal aufloest. Ohne sie rechnete der Commit ueber den Zustand, den er im Moment des
       // Buchens vorfindet; bewegte sich dazwischen etwas an den Aufstellungen, landete im
       // Saisonstand etwas anderes als das, was ueber den Schirm gelaufen war.
-      const perQuickSim = quickSimDisziplinenRef.current.delete(finishedDisciplineId);
+      // Das Quick-Sim-Merkmal faellt erst nach gelungener Buchung, damit „Nochmal“ denselben schnellen Weg nimmt.
+      const perQuickSim = quickSimDisziplinenRef.current.has(finishedDisciplineId);
       void onCommitDiscipline(side, preview, perQuickSim ? { quickSim: true } : undefined)
         .then((ergebnis) => {
           /**
@@ -2890,6 +2891,7 @@ export default function DisciplineStageArena({
           const gebucht =
             ergebnis != null &&
             (ergebnis as { summary?: { standingsApplyAllowed?: boolean } }).summary?.standingsApplyAllowed === true;
+          if (gebucht) quickSimDisziplinenRef.current.delete(finishedDisciplineId);
           setCommitStateByDiscipline((prev) => ({
             ...prev,
             [finishedDisciplineId]: gebucht ? "booked" : "failed",
@@ -3074,6 +3076,13 @@ export default function DisciplineStageArena({
     : null;
   // Wertung (noch) nicht da: dann steht nur die Meldung mit „Erneut laden“, keine Vorschau-Marke und kein zweiter Knopf.
   const nurLadeHinweis = battleOhneMotorGrund === "offen";
+  // Solange die Wertung der Disziplin geladen wird, sagt es auch der goldene Knopf im Kopf („Arena starten“ führte hierher zurück).
+  const wertungLaedt = nurLadeHinweis && (previewState === "idle" || previewState === "loading");
+  useEffect(() => {
+    if (!wertungLaedt) return undefined;
+    setArenaTakt({ phase: "laden", label: "Arena lädt", title: "Die Arena wird geladen", statusClass: "is-ready", busy: true, onClick: () => {} });
+    return () => loescheArenaTakt("laden");
+  }, [wertungLaedt]);
   // Die Disziplin hat ein Arena-Spiel, es liegt aber keines vor: technisch gescheitert, nicht "gibt es noch nicht".
   const arenaBildFehlt = battleOhneMotorGrund === "bruecke" && wirdAusMotorGebucht(disciplineId);
   const istSpieltagsDisziplin =
@@ -3189,14 +3198,23 @@ export default function DisciplineStageArena({
     commitStateByDiscipline[disciplineId] !== "unknown";
   // VORRECHNEN (23.12.): laeuft die Spieltags-Disziplin ein paar Sekunden, rechnet der Server die Buchung schon einmal im Speicher. Am Ende ist
   // „Weiter“ dann fast sofort da. Geschrieben und gezeigt wird weiter erst beim Zieleinlauf. Die Wartezeit laesst die Buehne erst in Ruhe laden.
+  const vorrechnenRef = useRef<(() => void) | null>(null);
+  const vorrechenSeite =
+    !onPrepareDiscipline || devMode || !preview || !istSpieltagsDisziplin || activeSideScoredInSave || (roomContext && !istRaumHost)
+      ? null
+      : matchdaySides.d1?.disciplineId === disciplineId
+        ? "d1"
+        : matchdaySides.d2?.disciplineId === disciplineId && scoringProgress?.d1.scored
+          ? "d2"
+          : null;
+  vorrechnenRef.current = vorrechenSeite ? () => onPrepareDiscipline?.(vorrechenSeite, preview) : null;
   useEffect(() => {
-    if (!onPrepareDiscipline || devMode || !preview || !istSpieltagsDisziplin || activeSideScoredInSave) return;
-    if (roomContext && !istRaumHost) return;
-    const side = matchdaySides.d1?.disciplineId === disciplineId ? "d1" : matchdaySides.d2?.disciplineId === disciplineId ? "d2" : null;
-    if (!side || (side === "d2" && !scoringProgress?.d1.scored)) return;
-    const timer = window.setTimeout(() => onPrepareDiscipline(side, preview), VORRECHNEN_NACH_MS);
+    if (!vorrechenSeite) return;
+    const timer = window.setTimeout(() => vorrechnenRef.current?.(), VORRECHNEN_NACH_MS);
     return () => window.clearTimeout(timer);
-  }, [onPrepareDiscipline, devMode, preview, istSpieltagsDisziplin, activeSideScoredInSave, roomContext, istRaumHost, matchdaySides, disciplineId, scoringProgress]);
+  }, [vorrechenSeite, preview, disciplineId]);
+  // Quick-Sim wartet nicht auf den Zeitgeber: der Server rechnet die Buchung, waehrend der Motor noch rechnet (24.12.).
+  const beimQuickSimStart = useCallback(() => vorrechnenRef.current?.(), []);
   const weiterZuZweiter = useMemo(() => {
     if (devMode || !zweiteDisziplinId || zweiteDisziplinId === disciplineId) return null;
     // Erst wenn die gezeigte Seite im Spielstand gewertet ist (sonst meldet die Seite unten die fehlende Buchung). Waehrend der
@@ -3256,21 +3274,37 @@ export default function DisciplineStageArena({
     const timer = window.setTimeout(() => setOhneWartenErlaubt(true), ARENA_OHNE_WARTEN_NACH_MS);
     return () => window.clearTimeout(timer);
   }, [hostWartetAufMitspieler, disciplineId]);
-  const weiterKnopfEingabe = useMemo(
-    () => (weiterZuZweiter && hostWartetAufMitspieler && ohneWartenErlaubt ? { ...weiterZuZweiter, onOhneWarten: weiterZuZweiter.onWeiter } : weiterZuZweiter),
-    [weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
+  const nochmalBuchen = useMemo(
+    () =>
+      nochmalBuchenEingabe({
+        // Steht die Wertung inzwischen doch im Spielstand, bucht nichts mehr: dann gilt wieder der normale Knopf.
+        commitState: activeSideScoredInSave ? "booked" : commitStateByDiscipline[disciplineId],
+        nurZuschauer: Boolean(roomContext) && !istRaumHost,
+        onNochmal: () => commitFinishedDiscipline(disciplineId),
+      }),
+    [activeSideScoredInSave, commitStateByDiscipline, disciplineId, roomContext, istRaumHost, commitFinishedDiscipline],
   );
+  const weiterKnopfEingabe = useMemo(
+    () =>
+      nochmalBuchen ??
+      (weiterZuZweiter && hostWartetAufMitspieler && ohneWartenErlaubt ? { ...weiterZuZweiter, onOhneWarten: weiterZuZweiter.onWeiter } : weiterZuZweiter),
+    [nochmalBuchen, weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
+  );
+  // Spieltag, dessen letzte Disziplin per Quick-Sim endete (s. `nurWertung` unten).
+  const [quickSimEndeFuer, setQuickSimEndeFuer] = useState<string | null>(null);
   const beimBattleArenaEnde = useCallback(
-    (info: { disziplin: string; sieger: 0 | 1 | null }) => {
+    (info: { disziplin: string; sieger: 0 | 1 | null; quickSim?: boolean }) => {
       if (info.disziplin !== disciplineId) return;
       setBattleArenaSieger(info);
+      const letzte = matchdaySides.d2?.disciplineId ? matchdaySides.d2.disciplineId : matchdaySides.d1?.disciplineId;
+      if (info.quickSim && letzte === disciplineId) setQuickSimEndeFuer(matchdayId ?? null);
       // Dasselbe wie `onEnded` der klassischen Buehne unten -- ein Ende, ein Buchungsweg.
       setArenaEnded(true);
       setReplayingDisciplineId(null);
       setEndedDisciplineIds((prev) => (prev.has(disciplineId) ? prev : new Set(prev).add(disciplineId)));
       commitFinishedDiscipline(disciplineId);
     },
-    [disciplineId, commitFinishedDiscipline],
+    [disciplineId, commitFinishedDiscipline, matchdaySides, matchdayId],
   );
 
   // S2: Doppel-Klick-Schutz für „Spieltag auswerten & weiter".
@@ -3287,6 +3321,19 @@ export default function DisciplineStageArena({
   const wertungVerfuegbar = Boolean(mode === "real" && preview && matchdayPanel && panelD1Revealed && (panelD2Revealed || !matchdayPanel.d2));
   const wertungOffen = wertungVerfuegbar && (wertungWahl && wertungWahl.matchdayId === (matchdayId ?? null) ? wertungWahl.offen : battleModusArena && !devMode);
   const [ergebnisWunsch, setErgebnisWunsch] = useState<{ disziplin: string; nummer: number } | null>(null);
+  /**
+   * ERGEBNIS STATT VORRAUM (24.12.): Die Arena-Vollflaeche liegt UEBER der Spieltagswertung. War der Spieltag beim Oeffnen schon
+   * fertig gebucht („Spieltagsergebnis anschauen“), stand deshalb der Vorraum von Disziplin 1 davor. Dasselbe nach dem Quick-Sim
+   * der letzten Disziplin: ein Klick weniger. In beiden Faellen wird die Vollflaeche nicht aufgebaut, solange die Wertung offen ist
+   * -- und erst, wenn gebucht ist (vorher bleibt das Spielende stehen, sonst standen Plaetze und Punkte leer).
+   */
+  const spieltagFertigGebucht = scoringProgress?.completion === "complete";
+  const [beimOeffnen, setBeimOeffnen] = useState(() => ({ matchdayId: matchdayId ?? null, fertig: spieltagFertigGebucht }));
+  if (beimOeffnen.matchdayId !== (matchdayId ?? null)) setBeimOeffnen({ matchdayId: matchdayId ?? null, fertig: spieltagFertigGebucht });
+  const nurWertung =
+    wertungOffen &&
+    ((beimOeffnen.fertig && endedDisciplineIds.size === 0) ||
+      (quickSimEndeFuer != null && quickSimEndeFuer === (matchdayId ?? null) && spieltagFertigGebucht));
   const spieltagWeiter = useCallback(async () => {
     if (arenaGuestLocked || advancingRef.current || !onAdvanceMatchday) return;
     advancingRef.current = true;
@@ -3758,7 +3805,7 @@ export default function DisciplineStageArena({
         </label>
       </div>
 
-      {battleArenaSpieltag ? (
+      {nurWertung ? null : battleArenaSpieltag ? (
         <div data-testid="arena-battle-spieltag" data-art={battleArenaSpieltag.art} style={{ marginBottom: 14 }}>
           <FoundationBattleArenaHost
             gameState={gameState}
@@ -3788,6 +3835,7 @@ export default function DisciplineStageArena({
               hud: battleArenaHudKontext,
               gebucht: battleArenaGebucht,
               weiter: weiterKnopfEingabe,
+              onQuickSimStart: beimQuickSimStart,
               direktZumErgebnis: ergebnisWunsch?.disziplin === disciplineId ? ergebnisWunsch.nummer : null,
               zurWertung: () => setWertungWahl({ matchdayId: matchdayId ?? null, offen: true }),
             }}
@@ -4219,6 +4267,8 @@ export default function DisciplineStageArena({
             border: `1px solid ${commitState === "failed" ? "var(--nl-risk)" : "var(--nl-line)"}`,
             color: commitState === "failed" ? "var(--nl-risk)" : "var(--nl-good)",
             background: "var(--nl-panel)",
+            // Gescheitert muss man sehen, auch ueber der Arena-Vollflaeche und der Spieltagswertung.
+            ...(commitState === "failed" ? { position: "fixed", left: "50%", bottom: 16, transform: "translateX(-50%)", zIndex: "var(--z-hover)", maxWidth: "min(90vw, 760px)" } : null),
           }}
         >
           {commitState === "pending"
@@ -4240,9 +4290,17 @@ export default function DisciplineStageArena({
                    * Fehler BEIM LESEN der Antwort jetzt, was sie wirklich weiss: naemlich nichts.
                    */
                   `Die Antwort kam nicht an — ob gebucht wurde, ist unklar. ${commitFailureReason[disciplineId] ?? ""} Bitte den Saisonstand prüfen, bevor du erneut wertest.`.trim()
-                : commitFailureReason[disciplineId]
-                  ? `Die Punkte wurden nicht gebucht — ${commitFailureReason[disciplineId]}`
-                  : "Die Wertung ist fehlgeschlagen. Die Punkte wurden nicht gebucht."}
+                : `Die Punkte wurden noch nicht gebucht.${commitFailureReason[disciplineId] ? ` ${commitFailureReason[disciplineId]}` : ""}`}
+          {commitState === "failed" ? (
+            <button
+              type="button"
+              data-testid="arena-discipline-commit-retry"
+              onClick={() => commitFinishedDiscipline(disciplineId)}
+              style={{ flex: "none", padding: "7px 16px", fontWeight: 800, border: 0, borderRadius: 9, cursor: "pointer", color: "#1c1404", background: "var(--nl-gold)" }}
+            >
+              Nochmal
+            </button>
+          ) : null}
         </div>
       ) : null}
 
