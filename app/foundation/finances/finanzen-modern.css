@@ -1350,51 +1350,98 @@ button.fin-tz:hover {
 .fin-gf-seg.is-luecke b {
   font-size: clamp(15px, 0.9vw, 24px);
 }
-.fin-gf-seg.is-kasse {
-  background: var(--bc-flaeche-3);
-  color: var(--bc-creme);
-  border-right: 0;
-}
-.fin-gf-seg.is-kasserest {
-  border: 2px dashed var(--richtung-schlecht);
-  background: color-mix(in srgb, var(--richtung-schlecht) 18%, var(--bc-flaeche-1));
-  color: var(--richtung-schlecht);
-  align-items: center;
-}
-.fin-gf-seg.is-kasserest.is-plus {
-  border-color: var(--richtung-gut);
-  background: color-mix(in srgb, var(--richtung-gut) 16%, var(--bc-flaeche-1));
-  color: var(--richtung-gut);
-}
-.fin-gf-seg.is-kasserest b {
-  font: 700 clamp(17px, 1.05vw, 28px) / 1.1 var(--bc-zahl);
-}
-.fin-gf-notiz {
-  align-self: center;
-  margin-left: 10px;
-  /* Deckt die Skalenlinien ab, die sonst durch die Beschriftung laufen. */
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--bc-flaeche-1);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  white-space: nowrap;
-}
-.fin-gf-notiz b {
-  font-size: clamp(17px, 1.05vw, 28px);
-  color: var(--bc-creme);
-}
-.fin-gf-notiz span {
-  font-size: var(--fin-klein);
-  color: var(--bc-leise);
-}
 .fin-gf-klein {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 16px;
   font-size: var(--fin-klein);
   color: var(--bc-leise);
+}
+.fin-gf-hk-notiz {
+  max-width: 260px;
+  white-space: normal;
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--bc-stumm);
+}
+
+.fin-gf-invest {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--bc-linie);
+  padding-top: 8px;
+}
+.fin-gf-karten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fin-gf-karte {
+  flex: 1 1 150px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 12px;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 8px;
+  background: var(--bc-flaeche-2);
+  font-size: var(--fin-klein);
+  color: var(--bc-leise);
+}
+.fin-gf-karte strong,
+.fin-gf-glied strong {
+  font-size: clamp(18px, 1.1vw, 28px);
+  line-height: 1.1;
+  color: var(--bc-creme);
+}
+.fin-gf-karte strong.is-ein,
+.fin-gf-glied strong.is-ein {
+  color: var(--richtung-gut);
+}
+.fin-gf-karte strong.is-aus,
+.fin-gf-glied strong.is-aus {
+  color: var(--richtung-schlecht);
+}
+.fin-gf-kasse {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 22px;
+  border-top: 1px solid var(--bc-linie);
+  padding-top: 8px;
+}
+.fin-gf-glied {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 10px;
+  align-items: baseline;
+  font-size: var(--fin-klein);
+  color: var(--bc-stumm);
+}
+.fin-gf-glied i {
+  grid-row: span 2;
+  align-self: center;
+  font: 700 clamp(18px, 1.2vw, 30px) var(--bc-zahl);
+  font-style: normal;
+  color: var(--bc-leise);
+}
+.fin-gf-glied span {
+  grid-column: 2;
+}
+.fin-gf-glied:first-child span,
+.fin-gf-glied:first-child strong {
+  grid-column: 1;
+}
+.fin-gf-glied strong {
+  grid-column: 2;
+}
+.fin-gf-glied small {
+  grid-column: 2;
+  font-size: var(--fin-klein);
 }
 .fin-gf-satz {
   flex: none;
