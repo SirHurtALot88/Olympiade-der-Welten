@@ -757,7 +757,7 @@ export function getExpectationRankObjective(input: {
       rewardCash: geschafft ? 3 : undefined,
       boardConfidenceDelta: currentRank == null ? 0 : geschafft ? 0.75 : -1,
       rankTarget: true,
-      source: "vorstand_alles_auf_eine_karte",
+      source: ALLES_KARTE_ZIEL_SOURCE,
     };
   }
   return {
@@ -2739,6 +2739,8 @@ function objectiveFamilyPrefix(objectiveId: string): string | null {
 
 const SPONSOR_CHOICE_PENDING_SOURCE = "sponsor_v2_choice_pending";
 const SPONSOR_CONTRACT_SOURCE = "sponsor_v2_contract";
+/** Quelle des Saisonziels, wenn „Alles auf eine Karte“ es ersetzt hat: sperrt zugleich den Tausch (`istZielTauschbar`). */
+export const ALLES_KARTE_ZIEL_SOURCE = "vorstand_alles_auf_eine_karte";
 
 /** Getauschte Latte, dazu das danach Vereinbarte: beim Saisonziel wandert die Marke um die Differenz zum Stand beim Tausch. */
 function latteNachVereinbarung(gameState: GameState, teamId: string, stored: TeamSeasonObjectiveRecord, generated: TeamSeasonObjectiveRecord) {
@@ -2847,7 +2849,9 @@ function mergeStoredTeamObjectives(input: {
     // gefällt: der Kandidaten-Pool durchläuft die Auswahl gar nicht. Ohne diese Übernahme bekäme ein
     // einmal herabgestuftes Rang-Ziel seine Strafe zurück.
     const optional = storedObjective.optional === true;
-    const generatedLabel = isGeneratorAuthoredLabel(storedObjective, generatedObjective)
+    // „Alles auf eine Karte“ IST das Saisonziel: Name, Marke, Lohn, Strafe und Quelle kommen von der Karte, auch nach einem Zieltausch.
+    const karteZiel = generatedObjective.source === ALLES_KARTE_ZIEL_SOURCE;
+    const generatedLabel = karteZiel || isGeneratorAuthoredLabel(storedObjective, generatedObjective)
       ? generatedObjective.label || storedObjective.label
       : storedObjective.label || generatedObjective.label;
 
@@ -2875,10 +2879,12 @@ function mergeStoredTeamObjectives(input: {
       // Ziel den Hinweis auch noch in der Abrechnung, in der es längst feststeht.
       provisional: generatedObjective.provisional,
       vorstandRang: generatedObjective.vorstandRang,
-      source: appendObjectiveSource(storedObjective.source, "status_refresh"),
+      source: appendObjectiveSource(karteZiel ? ALLES_KARTE_ZIEL_SOURCE : storedObjective.source, "status_refresh"),
       // VORSTAND_GESPRAECH_REGEL „neu": im Gespraech auf eine andere Latte getauscht. Marke, Status und Vertrauenswirkung rechnen
       // gegen die getauschte Marke (Stand kommt weiter vom Generator); Label und Text bleiben die beim Tausch geschriebenen.
-      ...(storedObjective.lattenTausch ? latteNachVereinbarung(input.gameState, input.teamId, storedObjective, generatedObjective) : {}),
+      // Unter der Karte bleibt `lattenTausch` nur als Gedaechtnis (`getauschtesRangZiel`) stehen und ueberschreibt nichts.
+      ...(storedObjective.lattenTausch && !karteZiel ? latteNachVereinbarung(input.gameState, input.teamId, storedObjective, generatedObjective) : {}),
+      ...(karteZiel ? { ersetzt: undefined } : {}),
     });
   }
 

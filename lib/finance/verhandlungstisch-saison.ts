@@ -5,7 +5,7 @@
  * Wert aus `vorstand-gespraech.ts`. Neu ist nur, dass mehrere nebeneinander liegen dürfen. Eine Unterschrift kostet EIN Gespräch.
  * GEZEIGT = GEBUCHT: Seite und Server rufen dieselben Funktionen; der Bildschirm schickt nur Punkt und Stufe (`tisch_saison_unterschreiben`).
  */
-import { frischeVerschobenesZielAuf, findeZielErsatz, istZielTauschbar } from "@/lib/board/team-season-objectives-service";
+import { ALLES_KARTE_ZIEL_SOURCE, frischeVerschobenesZielAuf, findeZielErsatz, istZielTauschbar } from "@/lib/board/team-season-objectives-service";
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import { zielTauschAngebote } from "@/lib/board/ziel-tausch-angebote";
 import type { GameState, VorstandBitteArt, VorstandGespraechZustand, VorstandZusageArt } from "@/lib/data/olyDataTypes";
@@ -32,7 +32,7 @@ import {
 import { gegenleistungInfo, GEGENLEISTUNGEN_REIHE } from "@/lib/finance/vorstand-gespraech-bezug";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import type { TischPunkt, TischStufe } from "@/lib/finance/verhandlungstisch-punkte";
-import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
+import { ersetzendeKarte, vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { verhandlungstischAktivFuer } from "@/lib/resolve/verhandlungstisch";
 import { zielKlartext } from "@/lib/text/ziel-klartext";
@@ -175,7 +175,9 @@ export function saisonTischLage(gameState: GameState, teamId: string): SaisonLag
 
   // Ziel tauschen: je tauschbarem Ziel ein Punkt, die Stufen sind seine Ersatzangebote.
   const neu = vorstandGespraechNeuFuer(gameState);
-  const tauschbar = (gameState.seasonState.teamSeasonObjectives ?? []).filter((o) => o.seasonId === gameState.season.id && o.teamId === teamId && istZielTauschbar(o));
+  // Das Kartenziel bleibt grau in der Liste stehen, mit Grund im Hover.
+  const istKartenZiel = (o: { source?: string | null }) => (o.source ?? "").includes(ALLES_KARTE_ZIEL_SOURCE);
+  const tauschbar = (gameState.seasonState.teamSeasonObjectives ?? []).filter((o) => o.seasonId === gameState.season.id && o.teamId === teamId && (istZielTauschbar(o) || istKartenZiel(o)));
   for (const o of tauschbar) {
     const altName = zielKlartext(o.label);
     const zu = sperreVon({ bitte: "ziel", zielId: o.objectiveId, zusagen: [] });
@@ -200,7 +202,7 @@ export function saisonTischLage(gameState: GameState, teamId: string): SaisonLag
       seite: "nimm",
       gruppe: "Erfolg",
       titel: `Tauschen: ${altName}`,
-      hinweis: stufen.length === 1 ? "ein Ersatz" : `${stufen.length} Angebote`,
+      hinweis: istKartenZiel(o) ? "steht fest" : stufen.length === 1 ? "ein Ersatz" : `${stufen.length} Angebote`,
       zu: zu ?? (stufen.length ? null : "Der Vorstand hat für dieses Ziel gerade kein Angebot."),
       stufen: stufen.length ? stufen : [{ text: "", gewicht: 0, folge: "", kurz: "" }],
     }));
@@ -448,6 +450,8 @@ export function lasseSaisonGespraech(gameState: GameState, teamId: string): Sais
 
 /** Das Saisonziel, das nach dieser Wahl gewertet wird (für die Kachel). */
 export function saisonZielNach(vorher: GameState, nachher: GameState, teamId: string): number | null {
+  const karte = ersetzendeKarte(nachher, teamId);
+  if (karte) return karte.zielRang;
   const basis = vorstandZielRang(vorher, teamId);
   return basis == null ? null : Math.max(1, basis + vereinbarteZielVerschiebung(nachher, teamId));
 }

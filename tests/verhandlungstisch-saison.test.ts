@@ -9,7 +9,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { getTeamObjectives, refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
+import { frischeVerschobenesZielAuf, getTeamObjectives, istZielTauschbar, refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { ersetzendeKarte } from "@/lib/finance/vereinbartes-ziel";
 import {
@@ -18,12 +18,14 @@ import {
   rechneSaisonTisch,
   saisonTischLage,
   saisonWasBrauchstDu,
+  saisonZielNach,
   unterschreibeSaisonTisch,
   wendeSaisonTisch,
   type SaisonLage,
   type SaisonWahl,
 } from "@/lib/finance/verhandlungstisch-saison";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { zielTauschAngebote } from "@/lib/board/ziel-tausch-angebote";
 
 const DB = path.join(os.tmpdir(), `oly-tisch-saison-${process.pid}-${Date.now()}.sqlite`);
 const vorher = process.env.OLY_APP_SQLITE_PATH;
@@ -99,28 +101,6 @@ describe("Verhandlungstisch in der Saison", () => {
     }
   });
 
-  it("„Alles auf eine Karte“ ersetzt das Saisonziel: nie zwei", () => {
-    // Ein Team, dem der Vorstand die Karte gerade erlaubt (Vertrauen hoch genug), notfalls mit gehobenem Vertrauen.
-    let zustand = gs;
-    let lage = saisonTischLage(zustand, "S-C");
-    if (lage.angebot.nimm.find((p) => p.id === "alles")?.zu) {
-      zustand = { ...gs, seasonState: { ...gs.seasonState, teamSeasonObjectives: (gs.seasonState.teamSeasonObjectives ?? []).map((o) => (o.teamId === "S-C" ? { ...o } : o)), boardConfidence: { ...(gs.seasonState.boardConfidence ?? {}), "S-C": { ...(gs.seasonState.boardConfidence?.["S-C"] ?? {}), confidence: 9 } } } } as GameState;
-      lage = saisonTischLage(zustand, "S-C");
-    }
-    const alles = lage.angebot.nimm.find((p) => p.id === "alles")!;
-    if (alles.zu) return; // Die Sperre des Vorstands bleibt: dann gibt es hier nichts zu prüfen.
-    const wahl = zustimmbar(lage, "alles");
-    if (!wahl) return; // Keine Gegenleistung reicht für die Karte.
-    const gebucht = unterschreibeSaisonTisch(zustand, "S-C", wahl);
-    expect(gebucht, gebucht.meldung).toMatchObject({ ok: true });
-    expect(ersetzendeKarte(gebucht.gameState, "S-C")).not.toBeNull();
-    const ziele = getTeamObjectives(gebucht.gameState, "S-C");
-    expect(ziele.filter((o) => o.objectiveId === "vorstand-alles-auf-eine-karte")).toHaveLength(0);
-    const rang = ziele.filter((o) => o.objectiveId === "expectation-rank");
-    expect(rang).toHaveLength(1);
-    expect(rang[0]!.label).toContain("Alles auf eine Karte");
-  });
-
   it("ein Zieltausch und eine zweite Karte schließen sich aus", () => {
     const lage = saisonTischLage(gs, "S-C");
     const ziele = lage.angebot.nimm.filter((p) => p.id.startsWith("ziel:") && !p.zu);
@@ -137,5 +117,69 @@ describe("Verhandlungstisch in der Saison", () => {
     expect(danach.offen).toBeNull();
     expect(danach.genutzt).toBe(g.genutzt);
     expect(berechneVorstandBudgetStand(r.gameState, "S-C").vertrauen).toBe(berechneVorstandBudgetStand(zustand, "S-C").vertrauen);
+  });
+});
+
+/**
+ * „Alles auf eine Karte“ am gebuchten Stand (Prüfbefund zu #3270). Mit gehobenem Vertrauen, damit der Vorstand die Karte zulässt: die Tests
+ * steigen nie still aus. Gebucht wird direkt über `wendeSaisonTisch`, danach wie beim Unterschreiben aufgefrischt.
+ */
+describe("„Alles auf eine Karte“ ist das Saisonziel", () => {
+  const mitVertrauen = (): GameState => ({
+    ...gs,
+    seasonState: { ...gs.seasonState, boardConfidence: { ...gs.seasonState.boardConfidence, "S-C": { ...gs.seasonState.boardConfidence!["S-C"]!, value: 9 } } },
+  });
+  const buche = (zustand: GameState, wahl: SaisonWahl): GameState => {
+    const r = wendeSaisonTisch(zustand, "S-C", saisonTischLage(zustand, "S-C"), wahl);
+    expect(r, r.meldung).toMatchObject({ ok: true });
+    return frischeVerschobenesZielAuf(zustand, r.gameState, "S-C");
+  };
+  const karte = (zustand: GameState): GameState => {
+    const alles = saisonTischLage(zustand, "S-C").angebot.nimm.find((p) => p.id === "alles")!;
+    expect(alles.zu).toBeNull();
+    return buche(zustand, { alles: 0 });
+  };
+  const rangZiel = (zustand: GameState) => {
+    const ziele = (zustand.seasonState.teamSeasonObjectives ?? []).filter((o) => o.teamId === "S-C" && o.seasonId === zustand.season.id);
+    expect(ziele.some((o) => o.objectiveId === "vorstand-alles-auf-eine-karte")).toBe(false);
+    const rang = ziele.filter((o) => o.objectiveId === "expectation-rank");
+    expect(rang).toHaveLength(1);
+    return rang[0]!;
+  };
+  const erwarteKarte = (zustand: GameState) => {
+    const marke = ersetzendeKarte(zustand, "S-C")!.zielRang;
+    const o = rangZiel(zustand);
+    expect(o.label).toBe(`Alles auf eine Karte: Top ${marke}`);
+    expect(o.targetValue).toBe(`Top ${marke}`);
+    expect(o.rewardCash ?? 3).toBe(3);
+    // Die Wertung nennt dieselben Werte wie die Karte, auch nach dem nächsten Auffrischen.
+    const frisch = getTeamObjectives(zustand, "S-C").find((x) => x.objectiveId === "expectation-rank")!;
+    expect(frisch.label).toBe(o.label);
+    expect([0, 0.75, -1]).toContain(frisch.boardConfidenceDelta);
+    expect(saisonZielNach(zustand, zustand, "S-C")).toBe(marke);
+  };
+
+  it("Fall 1: Name und Marke des gespeicherten Ziels sind die der Karte", () => {
+    erwarteKarte(karte(mitVertrauen()));
+  });
+
+  it("Fall 2: das Kartenziel ist nicht tauschbar, mit Grund", () => {
+    const danach = karte(mitVertrauen());
+    expect(istZielTauschbar(rangZiel(danach))).toBe(false);
+    expect(zielTauschAngebote(danach, "S-C", "expectation-rank", "antreiber")).toHaveLength(0);
+    const lage = saisonTischLage(danach, "S-C");
+    const punkt = lage.angebot.nimm.find((p) => p.id === "ziel:expectation-rank")!;
+    expect(punkt.zu).toContain("Alles auf eine Karte");
+    expect(bereinigeSaisonWahl(lage, { "ziel:expectation-rank": 0 })).toEqual({});
+  });
+
+  it("Fall 3: erst leichter getauscht, dann die Karte: Name, Lohn und Strafe der Karte", () => {
+    const start = mitVertrauen();
+    const punkt = saisonTischLage(start, "S-C").angebot.nimm.find((p) => p.id === "ziel:expectation-rank")!;
+    const leichter = punkt.stufen.findIndex((x) => x.text === "leichter");
+    expect(leichter).toBeGreaterThanOrEqual(0);
+    const getauscht = buche(start, { "ziel:expectation-rank": leichter });
+    expect(rangZiel(getauscht).lattenTausch).toBeTruthy();
+    erwarteKarte(karte(getauscht));
   });
 });

@@ -17,7 +17,7 @@
 import { frischeVerschobenesZielAuf } from "@/lib/board/team-season-objectives-service";
 import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { pronomen } from "@/lib/text/pronomen";
-import { findeZielErsatz, istZielTauschbar, tauscheVorstandsZiel, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
+import { ALLES_KARTE_ZIEL_SOURCE, findeZielErsatz, istZielTauschbar, tauscheVorstandsZiel, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
 import { bereichDesZiels, ersterWiderspruch, kaderUnterSoll, lieblingFuerSaison, verlaengertDieseSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import { getTeamObjectivePool } from "@/lib/board/team-season-objectives-service";
 import { angebotAufschlag, tauscheZielMitAngebot, zielTauschAngebote, ZIELTAUSCH_BEVORZUGT, type ZielTauschAngebot } from "@/lib/board/ziel-tausch-angebote";
@@ -365,6 +365,7 @@ export function bitteSperre(gameState: GameState, teamId: string, stand: Vorstan
         (o) => o.seasonId === gameState.season.id && o.teamId === teamId && o.objectiveId === antrag.zielId,
       );
       if (!ziel) return "Dieses Ziel gibt es nicht.";
+      if ((ziel.source ?? "").includes(ALLES_KARTE_ZIEL_SOURCE)) return "„Alles auf eine Karte“ steht: dieses Saisonziel lässt sich nicht tauschen.";
       if (!istZielTauschbar(ziel)) return "Dieses Ziel ist entschieden oder gehört nicht dem Vorstand und lässt sich nicht tauschen.";
       if (vorstandGespraechNeuFuer(gameState)) {
         // Regel „neu": der Vorstand hat fuer jedes tauschbare Ziel Ersatzangebote (andere Zielart, andere Latte, anderer Bereich).
