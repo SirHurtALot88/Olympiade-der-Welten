@@ -2638,6 +2638,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             {(activeView === "facilitiesOverviewV2" || activeView === "trainingV2") && selectedTeam ? (
               <FacilitiesV2Client
                 gameState={gameState}
+                saveId={activeSaveId}
                 onArenaAktion={arenaAktion}
                 onOpenFinances={() => setFoundationView("finances", setActiveView)}
                 source={readMeta.source}
