@@ -173,7 +173,9 @@ describe("Draft-Seite: Überspringen/Auto-Pick/Fertig trotz weiterpickender KI (
   it("die Seite schickt Überspringen, Auto-Pick und Fertig über den Neuversuch", () => {
     const quelle = readFileSync("app/foundation/draft-modern/draft-daten.ts", "utf8");
     expect(quelle).toMatch(/sendeStandfest\("ueberspringen"/);
-    expect(quelle).toMatch(/sendeStandfest\("auto_pick"/);
+    // 24.12.: Auto-Pick wartet zusätzlich einen Neustart des Servers ab; der Weg darunter bleibt `sendeStandfest`.
+    expect(quelle).toMatch(/sendeNeustartfest\("auto_pick"/);
+    expect(quelle).toMatch(/wiederholeWennServerWeg\(\(\) => sendeStandfest\(aktion, extra\)/);
     expect(quelle).toMatch(/sendeStandfest\("fertig"\)/);
   });
 });

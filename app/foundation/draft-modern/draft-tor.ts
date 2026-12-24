@@ -57,6 +57,12 @@ export function sichereDraftMarke(saveId: string): boolean {
 
 const WIEDERHOLUNGEN = 3;
 const WIEDERHOLUNG_MS = 2500;
+const WIEDERHOLUNG_SPAET_MS = 5000;
+
+/** Pause bis zur nächsten Probe: erst dicht, danach gemächlich, aber ohne Ende (ein Neustart dauert bis zu einer Minute). */
+export function torProbePauseMs(versuch: number): number {
+  return versuch < WIEDERHOLUNGEN ? WIEDERHOLUNG_MS : WIEDERHOLUNG_SPAET_MS;
+}
 
 export function useLigaDraftTor(input: { gameState: GameState; saveId: string; leagueSetupStatus: string | null }) {
   const { gameState, saveId, leagueSetupStatus } = input;
@@ -83,8 +89,9 @@ export function useLigaDraftTor(input: { gameState: GameState; saveId: string; l
       } catch {
         /* Netz weg oder Serverfehler: unten noch ein paar Mal nachfragen */
       }
-      // Ein einzelner Fehlschlag darf die Draft-Seite nicht dauerhaft verhindern (Reload mitten im Nachzug).
-      if (!abgebrochen && versuch < WIEDERHOLUNGEN) timer = window.setTimeout(() => void frage(versuch + 1), WIEDERHOLUNG_MS);
+      // Kein Fehlschlag darf die Draft-Seite dauerhaft verhindern (Reload mitten im Nachzug oder während der Server neu startet):
+      // nach drei Versuchen aufzugeben ließ die Seite auf „Liga wird erstellt“ stehen (24.12.).
+      if (!abgebrochen) timer = window.setTimeout(() => void frage(versuch + 1), torProbePauseMs(versuch));
     };
     void frage(0);
     return () => {

@@ -863,6 +863,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // Draft-Neubau (18.11.): mit `OLY_LIGA_DRAFT_MODUS=einzelschritt` zeigt die Shell statt des Schildes
   // „Liga wird erstellt …“ die Draft-Seite; ohne Schalter antwortet die Probe „kein Draft“ und nichts ändert sich.
   const ligaDraftTor = useLigaDraftTor({ gameState, saveId: activeSaveId, leagueSetupStatus });
+  // Gibt es schon einen offenen Draft dieser Saison, heißt das Schild nicht „Liga wird erstellt“, solange die Probe noch wartet (24.12.).
+  const draftImSpielstand = gameState.seasonState.ligaDraft?.saisonId === gameState.season.id && gameState.seasonState.ligaDraft.status !== "fertig";
   // BUDGET-GESPRAECH (23.11.): vor dem ersten Pick (Saison 1) unterschreibt jeder Mensch, der selbst verhandelt; der Draft wartet auf alle.
   // Je Team quittiert: nach dem Wechsel zum naechsten eigenen Team steht dessen Gespraech wieder da.
   const [budgetTorQuittiert, setBudgetTorQuittiert] = useState<string | null>(null);
@@ -1229,12 +1231,16 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           data-testid="foundation-league-setup-banner"
           data-league-setup-status="in_progress"
         >
-          <strong>Liga wird erstellt … (KI-Teams werden befüllt)</strong>
+          <strong>{draftImSpielstand ? "Draft wird geladen …" : "Liga wird erstellt … (KI-Teams werden befüllt)"}</strong>
           {/* GEMESSEN, nicht geschaetzt: „rund eine Minute" stand hier seit der ersten Fassung. Vier
               Raumstarts am 18.08. brauchten 126 s, 172 s und (mit dauernden Schreibvorgaengen
               nebenher) 317 s. Wer nach 60 Sekunden auf ein fertiges Feld schaut, haelt eine
               richtige Anzeige fuer einen Fehler. */}
-          <span>Das dauert ein bis zwei Minuten. Du kannst schon andere Ansichten öffnen — wir aktualisieren automatisch.</span>
+          <span>
+            {draftImSpielstand
+              ? "Dein Draft liegt im Spielstand. Die Seite holt ihn, sobald der Server antwortet."
+              : "Das dauert ein bis zwei Minuten. Du kannst schon andere Ansichten öffnen — wir aktualisieren automatisch."}
+          </span>
           {/* CHRIS: „wobei seinen sponsor picken und einkaufen könnte man eigentlich ja schon".
               Stimmt — im Raum nachgemessen: `/api/sponsor/choose` und `/api/transfermarkt/buy`
               antworten waehrend des Drafts mit 200/success. Der Satz steht nur im Raum, weil nur
