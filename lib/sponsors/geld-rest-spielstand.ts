@@ -4,8 +4,8 @@
  *   Vorab-Schaetzung   beim Saisonwechsel und am Ende des Startdrafts (und als Rueckfall beim Laden): Grundlage der Anzeige, des Vorstands und der KI bis zum Stichtag.
  *   Stichtag           direkt vor der Wertung des ersten Spieltags (`sichereSponsorTopf`): neu gerechnet und fuer die Saison fest (TV, fester Sponsor, Vorstandsbasis).
  *
- * Waehrend des laufenden Startdrafts und ohne Kader gibt es keinen Stand: dann gilt die bisherige Rechnung (halb leere Kader waeren kein Massstab, 21.12.), samt Draft-Geld.
- * Nur die Sponsorangebote vor dem Draft rechnen schon nach der neuen Regel, mit einem Richtwert fuer volle Kader (`geldRestGrundVorDraft`).
+ * Vor und waehrend des Startdrafts gibt es keinen Stand: dann gilt die bisherige Rechnung (halb leere Kader waeren kein Massstab, 21.12.), samt Draft-Geld.
+ * Nur die Sponsorangebote vor dem Draft rechnen schon nach der neuen Regel, mit Richtwerten fuer volle Kader und die Kasse nach dem Draft (`geldRestGrundVorDraft`).
  * Unterschriebene Betraege bleiben (`sponsorTopf.zugesagt`): verschiebt sich der Rest danach, faengt das TV-Geld es auf.
  * Liga 1 und Liga 2 sind die unseren; das Ausland liest weiter `LIGAGELD.summeJeKlub` und bleibt unberuehrt.
  */
@@ -37,12 +37,13 @@ function geldRestGilt(gameState: GameState): boolean {
   return geldRestFuer(gameState) === "neu" && ligageldAktiv(gameState) && eigeneSponsorenAktivFuer(gameState);
 }
 
-/** Gilt die Regel fuer diesen Stand (Stempel, TV-Geld, feste Sponsoren, keine laufende Draft-Phase, Kader vorhanden)? */
+/** Gilt die Regel fuer diesen Stand (Stempel, TV-Geld, feste Sponsoren, keine laufende Draft-Phase, Kader gedraftet)? */
 export function geldRestRechenbar(gameState: GameState): boolean {
   if (!geldRestGilt(gameState)) return false;
   const draft = gameState.seasonState.ligaDraft;
   if (draft && draft.status !== "fertig") return false;
-  return gameState.rosters.length > 0;
+  if (gameState.seasonState.leagueSetupStatus === "in_progress") return false;
+  return gameState.rosters.length >= gameState.teams.length * GELD_REST.kaderAbDraftJeTeam;
 }
 
 type Posten = {
@@ -98,7 +99,8 @@ function liga2SockelErwartet(stufe: SponsorSterne, ausgelost: boolean): number {
   return erwartetesLosZielMax(stufe, true, (s) => liga2SockelPlus(s));
 }
 
-function postenJeTeam(gameState: GameState): Record<string, Posten> {
+/** `richtwert`: vor dem Draft zaehlt beim Marketing der Wert eines vollen Kaders (der heutige haengt an den noch fehlenden Spielern und wuerde mit jedem Pick schwanken). */
+function postenJeTeam(gameState: GameState, richtwert = false): Record<string, Posten> {
   const faktorArena = einnahmenFaktorFuer(gameState, "arena");
   const faktorMarketing = einnahmenFaktorFuer(gameState, "marketing");
   const faktorSponsor = sponsorFaktor(gameState);
@@ -138,7 +140,7 @@ function postenJeTeam(gameState: GameState): Record<string, Posten> {
     const farb = (4 * runde1(SPONSOR_TOPF.farbTopf[liga] * faktorSponsor)) / Math.max(1, klubsJeLiga[liga] ?? 1);
     const zusage = vertrag?.sponsorTopf?.zugesagt?.seasonId === saison ? vertrag.sponsorTopf : null;
     const tickets = (plan.tickets ?? 0) * faktorArena;
-    const marketing = (plan.marketing ?? 0) * faktorMarketing;
+    const marketing = (richtwert ? GELD_REST.richtwertMarketingJeTeam[liga] : (plan.marketing ?? 0)) * faktorMarketing;
     const treue = sp ? treueBonusSterne(sp, vertrag!.sponsorTopf!.jahr, vertrag!.sponsorTopf!.treueSaisons) : vertrag?.sponsorTopf ? treueBonus(vertrag.sponsorTopf.jahr) : 0;
     const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien;
     aus[id] = {
@@ -185,12 +187,12 @@ function signaturVon(gameState: GameState): string {
 type StandOptionen = {
   stichtag?: string | null;
   kaderVorher?: Record<string, number>;
-  /** Vor dem Startdraft: die Kosten je Klub aus dem Richtwert statt aus den (noch leeren) Kadern. */
+  /** Vor dem Startdraft: Kosten, Kasse und Marketing je Klub aus den Richtwerten statt aus den (noch leeren) Kadern und der vollen Startkasse. */
   richtwert?: boolean;
 };
 
 function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
-  const posten = postenJeTeam(gameState);
+  const posten = postenJeTeam(gameState, opts.richtwert);
   const ligaVon = new Map(gameState.teams.map((t) => [t.teamId, sponsorLigaVon(gameState, t.teamId) as GeldRestLiga] as const));
   const ids: Record<GeldRestLiga, string[]> = { 1: [], 2: [] };
   for (const t of gameState.teams) ids[ligaVon.get(t.teamId)!].push(t.teamId);
@@ -219,7 +221,8 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
   // Der heutige Betrag beider Wege (TV-Geld und fester Sponsor), nur als Verhaeltnis fuer die Aufteilung des Rests.
   const faktor = einnahmenFaktorFuer(gameState);
   const liga2Anteil = geldVerteilungAktivFuer(gameState) ? GELD_VERTEILUNG.liga2Anteil.OLY : undefined;
-  const marke = markeJeKlub(gameState);
+  // Vor dem Draft zaehlt kein Kader: ein einzelner fest vergebener Spieler (Nula) haette sonst als einziger Starkraft und sein Klub den dreifachen Sponsor.
+  const marke = markeJeKlub(opts.richtwert ? { ...gameState, rosters: [] } : gameState);
   const anteil = markenAnteile(
     gameState.teams.map((t) => ({ teamId: t.teamId, liga: ligaVon.get(t.teamId)!, marke: marke[t.teamId]! })),
     liga2Anteil,
@@ -233,7 +236,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
   const liga = (l: GeldRestLiga) => ({
     klubs: ids[l].length,
     kosten: ids[l].reduce((s, id) => s + kostenVon(id, l), 0),
-    kassen: ids[l].reduce((s, id) => s + posten[id]!.kasse, 0),
+    kassen: opts.richtwert ? ids[l].length * GELD_REST.richtwertKasseJeTeam[l] : ids[l].reduce((s, id) => s + posten[id]!.kasse, 0),
     planEigen: ids[l].reduce((s, id) => s + posten[id]!.eigen, 0),
     tvAlt: ids[l].length * ligageldMitte({ liga: l, n1: ids[1].length, n2: ids[2].length, faktor, liga2Anteil }),
     festAlt: hauptAlt * anteilSumme(l) + ids[l].reduce((s, id) => s + posten[id]!.treue, 0),
@@ -321,8 +324,13 @@ export function berechneGeldRestStand(gameState: GameState, opts: Omit<StandOpti
 
 /** Grundbetraege fuer die Sponsorangebote VOR dem Startdraft (Richtwert fuer volle Kader); `null`, wenn die Regel nicht gilt oder die Kader schon rechenbar sind. */
 export function geldRestGrundVorDraft(gameState: GameState): Record<string, number> | null {
+  return geldRestSchaetzungVorDraft(gameState)?.grundJeTeam ?? null;
+}
+
+/** Die ganze Schaetzung vor bzw. waehrend des Startdrafts (rein, wird nicht gespeichert). */
+export function geldRestSchaetzungVorDraft(gameState: GameState): GeldRestStand | null {
   if (!geldRestGilt(gameState) || geldRestRechenbar(gameState)) return null;
-  return rechneStand(gameState, { richtwert: true }).grundJeTeam;
+  return rechneStand(gameState, { richtwert: true });
 }
 
 function schreibe(gameState: GameState, stand: GeldRestStand): GameState {
