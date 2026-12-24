@@ -19,7 +19,7 @@ import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
 import { sterneZielKachel } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
-import { potenzialFarbSchwellen } from "@/lib/scouting/potenzial-farbe";
+import { POTENZIAL_SCHWELLEN } from "@/lib/scouting/potenzial-farbe";
 import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -317,10 +317,7 @@ export default function LigaDraftSeite({
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
   // Potenzial-Farbe: dieselben Grenzen wie in der Scout-Mappe (`potenzial-farbe.ts`).
-  const schwellenMitPotenzial = useMemo(() => {
-    const potenzial = potenzialFarbSchwellen(gameState);
-    return potenzial ? { ...stufenSchwellen, [POTENZIAL_SPALTE]: potenzial } : stufenSchwellen;
-  }, [stufenSchwellen, gameState]);
+  const schwellenMitPotenzial = useMemo(() => ({ ...stufenSchwellen, [POTENZIAL_SPALTE]: POTENZIAL_SCHWELLEN }), [stufenSchwellen]);
   // Verdeckte Ablöse: vor dem verbindlichen Pick nennt der Verkäufer den genauen Preis, erst die Bestätigung bucht.
   const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number; laufzeit: number | null } | null>(null);
   const pickMitPreisfrage = async (playerId: string, name: string, laufzeit?: number | null) => {

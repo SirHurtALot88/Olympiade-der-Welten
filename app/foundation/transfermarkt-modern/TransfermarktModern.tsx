@@ -1470,7 +1470,7 @@ function FokusSpieler(props: {
           {props.nebelAus ? <span className="tag go">Nebel aus (Test)</span> : (it.scoutingLevel ?? 0) >= 5 ? <span className="tag g">voll gescoutet</span> : (it.scoutingLevel ?? 0) === 0 ? <span className="tag a">ungescoutet · Nebel</span> : <span className="tag a">teilweise gescoutet · Stufe {it.scoutingLevel}</span>}
           {props.gemerkt && <span className="tag go">★ Wunschliste</span>}
         </div>
-        <div className="gr"><strong className={`t ${it.scoutSpannen?.potenzial ? potenzialFarbKlasse(gameState, spanneMitte(it.scoutSpannen.potenzial)) : ""}`.trim()}>{potenzial}</strong><small>Potenzial (Spanne)</small></div>
+        <div className="gr"><strong className={`t ${it.scoutSpannen?.potenzial ? potenzialFarbKlasse(spanneMitte(it.scoutSpannen.potenzial)) : ""}`.trim()}>{potenzial}</strong><small>Potenzial (Spanne)</small></div>
         <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><PassendText as="h3" mindest={0.5} title={it.name}>{it.name}</PassendText></div>
       </div>
       <div className="fb">

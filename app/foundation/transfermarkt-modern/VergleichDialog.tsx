@@ -11,7 +11,6 @@ import { forderungAnzeige } from "./tm-team";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { spalteDisziplin } from "@/lib/foundation/stufen-farbe";
-import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { potenzialFarbKlasse } from "@/lib/scouting/potenzial-farbe";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
 
@@ -58,7 +57,6 @@ export default function VergleichDialog(props: {
 }) {
   const { zeilen, disziplinIds, disziplinNamen } = props;
   useEscSchliesst(true, props.onSchliessen);
-  const gameState = useFoundationStateOptional()?.gameState ?? null;
   const reihen: ReihenDef[] = [
     { schluessel: "g-kosten", gruppe: "Kosten" },
     // Wie die Liste: bei fremden Spielern die Spanne (nie die genaue Zahl), bester = niedrigster unterer Wert.
@@ -70,7 +68,7 @@ export default function VergleichDialog(props: {
       schluessel: "potenzial",
       label: "Potenzial",
       zahl: (z) => (z.item.potentialRange ? (z.item.potentialRange.min + z.item.potentialRange.max) / 2 : null),
-      farbe: (z) => (z.item.scoutSpannen?.potenzial ? potenzialFarbKlasse(gameState, spanneMitte(z.item.scoutSpannen.potenzial)) : ""),
+      farbe: (z) => (z.item.scoutSpannen?.potenzial ? potenzialFarbKlasse(spanneMitte(z.item.scoutSpannen.potenzial)) : ""),
       besser: "hoch",
       text: (z) => (z.item.potentialRange ? `${z.item.potentialRange.min}–${z.item.potentialRange.max}` : "—"),
     },

@@ -2,34 +2,20 @@
  * FARBE DES POTENZIALS (24.12.): EINE Rechenstelle für Mappe, Bericht, Draft-Brett, Steckbrief am Verhandlungstisch, Markt,
  * Vergleich und Aufträge. Reine Anzeige, keine Wertung.
  *
- * Die Grenzen kommen aus den WAHREN Potenzialwerten aller Spieler der Welt (Anteile 10/20/40/20/10 wie in `stufen-farbe.ts`):
- * eine Gesamtstatistik, sie verrät nichts über einen einzelnen Spieler. Gefärbt wird die Mitte der gezeigten Spanne.
- * Nicht aus den Mitten der gezeigten Spannen rechnen: ohne Wissen ist die Spanne 30 Punkte breit und endet bei 100, ihre Mitten
- * stauen sich bei 85, und Grün schrumpft auf 85 bis 85,5.
+ * FESTE Grenzen (wie bei den Attributen), gefärbt wird die Mitte der gezeigten Spanne: ab 88 blau, ab 80 grün, ab 65 gelb,
+ * ab 50 orange, darunter rot. Nicht aus den Mitten der gezeigten Spannen rechnen: ohne Wissen ist die Spanne 30 Punkte breit und
+ * endet bei 100, ihre Mitten stauen sich bei 85, und Grün schrumpft auf 85 bis 85,5. Aus den wahren Werten (10 % blau ab 94)
+ * gäbe es im Draft-Brett fast kein Blau.
  */
-import type { GameState } from "@/lib/data/olyDataTypes";
-import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
-import { stufe7GrenzenAusFeld, stufeFuer, stufenKlasse, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
+import { stufeFuer, stufenKlasse, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
 
-const ABLAGE = new WeakMap<object, { potenzial: unknown; grenzen: number[] | null }>();
-
-/** Sechs Untergrenzen der Stufen 1 bis 6 (`stufeFuer({ grenzen })`); `null` ohne Potenzialwerte. */
-export function potenzialFarbGrenzen(gameState: GameState): number[] | null {
-  const gemerkt = ABLAGE.get(gameState.players);
-  if (gemerkt && gemerkt.potenzial === gameState.playerPotential) return gemerkt.grenzen;
-  const grenzen = stufe7GrenzenAusFeld(gameState.players.map((p) => potenzialAnzeigeFuer(gameState, p.id)?.potenzial));
-  ABLAGE.set(gameState.players, { potenzial: gameState.playerPotential, grenzen });
-  return grenzen;
-}
+/** Untergrenzen der Stufen 1 bis 6 (`stufeFuer({ grenzen })`): blau 88, grün 84 und 80, gelb 65, orange 57 und 50. */
+export const POTENZIAL_GRENZEN_7: readonly number[] = [88, 84, 80, 65, 57, 50];
 
 /** Dieselben Grenzen für die Fünf-Farben-Listen (Untergrenzen orange, gelb, grün, blau). */
-export function potenzialFarbSchwellen(gameState: GameState): StufenSchwellenSpalte | null {
-  const g = potenzialFarbGrenzen(gameState);
-  return g ? [g[5]!, g[3]!, g[2]!, g[0]!] : null;
-}
+export const POTENZIAL_SCHWELLEN: StufenSchwellenSpalte = [POTENZIAL_GRENZEN_7[5]!, POTENZIAL_GRENZEN_7[3]!, POTENZIAL_GRENZEN_7[2]!, POTENZIAL_GRENZEN_7[0]!];
 
-/** Textfarbe (`sf-*`) zur Mitte einer gezeigten Potenzial-Spanne; leer ohne Wert oder Spielstand. */
-export function potenzialFarbKlasse(gameState: GameState | null | undefined, mitte: number | null | undefined): string {
-  const grenzen = gameState ? potenzialFarbGrenzen(gameState) : null;
-  return grenzen ? stufenKlasse(stufeFuer({ wert: mitte, skala: "absolut", grenzen })?.farbe ?? null) : "";
+/** Textfarbe (`sf-*`) zur Mitte einer gezeigten Potenzial-Spanne; leer ohne Wert. */
+export function potenzialFarbKlasse(mitte: number | null | undefined): string {
+  return stufenKlasse(stufeFuer({ wert: mitte, skala: "fest", grenzen: POTENZIAL_GRENZEN_7 })?.farbe ?? null);
 }
