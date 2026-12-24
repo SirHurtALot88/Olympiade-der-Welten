@@ -76,6 +76,7 @@ import { baueSterneAngebote, hatSterneAngebote, kiSterneWahl, sterneAngebotRechn
 import type { SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
+import { profilMitBetraegen } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { baueTopfWahlKontext, ergaenzeTopfWahl, pruefeSterneWahl, pruefeTopfWahl, wendeTopfWahlAn, type TopfWahl, type TopfWahlKontext } from "@/lib/sponsors/sponsor-topf-wahl";
 import {
@@ -788,6 +789,8 @@ export function chooseSponsorOffer(input: {
     const fehler = pruefeTopfWahl(input.topf) ?? pruefeSterneWahl(offer.sponsorSterne, input.topf);
     if (fehler) return { gameState: input.gameState, contract: null, error: fehler };
     const ki = kiSterneWahl(input.gameState, input.teamId, [offer], { ...input.topf, offerId: offer.offerId })!;
+    // Vertragsform: der „Bonus bis zu“ wird mit der Unterschrift festgeschrieben, so wie die Karte ihn zeigt.
+    const profil = profilMitBetraegen(input.gameState, input.teamId, offer.sponsorSterne);
     const kiFelder: Array<"vertragsart" | "laufzeit" | "farben"> = [];
     if (input.topf?.vertragsart == null) kiFelder.push("vertragsart");
     if (input.topf?.laufzeit == null) kiFelder.push("laufzeit");
@@ -797,9 +800,9 @@ export function chooseSponsorOffer(input: {
       input.teamId,
       { vertragsart: ki.vertragsart, laufzeit: ki.laufzeit, farben: ki.farben, von: input.topf?.von ?? "ki", kiFelder },
       treueSaisonsFuerMarke(input.gameState, input.teamId, offer.sponsorParentBrandId),
-      offer.sponsorSterne,
+      profil,
     );
-    nextGameState = merkeZugesagtenBetrag(input.gameState, nextGameState, input.teamId, offer.sponsorSterne, ki.vertragsart, input.topf?.von ?? "ki");
+    nextGameState = merkeZugesagtenBetrag(input.gameState, nextGameState, input.teamId, profil, ki.vertragsart, input.topf?.von ?? "ki");
   } else if (sponsorTopfAktiv(nextGameState)) {
     const fehler = pruefeTopfWahl(input.topf);
     if (fehler) return { gameState: input.gameState, contract: null, error: fehler };

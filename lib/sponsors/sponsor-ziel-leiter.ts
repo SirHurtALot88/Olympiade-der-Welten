@@ -5,15 +5,22 @@
 import { zielBonus, zielErfuellung } from "@/lib/sponsors/sponsor-sterne-modell";
 import type { SponsorZielTyp } from "@/lib/sponsors/sponsor-topf-typen";
 
-export type ZielLatte = { start: number; ziel: number; null: number };
+export type ZielLatte = {
+  start: number;
+  ziel: number;
+  null: number;
+  /** Stempel `sponsorVertragsform`: unter diesem Anteil der Strecke gibt es nichts (0,5 = ab der halben Strecke). Fehlt: ab dem ersten Schritt. */
+  schwelle?: number;
+};
 
 /** Erfuellung auf drei Stellen: so rechnen Stand, Leiter und Buchung. */
-export function zielAnteil(latte: Pick<ZielLatte, "ziel" | "null">, wert: number): number {
-  return Math.round(zielErfuellung(wert, latte.null, latte.ziel) * 1000) / 1000;
+export function zielAnteil(latte: Pick<ZielLatte, "ziel" | "null" | "schwelle">, wert: number): number {
+  const anteil = Math.round(zielErfuellung(wert, latte.null, latte.ziel) * 1000) / 1000;
+  return latte.schwelle && anteil < latte.schwelle - 1e-9 ? 0 : anteil;
 }
 
 /** Bonus in C, wenn die Messgroesse am Saisonende bei `wert` steht. */
-export function zielAuszahlung(zielMax: number, latte: Pick<ZielLatte, "ziel" | "null">, wert: number): number {
+export function zielAuszahlung(zielMax: number, latte: Pick<ZielLatte, "ziel" | "null" | "schwelle">, wert: number): number {
   return zielBonus(zielMax, zielAnteil(latte, wert));
 }
 
@@ -65,15 +72,26 @@ function nichtsText(typ: SponsorZielTyp, wert: number): string {
   }
 }
 
+/** Der Wert, ab dem es nichts gibt: ohne `schwelle` der Null-Wert, sonst der erste Wert unter der Schwelle. */
+function nichtsWert(typ: SponsorZielTyp, latte: Pick<ZielLatte, "ziel" | "null" | "schwelle">): number {
+  if (!latte.schwelle) return latte.null;
+  const grenze = latte.null + latte.schwelle * (latte.ziel - latte.null);
+  if (typ === "saisonergebnis" || typ === "werbegeld") return Math.round(grenze * 10) / 10;
+  const kleinerBesser = latte.null > latte.ziel;
+  const letzterZahlende = kleinerBesser ? Math.floor(grenze + 1e-9) : Math.ceil(grenze - 1e-9);
+  return letzterZahlende + (kleinerBesser ? 1 : -1);
+}
+
 /** Die Leiter eines Ziels; `null` ohne Bonus oder wenn Ziel und Null-Wert zusammenfallen. */
-export function zielLeiter(typ: SponsorZielTyp, zielMax: number, latte: Pick<ZielLatte, "ziel" | "null">): ZielLeiter | null {
+export function zielLeiter(typ: SponsorZielTyp, zielMax: number, latte: Pick<ZielLatte, "ziel" | "null" | "schwelle">): ZielLeiter | null {
   if (!(zielMax > 0) || latte.ziel === latte.null) return null;
   const richtung = latte.null > latte.ziel ? 1 : -1;
   const ganzzahlig = typ !== "saisonergebnis" && typ !== "werbegeld";
+  const nichts = nichtsWert(typ, latte);
   let werte: number[];
   let gekuerzt = false;
   if (ganzzahlig) {
-    const schritte = Math.abs(latte.null - latte.ziel);
+    const schritte = Math.abs(nichts - latte.ziel);
     if (schritte <= JEDE_STUFE_BIS) {
       werte = Array.from({ length: schritte }, (_, i) => latte.ziel + richtung * i);
     } else {
@@ -81,23 +99,25 @@ export function zielLeiter(typ: SponsorZielTyp, zielMax: number, latte: Pick<Zie
       gekuerzt = true;
     }
   } else {
-    werte = [latte.ziel, Math.round((latte.ziel + latte.null) * 5) / 10];
+    werte = [latte.ziel, latte.schwelle ? nichts : Math.round((latte.ziel + latte.null) * 5) / 10];
     gekuerzt = true;
   }
   return {
     stufen: werte.map((wert, i) => ({ wert, betrag: zielAuszahlung(zielMax, latte, wert), text: stufenText(typ, wert, i === 0) })),
-    nichts: { wert: latte.null, text: nichtsText(typ, latte.null) },
+    // Mit Schwelle ist `saisonergebnis` / `werbegeld` an der Grenze noch zahlend: nichts gibt es erst darunter.
+    nichts: { wert: nichts, text: latte.schwelle && !ganzzahlig ? `unter ${zahlText(nichts)} C` : nichtsText(typ, nichts) },
     gekuerzt,
   };
 }
 
 /** „Noch N bis zur ersten Stufe“ bzw. „bis zum vollen Bonus“; `null`, wenn der volle Bonus steht. */
-export function naechsteStufeSatz(typ: SponsorZielTyp, latte: Pick<ZielLatte, "ziel" | "null">, stand: number): string | null {
+export function naechsteStufeSatz(typ: SponsorZielTyp, latte: Pick<ZielLatte, "ziel" | "null" | "schwelle">, stand: number): string | null {
   const anteil = zielAnteil(latte, stand);
   if (anteil >= 1 || latte.ziel === latte.null) return null;
   const kleinerBesser = latte.null > latte.ziel;
   const ganzzahlig = typ !== "saisonergebnis" && typ !== "werbegeld";
-  const erste = ganzzahlig ? latte.null + (kleinerBesser ? -1 : 1) : latte.null;
+  const nichts = nichtsWert(typ, latte);
+  const erste = ganzzahlig ? nichts + (kleinerBesser ? -1 : 1) : nichts;
   const marke = anteil > 0 ? latte.ziel : erste;
   const fehlt = Math.round(Math.abs(stand - marke) * 10) / 10;
   if (!(fehlt > 0)) return null;

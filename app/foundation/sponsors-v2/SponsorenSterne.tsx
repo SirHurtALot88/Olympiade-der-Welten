@@ -18,6 +18,7 @@ import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels
 import { BLICK_LABEL, SPONSOR_LOS_CHANCEN, STERNE_LISTE, STUFE_LABEL, losLabel } from "@/lib/sponsors/sponsor-sterne-modell";
 import { ART_LABEL, treueText, type SterneAngebotKarte, type SterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
+import { FORM_LABEL } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { baueTvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
 import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
@@ -299,6 +300,11 @@ function AngebotKarte({
           <h3 title={a.markeName}>{a.markeName}</h3>
           <div className="st-stufe">
             <SterneZeile n={p.sterne} /> {u.sterneTabelle[p.sterne - 1]?.label}
+            {p.form ? (
+              <span className={`st-form ${p.form}`} data-testid="st-form">
+                {FORM_LABEL[p.form]}
+              </span>
+            ) : null}
             <span className="st-slot">{p.los ? losLabel(p.sterne, u.ruf.stufe) : STUFE_LABEL[p.stufe]}</span>
           </div>
         </div>
@@ -378,6 +384,7 @@ function AngebotKarte({
             <>
               <p className="st-zielsatz">{mitFarbwort(a.ziel.aufgabe)}</p>
               <p className="st-stand">{a.ziel.standSatz}</p>
+              {a.ziel.staffelSatz ? <p className="st-staffel">{a.ziel.staffelSatz}</p> : null}
               <ZielLeiterListe z={a.ziel} />
             </>
           ) : (
@@ -987,7 +994,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
               <tbody>
                 {(
                   [
-                    ["Grundbetrag", (s: SterneUebersicht["sterneTabelle"][number]) => (s.faktor === 0 ? "±0" : `${s.faktor > 0 ? "+" : "−"}${Math.round(Math.abs(s.faktor) * 100)} %`)],
+                    [u.vertragsformen ? "Sponsorwert" : "Grundbetrag", (s: SterneUebersicht["sterneTabelle"][number]) => (s.faktor === 0 ? "±0" : `${s.faktor > 0 ? "+" : "−"}${Math.round(Math.abs(s.faktor) * 100)} %`)],
                     ...(u.ohneRang
                       ? []
                       : ([
@@ -995,7 +1002,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                           ["Leistung", (s) => s.leistung],
                           ["Prämie", (s) => s.praemie],
                         ] as Array<[string, (s: SterneUebersicht["sterneTabelle"][number]) => string]>)),
-                    ["Ziel-Bonus bis", (s) => (s.ziel > 0 ? `${s.ziel} C` : "kein Ziel")],
+                    ["Ziel-Bonus bis", (s) => (s.ziel > 0 ? `${u.vertragsformen ? zahlDe(s.ziel, 1) : s.ziel} C` : "kein Ziel")],
                     ["Laufzeit", (s) => s.laufzeit],
                     ["Treue 2. / 3. Jahr", (s) => s.treue],
                     ["Termine je Saison", (s) => String(s.termine)],
@@ -1013,7 +1020,9 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
               </tbody>
             </table>
             <p className="st-hinweis">
-              {u.ohneRang
+              {u.vertragsformen
+                ? "Mehr Sterne: mehr Geld und ein schwereres Ziel. Sicher, Ausgewogen oder Risiko sagt, wie viel davon fest ist. Die Bonus-Zeile zeigt „Ausgewogen“."
+                : u.ohneRang
                 ? "Jeder Vertrag ist ein Sockel-Vertrag, Platzgeld und Prämien nach Rang gibt es nicht mehr. Sterne verteilen den Liga-Topf nur um: die Summe der Liga bleibt gleich."
                 : "* Nationale Marken bieten Leistung und dazu je nach Blick Fest oder Prämie. Sterne verteilen den Liga-Topf nur um: die Summe der Liga bleibt gleich."}
             </p>
@@ -1101,7 +1110,9 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
 
 function Fortschritt({ z, liga }: { z: NonNullable<SterneUebersicht["ziel"]>; liga?: number }) {
   // Achse von Start (bzw. Null-Wert) bis Ziel; Plaetze laufen rueckwaerts (kleiner ist besser).
-  const links = z.kleinerBesser ? z.nullWert : Math.min(z.nullWert, z.start, z.stand);
+  // Ab diesem Wert gibt es nichts: derselbe wie auf der Leiter (mit Vertragsform schon unter der halben Strecke).
+  const nichts = z.leiter?.nichts.wert ?? z.nullWert;
+  const links = z.kleinerBesser ? nichts : Math.min(z.nullWert, z.start, z.stand);
   const rechts = z.kleinerBesser ? z.ziel : Math.max(z.ziel, z.stand, z.prognose);
   const pos = (x: number) => `${Math.max(0, Math.min(100, ((x - links) / (rechts - links || 1)) * 100))}%`;
   const fmt = (x: number) => (z.kleinerBesser ? `Platz ${Math.round(x)}` : ZIEL_EINHEIT_ZAHL(x));
@@ -1127,7 +1138,7 @@ function Fortschritt({ z, liga }: { z: NonNullable<SterneUebersicht["ziel"]>; li
         {fmt(z.ziel)}
       </span>
       <span className="u l0" style={{ left: "0%" }}>
-        {z.kleinerBesser ? `nichts ab ${fmt(z.nullWert)}` : `Start ${fmt(z.start)}`}
+        {z.kleinerBesser ? `nichts ab ${fmt(nichts)}` : `Start ${fmt(z.start)}`}
       </span>
       <span className="u r0 gold" style={{ left: "100%" }}>
         Prognose Saisonende {fmt(z.prognose)}
@@ -1159,18 +1170,19 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
   const tief = z.kleinerBesser ? 0 : Math.min(0, ...werte);
   // Bei Plätzen reicht die Achse bis zum schlechtesten gezeigten Platz, sonst lägen Säulen wie "17" unter einer Achse, die bei 10 endet.
   const schlechtester = z.kleinerBesser ? Math.max(0, ...werte) : 0;
-  const unten = schlechtester >= z.nullWert ? schlechtester + 2 : z.nullWert;
+  const nichts = z.leiter?.nichts.wert ?? z.nullWert;
+  const unten = schlechtester >= nichts ? schlechtester + 2 : nichts;
   const h = (x: number) => (z.kleinerBesser ? ((unten - x) / Math.max(1, unten - 1)) * 100 : ((x - tief) / Math.max(1e-9, hoch - tief)) * 100);
   // Säulenfarbe wie die Abrechnung: grün = Ziel erreicht, gelb = Teilprämie, rot = an diesem Spieltag gäbe es nichts.
   const standZumZiel = (x: number) => {
     const erreicht = z.kleinerBesser ? x <= z.ziel : x >= z.ziel;
     if (erreicht) return "voll";
-    return (z.kleinerBesser ? x < z.nullWert : x > z.nullWert) ? "teil" : "leer";
+    return (z.kleinerBesser ? x < nichts : x > nichts) ? "teil" : "leer";
   };
   /* Achsenmarken: so steht auch bei wenigen Spieltagen eine lesbare Skala in der Fläche. Bei „Platz“ gilt: Platz 1 oben, das Ziel, die Mitte dazwischen
      und unten der Platz, ab dem es nichts mehr gibt; sonst null, Mitte und Spitze. Marken, die näher als 9 % beieinander liegen, entfallen. */
   const rohMarken = z.kleinerBesser
-    ? [1, Math.round(z.ziel), Math.round(z.nullWert), Math.round(unten), Math.round((z.ziel + z.nullWert) / 2)]
+    ? [1, Math.round(z.ziel), Math.round(nichts), Math.round(unten), Math.round((z.ziel + nichts) / 2)]
     : [tief, (tief + hoch) / 2, hoch].map((t) => Math.round(t));
   const achsenMarken = Array.from(new Set(rohMarken)).reduce<number[]>((acc, t) => (acc.every((a) => Math.abs(h(a) - h(t)) >= 9) ? [...acc, t] : acc), []);
   return (

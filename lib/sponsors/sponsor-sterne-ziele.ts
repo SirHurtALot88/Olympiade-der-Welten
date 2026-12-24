@@ -20,8 +20,9 @@ import { SPONSOR_FARBE_LABEL } from "@/lib/sponsors/sponsor-topf-modell";
 import { r1, zielBonus } from "@/lib/sponsors/sponsor-sterne-modell";
 import { naechsteStufeSatz, zielAnteil, zielLeiter, type ZielLatte, type ZielLeiter } from "@/lib/sponsors/sponsor-ziel-leiter";
 import { farbStaerkeAlle } from "@/lib/sponsors/sponsor-sterne-eingaben";
+import { vertragsformLatte } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { ligaGroesseVon, ligaVonAlle } from "@/lib/sponsors/sponsor-topf-eingaben";
-import type { SponsorFarbe, SponsorZielTyp } from "@/lib/sponsors/sponsor-topf-typen";
+import type { SponsorFarbe, SponsorSterne, SponsorVertragsformArt, SponsorZielTyp } from "@/lib/sponsors/sponsor-topf-typen";
 
 const KATEGORIE: Record<SponsorFarbe, "power" | "speed" | "mental" | "social"> = { pow: "power", spe: "speed", men: "mental", soc: "social" };
 const DISZIPLINEN: Record<SponsorFarbe, string> = {
@@ -80,6 +81,8 @@ export type SterneZielStand = {
   /** Stufen mit echten Betraegen; bei offenem Kader nur als Beispiel (Entwicklung) oder `null`. */
   leiter: ZielLeiter | null;
   naechsteStufe: string | null;
+  /** Stempel `sponsorVertragsform`: der Satz zur Staffel unter dem Ziel; sonst `null`. */
+  staffelSatz: string | null;
 };
 
 // ── Messgroessen ────────────────────────────────────────────────────────────────────────────────────
@@ -255,8 +258,19 @@ export function zielLatte(
   termine: number,
   /** Hochrechnung des Saisonergebnisses bei Unterschrift bzw. Stichtag (nur Ziel "saisonergebnis"). */
   hochrechnung?: number,
+  /** Stempel `sponsorVertragsform`: die Sterne des Angebots; die Latte haengt dann an Start, Sternen und Liga (`vertragsformLatte`). */
+  vertragsform?: { sterne: SponsorSterne } | null,
 ): ZielLatte {
   const start = zielMesswert(gameState, teamId, typ, hausfarbe);
+  if (vertragsform) {
+    const von = typ === "farbplatz" ? startZielFuer(gameState, teamId)?.farbStart[hausfarbe] ?? start : start;
+    const latte = vertragsformLatte(typ, von, vertragsform.sterne, ligaVonAlle(gameState)[teamId] === 2 ? 2 : 1, {
+      kader: gameState.rosters.filter((r) => r.teamId === teamId).length || BEISPIEL_KADER,
+      ligaGroesse: farbStaerkeAlle(gameState)[teamId]?.ligaGroesse ?? 16,
+      hochrechnung,
+    });
+    if (latte) return latte;
+  }
   switch (typ) {
     case "aushaengeschild": {
       // Erwartung = Platz nach Bewertung unter den Spielern der Liga. Gemessen 07.12. (Lauf LF-S1, 14 Ziele): das Aushaengeschild (meist der am
@@ -292,7 +306,7 @@ export function zielLatte(
 
 const komma = (x: number) => String(Math.round(x * 10) / 10).replace(".", ",");
 
-type TextLage = { spielerName: string | null; kader: number; kaderOffen: boolean };
+type TextLage = { spielerName: string | null; kader: number; kaderOffen: boolean; beispiel: ZielLatte; anteilProzent: number };
 
 /** Zielsatz mit Zahl, was gezaehlt wird und wie man Einfluss nimmt. */
 function texte(
@@ -343,7 +357,7 @@ function texte(
     case "entwicklung":
       return {
         aufgabe: lage.kaderOffen
-          ? `${Math.round(ENTWICKLUNG_LATTE.voll * 100)} % deines Kaders legen bis zum Saisonende je mindestens 2 Attributpunkte zu (bei ${BEISPIEL_KADER} Spielern: ${entwicklungLatte(BEISPIEL_KADER).ziel}).`
+          ? `${lage.anteilProzent} % deines Kaders legen bis zum Saisonende je mindestens 2 Attributpunkte zu (bei ${BEISPIEL_KADER} Spielern: ${lage.beispiel.ziel}).`
           : `${l.ziel} ${lage.kader >= l.ziel ? `deiner ${lage.kader} Spieler` : "deiner Spieler"} legen bis zum Saisonende je mindestens 2 Attributpunkte zu.`,
         hinweis: "Gezählt werden Spieler deines Kaders, deren Attribute seit Saisonstart zusammen um mindestens 2 Punkte gestiegen sind (Training, Einsätze).",
         einfluss: [{ text: "Training", ansicht: "trainingV2" }, { text: "Einsatzliste", ansicht: "lineup" }],
@@ -400,6 +414,8 @@ function standSatz(typ: SponsorZielTyp, stand: number, l: ZielLatte, lage: { geb
 
 /** Der Satz zur Staffel: was die Stufen zahlen. */
 export const STAFFEL_HINWEIS = "Zwischen den Stufen zählt jeder Schritt anteilig. Es gibt nie einen Abzug.";
+/** Vertragsformen: der Satz auf der Karte. */
+export const STAFFEL_SATZ = "Ziel geschafft: voller Bonus. Halbe Strecke: halber Bonus. Darunter nichts.";
 
 /** Prognose zum Saisonende: Trend seit dem Start (Zaehler und Ergebnis linear hochgerechnet, Plaetze und Werte vom Stand). */
 function prognoseVon(typ: SponsorZielTyp, l: ZielLatte, stand: number, gebucht: number, n: number): number {
@@ -416,14 +432,15 @@ function prognoseVon(typ: SponsorZielTyp, l: ZielLatte, stand: number, gebucht: 
 export function messeSterneZiel(
   gameState: GameState,
   teamId: string,
-  vertrag: { zielTyp: SponsorZielTyp | null; zielMax: number; hausfarbe: SponsorFarbe; termine: number },
+  vertrag: { zielTyp: SponsorZielTyp | null; zielMax: number; hausfarbe: SponsorFarbe; termine: number; form?: SponsorVertragsformArt; sterne?: SponsorSterne },
   latte?: ZielLatte | null,
   /** Hochrechnung fuer die vorlaeufige Latte des Ziels "saisonergebnis" (vor dem Stichtag). */
   hochrechnung?: number,
 ): SterneZielStand | null {
   if (!vertrag.zielTyp || !(vertrag.zielMax > 0)) return null;
   const typ = vertrag.zielTyp;
-  const l = latte ?? zielLatte(gameState, teamId, typ, vertrag.hausfarbe, vertrag.termine, hochrechnung);
+  const form = vertrag.form && vertrag.sterne ? { sterne: vertrag.sterne } : null;
+  const l = latte ?? zielLatte(gameState, teamId, typ, vertrag.hausfarbe, vertrag.termine, hochrechnung, form);
   const stand = latte ? zielMesswert(gameState, teamId, typ, vertrag.hausfarbe) : l.start;
   const n = Math.max(1, spieltageDerSaison(gameState));
   const gebucht = gebuchteSpieltage(gameState);
@@ -433,11 +450,14 @@ export function messeSterneZiel(
   const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
   const kaderOffen = !latte && kader < KADER_STEHT_AB && typ !== "farbplatz" && typ !== "termine";
   const spielerName = typ === "aushaengeschild" ? aushaengeschildSpieler(gameState, teamId)?.name ?? null : null;
-  const t = texte(typ, l, vertrag.hausfarbe, { spielerName, kader, kaderOffen });
+  const beispiel =
+    (form ? vertragsformLatte("entwicklung", 0, form.sterne, ligaVonAlle(gameState)[teamId] === 2 ? 2 : 1, { kader: BEISPIEL_KADER, ligaGroesse: 16 }) : null) ?? entwicklungLatte(BEISPIEL_KADER);
+  const anteilProzent = form ? Math.round((beispiel.ziel / BEISPIEL_KADER) * 20) * 5 : Math.round(ENTWICKLUNG_LATTE.voll * 100);
+  const t = texte(typ, l, vertrag.hausfarbe, { spielerName, kader, kaderOffen, beispiel, anteilProzent });
   const leiter = !kaderOffen
     ? zielLeiter(typ, vertrag.zielMax, l)
     : typ === "entwicklung"
-      ? zielLeiter(typ, vertrag.zielMax, entwicklungLatte(BEISPIEL_KADER))
+      ? zielLeiter(typ, vertrag.zielMax, beispiel)
       : null;
   const verlauf = gueltigerSponsorStempel(gameState)?.zielVerlauf?.[teamId] ?? [];
   return {
@@ -460,5 +480,6 @@ export function messeSterneZiel(
     standSatz: standSatz(typ, stand, l, { gebucht, liga: ligaGroesseVon(gameState, teamId), vorlaeufig: !latte, kaderOffen }),
     leiter,
     naechsteStufe: kaderOffen ? null : naechsteStufeSatz(typ, l, stand),
+    staffelSatz: form ? STAFFEL_SATZ : null,
   };
 }

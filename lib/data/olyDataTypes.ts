@@ -5639,6 +5639,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPONSOR_VERTRAGSFORM (24.12., lib/resolve/sponsor-vertragsform.ts): Wechselliste der laufenden Saison; `ursprung` = nur neue Spiele. */
+  sponsorVertragsform?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELD_REST (24.12., lib/resolve/geld-rest.ts): Wechselliste der laufenden Saison. */
   geldRest?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GELD_REST: eingefrorener Stand der Saison (Vorab-Schaetzung bzw. Stichtag), gelesen nur ueber `geldRestStandVon`. */

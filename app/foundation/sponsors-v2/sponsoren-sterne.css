@@ -90,6 +90,11 @@
 .st-karten { grid-column: 1 / 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9em; min-width: 0; min-height: 0; }
 .st-v-angebote.leer { grid-template-columns: minmax(0, 1fr) minmax(26em, 33em); }
 .st-angebot { border-top: 4px solid var(--f); }
+/* Vertragsform (Sicher / Ausgewogen / Risiko) neben den Sternen. */
+.st-form { display: inline-block; padding: 0.05em 0.55em; border-radius: 4px; border: 1px solid var(--linie-2); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.82em; white-space: nowrap; color: var(--tinte); }
+.st-form.sicher { border-color: var(--bereich-spe, #62d394); color: var(--bereich-spe, #62d394); }
+.st-form.risiko { border-color: var(--gold); color: var(--gold); }
+.st-staffel { margin: 0.25em 0 0.15em; font-size: 0.86em; line-height: 1.25; color: var(--tinte-2, #9aa7ba); }
 .st-angebot.gewaehlt { border-color: var(--gold); border-top-color: var(--f); box-shadow: 0 0 0 1px var(--gold), 0 12px 30px rgba(0, 0, 0, 0.5); }
 .st-ak { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8em; align-items: center; padding: 0.65em 0.9em 0.5em; }
 .st-ak .so-wap, .st-vkopf .so-wap { width: 4.2em; height: 4.2em; border-radius: 0.6em; border: 1px solid var(--linie-2); background: #0a0d13; overflow: hidden; display: grid; place-items: center; }
