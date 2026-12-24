@@ -18,6 +18,7 @@ import { hinweisText, normalisiere, type Stand } from "@/app/foundation/transfer
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import type { GeldFreigabe, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import { saisonsText } from "@/lib/contracts/vertragsende";
+import { vertragsKennung, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { ContractShape } from "@/lib/data/olyDataTypes";
 
 export type DraftAntwort = {
@@ -36,10 +37,15 @@ type Eingabe = {
   form: ContractShape | null;
   /** Nur ein selbst gesetztes Gehalt; `null` = seine Forderung. */
   gehalt: number | null;
+  /** Rolle & Klauseln; `null` = seine Forderung. */
+  punkte: VertragsPunkteWahl | null;
   antwort: DraftAntwort | null;
 };
 
-const LEER: Omit<Eingabe, "playerId"> = { laenge: null, form: null, gehalt: null, antwort: null };
+const LEER: Omit<Eingabe, "playerId"> = { laenge: null, form: null, gehalt: null, punkte: null, antwort: null };
+
+/** Was ein Angebot an den Server schickt. */
+type Werte = Pick<Eingabe, "laenge" | "form" | "gehalt" | "punkte">;
 
 /** Nach einer Vorschau, die an Netz oder Server gescheitert ist, rechnet das Feld so lange später noch einmal. */
 const VORSCHAU_NEUER_VERSUCH_MS = 3000;
@@ -62,6 +68,9 @@ export type DraftAngebot = {
   pruefung: KaufPruefung | null;
   setzeGehalt: (wert: number) => void;
   setzeLaenge: (wert: number) => void;
+  /** Die eigene Wahl für Rolle & Klauseln, `null` = seine Forderung. */
+  punkte: VertragsPunkteWahl | null;
+  setzePunkte: (wahl: VertragsPunkteWahl) => void;
   bieten: () => Promise<void>;
   annehmen: () => Promise<void>;
   /** Nach dem Schließen des Tisches: neu rechnen, das Gedächtnis kann sich geändert haben. */
@@ -110,7 +119,7 @@ export function useDraftAngebot(input: {
   const kontext = useCallback(() => ({ teamId: teamId ?? "", controlMode: "manual", roomContext: roomRef.current }), [teamId]);
 
   const anfrage = useCallback(
-    async (werte: { laenge: number | null; form: ContractShape | null; gehalt: number | null }, dryRun: boolean, signal?: AbortSignal) => {
+    async (werte: Werte, dryRun: boolean, signal?: AbortSignal) => {
       const koerper = schreibKontext(
         {
           saveId,
@@ -120,6 +129,7 @@ export function useDraftAngebot(input: {
           ...(werte.laenge != null ? { contractLength: werte.laenge } : {}),
           ...(werte.form != null ? { contractShape: werte.form } : {}),
           ...(werte.gehalt != null ? { offeredSalary: werte.gehalt } : {}),
+          ...(werte.punkte != null ? { vertragsPunkte: werte.punkte } : {}),
           dryRun,
           source,
         },
@@ -131,7 +141,7 @@ export function useDraftAngebot(input: {
     [saveId, seasonId, teamId, playerId, source, kontext],
   );
 
-  const schluessel = `${saveId}|${teamId}|${playerId}|${eingabe.laenge}|${eingabe.gehalt}|${draftStand}|${nachlauf}`;
+  const schluessel = `${saveId}|${teamId}|${playerId}|${eingabe.laenge}|${eingabe.gehalt}|${draftStand}|${nachlauf}|${eingabe.punkte ? vertragsKennung(eingabe.punkte) : ""}`;
   useEffect(() => {
     if (!aktiv || !playerId || !teamId) return undefined;
     const abbruch = new AbortController();
@@ -204,7 +214,7 @@ export function useDraftAngebot(input: {
 
   /** Zusage buchen: das ist der Pick. */
   const buche = useCallback(
-    async (werte: { laenge: number | null; form: ContractShape | null; gehalt: number | null }, summary: Stand["neg"]) => {
+    async (werte: Werte, summary: Stand["neg"]) => {
       await merkeErgebnis("accepted_pending_confirm", summary);
       const { ok, fehlerCode, stand: gebucht } = await anfrage(werte, false);
       if (!ok || fehlerCode || !gebucht?.canDo) {
@@ -274,9 +284,9 @@ export function useDraftAngebot(input: {
           await merkeErgebnis("countered", stand.neg);
           return;
         }
-        await buche({ laenge: eingabe.laenge, form: eingabe.form, gehalt: angebot }, stand.neg);
+        await buche({ laenge: eingabe.laenge, form: eingabe.form, gehalt: angebot, punkte: eingabe.punkte }, stand.neg);
       }),
-    [einmal, stand, laedt, aendere, name, input, merkeErgebnis, buche, eingabe.laenge, eingabe.form, angebot],
+    [einmal, stand, laedt, aendere, name, input, merkeErgebnis, buche, eingabe.laenge, eingabe.form, eingabe.punkte, angebot],
   );
 
   const annehmen = useCallback(
@@ -289,11 +299,12 @@ export function useDraftAngebot(input: {
           form: antwort.gegenBedingungen?.contractShape ?? eingabe.form,
           // „Beim Gehalt einig“: das Gehalt bleibt stehen, auch wenn sich mit der Laufzeit seine Forderung verschiebt.
           gehalt: antwort.gegenGehalt ?? angebot,
+          punkte: eingabe.punkte,
         };
         const vorschau = await anfrage(werte, true);
         await buche(werte, vorschau.stand?.neg ?? stand.neg);
       }),
-    [einmal, stand, eingabe.antwort, eingabe.laenge, eingabe.form, angebot, anfrage, buche],
+    [einmal, stand, eingabe.antwort, eingabe.laenge, eingabe.form, eingabe.punkte, angebot, anfrage, buche],
   );
 
   return {
@@ -304,6 +315,7 @@ export function useDraftAngebot(input: {
     beschaeftigt,
     angebot,
     laenge: eingabe.laenge,
+    punkte: eingabe.punkte,
     sperre,
     pruefung: geldPruefung,
     setzeGehalt: useCallback(
@@ -318,6 +330,8 @@ export function useDraftAngebot(input: {
     ),
     // Eine andere Länge verschiebt seine Forderung: das eigene Gehalt gilt dann nicht mehr (wie am Tisch ohne Handeingabe).
     setzeLaenge: useCallback((wert: number) => aendere({ laenge: wert, gehalt: null, antwort: null }), [aendere]),
+    // Andere Zusagen verschieben seine Forderung genauso.
+    setzePunkte: useCallback((wahl: VertragsPunkteWahl) => aendere({ punkte: wahl, gehalt: null, antwort: null }), [aendere]),
     bieten,
     annehmen,
     neu: useCallback(() => {

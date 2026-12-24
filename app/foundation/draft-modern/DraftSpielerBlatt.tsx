@@ -4,6 +4,7 @@
  * SPIELER NEBEN DER LISTE (24.12.): Kopf, dein Angebot, Werte, beste Disziplinen und Ränge des Teams an einer Stelle, statt Fenster
  * und eigener Profilseite. Zahlen und Nebel wie in der Liste und am Verhandlungstisch.
  */
+import { VertragsPunkteFeld } from "@/app/foundation/transfermarkt-modern/VertragsPunkteFeld";
 import { BekanntBlock } from "@/app/foundation/shared/KaderBekannte";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { kandidatSpanne } from "@/app/foundation/shared/mein-kader-daten";
@@ -137,6 +138,7 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
           </button>
         ))}
       </div>
+      {neg?.vertragsPunkte ? <VertragsPunkteFeld key={z.item.playerId} ansicht={neg.vertragsPunkte} eigeneWahl={angebot.punkte} gesperrt={angebot.beschaeftigt} onWahl={angebot.setzePunkte} /> : null}
       {antwort ? (
         <p className="dsb-antwort" data-testid="draft-angebot-antwort">{antwort.text}</p>
       ) : (

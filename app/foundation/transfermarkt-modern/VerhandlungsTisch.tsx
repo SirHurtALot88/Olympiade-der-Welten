@@ -6,6 +6,8 @@ import type { ZusageVertrag } from "@/lib/market/kauf-zusage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { HandgeldExtra } from "./HandgeldExtra";
+import { VertragsPunkteFeld } from "./VertragsPunkteFeld";
+import type { VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
@@ -340,6 +342,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const [gehalt, setGehalt] = useState<number | null>(null);
   // EXTRA-HANDGELD (22.12.): nur beim Kauf; der Server sagt, ob es hier eins gibt (`handgeldAufschlagMoeglich`).
   const [extraHandgeld, setExtraHandgeld] = useState(0);
+  // ROLLE & KLAUSELN: `null` = seine Forderung; der Server sagt, ob es hier welche gibt (`neg.vertragsPunkte`).
+  const [punkte, setPunkte] = useState<VertragsPunkteWahl | null>(null);
   const [manuell, setManuell] = useState(false);
   // Werbeklausel (23.11.): `null` = noch nicht selbst gewählt (dann gilt Standard bzw. die KI-Wahl des delegierten Bereichs).
   const [klausel, setKlausel] = useState<Werbeklausel | null>(null);
@@ -390,6 +394,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
                   ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
+                  ...(punkte != null ? { vertragsPunkte: punkte } : {}),
                   ...(sofortAktiv ? { sofort: true } : {}),
                   ...(zusageAktiv ? { fuerFenster: true } : {}),
                   dryRun: true,
@@ -438,7 +443,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       abbruch.abort();
     };
     // gehalt bewusst nur nach manuellem Eingriff als Auslöser
-  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, extraHandgeld, manuell ? gehalt : null, nachlauf, zusageAktiv, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, extraHandgeld, punkte, manuell ? gehalt : null, nachlauf, zusageAktiv, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const neg = stand?.neg ?? {};
   // Der Fit wirkt wirklich auf die Verhandlung (Wechselwille, Forderung): die Punkte stehen im Vorschau-Aufschlüssel `team_fit`.
@@ -619,6 +624,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 ...(angebot != null ? { offeredSalary: angebot } : {}),
                 ...(klausel != null ? { marketingKlausel: klausel } : {}),
                 ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
+                ...(punkte != null ? { vertragsPunkte: punkte } : {}),
                 ...(sofortAktiv ? { sofort: true } : {}),
                 dryRun: false,
                 source,
@@ -955,6 +961,18 @@ export default function VerhandlungsTisch(props: TischProps) {
                   gesperrt={beschaeftigt}
                   onAendern={(w) => {
                     setExtraHandgeld(w);
+                    setAntwort(null);
+                  }}
+                />
+              ) : null}
+              {neg.vertragsPunkte ? (
+                <VertragsPunkteFeld
+                  schwebend
+                  ansicht={neg.vertragsPunkte}
+                  eigeneWahl={punkte}
+                  gesperrt={beschaeftigt}
+                  onWahl={(w) => {
+                    setPunkte(w);
                     setAntwort(null);
                   }}
                 />

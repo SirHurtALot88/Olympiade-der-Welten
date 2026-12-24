@@ -96,7 +96,7 @@ type NegotiationPreviewInput = {
    * Laufzeit-Aufschlaege, die der Draft nie verlangt hat). Vertragsform und Vertrauensbruch wirken weiter; Schwellen und Wechselwille
    * sind die der gemeinsamen Verhandlung.
    */
-  draftForderung?: { grundGehalt: number; laufzeitFaktor: number } | null;
+  draftForderung?: { grundGehalt: number; laufzeitFaktor: number; punkteFaktor?: number } | null;
   scoutingLevel?: number | null;
   priorBadExperience?: boolean;
   /**
@@ -2064,6 +2064,15 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       reason: draftForderung.laufzeitFaktor > 1 ? "Diese Laenge ist nicht sein Wunsch und kostet Aufschlag." : "Bei dieser Laenge gibt er etwas nach.",
     });
     demandBreakdown.push(...shapeSignal.entries);
+    // VERTRAGS_PUNKTE (24.12.): Rolle, Ausstiegsklausel, Einsatzpraemie.
+    const punkteFaktor = draftForderung.punkteFaktor ?? 1;
+    pushDemandBreakdown(demandBreakdown, {
+      key: "vertrags_punkte",
+      label: "Rolle und Klauseln",
+      category: "contract",
+      multiplier: punkteFaktor,
+      reason: punkteFaktor > 1 ? "Weniger Rolle oder Zusage, als der Spieler will: das kostet." : "Deine Zusagen sind dem Spieler Gehalt wert.",
+    });
     pushDemandBreakdown(demandBreakdown, {
       key: "prior_bad_experience",
       label: "Vertrauensbruch",
@@ -2071,7 +2080,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       multiplier: trustMultiplier,
       reason: "Spieler ist nach der letzten geplatzten Runde noch angefressen und zieht die Forderung hoch.",
     });
-    demandMultiplier = draftForderung.laufzeitFaktor * shapeSignal.salaryMultiplier * trustMultiplier;
+    demandMultiplier = draftForderung.laufzeitFaktor * shapeSignal.salaryMultiplier * trustMultiplier * punkteFaktor;
     expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
     if (contractPreference) {
       reasons.push(...contractPreference.reasons);

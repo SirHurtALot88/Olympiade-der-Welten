@@ -1009,6 +1009,9 @@ async function bearbeitePost(request: Request) {
       },
     });
 
+    // VERTRAGS_PUNKTE (24.12.): zu welchem Paket das Angebot gehörte (ein anderes Paket ist kein Rückzieher).
+    if (summary.vertragsPunkte) draft.vertragsKennung = summary.vertragsPunkte.kennung;
+
     const currentDrafts = sourceSave.gameState.seasonState.contractNegotiationDrafts ?? [];
     const nextGameState = withNormalizedLocalTeamSettings({
       ...sourceSave.gameState,

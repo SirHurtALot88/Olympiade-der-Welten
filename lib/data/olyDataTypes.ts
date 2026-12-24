@@ -3608,6 +3608,8 @@ export type ContractNegotiationDraft = {
   warnings: string[];
   blockingReasons: string[];
   status: ContractNegotiationDraftStatus;
+  /** VERTRAGS_PUNKTE: Rolle und Klauseln des Angebots (`vertragsKennung`); nur am Draft-Tisch. */
+  vertragsKennung?: string | null;
   /**
    * Sein letztes GELD-Wort in dieser Verhandlung (verhandlung-rework.md Abschnitt 9.3).
    *
@@ -5690,6 +5692,8 @@ export type SeasonState = {
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
   draftVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERTRAGS_PUNKTE (24.12., lib/resolve/vertrags-punkte.ts): Wechselliste der laufenden Saison. */
+  vertragsPunkte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** CHARAKTER_ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): Wechselliste der laufenden Saison. */
   charakterAnweisungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_ZIEL_ZUSAGE (24.12., lib/resolve/vorstand-ziel-zusage.ts): Wechselliste der laufenden Saison. */

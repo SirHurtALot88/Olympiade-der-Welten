@@ -1,0 +1,159 @@
+/**
+ * VERTRAGSPUNKTE RECHNEN UND BUCHEN (Doku `docs/regeln/vertrags-punkte.md`). Keine neuen Zahlen: Rolle aus `kaderrolle.ts`,
+ * Ausstiegsklausel und Einsatzpraemie aus `spieler-klauseln.ts`/`klauseln.ts`, wie im Spielergespraech beim Kauf.
+ * Fuer jeden Tisch gleich; wer die erwartete Rolle und seine Forderung kennt (Draft, Verlaengerung, ...), ruft diese zwei Funktionen.
+ */
+import type { GameState, KaderRolle } from "@/lib/data/olyDataTypes";
+import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
+import { KADERROLLEN, altePromisedRole, rollenFaktor, rollenInfo, sollEinsaetze } from "@/lib/market/kaderrolle";
+import { AUSSTIEG, ausstiegRabatt, ausstiegVielfachesBegrenzen, ausstiegBetragAus } from "@/lib/market/klauseln";
+import { SPIELER_KLAUSELN, praemieJeEinsatz, type SpielerForderung } from "@/lib/market/spieler-klauseln";
+import { registriereEinsatzPraemie } from "@/lib/finance/klauseln-buchung";
+import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
+
+export type VertragsPunkteEingabe = {
+  playerId: string;
+  teamId: string;
+  /** Rolle, die er sich selbst gibt; `null` = an diesem Tisch gibt es keine Rollenzusage. */
+  erwartet: KaderRolle | null;
+  bescheiden: boolean;
+  /** Was er von sich aus verlangt (hoechstens eines), sonst `null`. */
+  forderung: SpielerForderung | null;
+  /** Ausstiegsklausel und Einsatzpraemie anbietbar? Dann Basis und Wunschhoehe der Klausel. */
+  klauseln: { basis: number; wunsch: number } | null;
+  /** `null` = keine Angabe: seine Forderung (erwartete Rolle, Gefordertes gewaehrt). */
+  wahl: VertragsPunkteWahl | null;
+};
+
+const prozent = (faktor: number) => Math.round((faktor - 1) * 1000) / 10;
+
+/** Seine Vorgabe: die Rolle, die er erwartet, und was er verlangt. */
+export function vertragsPunkteVorgabe(e: Pick<VertragsPunkteEingabe, "erwartet" | "forderung" | "klauseln">): VertragsPunkteWahl {
+  return {
+    rolle: e.erwartet,
+    ausstiegVielfaches: e.klauseln && e.forderung?.art === "ausstieg" ? e.klauseln.wunsch : null,
+    einsatzPraemie: Boolean(e.klauseln && e.forderung?.art === "praemie"),
+  };
+}
+
+/** Gehaltsfaktor der Ausstiegsklausel: angeboten = Rabatt nach Hoehe; nicht angeboten = Aufschlag nur, wenn er sie verlangt hat. */
+function ausstiegFaktor(forderung: SpielerForderung | null, wunsch: number, vielfaches: number | null): number {
+  if (vielfaches == null) return forderung?.art === "ausstieg" ? forderung.faktorAbgelehnt : 1;
+  return Math.round((1 - ausstiegRabatt(ausstiegVielfachesBegrenzen(vielfaches, wunsch), wunsch)) * 10000) / 10000;
+}
+
+/** Gehaltsfaktor der Einsatzpraemie: angeboten = derselbe Rabatt wie gewaehrt beim Kauf. */
+function praemieFaktor(forderung: SpielerForderung | null, angeboten: boolean): number {
+  if (angeboten) return 1 - SPIELER_KLAUSELN.rabatt;
+  return forderung?.art === "praemie" ? forderung.faktorAbgelehnt : 1;
+}
+
+/** Schon versprochene Stammrollen im Kader (ohne diesen Spieler), damit man nicht jedem eine verspricht. */
+export function versprocheneRollen(gameState: GameState, teamId: string, ohnePlayerId: string): { star: number; schluessel: number; stamm: number } {
+  const zahl = { star: 0, schluessel: 0, stamm: 0 };
+  for (const eintrag of gameState.rosters) {
+    if (eintrag.teamId !== teamId || eintrag.playerId === ohnePlayerId) continue;
+    const rolle = eintrag.rollenVersprechen?.rolle;
+    if (rolle === "star" || rolle === "schluessel" || rolle === "stamm") zahl[rolle] += 1;
+  }
+  return zahl;
+}
+
+export function rechneVertragsPunkte(gameState: GameState, e: VertragsPunkteEingabe): VertragsPunkteAnsicht {
+  const vorgabe = vertragsPunkteVorgabe(e);
+  const roh = e.wahl ?? vorgabe;
+  const wahl: VertragsPunkteWahl = {
+    rolle: e.erwartet ? (roh.rolle ?? e.erwartet) : null,
+    ausstiegVielfaches: e.klauseln && roh.ausstiegVielfaches != null ? ausstiegVielfachesBegrenzen(roh.ausstiegVielfaches, e.klauseln.wunsch) : null,
+    einsatzPraemie: e.klauseln ? roh.einsatzPraemie : false,
+  };
+  const spieltage = resolveSeasonTotalMatchdays(gameState);
+  const rolleF = e.erwartet && wahl.rolle ? rollenFaktor(e.erwartet, wahl.rolle, e.bescheiden) : 1;
+  const ausstiegF = e.klauseln ? ausstiegFaktor(e.forderung, e.klauseln.wunsch, wahl.ausstiegVielfaches) : 1;
+  const praemieF = e.klauseln ? praemieFaktor(e.forderung, wahl.einsatzPraemie) : 1;
+  return {
+    kennung: vertragsKennung(wahl),
+    wahl,
+    rolle: e.erwartet
+      ? {
+          erwartet: e.erwartet,
+          optionen: KADERROLLEN.map((info) => ({
+            key: info.key,
+            name: info.name,
+            satz: info.satz,
+            einsaetze: sollEinsaetze(info.quote, spieltage),
+            prozent: prozent(rollenFaktor(e.erwartet!, info.key, e.bescheiden)),
+          })),
+          versprochen: versprocheneRollen(gameState, e.teamId, e.playerId),
+        }
+      : null,
+    ausstieg: e.klauseln
+      ? {
+          gefordert: e.forderung?.art === "ausstieg",
+          basis: e.klauseln.basis,
+          wunsch: e.klauseln.wunsch,
+          min: AUSSTIEG.vielfachesMin,
+          max: AUSSTIEG.vielfachesMax,
+          schritt: AUSSTIEG.schritt,
+          prozentMit: prozent(ausstiegFaktor(e.forderung, e.klauseln.wunsch, wahl.ausstiegVielfaches ?? e.klauseln.wunsch)),
+          prozentOhne: prozent(ausstiegFaktor(e.forderung, e.klauseln.wunsch, null)),
+        }
+      : null,
+    praemie: e.klauseln
+      ? {
+          gefordert: e.forderung?.art === "praemie",
+          einsaetze: SPIELER_KLAUSELN.praemieEinsaetze,
+          prozentMit: prozent(praemieFaktor(e.forderung, true)),
+          prozentOhne: prozent(praemieFaktor(e.forderung, false)),
+        }
+      : null,
+    faktor: Math.round(rolleF * ausstiegF * praemieF * 10000) / 10000,
+  };
+}
+
+/**
+ * Nach der Unterschrift: Rollenversprechen und Ausstiegsklausel an den Kadereintrag (eine neue Vereinbarung ersetzt die alte),
+ * Einsatzpraemie als Klausel-Vertrag. Rein.
+ */
+export function wendeVertragsPunkteAn(
+  gameState: GameState,
+  eingabe: {
+    playerId: string;
+    teamId: string;
+    ansicht: VertragsPunkteAnsicht;
+    /** Unterschriebenes Gehalt je Saison (Grundlage der Praemie). */
+    gehalt: number;
+    /** Letzte Saison (Laufnummer), bis zu der die Klausel gilt. */
+    bisSaisonNr: number;
+    praemieId: string;
+  },
+): GameState {
+  const { wahl, ausstieg } = eingabe.ansicht;
+  let gesetzt = false;
+  const rosters = gameState.rosters.map((eintrag) => {
+    if (eintrag.teamId !== eingabe.teamId || eintrag.playerId !== eingabe.playerId) return eintrag;
+    gesetzt = true;
+    return {
+      ...eintrag,
+      ...(wahl.rolle
+        ? {
+            promisedRole: altePromisedRole(wahl.rolle),
+            rollenVersprechen: { rolle: wahl.rolle, quote: rollenInfo(wahl.rolle).quote, seasonId: gameState.season.id, gegebenAm: gameState.matchdayState?.matchdayId ?? null },
+          }
+        : {}),
+      ...(wahl.ausstiegVielfaches != null && ausstieg
+        ? { ausstiegsKlausel: { betrag: ausstiegBetragAus(ausstieg.basis, wahl.ausstiegVielfaches), bisSaisonNr: eingabe.bisSaisonNr, seasonId: gameState.season.id } }
+        : {}),
+    };
+  });
+  if (!gesetzt) return gameState;
+  const mitKader = { ...gameState, rosters };
+  if (!wahl.einsatzPraemie) return mitKader;
+  return registriereEinsatzPraemie(mitKader, {
+    id: eingabe.praemieId,
+    playerId: eingabe.playerId,
+    zahlerTeamId: eingabe.teamId,
+    betrag: praemieJeEinsatz(eingabe.gehalt),
+    einsaetze: SPIELER_KLAUSELN.praemieEinsaetze,
+  });
+}

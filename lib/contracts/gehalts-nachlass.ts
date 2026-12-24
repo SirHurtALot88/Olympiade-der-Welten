@@ -95,7 +95,7 @@ export function gehaltsNachlass(e: GehaltsNachlassEingabe): GehaltsNachlass {
     gruende.push({ key: "gier", text: traits.includes("mercenary") ? "Söldner: gibt kaum nach" : "denkt an sein Konto: gibt weniger nach" });
   } else if (traits.includes("loyal") && anteil > 0) {
     anteil *= GEHALTS_NACHLASS.TREUE;
-    gruende.push({ key: "treue", text: e.verlaengerung ? "hängt an eurem Klub" : "ist treu, wenn er sich wohlfühlt" });
+    gruende.push({ key: "treue", text: e.verlaengerung ? "hängt an eurem Klub" : "ist treu, wenn das Umfeld passt" });
   }
   anteil = rund4(Math.min(GEHALTS_NACHLASS.MAX, Math.max(0, anteil)));
   if (anteil < GEHALTS_NACHLASS.ANZEIGE_AB && gier >= 1) return { anteil, stufe: "nichts", gruende: [] };

@@ -1,0 +1,83 @@
+/**
+ * VERTRAGSPUNKTE: die EINE Liste dessen, was an einem Verhandlungstisch mit dem Spieler vereinbart werden kann (Chris 24.12.,
+ * Doku `docs/regeln/vertrags-punkte.md`). Kauf, Draft, Verlaengerung und Vertragslose sollen dieselben Punkte anbieten; der Test
+ * `tests/vertrags-punkte.test.ts` prueft heute den Draft-Tisch gegen diese Liste, Verlaengerung und Vertragslose folgen.
+ *
+ * Nur Typen und reine Helfer, ohne Spielstand: der Browser darf das Modul laden.
+ */
+import type { KaderRolle } from "@/lib/data/olyDataTypes";
+import { istKaderRolle } from "@/lib/market/kaderrolle";
+import { ausstiegVielfachesBegrenzen, AUSSTIEG } from "@/lib/market/klauseln";
+
+export const VERTRAGS_PUNKTE = ["gehalt", "laufzeit", "vertragsform", "werbeklausel", "handgeld", "rolle", "ausstiegsklausel", "einsatzpraemie"] as const;
+export type VertragsPunkt = (typeof VERTRAGS_PUNKTE)[number];
+
+/** Was der Mensch ueber Gehalt, Laufzeit und Form hinaus zusagt. `ausstiegVielfaches`: `null` = keine Ausstiegsklausel. */
+export type VertragsPunkteWahl = {
+  rolle: KaderRolle | null;
+  ausstiegVielfaches: number | null;
+  einsatzPraemie: boolean;
+};
+
+export type VertragsRollenOption = {
+  key: KaderRolle;
+  name: string;
+  satz: string;
+  einsaetze: number;
+  /** Was die Rolle an seiner Forderung aendert, in Prozent (0 bei der erwarteten). */
+  prozent: number;
+};
+
+/** Was der Tisch zeigt (vom Server gerechnet, gezeigt = gebucht). */
+export type VertragsPunkteAnsicht = {
+  kennung: string;
+  wahl: VertragsPunkteWahl;
+  rolle: {
+    erwartet: KaderRolle;
+    optionen: VertragsRollenOption[];
+    /** Schon versprochene Rollen im eigenen Kader (ohne diesen Spieler). */
+    versprochen: { star: number; schluessel: number; stamm: number };
+  } | null;
+  ausstieg: {
+    /** Er verlangt sie selbst: ohne sie fordert er mehr. */
+    gefordert: boolean;
+    basis: number;
+    wunsch: number;
+    min: number;
+    max: number;
+    schritt: number;
+    /** Gehaltsfolge in Prozent: mit der gewaehlten Hoehe bzw. ohne Klausel. */
+    prozentMit: number;
+    prozentOhne: number;
+  } | null;
+  praemie: {
+    gefordert: boolean;
+    einsaetze: number;
+    prozentMit: number;
+    prozentOhne: number;
+    /** Betrag je Einsatz beim gebotenen Gehalt (setzt die Vorschau). */
+    jeEinsatz?: number;
+  } | null;
+  /** Gehaltsfaktor aller Punkte zusammen (1 = wie ohne). */
+  faktor: number;
+};
+
+/** Gleiche Zusagen = gleiche Kennung. Aendert sie sich, beginnt die Verhandlung sachlich neu (kein „Rückzieher“). */
+export function vertragsKennung(wahl: VertragsPunkteWahl): string {
+  return `${wahl.rolle ?? "-"}|${wahl.ausstiegVielfaches ?? "-"}|${wahl.einsatzPraemie ? 1 : 0}`;
+}
+
+/**
+ * Eingabe aus dem Netz pruefen (Server). `undefined`: keine Angabe (der Tisch nimmt seine Forderung). Alles Unbekannte faellt weg,
+ * die Hoehe der Klausel wird auf das Raster und in die Grenzen gebracht.
+ */
+export function leseVertragsPunkteWahl(roh: unknown): VertragsPunkteWahl | undefined {
+  if (!roh || typeof roh !== "object") return undefined;
+  const w = roh as Record<string, unknown>;
+  const v = typeof w.ausstiegVielfaches === "number" && Number.isFinite(w.ausstiegVielfaches) ? w.ausstiegVielfaches : null;
+  return {
+    rolle: istKaderRolle(w.rolle) ? w.rolle : null,
+    ausstiegVielfaches: v == null ? null : ausstiegVielfachesBegrenzen(v, AUSSTIEG.vielfachesMin),
+    einsatzPraemie: w.einsatzPraemie === true,
+  };
+}
