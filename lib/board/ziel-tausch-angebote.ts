@@ -12,6 +12,7 @@
  *   Platz 3  anderer Bereich, nach dem Charakter des Vorstands vorsortiert; fuellt auch Platz 1, wenn dort nichts passt
  * Scheintausche (dasselbe Rangziel unter anderem Namen) fallen weg. Die Widerspruchspruefung bleibt wie bei der Vergabe.
  */
+import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import { bereichDesZiels, ersterWiderspruch, kaderUnterSoll, type ZielBereich } from "@/lib/board/vorstand-ziele-erweitert";
 import {
   getTeamObjectivePool,
@@ -160,6 +161,8 @@ function mitLatte(
     deltaOk: r2(lohn.ok * faktor),
     deltaFail: lohn.fail,
     rewardCash: o.rewardCash && o.rewardCash > 0 ? Math.round(o.rewardCash * faktor * 10) / 10 : undefined,
+    // Spaeter Vereinbartes wird nur als Differenz zu dem hier schon Geltenden auf die neue Marke gelegt.
+    ...(o.objectiveId === "expectation-rank" && vereinbarteZielVerschiebung(gameState, teamId) ? { verschiebung: vereinbarteZielVerschiebung(gameState, teamId) } : {}),
   };
   const stand = lattenStand(o);
   const status = statusFuerLatte(latte, stand);

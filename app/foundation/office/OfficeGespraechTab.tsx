@@ -7,6 +7,7 @@
  * Wuerfel (`lib/finance/vorstand-gespraech.ts`); die Einschaetzung steht vor dem Antrag da und kostet kein Gespraech.
  */
 
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { useMemo, useState } from "react";
 
 import { BcIcon, BcPanel } from "@/components/foundation/broadcast";
@@ -21,6 +22,7 @@ import {
   CHARAKTER_TEXT,
   stelleGespraechAntrag,
   ZUSAGE_TEXT,
+  ZIEL_HOCH_ERSETZT_TEXT,
   ZUSAGE_WERT,
   type GespraechAntrag,
   type GespraechCharakter,
@@ -323,7 +325,7 @@ export function OfficeGespraechTab({
                     return (
                       <button key={a} type="button" className={`off-zusage${an ? " is-an" : ""}`} aria-pressed={an} disabled={Boolean(sperre) || !darf} onClick={() => toggleZusage(a)} title={sperre ?? undefined} data-testid={`office-zusage-${a}`}>
                         <span><b>{ZUSAGE_TEXT[a].titel}</b><i className="bc-t">{wert(a)}</i></span>
-                        <small>{sperre ?? ZUSAGE_TEXT[a].kurz}</small>
+                        <small>{sperre ?? (a === "zielhoch" && vorstandEinZielAktivFuer(gameState) ? ZIEL_HOCH_ERSETZT_TEXT : ZUSAGE_TEXT[a].kurz)}</small>
                       </button>
                     );
                   })}
@@ -412,7 +414,7 @@ export function OfficeGespraechTab({
           {g.zusagen.map((z) => (
             <li key={z.art}>
               <BcIcon name="check" />
-              <span className="off-liste__t"><b>{ZUSAGE_TEXT[z.art].titel}.</b> {z.art === "zielhoch" && z.zielRang ? `Top ${z.zielRang}. ` : ""}{ZUSAGE_TEXT[z.art].kurz}</span>
+              <span className="off-liste__t"><b>{ZUSAGE_TEXT[z.art].titel}.</b> {z.art === "zielhoch" && z.zielRang ? `Top ${z.zielRang}. ` : ""}{z.ersetzt ? ZIEL_HOCH_ERSETZT_TEXT : ZUSAGE_TEXT[z.art].kurz}</span>
             </li>
           ))}
         </ul>

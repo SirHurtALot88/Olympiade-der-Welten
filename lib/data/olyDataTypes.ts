@@ -2858,6 +2858,8 @@ export type TeamSeasonObjectiveRecord = {
    * Spielstände führen das Feld nicht; fehlend bedeutet "steht fest".
    */
   provisional?: boolean;
+  /** `vorstandEinZiel`: das urspruengliche Rang-Ziel des Vorstands, wenn `targetValue` das vereinbarte ist. */
+  vorstandRang?: number;
   /**
    * Laufzeit des Ziels in Saisons (Office 21.11.): `vonSaisonNr` bis `bisSaisonNr` einschliesslich. Fehlt das Feld,
    * gilt das Ziel nur diese Saison. Ein Ziel mit Laufzeit wird in jeder Saison der Laufzeit neu vergeben und
@@ -2870,7 +2872,7 @@ export type TeamSeasonObjectiveRecord = {
    * VORSTAND_GESPRAECH_REGEL „neu": im Gespraech getauscht gegen DASSELBE Ziel mit anderer Latte. Der Refresh rechnet Stand
    * und Status weiter aus dem Generator, aber gegen diese Marke (`lib/board/ziel-tausch-angebote.ts`), nicht gegen die Vorgabe.
    */
-  lattenTausch?: { richtung: "rang" | "min"; marke: number; format: "zahl" | "top" | "min"; deltaOk: number; deltaFail: number; rewardCash?: number };
+  lattenTausch?: { richtung: "rang" | "min"; marke: number; format: "zahl" | "top" | "min"; deltaOk: number; deltaFail: number; rewardCash?: number; /** `vorstandEinZiel`: Vereinbartes, das beim Tausch schon galt. */ verschiebung?: number };
 };
 
 /**
@@ -2923,6 +2925,26 @@ export type VorstandQuoteEintrag = {
   vorjahr?: { seasonId: string; punkte: number; kasse: number; festeEinnahmen: number } | null;
 };
 
+export type VerhandlungstischZiel = {
+  punkt: "rivale" | "star" | "blamage" | "kasse" | "haus" | "moral";
+  /** Vertrauen bei geschafft / verfehlt (gebucht erst bei der Abrechnung). */
+  ok: number;
+  nein: number;
+  /** Zielwert: Top-Grenze (Star), hoechste Zahl Blamagen, C in der Kasse, Stufe des Gebaeudes, Moral. */
+  wert?: number;
+  /** Gebaeude-Kennung (haus). */
+  id?: string;
+};
+
+export type VerhandlungstischZustand = {
+  /** Die unterschriebene Wahl: je Punkt die Stufe. */
+  wahl: Record<string, number>;
+  ziele: VerhandlungstischZiel[];
+  /** Getauschtes Bereichsziel. */
+  bereich?: { art: "stimmung" | "leichter" | "schwerer"; rang?: number } | null;
+  lieblingFreigegeben?: boolean;
+};
+
 export type VorstandBudgetZustand = {
   seasonId: string;
   /** C Jahresgehalt, die vom Transfer- in den Gehaltstopf geschoben wurden (negativ: umgekehrt). */
@@ -2944,7 +2966,7 @@ export type VorstandBudgetZustand = {
   /** Budget-Gespraech (23.11.): Zusage „Ruecklage voll halten“ — die volle Ruecklage gilt auch in Saison 1 / im ersten Fenster. */
   ruecklageVoll?: boolean;
   /** Budget-Gespraech (23.11.): Ambition „Bescheiden“ — zusaetzliches Rang-Ziel zwei Plaetze unter dem Ziel des Vorstands. */
-  zielTief?: { zielRang: number; basisRang: number; plaetze?: number } | null;
+  zielTief?: { zielRang: number; basisRang: number; plaetze?: number; ausTisch?: boolean; /** `vorstandEinZiel`: ersetzt das Rang-Ziel, statt nur dazuzukommen. */ ersetzt?: boolean } | null;
   /**
    * BUDGET-HEBEL (13.12., `lib/resolve/budget-hebel.ts`): Schritte der Freigabe-Quote gegen den Vorschlag (−2 Sicherheitskurs … +2 Angriff) auf der
    * Leiter 50/70/80/90/100/110 %. Ersetzt unter der Hebel-Regel `stufenAnhebung`/`stufenSenkung`.
@@ -2960,6 +2982,8 @@ export type VorstandBudgetZustand = {
   investitionAnteil?: number;
   /** BUDGET-HEBEL: der beim Vereinbaren gebundene Betrag in C (eingefroren; das Ziel „investiert“ misst die Gebaeude- und Arena-Ausgaben dagegen). */
   investitionBetrag?: number;
+  /** VERHANDLUNGSTISCH (24.12., `lib/finance/verhandlungstisch.ts`): was auf dem Tisch unterschrieben wurde und was daraus am Saisonende gewertet wird. */
+  tisch?: VerhandlungstischZustand;
   /** VORSTAND_BAUFREIGABE (13.12., `lib/finance/vorstand-baufreigabe-kassensturz.ts`): die Baufreigabe dieser Saison aus den Kassenstuerzen. */
   baufreigabe?: VorstandBaufreigabeZustand;
 };
@@ -3054,7 +3078,8 @@ export type VorstandGespraechZustand = {
   genutzt: number;
   offen: VorstandGespraechOffen | null;
   /** Gebundene Zusagen dieser Saison (wirken als Vorstandsziele bzw. Sperren). */
-  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number; zielId?: string }>;
+  /** `betrag`: eingesetztes Vertrauen (Verhandlungstisch), sonst gilt der Standard. */
+  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number; zielId?: string; betrag?: number; /** nur `zielhoch`, `vorstandEinZiel`: ersetzt das Rang-Ziel. */ ersetzt?: boolean }>;
   /** Der Lieblingsspieler darf ohne Vertrauensverlust verkauft werden. */
   lieblingFreigegeben: boolean;
   /** VORSTAND_GESPRAECH_REGEL „neu": so viele Gespraeche hat der Mensch als Gegenleistung abgegeben (verringert die zwei je Saison). */
@@ -5614,6 +5639,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERHANDLUNGSTISCH (24.12., lib/resolve/verhandlungstisch.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
+  verhandlungstisch?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
@@ -5621,6 +5648,7 @@ export type SeasonState = {
   /** CHARAKTER_ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): Wechselliste der laufenden Saison. */
   charakterAnweisungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_ZIEL_ZUSAGE (24.12., lib/resolve/vorstand-ziel-zusage.ts): Wechselliste der laufenden Saison. */
+  vorstandEinZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   vorstandZielZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_MOMENT (23.12., lib/resolve/verletzungs-moment.ts): Wechselliste der laufenden Saison. */
   verletzungsMoment?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
