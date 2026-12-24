@@ -276,7 +276,8 @@ type SharedLineupContextBase = {
 // waehrend der Spielstand selbst nie stehen bleibt.
 const sharedLineupContextBaseCache = new Map<
   string,
-  { value: SharedLineupContextBase; insertedAtMs: number; lastAccessMs: number }
+  // Ohne `normalizedGameState`: der wird bei jedem Treffer ohnehin frisch gebaut, und hier hielte er je Eintrag einen ganzen alten Spielstand fest.
+  { value: Omit<SharedLineupContextBase, "normalizedGameState">; insertedAtMs: number; lastAccessMs: number }
 >();
 
 // Unbegrenztes Wachstum (Befund B5/3: "new Map() ohne Verfall") war der zweite Teil des Lochs:
@@ -285,7 +286,9 @@ const sharedLineupContextBaseCache = new Map<
 // (raeumt inaktive Saves/Spieltage weg), danach eine harte Obergrenze nach LRU (raeumt auf, falls
 // binnen der TTL viele verschiedene Kombinationen aktiv sind, z. B. mehrere Tabs/Tests parallel).
 const SHARED_LINEUP_CONTEXT_BASE_CACHE_TTL_MS = 10 * 60 * 1000;
-const SHARED_LINEUP_CONTEXT_BASE_CACHE_MAX_ENTRIES = 16;
+// Höchstens drei (24.12., vorher 16): jeder Eintrag hält Spieler- und Kader-Karten eines Stands fest, nach wenigen Spieltagen waren das
+// hunderte MB auf dem Server. Alte Spieltage trifft ohnehin niemand mehr.
+const SHARED_LINEUP_CONTEXT_BASE_CACHE_MAX_ENTRIES = 3;
 
 /**
  * NUR FUER MESSUNG/TESTS (Hausregel „miss, was du behauptest"): zaehlt Treffer/Fehlschlaege des
@@ -533,8 +536,7 @@ function getSharedLineupContextBase(gameState: GameState, params: LegacyLineupKe
     );
   }
 
-  const sharedBase: SharedLineupContextBase = {
-    normalizedGameState,
+  const ohneStand: Omit<SharedLineupContextBase, "normalizedGameState"> = {
     season,
     matchday,
     lineupContract,
@@ -553,9 +555,9 @@ function getSharedLineupContextBase(gameState: GameState, params: LegacyLineupKe
     teamNameById: new Map(normalizedGameState.teams.map((entry) => [entry.teamId, entry.name] as const)),
   };
 
-  sharedLineupContextBaseCache.set(cacheKey, { value: sharedBase, insertedAtMs: now, lastAccessMs: now });
+  sharedLineupContextBaseCache.set(cacheKey, { value: ohneStand, insertedAtMs: now, lastAccessMs: now });
   pruneSharedLineupContextBaseCache(now);
-  return sharedBase;
+  return { ...ohneStand, normalizedGameState };
 }
 
 function buildContextFromGameState(rohStand: GameState, params: LegacyLineupKeyParams): LegacyLineupContextLoadResult {

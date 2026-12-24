@@ -148,6 +148,8 @@ services:
       OLY_DRAFT_SCHNELLER_PICK: ${OLY_DRAFT_SCHNELLER_PICK:-}
       # "Spieltag abschliessen" im Nebenlauf (23.12.): leer = an; "aus" = Rueckweg (alter Weg im Hauptprozess).
       # VORRECHNEN "aus" = Nebenlauf erst beim Klick. Unter MIN_FREI_MB freiem Speicher (Standard 1300, Saisonmitte und Saisonende 1500) gilt der alte Weg.
+      # Server raeumt bei knappem Speicher seinen Abfall weg (24.12.); "aus" = Rueckweg.
+      OLY_SPEICHER_AUFRAEUMEN: ${OLY_SPEICHER_AUFRAEUMEN:-}
       OLY_ABSCHLUSS_NEBENLAUF: ${OLY_ABSCHLUSS_NEBENLAUF:-}
       OLY_ABSCHLUSS_VORRECHNEN: ${OLY_ABSCHLUSS_VORRECHNEN:-}
       OLY_ABSCHLUSS_VORAUS: ${OLY_ABSCHLUSS_VORAUS:-}
