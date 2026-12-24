@@ -56,11 +56,11 @@ const FARBIG: Kartenart[] = ["Synchro", "Xyz", "Fusion", "Link", "Ritual", "Pend
 
 /**
  * Full Art (Artwork geht über den Rahmen, Chris 24.12.2026): im Titel „UR v2“ (z. B. MAMS-DE001 bis 015), meist teurer, liegt im Ordner 1 bei Starlight.
- * Nur Ultra Rare mit „v2“ als eigenes Wort; Full Arts ohne dieses Merkmal im Titel sind nicht erkennbar.
+ * Nur Ultra Rare mit „v2“ als eigenes Wort im Set MAMS; in anderen Sets (z. B. RA02) heißt „v2“ etwas anderes. Full Arts ohne dieses Merkmal im Titel sind nicht erkennbar.
  */
 export function istFullArt(rarity: string | null, titel: string | null | undefined): boolean {
   if (!rarity || !titel) return false;
-  return /^ultra rare$/i.test(rarity) && /(?<![a-z0-9])v2(?![a-z0-9])/i.test(titel);
+  return /^ultra rare$/i.test(rarity) && /\bMAMS-(?:DE|EN)/i.test(titel) && /(?<![a-z0-9])v2(?![a-z0-9])/i.test(titel);
 }
 
 /** Gold Rares aus MGED und MAGO (Monster) liegen vorn im Extra-Deck-Ordner (Chris, 23.12.2026), auch normale Effekt-/Normalmonster. */
