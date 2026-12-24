@@ -1,0 +1,58 @@
+name: Lokal-Start unter Windows
+
+# Prueft den Doppelklick-Start (scripts/lokal) auf einem echten Windows: Werkzeuge holen, Spiel bauen, Kopie des
+# Spielstands holen, Server starten und die Stoppuhr laufen lassen. Nur wenn sich an diesen Dateien etwas aendert.
+on:
+  pull_request:
+    paths:
+      - "scripts/lokal/**"
+      - ".github/workflows/lokal-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/lokal
+      - name: Doppelklick-Datei ausfuehren (Messung)
+        shell: cmd
+        env:
+          OLY_LOKAL_AUTO: "1"
+          OLY_LOKAL_MODUS: messen
+          OLY_LOKAL_ZWEIG: ${{ github.event.pull_request.head.sha || github.sha }}
+          OLY_LOKAL_ORDNER: ${{ runner.temp }}\OlyLokal
+        run: call scripts\lokal\Olympiade-lokal.cmd
+      - name: Messergebnis zeigen
+        shell: pwsh
+        run: |
+          $datei = Join-Path "${{ runner.temp }}" 'OlyLokal\messung\ergebnis.txt'
+          Get-Content $datei
+          Get-Content $datei >> $env:GITHUB_STEP_SUMMARY
+          if (Select-String -Path $datei -Pattern 'BLOCKIERT|nicht gemessen' -Quiet) { throw 'Ein Messschritt ist nicht durchgelaufen.' }
+      - name: Zweiter Start mit Update (aelteren Spielstand des Codes vortaeuschen)
+        shell: pwsh
+        env:
+          OLY_LOKAL_AUTO: "1"
+          OLY_LOKAL_MODUS: messen
+          OLY_LOKAL_NUR_HOLEN: "1"
+          GH_TOKEN: ${{ github.token }}
+          OLY_LOKAL_ZWEIG: ${{ github.event.pull_request.head.sha || github.sha }}
+          OLY_LOKAL_ORDNER: ${{ runner.temp }}\OlyLokal
+        run: |
+          $spiel = Join-Path $env:OLY_LOKAL_ORDNER 'spiel'
+          $git = Join-Path $env:OLY_LOKAL_ORDNER 'werkzeug\mingit-2.54.0\cmd\git.exe'
+          $alt = '445e4542'
+          $voll = (gh api "repos/${{ github.repository }}/commits/$alt" --jq .sha)
+          & $git -C $spiel fetch --depth 1 origin $voll
+          & $git -C $spiel checkout -f -B main FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Zurueckstellen auf den aelteren Stand klappt nicht' }
+          $ausgabe = & scripts\lokal\Olympiade-lokal.cmd *>&1 | Out-String
+          $ausgabe
+          if ($LASTEXITCODE -ne 0) { throw 'Zweiter Start ist gescheitert' }
+          if ($ausgabe -match 'neu geholt') { throw 'Update ging nur ueber neu Herunterladen' }
