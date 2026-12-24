@@ -12,7 +12,7 @@ export function scoutKasseFreiFuer(gameState: GameState, teamId: string): number
   const kader = (gameState.rosters ?? []).filter((r) => r.teamId === teamId).length;
   const rahmen = kaufRahmen(gameState, teamId);
   const draft = gameState.seasonState?.ligaDraft;
-  if (draft && draft.saisonId === gameState.season.id && draft.status !== "fertig" && draft.teams[teamId]) {
+  if (draft && draft.saisonId === gameState.season.id && draft.status !== "fertig" && draft.teams?.[teamId]) {
     const unterPflicht = !rahmen.gedeckelt || kader < rahmen.pflichtKader;
     const vorstand = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(kader, 0, 0).fee);
     return Math.max(0, Math.min(vorstand, kasse - pflichtReserve(gameState, teamId, draft.regeln.minKader)));
