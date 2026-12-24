@@ -2,6 +2,7 @@ import { bucheKlubAbschiede, bucheKlubSaisonende } from "@/lib/klub/klub-buch";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { beendeOffeneWechsel, mitWechselSperre, verlaengernHinweis } from "@/lib/market/verlaengert-sperre";
 import { ohneUnbestaetigteVorvertraege } from "@/lib/market/abschluss-bestaetigung";
+import { gehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertraegeAbschliessen, vorvertragVollzug, type VorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
@@ -1164,6 +1165,8 @@ function buildNegotiationPreviewForRoster(input: {
     laufzeitNachlass: laufzeitNachlassFuer(gameState),
     schmerzgrenze: schmerzgrenzeFuer(gameState, input.player, input.rosterEntry),
     priorBadExperience: freigabeZurueckgenommen(gameState, input.rosterEntry),
+    // GEHALTSNACHLASS (24.12.): wer gern bleibt, gibt nach; beim KI-Klub direkt in der Forderung.
+    gehaltsNachlass: gehaltsNachlassKontext(gameState, input.rosterEntry.teamId, { verlaengerung: true }),
     ...planBeschriftungsBasis(gameState),
   });
 }

@@ -1,3 +1,4 @@
+import type { GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import type { KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import type { ForderungAufschlagAnzeige } from "@/lib/contracts/forderung-aufschlag";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
@@ -195,6 +196,8 @@ export type TransfermarktBuyPreview = {
   handgeldBonus?: number;
   /** Aufschlaege auf die Forderung (V4): Ego, Talent (nur als Wort), Interessenten; `null` ohne Aufschlag. */
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;
+  /** GEHALTSNACHLASS (24.12.): warum er beim Gehalt nachgibt. */
+  gehaltsNachlass?: { titel: string; gruende: string[]; stufe: GehaltsNachlass["stufe"] } | null;
   /** Werbeklausel (23.11.): gewaehlte Stufe und die drei Zeilen der Verhandlung (Gehalt, Team-Anteil, Werbegeld, Saldo); `null` ohne Regel. */
   /** `teamSatz`: Star-Kurve, die eine Zeile zeigt den Werbesatz des Teams (nur Anzeige). */
   klausel?: { gewaehlt: Werbeklausel; teamSatz?: boolean; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;

@@ -46,6 +46,8 @@ import { restlaufzeitInSaisons, vertragLaeuftAus } from "@/lib/contracts/vertrag
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { laufzeitNachlassFaktor, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import type { KiLaufzeitPlan } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { GEHALTS_NACHLASS, gehaltsNachlassTitel, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
+import { gehaltsNachlassVon, type GehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
 
 type ContractPreviewInput = {
   annualSalary: number | null;
@@ -118,6 +120,12 @@ type NegotiationPreviewInput = {
    * ohne Wert rechnet die Vorschau exakt wie vorher.
    */
   handgeldAufschlag?: number | null;
+  /**
+   * GEHALTSNACHLASS (24.12., Stempel `gehaltsNachlass`): wer zum Klub will, gibt beim Gehalt nach (`lib/contracts/gehalts-nachlass.ts`).
+   * `null` = Regel aus, die Vorschau rechnet wie bisher. `alsForderung` (KI-Abschluss): der Nachlass senkt die Forderung selbst; beim Menschen
+   * bleibt die Forderung stehen, und er ist aushandelbar (die Schwellen sinken).
+   */
+  gehaltsNachlass?: GehaltsNachlassKontext | null;
   /**
    * Trotz-Aufschlag aus dem gespeicherten Draft (verhandlung-rework.md Abschnitt 9.1), Anteil.
    * Wirkt SOFORT auf die Forderung dieser Runde — er ist das Ergebnis eines früheren Klicks
@@ -412,6 +420,8 @@ export type ContractNegotiationPreview = {
   laufzeitForderung?: LaufzeitBewertung | null;
   /** Aufschlaege auf die Forderung (V4/L2) fuer den Hover der Verhandlung; `null` ohne Aufschlag. */
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;
+  /** Warum er beim Gehalt nachgibt (Stempel `gehaltsNachlass`); ohne Zahl, die Grenze bleibt verdeckt. */
+  gehaltsNachlass?: { titel: string; gruende: string[]; stufe: GehaltsNachlass["stufe"] } | null;
   contractPreference?: PlayerContractPreference | null;
   demandBreakdown: NegotiationDemandBreakdownEntry[];
   scoreBreakdown: NegotiationScoreBreakdownEntry[];
@@ -2215,6 +2225,27 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     expectedSalary = roundMoney(expectedSalary * input.salaryDemandFactor, 2);
   }
 
+  // GEHALTSNACHLASS (24.12.): wie viel er DIESEM Klub nachgibt. Beim KI-Abschluss sinkt hier die Forderung, beim Menschen erst unten die Schwellen.
+  const nachlass =
+    input.gehaltsNachlass && input.player
+      ? gehaltsNachlassVon(input.gehaltsNachlass, input.player, { teamFit, rosterPlayers: input.rosterPlayers, angefressen: input.priorBadExperience })
+      : null;
+  const nachlassAnzeige =
+    nachlass && nachlass.stufe !== "nichts"
+      ? { titel: gehaltsNachlassTitel(nachlass, Boolean(input.gehaltsNachlass?.verlaengerung)), gruende: nachlass.gruende.map((g) => g.text), stufe: nachlass.stufe }
+      : null;
+  if (nachlass && nachlass.anteil > 0 && input.gehaltsNachlass?.alsForderung && expectedSalary != null) {
+    pushDemandBreakdown(demandBreakdown, {
+      key: "gehalts_nachlass",
+      label: gehaltsNachlassTitel(nachlass, input.gehaltsNachlass.verlaengerung),
+      category: "fit",
+      multiplier: roundMoney(1 - nachlass.anteil, 4) ?? 1,
+      reason: nachlass.gruende.map((g) => g.text).join(", "),
+    });
+    demandMultiplier = demandMultiplier != null ? demandMultiplier * (1 - nachlass.anteil) : null;
+    expectedSalary = roundMoney(expectedSalary * (1 - nachlass.anteil), 2);
+  }
+
   const boden = input.schmerzgrenze && input.schmerzgrenze.gehalt > 0 ? input.schmerzgrenze : null;
   if (boden && expectedSalary != null && expectedSalary > 0 && expectedSalary < boden.gehalt) {
     pushDemandBreakdown(demandBreakdown, {
@@ -2562,9 +2593,20 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     const persRej = (isMercenary ? 0.05 : 0) + (isDivaOrEgo ? 0.03 : 0);
 
     // --- Schwellen (Abschnitt 2.1) — alles Verhaeltnisse zur Forderung D = expectedSalary ---
-    const rReject = clamp(0.98 - 0.004 * W, 0.7, 0.95) + persRej;
-    const rMoney = deriveMoneyThresholdRatio(W) + persReq;
-    const rFull = rMoney + conditionsAdjustmentPct;
+    let rReject = clamp(0.98 - 0.004 * W, 0.7, 0.95) + persRej;
+    let rMoney = deriveMoneyThresholdRatio(W) + persReq;
+    let rFull = rMoney + conditionsAdjustmentPct;
+    // GEHALTSNACHLASS (24.12.): er sagt spätestens bei Forderung × (1 − Nachlass) zu (schlechte Konditionen kosten weiter extra), nie unter dem Boden
+    // der bestehenden Regeln (Schmerzgrenze, vorzeitig verlängern) und nie unter 75 % der Forderung. Was schon leichter war, bleibt leichter.
+    const nachlassOffen = nachlass && !input.gehaltsNachlass?.alsForderung && expectedSalary > 0 ? nachlass.anteil : 0;
+    if (nachlassOffen > 0) {
+      const bodenGehalt = Math.max(boden?.gehalt ?? 0, input.fruehBoden ?? 0);
+      const bodenAnteil = Math.min(1, Math.max(GEHALTS_NACHLASS.BODEN, bodenGehalt / expectedSalary));
+      const ziel = Math.max(bodenAnteil, 1 - nachlassOffen);
+      rMoney = Math.min(rMoney, ziel);
+      rFull = Math.min(rFull, Math.max(bodenAnteil, ziel + Math.max(0, conditionsAdjustmentPct)));
+      rReject = Math.min(rReject, rMoney - GEHALTS_NACHLASS.ABSTAND_ABBRUCH);
+    }
     const pride = 1.04 + (isMercenary || isDivaOrEgo ? 0.02 : 0);
 
     // --- Trotz-Aufschlag (Abschnitt 9.1) -----------------------------------------------
@@ -2624,6 +2666,10 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     moneyThresholdSalary = roundMoney((D * rMoney) / hgFaktor, 2);
     acceptThresholdSalary = roundMoney((D * rFull) / hgFaktor, 2);
     prideCapSalary = roundMoney((D * pride) / hgFaktor, 2);
+    if (nachlassOffen > 0 && input.fruehBoden != null) {
+      moneyThresholdSalary = Math.max(moneyThresholdSalary ?? 0, input.fruehBoden);
+      acceptThresholdSalary = Math.max(acceptThresholdSalary ?? 0, input.fruehBoden);
+    }
     if (boden) {
       rejectThresholdSalary = Math.max(rejectThresholdSalary ?? 0, boden.gehalt);
       moneyThresholdSalary = Math.max(moneyThresholdSalary ?? 0, boden.gehalt);
@@ -2836,6 +2882,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     concededFromLastCounter,
     laufzeitForderung: laufzeitBewertung,
     forderungAufschlaege: forderungAufschlaegeAnzeige,
+    gehaltsNachlass: nachlassAnzeige,
     contractPreference,
     demandBreakdown,
     scoreBreakdown,
