@@ -3,7 +3,7 @@
 /**
  * FINANZEN im Broadcast-Stil (18.11., Finanzkonzept V2). Vorlage: public/mockups/finanzen-modern-18-11.html.
  * Neu gebaut, nicht in die alte Seite eingehaengt (Chris: „genau so einbauen, nicht integrieren“): eigener Kopf mit
- * Kennzahl-Reitern, Hauptpanel mit fuenf Reitern (Uebersicht, Kontoauszug, Budgets, Sponsor, GuV) und Kontext-Panel
+ * einer Kachelreihe fuer alle Ansichten (Chris, 24.12.; keine zweite Reiterzeile), Hauptpanel und Kontext-Panel
  * (Lage, Quelle, Liga). Alle Zahlen kommen aus `buildFinanzSeiteModell` (Kontoauszug, Vorstand-Freigabe, GuV-Posten) —
  * die Seite rechnet nichts ein zweites Mal. Einheit C; Gehaelter gross je Saison, klein je Spieltag.
  */
@@ -27,6 +27,9 @@ import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
+import { buildGeldflussModell } from "@/lib/finance/geldfluss-modell";
+import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { gehaltAufschluesselung, transferAufschluesselung } from "@/lib/finance/budget-aufschluesselung";
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
@@ -1790,16 +1793,10 @@ export default function FinanzenModern({
   const sponsorStand = sponsorCashStand(gameState, teamId);
   const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
   const ende = m.verlauf[m.verlauf.length - 1]!;
-  const tabs: Array<[Ansicht, string]> = [
-    ["uebersicht", "Übersicht"],
-    ["geldfluss", "Geldfluss"],
-    ["kontoauszug", "Kontoauszug"],
-    ["budgets", "Budgets"],
-    ["sponsor", "Sponsor"],
-    ["guv", "GuV"],
-    ["apron", "Apron"],
-    ["arena", "Arena & Fans"],
-  ];
+  // Kennzahlen der Kachelreihe: dieselben Quellen wie die jeweilige Ansicht (gezeigt = gebucht).
+  const geldfluss = buildGeldflussModell(m);
+  const apron = m.finanzen?.apron ?? null;
+  const fanbasis = arenaAktiv(gameState) ? holeArenaStand(gameState, teamId).fanbasis : null;
   const titel: Record<Ansicht, [string, string]> = {
     uebersicht: ["Kassenverlauf", "Klick auf eine Station öffnet ihre Buchungen"],
     geldfluss: ["Geldfluss der Saison", "Woher das Geld kommt, wohin es geht und wie groß die Lücke ist. Maus auf ein Feld zeigt die genauen Zahlen"],
@@ -1818,6 +1815,7 @@ export default function FinanzenModern({
       <SeitenInfo seite="finanzen" />
       <FoundationSeitenKennzahlen testId="finanzen-kennzahlen" kacheln={finanzKacheln(m, gameState)} />
       <BcHero
+        className="fin-hero-kacheln"
         wappen={wappen}
         wappenAlt={m.teamName}
         dachzeile={
@@ -1825,26 +1823,50 @@ export default function FinanzenModern({
             Saison {m.saisonNummer} · {spieltagText}
           </>
         }
-        titel={ansicht === "kredite" ? "Kredite" : undefined}
         untertitel={
           <>
             {m.teamName} · <span style={{ color: m.lage.ton === "gut" ? "var(--bc-gut)" : m.lage.ton === "acht" ? "var(--bc-acht)" : "var(--bc-warn)" }}>{m.lage.titel}</span>
           </>
         }
         mitte={
+          // EINE Kachelreihe für alle Ansichten (Chris, 24.12.): keine zweite Reiterzeile mehr im Blatt darunter.
           <>
             <BcReiter
-              aktiv={ansicht === "uebersicht" || ansicht === "geldfluss" || ansicht === "kontoauszug" || ansicht === "guv"}
+              aktiv={ansicht === "uebersicht"}
               onClick={() => setAnsicht("uebersicht")}
               eyebrow={m.spieltag <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${m.spieltag}`}
               titel="Kasse"
+              testId="fin-tab-uebersicht"
               symbol={<BcIcon name="karte" />}
+              wert={zahl(m.kasse, 1)}
+              wertNote="C heute"
+            />
+            <BcReiter
+              aktiv={ansicht === "geldfluss"}
+              onClick={() => setAnsicht("geldfluss")}
+              eyebrow="Ganze Saison"
+              titel="Geldfluss"
+              testId="fin-tab-geldfluss"
+              symbol={<BcIcon name="fluss" />}
+              wert={geldfluss ? zahl(geldfluss.summeEin, 1) : "–"}
+              wertNote="C Einnahmen"
+            />
+            <BcReiter
+              aktiv={ansicht === "kontoauszug"}
+              onClick={() => setAnsicht("kontoauszug")}
+              eyebrow="Diese Saison"
+              titel="Kontoauszug"
+              testId="fin-tab-kontoauszug"
+              symbol={<BcIcon name="liste" />}
+              wert={m.kontoauszug.zeilen.length}
+              wertNote={m.kontoauszug.zeilen.length === 1 ? "Buchung" : "Buchungen"}
             />
             <BcReiter
               aktiv={ansicht === "budgets"}
               onClick={() => setAnsicht("budgets")}
               eyebrow="Vorstand"
               titel="Budgets"
+              testId="fin-tab-budgets"
               symbol={<BcIcon name="krone" />}
               wert={zahl(transferFreiAufteilung(s.investition).abloese, 1)}
               wertNote="C frei"
@@ -1854,6 +1876,7 @@ export default function FinanzenModern({
               onClick={() => setAnsicht("sponsor")}
               eyebrow="Erwartet"
               titel="Sponsor"
+              testId="fin-tab-sponsor"
               symbol={<BcIcon name="team" />}
               wert={sponsorStand.hatVertrag ? zahl(sponsorStand.erwartet, 1) : "–"}
               wertNote="C je Saison"
@@ -1869,20 +1892,46 @@ export default function FinanzenModern({
               wert={zahl(kreditKopf.schulden, 1)}
               wertNote="C Schulden"
             />
+            <BcReiter
+              aktiv={ansicht === "guv"}
+              onClick={() => setAnsicht("guv")}
+              eyebrow="Prognose"
+              titel="GuV"
+              testId="fin-tab-guv"
+              symbol={<BcIcon name="balken" />}
+              wert={m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={1} schwelle={0.05} />}
+              wertNote="C Saison"
+            />
+            <BcReiter
+              aktiv={ansicht === "apron"}
+              onClick={() => setAnsicht("apron")}
+              eyebrow={apron?.gebucht ? "Gebucht" : "Erwartet"}
+              titel="Apron"
+              testId="fin-tab-apron"
+              symbol={<BcIcon name="waage" />}
+              wert={apron ? <Delta wert={apron.nettoDelta} nk={1} schwelle={0.05} /> : "–"}
+              wertNote="C netto"
+              titelAttr={titel.apron[1]}
+            />
+            <BcReiter
+              aktiv={ansicht === "arena"}
+              onClick={() => setAnsicht("arena")}
+              eyebrow="Heimspiele"
+              titel="Arena & Fans"
+              testId="fin-tab-arena"
+              symbol={<BcIcon name="stadion" />}
+              wert={fanbasis == null ? "–" : Math.round(fanbasis).toLocaleString("de-DE")}
+              wertNote="Fans"
+            />
           </>
         }
         rechts={
           ansicht === "kredite" ? (
             <FinanzenKreditKopfRechts gameState={gameState} teamId={teamId} />
           ) : (
-            <div className="fin-hr">
-              <div className="fin-frist">
-                <em>{m.saisonendeGebucht ? "Saisonabrechnung gebucht" : "Noch zu buchen bis Saisonende"}</em>
-                <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.05} /></strong>
-              </div>
-              <button type="button" className="fin-btn" onClick={() => setAnsicht("kontoauszug")}>
-                Kontoauszug <BcIcon name="rechts" />
-              </button>
+            <div className="fin-frist">
+              <em>{m.saisonendeGebucht ? "Saisonabrechnung gebucht" : "Noch zu buchen bis Saisonende"}</em>
+              <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.05} /></strong>
             </div>
           )
         }
@@ -1892,13 +1941,6 @@ export default function FinanzenModern({
       ) : (
       <div className="fin-work">
         <section className="fin-pan" aria-label="Finanzen">
-          <div className="fin-ktabs" role="tablist">
-            {tabs.map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : ""} onClick={() => setAnsicht(id)} data-testid={`fin-tab-${id}`} title={id === "apron" ? titel.apron[1] : undefined}>
-                {label}
-              </button>
-            ))}
-          </div>
           <div className="fin-pk">
             <h2>{titel[ansicht][0]}</h2>
             <span className="fin-hin">{titel[ansicht][1]}</span>
