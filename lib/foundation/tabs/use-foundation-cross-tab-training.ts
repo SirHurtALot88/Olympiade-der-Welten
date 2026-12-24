@@ -21,6 +21,7 @@ import {
   getScoutingConfidence,
   getTeamFacilityState,
   facilityBeschreibung,
+  facilityLevelDefinitionFuer,
 } from "@/lib/facilities/facility-effects";
 import { getTeamDevelopmentTrainingBonusPct } from "@/lib/foundation/team-development-tendency";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
@@ -372,9 +373,9 @@ export function useFoundationCrossTabTraining(input: {
     const bauPos = bauPosition(input.gameState);
     return FACILITY_CATALOG.map((facility) => {
       const level = getFacilityLevel(input.selectedTeamFacilityState, facility.facilityId);
-      const currentLevel = facility.levels.find((entry) => entry.level === level) ?? null;
+      const currentLevel = facilityLevelDefinitionFuer(input.selectedTeamFacilityState, facility.facilityId, level);
       const nextLevel = Math.min(level + 1, facility.maxLevel);
-      const nextLevelDefinition = facility.levels.find((entry) => entry.level === nextLevel) ?? null;
+      const nextLevelDefinition = facilityLevelDefinitionFuer(input.selectedTeamFacilityState, facility.facilityId, nextLevel);
       const state = input.selectedTeamFacilityState.facilities[facility.facilityId];
       const efficiency = getFacilityEfficiency(input.selectedTeamFacilityState, facility.facilityId);
       const conditionStatus = getFacilityConditionStatus(efficiency.conditionPct);
@@ -382,8 +383,8 @@ export function useFoundationCrossTabTraining(input: {
       return {
         id: facility.facilityId,
         name: facility.label,
-        description: facility.facilityId === "fan_shop" && input.selectedTeamFacilityState.fanartikelFaktor != null ? FANARTIKEL_BESCHREIBUNG : facilityBeschreibung(input.selectedTeamFacilityState, facility.facilityId),
-        effect: facility.effectDescription,
+        description: facility.facilityId === "fan_shop" && input.selectedTeamFacilityState.fanartikelFaktor != null && !input.selectedTeamFacilityState.gebaeudeWerte ? FANARTIKEL_BESCHREIBUNG : facilityBeschreibung(input.selectedTeamFacilityState, facility.facilityId),
+        effect: input.selectedTeamFacilityState.gebaeudeWerte && (facility.facilityId === "fan_shop" || facility.facilityId === "marketing_center") ? (nextLevelDefinition?.effectDescription ?? facility.effectDescription) : facility.effectDescription,
         level,
         nextLevel,
         // Gezeigt = gebucht: derselbe Preis wie im Upgrade-Service (inkl. Entwicklungsrabatt), nicht der Katalogpreis.
@@ -402,6 +403,7 @@ export function useFoundationCrossTabTraining(input: {
           facilityId: facility.facilityId,
           level,
           conditionPct: efficiency.conditionPct,
+          definition: facilityLevelDefinitionFuer(input.selectedTeamFacilityState, facility.facilityId, level),
         }),
         status:
           input.readMeta.source === "sqlite" && !input.readMeta.readOnly

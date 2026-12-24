@@ -11,6 +11,7 @@ import { einnahmeBeliebtheitSkaliert, fanartikelBetragFuerStufe, fanartikelWirku
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getFacilityLevelDefinition, type FacilityId, type SpecialistWingVariant, SPECIALIST_WING_VARIANTS } from "@/lib/facilities/facility-catalog";
 import { facilityLevelDefinitionFuer } from "@/lib/facilities/facility-effects";
+import { geldGebaeudeEinnahme } from "@/lib/resolve/gebaeude-werte";
 import { berechneVorstandBudgetStand, pruefeGebaeudeGegenStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { vorschauNaechsterKassensturz, type KassensturzVorschau } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import { baufreigabeWirktFuer } from "@/lib/resolve/vorstand-baufreigabe";
@@ -121,16 +122,16 @@ export function bauRestText(bau: NonNullable<FacilityRowView["bau"]>): string {
 type Beliebtheit = { value: number } | null | undefined;
 
 /** Einnahme je Saison einer Stufe: nur das alte Gebaeude "Arena Upgrade" und die Marketing-Zentrale haengen an der Beliebtheit, alle anderen sind flach. */
-export function einnahmeVon(facilityId: FacilityId, einnahme: number, beliebtheit: Beliebtheit): number {
-  return einnahmeBeliebtheitSkaliert(facilityId) && beliebtheit ? einnahme * beliebtheit.value : einnahme;
+export function einnahmeVon(facilityId: FacilityId, einnahme: number, beliebtheit: Beliebtheit, gebaeudeWerte?: FacilityRowView["gebaeudeWerte"]): number {
+  return einnahmeBeliebtheitSkaliert(facilityId, gebaeudeWerte ? { gebaeudeWerte } : null) && beliebtheit ? einnahme * beliebtheit.value : einnahme;
 }
 
 export function einnahmeJetzt(row: FacilityRowView, beliebtheit: Beliebtheit): number {
-  return einnahmeVon(row.id, row.currentIncome, beliebtheit);
+  return einnahmeVon(row.id, row.currentIncome, beliebtheit, row.gebaeudeWerte);
 }
 
 export function einnahmeNachher(row: FacilityRowView, beliebtheit: Beliebtheit): number {
-  return einnahmeVon(row.id, row.nextIncome, beliebtheit);
+  return einnahmeVon(row.id, row.nextIncome, beliebtheit, row.gebaeudeWerte);
 }
 
 export type Portfolio = { einnahmen: number; unterhalt: number; netto: number; gebaut: number; summeStufen: number; maxStufen: number };
@@ -154,9 +155,9 @@ export function berechnePortfolio(rows: readonly FacilityRowView[], beliebtheit:
 }
 
 /** Rueckbau: Erstattung = Viertel der Katalog-Baukosten der aktuellen Stufe (dieselbe Formel wie `previewFacilityUpgrade`). */
-export function rueckbauErstattung(row: Pick<FacilityRowView, "id" | "level">): number {
+export function rueckbauErstattung(row: Pick<FacilityRowView, "id" | "level"> & Partial<Pick<FacilityRowView, "gebaeudeWerte">>): number {
   if (row.level <= 0) return 0;
-  const definition = getFacilityLevelDefinition(row.id, row.level);
+  const definition = facilityLevelDefinitionFuer(row.gebaeudeWerte ? { gebaeudeWerte: row.gebaeudeWerte } : null, row.id, row.level);
   return definition ? Math.round(definition.upgradeCost * RUECKBAU_ERSTATTUNG_ANTEIL * 100) / 100 : 0;
 }
 
@@ -170,6 +171,9 @@ export function stufenDaten(
 ): { wirkung: string; unterhalt: number; einnahme: number } {
   if (stufe <= 0) return { wirkung: "kein Effekt", unterhalt: 0, einnahme: 0 };
   const d = facilityLevelDefinitionFuer(gebaeudeWerte ? { gebaeudeWerte } : null, facilityId, stufe);
+  // GELDGEBAEUDE (24.12.): Fanshop und Marketing-Zentrale rechnen mit den Faktoren des Klubs, dieselbe Funktion wie die Buchung.
+  const geld = gebaeudeWerte?.geld ? geldGebaeudeEinnahme(gebaeudeWerte.geld, facilityId, stufe) : null;
+  if (geld != null) return { wirkung: d ? effektText(d.effectDescription) : "–", unterhalt: d?.seasonUpkeep ?? 0, einnahme: geld };
   // GEBAEUDE_ARTEN (21.12.): im neuen Regelstand zahlt der Fanshop kleine Fanartikel-Betraege mal Fan-Faktor und bremst den Fan-Schwund.
   if (facilityId === "fan_shop" && typeof fanartikelFaktor === "number") {
     return { wirkung: effektText(fanartikelWirkungText(stufe)), unterhalt: d?.seasonUpkeep ?? 0, einnahme: fanartikelBetragFuerStufe(stufe, fanartikelFaktor) };

@@ -7,7 +7,7 @@ import {
   FACILITY_CONDITION_FULL,
   getFacilityConditionStatus,
 } from "@/lib/facilities/facility-condition";
-import { getFacilityEfficiency, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { facilityLevelDefinitionFuer, getFacilityEfficiency, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 
@@ -80,6 +80,7 @@ export function previewFacilityMaintenance(
           facilityId,
           level,
           conditionPct,
+          definition: facilityLevelDefinitionFuer(teamFacilities, facilityId, level),
         })
       : 0;
   const cashBefore = team?.cash ?? null;

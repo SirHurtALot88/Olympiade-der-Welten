@@ -16,7 +16,7 @@ import {
 } from "@/lib/foundation/matchday-lineup-readiness";
 import { getTeamBoardFlowSignals } from "@/lib/board/team-season-objectives-service";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
-import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
@@ -440,7 +440,7 @@ function teamHasAffordableFacilityUpgrade(gameState: GameState, teamId: string |
   const facilities = getTeamFacilityState(gameState, teamId);
   return FACILITY_CATALOG.some((facility) => {
     const current = facilities.facilities[facility.facilityId]?.level ?? 0;
-    const next = facility.levels.find((level) => level.level === current + 1);
+    const next = facilityLevelDefinitionFuer(facilities, facility.facilityId, current + 1);
     return next != null && team.cash >= next.upgradeCost;
   });
 }
