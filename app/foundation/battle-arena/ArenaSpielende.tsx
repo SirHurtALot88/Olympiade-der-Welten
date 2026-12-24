@@ -123,10 +123,23 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite, unten = false }: { we
       delete wurzel.dataset.olyArenaEndknopf;
     };
   }, []);
+  // „Nochmal buchen“ hoert selbst auf die Leertaste: ohne Spiel im Bild gibt es keinen Arena-Handler, der sie weiterreicht.
+  const nochmalPerTaste = a.aktion === "nochmal" && !a.gesperrt && !unten ? weiter?.onWeiter ?? null : null;
+  useEffect(() => {
+    if (!nochmalPerTaste) return;
+    const taste = (ev: KeyboardEvent) => {
+      if (ev.code !== "Space" || ev.repeat || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if ((ev.target as HTMLElement | null)?.closest("input,textarea,select,[contenteditable='true']")) return;
+      ev.preventDefault();
+      nochmalPerTaste();
+    };
+    window.addEventListener("keydown", taste);
+    return () => window.removeEventListener("keydown", taste);
+  }, [nochmalPerTaste]);
   const klick = () => {
     if (a.gesperrt) return;
     if (a.aktion === "bereit") weiter?.onBereit?.();
-    else if (a.aktion === "weiter") weiter?.onWeiter();
+    else if (a.aktion === "weiter" || a.aktion === "nochmal") weiter?.onWeiter();
     else onZurSeite();
   };
   return (
@@ -360,7 +373,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
           {urteil.punkteText ? (
             <div className="pk2">
               <b>{urteil.punkteText}</b>
-              <small>für {p.ownTeamId ? teamName(p.ownTeamId) : "dein Team"} gebucht</small>
+              <small>für {p.ownTeamId ? teamName(p.ownTeamId) : "dein Team"}{p.kontext?.bereitsGewertet ? " gebucht" : ", noch nicht gebucht"}</small>
             </div>
           ) : null}
         </div>
@@ -1060,7 +1073,7 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
       <div className="pk" style={{ height: "calc(2.3*var(--r))" }}>
         <h2 style={{ fontSize: "calc(1.1*var(--r))" }}>Live-Tabelle {ligaText}</h2>
         <span className="sp" />
-        <small>Disziplin {kontext?.spieltagKomplett ? anzahl : nr} von {anzahl} gewertet</small>
+        <small>Disziplin {kontext?.spieltagKomplett ? anzahl : nr} von {anzahl}{kontext?.spieltagKomplett || kontext?.bereitsGewertet ? " gewertet" : ", noch nicht gebucht"}</small>
       </div>
       <div className="lt" data-testid="arena-spielende-tabelle">
         <div className="tk">
