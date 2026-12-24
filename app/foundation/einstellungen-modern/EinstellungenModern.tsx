@@ -464,7 +464,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
   );
 
   return (
-    <section className="bc ein" id="foundation-team-settings" data-testid="foundation-team-settings" data-ansicht={reiter}>
+    <section className="bc einst-seite" id="foundation-team-settings" data-testid="foundation-team-settings" data-ansicht={reiter}>
       <header className="ein-kopf" data-testid="einstellungen-kopf">
         <span className="ein-dach">
           Einstellungen › {activeSaveName} · {formatScenarioTypeLabel(activeSaveSummary?.scenarioMeta?.scenarioType ?? gs.scenarioMeta?.scenarioType)}

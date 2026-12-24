@@ -210,7 +210,7 @@ export default function AusruestungModern({
 
   if (!teamId || !team || !teamEintrag || !sicht) {
     return (
-      <div className="bc aus" data-testid="ausruestung-modern">
+      <div className="bc ausr-seite" data-testid="ausruestung-modern">
         <div className="aus-leer">
           Kein Team gewählt. Wähle zuerst ein eigenes Team.
         </div>
@@ -250,7 +250,7 @@ export default function AusruestungModern({
 
   return (
     <div
-      className="bc aus"
+      className="bc ausr-seite"
       data-testid="ausruestung-modern"
       data-ansicht={ansicht}
     >

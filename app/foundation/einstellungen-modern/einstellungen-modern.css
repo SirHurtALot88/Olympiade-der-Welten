@@ -3,7 +3,7 @@
  * Alle Masse haengen an der Wurzelschrift, sie waechst mit Breite UND Hoehe des Fensters (Zielbildschirme Chris 18.11.). Schrift: nur die Tokens
  * `--schrift-haus` (RaniraSeason) und `--schrift-zahl` (Barlow Condensed), beide lokal. Praefix `ein-`.
  */
-.ein {
+.einst-seite {
   --ein-haus: var(--schrift-haus);
   --ein-zahl: var(--schrift-zahl);
   --ein-chris: #f2a03d;
@@ -20,10 +20,10 @@
   font-size: clamp(13px, min(0.8vw, 1.4vh), 28px);
   font-family: var(--ein-zahl);
 }
-.ein .plus { color: var(--bc-gut); }
-.ein .minus { color: var(--bc-warn); }
-.ein .gold { color: var(--bc-gold); }
-.ein .sp { flex: 1; }
+.einst-seite .plus { color: var(--bc-gut); }
+.einst-seite .minus { color: var(--bc-warn); }
+.einst-seite .gold { color: var(--bc-gold); }
+.einst-seite .sp { flex: 1; }
 
 .ein-kopf { flex: none; display: flex; align-items: center; gap: 1.6em; padding: 0.45em 1.1em; border-bottom: 1px solid var(--bc-linie); white-space: nowrap; background: var(--bc-flaeche-1); }
 .ein-dach { font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-gold); font-weight: 700; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -75,9 +75,9 @@
 .ein-sel { display: flex; flex-direction: column; gap: 0.15em; font-size: 0.85em; color: var(--bc-stumm); }
 .ein-sel select, .ein-sel input, .ein-feld { height: 2.3em; padding: 0 0.6em; border-radius: 6px; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); color: var(--bc-tinte); font: inherit; font-size: 1.05em; }
 .ein-feld { width: 100%; }
-.ein .ka { background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-radius: 8px; padding: 0.5em 0.7em; display: flex; flex-direction: column; min-width: 0; }
-.ein .ka small { font-size: 0.74em; color: var(--bc-stumm); font-weight: 600; letter-spacing: 0.06em; }
-.ein .ka strong { font-size: 1.4em; line-height: 1.15; font-weight: 700; color: var(--bc-creme); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.einst-seite .ka { background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-radius: 8px; padding: 0.5em 0.7em; display: flex; flex-direction: column; min-width: 0; }
+.einst-seite .ka small { font-size: 0.74em; color: var(--bc-stumm); font-weight: 600; letter-spacing: 0.06em; }
+.einst-seite .ka strong { font-size: 1.4em; line-height: 1.15; font-weight: 700; color: var(--bc-creme); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Spielstaende */
 .ein-mn { width: 2em; height: 2em; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 700; font-size: 0.9em; color: #0b0d12; flex: none; }
@@ -146,7 +146,7 @@
 .ein-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: 0.6em; }
 
 @media (max-width: 1100px) {
-  .ein { height: auto; }
+  .einst-seite { height: auto; }
   .ein-arbeit.zwei, .ein-arbeit.drei { grid-template-columns: minmax(0, 1fr); }
   .ein-kpis { display: none; }
   .ein-kopf { flex-wrap: wrap; }
