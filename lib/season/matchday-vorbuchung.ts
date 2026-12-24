@@ -17,6 +17,7 @@ import { getHeapStatistics } from "node:v8";
 import { beschleunigeArenaVorlaufPerQuickSim } from "@/lib/battle/arena-vorlauf-service";
 import { readArenaVorlaufRecord } from "@/lib/foundation/matchday-resolve-snapshot";
 import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
+import { bestaetigeAbschlussVoraus, rechneAbschlussVoraus } from "@/lib/season/abschluss-nebenlauf";
 import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
@@ -120,6 +121,22 @@ export function rechneBuchungVor(params: MatchdayAutoRunParams): Promise<boolean
   return zusage;
 }
 
+const marke = (v: Vorbuchung) => `${v.auftrag}|${v.basis}`;
+
+/**
+ * Nach `rechneBuchungVor` beim Zuschauen: ist es die letzte Disziplin, rechnet der Nebenlauf auf diesem Stand schon den Spieltagsabschluss.
+ * Kehrt sofort zurück; scheitert etwas, rechnet der Abschluss wie bisher nach der Buchung.
+ */
+export function rechneAbschlussZurVorbuchung(params: MatchdayAutoRunParams): void {
+  if ((params.options?.commitThroughSide ?? "d2") !== "d2") return;
+  const vorbuchung = vorbuchungen.get(params.saveId);
+  if (!vorbuchung || vorbuchung.auftrag !== auftragsSchluessel(params)) return;
+  const spiel = { saveId: params.saveId, seasonId: params.seasonId };
+  void rechneAbschlussVoraus(spiel, vorbuchung.stand, marke(vorbuchung), () => vorbuchungen.get(params.saveId) === vorbuchung).catch((error) => {
+    console.warn(`[abschluss-nebenlauf] Vorausrechnen uebersprungen: ${error instanceof Error ? error.message : String(error)}`);
+  });
+}
+
 /**
  * DIREKTES BUCHEN MIT EINEM SCHREIBVORGANG (24.12., Quick-Sim oder ohne Zuschauen): Bisher schrieb die Buchung den ganzen Spielstand viermal
  * (KI-Aufstellungen, Ergebnis, Tabelle, dazu der Arena-Vorlauf). Jetzt rechnet sie wie das Vorrechnen im Speicher und schreibt einmal; damit
@@ -150,5 +167,6 @@ export async function uebernimmVorbuchung(params: MatchdayAutoRunParams): Promis
   if (vorbuchung.auftrag !== auftrag || vorbuchung.basis !== standKennung(params.saveId)) return null;
   // Ohne `status`: der gilt aus der Datenbank (ein Aktivieren/Archivieren dazwischen aendert zudem die Kennung oben).
   createSaveRepository().saveGameState({ saveId: params.saveId, gameState: vorbuchung.stand.gameState });
+  bestaetigeAbschlussVoraus(params.saveId, marke(vorbuchung));
   return vorbuchung.ergebnis;
 }

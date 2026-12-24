@@ -244,19 +244,25 @@ async function spieltag() {
     return (await wartenAufVorlauf(scope, teamId)) ?? "";
   });
 
-  await ruf("/api/season/matchday-auto-run", {
-    method: "POST",
-    body: {
-      ...scope, source: "sqlite", dryRun: false, execute: true, confirmToken: "RUN_LOCAL_MATCHDAY_AUTO",
-      options: { includeWarningLineups: false, overwriteExistingLineups: false, stopOnTie: false, advanceAfterCashApply: false, commitThroughSide: "d2", submittedPreview: null, vorbereiten: true },
-    },
-  });
-  await pause(zuschauMs);
-  await schritt(mdNr, "D2 nach dem Zuschauen buchen", () => bucheDisziplin(scope, "d2", { quickSim: false }));
+  // `--d2Quick 1`: die zweite Disziplin ohne Zuschauen (Quick-Sim), sonst wie die Arena mit Vorrechnen.
+  if (!args.d2Quick) {
+    await ruf("/api/season/matchday-auto-run", {
+      method: "POST",
+      body: {
+        ...scope, source: "sqlite", dryRun: false, execute: true, confirmToken: "RUN_LOCAL_MATCHDAY_AUTO",
+        options: { includeWarningLineups: false, overwriteExistingLineups: false, stopOnTie: false, advanceAfterCashApply: false, commitThroughSide: "d2", submittedPreview: null, vorbereiten: true },
+      },
+    });
+    await pause(zuschauMs);
+  }
+  await schritt(mdNr, "D2 nach dem Zuschauen buchen", () => bucheDisziplin(scope, "d2", { quickSim: Boolean(args.d2Quick) }));
   await schritt(mdNr, "D2 Seite neu laden", () => nachladen(scope));
 
   // Der Spieler liest das Ergebnisbild; der Server rechnet den Abschluss vor.
   await pause(Number(args.lesen ?? 20_000));
+
+  // Stand unmittelbar vor dem Abschluss stehen lassen (für Messungen am Abschluss selbst).
+  if (args.ohneAbschluss) return false;
 
   let ergebnis = null;
   await schritt(mdNr, "Spieltag abschließen (Klick)", async () => {

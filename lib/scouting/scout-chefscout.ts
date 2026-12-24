@@ -164,7 +164,11 @@ function bedarfFilter(bedarf: ScoutBedarf) {
   return { marktwertBis: bedarf.marktwertBis, gehaltBis: bedarf.gehaltBis, auchAndereTeams: false };
 }
 
-function bereiteTeamVor(gameState: GameState, teamId: string, schluessel: string, jetzt: string): GameState {
+/**
+ * `bedarfStand`: der Stand, auf dem der Bedarf gerechnet wird. Die Vorbereitung eines Teams ändert nur dessen eigene Aufträge; rechnen alle
+ * Teams auf demselben Stand-Objekt, werden die ligaweiten Ableitungen (Tabellenplatz im Vorstandsbudget) einmal statt je Team gerechnet.
+ */
+function bereiteTeamVor(gameState: GameState, teamId: string, schluessel: string, jetzt: string, bedarfStand: GameState = gameState): GameState {
   const stand = scoutAuftragStand(gameState, teamId);
   if (stand.letzterSpieltag === schluessel) return gameState;
   if (!scoutAuftraegeAktivFuer(gameState)) return gameState;
@@ -173,7 +177,7 @@ function bereiteTeamVor(gameState: GameState, teamId: string, schluessel: string
   const braucht = (auto && frei > 0) || hatBedarfsAuftrag(stand);
   if (!braucht) return gameState;
 
-  const bedarf = berechneScoutBedarf(gameState, teamId, schluessel, stand.bedarf);
+  const bedarf = berechneScoutBedarf(bedarfStand, teamId, schluessel, stand.bedarf);
   if (!bedarf) return gameState;
   // Filter der automatischen Bedarfs-Aufträge nachziehen (die Kasse und die Freigabe des Vorstands ändern sich).
   let aktuell: ScoutAuftragTeamStand = {
@@ -348,7 +352,7 @@ export function fuehreScoutAuftraegeMitChefscout(gameState: GameState, optionen:
   const teamIds = optionen.teamIds ?? gameState.teams.map((t) => t.teamId);
 
   let next = gameState;
-  for (const teamId of teamIds) next = gewarnt(`Vorbereitung ${teamId}`, next, () => bereiteTeamVor(next, teamId, schluessel, jetzt));
+  for (const teamId of teamIds) next = gewarnt(`Vorbereitung ${teamId}`, next, () => bereiteTeamVor(next, teamId, schluessel, jetzt, gameState));
 
   // Wer heute schon lief (Idempotenz), bekommt weder Wunschliste noch Gerücht ein zweites Mal.
   const liefHeute = new Set(teamIds.filter((id) => scoutAuftragStand(next, id).letzterSpieltag === schluessel));
