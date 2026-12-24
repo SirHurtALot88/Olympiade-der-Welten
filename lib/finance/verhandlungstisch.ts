@@ -282,7 +282,6 @@ export function beurteileTisch(gameState: GameState, teamId: string, lage: Tisch
   const zu = waage.netto >= 0;
   const { wahl } = nach;
   const posten = (liste: TischPunkt[]) => liste.filter((p) => wahl[p.id] != null).map((p) => ({ text: p.titel, punkte: r1(waage.anteile[p.id] ?? 0) }));
-  const tiefPlaetze = wahl.tief == null ? 0 : lage.angebot.nimm.find((p) => p.id === "tief")!.stufen[wahl.tief]!.wert!;
   const bauStufe = wahl.bau == null ? null : lage.angebot.gib.find((p) => p.id === "bau")!.stufen[wahl.bau]!;
   return {
     charakter: lage.angebot.charakter,
@@ -297,7 +296,8 @@ export function beurteileTisch(gameState: GameState, teamId: string, lage: Tisch
     urteil: waage.urteil,
     vorschlag: [],
     sperre: lage.sperre,
-    zielRang: lage.zielRang == null ? null : lage.zielRang + tiefPlaetze,
+    // Das Rang-Ziel des Vorstands bleibt gewertet; das leichtere Ziel ist ein Zusatzziel daneben.
+    zielRang: lage.zielRang,
     folge: { ok: waage.gut, nein: waage.schlecht, sofort: waage.sofort },
     stand: zu ? antrag : standVorschlag,
     standVorschlag,

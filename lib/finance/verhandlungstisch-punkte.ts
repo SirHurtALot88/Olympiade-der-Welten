@@ -332,7 +332,7 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
     ? []
     : ([2, 3] as const).flatMap((plaetze, i) => {
         const rang = zielRang + plaetze;
-        return rang > RANG_GROESSE ? [] : [{ text: `Rang ${rang}`, gewicht: g.tief[charakter][i]!, folge: `statt Rang ${zielRang}`, kurz: `Rang ${rang} als Ziel`, ok: i === 0 ? 0.3 : 0.2, nein: i === 0 ? -0.4 : -0.3, wert: plaetze }];
+        return rang > RANG_GROESSE ? [] : [{ text: `Rang ${rang}`, gewicht: g.tief[charakter][i]!, folge: `zusätzlich, Rang ${zielRang} gilt weiter`, kurz: `Rang ${rang} als Zusatzziel`, ok: i === 0 ? 0.3 : 0.2, nein: i === 0 ? -0.4 : -0.3, wert: plaetze }];
       });
   const tiefP = punkt({
     id: "tief",

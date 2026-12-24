@@ -6827,11 +6827,9 @@ export function useFoundationShellRouterBodyScope({
           saveId: activeSaveId,
           seasonId: gameState.season.id,
           teamId: activeManagerTeamId,
-          aktion: input.aktion,
-          betrag: input.betrag,
-          antrag: input.antrag,
-          siegStufe: input.siegStufe,
-          treueStufe: input.treueStufe,
+          // Alle Angaben weiterreichen: auch `wahl` (Budget-Gespraech) und `punkte` (Verhandlungstisch). Einzeln aufgezaehlt fehlten sie,
+          // und der Server unterschrieb den leeren Vorschlag statt der Auswahl des Managers.
+          ...input,
           source: readMeta.source,
         })),
       });

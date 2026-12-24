@@ -12,10 +12,11 @@ Stempel `seasonState.verhandlungstisch` (Modul `lib/resolve/verhandlungstisch.ts
 
 - Schritt 2 des Budget-Gesprächs ist der Tisch: links „Du kannst geben“, Mitte Tisch mit Stufen und Waage, rechts „Er kann geben“.
 - **Eine Zahl:** Vertrauen × 1,25 + Gewicht deiner Angebote − Preis seiner Zugeständnisse. Ab 0 Zusage, bis 12 darunter „noch nicht“, darunter Ablehnung. Kein Würfel.
+- **Zielleiste:** ein getauschtes Bereichsziel ersetzt die Zeile. Das leichtere Saisonziel ist ein **Zusatzziel** (+0,3 / −0,4); das Rang-Ziel des Vorstands gilt und zählt weiter, deshalb zeigt die Leiste beides.
 - **Gezeigt = gebucht:** Seite und Server rufen `beurteileTisch`; der Bildschirm schickt nur Punkt und Stufe (Aktion `tisch_unterschreiben`). Das alte `budget_unterschreiben` lehnt der Server in Tisch-Spielen ab.
 - **Grau** heißt: wirkt nicht (Grund im Hover) und zählt auch über den Server nichts.
 - **Abnutzung** (Rivale, Star, Blamagen, Kasse, Gebäude bauen, Stimmung): die zwei stärksten zählen voll, der dritte und vierte halb, ab dem fünften ein Viertel.
-- **Nicht zusammen:** Rücklage aufstocken und anzapfen; Liebling verlängern und verkaufen.
+- **Nicht zusammen:** Rücklage aufstocken und anzapfen; Liebling verlängern und verkaufen; „Gute Stimmung halten“ und der Tausch des Bereichsziels gegen ein Stimmungsziel.
 - **Zwei Fragen:** „Was brauchst du dafür?“ legt den kleinsten Schritt von dir dazu, der reicht, sonst bis zu vier, nie Vertrauen. „Was gibst du mir dafür?“ legt das Größte dazu, das noch passt (Rücklage, dann Freigabe).
 - KI-Teams, „Voll KI“ und abwesende Menschen verhandeln wie bisher.
 - Zahlen: `TISCH_GEWICHT` in `lib/finance/verhandlungstisch-punkte.ts` (Startwerte, nicht gemessen; Kaufmann-Werte ohne Vorgabe sind die Mitte).

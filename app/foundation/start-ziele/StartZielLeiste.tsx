@@ -29,6 +29,7 @@ export function StartZielZeile({ gameState, teamId }: { gameState: GameState; te
       <span className="stz-label">Ziele vom Vorstand</span>
       <b>{ziel.rang}</b>
       <b className={`stz-bereich ${ziel.bereichKey}`}>{ziel.bereich}</b>
+      {ziel.dazu ? <b data-testid="start-ziel-dazu">{ziel.dazu}</b> : null}
     </span>
   );
 }

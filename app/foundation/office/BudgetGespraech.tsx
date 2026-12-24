@@ -297,8 +297,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           ) : null}
           <ul className="posten">
             <li><span>Vertrauen {f1(u.vertrauen ?? 5)} × {verhandlungNeuFuer(gameState) ? String(VERHANDLUNG_VERTRAUEN_FAKTOR).replace(".", ",") : "2"}</span><b className="t plus">+{f1(u.basis)}</b></li>
-            {u.zusagen.map((x) => <li key={x.text}><span>Zusage: {x.text}</span><b className="t plus">+{f1(x.punkte)}</b></li>)}
-            {u.bitten.length > 0 ? u.bitten.map((x) => <li key={x.text}><span>Bitte: {x.text}</span><b className="t minus">−{f1(x.punkte)}</b></li>) : <li><span>Keine Bitte über den Vorschlag hinaus</span><b className="t">0,0</b></li>}
+            {/* Am Tisch koennen es viele Punkte sein: je Seite eine Summenzeile, die Einzelposten im Hover. */}
+            {(tischModus ? postenSumme(u.zusagen, "Zusagen") : u.zusagen.map((x) => ({ ...x, name: `Zusage: ${x.text}`, hover: undefined as string | undefined }))).map((x) => <li key={x.name} title={x.hover}><span>{x.name}</span><b className="t plus">+{f1(x.punkte)}</b></li>)}
+            {u.bitten.length > 0 ? (tischModus ? postenSumme(u.bitten, "Bitten") : u.bitten.map((x) => ({ ...x, name: `Bitte: ${x.text}`, hover: undefined as string | undefined }))).map((x) => <li key={x.name} title={x.hover}><span>{x.name}</span><b className="t minus">−{f1(x.punkte)}</b></li>) : <li><span>Keine Bitte über den Vorschlag hinaus</span><b className="t">0,0</b></li>}
           </ul>
         </div>
         <div className="vfolgen">
@@ -702,7 +703,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     const art = (x: number) => (x > 0.05 ? "plus" : x < -0.05 ? "minus" : "") as TischKachel["art"];
     const unter = (x: number) => (Math.abs(x) < 0.05 ? "unverändert" : `${x > 0 ? "+" : "−"}${f1(Math.abs(x))} C`);
     const betrag = (name: string, jetzt: number, vorher: number): TischKachel => ({ name, wert: C(jetzt, 1), klein: unter(jetzt - vorher), art: art(jetzt - vorher) });
-    const rang: TischKachel = { name: "Saisonziel", wert: u.zielRang != null ? `Rang ${u.zielRang}` : "—", klein: u.zielRang === v0.zielRang ? "sein Vorschlag" : `statt Rang ${v0.zielRang}` };
+    const tief = punkte.tief == null ? null : lageTisch.angebot.nimm.find((p) => p.id === "tief")?.stufen[punkte.tief] ?? null;
+    const rang: TischKachel = { name: "Saisonziel", wert: u.zielRang != null ? `Rang ${u.zielRang}` : "—", klein: tief ? `dazu ${tief.text}` : "sein Vorschlag" };
     const ruecklage = (st: typeof sT, k: ReturnType<typeof draftKasseAus>) => (k ? Math.max(0, st.herleitung.anfangskasse - st.investition.gesamt) : Math.max(0, st.herleitung.ruecklageZiel - st.ruecklageAnzapfen.bereitsAngezapft));
     const rl = betrag("Rücklage", ruecklage(sT, kT), ruecklage(v, kasseV0));
     let kacheln: TischKachel[];
@@ -773,14 +775,21 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   );
 }
 
-/** Die Zeilen einer Seite des Tisches für die Vereinbarung. */
-function tischZeilen(punkte: Array<{ id: string; titel: string; stufen: Array<{ text: string; folge: string }> }>, wahl: TischWahl) {
-  const drin = punkte.filter((p) => wahl[p.id as keyof TischWahl] != null);
-  if (!drin.length) return "nichts";
-  return drin.map((p) => {
-    const s = p.stufen[wahl[p.id as keyof TischWahl]!];
-    return s ? <span key={p.id} className="vt-zeile">{p.titel}{s.text ? `: ${s.text}` : ""}<small>{s.folge}</small></span> : null;
+/** Eine Seite des Tisches für die Vereinbarung: eine Zeile in Worten, die Einzelheiten im Hover. */
+function tischZeilen(punkte: Array<{ id: string; titel: string; stufen: Array<{ kurz: string; folge: string }> }>, wahl: TischWahl) {
+  const drin = punkte.flatMap((p) => {
+    const stufe = wahl[p.id as keyof TischWahl];
+    const s = stufe == null ? undefined : p.stufen[stufe];
+    return s ? [{ titel: p.titel, ...s }] : [];
   });
+  if (!drin.length) return "nichts";
+  return <span title={drin.map((s) => `${s.titel}: ${s.folge}`).join("\n")}>{drin.map((s) => s.kurz).join(" · ")}</span>;
+}
+
+/** Die Posten einer Seite als eine Summenzeile (Verhandlungstisch). */
+function postenSumme(posten: Array<{ text: string; punkte: number }>, name: string) {
+  if (!posten.length) return [];
+  return [{ name: `${name} am Tisch (${posten.length})`, punkte: posten.reduce((x, p) => x + p.punkte, 0), hover: posten.map((p) => `${p.text}: ${f1(p.punkte)}`).join("\n") }];
 }
 
 /** Was das Saisonziel wirklich bucht: nach Endplatz, dazu der Zusatz aus dem gewählten Ehrgeiz. */

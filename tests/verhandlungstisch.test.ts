@@ -9,6 +9,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { startZielText } from "@/lib/board/start-schritte";
 import { getTeamObjectives, zaehltInsLaufendeVertrauen } from "@/lib/board/team-season-objectives-service";
 import { liesBudgetEntwurf, merkeBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
 import { BUDGET_VORSCHLAG, beurteileBudgetWahl, kiBudgetWahl, lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
@@ -136,6 +137,27 @@ describe("Verhandlungstisch im echten neuen Spiel", () => {
     expect(nachher[0]!.label).toContain("Stimmung ab 60");
     const zurueck = unterschreibeTisch(u.gameState, "S-C", {}, "user_local");
     expect(bereich(zurueck.gameState).map((o) => o.label)).toEqual(vorherZiel.map((o) => o.label));
+  });
+
+  it("Zielleiste sagt, was gewertet wird: Rang-Ziel bleibt, leichteres Ziel kommt dazu, getauschter Bereich ersetzt", () => {
+    const vorher = startZielText(gs, "S-C")!;
+    const rangZiel = (z: GameState) => ziele(z, "S-C").find((o) => o.objectiveId === "expectation-rank")?.targetValue;
+    const u = unterschreibeTisch(gs, "S-C", { tausch: 0, tief: 0, rivale: 0, star: 1, haus: 0, blamage: 1, kasse: 2, bau: 2, vertrauen: 1 }, "user_local");
+    expect(u.ok, u.meldung).toBe(true);
+    const nachher = startZielText(u.gameState, "S-C")!;
+    expect(nachher.rang).toBe(vorher.rang);
+    expect(rangZiel(u.gameState)).toBe(rangZiel(gs));
+    const zusatz = ziele(u.gameState, "S-C").find((o) => o.objectiveId === "vorstand-budget-ziel-tief")!;
+    expect(nachher.dazu).toBe(`Dazu vereinbart: unter die besten ${String(zusatz.targetValue).replace("Top ", "")}`);
+    expect(nachher.bereich).toBe("Stimmung ab 60");
+    const zurueck = unterschreibeTisch(u.gameState, "S-C", {}, "user_local");
+    expect(startZielText(zurueck.gameState, "S-C")).toEqual(vorher);
+  });
+
+  it("der Schreibweg der App reicht die Auswahl an den Server weiter (sonst wird der leere Vorschlag unterschrieben)", () => {
+    const hook = fs.readFileSync(path.join(__dirname, "../lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx"), "utf8");
+    const funktion = hook.slice(hook.indexOf("async function vorstandBudgetAktion"), hook.indexOf("async function ausruestungAktion"));
+    expect(funktion).toContain("...input,");
   });
 
   it("zwei Manager kommen sich nicht in die Quere", () => {

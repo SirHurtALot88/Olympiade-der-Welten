@@ -53,16 +53,24 @@ export function startSchritteStand(gameState: GameState | null | undefined, team
   return { vorstandOffen: vereinbarungFehlt(gameState, teamId), sponsorOffen: startSponsorFehlt(gameState, teamId) };
 }
 
-export type StartZielText = { rang: string; bereich: string; bereichKey: "pow" | "spe" | "men" | "soc" };
+export type StartZielText = { rang: string; bereich: string; bereichKey: "pow" | "spe" | "men" | "soc"; dazu?: string };
 
-/** Die zwei festen Vorstandsziele in Worten, fuer jede Seite dieselben. */
+/**
+ * Die zwei festen Vorstandsziele in Worten, fuer jede Seite dieselben. Was am Verhandlungstisch unterschrieben wurde, steht mit drin, so wie
+ * es gewertet wird: ein getauschtes Bereichsziel ERSETZT die Zeile, ein leichteres Rang-Ziel kommt nur DAZU (das Rang-Ziel gilt weiter).
+ */
 export function startZielText(gameState: GameState | null | undefined, teamId: string | null | undefined): StartZielText | null {
   if (!gameState || !teamId) return null;
   const ziel = startZielFuer(gameState, teamId);
   if (!ziel) return null;
+  const zustand = gameState.seasonState.vorstandBudget?.[teamId];
+  const tisch = zustand && zustand.seasonId === gameState.season.id ? zustand : null;
+  const tausch = tisch?.tisch?.bereich;
+  const bereichName = START_ZIEL_BEREICH_NAME[ziel.bereich];
   return {
     rang: ziel.rang === 1 ? `Platz 1 von ${ziel.ligaGroesse}` : `Unter die besten ${ziel.rang} von ${ziel.ligaGroesse}`,
-    bereich: `${START_ZIEL_BEREICH_NAME[ziel.bereich]}: unter die besten ${ziel.bereichRang}`,
+    bereich: tausch?.art === "stimmung" ? "Stimmung ab 60" : `${bereichName}: unter die besten ${tausch?.rang ?? ziel.bereichRang}`,
     bereichKey: ziel.bereich,
+    ...(tisch?.zielTief?.ausTisch ? { dazu: `Dazu vereinbart: unter die besten ${tisch.zielTief.zielRang}` } : {}),
   };
 }

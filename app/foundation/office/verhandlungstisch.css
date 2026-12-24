@@ -63,5 +63,3 @@
 .bgs .vt .wirkung small{display:block;font-size:calc(.9 * var(--bgu));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bgs .vt .wirkung small.plus{color:var(--gut)}
 .bgs .vt .wirkung small.minus{color:#ff8077}
-.bgs .vt-zeile{display:block;margin-bottom:calc(.15 * var(--bgu))}
-.bgs .vt-zeile small{margin-left:0}
