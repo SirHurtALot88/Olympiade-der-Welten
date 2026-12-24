@@ -113,6 +113,15 @@
       "inhalt": "Sozial-Baustein: Freund/Rivale (Posten, Stufen, Grund-Text, Nachlese), Stempel sozialBaustein; Anschluss docs/regeln/sozial-baustein.md"
     },
     {
+      "datei": "20-06-kern-charakter.js",
+      "anker": "  // ==================== CHARAKTER UND ANWEISUNGEN (23.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Charakter-Baustein: vier Anweisungen, Folgen oder Eigensinn, Neigungsfaktoren; Stempel charakterAnweisungen; docs/regeln/charakter-anweisungen.md"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,

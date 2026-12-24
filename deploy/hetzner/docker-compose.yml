@@ -750,6 +750,8 @@ services:
       OLY_BATTLEFIELD_BUND: ${OLY_BATTLEFIELD_BUND:-}
       # spurt-tackle-naehe (lib/resolve/spurt-tackle-naehe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPURT_TACKLE_NAEHE: ${OLY_SPURT_TACKLE_NAEHE:-}
+      # charakter-anweisungen (lib/resolve/charakter-anweisungen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_CHARAKTER: ${OLY_CHARAKTER:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

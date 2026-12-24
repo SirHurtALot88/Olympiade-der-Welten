@@ -58,6 +58,7 @@ import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
+import { ANWEISUNGEN, ANWEISUNG_DISZIPLINEN } from "@/lib/lineups/anweisungen";
 import { halbiertAmSpieltag, verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { klickAuswahl, NICHTS_GEWAEHLT, type Auswahl, type AuswahlKlick } from "@/lib/lineups/einsatzliste-auswahl";
@@ -293,6 +294,7 @@ export default function EinsatzlisteModern(props: Props) {
     getDisciplineStrategie,
     onUpdateDisciplineStrategie,
     breakingWaffen,
+    anweisungen,
     formCardControlsBySide,
     onAssignDisciplineFormCard,
     formCardSavePendingSide,
@@ -323,6 +325,7 @@ export default function EinsatzlisteModern(props: Props) {
     };
   }, []);
   const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
+  const [anweisungOffen, setAnweisungOffen] = useState<Seite | null>(null);
   const [steuerungOffen, setSteuerungOffen] = useState(false);
   const [sortKey, setSortKey] = useState<"platz" | "disz" | "last" | "name" | "res" | "lasthier" | "form" | "moral">("platz");
   /** Zweiter Klick auf dieselbe Spalte dreht die Richtung (Designregel: alle Tabellen sortierbar). */
@@ -1116,13 +1119,14 @@ export default function EinsatzlisteModern(props: Props) {
 
   // Waffen-Blatt (Breaking): Escape oder Klick daneben schliesst es.
   useEffect(() => {
-    if (!waffenOffen) return undefined;
-    const taste = (e: KeyboardEvent) => { if (e.key === "Escape") setWaffenOffen(null); };
-    const klick = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.(".elm-waffen")) setWaffenOffen(null); };
+    if (!waffenOffen && !anweisungOffen) return undefined;
+    const zu = () => { setWaffenOffen(null); setAnweisungOffen(null); };
+    const taste = (e: KeyboardEvent) => { if (e.key === "Escape") zu(); };
+    const klick = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.(".elm-waffen")) zu(); };
     document.addEventListener("keydown", taste);
     document.addEventListener("pointerdown", klick);
     return () => { document.removeEventListener("keydown", taste); document.removeEventListener("pointerdown", klick); };
-  }, [waffenOffen]);
+  }, [waffenOffen, anweisungOffen]);
   if (!context) {
     return (
       <div
@@ -2560,6 +2564,59 @@ export default function EinsatzlisteModern(props: Props) {
                                   </select>
                                 </label>
                               ))}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })() : null}
+            {anweisungen && anweisungen.aktiv && dSeite && ANWEISUNG_DISZIPLINEN.has(dSeite.disciplineId) ? (() => {
+              // Anweisungen (23.12.): gleiches Muster wie der Waffenplan: in der Zeile die Zusammenfassung, die Wahl klappt als Blatt auf.
+              const spieler = anweisungen.spieler(seite);
+              const gesetzt = spieler.filter((sp) => Boolean(anweisungen.wahl(seite, sp.activePlayerId))).length;
+              const offen = anweisungOffen === seite;
+              const hinweis = "Sag jedem Spieler, was er tun soll. „Automatisch“ wählt nach Rolle und Charakter. Eigensinnige hören nicht immer und machen dann ihr Ding.";
+              return (
+                <div className={`elm-waffen elm-anweisungen${offen ? " is-offen" : ""}`} data-testid={`elm-anweisungen-${seite}`}>
+                  <span className="bc-gk">Anweisungen</span>
+                  <button
+                    type="button"
+                    className="elm-waffen__knopf"
+                    aria-expanded={offen}
+                    data-testid={`elm-anweisungen-knopf-${seite}`}
+                    data-bc-tip={offen ? undefined : hinweis}
+                    onClick={() => setAnweisungOffen(offen ? null : seite)}
+                  >
+                    <b>{gesetzt} von {spieler.length}</b> gewählt, Rest automatisch <i aria-hidden="true">{offen ? "▾" : "▴"}</i>
+                  </button>
+                  {offen ? (
+                    <div className="elm-waffen__blatt" role="group" aria-label="Anweisungen">
+                      <div className="elm-waffen__kopf">
+                        <span className="bc-gk">Anweisungen</span>
+                        <button type="button" className="elm-waffen__zu" onClick={() => setAnweisungOffen(null)}>Fertig</button>
+                      </div>
+                      <small>{hinweis}</small>
+                      <div className="elm-waffen__raster">
+                        {spieler.map((sp) => {
+                          const gewaehlt = anweisungen.wahl(seite, sp.activePlayerId);
+                          return (
+                            <div className="elm-waffen-zeile elm-anweisung-zeile" key={sp.activePlayerId}>
+                              <span className="elm-waffen-name"><b>{sp.slotNr}</b> {sp.name}</span>
+                              <select
+                                aria-label={`${sp.name}, Anweisung`}
+                                data-testid={`elm-anweisung-${seite}-${sp.slotNr}`}
+                                disabled={!kannBedienen}
+                                value={gewaehlt ?? ""}
+                                onChange={(e) => anweisungen.setze(seite, sp.activePlayerId, e.target.value || null)}
+                              >
+                                <option value="">Automatisch</option>
+                                {ANWEISUNGEN.map((a) => (
+                                  <option key={a.id} value={a.id} title={a.profil}>{a.name}</option>
+                                ))}
+                              </select>
                             </div>
                           );
                         })}

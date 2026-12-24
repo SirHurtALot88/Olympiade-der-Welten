@@ -12180,6 +12180,79 @@
     return aus;
   }
 
+  // ==================== CHARAKTER UND ANWEISUNGEN (23.12., Aufgabe 2.4): WAS DER MANAGER SAGT, UND OB DIE FIGUR HOERT ====================
+  // Regel: docs/regeln/charakter-anweisungen.md. Zahlen und Woerter stehen NUR hier, keine Disziplin erfindet eigene.
+  // VIER ANWEISUNGEN: angriff (Angreifen), halten (Stellung halten), schutz (Mitspieler schuetzen), jagd (einen Gegner jagen). Ohne Wahl des Managers setzt die KI bzw. der Standard eine passende (chaStandard).
+  // DATEN: `spieler.cw` = {TEA,PRO,AGG} (1..100, aus lib/persoenlichkeit, `arena-kader-adapter.ts`, nur unter dem Stempel); die Wahl des Managers steht in `place[name].anweisung`.
+  // FOLGEN: eigensinnige (wenig Teamgeist, wenig Professionalitaet) tun eher ihr Ding. Die Chance ist eine weiche Kurve ohne Deckel, gewuerfelt wird einmal je Spiel aus der Spielsaat (kein rr()).
+  // WIRKUNG: nur Gewichte auf Entscheidungen, die ohnehin fallen (Zielwahl, heilen/schuetzen, Angriff, Mitgehen, Helfen). Nie neue Naehe, nie ein neues Ereignis. Ohne Stempel ist jeder Faktor 1 und jeder Zuschlag 0.
+  const CHA=Object.freeze({
+    anweisungen:Object.freeze(["angriff","halten","schutz","jagd"]),
+    wort:Object.freeze({angriff:"Angreifen", halten:"Stellung halten", schutz:"Mitspieler schützen", jagd:"Gegner jagen"}),
+    ruf:"Ich mach mein Ding!",
+    // Neigungs-Faktoren (nur wenn die Figur folgt). angreifen/schuetzen/heilen: Unterstuetzung (TDM); luecke/jagen: Einsatz; rueckzug: Schwelle, ab der man abdreht; angriff/mitgehen: Rundfahrt.
+    faktor:Object.freeze({
+      angriff:Object.freeze({angreifen:1.35, schuetzen:0.55, heilen:1.0, luecke:0.8, jagen:1.15, rueckzug:0.7, angriff:1.45, mitgehen:1.2, hilfe:-0.08}),
+      halten:Object.freeze({angreifen:0.9, schuetzen:1.15, heilen:1.05, luecke:1.45, jagen:0.35, rueckzug:1.0, angriff:0.45, mitgehen:1.25, hilfe:0.05}),
+      schutz:Object.freeze({angreifen:0.85, schuetzen:1.7, heilen:1.25, luecke:1.2, jagen:0.5, rueckzug:1.0, angriff:0.6, mitgehen:1.0, hilfe:0.25}),
+      jagd:Object.freeze({angreifen:1.1, schuetzen:0.6, heilen:1.0, luecke:0.7, jagen:1.5, rueckzug:0.85, angriff:1.0, mitgehen:1.0, hilfe:-0.05})
+    }),
+    // Zielwahl (TDM), Zuschlaege auf die Abwaegung: angriff = der Naechste, halten = nicht weglaufen (ferne Ziele zaehlen weniger), schutz = wer Mitspieler angeht, jagd = die Beute.
+    ziel:Object.freeze({angriffNah:0.45, haltenFern:0.8, haltenNah:0.15, schutzAngreifer:0.7, jagdBeute:1.3}),
+    folge:Object.freeze({grund:1.3, teamgeist:14, profi:28}),   // p = 1/(1+e^-(grund+(TEA-50)/teamgeist+(PRO-50)/profi))
+    wesen:Object.freeze({angriffAgg:250, schutzTea:220, stossAgg:220})   // Charakter allein: Faktor 1+(Wert-50)/x
+  });
+  function chaAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.charakter==="neu"; }
+  function chaWert(p,k){ const v=p&&p.cw?p.cw[k]:null; return typeof v==="number"&&isFinite(v)?v:50; }
+  function chaFolgtChance(p){ const F=CHA.folge, s=F.grund+(chaWert(p,"TEA")-50)/F.teamgeist+(chaWert(p,"PRO")-50)/F.profi; return 1/(1+Math.exp(-s)); }
+  const chaGueltig=(a)=>CHA.anweisungen.includes(a)?a:null;
+  // Standard (KI und „Automatisch“): aus Rolle und Persoenlichkeit, `art` = Kampf-Rolle oder null.
+  function chaStandard(art,pers){
+    if(art==="heiler")return "schutz";
+    if(art==="assassine")return "jagd";
+    if(pers==="beschuetzer")return "schutz";
+    if(pers==="bollwerk")return "halten";
+    if(pers==="draufgaenger"||pers==="duellant")return "angriff";
+    if(pers==="schleicher")return "jagd";
+    if(art==="fern")return "halten";
+    return "halten";
+  }
+  const CHA_ZWECK=44;   // Wurf-Schluessel "hoert die Figur?" (neben KZW_ZWECK 40 bis 43)
+  // JAGD-BEUTE: wer jagt, nimmt zuerst den eigenen Rivalen gegenueber, sonst den staerksten noch freien Gegner (nicht alle auf denselben).
+  function chaBeute(leute,seite,staerke,haltung){
+    const vergeben=new Set();
+    for(const u of leute){
+      const e=chaStand.get(u); if(!e||e.an!=="jagd")continue;
+      const feinde=leute.filter(o=>seite(o)!==seite(u)); if(!feinde.length)continue;
+      const rivalen=feinde.filter(o=>haltung(u,o)<0).sort((a,b)=>haltung(u,a)-haltung(u,b)||staerke(b)-staerke(a));
+      const frei=feinde.filter(o=>!vergeben.has(o)).sort((a,b)=>staerke(b)-staerke(a));
+      e.beute=rivalen[0]||frei[0]||feinde.slice().sort((a,b)=>staerke(b)-staerke(a))[0];
+      vergeben.add(e.beute);
+    }
+  }
+  // Zustand je Kaempfer/Laeufer (nie am Objekt): {an, folgt, vonManager, beute, gerufen}
+  const chaStand=new WeakMap();
+  function chaSetzen(u,p,wahl,art,pers,wurf){
+    const gewaehlt=chaGueltig(wahl), an=gewaehlt||chaStandard(art,pers);
+    const e={an, folgt:wurf<chaFolgtChance(p), vonManager:!!gewaehlt, beute:null, gerufen:false, tea:chaWert(p,"TEA"), agg:chaWert(p,"AGG")};
+    chaStand.set(u,e); return e;
+  }
+  const chaVon=(u)=>chaStand.get(u)||null;
+  const chaFolgt=(u,an)=>{ const e=chaStand.get(u); return !!e&&e.folgt&&e.an===an; };
+  // Faktor fuer eine Entscheidung (Name aus CHA.faktor); Charakter allein (Aggressivitaet, Teamgeist) wirkt auch bei Eigensinn.
+  function chaNeig(u,was){
+    const e=chaStand.get(u); if(!e)return 1;
+    let f=e.folgt?(CHA.faktor[e.an][was]||1):1;
+    if(was==="angreifen"||was==="angriff")f*=1+(e.agg-50)/CHA.wesen.angriffAgg;
+    else if(was==="schuetzen"||was==="heilen")f*=1+(e.tea-50)/CHA.wesen.schutzTea;
+    return f;
+  }
+  // Zuschlag zur Hilfe-Chance (Rundfahrt, Anschieben/Hochziehen)
+  function chaHilfe(u){ const e=chaStand.get(u); if(!e)return 0; return (e.folgt?CHA.faktor[e.an].hilfe:0)+(e.tea-50)/900; }
+  // Faktor auf die Rempel-Chance: Aggressivitaet, und wer jagt, rempelt seine Beute eher
+  function chaStoss(u,ziel){ const e=chaStand.get(u); if(!e)return 1; let f=1+(e.agg-50)/CHA.wesen.stossAgg; if(e.folgt&&e.an==="jagd"&&e.beute===ziel)f*=1.5; return f; }
+  // Name -> Zahl fuer den Wurf (Laeufer haben keine feste Kaempfer-Nummer)
+  function chaNamenZahl(n){ let h=0; const s=String(n||""); for(let i=0;i<s.length;i++)h=(Math.imul(h,31)+s.charCodeAt(i))|0; return h; }
   // ===================================================================================
   // DAS BUeHNE-CHASSIS.
   //
@@ -55473,6 +55546,8 @@
         // BREAKING-WAFFENFOLGE (22.11., lib/lineups/breaking-waffen.ts): optionale Waffe je eigenem Gang; nur uebernommen, wenn es
         // ein Feld ist, und nur fuer Breaking. Gelesen ausschliesslich von ttWaffeWaehlen() (ungueltige Eintraege faellt dort die KI).
         if(e.d==="breaking"&&Array.isArray(e.waffen))place[n].waffen=e.waffen.slice(0,6);
+        // ANWEISUNG (23.12., 20-06): vom Manager in der Einsatzliste gewaehlt; nur eine der vier bekannten, nur TDM und Zeitfahren. Fehlt sie, entscheidet der Standard (chaStandard).
+        if((e.d==="tdm"||e.d==="time-trial")&&chaGueltig(e.anweisung))place[n].anweisung=e.anweisung;
         order[n]=slotOrd(e.slot);
       }
     }
@@ -70396,6 +70471,7 @@
     if(!zfRfR6An())return;
     const R=zfRfR6Rennen(), K=ZF_RF_R6, D=zfSimVon(K.dauerS), aktiv=LAEUFER.filter(u=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.01);
     for(const u of aktiv)zfRfR6Von(u);
+    zfChaEinrichten(R); zfChaRufe(aktiv);
     // 1. Enden
     for(const u of aktiv){
       const s=zfRfR6W.get(u), a=s.atk; if(!a)continue;
@@ -70414,7 +70490,7 @@
         const rf=zfRfR6Rf(u); s.ent.add(lage.id);
         if(rf<K.kraftMin)continue;
         const fuehrt=u===spitze&&zweit&&(u.pos-zweit.pos)*zfRfL()>1.5?0.5:1;
-        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt;
+        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt*zfChaNeig(u,"angriff");
         if(kernHash(R.saat,u.id*131+li,0xA77A)>=p)continue;
         s.atk={art:"angriff",t0:rennT,bis:rennT+D,lage,mit:null,gruppe:[u],jagdGeprueft:false}; s.n++; aktivA++; R.z.angriff++;
         if(!stumm)schwebe({...laeuferSchwebeXY(u,-20),txt:"Angriff!",life:1.3,crit:true,_laeufer:u.id});
@@ -70424,7 +70500,7 @@
         for(const o of aktiv){
           const so=zfRfR6W.get(o); if(o===u||so.atk||rennT<so.cd||so.n>=K.jeLaeufer||mit>=2)continue;
           const d=zfRfR6Abstand(u,o); if(d[0]<0.3||d[0]>K.mitgehM||d[1]>K.mitgehSeitM||zfRfR6Rf(o)<K.kraftMin)continue;
-          const pm=so.nei*(0.5+0.5*zfRfR6Passung(so,lage.typ))*zfRfR6Klemme(zfRfR6Rf(o)/0.7,0,1)+zfBzMitPosten(o,u);   // B3b: Freund oder Rivale vorn zieht ein wenig mit (<= 0,3)
+          const pm=(so.nei*(0.5+0.5*zfRfR6Passung(so,lage.typ))*zfRfR6Klemme(zfRfR6Rf(o)/0.7,0,1)+zfBzMitPosten(o,u))*zfChaNeig(o,"mitgehen");   // B3b: Freund oder Rivale vorn zieht ein wenig mit (<= 0,3)
           if(kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
           so.atk={art:"mitgehen",t0:rennT,bis:s.atk.bis,lage,mit:u}; so.n++; mit++; R.z.mitgehen++; s.atk.gruppe.push(o);
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"geht mit",life:1.2,_laeufer:o.id});
@@ -70441,11 +70517,11 @@
       for(const seite of [0,1]){
         if(!solo&&vorn.has(seite))continue;
         const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
-          .sort((p,q)=>q.pos-p.pos);
+          .sort((p,q)=>(zfChaJagt(q,u)?1:0)-(zfChaJagt(p,u)?1:0)||q.pos-p.pos);   // wer genau diesen Angreifer jagen soll (und hoert), geht zuerst
         let n=0;
         for(const o of kand){
           if(n>=2)break; const so=zfRfR6W.get(o);
-          if(solo&&kernHash(R.saat,o.id*131+7,0x6A6D)>=so.nei*0.8)continue;
+          if(solo&&!zfChaJagt(o,u)&&kernHash(R.saat,o.id*131+7,0x6A6D)>=so.nei*0.8)continue;
           so.atk={art:"jagd",t0:rennT,bis:rennT+zfSimVon(K.jagdS),lage:a.lage,mit:u}; n++; R.z.jagd++;
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"jagt",life:1.2,_laeufer:o.id});
           if(n===1)zfRfR6Ereignis(R,"angriff",o,"Nachjagen",zfBzPers(o).wort+" "+o.n+" jagt "+u.n,[["Rückstand",((u.pos-o.pos)*zfRfL()).toFixed(1).replace(".",",")+" m"],["Seite",VEREIN[o.seite]?VEREIN[o.seite].kurz:""]],{p:[o,u],w:"jagt"});
@@ -70829,6 +70905,58 @@
   const zfBzStufe=(w)=>sozStufe(w);
   // Posten fuer eine Kontakt-Entscheidung (64-06, 61-13), nur unter dem Stempel sozialBaustein; `absicht` "helfen" | "angreifen". Ohne Stempel 0.
   const zfSoz=(a,b,absicht)=>sozAn()?sozNeigung(zfBzWert(a,b),absicht):0;
+  // CHARAKTER UND ANWEISUNGEN (23.12., 20-06): Anweisung des Laeufers (Wahl des Managers aus der Aufstellung, sonst Standard aus der Persoenlichkeit) und ob er hoert. Einmal je Laeufer gesetzt,
+  // gewuerfelt aus der Spielsaat (zfRfSaat0, ueber alle Etappen gleich), kein rr(). Ohne Stempel null, dann ist jeder Faktor 1.
+  function zfCha(u){
+    if(!chaAn())return null;
+    let e=chaVon(u); if(e)return e;
+    const auf=typeof place!=="undefined"?place[u.n]:null;
+    return chaSetzen(u,kontaktSpielerMap.get(u),auf&&auf.d==="time-trial"?auf.anweisung:null,null,zfBzPers(u).key,kernHash(zfRfSaat0,chaNamenZahl(u.n),CHA_ZWECK));
+  }
+  const zfChaNeig=(u,was)=>{ zfCha(u); return chaNeig(u,was); };
+  const zfChaHilfe=(u)=>{ zfCha(u); return chaHilfe(u); };
+  const zfChaStoss=(u,ziel)=>{ zfCha(u); return chaStoss(u,ziel); };
+  // ist `o` in der Jagd-Anweisung auf `u` und hoert darauf?
+  const zfChaJagt=(o,u)=>{ const e=zfCha(o); return !!e&&chaFolgt(o,"jagd")&&e.beute===u; };
+  // Vor dem ersten Angriff der Feld-Etappe: Anweisungen setzen und jedem Jaeger seine Beute geben.
+  function zfChaEinrichten(R){
+    if(R.chaFertig||!chaAn())return; R.chaFertig=true;
+    for(const u of LAEUFER)zfCha(u);
+    chaBeute(LAEUFER,(u)=>u.seite,(u)=>{ const p=kontaktSpielerMap.get(u); return (p&&p.d&&p.d["time-trial"])||0; },(a,b)=>zfBzWert(a,b));
+  }
+  // Wer nicht hoert, ruft es einmal je Etappe (nur Anzeige, gestaffelt, damit die Rufe nicht uebereinander stehen).
+  function zfChaRufe(aktiv){
+    if(!chaAn()||stumm)return;
+    for(const u of aktiv){
+      const e=chaVon(u); if(!e||e.folgt||e.gerufen||rennT<(u.startT||0)+zfSimVon(1.2+0.7*(u.id%8)))continue;
+      e.gerufen=true;
+      zfChaRufBis.set(u,[rennT,rennT+zfSimVon(2.6)]);                          // Iso-Welt: Plakette an der Figur (zfChaPost)
+      schwebe({...laeuferSchwebeXY(u,-34),txt:CHA.ruf,life:2.2,crit:true,_laeufer:u.id});   // Seitenansicht: Schwebetext
+      feedEreignis(u.seite,u.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
+    }
+  }
+  // RUF AN DER FIGUR IN DER ISO-WELT (nur Bild): dort zeichnet die Bahn keine Schwebetexte (65-02). Die Lauf-Schleife merkt je Rufer die Stelle (zfChaMarke),
+  // nach allen Figuren zeichnet zfChaPost eine goldene Plakette mit Stiel zum Kopf; liegen zwei uebereinander, rueckt die obere weiter hoch.
+  const zfChaRufBis=new WeakMap(), zfChaListe=[];
+  function zfChaMarke(u,x,y,sk,arg){
+    const r=zfChaRufBis.get(u); if(!r||u.fertig!=null||u.raus||rennT<r[0]||rennT>=r[1])return;
+    zfChaListe.push({x,top:zfSpezOben(arg||u,y,sk),rest:(r[1]-rennT)/(r[1]-r[0])});
+  }
+  function zfChaPost(textF){
+    if(!zfChaListe.length)return;
+    const g=Math.max(2,Math.round(zfIsoStufe()/18)), fs=Math.round(4.2*g+6), th=Math.round(fs*1.5), belegt=[];
+    ctx.save(); ctx.font="bold "+fs+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    for(const q of zfChaListe.sort((a,b)=>b.top-a.top)){
+      const w=ctx.measureText(CHA.ruf).width+fs, cx=Math.round(q.x); let cy=Math.round(q.top-th*1.1), n=0;
+      while(n++<8&&belegt.some(p=>Math.abs(cx-p.x)<(w+p.w)/2&&Math.abs(cy-p.y)<th+2))cy-=th+3;
+      belegt.push({x:cx,y:cy,w});
+      ctx.globalAlpha=q.rest<0.2?q.rest*5:1; ctx.lineWidth=2; ctx.strokeStyle="#e8b33c"; ctx.fillStyle="#0b1424";
+      ctx.beginPath(); ctx.moveTo(cx,cy+th/2); ctx.lineTo(cx,q.top); ctx.stroke();
+      ctx.fillRect(cx-w/2,cy-th/2,w,th); ctx.strokeRect(cx-w/2,cy-th/2,w,th);
+      ctx.fillStyle="#ffd977"; textF.call(ctx,CHA.ruf,cx,cy+1);
+    }
+    ctx.restore(); zfChaListe.length=0;
+  }
   // Persoenlichkeit des Laeufers (Schluessel und Wort), einmal je Laeufer
   function zfBzPers(u){
     let q=zfBzPersW.get(u); if(q)return q;
@@ -87814,7 +87942,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const g=(k)=>kernHash(R.saat+k*131,za.nr*8+zb.nr,n);
     const pa=kontaktProfil(null,a.pers), pb=kontaktProfil(null,b.pers);
     const eng=zfKoEngstelle(b.pos), lu=zfKoSk(a,"LUECKE"), tu=zfKoSk(b,"TUER"), st=zfKoSk(a,"STOSS"), ha=zfKoSk(b,"HALT");
-    const stossP=eng?(pa.kb/100)*(ZF_KO.stossNeigung-0.5*pa.di/100)*(eng==="bruecke"?1:ZF_KO.kehreFaktor)*(1+zfSoz(a,b,"angreifen")):0;   // Sozial-Baustein: Rivalen rempeln eher, Freunde seltener
+    const stossP=eng?(pa.kb/100)*(ZF_KO.stossNeigung-0.5*pa.di/100)*(eng==="bruecke"?1:ZF_KO.kehreFaktor)*(1+zfSoz(a,b,"angreifen"))*zfChaStoss(a,b):0;   // Sozial-Baustein: Rivalen rempeln eher, Freunde seltener
     const klemme=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
     const ereignis=(art,extra)=>R.log.push({t:+rennT.toFixed(3),art,a:a.n,b:b.n,pos:+b.pos.toFixed(4),abstandM:+((b.pos-a.pos)*zfKoMeter()).toFixed(2),...(extra||{})});
     const T=zfKoT();
@@ -87822,7 +87950,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // sonst macht der Vordere Platz.
     if(a.seite===b.seite&&!(T&&!T.team)){
       const art=gelaendeAn(b.pos), hs=zfKoSk(a,"HILFE");
-      if((T||(art&&art.art==="steigung")||eng)&&(T||g(1)<Math.max(0.15,Math.min(0.9,0.25+0.9*(hs-0.3)+zfSoz(a,b,"helfen"))))){
+      if((T||(art&&art.art==="steigung")||eng)&&(T||g(1)<Math.max(0.15,Math.min(0.9,0.25+0.9*(hs-0.3)+zfSoz(a,b,"helfen")+zfChaHilfe(a))))){
         if(sozAn()&&!zfKoSchubOk(a,b)){ R.paarAktiv.delete(a.id*64+b.id); R.paarN.set(pk,n-1); R.begegnungen--; return; }   // noch nicht dahinter oder daneben: warten
         za.partner=b;
         const dauerS=3, f=1.15, gewinnS=dauerS*(1-1/f);
@@ -87900,7 +88028,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const d=Math.abs(o.pos-b.pos); if(d<ZF_KO.hilfeM/zfKoMeter()&&d<hd&&zfKoFussOk(o,b)){ h=o; hd=d; }
     }
     if(!h)return;
-    const hs=zfKoSk(h,"HILFE"), p=Math.max(0.15,Math.min(0.9,0.2+0.9*(hs-0.3)+zfSoz(h,b,"helfen")));   // Sozial-Baustein: Freunde ziehen eher hoch
+    const hs=zfKoSk(h,"HILFE"), p=Math.max(0.15,Math.min(0.9,0.2+0.9*(hs-0.3)+zfSoz(h,b,"helfen")+zfChaHilfe(h)));   // Sozial-Baustein: Freunde ziehen eher hoch
     const T=zfKoT(); if(!(T?T.hilfe:gl<p))return;
     const anteil=0.25+0.5*hs, gewinnS=zb.rest*DS*anteil, zo=zfKoU.get(h);
     if(zfKnAn())zfKnAnz.set(b,{p0:1-zb.rest/Math.max(1e-6,zb.dauer),t0:rennT});
@@ -91265,6 +91393,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
       if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
+      if(zfIsoAn&&chaAn())zfChaMarke(u,x,y,sk0,parcSpriteArg);   // Charakter: Ruf an der Figur (nur Bild)
       if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0,parcSpriteArg);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
@@ -91537,6 +91666,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
     if(zfIsoAn&&zfAbsListe)zfAbsMarkePost(bahnTextOrigF);
+    if(zfIsoAn&&chaAn())zfChaPost(bahnTextOrigF);
     if(zfIsoAn&&zfAbAn())zfSpezPost();   // S3: die Pfeile der Spezialisten ueber allen Figuren   // S2: Ring, Pfeil und Beschriftung des Tackles an der Engstelle ueber allen Figuren
     ctx.globalAlpha=1;   // s. `wartet`-Dimmung oben — nichts Nachfolgendes soll sie erben.
     // S-N5b STATIONSDUELL-TAFEL MIT SIEGER (Spurt): spurtStationsduellTafelZeichnen() (63-04).
@@ -103152,9 +103282,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
       if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
+      wk+=chaZiel(A,B,d[i],alle);   // Charakter-Baustein (20-06): Anweisung, der gefolgt wird; ohne Stempel 0
       if(wk>bestWert){ bestWert=wk; best=B; }
     });
     return {ziel:best, schwach:false};
+  }
+  // CHARAKTER UND ANWEISUNGEN (23.12.): Zuschlag auf die Zielwahl (TDM). Ohne Stempel (kein Eintrag) 0.
+  function chaZiel(A,B,d,alle){
+    const e=chaStand.get(A); if(!e||!e.folgt)return 0;
+    const Z=CHA.ziel;
+    if(e.an==="angriff")return Z.angriffNah*(1-Math.min(1,d/KZW.tdm.naehe));
+    if(e.an==="halten")return d>KZW_KOERPER.nah.leine?-Z.haltenFern:Z.haltenNah;
+    if(e.an==="jagd")return e.beute===B?Z.jagdBeute:0;
+    const Ziel=B.kzwZiel!=null?alle[B.kzwZiel]:null;   // schutz: wer einen Mitspieler angeht
+    return Ziel&&Ziel!==A&&Ziel.side===A.side?Z.schutzAngreifer:0;
   }
   // P8b UNTERSTUETZUNG (15.12.): wer heilt, wer schuetzt, wer greift an? Jede Figur bewertet in jedem Takt neu: Nutzen = Lage x Neigung + Dranbleiben - Risiko (+ Beziehung). Die Persoenlichkeit
   // ist nur ein Gewicht (Neigung), nie ein Schalter; die Figuren sehen einander (wer schon schuetzt, senkt die Lage fuer den Naechsten); Klugheit steuert, wie genau die Lage gelesen wird
@@ -103167,7 +103308,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const kzwBeziehung=(A,B)=>sozStaerke(A&&A.beziehung,B&&B.n);   // Sozial-Baustein (20-05)
   function kzwUnterstuetzung(angriffe,alle,t,wurf){
     const KK=KZW_KOERPER, L=KK.lage, N=KK.neigung, Z=KZW_ZWECK, K=KZW.tdm;
-    const neig=(tab,A)=>N[tab][A.pers]||1;
+    const neig=(tab,A)=>(N[tab][A.pers]||1)*chaNeig(A,tab);
     const rausch=(A,B)=>(wurf(A.kzwI*16+B.kzwI,t,Z.lage)-0.5)*(1-(A.klug!=null?A.klug:0.5))*L.rauschen;
     const seite=(s)=>alle.filter(k=>!k.raus&&k.side===s);
     for(const k of alle)if(k.kzwAbfangWarte>0)k.kzwAbfangWarte--;
@@ -103252,7 +103393,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(offen.length){
         zLuecke=offen.slice().sort((p,q)=>kzwDist(A,p)-kzwDist(A,q)||p.kzwI-q.kzwI)[0];
         const lage=Math.min(1,V.luecke.je*offen.length); lueckeLage=lage;
-        uLuecke=lage*(V.neigung.luecke[A.pers]||1)*robust(A)*(ass?1/V.assassine:1)+(A.kzwEinsatz==="luecke"?L.dran:0)+rausch(A,zLuecke)+L.beziehungMax*kzwBeziehung(A,zLuecke);
+        uLuecke=lage*(V.neigung.luecke[A.pers]||1)*chaNeig(A,"luecke")*robust(A)*(ass?1/V.assassine:1)+(A.kzwEinsatz==="luecke"?L.dran:0)+rausch(A,zLuecke)+L.beziehungMax*kzwBeziehung(A,zLuecke);
       }
       // Jagd: ein ungedeckter Fernkaempfer/Magier/Heiler des Gegners (kein gegnerischer Nahkaempfer nah dran), in drei Takten erreichbar.
       let uJagd=-Infinity, zJagd=null;
@@ -103262,11 +103403,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const schutz=alle.filter(C=>!C.raus&&C.side===B.side&&kzwKoerperNah(C)&&kzwDist(C,B)<V.jagd.deckung).length;
         if(schutz>0)continue;
         const nahA=alle.filter(C=>!C.raus&&feindSeite(C)&&C!==B&&kzwDist(C,B)<V.jagd.deckung*1.3).length;
-        const u=V.jagd.lage*(1-V.jagd.daempf*lueckeLage)*(V.neigung.jagen[A.pers]||1)*(ass?V.assassine:1)-L.risiko*nahA*V.jagd.risiko*10*(1.3-((KK.neigung.angreifen[A.pers]||1)-0.8))+(A.kzwEinsatz==="jagd"?L.dran:0)+rausch(A,B)+L.beziehungMax*kzwBeziehung(A,B);
+        const u=V.jagd.lage*(1-V.jagd.daempf*lueckeLage)*(V.neigung.jagen[A.pers]||1)*chaNeig(A,"jagen")*(ass?V.assassine:1)-L.risiko*nahA*V.jagd.risiko*10*(1.3-((KK.neigung.angreifen[A.pers]||1)-0.8))+(A.kzwEinsatz==="jagd"?L.dran:0)+rausch(A,B)+L.beziehungMax*kzwBeziehung(A,B);
         if(u>uJagd){ uJagd=u; zJagd=B; }
       }
       // Bisherige Zielwahl (FRONT) als Vergleich.
-      const uFront=L.angriff*(KK.neigung.angreifen[A.pers]||1)*(kzwDist(A,x.ziel)<=KK.nah.leine?1:0.6)+(A.kzwEinsatz==="front"||A.kzwEinsatz==null?L.dran:0);
+      const uFront=L.angriff*(KK.neigung.angreifen[A.pers]||1)*chaNeig(A,"angreifen")*(kzwDist(A,x.ziel)<=KK.nah.leine?1:0.6)+(A.kzwEinsatz==="front"||A.kzwEinsatz==null?L.dran:0);
       let art="front";
       if(uLuecke>uFront&&uLuecke>=uJagd){ art="luecke"; }
       else if(uJagd>uFront&&uJagd>uLuecke){ art="jagd"; }
@@ -103285,7 +103426,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const s of new Set(alle.map(k=>k.side))){ const l=alle.filter(k=>!k.raus&&k.side===s), nah=l.filter(kzwKoerperNah); info.set(s,{hinter:l.filter(weich), cx:nah.length?nah.reduce((a,k)=>a+k.x,0)/nah.length:null}); }
     for(const [k,j] of KZW_JAGD_ASS)if(j.warte>0)j.warte--;
     for(const x of angriffe){
-      const A=x.A, B=x.ziel, art=kzwKoerperArt(A); if(art==="heiler"||art==="fern"||!B)continue;
+      const A=x.A, B=x.ziel, art=chaFolgt(x.A,"jagd")&&kzwKoerperArt(x.A)==="nah"?"assassine":kzwKoerperArt(x.A); if(art==="heiler"||art==="fern"||!B)continue;
       const F=info.get(B.side); let weg=false;
       if(art==="assassine"){
         let j=KZW_JAGD_ASS.get(A); if(!j){ j={n:0,warte:0}; KZW_JAGD_ASS.set(A,j); }
@@ -103316,7 +103457,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const ab=KZW_PUSTE_AN?(T1&&!H&&A.pers in KZW_RUECK2.rueckAb?KZW_RUECK2.rueckAb[A.pers]:(KZW_PUSTE.rueckAb[A.pers]||F.rueckAb)):F.rueckAb, ohne=KZW_PUSTE_AN&&!H&&!!E&&kzwDist(A,E)<=(T1?KZW_RUECK2.wegNah:KZW_PUSTE.wegNah);
       let aktiv=A.kzwRueck>0;
       if(aktiv){ A.kzwRueck--; if((!H&&!ohne)||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=T1&&!H?KZW_RUECK2.rueckWarte:F.rueckWarte; } }
-      else if((H||ohne)&&anteil<ab&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
+      else if((H||ohne)&&anteil<ab*chaNeig(A,"rueckzug")&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
       if(aktiv){ if(H)x.rueck=H; else x.weg=E; }
     }
   }
@@ -104047,6 +104188,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const ereignisse=[];
       // VERLETZUNG: wer aus der ersten Disziplin angeschlagen kommt, startet schon mit dem Abzug.
       if(VM&&t===1)for(const k of kaempfer){ const V=TDM_VM.get(k); if(V&&!V.passiert&&V.vm.ab<=0)tdmVerletzungEintragen(kaempfer,k,V,{von:null, art:"angeschlagen"},t,Q,ereignisse); }
+      // CHARAKTER UND ANWEISUNGEN (20-06): einmal zu Beginn melden, wer welche Anweisung hat und ob die Figur hoert (Anzeige: Ruf an der Figur).
+      if(t===1&&chaAn())for(const k of kaempfer){ const e=chaVon(k); if(e)ereignisse.push({typ:"anweisung", wer:k.idx, an:e.an, folgt:e.folgt, mgr:e.vonManager?1:0, ...(e.beute&&e.an==="jagd"?{ziel:e.beute.idx}:{})}); }
       // 0) DAS TOR: Rueckkehr (voller Stand, neuer Letzter Atem, Schutz im Rueckkehr-Takt), Schlussphase, Verlaengerung.
       if(t===Q.rueckLetzt+1&&t<=Q.takte)ereignisse.push({typ:"schlussphase"});
       if(t===Q.takte+1)ereignisse.push({typ:"verlaengerung"});
@@ -104309,10 +104452,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(p&&p.beziehungen&&typeof p.beziehungen==="object")kf.beziehung=p.beziehungen;   // P8c: Freund/Rivale (optional, -1..1 je Name); heute ohne Datenquelle
         if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
+        // CHARAKTER UND ANWEISUNGEN (23.12., 20-06): nur unter dem Stempel; der Wurf "hoert die Figur?" kommt aus der Spielsaat (kein rr()).
+        if(chaAn())chaSetzen(kf,p,place[p.n]&&place[p.n].d==="tdm"?place[p.n].anweisung:null,kf.rolle!=null?kzwKoerperArt(kf):null,kf.pers,mdffaZufall(saatN,kf.idx,0,CHA_ZWECK));
         if(kampfLeichtAktiv()){ klZ(kf).reg=klLebensRegen(gehoben(p),kf.eigOhneMutator); kpZ(kf).ar=kpAusdauerRegen(gehoben(p),kf.eigOhneMutator); }   // K4: Lebens-Regeneration (nur unter dem Stempel kampfLeicht)
         kaempfer.push(kf);
       });
     });
+    if(chaAn())chaBeute(kaempfer,k2=>k2.side,k2=>k2.eig,(a,b)=>kzwBeziehung(a,b));
     const g=tdmSchlagwechselRespawn(kaempfer,saatN,N);
     const lebend=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s&&!x.raus).length);
     const teamWert=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s).reduce((a,x)=>a+x.wert,0));
@@ -104676,6 +104822,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
+      case "anweisung": return 0.06+0.8*(((e.wer??0)*0.6180339887)%1);   // gestaffelt, damit die Rufe nicht uebereinander stehen
       case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // nach dem Vorfall, der sie ausloest
       case "regen": return 0.02;    // K4: Selbstheilung am Taktanfang, vor den Schlaegen (Lebensleiste der Anzeige stimmt mit dem Rechenstand ueberein)
       case "zielwechsel": return 0.3;
@@ -104848,6 +104995,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }else{
       schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"bei Atem",life:1.0,status:true});
     }
+  }
+  // Charakter und Anweisungen: nur wer NICHT hoert, ruft (die anderen tun, was angesagt ist, und das sieht man am Laufen).
+  function tdmKoerperAnweisung(e,still){
+    const A=U[e.wer]; if(!A||still||e.folgt)return;
+    schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true,ruf:A});   // goldene Plakette; `ruf` = der Rufer: Stiel immer bis zu seinem Kopf, auch wenn er weiterlaeuft (82-05)
+    feedEreignis(A.side,A.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
   }
   function tdmKoerperRempler(e,still){
     if(still)return;
@@ -105317,6 +105470,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
       case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "anweisung": tdmKoerperAnweisung(e,still); break;   // Charakter und Anweisungen (20-06): Ruf an der Figur, wenn sie nicht hoert
       case "regen": for(const [i,h] of e.l){ const Z=U_(i); if(Z&&!Z.down)Z.hp=Math.min(Z.max,Z.hp+h); } break;   // K4: Selbstheilung (Lebensleiste steigt, keine Schwebeschrift: es sind kleine Schritte)
       case "puste": tdmKoerperPuste(e,still); break;   // K3: ausser Atem / bei Atem
       case "taumeln": tdmKoerperTaumeln(e,still); break;   // K4 (19.12.): Wanken des Ziels, Sterne und Ruestungs-Schild am Kopf, Stoss-Strich nur bei echter Naehe, Kamera haelt ueber die Regie (Wichtigkeit 5)
@@ -106153,6 +106307,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         case "ko": return 0.98;
         case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // wie tdmRespZeitpunkt() in 82-02
         case "rempler": return 0.5;
+        case "anweisung": return 0.06+0.8*(((e.wer??0)*0.6180339887)%1);   // wie tdmRespZeitpunkt() in 82-02
         case "taumeln": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1))+0.03;   // K4: wie tdmRespZeitpunkt() in 82-02
         case "zielwechsel": return 0.3;
         case "rueckzug": case "ausweichen": return 0.35;
@@ -107020,6 +107175,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(t){ I.k=t[0]; I.p=t[1]; I.stat=!!t[2]||t[0]==="status"; }
     else if(f.ansage||f._schiri){ I.k="aktion"; I.p=1; }
     else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
+    else if(f.ruf){ I.k="aktion"; I.p=1; I.pers=true; I.dy=30; }   // Charakter-Ruf: hoch genug, dass der Stiel zum Rufer zu sehen ist
     else if(f.pers){ I.k="aktion"; I.p=4; I.pers=true; }   // T6: Persoenlichkeitswort auf der Plakette (Aktion, nach allen Aktionswoertern)
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
@@ -107069,7 +107225,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Sterne und Schild des Taumelns (`weich`) sind weiche Hindernisse: erst ein Platz ohne sie, nur wenn es keinen gibt, bleibt die Plakette dort, wo sie war (sie verschwindet deshalb nicht)
         const dy0=dy;
         for(const mitWeich of (weich&&weich.length&&aktion?[true,false]:[false])){
-          for(dy=dy0;dy<=TDM_TB.dyMax[I.k]+(mitWeich?60:0);dy+=step){
+          for(dy=dy0;dy<=TDM_TB.dyMax[I.k]+(mitWeich?60:0)+(f.ruf?120:0);dy+=step){
             kb=kasten(I,dy);
             if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
             if(!frei(kb,mitWeich))continue;
@@ -107077,7 +107233,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           }
           if(ok)break;
         }
-        if(!ok&&aktion){   // T6/T7 (20.12.): nach oben war kein Platz (z. B. unter einer Einblender-Tafel): ein Aktionswort weicht nach unten aus, solange es im Bild bleibt
+        if(!ok&&f.ruf){   // Ruf ohne Platz darueber: seitlich neben den Rufer, der Stiel laeuft schraeg zu seinem Kopf
+          for(const s of [1,-1]){ I.fx=I.fxFig+s*(I.hb+12); if(I.fx-I.hb<4||(typeof W==="number"&&I.fx+I.hb>W-4))continue;
+            for(dy=30;dy>=-10;dy-=20){ kb=kasten(I,dy); if(frei(kb,false)){ ok=true; break; } }
+            if(ok)break;
+          }
+          if(!ok)I.fx=I.fxFig;
+        }
+        if(!ok&&aktion&&!f.ruf){   // ein Ruf weicht nie nach unten (er laege auf seinem eigenen Rufer). T6/T7 (20.12.): nach oben war kein Platz (z. B. unter einer Einblender-Tafel): ein Aktionswort weicht nach unten aus, solange es im Bild bleibt
           for(dy=-step;dy>=-TDM_TB.dyMax[I.k];dy-=step){
             kb=kasten(I,dy);
             if(kb.y1>H-6)break;
@@ -107121,7 +107284,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return aus;
   }
   function tdmTbBild(kr,cx,namen){
-    const geom=(f,I)=>{ const p=kr?kernFloatPunkt(kr,f):[f.x,f.y]; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
+    const geom=(f,I)=>{ const r=f.ruf, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf: folgt der laufenden Figur
+      if(r)I.fussY=q?q[1]-kr.koerperHoch-30*kr.fig:r.y-30; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
@@ -107146,7 +107310,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
   function tdmTbStielWeg(I,ex0,ex1,ey0,ey1){
-    const fx=I.fx, fuss=I.fxFig!=null?I.fxFig:I.fx, yEnd=I.fyB+6, ra=2;   // fuss: Fusspunkt des Stiels an der Figur (fxFig, wenn die Plakette seitlich versetzt wurde)
+    const fx=I.fx, fuss=I.fxFig!=null?I.fxFig:I.fx, yEnd=I.fussY!=null?I.fussY:I.fyB+6, ra=2;   // fuss: Fusspunkt des Stiels an der Figur (fxFig, wenn die Plakette seitlich versetzt wurde)
     const hinder=tdmTbPlaketten.filter(b=>b.I!==I&&b.y1>ey1&&b.y0<yEnd);
     const trifft=(x)=>hinder.filter(b=>x>b.x0-ra&&x<b.x1+ra);
     if(!trifft(fx).length)return [[fx,ey1],[fuss,yEnd]];
@@ -107166,7 +107330,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(aktion){
       const heller=f.crit?"#ff8a7a":farbe, pv=TDM_TB.plakettePolster, w=I.hb*2, x0=I.fx-I.hb, y0=I.fy-I.h*0.85-pv+2, hh=I.h*1.1+2*pv-4;
       // Stiel zur Figur, wenn der Text nach oben versetzt wurde; er kreuzt nie eine andere Plakette (Wegfuehrung `tdmTbStielWeg`)
-      if(I.dy>I.h*0.6){
+      if(I.dy>I.h*0.6||f.ruf){
         const weg=tdmTbStielWeg(I,x0,x0+w,y0,y0+hh);
         cx.lineJoin="round";
         cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); weg.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])); cx.stroke();

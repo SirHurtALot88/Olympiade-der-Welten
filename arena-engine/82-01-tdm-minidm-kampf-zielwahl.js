@@ -479,9 +479,20 @@
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
       if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
+      wk+=chaZiel(A,B,d[i],alle);   // Charakter-Baustein (20-06): Anweisung, der gefolgt wird; ohne Stempel 0
       if(wk>bestWert){ bestWert=wk; best=B; }
     });
     return {ziel:best, schwach:false};
+  }
+  // CHARAKTER UND ANWEISUNGEN (23.12.): Zuschlag auf die Zielwahl (TDM). Ohne Stempel (kein Eintrag) 0.
+  function chaZiel(A,B,d,alle){
+    const e=chaStand.get(A); if(!e||!e.folgt)return 0;
+    const Z=CHA.ziel;
+    if(e.an==="angriff")return Z.angriffNah*(1-Math.min(1,d/KZW.tdm.naehe));
+    if(e.an==="halten")return d>KZW_KOERPER.nah.leine?-Z.haltenFern:Z.haltenNah;
+    if(e.an==="jagd")return e.beute===B?Z.jagdBeute:0;
+    const Ziel=B.kzwZiel!=null?alle[B.kzwZiel]:null;   // schutz: wer einen Mitspieler angeht
+    return Ziel&&Ziel!==A&&Ziel.side===A.side?Z.schutzAngreifer:0;
   }
   // P8b UNTERSTUETZUNG (15.12.): wer heilt, wer schuetzt, wer greift an? Jede Figur bewertet in jedem Takt neu: Nutzen = Lage x Neigung + Dranbleiben - Risiko (+ Beziehung). Die Persoenlichkeit
   // ist nur ein Gewicht (Neigung), nie ein Schalter; die Figuren sehen einander (wer schon schuetzt, senkt die Lage fuer den Naechsten); Klugheit steuert, wie genau die Lage gelesen wird
@@ -494,7 +505,7 @@
   const kzwBeziehung=(A,B)=>sozStaerke(A&&A.beziehung,B&&B.n);   // Sozial-Baustein (20-05)
   function kzwUnterstuetzung(angriffe,alle,t,wurf){
     const KK=KZW_KOERPER, L=KK.lage, N=KK.neigung, Z=KZW_ZWECK, K=KZW.tdm;
-    const neig=(tab,A)=>N[tab][A.pers]||1;
+    const neig=(tab,A)=>(N[tab][A.pers]||1)*chaNeig(A,tab);
     const rausch=(A,B)=>(wurf(A.kzwI*16+B.kzwI,t,Z.lage)-0.5)*(1-(A.klug!=null?A.klug:0.5))*L.rauschen;
     const seite=(s)=>alle.filter(k=>!k.raus&&k.side===s);
     for(const k of alle)if(k.kzwAbfangWarte>0)k.kzwAbfangWarte--;
@@ -579,7 +590,7 @@
       if(offen.length){
         zLuecke=offen.slice().sort((p,q)=>kzwDist(A,p)-kzwDist(A,q)||p.kzwI-q.kzwI)[0];
         const lage=Math.min(1,V.luecke.je*offen.length); lueckeLage=lage;
-        uLuecke=lage*(V.neigung.luecke[A.pers]||1)*robust(A)*(ass?1/V.assassine:1)+(A.kzwEinsatz==="luecke"?L.dran:0)+rausch(A,zLuecke)+L.beziehungMax*kzwBeziehung(A,zLuecke);
+        uLuecke=lage*(V.neigung.luecke[A.pers]||1)*chaNeig(A,"luecke")*robust(A)*(ass?1/V.assassine:1)+(A.kzwEinsatz==="luecke"?L.dran:0)+rausch(A,zLuecke)+L.beziehungMax*kzwBeziehung(A,zLuecke);
       }
       // Jagd: ein ungedeckter Fernkaempfer/Magier/Heiler des Gegners (kein gegnerischer Nahkaempfer nah dran), in drei Takten erreichbar.
       let uJagd=-Infinity, zJagd=null;
@@ -589,11 +600,11 @@
         const schutz=alle.filter(C=>!C.raus&&C.side===B.side&&kzwKoerperNah(C)&&kzwDist(C,B)<V.jagd.deckung).length;
         if(schutz>0)continue;
         const nahA=alle.filter(C=>!C.raus&&feindSeite(C)&&C!==B&&kzwDist(C,B)<V.jagd.deckung*1.3).length;
-        const u=V.jagd.lage*(1-V.jagd.daempf*lueckeLage)*(V.neigung.jagen[A.pers]||1)*(ass?V.assassine:1)-L.risiko*nahA*V.jagd.risiko*10*(1.3-((KK.neigung.angreifen[A.pers]||1)-0.8))+(A.kzwEinsatz==="jagd"?L.dran:0)+rausch(A,B)+L.beziehungMax*kzwBeziehung(A,B);
+        const u=V.jagd.lage*(1-V.jagd.daempf*lueckeLage)*(V.neigung.jagen[A.pers]||1)*chaNeig(A,"jagen")*(ass?V.assassine:1)-L.risiko*nahA*V.jagd.risiko*10*(1.3-((KK.neigung.angreifen[A.pers]||1)-0.8))+(A.kzwEinsatz==="jagd"?L.dran:0)+rausch(A,B)+L.beziehungMax*kzwBeziehung(A,B);
         if(u>uJagd){ uJagd=u; zJagd=B; }
       }
       // Bisherige Zielwahl (FRONT) als Vergleich.
-      const uFront=L.angriff*(KK.neigung.angreifen[A.pers]||1)*(kzwDist(A,x.ziel)<=KK.nah.leine?1:0.6)+(A.kzwEinsatz==="front"||A.kzwEinsatz==null?L.dran:0);
+      const uFront=L.angriff*(KK.neigung.angreifen[A.pers]||1)*chaNeig(A,"angreifen")*(kzwDist(A,x.ziel)<=KK.nah.leine?1:0.6)+(A.kzwEinsatz==="front"||A.kzwEinsatz==null?L.dran:0);
       let art="front";
       if(uLuecke>uFront&&uLuecke>=uJagd){ art="luecke"; }
       else if(uJagd>uFront&&uJagd>uLuecke){ art="jagd"; }
@@ -612,7 +623,7 @@
     for(const s of new Set(alle.map(k=>k.side))){ const l=alle.filter(k=>!k.raus&&k.side===s), nah=l.filter(kzwKoerperNah); info.set(s,{hinter:l.filter(weich), cx:nah.length?nah.reduce((a,k)=>a+k.x,0)/nah.length:null}); }
     for(const [k,j] of KZW_JAGD_ASS)if(j.warte>0)j.warte--;
     for(const x of angriffe){
-      const A=x.A, B=x.ziel, art=kzwKoerperArt(A); if(art==="heiler"||art==="fern"||!B)continue;
+      const A=x.A, B=x.ziel, art=chaFolgt(x.A,"jagd")&&kzwKoerperArt(x.A)==="nah"?"assassine":kzwKoerperArt(x.A); if(art==="heiler"||art==="fern"||!B)continue;
       const F=info.get(B.side); let weg=false;
       if(art==="assassine"){
         let j=KZW_JAGD_ASS.get(A); if(!j){ j={n:0,warte:0}; KZW_JAGD_ASS.set(A,j); }
@@ -643,7 +654,7 @@
       const ab=KZW_PUSTE_AN?(T1&&!H&&A.pers in KZW_RUECK2.rueckAb?KZW_RUECK2.rueckAb[A.pers]:(KZW_PUSTE.rueckAb[A.pers]||F.rueckAb)):F.rueckAb, ohne=KZW_PUSTE_AN&&!H&&!!E&&kzwDist(A,E)<=(T1?KZW_RUECK2.wegNah:KZW_PUSTE.wegNah);
       let aktiv=A.kzwRueck>0;
       if(aktiv){ A.kzwRueck--; if((!H&&!ohne)||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=T1&&!H?KZW_RUECK2.rueckWarte:F.rueckWarte; } }
-      else if((H||ohne)&&anteil<ab&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
+      else if((H||ohne)&&anteil<ab*chaNeig(A,"rueckzug")&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
       if(aktiv){ if(H)x.rueck=H; else x.weg=E; }
     }
   }

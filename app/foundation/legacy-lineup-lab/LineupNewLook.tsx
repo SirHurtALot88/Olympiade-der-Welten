@@ -210,6 +210,16 @@ export type LineupNewLookProps = Pick<
     setze: (disciplineSide: "d1" | "d2", activePlayerId: string, gang: number, waffe: string | null) => void;
   };
   /**
+   * ANWEISUNGEN (23.12., lib/lineups/anweisungen.ts): je Spieler eine von vier Anweisungen fuer TDM und Zeitfahren, `null` = automatisch
+   * (nach Rolle und Persoenlichkeit). `aktiv` nur unter dem Stempel `charakterAnweisungen`. Fehlt die Prop, gibt es keinen Block.
+   */
+  anweisungen?: {
+    aktiv: boolean;
+    spieler: (disciplineSide: "d1" | "d2") => Array<{ activePlayerId: string; name: string; slotNr: number }>;
+    wahl: (disciplineSide: "d1" | "d2", activePlayerId: string) => string | null;
+    setze: (disciplineSide: "d1" | "d2", activePlayerId: string, anweisung: string | null) => void;
+  };
+  /**
    * Letztes Preview-Ergebnis des Clients (derselbe Feed, den die klassische
    * Einsatzliste für ihren Scoreboard-Reveal nutzt). Treibt die Resolve-Show —
    * null/nicht-ok => Show wird gar nicht angeboten (progressive Enhancement).
