@@ -81,6 +81,8 @@ export type ScoutNoteZerlegung = {
 
 /** Gewichte der vier Teile; Summe 1. Note und Zerlegung lesen dieselben. */
 export const SCOUT_NOTE_GEWICHT = { staerke: 0.35, preis: 0.3, team: 0.2, zukunft: 0.15 } as const;
+/** Anteil, mit dem ein überdurchschnittlicher Preisrang zusätzlich den Teil „Preis“ drückt. */
+const SCOUT_NOTE_STAR_ABZUG = 0.5;
 const altersAbzug = (alter: number | null) => (alter != null && alter >= 32 ? Math.min(0.15, (alter - 31) * 0.02) : 0);
 
 const klemme = (x: number) => Math.min(1, Math.max(0, x));
@@ -105,8 +107,9 @@ function teile(r: ScoutNoteRahmen, s: ScoutNoteEingabe) {
   const jugend = s.alter == null ? 0 : klemme((29 - s.alter) / 6);
   const zukunft = staerke + jugend * (decke - staerke);
   const preisRang = (rangIm(r.feld.gehalt, mitteVon(s.gehalt)) + rangIm(r.feld.marktwert, mitteVon(s.marktwert))) / 2;
-  // Teuer kostet auch dann, wenn die Leistung dazu passt: ein Star frisst das Budget für andere Plätze.
-  const preis = klemme(0.5 + (staerke - preisRang) - Math.max(0, preisRang - 0.5));
+  // Teuer kostet auch dann, wenn die Leistung dazu passt: ein Star frisst das Budget für andere Plätze. Nur halb (24.12.),
+  // sonst kommen starke, fair bezahlte Spieler zu schlecht weg.
+  const preis = klemme(0.5 + (staerke - preisRang) - SCOUT_NOTE_STAR_ABZUG * Math.max(0, preisRang - 0.5));
   const vergleich = Object.entries(s.disziplinen).filter(([id]) => r.eigene[id] != null);
   const besser = vergleich.filter(([id, v]) => mitteVon(v) > r.eigene[id]!).length;
   const bedarf = vergleich.length ? klemme((besser / vergleich.length) * 2) : null;

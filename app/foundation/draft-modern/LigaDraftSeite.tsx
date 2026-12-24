@@ -13,12 +13,13 @@
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import { draftPotenzial, potenzialMitte, POTENZIAL_SPALTE } from "./draft-potenzial";
+import { draftPotenzial, POTENZIAL_SPALTE } from "./draft-potenzial";
 import { useDraftScoutNoten } from "@/app/foundation/draft-modern/draft-scout-noten";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
 import { sterneZielKachel } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
+import { potenzialFarbSchwellen } from "@/lib/scouting/potenzial-farbe";
 import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -292,11 +293,11 @@ export default function LigaDraftSeite({
   );
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
-  // Potenzial-Farbe wie beim OVR (10/20/40/20/10), gerechnet nur aus den gezeigten Spannen.
+  // Potenzial-Farbe: dieselben Grenzen wie in der Scout-Mappe (`potenzial-farbe.ts`).
   const schwellenMitPotenzial = useMemo(() => {
-    const potenzial = stufenSchwellenAusPool(alleZeilen.map((z) => potenzialMitte(z.potenzial)));
+    const potenzial = potenzialFarbSchwellen(gameState);
     return potenzial ? { ...stufenSchwellen, [POTENZIAL_SPALTE]: potenzial } : stufenSchwellen;
-  }, [stufenSchwellen, alleZeilen]);
+  }, [stufenSchwellen, gameState]);
   // Verdeckte Ablöse: vor dem verbindlichen Pick nennt der Verkäufer den genauen Preis, erst die Bestätigung bucht.
   const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number; laufzeit: number | null } | null>(null);
   const pickMitPreisfrage = async (playerId: string, name: string, laufzeit?: number | null) => {

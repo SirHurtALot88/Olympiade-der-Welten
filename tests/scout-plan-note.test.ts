@@ -30,9 +30,16 @@ describe("Scout-Note 1+ bis 6 (Chris 22.12.)", () => {
     expect(scoutNotePunkte(rahmen, spieler({ gehalt: genau(20), marktwert: genau(20) }))).toBeGreaterThan(scoutNotePunkte(rahmen, spieler()));
   });
 
-  it("ein teurer Star ist nicht von selbst eine 1", () => {
-    const star = scoutNote(rahmen, spieler({ staerke: genau(97), potenzial: genau(97), gehalt: genau(79), marktwert: genau(97) }))!;
+  it("ein Star, der so teuer wie stark ist, ist nicht von selbst eine 1", () => {
+    const star = scoutNote(rahmen, spieler({ staerke: genau(97), potenzial: genau(97), gehalt: genau(97), marktwert: genau(97) }))!;
     expect(star.stufe).toBeGreaterThanOrEqual(2);
+  });
+
+  it("viele Sterne kosten nur den halben Aufschlag: ein starker, fair bezahlter Spieler bekommt eine 1 (24.12.)", () => {
+    const fair = scoutNote(rahmen, spieler({ staerke: genau(97), potenzial: genau(97), gehalt: genau(79), marktwert: genau(97) }))!;
+    expect(fair.stufe).toBe(1);
+    // Preisrang 0,88, Stärkerang 0,97: Teil „Preis“ = 0,5 + 0,09 − 0,5 · 0,38 = 0,40 statt 0,21.
+    expect(fair.zerlegung.teile.find((t) => t.id === "preis")!.punkte).toBeGreaterThanOrEqual(-6);
   });
 
   it("zu teuer ist höchstens eine 4, eine gemiedene Rasse höchstens eine 5", () => {

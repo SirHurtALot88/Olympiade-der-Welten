@@ -34,6 +34,7 @@ import { scoutListenSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/sco
 import { scoutIrrtum } from "@/lib/scouting/scout-irrtum";
 import { scoutBegruendungKontext, type ScoutBegruendung } from "@/lib/scouting/scout-begruendung";
 import type { ScoutMeinung } from "@/lib/scouting/scout-meinung";
+import { potenzialFarbGrenzen } from "@/lib/scouting/potenzial-farbe";
 import { scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
@@ -133,13 +134,13 @@ type Rahmen = {
   note: ScoutNoteRahmen;
 };
 
-/** Die Farbgrenzen (sieben Stufen) aus dem ersten Eindruck aller Fremden: dieselben für Mappe und Draft-Steckbrief. */
-function baueGrenzen(alle: ReadonlyArray<ReturnType<ScoutProfilFeld["eindruck"]>>): Record<string, number[] | null> {
+/** Die Farbgrenzen (sieben Stufen) aus dem ersten Eindruck aller Fremden (Potenzial: `potenzial-farbe.ts`): dieselben für Mappe und Draft-Steckbrief. */
+function baueGrenzen(gameState: GameState, alle: ReadonlyArray<ReturnType<ScoutProfilFeld["eindruck"]>>): Record<string, number[] | null> {
   const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   const disziplinWerte = alle.flatMap((e) => Object.values(e.disziplinen));
   return {
     staerke: stufe7GrenzenAusFeld(zahlen((e) => e.staerke)),
-    potenzial: stufe7GrenzenAusFeld(alle.filter((_, i) => i % 5 === 0).map((e) => e.potenzial)),
+    potenzial: potenzialFarbGrenzen(gameState),
     disziplin: stufe7GrenzenAusFeld(disziplinWerte),
     ...Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, stufe7GrenzenAusFeld(zahlen((e) => e.achsen[a]))])),
   };
@@ -163,7 +164,7 @@ export function scoutPlanEinordnungFuer(gameState: GameState, teamId: string, pl
   if (!grenzen) {
     const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
     const feld = scoutProfilFeld(gameState, teamId);
-    jeTeam.set(teamId, (grenzen = baueGrenzen(gameState.players.filter((p) => !eigene.has(p.id)).map(feld.eindruck))));
+    jeTeam.set(teamId, (grenzen = baueGrenzen(gameState, gameState.players.filter((p) => !eigene.has(p.id)).map(feld.eindruck))));
   }
   const sicht = mappenSicht(gameState, teamId, player);
   const gerundet = (s: Spanne | null | undefined) => (s ? { von: Math.round(s.von), bis: Math.round(s.bis), exakt: s.exakt } : null);
@@ -176,7 +177,7 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
   const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   const staerke = zahlen((e) => e.staerke);
   const beste = alle.map((e) => Math.max(0, ...Object.values(e.disziplinen)));
-  const grenzen = baueGrenzen(alle);
+  const grenzen = baueGrenzen(gameState, alle);
   const geld = gehaltsgeldFuer(gameState, teamId);
   const strategie = getTeamStrategyProfile(gameState, teamId);
   // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
