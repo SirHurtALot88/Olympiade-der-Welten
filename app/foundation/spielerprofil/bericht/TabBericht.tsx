@@ -6,10 +6,12 @@
  * Alle Zahlen und Texte kommen fertig vom Server (`scout-begruendung.ts`); hier wird nur angezeigt.
  */
 import ClassIcon from "@/app/foundation/ClassIcon";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
+import { pronomen, type Pronomen } from "@/lib/text/pronomen";
 import { fertigesKaestchen } from "@/lib/foundation/stufen-farbe";
 import type { BegruendungWert, ScoutBegruendung, ScoutPassZeile } from "@/lib/scouting/scout-begruendung";
 import type { ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
@@ -151,8 +153,7 @@ function Lane({ d }: { d: ScoutBegruendung["kader"][number] }) {
         {d.reihe.map((x, i) => (
           <div key={x.id} className={`sbr-ch${x.er ? " is-er" : ""}${x.er && x.wert && !x.wert.exakt ? " is-vage" : ""}${x.bank ? " is-bank" : ""}${x.bank && !d.reihe[i - 1]?.bank ? " is-grenze" : ""}`}>
             {x.bank && !d.reihe[i - 1]?.bank ? <em>Bank</em> : null}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={getPlayerPortraitBrowserUrl(x.id, x.portraitUrl, x.portraitPath) ?? undefined} alt="" />
+            <OptimizedMediaImage className="sbr-por" src={getPlayerPortraitBrowserUrl(x.id, x.portraitUrl, x.portraitPath)} alt={x.name} fallbackLabel={x.name} fallback={<span className="sbr-por" />} />
             <Kasten wert={x.wert} />
             <small>{x.name}</small>
           </div>
@@ -209,13 +210,13 @@ function PassZeile({ z }: { z: ScoutPassZeile }) {
   );
 }
 
-function Budget({ geld }: { geld: ScoutBegruendung["geld"] }) {
+function Budget({ geld, p }: { geld: ScoutBegruendung["geld"]; p: Pronomen }) {
   const { rest, offen, gehalt } = geld;
   const anteil = (v: number) => (rest && rest > 0 ? Math.max(0, Math.min(100, (v / rest) * 100)) : 0);
   const schnitt = rest && rest > 0 ? rest / offen : 0;
   return (
     <section className="sbr-tafel">
-      <Kopf titel="Passt er ins Budget?" />
+      <Kopf titel={`Passt ${p.er} ins Budget?`} />
       {geld.satz ? <p className="sbr-satz">{geld.satz}</p> : null}
       {rest != null && rest > 0 ? (
         <div className="sbr-budget">
@@ -241,6 +242,7 @@ function Budget({ geld }: { geld: ScoutBegruendung["geld"] }) {
 }
 
 export function TabBericht({ data, modell }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell }) {
+  const p = pronomen(data.gender);
   const { bericht, fehler } = useScoutBericht(data.playerId);
   if (!bericht) {
     return (
@@ -295,7 +297,7 @@ export function TabBericht({ data, modell }: { data: PlayerDetailDrawerData; mod
             </div>
           </section>
           <section className="sbr-tafel sbr-kader">
-            <Kopf titel="In deinem Kader" klein="seine drei besten Disziplinen" rechts={<span className="sbr-schild">Absolut</span>} />
+            <Kopf titel="In deinem Kader" klein={`${p.sein("e")} drei besten Disziplinen`} rechts={<span className="sbr-schild">Absolut</span>} />
             {b.kader.map((d) => (
               <Lane key={d.id} d={d} />
             ))}
@@ -304,12 +306,12 @@ export function TabBericht({ data, modell }: { data: PlayerDetailDrawerData; mod
         </div>
         <div className="sbr-spalte">
           <section className="sbr-tafel sbr-passt">
-            <Kopf titel="Passt er zu uns?" rechts={b.passt.summe != null ? <span className="sbr-gross"><Pfeil wert={b.passt.summe} /></span> : null} />
+            <Kopf titel={`Passt ${p.er} zu uns?`} rechts={b.passt.summe != null ? <span className="sbr-gross"><Pfeil wert={b.passt.summe} /></span> : null} />
             {b.passt.zeilen.map((z) => (
               <PassZeile key={z.art} z={z} />
             ))}
           </section>
-          <Budget geld={b.geld} />
+          <Budget p={p} geld={b.geld} />
           <section className="sbr-tafel">
             <Kopf titel="Noch unklar" />
             {b.unklar.zeilen.map((x) => (

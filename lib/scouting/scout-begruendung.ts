@@ -172,11 +172,13 @@ export function scoutBegruendungKontext(
     // BELEGE unter den vier Kacheln.
     const b = note?.zerlegung.belege;
     const luft = zeile.potenzial && zeile.staerke ? mitte(zeile.potenzial) - mitte(zeile.staerke) : null;
+    // Wer schon fast am Maximum ist, hat wenig Luft und trotzdem eine starke Zukunft: nicht "kaum noch Luft" nennen.
+    const luftText = luft == null ? null : luft >= 12 ? "viel Luft nach oben" : luft >= 4 ? "noch etwas Luft" : mitte(zeile.potenzial!) >= 75 ? "schon ganz oben" : "kaum noch Luft";
     const eigenerRoster = (gameState.rosters ?? []).find((r) => r.playerId === player.id);
     const vertrag = eigenerRoster ? `bei ${gameState.teams.find((t) => t.teamId === eigenerRoster.teamId)?.name ?? "einem anderen Klub"}` : "vertragslos";
     const belege = {
       staerke: b ? `besser als ${b.staerkeRang} % aller Spieler` : "",
-      potenzial: [zeile.alter != null ? `${zeile.alter} Jahre` : null, luft == null ? null : luft >= 12 ? "viel Luft nach oben" : luft >= 4 ? "noch etwas Luft" : "kaum noch Luft"].filter(Boolean).join(", "),
+      potenzial: [zeile.alter != null ? `${zeile.alter} Jahre` : null, luftText].filter(Boolean).join(", "),
       marktwert: eigenerRoster ? vertrag : "vertragslos, keine Ablöse",
       gehalt: b ? `teurer als ${b.gehaltRang} % aller Spieler` : "",
     };
