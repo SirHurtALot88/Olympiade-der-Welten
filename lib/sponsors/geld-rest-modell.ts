@@ -14,8 +14,11 @@ export const GELD_REST = {
   schere: 1.75, // @stellschraube wirtschaft.geldschere
   /** Erwartete Quote der Sponsorboni (gemessen: Liga 1 63 %, Liga 2 50 %; der Sponsoren-Umbau stellt beide auf 60 %). */
   bonusQuote: { 1: 0.63, 2: 0.5 } as Record<1 | 2, number>, // @stellschraube wirtschaft.bonusquote
-  /** Erwartete Quote der Vorstandspraemien (gemessen, Lauf 22.12.). */
-  vorstandQuote: { 1: 0.79, 2: 0.83 } as Record<1 | 2, number>,
+  /**
+   * Erwartete Vorstandspraemien je Klub in C (24.12.). Gemessen an drei abgerechneten Saisons: Liga 1 8,9 / 10,85 / 10,95, Liga 2 10,3 / 10,35 / 8,15.
+   * Vorher: 6,5 mal Quote (rund 5 C), weil am Stichtag keine Ziele mit Betrag da sind; die Praemien selbst bleiben unveraendert.
+   */
+  vorstandPraemieJeTeam: { 1: 10, 2: 9.5 } as Record<1 | 2, number>, // @stellschraube wirtschaft.vorstandpraemie
   /** Sponsorentermine: die Planung der Topf-Regel rechnet mit 50 %, gemessen kamen 4,5 statt 48 C an (Lauf 22.12.). Anteil am Planwert. */
   termineAnteil: 0.1,
   /** Kosten je Klub (Gehalt und Unterhalt), solange es vor dem Startdraft noch keine Kader gibt (Stand Oly 0.5 S-C nach dem Draft: 1551 und 852 C auf je 20 Klubs). */

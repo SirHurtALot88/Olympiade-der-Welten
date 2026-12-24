@@ -10,11 +10,14 @@ Soll-Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassensumme.
 - **Schere:** Liga 1 bekommt 1,75 × n1, Liga 2 n2 Anteile, auf alle Einnahmen.
 - **Rest je Liga** = Soll minus eigene Plan-Einnahmen (Tickets, Marketing, Gebäude, Medaillen, Termine, Farb-Partner, erwartete Sponsorboni und Vorstandsprämien). Unter 0 wird 0.
 - **Dauerkarten (24.12.)** stecken in den Plan-Tickets: ohne eigene Wahl vor Spieltag 1 die Wahl, die der erste Spieltag bucht (`standardDauerkarten`, Buchung und Vorschau dieselbe Funktion). Dauerkarten ersetzen den grossen Teil der Tageskarten; nur der Aufschlag (neues 40er-Spiel: rund 16 C von 125 C verkauften) ist zusaetzliches Geld und geht vom Rest ab. Nur mit Stempel `geldRest`.
-- **Geldgebäude im Bau (24.12.)**: Fanshop und Marketing-Zentrale, die am Stichtag noch gebaut werden, zählen anteilig ab der Fertigstellung (`geldGebaeudeImBau`, Einnahme und Unterhalt). Was erst während der Saison begonnen wird, steht im Plan der nächsten.
+- **Heimspiel-Ereignisse (24.12. abends)**: Die Plan-Tickets rechnen je Heimspiel mit dem Derby, der Saisoneröffnung und den Ligaereignissen aus dem Spielplan und mit den Tabellen-Ereignissen (Spitzenspiel, Tabellenführer, Finale, Abstiegskampf) nach ihrer Wahrscheinlichkeit (`heimEreignisAussichten`). Vorher plante sie das neutrale Spiel und damit rund ein Fünftel zu wenig Tageskasse. Nur mit Stempel `geldRest`; dieselbe Zahl steht in der Finanzvorschau.
+- **Spätere Geldgebäude der KI (24.12. abends)**: Fanshop und Marketing-Zentrale, die KI-Klubs (und delegierte) erst nach dem Stichtag beginnen, zählen anteilig mit (`erwarteteKiGeldBauten`, stellt die Bauwahl nach, mit der Kasse von heute). Selbst geführte Klubs werden nicht geraten.
+- **Geldgebäude im Bau (24.12.)**: Fanshop und Marketing-Zentrale, die am Stichtag noch gebaut werden, zählen anteilig ab der Fertigstellung (`geldGebaeudeImBau`, Einnahme und Unterhalt).
 - Der Rest teilt sich in TV-Geld und festen Sponsor im Verhältnis der bisherigen Beträge. Der Faktor steckt im Rest und wird nicht noch einmal aufmultipliziert.
-- Erwartete Quoten (gemessen): Sponsorboni Liga 1 63 %, Liga 2 50 %; Vorstandsprämien 79 % und 83 % (Lauf 22.12.); Sponsorentermine ein Zehntel vom Planwert.
+- Erwartete Quoten (gemessen): Sponsorboni Liga 1 63 %, Liga 2 50 % (mit Vertragsform 60 % für beide); Sponsorentermine ein Zehntel vom Planwert.
+- **Vorstandsprämien** plant die Regel mit einem festen Erwartungswert je Klub: Liga 1 10 C, Liga 2 9,5 C (`GELD_REST.vorstandPraemieJeTeam`, Stellschraube `wirtschaft.vorstandpraemie`, Mittel aus drei abgerechneten Saisons). Die Ziele selbst taugen am Stichtag nicht: sie sind oft noch nicht angelegt, und ein Betrag steht erst bei Erfüllung im Ziel. Die Prämien selbst ändern sich nicht.
 
-Zahlen: `lib/sponsors/geld-rest-modell.ts` (`GELD_REST`, Stellschrauben `wirtschaft.geldschere`, `wirtschaft.bonusquote`, `wirtschaft.gehaltsbremse`; die Bremse steht auf 0).
+Zahlen: `lib/sponsors/geld-rest-modell.ts` (`GELD_REST`, Stellschrauben `wirtschaft.geldschere`, `wirtschaft.bonusquote`, `wirtschaft.vorstandpraemie`, `wirtschaft.gehaltsbremse`; die Bremse steht auf 0).
 
 ## Wann gerechnet wird
 
@@ -64,6 +67,10 @@ Chris 24.12.: „die wirtschaft müsste eher leicht anstiegen + transfers on top
 |---|---|---|
 | wie im Modell vorsichtig (72 bis 84 %) | 96/55 → 55/31 | 96/55 → 85/48 |
 | wie unsere Vorstände (94 bis 106 %) | 96/55 → 102/58 | 96/55 → 112/64 |
+
+## Saisontest 24.12. (Lauf A, ein Lauf, Faktor 1,07)
+
+Am Stand nach dem Draft nachgerechnet: Die Einnahmen beider Ligen treffen mit der neuen Planung das Soll auf wenige C (2.469 gegen 2.475; vorher 2.728). Die Kosten lagen rund 75 C über dem Plan am Stichtag (Gehälter nach Wechseln, Unterhalt neuer Ausbauten), die Kassen wachsen im Betrieb damit kaum statt um 7 %. Die Schere lag bei rund 1,57 statt 1,75: Liga 1 erreichte nur 43 % ihrer Sponsorboni (geplant 60 %), Liga 2 baute in der Saison ihre Arenen aus. Beides ist ein einzelner Lauf und nicht nachjustiert.
 
 ## Noch offen
 

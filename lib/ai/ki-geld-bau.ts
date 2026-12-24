@@ -7,6 +7,7 @@
  *
  * Läuft nach dem Startdraft und an jedem Spieltagsabschluss, höchstens ein Bau je Klub und Aufruf. Menschen ohne delegierten Bereich „Gebäude“ bleiben unberührt.
  */
+import { KI_GELD_BAU_MAX_SAISONS, KI_GELD_GEBAEUDE, KI_GELD_MINDESTKADER as MINDESTKADER } from "@/lib/ai/ki-geld-bau-aussicht";
 import { kiBauKreditGrenze } from "@/lib/ai/ki-kredit-sperre";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { freiesGeldNachRuecklage } from "@/lib/arena/arena-ki-bewertung";
@@ -23,10 +24,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { gebaeudeWerteAktivFuer } from "@/lib/resolve/gebaeude-werte";
 
-/** Bezahlt sich eine Stufe erst später als so viele Saisons, baut die KI sie nicht. */
-export const KI_GELD_BAU_MAX_SAISONS = 4;
-const MINDESTKADER = 12;
-export const KI_GELD_GEBAEUDE = ["fan_shop", "marketing_center"] as const;
+export { KI_GELD_BAU_MAX_SAISONS, KI_GELD_GEBAEUDE };
 
 /** Rechnet sich der Schritt auf `stufe` für diesen Klub schnell genug? */
 export function geldBauLohnt(gameState: GameState, teamId: string, facilityId: FacilityId, stufe: number): { lohnt: boolean; saisons: number | null } {

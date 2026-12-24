@@ -409,26 +409,94 @@ export function ligaEreignisse(saat: string, seasonId: string, vonExklusiv: numb
   return aus;
 }
 
-export function ereignisseFuerHeimspiel(k: EreignisKontext): ArenaEreignisZeile[] {
-  const aus: ArenaEreignisZeile[] = [];
-  const pos = k.heimTage.indexOf(k.index);
-  const vorigHeim = pos > 0 ? k.heimTage[pos - 1]! : 0;
-  const letzteVier = pos >= 0 && pos >= k.heimTage.length - 4;
-  if (k.derbyIntensitaet >= 2) aus.push({ id: "derby", label: `Derby (Intensität ${k.derbyIntensitaet})`, faktor: gleich(DERBY_FAKTOR[Math.min(5, k.derbyIntensitaet)] ?? 1.5) });
+type RangKontext = Pick<EreignisKontext, "index" | "eigenRang" | "gegnerRang">;
+
+/** Gegner-Ereignisse aus dem Tabellenstand: „Tabellenführer zu Gast“ oder „Spitzenspiel“. */
+function gegnerRangEreignisse(k: RangKontext): ArenaEreignisZeile[] {
   const fuehrer = k.gegnerRang === 1 && k.index >= 5;
   const spitze = !fuehrer && k.index >= 8 && k.gegnerRang != null && (k.gegnerRang <= 3 || Math.abs(k.gegnerRang - k.eigenRang) === 1);
-  if (fuehrer) aus.push({ id: "fuehrer", label: "Tabellenführer zu Gast", faktor: gleich(1.5) });
-  else if (spitze) aus.push({ id: "spitze", label: "Spitzenspiel", faktor: gleich(1.4) });
-  if (pos === 0) aus.push({ id: "eroeffnung", label: "Saisoneröffnung", faktor: gleich(1.3) });
+  if (fuehrer) return [{ id: "fuehrer", label: "Tabellenführer zu Gast", faktor: gleich(1.5) }];
+  return spitze ? [{ id: "spitze", label: "Spitzenspiel", faktor: gleich(1.4) }] : [];
+}
+
+/** Saisonende-Ereignisse aus dem eigenen Tabellenstand: Finale (letztes Heimspiel) und Abstiegskampf (letzte vier). */
+function eigenerRangEreignisse(k: Pick<EreignisKontext, "index" | "heimTage" | "eigenRang" | "ligaGroesse" | "abstiegsPlaetze">): ArenaEreignisZeile[] {
+  const aus: ArenaEreignisZeile[] = [];
+  const pos = k.heimTage.indexOf(k.index);
+  const letzteVier = pos >= 0 && pos >= k.heimTage.length - 4;
   if (pos >= 0 && pos === k.heimTage.length - 1 && k.heimTage.length > 1) {
     const geht = k.eigenRang <= 4 || k.eigenRang > k.ligaGroesse - (k.abstiegsPlaetze ?? RELEGATION_COUNT) - 1;
     aus.push({ id: "finale", label: geht ? "Saisonfinale um Titel, Aufstieg oder Abstieg" : "Saisonfinale", faktor: gleich(geht ? 1.6 : 1.3) });
   }
   if (letzteVier && k.eigenRang > k.ligaGroesse - (k.abstiegsPlaetze ?? RELEGATION_COUNT) - 2) aus.push({ id: "abstieg", label: "Abstiegskampf", faktor: gleich(1.25) });
+  return aus;
+}
+
+export function ereignisseFuerHeimspiel(k: EreignisKontext): ArenaEreignisZeile[] {
+  const aus: ArenaEreignisZeile[] = [];
+  const pos = k.heimTage.indexOf(k.index);
+  const vorigHeim = pos > 0 ? k.heimTage[pos - 1]! : 0;
+  if (k.derbyIntensitaet >= 2) aus.push({ id: "derby", label: `Derby (Intensität ${k.derbyIntensitaet})`, faktor: gleich(DERBY_FAKTOR[Math.min(5, k.derbyIntensitaet)] ?? 1.5) });
+  aus.push(...gegnerRangEreignisse(k));
+  if (pos === 0) aus.push({ id: "eroeffnung", label: "Saisoneröffnung", faktor: gleich(1.3) });
+  aus.push(...eigenerRangEreignisse(k));
   if (k.serie >= 4) aus.push({ id: "siegesserie", label: "Siegesserie", faktor: gleich(1.15) });
   else if (k.serie <= -4) aus.push({ id: "niederlagenserie", label: "Niederlagenserie", faktor: gleich(0.85) });
   aus.push(...ligaEreignisse(k.saat, k.seasonId, vorigHeim, k.index, k.spieltage));
   return aus;
+}
+
+/** Ein moeglicher Ereignis-Mix eines kommenden Heimspiels mit seiner Wahrscheinlichkeit. */
+export type EreignisAussicht = { faktor: ArenaPlaetze; p: number };
+
+/** Die Verteilung der Tabellen-Ereignisse haengt nur an Spieltag, Stellung des Heimspiels und Ligagroesse, nicht am Klub. */
+const RANG_AUSSICHT_MEMO = new Map<string, { zeilen: ArenaEreignisZeile[]; p: number }[]>();
+
+function rangAussichten(index: number, heimTage: number[], n: number, abstiegsPlaetze: number): { zeilen: ArenaEreignisZeile[]; p: number }[] {
+  const pos = heimTage.indexOf(index);
+  const schluessel = `${index >= 5}|${index >= 8}|${pos === heimTage.length - 1}|${pos >= heimTage.length - 4}|${heimTage.length > 1}|${n}|${abstiegsPlaetze}`;
+  const gemerkt = RANG_AUSSICHT_MEMO.get(schluessel);
+  if (gemerkt) return gemerkt;
+  const faelle = new Map<string, { zeilen: ArenaEreignisZeile[]; p: number }>();
+  const paare = Math.max(1, n * (n - 1));
+  for (let eigenRang = 1; eigenRang <= n; eigenRang += 1) {
+    for (let gegnerRang = 1; gegnerRang <= n; gegnerRang += 1) {
+      if (gegnerRang === eigenRang && n > 1) continue;
+      const zeilen = [...gegnerRangEreignisse({ index, eigenRang, gegnerRang }), ...eigenerRangEreignisse({ index, heimTage, eigenRang, ligaGroesse: n, abstiegsPlaetze })];
+      const id = zeilen.map((z) => z.label).join("|");
+      const fall = faelle.get(id);
+      if (fall) fall.p += 1 / paare;
+      else faelle.set(id, { zeilen, p: 1 / paare });
+    }
+  }
+  const aus = [...faelle.values()];
+  RANG_AUSSICHT_MEMO.set(schluessel, aus);
+  return aus;
+}
+
+/**
+ * Was ein kommendes Heimspiel erwarten laesst (Geldregel-Planung, 24.12.): Derby, Saisoneroeffnung und Ligaereignisse stehen mit dem Spielplan
+ * fest; die Tabellen-Ereignisse (Spitzenspiel, Tabellenfuehrer, Finale, Abstiegskampf) zaehlen mit ihrer Wahrscheinlichkeit ueber alle Plaetze,
+ * weil der Tabellenstand des Spieltags noch offen ist. Serien heben sich auf und zaehlen nicht.
+ */
+export function heimEreignisAussichten(gameState: GameState, teamId: string, index: number): EreignisAussicht[] {
+  const stempel = gueltigerArenaStempel(gameState);
+  if (!stempel) return [{ faktor: EINS_PLAETZE, p: 1 }];
+  const heimTage = heimSpieltage(gameState, teamId);
+  const pos = heimTage.indexOf(index);
+  const spieltage = gameState.season?.matchdayIds?.length ?? 0;
+  const matchdayId = gameState.season?.matchdayIds?.[index - 1];
+  const gegnerId = (gameState.seasonState?.schedule ?? []).find((f) => f.matchdayId === matchdayId && f.homeTeamId === teamId)?.awayTeamId ?? null;
+  const derby = gegnerId ? (derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0) : 0;
+  const fest: ArenaEreignisZeile[] = [];
+  if (derby >= 2) fest.push({ id: "derby", label: "Derby", faktor: gleich(DERBY_FAKTOR[Math.min(5, derby)] ?? 1.5) });
+  if (pos === 0) fest.push({ id: "eroeffnung", label: "Saisoneröffnung", faktor: gleich(1.3) });
+  fest.push(...ligaEreignisse(stempel.saat, seasonIdVon(gameState), pos > 0 ? heimTage[pos - 1]! : 0, index, spieltage));
+  const n = ligaRaenge(gameState).get(teamId)?.n ?? 16;
+  return rangAussichten(index, heimTage, n, bewegungsPlaetze(aufstiegPlayoffFuer(gameState) === "neu")).map((fall) => ({
+    faktor: ereignisProdukt([...fest, ...fall.zeilen]),
+    p: fall.p,
+  }));
 }
 
 /** Produkt der Ereignisse je Platzart, auf 0,5 bis 2,0 begrenzt. */
@@ -438,8 +506,12 @@ export function ereignisProdukt(zeilen: readonly ArenaEreignisZeile[]): ArenaPla
   return mapBereiche((b) => Math.min(2, Math.max(0.5, p[b])));
 }
 
+const DERBY_MEMO = new WeakMap<object, Map<string, number>>();
 function derbyMatrix(gameState: GameState): Map<string, number> {
+  const gemerkt = DERBY_MEMO.get(gameState.teams);
+  if (gemerkt) return gemerkt;
   const aus = new Map<string, number>();
+  DERBY_MEMO.set(gameState.teams, aus);
   for (const e of buildTeamRivalryLedger(gameState)) {
     aus.set(`${e.teamAId}|${e.teamBId}`, e.intensity);
     aus.set(`${e.teamBId}|${e.teamAId}`, e.intensity);

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
+import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
+import { holeArenaStand } from "@/lib/arena/arena-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { geldLageFuer, ligaGeldFuer } from "@/lib/finance/liga-geld";
@@ -71,6 +74,39 @@ describe("Geldregel am Spielstand", () => {
       expect(jeLiga[0]! / jeLiga[1]!).toBeGreaterThan(1.68);
       expect(jeLiga[0]! / jeLiga[1]!).toBeLessThan(1.82);
     }
+  });
+
+  it("plant die Vorstandspraemien mit festem Erwartungswert je Liga, egal ob schon Ziele mit Betrag im Stand stehen", () => {
+    const g = stempleGeldRestStandVorab(spiel({ kasse: 40 }));
+    const mitZielen = {
+      ...g,
+      seasonState: {
+        ...g.seasonState,
+        teamSeasonObjectives: g.teams.map((t) => ({ seasonId: g.seasonState.seasonId, teamId: t.teamId, objectiveId: "x", rewardCash: 40 }) as never),
+      },
+    };
+    expect(berechneGeldRestStand(mitZielen)!.planEigen).toEqual(berechneGeldRestStand(g)!.planEigen);
+  });
+
+  it("plant Heimspiele mit ihren Ereignissen: mehr als das neutrale Spiel", () => {
+    const klein = stempleArenaBeimAnlegen(spiel({ kasse: 40 }));
+    // Grosse Stadien, damit die Ereignisse nicht an ausverkauften Raengen haengen bleiben.
+    const arena = Object.fromEntries(klein.teams.map((t) => {
+      const stand = holeArenaStand(klein, t.teamId);
+      return [t.teamId, { ...stand, plaetze: { steh: stand.plaetze.steh * 10, sitz: stand.plaetze.sitz * 10, loge: stand.plaetze.loge } }];
+    }));
+    // Voller Spielplan (der Teststand hat nur zwei Partien): je Spieltag die eine Haelfte daheim.
+    const schedule = klein.season.matchdayIds!.flatMap((matchdayId, i) =>
+      klein.teams.slice(0, 16).map((t, k) => {
+        const gegner = klein.teams[16 + k]!.teamId;
+        return { matchdayId, homeTeamId: i % 2 === 0 ? t.teamId : gegner, awayTeamId: i % 2 === 0 ? gegner : t.teamId };
+      }),
+    );
+    const g = { ...klein, seasonState: { ...klein.seasonState, arena, schedule } } as GameState;
+    const ohneRegel = { ...g, seasonState: { ...g.seasonState, geldRest: undefined } } as GameState;
+    const tickets = (s: GameState) => s.teams.reduce((a, t) => a + erwartungJeHeimspiel(s, t.teamId), 0);
+    expect(tickets(g)).toBeGreaterThan(tickets(ohneRegel) * 1.05);
+    expect(tickets(g)).toBeLessThan(tickets(ohneRegel) * 1.5);
   });
 
   it("Stichtag friert ein: TV-Geld zahlt tvJeLiga, die festen Sponsoren den Sponsor-Anteil", () => {
