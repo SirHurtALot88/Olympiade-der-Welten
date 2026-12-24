@@ -167,6 +167,8 @@ export type SeasonGuvParts = {
   medaillenCash?: number | null;
   /** Tatsächlich bezahlter Gebäude-Unterhalt (Season-End-Semantik), als positive Zahl. */
   facilityUpkeep?: number | null;
+  /** Hinweis, wenn im Unterhalt Bauten stecken, die erst noch fertig werden (`bau-folgekosten.ts`). */
+  facilityUpkeepNotiz?: string | null;
   /** Apron-Netto beim aktuellen Rang hochgerechnet: `ausgleich − abgabe`. Negativ = Abgabe. */
   apronNetto?: number | null;
   /** Rang, auf den der Apron hochgerechnet wurde — nur für die Hover-Zeile. */
@@ -379,6 +381,7 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
       label: POSTEN_LABEL.gebaeude_unterhalt,
       amount: ausgabe(parts.facilityUpkeep),
       counted: true,
+      ...(parts.facilityUpkeepNotiz ? { note: parts.facilityUpkeepNotiz } : {}),
     },
     { key: "kreditzins", label: POSTEN_LABEL.kreditzins, amount: ausgabe(parts.loanInterest), counted: true },
     // Ab hier: cash-wirksam, aber KEINE GuV. Siehe Dateikopf.
@@ -490,7 +493,7 @@ export function computeFacilitySeasonCash(
   const rows = FACILITY_CATALOG.map((facility) => {
     const effectLevel = getFacilityLevel(teamFacilities, facility.facilityId);
     const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
-    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
+    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId, teamFacilities) ? arenaPopularityFactor : 1;
     return {
       label: facility.label,
       income: round2((facilityBaseIncome(teamFacilities, facility.facilityId, effectLevel) * efficiencyPct * popularityFactor) / 100),

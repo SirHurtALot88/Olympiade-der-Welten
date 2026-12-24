@@ -11,6 +11,9 @@
  *   4. Keine NEUE nackte Regel mit ein oder zwei Buchstaben: `.rr` (Ausrüstung) traf die Rangzelle `span.rr` im
  *      Saisonstand. Regel 1 sieht das nicht, weil die fremde Regel dort nicht nackt ist.
  *   5. Was die Karriereenden mit den Krediten an Klassennamen teilen, gilt nur unter `.kre`.
+ *   6. Eine nackte Klasse eines Seitenblatts ist in keinem anderen Blatt Zusatzklasse (`.zeile.name`): sonst bekommt
+ *      das Element die ganze Seitenschale. Die Ausrüstung hieß `.aus` wie jede „läuft aus“-Markierung (24.12.: Kaderkarten
+ *      zu hohen schwarzen Kästen), die Einstellungen `.ein` wie „Einnahme“.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -93,6 +96,27 @@ describe("CSS: keine Regel greift in fremde Seiten", () => {
         })
         .map((s) => `${b.datei}: ${s}`),
     );
+    expect(offen).toEqual([]);
+  });
+
+  it("eine nackte Seitenklasse ist in keinem anderen Blatt Zusatzklasse", () => {
+    // Bestand vom 24.12., gewollt geteilt oder ohne Kasten; hier nichts Neues eintragen, sondern die Wurzel länger benennen.
+    const bestand = new Set(["app-shell", "bc", "bc-blatt--modal", "bl", "fin", "is-acht", "is-minus", "is-null", "is-plus", "oly-spielende", "spr"]);
+    const nackt = new Map<string, Set<string>>();
+    const zusatz = new Map<string, Set<string>>();
+    const merke = (karte: Map<string, Set<string>>, klasse: string, datei: string) => karte.set(klasse, (karte.get(klasse) ?? new Set()).add(datei));
+    for (const blatt of BLAETTER) {
+      for (const selektor of blatt.selektoren) {
+        const klasse = NACKTE_KLASSE.exec(selektor)?.[1];
+        if (klasse && !UEBERALL_GELADEN.has(blatt.datei)) merke(nackt, klasse, blatt.datei);
+        for (const glied of selektor.replace(/\([^)]*\)/g, "").split(/[\s>+~]+/)) {
+          for (const [, weitere] of [...glied.matchAll(/\.([A-Za-z_][\w-]*)/g)].slice(1)) merke(zusatz, weitere, blatt.datei);
+        }
+      }
+    }
+    const offen = [...nackt]
+      .filter(([klasse]) => !bestand.has(klasse))
+      .flatMap(([klasse, dateien]) => [...(zusatz.get(klasse) ?? [])].filter((d) => !dateien.has(d)).map((d) => `.${klasse} (${[...dateien].join(", ")}) als Zusatzklasse in ${d}`));
     expect(offen).toEqual([]);
   });
 

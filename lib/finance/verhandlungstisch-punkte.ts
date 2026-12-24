@@ -45,8 +45,8 @@ export type TischStufe = {
   id?: string;
 };
 
-export type TischPunkt = {
-  id: TischPunktId;
+export type TischPunkt<Id extends string = TischPunktId> = {
+  id: Id;
   seite: TischSeite;
   gruppe: TischGruppe;
   titel: string;
@@ -57,7 +57,9 @@ export type TischPunkt = {
   /** Zusatzversprechen nutzen sich ab: zwei stärkste voll, dann halb, ab dem fünften ein Viertel. */
   abnutzung: boolean;
   /** Diese Punkte dürfen nicht gleichzeitig liegen. */
-  schliesstAus: TischPunktId[];
+  schliesstAus: Id[];
+  /** Viele Stufen (Beträge): ein Schieber statt der zwei Knöpfe. */
+  regler?: "schieber";
 };
 
 type NachTyp<T> = Record<GespraechCharakter, T>;

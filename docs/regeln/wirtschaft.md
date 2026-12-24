@@ -106,6 +106,8 @@ bezahlt aus dem Rangprämien-Topf. Regeln im Spielstand (`seasonState.arenaRegel
 
 Stadion (Steh/Sitz/Loge) und Start-Fanbasis sind zwei getrennte Zahlen je Team und stehen in `data/source/team-arena-start.json` (40 Teams, Lesen und Rückfall in `lib/arena/arena-start-tabelle.ts`, Einbau in `neuerArenaStand`); die Würfel-Formel (`startStadionFuer`, `fanbasisStart`) bleibt als Rückfall für ein Team ohne Eintrag. Chris (18.12.): Traditionsteams größer (Mavericks, Golden Gladiators +2.000, übrige Dynastie +1.000), Hostile Takeover großes Stadion bei kaum Fans, Black Panthers Elite (Fanbasis +15 %), Royal Court 5 % Adelslogen. Stempel `seasonState.arenaStart` „neu“ (`lib/resolve/arena-start.ts`, Abfrage nur `arenaStartFuer`/`arenaStartTabelleFuer`), **nur neue Spiele**: ein laufender Spielstand bleibt in der laufenden Saison „alt“, und wo ein Arena-Stand schon gespeichert ist, ändert die Regel nichts. Rückweg `OLY_ARENA_START=alt` (Notbremse `aus-sofort`, wirkt gleich), nur Server. Wächter `tests/arena-start-tabelle.test.ts` (Liga 1 mindestens 7.000, Liga 2 nie größer, H-T = 7.000 als Grenze). Doku `docs/design/arena-start-18-12.md`. Teil B (Sponsor-Schlüssel nach Bedarf, Marketing nach Fan-Index, Fan Shop) ist noch nicht gebaut.
 
+**Spreizung (Chris, 24.12.):** neue Spiele starten mit rund 5.500 bis 42.000 Plätzen, Rangfolge aus der Team-Geschichte, Ticketgeld je Liga unverändert (Spalte `weit` derselben Datei, Maßstab 2,5, Stempel `arenaSpreizung`, Rückweg `OLY_ARENA_SPREIZUNG=alt`): `arena-start-spreizung.md`.
+
 ## Bauzeit für Gebäude (Chris, 07.12.)
 
 Chris (07.12., wörtlich): „bitte bei den gebäuden noch eine bauzeit mit einbauen je höher die stufe desto länger dauert es“. Entscheidungen des PM (Doku `docs/design/bauzeit-07-12.md`):
@@ -218,6 +220,7 @@ Bau, Messung, Beispielrechnung: `docs/design/ruhm-regel-2-bau-05-12.md`; Konzept
 Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten "Marketing"), Spieler-Anteil hebt die Moral; wirkt nie auf Wertung
 und Marktwert; auf den Sponsor nur offen über Ruf und Sponsorziel (Sterne-Regel, Chris 07.12., Konzept-Empfehlung 2). Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
 Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
+Seit 24.12. verteilt sich die Teammarke je Liga zur Hälfte nach Fanbasis × Beliebtheit (Stempel `marketingRegel.teammarke`, `gebaeude-werte.md`).
 
 ### Werbegeld-Star-Kurve (Chris, 22.12.; nur neue Spiele)
 
@@ -331,3 +334,7 @@ Bis 22.12. standen diese Sätze in der Wurzel-`CLAUDE.md`; dort steht jetzt nur 
 ## Startplatz nach Ligawechsel (23.12., Stempel `startplatzLiga`, nur neue Spiele)
 
 Nach Auf- oder Abstieg zählt `startplatz` (und der Rang vor dem ersten Spieltag) in der **neuen** Liga: Aufsteiger hinten, Absteiger vorn, jeweils in alter Reihenfolge (Plätze wie beim Erwartungsrang, `lib/season/startplatz-ligawechsel.ts`); die Gebliebenen füllen die freien Plätze in alter Reihenfolge. Die Archiv-Spalte ± vergleicht dann Start- und Endplatz derselben Liga. Laufende Spiele bleiben beim alten Wert. Rückweg `OLY_STARTPLATZ_LIGA=alt`.
+
+## Transfers nach dem Draft (Chris, 24.12.)
+
+„beim draft hat man ja den button für ich bin fertig oder sobald er zu ende ist müsste das automatisch abgeschlossen sein“. Mit dem Ende des ganzen Liga-Drafts schließt der Server die Transfers jedes Menschen-Teams ab (Formkarten, Apron-Linien; `lib/draft/draft-transfer-abschluss.ts`). Kaufen und Verkaufen bleiben offen. Ein Team unter dem Mindestkader bleibt offen, der Ablauf nennt den Grund. Spielstände, die schon am offenen Schritt stehen, schließt das nächste „Weiter“ ab. Ab Saison 2 bleibt der Klick.

@@ -306,6 +306,8 @@
   display:flex;align-items:center;justify-content:center;gap:.25em;min-width:0;max-width:100%;
   font-family:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif);font-variant-numeric:tabular-nums;
 }
+/* Chris 24.12.: beide Kopfzeilen beginnen an derselben Kante, also hinter der Seitennamen-Spalte wie die Teamwerte darüber. */
+.fb-band .hi-bandkpis{margin-left:calc(var(--fb-spalte) + 1.1em)}
 .hi-bk{min-width:0;padding:.28em .68em .32em .8em;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.7em 0,100% 0,calc(100% - .7em) 100%,0 100%);color:var(--tinte)}
 .hi-bk .hi-gk{display:block;font-size:.62em;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
 .hi-bk strong{display:flex;align-items:baseline;gap:.25em;font-size:1.3em;line-height:1;height:1.1em;font-weight:700;color:var(--creme);white-space:nowrap}

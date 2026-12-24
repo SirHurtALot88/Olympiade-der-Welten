@@ -1813,6 +1813,25 @@ export type TeamFacilityCollection = {
   facilities: Record<string, TeamFacilityRecord>;
   /** GEBAEUDE_ARTEN (21.12.): ABGELEITET, nie gespeichert (`getTeamFacilityState` setzt ihn bei jedem Lesen neu). Gesetzt = Fanshop ist ein Fanartikel-Gebaeude mit diesem Fan-Faktor; fehlt = alte Zahlen. */
   fanartikelFaktor?: number;
+  /** GEBAEUDE_WERTE (24.12.): ABGELEITET, nie gespeichert (wie `fanartikelFaktor`). Gesetzt = neue Trainingsgebäude-Werte; fehlt = Katalogwerte. */
+  gebaeudeWerte?: GebaeudeWerteKontext;
+};
+
+export type GebaeudeWerteKontext = {
+  /** Akademie nach Alter (bis 23) statt nach F/E/D: nur wo die Alter-Regel gilt. */
+  akademieNachAlter: boolean;
+  /** Der Spezialtrakt behandelt Leiden nur, wo die Behandlungs-Regel gilt (sonst verschweigt die Karte die Plätze). */
+  leidenPlaetze: boolean;
+  /** GELDGEBÄUDE (24.12., Scheibe 3): Faktoren für Fanshop und Marketing-Zentrale. Fehlt = bisherige Einnahmen. */
+  geld?: GeldGebaeudeKontext;
+};
+
+export type GeldGebaeudeKontext = {
+  fanFaktor: number;
+  ligaFaktor: number;
+  wirtschaftsFaktor: number;
+  /** Marketing-Betrag der Kasse je Saison (C). Wird erst beim Lesen gerechnet (Marketing liest Moral und Kader). */
+  readonly marketingKasse: number;
 };
 
 /**
@@ -2890,6 +2909,10 @@ export type AlleAufEineKarteRecord = {
   zielRang: number;
   erwartungsRang: number;
   ausgangVertrauen: number | null;
+  /** `vorstandEinZiel`: das Ziel der Karte ERSETZT das Saisonziel (keine zweite Wette daneben). */
+  ersetzt?: boolean;
+  /** Nur mit `ersetzt`: das Rang-Ziel des Vorstands, von dem aus `zielRang` gerechnet ist. */
+  basisRang?: number;
 };
 
 export type VorstandBudgetProtokollEintrag = {
@@ -3049,6 +3072,8 @@ export type VorstandBitteArt = "stufe" | "sonder" | "anzapf" | "alles" | "ziel" 
 export type VorstandGespraechProtokollEintrag = {
   zeit: string;
   bitte: VorstandBitteArt;
+  /** Verhandlungstisch: alle Bitten dieses Gesprächs (`bitte` ist die erste). */
+  bitten?: VorstandBitteArt[];
   zusagen: VorstandZusageArt[];
   ausgang: "zustimmung" | "gegenangebot" | "ablehnung" | "zurueckgezogen";
   text: string;
@@ -5639,8 +5664,28 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** VERHANDLUNGSTISCH (24.12., lib/resolve/verhandlungstisch.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
-  verhandlungstisch?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LOHN_WACHSTUM (24.12., lib/resolve/lohn-wachstum.ts): letzte Saison mit Lohnhoehe 1; jede Saison danach +1,5 % auf neue Vertraege. */
+  lohnWachstumBasis?: number | null;
+  /** LOHN_WACHSTUM: Wechselliste der laufenden Saison. */
+  lohnWachstum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPONSOR_NACH_DRAFT (24.12., lib/resolve/sponsor-nach-draft.ts): Wechselliste der laufenden Saison. */
+  sponsorNachDraft?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GELD_REST (24.12., lib/resolve/geld-rest.ts): Wechselliste der laufenden Saison. */
+  geldRest?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GELD_REST: eingefrorener Stand der Saison (Vorab-Schaetzung bzw. Stichtag), gelesen nur ueber `geldRestStandVon`. */
+  geldRestStand?: import("@/lib/sponsors/geld-rest-stand").GeldRestStand | null;
+  /** LIEBLING_ZIEL (24.12., lib/resolve/liebling-ziel.ts): Wechselliste der laufenden Saison. */
+  lieblingZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERHANDLUNGSTISCH (24.12., lib/resolve/verhandlungstisch.ts): Wechselliste der laufenden Saison; `alle` = Fassung für alle Spiele (ältere Stempel zählen nicht). */
+  verhandlungstisch?: { seasonId: string; alle?: true; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ERLOES_NACH_FREIGABE (24.12., lib/resolve/erloes-nach-freigabe.ts): Wechselliste der laufenden Saison. */
+  erloesNachFreigabe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEBAEUDE_WERTE (24.12., lib/resolve/gebaeude-werte.ts): Wechselliste der laufenden Saison. */
+  gebaeudeWerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPONSOR_VERTRAGSFORM (24.12., lib/resolve/sponsor-vertragsform.ts): Wechselliste der laufenden Saison; `ursprung` = nur neue Spiele. */
+  sponsorVertragsform?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** ARENA_SPREIZUNG (24.12., lib/resolve/arena-spreizung.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
+  arenaSpreizung?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
@@ -6408,6 +6453,10 @@ export type SeasonState = {
     verlauf?: Record<string, Array<{ seasonId: string; farbe: [number, number, number, number]; grund: string }>>;
     /** Teamerfolg der VORSAISON je Team, beim Saisonwechsel aus dem Snapshot geschrieben (Browser ohne Snapshots rechnet damit gleich). */
     teamErfolg?: Record<string, { punkte: number; grund: string; stufe: "verfehlt" | "erreicht" | "titel" | "keiner" }>;
+    /** Teammarke je Liga zur Haelfte gleich, zur Haelfte nach Fanbasis × Beliebtheit (24.12., `lib/marketing/teammarke-fans.ts`); fehlt = nach Budget-Rang. */
+    teammarke?: "fans";
+    /** Spiegel der Notbremse `OLY_TEAMMARKE=alt-sofort`, vom Server beim naechsten Buchen gesetzt. */
+    teammarkeNotbremse?: boolean;
     /** Spiegel der Notbremse `OLY_MARKETING=aus-sofort`, vom Server beim naechsten Buchen gesetzt: ab dann buchen/wirken keine neuen Anteile, Gebuchtes bleibt. */
     notbremse?: boolean;
     /**
@@ -6444,6 +6493,8 @@ export type SeasonState = {
       seasonId: string;
       kaderHash: string;
       berechnetAmSpieltag: number;
+      /** Teammarke nach Fans, fuer die Saison eingefroren (Stempel `teammarke: "fans"`). */
+      teammarke?: number;
       /** Teammarke + Team-Anteile je Saison (Betrag fuer die Kasse). */
       ansKasse: number;
       /** Moral OHNE Werbe-Zuschlag je Spieler zum Stand der Berechnung (eingefroren). */

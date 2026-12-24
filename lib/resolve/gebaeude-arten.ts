@@ -13,6 +13,7 @@
  * Abfrage nur `gebaeudeArtenAktivFuer(gameState)`, nie `process.env` in einem Rechenweg. Keine Wertungsänderung (Fingerabdruck unberührt).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { gebaeudeWerteAktivFuer } from "@/lib/resolve/gebaeude-werte";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type GebaeudeArten = "alt" | "neu";
@@ -91,7 +92,8 @@ export function gebaeudeArtenNotbremse(): boolean {
 /** Gilt die Regel? EINE Frage fuer alle Rechenstellen; ohne Spielstand (null) und bei Notbremse immer alt. */
 export function gebaeudeArtenAktivFuer(gameState: Quelle | null | undefined, matchdayId?: string | null): boolean {
   if (!gameState || gebaeudeArtenNotbremse()) return false;
-  return gebaeudeArtenFuer(gameState, matchdayId) === "neu";
+  // Die neuen Geldgebäude (`gebaeudeWerte`, 24.12.) bauen auf Fanartikel-Fanshop und Marketing-Zentrale auf, auch in laufenden Spielen ab dem Saisonwechsel.
+  return gebaeudeArtenFuer(gameState, matchdayId) === "neu" || gebaeudeWerteAktivFuer(gameState, matchdayId);
 }
 
 /**
@@ -153,6 +155,8 @@ export function fanartikelWirkungText(stufe: number): string {
 export const FANARTIKEL_BESCHREIBUNG = "Fanartikel für die Fans: kleiner Ertrag mal Fan-Faktor, bremst den Fan-Schwund. Eine Senke, kein Geldbringer.";
 
 /** Wird die Beliebtheit des Teams auf die Einnahme gerechnet (Arena und Marketing-Zentrale)? EINE Frage für Buchung, Vorschau, Anzeige. */
-export function einnahmeBeliebtheitSkaliert(facilityId: string): boolean {
+export function einnahmeBeliebtheitSkaliert(facilityId: string, teamFacilities?: { gebaeudeWerte?: { geld?: unknown } } | null): boolean {
+  // GEBAEUDE_WERTE (24.12., Scheibe 3): die neue Marketing-Zentrale schlägt Prozente auf das Marketing-Geld auf, in dem die Beliebtheit schon steckt.
+  if (facilityId === "marketing_center" && teamFacilities?.gebaeudeWerte?.geld) return false;
   return facilityId === "arena_upgrade" || facilityId === "marketing_center";
 }

@@ -1,0 +1,14 @@
+Olympiade auf dem PC ("Oly Online")
+
+Diesen Ordner nach D:\Olympiade\Oly Online legen und "Olympiade starten.cmd" doppelt anklicken.
+Beim ersten Mal: einmal mit dem Website-Passwort anmelden. Das Holen und Bauen dauert einige Minuten.
+Danach geht jede gespeicherte Aktion von selbst zur Website zurueck.
+
+Das Fenster offen lassen, solange gespielt wird. Zum Beenden das Fenster schliessen.
+Unterwegs auf der Website: "Hier weiterspielen".
+
+werkzeug\  Node und Git (nur fuer diesen Ordner, nichts wird installiert)
+spiel\     das Programm
+daten\     Spielstand-Kopie und Anmeldung (nicht weitergeben)
+
+Meldet Avast etwas, eine Ausnahme fuer D:\Olympiade\Oly Online\* setzen.

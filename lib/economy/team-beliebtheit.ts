@@ -4,6 +4,7 @@ import { computeCosmeticTraitPopularityBonus } from "@/lib/traits/cosmetic-trait
 import { computeTeamExpectation } from "@/lib/board/team-season-objectives-service";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
+import { gemerkt, merkerAktiv } from "@/lib/foundation/rechen-merker";
 import { evaluateSpecialComponentStage } from "@/lib/sponsor/sponsor-objective-evaluator";
 
 /**
@@ -143,12 +144,30 @@ function buildTeamAggregate(input: {
   return { teamId: input.teamId, rank, points, favShareRaw, starRaw, cosmeticTraitBonus };
 }
 
+type GemerkterLigaKontext = { spieler: unknown; tabelle: unknown; teams: string; kontext: BeliebtheitLeagueContext };
+
+/**
+ * Hängt nur an Spielern, Kadern, Tabelle und Teamliste, nicht an Kasse oder Vorstand. In einem Rechen-Merker-Block wird die Liga deshalb nur neu
+ * gerechnet, wenn sich davon etwas ändert (Vorstandsgespräch der 40 Klubs: jede Umschichtung ist ein neuer Spielstand mit denselben Kadern).
+ */
+export function buildBeliebtheitLeagueContext(gameState: GameState): BeliebtheitLeagueContext {
+  if (!merkerAktiv() || !gameState.rosters) return rechneBeliebtheitLeagueContext(gameState);
+  const staende = gemerkt<GemerkterLigaKontext[]>("beliebtheitLiga", gameState.rosters, () => []);
+  const teams = gameState.teams.map((t) => t.teamId).join("|");
+  const tabelle = gameState.seasonState.standings;
+  const bekannt = staende.find((s) => s.spieler === gameState.players && s.tabelle === tabelle && s.teams === teams);
+  if (bekannt) return bekannt.kontext;
+  const kontext = rechneBeliebtheitLeagueContext(gameState);
+  staende.push({ spieler: gameState.players, tabelle, teams, kontext });
+  return kontext;
+}
+
 /**
  * Baut den Liga-Kontext einmalig aus dem GameState (Teams, Rosters, Spieler,
  * Tabelle) und liefert für jedes Team die fertig normalisierten Komponenten +
  * den geclampten Beliebtheitsfaktor. Reine Funktion, keine Seiteneffekte.
  */
-export function buildBeliebtheitLeagueContext(gameState: GameState): BeliebtheitLeagueContext {
+function rechneBeliebtheitLeagueContext(gameState: GameState): BeliebtheitLeagueContext {
   const playersById = new Map(gameState.players.map((player) => [player.id, player] as const));
   const rostersByTeamId = new Map<string, RosterEntry[]>();
   for (const entry of gameState.rosters ?? []) {

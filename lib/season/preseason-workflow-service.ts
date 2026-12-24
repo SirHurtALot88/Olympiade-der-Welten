@@ -1,4 +1,7 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
+import { stempleGeldRestSaisonwechsel } from "@/lib/resolve/geld-rest";
+import { stempleLohnWachstumSaisonwechsel } from "@/lib/resolve/lohn-wachstum";
 import { ereignisBuchNachSaisonwechsel } from "@/lib/ereignisse/buch";
 import { ausblickVon } from "@/lib/ereignisse/katalog-liga-welt";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
@@ -70,6 +73,7 @@ import { advanceSponsorContractsForNewSeason } from "@/lib/sponsor/sponsor-contr
 import { stempleSponsorLos } from "@/lib/resolve/sponsor-los";
 import { sponsorRegelFuerSpielmodus } from "@/lib/resolve/sponsor-regel";
 import { stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
+import { kaderGroessen } from "@/lib/sponsors/geld-rest-spielstand";
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
 import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { gebeWiedergeburtenMitNeuberechnung } from "@/lib/alter/karriere-ende-saisonwechsel";
@@ -573,6 +577,12 @@ function buildNextSeasonGameState(
   opts?: { transferPipelineFast?: boolean },
 ): { gameState: GameState; auditLog: PreSeasonWorkflowLogRecord } {
   const transferPipelineFast = opts?.transferPipelineFast ?? isTransferPipelineFastMode();
+  // GELD_REST (24.12.): Kadergroessen VOR Karriereende und Vertragsende. Bis dahin rechnet die Vorab-Schaetzung der neuen Saison fehlende Plaetze mit (sonst zahlt sie vor den Nachverpflichtungen zu wenig).
+  const kaderVorher = kaderGroessen(inputSaveVorKarriereEnde.gameState);
+  for (const snap of inputSaveVorKarriereEnde.gameState.seasonState.seasonSnapshots ?? []) {
+    if (snap.seasonId !== inputSaveVorKarriereEnde.gameState.season.id) continue;
+    for (const t of snap.teamSnapshots ?? []) kaderVorher[t.teamId] = Math.max(kaderVorher[t.teamId] ?? 0, t.rosterCountEnd ?? 0);
+  }
   // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): normalerweise lief es schon im Schritt Spielerentwicklung des Assistenten (idempotent ueber das Buch). Wer den Saisonwechsel
   // ohne den Assistenten erreicht (Sim, Schnellpfad), bekommt es hier nachgeholt, VOR dem Vertrags-Tick (ein Rentner wird nie verlaengert). Ohne Regel dieselbe Referenz.
   const gameStateMitKarriereEnden = fuehreKarriereEndenAus(inputSaveVorKarriereEnde.saveId, inputSaveVorKarriereEnde.gameState);
@@ -1017,7 +1027,7 @@ function buildNextSeasonGameState(
     save.saveId,
     ergaenzeLebenslaeufe(
       save.saveId,
-      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(nextGameStateOhneVorab))),
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)), { kaderVorher })))),
     ),
   );
 

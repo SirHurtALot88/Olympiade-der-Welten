@@ -63,6 +63,7 @@ function spielstand(vermittler: "alt" | "neu" = "alt") {
     players: [],
     rosters: [],
     teams: [],
+    teamIdentities: [],
     transferHistory: [],
     disciplines: [],
     seasonState: { seasonId: "season-1", spielervermittler: { seasonId: "season-1", wechsel: [{ ab: null, format: vermittler }] } },

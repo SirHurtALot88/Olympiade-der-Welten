@@ -17,6 +17,7 @@
  *   Farbe         Hausfarbe = erster Farb-Partner; Farb-Staerke = Philosophie (ohne Kader 100 %, danach 40 %) + Kader (60 %), beides als Liga-Platz
  */
 import { SPONSOR_MARKEN_STERNE, type SponsorMarkenProfil } from "@/lib/sponsors/sponsor-marken-sterne";
+import { vertragsformZahlen } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { RANG_VERTEILUNG_KUMULIERT, RANG_VERTEILUNG_N } from "@/lib/sponsors/sponsor-rang-verteilung";
 import type {
   SponsorRegelStempel,
@@ -29,6 +30,7 @@ import type {
   SponsorSterneProfil,
   SponsorVertragsart,
   SponsorZielTyp,
+  SponsorVertragsformArt,
 } from "@/lib/sponsors/sponsor-topf-typen";
 
 // ── Stellschrauben ─────────────────────────────────────────────────────────────────────────────────
@@ -118,8 +120,12 @@ export function liga2SockelPlus(sterne: SponsorSterne): number {
   return r1(SPONSOR_STERNE.zielPlan * (SPONSOR_OHNE_RANG.zielMax[sterne] - SPONSOR_LIGA2.zielMax[sterne]));
 }
 
-/** Grundbetrag eines Angebots: Vorab-Grundbetrag x Sternfaktor, dazu der feste Sockel-Zuschlag (so, dass der Festvertrag ihn voll zahlt). */
-export function grundMitSockelPlus(grundTeam: number, profil: Pick<SponsorSterneProfil, "sterne" | "sockelPlus">): number {
+/**
+ * Grundbetrag eines Angebots: Vorab-Grundbetrag x Sternfaktor, dazu der feste Sockel-Zuschlag (so, dass der Festvertrag ihn voll zahlt).
+ * Mit Vertragsform ist `grundTeam` der Basiswert bei 3 Sternen; der Festvertrag zahlt dann genau den festen Teil der Form.
+ */
+export function grundMitSockelPlus(grundTeam: number, profil: Pick<SponsorSterneProfil, "sterne" | "sockelPlus" | "form">): number {
+  if (profil.form) return vertragsformZahlen(grundTeam, profil.sterne, profil.form).fest / SPONSOR_STERNE.wagnis.fest;
   return grundTeam * sternfaktor(profil.sterne) + (profil.sockelPlus ?? 0) / SPONSOR_STERNE.wagnis.fest;
 }
 
@@ -167,14 +173,14 @@ export function losSterne(saat: string, seasonId: string, teamId: string, stufe:
  * Erwarteter Ziel-Hoechstbetrag des Angebots, das ein Team dieser Stufe unterschreibt (in der Regel das mit den meisten Sternen der drei Zuege).
  * Plan der Ziel-Reserve VOR dem Stichtag; am Stichtag zaehlt der wirklich unterschriebene Vertrag.
  */
-export function erwartetesLosZielMax(stufe: SponsorSterne, ohneRang = false): number {
+export function erwartetesLosZielMax(stufe: SponsorSterne, ohneRang = false, zielMaxVon: (sterne: SponsorSterne) => number = (s) => zielMaxFuer(s, ohneRang)): number {
   let vor = 0;
   let kumuliert = 0;
   let erwartet = 0;
   for (const s of STERNE_LISTE) {
     kumuliert += SPONSOR_LOS_CHANCEN[stufe][s - 1]! / 100;
     const bisHier = Math.min(1, kumuliert) ** 3;
-    erwartet += (bisHier - vor) * zielMaxFuer(s, ohneRang);
+    erwartet += (bisHier - vor) * zielMaxVon(s);
     vor = bisHier;
   }
   return r1(erwartet);
@@ -253,6 +259,12 @@ export function zielTypFuer(sterne: SponsorSterne, blick: SponsorBlick): Sponsor
   }
 }
 
+/** Der Ziel-Typ unter Vertragsformen: Termine, Werbegeld und Saisonergebnis fallen als Hauptziel weg (Solidität und Treue spielen um den Farbplatz). */
+export function vertragsformZielTyp(sterne: SponsorSterne, blick: SponsorBlick): SponsorZielTyp | null {
+  if (sterne === 1) return null;
+  return blick === "werbewert" ? "aushaengeschild" : blick === "entwicklung" ? "entwicklung" : "farbplatz";
+}
+
 export function sternfaktor(sterne: SponsorSterne): number {
   return 1 + SPONSOR_STERNE.stufen[sterne].faktor;
 }
@@ -275,10 +287,12 @@ export function sterneProfil(
   ohneRang = false,
   /** Stempel `sponsorTreue`: neue Treue-Tabelle; in Liga 2 dazu der kleinere Ziel-Hoechstbetrag mit festem Sockel-Zuschlag. */
   treueRegel: { liga2: boolean } | null = null,
+  /** Stempel `sponsorVertragsform`: die Form des Angebots; der Zielbetrag kommt dann aus dem Sponsorwert (`profilMitBetraegen`), die Liga-2-Sonderregel entfaellt. */
+  form: SponsorVertragsformArt | null = null,
 ): SponsorSterneProfil {
   const m = markenProfilVon(parentId);
   const s = SPONSOR_STERNE.stufen[m.sterne];
-  const liga2 = Boolean(treueRegel?.liga2) && ohneRang;
+  const liga2 = Boolean(treueRegel?.liga2) && ohneRang && !form;
   return {
     sterne: m.sterne,
     hausfarbe: m.hausfarbe,
@@ -286,12 +300,13 @@ export function sterneProfil(
     stufe,
     arten: artenFuer(m.sterne, m.blick, ohneRang),
     laufzeiten: [...s.laufzeiten],
-    zielTyp: zielTypFuer(m.sterne, m.blick),
+    zielTyp: form ? vertragsformZielTyp(m.sterne, m.blick) : zielTypFuer(m.sterne, m.blick),
     zielMax: liga2 ? SPONSOR_LIGA2.zielMax[m.sterne] : zielMaxFuer(m.sterne, ohneRang),
     ...(liga2 && liga2SockelPlus(m.sterne) > 0 ? { sockelPlus: liga2SockelPlus(m.sterne) } : {}),
     termine: s.termine,
     treue: [...(treueRegel ? SPONSOR_TREUE_NEU[m.sterne] : s.treue)] as [number, number, number],
     ...(treueRegel ? { treueUeberSaisons: true } : {}),
+    ...(form ? { form } : {}),
     warum,
   };
 }

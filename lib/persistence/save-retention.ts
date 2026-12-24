@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 
+import { verlieheneSpielstaende } from "@/lib/pc-abgleich/ausleihe";
 import { getLiveRoomSaveIds } from "@/lib/room/live-room-save-registry";
 import type { SaveStatus } from "@/lib/persistence/types";
 
@@ -171,6 +172,7 @@ export function enforceRollingSaveRetention(
     ...protectedSaveIds,
     ...activeSavesPointerRows.map((row) => row.save_id),
     ...getLiveRoomSaveIds(),
+    ...verlieheneSpielstaende(database),
   ]);
   const rowsByRetentionKey = new Map<string, SaveRetentionRow[]>();
 

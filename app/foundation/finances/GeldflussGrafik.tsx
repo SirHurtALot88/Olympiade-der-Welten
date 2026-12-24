@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { buildGeldflussModell, type GeldflussModell, type GeldflussPosten } from "@/lib/finance/geldfluss-modell";
@@ -50,7 +50,8 @@ function Segment({
         >
           {beschriftet ? (
             <>
-              <b>{p.label}</b>
+              {/* Im Balken ist wenig Platz: der volle Name steht beim Drüberfahren. */}
+              <b>{p.key === "tickets" ? "Tickets" : p.label}</b>
               <span className="bc-t">
                 {zahl(p.betrag)}
                 {anteil >= 0.12 ? ` · ${prozent(p.betrag, summe)}` : ""}
@@ -129,6 +130,89 @@ function Balken({
   );
 }
 
+const HOVER_ZEILEN = 12;
+
+/** Einmalige Ausgaben und Erlöse der Saison, getrennt vom laufenden Geschäft. */
+function Investitionen({ g }: { g: GeldflussModell }) {
+  if (g.investitionen.length === 0) return null;
+  const summe = g.investitionen.reduce((s, x) => s + x.betrag, 0);
+  return (
+    <div className="fin-gf-invest" data-testid="fin-gf-invest">
+      <div className="fin-gf-kopf">
+        <span>Investitionen (nicht in der GuV)</span>
+        <strong className={`bc-t is-${summe >= 0 ? "ein" : "aus"}`}>{vz(summe)}{C(Math.abs(summe))}</strong>
+      </div>
+      <div className="fin-gf-karten">
+        {g.investitionen.map((x) => (
+          <HoverKarte<HTMLDivElement>
+            key={x.key}
+            ausrichtung="mitte"
+            inhalt={
+              <>
+                <div className="bc-hk__kopf"><b>{x.label}</b><span>{x.zeilen.length} {x.zeilen.length === 1 ? "Buchung" : "Buchungen"}</span></div>
+                <div className="fin-gf-hk">
+                  {x.zeilen.slice(0, HOVER_ZEILEN).map((z, i) => (
+                    <Fragment key={i}>
+                      <span>{z.text}</span>
+                      <strong className="bc-t">{vz(z.betrag)}{C(Math.abs(z.betrag))}</strong>
+                    </Fragment>
+                  ))}
+                  {x.zeilen.length > HOVER_ZEILEN ? (
+                    <>
+                      <span>{x.zeilen.length - HOVER_ZEILEN} weitere im Kontoauszug</span>
+                      <strong className="bc-t">{vz(x.zeilen.slice(HOVER_ZEILEN).reduce((s, z) => s + z.betrag, 0))}{C(Math.abs(x.zeilen.slice(HOVER_ZEILEN).reduce((s, z) => s + z.betrag, 0)))}</strong>
+                    </>
+                  ) : null}
+                </div>
+              </>
+            }
+          >
+            {(h) => (
+              <div {...h} tabIndex={0} className="fin-gf-karte" data-testid={`fin-gf-invest-${x.key}`}>
+                <span>{x.label}</span>
+                <strong className={`bc-t is-${x.betrag >= 0 ? "ein" : "aus"}`}>{vz(x.betrag)}{C(Math.abs(x.betrag))}</strong>
+              </div>
+            )}
+          </HoverKarte>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Die Kasse als Rechnung: Saisonstart + laufendes Geschäft + Investitionen (+ Kredite, Sonstiges) = Saisonende. */
+function Kassenzeile({ g }: { g: GeldflussModell }) {
+  const k = g.kasse;
+  if (!k) return null;
+  const teile: Array<{ key: string; label: string; wert: number }> = [
+    { key: "laufend", label: "laufendes Geschäft", wert: k.laufend },
+    { key: "invest", label: "Investitionen", wert: k.investitionen },
+    ...(Math.abs(k.kredite) > 0.04 ? [{ key: "kredite", label: "Kredite und Vorschüsse", wert: k.kredite }] : []),
+    ...(Math.abs(k.sonstiges) > 0.14 ? [{ key: "sonstiges", label: "Sonstiges (siehe Kontoauszug)", wert: k.sonstiges }] : []),
+  ];
+  return (
+    <div className="fin-gf-kasse" data-testid="fin-gf-kasse">
+      <div className="fin-gf-glied">
+        <span>Kasse am Saisonstart</span>
+        <strong className="bc-t">{C(k.start)}</strong>
+      </div>
+      {teile.map((t) => (
+        <div key={t.key} className="fin-gf-glied" data-testid={`fin-gf-kasse-${t.key}`}>
+          <i aria-hidden="true">{t.wert < 0 ? MINUS : "+"}</i>
+          <span>{t.label}</span>
+          <strong className={`bc-t is-${t.wert >= 0 ? "ein" : "aus"}`}>{C(Math.abs(t.wert))}</strong>
+        </div>
+      ))}
+      <div className="fin-gf-glied is-ende" data-testid="fin-gf-kasse-ende">
+        <i aria-hidden="true">=</i>
+        <span>{g.saisonendeGebucht ? "Kasse am Saisonende" : "Saisonende (Prognose)"}</span>
+        <strong className="bc-t">{C(k.ende)}</strong>
+        <small>heute {C(g.kasseHeute)}</small>
+      </div>
+    </div>
+  );
+}
+
 export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
   const g = buildGeldflussModell(m);
   if (!g) {
@@ -145,11 +229,6 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
   const prozentX = (v: number) => `${Math.max(0, Math.min(100, (v / g.achseMax) * 100))}%`;
   const linien: number[] = [];
   for (let v = 0; v <= g.achseMax + 1e-6; v += g.schritt) linien.push(v);
-  const kasseDiff = g.kasseEnde - g.kasseHeute;
-  const kasseFalltAb = kasseDiff < -0.04;
-  const kasseStaerker = Math.max(0, Math.min(g.kasseHeute, g.kasseEnde));
-  const kasseRand = Math.abs(kasseDiff);
-
   return (
     <div className="fin-gf" data-testid="fin-geldfluss" style={{ "--gf-n": linien.length - 1 } as CSSProperties}>
       <div className="fin-gf-leg" aria-hidden="true">
@@ -196,58 +275,6 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
           }
         />
         <Balken titel="Ausgaben ganze Saison" seite="aus" posten={g.ausgaben} summe={g.summeAus} g={g} />
-        <div className="fin-gf-zeile">
-          <div className="fin-gf-kopf">
-            <span>Kasse</span>
-          </div>
-          <div className="fin-gf-bahn">
-            <HoverKarte<HTMLDivElement>
-              ausrichtung="mitte"
-              inhalt={
-                <>
-                  <div className="bc-hk__kopf"><b>Kasse</b><span>{g.saisonendeGebucht ? "Saisonende gebucht" : "Prognose Saisonende"}</span></div>
-                  <div className="fin-gf-hk">
-                    <span>Heute</span><strong className="bc-t">{C(g.kasseHeute, 2)}</strong>
-                    <span>Saisonende</span><strong className="bc-t">{C(g.kasseEnde, 2)}</strong>
-                    <span>Unterschied</span><strong className="bc-t">{vz(kasseDiff)}{zahl(Math.abs(kasseDiff), 2)} C</strong>
-                  </div>
-                </>
-              }
-            >
-              {(h) => (
-                <div
-                  {...h}
-                  tabIndex={0}
-                  className="fin-gf-seg is-kasse"
-                  style={{ width: prozentX(kasseFalltAb ? kasseStaerker : Math.max(0, g.kasseHeute)) }}
-                  data-testid="fin-gf-kasse"
-                >
-                  <b>{kasseFalltAb ? "Saisonende" : "heute"} {C(kasseFalltAb ? g.kasseEnde : g.kasseHeute)}</b>
-                </div>
-              )}
-            </HoverKarte>
-            {kasseRand > 0.04 && Math.max(g.kasseHeute, g.kasseEnde) > 0 ? (
-              <div
-                className={`fin-gf-seg is-kasserest${kasseFalltAb ? "" : " is-plus"}`}
-                style={{ width: `${(Math.max(0, Math.max(g.kasseHeute, g.kasseEnde) - Math.max(0, Math.min(g.kasseHeute, g.kasseEnde))) / g.achseMax) * 100}%` }}
-              >
-                <b className="bc-t">{vz(kasseDiff)}{zahl(kasseRand)}</b>
-              </div>
-            ) : null}
-            <div className="fin-gf-notiz">
-              <b className="bc-t">{kasseFalltAb ? `heute ${C(g.kasseHeute)}` : `Saisonende ${C(g.kasseEnde)}`}</b>
-              <span>
-                {g.saisonendeGebucht
-                  ? "Saison abgerechnet"
-                  : fehlt
-                    ? "die Lücke zahlt die Kasse"
-                    : ueberschuss
-                      ? "der Überschuss geht in die Kasse"
-                      : "Einnahmen und Ausgaben gleichen sich aus"}
-              </span>
-            </div>
-          </div>
-        </div>
         <div className="fin-gf-achse bc-t" aria-hidden="true">
           {linien.map((v) => (
             <span key={v} style={{ left: prozentX(v) }}>
@@ -256,6 +283,8 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
           ))}
         </div>
       </div>
+      <Investitionen g={g} />
+      <Kassenzeile g={g} />
       <div className="fin-gf-satz">
         {g.einnahmen[0] ? (
           <span>

@@ -11,6 +11,7 @@ import { einnahmenFaktorFuer, sponsorTopfAktiv } from "@/lib/resolve/sponsor-reg
 import { ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { getLeagueLevel } from "@/lib/season/league-history";
 import { getLeagueOf } from "@/lib/season/league-split";
+import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import {
   LIGAGELD,
@@ -68,9 +69,13 @@ export function ligageldTeam(gameState: GameState, teamId: string): LigageldTeam
   let n1 = 0;
   let n2 = 0;
   for (const t of gameState.teams) (ligaVon(gameState, t.teamId) === 2 ? (n2 += 1) : (n1 += 1));
+  // GELD_REST (24.12.): das TV-Geld zahlt den Rest der Liga (Weltfaktor steckt schon drin), sonst der feste Betrag je Klub mal Faktor.
+  const rest = geldRestStandVon(gameState);
   // GELD_VERTEILUNG (22.12.): Liga 2 bekommt mehr vom selben Topf.
   const liga2Anteil = geldVerteilungAktivFuer(gameState) ? GELD_VERTEILUNG.liga2Anteil.OLY : undefined;
-  const mitte = ligageldMitte({ liga, n1, n2, faktor: einnahmenFaktorFuer(gameState), liga2Anteil });
+  const mitte = rest
+    ? rest.tvJeLiga[liga] / Math.max(1, liga === 2 ? n2 : n1)
+    : ligageldMitte({ liga, n1, n2, faktor: einnahmenFaktorFuer(gameState), liga2Anteil });
   return { liga, ligaGroesse: liga === 2 ? n2 : n1, mitte, sockel: ligageldSockel(mitte) };
 }
 

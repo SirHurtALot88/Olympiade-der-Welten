@@ -151,6 +151,25 @@
 .geb-tabs button.is-an { color: var(--bc-gold); border-bottom-color: var(--bc-gold); }
 .geb-tabs button:disabled { opacity: .35; cursor: not-allowed; }
 .geb-bi { padding: calc(var(--u) * .7) calc(var(--u) * 1); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * .65); overflow: auto; min-height: 0; flex: 1; align-content: start; }
+/* WIRKUNG AUF DEN EIGENEN KADER (24.12.) */
+.geb-wirk { background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie-2); border-radius: calc(var(--u) * .4); padding: calc(var(--u) * .5) calc(var(--u) * .65); display: grid; gap: calc(var(--u) * .4); }
+.geb-wirk p { margin: 0; font-size: calc(var(--u) * .9); line-height: 1.3; }
+.geb-wirk__kopf { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: calc(var(--u) * .6); }
+.geb-wirk__kopf small, .geb-wirk--werte small { display: block; font-size: calc(var(--u) * .76); letter-spacing: .08em; text-transform: uppercase; color: var(--bc-leise); font-weight: 600; }
+.geb-wirk__kopf small { flex-basis: 100%; }
+.geb-wirk__kopf strong { font-size: calc(var(--u) * 1.7); font-weight: 700; color: var(--bc-creme); }
+.geb-wirk__kopf strong em { font-style: normal; font-size: calc(var(--u) * .9); color: var(--bc-leise); font-weight: 600; }
+.geb-wirk__kopf > span { margin-left: auto; font-size: calc(var(--u) * .86); color: var(--bc-leise); }
+.geb-wirk .geb-wirk__plus, .geb-karte .geb-wirk__plus { color: var(--bc-gut); }
+.geb-wirk__liste { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(var(--u) * .9); row-gap: calc(var(--u) * .1); }
+.geb-wirk__liste li { display: flex; justify-content: space-between; gap: calc(var(--u) * .4); font-size: calc(var(--u) * .92); border-bottom: 1px solid var(--bc-linie); }
+.geb-wirk__liste li span { min-width: 0; overflow-wrap: anywhere; }
+.geb-wirk__liste li b { color: var(--bc-gut); white-space: nowrap; }
+.geb-wirk__vergleich b { color: var(--bc-gold); }
+.geb-wirk__ohne, .geb-wirk__leise { color: var(--bc-leise); }
+.geb-wirk--werte { grid-template-columns: 1fr 1fr; }
+.geb-wirk--werte strong { font-size: calc(var(--u) * 1.4); font-weight: 700; color: var(--bc-creme); }
+.geb-wirk--werte strong s { text-decoration: none; color: var(--bc-leise); font-weight: 500; font-size: calc(var(--u) * 1); }
 .geb-leiter { display: grid; gap: calc(var(--u) * .25); }
 .geb-leiter > button { display: grid; grid-template-columns: calc(var(--u) * 2) minmax(0, 1fr) calc(var(--u) * 4.2) calc(var(--u) * 4.6); gap: calc(var(--u) * .5); align-items: center; padding: calc(var(--u) * .34) calc(var(--u) * .55); background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-radius: calc(var(--u) * .35); font-size: calc(var(--u) * .95); text-align: left; }
 .geb-leiter > button b { font-size: calc(var(--u) * 1.2); color: var(--bc-leise); }

@@ -1,6 +1,8 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildAiTeamManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
 import { kiBaugeldFuerTeam } from "@/lib/ai/ki-gebaeude-luxus";
+import { geldBauLohnt } from "@/lib/ai/ki-geld-bau";
+import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { chooseSpecialistWingVariantForTeam } from "@/lib/facilities/specialist-wing-variant-choice";
 import { ausbauErlaubt, bauArenaAus, ausbauKosten } from "@/lib/arena/arena-ausbau";
 import { KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON, freiesGeldNachRuecklage } from "@/lib/arena/arena-ki-bewertung";
@@ -75,6 +77,7 @@ function fanshopKandidat(save: PersistedSaveGame, teamId: string, rest: number):
   const stufe = save.gameState.seasonState?.teamFacilities?.[teamId]?.facilities?.fan_shop?.level ?? 0;
   const bisStufe = istGeldverleiher(save.gameState, teamId) ? GELDVERLEIHER.fanshopMaxStufe : GEBAEUDE_UEBERSCHUSS.einnahmeGebaeudeMaxStufe;
   if (stufe >= bisStufe) return null;
+  if (getTeamFacilityState(save.gameState, teamId).gebaeudeWerte?.geld && !geldBauLohnt(save.gameState, teamId, "fan_shop", stufe + 1).lohnt) return null;
   return facilityKandidat(save, teamId, "fan_shop", "fanshop", rest);
 }
 
@@ -99,7 +102,9 @@ const KEIN_BEDARF: ReadonlySet<string> = new Set(["fan_shop", "arena_upgrade", "
 function marketingKandidat(save: PersistedSaveGame, teamId: string, rest: number): UeberschussBauWahl | null {
   if (gebaeudeArtenAktivFuer(save.gameState)) {
     const stufe = save.gameState.seasonState?.teamFacilities?.[teamId]?.facilities?.marketing_center?.level ?? 0;
-    return stufe < 5 ? facilityKandidat(save, teamId, "marketing_center", "marketing", rest) : null;
+    if (stufe >= 5) return null;
+    if (getTeamFacilityState(save.gameState, teamId).gebaeudeWerte?.geld && !geldBauLohnt(save.gameState, teamId, "marketing_center", stufe + 1).lohnt) return null;
+    return facilityKandidat(save, teamId, "marketing_center", "marketing", rest);
   }
   const plan = buildAiTeamManagementPreview(save.gameState, teamId)?.buildingPlan ?? [];
   const zeilen = plan
@@ -119,10 +124,10 @@ function marketingKandidat(save: PersistedSaveGame, teamId: string, rest: number
  * Kaderluecken und Vertragswellen das Scouting, Zieldruck das Lagezentrum, eine klare Staerkenachse den Spezialtrakt. Gereiht wird nach Wert minus 8 je schon gebaute Stufe: zuerst entstehen die
  * gebrauchten Gebaeude, erst dann geht eines tiefer. Was keinen Bedarf hat (unter der Schwelle), wird nie gebaut.
  */
-export function bedarfsRangfolge(plan: ReadonlyArray<{ buildingType: FacilityId; score?: number; currentLevel: number; action?: string }>): Array<{ buildingType: FacilityId; rang: number }> {
+export function bedarfsRangfolge(plan: ReadonlyArray<{ buildingType: FacilityId; score?: number; currentLevel: number; action?: string; gesperrt?: boolean }>): Array<{ buildingType: FacilityId; rang: number }> {
   const z = GEBAEUDE_UEBERSCHUSS;
   return plan
-    .filter((r) => !KEIN_BEDARF.has(r.buildingType) && r.currentLevel < 5 && r.action !== "downgrade_or_ignore_if_no_cash")
+    .filter((r) => !KEIN_BEDARF.has(r.buildingType) && r.currentLevel < 5 && !r.gesperrt && r.action !== "downgrade_or_ignore_if_no_cash")
     .filter((r) => (r.score ?? 0) >= (r.buildingType === "recovery_center" ? z.bedarfSchwelleReha : z.bedarfSchwelle))
     .map((r) => ({ buildingType: r.buildingType, rang: (r.score ?? 0) - z.bedarfStufenAbzug * r.currentLevel }))
     .sort((a, b) => b.rang - a.rang);
@@ -146,7 +151,7 @@ function stadionKandidat(gs: GameState, teamId: string, rest: number): Ueberschu
   const bereiche: ArenaBereich[] = ["sitz", "steh"];
   const kandidaten = bereiche
     .filter((b) => schnitt.auslastung[b] >= GEBAEUDE_UEBERSCHUSS.stadionAuslastungAb)
-    .filter((b) => stand.ausbauSaison[b] < KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON && schritteGebaut(b, stand.plaetze[b]) < maxSchritte(b))
+    .filter((b) => stand.ausbauSaison[b] < KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON && schritteGebaut(b, stand.plaetze[b], stand.massstab) < maxSchritte(b))
     .sort((a, b) => schnitt.auslastung[b] - schnitt.auslastung[a]);
   for (const b of kandidaten) {
     const kosten = ausbauKosten(gs, teamId, { [b]: 1 });

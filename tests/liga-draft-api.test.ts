@@ -67,7 +67,7 @@ vi.mock("@/lib/draft/liga-draft-dienst", async () => {
       super(code);
     }
   }
-  return { ...dienst, LigaDraftFehler };
+  return { ...dienst, LIGA_DRAFT_VOR_JE_HAPPEN: 1000, LigaDraftFehler };
 });
 
 async function post(body: Record<string, unknown>) {
@@ -219,10 +219,14 @@ describe("/api/draft", () => {
     expect(dienst.brecheLigaDraftAb).not.toHaveBeenCalled();
   });
 
-  it("A3: `maxPicks` wird auf 8 begrenzt (und mindestens 1)", async () => {
+  it("A3: ein Schritt bleibt begrenzt: ab 6 Zuegen durch die Zeit (24.12.), darunter und mit Rueckweg durch die Zahl", async () => {
     dienst.laufeKiZuegeMitClaude.mockResolvedValue({ eintraege: [], draft: {}, halt: "max_picks" });
     await post({ saveId: "s", teamId: "M-M", aktion: "ki_schritt", maxPicks: 5000, erwarteteNr: 7 });
-    expect(dienst.laufeKiZuegeMitClaude).toHaveBeenLastCalledWith(expect.objectContaining({ maxPicks: 8 }));
+    expect(dienst.laufeKiZuegeMitClaude).toHaveBeenLastCalledWith(expect.objectContaining({ zeitBudgetMs: 3000 }));
+    vi.stubEnv("OLY_DRAFT_LAUF_UEBERNEHMEN", "aus");
+    await post({ saveId: "s", teamId: "M-M", aktion: "ki_schritt", maxPicks: 5000, erwarteteNr: 7 });
+    expect(dienst.laufeKiZuegeMitClaude).toHaveBeenLastCalledWith({ persistence: expect.anything(), saveId: "s", erwarteteNr: 7, maxPicks: 8 });
+    vi.unstubAllEnvs();
     await post({ saveId: "s", teamId: "M-M", aktion: "ki_schritt", maxPicks: -3, erwarteteNr: 7 });
     expect(dienst.laufeKiZuegeMitClaude).toHaveBeenLastCalledWith(expect.objectContaining({ maxPicks: 1 }));
   });

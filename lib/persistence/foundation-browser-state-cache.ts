@@ -17,6 +17,7 @@
  *   (`spielstandFuerBrowser`, `nebelKasseFuerBrowser`) laufen je Betrachter einzeln, nie wird ein Stand eines Betrachters an einen
  *   anderen ausgeliefert. Je Stand sind hoechstens `MAX_BETRACHTER` Ablagen offen (es spielen hoechstens drei Menschen).
  * - Die Ergebnisse sind schreibgeschuetzt zu behandeln (sie gehen nur in die Antwort).
+ * - NUR AENDERUNGEN (Umbauplan Schritt 3): je Ablage einmal Kennung und Pruefsummen (`stand-delta/manifest.ts`).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
@@ -27,6 +28,13 @@ import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-ident
 import { withNormalizedTeamStrategyProfiles } from "@/lib/foundation/team-strategy-profiles";
 import { compactFoundationInitialGameState } from "@/lib/persistence/foundation-initial-compact-state";
 import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
+import {
+  baueStandManifest,
+  baueStandPatch,
+  holeStandManifest,
+  merkeStandManifest,
+  type ManifestKnoten,
+} from "@/lib/persistence/stand-delta/manifest";
 
 const MAX_BETRACHTER = 6;
 
@@ -41,6 +49,7 @@ export function withNormalizedLocalTeamSettings(gameState: GameState): GameState
 type Ablage = {
   gameState: GameState;
   json: string | null;
+  stand?: { kennung: string; knoten: ManifestKnoten };
 };
 
 const ablagen = new WeakMap<object, Map<string, Ablage>>();
@@ -115,6 +124,37 @@ export function foundationBrowserGameStateJson(input: FoundationBrowserStateInpu
   const ablage = ablageFuer(input);
   ablage.json ??= JSON.stringify(ablage.gameState);
   return ablage.json;
+}
+
+/** Ab diesem Anteil am ganzen Stand lohnt die Aenderung nicht mehr: dann gleich alles. */
+const DELTA_HOECHSTANTEIL = 0.6;
+
+/** `deltaJson` gesetzt: nur die Aenderung gegenueber `basis`; sonst `gameStateJson`. `kennung` benennt in beiden Faellen den neuen Stand. */
+export type FoundationBrowserStandAntwort = { kennung: string } & (
+  | { basis: string; deltaJson: string; gameStateJson?: never }
+  | { gameStateJson: string; deltaJson?: never }
+);
+
+/** Wie `foundationBrowserGameStateJson`, aber mit Kennung und, wenn der Browser einen bekannten Stand nennt, nur der Aenderung. */
+export function foundationBrowserStandAntwort(input: FoundationBrowserStateInput, basisKennung: string | null): FoundationBrowserStandAntwort {
+  const ablage = ablageFuer(input);
+  // Kennung, ganzer Stand und Aenderung kommen aus DEMSELBEN eingefrorenen Text, nie aus dem lebenden Objekt: haette jemand
+  // dieses nach dem Bauen veraendert, passten Pruefsummen und Inhalt sonst nicht zusammen. Geparst wird nur bei Bedarf.
+  const json = (ablage.json ??= JSON.stringify(ablage.gameState));
+  let geparst: unknown;
+  const eingefroren = () => (geparst ??= JSON.parse(json) as unknown);
+  if (!ablage.stand) {
+    const gebaut = baueStandManifest(eingefroren());
+    ablage.stand = { kennung: gebaut.kennung, knoten: gebaut.knoten };
+  }
+  const { kennung, knoten } = ablage.stand;
+  const vorher = basisKennung ? holeStandManifest(basisKennung) : null;
+  merkeStandManifest(kennung, knoten);
+  if (basisKennung && vorher) {
+    const deltaJson = JSON.stringify(baueStandPatch(vorher, knoten, eingefroren()) ?? { o: {} });
+    if (deltaJson.length < json.length * DELTA_HOECHSTANTEIL) return { kennung, basis: basisKennung, deltaJson };
+  }
+  return { kennung, gameStateJson: json };
 }
 
 /** Nur fuer Tests und Messungen. */

@@ -284,6 +284,9 @@ def main():
         anims, used, geschrieben = [], {}, set()
         for a in d.get("animations", []):
             gid = a.get("animation_group_id")
+            # Fehlversuche (24.12.): die Gruppe bleibt bei PixelLab liegen, kommt aber nie ins Spiel.
+            if arten.get(gid) == "verworfen":
+                continue
             dirs = {dd["direction"]: dd["frames"] for dd in a["directions"] if dd["direction"] in ANIM_DIRS and dd["frames"]}
             if not dirs:
                 # Frueher stumm verworfen. Jetzt sichtbar: eine Gruppe nur mit Diagonalen ist

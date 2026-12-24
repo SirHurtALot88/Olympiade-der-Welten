@@ -25,13 +25,17 @@ import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreak
 import { tabellenKennzahlenVon } from "@/lib/standings/tabellen-kennzahlen";
 import { arenaAusAltemGebaeude, arenaAktiv, gueltigerArenaStempel } from "@/lib/arena/arena-regel";
 import { arenaStartAusTabelle } from "@/lib/arena/arena-start-tabelle";
+import { arenaSpreizungFuer } from "@/lib/resolve/arena-spreizung";
 import { arenaStartTabelleFuer } from "@/lib/resolve/arena-start";
 import {
   DAUERKARTEN_ANTEIL,
   EINS_PLAETZE,
   GRUND_PLAETZE,
+  ARENA_MASSSTAB_WEIT,
+  malMassstab,
   HEIMSPIELE_REFERENZ,
   auslastungFan,
+  dauerkartenBasis,
   dauerkartenGeld,
   dauerkartenPlaetze,
   grundNachfrage,
@@ -197,17 +201,21 @@ export function neuerArenaStand(gameState: GameState, teamId: string): ArenaTeam
     umstieg = stufe > 0;
     if (!umstieg) plaetze = { ...GRUND_PLAETZE };
   }
+  // MASSSTAB (24.12., Stempel arenaSpreizung, nur neue Spiele): mehr Plaetze und Fans, billigere Karten. Der Umstieg vom alten Gebaeude bleibt bei 1.
+  const massstab = !umstieg && arenaSpreizungFuer(gameState) === "neu" ? ARENA_MASSSTAB_WEIT : 1;
+  if (massstab !== 1) plaetze = malMassstab(plaetze, massstab);
   const bel = computeTeamBeliebtheitFromGameState(gameState, teamId).value;
   // START-TABELLE (18.12., Stempel arenaStart): neue Spiele nehmen Stadion UND Start-Fanbasis je Team aus `data/source/team-arena-start.json`
   // (getrennte Zahlen). Der Umstieg vom alten Gebaeude behaelt seine Rechnung; ein Team ohne Eintrag faellt auf die Formel zurueck.
-  const tabelle = !umstieg && arenaStartTabelleFuer(gameState) ? arenaStartAusTabelle(teamId) : null;
+  const tabelle = !umstieg && arenaStartTabelleFuer(gameState) ? arenaStartAusTabelle(teamId, massstab !== 1 ? "neu" : "alt") : null;
   if (tabelle) plaetze = tabelle.plaetze;
   // Fanbasis unabhaengig vom Stadion (23.11.). Umstieg: die Arena ist schon da, die Fans sollen sie fuellen koennen (halbes Haus x Beliebtheit).
-  const start = tabelle ? tabelle.fanbasis : fanbasisStart(bel, matrixBeliebtheit(gameState, teamId));
+  const start = tabelle ? tabelle.fanbasis : Math.round(fanbasisStart(bel, matrixBeliebtheit(gameState, teamId)) * massstab);
   const fans = umstieg ? Math.max(start, Math.round(0.5 * 1.5 * (plaetze.steh + plaetze.sitz) * bel)) : start;
   return {
     plaetze,
     fanbasis: fans,
+    ...(massstab !== 1 ? { massstab } : {}),
     fanAnker: fans,
     fanStart: fans,
     fanVerlauf: [fans],
@@ -247,7 +255,7 @@ export function kaderStaerken(gameState: GameState): Map<string, number> {
  * und Leistung) bringt Fans, ein Abgang (Verkauf oder Vertragsende) kostet sie. Ohne gemerkten Kader wird er ohne Wirkung angelegt;
  * `auffrischen` rechnet die Gewichte der bleibenden Spieler neu (einmal je Saison).
  */
-export function kaderDifferenz(gameState: GameState, teamId: string, alt: Record<string, ArenaKaderMerk> | undefined, auffrischen: boolean): { kader: Record<string, ArenaKaderMerk>; gruende: ArenaFanGrund[] } {
+export function kaderDifferenz(gameState: GameState, teamId: string, alt: Record<string, ArenaKaderMerk> | undefined, auffrischen: boolean, massstab = 1): { kader: Record<string, ArenaKaderMerk>; gruende: ArenaFanGrund[] } {
   const kader: Record<string, ArenaKaderMerk> = {};
   const gruende: ArenaFanGrund[] = [];
   for (const { player } of kaderEinesTeams(gameState, teamId)) {
@@ -258,11 +266,11 @@ export function kaderDifferenz(gameState: GameState, teamId: string, alt: Record
     }
     const w = sternGewicht(marketabilityFuer(gameState, teamId, player), perzentilFuer(gameState, teamId, player.id));
     kader[player.id] = { w, n: player.name };
-    if (!bekannt && alt && w >= FAN_KONFIG.sternMin) gruende.push({ id: `kauf:${player.id}`, label: `Kauf ${player.name}`, delta: sternFans(w, true) });
+    if (!bekannt && alt && w >= FAN_KONFIG.sternMin) gruende.push({ id: `kauf:${player.id}`, label: `Kauf ${player.name}`, delta: sternFans(w, true) * massstab });
   }
   if (alt) {
     for (const [id, m] of Object.entries(alt)) {
-      if (!(id in kader) && m.w >= FAN_KONFIG.sternMin) gruende.push({ id: `verkauf:${id}`, label: `Verkauf ${m.n}`, delta: sternFans(m.w, false) });
+      if (!(id in kader) && m.w >= FAN_KONFIG.sternMin) gruende.push({ id: `verkauf:${id}`, label: `Verkauf ${m.n}`, delta: sternFans(m.w, false) * massstab });
     }
   }
   return { kader, gruende };
@@ -445,12 +453,13 @@ export function dauerkartenFuer(gameState: GameState, teamId: string, stufe: Dau
   const stand = holeArenaStand(gameState, teamId);
   const heim = heimspieleDerSaison(gameState, teamId);
   // LIGA-FAKTOR (07.12.): auch das Dauerkarten-Geld traegt den Faktor der Saison.
-  const geld = runde2(dauerkartenGeld(stand.plaetze, stufe, istLiga1(gameState, teamId), heim) * einnahmenFaktorFuer(gameState, "arena"));
+  const basis = dauerkartenBasis(stand);
+  const geld = runde2(dauerkartenGeld(stand.plaetze, stufe, istLiga1(gameState, teamId), heim, stand.massstab, basis) * einnahmenFaktorFuer(gameState, "arena"));
   return {
     seasonId: seasonIdVon(gameState),
     stufe,
     anteil: DAUERKARTEN_ANTEIL[stufe],
-    plaetze: dauerkartenPlaetze(stand.plaetze, stufe),
+    plaetze: dauerkartenPlaetze(stand.plaetze, stufe, basis),
     geld,
     heimspiele: heim,
     ...(standard ? { standard: true as const } : {}),
@@ -460,8 +469,22 @@ export function dauerkartenFuer(gameState: GameState, teamId: string, stufe: Dau
 /** Die erwartete Auslastung eines Teams (Steh + Sitz) bei der Stimmung und Fanbasis von heute, ohne Ereignis. Grundlage der KI-Wahl. */
 export function erwarteteAuslastung(gameState: GameState, teamId: string): number {
   const stand = holeArenaStand(gameState, teamId);
-  const e = rechneHeimspiel({ plaetze: stand.plaetze, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1: false, sponsorStufe: 0.5, tabellenAnteil: 0.5 });
+  const e = rechneHeimspiel({ plaetze: stand.plaetze, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1: false, sponsorStufe: 0.5, tabellenAnteil: 0.5, massstab: stand.massstab });
   return auslastungFan(stand.plaetze, e.auslastung);
+}
+
+/**
+ * Die Wahl, die der erste Spieltag fuer ein Team ohne eigene Wahl bucht: KI und delegierte Teams nach der KI-Regel, Menschen "wenig" (Standard).
+ * Buchung und Vorschau (Geldregel, GuV) lesen DIESE Funktion.
+ */
+export function standardDauerkarten(gameState: GameState, teamId: string) {
+  const spieltage = gameState.season?.matchdayIds?.length ?? 0;
+  const ki = rundeKI(gameState, teamId);
+  // Kasse knapp = weniger als zwei Gehaltsraten (Jahresgehalt / N) auf dem Konto: die KI nimmt dann eine Stufe mehr Dauerkarten.
+  const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
+  const rate = spieltage > 0 ? kaderJahresgehaltAmSpieltag(gameState, teamId, null) / spieltage : 0;
+  const stufe = ki ? kiDauerkartenStufe(erwarteteAuslastung(gameState, teamId), kasse < 2 * rate) : "wenig";
+  return dauerkartenFuer(gameState, teamId, stufe, !ki);
 }
 
 /** Wahl und Gutschrift der Dauerkarten: setzt den Stand und die Kasse. `immerNeu` ersetzt eine fruehere Wahl der Saison (Delta wird nachgebucht). */
@@ -514,14 +537,8 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
     const liga1 = istLiga1(gameState, teamId);
     let dauer = stand.dauerkarten?.seasonId === seasonId ? stand.dauerkarten : null;
     let dauerGeld = 0;
-    // Wer vor dem ersten Spieltag keine Dauerkarten gewaehlt hat: KI und delegierte Teams nach der KI-Regel, Menschen "wenig" (Standard).
     if (index <= 1 && !dauer) {
-      const ki = rundeKI(gameState, teamId);
-      // Kasse knapp = weniger als zwei Gehaltsraten (Jahresgehalt / N) auf dem Konto: die KI nimmt dann eine Stufe mehr Dauerkarten.
-      const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
-      const rate = spieltage > 0 ? kaderJahresgehaltAmSpieltag(gameState, teamId, null) / spieltage : 0;
-      const stufe = ki ? kiDauerkartenStufe(erwarteteAuslastung(gameState, teamId), kasse < 2 * rate) : "wenig";
-      dauer = dauerkartenFuer(gameState, teamId, stufe, !ki);
+      dauer = standardDauerkarten(gameState, teamId);
       dauerGeld = dauer.geld;
     }
     let kasse = 0;
@@ -547,6 +564,7 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
       const tabelle = index >= 5 ? anteilVonRang(rang.rang, rang.n) : (stand.tabelleVorjahr ?? 0.5);
       const r = rechneHeimspiel({
         plaetze: stand.plaetze,
+        massstab: stand.massstab,
         fanbasis: stand.fanbasis,
         stimmung: stand.stimmung,
         liga1,
@@ -584,7 +602,7 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
     // Rueckzug zum Anker, Kauf und Verkauf von Stars; je Saison zwischen -15 % und +30 % des Saisonstarts.
     const neueSaison = stand.erwartung === undefined;
     const erwartung = stand.erwartung ?? kaderStaerken(gameState).get(teamId) ?? 0.5;
-    const diff = kaderDifferenz(gameState, teamId, stand.kader, neueSaison);
+    const diff = kaderDifferenz(gameState, teamId, stand.kader, neueSaison, stand.massstab);
     const fanStart = stand.fanStart ?? stand.fanbasis;
     const gruende = [
       ...fanGruendeSpieltag({ fanbasis: stand.fanbasis, anker: stand.fanAnker ?? stand.fanbasis, deltaPunkte: fixture ? delta : null, erwartetePunkte: erwartetePunkteJeSpieltag(erwartung), serie, schwundFaktor: fanSchwundFaktor(gameState, teamId) }),
@@ -652,6 +670,7 @@ export function rechnePlayoffHeimspiel(gameState: GameState, teamId: string, geg
   });
   const r = rechneHeimspiel({
     plaetze: stand.plaetze,
+    massstab: stand.massstab,
     fanbasis: stand.fanbasis,
     stimmung: stand.stimmung,
     liga1: istLiga1(gameState, teamId),

@@ -1,3 +1,4 @@
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
@@ -28,7 +29,7 @@ import { DELEGATION_BEREICH_LABEL, isBereichDelegiert } from "@/lib/foundation/t
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
 import { berechneVorstandBudgetStand, gebaeudeVomVorstandFreigegeben } from "@/lib/finance/vorstand-budgetfreigabe";
-import { calculateFacilityIncome, calculateFacilityUpkeep, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { calculateFacilityIncome, calculateFacilityUpkeep, facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { FACILITY_CONDITION_WARNING, getFacilityConditionStatus } from "@/lib/facilities/facility-condition";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import { buildTeamObjectiveOverview } from "@/lib/board/team-season-objectives-service";
@@ -891,7 +892,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       );
     }
 
-    if (controlMode === "manual") {
+    // SPONSOR_NACH_DRAFT (24.12.): die Sponsorwahl meldet sich erst, wenn der Draft vorbei ist.
+    if (controlMode === "manual" && !sponsorWartetAufDraft(input.gameState)) {
       const sponsorChosen = Boolean(getTeamSponsorContract(input.gameState, team.teamId));
       items.push(
         createItem({
@@ -1210,7 +1212,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     const vorstandStand = berechneVorstandBudgetStand(input.gameState, team.teamId);
     const hasAffordableUpgrade = FACILITY_CATALOG.some((facility) => {
       const current = facilities.facilities[facility.facilityId]?.level ?? 0;
-      const next = facility.levels.find((level) => level.level === current + 1);
+      const next = facilityLevelDefinitionFuer(facilities, facility.facilityId, current + 1);
       // Nur melden, was wirklich bezahlbar ist: Kasse UND Freigabe des Vorstands (sonst steht auf der Gebäude-Seite „0,0 C frei“).
       return next != null && team.cash >= next.upgradeCost && gebaeudeVomVorstandFreigegeben(vorstandStand, next.upgradeCost);
     });

@@ -8,7 +8,13 @@ const eintrag = (teamId: string, playerId: string, matchdayId: string, side: "d1
 
 const mocks = vi.hoisted(() => ({ ledger: [] as unknown[] }));
 vi.mock("@/lib/foundation/season-points-ledger", () => ({ buildSeasonPointsLedger: () => ({ pointEntries: mocks.ledger }) }));
-vi.mock("@/lib/season/league-split", () => ({ isLeagueSplitActive: () => false, getLeagueOf: () => "liga1", getLeagueTeamIds: () => [] }));
+// Teil-Mock: was nur beim Laden gebraucht wird (z. B. `LEAGUE_SIZE`), kommt aus dem echten Modul.
+vi.mock("@/lib/season/league-split", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/season/league-split")>()),
+  isLeagueSplitActive: () => false,
+  getLeagueOf: () => "liga1",
+  getLeagueTeamIds: () => [],
+}));
 
 import { baueEinsatzTeppich } from "@/lib/foundation/einsatz-teppich-modell";
 

@@ -35,12 +35,18 @@ import {
 import { einnahmeBeliebtheitSkaliert } from "@/lib/resolve/gebaeude-arten";
 import { FreigabeKarte } from "@/app/foundation/facilities-v2/gebaeude-bits";
 import { KiHinweis } from "@/app/foundation/facilities-v2/GebaeudeArena";
+import GebaeudeWirkungBlock, { type WirkungStand } from "@/app/foundation/facilities-v2/GebaeudeWirkungBlock";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 
 export type BlattTab = "ausbau" | "wartung" | "rueck";
 
 export type GebaeudeBlattProps = {
   row: FacilityRowView;
+  gameState: GameState;
+  teamId: string;
+  /** Wirkung der nächsten Stufe auf den eigenen Kader (nur Trainingsgebäude; `undefined` bei fremden Teams). */
+  wirkung?: WirkungStand;
   tab: BlattTab;
   onTab: (tab: BlattTab) => void;
   ziel: number;
@@ -107,8 +113,8 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
   const kostenNaechste = row.upgradeCost ?? 0;
   const planSumme = Array.from({ length: Math.max(0, zielStufe - row.level) }, (_, i) => row.stufenKosten[row.level + i] ?? 0).reduce((s, v) => s + v, 0);
   const erstattung = up?.refundAmount ?? rueckbauErstattung(row);
-  const vorherDaten = stufenDaten(row.id, row.level, row.fanartikelFaktor, row.rehaAktiv);
-  const nachherDaten = stufenDaten(row.id, aktion === "downgrade" ? row.level - 1 : naechste, row.fanartikelFaktor, row.rehaAktiv);
+  const vorherDaten = stufenDaten(row.id, row.level, row.fanartikelFaktor, row.rehaAktiv, row.gebaeudeWerte);
+  const nachherDaten = stufenDaten(row.id, aktion === "downgrade" ? row.level - 1 : naechste, row.fanartikelFaktor, row.rehaAktiv, row.gebaeudeWerte);
   const einnJetzt = einnahmeJetzt(row, p.beliebtheit);
   const einnNachher = aktion === "downgrade" ? einnahmeVon(row, row.level - 1, p.beliebtheit) : einnahmeNachher(row, p.beliebtheit);
 
@@ -191,6 +197,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
 
         {tab === "ausbau" ? (
           <>
+            {p.readOnly ? null : <GebaeudeWirkungBlock row={row} gameState={p.gameState} teamId={p.teamId} stand={p.wirkung} />}
             {bau ? (
               <div className="geb-bau" data-testid="gebaeude-bau-karte">
                 <h4>Im Bau: Stufe {row.level} → {bau.zielStufe}</h4>
@@ -212,7 +219,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                 <i>Unterhalt</i>
               </div>
               {[1, 2, 3, 4, 5].map((s) => {
-                const d = stufenDaten(row.id, s, row.fanartikelFaktor, row.rehaAktiv);
+                const d = stufenDaten(row.id, s, row.fanartikelFaktor, row.rehaAktiv, row.gebaeudeWerte);
                 const klasse = s < row.level ? "is-da" : s === row.level ? "is-da is-jetzt" : s <= zielStufe ? "is-ziel" : undefined;
                 return (
                   <button key={s} type="button" className={klasse} disabled={s <= row.level} onClick={() => p.onZiel(s)} aria-pressed={s > row.level && s <= zielStufe} data-testid={`gebaeude-stufe-${s}`}>
@@ -237,7 +244,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                 </select>
               </label>
             ) : null}
-            {row.id === "specialist_wing" && row.level > 0 ? <p className="geb-meld is-i">{beschreibeVariante(wirksameVariante(row, p.variante), row.level, row.efficiencyPct)}</p> : null}
+            {row.id === "specialist_wing" && row.level > 0 ? <p className="geb-meld is-i">{beschreibeVariante(wirksameVariante(row, p.variante), row.level, row.efficiencyPct, row.gebaeudeWerte)}</p> : null}
             {maxStufe ? (
               <p className="geb-meld is-g">Höchste Stufe erreicht, nichts mehr auszubauen.</p>
             ) : bau ? null : (
@@ -404,6 +411,6 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
 }
 
 function einnahmeVon(row: FacilityRowView, stufe: number, beliebtheit: { value: number } | null): number {
-  const d = stufenDaten(row.id, stufe, row.fanartikelFaktor, row.rehaAktiv);
-  return einnahmeBeliebtheitSkaliert(row.id) && beliebtheit ? d.einnahme * beliebtheit.value : d.einnahme;
+  const d = stufenDaten(row.id, stufe, row.fanartikelFaktor, row.rehaAktiv, row.gebaeudeWerte);
+  return einnahmeBeliebtheitSkaliert(row.id, row.gebaeudeWerte ? { gebaeudeWerte: row.gebaeudeWerte } : null) && beliebtheit ? d.einnahme * beliebtheit.value : d.einnahme;
 }

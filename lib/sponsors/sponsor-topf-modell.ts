@@ -263,6 +263,11 @@ export type TopfEingabe = {
    * Ohne das Feld rechnet der Topf wie bisher aus Kosten minus Plan-Einnahmen.
    */
   festerTopf?: number;
+  /**
+   * GELD_REST (24.12.): fester Sponsor-Anteil je Liga in C (ohne Treuebonus, der kommt je Vertrag dazu). Nur mit `festerTopf` und Marken: der Anteil wird innerhalb der Liga
+   * nach Marke verteilt, der Topf und die Ziel-Reserve spielen keine Rolle mehr.
+   */
+  festJeLiga?: Record<SponsorLiga, number>;
   /** GELD_VERTEILUNG (22.12.): Liga-Sicht der Liga 2 beim Verteilen nach Marke (nur mit `festerTopf`); fehlt: 0,5. */
   ligaSicht2?: number;
 };
@@ -340,13 +345,15 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const deckel = t.wertKorrekturDeckel * F * (betriebsteil + kaderErsatz);
   const wertKorrektur = fest ? 0 : Math.round(Math.min(deckel, Math.max(-deckel, e.wertKorrektur ?? 0)) * 10) / 10;
   const uebertrag = fest ? 0 : e.uebertrag;
-  const topf = fest ? (e.festerTopf as number) : F * (betriebsteil + kaderErsatz) - uebertrag - wertKorrektur;
   const farbTopf: [number, number] = [runde1(t.farbTopf[1] * F), runde1(t.farbTopf[2] * F)];
   const treueSumme = e.teams.reduce((s, x) => s + x.treue, 0);
   const zielReserve = e.teams.reduce((s, x) => s + (Number.isFinite(x.zielReserve) ? x.zielReserve! : 0), 0);
   // Je Liga vier Farb-Toepfe (Summe fest, egal wie die Teams die Farben waehlen).
   const farbGesamt = (e.teams.some((x) => x.liga === 1) ? 4 * farbTopf[0] : 0) + (e.teams.some((x) => x.liga === 2) ? 4 * farbTopf[1] : 0);
-  const hauptTopf = topf - farbGesamt - treueSumme - zielReserve;
+  const rest = fest && e.festJeLiga && e.teams.every((x) => x.marke) ? e.festJeLiga : null;
+  const restSumme = rest ? SPONSOR_TOPF_LIGEN.reduce((s, l) => s + (e.teams.some((x) => x.liga === l) ? Math.max(0, rest[l]) : 0), 0) : 0;
+  const topf = rest ? restSumme + farbGesamt + treueSumme : fest ? (e.festerTopf as number) : F * (betriebsteil + kaderErsatz) - uebertrag - wertKorrektur;
+  const hauptTopf = rest ? restSumme : topf - farbGesamt - treueSumme - zielReserve;
   // SPONSOR-TREUE: der Sockel-Zuschlag der Liga 2 ist Teil des Hauptsponsor-Topfs, wird aber nicht mitverteilt, sondern dem Team selbst obendrauf gegeben.
   const sockelPlus = (x: TopfTeamEingabe) => (Number.isFinite(x.sockelPlus) ? x.sockelPlus! : 0);
   const zuVerteilen = hauptTopf - e.teams.reduce((s, x) => s + sockelPlus(x), 0);
@@ -365,7 +372,15 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const roh: Record<string, number> = {};
   // EIGENE SPONSOREN (S6): fester Topf und Marke bei allen Teams -> Verteilung nach Marke statt nach Erwartungsrang und Liga-Anteil (Summe bleibt der Hauptsponsor-Topf).
   const markenAnteil = fest && e.teams.length > 0 && e.teams.every((x) => x.marke) ? markenAnteile(e.teams.map((x) => ({ teamId: x.teamId, liga: x.liga, marke: x.marke! })), e.ligaSicht2) : null;
+  const anteilJeLiga = (l: SponsorLiga) => e.teams.filter((x) => x.liga === l).reduce((s, x) => s + (markenAnteil?.[x.teamId] ?? 0), 0);
+  const ligaAnteil = rest ? { 1: anteilJeLiga(1), 2: anteilJeLiga(2) } : null;
+  const sockelJeLiga = (l: SponsorLiga) => e.teams.filter((x) => x.liga === l).reduce((s, x) => s + sockelPlus(x), 0);
   for (const x of e.teams) {
+    if (rest && markenAnteil) {
+      // Der feste Sockel-Zuschlag (Sponsor-Treue, Liga 2) steckt im Rest der Liga: verteilt wird nur, was danach uebrig ist.
+      roh[x.teamId] = (Math.max(0, rest[x.liga] - sockelJeLiga(x.liga)) * markenAnteil[x.teamId]!) / Math.max(1e-9, ligaAnteil![x.liga]);
+      continue;
+    }
     roh[x.teamId] = markenAnteil
       ? zuVerteilen * markenAnteil[x.teamId]!
       : (zuVerteilen / Math.max(1, n)) * (t.anteil[x.liga] / anteilMittel) +

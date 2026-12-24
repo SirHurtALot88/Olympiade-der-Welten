@@ -38,6 +38,7 @@
  *    `seasonState.vorstandBudget`, geschrieben ueber `lib/finance/vorstand-budget-aktionen.ts`.
  */
 
+import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { KI_OFFENSIV_MEHR_EINNAHMEN, KI_OFFENSIV_ENDE_ZIEL, kiGeldOffensiv, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
@@ -59,7 +60,7 @@ import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/
 import { notReserveAktivFuer, notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { topfPlanungTvAnteil } from "@/lib/sponsors/sponsor-topf-planung";
-import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
+import { erloesFolgtFreigabe, verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 import { draftGeldFaktorFuer, festeEinnahmenFuer, gehaltBasisNeuFuer, planbareEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
@@ -381,6 +382,8 @@ export type VorstandHerleitung = {
   gehaltSonder: number;
   /** Nur unter `vorstandGehaltBasis`: die festen Einnahmen, auf denen die Basis steht (im Startdraft inklusive Startgeld-Faktor). Fehlt ohne die Regel und ohne bekannte Einnahmen. */
   festeEinnahmen?: number;
+  /** GELD_REST: eigene Plan-Einnahmen (Tickets, Marketing, Gebaeude, Medaillen, Farb-Partner, erwartete Boni und Praemien) in `festeEinnahmen`; fehlt ohne die Geldregel. */
+  eigeneEinnahmen?: number;
   /** Startgeld-Faktor auf die festen Einnahmen im laufenden Startdraft (> 1); fehlt sonst. */
   draftGeldFaktor?: number;
   /** Regel „Gehalt nach Einnahmen“ gilt, aber es gibt noch keine festen Einnahmen (vor der Sponsorwahl): der Gehaltstopf rechnet vorläufig mit dem Zielgehalt und ändert sich noch. */
@@ -493,7 +496,8 @@ function gehaltAusKasseStand(
   return {
     ...berechneGehaltAusKasse({
       ...input,
-      einnahmen: sichereEinnahmenFuer(gameState, teamId, feste),
+      // Mit der Geldregel enthaelt `feste` schon Tickets, Marketing und Gebaeude: dann rechnet der sichere Teil von TV und Sponsor aus.
+      einnahmen: sichereEinnahmenFuer(gameState, teamId, geldRestStandVon(gameState) ? erwarteterSponsorFuerPlanung(gameState, teamId) : feste),
       ausgaben,
       feste,
       folgeGebunden,
@@ -523,7 +527,7 @@ export type VorstandBudgetStand = {
   anteil: number;
   /** Wirksame Transfer-Quote (nach Lockerung bzw. „Alles auf eine Karte“). */
   wirksamerAnteil: number;
-  /** Anteil der Verkaufserlöse, der im Fenster frei ist (1, mit Stempel `notReserve` 0,9). Anzeige und Buchung lesen dieselbe Zahl. */
+  /** Anteil der Verkaufserlöse, der im Fenster frei ist: die wirksame Freigabe (Stempel `erloesNachFreigabe`), davor 0,9 (`notReserve`) bzw. 1. Anzeige und Buchung lesen dieselbe Zahl. */
   erloesFrei: number;
   /** Vertrauen, mit dem gerechnet wird (gespeichert + noch nicht wirksame Anzapf-Kosten), oder null. */
   vertrauen: number | null;
@@ -980,6 +984,8 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
 
   let transferGesamt: number;
   if (!gedeckelt) transferGesamt = Math.max(0, anfangskasse + verkaeufe);
+  // „Alles“ ist eine Freigabe von 100 %: mit `erloesNachFreigabe` sind dann auch die Erlöse voll frei, der Puffer bleibt nur auf der Kasse.
+  else if (alle && erloesFolgtFreigabe(gameState)) transferGesamt = Math.max(0, Math.max(0, anfangskasse) * (1 - ALLES_PUFFER_ANTEIL) + verkaeufe);
   else if (alle) transferGesamt = Math.max(0, (Math.max(0, anfangskasse) + verkaeufe) * (1 - ALLES_PUFFER_ANTEIL));
   else transferGesamt = gesamtBei(q0, verkaeufe) + (lockerungAktiv ? mehrFrei : 0);
 
@@ -1003,7 +1009,9 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
-      frei = Math.min(frei, Math.max(0, cash - ALLES_PUFFER_ANTEIL * (Math.max(0, anfangskasse) + verkaeufe)));
+      // Mit `erloesNachFreigabe` mindert dieser Boden die Verkaufserlöse nicht: bei 100 % und mehr sind sie voll frei.
+      const pufferAuf = Math.max(0, anfangskasse) + (erloesFolgtFreigabe(gameState) ? 0 : verkaeufe);
+      frei = Math.min(frei, Math.max(0, cash - ALLES_PUFFER_ANTEIL * pufferAuf));
     }
     // SAISON_KREDIT (22.12.): das fuer Gehaelter geliehene Geld dieser Saison ist nicht fuer Abloesen oder Gebaeude da.
     if (saisonKreditReserve > 0) frei = Math.min(frei, Math.max(0, cash - saisonKreditReserve));
@@ -1073,14 +1081,17 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   const gehaltGesamt = draftBodenWirkt ? draftBodenSumme + umschicht : gehaltGesamtRegel;
   let gehaltFrei = Math.max(0, gehaltGesamt - gehaltsSumme);
   let gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
+  // GELD_REST (24.12.): mit der Geldregel sind es alle erwarteten Einnahmen, sonst die festen.
+  const einnahmenName = geldRestStandVon(gameState) ? "erwarteten" : "festen";
+  const einnahmenTeile = geldRestStandVon(gameState) ? "TV-Geld, Sponsor, Tickets, Marketing und Boni" : "Ligageld und Sponsor";
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
     : draftBodenWirkt
       ? draftBodenSatz(draftBoden!)
     : pufferAktiv
-      ? `Gehaltsbudget nach den festen Einnahmen (${zahlText(basisNeu!.einnahmen)} C): bis ${zahlText(pufferBasis)} C aus den Einnahmen, alles darüber in dieser Saison aus dem Puffer über der Rücklage (keine feste Grenze); ${zahlText(pufferGebunden)} C davon sind für laufende Verträge schon verplant.`
+      ? `Gehaltsbudget nach den ${einnahmenName} Einnahmen (${zahlText(basisNeu!.einnahmen)} C): bis ${zahlText(pufferBasis)} C aus den Einnahmen, alles darüber in dieser Saison aus dem Puffer über der Rücklage (keine feste Grenze); ${zahlText(pufferGebunden)} C davon sind für laufende Verträge schon verplant.`
     : basisNeu && dynPunkte != null
-      ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Polster-Bonus (${zahlText(gehaltReserve)} C vom Polster über der Rücklage sind dafür zurückgelegt und fehlen im Transfertopf)` : ""}; nie mehr als ${zahlText(sperre)} C.`
+      ? `Gehaltsbudget nach den ${einnahmenName} Einnahmen (${einnahmenTeile}, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Polster-Bonus (${zahlText(gehaltReserve)} C vom Polster über der Rücklage sind dafür zurückgelegt und fehlen im Transfertopf)` : ""}; nie mehr als ${zahlText(sperre)} C.`
     : basisNeu
       ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): ${Math.round((basis / basisNeu.einnahmen) * 100)} % davon als Basis${gehaltsQuote < 1 ? `, davon ${Math.round(gehaltsQuote * 100)} % freigegeben` : ""}; nie mehr als ${zahlText(basisNeu.sperre)} C.`
     : gehaltsQuote >= 1
@@ -1272,7 +1283,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     stufe: draftVoll ? "hoch" : freigabe.stufe,
     anteil: q0,
     wirksamerAnteil,
-    erloesFrei: verkaufserloeseFreiAnteil(q0, gameState),
+    erloesFrei: verkaufserloeseFreiAnteil(wirksamerAnteil, gameState),
     vertrauen: freigabe.vertrauen,
     freigegebenGesamt: r2(transferGesamt),
     ausgegeben: r2(ausgegebenTransfer),
@@ -1296,6 +1307,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
       gehaltsbudgetVorUmschichten: r2(gehaltBudget0),
       gehaltSonder: r2(sonderGehalt),
       ...(basisNeu ? { festeEinnahmen: r2(basisNeu.einnahmen) } : {}),
+      ...(basisNeu && geldRestStandVon(gameState) ? { eigeneEinnahmen: r2(Math.max(0, basisNeu.einnahmen - sponsor)) } : {}),
       ...(basisNeu && draftGeldFaktorFuer(gameState, teamId) > 1 ? { draftGeldFaktor: draftGeldFaktorFuer(gameState, teamId) } : {}),
       ...(!basisNeu && gedeckelt && vorstandGehaltBasisAktivFuer(gameState) ? { ohneEinnahmen: true } : {}),
     },

@@ -51,6 +51,8 @@ export function getDevelopmentRouteBonusMultiplier(
   route: PlayerDevelopmentRouteSuggestion,
   trainingFocusAxis?: TrainingFocusAxis | null,
   focusBonusPct: number = DEVELOPMENT_ROUTE_BONUS_BASE_PCT,
+  /** Klammer nach oben; `gebaeudeWerte` (24.12.) hebt sie für den Spezialtrakt an (`maxRoutenBonusPct`). */
+  maxPct: number = DEVELOPMENT_ROUTE_BONUS_MAX_PCT,
 ): number {
   if (!trainingFocusAxis || route === "BALANCED" || route === "RECOVERY") {
     return 1;
@@ -59,7 +61,7 @@ export function getDevelopmentRouteBonusMultiplier(
   if (!routeAxis) return 1;
   if (routeAxis !== trainingFocusAxis) return 1;
   const bonusPct = Number.isFinite(focusBonusPct)
-    ? Math.min(Math.max(focusBonusPct, 0), DEVELOPMENT_ROUTE_BONUS_MAX_PCT)
+    ? Math.min(Math.max(focusBonusPct, 0), maxPct)
     : DEVELOPMENT_ROUTE_BONUS_BASE_PCT;
   return 1 + bonusPct / 100;
 }

@@ -169,7 +169,14 @@ describe("Finanzen · Liga-Vergleich und Apron haben ihren Platz", () => {
   });
   it("der Apron ist ein eigener Reiter", () => {
     const html = seite("uebersicht");
-    expect(html).toContain(">Apron</button>");
+    expect(html).toMatch(/data-testid="fin-tab-apron"[\s\S]{0,900}?>Apron<\/span>/);
+  });
+
+  it("alle Ansichten stehen in EINER Kachelreihe, ohne zweite Reiterzeile (Chris, 24.12.)", () => {
+    const html = seite("uebersicht");
+    expect(html.match(/role="tablist"/g)).toHaveLength(1);
+    const kacheln = ["fin-tab-uebersicht", "fin-tab-geldfluss", "fin-tab-kontoauszug", "fin-tab-budgets", "fin-tab-sponsor", "fin-reiter-kredite", "fin-tab-guv", "fin-tab-apron", "fin-tab-arena"];
+    for (const id of kacheln) expect(html.match(new RegExp(`data-testid="${id}"`, "g")), id).toHaveLength(1);
   });
 });
 

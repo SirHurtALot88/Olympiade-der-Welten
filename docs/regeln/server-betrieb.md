@@ -108,6 +108,18 @@ verloren). Neue Liste dazunehmen: `TEIL_LISTEN`, und der Test `tests/teil-speich
 
 Jedes Speichern prüft, ob der gelesene Stand noch der gespeicherte ist, auch allein; die Schreib-Transaktion prüft noch einmal gegen andere Prozesse; ein abgebrochener gebündelter Ablauf (`gesammeltSpeichern`) soll nichts schreiben; ein Klick im Angebots-Weg schreibt einmal (nur bei `scharf`, sonst wie bisher bis zu drei Mal). Code: `lib/persistence/spielstand-schutz.ts`. Schalter `OLY_SPIELSTAND_SCHUTZ`: leer = `beobachten` (es wird nichts zusätzlich abgewiesen oder verworfen, nur protokolliert), `scharf` (abweisen/verwerfen; erst nach einer Saison ohne Fehlalarm und mit Chris' bzw. PM-Freigabe), `aus` (wie vorher). Im gemeinsamen Raum wird ein veralteter Stand in allen Stufen abgewiesen. Protokoll: `[spielstand-schutz]` im Server-Log und `spielstand-schutz.log` neben der Datenbank (übersteht Neustarts); `/api/health` → `spielstandSchutz` zeigt Stufe, Anzahl und den letzten Fall.
 
+## PC-Abgleich (24.12.)
+
+Schalter `OLY_PC_ABGLEICH` (leer = aus, `an` = dieser Server verleiht Spielstände an den PC). Alles Weitere: `docs/regeln/pc-abgleich.md`.
+
+## Nur Änderungen nachladen (24.12.)
+
+Der kompakte Spielstand für den Browser kommt mit einer Kennung (Prüfsumme des Inhalts). Beim nächsten Laden nennt der Browser sie
+(`?stand=`), der Server schickt nur die Teile mit anderer Prüfsumme (`lib/persistence/stand-delta/`); der Server merkt sich dafür nur
+Prüfsummen, keine alten Stände. Kennt er die Kennung nicht (Neustart) oder passt die Änderung nicht zum Stand im Browser, wird
+vollständig geladen. Zusage (Test `tests/stand-delta.test.ts`): zusammengesetzt = vollständig geladen, zeichengleich, je Mitspieler
+gefiltert. Rückweg nur Server: `OLY_SPIELSTAND_DELTA=aus`.
+
 ## Spielstand gepackt ablegen (O25, 13.12.)
 
 `season_states` (der große Spielstand-Blob, 9 bis 17 MB) kann gepackt in SQLite liegen (etwa ein Zehntel). Standard seit 14.12. gepackt
@@ -231,16 +243,29 @@ bis 20 Minuten, danach (oder bei „denied“, Paket privat) baut der Server ein
 
 ## „Spieltag abschließen“ im Nebenlauf (23.12.)
 
-Nach dem Buchen der zweiten Disziplin rechnet der Server den Abschluss in einem eigenen Kindprozess vor (`lib/season/abschluss-nebenlauf.ts`), auch zur Saisonmitte und am Saisonende; geschrieben wird erst beim Klick und nur, wenn der Stand seither gleich ist, sonst wird neu gerechnet. Die Oberfläche zeigt währenddessen den Schritt. Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; `OLY_ABSCHLUSS_VORRECHNEN=aus` rechnet erst beim Klick. Unter 1300 MB freiem Speicher (Saisonmitte und letzter Spieltag: 1500 MB) gilt der alte Weg (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` setzt beide Grenzen); der Kindprozess ist auf 1024 MB Heap gedeckelt (`OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB`). Dauer, Gründe für den alten Weg und Neuberechnungen stehen als `[abschluss-nebenlauf]` im Server-Log, `/api/health` zeigt den freien Arbeitsspeicher (`arbeitsspeicher`) und Weg, Dauer und Grund des letzten Abschlusses (`letzterAbschluss`). Derselbe Kindprozess rechnet gleich die KI-Aufstellungen des neuen Spieltags mit (sonst stand der Server dafür nach jedem Spieltag mehrere Sekunden); geschrieben werden sie beim Aufruf `ai-batch-prewarm`, und nur, wenn seit dem Abschluss niemand gespeichert hat. Der Klick wartet seit 24.12. nicht mehr auf sie (`ai-batch-prewarm` tut es); nur unter 600 MB freiem Speicher läuft erst der Kindprozess zu Ende, dann wird geschrieben. Liegt beim Zuschauen die Buchung der letzten Disziplin vorgerechnet im Speicher, rechnet der Kindprozess den Abschluss gleich darauf voraus; gültig erst, wenn genau diese Buchung geschrieben ist. Rückweg `OLY_ABSCHLUSS_VORAUS=aus`. Bei offenem Fenster zur Saisonmitte und im alten Weg rechnet weiter die Route selbst. Rückweg `OLY_ABSCHLUSS_AUFSTELLUNGEN=aus`. Wer im Abschluss neben dem Spielstand schreibt oder etwas im Hintergrund anstößt, muss `istNurImSpeicher()` beachten.
+Nach dem Buchen der zweiten Disziplin rechnet der Server den Abschluss in einem eigenen Kindprozess vor (`lib/season/abschluss-nebenlauf.ts`), auch zur Saisonmitte und am Saisonende; geschrieben wird erst beim Klick und nur, wenn der Stand seither gleich ist, sonst wird neu gerechnet. Die Oberfläche zeigt währenddessen den Schritt. Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; `OLY_ABSCHLUSS_VORRECHNEN=aus` rechnet erst beim Klick. Der Kindprozess läuft als eine zusammengebaute Datei (`.next/abschluss-kind.cjs`, baut `npm run build` über `scripts/baue-abschluss-kind.mjs`; Rückweg `OLY_ABSCHLUSS_KIND_BUENDEL=aus`, dann über `tsx`). Unter 1000 MB freiem Speicher (Saisonmitte: 1200 MB, letzter Spieltag: 1500 MB) gilt der alte Weg; unter 1300 MB rechnet er sparsam, und fällt der freie Speicher während der Rechnung unter 150 MB, wird er beendet (`OLY_ABSCHLUSS_NEBENLAUF_ABBRUCH_FREI_MB`) (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` setzt beide Grenzen); der Kindprozess ist auf 1024 MB Heap gedeckelt (`OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB`). Dauer, Gründe für den alten Weg und Neuberechnungen stehen als `[abschluss-nebenlauf]` im Server-Log, `/api/health` zeigt den freien Arbeitsspeicher (`arbeitsspeicher`) und Weg, Dauer und Grund des letzten Abschlusses (`letzterAbschluss`). Derselbe Kindprozess rechnet gleich die KI-Aufstellungen des neuen Spieltags mit (sonst stand der Server dafür nach jedem Spieltag mehrere Sekunden); geschrieben werden sie beim Aufruf `ai-batch-prewarm`, und nur, wenn seit dem Abschluss niemand gespeichert hat. Der Klick wartet seit 24.12. nicht mehr auf sie (`ai-batch-prewarm` tut es); nur unter 600 MB freiem Speicher läuft erst der Kindprozess zu Ende, dann wird geschrieben. Liegt beim Zuschauen die Buchung der letzten Disziplin vorgerechnet im Speicher, rechnet der Kindprozess den Abschluss gleich darauf voraus; gültig erst, wenn genau diese Buchung geschrieben ist. Rückweg `OLY_ABSCHLUSS_VORAUS=aus`. Bei offenem Fenster zur Saisonmitte und im alten Weg rechnet weiter die Route selbst. Rückweg `OLY_ABSCHLUSS_AUFSTELLUNGEN=aus`. Wer im Abschluss neben dem Spielstand schreibt oder etwas im Hintergrund anstößt, muss `istNurImSpeicher()` beachten.
 
 ## KI-Picks im Draft vorrechnen (24.12.)
 
-Solange ein Mensch am Zug ist, meldet die Draft-Seite den ausgewählten Spieler (`aktion: "vorrechnen"`). Der Server rechnet die KI-Züge nach diesem Pick
-auf einem eigenen Laufkontext durch (`lib/draft/draft-vorrechnen.ts`, kein Kindprozess, ein Zug je Schritt) und merkt sich nur die Bewertungen; nichts wird
-geschrieben. Pick und KI-Lauf gehen den normalen Weg und schlagen die Bewertungen nach, wenn seither nichts anderes gespeichert wurde und Kader,
-Kassen, Apron-Linien und Verlauf gleich sind (`lib/draft/draft-vorrechnen-speicher.ts`). Wer im Draft eine neue Eingabe in die KI-Bewertung einbaut,
-die der Vertrag des Menschen verändert, muss sie in den Schlüssel aufnehmen. Rückweg `OLY_DRAFT_VORRECHNEN=aus`.
-Speicher (24.12., Cloud): beim Überlegen rund 500 MB zusätzlich (Prozess 1,2 → 1,7 GB), die Spitze ist mit und ohne etwa gleich. Unter 900 MB frei fällt es aus.
+Solange ein Mensch am Zug ist, rechnet der Server die KI-Züge nach dem angenommenen Pick auf einem eigenen Laufkontext durch (`lib/draft/draft-vorrechnen.ts`,
+kein Kindprozess, ein Zug je Schritt, 5 ms Luft); nichts wird geschrieben. Angestoßen wird von der Draft-Seite (`aktion: "vorrechnen"`, nur der Spieler) und
+von jeder kaufbaren Vorschau am Verhandlungstisch (`/api/transfermarkt/buy`, mit deren Konditionen; neu begonnen nur, wenn sich das Gebuchte ändert).
+Bucht der Mensch genau den angenommenen Pick, läuft das Vorrechnen weiter, bis der KI-Lauf beginnt.
+
+- **Übernehmen** (`lib/draft/draft-lauf-uebernahme.ts`): ist der frisch gelesene Stand nach dem Pick inhaltlich gleich dem angenommenen (tiefer Vergleich des
+  ganzen `gameState`; erlaubt sind nur Kennungen und Zeiten des Menschen-Picks, `saveVersion`, Verhandlungs-Entwürfe, Preisauskunft), tritt der vorgerechnete
+  Stand an die Stelle des Neubuchens; auch ein Teil. Nicht übernommen wird bei Claude-Draft oder wenn der Block nicht in die Grenzen des Aufrufs passt
+  (`ki_schritt` im Tempo 1×, „je Runde“ über das Rundenende). Es greift bei „Vor zu meinem Pick“ (`ki_hintergrund` mit `schnell`) und im Tempo 3×: ein Schritt
+  mit mindestens 6 angefragten Zügen nimmt den ganzen fertigen Lauf, sonst bucht er bis zu 3 s lang statt fest 6 Züge.
+  Rückweg `OLY_DRAFT_LAUF_UEBERNEHMEN=aus`.
+- **Nachschlagen** (sonst): die Bewertungen gelten, wenn seither nichts anderes gespeichert wurde und Kader, Kassen, Apron-Linien und Verlauf gleich sind
+  (`lib/draft/draft-vorrechnen-speicher.ts`). Wer im Draft eine neue Eingabe in die KI-Bewertung einbaut, die der Vertrag des Menschen verändert, muss sie in
+  den Schlüssel aufnehmen.
+- **Sehen:** Logzeile `[draft-vorrechnen]` („N Züge übernommen“ bzw. der erste abweichende Feldpfad); `/api/health` → `draftVorrechnung` (Zähler und
+  `letzterAusfall`, wenn Speicher oder Heap nicht reichten) und `arbeitsspeicher.heapGrenzeMb`/`heapBelegtMb`.
+- Rückweg für alles: `OLY_DRAFT_VORRECHNEN=aus`. Speicher (24.12., Cloud): beim Überlegen rund 80 MB Heap zusätzlich (Prozess früher gemessen rund 500 MB,
+  1,2 → 1,7 GB); der gemerkte Lauf zum Übernehmen fällt darin nicht auf. Unter 900 MB freiem Speicher oder 500 MB bis zur
+  Heap-Grenze fällt es aus.
 
 ## Platz auf dem Server: Aktueller Stand der Blocker (Kurzfassung, Verlauf in `docs/CLAUDE-ALT.md`)
 

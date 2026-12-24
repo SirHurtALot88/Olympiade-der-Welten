@@ -93,7 +93,7 @@
   line-height: 1.4;
 }
 .fb-band .fb-reiter {
-  /* Direkt hinter dem Seitennamen, vor den Teamwerten: kurze Reiterzeilen; passt eine nicht, bricht sie dort in zwei Reihen. */
+  /* Hinter den Teamwerten: kurze Reiterzeilen; passt eine nicht, bricht sie dort in zwei Reihen. */
   order: 1;
   flex: 1 1 0;
   min-width: 0;
@@ -193,13 +193,25 @@
 .fb-band .fb-slot:empty {
   display: none;
 }
+/* TEAMWERTE UND SPIELTAG (Chris 24.12.): linksbündig direkt hinter der Seitennamen-Spalte, also an derselben Kante wie die Kacheln der
+   zweiten Zeile (`.fb-sk-vorne` ist genauso breit und hält denselben Abstand). Reiter der Seite folgen dahinter. */
+.fb-band .fb-werte {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.55em;
+}
+.fb-band .fb-werte:empty {
+  display: none;
+}
 .foundation-shell.app-shell .fb-band .fb-rechts {
-  /* rechte Gruppe (Zusätze, Teamwerte, Saison, Suche, Weiter) schrumpft nie: der Mittelslot gibt Platz ab,
+  /* rechte Gruppe (Zusätze, Suche, Weiter) schrumpft nie: der Mittelslot gibt Platz ab,
      sonst ragt der Weiter-Knopf über den Bildschirmrand (trainingCompact) */
   flex: 0 0 auto;
   order: 2;
   min-width: 0;
-  /* Immer rechtsbündig: Saison, Suche und Weiter stehen auf jeder Seite an derselben Stelle (Chris 22.12.). */
+  /* Immer rechtsbündig: Suche und Weiter stehen auf jeder Seite an derselben Stelle (Chris 22.12.). */
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -791,6 +803,10 @@ button.fb-chip:hover {
     flex: 1 1 100%;
     justify-content: flex-end;
   }
+  .fb-band .fb-werte {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
   .foundation-takt {
     width: 100%;
   }
@@ -1078,7 +1094,8 @@ button.fb-chip:hover {
 }
 @media (min-width: 761px) {
   .foundation-shell.app-shell:has(.foundation-shell-layout.is-bc-rail) {
-    width: calc(100vw - var(--rw));
+    /* Nicht `100vw`: das zählt den senkrechten Rollbalken von Windows mit und schiebt dann auch quer einen Balken rein (24.12.). */
+    width: auto;
     margin-left: var(--rw);
   }
 }

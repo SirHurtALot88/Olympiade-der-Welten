@@ -2,7 +2,8 @@
 
 /**
  * START-LEISTE (22.12., `docs/regeln/start-ziele.md`): zeigt auf dem Weg zum Draft den Auftrag des Vorstands und, solange noch nicht
- * gedraftet wird, an welcher Stelle der Reihenfolge Geld in der Liga, Vorstand, Sponsor, Scouting, Draft man steht. Nur Anzeige.
+ * gedraftet wird, an welcher Stelle der Reihenfolge man steht: Geld in der Liga, Vorstand, Sponsor, Scouting, Draft bzw. mit
+ * `sponsorNachDraft` (24.12.) Geld in der Liga, Vorstand, Scouting, Draft, Sponsor. Nur Anzeige.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import LigaGeldKnopf from "@/app/foundation/liga-geld/LigaGeldDialog";
@@ -20,6 +21,11 @@ const SCHRITTE: Array<[StartSchrittId, string]> = [
   ["draft", "Draft"],
 ];
 
+const SCHRITTE_SPONSOR_NACH_DRAFT: Array<[StartSchrittId, string]> = [
+  ...SCHRITTE.filter(([id]) => id !== "sponsor"),
+  ["sponsor", "Sponsor"],
+];
+
 /** Die zwei Ziele als kurze Zeile; rendert nichts, wenn die Regel nicht gilt. */
 export function StartZielZeile({ gameState, teamId }: { gameState: GameState; teamId: string | null | undefined }) {
   const ziel = startZielText(gameState, teamId);
@@ -34,10 +40,18 @@ export function StartZielZeile({ gameState, teamId }: { gameState: GameState; te
   );
 }
 
-export function StartSchrittKette({ aktiv, fertig }: { aktiv: StartSchrittId; fertig: Partial<Record<StartSchrittId, boolean>> }) {
+export function StartSchrittKette({
+  aktiv,
+  fertig,
+  sponsorNachDraft = false,
+}: {
+  aktiv: StartSchrittId;
+  fertig: Partial<Record<StartSchrittId, boolean>>;
+  sponsorNachDraft?: boolean;
+}) {
   return (
     <ol className="stz-kette" aria-label="Reihenfolge zum Saisonstart">
-      {SCHRITTE.map(([id, name], index) => (
+      {(sponsorNachDraft ? SCHRITTE_SPONSOR_NACH_DRAFT : SCHRITTE).map(([id, name], index) => (
         <li key={id} className={`${id === aktiv ? "an" : ""}${fertig[id] ? " fertig" : ""}`} aria-current={id === aktiv ? "step" : undefined}>
           <span className="nr">{fertig[id] ? "✓" : index + 1}</span>
           {name}
@@ -71,11 +85,11 @@ export default function StartZielLeiste({
     // Ab dem Vorstand ist der Überblick abgehakt; er bleibt über den Knopf erreichbar.
     geld: aktiv !== "geld",
     vorstand: !stand.vorstandOffen,
-    sponsor: !stand.sponsorOffen,
+    sponsor: !stand.sponsorNachDraft && !stand.sponsorOffen,
   };
   return (
     <div className="stz-leiste" role="note" data-testid="start-ziel-leiste">
-      <StartSchrittKette aktiv={aktiv} fertig={fertig} />
+      <StartSchrittKette aktiv={aktiv} fertig={fertig} sponsorNachDraft={stand.sponsorNachDraft} />
       <StartZielZeile gameState={gameState} teamId={teamId} />
       {offenText ? <span className="stz-offen" data-testid="start-ziel-offen">{offenText}</span> : null}
       {!ohneGeldKnopf && (aktiv === "vorstand" || aktiv === "scouting") ? <LigaGeldKnopf gameState={gameState} teamId={teamId!} /> : null}

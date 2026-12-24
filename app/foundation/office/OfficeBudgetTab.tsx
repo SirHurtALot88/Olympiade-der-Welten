@@ -230,11 +230,13 @@ function Vereinbarung({
   const gehZeilen = [
     {
       key: "trag",
-      l: h.festeEinnahmen != null ? "Tragbar aus festen Einnahmen" : "Tragbar aus Sponsor und Zielgehalt",
+      l: h.eigeneEinnahmen != null ? "Tragbar aus erwarteten Einnahmen" : h.festeEinnahmen != null ? "Tragbar aus festen Einnahmen" : "Tragbar aus Sponsor und Zielgehalt",
       w: C(h.tragbaresGehalt, 1),
       tip:
         h.festeEinnahmen != null
-          ? `Feste Einnahmen ${f1(h.festeEinnahmen)} C.`
+          ? h.eigeneEinnahmen != null
+            ? `Erwartete Einnahmen ${f1(h.festeEinnahmen)} C: TV und Sponsor ${f1(h.sponsorErwartung)} C, eigene ${f1(h.eigeneEinnahmen)} C (Tickets, Marketing, Partner, Boni, Prämien).`
+            : `Feste Einnahmen ${f1(h.festeEinnahmen)} C.`
           : `Das Höhere aus Sponsor ${f1(h.sponsorErwartung)} C und Zielgehalt ${f1(h.zielgehalt)} C.`,
     },
     { key: "q", l: "Freigabe, nie unter 75 %", w: prozent(geh.quote), tip: geh.grund },

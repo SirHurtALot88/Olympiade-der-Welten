@@ -35,7 +35,7 @@ import {
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabellen";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
-import { beurteileTisch, tischLage, verhandlungstischGilt, type TischWahl } from "@/lib/finance/verhandlungstisch";
+import { bereinigeTischWahl, beurteileTisch, rechneTisch, tischGesperrt, tischLage, verhandlungstischGilt, wasBrauchstDu, wasGibstDu, type TischLage, type TischWahl } from "@/lib/finance/verhandlungstisch";
 import { BEREICH_WORT } from "@/lib/finance/verhandlungstisch-punkte";
 import { lesVorstandZustand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { CHARAKTER_TEXT, VERHANDLUNG_VERTRAUEN_FAKTOR, gespraechCharakter, verhandlungNeuFuer } from "@/lib/finance/vorstand-gespraech";
@@ -45,10 +45,12 @@ import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 import { budgetZielBuchung, zielBuchungSatz, type BudgetZielBuchung } from "@/lib/finance/budget-ziel-buchung";
 import { UMSCHICHT_GRENZE_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { geldRestFuer } from "@/lib/resolve/geld-rest";
+import { draftGeldFaktorFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { C, prozent, vz, zahl } from "./office-format";
 
 import BudgetHebelSpalten from "./BudgetHebelSpalten";
-import { Verhandlungstisch, type TischKachel } from "./Verhandlungstisch";
+import { Verhandlungstisch, type TischKachel, type TischWerk } from "./Verhandlungstisch";
 
 import "./budget-gespraech.css";
 
@@ -92,6 +94,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const [wahl, setWahl] = useState<BudgetWahl>(() => gemerkt?.wahl ?? budgetStartWahl(gameState, teamId));
   // Bis zur Unterschrift merken; mit Stempel (oder zurueck auf der Lage) die Ablage raeumen.
   // VERHANDLUNGSTISCH (24.12., neue Spiele): statt der Hebel liegt ein Tisch in Schritt 2; `punkte` ist seine Wahl (nach der Unterschrift die unterschriebene).
+  // GELD_REST: Vor dem Draft rechnet der Gehaltstopf mit dem festen Richtwert; das erwartete TV-Geld steht in „Geld in der Liga“.
+  const rechenwertImDraft = geldRestFuer(gameState) === "neu" && draftGeldFaktorFuer(gameState, teamId) > 1;
   const tischModus = useMemo(() => verhandlungstischGilt(gameState), [gameState]);
   const lageTisch = useMemo(() => (tischModus ? tischLage(gameState, teamId) : null), [tischModus, gameState, teamId]);
   const [punkte, setPunkte] = useState<TischWahl>(() => gemerkt?.punkte ?? ((stempel ? lesVorstandZustand(gameState, teamId).tisch?.wahl : null) as TischWahl | null) ?? {});
@@ -151,16 +155,31 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const setze = (p: Partial<BudgetWahl>, neuVerhandeln = true) => setWahl((w) => ({ ...w, ...p, ...(neuVerhandeln && ("ambition" in p || "ruecklage" in p) ? { zusagen: [] } : {}) }));
 
   async function unterschreibe(mitWahl: BudgetWahl, mitPunkten: TischWahl = punkte) {
-    if (!onAktion) return;
+    if (!onAktion) return false;
     setBusy(true);
     try {
       const r = await onAktion(tischModus ? { aktion: "tisch_unterschreiben", punkte: mitPunkten } : { aktion: "budget_unterschreiben", wahl: mitWahl });
       setMeldung(r.meldung);
       if (r.ok) setSchritt(3);
+      return r.ok;
     } finally {
       setBusy(false);
     }
   }
+
+  // „Vorstandsforderungen ohne Änderung akzeptieren“ (Chris 24.12.): sein Vorschlag gilt, auch wenn vorher etwas ausgewählt war, und das
+  // Gespräch ist zu. Schon Unterschriebenes bleibt. Kostet kein Vertrauen und kein Gespräch.
+  async function ohneAenderung() {
+    if (!unterschrieben && darf && !(await unterschreibe(budgetStartWahl(gameState, teamId), {}))) return;
+    setWahl(budgetStartWahl(gameState, teamId));
+    if (imTor) {
+      // Im Tor führt „Weiter“ erst, wenn alle unterschrieben haben; sonst bleibt die Vereinbarung stehen.
+      if (onFertig && wartetAuf.length === 0) onFertig();
+    } else onZurueck?.();
+  }
+  const ohneKnopf = (
+    <button type="button" className="btn" data-testid="vt-ohne-aenderung" disabled={busy} onClick={() => void ohneAenderung()}>Vorstandsforderungen ohne Änderung akzeptieren</button>
+  );
 
   // Kader-Ausblick: wie viele Spieler tragen beide Toepfe zum Marktpreis (Median des freien Marktes).
   const platzFee = Math.max(1, u.standVorschlag.kaderpflicht.platzAbloese);
@@ -389,7 +408,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               {v0.stand.herleitung.festeEinnahmen != null
                 ? nachDraft != null
                   ? "Feste Einnahmen, voller Kader höchstens +10 %, gekürzt höchstens auf 75 %."
-                  : "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
+                  : v0.stand.herleitung.eigeneEinnahmen != null
+                    ? "Basis sind alle erwarteten Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
+                    : "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
                 : `Tragbar ist das Höhere aus den erwarteten Einnahmen (${v0.stand.herleitung.tvErwartung != null ? "TV-Gelder und Sponsor" : "Sponsor"}) und dem Gehalt eines vollen Kaders. Gekürzt wird höchstens auf 75 %.`}
               {v0.stand.herleitung.ohneEinnahmen ? <b data-testid="bg-gehalt-vorlaeufig"> Vorläufig: ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</b> : null}
               {nachDraft != null ? <b data-testid="bg-gehalt-nach-draft"> {nachDraftSatz(nachDraft, (v) => C(v, 1))}</b> : v0.stand.herleitung.draftGeldFaktor ? <b data-testid="bg-gehalt-startgeld"> Mit Startgeld: gilt nur im Draft, danach wird ohne den Faktor neu gerechnet.</b> : null}
@@ -397,14 +418,17 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="rech">
               {v0.stand.herleitung.tvErwartung != null ? (
                 <>
-                  <div data-testid="bg-gehalt-tv"><span>TV-Gelder, erwartet</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
+                  <div data-testid="bg-gehalt-tv"><span>TV-Gelder{rechenwertImDraft ? ", Rechenwert nur im Draft" : ", erwartet"}</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
                   <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung - v0.stand.herleitung.tvErwartung, 1)}</b></div>
                 </>
               ) : v0.stand.herleitung.festeEinnahmen == null ? (
                 <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
               ) : null}
+              {v0.stand.herleitung.eigeneEinnahmen != null ? (
+                <div data-testid="bg-gehalt-eigene"><span>Eigene Einnahmen, erwartet<small>Tickets, Marketing, Partner, Boni, Prämien</small></span><b className="t">{C(v0.stand.herleitung.eigeneEinnahmen, 1)}</b></div>
+              ) : null}
               {v0.stand.herleitung.festeEinnahmen != null ? (
-                <div><span>{v0.stand.herleitung.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
+                <div><span>{v0.stand.herleitung.eigeneEinnahmen != null ? "= erwartete Einnahmen" : v0.stand.herleitung.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : v0.stand.herleitung.eigeneEinnahmen != null ? "alle Einnahmen der Saison" : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
               ) : null}
               <div data-testid="bg-gehalt-aufschlag"><span>+ Aufschlag für den Soll-Kader<small>er kostet {C(v0.stand.herleitung.zielgehalt, 1)}</small></span><b className="t">{C(v0.stand.herleitung.tragbaresGehalt - (v0.stand.herleitung.festeEinnahmen ?? v0.stand.herleitung.sponsorErwartung), 1)}</b></div>
               <div><span>× Gehaltsquote</span><b className="t">{prozent(v0.stand.gehalt.quote)}</b></div>
@@ -436,7 +460,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       </div>
       <div className="fuss" data-testid="budget-weg">
         <span className="hin">{tischModus ? "Sie können den Vorschlag so annehmen oder am Tisch verhandeln." : "Sie können den Vorschlag so annehmen oder verhandeln. Höchstens drei Schritte."}</span><span className="sp" />
-        <button type="button" className="btn" onClick={() => { setWahl(budgetStartWahl(gameState, teamId)); setPunkte({}); setSchritt(3); }}>Vorschlag annehmen</button>
+        {ohneKnopf}
         <button type="button" className="btn ja" onClick={() => setSchritt(2)}>Verhandeln<BcIcon name="rechts" /></button>
       </div>
     </>
@@ -477,6 +501,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       <div className="fuss">
         <button type="button" className="btn" onClick={() => setSchritt(1)}><BcIcon name="zurueck" />Lage</button><span className="sp" />
         <span className="hin">{u.urteil === "zustimmung" ? "Der Vorstand sagt zu. Weiter zur Vereinbarung." : u.urteil === "gegenangebot" ? "Gegenangebot annehmen oder anders balancieren." : "Abgelehnt: so kommt keine Vereinbarung zustande."}</span>
+        {ohneKnopf}
         <button type="button" className="btn ja" disabled={u.urteil !== "zustimmung"} onClick={() => setSchritt(3)}>Zur Vereinbarung<BcIcon name="rechts" /></button>
       </div>
     </>
@@ -526,6 +551,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       <div className="fuss">
         <button type="button" className="btn" onClick={() => setSchritt(1)}><BcIcon name="zurueck" />Lage</button><span className="sp" />
         <span className="hin">{u.urteil === "zustimmung" ? "Der Vorstand sagt zu. Weiter zur Vereinbarung." : u.urteil === "gegenangebot" ? "Gegenangebot annehmen oder kleiner bitten." : "Abgelehnt: so kommt keine Vereinbarung zustande."}</span>
+        {ohneKnopf}
         <button type="button" className="btn ja" disabled={u.urteil !== "zustimmung"} onClick={() => setSchritt(3)}>Zur Vereinbarung<BcIcon name="rechts" /></button>
       </div>
     </>
@@ -579,7 +605,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="gtopf" style={{ ["--c" as string]: "var(--gast)" }}>
               <h3>Gehaltstopf</h3><span className="gk">{kasse ? "Neue Verträge und Erhöhungen" : "Neue Verträge und Erhöhungen · harte Grenze"}</span>
               <div className="rech">
-                <div><span>{s.herleitung.festeEinnahmen != null ? `Tragbar aus festen Einnahmen ${f1(s.herleitung.festeEinnahmen)} C${s.herleitung.tvErwartung != null ? ` (TV-Gelder ${f1(s.herleitung.tvErwartung)} C, Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C)` : ""}${s.herleitung.draftGeldFaktor ? " (mit Startgeld, nur im Draft)" : ""}` : `Tragbar: das Höhere aus ${s.herleitung.tvErwartung != null ? `TV-Geldern ${f1(s.herleitung.tvErwartung)} C plus Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C` : `Sponsor ${f1(s.herleitung.sponsorErwartung)} C`} und Zielgehalt ${f1(s.herleitung.zielgehalt)} C${s.herleitung.ohneEinnahmen ? " (vorläufig, ohne Sponsor)" : ""}`}</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
+                <div><span>{s.herleitung.festeEinnahmen != null ? `Tragbar aus ${s.herleitung.eigeneEinnahmen != null ? "erwarteten" : "festen"} Einnahmen ${f1(s.herleitung.festeEinnahmen)} C${s.herleitung.tvErwartung != null ? ` (TV-Gelder ${f1(s.herleitung.tvErwartung)} C, Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C${s.herleitung.eigeneEinnahmen != null ? `, eigene Einnahmen ${f1(s.herleitung.eigeneEinnahmen)} C` : ""})` : ""}${s.herleitung.draftGeldFaktor ? " (mit Startgeld, nur im Draft)" : ""}` : `Tragbar: das Höhere aus ${s.herleitung.tvErwartung != null ? `TV-Geldern ${f1(s.herleitung.tvErwartung)} C plus Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C` : `Sponsor ${f1(s.herleitung.sponsorErwartung)} C`} und Zielgehalt ${f1(s.herleitung.zielgehalt)} C${s.herleitung.ohneEinnahmen ? " (vorläufig, ohne Sponsor)" : ""}`}</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
                 <div><span>× Gehaltsquote, nie unter 75 %</span><b className="t">{prozent(s.gehalt.quote)}</b></div>
                 {s.kaderpflicht.zuschlagGehalt > 0.004 ? <div><span>+ Plätze für den Kader zum Marktpreis (schrumpft mit dem Kader)</span><b className="t">{C(s.kaderpflicht.zuschlagGehalt, 1)}</b></div> : null}
                 {s.gehalt.ausKasse ? <AusKasseZeilen gehalt={s.gehalt} ak={s.gehalt.ausKasse} /> : null}
@@ -620,6 +646,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       <div className="fuss">
         <button type="button" className="btn" onClick={() => setSchritt(2)} disabled={gekauft}><BcIcon name="zurueck" />Nachverhandeln</button><span className="sp" />
         <span className="hin">{meldung ?? (gekauft ? "Es wurde schon gekauft: die Vereinbarung steht." : unterschrieben ? "Gestempelt. Die Töpfe gelten ab dem ersten Pick." : "Mit der Unterschrift gelten die Töpfe für die ganze Saison.")}</span>
+        {unterschrieben ? null : ohneKnopf}
         {unterschrieben && onFertig ? (
           <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>{fertigLabel}<BcIcon name="rechts" /></button>
         ) : (
@@ -744,9 +771,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     })();
     return (
       <Verhandlungstisch
-        lage={lageTisch}
+        werk={tischWerk(lageTisch)}
         wahl={punkte}
-        onWahl={setPunkte}
+        onWahl={(w) => setPunkte(w as TischWahl)}
         wappen={wappen}
         teamName={team?.name ?? teamId}
         manager={tisch.find((z) => z.teamId === teamId)?.ownerLabel ?? "Manager"}
@@ -757,7 +784,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         kacheln={kacheln}
         vertrauenKachel={{ gut: u.folge.ok, schlecht: u.folge.nein }}
         onLage={() => setSchritt(1)}
-        onAbschliessen={(w) => void unterschreibe(u.wirksam, w)}
+        onOhneAenderung={() => void ohneAenderung()}
+        onAbschliessen={(w) => void unterschreibe(u.wirksam, w as TischWahl)}
         darf={darf}
         meldung={meldung ?? (gekauft ? "Es wurde schon gekauft: die Vereinbarung steht." : null)}
       />
@@ -778,6 +806,22 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       )}
     </div>
   );
+}
+
+/** Der Tisch vor dem Draft für die Seite: die Punkte und die Rechnung aus `lib/finance/verhandlungstisch.ts`. */
+function tischWerk(lage: TischLage): TischWerk {
+  return {
+    charakter: lage.angebot.charakter,
+    gib: lage.angebot.gib,
+    nimm: lage.angebot.nimm,
+    vertrauen: lage.vertrauen,
+    sperre: lage.sperre,
+    bereinige: (w) => bereinigeTischWahl(lage.angebot, w as TischWahl),
+    gesperrt: (w) => tischGesperrt(lage.angebot, w as TischWahl),
+    rechne: (w) => rechneTisch(lage, w as TischWahl),
+    brauche: (w) => wasBrauchstDu(lage, w as TischWahl),
+    gibst: (w) => wasGibstDu(lage, w as TischWahl),
+  };
 }
 
 /** Eine Seite des Tisches für die Vereinbarung: eine Zeile in Worten, die Einzelheiten im Hover. */

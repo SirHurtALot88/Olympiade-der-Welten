@@ -315,7 +315,7 @@ function Geldfluss({ u, spieltage, grenze, liga, children }: { u: MarketingTeamU
           tipp={teamAnteilTipp}
         />
         <span className="mk-op" aria-hidden="true">+</span>
-        <Kasten titel="Teammarke" wert={C1(u.teammarke)} unten="fester Sockel nach Budget-Rang" />
+        <Kasten titel="Teammarke" wert={C1(u.teammarke)} unten={u.teammarkeNachFans ? "Sockel nach Fans und Beliebtheit" : "fester Sockel nach Budget-Rang"} />
         <span className="mk-op" aria-hidden="true">×</span>
         <Kasten
           titel="Weltlage"

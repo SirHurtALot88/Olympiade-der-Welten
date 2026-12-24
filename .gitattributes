@@ -1,0 +1,2 @@
+# Windows-Stapeldateien: Zeilenenden CRLF unveraendert lassen.
+scripts/lokal/**/*.cmd -text

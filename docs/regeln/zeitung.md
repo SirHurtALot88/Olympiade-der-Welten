@@ -4,6 +4,7 @@ Konzept: `docs/design/arenabote-dynamisch-23-12.md`. Code: `lib/zeitung/`, `app/
 
 ## Chris, wörtlich (23.12.)
 
+- „sollte nicht schon eine nach dem draft kommen und die highlights hervorheben?“ (24.12.)
 - „das soll jetzt nicht auf jedes Team zugeschnitten sein, sondern das muss ja für alle gleichermaßen passen.“
 - „Vielleicht dann auch nicht nur Fox pausiert wegen einer Depression, sondern wie war denn die Leistung? Ist das so ein Leistungsträger im Team, dass man so ein Gefühl für die Spieler bekommt“
 - „Apropos Gesicht, da solltest du wahrscheinlich auch mal die Profilbilder dann von den Spielern zeigen, wenn es um die geht. Selbst wenn es erstmal nur klein ist oder so. Also bei der Zeitung.“
@@ -18,4 +19,5 @@ Konzept: `docs/design/arenabote-dynamisch-23-12.md`. Code: `lib/zeitung/`, `app/
 - **Gesichter** setzt `mitPortraets` zentral: Aufmacher groß, sonst klein, Listenzeilen mini; Klick öffnet die Akte.
 - **Ton bei Verletzungen:** ohne Witz.
 - **Kein Zitat zweimal** in derselben Ausgabe, auch über beide Ligen.
+- **Draft-Ausgabe** (`lib/zeitung/draft.ts`): Ausgabe 1 („Spieltag 0“), sobald `ligaDraft` fertig ist. Nur Picks, Ablösen und Kaderstärke-Ränge, keine Gehälter, keine Merklisten, kein Abschnitt für den Leser. Eingefroren mit dem ersten Spieltag; fehlt sie, wird sie bis zur Halbzeit nachgeholt, danach nicht mehr.
 - **Aussehen:** graues Zeitungspapier mit schwarzer Schrift auf dem dunklen Tisch der App (Papierkorn, Falz, Schnittkante, zweiter Bogen darunter), Bilder schwarzweiß, Rubriken dunkelrot. Alles in `arenabote.css`, ohne Bilddateien.

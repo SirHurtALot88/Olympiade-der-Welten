@@ -74,8 +74,6 @@ import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
 
 /** So oft holt die Seite den Spielstand nach, wenn die Kopfzeile nicht zum Brett passt (je Draft-Stand). */
 const KOPF_VERSUCHE = 5;
-/** Schonfrist für das Nachladen der Kopfzeile, solange die KI dran ist: in ihr kommt meist der Klick auf „Vor zu meinem Pick“. */
-const KOPF_VERZUG_MS = 3000;
 
 function leseBericht(schluessel: string): string | null {
   try {
@@ -103,7 +101,10 @@ export default function LigaDraftSeite({
   setupFehlgeschlagen = false,
   onTakt,
   onWeiter,
+  onWeiterZumMarkt,
+  weiterLabel,
   onZumOffice,
+  onZurUebersicht = onWeiter,
   startSperre,
 }: {
   hostProps: FoundationMarketV2ShellHostProps;
@@ -115,6 +116,12 @@ export default function LigaDraftSeite({
   /** 23.12.: vor dem ersten Pick fehlt noch eine Unterschrift. Mit `weiter` bei einem eigenen Team, ohne bei einem Mitspieler. */
   startSperre?: { text: string; weiter: { label: string; onClick: () => void } | null } | null;
   onWeiter: () => void;
+  /** „Zur Übersicht“ nach dem Draft: führt wirklich auf die Übersicht, nicht auf den zuletzt offenen Reiter (Chris 24.12.). Fehlt = `onWeiter`. */
+  onZurUebersicht?: () => void;
+  /** 24.12.: „Zum Transfermarkt“ nach dem Draft laedt und schliesst wie `onWeiter`, fuehrt aber nirgends sonst hin. */
+  onWeiterZumMarkt?: () => void;
+  /** 24.12.: was nach „Weiter“ kommt, wenn es nicht die Uebersicht ist. */
+  weiterLabel?: string;
   /** „Zurück ins Office“ — der Draft pausiert (Takt läuft hier), der Zustand liegt im Spielstand. */
   onZumOffice?: () => void;
 }) {
@@ -223,30 +230,19 @@ export default function LigaDraftSeite({
     return ladung;
   }, [activeSaveId]);
   // SCHNELLER PICK (24.12.): fährt die KI nach dem eigenen Pick ohne Klick weiter, lädt die Kopfzeile erst, wenn du wieder dran
-  // bist. Sonst rechnet der Server den ganzen Spielstand samt Listen mitten in die KI-Züge (gemessen rund 2,5 s).
+  // bist. Sonst baut der Server den Stand für den Browser mitten in die KI-Züge.
   const kiDran = draft.schnellerPick && draft.tempo > 0 && Boolean(ansicht?.amZug?.automatisch);
   const kopfWartet = kiDran && (draft.immerVor || draft.vor || draft.hintergrund || draft.angestossen);
-  // Ohne „Immer vorspulen“ kommt der Klick auf „Vor zu meinem Pick“ erst kurz nach dem eigenen Pick: so lange wartet die Kopfzeile,
-  // sonst läuft ihr Nachladen samt Folgeanfragen mitten in die KI-Züge (gemessen rund 1,5 s).
-  const kopfVerzug = kiDran ? KOPF_VERZUG_MS : 0;
   useEffect(() => {
-    if (!kopfSchluessel) return undefined;
+    if (!kopfSchluessel) return;
     if (kopfGesehen.current === null) {
       kopfGesehen.current = kopfSchluessel;
-      return undefined;
+      return;
     }
-    if (kopfGesehen.current === kopfSchluessel || kopfWartet) return undefined;
-    const lade = () => {
-      kopfGesehen.current = kopfSchluessel;
-      void ladeKopf();
-    };
-    if (kopfVerzug === 0) {
-      lade();
-      return undefined;
-    }
-    const timer = window.setTimeout(lade, kopfVerzug);
-    return () => window.clearTimeout(timer);
-  }, [kopfSchluessel, kopfWartet, kopfVerzug, ladeKopf]);
+    if (kopfGesehen.current === kopfSchluessel || kopfWartet) return;
+    kopfGesehen.current = kopfSchluessel;
+    void ladeKopf();
+  }, [kopfSchluessel, kopfWartet, ladeKopf]);
 
   // 23.12.: ein einziger Nachlade-Anstoss reicht nicht — kommt die Seite erst nach dem Pick zum ersten Mal an die Ansicht oder geht die
   // Ladung verloren (eine neuere Anfrage gewinnt), bleiben Kaderwert, Gehälter und Cash oben stehen. Darum vergleicht die Seite den
@@ -273,12 +269,12 @@ export default function LigaDraftSeite({
           if (!weg) setKopfRunde((n) => n + 1);
         });
       }, 500);
-    }, 1000 + kopfVerzug);
+    }, 1000);
     return () => {
       weg = true;
       window.clearTimeout(timer);
     };
-  }, [kopfHinkt, kopfSchluessel, kopfRunde, kopfWartet, kopfVerzug, ladeKopf]);
+  }, [kopfHinkt, kopfSchluessel, kopfRunde, kopfWartet, ladeKopf]);
 
   // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
   const [nachScoutLauf, setNachScoutLauf] = useState(0);
@@ -691,7 +687,7 @@ export default function LigaDraftSeite({
   const takt = ((): DraftTaktZustand | null => {
     if (!ansicht) return null;
     const mein = ansicht.mein;
-    if (ansicht.status === "fertig") return { label: "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
+    if (ansicht.status === "fertig") return { label: weiterLabel?.replace(/^Weiter zum/, "Zum") ?? "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onZurUebersicht };
     if (mein?.status === "nachzug" && ansicht.status === "nachzug") {
       // Die Leertaste bleibt beim Bieten. Beendet wird mit dem eigenen Knopf oben (ohne Leertaste, mit Rückfrage), sonst beendet der Rhythmus aus Versehen den Draft.
       return pickKnopf ?? { label: mein.darfFertig ? "Nachzug" : `Noch ${Math.max(0, ansicht.regeln.minKader - mein.kader)} Pflichtplätze`, title: "Du pickst in Ruhe", statusClass: "is-blocked", onClick: () => {} };
@@ -823,14 +819,15 @@ export default function LigaDraftSeite({
         <ErgebnisSeite
           k={kontext}
           daten={ergebnis}
-          onWeiter={onWeiter}
+          onWeiter={onZurUebersicht}
+          weiterLabel={weiterLabel}
           marktOeffnet={marktOeffnet}
           // 22.12.: die Draft-Seite bleibt stehen, bis der Spielstand da ist (`onWeiter` laedt und schliesst dann). Der Wechsel
           // baut sie nicht mehr neu auf (Shell-Schluessel „liga-draft“) und steht mit in der Adresse, sonst landete ein Neuladen im Office.
           onZumMarkt={() => {
             setMarktOeffnet(true);
             setFoundationView("marketV2", hostProps.setActiveView);
-            onWeiter();
+            (onWeiterZumMarkt ?? onWeiter)();
           }}
         />
       ) : (

@@ -1,4 +1,5 @@
 import { bucheKlubAbschiede } from "@/lib/klub/klub-buch";
+import { stempleLohnWachstum } from "@/lib/resolve/lohn-wachstum";
 import { stempleKlubVerhaeltnis } from "@/lib/resolve/klub-verhaeltnis";
 import { stempleGebaeudeUeberschuss } from "@/lib/resolve/gebaeude-ueberschuss";
 import { stempleArenaNachLaden } from "@/lib/arena/arena-regel";
@@ -51,6 +52,7 @@ import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
 import { stempleStaerkeAnker } from "@/lib/resolve/staerke-anker";
 import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
+import { stempleArenaSpreizung } from "@/lib/resolve/arena-spreizung";
 import { stempleArenaStart } from "@/lib/resolve/arena-start";
 import { archivSaisonsFuer, stempleArchivSaisons } from "@/lib/resolve/archiv-saisons";
 import { holeArchivSaisons, schreibeArchivSaisons, sichereVorErstemArchivieren } from "@/lib/persistence/saison-archiv";
@@ -127,6 +129,7 @@ import { stempleDraftGehaltBoden } from "@/lib/resolve/draft-gehalt-boden";
 import { stempleVorstandRegler } from "@/lib/resolve/vorstand-regler";
 import { stempleLohnUnten } from "@/lib/resolve/lohn-unten";
 import { stempleGebaeudeArten } from "@/lib/resolve/gebaeude-arten";
+import { stempleGebaeudeWerte } from "@/lib/resolve/gebaeude-werte";
 import { stempleLohnGebiet } from "@/lib/resolve/lohn-gebiet";
 import { stempleKaufHaltbar } from "@/lib/resolve/kauf-haltbar";
 import { stempleGehaltPuffer } from "@/lib/resolve/gehalt-puffer";
@@ -229,6 +232,7 @@ import { stempleSponsorTreue } from "@/lib/resolve/sponsor-treue";
 import { stempleSponsorLos } from "@/lib/resolve/sponsor-los";
 import { stempleStartplatzLiga } from "@/lib/resolve/startplatz-liga";
 import { stempleSponsorScheinZiel } from "@/lib/resolve/sponsor-schein-ziel";
+import { stempleSponsorNachDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { stempleStartZiele } from "@/lib/resolve/start-ziele";
 import { stempleMarktwertAufschlag } from "@/lib/resolve/marktwert-aufschlag";
 import { stempleMarktwertNebel } from "@/lib/resolve/marktwert-nebel";
@@ -267,12 +271,14 @@ import { stempleTransferImmer } from "@/lib/resolve/transfer-immer";
 import { stempleKaderAmWechsel } from "@/lib/resolve/kader-am-wechsel";
 import { stempleKaufZusage } from "@/lib/resolve/kauf-zusage";
 import { stempleVerlaengertSperre } from "@/lib/resolve/verlaengert-sperre";
+import { stempleLieblingZiel } from "@/lib/resolve/liebling-ziel";
 import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
 import { stempleKiDraftLore } from "@/lib/resolve/ki-draft-lore";
 import { stempleKiLoreMarkt } from "@/lib/resolve/ki-lore-markt";
 import { stempleKiDraftTabelle } from "@/lib/resolve/ki-draft-tabelle";
 import { stempleWeltBoerse, weltBoerseUebergangAktiv } from "@/lib/resolve/welt-boerse";
 import { stempleNotReserve } from "@/lib/resolve/not-reserve";
+import { stempleErloesNachFreigabe } from "@/lib/resolve/erloes-nach-freigabe";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
 import { stempleVorstandVerhandlung } from "@/lib/resolve/vorstand-verhandlung";
@@ -352,6 +358,11 @@ import { normalisiereSpielerRasse } from "@/lib/players/rasse-umbenennung";
 import { stempleVorstandFensterTopf } from "@/lib/resolve/vorstand-fenster-topf";
 import { stempleKiOhneTausch } from "@/lib/resolve/ki-ohne-tausch";
 import { stempleWechselGehalt } from "@/lib/resolve/wechsel-gehalt";
+import { pruefePcSperre, verlieheneSpielstaende, pruefeNeuesSpielErlaubt } from "@/lib/pc-abgleich/ausleihe";
+import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
+import { stempleGeldRestVorabMitZusage } from "@/lib/sponsors/sponsor-topf-stichtag";
+import { stempleGeldRest } from "@/lib/resolve/geld-rest";
+import { stempleSponsorVertragsform } from "@/lib/resolve/sponsor-vertragsform";
 
 export { enforceRollingSaveRetention };
 
@@ -1775,7 +1786,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
   // KLUB-VERHAELTNIS (23.12.): Stempel fuehren und offene Abschiede / Listen-Eintraege buchen (idempotent, ohne Stempel dieselbe Referenz).
-  const baselineResult = ensurePlayerBaselines(stempleGehaltsNachlass(bucheKlubAbschiede(stempleKlubVerhaeltnis(stempleKiMarktListe(stempleKaderAmWechsel(stempleAuslandsVerletzungen(stempleKaderNachBedarf(stempleKaufBedarf(stempleVertrauenAktuell(stempleWachstumsBremse(stempleTrainingsHaerte(stempleKiKraefte(stempleVerletzungsQuote(stempleVerletzungsMoment(stempleRehaVerletzung(stempleVerletzungsKatalog(stempleKampfRollen(stempleLeidenBehandlung(stempleVorstandEinZiel(stempleDraftRuecklageFest(stempleSpielerLeiden(stempleVerletzungsFolgen(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleVermittlerAngebot(stempleListenStimmung(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleKiLoreMarkt(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleApronScharf(stempleVertragsloseAngebot(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisMitQuote(stempleAuslandGehaltWelt(stempleEigeneSponsoren(stempleGebaeudeArten(stempleGebaeudeUeberschuss(stempleLohnUnten(stempleLohnKlassen(stempleLigageld(stempleAuslandKader(stempleDraftGeld(stempleDraftGehaltBoden(stempleDraftGehaltRahmen(stempleKarriereEnde(stempleMarktwertNebel(stempleMarktwertAufschlag(stempleMarktwertModell(stempleAuslandReichtum(stempleAbloeseRaten(stempleVerhandlungGeduld(stempleHandgeldNurFrei(stempleVerhandlungSpieler(stempleEinsatzBoni(stempleVerhandlungKlauseln(stempleKiKaeufer(stempleVerhandlungInteressen(stempleVerhandlungSpielraum(stempleGeldGebiet(stempleLohnGebiet(stempleKaufHaltbar(stempleVertragAufloesen(stempleAbgabeAufloesung(stempleAttributSkala(stempleWechselGehalt(stempleKiOhneTausch(stempleAuslandDirektkauf(stempleMehrWechsel(stempleGeldVerteilung(stempleGehaltPuffer(stempleSaisonKredit(stempleKiAngebote(stempleScoutDuell(stempleVkWeg(stempleAuslandGeld(stempleKiNotkader(stempleVereinslosSofort(stempleKaderSicherung(stempleErsatzDeckel(stempleMindestkaderAusnahme(stempleKaderSymmetrie(stempleStartZiele(stempleSponsorScheinZiel(stempleSponsorTreue(stempleSponsorOhneRang(stempleKaderTraining(stempleVorstandRegler(stempleAufloesungOhneMarktwert(stempleAuslandLohn(stempleAuslandsGm(stempleAuslandMarkt(stempleKiDirektAusland(stempleVorvertrag(stempleAbgangsRegeln(stempleTvGeldSpieltag(stempleVertragsendeOhneGeld(stempleHandgeldAufschlag(stempleVerlaengerungPlan(stempleLaufzeitPlan(stempleAngebotsStreuung(stempleVerkaeuferWichtigkeit(stempleKiKlubWissen(stempleScoutKraft(stempleScoutSpannen(stempleNormalPreis(stempleKaeuferEinstieg(stempleKiFehlkauf(stempleEreignisse(stempleAbschlussBestaetigung(stempleVerkaufsWege(stempleTransferGeldSofort(stemplePlatzLeistung(stempleKapitaenVerletzt(stempleKaufZusage(stempleAuslandBesteFreie(stempleAuslandVolleKader(stempleGeldverleiher(stempleWachstumsFormel(stempleMvsSkala(stempleKiNachwuchs(stempleKiGeldNutzen(stempleKiVerkaufLeistung(stempleMoralLeistung(stempleStartplatzLiga(stempleKadergeldOhneBau(stempleDraftGehaltSpanne(stempleSpannenSaat(stempleKiScoutZiel(stempleSponsorLos(stempleVerlaengertSperre(stempleTeamKern(stempleDraftVerhandlung(stempleDraftLaufzeit(stempleGehaltAusKasse(stempleFruehVerlaengern(stempleVertragsMitte(stempleCharakterAnweisungen(stempleSozialBaustein(stempleBattlefieldBund(trageLoreBeziehungenNach(gameStateWithoutBaseline))))))))))), saveId))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleGeldRestVorabMitZusage(stempleErloesNachFreigabe(stempleGehaltsNachlass(bucheKlubAbschiede(stempleKlubVerhaeltnis(stempleKiMarktListe(stempleKaderAmWechsel(stempleAuslandsVerletzungen(stempleKaderNachBedarf(stempleKaufBedarf(stempleVertrauenAktuell(stempleWachstumsBremse(stempleTrainingsHaerte(stempleKiKraefte(stempleVerletzungsQuote(stempleVerletzungsMoment(stempleRehaVerletzung(stempleVerletzungsKatalog(stempleKampfRollen(stempleLeidenBehandlung(stempleVorstandEinZiel(stempleDraftRuecklageFest(stempleSpielerLeiden(stempleVerletzungsFolgen(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleVermittlerAngebot(stempleListenStimmung(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaSpreizung(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleKiLoreMarkt(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleApronScharf(stempleVertragsloseAngebot(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisMitQuote(stempleAuslandGehaltWelt(stempleEigeneSponsoren(stempleGebaeudeArten(stempleGebaeudeUeberschuss(stempleLohnUnten(stempleLohnKlassen(stempleLigageld(stempleAuslandKader(stempleDraftGeld(stempleDraftGehaltBoden(stempleDraftGehaltRahmen(stempleKarriereEnde(stempleMarktwertNebel(stempleMarktwertAufschlag(stempleMarktwertModell(stempleAuslandReichtum(stempleAbloeseRaten(stempleVerhandlungGeduld(stempleHandgeldNurFrei(stempleVerhandlungSpieler(stempleEinsatzBoni(stempleVerhandlungKlauseln(stempleKiKaeufer(stempleVerhandlungInteressen(stempleVerhandlungSpielraum(stempleGeldGebiet(stempleLohnGebiet(stempleKaufHaltbar(stempleVertragAufloesen(stempleAbgabeAufloesung(stempleAttributSkala(stempleWechselGehalt(stempleKiOhneTausch(stempleAuslandDirektkauf(stempleMehrWechsel(stempleGeldVerteilung(stempleGehaltPuffer(stempleSaisonKredit(stempleKiAngebote(stempleScoutDuell(stempleVkWeg(stempleAuslandGeld(stempleKiNotkader(stempleVereinslosSofort(stempleKaderSicherung(stempleErsatzDeckel(stempleMindestkaderAusnahme(stempleKaderSymmetrie(stempleStartZiele(stempleSponsorScheinZiel(stempleSponsorTreue(stempleSponsorOhneRang(stempleKaderTraining(stempleVorstandRegler(stempleAufloesungOhneMarktwert(stempleAuslandLohn(stempleAuslandsGm(stempleAuslandMarkt(stempleKiDirektAusland(stempleVorvertrag(stempleAbgangsRegeln(stempleTvGeldSpieltag(stempleVertragsendeOhneGeld(stempleHandgeldAufschlag(stempleVerlaengerungPlan(stempleLaufzeitPlan(stempleAngebotsStreuung(stempleVerkaeuferWichtigkeit(stempleKiKlubWissen(stempleScoutKraft(stempleScoutSpannen(stempleNormalPreis(stempleKaeuferEinstieg(stempleKiFehlkauf(stempleEreignisse(stempleAbschlussBestaetigung(stempleVerkaufsWege(stempleTransferGeldSofort(stemplePlatzLeistung(stempleKapitaenVerletzt(stempleKaufZusage(stempleAuslandBesteFreie(stempleAuslandVolleKader(stempleGeldverleiher(stempleWachstumsFormel(stempleMvsSkala(stempleKiNachwuchs(stempleKiGeldNutzen(stempleKiVerkaufLeistung(stempleMoralLeistung(stempleStartplatzLiga(stempleKadergeldOhneBau(stempleDraftGehaltSpanne(stempleSpannenSaat(stempleKiScoutZiel(stempleSponsorLos(stempleVerlaengertSperre(stempleTeamKern(stempleDraftVerhandlung(stempleDraftLaufzeit(stempleGehaltAusKasse(stempleFruehVerlaengern(stempleVertragsMitte(stempleCharakterAnweisungen(stempleSozialBaustein(stempleBattlefieldBund(stempleLieblingZiel(stempleLohnWachstum(stempleSponsorVertragsform(stempleGeldRest(stempleGebaeudeWerte(trageLoreBeziehungenNach(stempleSponsorNachDraft(gameStateWithoutBaseline))))))))))))))))), saveId)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });
@@ -2062,6 +2073,7 @@ function createPersistedSaveRecord(input: {
   erwarteteVersion?: number;
 }) {
   pruefeSchreibsperre(input.saveId);
+  pruefePcSperre(getDatabase(), input.saveId);
   const perfStats = getPersistPerfStats();
   const perfStartedAt = perfStats ? Date.now() : 0;
   const database = getDatabase();
@@ -2176,6 +2188,8 @@ function createPersistedSaveRecord(input: {
 
   const schutzStufe = input.erwarteteVersion === undefined ? "aus" : spielstandSchutzStufe();
   const transaction = database.transaction(() => {
+    // Noch einmal in der Transaktion: eine Ausleihe kann waehrend des Rechnens begonnen haben.
+    pruefePcSperre(database, input.saveId);
     if (schutzStufe !== "aus") pruefeNichtsDazwischen(database, input.saveId, input.erwarteteVersion!, schutzStufe);
     upsertSave.run({
       saveId: input.saveId,
@@ -2245,7 +2259,7 @@ function createPersistedSaveRecord(input: {
   });
 
   // `immediate` sperrt vor dem Lesen: kein anderer Prozess kann zwischen Pruefung und Schreiben speichern.
-  if (schutzStufe === "aus") transaction();
+  if (schutzStufe === "aus" && pcAbgleichRolle() === "aus") transaction();
   else transaction.immediate();
   invalidateStandingsOverviewCache(input.saveId);
   invalidateSeasonDerivationsCache(input.saveId);
@@ -2283,6 +2297,17 @@ function createPersistedSaveRecord(input: {
   }
 
   return persistedSave;
+}
+
+/** Alles Zwischengespeicherte zu einem Spielstand verwerfen, wenn seine Zeilen an `saveGameState` vorbei geaendert wurden (PC-Abgleich). */
+export function vergissZwischenstaende(saveId: string) {
+  invalidateSaveSessionCache(saveId);
+  invalidateStandingsOverviewCache(saveId);
+  invalidateSeasonDerivationsCache(saveId);
+  invalidateLegacyLineupLabContextCache(saveId);
+  invalidateStandingsPreviewCache(saveId);
+  invalidateArenaPreviewCache(saveId);
+  deleteSeasonDerivationsSidecar(saveId);
 }
 
 export function createSaveRepository(): SaveRepository {
@@ -2434,6 +2459,7 @@ export function createSaveRepository(): SaveRepository {
       return this.getSaveById(saveId);
     },
     createSaveFromSeed({ saveId, name, status, seedData, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       // scheduleSeedId ties the initial season discipline schedule to this save's unique
       // saveId so every new save/season gets its own pairing + player-count rolls instead of
       // reusing the default "local-game-state" seed for every save (see season-discipline-schedule.ts).
@@ -2458,6 +2484,7 @@ export function createSaveRepository(): SaveRepository {
       return persisted;
     },
     cloneSave({ sourceSaveId, saveId, name, status, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       const source = this.getSaveById(sourceSaveId);
       if (!source) {
         throw new Error(`Source save ${sourceSaveId} could not be found.`);
@@ -2484,6 +2511,7 @@ export function createSaveRepository(): SaveRepository {
       return persisted;
     },
     createScenarioSnapshot({ sourceSaveId, saveId, name, status, scenarioMeta, ownerId }) {
+      pruefeNeuesSpielErlaubt();
       const source = this.getSaveById(sourceSaveId);
       if (!source) {
         throw new Error(`Source save ${sourceSaveId} could not be found.`);
@@ -2577,6 +2605,9 @@ export function createSaveRepository(): SaveRepository {
       if (globalActiveRow) {
         activeSaveIds.add(globalActiveRow.save_id);
       }
+
+      // Ein Spielstand, der gerade auf dem PC laeuft, wird nicht geloescht.
+      for (const saveId of verlieheneSpielstaende(database)) activeSaveIds.add(saveId);
 
       const existsStatement = database.prepare("SELECT 1 FROM saves WHERE save_id = ?");
       const deleteSaveStatement = database.prepare("DELETE FROM saves WHERE save_id = ?");

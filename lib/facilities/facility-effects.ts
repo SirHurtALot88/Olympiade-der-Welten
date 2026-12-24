@@ -5,9 +5,22 @@ import {
   getFacilityLevelDefinition,
   SPECIALIST_WING_VARIANTS,
   type FacilityId,
+  type FacilityLevelDefinition,
   type SpecialistWingVariant,
 } from "@/lib/facilities/facility-catalog";
 import { clampFacilityCondition, getFacilityEfficiencyPct } from "@/lib/facilities/facility-condition";
+import { alterRegelFuer } from "@/lib/resolve/alter-regel";
+import {
+  GEBAEUDE_WERTE,
+  GELD_GEBAEUDE,
+  akademiePctFuerStufe,
+  gebaeudeWerteAktivFuer,
+  geldGebaeudeEinnahme,
+  geldStufenWert,
+  spezialtraktPctFuerStufe,
+} from "@/lib/resolve/gebaeude-werte";
+import { geldGebaeudeKontextFuer } from "@/lib/facilities/geld-gebaeude-kontext";
+import { leidenBehandlungAktivFuer } from "@/lib/resolve/leiden-behandlung";
 import { einnahmeBeliebtheitSkaliert, fanartikelBetragFuerStufe, fanartikelWirkungText, fanartikelFanFaktor, gebaeudeArtenAktivFuer, GEBAEUDE_ARTEN } from "@/lib/resolve/gebaeude-arten";
 import { legeLeihgabenUeberBestand, type SponsorLeihgabe } from "@/lib/sponsor/sponsor-leih-overlay";
 import { rehaMinderungPct } from "@/lib/verletzung/verletzungs-reha";
@@ -70,13 +83,104 @@ export function getTeamFacilityState(source: FacilityStateSource, teamId: string
    */
   // GEBAEUDE_ARTEN (21.12.): im neuen Regelstand ist der Fanshop ein Fanartikel-Gebaeude; der Fan-Faktor haengt am Team und wird hier bei jedem Lesen abgeleitet (nie gespeichert).
   const fanartikelFaktor = gebaeudeArtenAktivFuer(gameState) ? fanartikelFanFaktor(gameState, teamId) : undefined;
+  // GEBAEUDE_WERTE (24.12.): neue Trainingsgebäude-Werte, ebenfalls abgeleitet. Ohne Stempel fehlt das Feld und alles rechnet mit dem Katalog.
+  const abgeleitet = {
+    ...(fanartikelFaktor == null ? {} : { fanartikelFaktor }),
+    ...(gebaeudeWerteAktivFuer(gameState)
+      ? {
+          gebaeudeWerte: {
+            akademieNachAlter: alterRegelFuer(gameState) === "neu",
+            leidenPlaetze: leidenBehandlungAktivFuer(gameState),
+            geld: geldGebaeudeKontextFuer(gameState, teamId),
+          },
+        }
+      : {}),
+  };
   const leihgaben = gameState.seasonState.sponsorLeihgabenByTeamId?.[teamId] ?? [];
   if (leihgaben.length === 0) {
-    return fanartikelFaktor == null ? { facilities } : { facilities, fanartikelFaktor };
+    return { facilities, ...abgeleitet };
   }
 
-  const mitLeihe = legeLeihgabenUeberBestand({ facilities }, leihgaben as SponsorLeihgabe[]);
-  return fanartikelFaktor == null ? mitLeihe : { ...mitLeihe, fanartikelFaktor };
+  return { ...legeLeihgabenUeberBestand({ facilities }, leihgaben as SponsorLeihgabe[]), ...abgeleitet };
+}
+
+/**
+ * GEBAEUDE_WERTE (24.12.): die Stufendefinition eines Gebäudes für DIESE Sammlung. EINE Stelle für Buchung, Vorschau, KI-Plan und Karten: ohne den Stempel der Katalog,
+ * mit ihm tragen Akademie und Spezialtrakt die neuen Prozente und Texte (deren Kosten bleiben die des Katalogs), Fanshop, Marketing-Zentrale und Lagezentrum neue Baukosten und Unterhalt.
+ */
+export function facilityLevelDefinitionFuer(
+  teamFacilities: Pick<TeamFacilityCollection, "gebaeudeWerte"> | null | undefined,
+  facilityId: FacilityId,
+  level: number,
+): FacilityLevelDefinition | null {
+  const katalog = getFacilityLevelDefinition(facilityId, level);
+  const werte = teamFacilities?.gebaeudeWerte;
+  if (!katalog || !werte) return katalog;
+  if (facilityId === "fan_shop") {
+    const { bau, unterhalt, ertrag } = GELD_GEBAEUDE.fanshop;
+    const bremse = Math.round(GEBAEUDE_ARTEN.schwundBremseJeStufe * level * 100);
+    const betrag = geldStufenWert(ertrag, level);
+    return {
+      ...katalog,
+      upgradeCost: geldStufenWert(bau, level),
+      seasonUpkeep: geldStufenWert(unterhalt, level),
+      seasonIncome: betrag,
+      effectDescription: `+${betrag.toFixed(1)} Cash/Saison × Fans · Fan-Schwund −${bremse} %`,
+    };
+  }
+  if (facilityId === "marketing_center") {
+    const { bau, unterhalt, pct } = GELD_GEBAEUDE.marketing;
+    const p = geldStufenWert(pct, level);
+    return {
+      ...katalog,
+      upgradeCost: geldStufenWert(bau, level),
+      seasonUpkeep: geldStufenWert(unterhalt, level),
+      seasonIncome: undefined,
+      modifierPct: p,
+      effectDescription: `+${p} % Marketing-Geld`,
+    };
+  }
+  if (facilityId === "analytics_room") {
+    const { bau, unterhalt } = GELD_GEBAEUDE.lagezentrum;
+    return { ...katalog, upgradeCost: geldStufenWert(bau, level), seasonUpkeep: geldStufenWert(unterhalt, level) };
+  }
+  if (facilityId === "academy") {
+    const pct = akademiePctFuerStufe(level);
+    const wer = werte.akademieNachAlter ? `Spieler bis ${GEBAEUDE_WERTE.akademieAlterBis}` : "F-E-D-Spieler";
+    return { ...katalog, modifierPct: pct, effectDescription: `${wer}: +${pct} % Training` };
+  }
+  if (facilityId === "specialist_wing") {
+    const pct = spezialtraktPctFuerStufe(level);
+    const kopf = level === 1 ? "Fokusachse gesetzt · " : "";
+    return { ...katalog, modifierPct: pct, effectDescription: `${kopf}passende Trainingsziele: +${pct} % Training` };
+  }
+  return katalog;
+}
+
+/** Beschreibung eines Gebäudes für Karten: ohne den Stempel der Katalogtext. */
+export function facilityBeschreibung(
+  teamFacilities: Pick<TeamFacilityCollection, "gebaeudeWerte"> | null | undefined,
+  facilityId: FacilityId,
+): string {
+  const katalog = FACILITY_CATALOG_BY_ID[facilityId].description;
+  const werte = teamFacilities?.gebaeudeWerte;
+  if (!werte) return katalog;
+  if (facilityId === "fan_shop") {
+    return "Fanartikel für die Fans: der Ertrag wächst mit der Fanbasis, in der zweiten Liga etwas kleiner. Bremst den Fan-Schwund.";
+  }
+  if (facilityId === "marketing_center") {
+    return "Schlägt Prozente auf das Marketing-Geld der Kasse auf (Teammarke und Team-Anteile). Lohnt sich mit Fans und Stars.";
+  }
+  if (facilityId === "academy") {
+    return werte.akademieNachAlter
+      ? `Beschleunigt das Training der Spieler bis ${GEBAEUDE_WERTE.akademieAlterBis} Jahre, auch auf den Entwicklungsplätzen.`
+      : "Beschleunigt das Training junger/Low-Tier-Spieler (F/E/D).";
+  }
+  if (facilityId === "specialist_wing") {
+    const leiden = werte.leidenPlaetze ? " Ab Stufe 3 behandelt er außerdem passende Leiden mit eigenen, günstigeren Plätzen." : "";
+    return `Die gewählte Variante ist die Trainings-Fokusachse des Teams (POW/SPE/MEN/SOC) und ersetzt die Trainingseinstellung. Spieler, deren Trainingsziel zu dieser Richtung passt, trainieren deutlich stärker.${leiden}`;
+  }
+  return katalog;
 }
 
 /**
@@ -84,14 +188,20 @@ export function getTeamFacilityState(source: FacilityStateSource, teamId: string
  * Im Regelstand `gebaeudeArten` (Sammlung traegt `fanartikelFaktor`) zahlt der Fanshop die kleinen Fanartikel-Betraege mal Fan-Faktor, sonst steht der Katalog.
  */
 export function facilityBaseIncome(teamFacilities: TeamFacilityCollection | null | undefined, facilityId: FacilityId, level: number): number {
+  const geld = teamFacilities?.gebaeudeWerte?.geld;
+  if (geld && level > 0) {
+    const neu = geldGebaeudeEinnahme(geld, facilityId, level);
+    if (neu != null) return neu;
+  }
   if (facilityId === "fan_shop" && typeof teamFacilities?.fanartikelFaktor === "number") return fanartikelBetragFuerStufe(level, teamFacilities.fanartikelFaktor);
   return getFacilityLevelDefinition(facilityId, level)?.seasonIncome ?? 0;
 }
 
 /** Wirkungstext einer Stufe fuer Karten und Vorschau: im Regelstand `gebaeudeArten` traegt der Fanshop den Fanartikel-Text, sonst steht der Katalogtext. */
 export function facilityEffectText(teamFacilities: TeamFacilityCollection | null | undefined, facilityId: FacilityId, level: number): string | null {
+  if (teamFacilities?.gebaeudeWerte) return facilityLevelDefinitionFuer(teamFacilities, facilityId, level)?.effectDescription ?? null;
   if (facilityId === "fan_shop" && level > 0 && typeof teamFacilities?.fanartikelFaktor === "number") return fanartikelWirkungText(level);
-  return getFacilityLevelDefinition(facilityId, level)?.effectDescription ?? null;
+  return facilityLevelDefinitionFuer(teamFacilities, facilityId, level)?.effectDescription ?? null;
 }
 
 /** Fanbindung (Fanartikel-Gebaeude): Faktor auf den Abkuehl-Schwund der Fanbasis je Spieltag, 1 = keine Bremse (alter Regelstand oder kein Fanshop). */
@@ -174,7 +284,7 @@ export function calculateFacilityIncome(
     FACILITY_CATALOG.reduce((sum, facility) => {
       const level = getFacilityLevel(teamFacilities, facility.facilityId);
       const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
-      const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
+      const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId, teamFacilities) ? arenaPopularityFactor : 1;
       return sum + (facilityBaseIncome(teamFacilities, facility.facilityId, level) * efficiencyPct * popularityFactor) / 100;
     }, 0) * incomeFaktor,
   );
@@ -301,6 +411,18 @@ function getAcademyDiscountPct(ratingTier: PlayerProgressionRatingTier, faciliti
 }
 
 /**
+ * Trifft die Akademie diesen Spieler? Im Regelstand `gebaeudeWerte` mit Alter: bis 23. Sonst (auch Spieler ohne Alterseintrag) F/E/D.
+ */
+export function akademieTrifft(
+  ratingTier: PlayerProgressionRatingTier,
+  facilities: Pick<TeamFacilityCollection, "gebaeudeWerte"> | null | undefined,
+  alter?: number | null,
+): boolean {
+  if (facilities?.gebaeudeWerte?.akademieNachAlter && typeof alter === "number") return alter <= GEBAEUDE_WERTE.akademieAlterBis;
+  return ratingTier === "F" || ratingTier === "E" || ratingTier === "D";
+}
+
+/**
  * Academy-Effekt (repurposed): realer organischer Entwicklungs-Boost für junge/Low-Tier-Spieler
  * (F/E/D). Ersetzt den toten Upgrade-Kosten-Rabatt (XP-Kostensystem abgeschafft). Gibt den
  * Prozent-Boost auf das organische Trainingsbudget berechtigter Spieler zurück, skaliert mit
@@ -311,13 +433,14 @@ function getAcademyDiscountPct(ratingTier: PlayerProgressionRatingTier, faciliti
 export function getAcademyDevelopmentBoostPct(
   ratingTier: PlayerProgressionRatingTier,
   facilities: TeamFacilityCollection | null | undefined,
+  alter?: number | null,
 ) {
-  if (ratingTier !== "F" && ratingTier !== "E" && ratingTier !== "D") {
+  if (!akademieTrifft(ratingTier, facilities, alter)) {
     return 0;
   }
   const level = getFacilityLevel(facilities, "academy");
   const efficiencyPct = getFacilityEfficiency(facilities, "academy").efficiencyPct;
-  return roundValue(((getFacilityLevelDefinition("academy", level)?.modifierPct ?? 0) * efficiencyPct) / 100);
+  return roundValue(((facilityLevelDefinitionFuer(facilities, "academy", level)?.modifierPct ?? 0) * efficiencyPct) / 100);
 }
 
 export function normalizeSpecialistVariant(value: string | null | undefined): SpecialistWingVariant {
@@ -354,6 +477,11 @@ export function getSpecialistWingFocusAxis(
   return SPECIALIST_WING_VARIANTS[variant].focusAxis;
 }
 
+/** Obergrenze des Routenbonus: 13 % im alten Stand, im Regelstand `gebaeudeWerte` der Wert der höchsten Spezialtrakt-Stufe. */
+export function maxRoutenBonusPct(facilities: Pick<TeamFacilityCollection, "gebaeudeWerte"> | null | undefined): number {
+  return facilities?.gebaeudeWerte ? spezialtraktPctFuerStufe(5) : DEVELOPMENT_ROUTE_BONUS_MAX_PCT;
+}
+
 /**
  * Routenbonus in Prozent für Spieler, deren Entwicklungsroute zur Fokusachse passt.
  *
@@ -366,8 +494,8 @@ export function getSpecialistWingFocusBonusPct(facilities: TeamFacilityCollectio
   const level = getFacilityLevel(facilities, "specialist_wing");
   if (level <= 0) return DEVELOPMENT_ROUTE_BONUS_BASE_PCT;
   const efficiencyPct = getFacilityEfficiency(facilities, "specialist_wing").efficiencyPct;
-  const catalogPct = getFacilityLevelDefinition("specialist_wing", level)?.modifierPct ?? DEVELOPMENT_ROUTE_BONUS_BASE_PCT;
-  const cappedPct = Math.min(catalogPct, DEVELOPMENT_ROUTE_BONUS_MAX_PCT);
+  const catalogPct = facilityLevelDefinitionFuer(facilities, "specialist_wing", level)?.modifierPct ?? DEVELOPMENT_ROUTE_BONUS_BASE_PCT;
+  const cappedPct = Math.min(catalogPct, maxRoutenBonusPct(facilities));
   const surchargePct = Math.max(0, cappedPct - DEVELOPMENT_ROUTE_BONUS_BASE_PCT);
   return roundValue(DEVELOPMENT_ROUTE_BONUS_BASE_PCT + (surchargePct * efficiencyPct) / 100);
 }
@@ -384,7 +512,7 @@ export function calculateFacilitySeasonUpkeep(
   teamFacilities: TeamFacilityCollection | null | undefined,
 ) {
   const level = getFacilityLevel(teamFacilities, facilityId);
-  const baseUpkeep = getFacilityLevelDefinition(facilityId, level)?.seasonUpkeep ?? 0;
+  const baseUpkeep = facilityLevelDefinitionFuer(teamFacilities, facilityId, level)?.seasonUpkeep ?? 0;
   if (baseUpkeep <= 0) {
     return 0;
   }

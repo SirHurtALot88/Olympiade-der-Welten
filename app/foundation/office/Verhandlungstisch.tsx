@@ -2,27 +2,16 @@
 
 /**
  * VERHANDLUNGSTISCH (24.12., Chris: „ja genau so!“). Vorlage: public/mockups/verhandlungstisch-24-12.html (Fassung mit zwei Fällen), Regeltext
- * docs/regeln/verhandlungstisch.md. Schritt 2 des Budget-Gesprächs: links „Du kannst geben“, Mitte der Tisch mit Waage, rechts „Er kann geben“.
- * Alle Zahlen kommen aus `lib/finance/verhandlungstisch.ts` (dieselben Funktionen wie auf dem Server).
+ * docs/regeln/verhandlungstisch.md. Links „Du kannst geben“, Mitte der Tisch mit Waage, rechts „Er kann geben“: Schritt 2 des Budget-Gesprächs
+ * und das Gespräch in der Saison (`SaisonTisch.tsx`). Die Seite rechnet nichts selbst: das `TischWerk` kommt aus `lib/finance/verhandlungstisch(-saison).ts`
+ * (dieselben Funktionen wie auf dem Server).
  */
 
 import { useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { BcIcon } from "@/components/foundation/broadcast";
-import {
-  alleTischPunkte,
-  bereinigeTischWahl,
-  rechneTisch,
-  tischGesperrt,
-  wasBrauchstDu,
-  wasGibstDu,
-  type TischLage,
-  type TischPunkt,
-  type TischPunktId,
-  type TischWahl,
-} from "@/lib/finance/verhandlungstisch";
-import type { TischGruppe } from "@/lib/finance/verhandlungstisch-punkte";
+import type { TischGruppe, TischPunkt } from "@/lib/finance/verhandlungstisch-punkte";
 
 import "./verhandlungstisch.css";
 
@@ -57,10 +46,29 @@ const gross = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
 
 export type TischKachel = { name: string; wert: string; klein: string; art?: "plus" | "minus" | "" };
 
+/** Je Punkt die gewählte Stufe (Index). */
+export type WahlAllgemein = Record<string, number | undefined>;
+
+/** Was die Seite vom Tisch wissen muss: die Punkte und wie gerechnet wird. */
+export type TischWerk = {
+  charakter: "antreiber" | "kaufmann" | "kassenwart";
+  gib: Array<TischPunkt<string>>;
+  nimm: Array<TischPunkt<string>>;
+  vertrauen: number | null;
+  sperre: string | null;
+  bereinige: (wahl: WahlAllgemein) => WahlAllgemein;
+  gesperrt: (wahl: WahlAllgemein) => Set<string>;
+  rechne: (wahl: WahlAllgemein) => { netto: number; urteil: "zustimmung" | "gegenangebot" | "ablehnung" };
+  brauche: (wahl: WahlAllgemein) => { wahl: WahlAllgemein; neu: string[] } | null;
+  gibst: (wahl: WahlAllgemein) => { wahl: WahlAllgemein; neu: string[] } | null;
+  /** In der Saison braucht es eine Bitte: nur Zusagen abgeben kostet kein Gespräch. */
+  brauchtBitte?: boolean;
+};
+
 export type VerhandlungstischProps = {
-  lage: TischLage;
-  wahl: TischWahl;
-  onWahl: (wahl: TischWahl) => void;
+  werk: TischWerk;
+  wahl: WahlAllgemein;
+  onWahl: (wahl: WahlAllgemein) => void;
   wappen: string | null;
   teamName: string;
   manager: string;
@@ -69,44 +77,50 @@ export type VerhandlungstischProps = {
   typSatz: string;
   /** Seine Eröffnung bei leerem Tisch. */
   eroeffnung: string;
+  /** Urteil bei leerem Tisch: vor dem Draft liegt sein Vorschlag da, in der Saison noch nichts. */
+  leerWort?: string;
   kacheln: TischKachel[];
   vertrauenKachel: { gut: number; schlecht: number };
-  onLage: () => void;
-  onAbschliessen: (wahl: TischWahl) => void;
+  /** Zurück zur Lage (nur vor dem Draft). */
+  onLage?: () => void;
+  /** „Vorstandsforderungen ohne Änderung akzeptieren“: immer sichtbar. */
+  onOhneAenderung: () => void;
+  onAbschliessen: (wahl: WahlAllgemein) => void;
   darf: boolean;
   meldung: string | null;
 };
 
 export function Verhandlungstisch(props: VerhandlungstischProps) {
-  const { lage, onWahl, wappen, teamName, manager, portraet, typName, typSatz, eroeffnung, kacheln, vertrauenKachel, onLage, onAbschliessen, darf, meldung } = props;
+  const { werk, onWahl, wappen, teamName, manager, portraet, typName, typSatz, eroeffnung, kacheln, vertrauenKachel, onLage, onOhneAenderung, onAbschliessen, darf, meldung, leerWort = "Sein Vorschlag" } = props;
   const [antwort, setAntwort] = useState<{ text: string; fuer: string } | null>(null);
-  const [neu, setNeu] = useState<TischPunktId[]>([]);
-  const wahl = bereinigeTischWahl(lage.angebot, props.wahl);
-  const waage = rechneTisch(lage, wahl);
-  const gesperrt = tischGesperrt(lage.angebot, wahl);
-  const gebe = wasGibstDu(lage, wahl);
-  const sc = lage.angebot.charakter === "antreiber";
-  const km = lage.angebot.charakter === "kaufmann";
-  const punkte = alleTischPunkte(lage.angebot);
-  const finde = (id: TischPunktId) => punkte.find((p) => p.id === id)!;
+  const [neu, setNeu] = useState<string[]>([]);
+  const wahl = werk.bereinige(props.wahl);
+  const waage = werk.rechne(wahl);
+  const gesperrt = werk.gesperrt(wahl);
+  const gebe = werk.gibst(wahl);
+  const sc = werk.charakter === "antreiber";
+  const km = werk.charakter === "kaufmann";
+  const punkte = [...werk.gib, ...werk.nimm];
+  const finde = (id: string) => punkte.find((p) => p.id === id)!;
   const liegtEtwas = Object.keys(wahl).length > 0;
 
-  const aendere = (naechste: TischWahl, neue: TischPunktId[] = [], satz: string | null = null) => {
+  const aendere = (naechste: WahlAllgemein, neue: string[] = [], satz: string | null = null) => {
     setNeu(neue);
     setAntwort(satz ? { text: satz, fuer: JSON.stringify(naechste) } : null);
     onWahl(naechste);
   };
-  const ohne = (id: TischPunktId) => {
+  const ohne = (id: string) => {
     const n = { ...wahl };
     delete n[id];
     return n;
   };
   /** Der Punkt mit dieser Stufe, oder null, wenn er so nicht auf den Tisch passt. */
-  const mit = (id: TischPunktId, i: number): TischWahl | null => {
+  const mit = (id: string, i: number): WahlAllgemein | null => {
     const n = { ...wahl, [id]: i };
-    return bereinigeTischWahl(lage.angebot, n)[id] === i && Object.keys(bereinigeTischWahl(lage.angebot, n)).length === Object.keys(n).length ? n : null;
+    const sauber = werk.bereinige(n);
+    return sauber[id] === i && Object.keys(sauber).length === Object.keys(n).length ? n : null;
   };
-  const dazu = (p: TischPunkt) => {
+  const dazu = (p: TischPunkt<string>) => {
     if (wahl[p.id] != null) return aendere(ohne(p.id));
     for (let i = 0; i < p.stufen.length; i += 1) {
       const n = mit(p.id, i);
@@ -115,7 +129,7 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
   };
 
   const brauche = () => {
-    const z = wasBrauchstDu(lage, wahl);
+    const z = werk.brauche(wahl);
     if (!z) {
       setNeu([]);
       setAntwort({ text: "„Dafür reicht nichts, was Sie haben.“", fuer: JSON.stringify(wahl) });
@@ -127,10 +141,10 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
     if (gebe) aendere(gebe.wahl, gebe.neu, `„Dafür bekommen Sie ${finde(gebe.neu[0]!).stufen[gebe.wahl[gebe.neu[0]!]!]!.kurz}.“`);
   };
 
-  const gibt = lage.angebot.gib.filter((p) => wahl[p.id] != null);
-  const nimmt = lage.angebot.nimm.filter((p) => wahl[p.id] != null);
+  const gibt = werk.gib.filter((p) => wahl[p.id] != null);
+  const nimmt = werk.nimm.filter((p) => wahl[p.id] != null);
   const rede = (() => {
-    if (lage.sperre) return lage.sperre;
+    if (werk.sperre) return werk.sperre;
     if (antwort && antwort.fuer === JSON.stringify(wahl)) return antwort.text;
     if (!liegtEtwas) return eroeffnung;
     if (waage.urteil === "zustimmung") {
@@ -142,10 +156,10 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
     return sc ? "„Sie wollen viel und versprechen wenig.“" : km ? "„Das ist ein schlechtes Geschäft.“" : "„So nicht. Das ist unser ganzes Polster.“";
   })();
   const klasse = waage.urteil === "zustimmung" ? "zusage" : waage.urteil === "gegenangebot" ? "gegen" : "nein";
-  const wort = !liegtEtwas && !lage.sperre ? "Sein Vorschlag" : waage.urteil === "zustimmung" ? "Einverstanden" : waage.urteil === "gegenangebot" ? "Noch nicht" : "Ablehnung";
+  const wort = !liegtEtwas && !werk.sperre ? leerWort : waage.urteil === "zustimmung" ? "Einverstanden" : waage.urteil === "gegenangebot" ? "Noch nicht" : "Ablehnung";
   const pos = Math.max(6, Math.min(94, 50 + waage.netto * 2));
 
-  const vorrat = (alle: TischPunkt[]) => {
+  const vorrat = (alle: Array<TischPunkt<string>>) => {
     const gruppen = [...new Set(alle.map((p) => p.gruppe))];
     return gruppen.map((gr) => (
       <div className="grp" key={gr}>
@@ -169,7 +183,7 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
       </div>
     ));
   };
-  const seite = (kopf: string, alle: TischPunkt[], wer: ReactNode) => (
+  const seite = (kopf: string, alle: Array<TischPunkt<string>>, wer: ReactNode) => (
     <section className="pan" aria-label={kopf}>
       <div className="pk">
         <h2>{kopf}</h2>
@@ -182,7 +196,7 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
       </div>
     </section>
   );
-  const spalte = (kopf: string, drin: TischPunkt[], leer: string) => (
+  const spalte = (kopf: string, drin: Array<TischPunkt<string>>, leer: string) => (
     <div className="ablage">
       <h3>{kopf}</h3>
       {drin.map((p) => {
@@ -196,7 +210,12 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
               <h4>{p.titel}</h4>
               <small>{s.folge}</small>
             </div>
-            {p.stufen.length > 1 ? (
+            {p.regler === "schieber" && p.stufen.length > 4 ? (
+              <span className="regler schieber">
+                <input type="range" min={0} max={p.stufen.length - 1} step={1} value={i} aria-label={`${p.titel}: Betrag`} onChange={(e) => { const n = mit(p.id, Number(e.target.value)); if (n) aendere(n); }} />
+                <span className="wt t">{s.text}</span>
+              </span>
+            ) : p.stufen.length > 1 ? (
               <span className="regler">
                 <button type="button" aria-label="weniger" disabled={!kleiner} onClick={() => kleiner && aendere(kleiner)}>−</button>
                 <span className="wt t">{s.text}</span>
@@ -217,7 +236,7 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
     <>
       {seite(
         "Du kannst geben",
-        lage.angebot.gib,
+        werk.gib,
         <>
           <span className="bi logo"><OptimizedMediaImage className="vt-bild" alt={`${teamName} Wappen`} src={wappen} /></span>
           <div>
@@ -253,7 +272,7 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
             </div>
             <button type="button" className={`btn${waage.netto > 1 && nimmt.length === 0 && gebe ? " ja" : ""}`} disabled={!gebe} onClick={gibst}>Was gibst du mir dafür?</button>
           </div>
-          <div className="wirkung">
+          <div className="wirkung" style={{ gridTemplateColumns: `repeat(${kacheln.length + 1},minmax(0,1fr))` }}>
             {kacheln.map((k) => (
               <div key={k.name}>
                 <span className="gk">{k.name}</span>
@@ -271,23 +290,26 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
           </div>
         </div>
         <div className="fuss">
-          <button type="button" className="btn" onClick={onLage}><BcIcon name="zurueck" />Lage</button>
+          {onLage ? <button type="button" className="btn" onClick={onLage}><BcIcon name="zurueck" />Lage</button> : null}
           {waage.netto < 0 ? <button type="button" className="btn" onClick={() => aendere({})}>Tisch leeren</button> : null}
           <span className="sp" />
           {meldung ? <span className="hin">{meldung}</span> : null}
-          <button type="button" className="btn ja" data-testid="budget-unterschreiben" disabled={!darf || waage.urteil !== "zustimmung"} onClick={() => onAbschliessen(wahl)}>
-            <BcIcon name="liste" />{liegtEtwas ? "Abschließen" : "Seinen Vorschlag annehmen"}
+          <button type="button" className="btn" data-testid="vt-ohne-aenderung" onClick={onOhneAenderung}>
+            Vorstandsforderungen ohne Änderung akzeptieren
+          </button>
+          <button type="button" className="btn ja" data-testid="budget-unterschreiben" disabled={!darf || !liegtEtwas || (werk.brauchtBitte && nimmt.length === 0) || waage.urteil !== "zustimmung"} title={werk.brauchtBitte && liegtEtwas && nimmt.length === 0 ? "Lege rechts etwas dazu." : undefined} onClick={() => onAbschliessen(wahl)}>
+            <BcIcon name="liste" />Abschließen
           </button>
         </div>
       </section>
       {seite(
         "Er kann geben",
-        lage.angebot.nimm,
+        werk.nimm,
         <>
           <span className="bi"><OptimizedMediaImage className="vt-bild" alt={`${typName} Porträt`} src={portraet} /></span>
           <div>
             <h3>{typName}</h3>
-            <p>{typSatz} Vertrauen <b className="t">{(lage.vertrauen ?? 5).toFixed(1).replace(".", ",")}</b></p>
+            <p>{typSatz} Vertrauen <b className="t">{(werk.vertrauen ?? 5).toFixed(1).replace(".", ",")}</b></p>
           </div>
         </>,
       )}

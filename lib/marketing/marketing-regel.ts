@@ -19,6 +19,10 @@
  *
  * Jeder Rechenweg fragt `marketingAktiv(gameState)`, nie die Variable.
  *
+ * TEAMMARKE NACH FANS (24.12., `marketingRegel.teammarke: "fans"`, `lib/marketing/teammarke-fans.ts`): neue Spiele ab Saison 1, laufende ab dem
+ * nächsten Saisonwechsel. `OLY_TEAMMARKE=alt` = Rückweg (neue Saisons wieder nach Budget-Rang), `alt-sofort` = Notbremse (die Buchung spiegelt
+ * sie in den Stempel und rechnet den Stand neu).
+ *
  * Mit der Star-Kurve ersetzt der Werbesatz des Teams (`werbesatz.ts`) die Klausel je Vertrag.
  * STAR-KURVE (22.12., `marketingRegel.werbeKurve: "star"`): NUR NEUE SPIELE. Gesetzt allein beim Anlegen (`stempleMarketingBeimAnlegen`), beim
  * Saisonwechsel fortgefuehrt; ein Spielstand ohne die Marke bekommt sie nie. `OLY_WERBE_KURVE=alt` = Rueckweg (neue Spiele und neue Saisons ohne),
@@ -46,6 +50,13 @@ export function werbeKurveSchalter(): "star" | "alt" | "alt-sofort" {
   const w = (process.env.OLY_WERBE_KURVE ?? "").trim().toLowerCase();
   if (w === "alt-sofort" || w === "aus-sofort") return "alt-sofort";
   return w === "alt" || w === "aus" || w === "0" || w === "off" ? "alt" : "star";
+}
+
+/** Schalter der Teammarke nach Fans (nur Server). */
+export function teammarkeSchalter(): "fans" | "alt" | "alt-sofort" {
+  const w = (process.env.OLY_TEAMMARKE ?? "").trim().toLowerCase();
+  if (w === "alt-sofort" || w === "aus-sofort") return "alt-sofort";
+  return w === "alt" || w === "aus" || w === "0" || w === "off" ? "alt" : "fans";
 }
 
 /** Nur Server-Variable: der Stempel wird auf dem Server gesetzt, der Browser liest ihn aus dem Spielstand. */
@@ -96,6 +107,7 @@ export function marketingRegelFuerNeueSaison(
     ...(optionen?.gesichtVorsaison ? { gesichtVorsaison: optionen.gesichtVorsaison } : {}),
     ...(optionen?.klassenVorliebe && Object.keys(optionen.klassenVorliebe).length ? { klassenVorliebe: optionen.klassenVorliebe } : {}),
     ...(optionen?.werbeKurve === "star" && werbeKurveSchalter() === "star" ? { werbeKurve: "star" as const } : {}),
+    ...(s === "an" && teammarkeSchalter() === "fans" ? { teammarke: "fans" as const } : {}),
     fanfarbe: optionen?.fanfarbe ?? startFanfarben(teamIds),
     ...(optionen?.verlauf ? { verlauf: optionen.verlauf } : {}),
     ...(optionen?.teamErfolg ? { teamErfolg: optionen.teamErfolg } : {}),
@@ -161,6 +173,12 @@ export function werbeklauselAktiv(gameState: MarketingQuelle): boolean {
 export function werbeKurveFuer(gameState: MarketingQuelle): "star" | null {
   const stempel = gueltigerMarketingStempel(gameState);
   return stempel?.werbeKurve === "star" && !stempel.werbeKurveNotbremse ? "star" : null;
+}
+
+/** Verteilt diese Saison die Teammarke nach Fans? EINE Frage fuer alle Rechenstellen. */
+export function teammarkeNachFans(gameState: MarketingQuelle): boolean {
+  const stempel = gueltigerMarketingStempel(gameState);
+  return stempel?.teammarke === "fans" && !stempel.teammarkeNotbremse;
 }
 
 /**

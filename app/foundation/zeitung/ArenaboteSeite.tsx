@@ -28,7 +28,7 @@ export type ArenaboteSeiteProps = {
 /** So viele Ausgaben stehen zum Zurueckblaettern oben in der Seite; die Halbzeit-Sonderausgabe bleibt zusaetzlich erreichbar. */
 const WAHL_ANZAHL = 6;
 
-const SONDERAUSGABE = { halbzeit: "Halbzeit-Sonderausgabe", saisonende: "Schlussausgabe", normal: null } as const;
+const SONDERAUSGABE = { draft: "Draft-Sonderausgabe", halbzeit: "Halbzeit-Sonderausgabe", saisonende: "Schlussausgabe", normal: null } as const;
 
 /**
  * Die Ausgaben sind verschieden lang: die Schrift der Seite wird so gross gewaehlt, dass der Inhalt das Blatt gerade fuellt
@@ -54,10 +54,11 @@ function useBlattFuellen(anlass: unknown) {
       el.style.fontSize = `${unten}px`;
     };
     fuellen();
-    // Nach den Hausschriften und bei geaenderter Fenstergroesse neu messen.
+    // Nach den Hausschriften und bei geaenderter Blattgroesse neu messen (die Hoehe folgt dem Kopf erst nach dem Fenster).
     void document.fonts?.ready.then(fuellen);
-    window.addEventListener("resize", fuellen);
-    return () => window.removeEventListener("resize", fuellen);
+    const groesse = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fuellen);
+    groesse?.observe(el);
+    return () => groesse?.disconnect();
   }, [anlass]);
   return blatt;
 }
@@ -117,7 +118,7 @@ function TabellenBlock({ m, ziele }: { m: Meldung; ziele: Ziele }) {
             ) : "kopf" in z ? (
               <tr key={z.kopf} className="kopf">
                 <th colSpan={2}>{z.kopf}</th>
-                <th>Punkte</th>
+                <th>{z.spalte ?? "Punkte"}</th>
               </tr>
             ) : (
               <tr key={z.klubId}>
@@ -166,7 +167,7 @@ function Block({ m, ziele, knopf }: BlockProps) {
             <Schrift text={z.name} ziele={ziele} />
             {z.zusatz.length ? (
               <em>
-                {" · "}
+                {m.platz === "H" ? null : " · "}
                 <Schrift text={z.zusatz} ziele={ziele} />
               </em>
             ) : null}
@@ -194,7 +195,7 @@ function Block({ m, ziele, knopf }: BlockProps) {
   const akte = m.zahlen ? (
     <div className="arb-akte">
       <div>
-        <h4>Die drei Besten nach PP</h4>
+        <h4>{m.listenTitel ?? "Die drei Besten nach PP"}</h4>
         {liste}
       </div>
       <dl>
@@ -207,10 +208,12 @@ function Block({ m, ziele, knopf }: BlockProps) {
           </div>
         ))}
       </dl>
-      <div className="voll">
-        <h4>Rang nach jedem Spieltag</h4>
-        {funke}
-      </div>
+      {funke ? (
+        <div className="voll">
+          <h4>Rang nach jedem Spieltag</h4>
+          {funke}
+        </div>
+      ) : null}
     </div>
   ) : null;
   const inhalt = (
@@ -281,8 +284,8 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   const [nr, setNr] = useState<number | null>(null);
   const [ausgabe, setAusgabe] = useState<Ausgabe | null>(null);
   const [fehler, setFehler] = useState(false);
-  // Ein neuer Spieltag im Spielstand laedt die neue Ausgabe nach.
-  const stand = `${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}|${gameState.matchdayState?.status ?? ""}`;
+  // Ein neuer Spieltag im Spielstand (oder das Ende des Drafts) laedt die neue Ausgabe nach.
+  const stand = `${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}|${gameState.matchdayState?.status ?? ""}|${gameState.seasonState.ligaDraft?.status ?? ""}`;
 
   useEffect(() => {
     if (!saveId) return;
@@ -337,16 +340,16 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   const juengste = ausgabe.verfuegbar.slice(-WAHL_ANZAHL);
   const wahl = ausgabe.verfuegbar.includes(ausgabe.halbzeit) && !juengste.includes(ausgabe.halbzeit) ? [ausgabe.halbzeit, ...juengste] : juengste;
   const letzter = gameState.season.matchdayIds.length;
-  const knopfText = (t: number) => (t === ausgabe.halbzeit ? "Halbzeit" : t === letzter ? "Finale" : `Nr. ${t + 1}`);
+  const knopfText = (t: number) => (t === 0 ? "Draft" : t === ausgabe.halbzeit ? "Halbzeit" : t === letzter ? "Finale" : `Nr. ${t + 1}`);
   const sonder = SONDERAUSGABE[ausgabe.art];
 
   return (
-    <div ref={blatt} className={`arb${sonder ? " sonder" : ""}`} data-testid="arenabote">
+    <div ref={blatt} className={`arb${sonder ? " sonder" : ""}${ausgabe.art === "draft" ? " draft" : ""}${ausgabe.meldungen.length ? "" : " ohne"}`} data-testid="arenabote">
       <header className="arb-titel">
         <div>
           <p>
             Ausgabe {ausgabe.nummer} · Saison {ausgabe.saison}
-            {ausgabe.spieltag ? ` · nach Spieltag ${ausgabe.spieltag}` : ""}
+            {ausgabe.art === "draft" ? " · vor dem ersten Spieltag" : ausgabe.spieltag ? ` · nach Spieltag ${ausgabe.spieltag}` : ""}
             {ausgabe.beide ? " · Liga 1 und 2" : ausgabe.liga ? ` · Liga ${ausgabe.liga}` : ""}
           </p>
           {sonder ? <p className="arb-sonderband">{sonder}</p> : null}
@@ -367,7 +370,7 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
         </div>
       </header>
       {ausgabe.meldungen.length === 0 ? (
-        <p className="arb-nichts">Die erste Ausgabe erscheint nach dem ersten Spieltag.</p>
+        <p className="arb-nichts">Die erste Ausgabe erscheint nach dem Draft.</p>
       ) : (
         <>
           <div className="arb-reihe r1">
@@ -381,12 +384,16 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
               </div>
             ))}
           </div>
-          <div className="arb-reihe r3">
-            <div className="arb-spalte">{spalte("D")}</div>
-            <div className="arb-spalte">{spalte("E")}</div>
-            <div className="arb-spalte">{spalte("F")}</div>
-            <div className="arb-spalte">{spalte("G")}</div>
-          </div>
+          {ausgabe.art === "draft" ? (
+            <div className="arb-reihe voll">{spalte("H")}</div>
+          ) : (
+            <div className="arb-reihe r3">
+              <div className="arb-spalte">{spalte("D")}</div>
+              <div className="arb-spalte">{spalte("E")}</div>
+              <div className="arb-spalte">{spalte("F")}</div>
+              <div className="arb-spalte">{spalte("G")}</div>
+            </div>
+          )}
         </>
       )}
     </div>

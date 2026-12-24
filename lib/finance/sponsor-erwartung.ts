@@ -11,6 +11,7 @@
  * Wert fuettert nur die weiche Prognose (`projectCashFlow` -> Bleed-Druck im Kauf-/Stop-Nutzen).
  */
 
+import { eigeneEinnahmenLautStand, geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { estimateTeamAnnualRevenue } from "@/lib/finance/loan-service";
@@ -35,7 +36,16 @@ export function erwarteterSponsorFuerKaufplanung(gameState: GameState, teamId: s
   return gemerktJe("sponsor-kaufplanung", gameState, teamId, () => erwarteterSponsorFuerKaufplanungRoh(gameState, teamId));
 }
 
+/**
+ * ALLE erwarteten Einnahmen (C je Saison): die Basis von Vorstand, Kreditpruefung, Geldverleiher und KI-Kauf. Mit der Geldregel (GELD_REST, 24.12.) sind das TV-Geld, fester Sponsor
+ * UND die eigenen Plan-Einnahmen (Tickets, Marketing, Gebaeude, Medaillen, Farb-Partner, erwartete Boni und Vorstandspraemien), sonst nur der Sponsor wie bisher.
+ */
+export function erwarteteEinnahmenFuer(gameState: GameState, teamId: string): number {
+  return Math.round((erwarteterSponsorFuerPlanung(gameState, teamId) + eigeneEinnahmenLautStand(gameState, teamId)) * 100) / 100;
+}
+
 function erwarteterSponsorFuerKaufplanungRoh(gameState: GameState, teamId: string): number {
+  if (geldRestStandVon(gameState)) return erwarteteEinnahmenFuer(gameState, teamId);
   const topf = topfPlanungSponsor(gameState, teamId, { mitVerdraengtem: true });
   return topf != null ? topf : erwarteterSponsorFuerPlanung(gameState, teamId);
 }

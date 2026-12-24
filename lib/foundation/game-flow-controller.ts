@@ -1,3 +1,4 @@
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import type { GamePhase, GameState, NewGameFlowStepId, NewGameFlowStepStatus } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
@@ -6,6 +7,7 @@ import {
   activeTeamHasFormCardPool,
   activeTeamTransfersFinalized,
   getFormCardFlowStatus,
+  offenePflichtplaetzeNachDraft,
 } from "@/lib/foundation/form-card-flow";
 import {
   getTeamMatchdayLineupDraft,
@@ -14,7 +16,7 @@ import {
 } from "@/lib/foundation/matchday-lineup-readiness";
 import { getTeamBoardFlowSignals } from "@/lib/board/team-season-objectives-service";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
-import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
@@ -438,7 +440,7 @@ function teamHasAffordableFacilityUpgrade(gameState: GameState, teamId: string |
   const facilities = getTeamFacilityState(gameState, teamId);
   return FACILITY_CATALOG.some((facility) => {
     const current = facilities.facilities[facility.facilityId]?.level ?? 0;
-    const next = facility.levels.find((level) => level.level === current + 1);
+    const next = facilityLevelDefinitionFuer(facilities, facility.facilityId, current + 1);
     return next != null && team.cash >= next.upgradeCost;
   });
 }
@@ -502,18 +504,21 @@ function buildOnboardingFlowSteps(gameState: GameState, activeTeamId: string | n
       stepId: "choose_sponsor",
       label: "Sponsor wählen",
       cta: "Weiter: Sponsor wählen",
+      // SPONSOR_NACH_DRAFT (24.12.): solange die Angebote auf den Draft warten, ist der Schritt weder faellig noch eine Warnung.
       status:
         !teamId
           ? "blocked"
           : getTeamSponsorContract(gameState, teamId)
             ? "completed"
-            : resolveOnboardingStepStatus(flow, "choose_sponsor", gameState, teamId),
+            : sponsorWartetAufDraft(gameState)
+              ? "optional"
+              : resolveOnboardingStepStatus(flow, "choose_sponsor", gameState, teamId),
       // NICHT "teams": der Sponsor-Vertrag wird im Sponsoren-Reiter (`prize`) gewaehlt.
       targetView: "prize",
       targetPanel: "sponsor-choice",
       teamId,
       blockers: teamId ? [] : ["no_active_team"],
-      warnings: teamId && !getTeamSponsorContract(gameState, teamId) ? ["sponsor_choice_required"] : [],
+      warnings: teamId && !getTeamSponsorContract(gameState, teamId) && !sponsorWartetAufDraft(gameState) ? ["sponsor_choice_required"] : [],
     }),
     step({
       stepId: "first_transfers",
@@ -679,6 +684,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
   // form-card pool distribution before the active team may field a lineup.
   // Reuses hasFormCardPool as the completion signal (see form-card-flow.ts).
   const transfersFinalized = activeTeamTransfersFinalized(gameState, activeTeamId);
+  const offenePflichtplaetze = offenePflichtplaetzeNachDraft(gameState, activeTeamId);
   const hasResults = hasCurrentMatchdayResult(gameState) || gameState.matchdayState.status === "resolved";
   // Fuer den Spieltagswechsel reicht "irgendein Ergebnis existiert" NICHT: die Arena bucht
   // D1 und D2 einzeln (commitThroughSide), ein D1-Teil-Commit legt aber schon eine
@@ -817,7 +823,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
       // Vor Spieltag 1 meldet der Schritt ein eigenes, sichtbares Gelb (Taktgeber zeigt ihn dann trotz „optional“); danach ist die
       // Wahl gesperrt. Delegiert (`sponsor: "ki"`) wählt die KI zum ersten Spieltag, dann keine Warnung an den Menschen.
       warnings:
-        hasActiveTeam && !hasSponsorContract
+        hasActiveTeam && !hasSponsorContract && !sponsorWartetAufDraft(gameState)
           ? [sponsorWahlVorSpieltagEinsOffen(gameState, activeTeamId) ? "sponsor_choice_open_before_matchday_1" : "sponsor_choice_required"]
           : [],
     }),
@@ -870,7 +876,10 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
         : activeRosterCount === 0
           ? ["empty_roster"]
           : [],
-      warnings: hasActiveTeam && activeRosterCount > 0 && !transfersFinalized ? ["transfers_finalize_pending"] : [],
+      warnings:
+        hasActiveTeam && activeRosterCount > 0 && !transfersFinalized
+          ? [offenePflichtplaetze > 0 ? `transfers_pflichtplaetze_offen:${offenePflichtplaetze}` : "transfers_finalize_pending"]
+          : [],
     }),
     ...buildPostTransferSteps(gameState, activeTeamId, { transfersFinalized, hasLineup, hasResults }),
     step({

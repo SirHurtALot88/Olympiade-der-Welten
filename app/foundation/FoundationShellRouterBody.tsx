@@ -38,6 +38,8 @@ import { SaisonstartFortschritt } from "@/app/foundation/saisonstart/Saisonstart
 import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
 import { useLigaGeldGesehen } from "@/app/foundation/liga-geld/liga-geld-gesehen";
 import { startSchritteStand } from "@/lib/board/start-schritte";
+import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
+import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
 import SaisonInfoModern from "@/app/foundation/season-briefing/SaisonInfoModern";
 import { waehleTaktQuelle } from "@/lib/foundation/takt-auswahl";
@@ -918,23 +920,42 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const [geldGesehen, merkeGeldGesehen] = useLigaGeldGesehen(startSchluessel);
   // Solange das Budget-Gespraech oder der Sponsor-Hinweis das Draft-Tor fuellt, ist jede andere Ansicht verdeckt: der grosse Knopf oben
   // darf dann keinen Schritt nennen, zu dem er nicht fuehrt.
-  const budgetGespraechImTor = ligaDraftTor.aktiv && budgetTorOffen && !startErledigt && Boolean(activeManagerTeamId);
+  // SPONSOR_NACH_DRAFT (24.12.): nach der Unterschrift beim Vorstand kommt gleich das Scouting. Ohne Sponsor-Schritt waere mit der
+  // Unterschrift alles erledigt und das Gespraech sofort weg: wer hier unterschrieben hat, bleibt stehen bis „Weiter zum Scouting“.
+  const scoutingFolgt = startStand?.sponsorNachDraft === true && startScoutingGesehen !== startSchluessel;
+  const [budgetImGespraech, setBudgetImGespraech] = useState<string | null>(null);
+  if (ligaDraftTor.aktiv && budgetTorOffen && startStand?.vorstandOffen && budgetImGespraech !== startSchluessel) setBudgetImGespraech(startSchluessel);
+  const budgetNochZeigen = !startErledigt || (scoutingFolgt && budgetImGespraech === startSchluessel);
+  const budgetGespraechImTor = ligaDraftTor.aktiv && budgetTorOffen && budgetNochZeigen && Boolean(activeManagerTeamId);
   const geldImTor = budgetGespraechImTor && Boolean(startStand?.vorstandOffen) && !geldGesehen;
   const budgetTorFertig = budgetEigeneFertig
     ? () => {
         setBudgetTorQuittiert(activeManagerTeamId ?? "");
         if (startStand?.sponsorOffen) geheZuStartSchritt("sponsor");
+        else if (scoutingFolgt) geheZuStartSchritt("scouting");
       }
     : undefined;
   const torTakt = geldImTor
     ? { label: "Zum Vorstand", title: "Erst der Überblick, dann das Budget", statusClass: "is-ready", onClick: merkeGeldGesehen }
     : budgetGespraechImTor
     ? budgetTorFertig
-      ? { label: startStand?.sponsorOffen ? "Sponsor wählen" : "Zum Draft", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: budgetTorFertig }
+      ? { label: startStand?.sponsorOffen ? "Sponsor wählen" : scoutingFolgt ? "Zum Scouting" : "Zum Draft", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: budgetTorFertig }
       : { label: "Budget unterschreiben", title: "Erst mit dem Vorstand einig werden", statusClass: "is-blocked", onClick: () => {} }
     : ligaDraftTor.aktiv && startStand?.sponsorOffen
       ? { label: "Sponsor wählen", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: () => geheZuStartSchritt("sponsor") }
       : null;
+
+  // SPONSOR_NACH_DRAFT (24.12.): nach dem Draft fuehrt „Weiter“ auf die Sponsorenseite, solange dort noch nicht unterschrieben ist.
+  const sponsorNachDraftOffen = sponsorNachDraftFuer(gameState) === "neu" && sponsorWahlVorSpieltagEinsOffen(gameState, activeManagerTeamId);
+  const draftAbschliessen = async (ziel: "sponsor" | "uebersicht" | null) => {
+    try {
+      await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+    } finally {
+      if (ziel === "uebersicht") navigateHomeTab("overview", false);
+      ligaDraftTor.schliessen();
+      if (ziel === "sponsor") openPrizeFinanceView();
+    }
+  };
 
   // „Erledigt“ im Saison-Einstieg: vor dem Startdraft in der Reihenfolge Vorstand, Sponsor, Scouting, Draft; sonst der normale Ablauf.
   const saisonEinstiegErledigt = () => {
@@ -942,6 +963,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     closeSeasonBriefing(true);
     // Mehrere eigene Teams: fehlt bei einem anderen noch Budget oder Sponsor, geht es dort weiter (wie beim grossen Knopf).
     if (anderesTeamWeiter) return anderesTeamWeiter.onClick();
+    // Der Einstieg geht oft erst ueber der Scouting-Seite auf: dann dort bleiben, sonst waere das Scouting uebersprungen.
+    if (startErledigt && activeView === "scoutingCenterV2") return;
     const naechster = startStand.vorstandOffen ? "vorstand" : startStand.sponsorOffen ? "sponsor" : startScoutingGesehen === startSchluessel ? "draft" : "scouting";
     geheZuStartSchritt(naechster);
   };
@@ -1225,6 +1248,18 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       {persistenceError || saveSyncError ? (
         <div className="foundation-persistence-banner transfer-callout is-warning" role="status">
           <strong>{persistenceError ?? saveSyncError}</strong>
+        </div>
+      ) : null}
+      {/* Ganz oben und damit in JEDER Ansicht (auch Draft, der den Rest ersetzt): das Nachladen des Stands ist gescheitert. */}
+      {foundationActionFeedback?.neuLaden ? (
+        <div className="foundation-action-feedback is-toast is-warning" role="alert" data-testid="foundation-stand-veraltet">
+          <div className="foundation-ai-preseason-copy">
+            <strong>{foundationActionFeedback.title}</strong>
+            <span className="muted">{foundationActionFeedback.detail}</span>
+          </div>
+          <button className="table-link-button" type="button" data-testid="foundation-neu-laden" onClick={() => window.location.reload()}>
+            Neu laden
+          </button>
         </div>
       ) : null}
       {/* „Neue Saison starten": Schritte sichtbar, auch nach Neuladen, solange die KI-Klubs rechnen. */}
@@ -1685,8 +1720,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             onAktion={vorstandBudgetAktion}
             kannSchreiben={kannVerwaltenAktivesTeam}
             imTor
-            wartetAuf={startStand?.sponsorOffen ? [] : budgetWartetAuf}
-            fertigLabel={startStand?.sponsorOffen ? "Weiter zum Sponsor" : undefined}
+            wartetAuf={startStand?.sponsorOffen || scoutingFolgt ? [] : budgetWartetAuf}
+            fertigLabel={startStand?.sponsorOffen ? "Weiter zum Sponsor" : scoutingFolgt ? "Weiter zum Scouting" : undefined}
             onFertig={budgetTorFertig}
           />
         </>
@@ -1711,15 +1746,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             ligaDraftTor.schliessen();
             navigateHomeTab("office");
           }}
-          onWeiter={() => {
-            void (async () => {
-              try {
-                await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
-              } finally {
-                ligaDraftTor.schliessen();
-              }
-            })();
-          }}
+          onWeiter={() => void draftAbschliessen(sponsorNachDraftOffen ? "sponsor" : null)}
+          onWeiterZumMarkt={() => void draftAbschliessen(null)}
+          weiterLabel={sponsorNachDraftOffen ? "Weiter zum Sponsor" : undefined}
+          // 24.12. (Chris): wer während des Drafts im Office war, landete danach ungefragt wieder dort im Gespräch mit dem Vorstand.
+          onZurUebersicht={() => void draftAbschliessen(sponsorNachDraftOffen ? "sponsor" : "uebersicht")}
         />
       ) : (
       <>
@@ -2038,7 +2069,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             onNein={() => freigabeFrage.antworte(false)}
           />
         ) : null}
-        {foundationActionFeedback ? (
+        {foundationActionFeedback && !foundationActionFeedback.neuLaden ? (
           <div
             className={`foundation-action-feedback is-toast is-${foundationActionFeedback.tone}`}
             role="status"
@@ -2244,6 +2275,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onVorstandAktion: vorstandBudgetAktion,
               kannVerwalten: kannVerwaltenAktivesTeam,
               onTransferSpielerAktion: props.oeffneTransferBilanzSpieler,
+              onVerlaengern: (playerId: string, playerName: string) => vertragVerlaengern({ playerId, playerName, contractLength: null }),
             }}
             overview={{
               teamName: selectedTeam?.name ?? "Kein Team",
@@ -2606,6 +2638,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             {(activeView === "facilitiesOverviewV2" || activeView === "trainingV2") && selectedTeam ? (
               <FacilitiesV2Client
                 gameState={gameState}
+                saveId={activeSaveId}
                 onArenaAktion={arenaAktion}
                 onOpenFinances={() => setFoundationView("finances", setActiveView)}
                 source={readMeta.source}

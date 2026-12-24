@@ -12,7 +12,7 @@
  */
 import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
-import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
+import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { buildFinanzSeiteModell, type FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
 import { computeLoanTerms, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { buildLoanOffers, getTeamAnnualLoanInstallment, originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
@@ -53,7 +53,7 @@ export function saisonKrediteDerSaison(gameState: GameState, teamId: string): Lo
 }
 
 function laufzeitFuer(gameState: GameState, teamId: string, betrag: number): number {
-  const einnahmen = erwarteterSponsorFuerPlanung(gameState, teamId);
+  const einnahmen = erwarteteEinnahmenFuer(gameState, teamId);
   const finances = gameState.teamIdentities.find((entry) => entry.teamId === teamId)?.finances ?? 5;
   const passt = SAISON_KREDIT_LAUFZEITEN.find(
     (termSeasons) => computeLoanTerms({ principal: betrag, termSeasons, finances }).installmentPerSeason <= einnahmen * SAISON_KREDIT_RATEN_ANTEIL,
@@ -107,7 +107,7 @@ export function saisonKreditFaellig(gameState: GameState, teamId: string, progno
 
 /** Kann das Team die Raten aus seinen festen Einnahmen tragen? Ohne Planeinnahmen gibt es keine Bezugsgröße. */
 function ratenTragbar(gameState: GameState, teamId: string): boolean {
-  const einnahmen = erwarteterSponsorFuerPlanung(gameState, teamId);
+  const einnahmen = erwarteteEinnahmenFuer(gameState, teamId);
   return einnahmen <= 0 || getTeamAnnualLoanInstallment(gameState, teamId) <= einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE + 1e-9;
 }
 

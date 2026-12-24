@@ -5,7 +5,7 @@
  * Buehne, Funde und Stufen-Optik. Groessen skalieren mit clamp(): 2560x1440 fuellt die Flaeche, 1710x1112 quetscht nichts.
  * Schrift nur ueber die Tokens `--bc-haus` und `--bc-zahl` (RaniraSeason und Barlow Condensed).
  */
-.aus {
+.ausr-seite {
   --aus-text: clamp(14px, 0.78vw, 22px);
   --aus-klein: clamp(12px, 0.64vw, 17px);
   --aus-lager: clamp(330px, 21vw, 560px);
@@ -25,21 +25,21 @@
   background: var(--bc-grund);
   font-size: var(--aus-text);
 }
-.aus .bc-hero {
+.ausr-seite .bc-hero {
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
   --bc-kul-deckkraft: 0.55;
 }
-.aus .bc-hero__mitte {
+.ausr-seite .bc-hero__mitte {
   justify-content: flex-start;
 }
-.aus .bc-hero__titel {
+.ausr-seite .bc-hero__titel {
   font-size: clamp(30px, 1.1vw + 18px, 46px);
 }
-.aus .bc-hero__sub {
+.ausr-seite .bc-hero__sub {
   white-space: normal;
   font-size: var(--aus-text);
 }
-.aus .bc-hero__crest {
+.ausr-seite .bc-hero__crest {
   width: clamp(62px, 2.4vw + 12px, 84px);
   height: clamp(62px, 2.4vw + 12px, 84px);
 }
@@ -425,7 +425,7 @@
 }
 
 @media (max-width: 1100px) {
-  .aus {
+  .ausr-seite {
     height: auto;
     min-height: 100dvh;
   }

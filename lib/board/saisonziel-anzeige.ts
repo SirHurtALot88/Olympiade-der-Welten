@@ -5,10 +5,11 @@
  * was wirklich noch von einer Entscheidung abhängt:
  * - Sponsorziel: zählt, was dafür gebucht wurde (Sponsor-Buchung `…:topf:special`).
  * - Transfer-Bilanz: ein Urteil, kein Ziel. Das Wort steht schon in der Beschriftung.
- * - Lieblingsspieler: noch im Kader und kein Vertrag zu entscheiden heißt „gehalten“.
+ * - Lieblingsspieler: mit Stempel `lieblingZiel` zählt nur die Verlängerung; in der alten Regel heißt noch im Kader und kein Vertrag zu entscheiden „gehalten“.
  */
 import { TRANSFER_BILANZ_ZIEL_ID } from "@/lib/board/transfer-bilanz-ziel";
-import { LIEBLING_ZIEL_ID } from "@/lib/board/vorstand-ziele-erweitert";
+import { lieblingZielNeuFuer } from "@/lib/board/liebling-ziel";
+import { LIEBLING_ZIEL_ID, verlaengertDieseSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { warBeiSaisonAbschlussImKader } from "@/lib/season/saison-abschluss-zeit";
@@ -46,6 +47,11 @@ export function saisonzielAnzeige(input: {
   if (row.objectiveId === LIEBLING_ZIEL_ID) {
     // Die Spieler-Id steht im Ziel selbst (`targetValue`).
     const spielerId = typeof row.targetValue === "string" ? row.targetValue : null;
+    // Verlängern-Ziel (24.12.): verlängert wäre „erfüllt“; was hier noch offen ist, wurde nicht verlängert.
+    // Wer erst nach der Abrechnung unterschreibt, hat verlängert, gebucht wurde dafür nichts („bewertet“, nicht „erfüllt“).
+    if (lieblingZielNeuFuer(gameState)) {
+      return spielerId && verlaengertDieseSaison(gameState, teamId, spielerId) ? { art: "bewertet", wort: "verlängert" } : { art: "offen", wort: "nicht verlängert" };
+    }
     // Gemessen am Saisonende: ein Verkauf im Saisonwechsel macht „gehalten“ nicht rückgängig.
     if (spielerId && warBeiSaisonAbschlussImKader(gameState, teamId, spielerId) && !offeneVertragsentscheidungen(gameState, teamId).some((offen) => offen.playerId === spielerId)) {
       return { art: "erfuellt", wort: "gehalten" };

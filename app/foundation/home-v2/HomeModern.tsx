@@ -139,6 +139,7 @@ function Kachel({
   hover,
   testId,
   alarm,
+  wertIstWort,
 }: {
   titel: string;
   wert: ReactNode;
@@ -147,13 +148,15 @@ function Kachel({
   hover: ReactNode;
   testId: string;
   alarm?: boolean;
+  /** Wort statt Zahl („Auswärts“): kleiner, damit der Titel daneben ganz lesbar bleibt (Chris 24.12.). */
+  wertIstWort?: boolean;
 }) {
   return (
     <HoverKarte<HTMLButtonElement> inhalt={hover}>
       {(h) => (
         <button {...h} type="button" className={`hm-ok${alarm ? " hm-alarm" : ""}`} onClick={onOpen} data-testid={testId}>
           <h3>{titel}</h3>
-          <span className="hm-wert">{wert}</span>
+          <span className="hm-wert">{wertIstWort ? <span className="hm-wort">{wert}</span> : wert}</span>
           <span className="hm-satz">{satz}</span>
         </button>
       )}
@@ -207,6 +210,7 @@ function Kacheln({ p, sd, neu, zuTun }: { p: HomeV2ClientProps; sd: Daten; neu: 
       <Kachel
         titel="Nächstes Spiel"
         testId="start-kachel-spiel"
+        wertIstWort
         onOpen={p.onOpenLineup}
         wert={sd.saisonEnde ? "–" : n?.heim == null ? "–" : n.heim ? "Heim" : "Auswärts"}
         satz={
@@ -250,7 +254,7 @@ function Kacheln({ p, sd, neu, zuTun }: { p: HomeV2ClientProps; sd: Daten; neu: 
         wert={platzZiel ? `${sp!.stand}.` : sp?.erfuellung != null ? `${Math.round(sp.erfuellung * 100)} %` : "–"}
         satz={
           sp == null ? (
-            <>Noch kein Sponsorvertrag</>
+            neu?.sponsorNachDraft ? <>Angebote nach dem Draft</> : <>Noch kein Sponsorvertrag</>
           ) : platzZiel ? (
             <>
               {einheitKurz} · Ziel <em>Platz {sp.ziel}</em>
@@ -855,7 +859,7 @@ function Sponsor({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startse
       }
     >
       {!sp ? (
-        <p className="hm-leer">Noch kein Sponsorvertrag. Die Angebote findest du im Office.</p>
+        <p className="hm-leer">{neu?.sponsorNachDraft ? "Die Sponsoren melden sich nach dem Draft." : "Noch kein Sponsorvertrag. Die Angebote findest du im Office."}</p>
       ) : (
         <>
           <HoverKarte<HTMLDivElement>
@@ -864,7 +868,11 @@ function Sponsor({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startse
                 titel="Sponsorziel"
                 zeilen={[
                   ...(platzZiel ? ([["Heute", `Platz ${sp.stand}`], ["Ziel", `Platz ${sp.ziel}`]] as Array<[ReactNode, ReactNode]>) : []),
-                  ...(sp.bringtBis != null ? ([["Bringt am Saisonende", `bis +${cz(sp.bringtBis)}`]] as Array<[ReactNode, ReactNode]>) : []),
+                  ...(sp.stufen.length
+                    ? (sp.stufen.map((s) => [s.text, s.betrag == null ? "0 C" : `+${cz(s.betrag)}`]) as Array<[ReactNode, ReactNode]>)
+                    : sp.bringtBis != null
+                      ? ([["Bringt am Saisonende", `bis +${cz(sp.bringtBis)}`]] as Array<[ReactNode, ReactNode]>)
+                      : []),
                 ]}
                 text={sp.wasZaehlt}
               />
@@ -874,7 +882,8 @@ function Sponsor({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startse
               <div {...h} className={`hm-szl${platzZiel ? "" : " hm-ohne"}`}>
                 <p>
                   {sp.aufgabe ? mitAchsen(sp.aufgabe) : "Kein Sonderziel in diesem Vertrag."}
-                  {sp.bringtBis != null ? <> Das bringt bis <b>+{cz(sp.bringtBis)}</b>, verfehlst du es, gibt es keinen Abzug.</> : null}
+                  {sp.bringtBis != null ? <> Das bringt bis <b>+{cz(sp.bringtBis)}</b> am Saisonende.</> : null}
+                  {sp.standSatz && !platzZiel ? <> {sp.standSatz}</> : null}
                 </p>
                 {platzZiel ? (
                   <div className="hm-rl2">
@@ -892,8 +901,8 @@ function Sponsor({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startse
             )}
           </HoverKarte>
           <div className="hm-zw">
-            <span className="hm-ul">Prämien nach Tabellenplatz</span>
-            {sd.eigene?.rang != null ? <small>du stehst auf Platz {sd.eigene.rang}</small> : null}
+            <span className="hm-ul">{sp.art === "praemie" ? "Prämien nach Tabellenplatz" : "Was dein Vertrag bringt"}</span>
+            {sp.art !== "fest" && sd.eigene?.rang != null ? <small>du stehst auf Platz {sd.eigene.rang}</small> : null}
           </div>
           <div className="hm-vier">
             {sp.boxen.slice(0, 4).map((b) => (
