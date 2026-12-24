@@ -71,7 +71,7 @@ export function gehaltsNachlass(e: GehaltsNachlassEingabe): GehaltsNachlass {
 
   const gruende: GehaltsNachlass["gruende"] = [];
   const fitAnteil = anteilZwischen(fit, GEHALTS_NACHLASS.FIT_AB, GEHALTS_NACHLASS.FIT_VOLL) * GEHALTS_NACHLASS.FIT_MAX;
-  if (fitAnteil >= 0.01) gruende.push({ key: "fit", text: `passt zum Kader (Fit ${Math.round(fit)})` });
+  if (fitAnteil >= 0.01) gruende.push({ key: "fit", text: "passt zum Kader" });
 
   let stammAnteil = 0;
   const mit = e.mitspielerStaerken.filter((w) => Number.isFinite(w));
