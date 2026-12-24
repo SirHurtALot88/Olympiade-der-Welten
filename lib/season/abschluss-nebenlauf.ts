@@ -39,6 +39,7 @@ import type { AiBatchApplyResult } from "@/lib/ai/ai-legacy-lineup-batch-apply-s
 import { kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
+import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
@@ -128,8 +129,9 @@ export function abschlussNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env): b
 }
 
 function genugSpeicher(saveId: string): boolean {
-  const freiMb = Math.round(freemem() / (1024 * 1024));
   const noetigMb = zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", istFensterSpieltag(saveId) ? MIN_FREI_FENSTER_MB_STANDARD : MIN_FREI_MB_STANDARD);
+  // Ist es knapp, räumt der Server erst seinen eigenen Abfall weg (speicher-frei-geben.ts).
+  const freiMb = freierSpeicherMb(noetigMb);
   if (freiMb >= noetigMb) return true;
   console.warn(`[abschluss-nebenlauf] ${saveId}: zu wenig Speicher frei (${freiMb} von ${noetigMb} MB), bisheriger Weg`);
   return false;
@@ -294,12 +296,15 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
   return lauf;
 }
 
+/** Die Uhr des Vorgerechneten. Ein Zeitgeber darf die Rechnung nicht selbst festhalten (sonst bliebe jede übernommene eine Stunde im Speicher). */
+let verfall: NodeJS.Timeout | null = null;
+
 function merke(saveId: string, rechnung: Rechnung) {
   bereit.clear();
   bereit.set(saveId, rechnung);
-  setTimeout(() => {
-    if (bereit.get(saveId) === rechnung) bereit.delete(saveId);
-  }, HALTBAR_MS).unref();
+  if (verfall) clearTimeout(verfall);
+  verfall = setTimeout(() => bereit.clear(), HALTBAR_MS);
+  verfall.unref();
 }
 
 /** Rechnet den Abschluss vor. `true` = liegt bereit. Schreibt nie. */

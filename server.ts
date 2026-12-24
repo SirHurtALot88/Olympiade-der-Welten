@@ -10,6 +10,7 @@ import { rehydrateRuntimeRoomsFromPersistence } from "@/lib/room/room-store";
 import { holeOffeneWechselLaeufeNach } from "@/lib/season/wechsel-fenster-lauf";
 import { holeOffeneMittelRundenNach } from "@/lib/ai/ki-mittelrunde-nachholen";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { halteSpeicherFrei } from "@/lib/persistence/speicher-frei-geben";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
@@ -49,6 +50,8 @@ app
       // Hält data/online-saves/ im Hintergrund aktuell (und pusht optional nach GitHub),
       // damit die Saves "online" und überall zugänglich bleiben. Env-gesteuert, siehe Modul.
       startOnlineSaveAutoExport();
+      // Liegengebliebenen Abfall zurueckgeben, bevor er die Vorrechnungen ausbremst (lib/persistence/speicher-frei-geben.ts).
+      halteSpeicherFrei();
       // Ein beim Neustart abgebrochenes „Transferfenster öffnen“ rechnet neu (nichts davon war gebucht).
       holeOffeneWechselLaeufeNach();
       // KI-Einkaufsrunde zur Saisonmitte, die der letzte Neustart abgebrochen hat, nachholen (lib/ai/ki-mittelrunde.ts).

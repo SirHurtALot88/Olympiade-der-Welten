@@ -11,12 +11,12 @@
  * Spielstand, rund 200 MB); hoechstens zwei, nach 15 Minuten verworfen.
  */
 import { createHash } from "node:crypto";
-import { freemem } from "node:os";
 import { getHeapStatistics } from "node:v8";
 
 import { beschleunigeArenaVorlaufPerQuickSim } from "@/lib/battle/arena-vorlauf-service";
 import { readArenaVorlaufRecord } from "@/lib/foundation/matchday-resolve-snapshot";
 import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
+import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { bestaetigeAbschlussVoraus, rechneAbschlussVoraus } from "@/lib/season/abschluss-nebenlauf";
 import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -36,6 +36,16 @@ const HALTBAR_MS = 15 * 60_000;
 const MIN_FREI_MB_STANDARD = 700;
 const vorbuchungen = new Map<string, Vorbuchung>();
 const laufend = new Map<string, { auftrag: string; zusage: Promise<boolean> }>();
+
+const verfall = new Map<string, NodeJS.Timeout>();
+
+/** Wird nie gebucht (Fenster zu), soll der Stand nicht liegen bleiben. Der Zeitgeber hält ihn nicht selbst fest (sonst bliebe auch ein gebuchter liegen). */
+function planeVerfall(saveId: string) {
+  clearTimeout(verfall.get(saveId));
+  const uhr = setTimeout(() => vorbuchungen.delete(saveId), HALTBAR_MS);
+  uhr.unref();
+  verfall.set(saveId, uhr);
+}
 
 function auftragsSchluessel(params: MatchdayAutoRunParams): string {
   const o = params.options ?? {};
@@ -66,9 +76,9 @@ function vorrechnenErlaubt(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.OLY_BUCHUNG_VORRECHNEN?.trim().toLowerCase() === "aus") return false;
   const gesetzt = Number(env.OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB?.trim() || Number.NaN);
   const minFreiMb = Number.isFinite(gesetzt) && gesetzt >= 0 ? gesetzt : MIN_FREI_MB_STANDARD;
+  const freiImRechnerMb = freierSpeicherMb(minFreiMb);
   const heap = getHeapStatistics();
-  const freiMb = Math.min(freemem(), heap.heap_size_limit - heap.used_heap_size) / (1024 * 1024);
-  return freiMb >= minFreiMb;
+  return Math.min(freiImRechnerMb, (heap.heap_size_limit - heap.used_heap_size) / (1024 * 1024)) >= minFreiMb;
 }
 
 /** Darf vorgerechnet werden? Nur eine einzelne Disziplin ohne Spieltagswechsel, so wie die Arena bucht. */
@@ -106,10 +116,7 @@ export function rechneBuchungVor(params: MatchdayAutoRunParams): Promise<boolean
     while (vorbuchungen.size >= MAX_SPIELSTAENDE) vorbuchungen.delete(vorbuchungen.keys().next().value!);
     const eintrag: Vorbuchung = { auftrag, basis, stand: lauf.stand, ergebnis: lauf.ergebnis };
     vorbuchungen.set(params.saveId, eintrag);
-    // Wird nie gebucht (Fenster zu), soll der Stand nicht liegen bleiben.
-    setTimeout(() => {
-      if (vorbuchungen.get(params.saveId) === eintrag) vorbuchungen.delete(params.saveId);
-    }, HALTBAR_MS).unref();
+    planeVerfall(params.saveId);
     return true;
   })()
     .catch((error) => {

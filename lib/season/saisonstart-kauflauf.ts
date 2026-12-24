@@ -10,9 +10,9 @@
  *    (unter 1300 MB frei) oder aus: der bisherige Lauf im Server-Prozess.
  */
 import { spawn } from "node:child_process";
-import { freemem } from "node:os";
 import path from "node:path";
 
+import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { pruefeKiSaisonstartKaufLauf, type KiPreseasonLaufScope } from "@/lib/ai/ai-preseason-background-service";
 import { entsperreSpielstand, sperreSpielstand } from "@/lib/persistence/schreibsperre";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -48,7 +48,7 @@ export function saisonstartNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env):
 
 function genugSpeicher(): boolean {
   const noetig = Number(process.env.OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB?.trim() || MIN_FREI_MB_STANDARD);
-  const frei = Math.round(freemem() / (1024 * 1024));
+  const frei = freierSpeicherMb(noetig);
   if (frei >= noetig) return true;
   console.warn(`[saisonstart-kauflauf] zu wenig Speicher frei (${frei} von ${noetig} MB), bisheriger Weg`);
   return false;
