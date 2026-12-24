@@ -23,6 +23,7 @@ import { buildMoraleLookupIndex } from "@/lib/morale/player-morale-service";
 import { getObjectiveCashByTeam } from "@/lib/board/objective-settlement-cash-source";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildApronProjection } from "@/lib/finance/apron-projection";
+import { bauFolgenDerSaison } from "@/lib/finance/bau-folgekosten";
 import { getApronCashByTeam } from "@/lib/finance/apron-settlement-cash-source";
 import {
   buildSeasonGuv,
@@ -104,6 +105,7 @@ export function resolveSeasonGuvPartsByTeam(
   const moralIndex = marketingAktiv(gameState) ? buildMoraleLookupIndex(gameState) : undefined;
   for (const team of gameState.teams) {
     const facilities = computeFacilitySeasonCash(gameState, team.teamId, team.cash);
+    const bau = bauFolgenDerSaison(gameState, team.teamId);
     const loans = computeTeamLoanShares(gameState, team.teamId);
     const apronRow = apron?.byTeamId.get(team.teamId) ?? null;
     // TV-Gelder (Ligageld) stecken in der Sponsor-Einnahme; sie werden hier nur als eigener Posten herausgeschnitten (null ohne Ligageld).
@@ -116,11 +118,12 @@ export function resolveSeasonGuvPartsByTeam(
       sponsorEventCash: sponsorEventCash.byTeamId.get(team.teamId) ?? 0,
       ereignisCash: ereignisKasse.get(team.teamId) ?? 0,
       sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(team.teamId) ?? 0,
-      facilityIncome: facilities.income,
+      facilityIncome: facilities.income + bau.income,
       marketingCash: marketingSaisonbetrag(gameState, team.teamId, moralIndex),
       ticketsCash: ticketsSaisonbetrag(gameState, team.teamId),
       medaillenCash: medaillenGeldDerSaison(gameState, team.teamId).gesamt,
-      facilityUpkeep: facilities.paidUpkeep,
+      facilityUpkeep: facilities.paidUpkeep + bau.upkeep,
+      facilityUpkeepNotiz: bau.upkeep > 0 ? `davon ${bau.upkeep.toLocaleString("de-DE")} C für ${bau.namen.join(", ")} nach der Fertigstellung` : null,
       apronNetto: apronCash.gebucht ? (apronCash.byTeamId.get(team.teamId) ?? 0) : (apronRow?.nettoDelta ?? 0),
       apronRank: apronRow?.rank ?? null,
       apronFrozenLines: apron?.frozenLines ?? false,

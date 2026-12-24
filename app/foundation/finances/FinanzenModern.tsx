@@ -9,12 +9,13 @@
  */
 
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcHero, BcReiter, BcIcon, BcSeg } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
 import { apronKostetBringtText } from "@/lib/finance/apron-kostet-bringt";
 import {
@@ -52,6 +53,7 @@ import ArenaAnsicht from "./ArenaAnsicht";
 import { OffeneBoni } from "./OffeneBoni";
 import { GeldflussGrafik } from "./GeldflussGrafik";
 import { vorstandKachel } from "./VorstandKachel";
+import { faktorKachel } from "./FaktorKachel";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 
 import FinanzenKredite, { FinanzenKreditKopfRechts, type KreditAbloeseFn, type KreditAufnahmeFn } from "./FinanzenKredite";
@@ -272,7 +274,9 @@ function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; ge
 /** Zweite Kopfzeile (Chris 21.12.): die Kassenzahlen der Saison auf allen Reitern. Die Kasse selbst steht oben in Zeile 1 als Cash. */
 function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel[] {
   const delta = (wert: number) => <Delta wert={wert} nk={1} suffix="C" schwelle={0.05} />;
-  return [
+  // Höchstens fünf Kacheln: mit Wirtschaftsfaktor stehen Einnahmen und Ausgaben in einer.
+  const faktor = faktorKachel(gameState);
+  const kacheln: SeitenKachel[] = [
     {
       id: "einnahmen",
       label: "Einnahmen bisher",
@@ -314,6 +318,13 @@ function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel
       testId: "fin-kachel-saisonende",
     },
     vorstandKachel(m.stand, gameState, m.teamId),
+  ];
+  if (!faktor) return kacheln;
+  const [einnahmen, ausgaben, ...rest] = kacheln as [SeitenKachel, SeitenKachel, ...SeitenKachel[]];
+  return [
+    { ...einnahmen, klein: `Ausgaben ${Cv(m.ausgabenBisher, 1)}`, tipp: `${einnahmen.tipp as string} ${ausgaben.tipp as string}` },
+    faktor,
+    ...rest,
   ];
 }
 
@@ -1289,7 +1300,7 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
       ) : null}
       {salaryFactorOutlook.currentFactor != null ? (
         <FaktorChip
-          label="Gehaltsfaktor"
+          label="Wirtschaftsfaktor"
           value={`${zahl(salaryFactorOutlook.currentFactor)}×`}
           tone={salaryFactorDirectionTone(salaryFactorOutlook.direction)}
           sub={buildSalaryFactorSub(salaryFactorOutlook)}
@@ -1664,14 +1675,48 @@ function kasseUntergrenze(k: NonNullable<FinanceLeagueTableRow["kasse"]>): numbe
   return k.exakt ? k.wert : k.spanne ? k.spanne.von : null;
 }
 
+/** GuV eines Klubs; beim Drüberfahren die Posten, bei fremden Klubs nur die öffentlichen (Scouting-Nebel). */
+function GuvZelle({ zeile }: { zeile: FinanceLeagueTableRow }) {
+  const zahlFeld = <span className={`fin-bt bc-t ${vz(zeile.guv)}`}>{zahl(zeile.guv, 1)}</span>;
+  if (!zeile.guvPosten?.length && zeile.guvPostenVoll !== false) return zahlFeld;
+  return (
+    <HoverKarte<HTMLSpanElement>
+      ausrichtung="mitte"
+      inhalt={
+        <>
+          <div className="bc-hk__kopf"><b>{zeile.teamName}</b><span>GuV p.a. {Cv(zeile.guv, 1)}</span></div>
+          <div className="fin-gf-hk">
+            {(zeile.guvPosten ?? []).map((p) => (
+              <Fragment key={p.key}>
+                <span>{p.label}</span>
+                <strong className={`bc-t ${vz(p.betrag)}`}>{Cv(p.betrag, 1)}</strong>
+              </Fragment>
+            ))}
+          </div>
+          {zeile.guvPostenVoll === false ? <p className="fin-gf-hk-notiz">
+              Alles andere = Gehälter{zeile.guvGehaltSpanne ? ` (${zeile.guvGehaltSpanne} C)` : ""}, Sponsor, Marketing, Tickets und Unterhalt zusammen. Einzeln kennst du das bei fremden Klubs nicht.
+            </p> : null}
+        </>
+      }
+    >
+      {(h) => (
+        <span {...h} className={`fin-bt bc-t ${vz(zeile.guv)}`} data-testid={`fin-liga-guv-${zeile.teamId}`}>
+          {zahl(zeile.guv, 1)}
+        </span>
+      )}
+    </HoverKarte>
+  );
+}
+
 function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow[]; eigene: string; onOpenTeam?: (id: string) => void }) {
-  // Liga-Filter (Farbkonzept §3): Standard „meine Liga"; „Beide Ligen" zeigt alle Teams mit Liga-Kürzel. Ohne Liga-Zuordnung gibt es keinen Filter.
+  // Liga-Filter (Chris 24.12.: „hier fehlt mir das für L1 auch noch zu sehen“): Liga 1, Liga 2 oder beide direkt wählbar, Start ist die eigene. Ohne Liga-Zuordnung gibt es keinen Filter.
   const eigeneLiga = rows.find((r) => r.teamId === eigene)?.liga ?? null;
   const hatLiga = rows.some((r) => r.liga != null);
-  const [ligaWahl, setLigaWahl] = useState<"eigene" | "beide">("eigene");
+  const [wahl, setLigaWahl] = useState<"liga1" | "liga2" | "beide" | null>(null);
+  const ligaWahl = wahl ?? eigeneLiga ?? "beide";
   const sichtbar = useMemo(
-    () => (hatLiga && eigeneLiga && ligaWahl === "eigene" ? rows.filter((r) => r.liga === eigeneLiga) : rows),
-    [rows, hatLiga, eigeneLiga, ligaWahl],
+    () => (hatLiga && ligaWahl !== "beide" ? rows.filter((r) => r.liga === ligaWahl) : rows),
+    [rows, hatLiga, ligaWahl],
   );
   const ligaText = (l: FinanceLeagueTableRow["liga"]) => (l === "liga1" ? "L1" : l === "liga2" ? "L2" : "");
   const { sortiert, kopf } = useTabellenSortierung(
@@ -1683,18 +1728,24 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
     },
     { key: "kasse", richtung: "ab" },
   );
-  const cols = "minmax(0,1.6fr) minmax(54px,0.7fr) minmax(54px,0.7fr)";
+  const cols = "minmax(0,2.2fr) minmax(54px,0.7fr) minmax(54px,0.6fr)";
   // Farbkonzept: Kasse nach der Liga-Skala (höher ist besser); fremde Spannen zählen mit der Untergrenze (Nebel, nie der wahre Wert).
   const kassenFeld = sichtbar.map((r) => (r.kasse ? kasseUntergrenze(r.kasse) : null)).filter((x): x is number => x != null);
   return (
     <div className="fin-tl" data-testid="fin-liga">
-      {hatLiga && eigeneLiga ? (
-        <div style={{ padding: "0 10px 8px", display: "flex", alignItems: "center", gap: 8 }}>
-          <span className="bc-gk">{ligaWahl === "eigene" ? (eigeneLiga === "liga2" ? "Liga 2" : "Liga 1") : "Beide Ligen"}</span>
-          {/* Ein Filter-Chip statt eines zweiten Umschalters unter dem Kontext-Umschalter. */}
-          <button type="button" className="fin-chip" aria-pressed={ligaWahl === "beide"} title="Alle Teams beider Ligen, mit Liga-Kürzel" onClick={() => setLigaWahl(ligaWahl === "beide" ? "eigene" : "beide")}>
-            Beide Ligen
-          </button>
+      {hatLiga ? (
+        <div style={{ padding: "0 10px 8px", display: "flex", alignItems: "center", gap: 6 }} role="group" aria-label="Liga wählen">
+          {(
+            [
+              ["liga1", "Liga 1"],
+              ["liga2", "Liga 2"],
+              ["beide", "Beide"],
+            ] as const
+          ).map(([id, text]) => (
+            <button key={id} type="button" className="fin-chip" aria-pressed={ligaWahl === id} data-testid={`fin-liga-${id}`} onClick={() => setLigaWahl(id)}>
+              {text}
+            </button>
+          ))}
         </div>
       ) : null}
       <div className="fin-th" style={{ "--cols": cols, padding: "0 10px" } as CSSProperties}>
@@ -1716,14 +1767,14 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
                   wert={kasseUntergrenze(r.kasse)}
                   skala="liga"
                   feld={kassenFeld}
-                  feldName={ligaWahl === "beide" ? "beiden Ligen" : eigeneLiga === "liga2" ? "Liga 2" : "Liga 1"}
+                  feldName={ligaWahl === "beide" ? "beiden Ligen" : ligaWahl === "liga2" ? "Liga 2" : "Liga 1"}
                   nebel={!r.kasse.exakt}
                   text={r.kasse.exakt ? zahl(r.kasse.wert as number, 1) : r.kasse.spanneText}
                   tip={r.kasse.exakt ? undefined : "Fremde Kasse nur als Spanne, die Stufe zählt die Untergrenze"}
                 />
               ) : "—"}
             </span>
-            <span className={`fin-bt bc-t ${vz(r.guv)}`}>{zahl(r.guv, 1)}</span>
+            <GuvZelle zeile={r} />
           </>
         );
         const style = { "--cols": cols, padding: "0 10px" } as CSSProperties;
