@@ -5,6 +5,7 @@
  * Kasse: Teammarke + Summe der Team-Anteile (Spieler-Anteil geht NIE in die Kasse, er hebt die Moral). Alles je Saison; gebucht wird
  * je Spieltag ein N-tel (`bucheSpieltagFinanzen`, Posten "Marketing").
  */
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import {
@@ -188,12 +189,15 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
   const kader = kaderEinesTeams(gameState, teamId);
   const liga = ligaStufeFuer(gameState, teamId);
   const gesichtId = aushaengeschildFuer(gameState, teamId);
-  let zeilen: MarketingKaderZeile[] = kader.map(({ entry, player }) => {
-    const moralOhne = stand && player.id in stand.moralOhne ? stand.moralOhne[player.id]! : moralOhneWerbung(gameState, player.id, teamId, ix());
-    const ergebnis = marketingSpielerFuer(gameState, teamId, player, entry, moralOhne);
-    const klausel = werbeKurveFuer(gameState) ? werbesatzFuer(gameState, teamId) : (entry.marketingKlausel ?? 0);
-    return zeileAus(player, entry, moralOhne, ergebnis, gesichtId === player.id, klausel);
-  });
+  // Rechen-Merker: die Moral jedes Spielers braucht Kaderliste und Forderungen des Teams, einmal statt je Spieler.
+  let zeilen: MarketingKaderZeile[] = mitRechenMerker(() =>
+    kader.map(({ entry, player }) => {
+      const moralOhne = stand && player.id in stand.moralOhne ? stand.moralOhne[player.id]! : moralOhneWerbung(gameState, player.id, teamId, ix());
+      const ergebnis = marketingSpielerFuer(gameState, teamId, player, entry, moralOhne);
+      const klausel = werbeKurveFuer(gameState) ? werbesatzFuer(gameState, teamId) : (entry.marketingKlausel ?? 0);
+      return zeileAus(player, entry, moralOhne, ergebnis, gesichtId === player.id, klausel);
+    }),
+  );
   const teamAnteileVorDeckel = zeilen.reduce((s, z) => s + z.ergebnis.ansTeam, 0);
   // Star-Kurve: weiche Bremse ab 10 % der Gehaltssumme statt Deckel, darueber zaehlt jeder weitere C noch zur Haelfte.
   const star = werbeKurveFuer(gameState) != null;

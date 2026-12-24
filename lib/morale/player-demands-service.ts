@@ -6,6 +6,7 @@ import type {
   RosterEntry,
   TeamCaptainRecord,
 } from "@/lib/data/olyDataTypes";
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { baueKapitaensDatensatz, kapitaensBindeFuer } from "@/lib/morale/kapitaens-binde";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -634,7 +635,8 @@ export function buildPlayerDemandsForContext(
 }
 
 export function buildPlayerDemands(gameState: GameState, playerId: string, teamId: string): PlayerDemandRecord[] {
-  const context = buildDemandContext(gameState, teamId);
+  // Kontext und Auswahl gelten fuer das ganze Team; im Rechen-Merker einmal je Team statt je Spieler.
+  const context = gemerktJe("forderungen-kontext", gameState, teamId, () => buildDemandContext(gameState, teamId));
   const player = context.rosterPlayers.find((entry) => entry.id === playerId) ?? null;
   if (!player) return [];
   // Spielerforderungen werden IMMER deterministisch aus dem aktuellen Kontext abgeleitet. Es gibt
@@ -642,7 +644,15 @@ export function buildPlayerDemands(gameState: GameState, playerId: string, teamI
   // gelesen) und die Erfüllung wirkt über den Unterbau (Trainingsmodus/Team-Captain), der die
   // abgeleitete Forderung beim nächsten Rebuild automatisch auf "fulfilled" setzt. Der frühere
   // Stored-Override-Read war toter Code und ist entfernt (kein Verhaltensänderung).
-  return buildPlayerDemandsForContext(context, player);
+  const auswahl = gemerktJe("forderungen-auswahl", gameState, teamId, () => {
+    const rosterRankMap = buildRosterRankMap(context);
+    return {
+      rosterRankMap,
+      captainDemandAllowedPlayerIds: selectCaptainDemandPlayerIds(context, rosterRankMap),
+      disciplineDemandAllowedPlayerIds: selectDisciplineDemandPlayerIds(context, rosterRankMap),
+    };
+  });
+  return buildPlayerDemandsForContext(context, player, auswahl);
 }
 
 export function buildTeamPlayerDemandMap(gameState: GameState, teamId: string) {

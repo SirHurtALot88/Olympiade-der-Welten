@@ -84,6 +84,8 @@ const MIN_FREI_MB_STANDARD = 1300;
 const MIN_FREI_FENSTER_MB_STANDARD = 1500;
 /** Speichergrenze des Kindprozesses. 1024 MB reichen für das Fenster zur Saisonmitte mit 40 Klubs, ohne Grenze nimmt sich V8 das Doppelte. */
 const MAX_HEAP_MB_STANDARD = 1024;
+/** Groesserer junger Speicher: der Abschluss erzeugt viel Kurzlebiges, die Speicherbereinigung kostete sonst rund ein Zehntel der Zeit (gemessen 24.12.). */
+const JUNGE_HALDE = "--max-semi-space-size=32";
 const ZEITGRENZE_MS_STANDARD = 240_000;
 /** Fenster zur Saisonmitte und letzter Spieltag: lokal rund 3 Minuten, der Server ist langsamer. */
 const ZEITGRENZE_FENSTER_MS_STANDARD = 900_000;
@@ -252,8 +254,8 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
     const stand = new Uint8Array(serialize(save));
     const heap = `--max-old-space-size=${zahl("OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB", MAX_HEAP_MB_STANDARD)}`;
     const prozess = fork(path.resolve(process.cwd(), "lib", "season", "abschluss-nebenlauf-worker.mjs"), [], {
-      env: { ...umgebungFuerKind(), NODE_OPTIONS: heap },
-      execArgv: [heap],
+      env: { ...umgebungFuerKind(), NODE_OPTIONS: `${heap} ${JUNGE_HALDE}` },
+      execArgv: [heap, JUNGE_HALDE],
       serialization: "advanced",
       stdio: ["ignore", "inherit", "inherit", "ipc"],
     });
