@@ -16,7 +16,8 @@ import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { draftAbgesagteSpieler } from "@/lib/draft/draft-verhandlung";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
-import type { GameState, LigaDraftEintrag, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
+import type { GameState, LigaDraftEintrag, LigaDraftWunschHalt, LigaDraftWunschSperre, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
+import { wunschLaeuft, wunschReihenfolge } from "@/lib/draft/wunsch-reihenfolge";
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
@@ -225,6 +226,18 @@ export type LigaDraftAnsicht = {
     maxAbloese: number;
     /** Vorschlag des eigenen GM (Top 3 der KI-Bewertung fuer dieses Team) — nur fuer den Betrachter selbst. */
     vorschlag: string[];
+    /** Merkliste in der eigenen Reihenfolge und der Stand des Drafts am Stück (24.12.). */
+    wunschliste: {
+      reihenfolge: string[];
+      lauf: null | {
+        an: boolean;
+        ab: number;
+        bis: number | null;
+        halt: LigaDraftWunschHalt | null;
+        uebersprungen: Array<{ playerId: string; grund: LigaDraftWunschSperre }>;
+        picks: Array<{ playerId: string; abloese: number | null; gehalt: number | null; laufzeit: number | null }>;
+      };
+    };
     /**
      * Wunsch-Kadergroesse (Opt, 19.11.): `playerOpt` der GM-Identitaet des Teams (dieselbe Quelle wie die KI-Kaderplanung),
      * sonst `rosterOptTarget` des Teams; zwischen Mindestkader und Hoechstzahl begrenzt. Eine Vorstandsvorgabe gibt es nicht
@@ -452,6 +465,14 @@ export function baueLigaDraftAnsicht(input: {
         ? kiBewertungGemerkt(gameState, saveId, draft, teamId, pool).top.filter((id) => !draftAbgesagteSpieler(draft, teamId).has(id))
         : [];
     vorschlag.forEach(karte);
+    const reihenfolge = wunschReihenfolge(gameState, teamId, betrachter.wunschReihenfolge);
+    const lauf = betrachter.wunschLauf;
+    const laufPicks = lauf
+      ? draft.verlauf
+          .slice(lauf.ab, lauf.bis ?? undefined)
+          .filter((eintrag) => eintrag.teamId === teamId && eintrag.grund === "wunschliste" && eintrag.playerId)
+      : [];
+    [...reihenfolge, ...laufPicks.map((eintrag) => eintrag.playerId!)].forEach(karte);
     // Ueber die ganze Reihenfolge suchen (Rest der Runde plus naechste), nicht nur in der kurzen Vorschau: sonst hiess es ab 13 Picks
     // Abstand „nicht in der Reihenfolge“. Ohne KI-Bewertung, also billig.
     const meineFolge = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2);
@@ -498,6 +519,24 @@ export function baueLigaDraftAnsicht(input: {
           ) * 100,
         ) / 100,
       vorschlag,
+      wunschliste: {
+        reihenfolge,
+        lauf: lauf
+          ? {
+              an: wunschLaeuft(betrachter),
+              ab: lauf.ab,
+              bis: lauf.bis,
+              halt: lauf.halt,
+              uebersprungen: lauf.uebersprungen,
+              picks: laufPicks.map((eintrag) => ({
+                playerId: eintrag.playerId!,
+                abloese: eintrag.abloese,
+                gehalt: eintrag.gehalt,
+                laufzeit: gameState.rosters.find((r) => r.teamId === teamId && r.playerId === eintrag.playerId)?.contractLength ?? null,
+              })),
+            }
+          : null,
+      },
       startWahl: betrachter.startWahl ?? null,
       kaderOpt: kaderOptFuer(gameState, teamId, draft.regeln),
       picksBisZug: index >= 0 ? index : null,

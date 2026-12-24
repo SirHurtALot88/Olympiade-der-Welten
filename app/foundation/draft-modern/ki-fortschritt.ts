@@ -2,7 +2,14 @@
  * FORTSCHRITT DES KI-LAUFS (24.12.): „Selbst kaufen“ rechnet mehrere Minuten. Solange fragt die Seite nur die Zaehler ab
  * (`GET /api/draft?nur=fortschritt`, liest den Spielstand nicht) und laedt die volle Sicht erst, wenn der Lauf vorbei ist.
  */
-export type KiFortschritt = { runde: number; maxRunden: number; kaeufe: number; letztesTeamId: string | null; kiTeams: number };
+export type KiFortschritt = {
+  runde: number;
+  maxRunden: number;
+  kaeufe: number;
+  letztesTeamId: string | null;
+  kiTeams: number;
+  wunschPicks?: Array<{ teamId: string; playerId: string }>;
+};
 
 export function kiFortschrittText(f: KiFortschritt, teamName: (teamId: string) => string): string {
   const zuletzt = f.letztesTeamId ? ` · zuletzt ${teamName(f.letztesTeamId)}` : "";

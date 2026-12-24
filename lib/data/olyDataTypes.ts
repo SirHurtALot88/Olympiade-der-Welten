@@ -5312,6 +5312,25 @@ export type LigaDraftTeamZustand = {
    * Draft laeuft wie bisher.
    */
   startWahl?: "offen" | "spielen" | "selbst";
+  /** MERKLISTE IM DRAFT (24.12.): die eigene Reihenfolge (`lib/draft/wunsch-reihenfolge.ts`). */
+  wunschReihenfolge?: string[];
+  /** Draft am Stück mit Merkliste (`lib/draft/draft-wunschlauf.ts`). */
+  wunschLauf?: LigaDraftWunschLauf;
+};
+
+export type LigaDraftWunschSperre = "zu_teuer" | "reserve" | "gehalt" | "abgesagt" | "will_nicht" | "nicht_kaufbar";
+
+export type LigaDraftWunschHalt = "angehalten" | "liste_leer" | "nichts_bezahlbar" | "kader_voll" | "draft_ende" | "fehler";
+
+export type LigaDraftWunschLauf = {
+  an: boolean;
+  /** Länge des Verlaufs beim Start: ab hier zählt der Schlussbericht. */
+  ab: number;
+  /** Länge des Verlaufs beim Ende. */
+  bis: number | null;
+  halt: LigaDraftWunschHalt | null;
+  /** Beim letzten eigenen Zug: warum die noch freien Gemerkten nicht genommen wurden. */
+  uebersprungen: Array<{ playerId: string; grund: LigaDraftWunschSperre }>;
 };
 
 export type LigaDraftTop3Eintrag = { playerId: string; nutzen: number };
