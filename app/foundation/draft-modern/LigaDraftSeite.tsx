@@ -700,6 +700,11 @@ export default function LigaDraftSeite({
         ? { label: "Wahl treffen", title: "Draft spielen oder selbst kaufen — vorher läuft nichts", statusClass: "is-warning", onClick: () => {} }
         : { label: "Warten auf Mitspieler", title: "Der Draft startet, sobald alle gewählt haben", statusClass: "is-blocked", onClick: () => {} };
     }
+    // 24.12.: selbst fertig, der Mitspieler kauft im Nachzug noch — hier gibt es nichts zu picken und nichts vorzuspulen.
+    if (ansicht.status === "nachzug") {
+      const offen = ansicht.teams.filter((t) => t.art === "mensch" && t.status === "nachzug" && t.teamId !== mein?.teamId);
+      return { label: offen.length === 1 ? `Warten auf ${offen[0]!.name}` : "Warten auf Mitspieler", title: "Der Draft endet, wenn alle fertig sind", statusClass: "is-blocked", onClick: () => {} };
+    }
     if (mein?.wunschliste?.lauf?.an) return { label: "Anhalten", title: "Der Draft läuft mit deiner Wunschliste", statusClass: "is-warning", onClick: () => void aktionen.wunschStopp() };
     if (draft.hintergrund) return { label: "KI pickt fertig …", title: "Die KI-Teams picken im Hintergrund", statusClass: "is-blocked", onClick: () => {} };
     if (pickKnopf) return pickKnopf;

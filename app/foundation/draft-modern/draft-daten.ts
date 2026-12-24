@@ -377,6 +377,15 @@ export function useLigaDraft(input: {
     if (zeig && (hintergrund || ansicht?.status === "fertig")) setZeig(null);
   }, [zeig, hintergrund, ansicht?.status]);
 
+  // 24.12. (Zwei-Spieler-Test): ist inzwischen ein Mensch dran, ohne dass der eigene Takt das gemeldet hat (die KI-Schritte liefen
+  // beim Mitspieler), muss die alte Aufdeckung weg. Sonst stand „Du bist dran · am Zug: <KI-Team>“ da.
+  const wartetAufMensch = Boolean(ansicht?.wartetAufMensch);
+  useEffect(() => {
+    if (!zeig || !wartetAufMensch) return undefined;
+    const id = window.setTimeout(() => setZeig((z) => (z === zeig ? null : z)), ZEIG_NACHLAUF_MS);
+    return () => window.clearTimeout(id);
+  }, [zeig, wartetAufMensch]);
+
   // Der Hintergrundlauf (Überspringen A, reine KI-Liga) kündigt sein Ende nur über GET an.
   useEffect(() => {
     if (!hintergrund) return undefined;

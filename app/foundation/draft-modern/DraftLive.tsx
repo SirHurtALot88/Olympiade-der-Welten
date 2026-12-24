@@ -200,13 +200,33 @@ export function Kopfleiste({
   const a = k.ansicht;
   const teamZeile = new Map(a.teams.map((t) => [t.teamId, t]));
   const vorbei = a.status === "fertig";
-  const dran = zeig ? zeig.zug.teamId : a.amZug?.teamId ?? null;
+  const wartetStart = a.wartetAufStart && !vorbei;
+  const dran = zeig ? zeig.zug.teamId : wartetStart ? null : a.amZug?.teamId ?? null;
   const n = a.mein?.picksBisZug ?? null;
   const rest = a.status === "nachzug" || (a.mein?.status === "nachzug");
-  const wann = vorbei ? "Fertig" : rest ? "Du pickst" : a.mein?.amZug ? "Du bist dran" : n != null && n > 0 ? `in ${n} Picks` : a.mein ? "nicht in der Reihenfolge" : "";
+  const meinNachzug = a.status === "nachzug" && a.mein?.status === "nachzug";
+  // 24.12. (Zwei-Spieler-Test): wer im Nachzug schon fertig ist, pickt nicht; vor der Startwahl ist niemand dran.
+  const wann = vorbei
+    ? "Fertig"
+    : wartetStart
+      ? "Noch nicht"
+      : meinNachzug
+        ? "Du pickst"
+        : a.status === "nachzug"
+          ? "Du wartest"
+          : a.mein?.status === "nachzug"
+            ? "Du pickst später"
+            : a.mein?.amZug
+              ? "Du bist dran"
+              : n != null && n > 0
+                ? `in ${n} Picks`
+                : a.mein
+                  ? "nicht in der Reihenfolge"
+                  : "";
+  const wannDazu = vorbei || meinNachzug ? "ohne Reihenfolge" : wartetStart ? "Startwahl offen" : a.status === "nachzug" ? "Mitspieler kauft noch" : dran ? `am Zug: ${k.teamKuerzel(dran)}` : "";
   const sitze = a.teams.filter((t) => t.art === "mensch");
   const zustand = (t: (typeof sitze)[number]) =>
-    t.teamId === a.mein?.teamId ? (t.status === "nachzug" ? "pickst später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? "fertig" : "") : t.status === "nachzug" ? "pickt später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? (t.fertigGrund === "abgebrochen" ? "abgebrochen" : "fertig") : "online";
+    t.teamId === a.mein?.teamId ? (t.status === "nachzug" ? "pickst später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? "fertig" : "") : t.status === "nachzug" ? "pickt später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? (t.fertigGrund === "abgebrochen" ? "abgebrochen" : "fertig") : "spielt mit";
   return (
     <>
       <div className="rd">
@@ -280,9 +300,9 @@ export function Kopfleiste({
             ) : null}
           </>
         ) : null}
-        <div className={`wann${a.mein?.amZug || rest ? " jetzt" : ""}`}>
+        <div className={`wann${a.mein?.amZug || meinNachzug ? " jetzt" : ""}`}>
           <b className="t">{wann}</b>
-          <small>{vorbei ? "ohne Reihenfolge" : dran ? `am Zug: ${k.teamKuerzel(dran)}` : ""}</small>
+          <small>{wannDazu}</small>
         </div>
       </div>
     </>
@@ -393,7 +413,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
   const meinZug = mein?.teamId === zug.teamId;
 
   // Vor dem ersten Pick wartet der Draft auf die Startwahl, nicht auf einen Pick (B1, 23.12.).
-  if (a.wartetAufStart && !meinZug && !zeig && !vorschau) {
+  if (a.wartetAufStart && !zeig && !vorschau) {
     const offen = a.teams.filter((t) => t.art === "mensch" && t.startWahl === "offen");
     const wer = [...new Set(offen.map((t) => t.ownerId))].map(
       (ownerId) => `${sitzName(ownerId)} (${offen.filter((t) => t.ownerId === ownerId).map((t) => k.teamName(t.teamId)).join(", ")})`,

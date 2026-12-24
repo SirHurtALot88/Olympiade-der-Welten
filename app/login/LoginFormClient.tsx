@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { LobbyCard } from "@/components/LobbyCard";
+import { einladungsZiel } from "@/lib/auth/einladungs-ziel";
 
 // Bewusst nicht aus lib/auth/config.ts importiert: das Modul zieht `node:crypto` und gehoert nicht
 // ins Client-Bundle. Die Liste muss zu `AUTH_USERNAMES` passen (tests/auth-ramona-login.test.ts).
@@ -40,7 +41,8 @@ export default function LoginFormClient() {
         return;
       }
 
-      router.push("/");
+      // Wer über einen Einladungslink kam, landet nach der Anmeldung im Raum statt auf der Startseite.
+      router.push(einladungsZiel(new URLSearchParams(window.location.search).get("weiter")) ?? "/");
       router.refresh();
     } catch {
       setError("Anmeldung fehlgeschlagen. Bitte erneut versuchen.");

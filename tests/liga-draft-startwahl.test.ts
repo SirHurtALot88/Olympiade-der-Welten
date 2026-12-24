@@ -76,6 +76,10 @@ describe("A: Start bei Pick 1, kein Vorlauf, wenn ein Mensch mitspielt", () => {
     expect(sicht.wartetAufStart).toBe(true);
     expect(sicht.mein?.startWahl).toBe("offen");
     expect(sicht.picks).toBe(0);
+    // Vor der Wahl ist auch der Erste in der Reihenfolge noch nicht dran (24.12., Zwei-Spieler-Test).
+    expect(sicht.mein?.amZug).toBe(false);
+    expect(sicht.mein?.darfPicken).toBe(false);
+    expect(sicht.mein?.darfAuslassen).toBe(false);
     expect(() => dienst.bucheMenschPick({ persistence, saveId: s.saveId, teamId: s.menschTeamId, playerId: sicht.mein!.vorschlag[0]! })).toThrow(
       "draft_wartet_auf_start",
     );

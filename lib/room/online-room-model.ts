@@ -534,6 +534,16 @@ export function buildOwnershipForPreset(
   });
 }
 
+/**
+ * Ein Zweier-Modus sagt, WIE VIELE Teams jede Seite führt, nicht welche. Nennt der Spielstand beide Seiten in genau dieser
+ * Anzahl (die im Neuspiel-Dialog gewählten Klubs), gelten diese statt der festen Standardteams (24.12., Zwei-Spieler-Test:
+ * „1 + 1“ ersetzte die gewählten Klubs stillschweigend durch P-S und M-S).
+ */
+export function standTeamsPassenZumPreset(preset: RoomOwnershipPreset, stand: ExplicitTeamSelectionInput): boolean {
+  const spec = PRESET_OWNERSHIP_TABLE[preset];
+  return Boolean(spec && spec.guestCount > 0 && stand.chrisTeamIds.length === spec.hostCount && stand.frankyTeamIds.length === spec.guestCount);
+}
+
 export const MAX_TEAMS_PER_HUMAN_PARTICIPANT = 4;
 
 export type ExplicitTeamSelectionInput = {

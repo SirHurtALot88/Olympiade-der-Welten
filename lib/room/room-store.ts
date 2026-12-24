@@ -29,6 +29,7 @@ import {
 import {
   applyExplicitTeamOwnershipToState,
   applyOwnershipPresetToState,
+  standTeamsPassenZumPreset,
   appendRoomEvent,
   buildParticipant,
   buildTurnState,
@@ -385,7 +386,7 @@ export function createRoom(
    * nächste Änderung an dieser Stelle wäre womöglich keine Chronik mehr.
    */
   if (input?.preset) {
-    room.state = applyOwnershipPresetToState(room.state, input.preset);
+    room.state = wendePresetMitStandTeamsAn(room.state, input.preset, options?.persistence);
     // Die Wahl MERKEN, nicht nur anwenden (Aufgabe #49): angewandt wirkt sie jetzt nur auf den
     // Host — Franky ist noch nicht da, und `buildExplicitTeamOwnership` laesst die Teams eines
     // abwesenden Teilnehmers bewusst offen. Beim Beitritt muss deshalb noch einmal verteilt werden,
@@ -455,15 +456,31 @@ export function createRoom(
 function wendeOwnershipPresetGnaedigAn(
   state: Parameters<typeof applyOwnershipPresetToState>[0],
   preset: Parameters<typeof applyOwnershipPresetToState>[1],
+  persistence?: PersistenceService,
 ): ReturnType<typeof applyOwnershipPresetToState> | null {
   try {
-    return applyOwnershipPresetToState(state, preset);
+    return wendePresetMitStandTeamsAn(state, preset, persistence);
   } catch (error) {
     if (error instanceof UnknownRoomOwnershipPresetError) {
       return null;
     }
     throw error;
   }
+}
+
+/** Das Preset anwenden, aber mit den Klubs aus dem Spielstand, wenn die zur Anzahl des Presets passen. */
+function wendePresetMitStandTeamsAn(
+  state: Parameters<typeof applyOwnershipPresetToState>[0],
+  preset: Parameters<typeof applyOwnershipPresetToState>[1],
+  persistence?: PersistenceService,
+): ReturnType<typeof applyOwnershipPresetToState> {
+  const saveId = state.multiplayerRoom.saveId;
+  const stand = saveId && !isSandboxRoomSave(saveId) ? leiteTeamZuordnungAusSaveAb(saveId, persistence) : null;
+  if (stand && standTeamsPassenZumPreset(preset, stand)) {
+    const uebernommen = applyExplicitTeamOwnershipToState(state, stand);
+    if (uebernommen.ok) return uebernommen.state;
+  }
+  return applyOwnershipPresetToState(state, preset);
 }
 
 /** Der Sitz, dessen Teilnehmer zu diesem Zugang gehoert (Sitz A zuerst). Vergibt ein neues Token, der alte gilt nicht mehr. */
@@ -615,7 +632,7 @@ export function joinRoom(
   //  4. Sonst: der bisherige 4+4-Vorschlag.
   if (!room.state.multiplayerRoom.ownershipAssignedByHost) {
     const angelegtMit = room.state.multiplayerRoom.createdWithPreset;
-    const mitPreset = angelegtMit ? wendeOwnershipPresetGnaedigAn(room.state, angelegtMit) : null;
+    const mitPreset = angelegtMit ? wendeOwnershipPresetGnaedigAn(room.state, angelegtMit, options?.persistence) : null;
     const presetGibtDemGastTeams =
       mitPreset != null &&
       mitPreset.teamOwnership.some(
@@ -1373,7 +1390,7 @@ export function applyRoomOwnershipPreset(
   // deshalb genau die Fehler-Form, die diese Funktion fuer jede andere Ablehnung schon benutzt
   // (`{ok:false, error}`), statt den Aufrufer mit einer geworfenen Exception zu ueberraschen.
   try {
-    room.state = applyOwnershipPresetToState(room.state, preset);
+    room.state = wendePresetMitStandTeamsAn(room.state, preset, options?.persistence);
   } catch (error) {
     if (error instanceof UnknownRoomOwnershipPresetError) {
       return { ok: false as const, error: `Unbekannter Raum-Modus: "${preset}".` };
