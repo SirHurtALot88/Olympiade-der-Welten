@@ -104,6 +104,10 @@ seinen Stand an und speichert; im Zwei-Spieler-Raum ist das der einzige Weg für
 Jede andere Änderung geht weiter den alten Weg. Rückweg nur Server: `OLY_TEIL_SPEICHERN=aus` (im Raum geht Merken dann wieder
 verloren). Neue Liste dazunehmen: `TEIL_LISTEN`, und der Test `tests/teil-speichern.test.ts` muss Browser und Server gleich sehen.
 
+## Spielstand-Schutz (24.12.)
+
+Jedes Speichern prüft, ob der gelesene Stand noch der gespeicherte ist, auch allein; die Schreib-Transaktion prüft noch einmal gegen andere Prozesse; ein abgebrochener gebündelter Ablauf (`gesammeltSpeichern`) soll nichts schreiben; ein Klick im Angebots-Weg schreibt einmal. Code: `lib/persistence/spielstand-schutz.ts`. Schalter `OLY_SPIELSTAND_SCHUTZ`: leer = `beobachten` (es wird nichts zusätzlich abgewiesen oder verworfen, nur protokolliert), `scharf` (abweisen/verwerfen; erst nach einer Saison ohne Fehlalarm und mit Chris' bzw. PM-Freigabe), `aus` (wie vorher). Im gemeinsamen Raum wird ein veralteter Stand in allen Stufen abgewiesen. Protokoll: `[spielstand-schutz]` im Server-Log und `spielstand-schutz.log` neben der Datenbank (übersteht Neustarts); `/api/health` → `spielstandSchutz` zeigt Stufe, Anzahl und den letzten Fall.
+
 ## Spielstand gepackt ablegen (O25, 13.12.)
 
 `season_states` (der große Spielstand-Blob, 9 bis 17 MB) kann gepackt in SQLite liegen (etwa ein Zehntel). Standard seit 14.12. gepackt
