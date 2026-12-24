@@ -96,6 +96,14 @@ Spielstand ohne Login. `server.ts` packt `/api/`-JSON mit gzip (Spielstand 15 MB
 
 `lib/auth/anmelde-bremse.ts`: nach 5 Fehlversuchen je Konto und Herkunft wächst die Pause (5 s, 10 s, …, höchstens 5 Minuten), dazu Grenzen je Herkunft (15) und je Konto (40, Pause höchstens 1 Minute). Keine dauerhafte Sperre; nach 1 Stunde Ruhe oder einem Neustart ist alles vergessen. Ein Gerät, das sich schon einmal angemeldet hat, zählt für sich. Die Herkunft kommt aus `x-forwarded-for` von Caddy: **kommt ein weiterer Proxy davor, muss `herkunftAus` angepasst werden**, sonst zählen alle gemeinsam. Der Prüfer-Zugang (Bearer-Token) läuft nicht über die Anmeldung.
 
+## Teil-Speichern: Merken schickt nur die Änderung (24.12.)
+
+Ändern sich nur die Merkliste, die Kauf- und Scoutliste oder die Verkaufsmarken, schickt der Browser nur diese Zeilen an
+`POST /api/singleplayer-state/teil` statt den ganzen Spielstand (`lib/foundation/teil-speichern.ts`). Der Server wendet sie auf
+seinen Stand an und speichert; im Zwei-Spieler-Raum ist das der einzige Weg für diese Listen (der volle PUT wird dort abgelehnt).
+Jede andere Änderung geht weiter den alten Weg. Rückweg nur Server: `OLY_TEIL_SPEICHERN=aus` (im Raum geht Merken dann wieder
+verloren). Neue Liste dazunehmen: `TEIL_LISTEN`, und der Test `tests/teil-speichern.test.ts` muss Browser und Server gleich sehen.
+
 ## Spielstand gepackt ablegen (O25, 13.12.)
 
 `season_states` (der große Spielstand-Blob, 9 bis 17 MB) kann gepackt in SQLite liegen (etwa ein Zehntel). Standard seit 14.12. gepackt
