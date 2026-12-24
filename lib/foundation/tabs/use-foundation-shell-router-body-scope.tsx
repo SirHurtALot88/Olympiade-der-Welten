@@ -10860,6 +10860,12 @@ export function useFoundationShellRouterBodyScope({
      *     genau einmal statt im Sekundentakt.
      */
     const pollLeagueSetupStatus = async () => {
+      // 24.12.: erst nur das Feld fragen. Solange der Aufbau laeuft, bleibt es dabei; der volle Stand (15 MB, sperrt den Server
+      // sekundenlang) kommt erst, wenn er fertig oder gescheitert ist — oder die kurze Abfrage nicht antwortet.
+      const kurz = (await fetch(`/api/draft?saveId=${encodeURIComponent(activeSaveId)}&nur=status`, { cache: "no-store" })
+        .then((antwort) => (antwort.ok ? antwort.json() : null))
+        .catch(() => null)) as { leagueSetupStatus?: string | null } | null;
+      if (cancelled || kurz?.leagueSetupStatus === "in_progress") return;
       const nextGameState = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
       if (cancelled || !nextGameState) return;
       const nextStatus = nextGameState.seasonState.leagueSetupStatus;

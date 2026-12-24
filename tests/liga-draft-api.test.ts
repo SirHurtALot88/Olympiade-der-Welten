@@ -25,6 +25,9 @@ const dienst = vi.hoisted(() => ({
   starteLigaDraft: vi.fn(),
   brecheLigaDraftAb: vi.fn(),
   istHintergrundLaufAktiv: vi.fn(() => false),
+  liesHintergrundFortschritt: vi.fn(() => null),
+  setzeLiegengebliebenenLaufFort: vi.fn(() => false),
+  spieltNochEinMensch: vi.fn(() => true),
 }));
 const ansicht = vi.hoisted(() => ({ baueLigaDraftAnsicht: vi.fn<(input: { betrachterTeamId: string | null }) => null>(() => null) }));
 const stand = vi.hoisted(() => ({ gameState: null as unknown }));

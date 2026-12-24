@@ -55,6 +55,7 @@ import {
   bucheUeberspringen,
   darfAuslassen,
   erzeugeLigaDraft,
+  ligaDraftDieserSaison,
   setzeAutoPick,
   waehleKiPlatz,
   werIstDran,
@@ -1175,6 +1176,57 @@ export const LIGA_DRAFT_HAPPEN_BUDGET_MS = 3000;
  */
 export const LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS = 8000;
 export const LIGA_DRAFT_VOR_JE_HAPPEN = 1000;
+/**
+ * SEITE BLEIBT ANSPRECHBAR (24.12., „Selbst kaufen“: die KI kauft rund 600 Spieler, mehrere Minuten). Spielt kein Mensch mehr mit,
+ * laeuft der Rest in kurzen Happen mit einer echten Pause dazwischen. Vorher lag zwischen zwei 8-s-Happen nur ein `setImmediate`:
+ * eine Anfrage braucht mehrere Durchlaeufe der Event-Loop und hing deshalb bis zu viereinhalb Minuten.
+ */
+export const LIGA_DRAFT_REST_HAPPEN_BUDGET_MS = 4000;
+/** Pause nach jedem Happen: in ihr werden wartende Anfragen ganz abgearbeitet. */
+export const LIGA_DRAFT_HAPPEN_PAUSE_MS = 200;
+
+/** Stand eines laufenden Hintergrundlaufs, nur im Speicher: die Abfrage dazu liest den Spielstand nicht. */
+export type LigaDraftFortschritt = { runde: number; maxRunden: number; kaeufe: number; letztesTeamId: string | null; kiTeams: number };
+const hintergrundFortschritt = new Map<string, LigaDraftFortschritt>();
+
+export function liesHintergrundFortschritt(saveId: string): LigaDraftFortschritt | null {
+  return hintergrundFortschritt.get(saveId) ?? null;
+}
+
+function fortschrittVon(draft: LigaDraftZustand): LigaDraftFortschritt {
+  let kaeufe = 0;
+  let letztesTeamId: string | null = null;
+  for (const eintrag of draft.verlauf) {
+    if (eintrag.art !== "pick") continue;
+    kaeufe += 1;
+    letztesTeamId = eintrag.teamId;
+  }
+  const kiTeams = Object.values(draft.teams).filter((team) => team.art !== "mensch").length;
+  return { runde: draft.runde, maxRunden: draft.regeln.maxRunden, kaeufe, letztesTeamId, kiTeams };
+}
+
+/** Der Verlaufsstand, zu dem zuletzt von selbst fortgesetzt wurde: ein dauerhaft scheiternder Lauf startet nicht in Schleife neu. */
+const fortgesetztBei = new Map<string, number>();
+
+/**
+ * Liegengebliebener Lauf (Server-Neustart beim Ausrollen, abgebrochener Happen): die KI ist dran, kein Mensch spielt mehr mit,
+ * und niemand rechnet. Dann setzt die naechste Abfrage den Draft fort, auch wenn keine Draft-Seite offen ist.
+ */
+export function setzeLiegengebliebenenLaufFort(input: { persistence: PersistenceService; saveId: string; gameState: GameState; logPrefix: string }): boolean {
+  const draft = ligaDraftDieserSaison(input.gameState);
+  if (!draft || draft.status !== "laeuft" || draft.verlauf.length === 0) return false;
+  if (wartetAufStartWahl(draft) || spieltNochEinMensch(draft) || laufendeHintergrundLaeufe.has(input.saveId)) return false;
+  if (fortgesetztBei.get(input.saveId) === draft.verlauf.length) return false;
+  fortgesetztBei.set(input.saveId, draft.verlauf.length);
+  void laufeKiImHintergrund({
+    persistence: input.persistence,
+    saveId: input.saveId,
+    logPrefix: input.logPrefix,
+    jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN,
+    happenBudgetMs: LIGA_DRAFT_REST_HAPPEN_BUDGET_MS,
+  }).catch(() => undefined);
+  return true;
+}
 
 export function istHintergrundLaufAktiv(saveId: string): boolean {
   return laufendeHintergrundLaeufe.has(saveId);
@@ -1182,7 +1234,7 @@ export function istHintergrundLaufAktiv(saveId: string): boolean {
 
 /**
  * Faehrt die KI-Zuege im Hintergrund, bis ein Mensch dran ist oder die geordnete Phase vorbei ist. In Haeppchen mit einer
- * Pause fuer die Event-Loop dazwischen (Statusabfragen und andere Routen kommen dran), je Happen ein Schreibvorgang. Ohne
+ * echten Pause (`LIGA_DRAFT_HAPPEN_PAUSE_MS`) fuer die Event-Loop dazwischen (Statusabfragen und andere Routen kommen dran), je Happen ein Schreibvorgang. Ohne
  * Angabe ist ein Happen eine Draft-Runde; mit `jeHappen` sind es so viele Zuege, ueber Rundengrenzen hinweg (Vor-Modus).
  * Ein Lauf je Spielstand und Prozess.
  */
@@ -1201,9 +1253,10 @@ export async function laufeKiImHintergrund(input: {
   const lauf = (async () => {
     let picks = 0;
     try {
-      for (;;) {
-        await new Promise<void>((resolve) => setImmediate(resolve));
+      for (let happen = 0; ; happen += 1) {
+        await new Promise<void>((resolve) => (happen === 0 ? setImmediate(resolve) : setTimeout(resolve, LIGA_DRAFT_HAPPEN_PAUSE_MS)));
         if (hintergrundAbbruch.has(input.saveId) || input.sollAbbrechen?.()) return { halt: "abgebrochen" as const, picks };
+        const happenStart = Date.now();
         const ergebnis = await laufeKiZuegeMitClaude({
           persistence: input.persistence,
           saveId: input.saveId,
@@ -1212,6 +1265,8 @@ export async function laufeKiImHintergrund(input: {
           zeitBudgetMs: input.happenBudgetMs ?? LIGA_DRAFT_HAPPEN_BUDGET_MS,
         });
         picks += ergebnis.eintraege.length;
+        hintergrundFortschritt.set(input.saveId, fortschrittVon(ergebnis.draft));
+        console.info(`${input.logPrefix} Liga-Draft Happen ${happen + 1}: ${ergebnis.eintraege.length} Zuege in ${Date.now() - happenStart} ms (Runde ${ergebnis.draft.runde})`);
         if (ergebnis.halt !== "max_picks") return { halt: ergebnis.halt, picks };
       }
     } catch (error) {
@@ -1220,6 +1275,7 @@ export async function laufeKiImHintergrund(input: {
     } finally {
       laufendeHintergrundLaeufe.delete(input.saveId);
       hintergrundAbbruch.delete(input.saveId);
+      hintergrundFortschritt.delete(input.saveId);
     }
   })();
   meldeHintergrundArbeit(lauf, () => hintergrundAbbruch.add(input.saveId));
