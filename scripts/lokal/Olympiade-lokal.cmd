@@ -14,6 +14,8 @@ if errorlevel 1 (
   if not defined OLY_LOKAL_AUTO pause
   exit /b 1
 )
+rem Aus PowerShell 7 gestartet erbt Windows PowerShell dessen Modulpfad und findet dann Get-FileHash nicht.
+set "PSModulePath="
 powershell -NoProfile -ExecutionPolicy Bypass -File "%OLY_ORDNER%\lokal.ps1"
 set "CODE=%errorlevel%"
 if not defined OLY_LOKAL_AUTO pause
