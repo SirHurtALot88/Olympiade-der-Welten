@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { draftGeldLageFuer, geldLageFuer, ligaGeldFuer, saisonErgebnisGeschaetzt, stufenWert, type LigaKlubZeile, type StufenWert } from "@/lib/finance/liga-geld";
@@ -156,8 +157,7 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
                       <td>{rang.get(k.teamId)}.</td>
                       <td className="klub">
                         <span>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {logo ? <img src={logo} alt="" /> : <em aria-hidden="true">{k.kuerzel}</em>}
+                          <OptimizedMediaImage className="lgd-logo" src={logo} alt={`${k.name} Logo`} fallbackLabel={k.kuerzel} />
                           {k.name}
                           {welche === "alle" && zweiLigen ? <small>Liga {k.liga}</small> : null}
                         </span>

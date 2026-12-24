@@ -1,8 +1,14 @@
 /** Geld in der Liga (Chris 24.12.): Apron-Prognose im Draft, empfohlenes Gehalt und geschätztes Saison-Ergebnis. */
-import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { afterAll, describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { apronKostenJeC, empfohlenesGehalt, saisonErgebnisGeschaetzt, stufenWert } from "@/lib/finance/liga-geld";
+import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
+import { BUDGET_VORSCHLAG, beurteileBudgetWahl, unterschreibeBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
+import { apronKostenJeC, draftGeldLageFuer, empfohlenesGehalt, geldLageFuer, saisonErgebnisGeschaetzt, stufenWert } from "@/lib/finance/liga-geld";
 import { apronPrognoseFuer, gehaltAmDraftEnde } from "@/lib/market/apron-prognose";
 import { apronKontext } from "@/lib/market/apron-warnung";
 
@@ -78,4 +84,58 @@ describe("Geld in der Liga", () => {
     expect(stufenWert(39.8, true)).toMatchObject({ exakt: true, von: 39.8, bis: 39.8 });
     expect(stufenWert(39.8, false)).toEqual({ exakt: false, von: 30, bis: 40, sortWert: 35 });
   });
+});
+
+/**
+ * EINE ZAHL AUF ALLEN SEITEN (24.12.): „Geld in der Liga“, Vorstandsgespräch und Draft-Zeile zeigen für denselben Spielstand dasselbe
+ * empfohlene Gehalt, vor und nach der Unterschrift. Echtes neues Spiel mit 40 Teams (2 x 20).
+ */
+describe("Eine Zahl auf allen drei Seiten", () => {
+  const DB = path.join(os.tmpdir(), `oly-liga-geld-${process.pid}-${Date.now()}.sqlite`);
+
+  afterAll(() => {
+    delete process.env.OLY_APP_SQLITE_PATH;
+    delete process.env.OLY_LIGA_DRAFT_MODUS;
+    delete process.env.OLY_LIGA_FORMAT;
+    for (const endung of ["", "-wal", "-shm"]) fs.rmSync(`${DB}${endung}`, { force: true });
+  });
+
+  it("Geld in der Liga, Vorstandsgespräch und Draft rechnen gleich", async () => {
+    process.env.OLY_APP_SQLITE_PATH = DB;
+    process.env.OLY_LIGA_DRAFT_MODUS = "einzelschritt";
+    process.env.OLY_LIGA_FORMAT = "40";
+    const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
+    const { starteLigaDraft } = await import("@/lib/draft/liga-draft-dienst");
+    const { baueLigaDraftAnsicht } = await import("@/lib/draft/liga-draft-ansicht");
+    const persistence = createPersistenceService();
+    // Wie im Spiel über „Neues Spiel“, damit die Regel-Stempel eines neuen Spielstands gesetzt sind.
+    const { applyNewGameSetup, previewNewGameSetup } = await import("@/lib/game/new-game-setup-service");
+    const eingabe = { presetId: "solo_1", gameMode: "battle" } as const;
+    const saveId = applyNewGameSetup({ ...eingabe, confirmToken: previewNewGameSetup(eingabe).confirmToken }, persistence).save.saveId;
+    starteLigaDraft({ persistence, saveId, selbstPickendeTeamIds: ["M-M", "S-C"], wahlOffen: true });
+    const start = persistence.getSaveById(saveId)!.gameState;
+    expect(start.teams).toHaveLength(40);
+
+    for (const teamId of ["M-M", "S-C"]) {
+      const seiten = (gs: GameState) => {
+        // Vorstandsgespräch: Vorschlag des Vorstands als angezeigter Stand (wie BudgetGespraech.tsx).
+        const v0 = anzeigeBudgetStand(gs, beurteileBudgetWahl(gs, teamId, BUDGET_VORSCHLAG).stand);
+        const draft = baueLigaDraftAnsicht({ gameState: gs, saveId, betrachterTeamId: teamId, vorschau: 0, verlaufLimit: 0 })!.mein!.geld!;
+        return { geld: geldLageFuer(gs, teamId), vorstand: draftGeldLageFuer(gs, teamId, v0)!, draft };
+      };
+      const vorher = seiten(start);
+      const unterschrift = unterschreibeBudgetVereinbarung(start, teamId, BUDGET_VORSCHLAG, null);
+      expect(unterschrift.ok, unterschrift.meldung ?? "").toBe(true);
+      const nachher = seiten(unterschrift.gameState);
+      for (const s of [vorher, nachher]) {
+        expect(s.vorstand.empfohlen).toBe(s.geld.empfohlen);
+        expect(s.vorstand.festeEinnahmen).toBe(s.geld.festeEinnahmen);
+        expect(s.vorstand.einnahmen).toBe(s.geld.einnahmen);
+        expect(s.draft.empfohlen).toBe(s.geld.empfohlen);
+        expect(s.draft.einnahmen).toBe(s.geld.einnahmen);
+        expect(s.geld.empfohlen).toBeGreaterThan(0);
+      }
+      expect(nachher.geld.empfohlen).toBe(vorher.geld.empfohlen);
+    }
+  }, 300_000);
 });

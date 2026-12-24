@@ -30,7 +30,7 @@
 .lgd tr.eigen td { background: rgba(240,195,90,.2); color: #fff; font-weight: 700; }
 .lgd tr.eigen td:first-child { box-shadow: inset 3px 0 0 #f0c35a; }
 .lgd td.klub span { display: flex; align-items: center; gap: calc(.45 * var(--lu)); }
-.lgd td.klub img, .lgd td.klub em { width: calc(1.25 * var(--lu)); height: calc(1.25 * var(--lu)); object-fit: contain; flex: none; font-style: normal; font-size: calc(.6 * var(--lu)); display: grid; place-items: center; }
+.lgd td.klub .lgd-logo { width: calc(1.25 * var(--lu)); height: calc(1.25 * var(--lu)); object-fit: contain; flex: none; font-style: normal; font-size: calc(.6 * var(--lu)); display: grid; place-items: center; }
 .lgd td.klub small { color: #66738a; font-size: calc(.78 * var(--lu)); }
 .lgd-fuss { color: #9aa7ba; font-size: calc(.88 * var(--lu)); line-height: 1.35; }
 .lgd-mein .lgd-rolle { display: flex; flex-direction: column; gap: calc(.8 * var(--lu)); }
@@ -60,7 +60,7 @@
 /* Oeffnen-Knopf und Fenster */
 .lgd-knopf { height: 36px; padding: 0 16px; border-radius: 5px; border: 1px solid rgba(240,195,90,.7); background: #121824; color: #f4e6c4; font: 700 14px var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
 .lgd-knopf:hover { background: #1a2231; border-color: #f0c35a; }
-.lgd-schleier { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; background: rgba(3,5,9,.78); }
+.lgd-schleier { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; background: rgba(3,5,9,.78); }
 .lgd-fenster { position: relative; width: min(96vw, 2300px); }
 .lgd-fenster .lgd { height: 90dvh; margin: 0; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
 .lgd-zu { position: absolute; top: 12px; right: 14px; z-index: 2; height: 34px; padding: 0 14px; border-radius: 5px; border: 1px solid rgba(244,230,196,.3); background: #121824; color: #f4e6c4; font: 700 13px var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
