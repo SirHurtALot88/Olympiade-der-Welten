@@ -9,10 +9,9 @@ import { useState } from "react";
 import KlassenFarbTag from "../KlassenFarbTag";
 import OptimizedMediaImage from "../OptimizedMediaImage";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
-import { fertigesKaestchen, kaestchenKlasseFuerStufe } from "@/lib/foundation/stufen-farbe";
-import { scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
+import { fertigesKaestchen } from "@/lib/foundation/stufen-farbe";
+import { scoutNoteFarbe, scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
 import type { ScoutPlanWert } from "@/lib/scouting/scout-plan-ansicht";
-import { NOTEN_STUFE } from "./DraftSteckbriefSpalte";
 import { gehaltSpanneText, mwSortWert, mwSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { DraftAktionen } from "./DraftLive";
 import type { DraftKontext } from "./draft-kontext";
@@ -153,7 +152,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
         <span className="wsl-wert t" data-testid="draft-wunsch-potenzial"><Wert wert={werte[id]?.potenzial} /></span>
         {mitNote ? (
           <span className="wsl-wert t" title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."} data-testid="draft-wunsch-note">
-            <span className={`wk ${note ? kaestchenKlasseFuerStufe(NOTEN_STUFE[note.stufe - 1] ?? 7) : "wk-leer"}`}>{note?.text ?? "?"}</span>
+            <span className={`dsn n${note?.stufe ?? 0}${note ? ` wk-${scoutNoteFarbe(note.stufe)}` : ""}`}>{note?.text ?? "?"}</span>
           </span>
         ) : null}
         {eintrag ? <FitZelle item={eintrag.item} /> : <span />}
