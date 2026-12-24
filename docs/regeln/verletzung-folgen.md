@@ -11,7 +11,7 @@
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | V1 | Schwere, Dauer, Art, Moment (nur Rechnung) | gebaut |
-| V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | gebaut für TDM und Zeitfahren (Abschnitt „Moment in der Arena“), weitere Disziplinen offen |
+| V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | gebaut für TDM, Zeitfahren, Mini-DM, Breaking, Gewichtheben und Große Staffel (Abschnitt „Moment in der Arena“), weitere Disziplinen offen |
 | V3 | Benannte Verletzungen und Anzeige (Inbox, Profil, Listen) | gebaut (Arena-Kommentar folgt mit V9) |
 | V4 | Folgeschaden buchen (Attribut-Konto, Erholung, Narbe) | offen |
 | V7 (Teil Reha) | Reha-Zentrum senkt Dauer und Chance der Einsatzverletzung, 6 % je Stufe (Stempel `rehaVerletzung`, Abschnitt „Reha“ unten) | gebaut |
@@ -58,11 +58,12 @@
 **Chris 23.12. (Sprachnachricht):** „Verletzung in den Disziplinen bitte mit reinbringen, weil es soll nicht nach der Disziplin quasi erst geguckt werden [...] man muss es ja in-game sehen.“
 
 - **Der Wurf bleibt** in Häufigkeit und Schwere wie bisher, wird aber **vor** dem Motorlauf bestimmt (`lib/verletzung/verletzungs-moment.ts`, `planeVerletzungsMoment`, Spieler-Feld `vm`). Vorschau, Arena, Quick-Sim und Buchung lesen denselben Wurf.
-- **Der Motor hängt ihn an einen echten Moment:** TDM (nur Respawn-Format) an Ausschaltung, Treffer oder Stachelfalle (`82-02`), Zeitfahren an Sturz, Rausschub oder Abprall (`64-09`). Kam keiner vor, ein Unfall ohne Fremdeinwirkung, der im Bild zu sehen ist. Verursacher und Opfer stehen in Rechnung und Bild direkt beieinander; Fernkampf verletzt nicht.
+- **Der Motor hängt ihn an einen echten Moment:** TDM (nur Respawn-Format) an Ausschaltung, Treffer oder Stachelfalle (`82-02`), Zeitfahren an Sturz, Rausschub oder Abprall (`64-09`). Mini-DM an Treffer, Ausschaltung oder Unfall, Breaking an Treffer oder Unfall, Gewichtheben an den eigenen Heben bzw. der Schicht, Große Staffel an Kontakt oder Fehltritt (24.12.). Kam keiner vor, ein Unfall ohne Fremdeinwirkung, der im Bild zu sehen ist. Verursacher und Opfer stehen in Rechnung und Bild direkt beieinander; Fernkampf verletzt nicht.
 - **Wirkung:** vor dem Moment volle Leistung, danach leicht und mittel 50 %, schwer und sehr schwer raus (`NACH_DEM_MOMENT`). Wer den Moment in Disziplin 1 hatte, geht in eine angeschlossene Disziplin 2 schon angeschlagen (`ab: 0`). In nicht angeschlossenen Disziplinen bleibt alles wie bisher.
 - **Zu sehen (als Szene):** Einblendung „VERLETZT“ mit „X verletzt sich im Zweikampf mit Y: Diagnose. Weiter mit halber Kraft.“ (bleibt ihre volle Zeit stehen). Die Figur geht mit der vorhandenen Pose zu Boden, hält sich rund 2 s und steht wieder auf (`vmSturzPose`, `11-02`); wer ausscheidet, bleibt liegen. Marke an der Figur, Spielerkarte zeigt „Angeschlagen“ statt Form (nie „On Fire“).
 - **TDM:** „VERLETZT“ direkt über der Figur, Kamera hält Opfer und Verursacher, beide zuletzt gezeichnet, Wort-Einblender schweigen solange. **Bild = Wertung:** wer liegt, tut im folgenden Takt nichts (kein Schritt, kein Schlag, kein Heilen, kein Abfangen; nur mit aktivem Stempel).
 - **Zeitfahren:** liegende Figur als Ganzes und Marke aufrecht werden nach der Szene obenauf gezeichnet.
+- **Mini-DM, Breaking, Gewichtheben, Staffel (24.12.):** die Figur liegt, ein Schild an der Figur nennt die Diagnose. In der Großen Staffel schneidet die Regie sofort auf den Verletzten, und das Schild fällt nie aus den vier gezeigten Schildern.
 - **Diagnose passt zur Folge:** wird mit halber Kraft weitergemacht, zieht der Moment statt Kollaps, Ohnmacht oder Gehirnerschütterung eine harmlosere Diagnose derselben Stufe (`weiterspielbareDiagnose`), bis das Ausscheiden dafür gebaut ist (Aufgabe 2.7). Gebucht wird der gezeigte Name.
 - **Danach:** Ereignis und Spielerakte tragen Disziplin und Verursacher (`verursacherId`, `verursacherName`, `vorfallArt`).
 - **Stempel:** `seasonState.verletzungsMoment` (`lib/resolve/verletzungs-moment.ts`), Standard `neu`, **nur neue Spiele**, nur Battle-Modus und zusammen mit `verletzungsFolgen`. Rückweg `OLY_VERLETZUNG_MOMENT=alt`, Notbremse `alt-sofort`.

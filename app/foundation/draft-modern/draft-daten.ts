@@ -15,7 +15,7 @@ import type { LigaDraftEintrag } from "@/lib/data/olyDataTypes";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { saisonsText } from "@/lib/contracts/vertragsende";
 import type { DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
-import { fehlerText, istStandKonflikt, wiederholeBeiStandKonflikt } from "./draft-format";
+import { draftAntwortFehler, fehlerText, istStandKonflikt, SERVER_WEG, wiederholeBeiStandKonflikt, wiederholeWennServerWeg } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper, DRAFT_MAX_PICKS_JE_SCHRITT } from "./draft-protokoll";
 
 export type DraftTempo = 0 | 1 | 3;
@@ -148,6 +148,9 @@ export function useLigaDraft(input: {
     ansichtRef.current = ansicht;
   });
 
+  /** Zeitpunkt der letzten „Server nicht erreichbar“-Meldung des Takts: während eines Neustarts nicht im Sekundentakt melden. */
+  const serverWegGemeldet = useRef(0);
+
   const meldung = useCallback((art: DraftMeldung["art"], titel: string, text: string) => {
     const id = ++zaehler.current;
     setMeldungen((alt) => [...alt.slice(-2), { id, art, titel, text }]);
@@ -202,11 +205,11 @@ export function useLigaDraft(input: {
         if (!antwort.ok || daten.success === false) {
           // Stand-Konflikt: still neu laden, die Sicht erscheint erneut — keine Fehlermeldung.
           if (istStandKonflikt(daten.error)) await lade();
-          return { ...daten, success: false, error: daten.error ?? "draft_aktion_fehlgeschlagen" };
+          return { ...daten, success: false, error: draftAntwortFehler(antwort.status, daten.error) };
         }
         return { ...daten, success: true };
       } catch {
-        return { success: false, error: "netz" };
+        return { success: false, error: SERVER_WEG };
       } finally {
         busyRef.current = false;
         setBusy(false);
@@ -226,6 +229,13 @@ export function useLigaDraft(input: {
   const sendeStandfest = useCallback(
     (aktion: string, extra: Record<string, unknown> = {}): Promise<PostAntwort> => wiederholeBeiStandKonflikt(() => sende(aktion, extra)),
     [sende],
+  );
+
+  /** Wie `sendeStandfest`, wartet zusätzlich einen Neustart des Servers ab. Nur für wiederholbare Aktionen. */
+  const sendeNeustartfest = useCallback(
+    (aktion: string, extra: Record<string, unknown> = {}, beimWarten?: () => void): Promise<PostAntwort> =>
+      wiederholeWennServerWeg(() => sendeStandfest(aktion, extra), { beimWarten }),
+    [sendeStandfest],
   );
 
   /** Vertragslängen eines Spielers (liest nur). Ohne `busy`: ein KI-Takt wird dadurch nie angehalten. */
@@ -288,7 +298,9 @@ export function useLigaDraft(input: {
       const antwort = await schritt;
       if (!antwort.success) {
         setVor(false);
-        if (antwort.error && !istStandKonflikt(antwort.error)) meldung("w", "KI-Schritt", fehlerText(antwort.error));
+        const stumm = antwort.error === SERVER_WEG && Date.now() - serverWegGemeldet.current < 30_000;
+        if (antwort.error === SERVER_WEG && !stumm) serverWegGemeldet.current = Date.now();
+        if (antwort.error && !stumm && !istStandKonflikt(antwort.error)) meldung("w", "KI-Schritt", fehlerText(antwort.error));
         return;
       }
       if (antwort.halt === "mensch_am_zug" || antwort.halt === "draft_vorbei") setVor(false);
@@ -350,7 +362,12 @@ export function useLigaDraft(input: {
       },
       /** Startwahl (19.11.): „spielen“ = Draft spielen, „selbst“ = Selbst kaufen (KI pickt sofort durch). */
       startWahl: async (wahl: "spielen" | "selbst") => {
-        const antwort = await sende("startwahl", { wahl });
+        let gemeldet = false;
+        const antwort = await sendeNeustartfest("startwahl", { wahl }, () => {
+          if (gemeldet) return;
+          gemeldet = true;
+          meldung("", "Server startet neu", "Deine Wahl geht gleich automatisch noch einmal raus.");
+        });
         if (!antwort.success) meldung("w", "Startwahl", fehlerText(antwort.error));
         else if (wahl === "selbst") {
           setHintergrund(true);
@@ -360,7 +377,7 @@ export function useLigaDraft(input: {
       },
       /** Wunschliste schmal über `/api/draft` (Bug „Save-Konflikt“, 19.11.); der Client übernimmt danach den Serverstand. */
       wunsch: async (playerId: string, an: boolean, eintrag: Record<string, unknown>) => {
-        const antwort = await sendeStandfest("wunschliste", { playerId, an, eintrag });
+        const antwort = await sendeNeustartfest("wunschliste", { playerId, an, eintrag });
         if (!antwort.success && !istStandKonflikt(antwort.error)) meldung("w", "Merkliste", fehlerText(antwort.error));
         return Boolean(antwort.success);
       },
@@ -376,7 +393,7 @@ export function useLigaDraft(input: {
         return Boolean(antwort.success);
       },
       autoPick: async (an: boolean, zielTeamId?: string) => {
-        const antwort = await sendeStandfest("auto_pick", { an, ...(zielTeamId ? { zielTeamId } : {}) });
+        const antwort = await sendeNeustartfest("auto_pick", { an, ...(zielTeamId ? { zielTeamId } : {}) });
         if (!antwort.success) {
           if (!istStandKonflikt(antwort.error)) meldung("w", "Auto-Pick", fehlerText(antwort.error));
           return;
@@ -419,7 +436,7 @@ export function useLigaDraft(input: {
         hintergrundAnstossRef.current = true;
         // Bugsuche 23.12.: ging der Anstoß raus, während ein `ki_schritt` rechnete, trug er den Stand von davor → 409.
         await kiSchrittRef.current;
-        const lauf = await sendeStandfest("ki_hintergrund", { schnell: true }).finally(() => {
+        const lauf = await sendeNeustartfest("ki_hintergrund", { schnell: true }).finally(() => {
           hintergrundAnstossRef.current = false;
         });
         if (lauf.success) {
@@ -438,7 +455,7 @@ export function useLigaDraft(input: {
         return Boolean(antwort.success);
       },
     }),
-    [sende, sendeStandfest, meldung, laufzeitFragen, saveId, teamId],
+    [sende, sendeStandfest, sendeNeustartfest, meldung, laufzeitFragen, saveId, teamId],
   );
 
   // „Immer vorspulen“: sobald nach dem eigenen Pick wieder die KI dran ist, ohne weiteren Klick bis zum nächsten Menschen. Pause (Tempo 0)

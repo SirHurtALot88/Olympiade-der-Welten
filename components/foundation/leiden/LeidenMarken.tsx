@@ -1,5 +1,6 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
+import { LeidenBehandlungKasten } from "./LeidenBehandlungKasten";
 import { LeidenIcon } from "./LeidenIcon";
 import "./leiden.css";
 
@@ -59,6 +60,7 @@ export function LeidenAkte({ gameState, playerId, viewerTeamId }: { gameState: G
               {e.ausloeser ? <p className="leiden-akte__zeile">Anlass: {e.ausloeser}</p> : null}
               {e.attribute || e.folgen ? <p className="leiden-akte__zeile leiden-akte__wirkung">{[e.attribute, e.folgen].filter(Boolean).join(" · ")}</p> : null}
               {e.behandlung ? <p className="leiden-akte__zeile">{e.behandlung}</p> : null}
+              {ansicht.voll && viewerTeamId ? <LeidenBehandlungKasten gameState={gameState!} teamId={viewerTeamId} playerId={playerId} leidenId={e.id} /> : null}
             </div>
           </div>
         ))

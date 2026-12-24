@@ -15,6 +15,7 @@ import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { liesBudgetEntwurf, merkeBudgetEntwurf, vergissBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
 import { gehaltAusKasseTeile } from "@/lib/finance/gehalt-aus-kasse";
+import { DRAFT_RUECKLAGE_GRUND, ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
 import { anzeigeBudgetStand, draftKasseAus, draftKasseHover, draftKasseSatz, draftKassenPlaetze } from "@/lib/finance/draft-kassen-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
@@ -34,6 +35,7 @@ import {
 import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabellen";
 import { CHARAKTER_TEXT, VERHANDLUNG_VERTRAUEN_FAKTOR, gespraechCharakter, verhandlungNeuFuer } from "@/lib/finance/vorstand-gespraech";
 import { pflichtKaderFuer, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { ENTWICKLUNGS_ALTER_MAX, entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 import { budgetZielBuchung, zielBuchungSatz, type BudgetZielBuchung } from "@/lib/finance/budget-ziel-buchung";
 import { UMSCHICHT_GRENZE_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -105,6 +107,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   // Pflichtkader und Hoechstkader aus dem Spielstand (Mindestkader 12), nie fest.
   const pflicht = pflichtKaderFuer(gameState);
   const maxKader = kaderGrenzenFuer(gameState).maximum;
+  // Dazu die Entwicklungsplaetze (nur Spieler bis 23), Zahl aus der Regel (0 oder 2).
+  const jungPlaetze = entwicklungsplaetzeAnzahl(gameState);
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
   const ch = gespraechCharakter(gameState, teamId);
@@ -144,8 +148,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const kasse = draftKasseAus(gameState, sA);
   const kasseV0 = draftKasseAus(gameState, v0.stand);
   const c1 = (v: number) => C(v, 1);
-  const kader = Math.min(maxKader, Math.floor((kasse ? draftKassenPlaetze(kasse, platzFee, platzGeh) : Math.min(nT, nG)) + 1e-9));
-  const kaderV0 = Math.min(maxKader, Math.floor((kasseV0 ? draftKassenPlaetze(kasseV0, platzFee, platzGeh) : Math.min(v0.stand.investition.gesamt / platzFee, v0.stand.gehalt.gesamt / platzGeh)) + 1e-9));
+  const kader = Math.min(maxKader + jungPlaetze, Math.floor((kasse ? draftKassenPlaetze(kasse, platzFee, platzGeh) : Math.min(nT, nG)) + 1e-9));
+  const kaderV0 = Math.min(maxKader + jungPlaetze, Math.floor((kasseV0 ? draftKassenPlaetze(kasseV0, platzFee, platzGeh) : Math.min(v0.stand.investition.gesamt / platzFee, v0.stand.gehalt.gesamt / platzGeh)) + 1e-9));
   const kaderZiel = Math.max(pflicht, Math.min(maxKader, Math.round(identity?.playerOpt ?? pflicht)));
 
   const titel: Array<[string, string, string]> = [
@@ -309,6 +313,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const qTief = [...[0.5, 0.7, 0.8, 0.9, 1]].reverse().find((x) => x < q - 1e-9) ?? 0.5;
   const zr = v0.zielRang;
   const ruecklageVoll = v0.stand.herleitung.ruecklageZiel * (saisonNr <= 2 ? 2 : 1);
+  const ruecklageFest = ruecklageImStartdraftFest(gameState);
   const dl = (d: number) => (Math.abs(d) < 0.05 ? "" : d > 0 ? "plus" : "minus");
   const dv = (d: number) => (Math.abs(d) < 0.05 ? "±0,0" : `${d > 0 ? "+" : "−"}${f1(Math.abs(d))}`);
   const um = sA.umschichten;
@@ -463,11 +468,11 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           </div>
           <div className="karte">
             <h3>2 · Rücklage</h3>
-            <div className="unter">Die Rücklage ist weich: Sie bestimmt, wie viel der Topf zurückhält.</div>
+            <div className="unter">{ruecklageFest ? DRAFT_RUECKLAGE_GRUND : "Die Rücklage ist weich: Sie bestimmt, wie viel der Topf zurückhält."}</div>
             <div className="wahl">
-              {opt("ruecklage", "vorsichtig", "Vorsichtig", saisonNr <= 2 ? "Volle Rücklage" : "Rücklage halten", C(ruecklageVoll, 1), "+0,2 Vertrauen")}
-              {opt("ruecklage", "normal", "Normal", saisonNr <= 2 ? "Halbe Rücklage in der ersten Saison" : "Die Regel", C(ruecklageVoll * (saisonNr <= 2 ? 0.5 : 1), 1), "Regel")}
-              {opt("ruecklage", "mutig", "Mutig", "Die Hälfte davon anzapfen", C(ruecklageVoll * (saisonNr <= 2 ? 0.25 : 0.5), 1), "−0,5 Vertrauen")}
+              {opt("ruecklage", "vorsichtig", "Vorsichtig", saisonNr <= 2 ? "Volle Rücklage" : "Rücklage halten", C(ruecklageVoll, 1), "+0,2 Vertrauen", ruecklageFest)}
+              {opt("ruecklage", "normal", "Normal", saisonNr <= 2 ? "Halbe Rücklage in der ersten Saison" : "Die Regel", C(ruecklageVoll * (saisonNr <= 2 ? 0.5 : 1), 1), "Regel", ruecklageFest)}
+              {opt("ruecklage", "mutig", "Mutig", "Die Hälfte davon anzapfen", C(ruecklageVoll * (saisonNr <= 2 ? 0.25 : 0.5), 1), "−0,5 Vertrauen", ruecklageFest)}
             </div>
           </div>
           <div className="karte">
@@ -618,9 +623,14 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         </div>
         <div className="kader">
           <span className="gk">Kader-Ausblick · Marktpreise ({C(platzFee, 1)} Ablöse, {C(platzGeh, 1)} Gehalt)</span>
-          <div className="plaetze" style={{ gridTemplateColumns: `repeat(${maxKader},1fr)` }}>{Array.from({ length: maxKader }, (_, i) => <i key={i} className={`${i < kader ? "voll" : ""}${i < pflicht ? " pflicht" : ""}${i === kaderZiel - 1 ? " ziel" : ""}`} />)}</div>
+          <div className="plaetze" style={{ gridTemplateColumns: `repeat(${maxKader},1fr)${jungPlaetze ? ` .5fr repeat(${jungPlaetze},1fr)` : ""}` }}>
+            {Array.from({ length: maxKader }, (_, i) => <i key={i} className={`${i < kader ? "voll" : ""}${i < pflicht ? " pflicht" : ""}${i === kaderZiel - 1 ? " ziel" : ""}`} />)}
+            {jungPlaetze ? <span /> : null}
+            {Array.from({ length: jungPlaetze }, (_, i) => <i key={`jung-${i}`} data-testid="bg-jungplatz" className={`jung${maxKader + i < kader ? " voll" : ""}`} title="Entwicklungsplatz: nur für Spieler bis 23" />)}
+          </div>
+          {jungPlaetze ? <small className="jungsatz">{maxKader} Plätze + {jungPlaetze} Entwicklungsplätze (gestrichelt, nur Spieler bis {ENTWICKLUNGS_ALTER_MAX})</small> : null}
           <p>
-            Reicht für etwa <b className="t" style={{ color: "var(--tinte)" }}>{kader} Spieler</b> (Pflicht {pflicht}, Ziel {kaderZiel}). {kasse ? "Ablösen und hohe Gehälter kommen aus derselben Kasse." : <>Es bindet der <b style={{ color: nT < nG ? "var(--heim)" : "var(--gast)" }}>{nT < nG ? "Transfertopf" : "Gehaltstopf"}</b>: Ablösen für {f1(nT)}, Gehälter für {f1(nG)} Spieler.</>}
+            Zu diesen Preisen reicht es für etwa <b className="t" style={{ color: "var(--tinte)" }}>{kader} Spieler</b> (Pflicht {pflicht}, Ziel {kaderZiel}), mit günstigeren für mehr. {kasse ? "Ablösen und hohe Gehälter kommen aus derselben Kasse." : <>Es bindet der <b style={{ color: nT < nG ? "var(--heim)" : "var(--gast)" }}>{nT < nG ? "Transfertopf" : "Gehaltstopf"}</b>: Ablösen für {f1(nT)}, Gehälter für {f1(nG)} Spieler.</>}
             {kader < pflicht ? <b style={{ color: "var(--gut)" }}> Der Pflichtkader von {pflicht} ist trotzdem frei.</b> : null}
           </p>
         </div>

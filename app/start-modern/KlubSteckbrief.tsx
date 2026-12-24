@@ -150,7 +150,7 @@ export function KlubSteckbrief({
           ) : null}
         </div>
       ) : (
-        <p className="sm-leise sm-pad">Die Klubs werden geladen …</p>
+        <p className="sm-leise sm-pad">{alle.length === 0 ? "Die Klubs werden geladen …" : "Noch kein Klub gewählt. Maus über einen Klub halten oder antippen."}</p>
       )}
     </section>
   );

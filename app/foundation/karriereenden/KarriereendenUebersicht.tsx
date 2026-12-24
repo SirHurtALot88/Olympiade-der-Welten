@@ -29,6 +29,8 @@ export type KarriereendenUebersichtProps = {
   busy: boolean;
   /** Nur-Lesen (fremder Spielstand): dann kein Weiter-Knopf. */
   readOnly: boolean;
+  /** Online-Raum, Mitspieler (23.12.): weiter geht nur der Gastgeber. */
+  nurHost?: boolean;
   /** „Weiter zu den Verträgen“: schaltet den Assistenten bis zu den Verträgen durch (derselbe Weg wie „Verträge öffnen“). */
   onWeiter: () => void;
   onOpenPlayer?: (playerId: string) => void;
@@ -108,7 +110,7 @@ function Verlauf({ verlauf }: { verlauf: Array<{ wert: number; alter: number; ph
   );
 }
 
-export default function KarriereendenUebersicht({ gameState, activeTeamId, busy, readOnly, onWeiter, onOpenPlayer }: KarriereendenUebersichtProps) {
+export default function KarriereendenUebersicht({ gameState, activeTeamId, busy, readOnly, nurHost = false, onWeiter, onOpenPlayer }: KarriereendenUebersichtProps) {
   const modell = useMemo(() => baueKarriereendenUebersicht(gameState, activeTeamId), [gameState, activeTeamId]);
   const [reiter, setReiter] = useState<Reiter>("karriere");
   const [welt, setWelt] = useState<KarriereWelt | "alle">("alle");
@@ -511,7 +513,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
         <button type="button" className="kre-knopf kre-leise" onClick={() => setAblauf((x) => !x)} aria-expanded={ablauf}>
           Wann passiert das?
         </button>
-        <button type="button" className="kre-knopf" disabled={busy || readOnly} onClick={onWeiter} data-testid="kre-weiter">
+        <button type="button" className="kre-knopf" disabled={busy || readOnly || nurHost} title={nurHost ? "Das geht nur vom Host-Platz aus" : undefined} onClick={onWeiter} data-testid="kre-weiter">
           Weiter zu den Verträgen
         </button>
       </footer>

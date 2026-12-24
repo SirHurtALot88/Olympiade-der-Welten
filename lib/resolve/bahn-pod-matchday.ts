@@ -33,6 +33,7 @@ import {
   type BahnPodRohdaten,
 } from "@/lib/resolve/bahn-pod-resolve";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
+import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 
 export type RunBahnPodMatchdayInput = {
   gameState: GameState;
@@ -60,6 +61,8 @@ export type RunBahnPodMatchdayErgebnis = {
   playerCount: number | null;
   /** SOZIAL-BAUSTEIN (23.12.): Hilfen/Angriffe zwischen Spielern (Takeshi), fuer die Beziehungsbuchung. */
   begegnungen?: Begegnung[];
+  /** VERLETZUNG ALS MOMENT (23.12.): Vorfaelle aller gueltigen Pods. */
+  verletzungen?: ArenaVorfall[];
 };
 
 /**
@@ -148,6 +151,7 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
   const playerPpsByPlayerId = new Map<string, number>();
   const warnings: string[] = [];
   const begegnungen: Begegnung[] = [];
+  const verletzungen: ArenaVorfall[] = [];
   if (!referenz) warnings.push(`bahn_pod_spieler_referenz_fehlt:${input.disciplineId}:${k ?? "?"}`);
 
   pods.forEach((pod, index) => {
@@ -163,6 +167,7 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
     }
     rohdatenByPodId.set(pod.id, uebersetze(pod, input.disciplineId, k, ergebnis));
     if (ergebnis.begegnungen) begegnungen.push(...ergebnis.begegnungen);
+    if (ergebnis.verletzungen) verletzungen.push(...ergebnis.verletzungen);
     for (const eintrag of ergebnis.boxscore) {
       if (!eintrag.playerId) continue;
       playerPpsByPlayerId.set(
@@ -182,5 +187,6 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
     warnings,
     playerCount: k,
     ...(begegnungen.length > 0 ? { begegnungen } : {}),
+    ...(verletzungen.length > 0 ? { verletzungen } : {}),
   };
 }

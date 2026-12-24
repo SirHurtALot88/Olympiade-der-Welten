@@ -20,7 +20,24 @@ export function startSchritteLaufen(gameState: GameState | null | undefined): bo
 /** Ein selbst gefuehrtes Menschen-Team ohne Sponsor, obwohl Angebote da sind. Delegierte Teams erledigt die KI. */
 export function startSponsorFehlt(gameState: GameState, teamId: string): boolean {
   if (!startSchritteLaufen(gameState)) return false;
+  return sponsorNochZuWaehlen(gameState, teamId);
+}
+
+function sponsorNochZuWaehlen(gameState: GameState, teamId: string): boolean {
   return sponsorWahlVorSpieltagEinsOffen(gameState, teamId) && getTeamSponsorOffers(gameState, teamId).length > 0;
+}
+
+/**
+ * SAISON-VORSCHAU (24.12., Chris): in dieser Reihenfolge geht „Saison 1“ nicht sofort auf, sondern erst, wenn Vorstand und Sponsor
+ * erledigt sind. Haelt nur das Aufgehen VON SELBST an (auch waehrend der Server den Draft noch anlegt); von Hand oeffnen geht immer.
+ */
+export function saisonVorschauWartet(gameState: GameState | null | undefined, teamId: string | null | undefined): boolean {
+  if (!gameState || !teamId) return false;
+  const { ligaDraft, leagueSetupStatus } = gameState.seasonState;
+  const draftWirdAngelegt =
+    ligaDraft == null && leagueSetupStatus === "in_progress" && gameState.season.id === "season-1" && startZieleAktivFuer(gameState);
+  if (!draftWirdAngelegt && !startSchritteLaufen(gameState)) return false;
+  return vereinbarungFehlt(gameState, teamId) || sponsorNochZuWaehlen(gameState, teamId);
 }
 
 export function teamsOhneStartSponsor(gameState: GameState): string[] {

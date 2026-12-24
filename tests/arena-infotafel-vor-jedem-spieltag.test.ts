@@ -88,7 +88,7 @@ describe("Quelltext-Wächter: der Produktivcode folgt derselben Regel", () => {
     expect(block).toContain("preMatchdayNoetig");
     expect(arena).toContain("const preMatchdayNoetig = arenaStartBlockedByLineups;");
     const vorraum = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaVorraum.tsx"), "utf8");
-    expect(vorraum).toContain("kaufphasenAnsage(gameState)");
+    expect(vorraum).toContain("kaufphasenAnsage(gameState, ownTeamId)");
     expect(vorraum).toContain("arena-vorstellung-kaufwarnung");
   });
 

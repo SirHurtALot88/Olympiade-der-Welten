@@ -32,13 +32,13 @@ import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemein
  * nicht die Ausgabegrenze eines Menschen. Ein Mensch darf bis auf 0 herunterkaufen.
  */
 export type KaufphasenWarnung = {
-  /** Summe der Kontostände aller manuell gesteuerten Teams. */
+  /** Summe der Kontostände der eigenen manuell gesteuerten Teams. */
   kontostand: number;
   /** Wie viele Teams dahinterstehen — im Koop sind es mehrere. */
   teamCount: number;
 };
 
-export function ermittleKaufphasenWarnung(gameState: GameState): KaufphasenWarnung | null {
+export function ermittleKaufphasenWarnung(gameState: GameState, eigenesTeamId?: string | null): KaufphasenWarnung | null {
   /**
    * DEFENSIV GEGEN TEIL-SPIELSTAENDE — nachgetragen, nachdem genau das die Arena zerlegt hat.
    *
@@ -64,8 +64,13 @@ export function ermittleKaufphasenWarnung(gameState: GameState): KaufphasenWarnu
   if (!isTransferBuyPhaseOpen(gameState)) {
     return null;
   }
-  const meineTeamIds = getManualControlTeamIds(gameState);
-  const meineTeams = (gameState.teams ?? []).filter((team) => meineTeamIds.has(team.teamId));
+  const manuell = getManualControlTeamIds(gameState);
+  // Zu zweit nur das eigene Geld (23.12.): dieselbe Besitzer-ID wie das aktive Team, nie das Konto des Mitspielers.
+  const einstellungen = gameState.seasonState?.teamControlSettings ?? {};
+  const besitzer = eigenesTeamId ? einstellungen[eigenesTeamId]?.ownerId : null;
+  const meineTeams = (gameState.teams ?? []).filter(
+    (team) => manuell.has(team.teamId) && (!besitzer || einstellungen[team.teamId]?.ownerId === besitzer),
+  );
   const kontostand = meineTeams.reduce((summe, team) => summe + Math.max(0, team.cash ?? 0), 0);
   if (kontostand <= 0) {
     return null;
@@ -78,8 +83,8 @@ export function ermittleKaufphasenWarnung(gameState: GameState): KaufphasenWarnu
  * Vorher stand sie auf einer eigenen Tafel „Vor dem Anpfiff“, die den Weg in die Arena um einen Klick verlängerte; jetzt
  * steht sie dort, wo man ohnehin hinschaut, und hält nichts mehr auf. `kurz` ist die Marke, `lang` der Tooltip.
  */
-export function kaufphasenAnsage(gameState: GameState): { kurz: string; lang: string } | null {
-  const warnung = ermittleKaufphasenWarnung(gameState);
+export function kaufphasenAnsage(gameState: GameState, eigenesTeamId?: string | null): { kurz: string; lang: string } | null {
+  const warnung = ermittleKaufphasenWarnung(gameState, eigenesTeamId);
   if (!warnung) return null;
   const gemeinsam = istTransferfensterGemeinsam();
   const konto = `${warnung.kontostand.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;

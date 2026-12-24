@@ -181,6 +181,9 @@
 .bgs .plaetze i.voll{background:var(--gold);border-color:var(--gold)}
 .bgs .plaetze i.pflicht.voll{background:var(--gut);border-color:var(--gut)}
 .bgs .plaetze i.ziel{box-shadow:inset 0 0 0 2px var(--creme)}
+.bgs .plaetze i.jung{background:transparent;border:1px dashed var(--stumm)}
+.bgs .plaetze i.jung.voll{background:var(--gold);border-color:var(--creme)}
+.bgs .jungsatz{display:block;margin-bottom:calc(.3 * var(--bgu));color:var(--stumm);font-size:calc(.8 * var(--bgu))}
 .bgs .kader p{margin:0;font-size:calc(.9 * var(--bgu));line-height:1.25;color:var(--leise)}
 .bgs .tisch{display:grid;gap:calc(.3 * var(--bgu))}
 .bgs .tisch div{display:grid;grid-template-columns:calc(1.9 * var(--bgu)) minmax(0,1fr) auto;gap:calc(.5 * var(--bgu));align-items:center;padding:calc(.3 * var(--bgu)) calc(.5 * var(--bgu));border:1px solid var(--linie);border-radius:var(--r-s);font-size:calc(.94 * var(--bgu))}
@@ -225,6 +228,8 @@
 /* ===== BUDGET-HEBEL (13.12.): vier Hebel-Spalten und Extras-Leiste, Vorlage public/mockups/budget-gespraech-hebel-07-12.html ===== */
 .bgs .raster.hebel4{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
 .bgs .karte.aus{opacity:.42}
+/* Im Startdraft steht die Ruecklage fest: alle Stufen grau, „Normal“ bleibt lesbar. */
+.bgs .karte.fest .opt[aria-pressed="true"][disabled]{opacity:.7}
 .bgs .karte .unter{min-height:calc(2.1 * var(--bgu))}
 .bgs .pkt{display:inline-flex;align-items:center;justify-content:center;min-width:calc(2.4 * var(--bgu));height:calc(1.25 * var(--bgu));padding:0 calc(.35 * var(--bgu));border-radius:999px;font-size:calc(.86 * var(--bgu));font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bgs .pkt.g{background:rgba(98,211,148,.16);color:var(--gut);border:1px solid rgba(98,211,148,.45)}

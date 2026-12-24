@@ -220,6 +220,8 @@ export type TeamWriteAction =
   | "xp_spend"
   | "contract_renewal"
   | "training_update"
+  /** Chronische Leiden: Behandlung beginnen oder beenden (24.12.). */
+  | "leiden_behandlung"
   | "formcards"
   | "formcards_season_regenerate"
   | "lineup_ai_batch_apply"

@@ -21,7 +21,7 @@ import { startSchritteStand } from "@/lib/board/start-schritte";
 import { canOwnerManageTeam, getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { StartSchrittKette, StartZielZeile } from "@/app/foundation/start-ziele/StartZielLeiste";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
-import { budgetWartetText, ersterEigenerPickText, fehlerText, MASKOTTCHEN_ERKLAERUNG, naechsterPickText } from "./draft-format";
+import { budgetWartetText, ersterEigenerPickText, fehlerText, MASKOTTCHEN_ERKLAERUNG, naechsterPickText, draftAntwortFehler, SERVER_WEG, wiederholeWennServerWeg } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper } from "./draft-protokoll";
 import { SCHRITT_KNOPF, SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen, type TeamOffen } from "./start-offen";
 import "./draft-hinweis.css";
@@ -213,19 +213,29 @@ export function DraftHinweis({
     if (!teamId || !ansicht) return;
     setBusy(true);
     setFehler(null);
+    const koerper = JSON.stringify(baueDraftPostKoerper({ saveId, teamId, aktion: "startwahl", stand: ansicht.stand, roomContext, extra: { wahl } }));
+    const sendeWahl = async () => {
+      try {
+        const antwort = await fetch("/api/draft", { method: "POST", headers: { "content-type": "application/json" }, body: koerper });
+        const daten = (await antwort.json().catch(() => ({}))) as {
+          success?: boolean;
+          error?: string;
+          ansicht?: LigaDraftAnsicht | null;
+          wartetAuf?: string[];
+        };
+        const success = antwort.ok && daten.success !== false;
+        return { ...daten, success, error: success ? undefined : draftAntwortFehler(antwort.status, daten.error) };
+      } catch {
+        return { success: false, error: SERVER_WEG, ansicht: undefined, wartetAuf: undefined };
+      }
+    };
     try {
-      const antwort = await fetch("/api/draft", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(baueDraftPostKoerper({ saveId, teamId, aktion: "startwahl", stand: ansicht.stand, roomContext, extra: { wahl } })),
+      // Fällt der Klick in einen Neustart (24.12.), geht die Wahl von selbst noch einmal raus, bis der Server wieder da ist.
+      const daten = await wiederholeWennServerWeg(sendeWahl, {
+        beimWarten: () => setFehler("Der Server startet gerade neu. Deine Wahl geht gleich automatisch noch einmal raus."),
       });
-      const daten = (await antwort.json().catch(() => ({}))) as {
-        success?: boolean;
-        error?: string;
-        ansicht?: LigaDraftAnsicht | null;
-        wartetAuf?: string[];
-      };
-      if (!antwort.ok || daten.success === false) {
+      setFehler(null);
+      if (!daten.success) {
         // BUDGET-TOR (07.12., Chris: „schon hängen wir vorm draft“): Saison 1 wartet auf die Budget-Unterschrift. Fehlt die eigene,
         // öffnet der Hinweis den Draft-Bereich — dort steht das Budget-Gespräch als Tor vor dem ersten Pick. Fehlen nur andere,
         // sagt er, auf wen er wartet, statt einen Fehlercode zu zeigen.
@@ -253,8 +263,6 @@ export function DraftHinweis({
       if (daten.ansicht) setAnsicht(daten.ansicht);
       if (wahl === "selbst") setRechnet(true);
       if (wahl === "spielen") onOeffnen();
-    } catch {
-      setFehler("Netz weg — bitte noch einmal.");
     } finally {
       setBusy(false);
     }
