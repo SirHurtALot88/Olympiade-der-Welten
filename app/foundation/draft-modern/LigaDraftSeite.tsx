@@ -49,6 +49,9 @@ import { useDraftLaufzeit } from "./DraftVertrag";
 import { useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
 import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import { AmZug, DanachAmZug, DraftBrett, Kopfleiste, LiveTicker, MeinDraft } from "./DraftLive";
+import { DraftSpielerBlatt } from "./DraftSpielerBlatt";
+import { GEHALT_SCHRITT, useDraftAngebot } from "./useDraftAngebot";
+import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, PreisDialog, SkipDialog } from "./DraftAnsichten";
 import { AbschlussFenster, WunschBericht, WunschLaeuftFenster } from "./DraftWunschBericht";
 import { ErgebnisSeite } from "./DraftErgebnis";
@@ -59,7 +62,7 @@ import { kiFortschrittText } from "./ki-fortschritt";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { useKaderBekannte } from "@/app/foundation/shared/KaderBekannte";
-import { betragC, de, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, gespielteRunden, naechsterPickText } from "./draft-format";
+import { betragC, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, gespielteRunden, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -357,17 +360,11 @@ export default function LigaDraftSeite({
     [gameState, teamId],
   );
 
-  // Vorschlag des eigenen GM als Vormerkung, solange nichts (oder etwas Vergebenes) gewählt ist.
-  const vorschlag = ansicht?.mein?.vorschlag[0] ?? null;
-  useEffect(() => {
-    if (!ansicht?.mein) return;
-    // Ein eigener Klick bleibt stehen; der bloße Vorschlag weicht, wenn der Spieler gerade abgesagt hat.
-    if (wahl && !gepickt.has(wahl) && !(wahlIstVorschlag && ansicht.mein.abgesagt.includes(wahl))) return;
-    if (ansicht.mein.darfPicken && vorschlag) {
-      setzeWahl(vorschlag); // eslint-disable-line react-hooks/set-state-in-effect
-      setWahlIstVorschlag(true);
-    } else if (wahl && gepickt.has(wahl)) setWahl(null);
-  }, [wahl, wahlIstVorschlag, gepickt, vorschlag, ansicht?.mein, setWahl]);
+  // Die Liste wählt selbst vor (Merkliste, GM-Vorschlag, nächster nach einem fremden Zug): es steht immer jemand rechts.
+  const vorauswahl = useCallback((id: string) => {
+    setzeWahl(id);
+    setWahlIstVorschlag(true);
+  }, []);
 
   // VORRECHNEN (24.12.): während du überlegst, rechnet der Server die KI-Züge nach deinem Pick schon einmal, für den ausgewählten Spieler.
   // Kurz warten, damit beim Durchklicken nicht jeder Spieler angefangen wird; die Merkliste steht dabei, weil sie den Spielstand ändert.
@@ -536,15 +533,154 @@ export default function LigaDraftSeite({
       }
     : null;
 
+  // ANGEBOT NEBEN DER LISTE (24.12.): dieselbe Verhandlung wie am Tisch. Gerechnet wird nur, wenn du am Zug bist.
+  const meinStand = ansicht?.mein ?? null;
+  const wahlZeile = wahl && !gepickt.has(wahl) ? zeilenById.get(wahl) : undefined;
+  const wahlAbgesagt = Boolean(wahl && meinStand?.abgesagt.includes(wahl));
+  const wahlSperre = wahlZeile && meinStand ? draftSperre(meinStand, wahlZeile.item.marketValue ?? 0, wahlZeile.gehaltEcht, verhandlung) : null;
+  const geld = useMemo(() => (verhandlung && teamId ? baueGeldFreigabe(gameState, teamId) : null), [verhandlung, gameState, teamId]);
+  const angebot = useDraftAngebot({
+    aktiv: Boolean(verhandlung && ansicht?.status !== "fertig" && meinStand?.darfPicken && wahlZeile && !wahlAbgesagt && !wahlSperre && !tischSpieler),
+    playerId: wahl,
+    saveId: activeSaveId,
+    seasonId: gameState.season.id,
+    teamId,
+    teamName: (teamId ? teamsById.get(teamId)?.name : null) ?? "",
+    name: wahlZeile?.item.name ?? "",
+    source: hostProps.readMetaSource,
+    roomContext,
+    draftStand: ansicht?.stand,
+    geld,
+    onGepickt: (vertrag) => {
+      const name = wahlZeile?.item.name ?? "Spieler";
+      draft.meldung("g", `${name} unterschreibt`, [vertrag.laenge != null ? saisonsText(vertrag.laenge) : null, vertrag.gehalt != null ? `${betragC(vertrag.gehalt)} je Saison` : null].filter(Boolean).join(" · ") || "Vertrag wie angeboten.");
+      void draft.lade();
+    },
+    onGedaechtnis: () => void draft.lade(),
+  });
+  // Vertragslänge ohne Verhandlung: eine Rechnung für das Blatt rechts und „Mein Kader“.
+  const wahlVertrag = useDraftLaufzeit({
+    aktiv: Boolean(!verhandlung && laufzeitWahl && meinStand && meinStand.art === "mensch" && meinStand.status !== "fertig" && wahlZeile),
+    playerId: wahl,
+    schluessel: meinStand?.darfPicken ? `zug-${ansicht?.stand}` : `warte-${meinStand?.kader ?? 0}`,
+    laden: aktionen.laufzeitFragen,
+  });
+  const [blattReiter, setBlattReiter] = useState<"spieler" | "kader" | "zug">("spieler");
+  const [vergleichId, setVergleichId] = useState<string | null>(null);
+  const listenRef = useRef<string[]>([]);
+  const naechstenAnsehen = () => {
+    const ids = listenRef.current;
+    if (!ids.length) return;
+    const ab = wahl ? ids.indexOf(wahl) : -1;
+    const abgesagt = new Set(meinStand?.abgesagt ?? []);
+    for (let i = 1; i <= ids.length; i += 1) {
+      const id = ids[(Math.max(ab, -1) + i) % ids.length]!;
+      const z = zeilenById.get(id);
+      if (id !== wahl && z && !abgesagt.has(id) && !(meinStand && draftSperre(meinStand, z.item.marketValue ?? 0, z.gehaltEcht, verhandlung))) {
+        setWahl(id);
+        setBlattReiter("spieler");
+        return;
+      }
+    }
+  };
+  // Seit wann du dran bist: eine gehaltene oder nachgedrückte Leertaste soll nicht gleich bieten.
+  const dranSeit = useRef(0);
+  const binDran = Boolean(meinStand?.darfPicken);
+  useEffect(() => {
+    if (binDran) dranSeit.current = Date.now();
+  }, [binDran]);
+
+  /** Der goldene Knopf am eigenen Zug: er sagt immer, was als Nächstes passiert. */
+  const pickKnopf = ((): { label: string; title: string; statusClass: string; onClick: () => void } | null => {
+    const mein = meinStand;
+    if (!mein?.darfPicken || !mein.amZug) return null;
+    const bereit = (label: string, title: string, tun: () => void) => ({
+      label,
+      title,
+      statusClass: "is-ready",
+      onClick: () => {
+        if (Date.now() - dranSeit.current > 400) tun();
+      },
+    });
+    const z = wahlZeile;
+    const nichtsLeistbar = zeilen.length > 0 && !zeilen.some((x) => !draftSperre(mein, x.item.marketValue ?? 0, x.gehaltEcht, verhandlung));
+    if (nichtsLeistbar && mein.darfAuslassen) return bereit("Pick auslassen", "Niemand ist mehr bezahlbar", () => setAuslassenOffen(true));
+    if (!z) return bereit("Spieler wählen", "Du bist dran · kein Zeitlimit", naechstenAnsehen);
+    if (wahlAbgesagt || wahlSperre || angebot.antwort?.art === "nein") {
+      const mindest = angebot.antwort?.mindestLaufzeit;
+      if (mindest != null) return bereit(`${saisonsText(mindest)} anbieten`, `${z.item.name} will länger unterschreiben`, () => angebot.setzeLaenge(mindest));
+      return bereit("Nächsten Spieler ansehen", wahlSperre ? `${z.item.name} ist zu teuer` : `${z.item.name} hat abgesagt`, naechstenAnsehen);
+    }
+    if (!verhandlung) {
+      const preis = mwVerschleiert(z.item.marktwertSpanne) ? `${mwSpanneText(z.item.marketValue ?? 0, z.item.marktwertSpanne)} C` : betragC(z.item.marketValue);
+      return bereit(`${z.item.name} picken${wahlVertrag.laufzeit != null ? ` · ${saisonsText(wahlVertrag.laufzeit)}` : ""}`, `Du bist dran · kein Zeitlimit · ${preis}`, () => void pickMitPreisfrage(z.item.playerId, z.item.name, wahlVertrag.laufzeit));
+    }
+    if (angebot.beschaeftigt) return bereit("Er überlegt …", "Das Angebot ist unterwegs", () => {});
+    const gegen = angebot.antwort?.art === "gegen" ? angebot.antwort : null;
+    if (angebot.sperre) return bereit("Vertragsdetails öffnen", angebot.sperre, () => setTischSpieler(z.item.playerId));
+    if (gegen) return bereit(gegen.gegenGehalt != null ? `${betragC(gegen.gegenGehalt)} annehmen und picken` : "Annehmen und picken", `${z.item.name}: ${gegen.text}`, () => void angebot.annehmen());
+    if (angebot.laedt || angebot.angebot == null) return bereit("Angebot wird gerechnet …", z.item.name, () => {});
+    return bereit(`${betragC(angebot.angebot)} bieten: ${z.item.name}`, "Du bist dran · kein Zeitlimit · bei Zusage ist er sofort gepickt", () => void angebot.bieten());
+  })();
+
+  // Tasten rund um das Blatt rechts; ↑/↓ und Enter liegen in der Liste, die Leertaste beim goldenen Knopf der Shell.
+  const tastenFrei = ans === "live" && !profilId && !tischSpieler && !preisFrage && !skipOffen && !abbruchOffen && !auslassenOffen && !fertigOffen && meinStand?.startWahl !== "offen";
+  const tasteRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    tasteRef.current = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el && (el.isContentEditable || ["input", "textarea", "select"].includes(el.tagName.toLowerCase()))) {
+        if (e.key === "Escape") el.blur();
+        return;
+      }
+      const z = wahlZeile;
+      const verhandelt = Boolean(verhandlung && meinStand?.darfPicken && z);
+      if (e.key === "/") {
+        document.querySelector<HTMLInputElement>('[data-testid="draft-suche"]')?.focus();
+      } else if ((e.key === "m" || e.key === "M") && z) {
+        kontext?.toggleWunsch(z.item);
+      } else if (e.key === "v" || e.key === "V") {
+        setVergleichId((alt) => (alt ? null : (z?.item.playerId ?? null)));
+        setBlattReiter("spieler");
+      } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && verhandelt && angebot.angebot != null) {
+        angebot.setzeGehalt(angebot.angebot + (e.key === "ArrowRight" ? GEHALT_SCHRITT : -GEHALT_SCHRITT));
+      } else if (/^[1-5]$/.test(e.key) && verhandelt) {
+        angebot.setzeLaenge(Number(e.key));
+      } else if (/^[1-5]$/.test(e.key) && wahlVertrag.angebot) {
+        wahlVertrag.waehle(Number(e.key));
+      } else return;
+      e.preventDefault();
+    };
+  });
+  useEffect(() => {
+    if (!tastenFrei) return undefined;
+    const beiTaste = (e: KeyboardEvent) => tasteRef.current(e);
+    window.addEventListener("keydown", beiTaste);
+    return () => window.removeEventListener("keydown", beiTaste);
+  }, [tastenFrei]);
+  // Esc schließt zuerst den Vergleich. In der Aufnahme-Phase, sonst geht die Schale mit derselben Taste eine Seite zurück.
+  useEffect(() => {
+    if (!tastenFrei || !vergleichId) return;
+    const schliesse = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (e.target instanceof HTMLElement && ["input", "textarea", "select"].includes(e.target.tagName.toLowerCase())) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setVergleichId(null);
+    };
+    window.addEventListener("keydown", schliesse, true);
+    return () => window.removeEventListener("keydown", schliesse, true);
+  }, [tastenFrei, vergleichId]);
+
   // Taktgeber der Shell (Hauptaktion rechts oben) folgt dem Draft.
   const takt = ((): DraftTaktZustand | null => {
     if (!ansicht) return null;
     const mein = ansicht.mein;
     if (ansicht.status === "fertig") return { label: "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
     if (mein?.status === "nachzug" && ansicht.status === "nachzug") {
-      return mein.darfFertig
-        ? { label: "Draft abschließen", title: `Kader ${mein.kader} · du kannst weiter picken`, statusClass: "is-ready", onClick: () => setFertigOffen(true) }
-        : { label: `Noch ${Math.max(0, ansicht.regeln.minKader - mein.kader)} Pflichtplätze`, title: "Du pickst in Ruhe", statusClass: "is-blocked", onClick: () => {} };
+      if (mein.darfFertig) return { label: "Draft abschließen", title: `Kader ${mein.kader} · du kannst weiter picken`, statusClass: "is-ready", onClick: () => setFertigOffen(true) };
+      return pickKnopf ?? { label: `Noch ${Math.max(0, ansicht.regeln.minKader - mein.kader)} Pflichtplätze`, title: "Du pickst in Ruhe", statusClass: "is-blocked", onClick: () => {} };
     }
     if (ansicht.wartetAufStart) {
       return mein?.startWahl === "offen"
@@ -553,13 +689,7 @@ export default function LigaDraftSeite({
     }
     if (mein?.wunschliste?.lauf?.an) return { label: "Anhalten", title: "Der Draft läuft mit deiner Wunschliste", statusClass: "is-warning", onClick: () => void aktionen.wunschStopp() };
     if (draft.hintergrund) return { label: "KI pickt fertig …", title: "Die KI-Teams picken im Hintergrund", statusClass: "is-blocked", onClick: () => {} };
-    if (mein?.darfPicken && mein.amZug) {
-      const z = wahl ? zeilenById.get(wahl) : undefined;
-      const ok = z && !mein.abgesagt.includes(z.item.playerId) && !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, verhandlung);
-      return ok && z
-        ? { label: `${z.item.name} picken`, title: `Du bist dran · kein Zeitlimit · ${mwVerschleiert(z.item.marktwertSpanne) ? `${mwSpanneText(z.item.marketValue ?? 0, z.item.marktwertSpanne)} C` : betragC(z.item.marketValue)}`, statusClass: "is-ready", onClick: () => void pickMitPreisfrage(z.item.playerId, z.item.name) }
-        : { label: "Spieler wählen", title: "Du bist dran · kein Zeitlimit", statusClass: "is-blocked", onClick: () => {} };
-    }
+    if (pickKnopf) return pickKnopf;
     if (mein?.autoPick && mein.status === "aktiv") return { label: "Auto-Draft läuft", title: "Dein GM pickt an deinem Platz", statusClass: "is-blocked", onClick: () => {} };
     if (ansicht.wartetAufMensch && ansicht.amZug) {
       const name = ansicht.teams.find((t) => t.teamId === ansicht.amZug?.teamId);
@@ -685,27 +815,57 @@ export default function LigaDraftSeite({
           }}
         />
       ) : (
-        <div className={`dv drf-seite${mein?.geld ? " mit-geld" : ""}`} data-testid="draft-live">
+        <div className="dv drf-seite" data-testid="draft-live">
           <div className="folge df">
             <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} zeig={draft.zeig} />
           </div>
-          {mein?.geld ? (
-            <DraftGeldZeile
-              lage={mein.geld}
-              gameState={gameState}
-              teamId={mein.teamId}
-              kandidat={(() => {
-                const z = wahl && !gepickt.has(wahl) ? zeilenById.get(wahl) : undefined;
-                return z ? { name: z.item.name, gehalt: z.item.salary ?? 0, spanne: z.item.gehaltSpanne ?? null } : null;
-              })()}
-            />
-          ) : null}
-          <div className="lsp">
-            {mein?.status === "nachzug" && !schau ? <NachzugPanel k={kontext} /> : <AmZug k={kontext} zeig={draft.zeig} />}
-            <DanachAmZug k={kontext} />
-          </div>
-          <DraftBrett k={kontext} aktionen={aktionenMitFrage} tastenAktiv={!profilId && !tischSpieler && !preisFrage && !skipOffen && !abbruchOffen && !auslassenOffen && !fertigOffen && mein?.startWahl !== "offen"} />
-          <MeinDraft k={kontext} aktionen={aktionenMitFrage} onAuslassen={() => setAuslassenOffen(true)} onFertig={() => setFertigOffen(true)} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} />
+          <DraftBrett k={kontext} aktionen={aktionenMitFrage} tastenAktiv={tastenFrei} onVorauswahl={vorauswahl} listenRef={listenRef} />
+          <section className="pan" id="l-blatt">
+            <div className="pk">
+              <div className="tabs">
+                {(
+                  [
+                    ["spieler", "Spieler"],
+                    ["kader", `Mein Kader · ${mein?.kader ?? 0}`],
+                    ["zug", mein?.status === "nachzug" ? "Nachzug" : "Zugfolge"],
+                  ] as const
+                )
+                  .filter(([id]) => id !== "kader" || mein)
+                  .map(([id, label]) => (
+                    <button key={id} type="button" className={blattReiter === id ? "an" : ""} onClick={() => setBlattReiter(id)} data-testid={`draft-blatt-reiter-${id}`}>{label}</button>
+                  ))}
+              </div>
+            </div>
+            {blattReiter === "kader" ? (
+              <div className="drf-blatt-kader">
+                {mein?.geld ? (
+                  <DraftGeldZeile
+                    lage={mein.geld}
+                    gameState={gameState}
+                    teamId={mein.teamId}
+                    kandidat={wahlZeile ? { name: wahlZeile.item.name, gehalt: wahlZeile.item.salary ?? 0, spanne: wahlZeile.item.gehaltSpanne ?? null } : null}
+                  />
+                ) : null}
+                <MeinDraft k={kontext} aktionen={aktionenMitFrage} vertrag={wahlVertrag} onAuslassen={() => setAuslassenOffen(true)} onFertig={() => setFertigOffen(true)} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} />
+              </div>
+            ) : blattReiter === "zug" ? (
+              <div className="drf-blatt-zug">
+                {mein?.status === "nachzug" && !schau ? <NachzugPanel k={kontext} /> : <AmZug k={kontext} zeig={draft.zeig} />}
+                <DanachAmZug k={kontext} />
+              </div>
+            ) : (
+              <DraftSpielerBlatt
+                k={kontext}
+                playerId={wahl}
+                angebot={angebot}
+                vertrag={wahlVertrag}
+                vergleichId={vergleichId}
+                onVergleich={setVergleichId}
+                onDetails={() => wahlZeile && setTischSpieler(wahlZeile.item.playerId)}
+                knopf={mein?.status === "nachzug" && mein.darfFertig && pickKnopf ? { label: pickKnopf.label, onClick: pickKnopf.onClick } : null}
+              />
+            )}
+          </section>
           <LiveTicker k={kontext} zeig={draft.zeig} />
         </div>
       )}
@@ -812,6 +972,7 @@ export default function LigaDraftSeite({
           playerId={tischSpieler}
           onSchliessen={() => {
             setTischSpieler(null);
+            angebot.neu();
             // Nach einer Absage trägt die Draft-Sicht die Sperre.
             void draft.lade();
           }}
