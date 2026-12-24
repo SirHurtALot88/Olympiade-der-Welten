@@ -62,6 +62,7 @@ const GRUPPE_JE_ART: Partial<Record<KontoauszugArt, CashGruppe>> = {
   handgeld: "transfers",
   abloese_rate: "transfers",
   abfindung_rate_spieltag: "transfers",
+  leiden_behandlung_spieltag: "gehaelter",
   weiterverkauf_anteil: "transfers",
   einsatz_bonus: "transfers",
   vertragsende_abloese: "transfers",

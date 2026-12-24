@@ -157,6 +157,12 @@ export const API_WRITE_ROUTE_GUARD_REQUIRED: ApiWriteRoutePolicyEntry[] = [
     reason: "Spielregel-Schalter (Scouting-Nebel) mutiert scenarioMeta des Spielstands; Host-Wache spielregel_update.",
   },
   {
+    routePath: "leiden/behandlung",
+    methods: ["POST"],
+    policy: "require_room_write_guard",
+    reason: "Behandlung eines Leidens beginnen oder beenden: ändert einen Spieler im Kader eines Teams (Kosten je Spieltag).",
+  },
+  {
     routePath: "training",
     methods: ["POST"],
     policy: "require_room_write_guard",

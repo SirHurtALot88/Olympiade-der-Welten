@@ -23,3 +23,12 @@ Kein Messlauf (Chris' Ja nötig). Erwartung: im Draft rund 10 % mehr Transfertop
 ## Tutorial-Satz
 
 Kein Tour-Schritt genannt. Geprüft: Seiteninfo `lib/foundation/seiten-info.ts` (der Text nennt kein Verhältnis, nichts zu ändern).
+
+## Höheres Ziel auch ohne Mehrgeld (Chris, 24.12.)
+
+Stempel `seasonState.vorstandZielZusage` (Modul `lib/resolve/vorstand-ziel-zusage.ts`, Abfrage nur `vorstandZielZusageAktivFuer(gameState)`). Neues Spiel ab Saison 1, laufende Stände ab dem nächsten noch nicht gewerteten Spieltag. Rückweg `OLY_VORSTAND_ZIEL_ZUSAGE=alt`, Notbremse `alt-sofort`.
+
+- Chris: „wieso kann ich kein höheres ziel anbieten wenn er der antreiber ist? dann müsste es ja 110% oder 120% geben?“
+- „Ehrgeizig“ und „Angriff“ im Budget-Gespräch sind wählbar, auch wenn die Freigabe nicht (so weit) steigen kann. Die Zusage wiegt wie bisher (1 Platz 8 / 5 / 2, 2 Plätze 14 / 9 / 4 für Antreiber / Kaufmann / Kassenwart), Folge wie bisher (±0,5 bzw. ±0,6 Vertrauen). Bezahlt wird nur das Geld, das es wirklich gibt. Mehr als 100 % weiter erst ab Saison 3, höchstens 110 %.
+- Die KI nutzt dieselbe Funktion und verspricht ein Ziel ohne Mehrgeld nur, wenn der Vorstand sonst nicht zusagt.
+- Kein Messlauf (Chris' Ja nötig).

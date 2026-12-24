@@ -272,7 +272,8 @@
   // die Rundensaat. Rueckgabe: die Kaempfer (mit Wertung `wert`) und das Takt-Protokoll fuer
   // Ticker und Anzeige (`takte[i].ereignisse`, `takte[i].stand`). Kein rr(), kein Zustand
   // ausserhalb der Argumente — dieselben Eingaben liefern bitgleich dieselbe Runde.
-  function mdffaSchlagwechsel(kaempfer,saat,neu,duell){
+  // `ext` (nur App-Events mit Verletzungsplan oder Sozial-Stempel, sonst null und alles wie vorher): {vm:[je Seite null | {plan, takt, neu()}], raus0:[je Seite bool], soz:bool}.
+  function mdffaSchlagwechsel(kaempfer,saat,neu,duell,ext){
     const P=MDFFA, Z=MDFFA_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const takte=[];
     // NEUE REGEL (KZW, 28.11.): Plaetze auf dem Kreis, Laufwege und Zielwahl wie im TDM-Gefecht (s. KZW_KONSTANTE).
@@ -282,6 +283,35 @@
     else if(neu)kzwStartMiniDm(kaempfer,duell);
     let pakt=null; // {a,b,gegen,bis}
     let gespielt=0;
+    // VERLETZUNG ALS MOMENT und FREUND/RIVALE (23.12.): Zustaende je Kampf, kein neuer Wurf.
+    const vmOffen=new Map(), vmHalt=new Map(), vorfaelle=[], sozGesehen=new Set(), sozListe=[];
+    const vmEintragen=(k,V,t,von,art,abstand)=>{
+      vmOffen.delete(k.side);
+      const raus=V.plan.faktor<=0;
+      if(raus){ k.raus=true; k.rausTakt=t; k.rausArt="verletzt"; k.stand=0; }
+      else{
+        const neuW=V.neu(), anteil=k.stand0>0?k.stand/k.stand0:1;
+        for(const f of ["eig","stand0","wucht","treffer","ermuedung","setzen","halten","schwach","position","geist","klug"])k[f]=neuW[f];
+        k.stand=Math.max(1,anteil*k.stand0);
+        vmHalt.set(k.side,t+1);   // Bild = Wertung: wer im Bild liegt und sich haelt, schlaegt im naechsten Takt nicht
+      }
+      vorfaelle.push(vmVorfall(k.n,von!=null?kaempfer[von].n:null,art,t,t/P.takte,V.plan,abstand));
+      return {typ:"verletzung", wer:k.side, von:von!=null?von:null, art, name:V.plan.name, raus};
+    };
+    if(ext){
+      for(const k of kaempfer){
+        if(ext.raus0&&ext.raus0[k.side]){ k.raus=true; k.rausTakt=0; k.rausArt="verletzt"; k.stand=0; }
+        else if(ext.vm&&ext.vm[k.side])vmOffen.set(k.side,ext.vm[k.side]);
+      }
+    }
+    const sozRuf=(art,A,B,ereignisse)=>{
+      if(!ext||!ext.soz)return;
+      const w=sozWertVon(A,B.n)||sozWertVon(B,A.n); if(Math.abs(w)<SOZ.schwelle)return;
+      const d=kzwDist(A,B)/44; if(!sozNah(d))return;
+      const key=art+"|"+Math.min(A.side,B.side)+"|"+Math.max(A.side,B.side); if(sozGesehen.has(key))return; sozGesehen.add(key);
+      ereignisse.push({typ:"soz", wer:A.side, ziel:B.side, art, w});
+      sozListe.push({art:art==="hilfe"?"hilfe":"rempler", a:A.n, b:B.n, abstandM:+d.toFixed(2)});
+    };
     const stehend=()=>kaempfer.filter(k=>!k.raus);
     for(let t=1;t<=P.takte;t++){
       const ereignisse=[];
@@ -301,11 +331,13 @@
         const rest=vorn.filter(k=>k!==fuehrer).sort((x,y)=>y.geist-x.geist||x.side-y.side);
         if(rest.length>=2&&fuehrer.wert>0){
           const [a,b]=rest;
-          const chance=Math.max(0,Math.min(0.9,P.buendnis.basis+(a.geist+b.geist)/2));
+          // FREUND/RIVALE: Freunde tun sich eher zusammen, Rivalen seltener (halbes Gewicht, derselbe Wurf).
+          const chance=Math.max(0,Math.min(0.9,P.buendnis.basis+(a.geist+b.geist)/2+(ext&&ext.soz?0.5*sozNeigung(sozWertVon(a,b.n),"helfen"):0)));
           if(wurf(a.side*4+b.side,t,Z.buendnis)<chance){
             pakt={a:a.side,b:b.side,gegen:fuehrer.side,bis:t+P.buendnis.dauer-1};
             a.st.buendnisse++; b.st.buendnisse++;
             ereignisse.push({typ:"buendnis",a:a.side,b:b.side,gegen:fuehrer.side});
+            sozRuf("hilfe",a,b,ereignisse);
           }
         }
       }
@@ -314,6 +346,7 @@
       // Vergeltung, sonst Zufall. Alle Wuerfe auf dem Stand vom Taktbeginn.
       const angriffe=[];
       for(const A of vorn){
+        if(vmHalt.get(A.side)===t)continue;   // liegt nach dem Verletzungs-Moment
         const partner=partnerVon(A);
         let ziel=null, schwach=false, zange=false;
         if(partner!=null&&!kaempfer[pakt.gegen].raus){ ziel=kaempfer[pakt.gegen]; zange=true; }
@@ -393,6 +426,7 @@
         ziel.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
         ereignisse.push({typ:x.schwach?"schwachstelle":x.zange?"zange":"treffer",wer:A.side,ziel:ziel.side,wucht:+dmg.toFixed(1)});
+        sozRuf("angriff",A,ziel,ereignisse);
       }
       // 5) DER RING (Fables M-4, Nachtkonzept K5): ab Takt `ring.ab` frisst er Stand, gedaempft
       // durch Ausdauer — erzwingt ein Ende in fester Sendezeit.
@@ -402,9 +436,27 @@
         for(const k of vorn){ k.stand-=roh*k.ermuedung; }
         ereignisse.push({typ:"ring",schaden:roh});
       }
+      // 5b) VERLETZUNG ALS MOMENT: ab dem geplanten Takt beim naechsten Treffer aus der Naehe (hoechstens 2 m), sonst drei Takte spaeter ohne Fremdeinwirkung;
+      // wer vorher ausgeschaltet wird, verletzt sich dabei.
+      if(vmOffen.size){
+        for(const k of vorn){
+          const V=vmOffen.get(k.side); if(!V)continue;
+          const faellt=k.stand<=0||aufgegebenVon.has(k);
+          if(!faellt&&t<V.takt)continue;
+          let von=null, abstand=null, wucht=-1;
+          for(const e of ereignisse){
+            if(e.ziel!==k.side||!(e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="zange"||e.typ==="finisher"))continue;
+            const d=kzwDist(kaempfer[e.wer],k); if(d>88)continue;
+            if((e.wucht||0)>wucht){ wucht=e.wucht||0; von=e.wer; abstand=d/44; }
+          }
+          if(von==null&&!faellt&&t<V.takt+3)continue;
+          ereignisse.push(vmEintragen(k,V,t,von,von!=null?(faellt?"ausschaltung":"treffer"):"unfall",abstand));
+        }
+      }
       // 6) WER GEHT? Aufgabe nach Finisher, Aufgabe durch Schaden (Gutschrift an den, der in
       // diesem Takt am meisten Schaden an ihm gemacht hat), Bruchpunkt.
       for(const k of vorn){
+        if(k.raus)continue;   // eben verletzt ausgeschieden
         // GETEILTE BEUTE: faellt der Gejagte, solange das Zweckbuendnis steht, schreiben die
         // Kampfrichter den Bonus BEIDEN Verbuendeten gut — der Grund, ueberhaupt ein Buendnis
         // einzugehen („um ggf. zu gewinnen").
@@ -448,7 +500,11 @@
     // Sieg den Sieger um genau die Taktpunkte, die er sich erkaempft hat.
     const uebrig=stehend();
     if(uebrig.length===1&&gespielt<P.takte)uebrig[0].wert+=P.wertung.takt*(P.takte-gespielt);
-    return neu?{kaempfer, takte, gespielt, start:kaempfer.map(k=>({side:k.side, x:k.startX, y:k.startY}))}:{kaempfer, takte, gespielt};
+    // Die Runde war vor dem Moment vorbei (nur noch einer stand): er passiert im letzten Takt ohne Fremdeinwirkung.
+    for(const [side,V] of [...vmOffen]){ const k=kaempfer[side], letzter=takte[takte.length-1]; if(!letzter||k.raus)continue;
+      letzter.ereignisse.push(vmEintragen(k,V,gespielt,null,"unfall",null)); }
+    const nachlese=ext?{vorfaelle, begegnungen:sozListe}:{};
+    return neu?{kaempfer, takte, gespielt, start:kaempfer.map(k=>({side:k.side, x:k.startX, y:k.startY})), ...nachlese}:{kaempfer, takte, gespielt, ...nachlese};
   }
 
   // TICKERZEILEN EINES TAKTS — reine Textabbildung des fertigen Protokolls (mdffaSchlagwechsel()
@@ -461,6 +517,8 @@
     for(const e of takt.ereignisse||[]){
       switch(e.typ){
         case "buendnis": z.push({typ:e.typ, text:"Zweckbündnis: "+name(e.a)+" und "+name(e.b)+" tun sich gegen "+name(e.gegen)+" zusammen."}); break;
+        case "verletzung": z.push({typ:e.typ, text:verletzungsSatz(name(e.wer),e.von!=null?name(e.von):null,e.art,e.name,e.raus)}); break;
+        case "soz": z.push({typ:e.typ, text:sozGrund(e.art==="hilfe"?"helfen":"angreifen",name(e.wer),name(e.ziel),e.w)+"."}); break;
         case "buendnis-ende": z.push({typ:e.typ, text:"Das Bündnis von "+name(e.a)+" und "+name(e.b)+" ist vorbei."}); break;
         case "position": z.push({typ:e.typ, text:name(e.wer)+" stellt sich klug — "+(e.gegen.length>1?e.gegen.length+" Angriffe laufen":"ein Angriff läuft")+" ins Leere."}); break;
         case "bruchpunkt": z.push({typ:e.typ, text:name(e.wer)+" ist angeschlagen."}); break;
@@ -510,7 +568,7 @@
   // dieser Kaempfer eine bewusste Aufstellung war oder der Reihum-Ersatz, NICHT eine Aenderung
   // daran, dass dieser Kaempfer tatsaechlich und ECHT mitgekaempft hat (s. `mini-dm-ffa-matchday.ts`
   // Kopfkommentar: "kein Erzwungen-leer-Resultat").
-  function baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef,gesetztFlags,kampfNeu){
+  function baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef,gesetztFlags,kampfNeu,ext){
     if(!Array.isArray(vierSpieler)||vierSpieler.length!==4){
       throw new Error("baueMiniDmFfaRunde: braucht genau 4 Spieler (einen je Team), bekam "+
         (Array.isArray(vierSpieler)?vierSpieler.length:typeof vierSpieler)+".");
@@ -526,7 +584,8 @@
     const s=normalisiereSaat(saat);
     const kaempfer=vierSpieler.map((p,side)=>mdffaKaempfer(p,side,slotId,slotDef));
     const neu=kampfNeu!=null?!!kampfNeu:kampfZwNeu();
-    const {takte,gespielt,start}=mdffaSchlagwechsel(kaempfer,s,neu);
+    const rundenExt=ext?mdffaExt(ext,vierSpieler,kaempfer,slotId,slotDef):null;
+    const {takte,gespielt,start,vorfaelle,begegnungen}=mdffaSchlagwechsel(kaempfer,s,neu,false,rundenExt);
     const beitraege=kaempfer.map(k=>k.wert);
     const {punkte,platz}=verteilePlatzierungspunkte(beitraege,MINI_DM_FFA_RUNDENPUNKTE);
     const teams=kaempfer.map((k,i)=>({side:k.side,n:k.n,eig:+k.eig.toFixed(2),
@@ -535,7 +594,39 @@
       max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
       gesetzt:(Array.isArray(gesetztFlags)&&gesetztFlags[i]!=null)?!!gesetztFlags[i]:null,
       st:{...k.st, wucht:+k.st.wucht.toFixed(1)}, ...(neu&&krAktiv()?{rolle:krRolle(k)}:{})}));
-    return neu?{slotId, seed:s, dauer:gespielt, takte, teams, start}:{slotId, seed:s, dauer:gespielt, takte, teams};
+    const nachlese=rundenExt?{vorfaelle, begegnungen}:{};
+    return neu?{slotId, seed:s, dauer:gespielt, takte, teams, start, ...nachlese}:{slotId, seed:s, dauer:gespielt, takte, teams, ...nachlese};
+  }
+
+  // VERLETZUNG/FREUND je Runde: `ext.vm[side]` = {plan, frac (Anteil in der Runde), schon (vor dieser Runde verletzt)} -> Eingabe fuer den Schlagwechsel.
+  // Wer schon verletzt ist, startet mit den geschwaechten Kanaelen; wer ausgeschieden ist, liegt von Anfang an.
+  function mdffaExt(ext,spieler,kaempfer,slotId,slotDef){
+    const raus0=[false,false,false,false], vm=[null,null,null,null];
+    kaempfer.forEach((k,side)=>{
+      const p=spieler[side];
+      if(ext.soz){ if(p.beziehungen&&typeof p.beziehungen==="object")k.beziehung=p.beziehungen; if(p.bz)k.bz=p.bz; }
+      const e=ext.vm&&ext.vm[side]; if(!e)return;
+      const neu=()=>mdffaKaempfer(verletzungsSchwaechen(p,e.plan.faktor),side,slotId,slotDef);
+      if(e.schon){
+        if(e.plan.faktor<=0){ raus0[side]=true; return; }
+        const n=neu(); for(const f of ["eig","stand0","stand","wucht","treffer","ermuedung","setzen","halten","schwach","position","geist","klug"])k[f]=n[f];
+        return;
+      }
+      vm[side]={plan:e.plan, takt:Math.max(2,Math.min(MDFFA.takte-2,Math.round(MDFFA.takte*e.frac))), neu};
+    });
+    return {soz:!!ext.soz, vm, raus0};
+  }
+
+  // Kaempfer -> {plan, runde, frac}: der Anteil des Plans (0..1) ueber alle Runden, in denen dieser Spieler antritt.
+  function mdffaVmPlan(auswahl){
+    const auftritte=new Map();
+    auswahl.forEach((vier,r)=>vier.forEach(p=>{ if(!p||!verletzungsPlan(p,"mini-dm"))return; const l=auftritte.get(p)||[]; l.push(r); auftritte.set(p,l); }));
+    const aus=new Map();
+    for(const [p,l] of auftritte){
+      const plan=verletzungsPlan(p,"mini-dm"), x=Math.max(0,Math.min(0.999,plan.ab))*l.length, i=Math.floor(x);
+      aus.set(p,{plan, runde:l[i], frac:x-i});
+    }
+    return aus;
   }
 
   // DAS GANZE EVENT: vier Runden (eine je Rolle, s. MINI_DM_FFA_ROLLEN), Rundenpunkte
@@ -692,10 +783,17 @@
     // waere "false" fuer alle, nicht "unbekannt").
     const hatAufstellung=Array.isArray(platzJeTeam);
     const vierJeRunde=[];
-    const runden=slotIdsGespielt.map((slotId)=>{
+    // VERLETZUNG ALS MOMENT / FREUND UND RIVALE (23.12.): die Auswahl steht vorab (dieselbe Reihenfolge der Aufrufe wie vorher), damit der Moment in der richtigen Runde faellt.
+    const auswahl=slotIdsGespielt.map((slotId)=>mdffaWaehleVier(aufstellung,slotId));
+    const soz=opt.sozialBaustein!=null?opt.sozialBaustein==="neu":sozAn();
+    const vmRunde=mdffaVmPlan(auswahl), vmRaus=new Set();
+    const mitExt=soz||vmRunde.size>0;
+    const extFuer=(vier,r)=>!mitExt?null:{soz, vm:vier.map(p=>{ const e=p&&vmRunde.get(p); return !e||r<e.runde?null:{plan:e.plan, frac:e.frac, schon:e.plan.ab<=0||r>e.runde}; })};
+    const runden=slotIdsGespielt.map((slotId,r)=>{
       const i=rollen.indexOf(slotId);
       const slotDef=rollenDefs?rollenDefs[i]:null;
-      const vier=mdffaWaehleVier(aufstellung,slotId);
+      // Wer verletzt ausgeschieden ist, wird in den spaeteren Runden durch den naechstbesten Mitspieler ersetzt.
+      const vier=auswahl[r].map((p,side)=>p&&vmRaus.has(p)?(aufstellung.sortiert[side].find(q=>!vmRaus.has(q))||p):p);
       if(vier.some(p=>!p))throw new Error("spieleMiniDmFfaEvent: mindestens ein Team stellt keinen einzigen Mini-DM-Kaempfer.");
       const gesetztFlags=hatAufstellung
         ?aufstellung.gesetztJeTeam.map(g=>g.has(slotId))
@@ -707,8 +805,9 @@
       // `slotIdsGespielt` -- ohne optionen/nurGesetzte sind beide Listen identisch (gleiche
       // Reihenfolge), die Saat je Rolle bleibt also fuer den Altpfad exakt wie vorher.
       vierJeRunde.push(vier);
-      const rd=baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags,kampfNeu);
+      const rd=baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags,kampfNeu,extFuer(vier,r));
       if(lang)rd.lang=true;
+      for(const v of rd.vorfaelle||[]){ v.anteil=+((r+v.anteil)/slotIdsGespielt.length).toFixed(3); if(v.raus)for(const p of vier)if(p&&p.n===v.n)vmRaus.add(p); }
       return rd;
     });
     const summeRundenpunkte=[0,1,2,3].map(side=>runden.reduce((a,r)=>a+r.teams[side].rundenPunkte,0));
@@ -719,7 +818,9 @@
     const vergleichswert=[0,1,2,3].map(side=>summeRundenpunkte[side]+summeBeitrag[side]/1e6);
     // FINALE (01.12.): die besten zwei Teams (nach Rundenpunkten, dann Beitrag) spielen ein Duell im selben Takt-Chassis; es entscheidet nur Platz 1/2,
     // Platz 3/4 bleibt nach den Rollenrunden. Liga-Punkte 2-1-0-0 und Rundenpunkte 4-3-2-1 bleiben.
-    const finale=lang?mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis):null;
+    const finale=lang?mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis,mitExt?{soz,vmRunde,vmRaus}:null):null;
+    const verletzungen=runden.flatMap(r=>r.vorfaelle||[]);
+    const begegnungen=mitExt?sozNachlese(runden.concat(finale?[finale]:[]).flatMap(r=>r.begegnungen||[])):[];
     const platzWert=vergleichswert.slice();
     if(finale){ platzWert[finale.sieger]+=1000; platzWert[finale.verlierer]+=500; }
     const {punkte:ligaPunkte,platz:eventPlatz}=verteilePlatzierungspunkte(platzWert,MINI_DM_FFA_LIGAPUNKTE);
@@ -727,6 +828,8 @@
       saat:saatBasis,
       runden,
       ...(finale?{dauer:"neu2",finale}:{}),
+      ...(verletzungen.length?{verletzungen}:{}),
+      ...(begegnungen.length?{begegnungen}:{}),
       teams:[0,1,2,3].map(side=>({
         side, rundenPunkteSumme:summeRundenpunkte[side], beitragSumme:+summeBeitrag[side].toFixed(2),
         eventPlatz:eventPlatz[side], ligaPunkte:ligaPunkte[side]
@@ -742,18 +845,22 @@
   // am Ende steht; fallen beide im selben Takt (Ring) oder laeuft die Zeit ab, entscheidet die Kampfrichterwertung, dann die Vorrunde (Rundenpunkte + Beitrag).
   // Die Wertung des Finalisten fliesst NICHT in die Spieler-PP (sonst zaehlte sein Kampf doppelt): sie legt nur Platz 1/2 fest. Rueckgabe wie eine Runde
   // (`takte` mit den ECHTEN Team-Seiten, `teams`, `start`), dazu `sieger`/`verlierer` (Team-Seiten).
-  function mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis){
+  function mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis,ext){
     const reihe=[0,1,2,3].sort((x,y)=>vergleichswert[y]-vergleichswert[x]||x-y);
     const seiten=[reihe[0],reihe[1]];
     const champion=(side)=>{
-      const liste=vierJeRunde.map(v=>v[side]).filter(Boolean);
+      let liste=vierJeRunde.map(v=>v[side]).filter(Boolean);
+      if(ext){ const heil=liste.filter(p=>!ext.vmRaus.has(p)); if(heil.length)liste=heil; }
       return liste.slice().sort((a,b)=>((b.d&&b.d["mini-dm"])||0)-((a.d&&a.d["mini-dm"])||0)||(a.n<b.n?-1:a.n>b.n?1:0))[0];
     };
     const vorher=MDFFA;
     MDFFA=mdffaLangVon(mdffaBasis,true);
     try{
-      const kaempfer=seiten.map((sd,i)=>mdffaKaempfer(champion(sd),i,null,null));
-      const {takte,gespielt,start}=mdffaSchlagwechsel(kaempfer,((saatBasis*2654435761+9*40503)>>>0),true,true);
+      const champs=seiten.map(champion);
+      const kaempfer=champs.map((p,i)=>mdffaKaempfer(p,i,null,null));
+      // Wer sich vorher verletzt hat, kaempft auch im Finale geschwaecht.
+      const finExt=ext?mdffaExt({soz:ext.soz, vm:champs.map(p=>{ const e=ext.vmRunde.get(p); return e?{plan:e.plan, schon:true}:null; })},champs,kaempfer,null,null):null;
+      const {takte,gespielt,start,begegnungen}=mdffaSchlagwechsel(kaempfer,((saatBasis*2654435761+9*40503)>>>0),true,true,finExt);
       const stehend=kaempfer.filter(k=>!k.raus);
       let lokal;
       if(stehend.length===1)lokal=stehend[0].side;
@@ -767,7 +874,7 @@
         rundenPlatz:k.side===lokal?1:2, rundenPunkte:0, hp:Math.round(Math.max(0,k.stand)), max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
         gesetzt:null, st:{...k.st,wucht:+k.st.wucht.toFixed(1)}}));
       return {slotId:"finale", lang:true, finale:true, dauer:gespielt, takte:protokoll, teams, start:start.map(x=>({...x,side:abb(x.side)})),
-        sieger:abb(lokal), verlierer:abb(1-lokal)};
+        sieger:abb(lokal), verlierer:abb(1-lokal), ...(begegnungen?{begegnungen}:{})};
     }finally{ MDFFA=vorher; }
   }
 
@@ -1383,7 +1490,7 @@
         const label=karte.querySelector(".mdffa-hplabel");
         const t=runde.teams.find(tt=>tt.side===s.side);
         if(label)label.textContent=s.raus
-          ?(t&&t.rausArt==="finisher"?"gibt auf (Finisher)":t&&t.rausArt==="ring"?"im Ring liegen geblieben":"K.o.")+" · Takt "+(t?t.rausTakt:tk.t)
+          ?(t&&t.rausArt==="verletzt"?"verletzt ausgeschieden":t&&t.rausArt==="finisher"?"gibt auf (Finisher)":t&&t.rausArt==="ring"?"im Ring liegen geblieben":"K.o.")+" · Takt "+(t?t.rausTakt:tk.t)
           :"Stand "+s.stand+"/"+s.max+" · Takt "+tk.t;
         karte.classList.toggle("mdffa-down",!!s.raus);
         karte.classList.toggle("mdffa-wackelt",!s.raus&&!!s.angeschlagen);
