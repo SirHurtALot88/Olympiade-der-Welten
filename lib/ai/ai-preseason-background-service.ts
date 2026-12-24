@@ -14,7 +14,8 @@ import {
   teamsMitVerkaufInDieserRunde,
 } from "@/lib/ai/ki-mittelrunde";
 import { meldeSaisonstartSchritt } from "@/lib/ai/ki-saisonstart-fortschritt";
-import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
+import { gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
@@ -909,6 +910,9 @@ export async function fuehreKiPreseasonLaufAus(input: {
   let handedToExecute = false;
 
   try {
+    // Saisonstart im Server-Prozess (Rueckfall ohne Nebenprozess): aus der Datenbank laden. Der Sitzungs-Cache haelt sonst den eben
+    // GESCHRIEBENEN Stand ohne die Lade-Stempel, etwa ohne die eingefrorene Gehaltsquote: dann gaebe es andere Toepfe als im Nebenprozess.
+    if (!fenster && !istNurImSpeicher()) invalidateSaveSessionCache(saveId);
     const freshSave = persistence.getSaveById(saveId);
     if (!freshSave) {
       throw new KiPreseasonLaufFehler(404, `Save ${saveId} not found.`);

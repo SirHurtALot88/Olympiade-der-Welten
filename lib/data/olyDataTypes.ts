@@ -5592,6 +5592,8 @@ export type SeasonState = {
   battlefieldBund?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_KATALOG (23.12., lib/resolve/verletzungs-katalog.ts): Wechselliste der laufenden Saison. */
   verletzungsKatalog?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPURT_TACKLE_NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): Wechselliste der laufenden Saison. */
+  spurtTackleNaehe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERTRAGS_MITTE (23.12., lib/resolve/vertrags-mitte.ts): KI entscheidet Vertraege bis zur Saisonmitte; nur neue Spiele. */
   /** VERTRAGS_MITTE: wen ein KI-Klub diese Saison nicht verlaengern will; steht auf der Transferliste (lib/contracts/vertrags-mitte-merker.ts). */
   vertragsMitteAbgabe?: {

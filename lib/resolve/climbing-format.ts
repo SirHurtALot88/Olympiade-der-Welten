@@ -65,6 +65,7 @@ import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/re
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
+import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinFuer, sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
@@ -276,6 +277,8 @@ export type ArenaFormatByDisciplineId = {
    * ohne Ziehung -- dann zieht der Motor wie seit 16.11. per Hash aus der Saat (byte-gleich).
    */
   spurtFormat?: SpurtFormat;
+  /** SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur die neue Regel reist mit; ohne Feld tackelt der Spurt wie vorher (bis 7 m und 1,6 Spuren). */
+  spurtTackleNaehe?: "nah";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
@@ -305,6 +308,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof arenaKernFuer>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
+    Parameters<typeof spurtTackleNaeheFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
     Parameters<typeof sozialBausteinFuer>[0] &
@@ -422,7 +426,7 @@ function arenaFormatOhneModus(
   if (disziplin === "spurt") {
     const spurt = spurtFormatUmschlag(gameState, matchdayId);
     // SPIELZEIT-REGEL (30.11.): Hatz haengt an der Regel, auch wenn der Motor das Format ohne Ziehung per Hash waehlt -- sie reist immer mit.
-    return { ...(spurt.spurtFormat ? spurt : {}), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
+    return { ...(spurt.spurtFormat ? spurt : {}), ...spurtTackleNaeheUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   }
   if (disziplin === "alle") {
     return {
@@ -451,6 +455,7 @@ function arenaFormatOhneModus(
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),
       ...spielzeitUmschlagAlle(gameState, matchdayId),
       ...spurtFormatUmschlag(gameState, matchdayId),
+      ...spurtTackleNaeheUmschlag(gameState, matchdayId),
     };
   }
   return undefined;
