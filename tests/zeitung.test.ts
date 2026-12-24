@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { stempleSpieltag } from "@/lib/zeitung/archiv";
-import { ausgabeArt } from "@/lib/zeitung/ausgabe";
+import { ausgabeArt, baueAusgabe } from "@/lib/zeitung/ausgabe";
 import { fassungsWahl } from "@/lib/zeitung/baustein";
 import { einordneSpieler, rolleAus } from "@/lib/zeitung/einordnung";
 import type { Saison } from "@/lib/zeitung/lage";
@@ -92,5 +92,48 @@ describe("Arenabote: Spieltag an Vertrags- und Bau-Ereignissen", () => {
     const g = stand([ereignis("season-2", "2026-03-01")], []);
     expect(stempleSpieltag(g, g, "md-2")).toBe(g);
     expect(stempleSpieltag(g, g, "md-1").seasonState.contractEvents![0]!.matchdayId).toBe("md-1");
+  });
+});
+
+describe("Arenabote: Draft-Ausgabe (24.12.)", () => {
+  const spieler = (id: string, wert: number) => ({
+    id,
+    name: id,
+    gender: "m",
+    className: "Warlord",
+    traitsPositive: [],
+    traitsNegative: [],
+    disciplineRatings: { spurt: wert },
+  });
+  const pick = (nr: number, teamId: string, playerId: string, abloese: number) => ({ nr, pickNr: nr, runde: 1, platz: nr, teamId, art: "pick", playerId, abloese, gehalt: 7.77, quelle: "ki" });
+  const stand = (status: "laeuft" | "fertig") =>
+    ({
+      season: { id: "season-1", matchdayIds: ["matchday-1", "matchday-2"] },
+      teams: [
+        { teamId: "a", name: "Alpha" },
+        { teamId: "b", name: "Beta" },
+      ],
+      players: [spieler("Teuer", 90), spieler("Billig", 20)],
+      rosters: [],
+      disciplines: [{ id: "spurt", name: "Spurt", category: "speed" }],
+      transferHistory: [],
+      seasonState: {
+        standings: {},
+        schedule: [],
+        ligaDraft: { saisonId: "season-1", status, teams: {}, verlauf: [pick(1, "b", "Billig", 10), pick(2, "a", "Teuer", 60)] },
+      },
+    }) as unknown as GameState;
+
+  it("erscheint erst, wenn der Draft fertig ist", () => {
+    expect(baueAusgabe(stand("laeuft"), { saveId: "s" })).toMatchObject({ verfuegbar: [], meldungen: [] });
+    expect(baueAusgabe(stand("fertig"), { saveId: "s" })).toMatchObject({ art: "draft", nummer: 1, spieltag: 0, verfuegbar: [0] });
+  });
+
+  it("macht mit dem teuersten Pick auf und nennt keine Gehaelter", () => {
+    const { meldungen } = baueAusgabe(stand("fertig"), { saveId: "s" });
+    const aufmacher = meldungen.find((m) => m.platz === "A")!;
+    expect(aufmacher.spieler).toEqual(["Teuer"]);
+    expect(klartext(aufmacher.text[0]!)).toBe("Alpha holt Teuer für 60 C.");
+    expect(JSON.stringify(meldungen)).not.toContain("7,77");
   });
 });

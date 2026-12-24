@@ -62,6 +62,14 @@
 .arb-nichts {
   font-size: 1.2em;
 }
+/* Noch keine Ausgabe: der Hinweis steht mitten auf dem leeren Blatt. */
+.arb.ohne {
+  grid-template-rows: auto 1fr;
+}
+.arb .arb-nichts {
+  place-self: center;
+  text-align: center;
+}
 .arb-leer {
   display: flex;
   align-items: center;
@@ -468,4 +476,33 @@
 }
 .arb-funke .jetzt u {
   background: var(--tinte);
+}
+
+/* Draft-Ausgabe: vier Meldungen in der Mitte, darunter das Zeugnis aller Klubs ueber die volle Breite. */
+.arb.draft .arb-reihe.r2 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.arb-reihe.voll {
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--linie);
+  padding-top: 0.65em;
+}
+.arb .pH .arb-liste {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(5, auto);
+  grid-auto-flow: column;
+  column-gap: 1.6em;
+}
+.arb .pH .arb-liste li {
+  align-items: flex-start;
+}
+.arb .pH .arb-gesicht .arb-bild.mini {
+  width: 2.3em;
+  height: 2.3em;
+  margin-top: 0.15em;
+}
+.arb .pH .arb-liste em {
+  display: block;
+  font-size: 0.9em;
 }

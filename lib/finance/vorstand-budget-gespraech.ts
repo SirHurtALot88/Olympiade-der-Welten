@@ -340,7 +340,7 @@ export function zielRangFuerHoeher(basis: GameState, teamId: string, zielRang: n
  * verbraucht, deshalb darf das Budget-Gespraech diese Zusagen beim Neuverhandeln nicht zuruecksetzen (vorher verschwand das angezapfte Geld).
  */
 function officeZugestaendnisse(gameState: GameState, teamId: string, z: VorstandBudgetZustand): Partial<VorstandBudgetZustand> {
-  const bekommen = new Set(lesVorstandGespraech(gameState, teamId).protokoll.filter((p) => p.ausgang === "zustimmung").map((p) => p.bitte));
+  const bekommen = new Set(lesVorstandGespraech(gameState, teamId).protokoll.filter((p) => p.ausgang === "zustimmung").flatMap((p) => p.bitten ?? [p.bitte]));
   return {
     ...(bekommen.has("stufe") ? { stufenAnhebung: z.stufenAnhebung } : {}),
     ...(bekommen.has("anzapf") ? { ruecklageAngezapft: z.ruecklageAngezapft, vertrauensKosten: z.vertrauensKosten } : {}),
@@ -393,7 +393,7 @@ export function ohneWahl(gameState: GameState, teamId: string): GameState {
   // Die vom Verhandlungstisch erteilte Liebling-Freigabe faellt beim Neuverhandeln weg (die des Office-Gespraechs bleibt).
   if (z.seasonId === gameState.season.id && z.tisch?.lieblingFreigegeben) {
     const g = lesVorstandGespraech(gs, teamId);
-    if (g.lieblingFreigegeben && !g.protokoll.some((e) => e.bitte === "liebling" && e.ausgang === "zustimmung")) {
+    if (g.lieblingFreigegeben && !g.protokoll.some((e) => (e.bitten ?? [e.bitte]).includes("liebling") && e.ausgang === "zustimmung")) {
       gs = { ...gs, seasonState: { ...gs.seasonState, vorstandGespraeche: { ...(gs.seasonState.vorstandGespraeche ?? {}), [teamId]: { ...g, lieblingFreigegeben: false } } } };
     }
   }
@@ -647,7 +647,9 @@ function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): B
       (amb === "alles" ? 0 : viertel * -ANZAPFEN_VERTRAUEN_JE_VIERTEL) +
       (wirksam.ruecklage === "vorsichtig" && amb !== "alles" ? 0.2 : 0),
   );
-  const zielRangWirksam = zielRang == null ? null : einZiel ? Math.max(1, zielRang + vereinbarteZielVerschiebung(nach, teamId)) : amb === "alles" ? Math.max(1, zielRang - 2) : amb === "hoch" ? Math.max(1, zielRang - 1) : amb === "tief" ? Math.min(Math.max(zielRang, ligaGroesseVon(gameState, teamId)), zielRang + 2) : zielRang;
+  // Ersetzt „Alles“ das Saisonziel, gilt die Marke der Karte.
+  const karte = alles && stand.alleAufEineKarte.zustand?.ersetzt ? stand.alleAufEineKarte.zustand : null;
+  const zielRangWirksam = karte ? karte.zielRang : zielRang == null ? null : einZiel ? Math.max(1, zielRang + vereinbarteZielVerschiebung(nach, teamId)) : amb === "alles" ? Math.max(1, zielRang - 2) : amb === "hoch" ? Math.max(1, zielRang - 1) : amb === "tief" ? Math.min(Math.max(zielRang, ligaGroesseVon(gameState, teamId)), zielRang + 2) : zielRang;
   return { charakter, vertrauen, quoteBasis: q0, bitten, zusagen, preis, basis, gewicht, luecke, urteil, vorschlag, sperre, zielRang: zielRangWirksam, folge: { ...folge, sofort }, stand, standVorschlag, wirksam, hebel: false, gegenangebot: [], standAntrag: null, investFolge: null };
 }
 
@@ -785,7 +787,8 @@ function beurteileHebel(gameState: GameState, teamId: string, wahl: BudgetWahl):
       (alles ? 0 : RUECKLAGE_SOFORT[wirksamW.ruecklage]),
   );
   const plaetze = alles ? 2 : AMBITION_PLAETZE[schritt];
-  const zielRangWirksam = zielRang == null ? null : Math.max(1, Math.min(Math.max(zielRang, ligaGroesseVon(gameState, teamId)), einZiel ? zielRang + vereinbarteZielVerschiebung(nach, teamId) : zielRang - plaetze));
+  const karte = alles && stand.alleAufEineKarte.zustand?.ersetzt ? stand.alleAufEineKarte.zustand : null;
+  const zielRangWirksam = karte ? karte.zielRang : zielRang == null ? null : Math.max(1, Math.min(Math.max(zielRang, ligaGroesseVon(gameState, teamId)), einZiel ? zielRang + vereinbarteZielVerschiebung(nach, teamId) : zielRang - plaetze));
   const investFolge = wirksamW.investition > 0 ? { ok: INVESTITION_FOLGE[wirksamW.investition as 0.05 | 0.1 | 0.15], nein: -INVESTITION_FOLGE[wirksamW.investition as 0.05 | 0.1 | 0.15] } : null;
   void w;
   return {

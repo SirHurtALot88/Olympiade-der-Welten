@@ -182,7 +182,7 @@ import {
   withNormalizedTeamGeneralManagers,
 } from "@/lib/foundation/team-general-managers";
 import { buildGmStoryView } from "@/lib/foundation/gm-story";
-import { getFormCardFlowStatus } from "@/lib/foundation/form-card-flow";
+import { getFormCardFlowStatus, ligaDraftDieserSaisonFertig } from "@/lib/foundation/form-card-flow";
 import {
   getLineupDraftSideCounts,
   getMatchdayLineupSideRequirements,
@@ -8024,10 +8024,100 @@ export function useFoundationShellRouterBodyScope({
         globalNextStatusClass: "is-blocked",
       }
     : weiterLeisteOhneBriefe;
+  // Eine Stelle für „Weiter“ UND „öffnen ›“ in der Ablauf-Liste (Chris, 24.12.): der Schritt hat keine eigene Seite, also schließt
+  // auch „öffnen“ ihn ab. Nach einem Liga-Draft erledigt das schon der Server (`schliesseTransfersNachDraftAb`).
+  const schliesseTransfersAb = async (schrittTeamId: string | null | undefined, weiterspringen = true) => {
+    if (readMeta.readOnly) {
+      showReadOnlyNotice();
+      return;
+    }
+    const teamId = schrittTeamId ?? activeManagerTeamId;
+    if (!activeSaveId || activeSaveId === "loading-save" || !teamId) {
+      setShowGameFlowPanel(true);
+      return;
+    }
+    setCockpitBusyKey("finalize-transfers");
+    try {
+      const params = appendRoomContextToParams(
+        new URLSearchParams({
+          saveId: activeSaveId,
+          seasonId: gameState.season.id,
+          matchdayId: gameState.matchdayState.matchdayId,
+          teamId,
+        }),
+        roomContext,
+      );
+      const response = await fetch(`/api/lineups/legacy/finalize-transfers?${params.toString()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomContextBody({}, roomContext)),
+      });
+      if (!response.ok) {
+        /**
+         * BEFUND F10 (Aufgabe #44): hier wurde die Ablehnung stillschweigend geschluckt — es
+         * ging nur das Flow-Panel auf, und das zeigt, DASS etwas offen ist, nicht warum.
+         *
+         * Nachgemessen, nicht vermutet: `finalize-transfers` autorisierte mit der Aktion
+         * `formcards_season_regenerate`, und die steht in `HOST_LEVEL_ACTIONS`
+         * (lib/room/server-authoritative-write-guard.ts). Im Raum hiess das fuer JEDEN ausser
+         * dem Host: 403 `host_only_action` — der Knopf tat fuer den Gast also zuverlaessig
+         * nichts und sagte auch nichts. Der Grund wird seitdem benannt (dieselbe Tabelle wie F9);
+         * das Flow-Panel geht weiterhin auf, damit der Kontext sichtbar bleibt.
+         *
+         * INZWISCHEN IST AUCH DIE SACHE BEHOBEN, nicht nur die Meldung: die Route autorisiert
+         * jetzt mit der team-bezogenen Klasse `formcards` (Begruendung dort). Der Gast kommt
+         * damit durch seinen eigenen `finalize_transfers`-Schritt. Diese Fehlerbehandlung bleibt
+         * trotzdem stehen — sie faengt jede ANDERE Ablehnung ab (kein Besitz am Team, offline,
+         * fehlender Raum), und die gibt es weiterhin.
+         */
+        const payload = (await response.json().catch(() => ({}))) as { error?: string; errors?: string[] };
+        const grund =
+          formatRoomWriteErrorCode(payload.error ?? payload.errors?.[0]) ??
+          `Die Route hat mit Status ${response.status} abgelehnt.`;
+        setFoundationActionFeedback({
+          tone: "warning",
+          title: "Transfers nicht finalisiert",
+          detail: grund,
+        });
+        setShowGameFlowPanel(true);
+        return;
+      }
+      // Re-hydrate gameState.seasonState (incl. formCards) for the already-active
+      // save without disrupting the current view -- loadSave() only clears
+      // save-scoped feeds / caches when switching to a *different* saveId, so
+      // calling it with the current activeSaveId is a light, in-place refresh.
+      await loadSave(activeSaveId);
+      acknowledgeFlowStep("finalize_transfers");
+      if (!weiterspringen) return;
+      // Chris, 07.12.: nach den Transfers erst Gebaeude, dann Training, dann Taktik. `gameState` ist hier noch der
+      // Stand vor dem Finalisieren; `ersterSchrittNachTransfers` nimmt „finalisiert" an. Der Schritt gilt mit dem
+      // Hinspringen als gesehen, das naechste „Weiter" zeigt dann den folgenden. Nichts offen: wie bisher zur Taktik.
+      const folgeSchritt = ersterSchrittNachTransfers(gameState, teamId);
+      if (folgeSchritt) {
+        acknowledgeFlowStep(folgeSchritt.stepId);
+        navigateToGameFlowStep(folgeSchritt.targetView, folgeSchritt.teamId, folgeSchritt.targetPanel);
+      } else {
+        navigateToGameFlowStep("lineup", resolveLineupIssueTeamId(teamId));
+      }
+    } catch (error) {
+      console.error(error);
+      setShowGameFlowPanel(true);
+    } finally {
+      setCockpitBusyKey(null);
+    }
+  };
   const triggerGlobalNext = async () => {
     if (offenePflichtBriefeEigen[0]) {
       oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
       return;
+    }
+    // Chris, 24.12.: nach dem Draft schließen sich die Transfers von selbst. Spielstände, die schon am offenen Schritt stehen, lösen ihn
+    // beim nächsten „Weiter“ mit, auch wenn der Knopf gerade woanders hinführt („Taktik öffnen“). Spätere Saisons bleiben beim Klick.
+    const offenNachDraft = gameFlowState.steps.find(
+      (schritt) => schritt.stepId === "finalize_transfers" && schritt.status === "ready" && schritt.warnings.includes("transfers_finalize_pending"),
+    );
+    if (offenNachDraft && !readMeta.readOnly && ligaDraftDieserSaisonFertig(gameState) && (gameFlowActionStep.stepId !== "finalize_transfers" || primaryInboxItem)) {
+      await schliesseTransfersAb(offenNachDraft.teamId, false);
     }
     // „Disziplin 2 spielen“ in der schon offenen Arena: die Ansicht ist dieselbe, also wechselt die Arena selbst die Disziplin.
     if (activeView === "matchdayArena" && gameFlowActionStep.stepId === "review_matchday_results" && globalNextLabel.includes("Disziplin 2")) {
@@ -8103,83 +8193,7 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
     if (gameFlowActionStep.stepId === "finalize_transfers" && gameFlowActionStep.status === "ready") {
-      if (readMeta.readOnly) {
-        showReadOnlyNotice();
-        return;
-      }
-      const teamId = gameFlowActionStep.teamId ?? activeManagerTeamId;
-      if (!activeSaveId || activeSaveId === "loading-save" || !teamId) {
-        setShowGameFlowPanel(true);
-        return;
-      }
-      setCockpitBusyKey("finalize-transfers");
-      try {
-        const params = appendRoomContextToParams(
-          new URLSearchParams({
-            saveId: activeSaveId,
-            seasonId: gameState.season.id,
-            matchdayId: gameState.matchdayState.matchdayId,
-            teamId,
-          }),
-          roomContext,
-        );
-        const response = await fetch(`/api/lineups/legacy/finalize-transfers?${params.toString()}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(withRoomContextBody({}, roomContext)),
-        });
-        if (!response.ok) {
-          /**
-           * BEFUND F10 (Aufgabe #44): hier wurde die Ablehnung stillschweigend geschluckt — es
-           * ging nur das Flow-Panel auf, und das zeigt, DASS etwas offen ist, nicht warum.
-           *
-           * Nachgemessen, nicht vermutet: `finalize-transfers` autorisierte mit der Aktion
-           * `formcards_season_regenerate`, und die steht in `HOST_LEVEL_ACTIONS`
-           * (lib/room/server-authoritative-write-guard.ts). Im Raum hiess das fuer JEDEN ausser
-           * dem Host: 403 `host_only_action` — der Knopf tat fuer den Gast also zuverlaessig
-           * nichts und sagte auch nichts. Der Grund wird seitdem benannt (dieselbe Tabelle wie F9);
-           * das Flow-Panel geht weiterhin auf, damit der Kontext sichtbar bleibt.
-           *
-           * INZWISCHEN IST AUCH DIE SACHE BEHOBEN, nicht nur die Meldung: die Route autorisiert
-           * jetzt mit der team-bezogenen Klasse `formcards` (Begruendung dort). Der Gast kommt
-           * damit durch seinen eigenen `finalize_transfers`-Schritt. Diese Fehlerbehandlung bleibt
-           * trotzdem stehen — sie faengt jede ANDERE Ablehnung ab (kein Besitz am Team, offline,
-           * fehlender Raum), und die gibt es weiterhin.
-           */
-          const payload = (await response.json().catch(() => ({}))) as { error?: string; errors?: string[] };
-          const grund =
-            formatRoomWriteErrorCode(payload.error ?? payload.errors?.[0]) ??
-            `Die Route hat mit Status ${response.status} abgelehnt.`;
-          setFoundationActionFeedback({
-            tone: "warning",
-            title: "Transfers nicht finalisiert",
-            detail: grund,
-          });
-          setShowGameFlowPanel(true);
-          return;
-        }
-        // Re-hydrate gameState.seasonState (incl. formCards) for the already-active
-        // save without disrupting the current view -- loadSave() only clears
-        // save-scoped feeds / caches when switching to a *different* saveId, so
-        // calling it with the current activeSaveId is a light, in-place refresh.
-        await loadSave(activeSaveId);
-        acknowledgeFlowStep("finalize_transfers");
-        // Chris, 07.12.: nach den Transfers erst Gebaeude, dann Training, dann Taktik. `gameState` ist hier noch der
-        // Stand vor dem Finalisieren; `ersterSchrittNachTransfers` nimmt „finalisiert" an. Der Schritt gilt mit dem
-        // Hinspringen als gesehen, das naechste „Weiter" zeigt dann den folgenden. Nichts offen: wie bisher zur Taktik.
-        const folgeSchritt = ersterSchrittNachTransfers(gameState, teamId);
-        if (folgeSchritt) {
-          acknowledgeFlowStep(folgeSchritt.stepId);
-          navigateToGameFlowStep(folgeSchritt.targetView, folgeSchritt.teamId, folgeSchritt.targetPanel);
-        } else {
-          navigateToGameFlowStep("lineup", resolveLineupIssueTeamId(teamId));
-        }
-      } catch (error) {
-        console.error(error);
-        setShowGameFlowPanel(true);
-      } finally {
-        setCockpitBusyKey(null);
-      }
+      await schliesseTransfersAb(gameFlowActionStep.teamId);
       return;
     }
     if (gameFlowActionStep.stepId === "scouting_facilities") {
@@ -8308,7 +8322,13 @@ export function useFoundationShellRouterBodyScope({
       (result) => result.seasonId === gameState.season.id && result.status === "preview_applied",
     ),
     formatGrund: formatGameFlowBlocker,
-    sprungZuSchritt: (schritt) => () => navigateToGameFlowStep(schritt.targetView, schritt.teamId, schritt.targetPanel),
+    sprungZuSchritt: (schritt) => () => {
+      if (schritt.stepId === "finalize_transfers" && schritt.status === "ready") {
+        void schliesseTransfersAb(schritt.teamId);
+        return;
+      }
+      navigateToGameFlowStep(schritt.targetView, schritt.teamId, schritt.targetPanel);
+    },
     // Pflicht-Briefe zuerst (Welt steht ganz oben): auch die eigener Teams, die gerade nicht gewählt sind.
     inbox: [
       ...offenePflichtBriefeEigen.map((brief) => ({
