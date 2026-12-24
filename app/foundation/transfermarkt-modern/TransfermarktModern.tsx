@@ -95,6 +95,7 @@ import { PassendText } from "@/components/foundation/PassendText";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
 import { bisEinschlText, laufzeitAuswahlText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
@@ -665,7 +666,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const kaufSperre = !darfVerwalten
     ? "Dieses Team ist nur zum Ansehen freigegeben."
     : props.ligaDraftLaeuft
-      ? `Der Liga-Draft läuft: gepickt wird auf der Draft-Seite — fester Vertrag (${laufzeitAuswahlText(alterKontext, 1)}), ohne Verhandlung.`
+      ? draftVerhandlungAktivFuer(alterKontext)
+        ? "Der Liga-Draft läuft: gepickt wird auf der Draft-Seite, den Vertrag verhandelst du beim Pick."
+        : `Der Liga-Draft läuft: gepickt wird auf der Draft-Seite — fester Vertrag (${laufzeitAuswahlText(alterKontext, 1)}), ohne Verhandlung.`
     : !(transferWindow?.canBuy ?? true) && !sofortMoeglich && !zusageMoeglich
       ? kaufVormerkenMoeglich
         ? `Kein Fenster offen: Kauf ${vormerkFensterName} vormerkbar, bezahlt wird zum Preis von dann.`

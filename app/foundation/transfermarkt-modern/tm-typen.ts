@@ -102,8 +102,8 @@ export type TransfermarktModernProps = {
   onOpenPlayerDetails?: (payload: { playerId: string; activePlayerId?: string | null }) => void;
   onOpenHistory?: (() => void) | null;
   /**
-   * Läuft gerade der Liga-Draft (geordnete Phase)? Dann wird am Markt nicht verhandelt (Chris 21.11.: „im Draft wird immer
-   * 1 Jahr gepickt“) — gepickt wird auf der Draft-Seite zu Festkonditionen, der Verhandlungstisch bleibt zu.
+   * Läuft gerade der Liga-Draft (geordnete Phase)? Dann bleibt der Verhandlungstisch am Markt zu: gepickt wird auf der Draft-Seite,
+   * und dort wird auch verhandelt (Stempel `draftVerhandlung`, Chris 24.12.; ohne ihn zu Festkonditionen).
    */
   ligaDraftLaeuft?: boolean;
   onToggleWishlist?: ((item: TransfermarktFreeAgentItem) => void) | null;
