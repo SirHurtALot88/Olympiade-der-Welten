@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { mitVorrechnungsKette } from "@/lib/draft/draft-vorrechnen-speicher";
 import { merkeDraftAbsage } from "@/lib/draft/draft-verhandlung";
 import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
@@ -1009,7 +1010,11 @@ async function bearbeitePost(request: Request) {
         ? { ...nextGameState, seasonState: { ...nextGameState.seasonState, ligaDraft: merkeDraftAbsage(draftZustand, summaryTeam.id, summaryPlayer.id, absageVerdikt) } }
         : nextGameState;
 
-    save = persistence.saveSingleplayerState(body.saveId, stand);
+    // DRAFT-TEMPO (24.12.): das Verhandlungsprotokoll des Menschen liest keine KI. Ohne Absage bleibt das Vorgerechnete des Drafts gueltig
+    // (sonst rechnet der Pick vom Verhandlungstisch alle KI-Zuege neu). Mit Absage aendert sich der Draft: dann wird verworfen wie bisher.
+    const schreibe = () => persistence.saveSingleplayerState(body.saveId, stand);
+    const vorgerechnetesBehalten = stand === nextGameState && process.env.OLY_DRAFT_SCHNELLER_PICK !== "aus";
+    save = vorgerechnetesBehalten ? mitVorrechnungsKette(body.saveId, schreibe, true) : schreibe();
     notifyRoomGameplayWrite(negotiationWriteAuth, {
       saveId: body.saveId,
       teamId: summaryTeam.id,

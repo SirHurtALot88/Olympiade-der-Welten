@@ -129,6 +129,37 @@ describe("Draft vorrechnen", () => {
     expect(speicher.laufendeDraftVorrechnung()).toBeNull();
   }, 600_000);
 
+  it("das Protokoll vom Verhandlungstisch (Route) lässt das Vorgerechnete gelten", async () => {
+    zurueck();
+    const ohne = spieleWeiter(vorschlag[0]!);
+    zurueck();
+    rechnen.starteDraftVorrechnung({ persistence, saveId, teamId: team, playerId: vorschlag[0]! });
+    await rechnen.draftVorrechnungFertig();
+    const vorgerechnet = speicher.laufendeDraftVorrechnung()!.bewertungen.size;
+    const kennung = speicher.draftStandKennung(saveId);
+    const { POST } = await import("@/app/api/singleplayer-state/route");
+    const spieler = amZug.players.find((p) => p.id === vorschlag[0])!;
+    const antwort = await POST(
+      new Request("http://test/api/singleplayer-state?source=sqlite", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "contract-negotiation-outcome",
+          saveId,
+          activeManagerTeamId: team,
+          status: "accepted_pending_confirm",
+          summary: { team: { id: team }, player: { id: spieler.id, name: spieler.name }, contractLength: 2 },
+        }),
+      }),
+    );
+    expect(antwort.status).toBe(200);
+    // Geschrieben wurde wirklich, nur bleibt die Vorrechnung am neuen Stand.
+    expect(speicher.draftStandKennung(saveId)).not.toBe(kennung);
+    const vorher = merke();
+    expect(spieleWeiter(vorschlag[0]!)).toEqual(ohne);
+    expect(seit(vorher)).toEqual({ getroffen: vorgerechnet, gerechnet: 0 });
+  }, 600_000);
+
   it("nur für das Team am Zug", () => {
     zurueck();
     const fremd = amZug.teams.find((t) => t.teamId !== team)!.teamId;
