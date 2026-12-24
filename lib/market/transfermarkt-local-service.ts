@@ -1009,15 +1009,16 @@ function derivePromisedRoleForBuy(input: {
 
 function resolveLocalSave(saveId?: string) {
   const persistence = createPersistenceService();
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
   const requestedSave = saveId ? persistence.getSaveById(saveId) : null;
   if (saveId && !requestedSave) {
     throw new Error(`SQLite save ${saveId} could not be resolved.`);
   }
+  // Den aktiven Stand nur laden, wenn keiner verlangt ist: im Abschluss-Kindprozess kostete das sonst einen zweiten ganzen Spielstand
+  // aus der Datenbank (rund 1,4 s und dessen Speicher), der gleich wieder verworfen wurde.
   const save =
     requestedSave ??
     persistence.getActiveSave() ??
-    bootstrapped.save;
+    persistence.bootstrapSingleplayerSave().save;
 
   if (!save) {
     throw new Error("SQLite save could not be loaded.");

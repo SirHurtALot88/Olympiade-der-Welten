@@ -14,7 +14,7 @@ import { hoereAbschlussSchritte } from "@/lib/season/abschluss-fortschritt";
 import type { NachrichtVomKind } from "@/lib/season/abschluss-nebenlauf";
 import { ADVANCE_MATCHDAY_CONFIRM_TOKEN, executeMatchdayAdvance } from "@/lib/season/matchday-progress-service";
 
-type Auftrag = { saveId: string; seasonId: string; stand: Uint8Array };
+type Auftrag = { saveId: string; seasonId: string; stand: Uint8Array | null };
 
 function sende(nachricht: NachrichtVomKind): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -44,11 +44,15 @@ async function rechneAufstellungen(saveId: string, stand: PersistedSaveGame): Pr
     stand,
   );
   if (!lauf?.geaendert) return;
-  await sende({ art: "aufstellungen", matchdayId, summary: lauf.ergebnis.summary, daten: new Uint8Array(serialize(lauf.stand.gameState)) });
+  await sende({ art: "aufstellungen", matchdayId, summary: lauf.ergebnis.summary, daten: serialize(lauf.stand.gameState) });
 }
 
-async function rechne({ saveId, seasonId, stand }: Auftrag): Promise<void> {
+async function rechne(auftrag: Auftrag): Promise<void> {
+  const { saveId, seasonId } = auftrag;
   getDatabase().pragma("query_only = ON");
+  const vorgabe = deserialize(auftrag.stand!) as PersistedSaveGame;
+  // Die Bytes nicht bis zum Ende festhalten (30 MB und mehr).
+  auftrag.stand = null;
   // Die Rechnung laeuft ohne Pause; `process.send` schreibt trotzdem sofort in den Kanal (kleine Nachrichten).
   hoereAbschlussSchritte((schritt) => void sende({ art: "schritt", schritt }).catch(() => undefined));
   const lauf = await nurImSpeicher(
@@ -58,7 +62,7 @@ async function rechne({ saveId, seasonId, stand }: Auftrag): Promise<void> {
         { saveId, seasonId, source: "sqlite", dryRun: false, execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN },
         createPersistenceService(),
       ),
-    deserialize(stand) as PersistedSaveGame,
+    vorgabe,
   );
   if (!lauf || !lauf.ergebnis.applied || !lauf.geaendert) {
     return sende({ art: "fehler", fehler: `nicht angewandt: ${lauf?.ergebnis.blockingReasons.join(", ") ?? "Spielstand fehlt"}` });
@@ -66,7 +70,7 @@ async function rechne({ saveId, seasonId, stand }: Auftrag): Promise<void> {
   const folgt = aufstellungenFolgen(lauf.stand, lauf.ergebnis.scope.nextMatchdayId);
   // Als ein Byte-Block zurueck: haelt beim Warten auf den Klick wenig Speicher. Vor den Aufstellungen verschickt, damit der Abschluss auch
   // dann steht, wenn diese scheitern.
-  await sende({ art: "fertig", ergebnis: lauf.ergebnis, daten: new Uint8Array(serialize(lauf.stand.gameState)), folgt });
+  await sende({ art: "fertig", ergebnis: lauf.ergebnis, daten: serialize(lauf.stand.gameState), folgt });
   if (folgt) await rechneAufstellungen(saveId, lauf.stand);
 }
 

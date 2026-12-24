@@ -158,6 +158,9 @@ services:
       OLY_ABSCHLUSS_VORRECHNEN: ${OLY_ABSCHLUSS_VORRECHNEN:-}
       OLY_ABSCHLUSS_VORAUS: ${OLY_ABSCHLUSS_VORAUS:-}
       OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB: ${OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB:-}
+      # Weniger Speicher (24.12.): Kindprozess als eine zusammengebaute Datei ("aus" = wieder ueber tsx); Abbruch, wenn waehrend der Rechnung weniger frei ist (leer = 150 MB, 0 = nie).
+      OLY_ABSCHLUSS_KIND_BUENDEL: ${OLY_ABSCHLUSS_KIND_BUENDEL:-}
+      OLY_ABSCHLUSS_NEBENLAUF_ABBRUCH_FREI_MB: ${OLY_ABSCHLUSS_NEBENLAUF_ABBRUCH_FREI_MB:-}
       # Der Nebenlauf rechnet die KI-Aufstellungen des neuen Spieltags gleich mit; "aus" = wieder im Server-Prozess.
       OLY_ABSCHLUSS_AUFSTELLUNGEN: ${OLY_ABSCHLUSS_AUFSTELLUNGEN:-}
       # Spieltag bündeln (24.12.): Aufstellung abgeben und Quick-Sim speichern nur noch einmal; "aus" = jeder Schritt einzeln wie vorher.
