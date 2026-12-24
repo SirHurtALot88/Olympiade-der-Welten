@@ -9,6 +9,7 @@ import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-setti
 import { gueltigeWirtschaftsRegeln, toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import type {
+  AlleAufEineKarteRecord,
   GamePhase,
   GameState,
   Team,
@@ -35,7 +36,7 @@ import {
 } from "@/lib/board/vorstand-ziele-erweitert";
 import { sponsorAnkerFuer } from "@/lib/resolve/sponsor-regel";
 import { wendeLatteAn } from "@/lib/board/ziel-latte";
-import { ligaGroesseVon, vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
+import { ligaGroesseVon, ersetzendeKarte, vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { buildTeamSeasonOverviewRows, type TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
@@ -705,6 +706,8 @@ export function getExpectationRankObjective(input: {
   erwartungRangOverride?: number | null;
   /** `vorstandEinZiel`: um so viele Plaetze hat die Vereinbarung das Ziel verschoben (positiv = leichter). Die Erwartung wandert mit. */
   verschiebung?: number;
+  /** `vorstandEinZiel`: „Alles auf eine Karte“ ist das Saisonziel (eigene Marke und eigener Einsatz statt der Rang-Skala). */
+  karte?: AlleAufEineKarteRecord | null;
   // Bei aktivem Liga-Split muss der erwartete Rang (Kaderstärke) ligalokal gebildet werden, damit
   // er mit `row.rank` (ebenfalls ligalokal) vergleichbar ist — siehe `resolveLeagueScopedRows`.
   // Optional, damit bestehende Aufrufer/Tests ohne gameState (Legacy/Manager-Mode) unverändert
@@ -725,7 +728,8 @@ export function getExpectationRankObjective(input: {
       ? clamp(Math.round(input.targetRankOverride), 1, expectation.teamCount)
       : clamp(expectation.expectedRank - overachieveGap, 1, expectation.teamCount);
   // EIN ZIEL: das Vereinbarte ersetzt das Ziel des Vorstands. Die Vertrauens-Skala wandert mit, das neue Ziel zaehlt wie vorher das alte.
-  const targetRank = clamp(vorstandRang + (input.verschiebung ?? 0), 1, expectation.teamCount);
+  const karte = input.karte ?? null;
+  const targetRank = clamp(karte ? karte.zielRang : vorstandRang + (input.verschiebung ?? 0), 1, expectation.teamCount);
   const verschoben = targetRank - vorstandRang;
   const erwartet = clamp(expectation.expectedRank + verschoben, 1, expectation.teamCount);
   const currentRank = input.row.rank ?? null;
@@ -738,6 +742,24 @@ export function getExpectationRankObjective(input: {
   const rewardCash = currentRank != null && rankDelta > 0 ? clamp(Math.round(2 + rankDelta * 0.8), 0, 12) : undefined;
   const penaltyCash = currentRank != null && rankDelta < 0 ? clamp(Math.round(2 + Math.abs(rankDelta) * 0.6), 0, 10) : undefined;
 
+  if (karte) {
+    const geschafft = currentRank != null && currentRank <= targetRank;
+    return {
+      objectiveId: "expectation-rank",
+      category: "sport",
+      label: `Alles auf eine Karte: Top ${targetRank}`,
+      detail: `${karte.grund} Dieses Ziel ersetzt das bisherige Saisonziel. Trifft das Team es, steigt das Vertrauen; verfehlt es, sinkt es. Keine Geldstrafe.`,
+      vorstandRang,
+      actionHint: "Das Geld ist ausgegeben: jetzt muss die Mannschaft liefern.",
+      targetValue: `Top ${targetRank}`,
+      currentValue: currentRank ?? "offen",
+      status,
+      rewardCash: geschafft ? 3 : undefined,
+      boardConfidenceDelta: currentRank == null ? 0 : geschafft ? 0.75 : -1,
+      rankTarget: true,
+      source: ALLES_KARTE_ZIEL_SOURCE,
+    };
+  }
   return {
     objectiveId: "expectation-rank",
     category: "sport",
@@ -2378,7 +2400,8 @@ function buildVorstandBudgetObjectiveDrafts(input: {
   if (!zustand || zustand.seasonId !== input.gameState.season.id) return [];
   const drafts: ObjectiveDraft[] = baueVerhandlungstischZiele(input, zustand.tisch?.ziele ?? []);
   const karte = zustand.alleAufEineKarte;
-  if (karte) {
+  // Ersetzt die Karte das Saisonziel, steht sie dort (`getExpectationRankObjective`), nicht als zweite Zeile.
+  if (karte && !karte.ersetzt) {
     const rank = input.row.rank ?? null;
     const geschafft = rank != null && rank <= karte.zielRang;
     const status: TeamSeasonObjectiveStatus = rank == null ? "open" : geschafft ? "completed" : "failed";
@@ -2573,6 +2596,7 @@ function buildTeamObjectives(input: {
         targetRankOverride: startZiel ? startZiel.rang : boardV2 ? sportTarget.rank : null,
         erwartungRangOverride: startZiel?.rangErwartung ?? null,
         verschiebung: vereinbarteZielVerschiebung(gameState, team.teamId),
+        karte: ersetzendeKarte(gameState, team.teamId),
         gameState,
       }),
       getUpsetAvoidanceObjective({ team, identity, profile, row, rowsByTeamId, gameState }),
@@ -2715,6 +2739,8 @@ function objectiveFamilyPrefix(objectiveId: string): string | null {
 
 const SPONSOR_CHOICE_PENDING_SOURCE = "sponsor_v2_choice_pending";
 const SPONSOR_CONTRACT_SOURCE = "sponsor_v2_contract";
+/** Quelle des Saisonziels, wenn „Alles auf eine Karte“ es ersetzt hat: sperrt zugleich den Tausch (`istZielTauschbar`). */
+export const ALLES_KARTE_ZIEL_SOURCE = "vorstand_alles_auf_eine_karte";
 
 /** Getauschte Latte, dazu das danach Vereinbarte: beim Saisonziel wandert die Marke um die Differenz zum Stand beim Tausch. */
 function latteNachVereinbarung(gameState: GameState, teamId: string, stored: TeamSeasonObjectiveRecord, generated: TeamSeasonObjectiveRecord) {
@@ -2823,7 +2849,9 @@ function mergeStoredTeamObjectives(input: {
     // gefällt: der Kandidaten-Pool durchläuft die Auswahl gar nicht. Ohne diese Übernahme bekäme ein
     // einmal herabgestuftes Rang-Ziel seine Strafe zurück.
     const optional = storedObjective.optional === true;
-    const generatedLabel = isGeneratorAuthoredLabel(storedObjective, generatedObjective)
+    // „Alles auf eine Karte“ IST das Saisonziel: Name, Marke, Lohn, Strafe und Quelle kommen von der Karte, auch nach einem Zieltausch.
+    const karteZiel = generatedObjective.source === ALLES_KARTE_ZIEL_SOURCE;
+    const generatedLabel = karteZiel || isGeneratorAuthoredLabel(storedObjective, generatedObjective)
       ? generatedObjective.label || storedObjective.label
       : storedObjective.label || generatedObjective.label;
 
@@ -2851,10 +2879,12 @@ function mergeStoredTeamObjectives(input: {
       // Ziel den Hinweis auch noch in der Abrechnung, in der es längst feststeht.
       provisional: generatedObjective.provisional,
       vorstandRang: generatedObjective.vorstandRang,
-      source: appendObjectiveSource(storedObjective.source, "status_refresh"),
+      source: appendObjectiveSource(karteZiel ? ALLES_KARTE_ZIEL_SOURCE : storedObjective.source, "status_refresh"),
       // VORSTAND_GESPRAECH_REGEL „neu": im Gespraech auf eine andere Latte getauscht. Marke, Status und Vertrauenswirkung rechnen
       // gegen die getauschte Marke (Stand kommt weiter vom Generator); Label und Text bleiben die beim Tausch geschriebenen.
-      ...(storedObjective.lattenTausch ? latteNachVereinbarung(input.gameState, input.teamId, storedObjective, generatedObjective) : {}),
+      // Unter der Karte bleibt `lattenTausch` nur als Gedaechtnis (`getauschtesRangZiel`) stehen und ueberschreibt nichts.
+      ...(storedObjective.lattenTausch && !karteZiel ? latteNachVereinbarung(input.gameState, input.teamId, storedObjective, generatedObjective) : {}),
+      ...(karteZiel ? { ersetzt: undefined } : {}),
     });
   }
 
@@ -3363,7 +3393,7 @@ export function applyTeamSeasonObjectiveRewards(
  * Office und Gespraeche bis zum naechsten Auffrischen noch das alte Ziel.
  */
 export function frischeVerschobenesZielAuf(vorher: GameState, nachher: GameState, teamId: string): GameState {
-  if (vereinbarteZielVerschiebung(vorher, teamId) === vereinbarteZielVerschiebung(nachher, teamId)) return nachher;
+  if (vereinbarteZielVerschiebung(vorher, teamId) === vereinbarteZielVerschiebung(nachher, teamId) && ersetzendeKarte(vorher, teamId) === ersetzendeKarte(nachher, teamId)) return nachher;
   const alle = nachher.seasonState.teamSeasonObjectives ?? [];
   const eigene = (o: TeamSeasonObjectiveRecord) => o.seasonId === nachher.season.id && o.teamId === teamId;
   if (!alle.some(eigene)) return nachher;

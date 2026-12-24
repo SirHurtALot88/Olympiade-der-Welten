@@ -4,7 +4,7 @@
  * Wirkung auf Wertung, Kasse oder Kader. Ein Fehler hier haelt den Spieltag nie auf.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { ausgabeArt, baueReihe } from "@/lib/zeitung/ausgabe";
+import { ausgabeArt, baueReihe, draftAusgabeNachholbar, draftMeldungen } from "@/lib/zeitung/ausgabe";
 import { fertigeSpieltage } from "@/lib/zeitung/lage";
 import type { ZeitungsArchivEintrag } from "@/lib/zeitung/typen";
 
@@ -29,6 +29,11 @@ export function friereAusgabenEin(gameState: GameState, saveId: string): Zeitung
   const neu = baueReihe(gameState, saveId, offen[offen.length - 1]!)
     .reihe.filter((a) => offen.includes(a.nr))
     .map((a) => ({ seasonId, nr: a.nr, meldungen: a.meldungen }));
+  // Die Draft-Ausgabe (0) wird mit dem ersten Spieltag festgehalten (bzw. bis zur Halbzeit nachgeholt).
+  if (!bisher.some((e) => e.nr === 0) && draftAusgabeNachholbar(gameState)) {
+    const draft = draftMeldungen(gameState, saveId);
+    if (draft.length) neu.unshift({ seasonId, nr: 0, meldungen: draft });
+  }
   return [...bisher, ...neu].sort((a, b) => a.nr - b.nr);
 }
 

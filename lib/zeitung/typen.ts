@@ -7,12 +7,12 @@
 export type Stueck = string | { art: "spieler" | "klub"; id: string; name: string };
 export type Text = Stueck[];
 
-/** Sieben Plaetze der Seite (Abschnitt 9.1): Aufmacher, Tabelle, Mitte, Geruechte, Welt, Kasten, Kurz notiert. */
-export type Platz = "A" | "B" | "C" | "D" | "E" | "F" | "G";
+/** Sieben Plaetze der Seite (Abschnitt 9.1): Aufmacher, Tabelle, Mitte, Geruechte, Welt, Kasten, Kurz notiert. H = volle Breite (Draft-Ausgabe). */
+export type Platz = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H";
 
 export type Bild = { art: "spieler" | "klub"; id: string; src: string | null; initialen: string };
 /** Zeile der Tabelle; `kopf` = Zwischenueberschrift (Liga), `null` = ausgelassene Plaetze, `sprung` = Plaetze hoch (+) oder runter. */
-export type TabellenZeile = { rang: number; klubId: string; name: string; punkte: number; sprung: number } | { kopf: string } | null;
+export type TabellenZeile = { rang: number; klubId: string; name: string; punkte: number; sprung: number } | { kopf: string; spalte?: string } | null;
 /** `bild`: Mini-Portraet, wenn die Zeile einen Spieler nennt (setzt `mitPortraets`). */
 export type ListenZeile = { name: Text; zusatz: Text; wert: string; bild?: Bild };
 export type Knopf = { art: "merken"; spielerId: string; text: string; fertig: string } | { art: "scouting"; text: string };
@@ -25,6 +25,8 @@ export type Inhalt = {
   bild?: Bild;
   knopf?: Knopf;
   liste?: { zeilen: ListenZeile[]; fuss: string };
+  /** Ueberschrift der Liste im Aufmacher-Kasten (`zahlen`); ohne Angabe „Die drei Besten nach PP“. */
+  listenTitel?: string;
   funke?: Array<{ marke: string; wert: number; schild: string; jetzt?: boolean }>;
   /** Nur im Aufmacher der Sonderausgaben: Kennzahlen zum Klub, dazu `liste` (beste Spieler) und `funke` (Rang je Spieltag). */
   zahlen?: Array<{ marke: string; wert: Text }>;
@@ -35,7 +37,7 @@ export type Inhalt = {
 
 export type Meldung = Inhalt & { z: string; platz: Platz; rubrik: string; klubs: string[]; spieler: string[] };
 
-export type AusgabeArt = "normal" | "halbzeit" | "saisonende";
+export type AusgabeArt = "draft" | "normal" | "halbzeit" | "saisonende";
 
 /** Eine eingefrorene Ausgabe im Spielstand (`seasonState.zeitungsArchiv`): so bleibt sie, wie sie erschienen ist. */
 export type ZeitungsArchivEintrag = { seasonId: string; nr: number; meldungen: Meldung[] };

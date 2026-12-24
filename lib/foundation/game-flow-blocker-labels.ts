@@ -46,6 +46,10 @@ const GAME_FLOW_BLOCKER_LABELS: Record<string, string> = {
   sponsor_choice_open_before_matchday_1:
     "Sponsor für diese Saison noch nicht gewählt — nach Spieltag 1 ist die Wahl gesperrt. Das hält den Spieltag nicht auf.",
   sponsor_choice_required: "Sponsor für diese Saison noch nicht gewählt.",
+  transfers_finalize_pending: "Noch nicht abgeschlossen — „Weiter“ erledigt das.",
+  transfers_not_finalized: "Erst die Transfers abschließen, dann lässt sich aufstellen.",
+  facility_upgrade_optional: "Ein Gebäude-Ausbau ist bezahlbar (freiwillig).",
+  missing_results: "Der Spieltag ist noch nicht gespielt.",
   no_active_team: "Kein aktives Team ausgewählt.",
   empty_roster: "Kader ist leer — erst Spieler hinzufügen.",
   transfer_window_closed: "Transferfenster ist aktuell geschlossen.",
@@ -66,6 +70,16 @@ const GAME_FLOW_BLOCKER_LABELS: Record<string, string> = {
 export function formatGameFlowBlocker(reason: string) {
   if (GAME_FLOW_BLOCKER_LABELS[reason]) {
     return GAME_FLOW_BLOCKER_LABELS[reason];
+  }
+
+  if (reason.startsWith("transfers_pflichtplaetze_offen:")) {
+    const offen = Number(reason.slice("transfers_pflichtplaetze_offen:".length));
+    return `Noch ${offen} ${offen === 1 ? "Pflichtplatz" : "Pflichtplätze"} offen, deshalb nicht automatisch abgeschlossen.`;
+  }
+
+  if (reason.startsWith("training_mode_missing:")) {
+    const [, anzahl, ...namen] = reason.split(":");
+    return `Training fehlt noch bei ${anzahl} ${anzahl === "1" ? "Spieler" : "Spielern"}: ${namen.join(":")}`;
   }
 
   if (reason.startsWith("blockedRule:")) {

@@ -2890,6 +2890,10 @@ export type AlleAufEineKarteRecord = {
   zielRang: number;
   erwartungsRang: number;
   ausgangVertrauen: number | null;
+  /** `vorstandEinZiel`: das Ziel der Karte ERSETZT das Saisonziel (keine zweite Wette daneben). */
+  ersetzt?: boolean;
+  /** Nur mit `ersetzt`: das Rang-Ziel des Vorstands, von dem aus `zielRang` gerechnet ist. */
+  basisRang?: number;
 };
 
 export type VorstandBudgetProtokollEintrag = {
@@ -3049,6 +3053,8 @@ export type VorstandBitteArt = "stufe" | "sonder" | "anzapf" | "alles" | "ziel" 
 export type VorstandGespraechProtokollEintrag = {
   zeit: string;
   bitte: VorstandBitteArt;
+  /** Verhandlungstisch: alle Bitten dieses Gesprächs (`bitte` ist die erste). */
+  bitten?: VorstandBitteArt[];
   zusagen: VorstandZusageArt[];
   ausgang: "zustimmung" | "gegenangebot" | "ablehnung" | "zurueckgezogen";
   text: string;
@@ -5639,8 +5645,12 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** VERHANDLUNGSTISCH (24.12., lib/resolve/verhandlungstisch.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
-  verhandlungstisch?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LIEBLING_ZIEL (24.12., lib/resolve/liebling-ziel.ts): Wechselliste der laufenden Saison. */
+  lieblingZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERHANDLUNGSTISCH (24.12., lib/resolve/verhandlungstisch.ts): Wechselliste der laufenden Saison; `alle` = Fassung für alle Spiele (ältere Stempel zählen nicht). */
+  verhandlungstisch?: { seasonId: string; alle?: true; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ERLOES_NACH_FREIGABE (24.12., lib/resolve/erloes-nach-freigabe.ts): Wechselliste der laufenden Saison. */
+  erloesNachFreigabe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */

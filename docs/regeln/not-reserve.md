@@ -12,7 +12,7 @@ Stempel `seasonState.notReserve` (`lib/resolve/not-reserve.ts`), Rückweg `OLY_N
 |---|---|---|---|
 | Rücklage des Vorstands | Rücklage nach Finanzwert (5 bis 25 %) und Gehaltspuffer 0,35 × Gehaltsbudget | 0,75 × Rücklage nach Finanzwert, **kein** Gehaltspuffer | `berechneKiRuecklage` (Faktor), `berechneVorstandBudgetStand` |
 | Quote nach Vertrauen | 100/90/80/70/50 % (ab 7,5 / 5 / 3 / 1,5) | 100/90/80/70 % ab 5 / 3 / 1,5 / darunter, die 50 % entfallen | `VORSTAND_STUFEN_NEU`, `vorstandStufenFuer(gameState)` |
-| Verkaufserlöse im Fenster | 100 % frei | 90 % frei: der Abschlag gilt **nur** auf Verkaufserlöse, die übrige Kasse ist bei normalem Vertrauen voll frei | `verkaufserloeseFreiAnteil(quote, gameState)`, Stand-Feld `erloesFrei` |
+| Verkaufserlöse im Fenster | 100 % frei | wie die Freigabe des Vorstands (bis 23.12. fest 90 %, siehe unten) | `verkaufserloeseFreiAnteil(quote, gameState)`, Stand-Feld `erloesFrei` |
 | KI-Puffer | Liquiditätspuffer und Runway-Reserve voll | Puffer × 0,3, Runway-Hortfaktor × 0,35 | `planner-cash-buffer-policy.ts`, `ai-team-cash-reserve-service.ts` |
 | KI investiert Überhang | Nach-Opt-Zukauf erst ab Kasse ÷ Gehalt ≥ 1,1 | Schwellen × 0,55 | `planner-post-opt-upgrade-policy.ts` |
 | Gehaltsforderung | unabhängig vom Weltfaktor | KI-Kauf: × Mittel des Weltfaktors (diese und nächste Saison), Elastizität 1 | `konjunkturForderungFuer`, `kaufForderungsFaktorFuer` |
@@ -31,3 +31,11 @@ Keine Pleiten. Die Reserve allein zu senken bringt nichts (nur mehr Notkredite);
 ## Offen
 
 Ein Messlauf am echten Spiel (nicht nur Modell) steht aus; er kostet Zeit und braucht Chris' Ja.
+
+## Verkaufserlös hängt an der Freigabe (Chris, 24.12.)
+
+**Wortlaut:** „die quoten pasen nicht, bei 100% vom vorstand müssten auch 100% vom verkauf ins budget laufen nciht 90%“.
+
+Ersetzt die Zeile „Verkaufserlöse im Fenster“ oben: vom Erlös wird so viel frei, wie der Vorstand gerade freigibt (100 / 90 / 80 / 70 %, nie über 100 %; mit „Alles auf eine Karte“ 100 %). Der Rest bleibt wie bisher gesperrt auf dem Konto. Bei 80 und 70 % ist das weniger als die früheren 90 %. Gilt für Mensch und KI.
+
+Stempel `seasonState.erloesNachFreigabe` (`lib/resolve/erloes-nach-freigabe.ts`), nur zusammen mit `notReserve` (ohne `notReserve` bleiben Erlöse zu 100 % frei). Rückweg `OLY_ERLOES_NACH_FREIGABE=alt`. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten noch nicht gewerteten Spieltag. Keine Kasse wird bewegt, gerechnet wird nur der freie Teil. Abfrage nur über `verkaufserloeseFreiAnteil(quote, gameState)`.

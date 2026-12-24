@@ -26,6 +26,23 @@ export function teamHasFormCardPool(gameState: GameState, teamId: string) {
   );
 }
 
+/** Ist der Liga-Draft DIESER Saison zu Ende? Der Draft-Zustand bleibt auch in späteren Saisons im Spielstand stehen. */
+export function ligaDraftDieserSaisonFertig(gameState: GameState) {
+  const draft = gameState.seasonState.ligaDraft;
+  return draft?.status === "fertig" && draft.saisonId === gameState.season.id;
+}
+
+/**
+ * Wie viele Spieler fehlen diesem Team nach dem Liga-Draft noch zum Mindestkader? 0 ohne fertigen Draft. Solange es welche sind,
+ * schließt das Draft-Ende die Transfers nicht selbst ab (`schliesseTransfersNachDraftAb`), und der Ablauf nennt das als Grund.
+ */
+export function offenePflichtplaetzeNachDraft(gameState: GameState, teamId: string | null) {
+  const draft = gameState.seasonState.ligaDraft;
+  if (!teamId || !draft || !ligaDraftDieserSaisonFertig(gameState)) return 0;
+  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
+  return Math.max(0, draft.regeln.minKader - kader);
+}
+
 export function activeTeamHasFormCardPool(gameState: GameState, activeTeamId: string | null) {
   if (!activeTeamId) return false;
   return teamHasFormCardPool(gameState, activeTeamId);

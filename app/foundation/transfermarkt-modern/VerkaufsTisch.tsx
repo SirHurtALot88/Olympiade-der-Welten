@@ -7,10 +7,9 @@ import { useMemo, useState } from "react";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import { describeSellPreviewIssue, translateSellBlockingReason, translateSellWarning } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
 import { Delta } from "@/components/foundation/broadcast/Delta";
-import { pflichtKaderFuer, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMarketSellDerivationsInput } from "@/lib/foundation/tabs/use-market-sell-derivations";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
-import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { kaderVerkaufsWarnung } from "@/lib/market/erwarteter-kader";
 import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
@@ -30,7 +29,7 @@ import "./transfermarkt-modern.css";
  * VERKAUFSFENSTER (Chris 29.11., Mockup `public/mockups/team-seite-modern-28-11.html`, Fenster „Verkaufen“): dasselbe Fenster wie der
  * Verhandlungstisch — über der Seite, nie ein Panel unter ihr. Vier Spalten: Spieler und Vertrag heute · Leistung und Zustand ·
  * Verkauf jetzt · Was der Verkauf bedeutet. Einheit C. Alle Zahlen kommen aus der Verkaufs-Vorschau des Servers
- * (`/api/transfermarkt/sell`, dryRun); die Vorstands-Quote aus `resolveVorstandFreigabe`. Verkaufen ist immer erlaubt: keine
+ * (`/api/transfermarkt/sell`, dryRun); der freie Anteil aus `berechneVorstandBudgetStand`. Verkaufen ist immer erlaubt: keine
  * Kadergrößen-Bremse (Chris 24.11.), fällt der Kader unter die Pflichtgröße, wird nachgekauft.
  *
  * Ehrlich gegenüber dem Mockup: es gibt keine Kaufangebote einzelner Teams — der Verkauf läuft zum Verkaufspreis (Saison-Marktwert ×
@@ -68,9 +67,8 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const restgehalt = preview?.buyoutCost ?? 0;
   const netto = preview?.netProceeds ?? preis;
   const zumMw = preis != null && mw != null ? preis - mw : null;
-  const freigabe = useMemo(() => resolveVorstandFreigabe(gameState, teamId), [gameState, teamId]);
-  const quote = freigabe.anteil;
-  const freiAnteil = verkaufserloeseFreiAnteil(quote, gameState);
+  // Gezeigt = gebucht: derselbe Anteil, mit dem der Vorstands-Topf den Erloes bucht.
+  const freiAnteil = useMemo(() => berechneVorstandBudgetStand(gameState, teamId).erloesFrei, [gameState, teamId]);
   const ausgebbar = netto != null ? netto * freiAnteil : null;
 
   // ZWEI WEGE (Chris 22.12.): mit Spielervermittler gibt es keinen Sofortverkauf mehr, nur Vermittler oder selbst verkaufen.
@@ -265,7 +263,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   <div className="z"><span>{nurAufloesung ? `Abfindung (${Math.round((aufloesung?.anteil ?? 0.8) * 100)} % Restgehalt)` : "Restgehalt zahlt der Verkäufer"}</span><b className="t minus">−{betragC(restgehalt).replace("−", "")}</b></div>
                   <div className="z sum"><span>Netto</span><b className="t">{betragC(netto)}</b></div>
                   <div className="z" data-testid="tm-verkauf-ausgebbar">
-                    <span>{freiAnteil >= 1 && quote < 1 ? "Davon ausgebbar (Verkaufserlös zu 100 % frei)" : freiAnteil < 1 && freiAnteil < quote + 1e-9 ? `Davon ausgebbar (Verkaufserlös zu ${Math.round(freiAnteil * 100)} % frei)` : `Davon ausgebbar (Vorstand ${Math.round(freiAnteil * 100)} %)`}</span>
+                    <span>{`Davon ausgebbar (Verkaufserlös zu ${Math.round(freiAnteil * 100)} % frei)`}</span>
                     <b className="t">{betragC(ausgebbar)}</b>
                   </div>
                   </>)}

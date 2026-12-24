@@ -10,6 +10,8 @@ const spielstand = (betrag: number) =>
     rosters: [{ teamId: "W-D", playerId: "p1", contractLength: 3 }],
     players: [],
     seasonState: {
+      // Durchgespielte Saison vor dem 24.12.: das Lieblingsspieler-Ziel heißt noch „halten“.
+      lieblingZiel: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] },
       sponsorPayoutLogs: [{ seasonId: "season-1", teamId: "W-D", phase: "season_end", componentId: "x:topf:special", cashDelta: betrag }],
     },
   }) as unknown as GameState;
@@ -32,5 +34,14 @@ describe("Saisonziele im Rückblick", () => {
     expect(anzeige(zeile("vorstand-transfer-bilanz")).wort).toBe("bewertet");
     expect(anzeige(zeile("board-lieblingsspieler", "p1")).wort).toBe("gehalten");
     expect(anzeige(zeile("board-lieblingsspieler", "weg")).wort).toBe("offen");
+  });
+
+  it("nennen beim Verlängern-Ziel den gehaltenen, nicht verlängerten Spieler nicht „gehalten“", () => {
+    const basis = spielstand(13);
+    const neu = { ...basis, seasonState: { ...basis.seasonState, lieblingZiel: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] } } } as GameState;
+    const row = zeile("board-lieblingsspieler", "p1");
+    expect(saisonzielAnzeige({ gameState: neu, teamId: "W-D", row, abgerechnet: true }).wort).toBe("nicht verlängert");
+    const danach = { ...neu, seasonState: { ...neu.seasonState, contractEvents: [{ seasonId: "season-1", teamId: "W-D", playerId: "p1", eventType: "contract_renewed" }] } } as unknown as GameState;
+    expect(saisonzielAnzeige({ gameState: danach, teamId: "W-D", row, abgerechnet: true }).art).toBe("bewertet");
   });
 });

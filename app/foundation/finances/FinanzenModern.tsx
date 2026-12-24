@@ -31,7 +31,7 @@ import { gehaltAufschluesselung, transferAufschluesselung } from "@/lib/finance/
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { gehaltAusKasseTeile, gehaltUndAbloeseWahlweise } from "@/lib/finance/gehalt-aus-kasse";
-import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
+import { erloesFolgtFreigabe, verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
@@ -587,10 +587,11 @@ function BudgetsAnsicht({
   const tGes = Math.max(s.investition.gesamt, s.investition.ausgegeben, 0.01);
   const gGes = Math.max(h.tragbaresGehalt, s.gehalt.ausgegeben + gg.frei, gg.budget, 0.01);
   const lo = s.lockerung;
-  // Frei ist von Verkaufserloesen `erloesFrei` (gemeinsames Fenster: 100 oder mit Notreserve 90 %), nicht die Vorstandsquote. Die Lockerung greift,
-  // wenn der einbehaltene Teil den Puffer erreicht: (1 - erloesFrei) x Erloese >= Puffer. Die Anzeige rechnet mit genau dieser Pruefung.
-  const erloesPz = Math.round(s.erloesFrei * 100);
-  const loSchwelle = lo.schwelle > 0 && s.erloesFrei < 1 ? lo.puffer / (1 - s.erloesFrei) : lo.schwelle;
+  // Frei ist von Verkaufserloesen `erloesFrei` (die wirksame Freigabe, Stempel `erloesNachFreigabe`). In der Summe zaehlen sie mit dem Anteil VOR der Lockerung
+  // (deren Mehr steht in einer eigenen Zeile). Die Lockerung greift, wenn der einbehaltene Teil den Puffer erreicht: (1 - Anteil) x Erloese >= Puffer.
+  const erloesVorLockerung = verkaufserloeseFreiAnteil(s.anteil, gameState);
+  const erloesPz = Math.round(erloesVorLockerung * 100);
+  const loSchwelle = lo.schwelle > 0 && erloesVorLockerung < 1 ? lo.puffer / (1 - erloesVorLockerung) : lo.schwelle;
   const loFehlt = Math.max(0, loSchwelle - lo.verkaufserloese);
   const verkaufText = s.erloesFrei >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${erloesPz} % ins Transferbudget, Gehalt voll zurück`;
   return (
@@ -658,14 +659,14 @@ function BudgetsAnsicht({
                 <Zeile l="= verfügbar" w={C(h.verfuegbar)} sum />
                 {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={<Delta wert={h.angezapft} nk={1} suffix="C" schwelle={0.05} />} /> : null}
                 <Zeile l={`× Freigabe ${q0} %${tr.freigabeBegrenzt ? ` (${Math.round(ALLES_PUFFER_ANTEIL * 100)} % der Kasse bleiben liegen)` : ""}`} w={C(tr.freigabeWert)} />
-                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${erloesPz} %`} w={<Delta wert={s.erloesFrei * h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
+                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${erloesPz} %`} w={<Delta wert={erloesVorLockerung * h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
                 {lo.aktiv ? <Zeile l={`+ Lockerung auf ${pzt} %`} w={<Delta wert={lo.mehrFrei} nk={1} suffix="C" schwelle={0.05} />} /> : null}
               </>
             ) : alle ? (
               <>
                 <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C`} w={<Delta wert={h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
                 {h.anfangskasse < -0.05 ? <Zeile l={<>+ Ausgleich<small>eine Kasse im Minus zählt als null</small></>} w={`+${zahl(-h.anfangskasse)} C`} /> : null}
-                <Zeile l={`− Puffer ${Math.round(ALLES_PUFFER_ANTEIL * 100)} %`} w={`${MINUS}${zahl(ALLES_PUFFER_ANTEIL * (Math.max(0, h.anfangskasse) + h.verkaufserloese))} C`} />
+                <Zeile l={`− Puffer ${Math.round(ALLES_PUFFER_ANTEIL * 100)} %`} w={`${MINUS}${zahl(ALLES_PUFFER_ANTEIL * (Math.max(0, h.anfangskasse) + (erloesFolgtFreigabe(gameState) ? 0 : h.verkaufserloese)))} C`} />
               </>
             ) : (
               <Zeile l="Saison 1: alles freigegeben" w={C(s.investition.gesamt)} />

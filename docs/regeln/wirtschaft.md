@@ -331,3 +331,7 @@ Bis 22.12. standen diese Sätze in der Wurzel-`CLAUDE.md`; dort steht jetzt nur 
 ## Startplatz nach Ligawechsel (23.12., Stempel `startplatzLiga`, nur neue Spiele)
 
 Nach Auf- oder Abstieg zählt `startplatz` (und der Rang vor dem ersten Spieltag) in der **neuen** Liga: Aufsteiger hinten, Absteiger vorn, jeweils in alter Reihenfolge (Plätze wie beim Erwartungsrang, `lib/season/startplatz-ligawechsel.ts`); die Gebliebenen füllen die freien Plätze in alter Reihenfolge. Die Archiv-Spalte ± vergleicht dann Start- und Endplatz derselben Liga. Laufende Spiele bleiben beim alten Wert. Rückweg `OLY_STARTPLATZ_LIGA=alt`.
+
+## Transfers nach dem Draft (Chris, 24.12.)
+
+„beim draft hat man ja den button für ich bin fertig oder sobald er zu ende ist müsste das automatisch abgeschlossen sein“. Mit dem Ende des ganzen Liga-Drafts schließt der Server die Transfers jedes Menschen-Teams ab (Formkarten, Apron-Linien; `lib/draft/draft-transfer-abschluss.ts`). Kaufen und Verkaufen bleiben offen. Ein Team unter dem Mindestkader bleibt offen, der Ablauf nennt den Grund. Spielstände, die schon am offenen Schritt stehen, schließt das nächste „Weiter“ ab. Ab Saison 2 bleibt der Klick.
