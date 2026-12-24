@@ -80,7 +80,9 @@ import { vergibDraftLaufzeiten } from "@/lib/draft/draft-laufzeit-nachlauf";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
 import { draftAbgesagteSpieler } from "@/lib/draft/draft-verhandlung";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
-import { mitVorrechnungsKette, type DraftBewerten } from "@/lib/draft/draft-vorrechnen-speicher";
+import { laufUebernahmeAktiv, uebernehmeVorgerechnetenLauf, type VorgerechneterLauf } from "@/lib/draft/draft-lauf-uebernahme";
+import { draftVorrechnungStand } from "@/lib/draft/draft-vorrechnen-stand";
+import { draftKaufSchluessel, mitVorrechnungsKette, verbraucheVorgerechnetenLauf, type DraftAuftrag, type DraftBewerten } from "@/lib/draft/draft-vorrechnen-speicher";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -699,6 +701,33 @@ function fuehreNachzugAutoZug(ctx: RunContext, saveId: string, teamId: string): 
 }
 
 /**
+ * Den vorgerechneten KI-Block auf den Laufkontext setzen (`draft-lauf-uebernahme.ts`). Leer: nicht übernommen, es wird wie immer gebucht.
+ * Die Grenzen des Aufrufs gelten: passt der Block nicht ganz hinein, wird nichts übernommen.
+ */
+function uebernimmVorgerechnet(
+  ctx: RunContext,
+  lauf: VorgerechneterLauf,
+  grenzen: { maxPicks: number; rundeZuBeginn: number; hinweis: boolean; bisRundenEnde?: boolean; nurRunde?: number; vorZugUnterbrechen?: unknown },
+): LigaDraftZustand["verlauf"] {
+  const lasse = (grund: string) => {
+    lauf.bericht = `0 Züge übernommen (${grund})`;
+    return [];
+  };
+  if (!laufUebernahmeAktiv()) return lasse("schalter_aus");
+  const gameState = ctx.save.gameState;
+  if (grenzen.hinweis || grenzen.nurRunde != null || grenzen.vorZugUnterbrechen || claudeDraftStatus(gameState) === "an") return lasse("claude_draft");
+  if (lauf.zuege > grenzen.maxPicks) return lasse("mehr_als_max_picks");
+  const uebernahme = uebernehmeVorgerechnetenLauf(gameState, lauf, jetztIso());
+  if (!uebernahme.ok) return lasse(uebernahme.grund);
+  if (grenzen.bisRundenEnde && uebernahme.eintraege.some((eintrag) => eintrag.runde !== grenzen.rundeZuBeginn)) return lasse("ueber_das_rundenende");
+  ctx.save = { ...ctx.save, gameState: uebernahme.gameState };
+  ctx.deferredWrites += lauf.deferredWrites;
+  ctx.pendingDerivationPlayerIds = [...new Set([...ctx.pendingDerivationPlayerIds, ...lauf.pendingDerivationPlayerIds])];
+  lauf.bericht = `${uebernahme.eintraege.length} Züge übernommen`;
+  return [...uebernahme.eintraege];
+}
+
+/**
  * Faehrt automatische Zuege, bis ein Mensch ohne Auto-Pick dran ist, `maxPicks` Zuege gemacht sind oder die geordnete
  * Phase vorbei ist. `erwarteteNr` (Laenge des Verlaufs, die der Aufrufer sah) schuetzt vor doppeltem Vorspulen.
  */
@@ -724,7 +753,7 @@ export function laufeKiZuege(input: {
 }): LigaDraftKiSchrittErgebnis {
   const maxPicks = Math.max(1, Math.floor(input.maxPicks ?? 1));
   const frist = input.zeitBudgetMs != null ? Date.now() + Math.max(0, input.zeitBudgetMs) : null;
-  return mitZielwertSpeicher(() => mitVorrechnungsKette(input.saveId, (bewerten) => mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+  const ergebnis = mitZielwertSpeicher(() => mitVorrechnungsKette(input.saveId, (bewerten, vorgerechnet) => mitFrischemStand(input.persistence, input.saveId, (ctx) => {
     pruefeStand(draftAusKontext(ctx), input.erwarteteNr);
     // CLAUDE-DRAFT: ist der Monatsdeckel erreicht, traegt der Spielstand den Hinweis (Postfach-Meldung fuer die Menschen).
     const hinweis = neuerClaudeDraftHinweis(ctx.save.gameState);
@@ -737,6 +766,11 @@ export function laufeKiZuege(input: {
     if (wartetAufStartWahl(draftAusKontext(ctx))) return { eintraege, draft: draftAusKontext(ctx), halt: "wartet_auf_start" as const };
     let halt: LigaDraftKiSchrittErgebnis["halt"] = "max_picks";
     const rundeZuBeginn = draftAusKontext(ctx).runde;
+    // Vor dem Neubuchen: passt der vorgerechnete Block, tritt er an seine Stelle (bei Schreibkonflikt wird hier neu geprüft).
+    if (vorgerechnet) {
+      eintraege.push(...uebernimmVorgerechnet(ctx, vorgerechnet, { ...input, maxPicks, rundeZuBeginn, hinweis: hinweis != null }));
+      uebernommenIn.set(eintraege, eintraege.length);
+    }
     while (eintraege.length < maxPicks && (frist == null || eintraege.length === 0 || Date.now() < frist)) {
       const draft = draftAusKontext(ctx);
       const zug = werIstDran(draft);
@@ -763,7 +797,13 @@ export function laufeKiZuege(input: {
     }
     return { eintraege, draft: ende, halt };
   })));
+  verbraucheVorgerechnetenLauf(input.saveId);
+  if (uebernommenIn.has(ergebnis.eintraege)) draftVorrechnungStand.uebernommen += uebernommenIn.get(ergebnis.eintraege)!;
+  return ergebnis;
 }
+
+/** Wie viele der Einträge eines Aufrufs übernommen waren: gezählt erst, wenn geschrieben ist. */
+const uebernommenIn = new WeakMap<LigaDraftZustand["verlauf"], number>();
 
 /**
  * KI-Zuege MIT dem Claude-Draft (Stempel `kiDraftClaude`): rechnet vor jedem Happen die laufende Runde vor (alle KI-Teams gleichzeitig,
@@ -930,6 +970,9 @@ export function bucheMenschPick(input: {
   kontext?: RunContext;
 }): LigaDraftMenschPickErgebnis {
   if (input.kontext) nurProbe.add(input.kontext);
+  // Genau der angenommene Pick: das Vorrechnen darf weiterlaufen, bis der KI-Lauf beginnt.
+  const wieVorgerechnet = (auftrag: DraftAuftrag, pick: LigaDraftMenschPickErgebnis) =>
+    auftrag.teamId === input.teamId && auftrag.playerId === input.playerId && auftrag.ergebnis === draftKaufSchluessel(pick.kauf);
   return aufStand(input, (ctx) => {
     const draft = draftAusKontext(ctx);
     pruefeStand(draft, input.erwarteteNr);
@@ -1004,13 +1047,17 @@ export function bucheMenschPick(input: {
       laufzeit: kauf.contractLength,
       kauf: kaufOhneStand,
     };
-  });
+  }, wieVorgerechnet);
 }
 
 /** Der Zug eines Menschen: auf dem Spielstand (und in der Kette des Vorrechnens) oder auf dem Kontext des Vorrechnens. */
-function aufStand<T>(input: { persistence: PersistenceService; saveId: string; kontext?: RunContext }, arbeit: (ctx: RunContext) => T): T {
+function aufStand<T>(
+  input: { persistence: PersistenceService; saveId: string; kontext?: RunContext },
+  arbeit: (ctx: RunContext) => T,
+  weiterrechnen?: (auftrag: DraftAuftrag, ergebnis: T) => boolean,
+): T {
   if (input.kontext) return arbeit(input.kontext);
-  return mitVorrechnungsKette(input.saveId, () => mitFrischemStand(input.persistence, input.saveId, arbeit));
+  return mitVorrechnungsKette(input.saveId, () => mitFrischemStand(input.persistence, input.saveId, arbeit), weiterrechnen);
 }
 
 /**
