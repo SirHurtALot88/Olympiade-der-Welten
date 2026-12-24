@@ -1,6 +1,6 @@
 /**
  * AUSRUESTEN-SEITE (06.12.): Klassen-Praefix-Waechter (Muster `team-seite-klassen-kollision.test.ts`). Next.js buendelt alle CSS-Dateien global;
- * ein blosser Klassenname wie `.aus` (Wurzelklasse der Ausruestungsseite) oder `.slot`/`.tz` bricht fremde Seiten. Darum tragen alle
+ * ein blosser Klassenname wie `.aus` (bis 24.12. Wurzelklasse der Ausruestungsseite) oder `.slot`/`.tz` bricht fremde Seiten. Darum tragen alle
  * Klassen der neuen Ausruesten-Ansicht das Praefix `ausr2-`, die geteilten Bausteine stehen nur unter `.rr` (ruhm-truhen.css).
  */
 import { readFileSync } from "node:fs";

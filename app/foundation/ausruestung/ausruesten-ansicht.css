@@ -1,7 +1,7 @@
 /*
  * AUSRUESTEN (Phase 2, Schritt 2 "Seiten", 06.12.). Vorlage: public/mockups/ausruestung-phase2-modern-06-12.html (Ansichten ausruesten
  * und einsatz). Die Regeln des Mockups sind uebernommen (rem -> calc(N * var(--u)), wie ruhm-truhen.css); alle Klassen tragen das Praefix
- * `ausr2-` und stehen unter `.rr` bzw. `.aus`, damit nichts mit `.rr .tz`, `.rr .ico` usw. der Ruhm-Seite oder dem globalen `.aus` kollidiert.
+ * `ausr2-` und stehen unter `.rr` bzw. `.ausr-seite`, damit nichts mit `.rr .tz`, `.rr .ico` usw. der Ruhm-Seite oder dem globalen `.ausr-seite` kollidiert.
  * Schrift nur ueber die Tokens von `.rr` (`--haus`, `--zahl`).
  */
 .rr .rr-work.ausruesten{grid-template-columns:minmax(0,.98fr) minmax(0,1.5fr) minmax(0,1fr)}
@@ -18,7 +18,7 @@
 .rr .ausr2-affl b.ausr2-m,.rr .ausr2-affix b.ausr2-m{color:var(--warn)}
 .rr .ausr2-puppe{flex:none;height:calc(30.5 * var(--u));display:grid;grid-template-columns:minmax(0,1fr) calc(22 * var(--u)) minmax(0,1fr);gap:calc(1.2 * var(--u));padding:calc(1.2 * var(--u))}
 .rr .ausr2-bahn u.ausr2-m{background:var(--warn)}
-/* Kopf-Kacheln im Hero (ausserhalb von .rr, deshalb unter .aus) */
+/* Kopf-Kacheln im Hero (ausserhalb von .rr) */
 .bc-hero .ausr2-kacheln{display:flex;align-items:center;gap:clamp(6px,.4vw,11px)}
 .bc-hero .ausr2-kachel{min-width:clamp(58px,3.5vw,96px);padding:clamp(5px,.4vw,10px) clamp(7px,.46vw,13px);border:1px solid var(--bc-linie);border-radius:8px;background:rgba(12,16,23,.8);text-align:center}
 .bc-hero .ausr2-kachel strong{display:block;font-family:var(--bc-zahl);font-size:clamp(22px,1.45vw,38px);line-height:1;font-weight:700;color:var(--bc-creme)}
