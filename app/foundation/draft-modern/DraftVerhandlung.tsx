@@ -16,6 +16,7 @@ import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import type { DraftKontext } from "./draft-kontext";
+import { DraftSteckbriefSpalte } from "./DraftSteckbriefSpalte";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 
 export function DraftVerhandlungsTisch({
@@ -47,6 +48,9 @@ export function DraftVerhandlungsTisch({
       <VerhandlungsTisch
         modus="kauf"
         draftPick
+        draftSpalte={(steckbrief) => (
+          <DraftSteckbriefSpalte steckbrief={steckbrief} note={k.scoutNoten?.get(playerId)} sicht={sicht} vorbereitung={k.vorbereitung} disziplinNamen={disziplinNamen} />
+        )}
         saveId={activeSaveId}
         seasonId={gameState.season.id}
         teamId={mein.teamId}

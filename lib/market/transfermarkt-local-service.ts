@@ -21,7 +21,7 @@ import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
-import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
+import { draftExtraHandgeld, handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
@@ -31,6 +31,7 @@ import { kaderMitZusagen, zugesagtAnderswo, ZUGESAGT_ANDERSWO_GRUND, zusageFenst
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
+import { spielerEinschaetzungFuer } from "@/lib/scouting/scout-auftraege-ansicht";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pflichtKaderFuer, pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -140,6 +141,7 @@ import { gehaltMitKlausel, klauselErlaubt } from "@/lib/marketing/marketing-mode
 import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 import { werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import type {
+  DraftSteckbrief,
   TransfermarktBuyExecuteResult,
   TransfermarktBuyParams,
   TransfermarktBuyPreview,
@@ -1230,10 +1232,21 @@ type KaufVerhandlungsFelder = Pick<
   salary?: number | null;
 };
 
-/** EXTRA-HANDGELD (Stempel `handgeldAufschlag`): nur dort, wo es Handgeld gibt (Vertragslose und Vorvertrag, nie auf eine Ablöse). */
+/** Der Steckbrief am Draft-Tisch: dieselbe Einschätzung wie in der Fundliste der Aufträge (im Nebel nur Spannen). */
+function draftSteckbriefFuer(gameState: GameState, teamId: string, player: NonNullable<LocalTransfermarktBuyContext["player"]>): DraftSteckbrief {
+  const { potenzial, alterAnzeige } = spielerEinschaetzungFuer(gameState, teamId, player);
+  return {
+    alter: alterAnzeige.alter,
+    alterWort: alterAnzeige.worte.risiko?.wort ?? alterAnzeige.worte.verlauf?.wort ?? null,
+    staerke: potenzial ? { von: potenzial.heuteVon, bis: potenzial.heuteBis } : null,
+    potenzial: potenzial ? { von: potenzial.von, bis: potenzial.bis } : null,
+  };
+}
+
+/** EXTRA-HANDGELD (Stempel `handgeldAufschlag`): wo es Handgeld gibt (Vertragslose, Vorvertrag) und am Draft-Tisch (dort nur das Extra, `draftExtraHandgeld`). */
 function kaufHandgeldAufschlag(params: TransfermarktBuyParams, gameState: GameState, player: LocalTransfermarktBuyContext["player"]) {
   const moeglich =
-    params.draftFestkonditionen !== true &&
+    (params.draftFestkonditionen !== true || params.draftVerhandlung === true) &&
     player != null &&
     handgeldAufschlagAktivFuer(gameState) &&
     (params.purchasePriceOverrideReason === "vorvertrag" || (!params.klubAbloese && !gameState.rosters.some((entry) => entry.playerId === player.id)));
@@ -1426,8 +1439,16 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   // HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift, sofort aus der Kasse, nie ueber die freie Kasse hinaus und durch die
   // Vorstands-Freigabe wie die Ablöse. Draft-Festkonditionen sind ausgenommen.
   const zusage = params.zusage ?? null;
-  // Keine Abloese, kein Handgeld gilt auch umgekehrt: ein Draft-Pick zahlt die Abloese, also nie Handgeld (auch verhandelt nicht).
-  const handgeld = zusage ? zusage.handgeld : params.draftFestkonditionen !== true && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese, aufschlag: handgeldAufschlag }) : null;
+  // Keine Abloese, kein Handgeld gilt auch umgekehrt: ein Draft-Pick zahlt die Abloese, also kein Handgeld der Marktklasse; verhandelt zaehlt nur das freiwillige Extra.
+  const handgeld = zusage
+    ? zusage.handgeld
+    : !player
+      ? null
+      : params.draftFestkonditionen !== true
+        ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese, aufschlag: handgeldAufschlag })
+        : params.draftVerhandlung === true
+          ? draftExtraHandgeld(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, aufschlag: handgeldAufschlag })
+          : null;
   const handgeldBetrag = handgeld?.betrag ?? 0;
   const handgeldBlocker: string[] = [];
   // VORSTANDS-SPERRE (22.12.): geprueft wird genau das Gehalt, das gebucht wird (erste Saison des Jahresplans), nicht das Grundgehalt.
@@ -1539,6 +1560,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       player && team && isHumanInitiatedTransferSource(params.transferSource) ? baueVerhandlungsInfo({ gameState, viewerTeamId: params.teamId, player }) : null,
     laufzeitForderung: negotiationPreview.laufzeitForderung ?? null,
     handgeld,
+    draftSteckbrief: params.draftVerhandlung === true && player && team ? draftSteckbriefFuer(gameState, params.teamId, player) : null,
     handgeldAufschlagMoeglich: aufschlagMoeglich,
     handgeldBonus: aufschlagMoeglich ? handgeldBonusFuer(handgeldAufschlag, negotiationPreview.offeredSalary) : 0,
     forderungAufschlaege: negotiationPreview.forderungAufschlaege ?? null,

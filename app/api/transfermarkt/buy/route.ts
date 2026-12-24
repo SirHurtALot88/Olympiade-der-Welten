@@ -148,7 +148,7 @@ export async function POST(request: Request) {
     // Draft am Zug, zaehlt der am Verhandlungstisch abgeschlossene Vertrag als sein Pick (mit den verhandelten Konditionen).
     // DRAFT_VERHANDLUNG (24.12.): dann laeuft jeder eigene Pick ueber diesen Tisch. Die Abloese bleibt der Draft-Preis, Gehalt und Vertrag
     // werden verhandelt, und die Vorschau traegt dieselben Sperren wie die Buchung (gezeigt = gebucht). Auch im Nachzug.
-    const verhandlung = draftVerhandlungsLage(save.gameState, teamId, playerId);
+    const verhandlung = draftVerhandlungsLage(save.gameState, teamId, playerId, params.handgeldAufschlag ?? 0);
     const tischParams = verhandlung
       ? { ...params, sofort: false, fuerFenster: false, draftFestkonditionen: true, draftVerhandlung: true, transferSource: "manual_transfermarkt_buy" }
       : params;
@@ -219,7 +219,7 @@ export async function POST(request: Request) {
           playerId,
           idempotencyKey: params.idempotencyKey,
           contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
-          verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel } : null,
+          verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel, handgeldAufschlag: params.handgeldAufschlag } : null,
         });
         summary = pick.kauf;
       } catch (fehler) {
