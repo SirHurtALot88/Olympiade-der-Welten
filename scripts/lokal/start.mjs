@@ -29,7 +29,8 @@ const PORT = Number(wert("port", modus === "messen" ? 3312 : 3311));
 const STAND_URL = "https://raw.githubusercontent.com/SirHurtALot88/Olympiade-der-Welten/live-save/data/online-saves/hetzner-live.sqlite.gz";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(ordner, "browser");
-const SPEICHER = "--max-old-space-size=8192";
+// Obergrenze, kein fester Verbrauch; auf kleineren Rechnern (z. B. MacBook Air) die Haelfte des RAM.
+const SPEICHER = `--max-old-space-size=${Math.min(8192, Math.max(3072, Math.round(os.totalmem() / 1024 ** 2 / 2)))}`;
 
 const schritt = (text) => console.log(`\n=== ${text} ===`);
 const sekunden = (seit) => `${Math.round((Date.now() - seit) / 1000)} s`;
