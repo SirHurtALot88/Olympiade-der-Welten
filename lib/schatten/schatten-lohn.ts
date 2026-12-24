@@ -27,6 +27,7 @@ import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
 import { mitLohnKurve, mitSchattenLaufzeitPlan, type LandLohn } from "./schatten-kern";
+import { lohnWachstumStufenFuer } from "@/lib/resolve/lohn-wachstum";
 import { HANDGELD_ANTEIL } from "./schatten-parameter";
 
 /** Bis zu diesem Marktwert zaehlt ein Spieler als Fuellspieler fuer das uebliche Verhaeltnis Forderung zu Marktwert. */
@@ -100,6 +101,6 @@ export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
       }
     : null;
   return mitSchattenLaufzeitPlan(info, () =>
-    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState)),
+    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState), lohnWachstumStufenFuer(gameState)),
   );
 }

@@ -1,0 +1,68 @@
+# Geldregel: TV-Geld und Sponsor zahlen den Rest (Stempel `geldRest`, 24.12.)
+
+Chris 24.12.: Bei Weltfaktor 1,00 bleibt die Summe aller Kassen beider Ligen gleich, bei 1,01 etwa +1 %. „Sowas wie Tickets, Marketing und so, was runtergeht“: TV-Geld und Sponsoren zahlen den Rest. Schere Liga 1 zu Liga 2 = 1,75 : 1 (feste Prämisse).
+
+## Rechnung
+
+Soll-Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassensumme.
+
+- **Kosten:** Jahresgehälter plus Unterhalt (Gebäude, Arena). Ein Kader unter 12 zählt jeden fehlenden Platz mit dem Schnittgehalt seiner Liga. Kreditzinsen zählen nicht.
+- **Schere:** Liga 1 bekommt 1,75 × n1, Liga 2 n2 Anteile, auf alle Einnahmen.
+- **Rest je Liga** = Soll minus eigene Plan-Einnahmen (Tickets, Marketing, Gebäude, Medaillen, Termine, Farb-Partner, erwartete Sponsorboni und Vorstandsprämien). Unter 0 wird 0.
+- Der Rest teilt sich in TV-Geld und festen Sponsor im Verhältnis der bisherigen Beträge. Der Faktor steckt im Rest und wird nicht noch einmal aufmultipliziert.
+- Erwartete Quoten (gemessen): Sponsorboni Liga 1 63 %, Liga 2 50 %; Vorstandsprämien 79 % und 83 % (Lauf 22.12.); Sponsorentermine ein Zehntel vom Planwert.
+
+Zahlen: `lib/sponsors/geld-rest-modell.ts` (`GELD_REST`, Stellschrauben `wirtschaft.geldschere`, `wirtschaft.bonusquote`, `wirtschaft.gehaltsbremse`; die Bremse steht auf 0).
+
+## Wann gerechnet wird
+
+- **Angebote vor dem Draft und währenddessen:** Richtwerte je Klub für volle Kader: Kosten, Kasse NACH dem Draft und Marketing-Geld (`GELD_REST.richtwert…`); Kader zählen dabei nicht, auch nicht ein fest vergebener Einzelspieler (Nula). Mit der vollen Startkasse gerechnet fiele unter Faktor 1 der Rest auf 0. Nachgemessen im neuen 40er-Spiel: höchstens 7 % vom Wert nach dem Draft. Als „noch nicht gedraftet“ gilt ein laufender Draft oder weniger als 4 Spieler je Klub im Schnitt. Gehaltsrahmen („höchstens möglich“), Startkasse, KI-Budget und Buchung rechnen in dieser Zeit mit dem TV-Geld wie bisher. **Gezeigt** wird die Schätzung (`lib/sponsors/geld-rest-anzeige.ts`): „Geld in der Liga“, TV-Seite, Sponsorseite und „Gehalt, das sich trägt“.
+- **Vorab-Schätzung** beim Saisonwechsel und am Ende des Startdrafts (beim Laden als Rückfall), neu gerechnet bei jeder Kaderänderung bis zum Stichtag: Grundlage für Anzeige, Vorstand und KI. Fehlende Plätze werden bis zur Kadergröße der Vorsaison aufgefüllt (mindestens 12), sonst ist die Schätzung direkt nach Vertragsende viel zu niedrig.
+- **Stichtag** direkt vor der Wertung des ersten Spieltags (`sichereSponsorTopf`): neu gerechnet, gilt für die ganze Saison.
+- **Während des Startdrafts** gilt die bisherige Rechnung samt Draft-Geld. Halb leere Kader sind kein Maßstab (Fehler vom 21.12.: die Vorgängerregel zahlte dann zu wenig; Test in `tests/geld-rest-spielstand.test.ts`).
+
+## Unterschriebener Sponsorbetrag bleibt (Chris 24.12.)
+
+Wer unterschreibt, dem wird der gezeigte Betrag am Vertrag festgehalten (`sponsorTopf.zugesagt`). Am Stichtag gilt genau diese Garantie; die Verschiebung fängt das TV-Geld der Liga auf (TV = Rest minus Sponsorsumme). Nicht festgehalten: KI-Wahl ohne vorläufigen Betrag (Spielstart) und mehrjährige Verträge aus früheren Saisons.
+
+## Stempel und Rückweg
+
+`seasonState.geldRest` ist der Stempel, `seasonState.geldRestStand` die gerechnete und eingefrorene Saison. Abfrage nur `geldRestFuer(gameState)` bzw. `geldRestStandVon(gameState)`. Neue Spiele ab Saison 1, laufende Spiele erst ab dem nächsten Saisonwechsel (Chris, Entscheidungskarte 24.12.: „Ab Saison 2“). Rückweg `OLY_GELD_REST=alt`, Notbremse `alt-sofort`.
+
+Rückwirkend wird nichts verrechnet. Das Ausland ist unberührt (`LIGAGELD.summeJeKlub` bleibt).
+
+## Vorstandsbudget
+
+Unter der Regel rechnet der Vorstand (ebenso Kredit, Geldverleiher, KI-Gehaltsrahmen) mit allen erwarteten Einnahmen, nicht nur mit den festen. Sonst wären fast alle Klubs für Käufe und Verlängerungen gesperrt, weil TV und Sponsor allein die Gehälter nicht mehr decken.
+
+## Schnittstelle zum Sponsoren-Umbau
+
+`geldRestStand.sponsorAnteilRest` (fester Sponsor je Liga) und `sponsorTopfGesamt` (Sponsor-Anteil + Boni + Farb-Partner + Treue). Die Bonusquote lässt sich je Liga setzen (dort 60 % für beide). Gilt der Sponsoren-Stempel, dürfen Boni und Farb-Partner nicht zusätzlich als eigene Plan-Einnahmen abgezogen werden. Die Abweichung der Boni wird nur einmal verrechnet (Liga-Bilanz, noch nicht gebaut).
+
+## Leichtes Wachstum (Stempel `lohnWachstum`, Scheibe 1c, 24.12.)
+
+Chris 24.12.: „die wirtschaft müsste eher leicht anstiegen + transfers on top“.
+
+- **Lohnhöhe neuer Verträge +1,5 % je Saison** (Kauf, Verlängerung, Angebot, Auslandsklubs). Bestehende Verträge ändern sich nicht. Eine Rechenstelle: `gehaltskurveFaktorFuer` trägt den Faktor, damit fordern Spieler und rechnet die KI mit derselben Zahl. `lohnWachstumFaktorFuer` in `lib/resolve/lohn-wachstum.ts`.
+- **Grundlinie:** anerkannte Kosten = 75 % echte Kosten + 25 % Kosten am ersten Stichtag mit der Regel, je Saison +1,5 % (`geldRestStand.grundlinie`). Sicherung gegen die Spirale „weniger Gehalt, weniger TV-Geld“.
+- **Ausland:** neue Verträge wachsen genauso (Transfers bleiben fair). Die festen Einnahmen (TV und Sponsoren) ziehen mit `lohnWachstumEinnahmenFaktor` mit: drei Viertel laufen den echten Gehältern nach (je Saison rund 36 % neue Verträge), ein Viertel sofort wie die Grundlinie. Der Puffer (Fans) wächst nicht.
+- **Geltung:** nur zusammen mit `geldRest`. Neue Spiele: Saison 1 Faktor 1, Saison 2 +1,5 %. Laufende Spiele: die laufende Saison bleibt, ab dem nächsten Saisonwechsel +1,5 % (`seasonState.lohnWachstumBasis`). Rückweg `OLY_LOHN_WACHSTUM=alt` (unterschriebene Verträge bleiben), Notbremse `alt-sofort`.
+- Kein Nachsteuern über den Faktor der Folgesaison (gestrichen: es vergrößert die Ausschläge).
+
+**Rechnung an der Kopie „Oly 0.5 S-C“** (beide Ligen, Faktor 1,00, ohne Transfers, Zinsen und Bau, je Saison 36 % neue Verträge; als gälte die Regel ab Saison 1):
+
+| | Einnahmen S1 / S5 / S12 | Gehälter S1 / S5 / S12 | Kassen Ende S1 / S5 / S12 |
+|---|---|---|---|
+| ohne Wachstum | 2.403 / 2.403 / 2.403 | 2.379 / 2.379 / 2.379 | 1.588 / 1.588 / 1.588 |
+| mit Wachstum | 2.403 / 2.509 / 2.774 | 2.379 / 2.471 / 2.732 | 1.588 / 1.629 / 1.750 |
+
+**Benchmark** (`lauf.ts`, 4 Saaten, Faktor fest 1, Einnahmen je Klub Liga 1 / Liga 2, S1 → S12). Wie viel davon ankommt, hängt davon ab, wie viel die Klubs für Gehälter ausgeben:
+
+| Klubs geben für Gehälter aus | ohne Wachstum | mit Wachstum |
+|---|---|---|
+| wie im Modell vorsichtig (72 bis 84 %) | 96/55 → 55/31 | 96/55 → 85/48 |
+| wie unsere Vorstände (94 bis 106 %) | 96/55 → 102/58 | 96/55 → 112/64 |
+
+## Noch offen
+
+Verrechnung zum Saisonwechsel (`verrechnung` in der Rechnung ist vorbereitet, immer 0; Nachsteuern über den Folgefaktor ist gestrichen), Anzeige der Liga-Bilanz, Ausland.

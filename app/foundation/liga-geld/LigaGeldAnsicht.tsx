@@ -143,7 +143,7 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
                 <tr>
                   <Kopf id="rang" name="#" sort={sort} setSort={setSort} aufZuerst />
                   <Kopf id="name" name="Klub" sort={sort} setSort={setSort} aufZuerst />
-                  <Kopf id="einnahmen" name="Feste Einnahmen" sort={sort} setSort={setSort} zahl />
+                  <Kopf id="einnahmen" name={daten.alleEinnahmen ? "Erwartete Einnahmen" : "Feste Einnahmen"} sort={sort} setSort={setSort} zahl />
                   {mitKasse ? <Kopf id="kasse" name="Startkasse" sort={sort} setSort={setSort} zahl /> : null}
                   {mitGehalt ? <Kopf id="kader" name="Kader" sort={sort} setSort={setSort} zahl /> : null}
                   {mitGehalt ? <Kopf id="gehalt" name="Gehalt jetzt" sort={sort} setSort={setSort} zahl /> : null}
@@ -172,7 +172,7 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
               </tbody>
             </table>
           </div>
-          <p className="lgd-fuss">Feste Einnahmen sind TV-Geld und Sponsor, wie sie heute geplant werden. Bei anderen Klubs kennt man nur die ungefähre Höhe.</p>
+          <p className="lgd-fuss">{daten.alleEinnahmen ? "Erwartete Einnahmen sind alles, was diese Saison reinkommen soll (TV-Geld, Sponsor, Tickets, Marketing, Boni)." : "Feste Einnahmen sind TV-Geld und Sponsor, wie sie heute geplant werden."} Bei anderen Klubs kennt man nur die ungefähre Höhe.</p>
         </section>
 
         <section className="lgd-tafel lgd-mein" aria-label="Dein Geld">
@@ -184,7 +184,7 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
                 <dd>{f1(lage.festeEinnahmen)}</dd>
               </div>
               <div>
-                <dt>Tickets und Marketing, vorsichtig</dt>
+                <dt>{daten.alleEinnahmen ? "Tickets, Marketing, Boni" : "Tickets und Marketing, vorsichtig"}</dt>
                 <dd>+ {f1(lage.nebenEinnahmen)}</dd>
               </div>
               <div className="summe">

@@ -49,6 +49,8 @@ export const LEIH_ENTWICKLER_NORMIERER = 0.36;
  * anderen Spieler ist der Academy-Bonus exakt 0 — deshalb ist das die einzige ehrliche Bezugsgroesse.
  */
 export const LEIH_ACADEMY_MEDIAN_ANTEIL = 0.77;
+/** GEBAEUDE_WERTE (24.12.): Median-Anteil der Kaderspieler bis 23 Jahre je Klub (Abbild S-C). */
+export const LEIH_ACADEMY_MEDIAN_ANTEIL_ALTER = 0.5;
 
 /**
  * Rating-Grenze der Academy-Berechtigung. `resolveLowTierGrade` (organic-season-progression.ts) stuft
@@ -111,6 +113,8 @@ export type SponsorLeihPassungEingabe = {
   beliebtheit: number;
   /** Anteil des Kaders mit Rating < 45. `null`, solange es keinen Kader gibt (Saison 1 vor dem Draft). */
   academyBerechtigtAnteil?: number | null;
+  /** GEBAEUDE_WERTE (24.12.): Median-Anteil, auf den sich der Anteil oben bezieht, wenn die Akademie nach Alter trifft (`LEIH_ACADEMY_MEDIAN_ANTEIL_ALTER`). */
+  academyMedianAnteil?: number;
   /** Offene Kaderplaetze (`playerOpt − Kadergroesse`), 0 ohne Kader. */
   kaderLuecke?: number;
 };
@@ -190,7 +194,7 @@ function passungRoh(input: SponsorLeihPassungEingabe): number {
         sponsorLeihEntwicklungsFaktor(input) *
         (input.academyBerechtigtAnteil == null
           ? 1
-          : clamp(input.academyBerechtigtAnteil / LEIH_ACADEMY_MEDIAN_ANTEIL, 0, 1.2))
+          : clamp(input.academyBerechtigtAnteil / (input.academyMedianAnteil ?? LEIH_ACADEMY_MEDIAN_ANTEIL), 0, 1.2))
       );
     case "specialist_wing":
       // DER FLUEGEL IST EIN SONDERFALL, und zwar ein belegter: den Routenbonus von 8 % bekommt jedes

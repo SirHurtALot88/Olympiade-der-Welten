@@ -4696,6 +4696,10 @@
   // Fusslinie relativ zum Zeichenanker y — so steht der Baukasten (Zelle bei y-46*Z, Sohle
   // der LPC-Figur in Zellzeile ~61-62, gemessen per renderProbe).
   const PIXEL_FUSS=15.5;
+  // SCHWEBER (Chris, 24.12.: "robotnik ist n invasions space ship der muesste eher schweben"): reine Anzeige.
+  // Wert = Flughoehe als Anteil der Bezugshoehe. Die Figur wippt ueber einem Bodenschatten; bei K.o./Sturz faellt
+  // sie in PIXEL_SCHWEBE_FALL Sekunden herunter (Absturz). Weitere Flieger: hier eintragen.
+  const PIXEL_SCHWEBT={Robotnik:0.3}, PIXEL_SCHWEBE_FALL=0.45;
   const pixelFigurSpeicher=new Map();   // Name -> {fig, bilder:Map(datei->{im,mass,fehler})}
   const pixelAnzeige=new WeakMap();     // Einheit -> {hp, trefferT, downT} (nur Anzeige)
   function pixelMessen(im,frames){
@@ -5029,11 +5033,20 @@
     const k8=(u.vizBlick8!=null&&u.vizBlick8>=0&&u.vizBlick8<8)?u.vizBlick8:-1;
     const diagName=(k8===1||k8===3)?"south-east":(k8===5||k8===7)?"north-east":null;
     const diagSpiegel=(k8===3||k8===5);
+    let hub=0;
+    const flug=PIXEL_SCHWEBT[u.n];
+    if(flug){
+      const fall=istUnten?Math.min(1,Math.max(0,(t-rec.downT)/PIXEL_SCHWEBE_FALL)):0;
+      hub=PIXEL_HOEHE*G*(flug+0.05*Math.sin(t*2.6+(Number(u.id)||0)))*(1-fall*fall);
+      ctx.save(); ctx.fillStyle="rgba(0,0,0,0.38)"; ctx.beginPath();
+      const rx=grund.mass.breite*s*(0.34-0.08*Math.min(1,hub/(PIXEL_HOEHE*G*0.35)));
+      ctx.ellipse(x,fussY,rx,rx*0.42,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
     const zeichneBild=(e,f,dx,dy,winkel,spiegeln)=>{
       const m=e.mass;
       ctx.save();
       ctx.imageSmoothingEnabled=false;
-      ctx.translate(x+(dx||0),fussY+(dy||0));
+      ctx.translate(x+(dx||0),fussY-hub+(dy||0));
       if(winkel)ctx.rotate(winkel);
       if(spiegeln)ctx.scale(-1,1);
       try{ ctx.drawImage(e.im,f*m.fw,0,m.fw,m.fh,-m.mitteX*s,-m.unten*s,m.fw*s,m.fh*s); }catch(err){}
@@ -9049,6 +9062,7 @@
     "Rhyx'Tal":["nahkampf","faeuste"],
     "Riley Le Rogue":["assassine","schwert"],
     "Robocop":["fernkampf","schusswaffe"],
+    "Robotnik":["nahkampf","peitsche"],
     "Roddox Harthelm":["nahkampf","keule"],
     "Rok Kyl":["nahkampf","klauen"],
     "Ronin":["nahkampf","schwert"],
@@ -9839,6 +9853,7 @@
     "Rhyx'Tal":2,
     "Riley Le Rogue":2,
     "Robocop":3,
+    "Robotnik":3,
     "Roddox Harthelm":1,
     "Rok Kyl":2,
     "Ronin":0,

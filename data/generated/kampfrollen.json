@@ -560,6 +560,7 @@
     "Rhyx'Tal": {"rolle": "nahkampf", "waffe": "faeuste", "sicher": true, "ruestung": "mittel", "tagsSicher": false},
     "Riley Le Rogue": {"rolle": "assassine", "waffe": "schwert", "sicher": false, "ruestung": "mittel", "tagsSicher": true},
     "Robocop": {"rolle": "fernkampf", "waffe": "schusswaffe", "sicher": false, "ruestung": "schwer", "tagsSicher": false},
+    "Robotnik": {"rolle": "nahkampf", "waffe": "peitsche", "sicher": false, "ruestung": "schwer", "tagsSicher": false},
     "Roddox Harthelm": {"rolle": "nahkampf", "waffe": "keule", "sicher": true, "ruestung": "leicht", "tagsSicher": true},
     "Rok Kyl": {"rolle": "nahkampf", "waffe": "klauen", "sicher": false, "ruestung": "mittel", "tagsSicher": true},
     "Ronin": {"rolle": "nahkampf", "waffe": "schwert", "sicher": true, "ruestung": "keine", "tagsSicher": true},

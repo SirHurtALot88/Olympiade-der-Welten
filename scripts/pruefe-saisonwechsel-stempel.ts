@@ -88,6 +88,7 @@ import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { arenaStartFuer } from "@/lib/resolve/arena-start";
+import { arenaSpreizungFuer } from "@/lib/resolve/arena-spreizung";
 import { startVertrauenFuer } from "@/lib/resolve/start-vertrauen";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
@@ -149,6 +150,8 @@ import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { ligageldFuer } from "@/lib/resolve/ligageld";
+import { geldRestFuer } from "@/lib/resolve/geld-rest";
+import { lohnWachstumFuer } from "@/lib/resolve/lohn-wachstum";
 import { lohnKlassenFuer } from "@/lib/resolve/lohn-klassen";
 import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { vorstandReglerFuer } from "@/lib/resolve/vorstand-regler";
@@ -166,6 +169,7 @@ import { teamKernFuer } from "@/lib/resolve/team-kern";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
+import { gebaeudeWerteFuer } from "@/lib/resolve/gebaeude-werte";
 import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { abgangsRegelnFuer } from "@/lib/resolve/abgangs-regeln";
@@ -265,9 +269,11 @@ import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { sponsorOhneRangFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { sponsorTreueFuer } from "@/lib/resolve/sponsor-treue";
+import { sponsorVertragsformFuer } from "@/lib/resolve/sponsor-vertragsform";
 import { sponsorScheinZielFuer } from "@/lib/resolve/sponsor-schein-ziel";
 import { sponsorLosFuer } from "@/lib/resolve/sponsor-los";
 import { startplatzLigaFuer } from "@/lib/resolve/startplatz-liga";
+import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { startZieleFuer } from "@/lib/resolve/start-ziele";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
 import { marktwertAufschlagFuer } from "@/lib/resolve/marktwert-aufschlag";
@@ -433,10 +439,13 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandBuchung", "auslandBuchung", auslandBuchungFuer(gs, md)),
     z("apronScharf", "apronScharf", apronScharfFuer(gs, md)),
     z("ligageld", "ligageld", ligageldFuer(gs, md)),
+    z("geldRest", "geldRest", geldRestFuer(gs, md)),
+    z("lohnWachstum", "lohnWachstum", lohnWachstumFuer(gs, md)),
     z("lohnKlassen", "lohnKlassen", lohnKlassenFuer(gs, md)),
     z("lohnUnten", "lohnUnten", lohnUntenFuer(gs, md)),
     z("gebaeudeUeberschuss", "gebaeudeUeberschuss", gebaeudeUeberschussFuer(gs, md)),
     z("gebaeudeArten", "gebaeudeArten", gebaeudeArtenFuer(gs, md)),
+    z("gebaeudeWerte", "gebaeudeWerte", gebaeudeWerteFuer(gs, md)),
     z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("abgabeAufloesung", "abgabeAufloesung", abgabeAufloesungFuer(gs, md)),
     z("vertragAufloesen", "vertragAufloesen", vertragAufloesenFuer(gs, md)),
@@ -521,10 +530,12 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
     z("sponsorTreue", "sponsorTreue", sponsorTreueFuer(gs, md)),
+    z("sponsorVertragsform", "sponsorVertragsform", sponsorVertragsformFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),
     z("startplatzLiga", "startplatzLiga", startplatzLigaFuer(gs, md)),
     z("sponsorLos", "sponsorLos", sponsorLosFuer(gs, md)),
     z("startZiele", "startZiele", startZieleFuer(gs, md)),
+    z("sponsorNachDraft", "sponsorNachDraft", sponsorNachDraftFuer(gs)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),
     z("auslandGeld", "auslandGeld", auslandGeldFuer(gs, md)),
@@ -550,6 +561,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
+    z("arenaSpreizung", "arenaSpreizung", arenaSpreizungFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
     z("staffelStrecke", "staffelStrecke", staffelStreckeFuer(gs, md)),

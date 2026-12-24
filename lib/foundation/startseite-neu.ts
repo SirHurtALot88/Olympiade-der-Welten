@@ -15,6 +15,7 @@ import { minuskartenDringend, minuskartenFristFuer, minuskartenHinweis } from "@
 import { buildSpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
 import { baueSterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { spieltagErgebnisse, type StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { AbgeleiteteEntscheidung } from "@/lib/foundation/startseite-modern-zustand";
@@ -61,6 +62,10 @@ export type StartSponsor = {
   einheit: string | null;
   erfuellung: number | null;
   bringtBis: number | null;
+  /** „Heute: …“ unter dem Zielsatz. */
+  standSatz: string | null;
+  /** Stufen in echten Betraegen (Sponsorenseite und Buchung rechnen gleich). */
+  stufen: Array<{ text: string; betrag: number | null }>;
   garantie: number;
   gebucht: number;
   boxen: StartSponsorBox[];
@@ -87,6 +92,8 @@ export type StartBelastet = { spieler: StartSpieler; wert: number };
 export type StartseiteNeu = {
   kasse: StartKasse | null;
   sponsor: StartSponsor | null;
+  /** Neues Spiel: Die Sponsoren melden sich erst nach dem Draft (Stempel sponsorNachDraft). */
+  sponsorNachDraft: boolean;
   kaderGroesse: number;
   verletzte: StartVerletzt[];
   belastet: StartBelastet[];
@@ -187,21 +194,29 @@ function baueSponsor(gameState: GameState, teamId: string, rang: number | null):
     if (!u || !v) return null;
     const z = u.ziel;
     const gebucht = u.hochrechnung?.gebucht ?? 0;
+    // Rang-Prämien zahlt nur die Vertragsart "praemie"; bei "fest" kommt obendrauf allein das Sponsorziel.
+    const nurFest = v.art === "fest";
     const boxen: StartSponsorBox[] = [
-      { titel: "Garantie", wert: `${de1(v.garantie)} C`, unter: gebucht > 0 ? `${de1(gebucht)} C schon gebucht` : "je Spieltag gezahlt", erreicht: false },
+      { titel: nurFest ? "Fest je Saison" : "Garantie", wert: `${de1(v.garantie)} C`, unter: gebucht > 0 ? `${de1(gebucht)} C schon gebucht` : "je Spieltag gezahlt", erreicht: false },
     ];
-    for (const marke of v.marken.slice(0, 3)) {
-      const fehlt = rang == null ? null : rang - marke.rang;
-      boxen.push({
-        titel: `${marke.name.replace("Ueberraschung", "Überraschung")}: Platz ${marke.rang}`,
-        wert: `+${de1(marke.betrag)} C`,
-        unter: fehlt == null ? "noch ohne Wertung" : fehlt <= 0 ? "Stand heute erreicht" : fehlt === 1 ? "ein Platz fehlt" : `${fehlt} Plätze fehlen`,
-        erreicht: fehlt != null && fehlt <= 0,
-      });
-    }
-    const offen = boxen.slice(1).find((b) => !b.erreicht);
-    if (offen) offen.naechste = true;
-    if (v.marken.length === 0) {
+    if (v.art === "praemie") {
+      for (const marke of v.marken.slice(0, 3)) {
+        const fehlt = rang == null ? null : rang - marke.rang;
+        boxen.push({
+          titel: `${marke.name.replace("Ueberraschung", "Überraschung")}: Platz ${marke.rang}`,
+          wert: `+${de1(marke.betrag)} C`,
+          unter: fehlt == null ? "noch ohne Wertung" : fehlt <= 0 ? "Stand heute erreicht" : fehlt === 1 ? "ein Platz fehlt" : `${fehlt} Plätze fehlen`,
+          erreicht: fehlt != null && fehlt <= 0,
+        });
+      }
+      const offen = boxen.slice(1).find((b) => !b.erreicht);
+      if (offen) offen.naechste = true;
+    } else if (nurFest) {
+      if (z && !z.kaderOffen) {
+        boxen.push({ titel: "Bei Abrechnung heute", wert: `+${de1(z.bonusHeute)} C`, unter: "vom Sponsorziel", erreicht: z.erfuellung >= 1 });
+      }
+      if (z) boxen.push({ titel: "Bonus bis zu", wert: `+${de1(z.zielMax)} C`, unter: (z.kaderOffen ? null : z.naechsteStufe) ?? "am Saisonende", erreicht: false });
+    } else {
       boxen.push({ titel: "Erwartet", wert: `${de1(v.erwartung)} C`, unter: `bei Platz ${v.erwartungsrang}`, erreicht: false });
       boxen.push({ titel: "Höchstens", wert: `${de1(v.maximum)} C`, unter: "im besten Fall", erreicht: false });
     }
@@ -211,11 +226,13 @@ function baueSponsor(gameState: GameState, teamId: string, rang: number | null):
       aufgabe: z?.aufgabe ?? null,
       wasZaehlt: z?.wasZaehlt ?? null,
       platzZiel: Boolean(z?.kleinerBesser),
-      stand: z ? z.stand : null,
-      ziel: z ? z.ziel : null,
+      stand: z && !z.kaderOffen ? z.stand : null,
+      ziel: z && !z.kaderOffen ? z.ziel : null,
       einheit: z?.einheit ?? null,
-      erfuellung: z ? z.erfuellung : null,
+      erfuellung: z && !z.kaderOffen ? z.erfuellung : null,
       bringtBis: z ? z.zielMax : null,
+      standSatz: z?.standSatz ?? null,
+      stufen: z?.leiter ? [...z.leiter.stufen.map((s) => ({ text: s.text, betrag: s.betrag as number | null })), { text: `nichts ${z.leiter.nichts.text}`, betrag: null }] : [],
       garantie: v.garantie,
       gebucht,
       boxen,
@@ -313,6 +330,7 @@ export function baueStartseiteNeu(eingabe: { gameState: GameState; teamId: strin
   return {
     kasse: baueKasse(gameState, teamId),
     sponsor: baueSponsor(gameState, teamId, sd.eigene?.rang ?? null),
+    sponsorNachDraft: sponsorWartetAufDraft(gameState),
     kaderGroesse: kader.length,
     verletzte,
     belastet,

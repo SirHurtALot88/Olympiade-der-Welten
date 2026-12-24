@@ -14,7 +14,7 @@ import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { previewFacilitySeasonEndFinance } from "@/lib/facilities/facility-season-end-service";
 import { FACILITY_CATALOG, getFacilityLevelDefinition, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { calculateFacilityMaintenanceCost, FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
-import { applyRecoveryFacilityModifiers, applyTrainingXpFacilityModifiers, facilityBaseIncome, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { applyRecoveryFacilityModifiers, applyTrainingXpFacilityModifiers, facilityBaseIncome, facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { countTeamRosterFocusAxes } from "@/lib/facilities/specialist-wing-variant-choice";
 import { countTeamInjuredPlayers, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-injury-service";
@@ -798,8 +798,8 @@ function buildBudgetPlan(gameState: GameState, context: TeamContext): AiTeamBudg
   };
 }
 
-function getFacilityExpectedEffect(facilityId: FacilityId, nextLevel: number) {
-  return getFacilityLevelDefinition(facilityId, nextLevel)?.effectDescription ?? "kein Zusatzeffekt";
+function getFacilityExpectedEffect(teamFacilities: ReturnType<typeof getTeamFacilityState>, facilityId: FacilityId, nextLevel: number) {
+  return facilityLevelDefinitionFuer(teamFacilities, facilityId, nextLevel)?.effectDescription ?? "kein Zusatzeffekt";
 }
 
 function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPlan: AiTeamBudgetPlanPreview, profile: AiTeamManagementProfile) {
@@ -1156,6 +1156,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       cost: round(cost, 2),
       maintenanceCost: round(maintenanceCost, 2),
       expectedEffect: getFacilityExpectedEffect(
+        teamFacilities,
         facility.facilityId,
         action === "upgrade_existing" || action === "build_new" ? nextLevel : action === "downgrade_or_ignore_if_no_cash" ? downgradeLevel : currentLevel,
       ),

@@ -146,7 +146,7 @@ function stadionKandidat(gs: GameState, teamId: string, rest: number): Ueberschu
   const bereiche: ArenaBereich[] = ["sitz", "steh"];
   const kandidaten = bereiche
     .filter((b) => schnitt.auslastung[b] >= GEBAEUDE_UEBERSCHUSS.stadionAuslastungAb)
-    .filter((b) => stand.ausbauSaison[b] < KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON && schritteGebaut(b, stand.plaetze[b]) < maxSchritte(b))
+    .filter((b) => stand.ausbauSaison[b] < KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON && schritteGebaut(b, stand.plaetze[b], stand.massstab) < maxSchritte(b))
     .sort((a, b) => schnitt.auslastung[b] - schnitt.auslastung[a]);
   for (const b of kandidaten) {
     const kosten = ausbauKosten(gs, teamId, { [b]: 1 });

@@ -20,6 +20,7 @@ import {
   getFacilityLevel,
   getScoutingConfidence,
   getTeamFacilityState,
+  facilityBeschreibung,
 } from "@/lib/facilities/facility-effects";
 import { getTeamDevelopmentTrainingBonusPct } from "@/lib/foundation/team-development-tendency";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
@@ -381,7 +382,7 @@ export function useFoundationCrossTabTraining(input: {
       return {
         id: facility.facilityId,
         name: facility.label,
-        description: facility.facilityId === "fan_shop" && input.selectedTeamFacilityState.fanartikelFaktor != null ? FANARTIKEL_BESCHREIBUNG : facility.description,
+        description: facility.facilityId === "fan_shop" && input.selectedTeamFacilityState.fanartikelFaktor != null ? FANARTIKEL_BESCHREIBUNG : facilityBeschreibung(input.selectedTeamFacilityState, facility.facilityId),
         effect: facility.effectDescription,
         level,
         nextLevel,
@@ -410,6 +411,7 @@ export function useFoundationCrossTabTraining(input: {
         currentEffect: currentLevel ? effektMitReha(input.gameState, facility.facilityId, level, facilityEffectText(input.selectedTeamFacilityState, facility.facilityId, level) ?? currentLevel.effectDescription) : "Level 0: kein Effekt",
         nextLevelEffect: nextLevelDefinition ? effektMitReha(input.gameState, facility.facilityId, nextLevel, facilityEffectText(input.selectedTeamFacilityState, facility.facilityId, nextLevel) ?? nextLevelDefinition.effectDescription) : "Max Level erreicht",
         rehaAktiv: rehaZusatzFuer(input.gameState, facility.facilityId, 1) !== "",
+        gebaeudeWerte: input.selectedTeamFacilityState.gebaeudeWerte ?? null,
         variant: facility.facilityId === "specialist_wing" && level > 0 ? (state?.activeVariant ?? null) : null,
         bauzeitAktiv: bauzeitAn,
         bau: (() => {

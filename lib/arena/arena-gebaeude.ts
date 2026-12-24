@@ -22,5 +22,6 @@ export function ohneAltesArenaGebaeude(gameState: GameState, teamFacilities: Tea
 /** Der Unterhalt der gebauten Ausbau-Schritte eines Teams je Saison (0 ohne gueltige Regel). Er laeuft je Spieltag (1/N), auch bei leeren Plaetzen. */
 export function arenaUnterhaltDerSaison(gameState: GameState, teamId: string): number {
   if (!arenaAktiv(gameState)) return 0;
-  return unterhaltSaison(holeArenaStand(gameState, teamId).plaetze);
+  const stand = holeArenaStand(gameState, teamId);
+  return unterhaltSaison(stand.plaetze, stand.massstab);
 }

@@ -97,7 +97,7 @@ export const KAPITEL: readonly Kapitel[] = [
         titel: "Zum Budget-Gespräch",
         was: "Vor der Saison verhandelst du einmal mit dem Vorstand.",
         tust: "Klick auf „Zum Gespräch“.",
-        wirkt: "Du kommst an den Verhandlungstisch. Ohne Unterschrift startet der Draft nicht, in neuen Spielen wählst du danach noch den Sponsor.",
+        wirkt: "Du kommst an den Verhandlungstisch. Ohne Unterschrift startet der Draft nicht. Den Sponsor wählst du in neuen Spielen nach dem Draft.",
         bereich: "vorstand", erledigt: "budget",
       },
     ],

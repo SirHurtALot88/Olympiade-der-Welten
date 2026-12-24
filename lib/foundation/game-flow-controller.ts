@@ -1,3 +1,4 @@
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import type { GamePhase, GameState, NewGameFlowStepId, NewGameFlowStepStatus } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
@@ -503,18 +504,21 @@ function buildOnboardingFlowSteps(gameState: GameState, activeTeamId: string | n
       stepId: "choose_sponsor",
       label: "Sponsor wählen",
       cta: "Weiter: Sponsor wählen",
+      // SPONSOR_NACH_DRAFT (24.12.): solange die Angebote auf den Draft warten, ist der Schritt weder faellig noch eine Warnung.
       status:
         !teamId
           ? "blocked"
           : getTeamSponsorContract(gameState, teamId)
             ? "completed"
-            : resolveOnboardingStepStatus(flow, "choose_sponsor", gameState, teamId),
+            : sponsorWartetAufDraft(gameState)
+              ? "optional"
+              : resolveOnboardingStepStatus(flow, "choose_sponsor", gameState, teamId),
       // NICHT "teams": der Sponsor-Vertrag wird im Sponsoren-Reiter (`prize`) gewaehlt.
       targetView: "prize",
       targetPanel: "sponsor-choice",
       teamId,
       blockers: teamId ? [] : ["no_active_team"],
-      warnings: teamId && !getTeamSponsorContract(gameState, teamId) ? ["sponsor_choice_required"] : [],
+      warnings: teamId && !getTeamSponsorContract(gameState, teamId) && !sponsorWartetAufDraft(gameState) ? ["sponsor_choice_required"] : [],
     }),
     step({
       stepId: "first_transfers",
@@ -819,7 +823,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
       // Vor Spieltag 1 meldet der Schritt ein eigenes, sichtbares Gelb (Taktgeber zeigt ihn dann trotz „optional“); danach ist die
       // Wahl gesperrt. Delegiert (`sponsor: "ki"`) wählt die KI zum ersten Spieltag, dann keine Warnung an den Menschen.
       warnings:
-        hasActiveTeam && !hasSponsorContract
+        hasActiveTeam && !hasSponsorContract && !sponsorWartetAufDraft(gameState)
           ? [sponsorWahlVorSpieltagEinsOffen(gameState, activeTeamId) ? "sponsor_choice_open_before_matchday_1" : "sponsor_choice_required"]
           : [],
     }),

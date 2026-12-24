@@ -32,7 +32,7 @@ export default function DraftGeldZeile({ lage, kandidat, gameState, teamId }: { 
         <b className={gehaltTon} data-testid="draft-geld-gehalt">{f1(lage.gehalt)} C</b>
         <small>{luft >= 0 ? `noch ${f1(luft)} bis empfohlen` : `${f1(-luft)} über empfohlen`}</small>
       </div>
-      <div title={`Feste Einnahmen (TV-Geld und Sponsor) ${f1(lage.festeEinnahmen)} C plus vorsichtig Tickets und Marketing ${f1(lage.nebenEinnahmen)} C.`}>
+      <div title={`Feste Einnahmen (TV-Geld und Sponsor) ${f1(lage.festeEinnahmen)} C plus eigene Einnahmen wie Tickets und Marketing ${f1(lage.nebenEinnahmen)} C.`}>
         <span>Trägt sich</span>
         <b>{f1(lage.einnahmen)} C</b>
         <small>empfohlen {f1(lage.empfohlen)} · höchstens {f1(lage.hoechstens)}</small>

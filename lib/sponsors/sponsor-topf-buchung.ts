@@ -15,6 +15,7 @@ import { summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { gueltigerSponsorStempel, sponsorLeistungAktiv, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { SPONSOR_STERNE, grundMitSockelPlus, r1 as rs1, sterneAuszahlung, sterneGarantie, sterneKonditionen, sternfaktor, treueBonusSterne, wagnisFaktor, zielBonus, type SterneKonditionen } from "@/lib/sponsors/sponsor-sterne-modell";
 import { messeSterneZiel, zielLatte, type SterneZielStand } from "@/lib/sponsors/sponsor-sterne-ziele";
+import { SPONSOR_VERTRAGSFORM } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { evaluateSpecialComponentStage } from "@/lib/sponsor/sponsor-objective-evaluator";
 import {
   SPONSOR_FARBEN,
@@ -97,16 +98,16 @@ export function sterneBlock(
   let ziel: NonNullable<SponsorTopfTeamStand["sterne"]>["ziel"] = null;
   if (profil.zielTyp && profil.zielMax > 0) {
     try {
-      const l = zielLatte(gameState, teamId, profil.zielTyp, profil.hausfarbe, profil.termine, profil.zielTyp === "saisonergebnis" ? saisonHochrechnung(gameState, teamId, sterneGarantie(k, vertragsart)) : undefined);
-      ziel = { typ: profil.zielTyp, start: l.start, ziel: l.ziel, null: l.null };
+      const l = zielLatte(gameState, teamId, profil.zielTyp, profil.hausfarbe, profil.termine, profil.zielTyp === "saisonergebnis" ? saisonHochrechnung(gameState, teamId, sterneGarantie(k, vertragsart)) : undefined, profil.form ? profil : null);
+      ziel = { typ: profil.zielTyp, start: l.start, ziel: l.ziel, null: l.null, ...(l.schwelle ? { schwelle: l.schwelle } : {}) };
     } catch {
       ziel = null;
     }
   }
   return {
     sterne: profil.sterne,
-    sternfaktor: sternfaktor(profil.sterne),
-    wagnis: wagnisFaktor(vertragsart),
+    sternfaktor: profil.form ? SPONSOR_VERTRAGSFORM.sternfaktor[profil.sterne] : sternfaktor(profil.sterne),
+    wagnis: profil.form ? SPONSOR_VERTRAGSFORM.formen[profil.form].wagnis : wagnisFaktor(vertragsart),
     zielrang: k.zielrang,
     garantie: sterneGarantie(k, vertragsart),
     fest: k.fest,
@@ -210,7 +211,9 @@ function vorlaeufigerStand(gameState: GameState, stempel: NonNullable<ReturnType
     const vertrag = gameState.seasonState.sponsorContractsByTeamId?.[team.teamId];
     const tv = vertrag?.sponsorTopf;
     const profil = sterne ? tv?.sterne ?? null : null;
-    const gVorl = profil ? rs1(grundMitSockelPlus(vorl?.grund[team.teamId] ?? 0, profil)) : vorl?.grund[team.teamId] ?? 0;
+    const basis = vorl?.grund[team.teamId] ?? 0;
+    const zugesagt = profil?.form && tv?.zugesagt?.seasonId === gameState.seasonState.seasonId ? tv.zugesagt.garantie : null;
+    const gVorl = zugesagt != null ? zugesagt / SPONSOR_STERNE.wagnis.fest : profil ? (profil.form ? grundMitSockelPlus(basis, profil) : rs1(grundMitSockelPlus(basis, profil))) : basis;
     const nLiga = ligaGroesseVon(gameState, team.teamId);
     teams[team.teamId] = {
       ...(profil && tv ? { sterne: sterneBlockOhneZiel(profil, tv.vertragsart, gVorl, (nLiga + 1) / 2, nLiga, istErsteSaison(gameState)) } : {}),
@@ -222,7 +225,7 @@ function vorlaeufigerStand(gameState: GameState, stempel: NonNullable<ReturnType
       vertragsart: tv?.vertragsart ?? null,
       passung: 1,
       treue: profil && tv ? treueBonusSterne(profil, tv.jahr, tv.treueSaisons) : tv ? treueBonus(tv.jahr) : 0,
-      grundbetrag: gVorl,
+      grundbetrag: rs1(gVorl),
       kosten: 0,
       planEinnahmen: 0,
       kaderwert: 0,
@@ -248,8 +251,8 @@ function sterneBlockOhneZiel(profil: SponsorSterneProfil, art: SponsorVertragsar
   const k = sterneKonditionen(grund, e, n, saison1);
   return {
     sterne: profil.sterne,
-    sternfaktor: sternfaktor(profil.sterne),
-    wagnis: wagnisFaktor(art),
+    sternfaktor: profil.form ? SPONSOR_VERTRAGSFORM.sternfaktor[profil.sterne] : sternfaktor(profil.sterne),
+    wagnis: profil.form ? SPONSOR_VERTRAGSFORM.formen[profil.form].wagnis : wagnisFaktor(art),
     zielrang: k.zielrang,
     garantie: sterneGarantie(k, art),
     fest: k.fest,
@@ -479,6 +482,16 @@ export function sterneZielStand(gameState: GameState, contract: TeamSponsorContr
   try {
     const hoch = !latte && p.zielTyp === "saisonergebnis" && t?.sterne ? saisonHochrechnung(gameState, contract.teamId, t.sterne.garantie) : undefined;
     return messeSterneZiel(gameState, contract.teamId, p, latte, hoch);
+  } catch {
+    return null;
+  }
+}
+
+/** Das Sponsorziel eines ANGEBOTS, so wie es die Unterschrift bzw. der Stichtag festschreiben wuerden (`sterneBlock` rechnet die Latte genauso). `null` ohne Ziel. */
+export function angebotZielStand(gameState: GameState, teamId: string, profil: SponsorSterneProfil, garantie: number): SterneZielStand | null {
+  try {
+    const hoch = profil.zielTyp === "saisonergebnis" ? saisonHochrechnung(gameState, teamId, garantie) : undefined;
+    return messeSterneZiel(gameState, teamId, profil, null, hoch);
   } catch {
     return null;
   }

@@ -103,6 +103,7 @@ import { WECHSEL_AUFSCHLAG_MIN } from "@/lib/market/spieler-zustimmung";
 import { LOHN_FAKTOR_LAND, lohnFaktorLand } from "./lohn-land";
 import { auslandFesteEinnahmen, auslandGeldTeile } from "./auslands-geld";
 import { STARTBUDGET_LIGAGELD_AUSLAND_LIGA2 } from "@/lib/resolve/startbudget-ligageld";
+import { lohnWachstumEinnahmenFaktor } from "@/lib/sponsors/geld-rest-modell";
 import { LIGAGELD, ligageldMitte, ligageldPreisgeld, ligageldSockel } from "@/lib/sponsors/ligageld-modell";
 import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
 import type { AuslandBuchungModus, GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
@@ -198,11 +199,13 @@ export function auslandsEinnahmen(input: {
     for (const t of input.teams) {
       const stamm = input.stammVon.get(t.id);
       if (!stamm) continue;
-      ist.set(t.id, einnahmenVon(stamm, input.faktor));
-      plan.set(t.id, einnahmenVon(stamm, 1));
+      ist.set(t.id, einnahmenVon(stamm, input.faktor) * lohnWachstumEinnahmenFaktor(aktiveLohnStufen));
+      plan.set(t.id, einnahmenVon(stamm, 1) * lohnWachstumEinnahmenFaktor(aktiveLohnStufen));
     }
     return { ist, plan, topf };
   }
+  // Feste Einnahmen ziehen mit dem Lohnwachstum (1 ohne Regel).
+  const mitwachsen = lohnWachstumEinnahmenFaktor(aktiveLohnStufen);
   const ligen = new Map<string, Array<{ team: SchattenTeam; stamm: TeamStammKurz }>>();
   for (const team of input.teams) {
     const stamm = input.stammVon.get(team.id);
@@ -223,9 +226,10 @@ export function auslandsEinnahmen(input: {
       let festSumme = 0;
       for (const { team, stamm } of liste) {
         const teile = auslandGeldTeile({ kontinent: k, liga: stamm.ligaStufe === 2 ? 2 : 1, n1, n2, gewicht: gewicht(stamm), summeGewicht, platz: input.ligageld.plaetze?.get(team.id), faktor: input.faktor, tvVielfaches: tvVielfachesVon(k), liga2Anteil: liga2AnteilVon(k) });
-        plan.set(team.id, (AUSLAND_GEHALT_ZIELQUOTE * teile.fest) / GEHALT_ANTEIL_FUELLEN);
-        ist.set(team.id, teile.ist);
-        festSumme += teile.fest;
+        const zuwachs = (teile.tv + teile.sponsor) * (mitwachsen - 1);
+        plan.set(team.id, (AUSLAND_GEHALT_ZIELQUOTE * teile.fest * mitwachsen) / GEHALT_ANTEIL_FUELLEN);
+        ist.set(team.id, teile.ist + zuwachs);
+        festSumme += teile.fest * mitwachsen;
       }
       topf[schluessel] = runde(festSumme);
       continue;
@@ -249,8 +253,8 @@ export function auslandsEinnahmen(input: {
         const mitte = ligageldMitte({ liga: stamm.ligaStufe === 2 ? 2 : 1, n1, n2, faktor: 1, geldkraft: geldkraftVon(stamm.kontinent) });
         const groesse = stamm.ligaStufe === 2 ? n2 : n1;
         const platz = input.ligageld.plaetze?.get(team.id) ?? (groesse + 1) / 2;
-        lgPlan = mitte;
-        lgIst = (ligageldSockel(mitte) + ligageldPreisgeld(mitte, platz, groesse)) * input.faktor;
+        lgPlan = mitte * mitwachsen;
+        lgIst = (ligageldSockel(mitte) + ligageldPreisgeld(mitte, platz, groesse)) * input.faktor * mitwachsen;
       }
       plan.set(team.id, sponsor + rest + lgPlan);
       ist.set(team.id, sponsor * input.faktor + rest * (1 + AUSLAND_UEBERSCHUSS_ELASTIZITAET * (input.faktor - 1)) + lgIst);
@@ -333,6 +337,8 @@ export function gehaltZiel(mw: number, kontinent: KontinentId, spielerId?: strin
 let aktiveGehaltWelt = false;
 /** AUSLAND-GELD (Stempel `auslandGeld`): wie `aktiveGehaltWelt` fuer die Dauer EINES Kern-Aufrufs hereingereicht (`mitLohnKurve`). */
 let aktiveAuslandGeld = false;
+/** LEICHTES WACHSTUM (Stempel `lohnWachstum`): Lohnstufen dieser Saison; die festen Auslands-Einnahmen (TV und Sponsoren) ziehen mit. Wie die anderen Schalter hereingereicht. */
+let aktiveLohnStufen = 0;
 /** GELD JE GEBIET (Stempel `geldGebiet`): TV-Vielfache nach Endmodell (`AUSLAND_TV_GEBIET`); wie die anderen Schalter fuer die Dauer EINES Kern-Aufrufs hereingereicht. */
 let aktiveGeldGebiet = false;
 
@@ -475,7 +481,9 @@ function anderswoDeutlichMehr(kontinent: KontinentId): boolean {
   return Math.max(1, ...Object.values(LOHN_FAKTOR_LAND)) >= lohnFaktorLand(kontinent, true) * (1 + WECHSEL_AUFSCHLAG_MIN) - 1e-9;
 }
 
-export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false, volleKader = false, besteFreie = false): T {
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false, volleKader = false, besteFreie = false, lohnWachstumStufen = 0): T {
+  const altStufen = aktiveLohnStufen;
+  aktiveLohnStufen = lohnWachstumStufen;
   const altBedarf = aktiverNachBedarf;
   const altVolle = aktiveVolleKader;
   const altBeste = aktiveBesteFreie;
@@ -507,6 +515,7 @@ export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: Kontinen
   try {
     return arbeit();
   } finally {
+    aktiveLohnStufen = altStufen;
     aktiveLohnKurve = alt;
     aktiveGehaltWelt = altWelt;
     aktiveAuslandGeld = altGeld;

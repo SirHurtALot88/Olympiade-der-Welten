@@ -15,6 +15,7 @@ export function erwartungJeHeimspiel(gameState: GameState, teamId: string): numb
   const stand = holeArenaStand(gameState, teamId);
   const r = rechneHeimspiel({
     plaetze: stand.plaetze,
+    massstab: stand.massstab,
     fanbasis: stand.fanbasis,
     stimmung: stand.stimmung,
     liga1: istLiga1(gameState, teamId),

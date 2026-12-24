@@ -1,3 +1,4 @@
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { randomUUID } from "@/lib/utils/random-id";
 
 import type {
@@ -47,8 +48,12 @@ import {
 } from "@/lib/sponsor/sponsor-leih-slate";
 import { baueRangmarke, sponsorRangraumFuer } from "@/lib/sponsor/sponsor-rangmarke";
 import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
+import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { GEBAEUDE_WERTE } from "@/lib/resolve/gebaeude-werte";
 import {
   ACADEMY_RATING_GRENZE,
+  LEIH_ACADEMY_MEDIAN_ANTEIL_ALTER,
   sponsorLeihPassungFuerTeam,
 } from "@/lib/sponsor/sponsor-leih-passung";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
@@ -72,8 +77,11 @@ import { buildSeasonStrategyState } from "@/lib/ai/ai-manager-doctrine-service";
 import { resolveChallengeSlotIndex } from "@/lib/sponsor/sponsor-special-objectives";
 import { gueltigerSponsorStempel, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { topfStandFuer } from "@/lib/sponsors/sponsor-topf-buchung";
-import { baueSterneAngebote, hatSterneAngebote, kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
+import { baueSterneAngebote, hatSterneAngebote, kiSterneWahl, sterneAngebotRechnung } from "@/lib/sponsors/sponsor-sterne-angebote";
+import type { SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
+import { profilMitBetraegen } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { baueTopfWahlKontext, ergaenzeTopfWahl, pruefeSterneWahl, pruefeTopfWahl, wendeTopfWahlAn, type TopfWahl, type TopfWahlKontext } from "@/lib/sponsors/sponsor-topf-wahl";
 import {
@@ -533,8 +541,14 @@ export function regenerateSponsorOffersForSeason(gameState0: GameState, teamIds?
   };
 }
 
-export function ensureSeasonSponsorOffers(gameState0: GameState): GameState {
+export function ensureSeasonSponsorOffers(
+  gameState0: GameState,
+  /** `auchVorDraftEnde`: nur der Stichtag vor Spieltag 1, damit niemand ohne Angebot in die Wertung geht. */
+  optionen?: { auchVorDraftEnde?: boolean },
+): GameState {
   const gameState = stempleRuf(gameState0);
+  // SPONSOR_NACH_DRAFT (24.12.): Angebote und Ziele entstehen aus dem gedrafteten Kader, vorher gibt es keine.
+  if (sponsorWartetAufDraft(gameState) && !optionen?.auchVorDraftEnde) return gameState;
   const seasonId = gameState.season.id;
   const existingOffers = gameState.seasonState.sponsorOffersByTeamId ?? {};
   const nextOffers: Record<string, SponsorOffer[]> = {};
@@ -614,6 +628,31 @@ export function ensureSeasonSponsorOffers(gameState0: GameState): GameState {
 
 export { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 
+
+/**
+ * GELD_REST (24.12.): haelt am Vertrag fest, was die Karte bei der Unterschrift als festen Betrag zeigt. Der Stichtag bucht genau diesen Betrag (`sichereSponsorTopf`). Nur vor dem
+ * Stichtag und nur unter der Geldregel; die Auto-Fuellung am Stichtag zeigt nichts an und merkt sich nichts.
+ */
+function merkeZugesagtenBetrag(
+  vorher: GameState,
+  gameState: GameState,
+  teamId: string,
+  profil: NonNullable<SponsorOffer["sponsorSterne"]>,
+  art: SponsorVertragsart,
+  von: string,
+): GameState {
+  const stempel = gueltigerSponsorStempel(vorher);
+  // Ohne vorlaeufigen Grundbetrag hat noch niemand einen Betrag gesehen (KI-Wahl beim Spielstart): nichts festhalten.
+  if (von === "auto" || geldRestFuer(vorher) !== "neu" || stempel?.eingefroren || stempel?.vorlaeufig?.grund[teamId] == null) return gameState;
+  const vertraege = gameState.seasonState.sponsorContractsByTeamId ?? {};
+  const vertrag = vertraege[teamId];
+  if (!vertrag?.sponsorTopf) return gameState;
+  const rechnung = sterneAngebotRechnung(vorher, teamId, profil);
+  const gezeigt = rechnung.arten.find((a) => a.art === art);
+  if (!gezeigt) return gameState;
+  const sponsorTopf = { ...vertrag.sponsorTopf, zugesagt: { seasonId: gameState.seasonState.seasonId, garantie: gezeigt.garantie, grund: rechnung.grund } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, sponsorContractsByTeamId: { ...vertraege, [teamId]: { ...vertrag, sponsorTopf } } } };
+}
 
 export function chooseSponsorOffer(input: {
   gameState: GameState;
@@ -761,6 +800,8 @@ export function chooseSponsorOffer(input: {
     const fehler = pruefeTopfWahl(input.topf) ?? pruefeSterneWahl(offer.sponsorSterne, input.topf);
     if (fehler) return { gameState: input.gameState, contract: null, error: fehler };
     const ki = kiSterneWahl(input.gameState, input.teamId, [offer], { ...input.topf, offerId: offer.offerId })!;
+    // Vertragsform: der „Bonus bis zu“ wird mit der Unterschrift festgeschrieben, so wie die Karte ihn zeigt.
+    const profil = profilMitBetraegen(input.gameState, input.teamId, offer.sponsorSterne);
     const kiFelder: Array<"vertragsart" | "laufzeit" | "farben"> = [];
     if (input.topf?.vertragsart == null) kiFelder.push("vertragsart");
     if (input.topf?.laufzeit == null) kiFelder.push("laufzeit");
@@ -770,8 +811,9 @@ export function chooseSponsorOffer(input: {
       input.teamId,
       { vertragsart: ki.vertragsart, laufzeit: ki.laufzeit, farben: ki.farben, von: input.topf?.von ?? "ki", kiFelder },
       treueSaisonsFuerMarke(input.gameState, input.teamId, offer.sponsorParentBrandId),
-      offer.sponsorSterne,
+      profil,
     );
+    nextGameState = merkeZugesagtenBetrag(input.gameState, nextGameState, input.teamId, profil, ki.vertragsart, input.topf?.von ?? "ki");
   } else if (sponsorTopfAktiv(nextGameState)) {
     const fehler = pruefeTopfWahl(input.topf);
     if (fehler) return { gameState: input.gameState, contract: null, error: fehler };
@@ -1115,6 +1157,7 @@ function scoreOfferForAi(input: {
     entwicklerGrad: number;
     /** Anteil Kader mit Rating < 45; `null`, solange es keinen Kader gibt (Saison 1 vor dem Draft). */
     academyBerechtigtAnteil: number | null;
+    academyMedianAnteil?: number;
     kaderLuecke: number;
   };
 }): number {
@@ -1289,6 +1332,7 @@ function scoreOfferForAi(input: {
             verkaufsneigung: profile?.bias.sellForProfitAggression ?? 5,
             kaderTiefeNeigung: profile?.bias.rosterDepthPreference ?? 5,
             academyBerechtigtAnteil: input.leihPassung.academyBerechtigtAnteil,
+            academyMedianAnteil: input.leihPassung.academyMedianAnteil,
             kaderLuecke: input.leihPassung.kaderLuecke,
           })
         : 1;
@@ -1381,6 +1425,8 @@ export function chooseSponsorOfferForAiTeams(
     delegierteMenschen?: boolean;
   },
 ): GameState {
+  // SPONSOR_NACH_DRAFT (24.12.): auch KI und delegierte Teams waehlen erst nach dem Draft.
+  if (sponsorWartetAufDraft(gameState)) return gameState;
   const controlSettings = settingsMap ?? buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
   let nextGameState = ensureSeasonSponsorOffers(gameState);
 
@@ -1454,9 +1500,12 @@ export function chooseSponsorOfferForAiTeams(
     // (gemessen: 1 Spieler in der ganzen Liga), und ein Anteil „0 von 0 berechtigten Spielern" waere
     // kein Befund, sondern eine Falschaussage ueber jedes Team der Liga.
     const kader = nextGameState.rosters.filter((entry) => entry.teamId === team.teamId);
-    const berechtigt = kader.filter(
-      (entry) => (ratingByPlayerId.get(entry.playerId) ?? Number.POSITIVE_INFINITY) < ACADEMY_RATING_GRENZE,
-    ).length;
+    // GEBAEUDE_WERTE (24.12.): die Akademie trifft nach Alter (bis 23), sonst wie bisher nach Wertung.
+    const akademieNachAlter = getTeamFacilityState(nextGameState, team.teamId).gebaeudeWerte?.akademieNachAlter === true;
+    const berechtigt = kader.filter((entry) => {
+      const alter = akademieNachAlter ? alterVonSpieler(nextGameState, entry.playerId) : null;
+      return alter != null ? alter <= GEBAEUDE_WERTE.akademieAlterBis : (ratingByPlayerId.get(entry.playerId) ?? Number.POSITIVE_INFINITY) < ACADEMY_RATING_GRENZE;
+    }).length;
     const leihPassung = {
       beliebtheit: computeTeamBeliebtheitFromGameState(nextGameState, team.teamId).value,
       entwicklerGrad: getTeamDevelopmentTendency({
@@ -1466,6 +1515,7 @@ export function chooseSponsorOfferForAiTeams(
         gmArchetype: getTeamGeneralManager(nextGameState, team.teamId)?.profile?.archetype ?? null,
       }).score,
       academyBerechtigtAnteil: kader.length > 0 ? berechtigt / kader.length : null,
+      ...(akademieNachAlter ? { academyMedianAnteil: LEIH_ACADEMY_MEDIAN_ANTEIL_ALTER } : {}),
       // OHNE KADER GIBT ES KEINE KADERLUECKE, sondern gar keine Aussage. Rechnete man hier
       // `playerOpt − 0`, bekaeme in Saison 1 JEDES Team dieselbe maximale Luecke (gemessen: 8 bis 14)
       // — ein konstanter Zuschlag fuer alle statt einer Unterscheidung, und der Reha-/Scouting-Term

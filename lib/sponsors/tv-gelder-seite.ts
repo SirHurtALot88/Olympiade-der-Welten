@@ -2,6 +2,8 @@
  * REITER "TV-GELDER" (22.12., Konzept `docs/design/marketing-preisgeld-konzept-21-12.md`, Scheibe S1, Mockup `public/mockups/marketing-preisgeld-21-12.html`).
  * Reine Anzeige: alles wird aus denselben Funktionen gelesen, die auch buchen (`ligageld-spielstand.ts`, `tv-geld.ts`). Ohne Ligageld nach der Wertung `null` (der Reiter erscheint nicht).
  */
+import { geldRestAnzeigeSicht } from "@/lib/sponsors/geld-rest-anzeige";
+import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
@@ -70,6 +72,8 @@ export type TvGelderSeite = {
   faktor: TvGelderFaktor;
   ligen: TvGelderLiga[];
   gesamt: number;
+  /** GELD_REST: TV-Geld und feste Sponsoren zahlen den Rest; `stichtag` sagt, ob der Betrag schon fest ist. Fehlt ohne die Regel. */
+  restRegel?: { fest: boolean };
   eigeneSponsoren: number | null;
   team: {
     name: string;
@@ -95,8 +99,10 @@ function saisonNummer(id: string): number {
   return Number(id.replace(/\D+/g, "")) || 1;
 }
 
-export function baueTvGelderSeite(gameState: GameState, teamId: string): TvGelderSeite | null {
-  if (!ligageldWertungAktiv(gameState)) return null;
+export function baueTvGelderSeite(spielstand: GameState, teamId: string): TvGelderSeite | null {
+  if (!ligageldWertungAktiv(spielstand)) return null;
+  // Vor und im Startdraft zeigt die Seite, was nach dem Draft kommt (reine Anzeige).
+  const gameState = geldRestAnzeigeSicht(spielstand);
   const eigen = ligageldTeam(gameState, teamId);
   if (!eigen) return null;
   const n = Math.max(1, spieltageDerSaison(gameState));
@@ -179,6 +185,7 @@ export function baueTvGelderSeite(gameState: GameState, teamId: string): TvGelde
     },
     ligen,
     gesamt: r1(ligen.reduce((s, l) => s + l.summe, 0)),
+    ...(geldRestStandVon(gameState) ? { restRegel: { fest: geldRestStandVon(gameState)!.stichtag != null } } : {}),
     eigeneSponsoren,
     team: {
       name: meins.name,
