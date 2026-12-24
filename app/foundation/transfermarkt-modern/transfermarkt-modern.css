@@ -110,13 +110,10 @@
 .tmk .vorst.rot{border-color:rgba(255,96,88,.5);border-left-color:var(--warn);background:rgba(255,96,88,.08)}
 .tmk .vorst.rot b{color:var(--warn)}
 .tmk .gz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(.4 * var(--u));align-items:baseline;font-size:calc(.9 * var(--u));padding:calc(.16 * var(--u)) 0;border-top:1px solid rgba(244,230,196,.07);white-space:nowrap}
-.tmk .gz span{color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+/* Nur Beschriftungen: Wert-Kästchen (`.wk`) behalten ihre Stufenfarbe. */
+.tmk .gz span:where(:not(.wk)){color:var(--leise);overflow:hidden;text-overflow:ellipsis}
 .tmk .gz b{font-size:calc(1.02 * var(--u));color:var(--tinte)}
 .tmk .gz small{color:var(--stumm);font-size:calc(.78 * var(--u));margin-left:calc(.55 * var(--u))}
-/* Wert-Kästchen in einer Zeile behalten ihre Stufenfarbe (sonst färbt `.gz span` sie grau); Zahl im Fließtext ohne Luft drumherum. */
-.tmk .gz b .wk{color:var(--wk-f);overflow:visible}
-.tmk .gz b .wk.wk-voll{color:var(--stufe-dunkel)}
-.tmk small .wk.wk-zahl{min-width:0;padding:0;height:auto}
 .tmk .apr .bn b.vm{position:absolute;top:calc(-.32 * var(--u));width:calc(.5 * var(--u));height:calc(.5 * var(--u));margin-left:calc(-.25 * var(--u));border-radius:50%;background:#fff;border:2px solid var(--grund)}
 .tmk .phase{display:flex;gap:calc(.25 * var(--u));font-size:calc(.68 * var(--u));letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
 .tmk .phase span{flex:1;text-align:center;padding:calc(.16 * var(--u)) 0;border-bottom:calc(.16 * var(--u)) solid var(--flaeche-3)}
