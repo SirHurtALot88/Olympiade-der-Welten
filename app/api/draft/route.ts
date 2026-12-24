@@ -64,6 +64,7 @@ import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, war
 import { setzeWunschLaufFort, starteWunschHintergrund, wunschHaken } from "@/lib/draft/draft-wunschlauf";
 import { baueLigaDraftAnsicht, fuelleDraftVorschau } from "@/lib/draft/liga-draft-ansicht";
 import { draftStandKennung } from "@/lib/draft/draft-vorrechnen-speicher";
+import { laufUebernahmeAktiv } from "@/lib/draft/draft-lauf-uebernahme";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { laufeScoutVorDraft } from "@/lib/scouting/scout-auftraege";
@@ -122,6 +123,13 @@ function schnellerPickAn(): boolean {
 
 /** Obergrenze fuer `maxPicks` je `ki_schritt` (Review #1619, A3): ein Aufruf rechnet synchron, ~0,1–0,2 s je Pick. */
 const LIGA_DRAFT_MAX_PICKS_JE_SCHRITT = 8;
+/**
+ * SCHNELLER TAKT (24.12.): das Tempo 3× fragt 6 Züge an und deckt nur den letzten auf. Jeder Schritt lädt, schreibt und baut die Ansicht neu
+ * (~1 s), das Buchen ist der kleinere Teil. Statt nach 6 Zügen endet er deshalb nach dieser Zeit; ein fertig vorgerechneter Lauf passt
+ * ganz hinein, ein fast fertiger auch. Rückweg `OLY_DRAFT_LAUF_UEBERNEHMEN=aus`.
+ */
+const LIGA_DRAFT_SCHNELL_AB_PICKS = 6;
+const LIGA_DRAFT_SCHNELL_BUDGET_MS = 3000;
 
 type DraftRequestBody = {
   saveId?: string;
@@ -367,7 +375,13 @@ export async function POST(request: Request) {
       case "ki_schritt": {
         holeScoutVorDraftNachVorErstemPick(persistence, saveId, vorher.gameState);
         const maxPicks = Math.max(1, Math.min(LIGA_DRAFT_MAX_PICKS_JE_SCHRITT, Math.floor(Number(body.maxPicks) || 1)));
-        ergebnis = await laufeKiZuegeMitClaude({ persistence, saveId, maxPicks, erwarteteNr });
+        const schnell = maxPicks >= LIGA_DRAFT_SCHNELL_AB_PICKS && laufUebernahmeAktiv();
+        ergebnis = await laufeKiZuegeMitClaude({
+          persistence,
+          saveId,
+          erwarteteNr,
+          ...(schnell ? { maxPicks: LIGA_DRAFT_VOR_JE_HAPPEN, zeitBudgetMs: LIGA_DRAFT_SCHNELL_BUDGET_MS } : { maxPicks }),
+        });
         break;
       }
       case "ki_hintergrund": {

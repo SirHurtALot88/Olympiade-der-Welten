@@ -16,6 +16,8 @@ import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/a
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { ligaDraftDieserSaison, ligaDraftSperrtMarktkauf, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { bucheMenschPick, draftVerhandlungsLage, LigaDraftFehler } from "@/lib/draft/liga-draft-dienst";
+import { starteDraftVorrechnung } from "@/lib/draft/draft-vorrechnen";
+import { draftKaufSchluessel } from "@/lib/draft/draft-vorrechnen-speicher";
 
 /** Ist dieses Team ein Mensch, der im Liga-Draft gerade am Zug ist (ohne Auto-Pick)? */
 function menschAmZug(gameState: GameState, teamId: string): boolean {
@@ -209,6 +211,11 @@ export async function POST(request: Request) {
     // er (alte Summary-Form, Preview, Batch-Pfad), bleibt es bei `null` — der Client fällt dann auf
     // den bisherigen vollständigen Reload zurück.
     let gameStateAfter: GameState | null = null;
+    // So gibt die Route Länge und Konditionen an den Pick; das Vorrechnen nach der Vorschau nimmt dieselben.
+    const pickKonditionen = {
+      contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
+      verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel, handgeldAufschlag: params.handgeldAufschlag } : null,
+    };
     let summary: TransfermarktBuyPreview | TransfermarktBuyExecuteResult;
     if (draftPickAmZug) {
       try {
@@ -218,8 +225,7 @@ export async function POST(request: Request) {
           teamId,
           playerId,
           idempotencyKey: params.idempotencyKey,
-          contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
-          verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel, handgeldAufschlag: params.handgeldAufschlag } : null,
+          ...pickKonditionen,
         });
         summary = pick.kauf;
       } catch (fehler) {
@@ -235,6 +241,17 @@ export async function POST(request: Request) {
       summary = previewLocalTransfermarktBuy(tischParams);
       if (verhandlung && verhandlung.sperren.length > 0) {
         summary = { ...summary, canBuy: false, blockingReasons: [...verhandlung.sperren, ...summary.blockingReasons] };
+      }
+      // DRAFT VORRECHNEN (24.12.): mit genau den Konditionen dieser Vorschau die KI-Züge danach vorrechnen, erst nach der Antwort.
+      if (verhandlung?.darfPicken && summary.canBuy) {
+        const ergebnis = draftKaufSchluessel(summary);
+        setImmediate(() => {
+          try {
+            starteDraftVorrechnung({ persistence, saveId, teamId, playerId, konditionen: pickKonditionen, ergebnis });
+          } catch (fehler) {
+            console.warn(`[draft-vorrechnen] ${saveId}: ${fehler instanceof Error ? fehler.message : String(fehler)}`);
+          }
+        });
       }
     } else {
       const executed = executeLocalTransfermarktBuy(params);

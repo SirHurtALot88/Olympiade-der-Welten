@@ -1,10 +1,12 @@
 export const dynamic = "force-dynamic";
 
 import { freemem, totalmem } from "node:os";
+import { getHeapStatistics } from "node:v8";
 
 import { NextResponse } from "next/server";
 
 import { APP_BUILD_DATE, APP_BUILD_SHA_SHORT } from "@/lib/app-version";
+import { draftVorrechnungStand } from "@/lib/draft/draft-vorrechnen-stand";
 import { getDatabase, getDatabasePath } from "@/lib/persistence/sqlite";
 import { speicherStandFuer } from "@/lib/persistence/speicher-stand";
 import { spielstandSchutzStand } from "@/lib/persistence/spielstand-schutz";
@@ -13,6 +15,16 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 import { leseSelftestStatusOhneZuWarten } from "@/lib/battle/arena-chromium-selftest";
 
 const inGb = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
+
+function arbeitsspeicherStand() {
+  const heap = getHeapStatistics();
+  return {
+    freiGb: inGb(freemem()),
+    gesamtGb: inGb(totalmem()),
+    heapGrenzeMb: Math.round(heap.heap_size_limit / 1024 ** 2),
+    heapBelegtMb: Math.round(heap.used_heap_size / 1024 ** 2),
+  };
+}
 
 export async function GET() {
   try {
@@ -55,7 +67,9 @@ export async function GET() {
       speicher: speicherStandFuer(getDatabasePath()),
       // Arbeitsspeicher und letzter Spieltagsabschluss (23.12.): von außen sichtbar, ob der Abschluss im Nebenlauf greift.
       // `freemem` ist derselbe Wert, an dem der Nebenlauf seine Speichergrenze prüft.
-      arbeitsspeicher: { freiGb: inGb(freemem()), gesamtGb: inGb(totalmem()) },
+      arbeitsspeicher: arbeitsspeicherStand(),
+      // Vorrechnen im Draft (24.12.): nur Zähler seit dem Start des Prozesses.
+      draftVorrechnung: { ...draftVorrechnungStand },
       letzterAbschluss: letzterAbschluss(),
       // Spielstand-Schutz (24.12.): Stufe und Faelle aus dem Protokoll neben der Datenbank.
       spielstandSchutz: spielstandSchutzStand(),
