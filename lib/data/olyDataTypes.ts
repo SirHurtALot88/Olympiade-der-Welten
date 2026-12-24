@@ -5639,6 +5639,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ERLOES_NACH_FREIGABE (24.12., lib/resolve/erloes-nach-freigabe.ts): Wechselliste der laufenden Saison. */
+  erloesNachFreigabe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERHANDLUNGSTISCH (24.12., lib/resolve/verhandlungstisch.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
   verhandlungstisch?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */

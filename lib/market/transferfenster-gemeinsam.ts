@@ -15,7 +15,8 @@
  * gilt in beiden Stellungen — sie ordnet auch die Saisonende-Verkaeufe des alten Ablaufs richtig zu.
  */
 
-import { notReserveErloesFreiFuer } from "@/lib/resolve/not-reserve";
+import { erloesNachFreigabeFuer } from "@/lib/resolve/erloes-nach-freigabe";
+import { notReserveAktivFuer, notReserveErloesFreiFuer } from "@/lib/resolve/not-reserve";
 import type { RegelStempelQuelle } from "@/lib/resolve/regel-stempel-kern";
 
 function istAus(wert: string | undefined): boolean {
@@ -30,6 +31,11 @@ export function istTransferfensterGemeinsam(): boolean {
   return !istAus(process.env.OLY_TRANSFERFENSTER_GEMEINSAM);
 }
 
+/** Hängt der freie Anteil der Verkaufserlöse an der Freigabe des Vorstands? Nur dort, wo sonst der Abschlag aus `notReserve` gälte. */
+export function erloesFolgtFreigabe(gameState?: RegelStempelQuelle): boolean {
+  return istTransferfensterGemeinsam() && notReserveAktivFuer(gameState) && erloesNachFreigabeFuer(gameState) === "neu";
+}
+
 /**
  * Welcher Anteil der Verkaufserloese aus dem Fenster fuer Kaeufe im selben Fenster frei ist.
  *
@@ -39,8 +45,10 @@ export function istTransferfensterGemeinsam(): boolean {
  * die Erloese).
  */
 export function verkaufserloeseFreiAnteil(vorstandsQuote: number, gameState?: RegelStempelQuelle): number {
-  // Stempel `notReserve` (Chris, 20.12.): Abschlag 90 % nur auf Verkaufserlöse, die Kasse über der Notreserve ist bei normalem Vertrauen voll frei.
-  return istTransferfensterGemeinsam() ? notReserveErloesFreiFuer(gameState) : vorstandsQuote;
+  if (!istTransferfensterGemeinsam()) return vorstandsQuote;
+  // Stempel `erloesNachFreigabe` (Chris, 24.12.): wo sonst der feste Abschlag aus `notReserve` gälte, gilt die Freigabe des Vorstands (nie über 100 %).
+  if (erloesFolgtFreigabe(gameState)) return Math.max(0, Math.min(1, vorstandsQuote));
+  return notReserveErloesFreiFuer(gameState);
 }
 
 /**

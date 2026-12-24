@@ -5,8 +5,9 @@ import { resolveTeamLiquidityBufferTarget } from "@/lib/ai/planner-cash-buffer-p
 import { konjunkturForderungFuer } from "@/lib/contracts/forderung-aufschlag";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneKiRuecklage } from "@/lib/finance/ki-ruecklage";
-import { stufeFuerVertrauen, vorstandStufenFuer, VORSTAND_STUFEN } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, stufeFuerVertrauen, vorstandStufenFuer, VORSTAND_STUFEN } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
+import { stempleErloesNachFreigabe } from "@/lib/resolve/erloes-nach-freigabe";
 import {
   NOT_RESERVE_ERLOES_FREI,
   NOT_RESERVE_RUECKLAGE_FAKTOR,
@@ -15,7 +16,7 @@ import {
 } from "@/lib/resolve/not-reserve";
 
 // Chris, 20.12.: weniger Cash-Reserve abgesegnet. Notreserve klein, Rest frei, Abschlag nur auf Verkaufserlöse, KI investiert den Überhang.
-const ENV = ["OLY_NOT_RESERVE", "NEXT_PUBLIC_OLY_NOT_RESERVE", "OLY_TRANSFER_FENSTER_GEMEINSAM"] as const;
+const ENV = ["OLY_ERLOES_NACH_FREIGABE", "OLY_NOT_RESERVE", "NEXT_PUBLIC_OLY_NOT_RESERVE", "OLY_TRANSFER_FENSTER_GEMEINSAM"] as const;
 const gemerkt: Record<string, string | undefined> = {};
 
 function stand(cash: number, salary: number, roster: number, opt: number, neu: boolean): GameState {
@@ -72,9 +73,35 @@ describe("Notreserve: die neue Regel wirkt, die alte bleibt", () => {
     expect(stufeFuerVertrauen(4).anteil).toBe(0.8);
   });
 
-  it("Abschlag nur auf Verkaufserlöse: im gemeinsamen Fenster neu 90 %, alt 100 %", () => {
-    expect(verkaufserloeseFreiAnteil(0.7, stand(60, 80, 12, 13, true))).toBe(NOT_RESERVE_ERLOES_FREI);
+  it("Verkaufserlöse: ohne notReserve 100 %, mit Rückweg OLY_ERLOES_NACH_FREIGABE=alt fest 90 %", () => {
     expect(verkaufserloeseFreiAnteil(0.7, stand(60, 80, 12, 13, false))).toBe(1);
+    process.env.OLY_ERLOES_NACH_FREIGABE = "alt";
+    const mitRueckweg = stempleErloesNachFreigabe(stand(60, 80, 12, 13, true));
+    expect(verkaufserloeseFreiAnteil(1, mitRueckweg)).toBe(NOT_RESERVE_ERLOES_FREI);
+    delete process.env.OLY_ERLOES_NACH_FREIGABE;
+  });
+
+  it("Verkaufserlöse folgen der Freigabe (Chris 24.12.): 100 % Vorstand heißt 100 % vom Verkauf, nie mehr", () => {
+    const gs = stand(60, 80, 12, 13, true);
+    for (const q of [0.7, 0.8, 0.9, 1]) expect(verkaufserloeseFreiAnteil(q, gs)).toBe(q);
+    expect(verkaufserloeseFreiAnteil(1.1, gs)).toBe(1);
+  });
+
+  it("Budget-Stand: ein Verkauf bringt genau den freigegebenen Anteil ins Transferbudget", () => {
+    for (const [vertrauen, anteil] of [[6, 1], [4, 0.9], [2, 0.8], [1, 0.7]] as const) {
+      const basis = stand(60, 80, 12, 13, true);
+      const mitVertrauen = { ...basis, seasonState: { ...basis.seasonState, boardConfidence: { "S-S": { value: vertrauen } } } } as GameState;
+      // 20 C verkauft: die Kasse steigt von 40 auf 60, die Kasse zu Fensterbeginn war 40.
+      const nachVerkauf = {
+        ...mitVertrauen,
+        transferHistory: [{ seasonId: "season-2", transferType: "sell", fromTeamId: "S-S", playerId: "x", fee: 20, netCashImpact: 20, matchdayId: "md-1" }],
+      } as unknown as GameState;
+      const vorVerkauf = { ...mitVertrauen, teams: [{ ...mitVertrauen.teams[0]!, cash: 40 }] } as GameState;
+      const ohne = berechneVorstandBudgetStand(vorVerkauf, "S-S");
+      const mit = berechneVorstandBudgetStand(nachVerkauf, "S-S");
+      expect(mit.erloesFrei).toBe(anteil);
+      expect(mit.investition.gesamt - ohne.investition.gesamt).toBeCloseTo(20 * anteil, 1);
+    }
   });
 
   it("KI-Liquiditätspuffer ist neu kleiner als alt", () => {
