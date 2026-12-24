@@ -41,18 +41,25 @@ describe("verhandlungstisch: Stempel und Rueckweg", () => {
 
   it("neues Spiel: Stempel ab Saisonbeginn mit Marke, idempotent", () => {
     const gs = neu();
-    expect(gs.seasonState.verhandlungstisch).toEqual({ seasonId: "season-1", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] });
+    expect(gs.seasonState.verhandlungstisch).toEqual({ seasonId: "season-1", alle: true, wechsel: [{ ab: null, format: "neu" }] });
     expect(stempleVerhandlungstischNeuesSpiel(gs)).toBe(gs);
     expect(verhandlungstischFuer(gs, "md-1")).toBe("neu");
     expect(verhandlungstischAktivFuer(gs)).toBe(true);
   });
 
-  it("laufender Spielstand bleibt beim Gespraech von heute, auch nach Laden und Saisonwechsel", () => {
+  it("laufender Spielstand: der Tisch gilt sofort, auch mitten in der Saison und ueber den Saisonwechsel", () => {
     const gs = stempleVerhandlungstisch(spielstand(["md-1"]));
-    expect(verhandlungstischFuer(gs, "md-1")).toBe("alt");
-    expect(verhandlungstischFuer(gs, "md-2")).toBe("alt");
+    expect(verhandlungstischFuer(gs, "md-1")).toBe("neu");
+    expect(verhandlungstischFuer(gs, "md-2")).toBe("neu");
     const naechste = stempleVerhandlungstisch({ ...gs, season: { id: "season-2", matchdayIds: ["md-1"] }, seasonState: { ...gs.seasonState, seasonId: "season-2", matchdayResults: [] } } as never);
-    expect(verhandlungstischFuer(naechste, "md-1")).toBe("alt");
+    expect(verhandlungstischFuer(naechste, "md-1")).toBe("neu");
+  });
+
+  it("alter Stempel aus der Fassung \"nur neue Spiele\" (ohne Marke) zaehlt nicht mehr", () => {
+    const gs = spielstand(["md-1"]) as { seasonState: Record<string, unknown> };
+    gs.seasonState.verhandlungstisch = { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] };
+    expect(verhandlungstischFuer(gs as never, "md-2")).toBe("neu");
+    expect(stempleVerhandlungstisch(gs as never).seasonState.verhandlungstisch).toEqual({ seasonId: "season-1", alle: true, wechsel: [{ ab: null, format: "neu" }] });
   });
 
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt; Notbremse sofort", () => {

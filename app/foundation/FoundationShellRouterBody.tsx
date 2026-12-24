@@ -1719,6 +1719,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               }
             })();
           }}
+          // 24.12. (Chris): wer während des Drafts im Office war, landete danach ungefragt wieder dort im Gespräch mit dem Vorstand.
+          onZurUebersicht={() => {
+            void (async () => {
+              try {
+                await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+              } finally {
+                navigateHomeTab("overview", false);
+                ligaDraftTor.schliessen();
+              }
+            })();
+          }}
         />
       ) : (
       <>

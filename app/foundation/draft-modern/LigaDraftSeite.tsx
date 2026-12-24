@@ -100,6 +100,7 @@ export default function LigaDraftSeite({
   onTakt,
   onWeiter,
   onZumOffice,
+  onZurUebersicht = onWeiter,
   startSperre,
 }: {
   hostProps: FoundationMarketV2ShellHostProps;
@@ -111,6 +112,8 @@ export default function LigaDraftSeite({
   /** 23.12.: vor dem ersten Pick fehlt noch eine Unterschrift. Mit `weiter` bei einem eigenen Team, ohne bei einem Mitspieler. */
   startSperre?: { text: string; weiter: { label: string; onClick: () => void } | null } | null;
   onWeiter: () => void;
+  /** „Zur Übersicht“ nach dem Draft: führt wirklich auf die Übersicht, nicht auf den zuletzt offenen Reiter (Chris 24.12.). Fehlt = `onWeiter`. */
+  onZurUebersicht?: () => void;
   /** „Zurück ins Office“ — der Draft pausiert (Takt läuft hier), der Zustand liegt im Spielstand. */
   onZumOffice?: () => void;
 }) {
@@ -540,7 +543,7 @@ export default function LigaDraftSeite({
   const takt = ((): DraftTaktZustand | null => {
     if (!ansicht) return null;
     const mein = ansicht.mein;
-    if (ansicht.status === "fertig") return { label: "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
+    if (ansicht.status === "fertig") return { label: "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onZurUebersicht };
     if (mein?.status === "nachzug" && ansicht.status === "nachzug") {
       return mein.darfFertig
         ? { label: "Draft abschließen", title: `Kader ${mein.kader} · du kannst weiter picken`, statusClass: "is-ready", onClick: () => setFertigOffen(true) }
@@ -674,7 +677,7 @@ export default function LigaDraftSeite({
         <ErgebnisSeite
           k={kontext}
           daten={ergebnis}
-          onWeiter={onWeiter}
+          onWeiter={onZurUebersicht}
           marktOeffnet={marktOeffnet}
           // 22.12.: die Draft-Seite bleibt stehen, bis der Spielstand da ist (`onWeiter` laedt und schliesst dann). Der Wechsel
           // baut sie nicht mehr neu auf (Shell-Schluessel „liga-draft“) und steht mit in der Adresse, sonst landete ein Neuladen im Office.

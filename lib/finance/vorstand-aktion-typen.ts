@@ -12,12 +12,14 @@ export type VorstandAktionEingabe = {
     | "gespraech_zurueckziehen"
     | "praemien_setzen"
     | "budget_unterschreiben"
-    | "tisch_unterschreiben";
+    | "tisch_unterschreiben"
+    | "tisch_saison_unterschreiben"
+    | "gespraech_lassen";
   betrag?: number;
   antrag?: GespraechAntrag;
   wahl?: BudgetWahl;
   /** Verhandlungstisch: je Punkt nur die Stufe, gerechnet wird auf dem Server. */
-  punkte?: TischWahl;
+  punkte?: TischWahl | Record<string, number>;
   siegStufe?: number;
   treueStufe?: number;
 };

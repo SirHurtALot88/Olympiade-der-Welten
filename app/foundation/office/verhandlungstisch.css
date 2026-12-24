@@ -63,3 +63,10 @@
 .bgs .vt .wirkung small{display:block;font-size:calc(.9 * var(--bgu));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bgs .vt .wirkung small.plus{color:var(--gut)}
 .bgs .vt .wirkung small.minus{color:#ff8077}
+
+/* Beträge: Schieber statt Stufenknöpfe. */
+.bgs .vt .regler.schieber input{width:calc(8.5 * var(--bgu));margin:0 calc(.55 * var(--bgu));accent-color:var(--gold);height:calc(2.2 * var(--bgu));cursor:pointer}
+/* Das Gespräch in der Saison steht unter den Kacheln des Office, ohne eigenen Kopf. */
+.bgs.bgs--saison{--bg-h:max(560px,calc(var(--fb-seiten-h, calc(100dvh - 110px)) - 150px - max(0px,(100vw - 1700px) * 0.04)));flex:1;height:auto;min-height:calc(560px)}
+/* Lange Zieltitel („Tauschen: …“) brechen um statt abgeschnitten zu werden. */
+.bgs.bgs--saison .vt .iz b{white-space:normal;text-align:left}

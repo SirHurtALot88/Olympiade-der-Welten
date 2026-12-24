@@ -22,6 +22,8 @@ import { OfficeGespraechTab } from "./OfficeGespraechTab";
 import { gespraecheLimit } from "@/lib/finance/vorstand-gespraech";
 import { selectTeamCaptain } from "@/lib/morale/player-demands-service";
 import { VorstandGespraech } from "./VorstandGespraech";
+import { SaisonTisch } from "./SaisonTisch";
+import { saisonTischGilt } from "@/lib/finance/verhandlungstisch-saison";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { OfficePraemienTab } from "./OfficePraemienTab";
 import { OfficeVorstandTab } from "./OfficeVorstandTab";
@@ -106,7 +108,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
       ) : (
         "—"
       ),
-      satz: !s.gedeckelt ? "Gespräche ab Saison 2" : m.gespraech.frei > 0 ? "Ein Gespräch mit dem Vorstand ist noch frei" : "Keine Gespräche mehr in dieser Saison",
+      satz: !s.gedeckelt ? "Gespräche ab Saison 2" : m.gespraech.frei > 1 ? `${m.gespraech.frei} Gespräche mit dem Vorstand sind noch frei` : m.gespraech.frei === 1 ? "Ein Gespräch mit dem Vorstand ist noch frei" : "Keine Gespräche mehr in dieser Saison",
     },
     ...(toepfeAbSaison1(gameState)
       ? [
@@ -184,11 +186,13 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
           </div>
         ) : (
           <div
-            className={`off-ansicht${reiter === "gespraech" && vorstandGespraechNeuFuer(gameState) ? " off-ansicht--gespraech" : ""}`}
+            className={`off-ansicht${reiter === "gespraech" && (saisonTischGilt(gameState) || vorstandGespraechNeuFuer(gameState)) ? " off-ansicht--gespraech" : ""}`}
             data-testid={`office-ansicht-${reiter}`}
           >
             {reiter === "gespraech" ? (
-              vorstandGespraechNeuFuer(gameState) ? (
+              saisonTischGilt(gameState) ? (
+                <SaisonTisch key={`${teamId}-${gameState.season.id}`} m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} onFertig={() => wechsle("vorstand")} />
+              ) : vorstandGespraechNeuFuer(gameState) ? (
                 <VorstandGespraech m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
               ) : (
                 <OfficeGespraechTab m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />

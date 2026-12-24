@@ -33,6 +33,7 @@ import type {
   TeamSeasonObjectiveRecord,
   VorstandZusageArt,
 } from "@/lib/data/olyDataTypes";
+import { ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
 import { ANTRAG_MIN_VERTRAUEN, beantrageAlleAufEineKarte, zapfeRuecklageAn } from "@/lib/finance/vorstand-budget-aktionen";
 import { berechneVorstandBudgetStand, lesVorstandZustand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { GESPRAECHE_JE_SAISON, lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
@@ -259,7 +260,7 @@ export function gespraecheFrei(gameState: GameState, teamId: string): number {
  * nie ein zweites Rang-Ziel, ohne Widerspruch zu den uebrigen Zielen, nach dem Bereich, den der Charakter bevorzugt. Beim Tauschen
  * zaehlt das Ersatzziel mit und das getauschte Ziel nicht (es kaeme sonst als „Zusatzziel“ gleich zurueck).
  */
-export function zusatzZielFuer(gameState: GameState, teamId: string, antrag: Pick<GespraechAntrag, "bitte" | "zielId" | "angebotId">): TeamSeasonObjectiveRecord | null {
+export function zusatzZielFuer(gameState: GameState, teamId: string, antrag: { bitte: VorstandBitteArt | null; zielId?: string; angebotId?: string }): TeamSeasonObjectiveRecord | null {
   const { charakter } = gespraechCharakter(gameState, teamId);
   const stored = (gameState.seasonState.teamSeasonObjectives ?? []).filter((o) => o.seasonId === gameState.season.id && o.teamId === teamId);
   const ausschluss = new Set<string>();
@@ -313,7 +314,7 @@ export function verbindlichesRangZiel(gameState: GameState, teamId: string): { o
   return null;
 }
 
-function bitteSperre(gameState: GameState, teamId: string, stand: VorstandBudgetStand, antrag: GespraechAntrag): string | null {
+export function bitteSperre(gameState: GameState, teamId: string, stand: VorstandBudgetStand, antrag: GespraechAntrag): string | null {
   const z = lesVorstandGespraech(gameState, teamId);
   const fenster = imFenster(gameState);
   if (!stand.gedeckelt) return "Vor dem Vorstands-Budget ist alles freigegeben: es gibt nichts zu verhandeln.";
@@ -342,6 +343,7 @@ function bitteSperre(gameState: GameState, teamId: string, stand: VorstandBudget
       return null;
     }
     case "anzapf":
+      if (ruecklageImStartdraftFest(gameState)) return "Im Startdraft steht die Rücklage fest: erst nach dem Draft.";
       if (ruecklageVoll) return "Du hast zugesagt, die Rücklage voll zu halten: sie lässt sich diese Saison nicht anzapfen.";
       if (!fenster) return "Die Rücklage kann nur im Transferfenster angezapft werden.";
       if (stand.alleAufEineKarte.aktiv) return "„Alles auf eine Karte“ ist aktiv: die Rücklage ist ohnehin frei.";
@@ -386,11 +388,13 @@ function bitteSperre(gameState: GameState, teamId: string, stand: VorstandBudget
   }
 }
 
-function zusageSperre(gameState: GameState, teamId: string, antrag: GespraechAntrag, zusage: VorstandZusageArt): string | null {
+/** `bitte: null` = nur die Lage selbst (Verhandlungstisch: mehrere Bitten liegen nebeneinander). */
+export function zusageSperre(gameState: GameState, teamId: string, antrag: { bitte: VorstandBitteArt | null; zielId?: string; angebotId?: string }, zusage: VorstandZusageArt): string | null {
   const z = lesVorstandGespraech(gameState, teamId);
   if (z.zusagen.some((x) => x.art === zusage)) return "Schon zugesagt.";
   switch (zusage) {
     case "zielhoch":
+      if (lesVorstandZustand(gameState, teamId).alleAufEineKarte?.ersetzt) return "„Alles auf eine Karte“ läuft: das Saisonziel steht schon fest.";
       if (!verbindlichesRangZiel(gameState, teamId)) return "Es gibt kein verbindliches Rang-Ziel, das sich erhöhen ließe.";
       if (verbindlichesRangZiel(gameState, teamId)!.rang <= 1) return "Das Ziel ist schon Platz 1.";
       if (antrag.bitte === "ziel" && (!vorstandGespraechNeuFuer(gameState) || antrag.zielId === verbindlichesRangZiel(gameState, teamId)!.objectiveId)) {
@@ -435,7 +439,7 @@ function zusageSperre(gameState: GameState, teamId: string, antrag: GespraechAnt
 }
 
 
-function preisDerBitte(gameState: GameState, antrag: GespraechAntrag, stand: VorstandBudgetStand, charakter: GespraechCharakter, angebot: ZielTauschAngebot | null = null): number {
+export function preisDerBitte(gameState: GameState, antrag: GespraechAntrag, stand: VorstandBudgetStand, charakter: GespraechCharakter, angebot: ZielTauschAngebot | null = null): number {
   const neu = verhandlungNeuFuer(gameState);
   switch (antrag.bitte) {
     case "stufe":
@@ -590,7 +594,7 @@ function schreibeBudgetZustand(gameState: GameState, teamId: string, z: Vorstand
   };
 }
 
-function wende(
+export function wendeBitte(
   gameState: GameState,
   teamId: string,
   antrag: GespraechAntrag,
@@ -751,7 +755,7 @@ function stelleGespraechAntragAlt(gameState: GameState, teamId: string, antrag: 
     return ergebnis(schreibeGespraech(gameState, teamId, z), true, "abgelehnt", `Der Vorstand lehnt ab: ${einschaetzung.sperre}`, "ablehnung");
   }
   if (einschaetzung.urteil === "zustimmung") {
-    const w = wende(schreibeGespraech(gameState, teamId, z), teamId, antrag);
+    const w = wendeBitte(schreibeGespraech(gameState, teamId, z), teamId, antrag);
     if (!w.ok) {
       // Die Wirkfunktion hat abgelehnt (feste Regel dort, die die Vorpruefung nicht kannte): Systemablehnung, kein Verhandlungsausgang.
       // Der Spielstand bleibt unveraendert, das Gespraech ist NICHT verbraucht (auch ein offenes Gegenangebot bleibt).
@@ -846,7 +850,7 @@ function vereinbareNeu(
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   // Das Zusatzziel steht VOR der Wirkung fest (sonst kaeme das getauschte Ziel als „Zusatzziel“ zurueck): gezeigt = gebucht.
   const zusatzId = zusatzZielFuer(gameState, teamId, antrag)?.objectiveId;
-  const w = wende(schreibeGespraech(gameState, teamId, { ...z0, offen: null }), teamId, antrag, quelle);
+  const w = wendeBitte(schreibeGespraech(gameState, teamId, { ...z0, offen: null }), teamId, antrag, quelle);
   if (!w.ok) {
     // Die Wirkfunktion hat abgelehnt (Systemablehnung): der Spielstand bleibt, auch ein offenes Gegenangebot, nichts verbraucht.
     return ergebnis(gameState, false, w.reason ?? "wirkung_abgelehnt", `${w.meldung} Das hat kein Gespräch gekostet.`, null);
@@ -883,7 +887,7 @@ export function nimmGegenangebotAn(gameState: GameState, teamId: string): Gespra
   if (einschaetzung.sperre || einschaetzung.urteil !== "zustimmung") {
     return ergebnis(ohneOffen, false, "gegenangebot_verfallen", "Das Gegenangebot gilt nicht mehr: die Lage hat sich geändert.", null);
   }
-  const w = wende(ohneOffen, teamId, antrag);
+  const w = wendeBitte(ohneOffen, teamId, antrag);
   if (!w.ok) return ergebnis(ohneOffen, false, w.reason, w.meldung, null);
   let next = bindeZusagen(w.gameState, teamId, zusagen);
   const z2 = lesVorstandGespraech(next, teamId);
