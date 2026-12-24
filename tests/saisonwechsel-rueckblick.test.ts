@@ -65,7 +65,11 @@ describe("Rückblick nach dem Fenster zum Saisonwechsel", () => {
     const s = staende();
     const row = { objectiveId: LIEBLING_ZIEL_ID, status: "open", targetValue: s.liebling };
     for (const gs of [s.server, s.browser]) {
-      expect(saisonzielAnzeige({ gameState: gs, teamId: s.teamId, row, abgerechnet: true }).wort).toBe("gehalten");
+      // „gehalten“ gibt es nur unter der alten Regel (Stempel `lieblingZiel` „alt“).
+      const alt: GameState = { ...gs, seasonState: { ...gs.seasonState, lieblingZiel: { seasonId: gs.season.id, wechsel: [{ ab: null, format: "alt" }] } } };
+      expect(saisonzielAnzeige({ gameState: alt, teamId: s.teamId, row, abgerechnet: true }).wort).toBe("gehalten");
+      // Neue Regel (verlängern): auch hier ändert der Verkauf im Fenster nichts, er war nicht verlängert.
+      expect(saisonzielAnzeige({ gameState: gs, teamId: s.teamId, row, abgerechnet: true }).wort).toBe("nicht verlängert");
     }
   }, 120_000);
 });
