@@ -4,13 +4,7 @@ Chris, 24.12.: „im browser live dauern die 44 picks deutlich länger als gerad
 
 ## Schalter
 
-`OLY_PC_ABGLEICH`: leer = **aus** (Standard, die App verhält sich wie vorher, Route antwortet 404), `an` = der Server verleiht Spielstände, `pc` = das lokale Spiel (setzt `scripts/lokal/start.mjs` selbst). Zum Einschalten `OLY_PC_ABGLEICH=an` in `deploy/hetzner/.env`. Ausschalten hebt jede Sperre sofort auf; die Tabelle `pc_ausleihen` bleibt liegen.
-
-Einschalten auf dem Server (erst nach der Prüfung und dem Merge):
-
-```bash
-cd /root/Olympiade-der-Welten && echo "OLY_PC_ABGLEICH=an" >> deploy/hetzner/.env && docker compose -f deploy/hetzner/docker-compose.yml --env-file deploy/hetzner/.env up -d oly-app
-```
+`OLY_PC_ABGLEICH`: `an` = der Server verleiht Spielstände, `pc` = das lokale Spiel (setzt `scripts/lokal/start.mjs` selbst), alles andere = aus (die Route antwortet 404). Auf dem Hetzner-Server ist **leer = an**: den Standard setzt `deploy/hetzner/docker-compose.yml` (24.12.), ohne Compose (lokal, CI) bleibt leer = aus. Zurück: `OLY_PC_ABGLEICH=aus` in `deploy/hetzner/.env`, dann `docker compose ... up -d oly-app`. Ausschalten hebt jede Sperre sofort auf; die Tabelle `pc_ausleihen` bleibt liegen.
 
 ## Regeln
 
