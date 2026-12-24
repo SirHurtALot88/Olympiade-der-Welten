@@ -245,6 +245,8 @@ export type TeamWriteAction =
   | "marketing_update"
   /** Postfach: Gelesen-Markierung je Manager (21.11.). */
   | "inbox_gelesen"
+  /** Teil-Speichern (24.12.): Merken, Entfernen, Umsortieren, Verkauf vormerken. */
+  | "merken"
   | "ereignis_antwort"
   /** Saisonende-Feier: gesehen-Marke je Manager (29.11.). */
   | "feier_gesehen"
