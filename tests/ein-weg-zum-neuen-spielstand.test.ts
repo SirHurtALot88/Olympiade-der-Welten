@@ -56,15 +56,23 @@ describe("Neues Spiel · genau ein Weg", () => {
 
   it("verweigert das Anlegen, solange kein eigener Klub angetippt ist", () => {
     // Der Riegel: ein Spielstand ohne eigenes Team macht einen zum Zuschauer der eigenen Liga.
-    expect(ANSICHT).toContain('teamIdsVon(besitz, "chris").length === 0');
+    expect(ANSICHT).toContain('teamIdsVon(besitz, "chris").length > 0');
     expect(ANSICHT).toContain("z.zahlen.chris === 0");
     expect(ANSICHT).toContain('data-testid="new-game-needs-own-team"');
   });
 
-  it("sagt beim gesperrten Knopf auch, WARUM er gesperrt ist", () => {
-    // Ein grauer Knopf ohne Grund ist dasselbe Uebel wie ein roher Fehlercode.
+  it("sagt ohne eigenen Klub, dass zuerst ein Team zu waehlen ist (Chris, 24.12.)", () => {
+    // Kein grauer Knopf mehr: ein Klick auf „Anlegen“ oder „Setup prüfen“ bringt die Meldung.
     expect(ANSICHT).toContain("Noch kein eigener Klub gewählt.");
-    expect(NEU).toContain('title={keinKlub ? "Noch kein eigener Klub gewählt."');
+    expect(NEU).toContain("Bitte wähle ein Team");
+    expect(NEU).toContain('data-testid="neues-spiel-team-fehlt"');
+    expect(HOOK.match(/busy \|\| ohneTeam\(\)/g) ?? []).toHaveLength(2);
+  });
+
+  it("waehlt kein Team vor (Chris, 24.12.: nicht immer M-M)", () => {
+    expect(HOOK).toContain("useState<KlubBesitz>({});");
+    expect(HOOK).not.toContain('"M-M": "chris"');
+    expect(HOOK).not.toContain("SOLO_KLUBS");
   });
 });
 

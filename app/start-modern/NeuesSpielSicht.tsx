@@ -282,7 +282,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
                     <span className="sm-t sm-leise">
                       {ids.length} / {MAX_KLUBS_JE_MENSCH}
                     </span>
-                    <small>{ids.join(" · ") || (w === "chris" ? "noch kein Klub: bitte mindestens einen wählen" : "spielt nicht mit")}</small>
+                    <small>{ids.join(" · ") || (w === "chris" ? "noch kein Klub gewählt" : "spielt nicht mit")}</small>
                   </div>
                   <span className="sm-seg" role="group" aria-label={`Delegation ${WER_INFO[w].name}`}>
                     {STUFEN_REIHENFOLGE.map((s) => (
@@ -391,6 +391,34 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
           </div>
         </section>
       </div>
+
+      {z.teamFehlt ? (
+        <div
+          className="sm-schleier sm-an"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="neues-spiel-team-fehlt-titel"
+          data-testid="neues-spiel-team-fehlt"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") z.schliesseTeamFehlt();
+          }}
+        >
+          <div className="sm-blatt sm-blatt-klein">
+            <header>
+              <em>Noch kein Team gewählt</em>
+              <h2 id="neues-spiel-team-fehlt-titel">Bitte wähle ein Team</h2>
+            </header>
+            <div className="sm-in">
+              <p className="sm-leise sm-blatt-text">Klick in der Mitte auf den Klub, den du spielen möchtest.</p>
+            </div>
+            <footer>
+              <button type="button" className="sm-btn sm-haupt" autoFocus onClick={z.schliesseTeamFehlt} data-testid="neues-spiel-team-fehlt-ok">
+                OK
+              </button>
+            </footer>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -435,7 +463,7 @@ export function NeuesSpielDock({ z, gesperrt }: { z: NeuesSpielZustand; gesperrt
       <button
         type="button"
         className="sm-btn sm-haupt"
-        disabled={sperre || keinKlub}
+        disabled={sperre}
         title={keinKlub ? "Noch kein eigener Klub gewählt." : "Prüft das Setup und legt den Spielstand an."}
         onClick={() => void z.lege()}
         data-testid="neues-spiel-anlegen"
