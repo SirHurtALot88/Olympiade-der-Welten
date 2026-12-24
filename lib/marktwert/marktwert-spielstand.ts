@@ -196,7 +196,53 @@ export function marktwertFuer(gameState: Quelle | null | undefined, spieler: Pla
     const z = marktwertZerlegungFuer(gameState, spieler).ziel;
     return Number.isFinite(z) ? Math.max(0, z) : leistungswertFuer(spieler);
   };
+  if (zielwertSpeicher) return gemerktUeberStaende(zielwertSpeicher, gameState, spieler, rechne);
   return preisMerkerAktiv() ? gemerktJe("marktwert-ziel", gameState, spieler, rechne) : rechne();
+}
+
+/**
+ * ZIELWERT-SPEICHER UEBER MEHRERE STAENDE (KI-Picks im Draft): jeder Pick erzeugt neue Spielstand-Objekte, aber nichts, woraus der Zielwert
+ * entsteht. Gemerkt wird je Spieler-Objekt, und nur solange die uebrigen Eingaben gleich sind. Die Regel-Stempel stehen nicht darin: sie
+ * wechseln nur mit der Saison, und der Block ist ein synchroner Lauf auf einem geladenen Spielstand.
+ */
+type ZielwertEingaben = Pick<Quelle, "playerLifecycle" | "playerPotential" | "playerFormState" | "season"> & { welt: object; results: unknown; buch: MarktwertBuch | null };
+type ZielwertZeile = { eingaben: ZielwertEingaben; wert: number };
+type WeltMarke = { liste: Player[]; boegen: unknown[]; werte: unknown[]; marke: object };
+let zielwertSpeicher: { zeilen: WeakMap<Player, ZielwertZeile>; welt: WeltMarke | null } | null = null;
+
+/**
+ * Die Welt-Kurve (`lwKurveVon`) haengt an Attributbogen und Leistungswert aller Spieler. Ein Kauf erzeugt eine neue Spielerliste (Trainingsvorgaben
+ * des Gekauften), an beidem aber nichts: dann bleibt die Marke dieselbe.
+ */
+function weltMarke(speicher: NonNullable<typeof zielwertSpeicher>, liste: Player[]): object {
+  const alt = speicher.welt;
+  if (alt?.liste === liste) return alt.marke;
+  const gleich = alt != null && alt.liste.length === liste.length && liste.every((p, i) => p.attributeSheetStats === alt.boegen[i] && p.marketValue === alt.werte[i]);
+  speicher.welt = { liste, boegen: liste.map((p) => p.attributeSheetStats), werte: liste.map((p) => p.marketValue), marke: gleich ? alt.marke : {} };
+  return speicher.welt.marke;
+}
+
+function gemerktUeberStaende(speicher: NonNullable<typeof zielwertSpeicher>, g: Quelle, spieler: Player, rechne: () => number): number {
+  const welt = weltMarke(speicher, g.players);
+  const results = g.seasonState?.matchdayResults;
+  const buch = marktwertBuchVon(g);
+  const zeile = speicher.zeilen.get(spieler);
+  const e = zeile?.eingaben;
+  if (e && e.welt === welt && e.playerLifecycle === g.playerLifecycle && e.playerPotential === g.playerPotential && e.playerFormState === g.playerFormState && e.season === g.season && e.results === results && e.buch === buch) return zeile!.wert;
+  const wert = rechne();
+  speicher.zeilen.set(spieler, { eingaben: { welt, playerLifecycle: g.playerLifecycle, playerPotential: g.playerPotential, playerFormState: g.playerFormState, season: g.season, results, buch }, wert });
+  return wert;
+}
+
+/** `ablauf` muss synchron sein. */
+export function mitZielwertSpeicher<T>(ablauf: () => T): T {
+  if (zielwertSpeicher) return ablauf();
+  zielwertSpeicher = { zeilen: new WeakMap(), welt: null };
+  try {
+    return ablauf();
+  } finally {
+    zielwertSpeicher = null;
+  }
 }
 
 /** Wie `marktwertFuer`, aber mit der Spieler-Kennung (sucht den Spieler im Spielstand; fehlt er: 0). */

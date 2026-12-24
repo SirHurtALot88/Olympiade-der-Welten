@@ -175,7 +175,9 @@ export function Kopfleiste({
   k,
   tempo,
   setTempo,
-  setVor,
+  onPause,
+  immerVor,
+  setImmerVor,
   onSkip,
   onVor,
   zeig,
@@ -183,7 +185,10 @@ export function Kopfleiste({
   k: DraftKontext;
   tempo: DraftTempo;
   setTempo: (t: DraftTempo) => void;
-  setVor: (v: boolean) => void;
+  onPause: () => void;
+  /** Nach jedem eigenen Pick ohne Klick bis zum nächsten menschlichen Zug. */
+  immerVor: boolean;
+  setImmerVor: (an: boolean) => void;
   onSkip: () => void;
   /** KI-Picks bis zum nächsten menschlichen Zug in einem Rutsch fahren (19.11.). */
   onVor: () => void;
@@ -249,7 +254,7 @@ export function Kopfleiste({
             {/* 23.12.: im Nachzug läuft kein KI-Takt mehr, es gibt nichts abzuspielen */}
             {a.status === "nachzug" ? null : (
             <div className="seg" title="Tempo der KI-Picks. Für deinen Pick gibt es kein Zeitlimit.">
-              <button type="button" className={tempo === 0 ? "an" : ""} onClick={() => { setVor(false); setTempo(0); }} title="Pause" aria-label="Pause">❚❚</button>
+              <button type="button" className={tempo === 0 ? "an" : ""} onClick={onPause} title="Pause" aria-label="Pause">❚❚</button>
               <button type="button" className={tempo === 1 ? "an" : ""} onClick={() => setTempo(1)} data-testid="draft-tempo-1">1×</button>
               <button type="button" className={tempo === 3 ? "an" : ""} onClick={() => setTempo(3)} data-testid="draft-tempo-3">3×</button>
             </div>
@@ -257,6 +262,11 @@ export function Kopfleiste({
             {a.status === "laeuft" && !a.wartetAufStart && !a.mein.amZug && a.amZug?.automatisch ? (
               <button type="button" className="knopf haupt" onClick={onVor} disabled={k.hintergrund} title="Die KI-Picks laufen in einem Rutsch bis zum nächsten menschlichen Zug. Sie bleiben im Ticker und unter „Alle Picks“ sichtbar." data-testid="draft-vor-zu-meinem-pick">
                 {k.hintergrund ? "KI pickt …" : "Vor zu meinem Pick"}
+              </button>
+            ) : null}
+            {a.status === "laeuft" && !a.wartetAufStart ? (
+              <button type="button" className={`knopf${immerVor ? " an" : ""}`} aria-pressed={immerVor} onClick={() => setImmerVor(!immerVor)} title="An: nach jedem deiner Picks läuft die KI ohne weiteren Klick bis zu deinem nächsten Zug. Pause oder Ausschalten hält nach dem laufenden Schub an." data-testid="draft-immer-vorspulen">
+                Immer vorspulen
               </button>
             ) : null}
             {a.mein.darfUeberspringen ? (
