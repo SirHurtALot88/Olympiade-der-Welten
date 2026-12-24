@@ -11,7 +11,7 @@ import { geldRestAnzeigeSchaetzung, geldRestAnzeigeSicht } from "@/lib/sponsors/
 import { geldRestStandVon, type GeldRestStand } from "@/lib/sponsors/geld-rest-stand";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
+import { berechneAnzeigeBudgetStand, draftKasseAus } from "@/lib/finance/draft-kassen-anzeige";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { computeFacilitySeasonCash, computeTeamLoanShares } from "@/lib/finance/season-end-guv";
 import { vorsichtigeNebenEinnahmenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -71,6 +71,8 @@ export type GeldLage = ErgebnisGrundlage & {
   gehalt: number;
   hoechstens: number;
   empfohlen: number;
+  /** Startdraft mit gemeinsamer Kasse: `hoechstens` sperrt nichts, gezeigt wird nur `empfohlen` als Wunsch des Vorstands. */
+  weicheGrenze: boolean;
   /** Spanne der Linien; `null`, wenn die Linien nicht mehr geschätzt werden (Draft vorbei). */
   linienSpanne: { line1Von: number; line1Bis: number; line2Von: number; line2Bis: number } | null;
 };
@@ -110,6 +112,7 @@ function lage(gameState: GameState, teamId: string, stand: VorstandBudgetStand):
     gehalt: r1(getTeamApronSalaryBase(gameState, teamId)),
     hoechstens: r1(hoechstens),
     empfohlen: empfohlenesGehalt(tragbar, linien.line1, hoechstens),
+    weicheGrenze: draftKasseAus(gameState, stand) != null,
     line1: linien.line1,
     line2: linien.line2,
     faktor,
@@ -130,6 +133,41 @@ export function geldLageFuer(gameState: GameState, teamId: string, stand?: Vorst
 export function draftGeldLageFuer(gameState: GameState, teamId: string, stand?: VorstandBudgetStand): GeldLage | null {
   if (!teamId || gameState.season.id !== "season-1" || !apronPrognoseFuer(gameState, teamId)) return null;
   return geldLageFuer(gameState, teamId, stand);
+}
+
+// ── Der Wunsch des Vorstands (Chris 24.12., nur Anzeige) ───────────────────────
+
+/**
+ * Im Startdraft zeigt jede Seite statt der rechnerischen Obergrenze (nie bindend, Chris: „84 wäre ja wild“) das empfohlene Gehalt als Wunsch des
+ * Vorstands. Gesperrt wird darüber nichts, solange die gemeinsame Kasse reicht (`pruefeKaufGegenRahmen`); die Rechnung bleibt unverändert.
+ */
+export type GehaltsWunsch = { wunsch: number; gehalt: number; ueber: number; frei: number; grund: string; warnung: string | null };
+
+export function wunschAus(lage: GeldLage): GehaltsWunsch {
+  const wunsch = lage.empfohlen;
+  const ueber = r1(Math.max(0, lage.gehalt - wunsch));
+  const amApron = wunsch >= lage.line1 - 0.05;
+  const c = (v: number) => `${v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
+  return {
+    wunsch,
+    gehalt: lage.gehalt,
+    ueber,
+    frei: r1(Math.max(0, wunsch - lage.gehalt)),
+    grund: amApron ? "bis zur geschätzten 1. Apron-Linie" : "so viel trägt sich voraussichtlich, mit Tickets und Marketing",
+    warnung: ueber > 0
+      ? `Achtung: ${c(ueber)} über dem Wunsch des Vorstands. Gesperrt ist das nicht${lage.gehalt > lage.einnahmen ? ", aber so viel Gehalt trägt sich voraussichtlich nicht" : lage.gehalt > lage.line1 ? ", aber über der 1. Apron-Linie wird eine Abgabe fällig" : ""}.`
+      : null,
+  };
+}
+
+/** `null` außerhalb des Startdrafts und ohne gemeinsame Kasse: dort gilt die Anzeige des Gehaltstopfs wie bisher. */
+export function gehaltsWunschFuer(gameState: GameState, teamId: string, stand?: VorstandBudgetStand): GehaltsWunsch | null {
+  const l = draftGeldLageFuer(gameState, teamId, stand);
+  return l?.weicheGrenze ? wunschAus(l) : null;
+}
+
+export function wunschSatz(w: GehaltsWunsch, c: (v: number) => string): string {
+  return `Der Vorstand wünscht sich höchstens ${c(w.wunsch)} Gehalt je Saison. In Saison 1 ist das keine harte Grenze.`;
 }
 
 // ── Die ganze Liga ──────────────────────────────────────────────────────────────────────────────

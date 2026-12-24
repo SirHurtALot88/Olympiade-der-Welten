@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import type { GameState, VorstandBitteArt } from "@/lib/data/olyDataTypes";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
+import { gehaltsWunschFuer } from "@/lib/finance/liga-geld";
 import { lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
 import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
@@ -180,6 +181,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
             onSprechen={() => wechsle("gespraech")}
             fordert={fordert}
             kannSchreiben={schreiben}
+            wunsch={gehaltsWunschFuer(gameState, teamId)}
             onVerlaengern={onVerlaengern}
             onFordertAnnehmen={onVorstandAktion ? () => void onVorstandAktion({ aktion: "vorstand_fordert_annehmen" }) : undefined}
           />

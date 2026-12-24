@@ -79,6 +79,12 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
   Zahl der Kaufsperre, das Budget steht ohne den Zuschlag für Kaderplätze, der wird daneben erklärt. Nie selbst `gesamt − ausgegeben` rechnen.
 - Gesamtkonzept: `docs/design/finanzkonzept-v2-18-11.md` (Chris: „gefällt mir sehr gut … genau so einbauen, nicht integrieren“).
 
+## Startdraft: Gehalt als Wunsch des Vorstands (Chris, 24.12.)
+
+„für H-T und co verstehe ich das aber zeigen würde ich es aktiv nicht sondern erstmal den 45,6 als wunsch vom vorstand mit hiwneis dass es in S1 kein harter lock ist oder so?“
+
+- Im Startdraft mit gemeinsamer Kasse zeigen alle Seiten nur den Wunsch (`gehaltsWunschFuer`, `lib/finance/liga-geld.ts`), nie „höchstens möglich“ und nie den Startgeld-Faktor. Darüber wird gewarnt, nicht gesperrt. Gerechnet wird wie bisher.
+
 ## Budgetgespräch mit vier Hebeln (Chris, 07.12. und 13.12.)
 
 Wortlaut 07.12.: „grundidee und umsetzung geil, wünsche mir nur ggf. noch mehr optionen zum balancieren wenn möglich? Mockup? 3-4 spalten / einstellungen wären gut und dann sonderantrag als kleines extra feld kompakter“; „du kannst auch noch mehr optionen je spalte freigeben also zb 110% und 70% etc.“ 13.12.: „Das Budgetgespräch soll auch verbessert werden.“

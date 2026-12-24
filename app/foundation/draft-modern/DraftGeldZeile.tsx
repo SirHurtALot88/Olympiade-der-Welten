@@ -7,7 +7,7 @@
  */
 import LigaGeldKnopf from "@/app/foundation/liga-geld/LigaGeldDialog";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { saisonErgebnisGeschaetzt, type GeldLage } from "@/lib/finance/liga-geld";
+import { saisonErgebnisGeschaetzt, wunschAus, type GeldLage } from "@/lib/finance/liga-geld";
 
 import "./draft-geld-zeile.css";
 
@@ -24,18 +24,20 @@ export default function DraftGeldZeile({ lage, kandidat, gameState, teamId }: { 
   const ohne = saisonErgebnisGeschaetzt(lage, lage.gehalt);
   const ergebnisMit = mit?.map((g) => saisonErgebnisGeschaetzt(lage, g)) ?? null;
   const luft = lage.empfohlen - lage.gehalt;
-  const gehaltTon = lage.gehalt > lage.line1 || lage.gehalt > lage.einnahmen ? "minus" : luft < 0 ? "gold" : "plus";
+  // Mit gemeinsamer Kasse ist `hoechstens` nie bindend und wird nicht gezeigt (Chris 24.12.): empfohlen ist der Wunsch des Vorstands, darüber Warnung.
+  const wunsch = lage.weicheGrenze ? wunschAus(lage) : null;
+  const gehaltTon = lage.gehalt > lage.line1 || lage.gehalt > lage.einnahmen || (wunsch?.ueber ?? 0) > 0 ? "minus" : luft < 0 ? "gold" : "plus";
   return (
     <div className="dgz" data-testid="draft-geld-zeile">
-      <div title="Summe der Jahresgehälter deines Kaders. Empfohlen ist der kleinste Wert aus dem, was sich trägt, der geschätzten 1. Apron-Linie und dem, was der Vorstand höchstens freigibt.">
+      <div title={wunsch ? wunsch.warnung ?? "Summe der Jahresgehälter deines Kaders. Der Wunsch des Vorstands richtet sich danach, was sich trägt, und nach der geschätzten 1. Apron-Linie. Eine harte Grenze ist er in Saison 1 nicht." : "Summe der Jahresgehälter deines Kaders. Empfohlen ist der kleinste Wert aus dem, was sich trägt, der geschätzten 1. Apron-Linie und dem, was der Vorstand höchstens freigibt."}>
         <span>Dein Gehalt</span>
         <b className={gehaltTon} data-testid="draft-geld-gehalt">{f1(lage.gehalt)} C</b>
-        <small>{luft >= 0 ? `noch ${f1(luft)} bis empfohlen` : `${f1(-luft)} über empfohlen`}</small>
+        <small data-testid="draft-geld-wunsch-stand">{wunsch ? (wunsch.ueber > 0 ? `⚠ ${f1(wunsch.ueber)} über dem Wunsch` : `noch ${f1(wunsch.frei)} bis zum Wunsch`) : luft >= 0 ? `noch ${f1(luft)} bis empfohlen` : `${f1(-luft)} über empfohlen`}</small>
       </div>
       <div title={`Feste Einnahmen (TV-Geld und Sponsor) ${f1(lage.festeEinnahmen)} C plus eigene Einnahmen wie Tickets und Marketing ${f1(lage.nebenEinnahmen)} C.`}>
         <span>Trägt sich</span>
         <b>{f1(lage.einnahmen)} C</b>
-        <small>empfohlen {f1(lage.empfohlen)} · höchstens {f1(lage.hoechstens)}</small>
+        <small>{wunsch ? `Wunsch des Vorstands: höchstens ${f1(wunsch.wunsch)}` : `empfohlen ${f1(lage.empfohlen)} · höchstens ${f1(lage.hoechstens)}`}</small>
       </div>
       <div title="Die Linien stehen erst nach dem Draft fest. Geschätzt aus den bisherigen Picks und den Restkassen aller Klubs deiner Liga; die Spanne wird mit jedem Pick enger.">
         <span>1. Apron{s ? " geschätzt" : ""}</span>
