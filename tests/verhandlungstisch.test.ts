@@ -317,10 +317,17 @@ describe("Verhandlungstisch im echten neuen Spiel", () => {
     }
   });
 
-  it("alter Spielstand und Rückweg: kein Tisch", () => {
+  it("Chris 24.12.: auch ein alter Spielstand bekommt den Tisch, nur der Rückweg nimmt ihn weg", () => {
     const alt: GameState = { ...gs, seasonState: { ...gs.seasonState, verhandlungstisch: null } };
-    expect(verhandlungstischGilt(alt)).toBe(false);
-    expect(unterschreibeTisch(alt, "S-C", {}, "user_local")).toMatchObject({ ok: false, reason: "tisch_nicht_aktiv" });
+    expect(verhandlungstischGilt(alt)).toBe(true);
+    expect(unterschreibeTisch(alt, "S-C", {}, "user_local").ok).toBe(true);
+    process.env.OLY_VERHANDLUNGSTISCH = "alt";
+    try {
+      expect(verhandlungstischGilt(alt)).toBe(false);
+      expect(unterschreibeTisch(alt, "S-C", {}, "user_local")).toMatchObject({ ok: false, reason: "tisch_nicht_aktiv" });
+    } finally {
+      delete process.env.OLY_VERHANDLUNGSTISCH;
+    }
     process.env.OLY_VERHANDLUNGSTISCH = "alt-sofort";
     try {
       expect(verhandlungstischGilt(gs)).toBe(false);

@@ -12,6 +12,8 @@
  * Reine Funktionen auf dem GameState; kein Import aus `team-season-objectives-service.ts` (der Service importiert diese Datei).
  */
 
+import { lieblingVertrag, lieblingVertragSatz, lieblingZielNeuFuer } from "@/lib/board/liebling-ziel";
+import { pronomen } from "@/lib/text/pronomen";
 import { ZIEL_VERTRAUEN } from "@/lib/board/ziel-vertrauen";
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } from "@/lib/data/olyDataTypes";
@@ -207,6 +209,11 @@ export function baueLieblingsspielerZiel(gameState: GameState, teamId: string): 
   const freigegeben = lesVorstandGespraech(gameState, teamId).lieblingFreigegeben;
   const verlaengert = imKader && verlaengertDieseSaison(gameState, teamId, liebling.playerId);
   const nr = saisonNr(gameState) ?? 1;
+  // VERLAENGERN (Chris 24.12., Stempel `lieblingZiel`): das Ziel ist die Verlaengerung, nicht das Halten.
+  const neu = lieblingZielNeuFuer(gameState);
+  const vertrag = neu && imKader ? lieblingVertrag(gameState, teamId, liebling.playerId, verlaengert) : null;
+  // Gebucht wird am Saisonende, VOR dem Vertragsfenster: ein auslaufender Vertrag muss bis zum letzten Spieltag verlaengert sein.
+  const ausgelaufen = Boolean(vertrag?.auslaufenKostet) && !freigegeben && verbleibendeSpieltage(gameState) === 0;
   let status: TeamSeasonObjectiveStatus;
   let delta: number;
   if (!imKader) {
@@ -218,18 +225,24 @@ export function baueLieblingsspielerZiel(gameState: GameState, teamId: string): 
     const zugesagt = lesVorstandGespraech(gameState, teamId).zusagen.some((x) => x.art === "binden" && x.playerId === liebling.playerId);
     delta = zugesagt ? 0 : LIEBLING_VERLAENGERUNG_VERTRAUEN;
   } else {
-    status = "open";
-    delta = 0;
+    status = ausgelaufen ? "failed" : "open";
+    delta = ausgelaufen ? LIEBLING_VERKAUF_VERTRAUEN : 0;
   }
+  const wahl = `Der Vorstand hängt an ${liebling.playerName} (${liebling.quelle === "vorsaison" ? "bester Spieler der Vorsaison" : liebling.quelle === "marktwert" ? "teuerster Spieler im Kader zum Saisonstart" : "bester Spieler dieser Saison"}, PP ${liebling.pp.toFixed(1).replace(".", ",")}).`;
+  const verkaufText = String(LIEBLING_VERKAUF_VERTRAUEN).replace(".", ",");
+  const verlaengerungText = String(LIEBLING_VERLAENGERUNG_VERTRAUEN).replace(".", ",");
+  const satz = vertrag ? lieblingVertragSatz(vertrag, liebling.playerName, pronomen(gameState.players.find((p) => p.id === liebling.playerId))) : null;
   return {
     objectiveId: LIEBLING_ZIEL_ID,
     category: "player",
-    label: `Lieblingsspieler ${liebling.playerName} halten`,
-    detail: `Der Vorstand hängt an ${liebling.playerName} (${liebling.quelle === "vorsaison" ? "bester Spieler der Vorsaison" : liebling.quelle === "marktwert" ? "teuerster Spieler im Kader zum Saisonstart" : "bester Spieler dieser Saison"}, PP ${liebling.pp.toFixed(1).replace(".", ",")}). Verkauf: ${String(LIEBLING_VERKAUF_VERTRAUEN).replace(".", ",")} Vertrauen, Verlängerung: +${String(LIEBLING_VERLAENGERUNG_VERTRAUEN).replace(".", ",")}. Kein Geldabzug.`,
+    label: neu ? `Vertrag mit ${liebling.playerName} verlängern` : `Lieblingsspieler ${liebling.playerName} halten`,
+    detail: neu
+      ? `${wahl}${satz ? ` ${satz.vor}${satz.fett}${satz.nach}` : ""} Verlängerung: +${verlaengerungText} Vertrauen, ${vertrag?.auslaufenKostet ? "Verkauf oder Auslaufen" : "Verkauf"}: ${verkaufText}. Kein Geldabzug.`
+      : `${wahl} Verkauf: ${verkaufText} Vertrauen, Verlängerung: +${verlaengerungText}. Kein Geldabzug.`,
     actionHint: freigegeben ? "Der Vorstand hat den Verkauf freigegeben." : "Verkaufen kostet Vertrauen, verlängern bringt welches.",
     // Die Spieler-Id steht im Ziel: so bleibt die Wahl fuer die Saison fest, ohne eigenen Speicher.
     targetValue: liebling.playerId,
-    currentValue: !imKader ? (freigegeben ? "freigegeben" : "verkauft") : verlaengert ? "verlängert" : "im Kader",
+    currentValue: !imKader ? (freigegeben ? "freigegeben" : "verkauft") : verlaengert ? "verlängert" : !neu ? "im Kader" : ausgelaufen ? "nicht verlängert" : "noch offen",
     status,
     boardConfidenceDelta: delta,
     source: "vorstand_lieblingsspieler",

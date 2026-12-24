@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { budgetHebelAktivFuer } from "@/lib/resolve/budget-hebel";
+import { frischeVerschobenesZielAuf } from "@/lib/board/team-season-objectives-service";
 import { NextResponse } from "next/server";
 
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/lib/finance/vorstand-gespraech";
 import { unterschreibeBudgetVereinbarung, type BudgetWahl } from "@/lib/finance/vorstand-budget-gespraech";
 import { unterschreibeTisch, verhandlungstischGilt, type TischWahl } from "@/lib/finance/verhandlungstisch";
+import { lasseSaisonGespraech, unterschreibeSaisonTisch, type SaisonWahl } from "@/lib/finance/verhandlungstisch-saison";
 import { setzePraemienPlan } from "@/lib/finance/vorstand-praemien";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -28,7 +30,7 @@ type VorstandBody = {
   seasonId?: string;
   teamId?: string;
   /**
-   * "umschichten" | "vorstand_fordert_annehmen" | "gespraech_antrag" | "gespraech_annehmen" | "gespraech_zurueckziehen" | "praemien_setzen" | "budget_unterschreiben" (Budget-Gespraech vor dem Draft / Fenster) | "tisch_unterschreiben" (Verhandlungstisch).
+   * "umschichten" | "vorstand_fordert_annehmen" | "gespraech_antrag" | "gespraech_annehmen" | "gespraech_zurueckziehen" | "praemien_setzen" | "budget_unterschreiben" (Budget-Gespraech vor dem Draft / Fenster) | "tisch_unterschreiben" (Verhandlungstisch) | "tisch_saison_unterschreiben" (Tisch in der Saison) | "gespraech_lassen" (ohne Änderung akzeptieren).
    * „ruecklage_anzapfen" und „alles_auf_eine_karte" gibt es fuer den Menschen nur noch im Vorstandsgespraech (Office 21.11).
    */
   aktion?: string;
@@ -121,6 +123,11 @@ export async function POST(request: Request) {
       if (!g) return NextResponse.json({ ok: false, reason: "missing_fields", meldung: "Angaben fehlen." }, { status: 400 });
       if (!g.ok) return NextResponse.json({ ok: false, reason: g.reason, meldung: g.meldung }, { status: 400 });
       ergebnis = { ok: true, reason: g.ausgang, meldung: g.meldung, gameState: g.gameState, stand: null };
+    } else if (aktion === "tisch_saison_unterschreiben" || aktion === "gespraech_lassen") {
+      const punkte: SaisonWahl = {};
+      for (const [id, stufe] of Object.entries(body.punkte ?? {})) if (typeof stufe === "number") punkte[id] = stufe;
+      const u = aktion === "gespraech_lassen" ? lasseSaisonGespraech(save.gameState, teamId) : unterschreibeSaisonTisch(save.gameState, teamId, punkte);
+      ergebnis = { ok: u.ok, reason: u.reason, meldung: u.meldung, gameState: u.gameState, stand: null };
     } else if (aktion === "tisch_unterschreiben") {
       const punkte: TischWahl = {};
       for (const [id, stufe] of Object.entries(body.punkte ?? {})) if (typeof stufe === "number") punkte[id as keyof TischWahl] = stufe;
@@ -157,7 +164,9 @@ export async function POST(request: Request) {
       });
       ergebnis = { ok: p.ok, reason: p.reason, meldung: p.meldung, gameState: p.gameState, stand: null };
     } else if (aktion === "vorstand_fordert_annehmen") {
-      ergebnis = beantrageAlleAufEineKarte(save.gameState, teamId, "vorstand");
+      const r = beantrageAlleAufEineKarte(save.gameState, teamId, "vorstand");
+      // Die Karte ersetzt das Saisonziel: der gespeicherte Stand zieht sofort nach.
+      ergebnis = r.ok ? { ...r, gameState: frischeVerschobenesZielAuf(save.gameState, r.gameState, teamId) } : r;
     } else {
       return NextResponse.json({ ok: false, reason: "unknown_action", meldung: "Unbekannte Aktion." }, { status: 400 });
     }

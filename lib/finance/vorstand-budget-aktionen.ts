@@ -24,6 +24,8 @@ import { fuehreKiBudgetGespraech } from "@/lib/finance/vorstand-budget-gespraech
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { getauschtesRangZiel, vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 
 export type VorstandAktionErgebnis = {
   ok: boolean;
@@ -166,13 +168,26 @@ export function vorstandFordertAlleAufEineKarte(gameState: GameState, teamId: st
 }
 
 /**
+ * EIN ZIEL: „Alles auf eine Karte“ ERSETZT das Saisonziel. Zwei Plätze besser als das Ziel des Vorstands (samt schon zugesagtem „höher“),
+ * nie leichter als die Karte bisher (Erwartung − 2). `null` = Regel aus oder noch kein gespeichertes Saisonziel: die alte Zusatzwette.
+ */
+function karteErsetztZiel(gameState: GameState, teamId: string, erwartungsRang: number): { zielRang: number; basisRang: number } | null {
+  if (!vorstandEinZielAktivFuer(gameState)) return null;
+  const eintrag = (gameState.seasonState.teamSeasonObjectives ?? []).find((o) => o.seasonId === gameState.season.id && o.teamId === teamId && o.objectiveId === "expectation-rank");
+  const gelesen = Number(/(\d+)/.exec(String(eintrag?.targetValue ?? ""))?.[1] ?? NaN);
+  const basisRang = getauschtesRangZiel(gameState, teamId) ?? eintrag?.vorstandRang ?? gelesen;
+  if (!Number.isFinite(basisRang)) return null;
+  const hoeher = Math.min(0, vereinbarteZielVerschiebung(gameState, teamId));
+  return { zielRang: Math.max(1, Math.min(erwartungsRang - 2, basisRang + hoeher - 2)), basisRang };
+}
+
+/**
  * „Alles auf eine Karte“: bis auf 5 % Puffer darf alles ausgegeben werden. Einmal je Saison, nur im Fenster, ab Saison 2.
  *  - `mensch`: Antrag beim Vorstand — genehmigt ab Vertrauen 4, sonst abgelehnt (mit Begruendung).
  *  - `vorstand`: der Vorstand fordert es als Saisonziel (siehe `vorstandFordertAlleAufEineKarte`), das Team nimmt an.
  *  - `ki`: die KI entscheidet nach Ambition und Doktrin (`entscheideKiVorstandMassnahmen`), selten und begruendet.
- * Das Ziel ist eingefroren: Endrang um zwei Plaetze besser als die Kader-Erwartung (mindestens Platz 1). Der Ausgang
- * wird am Saisonende als Vorstandsziel gewertet (`lib/board/team-season-objectives-service.ts`): Treffer +0,75 Vertrauen,
- * Verfehlen -1,0 Vertrauen, keine Geldstrafe.
+ * Das Ziel ist eingefroren (`karteErsetztZiel`; ohne die Regel: Kader-Erwartung − 2) und wird am Saisonende gewertet
+ * (`lib/board/team-season-objectives-service.ts`): Treffer +0,75 Vertrauen, Verfehlen -1,0 Vertrauen, keine Geldstrafe.
  */
 export function beantrageAlleAufEineKarte(
   gameState: GameState,
@@ -195,6 +210,7 @@ export function beantrageAlleAufEineKarte(
     return fehler(gameState, "vorstand_fordert_nicht", "Der Vorstand fordert die Wette von diesem Team nicht.");
   }
   const erw = schaetzeErwartungsRang(gameState, teamId);
+  const ziel = karteErsetztZiel(gameState, teamId, erw.rang);
   const karte: AlleAufEineKarteRecord = {
     quelle,
     seit: new Date().toISOString(),
@@ -205,9 +221,10 @@ export function beantrageAlleAufEineKarte(
         : quelle === "vorstand"
           ? "Der Vorstand fordert es als Saisonziel."
           : "Die KI setzt auf diese Saison."),
-    zielRang: Math.max(1, erw.rang - 2),
+    zielRang: ziel?.zielRang ?? Math.max(1, erw.rang - 2),
     erwartungsRang: erw.rang,
     ausgangVertrauen: vorher.vertrauen,
+    ...(ziel ? { ersetzt: true, basisRang: ziel.basisRang } : {}),
   };
   const zustand: VorstandBudgetZustand = {
     ...vorher.zustand,
