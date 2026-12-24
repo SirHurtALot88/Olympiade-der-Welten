@@ -21,6 +21,11 @@ export type GeldRestStand = GeldRestErgebnis & {
   /** Schnittstelle zum Sponsoren-Umbau: Sponsor-Anteil des Rests je Liga (ohne Treue) und der ganze erwartete Sponsortopf (Anteil + Treue + erwartete Boni + Farb-Partner). */
   sponsorAnteilRest: JeLiga;
   sponsorTopfGesamt: JeLiga;
+  /**
+   * Stempel `sponsorVertragsform`: die geplanten Boni je Liga (0,6 x „bis zu“ des erwarteten Angebots). Sie stecken in den eigenen Plan-Einnahmen der Rechnung
+   * und gehoeren zum Sponsortopf: `grundJeTeam` ist dann der Sponsorwert bei 3 Sternen. Fehlt ohne Vertragsformen.
+   */
+  bonusPlanJeLiga?: JeLiga;
   /** Je Klub: Grundbetrag vor Sternfaktor, mit dem die Angebote gezeigt werden (Vorab-Zusage). */
   grundJeTeam: Record<string, number>;
   /** Unterschriebene Betraege bleiben: um so viel liegt der feste Sponsor der Liga ueber dem Sponsor-Anteil des Rests; das TV-Geld faengt es auf. */

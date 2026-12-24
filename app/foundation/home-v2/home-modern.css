@@ -63,7 +63,7 @@
 .hm-zw small b{color:var(--creme)}
 .hm-luft{flex:1 1 0;min-height:.3em;max-height:2.2em}
 .hm-luft.hm-rest{max-height:none}
-.hm-vier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45em;flex:none}
+.hm-vier{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.45em;flex:none}
 .hm-box{border:1px solid var(--linie);border-radius:.4em;padding:.35em .65em .4em;min-width:0}
 .hm-box .hm-ul{display:block;margin-bottom:.2em;overflow:hidden;text-overflow:ellipsis}
 .hm-box>b{display:block;font-size:1.3em;line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}

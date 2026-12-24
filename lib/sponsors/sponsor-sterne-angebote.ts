@@ -21,6 +21,8 @@ import { getRecentSponsorParentIds } from "@/lib/sponsor/sponsor-contract-lifecy
 import { sponsorLosFuer, sponsorLosSaat } from "@/lib/resolve/sponsor-los";
 import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
+import { kiBonusGewicht, SPONSOR_VERTRAGSFORM, vertragsformenVerteilen } from "@/lib/sponsors/sponsor-vertragsform-modell";
+import { profilMitBetraegen, vertragsformBasis, vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import {
@@ -40,12 +42,13 @@ import {
   sterneMaximum,
   sterneProfil,
   treueBonusSterne,
+  vertragsformZielTyp,
   type SterneKonditionen,
 } from "@/lib/sponsors/sponsor-sterne-modell";
 import { farbStaerkeAlle, philosophieVon, rufFuer, sponsorRisiko, staerksteSeite } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { berechneErwartungsraenge, istErsteSaison, ligaGroesseVon, treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { SPONSOR_FARBE_LABEL, SPONSOR_TOPF } from "@/lib/sponsors/sponsor-topf-modell";
-import type { SponsorAngebotsStufe, SponsorFarbe, SponsorSterne, SponsorSterneProfil, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import type { SponsorAngebotsStufe, SponsorFarbe, SponsorSterne, SponsorSterneProfil, SponsorVertragsart, SponsorZielTyp } from "@/lib/sponsors/sponsor-topf-typen";
 
 function hash(seed: string): number {
   let h = 2166136261;
@@ -108,8 +111,10 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
   const seite = staerksteSeite(gameState, teamId, ruf);
   const zuletzt = getRecentSponsorParentIds(gameState, teamId);
   const verlaengerung = zuletzt[zuletzt.length - 1] ?? null;
+  const vertragsformen = vertragsformGilt(gameState);
   const benutzt = new Set<string>();
   const farbenBenutzt: SponsorFarbe[] = [];
+  const zielTypenBenutzt: SponsorZielTyp[] = [];
   const gewaehlt: Partial<Record<SponsorAngebotsStufe, { id: string; verlaengerung: boolean }>> = {};
   // "oben" zuerst (braucht den Blick), dann die eigene Stufe, dann die sichere.
   for (const slot of ["oben", "eigen", "sicher"] as const) {
@@ -124,21 +129,31 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
         if (top2.has(m.hausfarbe)) wert += 3;
       } else if (top2.has(m.hausfarbe)) wert += 10;
       if (farbenBenutzt.includes(m.hausfarbe)) wert -= 6;
+      // Vertragsformen: drei verschiedene Ziel-Typen, soweit die Marken es hergeben (sonst derselbe Typ in einer anderen Farbe).
+      const typ = vertragsformen ? vertragsformZielTyp(m.sterne, m.blick) : null;
+      if (typ && zielTypenBenutzt.includes(typ)) wert -= 8;
       wert -= 20 * (globalUsage[id] ?? 0);
       if (!best || wert > best.wert) best = { id, wert };
     }
     if (!best) continue;
     benutzt.add(best.id);
     farbenBenutzt.push(SPONSOR_MARKEN_STERNE[best.id]!.hausfarbe);
+    const gewaehltTyp = vertragsformZielTyp(SPONSOR_MARKEN_STERNE[best.id]!.sterne, SPONSOR_MARKEN_STERNE[best.id]!.blick);
+    if (gewaehltTyp) zielTypenBenutzt.push(gewaehltTyp);
     gewaehlt[slot] = { id: best.id, verlaengerung: best.id === verlaengerung };
   }
+  // Vertragsformen: die wenigsten Sterne bekommen "Sicher", die meisten "Risiko"; bei Gleichstand entscheidet der Hash.
+  const da = ANGEBOTS_REIHENFOLGE.filter((s) => gewaehlt[s]);
+  const formen = vertragsformen
+    ? vertragsformenVerteilen(da.map((s) => ({ sterne: SPONSOR_MARKEN_STERNE[gewaehlt[s]!.id]!.sterne, los: hash(`form:${seasonId}:${teamId}:${gewaehlt[s]!.id}`) })))
+    : null;
   const aus: SponsorOffer[] = [];
   for (const slot of ANGEBOTS_REIHENFOLGE) {
     const g = gewaehlt[slot];
     if (!g) continue;
     const parent = getSponsorBrandParentById(g.id) ?? SPONSOR_BRAND_PARENTS[0]!;
     const m = SPONSOR_MARKEN_STERNE[g.id]!;
-    const profil = sterneProfil(g.id, slot, "", ohneRang, treueRegel);
+    let profil = sterneProfil(g.id, slot, "", ohneRang, treueRegel, formen ? formen[da.indexOf(slot)]! : null);
     if (ausgelost) profil.los = true;
     profil.warum = warumText({
       stufe: slot,
@@ -151,6 +166,7 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
       farbRang: farbe?.rang[m.hausfarbe] ?? 8,
       verlaengerung: g.verlaengerung,
     });
+    profil = profilMitBetraegen(gameState, teamId, profil);
     aus.push({
       offerId: `${seasonId}:${teamId}:sterne:${slot}`,
       seasonId,
@@ -201,12 +217,13 @@ export function sterneAngebotRechnung(gameState: GameState, teamId: string, prof
   const s = gueltigerSponsorStempel(gameState);
   const n = ligaGroesseVon(gameState, teamId);
   // Ohne Vorab-Zusage (sollte nicht vorkommen: Saisonwechsel und Anlegen stempeln sie vor der Wahl) der Richtwert der Kosten je Team.
-  const g0 = grundTeam ?? s?.vorlaeufig?.grund[teamId] ?? SPONSOR_TOPF.richtwertKostenSaison1;
-  const grund = r1(grundMitSockelPlus(g0, profil));
+  const g0 = grundTeam ?? (profil.form ? vertragsformBasis(gameState, teamId) : s?.vorlaeufig?.grund[teamId]) ?? SPONSOR_TOPF.richtwertKostenSaison1;
+  // Mit Vertragsform ungerundet, damit der feste Teil auf den Cent stimmt (gerundet wird in den Konditionen).
+  const grund = profil.form ? grundMitSockelPlus(g0, profil) : r1(grundMitSockelPlus(g0, profil));
   const e = erwartungsrang ?? berechneErwartungsraenge(gameState)[teamId] ?? (n + 1) / 2;
   const k = sterneKonditionen(grund, e, n, istErsteSaison(gameState));
   return {
-    grund,
+    grund: r1(grund),
     konditionen: k,
     arten: profil.arten.map((art) => ({ art, garantie: sterneGarantie(k, art), erwartung: sterneErwartung(k, art), maximum: sterneMaximum(k, art) })),
   };
@@ -234,23 +251,27 @@ export function kiSterneWahl(
   const top2 = (farbe?.reihenfolge ?? []).slice(0, 2);
   const e = berechneErwartungsraenge(gameState)[teamId];
   let best: { o: SponsorOffer; art: SponsorVertragsart; wert: number } | null = null;
+  // Vertragsformen: Klubs mit leerer Kasse nehmen "Sicher"; die anderen rechnen Fest + Gewicht x Erfolgsquote x Bonus.
+  const liga: 1 | 2 = gameState.seasonState.leagueByTeamId?.[teamId] === "liga2" ? 2 : 1;
+  const klamm = (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) <= 0;
+  const gewicht = kiBonusGewicht(risiko, hash(`ki:${gameState.season.id}:${teamId}`));
   for (const o of kandidaten) {
-    const p = o.sponsorSterne!;
+    const p = o.sponsorSterne!.form ? profilMitBetraegen(gameState, teamId, o.sponsorSterne!, grundTeam) : o.sponsorSterne!;
     const art = vorgabe.vertragsart && p.arten.includes(vorgabe.vertragsart) ? vorgabe.vertragsart : kiVertragsartSterne(p.arten, risiko);
     const r = sterneAngebotRechnung(gameState, teamId, p, grundTeam, e);
     const a = r.arten.find((x) => x.art === art)!;
     const lauf = kiLaufzeitSterne(philosophieVon(gameState, teamId)?.finances ?? 5, p.laufzeiten);
     const treueSaisons = treueSaisonsFuerMarke(gameState, teamId, o.sponsorParentBrandId);
-    const wert = kiAngebotWert({
-      erwartung: a.erwartung,
-      garantie: a.garantie,
-      zielMax: p.zielMax,
-      termine: p.termine,
-      treueMittel: Array.from({ length: lauf }, (_, i) => treueBonusSterne(p, i + 1, treueSaisons)).reduce((x, y) => x + y, 0) / lauf,
-      hausfarbePasst: top2.includes(p.hausfarbe),
-      treueSaisons,
-      risiko,
-    });
+    const treueMittel = Array.from({ length: lauf }, (_, i) => treueBonusSterne(p, i + 1, treueSaisons)).reduce((x, y) => x + y, 0) / lauf;
+    const hausfarbePasst = top2.includes(p.hausfarbe);
+    const wert = p.form
+      ? (klamm && p.form === "sicher" ? 1000 : 0) +
+        a.garantie +
+        gewicht * SPONSOR_VERTRAGSFORM.erfolgsquote[liga][p.sterne] * p.zielMax +
+        treueMittel +
+        (hausfarbePasst ? 1.5 : 0) +
+        0.5 * Math.min(3, treueSaisons)
+      : kiAngebotWert({ erwartung: a.erwartung, garantie: a.garantie, zielMax: p.zielMax, termine: p.termine, treueMittel, hausfarbePasst, treueSaisons, risiko });
     if (!best || wert > best.wert + 1e-9) best = { o, art, wert };
   }
   const p = best!.o.sponsorSterne!;

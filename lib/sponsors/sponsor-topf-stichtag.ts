@@ -19,6 +19,8 @@ import { SPONSOR_STERNE, erwartetesLosZielMax, sterneGarantie, sterneKonditionen
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
 import { rufFuer, stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
+import { SPONSOR_VERTRAGSFORM } from "@/lib/sponsors/sponsor-vertragsform-modell";
+import { vertraegeMitNeuemBonus } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { friereGeldRestStandEin, geldRestGrundVorDraft, setzeTvNachSponsoren, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { SPONSOR_TOPF, berechneTopf, runde1, richtwertSaison1, type TopfErgebnis } from "@/lib/sponsors/sponsor-topf-modell";
@@ -88,7 +90,8 @@ export function stempleVorlaeufig(gameState: GameState): GameState {
   const mitRuf = stempleRuf(gameState);
   const stempel = gueltigerSponsorStempel(mitRuf);
   if (!stempel || !istTopfVersion(stempel.version) || stempel.eingefroren) return mitRuf;
-  return schreibeStempel(mitRuf, { ...stempel, vorlaeufig: berechneVorlaeufig(mitRuf) });
+  const vorlaeufig = berechneVorlaeufig(mitRuf);
+  return schreibeStempel(vertraegeMitNeuemBonus(mitRuf, vorlaeufig.grund), { ...stempel, vorlaeufig });
 }
 
 /**
@@ -158,6 +161,12 @@ function haltZugesagteBetraege(gameState: GameState, ergebnis: TopfErgebnis, sam
     const stand = teams[e.teamId]!;
     const wagnis = vertrag?.sterne ? wagnisFaktor(vertrag.vertragsart) : 1;
     let grund = stand.grundbetrag;
+    if (vertrag?.sterne?.form) {
+      // Vertragsform: der Grundbetrag steht schon (`berechneTopfLive`); gegen den Rest zaehlen Fest + geplanter Bonus, abzueglich der Plan-Boni unten.
+      const zugesagt = vertrag.zugesagt?.seasonId === gameState.seasonState.seasonId ? vertrag.zugesagt.garantie : grund * wagnis;
+      sponsorJeLiga[e.liga] += zugesagt + SPONSOR_VERTRAGSFORM.planQuote * vertrag.sterne.zielMax + e.treue;
+      continue;
+    }
     if (vertrag?.sterne && vertrag.zugesagt?.seasonId === gameState.seasonState.seasonId) {
       const n = sammlung.eingabe.teams.filter((x) => x.liga === e.liga).length;
       grund = grundFuerGarantie(vertrag.zugesagt.garantie, vertrag.vertragsart, e.erwartungsrang, n, istErsteSaison(gameState));
@@ -165,6 +174,12 @@ function haltZugesagteBetraege(gameState: GameState, ergebnis: TopfErgebnis, sam
       teams[e.teamId] = { ...stand, grundbetrag: grund };
     }
     sponsorJeLiga[e.liga] += grund * wagnis + e.treue;
+  }
+  // Vertragsform: die geplanten Boni stecken schon in den eigenen Plan-Einnahmen der Geldregel und zaehlen nicht ein zweites Mal gegen den Rest.
+  const boniPlan = geldRestStandVon(gameState)?.bonusPlanJeLiga;
+  if (boniPlan) {
+    sponsorJeLiga[1] -= boniPlan[1];
+    sponsorJeLiga[2] -= boniPlan[2];
   }
   return { ergebnis: { ...ergebnis, teams, topf: runde1(ergebnis.topf + mehr), hauptTopf: runde1(ergebnis.hauptTopf + mehr) }, sponsorJeLiga };
 }
@@ -177,7 +192,9 @@ export function sichereSponsorTopf(gameState: GameState, jetzt: string = new Dat
   if (!sponsorTopfAktiv(gameState)) return gameState;
   if (gueltigerSponsorStempel(gameState)?.eingefroren) return gameState;
   // GELD_REST (24.12.): der Rest (TV-Geld, fester Sponsor) wird hier mit den Kadern und Vertraegen von JETZT fuer die Saison festgelegt, vor der ersten Wertung.
-  const mitVertraegen = friereGeldRestStandEin(fuelleFehlendeVertraege(gameState), jetzt);
+  const gerechnet = friereGeldRestStandEin(fuelleFehlendeVertraege(gameState), jetzt);
+  // Vertragsform: Mehrjahres- und Auto-Vertraege bekommen den „Bonus bis zu“ aus dem Basiswert dieser Saison (frisch Unterschriebene behalten ihren).
+  const mitVertraegen = vertraegeMitNeuemBonus(gerechnet, geldRestStandVon(gerechnet)?.grundJeTeam ?? {});
   const stempel = gueltigerSponsorStempel(mitVertraegen)!;
   const live = rechneTopfLive(() => berechneTopfLive(mitVertraegen));
   const sammlung = live.sammlung;

@@ -21,6 +21,8 @@ export type SponsorRegelVersion = "topf" | "sterne" | "alt";
 export type SponsorSterne = 1 | 2 | 3 | 4 | 5;
 /** Worauf eine Marke besonders achtet: bestimmt, wem sie ein Angebot macht, welches Ziel sie stellt und (3 Sterne) Fest oder Praemie. */
 export type SponsorBlick = "erfolg" | "werbewert" | "entwicklung" | "soliditaet" | "treue";
+/** Vertragsform (24.12., Stempel `sponsorVertragsform`): wie viel fest ist und wie viel „Bonus bis zu“. */
+export type SponsorVertragsformArt = "sicher" | "ausgewogen" | "risiko";
 /** Die drei Angebote eines Teams: sicher (Stufe - 1), eigene Stufe, Griff nach oben (Stufe + 1). */
 export type SponsorAngebotsStufe = "sicher" | "eigen" | "oben";
 /** Die Aufgabe eines Sponsorziels (Konzept 6): jede mit messbarer Groesse, Start, Zielwert und Einfluss. */
@@ -44,6 +46,8 @@ export type SponsorSterneProfil = {
   treue: [number, number, number];
   /** Stempel `sponsorTreue`: der Treuebonus zaehlt die Saisons mit der Marke ueber Verlaengerungen hinweg. */
   treueUeberSaisons?: boolean;
+  /** Stempel `sponsorVertragsform`: die Form dieses Angebots; dann ist `zielMax` der „Bonus bis zu“ aus dem Sponsorwert, festgeschrieben bei der Unterschrift. */
+  form?: SponsorVertragsformArt;
   /** Stempel `sponsorTreue`, Liga 2: fester Zuschlag auf den Sockel in C je Saison (statt eines groesseren Zielbonus). */
   sockelPlus?: number;
   /** Ein Satz: warum diese Marke anklopft (Ruf, Farbe, Blick). */
@@ -103,7 +107,7 @@ export type SponsorTopfTeamStand = {
     deckel: number;
     marken: SponsorPraemienMarke[];
     zielMax: number;
-    ziel: { typ: SponsorZielTyp; start: number; ziel: number; null: number } | null;
+    ziel: { typ: SponsorZielTyp; start: number; ziel: number; null: number; schwelle?: number } | null;
   };
 };
 
