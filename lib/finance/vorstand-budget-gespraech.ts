@@ -88,6 +88,7 @@ import {
   type GehaltsrahmenStufe,
   type InvestitionStufe,
 } from "@/lib/finance/budget-hebel-tabellen";
+import { ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
 
 export type BudgetAmbition = "tief" | "ziel" | "hoch" | "alles";
 export type BudgetRuecklage = "eisern" | "vorsichtig" | "normal" | "locker" | "mutig";
@@ -379,7 +380,8 @@ function bindeBudgetZusage(gameState: GameState, teamId: string, art: VorstandZu
 }
 
 /** Wendet eine (bereits als zugesagt beurteilte) Wahl an. Reine Funktion; die Wirkfunktionen halten ihre harten Grenzen ein. */
-function wendeWahl(gameState: GameState, teamId: string, wahl: BudgetWahl, quelle: "mensch" | "ki"): { gameState: GameState; gebunden: string[] } {
+function wendeWahl(gameState: GameState, teamId: string, wahlRoh: BudgetWahl, quelle: "mensch" | "ki"): { gameState: GameState; gebunden: string[] } {
+  const wahl = wirksameRuecklage(gameState, wahlRoh);
   if (budgetHebelAktivFuer(gameState)) return wendeHebelWahl(gameState, teamId, wahl, quelle);
   let gs = ohneWahl(gameState, teamId);
   const gebunden: string[] = [];
@@ -515,7 +517,13 @@ export function kaeufeDieserSaison(gameState: GameState, teamId: string): number
  * Spielstand) rechnet sie mit vier Hebeln, sonst mit den drei Karten von heute (`beurteileAlt`, bit-gleich zum Stand vor dem Umbau).
  */
 export function beurteileBudgetWahl(gameState: GameState, teamId: string, wahl: BudgetWahl): BudgetUrteil {
-  return budgetHebelAktivFuer(gameState) ? beurteileHebel(gameState, teamId, wahl) : beurteileAlt(gameState, teamId, wahl);
+  const w = wirksameRuecklage(gameState, wahl);
+  return budgetHebelAktivFuer(gameState) ? beurteileHebel(gameState, teamId, w) : beurteileAlt(gameState, teamId, w);
+}
+
+/** Im Startdraft steht die Ruecklage fest auf „Normal“ (`draft-ruecklage.ts`): jeder Weg, auch der Server, rechnet damit. */
+function wirksameRuecklage(gameState: GameState, wahl: BudgetWahl): BudgetWahl {
+  return wahl.ruecklage !== "normal" && ruecklageImStartdraftFest(gameState) ? { ...wahl, ruecklage: "normal" } : wahl;
 }
 
 function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): BudgetUrteil {
@@ -640,7 +648,7 @@ function hebelPosten(gameState: GameState, teamId: string, wahl: BudgetWahl, q0:
 function hebelKandidaten(gameState: GameState, teamId: string, wahl: BudgetWahl, charakter: GespraechCharakter): BudgetSchritt[] {
   const w = normalisiereHebelWahl(wahl);
   const out: BudgetSchritt[] = [];
-  if (!w.alles) {
+  if (!w.alles && !ruecklageImStartdraftFest(gameState)) {
     const jetzt = punkteRuecklage(w.ruecklage, charakter);
     for (const st of ["vorsichtig", "eisern"] as const) {
       const gewinn = punkteRuecklage(st, charakter) - jetzt;
@@ -660,7 +668,6 @@ function hebelKandidaten(gameState: GameState, teamId: string, wahl: BudgetWahl,
     if (gewinn > 0) out.push({ hebel: "investition", text: `${Math.round(investitionAnteilWirksam(gameState, st) * 100)} % für Arena und Gebäude binden`, punkte: gewinn, patch: { investition: st } });
   }
   if (!w.vertrauen) out.push({ hebel: "extra", text: "Vertrauen einsetzen", punkte: ZUSAGE_WERT.vertrauen[charakter], patch: { zusagen: [...new Set([...wahl.zusagen, "vertrauen" as const])] } });
-  void gameState;
   void teamId;
   return out;
 }
@@ -838,7 +845,7 @@ export function stempleVorschlag(gameState: GameState, teamId: string, ownerId: 
  * (Risikobereitschaft unter 4 vorsichtig, ueber 7 aggressiv). Nimmt der Vorstand nicht zu, gilt der Vorschlag.
  */
 export function kiBudgetWahl(gameState: GameState, teamId: string): BudgetWahl {
-  if (budgetHebelAktivFuer(gameState)) return kiHebelWahl(gameState, teamId);
+  if (budgetHebelAktivFuer(gameState)) return wirksameRuecklage(gameState, kiHebelWahl(gameState, teamId));
   const charakter = kiCharakter(gameState, teamId);
   const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
   const ambition = typeof identity?.ambition === "number" ? (identity.ambition > 10 ? identity.ambition / 10 : identity.ambition) : 5;
@@ -861,8 +868,8 @@ export function kiBudgetWahl(gameState: GameState, teamId: string): BudgetWahl {
     if (betrag >= 0.5) wahl.umschichtung = gehaltBindet ? betrag : -betrag;
   }
   const u = beurteileBudgetWahl(gameState, teamId, wahl);
-  if (u.urteil === "zustimmung") return wahl;
-  if (u.urteil === "gegenangebot" && u.vorschlag.length === 1 && u.vorschlag[0] === "vertrauen") return { ...wahl, zusagen: ["vertrauen"] };
+  if (u.urteil === "zustimmung") return wirksameRuecklage(gameState, wahl);
+  if (u.urteil === "gegenangebot" && u.vorschlag.length === 1 && u.vorschlag[0] === "vertrauen") return wirksameRuecklage(gameState, { ...wahl, zusagen: ["vertrauen"] });
   return BUDGET_VORSCHLAG;
 }
 

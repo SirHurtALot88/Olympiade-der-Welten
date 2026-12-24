@@ -10,6 +10,7 @@
 import { useMemo } from "react";
 
 import { baueHebelSpalten, type HebelZeile } from "@/lib/finance/budget-hebel-zeilen";
+import { DRAFT_RUECKLAGE_GRUND, ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
 import type { BudgetUrteil, BudgetWahl } from "@/lib/finance/vorstand-budget-gespraech";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { zahl } from "./office-format";
@@ -68,9 +69,12 @@ export default function BudgetHebelSpalten({ gameState, teamId, wahl, urteil, se
     // Die Zeilen rechnen mit der ganzen Wahl: jede Stufe zeigt, was sie bei den uebrigen gesetzten Hebeln bewirkt.
     [gameState, teamId, wahl, urteil.quoteBasis, alles],
   );
+  const ruecklageFest = ruecklageImStartdraftFest(gameState);
   const unter = {
     ambition: `Freigabe gegen Zielrang. Über 100 % ist ein Vorgriff auf die Rücklage, nie ein Kredit.`,
-    ruecklage: imDraft
+    ruecklage: ruecklageFest
+      ? DRAFT_RUECKLAGE_GRUND
+      : imDraft
       ? "Im Startdraft bleibt die Rücklage ganz stehen. Deine Stufe gilt ab dem Ende des Drafts."
       : `Weich: bestimmt, wie viel der Transfertopf zurückhält. Saison ${saisonNr <= 2 ? "1 und 2: Regel ist die halbe" : "3 und später: volle Regel"}.`,
     gehalt: "Gehaltstopf je Saison. Eine freiwillige Zusage, kein Deckel: ohne sie gilt der Rahmen des Vorstands.",
@@ -88,7 +92,7 @@ export default function BudgetHebelSpalten({ gameState, teamId, wahl, urteil, se
             ))}
           </div>
         </div>
-        <div className={`karte${alles ? " aus" : ""}`}>
+        <div className={`karte${alles ? " aus" : ruecklageFest ? " fest" : ""}`} data-testid="budget-ruecklage">
           <h3>2 · Rücklage</h3>
           <div className="unter">{unter.ruecklage}</div>
           <div className="wahl">

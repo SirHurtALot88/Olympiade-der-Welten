@@ -5521,6 +5521,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DRAFT_RUECKLAGE_FEST (24.12., lib/resolve/draft-ruecklage-fest.ts): Wechselliste der laufenden Saison. */
+  draftRuecklageFest?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPF_ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Wechselliste der laufenden Saison. */
   kampfRollen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_KATALOG (23.12., lib/resolve/verletzungs-katalog.ts): Wechselliste der laufenden Saison. */
