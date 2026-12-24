@@ -8,6 +8,7 @@
 - **Größe aus der Geschichte:** Mayhem Mavericks größter Klub (42.000 Plätze, 35.800 Fans), Vigorous Vikings kleinster (5.500). Black Panthers kleine Elite (17.000, viele Logen), Zero Heroes unter den Mavericks, Hostile Takeover großes Haus (32.000) mit 5.600 Fans, Royal Court 5 % Logen.
 - **Mehr Fans als Plätze ist gewollt** (Pitch Invaders, Mortal Sin, Death Peaches u. a.): Das Haus ist voll, es gibt den Zuschlag, und Sitzplätze zahlen sich dort in wenigen Saisons aus. Das Fan-Wachstum hängt nicht am Stadion.
 - **Ticketgeld je Liga** wie vor der Skalierung (±1 %). Je Liga keine zwei gleichen Fanbasen, höchstens zwei gleiche Stadiongrößen.
+- **Dauerkarten:** je Bereich höchstens so viele, wie Fans kommen wollen (`dauerkartenBasis`), nur mit Maßstab 2,5. Die Tageskasse rechnet wie bisher. Überschlag mit der KI-Wahl (Stimmung 50, ohne Ereignisse): Liga 1 196,9 (alte Stadien) → 202,7 C, Liga 2 101,7 → 103,2 C.
 - Wächter: `tests/arena-start-tabelle.test.ts`.
 
 ## Maßstab

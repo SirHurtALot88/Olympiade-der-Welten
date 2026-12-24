@@ -23,6 +23,7 @@ import {
   obergrenze,
   schrittGroesse,
   ausbauVorschau,
+  dauerkartenBasis,
   dauerkartenGeld,
   gesamtPlaetze,
   leiterZeile,
@@ -129,7 +130,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
   const wenigVoll = ARENA_BEREICHE.filter((b) => vorschau.zeilen.find((z) => z.bereich === b)?.schritte && vorschau.zeilen.find((z) => z.bereich === b)?.nichtVoll);
   const geplant = ARENA_BEREICHE.some((b) => plan[b] > 0);
   const empfohlen = kiHinweis ? ARENA_BEREICHE.filter((b) => (kiHinweis.schritte[b] ?? 0) > 0) : [];
-  const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => dauerkartenGeld(stand.plaetze, s, liga1, heim, stand.massstab));
+  const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => dauerkartenGeld(stand.plaetze, s, liga1, heim, stand.massstab, dauerkartenBasis(stand)));
   const voll = volleHausSaison(stand.plaetze, liga1, heim, stand.massstab);
   const schritt = schrittGroesse(stand.massstab);
   const hoechstens = obergrenze(stand.massstab);

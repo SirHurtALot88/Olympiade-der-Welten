@@ -35,6 +35,7 @@ import {
   malMassstab,
   HEIMSPIELE_REFERENZ,
   auslastungFan,
+  dauerkartenBasis,
   dauerkartenGeld,
   dauerkartenPlaetze,
   grundNachfrage,
@@ -452,12 +453,13 @@ export function dauerkartenFuer(gameState: GameState, teamId: string, stufe: Dau
   const stand = holeArenaStand(gameState, teamId);
   const heim = heimspieleDerSaison(gameState, teamId);
   // LIGA-FAKTOR (07.12.): auch das Dauerkarten-Geld traegt den Faktor der Saison.
-  const geld = runde2(dauerkartenGeld(stand.plaetze, stufe, istLiga1(gameState, teamId), heim, stand.massstab) * einnahmenFaktorFuer(gameState, "arena"));
+  const basis = dauerkartenBasis(stand);
+  const geld = runde2(dauerkartenGeld(stand.plaetze, stufe, istLiga1(gameState, teamId), heim, stand.massstab, basis) * einnahmenFaktorFuer(gameState, "arena"));
   return {
     seasonId: seasonIdVon(gameState),
     stufe,
     anteil: DAUERKARTEN_ANTEIL[stufe],
-    plaetze: dauerkartenPlaetze(stand.plaetze, stufe),
+    plaetze: dauerkartenPlaetze(stand.plaetze, stufe, basis),
     geld,
     heimspiele: heim,
     ...(standard ? { standard: true as const } : {}),

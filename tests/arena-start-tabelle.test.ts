@@ -6,7 +6,7 @@ import { neuerArenaStand } from "@/lib/arena/arena-stand";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { stempleArenaSpreizungNeuesSpiel } from "@/lib/resolve/arena-spreizung";
 import { arenaStartFuer, stempleArenaStart } from "@/lib/resolve/arena-start";
-import { ARENA_MASSSTAB_WEIT, ausbauVorschau, obergrenze, rechneHeimspiel } from "@/lib/arena/arena-modell";
+import { ARENA_MASSSTAB_WEIT, ausbauVorschau, dauerkartenBasis, dauerkartenPlaetze, obergrenze, rechneHeimspiel } from "@/lib/arena/arena-modell";
 import { ARENA_BEREICHE } from "@/lib/arena/arena-typen";
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -195,6 +195,20 @@ describe("arena-spreizung: Werte vom 24.12. (Spalte `weit`, Massstab 2,5)", () =
       const mal = { steh: e.steh * M, sitz: e.sitz * M, loge: e.loge * M, fanbasis: e.fanbasis * M };
       expect(tickets(mal, e.liga === 1, M)).toBeCloseTo(tickets(e, e.liga === 1), 8);
     }
+  });
+
+  it("Dauerkarten: nie mehr, als Fans kommen wollen; laufende Spiele (Massstab 1) wie bisher", () => {
+    for (const e of ARENA_START_TABELLE) {
+      const stand = { plaetze: { steh: e.weit.steh, sitz: e.weit.sitz, loge: e.weit.loge }, fanbasis: e.weit.fanbasis, stimmung: 50, massstab: M };
+      const basis = dauerkartenBasis(stand)!;
+      const d = dauerkartenPlaetze(stand.plaetze, "viel", basis);
+      for (const b of ARENA_BEREICHE) expect(d[b], `${e.teamId} ${b}`).toBeLessThanOrEqual(Math.round(basis[b]));
+      expect(dauerkartenBasis({ ...stand, massstab: 1 }), e.teamId).toBeUndefined();
+    }
+    const ht = weit("H-T");
+    const plaetzeHt = { steh: ht.steh, sitz: ht.sitz, loge: ht.loge };
+    const d = dauerkartenPlaetze(plaetzeHt, "viel", dauerkartenBasis({ plaetze: plaetzeHt, fanbasis: ht.fanbasis, stimmung: 50, massstab: M }));
+    expect(d.steh + d.sitz).toBeLessThanOrEqual(ht.fanbasis);
   });
 
   it("keine Klone: je Liga keine zwei gleichen Fanbasen, hoechstens zwei gleiche Stadiongroessen", () => {

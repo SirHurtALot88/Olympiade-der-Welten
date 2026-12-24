@@ -250,14 +250,24 @@ export function serieNachSpieltag(serie: number, deltaPunkte: number | null): nu
 
 /* ------------------------------------------------------------------------------------------------ Dauerkarten */
 
-export function dauerkartenPlaetze(plaetze: ArenaPlaetze, stufe: DauerkartenStufe): ArenaPlaetze {
-  const a = DAUERKARTEN_ANTEIL[stufe];
-  return mapBereiche((b) => Math.round(plaetze[b] * a));
+/**
+ * ARENA-SPREIZUNG (24.12.): mit dem neuen Massstab werden je Bereich hoechstens so viele Dauerkarten verkauft, wie Fans kommen
+ * wollen. Sonst verkauft ein grosses leeres Stadion mehr Dauerkarten, als der Klub Fans hat. Laufende Spiele (Massstab 1)
+ * rechnen unveraendert (`undefined`); die Tageskasse rechnet wie bisher.
+ */
+export function dauerkartenBasis(stand: { plaetze: ArenaPlaetze; fanbasis: number; stimmung: number; massstab?: number }): ArenaPlaetze | undefined {
+  if ((stand.massstab ?? 1) === 1) return undefined;
+  return nachfrageJeBereich({ plaetze: stand.plaetze, fanbasis: stand.fanbasis, stimmung: stand.stimmung, sponsorStufe: 0.5, tabellenAnteil: 0.5 });
 }
 
-/** Das Geld der Dauerkarten (sofort), bei `heimspiele` Heimspielen und Rabatt 25 %. */
-export function dauerkartenGeld(plaetze: ArenaPlaetze, stufe: DauerkartenStufe, liga1: boolean, heimspiele: number, massstab = 1): number {
-  const d = dauerkartenPlaetze(plaetze, stufe);
+export function dauerkartenPlaetze(plaetze: ArenaPlaetze, stufe: DauerkartenStufe, nachfrage?: ArenaPlaetze): ArenaPlaetze {
+  const a = DAUERKARTEN_ANTEIL[stufe];
+  return mapBereiche((b) => Math.round(Math.min(plaetze[b] * a, nachfrage?.[b] ?? Infinity)));
+}
+
+/** Das Geld der Dauerkarten (sofort), bei `heimspiele` Heimspielen und Rabatt 25 %. `nachfrage` aus `dauerkartenBasis`. */
+export function dauerkartenGeld(plaetze: ArenaPlaetze, stufe: DauerkartenStufe, liga1: boolean, heimspiele: number, massstab = 1, nachfrage?: ArenaPlaetze): number {
+  const d = dauerkartenPlaetze(plaetze, stufe, nachfrage);
   return runde2(ARENA_BEREICHE.reduce((s, b) => s + d[b] * preisJePlatz(b, liga1, massstab) * heimspiele * (1 - DAUERKARTEN_RABATT), 0));
 }
 
