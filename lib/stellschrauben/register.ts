@@ -167,6 +167,17 @@ export const STELLSCHRAUBEN: readonly Stellschraube[] = [
     status: "angeschlossen",
   },
   {
+    id: "sponsor.markenmittel",
+    system: "Wirtschaft",
+    name: "Markenanteil zum Liga-Schnitt (Vertragsformen)",
+    richtung: "Hoeher = kleinerer Abstand zwischen starken und schwachen Klubs einer Liga, die Marke zaehlt weniger.",
+    austritt: { datei: "lib/sponsors/sponsor-vertragsform-modell.ts", stelle: "SPONSOR_VERTRAGSFORM.markenMittel" },
+    koppelt: "Sponsorwert je Klub; die Summe der Liga und die Sternfaktoren bleiben.",
+    symptom: "Ein Klub zieht finanziell davon, oder die Marke eines Klubs ist am Geld nicht mehr zu spueren.",
+    messung: BENCHMARK,
+    status: "angeschlossen",
+  },
+  {
     id: "sponsor.planquote",
     system: "Wirtschaft",
     name: "Planquote der Sponsorboni (Vertragsformen)",

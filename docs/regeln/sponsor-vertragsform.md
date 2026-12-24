@@ -29,6 +29,8 @@ Ziel = voller Bonus, halbe Strecke = halber Bonus, darunter nichts, nie ein Abzu
 
 ## Zusammenspiel mit der Geldregel
 
+- Markenanteil: je Klub halb der eigene, halb der Schnitt der Liga (`markenMittel` 0,5, Stellschraube `sponsor.markenmittel`), weil der Ruf sonst doppelt zählt (Marke und Sterne). Die Summe der Liga bleibt, die Sternfaktoren auch.
+- Vorab-Schätzung: ein laufender Vertrag ohne neue Unterschrift zählt mit seinen Sternen und seiner Form, nicht mit dem mittleren Angebot, damit das TV-Geld am Stichtag nicht springt.
 - Sponsortopf der Liga = Sponsor-Anteil des Rests + geplante Boni (0,6 × Tabelle) + Farb-Partner + Treue; `grundJeTeam` normiert ihn mit den Sternen des mittleren Angebots.
 - Boni und Farb-Partner werden nicht ein zweites Mal als eigene Plan-Einnahme abgezogen (`bonusPlanJeLiga`).
 - Wählen Klubs mehr oder weniger Sterne als das mittlere Angebot, fängt das TV-Geld die Differenz (Liga-Summe bleibt). Die Verrechnung über eine Liga-Bilanz kommt später.

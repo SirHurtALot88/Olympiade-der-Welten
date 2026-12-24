@@ -27,7 +27,7 @@ import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { erwartetesLosZielMax, losSterne, liga2SockelPlus, SPONSOR_LIGA2, sternfaktor, treueBonusSterne, wagnisFaktor, zielMaxFuer } from "@/lib/sponsors/sponsor-sterne-modell";
-import type { SponsorSterne } from "@/lib/sponsors/sponsor-topf-typen";
+import type { SponsorSterne, SponsorVertragsformArt } from "@/lib/sponsors/sponsor-topf-typen";
 import { SPONSOR_VERTRAGSFORM, vertragsformZahlen } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { markeJeKlub, sponsorFaktor, sponsorFaktorRoh, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
@@ -60,6 +60,8 @@ type Posten = {
   treue: number;
   sockel: number;
   zugesagt: { garantie: number; erwartung: number } | null;
+  /** Vertragsform: laufender Vertrag, der in dieser Saison nicht neu unterschrieben ist. */
+  laufendeForm: { sterne: SponsorSterne; form: SponsorVertragsformArt } | null;
 };
 
 /** Erwarteter Sternfaktor des unterschriebenen Angebots, je Liga gemittelt (1 ohne Sterne). */
@@ -154,6 +156,7 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
       farb,
       treue,
       sockel: vertragsformen ? 0 : sp ? (sp.sockelPlus ?? 0) : treueRegel && liga === 2 && ohneRang && ruf ? liga2SockelErwartet(stufe, ausgelost) : 0,
+      laufendeForm: vertragsformen && sp?.form && !zusage ? { sterne: sp.sterne, form: sp.form } : null,
       zugesagt: zusage
         ? {
             garantie: zusage.zugesagt!.garantie,
@@ -271,19 +274,26 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
     const summe = anteilSumme(l);
     let sponsorSumme = 0;
     const boniPlan = ids[l].reduce((s, id) => s + posten[id]!.boni, 0);
-    const gewichtet = mittlere ? ids[l].reduce((s, id) => s + (anteil[id] ?? 0) * mittlere[id]!.faktor, 0) : 0;
+    // Vertragsform: die Markenanteile ruecken zum Liga-Schnitt (der Ruf wirkt schon ueber die Sterne); ihre Summe bleibt.
+    const schnittAnteil = summe / Math.max(1, ids[l].length);
+    const anteilForm = (id: string) => (1 - SPONSOR_VERTRAGSFORM.markenMittel) * (anteil[id] ?? 0) + SPONSOR_VERTRAGSFORM.markenMittel * schnittAnteil;
+    const gewichtet = mittlere ? ids[l].reduce((s, id) => s + anteilForm(id) * mittlere[id]!.faktor, 0) : 0;
     if (mittlere) bonusPlanJeLiga[l] = runde1(boniPlan);
     for (const id of ids[l]) {
       const p = posten[id]!;
       if (mittlere) {
         // Der Sponsortopf der Liga = Sponsor-Anteil des Rests + die geplanten Boni; verteilt nach Marke, gewichtet mit den Sternen des mittleren Angebots.
         const pool = haupt + boniPlan;
-        const basis = gewichtet > 0 ? (pool * (anteil[id] ?? 0)) / gewichtet : pool / Math.max(1, ids[l].length);
-        const mitte = vertragsformZahlen(basis, mittlere[id]!.sterne, "ausgewogen");
+        const basis = gewichtet > 0 ? (pool * anteilForm(id)) / gewichtet : pool / Math.max(1, ids[l].length);
+        // Laufender Vertrag ohne Unterschrift in dieser Saison: seine Sterne und Form (so rechnet der Stichtag), sonst das mittlere Angebot.
+        const laufend = p.laufendeForm;
+        const zahlen = vertragsformZahlen(basis, laufend?.sterne ?? mittlere[id]!.sterne, laufend?.form ?? "ausgewogen");
+        const bonus = SPONSOR_VERTRAGSFORM.planQuote * (laufend ? runde1(zahlen.bonusMax) : zahlen.bonusMax);
         eigenJeTeam[id] = runde1(p.eigenVorstand);
         grundJeTeam[id] = runde1(basis);
-        festJeTeam[id] = runde1((p.zugesagt ? p.zugesagt.garantie : mitte.fest) + p.treue);
-        sponsorSumme += (p.zugesagt ? p.zugesagt.erwartung : basis * mittlere[id]!.faktor - p.boni) + p.treue;
+        festJeTeam[id] = runde1((p.zugesagt ? p.zugesagt.garantie : zahlen.fest) + p.treue);
+        const erwartung = laufend ? zahlen.fest + bonus : basis * mittlere[id]!.faktor;
+        sponsorSumme += (p.zugesagt ? p.zugesagt.erwartung : erwartung - p.boni) + p.treue;
         continue;
       }
       const teil = summe > 0 ? (verteilbar * (anteil[id] ?? 0)) / summe : verteilbar / Math.max(1, ids[l].length);

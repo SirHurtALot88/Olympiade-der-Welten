@@ -117,6 +117,24 @@ describe("Vertragsform im Spiel", () => {
     if (fest.ziel) expect(fest.ziel.schwelle).toBe(0.5);
   });
 
+  it("laufende Vertraege ab Saison 2: die Vorab-Schaetzung nennt dasselbe TV-Geld wie der Stichtag", () => {
+    const unterschrieben = spiel(true);
+    // Saison 2 nachgestellt: die Vertraege laufen weiter, keiner ist in dieser Saison unterschrieben.
+    const vertraege = structuredClone(unterschrieben.seasonState.sponsorContractsByTeamId!);
+    for (const v of Object.values(vertraege)) if (v.sponsorTopf?.zugesagt) v.sponsorTopf.zugesagt.seasonId = "season-0";
+    const g: GameState = { ...unterschrieben, seasonState: { ...unterschrieben.seasonState, sponsorContractsByTeamId: vertraege, geldRestStand: null } };
+    const vorab = stempleVorlaeufig(stempleGeldRestStandVorab(g));
+    const stichtag = sichereSponsorTopf(vorab, "2026-12-24T00:00:00.000Z");
+    for (const liga of [1, 2] as const) {
+      const vorher = vorab.seasonState.geldRestStand!.tvJeLiga[liga];
+      const nachher = stichtag.seasonState.geldRestStand!.tvJeLiga[liga];
+      expect(Math.abs(nachher - vorher)).toBeLessThan(nachher * 0.01);
+    }
+    const team = g.teams[0]!.teamId;
+    const fest = gueltigerSponsorStempel(stichtag)!.eingefroren!.teams[team]!;
+    expect(vorab.seasonState.geldRestStand!.festJeTeam[team]).toBeCloseTo(fest.sterne!.garantie + fest.treue, 0);
+  });
+
   it("Summe der Liga = Topf: TV plus Fest, erwarteter Bonus und Treue je Liga", () => {
     const vorab = spiel(true);
     const g = sichereSponsorTopf(vorab, "2026-12-24T00:00:00.000Z");

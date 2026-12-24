@@ -14,6 +14,11 @@ import type { ZielLatte } from "@/lib/sponsors/sponsor-ziel-leiter";
 export const SPONSOR_VERTRAGSFORM = {
   /** Chris 24.12.: „etwas groessere Unterschiede je nach 1-5 Sterne“. */
   sternfaktor: { 1: 0.6, 2: 0.8, 3: 1, 4: 1.25, 5: 1.5 } as Record<SponsorSterne, number>, // @stellschraube sponsor.sternfaktor
+  /**
+   * So weit ruecken die Markenanteile einer Liga zum Liga-Schnitt (0 = volle Markenunterschiede, 1 = alle gleich). Ohne das zaehlte der Ruf doppelt:
+   * ueber die Marke und ueber die Sterne (Geld-Pruefung 24.12.). Die Summe der Liga bleibt.
+   */
+  markenMittel: 0.5, // @stellschraube sponsor.markenmittel
   /** Mit dieser Quote rechnet der Sponsor den Bonus. */
   planQuote: 0.6, // @stellschraube sponsor.planquote
   formen: {
