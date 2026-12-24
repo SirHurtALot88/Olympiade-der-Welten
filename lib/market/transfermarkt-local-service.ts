@@ -31,6 +31,7 @@ import { kaderMitZusagen, zugesagtAnderswo, ZUGESAGT_ANDERSWO_GRUND, zusageFenst
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
+import { scoutPlanEinordnungFuer } from "@/lib/scouting/scout-plan-ansicht";
 import { spielerEinschaetzungFuer } from "@/lib/scouting/scout-auftraege-ansicht";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
@@ -1234,12 +1235,11 @@ type KaufVerhandlungsFelder = Pick<
 
 /** Der Steckbrief am Draft-Tisch: dieselbe Einschätzung wie in der Fundliste der Aufträge (im Nebel nur Spannen). */
 function draftSteckbriefFuer(gameState: GameState, teamId: string, player: NonNullable<LocalTransfermarktBuyContext["player"]>): DraftSteckbrief {
-  const { potenzial, alterAnzeige } = spielerEinschaetzungFuer(gameState, teamId, player);
+  const { alterAnzeige } = spielerEinschaetzungFuer(gameState, teamId, player);
   return {
     alter: alterAnzeige.alter,
     alterWort: alterAnzeige.worte.risiko?.wort ?? alterAnzeige.worte.verlauf?.wort ?? null,
-    staerke: potenzial ? { von: potenzial.heuteVon, bis: potenzial.heuteBis } : null,
-    potenzial: potenzial ? { von: potenzial.von, bis: potenzial.bis } : null,
+    ...scoutPlanEinordnungFuer(gameState, teamId, player),
   };
 }
 

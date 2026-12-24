@@ -36,6 +36,7 @@ import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { pronomen } from "@/lib/text/pronomen";
+import { kaestchenKlasseFuerStufe } from "@/lib/foundation/stufen-farbe";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { angebotAmTisch } from "./tisch-angebot";
@@ -76,7 +77,7 @@ export type TischProps = {
   kulisseUrl: string | null;
   disziplinName: string;
   /** Zeile unter dem Namen, z. B. „Eignung ~72 in Hockey · ≈ 3,1 PP". */
-  eignungText: string | null;
+  eignungText: ReactNode;
   wirkungen: RangWirkung[];
   /** Verlängerung: Kaderränge ohne ihn (Mockup „Kaderstärke: Rang, wenn er geht“), dieselbe Rechnung wie der Reiter „Verkauf“. */
   raengeWennErGeht?: RangWirkung[] | null;
@@ -233,6 +234,12 @@ const BLOCK_TEXT: Record<string, string> = {
 };
 
 const FORMEN: ContractShape[] = ["balanced", "front_loaded", "back_loaded"];
+
+/** Fit auf der Farbskala (wie `scoutFitFarbe` in PR #3225): ab +12 blau, ab +6 grün, über −6 gelb, über −12 orange, sonst rot. */
+function fitKaestchen(fit: number): string {
+  const f = Math.round(fit);
+  return kaestchenKlasseFuerStufe(f >= 12 ? 1 : f >= 6 ? 3 : f > -6 ? 4 : f > -12 ? 5 : 7);
+}
 
 function normalisiere(modus: TischModus, antwort: any): Stand | null {
   const summary = antwort?.summary;
@@ -782,7 +789,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               <div className="txt">
                 <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
                 <h3>{name}</h3>
-                <small>{props.eignungText ?? ""}</small>
+                <small>{props.eignungText}</small>
               </div>
             </div>
             <div className="dsp">
@@ -792,8 +799,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                 {props.fit == null ? (
                   <b className="t">{props.mercenary ? "Käuflich" : fitPunkte != null ? `${fitPunkte > 0 ? "+" : ""}${de(fitPunkte, 1)}` : "—"}{fitPunkte != null && !props.mercenary ? <small>Wechselwille</small> : null}</b>
                 ) : (
-                  <b className="t" style={{ color: props.fit > 0 ? "var(--gut)" : props.fit < 0 ? "var(--warn)" : undefined }}>
-                    {props.fit > 0 ? "+" : ""}{de(props.fit, 1)}
+                  <b className="t" style={props.draftPick ? undefined : { color: props.fit > 0 ? "var(--gut)" : props.fit < 0 ? "var(--warn)" : undefined }}>
+                    {props.draftPick ? <span className={`wk ${fitKaestchen(props.fit)}`}>{props.fit > 0 ? "+" : ""}{de(props.fit, 1)}</span> : <>{props.fit > 0 ? "+" : ""}{de(props.fit, 1)}</>}
                     {fitPunkte != null ? <small>{fitPunkte > 0 ? "+" : ""}{de(fitPunkte, 1)} Wechselwille</small> : null}
                   </b>
                 )}

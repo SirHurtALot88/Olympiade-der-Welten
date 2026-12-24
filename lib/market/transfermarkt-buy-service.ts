@@ -132,8 +132,11 @@ export type DraftSteckbrief = {
   alter: number | null;
   /** Nur bei voller Aufdeckung, z. B. „Im Abbau“. */
   alterWort: string | null;
-  staerke: { von: number; bis: number } | null;
-  potenzial: { von: number; bis: number } | null;
+  /** Stärke und Potenzial wie in der Scout-Mappe (dieselbe Zahl, dieselbe Skala). */
+  staerke: { von: number; bis: number; exakt: boolean } | null;
+  potenzial: { von: number; bis: number; exakt: boolean } | null;
+  /** Farbgrenzen der Mappe (sieben Stufen). */
+  grenzen: { staerke: number[] | null; potenzial: number[] | null; disziplin: number[] | null };
 };
 
 export type TransfermarktBuyPreview = {
