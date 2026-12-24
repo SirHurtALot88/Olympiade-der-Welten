@@ -148,6 +148,7 @@
 .oly-hud-erlebnis .sk .zu.gut{color:var(--gut);border:1px solid rgba(98,211,148,.5)}
 .oly-hud-erlebnis .sk .zu.norm{color:var(--stumm);border:1px solid var(--linie)}
 .oly-hud-erlebnis .sk .zu.schw{color:var(--warn);border:1px solid rgba(255,96,88,.45)}
+.oly-hud-erlebnis .sk .zu.angeschlagen{color:var(--warn);border:1px solid var(--warn);background:rgba(255,96,88,.14)}
 .oly-hud-erlebnis .sk .na .zr{display:flex;align-items:center;gap:calc(.4*var(--r));overflow:visible}
 .oly-hud-erlebnis .sk .na .eg{font:700 calc(.7*var(--r))/1 var(--zahl);color:var(--creme);letter-spacing:.04em}
 .oly-hud-erlebnis .sk .im{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1}
@@ -521,6 +522,7 @@
   border-radius:calc(.15*var(--r));margin-left:calc(.4*var(--r));vertical-align:calc(.1*var(--r))}
 .oly-hud-erlebnis .z .zu.gut{color:var(--gut);border:1px solid rgba(98,211,148,.5)}
 .oly-hud-erlebnis .z .zu.schw{color:var(--warn);border:1px solid rgba(255,96,88,.45)}
+.oly-hud-erlebnis .z .zu.angeschlagen{color:var(--warn);border:1px solid var(--warn)}
 .oly-hud-erlebnis .z .zu.wartet{color:var(--stumm);border:1px solid var(--linie)}
 /* Zeitfahren: die Bauchbinde ("BESTZEIT …") steht im HUD-Modus ohnehin UEBER der Leinwand -- also mittig wie alle anderen,
    nicht rechts/links aussen, wo sie auf den Kartenspalten lag (App-Aufnahme 29.11.). */

@@ -225,7 +225,7 @@ export function baueDraftErgebnis(input: {
       kuerzel: t.kuerzel,
       liga: liga(gameState, t.teamId),
       ich: t.teamId === teamId,
-      picks: t.picks,
+      picks: t.picks + (ansicht.sonderPick?.teamId === t.teamId ? 1 : 0),
       kader: t.kader,
       staerke: t.kaderStaerke,
       ovr: o && o.n ? o.s / o.n : 0,

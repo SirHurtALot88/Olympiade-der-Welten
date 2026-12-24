@@ -853,8 +853,11 @@ function LeistungGruppe({
     const sp = kz.find((c) => c.id === k);
     return sp ? sortWertAusText(x.z.zellen[sp.i]) : 0;
   };
-  const sortiert = [...zeilen].sort((a, b) => vergleiche(wert(a, s.spalte), wert(b, s.spalte)) * s.richtung || a.z.n.localeCompare(b.z.n, "de"));
   const mitPp = zeilen.some((x) => x.pp != null);
+  // Ohne PP (Testspiel, noch nicht gebucht) ordnet die Liste nach der Leistung des Motors statt nach Namen.
+  const leist = !mitPp && s.spalte === "pp" ? kz.find((c) => /^leist/i.test(c.kopf)) : undefined;
+  const spalte = leist ? leist.id : s.spalte;
+  const sortiert = [...zeilen].sort((a, b) => vergleiche(wert(a, spalte), wert(b, spalte)) * s.richtung || a.z.n.localeCompare(b.z.n, "de"));
   const kopf: Array<[string, string, boolean]> = [
     ["rang", "#", true],
     ["name", tabelle?.namen ?? "Spieler", false],

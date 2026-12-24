@@ -362,6 +362,7 @@ import { ligaDerSaisonVon, ligaVonAusSpielstand, ligaZuordnungDerSaison } from "
 import { resolveDisciplinePointsLedgerView } from "@/lib/foundation/discipline-points-source";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
+import { formkartenStrafeJeTeam } from "@/lib/season/form-card-penalty-service";
 import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
 import { summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 import { baueMatchwinnerListe } from "@/lib/season/saisonstand-matchwinner";
@@ -2052,6 +2053,14 @@ export function useFoundationShellRouterBodyScope({
     );
 
     if (!response.ok) {
+      // Gesperrt, weil die KI-Klubs noch rechnen (Saisonstart): kurzer Hinweis, nach dem Lauf kommt der Schritt wieder.
+      const sperre = response.status === 409 ? ((await response.json().catch(() => null)) as { code?: string; message?: string } | null) : null;
+      if (sperre?.code === "save_locked" && sperre.message) {
+        const meldung = sperre.message;
+        setPersistenceError(meldung);
+        window.setTimeout(() => setPersistenceError((aktuell) => (aktuell === meldung ? null : aktuell)), 8000);
+        return;
+      }
       throw new Error("Flow-Schritt konnte nicht gespeichert werden.");
     }
 
@@ -7898,7 +7907,9 @@ export function useFoundationShellRouterBodyScope({
     }
     if (resolvedView === "playerProfile" && focusPlayerId) {
       setShowGameFlowPanel(false);
-      void openPlayerProfileById(focusPlayerId, null, { push: true });
+      // Meldungen dürfen einen Reiter der Akte nennen (Leiden: Karriere mit der Gesundheit).
+      const reiter = item.targetParams.tab === "career" ? ("career" as const) : undefined;
+      void openPlayerProfileById(focusPlayerId, null, { push: true, ...(reiter ? { tab: reiter } : {}) });
       return;
     }
     if (resolvedView === "prize") {
@@ -12113,6 +12124,10 @@ export function useFoundationShellRouterBodyScope({
     () => buildSeasonFormCardBonusByTeamId(gameState, seasonOverviewSeasonId),
     [gameState, seasonOverviewSeasonId],
   );
+  const seasonV2FormCardStrafeByTeamId = useMemo(
+    () => formkartenStrafeJeTeam(gameState, seasonOverviewSeasonId),
+    [gameState, seasonOverviewSeasonId],
+  );
   /**
    * DIESELBE FEHLERKLASSE, DRITTER UND VIERTER FALL (Saisonstand-Auftrag Chris, 19.10., Punkte 5+6):
    * Achsen-Punkteverhaeltnis (Klammerwert POW/SPE/MEN/SOC) und Staerke-Rang im Spieltage-Modus
@@ -14015,6 +14030,9 @@ export function useFoundationShellRouterBodyScope({
     runCockpitCashApply,
     runPreSeasonWorkflowPreview,
     runPreSeasonNextSeasonSetup,
+    reloadAfterMarketRosterApply,
+    runAiPreseasonBackground,
+    aiPreseasonBusy,
     runSeasonCompletion,
     runSeasonTransition,
     runFoundationCommand,
@@ -14068,6 +14086,7 @@ export function useFoundationShellRouterBodyScope({
     seasonV2StandingsRows,
     seasonV2TeamTopPlayersByColumn,
     seasonV2FormCardBonusByTeamId,
+    seasonV2FormCardStrafeByTeamId,
     seasonV2AreaVerhaeltnisByTeamId,
     seasonV2TeamBilanzByTeamId,
     seasonV2TeamStrengthRankByTeamId,

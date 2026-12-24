@@ -115,7 +115,7 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
       { id: "spiel", name: "Mannschaftsspiel", kurzName: "Spiel", modi: ["team"], kurz: "Mannschaftsspiel mit einer Anzeigetafel." },
       {
         id: "dreier", name: "Dreier-Shootout", kurzName: "Dreier", modi: ["team", "solo"],
-        kurz: "Slot gegen Slot, 30 Sekunden je Duell: fünf Ständer, Moneyball und tiefe Bälle von der Dreierlinie.",
+        kurz: "Slot gegen Slot, 30 Sekunden je Duell: fünf Ständer an der Dreierlinie, Moneyball und 3-Punkte-Bälle.",
       },
     ],
   },

@@ -21,6 +21,9 @@
     // <hash-aus> Eiskunstlauf auf der Iso-Buehne (46-14), nur Anzeige
     if(art.duett&&typeof eisIsoAktiv==="function"&&eisIsoAktiv())eisIsoBoden(); else
     // </hash-aus>
+    // <hash-aus> I-Spy Iso (46-15) zeichnet Boden und Halle selbst
+    if(art.schatzsuche&&typeof ispyIsoAktiv==="function"&&ispyIsoAktiv()){} else
+    // </hash-aus>
     if(art.fechten&&fechtIsoAktiv())fechtIsoBoden(); else if(art.tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv())tiBodenIso(); else if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&wettessenIsoAktiv()){} else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
     // GEWICHTHEBEN BEKOMMT EIN EIGENES BUEHNENBILD (Plan Schritt S2, Abschnitt 7): zwei
     // Heber mittig statt zwoelf Teilnehmer in zwei Reihen — echtes Gewichtheben zeigt nie
@@ -79,6 +82,9 @@
     // Die verbleibende Nicht-Heben/Nicht-Schach/Nicht-Breaking/Nicht-Tennis/Nicht-Fechten/
     // Nicht-Wettessen/Nicht-Showcase/Nicht-Duett-Buehne durchlaeuft weiterhin den
     // generischen Zweig darunter unveraendert (heute: keine).
+    // <hash-aus> I-Spy auf der Iso-Buehne (46-15), nur Anzeige; alte Ansicht per ?ispyiso=0
+    if(art.schatzsuche&&typeof ispyIsoAktiv==="function"&&ispyIsoAktiv()){ ispyIsoZeichnen(art); return; }
+    // </hash-aus>
     if(art.schatzsuche && typeof zeichneSchatzsuche==="function"){ zeichneSchatzsuche(art); return; }
     // Zwei Reihen — V-W oben, A-A unten — jeder Teilnehmer als stehende Figur mit
     // Punktesaeule darunter. Wer gerade dran war, bekommt kurz eine Ausfallpose (lunge).

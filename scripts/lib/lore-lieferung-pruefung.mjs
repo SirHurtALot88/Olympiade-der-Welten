@@ -22,7 +22,7 @@ export function doppelteKennungen(roh) {
  * @param roh      Inhalt der Lieferungsdatei
  * @param namen    Map Kennung → Spielername (alle Spieler)
  * @param bestand  `spieler` aus `data/source/spieler-lore.json` (Kennung → Eintrag)
- * @returns `fehler` (dann wird nichts geschrieben), `neu` (einzubauen), `gleich` (schon genau so da),
+ * @returns `fehler` (dann wird nichts geschrieben), `neu` (einzubauen, auch Einträge, die bisher nur `original` trugen), `gleich` (schon genau so da),
  *          `behalten` (schon mit anderem Text da, der vorhandene bleibt)
  */
 export function pruefeLieferung(roh, namen, bestand) {
@@ -57,14 +57,15 @@ export function pruefeLieferung(roh, namen, bestand) {
       fehler.push(`Kurzzeile ${kurz.length} Zeichen (erlaubt ${LORE_KURZ_LAENGE.min} bis ${LORE_KURZ_LAENGE.max}): ${wer}`);
     }
     if (/XXX|YYY|TODO/.test(`${text} ${kurz}`)) fehler.push(`Platzhalter: ${wer}`);
-    if (bestand[id]) {
+    // Ein Eintrag ohne Text ist nur Chris' Autorennotiz (`original`): er bekommt den gelieferten Text, die Notiz bleibt stehen.
+    if (bestand[id]?.text) {
       (bestand[id].text === text ? gleich : behalten).push(wer);
       continue;
     }
     const zwilling = texte.get(normal(text));
     if (text && zwilling) fehler.push(`Derselbe Text steht schon bei ${namen.get(zwilling) ?? zwilling}: ${wer}`);
     texte.set(normal(text), id);
-    neu[id] = { name: s.name, text, kurz };
+    neu[id] = { ...bestand[id], name: s.name, text, kurz };
   }
   return { lieferung, fehler, neu, gleich, behalten };
 }

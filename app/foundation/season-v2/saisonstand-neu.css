@@ -75,13 +75,15 @@
 .ssn-mk.gut { color: var(--stufe-gruen); border-color: var(--stufe-gruen); }
 .ssn-mk.ab { color: var(--stufe-rot); border-color: var(--stufe-rot); }
 .ssn-pk { font-size: 1.25em; font-weight: 700; }
+.ssn-abzug { margin-left: 0.1em; font-size: 0.65em; color: var(--stufe-rot); }
+.ssn-abzugsatz { margin: 0; flex: none; color: var(--stufe-rot); font-size: 0.85em; }
 .ssn-p3 { color: var(--stufe-gruen); font-weight: 700; }
 .ssn-fb { display: inline-flex; gap: 0.14em; }
 .ssn-fb > span { min-width: 1.45em; height: 1.45em; padding: 0 0.15em; border-radius: 0.22em; display: grid; place-items: center; font-size: 0.78em; font-weight: 700; border: 1.5px solid transparent; }
 .ssn-fb > span.s { background: var(--stufe-gruen); color: var(--stufe-dunkel); }
 .ssn-fb > span.u { border-color: rgba(244, 230, 196, 0.28); color: var(--bl-creme); }
 .ssn-fb > span.n { border-color: var(--stufe-rot); color: var(--stufe-rot); background: rgba(238, 69, 64, 0.12); }
-.ssn-verlauf { width: 6em; height: 1.6em; display: block; overflow: visible; }
+.ssn-verlauf { width: 100%; max-width: 6em; height: 1.6em; display: block; overflow: visible; }
 .ssn-ach { display: inline-block; width: 0.22em; height: 0.85em; border-radius: 0.1em; margin-right: 0.25em; }
 .ssn-tabelle .wk { font-size: 0.92em; min-width: 2.1em; }
 

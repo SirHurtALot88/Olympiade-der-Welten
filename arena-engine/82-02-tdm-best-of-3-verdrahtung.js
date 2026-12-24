@@ -82,9 +82,9 @@
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4, taumeln:5, puste:3});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4, taumeln:5, puste:3, verletzung:9});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
-  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul", "foul-frei":"foul", dreck:"foul", puste:"koerper"});
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul", "foul-frei":"foul", dreck:"foul", puste:"koerper", verletzung:"verletzung"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
@@ -424,8 +424,60 @@
     const d=hinterhalt?3:KL_D_WAFFE[eA[1]];
     return {mal:KL_TABELLE[d][R], d, hinterhalt};
   }
+  // VERLETZUNG ALS MOMENT (23.12., Regel `verletzungsMoment`, lib/verletzung/verletzungs-moment.ts): der Wurf steht vor dem Spiel fest (`p.vm.tdm`), das Gefecht haengt ihn an einen
+  // echten Moment: Ausschaltung, Falle oder Treffer im NAHKAMPF (hoechstens 2 m; Fernschuesse verletzen nicht), sonst ein Unfall ohne Fremdeinwirkung. Davor volle Werte, danach
+  // `faktor` (halbe Werte, Lebensanteil bleibt) oder raus fuer den Rest. Kein zusaetzlicher Wurf, keine Punkte fuer den Vorfall selbst. Ohne Plan rechnet das Gefecht wie vorher.
+  const TDM_VM=new WeakMap();   // Kaempfer -> {vm (Plan), neu() (Werte mit Abzug), passiert}
+  const TDM_VM_HALT=new WeakMap();   // Kaempfer -> Takt, in dem er nach dem Moment liegt (kein Schritt, keine Aktion, kein Abfangen)
+  const TDM_VERLETZUNGEN_LOG=[];   // Nachlese des letzten Gefechts: {n, von, art, takt, anteil, name, schwere, raus, abstandM}
+  const TDM_MOMENT=Object.freeze({abFrueh:0.05, vorlauf:0.15, spaet:0.1, ende:0.85, nah:88});   // Anteile der regulaeren Takte; `nah` in Leinwandpunkten (2 m)
+  // Der Moment dieses Taktes fuer `k`, oder null: Ausschaltung durch einen Nahkaempfer, sonst die Falle, sonst der haerteste Nahkampf-Treffer.
+  function tdmVerletzungQuelle(kaempfer,k,ereignisse){
+    const nah=(i)=>{ const A=i!=null?kaempfer[i]:null; return A&&A!==k&&kzwKoerperNah(A)&&kzwDist(A,k)<=TDM_MOMENT.nah?A:null; };
+    let ko=null, falle=null, treffer=null;
+    for(const e of ereignisse){
+      if(e.ziel!==k.idx)continue;
+      if(e.typ==="ko"&&nah(e.wer))ko={von:e.wer, art:"ausschaltung"};
+      else if(e.typ==="falle")falle={von:nah(e.von)?e.von:null, art:"falle"};
+      else if((e.typ==="treffer"||e.typ==="schwachstelle")&&nah(e.wer)&&(!treffer||e.wucht>treffer.wucht))treffer={von:e.wer, art:"treffer", wucht:e.wucht};
+    }
+    return ko||falle||treffer;
+  }
+  // Die Wirkung ab jetzt. Gibt das Verhaeltnis neues zu altem Leben zurueck (Anzeige), null beim Ausscheiden.
+  function tdmVerletzungAnwenden(k,V){
+    if(V.vm.faktor<=0){ k.raus=true; k.rueckTakt=null; k.strafe=false; k.stand=0; return null; }
+    const neu=V.neu(), anteil=k.stand0>0?k.stand/k.stand0:1, alt=k.stand0;
+    for(const f of ["stand0","wucht","treffer","ermuedung","deckung","schwach","atem","befehl","klug"])k[f]=neu.k[f];
+    k.stand=k.raus?0:Math.max(1,anteil*k.stand0);
+    if(kampfLeichtAktiv()){ klZ(k).reg=klLebensRegen(gehoben(neu.p),neu.k.eigOhneMutator); kpZ(k).ar=kpAusdauerRegen(gehoben(neu.p),neu.k.eigOhneMutator); }
+    return alt>0?k.stand0/alt:1;
+  }
+  function tdmVerletzungEintragen(kaempfer,k,V,q,t,Q,ereignisse){
+    V.passiert=true;
+    const vm=V.vm, A=q.von!=null?kaempfer[q.von]:null, abstandM=A?+(kzwDist(A,k)/44).toFixed(2):null, raus=vm.faktor<=0;
+    const leben=tdmVerletzungAnwenden(k,V);
+    if(!raus)TDM_VM_HALT.set(k,t+1);   // Bild = Wertung: wer im Bild liegt und sich haelt, tut im naechsten Takt nichts
+    ereignisse.push({typ:"verletzung", wer:A?A.idx:null, ziel:k.idx, art:q.art, name:vm.name, schwere:vm.schwere, raus, ...(leben!=null?{leben:Math.round(leben*1000)/1000}:{})});
+    TDM_VERLETZUNGEN_LOG.push({n:k.n, von:A?A.n:null, art:q.art, takt:t, anteil:+(t/Q.takte).toFixed(3), name:vm.name, schwere:vm.schwere, raus, abstandM});
+  }
+  // Nach den Schlaegen eines Taktes. `zwang` = das Gefecht endet jetzt (Seite ausgeloescht): wer noch aussteht, hat seinen Unfall jetzt.
+  function tdmVerletzungPruefen(kaempfer,t,Q,ereignisse,zwang){
+    for(const k of kaempfer){
+      const V=TDM_VM.get(k); if(!V||V.passiert)continue;
+      const anteil=t/Q.takte, raus=k.raus&&k.rueckTakt==null;
+      if(raus&&k.platz){ V.passiert=true; continue; }   // Platzverweis: kein Moment mehr
+      let q=(zwang||raus||anteil>=Math.max(TDM_MOMENT.abFrueh,V.vm.ab-TDM_MOMENT.vorlauf))?tdmVerletzungQuelle(kaempfer,k,ereignisse):null;
+      if(!q){
+        if(raus)q={von:null, art:"sturz"};   // faellt endgueltig, ohne dass ein Nahkaempfer dran war
+        else if(!k.raus&&(zwang||anteil>=Math.min(V.vm.ab+TDM_MOMENT.spaet,TDM_MOMENT.ende)))q={von:null, art:"unfall"};
+        else continue;
+      }
+      tdmVerletzungEintragen(kaempfer,k,V,q,t,Q,ereignisse);
+    }
+  }
   function tdmSchlagwechselRespawn(kaempfer,saat,N){
-    TDM_BEGEGNUNGEN_LOG.length=0; TDM_SUPPORT_LOG.length=0; TDM_KARTEN_LOG.length=0;
+    TDM_BEGEGNUNGEN_LOG.length=0; TDM_SUPPORT_LOG.length=0; TDM_KARTEN_LOG.length=0; TDM_VERLETZUNGEN_LOG.length=0;
+    const VM=kaempfer.some(k=>TDM_VM.has(k));
     const P=tdmRespP(), Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
     const kern=arenaKernAktiv();
@@ -462,6 +514,8 @@
       if(t>Q.takte&&fuehrende().length<2)break;            // Verlaengerung nur bei Gleichstand, die naechste Ausschaltung entscheidet
       gespielt=t;
       const ereignisse=[];
+      // VERLETZUNG: wer aus der ersten Disziplin angeschlagen kommt, startet schon mit dem Abzug.
+      if(VM&&t===1)for(const k of kaempfer){ const V=TDM_VM.get(k); if(V&&!V.passiert&&V.vm.ab<=0)tdmVerletzungEintragen(kaempfer,k,V,{von:null, art:"angeschlagen"},t,Q,ereignisse); }
       // 0) DAS TOR: Rueckkehr (voller Stand, neuer Letzter Atem, Schutz im Rueckkehr-Takt), Schlussphase, Verlaengerung.
       if(t===Q.rueckLetzt+1&&t<=Q.takte)ereignisse.push({typ:"schlussphase"});
       if(t===Q.takte+1)ereignisse.push({typ:"verlaengerung"});
@@ -509,7 +563,7 @@
       if(koerper)for(const x of angriffe){
         const A=x.A, alt=A.kzwZiel!=null?kaempfer[A.kzwZiel]:null;
         if(A.kzwWarte>0)A.kzwWarte--;
-        if(!alt||alt===x.ziel||A.kzwWarte>0||kaempfer[0].kzwWechselAlle>0)continue;
+        if(!alt||alt===x.ziel||A.kzwWarte>0||kaempfer[0].kzwWechselAlle>0||(VM&&TDM_VM_HALT.get(A)===t))continue;
         const nichtRan=kzwKoerperNah(A)&&A.kzwKomme===false&&!alt.raus&&A.kzwAbst0!=null&&(A.kzwAbst0-kzwDist(A,alt))<KZW_KOERPER.ziel.nichtRanAb;   // lief hinterher und kam nicht heran
         const jagd=kzwKoerperArt(A)==="assassine"&&(x.ziel.rolle==="fernkampf"||x.ziel.rolle==="magie"||x.ziel.rolle==="heiler")&&!(alt.rolle==="fernkampf"||alt.rolle==="magie"||alt.rolle==="heiler")&&!A.kzwJagd;   // die Jagd wird je Assassine nur einmal gemeldet
         if(nichtRan||jagd||x.einsatz){ ereignisse.push({typ:"zielwechsel", wer:A.idx, ziel:x.ziel.idx}); A.kzwWarte=6; kaempfer[0].kzwWechselAlle=5; if(jagd)A.kzwJagd=true; }
@@ -520,7 +574,9 @@
       if(frontAn)kzwRueckzug(angriffe,kaempfer);
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
-      const taumelnde=KLA?kaempfer.filter(k=>!k.raus&&klZ(k).taumelT===t).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt, bleibt stehen
+      const liegt=(k)=>VM&&TDM_VM_HALT.get(k)===t;   // Verletzung im Takt davor: liegt am Boden
+      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k);
+      const taumelnde=KLA||VM?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
@@ -528,7 +584,7 @@
       if(KP){
         const KK=KZW_PUSTE, schr=KZW.tdm.schritt;
         for(const x of angriffe){
-          const A=x.A, z=kpZ(A), taumelt=KLA&&klZ(A).taumelT===t, o=vorOrt.get(A), d=Math.hypot(A.x-o.x,A.y-o.y);
+          const A=x.A, z=kpZ(A), taumelt=steht(A), o=vorOrt.get(A), d=Math.hypot(A.x-o.x,A.y-o.y);
           let kost=0;
           if(!taumelt){
             if(x.rueck||x.weg||x.kite||(x.einsatz&&d>=0.9*schr))kost=KK.kosten.sprint; else if(d>KK.laufAnteil*schr)kost=KK.kosten.lauf;
@@ -546,6 +602,7 @@
       if(frontAn){
         const kopf=kaempfer[0]; if(kopf.kzwAusweichAlle>0)kopf.kzwAusweichAlle--;
         for(const x of angriffe){
+          if(liegt(x.A))continue;
           if(x.rueckStart&&x.rueck)ereignisse.push({typ:"rueckzug", wer:x.A.idx, ziel:x.rueck.idx});
           else if(x.rueckStart&&x.weg)ereignisse.push({typ:"rueckzug", wer:x.A.idx, ziel:x.weg.idx, weg:1});   // K3: ohne Heiler weg vom Gegner (ziel = der Gegner, vor dem er weicht)
           else if(x.kite&&!(kopf.kzwAusweichAlle>0)){ ereignisse.push({typ:"ausweichen", wer:x.A.idx, ziel:x.kite.idx}); kopf.kzwAusweichAlle=KZW_KOERPER.front.meldeAlle; }
@@ -561,7 +618,7 @@
       const KH=KZW_KOERPER.heilen, KS=KZW_KOERPER.schutz;
       if(stuetz)for(const x of angriffe){
         if(!x.heilen||!x.reicht)continue;
-        if(KLA&&klZ(x.A).taumelT===t)continue;   // K4: wer taumelt, verliert seine Aktion
+        if(steht(x.A))continue;   // K4: wer taumelt (oder liegt), verliert seine Aktion
         const H=x.A, Pt=x.patient; if(Pt.raus||Pt.stand<=0||Pt.stand>=Pt.stand0)continue;
         const h=Math.min(Pt.stand0-Pt.stand, H.wucht*muede(H)*H.befehl*H.treffer*(1-P.deckung.basis)*KH.faktor*sf(H)); if(h<0.05)continue;
         const rettung=Pt.stand<Pt.stand0*0.3;
@@ -571,13 +628,13 @@
       }
       // P8b ABFANGEN: ein Nahkaempfer, der in diesem Takt einen Mitspieler deckt (x.schutz) und beim Treffer auf ihn wirklich dicht dran steht (`KS.reich`), faengt EINEN Treffer je Takt mit Chance p ab:
       // der Schaden trifft ihn mit seiner Deckung, nicht den Schuetzling. Event "abfang" vor dem Treffer-Event (das jetzt ihn als Ziel traegt).
-      const decker=stuetz?angriffe.filter(x=>x.schutz&&!x.A.raus).map(x=>({D:x.A,ward:x.schutz})):[];
+      const decker=stuetz?angriffe.filter(x=>x.schutz&&!x.A.raus&&!liegt(x.A)).map(x=>({D:x.A,ward:x.schutz})):[];
       const abgefangen=new Set();
       const gestossen=new Map();   // P10 Dreck „Falle“: Gegner -> {von, x, y}; der Stoss wirkt nach den Schlaegen des Taktes (Bild = Wertung: kein Schlag danach)
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
         if(x.heilen)continue;
-        if(KLA&&klZ(A).taumelT===t)continue;   // K4: wer taumelt, verliert seine Aktion (auch Anlauf und Schuss)
+        if(steht(A))continue;   // K4: wer taumelt (oder liegt), verliert seine Aktion (auch Anlauf und Schuss)
         if(HIND&&!x.rueck&&!x.kite&&!x.weg){
           // P9 DECKUNG UND DURCHBRUCH: ein Schlag oder Schuss, dessen Linie eine intakte Pappe kreuzt, trifft die Pappe statt des Ziels; wer vor einer Pappe steht und nicht herumkommt, schlaegt sie ein.
           const kr=x.reicht?kzwWandKreuzung(HIND,A,ziel):(x.wandSchlag&&kzwWandIntakt(HIND.waende[x.wandSchlag.wi],x.wandSchlag.j)?{wi:x.wandSchlag.wi,j:x.wandSchlag.j}:null);
@@ -672,11 +729,13 @@
         if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
       }
       if(SCH)tdmSchStrafenAnwenden(SCH,t);   // P10: Zeitstrafe und Platzverweis wirken (vor der Pruefung „ausgeloescht“)
+      if(VM)tdmVerletzungPruefen(kaempfer,t,Q,ereignisse,false);
       // 4) AUSGELOESCHT: eine Seite ohne Stehende UND ohne ausstehende Rueckkehr ist raus (nur in der Schlussphase moeglich); das Spiel endet mit diesem Takt.
       for(let s=0;s<N;s++){
         if(rausTakt[s]!=null||kaempfer.some(k=>k.side===s&&(!k.raus||k.rueckTakt!=null)))continue;
         rausTakt[s]=t; ereignisse.push({typ:"seite-raus", side:s});
       }
+      if(VM&&rausTakt.some(x=>x!=null))tdmVerletzungPruefen(kaempfer,t,Q,ereignisse,true);
       // PRAESENZ nur auf dem Feld (wer in diesem Takt fiel, bekommt sie nicht, wie im alten Format).
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt;
       // Der Schutz endet 1,5 s nach der Rueckkehr, also noch in diesem Takt.
@@ -714,6 +773,8 @@
       team.forEach((p,i)=>{
         const slotId=rollen[i%rollen.length].id;
         const kf=tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++,PR);
+        const vm=verletzungsPlan(p,"tdm");
+        if(vm){ const i=kf.idx; TDM_VM.set(kf,{vm, passiert:false, neu:()=>{ const ps=verletzungsSchwaechen(p,vm.faktor); return {p:ps, k:tdmKaempfer(ps,side,slotId,SLOTVON[slotId],i,PR)}; }}); }
         if(p&&p.beziehungen&&typeof p.beziehungen==="object")kf.beziehung=p.beziehungen;   // P8c: Freund/Rivale (optional, -1..1 je Name); heute ohne Datenquelle
         if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
@@ -952,6 +1013,7 @@
     const mitOrt=!!(g0.gefecht.start&&g0.gefecht.start.k&&g0.gefecht.start.k[0]&&g0.gefecht.start.k[0].x!=null);
     // FORMAT "RESPAWN" (P7): ein Gefecht mit Rueckkehr; sein Anzeige-Takt steht im Protokoll (`gefecht.regel.taktSek`), `ab` merkt je Figur den Ort der Rueckkehr (Start des Laufwegs im Rueckkehr-Takt).
     const respawn=g0.format==="respawn";
+    momentVerletzt.clear(); tdmVmSzene=null;
     tdmHindAnz=respawn?tdmHindStart(g0):null;   // P9
     tdmSchAnzStart(respawn?g0:null);   // P10
     tdmReplay={g:g0, serie, respawn, taktSek:respawn?g0.gefecht.regel.taktSek:null, ab:{}, idx:0, tStart:0, tafel:0, tafelMax:0, siege:[0,0], vorRoh:g0.kaempfer.map(()=>0), vorKo:[0,0], gezaehlt:false,
@@ -1083,6 +1145,7 @@
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
+      case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // nach dem Vorfall, der sie ausloest
       case "regen": return 0.02;    // K4: Selbstheilung am Taktanfang, vor den Schlaegen (Lebensleiste der Anzeige stimmt mit dem Rechenstand ueberein)
       case "zielwechsel": return 0.3;
       case "rueckzug": case "ausweichen": return 0.35;   // P8c: beim Loslaufen, vor den Schlaegen
@@ -1509,7 +1572,7 @@
   // und Schwebetexte, die einander nicht mehr ueberdecken (Zeilenabstand im Zeichnen, 70-01). Kein rr(), kein Feld an Kaempfer-/Spielerobjekten (Effekte in einer modulweiten Liste, Wanduhr-Zeit).
   // Die Zahlen liest die Anzeige aus `p.beziehungen` der Spieler (App-Bruecke `arena-kader-adapter.ts`, nur hinter dem Stempel spielerBeziehungenRegel); ohne sie zeigt dieser Block nichts.
   // Gezeigt wird nur, was die Rechnung ohnehin tut: ein Heiler, der einen Freund heilt, ein Schuetzer, der einen Freund abfaengt, ein Treffer oder eine Ausschaltung unter Rivalen, immer bei beiden im Bild.
-  const BEZ_BLAU="#4da3ff", BEZ_ROT="#e5484d";
+  const BEZ_BLAU=SOZ.farbe.freund, BEZ_ROT=SOZ.farbe.rivale;   // Sozial-Baustein (20-05)
   let tdmBezBoxen=[];   // die zuletzt gezeichneten Einblender (nur Sonde)
   const tdmBezFx=[];   // {a,b (Nummern der Figuren), schl (Paar), ab/bis (Wanduhr ms), farbe, kopf, zeile}
   const tdmBezZuletzt=new Map();   // Paar -> Wanduhr-Zeit der letzten Einblendung (nicht jeden Treffer neu ankuendigen)
@@ -1518,7 +1581,7 @@
   function tdmBezVon(a,b){ const p=tdmBezSpieler(a), v=p&&p.beziehungen?p.beziehungen[b]:0; return typeof v==="number"?v:0; }
   // Die staerkere der beiden Sichten (A auf B, B auf A): -1 Erzfeind ... +1 Bund, 0 = nichts Wirksames.
   function tdmBezPaar(a,b){ const x=tdmBezVon(a,b), y=tdmBezVon(b,a); return Math.abs(x)>=Math.abs(y)?x:y; }
-  const TDM_BEZ_ZEILE={heilen:"eilt zu Hilfe", abfang:"wirft sich dazwischen", treffer:"hat noch eine Rechnung offen", ko:"Rechnung beglichen"};
+  const TDM_BEZ_ABSICHT={heilen:"helfen", abfang:"schuetzen", treffer:"angreifen", ko:"angreifen"};   // Sozial-Baustein: der Grund im Einblender ("A hilft Freund B")
   function tdmBezEreignis(e,still){
     if(still||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
     let art=null;
@@ -1541,9 +1604,9 @@
     tdmBezZuletzt.set(schl,ms);
     const farbe=freund?BEZ_BLAU:BEZ_ROT, stark=Math.abs(v)>=0.99;
     const kopf=(freund?(stark?"Bund":"Freunde"):(stark?"Erzfeinde":"Rivalen"));
-    tdmBezFx.push({a:e.wer, b:e.ziel, schl, ab:ms, bis:ms+(neuEinblender?3000:1100), farbe, kopf:neuEinblender?kopf:null, zeile:TDM_BEZ_ZEILE[art], namen:neuEinblender?(A.n.split(" ")[0]+" · "+B.n.split(" ")[0]):null});
+    tdmBezFx.push({a:e.wer, b:e.ziel, schl, ab:ms, bis:ms+(neuEinblender?3000:1100), farbe, kopf:neuEinblender?kopf:null, zeile:sozGrund(TDM_BEZ_ABSICHT[art],A.n.split(" ")[0],B.n.split(" ")[0],freund?(stark?SOZ.voll:SOZ.schwelle):(stark?-SOZ.voll:-SOZ.schwelle)), namen:neuEinblender?(A.n.split(" ")[0]+" · "+B.n.split(" ")[0]):null});
     if(tdmBezFx.length>24)tdmBezFx.shift();
-    if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?" – "+TDM_BEZ_ZEILE[art]+".":(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
+    if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?(art==="heilen"?" – eilt zu Hilfe.":" – wirft sich dazwischen."):(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
   }
   // T6 (20.12.): BESCHUETZER-AKTION -- ein goldener Faden vom Beschuetzer zum Geschuetzten (Abfangen, Heilen durch Beschuetzer/Bollwerk), 1,6 s, nur bei echter Naehe wie jede Beziehung.
   // Gleiche Liste wie der Beziehungs-Faden (zeichneTdmBeziehung), ohne Einblender; ein vorhandener Faden desselben Paars wird nur verlaengert.
@@ -1608,7 +1671,7 @@
     // aufraeumen, dann: nur Paare, die einander noch nah sind (Faden reisst bei mehr als gut 2,4 m), hoechstens zwei zugleich (Einblender zuerst, dann die juengsten)
     for(let i=tdmBezFx.length-1;i>=0;i--)if(ms>=tdmBezFx[i].bis&&tdmKoerperFrier==null)tdmBezFx.splice(i,1);
     const sf=tdmSchutzFadenNeu();   // Schutz-Faden zuerst (er gehoert zu einer gerechneten Aktion), dann Einblender, dann die juengsten
-    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
+    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=88).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
     if(!sichtbar.length){ tdmBezBoxen=[]; return; }
     ctx.save();
     const boxen=[];
@@ -1661,6 +1724,46 @@
   }
   // </hash-aus>
 
+  // VERLETZUNG ALS MOMENT im Bild: die Figur geht zu Boden und haelt sich kurz (11-02 `vmSturzPose`) bzw. bleibt liegen; "VERLETZT" steht direkt ueber ihr, die Meldung nennt Name,
+  // Verletzung und Verursacher. Solange die Meldung steht, schweigen die anderen Einblender, die Figur wird zuletzt (vor allen) gezeichnet, die Kamera haelt ueber die Regie (82-04)
+  // Opfer und Verursacher zusammen im Bild. Reine Anzeige, die Wirkung (auch der Takt am Boden) steht im Protokoll.
+  let tdmVmSzene=null;   // {z: Figur, a: Verursacher|null, angeschlagen}
+  const tdmVmSteht=()=>tdmVmSzene&&disc==="tdm"&&jetztMs()<calloutVerletztBis?tdmVmSzene:null;
+  // Waehrend die Meldung steht: keine Wort-Einblender (Abgefangen!, Falle gleich!, Stacheln! ...) und keine Zahlen direkt an der liegenden Figur.
+  function tdmVmSchweigt(o){
+    const s=tdmVmSteht(); if(!s||!o)return false;
+    if(!/^[−+-]?\d/.test(String(o.txt||"")))return true;
+    return Math.abs(o.x-s.z.x)<70&&Math.abs(o.y-s.z.y)<80;
+  }
+  // Das Schild direkt ueber der Figur (nach allen Figuren gezeichnet, 70-01). (x,y) = Bildstelle der Figur, `fig` = Figurenmass der Kamera.
+  function tdmVerletztSchild(x,y,fig){
+    const s=tdmVmSteht(); if(!s)return;
+    const u=s.z, G=groesseFaktor(u.groesse)*(fig||1), L=vmLiegt.get(u), lage=u.down?{winkel:VM_POSE.winkel}:(L?vmSturzPose(L):null);
+    const w=lage?lage.winkel:0, sx=x+(L?L.richtung:0)*Math.sin(w)*24*G, sy=y+19-Math.max(Math.cos(w)*84,44)*G;
+    const txt=s.angeschlagen?"ANGESCHLAGEN":"VERLETZT", px=Math.max(15,Math.round(20*(fig||1)**0.5));
+    ctx.save();
+    ctx.font="800 "+px+"px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    const bw=ctx.measureText(txt).width+px, bh=px*1.5;
+    ctx.fillStyle="rgba(40,6,6,.92)"; ctx.fillRect(sx-bw/2,sy-bh/2,bw,bh);
+    ctx.strokeStyle="#ff6058"; ctx.lineWidth=2; ctx.strokeRect(sx-bw/2,sy-bh/2,bw,bh);
+    ctx.beginPath(); ctx.moveTo(sx-6,sy+bh/2); ctx.lineTo(sx,sy+bh/2+7); ctx.lineTo(sx+6,sy+bh/2); ctx.closePath(); ctx.fillStyle="#ff6058"; ctx.fill();
+    ctx.fillStyle="#fff1ee"; ctx.fillText(txt,sx,sy+1);
+    ctx.restore();
+  }
+  function tdmReplayVerletzung(e,still){
+    const Z=U[e.ziel], A=e.wer!=null?U[e.wer]:null; if(!Z)return;
+    momentVerletzt.add(Z.n);
+    if(e.leben!=null){ const anteil=Z.max>0?Z.hp/Z.max:1; Z.max=Z.max*e.leben; if(!Z.down)Z.hp=Math.max(1,anteil*Z.max); }
+    if(e.raus){ Z.down=true; Z.downBis=null; Z.hp=0; }
+    if(still)return;
+    TDM_TAUMEL_BIS.delete(Z);
+    if(!Z.down&&e.art!=="angeschlagen")vmLiegt.set(Z,{ab:t, richtung:A&&Z.x<A.x?-1:1});   // faellt vom Verursacher weg
+    for(let i=floats.length-1;i>=0;i--){ const f=floats[i]; if(f&&f.txt&&!/^[−+-]?\d/.test(f.txt))floats.splice(i,1); }
+    for(const x of tdmBezFx)x.kopf=null;
+    feed(Z.side,verletzungsSatz(Z.n,A?A.n:null,e.art,e.name,e.raus),true,undefined,"verletzt",undefined,Z.n);
+    tdmVmSzene={z:Z, a:A, angeschlagen:e.art==="angeschlagen"};   // nach dem feed: ab hier steht die Meldung (calloutVerletztBis)
+  }
+
   // EIN TAKT-EREIGNIS DES PROTOKOLLS SICHTBAR MACHEN — dieselbe Bauart wie
   // `bfPodReplayEreignis()`, ohne Orte/Eroberung (TDM hat beides nicht). `still`: nur den
   // Endzustand nachziehen (Zahlen, ohne Spur/Schwebeschrift/Feed-Zeile).
@@ -1706,6 +1809,7 @@
       case "schutz-ende": { const Z=U_(e.wer); if(Z)Z.invuln=0; break; }
       case "schlussphase": if(!still)feed(null,"Letzte 30 Sekunden: wer jetzt fällt, bleibt liegen.",true,undefined,"zwischenstand"); break;
       case "verlaengerung": if(!still)feed(null,"Gleichstand: die nächste Ausschaltung entscheidet.",true,undefined,"zwischenstand"); break;
+      case "verletzung": tdmReplayVerletzung(e,still); break;
       case "seite-raus": if(!still&&tdmReplay&&tdmReplay.respawn){ const sd=e.side!=null&&VEREIN[e.side]?VEREIN[e.side].name:"Eine Seite"; feedEreignis(e.side,sd+" hat keinen Kämpfer mehr."); } break;
       default: break;
     }
@@ -1746,7 +1850,8 @@
         }
       }
       // Beinarbeit, solange er steht (Phase je Figur fest, langsam).
-      const bein=laeuft?0:KZW_ANZEIGE.bein, w=t*KZW_ANZEIGE.beinTempo+i*1.37;
+      const amBoden=vmLiegt.has(u)&&!!vmSturzPose(vmLiegt.get(u));
+      const bein=laeuft||amBoden?0:KZW_ANZEIGE.bein, w=t*KZW_ANZEIGE.beinTempo+i*1.37;
       // K4 (19.12.): wer taumelt, wankt breit hin und her (Anzeige; die Rechnung haelt ihn auf der Stelle)
       // und wird zuerst vom Schlag weg zurueckgeworfen (Rueck-Ruck: hin und zurueck in 0,45 Takten, 22 Punkte)
       const tm=!u.down?TDM_TAUMEL_BIS.get(u):null, tmAn=!!tm&&tm.bis>t;
@@ -1966,6 +2071,7 @@
       const r=spieleTdmGefecht(fd,saat);
       if(r&&TDM_BEGEGNUNGEN_LOG.length&&tdmFormatRespawn())r.begegnungen=TDM_BEGEGNUNGEN_LOG.map(e=>({...e}));
       if(r&&TDM_KARTEN_LOG.length&&tdmFormatRespawn())r.karten=TDM_KARTEN_LOG.map(e=>({...e}));
+      if(r&&TDM_VERLETZUNGEN_LOG.length&&tdmFormatRespawn())r.verletzungen=TDM_VERLETZUNGEN_LOG.map(e=>({...e}));
       // SUPPORT (Spielerakte, 16.12.): gegeben = Heilungen + Abfangen, dazu die Mengen (Leben geheilt, Schaden abgefangen); nur Respawn und nur wer geholfen hat oder Hilfe bekam.
       if(r&&TDM_SUPPORT_LOG.length&&tdmFormatRespawn())for(const e of r.boxscore){
         const z=TDM_SUPPORT_LOG.find(x=>x.n===e.name); if(!z)continue;

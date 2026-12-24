@@ -50,6 +50,7 @@ export function MeinKaderListe({
   wunsch,
   max,
   entwicklungsPlaetze = 0,
+  platzFehlt = false,
   onProfil,
 }: {
   disziplinName: string;
@@ -61,6 +62,8 @@ export function MeinKaderListe({
   max: number;
   /** Nachwuchsplaetze (bis 23) zusaetzlich zu `max`; die Anzeige nennt dann die Summe, im Hover die Aufteilung. */
   entwicklungsPlaetze?: number;
+  /** Kader voll für den Gewählten: die Zeile zählt dann nicht „16 → 17“, sondern sagt „voll“. */
+  platzFehlt?: boolean;
   onProfil: (playerId: string) => void;
 }) {
   const { zeilen, trennNach } = baueKaderListe({ eigene, kandidat });
@@ -111,7 +114,7 @@ export function MeinKaderListe({
       <div className="gz2">
         <span>Kader</span>
         <b className="t">
-          {kader}{kandidat != null && !eigenerKandidat ? ` → ${zaehler.nachher}` : ""}{" "}
+          {kader}{platzFehlt ? " · voll" : kandidat != null && !eigenerKandidat ? ` → ${zaehler.nachher}` : ""}{" "}
           <span className="stumm" title={maxHinweis} data-testid="mein-kader-max">· Pflicht {pflicht}{wunsch != null ? ` · Wunsch ${wunsch}` : ""} · max. {maxGesamt}</span>
         </b>
       </div>

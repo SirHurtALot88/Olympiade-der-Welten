@@ -229,13 +229,17 @@
   // Einfluss auf rr()/wert()/Rangtreue -- aktualisiereIspyHud() (s.u.) ist reines Lesen von
   // buehneZeiger/buehneAkt/TEILNEHMER, schreibt ausser diesem einen Flag nichts zurueck.
   let ispyLetzterZugAlarmiert=false;
-  function bodenSchatzsuche(){
-    ispyHalleAnwenden();
+  // Raum-Ton an, fremde Buehnen-Schleifen aus: gemeinsam fuer die flache Halle und die Iso-Halle (46-15).
+  function ispyRaumTon(){
     if(hebenPublikumAn){ tonLoopStop(); hebenPublikumAn=false; }
     if(schachPublikumAn){ tonLoopStop(); schachPublikumAn=false; }
     if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
     if(showcasePublikumAn){ tonLoopStop(); showcasePublikumAn=false; }
     if(!ispyRaumAn){ tonLoopStart("i-spy"); ispyRaumAn=true; }
+  }
+  function bodenSchatzsuche(){
+    ispyHalleAnwenden();
+    ispyRaumTon();
 
     const art=BB();
     // KULISSE (Kulissen-Integration 07.11., s. scripts/baue-kulisse-buehnen.py): beide Raeume als

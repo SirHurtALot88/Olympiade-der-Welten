@@ -1,3 +1,4 @@
+import type { ArenaVerletzungsPlan } from "@/lib/verletzung/verletzungs-moment";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerGroesse } from "@/lib/data/playerSizeData";
 import { beziehungenVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
@@ -69,6 +70,11 @@ export type ArenaSpieler = {
    * Marke „verletzt · 50 %“), damit eine Niederlage mit halber Eignung nicht wie ein Wertungsfehler aussieht. Fehlt ohne Verletzung.
    */
   verletzt?: { faktor: number };
+  /**
+   * VERLETZUNG ALS MOMENT (Regel `verletzungsMoment`, lib/verletzung/verletzungs-moment.ts): je angeschlossener Disziplin, ab wann und wie stark der heutige Vorfall wirkt.
+   * Vor dem Moment volle Stärke. Fehlt ohne Regel oder ohne Verletzung.
+   */
+  vm?: ArenaVerletzungsPlan;
   a: {
     power: number;
     health: number;
@@ -242,9 +248,18 @@ export function buildArenaTeam(
     kader.push(signal ? scaleArenaPlayerByMultiplier(arenaSpieler, signal.multiplier) : arenaSpieler);
   }
   kader.sort((a, b) => (b.d.tdm ?? 0) - (a.d.tdm ?? 0));
+  // VERLETZUNG ALS MOMENT (Regel `verletzungsMoment`): der Spieler tritt mit voller Staerke an und traegt nur den Plan; der Motor zieht ab dem Moment ab.
+  const momente = verletzungsstand?.momente;
+  const mitPlan =
+    momente && momente.size > 0
+      ? kader.map((spieler) => {
+          const plan = momente.get(`${teamId}::${spieler.id}`);
+          return plan ? { ...spieler, vm: plan } : spieler;
+        })
+      : kader;
   const heuteVerletzt = verletzungsstand?.heuteVerletzt;
-  if (!heuteVerletzt || heuteVerletzt.size === 0) return kader;
-  return kader.map((spieler) =>
+  if (!heuteVerletzt || heuteVerletzt.size === 0) return mitPlan;
+  return mitPlan.map((spieler) =>
     heuteVerletzt.has(`${teamId}::${spieler.id}`)
       ? { ...scaleArenaPlayerByMultiplier(spieler, INJURY_PERFORMANCE_MULTIPLIER), verletzt: { faktor: INJURY_PERFORMANCE_MULTIPLIER } }
       : spieler,

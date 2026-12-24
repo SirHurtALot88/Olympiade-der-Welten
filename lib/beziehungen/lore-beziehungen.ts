@@ -4,7 +4,7 @@
  * Jede Stufe hat eine NARBE, damit die Vorgeschichte nicht beim Verblassen zum Saisonwechsel verschwindet. Gerichtet: eine Seite
  * kann fehlen (einseitiges Vorbild, einseitige Rache). Höchstens 8 je Spieler: die stärksten zuerst, Vorhandenes bleibt immer.
  * Die Quelle `netz` ist das Gesamtnetz über alle Figuren (`scripts/lore-netz.mjs`, höchstens 5 eigene Gefühle je Figur mit den
- * älteren Paaren zusammen, damit 3 Plätze für das Spiel frei bleiben). Die Datei ist groß: im Client nur nachladen (`import()`).
+ * älteren Paaren zusammen, damit 3 Plätze für das Spiel frei bleiben). Die Datei ist groß: sie bleibt auf dem Server, die Akte bekommt nur die Gründe ihres Spielers (`loreGruendeFuer`).
  * Wann gebucht wird, entscheidet `lib/resolve/lore-beziehungen-regel.ts`.
  */
 import quelle from "@/data/source/spieler-lore-beziehungen.json";
@@ -49,6 +49,16 @@ let anlaesse: Map<string, string> | null = null;
 export function loreAnlass(a: string, b: string): string | null {
   anlaesse ??= new Map(loreBeziehungPaare().map((p) => [paarSchluessel(p.a, p.b), p.anlass] as const));
   return anlaesse.get(paarSchluessel(a, b)) ?? null;
+}
+
+/** Die Gründe aller Paare eines Spielers, je Gegenüber. Das schickt der Server an die Akte (wenige KB statt der ganzen Datei). */
+export function loreGruendeFuer(spielerId: string): Record<string, string> {
+  const gruende: Record<string, string> = {};
+  for (const p of loreBeziehungPaare()) {
+    if (p.a === spielerId) gruende[p.b] = p.anlass;
+    else if (p.b === spielerId) gruende[p.a] = p.anlass;
+  }
+  return gruende;
 }
 
 /**

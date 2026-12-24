@@ -1,4 +1,6 @@
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
+import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
+import type { LeidenId } from "@/lib/leiden/leiden-icons";
 import type { GameState, LineupDraft, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import { baueVorraumTeams, type VorraumTeam } from "@/lib/foundation/battle-arena/arena-vorraum";
 import { getManualControlTeamIds, getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
@@ -127,6 +129,8 @@ export type VorstellungZelle = {
   gegnerAufschluesselung: VorstellungGegnerAufschluesselung | null;
   /** Nur eigenes Team: Namen der Mutatoren des Spieltags, die dieser Spieler als Trait traegt. */
   mutatorTreffer: string[];
+  /** Leiden des eigenen Spielers (nur gesetzt, wenn es welche gibt). */
+  leiden?: Array<{ id: LeidenId; name: string; hover: string }>;
 };
 
 /**
@@ -560,6 +564,8 @@ export function baueVorstellungsTafel(input: {
             : null,
         mutatorTreffer: eigen ? mutatorTreffer(spieler, mutatorNamen) : [],
       };
+      const leiden = eigen ? leidenAnsichtFuer(gameState, spielerId, team.teamId) : null;
+      if (leiden?.art === "bekannt") zellen[slotIndex]!.leiden = leiden.eintraege.map((e) => ({ id: e.id, name: e.name, hover: e.hover }));
       aufgestellt.add(spielerId);
     }
 

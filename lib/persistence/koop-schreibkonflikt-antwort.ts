@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { meldeServerFehler } from "@/lib/bug-report/auto-meldung";
 import { KOOP_SCHREIBKONFLIKT_CODE, istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
+import { SCHREIBSPERRE_CODE, istSchreibsperre } from "@/lib/persistence/schreibsperre";
 
 /**
  * Route-Antwort zu einem `KoopSchreibkonfliktError`.
@@ -36,6 +37,13 @@ export function koopSchreibkonfliktAntwort(error: unknown): NextResponse | null 
     // Produktionsbau; der Aufruf kehrt sofort zurueck und aendert die Antwort nicht.
     meldeServerFehler(error);
     return null;
+  }
+  // Gesperrt, weil ein Hintergrundlauf rechnet: der Spieler liest den Satz selbst, nicht „Stand veraltet, neu laden".
+  if (istSchreibsperre(error)) {
+    return NextResponse.json(
+      { success: false, error: error.message, code: SCHREIBSPERRE_CODE, message: error.message, summary: null, warnings: [], blockingReasons: [error.message] },
+      { status: 409 },
+    );
   }
   return NextResponse.json(
     {

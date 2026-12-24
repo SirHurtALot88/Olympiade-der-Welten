@@ -205,8 +205,10 @@ function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
       const p = panelRef.current;
       const u = probe.current?.offsetWidth;
       if (!p || !u) return;
-      const frei = p.clientHeight / u - 2.7 - 15.2 - 1.9 - 2.5;
-      setZh(`calc(${Math.max(2.3, Math.min(3.3, frei / n)).toFixed(2)} * var(--u))`);
+      // Profil darunter mit seiner echten Höhe rechnen (23.12.: die Zeile „Abdeckung“ war bei 1920 unten abgeschnitten).
+      const profil = p.querySelector<HTMLElement>('[data-testid="draft-ergebnis-profil"]');
+      const frei = p.clientHeight / u - 2.7 - (profil ? Math.max(15.2, profilHoehe(profil) / u) : 15.2) - 1.9 - 2.5;
+      setZh(`calc(${Math.max(2.05, Math.min(3.3, frei / n)).toFixed(2)} * var(--u))`);
     }
     messen();
     window.addEventListener("resize", messen);
@@ -227,6 +229,22 @@ function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
       </div>
       <Profil d={d} />
     </section>
+  );
+}
+
+/** Natürliche Höhe des Kaderprofils: höchste Spalte plus Abdeckungszeile plus Abstände, unabhängig davon, wie viel Platz es gerade hat. */
+function profilHoehe(profil: HTMLElement): number {
+  const teile = Array.from(profil.children) as HTMLElement[];
+  const inhalt = (el: HTMLElement) => Array.from(el.children as HTMLCollectionOf<HTMLElement>).reduce((s, k) => s + k.offsetHeight + parseFloat(getComputedStyle(k).marginTop) + parseFloat(getComputedStyle(k).marginBottom), 0);
+  const stil = getComputedStyle(profil);
+  const abdeckung = teile.filter((t) => t.classList.contains("abd"));
+  const spalten = teile.filter((t) => !t.classList.contains("abd"));
+  return (
+    Math.max(0, ...spalten.map(inhalt)) +
+    abdeckung.reduce((s, t) => s + inhalt(t), 0) +
+    (parseFloat(stil.rowGap) || 0) +
+    (parseFloat(stil.paddingTop) || 0) +
+    (parseFloat(stil.paddingBottom) || 0)
   );
 }
 
@@ -519,7 +537,8 @@ export function ErgebnisSeite({
       <div className="folge ef">
         <div className="rd"><b>{abgebrochen ? "Draft abgebrochen" : "Draft beendet"}</b><small>{abgebrochen ? "Der Gastgeber hat den Draft vorzeitig beendet" : `${a.teams.length} Teams haben ihren Kader`}</small></div>
         <div className="kz4">
-          {kpi("Picks", String(picks.length), `in ${maxRunde} Runden`)}
+          {/* Mit Sonder-Pick (Nula), wie die Zaehler oben. */}
+          {kpi("Picks", String(picks.length + a.anzeigeVersatz), `in ${maxRunde} Runden`)}
           {kpi("Teuerster Pick", de(teuer?.abloese ?? 0), `C · ${teuer?.playerId ? a.spieler[teuer.playerId]?.name ?? "" : ""} → ${teuer ? k.teamKuerzel(teuer.teamId) : ""}`)}
           {kpi("Ø Ablöse", de(schnitt), "C")}
           {kpi("Noch frei", String(k.zeilen.length), "Spieler am Markt")}

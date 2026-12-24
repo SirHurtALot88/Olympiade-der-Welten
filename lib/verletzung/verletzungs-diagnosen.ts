@@ -341,6 +341,22 @@ export function zieheDiagnose(e: { art: VerletzungsArt; schwere: VerletzungsSchw
 }
 
 /** Name einer Ausdauerverletzung. */
+/**
+ * VERLETZUNG ALS MOMENT: diese Diagnosen kann niemand mit „Weiter mit halber Kraft“ erleben (Kollaps, Ohnmacht, Gehirnerschütterung). Solange das Ausscheiden bei leicht/mittel
+ * noch nicht gebaut ist (Aufgabe 2.7), zieht ein Moment, nach dem weitergemacht wird, stattdessen eine harmlosere Diagnose derselben Stufe (fest zugeordnet, ohne Zufall).
+ */
+const WEITERSPIELEN_ERSATZ: Readonly<Record<string, string>> = {
+  Kreislaufkollaps: "Dehydrierung",
+  Erschöpfungssturz: "Wadenkrampf",
+  "Kreislaufkollaps am Tisch": "Schwindelanfall",
+  "Völlegefühl mit Ohnmacht": "Magenkrämpfe",
+  "Zeitweise bewusstlos nach Schlag": "Prellung am Schläfenbein",
+  Gehirnerschütterung: "Prellung am Schläfenbein",
+};
+export function weiterspielbareDiagnose(name: string): string {
+  return WEITERSPIELEN_ERSATZ[name] ?? name;
+}
+
 export function zieheAusdauerDiagnose(disziplinId: string | null | undefined, u: number): Diagnose {
   const liste =
     disziplinId === "wettessen" ? AUSDAUER_DIAGNOSEN_ESSEN : disziplinId && (GEIST as readonly string[]).includes(disziplinId) ? AUSDAUER_DIAGNOSEN_GEIST : AUSDAUER_DIAGNOSEN;

@@ -347,7 +347,7 @@ function Uebersicht({ m, gew, setGew, sponsorOhneRang }: { m: FinanzSeiteModell;
           <i style={{ "--pc": "#f4e6c4" } as CSSProperties} />
           Prognose
         </span>
-        <span>Ein- und Ausgaben je Station: Gold = Zufluss, Rot = Abfluss</span>
+        <span>Ein- und Ausgaben je Station: Gold = Zufluss, Rot = Abfluss · „Ende“ = nur, was nach den Spieltagen noch dazukommt</span>
       </div>
       <BewegungsBalken verlauf={m.verlauf} gew={gew} onWahl={setGew} />
       <div className="fin-leg" style={{ paddingTop: 6 }}>
@@ -1466,7 +1466,7 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
           <span>
             <b>{C(m.gehaltSaison)} je Saison</b>
             <small>
-              {C(m.gehaltJeSpieltag)} je Spieltag · {m.spieltageGesamt} Spieltage
+              {C(m.gehaltJeSpieltag, 2)} je Spieltag · {m.spieltageGesamt} Spieltage
             </small>
           </span>
         </div>
@@ -1523,6 +1523,23 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
           </span>
           <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.05} /></strong>
         </div>
+        {/* BALKEN „ENDE“ (23.12.): er zeigt nur, was nach den Spieltagsbalken noch dazukommt; hier stehen beide Teile des Saldos. */}
+        {!m.saisonendeGebucht && ende.balken != null && Math.abs(ende.bewegung - ende.balken) > 0.05 ? (
+          <>
+            <div className="fin-rek" data-testid="fin-saldo-spieltage">
+              <span>
+                <small>davon an den offenen Spieltagen</small>
+              </span>
+              <strong className="bc-t"><Delta wert={Math.round((ende.bewegung - ende.balken) * 100) / 100} suffix="C" schwelle={0.05} /></strong>
+            </div>
+            <div className="fin-rek" data-testid="fin-saldo-ende">
+              <span>
+                <small>davon am Saisonende (Balken „Ende“)</small>
+              </span>
+              <strong className="bc-t"><Delta wert={ende.balken} suffix="C" schwelle={0.05} /></strong>
+            </div>
+          </>
+        ) : null}
       </div>
       <div className="fin-ab2">
         <div className="fin-gk">

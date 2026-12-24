@@ -420,6 +420,7 @@
     // <hash-aus>
     ...sondenSchachIso(),
     ...sondenHebenIso(),
+    ...sondenIspyIso(),
     // </hash-aus>
     dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(dauerRegel()==='neu2'?DAUER_BLOECKE_NEU2:DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
@@ -809,6 +810,7 @@
     // Wertungs-Fingerabdruck dessen ganzes Ergebnis hasht. Nur gesetzt, wenn jemand geholfen oder Hilfe bekommen hat.
     spieleBahnMitSupport:(bd,saat)=>{
       const vorher=canyonLetzteMessung;
+      tkLetzteBegegnungen=null;
       const r=window.__arena.spieleBahn(bd,saat);
       // BEZIEHUNGEN (B2, 15.12.): die echten Koerperkontakte des Zeitfahrens (Rausschub, Lava-Sturz, Anschieben, Hochziehen) als EIGENES Feld `begegnungen` -- nur Nachlese
       // aus dem Kontakt-Protokoll des eben gelaufenen Rennens (`zfKontaktStand().log`, jeder Eintrag steht dort schon mit Abstand in Metern), kein neuer rr()-Wurf, `seiten`/`boxscore`/`wert`
@@ -819,7 +821,11 @@
         // KARTEN (16.12.): Gelb, Zeitstrafe, Rot des Schiris (nur mit Schiri, nur dieses Rennen), Namen; die App bucht daraus Karten und Sperren (lib/resolve/schiri-karten.ts)
         const kar=zfRfKartenFrueher.concat(zfSchiriKartenLesen());
         if(kar.length)r.karten=kar;
+        // VERLETZUNGEN (64-09): wer sich an welchem Moment verletzt hat, ueber alle Etappen; die Buchung uebernimmt Verursacher und Art
+        const vl=zfVmLogLesen(); if(vl.length)r.verletzungen=vl;
       }
+      // TAKESHI (Sozial-Baustein, 23.12.): nur unter dem Stempel sozialBaustein; das Rennen liegt noch in tkLive (M.zurueck stellt den ANGEZEIGTEN Stand wieder her, deshalb liest spieleBahn selbst nichts).
+      if(r&&tkLetzteBegegnungen&&bd==="takeshis-castle"){ if(tkLetzteBegegnungen.length)r.begegnungen=tkLetzteBegegnungen; }
       if(!r||!canyonLetzteMessung||canyonLetzteMessung===vorher)return r;
       const vonName=new Map(canyonLetzteMessung.laeufer.filter(l=>l.gegeben||l.bekommen).map(l=>[l.n,
         {gegeben:l.gegeben, bekommen:l.bekommen, gezogen:l.gezogen||0, geschoben:l.geschoben||0, opferSek:+bahnRealSek((l.opferS||0)/CANYON_P.tempo).toFixed(1)}]));
@@ -1618,7 +1624,7 @@
         let t=0;
         const grenzeT=buehneLaufGrenze(bd);
         while(!done&&t<grenzeT){ stepBuehne(1/60); t+=1/60; const k=duellLaufendesBrett(); if(fokus[fokus.length-1]!==k)fokus.push(k); }
-        return {folge,fokus,nacheinander:duellQueueNacheinander};
+        return {folge,fokus,nacheinander:duellQueueNacheinander,wellen:schachWellen?schachWellen.map(w=>w.slice()):null};
       } finally { M.zurueck(g); }
     },
     // FOOTBALL: Sonden und Messhebel stehen in 32-03-football-goalline (`sondenFootball()`, Phase 2 Schritt 3, 06.12.).

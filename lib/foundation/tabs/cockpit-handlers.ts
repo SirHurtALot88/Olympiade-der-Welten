@@ -1,4 +1,5 @@
 import { AUTO_ROSTER_FILL_CONFIRM_TOKEN } from "@/lib/ai/auto-roster-fill-contract";
+import { meldeSaisonstartAufsetzen } from "@/lib/foundation/saisonstart-ereignis";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { LOCAL_TRANSFER_WINDOW_PHASE } from "@/lib/market/transfer-window-policy";
 import { withRoomContextBody, type FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
@@ -289,6 +290,7 @@ export function createCockpitPreseasonHandlers(deps: CockpitPreseasonHandlersDep
     setPreSeasonWorkflowBusy(true);
     setPreSeasonWorkflowError(null);
     setCockpitBusyKey("preseason-next-season-setup");
+    meldeSaisonstartAufsetzen(true);
     try {
       const response = await fetch("/api/season/preseason-workflow", {
         method: "POST",
@@ -329,6 +331,7 @@ export function createCockpitPreseasonHandlers(deps: CockpitPreseasonHandlersDep
       setPreSeasonWorkflowError("Neue Saison konnte nicht gestartet werden.");
       return null;
     } finally {
+      meldeSaisonstartAufsetzen(false);
       setPreSeasonWorkflowBusy(false);
       setCockpitBusyKey(null);
     }

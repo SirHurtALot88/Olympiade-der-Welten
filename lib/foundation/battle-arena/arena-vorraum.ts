@@ -20,7 +20,7 @@ export type VorraumTeam = {
    * Rang in DIESER Disziplin (21.11.): Liga-Rang des Teams (Rang 1 = bester; Saisonwertung, vor der
    * ersten Wertung die Kaderstaerke), klein dahinter der Rang unter allen. `null` ohne Daten.
    */
-  diszRang: { liga: number | null; ligaName: string | null; gesamt: number; gesamtVon: number; quelle: "kader" | "saison" } | null;
+  diszRang: { liga: number | null; ligaName: string | null; ligaGroesse?: number | null; gesamt: number; gesamtVon: number; quelle: "kader" | "saison" } | null;
   punkte: number | null;
   /** Mittel der besten 6 in dieser Disziplin, gerundet; `null`, wenn nicht ableitbar. */
   kaderStaerke: number | null;
@@ -50,7 +50,7 @@ export function groberMarke(wert: number | null, alle: ReadonlyArray<number | nu
 function diszRangVon(gameState: GameState, teamId: string, disciplineId: string): VorraumTeam["diszRang"] {
   try {
     const r = berechneDisziRang(gameState, teamId, disciplineId);
-    return r ? { liga: r.liga, ligaName: r.ligaName, gesamt: r.gesamt, gesamtVon: r.gesamtVon, quelle: r.quelle } : null;
+    return r ? { liga: r.liga, ligaName: r.ligaName, ligaGroesse: r.ligaGroesse, gesamt: r.gesamt, gesamtVon: r.gesamtVon, quelle: r.quelle } : null;
   } catch {
     return null;
   }

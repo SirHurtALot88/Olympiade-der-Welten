@@ -11,8 +11,9 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
-import { starteKiSaisonstartKaufLaufImHintergrund } from "@/lib/ai/ai-preseason-background-service";
+import { starteKiSaisonstartKaufLaufImHintergrund, type KiPreseasonLaufScope } from "@/lib/ai/ai-preseason-background-service";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { saisonstartKaufStand, starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
 
 type PreSeasonWorkflowBody = {
   saveId?: string;
@@ -25,6 +26,18 @@ type PreSeasonWorkflowBody = {
   seatToken?: string | null;
   userId?: string | null;
 };
+
+const kiScope = (auth: { room: KiPreseasonLaufScope["room"]; participant: KiPreseasonLaufScope["participant"] }, activeOwnerId: string | null) => ({
+  room: auth.room,
+  participant: auth.participant,
+  activeOwnerId,
+});
+
+/** Stand des KI-Kauffensters zum Saisonstart im Nebenprozess (fuer die Fortschrittsanzeige). Nur lesend. */
+export async function GET(request: Request) {
+  const saveId = new URL(request.url).searchParams.get("saveId")?.trim() ?? "";
+  return NextResponse.json({ lauf: saveId ? saisonstartKaufStand(saveId) : null }, { headers: { "Cache-Control": "no-store" } });
+}
 
 export async function POST(request: Request) {
   try {
@@ -67,7 +80,7 @@ export async function POST(request: Request) {
     const summary = dryRun
       ? await buildPreSeasonWorkflowPreview(save, persistence)
       : body.stepId === "next_season_setup"
-        ? await applyPreSeasonNextSeasonSetup(save, body.confirmToken, persistence)
+        ? await applyPreSeasonNextSeasonSetup(save, body.confirmToken, persistence, { ohneVorschau: true })
         : body.stepId === "contract_renewal"
           ? applySeasonEndContractTickMitVerkaufsabsicht(save, body.confirmToken, persistence)
         : null;
@@ -82,15 +95,18 @@ export async function POST(request: Request) {
     const success = "applied" in summary ? summary.applied : summary.ok;
     const kiKauflaufHinweise: string[] = [];
     if (!dryRun && success) {
-      notifyRoomGameplayWrite(writeAuth, {
-        saveId,
-        teamId: null,
-        action: "season_transition",
-        eventType: "save_updated",
-        affectedViews: ["home", "season", "team", "contracts"],
-        dryRun: false,
-        success: true,
-      });
+      const meldeRaum = (action: "season_transition" | "ai_preseason_background") =>
+        notifyRoomGameplayWrite(writeAuth, {
+          saveId,
+          teamId: null,
+          action,
+          eventType: "save_updated",
+          affectedViews: ["home", "season", "team", "contracts"],
+          dryRun: false,
+          success: true,
+        });
+      meldeRaum("season_transition");
+      const onFertig = () => meldeRaum("ai_preseason_background");
       /**
        * DAS KAUFFENSTER DER NEUEN SAISON STOESST JETZT DER SERVER AN.
        *
@@ -101,15 +117,13 @@ export async function POST(request: Request) {
        * ab; oeffnet der Spieler die Shell, sieht sie den laufenden Datensatz und stoesst keinen
        * zweiten an (gemeinsame Sperre im Dienst).
        */
+      // Kauffenster der neuen Saison: im Nebenprozess (Server bleibt frei, Fortschritt per GET), sonst wie bisher im Server-Prozess.
       if (body.stepId === "next_season_setup") {
         try {
-          const kickoff = starteKiSaisonstartKaufLaufImHintergrund({
-            saveId,
-            scope: { room: writeAuth.room, participant: writeAuth.participant, activeOwnerId: await resolveAuthoritativeWriteOwnerId() },
-            logPrefix: "[preseason-workflow]",
-            persistence,
-          });
-          kiKauflaufHinweise.push(`ki_saisonstart_kauflauf:${kickoff.grund}`);
+          const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
+          const lauf = { saveId, scope: kiScope(writeAuth, activeOwnerId), persistence, logPrefix: "[preseason-workflow]", onFertig };
+          const grund = starteSaisonstartKaufNebenlauf(lauf) ? "angestossen" : starteKiSaisonstartKaufLaufImHintergrund(lauf).grund;
+          kiKauflaufHinweise.push(`ki_saisonstart_kauflauf:${grund}`);
         } catch (error) {
           kiKauflaufHinweise.push(`ki_saisonstart_kauflauf_fehler:${error instanceof Error ? error.message : "unbekannt"}`);
         }
