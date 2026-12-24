@@ -9,7 +9,6 @@
  * `OLY_DRAFT_VORRECHNEN_MIN_FREI_MB` (Standard 900) freiem Speicher fällt es aus. Gemessen braucht es rund 500 MB zusätzlich (24.12.);
  * solange der Abschluss-Nebenlauf rechnet (eigener Prozess, rund 1,2 GB), fängt es nicht an und hört auf (`abschluss-kind-marke.ts`).
  */
-import { freemem } from "node:os";
 import { getHeapStatistics } from "node:v8";
 
 import { bucheMenschPick, rechneDraftZugImSpeicher } from "@/lib/draft/liga-draft-dienst";
@@ -20,6 +19,7 @@ import { mitZielwertSpeicher, neuerZielwertSpeicher } from "@/lib/marktwert/mark
 import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { normalizeLegacyFinanceScale } from "@/lib/persistence/save-repository";
+import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { abschlussKindLaeuft } from "@/lib/season/abschluss-kind-marke";
 
@@ -35,8 +35,9 @@ function erlaubt(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.OLY_DRAFT_VORRECHNEN?.trim().toLowerCase() === "aus") return false;
   const gesetzt = Number(env.OLY_DRAFT_VORRECHNEN_MIN_FREI_MB?.trim() || Number.NaN);
   const minFreiMb = Number.isFinite(gesetzt) && gesetzt >= 0 ? gesetzt : MIN_FREI_MB_STANDARD;
+  const freiImRechnerMb = freierSpeicherMb(minFreiMb);
   const heap = getHeapStatistics();
-  return Math.min(freemem(), heap.heap_size_limit - heap.used_heap_size) / (1024 * 1024) >= minFreiMb;
+  return Math.min(freiImRechnerMb, (heap.heap_size_limit - heap.used_heap_size) / (1024 * 1024)) >= minFreiMb;
 }
 
 const luft = () => new Promise<void>((resolve) => setTimeout(resolve, PAUSE_MS).unref?.());
@@ -103,8 +104,14 @@ export function starteDraftVorrechnung(input: { persistence: PersistenceService;
       // Z. B. der ausgewählte Spieler ist gar nicht leistbar: dann wird beim echten Pick normal gerechnet.
       console.warn(`[draft-vorrechnen] ${saveId}: ${error instanceof Error ? error.message : String(error)}`);
     });
-  setTimeout(() => {
-    if (laufendeDraftVorrechnung() === vorrechnung && vorrechnung.auftrag === auftrag) verwirfDraftVorrechnung(saveId);
-  }, HALTBAR_MS).unref?.();
+  planeVerfall(saveId);
   return true;
+}
+
+/** Ein Zeitgeber für alle, ohne die Vorrechnung selbst festzuhalten (sonst bliebe jede verworfene 15 Minuten im Speicher). */
+let verfall: ReturnType<typeof setTimeout> | null = null;
+function planeVerfall(saveId: string) {
+  if (verfall) clearTimeout(verfall);
+  verfall = setTimeout(() => verwirfDraftVorrechnung(saveId), HALTBAR_MS);
+  verfall.unref?.();
 }
