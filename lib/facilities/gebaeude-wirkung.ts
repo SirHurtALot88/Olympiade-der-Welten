@@ -6,11 +6,13 @@
  *
  * Gezeigt = gebucht: gerechnet wird mit `prognostiziereSaisonEntwicklung` (dieselbe Rechnung wie die Buchung je Spieltag), ganze Saison, Trainingsziel und
  * Intensität wie heute eingestellt, Erschöpfung 0. Geändert wird nur `seasonState.teamFacilities` des Teams in einer Kopie.
+ * Ein anderes Trainingsgebäude, das schon bezahlt im Bau ist, zählt als fertig: es wirkt fast die ganze Saison mit (Stapelbremse).
  *
  * „Punkte“ = Summe der zwölf Attribute je Spieler und Saison.
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player, PlayerTrainingsZiel, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
+import { leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { SPECIALIST_WING_VARIANTS, type SpecialistWingVariant } from "@/lib/facilities/facility-catalog";
 import { getFacilityLevel, getTeamFacilityState, normalizeSpecialistVariant } from "@/lib/facilities/facility-effects";
 import { chooseSpecialistWingVariantForTeam } from "@/lib/facilities/specialist-wing-variant-choice";
@@ -52,6 +54,8 @@ export type GebaeudeWirkung = {
    * `null` beim Trainingszentrum oder ohne betroffene Spieler.
    */
   vergleich: { stufe: number; spezialJe: number; zentrumJe: number } | null;
+  /** Ein anderes Trainingsgebäude steht schon (oder ist im Bau): dann ist `betroffene` nicht „allein gebaut“. */
+  nebenAnderen: boolean;
   /** Ein anderes Trainingsgebäude steht schon und die Stapelbremse greift: dann zählt von den schwächeren nur dieser Anteil in Prozent. */
   stapelAnteilPct: number | null;
 };
@@ -124,8 +128,13 @@ export function berechneGebaeudeWirkung(input: {
   const gebauteVariante = getFacilityLevel(sammlung, "specialist_wing") > 0 ? sammlung.facilities.specialist_wing?.activeVariant : null;
   const variante = normalizeSpecialistVariant(gebauteVariante ?? input.variante ?? chooseSpecialistWingVariantForTeam(gameState, teamId));
 
-  const jetzt = mitGebaeuden(gameState, teamId, voll ? { [facilityId]: 0 } : {}, variante);
-  const danach = mitGebaeuden(gameState, teamId, voll ? {} : { [facilityId]: bis }, variante);
+  const imBau: Partial<Record<TrainingsgebaeudeId, number>> = {};
+  for (const id of TRAININGSGEBAEUDE) {
+    const bau = id === facilityId ? null : leseGebaeudeBau(gameState, teamId, id);
+    if (bau) imBau[id] = bau.zielStufe;
+  }
+  const jetzt = mitGebaeuden(gameState, teamId, { ...imBau, ...(voll ? { [facilityId]: 0 } : {}) }, variante);
+  const danach = mitGebaeuden(gameState, teamId, { ...imBau, ...(voll ? {} : { [facilityId]: bis }) }, variante);
 
   const zielKontext = baueTrainingsZielKontext(gameState);
   const ziele = new Map<string, { ziel: PlayerTrainingsZiel; quelle: "manager" | "ki" } | null>(
@@ -186,7 +195,7 @@ export function berechneGebaeudeWirkung(input: {
     vergleich = { stufe: bis, spezialJe: r2(mittel(spezial)), zentrumJe: r2(mittel(allgemein)) };
   }
 
-  const andere = TRAININGSGEBAEUDE.filter((id) => id !== facilityId && getFacilityLevel(sammlung, id) > 0);
+  const andere = TRAININGSGEBAEUDE.filter((id) => id !== facilityId && ((imBau[id] ?? 0) > 0 || getFacilityLevel(sammlung, id) > 0));
   return {
     kaderLeer: false,
     facilityId,
@@ -199,6 +208,7 @@ export function berechneGebaeudeWirkung(input: {
     betroffene,
     ohne,
     vergleich,
+    nebenAnderen: andere.length > 0,
     stapelAnteilPct: sammlung.gebaeudeWerte && andere.length > 0 ? Math.round(GEBAEUDE_WERTE.stapelAnteil * 100) : null,
   };
 }

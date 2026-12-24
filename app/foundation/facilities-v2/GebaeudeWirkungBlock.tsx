@@ -146,7 +146,7 @@ function TrainingsBlock({ stand }: { stand: WirkungStand }) {
           data-testid="gebaeude-wirkung-vergleich"
           title={`Dieselben Spieler, Stufe ${w.vergleich.stufe}, jedes Gebäude für sich allein gerechnet.${w.stapelAnteilPct != null ? ` Steht schon ein anderes Trainingsgebäude, zählt das stärkere ganz und jedes weitere nur zu ${w.stapelAnteilPct} %, darum kann oben weniger stehen.` : ""}`}
         >
-          Je betroffenem Spieler: <b className="bc-t">{punkte(w.vergleich.spezialJe)}</b>, Trainingszentrum <b className="bc-t">{punkte(w.vergleich.zentrumJe)}</b>
+          {w.nebenAnderen ? "Allein gebaut je Spieler: " : "Je betroffenem Spieler: "}<b className="bc-t">{punkte(w.vergleich.spezialJe)}</b>, Trainingszentrum <b className="bc-t">{punkte(w.vergleich.zentrumJe)}</b>
         </p>
       ) : null}
       {w.ohne.length > 0 ? (
@@ -155,7 +155,7 @@ function TrainingsBlock({ stand }: { stand: WirkungStand }) {
           {ohneText(w.ohne).map((g, i) => (
             <span key={g.grund} title={g.namen.join(", ")}>
               {i > 0 ? " · " : ""}
-              {g.grund} {g.namen.length}
+              {g.grund} ({g.namen.length})
             </span>
           ))}
         </p>
@@ -254,7 +254,10 @@ export default function GebaeudeWirkungBlock({
 
   if (row.id === "recovery_center") {
     const erholung = (stufe: number, zustand: number) => Math.round(BASE_MATCHDAY_RECOVERY + (getRecoveryFlatBonusAtLevel(stufe) * zustand) / 100);
-    const minderung = (stufe: number, zustand: number) => `−${zahl(rehaMinderungPct(stufe, zustand), 0)} %`;
+    const minderung = (stufe: number, zustand: number) => {
+      const pct = rehaMinderungPct(stufe, zustand);
+      return pct > 0 ? `−${zahl(pct, 0)} %` : "keine Minderung";
+    };
     return (
       <div className="geb-wirk geb-wirk--werte" data-testid="gebaeude-wirkung">
         <Wert label="Erholung je Spieltag" vorher={String(erholung(row.level, row.efficiencyPct))} nachher={String(erholung(bis, 100))} hilfe="Punkte Erschöpfung, die jeder Spieler je Spieltag abbaut." />
