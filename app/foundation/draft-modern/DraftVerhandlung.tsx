@@ -43,7 +43,7 @@ export function DraftVerhandlungsTisch({
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
   const eignung = sicht.disziplinen[k.disziplin];
   // Dieselbe Liga-Farbe wie in der Zeile im Draft-Brett.
-  const eignungFarbe = stufenKlasseFuerSichtWert(eignung, spalteDisziplin(k.disziplin), k.stufenSchwellen).replace("sf-", "wk-");
+  const eignungFarbe = stufenKlasseFuerSichtWert(eignung, spalteDisziplin(k.disziplin), k.stufenSchwellen);
   const umschichten = k.umschichten;
   // Am `body`, nicht in der Draft-Seite: deren Stile (`.drf .seg`, `.drf .dlg`) würden sonst die Knöpfe im Tisch abschneiden.
   return createPortal(
@@ -71,7 +71,7 @@ export function DraftVerhandlungsTisch({
         bildUrl={k.portrait(playerId)}
         kulisseUrl={einsatzlisteKulisseBild(k.disziplin)}
         disziplinName={disziplinNamen[k.disziplin] ?? k.disziplin}
-        eignungText={eignung ? <>Eignung <span className={`wk ${eignungFarbe ? `${eignungFarbe} wk-zahl` : "wk-leer"}`}>{eignung.text}</span> in {disziplinNamen[k.disziplin] ?? k.disziplin}</> : null}
+        eignungText={eignung ? <>Eignung <span className={eignungFarbe}>{eignung.text}</span> in {disziplinNamen[k.disziplin] ?? k.disziplin}</> : null}
         wirkungen={k.vorbereitung ? officialDisciplineWeightOrder.map((d) => wirkungMitKandidat(k.vorbereitung!, d, kandidatSpanne(sicht, d))) : []}
         disziplinNamen={disziplinNamen}
         cash={team?.cash ?? mein.kasse}
