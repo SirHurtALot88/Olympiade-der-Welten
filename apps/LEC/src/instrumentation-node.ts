@@ -4,7 +4,7 @@
  * sowie Cardmarket-Marktwerte (src/lib/market/). Chris pflegt in der App nichts von Hand —
  * die Daten kommen von selbst.
  */
-import { aktiviereWal, prisma, resolveImageDir } from "./lib/db/client";
+import { aktiviereWal, prisma, resolveImageDir, walKuerzen } from "./lib/db/client";
 import { startImageSync } from "./lib/images/runner";
 import { marketSyncStale, startMarketSync } from "./lib/market/runner";
 import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
@@ -122,6 +122,10 @@ if (process.env.NODE_ENV === "production") {
     if (d.due) {
       abschlussDay = d.day;
       void protokolliere(prisma, "abschluss", () => abschlussLauf(prisma, { neu: true }), { ergebnis: (r) => `${r.monate} Monate, ${r.steuerJahre} Steuerjahre (Nachtlauf)` });
+      // WAL-Datei kürzen (Chris 24.12.2026, Speicher): nichts wird gelöscht, die Daten wandern nur in die Hauptdatei.
+      void protokolliere(prisma, "wal-kuerzen", () => walKuerzen(prisma), {
+        ergebnis: (r) => (r.busy ? "WAL nicht gekürzt (Datenbank gerade belegt), nächste Nacht erneut" : `${r.seiten} Seiten übernommen`),
+      });
       // Bei eBay beendete Artikel mit Bestand zum Auslisten vormerken (Chris 15.12.2026), nichts löschen.
       void protokolliere(prisma, "auslisten", () => beendeteAuslisten(prisma), {
         ergebnis: (r) => `${r.vorgemerkt} beendete Artikel vorgemerkt${r.uebersprungen ? ` (${r.uebersprungen})` : ""}`,
