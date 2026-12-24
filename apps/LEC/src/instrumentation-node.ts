@@ -4,9 +4,9 @@
  * sowie Cardmarket-Marktwerte (src/lib/market/). Chris pflegt in der App nichts von Hand —
  * die Daten kommen von selbst.
  */
-import { aktiviereWal, prisma, resolveImageDir } from "./lib/db/client";
+import { aktiviereWal, prisma, resolveImageDir, walKuerzen } from "./lib/db/client";
 import { startImageSync } from "./lib/images/runner";
-import { startMarketSync } from "./lib/market/runner";
+import { marketSyncStale, startMarketSync } from "./lib/market/runner";
 import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
 import { runStockReconcile, triggerOrderSync } from "./lib/billbee/webhookRun";
 import { berlinDayAndHour, dailyRunDue } from "./lib/dailyRun";
@@ -45,7 +45,10 @@ if (process.env.NODE_ENV === "production") {
       .then((stale) => (stale ? startBillbeeSync(prisma) : false))
       .catch(() => undefined);
     runShop();
-    startMarketSync(prisma);
+    // Marktwerte beim Start nur, wenn der letzte Lauf über 20 Stunden her ist oder scheiterte (sonst reicht der Lauf um 0 Uhr; spart die Speicherspitze nach jedem Update).
+    void marketSyncStale(prisma)
+      .then((stale) => (stale ? startMarketSync(prisma) : false))
+      .catch(() => undefined);
     // Beendete Angebote aus dem zuletzt gespeicherten Traffic-Bericht (einmal je Bericht), weil der eBay-Shop-Abruf mit HTTP 403 scheitert.
     void protokolliere(prisma, "beendete-angebote", () => applyEndedFromStoredReport(prisma), {
       nichtsGetan: (r) => r === null || (r.ended === 0 && r.relisted === 0 && !r.skipped),
@@ -119,6 +122,10 @@ if (process.env.NODE_ENV === "production") {
     if (d.due) {
       abschlussDay = d.day;
       void protokolliere(prisma, "abschluss", () => abschlussLauf(prisma, { neu: true }), { ergebnis: (r) => `${r.monate} Monate, ${r.steuerJahre} Steuerjahre (Nachtlauf)` });
+      // WAL-Datei kürzen (Chris 24.12.2026, Speicher): nichts wird gelöscht, die Daten wandern nur in die Hauptdatei.
+      void protokolliere(prisma, "wal-kuerzen", () => walKuerzen(prisma), {
+        ergebnis: (r) => (r.busy ? "WAL nicht gekürzt (Datenbank gerade belegt), nächste Nacht erneut" : `${r.seiten} Seiten übernommen`),
+      });
       // Bei eBay beendete Artikel mit Bestand zum Auslisten vormerken (Chris 15.12.2026), nichts löschen.
       void protokolliere(prisma, "auslisten", () => beendeteAuslisten(prisma), {
         ergebnis: (r) => `${r.vorgemerkt} beendete Artikel vorgemerkt${r.uebersprungen ? ` (${r.uebersprungen})` : ""}`,

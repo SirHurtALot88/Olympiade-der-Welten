@@ -271,6 +271,19 @@ describe("Ziel tauschen: Ersatzangebote", () => {
   });
 });
 
+describe("vorstandEinZiel: Zieltausch und höheres Ziel nacheinander", () => {
+  it("erst leichter getauscht, dann höher zugesagt: die getauschte Marke wandert sofort mit", () => {
+    const start = basis({ "H-1": 2, "H-2": 8, "K-1": 5 });
+    const gs: GameState = { ...start, seasonState: { ...start.seasonState, vorstandEinZiel: "neu" } };
+    const ziel = (z: GameState) => z.seasonState.teamSeasonObjectives!.find((o) => o.teamId === "H-1" && o.objectiveId === "expectation-rank")!.targetValue;
+    const r1 = stelleGespraechAntrag(gs, "H-1", { bitte: "ziel", zielId: "expectation-rank", angebotId: "latte:leichter", zusagen: ["vertrauen", "binden", "deckel"] });
+    expect(ziel(r1.gameState)).toBe("Top 4");
+    const r2 = stelleGespraechAntrag(r1.gameState, "H-1", { bitte: "ziel", zielId: "roster-form-color-cover", angebotId: "ersatz:facility-training_center", zusagen: ["zielhoch"] });
+    expect(lesVorstandGespraech(r2.gameState, "H-1").zusagen.map((z) => z.art)).toContain("zielhoch");
+    expect(ziel(r2.gameState)).toBe("Top 3");
+  });
+});
+
 describe("Gespraech: Verbrauch, Gegenvorschlag, nur binden was noetig ist", () => {
   it("eine feste Sperre kostet kein Gespraech und aendert nichts", () => {
     const gs = basis();

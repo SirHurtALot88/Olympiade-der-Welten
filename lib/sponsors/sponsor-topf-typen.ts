@@ -42,6 +42,10 @@ export type SponsorSterneProfil = {
   termine: number;
   /** Treuebonus im 1. / 2. / 3. Vertragsjahr in C. */
   treue: [number, number, number];
+  /** Stempel `sponsorTreue`: der Treuebonus zaehlt die Saisons mit der Marke ueber Verlaengerungen hinweg. */
+  treueUeberSaisons?: boolean;
+  /** Stempel `sponsorTreue`, Liga 2: fester Zuschlag auf den Sockel in C je Saison (statt eines groesseren Zielbonus). */
+  sockelPlus?: number;
   /** Ein Satz: warum diese Marke anklopft (Ruf, Farbe, Blick). */
   warum: string;
   /** Die Sterne dieses Angebots wurden ausgelost (Stempel `sponsorLos`); die Seite zeigt dann Stufe gegen Ruf statt „Sicher / Griff nach oben“. */

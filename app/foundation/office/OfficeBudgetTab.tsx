@@ -25,6 +25,7 @@ import {
 } from "@/lib/finance/budget-hebel-tabellen";
 import { baueHebelSpalten } from "@/lib/finance/budget-hebel-zeilen";
 import { budgetZielBuchung } from "@/lib/finance/budget-ziel-buchung";
+import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import {
   BUDGET_ZUSAGE_TEXT,
   beurteileBudgetWahl,
@@ -176,11 +177,13 @@ function Vereinbarung({
   const alles = stempel.ambition === "alles";
   const schritt = (stempel.ambitionSchritt ?? (stempel.ambition === "hoch" ? 1 : stempel.ambition === "tief" ? -1 : 0)) as AmbitionSchritt;
   const vorstandsZiel = vorstandZielRang(gameState, teamId);
-  const zielRang = alles ? stempel.zielRang : vorstandsZiel != null ? Math.max(1, vorstandsZiel - AMBITION_PLAETZE[schritt]) : stempel.zielRang;
+  // EIN ZIEL: hat die Vereinbarung das Ziel ersetzt, steht nur das neue da, ohne Zusatzwette.
+  const verschiebung = vereinbarteZielVerschiebung(gameState, teamId);
+  const zielRang = alles ? stempel.zielRang : vorstandsZiel != null ? Math.max(1, vorstandsZiel + (verschiebung || -AMBITION_PLAETZE[schritt])) : stempel.zielRang;
   const teams = buchung.teams ?? gameState.teams.length;
   const rahmen: GehaltsrahmenStufe = stempel.gehaltsrahmen ?? (stempel.zusagen.includes("deckel") ? "diszipliniert" : "vorschlag");
   const rahmenExtra = rahmen === "stars" || rahmen === "grosszuegig" ? GEHALTSRAHMEN_FOLGE_VERFEHLT[rahmen] : 0;
-  const folge = alles ? { ok: 0.75, nein: -1 } : AMBITION_FOLGE[schritt];
+  const folge = alles ? { ok: 0.75, nein: -1 } : verschiebung ? { ok: 0, nein: 0 } : AMBITION_FOLGE[schritt];
   const zusatz = { ok: folge.ok, nein: folge.nein + rahmenExtra };
   const nachPlatz = (p: number) => (buchung.erwartung != null ? erwartungsVertrauen(buchung.erwartung, p) : null);
   const zielZeilen = [

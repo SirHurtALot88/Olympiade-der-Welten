@@ -281,12 +281,25 @@ export function previewPlayerTrainingClasses(input: {
   };
 }
 
+/**
+ * `ohneAbleitungen`: nur speichern, die Saison-Ableitungen nicht mitrechnen. Für Läufe, die viele Teams nacheinander setzen und die
+ * Ableitungen am Ende EINMAL auf dem fertigen Stand rechnen (`ai-training-mode-reevaluation-service.ts`).
+ */
+export type TrainingSpeicherOptionen = { ohneAbleitungen?: boolean };
+
+function speichereTraining(persistence: PersistenceService, saveId: string, gameState: GameState, optionen: TrainingSpeicherOptionen) {
+  return optionen.ohneAbleitungen
+    ? persistence.saveSingleplayerState(saveId, gameState)
+    : persistGameStateWithMaterializedDerivations(persistence, saveId, gameState);
+}
+
 export function applyPlayerTrainingClasses(
   save: PersistedSaveGame,
   teamId: string,
   assignments: PlayerTrainingClassAssignment[],
   confirmToken: string | null | undefined,
   persistence: PersistenceService = createPersistenceService(),
+  optionen: TrainingSpeicherOptionen = {},
 ): PlayerTrainingClassesApplyResult {
   const preview = previewPlayerTrainingClasses({ save, teamId, assignments });
   if (!preview.ok || !preview.confirmToken || confirmToken !== preview.confirmToken) {
@@ -304,7 +317,7 @@ export function applyPlayerTrainingClasses(
       assignmentMap.has(player.id) ? { ...player, trainingClass: assignmentMap.get(player.id) } : player,
     ),
   };
-  const persistedSave = persistGameStateWithMaterializedDerivations(persistence, save.saveId, nextGameState);
+  const persistedSave = speichereTraining(persistence, save.saveId, nextGameState, optionen);
   return {
     ...preview,
     dryRun: false,
@@ -396,6 +409,7 @@ export function applyPlayerTrainingModes(
   confirmToken: string | null | undefined,
   persistence: PersistenceService = createPersistenceService(),
   sourcePlanId = "manual_player_training_modes",
+  optionen: TrainingSpeicherOptionen = {},
 ): PlayerTrainingModesApplyResult {
   const preview = previewPlayerTrainingModes({ save, teamId, assignments });
   if (!preview.ok || !preview.confirmToken || confirmToken !== preview.confirmToken) {
@@ -424,7 +438,7 @@ export function applyPlayerTrainingModes(
       },
     },
   };
-  const persistedSave = persistGameStateWithMaterializedDerivations(persistence, save.saveId, nextGameState);
+  const persistedSave = speichereTraining(persistence, save.saveId, nextGameState, optionen);
   return {
     ...preview,
     dryRun: false,

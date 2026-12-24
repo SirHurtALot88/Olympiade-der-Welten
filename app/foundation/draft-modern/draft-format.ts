@@ -189,6 +189,7 @@ export const MASKOTTCHEN_ERKLAERUNG = "Nula ist das Maskottchen von Project Suic
 export function pickHerkunft(e: { quelle: string; grund?: string | null }): string {
   if (e.quelle === "sonderregel") return "Maskottchen · Sonderregel";
   // Der Grund `notkauf_mindestkader` bleibt im Kern, die Seite zeigt ihn neutral als normalen Pick (Chris: keine Notkaeufe).
+  if (e.grund === "wunschliste") return "Wunschliste";
   return e.quelle === "mensch" || e.quelle === "nachzug" ? "Mensch" : e.quelle === "auto" ? "Auto-Pick" : "KI";
 }
 

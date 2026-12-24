@@ -105,6 +105,8 @@ import "./einsatzliste-umbau.css";
 import "./einsatzliste-umbau.css";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
+import { leseSeitenWert } from "@/lib/foundation/seiten-stand";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = LineupNewLookProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
@@ -305,8 +307,9 @@ export default function EinsatzlisteModern(props: Props) {
     onOpenPlayer,
   } = props;
 
-  const [seite, setSeite] = useState<Seite>("d1");
-  const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung" | "zusammenhalt">("rolle");
+  // Nach „Zurück“ stehen Disziplin-Seite, rechter Reiter, Sortierung und Kaderfilter wieder wie verlassen.
+  const [seite, setSeite] = useSeitenStand<Seite>("taktik:seite", "d1");
+  const [kontextTab, setKontextTab] = useSeitenStand<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung" | "zusammenhalt">("taktik:reiter", "rolle");
   const [blatt, setBlatt] = useState<null | "kader" | "kontext">(null);
   // Schmale Fenster (unter den Zielbildschirmen): Spalten, die woanders auf der Seite stehen, weichen, damit der Name lesbar bleibt.
   const [kaderBreite, setKaderBreite] = useState<"voll" | "mittel" | "schmal" | "knapp">("voll");
@@ -327,14 +330,14 @@ export default function EinsatzlisteModern(props: Props) {
   const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
   const [anweisungOffen, setAnweisungOffen] = useState<Seite | null>(null);
   const [steuerungOffen, setSteuerungOffen] = useState(false);
-  const [sortKey, setSortKey] = useState<"platz" | "disz" | "last" | "name" | "res" | "lasthier" | "form" | "moral">("platz");
+  const [sortKey, setSortKey] = useSeitenStand<"platz" | "disz" | "last" | "name" | "res" | "lasthier" | "form" | "moral">("taktik:sortierung", "platz");
   /** Zweiter Klick auf dieselbe Spalte dreht die Richtung (Designregel: alle Tabellen sortierbar). */
-  const [sortUmgekehrt, setSortUmgekehrt] = useState(false);
+  const [sortUmgekehrt, setSortUmgekehrt] = useSeitenStand("taktik:sortUmgekehrt", false);
   const klickSort = (key: typeof sortKey) => {
     if (key === sortKey) setSortUmgekehrt((u) => !u);
     else { setSortKey(key); setSortUmgekehrt(false); }
   };
-  const [kaderFilter, setKaderFilter] = useState<"alle" | "frei" | "gesetzt" | "gesperrt">("alle");
+  const [kaderFilter, setKaderFilter] = useSeitenStand<"alle" | "frei" | "gesetzt" | "gesperrt">("taktik:kaderFilter", "alle");
   const [hoverId, setHoverId] = useState<string | null>(null);
   /** Nichts, ein Spieler oder ein Platz (`einsatzliste-auswahl.ts`). Nie ein Pflicht-Platz; der Platz des Clients zählt hier nicht. */
   const [auswahl, setAuswahl] = useState<Auswahl>(NICHTS_GEWAEHLT);
@@ -430,7 +433,8 @@ export default function EinsatzlisteModern(props: Props) {
     },
     [slotsJeSeite, selections, onActiveSlotChange],
   );
-  const ersteSynchronisation = useRef(false);
+  // Eine gemerkte Seite (nach „Zurück“) geht der Übernahme der Client-Seite vor.
+  const ersteSynchronisation = useRef(leseSeitenWert("taktik:seite") !== undefined);
   useEffect(() => {
     if (ersteSynchronisation.current) return;
     const slot = activeSlotKey ? slots.find((entry) => entry.key === activeSlotKey) : null;

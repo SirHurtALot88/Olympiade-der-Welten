@@ -8,6 +8,10 @@ import { baueKartenDetails, type KartenDetails, type YgoKarteVoll } from "./arti
  * Katalog für „Karten einstellen“: Cardmarket-Preisführer und -Produktliste plus YGOPRODeck (englische und deutsche Namen je Code),
  * dieselben Quellen wie der tägliche Marktwert-Lauf (`market/sync.ts`). Einmal geladen, 6 Stunden im Speicher (der Preisführer
  * erscheint ohnehin nur einmal am Tag), damit nicht jede Abfrage 40 MB lädt.
+ *
+ * Arbeitsspeicher (Chris 24.12.2026, „LEC frisst so viel Speicher“): der fertige Katalog belegt gut 70 MB, das Laden kurz ein
+ * Mehrfaches. Wird 30 Minuten lang nichts eingestellt, gibt der Server ihn frei (vorher blieb er bis zum nächsten Neustart liegen);
+ * die nächste Abfrage lädt ihn neu (einige Sekunden).
  */
 
 export interface EinstellKatalog {
@@ -21,8 +25,30 @@ export interface EinstellKatalog {
 }
 
 const HALTBAR_MS = 6 * 3_600_000;
+/** So lange ohne Abfrage bleibt der Katalog im Speicher. */
+export const UNBENUTZT_FREIGEBEN_MS = 30 * 60_000;
 const KEY = Symbol.for("lec.einstellen.katalog");
-type Holder = { [KEY]?: Promise<EinstellKatalog> };
+const TIMER = Symbol.for("lec.einstellen.katalog.freigabe");
+type Holder = { [KEY]?: Promise<EinstellKatalog>; [TIMER]?: ReturnType<typeof setTimeout> };
+
+/** Startet die Frist bis zur Freigabe neu (bei jeder Abfrage). Der Zeitgeber hält den Prozess nicht am Leben. */
+function freigabeNeuStellen(g: Holder, ms: number): void {
+  if (g[TIMER]) clearTimeout(g[TIMER]);
+  const t = setTimeout(() => {
+    delete g[KEY];
+    delete g[TIMER];
+  }, ms);
+  t.unref?.();
+  g[TIMER] = t;
+}
+
+/** Gibt den Katalog sofort frei (Tests). */
+export function katalogFreigeben(): void {
+  const g = globalThis as Holder;
+  if (g[TIMER]) clearTimeout(g[TIMER]);
+  delete g[KEY];
+  delete g[TIMER];
+}
 
 async function json<T>(fetchFn: typeof fetch, url: string): Promise<T> {
   const res = await fetchFn(url);
@@ -47,8 +73,9 @@ async function lade(fetchFn: typeof fetch): Promise<EinstellKatalog> {
   };
 }
 
-export async function einstellKatalog(fetchFn: typeof fetch = fetch, now = Date.now()): Promise<EinstellKatalog> {
+export async function einstellKatalog(fetchFn: typeof fetch = fetch, now = Date.now(), freigabeMs = UNBENUTZT_FREIGEBEN_MS): Promise<EinstellKatalog> {
   const g = globalThis as Holder;
+  freigabeNeuStellen(g, freigabeMs);
   const alt = g[KEY];
   if (alt) {
     const k = await alt.catch(() => null);

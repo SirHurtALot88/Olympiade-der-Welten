@@ -75,6 +75,21 @@ Entscheid des PM aus Chris' Regel „Sponsor ohne Rang-Prämien“. Jeder Sterne
 
 **Laufende Spiele** bleiben unverändert (eigener Stempel, nicht `sponsorOhneRang`). Rückweg `OLY_SPONSOR_SCHEIN_ZIEL=alt` ab dem nächsten gewerteten Spieltag, Notbremse `alt-sofort`.
 
+## Treue mehr wert, Liga 2 mehr sicher (Stempel `sponsorTreue`, 24.12., nur neue Spiele)
+
+**Chris 24.12.:** „finde treue wird zu wenig belohnt und denkst du 10,7 sponsor für 2. liga passt? aber dann 13 bonus für erreichen des ziels? Und dann hat man ja noch farb partner (den ich immernoch genial finde) und sind die boni gestaffelt? also dass man wenn man es nicht ganz schafft dann x% davon erhält?“
+
+**Regel** (`sponsorTreue` = `neu`, Werte in `lib/sponsors/sponsor-sterne-modell.ts`):
+- **Treue** zählt die Saisons mit der Marke, auch über Verlängerungen (vorher begann jeder neue Vertrag wieder bei Jahr 1, mit Laufzeit 1 gab es praktisch nie etwas). `SPONSOR_TREUE_NEU`, 2./3. Saison je Stern: 1★ 2,5 / 4, 2★ und 3★ 2 / 3,5, 4★ 1,5 / 3, 5★ 1 / 2 C. Kommt aus dem festen Topf (Umverteilung, kein neues Geld).
+- **Liga 2:** Sonderziel-Höchstbetrag `SPONSOR_LIGA2.zielMax` 0 / 4 / 5 / 7 / 8 C statt 0 / 7 / 10 / 13 / 16. Die halbe Kürzung (Planwert 50 %) steht fest im Sockel (`sockelPlus` +1,5 / +2,5 / +3 / +4 C). Halb erfüllt bringt gleich viel wie vorher, alles erfüllt weniger, verfehlt mehr. Gilt nur zusammen mit `sponsorOhneRang`; der Farb-Partner bleibt.
+- Liga 1: Sockel und Sonderziele unverändert.
+- **Staffel:** die Sonderziele waren schon anteilig (Höchstbetrag × Erfüllung, kein Abzug). Die Karte sagt das jetzt mit Beispielplätzen.
+- Verträge behalten ihre Zahlen auch nach Auf- oder Abstieg.
+
+**Stempel:** `seasonState.sponsorTreue` (`lib/resolve/sponsor-treue.ts`). Nur der Weg „neues Spiel“ stempelt `neu`; laufende Spielstände bleiben alt. Rückweg `OLY_SPONSOR_TREUE=alt`, Notbremse `alt-sofort`. Tests: `tests/sponsor-treue-spiel.test.ts`, `tests/sponsor-treue-stempel.test.ts`.
+
+**Nicht gemessen:** keine Saisonmessung. Die Vorher/Nachher-Zahlen sind aus den Funktionen am Spielstand vom 24.12. gerechnet.
+
 ## Startbudget je Liga (Schritt 7, 20.12.)
 
 - **Regel** (`lib/resolve/startbudget-ligageld.ts`): Beim Anlegen eines neuen Battle-Spiels mit `ligageld` = `neu` wird `team.budget` je Liga mit einem Faktor skaliert: Schnitt Liga 2 ÷ Schnitt Liga 1 = 170 ÷ 320, **Summe gleich** (kein zusätzliches Geld). Ergebnis im 40er-Spiel: Liga 1 etwa 321 (heute 266 bis 276), Liga 2 etwa 170 (heute 216 bis 225). Reihenfolge innerhalb einer Liga bleibt, kein Deckel. Die Faktoren stehen als `seasonState.startbudgetStaffel.ligageldStart` (nur Anzeige/Messung, kein Rechenweg liest sie später). Gleicher Schalter wie der Stempel (`OLY_LIGAGELD=alt` = altes Startbudget); laufende Spielstände bleiben unverändert.

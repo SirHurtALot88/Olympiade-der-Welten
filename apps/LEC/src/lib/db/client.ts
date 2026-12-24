@@ -50,5 +50,19 @@ export async function aktiviereWal(client: PrismaClient = prisma): Promise<strin
   const rows = await client.$queryRawUnsafe<{ journal_mode: string }[]>("PRAGMA journal_mode=WAL");
   // NORMAL ist im WAL-Modus sicher (kein Datenverlust bei Absturz der App, nur beim Stromausfall die letzte Transaktion).
   await client.$queryRawUnsafe("PRAGMA synchronous=NORMAL");
+  // Die WAL-Datei wuchs sonst nach großen Läufen und wurde nie wieder kleiner (Vorgabe -1 = unbegrenzt; Chris 24.12.2026, Speicher).
+  await client.$queryRawUnsafe(`PRAGMA journal_size_limit=${WAL_GRENZE_BYTES}`);
   return rows[0]?.journal_mode ?? "?";
+}
+
+/** Nach einem Checkpoint wird die WAL-Datei auf höchstens diese Größe gekürzt. */
+export const WAL_GRENZE_BYTES = 64 * 1024 * 1024;
+
+/**
+ * Nachts: alles aus der WAL-Datei in die Datenbank übernehmen und die WAL-Datei auf 0 kürzen. Es geht nichts verloren, die Daten stehen danach
+ * nur in der Hauptdatei. Ist gerade ein Lesender aktiv, kürzt SQLite nicht (busy = 1) und es wird in der nächsten Nacht erneut versucht.
+ */
+export async function walKuerzen(client: PrismaClient = prisma): Promise<{ busy: number; seiten: number }> {
+  const rows = await client.$queryRawUnsafe<{ busy: bigint | number; log: bigint | number; checkpointed: bigint | number }[]>("PRAGMA wal_checkpoint(TRUNCATE)");
+  return { busy: Number(rows[0]?.busy ?? 0), seiten: Number(rows[0]?.checkpointed ?? 0) };
 }

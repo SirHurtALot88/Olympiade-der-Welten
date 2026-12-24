@@ -100,6 +100,8 @@ export type SaveRepository = {
     name?: string;
     status?: SaveStatus;
     gameState: GameState;
+    /** Spielstand-Schutz: Version, die der Aufrufer als gespeichert gelesen hat (`spielstand-schutz.ts`). */
+    erwarteteVersion?: number;
   }): PersistedSaveGame;
   /** Deletes a single save (and all child rows). Returns false if the save is the active save or doesn't exist. */
   deleteSave(saveId: string): boolean;

@@ -11,12 +11,13 @@
  * Spielstand, rund 200 MB); hoechstens zwei, nach 15 Minuten verworfen.
  */
 import { createHash } from "node:crypto";
-import { freemem } from "node:os";
 import { getHeapStatistics } from "node:v8";
 
 import { beschleunigeArenaVorlaufPerQuickSim } from "@/lib/battle/arena-vorlauf-service";
 import { readArenaVorlaufRecord } from "@/lib/foundation/matchday-resolve-snapshot";
 import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
+import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
+import { bestaetigeAbschlussVoraus, rechneAbschlussVoraus } from "@/lib/season/abschluss-nebenlauf";
 import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
@@ -35,6 +36,16 @@ const HALTBAR_MS = 15 * 60_000;
 const MIN_FREI_MB_STANDARD = 700;
 const vorbuchungen = new Map<string, Vorbuchung>();
 const laufend = new Map<string, { auftrag: string; zusage: Promise<boolean> }>();
+
+const verfall = new Map<string, NodeJS.Timeout>();
+
+/** Wird nie gebucht (Fenster zu), soll der Stand nicht liegen bleiben. Der Zeitgeber hält ihn nicht selbst fest (sonst bliebe auch ein gebuchter liegen). */
+function planeVerfall(saveId: string) {
+  clearTimeout(verfall.get(saveId));
+  const uhr = setTimeout(() => vorbuchungen.delete(saveId), HALTBAR_MS);
+  uhr.unref();
+  verfall.set(saveId, uhr);
+}
 
 function auftragsSchluessel(params: MatchdayAutoRunParams): string {
   const o = params.options ?? {};
@@ -65,9 +76,9 @@ function vorrechnenErlaubt(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.OLY_BUCHUNG_VORRECHNEN?.trim().toLowerCase() === "aus") return false;
   const gesetzt = Number(env.OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB?.trim() || Number.NaN);
   const minFreiMb = Number.isFinite(gesetzt) && gesetzt >= 0 ? gesetzt : MIN_FREI_MB_STANDARD;
+  const freiImRechnerMb = freierSpeicherMb(minFreiMb);
   const heap = getHeapStatistics();
-  const freiMb = Math.min(freemem(), heap.heap_size_limit - heap.used_heap_size) / (1024 * 1024);
-  return freiMb >= minFreiMb;
+  return Math.min(freiImRechnerMb, (heap.heap_size_limit - heap.used_heap_size) / (1024 * 1024)) >= minFreiMb;
 }
 
 /** Darf vorgerechnet werden? Nur eine einzelne Disziplin ohne Spieltagswechsel, so wie die Arena bucht. */
@@ -105,10 +116,7 @@ export function rechneBuchungVor(params: MatchdayAutoRunParams): Promise<boolean
     while (vorbuchungen.size >= MAX_SPIELSTAENDE) vorbuchungen.delete(vorbuchungen.keys().next().value!);
     const eintrag: Vorbuchung = { auftrag, basis, stand: lauf.stand, ergebnis: lauf.ergebnis };
     vorbuchungen.set(params.saveId, eintrag);
-    // Wird nie gebucht (Fenster zu), soll der Stand nicht liegen bleiben.
-    setTimeout(() => {
-      if (vorbuchungen.get(params.saveId) === eintrag) vorbuchungen.delete(params.saveId);
-    }, HALTBAR_MS).unref();
+    planeVerfall(params.saveId);
     return true;
   })()
     .catch((error) => {
@@ -118,6 +126,22 @@ export function rechneBuchungVor(params: MatchdayAutoRunParams): Promise<boolean
     .finally(() => laufend.delete(params.saveId));
   laufend.set(params.saveId, { auftrag, zusage });
   return zusage;
+}
+
+const marke = (v: Vorbuchung) => `${v.auftrag}|${v.basis}`;
+
+/**
+ * Nach `rechneBuchungVor` beim Zuschauen: ist es die letzte Disziplin, rechnet der Nebenlauf auf diesem Stand schon den Spieltagsabschluss.
+ * Kehrt sofort zurück; scheitert etwas, rechnet der Abschluss wie bisher nach der Buchung.
+ */
+export function rechneAbschlussZurVorbuchung(params: MatchdayAutoRunParams): void {
+  if ((params.options?.commitThroughSide ?? "d2") !== "d2") return;
+  const vorbuchung = vorbuchungen.get(params.saveId);
+  if (!vorbuchung || vorbuchung.auftrag !== auftragsSchluessel(params)) return;
+  const spiel = { saveId: params.saveId, seasonId: params.seasonId };
+  void rechneAbschlussVoraus(spiel, vorbuchung.stand, marke(vorbuchung), () => vorbuchungen.get(params.saveId) === vorbuchung).catch((error) => {
+    console.warn(`[abschluss-nebenlauf] Vorausrechnen uebersprungen: ${error instanceof Error ? error.message : String(error)}`);
+  });
 }
 
 /**
@@ -150,5 +174,6 @@ export async function uebernimmVorbuchung(params: MatchdayAutoRunParams): Promis
   if (vorbuchung.auftrag !== auftrag || vorbuchung.basis !== standKennung(params.saveId)) return null;
   // Ohne `status`: der gilt aus der Datenbank (ein Aktivieren/Archivieren dazwischen aendert zudem die Kennung oben).
   createSaveRepository().saveGameState({ saveId: params.saveId, gameState: vorbuchung.stand.gameState });
+  bestaetigeAbschlussVoraus(params.saveId, marke(vorbuchung));
   return vorbuchung.ergebnis;
 }

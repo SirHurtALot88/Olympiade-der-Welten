@@ -145,6 +145,8 @@ export function createPersistenceService(): PersistenceService {
           saveId,
           status: input?.status ?? existing?.status,
           gameState: nextGameState,
+          // Pruefen und Schreiben in einem Zug: in der Schreib-Transaktion muss noch der eben gelesene Stand liegen.
+          erwarteteVersion: existing && !input?.restoresPreviousState ? (existing.gameState.saveVersion ?? 0) : undefined,
         });
       if (perfCount) {
         SAVE_PERF.count += 1;

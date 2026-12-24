@@ -301,12 +301,12 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
       beliebtheit: popularitaet(gameState, team.teamId),
       // STERNE: der Sternfaktor tritt an die Stelle der Passung (gleiche Normierung je Liga); ein weitergerollter "topf"-Vertrag behaelt seine Passung.
       passungRoh: sp ? sternfaktor(sp.sterne) : tv ? passungRoh(zBeliebtheit(kaderBeliebtheit(gameState, team.teamId), mittel[liga]), zTreue(tv.treueSaisons)) : 1,
-      treue: sp ? treueBonusSterne(sp, tv!.jahr) : tv ? treueBonus(tv.jahr) : 0,
+      treue: sp ? treueBonusSterne(sp, tv!.jahr, tv!.treueSaisons) : tv ? treueBonus(tv.jahr) : 0,
       kosten: plan.kosten,
       planEinnahmen: plan.planEinnahmen,
       kaderwert: teamKaderwert(gameState, team.teamId),
       ...(marke ? { marke: marke[team.teamId]! } : {}),
-      ...(sterne ? { wagnis: sp ? wagnisFaktor(tv!.vertragsart) : 1, zielReserve: sp ? SPONSOR_STERNE.zielPlan * sp.zielMax : 0 } : {}),
+      ...(sterne ? { wagnis: sp ? wagnisFaktor(tv!.vertragsart) : 1, zielReserve: sp ? SPONSOR_STERNE.zielPlan * sp.zielMax : 0, sockelPlus: sp?.sockelPlus ?? 0 } : {}),
     };
   });
   const zusageFaktor = einnahmenFaktorAktiv(gameState) ? SPONSOR_TOPF.zusageLigaFaktor : SPONSOR_TOPF.zusage;

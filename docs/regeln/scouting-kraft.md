@@ -68,7 +68,7 @@ Tutorial: Der Satz „Der erste Auftrag ist gratis, jeder weitere kostet je Spie
 ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
 
 - **Note** (`lib/scouting/scout-plan-note.ts`, Spalte in der Mappe, groß im Spielerbericht): 35 % Stärke, 15 % Zukunft (Potenzial, nur bei
-  Jungen), 30 % Preis-Leistung (Gehalt und Marktwert, hoher Preis zählt auch für sich), 20 % Bedarf und Fit; Abzug ab 32 Jahren. Zu teuer ist
+  Jungen), 30 % Preis-Leistung (Gehalt und Marktwert, hoher Preis zählt auch für sich, seit 24.12. nur noch halb so stark), 20 % Bedarf und Fit; Abzug ab 32 Jahren. Zu teuer ist
   höchstens eine 4, eine gemiedene Rasse höchstens eine 5, unter 20 % Wissen gibt es keine Note.
 - **Genau eine Note** (Chris, 22.12.: „ich will ne eindeutige note nciht 1-3^^ da muss der scout sich schon festlegen ich erwarte ja nichts
   perfektes“): nie ein Bereich, auf keiner Seite. Gerechnet aus dem, was der Scout zeigt, plus seinem persönlichen Irrtum
@@ -76,6 +76,8 @@ ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
   „erster Eindruck“, „recht sicher“ oder „sicher“. Werte wie Stärke, Marktwert und Gehalt bleiben Spannen.
 - **Wort und Note aus einer Rechnung:** das Wort nennt die Rolle (Talent, Stammspieler, Spezialist, Ergänzung, Kaderfüller), der Satz den Grund,
   die Farbe des Worts folgt der Note (ab 4 nie grün). Bei 100 % Wissen ist die Stärke eine genaue Zahl.
+- **Farbe des Potenzials** (24.12.): feste Grenzen auf der Mitte der gezeigten Spanne (ab 88 blau, ab 80 grün, ab 65 gelb, ab 50 orange,
+  darunter rot), nicht die 10/20/40/20/10-Verteilung. Eine Stelle: `lib/scouting/potenzial-farbe.ts` (Mappe, Bericht, Draft-Brett, Steckbrief, Markt, Vergleich, Aufträge).
 - **Farbe der Note** (Chris, 24.12.: „note ist im falschen farbformat“): Heat-Skala Blau > Grün > Gelb > Orange > Rot (`--stufe-*`): 1 blau, 2 grün,
   3 gelb, 4 orange, 5 und 6 rot; kein Gold. Eine Stelle: `scoutNoteFarbe` (`scout-plan-note.ts`), für Mappe, Spielerbericht, Draft und Scout-Ring.
 - **Gehalt und Fit in der Mappe farbig** (Chris, 24.12.: „gehalt und fit sollte besser farblich markiert werden“): Gehalt nach günstig/teuer **für

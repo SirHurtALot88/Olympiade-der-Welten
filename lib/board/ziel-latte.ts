@@ -36,7 +36,8 @@ export function lattenStand(o: Pick<TeamSeasonObjectiveRecord, "currentValue">):
 
 /** Hat dieses Ziel eine Latte, die sich verschieben laesst? Dann Art und aktuelle Marke, sonst null. */
 export function lattenArtVon(o: Pick<TeamSeasonObjectiveRecord, "objectiveId" | "label" | "targetValue" | "currentValue" | "lattenTausch">): LattenArt | null {
-  if (o.lattenTausch) return { richtung: o.lattenTausch.richtung, format: o.lattenTausch.format, marke: o.lattenTausch.marke };
+  // Die geltende Marke: nach einer spaeteren Vereinbarung steht sie in `targetValue`, nicht mehr in der Latte.
+  if (o.lattenTausch) return { richtung: o.lattenTausch.richtung, format: o.lattenTausch.format, marke: zahlAus(o.targetValue) ?? o.lattenTausch.marke };
   const id = o.objectiveId;
   const marke = zahlAus(o.targetValue);
   if (marke == null) return null;

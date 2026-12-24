@@ -36,7 +36,7 @@ export function Rueckfrage({
         <header>
           <h3>{titel}</h3>
         </header>
-        <p className="tl-hinweis">{text}</p>
+        <p className="tl-hinweis" style={{ whiteSpace: "pre-line" }}>{text}</p>
         <footer>
           <span style={{ flex: 1 }} />
           <button type="button" className="tl-knopf" autoFocus onClick={onNein} data-testid="rueckfrage-nein">

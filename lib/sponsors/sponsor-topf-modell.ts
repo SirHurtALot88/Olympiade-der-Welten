@@ -232,6 +232,8 @@ export type TopfTeamEingabe = {
   wagnis?: number;
   /** STERNE: Plan des Ziel-Bonus (50 % des Hoechstbetrags), vorab aus dem Topf genommen wie die Treueboni. Fehlt = 0. */
   zielReserve?: number;
+  /** SPONSOR-TREUE, Liga 2: fester Sockel-Zuschlag (C je Saison) aus dem gekuerzten Zielbonus; vorab aus dem Topf, auf den Grundbetrag des Teams obendrauf. Fehlt = 0. */
+  sockelPlus?: number;
   /**
    * EIGENE SPONSOREN (21.12., S6): Marke des Klubs (Ruf traege, Fans, Stars, Beliebtheit = Marketing). Nur mit `festerTopf`: sind sie bei ALLEN Teams gesetzt, verteilt der Topf
    * nach Marke (25 % Stadt-Sponsoren gleich, 75 % nach Markenindex, Liga 2 x 0,5) statt nach Erwartungsrang und Beliebtheit.
@@ -352,6 +354,9 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const restSumme = rest ? SPONSOR_TOPF_LIGEN.reduce((s, l) => s + (e.teams.some((x) => x.liga === l) ? Math.max(0, rest[l]) : 0), 0) : 0;
   const topf = rest ? restSumme + farbGesamt + treueSumme : fest ? (e.festerTopf as number) : F * (betriebsteil + kaderErsatz) - uebertrag - wertKorrektur;
   const hauptTopf = rest ? restSumme : topf - farbGesamt - treueSumme - zielReserve;
+  // SPONSOR-TREUE: der Sockel-Zuschlag der Liga 2 ist Teil des Hauptsponsor-Topfs, wird aber nicht mitverteilt, sondern dem Team selbst obendrauf gegeben.
+  const sockelPlus = (x: TopfTeamEingabe) => (Number.isFinite(x.sockelPlus) ? x.sockelPlus! : 0);
+  const zuVerteilen = hauptTopf - e.teams.reduce((s, x) => s + sockelPlus(x), 0);
   const n = e.teams.length;
   // kaderErsatz 0 gibt es nur unter dem Liga-Faktor (07.12.); dort in Saison 1 die eigene, gemessene Steigung.
   const steigung = e.kaderErsatz === 1 ? t.steigungKaderErsatz : e.saison1 ? t.steigungLigaFaktorSaison1 : t.steigung;
@@ -369,14 +374,16 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const markenAnteil = fest && e.teams.length > 0 && e.teams.every((x) => x.marke) ? markenAnteile(e.teams.map((x) => ({ teamId: x.teamId, liga: x.liga, marke: x.marke! })), e.ligaSicht2) : null;
   const anteilJeLiga = (l: SponsorLiga) => e.teams.filter((x) => x.liga === l).reduce((s, x) => s + (markenAnteil?.[x.teamId] ?? 0), 0);
   const ligaAnteil = rest ? { 1: anteilJeLiga(1), 2: anteilJeLiga(2) } : null;
+  const sockelJeLiga = (l: SponsorLiga) => e.teams.filter((x) => x.liga === l).reduce((s, x) => s + sockelPlus(x), 0);
   for (const x of e.teams) {
     if (rest && markenAnteil) {
-      roh[x.teamId] = (Math.max(0, rest[x.liga]) * markenAnteil[x.teamId]!) / Math.max(1e-9, ligaAnteil![x.liga]);
+      // Der feste Sockel-Zuschlag (Sponsor-Treue, Liga 2) steckt im Rest der Liga: verteilt wird nur, was danach uebrig ist.
+      roh[x.teamId] = (Math.max(0, rest[x.liga] - sockelJeLiga(x.liga)) * markenAnteil[x.teamId]!) / Math.max(1e-9, ligaAnteil![x.liga]);
       continue;
     }
     roh[x.teamId] = markenAnteil
-      ? hauptTopf * markenAnteil[x.teamId]!
-      : (hauptTopf / Math.max(1, n)) * (t.anteil[x.liga] / anteilMittel) +
+      ? zuVerteilen * markenAnteil[x.teamId]!
+      : (zuVerteilen / Math.max(1, n)) * (t.anteil[x.liga] / anteilMittel) +
         F * steigung[x.liga] * (mittel[x.liga]!.e - x.erwartungsrang) +
         (e.ohneMarkt ? 0 : t.markt * (x.beliebtheit - mittel[x.liga]!.b));
   }
@@ -417,6 +424,7 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   }
   const teams: Record<string, TopfTeamErgebnis> = {};
   for (const x of e.teams) {
+    if (sockelPlus(x) > 0) gerundet[x.teamId] = runde1(gerundet[x.teamId]! + sockelPlus(x) / (x.wagnis || 1));
     teams[x.teamId] = { teamId: x.teamId, x: roh[x.teamId]!, passung: passungNormiert[x.teamId] ?? 1, grundbetrag: gerundet[x.teamId]!, ...(markenAnteil ? { markenAnteil: markenAnteil[x.teamId]! } : {}) };
   }
   return {

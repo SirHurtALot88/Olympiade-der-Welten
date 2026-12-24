@@ -34,6 +34,9 @@ import { scoutListenSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/sco
 import { scoutIrrtum } from "@/lib/scouting/scout-irrtum";
 import { scoutBegruendungKontext, type ScoutBegruendung } from "@/lib/scouting/scout-begruendung";
 import type { ScoutMeinung } from "@/lib/scouting/scout-meinung";
+import { POTENZIAL_GRENZEN_7 } from "@/lib/scouting/potenzial-farbe";
+import { scoutBerichtBudgetFuer } from "@/lib/scouting/scout-bericht-budget";
+import { scoutKasseFreiFuer } from "@/lib/scouting/scout-kauf-grenze";
 import { scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
@@ -133,13 +136,13 @@ type Rahmen = {
   note: ScoutNoteRahmen;
 };
 
-/** Die Farbgrenzen (sieben Stufen) aus dem ersten Eindruck aller Fremden: dieselben für Mappe und Draft-Steckbrief. */
+/** Die Farbgrenzen (sieben Stufen) aus dem ersten Eindruck aller Fremden (Potenzial fest: `potenzial-farbe.ts`): dieselben für Mappe und Draft-Steckbrief. */
 function baueGrenzen(alle: ReadonlyArray<ReturnType<ScoutProfilFeld["eindruck"]>>): Record<string, number[] | null> {
   const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   const disziplinWerte = alle.flatMap((e) => Object.values(e.disziplinen));
   return {
     staerke: stufe7GrenzenAusFeld(zahlen((e) => e.staerke)),
-    potenzial: stufe7GrenzenAusFeld(alle.filter((_, i) => i % 5 === 0).map((e) => e.potenzial)),
+    potenzial: [...POTENZIAL_GRENZEN_7],
     disziplin: stufe7GrenzenAusFeld(disziplinWerte),
     ...Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, stufe7GrenzenAusFeld(zahlen((e) => e.achsen[a]))])),
   };
@@ -157,6 +160,20 @@ const EINORDNUNG_GRENZEN = new WeakMap<GameState, Map<string, Record<string, num
  * Für den Steckbrief am Draft-Tisch.
  */
 export function scoutPlanEinordnungFuer(gameState: GameState, teamId: string, player: Player) {
+  const grenzen = grenzenFuer(gameState, teamId);
+  const sicht = mappenSicht(gameState, teamId, player);
+  const gerundet = (s: Spanne | null | undefined) => (s ? { von: Math.round(s.von), bis: Math.round(s.bis), exakt: s.exakt } : null);
+  return { staerke: gerundet(sicht.staerke), potenzial: gerundet(sicht.potenzial), grenzen: { staerke: grenzen.staerke ?? null, potenzial: grenzen.potenzial ?? null, disziplin: grenzen.disziplin ?? null } };
+}
+
+/** Alter, Stärke und Potenzial wie in der Scout-Mappe, mit fertiger Farbe. Für die Wunschliste im Draft. */
+export function scoutPlanKurzFuer(gameState: GameState, teamId: string, player: Player) {
+  const grenzen = grenzenFuer(gameState, teamId);
+  const sicht = mappenSicht(gameState, teamId, player);
+  return { alter: alterVonSpieler(gameState as never, player.id), staerke: wert(sicht.staerke, grenzen.staerke), potenzial: wert(sicht.potenzial, grenzen.potenzial) };
+}
+
+function grenzenFuer(gameState: GameState, teamId: string) {
   let jeTeam = EINORDNUNG_GRENZEN.get(gameState);
   if (!jeTeam) EINORDNUNG_GRENZEN.set(gameState, (jeTeam = new Map()));
   let grenzen = jeTeam.get(teamId);
@@ -165,9 +182,7 @@ export function scoutPlanEinordnungFuer(gameState: GameState, teamId: string, pl
     const feld = scoutProfilFeld(gameState, teamId);
     jeTeam.set(teamId, (grenzen = baueGrenzen(gameState.players.filter((p) => !eigene.has(p.id)).map(feld.eindruck))));
   }
-  const sicht = mappenSicht(gameState, teamId, player);
-  const gerundet = (s: Spanne | null | undefined) => (s ? { von: Math.round(s.von), bis: Math.round(s.bis), exakt: s.exakt } : null);
-  return { staerke: gerundet(sicht.staerke), potenzial: gerundet(sicht.potenzial), grenzen: { staerke: grenzen.staerke ?? null, potenzial: grenzen.potenzial ?? null, disziplin: grenzen.disziplin ?? null } };
+  return grenzen;
 }
 
 /** Farb- und Urteilsschwellen aus dem ersten Eindruck aller fremden Spieler (absolute Skala, für jede Welt gleich streng). */
@@ -197,6 +212,8 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
       feld: { staerke: sortiert(zahlen((e) => e.staerke)), potenzial: sortiert(zahlen((e) => e.potenzial)), gehalt: sortiert(zahlen((e) => e.gehalt)), marktwert: sortiert(zahlen((e) => e.mw)) },
       eigene: vierte,
       gehaltDeckel,
+      restGehalt: scoutBerichtBudgetFuer(gameState, teamId)?.rest ?? null,
+      kasseFrei: scoutKasseFreiFuer(gameState, teamId),
       spezialist: quantil(beste, 0.92),
     },
     bevorzugt: new Set(strategie?.preferredClasses ?? []),
@@ -301,6 +318,7 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
       gemieden: rahmen.gemieden.has(roh.rasse),
       beste: beste ? mitte(beste.spanne) : null,
       irrtum: scoutIrrtum(mitSpannenSaat(gameState, teamId), player.id, wissen),
+      eigener: eigene.has(player.id),
     });
     const urteil: ScoutPlanUrteil = note ? { wort: note.wort, ton: note.ton, satz: note.satz } : { wort: "Zu wenig gesehen", ton: "neutral", satz: "Ich brauche mehr Zeit für ein Urteil." };
     const meinung = scout.meinung({ ...roh, note }, player, sicht.disziplinen);

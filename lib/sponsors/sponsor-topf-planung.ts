@@ -10,7 +10,7 @@ import { ligageldAktiv, ligageldLaufendJahr, ligageldPlanungsJahr, ligageldPreis
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { SPONSOR_TOPF, runde1 } from "@/lib/sponsors/sponsor-topf-modell";
 import { istErsteSaison, ligaGroesseVon, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
-import { sterneGarantie, sterneKonditionen, sternfaktor } from "@/lib/sponsors/sponsor-sterne-modell";
+import { grundMitSockelPlus, sterneGarantie, sterneKonditionen, treueBonusSterne } from "@/lib/sponsors/sponsor-sterne-modell";
 import type { SponsorRegelStempel } from "@/lib/sponsors/sponsor-topf-typen";
 
 /**
@@ -51,7 +51,7 @@ function topfPlanungSponsorEigen(gameState: GameState, teamId: string, opts: { m
   const vertrag = getTeamSponsorContract(gameState, teamId);
   const profil = stempel.version === "sterne" ? vertrag?.sponsorTopf?.sterne ?? null : null;
   const jahr = Math.min(3, Math.max(1, vertrag?.sponsorTopf?.jahr ?? 1));
-  const treue = profil ? profil.treue[jahr - 1] ?? 0 : vertrag?.sponsorTopf ? SPONSOR_TOPF.treueBonus[jahr - 1] ?? 0 : 0;
+  const treue = profil ? treueBonusSterne(profil, jahr, vertrag?.sponsorTopf?.treueSaisons) : vertrag?.sponsorTopf ? SPONSOR_TOPF.treueBonus[jahr - 1] ?? 0 : 0;
   const eingefroren = stempel.eingefroren?.teams[teamId];
   const verdraengt = opts.mitVerdraengtem ? verdraengteEinnahmenFuerPlanung(gameState, teamId, stempel) : 0;
   // STERNE (Konzept Frage 10): Vorstand, Kreditpruefung und KI-Kaufplanung planen nur mit der GARANTIE der Vertragsart (Fest: der ganze Betrag,
@@ -65,7 +65,7 @@ function topfPlanungSponsorEigen(gameState: GameState, teamId: string, opts: { m
   if (vorl == null) return null;
   const zusage = stempel.einnahmenFaktor === "alle" ? SPONSOR_TOPF.zusageLigaFaktor : SPONSOR_TOPF.zusage;
   if (profil && vertrag?.sponsorTopf) {
-    const g = vorl * zusage * sternfaktor(profil.sterne);
+    const g = grundMitSockelPlus(vorl * zusage, profil);
     const k = sterneKonditionen(g, (ligaGroesseVon(gameState, teamId) + 1) / 2, ligaGroesseVon(gameState, teamId), istErsteSaison(gameState));
     return runde1(sterneGarantie(k, vertrag.sponsorTopf.vertragsart) + treue + verdraengt);
   }

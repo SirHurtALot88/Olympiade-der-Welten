@@ -9,9 +9,10 @@ export const dynamic = "force-dynamic";
  *   POST /api/draft { saveId, teamId, aktion, erwarteteNr, … , roomCode/participantId/seatToken/userId }
  *
  * Aktionen: `ki_schritt` (maxPicks, Standard 1, hoechstens 8), `ki_anhalten` (Hintergrundlauf nach dem Schub anhalten), `ki_hintergrund` (KI faehrt im Hintergrund bis zum
- * naechsten Menschen), `pick` (playerId), `auslassen`, `fertig`, `ueberspringen` (variante "A" | "B"), `auto_pick` (an,
+ * naechsten Menschen), `vorrechnen` (playerId: waehrend des eigenen Zugs die folgenden KI-Zuege vorrechnen, ohne playerId aufhoeren), `pick` (playerId), `auslassen`, `fertig`, `ueberspringen` (variante "A" | "B"), `auto_pick` (an,
  * optional zielTeamId: fuer ein fremdes Team nur der Gastgeber), `starten` (Gastgeber; legt den Draft an, falls keiner
- * laeuft), `abbrechen` (Gastgeber; Draft -> fertig, Marktsperre weg).
+ * laeuft), `abbrechen` (Gastgeber; Draft -> fertig, Marktsperre weg), `wunsch_reihenfolge` (eigene Merkliste ordnen), `wunsch_lauf`
+ * (an/aus: Draft am Stueck mit Merkliste, `lib/draft/draft-wunschlauf.ts`).
  *
  * SCHALTER (Review #1619, S1): mit `OLY_LIGA_DRAFT_MODUS=block` (Rueckweg; Standard seit der Abnahme 19.11. ist der
  * Einzelschritt) schreibt diese Route NICHTS — ausser `abbrechen`, dem Ausweg fuer einen Draft, der aus einer Zeit mit Schalter an
@@ -50,13 +51,19 @@ import {
   LIGA_DRAFT_VOR_JE_HAPPEN,
   setzeMenschAutoPick,
   setzeDraftWunschliste,
+  setzeWunschReihenfolge,
+  starteWunschLaufZustand,
+  beendeWunschLauf,
   setzeLiegengebliebenenLaufFort,
   setzeMenschStartWahl,
   spieltNochEinMensch,
   starteLigaDraft,
 } from "@/lib/draft/liga-draft-dienst";
+import { starteDraftVorrechnung, stoppeDraftVorrechnung } from "@/lib/draft/draft-vorrechnen";
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, wartetAufStartWahl } from "@/lib/draft/liga-draft-modell";
-import { baueLigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
+import { setzeWunschLaufFort, starteWunschHintergrund, wunschHaken } from "@/lib/draft/draft-wunschlauf";
+import { baueLigaDraftAnsicht, fuelleDraftVorschau } from "@/lib/draft/liga-draft-ansicht";
+import { draftStandKennung } from "@/lib/draft/draft-vorrechnen-speicher";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { laufeScoutVorDraft } from "@/lib/scouting/scout-auftraege";
@@ -70,6 +77,7 @@ type DraftAktion =
   | "ki_schritt"
   | "ki_hintergrund"
   | "ki_anhalten"
+  | "vorrechnen"
   | "pick"
   | "preis_fragen"
   | "laufzeit_fragen"
@@ -80,12 +88,15 @@ type DraftAktion =
   | "starten"
   | "startwahl"
   | "wunschliste"
+  | "wunsch_reihenfolge"
+  | "wunsch_lauf"
   | "abbrechen";
 
 const AKTIONEN = new Set<DraftAktion>([
   "ki_schritt",
   "ki_hintergrund",
   "ki_anhalten",
+  "vorrechnen",
   "pick",
   "preis_fragen",
   "laufzeit_fragen",
@@ -96,8 +107,18 @@ const AKTIONEN = new Set<DraftAktion>([
   "starten",
   "startwahl",
   "wunschliste",
+  "wunsch_reihenfolge",
+  "wunsch_lauf",
   "abbrechen",
 ]);
+
+/**
+ * SCHNELLER PICK (24.12., Chris: „unter 10 Sekunden“). Rückweg `OLY_DRAFT_SCHNELLER_PICK=aus`: jede Antwort rechnet wieder alle Top 3
+ * sofort, und die Seite lädt den Spielstand im Draft wieder alle 5 s nach.
+ */
+function schnellerPickAn(): boolean {
+  return process.env.OLY_DRAFT_SCHNELLER_PICK?.trim().toLowerCase() !== "aus";
+}
 
 /** Obergrenze fuer `maxPicks` je `ki_schritt` (Review #1619, A3): ein Aufruf rechnet synchron, ~0,1–0,2 s je Pick. */
 const LIGA_DRAFT_MAX_PICKS_JE_SCHRITT = 8;
@@ -111,6 +132,8 @@ type DraftRequestBody = {
   an?: boolean;
   zielTeamId?: string;
   maxPicks?: number;
+  /** Antwort ohne die Top 3 der weiter hinten liegenden Züge (die Seite holt sie nach). */
+  vorschauSpaeter?: boolean;
   /** `ki_hintergrund`: Vor-Modus mit grossen Happen (Tempo, 19.11.). */
   schnell?: boolean;
   erwarteteNr?: number;
@@ -118,6 +141,8 @@ type DraftRequestBody = {
   wahl?: string;
   /** `pick`: gewählte Vertragslänge 1 bis 5 (Regel `draftLaufzeit`). */
   contractLength?: number;
+  /** `wunsch_reihenfolge`: die gemerkten Spieler-Ids in der neuen Reihenfolge. */
+  reihenfolge?: unknown[];
   /** `wunschliste`: Anzeigewerte des Spielers aus dem Brett. */
   eintrag?: Record<string, unknown> | null;
   idempotencyKey?: string;
@@ -178,7 +203,11 @@ export async function GET(request: Request) {
     if (url.searchParams.get("nur") === "status") {
       return NextResponse.json({ leagueSetupStatus: save.gameState.seasonState.leagueSetupStatus ?? null });
     }
-    if (istEinzelschrittDraftAktiv()) setzeLiegengebliebenenLaufFort({ persistence, saveId, gameState: save.gameState, logPrefix: "[api/draft]" });
+    if (istEinzelschrittDraftAktiv()) {
+      // Zuerst der Merklisten-Lauf: er faehrt wie der einfache Lauf und nimmt zusaetzlich am eigenen Zug.
+      setzeWunschLaufFort({ persistence, saveId, gameState: save.gameState, logPrefix: "[api/draft]" });
+      setzeLiegengebliebenenLaufFort({ persistence, saveId, gameState: save.gameState, logPrefix: "[api/draft]" });
+    }
     // `mein` (Vorschlag des eigenen GM, Kasse, Pflichtreserve) ist privat: nur fuer ein Team, fuer das der Aufrufer
     // dasselbe Recht hat wie zum Picken (`draft_pick`). Sonst die oeffentliche Sicht ohne `mein` (Review #1619, A7).
     const angefragtesTeam = url.searchParams.get("teamId")?.trim() || null;
@@ -200,14 +229,24 @@ export async function GET(request: Request) {
       });
       if (recht.allowed) betrachterTeamId = angefragtesTeam;
     }
+    const schnell = schnellerPickAn();
+    const vorschau = zahl(url.searchParams.get("vorschau"), 6);
+    const sofort = schnell && url.searchParams.get("vorschau_spaeter") === "1";
+    // Nachholen: in Häppchen, damit ein Pick nicht auf alle Bewertungen wartet. Geht der Stand weiter, ist die Antwort überholt.
+    if (sofort && url.searchParams.get("vorschau_voll") === "1") {
+      const kennung = draftStandKennung(saveId);
+      const fertig = await fuelleDraftVorschau({ gameState: save.gameState, saveId, betrachterTeamId, vorschau, vorbei: () => draftStandKennung(saveId) !== kennung });
+      if (!fertig) return NextResponse.json({ ansicht: null, ueberholt: true });
+    }
     const ansicht = baueLigaDraftAnsicht({
       gameState: save.gameState,
       saveId,
       betrachterTeamId,
-      vorschau: zahl(url.searchParams.get("vorschau"), 6),
+      vorschau,
       verlaufLimit: zahl(url.searchParams.get("verlauf"), 40),
+      ...(sofort && url.searchParams.get("vorschau_voll") !== "1" ? { vorschauSpaeter: true } : {}),
     });
-    return NextResponse.json({ ansicht, hintergrundLaeuft: istHintergrundLaufAktiv(saveId), fortschritt: liesHintergrundFortschritt(saveId) });
+    return NextResponse.json({ ansicht, hintergrundLaeuft: istHintergrundLaufAktiv(saveId), fortschritt: liesHintergrundFortschritt(saveId), ...(schnell ? { schnellerPick: true } : {}) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "draft_lesen_fehlgeschlagen" }, { status: 500 });
   }
@@ -235,11 +274,12 @@ export async function POST(request: Request) {
     } else if (aktion !== "starten" && !ligaDraftLaeuft(vorher.gameState)) {
       // Reine Abfrage nach dem letzten Pick (23.12.): es gibt nichts mehr anzubieten, das ist kein Fehler.
       if (aktion === "laufzeit_fragen") return NextResponse.json({ success: true, angebot: null });
+      if (aktion === "vorrechnen") return NextResponse.json({ success: true, laeuft: false });
       return fehler("draft_laeuft_nicht", 409);
     }
 
     // BUDGET-GESPRAECH (23.11.): in Saison 1 wartet der Draft, bis alle Menschen, die selbst verhandeln, unterschrieben haben.
-    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste" && aktion !== "laufzeit_fragen") {
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste" && aktion !== "wunsch_reihenfolge" && aktion !== "laufzeit_fragen" && aktion !== "vorrechnen") {
       const wartet = teamsOhneVereinbarung(vorher.gameState);
       if (wartet.length > 0) {
         return NextResponse.json({ success: false, error: "budget_vereinbarung_fehlt", wartetAuf: wartet }, { status: 409 });
@@ -253,7 +293,7 @@ export async function POST(request: Request) {
 
     // A6: jede schreibende Aktion ausser `starten` nennt den Stand, den sie gesehen hat.
     const erwarteteNr = typeof body.erwarteteNr === "number" && Number.isInteger(body.erwarteteNr) ? body.erwarteteNr : null;
-    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "laufzeit_fragen" && erwarteteNr == null) return fehler("erwarteteNr_fehlt", 400);
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "laufzeit_fragen" && aktion !== "vorrechnen" && erwarteteNr == null) return fehler("erwarteteNr_fehlt", 400);
     /**
      * STANDUNABHAENGIGE AKTIONEN (Abnahme 19.11., Fehler F2, docs/design/abnahme-saison-19-11.md): Ueberspringen, Auto-Pick und
      * „Ich bin fertig“ haengen nicht am Platz im Draft. Waehrend die KI im Hintergrund pickt (0,1–0,2 s je Pick), war jeder
@@ -303,6 +343,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true });
     }
 
+    // VORRECHNEN (24.12.): schreibt nichts. Ohne Spieler (Draft-Seite verlassen) hört es auf.
+    if (aktion === "vorrechnen") {
+      if (!body.playerId) stoppeDraftVorrechnung(saveId);
+      const laeuft = body.playerId ? starteDraftVorrechnung({ persistence, saveId, teamId, playerId: body.playerId }) : false;
+      return NextResponse.json({ success: true, laeuft });
+    }
+    // Alles, was außer Picks und KI-Zügen am Draft ändert, macht das Vorgerechnete wertlos.
+    if (aktion !== "pick" && aktion !== "preis_fragen" && aktion !== "ki_hintergrund" && aktion !== "ki_schritt") stoppeDraftVorrechnung(saveId);
+
     let ergebnis: Record<string, unknown> = {};
     switch (aktion) {
       case "starten": {
@@ -336,6 +385,7 @@ export async function POST(request: Request) {
           saveId,
           logPrefix: "[api/draft]",
           ...(body.schnell === true ? { jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN, happenBudgetMs } : {}),
+          ...wunschHaken({ persistence, saveId, logPrefix: "[api/draft]" }),
         }).catch(() => undefined);
         ergebnis = { gestartet: true };
         break;
@@ -407,6 +457,19 @@ export async function POST(request: Request) {
         ergebnis = { wunschlisteAnzahl: anzahl };
         break;
       }
+      case "wunsch_reihenfolge":
+        setzeWunschReihenfolge({ persistence, saveId, teamId, reihenfolge: (body.reihenfolge ?? []).filter((id): id is string => typeof id === "string") });
+        break;
+      case "wunsch_lauf":
+        if (body.an === false) {
+          beendeWunschLauf({ persistence, saveId, teamId, halt: "angehalten" });
+          halteHintergrundLaufAn(saveId);
+        } else {
+          starteWunschLaufZustand({ persistence, saveId, teamId });
+          holeScoutVorDraftNachVorErstemPick(persistence, saveId, vorher.gameState);
+          starteWunschHintergrund({ persistence, saveId, logPrefix: "[api/draft]" });
+        }
+        break;
       case "auslassen":
         ergebnis = { draft: bucheMenschAuslassen({ persistence, saveId, teamId, erwarteteNr }) };
         break;
@@ -437,6 +500,12 @@ export async function POST(request: Request) {
         break;
     }
 
+    // Ein Pick eines Mitspielers kann den eigenen Zug eines laufenden Merklisten-Drafts freigeben.
+    if (aktion !== "wunsch_lauf" && aktion !== "wunsch_reihenfolge") {
+      const nachher = persistence.getSaveById(saveId);
+      if (nachher) setzeWunschLaufFort({ persistence, saveId, gameState: nachher.gameState, logPrefix: "[api/draft]" });
+    }
+
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId: zielTeamId || null,
@@ -448,13 +517,14 @@ export async function POST(request: Request) {
     });
 
     const save = persistence.getSaveById(saveId);
+    const schnell = schnellerPickAn();
     const ansicht = save
       // Voller Verlauf wie der Abruf der Seite (verlauf=0): sonst rechnet das Draft-Ergebnis nach dem letzten Klick nur aus den letzten 40 Einträgen (Picks, teuerster Pick, „noch frei“).
-      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12, verlaufLimit: 0 })
+      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12, verlaufLimit: 0, ...(schnell && body.vorschauSpaeter === true ? { vorschauSpaeter: true } : {}) })
       : null;
     // Den rohen Draft-Zustand nicht doppelt schicken — die Sicht traegt alles, was die Seite braucht.
     const { draft: _draft, ...rest } = ergebnis as { draft?: unknown };
-    return NextResponse.json({ success: true, ...rest, ansicht });
+    return NextResponse.json({ success: true, ...rest, ansicht, ...(schnell ? { schnellerPick: true } : {}) });
   } catch (error) {
     if (error instanceof LigaDraftFehler) {
       return NextResponse.json({ success: false, error: error.code }, { status: error.status });

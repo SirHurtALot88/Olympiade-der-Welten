@@ -28,6 +28,7 @@ import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild
 import { DISZIPLIN_KURZ, gehaltSpanneText, mwSortWert, mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { DraftTempo, DraftZeig } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
+import { DraftWunschliste } from "./DraftWunschliste";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitSchwelle, zaehleFitAusgeblendet } from "@/lib/market/transfermarkt-fit";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
@@ -61,6 +62,9 @@ export type DraftAktionen = {
   startWahl: (wahl: "spielen" | "selbst") => Promise<boolean>;
   kiHintergrund: (leise?: boolean) => Promise<boolean>;
   wunsch: (playerId: string, an: boolean, eintrag: Record<string, unknown>) => Promise<boolean>;
+  wunschReihenfolge: (reihenfolge: string[]) => Promise<boolean>;
+  wunschStart: () => Promise<boolean>;
+  wunschStopp: () => Promise<boolean>;
   auslassen: () => Promise<void>;
   fertig: () => Promise<boolean>;
   autoPick: (an: boolean, zielTeamId?: string) => Promise<void>;
@@ -207,8 +211,8 @@ export function Kopfleiste({
   return (
     <>
       <div className="rd">
-        <b>{vorbei ? "Draft beendet" : rest ? "KI-Draft läuft aus" : `Runde ${a.runde} von ${a.regeln.maxRunden}`}</b>
-        <small>{vorbei ? `${a.picks} Picks` : `Pick ${naechsterPickText(a)} · schwächstes Team zuerst`}</small>
+        <b>{vorbei ? "Draft beendet" : a.status === "nachzug" ? "Nachzug" : rest ? "KI-Draft läuft aus" : `Runde ${a.runde} von ${a.regeln.maxRunden}`}</b>
+        <small>{vorbei ? `${a.picks} Picks` : a.status === "nachzug" ? "KI ist fertig · ohne Reihenfolge" : `Pick ${naechsterPickText(a)} · schwächstes Team zuerst`}</small>
       </div>
       <div className="kette" data-testid="draft-kette" style={{ ["--kette-n" as string]: Math.max(1, a.kette.length) }}>
         {a.kette.map((c) => {
@@ -484,7 +488,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
           ))}
         </div>
       ) : (
-        <div className="wart"><p>Dieses Team pickt nicht mehr.</p></div>
+        <div className="wart"><p>{meinZug && !zeig ? "Dein GM hat gerade keinen Vorschlag. Wähle selbst im Brett oder lass den Pick aus." : a.vorschauOffen && !meinZug && !zug.absicht ? "Die Top 3 werden berechnet …" : "Dieses Team pickt nicht mehr."}</p></div>
       )}
       <div className="zfuss">
         {meinZug && k.verhandlung ? (
@@ -541,6 +545,8 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
                 <small>
                   {z.absicht === "aufhoeren"
                     ? "hört auf"
+                    : top.length === 0 && a.vorschauOffen
+                    ? "Top 3 folgen …"
                     : top.map((id, j) => {
                         const wunsch = k.wunsch.has(id) || k.wahl === id;
                         return (
@@ -712,7 +718,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   // Filter bleiben beim Reiterwechsel (Live / Pick-Tafel / Liga & Ränge) stehen (Chris 21.11.): `filter-gedaechtnis.ts`.
   // Seit 07.12. je Spielstand UND Manager-Team gespeichert (Mehrspieler), auch Reiter, Blatt und Sortierrichtung.
   const fk = (feld: string) => filterSchluessel("draft-brett", k.saveId, feld, mein?.teamId ?? null);
-  const [tab, setTab] = useGemerkterFilter<"frei" | "picks">(fk("reiter"), "frei");
+  const [tab, setTab] = useGemerkterFilter<"frei" | "wunsch" | "picks">(fk("reiter"), "frei");
   const [suche, setSuche] = useGemerkterFilter(fk("suche"), "");
   const [sort, setSort] = useGemerkterFilter<SortKey>(fk("sort"), "eignung");
   // OVR statt Disziplin (Chris 19.12.): „auto“ = OVR, solange andere picken (man sucht dann nicht gezielt), die gewählte Disziplin,
@@ -859,11 +865,17 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const seitenPicks = Math.max(1, Math.ceil(picks.length / 14));
   const seiteP = Math.min(blatt, seitenPicks - 1);
 
+  const vergebenIds = useMemo(() => new Set(picksMitSonder({ sonderPick: a.sonderPick, verlauf: a.verlauf }).map((e) => e.playerId)), [a.sonderPick, a.verlauf]);
   const kopf = (
     <div className="pk">
       <h2>Draft-Brett</h2>
       <div className="tabs">
         <button type="button" className={tab === "frei" ? "an" : ""} onClick={() => { setTab("frei"); setBlatt(0); }}>Freie Spieler · {k.zeilen.length}</button>
+        {mein?.art === "mensch" ? (
+          <button type="button" className={tab === "wunsch" ? "an" : ""} onClick={() => setTab("wunsch")} data-testid="draft-tab-wunschliste">
+            Wunschliste · {mein.wunschliste?.reihenfolge.filter((id) => !vergebenIds.has(id)).length ?? 0}
+          </button>
+        ) : null}
         <button type="button" className={tab === "picks" ? "an" : ""} onClick={() => { setTab("picks"); setBlatt(0); }}>Alle Picks · {a.picks + a.anzeigeVersatz}</button>
       </div>
       <span className="sp" />
@@ -872,6 +884,15 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       </span>
     </div>
   );
+
+  if (tab === "wunsch" && mein?.art === "mensch") {
+    return (
+      <section className="pan db" id="l-brett" data-testid="draft-brett">
+        {kopf}
+        <DraftWunschliste k={k} aktionen={aktionen} />
+      </section>
+    );
+  }
 
   if (tab === "picks") {
     const zeilen = picks.slice(seiteP * 14, seiteP * 14 + 14);

@@ -11,6 +11,8 @@ import { stempleGeldVerteilungNeuesSpiel } from "@/lib/resolve/geld-verteilung";
 import { stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
 import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
 import { stempleSponsorOhneRangNeuesSpiel } from "@/lib/resolve/sponsor-ohne-rang";
+import { stempleSponsorTreueNeuesSpiel } from "@/lib/resolve/sponsor-treue";
+import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { chooseSponsorOfferForAiTeams, ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
 import { berechneGeldRestStand, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
@@ -26,7 +28,7 @@ function spiel(opts: { geldRest?: boolean; kasse?: number; faktor?: number } = {
   gs.seasonState.leagueByTeamId = Object.fromEntries(gs.teams.map((t, i) => [t.teamId, i < 16 ? "liga1" : "liga2"])) as never;
   if (opts.kasse != null) for (const t of gs.teams) t.cash = opts.kasse;
   if (opts.faktor != null) gs.seasonState.seasonEconomyFactors = [{ seasonId: gs.seasonState.seasonId, horizonIndex: 0, factor: opts.faktor } as never];
-  let g = stempleSponsorOhneRangNeuesSpiel(stempleGeldVerteilungNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleSponsorRegelBeimAnlegen(stempleMedaillenBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(gs)))))));
+  let g = stempleSponsorTreueNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleGeldVerteilungNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleSponsorRegelBeimAnlegen(stempleMedaillenBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(gs))))))));
   if (opts.geldRest !== false) g = stempleGeldRestNeuesSpiel(g);
   g = ensureSeasonSponsorOffers(g);
   const alleKi = Object.fromEntries(g.teams.map((t) => [t.teamId, { controlMode: "ai" }])) as never;
@@ -79,6 +81,8 @@ describe("Geldregel am Spielstand", () => {
       expect(sponsor / stand.sponsorAnteilRest[liga]).toBeGreaterThan(0.95);
       expect(sponsor / stand.sponsorAnteilRest[liga]).toBeLessThan(1.05);
     }
+    // Sponsor-Treue: Liga-2-Vertraege tragen einen festen Sockel-Zuschlag, der IM Sponsor-Anteil der Liga steckt (Pruefung oben).
+    expect(g.teams.slice(16).some((t) => (getTeamSponsorContract(g, t.teamId)?.sponsorTopf?.sterne?.sockelPlus ?? 0) > 0)).toBe(true);
     // Ein zweiter Stichtag aendert nichts.
     expect(sichereSponsorTopf(g)).toBe(g);
   });

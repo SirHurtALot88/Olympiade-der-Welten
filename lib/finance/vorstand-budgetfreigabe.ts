@@ -39,6 +39,7 @@
  */
 
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { KI_OFFENSIV_MEHR_EINNAHMEN, KI_OFFENSIV_ENDE_ZIEL, kiGeldOffensiv, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { kadergeldOhneBauAktivFuer } from "@/lib/resolve/kadergeld-ohne-bau";
@@ -804,7 +805,12 @@ export function fensterTopfAktiv(gameState: GameState): boolean {
   return vorstandFensterTopfFuer(gameState) === "neu" && istMittelFensterOffen(gameState);
 }
 
+/** Im Rechen-Merker einmal je Stand und Team (im Abschluss fragen Draft, Scouting und Merkliste dasselbe mehrfach). Ergebnis nie aendern. */
 export function berechneVorstandBudgetStand(gameState: GameState, teamId: string): VorstandBudgetStand {
+  return gemerktJe("vorstand-budget-stand", gameState, teamId, () => rechneVorstandBudgetStand(gameState, teamId));
+}
+
+function rechneVorstandBudgetStand(gameState: GameState, teamId: string): VorstandBudgetStand {
   const zustand = lesVorstandZustand(gameState, teamId);
   const freigabe = resolveVorstandFreigabe(gameState, teamId);
   const team = gameState.teams.find((t) => t.teamId === teamId);

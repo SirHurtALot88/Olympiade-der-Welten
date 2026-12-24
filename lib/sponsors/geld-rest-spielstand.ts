@@ -15,6 +15,7 @@ import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { sponsorLosFuer } from "@/lib/resolve/sponsor-los";
 import { einnahmenFaktorFuer, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
+import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { markenAnteile } from "@/lib/sponsors/eigene-sponsoren-marke";
 import { berechneGeldRest, GELD_REST, kostenMitFehlendenPlaetzen, type GeldRestLiga, type JeLiga } from "@/lib/sponsors/geld-rest-modell";
@@ -23,7 +24,8 @@ import { LIGAGELD, ligageldMitte } from "@/lib/sponsors/ligageld-modell";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
-import { erwartetesLosZielMax, treueBonusSterne, zielMaxFuer } from "@/lib/sponsors/sponsor-sterne-modell";
+import { erwartetesLosZielMax, liga2SockelPlus, SPONSOR_LIGA2, treueBonusSterne, zielMaxFuer } from "@/lib/sponsors/sponsor-sterne-modell";
+import type { SponsorSterne } from "@/lib/sponsors/sponsor-topf-typen";
 import { markeJeKlub, sponsorFaktor, sponsorFaktorRoh, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { runde1, SPONSOR_TOPF, treueBonus } from "@/lib/sponsors/sponsor-topf-modell";
 
@@ -35,7 +37,13 @@ export function geldRestRechenbar(gameState: GameState): boolean {
   return gameState.rosters.length > 0;
 }
 
-type Posten = { gehalt: number; unterhalt: number; kader: number; kasse: number; eigen: number; boni: number; farb: number; treue: number };
+type Posten = { gehalt: number; unterhalt: number; kader: number; kasse: number; eigen: number; boni: number; farb: number; treue: number; sockel: number };
+
+/** Erwarteter fester Sockel-Zuschlag der Liga 2 fuer ein Team dieser Ruf-Stufe, solange noch kein Vertrag unterschrieben ist. */
+function liga2SockelErwartet(stufe: SponsorSterne, ausgelost: boolean): number {
+  if (!ausgelost) return liga2SockelPlus(stufe);
+  return erwartetesLosZielMax(stufe, true, (s) => liga2SockelPlus(s));
+}
 
 function postenJeTeam(gameState: GameState): Record<string, Posten> {
   const faktorArena = einnahmenFaktorFuer(gameState, "arena");
@@ -52,6 +60,7 @@ function postenJeTeam(gameState: GameState): Record<string, Posten> {
   const ausgelost = sponsorLosFuer(gameState) === "neu";
   const vorstand = new Map<string, number>();
   const saison = gameState.seasonState.seasonId;
+  const treueRegel = sponsorTreueAktivFuer(gameState);
   for (const o of gameState.seasonState.teamSeasonObjectives ?? []) {
     if (o.seasonId !== saison) continue;
     vorstand.set(o.teamId, (vorstand.get(o.teamId) ?? 0) + (Number(o.rewardCash) || 0));
@@ -63,13 +72,16 @@ function postenJeTeam(gameState: GameState): Record<string, Posten> {
     const vertrag = getTeamSponsorContract(gameState, id);
     const sp = sterne ? vertrag?.sponsorTopf?.sterne ?? null : null;
     const plan = teamPlanPosten(gameState, id).zeilen;
-    const zielMax = sp ? sp.zielMax : ruf ? (ausgelost ? erwartetesLosZielMax : zielMaxFuer)(ruf[id]?.stufe ?? 3, ohneRang) : 0;
+    // Ohne Vertrag der erwartete Ziel-Hoechstbetrag; unter Sponsor-Treue ist er in Liga 2 kleiner (dafuer steckt ein fester Sockel im Rest).
+    const zielMaxVon = (s: SponsorSterne) => (treueRegel && liga === 2 && ohneRang ? SPONSOR_LIGA2.zielMax[s] : zielMaxFuer(s, ohneRang));
+    const stufe = ruf?.[id]?.stufe ?? 3;
+    const zielMax = sp ? sp.zielMax : ruf ? (ausgelost ? erwartetesLosZielMax(stufe, ohneRang, zielMaxVon) : zielMaxVon(stufe)) : 0;
     const boni = GELD_REST.bonusQuote[liga] * zielMax;
     const premien = GELD_REST.vorstandQuote[liga] * (vorstand.has(id) ? vorstand.get(id)! : SPONSOR_TOPF.planVorstandsziele);
     const farb = (4 * runde1(SPONSOR_TOPF.farbTopf[liga] * faktorSponsor)) / Math.max(1, klubsJeLiga[liga] ?? 1);
     const tickets = (plan.tickets ?? 0) * faktorArena;
     const marketing = (plan.marketing ?? 0) * faktorMarketing;
-    const treue = sp ? treueBonusSterne(sp, vertrag!.sponsorTopf!.jahr) : vertrag?.sponsorTopf ? treueBonus(vertrag.sponsorTopf.jahr) : 0;
+    const treue = sp ? treueBonusSterne(sp, vertrag!.sponsorTopf!.jahr, vertrag!.sponsorTopf!.treueSaisons) : vertrag?.sponsorTopf ? treueBonus(vertrag.sponsorTopf.jahr) : 0;
     aus[id] = {
       gehalt: kaderJahresgehaltAmSpieltag(gameState, id, null),
       unterhalt: berechneGebaeudeSaisonbetraege(gameState, id).upkeep,
@@ -79,6 +91,7 @@ function postenJeTeam(gameState: GameState): Record<string, Posten> {
       boni,
       farb,
       treue,
+      sockel: sp ? (sp.sockelPlus ?? 0) : treueRegel && liga === 2 && ohneRang && ruf ? liga2SockelErwartet(stufe, ausgelost) : 0,
     };
   }
   return aus;
@@ -135,10 +148,12 @@ export function berechneGeldRestStand(gameState: GameState, stichtag: string | n
   for (const l of [1, 2] as const) {
     const treue = ids[l].reduce((s, id) => s + posten[id]!.treue, 0);
     const haupt = Math.max(0, ergebnis.festJeLiga[l] - treue);
+    // Der feste Sockel-Zuschlag (Sponsor-Treue, Liga 2) gehoert einzelnen Klubs; verteilt wird nur, was danach uebrig ist.
+    const verteilbar = Math.max(0, haupt - ids[l].reduce((s, id) => s + posten[id]!.sockel, 0));
     const summe = anteilSumme(l);
     for (const id of ids[l]) {
       eigenJeTeam[id] = runde1(posten[id]!.eigen);
-      festJeTeam[id] = runde1((summe > 0 ? (haupt * (anteil[id] ?? 0)) / summe : haupt / Math.max(1, ids[l].length)) + posten[id]!.treue);
+      festJeTeam[id] = runde1((summe > 0 ? (verteilbar * (anteil[id] ?? 0)) / summe : verteilbar / Math.max(1, ids[l].length)) + posten[id]!.sockel + posten[id]!.treue);
     }
     sponsorAnteilRest[l] = runde1(haupt);
     sponsorTopfGesamt[l] = runde1(haupt + treue + ids[l].reduce((s, id) => s + posten[id]!.boni + posten[id]!.farb, 0));

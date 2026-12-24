@@ -15,6 +15,8 @@ const lauf = vi.hoisted(() => ({
   waehrenddessen: null as null | (() => void),
   /** Zweite Meldung nach dem Abschluss: die KI-Aufstellungen (hier „Kasse des zweiten Klubs + 7“). */
   aufstellungen: null as null | "kommen" | "stuerzt" | "haengt",
+  /** So viel später als der Abschluss melden sich die Aufstellungen. */
+  aufstellungenNachMs: 0,
 }));
 const speicher = vi.hoisted(() => ({ freiMb: null as number | null }));
 const alterWeg = vi.hoisted(() => vi.fn(async () => ({ ok: true, applied: true, auditLogId: "alter-weg" })));
@@ -46,7 +48,9 @@ vi.mock("node:child_process", async (original) => {
         if (art !== "kommen") return;
         const teams = gameState.teams.map((team, i) => (i === 1 ? { ...team, cash: team.cash + 7 } : team));
         const daten = new Uint8Array(serialize({ ...gameState, teams }));
-        this.emit("message", { art: "aufstellungen", matchdayId: "md-neu", summary: { savedTeams: 3 }, daten });
+        const melde = () => this.emit("message", { art: "aufstellungen", matchdayId: "md-neu", summary: { savedTeams: 3 }, daten });
+        if (lauf.aufstellungenNachMs === 0) melde();
+        else this.uhren.push(setTimeout(melde, lauf.aufstellungenNachMs));
       }, 20));
       return true;
     }
@@ -75,7 +79,15 @@ vi.mock("@/lib/ai/ai-preseason-background-service", () => ({ starteKiMittelFenst
 
 const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
 const { createSaveRepository } = await import("@/lib/persistence/save-repository");
-const { abschlussFortschritt, fuehreAbschlussAus, gebauteSchalter, rechneAbschlussVor, uebernimmAufstellungen } = await import("@/lib/season/abschluss-nebenlauf");
+const {
+  abschlussFortschritt,
+  bestaetigeAbschlussVoraus,
+  fuehreAbschlussAus,
+  gebauteSchalter,
+  rechneAbschlussVor,
+  rechneAbschlussVoraus,
+  uebernimmAufstellungen,
+} = await import("@/lib/season/abschluss-nebenlauf");
 
 const { letzterAbschluss } = await import("@/lib/season/abschluss-verlauf");
 
@@ -99,6 +111,7 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     lauf.verhalten = "rechnet";
     lauf.waehrenddessen = null;
     lauf.aufstellungen = null;
+    lauf.aufstellungenNachMs = 0;
     speicher.freiMb = null;
     alterWeg.mockClear();
     setzeKasse(0, 1);
@@ -203,10 +216,10 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     expect((await klick()).auditLogId).toBe("nebenlauf");
     expect(aufDerPlatte().teams[0]!.cash).toBe(101);
     expect(aufDerPlatte().teams[1]!.cash).toBe(kasseZwei);
-    expect(uebernimmAufstellungen(spiel)).toEqual({ matchdayId: "md-neu", summary: { savedTeams: 3 } });
+    expect(await uebernimmAufstellungen(spiel)).toEqual({ matchdayId: "md-neu", summary: { savedTeams: 3 } });
     expect(aufDerPlatte().teams[0]!.cash).toBe(101);
     expect(aufDerPlatte().teams[1]!.cash).toBe(kasseZwei + 7);
-    expect(uebernimmAufstellungen(spiel)).toBeNull();
+    expect(await uebernimmAufstellungen(spiel)).toBeNull();
     expect(lauf.gestartet).toBe(1);
     setzeKasse(1, kasseZwei);
   });
@@ -215,7 +228,7 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     lauf.aufstellungen = "kommen";
     await klick();
     setzeKasse(1, 55);
-    expect(uebernimmAufstellungen(spiel)).toBeNull();
+    expect(await uebernimmAufstellungen(spiel)).toBeNull();
     expect(aufDerPlatte().teams[1]!.cash).toBe(55);
   });
 
@@ -225,10 +238,71 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
       vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_TIMEOUT_MS", "1500");
       setzeKasse(0, 1);
       expect((await klick()).auditLogId).toBe("nebenlauf");
-      expect(uebernimmAufstellungen(spiel)).toBeNull();
+      expect(await uebernimmAufstellungen(spiel)).toBeNull();
       expect(aufDerPlatte().teams[0]!.cash).toBe(101);
     }
     expect(alterWeg).not.toHaveBeenCalled();
+  });
+
+  it("wartet beim Klick nicht auf die Aufstellungen, das Uebernehmen schon", async () => {
+    lauf.aufstellungen = "kommen";
+    lauf.aufstellungenNachMs = 150;
+    speicher.freiMb = 4000;
+    const kasseZwei = stand().teams[1]!.cash;
+    expect((await klick()).auditLogId).toBe("nebenlauf");
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    expect(aufDerPlatte().teams[1]!.cash).toBe(kasseZwei);
+    const [erster, zweiter] = await Promise.all([uebernimmAufstellungen(spiel), uebernimmAufstellungen(spiel)]);
+    expect(erster).toEqual({ matchdayId: "md-neu", summary: { savedTeams: 3 } });
+    expect(zweiter).toBeNull();
+    expect(aufDerPlatte().teams[1]!.cash).toBe(kasseZwei + 7);
+    setzeKasse(1, kasseZwei);
+  });
+
+  it("schreibt bei wenig freiem Speicher erst, wenn der Kindprozess fertig ist", async () => {
+    lauf.aufstellungen = "kommen";
+    lauf.aufstellungenNachMs = 150;
+    speicher.freiMb = 100;
+    const beginn = Date.now();
+    await klick();
+    expect(Date.now() - beginn).toBeGreaterThanOrEqual(140);
+    expect(await uebernimmAufstellungen(spiel)).not.toBeNull();
+    setzeKasse(1, 0);
+  });
+
+  it("nimmt das Vorausgerechnete nach dem Schreiben der Buchung", async () => {
+    const vorBuchung = createPersistenceService().getSaveById(save.saveId)!;
+    const gebucht = { ...vorBuchung, gameState: { ...vorBuchung.gameState, teams: vorBuchung.gameState.teams.map((t, i) => (i === 1 ? { ...t, cash: 33 } : t)) } };
+    expect(await rechneAbschlussVoraus(spiel, gebucht, "buchung-1", () => true)).toBe(true);
+    expect(aufDerPlatte().teams[0]!.cash).toBe(1);
+    createSaveRepository().saveGameState({ saveId: save.saveId, gameState: gebucht.gameState });
+    bestaetigeAbschlussVoraus(save.saveId, "buchung-1");
+    expect((await klick()).auditLogId).toBe("nebenlauf");
+    expect(lauf.gestartet).toBe(1);
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    expect(aufDerPlatte().teams[1]!.cash).toBe(33);
+    expect(letzterAbschluss()).toMatchObject({ weg: "vorgerechnet" });
+    setzeKasse(1, 0);
+  });
+
+  it("verwirft das Vorausgerechnete, wenn die Buchung nie geschrieben oder eine andere geschrieben wird", async () => {
+    const vorBuchung = createPersistenceService().getSaveById(save.saveId)!;
+    await rechneAbschlussVoraus(spiel, vorBuchung, "buchung-2", () => true);
+    setzeKasse(1, 44);
+    bestaetigeAbschlussVoraus(save.saveId, "buchung-anders");
+    await klick();
+    expect(lauf.gestartet).toBe(2);
+    expect(aufDerPlatte().teams[1]!.cash).toBe(44);
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    setzeKasse(1, 0);
+  });
+
+  it("rechnet nicht voraus, wenn die Buchung schon geschrieben ist oder der Schalter aus ist", async () => {
+    const vorBuchung = createPersistenceService().getSaveById(save.saveId)!;
+    expect(await rechneAbschlussVoraus(spiel, vorBuchung, "buchung-3", () => false)).toBe(false);
+    vi.stubEnv("OLY_ABSCHLUSS_VORAUS", "aus");
+    expect(await rechneAbschlussVoraus(spiel, vorBuchung, "buchung-4", () => true)).toBe(false);
+    expect(lauf.gestartet).toBe(0);
   });
 
   it("laesst sich abschalten", async () => {

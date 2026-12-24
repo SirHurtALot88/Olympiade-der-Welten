@@ -120,6 +120,8 @@ import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-ser
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
 import { vorstandZielZusageFuer } from "@/lib/resolve/vorstand-ziel-zusage";
+import { vorstandEinZielFuer } from "@/lib/resolve/vorstand-ein-ziel";
+import { verhandlungstischFuer } from "@/lib/resolve/verhandlungstisch";
 import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
@@ -261,6 +263,7 @@ import { auslandReichtumFuer } from "@/lib/resolve/ausland-reichtum";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { sponsorOhneRangFuer } from "@/lib/resolve/sponsor-ohne-rang";
+import { sponsorTreueFuer } from "@/lib/resolve/sponsor-treue";
 import { sponsorScheinZielFuer } from "@/lib/resolve/sponsor-schein-ziel";
 import { sponsorLosFuer } from "@/lib/resolve/sponsor-los";
 import { startplatzLigaFuer } from "@/lib/resolve/startplatz-liga";
@@ -516,6 +519,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("teamKern", "teamKern", teamKernFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
+    z("sponsorTreue", "sponsorTreue", sponsorTreueFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),
     z("startplatzLiga", "startplatzLiga", startplatzLigaFuer(gs, md)),
     z("sponsorLos", "sponsorLos", sponsorLosFuer(gs, md)),
@@ -628,6 +632,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("scoutTrupp", "scoutTrupp", scoutTruppFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("vorstandZielZusage", "vorstandZielZusage", vorstandZielZusageFuer(gs, md)),
+    z("vorstandEinZiel", "vorstandEinZiel", vorstandEinZielFuer(gs, md)),
+    z("verhandlungstisch", "verhandlungstisch", verhandlungstischFuer(gs, md)),
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),
     z("streckenAbschnitte", "streckenAbschnitte", streckenAbschnitteFuer(gs, md)),

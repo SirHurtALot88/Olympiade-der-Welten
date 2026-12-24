@@ -51,7 +51,7 @@ export function berechneVorlaeufig(gameState: GameState): SponsorTopfVorlaeufig 
   // Unter "sterne" ist der vorlaeufige Grundbetrag der Betrag VOR dem Sternfaktor und vor dem Wagniszuschlag (Sternfaktor 1, Wagnis 1, egal ob schon
   // unterschrieben): jede Anzeige und Planung multipliziert ihn mit dem Sternfaktor der Marke (`sterneAngebotRechnung`, vorlaeufiger Stand).
   const sterneNeutral = (t: (typeof teamsRoh)[number]) =>
-    ruf ? { passungRoh: 1, wagnis: 1, zielReserve: SPONSOR_STERNE.zielPlan * (ausgelost ? erwartetesLosZielMax : zielMaxFuer)(ruf[t.teamId]?.stufe ?? 3, ohneRang) } : {};
+    ruf ? { passungRoh: 1, wagnis: 1, sockelPlus: 0, zielReserve: SPONSOR_STERNE.zielPlan * (ausgelost ? erwartetesLosZielMax : zielMaxFuer)(ruf[t.teamId]?.stufe ?? 3, ohneRang) } : {};
   const teams = teamsRoh.map((t) => ({
     ...t,
     kosten: vorjahr != null ? vorjahr / n + t.planEinnahmen : SPONSOR_TOPF.richtwertKostenSaison1,
