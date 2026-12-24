@@ -15,6 +15,7 @@ import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { betragC } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { postJson, schreibKontext } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import type { TopfVorherNachher } from "@/lib/market/tisch-budget";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import type { AbschlussProfil, VerkaufsVorschau } from "@/lib/market/abschluss-profil";
 import type { AbschlussArt } from "@/lib/market/abschluss-bestaetigung";
@@ -77,13 +78,19 @@ export function AbschlussProfilKarte({ profil }: { profil: AbschlussProfil }) {
   );
 }
 
-function Zeile({ was, wert, ton }: { was: string; wert: string; ton?: "plus" | "minus" }) {
+function Zeile({ was, wert, ton, title }: { was: string; wert: string; ton?: "plus" | "minus"; title?: string }) {
   return (
-    <div className="abk-z">
+    <div className="abk-z" title={title}>
       <span>{was}</span>
       <b className={ton ?? ""}>{wert}</b>
     </div>
   );
+}
+
+function TopfZeile({ was, zeile, title }: { was: string; zeile: TopfVorherNachher; title?: string }) {
+  if (zeile.fehlt > 0) return <Zeile was={`${was}: es fehlen`} wert={betragC(zeile.fehlt)} ton="minus" title={title} />;
+  if (zeile.darueber > 0) return <Zeile was={`${was}: darüber`} wert={betragC(zeile.darueber)} ton="minus" title={title} />;
+  return <Zeile was={`${was} danach frei`} wert={betragC(zeile.nachher)} title={title} />;
 }
 
 /** Auf offenen Verkaufsangeboten: Profil und Folgen; das „Annehmen“ daneben ist zugleich die Bestätigung. */
@@ -148,7 +155,15 @@ export function AbschlussKarte({
         {ansicht.handgeld != null ? <Zeile was="Handgeld" wert={betragC(ansicht.handgeld)} /> : null}
         {ansicht.gehalt != null ? <Zeile was={verkauf ? "Gehalt entfällt" : "Gehalt je Saison"} wert={betragC(ansicht.gehalt)} /> : null}
         {ansicht.laufzeit ? <Zeile was="Vertrag" wert={ansicht.laufzeit} /> : null}
-        {ansicht.kasseDanach != null ? <Zeile was="Kasse danach" wert={betragC(ansicht.kasseDanach)} ton={ansicht.kasseDanach < 0 ? "minus" : undefined} /> : null}
+        {/* BUDGET STATT KASSE (Chris, 24.12.): Käufer sehen ihre Töpfe, die Kasse nur im Hover. Beim Verkauf bleibt die Kasse. */}
+        {ansicht.budget ? (
+          <>
+            {ansicht.budget.abloese ? <TopfZeile was="Für Ablösen" zeile={ansicht.budget.abloese} title={ansicht.kasseDanach != null ? `Kasse danach ${betragC(ansicht.kasseDanach)}.` : undefined} /> : null}
+            {ansicht.budget.gehalt ? <TopfZeile was="Gehaltstopf" zeile={ansicht.budget.gehalt} /> : null}
+          </>
+        ) : ansicht.kasseDanach != null ? (
+          <Zeile was="Kasse danach" wert={betragC(ansicht.kasseDanach)} ton={ansicht.kasseDanach < 0 ? "minus" : undefined} />
+        ) : null}
         <Zeile was="Kader danach" wert={`${ansicht.kaderDanach} Spieler`} />
         <Zeile was="Der Wechsel kommt" wert={ansicht.wann} />
       </div>
