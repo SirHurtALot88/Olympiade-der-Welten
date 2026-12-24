@@ -10,7 +10,9 @@
  * (`einsatzliste-abgabe-store.ts`). Pro Team gilt, was die Arena für das aktive Team zeigt; nichts ist hart verdrahtet.
  */
 export type ArenaTakt = {
-  phase: "vorspiel" | "nachspiel";
+  phase: "vorspiel" | "nachspiel" | "laden";
+  /** Läuft noch (Arena lädt): der Knopf ist gesperrt und sagt es. */
+  busy?: boolean;
   label: string;
   title: string;
   /** `is-ready` | `is-warning` | `is-blocked` — gleiche Klassen wie der globale Weiter-Knopf. */

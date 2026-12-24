@@ -154,7 +154,7 @@ describe("Nicht picken?: Rückfragen", () => {
   });
 });
 
-describe("Draft-Brett: Picken und Profil nur in der ausgewählten Zeile", () => {
+describe("Draft-Brett: die Zeile wählt aus, gehandelt wird rechts", () => {
   const item = (id: string, name: string): { playerId: string } =>
     ({ playerId: id, name, className: "Rogue", race: "Lizard", marketValue: 50, salary: 10, traitsPositive: [], traitsNegative: [] }) as never;
   const sicht = (id: string) => ({
@@ -189,32 +189,44 @@ describe("Draft-Brett: Picken und Profil nur in der ausgewählten Zeile", () => 
   const brett = (wahl: string | null, ichBinDran: boolean) =>
     renderToStaticMarkup(createElement(DraftBrett, { k: kontext(wahl, ichBinDran), aktionen: {} as never, tastenAktiv: false }));
 
-  it("am eigenen Zug steht „Picken“ nur in der ausgewählten Zeile (statt in jeder), daneben „Profil ›“", () => {
-    const h = brett("b", true);
-    expect((h.match(/data-testid="draft-picken"/g) ?? []).length).toBe(1);
-    expect((h.match(/data-testid="draft-zeile-profil"/g) ?? []).length).toBe(1);
-    const ab = h.indexOf('data-player-id="b"');
-    const ende = h.indexOf('data-player-id="c"');
-    expect(h.slice(ab, ende)).toContain("draft-picken");
-    expect(h).toContain('class="mz an"');
+  it("die Zeilen tragen keine eigenen Knöpfe mehr: Picken und Profil stehen rechts neben der Liste (24.12.)", () => {
+    for (const h of [brett("b", true), brett("b", false), brett(null, true)]) {
+      expect(h).not.toContain('data-testid="draft-picken"');
+      expect(h).not.toContain('data-testid="draft-zeile-profil"');
+    }
+    const blatt = readFileSync("app/foundation/draft-modern/DraftSpielerBlatt.tsx", "utf8");
+    expect(blatt).toContain('data-testid="draft-blatt-profil"');
   });
 
-  it("die anderen Zeilen sagen „Klick wählt aus“; „vormerken/vorgemerkt“ gibt es nicht mehr", () => {
+  it("die ausgewählte Zeile ist markiert, die anderen sagen „Klick wählt aus“; „vormerken/vorgemerkt“ gibt es nicht mehr", () => {
     const h = brett("b", true);
+    expect(h).toMatch(/class="mz an[^"]*"[^>]*aria-selected="true"[^>]*data-player-id="b"/);
     expect((h.match(/Klick wählt aus/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(h).not.toMatch(/vorgemerkt|vormerken/i);
   });
+});
 
-  it("nicht am Zug: ausgewählt zeigt nur „Profil ›“, kein Picken", () => {
-    const h = brett("b", false);
-    expect(h).not.toContain('data-testid="draft-picken"');
-    expect(h).toContain('data-testid="draft-zeile-profil"');
-  });
-
-  it("ohne Auswahl gibt es weder Picken noch Profil-Knopf", () => {
-    const h = brett(null, true);
-    expect(h).not.toContain('data-testid="draft-picken"');
-    expect(h).not.toContain('data-testid="draft-zeile-profil"');
+describe("Draft-Brett: Achsen-Spannen tragen die Stufenfarbe (Chris, 24.12.)", () => {
+  it("auch eine ungenaue Spanne ist nach ihrer Mitte gefärbt, nicht einheitlich nebelblau", () => {
+    const achse = (summe: number) => ({ anzeige: "40–60", exakt: false, sortWert: 3, summe });
+    const z = {
+      item: { playerId: "a", name: "Spieler a", className: "Rogue", race: "Lizard", marketValue: 50, salary: 10, traitsPositive: [], traitsNegative: [] },
+      sicht: { playerId: "a", name: "Spieler a", stufe: 0, disziplinen: {}, achsen: { pow: achse(90), spe: achse(5), men: achse(25), soc: achse(35) } },
+    };
+    const k = {
+      ansicht: { mein: mein({ darfPicken: false }), gefragt: {}, verlauf: [], picks: 0 },
+      zeilen: [z],
+      zeilenById: new Map([["a", z]]),
+      feedBusy: false,
+      nebelAus: false,
+      disziplin: "hockey",
+      stufenSchwellen: { pow: [10, 20, 30, 40], spe: [10, 20, 30, 40], men: [10, 20, 30, 40], soc: [10, 20, 30, 40] },
+      wunsch: new Set<string>(),
+      portrait: () => null,
+      wahl: null,
+    } as never;
+    const h = renderToStaticMarkup(createElement(DraftBrett, { k, aktionen: {} as never, tastenAktiv: false }));
+    for (const farbe of ["blau", "rot", "gelb", "gruen"]) expect(h).toContain(`class="nb sf-kante sf-${farbe}"`);
   });
 });
 

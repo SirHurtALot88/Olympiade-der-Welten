@@ -127,7 +127,7 @@ async function main() {
       await page.getByTestId("draft-vor-zu-meinem-pick").waitFor({ state: "visible", timeout: 120_000 });
     }
     await page.getByTestId("draft-vor-zu-meinem-pick").click();
-    await page.getByTestId("draft-mein-picken").or(page.getByTestId("draft-zeile").first()).first().waitFor({ state: "visible", timeout: 240_000 });
+    await page.getByTestId("foundation-global-next-button").or(page.getByTestId("draft-zeile").first()).first().waitFor({ state: "visible", timeout: 240_000 });
     // warten, bis man dran ist (Knopf ohne "Vorgemerkt")
     await page.waitForFunction(() => !document.querySelector('[data-testid="draft-vor-zu-meinem-pick"]'), undefined, { timeout: 900_000 });
     await page.waitForTimeout(1500);
@@ -155,7 +155,7 @@ async function main() {
     await page.waitForTimeout(12_000);
     console.log(`[shot] KONFLIKT-BANNER nach Stern: ${await konflikt()}`);
     await shot("07-gewaehlt-wunschstern-mein-draft.png");
-    await page.getByTestId("draft-mein-picken").click();
+    await page.getByTestId("foundation-global-next-button").click();
     await page.waitForTimeout(2500);
     await page.waitForTimeout(12_000);
     console.log(`[shot] KONFLIKT-BANNER nach Pick: ${await konflikt()}`);

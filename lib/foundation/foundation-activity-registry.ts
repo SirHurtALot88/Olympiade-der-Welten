@@ -28,7 +28,7 @@ const COCKPIT_BUSY_LABELS: Record<string, string> = {
   "season-completion-preview": "Saisonabschluss Vorschau",
   "matchday-advance": "Spieltag wird fortgeschaltet",
   "matchday-advance-dry-run": "Spieltag Dry-Run",
-  "matchday-auto-run-execute": "Matchday Auto-Run läuft",
+  "matchday-auto-run-execute": "Spieltag wird gewertet",
   "matchday-auto-run-dry-run": "Matchday Auto-Run Dry-Run",
   "whole-season-dryrun": "Whole-Season Dry-Run läuft",
   "season-snapshot-apply": "Season-Snapshot wird angewendet",
@@ -312,7 +312,8 @@ export function buildFoundationActivities(input: FoundationActivityInput): Found
     activities.push({
       id: `cockpit-${input.cockpitBusyKey}`,
       label: COCKPIT_BUSY_LABELS[input.cockpitBusyKey] ?? "Hintergrund-Job",
-      detail: input.cockpitBusyKey,
+      // Nie die interne Kennung zeigen.
+      detail: "Läuft im Hintergrund",
       tone: "running",
     });
   }

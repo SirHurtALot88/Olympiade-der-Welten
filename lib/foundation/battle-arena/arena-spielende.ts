@@ -113,14 +113,36 @@ export type WeiterEingabe = {
   onOhneWarten?: (() => void) | null;
   /** Die gezeigte Disziplin wird noch gebucht: der Knopf wartet, statt schon „Spieltagswertung“ anzubieten. */
   wartet?: boolean;
+  /** Die Buchung ist gescheitert: der Hauptknopf bucht selbst noch einmal (`onWeiter`). */
+  nochmal?: boolean;
 } | null;
+
+/**
+ * Nach gescheiterter Buchung heisst der Hauptknopf „Nochmal buchen“ (24.12.): „Weiter“ fuehrte dort ins Leere, die Wertung geht ohne
+ * Buchung nicht auf. `null` = der normale Knopf. Nur bei „failed“: bei „unknown“ ist offen, ob gebucht wurde. Nur der Host bucht.
+ */
+export function nochmalBuchenEingabe(input: {
+  commitState: string | null | undefined;
+  nurZuschauer: boolean;
+  onNochmal: () => void;
+}): (NonNullable<WeiterEingabe> & { onWeiter: () => void }) | null {
+  if (input.commitState !== "failed") return null;
+  return {
+    label: "Nochmal buchen",
+    nochmal: true,
+    gesperrt: input.nurZuschauer,
+    onWeiter: () => {
+      if (!input.nurZuschauer) input.onNochmal();
+    },
+  };
+}
 
 /** Der Weiter-Knopf oben („Disziplin 2 spielen“) sagt der schon offenen Arena, dass sie zur zweiten Disziplin wechseln soll. */
 export const ARENA_ZWEITE_DISZIPLIN_EREIGNIS = "oly:arena-zweite-disziplin";
 
 export type WeiterAnsicht = {
   /** Was der Knopf tut: `weiter` (onWeiter der Seite), `bereit` (Umschalter des Mehrspielers), `wertung` (Zur Seite, Spieltagswertung). */
-  aktion: "weiter" | "bereit" | "wertung";
+  aktion: "weiter" | "bereit" | "wertung" | "nochmal";
   text: string;
   unter: string | null;
   gesperrt: boolean;
@@ -142,6 +164,9 @@ export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
   const leer: Pick<WeiterAnsicht, "marken" | "satz" | "bereitSelbst" | "ohneText"> = { marken: [], satz: null, bereitSelbst: false, ohneText: null };
   if (!weiter) {
     return { aktion: "wertung", text: "Weiter: Spieltagswertung", unter: "Punkte und Tabelle des Spieltags", gesperrt: false, ...leer };
+  }
+  if (weiter.nochmal) {
+    return { aktion: "nochmal", text: "Nochmal buchen", unter: "Die Punkte sind noch nicht gebucht", gesperrt: weiter.gesperrt, ...leer };
   }
   if (weiter.wartet) {
     return { aktion: "weiter", text: "Wird gewertet …", unter: `Danach: ${weiter.label}`, gesperrt: true, ...leer };
