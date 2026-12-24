@@ -8,6 +8,7 @@
  * gilt im Profil selbst (unscharfe Spannen statt exakter Werte). Vertragsaktionen (Verlängern/Verkaufen) gibt es im Draft nicht;
  * stattdessen steht oben „Verhandeln“, wenn man am Zug ist.
  */
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -15,11 +16,13 @@ import { useEffect, useState } from "react";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { sichtbareProfilReiter, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
+import { scoutBerichtReiterFuer } from "@/lib/scouting/scout-bericht-reiter";
 import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import "./grosses-profil.css";
 import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 
 const SpielerprofilSeite = dynamic(() => import("@/app/foundation/spielerprofil/SpielerprofilSeite"), { ssr: false, loading: () => null });
 
@@ -101,8 +104,11 @@ export function GrossesProfil({
   const aufschlag = Math.round((draftLaufzeitFaktor - 1) * 1000) / 10;
   const gehaltBasis = draftGehalt != null && typeof draftGehalt !== "number" ? "Gehalt innerhalb der Spanne" : "Gehalt wie angezeigt";
   const gehaltWort = aufschlag === 0 ? gehaltBasis : `${gehaltBasis}, ${aufschlag > 0 ? "+" : "−"}${String(Math.abs(aufschlag)).replace(".", ",")} % für die Länge`;
-  const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, ${gehaltWort}.`;
+  // DRAFT_VERHANDLUNG (24.12.): dann öffnet der Knopf den Verhandlungstisch, Gehalt und Länge stehen noch nicht fest.
+  const verhandlung = draftVerhandlungAktivFuer(gameState);
+  const hinweisImDraft = aktionHinweis ?? (verhandlung ? "Im Draft verhandelst du beim Pick: Gehalt, Laufzeit und Vertragsform. Die Ablöse ist fest." : `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, ${gehaltWort}.`);
   const nebelAus = isScoutingNebelAus(gameState);
+  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const [geladen, setGeladen] = useState<{ id: string; data: PlayerDetailDrawerData } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [tab, setTab] = useState<PlayerProfileTabId>("overview");
@@ -179,7 +185,7 @@ export function GrossesProfil({
             }}
             data-testid={`${testidPrefix}-picken`}
           >
-            Picken · Draft-Vertrag {draftVertrag}, {gehaltWort}
+            {verhandlung ? "Verhandeln" : <>Picken · Draft-Vertrag {draftVertrag}, {gehaltWort}</>}
           </button>
         ) : (
           <small>{onPicken ? "Du bist gerade nicht am Zug." : ""}</small>
@@ -187,7 +193,7 @@ export function GrossesProfil({
         {pickFehler ? <small role="alert" data-testid={`${testidPrefix}-pickfehler`} style={{ color: "var(--warn, #ff7a6e)" }}>{pickFehler}</small> : null}
         {/* Reiter des Profils: im App-Profil stehen sie im Band der Shell, hier gehört das Band dem Draft — eigene kleine Leiste. */}
         <nav className="drf-profil-reiter" aria-label="Profil-Reiter" data-testid={`${testidPrefix}-reiter`}>
-          {sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen), gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false).map((t) => (
+          {sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen), gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false, scoutBerichtReiterFuer(gameState, betrachterTeamId, playerId)).map((t) => (
             <button key={t.id} type="button" className={tab === t.id ? "an" : ""} onClick={() => setTab(t.id)} data-testid={`${testidPrefix}-reiter-${t.id}`}>
               {t.label}
             </button>

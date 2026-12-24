@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -21,6 +21,14 @@ import {
 import type { SaveSummary } from "@/lib/persistence/types";
 import { describeRoomWriteError, isStaleSaveVersionError } from "@/lib/room/parse-room-write-context";
 import { readFoundationRoomContextFromLocation, type FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { mitAltenListen } from "@/lib/foundation/teil-speichern";
+import {
+  sendeTeilAenderung,
+  teamFuerTeil,
+  TEIL_SPEICHERN_VERZOEGERUNG_MS,
+  TeilSpeicherStand,
+  teilWartezeitMs,
+} from "@/lib/foundation/teil-speichern-client";
 import { resolveScopedNewGameFlow } from "@/lib/game/new-game-flow-scope";
 import type {
   FoundationReadMeta,
@@ -273,6 +281,16 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   // dass wir das über einen Load erfahren) führt weiterhin zu 409 + Reload.
   const saveWriteChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const lastKnownSaveVersionRef = useRef(0);
+  // TEIL-SPEICHERN (`lib/foundation/teil-speichern.ts`): Merken und kleine Klicks schicken nur ihre Änderung. `teilTakt` stößt den
+  // Autosave-Effekt nach einem Sendeversuch erneut an (währenddessen Geklicktes, Wiederholung nach Fehlschlag).
+  const teilStandRef = useRef<TeilSpeicherStand | null>(null);
+  const teilStand = (teilStandRef.current ??= new TeilSpeicherStand());
+  const [teilTakt, setTeilTakt] = useState(0);
+  const stosseSpeichernAn = () => setTeilTakt((takt) => takt + 1);
+  const teilFehlversucheRef = useRef(0);
+  const teilNaechsterVersuchRef = useRef(0);
+  const activeSaveIdRef = useRef(activeSaveId);
+  activeSaveIdRef.current = activeSaveId;
 
   const feedSettersRef = useRef(feedSetters);
   feedSettersRef.current = feedSetters;
@@ -381,11 +399,19 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
    * `applyGameStateFromGameplayResponse` rufen beide genau diese Funktion auf, statt Refs/Flags
    * jeweils selbst zu pflegen; sonst laufen sie bei der nächsten Änderung auseinander.
    */
-  function commitFreshlyLoadedGameState(nextGameState: GameState, options: { compactInitial?: boolean }) {
-    hasPersistedInitialState.current = false;
+  function commitFreshlyLoadedGameState(geladen: GameState, options: { compactInitial?: boolean }, gleicherSpielstand: boolean): GameState {
+    // Noch nicht gespeicherte Listen-Klicks überleben das Neuladen: sie werden auf den frischen Stand neu angewendet und gesendet.
+    let nextGameState = geladen;
+    let offen = false;
+    if (gleicherSpielstand) {
+      ({ stand: nextGameState, offen } = teilStand.uebernimmGeladenen(geladen, gameStateRef.current));
+    } else {
+      teilStand.uebernimm(geladen);
+    }
+    hasPersistedInitialState.current = offen;
     hasLoadedPersistentState.current = true;
     loadedWithCompactInitialRef.current = options.compactInitial ?? true;
-    autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(nextGameState);
+    autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(geladen);
     setGameState(nextGameState);
     noteKnownSaveVersion(nextGameState.saveVersion);
     setPersistenceError(null);
@@ -395,6 +421,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     // Spielstand längst geladen ist).
     setBootstrapError(null);
     onFetchSlowClear?.();
+    return nextGameState;
   }
 
   /**
@@ -410,8 +437,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
    */
   function applyGameStateFromGameplayResponse(rawGameState: GameState): GameState {
     const nextGameState = normalizeLoadedFoundationGameState(rawGameState, { compactInitial: true });
-    commitFreshlyLoadedGameState(nextGameState, { compactInitial: true });
-    return nextGameState;
+    return commitFreshlyLoadedGameState(nextGameState, { compactInitial: true }, true);
   }
 
   async function loadSave(
@@ -481,17 +507,17 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         // `sponsorOffersByTeamId` nicht an, das Ergebnis ist identisch — aber so bleibt der Vergleich
         // unabhängig davon, was `normalizeLoadedFoundationGameState` intern tut.
         const sponsorOffersBefore = JSON.stringify(payload.save.gameState.seasonState.sponsorOffersByTeamId ?? {});
-        const nextGameState = normalizeLoadedFoundationGameState(payload.save.gameState, {
+        const geladenerStand = normalizeLoadedFoundationGameState(payload.save.gameState, {
           compactInitial: options.compactInitial ?? true,
           isPrismaSource: payload._meta?.source === "prisma",
         });
-        const sponsorOffersHydrated = sponsorOffersBefore !== JSON.stringify(nextGameState.seasonState.sponsorOffersByTeamId ?? {});
+        const sponsorOffersHydrated = sponsorOffersBefore !== JSON.stringify(geladenerStand.seasonState.sponsorOffersByTeamId ?? {});
 
         if (requestVersion !== loadSaveRequestVersion.current) {
           return null;
         }
 
-        commitFreshlyLoadedGameState(nextGameState, options);
+        const nextGameState = commitFreshlyLoadedGameState(geladenerStand, options, payload.save.saveId === activeSaveId);
         if (
           sponsorOffersHydrated &&
           payload._meta?.source !== "prisma" &&
@@ -677,6 +703,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         ...nextGameState,
         saveVersion: newSaveVersion,
       });
+      teilStand.uebernimm(nextGameState);
       setGameState((current) => {
         if (requestVersion !== persistRequestVersionRef.current) {
           return current;
@@ -817,6 +844,82 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     persistFoundationSaveMode(foundationSaveMode);
   }, [foundationSaveMode]);
 
+  /** Schickt die offenen Listen-Klicks (nur in der Speicher-Warteschlange aufrufen). */
+  async function sendeOffeneTeilAenderung() {
+    const snapshot = gameStateRef.current;
+    const offen = teilStand.pruefe(snapshot);
+    if (offen?.art !== "teil") {
+      if (offen?.art === "ganz") stosseSpeichernAn();
+      return;
+    }
+    const teamId = teamFuerTeil(snapshot, offen.teil);
+    if (!teamId) {
+      teilStand.erzwingeGanz();
+      stosseSpeichernAn();
+      return;
+    }
+    const raum = roomContext ?? readFoundationRoomContextFromLocation();
+    const ergebnis = await sendeTeilAenderung({ saveId: activeSaveId, teamId, teil: offen.teil, raum });
+    if (activeSaveIdRef.current !== activeSaveId) return;
+    if (ergebnis.art === "gespeichert") {
+      teilStand.bestaetige(offen.teil);
+      autoPersistContentSignatureRef.current = null;
+      teilFehlversucheRef.current = 0;
+      teilNaechsterVersuchRef.current = 0;
+      setPersistenceError(null);
+      // Die neue Version gilt nur, wenn der Server vorher auf unserem Stand war. Sonst (zweiter Tab, Mitspieler) lädt der Abgleich nach.
+      const bekannt = Math.max(gameStateRef.current.saveVersion ?? 0, lastKnownSaveVersionRef.current);
+      const neu = ergebnis.saveVersion;
+      if (neu != null && ergebnis.vorherigeVersion === bekannt) {
+        noteKnownSaveVersion(neu);
+        setGameState((current) => (current.saveVersion === neu ? current : { ...current, saveVersion: neu }));
+      }
+    } else if (ergebnis.art === "spaeter") {
+      teilFehlversucheRef.current += 1;
+      teilNaechsterVersuchRef.current = Date.now() + teilWartezeitMs(teilFehlversucheRef.current);
+      if (ergebnis.sperrMeldung) setPersistenceError(`${ergebnis.sperrMeldung} Die Änderung ist noch nicht gespeichert.`);
+      else if (teilFehlversucheRef.current > 1) setPersistenceError("Auto-Save fehlgeschlagen. Neuer Versuch läuft.");
+    } else if (raum && ergebnis.meldung && teilStand.bekannt) {
+      // Im Raum gibt es keinen Ersatzweg: die abgelehnte Änderung zurücknehmen, sonst zeigt die Seite etwas, das nirgends steht.
+      const serverListen = teilStand.bekannt;
+      setGameState((current) => mitAltenListen(current, serverListen));
+      setPersistenceError("Die Änderung wurde nicht gespeichert.");
+    } else {
+      if (ergebnis.aus) teilStand.schalteAus();
+      else teilStand.erzwingeGanz();
+    }
+    stosseSpeichernAn();
+  }
+
+  /**
+   * Eine Änderung mit eigenem Server-Weg (Postfach gelesen, Feier, Tutorial): der Autosave schickt sie nicht noch einmal als ganzen
+   * Spielstand. Schlägt `senden` fehl, gilt wieder der alte Weg.
+   */
+  function speichereGezielt(aenderung: (stand: GameState) => GameState, senden: () => Promise<boolean>): Promise<void> {
+    teilStand.vermerke(aenderung);
+    return enqueueSaveWrite(senden).then((ok) => {
+      if (!ok) {
+        teilStand.erzwingeGanz();
+        stosseSpeichernAn();
+      }
+    });
+  }
+
+  // Neuladen oder Schließen direkt nach einem Klick: die kleine Änderung geht noch raus (`keepalive`).
+  useEffect(() => {
+    const beimVerlassen = () => {
+      const snapshot = gameStateRef.current;
+      const offen = teilStandRef.current?.pruefe(snapshot);
+      if (offen?.art !== "teil") return;
+      const teamId = teamFuerTeil(snapshot, offen.teil);
+      if (!teamId) return;
+      const raum = roomContext ?? readFoundationRoomContextFromLocation();
+      void sendeTeilAenderung({ saveId: activeSaveIdRef.current, teamId, teil: offen.teil, raum, keepalive: true });
+    };
+    window.addEventListener("pagehide", beimVerlassen);
+    return () => window.removeEventListener("pagehide", beimVerlassen);
+  }, [gameStateRef, roomContext]);
+
   useEffect(() => {
     if (
       skipInitialClientBootstrapRef.current &&
@@ -864,6 +967,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       hasPersistedInitialState.current = false;
       hasLoadedPersistentState.current = true;
       autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(nextGameState);
+      teilStand.uebernimm(nextGameState);
       setGameState(nextGameState);
       noteKnownSaveVersion(nextGameState.saveVersion);
       setActiveSaveId(payload.save.saveId);
@@ -944,7 +1048,39 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     if (!hasPersistedInitialState.current) {
       hasPersistedInitialState.current = true;
       autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(gameState);
+      if (!teilStand.bekannt) teilStand.uebernimm(gameState);
       return;
+    }
+
+    // Nur Merken und Co. geändert (oder gar nichts, was der Server nicht kennt): kein Spielstand-Text, keine 15 MB.
+    const teilErgebnis = teilStand.pruefe(gameState);
+    if (teilErgebnis && teilErgebnis.art !== "ganz") {
+      // Die Änderung, für die übersprungen werden sollte, ist damit erledigt.
+      if (skipNextFullPersistCountRef.current > 0) skipNextFullPersistCountRef.current -= 1;
+      if (teilErgebnis.art === "nichts") return;
+      const planeTeil = (verzoegerung: number) => {
+        if (autoPersistTimerRef.current != null) window.clearTimeout(autoPersistTimerRef.current);
+        autoPersistTimerRef.current = window.setTimeout(() => {
+          autoPersistTimerRef.current = null;
+          if (autoPersistPausedRef.current || liveSaveRefreshInFlightRef.current || autoPersistInFlightRef.current) {
+            planeTeil(AUTO_PERSIST_RETRY_MS);
+            return;
+          }
+          autoPersistInFlightRef.current = true;
+          void enqueueSaveWrite(sendeOffeneTeilAenderung)
+            .catch((error) => console.warn("Änderung konnte gerade nicht gespeichert werden.", error))
+            .finally(() => {
+              autoPersistInFlightRef.current = false;
+            });
+        }, verzoegerung);
+      };
+      planeTeil(Math.max(TEIL_SPEICHERN_VERZOEGERUNG_MS, teilNaechsterVersuchRef.current - Date.now()));
+      return () => {
+        if (autoPersistTimerRef.current != null) {
+          window.clearTimeout(autoPersistTimerRef.current);
+          autoPersistTimerRef.current = null;
+        }
+      };
     }
 
     const nextPersistSignature = buildAutoPersistContentSignature(gameState);
@@ -958,6 +1094,8 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       // gespeicherte Aenderung beim naechsten Durchlauf als ungespeichert → 409 → „Save-Konflikt“ und Neuladen.
       if (roomContext ?? readFoundationRoomContextFromLocation()) {
         autoPersistContentSignatureRef.current = nextPersistSignature;
+        teilStand.uebernimmOhneListen(gameState);
+        stosseSpeichernAn();
       }
       return;
     }
@@ -1015,6 +1153,8 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       // eingereihter Write sein withFreshSaveVersion berechnen, bevor diese
       // Version notiert ist, und sich erneut selbst einen 409 bauen.
       void enqueueSaveWrite(async () => {
+        // Inzwischen kennt der Server alles Nötige (eigener Weg lief vorher in der Schlange): nichts mehr zu schreiben.
+        if (teilStand.pruefe(snapshot)?.art === "nichts") return null;
         const response = await putFoundationGameState(
           buildFoundationPersistPutBody({
             saveId: activeSaveId,
@@ -1045,6 +1185,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
           saves?: SaveSummary[];
         };
         noteKnownSaveVersion(payload.save?.saveVersion);
+        teilStand.uebernimm(snapshot);
         return payload;
       })
         .then((payload) => {
@@ -1088,7 +1229,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         autoPersistTimerRef.current = null;
       }
     };
-  }, [activeSaveId, foundationSaveMode, gameState, readMeta.readOnly, setActiveSaveName, setGameState, setSaveSummaries, setPersistenceError]);
+  }, [activeSaveId, foundationSaveMode, gameState, readMeta.readOnly, teilTakt, setActiveSaveName, setGameState, setSaveSummaries, setPersistenceError]);
 
   // STAND-ABGLEICH (lib/foundation/stand-abgleich.ts): eine Stelle fuer alle Seiten. Raeume haben ihren eigenen Takt
   // (use-foundation-live-sync).
@@ -1146,6 +1287,8 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     changeFoundationSaveMode,
     clearSaveScopedFeeds,
     skipNextFullPersistCountRef,
+    speichereGezielt,
+    vermerkeGespeichert: (aenderung: (stand: GameState) => GameState) => teilStand.vermerke(aenderung),
     hasPersistedInitialState,
     hasLoadedPersistentState,
     foundationViewTransitionUntilRef,

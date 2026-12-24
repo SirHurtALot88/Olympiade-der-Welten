@@ -19,6 +19,8 @@ export type EigenerSpieler = {
   verletzt?: boolean;
   /** V3: Name und Restdauer als Hover-Text. */
   verletzungText?: string | null;
+  /** Draft: sein Vertrag in einem Wort, z. B. „3 Saisons · 4,2 C“. */
+  vertragText?: string | null;
 };
 
 export type KandidatEintrag = {
@@ -48,6 +50,7 @@ export type KaderListenZeile = {
   zaehltNicht: boolean;
   verletzt: boolean;
   verletzungText?: string | null;
+  vertragText?: string | null;
 };
 
 export function baueKaderListe(input: {
@@ -60,8 +63,8 @@ export function baueKaderListe(input: {
   const gesund = mitWert.filter((s) => !s.verletzt).sort((a, b) => b.wert - a.wert || a.name.localeCompare(b.name, "de"));
   const verletzt = mitWert.filter((s) => s.verletzt).sort((a, b) => b.wert - a.wert || a.name.localeCompare(b.name, "de"));
 
-  type Eintrag = { playerId: string; name: string; className: string; portraitUrl: string | null; wert: number; text: string; neu: boolean };
-  const reihe: Eintrag[] = gesund.map((s) => ({ playerId: s.playerId, name: s.name, className: s.className, portraitUrl: s.portraitUrl, wert: s.wert, text: String(Math.round(s.wert)), neu: false }));
+  type Eintrag = { playerId: string; name: string; className: string; portraitUrl: string | null; wert: number; text: string; neu: boolean; vertragText?: string | null };
+  const reihe: Eintrag[] = gesund.map((s) => ({ playerId: s.playerId, name: s.name, className: s.className, portraitUrl: s.portraitUrl, wert: s.wert, text: String(Math.round(s.wert)), neu: false, vertragText: s.vertragText }));
   let kandidatIndex = -1;
   if (input.kandidat && !reihe.some((e) => e.playerId === input.kandidat!.playerId)) {
     const k = input.kandidat;
@@ -79,7 +82,7 @@ export function baueKaderListe(input: {
     verletzt: false,
   }));
   for (const s of verletzt) {
-    zeilen.push({ playerId: s.playerId, name: s.name, className: s.className, portraitUrl: s.portraitUrl, wert: s.wert, text: String(Math.round(s.wert)), platz: null, neu: false, raus: false, zaehltNicht: true, verletzt: true, verletzungText: s.verletzungText });
+    zeilen.push({ playerId: s.playerId, name: s.name, className: s.className, portraitUrl: s.portraitUrl, wert: s.wert, text: String(Math.round(s.wert)), platz: null, neu: false, raus: false, zaehltNicht: true, verletzt: true, verletzungText: s.verletzungText, vertragText: s.vertragText });
   }
   return { zeilen, trennNach: reihe.length > top ? top : null };
 }

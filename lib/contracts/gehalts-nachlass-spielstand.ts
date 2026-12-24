@@ -1,0 +1,67 @@
+/**
+ * Anbindung des Gehaltsnachlasses an den Spielstand (`gehalts-nachlass.ts`): gilt die Regel, wie ist der Ruf, und schliesst die KI für dieses Team ab?
+ */
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { gehaltsNachlass, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { gehaltsNachlassAktivFuer } from "@/lib/resolve/gehalts-nachlass";
+import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
+import { alleTraitsVon } from "@/lib/marketing/marketing-klausel";
+
+export type GehaltsNachlassKontext = {
+  /** Sponsor-Ruf des Klubs (0 bis 100) oder `null`. */
+  ruf: number | null;
+  /** KI-Abschluss: es gibt keine Verhandlung, der Nachlass steckt direkt in der Forderung. */
+  alsForderung: boolean;
+  verlaengerung: boolean;
+};
+
+/** Schliesst hier die KI ab (KI-Klub oder an die KI delegierte Verträge eines Menschen)? */
+export function kiSchliesstAb(gameState: GameState, teamId: string): boolean {
+  const settings = getTeamControlSettings(gameState, teamId);
+  if (!settings) return false;
+  return settings.controlMode === "ai" || isBereichDelegiert(settings, "transfers");
+}
+
+/** `null`, solange die Regel nicht gilt: dann rechnet die Verhandlung wie bisher. */
+export function gehaltsNachlassKontext(gameState: GameState, teamId: string, opts: { verlaengerung?: boolean } = {}): GehaltsNachlassKontext | null {
+  if (!gehaltsNachlassAktivFuer(gameState)) return null;
+  let ruf: number | null = null;
+  try {
+    const wert = rufFuer(gameState)[teamId]?.wert;
+    ruf = typeof wert === "number" && Number.isFinite(wert) ? wert : null;
+  } catch {
+    ruf = null;
+  }
+  return { ruf, alsForderung: kiSchliesstAb(gameState, teamId), verlaengerung: Boolean(opts.verlaengerung) };
+}
+
+export type GehaltsNachlassSpieler = { teamFit: number | null | undefined; rosterPlayers: readonly Player[]; angefressen?: boolean };
+
+/** Der Nachlass EINES Spielers beim Klub, aus Spielstand-Daten (gleiche Eingaben wie in der Verhandlung). */
+export function gehaltsNachlassVon(kontext: GehaltsNachlassKontext, player: Player, daten: GehaltsNachlassSpieler): GehaltsNachlass {
+  return gehaltsNachlass({
+    teamFit: daten.teamFit,
+    spielerStaerke: player.ovr,
+    mitspielerStaerken: daten.rosterPlayers.filter((p) => p.id !== player.id).map((p) => p.ovr ?? 0),
+    ruf: kontext.ruf,
+    traits: alleTraitsVon(player),
+    angefressen: daten.angefressen,
+    verlaengerung: kontext.verlaengerung,
+  });
+}
+
+/**
+ * Faktor auf das Gehalt, wo die KI ohne Verhandlung abschliesst (KI-Schnellkauf, Draft zu Festkonditionen): 1 solange die Regel aus ist.
+ */
+export function gehaltsNachlassFaktorFuerAbschluss(
+  gameState: GameState,
+  teamId: string,
+  player: Player | null | undefined,
+  daten: GehaltsNachlassSpieler,
+): number {
+  if (!player) return 1;
+  const kontext = gehaltsNachlassKontext(gameState, teamId);
+  return kontext ? 1 - gehaltsNachlassVon(kontext, player, daten).anteil : 1;
+}

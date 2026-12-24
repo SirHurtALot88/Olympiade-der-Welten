@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
  *        -> { ansicht: LigaDraftAnsicht | null, hintergrundLaeuft }
  *   POST /api/draft { saveId, teamId, aktion, erwarteteNr, … , roomCode/participantId/seatToken/userId }
  *
- * Aktionen: `ki_schritt` (maxPicks, Standard 1, hoechstens 8), `ki_hintergrund` (KI faehrt im Hintergrund bis zum
+ * Aktionen: `ki_schritt` (maxPicks, Standard 1, hoechstens 8), `ki_anhalten` (Hintergrundlauf nach dem Schub anhalten), `ki_hintergrund` (KI faehrt im Hintergrund bis zum
  * naechsten Menschen), `pick` (playerId), `auslassen`, `fertig`, `ueberspringen` (variante "A" | "B"), `auto_pick` (an,
  * optional zielTeamId: fuer ein fremdes Team nur der Gastgeber), `starten` (Gastgeber; legt den Draft an, falls keiner
  * laeuft), `abbrechen` (Gastgeber; Draft -> fertig, Marktsperre weg).
@@ -39,20 +39,25 @@ import {
   frageDraftLaufzeit,
   frageDraftPreis,
   bucheMenschUeberspringen,
+  halteHintergrundLaufAn,
   istHintergrundLaufAktiv,
   laufeKiImHintergrund,
   laufeKiZuegeMitClaude,
+  liesHintergrundFortschritt,
   LigaDraftFehler,
+  LIGA_DRAFT_REST_HAPPEN_BUDGET_MS,
   LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS,
   LIGA_DRAFT_VOR_JE_HAPPEN,
   setzeMenschAutoPick,
   setzeDraftWunschliste,
+  setzeLiegengebliebenenLaufFort,
   setzeMenschStartWahl,
   spieltNochEinMensch,
   starteLigaDraft,
 } from "@/lib/draft/liga-draft-dienst";
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, wartetAufStartWahl } from "@/lib/draft/liga-draft-modell";
 import { baueLigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { laufeScoutVorDraft } from "@/lib/scouting/scout-auftraege";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -64,6 +69,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 type DraftAktion =
   | "ki_schritt"
   | "ki_hintergrund"
+  | "ki_anhalten"
   | "pick"
   | "preis_fragen"
   | "laufzeit_fragen"
@@ -79,6 +85,7 @@ type DraftAktion =
 const AKTIONEN = new Set<DraftAktion>([
   "ki_schritt",
   "ki_hintergrund",
+  "ki_anhalten",
   "pick",
   "preis_fragen",
   "laufzeit_fragen",
@@ -156,8 +163,22 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const saveId = url.searchParams.get("saveId")?.trim() ?? "";
     if (!saveId) return NextResponse.json({ error: "saveId_fehlt" }, { status: 400 });
-    const save = createPersistenceService().getSaveById(saveId);
+    // Fortschritts-Takt waehrend des KI-Laufs: nur Zaehler aus dem Speicher, ohne den Spielstand zu lesen (24.12.). Laeuft nichts,
+    // antwortet die volle Abfrage unten (und setzt einen liegengebliebenen Lauf fort).
+    if (url.searchParams.get("nur") === "fortschritt") {
+      return NextResponse.json({ hintergrundLaeuft: istHintergrundLaufAktiv(saveId), fortschritt: liesHintergrundFortschritt(saveId) });
+    }
+    // Aufbau-Stand fuer den Poller der Shell (24.12.): vorher lud er alle 5 s den ganzen Spielstand (15 MB), um dieses Feld zu lesen.
+    if (url.searchParams.get("nur") === "status" && istHintergrundLaufAktiv(saveId)) {
+      return NextResponse.json({ leagueSetupStatus: "in_progress" });
+    }
+    const persistence = createPersistenceService();
+    const save = persistence.getSaveById(saveId);
     if (!save) return NextResponse.json({ error: "save_not_found" }, { status: 404 });
+    if (url.searchParams.get("nur") === "status") {
+      return NextResponse.json({ leagueSetupStatus: save.gameState.seasonState.leagueSetupStatus ?? null });
+    }
+    if (istEinzelschrittDraftAktiv()) setzeLiegengebliebenenLaufFort({ persistence, saveId, gameState: save.gameState, logPrefix: "[api/draft]" });
     // `mein` (Vorschlag des eigenen GM, Kasse, Pflichtreserve) ist privat: nur fuer ein Team, fuer das der Aufrufer
     // dasselbe Recht hat wie zum Picken (`draft_pick`). Sonst die oeffentliche Sicht ohne `mein` (Review #1619, A7).
     const angefragtesTeam = url.searchParams.get("teamId")?.trim() || null;
@@ -186,7 +207,7 @@ export async function GET(request: Request) {
       vorschau: zahl(url.searchParams.get("vorschau"), 6),
       verlaufLimit: zahl(url.searchParams.get("verlauf"), 40),
     });
-    return NextResponse.json({ ansicht, hintergrundLaeuft: istHintergrundLaufAktiv(saveId) });
+    return NextResponse.json({ ansicht, hintergrundLaeuft: istHintergrundLaufAktiv(saveId), fortschritt: liesHintergrundFortschritt(saveId) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "draft_lesen_fehlgeschlagen" }, { status: 500 });
   }
@@ -276,6 +297,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, angebot: frageDraftLaufzeit({ persistence, saveId, teamId, playerId: body.playerId }) });
     }
 
+    // Pause bzw. „Immer vorspulen“ aus: schreibt nichts, der laufende Vorlauf hört nach seinem Schub auf.
+    if (aktion === "ki_anhalten") {
+      halteHintergrundLaufAn(saveId);
+      return NextResponse.json({ success: true });
+    }
+
     let ergebnis: Record<string, unknown> = {};
     switch (aktion) {
       case "starten": {
@@ -301,17 +328,23 @@ export async function POST(request: Request) {
         holeScoutVorDraftNachVorErstemPick(persistence, saveId, vorher.gameState);
         // Kehrt sofort zurueck; den Fortschritt liest die Seite ueber GET (Variante A/B: „KI pickt fertig“).
         // `schnell`: „Vor zu meinem Pick“ — grosse Happen, ein Schreiben je ~1 s Picks (Dienst: LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS).
+        // Spielt kein Mensch mehr mit (Nachzug), rechnet die KI lange: dann kurze Happen (24.12.).
+        const stand = ligaDraftDieserSaison(vorher.gameState);
+        const happenBudgetMs = stand && spieltNochEinMensch(stand) ? LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS : LIGA_DRAFT_REST_HAPPEN_BUDGET_MS;
         void laufeKiImHintergrund({
           persistence,
           saveId,
           logPrefix: "[api/draft]",
-          ...(body.schnell === true ? { jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN, happenBudgetMs: LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS } : {}),
+          ...(body.schnell === true ? { jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN, happenBudgetMs } : {}),
         }).catch(() => undefined);
         ergebnis = { gestartet: true };
         break;
       }
       case "pick":
         if (!body.playerId) return fehler("playerId_fehlt", 400);
+        // DRAFT_VERHANDLUNG (24.12.): der Pick laeuft ueber den Verhandlungstisch (`/api/transfermarkt/buy`). Eine offene alte Seite, die noch
+        // direkt pickt, bekommt den Hinweis zum Neuladen statt eines Vertrags zu Festkonditionen.
+        if (draftVerhandlungAktivFuer(vorher.gameState)) return fehler("draft_nur_mit_verhandlung", 409);
         ergebnis = bucheMenschPick({
           persistence,
           saveId,
@@ -335,13 +368,13 @@ export async function POST(request: Request) {
         // „Selbst kaufen“: die KI pickt sofort durch (Hintergrundlauf), sobald alle gewaehlt haben und kein Mensch mehr
         // mitspielt. Spielt noch einer, treibt dessen Seite den Takt.
         if (wahl === "selbst" && !wartetAufStartWahl(draft) && !spieltNochEinMensch(draft)) {
-          // Alle KI-Picks in einem Happen mit einem Schreiben (Tempo, 21.11.).
+          // Kurze Happen mit Pausen, damit die Seite waehrenddessen antwortet (24.12.).
           void laufeKiImHintergrund({
             persistence,
             saveId,
             logPrefix: "[api/draft]",
             jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN,
-            happenBudgetMs: LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS,
+            happenBudgetMs: LIGA_DRAFT_REST_HAPPEN_BUDGET_MS,
           }).catch(() => undefined);
         }
         ergebnis = { draft };
@@ -387,7 +420,7 @@ export async function POST(request: Request) {
             saveId,
             logPrefix: "[api/draft]",
             jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN,
-            happenBudgetMs: LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS,
+            happenBudgetMs: LIGA_DRAFT_REST_HAPPEN_BUDGET_MS,
           }).catch(() => undefined);
         }
         ergebnis = { draft };

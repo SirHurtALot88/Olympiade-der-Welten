@@ -157,6 +157,7 @@ import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
 import { draftGehaltSpanneFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { draftLaufzeitFuer } from "@/lib/resolve/draft-laufzeit";
+import { draftVerhandlungFuer } from "@/lib/resolve/draft-verhandlung";
 import { kiScoutZielFuer } from "@/lib/resolve/ki-scout-ziel";
 import { teamKernFuer } from "@/lib/resolve/team-kern";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
@@ -253,6 +254,7 @@ import { verhandlungKlauselnFuer } from "@/lib/resolve/verhandlung-klauseln";
 import { einsatzBoniFuer } from "@/lib/resolve/einsatz-boni";
 import { kiKaeuferFuer } from "@/lib/resolve/ki-kaeufer";
 import { verhandlungSpielerFuer } from "@/lib/resolve/verhandlung-spieler";
+import { gehaltsNachlassFuer } from "@/lib/resolve/gehalts-nachlass";
 import { handgeldNurFreiFuer } from "@/lib/resolve/handgeld-nur-frei";
 import { auslandReichtumFuer } from "@/lib/resolve/ausland-reichtum";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
@@ -507,6 +509,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("spannenSaat", "spannenSaat", spannenSaatFuer(gs, md)),
     z("draftGehaltSpanne", "draftGehaltSpanne", draftGehaltSpanneFuer(gs, md)),
     z("draftLaufzeit", "draftLaufzeit", draftLaufzeitFuer(gs, md)),
+    z("draftVerhandlung", "draftVerhandlung", draftVerhandlungFuer(gs, md)),
     z("kiScoutZiel", "kiScoutZiel", kiScoutZielFuer(gs, md)),
     z("teamKern", "teamKern", teamKernFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
@@ -528,6 +531,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verhandlungSpielraum", "verhandlungSpielraum", verhandlungSpielraumFuer(gs, md)),
     z("verhandlungInteressen", "verhandlungInteressen", verhandlungInteressenFuer(gs, md)),
     z("verhandlungSpieler", "verhandlungSpieler", verhandlungSpielerFuer(gs, md)),
+    z("gehaltsNachlass", "gehaltsNachlass", gehaltsNachlassFuer(gs, md)),
     z("verhandlungKlauseln", "verhandlungKlauseln", verhandlungKlauselnFuer(gs, md)),
     z("einsatzBoni", "einsatzBoni", einsatzBoniFuer(gs, md)),
     z("kiKaeufer", "kiKaeufer", kiKaeuferFuer(gs, md)),

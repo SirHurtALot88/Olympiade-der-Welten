@@ -10,6 +10,8 @@ Löst für neue Spiele die Regel „im Draft nur 1-Jahres-Verträge“ (19.11.) 
 
 ## Regel
 
+Seit 24.12. verhandelt der Mensch den Pick (`draft-verhandlung.md`); der erste Punkt gilt nur noch ohne den Stempel `draftVerhandlung`.
+
 - **Mensch:** wählt beim Pick 1 bis 5 Saisons. Vorbelegt ist die Wunschlänge des Spielers. Kein Feilschen, keine Absage: jede Länge hat einen festen Preis.
 - **Preis je Länge:** Draft-Gehalt × Faktor. Aufschlag außerhalb des Fensters des Spielers (`laufzeitFensterFuer`), kleiner Nachlass für längere Verträge (`laufzeit-plan.md`). Gehalt und Listenpreis bleiben in der Anzeige verschleierte Spannen.
 - **KI und Auto-Pick:** picken mit 1 Saison. Am Draft-Ende vergibt der Nachlauf (`lib/draft/draft-laufzeit-nachlauf.ts`, einmal je Draft) die Längen. Nur innerhalb des Fensters des Spielers, das Gehalt steigt dabei nie, keine Kasse wird angefasst.
