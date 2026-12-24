@@ -975,9 +975,32 @@
     for(const u of aktiv){
       const e=chaVon(u); if(!e||e.folgt||e.gerufen||rennT<(u.startT||0)+zfSimVon(1.2+0.7*(u.id%8)))continue;
       e.gerufen=true;
-      schwebe({...laeuferSchwebeXY(u,-34),txt:CHA.ruf,life:2.2,crit:true,_laeufer:u.id});
+      zfChaRufBis.set(u,[rennT,rennT+zfSimVon(2.6)]);                          // Iso-Welt: Plakette an der Figur (zfChaPost)
+      schwebe({...laeuferSchwebeXY(u,-34),txt:CHA.ruf,life:2.2,crit:true,_laeufer:u.id});   // Seitenansicht: Schwebetext
       feedEreignis(u.seite,u.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
     }
+  }
+  // RUF AN DER FIGUR IN DER ISO-WELT (nur Bild): dort zeichnet die Bahn keine Schwebetexte (65-02). Die Lauf-Schleife merkt je Rufer die Stelle (zfChaMarke),
+  // nach allen Figuren zeichnet zfChaPost eine goldene Plakette mit Stiel zum Kopf; liegen zwei uebereinander, rueckt die obere weiter hoch.
+  const zfChaRufBis=new WeakMap(), zfChaListe=[];
+  function zfChaMarke(u,x,y,sk,arg){
+    const r=zfChaRufBis.get(u); if(!r||u.fertig!=null||u.raus||rennT<r[0]||rennT>=r[1])return;
+    zfChaListe.push({x,top:zfSpezOben(arg||u,y,sk),rest:(r[1]-rennT)/(r[1]-r[0])});
+  }
+  function zfChaPost(textF){
+    if(!zfChaListe.length)return;
+    const g=Math.max(2,Math.round(zfIsoStufe()/18)), fs=Math.round(4.2*g+6), th=Math.round(fs*1.5), belegt=[];
+    ctx.save(); ctx.font="bold "+fs+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    for(const q of zfChaListe.sort((a,b)=>b.top-a.top)){
+      const w=ctx.measureText(CHA.ruf).width+fs, cx=Math.round(q.x); let cy=Math.round(q.top-th*1.1), n=0;
+      while(n++<8&&belegt.some(p=>Math.abs(cx-p.x)<(w+p.w)/2&&Math.abs(cy-p.y)<th+2))cy-=th+3;
+      belegt.push({x:cx,y:cy,w});
+      ctx.globalAlpha=q.rest<0.2?q.rest*5:1; ctx.lineWidth=2; ctx.strokeStyle="#e8b33c"; ctx.fillStyle="#0b1424";
+      ctx.beginPath(); ctx.moveTo(cx,cy+th/2); ctx.lineTo(cx,q.top); ctx.stroke();
+      ctx.fillRect(cx-w/2,cy-th/2,w,th); ctx.strokeRect(cx-w/2,cy-th/2,w,th);
+      ctx.fillStyle="#ffd977"; textF.call(ctx,CHA.ruf,cx,cy+1);
+    }
+    ctx.restore(); zfChaListe.length=0;
   }
   // Persoenlichkeit des Laeufers (Schluessel und Wort), einmal je Laeufer
   function zfBzPers(u){

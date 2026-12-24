@@ -70912,9 +70912,32 @@
     for(const u of aktiv){
       const e=chaVon(u); if(!e||e.folgt||e.gerufen||rennT<(u.startT||0)+zfSimVon(1.2+0.7*(u.id%8)))continue;
       e.gerufen=true;
-      schwebe({...laeuferSchwebeXY(u,-34),txt:CHA.ruf,life:2.2,crit:true,_laeufer:u.id});
+      zfChaRufBis.set(u,[rennT,rennT+zfSimVon(2.6)]);                          // Iso-Welt: Plakette an der Figur (zfChaPost)
+      schwebe({...laeuferSchwebeXY(u,-34),txt:CHA.ruf,life:2.2,crit:true,_laeufer:u.id});   // Seitenansicht: Schwebetext
       feedEreignis(u.seite,u.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
     }
+  }
+  // RUF AN DER FIGUR IN DER ISO-WELT (nur Bild): dort zeichnet die Bahn keine Schwebetexte (65-02). Die Lauf-Schleife merkt je Rufer die Stelle (zfChaMarke),
+  // nach allen Figuren zeichnet zfChaPost eine goldene Plakette mit Stiel zum Kopf; liegen zwei uebereinander, rueckt die obere weiter hoch.
+  const zfChaRufBis=new WeakMap(), zfChaListe=[];
+  function zfChaMarke(u,x,y,sk,arg){
+    const r=zfChaRufBis.get(u); if(!r||u.fertig!=null||u.raus||rennT<r[0]||rennT>=r[1])return;
+    zfChaListe.push({x,top:zfSpezOben(arg||u,y,sk),rest:(r[1]-rennT)/(r[1]-r[0])});
+  }
+  function zfChaPost(textF){
+    if(!zfChaListe.length)return;
+    const g=Math.max(2,Math.round(zfIsoStufe()/18)), fs=Math.round(4.2*g+6), th=Math.round(fs*1.5), belegt=[];
+    ctx.save(); ctx.font="bold "+fs+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    for(const q of zfChaListe.sort((a,b)=>b.top-a.top)){
+      const w=ctx.measureText(CHA.ruf).width+fs, cx=Math.round(q.x); let cy=Math.round(q.top-th*1.1), n=0;
+      while(n++<8&&belegt.some(p=>Math.abs(cx-p.x)<(w+p.w)/2&&Math.abs(cy-p.y)<th+2))cy-=th+3;
+      belegt.push({x:cx,y:cy,w});
+      ctx.globalAlpha=q.rest<0.2?q.rest*5:1; ctx.lineWidth=2; ctx.strokeStyle="#e8b33c"; ctx.fillStyle="#0b1424";
+      ctx.beginPath(); ctx.moveTo(cx,cy+th/2); ctx.lineTo(cx,q.top); ctx.stroke();
+      ctx.fillRect(cx-w/2,cy-th/2,w,th); ctx.strokeRect(cx-w/2,cy-th/2,w,th);
+      ctx.fillStyle="#ffd977"; textF.call(ctx,CHA.ruf,cx,cy+1);
+    }
+    ctx.restore(); zfChaListe.length=0;
   }
   // Persoenlichkeit des Laeufers (Schluessel und Wort), einmal je Laeufer
   function zfBzPers(u){
@@ -90820,6 +90843,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
       if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
+      if(zfIsoAn&&chaAn())zfChaMarke(u,x,y,sk0,parcSpriteArg);   // Charakter: Ruf an der Figur (nur Bild)
       if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0,parcSpriteArg);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
@@ -91092,6 +91116,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
     if(zfIsoAn&&zfAbsListe)zfAbsMarkePost(bahnTextOrigF);
+    if(zfIsoAn&&chaAn())zfChaPost(bahnTextOrigF);
     if(zfIsoAn&&zfAbAn())zfSpezPost();   // S3: die Pfeile der Spezialisten ueber allen Figuren   // S2: Ring, Pfeil und Beschriftung des Tackles an der Engstelle ueber allen Figuren
     ctx.globalAlpha=1;   // s. `wartet`-Dimmung oben — nichts Nachfolgendes soll sie erben.
     // S-N5b STATIONSDUELL-TAFEL MIT SIEGER (Spurt): spurtStationsduellTafelZeichnen() (63-04).
@@ -103937,7 +103962,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Charakter und Anweisungen: nur wer NICHT hoert, ruft (die anderen tun, was angesagt ist, und das sieht man am Laufen).
   function tdmKoerperAnweisung(e,still){
     const A=U[e.wer]; if(!A||still||e.folgt)return;
-    schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.2,crit:true,randHell:true,gross:true});
+    schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true});   // goldene Plakette mit Stiel zur Figur (wie die Persoenlichkeitsworte)
     feedEreignis(A.side,A.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
   }
   function tdmKoerperRempler(e,still){
