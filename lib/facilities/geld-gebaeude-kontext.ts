@@ -13,7 +13,7 @@ import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 const fanSchnittMerker = new WeakMap<object, number>();
 
 /** Fanbasis eines Klubs: der gespeicherte Arena-Stand, sonst seine Ausgangslage (vor dem ersten Heimspiel). */
-function fanbasisVon(gameState: GameState, teamId: string): number {
+export function fanbasisVon(gameState: GameState, teamId: string): number {
   const gespeichert = gameState.seasonState.arena?.[teamId]?.fanbasis;
   if (typeof gespeichert === "number" && gespeichert > 0) return gespeichert;
   try {
