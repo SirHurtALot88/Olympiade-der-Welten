@@ -101,9 +101,20 @@ describe("Apron-Warnung", () => {
     expect(apronWarnungText(w).satz).toContain("mit 6,0 C Handgeld je Saison");
   });
 
-  it("schätzt im laufenden Draft die Linien mindestens am Referenzgehalt", () => {
-    const draft = spielstand({ a: 40, b: 30, c: 30, d: 30 }, { ligaDraft: { status: "laeuft" } });
+  it("nimmt im laufenden Draft die Prognose aus Picks und Restkassen statt des halb leeren Medians", () => {
+    const draft = spielstand(
+      { a: 4, b: 4, c: 4, d: 4 },
+      {
+        ligaDraft: {
+          status: "laeuft",
+          regeln: { maxPicksJeTeam: 16 },
+          teams: Object.fromEntries(["a", "b", "c", "d"].map((id) => [id, { startKasse: 300, status: "aktiv" }])),
+          verlauf: [],
+        },
+      },
+    );
     const kontext = apronKontext(draft, "a")!;
+    // Je Klub 4 C heute plus 6 offene Plätze: die Linie liegt weit über dem heutigen Median von 4 C.
     expect(kontext.linie1).toBeGreaterThan(60);
     expect(kontext.vorlaeufig).toBe(true);
     expect(apronKaufWarnung(draft, "a", { playerId: "neu", gehalt: 5 })).toBeNull();

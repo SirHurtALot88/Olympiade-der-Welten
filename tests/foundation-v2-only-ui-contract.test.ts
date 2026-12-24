@@ -68,7 +68,7 @@ describe("foundation v2-only ui contract", () => {
     expect(foundationText).not.toContain('setFoundationView("inbox"');
   });
 
-  it("trennt Spielerprofil (Seite; „Vergleich“ seit 20.12., achter Reiter „Beziehungen“ nur bei geführten Beziehungen seit 16.12., Awards seit 23.12. auf der Karriereseite) und Kurzprofil (Drawer mit kompakten Reitern) in zwei Bauteile", async () => {
+  it("trennt Spielerprofil (Seite; „Vergleich“ seit 20.12., achter Reiter „Beziehungen“ nur bei geführten Beziehungen seit 16.12., Awards seit 23.12. auf der Karriereseite, „Bericht“ seit 24.12. nur bei fremden Spielern) und Kurzprofil (Drawer mit kompakten Reitern) in zwei Bauteile", async () => {
     const seite = await fs.readFile(`${root}/app/foundation/spielerprofil/SpielerprofilSeite.tsx`, "utf8");
     const kurz = await fs.readFile(`${root}/app/foundation/spielerprofil/SpielerKurzprofil.tsx`, "utf8");
     const dienst = await fs.readFile(`${root}/lib/foundation/player-profile-service.ts`, "utf8");
@@ -77,10 +77,10 @@ describe("foundation v2-only ui contract", () => {
     const huelle = await fs.readFile(`${root}/app/foundation/FoundationShellRouterBody.tsx`, "utf8");
     expect(huelle).toContain("sichtbareProfilReiter");
     expect(seite).toContain("FoundationBandSlot");
-    expect(dienst.match(/\{ id: "/g)?.length).toBe(8);
+    expect(dienst.match(/\{ id: "/g)?.length).toBe(9);
     expect(dienst).toContain('id: "relations"');
     expect(dienst).not.toContain('id: "achievements"');
-    expect(dienst).not.toContain('id: "report"');
+    expect(dienst).toContain('id: "report"');
     // Der Drawer hat eigene kompakte Reiter (nicht die der Seite) und den Knopf „Ganzes Profil öffnen“.
     expect(kurz).not.toContain("PLAYER_PROFILE_TABS");
     expect(kurz).toContain("Ganzes Profil öffnen");

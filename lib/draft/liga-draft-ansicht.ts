@@ -12,7 +12,9 @@
  * `vorschau` Folgezuege (Standard 6 = „Danach am Zug“ im Mockup) und merkt sich das Ergebnis je Draft-Stand.
  * „gefragt“ zaehlt deshalb ueber diese Teams, nicht ueber alle 32.
  */
+import { draftGeldLageFuer, type GeldLage } from "@/lib/finance/liga-geld";
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { draftAbgesagteSpieler } from "@/lib/draft/draft-verhandlung";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, LigaDraftEintrag, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
@@ -218,6 +220,8 @@ export type LigaDraftAnsicht = {
     gehaltNachDraft?: number | null;
     /** Stand für die Apron-Warnung (Linien im Draft mindestens am Referenzgehalt); `null` ohne Linien. */
     apron: ApronKontext | null;
+    /** „Geld in der Liga“ (24.12.): Gehalt, tragbar, empfohlen, geschätzte Linien; `null` außerhalb des Startdrafts. */
+    geld: GeldLage | null;
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
     pflichtReserve: number;
     /** Hoechstens so viel Abloese fuer diesen Pick (Kasse − Pflichtreserve; unter dem Minimum bleibt der billigste immer). */
@@ -236,6 +240,8 @@ export type LigaDraftAnsicht = {
     picksBisZug: number | null;
     /** Erfragte Preise (Spieler-ID -> genaue Ablöse): diese zeigt das Brett dem eigenen Team genau, alles andere bleibt Spanne. */
     preisAuskunft: Record<string, number>;
+    /** DRAFT_VERHANDLUNG: Spieler, die nach einer Absage erst beim naechsten eigenen Pick wieder ansprechbar sind. */
+    abgesagt: string[];
   };
 };
 
@@ -446,7 +452,7 @@ export function baueLigaDraftAnsicht(input: {
     );
     const vorschlag =
       draft.status === "laeuft" || imNachzugOffen
-        ? kiBewertungGemerkt(gameState, saveId, draft, teamId, pool).top
+        ? kiBewertungGemerkt(gameState, saveId, draft, teamId, pool).top.filter((id) => !draftAbgesagteSpieler(draft, teamId).has(id))
         : [];
     vorschlag.forEach(karte);
     // Ueber die ganze Reihenfolge suchen (Rest der Runde plus naechste), nicht nur in der kurzen Vorschau: sonst hiess es ab 13 Picks
@@ -487,6 +493,7 @@ export function baueLigaDraftAnsicht(input: {
       },
       gemeinsameKasse: draftKasseAus(gameState, rahmen.stand),
       apron: apronKontext(gameState, teamId),
+      geld: draftGeldLageFuer(gameState, teamId, zeige),
       maxAbloese:
         Math.round(
           Math.min(
@@ -499,6 +506,7 @@ export function baueLigaDraftAnsicht(input: {
       kaderOpt: kaderOptFuer(gameState, teamId, draft.regeln),
       picksBisZug: index >= 0 ? index : null,
       naechsterZug: index >= 0 ? { runde: meineFolge[index]!.runde, platz: meineFolge[index]!.platz } : null,
+      abgesagt: [...draftAbgesagteSpieler(draft, teamId)],
       preisAuskunft: Object.fromEntries(
         (betrachter.preisAuskunft ?? []).flatMap((id) => {
           const spieler = gameState.players.find((p) => p.id === id);

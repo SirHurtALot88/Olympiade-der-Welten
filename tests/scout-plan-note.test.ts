@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { mappeSpaltenVorlage, MAPPE_SPALTEN } from "@/app/foundation/scouting-plan/mappe-spalten";
+import { standardBreiten } from "@/app/foundation/shared/spalten-layout";
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
 import { SCOUT_IRRTUM_PUNKTE, scoutIrrtum } from "@/lib/scouting/scout-irrtum";
-import { scoutNote, scoutNotePunkte, type ScoutNoteEingabe, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
+import { scoreToScoutGrade } from "@/lib/scouting/scout-verdict-service";
+import { scoutFitFarbe, scoutNote, scoutNoteFarbe, scoutNotePunkte, scoutNoteZerlegung, type ScoutNoteEingabe, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 
 const reihe = Array.from({ length: 101 }, (_, i) => i);
 const rahmen: ScoutNoteRahmen = { feld: { staerke: reihe, potenzial: reihe, gehalt: reihe, marktwert: reihe }, eigene: {}, gehaltDeckel: 80, spezialist: 90 };
@@ -103,5 +106,59 @@ describe("Nebel-Körbe enden bei 100 (Chris 22.12.)", () => {
     }
     expect(nebelKorb(100, 10)).toEqual({ von: 90, bis: 100 });
     expect(nebelKorb(73, 10)).toEqual({ von: 70, bis: 79 });
+  });
+});
+
+describe("Scout-Note: Farbe (Chris, 24.12.)", () => {
+  it("Heat-Skala: 1 blau, 2 grün, 3 gelb, 4 orange, 5 und 6 rot; ohne Note keine Farbe", () => {
+    expect([1, 2, 3, 4, 5, 6].map((n) => scoutNoteFarbe(n))).toEqual(["blau", "gruen", "gelb", "orange", "rot", "rot"]);
+    expect(scoutNoteFarbe(null)).toBeNull();
+    expect(scoutNoteFarbe(0)).toBeNull();
+  });
+});
+
+describe("Scout-Mappe: Gehalt- und Fit-Farbe (Chris, 24.12.)", () => {
+  it("Fit: hohe Pluswerte blau und grün, um null gelb, Minus orange und rot", () => {
+    expect([17, 12, 8, 6, 5, 0, -5, -6, -11, -12].map(scoutFitFarbe)).toEqual(["blau", "blau", "gruen", "gruen", "gelb", "gelb", "gelb", "orange", "orange", "rot"]);
+  });
+
+  it("Spalten: unberührt bleibt die alte Spur, gezogen gilt genau die Breite", () => {
+    const standard = standardBreiten(MAPPE_SPALTEN);
+    const ohne = mappeSpaltenVorlage(standard);
+    expect(ohne.vorlage).toContain("minmax(calc(var(--u) * 7), 1.2fr)");
+    expect(ohne.minBreite).toBeCloseTo(68.6, 1);
+    const gezogen = mappeSpaltenVorlage({ ...standard, por: 6 });
+    expect(gezogen.vorlage).toContain("calc(var(--u) * 6)");
+    expect(gezogen.minBreite).toBeCloseTo(72, 1);
+  });
+});
+
+describe("Scout-Note als Punkte je Teil (24.12.)", () => {
+  const teuer: ScoutNoteRahmen = { ...rahmen, eigene: { a: 50, b: 60 }, gehaltDeckel: 60 };
+
+  it("50 plus die gezeigten Teile ergibt die gezeigte Summe, und die Summe (oder die Kappung) ergibt die gezeigte Note", () => {
+    let kappungen = 0;
+    for (const alter of [19, 23, 27, 32, 38])
+      for (const staerke of [3, 41, 58, 77, 99])
+        for (const gehalt of [2, 33, 59, 62, 97])
+          for (const irrtum of [-9.7, -1.3, 0, 4.4, 9.9])
+            for (const gemieden of [false, true]) {
+              const s = spieler({ alter, staerke: genau(staerke), potenzial: genau(Math.min(100, staerke + 17)), gehalt: genau(gehalt), marktwert: genau(gehalt), irrtum, gemieden, fit: irrtum, disziplinen: { a: genau(staerke), b: genau(staerke) } });
+              const z = scoutNoteZerlegung(teuer, s);
+              const n = scoutNote(teuer, s)!;
+              expect(50 + z.teile.reduce((a, t) => a + t.punkte, 0)).toBe(z.summe);
+              expect(scoreToScoutGrade(z.kappung?.auf ?? z.summe).label).toBe(n.text);
+              expect(z.teile.some((t) => t.id === "alter")).toBe(alter >= 32);
+              if (z.kappung) kappungen++;
+              else expect(z.summe).toBe(Math.floor(n.punkte));
+            }
+    expect(kappungen).toBeGreaterThan(0);
+  });
+
+  it("die Kappung nennt den Grund", () => {
+    const star = spieler({ staerke: genau(99), potenzial: genau(99), gehalt: genau(90), marktwert: genau(1), disziplinen: { a: genau(99), b: genau(99) }, fit: 20 });
+    expect(scoutNoteZerlegung(teuer, star).kappung).toEqual({ auf: 30, grund: "für uns zu teuer" });
+    expect(scoutNoteZerlegung(teuer, { ...star, gemieden: true }).kappung).toEqual({ auf: 16, grund: "von einer Rasse, die wir meiden" });
+    expect(scoutNoteZerlegung(rahmen, spieler()).kappung).toBeNull();
   });
 });
