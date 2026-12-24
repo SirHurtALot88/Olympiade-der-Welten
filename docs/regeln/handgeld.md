@@ -14,6 +14,26 @@ Quelle: `transferwelt/gesamtkonzept.md` Abschnitt 6 (Handgeld, Wunschlaufzeit), 
 
 Chris: „Keine Ablöse, kein Handgeld“ (und umgekehrt: wer ablösefrei kommt, bekommt Handgeld). Wer einen Spieler von einem Team **kauft**, zahlt die Ablöse und nichts obendrauf. Bis 21.12. buchte H1 das Handgeld auch bei Käufen mit Ablöse (Vorschau, Menschen-Kauf, KI-Schnellkauf). Jetzt gibt `handgeldFuerKauf` (`lib/contracts/handgeld-spielstand.ts`) `null` für jeden Spieler, der noch in einem Kader steht; Vertragslose zahlen es weiter. Stempel `seasonState.handgeldNurFrei` (`lib/resolve/handgeld-nur-frei.ts`), **nur neue Spiele**, Rückweg `OLY_HANDGELD_NUR_FREI=alt` (Handgeld auch bei Ablöse-Käufen wie bisher), Notbremse `alt-sofort`. Der Angebotskasten zeigt die Handgeld-Zeile nur noch, wenn es welches gibt. Test `tests/verhandlung-interessen.test.ts`.
 
+## Jeder Ablösefreie kostet Handgeld (Chris 24.12., Stempel `handgeldMarktwert`)
+
+Chris: „Ja ablösefreie sollen immer handgeld kosten. Je mehr sie normal an mw hätten desto mehr handgeld. Spieler wo vertrag in vertrag übergeht haben das nicht.“
+
+Anlass (Saisonlauf 24.12.): KI-Klubs verkauften Draft-Spieler zur Saisonmitte ans Ausland (69 Verkäufe, 1147 C) und holten 82 Ablösefreie für zusammen 19 C Handgeld nach.
+
+- **Wer zahlt:** jeder ablösefreie Neuzugang (Vertragslose, freier Markt, auch junger „Nachwuchs“ aus dem Markt, ausgelaufene Verträge anderer Klubs, Vorvertrag), Mensch und KI gleich.
+- **Wer nicht:** Verlängerung im eigenen Klub, Wechsel mit laufendem Vertrag (Ablöse), Picks im Startdraft (dort bleibt nur das freiwillige Extra).
+- **Höhe:** Anteil am **Marktwert**, linear zwischen den Stützpunkten (`HANDGELD_MARKTWERT_KURVE`), darunter 10 %, darüber 55 %.
+
+| Marktwert | 5 | 10 | 15 | 25 | ab 40 |
+|---|---|---|---|---|---|
+| Anteil | 10 % | 25 % | 35 % | 45 % | 55 % |
+| Handgeld | 0,5 | 2,5 | 5,25 | 11,25 | 22 und mehr |
+
+- Sofort aus Kasse und Transferbudget, wie bisher über die Laufzeit zur Apron-Basis (Frage 20). Extra-Handgeld kommt obendrauf.
+- **Mindestkader:** liegt ein Kader darunter, blockiert fehlendes Geld fürs Handgeld einen Vertragslosen bis 15 C Marktwert nicht (die Kasse kann dann leicht ins Minus gehen).
+- **KI beim Verkaufen** (Auslandsangebot, Spielervermittler): wer im Minus ist, über seinem Kaderziel liegt oder den Spieler sonst ablösefrei verlöre, verkauft wie bisher. Sonst nur, wenn das Handgeld eines gleich teuren Ersatzes höchstens die Hälfte des Erlöses ist (`KI_ERSATZ_HANDGELD_ANTEIL_MAX`). Verkäufe zwischen unseren Klubs bleiben, wie sie sind (dort fließt eine echte Ablöse und hebt sich auf).
+- **Stempel:** `seasonState.handgeldMarktwert` (`lib/resolve/handgeld-marktwert.ts`), **nur neue Spiele ab Saison 1**, setzt die Handgeld-Regel voraus. Rückweg `OLY_HANDGELD_MARKTWERT=alt`, Notbremse `alt-sofort`. Kein Saisonlauf in dieser Scheibe. Test `tests/handgeld-marktwert.test.ts`.
+
 ## Stempel und Rückweg
 
 - Unterstempel `seasonState.handgeldRegel` (`lib/resolve/handgeld-regel.ts`), Abfrage nur `handgeldAktivFuer(gameState)`: wahr nur, wenn der Oberschalter `verhandlungNeuFuer` wahr ist **und** dieser Stempel auf neu steht.

@@ -9,6 +9,7 @@ import { summeBesteSechs } from "./schatten-kern";
 import {
   AUSLAND_ANTEIL_GRUND,
   AUSLAND_KI_ANNAHME_ANTEIL,
+  AUSLAND_LUECKE_AUFSCHLAG_MAX,
   AUSLAND_LUECKE_BIS,
   AUSLAND_LUECKE_VON,
   AUSLAND_HOECHST_OHNE_BRACKET,
@@ -56,6 +57,14 @@ export function auslandsAnteil(kontinent: KontinentId, nutzen: number): number {
 /** Der Preis in C (ungerundet). */
 export function auslandsPreisFuerSpieler(mw: number, kontinent: KontinentId, nutzen: number, ohneBracket = false): number {
   return mw * (1 + auslandsSpanne(mw, ohneBracket) * auslandsAnteil(kontinent, nutzen));
+}
+
+/**
+ * HOECHSTGEBOT (Stempel `auslandsMarktpreis`, Chris 24.12.): normal hoechstens der Marktwert; nur bei echter Kaderluecke (`nutzen`, dieselben Schwellen wie oben)
+ * bis `AUSLAND_LUECKE_AUFSCHLAG_MAX` darueber. `lage` ist der Abschlag der Vertragslage (1 = voll).
+ */
+export function auslandsHoechstgebot(mw: number, nutzen: number, lage = 1): number {
+  return mw * (1 + AUSLAND_LUECKE_AUFSCHLAG_MAX * glatt(nutzen, AUSLAND_LUECKE_VON, AUSLAND_LUECKE_BIS)) * Math.min(1, lage);
 }
 
 /** Ab diesem Preis nimmt die KI ein Angebot an (statt fest 1,4 × MW). */

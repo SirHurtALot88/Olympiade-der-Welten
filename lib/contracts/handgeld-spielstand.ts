@@ -5,12 +5,15 @@
  */
 import { gemerkt, merkerAktiv } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { berechneHandgeld, type HandgeldInfo } from "@/lib/contracts/handgeld";
+import { berechneHandgeld, handgeldAnteilAusMarktwert, type HandgeldInfo } from "@/lib/contracts/handgeld";
 import { spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
-import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
+import { marktwertFuer, marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
+import { handgeldMarktwertAktivFuer } from "@/lib/resolve/handgeld-marktwert";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { handgeldNurFreiAktivFuer } from "@/lib/resolve/handgeld-nur-frei";
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { MINDESTKADER_AUSNAHME_MW_MAX } from "@/lib/resolve/mindestkader-ausnahme";
 
 // Marktwerte der ganzen Spielerliste, aufsteigend, je Liste (Identitaet) gemerkt.
 // MARKTWERT-MODELL (21.12.): das Buch gehoert zum Schluessel, damit die Liste nach der Fortschreibung neu gebaut wird.
@@ -69,6 +72,54 @@ function imKader(gameState: GameState, playerId: string): boolean {
   return gemerkt("handgeld-kader", kader, () => new Set(kader.map((eintrag) => eintrag.playerId))).has(playerId);
 }
 
+/** Der Marktwert, auf dem das Handgeld nach Marktwert beruht: der, den das Spiel zeigt. */
+function handgeldMarktwertVon(gameState: GameState, player: Player): number {
+  const wert = marktwertFuer(gameState, player);
+  return Number.isFinite(wert) && wert > 0 ? wert : (spielerWirtschaftGemerkt(player).marketValue ?? 0);
+}
+
+/** Laeuft der Startdraft (oder steht er bevor)? Seine Picks kosten ihre Ablöse, kein Handgeld. */
+function startdraftLaeuft(gameState: GameState): boolean {
+  const draft = gameState.seasonState?.ligaDraft;
+  if (draft && draft.saisonId === gameState.season?.id) return draft.status !== "fertig";
+  return (gameState.rosters ?? []).length === 0;
+}
+
+/** Ab dieser Ersatz-Quote verkauft eine KI nicht: ginge mehr als die Haelfte des Erloeses gleich wieder ins Handgeld eines gleichwertigen Ersatzes, lohnt es nicht. */
+export const KI_ERSATZ_HANDGELD_ANTEIL_MAX = 0.5;
+
+/**
+ * KI-VERKAUF mit Handgeld nach Marktwert: lohnt sich `erloes`, wenn der Klub den Spieler durch einen gleich teuren Abloesefreien ersetzen muss?
+ * Ohne die Regel immer ja.
+ */
+export function verkaufLohntTrotzHandgeld(gameState: GameState, player: Player, erloes: number): boolean {
+  if (!handgeldAktivFuer(gameState) || !handgeldMarktwertAktivFuer(gameState)) return true;
+  const mw = handgeldMarktwertVon(gameState, player);
+  return mw * handgeldAnteilAusMarktwert(mw) <= erloes * KI_ERSATZ_HANDGELD_ANTEIL_MAX + 1e-9;
+}
+
+/**
+ * DIE KI-FRAGE beim Verkaufen (Auslandsangebot und Spielervermittler): wer im Minus ist oder ueber seinem Kaderziel liegt, braucht keinen Ersatz bzw. das Geld und
+ * verkauft wie bisher; sonst nur, wenn sich der Ersatz samt Handgeld lohnt. `erloes` ist der Nettoerloes.
+ */
+export function kiErsatzLohnt(gameState: GameState, teamId: string, playerId: string, erloes: number): boolean {
+  const player = gameState.players.find((p) => p.id === playerId);
+  if (!player) return true;
+  if ((gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) < 0) return true;
+  const ziel = gameState.teamIdentities?.find((t) => t.teamId === teamId)?.playerOpt ?? 0;
+  if (ziel > 0 && gameState.rosters.filter((r) => r.teamId === teamId).length > ziel) return true;
+  return verkaufLohntTrotzHandgeld(gameState, player, erloes);
+}
+
+/**
+ * MINDESTKADER (Handgeld nach Marktwert): unter der Pflichtgroesse haelt fehlendes Geld fuers Handgeld einen billigen Vertragslosen (MW bis 15) nicht auf;
+ * das Handgeld wird trotzdem gebucht, die Kasse kann dabei ins Minus gehen. Sonst bliebe ein Kader ohne Geld unter dem Minimum haengen.
+ */
+export function handgeldBlockiertNicht(gameState: GameState, rosterBefore: number, vereinslosMarktwert: number | null | undefined): boolean {
+  if (!handgeldMarktwertAktivFuer(gameState) || vereinslosMarktwert == null || !(vereinslosMarktwert <= MINDESTKADER_AUSNAHME_MW_MAX)) return false;
+  return rosterBefore < pflichtKaderFuer(gameState);
+}
+
 /** Das Handgeld eines neuen Vertrags, oder `null`, solange die Regel nicht gilt (mit `handgeldNurFrei` auch `null` bei jedem Kauf mit Ablöse, also für Spieler, die noch in einem Kader stehen). */
 export function handgeldFuerKauf(
   gameState: GameState | null | undefined,
@@ -78,9 +129,18 @@ export function handgeldFuerKauf(
   if (!gameState || !player || !handgeldAktivFuer(gameState)) return null;
   // HANDGELD-NUR-FREI (Chris 21.12.: „keine Ablöse, kein Handgeld“): wer noch in einem Kader steht, wird gekauft (Ablöse), dann gibt es kein Handgeld obendrauf. Nur Vertragslose bekommen es.
   // Beim Vollzug ist der Verkauf schon gebucht und der Spieler in keinem Kader mehr: dann sagt es der Aufrufer (`mitAbloese`).
-  if (handgeldNurFreiAktivFuer(gameState) && (vertrag.mitAbloese || imKader(gameState, player.id))) return null;
+  // HANDGELD_MARKTWERT (Chris 24.12.): jeder Abloesefreie kostet nach Marktwert, sonst keiner (laufender Vertrag = Abloese). Im Startdraft gelten Festkonditionen.
+  const nachMarktwert = handgeldMarktwertAktivFuer(gameState);
+  if ((nachMarktwert || handgeldNurFreiAktivFuer(gameState)) && (vertrag.mitAbloese || imKader(gameState, player.id))) return null;
+  if (nachMarktwert && startdraftLaeuft(gameState)) return null;
   const aufschlag = vertrag.aufschlag && handgeldAufschlagAktivFuer(gameState) ? vertrag.aufschlag : 0;
-  return berechneHandgeld({ perzentil: marktwertPerzentilListe(gameState, player), jahresgehalt: vertrag.jahresgehalt, laufzeit: vertrag.laufzeit, aufschlag });
+  return berechneHandgeld({
+    perzentil: marktwertPerzentilListe(gameState, player),
+    jahresgehalt: vertrag.jahresgehalt,
+    laufzeit: vertrag.laufzeit,
+    aufschlag,
+    ...(nachMarktwert ? { marktwert: handgeldMarktwertVon(gameState, player) } : {}),
+  });
 }
 
 /**

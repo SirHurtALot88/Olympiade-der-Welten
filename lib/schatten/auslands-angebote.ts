@@ -67,7 +67,9 @@ import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
 import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 import { AUSLAND_LISTE_MITGEHEN, gebotAufListe, gelisteteFuerAusland } from "@/lib/schatten/auslands-transferliste";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
-import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
+import { auslandsHoechstgebot, auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
+import { auslandsMarktpreisAktivFuer } from "@/lib/resolve/auslands-marktpreis";
+import { kiErsatzLohnt } from "@/lib/contracts/handgeld-spielstand";
 import { abloeseFuer, vertragsLageFaktor } from "@/lib/market/abloese-modell";
 import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -174,6 +176,12 @@ function mwFunktion(gameState: GameState): (id: string) => number | undefined {
   return (id) => mw.get(id);
 }
 
+/** Stempel `auslandsMarktpreis`: `betrag` auf das Hoechstgebot begrenzt (echter Marktwert, Kaderluecke, Vertragslage); ohne die Regel unveraendert. */
+function begrenztesGebot(gameState: GameState, betrag: number, a: { mw: number; luecke?: number; lage: number }): number {
+  if (!auslandsMarktpreisAktivFuer(gameState)) return betrag;
+  return Math.min(betrag, runde(auslandsHoechstgebot(a.mw, a.luecke ?? 0, a.lage)));
+}
+
 /** KI-Regel: ein Starter (Top 6 nach Marktwert) wird nur abgegeben, wenn sein Vertrag ausl\u00e4uft, die Kasse im Minus ist oder der Preis weit ueber dem Marktwert liegt. */
 export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag: RosterEntry): "annehmen" | "ablehnen" {
   // KI_MARKT_LISTE: Obergrenze fuer Verkaeufe aus der Liste.
@@ -182,9 +190,11 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   const kader = gameState.rosters.filter((r) => r.teamId === angebot.teamId).map((r) => mw(r.playerId) ?? 0).sort((a, b) => b - a);
   const rang = kader.filter((wert) => wert > angebot.mw).length + 1;
   const team = gameState.teams.find((t) => t.teamId === angebot.teamId);
-  if (rang > 6) return "annehmen";
+  // Wer sonst abloesefrei ginge oder wen die Kasse braucht, wird immer abgegeben; alle anderen nur, wenn sich der Ersatz lohnt.
   if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") return "annehmen";
   if ((team?.cash ?? 0) < 0) return "annehmen";
+  if (!kiErsatzLohnt(gameState, angebot.teamId, angebot.playerId, angebot.betrag)) return "ablehnen";
+  if (rang > 6) return "annehmen";
   const basis = (angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw) * vertragsLageFaktor(gameState, eintrag);
   // VERKAEUFER_WICHTIGKEIT: auch gegen das Ausland haelt der Klub wichtige Spieler fester, gedeckelt, damit ein hohes (nachgelegtes) Gebot sie noch bekommt.
   const faktor = verkaeuferWichtigkeitAktivFuer(gameState) && !istGelistet(gameState, angebot.teamId, eintrag.id) ? (wichtigkeitFuer(gameState, { verkaeuferTeamId: angebot.teamId, playerId: eintrag.playerId, willAbgeben: istFreigegeben(gameState, eintrag) })?.faktor ?? 1) : 1;
@@ -204,6 +214,9 @@ type KlubKontext = {
   einnahmenPlan: number | undefined;
   /** Was DIESER Klub ueber den Marktwert weiss (`fremde-werte.ts`). */
   mw: number;
+  /** Der echte Marktwert (den wir sehen): Grundlage des Hoechstgebots (Stempel `auslandsMarktpreis`). */
+  echtMw: number;
+  gameState: GameState;
   /** Unser Verkaufswert (nur der alte Preisweg rechnet von ihm aus). */
   vk: number;
   mwVon: (id: string) => number | undefined;
@@ -287,7 +300,8 @@ function klubSchaetzung(e: KlubKontext): { betrag: number; luecke?: number; brei
     if (kaufPruefung(e, mitMut).ok) betrag = mitMut;
   }
   // NORMALPREIS: laeuft der Vertrag aus, zahlt auch das Ausland nur, was die Vertragslage hergibt.
-  return { betrag: e.lage < 1 ? runde(betrag * e.lage) : betrag, luecke, breite };
+  if (e.lage < 1) betrag = runde(betrag * e.lage);
+  return { betrag: begrenztesGebot(e.gameState, betrag, { mw: e.echtMw, luecke, lage: e.lage }), luecke, breite };
 }
 
 /**
@@ -331,11 +345,12 @@ export function sucheAuslandsKaeufer(
         const stamm = stammVon.get(team.id);
         if (!stamm) continue;
         const gehalt = angebotsGehaltAusSpielstand(gameState, spieler, eintrag, team.k);
-        const klub: KlubKontext = { ...rahmen, team, stamm, einnahmenPlan: plan.get(team.id), mw: fremd(team.id, spieler.id) ?? marktwertFuer(gameState, spieler), vk, gehalt, spielerId: spieler.id, lage: vertragsLageFaktor(gameState, eintrag) };
+        const klub: KlubKontext = { ...rahmen, team, stamm, einnahmenPlan: plan.get(team.id), mw: fremd(team.id, spieler.id) ?? marktwertFuer(gameState, spieler), echtMw: marktwertFuer(gameState, spieler), gameState, vk, gehalt, spielerId: spieler.id, lage: vertragsLageFaktor(gameState, eintrag) };
         const schaetzung = klubSchaetzung(klub);
         if (!schaetzung) continue;
         // Der Vermittler verkauft in seiner Spanne: wer mehr schaetzt, zahlt ihr oberes Ende; wer deutlich darunter liegt, nimmt ihn nicht.
-        const preis = klubGebot(klub, schaetzung.betrag, (eigen) => (eigen * AUSLAND_LISTE_MITGEHEN < ziel.preisMin ? null : runde(Math.min(ziel.preisMax, Math.max(ziel.preisMin, eigen)))));
+        const gebot = klubGebot(klub, schaetzung.betrag, (eigen) => (eigen * AUSLAND_LISTE_MITGEHEN < ziel.preisMin ? null : runde(Math.min(ziel.preisMax, Math.max(ziel.preisMin, eigen)))));
+        const preis = gebot == null ? null : begrenztesGebot(gameState, gebot, { mw: klub.echtMw, luecke: schaetzung.luecke, lage: klub.lage });
         if (preis == null || preis > ziel.preisMax || preis < ziel.preisMin - 0.05) continue;
         liste.push({ klubId: team.id, name: stamm.name, preis, breite: Boolean(schaetzung.breite) });
       }
@@ -527,7 +542,8 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
       }
       const boden = runde(gesehen * regeln.preisBodenMw);
       if (boden > betrag && passt(boden).ok) betrag = boden;
-      betrag = runde(betrag * vertragsLageFaktor(gameState, eintrag));
+      const lage = vertragsLageFaktor(gameState, eintrag);
+      betrag = begrenztesGebot(gameState, runde(betrag * lage), { mw, luecke, lage });
       const angebot = baueAngebot({ gameState, fenster, eintrag, mw, kaeuferId: team.id, betrag, vk, restgehalt: runde(vkEintrag?.buyoutCost ?? 0), luecke, gehalt, vertragsEnde: saison + laufzeitFuerKlub(rng, { spielerId, kader: team.spieler, saison, mw: (id) => mwVon(id) ?? 0 }), bedarf });
       neu.push(angebot);
       vormerken(angebot);
@@ -675,7 +691,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
           kontinent: klub.k,
           kaeuferName: stamm.name ?? klub.id,
           kontinentName: SCHATTEN_KONTINENTE.find((k) => k.id === klub.k)?.name ?? klub.k,
-          betrag: runde(gebot.betrag),
+          betrag: begrenztesGebot(gameState, runde(gebot.betrag), { mw: mwWert, lage: vertragsLageFaktor(gameState, eintrag) }),
           vk: runde(vkEintrag?.grossSalePrice ?? mwWert),
           ...(preisNeu ? { preisRegel: "neu" as const, luecke: 0 } : {}),
           restgehalt: runde(vkEintrag?.buyoutCost ?? 0),
@@ -714,7 +730,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
       // Was DIESER Klub ueber den Spieler weiss (`fremde-werte.ts`).
       const gesehen = fremd(welt1.id, spieler.id) ?? kandidat.mw;
       const gehalt = angebotsGehaltFuerKlub({ markt, forderung, k: welt1.k, gehaltJetzt: kandidat.eintrag.salary, ausnahme });
-      const klub: KlubKontext = { team: welt1, stamm, einnahmenPlan: plan.get(welt1.id), mw: gesehen, vk, mwVon, unserBestes6: bezug, bremse, preisNeu, vkWeg, markt, gehalt, spielerId: spieler.id, preisBodenMw: regeln.preisBodenMw, lage: vertragsLageFaktor(gameState, kandidat.eintrag) };
+      const klub: KlubKontext = { team: welt1, stamm, einnahmenPlan: plan.get(welt1.id), mw: gesehen, echtMw: kandidat.mw, gameState, vk, mwVon, unserBestes6: bezug, bremse, preisNeu, vkWeg, markt, gehalt, spielerId: spieler.id, preisBodenMw: regeln.preisBodenMw, lage: vertragsLageFaktor(gameState, kandidat.eintrag) };
       const schaetzung = klubSchaetzung(klub);
       if (!schaetzung) continue;
       let { betrag, luecke } = schaetzung;
@@ -728,7 +744,10 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
           return mitWunsch == null ? null : runde(Math.min(deckelung.max, mitWunsch));
         });
         if (gebot == null) continue;
-        if (gebot !== betrag) [betrag, luecke] = [gebot, 0];
+        // Auslandsmarktpreis: auch auf die Liste hoechstens der Marktwert; die Stars-Ausnahme (gefragt, bis 110 % vom Verkaufswert) bleibt.
+        const starBis = deckelung && chancen?.get(spieler.id)?.gefragt ? deckelung.max : 0;
+        const begrenzt = Math.max(begrenztesGebot(gameState, gebot, { mw: kandidat.mw, luecke: 0, lage: klub.lage }), Math.min(gebot, starBis));
+        if (begrenzt !== betrag) [betrag, luecke] = [begrenzt, 0];
       }
       const wert = betrag * (0.9 + 0.2 * rng()) * (breite ? 0.85 : 1);
       if (!beste || wert > beste.wert) beste = { stammId: welt1.id, betrag, wert, luecke, gehalt };
@@ -804,7 +823,11 @@ function nachgelegtesGebot(gameState: GameState, angebot: AuslandsAngebotRecord)
   const regeln = auslandsBietRegeln(gameState);
   const runden = angebot.nachgebote ?? 0;
   if (runden >= regeln.nachlegenMax) return null;
-  const hoeher: AuslandsAngebotRecord = { ...angebot, betrag: runde(angebot.betrag * (1 + regeln.nachlegenSchritt)), nachgebote: runden + 1 };
+  const eintrag = gameState.rosters.find((r) => r.id === angebot.activePlayerId);
+  const betrag = begrenztesGebot(gameState, runde(angebot.betrag * (1 + regeln.nachlegenSchritt)), { mw: angebot.mw, luecke: angebot.luecke, lage: eintrag ? vertragsLageFaktor(gameState, eintrag) : 1 });
+  // Am Hoechstgebot angekommen: es gibt nichts nachzulegen.
+  if (!(betrag > angebot.betrag)) return null;
+  const hoeher: AuslandsAngebotRecord = { ...angebot, betrag, nachgebote: runden + 1 };
   return pruefeKaeuferJetzt(gameState, hoeher).ok ? hoeher : null;
 }
 

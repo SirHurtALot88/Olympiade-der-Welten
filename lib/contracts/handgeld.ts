@@ -50,8 +50,10 @@ export function handgeldKlasseFuer(perzentil: number): HandgeldKlasse {
 
 export type HandgeldInfo = {
   klasse: HandgeldKlasse;
-  /** Anteil am Jahresgehalt (0,4 = 40 %). */
+  /** Anteil (0,4 = 40 %) am Jahresgehalt bzw. mit `marktwert` am Marktwert. */
   anteil: number;
+  /** HANDGELD_MARKTWERT: der Marktwert, auf dem das Handgeld beruht (C); ohne die Regel nicht gesetzt (Basis ist das Jahresgehalt). */
+  marktwert?: number;
   /** Das verhandelte Jahresgehalt, auf dem es beruht. */
   jahresgehalt: number;
   /** Laufzeit in Saisons, ueber die es zur Apron-Basis verteilt wird. */
@@ -66,15 +68,41 @@ export type HandgeldInfo = {
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-/** Handgeld eines Vertrags. Ohne brauchbares Gehalt oder Laufzeit: Betrag 0. */
-export function berechneHandgeld(input: { perzentil: number; jahresgehalt: number | null | undefined; laufzeit: number; aufschlag?: number | null }): HandgeldInfo { // @stellschraube transfer.handgeld
+/**
+ * HANDGELD NACH MARKTWERT (Stempel `handgeldMarktwert`, Chris 24.12.): Stuetzpunkte [Marktwert in C, Anteil am Marktwert]. Dazwischen linear, darunter und darueber
+ * gilt der Randwert. Ohne Spruenge: ein Spieler wird durch 0,1 C mehr Marktwert nie sprunghaft teurer.
+ */
+export const HANDGELD_MARKTWERT_KURVE: ReadonlyArray<readonly [number, number]> = [
+  [5, 0.1],
+  [10, 0.25],
+  [15, 0.35],
+  [25, 0.45],
+  [40, 0.55],
+];
+
+/** Anteil am Marktwert, den ein abloesefreier Neuzugang als Handgeld kostet (0 bei unbrauchbarem Wert). */
+export function handgeldAnteilAusMarktwert(marktwert: number): number {
+  if (!Number.isFinite(marktwert) || !(marktwert > 0)) return 0;
+  const kurve = HANDGELD_MARKTWERT_KURVE;
+  if (marktwert <= kurve[0]![0]) return kurve[0]![1];
+  for (let i = 1; i < kurve.length; i += 1) {
+    const [x1, y1] = kurve[i]!;
+    const [x0, y0] = kurve[i - 1]!;
+    if (marktwert <= x1) return y0 + ((y1 - y0) * (marktwert - x0)) / (x1 - x0);
+  }
+  return kurve[kurve.length - 1]![1];
+}
+
+/** Handgeld eines Vertrags. Ohne brauchbares Gehalt oder Laufzeit: Betrag 0 (nach Marktwert zaehlt nur der Marktwert). */
+export function berechneHandgeld(input: { perzentil: number; jahresgehalt: number | null | undefined; laufzeit: number; aufschlag?: number | null; marktwert?: number | null }): HandgeldInfo { // @stellschraube transfer.handgeld
   const klasse = handgeldKlasseFuer(input.perzentil);
-  const anteil = HANDGELD_ANTEIL[klasse];
+  const mw = typeof input.marktwert === "number" && Number.isFinite(input.marktwert) && input.marktwert > 0 ? input.marktwert : null;
+  const anteil = mw != null ? handgeldAnteilAusMarktwert(mw) : HANDGELD_ANTEIL[klasse];
   const gehalt = typeof input.jahresgehalt === "number" && Number.isFinite(input.jahresgehalt) && input.jahresgehalt > 0 ? input.jahresgehalt : 0;
   const laufzeit = Math.max(1, Math.round(Number.isFinite(input.laufzeit) ? input.laufzeit : 1));
   const aufschlag = typeof input.aufschlag === "number" && Number.isFinite(input.aufschlag) && input.aufschlag > 0 ? r2(input.aufschlag) : 0;
-  const betrag = r2(gehalt * anteil + aufschlag);
-  return { klasse, anteil, jahresgehalt: r2(gehalt), laufzeit, betrag, proJahr: r2(betrag / laufzeit), aufschlag };
+  const betrag = r2((mw ?? gehalt) * anteil + aufschlag);
+  return { klasse, anteil, jahresgehalt: r2(gehalt), laufzeit, betrag, proJahr: r2(betrag / laufzeit), aufschlag, ...(mw != null ? { marktwert: r2(mw) } : {}) };
 }
 
 /** Handgeld-Anteil eines Kadervertrags an der Apron-Basis je Saison (0 ohne Handgeld). Liest nur den gebuchten Eintrag, nie den Stempel. */
@@ -89,8 +117,12 @@ export function handgeldHoverText(info: HandgeldInfo, endSaison?: number | null)
   if (info.betrag <= 0) return `Als ${HANDGELD_KLASSE_LABEL[info.klasse]} verlangt er kein Handgeld.`;
   if (info.anteil <= 0) return `Extra-Handgeld von dir: ${info.aufschlag.toFixed(2).replace(".", ",")} C, einmalig bei der Unterschrift aus der Kasse.`;
   const extra = info.aufschlag > 0 ? `, dazu ${info.aufschlag.toFixed(2).replace(".", ",")} C Extra von dir` : "";
+  const basis =
+    info.marktwert != null
+      ? `${Math.round(info.anteil * 100)} % vom Marktwert (${info.marktwert.toFixed(1).replace(".", ",")} C)`
+      : `${Math.round(info.anteil * 100)} % des Jahresgehalts für einen ${HANDGELD_KLASSE_LABEL[info.klasse]}`;
   return (
-    `Handgeld: ${Math.round(info.anteil * 100)} % des Jahresgehalts für einen ${HANDGELD_KLASSE_LABEL[info.klasse]}${extra}, einmalig bei der Unterschrift aus der Kasse. ` +
+    `Handgeld: ${basis}${extra}, einmalig bei der Unterschrift aus der Kasse. ` +
     `Es ist keine Ablöse und kommt nicht zurück. Für die Luxussteuer zählt es über die ${info.laufzeit} ${info.laufzeit === 1 ? "Saison" : "Saisons"} Laufzeit${endSaison != null ? ` (bis einschl. S${endSaison})` : ""} verteilt zum Gehalt (${info.proJahr.toFixed(2).replace(".", ",")} C je Saison).`
   );
 }

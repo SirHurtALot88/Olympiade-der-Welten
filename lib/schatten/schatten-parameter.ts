@@ -182,6 +182,8 @@ export const AUSLAND_ANTEIL_GRUND: Record<KontinentId, number> = { AUR: 0.4, SOL
 /** Luecken-Nutzen (Anteil des Spieler-MW, der in die Top-6-Summe des Kaeufers geht) zwischen diesen Schwellen: 0 → Grundanteil, 1 → voller Anteil. */
 export const AUSLAND_LUECKE_VON = 0.8;
 export const AUSLAND_LUECKE_BIS = 1.0;
+/** Stempel `auslandsMarktpreis` (Chris 24.12.): so viel ueber dem Marktwert zahlt das Ausland hoechstens, und nur bei echter Kaderluecke. */
+export const AUSLAND_LUECKE_AUFSCHLAG_MAX = 0.2;
 /** KI-Teams nehmen an, wenn der Preis um diesen Anteil der Spanne ueber dem MW liegt (alt: fest 1,4 × MW). */
 export const AUSLAND_KI_ANNAHME_ANTEIL = 0.6;
 
