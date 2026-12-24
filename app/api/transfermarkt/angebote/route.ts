@@ -82,9 +82,9 @@ type Body = {
   expectedConfirmToken?: string | null;
 };
 
-/** Vorgang, Ausfuehrung und Geld eines Klicks landen in EINEM Schreibvorgang (Rueckweg `OLY_SPIELSTAND_SCHUTZ=aus`). */
+/** Bei `OLY_SPIELSTAND_SCHUTZ=scharf` landen Vorgang, Ausfuehrung und Geld eines Klicks in EINEM Schreibvorgang; bei `aus` und `beobachten` wird geschrieben wie bisher. */
 function inEinemZug<T>(saveId: string, ablauf: () => T): T {
-  return spielstandSchutzStufe() === "aus" ? ablauf() : gesammeltSpeichern(saveId, ablauf);
+  return spielstandSchutzStufe() === "scharf" ? gesammeltSpeichern(saveId, ablauf) : ablauf();
 }
 
 const AKTIONEN = new Set<Aktion>(["vorvertrag_lesen", "vorvertrag_bieten", "vorvertrag_zurueck", "lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
