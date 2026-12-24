@@ -150,6 +150,10 @@ services:
       # VORRECHNEN "aus" = Nebenlauf erst beim Klick. Unter MIN_FREI_MB freiem Speicher (Standard 1300, Saisonmitte und Saisonende 1500) gilt der alte Weg.
       # Server raeumt bei knappem Speicher seinen Abfall weg (24.12.); "aus" = Rueckweg.
       OLY_SPEICHER_AUFRAEUMEN: ${OLY_SPEICHER_AUFRAEUMEN:-}
+      OLY_MARKT_CACHE_STAENDE: ${OLY_MARKT_CACHE_STAENDE:-}
+      OLY_SPIELSTAND_CACHE_STAENDE: ${OLY_SPIELSTAND_CACHE_STAENDE:-}
+      OLY_WECHSEL_HEAP_MB: ${OLY_WECHSEL_HEAP_MB:-}
+      OLY_WECHSEL_MIN_FREI_MB: ${OLY_WECHSEL_MIN_FREI_MB:-}
       OLY_ABSCHLUSS_NEBENLAUF: ${OLY_ABSCHLUSS_NEBENLAUF:-}
       OLY_ABSCHLUSS_VORRECHNEN: ${OLY_ABSCHLUSS_VORRECHNEN:-}
       OLY_ABSCHLUSS_VORAUS: ${OLY_ABSCHLUSS_VORAUS:-}
