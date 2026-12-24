@@ -6,7 +6,7 @@
  */
 import { aktiviereWal, prisma, resolveImageDir } from "./lib/db/client";
 import { startImageSync } from "./lib/images/runner";
-import { startMarketSync } from "./lib/market/runner";
+import { marketSyncStale, startMarketSync } from "./lib/market/runner";
 import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
 import { runStockReconcile, triggerOrderSync } from "./lib/billbee/webhookRun";
 import { berlinDayAndHour, dailyRunDue } from "./lib/dailyRun";
@@ -45,7 +45,10 @@ if (process.env.NODE_ENV === "production") {
       .then((stale) => (stale ? startBillbeeSync(prisma) : false))
       .catch(() => undefined);
     runShop();
-    startMarketSync(prisma);
+    // Marktwerte beim Start nur, wenn der letzte Lauf über 20 Stunden her ist oder scheiterte (sonst reicht der Lauf um 0 Uhr; spart die Speicherspitze nach jedem Update).
+    void marketSyncStale(prisma)
+      .then((stale) => (stale ? startMarketSync(prisma) : false))
+      .catch(() => undefined);
     // Beendete Angebote aus dem zuletzt gespeicherten Traffic-Bericht (einmal je Bericht), weil der eBay-Shop-Abruf mit HTTP 403 scheitert.
     void protokolliere(prisma, "beendete-angebote", () => applyEndedFromStoredReport(prisma), {
       nichtsGetan: (r) => r === null || (r.ended === 0 && r.relisted === 0 && !r.skipped),

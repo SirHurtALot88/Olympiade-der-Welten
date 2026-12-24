@@ -27,4 +27,6 @@ echo "[start-hosted] wende Prisma-Migrationen an ($DATABASE_URL) ..."
 npx prisma migrate deploy
 
 echo "[start-hosted] starte Next.js-Server ..."
-exec npm run start
+# Next direkt starten statt ueber "npm run start" (Chris 24.12.2026, Arbeitsspeicher): npm blieb sonst als Elternprozess mit gut
+# 50 MB im Speicher liegen, und das Stoppsignal von Docker kommt so ohne Umweg beim Server an.
+exec node node_modules/next/dist/bin/next start
