@@ -28,7 +28,7 @@ import { ArenaBlatt, ArenaBlock, KiHinweis, useArenaModell } from "@/app/foundat
 import GebaeudeBlatt, { type BlattTab } from "@/app/foundation/facilities-v2/GebaeudeBlatt";
 import GebaeudeStadt from "@/app/foundation/facilities-v2/GebaeudeStadt";
 import { GebaeudeSymbol, Stufen, TON_FARBE } from "@/app/foundation/facilities-v2/gebaeude-bits";
-import { WirkungZeile, useGebaeudeWirkung } from "@/app/foundation/facilities-v2/GebaeudeWirkungBlock";
+import { GeldZeile, WirkungZeile, useGebaeudeWirkung } from "@/app/foundation/facilities-v2/GebaeudeWirkungBlock";
 import {
   C,
   MAX_STUFE,
@@ -317,6 +317,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                     </span>
                     <small>{r.level > 0 ? effektText(r.currentEffect) : "noch nicht gebaut"}</small>
                     {istTrainingsgebaeude(r.id) ? <WirkungZeile stand={wirkung[r.id]} /> : null}
+                    {readOnly ? null : <GeldZeile row={r} gameState={gameState} teamId={teamId} />}
                     {r.bau ? (
                       <small data-testid={`gebaeude-karte-bau-${r.id}`}>
                         <b className="bc-t" style={{ color: TON_FARBE.bau }}>{bauStufenText(r)}</b> · {bauRestText(r.bau)}

@@ -3,13 +3,14 @@
 /**
  * WIRKUNG AUF DEN EIGENEN KADER (24.12., Gesamtpaket Scheibe 5): was die nächste Stufe bringt, oben im Blatt und als Zeile auf der Karte.
  *
- * Trainingsgebäude rechnet der Server (`/api/facilities/wirkung`, `lib/facilities/gebaeude-wirkung.ts`), Reha und Scouting-Büro kommen aus denselben
- * Funktionen wie die Buchung. Erklärungen stehen nur im Hover, die Karte bleibt kurz.
+ * Trainingsgebäude rechnet der Server (`/api/facilities/wirkung`, `lib/facilities/gebaeude-wirkung.ts`); Fanshop und Marketing-Zentrale
+ * (`gebaeudeErtrag`), Reha und Scouting-Büro kommen aus denselben Funktionen wie die Buchung. Erklärungen stehen nur im Hover, die Karte bleibt kurz.
  */
 import { useEffect, useMemo, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getRecoveryFlatBonusAtLevel } from "@/lib/facilities/facility-effects";
+import { gebaeudeErtrag } from "@/lib/facilities/gebaeude-ertrag";
 import { istTrainingsgebaeude, type GebaeudeWirkung, type GebaeudeWirkungAntwort, type TrainingsgebaeudeId } from "@/lib/facilities/gebaeude-wirkung";
 import type { FacilityId, SpecialistWingVariant } from "@/lib/facilities/facility-catalog";
 import { BASE_MATCHDAY_RECOVERY } from "@/lib/fatigue/fatigue-injury-service";
@@ -163,6 +164,50 @@ function TrainingsBlock({ stand }: { stand: WirkungStand }) {
   );
 }
 
+const istGeldgebaeude = (id: FacilityId) => id === "fan_shop" || id === "marketing_center";
+
+const geld = (v: number) => `${v < -0.05 ? "−" : ""}${zahl(Math.abs(v) < 0.05 ? 0 : Math.abs(v))} C`;
+const nettoText = (v: number) => (Math.abs(v) < 0.05 ? "±0,0 C" : `${v > 0 ? "+" : "−"}${zahl(Math.abs(v))} C`);
+const bezahltText = (saisons: number | null) => (saisons == null ? "bezahlt sich nicht" : `bezahlt nach ${zahl(saisons)} Saisons`);
+
+/** Die Stufe, um die es geht: die nächste, auf der höchsten Stufe die jetzige. */
+const zielStufe = (level: number) => Math.min(level + 1, 5);
+
+function geldHilfe(row: FacilityRowView, e: ReturnType<typeof gebaeudeErtrag>): string {
+  const quelle = row.id === "fan_shop" ? "deinen Fans" : "deiner Marke und deinen Stars";
+  const schritt = row.level > 0 && row.level < 5 ? ` Nur dieser Ausbau: ${geld(e.schrittKosten)}, ${e.saisonsSchritt == null ? "bezahlt sich nicht" : `bezahlt nach ${zahl(e.saisonsSchritt)} Saisons`}.` : "";
+  return `Gerechnet mit ${quelle} von heute, Gebäude in gutem Zustand. „Bezahlt“ meint alle Stufen zusammen (${geld(e.baukosten)} Baukosten).${schritt}`;
+}
+
+/** Kurze Zeile für die Karte eines Geldgebäudes. */
+export function GeldZeile({ row, gameState, teamId }: { row: FacilityRowView; gameState: GameState; teamId: string }) {
+  if (!istGeldgebaeude(row.id)) return null;
+  const e = gebaeudeErtrag(gameState, teamId, row.id, zielStufe(row.level));
+  return (
+    <small data-testid="gebaeude-wirkung-zeile" title={geldHilfe(row, e)}>
+      Stufe {e.stufe}: <b className={`bc-t ${e.netto >= 0.05 ? "geb-wirk__plus" : ""}`}>{nettoText(e.netto)}</b> netto je Saison
+    </small>
+  );
+}
+
+function GeldBlock({ row, gameState, teamId }: { row: FacilityRowView; gameState: GameState; teamId: string }) {
+  const e = useMemo(() => gebaeudeErtrag(gameState, teamId, row.id, zielStufe(row.level)), [gameState, teamId, row.id, row.level]);
+  return (
+    <div className="geb-wirk" data-testid="gebaeude-wirkung" title={geldHilfe(row, e)}>
+      <div className="geb-wirk__kopf">
+        <small>Stufe {e.stufe} bringt dir</small>
+        <strong className={`bc-t ${e.netto >= 0.05 ? "geb-wirk__plus" : ""}`} data-testid="gebaeude-wirkung-summe">
+          {nettoText(e.netto)} <em>netto je Saison</em>
+        </strong>
+        <span>{bezahltText(e.saisonsBisBezahlt)}</span>
+      </div>
+      <p className="geb-wirk__leise">
+        {geld(e.ertrag)} Einnahme, {geld(e.unterhalt)} Unterhalt
+      </p>
+    </div>
+  );
+}
+
 function Wert({ label, vorher, nachher, hilfe }: { label: string; vorher: string; nachher: string; hilfe?: string }) {
   return (
     <div title={hilfe}>
@@ -186,7 +231,9 @@ export default function GebaeudeWirkungBlock({
   teamId: string;
   stand: WirkungStand | undefined;
 }) {
-  const bis = Math.min(row.level + 1, 5);
+  const bis = zielStufe(row.level);
+
+  if (istGeldgebaeude(row.id)) return <GeldBlock row={row} gameState={gameState} teamId={teamId} />;
 
   if (istTrainingsgebaeude(row.id)) {
     if (kaderLeer(gameState, teamId)) {
