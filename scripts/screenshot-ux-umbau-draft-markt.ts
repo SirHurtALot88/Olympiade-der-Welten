@@ -199,7 +199,7 @@ async function main() {
         await page.keyboard.press("Escape");
       });
       await schritt("pick", async () => {
-        await page.getByTestId("draft-mein-picken").click();
+        await page.getByTestId("foundation-global-next-button").click();
         await page.waitForTimeout(6000);
         await shot("umbau-30-draft-nach-pick.png");
         await page.getByTestId("draft-zeile").nth(1).click();

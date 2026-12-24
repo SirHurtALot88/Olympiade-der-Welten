@@ -91,15 +91,16 @@ describe("Spieltagsabschluss: Knopf in der Buehne, Sektion darunter entfernt", (
 });
 
 describe("Buchen nach D2 (26.11.): Buchung automatisch, Knopf verlaesst nur den Screen", () => {
-  it("meldet nach D2 'In den Saisonstand geschrieben' ohne Ansichtswechsel", () => {
+  it("bucht nach D2 ohne Meldung und ohne Ansichtswechsel; ein Fehler steht nur in der Arena", () => {
     const commit = scope.slice(
       scope.indexOf("async function commitArenaDiscipline("),
       scope.indexOf("async function finishMatchdayAndAdvance"),
     );
-    expect(commit).toContain('title: "In den Saisonstand geschrieben"');
+    expect(commit).not.toContain('title: "In den Saisonstand geschrieben"');
     expect(commit).toContain("advanceAfterCashApply");
     expect(commit).not.toContain('setFoundationView("seasonV2"');
-    expect(commit).toContain('tone: "warning", title: "Punkte nicht gebucht"');
+    expect(commit).not.toContain('title: "Punkte nicht gebucht"');
+    expect(commit).toContain("throw new DisciplineCommitBlockedError(detail)");
   });
 
   it("macht den Knopf idempotent (Duplikat-Wechsel = nur Screen verlassen)", () => {

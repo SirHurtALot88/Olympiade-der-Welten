@@ -23,6 +23,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { apronKaufWarnung, type ApronWarnung, type ApronZugang } from "@/lib/market/apron-warnung";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
+import { anzeigeBudgetStand, draftKasseAus, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
 import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -53,6 +54,8 @@ export type GeldDaten = {
   umschichtung: { aktuell: number; von: number; bis: number; grenze: number; /** C Transfer je 1 C Jahresgehalt (Stempel `vorstandRegler`: 2, sonst 1). */ verhaeltnis: number };
   /** Apron-Balken des Verhandlungstischs (Verlängerung): Gehaltssumme gegen die Linien, Zone; `null`, wenn keine Linien vorliegen. */
   apron?: ApronAnzeige | null;
+  /** STARTDRAFT: Ablöse und hohe Gehälter aus einer Kasse (`draft-kassen-anzeige.ts`); sonst `null`. */
+  draft?: { kasse: DraftKasse; gehaltFrei: number; gehaltBisher: number } | null;
   /** FESTE VERKÄUFE (22.12.): mit diesen sicheren Verkäufen ist die Freigabe gerechnet (nur bei Einigungen fürs Fenster). */
   festeVerkaeufe?: { namen: string[]; erloes: number } | null;
 };
@@ -136,7 +139,9 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
     frei: t.frei,
     gesperrt: t.gesperrt,
   });
+  const draftKasse = draftKasseAus(gameState, stand);
   const daten: GeldDaten = {
+    draft: draftKasse ? { kasse: draftKasse, gehaltFrei: anzeigeBudgetStand(gameState, stand).gehalt.frei, gehaltBisher: stand.gehalt.ausgegeben } : null,
     gedeckelt: rahmen.gedeckelt,
     kasse,
     // BUDGET JE SPIELER (23.12.): Kader, wie er nach dem Wechsel steht (Zusagen dazu, sichere Abgaenge weg), dieselbe Zaehlung wie im Kaufweg.

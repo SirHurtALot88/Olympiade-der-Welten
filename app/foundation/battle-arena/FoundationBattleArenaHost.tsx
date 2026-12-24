@@ -1,5 +1,6 @@
 "use client";
 
+import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { ArenaSpieltagAnsicht } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
@@ -218,7 +219,9 @@ export default function FoundationBattleArenaHost({
     disziplinAnzahl?: number;
     /** Ausblick auf Disziplin 2 im Ladebild. */
     ausblick?: VorraumAusblick | null;
-    onEnde?: ((info: { disziplin: string; sieger: 0 | 1 | null }) => void) | null;
+    onEnde?: ((info: { disziplin: string; sieger: 0 | 1 | null; quickSim?: boolean }) => void) | null;
+    /** Der Quick-Sim beginnt: die Arena-Seite rechnet die Buchung schon jetzt vor. */
+    onQuickSimStart?: (() => void) | null;
     /** ARENA-HUD „Spielerlebnis“ (28.11.): Spieltag, Tabelle und gebuchte PP fuer das HUD ueber dem Motor. */
     hud?: ArenaHudKontext | null;
     /**
@@ -997,6 +1000,7 @@ export default function FoundationBattleArenaHost({
   const onEndeRef = useRef(spieltag?.onEnde ?? null);
   onEndeRef.current = spieltag?.onEnde ?? null;
   const [spultVor, setSpultVor] = useState(false);
+  const quickSimRef = useRef<string | null>(null);
   // Ende und Vorstellung gelten je SPIELTAG und Disziplin: D2 auf Spieltag n und D1 auf n+1 koennen
   // dieselbe Disziplin sein (Review 21.11.) — ohne Spieltag im Schluessel galt das neue Spiel als
   // schon angeschaut bzw. beendet.
@@ -1367,16 +1371,27 @@ export default function FoundationBattleArenaHost({
       if (!info?.disziplin || info.disziplin !== aktuelleDisziplinRef.current) return;
       const ende = { disziplin: info.disziplin, sieger: info.sieger === 0 || info.sieger === 1 ? info.sieger : null };
       setEndeInfo({ ...ende, spieltagsId: spieltagsIdRef.current });
-      onEndeRef.current?.(ende);
+      const quickSim = quickSimRef.current === `${spieltagsIdRef.current}::${info.disziplin}`;
+      onEndeRef.current?.(quickSim ? { ...ende, quickSim: true } : ende);
     };
     window.addEventListener("oly-arena:ende", beimEnde);
     return () => window.removeEventListener("oly-arena:ende", beimEnde);
   }, [istSpieltag]);
 
+  // Bis der Motor steht, sagt der goldene Knopf im Kopf, dass geladen wird („Arena starten“ führte hierher zurück, 24.12.).
+  const arenaNochNichtDa = istSpieltag && !keinHeimKader && !keinGastKader && (ladeKader || !motorBereit);
+  useEffect(() => {
+    if (!arenaNochNichtDa) return undefined;
+    setArenaTakt({ phase: "laden", label: "Arena lädt", title: "Die Arena wird geladen", statusClass: "is-ready", busy: true, onClick: () => {} });
+    return () => loescheArenaTakt("laden");
+  }, [arenaNochNichtDa]);
+
   const starteQuickSim = () => {
     const motor = (window as unknown as ArenaFenster).__arena;
     if (!motor?.schnellDurch || spultVor) return;
     setSpultVor(true);
+    quickSimRef.current = `${spieltagsIdRef.current}::${aktuelleDisziplinRef.current}`;
+    spieltag?.onQuickSimStart?.();
     void motor
       .schnellDurch()
       .catch((error: unknown) => console.error("[Battle Arena] Quick-Sim fehlgeschlagen", error))

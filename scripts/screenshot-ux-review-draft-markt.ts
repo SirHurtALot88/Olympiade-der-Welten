@@ -205,7 +205,7 @@ async function main() {
         await shot("ist-07-draft-zeile-nochmal-geklickt.png");
       });
       await schritt("pick", async () => {
-        await page.getByTestId("draft-mein-picken").click();
+        await page.getByTestId("foundation-global-next-button").click();
         await page.waitForTimeout(6000);
         await shot("ist-08-draft-nach-pick-kader.png");
         await page.getByTestId("draft-kader-spieler").first().click();
