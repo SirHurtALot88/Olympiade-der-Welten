@@ -3,8 +3,10 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { resolveSessionOwnerId } from "@/lib/auth/session";
+import { loreGruendeFuer } from "@/lib/beziehungen/lore-beziehungen";
 import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { baueKarriereSeite } from "@/lib/foundation/spielerprofil-karriere-modell";
+import { loreTextFuer } from "@/lib/lore/spieler-lore";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resolveLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 
@@ -18,11 +20,18 @@ export async function GET(request: Request) {
     const saveId = searchParams.get("saveId")?.trim() || undefined;
     const playerId = searchParams.get("playerId")?.trim();
     if (!playerId) return NextResponse.json({ ok: false, error: "playerId fehlt." }, { status: 400 });
+    const lore = { geschichte: loreTextFuer(playerId), beziehungsGruende: loreGruendeFuer(playerId) };
+    // Nur die Texte, ohne Spielstand: für die Hinweise „Kennt aus deinem Kader“ in Draft und Markt.
+    if (searchParams.get("nur") === "lore") return NextResponse.json({ ok: true, lore });
     const resolved = resolveLocalPersistedSave(createPersistenceService(), saveId, await resolveSessionOwnerId());
-    if (!resolved) return NextResponse.json({ ok: false, error: "Save could not be resolved." }, { status: 404 });
+    if (!resolved) return NextResponse.json({ ok: false, error: "Save could not be resolved.", lore }, { status: 404 });
     const { gameState } = resolved.save;
     const ableitungen = getSeasonDerivations({ gameState, saveId: resolved.save.saveId, seasonId: gameState.season.id });
-    const daten = baueKarriereSeite(gameState, playerId, { ledger: ableitungen.ledger.pointEntries, ratingsById: ableitungen.ratingsById });
+    const daten = baueKarriereSeite(gameState, playerId, {
+      ledger: ableitungen.ledger.pointEntries,
+      ratingsById: ableitungen.ratingsById,
+      ...lore,
+    });
     if (!daten) return NextResponse.json({ ok: false, error: "Spieler nicht gefunden." }, { status: 404 });
     return NextResponse.json({ ok: true, saveId: resolved.save.saveId, daten });
   } catch (error) {

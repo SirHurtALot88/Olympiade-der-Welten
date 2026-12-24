@@ -113,6 +113,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     rivalTeamIds,
     teamBilanzByTeamId,
     teamFormCardBonusByTeamId,
+    teamFormCardStrafeByTeamId,
     teamStrengthRankByTeamId,
     teamStrengthValueByTeamId,
     spieltage,
@@ -323,6 +324,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     () => ({
       bilanz: teamBilanzByTeamId ?? undefined,
       formkarten: formPunkteVon,
+      strafe: (teamId: string) => teamFormCardStrafeByTeamId?.get(teamId) ?? null,
       bereichDisziplinen: BEREICH_DISZIPLINEN,
       // Nach dem Saisonende steht an der Zeile, was aus dem Platz wird (bzw. was das Playoff entschieden hat).
       endMarke: (team: Team) => {
@@ -338,7 +340,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         return wort ? <span className={`ssn-mk${wort === "Abstieg" ? " ab" : wort === "Aufstieg" || wort === "Meister" ? " gut" : ""}`}>{wort}</span> : null;
       },
     }),
-    [teamBilanzByTeamId, formPunkteVon, isSeasonEnded, isArchived, ligaGroesse, aufstiegPlayoff, playoffDuelle],
+    [teamBilanzByTeamId, formPunkteVon, teamFormCardStrafeByTeamId, isSeasonEnded, isArchived, ligaGroesse, aufstiegPlayoff, playoffDuelle],
   );
 
   const teamKurz = (id: string) => standingsRows.find((z) => z.teamId === id);
@@ -651,7 +653,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                   <Spieltag ctx={ctx} paarungen={paarungen} wahlId={gewaehlt?.id ?? null} />
                 </>
               )}
-              {gewaehlt ? <TeamTafel ctx={ctx} team={gewaehlt} duellSatz={duellSatz(gewaehlt.id)} /> : null}
+              {gewaehlt ? <TeamTafel ctx={ctx} team={gewaehlt} duellSatz={duellSatz(gewaehlt.id)} strafe={extra.strafe(gewaehlt.id)} /> : null}
             </aside>
           )}
         </div>

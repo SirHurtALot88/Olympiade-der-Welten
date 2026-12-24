@@ -93,6 +93,7 @@ export type RoheZeitfahrenBegegnung = { art?: unknown; a?: unknown; b?: unknown;
 /**
  * Protokoll-Arten des Motors -> Art in der Tabelle.
  * Zeitfahren: Rausschub = Tackle trifft, Lava-Sturz = Sturz, Anschieben/Hochziehen = Hilfe. Platz machen, Tuer zumachen, Vorbeifahren und Abprall sind keine Beziehungs-Ereignisse.
+ * Takeshi (Sozial-Baustein, 23.12.): Raeuberleiter/Zufluestern/Bluff = hilfe, Schubsen/Leiter umgestossen = raus, Halteseil gekappt = gekappt (weggeschnappt).
  * TDM (B4, `spieleTdmGefechtMitBeziehungen`): ausgeschaltet, hilfe (Heilung, Abfangen), rettung (Heilung bei Patient unter 30 %) tragen die Tabellen-Art schon im Protokoll.
  */
 const PROTOKOLL_ART: Readonly<Record<string, BegegnungsArt>> = Object.freeze({
@@ -102,6 +103,7 @@ const PROTOKOLL_ART: Readonly<Record<string, BegegnungsArt>> = Object.freeze({
   hilfe: "hilfe",
   ausgeschaltet: "ausgeschaltet",
   rettung: "rettung",
+  gekappt: "weggeschnappt",
 });
 
 /**

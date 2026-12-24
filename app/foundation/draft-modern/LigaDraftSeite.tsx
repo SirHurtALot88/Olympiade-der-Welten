@@ -50,6 +50,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
+import { useKaderBekannte } from "@/app/foundation/shared/KaderBekannte";
 import { betragC, de, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, gespielteRunden, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
@@ -344,6 +345,11 @@ export default function LigaDraftSeite({
     [kaderSicht, ansicht?.mein, spielerById],
   );
 
+  // Bekannte im Kader (23.12.): einmal je Kaderstand gerechnet, die Zeilen schlagen nur nach.
+  const meinKaderIds = useMemo(() => meinKader.map((s) => s.playerId), [meinKader]);
+  const bekanntKandidaten = useMemo(() => alleZeilen.map((z) => ({ id: z.item.playerId, offen: z.sicht.stufe >= 5 })), [alleZeilen]);
+  const bekannte = useKaderBekannte(gameState, meinKaderIds, bekanntKandidaten, (id) => spielerById.get(id)?.name ?? id);
+
   // Kartenfarben-Lage (Chris 19.12.): Liga-Ø je Farbe und freie Spieler der Spitzenstufe (blau, beste 10 % nach OVR) (Nebel-treu: Untergrenze der sichtbaren Stufe).
   const kartenfarbenLage = useMemo(() => {
     if (!kaderSicht || !ansicht?.mein) return null;
@@ -402,6 +408,7 @@ export default function LigaDraftSeite({
         teamKuerzel: (id) => ansicht.teams.find((t) => t.teamId === id)?.kuerzel ?? teamsById.get(id)?.shortCode ?? id,
         raenge,
         meinKader,
+        bekannte,
         kartenfarbenLage,
         vorbereitung,
         profil: (id) => setProfilId(id),
@@ -521,7 +528,7 @@ export default function LigaDraftSeite({
     ? [
         { id: "runde", label: ansicht.status === "fertig" ? "Runden" : "Runde", gross: String(ansicht.status === "fertig" ? gespielteRunden(ansicht.verlauf) : ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks + ansicht.anzeigeVersatz} ${ansicht.picks + ansicht.anzeigeVersatz === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: ansicht.status === "fertig" ? "So viele Runden hatte der Draft." : "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
         /* Die Zeile fasst fuenf Kacheln: mit dem Sponsorziel rutscht die Pick-Zahl in die Runden-Kachel. */
-        ...(sponsorZiel ? [] : [{ id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" }]),
+        ...(sponsorZiel ? [] : [{ id: "picks", label: "Picks", gross: String(ansicht.picks + ansicht.anzeigeVersatz), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" }]),
         ...(mein
           ? [
               { id: "frei", ...draftGeldKachel(mein), testId: "draft-kachel-frei" },

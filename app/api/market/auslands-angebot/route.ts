@@ -8,7 +8,8 @@ import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-so
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
-import { beantworteAuslandsAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
+import { auslandsAnnahmeHindernis, auslandsAngebote, beantworteAuslandsAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
+import { auslandsHindernisSatz } from "@/lib/schatten/auslands-lesen";
 
 type Body = {
   saveId?: string;
@@ -24,6 +25,17 @@ type Body = {
   activeManagerTeamId?: string | null;
   controlMode?: "human" | "ai" | "passive" | "manual" | null;
 };
+
+/**
+ * Nur lesen (23.12.): kann dieses offene Angebot heute noch angenommen werden? `hindernis` ist der Satz fürs Postfach, sonst `null`.
+ */
+export async function GET(request: Request) {
+  const parameter = new URL(request.url).searchParams;
+  const save = createPersistenceService().getSaveById(parameter.get("saveId")?.trim() ?? "");
+  const angebot = save ? auslandsAngebote(save.gameState).find((a) => a.id === parameter.get("angebotId") && a.status === "offen") : null;
+  const grund = save && angebot ? auslandsAnnahmeHindernis(save.gameState, angebot) : null;
+  return NextResponse.json({ angebotId: angebot?.id ?? null, hindernis: grund ? auslandsHindernisSatz(grund) : null });
+}
 
 /**
  * Antwort auf das Angebot eines Auslandsklubs (19.12., lib/schatten/auslands-angebote.ts). Besitz über `authorizeServerRoomWrite`;

@@ -30,6 +30,8 @@ export type SaisonLeistungVerletzung = {
   matchdaysMissed: number;
   diagnose?: string | null;
   schwere?: string | null;
+  disziplinId?: string | null;
+  verursacherName?: string | null;
 };
 
 export type SaisonLeistungEingabe = {

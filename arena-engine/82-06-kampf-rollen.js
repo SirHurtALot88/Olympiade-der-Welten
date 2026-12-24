@@ -172,7 +172,8 @@
       // der Verteidiger steht auf seiner Bildseite des Platzes, der Angreifer kommt von der anderen
       return {x:liste[best][0]-KR_VIERTEL[A.side%4][0]*P.paar/2, y:liste[best][1]};
     };
-    const nahe=angriffe.filter(x=>krVorn(x.A)).sort((u,v)=>(krVorn(u.ziel)?1:0)-(krVorn(v.ziel)?1:0)||u.A.idx-v.A.idx);
+    // Ein Verratsstich (82-07) wird zuerst gestellt: der Verraeter steht sicher neben seinem Opfer.
+    const nahe=angriffe.filter(x=>krVorn(x.A)).sort((u,v)=>(v.verrat?1:0)-(u.verrat?1:0)||(krVorn(u.ziel)?1:0)-(krVorn(v.ziel)?1:0)||u.A.idx-v.A.idx);
     for(const x of nahe){
       const A=x.A, B=x.ziel; if(!pos.has(A)||!pos.has(B))continue;
       if(!fest.has(A)){

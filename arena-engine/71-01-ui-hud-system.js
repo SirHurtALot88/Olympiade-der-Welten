@@ -906,6 +906,9 @@
         return {brett:i, a:[d.a.n], b:[d.b.n], status:d.fertig?"fertig":d.begonnen?"live":"offen", dran:false, stand:[d.stand[0],d.stand[1]],
           punkte:d.fertig?r:null, label:"Slot "+(i+1)};
       });
+      // <hash-aus> GOAL LINE (23.12.): die Mitte des Arena-HUDs nennt Serie und Versuch statt "Duell 1 von 6". Reine Anzeige.
+      if(!done&&sj&&vj)basis.duellText="Serie "+(sj.nr+1)+" · "+vj.down+". Versuch";
+      // </hash-aus>
       return basis;
     }
     // HOCKEY-SHOOTOUT (29.11.): Fortschritt je Spieler aus seinen Fenstern, Duell-Leiste (Schuetze i gegen Schuetze i, Torwart
@@ -932,6 +935,9 @@
         return {brett:i, a:[d.a.n], b:[d.b.n], status:d.fertig?"fertig":d.begonnen?"live":"offen", dran:!!d.dran, stand:[d.stand[0],d.stand[1]],
           punkte:d.begonnen||d.fertig?r:null, ...(d.art==="torwart"?{weniger:true,label:"Torwart · Gegentore"}:{label:"Schütze "+(i+1)})};
       });
+      // <hash-aus> PENALTY (23.12.): die Mitte des Arena-HUDs nennt den laufenden Schuetzen statt "Duell 1 von 6". Reine Anzeige.
+      { const fj=hsFensterJetzt(tt); if(!done&&fj)basis.duellText="Lauf "+(fj.nr+1)+" von "+HS.fenster.length; }
+      // </hash-aus>
       return basis;
     }
     // BASKETBALL-DREIER-SHOOTOUT (29.11.): Fortschritt je Spieler aus seinen Duellen, Duell-Leiste (Schuetze i gegen Schuetze i),
@@ -1037,7 +1043,13 @@
         basis.soloPaare=wmSoloKarten(TEILNEHMER.filter(u=>u.side===0),TEILNEHMER.filter(u=>u.side===1),wmAuftrittWert,!done);
       if(art.duell){
         const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
-        const laufend=duellLaufendesBrett();
+        const laufend=duellLaufendesBrett(), welle=art.schach?schachWelleJetzt():null;
+        // SCHACH ZWEI BRETTER (23.12.): Kopfzeile nennt beide laufenden Bretter und die Partie statt "Duell n von m".
+        if(welle&&!done){
+          basis.duellText=welle.bretter.length>1?"Bretter "+welle.bretter.map(k=>k+1).join(" + "):"Brett "+(welle.bretter[0]+1);
+          const u=TEILNEHMER.find(x=>x.brett===welle.bretter[0]);
+          if(u&&bnBloecke(art)>1)basis.duellDurchgang="Partie "+(bnBlockVon(art,Math.max(0,u.aktuell??0))+1)+" von "+bnBloecke(art);
+        }
         basis.duelle=keys.sort((a,b)=>a-b).map(k=>{
           const a=TEILNEHMER.filter(u=>u.side===0&&(u.rubberIdx??u.brett)===k), b=TEILNEHMER.filter(u=>u.side===1&&(u.rubberIdx??u.brett)===k);
           const fertig=(x)=>(x.aktuell??-1)+1>=(x.runden?x.runden.length:0);
@@ -1052,7 +1064,7 @@
           }
           const pa=a[0]?duellBrettPunkteLaufend(art,a[0]):null;
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
-            dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
+            dran:welle?welle.bretter.includes(k):laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
         });
         // TENNIS IN RUNDEN (23.12.): jedes Duell spielt eine Runde, dann das naechste (duellQueueBlockweise). Ohne Rundenangabe
         // standen die unterbrochenen Duelle als "laeuft" neben "Duell 3 von 3", als liefen sie gleichzeitig. Reine Anzeige.
@@ -1129,10 +1141,10 @@
         // dort, wo sie landen), nicht der Startreihenfolge; am Ende identisch mit bahnRangliste.
         const zfE=zfA&&!zfA.alleFertig?zfA.reihe.find(e=>e.n===u.n&&e.seite===u.seite):null;
         basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
-          art:"stand", live, ...(team?{team}:{})});
+          art:"stand", live, ...(team?{team}:{}), ...(momentVerletzt.has(u.n)?{verletzt:true}:{})});
       }
       // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
-      if(spiIsoAn()&&rennFertig.length)basis.ohneEinblender=true;
+      if(spiIsoAn()&&(rennFertig.length||bahnHatzAktiv))basis.ohneEinblender=true;   // Hatz: die Lage in u.pos ist nur Kulisse der Rechnung, Fuehrungsmeldungen waeren falsch
       // </hash-aus>
       return basis;
     }
@@ -1144,7 +1156,7 @@
       basis.fortschritt=done?1:L.fortschritt;
       basis.seiten=tdmReplay.serie?[tdmReplay.siege[0],tdmReplay.siege[1]]:[L.ko[0],L.ko[1]];
       (tdmReplay.serie||tdmReplay.g).kaempfer.forEach((k,i)=>basis.spieler.push({n:k.n, seite:k.side, wert:done?k.wert:L.anteil[i],
-        fortschritt:done?1:L.fortschritt, art:"stand", live:null}));
+        fortschritt:done?1:L.fortschritt, art:"stand", live:null, ...(momentVerletzt.has(k.n)?{verletzt:true}:{})}));   // Verletzung als Moment: die Karte zeigt "Angeschlagen" statt Form
       return basis;
     }
     // Kampf (Battlefield-Duell): der gebuchte Wert entsteht im Gefecht -- schlicht, ohne Live-Impact.

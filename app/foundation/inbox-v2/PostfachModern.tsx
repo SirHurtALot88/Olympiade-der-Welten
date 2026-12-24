@@ -2,6 +2,9 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
+import { LeidenIcon } from "@/components/foundation/leiden";
+import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
+import { LEIDEN_QUELLE } from "@/lib/leiden/leiden-meldungen";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import EreignisBrief, { EREIGNIS_EBENE_WORT } from "@/app/foundation/inbox-v2/EreignisBrief";
@@ -211,6 +214,8 @@ type Aktion = {
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
   art: AntwortArt | "training-leicht" | "oeffne";
+  /** Abweichendes Ziel für „oeffne“ (zweiter Knopf); sonst das Ziel der Meldung. */
+  ziel?: GameInboxItem;
 };
 
 function kreditDaten(item: GameInboxItem): (KiKreditAnfrageHoverDaten & { anfrageId: string; laufzeit: number }) | null {
@@ -326,6 +331,42 @@ function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { ange
     ...(zahl(p.neuMw) != null ? { neuMw: zahl(p.neuMw)!, neuLuecke: zahl(p.neuLuecke) ?? 0 } : {}),
   };
 }
+
+/**
+ * Welche offenen Auslandsangebote gehen heute nicht mehr? (angebotId → Satz). Die Kaeufer-Pruefung rechnet nur auf dem Server, deshalb
+ * dort fragen; Liste und Brief zeigen bei einem Treffer kein „Verkaufen“ mehr.
+ */
+function useAuslandsHindernisse(gameState: GameState, items: GameInboxItem[]): Record<string, string> {
+  const offene = items.filter((item) => item.source === AUSLANDS_ANGEBOT_QUELLE && item.status === "open" && typeof item.targetParams.angebotId === "string");
+  const schluessel = offene.map((item) => `${encodeURIComponent(item.saveId)}&angebotId=${encodeURIComponent(String(item.targetParams.angebotId))}`).join(" ");
+  const [befunde, setBefunde] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!schluessel) return;
+    const abbruch = new AbortController();
+    for (const paar of schluessel.split(" ")) {
+      fetch(`/api/market/auslands-angebot?saveId=${paar}`, { signal: abbruch.signal, cache: "no-store" })
+        .then((antwort) => (antwort.ok ? (antwort.json() as Promise<{ angebotId?: string; hindernis?: string | null }>) : null))
+        .then((daten) => {
+          if (!daten?.angebotId) return;
+          const id = daten.angebotId;
+          setBefunde((alt) => {
+            if ((alt[id] ?? null) === (daten.hindernis ?? null)) return alt;
+            const neu = { ...alt };
+            if (daten.hindernis) neu[id] = daten.hindernis;
+            else delete neu[id];
+            return neu;
+          });
+        })
+        // Ohne Befund bleibt alles wie bisher; der Server prüft beim Annehmen noch einmal.
+        .catch(() => undefined);
+    }
+    return () => abbruch.abort();
+  }, [gameState, schluessel]);
+  return befunde;
+}
+
+const hindernisFuer = (hindernisse: Record<string, string>, item: GameInboxItem): string | null =>
+  item.source === AUSLANDS_ANGEBOT_QUELLE && item.status === "open" ? (hindernisse[String(item.targetParams.angebotId)] ?? null) : null;
 
 function wunschDaten(item: GameInboxItem): { wunsch: PlayerTrainingMode; aktuell: PlayerTrainingMode } | null {
   const wunsch = item.targetParams.wunsch;
@@ -494,6 +535,16 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       });
     }
   }
+  if (item.source === LEIDEN_QUELLE) {
+    aktionen.push({
+      id: "leiden-aufstellung",
+      label: "Aufstellung prüfen",
+      detail: "Zur Taktik springen.",
+      gilt: "Öffnet Seite",
+      art: "oeffne",
+      ziel: { ...item, targetView: "lineup", targetParams: { team: item.targetParams.team ?? null, player: item.targetParams.player ?? null } },
+    });
+  }
   return aktionen;
 }
 
@@ -566,6 +617,16 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
       { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
     ];
   }
+  if (item.source === LEIDEN_QUELLE && spieler) {
+    const ansicht = leidenAnsichtFuer(gameState, spieler.id, item.teamId);
+    if (ansicht.art === "bekannt") {
+      return ansicht.eintraege.slice(0, 3).map((e) => ({
+        titel: e.name,
+        wert: <LeidenIcon id={e.id} groesse={30} hover={false} />,
+        unter: [e.attribute, e.folgen].filter(Boolean).join(" · ") || (e.zusatz ?? ""),
+      }));
+    }
+  }
   if (item.source === "moral_gekippt" && spieler && moral?.vorher) {
     return [
       { titel: "Moral jetzt", wert: <BcMoralGesicht wert={moral.morale} groesse={26} />, unter: moralStufe(moral.morale).wort },
@@ -631,6 +692,7 @@ export default function PostfachModern({
     const eigene = items.filter((item) => meldungGehoertZuTeam(item, aktivesTeamId));
     return [...eigene, ...erfuellteWunschBriefe(gameState, aktivesTeamId, gelesen, eigene)];
   }, [items, aktivesTeamId, gameState, gelesen]);
+  const hindernisse = useAuslandsHindernisse(gameState, teamItems);
   const modell = useMemo(
     () =>
       baueModell({
@@ -707,7 +769,8 @@ export default function PostfachModern({
   const fuehreAus = (eintrag: PostfachEintrag, aktion: Aktion) => {
     const { item } = eintrag;
     if (aktion.art === "oeffne") {
-      onOeffne(item);
+      if (aktion.ziel) onOeffne(aktion.ziel);
+      else onOeffne(item);
       return;
     }
     if (schreibgeschuetzt) return;
@@ -1143,6 +1206,7 @@ export default function PostfachModern({
             antwort={gehalten?.antwort ?? antwortAusMarken(gelesen, gewaehlterEintrag.item)}
             geradeBeantwortet={Boolean(gehalten)}
             wartet={gehalten?.wartet ?? false}
+            hindernis={hindernisFuer(hindernisse, gewaehlterEintrag.item)}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
             onMitgliedAktion={fuehreAus}
             onOpenPlayer={onOpenPlayer}
@@ -1176,8 +1240,9 @@ export default function PostfachModern({
   function zeile(eintrag: PostfachEintrag) {
     const { item } = eintrag;
     const spieler = spielerVon(item);
-    const aktionen = baueAktionen(eintrag);
-    const erste = aktionen[0] ?? null;
+    // Geht das Verkaufen nicht mehr, steht in der Liste kein Knopf, sondern der Grund.
+    const hindernis = hindernisFuer(hindernisse, item);
+    const erste = hindernis ? null : (baueAktionen(eintrag)[0] ?? null);
     const portrait = spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
     const wappen = sponsorWappenDerMeldung(gameState, eintrag);
     const istGewaehlt = item.itemId === gewaehlteId;
@@ -1237,6 +1302,7 @@ export default function PostfachModern({
           ) : (
             <small>{anzeigeText(gameState, item.description)}</small>
           )}
+          {hindernis ? <small data-testid="postfach-meldung-hinfaellig" style={{ color: "#ffd27a" }}>Verkaufen geht nicht mehr.</small> : null}
           {erste && !schreibgeschuetzt ? (
             <button
               type="button"
@@ -1294,6 +1360,7 @@ function Brief({
   antwort,
   geradeBeantwortet,
   wartet,
+  hindernis: hindernisEingang,
   onAktion,
   onMitgliedAktion,
   onOpenPlayer,
@@ -1311,6 +1378,7 @@ function Brief({
   antwort: Antwort | null;
   geradeBeantwortet: boolean;
   wartet: boolean;
+  hindernis: string | null;
   onAktion: (aktion: Aktion) => void;
   onMitgliedAktion: (mitglied: PostfachEintrag, aktion: Aktion) => void;
   onOpenPlayer?: (playerId: string) => void;
@@ -1322,7 +1390,9 @@ function Brief({
   const { item } = eintrag;
   const beantwortetJetzt = geradeBeantwortet || item.status !== "open";
   const ergebnis = beantwortetJetzt && !wartet ? antwortErgebnis(gameState, item, antwort) : null;
-  const aktionen = ergebnis || wartet ? [] : baueAktionen(eintrag);
+  // Abgelaufenes Auslandsangebot (23.12.): „Verkaufen“ steht nur da, wenn es heute noch geht.
+  const hindernis = beantwortetJetzt ? null : hindernisEingang;
+  const aktionen = (ergebnis || wartet ? [] : baueAktionen(eintrag)).filter((aktion) => !(hindernis && aktion.art === "auslands-annehmen"));
   const kacheln = kachelnFuer(eintrag, gameState, spieler);
   const portrait = spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
   const wappen = sponsorWappenDerMeldung(gameState, eintrag);
@@ -1429,7 +1499,12 @@ function Brief({
             onFertig={abschluss.onFertig}
           />
         ) : null}
-        {vorschau ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
+        {vorschau && !hindernis ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
+        {hindernis ? (
+          <p className="ibx-txt" data-testid="postfach-angebot-hinfaellig" style={{ margin: "0 0 0.6em", color: "#ffd27a" }}>
+            Verkaufen geht nicht mehr: {hindernis}
+          </p>
+        ) : null}
         {istAbschluss ? null : wartet ? (
           <p className="ibx-txt" data-testid="postfach-bucht">
             Wird gebucht …

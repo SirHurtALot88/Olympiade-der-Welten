@@ -81,6 +81,7 @@ import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
 import { staffelFormatFuer } from "@/lib/resolve/staffel-format";
 import { staffelStreckeFuer } from "@/lib/resolve/staffel-strecke";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
+import { spurtTackleNaeheFuer } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
@@ -189,6 +190,7 @@ import { listenStimmungFuer } from "@/lib/resolve/listen-stimmung";
 import { kiFehlkaufFuer } from "@/lib/resolve/ki-fehlkauf";
 import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
 import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
+import { sozialBausteinFuer } from "@/lib/resolve/sozial-baustein";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
@@ -212,6 +214,7 @@ import { wachstumsBremseFuer } from "@/lib/resolve/wachstums-bremse";
 import { trainingsHaerteFuer } from "@/lib/resolve/trainings-haerte";
 import { wachstumsFormelFuer } from "@/lib/resolve/wachstums-formel";
 import { kampfRollenFuer } from "@/lib/resolve/kampf-rollen";
+import { battlefieldBundFuer } from "@/lib/resolve/battlefield-bund";
 import { draftRuecklageFestFuer } from "@/lib/resolve/draft-ruecklage-fest";
 import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
 import { mindestkaderAusnahmeFuer } from "@/lib/resolve/mindestkader-ausnahme";
@@ -229,8 +232,10 @@ import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
 import { verletzungsFolgenFuer } from "@/lib/resolve/verletzungs-folgen";
+import { spielerLeidenFuer } from "@/lib/resolve/spieler-leiden";
 import { verletzungsKatalogFuer } from "@/lib/resolve/verletzungs-katalog";
 import { rehaVerletzungFuer } from "@/lib/resolve/reha-verletzung";
+import { verletzungsMomentFuer } from "@/lib/resolve/verletzungs-moment";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
 import { scoutDuellFuer } from "@/lib/resolve/scout-duell";
@@ -450,6 +455,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("listenStimmung", "listenStimmung", listenStimmungFuer(gs, md)),
     z("vermittlerAngebot", "vermittlerAngebot", vermittlerAngebotRegelFuer(gs, md)),
     z("kapitaenVerletzt", "kapitaenVerletzt", kapitaenVerletztFuer(gs, md)),
+    z("sozialBaustein", "sozialBaustein", sozialBausteinFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
@@ -474,6 +480,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("trainingsHaerte", "trainingsHaerte", trainingsHaerteFuer(gs, md)),
     z("wachstumsFormel", "wachstumsFormel", wachstumsFormelFuer(gs, md)),
     z("kampfRollen", "kampfRollen", kampfRollenFuer(gs, md)),
+    z("battlefieldBund", "battlefieldBund", battlefieldBundFuer(gs, md)),
     z("draftRuecklageFest", "draftRuecklageFest", draftRuecklageFestFuer(gs, md)),
     z("kaderSymmetrie", "kaderSymmetrie", kaderSymmetrieFuer(gs, md)),
     z("mindestkaderAusnahme", "mindestkaderAusnahme", mindestkaderAusnahmeFuer(gs, md)),
@@ -533,6 +540,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
     z("staffelStrecke", "staffelStrecke", staffelStreckeFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
+    z("spurtTackleNaehe", "spurtTackleNaehe", spurtTackleNaeheFuer(gs, md)),
     z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
@@ -552,8 +560,10 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandNiveau", "auslandNiveau", auslandNiveauFuer(gs, md)),
     z("karriereEnde", "karriereEnde", karriereEndeFuer(gs, md)),
     z("verletzungsFolgen", "verletzungsFolgen", verletzungsFolgenFuer(gs, md)),
+    z("spielerLeiden", "spielerLeiden", spielerLeidenFuer(gs, md)),
     z("verletzungsKatalog", "verletzungsKatalog", verletzungsKatalogFuer(gs, md)),
     z("rehaVerletzung", "rehaVerletzung", rehaVerletzungFuer(gs, md)),
+    z("verletzungsMoment", "verletzungsMoment", verletzungsMomentFuer(gs, md)),
     z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),

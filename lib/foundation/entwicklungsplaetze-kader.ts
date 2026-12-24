@@ -11,7 +11,6 @@
  *
  * Rein, ohne node:-Importe. Ohne Stempel (Regel "alt", Manager-Spielstand, kein Lebenslauf) gibt es keine Entwicklungsplaetze (0).
  */
-import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { handgeldProJahrAusEintrag } from "@/lib/contracts/handgeld";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolveNegotiatedAnnualSalary } from "@/lib/foundation/player-economy-contract";
@@ -57,16 +56,32 @@ export type EntwicklungsKader = {
   jungeIds: string[];
 };
 
+const spielerStellen = new WeakMap<GameState["players"], { anzahl: number; stelle: Map<string, number> }>();
+
+/**
+ * Spieler zur Kennung. Die Apron-Rechnung fragt je Team und vielfach je Lauf; jedes Mal eine Karte ueber ~3000 Spieler zu bauen kostete beim
+ * Saisonstart mehrere Sekunden. Gemerkt wird nur die STELLE in der Liste und jeder Treffer geprueft: ersetzte Spieler liefern den neuen Stand.
+ */
+function findeSpieler(players: GameState["players"], id: string): GameState["players"][number] | undefined {
+  let karte = spielerStellen.get(players);
+  const stelle = karte?.stelle.get(id);
+  if (stelle != null && players[stelle]?.id === id) return players[stelle];
+  if (karte && stelle == null && karte.anzahl === players.length) return undefined;
+  karte = { anzahl: players.length, stelle: new Map(players.map((p, i) => [p.id, i] as const)) };
+  spielerStellen.set(players, karte);
+  const neu = karte.stelle.get(id);
+  return neu == null ? undefined : players[neu];
+}
+
 /** Der Kader eines Teams aus Sicht der Entwicklungsplaetze. */
 export function entwicklungsKaderVon(gameState: Quelle, teamId: string): EntwicklungsKader {
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const identitaet = gameState.teamIdentities?.find((i) => i.teamId === teamId);
   const normalMax = getTeamPlayerMax(team, identitaet);
   const plaetze = entwicklungsplaetzeAnzahl(gameState);
-  const spielerNachId = gemerkt("spieler-nach-id", gameState, () => new Map(gameState.players.map((p) => [p.id, p] as const)));
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId);
   const jung = kader
-    .map((eintrag) => ({ id: eintrag.playerId, mw: spielerNachId.get(eintrag.playerId)?.marketValue ?? 0, alter: alterVonSpieler(gameState, eintrag.playerId) }))
+    .map((eintrag) => ({ id: eintrag.playerId, mw: findeSpieler(gameState.players, eintrag.playerId)?.marketValue ?? 0, alter: alterVonSpieler(gameState, eintrag.playerId) }))
     .filter((z) => istEntwicklungsAlter(z.alter))
     .sort((a, b) => a.mw - b.mw || (a.id < b.id ? -1 : 1));
   const ueberzaehlig = Math.max(0, kader.length - normalMax);

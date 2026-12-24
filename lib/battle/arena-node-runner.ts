@@ -33,6 +33,7 @@ import {
 import { battlefieldPodFormatOption } from "@/lib/battle/arena-resolved-disciplines";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 /**
@@ -117,7 +118,7 @@ type DuellAuftrag = {
     /** Strategie-Vorlage je Disziplin [Heim, Gast]; fehlt bei neutral/Flagge aus (s. `bereiteFixturesVor`). */
     strategieByDisciplineId?: Record<string, [string | null, string | null]>;
     /** Climbing-Format des Spieltags (Canyon live, 18.11.); nur fuer Climbing gesetzt (s. `bereiteFixturesVor`). */
-    formatByDisciplineId?: { climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt" };
+    formatByDisciplineId?: { climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt" };
   }>;
 };
 
@@ -133,7 +134,7 @@ type BahnPodAuftrag = {
   disziplin: string;
   mutatoren: string[];
   /** TAKESHI-KURS (29.11.): Umschlag des Spieltags, s. `bahnPodFormatUmschlag()`; fuer die Staffel nur unter dem Stempel `staffelStrecke`. */
-  formatByDisciplineId?: { takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; staffelStrecke?: "gelaende" };
+  formatByDisciplineId?: { takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; staffelStrecke?: "gelaende" };
   bootstrap: { heim: unknown[]; gast: unknown[] };
   pods: Array<{ teams: unknown[][]; seed: number; platzJeTeam: unknown[]; optionen?: { formSaat?: number; k?: number } }>;
 };
@@ -470,6 +471,7 @@ export async function runBattlefieldPodFixturesNode(
           formSaat: pod.seed,
           ...battlefieldPodFormatOption(format),
           ...kampfRollenUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
+          ...battlefieldBundUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
         },
       })),
     },

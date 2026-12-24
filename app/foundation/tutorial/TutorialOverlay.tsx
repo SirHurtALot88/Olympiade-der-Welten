@@ -13,16 +13,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { TourSchritt } from "@/lib/tutorial/touren";
-
-type Seite = "rechts" | "links" | "unten" | "oben" | "innen";
-
-type Lage = { links: number; oben: number; seite: Seite; pfeil: number };
+import { berechneTourLage, TOUR_FREI_HALTEN, type TourLage, type TourRechteck } from "@/lib/tutorial/tutorial-lage";
 
 const ART_WORT: Record<TourSchritt["art"], string> = { P: "Musst du", K: "Kannst du", I: "Gut zu wissen" };
 const ART_KLASSE: Record<TourSchritt["art"], string> = { P: "is-pflicht", K: "is-kann", I: "is-info" };
 const LOCH_RAND = 6;
-const LUECKE = 18;
-const RAND = 12;
 
 export type TutorialOverlayProps = {
   schritt: TourSchritt;
@@ -54,42 +49,20 @@ function messeZiel(auswahl: string): DOMRect | null {
   return r;
 }
 
-function berechneLage(loch: { x: number; y: number; w: number; h: number }, b: { w: number; h: number }, vw: number, vh: number): Lage {
-  const raum = {
-    rechts: vw - (loch.x + loch.w) - LUECKE - RAND,
-    links: loch.x - LUECKE - RAND,
-    unten: vh - (loch.y + loch.h) - LUECKE - RAND,
-    oben: loch.y - LUECKE - RAND,
-  };
-  const passt = (s: keyof typeof raum) => (s === "rechts" || s === "links" ? raum[s] >= b.w : raum[s] >= b.h);
-  // Ziele im oberen Band (gelber Knopf, Fragezeichen, Saison-Chip): die Blase kommt darunter, nicht davor.
-  const imBand = loch.y + loch.h < vh * 0.16;
-  const reihenfolge: Array<keyof typeof raum> = imBand ? ["unten", "links", "rechts", "oben"] : ["rechts", "links", "unten", "oben"];
-  const wahl = reihenfolge.find(passt);
-  const cx = loch.x + loch.w / 2;
-  const cy = loch.y + loch.h / 2;
-  const klemmeX = (x: number) => Math.max(RAND, Math.min(vw - b.w - RAND, x));
-  const klemmeY = (y: number) => Math.max(RAND, Math.min(vh - b.h - RAND, y));
-  if (!wahl) {
-    // Das Ziel fuellt fast den Schirm: Blase in die Ecke, die am weitesten vom Ziel liegt, ohne Pfeil.
-    const links = cx > vw / 2 ? RAND * 2 : vw - b.w - RAND * 2;
-    const oben = cy > vh / 2 ? RAND * 2 : vh - b.h - RAND * 2;
-    return { links: klemmeX(links), oben: klemmeY(oben), seite: "innen", pfeil: 0 };
-  }
-  if (wahl === "rechts" || wahl === "links") {
-    const oben = klemmeY(cy - b.h / 2);
-    const links = wahl === "rechts" ? loch.x + loch.w + LUECKE : loch.x - LUECKE - b.w;
-    return { links, oben, seite: wahl, pfeil: Math.max(18, Math.min(b.h - 30, cy - oben - 9)) };
-  }
-  const links = klemmeX(cx - b.w / 2);
-  const oben = wahl === "unten" ? loch.y + loch.h + LUECKE : loch.y - LUECKE - b.h;
-  return { links, oben, seite: wahl, pfeil: Math.max(18, Math.min(b.w - 30, cx - links - 9)) };
+/** Lage der freizuhaltenden Knöpfe (`TOUR_FREI_HALTEN`), außer dem Ziel selbst und dem, was es umschließt. */
+function messeFreiHalten(zielAuswahl: string): TourRechteck[] {
+  const ziel = document.querySelector(zielAuswahl);
+  return TOUR_FREI_HALTEN.flatMap((auswahl) => Array.from(document.querySelectorAll(auswahl)))
+    .filter((el) => el !== ziel)
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width >= 1 && r.height >= 1)
+    .map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
 }
 
 export default function TutorialOverlay(props: TutorialOverlayProps) {
   const { schritt, onWeiter, onZurueck, onSpaeter, onUeberspringen, onNie, onPause, onZielKlick } = props;
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const [lage, setLage] = useState<Lage | null>(null);
+  const [lage, setLage] = useState<TourLage | null>(null);
   const [nie, setNie] = useState(false);
   const blaseRef = useRef<HTMLDivElement | null>(null);
   const handler = useRef({ onWeiter, onZurueck, onUeberspringen, onZielKlick });
@@ -121,9 +94,9 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
     if (!rect || !blaseRef.current) return;
     const loch = { x: rect.left - LOCH_RAND, y: rect.top - LOCH_RAND, w: rect.width + LOCH_RAND * 2, h: rect.height + LOCH_RAND * 2 };
     const b = { w: blaseRef.current.offsetWidth, h: blaseRef.current.offsetHeight };
-    const neu = berechneLage(loch, b, window.innerWidth, window.innerHeight);
+    const neu = berechneTourLage(loch, b, window.innerWidth, window.innerHeight, messeFreiHalten(schritt.ziel));
     setLage((alt) => (alt && alt.links === neu.links && alt.oben === neu.oben && alt.seite === neu.seite && alt.pfeil === neu.pfeil ? alt : neu));
-  }, [rect, schritt.id]);
+  }, [rect, schritt.id, schritt.ziel]);
 
   // Pflicht-Schritt: auf den Klick ins Ziel hoeren (Erfassungsphase, ohne ihn zu stoppen: die Seite bekommt ihn ganz normal).
   useEffect(() => {
@@ -203,7 +176,7 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
         <div className="tut-kopf">
           <span className="tut-art" data-testid="tutorial-art">{ART_WORT[schritt.art]}</span>
           <span className="tut-wo">{props.wo}</span>
-          <button type="button" className="tut-zu" onClick={onPause} aria-label="Tour pausieren" title="Pausieren (im Fragezeichen wieder aufnehmen)">×</button>
+          <button type="button" className="tut-zu" onClick={onPause} aria-label="Tour schließen" title="Schließen (über das Fragezeichen wieder aufrufbar)">×</button>
         </div>
         <h3>{schritt.titel}</h3>
         <dl>

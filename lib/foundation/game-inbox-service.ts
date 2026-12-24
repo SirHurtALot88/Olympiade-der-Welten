@@ -37,6 +37,7 @@ import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 import { getFormCardFlowStatus } from "@/lib/foundation/form-card-flow";
 import { minuskartenFristFuer, minuskartenPflichtText } from "@/lib/lineups/minuskarten-frist";
+import { kaderLage } from "@/lib/market/vorvertrag-abgaenge";
 import { isTeamMatchdayLineupComplete, isTeamMatchdayLineupSubmitted } from "@/lib/foundation/matchday-lineup-readiness";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { listOpenSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
@@ -57,6 +58,7 @@ import {
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { buildLeidenMeldungen } from "@/lib/leiden/leiden-meldungen";
 import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
 import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
@@ -464,6 +466,24 @@ function buildContractDissolutionInboxTasks(input: {
       createdAt: input.createdAt,
     }),
   ];
+}
+
+/**
+ * EINE Verletzung, EINE Meldung (23.12.): zur neuen Verletzung gibt es die rote Pflicht-Meldung. Die Karte „Verletzter Spieler“ entfällt,
+ * solange diese ungelesen ist, und danach auch, außer der Verletzte steht noch in der Einsatzliste (dann muss er ersetzt werden).
+ */
+function ohneDoppelteVerletzung(
+  karten: GameInboxItem[],
+  pflicht: GameInboxItem[],
+  lineupDraft: Parameters<typeof buildPlayerHealthInboxTasks>[0]["lineupDraft"],
+): GameInboxItem[] {
+  return karten.filter((karte) => {
+    if (karte.source !== "player_health_injury") return true;
+    const neu = pflicht.find((item) => item.playerId === karte.playerId && item.itemId.startsWith("ausfall_verletzung:"));
+    if (!neu) return true;
+    const stehtNochDrin = lineupDraft?.entries.some((e) => e.playerId === karte.playerId || e.activePlayerId === karte.playerId) ?? false;
+    return neu.severity !== "critical" && stehtNochDrin;
+  });
 }
 
 function buildPlayerHealthInboxTasks(input: {
@@ -1101,7 +1121,10 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       );
     }
 
-    if (transferWindowOpen && rosterCount > 0 && rosterCount < rosterOptTarget && team.cash >= 8) {
+    // Unter dem Kader-Minimum sagt es die eigene Meldung deutlicher (`inbox-kader-lage`).
+    const lageKader = controlMode === "manual" ? kaderLage(input.gameState, team.teamId) : null;
+    const unterMinimum = Boolean(lageKader && lageKader.sicher < lageKader.minimum);
+    if (transferWindowOpen && rosterCount > 0 && !unterMinimum && rosterCount < rosterOptTarget && team.cash >= 8) {
       items.push(
         createItem({
           itemId: `transfer_buy_candidate:${input.saveId}:${input.gameState.season.id}:${team.teamId}`,
@@ -1211,17 +1234,31 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       );
     }
 
+    const ausfallMeldungen = buildAusfallPflichtMeldungen({
+      saveId: input.saveId,
+      gameState: input.gameState,
+      team,
+      roster,
+      playerById,
+      controlMode,
+      createdAt,
+    });
+
     items.push(
-      ...buildPlayerHealthInboxTasks({
-        saveId: input.saveId,
-        gameState: input.gameState,
-        team,
-        roster,
-        playerById,
-        controlMode,
-        createdAt,
+      ...ohneDoppelteVerletzung(
+        buildPlayerHealthInboxTasks({
+          saveId: input.saveId,
+          gameState: input.gameState,
+          team,
+          roster,
+          playerById,
+          controlMode,
+          createdAt,
+          lineupDraft,
+        }),
+        ausfallMeldungen,
         lineupDraft,
-      }),
+      ),
       ...buildContractDissolutionInboxTasks({
         saveId: input.saveId,
         gameState: input.gameState,
@@ -1231,17 +1268,11 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
         createdAt,
       }),
       // Rote Pflicht-Meldungen (16.12.): neue Verletzung und Sperre, ungelesen kritisch (Leertaste führt ins Postfach).
-      ...buildAusfallPflichtMeldungen({
-        saveId: input.saveId,
-        gameState: input.gameState,
-        team,
-        roster,
-        playerById,
-        controlMode,
-        createdAt,
-      }),
+      ...ausfallMeldungen,
       // EREIGNISSE (22.12.): die Briefe des Teams aus dem Ereignisbuch; Pflicht-Briefe sind kritisch.
       ...buildEreignisMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
+      // LEIDEN (23.12.): neu, Besserung, ausgeheilt. Nur Information.
+      ...buildLeidenMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
       // SCOUT-KRAFT (22.12.): fertige Suchprofile, ungelesen rot.
       ...buildScoutFertigMeldungen({ saveId: input.saveId, gameState: input.gameState, team, controlMode, createdAt }),
       // Postfach 21.11.: Wieder einsetzbar, Moral gekippt, Vorstand-Freigabe.
@@ -2198,7 +2229,7 @@ export const INBOX_DECISION_CATEGORIES = [
 export const INBOX_CHRONICLE_CATEGORIES = ["news", "result"] as const;
 
 /** Reine Information (Postfach 21.11.): zählt nicht als offene Aufgabe, steht in der Info-Bahn. */
-const INBOX_INFO_ONLY_SOURCES = new Set(["vorstand_freigabe", "baufreigabe", "moral_gekippt", "player_return", "ki_interesse"]);
+const INBOX_INFO_ONLY_SOURCES = new Set(["vorstand_freigabe", "baufreigabe", "moral_gekippt", "player_return", "ki_interesse", "player_leiden"]);
 
 export function isGameInboxDecisionItem(item: GameInboxItem) {
   if (isGameInboxChronicleOnlySource(item.source) || INBOX_INFO_ONLY_SOURCES.has(item.source)) {

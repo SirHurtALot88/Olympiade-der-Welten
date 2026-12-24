@@ -386,6 +386,10 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
       seasonTrainingAccumulator: null,
       leistungsErwartung: null,
       lastOrganicProgression: null,
+      // Neues Leben, neue Attribute: Leiden und Abzug-Konto des alten Lebens enden mit ihm.
+      leiden: undefined,
+      leidenFrueher: undefined,
+      attributAbzuege: undefined,
     });
     neueLaeufe.set(e.playerId, {
       playerId: e.playerId,

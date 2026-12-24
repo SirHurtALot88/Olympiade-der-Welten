@@ -3,6 +3,7 @@
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
+import { LeidenMarken } from "@/components/foundation/leiden";
 import { PassendText } from "@/components/foundation/PassendText";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -139,6 +140,11 @@ export default function KaderAnsichten(props: Props) {
     () => (verkaufteIds.size === 0 ? props.rosterRows : props.rosterRows.filter((r) => !verkaufteIds.has(r.activePlayerId))),
     [props.rosterRows, verkaufteIds],
   );
+  // Die Kopfzeile folgt dem Verkauf sofort (23.12.): solange das Teamgehalt noch den Stand davor nennt, wird das Gehalt abgezogen.
+  const [verkauftGehalt, setVerkauftGehalt] = useState<{ vorher: number | null; abzug: number }>({ vorher: null, abzug: 0 });
+  const kopfGehalt = verkauftGehalt.vorher != null && props.teamGehalt === verkauftGehalt.vorher ? verkauftGehalt.vorher - verkauftGehalt.abzug : props.teamGehalt;
+  const merkeVerkauftesGehalt = (gehalt: number | null | undefined) =>
+    setVerkauftGehalt((alt) => ({ vorher: props.teamGehalt, abzug: (alt.vorher === props.teamGehalt ? alt.abzug : 0) + (gehalt ?? 0) }));
   const [wahl, setWahl] = useSeitenStand<string | null>("tm:verkaufWahl", null);
   const [vorschau, setVorschau] = useState<TransfermarktSellPreview | null>(null);
   const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
@@ -186,6 +192,7 @@ export default function KaderAnsichten(props: Props) {
       if (antwort?.sofort === "verkauft" && gewaehlt) {
         const verkaufteId = gewaehlt.activePlayerId;
         setVerkaufteIds((alt) => new Set([...alt, verkaufteId]));
+        merkeVerkauftesGehalt(gewaehlt.salary);
         setWahl(null);
         void Promise.resolve(props.onFertig("verkauf", `${gewaehlt.name} ist über den Spielervermittler verkauft.`)).catch(() => {});
       }
@@ -313,6 +320,7 @@ export default function KaderAnsichten(props: Props) {
       schluessel.current = "";
       const verkaufteId = gewaehlt.activePlayerId;
       setVerkaufteIds((alt) => new Set([...alt, verkaufteId]));
+      merkeVerkauftesGehalt(gewaehlt.salary);
       setWahl(null);
       setBestaetigen(false);
       setAufloesenOffen(false);
@@ -353,9 +361,9 @@ export default function KaderAnsichten(props: Props) {
         <div className="pk">
           <h2>{modus === "verkauf" ? "Mein Kader" : "Verträge"}</h2>
           <span className="sp" />
-          <span className="gk">{sortiert.length} Spieler · Gehalt {betragC(props.teamGehalt)} je Saison · {betragC(jeSpieltag(props.teamGehalt), 2)} je Spieltag</span>
+          <span className="gk">{sortiert.length} Spieler · Gehalt {betragC(kopfGehalt)} je Saison · {betragC(jeSpieltag(kopfGehalt), 2)} je Spieltag</span>
         </div>
-        <div className={`kt${kopfSpalten ? "" : " vt"}`} style={{ ["--zeilen" as string]: Math.max(10, Math.min(14, sortiert.length)) }}>
+        <div className={`kt${kopfSpalten ? "" : " vt"}`} style={{ ["--zeilen" as string]: Math.max(10, sortiert.length) }}>
           <div className="mz kopf">
             {kopfSpalten ? (
               <>
@@ -375,7 +383,7 @@ export default function KaderAnsichten(props: Props) {
             const name = (
               <span className="nm">
                 <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil)} titel={`${r.name} · Spielerprofil öffnen`} testId="tm-kader-profil-link">{r.name}</NamenLink></b>
-                <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "verlaengert" ? "g" : marke.art === "offen" ? "go" : "a"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}<TransferlisteMarke gameState={vormerkGameState} playerId={r.playerId} /></small>
+                <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "verlaengert" ? "g" : marke.art === "offen" ? "go" : "a"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}<TransferlisteMarke gameState={vormerkGameState} playerId={r.playerId} /><LeidenMarken gameState={vormerkGameState} playerId={r.playerId} viewerTeamId={teamId} groesse={14} /></small>
               </span>
             );
             const pp = (

@@ -60,11 +60,14 @@ import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
+import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
+import { sozialBausteinFuer, sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 
@@ -228,6 +231,8 @@ export type ArenaFormatByDisciplineId = {
   tdmRollen?: "an";
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfRollen?: "an";
+  /** BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): Einnahme durch Ueberzahl, Buendnisse und Verrat ("an", nur Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
+  battlefieldBund?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
   showcaseRegel?: "alt";
   /** SHOWCASE JURY-SCHLUSSWERTUNG (20.12., lib/resolve/showcase-regel.ts `showcaseJuryUmschlag`): fuenf Juroren werten am Ende, nur Showcase und "alle", nur mit Doppelbuehne UND `juryRegel` "neu"; fehlt sonst (Umschlag byte-gleich). */
@@ -255,6 +260,8 @@ export type ArenaFormatByDisciplineId = {
   takeshiKurs?: TakeshiKurs;
   /** TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur die neue Regel "pool" reist mit (Takeshi und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   takeshiPool?: "pool";
+  /** SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur die neue Regel reist mit (Zeitfahren, Takeshi, "alle"). */
+  sozialBaustein?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */
@@ -270,6 +277,8 @@ export type ArenaFormatByDisciplineId = {
    * ohne Ziehung -- dann zieht der Motor wie seit 16.11. per Hash aus der Saat (byte-gleich).
    */
   spurtFormat?: SpurtFormat;
+  /** SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur die neue Regel reist mit; ohne Feld tackelt der Spurt wie vorher (bis 7 m und 1,6 Spuren). */
+  spurtTackleNaehe?: "nah";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
@@ -299,13 +308,16 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof arenaKernFuer>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
+    Parameters<typeof spurtTackleNaeheFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
+    Parameters<typeof sozialBausteinFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0] &
-    Parameters<typeof kampfRollenFuer>[0],
+    Parameters<typeof kampfRollenFuer>[0] &
+    Parameters<typeof battlefieldBundFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -343,9 +355,15 @@ export function arenaFormatByDisciplineId(
   // SHOWCASE JURY (20.12., S4): nur fuer Showcase (und "alle"); nur die neue Regel reist mit, ohne Feld wertet der Motor wie nach S3 (Publikum-Gunst allein).
   const jury = disziplin === "showcase" || disziplin === "alle" ? showcaseJuryUmschlag(gameState, matchdayId) : {};
   const mitJury = jury.juryRegel ? { ...(mitSc ?? {}), ...jury } : mitSc;
-  // KAMPF-ROLLEN (23.12.): nur fuer Mini-DM, Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher. TDM bleibt unberuehrt.
+  // KAMPF-ROLLEN (23.12.): nur fuer Mini-DM, Battlefield (und "alle"); SOZIAL-BAUSTEIN (23.12.): nur Zeitfahren, Takeshi (und "alle").
+  // Nur die neuen Regeln reisen mit, ohne Feld rechnet der Motor wie vorher. TDM bleibt unberuehrt.
   const kr = disziplin === "mini-dm" || disziplin === "battlefield" || disziplin === "alle" ? kampfRollenUmschlag(gameState, matchdayId) : {};
-  return kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
+  const mitKr = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
+  const sozial = sozialBausteinUmschlag(gameState, disziplin, matchdayId);
+  const mitSozial = sozial.sozialBaustein ? { ...(mitKr ?? {}), ...sozial } : mitKr;
+  // BATTLEFIELD-BUND (23.12.): nur fuer Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
+  const bund = disziplin === "battlefield" || disziplin === "alle" ? battlefieldBundUmschlag(gameState, matchdayId) : {};
+  return bund.battlefieldBund ? { ...(mitSozial ?? {}), ...bund } : mitSozial;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);
@@ -408,7 +426,7 @@ function arenaFormatOhneModus(
   if (disziplin === "spurt") {
     const spurt = spurtFormatUmschlag(gameState, matchdayId);
     // SPIELZEIT-REGEL (30.11.): Hatz haengt an der Regel, auch wenn der Motor das Format ohne Ziehung per Hash waehlt -- sie reist immer mit.
-    return { ...(spurt.spurtFormat ? spurt : {}), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
+    return { ...(spurt.spurtFormat ? spurt : {}), ...spurtTackleNaeheUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   }
   if (disziplin === "alle") {
     return {
@@ -437,6 +455,7 @@ function arenaFormatOhneModus(
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),
       ...spielzeitUmschlagAlle(gameState, matchdayId),
       ...spurtFormatUmschlag(gameState, matchdayId),
+      ...spurtTackleNaeheUmschlag(gameState, matchdayId),
     };
   }
   return undefined;

@@ -36,7 +36,7 @@ export function TransferlisteKnopf({
     <button
       type="button"
       className={className}
-      title={stand.gelistet ? "Wunschpreis ändern oder von der Liste nehmen" : "Auf die Transferliste setzen, mit oder ohne Wunschpreis"}
+      title={stand.gelistet ? "TL = Transferliste. Wunschpreis ändern oder den Spieler von der Liste nehmen." : "TL = Transferliste. Setzt den Spieler zum Verkauf, mit oder ohne Wunschpreis."}
       onClick={(e) => {
         e.stopPropagation();
         onOeffnen();

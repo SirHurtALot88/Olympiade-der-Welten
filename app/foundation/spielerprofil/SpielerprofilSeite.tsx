@@ -108,27 +108,19 @@ export default function SpielerprofilSeite({
     return () => window.removeEventListener("keydown", beiTaste);
   }, [vorher, nachher, onNavigatePlayer]);
 
-  // Die Gründe zu den Beziehungen stehen in der großen Quelldatei; sie kommt erst, wenn der Reiter offen ist.
-  const [loreGrund, setLoreGrund] = useState<LoreGrund>("laedt");
-  useEffect(() => {
-    if (activeTab !== "relations" || loreGrund !== "laedt") return;
-    let weg = false;
-    void import("@/lib/beziehungen/lore-beziehungen").then(
-      (m) => { if (!weg) setLoreGrund(() => m.loreAnlass); },
-      () => { if (!weg) setLoreGrund(() => () => null); },
-    );
-    return () => { weg = true; };
-  }, [activeTab, loreGrund]);
-  const beziehungen = useMemo(
-    () => (activeTab === "relations" ? beziehungenAnzeigeFuer(modell.gameState, data.playerId, { nebel: modell.nebel, maxJeSeite: BEZIEHUNG_MAX_JE_SPIELER, alleEingehend: true, loreGrund }) : null),
-    [activeTab, modell.gameState, modell.nebel, data.playerId, loreGrund],
-  );
   // Reiter „Charakter“ bzw. „Beziehungen“ da? Dann steht die Geschichte dort (die Karriereseite führt sie nur sonst).
   const charakterReiter = Boolean(modell.charakter || modell.gameState?.seasonState.spielerBeziehungen);
   const geschichteHierZeigen = charakterReiter && modell.gameState != null;
-  // Die Geschichte (Lore) kommt mit den Karrieredaten vom Server; der kompakte Browser-Stand führt keine.
-  const geschichteVomServer = useKarriereDaten(data.playerId, activeTab === "relations" && geschichteHierZeigen).daten?.geschichte ?? null;
-  const geschichteImReiter = geschichteHierZeigen ? (geschichteVomServer ?? data.flavorDe ?? null) : null;
+  // Geschichte und Beziehungs-Gründe (Lore) liegen nur auf dem Server; er schickt je Akte nur die dieses Spielers.
+  const vomServer = useKarriereDaten(data.playerId, activeTab === "relations" && geschichteHierZeigen);
+  const gruende = vomServer.daten?.beziehungsGruende;
+  const gruendeLaden = !vomServer.daten && !vomServer.fehler;
+  const beziehungen = useMemo(() => {
+    if (activeTab !== "relations") return null;
+    const loreGrund: LoreGrund = gruendeLaden ? "laedt" : (a, b) => gruende?.[a === data.playerId ? b : a] ?? null;
+    return beziehungenAnzeigeFuer(modell.gameState, data.playerId, { nebel: modell.nebel, maxJeSeite: BEZIEHUNG_MAX_JE_SPIELER, alleEingehend: true, loreGrund });
+  }, [activeTab, modell.gameState, modell.nebel, data.playerId, gruende, gruendeLaden]);
+  const geschichteImReiter = geschichteHierZeigen ? (vomServer.daten?.geschichte ?? data.flavorDe ?? null) : null;
   // Aktionen am eigenen Spieler (Chris 23.12.): in allen Reitern an derselben Stelle; bei fremden Spielern keine der beiden.
   const eintrag = modell.gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
   const verlaengern = aktionen.steuerbar && modell.gameState && eintrag ? verlaengernStand(modell.gameState, eintrag, aktionen, data.morale?.contractIntent) : null;

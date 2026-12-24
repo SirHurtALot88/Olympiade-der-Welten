@@ -189,7 +189,7 @@
 .tmk .buehne-f .por{position:absolute;right:calc(1.5 * var(--u));bottom:calc(.8 * var(--u));width:calc(8 * var(--u));height:calc(10 * var(--u));z-index:1;border:2px solid var(--linie-2)}
 .tmk .buehne-f .txt{position:absolute;left:calc(.9 * var(--u));bottom:calc(.7 * var(--u));right:calc(11 * var(--u));z-index:2}
 .tmk .buehne-f .txt em{font-style:normal;font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
-.tmk .buehne-f .txt h3{margin:calc(.1 * var(--u)) 0 calc(.15 * var(--u));font:400 calc(1.85 * var(--u))/1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmk .buehne-f .txt h3{margin:calc(.1 * var(--u)) 0 calc(.15 * var(--u));font:400 calc(1.85 * var(--u))/1 var(--haus);color:#fff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:break-word;line-height:1.08}
 .tmk .buehne-f .txt small{font-size:calc(.9 * var(--u));color:var(--creme)}
 .tmk .buehne-f .ov{position:absolute;left:calc(.9 * var(--u));top:calc(.7 * var(--u));z-index:2;display:flex;gap:calc(.35 * var(--u));flex-wrap:wrap;max-width:calc(14 * var(--u))}
 .tmk .buehne-f .gr{position:absolute;right:calc(.8 * var(--u));top:calc(.6 * var(--u));z-index:2;text-align:right;line-height:1}
@@ -273,7 +273,7 @@
 .tmk .seg :is(a,button):hover{border-color:var(--linie-2);color:var(--tinte)}
 .tmk .seg :is(a,button).an{border-color:var(--gold);background:rgba(240,195,90,.14);color:var(--creme)}
 .tmk .seg :is(a,button).an small{color:var(--gold)}
-.tmk .seg :is(a,button).wunsch::after{content:"sein Wunsch";font-size:calc(.6 * var(--u));letter-spacing:.08em;text-transform:uppercase;color:var(--gut);font-weight:700}
+.tmk .seg :is(a,button).wunsch::after{content:"Wunsch";font-size:calc(.6 * var(--u));letter-spacing:.08em;text-transform:uppercase;color:var(--gut);font-weight:700}
 .tmk .seg :is(a,button).gesp{opacity:.4;cursor:not-allowed}
 .tmk .zwei{display:grid;grid-template-columns:1fr 1.25fr;gap:calc(1 * var(--u))}
 .tmk .treppe{display:flex;align-items:flex-end;gap:calc(.5 * var(--u));height:calc(4.2 * var(--u));flex:none}
@@ -478,7 +478,7 @@
 .tmk .kz { width: 100%; }
 .tmk .vg .vz b { width: auto; min-width: calc(2.6 * var(--u)); white-space: nowrap; }
 .tmk .seg :is(a, button) { cursor: pointer; }
-.tmk .seg button.wunsch::after { content: "sein Wunsch"; font-size: calc(0.6 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gut); font-weight: 700; }
+.tmk .seg button.wunsch::after { content: "Wunsch"; font-size: calc(0.6 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gut); font-weight: 700; }
 .tmk .dlg { max-height: calc(100vh - 3 * var(--u)); }
 .tmk .dsp { overflow: auto; scrollbar-width: thin; }
 .tmk .schleier { padding: calc(1 * var(--u)); }

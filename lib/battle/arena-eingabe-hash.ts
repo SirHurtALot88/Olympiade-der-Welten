@@ -19,12 +19,15 @@ import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import { basketballReboundAktivFuer } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
+import { spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
+import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
@@ -182,6 +185,8 @@ export function berechneArenaEingabeHash(input: {
       // FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): Spurt nur in einer Saison mit Ziehung -- ohne Ziehung behaelt
       // der Spurt-Vorlauf seinen Hash (der Motor zieht dann per Saat, wie vorher). Hockey und Breaking laufen ueber ihre Felder.
       ...(input.disciplineId === "spurt" ? spurtFormatUmschlag(input.gameState, input.matchdayId) : {}),
+      // SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur unter "neu" -- ein Vorlauf mit der alten Reichweite behaelt seinen Hash.
+      ...(input.disciplineId === "spurt" ? spurtTackleNaeheUmschlag(input.gameState, input.matchdayId) : {}),
       // BASKETBALL-DREIER (29.11.): nur im Dreier-Shootout -- ein Standard-Vorlauf behaelt seinen Hash.
       ...(input.disciplineId === "basketball" ? basketballFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // FOOTBALL-GOAL-LINE-STAND (30.11.): nur im Goal-Line-Stand -- ein Standard-Vorlauf behaelt seinen Hash.
@@ -238,6 +243,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "takeshis-castle" ? { takeshiKurs: takeshiKursFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur fuer Takeshi und nur unter "pool" -- ein Vorlauf des heutigen Takeshi behaelt seinen Hash.
       ...(input.disciplineId === "takeshis-castle" && takeshiPoolAktivFuer(input.gameState, input.matchdayId) ? { takeshiPool: "pool" } : {}),
+      // SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur Zeitfahren und Takeshi, nur die neue Regel -- jede andere Disziplin behaelt ihren Hash.
+      ...(input.disciplineId === "time-trial" || input.disciplineId === "takeshis-castle" ? sozialBausteinUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
       // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): nur Showcase, Wettessen, Speed-Schach; jede andere Disziplin behaelt ihren Hash.
       ...(istBuehneInhaltDisziplin(input.disciplineId) ? { buehneInhalt: buehneInhaltFuer(input.gameState, input.disciplineId, input.matchdayId) } : {}),
       // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): nur Hockey, Basketball, Gewichtheben, Spurt; jede andere Disziplin behaelt ihren Hash.
@@ -369,6 +376,7 @@ export function berechneBahnPodEingabeHash(input: {
         // TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur fuer Takeshi und nur unter "pool" -- ein Vorlauf des heutigen Takeshi (und jede andere
         // Bahn-Pod-Disziplin) behaelt Zeichen fuer Zeichen seinen Hash.
         ...(input.disciplineId === "takeshis-castle" && takeshiPoolAktivFuer(input.gameState, input.matchdayId) ? { takeshiPool: "pool" } : {}),
+        ...(input.disciplineId === "takeshis-castle" ? sozialBausteinUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
       }),
     )
     .digest("hex");
@@ -414,6 +422,8 @@ export function berechneBattlefieldPodEingabeHash(input: {
         format: ((f) => (f === "orte3" ? "pod-gefecht-je-ort" : `pod-${f}`))(battlefieldFormatFuer(input.gameState, input.matchdayId)),
         // KAMPF-ROLLEN (23.12.): nur unter dem Stempel.
         ...kampfRollenUmschlag(input.gameState, input.matchdayId),
+        // BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): ebenso nur unter dem Stempel.
+        ...battlefieldBundUmschlag(input.gameState, input.matchdayId),
         playerCount: input.playerCount,
         teile,
         mutatoren,

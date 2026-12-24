@@ -43,7 +43,7 @@ export function ZahlungsplanWahl({ wert, wunsch, laufzeit, onChange, disabled }:
                 <b>{text.wort}</b>
                 <small>{text.kurz}</small>
               </span>
-              {wunsch === form ? <em>sein Wunsch</em> : null}
+              {wunsch === form ? <em>Wunsch</em> : null}
             </button>
           );
         })}

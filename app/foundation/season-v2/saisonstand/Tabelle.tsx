@@ -17,11 +17,14 @@ import { nebelStufe10 } from "@/lib/finance/nebel-kasse-filter";
 import { sponsorOhneTvGeld, tvGeldAusPosten, tvGeldVonZeile } from "@/lib/finance/season-end-guv";
 import { formTon } from "@/lib/season/saisonstand-modern-logik";
 import { BEREICHE, ZONEN_NAME, type Bereich } from "@/lib/season/saisonstand-liga-modell";
-import { beschreibeBilanz, BILANZ_KOPF, siegeNachPunkten, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
+import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
+import { beschreibeBilanz, BILANZ_KOPF, formatiereAusgleich, siegeNachPunkten, staffelAusgleich, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
 
 export type TabellenExtra = {
   bilanz: ReadonlyMap<string, SaisonBilanz> | undefined;
   formkarten: (teamId: string) => { remainingPositive: number; poolPositive: number; cards: number; poolCards: number; remainingNegative: number } | null;
+  /** Formkarten-Abzug, der schon in den Punkten steckt. */
+  strafe: (teamId: string) => FormkartenStrafe | null;
   /** Disziplinen je Bereich (Katalog-Ids) in fester Reihenfolge. */
   bereichDisziplinen: Record<Bereich, readonly string[]>;
   /** Marke zum Ausgang nach dem Saisonende („Aufstieg“, „Abstieg“, „Bleibt“). */
@@ -74,6 +77,20 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
   const bilanz = (t: Team) => extra.bilanz?.get(t.id) ?? null;
   const ergebnisseVon = (t: Team) => t.tage.flatMap((tag) => tag.spiele.map((e) => ({ ...e, st: tag.st }))).filter((e) => e.eigene != null && e.gegnerZahl != null);
 
+  const mitStaffel = teams.some((t) => (bilanz(t)?.staffelRennen?.length ?? 0) > 0);
+  const staffelZeilen = (b: SaisonBilanz) =>
+    (b.staffelRennen ?? []).map((r) => ({ l: `Staffel: Platz ${r.platz} von ${r.teams} = ${zahl(r.punkte)} Punkte`, w: `als ${r.art} gezählt` }));
+  const staffelTip = (t: Team) => {
+    const b = bilanz(t)!;
+    return (
+      <TipInhalt
+        titel={`Große Staffel · ${t.zeile.teamName}`}
+        zeilen={[...staffelZeilen(b), { l: "Zusätzlich zur Bilanz", w: formatiereAusgleich(staffelAusgleich(b)), summe: true }]}
+        fuss="Die Staffel fährt die ganze Liga und gibt Punkte nach Platz. Die Bilanz teilt sie in Viertel (3P, 2P, U, N)."
+      />
+    );
+  };
+
   const rangTip = (t: Team) => (
     <TipInhalt
       titel={`Platz ${t.platz} · ${t.zeile.teamName}`}
@@ -89,7 +106,9 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
   );
   const punkteTip = (t: Team) => {
     const b = bilanz(t);
-    if (!b) return <TipInhalt titel={`Punkte · ${t.zeile.teamName}`} zeilen={[{ l: "Punkte", w: zahl(t.punkte), summe: true }]} />;
+    const strafe = extra.strafe(t.id);
+    const abzug = strafe ? formkartenStrafeSatz(strafe) : null;
+    if (!b) return <TipInhalt titel={`Punkte · ${t.zeile.teamName}`} zeilen={[{ l: "Punkte", w: zahl(t.punkte), summe: true }]} fuss={abzug ?? undefined} />;
     const { dreiP, zweiP } = siegeNachPunkten(b);
     return (
       <TipInhalt
@@ -99,9 +118,13 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
           { l: "Siege mit 2 Punkten", w: zweiP },
           { l: "Unentschieden", w: b.unentschieden },
           { l: "Niederlagen", w: b.niederlagen },
+          ...(b.staffelRennen?.length ? [{ l: "Große Staffel, zusätzlich zur Bilanz", w: formatiereAusgleich(staffelAusgleich(b)) }] : []),
+          ...(strafe ? [{ l: "Formkarten-Abzug", w: `−${zahl(strafe.punkte)}` }] : []),
           { l: "Punkte", w: zahl(t.punkte), summe: true },
         ]}
-        fuss="Ein Sieg in einer Disziplin mit 5 oder 6 Plätzen bringt 3 Punkte, sonst 2."
+        fuss={abzug ?? (b.staffelRennen?.length
+          ? "Ein Sieg in einer Disziplin mit 5 oder 6 Plätzen bringt 3 Punkte, sonst 2. Die Große Staffel gibt Punkte nach Platz."
+          : "Ein Sieg in einer Disziplin mit 5 oder 6 Plätzen bringt 3 Punkte, sonst 2.")}
       />
     );
   };
@@ -134,6 +157,7 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
           { l: "2P · Siege in kleineren Disziplinen", w: zweiP },
           { l: "U · Unentschieden", w: b.unentschieden },
           { l: "N · Niederlagen", w: b.niederlagen },
+          ...(b.staffelRennen?.length ? [{ l: "Staffel: Punkte nach Platz, zusätzlich", w: formatiereAusgleich(staffelAusgleich(b)) }] : []),
           { l: "Gewertete Disziplinen", w: b.siege + b.unentschieden + b.niederlagen, summe: true },
         ]}
         fuss={beschreibeBilanz(b)}
@@ -233,7 +257,7 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
     { k: "name", gruppe: "", kopf: "Team", breite: "minmax(0, 1fr)", art: "li", aufsteigend: true, titel: "Team", erklaerung: "Klick auf die Zeile wählt das Team rechts, Klick auf den Namen öffnet das Teamprofil.", wert: (t) => t.zeile.teamName,
       zelle: (t) => <TeamZelle ctx={ctx} extra={extra} team={t} /> },
     { k: "pkt", gruppe: "Punkte", kopf: "Pkt", breite: "3.1em", titel: "Punkte", erklaerung: "Sieg in einer Disziplin mit 5 oder 6 Plätzen 3 Punkte, kleinere 2, Unentschieden 1.", wert: (t) => t.punkte,
-      zelle: (t) => <Tz className="ssn-pk ssn-hs" inhalt={t.punkte == null ? null : punkteTip(t)}>{zahl(t.punkte)}</Tz> },
+      zelle: (t) => <Tz className="ssn-pk ssn-hs" inhalt={t.punkte == null ? null : punkteTip(t)}>{zahl(t.punkte)}{extra.strafe(t.id) ? <sup className="ssn-abzug" data-testid="ssm-abzug" aria-label={formkartenStrafeSatz(extra.strafe(t.id)!)}>!</sup> : null}</Tz> },
     { k: "abst", gruppe: "Punkte", kopf: "Abst.", breite: "2.9em", aufsteigend: true, titel: "Abstand", erklaerung: "Punkte hinter dem Tabellenführer.", wert: (t) => t.abstand,
       zelle: (t) => <Tz className="bl-leise" inhalt={t.punkte == null ? null : abstandTip(t)}>{t.abstand ? `−${zahl(t.abstand)}` : <span className="bl-m0">–</span>}</Tz> },
     ...([
@@ -246,15 +270,18 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
       wert: (t) => { const b = bilanz(t); return b ? wert(b) : null; },
       zelle: (t) => { const b = bilanz(t); return b ? <Tz className={k === "p3" ? "ssn-p3" : k === "n" ? "bl-leise" : undefined} inhalt={bilanzTip(t)}>{wert(b)}</Tz> : <span className="bl-m0">–</span>; },
     })),
+    ...(mitStaffel ? [{ k: "staffel", gruppe: `Bilanz ${BILANZ_KOPF}`, kopf: "Staffel", breite: "3em", titel: "Große Staffel", erklaerung: "Punkte der Großen Staffel, die über die Bilanz hinausgehen. Punkte = 3×3P + 2×2P + U + Staffel.",
+      wert: (t: Team) => { const b = bilanz(t); return b?.staffelRennen?.length ? staffelAusgleich(b) : null; },
+      zelle: (t: Team) => { const b = bilanz(t); return b?.staffelRennen?.length ? <Tz className={staffelAusgleich(b) === 0 ? "bl-leise" : undefined} inhalt={staffelTip(t)}><span data-testid="ssm-staffel">{formatiereAusgleich(staffelAusgleich(b))}</span></Tz> : <span className="bl-m0">–</span>; } } satisfies TSpalte] : []),
     ...(hat((t) => t.zeile.verhaeltnis) ? [{ k: "verh", gruppe: `Bilanz ${BILANZ_KOPF}`, kopf: "Verh.", breite: "3.4em", titel: "Verhältnis", erklaerung: "Eigene Ergebnisse minus die der Gegner; entscheidet bei Punktgleichheit.", wert: (t: Team) => t.zeile.verhaeltnis ?? null,
       zelle: (t: Team) => <Tz className={t.zeile.verhaeltnis == null || t.zeile.verhaeltnis === 0 ? "bl-leise" : t.zeile.verhaeltnis > 0 ? "hoch" : "runter"} inhalt={t.zeile.verhaeltnis == null ? null : verhTip(t)}>{t.zeile.verhaeltnis == null ? "–" : mitVorzeichen(t.zeile.verhaeltnis)}</Tz> } satisfies TSpalte] : []),
-    ...(hat((t) => t.zeile.erzielt) ? [{ k: "eig", gruppe: `Bilanz ${BILANZ_KOPF}`, kopf: "Σ Erg.", breite: "4.3em", titel: "Summe der Ergebnisse", erklaerung: "Eigene zu gegnerischen Ergebnissen aller Disziplinen.", wert: (t: Team) => t.zeile.erzielt ?? null,
+    ...(hat((t) => t.zeile.erzielt) ? [{ k: "eig", gruppe: `Bilanz ${BILANZ_KOPF}`, kopf: "Σ Erg.", breite: mitStaffel ? "4em" : "4.3em", titel: "Summe der Ergebnisse", erklaerung: "Eigene zu gegnerischen Ergebnissen aller Disziplinen.", wert: (t: Team) => t.zeile.erzielt ?? null,
       zelle: (t: Team) => <Tz inhalt={t.zeile.erzielt == null ? null : verhTip(t)}>{t.zeile.erzielt == null || t.zeile.kassiert == null ? "–" : <>{zahl(t.zeile.erzielt)}<span className="bl-m0">:</span>{zahl(t.zeile.kassiert)}</>}</Tz> } satisfies TSpalte] : []),
-    { k: "form", gruppe: "Form", kopf: "Letzte 6 Spieltage", breite: "8.6em", art: "mi", titel: "Form", erklaerung: "Punkte je Spieltag, der neueste rechts. Grün ab 3, rot unter 2 Punkten.", wert: (t) => (ctx.formSinnvoll && t.form.length > 0 ? t.form.reduce((s, f) => s + f.punkte, 0) : null),
+    { k: "form", gruppe: "Form", kopf: "Letzte 6 Spieltage", breite: mitStaffel ? "8.1em" : "8.6em", art: "mi", titel: "Form", erklaerung: "Punkte je Spieltag, der neueste rechts. Grün ab 3, rot unter 2 Punkten.", wert: (t) => (ctx.formSinnvoll && t.form.length > 0 ? t.form.reduce((s, f) => s + f.punkte, 0) : null),
       zelle: (t) => ctx.formSinnvoll && t.form.length > 0
         ? <Tz className="mi" inhalt={formTip(t)}><span className="ssn-fb" data-testid="ssm-form">{t.form.map((f, i) => <span key={i} className={formTon(f.punkte)}>{zahl(f.punkte)}</span>)}</span></Tz>
         : <span className="mi bl-m0">–</span> },
-    { k: "trend", gruppe: "Form", kopf: "Platzverlauf", breite: "6.6em", art: "mi", titel: "Platzverlauf", erklaerung: "Tabellenplatz nach jedem Spieltag, oben ist Platz 1. Grün: in drei Spieltagen geklettert.", wert: (t) => (t.verlauf.length >= 2 ? t.verlauf[Math.max(t.verlauf.length - 4, 0)]! - t.platz : null),
+    { k: "trend", gruppe: "Form", kopf: "Platzverlauf", breite: mitStaffel ? "5.2em" : "6.6em", art: "mi", titel: "Platzverlauf", erklaerung: "Tabellenplatz nach jedem Spieltag, oben ist Platz 1. Grün: in drei Spieltagen geklettert.", wert: (t) => (t.verlauf.length >= 2 ? t.verlauf[Math.max(t.verlauf.length - 4, 0)]! - t.platz : null),
       zelle: (t) => <Tz className="mi" inhalt={t.verlauf.length >= 2 ? platzTip(t) : null}><VerlaufBild raenge={t.verlauf} groesse={n} linie={linie} liga={liga} /></Tz> },
     ...BEREICHE.map((b): TSpalte => ({
       k: b, gruppe: "Punkte je Bereich", kopf: <><i className="ssn-ach" style={{ background: BEREICH_FARBE[b] }} />{b.toUpperCase()}</>, breite: "2.6em", art: "mi", titel: BEREICH_NAME[b], erklaerung: `Geholte Punkte in den Disziplinen des Bereichs. Die Farbe zeigt den Rang unter den ${n} Teams.`,

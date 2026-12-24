@@ -230,7 +230,12 @@ function buildMixedFixture() {
     seeded.rosters = seeded.rosters.filter((entry) => !(entry.teamId === teamId && entry.playerId === soldPlayerId));
   };
   sellOneDraftedPlayer(teamStale!);
-  sellOneDraftedPlayer(teamDisabled!);
+  // `teamDisabled` wird seit 23.12. ueber Erschoepfung veraltet, nicht ueber einen Verkauf: ein kaderfremder Spieler wird jetzt
+  // immer ersetzt (`aufstellung-kader-abgleich.ts`, eigener Test `aufstellung-kader-abgleich.test.ts`).
+  const muedeId = (seeded.seasonState.lineupDrafts ?? []).find(
+    (entry) => entry.teamId === teamDisabled && entry.matchdayId === gameState.matchdayState.matchdayId,
+  )!.entries[0]!.playerId;
+  seeded.players = seeded.players.map((player) => (player.id === muedeId ? { ...player, fatigue: 100 } : player));
 
   return {
     gameState: seeded,

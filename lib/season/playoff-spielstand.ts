@@ -8,6 +8,12 @@ import type { GameState, LineupDraft, PlayoffArenaDuell } from "@/lib/data/olyDa
 export const playoffSpieltagId = (seasonId: string, duellNr: number, runde: number) => `${seasonId}-playoff-${duellNr}-r${runde}`;
 export const istPlayoffSpieltagId = (matchdayId: string | null | undefined): boolean => /-playoff-\d+-r[12]$/.test(matchdayId ?? "");
 
+/** Duell-Nummer aus der Spieltags-Kennung; `null`, wenn es kein Playoff-Spieltag ist. */
+export function findePlayoffSpieltagTeile(matchdayId: string | null | undefined): { duellNr: number } | null {
+  const treffer = /-playoff-(\d+)-r[12]$/.exec(matchdayId ?? "");
+  return treffer ? { duellNr: Number(treffer[1]) } : null;
+}
+
 /** Spiel 1 und 2 sind Runde 1, Spiel 3 ist die Entscheidung. `spielIndex` 0-basiert. */
 export const playoffRundeVonSpiel = (spielIndex: number): 1 | 2 => (spielIndex < 2 ? 1 : 2);
 export const playoffSeiteVonSpiel = (spielIndex: number): "d1" | "d2" => (spielIndex === 1 ? "d2" : "d1");

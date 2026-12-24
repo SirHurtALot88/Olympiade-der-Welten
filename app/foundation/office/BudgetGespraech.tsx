@@ -8,11 +8,12 @@
  * Mehrspieler: das Team kommt vom Aufrufer (aktiver Manager), geschrieben wird ueber `POST /api/finance/vorstand` (`budget_unterschreiben`).
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
+import { liesBudgetEntwurf, merkeBudgetEntwurf, vergissBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
 import { gehaltAusKasseTeile } from "@/lib/finance/gehalt-aus-kasse";
 import { DRAFT_RUECKLAGE_GRUND, ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
 import { anzeigeBudgetStand, draftKasseAus, draftKasseHover, draftKasseSatz, draftKassenPlaetze } from "@/lib/finance/draft-kassen-anzeige";
@@ -70,13 +71,24 @@ export type BudgetGespraechProps = {
   wartetAuf?: string[];
   /** Im Office: zurueck zum Vorstand. */
   onZurueck?: () => void;
+  /** Spielstand-Kennung: nur damit bleibt der Schritt bis zur Unterschrift ueber das Neuladen erhalten. */
+  saveId?: string | null;
 };
 
-export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchreiben, onFertig, imTor = false, wartetAuf = [], onZurueck, fertigLabel = "Zum Draft" }: BudgetGespraechProps) {
+export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchreiben, onFertig, imTor = false, wartetAuf = [], onZurueck, fertigLabel = "Zum Draft", saveId }: BudgetGespraechProps) {
   const stempel = lesBudgetVereinbarung(gameState, teamId);
   const gekauft = kaeufeDieserSaison(gameState, teamId) > 0;
-  const [schritt, setSchritt] = useState<1 | 2 | 3>(stempel ? 3 : 1);
-  const [wahl, setWahl] = useState<BudgetWahl>(() => budgetStartWahl(gameState, teamId));
+  const ablageOrt = saveId ? { saveId, seasonId: gameState.season.id, teamId } : null;
+  const [gemerkt] = useState(() => (ablageOrt && !stempel ? liesBudgetEntwurf(ablageOrt, budgetStartWahl(gameState, teamId)) : null));
+  const [schritt, setSchritt] = useState<1 | 2 | 3>(stempel ? 3 : (gemerkt?.schritt ?? 1));
+  const [wahl, setWahl] = useState<BudgetWahl>(() => gemerkt?.wahl ?? budgetStartWahl(gameState, teamId));
+  // Bis zur Unterschrift merken; mit Stempel (oder zurueck auf der Lage) die Ablage raeumen.
+  useEffect(() => {
+    if (!saveId) return;
+    const ort = { saveId, seasonId: gameState.season.id, teamId };
+    if (stempel || schritt === 1) vergissBudgetEntwurf(ort);
+    else merkeBudgetEntwurf(ort, { schritt, wahl });
+  }, [saveId, gameState.season.id, teamId, stempel, schritt, wahl]);
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
 

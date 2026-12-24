@@ -73,6 +73,8 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
   const [ansicht, setAnsicht] = useState<SterneAnsicht>(props.startAnsicht ?? (u.vertrag ? "saison" : "angebote"));
   const kiOffer = u.kiWahl?.offerId ?? u.angebote[1]?.offerId ?? u.angebote[0]?.offerId ?? null;
   const [gewaehlt, setGewaehlt] = useState<string | null>(kiOffer);
+  // Vorausgewählt ist nur der Vorschlag; „Ausgewählt“ heißt es erst nach einem eigenen Klick.
+  const [selbstGewaehlt, setSelbstGewaehlt] = useState(false);
   const [artJe, setArtJe] = useState<Record<string, SponsorVertragsart>>({});
   const [laufzeitJe, setLaufzeitJe] = useState<Record<string, 1 | 2 | 3>>({});
   const [zweiteFarbe, setZweiteFarbe] = useState<SponsorFarbe | null>(null);
@@ -163,7 +165,11 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
         <AngeboteAnsicht
           {...props}
           gewaehlt={gewaehlt}
-          setGewaehlt={setGewaehlt}
+          setGewaehlt={(id) => {
+            setSelbstGewaehlt(true);
+            setGewaehlt(id);
+          }}
+          selbstGewaehlt={selbstGewaehlt}
           artVon={artVon}
           setArt={(id, art) => setArtJe((x) => ({ ...x, [id]: art }))}
           laufzeitVon={laufzeitVon}
@@ -231,6 +237,7 @@ function AngebotKarte({
   a,
   u,
   an,
+  vorschlag,
   art,
   laufzeit,
   kannVerwalten,
@@ -241,6 +248,7 @@ function AngebotKarte({
   a: SterneAngebotKarte;
   u: SterneUebersicht;
   an: boolean;
+  vorschlag: boolean;
   art: SponsorVertragsart;
   laufzeit: 1 | 2 | 3;
   kannVerwalten: boolean;
@@ -377,7 +385,7 @@ function AngebotKarte({
       <div className="st-fuss">
         <span className="warum">{p.warum}</span>
         <button type="button" className={`st-knopf${an ? " haupt" : ""}`} onClick={onWaehlen} disabled={!kannVerwalten && !an}>
-          {an ? "Ausgewählt" : "Wählen"}
+          {an ? (vorschlag ? "Vorschlag" : "Ausgewählt") : "Wählen"}
         </button>
       </div>
     </article>
@@ -527,6 +535,7 @@ function AngeboteAnsicht(
   props: SponsorenSterneProps & {
     gewaehlt: string | null;
     setGewaehlt: (id: string) => void;
+    selbstGewaehlt: boolean;
     artVon: (a: SterneAngebotKarte) => SponsorVertragsart;
     setArt: (id: string, art: SponsorVertragsart) => void;
     laufzeitVon: (a: SterneAngebotKarte) => 1 | 2 | 3;
@@ -582,6 +591,7 @@ function AngeboteAnsicht(
           a={a}
           u={u}
           an={a.offerId === gewaehlt}
+          vorschlag={!props.selbstGewaehlt && a.offerId === gewaehlt}
           art={props.artVon(a)}
           laufzeit={props.laufzeitVon(a)}
           kannVerwalten={props.kannVerwalten}

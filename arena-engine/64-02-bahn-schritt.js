@@ -20,6 +20,7 @@
     if(zfKoAn)zfKontaktSchritt(dt);
     // STRECKEN-ABSCHNITTE S2 (61-13): Eis und Tackle im Stau; zfAbsListe ist nur mit Stempel, Frostpass und Kontakt-System gesetzt, sonst null und alles bleibt bit-gleich.
     if(zfAbsListe)zfAbsSchritt(dt);
+    zfVmSchritt();   // Verletzung als Moment (64-09), nach Kontakt und Eis; ohne Wurf am Kader sofort zurueck
     // S-N5b: Stationsduelle buchen (reine Buchhaltung neben dem Laeufer, s. stationsDuellSchritt).
     stationsDuellSchritt();
     // BROADCAST-HUD (Staffel): Verlaufspuffer je Seite, staffelVerlaufMitschreiben() (64-03).
@@ -91,6 +92,7 @@
       }
 
       u.v=tempoVon(u);
+      u.v*=zfVmTempo(u);   // 64-09: Ausgeschiedene und Verunglueckte stehen, sonst 1
       if(zfKoAn)u.v*=zfKoTempo(u);   // BAHN-KONTAKT: in der Sperre (Rausschub, Sturz, Hilfe) steht er bzw. laeuft gebremst
       // STAFFEL "MARKE UND ZUG": Zug-Bilanz des Angreifers (nur Buchhaltung/Anzeige), staffelZugBilanz() (64-03).
       if(u.haltung==="angreifen")staffelZugBilanz(u,dt);
@@ -599,9 +601,11 @@
         const naechste=HUERDEN_N().find(hh=>hh>u.pos);
         tackleOk=naechste!=null && (naechste-u.pos)<=TA.tackleFenster;
       }
-      if(tackleOk && rr()<willTackeln*dt*(TA.tackleRate??1.6)*(bahnKursChaos||1)){
+      if(tackleOk && rr()<willTackeln*dt*(TA.spurt&&spurtNaeheAktiv()?SPURT_NAEHE.rate:(TA.tackleRate??1.6))*(bahnKursChaos||1)){
         const opfer=LAEUFER.filter(o=>o!==u&&(TA.tackleAlleSeiten||o.seite!==u.seite)&&o.fertig==null&&!(o.huerde>0)
-          && Math.abs(o.bahnZ-u.bahnZ)<=(TA.tackleSpur??1.6) && Math.abs(o.pos-u.pos)<(TA.kursF?0.035/TA.kursF:0.035)
+          // SPURT, TACKLE NUR BEI NAEHE (23.12., Stempel spurtTackleNaehe, 64-07): unter der Regel zaehlt die echte Entfernung (hoechstens 1,4 m) statt Fenster 7 m / 1,6 Spuren.
+          && (spurtNaeheAktiv()&&TA.spurt?spurtAbstandM(u,o)<=SPURT_NAEHE.maxM
+              :Math.abs(o.bahnZ-u.bahnZ)<=(TA.tackleSpur??1.6) && Math.abs(o.pos-u.pos)<(TA.kursF?0.035/TA.kursF:0.035))
           // SCHUTZREGELN 3 und 6 (Kontakt-Schritt 1, nur mit Flag): Opfer in der Schonfrist und
           // jeder auf den letzten 5 % der Strecke sind kein Ziel. Ohne K steht hier `true`.
           && (!K||!K.schutz||(kontaktZustandVon(o).schonBis<=rennT
@@ -618,6 +622,7 @@
             ?opfer.sort((a,b)=>(Math.abs(a.pos-u.pos)-Math.abs(b.pos-u.pos))||(a.id-b.id))[0]
             :opfer.sort((a,b)=>b.pos-a.pos)[0];
           kontaktZaehle(u,"versuch"); kontaktZaehle(o,"angegangen");
+          const rempVorher=u.tackles, abstandVorher=TA.spurt?spurtAbstandM(u,o):0;
           if(K){ kontaktBahnVersuch(u,o,TA,K); }
           else {
           if(TA.kontakt){
@@ -717,6 +722,8 @@
             }
           }
           }   // Ende "else" ohne Kontakt-Stufen (Kontakt-Schritt 1)
+          // Nur ein AUSGEFUEHRTER Rempler zaehlt (nicht der Verzicht der Stufe 2): Anzeige (65-03) und Messung.
+          if(TA.spurt&&u.tackles>rempVorher)spurtTackleLog.push({t:rennT,id:u.id,ziel:o.id,abstandM:abstandVorher});
         }
       }
 

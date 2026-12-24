@@ -34,6 +34,8 @@ export type HudMotorSpieler = {
   /** "summe": waechst mit dem Spiel; "stand": ist schon ein Zwischenstand der Endgroesse (Platzpunkte, Zweikampf-kg). */
   art: "summe" | "stand";
   torwart?: boolean;
+  /** Verletzung als Moment: im Bild schon verletzt -- die Karte zeigt „Angeschlagen“ statt Form (nie „On Fire“). */
+  verletzt?: boolean;
   /** Fester Sockel des Werts, der nicht mit dem Spiel waechst (Hockey-Torwart); fehlt = 0. */
   basis?: number;
   brett?: number | null;
@@ -291,7 +293,7 @@ export const HUD_ZUSTAND_REGEL = {
   mindestFortschritt: 0.15,
 } as const;
 
-export type HudZustand = "fire" | "gut" | "norm" | "schw" | "kalt" | "wartet";
+export type HudZustand = "fire" | "gut" | "norm" | "schw" | "kalt" | "wartet" | "angeschlagen";
 
 export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
   fire: "On Fire",
@@ -300,6 +302,7 @@ export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
   schw: "unter Wert",
   kalt: "läuft nicht",
   wartet: "wartet",
+  angeschlagen: "Angeschlagen",
 };
 
 /**
@@ -704,7 +707,7 @@ function hudWertungsMassKern(
       ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
           satz: "Dreier-Shootout: Slot gegen Slot nach Treffer-Punkten in 30 Sekunden, über alle Durchgänge. Gleich viele gewonnene Duelle = Unentschieden." }
       : { art: "summe", zeichen: "Σ", marke: "Team-Score",
-          satz: "Dreier-Shootout: alle Treffer-Punkte zählen zusammen (Ball 1, Moneyball 2, tiefer Ball 3). Die Wurfgüte zählt nicht fürs Ergebnis. Gleiche Summe = Unentschieden." };
+          satz: "Dreier-Shootout: alle Treffer-Punkte zählen zusammen (Ball 1, Moneyball 2, 3-Punkte-Ball 3). Die Wurfgüte zählt nicht fürs Ergebnis. Gleiche Summe = Unentschieden." };
   }
   if (disciplineId === "showcase" && formatVariante === "doppel") {
     // Doppelbuehne (S2): ernstes Etikett, kurzer Satz im Band, die Erklaerung nur als Hover (Spielvokabular wie lib/resolve/showcase-regel.ts)

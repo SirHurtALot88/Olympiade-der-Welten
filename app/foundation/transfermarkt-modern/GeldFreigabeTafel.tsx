@@ -53,6 +53,8 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   const pruefung = useMemo(() => (geld && ziel ? geld.pruefe({ fee: ziel.fee, salary: ziel.salary, playerId: ziel.playerId }) : null), [geld, ziel]);
   const plan = useMemo(() => (geld && ziel ? geld.plane({ fee: ziel.fee, salary: ziel.salary, playerId: ziel.playerId }) : null), [geld, ziel]);
   const ausgleich = useMemo(() => (geld ? geld.ausgleich() : null), [geld]);
+  // Kader voll ist ein eigener Grund neben dem Geld: dann hilft auch kein Verschieben.
+  const platzSperre = useMemo(() => (geld && ziel ? (geld.kaderSperre?.(ziel.playerId) ?? null) : null), [geld, ziel]);
 
   // Eine Meldung gilt nur für den Stand, in dem sie entstand.
   useEffect(() => {
@@ -60,7 +62,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   }, [d?.umschichtung.aktuell]);
 
   const kannSchreiben = Boolean(darfVerwalten && onAktion && d?.gedeckelt);
-  const angleichPlan = plan?.moeglich ? plan : !ziel || pruefung?.passt ? (ausgleich?.moeglich ? ausgleich : null) : null;
+  const angleichPlan = plan?.moeglich && !platzSperre ? plan : !ziel || pruefung?.passt ? (ausgleich?.moeglich ? ausgleich : null) : null;
   const kasseAnzeige = kasse ?? d?.kasse ?? null;
   // BUDGET JE SPIELER (Chris 23.12.): gegen den Kader nach dem nächsten Wechsel, damit Zugesagte nicht noch einmal fehlen.
   const je = d ? budgetJeSpieler({ frei: d.transfer.frei, kader: d.kaderErwartet ?? kader ?? 0, wunsch: kaderWunsch }) : null;
@@ -211,9 +213,9 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
       )}
 
       {ziel && pruefung && (
-        <div className={`vorst ${pruefung.passt ? "ok" : "rot"}`} data-testid="tm-geld-vorschau" title={pruefung.text}>
-          <b>{ziel.herkunft === "merkliste" ? `Wunsch ${ziel.name}` : ziel.name}: {pruefung.passt ? "passt" : "passt nicht"}</b>
-          <small className="vorst-kurz">{pruefung.text}</small>
+        <div className={`vorst ${platzSperre || !pruefung.passt ? "rot" : pruefung.hinweis ? "" : "ok"}`} data-testid="tm-geld-vorschau" title={platzSperre ?? pruefung.text}>
+          <b>{ziel.herkunft === "merkliste" ? `Wunsch ${ziel.name}` : ziel.name}: {platzSperre ? "kein Platz" : !pruefung.passt ? "passt nicht" : pruefung.hinweis ? "erlaubt, über Budget" : "passt"}</b>
+          <small className={platzSperre ? undefined : "vorst-kurz"}>{platzSperre ?? pruefung.text}</small>
         </div>
       )}
 
@@ -221,8 +223,8 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
         <div className="angl">
           <button
             type="button"
-            className={`knopf${angleichPlan && kannSchreiben && !bitte ? " haupt" : " zu"}`}
-            disabled={!(angleichPlan && kannSchreiben && !bitte)}
+            className={`knopf${angleichPlan && kannSchreiben && !bitte && !platzSperre ? " haupt" : " zu"}`}
+            disabled={!(angleichPlan && kannSchreiben && !bitte && !platzSperre)}
             onClick={() => angleichPlan && void schreibe(angleichPlan.betrag)}
             title="Verschiebt Geld zwischen Transfer- und Gehaltstopf, damit der gewählte Kauf passt (ohne Ziel: nimmt die Verschiebung zurück)"
             data-testid="tm-budget-angleichen"
@@ -230,7 +232,9 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
             Budget angleichen
           </button>
           <small className="hin">
-            {angleichPlan
+            {platzSperre
+              ? "Geld verschieben hilft nicht: zuerst muss ein Platz im Kader frei werden."
+              : angleichPlan
               ? angleichPlan.text
               : plan && !plan.moeglich
                 ? plan.text
