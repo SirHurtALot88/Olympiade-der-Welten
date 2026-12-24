@@ -1,0 +1,162 @@
+.schleier {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(3, 6, 12, 0.72);
+}
+
+.tafel {
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px 28px;
+  border: 1px solid rgba(214, 178, 94, 0.45);
+  border-radius: 16px;
+  background: #101724;
+  color: #eef2f8;
+  font-family: var(--schrift-zahl);
+  font-size: 1.1rem;
+  line-height: 1.4;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.tafel h2 {
+  margin: 0 0 14px;
+  font-family: var(--schrift-haus);
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.tafel p {
+  margin: 0 0 12px;
+}
+
+.tafel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  margin: 0 0 14px;
+}
+
+.tafel dt {
+  color: #94a3b8;
+}
+
+.tafel dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.achtung {
+  color: #f5c163;
+}
+
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.haupt,
+.neben,
+.klein {
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.haupt,
+.neben {
+  padding: 10px 20px;
+}
+
+.haupt {
+  border: 1px solid #d6b25e;
+  background: #d6b25e;
+  color: #1a1305;
+}
+
+.neben {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: transparent;
+  color: #cbd5e1;
+}
+
+.klein {
+  padding: 3px 10px;
+  border: 1px solid #d6b25e;
+  background: transparent;
+  color: #f0d694;
+}
+
+.verweis {
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.haupt:disabled,
+.neben:disabled,
+.klein:disabled,
+.verweis:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.marke {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 4px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+  background: rgba(12, 17, 28, 0.94);
+  color: #dbe3ee;
+  font-family: var(--schrift-zahl);
+  font-size: 0.95rem;
+  transform: translateX(-50%);
+  /* Liegt ueber der Seite, darf aber keinen Klick darunter schlucken. */
+  pointer-events: none;
+}
+
+.bedienbar {
+  pointer-events: auto;
+}
+
+.punkt {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.gut .punkt {
+  background: #4ade80;
+}
+
+.offen .punkt {
+  background: #d6b25e;
+}
+
+.warnung {
+  border-color: rgba(245, 193, 99, 0.6);
+}
+
+.warnung .punkt {
+  background: #f59e0b;
+}

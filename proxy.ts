@@ -23,6 +23,8 @@ export function apiBrauchtAnmeldung(pathname: string, env: NodeJS.ProcessEnv = p
   // Der GitHub-Workflow `bug-reports-mirror.yml` holt Chris' In-Game-Meldungen per `GET /api/bug-report` ohne Sitzung ab
   // (Spiegel auf den Branch `bug-reports`). Nur dieses Lesen bleibt frei; das Melden selbst (POST) braucht die Sitzung.
   if (p === "/api/bug-report" && method.toUpperCase() === "GET") return false;
+  // PC-Abgleich (24.12.): die Route prueft selbst einen Schluessel je Geraet (`lib/pc-abgleich/geraete.ts`) und antwortet ohne Schalter 404.
+  if (env.OLY_PC_ABGLEICH === "an" && p.startsWith("/api/pc-abgleich/")) return false;
   return true;
 }
 
