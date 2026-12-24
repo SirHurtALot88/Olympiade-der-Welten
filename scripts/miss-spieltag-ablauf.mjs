@@ -217,6 +217,8 @@ async function spieltag() {
   });
 
   await pause(nachAbgabeMs);
+  // Stand direkt nach dem Abgeben stehen lassen (für Messungen an der Buchung selbst).
+  if (args.nurAbgabe) return false;
 
   // Wie die Oberfläche: nur wenn noch KI-Aufstellungen fehlen (sonst hat das Vorwärmen sie schon gerechnet).
   const nachAbgabe = (await ladeStand()).json.save.gameState;
