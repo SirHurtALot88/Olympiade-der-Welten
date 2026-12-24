@@ -1327,7 +1327,7 @@
   // Charakter und Anweisungen: nur wer NICHT hoert, ruft (die anderen tun, was angesagt ist, und das sieht man am Laufen).
   function tdmKoerperAnweisung(e,still){
     const A=U[e.wer]; if(!A||still||e.folgt)return;
-    schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true});   // goldene Plakette mit Stiel zur Figur (wie die Persoenlichkeitsworte)
+    schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true,ruf:A});   // goldene Plakette; `ruf` = der Rufer: Stiel immer bis zu seinem Kopf, auch wenn er weiterlaeuft (82-05)
     feedEreignis(A.side,A.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
   }
   function tdmKoerperRempler(e,still){

@@ -104999,7 +104999,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Charakter und Anweisungen: nur wer NICHT hoert, ruft (die anderen tun, was angesagt ist, und das sieht man am Laufen).
   function tdmKoerperAnweisung(e,still){
     const A=U[e.wer]; if(!A||still||e.folgt)return;
-    schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true});   // goldene Plakette mit Stiel zur Figur (wie die Persoenlichkeitsworte)
+    schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true,ruf:A});   // goldene Plakette; `ruf` = der Rufer: Stiel immer bis zu seinem Kopf, auch wenn er weiterlaeuft (82-05)
     feedEreignis(A.side,A.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
   }
   function tdmKoerperRempler(e,still){
@@ -107175,6 +107175,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(t){ I.k=t[0]; I.p=t[1]; I.stat=!!t[2]||t[0]==="status"; }
     else if(f.ansage||f._schiri){ I.k="aktion"; I.p=1; }
     else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
+    else if(f.ruf){ I.k="aktion"; I.p=1; I.pers=true; I.dy=30; }   // Charakter-Ruf: hoch genug, dass der Stiel zum Rufer zu sehen ist
     else if(f.pers){ I.k="aktion"; I.p=4; I.pers=true; }   // T6: Persoenlichkeitswort auf der Plakette (Aktion, nach allen Aktionswoertern)
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
@@ -107224,7 +107225,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Sterne und Schild des Taumelns (`weich`) sind weiche Hindernisse: erst ein Platz ohne sie, nur wenn es keinen gibt, bleibt die Plakette dort, wo sie war (sie verschwindet deshalb nicht)
         const dy0=dy;
         for(const mitWeich of (weich&&weich.length&&aktion?[true,false]:[false])){
-          for(dy=dy0;dy<=TDM_TB.dyMax[I.k]+(mitWeich?60:0);dy+=step){
+          for(dy=dy0;dy<=TDM_TB.dyMax[I.k]+(mitWeich?60:0)+(f.ruf?120:0);dy+=step){
             kb=kasten(I,dy);
             if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
             if(!frei(kb,mitWeich))continue;
@@ -107232,7 +107233,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           }
           if(ok)break;
         }
-        if(!ok&&aktion){   // T6/T7 (20.12.): nach oben war kein Platz (z. B. unter einer Einblender-Tafel): ein Aktionswort weicht nach unten aus, solange es im Bild bleibt
+        if(!ok&&f.ruf){   // Ruf ohne Platz darueber: seitlich neben den Rufer, der Stiel laeuft schraeg zu seinem Kopf
+          for(const s of [1,-1]){ I.fx=I.fxFig+s*(I.hb+12); if(I.fx-I.hb<4||(typeof W==="number"&&I.fx+I.hb>W-4))continue;
+            for(dy=30;dy>=-10;dy-=20){ kb=kasten(I,dy); if(frei(kb,false)){ ok=true; break; } }
+            if(ok)break;
+          }
+          if(!ok)I.fx=I.fxFig;
+        }
+        if(!ok&&aktion&&!f.ruf){   // ein Ruf weicht nie nach unten (er laege auf seinem eigenen Rufer). T6/T7 (20.12.): nach oben war kein Platz (z. B. unter einer Einblender-Tafel): ein Aktionswort weicht nach unten aus, solange es im Bild bleibt
           for(dy=-step;dy>=-TDM_TB.dyMax[I.k];dy-=step){
             kb=kasten(I,dy);
             if(kb.y1>H-6)break;
@@ -107276,7 +107284,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return aus;
   }
   function tdmTbBild(kr,cx,namen){
-    const geom=(f,I)=>{ const p=kr?kernFloatPunkt(kr,f):[f.x,f.y]; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
+    const geom=(f,I)=>{ const r=f.ruf, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf: folgt der laufenden Figur
+      if(r)I.fussY=q?q[1]-kr.koerperHoch-30*kr.fig:r.y-30; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
@@ -107301,7 +107310,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
   function tdmTbStielWeg(I,ex0,ex1,ey0,ey1){
-    const fx=I.fx, fuss=I.fxFig!=null?I.fxFig:I.fx, yEnd=I.fyB+6, ra=2;   // fuss: Fusspunkt des Stiels an der Figur (fxFig, wenn die Plakette seitlich versetzt wurde)
+    const fx=I.fx, fuss=I.fxFig!=null?I.fxFig:I.fx, yEnd=I.fussY!=null?I.fussY:I.fyB+6, ra=2;   // fuss: Fusspunkt des Stiels an der Figur (fxFig, wenn die Plakette seitlich versetzt wurde)
     const hinder=tdmTbPlaketten.filter(b=>b.I!==I&&b.y1>ey1&&b.y0<yEnd);
     const trifft=(x)=>hinder.filter(b=>x>b.x0-ra&&x<b.x1+ra);
     if(!trifft(fx).length)return [[fx,ey1],[fuss,yEnd]];
@@ -107321,7 +107330,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(aktion){
       const heller=f.crit?"#ff8a7a":farbe, pv=TDM_TB.plakettePolster, w=I.hb*2, x0=I.fx-I.hb, y0=I.fy-I.h*0.85-pv+2, hh=I.h*1.1+2*pv-4;
       // Stiel zur Figur, wenn der Text nach oben versetzt wurde; er kreuzt nie eine andere Plakette (Wegfuehrung `tdmTbStielWeg`)
-      if(I.dy>I.h*0.6){
+      if(I.dy>I.h*0.6||f.ruf){
         const weg=tdmTbStielWeg(I,x0,x0+w,y0,y0+hh);
         cx.lineJoin="round";
         cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); weg.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])); cx.stroke();
