@@ -47,6 +47,26 @@
   color: var(--bc-leise);
   font-variant-numeric: tabular-nums;
 }
+.nl-season-finale-abzug {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: calc(1.1 * var(--spu));
+  color: #ffd27a;
+}
+
+.nl-season-finale-abgaenge {
+  flex: 1 0 100%;
+  font-size: calc(0.95 * var(--spu));
+  color: var(--bc-creme);
+}
+.nl-season-finale-abgaenge ul {
+  list-style: none;
+  margin: calc(0.2 * var(--spu)) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.2 * var(--spu)) calc(1.2 * var(--spu));
+}
 
 .nl-season-finale .bc-pan__titel {
   font-size: calc(1.3 * var(--spu));
@@ -272,4 +292,11 @@
   height: calc(0.7 * var(--spu));
   margin-top: calc(0.3 * var(--spu));
   accent-color: var(--bc-gold, #e8b64c);
+}
+
+.nl-season-finale-geht {
+  white-space: nowrap;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--stufe-orange);
 }

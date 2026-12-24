@@ -44,6 +44,7 @@ import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/
 import { auslassenSperrGrund, betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, MASKOTTCHEN_ERKLAERUNG, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
+import { BEKANNT_FILTER_TEXT, BekanntBlock, BekanntZeichen } from "@/app/foundation/shared/KaderBekannte";
 import { apronWarnungAus } from "@/lib/market/apron-warnung";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
@@ -335,6 +336,7 @@ function FavKarte({
         </span>
       ) : null}
       <span className="un">
+        <BekanntZeichen kandidatId={playerId} kandidatName={z?.item.name ?? info?.name ?? "—"} bekannte={k.bekannte?.get(playerId)} fokussierbar={false} />
         <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(playerId); }} data-testid="draft-profil-link">{z?.item.name ?? info?.name ?? "—"}</b>
         <small><KlassenFarbTag className={z?.item.className ?? info?.className} mitAchse={false} /> · {z?.item.race ?? info?.race ?? ""}</small>
         <span className="zw">
@@ -704,6 +706,10 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const [nurLeistbar, setNurLeistbar] = useGemerkterFilter(fk("leistbar"), false);
   const [nurWunsch, setNurWunsch] = useGemerkterFilter(fk("wunsch"), false);
   const [nurScouting, setNurScouting] = useGemerkterFilter(fk("scouting"), false);
+  const [nurBekannteGemerkt, setNurBekannte] = useGemerkterFilter(fk("bekannte"), false);
+  // Ohne Beziehungsstand gibt es den Filter nicht; ein gemerkter Haken darf das Brett dann nicht leeren.
+  const nurBekannte = nurBekannteGemerkt && k.bekannte != null;
+  const bekanntAnzahl = useMemo(() => (k.bekannte ? k.zeilen.filter((z) => k.bekannte!.has(z.item.playerId)).length : 0), [k.zeilen, k.bekannte]);
   // Team-Fit: dieselbe Marktregel wie im Transfermarkt (`istFitSichtbar`): negativer Fit ausgeblendet, Mercenaries bleiben.
   const [fitNegativ, setFitNegativ] = useGemerkterFilter(fk("fitNegativ"), false);
   // Fit-Schwelle „Fit > X“ (Chris 21.11.): kombinierbar mit dem Schalter; `FIT_AUS` (-1) = aus.
@@ -733,7 +739,9 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       if (nurLeistbar && mein && draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht)) return false;
       if (nurWunsch && !k.wunsch.has(z.item.playerId)) return false;
       if (nurScouting && z.sicht.stufe < 1) return false;
-      if (!brettFitPasst(z.item, nurWunsch, fitNegativ)) return false;
+      if (nurBekannte && !k.bekannte?.has(z.item.playerId)) return false;
+      // Wie die Merkliste zeigt „kennt jemanden“ auch Spieler mit negativem Fit, sonst passt die Zahl am Knopf nicht zur Liste.
+      if (!brettFitPasst(z.item, nurWunsch || nurBekannte, fitNegativ)) return false;
       if (!erfuelltFitSchwelle(z.item, fitMin)) return false;
       for (const [x, min] of Object.entries(achsenMin) as [MarktAchse, number][]) {
         if (!erfuelltAchsenMinimum(z.sicht, x, min)) return false;
@@ -775,7 +783,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     }
     if (sort === "gehalt") return sortiereNachSicht(liste, schluessel, sortUm ? 1 : -1);
     return sortiereNachSicht(liste, schluessel, sort === "guenstig" ? 1 : -1);
-  }, [sortUm, ovrAn, k.zeilen, k.wunsch, k.scoutNoten, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, a.gefragt]);
+  }, [sortUm, ovrAn, k.zeilen, k.wunsch, k.scoutNoten, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, nurBekannte, k.bekannte, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, a.gefragt]);
 
   // Favoriten, die ein anderes Team gezogen hat (23.12.): sie fallen aus dem Brett und verschwanden sonst ohne Hinweis.
   const favoritenWeg = useMemo(
@@ -888,6 +896,11 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         <button type="button" className={`fc${nurLeistbar ? " an" : ""}`} onClick={() => { setNurLeistbar(!nurLeistbar); setBlatt(0); }}>leistbar</button>
         <button type="button" className={`fc${nurWunsch ? " an" : ""}`} onClick={() => { setNurWunsch(!nurWunsch); setBlatt(0); }} data-testid="draft-merkliste">★ Merkliste{favoritenWeg.length > 0 ? <b className="wegzahl">{favoritenWeg.length} weg</b> : null}</button>
         <button type="button" className={`fc${nurScouting ? " an" : ""}`} onClick={() => { setNurScouting(!nurScouting); setBlatt(0); }}>mit Scouting</button>
+        {k.bekannte ? (
+          <button type="button" className={`fc${nurBekannte ? " an" : ""}`} aria-pressed={nurBekannte} onClick={() => { setNurBekannte(!nurBekannte); setBlatt(0); }} title="Nur Spieler, die jemanden aus deinem Kader kennen (Freund oder Feind)." data-testid="draft-filter-bekannte">
+            {BEKANNT_FILTER_TEXT} · {bekanntAnzahl}
+          </button>
+        ) : null}
         <button type="button" className={`fc${fitNegativ ? " an" : ""}`} onClick={() => { setFitNegativ((v) => !v); setBlatt(0); }} aria-pressed={fitNegativ} title="Standard: nur Spieler mit passendem Team-Fit (0 oder besser) und Mercenaries. Der Schalter blendet auch die mit negativem Fit ein." data-testid="draft-fit-negativ">
           Negativer Fit {fitNegativ ? "eingeblendet" : "ausgeblendet"}{!fitNegativ && fitAusgeblendet > 0 ? ` · ${fitAusgeblendet}` : ""}
         </button>
@@ -940,7 +953,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         </span>
         <span className="sp" />
         <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="draft-spalten-zuruecksetzen">Spalten ↺</button>
-        <button type="button" className="fc" onClick={() => { setSuche(""); setNurLeistbar(false); setNurWunsch(false); setNurScouting(false); setFitNegativ(false); setFitMin(FIT_AUS); setAchsenMin({}); setWeitere(LEERE_FILTER); setBlatt(0); }} data-testid="draft-filter-zuruecksetzen"title="Alle Filter zurücksetzen">Filter ↺</button>
+        <button type="button" className="fc" onClick={() => { setSuche(""); setNurLeistbar(false); setNurWunsch(false); setNurScouting(false); setNurBekannte(false); setFitNegativ(false); setFitMin(FIT_AUS); setAchsenMin({}); setWeitere(LEERE_FILTER); setBlatt(0); }} data-testid="draft-filter-zuruecksetzen"title="Alle Filter zurücksetzen">Filter ↺</button>
       </div>
       <div className={`mt sl${spalten.zeilenMin > 0 ? " pg" : ""}`} style={{ ["--zeilen" as string]: ZEILEN_JE_BLATT, ["--spalten" as string]: spalten.vorlage, ["--minbreite" as string]: `calc(${spalten.minBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="draft-tabelle">
         <div className="mz kopf">
@@ -981,6 +994,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(it.playerId); }} data-testid="draft-profil-link">{it.name}</b>
                 <small><span className={`scp ${scouteKlasse(z)}`}><i /><i /></span><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race}</small>
               </span>
+              <BekanntZeichen ecke kandidatId={it.playerId} kandidatName={it.name} bekannte={k.bekannte?.get(it.playerId)} />
               <span className="eg" title={wert ? (wert.exakt ? `${ovrAn ? "OVR" : "Eignung"} (gescoutet)` : `${ovrAn ? "OVR" : "Eignung"} als Stufe ${wert.text}`) : "unbekannt"}>
                 <b className={`t${wert && !wert.exakt ? " nb sf-kante" : ""} ${stufenKlasseFuerSichtWert(wert, ovrAn ? OVR_SPALTE : spalteDisziplin(k.disziplin), k.stufenSchwellen)}`}>{wert ? wert.text : "?"}</b>
                 <span className="bal">{wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}</span>
@@ -1140,6 +1154,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
               ) : null}
             </div>
             {k.scoutNoten ? <ScoutUrteilZeile eintrag={k.scoutNoten.get(z.item.playerId)} /> : null}
+            <BekanntBlock kandidatId={z.item.playerId} kandidatName={z.item.name} bekannte={k.bekannte?.get(z.item.playerId)} />
             {mein.apron && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (
               <ApronHinweis warnung={apronWarnungAus(mein.apron, mein.apron.basis + (gehaltSpanne?.bis ?? gehaltGezeigt))} zusatz={gehaltSpanne ? "Mit dem oberen Rand der Gehaltsspanne gerechnet." : undefined} />
             ) : null}

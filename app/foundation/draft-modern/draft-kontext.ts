@@ -6,6 +6,7 @@ import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read
 import type { DraftKaderZeile } from "./draft-liga";
 import type { SpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import type { TeamVorbereitung } from "@/lib/market/transfermarkt-kaderstaerke";
+import type { Bekannter } from "@/lib/beziehungen/kader-bekannte";
 
 /** Ein Spieler des eigenen Kaders (Spielstand plus Draft-Picks) mit seinen exakten Eignungen. */
 export type DraftMeinKaderSpieler = { playerId: string; name: string; className: string; ratings: Record<string, number | null | undefined> | null | undefined };
@@ -60,6 +61,8 @@ export type DraftKontext = {
   raenge: DraftKaderZeile[] | null;
   /** Eigene Spieler (inkl. Picks, die der Spielstand noch nicht kennt) für „Mein Kader in ⟨Disziplin⟩“. */
   meinKader: DraftMeinKaderSpieler[];
+  /** Wen kennt ein Spieler aus meinem Kader (sichtbare Einträge je Spieler-Id); `null` ohne Beziehungsstand. */
+  bekannte: Map<string, Bekannter[]> | null;
   /** Kartenfarben-Lage (Liga-Ø und freie gute Spieler je Farbe), `null` ohne eigenes Team. */
   kartenfarbenLage: KartenfarbenLage | null;
   /** Vorbereitete Kaderrechnung des eigenen Teams (live mit allen Picks) für „Wirkung auf deinen Kader“; `null` ohne eigenes Team. */

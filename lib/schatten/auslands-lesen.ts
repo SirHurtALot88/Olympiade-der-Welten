@@ -33,6 +33,11 @@ const ENTFALLEN_GRUND: Record<string, string> = {
   kaeufer_gehalt: "Der Klub kann das Gehalt inzwischen nicht mehr zahlen.",
 };
 
+/** Lesbarer Grund zu einem Hindernis; unbekannte Gründe sind schon ein Satz. */
+export function auslandsHindernisSatz(grund: string): string {
+  return ENTFALLEN_GRUND[grund] ?? grund;
+}
+
 /** Warnsatz, wenn der Kader nach diesem Verkauf zu duenn wird (Stempel `abgangsRegeln`); sonst leer. */
 export function auslandsKaderWarnung(kaderDanach: number | null | undefined): string {
   return kaderDanach != null && kaderDanach < AUSLAND_KADER_WARNUNG_UNTER

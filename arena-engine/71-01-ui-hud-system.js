@@ -935,6 +935,9 @@
         return {brett:i, a:[d.a.n], b:[d.b.n], status:d.fertig?"fertig":d.begonnen?"live":"offen", dran:!!d.dran, stand:[d.stand[0],d.stand[1]],
           punkte:d.begonnen||d.fertig?r:null, ...(d.art==="torwart"?{weniger:true,label:"Torwart · Gegentore"}:{label:"Schütze "+(i+1)})};
       });
+      // <hash-aus> PENALTY (23.12.): die Mitte des Arena-HUDs nennt den laufenden Schuetzen statt "Duell 1 von 6". Reine Anzeige.
+      { const fj=hsFensterJetzt(tt); if(!done&&fj)basis.duellText="Lauf "+(fj.nr+1)+" von "+HS.fenster.length; }
+      // </hash-aus>
       return basis;
     }
     // BASKETBALL-DREIER-SHOOTOUT (29.11.): Fortschritt je Spieler aus seinen Duellen, Duell-Leiste (Schuetze i gegen Schuetze i),
@@ -1141,7 +1144,7 @@
           art:"stand", live, ...(team?{team}:{}), ...(momentVerletzt.has(u.n)?{verletzt:true}:{})});
       }
       // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
-      if(spiIsoAn()&&rennFertig.length)basis.ohneEinblender=true;
+      if(spiIsoAn()&&(rennFertig.length||bahnHatzAktiv))basis.ohneEinblender=true;   // Hatz: die Lage in u.pos ist nur Kulisse der Rechnung, Fuehrungsmeldungen waeren falsch
       // </hash-aus>
       return basis;
     }

@@ -22,6 +22,7 @@ import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
+import { abgaengeDerSaison } from "@/lib/market/vorvertrag-abgaenge";
 
 /** Sperrgrund des Saisonwechsels, solange ein Mensch noch nicht entschieden hat. */
 export const VERTRAGSENTSCHEIDUNG_OFFEN = "vertragsentscheidung_offen";
@@ -125,8 +126,12 @@ export function vertragsSperrText(gameState: GameState, code: string): string | 
   const [grund, teamId] = code.split(":");
   if (grund !== VERTRAGSENTSCHEIDUNG_OFFEN || !teamId) return null;
   const spielerNachId = new Map(gameState.players.map((spieler) => [spieler.id, spieler.name] as const));
-  const namen = offeneVertragsentscheidungen(gameState, teamId).map((eintrag) => spielerNachId.get(eintrag.playerId) ?? eintrag.playerId);
-  if (namen.length === 0) return null;
+  const offen = offeneVertragsentscheidungen(gameState, teamId);
+  if (offen.length === 0) return null;
   const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.name ?? teamId;
+  // Wer schon woanders unterschrieben hat, wird nicht namentlich verlangt (nur Anzeige): den bucht „Verträge öffnen“ selbst ab.
+  const unterschrieben = new Set(abgaengeDerSaison(gameState, teamId).map((abgang) => abgang.playerId));
+  const namen = offen.filter((eintrag) => !unterschrieben.has(eintrag.playerId)).map((eintrag) => spielerNachId.get(eintrag.playerId) ?? eintrag.playerId);
+  if (namen.length === 0) return `Noch offen bei ${team}: erst „Verträge öffnen“.`;
   return `Noch offen bei ${team}: ${namen.join(", ")}. Je Spieler verlängern oder freigeben.`;
 }
