@@ -184,7 +184,7 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
                 <dd>{f1(lage.festeEinnahmen)}</dd>
               </div>
               <div>
-                <dt>Tickets und Marketing, vorsichtig</dt>
+                <dt>{daten.alleEinnahmen ? "Tickets, Marketing, Boni" : "Tickets und Marketing, vorsichtig"}</dt>
                 <dd>+ {f1(lage.nebenEinnahmen)}</dd>
               </div>
               <div className="summe">

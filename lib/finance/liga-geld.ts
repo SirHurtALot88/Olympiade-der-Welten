@@ -7,7 +7,8 @@
  *   empfohlen = kleinster Wert aus tragbar, geschätzter 1. Apron-Linie und dem, was der Vorstand höchstens freigibt
  * Das Saison-Ergebnis ist eine SCHÄTZUNG ohne Sponsor-Ziel, Farbpartner, Medaillen und Ablösen.
  */
-import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
+import { geldRestAnzeigeSchaetzung, geldRestAnzeigeSicht } from "@/lib/sponsors/geld-rest-anzeige";
+import { geldRestStandVon, type GeldRestStand } from "@/lib/sponsors/geld-rest-stand";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
@@ -80,6 +81,14 @@ function mittelPlatzDeckel(gameState: GameState, teamId: string, faktor: number)
   return r1(APRON_CAP_SHARE_OF_RANK_PAYOUT * apronWertungsanteil(Math.round((n + 1) / 2), faktor, n));
 }
 
+/** Vor und im Startdraft: was nach der Geldregel je Klub kommt (TV-Geld, Sponsor, eigene Einnahmen), aus der Vorab-Schaetzung. Nur Anzeige. */
+function schaetzungJeKlub(gameState: GameState, schaetzung: GeldRestStand, teamId: string): { fest: number; gesamt: number } {
+  const liga = ligaNummer(gameState, teamId);
+  const klubs = gameState.teams.filter((t) => ligaNummer(gameState, t.teamId) === liga).length;
+  const fest = schaetzung.tvJeLiga[liga] / Math.max(1, klubs) + (schaetzung.festJeTeam[teamId] ?? 0);
+  return { fest, gesamt: fest + (schaetzung.eigenJeTeam[teamId] ?? 0) };
+}
+
 function lage(gameState: GameState, teamId: string, stand: VorstandBudgetStand): GeldLage {
   const prognose = apronPrognoseFuer(gameState, teamId);
   const linien = prognose ?? resolveSeasonApronLinesForTeam(gameState, teamId);
@@ -87,8 +96,11 @@ function lage(gameState: GameState, teamId: string, stand: VorstandBudgetStand):
   const festeEinnahmen = festeEinnahmenFuer(gameState, teamId);
   // Mit der Geldregel stecken Tickets und Marketing schon in den festen Einnahmen (alle erwarteten): kein zweiter Aufschlag, und die Zeile "fest" zeigt nur TV plus Sponsor.
   const regel = geldRestStandVon(gameState) != null;
-  const tragbar = stand.gehalt.haltbarFeste ?? (regel ? festeEinnahmen : festeEinnahmen + vorsichtigeNebenEinnahmenFuer(gameState, teamId));
-  const fest = regel ? Math.min(tragbar, erwarteterSponsorFuerPlanung(gameState, teamId)) : festeEinnahmen;
+  // Vor und im Startdraft: "traegt sich" aus der Schaetzung (nach dem Draft), "hoechstens" bleibt der Rahmen von heute.
+  const schaetzung = geldRestAnzeigeSchaetzung(gameState);
+  const vorab = schaetzung ? schaetzungJeKlub(gameState, schaetzung, teamId) : null;
+  const tragbar = vorab?.gesamt ?? stand.gehalt.haltbarFeste ?? (regel ? festeEinnahmen : festeEinnahmen + vorsichtigeNebenEinnahmenFuer(gameState, teamId));
+  const fest = vorab?.fest ?? (regel ? Math.min(tragbar, erwarteterSponsorFuerPlanung(gameState, teamId)) : festeEinnahmen);
   const kosten = computeFacilitySeasonCash(gameState, teamId, null).paidUpkeep + computeTeamLoanShares(gameState, teamId).interest;
   const hoechstens = stand.gehalt.gesamt;
   return {
@@ -166,6 +178,7 @@ export function ligaGeldFuer(gameState: GameState, teamId: string): LigaGeld {
   const draft = gameState.seasonState.ligaDraft;
   const kader = new Map<string, number>();
   for (const r of gameState.rosters) kader.set(r.teamId, (kader.get(r.teamId) ?? 0) + 1);
+  const schaetzung = geldRestAnzeigeSchaetzung(gameState);
   const klubs: LigaKlubZeile[] = gameState.teams.map((t) => {
     const eigen = t.teamId === teamId;
     return {
@@ -174,7 +187,7 @@ export function ligaGeldFuer(gameState: GameState, teamId: string): LigaGeld {
       name: t.name,
       liga: ligaNummer(gameState, t.teamId),
       eigen,
-      einnahmen: stufenWert(festeEinnahmenFuer(gameState, t.teamId), eigen || nebelAus),
+      einnahmen: stufenWert(schaetzung ? schaetzungJeKlub(gameState, schaetzung, t.teamId).gesamt : festeEinnahmenFuer(gameState, t.teamId), eigen || nebelAus),
       gehalt: stufenWert(getTeamApronSalaryBase(gameState, t.teamId), eigen || nebelAus),
       startKasse: draft && draft.saisonId === gameState.season.id ? (draft.teams[t.teamId]?.startKasse ?? null) : null,
       kader: kader.get(t.teamId) ?? 0,
@@ -183,9 +196,10 @@ export function ligaGeldFuer(gameState: GameState, teamId: string): LigaGeld {
   const ligen = ([1, 2] as const).filter((liga) => klubs.some((k) => k.liga === liga));
   const tv: TvTabelle[] = [];
   const linien: LinienJeLiga[] = [];
+  const sicht = geldRestAnzeigeSicht(gameState);
   for (const liga of ligen) {
     const beispiel = liga === ligaNummer(gameState, teamId) ? teamId : klubs.find((k) => k.liga === liga)!.teamId;
-    const lg = ligageldTeam(gameState, beispiel);
+    const lg = ligageldTeam(sicht, beispiel);
     if (lg) {
       tv.push({ liga, klubs: lg.ligaGroesse, sockel: r1(lg.sockel), jePlatz: Array.from({ length: lg.ligaGroesse }, (_, i) => ligageldGesamt(lg.mitte, i + 1, lg.ligaGroesse)) });
     }
@@ -201,5 +215,5 @@ export function ligaGeldFuer(gameState: GameState, teamId: string): LigaGeld {
     }
   }
   return {
-    alleEinnahmen: geldRestStandVon(gameState) != null, meineLiga: ligaNummer(gameState, teamId), tv, linien, kosten: apronKostenJeC(resolveApronDecisionSalaryFactor(gameState).factor), klubs };
+    alleEinnahmen: geldRestStandVon(sicht) != null, meineLiga: ligaNummer(gameState, teamId), tv, linien, kosten: apronKostenJeC(resolveApronDecisionSalaryFactor(gameState).factor), klubs };
 }

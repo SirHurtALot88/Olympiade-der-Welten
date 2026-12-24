@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
+import { geldLageFuer, ligaGeldFuer } from "@/lib/finance/liga-geld";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
+import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
 import { stempleEigeneSponsorenNeuesSpiel } from "@/lib/resolve/eigene-sponsoren";
@@ -16,6 +18,7 @@ import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { chooseSponsorOfferForAiTeams, ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
 import { GELD_REST } from "@/lib/sponsors/geld-rest-modell";
 import { berechneGeldRestStand, geldRestGrundVorDraft, geldRestSchaetzungVorDraft, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
+import { geldRestAnzeigeSicht } from "@/lib/sponsors/geld-rest-anzeige";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
 import { ligageldTeam } from "@/lib/sponsors/ligageld-spielstand";
 import { berechneVorlaeufig, sichereSponsorTopf, stempleGeldRestVorabMitZusage, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
@@ -178,6 +181,28 @@ describe("Geldregel am Spielstand", () => {
     };
     const nach = berechneGeldRestStand(nachDraft)!;
     for (const liga of [1, 2] as const) expect(Math.abs(vor.restJeLiga[liga] / nach.restJeLiga[liga] - 1)).toBeLessThan(0.3);
+  });
+
+  it("vor dem Draft zeigt „Geld in der Liga“ die Schaetzung, Rahmen und TV-Geld der Rechnung bleiben wie bisher", () => {
+    const voll = spiel({ kasse: 345, faktor: 1.01 });
+    const vorDraft = { ...voll, rosters: voll.rosters.slice(0, 1), seasonState: { ...voll.seasonState, geldRestStand: null, ligaDraft: undefined, sponsorContractsByTeamId: {} } };
+    const schaetzung = geldRestSchaetzungVorDraft(vorDraft)!;
+    const ohneRegel = { ...vorDraft, seasonState: { ...vorDraft.seasonState, geldRest: null } };
+    for (const [liga, t] of [[1, vorDraft.teams[0]!], [2, vorDraft.teams[20] ?? vorDraft.teams[16]!]] as const) {
+      const tvSchaetzung = schaetzung.tvJeLiga[liga] / 16;
+      // Die Rechnung (Rahmen, Startkasse, KI) liest weiter das TV-Geld von heute, wie ohne Regel.
+      expect(ligageldTeam(vorDraft, t.teamId)!.mitte).toBe(ligageldTeam(ohneRegel, t.teamId)!.mitte);
+      const lage = geldLageFuer(vorDraft, t.teamId);
+      expect(lage.hoechstens).toBeCloseTo(berechneAnzeigeBudgetStand(vorDraft, t.teamId).gehalt.gesamt, 0);
+      // Angezeigt wird, was nach dem Draft kommt.
+      expect(ligageldTeam(geldRestAnzeigeSicht(vorDraft), t.teamId)!.mitte).toBeCloseTo(tvSchaetzung, 5);
+      expect(lage.einnahmen).toBeCloseTo(tvSchaetzung + schaetzung.festJeTeam[t.teamId]! + schaetzung.eigenJeTeam[t.teamId]!, 0);
+      const tabelle = ligaGeldFuer(vorDraft, t.teamId).tv.find((x) => x.liga === liga)!;
+      expect(tabelle.jePlatz.reduce((a, b) => a + b, 0) / tabelle.klubs).toBeCloseTo(tvSchaetzung, 0);
+    }
+    expect(ligaGeldFuer(vorDraft, vorDraft.teams[0]!.teamId).alleEinnahmen).toBe(true);
+    // Nach dem Draft gibt es keine eigene Anzeige-Sicht.
+    expect(geldRestAnzeigeSicht(voll)).toBe(voll);
   });
 
   it("das Ausland bleibt gleich: LIGAGELD.summeJeKlub ist unveraendert", () => {
