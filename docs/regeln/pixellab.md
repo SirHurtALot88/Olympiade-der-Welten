@@ -184,6 +184,12 @@ animationen geht, also immer nur den stillstehenden charakter zeigen und animati
 Wörtlich: „die charaktere haben ihre eigenheiten und diese soll man auch in der fertigen figur oder ihren angriffen
 bewegungen etc wiederfinden“.
 
+Bestätigt am 24.12., nach einer Probe mit den Spielertexten als Figuren-Auftrag, wörtlich: „wir bleiben beim bisherigen weg wo
+du noch paar beschreibungen dazu lieferst die beschreiben was der charakter tut oder ihn ausmacht damit die animationen cool
+werden“. Also: **Porträt bleibt die Vorlage der Figur**, der Agent ergänzt ein paar Sätze, was die Figur tut und was sie
+ausmacht. Die Vorgeschichte (`data/source/spieler-lore.json`) kann dafür Stoff liefern, taugt aber nicht allein als
+Bildbeschreibung.
+
 - **Vor jeder Bestellung die Eigenheiten aus Bild und Namen sammeln** (Markenzeichen, Requisit, Gimmick, Wortspiel im Namen,
   Haltung). Beispiel: Jolia Noireclair („noir éclair“) trägt ein schwarzes Eclair und wirft es im Angriff; Korgo Velvetmane
   Gehstock und Zigarre; Kaelthra den blutigen Kadaver; Morphobrick besteht aus Bausteinen.
