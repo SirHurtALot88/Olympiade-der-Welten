@@ -8,6 +8,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { BcIcon } from "@/components/foundation/broadcast";
 import {
   alleTischPunkte,
@@ -218,8 +219,7 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
         "Du kannst geben",
         lage.angebot.gib,
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <span className="bi logo"><img alt="" src={wappen ?? ""} /></span>
+          <span className="bi logo"><OptimizedMediaImage className="vt-bild" alt={`${teamName} Wappen`} src={wappen} /></span>
           <div>
             <h3>{teamName}</h3>
             <p>{manager}</p>
@@ -284,8 +284,7 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
         "Er kann geben",
         lage.angebot.nimm,
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <span className="bi"><img alt="" src={portraet} /></span>
+          <span className="bi"><OptimizedMediaImage className="vt-bild" alt={`${typName} Porträt`} src={portraet} /></span>
           <div>
             <h3>{typName}</h3>
             <p>{typSatz} Vertrauen <b className="t">{(lage.vertrauen ?? 5).toFixed(1).replace(".", ",")}</b></p>
