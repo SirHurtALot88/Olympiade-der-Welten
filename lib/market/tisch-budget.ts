@@ -58,7 +58,8 @@ export function tischBudget(
     // Startdraft: Ablöse und das Gehalt über dem Sockel zahlen aus EINER Kasse; der Gehaltstopf ist nur der Vorstandsbetrag.
     const mehr = draftKasseMehr(daten.draft.kasse, daten.draft.gehaltBisher, salary);
     const abzug = fee + eingabe.handgeld + mehr;
-    const gesperrt = pruefung && !pruefung.passt ? abzug - daten.draft.kasse.frei : 0;
+    // Die Sperre hält zusätzlich Fixkosten zurück; ihr Fehlbetrag gewinnt, sonst stünde hier „0,0 frei“ neben „es fehlen 0,4“.
+    const gesperrt = pruefung && !pruefung.passt ? Math.max(abzug - daten.draft.kasse.frei, pruefung.fehltTransfer) : 0;
     const gehalt = topf(daten.draft.gehaltFrei, salary, 0);
     return { abloese: topf(daten.draft.kasse.frei, abzug, gesperrt), gehalt: { ...gehalt, darueber: 0 }, gehaltAusKasse: mehr };
   }

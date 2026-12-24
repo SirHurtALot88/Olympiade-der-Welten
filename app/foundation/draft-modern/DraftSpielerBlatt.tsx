@@ -218,7 +218,6 @@ export function DraftSpielerBlatt({
   vergleichId: string | null;
   onVergleich: (id: string | null) => void;
   onDetails: () => void;
-  /** Im Nachzug steht oben „Draft abschließen“: dann braucht das Angebot hier seinen eigenen Knopf. */
 }) {
   const mein = k.ansicht.mein;
   const z = playerId ? k.zeilenById.get(playerId) : undefined;

@@ -37,6 +37,12 @@ describe("Verhandlungstisch: Budget statt Kasse", () => {
     expect(b.gehalt).toEqual({ vorher: 5, nachher: 0, fehlt: 0, darueber: 0 });
   });
 
+  it("Startdraft: hält die Sperre Fixkosten zurück, steht ihr Fehlbetrag da", () => {
+    const draft = { kasse: { frei: 12.94, sockel: 49, pflicht: 12 }, gehaltFrei: 51, gehaltBisher: 32 };
+    const b = tischBudget(daten({ draft }), pruefung({ passt: false, art: "transfer", fehltTransfer: 0.4 }), { fee: 12.94, handgeld: 0, salary: 1.6, verlaengerung: false });
+    expect(b.abloese).toMatchObject({ nachher: 0, fehlt: 0.4, darueber: 0 });
+  });
+
   it("Verlängerung: nur die Erhöhung zählt, ohne Ablöse", () => {
     const b = tischBudget(daten(), null, { fee: 0, handgeld: 0, salary: 4, verlaengerung: true });
     expect(b.abloese).toBeNull();
