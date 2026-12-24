@@ -37,7 +37,7 @@ import { pflichtKaderFuer, pruefeKaufGegenVorstandFreigabe } from "@/lib/finance
 import { kiKaufOhneKreditTragbar } from "@/lib/ai/ki-kredit-sperre";
 import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
 import { verdiktBlocker } from "@/lib/market/contract-negotiation-preview";
@@ -1098,8 +1098,9 @@ function getLocalMarketContextKey(save: ReturnType<typeof resolveLocalSave>["sav
     return cached;
   }
 
-  const cacheKey = [
-    save.saveId,
+  // TEMPO (24.12.): der Inhalts-Dump ist rund 400 kB lang und steckte als Vorsatz in jedem Verhandlungs-Schluessel
+  // (je geprueftem Spieler neu zusammengesetzt und gehasht). Darum steht im Schluessel nur sein Fingerabdruck.
+  const inhalt = [
     buildGameStateContentSignature(gameState),
     gameState.season.id,
     gameState.players.length,
@@ -1109,6 +1110,8 @@ function getLocalMarketContextKey(save: ReturnType<typeof resolveLocalSave>["sav
     getPlayerMarketCacheSignature(gameState),
     gameState.schattenWelt ? `sw${gameState.schattenWelt.letzterAbschluss}` : "",
   ].join(":");
+  // Der Spielstand-Name bleibt vorne: `invalidateLocalTransfermarktCachesForSave` raeumt nach diesem Vorsatz.
+  const cacheKey = `${save.saveId}:${createHash("sha1").update(inhalt).digest("base64")}`;
   localMarketContextKeyCache.set(gameState, cacheKey);
   return cacheKey;
 }

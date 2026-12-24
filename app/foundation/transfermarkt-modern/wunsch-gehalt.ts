@@ -41,16 +41,23 @@ export function useWunschGehaelter(input: {
   /** Aendert sich nach Kauf oder Verkauf: alles neu rechnen. */
   stand: number;
   aktiv: boolean;
+  /** Sortiert oder filtert die Liste nach Gehalt, braucht sie jeden Betrag; sonst nur die der gezeigten und gemerkten Spieler. */
+  alle: boolean;
 }) {
-  const { items, saveId, teamId, stand, aktiv } = input;
+  const { items, saveId, teamId, stand, aktiv, alle } = input;
   const schluessel = `${saveId}:${teamId}:${stand}`;
   // Der Zwischenspeicher ueberlebt das Nachladen des Feeds (erste Seite, dann ganzer Pool) und gilt nur fuer diesen Schluessel.
   const [speicher, setSpeicher] = useState(() => ({ schluessel, gehaelter: LEER }));
   const gehaelter = speicher.schluessel === schluessel ? speicher.gehaelter : LEER;
   const vorrang = useRef<string[]>([]);
+  const [anstoss, setAnstoss] = useState(0);
   const setzeVorrang = useCallback((ids: string[]) => {
+    const neu = ids.join(",") !== vorrang.current.join(",");
     vorrang.current = ids;
+    if (neu) setAnstoss((n) => n + 1);
   }, []);
+  // Im Lauf ueber alle startet ein neuer Vorrang keinen Abruf von vorn.
+  const vorrangStand = alle ? 0 : anstoss;
   /** Nach einer Verhandlung: die Forderung dieses Spielers kann sich geaendert haben. */
   const vergiss = useCallback((playerId: string) => {
     setSpeicher((alt) => ({ ...alt, gehaelter: new Map([...alt.gehaelter].filter(([id]) => id !== playerId)) }));
@@ -62,7 +69,9 @@ export function useWunschGehaelter(input: {
     const abbruch = new AbortController();
     void (async () => {
       await Promise.resolve(); // erst danach hat die Seite den Vorrang gesetzt (ihr Effekt laeuft nach diesem)
-      const offen = [...new Set([...vorrang.current, ...items.map((item) => item.playerId)])].filter((id) => !gehaelter.has(id)).slice(0, PORTION);
+      const inDerListe = new Set(items.map((item) => item.playerId));
+      const gefragt = vorrang.current.filter((id) => inDerListe.has(id));
+      const offen = [...new Set(alle ? [...gefragt, ...inDerListe] : gefragt)].filter((id) => !gehaelter.has(id)).slice(0, PORTION);
       if (!offen.length || abbruch.signal.aborted) return;
       let antwort: Record<string, WunschGehalt> = {};
       try {
@@ -80,7 +89,7 @@ export function useWunschGehaelter(input: {
       });
     })();
     return () => abbruch.abort();
-  }, [items, saveId, teamId, schluessel, aktiv, gehaelter]);
+  }, [items, saveId, teamId, schluessel, aktiv, gehaelter, alle, vorrangStand]);
 
   const zeilen = useMemo<MarktZeileMitWunsch[]>(() => (aktiv ? mitWunschGehalt(items, gehaelter) : items), [items, aktiv, gehaelter]);
   return { items: zeilen, setzeVorrang, vergiss };

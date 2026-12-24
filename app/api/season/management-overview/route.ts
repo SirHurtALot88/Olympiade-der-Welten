@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { inspectSeasonManagementSheetWithFallback, mapSeasonManagementRowsToTeams } from "@/lib/foundation/season-management-sheet";
+import { mapSeasonManagementRowsToTeams, seasonManagementSheetGemerkt } from "@/lib/foundation/season-management-sheet";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resolveLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
             },
           });
 
-    const sheet = await inspectSeasonManagementSheetWithFallback({ timeoutMs: 5000 });
+    const sheet = await seasonManagementSheetGemerkt({ timeoutMs: 5000 });
     const mapping = mapSeasonManagementRowsToTeams(
       sheet.rows,
       teamStates.map((state) => ({

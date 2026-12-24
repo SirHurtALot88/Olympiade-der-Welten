@@ -37,6 +37,7 @@ import { setTeamCaptain } from "@/lib/morale/team-captain-service";
 import { buildContractNegotiationDraft } from "@/lib/market/contract-negotiation-preview";
 import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import { getActiveRoomBySaveId } from "@/lib/room/room-store";
+import { leseSpielstandUpload } from "@/lib/server/spielstand-upload";
 import { findSeatByToken } from "@/lib/room/rejoin";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId, type ServerRoomWriteAuthorization } from "@/lib/room/server-authoritative-write-guard";
@@ -401,7 +402,7 @@ export async function PUT(request: Request) {
     );
   }
 
-  const body = (await request.json()) as {
+  const body = (await leseSpielstandUpload(request)) as {
     saveId?: string;
     gameState?: GameState;
     expectedSaveVersion?: number;
