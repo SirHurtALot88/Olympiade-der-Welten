@@ -4,10 +4,11 @@
  * Bis zur Unterschrift steht der Schritt samt Wahl nur im Browser (je Spielstand, Saison und Team); die Unterschrift schreibt
  * den Spielstand und räumt die Ablage weg. Reine Oberfläche, der Spielstand wird hier nie verändert.
  */
+import type { TischWahl } from "@/lib/finance/verhandlungstisch-punkte";
 import type { BudgetWahl } from "@/lib/finance/vorstand-budget-gespraech";
 
 export type BudgetEntwurfOrt = { saveId: string; seasonId: string; teamId: string };
-export type BudgetEntwurf = { schritt: 2 | 3; wahl: BudgetWahl };
+export type BudgetEntwurf = { schritt: 2 | 3; wahl: BudgetWahl; punkte?: TischWahl };
 
 type Speicher = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -44,7 +45,7 @@ export function liesBudgetEntwurf(ort: BudgetEntwurfOrt, start: BudgetWahl, spei
     if (!roh) return null;
     const e = JSON.parse(roh) as Partial<BudgetEntwurf> | null;
     if (!e || (e.schritt !== 2 && e.schritt !== 3) || !e.wahl || typeof e.wahl !== "object") return null;
-    return { schritt: e.schritt, wahl: { ...start, ...e.wahl } };
+    return { schritt: e.schritt, wahl: { ...start, ...e.wahl }, ...(e.punkte && typeof e.punkte === "object" ? { punkte: e.punkte } : {}) };
   } catch {
     return null;
   }

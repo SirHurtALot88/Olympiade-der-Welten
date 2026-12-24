@@ -168,8 +168,10 @@ describe("Hebel 1 · Ambition", () => {
     expect(an.preis).toBe(30);
     const si = beurteileBudgetWahl(gs, "H-1", wahl({ ambitionSchritt: -2, ambition: "tief" }));
     expect(si.preis).toBe(15);
-    expect(si.folge.ok).toBe(0.2);
-    expect(si.folge.nein).toBe(-0.3);
+    // EIN ZIEL (24.12.): das leichtere Ziel ersetzt das alte, ohne Zusatzwette. Ohne die Regel kommt es wie früher dazu.
+    expect(si.folge).toMatchObject({ ok: 0, nein: 0 });
+    const alt = { ...gs, seasonState: { ...gs.seasonState, vorstandEinZiel: { seasonId: gs.season.id, wechsel: [{ ab: null, format: "alt" as const }] } } };
+    expect(beurteileBudgetWahl(alt, "H-1", wahl({ ambitionSchritt: -2, ambition: "tief" })).folge).toMatchObject({ ok: 0.2, nein: -0.3 });
   });
 
   it("eine Stufe, die es nicht gibt, ist eine Sperre mit Satz, kein Absturz (Vorschlag 100 %, Angriff)", () => {
@@ -439,14 +441,14 @@ describe("Hoeheres Ziel ohne Mehrgeld (Regel VORSTAND_ZIEL_ZUSAGE, 24.12.)", () 
     expect(beurteileBudgetWahl(antreiber({ zielZusage: "alt" }), "H-1", hoch(1)).sperre).toBeTruthy();
     const gs = antreiber();
     expect(beurteileBudgetWahl(gs, "H-1", BUDGET_VORSCHLAG).quoteBasis).toBe(1);
-    for (const [s, punkte, rang, folge] of [[1, 8, 5, 0.5], [2, 14, 4, 0.6]] as const) {
+    for (const [s, punkte, rang] of [[1, 8, 5], [2, 14, 4]] as const) {
       const u = beurteileBudgetWahl(gs, "H-1", hoch(s));
       expect(u.sperre).toBeFalsy();
       expect(u.urteil).toBe("zustimmung");
       expect(u.bitten).toEqual([]);
       expect(u.zusagen.map((z) => z.punkte)).toEqual([punkte]);
       expect(u.zielRang).toBe(rang);
-      expect(u.folge).toMatchObject({ ok: folge, nein: -folge });
+      expect(u.folge).toMatchObject({ ok: 0, nein: 0 });
       expect(u.stand.wirksamerAnteil).toBe(1);
       expect(u.stand.investition.gesamt).toBe(u.standVorschlag.investition.gesamt);
       expect(zeile(gs, String(s))).toMatchObject({ gesperrt: null, gross: 100, zusage: punkte, bitte: 0 });

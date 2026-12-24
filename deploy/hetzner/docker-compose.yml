@@ -772,6 +772,7 @@ services:
       OLY_BATTLEFIELD_BUND: ${OLY_BATTLEFIELD_BUND:-}
       # vorstand-ziel-zusage (lib/resolve/vorstand-ziel-zusage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VORSTAND_ZIEL_ZUSAGE: ${OLY_VORSTAND_ZIEL_ZUSAGE:-}
+      OLY_VORSTAND_EIN_ZIEL: ${OLY_VORSTAND_EIN_ZIEL:-}
       # spurt-tackle-naehe (lib/resolve/spurt-tackle-naehe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPURT_TACKLE_NAEHE: ${OLY_SPURT_TACKLE_NAEHE:-}
       # draft-verhandlung (lib/resolve/draft-verhandlung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -782,6 +783,8 @@ services:
       OLY_DRAFT_RUECKLAGE_FEST: ${OLY_DRAFT_RUECKLAGE_FEST:-}
       # gehalts-nachlass (lib/resolve/gehalts-nachlass.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GEHALTS_NACHLASS: ${OLY_GEHALTS_NACHLASS:-}
+      # verhandlungstisch (lib/resolve/verhandlungstisch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERHANDLUNGSTISCH: ${OLY_VERHANDLUNGSTISCH:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
