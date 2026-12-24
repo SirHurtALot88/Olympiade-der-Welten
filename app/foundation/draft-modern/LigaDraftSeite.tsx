@@ -48,6 +48,7 @@ import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, 
 import { ErgebnisSeite } from "./DraftErgebnis";
 import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
+import DraftGeldZeile from "./DraftGeldZeile";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { useKaderBekannte } from "@/app/foundation/shared/KaderBekannte";
@@ -598,10 +599,21 @@ export default function LigaDraftSeite({
           }}
         />
       ) : (
-        <div className="dv drf-seite" data-testid="draft-live">
+        <div className={`dv drf-seite${mein?.geld ? " mit-geld" : ""}`} data-testid="draft-live">
           <div className="folge df">
             <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} setVor={draft.setVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} zeig={draft.zeig} />
           </div>
+          {mein?.geld ? (
+            <DraftGeldZeile
+              lage={mein.geld}
+              gameState={gameState}
+              teamId={mein.teamId}
+              kandidat={(() => {
+                const z = wahl && !gepickt.has(wahl) ? zeilenById.get(wahl) : undefined;
+                return z ? { name: z.item.name, gehalt: z.item.salary ?? 0, spanne: z.item.gehaltSpanne ?? null } : null;
+              })()}
+            />
+          ) : null}
           <div className="lsp">
             {mein?.status === "nachzug" && !schau ? <NachzugPanel k={kontext} /> : <AmZug k={kontext} zeig={draft.zeig} />}
             <DanachAmZug k={kontext} />

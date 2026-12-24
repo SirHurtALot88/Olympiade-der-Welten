@@ -15,6 +15,7 @@ import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { liesBudgetEntwurf, merkeBudgetEntwurf, vergissBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
 import { gehaltAusKasseTeile } from "@/lib/finance/gehalt-aus-kasse";
+import { draftGeldLageFuer, empfohlenesGehalt } from "@/lib/finance/liga-geld";
 import { anzeigeBudgetStand, draftKasseAus, draftKasseHover, draftKasseSatz, draftKassenPlaetze } from "@/lib/finance/draft-kassen-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
@@ -99,6 +100,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     const r = beurteileBudgetWahl(gameState, teamId, BUDGET_VORSCHLAG);
     return { ...r, stand: anzeigeBudgetStand(gameState, r.stand) };
   }, [gameState, teamId]);
+  // GELD IN DER LIGA (24.12.): im Startdraft steht groß das empfohlene Gehalt (dieselbe Zahl wie dort), der Topf klein als Obergrenze.
+  const draftLage = useMemo(() => draftGeldLageFuer(gameState, teamId, v0.stand), [gameState, teamId, v0.stand]);
+  const empfohlen = (topf: number) => (draftLage ? empfohlenesGehalt(draftLage.einnahmen, draftLage.line1, topf) : null);
   const nachDraft = useMemo(() => gehaltsbudgetNachDraft(gameState, teamId), [gameState, teamId]);
   const tisch = useMemo(() => budgetTisch(gameState), [gameState]);
   const buchung = useMemo(() => budgetZielBuchung(gameState, teamId), [gameState, teamId]);
@@ -381,7 +385,11 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>
               ) : null}
               {v0.stand.gehalt.ausKasse ? <AusKasseZeilen gehalt={v0.stand.gehalt} ak={v0.stand.gehalt.ausKasse} /> : null}
-              <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
+              {draftLage ? (
+                <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Empfohlen je Saison<small>{draftLage.line1 < draftLage.einnahmen ? "bis zur geschätzten 1. Apron-Linie" : "so viel trägt sich ohne Startgeld"}</small></span><b className="t">{C(empfohlen(v0.stand.gehalt.gesamt)!, 1)}<small>höchstens möglich {C(v0.stand.gehalt.gesamt, 1)}</small></b></div>
+              ) : (
+                <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
+              )}
             </div>
             {kasseV0 ? <div className="kassensatz" data-testid="bg-draft-kasse" title={draftKasseHover(kasseV0, c1)}>{draftKasseSatz(kasseV0, c1)}</div> : null}
           </div>
@@ -427,7 +435,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 />
                 <div className="skala t"><span>← bis {f1(-schiebMin)} C mehr Transfer</span><span>bis {f1(schiebMax)} C mehr Gehalt →</span></div>
               </div>
-              <div className="seite r"><span className="gk" style={{ color: "var(--gast)" }}>Gehaltstopf je Saison</span><strong className="t">{u.hebel ? <span className={`delta ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}{C(sA.gehalt.gesamt, 1)}</strong><small className="t">{C(sA.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></div>
+              <div className="seite r"><span className="gk" style={{ color: "var(--gast)" }}>{draftLage ? "Empfohlen je Saison" : "Gehaltstopf je Saison"}</span><strong className="t">{u.hebel ? <span className={`delta ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}{C(empfohlen(sA.gehalt.gesamt) ?? sA.gehalt.gesamt, 1)}</strong><small className="t">{draftLage ? `höchstens möglich ${C(sA.gehalt.gesamt, 1)}` : `${C(sA.gehalt.gesamt / SPIELTAGE)} je Spieltag`}</small></div>
             </div>
           </div>
   );
@@ -550,8 +558,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 {s.gehalt.ausKasse ? <AusKasseZeilen gehalt={s.gehalt} ak={s.gehalt.ausKasse} /> : null}
                 <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `+${f1(um.aktuell)}` : `−${f1(-um.aktuell)}`} C</b></div>
               </div>
-              <div className="riesig t">{f1(s.gehalt.gesamt)} <small>C je Saison</small></div>
-              <div className="dazu"><span className="t">{C(s.gehalt.gesamt / SPIELTAGE)} je Spieltag</span>{kasse ? null : <> · reicht für etwa <b className="t">{f1(nG)}</b> Spieler zu {C(platzGeh, 1)}</>}</div>
+              <div className="riesig t">{f1(empfohlen(s.gehalt.gesamt) ?? s.gehalt.gesamt)} <small>{draftLage ? "C empfohlen" : "C je Saison"}</small></div>
+              <div className="dazu"><span className="t">{draftLage ? `höchstens möglich ${C(s.gehalt.gesamt, 1)} je Saison` : `${C(s.gehalt.gesamt / SPIELTAGE)} je Spieltag`}</span>{kasse ? null : <> · reicht für etwa <b className="t">{f1(nG)}</b> Spieler zu {C(platzGeh, 1)}</>}</div>
               {kasse ? <div className="kassensatz" title={draftKasseHover(kasse, c1)}>{draftKasseSatz(kasse, c1)}</div> : null}
             </div>
           </div>
@@ -603,7 +611,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         </div>
         <div className="topf">
           <span className="gk" style={{ color: "var(--gast)" }}>Gehaltstopf</span>
-          <div className="zeile"><div className={`gross t${antragOffen ? " antrag" : ""}`}>{f1(sA.gehalt.gesamt)} <small>C je Saison</small>{u.hebel ? <span className={`delta ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}</div><div className="klein"><span className="t">{C(sA.gehalt.gesamt / SPIELTAGE)}</span><br />je Spieltag</div></div>
+          <div className="zeile"><div className={`gross t${antragOffen ? " antrag" : ""}`}>{f1(empfohlen(sA.gehalt.gesamt) ?? sA.gehalt.gesamt)} <small>{draftLage ? "C empfohlen" : "C je Saison"}</small>{u.hebel ? <span className={`delta ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}</div><div className="klein">{draftLage ? <>höchstens möglich<br /><span className="t">{C(sA.gehalt.gesamt, 1)}</span></> : <><span className="t">{C(sA.gehalt.gesamt / SPIELTAGE)}</span><br />je Spieltag</>}</div></div>
           <div className="balken"><i className="frei g" style={{ width: `${Math.min(100, (sA.gehalt.gesamt / Math.max(0.1, sA.herleitung.tragbaresGehalt)) * 100)}%` }} /><i className="vb" style={{ flex: 1 }} /></div>
           {kasse ? (
             <div className="kassensatz" data-testid="bg-draft-kasse-entwurf" title={draftKasseHover(kasse, c1)}>{draftKasseSatz(kasse, c1)}</div>
@@ -628,7 +636,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           <span className="gk">Gegenüber dem Vorschlag des Vorstands</span>
           <div><span>Transfertopf</span><b className={`t ${dl(sA.investition.gesamt - v0.stand.investition.gesamt)}`}>{dv(sA.investition.gesamt - v0.stand.investition.gesamt)} C</b></div>
           {u.hebel ? <div><span>davon für Ablösen</span><b className={`t ${dl((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))}`}>{dv((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))} C</b></div> : null}
-          <div><span>Gehaltstopf je Saison</span><b className={`t ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</b></div>
+          <div><span>{draftLage ? "Gehalt höchstens möglich" : "Gehaltstopf je Saison"}</span><b className={`t ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</b></div>
           <div><span>Kader-Ausblick</span><b className={`t ${dl(kader - kaderV0)}`}>{kader === kaderV0 ? "gleich" : `${kader > kaderV0 ? "+" : "−"}${Math.abs(kader - kaderV0)} Spieler`}</b></div>
           <div><span>Zusätzlich bei verfehltem Ziel</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{u.folge.nein ? `${vz(u.folge.nein, 2)} Vertrauen` : "nichts"}</b></div>
         </div>
