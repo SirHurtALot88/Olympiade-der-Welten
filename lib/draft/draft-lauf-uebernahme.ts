@@ -6,7 +6,7 @@
  * PRÜFUNG STATT ANNAHME: H und H' werden vollständig tief verglichen (gleiche Referenz als Abkürzung). Abweichen dürfen nur die Felder der
  * Maske unten; hat der KI-Lauf eines davon selbst verändert, wird nicht übernommen (außer `aktualisiertAm`, das jeder Zug setzt).
  * Die Signatur der Saison-Ableitungen enthält die `saveVersion` (jede Preisfrage und Verhandlungsrunde zählt sie hoch): abweichen darf darin
- * nur sie.
+ * nur sie. Die Reihenfolge von Transfers und Kadern zählt nicht (`geordnetWie`).
  */
 import type { GameState, LigaDraftZustand } from "@/lib/data/olyDataTypes";
 
@@ -73,15 +73,27 @@ function mitFeldAus<T extends object>(ziel: T, quelle: T, feld: keyof T): T {
   return kopie;
 }
 
+/**
+ * `liste` in der Reihenfolge von `vorbild`. Aus der Datenbank frisch gelesen (Zwischenspeicher verdrängt) stehen Transfers und Kader nach
+ * Kennung sortiert, im laufenden Stand steht der neue Eintrag vorn bzw. hinten: gleicher Inhalt. `null`: nicht dieselben Einträge.
+ */
+function geordnetWie<T>(liste: T[], vorbild: T[], schluessel: (eintrag: T) => string): T[] | null {
+  if (liste.length !== vorbild.length) return null;
+  if (liste.every((eintrag, i) => schluessel(eintrag) === schluessel(vorbild[i]!))) return liste;
+  const nach = new Map(liste.map((eintrag) => [schluessel(eintrag), eintrag] as const));
+  const geordnet = vorbild.map((eintrag) => nach.get(schluessel(eintrag)));
+  return nach.size === liste.length && geordnet.every((eintrag) => eintrag !== undefined) ? (geordnet as T[]) : null;
+}
+
 export type UebernahmeErgebnis =
   | { ok: true; gameState: GameState; eintraege: LigaDraftZustand["verlauf"] }
   | { ok: false; grund: string };
 
 /** H = frisch gelesener Stand nach dem echten Pick. Ändert keinen der drei Stände. */
-export function uebernehmeVorgerechnetenLauf(h: GameState, lauf: VorgerechneterLauf, jetzt: string): UebernahmeErgebnis {
+export function uebernehmeVorgerechnetenLauf(gelesen: GameState, lauf: VorgerechneterLauf, jetzt: string): UebernahmeErgebnis {
   const { hNach, fNach } = lauf;
   if (!fNach || lauf.zuege === 0) return { ok: false, grund: "noch_nichts_vorgerechnet" };
-  const draftH = h.seasonState.ligaDraft;
+  const draftH = gelesen.seasonState.ligaDraft;
   const draftV = hNach.seasonState.ligaDraft;
   const draftF = fNach.seasonState.ligaDraft;
   if (!draftH || !draftV || !draftF) return { ok: false, grund: "liga_draft_fehlt" };
@@ -94,6 +106,12 @@ export function uebernehmeVorgerechnetenLauf(h: GameState, lauf: VorgerechneterL
   if (!echt || !probe || echt.art !== "pick" || echt.teamId !== probe.teamId || echt.playerId !== probe.playerId || draftH.teams[echt.teamId]?.art !== "mensch") {
     return { ok: false, grund: "kein_menschen_pick" };
   }
+  const transfers = geordnetWie(gelesen.transferHistory, hNach.transferHistory, (eintrag) =>
+    eintrag.id === echt.transferId || eintrag.id === probe.transferId ? "menschen-pick" : eintrag.id,
+  );
+  const kaderListe = geordnetWie(gelesen.rosters, hNach.rosters, (eintrag) => `${eintrag.teamId}|${eintrag.playerId}`);
+  if (!transfers || !kaderListe) return { ok: false, grund: "andere_transfers_oder_kader" };
+  const h: GameState = { ...gelesen, transferHistory: transfers, rosters: kaderListe };
   const transfer = h.transferHistory.findIndex((eintrag) => eintrag.id === echt.transferId);
   const transferProbe = hNach.transferHistory.findIndex((eintrag) => eintrag.id === probe.transferId);
   const kader = h.rosters.findIndex((eintrag) => eintrag.teamId === echt.teamId && eintrag.playerId === echt.playerId);

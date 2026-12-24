@@ -243,7 +243,8 @@ Bucht der Mensch genau den angenommenen Pick, läuft das Vorrechnen weiter, bis 
 - **Übernehmen** (`lib/draft/draft-lauf-uebernahme.ts`): ist der frisch gelesene Stand nach dem Pick inhaltlich gleich dem angenommenen (tiefer Vergleich des
   ganzen `gameState`; erlaubt sind nur Kennungen und Zeiten des Menschen-Picks, `saveVersion`, Verhandlungs-Entwürfe, Preisauskunft), tritt der vorgerechnete
   Stand an die Stelle des Neubuchens; auch ein Teil. Nicht übernommen wird bei Claude-Draft oder wenn der Block nicht in die Grenzen des Aufrufs passt
-  (`ki_schritt` mit wenigen Picks, „je Runde“ über das Rundenende). Es greift also vor allem bei „Vor zu meinem Pick“ (`ki_hintergrund` mit `schnell`).
+  (`ki_schritt` im Tempo 1×, „je Runde“ über das Rundenende). Es greift bei „Vor zu meinem Pick“ (`ki_hintergrund` mit `schnell`) und im Tempo 3×: ein Schritt
+  mit mindestens 6 angefragten Zügen nimmt den ganzen fertigen Lauf, sonst bucht er bis zu 3 s lang statt fest 6 Züge.
   Rückweg `OLY_DRAFT_LAUF_UEBERNEHMEN=aus`.
 - **Nachschlagen** (sonst): die Bewertungen gelten, wenn seither nichts anderes gespeichert wurde und Kader, Kassen, Apron-Linien und Verlauf gleich sind
   (`lib/draft/draft-vorrechnen-speicher.ts`). Wer im Draft eine neue Eingabe in die KI-Bewertung einbaut, die der Vertrag des Menschen verändert, muss sie in
@@ -251,7 +252,8 @@ Bucht der Mensch genau den angenommenen Pick, läuft das Vorrechnen weiter, bis 
 - **Sehen:** Logzeile `[draft-vorrechnen]` („N Züge übernommen“ bzw. der erste abweichende Feldpfad); `/api/health` → `draftVorrechnung` (Zähler und
   `letzterAusfall`, wenn Speicher oder Heap nicht reichten) und `arbeitsspeicher.heapGrenzeMb`/`heapBelegtMb`.
 - Rückweg für alles: `OLY_DRAFT_VORRECHNEN=aus`. Speicher (24.12., Cloud): beim Überlegen rund 80 MB Heap zusätzlich (Prozess früher gemessen rund 500 MB,
-  1,2 → 1,7 GB); der gemerkte Lauf zum Übernehmen fällt darin nicht auf. Unter 900 MB frei fällt es aus.
+  1,2 → 1,7 GB); der gemerkte Lauf zum Übernehmen fällt darin nicht auf. Unter 900 MB freiem Speicher oder 500 MB bis zur
+  Heap-Grenze fällt es aus.
 
 ## Platz auf dem Server: Aktueller Stand der Blocker (Kurzfassung, Verlauf in `docs/CLAUDE-ALT.md`)
 

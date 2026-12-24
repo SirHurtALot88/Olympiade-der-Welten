@@ -35,6 +35,11 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { abschlussKindLaeuft } from "@/lib/season/abschluss-kind-marke";
 
 const MIN_FREI_MB_STANDARD = 900;
+/**
+ * Im Heap reicht weniger Luft als im Rechner: `used_heap_size` zählt Müll mit, den V8 bei Bedarf wegräumt; bleibend braucht der Lauf unter
+ * 100 MB. Mit 900 fiel das Vorrechnen auf dem 3,7-GB-Server (Grenze rund 1,9 GB) schon nach wenigen Zügen aus (gemessen 24.12.).
+ */
+const MIN_FREI_HEAP_MB = 500;
 /** Ungenutzt soll nichts liegen bleiben; Ungültiges verwirft ohnehin die Stand-Kennung. */
 const HALTBAR_MS = 15 * 60_000;
 /** Luft zwischen zwei Zügen. */
@@ -49,9 +54,10 @@ function erlaubt(env: NodeJS.ProcessEnv = process.env): boolean {
   const freiImRechnerMb = freierSpeicherMb(minFreiMb);
   const heap = getHeapStatistics();
   const freiImHeapMb = (heap.heap_size_limit - heap.used_heap_size) / (1024 * 1024);
-  if (Math.min(freiImRechnerMb, freiImHeapMb) >= minFreiMb) return true;
+  const heapReicht = freiImHeapMb >= Math.min(minFreiMb, MIN_FREI_HEAP_MB);
+  if (freiImRechnerMb >= minFreiMb && heapReicht) return true;
   draftVorrechnungStand.letzterAusfall =
-    freiImHeapMb < freiImRechnerMb ? `heap:${Math.round(freiImHeapMb)}MB` : `speicher:${Math.round(freiImRechnerMb)}MB`;
+    !heapReicht ? `heap:${Math.round(freiImHeapMb)}MB` : `speicher:${Math.round(freiImRechnerMb)}MB`;
   return false;
 }
 

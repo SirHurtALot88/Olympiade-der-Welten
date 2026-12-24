@@ -297,6 +297,32 @@ describe("Draft: vorgerechneten KI-Lauf übernehmen", () => {
     expect(mit.stand).toEqual(ohne.stand);
   }, 900_000);
 
+  it("Stand zwischen Pick und KI-Lauf neu aus der Datenbank gelesen (andere Reihenfolge): trotzdem übernehmen, gleicher Inhalt", async () => {
+    const { invalidateSaveSessionCache } = await import("@/lib/persistence/save-session-cache");
+    const sortiert = (stand: ReturnType<typeof ganzerStand>) => {
+      // Die Nummern der Kennungen folgen der Reihenfolge, die hier gerade nicht zählt.
+      const { rosters, transferHistory, ...rest } = JSON.parse(JSON.stringify(stand).replace(/uuid-\d+/g, "uuid")) as GameState;
+      const zeilen = (liste: unknown[]) => liste.map((eintrag) => JSON.stringify(eintrag)).sort();
+      return { ...rest, rosters: zeilen(rosters), transferHistory: zeilen(transferHistory) };
+    };
+    // Wie auf dem Server nach einem Neustart: schon der Ausgangsstand kommt aus der Datenbank (Stempel vom Laden inklusive).
+    const spiele = async (vorrechnen: boolean) => {
+      zurueck();
+      invalidateSaveSessionCache(saveId);
+      if (vorrechnen) rechnen.starteDraftVorrechnung({ persistence, saveId, teamId: team, playerId: vorschlag[0]! });
+      await rechnen.draftVorrechnungFertig();
+      dienst.bucheMenschPick({ persistence, saveId, teamId: team, playerId: vorschlag[0]! });
+      invalidateSaveSessionCache(saveId);
+      return dienst.laufeKiZuege({ persistence, saveId, maxPicks: 200 }).eintraege;
+    };
+    await spiele(false);
+    const ohne = sortiert(ganzerStand());
+    const zaehler = merke();
+    const eintraege = await spiele(true);
+    expect(speicher.draftVorrechnungZaehler().uebernommen - zaehler.uebernommen).toBe(eintraege.length);
+    expect(sortiert(ganzerStand())).toEqual(ohne);
+  }, 900_000);
+
   it("anderes Gehalt als angenommen: nicht übernehmen, gleiches Ergebnis", async () => {
     const ohne = await ablauf({ konditionen: verhandelt(1.3) });
     zurueck();
@@ -379,7 +405,16 @@ describe("Draft: vorgerechneten KI-Lauf übernehmen", () => {
     // Gebucht wird über dieselbe Route mit denselben Konditionen: der Lauf wird übernommen.
     const zaehler = merke();
     await vorschau({ offeredSalary: summary.offeredSalary ?? summary.salary, dryRun: false });
-    const { eintraege } = dienst.laufeKiZuege({ persistence, saveId, maxPicks: 200 });
+    // Der schnelle Takt der Seite fragt 6 Züge an und bekommt den ganzen fertigen Lauf.
+    const { POST: draftPost } = await import("@/app/api/draft/route");
+    const schritt = await draftPost(
+      new Request("http://test/api/draft", {
+        method: "POST",
+        body: JSON.stringify({ saveId, teamId: team, activeManagerTeamId: team, aktion: "ki_schritt", maxPicks: 6, erwarteteNr: lade().seasonState.ligaDraft!.verlauf.length }),
+      }),
+    );
+    const { eintraege } = (await schritt.json()) as { eintraege: unknown[] };
+    expect(eintraege.length).toBeGreaterThan(6);
     expect(speicher.draftVorrechnungZaehler().uebernommen - zaehler.uebernommen).toBe(eintraege.length);
     // Ein anderes Gehalt beginnt neu.
     zurueck();
