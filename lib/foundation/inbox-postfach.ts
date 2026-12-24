@@ -8,6 +8,7 @@
 import type { DelegationBereich, GameInboxItem, GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { istZielMeldung } from "@/lib/foundation/game-inbox-service";
 import { istMeldungUngelesen } from "@/lib/foundation/inbox-gelesen";
+import { INFO_SAMMEL_AB, infoSammelBrief, infoSammelSchluessel, istSammelbarerInfoBrief, zaehleNachInfoSammel } from "@/lib/foundation/inbox-info-sammel";
 import { resolveInboxLane } from "@/lib/foundation/inbox-lanes";
 import { DELEGATION_STUFE_LABEL, isBereichDelegiert, resolveTeamDelegation } from "@/lib/foundation/team-delegation";
 import { getTrainingModeDemandTerms } from "@/lib/training/training-mode-demand-service";
@@ -217,6 +218,26 @@ function buendleTrainingswuensche(eintraege: PostfachEintrag[], spielerName: Pos
   });
 }
 
+/** Gleichartige Info-Briefe eines Teams zu einer Meldung (`inbox-info-sammel.ts`); sie steht dort, wo die erste stand. */
+function buendleInfoBriefe(eintraege: PostfachEintrag[], spielerName: PostfachEingabe["spielerName"]): PostfachEintrag[] {
+  const gehoert = (e: PostfachEintrag) => e.bahn === "info" && !e.mitglieder && istSammelbarerInfoBrief(e.item);
+  const gruppen = new Map<string, PostfachEintrag[]>();
+  for (const e of eintraege.filter(gehoert)) {
+    const schluessel = infoSammelSchluessel(e.item);
+    gruppen.set(schluessel, [...(gruppen.get(schluessel) ?? []), e]);
+  }
+  return eintraege.flatMap((e) => {
+    const gruppe = gehoert(e) ? gruppen.get(infoSammelSchluessel(e.item))! : null;
+    if (!gruppe || gruppe.length < INFO_SAMMEL_AB) return [e];
+    if (gruppe[0] !== e) return [];
+    const item = infoSammelBrief(
+      gruppe.map((m) => m.item),
+      spielerName,
+    );
+    return [{ ...e, item, ungelesen: gruppe.some((m) => m.ungelesen), mitglieder: gruppe }];
+  });
+}
+
 function eintragFuer(item: GameInboxItem, gelesen: ReadonlySet<string>, settings: TeamControlSettings | null | undefined): PostfachEintrag {
   const kiErledigt = istVonKiUebernommen(item, settings);
   // Erledigtes verlangt nichts mehr: für die Bahn zählt, was es als offene Meldung gewesen wäre.
@@ -263,8 +284,11 @@ function sortiere(liste: PostfachEintrag[], modus: PostfachSortierung): Postfach
 /** Das ganze Postfach eines Teams. `items` sind schon die Meldungen dieses Teams (Besitz prüft der Aufrufer). */
 export function baueModell(eingabe: PostfachEingabe): PostfachModell {
   const alleEintraege = eingabe.items.map((item) => eintragFuer(item, eingabe.gelesen, eingabe.settings));
-  const offen = buendleTrainingswuensche(
-    alleEintraege.filter((eintrag) => eintrag.item.status === "open"),
+  const offen = buendleInfoBriefe(
+    buendleTrainingswuensche(
+      alleEintraege.filter((eintrag) => eintrag.item.status === "open"),
+      eingabe.spielerName,
+    ),
     eingabe.spielerName,
   );
   const erledigt = alleEintraege.filter((eintrag) => eintrag.item.status !== "open");
@@ -300,10 +324,11 @@ export function baueModell(eingabe: PostfachEingabe): PostfachModell {
 
 /** Ungelesene Meldungen, wie sie im Postfach stehen. */
 export function zaehleUngelesen(items: GameInboxItem[], gelesen: ReadonlySet<string>): number {
+  // Sammelmeldungen zaehlen einmal (Trainingswuensche je Team, gleichartige Info-Briefe), damit die Zahl zur Liste passt.
   const ungelesen = items.filter((item) => istMeldungUngelesen(item, gelesen));
-  // Trainingswuensche zaehlen je Team einmal (eine Sammelmeldung), damit die Zahl zur Liste passt.
   const wuensche = ungelesen.filter((item) => item.source === "player_training_wish" && item.status === "open" && item.severity !== "critical");
-  return ungelesen.length - wuensche.length + new Set(wuensche.map((item) => item.teamId ?? "")).size;
+  const nachInfo = zaehleNachInfoSammel(items, (item) => istMeldungUngelesen(item, gelesen));
+  return nachInfo - wuensche.length + new Set(wuensche.map((item) => item.teamId ?? "")).size;
 }
 
 /** Zeitpunkt der Meldung als kurzer Text: „vor ST 18“ für Aufgaben, „ST 17“ für Berichte. */

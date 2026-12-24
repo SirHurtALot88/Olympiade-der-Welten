@@ -268,12 +268,14 @@ export function createCockpitPreseasonHandlers(deps: CockpitPreseasonHandlersDep
       setPreSeasonWorkflowFeed(payload.summary ?? null);
       if (!response.ok || payload.error) {
         setPreSeasonWorkflowError(
-          formatRoomWriteErrorCode(payload.error) ?? payload.blockingReasons?.join(" · ") ?? "Pre-Season Preview blockiert.",
+          formatRoomWriteErrorCode(payload.error) ?? payload.blockingReasons?.join(" · ") ?? "Der Saisonwechsel ist noch nicht möglich.",
         );
+      } else if (!payload.summary?.ok && !payload.summary?.blockingReasons?.length) {
+        setPreSeasonWorkflowError("Der Saisonwechsel ist noch nicht möglich. Bitte die offenen Schritte oben erledigen.");
       }
       return payload;
     } catch {
-      setPreSeasonWorkflowError("Pre-Season Preview konnte nicht geladen werden.");
+      setPreSeasonWorkflowError("Der Saisonwechsel konnte nicht geprüft werden: Vom Server kam keine lesbare Antwort. Bitte noch einmal versuchen.");
       return null;
     } finally {
       setPreSeasonWorkflowBusy(false);
@@ -328,7 +330,9 @@ export function createCockpitPreseasonHandlers(deps: CockpitPreseasonHandlersDep
       }
       return payload;
     } catch {
-      setPreSeasonWorkflowError("Neue Saison konnte nicht gestartet werden.");
+      setPreSeasonWorkflowError(
+        "Der Saisonstart ist nicht bestätigt: Vom Server kam keine lesbare Antwort. Bitte die Seite neu laden und prüfen, ob die neue Saison schon läuft, bevor du noch einmal startest.",
+      );
       return null;
     } finally {
       meldeSaisonstartAufsetzen(false);
@@ -558,7 +562,7 @@ export function createCockpitSeasonTransitionHandlers(
       }
       return payload;
     } catch {
-      setSeasonTransitionError("Season Transition konnte nicht geladen werden.");
+      setSeasonTransitionError("Der Schritt ist nicht bestätigt: Vom Server kam keine lesbare Antwort. Bitte die Seite neu laden und prüfen, ob er schon erledigt ist.");
       return null;
     } finally {
       setSeasonTransitionBusy(false);

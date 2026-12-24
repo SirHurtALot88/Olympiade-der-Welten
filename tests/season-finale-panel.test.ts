@@ -93,9 +93,9 @@ describe("Saisonabschluss: eine Bühne statt des Cockpits", () => {
     expect(SCOPE).toContain("createCockpitSeasonTransitionHandlers({");
     expect(SCOPE).toContain("const { runCockpitCashApply } = matchdayArenaApplyHandlers;");
     // Und ans Panel durchgereicht.
-    expect(BODY).toContain("onApplyPrize={() => void runCockpitCashApply(true)}");
-    expect(BODY).toContain("onLoadNextSeasonPreview={() => void runPreSeasonWorkflowPreview()}");
-    expect(BODY).toContain("void runPreSeasonNextSeasonSetup();");
+    expect(BODY).toContain("await runCockpitCashApply(true)");
+    expect(BODY).toContain("await runPreSeasonWorkflowPreview()");
+    expect(BODY).toContain("void runPreSeasonNextSeasonSetup()");
   });
 
   /**
@@ -116,7 +116,8 @@ describe("Saisonabschluss: eine Bühne statt des Cockpits", () => {
 
   it("fragt vor dem Saisonstart nach, weil er schreibt", () => {
     // Snapshot, Entwicklung, Spielplan, Formkarten — nichts, was man aus Versehen auslöst.
-    expect(BODY).toContain("window.confirm(\"Neue Saison starten?");
+    expect(PANEL).toContain('titel="Neue Saison starten?"');
+    expect(BODY).not.toContain("window.confirm(\"Neue Saison starten?");
   });
 
   it("schaltet schreibende Knöpfe im Nur-Lesen-Modus ab", () => {
