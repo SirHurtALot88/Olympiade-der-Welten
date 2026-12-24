@@ -6,6 +6,7 @@
  * Alle Zahlen und Texte kommen fertig vom Server (`scout-begruendung.ts`); hier wird nur angezeigt.
  */
 import ClassIcon from "@/app/foundation/ClassIcon";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
@@ -152,8 +153,7 @@ function Lane({ d }: { d: ScoutBegruendung["kader"][number] }) {
         {d.reihe.map((x, i) => (
           <div key={x.id} className={`sbr-ch${x.er ? " is-er" : ""}${x.er && x.wert && !x.wert.exakt ? " is-vage" : ""}${x.bank ? " is-bank" : ""}${x.bank && !d.reihe[i - 1]?.bank ? " is-grenze" : ""}`}>
             {x.bank && !d.reihe[i - 1]?.bank ? <em>Bank</em> : null}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={getPlayerPortraitBrowserUrl(x.id, x.portraitUrl, x.portraitPath) ?? undefined} alt="" />
+            <OptimizedMediaImage className="sbr-por" src={getPlayerPortraitBrowserUrl(x.id, x.portraitUrl, x.portraitPath)} alt={x.name} fallbackLabel={x.name} fallback={<span className="sbr-por" />} />
             <Kasten wert={x.wert} />
             <small>{x.name}</small>
           </div>
