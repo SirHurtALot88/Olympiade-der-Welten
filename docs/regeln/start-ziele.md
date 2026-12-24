@@ -6,7 +6,7 @@ Nur neue Spiele. Rückweg `OLY_START_ZIELE=alt` (ab dem nächsten gewerteten Spi
 
 ## Reihenfolge
 1. Vorstand: Rangziel und Bereichsziel ansehen, Budget-Gespräch unterschreiben.
-2. Sponsor wählen.
+2. Sponsor wählen. Danach geht einmal die Saison-Vorschau („Saison 1“) auf, nicht schon beim Start (Chris, 24.12.: „würde den erst nach den infos zeigen also nach verhadnlung mit vorstand und sponsoren vor transfermarkt“). „Erledigt“ führt ins Scouting, „Später“ lässt einen auf der Seite; im Ablauf („▾“ am Weiter-Knopf) bleibt sie erreichbar. Nur das Aufgehen von selbst wartet (`saisonVorschauWartet`).
 3. Scouting (überspringbar).
 4. Draft. Vorstandsziel und Sponsorziel stehen als Kacheln neben dem Brett (Details beim Darüberfahren).
 5. Danach der geführte Weg wie bisher (Kapitän, Training, Einsatzliste). Kaderabhängige Zahlen der Sponsorziele stehen am ersten Spieltag fest.
