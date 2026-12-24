@@ -25,6 +25,9 @@ const dienst = vi.hoisted(() => ({
   starteLigaDraft: vi.fn(),
   brecheLigaDraftAb: vi.fn(),
   istHintergrundLaufAktiv: vi.fn(() => false),
+  liesHintergrundFortschritt: vi.fn(() => null),
+  setzeLiegengebliebenenLaufFort: vi.fn(() => false),
+  spieltNochEinMensch: vi.fn(() => true),
 }));
 const ansicht = vi.hoisted(() => ({ baueLigaDraftAnsicht: vi.fn<(input: { betrachterTeamId: string | null }) => null>(() => null) }));
 const stand = vi.hoisted(() => ({ gameState: null as unknown }));
@@ -95,6 +98,16 @@ describe("/api/draft", () => {
     );
     expect(dienst.bucheMenschPick).toHaveBeenCalledWith(expect.objectContaining({ teamId: "M-M", playerId: "p1", erwarteteNr: 7 }));
   }, 30_000);
+
+  it("Verhandlung beim Pick (24.12.): direkt picken wird abgelehnt, damit niemand zu Festkonditionen unterschreibt", async () => {
+    const gs = spielstand("laeuft");
+    (gs.seasonState as { draftLaufzeit?: unknown }).draftLaufzeit = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+    stand.gameState = gs;
+    const { status, json } = await post({ saveId: "s", teamId: "M-M", aktion: "pick", playerId: "p1", erwarteteNr: 7 });
+    expect(status).toBe(409);
+    expect(json.error).toBe("draft_nur_mit_verhandlung");
+    expect(dienst.bucheMenschPick).not.toHaveBeenCalled();
+  });
 
   it("die Antwort traegt den ganzen Verlauf: das Draft-Ergebnis rechnet nach dem letzten Klick aus allen Picks, nicht nur den letzten 40", async () => {
     dienst.bucheMenschPick.mockReturnValue({ draft: {}, transferId: "t1", abloese: 5, gehalt: 1 });

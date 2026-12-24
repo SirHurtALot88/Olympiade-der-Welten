@@ -22,6 +22,7 @@ loadEnvConfig(process.cwd());
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { stempleCharakterAnweisungenNeuesSpiel } from "@/lib/resolve/charakter-anweisungen";
+import { stempleGehaltsNachlassNeuesSpiel } from "@/lib/resolve/gehalts-nachlass";
 import { stempleLeidenBehandlungNeuesSpiel } from "@/lib/resolve/leiden-behandlung";
 import { stempleSozialBausteinNeuesSpiel } from "@/lib/resolve/sozial-baustein";
 import { stempleSpielerLeidenNeuesSpiel } from "@/lib/resolve/spieler-leiden";
@@ -32,6 +33,7 @@ export type NachtragRegel = { feld: keyof GameState["seasonState"]; stemple: (ga
 export const NACHTRAG_REGELN: Record<string, NachtragRegel> = {
   charakter: { feld: "charakterAnweisungen", stemple: stempleCharakterAnweisungenNeuesSpiel },
   "leiden-behandlung": { feld: "leidenBehandlung", stemple: stempleLeidenBehandlungNeuesSpiel },
+  "gehalts-nachlass": { feld: "gehaltsNachlass", stemple: stempleGehaltsNachlassNeuesSpiel },
   "spieler-leiden": { feld: "spielerLeiden", stemple: stempleSpielerLeidenNeuesSpiel },
   "sozial-baustein": { feld: "sozialBaustein", stemple: stempleSozialBausteinNeuesSpiel },
   "verletzungs-moment": { feld: "verletzungsMoment", stemple: stempleVerletzungsMomentNeuesSpiel },

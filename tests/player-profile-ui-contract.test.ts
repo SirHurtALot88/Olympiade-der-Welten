@@ -66,9 +66,10 @@ describe("Spielerprofil-Seite (neu)", () => {
     }
   });
 
-  it("hat die Reiter (seit 20.12. mit „Vergleich“), und der Reiter „Report“ (Scouting) ist entfallen", () => {
+  it("hat die Reiter (seit 20.12. mit „Vergleich“, seit 24.12. mit „Bericht“ nur für fremde Spieler)", () => {
     expect(SERVICE).toContain('"overview" | "disciplines" | "performance" | "compare" | "development" | "contract" | "career"');
-    expect(SERVICE).not.toContain('id: "report"');
+    expect(SERVICE).toContain('id: "report", label: "Bericht"');
+    expect(SERVICE).toContain("berichtAn ? PLAYER_PROFILE_TABS");
     expect(SERVICE).toContain("normalisierePlayerProfileTab");
     for (const marke of ["TabUeberblick", "TabDisziplinen", "TabLeistung", "TabVergleich", "TabEntwicklung", "TabVertrag", "TabKarriere"]) {
       expect(SEITE).toContain(marke);

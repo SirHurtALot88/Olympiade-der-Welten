@@ -5,6 +5,7 @@ Chris (22.12.): „Sollte man nicht erst mit dem Vorstand sprechen, damit man er
 Nur neue Spiele. Rückweg `OLY_START_ZIELE=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Gilt nur in Saison 1 (ab Saison 2 gibt es keinen Startdraft).
 
 ## Reihenfolge
+0. „Geld in der Liga“ (24.12., nur Anzeige, unten).
 1. Vorstand: Rangziel und Bereichsziel ansehen, Budget-Gespräch unterschreiben.
 2. Sponsor wählen. Danach geht einmal die Saison-Vorschau („Saison 1“) auf, nicht schon beim Start (Chris, 24.12.: „würde den erst nach den infos zeigen also nach verhadnlung mit vorstand und sponsoren vor transfermarkt“). „Erledigt“ führt ins Scouting, „Später“ lässt einen auf der Seite; im Ablauf („▾“ am Weiter-Knopf) bleibt sie erreichbar. Nur das Aufgehen von selbst wartet (`saisonVorschauWartet`).
 3. Scouting (überspringbar).
@@ -16,6 +17,16 @@ Der Draft wartet auf Vorstand und Sponsor jedes Menschen, der beides selbst füh
 Mehrere eigene Teams (23.12.): Hinweis und „Weiter“ nennen die eigenen Teams, bei denen noch Budget oder Sponsor fehlt, und wechseln zum nächsten; fehlt es nur bei einem Mitspieler, steht dort, auf wen gewartet wird (`app/foundation/draft-modern/start-offen.ts`).
 
 Online gilt dasselbe; Test mit zwei Menschen: `tests/start-ziele-zwei-menschen.test.ts`. Die festgeschriebenen Ziele (`seasonState.startZielStand`) kommen beim Speichern immer vom Server.
+
+## Geld in der Liga (Chris, 24.12., nur Anzeige)
+Chris: „vllt das mit die Gelder in der Liga verteilung als 1. screen einblenden damit man es direkt sieht wo man ungefähr steht“ und „es müsste beim picken anhand der bisherigen picks und restcash der teams nen groben forecast geben wo 1. und 2. apron liegen könnten in der liga [...] ich will ja nicht direkt -30 mio GuV haben“.
+
+- Erster Schritt vor dem Vorstand (einmal je Spielstand und Team, im Browser gemerkt); dieselbe Ansicht als Fenster bei Sponsor, Vorstand, Scouting und im Draft.
+- Inhalt: TV-Geld je Platz (beide Ligen), alle Klubs mit festen Einnahmen und Startkasse (fremde Einnahmen und Gehälter nur als 10er-Stufe), dein tragbares Gehalt, beide Apron-Linien, geschätztes Saison-Ergebnis.
+- **tragbar** = feste Einnahmen + vorsichtiger Teil von Tickets und Marketing. **empfohlen** = kleinster Wert aus tragbar, geschätzter 1. Apron-Linie und Vorstands-Topf; dieselbe Zahl in Vorstandsgespräch, Ansicht und Draft. Der Topf mit `draftGeld`-Faktor steht nur klein als „höchstens möglich“.
+- **Apron-Prognose** (`lib/market/apron-prognose.ts`): je Klub heutiges Gehalt + offene Plätze bis 16 x max(1,2 ; 0,024 x (Restkasse − 35 je offenem Platz)^1,7); Median der Liga x Linienfaktor; Spanne ±(3 % + 7 % x offener Anteil). Restkasse = Startkasse − Ablösen (öffentlich). Geeicht an zwei durchgerechneten Drafts (Fehler im Mittel 3 %, höchstens 8 %). Die Apron-Warnung im Draft nutzt dieselben Linien. Abrechnung, Sperren und KI bleiben unverändert.
+- **Saison-Ergebnis geschätzt** = tragbar − Gehalt − Apron-Abgabe (gedeckelt am mittleren Platz) − Gebäude-Unterhalt − Zinsen; ohne Sponsor-Ziel, Farbpartner, Medaillen, Ablösen.
+- Code: `lib/finance/liga-geld.ts`, `app/foundation/liga-geld/`, `app/foundation/draft-modern/DraftGeldZeile.tsx`.
 
 ## Festlegungen (PM, 22.12.)
 - Rangziel und Farbziel stehen mit der Wahl fest und ändern sich durch den Draft nicht. Wer gut draftet, schafft sein Ziel leichter.

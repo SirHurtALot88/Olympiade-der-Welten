@@ -15,6 +15,7 @@ import type { LigaDraftEintrag } from "@/lib/data/olyDataTypes";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { saisonsText } from "@/lib/contracts/vertragsende";
 import type { DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
+import { taktFortschritt, type KiFortschritt } from "./ki-fortschritt";
 import { draftAntwortFehler, fehlerText, istStandKonflikt, SERVER_WEG, wiederholeBeiStandKonflikt, wiederholeWennServerWeg } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper, DRAFT_MAX_PICKS_JE_SCHRITT } from "./draft-protokoll";
 
@@ -49,7 +50,8 @@ const PICKS_JE_SCHRITT: Record<1 | 3, number> = { 1: 1, 3: 6 };
 /** Nachlauf des aufgedeckten KI-Picks, bevor „Du bist dran“ (oder das Ende) die Karte übernimmt. */
 const ZEIG_NACHLAUF_MS = 1500;
 const NACHFRAGE_MS = 3000;
-const HINTERGRUND_NACHFRAGE_MS = 300;
+/** Takt waehrend des KI-Laufs (24.12.): nur der Fortschritt, ohne den Spielstand. Die volle Sicht kommt einmal am Ende. */
+const HINTERGRUND_NACHFRAGE_MS = 1000;
 const VOR_MS = 120;
 
 /**
@@ -96,6 +98,23 @@ function postDraft(koerper: Record<string, unknown>): Promise<Response> {
   return fetch("/api/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(koerper) });
 }
 
+function leseMerker(schluessel: string): boolean {
+  try {
+    return window.localStorage.getItem(schluessel) === "1";
+  } catch {
+    return false; // Speicher gesperrt (privates Fenster): der Schalter gilt dann nur bis zum Neuladen
+  }
+}
+
+function schreibeMerker(schluessel: string, an: boolean): void {
+  try {
+    if (an) window.localStorage.setItem(schluessel, "1");
+    else window.localStorage.removeItem(schluessel);
+  } catch {
+    /* s. leseMerker */
+  }
+}
+
 export function useLigaDraft(input: {
   saveId: string;
   teamId: string | null;
@@ -106,8 +125,19 @@ export function useLigaDraft(input: {
   const [ansicht, setAnsicht] = useState<LigaDraftAnsicht | null>(null);
   const [geladen, setGeladen] = useState(false);
   const [hintergrund, setHintergrund] = useState(false);
+  const [fortschritt, setFortschritt] = useState<KiFortschritt | null>(null);
   const [tempo, setTempo] = useState<DraftTempo>(1);
   const [vor, setVor] = useState(false);
+  // Die Pause-Taste (nicht: „Draft überspringen“, das setzt nur das Tempo auf 0): dann startet auch die Seite selbst keinen Vorlauf.
+  const [pausiert, setPausiert] = useState(false);
+  // „Immer vorspulen“ (24.12.): je Spielstand und Team in diesem Browser gemerkt, gilt auch nach einem Neuladen.
+  const merkSchluessel = teamId ? `oly-draft-immer-vorspulen:${saveId}:${teamId}` : null;
+  const [immerVor, setImmerVorZustand] = useState(false);
+  const immerVorGestartet = useRef<number | null>(null);
+  useEffect(() => {
+    immerVorGestartet.current = null;
+    setImmerVorZustand(merkSchluessel != null && leseMerker(merkSchluessel));
+  }, [merkSchluessel]);
   const [busy, setBusy] = useState(false);
   const [zeig, setZeig] = useState<DraftZeig | null>(null);
   const [meldungen, setMeldungen] = useState<DraftMeldung[]>([]);
@@ -136,11 +166,12 @@ export function useLigaDraft(input: {
     try {
       const parameter = baueDraftLeseParameter({ saveId, teamId, roomContext: roomRef.current, vorschau: 12, verlauf: 0 });
       const antwort = await fetch(`/api/draft?${parameter.toString()}`, { cache: "no-store" });
-      const daten = (await antwort.json()) as { ansicht?: LigaDraftAnsicht | null; hintergrundLaeuft?: boolean; error?: string };
+      const daten = (await antwort.json()) as { ansicht?: LigaDraftAnsicht | null; hintergrundLaeuft?: boolean; fortschritt?: KiFortschritt | null; error?: string };
       if (!antwort.ok) return;
       ansichtRef.current = daten.ansicht ?? null;
       setAnsicht(daten.ansicht ?? null);
       setHintergrund(Boolean(daten.hintergrundLaeuft));
+      setFortschritt(daten.fortschritt ?? null);
       setGeladen(true);
     } catch {
       /* Netz weg: der nächste Takt versucht es wieder */
@@ -242,15 +273,17 @@ export function useLigaDraft(input: {
       !ansicht.wartetAufStart &&
       !hintergrund,
   );
-  const taktet = kannTakten && (vor || tempo > 0);
+  // Mit „Immer vorspulen“ fährt der Hintergrundlauf, der sichtbare Takt ruht.
+  const taktet = kannTakten && !immerVor && (vor || tempo > 0);
 
   useEffect(() => {
-    if (!brauchtNachfrage({ geladen, status: ansicht?.status ?? null, taktet })) return undefined;
+    // Waehrend des KI-Laufs fragt nur der leichte Fortschritts-Takt unten; die volle Sicht laedt sonst alle 3 s den Spielstand.
+    if (hintergrund || !brauchtNachfrage({ geladen, status: ansicht?.status ?? null, taktet })) return undefined;
     const id = window.setInterval(() => {
       if (!busyRef.current) fragNach();
     }, NACHFRAGE_MS);
     return () => window.clearInterval(id);
-  }, [geladen, ansicht?.status, taktet, fragNach]);
+  }, [geladen, ansicht?.status, taktet, fragNach, hintergrund]);
 
   const stand = ansicht?.stand ?? -1;
   const naechsterIndex = mein?.picksBisZug ?? null;
@@ -306,11 +339,9 @@ export function useLigaDraft(input: {
   // Der Hintergrundlauf (Überspringen A, reine KI-Liga) kündigt sein Ende nur über GET an.
   useEffect(() => {
     if (!hintergrund) return undefined;
-    // 19.11.: 300 statt 1500 ms — der Vor-Lauf schreibt in grossen Happen (~1 s), die Seite soll jeden sofort zeigen und das Ende
-    // ohne Wartezeit bemerken. Die Antwort ist klein (vorschau 6, verlauf 0).
-    const id = window.setInterval(fragNach, HINTERGRUND_NACHFRAGE_MS);
-    return () => window.clearInterval(id);
-  }, [hintergrund, fragNach]);
+    // 24.12.: vorher alle 300 ms die volle Sicht (Spielstand lesen) — bei „Selbst kaufen“ minutenlang, die Seite wirkte eingefroren.
+    return taktFortschritt({ saveId, ms: HINTERGRUND_NACHFRAGE_MS, beiFortschritt: setFortschritt, beiEnde: fragNach });
+  }, [hintergrund, saveId, fragNach]);
 
   const aktionen = useMemo(
     () => ({
@@ -343,7 +374,7 @@ export function useLigaDraft(input: {
         if (!antwort.success) meldung("w", "Startwahl", fehlerText(antwort.error));
         else if (wahl === "selbst") {
           setHintergrund(true);
-          meldung("g", "Selbst kaufen", "Die KI pickt jetzt durch. Danach kaufst du aus dem Rest im Transfermarkt.");
+          meldung("g", "Selbst kaufen", "Die KI-Teams kaufen jetzt zuerst ihre Kader. Danach bist du mit dem Rest dran.");
         }
         return Boolean(antwort.success);
       },
@@ -383,6 +414,8 @@ export function useLigaDraft(input: {
           if (!istStandKonflikt(antwort.error)) meldung("w", "Überspringen nicht möglich", fehlerText(antwort.error));
           return false;
         }
+        // Überspringen hebt eine Pause auf, sonst bliebe der Auto-Draft (B) stehen.
+        setPausiert(false);
         if (variante === "A") {
           const lauf = await sendeStandfest("ki_hintergrund", { schnell: true });
           if (lauf.success) {
@@ -421,10 +454,52 @@ export function useLigaDraft(input: {
     [sende, sendeStandfest, sendeNeustartfest, meldung, laufzeitFragen],
   );
 
+  // „Immer vorspulen“: sobald nach dem eigenen Pick wieder die KI dran ist, ohne weiteren Klick bis zum nächsten Menschen. Pause (Tempo 0)
+  // hält an. Je Stand nur ein Anstoß, damit ein gescheiterter Lauf nicht im Kreis neu startet.
+  const vorspulenFaellig = immerVor && tempo > 0 && kannTakten && !busy;
+  useEffect(() => {
+    if (!vorspulenFaellig || immerVorGestartet.current === stand) return;
+    immerVorGestartet.current = stand;
+    void aktionen.kiHintergrund(true);
+  }, [vorspulenFaellig, stand, aktionen]);
+
+  // Ohne `sende`: kein Sperren der Knöpfe, während der Server noch am Schub rechnet.
+  const halteAn = useCallback(() => {
+    if (!saveId || !teamId) return;
+    void postDraft(baueDraftPostKoerper({ saveId, teamId, aktion: "ki_anhalten", stand: ansichtRef.current?.stand, roomContext: roomRef.current, extra: {} })).catch(() => undefined);
+  }, [saveId, teamId]);
+
+  /** Schalter „Immer vorspulen“. Aus hält einen laufenden Vorlauf nach seinem aktuellen Schub an. */
+  const setImmerVor = useCallback(
+    (an: boolean) => {
+      immerVorGestartet.current = null;
+      setImmerVorZustand(an);
+      if (merkSchluessel) schreibeMerker(merkSchluessel, an);
+      if (an) setTempo((alt) => (alt === 0 ? 1 : alt));
+      else halteAn();
+    },
+    [merkSchluessel, halteAn],
+  );
+
+  /** Pause: kein neuer Anstoß, ein laufender Vorlauf hält nach seinem aktuellen Schub. */
+  const pausiere = useCallback(() => {
+    immerVorGestartet.current = null;
+    setVor(false);
+    setTempo(0);
+    setPausiert(true);
+    // Immer senden: die Antwort auf den Anstoß kann noch unterwegs sein, obwohl der Server schon rechnet.
+    halteAn();
+  }, [halteAn]);
+
   return {
     ansicht,
     geladen,
     hintergrund,
+    immerVor,
+    setImmerVor,
+    pausiere,
+    pausiert,
+    fortschritt,
     tempo,
     setTempo,
     vor,

@@ -381,13 +381,15 @@ function spannenPotenzial(spanne: { von: number; bis: number; exakt: boolean } |
   return { von, bis: Math.max(spanne.bis, von), exakt: spanne.exakt, farbe: spanneMitte({ von, bis: Math.max(spanne.bis, von) }), heute: Math.round((heute.von + heute.bis) / 2), heuteVon: heute.von, heuteBis: heute.bis, talent: von - heute.bis >= SCOUT_TALENT_ABSTAND };
 }
 
-function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, fund: ScoutFund, knapp: boolean, spieler: ReadonlyMap<string, Player>, vergeben: ReadonlySet<string>, wunschliste: ReadonlySet<string>, kader: KaderWerte): ScoutFundZeile | null {
-  const player = spieler.get(fund.playerId);
-  if (!player) return null;
-  const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === fund.playerId);
+/**
+ * Was `teamId` über diesen Spieler sagen darf: Wissen, Achsen, Stärke heute und Potenzial (Spannen im Nebel) und Alter. Eine Rechnung für die
+ * Fundliste der Aufträge und den Steckbrief am Draft-Tisch.
+ */
+export function spielerEinschaetzungFuer(gameState: GameState, teamId: string, player: Player) {
+  const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === player.id);
   const wissenProzent = scoutKraftAktivFuer(gameState)
-    ? scoutKraftProzent(gameState, teamId, fund.playerId)
-    : Math.max(0, Math.min(100, Math.max(record ? scoutWissenSicherheit(gameState, record) : 0, scoutDuellSicherheit(gameState, teamId, fund.playerId))));
+    ? scoutKraftProzent(gameState, teamId, player.id)
+    : Math.max(0, Math.min(100, Math.max(record ? scoutWissenSicherheit(gameState, record) : 0, scoutDuellSicherheit(gameState, teamId, player.id))));
   const wissensStufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const eigen = (gameState.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === player.id);
   // SCOUTING-SPANNEN (Chris 22.12.): POW bis SOC und Potenzial wie in Profil und Markt aus dem Attribut-Wissen.
@@ -403,6 +405,13 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     }
   }
   const alterAnzeige = alterAnzeigeFuerSpieler(gameState, player.id, eigen, wissenProzent);
+  return { wissenProzent, wissensStufe, eigen, achsen, potenzial: spannen ? spannenPotenzial(spannen.potenzial, heuteSpanne(achsen)) : scoutPotenzialAnzeige(gameState, player.id, scoutPotenzialFuer(gameState, teamId, player, wissenProzent, heuteSpanne(achsen))), alterAnzeige };
+}
+
+function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, fund: ScoutFund, knapp: boolean, spieler: ReadonlyMap<string, Player>, vergeben: ReadonlySet<string>, wunschliste: ReadonlySet<string>, kader: KaderWerte): ScoutFundZeile | null {
+  const player = spieler.get(fund.playerId);
+  if (!player) return null;
+  const { wissenProzent, wissensStufe, achsen, potenzial, alterAnzeige } = spielerEinschaetzungFuer(gameState, teamId, player);
   return {
     auftragId: auftrag.id,
     playerId: player.id,
@@ -418,7 +427,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     wissensStufe,
     wissenProzent,
     achsen,
-    potenzial: spannen ? spannenPotenzial(spannen.potenzial, heuteSpanne(achsen)) : scoutPotenzialAnzeige(gameState, player.id, scoutPotenzialFuer(gameState, teamId, player, wissenProzent, heuteSpanne(achsen))),
+    potenzial,
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
     marktwert: marktwertSichtVon(gameState, teamId, player).von,
     marktwertText: marktwertSichtText(marktwertSichtVon(gameState, teamId, player)),

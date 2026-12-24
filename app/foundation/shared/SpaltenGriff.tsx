@@ -4,8 +4,11 @@ import type { PointerEvent as ReaktPointerEvent } from "react";
 
 import type { SpaltenDef, SpaltenLayout } from "./spalten-layout";
 
-/** Ziehgriff an der rechten Kante eines Spaltenkopfs. Doppelklick = Standardbreite. */
-export default function SpaltenGriff({ layout, def }: { layout: SpaltenLayout; def: SpaltenDef }) {
+/**
+ * Ziehgriff an der rechten Kante eines Spaltenkopfs. Doppelklick = Standardbreite.
+ * `gemessen`: das Ziehen beginnt bei der sichtbaren Breite der Kopfzelle (für Spalten, die ohne eigene Breite den Platz teilen).
+ */
+export default function SpaltenGriff({ layout, def, gemessen }: { layout: SpaltenLayout; def: SpaltenDef; gemessen?: boolean }) {
   if (def.fest) return null;
   const start = (e: ReaktPointerEvent<HTMLElement>) => {
     e.preventDefault();
@@ -18,7 +21,8 @@ export default function SpaltenGriff({ layout, def }: { layout: SpaltenLayout; d
     const pxJeU = probe.getBoundingClientRect().width / 10 || 16;
     probe.remove();
     const x0 = e.clientX;
-    const w0 = layout.breiten[def.id] ?? def.standard;
+    const sichtbar = gemessen ? (ziel.parentElement?.getBoundingClientRect().width ?? 0) / pxJeU : 0;
+    const w0 = sichtbar || (layout.breiten[def.id] ?? def.standard);
     try {
       ziel.setPointerCapture(e.pointerId);
     } catch {

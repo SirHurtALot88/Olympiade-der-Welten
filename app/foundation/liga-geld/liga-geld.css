@@ -1,0 +1,67 @@
+/* GELD IN DER LIGA (24.12.): Office-Stil, eigene Datei. Einheit `--lu` waechst mit Breite und Hoehe (1920x1080 = 16 px). */
+.lgd {
+  --lu: clamp(11px, min(0.8333vw, 1.48vh), 22px);
+  display: flex; flex-direction: column; gap: calc(.7 * var(--lu)); min-height: 0; overflow: hidden;
+  height: max(600px, calc(var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))) - 8px));
+  margin: 0 16px; padding: calc(.9 * var(--lu)) calc(1.1 * var(--lu));
+  border: 1px solid rgba(244,230,196,.13); border-radius: 10px; background: #06080c; color: #eef2f8;
+  font-family: var(--schrift-zahl); font-size: var(--lu); font-variant-numeric: tabular-nums;
+}
+.stz-leiste + .lgd { height: max(600px, calc(var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))) - 84px)); }
+.lgd h2, .lgd h3, .lgd h4, .lgd p, .lgd dl, .lgd dd { margin: 0; }
+.lgd-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(.3 * var(--lu)) calc(1.2 * var(--lu)); }
+.lgd-kopf h2 { font: 700 calc(2 * var(--lu))/1.1 var(--schrift-haus); color: #f4e6c4; }
+.lgd-kopf p { color: #9aa7ba; font-size: calc(1.05 * var(--lu)); }
+.lgd-raster { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 24fr) minmax(0, 49fr) minmax(0, 27fr); grid-template-rows: minmax(0, 1fr); gap: calc(.7 * var(--lu)); }
+.lgd-tafel { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: calc(.5 * var(--lu)); padding: calc(.7 * var(--lu)) calc(.8 * var(--lu)); background: #0c1017; border: 1px solid rgba(244,230,196,.13); border-radius: calc(.6 * var(--lu)); }
+.lgd h3 { font: 700 calc(1.15 * var(--lu))/1.2 var(--schrift-zahl); letter-spacing: .1em; text-transform: uppercase; color: #f0c35a; }
+.lgd h4 { font: 700 calc(.95 * var(--lu))/1.2 var(--schrift-zahl); letter-spacing: .1em; text-transform: uppercase; color: #9aa7ba; }
+.lgd-titelzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(.5 * var(--lu)); }
+.lgd-rolle { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(244,230,196,.3) transparent; }
+.lgd table { width: 100%; border-collapse: collapse; }
+.lgd th, .lgd td { padding: calc(.16 * var(--lu)) calc(.4 * var(--lu)); text-align: left; border-bottom: 1px solid rgba(244,230,196,.07); line-height: 1.35; white-space: nowrap; }
+.lgd th { position: sticky; top: 0; background: #0c1017; font-size: calc(.78 * var(--lu)); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #9aa7ba; border-bottom-color: rgba(244,230,196,.3); z-index: 1; }
+.lgd th button { all: unset; cursor: pointer; }
+.lgd th button:focus-visible { outline: 2px solid #f0c35a; }
+.lgd th button i { font-style: normal; font-size: .75em; margin-left: .3em; }
+.lgd .z { text-align: right; }
+.lgd .leise { color: #9aa7ba; }
+.lgd tr.mitte td { background: rgba(240,195,90,.14); }
+.lgd tr.eigen td { background: rgba(240,195,90,.2); color: #fff; font-weight: 700; }
+.lgd tr.eigen td:first-child { box-shadow: inset 3px 0 0 #f0c35a; }
+.lgd td.klub span { display: flex; align-items: center; gap: calc(.45 * var(--lu)); }
+.lgd td.klub .lgd-logo { width: calc(1.25 * var(--lu)); height: calc(1.25 * var(--lu)); object-fit: contain; flex: none; font-style: normal; font-size: calc(.6 * var(--lu)); display: grid; place-items: center; }
+.lgd td.klub small { color: #66738a; font-size: calc(.78 * var(--lu)); }
+.lgd-fuss { color: #9aa7ba; font-size: calc(.88 * var(--lu)); line-height: 1.35; }
+.lgd-mein .lgd-rolle { display: flex; flex-direction: column; gap: calc(.8 * var(--lu)); }
+.lgd-rechnung > div { display: flex; justify-content: space-between; gap: calc(.6 * var(--lu)); padding: calc(.2 * var(--lu)) 0; }
+.lgd-rechnung dt { color: #9aa7ba; }
+.lgd-rechnung .summe { border-top: 1px solid rgba(244,230,196,.3); align-items: baseline; }
+.lgd-rechnung .summe dt { color: #eef2f8; font-weight: 700; }
+.lgd-rechnung .summe dd { font-size: calc(1.7 * var(--lu)); font-weight: 700; }
+.lgd-empfohlen { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 calc(.6 * var(--lu)); padding: calc(.5 * var(--lu)) calc(.7 * var(--lu)); border-radius: calc(.45 * var(--lu)); background: #121824; }
+.lgd-empfohlen { border: 1px solid rgba(240,195,90,.55); }
+.lgd-empfohlen span { font-weight: 700; }
+.lgd-empfohlen b { font-size: calc(2.1 * var(--lu)); color: #f0c35a; }
+.lgd-empfohlen small { grid-column: 1 / -1; text-align: right; color: #9aa7ba; font-size: calc(.85 * var(--lu)); }
+.lgd-ergebnis { display: flex; flex-direction: column; gap: calc(.3 * var(--lu)); }
+.lgd-ergebnis b { font-size: calc(1.25 * var(--lu)); }
+.lgd-ergebnis small { color: #9aa7ba; font-size: calc(.85 * var(--lu)); line-height: 1.3; }
+.lgd .plus { color: var(--richtung-gut, #62d394); }
+.lgd .minus { color: var(--richtung-schlecht, #ff6b57); }
+.lgd-apron { display: flex; flex-direction: column; gap: calc(.3 * var(--lu)); }
+.lgd-apron th { position: static; }
+.lgd-apron p { color: #9aa7ba; font-size: calc(.88 * var(--lu)); line-height: 1.35; }
+
+.lgd-wahl { display: inline-flex; gap: 2px; }
+.lgd-wahl button { font: 600 calc(.88 * var(--lu))/1 var(--schrift-zahl); padding: calc(.35 * var(--lu)) calc(.7 * var(--lu)); min-height: 0; border-radius: calc(.3 * var(--lu)); border: 1px solid rgba(244,230,196,.22); background: #121824; color: #9aa7ba; cursor: pointer; }
+.lgd-wahl button.an { background: #f0c35a; border-color: #f0c35a; color: #17120a; }
+
+/* Oeffnen-Knopf und Fenster */
+.lgd-knopf { height: 36px; padding: 0 16px; border-radius: 5px; border: 1px solid rgba(240,195,90,.7); background: #121824; color: #f4e6c4; font: 700 14px var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.lgd-knopf:hover { background: #1a2231; border-color: #f0c35a; }
+.lgd-schleier { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; background: rgba(3,5,9,.78); }
+.lgd-fenster { position: relative; width: min(96vw, 2300px); }
+.lgd-fenster .lgd { height: 90dvh; margin: 0; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+.lgd-zu { position: absolute; top: 12px; right: 14px; z-index: 2; height: 34px; padding: 0 14px; border-radius: 5px; border: 1px solid rgba(244,230,196,.3); background: #121824; color: #f4e6c4; font: 700 13px var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.lgd-zu:hover { border-color: #f4e6c4; }

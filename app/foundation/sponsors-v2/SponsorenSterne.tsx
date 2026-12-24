@@ -7,6 +7,7 @@
  * `baueSterneUebersicht` (gezeigt = gebucht). Geschrieben wird nur ueber `POST /api/sponsor/choose` (Marke, Art, Laufzeit, zweite Farbe) und
  * `POST /api/sponsor/event` (Sponsorentermin), beide hinter `authorizeServerRoomWrite`. Einheit C, gross je Saison, klein je Spieltag.
  */
+import LigaGeldKnopf from "@/app/foundation/liga-geld/LigaGeldDialog";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -120,6 +121,8 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
         }
         rechts={
           <div className="st-kpis">
+            {/* 24.12. (Chris): bei der Sponsorwahl mit einem Klick sehen, was die Liga zahlt und wo man steht. */}
+            <LigaGeldKnopf gameState={gameState} teamId={teamId} />
             {ansicht === "tv" && tvSeite ? <WeltwirtschaftKachel s={tvSeite} /> : null}
             <div className="st-kpi" title="Sponsor-Ruf 0 bis 100 und die Ruf-Stufe (Sterne der Marken, die anklopfen)">
               <span className="st-gk">Sponsor-Ruf</span>
