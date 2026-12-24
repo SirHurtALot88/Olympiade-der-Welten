@@ -29,7 +29,7 @@ Rechnung in `lib/contracts/gehalts-nachlass.ts` (eine Stelle), Anbindung `gehalt
 
 ## Stempel und Rückweg
 
-- **Nur neue Spiele** (`stempleGehaltsNachlassNeuesSpiel`, Marke `ursprung: "neu"`, in `mitNeuStempeln`). Vor Spieltag 1 nachträglich: `scripts/regel-einschalten.ts`.
+- **Nur neue Spiele** (`stempleGehaltsNachlassNeuesSpiel`, Marke `ursprung: "neu"`, in `mitNeuStempeln`). Laufende Spiele vor Spieltag 1: `scripts/regel-einschalten.ts` kommt mit dem dritten Sammelpaket; dort fehlt noch die Zeile `"gehalts-nachlass": { feld: "gehaltsNachlass", stemple: stempleGehaltsNachlassNeuesSpiel }` in `NACHTRAG_REGELN`.
 - Rückweg `OLY_GEHALTS_NACHLASS=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`.
 
 ## Messung
