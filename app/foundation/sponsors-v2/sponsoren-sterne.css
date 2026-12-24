@@ -146,6 +146,8 @@
 .st-bed > div { display: grid; grid-template-columns: 5.4em minmax(0, 1fr); gap: 0.5em; align-items: baseline; padding: 0.28em 0; border-bottom: 1px solid var(--linie); font-size: 0.92em; }
 .st-bed b { font-weight: 600; color: var(--tinte); }
 .st-bed span { color: var(--leise); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-bed span.umbruch { white-space: normal; }
+.st-bed span.umbruch small { display: block; font-size: 0.9em; }
 .st-lauf { display: flex; align-items: center; gap: 0.3em; }
 .st-lauf button { min-width: 1.7em; padding: 0 0.35em; border-radius: 0.3em; border: 1px solid var(--linie-2); background: none; font-weight: 700; color: var(--leise); }
 .st-lauf button.an { border-color: var(--gold); color: var(--gold); background: rgba(240, 195, 90, 0.12); }
