@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { geldBauLohnt, KI_GELD_BAU_MAX_SAISONS, kiBauGesperrt, waehleKiGeldBau, bauKiGeldGebaeude } from "@/lib/ai/ki-geld-bau";
 import type { GameState, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
 import { facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
-import { gebaeudeErtrag } from "@/lib/facilities/gebaeude-ertrag";
+import { bauPosition, legeBauAn } from "@/lib/facilities/facility-bauzeit";
+import { gebaeudeErtrag, geldGebaeudeImBau } from "@/lib/facilities/gebaeude-ertrag";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
@@ -20,7 +21,7 @@ import { geldFanFaktorAus, geldGebaeudeEinnahme } from "@/lib/resolve/gebaeude-w
 import { stempleGeldRestNeuesSpiel } from "@/lib/resolve/geld-rest";
 import { stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
 import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
-import { stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
+import { berechneGeldRestStand, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 
 vi.setConfig({ testTimeout: 240_000 });
 
@@ -99,6 +100,24 @@ describe("Rueckzahlung und Plan", () => {
     expect(summe(mit) / summe(ohne)).toBeGreaterThan(0.97);
     expect(summe(mit) / summe(ohne)).toBeLessThan(1.03);
   });
+
+  it("ein Fanshop, der zum Saisonstart noch im Bau ist, steht anteilig im Plan; die Schaetzung wird dafuer neu gerechnet", () => {
+    const ohne = spiel();
+    const teamId = ohne.teams[0]!.teamId;
+    const start = bauPosition(ohne);
+    const spieltage = ohne.season.matchdayIds!.length;
+    const mit = legeBauAn(ohne, teamId, {
+      facilityId: "fan_shop", vonStufe: 0, zielStufe: 1, bauzeit: 1, startPos: start, fertigPos: start + 1, kosten: 2, gestartetAm: "2026-12-24T00:00:00.000Z",
+    });
+    const voll = gebaeudeErtrag(ohne, teamId, "fan_shop", 1);
+    const imBau = geldGebaeudeImBau(mit, teamId);
+    expect(imBau.einnahme).toBeCloseTo(voll.ertrag * (1 - 1 / spieltage), 5);
+    expect(imBau.unterhalt).toBeCloseTo(voll.unterhalt * (1 - 1 / spieltage), 5);
+    expect(geldGebaeudeImBau(mitStempel(mit, "alt"), teamId)).toEqual({ einnahme: 0, unterhalt: 0 });
+    const [a, b] = [berechneGeldRestStand(ohne)!, berechneGeldRestStand(mit)!];
+    expect(b.eigenJeTeam[teamId]! - a.eigenJeTeam[teamId]!).toBeCloseTo(imBau.einnahme, 0);
+    expect(b.signatur).not.toBe(a.signatur);
+  });
 });
 
 describe("Teammarke nach Fans", () => {
@@ -135,6 +154,8 @@ describe("KI (Scheibe 6, Punkte 1 und 5)", () => {
     expect(kiBauGesperrt(g, "analytics_room", 1)).toBe(true);
     expect(kiBauGesperrt(mitStempel(g, "alt"), "analytics_room", 1)).toBe(false);
     expect(kiBauGesperrt(g, "fan_shop", 3)).toBe(false);
+    // Laufende Saison ohne die Regel: auch die alte Arena bleibt im Plan, wie sie war.
+    expect(kiBauGesperrt(mitStempel(g, "alt"), "arena_upgrade", 0)).toBe(false);
   });
 
   it("baut im Lauf hoechstens eine Stufe je KI-Klub und nichts fuer Menschen", () => {

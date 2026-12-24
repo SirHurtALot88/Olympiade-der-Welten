@@ -48,17 +48,24 @@ export function waehleKiGeldBau(gameState: GameState, teamId: string): KiGeldBau
   const sammlung = getTeamFacilityState(gameState, teamId);
   if (!sammlung.gebaeudeWerte?.geld) return null;
   if (gameState.rosters.filter((r) => r.teamId === teamId).length < MINDESTKADER) return null;
-  const kredit = kiBauKreditGrenze(gameState, teamId);
-  const frei = Math.min(freiesGeldNachRuecklage(gameState, teamId), kredit ?? Number.POSITIVE_INFINITY);
-  if (!(frei > 0)) return null;
-  let beste: KiGeldBauWahl | null = null;
+  const kandidaten: KiGeldBauWahl[] = [];
   for (const facilityId of KI_GELD_GEBAEUDE) {
     const stufe = sammlung.facilities[facilityId]?.level ?? 0;
     if (stufe >= 5 || leseGebaeudeBau(gameState, teamId, facilityId) != null) continue;
     if (bauzeitAktiv(gameState) && !bauzeitPasstInSaison(gameState, bauzeitFuerStufe(stufe + 1))) continue;
     const e = gebaeudeErtrag(gameState, teamId, facilityId, stufe + 1);
-    if (e.saisonsSchritt == null || e.saisonsSchritt > KI_GELD_BAU_MAX_SAISONS || e.schrittKosten > frei + 1e-9) continue;
-    if (!beste || e.saisonsSchritt < beste.saisons) beste = { facilityId, stufe: stufe + 1, kosten: e.schrittKosten, saisons: e.saisonsSchritt };
+    if (e.saisonsSchritt == null || e.saisonsSchritt > KI_GELD_BAU_MAX_SAISONS) continue;
+    kandidaten.push({ facilityId, stufe: stufe + 1, kosten: e.schrittKosten, saisons: e.saisonsSchritt });
+  }
+  // Das Geld zuletzt: die Kreditpruefung rechnet die ganze Kassenprognose des Klubs, sie lohnt nur, wenn es etwas zu bauen gibt.
+  if (kandidaten.length === 0) return null;
+  const nachRuecklage = freiesGeldNachRuecklage(gameState, teamId);
+  if (!kandidaten.some((k) => k.kosten <= nachRuecklage + 1e-9)) return null;
+  const frei = Math.min(nachRuecklage, kiBauKreditGrenze(gameState, teamId) ?? Number.POSITIVE_INFINITY);
+  if (!(frei > 0)) return null;
+  let beste: KiGeldBauWahl | null = null;
+  for (const k of kandidaten) {
+    if (k.kosten <= frei + 1e-9 && (!beste || k.saisons < beste.saisons)) beste = k;
   }
   return beste;
 }
@@ -68,19 +75,27 @@ export function bauKiGeldGebaeude(save: PersistedSaveGame, persistence: Persiste
   if (!gebaeudeWerteAktivFuer(save.gameState)) return save;
   let stand = save;
   const kontrolle = buildTeamControlSettingsMap(save.gameState.teams, save.gameState.seasonState.teamControlSettings);
-  for (const team of save.gameState.teams) {
+  let offen = save.gameState.teams.filter((team) => {
     const einstellung = kontrolle[team.teamId];
     const modus = einstellung?.controlMode ?? "manual";
-    if (modus !== "ai" && !(modus === "manual" && isBereichDelegiert(einstellung, "gebaeude"))) continue;
-    for (let i = 0; i < jeKlub; i += 1) {
-      const wahl = waehleKiGeldBau(stand.gameState, team.teamId);
-      if (!wahl) break;
+    return modus === "ai" || (modus === "manual" && isBereichDelegiert(einstellung, "gebaeude"));
+  });
+  for (let runde = 0; runde < jeKlub && offen.length > 0; runde += 1) {
+    // Erst fuer alle Klubs waehlen, dann bauen: ein Bau aendert nur den eigenen Klub, die Liga-Zahlen (Fans, Marketing) werden so je Runde nur einmal gerechnet.
+    const basis = stand.gameState;
+    const wahlen = offen.flatMap((team) => {
+      const wahl = waehleKiGeldBau(basis, team.teamId);
+      return wahl ? [{ team, wahl }] : [];
+    });
+    offen = [];
+    for (const { team, wahl } of wahlen) {
       const marke = { ausUeberschuss: wahl.facilityId === "fan_shop" ? ("fanshop" as const) : ("marketing" as const) };
       const vorschau = previewFacilityUpgrade(stand, team.teamId, wahl.facilityId, null, "upgrade", marke);
-      if (!vorschau.ok || !vorschau.confirmToken) break;
+      if (!vorschau.ok || !vorschau.confirmToken) continue;
       const angewendet = applyFacilityUpgrade(stand, team.teamId, wahl.facilityId, vorschau.confirmToken, null, persistence, undefined, marke);
-      if (!angewendet.applied) break;
+      if (!angewendet.applied) continue;
       stand = angewendet.save ?? persistence.getSaveById?.(stand.saveId) ?? stand;
+      offen.push(team);
     }
   }
   return stand;

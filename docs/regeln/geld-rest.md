@@ -10,6 +10,7 @@ Soll-Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassensumme.
 - **Schere:** Liga 1 bekommt 1,75 × n1, Liga 2 n2 Anteile, auf alle Einnahmen.
 - **Rest je Liga** = Soll minus eigene Plan-Einnahmen (Tickets, Marketing, Gebäude, Medaillen, Termine, Farb-Partner, erwartete Sponsorboni und Vorstandsprämien). Unter 0 wird 0.
 - **Dauerkarten (24.12.)** stecken in den Plan-Tickets: ohne eigene Wahl vor Spieltag 1 die Wahl, die der erste Spieltag bucht (`standardDauerkarten`, Buchung und Vorschau dieselbe Funktion). Dauerkarten ersetzen den grossen Teil der Tageskarten; nur der Aufschlag (neues 40er-Spiel: rund 16 C von 125 C verkauften) ist zusaetzliches Geld und geht vom Rest ab. Nur mit Stempel `geldRest`.
+- **Geldgebäude im Bau (24.12.)**: Fanshop und Marketing-Zentrale, die am Stichtag noch gebaut werden, zählen anteilig ab der Fertigstellung (`geldGebaeudeImBau`, Einnahme und Unterhalt). Was erst während der Saison begonnen wird, steht im Plan der nächsten.
 - Der Rest teilt sich in TV-Geld und festen Sponsor im Verhältnis der bisherigen Beträge. Der Faktor steckt im Rest und wird nicht noch einmal aufmultipliziert.
 - Erwartete Quoten (gemessen): Sponsorboni Liga 1 63 %, Liga 2 50 %; Vorstandsprämien 79 % und 83 % (Lauf 22.12.); Sponsorentermine ein Zehntel vom Planwert.
 

@@ -4,6 +4,7 @@
  */
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import type { GameState, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
+import { bauPosition, bauSpieltageJeSaison, gebuchteSpieltage, leseTeamBauten } from "@/lib/facilities/facility-bauzeit";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { calculateFacilitySeasonUpkeep, facilityBaseIncome, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { berechneAusbauKosten } from "@/lib/facilities/facility-upgrade-kosten";
@@ -74,4 +75,24 @@ export function gebaeudeErtrag(gameState: GameState, teamId: string, facilityId:
     schrittNetto: runde(schrittNetto),
     saisonsSchritt: s > 0 && schrittNetto > 0.001 ? runde(schrittKosten / schrittNetto) : null,
   };
+}
+
+/**
+ * GELDREGEL: was die Geldgebäude, die gerade im Bau sind, diese Saison noch bringen und kosten (C). Der Plan am ersten Spieltag kennt sie schon, die Buchung beginnt mit der
+ * Fertigstellung. Ohne die neuen Geldgebäude (`gebaeudeWerte`) 0.
+ */
+export function geldGebaeudeImBau(gameState: GameState, teamId: string): { einnahme: number; unterhalt: number } {
+  const aus = { einnahme: 0, unterhalt: 0 };
+  const bauten = leseTeamBauten(gameState, teamId).filter((b) => b.facilityId === "fan_shop" || b.facilityId === "marketing_center");
+  if (bauten.length === 0 || !getTeamFacilityState(gameState, teamId).gebaeudeWerte?.geld) return aus;
+  const spieltage = bauSpieltageJeSaison(gameState);
+  const saisonstart = bauPosition(gameState) - gebuchteSpieltage(gameState);
+  for (const b of bauten) {
+    const anteil = Math.max(0, Math.min(1, 1 - (b.fertigPos - saisonstart) / spieltage));
+    const ziel = gebaeudeErtrag(gameState, teamId, b.facilityId as FacilityId, b.zielStufe);
+    const jetzt = gebaeudeErtrag(gameState, teamId, b.facilityId as FacilityId, b.vonStufe);
+    aus.einnahme += anteil * (ziel.ertrag - jetzt.ertrag);
+    aus.unterhalt += anteil * (ziel.unterhalt - jetzt.unterhalt);
+  }
+  return aus;
 }
