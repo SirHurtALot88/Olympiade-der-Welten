@@ -10,7 +10,7 @@
  *
  * Aufruf: `scripts/wirtschafts-benchmark/lauf.ts`. Vorlage der Weltrechnung: Fable-Konzept 20.12. (`welt-modell.mjs`), Abschnitt 15.
  */
-import { berechneGeldRest, kostenMitFehlendenPlaetzen } from "@/lib/sponsors/geld-rest-modell";
+import { berechneGeldRest, kostenMitFehlendenPlaetzen, lohnWachstumEinnahmenFaktor, lohnWachstumFaktor } from "@/lib/sponsors/geld-rest-modell";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -54,6 +54,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
   { baustein: "Notreserve statt Rücklage plus Puffer, Überhang als Budget, Gehälter folgen der Konjunktur", art: "echt", quelle: "Stempel `notReserve` (`lib/resolve/not-reserve.ts`, Regel `docs/regeln/not-reserve.md`); das Modell bildet sie mit den Schaltern `ruecklageFaktor`, `tbAnteil`, `angriff`, `lohnKonjunktur` nach, Messung `scripts/wirtschafts-benchmark/horten.ts`" },
   { baustein: "Geldregel unserer Ligen (Stempel `geldRest`, 24.12.): TV-Geld und fester Sponsor zahlen den Rest, Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassen, Schere 1,75", art: "echt", quelle: "lib/sponsors/geld-rest-modell.ts (berechneGeldRest); die eigenen Einnahmen des Modells sind nur `mf` je Klub, Verteilung im Modell nach Ruf" },
+  { baustein: "Leichtes Wachstum (Stempel `lohnWachstum`, 24.12.): neue Verträge +1,5 % je Saison, 25 % Grundlinie in den Kosten der Geldregel", art: "echt", quelle: "lib/sponsors/geld-rest-modell.ts (lohnWachstumFaktor, berechneGeldRest); die Auslandsklubs folgen im Modell ohnehin ihren Gehältern (Topf), feste Auslands-Einnahmen (Stempel auslandGeld) sind nicht modelliert" },
   { baustein: "Ligageld (Stempel `ligageld`: `laufend` = laufende Saison plus vier Vorjahre, `wertung` = Vorjahre, `neu` = Preisgeld): Verteilung INNERHALB einer Liga nach Wertung", art: "schalter", quelle: "lib/sponsors/ligageld-spielstand.ts (ligageldWertungsRang); das Modell hält die Einnahmen je Klub fest (`olyEinnahmen`/`sponsor`), die Summe je Liga ist bei allen Fassungen gleich (Summe der Ränge n(n+1)/2), also keine Wirkung auf die Weltsummen; Fahrstuhl-Check: scripts/miss-ligageld-laufend.mjs" },
   { baustein: "Liga-1-zu-2-Schere je Land, TV-Vielfaches Aurelien, KI-Gebäude als Luxus, Ausbaustufe der Auslandsklubs (Stempel `geldVerteilung`, 22.12.)", art: "fehlt", quelle: "lib/resolve/geld-verteilung.ts, Regel docs/regeln/geld-verteilung.md; im Spiel gebaut, das Modell rechnet noch mit 2:1 und ohne Gebäude" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
@@ -185,6 +186,11 @@ export type Parameter = {
    * je Klub 1,75 : 1 (`berechneGeldRest`, echter Aufruf). `false` = alter Sponsor-Topf (Rueckweg `OLY_GELD_REST=alt`).
    */
   geldRest: boolean;
+  /**
+   * Leichtes Wachstum (Stempel `lohnWachstum`, 24.12., nur mit `geldRest`): neue Vertraege je Saison +1,5 %, 25 % Grundlinie in den Kosten, feste Auslands-Einnahmen ziehen mit.
+   * `false` = ohne (Rueckweg `OLY_LOHN_WACHSTUM=alt`).
+   */
+  lohnWachstum: boolean;
   /** Anteil Sponsor an den Einnahmen der Auslandsklubs (Rest Fans/Marketing); bei unseren Ligen aus dem Topf bestimmt. */
   sponsorAnteilAusland: number;
   /** Vorschlag „Angriff“: ehrgeizige Vorstände geben Kasse über der Reserve als Gehalts- und Transferbudget frei (null = aus). */
@@ -268,6 +274,7 @@ export const STANDARD: Parameter = {
   sponsor: { satz: 1, mf: [25, 21], bremse: 0.06 },
   sponsorAusland: { satz: 1, mfAnteil: 0.28 },
   geldRest: true,
+  lohnWachstum: true,
   ausbauSchwelle: 0.25,
   ersetzenListe: true,
   kasseBremse: null,
@@ -706,6 +713,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     }
   }
   let weltF = 1;
+  /** Leichtes Wachstum: Lohnstufen seit Saison 1 und die Grundlinie (Kosten der ersten Saison). */
+  const wachsend = P.lohnWachstum && P.geldRest && !!P.sponsor;
+  let stufen = 0;
+  let grundkosten: number | null = null;
   let kreditNeu = 0;
   // Elastizität: Sponsor 1, Fans/Marketing 0,7 (Spiel: Sponsor 1, Marketing 0,8, Tickets 0,6).
   const fansF = (f: number): number => {
@@ -724,7 +735,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     }
     const l2 = c.stufe === 2 ? P.liga2[c.kont as "AUR" | "SOL" | "BRU" | "VES"] : 1;
     if (P.sponsorAusland && c.spons !== undefined) return c.spons * f + P.sponsorAusland.mfAnteil * P.grundwert * c.gk * l2 * (0.8 + (0.4 * c.ruf) / 100) * fansF(f);
-    return P.grundwert * c.gk * (0.7 + (0.6 * c.ruf) / 100) * l2 * mitF(f, P.sponsorAnteilAusland);
+    return P.grundwert * c.gk * (0.7 + (0.6 * c.ruf) / 100) * l2 * mitF(f, P.sponsorAnteilAusland) * lohnWachstumEinnahmenFaktor(stufen);
   };
   const einn = (c: Klub): number => einnMit(c, weltF);
   const einnBasis = (c: Klub): number => einnMit(c, 1);
@@ -740,8 +751,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   let fGlatt = 1;
   const lohnBeiRoh = (p: Spieler, c: Klub) =>
     markt
-      ? forderungMarktFuer({ grundgehalt: p.sal * lohnIndex, geldSinn: p.geld, anspruch01: perzentil(p.mw), prestige01: prestigeVon(c), standFaktor: p.klub ? 1 : p.stand, ratingZuwachs: p.rating - p.rA2, wachstumsFaktor: wachstumVon(p) }).forderung
-      : p.sal * lohnIndex * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
+      ? forderungMarktFuer({ grundgehalt: p.sal * lohnIndex * lohnWachstumFaktor(stufen), geldSinn: p.geld, anspruch01: perzentil(p.mw), prestige01: prestigeVon(c), standFaktor: p.klub ? 1 : p.stand, ratingZuwachs: p.rating - p.rA2, wachstumsFaktor: wachstumVon(p) }).forderung
+      : p.sal * lohnIndex * lohnWachstumFaktor(stufen) * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
   const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur);
   const lohnSumme = (c: Klub) => summe(c.kader, (p) => p.lohn);
   const finanzwert = (c: Klub) => (c.cc ? 10 : clamp(5 + 4 * Math.log2(einnBasis(c) / 76) + (c.wille - 0.5) * 2, 1, 10));
@@ -1074,7 +1085,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     // Haltewert (Gewicht, keine Kappe): für einen wertvollen Spieler dehnt der Klub sein Gehaltsbudget und seine Zahlungsbereitschaft um den Haltewert-Aufschlag.
     const halte = halteAufschlagFuer(p.mw);
     const raum = wb(c) * (1.03 + halte) - (lohnSumme(c) - p.lohn);
-    return neu <= raum && neu <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex, bedarf01: 0.8, kasse01: clamp((c.kasse - 2 * ruecklage(c)) / einnBasis(c), 0, 1), raum, halte });
+    return neu <= raum && neu <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex * lohnWachstumFaktor(stufen), bedarf01: 0.8, kasse01: clamp((c.kasse - 2 * ruecklage(c)) / einnBasis(c), 0, 1), raum, halte });
   };
 
   const fenster = (runden: number, art: Fenster) => {
@@ -1166,7 +1177,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           const kasse01 = clamp((k.kasse - 2 * ruecklage(k)) / einnBasis(k), 0, 1);
           // Regel 2 (Gehaltsmarkt): jeder Klub hat eine eigene Grenze; wer mehr fordert, als der Klub für Leistung, Bedarf und Kasse zahlt, wird nicht geholt.
           const zbOk = (p: Spieler, forderung: number, tq: Spieler | null) =>
-            !markt || forderung <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex, bedarf01: upg ? 0.5 : 1, kasse01, raum: lohnFrei + (tq ? tq.lohn : 0) });
+            !markt || forderung <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex * lohnWachstumFaktor(stufen), bedarf01: upg ? 0.5 : 1, kasse01, raum: lohnFrei + (tq ? tq.lohn : 0) });
           const passt = (p: Spieler) => {
             if (!(p.mw > schwelle) || schonGeboten.has(p)) return false;
             const fo = lohnBei(p, k);
@@ -1250,7 +1261,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
               if (normN(g.k) >= 16) break;
               const kk = g.k;
               const raumK = Math.max(0, wb(kk) - lohnSumme(kk));
-              const zbK = zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex, bedarf01: kk.kader.length < ziel(kk) ? 1 : 0.5, kasse01: clamp((kk.kasse - 2 * ruecklage(kk)) / einnBasis(kk), 0, 1), raum: raumK });
+              const zbK = zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex * lohnWachstumFaktor(stufen), bedarf01: kk.kader.length < ziel(kk) ? 1 : 0.5, kasse01: clamp((kk.kasse - 2 * ruecklage(kk)) / einnBasis(kk), 0, 1), raum: raumK });
               const chance = einigungsChanceFuer({ preisVerhaeltnis: zbK > 0 ? lohnBei(p, kk) / zbK : 3, reiz: klubReizFuer(perzentil(p.mw), prestigeVon(kk), p.geld), geldSinn: p.geld });
               Mz.selbst.einigungVersuche++;
               if (einigungGelingt(chance, `${P.seed}:${fensterZaehler}:${p.i}:${kk.i}`)) {
@@ -1327,7 +1338,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       for (const k of offen) zb.set(k, { raum: wb(k) - lohnSumme(k), bedarf: k.kader.length < ziel(k) ? 1 : 0.5, kasse01: clamp((k.kasse - 2 * ruecklage(k)) / einnBasis(k), 0, 1) });
       for (const p of spieler) {
         if (p.klub || p.stand <= 1) continue;
-        const grund = p.sal * lohnIndex;
+        const grund = p.sal * lohnIndex * lohnWachstumFaktor(stufen);
         const anspruch = perzentil(p.mw);
         const zuw = p.rating - p.rA2;
         let beste = 0;
@@ -1556,6 +1567,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     }
     for (const c of klubs) c.kaufte = false;
     weltF = weltFaktoren[s - 1] ?? 1;
+    stufen = wachsend ? s - 1 : 0;
     fGlatt = 0.5 * fGlatt + 0.5 * weltF;
     kreditNeu = 0;
     apronSaison.clear();
@@ -1587,7 +1599,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         return summe(cs, (c) => kostenMitFehlendenPlaetzen({ gehalt: lohnSumme(c), unterhalt: 0, kader: c.kader.length, schnittGehaltLiga: schnitt }));
       };
       const liga = (cs: Klub[]) => ({ klubs: cs.length, kosten: kosten(cs), kassen: summe(cs, (c) => c.kasse), planEigen: eigen(cs), tvAlt: 2, festAlt: 1 });
-      const r = berechneGeldRest({ faktor: weltF, liga: { 1: liga(jeLiga[0]!), 2: liga(jeLiga[1]!) } });
+      const ligen = { 1: liga(jeLiga[0]!), 2: liga(jeLiga[1]!) };
+      if (wachsend) grundkosten ??= ligen[1].kosten + ligen[2].kosten;
+      const r = berechneGeldRest({ faktor: weltF, liga: ligen, grundlinie: grundkosten == null ? null : grundkosten * lohnWachstumFaktor(stufen) });
       jeLiga.forEach((cs, i) => {
         const w = summe(cs, (c) => 0.8 + (0.4 * c.ruf) / 100);
         for (const c of cs) c.spons = (r.restJeLiga[(i + 1) as 1 | 2] * (0.8 + (0.4 * c.ruf) / 100)) / w;

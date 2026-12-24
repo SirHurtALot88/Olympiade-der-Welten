@@ -10,6 +10,8 @@ export type GeldRestStand = GeldRestErgebnis & {
   seasonId: string;
   /** Zeitpunkt des Stichtags; `null` = Vorab-Schaetzung (wird beim Stichtag neu gerechnet). */
   stichtag: string | null;
+  /** Leichtes Wachstum (Stempel `lohnWachstum`): Saison und Kosten am ersten Stichtag mit der Regel; davon zaehlt ein Viertel, je Saison fortgeschrieben. */
+  grundlinie?: { saison: number; kosten: number } | null;
   /** Anerkannte Kosten der Vorsaison (nur fuer die Gehaltsbremse). */
   kostenVorher: number | null;
   /** Je Klub: eigene Plan-Einnahmen (Tickets, Marketing, Gebaeude, Medaillen, Termine, Farb-Anteil, erwartete Boni und Vorstandspraemien). */

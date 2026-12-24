@@ -29,6 +29,7 @@ import { resolvePlayerEconomyContract, spielerWirtschaftGemerkt } from "@/lib/fo
 import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { lohnUntenAktivFuer } from "@/lib/resolve/lohn-unten";
+import { lohnWachstumFaktorFuer } from "@/lib/resolve/lohn-wachstum";
 import { lohnGebietAktivFuer } from "@/lib/resolve/lohn-gebiet";
 import { geldGebietAktivFuer } from "@/lib/resolve/geld-gebiet";
 import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
@@ -400,7 +401,7 @@ export function gehaltskurveNormFuer(
 }
 
 /**
- * DER FAKTOR FUER EINEN NEUEN VERTRAG. 1, solange beide Stempel (`gehaltskurve`, `lohnKlassen`) alt sind oder die Notbremse greift.
+ * DER FAKTOR FUER EINEN NEUEN VERTRAG. 1, solange beide Stempel (`gehaltskurve`, `lohnKlassen`) alt sind oder die Notbremse greift; dazu immer das Lohnwachstum (`lohnWachstum`).
  * Mit `lohnKlassen` neu stehen die Niveaus der vier Leistungsklassen an der Stelle der festen Stuetzstellen (Schritt 4); sonst die Kurve vom 19.12.
  * Gezeigt = gebucht: Vorschau, KI-Kauf, Draft und Verlaengerung rufen alle diese eine Funktion.
  */
@@ -417,7 +418,9 @@ function gehaltskurveFaktorRoh(
   gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">>,
   player: Player,
 ): number {
-  if (!(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState))) return 1;
+  // LEICHTES WACHSTUM (Stempel `lohnWachstum`, 24.12.): die Lohnhoehe neuer Vertraege, auch ohne Kurve.
+  const wachstum = lohnWachstumFaktorFuer(gameState);
+  if (!(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState))) return wachstum;
   const liste = gameState.players;
   if (!Array.isArray(liste) || liste.length === 0) return 1;
   const pool = poolFuer(liste);
@@ -428,7 +431,7 @@ function gehaltskurveFaktorRoh(
   // Die Normierung haelt die Summe der Gehaelter gleich (nur die Form), die allgemeine Hoehe kommt vom weichen Regler (nur mit Lohnklassen, sonst 1).
   const hoehe = lohnKlassenAktivFuer(gameState) ? lohnHoeheVon(gameState) : 1;
   const unten = lohnUntenAktivFuer(gameState) ? lohnUntenFaktor(marktwert, lohnUntenBodenFuer(gameState)) : 1;
-  return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert), stuetzen) * norm * hoehe * unten;
+  return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert), stuetzen) * norm * hoehe * unten * wachstum;
 }
 
 /**
@@ -436,7 +439,9 @@ function gehaltskurveFaktorRoh(
  * ihre Gehaelter folgen den Niveaus, ohne eigene Normierung). 1 mit alten Lohnklassen. Rein, gemerkt je Spielerliste.
  */
 export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "seasonState" | "season"> | null | undefined): ((marktwert: number, kontinent?: KontinentId) => number) | null {
-  if (!gameState || !lohnKlassenAktivFuer(gameState) || !Array.isArray(gameState.players) || gameState.players.length === 0) return null;
+  // LEICHTES WACHSTUM: die Auslandsklubs zahlen neue Vertraege mit derselben Stufe wie wir, auch ohne Lohnklassen.
+  const wachstum = lohnWachstumFaktorFuer(gameState);
+  if (!gameState || !lohnKlassenAktivFuer(gameState) || !Array.isArray(gameState.players) || gameState.players.length === 0) return wachstum !== 1 ? () => wachstum : null;
   const marktwerte = poolFuer(gameState.players).tabelle.marktwerte;
   const jetzt = lohnNiveauStuetzen(lohnNiveauVon(gameState));
   const start = lohnNiveauStuetzen(lohnNiveauStart());
@@ -449,6 +454,6 @@ export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "s
     const p = gehaltskurvePerzentil(marktwerte, marktwert);
     // Mit `lohnGebiet` und Kontinent: die Hoehe des Kontinents (eigener Regler) mal Aufschlag nach Geld; sonst die allgemeine Hoehe.
     const hoeheHier = gebiet && kontinent ? lohnGebietHoeheVon(gameState, kontinent) * lohnGebietAufschlag(kontinent, geldGebiet, geldVerteilungAktivFuer(gameState)) : hoehe;
-    return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoeheHier * (untenAktiv ? lohnUntenFaktor(marktwert, boden) : 1);
+    return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoeheHier * (untenAktiv ? lohnUntenFaktor(marktwert, boden) : 1) * wachstum;
   };
 }

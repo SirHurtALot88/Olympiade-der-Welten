@@ -1,6 +1,7 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
 import { stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { stempleGeldRestSaisonwechsel } from "@/lib/resolve/geld-rest";
+import { stempleLohnWachstumSaisonwechsel } from "@/lib/resolve/lohn-wachstum";
 import { ereignisBuchNachSaisonwechsel } from "@/lib/ereignisse/buch";
 import { ausblickVon } from "@/lib/ereignisse/katalog-liga-welt";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
@@ -1026,7 +1027,7 @@ function buildNextSeasonGameState(
     save.saveId,
     ergaenzeLebenslaeufe(
       save.saveId,
-      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab), { kaderVorher })))),
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)), { kaderVorher })))),
     ),
   );
 

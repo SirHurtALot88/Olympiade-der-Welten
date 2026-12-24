@@ -802,6 +802,8 @@ services:
       OLY_ERLOES_NACH_FREIGABE: ${OLY_ERLOES_NACH_FREIGABE:-}
       # gebaeude-werte (lib/resolve/gebaeude-werte.ts): leer = neue Regel (neue Spiele sofort, laufende ab Saisonwechsel), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_GEBAEUDE_WERTE: ${OLY_GEBAEUDE_WERTE:-}
+      # lohn-wachstum (lib/resolve/lohn-wachstum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_LOHN_WACHSTUM: ${OLY_LOHN_WACHSTUM:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
