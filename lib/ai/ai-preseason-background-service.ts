@@ -14,6 +14,7 @@ import {
   teamsMitVerkaufInDieserRunde,
 } from "@/lib/ai/ki-mittelrunde";
 import { meldeSaisonstartSchritt } from "@/lib/ai/ki-saisonstart-fortschritt";
+import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
 import { gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
@@ -1217,7 +1218,12 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
       stelleKiNachDemFensterAuf(persistence, input.saveId, input.logPrefix);
       return ergebnis;
     })
-    .finally(() => laufRegister.mittel.delete(runKey));
+    .finally(() => {
+      laufRegister.mittel.delete(runKey);
+      // Die Runde laesst im Server rund 1 GB Abfall zurueck, der sonst die naechsten Vorrechnungen ausbremst. Erst nach dem letzten Schritt,
+      // wenn auch ihre eigenen Staende frei sind.
+      setTimeout(() => freierSpeicherMb(1800), 5_000).unref?.();
+    });
   laufRegister.mittel.set(runKey, promise);
   return { gestartet: true, grund: "angestossen", promise };
 }

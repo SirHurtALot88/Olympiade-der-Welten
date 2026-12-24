@@ -19,6 +19,7 @@ import type { GameState, SponsorArchetype, SponsorOffer, SponsorRarity, SponsorT
 import { getSponsorBrandParentById, SPONSOR_BRAND_PARENTS } from "@/lib/sponsor/sponsor-brand-parents";
 import { getRecentSponsorParentIds } from "@/lib/sponsor/sponsor-contract-lifecycle";
 import { sponsorLosFuer, sponsorLosSaat } from "@/lib/resolve/sponsor-los";
+import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
@@ -26,6 +27,7 @@ import {
   BLICK_LABEL,
   SPONSOR_STERNE,
   angebotsSterne,
+  grundMitSockelPlus,
   kiAngebotWert,
   kiLaufzeitSterne,
   kiVertragsartSterne,
@@ -37,7 +39,7 @@ import {
   sterneKonditionen,
   sterneMaximum,
   sterneProfil,
-  sternfaktor,
+  treueBonusSterne,
   type SterneKonditionen,
 } from "@/lib/sponsors/sponsor-sterne-modell";
 import { farbStaerkeAlle, philosophieVon, rufFuer, sponsorRisiko, staerksteSeite } from "@/lib/sponsors/sponsor-sterne-eingaben";
@@ -95,6 +97,7 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
   if (!team) return [];
   const seasonId = gameState.season.id;
   const ohneRang = sponsorOhneRangGilt(gameState);
+  const treueRegel = sponsorTreueAktivFuer(gameState) ? { liga2: gameState.seasonState.leagueByTeamId?.[teamId] === "liga2" } : null;
   const ruf = rufFuer(gameState)[teamId];
   const stufe = (ruf?.stufe ?? 3) as SponsorSterne;
   const ausgelost = sponsorLosFuer(gameState) === "neu";
@@ -135,7 +138,7 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
     if (!g) continue;
     const parent = getSponsorBrandParentById(g.id) ?? SPONSOR_BRAND_PARENTS[0]!;
     const m = SPONSOR_MARKEN_STERNE[g.id]!;
-    const profil = sterneProfil(g.id, slot, "", ohneRang);
+    const profil = sterneProfil(g.id, slot, "", ohneRang, treueRegel);
     if (ausgelost) profil.los = true;
     profil.warum = warumText({
       stufe: slot,
@@ -199,7 +202,7 @@ export function sterneAngebotRechnung(gameState: GameState, teamId: string, prof
   const n = ligaGroesseVon(gameState, teamId);
   // Ohne Vorab-Zusage (sollte nicht vorkommen: Saisonwechsel und Anlegen stempeln sie vor der Wahl) der Richtwert der Kosten je Team.
   const g0 = grundTeam ?? s?.vorlaeufig?.grund[teamId] ?? SPONSOR_TOPF.richtwertKostenSaison1;
-  const grund = r1(g0 * sternfaktor(profil.sterne));
+  const grund = r1(grundMitSockelPlus(g0, profil));
   const e = erwartungsrang ?? berechneErwartungsraenge(gameState)[teamId] ?? (n + 1) / 2;
   const k = sterneKonditionen(grund, e, n, istErsteSaison(gameState));
   return {
@@ -236,14 +239,16 @@ export function kiSterneWahl(
     const art = vorgabe.vertragsart && p.arten.includes(vorgabe.vertragsart) ? vorgabe.vertragsart : kiVertragsartSterne(p.arten, risiko);
     const r = sterneAngebotRechnung(gameState, teamId, p, grundTeam, e);
     const a = r.arten.find((x) => x.art === art)!;
+    const lauf = kiLaufzeitSterne(philosophieVon(gameState, teamId)?.finances ?? 5, p.laufzeiten);
+    const treueSaisons = treueSaisonsFuerMarke(gameState, teamId, o.sponsorParentBrandId);
     const wert = kiAngebotWert({
       erwartung: a.erwartung,
       garantie: a.garantie,
       zielMax: p.zielMax,
       termine: p.termine,
-      treueMittel: p.treue.slice(0, kiLaufzeitSterne(philosophieVon(gameState, teamId)?.finances ?? 5, p.laufzeiten)).reduce((a, b) => a + b, 0) / kiLaufzeitSterne(philosophieVon(gameState, teamId)?.finances ?? 5, p.laufzeiten),
+      treueMittel: Array.from({ length: lauf }, (_, i) => treueBonusSterne(p, i + 1, treueSaisons)).reduce((x, y) => x + y, 0) / lauf,
       hausfarbePasst: top2.includes(p.hausfarbe),
-      treueSaisons: treueSaisonsFuerMarke(gameState, teamId, o.sponsorParentBrandId),
+      treueSaisons,
       risiko,
     });
     if (!best || wert > best.wert + 1e-9) best = { o, art, wert };
