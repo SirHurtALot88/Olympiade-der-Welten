@@ -119,6 +119,7 @@ import { advanceSeasonTransitionStep, advanceSeasonTransitionToTransferWindow, b
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
+import { vorstandZielZusageFuer } from "@/lib/resolve/vorstand-ziel-zusage";
 import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
@@ -192,6 +193,7 @@ import { kiFehlkaufFuer } from "@/lib/resolve/ki-fehlkauf";
 import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
 import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
 import { sozialBausteinFuer } from "@/lib/resolve/sozial-baustein";
+import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
@@ -216,6 +218,7 @@ import { trainingsHaerteFuer } from "@/lib/resolve/trainings-haerte";
 import { wachstumsFormelFuer } from "@/lib/resolve/wachstums-formel";
 import { kampfRollenFuer } from "@/lib/resolve/kampf-rollen";
 import { battlefieldBundFuer } from "@/lib/resolve/battlefield-bund";
+import { draftRuecklageFestFuer } from "@/lib/resolve/draft-ruecklage-fest";
 import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
 import { mindestkaderAusnahmeFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { ersatzDeckelFuer } from "@/lib/resolve/ersatz-deckel";
@@ -456,6 +459,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vermittlerAngebot", "vermittlerAngebot", vermittlerAngebotRegelFuer(gs, md)),
     z("kapitaenVerletzt", "kapitaenVerletzt", kapitaenVerletztFuer(gs, md)),
     z("sozialBaustein", "sozialBaustein", sozialBausteinFuer(gs, md)),
+    z("charakterAnweisungen", "charakterAnweisungen", charakterAnweisungenFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
@@ -481,6 +485,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("wachstumsFormel", "wachstumsFormel", wachstumsFormelFuer(gs, md)),
     z("kampfRollen", "kampfRollen", kampfRollenFuer(gs, md)),
     z("battlefieldBund", "battlefieldBund", battlefieldBundFuer(gs, md)),
+    z("draftRuecklageFest", "draftRuecklageFest", draftRuecklageFestFuer(gs, md)),
     z("kaderSymmetrie", "kaderSymmetrie", kaderSymmetrieFuer(gs, md)),
     z("mindestkaderAusnahme", "mindestkaderAusnahme", mindestkaderAusnahmeFuer(gs, md)),
     z("ersatzDeckel", "ersatzDeckel", ersatzDeckelFuer(gs, md)),
@@ -618,6 +623,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("scoutTempo", "scoutTempo", scoutTempoFuer(gs, md)),
     z("scoutTrupp", "scoutTrupp", scoutTruppFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
+    z("vorstandZielZusage", "vorstandZielZusage", vorstandZielZusageFuer(gs, md)),
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),
     z("streckenAbschnitte", "streckenAbschnitte", streckenAbschnitteFuer(gs, md)),

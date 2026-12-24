@@ -285,12 +285,10 @@ function buildNegativeCards(count: number) {
 }
 
 describe("AI form-card planning protects strong sides from negative dumps", () => {
-  it("defers a scheduled negative dump instead of sabotaging a side the team wants to win", () => {
-    // Spieltag 8/10: 5 Negativkarten, 6 verbleibende Primärslots -> Dump-Pflicht = 1,
-    // aber KEIN echter Zwang (weder letzte 2 Spieltage noch Kartenstau >= Slots).
-    // Beide Seiten sind stark (Rang 5/6, Scores >= 76): früher landete die Minuskarte
-    // trotzdem auf einer der starken Seiten; jetzt wird der Dump verschoben.
-    const context = createModifierContext(buildNegativeCards(5));
+  it("defers negative dumps instead of sabotaging a side the team wants to win while the cards still fit later", () => {
+    // Spieltag 8/10: 2 Negativkarten passen auch spaeter noch unter (je Spieltag zwei, ein Spieltag Puffer).
+    // Beide Seiten sind stark (Rang 5/6, Scores >= 76): der Dump wird verschoben.
+    const context = createModifierContext(buildNegativeCards(2));
     context.teamDisciplineRanks = {
       tdm: { rank: 5, score: 460, sourceStatus: "mapped" },
       spurt: { rank: 6, score: 450, sourceStatus: "mapped" },
@@ -307,6 +305,28 @@ describe("AI form-card planning protects strong sides from negative dumps", () =
 
     expect(modifiers.d1.primaryFormCardId).toBeNull();
     expect(modifiers.d2.primaryFormCardId).toBeNull();
+  });
+
+  it("dumps on strong sides once the cards would otherwise be left over (Karten-Pflicht)", () => {
+    // Chris 24.12. („absolute pflicht“): Spieltag 8/10 mit 5 Negativkarten. Nur 6 Plaetze bleiben, mit einem
+    // Spieltag Puffer muessen heute zwei fallen, auch wenn beide Seiten stark sind.
+    const context = createModifierContext(buildNegativeCards(5));
+    context.teamDisciplineRanks = {
+      tdm: { rank: 5, score: 460, sourceStatus: "mapped" },
+      spurt: { rank: 6, score: 450, sourceStatus: "mapped" },
+    };
+    context.disciplineScores = [
+      { playerId: "p1", disciplineId: "tdm", score: 82 },
+      { playerId: "p2", disciplineId: "spurt", score: 80 },
+    ];
+
+    const modifiers = buildAiLegacyLineupModifiers(context, [
+      { disciplineId: "tdm", disciplineSide: "d1", slotIndex: 0, playerId: "p1", activePlayerId: "a1" },
+      { disciplineId: "spurt", disciplineSide: "d2", slotIndex: 0, playerId: "p2", activePlayerId: "a2" },
+    ]);
+
+    expect(modifiers.d1.primaryFormCardId).not.toBeNull();
+    expect(modifiers.d2.primaryFormCardId).not.toBeNull();
   });
 
   it("still burns negatives on strong sides when the season really runs out (echter Zwang)", () => {
@@ -338,7 +358,8 @@ describe("AI form-card planning protects strong sides from negative dumps", () =
   });
 
   it("keeps dumping negatives on genuinely weak sides without needing any Zwang", () => {
-    const context = createModifierContext(buildNegativeCards(5));
+    // 3 Karten an Spieltag 8/10: heute muss genau eine fallen.
+    const context = createModifierContext(buildNegativeCards(3));
     context.teamDisciplineRanks = {
       tdm: { rank: 29, score: 150, sourceStatus: "mapped" },
       spurt: { rank: 5, score: 460, sourceStatus: "mapped" },

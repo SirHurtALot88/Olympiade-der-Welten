@@ -199,7 +199,9 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     }
   }
   const guv = f?.guv ?? null;
-  const jeSpieltagGebucht = jeSpieltag ? summeSpieltagBuchungen(gameState, teamId).cashDelta : 0;
+  // Behandlungskosten (Leiden) stehen nicht in der GuV: sie stecken in der Kasse und zählen hier nicht als „schon gebuchte GuV“.
+  const gebuchtJe = jeSpieltag ? summeSpieltagBuchungen(gameState, teamId) : null;
+  const jeSpieltagGebucht = gebuchtJe ? r2(gebuchtJe.cashDelta - gebuchtJe.leidenBehandlung) : 0;
   // KREDITRATEN JE SPIELTAG (22.11.): die GuV zaehlt nur den Zins, die Tilgung steht aber in der Kasse (gebucht) und kommt noch (offen).
   // Die ganze Saisontilgung zieht die Prognose deshalb zusaetzlich ab; ohne Raten-Saison ist es 0 und nichts aendert sich.
   const kreditTilgung = jeSpieltag && !saisonendeGebucht ? kreditSaisonTilgungRaten(gameState, teamId) : 0;

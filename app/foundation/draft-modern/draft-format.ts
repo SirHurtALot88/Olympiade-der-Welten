@@ -35,7 +35,42 @@ export function sitzBuchstabe(ownerId: string | null | undefined): string {
   return sitzName(ownerId).slice(0, 1).toUpperCase();
 }
 
+/**
+ * Der Server hat nicht regulär geantwortet: Netz weg oder der Dienst startet gerade neu (Ausrollen; der Proxy antwortet dann 502
+ * ohne JSON). Am 24.12. fiel Chris' „Draft spielen“ in so einen Neustart und zeigte nur `draft_aktion_fehlgeschlagen`.
+ */
+export const SERVER_WEG = "server_nicht_erreichbar";
+
+/** Der Grund einer gescheiterten `/api/draft`-Antwort: der Code des Servers, sonst was der HTTP-Status hergibt. */
+export function draftAntwortFehler(status: number, code: string | null | undefined): string {
+  if (code) return code;
+  return status === 502 || status === 503 || status === 504 ? SERVER_WEG : `server_fehler_${status}`;
+}
+
+/** Pausen zwischen den Versuchen, zusammen gut eine Minute: so lange braucht ein Neustart höchstens. */
+export const SERVER_WEG_PAUSEN_MS: readonly number[] = [2000, 3000, 5000, 5000, 5000, 10000, 10000, 10000, 15000, 15000];
+
+/**
+ * Sendet erneut, solange der Server nicht erreichbar ist. NUR für Aktionen, die beim zweiten Mal nichts Neues anrichten
+ * (Startwahl, Merkliste, Auto-Pick, Hintergrundlauf): der erste Versuch kann gebucht sein, bevor die Antwort verloren ging.
+ */
+export async function wiederholeWennServerWeg<T extends { success?: boolean; error?: string | null }>(
+  senden: () => Promise<T>,
+  optionen: { pausen?: readonly number[]; warte?: (ms: number) => Promise<void>; beimWarten?: () => void } = {},
+): Promise<T> {
+  const warte = optionen.warte ?? ((ms: number) => new Promise<void>((fertig) => setTimeout(fertig, ms)));
+  let antwort = await senden();
+  for (const pause of optionen.pausen ?? SERVER_WEG_PAUSEN_MS) {
+    if (antwort.success || antwort.error !== SERVER_WEG) break;
+    optionen.beimWarten?.();
+    await warte(pause);
+    antwort = await senden();
+  }
+  return antwort;
+}
+
 export const FEHLER_TEXTE: Record<string, string> = {
+  [SERVER_WEG]: "Der Server war kurz nicht erreichbar (meist ein Neustart nach einem Update). Bitte in einer Minute noch einmal.",
   nicht_am_zug: "Du bist gerade nicht am Zug.",
   auto_pick_ist_an: "Auto-Pick ist an — dein GM pickt für dich.",
   team_ist_ki: "Dieses Team wird von der KI geführt.",

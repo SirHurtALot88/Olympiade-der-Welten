@@ -1197,6 +1197,10 @@ export type MiniDmFfaPodFixtureResult = {
    * entscheidet. Fehlt in "alt"/"neu" (und mit der alten Kampf-Regel). Die Finalisten stehen NICHT im `boxscore` (die Spieler-PP kommen aus den Rollenrunden).
    */
   finale?: { teamIds: readonly [string, string]; siegerTeamId: string; verliererTeamId: string; takte: number };
+  /** SOZIAL-BAUSTEIN (23.12.): Hilfen und Angriffe zwischen Spielern mit Beziehung, mit Spieler-IDs. */
+  begegnungen?: Begegnung[];
+  /** VERLETZUNG ALS MOMENT (23.12.): was in den Runden passiert ist, mit Spieler-IDs. */
+  verletzungen?: ArenaVorfall[];
 };
 
 type RoherMiniDmFfaRundenTeamEintrag = {
@@ -1217,6 +1221,8 @@ export type RoherMiniDmFfaEventErgebnis = {
   /** Nur in der Dauer-Regel "neu2": `sieger`/`verlierer` sind Pod-Seiten 0..3, `dauer` die Takte des Finales. */
   finale?: { sieger: number; verlierer: number; dauer: number };
   teams: Array<{ side: number; rundenPunkteSumme: number; beitragSumme: number; eventPlatz: number; ligaPunkte: number }>;
+  begegnungen?: unknown;
+  verletzungen?: unknown;
 };
 
 export type RunMiniDmFfaPodFixturesOptions = {
@@ -1290,7 +1296,7 @@ function baueEindeutigeNamenZuordnungFuerTeam(kader: ArenaSpieler[]): Map<string
  * Einschraenkungen: nur Argumente + Browser-Globale, keine Node-Closures).
  */
 async function simuliereMiniDmFfaPodsImBrowser(payload: {
-  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an" } }>;
+  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; sozialBaustein?: "neu" } }>;
   timeoutMs: number;
 }): Promise<Array<RoherMiniDmFfaEventErgebnis | null>> {
   const fenster = window as unknown as {
@@ -1299,7 +1305,7 @@ async function simuliereMiniDmFfaPodsImBrowser(payload: {
         vierTeams: ArenaSpieler[][],
         saat: number,
         platzJeTeam?: ArenaAufstellung[],
-        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an" },
+        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; sozialBaustein?: "neu" },
       ) => RoherMiniDmFfaEventErgebnis | null;
     };
   };
@@ -1338,6 +1344,7 @@ export function bereiteMiniDmPodsVor(
   const dauer = dauerRegelFuer(gameState, matchdayId);
   // KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): nur unter dem Stempel eine Event-Option.
   const rollen = kampfRollenUmschlag(gameState, matchdayId);
+  const sozial = sozialBausteinUmschlag(gameState, "mini-dm", matchdayId);
   const vorbereitet = pods.map((pod) => {
     const ausAblage = podAblage(options.gebucht, MINI_DM_REPLAY_ID, pod.teamIds);
     return {
@@ -1346,6 +1353,7 @@ export function bereiteMiniDmPodsVor(
       kampf,
       dauer,
       ...rollen,
+      ...sozial,
       kaderJeTeam: ausAblage
         ? replayPodKader(ausAblage, pod.teamIds)
         : pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
@@ -1362,6 +1370,15 @@ export function bereiteMiniDmPodsVor(
 }
 
 export type VorbereiteterMiniDmPod = ReturnType<typeof bereiteMiniDmPodsVor>["vorbereitet"][number];
+
+/** VERLETZUNG ALS MOMENT (23.12.): Namen ueber alle Teams eines Pods; wer doppelt vorkommt, wird nicht geraten. */
+function podVerletzungen(roh: unknown, namenJeTeam: ReadonlyArray<ReadonlyMap<string, string>>): { verletzungen?: ArenaVorfall[] } {
+  const verletzungen = arenaVorfaelleAusProtokoll(roh, (name) => {
+    const treffer = namenJeTeam.flatMap((namen) => (namen.has(name) ? [namen.get(name)!] : []));
+    return treffer.length === 1 ? treffer[0]! : null;
+  });
+  return verletzungen.length > 0 ? { verletzungen } : {};
+}
 
 /**
  * Rohe `miniDmFfaEvent()`-Ergebnisse -> `MiniDmFfaPodFixtureResult[]` (je Pod an seiner Position,
@@ -1414,7 +1431,19 @@ export function baueMiniDmPodErgebnisse(
           takte: ergebnis.finale.dauer,
         }
       : undefined;
-    return { podId: pod.podId, teamIds: pod.teamIds, teams, boxscore, ...(finale ? { finale } : {}) };
+    const begegnungen = begegnungenAusProtokoll(ergebnis.begegnungen, (name) => {
+      const treffer = namenJeTeam.flatMap((namen, side) => (namen.has(name) ? [{ playerId: namen.get(name)!, teamId: pod.teamIds[side] ?? null }] : []));
+      return treffer.length === 1 ? treffer[0]! : null;
+    });
+    return {
+      podId: pod.podId,
+      teamIds: pod.teamIds,
+      teams,
+      boxscore,
+      ...(finale ? { finale } : {}),
+      ...(begegnungen.length > 0 ? { begegnungen } : {}),
+      ...podVerletzungen(ergebnis.verletzungen, namenJeTeam),
+    };
   });
 }
 
@@ -1498,7 +1527,7 @@ export async function runMiniDmFfaPodFixtures(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer, ...(pod.kampfRollen ? { kampfRollen: pod.kampfRollen } : {}) },
+        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer, ...(pod.kampfRollen ? { kampfRollen: pod.kampfRollen } : {}), ...(pod.sozialBaustein ? { sozialBaustein: pod.sozialBaustein } : {}) },
       })),
       timeoutMs,
     });
@@ -1562,8 +1591,10 @@ export type BahnPodFixtureResult = {
   teamIds: readonly string[];
   teams: BahnPodTeamResult[];
   boxscore: BahnPodBoxscoreEintrag[];
-  /** SOZIAL-BAUSTEIN (23.12.): Hilfen und Angriffe zwischen Spielern mit Beziehung (Takeshi), mit Spieler-IDs. */
+  /** SOZIAL-BAUSTEIN (23.12.): Hilfen und Angriffe zwischen Spielern mit Beziehung (Takeshi, Staffel), mit Spieler-IDs. */
   begegnungen?: Begegnung[];
+  /** VERLETZUNG ALS MOMENT (23.12.): was im Rennen passiert ist (Staffel), mit Spieler-IDs. */
+  verletzungen?: ArenaVorfall[];
 };
 
 export type RunBahnPodFixturesOptions = {
@@ -1587,8 +1618,10 @@ export type RoherBahnPodErgebnis = {
   saat: number;
   teams: Array<{ side: number; wert: number | null; zielzeit: number | null; eventPlatz: number; ligaPunkte: number }>;
   boxscore: Array<{ name: string; side: number; wert: number }>;
-  /** Kontakt-Protokoll mit Namen, s. `begegnungenAusProtokoll` (nur Takeshi mit Sozial-Baustein). */
+  /** Kontakt-Protokoll mit Namen, s. `begegnungenAusProtokoll` (Sozial-Baustein). */
   begegnungen?: unknown;
+  /** VERLETZUNG ALS MOMENT (23.12.): Protokoll mit Namen, s. `arenaVorfaelleAusProtokoll`. */
+  verletzungen?: unknown;
 };
 
 async function simuliereBahnPodsImBrowser(payload: {
@@ -1657,12 +1690,14 @@ export function bahnPodFormatUmschlag(
   gameState: GameState,
   disciplineId: string,
   matchdayId: string | null | undefined,
-): { takeshiKurs: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu" } | { staffelStrecke: "gelaende" } | undefined {
+): { takeshiKurs: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu" } | { staffelStrecke?: "gelaende"; sozialBaustein?: "neu" } | undefined {
   const md = matchdayId !== undefined ? matchdayId : gameState.matchdayState?.matchdayId ?? null;
   // STAFFEL-STRECKE (20.12., lib/resolve/staffel-strecke.ts): der Gelaende-Rundkurs der Grossen Staffel reist als Umschlag zum Motor (nur unter dem Stempel).
   if (disciplineId === "staffel") {
     const st = staffelStreckeUmschlag(gameState, md);
-    return st.staffelStrecke ? { staffelStrecke: st.staffelStrecke } : undefined;
+    const soz = sozialBausteinUmschlag(gameState, disciplineId, md);
+    if (!st.staffelStrecke && !soz.sozialBaustein) return undefined;
+    return { ...(st.staffelStrecke ? { staffelStrecke: st.staffelStrecke } : {}), ...soz };
   }
   if (disciplineId !== "takeshis-castle") return undefined;
   // TAKESHI-POOL (18.12., Scheibe 3b): nur "pool" reist mit; unter "alt" bleibt der Umschlag Zeichen fuer Zeichen der alte.
@@ -1713,6 +1748,7 @@ export function baueBahnPodErgebnisse(
         wert: eintrag.wert,
       })),
       ...(begegnungen.length > 0 ? { begegnungen } : {}),
+      ...podVerletzungen(ergebnis.verletzungen, namenJeTeam),
     };
   });
 }

@@ -2,10 +2,14 @@
  * LEIDEN JE SPIELTAG (23.12., Stempel `spielerLeiden`). EINE Buchung nach dem vollständig gewerteten Spieltag:
  * laufende Leiden heilen (Reha-Plätze, Schonen), neue entstehen aus Anlässen dieses Spieltags, das Abzug-Konto und die Disziplinwerte ziehen nach.
  * Rein und saatfest (Spielstand, Spieltag, Spieler), idempotent je Spieltag. Gilt die Regel nicht, werden alle Abzüge zurückgegeben.
+ * Stempel `leidenBehandlung` (24.12.): behandelt wird nur, was gewählt ist (KI-Klubs wählen hier), die Kosten dieses Spieltags stehen in
+ * `leidenStand.kosten` und werden mit den Spieltagsfinanzen gebucht; danach wird die Verweigerung für den nächsten Spieltag gewürfelt.
  */
 import type { GameState, LeidenEreignisRecord, Player, PlayerLeidenRecord } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
+import { istJeSpieltagSaison } from "@/lib/finance/finanzen-je-spieltag";
+import { leidenBehandlungAktivFuer } from "@/lib/resolve/leiden-behandlung";
 import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
 import { saatAus, zufall } from "@/lib/schatten/schatten-kern";
 import { withRefreshedDisciplineRatings } from "@/lib/training/matchday-training-accumulator";
@@ -13,7 +17,16 @@ import type { VerletzungsArt } from "@/lib/verletzung/verletzungs-arten";
 import { diagnoseMitName } from "@/lib/verletzung/verletzungs-diagnosen";
 import { gibAbzuegeZurueck, setzeAttributAbzug } from "./attribut-abzug";
 import { leidenAnlaesse, veranlagung, type AnlassLage, type LeidenAnlass } from "./leiden-ausloeser";
-import { behandlungsPlan, behandlungsSchluessel, rehaStufeVon } from "./leiden-behandlung";
+import {
+  behandlungsPlan,
+  behandlungsSchluessel,
+  bezahlteBehandlung,
+  heilungsSchritt,
+  kiBehandelt,
+  kiBehandlungsWahl,
+  rehaStufeVon,
+  type BehandlungsOrt,
+} from "./leiden-behandlung";
 import type { LeidenId } from "./leiden-icons";
 import {
   AUSLAND_ANLASS_FAKTOR,
@@ -23,17 +36,13 @@ import {
   DAUER_MINDESTENS,
   DAUER_MITTEL,
   FAELLE_JE_SAISON_40,
-  HEILUNG_KOERPER_JE_STUFE,
-  HEILUNG_SCHONEN,
-  HEILUNG_SEELE_JE_STUFE,
   OHNE_ANLASS_ANTEIL,
-  PSYCHOLOGISCHER_DIENST_AB,
   STUFEN_ANTEIL,
   BLEIBT_ANTEIL,
   hoechstStufe,
-  leidenArt,
 } from "./leiden-tabelle";
 import { leidenDef } from "./leiden-anzeige";
+import { verweigerungsGrund, wuerfleVerweigerungen } from "./leiden-verweigerung";
 import { leidenRef, leidenZielAbzug } from "./leiden-wirkung";
 
 /** Was ohne jeden Anlass auftreten kann. */
@@ -69,8 +78,7 @@ type Lage = {
 /** Ein Spieltag Heilung für die Leiden eines Spielers. */
 function heile(
   player: Player,
-  behandelt: ReadonlySet<string>,
-  rehaStufe: number,
+  ortFuer: (l: PlayerLeidenRecord) => Pick<BehandlungsOrt, "tempoStufe"> | null,
 ): { leiden: PlayerLeidenRecord[]; weg: PlayerLeidenRecord[]; meldungen: Array<{ l: PlayerLeidenRecord; art: LeidenEreignisRecord["art"] }> } {
   const leiden: PlayerLeidenRecord[] = [];
   const weg: PlayerLeidenRecord[] = [];
@@ -80,12 +88,9 @@ function heile(
       leiden.push(l);
       continue;
     }
-    const hatPlatz = behandelt.has(behandlungsSchluessel(player.id, l.id));
-    let schritt = 1;
-    if (hatPlatz) {
-      schritt *= leidenArt(l.id) === "koerper" ? 1 + HEILUNG_KOERPER_JE_STUFE * rehaStufe : 1 + HEILUNG_SEELE_JE_STUFE * (rehaStufe - PSYCHOLOGISCHER_DIENST_AB + 1);
-    }
-    if (player.trainingMode === "leicht") schritt *= HEILUNG_SCHONEN;
+    const ort = ortFuer(l);
+    const hatPlatz = ort != null;
+    const schritt = heilungsSchritt(l.id, ort, player.trainingMode === "leicht");
     let rest = Math.round((l.rest - schritt) * 100) / 100;
     // Ohne Behandlung heilen mittlere und schwere Fälle nur zur Hälfte, der Rest braucht einen Platz.
     if (!hatPlatz && l.start >= 2) rest = Math.max(rest, Math.min(l.rest, l.dauer / 2));
@@ -213,6 +218,7 @@ export function bucheLeidenNachSpieltag(gameState: GameState, scope: LeidenBuchu
   );
 
   // Behandlungsplätze je Team (Stand VOR diesem Spieltag).
+  const waehlbar = leidenBehandlungAktivFuer(gameState, scope.matchdayId);
   const jeTeam = new Map<string, Player[]>();
   for (const player of gameState.players) {
     const teamId = teamVon.get(player.id);
@@ -223,10 +229,36 @@ export function bucheLeidenNachSpieltag(gameState: GameState, scope: LeidenBuchu
   }
   const reha = new Map<string, number>();
   const behandelt = new Set<string>();
+  // Mit Wahl: KI-Klubs (und delegierte Menschen) entscheiden, dann zählt nur, was Platz hat und bezahlt werden kann.
+  const orte = new Map<string, BehandlungsOrt>();
+  const kosten: Record<string, number> = {};
+  const gewaehlt = new Map<string, Player>();
   for (const [teamId, spieler] of jeTeam) {
-    const stufe = rehaStufeVon(gameState, teamId);
-    reha.set(teamId, stufe);
-    for (const k of behandlungsPlan(spieler, stufe)) behandelt.add(k);
+    if (!waehlbar) {
+      const stufe = rehaStufeVon(gameState, teamId);
+      reha.set(teamId, stufe);
+      for (const k of behandlungsPlan(spieler, stufe)) behandelt.add(k);
+      continue;
+    }
+    let kader = spieler;
+    if (kiBehandelt(gameState, teamId)) {
+      const wahl = kiBehandlungsWahl(gameState, teamId, spieler);
+      kader = spieler.map((p) => {
+        if (!p.leiden!.some((l) => wahl.has(behandlungsSchluessel(p.id, l.id)))) return p;
+        const naechster: Player = {
+          ...p,
+          leiden: p.leiden!.map((l) => {
+            const an = wahl.get(behandlungsSchluessel(p.id, l.id));
+            return an === undefined ? l : { ...l, behandlung: { teamId, an, von: "ki" as const } };
+          }),
+        };
+        gewaehlt.set(p.id, naechster);
+        return naechster;
+      });
+    }
+    const bezahlt = bezahlteBehandlung(gameState, teamId, kader);
+    for (const [k, ort] of bezahlt.orte) orte.set(k, ort);
+    if (bezahlt.summe > 0) kosten[teamId] = Math.round(bezahlt.summe * 10000) / 10000;
   }
 
   const spieltage = Math.max(1, gameState.season.matchdayIds?.length ?? 1);
@@ -239,7 +271,9 @@ export function bucheLeidenNachSpieltag(gameState: GameState, scope: LeidenBuchu
 
   const meldungen: LeidenEreignisRecord[] = [];
   let geaendert = false;
-  const players = gameState.players.map((player) => {
+  const players = gameState.players.map((original) => {
+    const player = gewaehlt.get(original.id) ?? original;
+    if (player !== original) geaendert = true;
     const teamId = teamVon.get(player.id) ?? null;
     const klub = teamId ?? auslandVon.get(player.id) ?? null;
     if (!klub && !player.leiden?.length) return player;
@@ -267,7 +301,11 @@ export function bucheLeidenNachSpieltag(gameState: GameState, scope: LeidenBuchu
       // Auslandsklubs heilen wie mit fester Reha-Stufe; Vertragslose haben keine Behandlung.
       const plan = lage.ausland ? behandlungsPlan([player], AUSLAND_REHA_STUFE) : behandelt;
       const stufe = lage.ausland ? AUSLAND_REHA_STUFE : (lage.teamId ? reha.get(lage.teamId) ?? 0 : 0);
-      const h = heile(player, plan, stufe);
+      const h = heile(player, (l) => {
+        const k = behandlungsSchluessel(player.id, l.id);
+        if (waehlbar && !lage.ausland) return orte.get(k) ?? null;
+        return plan.has(k) ? { tempoStufe: stufe } : null;
+      });
       leiden = h.leiden;
       weg = h.weg;
       for (const m of h.meldungen) melde(m.l, m.art);
@@ -351,14 +389,59 @@ export function bucheLeidenNachSpieltag(gameState: GameState, scope: LeidenBuchu
   });
 
   const alt = (gameState.seasonState.leidenEreignisse ?? []).filter((e) => e.seasonId === scope.seasonId);
+  const kostenBisher = stand?.kosten ?? {};
   const naechster: GameState = {
     ...gameState,
     players: geaendert ? players : gameState.players,
     seasonState: {
       ...gameState.seasonState,
-      leidenStand: { seasonId: scope.seasonId, gewertet: [...(stand?.gewertet ?? []), scope.matchdayId], neu },
+      leidenStand: {
+        seasonId: scope.seasonId,
+        gewertet: [...(stand?.gewertet ?? []), scope.matchdayId],
+        neu,
+        ...(Object.keys(kosten).length ? { kosten: { ...kostenBisher, [scope.matchdayId]: kosten } } : stand?.kosten ? { kosten: stand.kosten } : {}),
+        ...(stand?.verweigert ? { verweigert: stand.verweigert } : {}),
+      },
       leidenEreignisse: [...alt, ...meldungen],
     },
   };
-  return geaendert ? withRefreshedDisciplineRatings(naechster) : naechster;
+  const gebucht = geaendert ? withRefreshedDisciplineRatings(naechster) : naechster;
+  return waehlbar ? mitKostenUndVerweigerung(gebucht, scope, kosten, behandelteSchluessel(orte)) : gebucht;
+}
+
+const behandelteSchluessel = (orte: ReadonlyMap<string, BehandlungsOrt>) => new Set(orte.keys());
+
+/** Verweigerungen für den nächsten Spieltag ankündigen; ohne Spieltagsfinanzen die Kosten direkt aus der Kasse nehmen. */
+function mitKostenUndVerweigerung(gameState: GameState, scope: LeidenBuchungsScope, kosten: Record<string, number>, behandelt: ReadonlySet<string>): GameState {
+  let state = gameState;
+  if (!istJeSpieltagSaison(state) && Object.keys(kosten).length) {
+    state = { ...state, teams: state.teams.map((t) => (kosten[t.teamId] ? { ...t, cash: Math.round((t.cash - kosten[t.teamId]!) * 100) / 100 } : t)) };
+  }
+  const neue = wuerfleVerweigerungen({ gameState: state, saveId: scope.saveId, seasonId: scope.seasonId, matchdayId: scope.matchdayId, behandelt });
+  if (!neue.length) return state;
+  const namen = new Map(state.players.map((p) => [p.id, p.name] as const));
+  const meldungen: LeidenEreignisRecord[] = neue.map((v) => ({
+    id: `leiden:${scope.seasonId}:${scope.matchdayId}:${v.playerId}:${v.leidenId}:verweigert`,
+    seasonId: scope.seasonId,
+    matchdayId: scope.matchdayId,
+    zielMatchdayId: v.matchdayId,
+    playerId: v.playerId,
+    teamId: v.teamId,
+    leidenId: v.leidenId,
+    stufe: v.stufe,
+    art: "verweigert",
+    ausloeser: verweigerungsGrund(v.leidenId, namen.get(v.playerId) ?? "Der Spieler"),
+  }));
+  const stand = state.seasonState.leidenStand!;
+  return {
+    ...state,
+    seasonState: {
+      ...state.seasonState,
+      leidenStand: {
+        ...stand,
+        verweigert: [...(stand.verweigert ?? []), ...neue.map(({ matchdayId, playerId, teamId, mindestKader }) => ({ matchdayId, playerId, teamId, mindestKader }))],
+      },
+      leidenEreignisse: [...(state.seasonState.leidenEreignisse ?? []), ...meldungen],
+    },
+  };
 }

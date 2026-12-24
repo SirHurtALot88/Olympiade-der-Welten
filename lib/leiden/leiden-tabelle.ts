@@ -2,6 +2,7 @@
  * ZAHLEN DER LANGZEIT-LEIDEN (23.12., Stempel `spielerLeiden`, `docs/regeln/spieler-leiden.md`). Eine Wahrheit für Wirkung, Häufigkeit, Dauer und Behandlung;
  * Namen, Attribute und Texte stehen in `leiden-anzeige.ts`.
  */
+import type { SpecialistWingVariant } from "@/lib/facilities/facility-catalog";
 import type { LeidenId } from "./leiden-icons";
 import { leidenDef } from "./leiden-anzeige";
 
@@ -50,6 +51,35 @@ export const STUFEN_ANTEIL = [0.5, 0.33, 0.17] as const;
 /** Mittlere Dauer in Spieltagen je Stufe. */
 export const DAUER_MITTEL = [8, 20, 40] as const;
 export const DAUER_MINDESTENS = 3;
+
+/* ---- Behandlung mit Kosten (Stempel `leidenBehandlung`, 24.12.) -------------------------------------------------- */
+
+/**
+ * Preis je Spieltag und Fall als Anteil vom TAGESGEHALT (Jahresgehalt / Spieltage), je Stufe des Gebäudes, das den Platz stellt.
+ * PM 21.12.: 15 %. Höhere Stufe = günstiger (Koordinator 24.12.).
+ */
+export const BEHANDLUNG_ANTEIL_REHA = [0, 0.15, 0.14, 0.13, 0.12, 0.1] as const;
+export const BEHANDLUNG_ANTEIL_SPEZ = [0, 0, 0, 0.11, 0.095, 0.08] as const;
+/** Der Spezialtrakt behandelt ab dieser Stufe, je Variante nur seine Leiden, mit eigenen Plätzen. */
+export const SPEZ_BEHANDLUNG_AB = 3;
+export const SPEZ_PLAETZE = [0, 0, 0, 1, 2, 3] as const;
+export const SPEZ_BEHANDELT: Record<SpecialistWingVariant, readonly LeidenId[]> = {
+  power_gym: ["chronische-schmerzen"],
+  agility_track: ["grobmotorik", "feinmotorik"],
+  mind_lab: ["konzentrationsnebel", "angststoerung"],
+  social_studio: ["abschottung", "sucht"],
+};
+
+/* ---- Verweigerung (sehr selten, nur schwere Fälle) --------------------------------------------------------------- */
+
+/** Chance je Spieltag für einen passenden schweren Fall, den nächsten Spieltag nicht anzutreten. */
+export const VERWEIGERUNG_CHANCE = 0.05;
+/** Passende Eigenschaft erhöht sie, eine laufende Behandlung halbiert sie. */
+export const VERWEIGERUNG_VERANLAGT = 1.5;
+export const VERWEIGERUNG_IN_BEHANDLUNG = 0.5;
+
+/** Die KI behandelt nur, wenn die Kasse das Vielfache der erwarteten Gesamtkosten trägt. */
+export const KI_BEHANDLUNG_KASSE_FAKTOR = 2;
 
 /* ---- Häufigkeit ------------------------------------------------------------------------------------------------- */
 

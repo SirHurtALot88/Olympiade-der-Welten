@@ -17,9 +17,17 @@ const AI_PRESEASON_OVERRIDE_SCENARIO_TYPES = new Set<ScenarioType>([
 ]);
 
 export function getProtectedHumanTeamIds(gameState: GameState): Set<string> {
+  const settingsMap = gameState.seasonState.teamControlSettings ?? {};
+  const gewaehlt = gameState.seasonState.newGameFlow?.selectedTeamId ?? null;
+  // Ein veralteter Zeiger: das gewaehlte Team gehoert ausdruecklich der KI und andere Teams stehen von Hand (nach einer
+  // Raum-Zuteilung, 23.12.). Ihn zu schuetzen, wuerde das KI-Team wieder zum Menschenteam machen.
+  const veraltet =
+    gewaehlt != null &&
+    settingsMap[gewaehlt]?.controlMode === "ai" &&
+    Object.values(settingsMap).some((settings) => settings.controlMode === "manual");
   return new Set(
     [
-      gameState.seasonState.newGameFlow?.selectedTeamId ?? null,
+      veraltet ? null : gewaehlt,
       // GEMELDET: „und wieso ist M-S auch als mein team getaggt? Das ist ein AI Team!!! da ist
       // irgendwas durcheinander geraten durch das season ende"
       //

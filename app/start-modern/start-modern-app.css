@@ -118,6 +118,9 @@ body:has(.sm) .oly-auth-status-badge {
   margin: 0 0 calc(0.7 * var(--u));
   font-size: calc(1 * var(--u));
 }
+.sm-blatt.sm-blatt-klein {
+  width: calc(32 * var(--u));
+}
 .sm-s-start {
   grid-template-columns: minmax(0, 1fr) calc(30 * var(--u));
   grid-template-rows: minmax(0, 1fr);
