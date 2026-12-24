@@ -914,6 +914,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const saisonEinstiegErledigt = () => {
     if (!startStand) return completeSeasonBriefingAndContinue();
     closeSeasonBriefing(true);
+    // Mehrere eigene Teams: fehlt bei einem anderen noch Budget oder Sponsor, geht es dort weiter (wie beim grossen Knopf).
+    if (anderesTeamWeiter) return anderesTeamWeiter.onClick();
     const naechster = startStand.vorstandOffen ? "vorstand" : startStand.sponsorOffen ? "sponsor" : startScoutingGesehen === startSchluessel ? "draft" : "scouting";
     geheZuStartSchritt(naechster);
   };
