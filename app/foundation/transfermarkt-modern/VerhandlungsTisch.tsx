@@ -281,7 +281,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
   const neg = summary.negotiationPreview ?? null;
   if (!neg) return null;
   return {
-    neg,
+    neg: { ...neg, vertragsPunkte: summary.vertragsPunkte ?? null },
     canDo: Boolean(summary.ok) && (summary.blockingReasons ?? []).length === 0,
     blocking: summary.blockingReasons ?? [],
     warnings: summary.warnings ?? [],
@@ -394,7 +394,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
                   ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
-                  ...(punkte != null ? { vertragsPunkte: punkte } : {}),
+                  vertragsPunkte: punkte,
                   ...(sofortAktiv ? { sofort: true } : {}),
                   ...(zusageAktiv ? { fuerFenster: true } : {}),
                   dryRun: true,
@@ -413,6 +413,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   contractShape: form ?? "balanced",
                   ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
+                  vertragsPunkte: punkte,
                   dryRun: true,
                   source,
                 },
@@ -597,6 +598,7 @@ export default function VerhandlungsTisch(props: TischProps) {
         ...(angebot != null ? { offeredSalary: angebot } : {}),
         ...(klausel != null ? { marketingKlausel: klausel } : {}),
         ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
+        vertragsPunkte: punkte,
       };
       if (abschluss) {
         // Die Einigung wird gemerkt (Geld reserviert), gebucht wird erst mit „Akzeptieren“.
@@ -624,7 +626,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 ...(angebot != null ? { offeredSalary: angebot } : {}),
                 ...(klausel != null ? { marketingKlausel: klausel } : {}),
                 ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
-                ...(punkte != null ? { vertragsPunkte: punkte } : {}),
+                vertragsPunkte: punkte,
                 ...(sofortAktiv ? { sofort: true } : {}),
                 dryRun: false,
                 source,
@@ -643,6 +645,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 // Der Bestätigungs-Code gilt für genau die Eingabe der Vorschau: ohne eigenes Angebot auch hier ohne (der Server bucht dann die Forderung).
                 ...(stand.gesendet != null ? { offeredSalary: stand.gesendet } : {}),
                 ...(klausel != null ? { marketingKlausel: klausel } : {}),
+                vertragsPunkte: punkte,
                 confirmToken: stand.confirmToken,
                 dryRun: false,
                 source,

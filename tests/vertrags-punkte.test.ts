@@ -1,6 +1,7 @@
 /**
- * ROLLE & KLAUSELN beim Draft-Pick (Stempel `vertragsPunkte`, `docs/regeln/vertrags-punkte.md`): Vorschau und Buchung gegen einen
- * Wegwerf-Spielstand. Der Draft-Tisch muss jeden Punkt der gemeinsamen Liste anbieten.
+ * ROLLE & KLAUSELN an jedem Verhandlungstisch (Stempel `vertragsPunkte`, `docs/regeln/vertrags-punkte.md`): Vorschau und Buchung gegen
+ * einen Wegwerf-Spielstand. Alle vier Wege (Draft, Kauf, Verlaengerung, Vertragslose) muessen jeden Punkt der gemeinsamen Liste
+ * anbieten, ausser was `VERTRAGS_WEGE` mit Grund ausnimmt.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -8,7 +9,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { leseVertragsPunkteWahl, VERTRAGS_PUNKTE, type VertragsPunkt, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
+import { leseVertragsPunkteWahl, VERTRAGS_PUNKTE, VERTRAGS_WEGE, type VertragsPunkt, type VertragsPunkteWahl, type VertragsWeg } from "@/lib/contracts/vertrags-punkte";
 import { draftKaufSchluessel } from "@/lib/draft/draft-vorrechnen-speicher";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { praemieJeEinsatz } from "@/lib/market/spieler-klauseln";
@@ -80,7 +81,7 @@ describe("Rolle & Klauseln beim Draft-Pick", () => {
       ausstiegsklausel: tisch.vertragsPunkte?.ausstieg != null,
       einsatzpraemie: tisch.vertragsPunkte?.praemie != null,
     };
-    expect(VERTRAGS_PUNKTE.filter((punkt) => !da[punkt])).toEqual([]);
+    pruefeWeg("draft", da);
     // Ohne abgebenden Verein verlangt niemand eine Ausstiegsklausel.
     expect(tisch.vertragsPunkte!.ausstieg!.gefordert).toBe(false);
   }, 120_000);
@@ -148,6 +149,17 @@ describe("Rolle & Klauseln beim Draft-Pick", () => {
   });
 });
 
+/** Was an diesem Tisch fehlt, muss genau das sein, was `VERTRAGS_WEGE` mit Grund ausnimmt. */
+function pruefeWeg(weg: VertragsWeg, da: Record<VertragsPunkt, boolean>) {
+  expect(VERTRAGS_PUNKTE.filter((punkt) => !da[punkt]).sort(), weg).toEqual(Object.keys(VERTRAGS_WEGE[weg].ohne).sort());
+}
+
+/** Spielstand in die Zwischen-Saison-Lage bringen, in der gekauft und verlaengert werden darf; `aendere` passt ihn an. */
+function stelleUm(aendere: (gs: GameState) => GameState): GameState {
+  persistence.saveSingleplayerState(saveId, aendere(lade()));
+  return lade();
+}
+
 function vorschau(gs: GameState, playerId: string, wahl: VertragsPunkteWahl | null, mehr: { handgeldAufschlag?: number } = {}): TransfermarktBuyPreview {
   return markt.previewLocalTransfermarktBuy({
     saveId,
@@ -182,4 +194,125 @@ describe("Einschätzung bei fast leerem Kader", () => {
     expect(erwarteteRolleImDraft(gs, teamId, spieler, jePlatz * 0.05)).toBe("reserve");
     expect(draftErwarteterKader(gs, teamId, spieler.id)).toHaveLength(14);
   }, 120_000);
+});
+
+describe("Dieselben Punkte an allen Tischen", () => {
+  it("Verlängern: Ausgangslage sind die heutigen Zusagen, die neue Vereinbarung ersetzt sie (nie zwei)", async () => {
+    const dienstVertrag = await import("@/lib/contracts/contract-renewal-service");
+    const playerId = lade().rosters.find((r) => r.teamId === teamId && r.rollenVersprechen?.rolle === "schluessel")!.playerId;
+    stelleUm((gs) => ({
+      ...gs,
+      gamePhase: "season_end_management" as never,
+      rosters: gs.rosters.map((r) => (r.playerId === playerId ? { ...r, contractLength: 1, contractStatus: "renewal_pending" as never, joinedSeasonId: "season-0" } : r)),
+    }));
+    const zeige = (wahl: VertragsPunkteWahl | null) =>
+      dienstVertrag.previewContractRenewalAction({ save: persistence.getSaveById(saveId)!, teamId, playerId, action: "renew", contractLength: 3, vertragsPunkte: wahl });
+    const tisch = zeige(null);
+    pruefeWeg("verlaengerung", {
+      gehalt: tisch.negotiationPreview?.expectedSalary != null,
+      laufzeit: tisch.negotiationPreview?.contractLength != null,
+      vertragsform: tisch.negotiationPreview?.contractShape != null,
+      werbeklausel: tisch.klausel != null,
+      handgeld: false,
+      rolle: tisch.vertragsPunkte?.rolle != null,
+      ausstiegsklausel: tisch.vertragsPunkte?.ausstieg != null,
+      einsatzpraemie: tisch.vertragsPunkte?.praemie != null,
+    });
+    const bisher = lade().rosters.find((r) => r.playerId === playerId)!;
+    expect(tisch.vertragsPunkte!.wahl).toMatchObject({ rolle: "schluessel", einsatzPraemie: true });
+    expect(tisch.vertragsPunkte!.wahl.ausstiegVielfaches).not.toBeNull();
+    expect(bisher.ausstiegsKlausel).toBeTruthy();
+
+    // Neue Vereinbarung: andere Rolle, keine Klausel, neue Prämie. Die alte Prämie ist erledigt.
+    const wahl: VertragsPunkteWahl = { rolle: "stamm", ausstiegVielfaches: null, einsatzPraemie: true };
+    const vorher = zeige(wahl);
+    const angebot = Math.round(vorher.negotiationPreview!.expectedSalary! * 1.3 * 100) / 100;
+    const gebot = dienstVertrag.previewContractRenewalAction({ save: persistence.getSaveById(saveId)!, teamId, playerId, action: "renew", contractLength: 3, offeredSalary: angebot, vertragsPunkte: wahl });
+    const ergebnis = dienstVertrag.applyContractRenewalAction({
+      save: persistence.getSaveById(saveId)!,
+      teamId,
+      playerId,
+      action: "renew",
+      contractLength: 3,
+      offeredSalary: angebot,
+      vertragsPunkte: wahl,
+      confirmToken: gebot.confirmToken,
+      persistence,
+      source: "manual_contract_renewal",
+    });
+    expect(ergebnis.blockingReasons).toEqual([]);
+    const nach = lade();
+    const eintrag = nach.rosters.find((r) => r.playerId === playerId && r.teamId === teamId)!;
+    expect(eintrag.rollenVersprechen?.rolle).toBe("stamm");
+    expect(eintrag.ausstiegsKlausel ?? null).toBeNull();
+    const praemien = (nach.seasonState.klauselVertraege ?? []).filter((v) => v.playerId === playerId && v.art === "einsatz_praemie");
+    expect(praemien.filter((v) => !v.erledigt)).toHaveLength(1);
+  }, 180_000);
+
+  it("Verlängern ohne Tisch (KI, Schnellweg) lässt die Zusagen, wie sie sind", async () => {
+    const dienstVertrag = await import("@/lib/contracts/contract-renewal-service");
+    const playerId = lade().rosters.find((r) => r.teamId === teamId)!.playerId;
+    const tisch = dienstVertrag.previewContractRenewalAction({ save: persistence.getSaveById(saveId)!, teamId, playerId, action: "renew", contractLength: 3 });
+    expect(tisch.vertragsPunkte ?? null).toBeNull();
+  }, 120_000);
+
+  it("Vertragslose: alle Punkte, gebucht wird das Gezeigte", () => {
+    const gs = lade();
+    const id = vorschlag(gs);
+    const tisch = (wahl: VertragsPunkteWahl | null, offeredSalary?: number) =>
+      markt.previewLocalTransfermarktBuy({ saveId, seasonId: gs.season.id, teamId, playerId: id, transferSource: "manual_transfermarkt_buy", contractLength: 3, offeredSalary, vertragsPunkte: wahl });
+    const offen = tisch(null);
+    pruefeWeg("vertragslos", {
+      gehalt: offen.offeredSalary != null || offen.expectedSalary != null,
+      laufzeit: offen.contractLength != null,
+      vertragsform: offen.contractShape != null,
+      werbeklausel: offen.klausel != null,
+      handgeld: offen.handgeldAufschlagMoeglich === true,
+      rolle: offen.vertragsPunkte?.rolle != null,
+      ausstiegsklausel: offen.vertragsPunkte?.ausstieg != null,
+      einsatzpraemie: offen.vertragsPunkte?.praemie != null,
+    });
+    const wahl: VertragsPunkteWahl = { rolle: "stamm", ausstiegVielfaches: 1.8, einsatzPraemie: true };
+    const angebot = Math.round(tisch(wahl).expectedSalary! * 1.3 * 100) / 100;
+    const gekauft = markt.executeLocalTransfermarktBuy({ saveId, seasonId: gs.season.id, teamId, playerId: id, transferSource: "manual_transfermarkt_buy", contractLength: 3, offeredSalary: angebot, vertragsPunkte: wahl });
+    expect(gekauft.blockingReasons).toEqual([]);
+    const nach = lade();
+    const eintrag = nach.rosters.find((r) => r.playerId === id && r.teamId === teamId)!;
+    expect(eintrag.rollenVersprechen?.rolle).toBe("stamm");
+    expect(eintrag.ausstiegsKlausel?.betrag).toBeGreaterThan(0);
+    expect(nach.seasonState.klauselVertraege?.some((v) => v.playerId === id && v.art === "einsatz_praemie" && !v.erledigt)).toBe(true);
+  }, 180_000);
+
+  it("Kauf vom Klub: Rolle und Verlangtes im Gespräch, alles andere freiwillig", async () => {
+    const gespraech = await import("@/lib/market/spieler-gespraech");
+    const gs = lade();
+    const fremd = gs.rosters.find((r) => r.teamId !== teamId)!;
+    const angebot = { id: "angebot-weg", seasonId: gs.season.id, anbieterart: "mensch", kaeuferTeamId: teamId, verkaeuferTeamId: fremd.teamId, playerId: fremd.playerId, activePlayerId: fremd.id, betrag: 10, gestelltAm: gs.matchdayState.matchdayId, status: "angenommen", reserviert: 10, fristAbschluesse: 2 };
+    stelleUm((stand) => ({
+      ...stand,
+      seasonState: {
+        ...stand.seasonState,
+        verhandlungRegel: NEU(stand),
+        transferMitte: NEU(stand),
+        transferWechsel: NEU(stand),
+        transferImmer: NEU(stand),
+        angebotVorgang: NEU(stand),
+        verhandlungGeduld: NEU(stand),
+        angebote: [angebot] as never,
+      },
+    }));
+    const gelesen = gespraech.spielerGespraechLesen(lade(), saveId, teamId, "angebot-weg");
+    if (!gelesen.ok) throw new Error(gelesen.grund);
+    const g = gelesen.gespraech;
+    pruefeWeg("kauf", {
+      gehalt: g.wunsch.gehalt != null,
+      laufzeit: g.wunsch.laufzeit != null,
+      vertragsform: g.wunsch.form != null,
+      werbeklausel: false,
+      handgeld: false,
+      rolle: g.rollen.length > 0,
+      ausstiegsklausel: g.forderung?.art === "ausstieg" || g.freiwillig?.ausstieg != null,
+      einsatzpraemie: g.forderung?.art === "praemie" || g.freiwillig?.praemie != null,
+    });
+  }, 180_000);
 });

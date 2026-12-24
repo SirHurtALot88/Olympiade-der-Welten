@@ -6791,7 +6791,7 @@ export function useFoundationShellRouterBodyScope({
   async function spielerGespraechAktion(
     angebotId: string,
     aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number },
+    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number; freiwillig?: { ausstiegVielfaches: number | null; einsatzPraemie: boolean } },
   ): Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }> {
     if (!activeManagerTeamId || readMeta.source === "prisma") return { ok: false, reason: "not_available", gespraech: null };
     if (aktion !== "spieler_lesen") {

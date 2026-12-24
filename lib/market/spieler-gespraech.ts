@@ -12,8 +12,10 @@
  *
  * Alle Zahlen sind Vorschlaege (`SPIELER_GESPRAECH`), ungemessen. Mehrspieler: nur der Kaeufer-Mensch redet; delegierte Teams und KI nehmen Standard-Konditionen.
  */
+import { freiwilligePunkte } from "@/lib/contracts/tisch-vertragspunkte";
+import type { VertragsPunkteAnsicht } from "@/lib/contracts/vertrags-punkte";
 import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
-import type { AngebotVorgangRecord, ContractNegotiationDraft, ContractNegotiationDraftStatus, ContractShape, GameLogEntry, GameState, KaderRolle, SpielerGespraechRecord } from "@/lib/data/olyDataTypes";
+import type { AngebotVorgangRecord, ContractNegotiationDraft, ContractNegotiationDraftStatus, ContractShape, FreiwilligeKlauseln, GameLogEntry, GameState, KaderRolle, SpielerGespraechRecord } from "@/lib/data/olyDataTypes";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { ANGEBOT_TRANSFER_QUELLE, kiAntwortetFuer, laufzeitWunschAus, SPIELER_GESPRAECH_FRIST, verhandlungKlauselnAktiv, verhandlungSpielerAktiv } from "@/lib/market/angebot-vorgang";
 import { AUSSTIEG, ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
@@ -35,7 +37,7 @@ export const SPIELER_GESPRAECH = {
 
 /** `klausel` (S8, Stempel `verhandlungKlauseln`): gewaehrt der Kaeufer seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie)? */
 /** `form` = Zahlungsplan (normal, vorne mehr, hinten mehr); ohne Angabe gilt sein Wunsch. */
-export type SpielerBietet = { art: "bieten"; gehalt: number; laufzeit: number; rolle: KaderRolle; form?: ContractShape; klausel?: boolean; klauselVielfaches?: number };
+export type SpielerBietet = { art: "bieten"; gehalt: number; laufzeit: number; rolle: KaderRolle; form?: ContractShape; klausel?: boolean; klauselVielfaches?: number; freiwillig?: FreiwilligeKlauseln };
 export type SpielerAktion = SpielerBietet | { art: "gegen_annehmen" } | { art: "standard" };
 
 /** Eine Zeile der Rollenauswahl: was die Rolle an Einsaetzen bedeutet und was sie an seiner Forderung aendert (nur bei der erwarteten Rolle null). */
@@ -72,6 +74,8 @@ export type SpielerGespraechAnsicht = {
     /** Ausstiegsklausel: Basis (max aus Marktwert und Abloese), sein Wunsch, Grenzen und Schritt des Reglers; sonst `null`. */
     ausstieg: { basis: number; wunsch: number; min: number; max: number; schritt: number; vielfaches: number } | null;
   } | null;
+  /** Was man ihm zusaetzlich von sich aus anbieten kann (ohne das, was er selbst verlangt), sonst `null`. */
+  freiwillig: VertragsPunkteAnsicht | null;
 };
 
 export type SpielerGespraechErgebnis =
@@ -238,7 +242,21 @@ function ansichtAus(saveId: string, gameState: GameState, angebot: AngebotVorgan
           abgelehntProzent: Math.round((forderung.faktorAbgelehnt - 1) * 1000) / 10,
         }
       : null,
+    freiwillig: freiwilligImGeschaeft(gameState, angebot, forderung?.art ?? null, sp?.gebot?.freiwillig),
   };
+}
+
+/** VERTRAGS_PUNKTE: freiwillige Klausel und Praemie in diesem Geschaeft (nie doppelt zu seiner Forderung). */
+export function freiwilligImGeschaeft(
+  gameState: GameState,
+  angebot: Pick<AngebotVorgangRecord, "playerId" | "kaeuferTeamId" | "verkaeuferTeamId" | "betrag">,
+  verlangt: SpielerForderung["art"] | null,
+  wahl: FreiwilligeKlauseln | null | undefined,
+): VertragsPunkteAnsicht | null {
+  const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);
+  const player = sicht.players.find((p) => p.id === angebot.playerId);
+  if (!player) return null;
+  return freiwilligePunkte(sicht, angebot.kaeuferTeamId, player, angebot.betrag ?? null, verlangt, wahl ? { rolle: null, ...wahl } : null);
 }
 
 function pruefe(gameState: GameState, angebot: AngebotVorgangRecord | null, kaeuferTeamId: string): SpielerGespraechGrund | null {
@@ -387,6 +405,7 @@ export function spielerGespraechRunde(
       rolle: gebot.rolle,
       klausel: gebot.klausel ? forderung?.art ?? null : null,
       ...(gebot.klausel && forderung?.art === "ausstieg" ? { klauselVielfaches: gebot.klauselVielfaches ?? null } : {}),
+      ...(gebot.freiwillig ? { freiwillig: gebot.freiwillig } : {}),
     };
     const neu = mitSpieler(angebot0, { ...basis, phase: "einig", einig, gegen: null, antwort: "zusage" }, gs);
     gs = ersetzen(gs, neu);
@@ -400,6 +419,12 @@ export function spielerGespraechRunde(
   if (!Number.isFinite(gehalt) || gehalt <= 0 || !Number.isFinite(laufzeit) || laufzeit < 1 || laufzeit > 5 || !istKaderRolle(aktion.rolle)) return { ok: false, grund: "eingabe_ungueltig" };
   const klausel = Boolean(aktion.klausel) && forderung != null;
   const vielfaches = klausel && forderung?.art === "ausstieg" ? ausstiegVielfachesBegrenzen(aktion.klauselVielfaches, forderung.ausstiegWunsch ?? AUSSTIEG.vielfachesMin) : null;
+  // Freiwillig zusaetzlich: geprueft und auf das Raster gebracht durch die gemeinsame Rechnung.
+  const freiAnsicht = freiwilligImGeschaeft(gs, angebot0, forderung?.art ?? null, aktion.freiwillig);
+  const freiwillig: FreiwilligeKlauseln | null =
+    freiAnsicht && (freiAnsicht.wahl.ausstiegVielfaches != null || freiAnsicht.wahl.einsatzPraemie)
+      ? { ausstiegVielfaches: freiAnsicht.wahl.ausstiegVielfaches, einsatzPraemie: freiAnsicht.wahl.einsatzPraemie }
+      : null;
   // Ohne Angabe bleibt der Zahlungsplan beim letzten Gebot, sonst bei seinem Wunsch (wie in der Vorschau vor dem Gebot).
   let form = zahlungsplanAus(aktion.form) ?? basis.gebot?.form ?? null;
   if (!form) {
@@ -407,13 +432,13 @@ export function spielerGespraechRunde(
     if (!ausgang) return { ok: false, grund: "vorschau_fehlt" };
     form = wunschAus(ausgang).form;
   }
-  if (basis.gebot && (basis.gebot.rolle !== aktion.rolle || Boolean(basis.gebot.klausel) !== klausel || (basis.gebot.klauselVielfaches ?? null) !== vielfaches || (basis.gebot.form != null && basis.gebot.form !== form))) gs = entwurfNeuStart(gs, angebot0);
+  if (basis.gebot && (basis.gebot.rolle !== aktion.rolle || Boolean(basis.gebot.klausel) !== klausel || (basis.gebot.klauselVielfaches ?? null) !== vielfaches || (basis.gebot.form != null && basis.gebot.form !== form) || JSON.stringify(basis.gebot.freiwillig ?? null) !== JSON.stringify(freiwillig))) gs = entwurfNeuStart(gs, angebot0);
   // Aenderungen am Entwurf muessen fuer die Vorschau schon gespeichert sein (sie liest den Spielstand ueber die saveId).
   if (gs !== save.gameState) speichere(gs);
-  const faktor = Math.round(rollenFaktor(erwartet, aktion.rolle, bescheiden) * klauselFaktor(forderung, klausel, vielfaches) * 10000) / 10000;
+  const faktor = Math.round(rollenFaktor(erwartet, aktion.rolle, bescheiden) * klauselFaktor(forderung, klausel, vielfaches) * (freiwillig ? (freiAnsicht?.faktor ?? 1) : 1) * 10000) / 10000;
   const vorschau = vorschauFuer(input.saveId, gs, angebot0, { gehalt: runde2(gehalt), laufzeit, form, faktor });
   if (!vorschau) return { ok: false, grund: "vorschau_fehlt" };
-  const gebot = { gehalt: runde2(gehalt), laufzeit, rolle: aktion.rolle, form, ...(forderung ? { klausel } : {}), ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}) };
+  const gebot = { gehalt: runde2(gehalt), laufzeit, rolle: aktion.rolle, form, ...(forderung ? { klausel } : {}), ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}), ...(freiwillig ? { freiwillig } : {}) };
   const runde = (basis.runde ?? 1) + (basis.gebot ? 1 : 0);
   const wille = vorschau.acceptanceScore ?? 100;
   // WECHSEL_GEHALT: unter seiner Untergrenze sagt er nicht zu, er nennt sie als Gegenforderung.
@@ -473,7 +498,7 @@ export function spielerGespraechRunde(
   }
   // Zusage
   const stand = entwurfSchreiben(gs, input.saveId, angebot0, vorschau, "accepted_pending_confirm");
-  const neu = mitSpieler(angebot0, { ...basis, phase: "einig", gebot, runde, geduld, antwort: "zusage", gegen: null, einig: { gehalt: gebot.gehalt, laufzeit: gebot.laufzeit, rolle: gebot.rolle, form: vorschau.contractShape ?? form, klausel: klausel && forderung ? forderung.art : null, ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}) } }, stand);
+  const neu = mitSpieler(angebot0, { ...basis, phase: "einig", gebot, runde, geduld, antwort: "zusage", gegen: null, einig: { gehalt: gebot.gehalt, laufzeit: gebot.laufzeit, rolle: gebot.rolle, form: vorschau.contractShape ?? form, klausel: klausel && forderung ? forderung.art : null, ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}), ...(freiwillig ? { freiwillig } : {}) } }, stand);
   const fertig = ersetzen(stand, neu);
   speichere(fertig);
   return antwort(neu, fertig, vorschau);

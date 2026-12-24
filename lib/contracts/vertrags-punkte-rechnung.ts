@@ -17,6 +17,8 @@ export type VertragsPunkteEingabe = {
   /** Rolle, die er sich selbst gibt; `null` = an diesem Tisch gibt es keine Rollenzusage. */
   erwartet: KaderRolle | null;
   bescheiden: boolean;
+  /** Er verlangt von sich aus keine Rolle: `null` bleibt „keine Zusage“ statt der erwarteten. */
+  rolleOffen?: boolean;
   /** Was er von sich aus verlangt (hoechstens eines), sonst `null`. */
   forderung: SpielerForderung | null;
   /** Ausstiegsklausel und Einsatzpraemie anbietbar? Dann Basis und Wunschhoehe der Klausel. */
@@ -59,11 +61,20 @@ export function versprocheneRollen(gameState: GameState, teamId: string, ohnePla
   return zahl;
 }
 
+/** Laeuft zwischen diesem Klub und dem Spieler noch eine Einsatzpraemie? */
+export function istOffenePraemie(
+  vertrag: { art: string; playerId: string; zahlerTeamId: string; erledigt?: boolean },
+  playerId: string,
+  teamId: string,
+): boolean {
+  return vertrag.art === "einsatz_praemie" && vertrag.playerId === playerId && vertrag.zahlerTeamId === teamId && !vertrag.erledigt;
+}
+
 export function rechneVertragsPunkte(gameState: GameState, e: VertragsPunkteEingabe): VertragsPunkteAnsicht {
   const vorgabe = vertragsPunkteVorgabe(e);
   const roh = e.wahl ?? vorgabe;
   const wahl: VertragsPunkteWahl = {
-    rolle: e.erwartet ? (roh.rolle ?? e.erwartet) : null,
+    rolle: e.erwartet ? (e.rolleOffen ? roh.rolle : (roh.rolle ?? e.erwartet)) : null,
     ausstiegVielfaches: e.klauseln && roh.ausstiegVielfaches != null ? ausstiegVielfachesBegrenzen(roh.ausstiegVielfaches, e.klauseln.wunsch) : null,
     einsatzPraemie: e.klauseln ? roh.einsatzPraemie : false,
   };
@@ -77,6 +88,7 @@ export function rechneVertragsPunkte(gameState: GameState, e: VertragsPunkteEing
     rolle: e.erwartet
       ? {
           erwartet: e.erwartet,
+          ...(e.rolleOffen ? { offen: true } : {}),
           optionen: KADERROLLEN.map((info) => ({
             key: info.key,
             name: info.name,
@@ -126,9 +138,12 @@ export function wendeVertragsPunkteAn(
     /** Letzte Saison (Laufnummer), bis zu der die Klausel gilt. */
     bisSaisonNr: number;
     praemieId: string;
+    /** Neuer Vertrag mit demselben Spieler: was nicht mehr vereinbart ist, faellt weg (nie zwei nebeneinander). */
+    ersetzen?: boolean;
   },
 ): GameState {
-  const { wahl, ausstieg } = eingabe.ansicht;
+  const { wahl, ausstieg, rolle, praemie } = eingabe.ansicht;
+  const ersetzen = eingabe.ersetzen === true;
   let gesetzt = false;
   const rosters = gameState.rosters.map((eintrag) => {
     if (eintrag.teamId !== eingabe.teamId || eintrag.playerId !== eingabe.playerId) return eintrag;
@@ -140,14 +155,27 @@ export function wendeVertragsPunkteAn(
             promisedRole: altePromisedRole(wahl.rolle),
             rollenVersprechen: { rolle: wahl.rolle, quote: rollenInfo(wahl.rolle).quote, seasonId: gameState.season.id, gegebenAm: gameState.matchdayState?.matchdayId ?? null },
           }
-        : {}),
+        : ersetzen && rolle
+          ? { promisedRole: null, rollenVersprechen: null }
+          : {}),
       ...(wahl.ausstiegVielfaches != null && ausstieg
         ? { ausstiegsKlausel: { betrag: ausstiegBetragAus(ausstieg.basis, wahl.ausstiegVielfaches), bisSaisonNr: eingabe.bisSaisonNr, seasonId: gameState.season.id } }
-        : {}),
+        : ersetzen && ausstieg
+          ? { ausstiegsKlausel: null }
+          : {}),
     };
   });
   if (!gesetzt) return gameState;
-  const mitKader = { ...gameState, rosters };
+  let mitKader: GameState = { ...gameState, rosters };
+  if (ersetzen && praemie && mitKader.seasonState.klauselVertraege?.some((v) => istOffenePraemie(v, eingabe.playerId, eingabe.teamId))) {
+    mitKader = {
+      ...mitKader,
+      seasonState: {
+        ...mitKader.seasonState,
+        klauselVertraege: mitKader.seasonState.klauselVertraege.map((v) => (istOffenePraemie(v, eingabe.playerId, eingabe.teamId) ? { ...v, erledigt: true } : v)),
+      },
+    };
+  }
   if (!wahl.einsatzPraemie) return mitKader;
   return registriereEinsatzPraemie(mitKader, {
     id: eingabe.praemieId,

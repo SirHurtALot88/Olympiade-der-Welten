@@ -3914,6 +3914,9 @@ export type VerhandlungsStand = {
 };
 
 /** VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Einigung der Klubs; steht am Angebot (`AngebotVorgangRecord.spieler`). */
+/** Von sich aus angeboten, ohne dass er es verlangt (`docs/regeln/vertrags-punkte.md`). */
+export type FreiwilligeKlauseln = { ausstiegVielfaches: number | null; einsatzPraemie: boolean };
+
 export type SpielerGespraechRecord = {
   /** `offen` = der Mensch redet noch mit ihm (das Geschaeft wartet), `einig` = Bedingungen stehen, `standard` = er nimmt seine Standard-Konditionen (nicht gesprochen oder Frist um), `nein` = er hat abgelehnt. */
   phase: "offen" | "einig" | "standard" | "nein";
@@ -3925,11 +3928,11 @@ export type SpielerGespraechRecord = {
   /** Die Rolle, die er nach seiner Staerke im neuen Kader erwartet (mit Ego). */
   erwartet?: KaderRolle | null;
   /** Mein letztes Gebot an ihn. `klausel` (S8): habe ich seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie) gewaehrt? */
-  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle; klausel?: boolean | null; klauselVielfaches?: number | null; form?: ContractShape | null } | null;
+  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle; klausel?: boolean | null; klauselVielfaches?: number | null; form?: ContractShape | null; freiwillig?: FreiwilligeKlauseln | null } | null;
   /** Seine Gegenforderung (Gehalt je Saison und/oder Laufzeit und Form). */
   gegen?: { gehalt: number | null; laufzeit: number | null; form: ContractShape | null } | null;
   /** Die vereinbarten Bedingungen (Phase `einig`). */
-  einig?: { gehalt: number; laufzeit: number; form: ContractShape; rolle: KaderRolle; klausel?: "ausstieg" | "praemie" | null; klauselVielfaches?: number | null } | null;
+  einig?: { gehalt: number; laufzeit: number; form: ContractShape; rolle: KaderRolle; klausel?: "ausstieg" | "praemie" | null; klauselVielfaches?: number | null; freiwillig?: FreiwilligeKlauseln | null } | null;
   /** Seine letzte Antwort (fuer den Satz im Kasten). */
   antwort?: "zusage" | "gegen" | "lowball" | "zu_kurz" | "nein" | null;
   neinGrund?: "wille" | "geld" | "rueckzieher" | "geduld" | null;
@@ -7163,6 +7166,8 @@ export type KaufZusageKonditionen = {
   form: ContractShape;
   klausel: Werbeklausel | null;
   handgeld: HandgeldInfo | null;
+  /** Rolle und Klauseln aus der Einigung (`docs/regeln/vertrags-punkte.md`). */
+  punkte?: { rolle: KaderRolle | null; ausstiegVielfaches: number | null; einsatzPraemie: boolean } | null;
   /** Spielstand-Datum der Einigung. */
   zugesagtAm?: string;
 };

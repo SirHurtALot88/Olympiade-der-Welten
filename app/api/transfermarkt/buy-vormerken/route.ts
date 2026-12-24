@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { NextResponse } from "next/server";
 
 import { ligaDraftSperrtMarktkauf } from "@/lib/draft/liga-draft-modell";
@@ -121,6 +122,7 @@ export async function POST(request: Request) {
         offeredSalary: zahl(vertrag.offeredSalary),
         handgeldAufschlag: (zahl(vertrag.handgeldAufschlag) ?? 0) > 0 ? vertrag.handgeldAufschlag : undefined,
         marketingKlausel: vertrag.marketingKlausel === -1 ? -1 : vertrag.marketingKlausel === 0 ? 0 : vertrag.marketingKlausel === 1 ? 1 : null,
+        ...("vertragsPunkte" in vertrag ? { vertragsPunkte: leseVertragsPunkteWahl(vertrag.vertragsPunkte) ?? null } : {}),
         ...(sofortWunsch ? { sofort: !isTransferBuyPhaseOpen(gameState) } : { fuerFenster: true }),
       });
       const zusage: KaufZusageKonditionen | null = zusageAusVorschau(vorschau);
