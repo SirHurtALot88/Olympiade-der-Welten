@@ -22,7 +22,7 @@ import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
 import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
 import { meldeHintergrundArbeit } from "@/lib/hintergrund/hintergrund-arbeit";
 import { istKaderplanAktiv } from "@/lib/ai/organic-squad/draft-adapter";
-import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { mitZielwertSpeicher, preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istFavorit, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type {
   Player,
@@ -463,7 +463,8 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
     return naechster.verlauf[naechster.verlauf.length - 1]!;
   }
 
-  const bewertung = bewerteKiPick({ gameState, saveId, draft, teamId: zug.teamId, topN: 3 });
+  // Die Bewertung liest nur: je Stand einmal rechnen, was sie mehrfach fragt (Schalter, Preise, Gehaltskurve).
+  const bewertung = mitPreisMerker(() => bewerteKiPick({ gameState, saveId, draft, teamId: zug.teamId, topN: 3 }));
   const top3 = bewertung.top.map((eintrag) => ({ playerId: eintrag.playerId, nutzen: eintrag.nutzen }));
   if (bewertung.kind !== "buy") {
     const naechster = mitKaderplanGrund(
@@ -519,7 +520,7 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
             .map((spieler) => spieler.id)
         : [],
     kaufe: (playerId) => {
-      const ergebnis = executeLocalTransfermarktBuy({
+      const ergebnis = mitPreisMerker(() => executeLocalTransfermarktBuy({
         saveId,
         seasonId: gameState.season.id,
         teamId: zug.teamId,
@@ -529,7 +530,7 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
         draftFestkonditionen: true,
         localRunContext: ctx,
         deferPersist: true,
-      });
+      }));
       return ergebnis.transferCreated && ergebnis.transferId
         ? { ok: true, ergebnis }
         : { ok: false, grund: ergebnis.blockingReasons[0] ?? null };
@@ -706,7 +707,7 @@ export function laufeKiZuege(input: {
 }): LigaDraftKiSchrittErgebnis {
   const maxPicks = Math.max(1, Math.floor(input.maxPicks ?? 1));
   const frist = input.zeitBudgetMs != null ? Date.now() + Math.max(0, input.zeitBudgetMs) : null;
-  return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+  return mitZielwertSpeicher(() => mitFrischemStand(input.persistence, input.saveId, (ctx) => {
     pruefeStand(draftAusKontext(ctx), input.erwarteteNr);
     // CLAUDE-DRAFT: ist der Monatsdeckel erreicht, traegt der Spielstand den Hinweis (Postfach-Meldung fuer die Menschen).
     const hinweis = neuerClaudeDraftHinweis(ctx.save.gameState);
@@ -744,7 +745,7 @@ export function laufeKiZuege(input: {
       else if (!zug.automatisch) halt = "mensch_am_zug";
     }
     return { eintraege, draft: ende, halt };
-  });
+  }));
 }
 
 /**
