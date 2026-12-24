@@ -11,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { lokaleUmgebung } from "./server-schalter.mjs";
+import { nimmSperre } from "./sperre.mjs";
 
 const args = process.argv.slice(2);
 const wert = (name, sonst) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : sonst);
@@ -119,37 +120,6 @@ async function starteServer(env) {
   throw new Error("Server antwortet nach 5 Minuten nicht");
 }
 
-/** Lebt der Prozess mit dieser Nummer noch? */
-const lebt = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (fehler) {
-    return fehler.code === "EPERM";
-  }
-};
-
-/**
- * Nur ein Start je Ordner: ein zweites Fenster, waehrend das erste noch baut, wuerde beim Schliessen dessen Ausleihe
- * beenden. Liefert false, wenn schon einer laeuft. Ein Rest von vor dem letzten Hochfahren zaehlt nicht.
- */
-function nimmSperre() {
-  const datei = path.join(ordner, "laeuft.pid");
-  for (let versuch = 0; versuch < 2; versuch += 1) {
-    try {
-      writeFileSync(datei, `${process.pid} ${Date.now()}`, { flag: "wx" });
-      process.on("exit", () => rmSync(datei, { force: true }));
-      return true;
-    } catch (fehler) {
-      if (fehler.code !== "EEXIST") throw fehler;
-      const [pid, seit] = lese(datei).split(" ").map(Number);
-      if (seit > Date.now() - os.uptime() * 1000 && lebt(pid)) return false;
-      rmSync(datei, { force: true });
-    }
-  }
-  return false;
-}
-
 function oeffne(url) {
   const [befehl, argumente] =
     // `explorer` statt `cmd /c start`: Avast hat am 24.12. eine Befehlszeile ueber cmd.exe blockiert.
@@ -165,10 +135,12 @@ async function main() {
     if (!ohneBrowser) oeffne(adresse);
     return;
   }
-  if (!nimmSperre()) {
+  const freigabe = nimmSperre(path.join(ordner, "laeuft.pid"));
+  if (!freigabe) {
     console.log("Das Spiel startet schon in einem anderen Fenster. Bitte dort warten.");
     return;
   }
+  process.on("exit", freigabe);
   const spielstand = path.join(ordner, "spielstand", "oly-app.sqlite");
   const basisEnv = () => lokaleUmgebung({ composePfad: path.join(spiel, "deploy", "hetzner", "docker-compose.yml"), spielstand, port: PORT });
   await pakete();

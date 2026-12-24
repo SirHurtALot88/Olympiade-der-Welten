@@ -90,11 +90,24 @@ export function pruefePcSperre(db: Database.Database, saveId: string): void {
 /**
  * Nach dem Ende einer Ausleihe darf ein Fenster, das vorher geladen wurde, nicht mehr schreiben: es wuerde alles
  * ueberschreiben, was am PC gespielt wurde. Anders als der allgemeine Spielstand-Schutz gilt das immer als "abweisen".
+ *
+ * Auch eine HOEHERE Version als die gespeicherte ist alt: das Fenster stammt dann von einem Stand, den die andere Seite
+ * ersetzt hat (der PC hatte ohne Netz mehr Zuege gemacht als die Website danach). Ueber diesen Weg steigt die Version
+ * sonst nur, ein Schreiber kann also nie ehrlich voraus sein.
  */
-export function pruefeStandNachAusleihe(db: Database.Database, saveId: string, geleseneVersion: number | null | undefined): void {
+export function pruefeStandNachAusleihe(
+  db: Database.Database,
+  saveId: string,
+  geleseneVersion: number | null | undefined,
+  gespeicherteVersion: number | null | undefined,
+): void {
   // Auf beiden Seiten: am PC setzt das Herunterladen die Grenze, damit ein Fenster von vorher nichts zurueckschreibt.
   if (pcAbgleichRolle() === "aus" || !Number.isFinite(geleseneVersion)) return;
-  const grenze = leseAusleihe(db, saveId)?.end_version;
-  if (grenze == null || (geleseneVersion as number) >= grenze) return;
-  throw new KoopSchreibkonfliktError({ saveId, geleseneVersion: geleseneVersion as number, gespeicherteVersion: grenze });
+  const ausleihe = leseAusleihe(db, saveId);
+  if (!ausleihe) return;
+  const gelesen = geleseneVersion as number;
+  const grenze = ausleihe.end_version;
+  const voraus = Number.isFinite(gespeicherteVersion) && gelesen > (gespeicherteVersion as number);
+  if (!voraus && (grenze == null || gelesen >= grenze)) return;
+  throw new KoopSchreibkonfliktError({ saveId, geleseneVersion: gelesen, gespeicherteVersion: gespeicherteVersion ?? grenze ?? 0 });
 }

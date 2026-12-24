@@ -134,7 +134,7 @@ export function createPersistenceService(): PersistenceService {
           geleseneVersion: gameState.saveVersion,
           gespeicherteVersion: existing?.gameState.saveVersion,
         });
-        pruefeStandNachAusleihe(getDatabase(), saveId, gameState.saveVersion);
+        pruefeStandNachAusleihe(getDatabase(), saveId, gameState.saveVersion, existing?.gameState.saveVersion);
       }
       // Stempel `vertrauenAktuell`: ein Vorstandsvertrauen fuer Anzeige und Budget-Freigabe (`vertrauen-abgleich.ts`).
       // Abgaenge aus offenen Aufstellungen: an dieser Stelle kommt jeder Verkauf vorbei (`aufstellung-kader-abgleich.ts`).

@@ -2,7 +2,7 @@
  * PC-Abgleich (`docs/regeln/pc-abgleich.md`): Server und PC sind hier zwei eigene Datenbankdateien in EINEM Prozess. Der
  * PC ruft die echte Route auf; vor jedem Aufruf wird auf die Server-Datei umgeschaltet, danach zurueck.
  */
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -15,6 +15,7 @@ import { createSaveRepository, vergissZwischenstaende } from "@/lib/persistence/
 import { closeDatabaseForMaintenance, getDatabase } from "@/lib/persistence/sqlite";
 import { GET as route, POST as routePost } from "@/app/api/pc-abgleich/[aktion]/route";
 import { apiBrauchtAnmeldung } from "@/proxy";
+import { nimmSperre } from "@/scripts/lokal/sperre.mjs";
 import { leseAusleihe } from "@/lib/pc-abgleich/ausleihe";
 import { erzeugeGeraeteSchluessel, pruefeGeraeteSchluessel, sperreGeraeteVon } from "@/lib/pc-abgleich/geraete";
 import { leseZustand, pcAgent, type PcZustand } from "@/lib/pc-abgleich/pc-agent";
@@ -322,6 +323,44 @@ describe("PC-Abgleich: Luecken aus der Pruefung", () => {
     spiele(1);
     expect(kasse()).toBe(geholt + 1);
   }, 120_000);
+
+  it("A: ein Fenster mit HOEHERER Version als der geholte Stand schreibt nicht, am PC wie auf der Website", async () => {
+    await frischGeliehen();
+    netz.weg = true;
+    for (let i = 0; i < 4; i += 1) spiele(40);
+    const altesFenster = stand();
+    auf("server", () => {
+      uebernehmen("chris", saveId);
+      spiele(1);
+      expect(stand().saveVersion!).toBeLessThan(altesFenster.saveVersion!);
+      expect(() => spiele(1, altesFenster)).toThrow();
+    });
+    netz.weg = false;
+    expect(await agent.wiederAufnehmen("")).toBe("neu-holen");
+    await agent.leiheAus(saveId, "");
+    const geholt = kasse();
+    expect(() => spiele(1, altesFenster)).toThrow();
+    expect(kasse()).toBe(geholt);
+    // Normale Zuege, auch zwei nacheinander aus demselben frisch gelesenen Stand, gehen weiter.
+    spiele(1);
+    spiele(1);
+    expect(kasse()).toBe(geholt + 2);
+  }, 120_000);
+
+  it("B: die Startsperre gilt nur, solange sie aufgefrischt wird", () => {
+    const datei = path.join(wurzel, "laeuft.pid");
+    const freigabe = nimmSperre(datei)!;
+    expect(freigabe).toBeTypeOf("function");
+    expect(nimmSperre(datei)).toBeNull();
+    // Harter Abbruch: die Datei bleibt liegen, die Nummer gehoert inzwischen einem anderen laufenden Prozess.
+    const alt = new Date(Date.now() - 61_000);
+    utimesSync(datei, alt, alt);
+    const neu = nimmSperre(datei);
+    expect(neu).toBeTypeOf("function");
+    neu!();
+    freigabe();
+    expect(existsSync(datei)).toBe(false);
+  });
 
   it("3: am PC entsteht kein neuer Spielstand, und was nur hier liegt, wird nie weggeraeumt", async () => {
     await frischGeliehen();
