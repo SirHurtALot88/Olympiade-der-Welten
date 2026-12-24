@@ -99,7 +99,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
     return (
       <div
         key={id}
-        className={`wl-z ${z.art}${gezogen === id ? " zieht" : ""}`}
+        className={`wsl-z ${z.art}${gezogen === id ? " zieht" : ""}`}
         draggable={z.art === "frei" && sort === "rang"}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";
@@ -119,27 +119,27 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
         data-testid="draft-wunsch-zeile"
         data-player-id={id}
       >
-        <span className="wl-nr t">{nr != null ? <><i aria-hidden>⠿</i>{nr}</> : null}</span>
+        <span className="wsl-nr t">{nr != null ? <><i aria-hidden>⠿</i>{nr}</> : null}</span>
         <OptimizedMediaImage className="por" src={bild} alt={name} loading="lazy" />
         <span className="nm">
           <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(id); }}>{name}</b>
           <small>{klasse ? <KlassenFarbTag className={klasse} mitAchse={false} /> : null} · {eintrag?.item.race ?? info?.race ?? ""}</small>
         </span>
-        <span className="wl-ovr">{ovr ? <b className={`t ${stufenKlasseFuerSichtWert(ovr, OVR_SPALTE, k.stufenSchwellen)}`}>{ovr.text}</b> : null}</span>
+        <span className="wsl-ovr">{ovr ? <b className={`t ${stufenKlasseFuerSichtWert(ovr, OVR_SPALTE, k.stufenSchwellen)}`}>{ovr.text}</b> : null}</span>
         <span className="re">{z.art === "frei" && eintrag ? <b className="t">{mwSpanneText(eintrag.item.marketValue ?? 0, eintrag.item.marktwertSpanne)}</b> : z.art !== "frei" && z.art !== "vergeben" ? <b className="t">{de(z.eintrag.abloese ?? 0)}</b> : null}</span>
         <span className="re">{z.art === "frei" && eintrag ? <b className="t">{eintrag.item.gehaltSpanne ? gehaltSpanneText(eintrag.item.salary, eintrag.item.gehaltSpanne) : de(eintrag.item.salary ?? 0)}</b> : z.art === "meiner" ? <b className="t">{de(z.eintrag.gehalt ?? 0)}</b> : null}</span>
-        <span className="wl-stand">
+        <span className="wsl-stand">
           {z.art === "frei" ? (
             z.sperre ? <span className="tag w">{WUNSCH_SPERRE_TEXT[z.sperre]}</span> : <span className="tag g">frei</span>
           ) : z.art === "meiner" ? (
             <span className="tag go">in deinem Kader</span>
           ) : z.art === "weg" ? (
-            <span className="wl-weg">weg an <b>{k.teamName(z.eintrag.teamId)}</b> · {rundePick(z.eintrag, a.anzeigeVersatz)}</span>
+            <span className="wsl-weg">weg an <b>{k.teamName(z.eintrag.teamId)}</b> · {rundePick(z.eintrag, a.anzeigeVersatz)}</span>
           ) : (
-            <span className="wl-weg">nicht mehr frei</span>
+            <span className="wsl-weg">nicht mehr frei</span>
           )}
         </span>
-        <span className="wl-knoepfe" onClick={(e) => e.stopPropagation()}>
+        <span className="wsl-knoepfe" onClick={(e) => e.stopPropagation()}>
           {z.art === "frei" && sort === "rang" ? (
             <>
               <button type="button" className="knopf klein" disabled={i <= 0} onClick={() => stelle(id, frei[i - 1]!.playerId)} title="Höher" aria-label={`${name} höher`} data-testid="draft-wunsch-hoch">▲</button>
@@ -153,15 +153,15 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
   };
 
   return (
-    <div className="wl" data-testid="draft-wunschliste">
-      <div className="wl-kopf">
+    <div className="wsl" data-testid="draft-wunschliste">
+      <div className="wsl-kopf">
         <p>
           Die KI pickt ganz normal. An deinem Zug nimmst du <b>von oben</b> den ersten, der frei und bezahlbar ist, zu seinem Wunsch bei
           Laufzeit und Gehalt. Geht keiner, hält der Draft an und du wählst selbst.
         </p>
         {laeuft ? (
           <>
-            <span className="wl-laeuft">{a.wartetAufMensch && a.amZug?.teamId !== mein.teamId ? `Wartet auf ${a.amZug ? sitzName(a.amZug.ownerId) : "Mitspieler"} …` : "Läuft …"}</span>
+            <span className="wsl-laeuft">{a.wartetAufMensch && a.amZug?.teamId !== mein.teamId ? `Wartet auf ${a.amZug ? sitzName(a.amZug.ownerId) : "Mitspieler"} …` : "Läuft …"}</span>
             <button type="button" className="knopf haupt" onClick={() => void aktionen.wunschStopp()} data-testid="draft-wunsch-stopp">Anhalten</button>
           </>
         ) : (
@@ -170,12 +170,12 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
           </button>
         )}
       </div>
-      {sperrGrund && !laeuft ? <div className="wl-hinweis">{sperrGrund}</div> : null}
+      {sperrGrund && !laeuft ? <div className="wsl-hinweis">{sperrGrund}</div> : null}
       {zeilen.length === 0 ? (
         <div className="drf-leerzeile">Noch niemand auf der Wunschliste. Mit dem ☆ im Brett „Freie Spieler“ merkst du dir Spieler.</div>
       ) : (
         <>
-          <div className="wl-z kopf">
+          <div className="wsl-z kopf">
             {spalte("rang", "Rang")}
             <span />
             {spalte("name", "Spieler")}
@@ -185,7 +185,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
             <span>Stand</span>
             <span>Reihenfolge</span>
           </div>
-          <div className="wl-liste">
+          <div className="wsl-liste">
             {gezeigt.map((z) => zeile(z, frei.indexOf(z) + 1))}
             {rest.map((z) => zeile(z, null))}
           </div>

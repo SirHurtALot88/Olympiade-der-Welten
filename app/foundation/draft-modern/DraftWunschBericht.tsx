@@ -41,27 +41,27 @@ export function WunschBericht({ k, onZu }: { k: DraftKontext; onZu: () => void }
   const offen = zeilen.flatMap((z) => (z.art === "frei" && z.sperre ? [{ playerId: z.playerId, sperre: z.sperre }] : []));
   return (
     <div className="drf-start" role="dialog" aria-modal="true" aria-label="Durchlauf beendet" data-testid="draft-wunsch-bericht">
-      <div className="drf-start-karte wl-bericht">
+      <div className="drf-start-karte wsl-bericht">
         <small>Draft am Stück</small>
         <h2>{lauf.picks.length === 1 ? "1 Spieler bekommen" : `${lauf.picks.length} Spieler bekommen`}</h2>
         {lauf.halt ? <p>{WUNSCH_HALT_TEXT[lauf.halt]}</p> : null}
-        <div className="wl-bericht-teil">
+        <div className="wsl-bericht-teil">
           {lauf.picks.map((p) => (
-            <div key={p.playerId} className="wl-b">
+            <div key={p.playerId} className="wsl-b">
               <span className="tag g">bekommen</span>
               <b>{k.spielerName(p.playerId)}</b>
               <small>Ablöse {de(p.abloese ?? 0)} C · Gehalt {de(p.gehalt ?? 0)} C{p.laufzeit != null ? ` · ${saisonsText(p.laufzeit)}` : ""}</small>
             </div>
           ))}
           {weg.map((z) => (
-            <div key={z.playerId} className="wl-b">
+            <div key={z.playerId} className="wsl-b">
               <span className="tag w">weg</span>
               <b>{k.spielerName(z.playerId)}</b>
               <small>an {k.teamName(z.eintrag.teamId)} · Pick {rundePick(z.eintrag, k.ansicht.anzeigeVersatz)}</small>
             </div>
           ))}
           {offen.map((z) => (
-            <div key={z.playerId} className="wl-b">
+            <div key={z.playerId} className="wsl-b">
               <span className="tag go">noch frei</span>
               <b>{k.spielerName(z.playerId)}</b>
               <small>{WUNSCH_SPERRE_TEXT[z.sperre]}</small>

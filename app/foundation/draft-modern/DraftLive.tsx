@@ -486,7 +486,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
           ))}
         </div>
       ) : (
-        <div className="wart"><p>Dieses Team pickt nicht mehr.</p></div>
+        <div className="wart"><p>{meinZug && !zeig ? "Dein GM hat gerade keinen Vorschlag. Wähle selbst im Brett oder lass den Pick aus." : "Dieses Team pickt nicht mehr."}</p></div>
       )}
       <div className="zfuss">
         {meinZug && k.verhandlung ? (
