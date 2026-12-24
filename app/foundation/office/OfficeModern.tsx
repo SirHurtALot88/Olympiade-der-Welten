@@ -22,6 +22,8 @@ import { OfficeGespraechTab } from "./OfficeGespraechTab";
 import { gespraecheLimit } from "@/lib/finance/vorstand-gespraech";
 import { selectTeamCaptain } from "@/lib/morale/player-demands-service";
 import { VorstandGespraech } from "./VorstandGespraech";
+import { SaisonTisch } from "./SaisonTisch";
+import { saisonTischGilt } from "@/lib/finance/verhandlungstisch-saison";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { OfficePraemienTab } from "./OfficePraemienTab";
 import { OfficeVorstandTab } from "./OfficeVorstandTab";
@@ -46,11 +48,13 @@ export type OfficeModernProps = {
   startReiter?: OfficeReiter;
   /** Spieler-Aktionen der Transfer-Bilanz (Profil, Einsatzliste, Verkaufen); fehlt sie, sind die Knoepfe aus. */
   onTransferSpielerAktion?: TransferBilanzSpielerAktion;
+  /** Vorstandsziel „verlängern“: öffnet den Verhandlungstisch für den Spieler. */
+  onVerlaengern?: (playerId: string, playerName: string) => void;
   /** Spielstand-Kennung fuer das Merken des Budget-Gespraechs. */
   saveId?: string | null;
 };
 
-export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand", onTransferSpielerAktion, saveId }: OfficeModernProps) {
+export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand", onTransferSpielerAktion, saveId, onVerlaengern }: OfficeModernProps) {
   // Transfer-Bilanz (07.12.): Postfach und „Nach dem Spieltag" oeffnen den Reiter ueber eine Anfrage (lib/foundation/office-reiter-anfrage.ts).
   const [reiter, setReiter] = useSeitenStand<OfficeReiter>("office:reiter", () => nimmOfficeReiterAnfrage() ?? startReiter);
   useEffect(() => hoereAufOfficeReiterAnfrage(setReiter), []);
@@ -65,7 +69,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
     );
   }
   const s = m.stand;
-  const aufKurs = m.ziele.filter((z) => z.anzeigeStatus === "completed" || z.anzeigeStatus === "open").length;
+  const aufKurs = m.ziele.filter((z) => (z.anzeigeStatus === "completed" || z.anzeigeStatus === "open") && !z.unterschriftFehlt).length;
   const fordert = vorstandFordertAlleAufEineKarte(gameState, teamId);
   const fragen = (b: VorstandBitteArt) => {
     setStartBitte(b);
@@ -106,7 +110,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
       ) : (
         "—"
       ),
-      satz: !s.gedeckelt ? "Gespräche ab Saison 2" : m.gespraech.frei > 0 ? "Ein Gespräch mit dem Vorstand ist noch frei" : "Keine Gespräche mehr in dieser Saison",
+      satz: !s.gedeckelt ? "Gespräche ab Saison 2" : m.gespraech.frei > 1 ? `${m.gespraech.frei} Gespräche mit dem Vorstand sind noch frei` : m.gespraech.frei === 1 ? "Ein Gespräch mit dem Vorstand ist noch frei" : "Keine Gespräche mehr in dieser Saison",
     },
     ...(toepfeAbSaison1(gameState)
       ? [
@@ -176,6 +180,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
             onSprechen={() => wechsle("gespraech")}
             fordert={fordert}
             kannSchreiben={schreiben}
+            onVerlaengern={onVerlaengern}
             onFordertAnnehmen={onVorstandAktion ? () => void onVorstandAktion({ aktion: "vorstand_fordert_annehmen" }) : undefined}
           />
         ) : reiter === "budget" ? (
@@ -184,11 +189,13 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
           </div>
         ) : (
           <div
-            className={`off-ansicht${reiter === "gespraech" && vorstandGespraechNeuFuer(gameState) ? " off-ansicht--gespraech" : ""}`}
+            className={`off-ansicht${reiter === "gespraech" && (saisonTischGilt(gameState) || vorstandGespraechNeuFuer(gameState)) ? " off-ansicht--gespraech" : ""}`}
             data-testid={`office-ansicht-${reiter}`}
           >
             {reiter === "gespraech" ? (
-              vorstandGespraechNeuFuer(gameState) ? (
+              saisonTischGilt(gameState) ? (
+                <SaisonTisch key={`${teamId}-${gameState.season.id}`} m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} onFertig={() => wechsle("vorstand")} />
+              ) : vorstandGespraechNeuFuer(gameState) ? (
                 <VorstandGespraech m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
               ) : (
                 <OfficeGespraechTab m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />

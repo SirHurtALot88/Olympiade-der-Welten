@@ -2,7 +2,7 @@
  * DAS VEREINBARTE SAISONZIEL (24.12., Regel `lib/resolve/vorstand-ein-ziel.ts`). Ohne Abhaengigkeiten zum Budget-Gespraech, damit `lib/board`
  * es lesen kann. Nur Vereinbarungen, die unter der Regel unterschrieben wurden (`ersetzt`), verschieben das Ziel.
  */
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { AlleAufEineKarteRecord, GameState } from "@/lib/data/olyDataTypes";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
@@ -21,8 +21,17 @@ export function getauschtesRangZiel(gameState: GameState, teamId: string): numbe
   return o?.lattenTausch ? o.lattenTausch.marke - (o.lattenTausch.verschiebung ?? 0) : null;
 }
 
+/** „Alles auf eine Karte“, das das Saisonziel ersetzt (Vereinbarung unter `vorstandEinZiel`), oder `null`. */
+export function ersetzendeKarte(gameState: GameState, teamId: string): AlleAufEineKarteRecord | null {
+  const z = gameState.seasonState?.vorstandBudget?.[teamId];
+  const karte = z && z.seasonId === gameState.season?.id ? z.alleAufEineKarte : null;
+  return karte?.ersetzt ? karte : null;
+}
+
 /** Um so viele Plaetze verschiebt das Vereinbarte das Rang-Ziel des Vorstands: positiv = leichter (groessere Rangzahl), negativ = hoeher. */
 export function vereinbarteZielVerschiebung(gameState: GameState, teamId: string): number {
+  const karte = ersetzendeKarte(gameState, teamId);
+  if (karte) return karte.zielRang - (karte.basisRang ?? karte.zielRang);
   const z = gameState.seasonState?.vorstandBudget?.[teamId];
   const tief = z && z.seasonId === gameState.season?.id && !z.alleAufEineKarte && z.zielTief?.ersetzt ? (z.zielTief.plaetze ?? 2) : 0;
   const hoch = lesVorstandGespraech(gameState, teamId)

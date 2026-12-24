@@ -1078,7 +1078,8 @@ button.fb-chip:hover {
 }
 @media (min-width: 761px) {
   .foundation-shell.app-shell:has(.foundation-shell-layout.is-bc-rail) {
-    width: calc(100vw - var(--rw));
+    /* Nicht `100vw`: das zählt den senkrechten Rollbalken von Windows mit und schiebt dann auch quer einen Balken rein (24.12.). */
+    width: auto;
     margin-left: var(--rw);
   }
 }

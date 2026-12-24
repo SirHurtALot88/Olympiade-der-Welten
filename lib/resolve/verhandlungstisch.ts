@@ -4,8 +4,9 @@
  * Anlass, Chris 24.12.: „nee nicht mit so einzelnen punkten sondern so ein verhandlungsmenü wie bei civilization wo man einzelne punkte
  * hinzufügen kann oder bie warhammer total war … modular bauen“, Mockup „Verhandlungstisch“ abgenommen mit „ja genau so!“.
  *
- * NUR NEUE SPIELE (Muster `vorstandRegler`): nur der Weg „neues Spiel“ stempelt `neu`; Laden, Saisonwechsel und Spieltag führen den Wert fort
- * und schalten nie von `alt` auf `neu`. Rückweg `OLY_VERHANDLUNGSTISCH=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`.
+ * AUCH LAUFENDE SPIELE (Chris 24.12.: „aber der verhandlungstisch muss immer funktionieren im neuen stil“). Der Tisch ist ein Weg zu verhandeln,
+ * keine Wertung: er gilt sofort, auch mitten in der Saison; Unterschriebenes und verbrauchte Gespräche bleiben. Rückweg
+ * `OLY_VERHANDLUNGSTISCH=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`.
  * Abfrage nur `verhandlungstischAktivFuer(gameState)`, nie `process.env` in einem Rechenweg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -15,8 +16,11 @@ export type Verhandlungstisch = "alt" | "neu";
 
 export type VerhandlungstischWechsel = RegelWechsel<Verhandlungstisch>;
 
-/** `ursprung: "neu"` = das Spiel wurde mit Verhandlungstisch angelegt (einzige Marke, die den Rueckweg von der Dauerregel `alt` unterscheidet). */
-export type VerhandlungstischStempel = RegelStempel<Verhandlungstisch> & { ursprung?: "neu" };
+/**
+ * `alle: true` = Stempel der Fassung für alle Spiele. Stempel ohne diese Marke stammen aus der kurzen Fassung „nur neue Spiele“ (dort trug
+ * jedes laufende Spiel `alt`) und zählen nicht mehr.
+ */
+export type VerhandlungstischStempel = RegelStempel<Verhandlungstisch> & { alle?: true };
 
 export const VERHANDLUNGSTISCH_VORGABE: Verhandlungstisch = "neu";
 
@@ -34,47 +38,41 @@ export const verhandlungstischSchalter = kern.schalter;
 
 type Quelle = RegelStempelQuelle & { seasonState?: { verhandlungstisch?: VerhandlungstischStempel | null } | null };
 
-function istTischSpiel(gameState: Quelle): boolean {
-  return gameState?.seasonState?.verhandlungstisch?.ursprung === "neu";
+const gueltig = (gameState: Quelle): VerhandlungstischStempel | null => {
+  const stempel = gameState?.seasonState?.verhandlungstisch;
+  return stempel?.alle && stempel.wechsel?.length ? stempel : null;
+};
+
+/** Stempel nach dem Laden (rein); `null` ohne bekannte Saison. */
+export function verhandlungstischStempelNachLaden(gameState: Quelle, schalter: Verhandlungstisch = kern.schalter()): VerhandlungstischStempel | null {
+  if (!gameState) return null;
+  if (gueltig(gameState)) {
+    const stempel = kern.stempelNachLaden(gameState, schalter);
+    return stempel ? { ...stempel, alle: true } : null;
+  }
+  const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id ?? null;
+  return seasonId ? { seasonId, wechsel: [{ ab: null, format: schalter }], alle: true } : null;
 }
 
-/** Ein Spiel, das nie mit Verhandlungstisch angelegt wurde, bleibt `alt`, egal was der Server sagt. */
-function wirksamerSchalter(gameState: Quelle): Verhandlungstisch {
-  return istTischSpiel(gameState) ? kern.schalter() : "alt";
-}
-
-/** Stempel nach dem Laden (rein); `null` ohne bekannte Saison. Fuehrt den Wert der Vorsaison fort, schaltet nie von `alt` auf `neu`. */
-export function verhandlungstischStempelNachLaden(gameState: Quelle, schalter?: Verhandlungstisch): VerhandlungstischStempel | null {
-  return kern.stempelNachLaden(gameState, schalter ?? wirksamerSchalter(gameState));
-}
-
-function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<Verhandlungstisch> | null, ursprungNeu: boolean): T {
-  if (!gameState?.seasonState || !stempel) return gameState;
-  const neu: VerhandlungstischStempel = ursprungNeu ? { ...stempel, ursprung: "neu" } : stempel;
-  const alt = (gameState.seasonState as unknown as Record<string, unknown>).verhandlungstisch;
+/** LADE-MIGRATION, SAISONWECHSEL und SPIELTAG: setzt bzw. ergaenzt `seasonState.verhandlungstisch`. Rein und idempotent. */
+export function stempleVerhandlungstisch<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
+  if (!gameState?.seasonState) return gameState;
+  const neu = verhandlungstischStempelNachLaden(gameState as Quelle);
+  if (!neu) return gameState;
+  const alt = gameState.seasonState.verhandlungstisch;
   if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, verhandlungstisch: neu } };
 }
 
-/** LADE-MIGRATION, SAISONWECHSEL und SPIELTAG: setzt bzw. ergaenzt `seasonState.verhandlungstisch`, ohne je von `alt` auf `neu` zu schalten. Rein und idempotent. */
-export function stempleVerhandlungstisch<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
-  if (!gameState?.seasonState) return gameState;
-  return schreibe(gameState, verhandlungstischStempelNachLaden(gameState as Quelle), istTischSpiel(gameState as Quelle));
-}
+/** NEUES SPIEL: derselbe Stempel (der Tisch gilt fuer alle Spiele). */
+export const stempleVerhandlungstischNeuesSpiel = stempleVerhandlungstisch;
 
-/** NEUES SPIEL (einziger Weg nach `neu`): stempelt ab Saison 1 mit dem Schalter des Servers. Rein und idempotent. */
-export function stempleVerhandlungstischNeuesSpiel<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
-  if (!gameState?.seasonState) return gameState;
-  const schonAlt = Boolean(gameState.seasonState.verhandlungstisch) && !istTischSpiel(gameState as Quelle);
-  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, schonAlt ? "alt" : kern.schalter()), !schonAlt && kern.schalter() === "neu");
-}
-
-/** Die Regel eines Spieltags (EINE Quelle). Ohne gueltigen Stempel der Saison: Wert der Vorsaison, sonst `alt`. */
+/** Die Regel eines Spieltags (EINE Quelle). Ohne gueltigen Stempel: der Schalter. */
 export function verhandlungstischFuer(gameState: Quelle, matchdayId?: string | null): Verhandlungstisch {
-  const stempel = gameState?.seasonState?.verhandlungstisch;
   const saisonId = gameState?.seasonState?.seasonId ?? gameState?.season?.id ?? null;
-  if (stempel && saisonId && stempel.seasonId === saisonId && stempel.wechsel?.length) return kern.fuer(gameState, matchdayId);
-  return wirksamerSchalter(gameState);
+  const stempel = gueltig(gameState);
+  if (stempel && saisonId && stempel.seasonId === saisonId) return kern.fuer(gameState, matchdayId);
+  return kern.schalter();
 }
 
 /** NOTBREMSE `OLY_VERHANDLUNGSTISCH=alt-sofort` (kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */

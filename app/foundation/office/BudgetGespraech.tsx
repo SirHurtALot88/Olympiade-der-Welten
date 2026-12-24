@@ -35,7 +35,7 @@ import {
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabellen";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
-import { beurteileTisch, tischLage, verhandlungstischGilt, type TischWahl } from "@/lib/finance/verhandlungstisch";
+import { bereinigeTischWahl, beurteileTisch, rechneTisch, tischGesperrt, tischLage, verhandlungstischGilt, wasBrauchstDu, wasGibstDu, type TischLage, type TischWahl } from "@/lib/finance/verhandlungstisch";
 import { BEREICH_WORT } from "@/lib/finance/verhandlungstisch-punkte";
 import { lesVorstandZustand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { CHARAKTER_TEXT, VERHANDLUNG_VERTRAUEN_FAKTOR, gespraechCharakter, verhandlungNeuFuer } from "@/lib/finance/vorstand-gespraech";
@@ -48,7 +48,7 @@ import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { C, prozent, vz, zahl } from "./office-format";
 
 import BudgetHebelSpalten from "./BudgetHebelSpalten";
-import { Verhandlungstisch, type TischKachel } from "./Verhandlungstisch";
+import { Verhandlungstisch, type TischKachel, type TischWerk } from "./Verhandlungstisch";
 
 import "./budget-gespraech.css";
 
@@ -151,16 +151,31 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const setze = (p: Partial<BudgetWahl>, neuVerhandeln = true) => setWahl((w) => ({ ...w, ...p, ...(neuVerhandeln && ("ambition" in p || "ruecklage" in p) ? { zusagen: [] } : {}) }));
 
   async function unterschreibe(mitWahl: BudgetWahl, mitPunkten: TischWahl = punkte) {
-    if (!onAktion) return;
+    if (!onAktion) return false;
     setBusy(true);
     try {
       const r = await onAktion(tischModus ? { aktion: "tisch_unterschreiben", punkte: mitPunkten } : { aktion: "budget_unterschreiben", wahl: mitWahl });
       setMeldung(r.meldung);
       if (r.ok) setSchritt(3);
+      return r.ok;
     } finally {
       setBusy(false);
     }
   }
+
+  // „Vorstandsforderungen ohne Änderung akzeptieren“ (Chris 24.12.): sein Vorschlag gilt, auch wenn vorher etwas ausgewählt war, und das
+  // Gespräch ist zu. Schon Unterschriebenes bleibt. Kostet kein Vertrauen und kein Gespräch.
+  async function ohneAenderung() {
+    if (!unterschrieben && darf && !(await unterschreibe(budgetStartWahl(gameState, teamId), {}))) return;
+    setWahl(budgetStartWahl(gameState, teamId));
+    if (imTor) {
+      // Im Tor führt „Weiter“ erst, wenn alle unterschrieben haben; sonst bleibt die Vereinbarung stehen.
+      if (onFertig && wartetAuf.length === 0) onFertig();
+    } else onZurueck?.();
+  }
+  const ohneKnopf = (
+    <button type="button" className="btn" data-testid="vt-ohne-aenderung" disabled={busy} onClick={() => void ohneAenderung()}>Vorstandsforderungen ohne Änderung akzeptieren</button>
+  );
 
   // Kader-Ausblick: wie viele Spieler tragen beide Toepfe zum Marktpreis (Median des freien Marktes).
   const platzFee = Math.max(1, u.standVorschlag.kaderpflicht.platzAbloese);
@@ -441,7 +456,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       </div>
       <div className="fuss" data-testid="budget-weg">
         <span className="hin">{tischModus ? "Sie können den Vorschlag so annehmen oder am Tisch verhandeln." : "Sie können den Vorschlag so annehmen oder verhandeln. Höchstens drei Schritte."}</span><span className="sp" />
-        <button type="button" className="btn" onClick={() => { setWahl(budgetStartWahl(gameState, teamId)); setPunkte({}); setSchritt(3); }}>Vorschlag annehmen</button>
+        {ohneKnopf}
         <button type="button" className="btn ja" onClick={() => setSchritt(2)}>Verhandeln<BcIcon name="rechts" /></button>
       </div>
     </>
@@ -482,6 +497,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       <div className="fuss">
         <button type="button" className="btn" onClick={() => setSchritt(1)}><BcIcon name="zurueck" />Lage</button><span className="sp" />
         <span className="hin">{u.urteil === "zustimmung" ? "Der Vorstand sagt zu. Weiter zur Vereinbarung." : u.urteil === "gegenangebot" ? "Gegenangebot annehmen oder anders balancieren." : "Abgelehnt: so kommt keine Vereinbarung zustande."}</span>
+        {ohneKnopf}
         <button type="button" className="btn ja" disabled={u.urteil !== "zustimmung"} onClick={() => setSchritt(3)}>Zur Vereinbarung<BcIcon name="rechts" /></button>
       </div>
     </>
@@ -531,6 +547,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       <div className="fuss">
         <button type="button" className="btn" onClick={() => setSchritt(1)}><BcIcon name="zurueck" />Lage</button><span className="sp" />
         <span className="hin">{u.urteil === "zustimmung" ? "Der Vorstand sagt zu. Weiter zur Vereinbarung." : u.urteil === "gegenangebot" ? "Gegenangebot annehmen oder kleiner bitten." : "Abgelehnt: so kommt keine Vereinbarung zustande."}</span>
+        {ohneKnopf}
         <button type="button" className="btn ja" disabled={u.urteil !== "zustimmung"} onClick={() => setSchritt(3)}>Zur Vereinbarung<BcIcon name="rechts" /></button>
       </div>
     </>
@@ -625,6 +642,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       <div className="fuss">
         <button type="button" className="btn" onClick={() => setSchritt(2)} disabled={gekauft}><BcIcon name="zurueck" />Nachverhandeln</button><span className="sp" />
         <span className="hin">{meldung ?? (gekauft ? "Es wurde schon gekauft: die Vereinbarung steht." : unterschrieben ? "Gestempelt. Die Töpfe gelten ab dem ersten Pick." : "Mit der Unterschrift gelten die Töpfe für die ganze Saison.")}</span>
+        {unterschrieben ? null : ohneKnopf}
         {unterschrieben && onFertig ? (
           <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>{fertigLabel}<BcIcon name="rechts" /></button>
         ) : (
@@ -749,9 +767,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     })();
     return (
       <Verhandlungstisch
-        lage={lageTisch}
+        werk={tischWerk(lageTisch)}
         wahl={punkte}
-        onWahl={setPunkte}
+        onWahl={(w) => setPunkte(w as TischWahl)}
         wappen={wappen}
         teamName={team?.name ?? teamId}
         manager={tisch.find((z) => z.teamId === teamId)?.ownerLabel ?? "Manager"}
@@ -762,7 +780,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         kacheln={kacheln}
         vertrauenKachel={{ gut: u.folge.ok, schlecht: u.folge.nein }}
         onLage={() => setSchritt(1)}
-        onAbschliessen={(w) => void unterschreibe(u.wirksam, w)}
+        onOhneAenderung={() => void ohneAenderung()}
+        onAbschliessen={(w) => void unterschreibe(u.wirksam, w as TischWahl)}
         darf={darf}
         meldung={meldung ?? (gekauft ? "Es wurde schon gekauft: die Vereinbarung steht." : null)}
       />
@@ -783,6 +802,22 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       )}
     </div>
   );
+}
+
+/** Der Tisch vor dem Draft für die Seite: die Punkte und die Rechnung aus `lib/finance/verhandlungstisch.ts`. */
+function tischWerk(lage: TischLage): TischWerk {
+  return {
+    charakter: lage.angebot.charakter,
+    gib: lage.angebot.gib,
+    nimm: lage.angebot.nimm,
+    vertrauen: lage.vertrauen,
+    sperre: lage.sperre,
+    bereinige: (w) => bereinigeTischWahl(lage.angebot, w as TischWahl),
+    gesperrt: (w) => tischGesperrt(lage.angebot, w as TischWahl),
+    rechne: (w) => rechneTisch(lage, w as TischWahl),
+    brauche: (w) => wasBrauchstDu(lage, w as TischWahl),
+    gibst: (w) => wasGibstDu(lage, w as TischWahl),
+  };
 }
 
 /** Eine Seite des Tisches für die Vereinbarung: eine Zeile in Worten, die Einzelheiten im Hover. */

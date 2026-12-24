@@ -43,6 +43,7 @@ export const SEITEN_INFO = {
           "**Zwei Gespräche je Saison.** Zustimmung und angenommener Gegenvorschlag verbrauchen eines, Ablehnung und gesperrte Bitten nicht.",
           "**Ein Zweites Gespräch abzugeben** kostet ein späteres Gespräch dieser Saison.",
           "**Ziele tauschen geht immer:** es gibt stets drei Ersatzangebote, nie „kein Ersatz“.",
+          "**„Vorstandsforderungen ohne Änderung akzeptieren“** schließt das Gespräch: kein Vertrauen, kein verbrauchtes Gespräch, alles bleibt wie es ist.",
         ],
       },
       {

@@ -60,7 +60,7 @@ import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/
 import { notReserveAktivFuer, notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { topfPlanungTvAnteil } from "@/lib/sponsors/sponsor-topf-planung";
-import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
+import { erloesFolgtFreigabe, verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 import { draftGeldFaktorFuer, festeEinnahmenFuer, gehaltBasisNeuFuer, planbareEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
@@ -527,7 +527,7 @@ export type VorstandBudgetStand = {
   anteil: number;
   /** Wirksame Transfer-Quote (nach Lockerung bzw. „Alles auf eine Karte“). */
   wirksamerAnteil: number;
-  /** Anteil der Verkaufserlöse, der im Fenster frei ist (1, mit Stempel `notReserve` 0,9). Anzeige und Buchung lesen dieselbe Zahl. */
+  /** Anteil der Verkaufserlöse, der im Fenster frei ist: die wirksame Freigabe (Stempel `erloesNachFreigabe`), davor 0,9 (`notReserve`) bzw. 1. Anzeige und Buchung lesen dieselbe Zahl. */
   erloesFrei: number;
   /** Vertrauen, mit dem gerechnet wird (gespeichert + noch nicht wirksame Anzapf-Kosten), oder null. */
   vertrauen: number | null;
@@ -984,6 +984,8 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
 
   let transferGesamt: number;
   if (!gedeckelt) transferGesamt = Math.max(0, anfangskasse + verkaeufe);
+  // „Alles“ ist eine Freigabe von 100 %: mit `erloesNachFreigabe` sind dann auch die Erlöse voll frei, der Puffer bleibt nur auf der Kasse.
+  else if (alle && erloesFolgtFreigabe(gameState)) transferGesamt = Math.max(0, Math.max(0, anfangskasse) * (1 - ALLES_PUFFER_ANTEIL) + verkaeufe);
   else if (alle) transferGesamt = Math.max(0, (Math.max(0, anfangskasse) + verkaeufe) * (1 - ALLES_PUFFER_ANTEIL));
   else transferGesamt = gesamtBei(q0, verkaeufe) + (lockerungAktiv ? mehrFrei : 0);
 
@@ -1007,7 +1009,9 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
-      frei = Math.min(frei, Math.max(0, cash - ALLES_PUFFER_ANTEIL * (Math.max(0, anfangskasse) + verkaeufe)));
+      // Mit `erloesNachFreigabe` mindert dieser Boden die Verkaufserlöse nicht: bei 100 % und mehr sind sie voll frei.
+      const pufferAuf = Math.max(0, anfangskasse) + (erloesFolgtFreigabe(gameState) ? 0 : verkaeufe);
+      frei = Math.min(frei, Math.max(0, cash - ALLES_PUFFER_ANTEIL * pufferAuf));
     }
     // SAISON_KREDIT (22.12.): das fuer Gehaelter geliehene Geld dieser Saison ist nicht fuer Abloesen oder Gebaeude da.
     if (saisonKreditReserve > 0) frei = Math.min(frei, Math.max(0, cash - saisonKreditReserve));
@@ -1279,7 +1283,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     stufe: draftVoll ? "hoch" : freigabe.stufe,
     anteil: q0,
     wirksamerAnteil,
-    erloesFrei: verkaufserloeseFreiAnteil(q0, gameState),
+    erloesFrei: verkaufserloeseFreiAnteil(wirksamerAnteil, gameState),
     vertrauen: freigabe.vertrauen,
     freigegebenGesamt: r2(transferGesamt),
     ausgegeben: r2(ausgegebenTransfer),

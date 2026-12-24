@@ -125,7 +125,7 @@ export const KAPITEL: readonly Kapitel[] = [
         id: "budget.weg", art: "K", ziel: t("budget-weg"),
         titel: "Annehmen oder verhandeln",
         was: "Du kannst den Vorschlag nehmen, wie er ist, oder um mehr Geld bitten.",
-        tust: "„Vorschlag annehmen“ geht sofort zur Unterschrift. „Verhandeln“ öffnet die Verhandlung.",
+        tust: "„Vorstandsforderungen ohne Änderung akzeptieren“ unterschreibt seinen Vorschlag und schließt das Gespräch. „Verhandeln“ öffnet die Verhandlung.",
         wirkt: "Jede Bitte kostet Punkte, jede Zusage bringt welche. Gebrochene Zusagen kosten später Vertrauen.",
         bereich: "vorstand",
       },

@@ -28,6 +28,8 @@
  */
 import type { GameState, TeamSeasonObjectiveRecord } from "@/lib/data/olyDataTypes";
 import { getRemainingMatchdays, vorDemErstenSpieltag } from "@/lib/board/team-season-objectives-service";
+import { lieblingZielNeuFuer } from "@/lib/board/liebling-ziel";
+import { LIEBLING_ZIEL_ID } from "@/lib/board/vorstand-ziele-erweitert";
 import { isBattleModeSave } from "@/lib/season/game-mode";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { bestReachableRank, maxPointsPerMatchdayFor } from "@/lib/season/title-race";
@@ -105,6 +107,11 @@ export function berechneZielKurs(gameState: GameState, objective: TeamSeasonObje
     begruendung,
     verbleibendeSpieltage: rest,
   });
+
+  // VERLAENGERN-ZIEL (24.12.): „auf Kurs“ ist es erst mit der Unterschrift, vorher schlicht offen.
+  if (roh === "open" && objective.objectiveId === LIEBLING_ZIEL_ID && lieblingZielNeuFuer(gameState)) {
+    return { ...info("auf-kurs", "Der Vertrag ist noch nicht verlängert."), label: "Offen" };
+  }
 
   // Saisonende: der gespeicherte Status gilt.
   if (rest <= 0) {

@@ -18,6 +18,7 @@ import { stempleGeldRestVorabMitZusage } from "@/lib/sponsors/sponsor-topf-stich
 import { mitPreisMerker } from "@/lib/foundation/rechen-merker";
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { friereDraftGehaltBodenEin } from "@/lib/finance/draft-gehalt-boden-einfrieren";
+import { schliesseTransfersNachDraftAb } from "@/lib/draft/draft-transfer-abschluss";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
 import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
@@ -195,7 +196,11 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
     },
   };
   // KI_GELD_NUTZEN: was der Vorstand für Gebäude gebunden hat, verbauen die KI-Klubs gleich nach dem Draft.
-  if (abschliessen && !warFertig) ctx.save = bauKiNachStartdraft(ctx.save);
+  if (abschliessen && !warFertig) {
+    ctx.save = bauKiNachStartdraft(ctx.save);
+    // Zuletzt: mit dem Draft-Ende sind auch die Transfers der Menschen-Teams abgeschlossen, ohne eigenen Klick.
+    ctx.save = { ...ctx.save, gameState: schliesseTransfersNachDraftAb(ctx.save.gameState, ctx.save.saveId) };
+  }
   ctx.deferredWrites += 1;
 }
 

@@ -10,6 +10,7 @@ import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
 import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten, tabellenZeilen, z01 } from "@/lib/zeitung/bausteine-sport";
+import { baueDraftMeldungen, fertigerDraft } from "@/lib/zeitung/draft";
 import { fertigeSpieltage, ladeSaison, tabelle, zeitungsLigen, type LigaNummer, type Saison, type Tag } from "@/lib/zeitung/lage";
 import { satz, streu } from "@/lib/zeitung/sprache";
 import type { Ausgabe, AusgabeArt, Bild, Meldung, Platz, Text } from "@/lib/zeitung/typen";
@@ -20,7 +21,7 @@ const FOLGE: Platz[] = ["B", "A", "C", "C", "C", "F", "D", "D", "E", "E", "G", "
 type Wahl = { k: Kandidat; platz: Platz; fest?: boolean };
 
 /** Was in den Sonderausgaben sicher steht, wenn es etwas zu melden gibt. Der Rest fuellt sich wie gewohnt. */
-const PFLICHT: Record<AusgabeArt, Array<[Platz, string]>> = {
+const PFLICHT: Record<Exclude<AusgabeArt, "draft">, Array<[Platz, string]>> = {
   normal: [],
   halbzeit: [["A", "Z16"], ["B", "Z01"], ["C", "Z15"], ["C", "Z30"], ["F", "Z33"], ["G", "Z58"]],
   saisonende: [["A", "Z16"], ["B", "Z01"], ["C", "Z25"], ["C", "Z10"], ["C", "Z15"], ["E", "Z49"], ["F", "Z59"], ["G", "Z56"], ["G", "Z18"]],
@@ -84,7 +85,7 @@ function fuelle(lage: Lage, neben: Lage | null, vorige: ReadonlyMap<string, Plat
   const alle = kandidaten(lage, neben);
   const gewaehlt: Wahl[] = [];
   const offeneSlots = [...FOLGE];
-  for (const [platz, z] of PFLICHT[lage.art]) {
+  for (const [platz, z] of lage.art === "draft" ? [] : PFLICHT[lage.art]) {
     const k = alle.find((c) => c.z === z && c.plaetze.includes(platz) && !gewaehlt.some((g) => g.k === c));
     if (!k) continue;
     gewaehlt.push({ k, platz, fest: true });
@@ -183,10 +184,38 @@ export function baueReihe(
   return { saison, beide, reihe };
 }
 
+/** Die Draft-Ausgabe („Spieltag 0“), frisch aus dem Draft-Verlauf gebaut. */
+export function draftMeldungen(gameState: GameState, saveId: string): Meldung[] {
+  if (!fertigerDraft(gameState)) return [];
+  const { haupt, beide } = zeitungsLigen(gameState);
+  const saison = ladeSaison(gameState, { saveId, liga: haupt });
+  const zweite = beide && haupt ? ladeSaison(gameState, { saveId, liga: haupt === 1 ? 2 : 1 }) : null;
+  return baueDraftMeldungen(saison, zweite).map((m) => mitPortraets(m, saison.spieler));
+}
+
+/**
+ * Bis zur Halbzeit (vor dem Fenster zur Saisonmitte) laesst sich die Draft-Ausgabe noch sauber bauen, auch in einem Stand, der
+ * beim ersten Spieltag noch ohne sie war. Danach gibt es sie nur, wenn sie eingefroren ist.
+ */
+export function draftAusgabeNachholbar(gameState: GameState): boolean {
+  return fertigeSpieltage(gameState).length < Math.floor(gameState.season.matchdayIds.length / 2);
+}
+
+/** Welche Ausgaben es gibt. Die Draft-Ausgabe (0) erscheint mit dem Ende des Drafts und bleibt danach im Archiv. */
+function verfuegbareAusgaben(gameState: GameState): number[] {
+  const fertig = fertigeSpieltage(gameState);
+  const gedruckt = (gameState.seasonState.zeitungsArchiv ?? []).some((e) => e.seasonId === gameState.season.id && e.nr === 0);
+  return gedruckt || (fertigerDraft(gameState) && draftAusgabeNachholbar(gameState)) ? [0, ...fertig] : fertig;
+}
+
 export function baueAusgabe(gameState: GameState, input: { saveId: string; nr?: number | null }): Ausgabe {
-  const verfuegbar = fertigeSpieltage(gameState);
+  const verfuegbar = verfuegbareAusgaben(gameState);
   const nr = input.nr != null && verfuegbar.includes(input.nr) ? input.nr : (verfuegbar[verfuegbar.length - 1] ?? 0);
   const { saison, beide, reihe } = baueReihe(gameState, input.saveId, nr);
-  const art = ausgabeArt(saison, nr);
-  return { art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, beide, verfuegbar, meldungen: reihe[reihe.length - 1]?.meldungen ?? [] };
+  const draft = nr === 0 && verfuegbar.includes(0);
+  const meldungen = draft
+    ? (gameState.seasonState.zeitungsArchiv?.find((e) => e.seasonId === gameState.season.id && e.nr === 0)?.meldungen ?? draftMeldungen(gameState, input.saveId))
+    : (reihe[reihe.length - 1]?.meldungen ?? []);
+  const art = draft ? "draft" : ausgabeArt(saison, nr);
+  return { art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, beide, verfuegbar, meldungen };
 }
