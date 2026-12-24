@@ -323,6 +323,10 @@ export function resolveMarket(
   if (entry === undefined) {
     // Set fehlt in rarityMap.json (z. B. ganz neues Set): Rang-Rueckfall statt der Spanne ueber alle Varianten.
     if (edition !== "25th" && !forCard) {
+      // „v2“ und höher im Titel (Chris, z. B. Full Art bei MAMS): Hat Cardmarket mehr Produkte als die Kartendatenbank Seltenheiten kennt,
+      // gibt der Rang-Rückfall der Stufe das billigste Produkt, das ist die v1. Eine v2 bekäme damit deren Preis; dann lieber keinen Wert (Spanne).
+      const vTitel = title ? Number(title.toLowerCase().match(/(?<![a-z0-9])v(\d)(?![a-z0-9])/)?.[1]) : NaN;
+      if (vTitel >= 2 && cands.length > (index.raritiesByCode.get(en)?.length ?? cands.length)) return spread("rang_mehrdeutig", cands);
       const ranked = resolveByRank(index, en, rarity, cands);
       if (ranked) {
         if (ranked.length === 1) {
