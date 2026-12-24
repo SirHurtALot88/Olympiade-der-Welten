@@ -473,6 +473,20 @@ export function erwarteteAuslastung(gameState: GameState, teamId: string): numbe
   return auslastungFan(stand.plaetze, e.auslastung);
 }
 
+/**
+ * Die Wahl, die der erste Spieltag fuer ein Team ohne eigene Wahl bucht: KI und delegierte Teams nach der KI-Regel, Menschen "wenig" (Standard).
+ * Buchung und Vorschau (Geldregel, GuV) lesen DIESE Funktion.
+ */
+export function standardDauerkarten(gameState: GameState, teamId: string) {
+  const spieltage = gameState.season?.matchdayIds?.length ?? 0;
+  const ki = rundeKI(gameState, teamId);
+  // Kasse knapp = weniger als zwei Gehaltsraten (Jahresgehalt / N) auf dem Konto: die KI nimmt dann eine Stufe mehr Dauerkarten.
+  const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
+  const rate = spieltage > 0 ? kaderJahresgehaltAmSpieltag(gameState, teamId, null) / spieltage : 0;
+  const stufe = ki ? kiDauerkartenStufe(erwarteteAuslastung(gameState, teamId), kasse < 2 * rate) : "wenig";
+  return dauerkartenFuer(gameState, teamId, stufe, !ki);
+}
+
 /** Wahl und Gutschrift der Dauerkarten: setzt den Stand und die Kasse. `immerNeu` ersetzt eine fruehere Wahl der Saison (Delta wird nachgebucht). */
 export function setzeDauerkarten(gameState: GameState, teamId: string, stufe: DauerkartenStufe, optionen?: { standard?: boolean; jetzt?: string }): GameState {
   const stand = holeArenaStand(gameState, teamId);
@@ -523,14 +537,8 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
     const liga1 = istLiga1(gameState, teamId);
     let dauer = stand.dauerkarten?.seasonId === seasonId ? stand.dauerkarten : null;
     let dauerGeld = 0;
-    // Wer vor dem ersten Spieltag keine Dauerkarten gewaehlt hat: KI und delegierte Teams nach der KI-Regel, Menschen "wenig" (Standard).
     if (index <= 1 && !dauer) {
-      const ki = rundeKI(gameState, teamId);
-      // Kasse knapp = weniger als zwei Gehaltsraten (Jahresgehalt / N) auf dem Konto: die KI nimmt dann eine Stufe mehr Dauerkarten.
-      const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
-      const rate = spieltage > 0 ? kaderJahresgehaltAmSpieltag(gameState, teamId, null) / spieltage : 0;
-      const stufe = ki ? kiDauerkartenStufe(erwarteteAuslastung(gameState, teamId), kasse < 2 * rate) : "wenig";
-      dauer = dauerkartenFuer(gameState, teamId, stufe, !ki);
+      dauer = standardDauerkarten(gameState, teamId);
       dauerGeld = dauer.geld;
     }
     let kasse = 0;
