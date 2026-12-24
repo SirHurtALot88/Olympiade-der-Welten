@@ -7,6 +7,8 @@
  *   empfohlen = kleinster Wert aus tragbar, geschätzter 1. Apron-Linie und dem, was der Vorstand höchstens freigibt
  * Das Saison-Ergebnis ist eine SCHÄTZUNG ohne Sponsor-Ziel, Farbpartner, Medaillen und Ablösen.
  */
+import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
+import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
@@ -83,12 +85,15 @@ function lage(gameState: GameState, teamId: string, stand: VorstandBudgetStand):
   const linien = prognose ?? resolveSeasonApronLinesForTeam(gameState, teamId);
   const faktor = resolveApronDecisionSalaryFactor(gameState).factor;
   const festeEinnahmen = festeEinnahmenFuer(gameState, teamId);
-  const tragbar = stand.gehalt.haltbarFeste ?? festeEinnahmen + vorsichtigeNebenEinnahmenFuer(gameState, teamId);
+  // Mit der Geldregel stecken Tickets und Marketing schon in den festen Einnahmen (alle erwarteten): kein zweiter Aufschlag, und die Zeile "fest" zeigt nur TV plus Sponsor.
+  const regel = geldRestStandVon(gameState) != null;
+  const tragbar = stand.gehalt.haltbarFeste ?? (regel ? festeEinnahmen : festeEinnahmen + vorsichtigeNebenEinnahmenFuer(gameState, teamId));
+  const fest = regel ? Math.min(tragbar, erwarteterSponsorFuerPlanung(gameState, teamId)) : festeEinnahmen;
   const kosten = computeFacilitySeasonCash(gameState, teamId, null).paidUpkeep + computeTeamLoanShares(gameState, teamId).interest;
   const hoechstens = stand.gehalt.gesamt;
   return {
-    festeEinnahmen: r1(festeEinnahmen),
-    nebenEinnahmen: r1(tragbar - festeEinnahmen),
+    festeEinnahmen: r1(fest),
+    nebenEinnahmen: r1(tragbar - fest),
     einnahmen: r1(tragbar),
     gehalt: r1(getTeamApronSalaryBase(gameState, teamId)),
     hoechstens: r1(hoechstens),
@@ -139,6 +144,8 @@ export type LigaKlubZeile = {
 };
 
 export type LigaGeld = {
+  /** GELD_REST: die Spalte zeigt alle erwarteten Einnahmen (sonst nur TV-Geld und Sponsor). */
+  alleEinnahmen: boolean;
   meineLiga: LigaNummer;
   tv: TvTabelle[];
   linien: LinienJeLiga[];
@@ -193,5 +200,6 @@ export function ligaGeldFuer(gameState: GameState, teamId: string): LigaGeld {
       });
     }
   }
-  return { meineLiga: ligaNummer(gameState, teamId), tv, linien, kosten: apronKostenJeC(resolveApronDecisionSalaryFactor(gameState).factor), klubs };
+  return {
+    alleEinnahmen: geldRestStandVon(gameState) != null, meineLiga: ligaNummer(gameState, teamId), tv, linien, kosten: apronKostenJeC(resolveApronDecisionSalaryFactor(gameState).factor), klubs };
 }

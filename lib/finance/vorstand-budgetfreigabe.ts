@@ -38,6 +38,7 @@
  *    `seasonState.vorstandBudget`, geschrieben ueber `lib/finance/vorstand-budget-aktionen.ts`.
  */
 
+import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { KI_OFFENSIV_MEHR_EINNAHMEN, KI_OFFENSIV_ENDE_ZIEL, kiGeldOffensiv, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { kadergeldOhneBauAktivFuer } from "@/lib/resolve/kadergeld-ohne-bau";
@@ -380,6 +381,8 @@ export type VorstandHerleitung = {
   gehaltSonder: number;
   /** Nur unter `vorstandGehaltBasis`: die festen Einnahmen, auf denen die Basis steht (im Startdraft inklusive Startgeld-Faktor). Fehlt ohne die Regel und ohne bekannte Einnahmen. */
   festeEinnahmen?: number;
+  /** GELD_REST: eigene Plan-Einnahmen (Tickets, Marketing, Gebaeude, Medaillen, Farb-Partner, erwartete Boni und Praemien) in `festeEinnahmen`; fehlt ohne die Geldregel. */
+  eigeneEinnahmen?: number;
   /** Startgeld-Faktor auf die festen Einnahmen im laufenden Startdraft (> 1); fehlt sonst. */
   draftGeldFaktor?: number;
   /** Regel „Gehalt nach Einnahmen“ gilt, aber es gibt noch keine festen Einnahmen (vor der Sponsorwahl): der Gehaltstopf rechnet vorläufig mit dem Zielgehalt und ändert sich noch. */
@@ -492,7 +495,8 @@ function gehaltAusKasseStand(
   return {
     ...berechneGehaltAusKasse({
       ...input,
-      einnahmen: sichereEinnahmenFuer(gameState, teamId, feste),
+      // Mit der Geldregel enthaelt `feste` schon Tickets, Marketing und Gebaeude: dann rechnet der sichere Teil von TV und Sponsor aus.
+      einnahmen: sichereEinnahmenFuer(gameState, teamId, geldRestStandVon(gameState) ? erwarteterSponsorFuerPlanung(gameState, teamId) : feste),
       ausgaben,
       feste,
       folgeGebunden,
@@ -1067,14 +1071,17 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gehaltGesamt = draftBodenWirkt ? draftBodenSumme + umschicht : gehaltGesamtRegel;
   let gehaltFrei = Math.max(0, gehaltGesamt - gehaltsSumme);
   let gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
+  // GELD_REST (24.12.): mit der Geldregel sind es alle erwarteten Einnahmen, sonst die festen.
+  const einnahmenName = geldRestStandVon(gameState) ? "erwarteten" : "festen";
+  const einnahmenTeile = geldRestStandVon(gameState) ? "TV-Geld, Sponsor, Tickets, Marketing und Boni" : "Ligageld und Sponsor";
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
     : draftBodenWirkt
       ? draftBodenSatz(draftBoden!)
     : pufferAktiv
-      ? `Gehaltsbudget nach den festen Einnahmen (${zahlText(basisNeu!.einnahmen)} C): bis ${zahlText(pufferBasis)} C aus den Einnahmen, alles darüber in dieser Saison aus dem Puffer über der Rücklage (keine feste Grenze); ${zahlText(pufferGebunden)} C davon sind für laufende Verträge schon verplant.`
+      ? `Gehaltsbudget nach den ${einnahmenName} Einnahmen (${zahlText(basisNeu!.einnahmen)} C): bis ${zahlText(pufferBasis)} C aus den Einnahmen, alles darüber in dieser Saison aus dem Puffer über der Rücklage (keine feste Grenze); ${zahlText(pufferGebunden)} C davon sind für laufende Verträge schon verplant.`
     : basisNeu && dynPunkte != null
-      ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Polster-Bonus (${zahlText(gehaltReserve)} C vom Polster über der Rücklage sind dafür zurückgelegt und fehlen im Transfertopf)` : ""}; nie mehr als ${zahlText(sperre)} C.`
+      ? `Gehaltsbudget nach den ${einnahmenName} Einnahmen (${einnahmenTeile}, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Polster-Bonus (${zahlText(gehaltReserve)} C vom Polster über der Rücklage sind dafür zurückgelegt und fehlen im Transfertopf)` : ""}; nie mehr als ${zahlText(sperre)} C.`
     : basisNeu
       ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): ${Math.round((basis / basisNeu.einnahmen) * 100)} % davon als Basis${gehaltsQuote < 1 ? `, davon ${Math.round(gehaltsQuote * 100)} % freigegeben` : ""}; nie mehr als ${zahlText(basisNeu.sperre)} C.`
     : gehaltsQuote >= 1
@@ -1290,6 +1297,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       gehaltsbudgetVorUmschichten: r2(gehaltBudget0),
       gehaltSonder: r2(sonderGehalt),
       ...(basisNeu ? { festeEinnahmen: r2(basisNeu.einnahmen) } : {}),
+      ...(basisNeu && geldRestStandVon(gameState) ? { eigeneEinnahmen: r2(Math.max(0, basisNeu.einnahmen - sponsor)) } : {}),
       ...(basisNeu && draftGeldFaktorFuer(gameState, teamId) > 1 ? { draftGeldFaktor: draftGeldFaktorFuer(gameState, teamId) } : {}),
       ...(!basisNeu && gedeckelt && vorstandGehaltBasisAktivFuer(gameState) ? { ohneEinnahmen: true } : {}),
     },

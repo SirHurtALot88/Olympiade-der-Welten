@@ -2,6 +2,7 @@
  * SPONSOR-TOPF: PLANWERT FUER DIE KI-PLANUNG (24.11.). Eigene, reine Datei (kein Persistenz-, kein Angebots-Import), weil Vorstand-Freigabe und
  * Kreditpruefung ueber `sponsor-erwartung.ts` auch im Client-Bundle landen.
  */
+import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { gueltigerSponsorStempel, istTopfVersion, sponsorAnkerFuer } from "@/lib/resolve/sponsor-regel";
 import { aufAbsteigerPlaetze } from "@/lib/resolve/erwartungsrang-aufsteiger";
@@ -57,6 +58,9 @@ function topfPlanungSponsorEigen(gameState: GameState, teamId: string, opts: { m
   // Praemie: 0,85 G), nie mit Platzgeld, Praemien-Marken oder Ziel. Dieselbe Zahl, die je Spieltag gebucht wird.
   if (eingefroren?.sterne) return runde1(eingefroren.sterne.garantie + eingefroren.treue + verdraengt);
   if (eingefroren) return runde1(eingefroren.grundbetrag + eingefroren.treue + verdraengt);
+  // GELD_REST (24.12.): vor dem Stichtag gilt die Vorab-Schaetzung der Saison (fester Sponsor je Klub inklusive Treue), nicht die Vorab-Zusage zu 80 %.
+  const rest = geldRestStandVon(gameState);
+  if (rest && rest.festJeTeam[teamId] != null) return runde1(rest.festJeTeam[teamId]! + verdraengt);
   const vorl = stempel.vorlaeufig?.grund[teamId];
   if (vorl == null) return null;
   const zusage = stempel.einnahmenFaktor === "alle" ? SPONSOR_TOPF.zusageLigaFaktor : SPONSOR_TOPF.zusage;

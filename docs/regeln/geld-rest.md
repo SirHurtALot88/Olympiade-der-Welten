@@ -1,0 +1,39 @@
+# Geldregel: TV-Geld und Sponsor zahlen den Rest (Stempel `geldRest`, 24.12.)
+
+Chris 24.12.: Bei Weltfaktor 1,00 bleibt die Summe aller Kassen beider Ligen gleich, bei 1,01 etwa +1 %. „Sowas wie Tickets, Marketing und so, was runtergeht“: TV-Geld und Sponsoren zahlen den Rest. Schere Liga 1 zu Liga 2 = 1,75 : 1 (feste Prämisse).
+
+## Rechnung
+
+Soll-Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassensumme.
+
+- **Kosten:** Jahresgehälter plus Unterhalt (Gebäude, Arena). Ein Kader unter 12 zählt jeden fehlenden Platz mit dem Schnittgehalt seiner Liga. Kreditzinsen zählen nicht.
+- **Schere:** Liga 1 bekommt 1,75 × n1, Liga 2 n2 Anteile, auf alle Einnahmen.
+- **Rest je Liga** = Soll minus eigene Plan-Einnahmen (Tickets, Marketing, Gebäude, Medaillen, Termine, Farb-Partner, erwartete Sponsorboni und Vorstandsprämien). Unter 0 wird 0.
+- Der Rest teilt sich in TV-Geld und festen Sponsor im Verhältnis der bisherigen Beträge. Der Faktor steckt im Rest und wird nicht noch einmal aufmultipliziert.
+- Erwartete Quote der Boni und Prämien: Liga 1 63 %, Liga 2 50 %.
+
+Zahlen: `lib/sponsors/geld-rest-modell.ts` (`GELD_REST`, Stellschrauben `wirtschaft.geldschere`, `wirtschaft.bonusquote`, `wirtschaft.gehaltsbremse`; die Bremse steht auf 0).
+
+## Wann gerechnet wird
+
+- **Vorab-Schätzung** beim Saisonwechsel und am Ende des Startdrafts (beim Laden als Rückfall): Grundlage für Anzeige, Vorstand und KI.
+- **Stichtag** direkt vor der Wertung des ersten Spieltags (`sichereSponsorTopf`): neu gerechnet, gilt für die ganze Saison.
+- **Während des Startdrafts** gilt die bisherige Rechnung samt Draft-Geld. Halb leere Kader sind kein Maßstab (Fehler vom 21.12.: die Vorgängerregel zahlte dann zu wenig; Test in `tests/geld-rest-spielstand.test.ts`).
+
+## Stempel und Rückweg
+
+`seasonState.geldRest` ist der Stempel, `seasonState.geldRestStand` die gerechnete und eingefrorene Saison. Abfrage nur `geldRestFuer(gameState)` bzw. `geldRestStandVon(gameState)`. Neue Spiele ab Saison 1, laufende Spiele erst ab dem nächsten Saisonwechsel (Chris, Entscheidungskarte 24.12.: „Ab Saison 2“). Rückweg `OLY_GELD_REST=alt`, Notbremse `alt-sofort`.
+
+Rückwirkend wird nichts verrechnet. Das Ausland ist unberührt (`LIGAGELD.summeJeKlub` bleibt).
+
+## Vorstandsbudget
+
+Unter der Regel rechnet der Vorstand (ebenso Kredit, Geldverleiher, KI-Gehaltsrahmen) mit allen erwarteten Einnahmen, nicht nur mit den festen. Sonst wären fast alle Klubs für Käufe und Verlängerungen gesperrt, weil TV und Sponsor allein die Gehälter nicht mehr decken.
+
+## Schnittstelle zum Sponsoren-Umbau
+
+`geldRestStand.sponsorAnteilRest` (fester Sponsor je Liga) und `sponsorTopfGesamt` (Sponsor-Anteil + Boni + Farb-Partner + Treue). Die Bonusquote lässt sich je Liga setzen (dort 60 % für beide). Gilt der Sponsoren-Stempel, dürfen Boni und Farb-Partner nicht zusätzlich als eigene Plan-Einnahmen abgezogen werden. Die Abweichung der Boni wird nur einmal verrechnet (Liga-Bilanz, noch nicht gebaut).
+
+## Noch offen
+
+Verrechnung zum Saisonwechsel (`verrechnung` in der Rechnung ist vorbereitet, immer 0), Anzeige der Liga-Bilanz, Ausland.

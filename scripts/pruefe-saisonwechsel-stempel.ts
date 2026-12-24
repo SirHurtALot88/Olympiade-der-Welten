@@ -146,6 +146,7 @@ import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { ligageldFuer } from "@/lib/resolve/ligageld";
+import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { lohnKlassenFuer } from "@/lib/resolve/lohn-klassen";
 import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { vorstandReglerFuer } from "@/lib/resolve/vorstand-regler";
@@ -427,6 +428,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandBuchung", "auslandBuchung", auslandBuchungFuer(gs, md)),
     z("apronScharf", "apronScharf", apronScharfFuer(gs, md)),
     z("ligageld", "ligageld", ligageldFuer(gs, md)),
+    z("geldRest", "geldRest", geldRestFuer(gs, md)),
     z("lohnKlassen", "lohnKlassen", lohnKlassenFuer(gs, md)),
     z("lohnUnten", "lohnUnten", lohnUntenFuer(gs, md)),
     z("gebaeudeUeberschuss", "gebaeudeUeberschuss", gebaeudeUeberschussFuer(gs, md)),

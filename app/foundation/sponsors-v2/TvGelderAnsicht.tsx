@@ -53,9 +53,17 @@ function Weltwirtschaft({ s }: { s: TvGelderSeite }) {
         <div className="tv-gross-zeile">
           <div className={`tv-gross bc-t ${ton(w.faktor - 1)}`}>×{komma2(w.faktor)}</div>
           <p className="tv-klein">
-            <b className={ton(w.faktor - 1)}>{vorzeichen(prozent)}{zahlDe(Math.abs(prozent), 0)} %</b> auf TV-Gelder und Sponsoren
-            <br />
-            je Klub <b>{C(w.jeKlub)}</b> statt {C(w.jeKlubOhne)}
+            {s.restRegel ? (
+              <>
+                <b className={ton(w.faktor - 1)}>{vorzeichen(prozent)}{zahlDe(Math.abs(prozent), 0)} %</b> auf das Geld aller Klubs zusammen: so stark sollen ihre Kassen über die Saison wachsen oder schrumpfen
+              </>
+            ) : (
+              <>
+                <b className={ton(w.faktor - 1)}>{vorzeichen(prozent)}{zahlDe(Math.abs(prozent), 0)} %</b> auf TV-Gelder und Sponsoren
+                <br />
+                je Klub <b>{C(w.jeKlub)}</b> statt {C(w.jeKlubOhne)}
+              </>
+            )}
           </p>
         </div>
         <div>
@@ -115,7 +123,10 @@ function Topf({ s }: { s: TvGelderSeite }) {
           ))}
         </div>
         <p className="st-hinweis">
-          TV-Gelder gesamt: <b>{zahlDe(s.gesamt, 0)} C</b> = {zahlDe(s.faktor.jeKlubOhne, 0)} C je Klub × {s.klubsGesamt} Klubs × Weltwirtschaft {komma2(s.faktor.faktor)}
+          TV-Gelder gesamt: <b>{zahlDe(s.gesamt, 0)} C</b>{" "}
+          {s.restRegel
+            ? `: TV-Geld und Sponsor zahlen, was den Klubs nach den eigenen Einnahmen zum Ausgleich fehlt (Kosten plus Weltwirtschaft ${komma2(s.faktor.faktor)} mal Kassen). ${s.restRegel.fest ? "Für diese Saison fest." : "Schätzung, wird vor dem ersten Spieltag festgelegt."}`
+            : `= ${zahlDe(s.faktor.jeKlubOhne, 0)} C je Klub × ${s.klubsGesamt} Klubs × Weltwirtschaft ${komma2(s.faktor.faktor)}`}
         </p>
         <div className="tv-kz">
           {[l1, l2].filter(Boolean).map((l) => (

@@ -1,5 +1,7 @@
 # Regel `geldVerteilung`: Liga-1-zu-2-Schere, TV-Geld Aurelien, KI-Gebäude als Luxus
 
+> **Seit 24.12. (Stempel `geldRest`):** In unseren zwei Ligen gilt statt `liga2Anteil` die Schere 1,75 : 1 auf alle Einnahmen (`docs/regeln/geld-rest.md`). Das Ausland bleibt wie hier.
+
 Stand 22.12. Nur **neue Spiele**, Rückweg `OLY_GELD_VERTEILUNG=alt` (Notbremse `alt-sofort`). Modul `lib/resolve/geld-verteilung.ts` (alle Zahlen stehen dort in `GELD_VERTEILUNG`), Abfrage nur `geldVerteilungAktivFuer(gameState)`.
 Baut auf `gehaltPuffer` (`docs/regeln/gehalt-puffer.md`) auf.
 

@@ -14,6 +14,7 @@
  *    der harten Sperre von 110 % der festen Einnahmen (die 10 % ueber 100 % holt der Puffer).
  * Ein Minus entsteht damit im Normalfall nur, wenn ein Team seine Ziele verfehlt (weniger Ligageld und Sponsor). Die Gehaelter selbst, der Lohn-Regler und die Kaderpflicht-Freigabe bleiben unberuehrt.
  */
+import { eigeneEinnahmenLautStand } from "@/lib/sponsors/geld-rest-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteterSponsorFuerKaufplanung, erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { draftGeldAktivFuer, draftGeldFaktor } from "@/lib/resolve/draft-geld";
@@ -32,7 +33,8 @@ export type GehaltBasisNeu = { einnahmen: number; basis: number; sperre: number 
 
 /** Die festen, kalkulierbaren Einnahmen eines Teams (C je Saison): Ligageld nach erwartetem Platz, Sponsor-Garantie, Treuebonus. Rein, schreibt nichts. */
 export function festeEinnahmenFuer(gameState: GameState, teamId: string): number {
-  return Math.max(0, erwarteterSponsorFuerPlanung(gameState, teamId));
+  // Mit der Geldregel (GELD_REST, 24.12.) sind das ALLE erwarteten Einnahmen (dort haengen TV-Geld und Sponsor am Rest), sonst Ligageld plus Sponsor.
+  return Math.max(0, erwarteterSponsorFuerPlanung(gameState, teamId) + eigeneEinnahmenLautStand(gameState, teamId));
 }
 
 /** Alle planbaren Einnahmen: fest plus Puffer (Tickets, Marketing, Medaillen, Farb-Anteil). Nur fuer Anzeige und Messung, die Gehaltsrechnung nutzt sie nicht. */

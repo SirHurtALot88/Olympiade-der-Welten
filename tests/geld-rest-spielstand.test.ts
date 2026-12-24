@@ -1,0 +1,99 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
+import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
+import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
+import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
+import { stempleEigeneSponsorenNeuesSpiel } from "@/lib/resolve/eigene-sponsoren";
+import { stempleGeldRestNeuesSpiel } from "@/lib/resolve/geld-rest";
+import { stempleGeldVerteilungNeuesSpiel } from "@/lib/resolve/geld-verteilung";
+import { stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
+import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
+import { stempleSponsorOhneRangNeuesSpiel } from "@/lib/resolve/sponsor-ohne-rang";
+import { chooseSponsorOfferForAiTeams, ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
+import { berechneGeldRestStand, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
+import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
+import { ligageldTeam } from "@/lib/sponsors/ligageld-spielstand";
+import { sichereSponsorTopf, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
+
+vi.setConfig({ testTimeout: 240_000 });
+
+/** Neues Battle-Spiel mit Ligageld, festen Sponsoren und Geldregel: 16 Klubs je Liga. */
+function spiel(opts: { geldRest?: boolean; kasse?: number; faktor?: number } = {}): GameState {
+  const gs = structuredClone(createSingleplayerGameState());
+  gs.scenarioMeta = { ...(gs.scenarioMeta ?? {}), gameMode: "battle" } as GameState["scenarioMeta"];
+  gs.seasonState.leagueByTeamId = Object.fromEntries(gs.teams.map((t, i) => [t.teamId, i < 16 ? "liga1" : "liga2"])) as never;
+  if (opts.kasse != null) for (const t of gs.teams) t.cash = opts.kasse;
+  if (opts.faktor != null) gs.seasonState.seasonEconomyFactors = [{ seasonId: gs.seasonState.seasonId, horizonIndex: 0, factor: opts.faktor } as never];
+  let g = stempleSponsorOhneRangNeuesSpiel(stempleGeldVerteilungNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleSponsorRegelBeimAnlegen(stempleMedaillenBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(gs)))))));
+  if (opts.geldRest !== false) g = stempleGeldRestNeuesSpiel(g);
+  g = ensureSeasonSponsorOffers(g);
+  const alleKi = Object.fromEntries(g.teams.map((t) => [t.teamId, { controlMode: "ai" }])) as never;
+  return stempleVorlaeufig(chooseSponsorOfferForAiTeams(g, alleKi));
+}
+
+const summe = (w: Record<number, number>) => w[1]! + w[2]!;
+
+describe("Geldregel am Spielstand", () => {
+  it("ohne Stempel (laufendes Spiel) gibt es keinen Stand und das TV-Geld bleibt wie bisher", () => {
+    const alt = spiel({ geldRest: false });
+    expect(stempleGeldRestStandVorab(alt)).toBe(alt);
+    expect(ligageldTeam(alt, alt.teams[0]!.teamId)!.mitte).toBeGreaterThan(0);
+    expect(erwarteteEinnahmenFuer(alt, alt.teams[0]!.teamId)).toBeLessThan(erwarteteEinnahmenFuer(stempleGeldRestStandVorab(spiel()), alt.teams[0]!.teamId) * 3);
+  });
+
+  it("waehrend des Startdrafts gilt noch nichts (halb leere Kader sind kein Massstab)", () => {
+    const g = spiel();
+    const imDraft = { ...g, seasonState: { ...g.seasonState, ligaDraft: { status: "laeuft" } as never } };
+    expect(berechneGeldRestStand(imDraft)).toBeNull();
+  });
+
+  it("Summe aller erwarteten Einnahmen = Kosten + (Faktor - 1) x Kassen, je Klub 1,75 : 1", () => {
+    for (const faktor of [0.77, 1.0, 1.24]) {
+      const g = stempleGeldRestStandVorab(spiel({ faktor, kasse: 40 }));
+      const stand = g.seasonState.geldRestStand!;
+      const erwartet = g.teams.reduce((s, t) => s + erwarteteEinnahmenFuer(g, t.teamId), 0);
+      const soll = stand.kosten + (stand.faktor - 1) * stand.kassen;
+      expect(erwartet / soll).toBeGreaterThan(0.97);
+      expect(erwartet / soll).toBeLessThan(1.03);
+      const jeLiga = [0, 1].map((l) => g.teams.slice(l * 16, l * 16 + 16).reduce((s, t) => s + erwarteteEinnahmenFuer(g, t.teamId), 0) / 16);
+      expect(jeLiga[0]! / jeLiga[1]!).toBeGreaterThan(1.68);
+      expect(jeLiga[0]! / jeLiga[1]!).toBeLessThan(1.82);
+    }
+  });
+
+  it("Stichtag friert ein: TV-Geld zahlt tvJeLiga, die festen Sponsoren den Sponsor-Anteil", () => {
+    const vorab = stempleGeldRestStandVorab(spiel({ kasse: 40 }));
+    expect(vorab.seasonState.geldRestStand!.stichtag).toBeNull();
+    const g = sichereSponsorTopf(vorab, "2026-12-24T00:00:00.000Z");
+    const stand = g.seasonState.geldRestStand!;
+    expect(stand.stichtag).toBe("2026-12-24T00:00:00.000Z");
+    for (const [liga, teams] of [[1, g.teams.slice(0, 16)], [2, g.teams.slice(16)]] as const) {
+      const tv = ligageldTeam(g, teams[0]!.teamId)!.mitte * teams.length;
+      expect(tv).toBeCloseTo(stand.tvJeLiga[liga], 0);
+      const sponsor = teams.reduce((s, t) => {
+        const e = g.seasonState.sponsorRegel!.eingefroren!.teams[t.teamId]!;
+        return s + (e.sterne ? e.sterne.garantie : e.grundbetrag);
+      }, 0);
+      expect(sponsor / stand.sponsorAnteilRest[liga]).toBeGreaterThan(0.95);
+      expect(sponsor / stand.sponsorAnteilRest[liga]).toBeLessThan(1.05);
+    }
+    // Ein zweiter Stichtag aendert nichts.
+    expect(sichereSponsorTopf(g)).toBe(g);
+  });
+
+  it("halb leere Kader nach dem Draft (Fehler 21.12.): die Kosten ergaenzen jeden fehlenden Platz bis 12", () => {
+    const voll = spiel({ kasse: 40 });
+    const halb = { ...voll, rosters: voll.rosters.filter((r, i, alle) => alle.slice(0, i).filter((x) => x.teamId === r.teamId).length < 6) };
+    const kVoll = berechneGeldRestStand(voll)!;
+    const kHalb = berechneGeldRestStand(halb)!;
+    const gehaltHalb = halb.rosters.reduce((s, r) => s + (r.salary ?? 0), 0);
+    expect(kHalb.kosten).toBeGreaterThan(gehaltHalb * 1.6);
+    expect(summe(kHalb.restJeLiga)).toBeGreaterThan(summe(kVoll.restJeLiga) * 0.5);
+  });
+
+  it("das Ausland bleibt gleich: LIGAGELD.summeJeKlub ist unveraendert", () => {
+    expect(LIGAGELD.summeJeKlub).toBe(36);
+  });
+});

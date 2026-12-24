@@ -19,6 +19,7 @@ import { SPONSOR_STERNE, erwartetesLosZielMax, zielMaxFuer } from "@/lib/sponsor
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
 import { rufFuer, stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
+import { friereGeldRestStandEin, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { SPONSOR_TOPF, berechneTopf, richtwertSaison1, type TopfErgebnis } from "@/lib/sponsors/sponsor-topf-modell";
 import { berechneTopfLive, sammleTopfEingabe } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { rechneTopfLive, teamStandenAusLive } from "@/lib/sponsors/sponsor-topf-buchung";
@@ -85,6 +86,15 @@ export function stempleVorlaeufig(gameState: GameState): GameState {
   return schreibeStempel(mitRuf, { ...stempel, vorlaeufig: berechneVorlaeufig(mitRuf) });
 }
 
+/**
+ * GELD_REST (24.12.): Vorab-Schaetzung der Saison anlegen UND die Vorab-Zusage der Sponsoren nach der neuen Regel neu rechnen (Ende des Startdrafts, Laden). Sonst verspraeche die Zusage
+ * von vor dem Draft den alten festen Topf, und der Stichtag zoege die Verteilung auf dieses alte Muster. Ohne neue Schaetzung dieselbe Referenz.
+ */
+export function stempleGeldRestVorabMitZusage(gameState: GameState): GameState {
+  const mitStand = stempleGeldRestStandVorab(gameState);
+  return mitStand === gameState ? gameState : stempleVorlaeufig(mitStand);
+}
+
 /** Teams ohne Vertrag am Stichtag: Leistungsvertrag der Marke mit der besten Passung, Laufzeit 1, KI-Farben (Konzept 8). */
 export function fuelleFehlendeVertraege(gameState: GameState): GameState {
   let g = gameState;
@@ -122,7 +132,8 @@ export function fuelleFehlendeVertraege(gameState: GameState): GameState {
 export function sichereSponsorTopf(gameState: GameState, jetzt: string = new Date().toISOString()): GameState {
   if (!sponsorTopfAktiv(gameState)) return gameState;
   if (gueltigerSponsorStempel(gameState)?.eingefroren) return gameState;
-  const mitVertraegen = fuelleFehlendeVertraege(gameState);
+  // GELD_REST (24.12.): der Rest (TV-Geld, fester Sponsor) wird hier mit den Kadern und Vertraegen von JETZT fuer die Saison festgelegt, vor der ersten Wertung.
+  const mitVertraegen = friereGeldRestStandEin(fuelleFehlendeVertraege(gameState), jetzt);
   const stempel = gueltigerSponsorStempel(mitVertraegen)!;
   const { ergebnis, sammlung } = rechneTopfLive(() => berechneTopfLive(mitVertraegen));
   return schreibeStempel(mitVertraegen, {

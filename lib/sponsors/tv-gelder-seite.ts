@@ -2,6 +2,7 @@
  * REITER "TV-GELDER" (22.12., Konzept `docs/design/marketing-preisgeld-konzept-21-12.md`, Scheibe S1, Mockup `public/mockups/marketing-preisgeld-21-12.html`).
  * Reine Anzeige: alles wird aus denselben Funktionen gelesen, die auch buchen (`ligageld-spielstand.ts`, `tv-geld.ts`). Ohne Ligageld nach der Wertung `null` (der Reiter erscheint nicht).
  */
+import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
@@ -70,6 +71,8 @@ export type TvGelderSeite = {
   faktor: TvGelderFaktor;
   ligen: TvGelderLiga[];
   gesamt: number;
+  /** GELD_REST: TV-Geld und feste Sponsoren zahlen den Rest; `stichtag` sagt, ob der Betrag schon fest ist. Fehlt ohne die Regel. */
+  restRegel?: { fest: boolean };
   eigeneSponsoren: number | null;
   team: {
     name: string;
@@ -179,6 +182,7 @@ export function baueTvGelderSeite(gameState: GameState, teamId: string): TvGelde
     },
     ligen,
     gesamt: r1(ligen.reduce((s, l) => s + l.summe, 0)),
+    ...(geldRestStandVon(gameState) ? { restRegel: { fest: geldRestStandVon(gameState)!.stichtag != null } } : {}),
     eigeneSponsoren,
     team: {
       name: meins.name,

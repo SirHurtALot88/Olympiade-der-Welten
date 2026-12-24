@@ -749,9 +749,12 @@ function BudgetsAnsicht({
             ) : h.festeEinnahmen == null ? (
               <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung)} />
             ) : null}
+            {h.eigeneEinnahmen != null ? (
+              <Zeile l={<>Eigene Einnahmen, erwartet<small>Tickets, Marketing, Partner, Boni, Prämien</small></>} w={C(h.eigeneEinnahmen)} />
+            ) : null}
             {h.festeEinnahmen != null ? (
               <Zeile
-                l={<>{h.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{h.draftGeldFaktor ? `× ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : "TV-Gelder und Sponsor"}</small></>}
+                l={<>{h.eigeneEinnahmen != null ? "= erwartete Einnahmen" : h.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{h.draftGeldFaktor ? `× ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : h.eigeneEinnahmen != null ? "alle Einnahmen der Saison" : "TV-Gelder und Sponsor"}</small></>}
                 w={C(h.festeEinnahmen)}
               />
             ) : null}
@@ -763,7 +766,7 @@ function BudgetsAnsicht({
             <Zeile l="= tragbares Gehalt" w={C(h.tragbaresGehalt)} sum />
             {ga.aufFesteEinnahmen ? (
               <Zeile
-                l={<span data-testid="fin-gehalt-freigabe">{ga.mindestensTragbar ? `Freigabe ${quoteText} %, mindestens tragbar` : `${quoteText} % der festen Einnahmen`}<small>nicht vom tragbaren Gehalt</small></span>}
+                l={<span data-testid="fin-gehalt-freigabe">{ga.mindestensTragbar ? `Freigabe ${quoteText} %, mindestens tragbar` : `${quoteText} % der ${h.eigeneEinnahmen != null ? "erwarteten" : "festen"} Einnahmen`}<small>nicht vom tragbaren Gehalt</small></span>}
                 w={C(h.gehaltsbudgetVorUmschichten)}
               />
             ) : (
