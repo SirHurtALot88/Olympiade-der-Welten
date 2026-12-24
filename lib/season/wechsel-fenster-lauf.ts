@@ -15,11 +15,25 @@ import path from "node:path";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { entsperreSpielstand, sperreSpielstand } from "@/lib/persistence/schreibsperre";
+import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { wechselFensterSperre } from "@/lib/season/season-transition-service";
-import type { WechselFortschritt } from "@/lib/season/wechsel-fortschritt";
+import { WECHSEL_SPEICHER_KNAPP_TEXT, type WechselFortschritt } from "@/lib/season/wechsel-fortschritt";
 
 export const MAX_ANLAEUFE = 3;
+/**
+ * Speichergrenze des Laufs, 1800 statt 3072 MB (24.12.): mit 3072 durfte er auf dem 3,7-GB-Server fast alles belegen.
+ * Rückweg: `OLY_WECHSEL_HEAP_MB=3072`.
+ */
+const MAX_HEAP_MB_STANDARD = 1800;
+/** So viel muss vor dem Start frei sein, sonst bleibt das Fenster zu und der Klick sagt es. `OLY_WECHSEL_MIN_FREI_MB=0` prüft nicht. */
+const MIN_FREI_MB_STANDARD = 1300;
+export const SPEICHER_KNAPP = "server_speicher_knapp";
+
+function zahl(name: string, standard: number): number {
+  const wert = Number(process.env[name]?.trim() || Number.NaN);
+  return Number.isFinite(wert) && wert >= 0 ? wert : standard;
+}
 export const WECHSEL_LAUF_MELDUNG = "Das Transferfenster wird gerade geöffnet, die Klubs handeln. Bitte warte, bis der Lauf fertig ist.";
 const FORTSCHRITT_KENNUNG = "WECHSEL_FORTSCHRITT ";
 export const ERGEBNIS_KENNUNG = "WECHSEL_ERGEBNIS ";
@@ -42,7 +56,7 @@ const starteProzess: Starter = ({ saveId, zeile }) =>
     const wurzel = process.cwd();
     const kind = spawn(
       process.execPath,
-      [path.join(wurzel, "node_modules", "tsx", "dist", "cli.mjs"), "--max-old-space-size=3072", path.join(wurzel, "scripts", "saisonwechsel-lauf.ts"), saveId],
+      [path.join(wurzel, "node_modules", "tsx", "dist", "cli.mjs"), `--max-old-space-size=${zahl("OLY_WECHSEL_HEAP_MB", MAX_HEAP_MB_STANDARD)}`, path.join(wurzel, "scripts", "saisonwechsel-lauf.ts"), saveId],
       { cwd: wurzel, env: process.env, stdio: ["ignore", "pipe", "pipe"] },
     );
     let rest = "";
@@ -87,6 +101,8 @@ export function starteWechselFensterLauf(input: {
   persistence?: PersistenceService;
   starter?: Starter;
   onFertig?: () => void;
+  /** Nur für Tests: freier Speicher in MB (Standard: aufräumen und messen, `speicher-frei-geben.ts`). */
+  freiMb?: (noetigMb: number) => number;
 }): { stand: WechselLaufStand | null; blockingReasons: string[]; fertig: Promise<void> } {
   const persistence = input.persistence ?? createPersistenceService();
   const saveId = input.save.saveId;
@@ -98,6 +114,13 @@ export function starteWechselFensterLauf(input: {
   // Schon offen: nichts zu tun. Liegengebliebene Marke (z. B. von Hand weitergeschaltet) stoert nicht, sie gilt nur fuer diese Phase.
   if (sperre.length > 0 || save.gameState.gamePhase === "next_season_ready") {
     return { stand: null, blockingReasons: sperre, fertig: Promise.resolve() };
+  }
+
+  const noetigMb = zahl("OLY_WECHSEL_MIN_FREI_MB", MIN_FREI_MB_STANDARD);
+  const frei = (input.freiMb ?? freierSpeicherMb)(noetigMb);
+  if (frei < noetigMb) {
+    console.warn(`[saisonwechsel] ${saveId}: zu wenig Speicher frei (${frei} von ${noetigMb} MB), nicht gestartet`);
+    return { stand: null, blockingReasons: [SPEICHER_KNAPP], fertig: Promise.resolve() };
   }
 
   persistence.saveSingleplayerState(saveId, {
@@ -138,14 +161,19 @@ export function holeWechselFensterLaufNach(saveId: string, persistence: Persiste
   const save = persistence.getSaveById(saveId);
   const offen = save ? marke(save.gameState) : null;
   if (!save || !offen || offen.anlaeufe >= MAX_ANLAEUFE || save.gameState.gamePhase !== "season_end_management") return null;
-  return starteWechselFensterLauf({ save, persistence }).stand;
+  const { stand, blockingReasons } = starteWechselFensterLauf({ save, persistence });
+  // Zu wenig Speicher: als Abbruch melden (nicht merken), damit die Oberfläche „Erneut versuchen“ zeigt und nicht endlos wartet.
+  if (blockingReasons.includes(SPEICHER_KNAPP)) {
+    return { status: "fehler", gestartetAm: new Date().toISOString(), fortschritt: { schritt: 1 }, fehler: WECHSEL_SPEICHER_KNAPP_TEXT };
+  }
+  return stand;
 }
 
 /** Serverstart: die zuletzt bewegten Spielstaende nach liegengebliebenen Laeufen durchsehen. */
 export function holeOffeneWechselLaeufeNach(persistence: PersistenceService = createPersistenceService()): void {
   for (const eintrag of persistence.listSaves().filter((s) => s.status !== "archived").slice(0, 5)) {
     try {
-      if (holeWechselFensterLaufNach(eintrag.saveId, persistence)) console.info(`[serverstart] Transferfenster wird nachgeholt: ${eintrag.saveId}`);
+      if (holeWechselFensterLaufNach(eintrag.saveId, persistence)?.status === "laeuft") console.info(`[serverstart] Transferfenster wird nachgeholt: ${eintrag.saveId}`);
     } catch (error) {
       console.error(`[serverstart] Transferfenster ${eintrag.saveId} nicht nachgeholt`, error);
     }

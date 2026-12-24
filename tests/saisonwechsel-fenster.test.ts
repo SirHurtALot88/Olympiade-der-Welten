@@ -15,7 +15,12 @@ import {
   advanceSeasonTransitionToWechselFenster,
   WECHSEL_FENSTER_ERST_NACH_VERTRAEGEN,
 } from "@/lib/season/season-transition-service";
-import { holeWechselFensterLaufNach, starteWechselFensterLauf, wechselLaufStand } from "@/lib/season/wechsel-fenster-lauf";
+import {
+  holeWechselFensterLaufNach,
+  SPEICHER_KNAPP,
+  starteWechselFensterLauf,
+  wechselLaufStand,
+} from "@/lib/season/wechsel-fenster-lauf";
 
 const persistence = createPersistenceService();
 
@@ -142,5 +147,24 @@ describe("Fenster zum Saisonwechsel", () => {
     expect(laden(s.saveId).gameState.seasonState.wechselFensterLauf).toBeUndefined();
     expect(holeWechselFensterLaufNach(s.saveId, persistence)).toBeNull();
     expect(kaeufe(s.saveId, s.playerId)).toBe(1);
+  }, 300_000);
+
+  it("zu wenig Speicher: kein Start, keine Marke, der Klick sagt es; mit genug Platz läuft er", async () => {
+    const s = standAnDenVertraegen("knapp");
+    let starts = 0;
+    const starter = () => {
+      starts += 1;
+      return Promise.resolve({ ok: true, fehler: null });
+    };
+    const knapp = starteWechselFensterLauf({ save: laden(s.saveId), persistence, starter, freiMb: () => 100 });
+    expect(knapp.blockingReasons).toEqual([SPEICHER_KNAPP]);
+    expect(starts).toBe(0);
+    expect(wechselLaufStand(s.saveId)).toBeNull();
+    expect(laden(s.saveId).gameState.seasonState.wechselFensterLauf).toBeUndefined();
+
+    const genug = starteWechselFensterLauf({ save: laden(s.saveId), persistence, starter, freiMb: () => 4000 });
+    expect(genug.blockingReasons).toEqual([]);
+    await genug.fertig;
+    expect(starts).toBe(1);
   }, 300_000);
 });
