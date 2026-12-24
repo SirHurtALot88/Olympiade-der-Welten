@@ -108,6 +108,14 @@ verloren). Neue Liste dazunehmen: `TEIL_LISTEN`, und der Test `tests/teil-speich
 
 Jedes Speichern prüft, ob der gelesene Stand noch der gespeicherte ist, auch allein; die Schreib-Transaktion prüft noch einmal gegen andere Prozesse; ein abgebrochener gebündelter Ablauf (`gesammeltSpeichern`) soll nichts schreiben; ein Klick im Angebots-Weg schreibt einmal (nur bei `scharf`, sonst wie bisher bis zu drei Mal). Code: `lib/persistence/spielstand-schutz.ts`. Schalter `OLY_SPIELSTAND_SCHUTZ`: leer = `beobachten` (es wird nichts zusätzlich abgewiesen oder verworfen, nur protokolliert), `scharf` (abweisen/verwerfen; erst nach einer Saison ohne Fehlalarm und mit Chris' bzw. PM-Freigabe), `aus` (wie vorher). Im gemeinsamen Raum wird ein veralteter Stand in allen Stufen abgewiesen. Protokoll: `[spielstand-schutz]` im Server-Log und `spielstand-schutz.log` neben der Datenbank (übersteht Neustarts); `/api/health` → `spielstandSchutz` zeigt Stufe, Anzahl und den letzten Fall.
 
+## Nur Änderungen nachladen (24.12.)
+
+Der kompakte Spielstand für den Browser kommt mit einer Kennung (Prüfsumme des Inhalts). Beim nächsten Laden nennt der Browser sie
+(`?stand=`), der Server schickt nur die Teile mit anderer Prüfsumme (`lib/persistence/stand-delta/`); der Server merkt sich dafür nur
+Prüfsummen, keine alten Stände. Kennt er die Kennung nicht (Neustart) oder passt die Änderung nicht zum Stand im Browser, wird
+vollständig geladen. Zusage (Test `tests/stand-delta.test.ts`): zusammengesetzt = vollständig geladen, zeichengleich, je Mitspieler
+gefiltert. Rückweg nur Server: `OLY_SPIELSTAND_DELTA=aus`.
+
 ## Spielstand gepackt ablegen (O25, 13.12.)
 
 `season_states` (der große Spielstand-Blob, 9 bis 17 MB) kann gepackt in SQLite liegen (etwa ein Zehntel). Standard seit 14.12. gepackt

@@ -109,6 +109,7 @@ import {
   type FoundationSaveMode,
 } from "@/lib/persistence/foundation-save-mode";
 import type { SaveSummary } from "@/lib/persistence/types";
+import { standGrundlageKennung } from "@/lib/persistence/stand-delta/client";
 import type {
   GameState,
   GameInboxItem,
@@ -5932,6 +5933,7 @@ export function useFoundationShellRouterBodyScope({
           ...(marketOfferedSalaryDraft != null ? { offeredSalary: marketOfferedSalaryDraft } : {}),
           dryRun: false,
           source: buyContext.source,
+          ...(standGrundlageKennung() ? { standDelta: true } : {}),
         })),
       });
       const payload = (await response.json()) as TransfermarktBuyApiResponse;

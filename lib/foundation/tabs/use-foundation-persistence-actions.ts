@@ -19,6 +19,7 @@ import {
   type FoundationSaveMode,
 } from "@/lib/persistence/foundation-save-mode";
 import type { SaveSummary } from "@/lib/persistence/types";
+import { ladeStandAntwort, standGrundlageKennung } from "@/lib/persistence/stand-delta/client";
 import { describeRoomWriteError, isStaleSaveVersionError } from "@/lib/room/parse-room-write-context";
 import { readFoundationRoomContextFromLocation, type FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { mitAltenListen } from "@/lib/foundation/teil-speichern";
@@ -91,6 +92,15 @@ import type {
   TransfermarktSellPreviewSubject,
   TransfermarktSellSummary,
 } from "@/lib/foundation/tabs/foundation-page-types";
+
+/** `beiUnveraendert`: hat sich seit dem letzten Laden nichts geaendert, wird nichts neu gesetzt, sondern nur das hier gerufen. */
+export type LadeSaveOptionen = { compactInitial?: boolean; beiUnveraendert?: () => void };
+
+type SpielstandAntwort = {
+  save?: { saveId: string; name?: string; gameState: GameState };
+  saves?: SaveSummary[];
+  _meta?: FoundationReadMeta;
+};
 
 export type FoundationSaveScopedFeedSetters = {
   setMarketFeed: Dispatch<SetStateAction<FoundationTransfermarktResponse | null>>;
@@ -264,6 +274,13 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   const persistRequestVersionRef = useRef(0);
   const persistSnapshotRef = useRef<{ requestVersion: number; snapshot: GameState } | null>(null);
   const loadedWithCompactInitialRef = useRef(true);
+  // Umbauplan Schritt 3: Kennung des Server-Stands, der zuletzt WIRKLICH im Browser ankam (`null`: Stand aus anderem Weg).
+  const uebernommeneKennungRef = useRef<string | null>(null);
+  const uebernommenInitRef = useRef(false);
+  if (!uebernommenInitRef.current) {
+    uebernommenInitRef.current = true;
+    uebernommeneKennungRef.current = standGrundlageKennung();
+  }
   // Aktueller Save-Mode als Ref, damit der Bootstrap-Load-Effect ihn LESEN kann, ohne ihn als Dependency
   // zu führen. Sonst würde jedes Umsetzen von `foundationSaveMode` (z. B. beim „Neues Spiel erstellen"
   // all→custom) den Bootstrap-Effect neu feuern und einen konkurrierenden Load mit dem VERALTETEN
@@ -399,7 +416,13 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
    * `applyGameStateFromGameplayResponse` rufen beide genau diese Funktion auf, statt Refs/Flags
    * jeweils selbst zu pflegen; sonst laufen sie bei der nächsten Änderung auseinander.
    */
-  function commitFreshlyLoadedGameState(geladen: GameState, options: { compactInitial?: boolean }, gleicherSpielstand: boolean): GameState {
+  function commitFreshlyLoadedGameState(
+    geladen: GameState,
+    options: { compactInitial?: boolean },
+    gleicherSpielstand: boolean,
+    standKennung: string | null = null,
+  ): GameState {
+    uebernommeneKennungRef.current = standKennung;
     // Noch nicht gespeicherte Listen-Klicks überleben das Neuladen: sie werden auf den frischen Stand neu angewendet und gesendet.
     let nextGameState = geladen;
     let offen = false;
@@ -443,7 +466,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   async function loadSave(
     saveId?: string,
     saveMode: FoundationSaveMode = foundationSaveMode,
-    options: { compactInitial?: boolean } = { compactInitial: true },
+    options: LadeSaveOptionen = { compactInitial: true },
   ) {
     loadSaveInFlightRef.current += 1;
     try {
@@ -456,7 +479,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   async function ladeSave(
     saveId: string | undefined,
     saveMode: FoundationSaveMode,
-    options: { compactInitial?: boolean },
+    options: LadeSaveOptionen,
   ) {
       const requestVersion = loadSaveRequestVersion.current + 1;
       loadSaveRequestVersion.current = requestVersion;
@@ -471,11 +494,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       }
 
       try {
-        const fetchResult = await foundationFetchWithRetry<{
-          save?: { saveId: string; name?: string; gameState: GameState };
-          saves?: SaveSummary[];
-          _meta?: FoundationReadMeta;
-        }>(buildStateApiPath(saveId, saveMode, { compactInitial: options.compactInitial ?? true }), {}, fetchRetryOptions);
+        const { ergebnis: fetchResult, kennung } = await holeSpielstand(saveId, saveMode, options.compactInitial ?? true);
         if (!fetchResult.ok) {
           console.warn("Save konnte gerade nicht geladen werden.", fetchResult.error, fetchResult.cause);
           // Nur melden, wenn tatsächlich ein ANDERER Save geladen werden sollte
@@ -500,6 +519,12 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
           return null;
         }
 
+        // Nur Aenderungen: der Server hat denselben Stand wie der Browser. Dann nichts neu zeichnen (Abfrage im Takt, Raum-Ereignis).
+        if (options.beiUnveraendert && kennung && kennung === uebernommeneKennungRef.current && payload.save.saveId === activeSaveId && hasLoadedPersistentState.current) {
+          options.beiUnveraendert();
+          return gameStateRef.current;
+        }
+
         // Normalisierung + Board-Zielzustände + Kompakt-Sentinel: dieselbe Aufbereitung, die auch der
         // Antwort-Weg nach einem Kauf durchläuft (siehe `applyGameStateFromGameplayResponse` weiter
         // unten) — eine Funktion für beide, damit sie nicht auseinanderlaufen.
@@ -517,7 +542,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
           return null;
         }
 
-        const nextGameState = commitFreshlyLoadedGameState(geladenerStand, options, payload.save.saveId === activeSaveId);
+        const nextGameState = commitFreshlyLoadedGameState(geladenerStand, options, payload.save.saveId === activeSaveId, kennung);
         if (
           sponsorOffersHydrated &&
           payload._meta?.source !== "prisma" &&
@@ -602,6 +627,15 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         }
         return null;
       }
+  }
+
+  /** Der Server-Stand; kompakt geladen kommt nur die Aenderung und wird hier zum ganzen Stand (stand-delta/client.ts). */
+  function holeSpielstand(saveId: string | undefined, saveMode: FoundationSaveMode, compactInitial: boolean) {
+    const hole = (pfad: string) => foundationFetchWithRetry<SpielstandAntwort>(pfad, {}, fetchRetryOptions);
+    const pfad = buildStateApiPath(saveId, saveMode, { compactInitial });
+    return compactInitial && initialReadSource !== "prisma"
+      ? ladeStandAntwort<SpielstandAntwort, Awaited<ReturnType<typeof hole>>>(pfad, saveId, hole)
+      : hole(pfad).then((ergebnis) => ({ ergebnis, kennung: null }));
   }
 
   // Merkt sich die zuletzt server-bestätigte saveVersion (nur aus eigenen
@@ -933,11 +967,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     let cancelled = false;
 
     async function loadPersistentState() {
-      const fetchResult = await foundationFetchWithRetry<{
-        save?: { saveId: string; name?: string; gameState: GameState };
-        saves?: SaveSummary[];
-        _meta?: FoundationReadMeta;
-      }>(buildStateApiPath(initialSaveId ?? undefined, foundationSaveModeRef.current, { compactInitial: true }), {}, fetchRetryOptions);
+      const { ergebnis: fetchResult, kennung } = await holeSpielstand(initialSaveId ?? undefined, foundationSaveModeRef.current, true);
 
       if (cancelled) {
         return;
@@ -968,6 +998,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       hasLoadedPersistentState.current = true;
       autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(nextGameState);
       teilStand.uebernimm(nextGameState);
+      uebernommeneKennungRef.current = kennung;
       setGameState(nextGameState);
       noteKnownSaveVersion(nextGameState.saveVersion);
       setActiveSaveId(payload.save.saveId);
