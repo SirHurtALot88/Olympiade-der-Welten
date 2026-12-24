@@ -396,6 +396,8 @@
 
 /* ===== Eine Klickregel (UX 19.11.): ausgewählt sieht überall gleich aus, der zweite Klick steht als Knopf da ===== */
 .drf .db .mz, .drf .db .mz.pz { cursor: pointer; }
+/* „Alle Picks“: `an` heißt dort „dein Team“, die angeklickte Zeile trägt zusätzlich einen Rahmen. */
+.drf .db .mz.pz.gew { box-shadow: inset 0 0 0 1px var(--gold); background: rgba(240, 195, 90, .12); }
 .drf .db .mz.an { box-shadow: inset 3px 0 0 var(--gold); background: linear-gradient(90deg, rgba(240,195,90,.2), rgba(240,195,90,.05)); }
 .drf .db .mz.an .por { border-color: var(--gold); }
 .drf .db .mz .ak { display: flex; align-items: center; justify-content: flex-end; gap: calc(.35 * var(--u)); justify-self: end; white-space: nowrap; }

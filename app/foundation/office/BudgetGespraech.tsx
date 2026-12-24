@@ -16,7 +16,7 @@ import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehal
 import { liesBudgetEntwurf, merkeBudgetEntwurf, vergissBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
 import { gehaltAusKasseTeile } from "@/lib/finance/gehalt-aus-kasse";
 import { DRAFT_RUECKLAGE_GRUND, ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
-import { draftGeldLageFuer, empfohlenesGehalt } from "@/lib/finance/liga-geld";
+import { draftGeldLageFuer, empfohlenesGehalt, wunschAus, wunschSatz } from "@/lib/finance/liga-geld";
 import { anzeigeBudgetStand, draftKasseAus, draftKasseHover, draftKasseSatz, draftKassenPlaetze } from "@/lib/finance/draft-kassen-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
@@ -120,6 +120,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   // GELD IN DER LIGA (24.12.): im Startdraft steht groß das empfohlene Gehalt (dieselbe Zahl wie dort), der Topf klein als Obergrenze.
   const draftLage = useMemo(() => draftGeldLageFuer(gameState, teamId, v0.stand), [gameState, teamId, v0.stand]);
   const empfohlen = (topf: number) => (draftLage ? empfohlenesGehalt(draftLage.einnahmen, draftLage.line1, topf) : null);
+  // Chris 24.12.: mit gemeinsamer Kasse sperrt die Obergrenze nichts, sie wird darum nicht gezeigt; das empfohlene Gehalt heißt Wunsch des Vorstands.
+  const wunsch = draftLage?.weicheGrenze ? wunschAus(draftLage) : null;
+  const wunschAbweichung = (topf: number) => empfohlen(topf)! - empfohlen(v0.stand.gehalt.gesamt)!;
   const nachDraft = useMemo(() => gehaltsbudgetNachDraft(gameState, teamId), [gameState, teamId]);
   const tisch = useMemo(() => budgetTisch(gameState), [gameState]);
   // Am Tisch kommt der Zusatz aus den Zusagen, nicht aus dem Saisonziel (das gibt es nur einmal).
@@ -405,7 +408,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           <div className="karte">
             <h3>Gehaltstopf<span className="sp" /><span className="marke" style={{ background: "var(--gast)" }}>Verträge</span></h3>
             <div className="unter">
-              {v0.stand.herleitung.festeEinnahmen != null
+              {wunsch
+                ? "Der Wunsch richtet sich danach, was sich voraussichtlich trägt."
+                : v0.stand.herleitung.festeEinnahmen != null
                 ? nachDraft != null
                   ? "Feste Einnahmen, voller Kader höchstens +10 %, gekürzt höchstens auf 75 %."
                   : v0.stand.herleitung.eigeneEinnahmen != null
@@ -413,7 +418,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                     : "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
                 : `Tragbar ist das Höhere aus den erwarteten Einnahmen (${v0.stand.herleitung.tvErwartung != null ? "TV-Gelder und Sponsor" : "Sponsor"}) und dem Gehalt eines vollen Kaders. Gekürzt wird höchstens auf 75 %.`}
               {v0.stand.herleitung.ohneEinnahmen ? <b data-testid="bg-gehalt-vorlaeufig"> Vorläufig: ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</b> : null}
-              {nachDraft != null ? <b data-testid="bg-gehalt-nach-draft"> {nachDraftSatz(nachDraft, (v) => C(v, 1))}</b> : v0.stand.herleitung.draftGeldFaktor ? <b data-testid="bg-gehalt-startgeld"> Mit Startgeld: gilt nur im Draft, danach wird ohne den Faktor neu gerechnet.</b> : null}
+              {nachDraft != null ? <b data-testid="bg-gehalt-nach-draft"> {nachDraftSatz(nachDraft, (v) => C(v, 1))}</b> : !wunsch && v0.stand.herleitung.draftGeldFaktor ? <b data-testid="bg-gehalt-startgeld"> Mit Startgeld: gilt nur im Draft, danach wird ohne den Faktor neu gerechnet.</b> : null}
             </div>
             <div className="rech">
               {v0.stand.herleitung.tvErwartung != null ? (
@@ -424,24 +429,35 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               ) : v0.stand.herleitung.festeEinnahmen == null ? (
                 <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
               ) : null}
-              {v0.stand.herleitung.eigeneEinnahmen != null ? (
+              {wunsch ? (
+                <div data-testid="bg-gehalt-feste"><span>= feste Einnahmen<small>TV-Gelder und Sponsor</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
+              ) : null}
+              {!wunsch && v0.stand.herleitung.eigeneEinnahmen != null ? (
                 <div data-testid="bg-gehalt-eigene"><span>Eigene Einnahmen, erwartet<small>Tickets, Marketing, Partner, Boni, Prämien</small></span><b className="t">{C(v0.stand.herleitung.eigeneEinnahmen, 1)}</b></div>
               ) : null}
-              {v0.stand.herleitung.festeEinnahmen != null ? (
-                <div><span>{v0.stand.herleitung.eigeneEinnahmen != null ? "= erwartete Einnahmen" : v0.stand.herleitung.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : v0.stand.herleitung.eigeneEinnahmen != null ? "alle Einnahmen der Saison" : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
-              ) : null}
-              <div data-testid="bg-gehalt-aufschlag"><span>+ Aufschlag für den Soll-Kader<small>er kostet {C(v0.stand.herleitung.zielgehalt, 1)}</small></span><b className="t">{C(v0.stand.herleitung.tragbaresGehalt - (v0.stand.herleitung.festeEinnahmen ?? v0.stand.herleitung.sponsorErwartung), 1)}</b></div>
-              <div><span>× Gehaltsquote</span><b className="t">{prozent(v0.stand.gehalt.quote)}</b></div>
-              {v0.stand.kaderpflicht.zuschlagGehalt > 0.004 ? (
-                <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>
-              ) : null}
-              {v0.stand.gehalt.ausKasse ? <AusKasseZeilen gehalt={v0.stand.gehalt} ak={v0.stand.gehalt.ausKasse} /> : null}
-              {draftLage ? (
+              {wunsch ? null : (
+                <>
+                  {v0.stand.herleitung.festeEinnahmen != null ? (
+                    <div><span>{v0.stand.herleitung.eigeneEinnahmen != null ? "= erwartete Einnahmen" : v0.stand.herleitung.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : v0.stand.herleitung.eigeneEinnahmen != null ? "alle Einnahmen der Saison" : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
+                  ) : null}
+                  <div data-testid="bg-gehalt-aufschlag"><span>+ Aufschlag für den Soll-Kader<small>er kostet {C(v0.stand.herleitung.zielgehalt, 1)}</small></span><b className="t">{C(v0.stand.herleitung.tragbaresGehalt - (v0.stand.herleitung.festeEinnahmen ?? v0.stand.herleitung.sponsorErwartung), 1)}</b></div>
+                  <div><span>× Gehaltsquote</span><b className="t">{prozent(v0.stand.gehalt.quote)}</b></div>
+                  {v0.stand.kaderpflicht.zuschlagGehalt > 0.004 ? (
+                    <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>
+                  ) : null}
+                  {v0.stand.gehalt.ausKasse ? <AusKasseZeilen gehalt={v0.stand.gehalt} ak={v0.stand.gehalt.ausKasse} /> : null}
+                </>
+              )}
+              {wunsch ? (
+                <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Wunsch des Vorstands je Saison<small>{wunsch.grund}</small></span><b className="t">{C(wunsch.wunsch, 1)}</b></div>
+              ) : draftLage ? (
                 <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Empfohlen je Saison<small>{draftLage.line1 < draftLage.einnahmen ? "bis zur geschätzten 1. Apron-Linie" : "so viel trägt sich ohne Startgeld"}</small></span><b className="t">{C(empfohlen(v0.stand.gehalt.gesamt)!, 1)}<small>höchstens möglich {C(v0.stand.gehalt.gesamt, 1)}</small></b></div>
               ) : (
                 <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
               )}
             </div>
+            {wunsch ? <div className="kassensatz" data-testid="bg-gehalt-wunsch">{wunschSatz(wunsch, (v) => C(v, 1))}</div> : null}
+            {wunsch?.warnung ? <div className="kassensatz warnung" role="alert" data-testid="bg-gehalt-warnung">{wunsch.warnung}</div> : null}
             {kasseV0 ? <div className="kassensatz" data-testid="bg-draft-kasse" title={draftKasseHover(kasseV0, c1)}>{draftKasseSatz(kasseV0, c1)}</div> : null}
           </div>
           <div className="karte">
@@ -486,7 +502,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 />
                 <div className="skala t"><span>← bis {f1(-schiebMin)} C mehr Transfer</span><span>bis {f1(schiebMax)} C mehr Gehalt →</span></div>
               </div>
-              <div className="seite r"><span className="gk" style={{ color: "var(--gast)" }}>{draftLage ? "Empfohlen je Saison" : "Gehaltstopf je Saison"}</span><strong className="t">{u.hebel ? <span className={`delta ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}{C(empfohlen(sA.gehalt.gesamt) ?? sA.gehalt.gesamt, 1)}</strong><small className="t">{draftLage ? `höchstens möglich ${C(sA.gehalt.gesamt, 1)}` : `${C(sA.gehalt.gesamt / SPIELTAGE)} je Spieltag`}</small></div>
+              <div className="seite r"><span className="gk" style={{ color: "var(--gast)" }}>{wunsch ? "Wunsch des Vorstands" : draftLage ? "Empfohlen je Saison" : "Gehaltstopf je Saison"}</span><strong className="t">{u.hebel ? <span className={`delta ${dl(wunsch ? wunschAbweichung(sA.gehalt.gesamt) : sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(wunsch ? wunschAbweichung(sA.gehalt.gesamt) : sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}{C(empfohlen(sA.gehalt.gesamt) ?? sA.gehalt.gesamt, 1)}</strong><small className="t">{wunsch ? "je Saison, keine harte Grenze" : draftLage ? `höchstens möglich ${C(sA.gehalt.gesamt, 1)}` : `${C(sA.gehalt.gesamt / SPIELTAGE)} je Spieltag`}</small></div>
             </div>
           </div>
   );
@@ -604,15 +620,22 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             </div>
             <div className="gtopf" style={{ ["--c" as string]: "var(--gast)" }}>
               <h3>Gehaltstopf</h3><span className="gk">{kasse ? "Neue Verträge und Erhöhungen" : "Neue Verträge und Erhöhungen · harte Grenze"}</span>
-              <div className="rech">
-                <div><span>{s.herleitung.festeEinnahmen != null ? `Tragbar aus ${s.herleitung.eigeneEinnahmen != null ? "erwarteten" : "festen"} Einnahmen ${f1(s.herleitung.festeEinnahmen)} C${s.herleitung.tvErwartung != null ? ` (TV-Gelder ${f1(s.herleitung.tvErwartung)} C, Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C${s.herleitung.eigeneEinnahmen != null ? `, eigene Einnahmen ${f1(s.herleitung.eigeneEinnahmen)} C` : ""})` : ""}${s.herleitung.draftGeldFaktor ? " (mit Startgeld, nur im Draft)" : ""}` : `Tragbar: das Höhere aus ${s.herleitung.tvErwartung != null ? `TV-Geldern ${f1(s.herleitung.tvErwartung)} C plus Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C` : `Sponsor ${f1(s.herleitung.sponsorErwartung)} C`} und Zielgehalt ${f1(s.herleitung.zielgehalt)} C${s.herleitung.ohneEinnahmen ? " (vorläufig, ohne Sponsor)" : ""}`}</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
-                <div><span>× Gehaltsquote, nie unter 75 %</span><b className="t">{prozent(s.gehalt.quote)}</b></div>
-                {s.kaderpflicht.zuschlagGehalt > 0.004 ? <div><span>+ Plätze für den Kader zum Marktpreis (schrumpft mit dem Kader)</span><b className="t">{C(s.kaderpflicht.zuschlagGehalt, 1)}</b></div> : null}
-                {s.gehalt.ausKasse ? <AusKasseZeilen gehalt={s.gehalt} ak={s.gehalt.ausKasse} /> : null}
-                <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `+${f1(um.aktuell)}` : `−${f1(-um.aktuell)}`} C</b></div>
-              </div>
-              <div className="riesig t">{f1(empfohlen(s.gehalt.gesamt) ?? s.gehalt.gesamt)} <small>{draftLage ? "C empfohlen" : "C je Saison"}</small></div>
-              <div className="dazu"><span className="t">{draftLage ? `höchstens möglich ${C(s.gehalt.gesamt, 1)} je Saison` : `${C(s.gehalt.gesamt / SPIELTAGE)} je Spieltag`}</span>{kasse ? null : <> · reicht für etwa <b className="t">{f1(nG)}</b> Spieler zu {C(platzGeh, 1)}</>}</div>
+              {wunsch ? (
+                <div className="rech">
+                  <div><span>Feste Einnahmen (TV-Gelder und Sponsor)</span><b className="t">{C(s.herleitung.sponsorErwartung, 1)}</b></div>
+                  <div><span>Wunsch des Vorstands<small> · {wunsch.grund}</small></span><b className="t">{C(wunsch.wunsch, 1)}</b></div>
+                </div>
+              ) : (
+                <div className="rech">
+                  <div><span>{s.herleitung.festeEinnahmen != null ? `Tragbar aus ${s.herleitung.eigeneEinnahmen != null ? "erwarteten" : "festen"} Einnahmen ${f1(s.herleitung.festeEinnahmen)} C${s.herleitung.tvErwartung != null ? ` (TV-Gelder ${f1(s.herleitung.tvErwartung)} C, Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C${s.herleitung.eigeneEinnahmen != null ? `, eigene Einnahmen ${f1(s.herleitung.eigeneEinnahmen)} C` : ""})` : ""}${s.herleitung.draftGeldFaktor ? " (mit Startgeld, nur im Draft)" : ""}` : `Tragbar: das Höhere aus ${s.herleitung.tvErwartung != null ? `TV-Geldern ${f1(s.herleitung.tvErwartung)} C plus Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C` : `Sponsor ${f1(s.herleitung.sponsorErwartung)} C`} und Zielgehalt ${f1(s.herleitung.zielgehalt)} C${s.herleitung.ohneEinnahmen ? " (vorläufig, ohne Sponsor)" : ""}`}</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
+                  <div><span>× Gehaltsquote, nie unter 75 %</span><b className="t">{prozent(s.gehalt.quote)}</b></div>
+                  {s.kaderpflicht.zuschlagGehalt > 0.004 ? <div><span>+ Plätze für den Kader zum Marktpreis (schrumpft mit dem Kader)</span><b className="t">{C(s.kaderpflicht.zuschlagGehalt, 1)}</b></div> : null}
+                  {s.gehalt.ausKasse ? <AusKasseZeilen gehalt={s.gehalt} ak={s.gehalt.ausKasse} /> : null}
+                  <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `+${f1(um.aktuell)}` : `−${f1(-um.aktuell)}`} C</b></div>
+                </div>
+              )}
+              <div className="riesig t">{f1(empfohlen(s.gehalt.gesamt) ?? s.gehalt.gesamt)} <small>{wunsch ? "C Wunsch" : draftLage ? "C empfohlen" : "C je Saison"}</small></div>
+              <div className="dazu"><span className="t">{wunsch ? "In Saison 1 keine harte Grenze" : draftLage ? `höchstens möglich ${C(s.gehalt.gesamt, 1)} je Saison` : `${C(s.gehalt.gesamt / SPIELTAGE)} je Spieltag`}</span>{kasse ? null : <> · reicht für etwa <b className="t">{f1(nG)}</b> Spieler zu {C(platzGeh, 1)}</>}</div>
               {kasse ? <div className="kassensatz" title={draftKasseHover(kasse, c1)}>{draftKasseSatz(kasse, c1)}</div> : null}
             </div>
           </div>
@@ -674,8 +697,16 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         </div>
         <div className="topf">
           <span className="gk" style={{ color: "var(--gast)" }}>Gehaltstopf</span>
-          <div className="zeile"><div className={`gross t${antragOffen ? " antrag" : ""}`}>{f1(empfohlen(sA.gehalt.gesamt) ?? sA.gehalt.gesamt)} <small>{draftLage ? "C empfohlen" : "C je Saison"}</small>{u.hebel ? <span className={`delta ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}</div><div className="klein">{draftLage ? <>höchstens möglich<br /><span className="t">{C(sA.gehalt.gesamt, 1)}</span></> : <><span className="t">{C(sA.gehalt.gesamt / SPIELTAGE)}</span><br />je Spieltag</>}</div></div>
-          <div className="balken"><i className="frei g" style={{ width: `${Math.min(100, (sA.gehalt.gesamt / Math.max(0.1, sA.herleitung.tragbaresGehalt)) * 100)}%` }} /><i className="vb" style={{ flex: 1 }} /></div>
+          <div className="zeile"><div className={`gross t${antragOffen ? " antrag" : ""}`}>{f1(empfohlen(sA.gehalt.gesamt) ?? sA.gehalt.gesamt)} <small>{wunsch ? "C Wunsch" : draftLage ? "C empfohlen" : "C je Saison"}</small>{u.hebel ? <span className={`delta ${dl(wunsch ? wunschAbweichung(sA.gehalt.gesamt) : sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(wunsch ? wunschAbweichung(sA.gehalt.gesamt) : sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</span> : null}</div><div className="klein">{wunsch ? <>je Saison<br />keine harte Grenze</> : draftLage ? <>höchstens möglich<br /><span className="t">{C(sA.gehalt.gesamt, 1)}</span></> : <><span className="t">{C(sA.gehalt.gesamt / SPIELTAGE)}</span><br />je Spieltag</>}</div></div>
+          {wunsch ? (
+            // Der Balken gehört zur gezeigten Zahl: belegt (Gehälter der Picks) und frei bis zum Wunsch; darüber ganz rot.
+            <div className="balken" title={`Gehälter ${C(wunsch.gehalt, 1)} von ${C(wunsch.wunsch, 1)}`}>
+              {wunsch.ueber > 0 ? <i className="ueber" style={{ width: "100%" }} /> : <><i className="rl" style={{ width: `${Math.min(100, (wunsch.gehalt / Math.max(0.1, wunsch.wunsch)) * 100)}%` }} /><i className="frei g" style={{ flex: 1 }} /></>}
+            </div>
+          ) : (
+            <div className="balken"><i className="frei g" style={{ width: `${Math.min(100, (sA.gehalt.gesamt / Math.max(0.1, sA.herleitung.tragbaresGehalt)) * 100)}%` }} /><i className="vb" style={{ flex: 1 }} /></div>
+          )}
+          {wunsch?.warnung ? <div className="kassensatz warnung" data-testid="bg-gehalt-warnung-entwurf">{wunsch.warnung}</div> : null}
           {kasse ? (
             <div className="kassensatz" data-testid="bg-draft-kasse-entwurf" title={draftKasseHover(kasse, c1)}>{draftKasseSatz(kasse, c1)}</div>
           ) : (
@@ -704,7 +735,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           <span className="gk">Gegenüber dem Vorschlag des Vorstands</span>
           <div><span>Transfertopf</span><b className={`t ${dl(sA.investition.gesamt - v0.stand.investition.gesamt)}`}>{dv(sA.investition.gesamt - v0.stand.investition.gesamt)} C</b></div>
           {u.hebel ? <div><span>davon für Ablösen</span><b className={`t ${dl((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))}`}>{dv((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))} C</b></div> : null}
-          <div><span>{draftLage ? "Gehalt höchstens möglich" : "Gehaltstopf je Saison"}</span><b className={`t ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</b></div>
+          <div><span>{wunsch ? "Gehalt, Wunsch des Vorstands" : draftLage ? "Gehalt höchstens möglich" : "Gehaltstopf je Saison"}</span><b className={`t ${dl(wunsch ? wunschAbweichung(sA.gehalt.gesamt) : sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(wunsch ? wunschAbweichung(sA.gehalt.gesamt) : sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</b></div>
           <div><span>Kader-Ausblick</span><b className={`t ${dl(kader - kaderV0)}`}>{kader === kaderV0 ? "gleich" : `${kader > kaderV0 ? "+" : "−"}${Math.abs(kader - kaderV0)} Spieler`}</b></div>
           <div><span>{lageTisch ? "Wenn Zusagen scheitern" : "Zusätzlich bei verfehltem Ziel"}</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{u.folge.nein ? `${vz(u.folge.nein, 2)} Vertrauen` : "nichts"}</b></div>
         </div>
