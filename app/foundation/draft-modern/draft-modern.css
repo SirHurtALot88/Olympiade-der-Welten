@@ -351,6 +351,8 @@
 
 .drf .drf-pl { cursor: pointer; text-decoration: underline dotted rgba(244,230,196,.45); text-underline-offset: 3px; }
 .drf .drf-pl:hover { color: #f0c35a; text-decoration-style: solid; }
+/* Nur der Name selbst öffnet das Profil: der Leerraum daneben gehört zur Zeile und wählt aus. */
+.drf .nm b.drf-pl { width: fit-content; max-width: 100%; }
 
 .drf .drl { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: calc(.72 * var(--u)); padding: calc(.8 * var(--u)) calc(1 * var(--u)); }
 .drf .drl > .pan { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
