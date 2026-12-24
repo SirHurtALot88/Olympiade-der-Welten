@@ -236,6 +236,7 @@ auf einem eigenen Laufkontext durch (`lib/draft/draft-vorrechnen.ts`, kein Kindp
 geschrieben. Pick und KI-Lauf gehen den normalen Weg und schlagen die Bewertungen nach, wenn seither nichts anderes gespeichert wurde und Kader,
 Kassen, Apron-Linien und Verlauf gleich sind (`lib/draft/draft-vorrechnen-speicher.ts`). Wer im Draft eine neue Eingabe in die KI-Bewertung einbaut,
 die der Vertrag des Menschen verändert, muss sie in den Schlüssel aufnehmen. Rückweg `OLY_DRAFT_VORRECHNEN=aus`.
+Speicher (24.12., Cloud): beim Überlegen rund 500 MB zusätzlich (Prozess 1,2 → 1,7 GB), die Spitze ist mit und ohne etwa gleich. Unter 900 MB frei fällt es aus.
 
 ## Platz auf dem Server: Aktueller Stand der Blocker (Kurzfassung, Verlauf in `docs/CLAUDE-ALT.md`)
 

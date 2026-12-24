@@ -76,9 +76,9 @@ import { bauKiNachStartdraft } from "@/lib/ai/ki-draft-bau";
 import { draftLaufzeitAngebot, draftLaufzeitStandard, gueltigeDraftLaufzeit, type DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
 import { vergibDraftLaufzeiten } from "@/lib/draft/draft-laufzeit-nachlauf";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
-import { mitVorrechnungsKette, type DraftBewerten } from "@/lib/draft/draft-vorrechnen-speicher";
 import { draftAbgesagteSpieler } from "@/lib/draft/draft-verhandlung";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
+import { mitVorrechnungsKette, type DraftBewerten } from "@/lib/draft/draft-vorrechnen-speicher";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -920,10 +920,10 @@ export function bucheMenschPick(input: {
   idempotencyKey?: string;
   /** DRAFT_LAUFZEIT: gewählte Vertragslänge 1 bis 5; ohne Angabe die Wunschlänge des Spielers. Ohne die Regel immer 1. */
   contractLength?: number | null;
-  /** Nur das Vorrechnen: auf diesem Kontext rechnen, nichts speichern. */
-  kontext?: RunContext;
   /** DRAFT_VERHANDLUNG: die am Tisch vereinbarten Konditionen; ohne Angabe der Pick zu Festkonditionen. */
   verhandelt?: { contractShape?: ContractShape; offeredSalary?: number; marketingKlausel?: -1 | 0 | 1 | null; handgeldAufschlag?: number } | null;
+  /** Nur das Vorrechnen: auf diesem Kontext rechnen, nichts speichern. */
+  kontext?: RunContext;
 }): LigaDraftMenschPickErgebnis {
   if (input.kontext) nurProbe.add(input.kontext);
   return aufStand(input, (ctx) => {

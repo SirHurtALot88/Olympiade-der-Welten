@@ -34,10 +34,15 @@ export type DraftVorrechnung = {
 /** Mehr als eine volle Runde je Auswahl; ältere fallen heraus. */
 const MAX_BEWERTUNGEN = 300;
 
-/** Höchstens eine Vorrechnung im Prozess (Speicher des Servers). */
-let vorrechnung: DraftVorrechnung | null = null;
-
-const zaehler = { getroffen: 0, gerechnet: 0 };
+/**
+ * Höchstens eine Vorrechnung im Prozess (Speicher des Servers). An `globalThis`, weil der Server jede Route einzeln baut: die
+ * Verhandlung bucht den Pick über eine andere Route als die, die vorrechnet, und beide müssen denselben Speicher sehen.
+ */
+const ablage = ((globalThis as Record<symbol, unknown>)[Symbol.for("oly.draftVorrechnung")] ??= {
+  vorrechnung: null,
+  zaehler: { getroffen: 0, gerechnet: 0 },
+}) as { vorrechnung: DraftVorrechnung | null; zaehler: { getroffen: number; gerechnet: number } };
+const zaehler = ablage.zaehler;
 
 export function draftStandKennung(saveId: string): string | null {
   const meta = createSaveRepository().getSaveVersionMetadata(saveId);
@@ -45,21 +50,22 @@ export function draftStandKennung(saveId: string): string | null {
 }
 
 export function laufendeDraftVorrechnung(): DraftVorrechnung | null {
-  return vorrechnung;
+  return ablage.vorrechnung;
 }
 
 /** Die Vorrechnung für diesen Stand; passt die vorhandene nicht, wird sie verworfen. */
 export function draftVorrechnungFuer(saveId: string, kennung: string): DraftVorrechnung {
-  if (vorrechnung && (vorrechnung.saveId !== saveId || vorrechnung.kennung !== kennung)) verwirfDraftVorrechnung();
-  vorrechnung ??= { saveId, kennung, bewertungen: new Map(), auftrag: null, abbrechen: null };
-  return vorrechnung;
+  const da = ablage.vorrechnung;
+  if (da && (da.saveId !== saveId || da.kennung !== kennung)) verwirfDraftVorrechnung();
+  return (ablage.vorrechnung ??= { saveId, kennung, bewertungen: new Map(), auftrag: null, abbrechen: null });
 }
 
 /** Ohne `saveId` jede; mit nur die dieses Spielstands. */
 export function verwirfDraftVorrechnung(saveId?: string): void {
-  if (!vorrechnung || (saveId != null && vorrechnung.saveId !== saveId)) return;
-  vorrechnung.abbrechen?.();
-  vorrechnung = null;
+  const da = ablage.vorrechnung;
+  if (!da || (saveId != null && da.saveId !== saveId)) return;
+  da.abbrechen?.();
+  ablage.vorrechnung = null;
 }
 
 /** Geld auf Cent: nach dem Speichern steht es gerundet im Stand, im laufenden Happen noch nicht. */
@@ -113,10 +119,10 @@ export function draftVorrechnungZaehler(): Readonly<typeof zaehler> {
 /**
  * Jeder schreibende Draft-Zug läuft hier durch: ein laufendes Vorrechnen hört auf, und passt die Vorrechnung noch zum Stand, bekommt der
  * Zug ihre Werte und sie wandert auf den neuen Stand mit. `zug` muss synchron sein, dann ist sein Schreiben das einzige dazwischen.
- * `weiterrechnen`: der Schreibvorgang ändert nichts, was die KI liest (Preisauskunft); das Vorrechnen läuft weiter.
+ * `weiterrechnen`: der Schreibvorgang ändert nichts, was die KI liest (Preisauskunft, Verhandlungsrunde am Tisch); das Vorrechnen läuft weiter.
  */
 export function mitVorrechnungsKette<T>(saveId: string, zug: (bewerten: DraftBewerten) => T, weiterrechnen = false): T {
-  const aktuell = vorrechnung;
+  const aktuell = ablage.vorrechnung;
   // Das Vorrechnen selbst (nur im Speicher) geht an der Kette vorbei.
   if (istNurImSpeicher() || !aktuell || aktuell.saveId !== saveId) return zug(bewerteKiPick);
   if (!weiterrechnen) {

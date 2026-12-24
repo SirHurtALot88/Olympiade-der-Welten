@@ -141,7 +141,7 @@ services:
       # Buchung waehrend der Disziplin vorrechnen (23.12.): leer = an; "aus" = Rueckweg. Faellt bei weniger als MIN_FREI_MB (Standard 700) aus.
       OLY_BUCHUNG_VORRECHNEN: ${OLY_BUCHUNG_VORRECHNEN:-}
       OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB: ${OLY_BUCHUNG_VORRECHNEN_MIN_FREI_MB:-}
-      # KI-Picks im Draft vorrechnen, waehrend der Mensch am Zug ist (24.12.): leer = an; "aus" = Rueckweg. Unter MIN_FREI_MB (Standard 500) aus.
+      # KI-Picks im Draft vorrechnen, waehrend der Mensch am Zug ist (24.12.): leer = an; "aus" = Rueckweg. Unter MIN_FREI_MB (Standard 900) aus.
       OLY_DRAFT_VORRECHNEN: ${OLY_DRAFT_VORRECHNEN:-}
       OLY_DRAFT_VORRECHNEN_MIN_FREI_MB: ${OLY_DRAFT_VORRECHNEN_MIN_FREI_MB:-}
       # Eigener Pick im Draft schneller (24.12.): leer = an; "aus" = Rueckweg.
