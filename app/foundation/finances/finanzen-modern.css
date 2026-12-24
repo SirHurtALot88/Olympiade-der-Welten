@@ -150,36 +150,6 @@
 .fin-sp {
   flex: 1;
 }
-.fin-ktabs {
-  flex: none;
-  display: flex;
-  border-bottom: 1px solid var(--bc-linie);
-}
-.fin-ktabs button {
-  flex: 1;
-  height: clamp(40px, 2.4vw, 58px);
-  font: 600 var(--fin-text) var(--bc-zahl);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bc-stumm);
-  background: none;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  white-space: nowrap;
-  padding: 0 10px;
-  cursor: pointer;
-}
-.fin-ktabs button:hover {
-  color: var(--bc-tinte);
-}
-.fin-ktabs button.is-an {
-  color: var(--bc-gold);
-  border-bottom-color: var(--bc-gold);
-}
 .fin-kb {
   flex: 1;
   min-height: 0;
@@ -1441,3 +1411,28 @@ button.fin-tz:hover {
 .fin-boni .fin-th {
   position: static;
 }
+
+/* ---------- Eine Kachelreihe für alle Ansichten (Chris, 24.12.): Zeile 1 Team und Ausblick, Zeile 2 die Kacheln über die volle Breite ---------- */
+.fin .bc-hero.fin-hero-kacheln { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; column-gap: 22px; padding-top: 10px; }
+.fin-hero-kacheln .bc-hero__kopf,
+.fin-hero-kacheln .bc-hero__rechts { padding-bottom: 8px; }
+.fin-hero-kacheln .bc-hero__mitte { grid-column: 1 / -1; align-items: stretch; gap: 6px; container: fin-kacheln / inline-size; }
+.fin .fin-hero-kacheln .bc-reiter { max-width: none; }
+/* Schmaler als 4K: Zahl und Einheit stehen unter dem Titel, so passen alle neun Kacheln in eine Zeile. */
+@container fin-kacheln (max-width: 2300px) {
+  .fin .fin-hero-kacheln .bc-reiter { flex: 1 1 0; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 0 9px; padding: 8px 16px 9px 16px; }
+  .fin .fin-hero-kacheln .bc-reiter__ic { grid-row: 1 / -1; width: 32px; height: 32px; font-size: 19px; }
+  .fin .fin-hero-kacheln .bc-reiter__wert { grid-column: 2; display: flex; align-items: baseline; gap: 5px; text-align: left; white-space: nowrap; min-width: 0; }
+  .fin .fin-hero-kacheln .bc-reiter__wert strong { font-size: 22px; }
+}
+@media (max-width: 1800px) {
+  .fin .fin-hero-kacheln .bc-reiter { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 14px; }
+  .fin .fin-hero-kacheln .bc-reiter__wert { grid-column: 1; }
+}
+.fin-hero-kacheln .bc-hero__kopf { grid-column: 1; grid-row: 1; }
+.fin-hero-kacheln .bc-hero__rechts { grid-column: 2; grid-row: 1; }
+.fin-hero-kacheln .bc-hero__mitte { grid-row: 2; }
+/* Das Vorzeichen-Feld ist ein span: ohne diese Zeile bekäme es die kleine Schrift der Einheit. */
+.fin-hero-kacheln .bc-reiter__wert strong span { font-size: inherit; letter-spacing: 0; }
+/* Die Vorstands-Box der Kredite ist dreizeilig: feste Zeilenhöhe, damit die Kacheln beim Wechsel nicht springen. */
+@media (min-width: 2200px) { .fin-hero-kacheln .bc-hero__kopf { min-height: 92px; } }
