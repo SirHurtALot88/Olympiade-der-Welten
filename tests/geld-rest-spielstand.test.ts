@@ -14,7 +14,8 @@ import { stempleSponsorOhneRangNeuesSpiel } from "@/lib/resolve/sponsor-ohne-ran
 import { stempleSponsorTreueNeuesSpiel } from "@/lib/resolve/sponsor-treue";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { chooseSponsorOfferForAiTeams, ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
-import { berechneGeldRestStand, geldRestGrundVorDraft, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
+import { GELD_REST } from "@/lib/sponsors/geld-rest-modell";
+import { berechneGeldRestStand, geldRestGrundVorDraft, geldRestSchaetzungVorDraft, stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
 import { ligageldTeam } from "@/lib/sponsors/ligageld-spielstand";
 import { berechneVorlaeufig, sichereSponsorTopf, stempleGeldRestVorabMitZusage, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
@@ -146,6 +147,37 @@ describe("Geldregel am Spielstand", () => {
     expect(geldRestGrundVorDraft(g)).toBeNull();
     const ohneRegel = spiel({ geldRest: false });
     expect(geldRestGrundVorDraft({ ...ohneRegel, rosters: [] })).toBeNull();
+  });
+
+  it.each([0.77, 0.86, 1.0, 1.24])("neues Spiel vor dem Draft (Faktor %s): TV und Sponsor nie 0, im Draft unveraendert, nah am Wert nach dem Draft", (faktor) => {
+    const voll = spiel({ kasse: 345, faktor });
+    // Wie im echten neuen Spiel: volle Startkasse, noch kein Draft, nur EIN fest vergebener Spieler steht schon in einem Kader.
+    const vorDraft = { ...voll, rosters: voll.rosters.slice(0, 1), seasonState: { ...voll.seasonState, geldRestStand: null, ligaDraft: undefined, sponsorContractsByTeamId: {} } };
+    expect(berechneGeldRestStand(vorDraft)).toBeNull();
+    const vor = geldRestSchaetzungVorDraft(vorDraft)!;
+    for (const liga of [1, 2] as const) {
+      expect(vor.tvJeLiga[liga]).toBeGreaterThan(0);
+      expect(vor.festJeLiga[liga]).toBeGreaterThan(0);
+    }
+    expect(Math.min(...Object.values(vor.grundJeTeam))).toBeGreaterThan(0);
+    // Mitten im Draft (halbe Kader, halbe Kasse) steht derselbe Betrag da.
+    const imDraft = {
+      ...vorDraft,
+      teams: vorDraft.teams.map((t) => ({ ...t, cash: 150 })),
+      rosters: voll.rosters.filter((_, i) => i % 2 === 0),
+      seasonState: { ...vorDraft.seasonState, ligaDraft: { status: "laeuft" } as never },
+    };
+    expect(geldRestGrundVorDraft(imDraft)).toEqual(vor.grundJeTeam);
+    // Nach dem Draft mit Kosten und Kasse in Hoehe der Richtwerte: die Schaetzung davor lag nah daran.
+    const ligaVon = (id: string): 1 | 2 => (voll.seasonState.leagueByTeamId![id] === "liga2" ? 2 : 1);
+    const gehaltVon = (id: string) => voll.rosters.filter((r) => r.teamId === id).reduce((a, r) => a + (r.salary ?? 0), 0);
+    const nachDraft = {
+      ...voll,
+      teams: voll.teams.map((t) => ({ ...t, cash: GELD_REST.richtwertKasseJeTeam[ligaVon(t.teamId)] })),
+      rosters: voll.rosters.map((r) => ({ ...r, salary: ((r.salary ?? 0) * GELD_REST.richtwertKostenJeTeam[ligaVon(r.teamId)]) / gehaltVon(r.teamId) })),
+    };
+    const nach = berechneGeldRestStand(nachDraft)!;
+    for (const liga of [1, 2] as const) expect(Math.abs(vor.restJeLiga[liga] / nach.restJeLiga[liga] - 1)).toBeLessThan(0.3);
   });
 
   it("das Ausland bleibt gleich: LIGAGELD.summeJeKlub ist unveraendert", () => {
