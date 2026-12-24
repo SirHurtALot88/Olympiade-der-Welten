@@ -1822,6 +1822,16 @@ export type GebaeudeWerteKontext = {
   akademieNachAlter: boolean;
   /** Der Spezialtrakt behandelt Leiden nur, wo die Behandlungs-Regel gilt (sonst verschweigt die Karte die Plätze). */
   leidenPlaetze: boolean;
+  /** GELDGEBÄUDE (24.12., Scheibe 3): Faktoren für Fanshop und Marketing-Zentrale. Fehlt = bisherige Einnahmen. */
+  geld?: GeldGebaeudeKontext;
+};
+
+export type GeldGebaeudeKontext = {
+  fanFaktor: number;
+  ligaFaktor: number;
+  wirtschaftsFaktor: number;
+  /** Marketing-Betrag der Kasse je Saison (C). Wird erst beim Lesen gerechnet (Marketing liest Moral und Kader). */
+  readonly marketingKasse: number;
 };
 
 /**

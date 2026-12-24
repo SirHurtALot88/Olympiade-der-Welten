@@ -1,7 +1,9 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { FACILITY_CATALOG_BY_ID, getFacilityLevelDefinition, type FacilityId } from "@/lib/facilities/facility-catalog";
+import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
+import { facilityLevelDefinitionFuer } from "@/lib/facilities/facility-effects";
 import { getDevelopmentWeightedFacilityUpgradeDiscount, getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
+import { gebaeudeWerteAktivFuer } from "@/lib/resolve/gebaeude-werte";
 
 /**
  * Was der Ausbau auf `zielLevel` dieses Teams tatsaechlich kostet — die EINE Rechenstelle, die `previewFacilityUpgrade` bucht und die
@@ -10,7 +12,8 @@ import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles"
  * `null`, wenn das Gebaeude oder die Stufe nicht existiert.
  */
 export function berechneAusbauKosten(gameState: GameState, teamId: string, facilityId: FacilityId, zielLevel: number): number | null {
-  const definition = getFacilityLevelDefinition(facilityId, zielLevel);
+  // GEBAEUDE_WERTE (24.12.): Fanshop, Marketing-Zentrale und Lagezentrum haben dort eigene Baukosten.
+  const definition = facilityLevelDefinitionFuer(gebaeudeWerteAktivFuer(gameState) ? { gebaeudeWerte: { akademieNachAlter: false, leidenPlaetze: false } } : null, facilityId, zielLevel);
   if (!definition) return null;
   const team = gameState.teams.find((entry) => entry.teamId === teamId) ?? null;
   if (!team) return definition.upgradeCost;
