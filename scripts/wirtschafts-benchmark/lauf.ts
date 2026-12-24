@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--apron-linien 1.05,1.2] [--apron-faktor welt|eins] [--pool-erloes 0.36] [--pool-abloese 1] [--schatten-bremse alt|neu] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--geld-rest alt] [--entw 2,23,0.8] [--start-kader 14] [--kader-plus 0.5] [--lohnindex 0.6] [--pool-band 150,300] [--welt-alt] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--markt runter,hoch] [--fans-elast 1] [--ausblick 1] [--gehalts-markt alt|markt] [--vertragslose-angebot alt|neu] [--gut-mw 40] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--apron-linien 1.05,1.2] [--apron-faktor welt|eins] [--pool-erloes 0.36] [--pool-abloese 1] [--schatten-bremse alt|neu] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--geld-rest alt] [--lohn-wachstum alt] [--entw 2,23,0.8] [--start-kader 14] [--kader-plus 0.5] [--lohnindex 0.6] [--pool-band 150,300] [--welt-alt] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--markt runter,hoch] [--fans-elast 1] [--ausblick 1] [--gehalts-markt alt|markt] [--vertragslose-angebot alt|neu] [--gut-mw 40] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -52,6 +52,7 @@ const extra: Partial<Parameter> = {
   wbPotStreu: Number(arg("--wb-pot-streu") ?? STANDARD.wbPotStreu),
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
   geldRest: arg("--geld-rest") ? arg("--geld-rest") !== "alt" : STANDARD.geldRest,
+  lohnWachstum: arg("--lohn-wachstum") ? arg("--lohn-wachstum") !== "alt" : STANDARD.lohnWachstum,
   weltfaktor: arg("--weltfaktor") ?? (hat("--welt-alt") ? "spiel" : STANDARD.weltfaktor),
   markt: hat("--welt-alt") ? { runter: 0, hoch: 0 } : arg("--markt") ? (([r, h]) => ({ runter: r!, hoch: h ?? r! }))(arg("--markt")!.split(",").map(Number)) : STANDARD.markt,
   fansElast: Number(arg("--fans-elast") ?? (hat("--welt-alt") ? 0.7 : STANDARD.fansElast)),

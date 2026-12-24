@@ -14,13 +14,15 @@ import { berechneGebaeudeSaisonbetraege } from "@/lib/facilities/gebaeude-saison
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
 import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
 import { geldRestFuer } from "@/lib/resolve/geld-rest";
+import { lohnWachstumFuer } from "@/lib/resolve/lohn-wachstum";
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { sponsorLosFuer } from "@/lib/resolve/sponsor-los";
 import { einnahmenFaktorFuer, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
 import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { markenAnteile } from "@/lib/sponsors/eigene-sponsoren-marke";
-import { berechneGeldRest, GELD_REST, kostenMitFehlendenPlaetzen, type GeldRestLiga, type JeLiga } from "@/lib/sponsors/geld-rest-modell";
+import { berechneGeldRest, GELD_REST, kostenMitFehlendenPlaetzen, lohnWachstumFaktor, type GeldRestLiga, type JeLiga } from "@/lib/sponsors/geld-rest-modell";
 import type { GeldRestStand } from "@/lib/sponsors/geld-rest-stand";
 import { LIGAGELD, ligageldMitte } from "@/lib/sponsors/ligageld-modell";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
@@ -195,10 +197,17 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
   });
   // Anerkannte Kosten der VORSAISON (nur fuer die Gehaltsbremse); die Vorab-Schaetzung der laufenden Saison traegt sie weiter.
   const kostenVorher = !da ? null : !dieseSaison ? da.kostenAnerkannt : da.kostenVorher;
+  const ligen = { 1: liga(1), 2: liga(2) };
+  // LEICHTES WACHSTUM (Stempel `lohnWachstum`): die Grundlinie sind die Kosten am ersten Stichtag mit der Regel; bis dahin (Schaetzung) gibt es sie nicht.
+  const saisonNr = parseSeasonNumber(gameState.seasonState.seasonId);
+  const wachstum = lohnWachstumFuer(gameState) === "neu";
+  const grundlinie =
+    da?.grundlinie ?? (wachstum && opts.stichtag ? { saison: saisonNr, kosten: runde1(ligen[1].kosten + ligen[2].kosten) } : null);
   const ergebnis = berechneGeldRest({
     faktor,
-    liga: { 1: liga(1), 2: liga(2) },
+    liga: ligen,
     kostenVorher,
+    grundlinie: wachstum && grundlinie ? grundlinie.kosten * lohnWachstumFaktor(saisonNr - grundlinie.saison) : null,
   });
 
   const eigenJeTeam: Record<string, number> = {};
@@ -238,6 +247,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
     seasonId: gameState.seasonState.seasonId,
     stichtag: opts.stichtag ?? null,
     kostenVorher,
+    grundlinie,
     sponsorAnteilRest,
     sponsorTopfGesamt,
     eigenJeTeam,

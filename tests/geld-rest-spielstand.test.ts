@@ -8,6 +8,7 @@ import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
 import { stempleEigeneSponsorenNeuesSpiel } from "@/lib/resolve/eigene-sponsoren";
 import { stempleGeldRestNeuesSpiel } from "@/lib/resolve/geld-rest";
 import { stempleGeldVerteilungNeuesSpiel } from "@/lib/resolve/geld-verteilung";
+import { stempleLohnWachstumNeuesSpiel } from "@/lib/resolve/lohn-wachstum";
 import { stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
 import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
 import { stempleSponsorOhneRangNeuesSpiel } from "@/lib/resolve/sponsor-ohne-rang";
@@ -146,6 +147,25 @@ describe("Geldregel am Spielstand", () => {
     expect(geldRestGrundVorDraft(g)).toBeNull();
     const ohneRegel = spiel({ geldRest: false });
     expect(geldRestGrundVorDraft({ ...ohneRegel, rosters: [] })).toBeNull();
+  });
+
+  it("Leichtes Wachstum: der erste Stichtag legt die Grundlinie fest, ab der naechsten Saison zaehlt ein Viertel davon (+1,5 % je Saison)", () => {
+    const s1 = sichereSponsorTopf(stempleGeldRestStandVorab(stempleLohnWachstumNeuesSpiel(spiel({ kasse: 40 }))), "2026-12-24T00:00:00.000Z");
+    const stand1 = s1.seasonState.geldRestStand!;
+    expect(stand1.grundlinie!.kosten).toBeCloseTo(stand1.kosten, 0);
+    expect(stand1.kostenAnerkannt).toBeCloseTo(stand1.kosten, 0);
+    // Die naechste Saison: die Grundlinie steht im Stand der Vorsaison (hier: dieselbe Spielwelt, Grundlinie eine Saison alt), die Gehaelter sind um ein Fuenftel gesunken.
+    const g = stand1.grundlinie!;
+    const s2 = {
+      ...s1,
+      seasonState: { ...s1.seasonState, geldRestStand: { ...stand1, seasonId: "season-0", grundlinie: { saison: g.saison - 1, kosten: g.kosten } } },
+      rosters: s1.rosters.map((r) => ({ ...r, salary: (r.salary ?? 0) * 0.8 })),
+    };
+    const stand2 = berechneGeldRestStand(s2)!;
+    expect(stand2.grundlinie).toEqual({ saison: g.saison - 1, kosten: g.kosten });
+    // Gesunkene Gehaelter druecken die Einnahmen nur zu drei Vierteln.
+    expect(stand2.kosten).toBeLessThan(stand1.kosten);
+    expect(stand2.kostenAnerkannt).toBeCloseTo(0.75 * stand2.kosten + 0.25 * g.kosten * 1.015, 0);
   });
 
   it("das Ausland bleibt gleich: LIGAGELD.summeJeKlub ist unveraendert", () => {

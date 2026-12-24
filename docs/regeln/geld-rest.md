@@ -39,6 +39,30 @@ Unter der Regel rechnet der Vorstand (ebenso Kredit, Geldverleiher, KI-Gehaltsra
 
 `geldRestStand.sponsorAnteilRest` (fester Sponsor je Liga) und `sponsorTopfGesamt` (Sponsor-Anteil + Boni + Farb-Partner + Treue). Die Bonusquote lässt sich je Liga setzen (dort 60 % für beide). Gilt der Sponsoren-Stempel, dürfen Boni und Farb-Partner nicht zusätzlich als eigene Plan-Einnahmen abgezogen werden. Die Abweichung der Boni wird nur einmal verrechnet (Liga-Bilanz, noch nicht gebaut).
 
+## Leichtes Wachstum (Stempel `lohnWachstum`, Scheibe 1c, 24.12.)
+
+Chris 24.12.: „die wirtschaft müsste eher leicht anstiegen + transfers on top“.
+
+- **Lohnhöhe neuer Verträge +1,5 % je Saison** (Kauf, Verlängerung, Angebot, Auslandsklubs). Bestehende Verträge ändern sich nicht. Eine Rechenstelle: `gehaltskurveFaktorFuer` trägt den Faktor, damit fordern Spieler und rechnet die KI mit derselben Zahl. `lohnWachstumFaktorFuer` in `lib/resolve/lohn-wachstum.ts`.
+- **Grundlinie:** anerkannte Kosten = 75 % echte Kosten + 25 % Kosten am ersten Stichtag mit der Regel, je Saison +1,5 % (`geldRestStand.grundlinie`). Sicherung gegen die Spirale „weniger Gehalt, weniger TV-Geld“.
+- **Ausland:** neue Verträge wachsen genauso (Transfers bleiben fair). Die festen Einnahmen (TV und Sponsoren) ziehen mit `lohnWachstumEinnahmenFaktor` mit: drei Viertel laufen den echten Gehältern nach (je Saison rund 36 % neue Verträge), ein Viertel sofort wie die Grundlinie. Der Puffer (Fans) wächst nicht.
+- **Geltung:** nur zusammen mit `geldRest`. Neue Spiele: Saison 1 Faktor 1, Saison 2 +1,5 %. Laufende Spiele: die laufende Saison bleibt, ab dem nächsten Saisonwechsel +1,5 % (`seasonState.lohnWachstumBasis`). Rückweg `OLY_LOHN_WACHSTUM=alt` (unterschriebene Verträge bleiben), Notbremse `alt-sofort`.
+- Kein Nachsteuern über den Faktor der Folgesaison (gestrichen: es vergrößert die Ausschläge).
+
+**Rechnung an der Kopie „Oly 0.5 S-C“** (beide Ligen, Faktor 1,00, ohne Transfers, Zinsen und Bau, je Saison 36 % neue Verträge; als gälte die Regel ab Saison 1):
+
+| | Einnahmen S1 / S5 / S12 | Gehälter S1 / S5 / S12 | Kassen Ende S1 / S5 / S12 |
+|---|---|---|---|
+| ohne Wachstum | 2.403 / 2.403 / 2.403 | 2.379 / 2.379 / 2.379 | 1.588 / 1.588 / 1.588 |
+| mit Wachstum | 2.403 / 2.509 / 2.774 | 2.379 / 2.471 / 2.732 | 1.588 / 1.629 / 1.750 |
+
+**Benchmark** (`lauf.ts`, 4 Saaten, Faktor fest 1, Einnahmen je Klub Liga 1 / Liga 2, S1 → S12). Wie viel davon ankommt, hängt davon ab, wie viel die Klubs für Gehälter ausgeben:
+
+| Klubs geben für Gehälter aus | ohne Wachstum | mit Wachstum |
+|---|---|---|
+| wie im Modell vorsichtig (72 bis 84 %) | 96/55 → 55/31 | 96/55 → 85/48 |
+| wie unsere Vorstände (94 bis 106 %) | 96/55 → 102/58 | 96/55 → 112/64 |
+
 ## Noch offen
 
-Verrechnung zum Saisonwechsel (`verrechnung` in der Rechnung ist vorbereitet, immer 0), Anzeige der Liga-Bilanz, Ausland.
+Verrechnung zum Saisonwechsel (`verrechnung` in der Rechnung ist vorbereitet, immer 0; Nachsteuern über den Folgefaktor ist gestrichen), Anzeige der Liga-Bilanz, Ausland.

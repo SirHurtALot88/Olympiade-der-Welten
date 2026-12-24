@@ -24,7 +24,30 @@ export const GELD_REST = {
   mindestKader: 12,
   /** Gehaltsbremse: von einer Gehaltserhoehung zaehlt nur (1 − Bremse) in die Kosten. 0 = aus (Stand 24.12.). */
   gehaltsBremse: 0, // @stellschraube wirtschaft.gehaltsbremse
+  /** LEICHTES WACHSTUM (Stempel `lohnWachstum`, Chris 24.12.): die Lohnhoehe NEUER Vertraege je Saison. */
+  lohnWachstumJeSaison: 0.015, // @stellschraube wirtschaft.lohnwachstum
+  /** Anteil der Grundlinie (Kosten der ersten Regel-Saison, mit `lohnWachstumJeSaison` fortgeschrieben) an den anerkannten Kosten: Sicherung nach unten. */
+  grundlinieAnteil: 0.25, // @stellschraube wirtschaft.grundlinie
+  /** Anteil der Vertraege, die je Saison neu laufen (Rechenmodell der zweiten Meinung); nur fuer das Nachziehen der Auslands-Einnahmen. */
+  vertragsWechselJeSaison: 0.36,
 } as const;
+
+/** Lohnhoehe neuer Vertraege nach `stufen` Saisons. */
+export function lohnWachstumFaktor(stufen: number): number {
+  const n = Number.isFinite(stufen) ? Math.max(0, Math.floor(stufen)) : 0;
+  return (1 + GELD_REST.lohnWachstumJeSaison) ** n;
+}
+
+/**
+ * AUSLAND: Faktor auf die festen Einnahmen (TV und Sponsoren) nach `stufen` Saisons. Spiegelt unsere Liga: drei Viertel folgen den ECHTEN Gehaeltern (die dem
+ * Lohnwachstum nachlaufen, weil je Saison nur ein Teil der Vertraege neu laeuft), ein Viertel der Grundlinie, die sofort waechst.
+ */
+export function lohnWachstumEinnahmenFaktor(stufen: number): number {
+  const n = Number.isFinite(stufen) ? Math.max(0, Math.floor(stufen)) : 0;
+  let gehaelter = 1;
+  for (let i = 1; i <= n; i++) gehaelter += GELD_REST.vertragsWechselJeSaison * (lohnWachstumFaktor(i) - gehaelter);
+  return (1 - GELD_REST.grundlinieAnteil) * gehaelter + GELD_REST.grundlinieAnteil * lohnWachstumFaktor(n);
+}
 
 export type GeldRestLiga = 1 | 2;
 export type JeLiga = Record<GeldRestLiga, number>;
@@ -37,6 +60,8 @@ export type GeldRestEingabe = {
   /** Fuer die Gehaltsbremse: die anerkannten Kosten beider Ligen der Vorsaison. */
   kostenVorher?: number | null;
   bremse?: number;
+  /** Leichtes Wachstum: die heute fortgeschriebene Grundlinie (Kosten der ersten Regel-Saison mal Wachstum). Fehlt = nur die echten Kosten. */
+  grundlinie?: number | null;
 };
 
 export type GeldRestErgebnis = {
@@ -63,7 +88,10 @@ export function berechneGeldRest(e: GeldRestEingabe): GeldRestErgebnis {
   const kassen = zahl(l1.kassen) + zahl(l2.kassen);
   const bremse = Math.min(1, Math.max(0, e.bremse ?? GELD_REST.gehaltsBremse));
   const vorher = e.kostenVorher;
-  const kostenAnerkannt = vorher != null && Number.isFinite(vorher) && kosten > vorher ? vorher + (1 - bremse) * (kosten - vorher) : kosten;
+  const gebremst = vorher != null && Number.isFinite(vorher) && kosten > vorher ? vorher + (1 - bremse) * (kosten - vorher) : kosten;
+  const linie = e.grundlinie;
+  const kostenAnerkannt =
+    linie != null && Number.isFinite(linie) && linie > 0 ? (1 - GELD_REST.grundlinieAnteil) * gebremst + GELD_REST.grundlinieAnteil * linie : gebremst;
   const faktor = Number.isFinite(e.faktor) && e.faktor > 0 ? e.faktor : 1;
   const soll = Math.max(0, kostenAnerkannt + (faktor - 1) * kassen);
   const w1 = GELD_REST.schere * Math.max(0, l1.klubs);
