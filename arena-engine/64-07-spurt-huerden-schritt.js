@@ -154,6 +154,21 @@
     }
   }
 
+  // ---- SPURT, TACKLE NUR BEI ECHTER NAEHE (23.12., Stempel spurtTackleNaehe, lib/resolve/spurt-tackle-naehe.ts). Gerempelt wird nur, wenn beide in der
+  // Rechnung hoechstens SPURT_NAEHE.maxM auseinander sind (Vorbild Zeitfahren, 1,4 m). Weltmass wie die Iso-Bahn (65-03): 200 m, Spurbreite 1,35 m.
+  // Nur der Kader-Umschlag (`formatByDisciplineId.spurtTackleNaehe="nah"`) oder der Messhebel schalten ein; ohne beides rechnet der Spurt wie vorher.
+  // `rate` ersetzt unter der Regel die Gelegenheitsrate (BAHN_ART.spurt.tackleRate 1,0): echte Naehe ist selten, wer dran ist, langt zu. Gezaehlt am 23.12.
+  // (40 Rennen): Versuche je Rennen alt 0,45 (Abstand bis 6,5 m), neu ohne Rate 0,03, neu mit Rate 30 rund 0,53 (Abstand nie ueber 1,4 m).
+  const SPURT_NAEHE=Object.freeze({weltM:200, spurM:1.35, maxM:1.4, rate:30});
+  let spurtNaeheExplizit=null;          // Messhebel window.__arena.spurtTackleNaehe("neu"|"alt"|null)
+  const spurtTackleLog=[];              // nur Buchhaltung je Rennen: {t, id, ziel, abstandM}; ohne Wirkung auf die Rechnung
+  function spurtNaeheAktiv(){
+    if(spurtNaeheExplizit)return spurtNaeheExplizit==="neu";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.spurtTackleNaehe;
+    return f==="nah";
+  }
+  function spurtAbstandM(u,o){ return Math.hypot((o.pos-u.pos)*SPURT_NAEHE.weltM,(o.bahnZ-u.bahnZ)*SPURT_NAEHE.spurM); }
+
   // ===================================================================================
   // SONDEN SPURT (Hatz, HYROX) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
@@ -164,7 +179,17 @@
     // <hash-aus> SPURT ISO (65-03): Ansicht-Schalter (reine Anzeige): "iso" | "alt" | null (= Adresse/Speicher)
     spurtAnsicht:(wert)=>{ spiQa=(wert==="iso"||wert==="alt")?wert:null; spiKam.T=0; return spiWunsch(); },
     spurtIsoStand:()=>spiStand(),   // was die Iso-Ansicht gerade zeigt (fuer Aufnahmen und Tests)
+    // Vorspulen fuer Aufnahmen: rechnet das Rennen mit denselben 1/60-Schritten wie die App bis rennT=ziel und zeichnet dabei (Kamera zieht nach); HUD-DOM erst am Ende.
+    spurtVorlauf:(ziel,nachSek)=>{
+      sondenAktiv=true; const zf=zeitFaktor(); let n=0;
+      while(!done&&rennT<ziel&&n<6000){ stepSpurt(1/60); sondenSimMs+=1000/60*zf; if((++n)%6===0){ stepFloats(); draw(); } }
+      for(let i=0;i<Math.round((nachSek||0)*10);i++){ sondenSimMs+=100; stepFloats(); draw(); }   // Nachlauf in Zuschauzeit (nach dem Ziel)
+      updateHudBahn(); spiKam.T=0; draw(); return rennT;
+    },
     // </hash-aus>
+    // TACKLE-NAEHE: Messhebel und Lesezugriff auf die Versuche des laufenden bzw. zuletzt gerechneten Rennens.
+    spurtTackleNaehe:(v)=>{ const vorher=spurtNaeheExplizit; spurtNaeheExplizit=(v==="neu"||v==="alt")?v:null; return vorher; },
+    spurtTackleLog:()=>spurtTackleLog.map(e=>({...e})),
     // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
     // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,
     // die Kombinationsgewichte INNERHALB einer Browser-Sitzung durchzuprobieren, ohne die

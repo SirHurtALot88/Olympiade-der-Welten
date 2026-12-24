@@ -1,0 +1,66 @@
+{
+ "fallgitter": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "side",
+   "no_background": true
+  },
+  "prompt": "a heavy medieval iron portcullis grate section, thick vertical iron bars crossed by three horizontal iron bands with rivets, sharp pointed spikes at the bottom ends, rust stains, you can see through the gaps between the bars, fills the whole width, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, straight front view with no perspective and no tilt, a single flat object cut out on a fully transparent background, no floor, no ground plate, no base, no sky, no text, no characters",
+  "saat": 23121,
+  "zweck": "Fallgitter-Feld: eisernes Gitter mit Spitzen unten, kachelbar nebeneinander",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-23T18:06:49Z",
+  "gen_vorher": 967.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 966.032,
+  "dateien": [
+   "fallgitter.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "felswand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "side",
+   "no_background": true
+  },
+  "prompt": "a rough quarry rock face wall section, layered grey and ochre stone ledges with cut blocks and cracks, ragged uneven top edge, flat straight bottom edge, fills the whole width edge to edge, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, straight front view with no perspective and no tilt, a single flat object cut out on a fully transparent background, no floor, no ground plate, no base, no sky, no text, no characters",
+  "saat": 23122,
+  "zweck": "Steinbruch-Felswand als Kulisse, nebeneinander gesetzt",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-23T18:07:05Z",
+  "gen_vorher": 966.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 965.032,
+  "dateien": [
+   "felswand.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ }
+}

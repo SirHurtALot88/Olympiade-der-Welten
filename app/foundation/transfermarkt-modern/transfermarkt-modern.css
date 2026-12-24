@@ -273,7 +273,7 @@
 .tmk .seg :is(a,button):hover{border-color:var(--linie-2);color:var(--tinte)}
 .tmk .seg :is(a,button).an{border-color:var(--gold);background:rgba(240,195,90,.14);color:var(--creme)}
 .tmk .seg :is(a,button).an small{color:var(--gold)}
-.tmk .seg :is(a,button).wunsch::after{content:"sein Wunsch";font-size:calc(.6 * var(--u));letter-spacing:.08em;text-transform:uppercase;color:var(--gut);font-weight:700}
+.tmk .seg :is(a,button).wunsch::after{content:"Wunsch";font-size:calc(.6 * var(--u));letter-spacing:.08em;text-transform:uppercase;color:var(--gut);font-weight:700}
 .tmk .seg :is(a,button).gesp{opacity:.4;cursor:not-allowed}
 .tmk .zwei{display:grid;grid-template-columns:1fr 1.25fr;gap:calc(1 * var(--u))}
 .tmk .treppe{display:flex;align-items:flex-end;gap:calc(.5 * var(--u));height:calc(4.2 * var(--u));flex:none}
@@ -478,7 +478,7 @@
 .tmk .kz { width: 100%; }
 .tmk .vg .vz b { width: auto; min-width: calc(2.6 * var(--u)); white-space: nowrap; }
 .tmk .seg :is(a, button) { cursor: pointer; }
-.tmk .seg button.wunsch::after { content: "sein Wunsch"; font-size: calc(0.6 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gut); font-weight: 700; }
+.tmk .seg button.wunsch::after { content: "Wunsch"; font-size: calc(0.6 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gut); font-weight: 700; }
 .tmk .dlg { max-height: calc(100vh - 3 * var(--u)); }
 .tmk .dsp { overflow: auto; scrollbar-width: thin; }
 .tmk .schleier { padding: calc(1 * var(--u)); }

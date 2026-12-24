@@ -72,6 +72,8 @@
 .hm-box.hm-da{border-color:rgba(98,211,148,.45);background:rgba(98,211,148,.07)} .hm-box.hm-da>b{color:var(--stufe-gruen)}
 .hm button.hm-sprich{flex:none;background:var(--gold);color:#1a1408;font-weight:700;letter-spacing:.1em;text-align:center;padding:.6em 1em;clip-path:polygon(1.6% 0,100% 0,98.4% 100%,0 100%)}
 .hm button.hm-sprich:hover{filter:brightness(1.08)}
+.hm-minuskarten{flex:none;margin:.45em 0 0;font-size:.82em;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm button.hm-minuskarten.hm-dringend{display:block;width:100%;text-align:left;font-size:.9em;font-weight:700;color:var(--stufe-orange);white-space:normal;border-left:.22em solid var(--stufe-orange);background:rgba(247,154,62,.1);padding:.25em .6em}
 
 /* Nächstes Spiel */
 .hm-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.6em;flex:none;padding:.3em 0 .2em}

@@ -80,6 +80,15 @@ export function maleFortsetzung(
   } catch {
     return false;
   }
+  // Traegt die Leinwand oben eine eigene Kopfleiste (Hockey-Penaltyschiessen, Anteil der Hoehe), gehoert sie nicht in die
+  // Fortsetzung, sonst steht sie darueber verschwommen ein zweites Mal: der Streifen darunter wird gespiegelt darueber gelegt.
+  const kopf = Math.min(zh >> 1, Math.ceil((Number(quelle.dataset?.fortsetzungOhneKopf) || 0) * zh));
+  if (kopf > 0) {
+    zc.save();
+    zc.setTransform(1, 0, 0, -1, 0, 2 * kopf);
+    zc.drawImage(zwischen, 0, kopf, zw, kopf, 0, kopf, zw, kopf);
+    zc.restore();
+  }
   const { x, y, w, h } = plan.bild;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
