@@ -3,6 +3,7 @@
  * aendert (aus `standFuerWahl`, derselben Rechnung wie die Buchung), ihren Punkten (Zusage gruen, Bitte orange) und der Vertrauensfolge.
  * Gezeigt = gebucht: Anzeige und Buchung lesen `punkteAmbition` / `punkteRuecklage` / `punkteGehaltsrahmen` / `punkteInvestition`.
  */
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import {
@@ -25,6 +26,8 @@ import {
 import {
   normalisiereHebelWahl,
   punkteAmbition,
+  ohneWahl,
+  zielRangFuerHoeher,
   punkteGehaltsrahmen,
   punkteInvestition,
   punkteRuecklage,
@@ -81,8 +84,9 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
   const sperrAlles = alles ? "Ersetzt durch den Sonderantrag" : null;
 
   const ohneGeld = vorstandZielZusageAktivFuer(gameState);
+  const hoeherAb = zielRangFuerHoeher(ohneWahl(gameState, teamId), teamId, zielRang);
   const ambition: HebelZeile[] = AMBITION_SCHRITTE.map((schritt) => {
-    const p = punkteAmbition(schritt, charakter, q0, saison, zielRang, ohneGeld);
+    const p = punkteAmbition(schritt, charakter, q0, saison, schritt > 0 ? hoeherAb : zielRang, ohneGeld);
     const plaetze = AMBITION_PLAETZE[schritt];
     const ziel = zielRang != null ? ` (Rang ${Math.max(1, zielRang - plaetze)})` : "";
     // Weniger Geldstufen als Zielschritte (Regel VORSTAND_ZIEL_ZUSAGE): die Zeile sagt, was es nicht gibt.
@@ -98,7 +102,7 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
       grossEinheit: "%" as const,
       zusage: p?.zusage ?? 0,
       bitte: p?.bitte ?? 0,
-      folge: schritt === 0 ? "zählt nach Endplatz" : `dazu erreicht ${f2(f.ok)} · verfehlt ${f2(f.nein)}`,
+      folge: schritt === 0 ? "zählt nach Endplatz" : vorstandEinZielAktivFuer(gameState) ? "ersetzt sein Ziel" : `dazu erreicht ${f2(f.ok)} · verfehlt ${f2(f.nein)}`,
       gewaehlt: !alles && w.schritt === schritt,
       vorschlag: schritt === 0,
       gesperrt:

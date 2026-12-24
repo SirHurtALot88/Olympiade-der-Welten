@@ -1,7 +1,7 @@
 "use client";
 
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -28,6 +28,7 @@ import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipl
 import { de } from "../transfermarkt-modern/tm-format";
 import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Portrait = { src: string | null; previewSrc?: string | null; thumbSrc?: string | null; initials: string } | null;
 
@@ -133,8 +134,8 @@ function EinsaetzeZelle({ pp, name }: { pp: SpielerPpEinsaetze | null; name: str
 }
 
 export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaName, rangLiga, rangAlle, stufeVon, spanneVon, portraitVon, onOpenSpieler, kopfZeile }: Props) {
-  const [fokus, setFokus] = useState<string | null>(null);
-  const [reihenArt, setReihenArt] = useState<ReihenSortierung>("achse");
+  const [fokus, setFokus] = useSeitenStand<string | null>("team:depthFokus", null);
+  const [reihenArt, setReihenArt] = useSeitenStand<ReihenSortierung>("team:depthReihen", "achse");
 
   const modell = useMemo(() => {
     const plaetze = buildSeasonDisciplinePlayerCountMap(gameState);

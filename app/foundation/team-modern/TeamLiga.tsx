@@ -12,7 +12,7 @@
  */
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { gmTitelDeutsch } from "@/lib/foundation/anzeige-labels";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast";
 import { PassendText } from "@/components/foundation/PassendText";
@@ -31,6 +31,7 @@ import { formatSpanne, sortiereLiga, zahlTausend, type LigaApron, type LigaSortS
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 import { de } from "../transfermarkt-modern/tm-format";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Umfang = "beide" | "liga1" | "liga2";
 
@@ -164,8 +165,8 @@ export default function TeamLiga({
   onOpenTeam: (teamId: string) => void;
   ligaName: (liga: string | null) => string;
 }) {
-  const [umfang, setUmfang] = useState<Umfang>("beide");
-  const [sort, setSort] = useState<{ key: LigaSortSchluessel; richtung: "auf" | "ab" }>(startSort ?? { key: "platz", richtung: "auf" });
+  const [umfang, setUmfang] = useSeitenStand<Umfang>("team:ligaUmfang", "beide");
+  const [sort, setSort] = useSeitenStand<{ key: LigaSortSchluessel; richtung: "auf" | "ab" }>("team:ligaSort", startSort ?? { key: "platz", richtung: "auf" });
   const geteilt = isLeagueSplitActive(gameState);
   const ligen = useMemo(() => {
     if (!geteilt) return [{ id: "alle", name: "Alle Teams", zeilen }];

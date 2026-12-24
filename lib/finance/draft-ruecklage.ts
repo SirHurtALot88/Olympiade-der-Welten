@@ -13,7 +13,7 @@ export const DRAFT_RUECKLAGE_GRUND =
   "Im Startdraft zählt die ganze Kasse über der Rücklage, die Stufe ändert dort nichts. Sie steht fest auf „Normal“ und ist ab dem nächsten Vorstandsgespräch wählbar.";
 
 /** Vor und im Startdraft? Ohne angelegten Draft: erste Saison, noch kein Spieler gekauft (die Startzuteilung Nula zählt nicht). */
-function vorOderImStartdraft(gameState: GameState): boolean {
+export function vorOderImStartdraft(gameState: GameState): boolean {
   const draft = gameState.seasonState?.ligaDraft;
   if (draft) return draft.status !== "fertig";
   if (Number(/(\d+)\s*$/.exec(gameState.season?.id ?? "")?.[1] ?? 0) !== 1) return false;

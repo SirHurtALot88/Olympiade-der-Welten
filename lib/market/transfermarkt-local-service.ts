@@ -379,8 +379,6 @@ function buildAiPreviewFreeAgentSlice(items: TransfermarktFreeAgentItem[], limit
   return selected;
 }
 
-const localFreeAgentBaseCache = new Map<string, TransfermarktFreeAgentItem[]>();
-
 type TransfermarktFreeAgentBrowseIndexEntry = Pick<
   TransfermarktFreeAgentItem,
   | "playerId"
@@ -402,7 +400,35 @@ type TransfermarktFreeAgentBrowseIndexEntry = Pick<
   | "soc"
 >;
 
-const localFreeAgentBrowseIndexCache = new Map<string, TransfermarktFreeAgentBrowseIndexEntry[]>();
+/**
+ * Marktliste je Spielstand-Stand (Schlüssel: `marketContext.cacheKey`, ein neuer je Änderung am Stand). Darunter liegen die Varianten
+ * (Ansicht, eigene Sperren). LECK (24.12.): beide Zwischenspeicher hatten keine Grenze, jeder neue Stand blieb bis zum Neustart liegen
+ * (3 bis 4 MB). Jetzt bleiben nur die zuletzt benutzten Stände. Rückweg/Stellschraube: `OLY_MARKT_CACHE_STAENDE`.
+ */
+type FreeAgentStandCache = {
+  base: Map<string, TransfermarktFreeAgentItem[]>;
+  browse: Map<string, TransfermarktFreeAgentBrowseIndexEntry[]>;
+};
+
+const MARKT_CACHE_STAENDE_STANDARD = 2;
+const freeAgentStandCaches = new Map<string, FreeAgentStandCache>();
+
+function freeAgentCacheFuer(standKey: string): FreeAgentStandCache {
+  const eintrag = freeAgentStandCaches.get(standKey) ?? { base: new Map(), browse: new Map() };
+  // Ans Ende hängen: verdrängt wird der am längsten nicht benutzte Stand.
+  freeAgentStandCaches.delete(standKey);
+  freeAgentStandCaches.set(standKey, eintrag);
+  const grenze = Math.max(1, Math.round(Number(process.env.OLY_MARKT_CACHE_STAENDE) || MARKT_CACHE_STAENDE_STANDARD));
+  for (const alt of freeAgentStandCaches.keys()) {
+    if (freeAgentStandCaches.size <= grenze) break;
+    freeAgentStandCaches.delete(alt);
+  }
+  return eintrag;
+}
+
+export function freeAgentCacheStaendeForTests() {
+  return freeAgentStandCaches.size;
+}
 
 /**
  * Finding #178: `localMarketContextCache` war ein VOELLIG unbegrenztes `Map` — kein Deckel, nicht
@@ -2270,11 +2296,12 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
   const soldPlayerBanIds = new Set(sperren.map((ban) => ban.playerId));
   // Eigene Aufloesungen machen die Liste team-abhaengig: nur dann ein eigener Zwischenspeicher-Schluessel.
   const eigeneSperren = sperren.filter((ban) => ban.nurFuerTeamId != null).map((ban) => ban.playerId).sort().join(",");
-  const listenKey = eigeneSperren ? `${cacheKey}:ab:${eigeneSperren}` : cacheKey;
+  const standCache = freeAgentCacheFuer(cacheKey);
+  const listenKey = eigeneSperren ? `ab:${eigeneSperren}` : "";
 
-  const browseIndexCacheKey = `${listenKey}:browse_index`;
+  const browseIndexCacheKey = listenKey;
   const baseCacheKey = aiPreviewMode ? `${listenKey}:ai_preview` : compactListMode ? `${listenKey}:compact_list` : listenKey;
-  let baseItems: TransfermarktFreeAgentItem[] | null = localFreeAgentBaseCache.get(baseCacheKey) ?? null;
+  let baseItems: TransfermarktFreeAgentItem[] | null = standCache.base.get(baseCacheKey) ?? null;
   const baseFeedBuildStartedAt = baseItems ? 0 : Date.now();
   if (!baseItems) {
     const playerRatingsById = skipHeavyBaseFields
@@ -2282,10 +2309,10 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       : getSeasonDerivations({ gameState, saveId: save.saveId }).ratingsById;
     const playerPotentialById = new Map((gameState.playerPotential ?? []).map((entry) => [entry.playerId, entry] as const));
     if (compactListMode && !aiPreviewMode) {
-      let browseIndex = localFreeAgentBrowseIndexCache.get(browseIndexCacheKey) ?? null;
+      let browseIndex = standCache.browse.get(browseIndexCacheKey) ?? null;
       if (!browseIndex) {
         browseIndex = buildFreeAgentBrowseIndex({ gameState, rosterPlayerIds, soldPlayerBanIds });
-        localFreeAgentBrowseIndexCache.set(browseIndexCacheKey, browseIndex);
+        standCache.browse.set(browseIndexCacheKey, browseIndex);
       }
       baseItems = browseIndex.map((entry) => {
         const player = playersById.get(entry.playerId);
@@ -2487,7 +2514,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       };
     });
     }
-    localFreeAgentBaseCache.set(baseCacheKey, baseItems);
+    standCache.base.set(baseCacheKey, baseItems);
     recordFreeAgentFeed({ hit: false, buildMs: Date.now() - baseFeedBuildStartedAt, itemsBuilt: baseItems.length });
   } else {
     recordFreeAgentFeed({ hit: true });
@@ -3100,14 +3127,9 @@ export function warmLocalTransfermarktFreeAgentBrowseIndex(input: { saveId?: str
 
 export function invalidateLocalTransfermarktCachesForSave(saveId: string) {
   const prefix = `${saveId}:`;
-  for (const key of [...localFreeAgentBaseCache.keys()]) {
+  for (const key of [...freeAgentStandCaches.keys()]) {
     if (key.startsWith(prefix) || key.startsWith(saveId)) {
-      localFreeAgentBaseCache.delete(key);
-    }
-  }
-  for (const key of [...localFreeAgentBrowseIndexCache.keys()]) {
-    if (key.startsWith(prefix) || key.startsWith(saveId)) {
-      localFreeAgentBrowseIndexCache.delete(key);
+      freeAgentStandCaches.delete(key);
     }
   }
   for (const [key, entry] of [...localMarketContextCache.entries()]) {

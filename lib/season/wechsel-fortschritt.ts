@@ -37,3 +37,7 @@ export function meldeWechselSchritt(nummer: number): void {
 export function meldeWechselAnteil(fertig: number, gesamt: number): void {
   melder?.({ schritt, fertig, gesamt });
 }
+
+/** Meldung, wenn der Lauf wegen knappem Arbeitsspeicher nicht startet (Server und Oberfläche zeigen denselben Satz). */
+export const WECHSEL_SPEICHER_KNAPP_TEXT =
+  "Der Server hat gerade zu wenig freien Speicher. Bitte in ein bis zwei Minuten noch einmal auf „Transferfenster öffnen“ klicken.";

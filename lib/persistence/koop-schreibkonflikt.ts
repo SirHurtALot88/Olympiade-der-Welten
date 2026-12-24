@@ -1,3 +1,4 @@
+import { meldeSpielstandSchutz, spielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
 import { getLiveRoomSaveIds } from "@/lib/room/live-room-save-registry";
 
 /**
@@ -25,12 +26,11 @@ import { getLiveRoomSaveIds } from "@/lib/room/live-room-save-registry";
  * geschrieben. Kein neuer Parameter, keine 30 Aufrufstellen, keine zweite Quelle fuer "welchen
  * Stand kenne ich".
  *
- * NUR IM RAUM, und das ist keine Bequemlichkeit: ausserhalb eines Raums schreibt genau EINE
- * Person. Dort gaebe es nichts zu schuetzen, aber sehr wohl etwas kaputtzumachen — jeder
- * Alt-Pfad, jede Migration, jede Wiederherstellung muesste ploetzlich Versionen mitfuehren. Die
- * Bindung kommt aus `getLiveRoomSaveIds()`, derselben Registry, die schon die rollierende
- * Aufbewahrung benutzt (lib/persistence/save-retention.ts) — keine neue Abhaengigkeit von
- * Persistenz auf Raum-Innereien.
+ * IM RAUM IMMER, ALLEIN UEBER DEN SCHALTER (24.12.): auch allein kann ein aelterer Stand einen neueren
+ * ueberschreiben (zweites Fenster, Hintergrundlauf neben einem Klick). Weil dort viele Alt-Pfade schreiben,
+ * wird ausserhalb eines Raums erst nur beobachtet (`spielstand-schutz.ts`, `OLY_SPIELSTAND_SCHUTZ`).
+ * Die Raum-Bindung kommt aus `getLiveRoomSaveIds()`, derselben Registry, die schon die rollierende
+ * Aufbewahrung benutzt (lib/persistence/save-retention.ts).
  */
 export const KOOP_SCHREIBKONFLIKT_CODE = "stale_save_version";
 
@@ -42,8 +42,8 @@ export class KoopSchreibkonfliktError extends Error {
 
   constructor(input: { saveId: string; geleseneVersion: number; gespeicherteVersion: number }) {
     super(
-      `${KOOP_SCHREIBKONFLIKT_CODE}: Der Spielstand ${input.saveId} wurde inzwischen von deinem Mitspieler ` +
-        `geaendert (gelesen: Version ${input.geleseneVersion}, gespeichert: Version ${input.gespeicherteVersion}). ` +
+      `${KOOP_SCHREIBKONFLIKT_CODE}: Der Spielstand ${input.saveId} wurde inzwischen an anderer Stelle ` +
+        `geaendert (Mitspieler, zweites Fenster oder Hintergrundlauf; gelesen: Version ${input.geleseneVersion}, gespeichert: Version ${input.gespeicherteVersion}). ` +
         `Dein Schreibvorgang wurde NICHT ausgefuehrt — bitte neu laden und die Aktion wiederholen.`,
     );
     this.name = "KoopSchreibkonfliktError";
@@ -58,7 +58,7 @@ export function istKoopSchreibkonflikt(error: unknown): error is KoopSchreibkonf
 }
 
 /**
- * Wirft, wenn ein raumgebundener Spielstand auf einem ueberholten Stand ueberschrieben wuerde.
+ * Wirft, wenn ein Spielstand auf einem ueberholten Stand ueberschrieben wuerde (im Raum immer, sonst nur bei `scharf`).
  *
  * ABSICHTLICH EINE AUSNAHME und kein stilles Auslassen: ein uebersprungener Schreibvorgang saehe
  * fuer den Spieler genauso aus wie der Datenverlust, den diese Pruefung verhindern soll — er
@@ -83,7 +83,12 @@ export function assertKeinVeralteterKoopSchreibvorgang(input: {
     return;
   }
   if (!getLiveRoomSaveIds().includes(saveId)) {
-    return;
+    const stufe = spielstandSchutzStufe();
+    if (stufe === "aus") return;
+    if (stufe === "beobachten") {
+      meldeSpielstandSchutz({ art: "veraltet", saveId, geleseneVersion: geleseneVersion as number, gespeicherteVersion: gespeicherteVersion as number });
+      return;
+    }
   }
   throw new KoopSchreibkonfliktError({
     saveId,

@@ -120,6 +120,8 @@ import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-ser
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
 import { vorstandZielZusageFuer } from "@/lib/resolve/vorstand-ziel-zusage";
+import { vorstandEinZielFuer } from "@/lib/resolve/vorstand-ein-ziel";
+import { verhandlungstischFuer } from "@/lib/resolve/verhandlungstisch";
 import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
@@ -628,6 +630,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("scoutTrupp", "scoutTrupp", scoutTruppFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("vorstandZielZusage", "vorstandZielZusage", vorstandZielZusageFuer(gs, md)),
+    z("vorstandEinZiel", "vorstandEinZiel", vorstandEinZielFuer(gs, md)),
+    z("verhandlungstisch", "verhandlungstisch", verhandlungstischFuer(gs, md)),
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),
     z("streckenAbschnitte", "streckenAbschnitte", streckenAbschnitteFuer(gs, md)),

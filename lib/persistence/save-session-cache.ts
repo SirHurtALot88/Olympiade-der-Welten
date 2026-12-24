@@ -19,7 +19,11 @@ type Ablage = { eintraege: Map<string, SaveSessionCacheEntry>; bytes: number };
  */
 const ablage = ((globalThis as Record<symbol, unknown>)[Symbol.for("oly.saveSessionCache")] ??= { eintraege: new Map(), bytes: 0 }) as Ablage;
 const saveSessionCache = ablage.eintraege;
-const DEFAULT_MAX_SAVE_SESSION_CACHE_ENTRIES = 8;
+/**
+ * 2 statt 8 Stände (24.12.): jeder Stand belegt rund 80 bis 100 MB und mehr, auf dem 3,7-GB-Server bremste die Grenze 8 nie.
+ * Ein verdrängter Stand wird beim nächsten Zugriff neu aus der Datenbank gelesen. Rückweg: `OLY_SPIELSTAND_CACHE_STAENDE=8`.
+ */
+const DEFAULT_MAX_SAVE_SESSION_CACHE_ENTRIES = Math.max(1, Math.round(Number(process.env.OLY_SPIELSTAND_CACHE_STAENDE) || 2));
 // Finding #177: der Eintrags-Deckel allein begrenzt nur die ANZAHL, nicht die GROESSE. Ein voll
 // materialisierter 32-Team-Battle-Save (materializePersistedSave(), jeder Spieler/Team/Roster/
 // Vertrag/Transferhistorie/Spielprotokoll) ist 800-900MB gross — acht davon waeren ein

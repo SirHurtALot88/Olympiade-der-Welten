@@ -150,6 +150,10 @@ services:
       # VORRECHNEN "aus" = Nebenlauf erst beim Klick. Unter MIN_FREI_MB freiem Speicher (Standard 1300, Saisonmitte und Saisonende 1500) gilt der alte Weg.
       # Server raeumt bei knappem Speicher seinen Abfall weg (24.12.); "aus" = Rueckweg.
       OLY_SPEICHER_AUFRAEUMEN: ${OLY_SPEICHER_AUFRAEUMEN:-}
+      OLY_MARKT_CACHE_STAENDE: ${OLY_MARKT_CACHE_STAENDE:-}
+      OLY_SPIELSTAND_CACHE_STAENDE: ${OLY_SPIELSTAND_CACHE_STAENDE:-}
+      OLY_WECHSEL_HEAP_MB: ${OLY_WECHSEL_HEAP_MB:-}
+      OLY_WECHSEL_MIN_FREI_MB: ${OLY_WECHSEL_MIN_FREI_MB:-}
       OLY_ABSCHLUSS_NEBENLAUF: ${OLY_ABSCHLUSS_NEBENLAUF:-}
       OLY_ABSCHLUSS_VORRECHNEN: ${OLY_ABSCHLUSS_VORRECHNEN:-}
       OLY_ABSCHLUSS_VORAUS: ${OLY_ABSCHLUSS_VORAUS:-}
@@ -162,6 +166,8 @@ services:
       OLY_SAISONSTART_NEBENLAUF: ${OLY_SAISONSTART_NEBENLAUF:-}
       # Teil-Speichern (24.12., lib/foundation/teil-speichern.ts): leer = Merken und kleine Klicks schicken nur ihre Aenderung; "aus" = ganzer Spielstand wie frueher.
       OLY_TEIL_SPEICHERN: ${OLY_TEIL_SPEICHERN:-}
+      # Spielstand-Schutz (24.12., lib/persistence/spielstand-schutz.ts): leer = "beobachten" (nur protokollieren); "scharf" = veraltete Staende abweisen; "aus" = wie vorher.
+      OLY_SPIELSTAND_SCHUTZ: ${OLY_SPIELSTAND_SCHUTZ:-}
       OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB: ${OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB:-}
       # E1, Plan Abschnitt 4.1/9.5: Platzhalter fuer einen expliziten Chromium-Pfad-Override
       # (Fund F7, Revision 1194 lokal vs. 1223 in CI/Prod). Leer = kein Override, der Runner
@@ -766,6 +772,7 @@ services:
       OLY_BATTLEFIELD_BUND: ${OLY_BATTLEFIELD_BUND:-}
       # vorstand-ziel-zusage (lib/resolve/vorstand-ziel-zusage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VORSTAND_ZIEL_ZUSAGE: ${OLY_VORSTAND_ZIEL_ZUSAGE:-}
+      OLY_VORSTAND_EIN_ZIEL: ${OLY_VORSTAND_EIN_ZIEL:-}
       # spurt-tackle-naehe (lib/resolve/spurt-tackle-naehe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPURT_TACKLE_NAEHE: ${OLY_SPURT_TACKLE_NAEHE:-}
       # draft-verhandlung (lib/resolve/draft-verhandlung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -776,6 +783,8 @@ services:
       OLY_DRAFT_RUECKLAGE_FEST: ${OLY_DRAFT_RUECKLAGE_FEST:-}
       # gehalts-nachlass (lib/resolve/gehalts-nachlass.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GEHALTS_NACHLASS: ${OLY_GEHALTS_NACHLASS:-}
+      # verhandlungstisch (lib/resolve/verhandlungstisch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERHANDLUNGSTISCH: ${OLY_VERHANDLUNGSTISCH:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

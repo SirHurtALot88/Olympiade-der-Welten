@@ -9,6 +9,7 @@ import { withRoomContextBody, type FoundationRoomContext } from "@/lib/room/foun
 // Dieselbe Tabelle wie ueberall sonst; unbekannte, bereits deutsche Texte gehen unveraendert
 // durch, weshalb `blockingReasons` als Rueckfall unveraendert dahinter stehen bleibt.
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
+import { WECHSEL_SPEICHER_KNAPP_TEXT } from "@/lib/season/wechsel-fortschritt";
 import type { FoundationAiMarketPlanApplyResponse } from "@/lib/foundation/tabs/foundation-page-types";
 import type {
   FoundationAiLineupBatchApplyResponse,
@@ -268,12 +269,14 @@ export function createCockpitPreseasonHandlers(deps: CockpitPreseasonHandlersDep
       setPreSeasonWorkflowFeed(payload.summary ?? null);
       if (!response.ok || payload.error) {
         setPreSeasonWorkflowError(
-          formatRoomWriteErrorCode(payload.error) ?? payload.blockingReasons?.join(" · ") ?? "Pre-Season Preview blockiert.",
+          formatRoomWriteErrorCode(payload.error) ?? payload.blockingReasons?.join(" · ") ?? "Der Saisonwechsel ist noch nicht möglich.",
         );
+      } else if (!payload.summary?.ok && !payload.summary?.blockingReasons?.length) {
+        setPreSeasonWorkflowError("Der Saisonwechsel ist noch nicht möglich. Bitte die offenen Schritte oben erledigen.");
       }
       return payload;
     } catch {
-      setPreSeasonWorkflowError("Pre-Season Preview konnte nicht geladen werden.");
+      setPreSeasonWorkflowError("Der Saisonwechsel konnte nicht geprüft werden: Vom Server kam keine lesbare Antwort. Bitte noch einmal versuchen.");
       return null;
     } finally {
       setPreSeasonWorkflowBusy(false);
@@ -328,7 +331,9 @@ export function createCockpitPreseasonHandlers(deps: CockpitPreseasonHandlersDep
       }
       return payload;
     } catch {
-      setPreSeasonWorkflowError("Neue Saison konnte nicht gestartet werden.");
+      setPreSeasonWorkflowError(
+        "Der Saisonstart ist nicht bestätigt: Vom Server kam keine lesbare Antwort. Bitte die Seite neu laden und prüfen, ob die neue Saison schon läuft, bevor du noch einmal startest.",
+      );
       return null;
     } finally {
       meldeSaisonstartAufsetzen(false);
@@ -429,6 +434,7 @@ const UEBERGANGS_BLOCKER_TEXTE: Record<string, string> = {
   season_transition_host_only:
     "Der Saisonwechsel gehört dem Host: Nur er kann die Saison abschließen und in die neue Saison wechseln. Deine eigenen Saisonende-Aktionen (Verträge, Sponsor, Verkäufe) bleiben davon unberührt.",
   wechsel_fenster_erst_nach_den_vertraegen: "Erst die Verträge öffnen, dann das Transferfenster.",
+  server_speicher_knapp: WECHSEL_SPEICHER_KNAPP_TEXT,
 };
 
 /**
@@ -558,7 +564,7 @@ export function createCockpitSeasonTransitionHandlers(
       }
       return payload;
     } catch {
-      setSeasonTransitionError("Season Transition konnte nicht geladen werden.");
+      setSeasonTransitionError("Der Schritt ist nicht bestätigt: Vom Server kam keine lesbare Antwort. Bitte die Seite neu laden und prüfen, ob er schon erledigt ist.");
       return null;
     } finally {
       setSeasonTransitionBusy(false);

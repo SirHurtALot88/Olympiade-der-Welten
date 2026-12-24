@@ -241,6 +241,21 @@ export async function loadArticleAggregates(
       }
     }
 
+    // Einzelverkäufe sind die Wahrheit für die Zeiträume: zählt ein Fenster weniger Stück als die tatsächlich gebuchten Verkäufe darin
+    // (Verkauf unter anderem Namen zugeordnet oder vor dem Stand des Abrufs ohne Fensterzeile), gelten die Einzelverkäufe.
+    // Sonst steht "zuletzt vor 3 Tagen" neben "30 T: —".
+    for (const [w, tage] of [["30", 30], ["90", 90], ["365", 365]] as [SaleWindowKey, number][]) {
+      const im = (salesByArticle.get(article.id) ?? []).filter((x) => nowForPace.getTime() - x.soldAt.getTime() <= tage * 86_400_000);
+      const qty = im.reduce((n, x) => n + x.qty, 0);
+      if (qty === 0) continue;
+      const cur = windows[w];
+      if (cur && cur.qty >= qty) continue;
+      const revenue = im.reduce((n, x) => n + x.qty * x.unitPrice, 0);
+      windows[w] = cur
+        ? { ...cur, qty, revenue, revenueNetto: Math.max(cur.revenueNetto ?? 0, revenue), avgPrice: revenue / qty }
+        : { qty, revenue, revenueNetto: revenue, ek: 0, ebayFeeTotal: 0, shippingCost: 0, dbI: 0, dbII: 0, fixedCostShare: 0, avgPrice: revenue / qty, rank: null };
+    }
+
     // Ein längeres Fenster enthält immer das kürzere: fehlt es (zum Beispiel weil der Artikel dort unter anderem Namen zugeordnet wurde)
     // oder zählt es weniger, gilt das kürzere. Sonst steht "nicht verkauft" neben einem Verkauf der letzten 30 Tage.
     // Die Korrektur bleibt, wird aber gemerkt (windowsFixed): sie überdeckt sonst stumm, dass Verkäufe unter einem anderen Namen gezählt wurden.

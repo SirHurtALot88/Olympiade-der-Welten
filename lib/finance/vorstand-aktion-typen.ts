@@ -1,6 +1,7 @@
 /** Eingabe und Ergebnis des Schreibwegs `POST /api/finance/vorstand` (Finanzseite und Office). Nur Typen. */
 import type { BudgetWahl } from "@/lib/finance/vorstand-budget-gespraech";
 import type { GespraechAntrag } from "@/lib/finance/vorstand-gespraech";
+import type { TischWahl } from "@/lib/finance/verhandlungstisch-punkte";
 
 export type VorstandAktionEingabe = {
   aktion:
@@ -10,10 +11,13 @@ export type VorstandAktionEingabe = {
     | "gespraech_annehmen"
     | "gespraech_zurueckziehen"
     | "praemien_setzen"
-    | "budget_unterschreiben";
+    | "budget_unterschreiben"
+    | "tisch_unterschreiben";
   betrag?: number;
   antrag?: GespraechAntrag;
   wahl?: BudgetWahl;
+  /** Verhandlungstisch: je Punkt nur die Stufe, gerechnet wird auf dem Server. */
+  punkte?: TischWahl;
   siegStufe?: number;
   treueStufe?: number;
 };

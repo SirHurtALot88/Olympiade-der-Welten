@@ -14,6 +14,8 @@
  * Die KI fuehrt keine Gespraeche; sie ruft weiter dieselben Wirkfunktionen direkt (`entscheideKiVorstandMassnahmen`).
  */
 
+import { frischeVerschobenesZielAuf } from "@/lib/board/team-season-objectives-service";
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { pronomen } from "@/lib/text/pronomen";
 import { findeZielErsatz, istZielTauschbar, tauscheVorstandsZiel, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
 import { bereichDesZiels, ersterWiderspruch, kaderUnterSoll, lieblingFuerSaison, verlaengertDieseSaison } from "@/lib/board/vorstand-ziele-erweitert";
@@ -166,6 +168,8 @@ export const GEGENANGEBOT_SPANNE = 10;
 
 export const BUDGET_PREIS_ZIEL_SENKEN: Record<GespraechCharakter, number> = { antreiber: 16, kaufmann: 10, kassenwart: 6 };
 export { ANZAPF_FAKTOR };
+/** `vorstandEinZiel`: der Satz zum höheren Ziel, wenn es das alte ersetzt statt dazuzukommen. */
+export const ZIEL_HOCH_ERSETZT_TEXT = "Das neue Saisonziel liegt einen Platz höher und ersetzt das alte.";
 /** Hoechstens so viele Runden je Gespraech. */
 export const GESPRAECH_RUNDEN = 2;
 
@@ -652,7 +656,7 @@ export function bindeZusagen(gameState: GameState, teamId: string, zusagen: Vors
       if (art === "zusatz") return { art, seit, zielId: zusatzZielId };
       if (art === "zielhoch") {
         const rang = verbindlichesRangZiel(gameState, teamId);
-        return { art, seit, zielRang: rang ? Math.max(1, rang.rang - 1) : undefined };
+        return { art, seit, zielRang: rang ? Math.max(1, rang.rang - 1) : undefined, ...(rang && rang.rang > 1 && vorstandEinZielAktivFuer(gameState) ? { ersetzt: true } : {}) };
       }
       if (art === "binden") return { art, seit, playerId: lieblingFuerSaison(gameState, teamId)?.playerId };
       return { art, seit };
@@ -718,7 +722,12 @@ export function formalFehlerImAntrag(gameState: GameState, teamId: string, antra
 
 /** Der Antrag: verbraucht ein Gespraech (ausser in Runde 2 eines Gegenangebots) und wendet bei Zustimmung die Wirkung an. */
 export function stelleGespraechAntrag(gameState: GameState, teamId: string, antrag: GespraechAntrag, quelle: "mensch" | "ki" = "mensch"): GespraechErgebnis {
-  if (vorstandGespraechNeuFuer(gameState)) return stelleGespraechAntragNeu(gameState, teamId, antrag, quelle);
+  const r = vorstandGespraechNeuFuer(gameState) ? stelleGespraechAntragNeu(gameState, teamId, antrag, quelle) : stelleGespraechAntragAlt(gameState, teamId, antrag);
+  // Eine Zusage, die das Saisonziel verschiebt, steht sofort im gespeicherten Ziel.
+  return { ...r, gameState: frischeVerschobenesZielAuf(gameState, r.gameState, teamId) };
+}
+
+function stelleGespraechAntragAlt(gameState: GameState, teamId: string, antrag: GespraechAntrag): GespraechErgebnis {
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const z0 = lesVorstandGespraech(gameState, teamId);
   if (!stand.gedeckelt) return ergebnis(gameState, false, "nicht_aktiv", "Vor Saison 2 ist alles freigegeben: es gibt nichts zu verhandeln.", null);

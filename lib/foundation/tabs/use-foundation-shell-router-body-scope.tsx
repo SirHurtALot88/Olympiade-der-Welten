@@ -814,6 +814,7 @@ import {
   EMPTY_FEATURE_AUDIT_MATRIX,
   EMPTY_MULTI_SEASON_BALANCE_DASHBOARD,
 } from "@/lib/foundation/tabs/use-cockpit-panel-derivations";
+import { vorstandAktionAnfrage } from "@/lib/finance/vorstand-aktion-anfrage";
 import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
@@ -4942,6 +4943,16 @@ export function useFoundationShellRouterBodyScope({
     if (!runCockpitMatchdayAutoRun) {
       return null;
     }
+    // Warum nicht gebucht wurde, steht am Lauf und in seinen Schritten.
+    const blockerVon = (lauf: Awaited<ReturnType<typeof runCockpitMatchdayAutoRun>>) => [
+      ...(lauf?.blockingReasons ?? []),
+      ...(lauf?.steps ?? []).flatMap((step) => step.blockingReasons ?? []),
+    ];
+    // Rechnet der Server noch (Arena-Vorlauf oder KI-Klubs), wird gleich noch einmal gefragt — und erst dann neu geladen.
+    const wartetNoch = (lauf: Awaited<ReturnType<typeof runCockpitMatchdayAutoRun>>) =>
+      pollVersuch < ARENA_VORLAUF_POLL_MAX_VERSUCHE &&
+      !(lauf?.summary?.standingsApplyAllowed ?? false) &&
+      blockerVon(lauf).some((grund) => grund === "ki_mittelrunde_laeuft" || grund === "arena_vorlauf_laeuft" || grund === "arena_eingabe_divergenz");
     // `advanceAfterCashApply: false` — die Arena schaltet NICHT selbst weiter.
     // Vorher sprang die Ansicht direkt nach D2 auf den naechsten Spieltag, und die
     // gerade gespielte Spieltagstabelle war weg, bevor man sie lesen konnte. Der
@@ -4957,16 +4968,13 @@ export function useFoundationShellRouterBodyScope({
       // Cockpit-Schalter fuer den manuellen Durchlauf.
       stopOnTie: false,
       ...(optionen.quickSim && pollVersuch === 0 ? { arenaQuickSim: true } : {}),
-    });
+    }, wartetNoch);
     const booked = result?.summary?.standingsApplyAllowed ?? false;
     if (!booked) {
       // Der eigentliche Grund steht in den Schritten des Laufs. Ihn hier zu nennen erspart den
       // Umweg ueber das Cockpit — und vor allem den Zustand, in dem der Spieltag gewertet aussieht,
       // sich aber nicht abschliessen laesst.
-      const blockers = [
-        ...(result?.blockingReasons ?? []),
-        ...(result?.steps ?? []).flatMap((step) => step.blockingReasons ?? []),
-      ];
+      const blockers = blockerVon(result);
       // ARENA-VORLAUF LAEUFT NOCH (PR 3, K1 — Opus-Review B4): kein Fehler, sondern "bitte kurz
       // warten" — der Vorlauf rechnet im Hintergrund (Plan Abschnitt 2.4), es gibt JETZT nichts zu
       // buchen, aber gleich etwas. Statt eines Fehlerbanners samt `DisciplineCommitBlockedError`
@@ -4975,8 +4983,7 @@ export function useFoundationShellRouterBodyScope({
       // (genau eine automatische Wiederholung) und B2 (Gesamt-Timeout) begrenzt, diese Schranke
       // hier ist nur die Client-Entsprechung, damit die Seite nicht ebenfalls endlos pollt).
       const kiHandeltNoch = blockers.includes("ki_mittelrunde_laeuft");
-      const vorlaufLaeuftNoch = kiHandeltNoch || blockers.includes("arena_vorlauf_laeuft") || blockers.includes("arena_eingabe_divergenz");
-      if (vorlaufLaeuftNoch && pollVersuch < ARENA_VORLAUF_POLL_MAX_VERSUCHE) {
+      if (wartetNoch(result)) {
         setFoundationActionFeedback({
           tone: "info",
           title: kiHandeltNoch ? "KI-Klubs handeln noch …" : "Arena-Duelle werden ausgetragen …",
@@ -6447,6 +6454,15 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  /** Die Antwort aus dem Postfach kam nicht an oder war unlesbar: sagen, statt still zurückzuspringen. */
+  function meldeAntwortNichtBestaetigt() {
+    setFoundationActionFeedback({
+      tone: "warning",
+      title: "Antwort nicht bestätigt",
+      detail: "Vom Server kam keine lesbare Antwort. Bitte die Seite neu laden und prüfen, ob deine Wahl schon gilt, bevor du es noch einmal versuchst.",
+    });
+  }
+
   /**
    * Antwort auf die Kreditanfrage eines KI-Teams (18.12., Postfach): POST, dann den Spielstand neu laden. Immer das aktive Team
    * des Managers (Fog of War); die Bedingungen liest der Server aus der Anfrage, nie vom Client.
@@ -6484,6 +6500,7 @@ export function useFoundationShellRouterBodyScope({
       }
       return { ok: true, reason: null };
     } catch {
+      meldeAntwortNichtBestaetigt();
       return { ok: false, reason: "network_error" };
     }
   }
@@ -6512,6 +6529,7 @@ export function useFoundationShellRouterBodyScope({
       }
       return { ok: true, reason: null };
     } catch {
+      meldeAntwortNichtBestaetigt();
       return { ok: false, reason: "network_error" };
     }
   }
@@ -6553,6 +6571,7 @@ export function useFoundationShellRouterBodyScope({
       }
       return { ok: true, reason: null };
     } catch {
+      meldeAntwortNichtBestaetigt();
       return { ok: false, reason: "network_error" };
     }
   }
@@ -6603,6 +6622,7 @@ export function useFoundationShellRouterBodyScope({
       }
       return { ok: true, reason: null };
     } catch {
+      meldeAntwortNichtBestaetigt();
       return { ok: false, reason: "network_error" };
     }
   }
@@ -6823,17 +6843,7 @@ export function useFoundationShellRouterBodyScope({
       const response = await fetch("/api/finance/vorstand", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({
-          saveId: activeSaveId,
-          seasonId: gameState.season.id,
-          teamId: activeManagerTeamId,
-          aktion: input.aktion,
-          betrag: input.betrag,
-          antrag: input.antrag,
-          siegStufe: input.siegStufe,
-          treueStufe: input.treueStufe,
-          source: readMeta.source,
-        })),
+        body: JSON.stringify(withRoomBody(vorstandAktionAnfrage(input, { saveId: activeSaveId, seasonId: gameState.season.id, teamId: activeManagerTeamId, source: readMeta.source }))),
       });
       const payload = (await response.json()) as { ok?: boolean; reason?: string | null; meldung?: string };
       // Auch ein abgelehnter Antrag aendert den Spielstand (Vermerk fuer die Anzeige): immer neu laden.
@@ -6960,7 +6970,7 @@ export function useFoundationShellRouterBodyScope({
     /** Token aus der Vorschau, die der Nutzer gesehen hat — spart die eigene Dry-Run-Runde. */
     confirmToken?: string | null;
     /** Rückfrage mit den Zahlen der Vorschau, vor dem Buchen; `false` bricht ohne Buchung ab (nur ohne eigenen `confirmToken`). */
-    bestaetigen?: (vorschau: NonNullable<ContractRenewalApiResponse["summary"]>) => boolean;
+    bestaetigen?: (vorschau: NonNullable<ContractRenewalApiResponse["summary"]>) => boolean | Promise<boolean>;
   }): Promise<boolean> {
     if (readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
@@ -7019,7 +7029,7 @@ export function useFoundationShellRouterBodyScope({
           return false;
         }
         confirmToken = previewPayload.summary.confirmToken;
-        if (input.bestaetigen && !input.bestaetigen(previewPayload.summary)) return false;
+        if (input.bestaetigen && !(await input.bestaetigen(previewPayload.summary))) return false;
       }
 
       const applyResponse = await fetch("/api/contracts/renewal", {

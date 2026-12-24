@@ -103,6 +103,8 @@ export type CockpitMatchdayApplyHandlers = {
        */
       arenaQuickSim?: boolean;
     },
+    /** `true` für diese Antwort = der Aufrufer fragt gleich erneut; dann wird noch nicht neu geladen. */
+    wirdErneutGefragt?: (summary: FoundationMatchdayAutoRunSummary | null) => boolean,
   ) => Promise<FoundationMatchdayAutoRunSummary | null>;
   /**
    * "Spieltag komplett ausführen" — EIN Klick statt zwei (s. Erklärung an der Implementierung).
@@ -592,6 +594,11 @@ export function createCockpitMatchdayApplyHandlers(
      * Ohne Angabe gelten die Schalter wie bisher.
      */
     optionOverrides: MatchdayAutoRunOptionOverrides = {},
+    /**
+     * Fragt der Aufrufer gleich noch einmal nach (Server rechnet noch)? Dann NICHT neu laden: sonst lud die Arena-Bühne alle 3 s den ganzen
+     * Stand (24.12.). Geladen wird einmal, bei der letzten Antwort.
+     */
+    wirdErneutGefragt?: (summary: FoundationMatchdayAutoRunSummary | null) => boolean,
   ) {
     if (readMetaSource === "prisma") {
       showReadOnlyNotice();
@@ -607,7 +614,7 @@ export function createCockpitMatchdayApplyHandlers(
         submittedPreview,
         optionOverrides,
       );
-      if (execute) {
+      if (execute && !wirdErneutGefragt?.(summary)) {
         await applyMatchdayAutoRunSideEffects();
       }
       return summary;
