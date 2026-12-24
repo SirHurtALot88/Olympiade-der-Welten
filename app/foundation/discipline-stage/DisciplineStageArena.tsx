@@ -82,7 +82,7 @@ const FoundationBattleArenaHost = dynamic(ladeBattleArenaHost, {
 import SpieltagswertungKurz from "@/app/foundation/discipline-stage/SpieltagswertungKurz";
 import { saisonRangOffen } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
 import { baueArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
-import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS } from "@/lib/foundation/battle-arena/arena-spielende";
+import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS, nochmalBuchenEingabe } from "@/lib/foundation/battle-arena/arena-spielende";
 import type {
   MatchdayPanelPlayerRow,
   MatchdayPanelSideResult,
@@ -2873,7 +2873,8 @@ export default function DisciplineStageArena({
       // zweites Mal aufloest. Ohne sie rechnete der Commit ueber den Zustand, den er im Moment des
       // Buchens vorfindet; bewegte sich dazwischen etwas an den Aufstellungen, landete im
       // Saisonstand etwas anderes als das, was ueber den Schirm gelaufen war.
-      const perQuickSim = quickSimDisziplinenRef.current.delete(finishedDisciplineId);
+      // Das Quick-Sim-Merkmal faellt erst nach gelungener Buchung, damit „Nochmal“ denselben schnellen Weg nimmt.
+      const perQuickSim = quickSimDisziplinenRef.current.has(finishedDisciplineId);
       void onCommitDiscipline(side, preview, perQuickSim ? { quickSim: true } : undefined)
         .then((ergebnis) => {
           /**
@@ -2890,6 +2891,7 @@ export default function DisciplineStageArena({
           const gebucht =
             ergebnis != null &&
             (ergebnis as { summary?: { standingsApplyAllowed?: boolean } }).summary?.standingsApplyAllowed === true;
+          if (gebucht) quickSimDisziplinenRef.current.delete(finishedDisciplineId);
           setCommitStateByDiscipline((prev) => ({
             ...prev,
             [finishedDisciplineId]: gebucht ? "booked" : "failed",
@@ -3272,9 +3274,20 @@ export default function DisciplineStageArena({
     const timer = window.setTimeout(() => setOhneWartenErlaubt(true), ARENA_OHNE_WARTEN_NACH_MS);
     return () => window.clearTimeout(timer);
   }, [hostWartetAufMitspieler, disciplineId]);
+  const nochmalBuchen = useMemo(
+    () =>
+      nochmalBuchenEingabe({
+        commitState: commitStateByDiscipline[disciplineId],
+        nurZuschauer: Boolean(roomContext) && !istRaumHost,
+        onNochmal: () => commitFinishedDiscipline(disciplineId),
+      }),
+    [commitStateByDiscipline, disciplineId, roomContext, istRaumHost, commitFinishedDiscipline],
+  );
   const weiterKnopfEingabe = useMemo(
-    () => (weiterZuZweiter && hostWartetAufMitspieler && ohneWartenErlaubt ? { ...weiterZuZweiter, onOhneWarten: weiterZuZweiter.onWeiter } : weiterZuZweiter),
-    [weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
+    () =>
+      nochmalBuchen ??
+      (weiterZuZweiter && hostWartetAufMitspieler && ohneWartenErlaubt ? { ...weiterZuZweiter, onOhneWarten: weiterZuZweiter.onWeiter } : weiterZuZweiter),
+    [nochmalBuchen, weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
   );
   // Spieltag, dessen letzte Disziplin per Quick-Sim endete (s. `nurWertung` unten).
   const [quickSimEndeFuer, setQuickSimEndeFuer] = useState<string | null>(null);

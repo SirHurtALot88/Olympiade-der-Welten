@@ -9,6 +9,7 @@ import {
   teamplayerDesSpiels,
   weiterAnsicht,
   zeitDerSzene,
+  nochmalBuchenEingabe,
 } from "@/lib/foundation/battle-arena/arena-spielende";
 
 // Spielende der Arena (13.12.): reine Hilfsfunktionen. Urteil immer aus Sicht des GESTEUERTEN Teams, nie ein festes Team.
@@ -144,5 +145,29 @@ describe("Teamplayer des Spiels (Teamhilfe)", () => {
   it("Text nennt nur, was zutrifft", () => {
     expect(teamHilfeText(t(1, 0, 0, 1))).toBe("1 Hilfe · 1× angeschoben");
     expect(teamHilfeText(t(3, 1, 2, 1))).toBe("3 Hilfen · 2× hochgezogen, 1× angeschoben · 1,0 s geopfert");
+  });
+});
+
+describe("Weiter-Knopf nach gescheiterter Buchung (24.12.)", () => {
+  it("heisst beim Host „Nochmal buchen“ und bucht selbst", () => {
+    let gebucht = 0;
+    const eingabe = nochmalBuchenEingabe({ commitState: "failed", nurZuschauer: false, onNochmal: () => (gebucht += 1) });
+    expect(weiterAnsicht(eingabe)).toMatchObject({ aktion: "nochmal", text: "Nochmal buchen", gesperrt: false });
+    eingabe!.onWeiter();
+    expect(gebucht).toBe(1);
+  });
+
+  it("bietet bei unklarer Antwort, laufender oder gelungener Buchung nichts Neues an", () => {
+    for (const commitState of ["unknown", "pending", "booked", null, undefined]) {
+      expect(nochmalBuchenEingabe({ commitState, nurZuschauer: false, onNochmal: () => {} })).toBeNull();
+    }
+  });
+
+  it("ist beim Gast gesperrt und bucht nichts", () => {
+    let gebucht = 0;
+    const eingabe = nochmalBuchenEingabe({ commitState: "failed", nurZuschauer: true, onNochmal: () => (gebucht += 1) });
+    expect(weiterAnsicht(eingabe).gesperrt).toBe(true);
+    eingabe!.onWeiter();
+    expect(gebucht).toBe(0);
   });
 });
