@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { applyAiLegacyLineupBatchLocally, ergaenzeDelegierteFormkarten } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { mittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
 import { ensureMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve-snapshot";
 import { kickoffArenaVorlauf } from "@/lib/battle/arena-vorlauf-service";
@@ -164,7 +164,14 @@ export async function PUT(request: Request) {
 
     let result;
     try {
-      result = saveLocalLegacyLineupDraft(params, body.entries, body.modifiers, undefined, { lockMatchday: true });
+      // Delegierte „Taktik und Formkarten“: fehlende Karten VOR dem Sperren nachlegen. Ein Fehlschlag kippt das Speichern nicht.
+      let modifiers = body.modifiers;
+      try {
+        modifiers = ergaenzeDelegierteFormkarten({ gameState: save.gameState, params, entries: body.entries, modifiers }) ?? undefined;
+      } catch (error) {
+        console.warn("[lineups] delegierte Formkarten nicht nachgelegt", params.teamId, error);
+      }
+      result = saveLocalLegacyLineupDraft(params, body.entries, modifiers, undefined, { lockMatchday: true });
     } catch (error) {
       const mapped = mapSaveResolutionErrorToResponse(error);
       if (mapped) return mapped;

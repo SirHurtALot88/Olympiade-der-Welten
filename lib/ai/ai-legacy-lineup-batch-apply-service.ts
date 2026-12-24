@@ -28,6 +28,7 @@ import {
   createDefaultLineupDraftModifiers,
   ensureLocalFormCardsForSeason,
   getFormCardColorForDisciplineCategory,
+  normalizeLineupDraftModifiers,
   seededUnitInterval,
 } from "@/lib/lineups/legacy-lineup-modifiers";
 import type { LegacyFormCardOption, LegacyLineupEntryInput, LegacyLineupKeyParams, LegacyLineupLoadedContext, LegacyTeamPowerOption } from "@/lib/lineups/legacy-lineup-types";
@@ -1451,6 +1452,23 @@ function applyAiIntensity(context: LegacyLineupLoadedContext, modifiers: LineupD
   });
 }
 
+/**
+ * KARTEN-PFLICHT (Chris, 24.12.: „die ki muss verstehen dass das absolute pflicht ist“): keine Minuskarte bleibt am
+ * Saisonende liegen. Rueckweg `OLY_KI_KARTEN_PFLICHT=aus` (nur Server): Entsorgung und delegiertes Speichern wie vorher.
+ */
+export function kiKartenPflichtAktiv(): boolean {
+  return (process.env.OLY_KI_KARTEN_PFLICHT ?? "").trim().toLowerCase() !== "aus";
+}
+
+/**
+ * Wie viele Minuskarten HEUTE fallen MUESSEN, auch auf einer starken Seite. Je Spieltag passen nur zwei (je Seite eine auf
+ * dem Primaerplatz): was heute liegen bleibt, obwohl es noetig war, laesst sich nie nachholen. Ein Spieltag Puffer, falls
+ * an einem spaeteren Tag keine Aufstellung zustande kommt.
+ */
+export function pflichtMinusKartenHeute(minusKartenOffen: number, spieltageNachHeute: number): number {
+  return Math.min(2, Math.max(0, minusKartenOffen - Math.max(0, spieltageNachHeute - 1) * 2));
+}
+
 export function buildAiLegacyLineupModifiers(
   context: LegacyLineupLoadedContext,
   plannedEntries: LegacyLineupEntryInput[] = context.existingDraft?.entries ?? context.entries ?? [],
@@ -1636,16 +1654,20 @@ export function buildAiLegacyLineupModifiers(
     : 0;
   // When negative urgency is active, also flag the weaker sides for forced dumps so all
   // negatives get assigned rather than waiting until the very last matchday.
+  const pflichtDumps = kiKartenPflichtAktiv()
+    ? pflichtMinusKartenHeute(negativeCards.length, remainingMatchdaysAfterThis)
+    : 0;
   const effectiveDumpsRequired = Math.max(
     plannedNegativeSideCount,
     negativeUrgency ? Math.min(2, negativeCards.length) : dumpsRequiredThisMatchday,
+    pflichtDumps,
   );
   // "Echter Zwang" für Dumps auf starken Seiten: nur wenn die Saison fast vorbei ist oder
   // die Negativkarten selbst die verbleibenden Primärslots übersteigen. Sonst bleibt die
   // stärkste/aussichtsreichste Seite von Minuskarten verschont (Wettbewerbslogik vor
   // Entsorgungspflicht).
   const allowStrongSideDump =
-    remainingMatchdaysIncludingCurrent <= 2 || negativeCards.length >= remainingPrimarySlots;
+    pflichtDumps > 0 || remainingMatchdaysIncludingCurrent <= 2 || negativeCards.length >= remainingPrimarySlots;
   const negativeDumpSides = planNegativeDumpSidesForMatchday({
     sides: sidePlans,
     dumpsRequiredThisMatchday: effectiveDumpsRequired,
@@ -2051,6 +2073,39 @@ export function buildDelegatedLineupPreview(
     modifierPlanningMs,
     lockedEntryCount: locked.length,
   };
+}
+
+/**
+ * DELEGIERTE EINSATZLISTE, VOM MENSCHEN GESPEICHERT (24.12.): „Taktik und Formkarten“ liegen bei der KI, der Mensch speichert
+ * ohne Karte. Sein Speichern sperrt den Entwurf, der spaetere KI-Lauf darf ihn dann nicht mehr schreiben — die Karten blieben
+ * die ganze Saison liegen (Testlauf 23.12.: 15 von 15 Minuskarten, 39 Punkte Abzug). Deshalb legt die KI sie VOR dem Sperren
+ * nach. Gesetzte Karten (auch nur eine) bleiben unberuehrt, wie in `mergeDelegatedLineupModifiers`.
+ */
+export function ergaenzeDelegierteFormkarten(input: {
+  gameState: GameState;
+  params: LegacyLineupKeyParams;
+  entries: LegacyLineupEntryInput[];
+  modifiers: LineupDraftModifiers | null | undefined;
+}): LineupDraftModifiers | null | undefined {
+  const { gameState, params, modifiers } = input;
+  if (!kiKartenPflichtAktiv()) return modifiers;
+  const settings = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState?.teamControlSettings)[params.teamId];
+  if (settings?.controlMode !== "manual" || !isBereichDelegiert(settings, "einsatzliste")) return modifiers;
+  if (!delegatedDraftLacksFormCards({ lineupDelegated: true }, { modifiers })) return modifiers;
+  if (hasBookedMatchdaySide(gameState, params)) return modifiers;
+  const mitKarten = ensureLocalFormCardsForSeason(gameState, params.saveId, params.seasonId);
+  const contextResult = loadLocalLegacyLineupContextFromGameState(mitKarten, params);
+  if (!contextResult.ok) return modifiers;
+  const ki = buildAiLegacyLineupModifiers(contextResult.context, input.entries);
+  const basis = normalizeLineupDraftModifiers(modifiers);
+  for (const side of ["d1", "d2"] as const) {
+    basis[side] = {
+      ...basis[side],
+      primaryFormCardId: ki[side].primaryFormCardId ?? null,
+      secondaryFormCardId: ki[side].secondaryFormCardId ?? null,
+    };
+  }
+  return basis;
 }
 
 /** Ist an diesem Spieltag schon eine Disziplin-Seite gebucht (Teil-Ergebnis nach dem D1-Commit)? */
