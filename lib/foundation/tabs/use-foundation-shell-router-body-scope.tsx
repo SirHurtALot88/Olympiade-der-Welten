@@ -4943,9 +4943,9 @@ export function useFoundationShellRouterBodyScope({
       return null;
     }
     // Warum nicht gebucht wurde, steht am Lauf und in seinen Schritten.
-    const blockerVon = (lauf: Awaited<ReturnType<typeof runCockpitMatchdayAutoRun>>) => [
-      ...(lauf?.blockingReasons ?? []),
-      ...(lauf?.steps ?? []).flatMap((step) => step.blockingReasons ?? []),
+    const blockerVon = (result: Awaited<ReturnType<typeof runCockpitMatchdayAutoRun>>) => [
+      ...(result?.blockingReasons ?? []),
+      ...(result?.steps ?? []).flatMap((step) => step.blockingReasons ?? []),
     ];
     // Rechnet der Server noch (Arena-Vorlauf oder KI-Klubs), wird gleich noch einmal gefragt — und erst dann neu geladen.
     const wartetNoch = (lauf: Awaited<ReturnType<typeof runCockpitMatchdayAutoRun>>) =>
