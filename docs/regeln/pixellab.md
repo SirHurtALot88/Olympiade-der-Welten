@@ -184,6 +184,25 @@ animationen geht, also immer nur den stillstehenden charakter zeigen und animati
 Wörtlich: „die charaktere haben ihre eigenheiten und diese soll man auch in der fertigen figur oder ihren angriffen
 bewegungen etc wiederfinden“.
 
+Bestätigt am 24.12., nach einer Probe mit den Spielertexten als Figuren-Auftrag, wörtlich: „wir bleiben beim bisherigen weg wo
+du noch paar beschreibungen dazu lieferst die beschreiben was der charakter tut oder ihn ausmacht damit die animationen cool
+werden“. Also: **Porträt bleibt die Vorlage der Figur**, der Agent ergänzt ein paar Sätze, was die Figur tut und was sie
+ausmacht. Die Vorgeschichte (`data/source/spieler-lore.json`) kann dafür Stoff liefern, taugt aber nicht allein als
+Bildbeschreibung.
+
+Arbeitsregel aus der zweiten Probe am 24.12. (Porträt als Vorlage, Auftragstexte per Skript aus Beschreibung und Geschichte):
+
+- **Fürs Aussehen zählt das Porträt.**
+- **Je Animation ein kurzer englischer Satz, was sich bewegt**, abgeleitet aus `data/generated/spieler-optik.json` und der
+  Vorgeschichte, z. B. „whips her long dark tentacles forward and lashes them hard at an enemy in front of her, then returns to
+  the starting pose“. **Keine ganzen Geschichten in den Animationsauftrag:** damit stand die Figur still oder griff nicht an,
+  auch „attack“ allein brachte fast nichts.
+- **Genug Platz auf der Leinwand**, damit Tentakel, Schweif, Flügel oder Waffen nicht abgeschnitten werden; jede Animation vor
+  der Abnahme Bild für Bild ansehen. Ab 96 px kostet eine Richtung 2 Generationen statt 1: dann 12 statt 16 Bilder nehmen
+  (Grenze von Chris am 07.12., siehe oben).
+- **Nicht getrennt geprüft:** Die Skripttexte waren deutsch und lang, die wirksamen Sätze englisch und kurz. Ob die Sprache
+  oder die Länge den Ausschlag gab, ist offen; je Fall gab es nur einen Versuch.
+
 - **Vor jeder Bestellung die Eigenheiten aus Bild und Namen sammeln** (Markenzeichen, Requisit, Gimmick, Wortspiel im Namen,
   Haltung). Beispiel: Jolia Noireclair („noir éclair“) trägt ein schwarzes Eclair und wirft es im Angriff; Korgo Velvetmane
   Gehstock und Zigarre; Kaelthra den blutigen Kadaver; Morphobrick besteht aus Bausteinen.
@@ -193,6 +212,54 @@ bewegungen etc wiederfinden“.
   Animation steht vor der Bestellung im Doku-Abschnitt der Figur.
 - Was die Engine nicht als Sprite-Animation abbilden kann (z. B. ein fliegendes Wurfgeschoss), wird als Requisite/VFX
   vorgeschlagen; Requisiten und VFX sind frei bestellbar.
+
+### Chibi ist Pflicht: süß, aber ernst (Chris, 24.12.)
+
+Wörtlich: „Wir wollen weiter diesen cuten aber serious look, dass die figuren süß sind aber es auch brutal und blutig werden
+kann“. Also: großer Kopf, kleiner kräftiger Körper, 80×80; süß, aber ernst, darf brutal und blutig werden.
+
+**Prüfung vor jeder Abnahme**, Standfigur Süd neben Vision, Amber, Runo (`public/sprites/figuren/<slug>/south.png`):
+Figurhöhe im 80er-Bild etwa **50 bis 65 Pixel** (alte Figuren meist um 54) und **Kopf mindestens rund ein Drittel** der
+Figurhöhe (mit Haaren oder Kapuze, ohne Hörner und Waffen). Etwa 71 Pixel und ein Viertel Kopf heißt: kein Chibi, nicht
+einbauen, keine Animationen darauf bestellen.
+
+**Rezept vom 07.12.** (damit sind Vision, Amber, Runo u. a. entstanden): `POST /create-character-pro`, `image_size` 80×80,
+`method` `create_from_concept`, `concept_image` = Porträt, `template_id` `custom`, `view` `low top-down`, kein Stil-Anker,
+Text englisch nach diesem Muster, wörtlich Lithara:
+
+> Lithara, a Bard of race Demon, archetype Succubus/Trickster/Ambassador. A confident, powerful, cool, elegant and sly
+> demoness with a knowing smile. Pale skin, glowing red eyes, dark red lips, long pointed elf ears, long wavy black hair and
+> two large curved black ram horns curling back from her head. She wears an ornate black gothic gown with fine embroidered
+> patterns, a tall stiff collar with a white lace ruff at the neck, long sleeves and a long flowing skirt down to the floor,
+> and one large dark bat wing with a red inner membrane folded behind her back. In her right hand she holds one single glossy
+> red apple raised in front of her chest. No second prop. Compact pose with a small margin inside the frame. Chibi proportions
+> like a cute game sprite. Full body pixel art character.
+
+**Seit 24.12. nur mit Stil-Vorbild.** Ohne kamen an dem Tag alle fünf Standfiguren 71 bis 72 Pixel hoch und erwachsen heraus,
+auch die eine (Lucky) mit genau dem Muster oben. Vermutlich zeichnet PixelLab seither anders; belegt ist das nicht. Derselbe
+Lucky-Auftrag mit zwei Feldern zusätzlich traf den Look (63 Pixel, Kopf rund ein Drittel, keine Kleidung, Haare oder Waffen
+vom Vorbild übernommen):
+
+- `style_character_id`: `ba48d5d0-c5d6-4bc3-b586-5ff92f547058` (Amber: menschlich, ohne Flügel und Umhang)
+- `style_description`: „Take only the chibi body proportions, outline and shading from the style character. Clothing, hair,
+  face and items come from the concept image.“
+
+`scripts/figuren-erzeuge-basis-charakter.py` reicht `style_character_id` aus der Auftragsdatei durch, `style_description` noch
+nicht. Belegt ist das mit **einem** Versuch an einer menschlichen Figur; für Monster und Wesen ohne Menschenkörper ist es
+offen. Erst die Prüfung oben bestehen, dann animieren.
+
+### Eigener Bewegungssatz je Animation (Chris, 24.12.)
+
+Wörtlich: „heißt für die zukunft was animationen angeht musst du wirklich dann custom sätze vorbereiten die zum char passen
+von attack bis laufen etc“.
+
+- **Vor der Bestellung** steht für jede bestellte Bewegung ein eigener, zur Figur passender englischer Satz in der
+  Auftragsdatei (`subjekte.json`, Felder `walk`, `angriff`, `treffer`, `tod` bei `scripts/figuren-erzeuge-basis-charakter.py`;
+  Stehen, Jubel u. a. genauso, falls bestellt), damit man ihn vorher prüfen kann.
+- **Kein allgemeines „attack“ oder „walk“**, auch nicht die Vorgabetexte des Skripts.
+- **Alle 8 Richtungen abzüglich der gespiegelten** (Chris, 24.12., wörtlich: „man sieht alle 8 richtungen abzüglich spiegeln
+  wie immer dabei bleiben wir auch!“): jede Bewegung in Süd, Südost, Ost, Nordost und Nord; die Westseite wird gespiegelt.
+  Das Basis-Skript bestellt nur Süd, Ost, Nord, die Schrägen kommen dazu.
 
 ## Bei jeder neuen Freigabe / jedem neuen Monat: PixelLab-Neuerungen prüfen
 
