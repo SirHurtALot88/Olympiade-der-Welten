@@ -34,7 +34,7 @@ export default function RaumSpieltagVorbei({
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 2147483000,
+        zIndex: "var(--z-toast)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
