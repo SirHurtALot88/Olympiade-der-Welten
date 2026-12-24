@@ -7,14 +7,12 @@
  * Scouting-Nebel (`baueSpielerSicht`). Sortiert und gefiltert wird nur über die Sicht.
  */
 import type { DraftScoutNote } from "@/app/foundation/draft-modern/draft-scout-noten";
-import { useDraftLaufzeit, VertragsEnden, VertragWahl } from "@/app/foundation/draft-modern/DraftVertrag";
-import { saisonsText } from "@/lib/contracts/vertragsende";
+import { VertragsEnden, type DraftLaufzeitSicht } from "@/app/foundation/draft-modern/DraftVertrag";
 import type { DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
 import { scoutNoteFarbe, scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
-import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "../KlassenFarbTag";
 import OptimizedMediaImage from "../OptimizedMediaImage";
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 
 import type { LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import type { LigaDraftSpielerKarte, LigaDraftZugAnsicht } from "@/lib/draft/liga-draft-ansicht";
@@ -24,7 +22,6 @@ import WeitereFilterPanel from "@/app/foundation/transfermarkt-modern/WeitereFil
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { achseAusSpanne, erfuelltAchsenMinimum, MARKT_ACHSEN, sortiereNachSicht, type MarktAchse } from "@/lib/market/transfermarkt-sicht";
 import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
-import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { DISZIPLIN_KURZ, gehaltSpanneText, mwSortWert, mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { DraftTempo, DraftZeig } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
@@ -42,17 +39,16 @@ import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/sh
 import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
 import { KartenfarbenLeiste, GehaltsBudgetBlock, NachPickZeile } from "./DraftMeinKopf";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
-import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
+import { hebtInDisziplinen, wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
 import { auslassenSperrGrund, betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, MASKOTTCHEN_ERKLAERUNG, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
-import { traitAnzeige } from "@/lib/traits/trait-anzeige";
-import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
-import { BEKANNT_FILTER_TEXT, BekanntBlock, BekanntZeichen } from "@/app/foundation/shared/KaderBekannte";
-import { apronWarnungAus } from "@/lib/market/apron-warnung";
+import { BEKANNT_FILTER_TEXT, BekanntZeichen } from "@/app/foundation/shared/KaderBekannte";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = DISZIPLINEN_GEORDNET;
 const ZEILEN_JE_BLATT = 13;
+/** So viele Zeilen rechnet die Liste zuerst; beim Scrollen kommen so viele dazu. */
+const ZEILEN_JE_SCHUB = 60;
 
 export type DraftAktionen = {
   /** `laufzeit`: gewählte Vertragslänge (Regel `draftLaufzeit`); ohne Angabe die Wunschlänge. */
@@ -264,7 +260,7 @@ export function Kopfleiste({
             </div>
             )}
             {a.status === "laeuft" && !a.wartetAufStart && !a.mein.amZug && a.amZug?.automatisch ? (
-              <button type="button" className="knopf haupt" onClick={onVor} disabled={k.hintergrund} title="Die KI-Picks laufen in einem Rutsch bis zum nächsten menschlichen Zug. Sie bleiben im Ticker und unter „Alle Picks“ sichtbar." data-testid="draft-vor-zu-meinem-pick">
+              <button type="button" className="knopf" onClick={onVor} disabled={k.hintergrund} title="Die KI-Picks laufen in einem Rutsch bis zum nächsten menschlichen Zug. Sie bleiben im Ticker und unter „Alle Picks“ sichtbar." data-testid="draft-vor-zu-meinem-pick">
                 {k.hintergrund ? "KI pickt …" : "Vor zu meinem Pick"}
               </button>
             ) : null}
@@ -483,7 +479,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
               pickNr={zeig ? rundePick(zeig.eintrag, a.anzeigeVersatz) : null}
               konflikt={konflikte.has(id)}
               aktiv={k.wahl === id}
-              onClick={() => (gewaehlt === id ? k.profil(id) : k.klick(id))}
+              onClick={() => (gewaehlt === id && !k.wahlIstVorschlag ? k.profil(id) : k.klick(id))}
             />
           ))}
         </div>
@@ -648,7 +644,8 @@ export const DRAFT_SPALTEN: SpaltenDef[] = [
   { id: "abl", standard: 4.4, min: 3, max: 9 },
   { id: "geh", standard: 4.4, min: 3, max: 9 },
   { id: "gef", standard: 3.3, min: 2.6, max: 8 },
-  { id: "ak", standard: 9.5, min: 6, max: 16 },
+  // „Verstärkt“: in wie vielen Disziplinen dein Team mit ihm besser stünde (24.12.). Die Zeilen tragen keine Knöpfe mehr.
+  { id: "vs", standard: 4.8, min: 3.6, max: 9 },
 ];
 /**
  * Mit Scout-Kraft steht hinter der Eignung die Scout-Note. Eignung, Fit und Mkt geben dafür Breite ab, sonst schneidet das Brett
@@ -697,22 +694,34 @@ function ScoutNoteZelle({ eintrag }: { eintrag: DraftScoutNote | undefined }) {
   );
 }
 
-function ScoutUrteilZeile({ eintrag }: { eintrag: DraftScoutNote | undefined }) {
-  const note = eintrag?.note;
-  return (
-    <div className="drf-urteil" data-testid="draft-scout-urteil">
-      <span className={`dsn gross n${note?.stufe ?? 0}${note ? ` wk-${scoutNoteFarbe(note.stufe)}` : ""}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>{note?.text ?? "?"}</span>
-      <p>
-        <b>Scout: {eintrag?.urteil.wort ?? "Zu wenig gesehen"}</b>
-        {note ? <small> · {note.sicher}</small> : null}
-        <br />
-        {eintrag?.urteil.satz ?? "Ich brauche mehr Zeit für ein Urteil."}
-      </p>
-    </div>
-  );
+// „Verstärkt“ je Spieler nur einmal je Kaderstand rechnen.
+const STAERKT = new WeakMap<object, Map<string, number>>();
+function verstaerktIn(vorbereitung: NonNullable<DraftKontext["vorbereitung"]>, z: DraftZeile): number {
+  let je = STAERKT.get(vorbereitung);
+  if (!je) STAERKT.set(vorbereitung, (je = new Map()));
+  let n = je.get(z.item.playerId);
+  if (n == null) {
+    n = hebtInDisziplinen(DISZIPLINEN.map((d) => wirkungMitKandidat(vorbereitung, d, kandidatSpanne(z.sicht, d))));
+    je.set(z.item.playerId, n);
+  }
+  return n;
 }
 
-export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontext; aktionen: DraftAktionen; tastenAktiv?: boolean }) {
+export function DraftBrett({
+  k,
+  aktionen,
+  tastenAktiv = true,
+  onVorauswahl,
+  listenRef,
+}: {
+  k: DraftKontext;
+  aktionen: DraftAktionen;
+  tastenAktiv?: boolean;
+  /** 24.12.: es steht immer ein Spieler rechts, nie „Spieler wählen“. Bekommt die Wahl, die die Liste selbst trifft. */
+  onVorauswahl?: (id: string) => void;
+  /** Die noch freien Spieler in der Reihenfolge der Liste (für „Nächsten Spieler ansehen“). */
+  listenRef?: MutableRefObject<string[]>;
+}) {
   const a = k.ansicht;
   const mein = a.mein;
   // Filter bleiben beim Reiterwechsel (Live / Pick-Tafel / Liga & Ränge) stehen (Chris 21.11.): `filter-gedaechtnis.ts`.
@@ -734,7 +743,9 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     }
     setBlatt(0);
   };
-  const [nurLeistbar, setNurLeistbar] = useGemerkterFilter(fk("leistbar"), false);
+  const [nurLeistbar, setNurLeistbar] = useGemerkterFilter(fk("leistbar"), true);
+  const [filterOffen, setFilterOffen] = useState(false);
+  const [grenze, setGrenze] = useState(ZEILEN_JE_SCHUB);
   const [nurWunsch, setNurWunsch] = useGemerkterFilter(fk("wunsch"), false);
   const [nurScouting, setNurScouting] = useGemerkterFilter(fk("scouting"), false);
   const [nurBekannteGemerkt, setNurBekannte] = useGemerkterFilter(fk("bekannte"), false);
@@ -759,13 +770,28 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const vorschau = usePortraetVorschau();
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={spaltenDefs.find((d) => d.id === id)!} />;
   const dran = Boolean(mein?.darfPicken);
-  const ovrAn = eignungWahl === "ovr" || (eignungWahl === "auto" && !dran);
+  const ovrAn = eignungWahl === "ovr";
   const eignungVon = (z: DraftZeile) => (ovrAn ? ovrAusSicht(z.sicht) : z.sicht.disziplinen[k.disziplin]);
   const sperreVon = (z: DraftZeile) => (mein ? draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, k.verhandlung) : null);
 
+  // GERADE GEZOGEN (24.12.): solange die anderen picken, bleiben ihre Spieler seit deinem letzten Pick durchgestrichen stehen,
+  // die Liste springt nicht. Bist du wieder dran, fallen sie heraus.
+  const geradeWeg = useMemo(() => {
+    const weg = new Map<string, string>();
+    if (dran || !mein) return weg;
+    const picks = a.verlauf.filter((e) => e.art === "pick" && e.playerId);
+    let seit = 0;
+    picks.forEach((e, i) => {
+      if (e.teamId === mein.teamId) seit = i;
+    });
+    for (const e of picks.slice(seit)) if (e.teamId !== mein.teamId) weg.set(e.playerId!, e.teamId);
+    return weg;
+  }, [a.verlauf, dran, mein]);
+
   const gefiltert = useMemo(() => {
     const s = suche.trim().toLowerCase();
-    const liste = k.zeilen.filter((z) => {
+    const dazu = [...geradeWeg.keys()].flatMap((id) => k.zeilenById.get(id) ?? []);
+    const liste = [...k.zeilen, ...dazu].filter((z) => {
       if (s && !z.item.name.toLowerCase().includes(s) && !z.item.className.toLowerCase().includes(s)) return false;
       if (nurLeistbar && mein && draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, k.verhandlung)) return false;
       if (nurWunsch && !k.wunsch.has(z.item.playerId)) return false;
@@ -820,8 +846,9 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     if (sort === "gehalt") return sortiereNachSicht(liste, schluessel, sortUm ? 1 : -1);
     if (sort === "alter") return sortiereNachSicht(liste, schluessel, sortUm ? -1 : 1);
     return sortiereNachSicht(liste, schluessel, sort === "guenstig" ? 1 : -1);
-  }, [sortUm, ovrAn, k.zeilen, k.verhandlung, k.wunsch, k.scoutNoten, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, nurBekannte, k.bekannte, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, a.gefragt]);
+  }, [geradeWeg, k.zeilenById, sortUm, ovrAn, k.zeilen, k.verhandlung, k.wunsch, k.scoutNoten, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, nurBekannte, k.bekannte, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, a.gefragt]);
 
+  const vergeben = useMemo(() => new Set(picksMitSonder({ sonderPick: a.sonderPick, verlauf: a.verlauf }).map((e) => e.playerId)), [a.sonderPick, a.verlauf]);
   // Favoriten, die ein anderes Team gezogen hat (23.12.): sie fallen aus dem Brett und verschwanden sonst ohne Hinweis.
   const favoritenWeg = useMemo(
     () =>
@@ -834,13 +861,70 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const wegListe = !nurWunsch
     ? []
     : favoritenWeg.filter((e) => !wegSuche || `${spielerName(k, e.playerId!)} ${kartenInfo(k, e.playerId!)?.className ?? ""}`.toLowerCase().includes(wegSuche));
-  const zeilenGesamt = gefiltert.length + wegListe.length;
-  const seiten = Math.max(1, Math.ceil(zeilenGesamt / ZEILEN_JE_BLATT));
-  const seite = Math.min(blatt, seiten - 1);
-  const sichtbar = gefiltert.slice(seite * ZEILEN_JE_BLATT, seite * ZEILEN_JE_BLATT + ZEILEN_JE_BLATT);
-  // Weg-Zeilen hängen hinten an und zählen beim Blättern mit.
-  const sichtbarWeg = wegListe.slice(Math.max(0, seite * ZEILEN_JE_BLATT - gefiltert.length), Math.max(0, (seite + 1) * ZEILEN_JE_BLATT - gefiltert.length));
-  // Tastatur (UX 19.11.): ↑/↓ bewegt die Auswahl in der Liste, Enter öffnet das Profil. Gepickt wird nie per Taste.
+  const freieIds = useMemo(() => gefiltert.map((z) => z.item.playerId).filter((id) => !geradeWeg.has(id)), [gefiltert, geradeWeg]);
+  useEffect(() => {
+    if (listenRef) listenRef.current = freieIds;
+  }, [freieIds, listenRef]);
+  // Die Auswahl steht immer in den gerechneten Zeilen, sonst zeigt die Liste sie nicht.
+  const wahlPlatz = k.wahl ? gefiltert.findIndex((z) => z.item.playerId === k.wahl) : -1;
+  const sichtbar = gefiltert.slice(0, Math.max(grenze, wahlPlatz + 10));
+  const sichtbarWeg = sichtbar.length >= gefiltert.length ? wegListe : [];
+
+  // VORAUSWAHL (24.12.): Merkliste zuerst, sonst der Vorschlag deines GM, sonst oben. Zieht jemand deinen Spieler, rückt der
+  // nächste an dieselbe Stelle nach.
+  const platzRef = useRef(0);
+  const wahlFrei = Boolean(k.wahl && k.zeilenById.has(k.wahl) && !vergeben.has(k.wahl));
+  useEffect(() => {
+    if (wahlFrei) {
+      if (wahlPlatz >= 0) platzRef.current = freieIds.indexOf(k.wahl!);
+      return;
+    }
+    if (!onVorauswahl || tab !== "frei" || freieIds.length === 0) return;
+    const gemerkt = freieIds.find((id) => k.wunsch.has(id));
+    const vorschlag = mein?.vorschlag.find((id) => freieIds.includes(id));
+    // Nach deinem eigenen Pick beginnt die Suche wieder oben, nach einem fremden an derselben Stelle.
+    const selbst = a.verlauf.some((e) => e.art === "pick" && e.playerId === k.wahl && e.teamId === mein?.teamId);
+    const neu = k.wahl && !selbst ? (gemerkt ?? freieIds[Math.min(Math.max(0, platzRef.current), freieIds.length - 1)]) : (gemerkt ?? vorschlag ?? freieIds[0]);
+    if (neu && !k.feedBusy) onVorauswahl(neu);
+  }, [wahlFrei, wahlPlatz, freieIds, tab, k.wahl, k.wunsch, k.feedBusy, mein?.vorschlag, mein?.teamId, a.verlauf, onVorauswahl]);
+
+  // Die Liste springt nicht: die ausgewählte Zeile bleibt an ihrer Stelle, wenn sich darüber etwas ändert.
+  const rollenRef = useRef<HTMLDivElement | null>(null);
+  const ankerRef = useRef<{ id: string; abstand: number } | null>(null);
+  const zeileVon = (id: string) => rollenRef.current?.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(id)}"]`) ?? null;
+  const merkeAnker = () => {
+    const el = rollenRef.current;
+    const zeile = k.wahl ? zeileVon(k.wahl) : null;
+    ankerRef.current = el && zeile ? { id: k.wahl!, abstand: zeile.offsetTop - el.scrollTop } : null;
+  };
+  const listenStand = sichtbar.map((z) => z.item.playerId).join("|");
+  useLayoutEffect(() => {
+    const anker = ankerRef.current;
+    const el = rollenRef.current;
+    const zeile = anker && anker.id === k.wahl ? zeileVon(anker.id) : null;
+    if (el && anker && zeile && anker.abstand >= 0 && anker.abstand < el.clientHeight) el.scrollTop = zeile.offsetTop - anker.abstand;
+    merkeAnker();
+  }, [listenStand, k.wahl]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Eine neue Auswahl, die außerhalb liegt (Merkliste weiter unten, „Nächsten Spieler ansehen“), wird in Sicht geholt.
+  useEffect(() => {
+    const el = rollenRef.current;
+    const zeile = k.wahl ? zeileVon(k.wahl) : null;
+    if (!el || !zeile) return;
+    const oben = zeile.offsetTop - zeile.offsetHeight;
+    if (oben < el.scrollTop || zeile.offsetTop + zeile.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = Math.max(0, zeile.offsetTop - el.clientHeight / 2);
+    merkeAnker();
+  }, [k.wahl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const beimRollen = () => {
+    merkeAnker();
+    const el = rollenRef.current;
+    if (el && el.scrollTop + el.clientHeight > el.scrollHeight - 200 && grenze < gefiltert.length) setGrenze((n) => n + ZEILEN_JE_SCHUB);
+  };
+  const verstaerkt = (z: DraftZeile): number | null => (k.vorbereitung ? verstaerktIn(k.vorbereitung, z) : null);
+  const ausgeblendetTeuer = useMemo(
+    () => (nurLeistbar && mein ? k.zeilen.filter((z) => draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, k.verhandlung)).length : 0),
+    [k.zeilen, k.verhandlung, mein, nurLeistbar],
+  );
+  // Tastatur (UX 19.11.): ↑/↓ bewegt die Auswahl in der Liste, Enter öffnet das Profil. Die Leertaste ist der goldene Knopf oben.
   const sichtbareIds = useMemo(() => (tab === "frei" ? sichtbar.map((z) => z.item.playerId) : []), [tab, sichtbar]);
   useListenTasten({ ids: sichtbareIds, gewaehlt: k.wahl, waehle: k.setWahl, profil: k.profil, aktiv: tastenAktiv && tab === "frei" });
 
@@ -865,15 +949,15 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const seitenPicks = Math.max(1, Math.ceil(picks.length / 14));
   const seiteP = Math.min(blatt, seitenPicks - 1);
 
-  const vergebenIds = useMemo(() => new Set(picksMitSonder({ sonderPick: a.sonderPick, verlauf: a.verlauf }).map((e) => e.playerId)), [a.sonderPick, a.verlauf]);
   const kopf = (
     <div className="pk">
-      <h2>Draft-Brett</h2>
+      <h2 data-testid="draft-stand">{a.status === "fertig" ? "Draft beendet" : dran ? "Du bist dran" : mein?.art === "mensch" && mein.picksBisZug ? "Die anderen picken" : "Draft-Brett"}</h2>
+      {dran ? <small className="drf-stand">kein Zeitlimit</small> : mein?.art === "mensch" && mein.picksBisZug ? <small className="drf-stand">noch {mein.picksBisZug} Picks bis zu dir</small> : null}
       <div className="tabs">
         <button type="button" className={tab === "frei" ? "an" : ""} onClick={() => { setTab("frei"); setBlatt(0); }}>Freie Spieler · {k.zeilen.length}</button>
         {mein?.art === "mensch" ? (
           <button type="button" className={tab === "wunsch" ? "an" : ""} onClick={() => setTab("wunsch")} data-testid="draft-tab-wunschliste">
-            Wunschliste · {mein.wunschliste?.reihenfolge.filter((id) => !vergebenIds.has(id)).length ?? 0}
+            Wunschliste · {mein.wunschliste?.reihenfolge.filter((id) => !vergeben.has(id)).length ?? 0}
           </button>
         ) : null}
         <button type="button" className={tab === "picks" ? "an" : ""} onClick={() => { setTab("picks"); setBlatt(0); }}>Alle Picks · {a.picks + a.anzeigeVersatz}</button>
@@ -918,7 +1002,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                     // Erst die Karte des Picks (Stand jetzt), sonst das Brett: gebuchte Spieler stehen nach dem Neuladen nicht mehr im Feed.
                     const sicht = info?.achsen ? achseAusSpanne(x, info.achsen[x]) : z?.sicht.achsen[x];
                     if (!sicht) return <i key={x} className="nb">?</i>;
-                    return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`}>{sicht.anzeige ?? "?"}</i>;
+                    return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb sf-kante"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`}>{sicht.anzeige ?? "?"}</i>;
                   })}
                 </span>
                 <span className="re"><b className="t">{de(e.abloese ?? 0)}</b></span>
@@ -935,6 +1019,8 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     );
   }
 
+  const weitereFilterAktiv =
+    [nurScouting, nurBekannte, fitNegativ, fitMin >= 0].filter(Boolean).length + Object.keys(achsenMin).length + aktiveWeitere;
   const sk = (key: SortKey, text: string, cls = "") => (
     <button type="button" className={`${cls}${sort === key ? " so" : ""}`} onClick={() => { setSort(key); setBlatt(0); }}>
       {text}{sort === key ? (key === "guenstig" ? " ▴" : " ▾") : ""}
@@ -944,9 +1030,20 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     <section className="pan db" id="l-brett" data-testid="draft-brett">
       {kopf}
       <div className="fl">
-        <input value={suche} placeholder="Name oder Klasse" style={{ width: "calc(10 * var(--u))" }} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} data-testid="draft-suche" />
-        <button type="button" className={`fc${nurLeistbar ? " an" : ""}`} onClick={() => { setNurLeistbar(!nurLeistbar); setBlatt(0); }}>leistbar</button>
-        <button type="button" className={`fc${nurWunsch ? " an" : ""}`} onClick={() => { setNurWunsch(!nurWunsch); setBlatt(0); }} data-testid="draft-merkliste">★ Merkliste{favoritenWeg.length > 0 ? <b className="wegzahl">{favoritenWeg.length} weg</b> : null}</button>
+        <input value={suche} placeholder="Name oder Klasse ( / )" style={{ width: "calc(11 * var(--u))" }} onChange={(e) => { setSuche(e.target.value); setGrenze(ZEILEN_JE_SCHUB); }} data-testid="draft-suche" />
+        <button type="button" className={`fc${nurLeistbar ? " an" : ""}`} aria-pressed={nurLeistbar} title="Nur Spieler, die du dir gerade leisten kannst." onClick={() => setNurLeistbar(!nurLeistbar)} data-testid="draft-leistbar">
+          Leistbar{ausgeblendetTeuer > 0 ? ` · ${ausgeblendetTeuer} ausgeblendet` : ""}
+        </button>
+        <button type="button" className={`fc${nurWunsch ? " an" : ""}`} onClick={() => setNurWunsch(!nurWunsch)} data-testid="draft-merkliste">★ Merkliste · {[...k.wunsch].filter((id) => !vergeben.has(id)).length}{favoritenWeg.length > 0 ? <b className="wegzahl">{favoritenWeg.length} weg</b> : null}</button>
+        <button type="button" className={`fc${filterOffen || weitereFilterAktiv > 0 ? " an" : ""}`} aria-expanded={filterOffen} onClick={() => setFilterOffen((v) => !v)} data-testid="draft-filter-mehr">
+          Filter{weitereFilterAktiv > 0 ? ` · ${weitereFilterAktiv}` : ""} {filterOffen ? "▾" : "▸"}
+        </button>
+        <span className="sp" />
+        <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="draft-spalten-zuruecksetzen">Spalten ↺</button>
+        <button type="button" className="fc" onClick={() => { setSuche(""); setNurLeistbar(true); setNurWunsch(false); setNurScouting(false); setNurBekannte(false); setFitNegativ(false); setFitMin(FIT_AUS); setAchsenMin({}); setWeitere(LEERE_FILTER); }} data-testid="draft-filter-zuruecksetzen" title="Alle Filter zurücksetzen">Filter ↺</button>
+      </div>
+      {filterOffen ? (
+      <div className="fl">
         <button type="button" className={`fc${nurScouting ? " an" : ""}`} onClick={() => { setNurScouting(!nurScouting); setBlatt(0); }}>mit Scouting</button>
         {k.bekannte ? (
           <button type="button" className={`fc${nurBekannte ? " an" : ""}`} aria-pressed={nurBekannte} onClick={() => { setNurBekannte(!nurBekannte); setBlatt(0); }} title="Nur Spieler, die jemanden aus deinem Kader kennen (Freund oder Feind)." data-testid="draft-filter-bekannte">
@@ -988,10 +1085,11 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           Weitere Filter{aktiveWeitere > 0 ? ` · ${aktiveWeitere}` : ""} {weitereOffen ? "▾" : "▸"}
         </button>
       </div>
-      {weitereOffen ? <WeitereFilterPanel filter={weitere} alsZahl={k.zeilen.some((z) => z.item.scoutSpannen != null)} onChange={(f) => { setWeitere(f); setBlatt(0); }} /> : null}
+      ) : null}
+      {filterOffen && weitereOffen ? <WeitereFilterPanel filter={weitere} alsZahl={k.zeilen.some((z) => z.item.scoutSpannen != null)} onChange={(f) => { setWeitere(f); setBlatt(0); }} /> : null}
       <div className="fl">
         <span className="gk" style={{ marginLeft: 0 }}>Eignung in</span>
-        <button type="button" className={`fc${ovrAn ? " an" : ""}`} style={{ marginRight: "calc(.55 * var(--u))" }} title="OVR = Gesamtstärke, Ø aller Eignungen (nach Scouting-Stufe). Für die Suche ohne bestimmte Disziplin; Standard, solange andere picken." aria-pressed={ovrAn} onClick={() => { setEignungWahl("ovr"); setSort("eignung"); setBlatt(0); }} data-testid="draft-eignung-ovr">OVR</button>
+        <button type="button" className={`fc${ovrAn ? " an" : ""}`} style={{ marginRight: "calc(.55 * var(--u))" }} title="OVR = Gesamtstärke, Ø aller Eignungen (nach Scouting-Stufe). Für die Suche ohne bestimmte Disziplin." aria-pressed={ovrAn} onClick={() => { setEignungWahl("ovr"); setSort("eignung"); setBlatt(0); }} data-testid="draft-eignung-ovr">OVR</button>
         <span className="dk20">
           {ACHSEN_REIHENFOLGE.map((achse) => (
             <span key={achse} className="dg" data-achse={achse} style={{ display: "inline-flex", gap: "calc(.16 * var(--u))", marginRight: "calc(.55 * var(--u))", paddingLeft: "calc(.3 * var(--u))", borderLeft: `2px solid ${ACHSEN_FARBE_HEX[achse]}` }}>
@@ -1003,11 +1101,8 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             </span>
           ))}
         </span>
-        <span className="sp" />
-        <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="draft-spalten-zuruecksetzen">Spalten ↺</button>
-        <button type="button" className="fc" onClick={() => { setSuche(""); setNurLeistbar(false); setNurWunsch(false); setNurScouting(false); setNurBekannte(false); setFitNegativ(false); setFitMin(FIT_AUS); setAchsenMin({}); setWeitere(LEERE_FILTER); setBlatt(0); }} data-testid="draft-filter-zuruecksetzen"title="Alle Filter zurücksetzen">Filter ↺</button>
       </div>
-      <div className={`mt sl${spalten.zeilenMin > 0 ? " pg" : ""}`} style={{ ["--zeilen" as string]: ZEILEN_JE_BLATT, ["--spalten" as string]: spalten.vorlage, ["--minbreite" as string]: `calc(${spalten.minBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="draft-tabelle">
+      <div ref={rollenRef} onScroll={beimRollen} className={`mt sl rollen${spalten.zeilenMin > 0 ? " pg" : ""}`} style={{ ["--spalten" as string]: spalten.vorlage, ["--minbreite" as string]: `calc(${spalten.minBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="draft-tabelle">
         <div className="mz kopf">
           <span />
           <span>{griff("por")}</span>
@@ -1022,7 +1117,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           <span className="re">{sk(sort === "abloese" ? "guenstig" : "abloese", "Ablöse", "re")}{griff("abl")}</span>
           <span className="re" title="Jahresgehalt (je Saison) · Klick sortiert, nochmal klicken dreht die Richtung"><button type="button" className={`re${sort === "gehalt" ? " so" : ""}`} onClick={() => klickSort2("gehalt")} data-testid="draft-kopf-gehalt">Gehalt/Sais.{sort === "gehalt" ? (sortUm ? " ▴" : " ▾") : ""}</button>{griff("geh")}</span>
           <span>{sk("gefragt", "gefragt")}{griff("gef")}</span>
-          <span>{griff("ak")}</span>
+          <span title="In so vielen der 20 Disziplinen stünde dein Team mit ihm besser">Verstärkt{griff("vs")}</span>
         </div>
         {k.feedBusy && sichtbar.length === 0 ? <div className="drf-leerzeile">Draft-Brett wird geladen …</div> : null}
         {k.feedFehler ? <div className="drf-leerzeile w">{k.feedFehler}</div> : null}
@@ -1031,7 +1126,11 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           const wert = eignungVon(z);
           const sperre = sperreVon(z);
           const abgesagt = Boolean(mein?.abgesagt?.includes(it.playerId));
-          const sperrMarke = abgesagt ? (
+          const wegAn = geradeWeg.get(it.playerId) ?? null;
+          const staerkt = verstaerkt(z);
+          const sperrMarke = wegAn ? (
+            <span className="tag w">weg · {k.teamKuerzel(wegAn)}</span>
+          ) : abgesagt ? (
             <span className="tag w" title="Die Verhandlung ist geplatzt. Erst bei deinem nächsten Pick wieder ansprechbar.">abgesagt</span>
           ) : sperre === "gehalt" ? (
             <span className="tag w" title={it.gehaltSpanne ? `Das Gehalt übersteigt das freie Gehaltsbudget von ${betragC(mein?.freigabeGehalt)}` : `Gehalt ${betragC(z.item.salary ?? 0)} übersteigt das freie Gehaltsbudget von ${betragC(mein?.freigabeGehalt)}`}>Gehalt zu hoch</span>
@@ -1044,7 +1143,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           const gewaehlt = k.wahl === it.playerId;
           const alter = k.alterVon?.(it.playerId) ?? null;
           return (
-            <div key={it.playerId} className={`mz${gewaehlt ? " an" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · nochmal klicken oder Enter öffnet das Profil` : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
+            <div key={it.playerId} className={`mz${gewaehlt ? " an" : ""}${wegAn ? " gerade-weg" : ""}${sperre ? " nicht-leistbar" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · nochmal klicken oder Enter öffnet das Profil` : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
               <button type="button" className={`st${wunsch ? " an" : ""}`} title="Merkliste" aria-pressed={wunsch} onClick={(e) => { e.stopPropagation(); k.toggleWunsch(it); }}>{wunsch ? "★" : "☆"}</button>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="draft-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
@@ -1063,7 +1162,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
               <span className="ax t">
                 {MARKT_ACHSEN.map((x) => {
                   const s = z.sicht.achsen[x];
-                  return <i key={x} className={`${s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "nb"} ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`} title={`${ACHSEN_LABEL[x]}-Summe`}>{s.anzeige ?? "?"}</i>;
+                  return <i key={x} className={`${s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "nb sf-kante"} ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`} title={`${ACHSEN_LABEL[x]}-Summe`}>{s.anzeige ?? "?"}</i>;
                 })}
               </span>
               <FitZelle item={it} />
@@ -1071,24 +1170,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
               <span className={`re${sperre === "abloese" ? " nicht" : ""}`} title={mwVerschleiert(it.marktwertSpanne) ? "Marktwert verschleiert: je besser gescoutet, desto enger; der Preis des Picks wird genau erst beim Pick gebucht" : undefined}><b className="t">{mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne)}</b></span>
               <span className={`re${sperre === "gehalt" ? " nicht" : ""}`} title={it.gehaltSpanne ? "Gehalt als Spanne: genau steht es nach dem Pick fest" : undefined} data-testid="draft-gehalt"><b className="t">{it.gehaltSpanne ? gehaltSpanneText(it.salary, it.gehaltSpanne) : de(it.salary ?? 0)}</b></span>
               <span><span className={`gef g${Math.min(3, g)} t`}>{g ? `${g}×` : "–"}</span></span>
-              <span className="ak">
-                {gewaehlt ? (
-                  <>
-                    {/* Die Sperr-Marke braucht den Platz des Knopfs, sonst wird sie abgeschnitten; das Profil oeffnet weiter Name, zweiter Klick oder die rechte Spalte. */}
-                    {sperrMarke ?? <button type="button" className="knopf klein" onClick={(e) => { e.stopPropagation(); k.profil(it.playerId); }} title="Profil öffnen (Enter oder nochmal klicken)" data-testid="draft-zeile-profil">Profil ›</button>}
-                    {/* Unsichtbarer Platzhalter wie in den anderen Zeilen: ohne ihn rutscht die Marke rechts aus dem Brett. */}
-                    {sperrMarke ? <span className="hw">2. Klick: Profil</span> : null}
-                    {!sperrMarke && dran ? (
-                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title={k.verhandlung ? "Verhandlung öffnen: Gehalt, Laufzeit und Vertragsform. Ablöse = Marktwert" : `Draft-Vertrag: ${k.draftVertrag}, ${it.gehaltSpanne ? "Gehalt innerhalb der Spanne" : k.laufzeitWahl ? "Gehalt bei dieser Länge" : "Gehalt wie angezeigt"}, Ablöse = Marktwert`}>{k.verhandlung ? "Verhandeln" : "Picken"}</button>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    {sperrMarke}
-                    <span className="hw">Klick wählt aus</span>
-                  </>
-                )}
-              </span>
+              <span className="vs">{sperrMarke ?? (staerkt != null ? <span className="t"><b>{staerkt}</b> /{DISZIPLINEN.length}</span> : "—")}</span>
             </div>
           );
         })}
@@ -1129,7 +1211,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           )}
         </span>
         <span className="sp" />
-        <span className="blat"><button type="button" onClick={() => setBlatt(Math.max(0, seite - 1))} aria-label="Vorheriges Blatt">‹</button> Blatt {seite + 1} / {seiten} <button type="button" onClick={() => setBlatt(Math.min(seiten - 1, seite + 1))} aria-label="Nächstes Blatt">›</button></span>
+        <span className="drf-tasten" title="↑ ↓ durch die Liste · Leertaste: der goldene Knopf oben · Enter: Profil · M: merken · V: vergleichen · ← →: Gehalt · 1 bis 5: Laufzeit · /: suchen">{gefiltert.length} Spieler · ⌨ Tasten</span>
       </div>
     </section>
   );
@@ -1139,45 +1221,26 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
 // Mein Draft
 // ---------------------------------------------------------------------------------------------------------------------
 
-export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: DraftKontext; aktionen: DraftAktionen; onAuslassen: () => void; onFertig: () => void; onSkip: () => void }) {
+export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip }: { k: DraftKontext; aktionen: DraftAktionen; vertrag: DraftLaufzeitSicht; onAuslassen: () => void; onFertig: () => void; onSkip: () => void }) {
   const a = k.ansicht;
   const mein = a.mein;
-  // VERTRAGSLÄNGE (23.12.): das Angebot des ausgewählten Spielers; vor den Rückgaben, damit die Hook-Reihenfolge gleich bleibt.
-  const vertrag = useDraftLaufzeit({
-    aktiv: !k.verhandlung && Boolean(k.laufzeitWahl && mein && mein.art === "mensch" && mein.status !== "fertig" && k.wahl && k.zeilenById.has(k.wahl)),
-    playerId: k.wahl ?? null,
-    schluessel: mein?.darfPicken ? `zug-${a.stand}` : `warte-${mein?.kader ?? 0}`,
-    laden: aktionen.laufzeitFragen,
-  });
   if (!mein) {
     return (
-      <section className="pan" id="l-ich">
-        <div className="pk"><h2>Mein Draft</h2></div>
-        <div className="fb"><div className="hin">Dieses Team ist nicht im Draft. Du schaust zu.</div></div>
-      </section>
+      <div className="fb">
+        <div className="hin">Dieses Team ist nicht im Draft. Du schaust zu.</div>
+      </div>
     );
   }
-  const z = k.wahl ? k.zeilenById.get(k.wahl) : undefined;
+  // Der ausgewählte Spieler rechnet in Kasse, Budget und Kader mit; sein Angebot selbst steht im Reiter „Spieler“.
+  const z = k.wahl && !a.verlauf.some((e) => e.art === "pick" && e.playerId === k.wahl) ? k.zeilenById.get(k.wahl) : undefined;
   const bild = z ? k.portrait(z.item.playerId) : null;
-  const figur = z ? k.figur(z.item.playerId) : null;
   const preis = z?.item.marketValue ?? 0;
   // Gehalt der gewählten Länge: Zahl, Spanne und Sperre rechnen mit demselben Faktor wie die Buchung.
   const gehaltEcht = z ? z.gehaltEcht * vertrag.faktor : 0;
-  const gehaltGezeigt = (z?.item.salary ?? 0) * vertrag.faktor;
-  const sperreRoh = z ? draftSperre(mein, preis, gehaltEcht) : null;
-  const sperre = k.verhandlung && sperreRoh === "gehalt" ? null : sperreRoh;
-  const abgesagt = Boolean(z && mein.abgesagt?.includes(z.item.playerId));
   const roheSpanne = z?.item.gehaltSpanne ?? null;
   const gehaltSpanne = roheSpanne ? { ...roheSpanne, von: roheSpanne.von * vertrag.faktor, bis: roheSpanne.bis * vertrag.faktor } : null;
-  const kulisse = einsatzlisteKulisseBild(k.disziplin);
   const meineEintraege = a.verlauf.filter((e) => e.art === "pick" && e.teamId === mein.teamId && e.playerId);
   const gepickt = meineEintraege.reduce((s, e) => s + (e.abloese ?? 0), 0);
-  // Konkurrenz: KI-Teams vor mir, die ihn gerade in den Top 3 haben.
-  const bis = mein.picksBisZug ?? 0;
-  const konkurrenz =
-    z && !mein.amZug
-      ? a.naechste.slice(0, bis).filter((t) => t.art === "ki" && t.top3?.includes(z.item.playerId)).map((t) => ({ t, rang: (t.top3 ?? []).indexOf(z.item.playerId) + 1 }))
-      : [];
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
   // Mein Kader in der gewählten Disziplin: eigene Spieler exakt, der Ausgewählte (fremd) nach seiner Sicht (Nebel).
   const eigene: EigenerSpieler[] = k.meinKader.map((s) => ({ playerId: s.playerId, name: s.name, className: s.className, portraitUrl: k.portrait(s.playerId), wert: s.ratings?.[k.disziplin] ?? null, vertragText: s.vertragText }));
@@ -1190,100 +1253,22 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
   // Verschleierter Preis: kein „frei nach Pick“, die Differenz nennte die genaue Zahl (sie steht erst beim Pick fest).
   const verschleiert = mwVerschleiert(z?.item.marktwertSpanne);
   const kasse = baueKasseDraft({ kasse: mein.kasse, ausgegeben: gepickt, reserve: mein.pflichtReserve, preis: z && !verschleiert ? preis : null, maxAbloese: mein.maxAbloese });
+  const neu = z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? z : undefined;
   return (
-    <section className="pan" id="l-ich" data-testid="draft-mein">
-      {z ? (
-        <div className={`buehne-f klickbar${bild ? " mit-bild" : ""}`} style={kulisse ? { backgroundImage: `url(${kulisse})` } : undefined} onClick={() => k.profil(z.item.playerId)} title="Profil öffnen" data-testid="draft-buehne">
-          <span className="tag pf">Profil ›</span>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {/* Chris 07.12.: das ECHTE Profilbild groß, die Pixel-Figur nur klein daneben; ohne Portrait bleibt die Figur groß. */}
-          {bild ? <img className="por" src={bild} alt="" data-testid="draft-buehne-portrait" /> : null}
-          {figur ? <img className={bild ? "fig klein" : "fig"} src={figur} alt="" /> : null}
-          <div className="txt"><em>{k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · <KlassenFarbTag className={z.item.className} /> · {z.item.race}</em><h3>{z.item.name}</h3></div>
-        </div>
-      ) : (
-        <div className="pk"><h2>Mein Draft</h2></div>
-      )}
-      <div className="fb">
-        {z ? (
-          <>
-            <div className="kost">
-              <div><small>Ablöse</small><strong className={`t${sperre === "abloese" ? " minus" : ""}`}>{mwSpanneText(preis, z.item.marktwertSpanne)}</strong><em>{mwVerschleiert(z.item.marktwertSpanne) ? "C · verschleiert, Scouten schärft" : "C · exakt"}</em></div>
-              <div><small>Gehalt / Saison</small><strong className={`t${sperre === "gehalt" ? " minus" : ""}`} data-testid="draft-mein-gehalt">{gehaltSpanne ? gehaltSpanneText(gehaltGezeigt, gehaltSpanne) : de(gehaltGezeigt)}</strong><em>{k.verhandlung ? "C · Richtwert, wird verhandelt" : vertrag.laufzeit != null ? `C · bei ${saisonsText(vertrag.laufzeit)}` : gehaltSpanne ? "C · genau beim Pick" : `C · ${de(gehaltGezeigt / 20, 2)} je Spieltag`}</em></div>
-              <div><small>{DISZIPLIN_KURZ[k.disziplin] ?? ""}</small><strong className="t">{eignungText(z, k.disziplin)}</strong><em>Eignung</em></div>
-              {z.item.marketability ? (
-                <div title="Vermarktbarkeit für dein Team (Fanprofil), Genauigkeit nach Scouting; dieselbe Rechnung wie im Transfermarkt und auf der Seite Marketing" data-testid="draft-mein-marketability"><small>Vermarktbarkeit</small><strong className={`t${z.item.marketability.exakt ? "" : " nb"}`}>{z.item.marketability.text}</strong><em>{z.item.marketability.exakt ? "gescoutet" : mitSpannen(k) ? "Spanne" : "Stufe"}</em></div>
-              ) : null}
-            </div>
-            <div className="kost" data-testid="draft-mein-alter-potenzial">
-              <div><small>Alter</small><strong className="t">{k.alterVon?.(z.item.playerId) ?? "—"}</strong><em>Jahre</em></div>
-              <div><small>OVR</small><strong className={`t ${stufenKlasseFuerSichtWert(ovrAusSicht(z.sicht), OVR_SPALTE, k.stufenSchwellen)}`}>{ovrAusSicht(z.sicht)?.text ?? "?"}</strong><em>Ø Eignung</em></div>
-              <div><small>Potenzial</small><strong><PotenzialZahl z={z} schwellen={k.stufenSchwellen} /></strong><em>Stärke-Skala</em></div>
-            </div>
-            {k.scoutNoten ? <ScoutUrteilZeile eintrag={k.scoutNoten.get(z.item.playerId)} /> : null}
-            <BekanntBlock kandidatId={z.item.playerId} kandidatName={z.item.name} bekannte={k.bekannte?.get(z.item.playerId)} />
-            {mein.apron && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (
-              <ApronHinweis warnung={apronWarnungAus(mein.apron, mein.apron.basis + (gehaltSpanne?.bis ?? gehaltGezeigt))} zusatz={gehaltSpanne ? "Mit dem oberen Rand der Gehaltsspanne gerechnet." : undefined} />
-            ) : null}
-            <div className="trl">
-              {z.item.traitsPositive.map((x) => <span key={x} className="tag g">{traitAnzeige(x)}</span>)}
-              {z.item.traitsNegative.map((x) => <span key={x} className="tag w">{traitAnzeige(x)}</span>)}
-              {z.item.hiddenPositiveTraitCount + z.item.hiddenNegativeTraitCount > 0 ? (
-                <span className="tag" style={{ color: "var(--nebel)", borderColor: "rgba(143,180,217,.5)" }}>Wesenszüge verdeckt</span>
-              ) : null}
-            </div>
-            {k.verhandlung ? null : <VertragWahl sicht={vertrag} name={z.item.name} listenpreis={`${z.item.gehaltSpanne ? gehaltSpanneText(z.item.salary, z.item.gehaltSpanne) : de(z.item.salary ?? 0)} C`} />}
-            {vertrag.laufzeit != null && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (
-              <NachPickZeile
-                gehalt={{ topf: mein.gehaltTopf, budget: mein.budget, gehaltKandidat: gehaltEcht, kandidatSpanne: gehaltSpanne, gemeinsameKasse: mein.gemeinsameKasse ?? null, preisKandidat: preis, pflichtPick: mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null }}
-                transferFrei={mein.transferFrei}
-                kasse={mein.kasse}
-                preis={preis}
-                preisSpanne={mwVerschleiert(z.item.marktwertSpanne) ? z.item.marktwertSpanne : null}
-              />
-            ) : null}
-            <div className="akt">
-              <button
-                type="button"
-                className={`knopf ${mein.darfPicken && !sperre && !abgesagt ? "haupt" : "zu"}`}
-                style={{ flex: 1 }}
-                disabled={!(mein.darfPicken && !sperre && !abgesagt)}
-                onClick={() => void aktionen.pick(z.item.playerId, z.item.name, vertrag.laufzeit)}
-                title={k.verhandlung ? "Verhandlung öffnen: Gehalt, Laufzeit und Vertragsform. Ablöse = Marktwert" : `Draft-Vertrag: ${vertrag.laufzeit != null ? saisonsText(vertrag.laufzeit) : k.draftVertrag}, ${gehaltSpanne ? "Gehalt innerhalb der Spanne" : "Gehalt wie angezeigt"}, Ablöse = Marktwert`}
-                data-testid="draft-mein-picken"
-              >
-                {abgesagt
-                  ? "Abgesagt · erst bei deinem nächsten Pick"
-                  : sperre === "abloese"
-                  ? mein.abloeseGrenzeArt === "topf" ? `Über dem Transfertopf · frei ${betragC(mein.transferFrei)}` : "Sprengt die Kasse samt Reserve"
-                  : sperre === "gehalt"
-                  ? `Gehalt über dem Budget · frei ${betragC(mein.freigabeGehalt)}`
-                  : mein.darfPicken && k.verhandlung
-                    ? `Mit ${z.item.name} verhandeln`
-                    : mein.darfPicken
-                    ? vertrag.laufzeit != null
-                      ? `${z.item.name} picken · ${saisonsText(vertrag.laufzeit)}${verschleiert ? " …" : ""}`
-                      : verschleiert
-                        ? `${z.item.name} picken …`
-                        : `${z.item.name} picken · ${betragC(preis)}`
-                    : `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · ${mein.picksBisZug != null && mein.picksBisZug > 0 ? `du bist in ${mein.picksBisZug} Picks dran` : "du bist nicht dran"}`}
-              </button>
-              <button type="button" className="knopf" title="Merkliste" onClick={() => k.toggleWunsch(z.item)}>{k.wunsch.has(z.item.playerId) ? "★" : "☆"}</button>
-            </div>
-            <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} nachzug={a.status === "nachzug" || mein.status === "nachzug"} />
-            {konkurrenz.length ? (
-              <div className="hin a" data-testid="draft-konkurrenz"><b>Achtung:</b> {konkurrenz.map((x) => `${k.teamName(x.t.teamId)} (${x.rang}.)`).join(", ")} {konkurrenz.length > 1 ? "haben" : "hat"} {pronomen(z.item.gender).ihn} in den Top 3 und {konkurrenz.length > 1 ? "picken" : "pickt"} vor dir.</div>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <div className="hin">Ein Klick auf einen Spieler im Brett oder bei den Vorschlägen wählt ihn aus. Hier stehen dann Preis und Pick.</div>
-            <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} nachzug={a.status === "nachzug" || mein.status === "nachzug"} />
-          </>
-        )}
-        {/* Auf schmalen Schirmen (16:10) rutscht dieser Teil per CSS unter Kasse und Budget. */}
-        <div className="kaderteil">
-        {z ? <WirkungAufKader wirkungen={wirkungen} namen={disziplinNamen} /> : null}
+    <div className="fb" data-testid="draft-mein">
+      {neu && vertrag.laufzeit != null ? (
+        <NachPickZeile
+          gehalt={{ topf: mein.gehaltTopf, budget: mein.budget, gehaltKandidat: gehaltEcht, kandidatSpanne: gehaltSpanne, gemeinsameKasse: mein.gemeinsameKasse ?? null, preisKandidat: preis, pflichtPick: mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null }}
+          transferFrei={mein.transferFrei}
+          kasse={mein.kasse}
+          preis={preis}
+          preisSpanne={mwVerschleiert(neu.item.marktwertSpanne) ? neu.item.marktwertSpanne : null}
+        />
+      ) : null}
+      <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} nachzug={a.status === "nachzug" || mein.status === "nachzug"} />
+      <AutoPickZeile mein={mein} minKader={a.regeln.minKader} imNachzug={a.status === "nachzug" || mein.status === "nachzug"} onSchalte={(an) => void aktionen.autoPick(an)} />
+      <div className="kaderteil">
+        {neu ? <WirkungAufKader wirkungen={wirkungen} namen={disziplinNamen} /> : null}
         <MeinKaderListe
           disziplinName={disziplinNamen[k.disziplin] ?? k.disziplin}
           eigene={eigene}
@@ -1295,14 +1280,11 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
           entwicklungsPlaetze={a.entwicklungsPlaetze}
           onProfil={k.profil}
         />
-        {k.laufzeitWahl && mein.art === "mensch" ? <VertragsEnden enden={k.meineVertragsEnden} neu={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? vertrag.laufzeit : null} ersteSaison={vertrag.angebot?.zeilen[0]?.endeSaison ?? k.saisonNummer} /> : null}
-        <KartenfarbenLeiste klassen={k.meinKader.map((s) => s.className)} kandidatKlasse={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? z.item.className : null} lage={k.kartenfarbenLage} />
-        </div>
-        <KasseBlock kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis={mein.transferFrei == null ? "Der Draft prüft Kasse und Pflichtplätze; der Vorstand setzt keinen Deckel." : `Alles Geld auf dem Konto. Sobald du ${mein.pflichtKader} Spieler hast, begrenzt der Transfertopf darunter die Ablösen; bis dahin die Kasse samt Reserve.`} />
-        <GehaltsBudgetBlock gehaltPicks={a.teams.find((t) => t.teamId === mein.teamId)?.gehaltSumme ?? 0} topf={mein.gehaltTopf} nachDraft={mein.gehaltNachDraft ?? null} gehaltKandidat={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? gehaltEcht : null} kandidatSpanne={gehaltSpanne} budget={mein.budget} onUmschichten={k.umschichten} darfVerwalten={mein.art === "mensch"} pflichtPick={mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null} gemeinsameKasse={mein.gemeinsameKasse} preisKandidat={z?.item.marketValue ?? 0} gebundenBisSaison={vertrag.angebot?.zeilen.find((x) => x.laufzeit === vertrag.laufzeit)?.endeSaison ?? null} />
-        <AutoPickZeile mein={mein} minKader={a.regeln.minKader} imNachzug={a.status === "nachzug" || mein.status === "nachzug"} onSchalte={(an) => void aktionen.autoPick(an)} />
+        {k.laufzeitWahl && mein.art === "mensch" ? <VertragsEnden enden={k.meineVertragsEnden} neu={neu ? vertrag.laufzeit : null} ersteSaison={vertrag.angebot?.zeilen[0]?.endeSaison ?? k.saisonNummer} /> : null}
+        <KartenfarbenLeiste klassen={k.meinKader.map((s) => s.className)} kandidatKlasse={neu ? neu.item.className : null} lage={k.kartenfarbenLage} />
       </div>
-    </section>
+      <KasseBlock kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis={mein.transferFrei == null ? "Der Draft prüft Kasse und Pflichtplätze; der Vorstand setzt keinen Deckel." : `Alles Geld auf dem Konto. Sobald du ${mein.pflichtKader} Spieler hast, begrenzt der Transfertopf darunter die Ablösen; bis dahin die Kasse samt Reserve.`} />
+      <GehaltsBudgetBlock gehaltPicks={a.teams.find((t) => t.teamId === mein.teamId)?.gehaltSumme ?? 0} topf={mein.gehaltTopf} nachDraft={mein.gehaltNachDraft ?? null} gehaltKandidat={neu ? gehaltEcht : null} kandidatSpanne={gehaltSpanne} budget={mein.budget} onUmschichten={k.umschichten} darfVerwalten={mein.art === "mensch"} pflichtPick={mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null} gemeinsameKasse={mein.gemeinsameKasse} preisKandidat={z?.item.marketValue ?? 0} gebundenBisSaison={vertrag.angebot?.zeilen.find((x) => x.laufzeit === vertrag.laufzeit)?.endeSaison ?? null} />
+    </div>
   );
 }
-

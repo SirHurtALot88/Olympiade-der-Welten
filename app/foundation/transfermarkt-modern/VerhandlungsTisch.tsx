@@ -24,6 +24,7 @@ import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-c
 
 import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
+import { absageSignal, verhandlungsSchritt } from "./verhandlung-kern";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
@@ -150,7 +151,7 @@ export type TischProps = {
 
 type Verdikt = "accept" | "counter_money" | "counter_conditions" | "reject_lowball" | "reject_not_about_money" | "reject_affront";
 
-type Stand = {
+export type Stand = {
   /** Das eigene Angebot, mit dem diese Vorschau gerechnet wurde (`null`: ohne, seine Forderung). */
   gesendet?: number | null;
   neg: Partial<ContractNegotiationPreview> & Partial<TransfermarktBuyPreview>;
@@ -243,7 +244,7 @@ function fitKaestchen(fit: number): string {
   return kaestchenKlasseFuerStufe(f >= 12 ? 1 : f >= 6 ? 3 : f > -6 ? 4 : f > -12 ? 5 : 7);
 }
 
-function normalisiere(modus: TischModus, antwort: any): Stand | null {
+export function normalisiere(modus: TischModus, antwort: any): Stand | null {
   const summary = antwort?.summary;
   if (!summary) return null;
   if (modus === "kauf") {
@@ -471,7 +472,8 @@ export default function VerhandlungsTisch(props: TischProps) {
     if (!stand || beschaeftigt) return;
     const verdikt = (neg.verdict ?? "accept") as Verdikt;
     const lz = stand.laufzeit;
-    if (lz?.abgelehnt) {
+    const schritt = verhandlungsSchritt(verdikt, Boolean(lz?.abgelehnt));
+    if (schritt === "absage_laufzeit" && lz) {
       // LAUFZEIT-FORDERUNG (28.11.): mehr als eine Saison unter seiner Mindestlaufzeit — kein Betrag rettet das. Kein Vertrauensbruch:
       // er hat eine Bedingung genannt, keine Zahl abgelehnt.
       setAntwort({
@@ -482,10 +484,8 @@ export default function VerhandlungsTisch(props: TischProps) {
       });
       return;
     }
-    if (verdikt === "reject_lowball" || verdikt === "reject_not_about_money" || verdikt === "reject_affront") {
-      void schreibeErgebnis("rejected_bad_experience", [
-        verdikt === "reject_affront" ? "negotiation_rejected_affront" : verdikt === "reject_not_about_money" ? "negotiation_rejected_not_about_money" : "negotiation_rejected_bad_experience",
-      ]).then(() => {
+    if (schritt === "absage") {
+      void schreibeErgebnis("rejected_bad_experience", [absageSignal(verdikt)]).then(() => {
         if (props.draftPick) setNachlauf((n) => n + 1);
       });
       setAntwort({
@@ -500,7 +500,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       });
       return;
     }
-    if (verdikt === "counter_money") {
+    if (schritt === "gegen_gehalt") {
       void schreibeErgebnis("countered").then(() => setNachlauf((n) => n + 1));
       setAntwort({
         art: "gegen",
@@ -510,7 +510,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       });
       return;
     }
-    if (verdikt === "counter_conditions") {
+    if (schritt === "gegen_vertrag") {
       void schreibeErgebnis("countered").then(() => setNachlauf((n) => n + 1));
       const b = neg.counterConditions ?? null;
       setAntwort({
