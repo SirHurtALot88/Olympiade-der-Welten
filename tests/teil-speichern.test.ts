@@ -10,8 +10,10 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { ermittleTeilAenderung, mitAltenListen, standInhaltGleich, wendeTeilAenderungAn } from "@/lib/foundation/teil-speichern";
 import { sendeTeilAenderung, teamFuerTeil, TeilSpeicherStand } from "@/lib/foundation/teil-speichern-client";
 import { istFavorit, leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
+import { allesOderNichts } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
-import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
+import { entsperreSpielstand, sperreSpielstand } from "@/lib/persistence/schreibsperre";
+import { getDatabase, resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { reorderTeamTransferWishlist } from "@/lib/scouting/scouting-wishlist-slots";
 import { syncWishlistToScoutingWatchlist } from "@/lib/scouting/scouting-watchlist-service";
 import { erstelleCoopRaum, schreibKontext } from "@/tests/_helpers/coop-room-harness";
@@ -73,7 +75,7 @@ describe("Teil-Speichern", () => {
         teamControlSettings: { ...settings, [teamId]: { ...settings[teamId]!, controlMode: "manual", ownerId: "user_local" } },
       },
     });
-    spieler = freieSpieler(lade(saveId), 12);
+    spieler = freieSpieler(lade(saveId), 20);
   }, ZEITGRENZE_MS);
 
   afterEach(() => vi.unstubAllEnvs());
@@ -219,6 +221,89 @@ describe("Teil-Speichern", () => {
     const antwort = await fetchGegenRoute("/api/singleplayer-state/teil", { method: "POST", body: JSON.stringify({ saveId, teamId, teil: gefaelscht }) });
     expect(antwort.status).toBe(400);
   });
+
+  /** Etwas, das der Server nebenher bucht (wie ein KI-Kauf): Kasse eines anderen Teams und eine KI-Zeile in der Kaufliste. */
+  function kiBucht(stand: GameState): GameState {
+    const fremd = stand.teams[1]!;
+    return {
+      ...stand,
+      teams: stand.teams.map((team) => (team.teamId === fremd.teamId ? { ...team, cash: 42.5 } : team)),
+      logs: [...stand.logs, { ...stand.logs[0]!, id: "ki-buchung", message: "KI bucht" }],
+    };
+  }
+  const kiHatGebucht = (stand: GameState) => stand.teams[1]!.cash === 42.5 && stand.logs.some((log) => log.id === "ki-buchung");
+  const zuruecksetzen = () => {
+    const stand = lade(saveId);
+    createPersistenceService().saveSingleplayerState(saveId, {
+      ...stand,
+      teams: stand.teams.map((team, i) => (i === 1 ? { ...team, cash: 1 } : team)),
+    });
+  };
+
+  it("KI bucht zwischen Klick und Senden: ihre Buchung und der Stern bleiben beide", async () => {
+    zuruecksetzen();
+    const tab = oeffneTab(saveId, teamId);
+    tab.klick(spieler[12]!, true);
+    createPersistenceService().saveSingleplayerState(saveId, kiBucht(lade(saveId)));
+    expect(await tab.sende()).toBe("gespeichert");
+    expect(kiHatGebucht(lade(saveId))).toBe(true);
+    expect(istFavorit(lade(saveId), { teamId }, spieler[12]!)).toBe(true);
+  }, ZEITGRENZE_MS);
+
+  it("während eines Saisonwechsels (alles oder nichts) wartet der Klick und bricht nichts ab", async () => {
+    zuruecksetzen();
+    const tab = oeffneTab(saveId, teamId);
+    let weiter!: () => void;
+    const tor = new Promise<void>((resolve) => (weiter = resolve));
+    const lauf = allesOderNichts(saveId, async () => {
+      const persistence = createPersistenceService();
+      persistence.saveSingleplayerState(saveId, kiBucht(persistence.getSaveById(saveId)!.gameState));
+      await tor;
+      return "fertig";
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    tab.klick(spieler[13]!, true);
+    expect(await tab.sende()).toBe("spaeter");
+    weiter();
+    await expect(lauf).resolves.toBe("fertig");
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(await tab.sende()).toBe("gespeichert");
+    expect(kiHatGebucht(lade(saveId))).toBe(true);
+    expect(istFavorit(lade(saveId), { teamId }, spieler[13]!)).toBe(true);
+  }, ZEITGRENZE_MS);
+
+  it("Schreibsperre (Transferfenster rechnet): der Klick kommt danach an", async () => {
+    const tab = oeffneTab(saveId, teamId);
+    tab.klick(spieler[14]!, true);
+    sperreSpielstand(saveId, "Fenster rechnet");
+    expect(await tab.sende()).toBe("spaeter");
+    expect(istFavorit(lade(saveId), { teamId }, spieler[14]!)).toBe(false);
+    entsperreSpielstand(saveId);
+    expect(await tab.sende()).toBe("gespeichert");
+    expect(istFavorit(lade(saveId), { teamId }, spieler[14]!)).toBe(true);
+  }, ZEITGRENZE_MS);
+
+  it("Abbruch mitten im Schreiben: nichts halb gespeichert, der nächste Versuch klappt", async () => {
+    const vorher = lade(saveId);
+    const tab = oeffneTab(saveId, teamId);
+    tab.klick(spieler[15]!, true);
+    // Bricht die Schreib-Transaktion ab, nachdem Kopfzeile und Saisonstand schon geschrieben waren.
+    const db = getDatabase();
+    db.exec("CREATE TRIGGER abbruch_i BEFORE INSERT ON game_metadata BEGIN SELECT RAISE(ABORT, 'abbruch'); END");
+    db.exec("CREATE TRIGGER abbruch_u BEFORE UPDATE ON game_metadata BEGIN SELECT RAISE(ABORT, 'abbruch'); END");
+    try {
+      expect(await tab.sende()).toBe("spaeter");
+    } finally {
+      db.exec("DROP TRIGGER abbruch_i");
+      db.exec("DROP TRIGGER abbruch_u");
+    }
+    const danach = lade(saveId);
+    expect(danach.saveVersion).toBe(vorher.saveVersion);
+    expect(istFavorit(danach, { teamId }, spieler[15]!)).toBe(false);
+    expect(danach.seasonState.transferWishlist?.some((e) => e.playerId === spieler[15])).toBeFalsy();
+    expect(await tab.sende()).toBe("gespeichert");
+    expect(istFavorit(lade(saveId), { teamId }, spieler[15]!)).toBe(true);
+  }, ZEITGRENZE_MS);
 });
 
 describe("Teil-Speichern im Zwei-Spieler-Raum", () => {

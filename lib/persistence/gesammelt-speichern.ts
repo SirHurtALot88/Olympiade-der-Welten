@@ -83,7 +83,14 @@ export async function nurImSpeicher<T>(
   }
 }
 
-const warteschlange = new Map<string, Promise<unknown>>();
+// Auf `globalThis` wie die Schreibsperre: `server.ts` und die Next-Routen laden Module getrennt.
+const geteilt = globalThis as typeof globalThis & { __olyAllesOderNichts?: Map<string, Promise<unknown>> };
+const warteschlange = (geteilt.__olyAllesOderNichts ??= new Map<string, Promise<unknown>>());
+
+/** Rechnet gerade ein „alles oder nichts“-Ablauf auf diesem Stand? Ein Schreiben dazwischen braeche ihn ab. */
+export function allesOderNichtsLaeuft(saveId: string): boolean {
+  return warteschlange.has(saveId);
+}
 
 /**
  * ALLES ODER NICHTS (23.12., Saisonwechsel): `ablauf` rechnet im Speicher, geschrieben wird EINMAL am Ende. Bricht der Server mittendrin ab oder wirft der Ablauf,

@@ -6,6 +6,7 @@ import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { TEIL_LISTEN, TEIL_SPEICHERN_AUS_CODE, schluesselVon, standInhaltGleich, teilDerOp, wendeTeilAenderungAn, type TeilAenderung } from "@/lib/foundation/teil-speichern";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { normalisiereMerklistenBesitzer } from "@/lib/merkliste/merkliste-service";
+import { allesOderNichtsLaeuft } from "@/lib/persistence/gesammelt-speichern";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { SCHREIBSPERRE_CODE, schreibsperreGrund } from "@/lib/persistence/schreibsperre";
@@ -103,7 +104,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, saveVersion: vorherigeVersion, vorherigeVersion });
     }
     // Zwischen Prüfung und Schreiben kein `await` (wie beim ganzen Spielstand).
-    const sperrgrund = schreibsperreGrund(saveId);
+    // Auch waehrend eines Saisonwechsels („alles oder nichts“) warten: sonst braeche dieser Klick den Wechsel ab.
+    const sperrgrund = schreibsperreGrund(saveId) ?? (allesOderNichtsLaeuft(saveId) ? "Der Spielstand wird gerade weitergerechnet." : null);
     if (sperrgrund) {
       return NextResponse.json({ success: false, code: SCHREIBSPERRE_CODE, error: sperrgrund, message: sperrgrund }, { status: 409 });
     }
