@@ -25,12 +25,18 @@
  * dazwischen. Sonst wird neu gerechnet. Fällt der Kindprozess aus (Absturz, Zeitgrenze, zu wenig Speicher), läuft der Abschluss wie bisher im
  * Server-Prozess.
  *
+ * WENIGER SPEICHER (24.12., der 3,7-GB-Server hatte oft nur 1,2 GB frei, dann fiel das Vorrechnen aus): Der Kindprozess laeuft als eine
+ * zusammengebaute Datei (`scripts/baue-abschluss-kind.mjs`, Teil von `npm run build`) statt ueber `tsx`; Rueckweg
+ * `OLY_ABSCHLUSS_KIND_BUENDEL=aus`. Unter 1300 MB frei rechnet er ausserdem mit kleinerem jungem Speicher (etwas langsamer), und wird
+ * der Speicher waehrend der Rechnung doch knapp, wird er beendet und es gilt der bisherige Weg
+ * (`OLY_ABSCHLUSS_NEBENLAUF_ABBRUCH_FREI_MB`, Standard 150, 0 = nie).
+ *
  * Schalter: aktiv bei `NODE_ENV=production` (oder `OLY_ABSCHLUSS_NEBENLAUF=an`), Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; nur das Vorrechnen
- * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Freier Speicher mindestens 1300 MB (Fensterspieltag 1500), sonst alter Weg
- * (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` setzt beide Grenzen auf einen Wert).
+ * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Freier Speicher mindestens 1000 MB (Saisonmitte 1200, Saisonende
+ * 1500), sonst alter Weg (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` setzt alle Grenzen auf einen Wert).
  */
 import { fork, type ChildProcess } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { freemem } from "node:os";
 import path from "node:path";
 import { deserialize, serialize } from "node:v8";
@@ -79,11 +85,18 @@ type Lauf = {
 };
 
 /**
- * Freier Speicher für den Start (gemessen 23.12., 40 Klubs, Kind samt Zuwachs im Server): normaler Spieltag rund 0,7 GB, Saisonmitte und
- * Saisonende rund 1,2 GB. Der Server (3,7 GB) meldet im Leerlauf rund 1,7 GB frei.
+ * Freier Speicher für den Start (gemessen 24.12., 40 Klubs, Spieltag 4, 9 und 10, sparsam): der Kindprozess braucht in der Spitze 540 bis
+ * 710 MB (mit `tsx` waren es 740 bis 840), dazu rund 150 MB im Server für Stand und Ergebnis. Der Server (3,7 GB) meldet im Leerlauf 1,2 bis
+ * 1,7 GB frei. Das Saisonende ist nicht neu gemessen und behält seine alte Grenze (23.12.: rund 1,1 GB mit `tsx`).
  */
-const MIN_FREI_MB_STANDARD = 1300;
-const MIN_FREI_FENSTER_MB_STANDARD = 1500;
+const MIN_FREI_MB_STANDARD = 1000;
+const MIN_FREI_SAISONMITTE_MB_STANDARD = 1200;
+const MIN_FREI_SAISONENDE_MB_STANDARD = 1500;
+/** Darunter rechnet der Kindprozess sparsam: kleinerer junger Speicher, gemessen 40 bis 70 MB weniger und bis zu einem Zehntel langsamer. */
+const SPARSAM_UNTER_MB = 1300;
+const JUNGE_HALDE_SPARSAM = "--max-semi-space-size=8";
+/** Fällt der freie Speicher waehrend der Rechnung darunter, wird der Kindprozess beendet, bevor der Server ins Auslagern kommt. */
+const ABBRUCH_FREI_MB_STANDARD = 150;
 /** Speichergrenze des Kindprozesses. 1024 MB reichen für das Fenster zur Saisonmitte mit 40 Klubs, ohne Grenze nimmt sich V8 das Doppelte. */
 const MAX_HEAP_MB_STANDARD = 1024;
 /** Groesserer junger Speicher: der Abschluss erzeugt viel Kurzlebiges, die Speicherbereinigung kostete sonst rund ein Zehntel der Zeit (gemessen 24.12.). */
@@ -129,7 +142,8 @@ export function abschlussNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env): b
 }
 
 function genugSpeicher(saveId: string): boolean {
-  const noetigMb = zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", istFensterSpieltag(saveId) ? MIN_FREI_FENSTER_MB_STANDARD : MIN_FREI_MB_STANDARD);
+  const noetig = { normal: MIN_FREI_MB_STANDARD, mitte: MIN_FREI_SAISONMITTE_MB_STANDARD, ende: MIN_FREI_SAISONENDE_MB_STANDARD };
+  const noetigMb = zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", noetig[spieltagArt(saveId)]);
   // Ist es knapp, räumt der Server erst seinen eigenen Abfall weg (speicher-frei-geben.ts).
   const freiMb = freierSpeicherMb(noetigMb);
   if (freiMb >= noetigMb) return true;
@@ -143,12 +157,14 @@ function standKennung(saveId: string): string | null {
 }
 
 /** Transferfenster am Abschluss (Saisonmitte, letzter Spieltag) rechnen um ein Vielfaches länger als ein normaler Spieltag. */
-function istFensterSpieltag(saveId: string): boolean {
+function spieltagArt(saveId: string): "normal" | "mitte" | "ende" {
   const gameState = createPersistenceService().getSaveById(saveId)?.gameState;
-  if (!gameState) return false;
+  if (!gameState) return "normal";
   const spieltage = gameState.season.matchdayIds ?? [];
   const nummer = spieltage.indexOf(gameState.matchdayState.matchdayId) + 1;
-  return nummer > 0 && (nummer >= spieltage.length || kaeuferGeboteFensterNach(nummer, spieltage.length));
+  if (nummer <= 0) return "normal";
+  if (nummer >= spieltage.length) return "ende";
+  return kaeuferGeboteFensterNach(nummer, spieltage.length) ? "mitte" : "normal";
 }
 
 /** Darf dieser Spielstand jetzt abschließen, ist der Spieltag also fertig gewertet? Nur lesend. */
@@ -210,6 +226,14 @@ export function gebauteSchalter(): Record<string, string | undefined> {
   };
 }
 
+/** Der zusammengebaute Kindprozess aus `npm run build`; ohne ihn (Entwicklung, Tests) liest `tsx` die Quellen. */
+export function kindEinstieg(env: NodeJS.ProcessEnv = process.env, wurzel = process.cwd()): string {
+  const buendel = path.resolve(wurzel, ".next", "abschluss-kind.cjs");
+  const aus = env.OLY_ABSCHLUSS_KIND_BUENDEL?.trim().toLowerCase() === "aus";
+  if (!aus && env.NODE_ENV === "production" && existsSync(buendel)) return buendel;
+  return path.resolve(wurzel, "lib", "season", "abschluss-nebenlauf-worker.mjs");
+}
+
 function umgebungFuerKind(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const [name, wert] of Object.entries(gebauteSchalter())) if (wert !== undefined) env[name] = wert;
@@ -228,12 +252,14 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
   const ende = new Promise<Aufstellungen | null>((resolve) => (meldeEnde = resolve));
   let erledigt = false;
   let zeitgrenze: NodeJS.Timeout | null = null;
+  let speicherWache: NodeJS.Timeout | null = null;
   let meldeKindEnde: (() => void) | null = null;
   // Was nach dem fertigen Abschluss schiefgeht, verwirft nur die Aufstellungen.
   const fertig = (aufstellungen: Aufstellungen | null, grund?: string) => {
     if (erledigt) return;
     erledigt = true;
     if (zeitgrenze) clearTimeout(zeitgrenze);
+    if (speicherWache) clearInterval(speicherWache);
     if (grund) console.warn(`[abschluss-nebenlauf] ${saveId}: ${grund}`);
     if (laeufe.get(saveId) === lauf) {
       laeufe.delete(saveId);
@@ -247,7 +273,7 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
   };
   const lauf: Lauf = { kennung, seasonId, gerechnet: false, zusage, ende, abbrechen: () => fertig(null) };
   try {
-    const grenze = istFensterSpieltag(saveId)
+    const grenze = spieltagArt(saveId) !== "normal"
       ? zahl("OLY_ABSCHLUSS_NEBENLAUF_FENSTER_TIMEOUT_MS", ZEITGRENZE_FENSTER_MS_STANDARD)
       : zahl("OLY_ABSCHLUSS_NEBENLAUF_TIMEOUT_MS", ZEITGRENZE_MS_STANDARD);
     zeitgrenze = setTimeout(() => fertig(null, "Zeitgrenze"), grenze);
@@ -256,11 +282,13 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
     // weicht in Marktwerten leicht ab. Lesen und Kennung liegen ohne `await` beieinander, passen also zusammen.
     const save = vorgabe ?? createPersistenceService().getSaveById(saveId);
     if (!save) throw new Error("Spielstand fehlt");
-    const stand = new Uint8Array(serialize(save));
+    // Ohne zweite Kopie: `serialize` liefert schon Bytes.
+    const stand: Uint8Array = serialize(save);
     const heap = `--max-old-space-size=${zahl("OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB", MAX_HEAP_MB_STANDARD)}`;
-    const prozess = fork(path.resolve(process.cwd(), "lib", "season", "abschluss-nebenlauf-worker.mjs"), [], {
-      env: { ...umgebungFuerKind(), NODE_OPTIONS: `${heap} ${JUNGE_HALDE}` },
-      execArgv: [heap, JUNGE_HALDE],
+    const junge = freemem() < SPARSAM_UNTER_MB * 1024 * 1024 ? JUNGE_HALDE_SPARSAM : JUNGE_HALDE;
+    const prozess = fork(kindEinstieg(), [], {
+      env: { ...umgebungFuerKind(), NODE_OPTIONS: `${heap} ${junge}` },
+      execArgv: [heap, junge],
       serialization: "advanced",
       stdio: ["ignore", "inherit", "inherit", "ipc"],
     });
@@ -288,6 +316,11 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
     });
     prozess.on("error", (error) => fertig(null, error.message));
     prozess.on("exit", (code, signal) => fertig(null, code === 0 && lauf.gerechnet ? undefined : `Kindprozess vorzeitig beendet (${signal ?? code})`));
+    const abbruchMb = zahl("OLY_ABSCHLUSS_NEBENLAUF_ABBRUCH_FREI_MB", ABBRUCH_FREI_MB_STANDARD);
+    speicherWache = setInterval(() => {
+      if (freemem() < abbruchMb * 1024 * 1024) fertig(null, `Speicher knapp (unter ${abbruchMb} MB frei), Kindprozess beendet`);
+    }, 250);
+    speicherWache.unref();
     // Nur eintragen, solange er wirklich laeuft.
     laeufe.set(saveId, lauf);
   } catch (error) {

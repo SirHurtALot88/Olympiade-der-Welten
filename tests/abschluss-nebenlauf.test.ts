@@ -209,6 +209,30 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     persistence.saveSingleplayerState(save.saveId, { ...danach, matchdayState: { ...danach.matchdayState, matchdayId: spieltage[0]! } });
   });
 
+  it("rechnet an normalen Spieltagen ab 1000 MB und zur Saisonmitte ab 1200 MB", async () => {
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", "");
+    speicher.freiMb = 950;
+    expect((await klick()).auditLogId).toBe("alter-weg");
+    speicher.freiMb = 1050;
+    expect((await klick()).auditLogId).toBe("nebenlauf");
+    const spieltage = stand().season.matchdayIds;
+    const gs = stand();
+    persistence.saveSingleplayerState(save.saveId, { ...gs, matchdayState: { ...gs.matchdayState, matchdayId: spieltage[Math.floor(spieltage.length / 2) - 1]! } });
+    setzeKasse(0, 1);
+    expect((await klick()).auditLogId).toBe("alter-weg");
+    speicher.freiMb = 1250;
+    expect((await klick()).auditLogId).toBe("nebenlauf");
+    const danach = stand();
+    persistence.saveSingleplayerState(save.saveId, { ...danach, matchdayState: { ...danach.matchdayState, matchdayId: spieltage[0]! } });
+  });
+
+  it("beendet den Kindprozess, wenn waehrend der Rechnung der Speicher knapp wird", async () => {
+    lauf.verhalten = "haengt";
+    lauf.waehrenddessen = () => (speicher.freiMb = 100);
+    expect((await klick()).auditLogId).toBe("alter-weg");
+    expect(aufDerPlatte().teams[0]!.cash).toBe(1);
+  });
+
   it("schreibt die mitgerechneten Aufstellungen erst auf Nachfrage und nur einmal", async () => {
     lauf.aufstellungen = "kommen";
     const kasseZwei = stand().teams[1]!.cash;
@@ -262,7 +286,8 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
   it("schreibt bei wenig freiem Speicher erst, wenn der Kindprozess fertig ist", async () => {
     lauf.aufstellungen = "kommen";
     lauf.aufstellungenNachMs = 150;
-    speicher.freiMb = 100;
+    // Wenig (unter 600 MB), aber ueber der Abbruchgrenze des Kindprozesses.
+    speicher.freiMb = 300;
     const beginn = Date.now();
     await klick();
     expect(Date.now() - beginn).toBeGreaterThanOrEqual(140);
