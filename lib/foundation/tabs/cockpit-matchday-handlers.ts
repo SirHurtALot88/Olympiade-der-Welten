@@ -194,12 +194,7 @@ export function createCockpitMatchdayApplyHandlers(
         // Der Aufwaermlauf hat den Spielstand NACH unserem letzten Laden geschrieben. Ohne neues Laden
         // liefe das naechste automatische Speichern mit alter Version in 409 „Save-Konflikt“.
         await loadSave(activeSaveId);
-        // Nur melden, wenn wirklich etwas entstanden ist — sonst waere es Rauschen.
-        setFoundationActionFeedback({
-          tone: "info",
-          title: "KI-Aufstellungen stehen",
-          detail: `${payload.summary.savedTeams} Teams haben für den neuen Spieltag aufgestellt.`,
-        });
+        // Still (24.12.): die Meldung verdeckte Teile der Einsatzliste und hatte keine Folge fuer den Spieler.
       } catch {
         // Siehe oben: folgenlos, der naechste regulaere Aufruf holt es nach.
       }

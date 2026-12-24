@@ -4276,15 +4276,13 @@ export default function DisciplineStageArena({
                    * Fehler BEIM LESEN der Antwort jetzt, was sie wirklich weiss: naemlich nichts.
                    */
                   `Die Antwort kam nicht an — ob gebucht wurde, ist unklar. ${commitFailureReason[disciplineId] ?? ""} Bitte den Saisonstand prüfen, bevor du erneut wertest.`.trim()
-                : commitFailureReason[disciplineId]
-                  ? `Die Punkte wurden nicht gebucht — ${commitFailureReason[disciplineId]}`
-                  : "Die Wertung ist fehlgeschlagen. Die Punkte wurden nicht gebucht."}
+                : `Die Punkte wurden noch nicht gebucht.${commitFailureReason[disciplineId] ? ` ${commitFailureReason[disciplineId]}` : ""}`}
           {commitState === "failed" ? (
             <button
               type="button"
               data-testid="arena-discipline-commit-retry"
               onClick={() => commitFinishedDiscipline(disciplineId)}
-              style={{ flex: "none", padding: "7px 16px", fontWeight: 800, border: 0, borderRadius: 9, cursor: "pointer", color: "var(--nl-ink)", background: "var(--nl-accent)" }}
+              style={{ flex: "none", padding: "7px 16px", fontWeight: 800, border: 0, borderRadius: 9, cursor: "pointer", color: "#1c1404", background: "var(--nl-gold)" }}
             >
               Nochmal
             </button>

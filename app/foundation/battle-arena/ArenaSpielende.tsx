@@ -360,7 +360,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
           {urteil.punkteText ? (
             <div className="pk2">
               <b>{urteil.punkteText}</b>
-              <small>für {p.ownTeamId ? teamName(p.ownTeamId) : "dein Team"} gebucht</small>
+              <small>für {p.ownTeamId ? teamName(p.ownTeamId) : "dein Team"}{p.kontext?.bereitsGewertet ? " gebucht" : ", noch nicht gebucht"}</small>
             </div>
           ) : null}
         </div>
@@ -1060,7 +1060,7 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
       <div className="pk" style={{ height: "calc(2.3*var(--r))" }}>
         <h2 style={{ fontSize: "calc(1.1*var(--r))" }}>Live-Tabelle {ligaText}</h2>
         <span className="sp" />
-        <small>Disziplin {kontext?.spieltagKomplett ? anzahl : nr} von {anzahl} gewertet</small>
+        <small>Disziplin {kontext?.spieltagKomplett ? anzahl : nr} von {anzahl}{kontext?.spieltagKomplett || kontext?.bereitsGewertet ? " gewertet" : ", noch nicht gebucht"}</small>
       </div>
       <div className="lt" data-testid="arena-spielende-tabelle">
         <div className="tk">

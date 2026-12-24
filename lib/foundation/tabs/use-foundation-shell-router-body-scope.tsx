@@ -4989,11 +4989,9 @@ export function useFoundationShellRouterBodyScope({
         await new Promise((resolve) => setTimeout(resolve, ARENA_VORLAUF_POLL_INTERVAL_MS));
         return commitArenaDiscipline(side, shownPreview, optionen, pollVersuch + 1);
       }
-      const detail =
-        blockers.length > 0
-          ? [...new Set(blockers.map((reason) => formatCockpitReason(reason)))].join(" · ")
-          : "Die Wertung dieser Disziplin ist blockiert — bitte Cockpit pruefen.";
-      setFoundationActionFeedback({ tone: "warning", title: "Punkte nicht gebucht", detail });
+      // Nur EINE Meldung (24.12.): die Buehne sagt „noch nicht gebucht“ samt „Nochmal“, die Shell meldet nichts daneben.
+      const detail = [...new Set(blockers.map((reason) => formatCockpitReason(reason)))].join(" · ");
+      setFoundationActionFeedback(null);
       /**
        * WERFEN, NICHT ZURUECKGEBEN.
        *
@@ -5008,23 +5006,8 @@ export function useFoundationShellRouterBodyScope({
        */
       throw new DisciplineCommitBlockedError(detail);
     }
-    if (side === "d2") {
-      setFoundationActionFeedback({
-        tone: "success",
-        // Buchen nach D2 (Chris 26.11.): Ergebnis und Tabelle stehen hier schon im Saisonstand (derselbe
-        // Serverlauf wie immer, `standingsApplyAllowed`). Die Ansicht bleibt die Arena; der Knopf
-        // „Spieltag abschliessen“ schaltet nur noch weiter und oeffnet den Saisonstand.
-        title: "In den Saisonstand geschrieben",
-        detail:
-          "Ergebnis und Tabelle des Spieltags sind gebucht. „Spieltag abschliessen“ verlaesst nur noch den Screen und schaltet weiter.",
-      });
-    } else {
-      setFoundationActionFeedback({
-        tone: "success",
-        title: "Disziplin 1 gewertet",
-        detail: "Die Platzierungspunkte stehen im Saisonstand. Weiter mit Disziplin 2.",
-      });
-    }
+    // Gelungen heisst still (24.12.): die Buehne zeigt das Ergebnis, eine Meldung verdeckte nur Tabellenplaetze.
+    setFoundationActionFeedback(null);
     return result;
   }
 
@@ -10617,7 +10600,8 @@ export function useFoundationShellRouterBodyScope({
       }));
     }
 
-    if (!payload.silent) {
+    // Abgegeben steht schon in der Fussleiste der Einsatzliste; die Meldung verdeckte dort die Minuskarten (24.12.).
+    if (!payload.silent && (findePlayoffRunde(gameState, payload.matchdayId) || !isTeamMatchdayLineupSubmitted(payload.draft as LineupDraft | null | undefined))) {
       setFoundationActionFeedback({
         tone: "success",
         title: "Taktik gespeichert",
