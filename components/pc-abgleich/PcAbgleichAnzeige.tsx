@@ -128,7 +128,7 @@ export function PcAbgleichAnzeige() {
         <div className={`${styles.marke} ${styles.offen} ${styles.bedienbar}`}>
           <span className={styles.punkt} aria-hidden="true" />
           Läuft auf dem PC · hier nur ansehen
-          <button type="button" className={styles.klein} disabled={laeuft} onClick={uebernimm}>
+          <button type="button" className={styles.knopfKlein} disabled={laeuft} onClick={uebernimm}>
             Hier weiterspielen
           </button>
         </div>
@@ -152,10 +152,10 @@ export function PcAbgleichAnzeige() {
           <p>Du kannst alles ansehen, aber nichts ändern. Nach „Hier weiterspielen“ schreibt der PC diesen Spielstand nicht mehr.</p>
           {fehler ? <p className={styles.achtung}>{fehler}</p> : null}
           <div className={styles.knoepfe}>
-            <button type="button" className={styles.haupt} disabled={laeuft} onClick={uebernimm}>
+            <button type="button" className={styles.knopfHaupt} disabled={laeuft} onClick={uebernimm}>
               Hier weiterspielen
             </button>
-            <button type="button" className={styles.neben} disabled={laeuft} onClick={() => setNurAnsehen(true)}>
+            <button type="button" className={styles.knopfNeben} disabled={laeuft} onClick={() => setNurAnsehen(true)}>
               Nur ansehen
             </button>
           </div>
@@ -164,7 +164,7 @@ export function PcAbgleichAnzeige() {
               Wirklich alle PCs abmelden? Sie brauchen danach wieder das Passwort.{" "}
               <button
                 type="button"
-                className={styles.klein}
+                className={styles.knopfKlein}
                 disabled={laeuft}
                 onClick={() =>
                   tue(async () => {
@@ -202,7 +202,7 @@ export function PcAbgleichAnzeige() {
         <div className={styles.knoepfe}>
           <button
             type="button"
-            className={styles.haupt}
+            className={styles.knopfHaupt}
             disabled={laeuft}
             onClick={() =>
               tue(async () => {
@@ -216,7 +216,7 @@ export function PcAbgleichAnzeige() {
           </button>
           <button
             type="button"
-            className={styles.neben}
+            className={styles.knopfNeben}
             disabled={laeuft}
             onClick={() =>
               tue(async () => {

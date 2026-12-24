@@ -61,32 +61,32 @@
   margin-top: 18px;
 }
 
-.haupt,
-.neben,
-.klein {
+.knopfHaupt,
+.knopfNeben,
+.knopfKlein {
   border-radius: 10px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.haupt,
-.neben {
+.knopfHaupt,
+.knopfNeben {
   padding: 10px 20px;
 }
 
-.haupt {
+.knopfHaupt {
   border: 1px solid #d6b25e;
   background: #d6b25e;
   color: #1a1305;
 }
 
-.neben {
+.knopfNeben {
   border: 1px solid rgba(148, 163, 184, 0.4);
   background: transparent;
   color: #cbd5e1;
 }
 
-.klein {
+.knopfKlein {
   padding: 3px 10px;
   border: 1px solid #d6b25e;
   background: transparent;
@@ -110,9 +110,9 @@
   cursor: pointer;
 }
 
-.haupt:disabled,
-.neben:disabled,
-.klein:disabled,
+.knopfHaupt:disabled,
+.knopfNeben:disabled,
+.knopfKlein:disabled,
 .verweis:disabled {
   opacity: 0.55;
   cursor: progress;
