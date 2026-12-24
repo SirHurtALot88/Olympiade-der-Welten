@@ -3,9 +3,9 @@
 /** Kleine Anzeige-Bausteine des Scout-Plans: Wert als Spanne oder Zahl (Farbkonzept: Stufe färbt, Spanne gestrichelt), Geld, Ring, Klasse. */
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { SPANNE_BLASS_AB } from "@/app/foundation/spielerprofil/stufen-anzeige";
-import { fertigesKaestchen } from "@/lib/foundation/stufen-farbe";
+import { fertigesKaestchen, kaestchenKlasseFuerStufe, type Stufe7, type StufenFarbe } from "@/lib/foundation/stufen-farbe";
 import type { ScoutPlanSpieler, ScoutPlanWert } from "@/lib/scouting/scout-plan-ansicht";
-import { scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
+import { scoutFitFarbe, scoutNoteFarbe, scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
 
 /** Obergrenze der Geld-Balken: aus dem ersten Eindruck des ganzen Felds (dieselbe wie bei den Schiebern). */
 export type GeldMax = { marktwert: number; gehalt: number };
@@ -38,19 +38,25 @@ export function Wert({ wert, max = 100 }: { wert: ScoutPlanWert; max?: number })
   );
 }
 
-export function Geld({ wert, max }: { wert: { von: number; bis: number; exakt: boolean }; max: number }) {
+/** Stufe je Farbe: die Art (gefüllt, Rahmen, nur Zahl) kommt aus der zentralen Stelle. */
+const STUFE_JE_FARBE: Record<StufenFarbe, Stufe7> = { blau: 1, gruen: 3, gelb: 4, orange: 5, rot: 7 };
+const kasten = (farbe: StufenFarbe) => kaestchenKlasseFuerStufe(STUFE_JE_FARBE[farbe]);
+
+/** `urteil` färbt den Betrag (Gehalt: günstig oder teuer für die Leistung); ohne Urteil bleibt er neutral. */
+export function Geld({ wert, max, urteil }: { wert: { von: number; bis: number; exakt: boolean }; max: number; urteil?: { farbe: StufenFarbe; text: string } }) {
   return (
     <span className="sp-spn geld">
-      <span className="sp-geld">{spanneText(wert, 1)}</span>
+      <span className={urteil ? fertigesKaestchen(kasten(urteil.farbe), !wert.exakt) : "sp-geld"} title={urteil ? urteil.text : undefined}>{spanneText(wert, 1)}</span>
       <Balken von={wert.von} bis={wert.bis} max={max} />
     </span>
   );
 }
 
 export function Note({ note, gross }: { note: ScoutPlanSpieler["note"]; gross?: boolean }) {
+  const farbe = scoutNoteFarbe(note?.stufe);
   return (
     <span className={`sp-notenfeld${gross ? " gross" : ""}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>
-      <span className={`sp-note n${note?.stufe ?? 0}${gross ? " gross" : ""}`}>{note?.text ?? "?"}</span>
+      <span className={`sp-note n${note?.stufe ?? 0}${farbe ? ` wk-${farbe}` : ""}${gross ? " gross" : ""}`}>{note?.text ?? "?"}</span>
       {note ? <small>{note.sicher}</small> : null}
     </span>
   );
@@ -83,4 +89,17 @@ export function fitText(s: Pick<ScoutPlanSpieler, "fit" | "soeldner">): string {
   if (s.fit == null) return "";
   const f = Math.round(s.fit);
   return `Fit ${f > 0 ? "+" : ""}${f}`;
+}
+
+/** Fit farbig; Söldner bleiben neutral, mit Erklärung beim Überfahren. `wort` setzt „Fit“ davor. */
+export function Fit({ s, wort }: { s: Pick<ScoutPlanSpieler, "fit" | "soeldner">; wort?: boolean }) {
+  if (s.soeldner) return <span className="sp-fit soeldner" title="Söldner: kommt für Geld auch in ein Team, das nicht zu ihm passt.">Söldner</span>;
+  if (s.fit == null) return <span className="sp-fit" />;
+  const zahl = fitText(s).replace("Fit ", "");
+  return (
+    <span className="sp-fit" title={`Fit ${zahl}: wie gut er in unsere Kabine passt.`}>
+      {wort ? "Fit " : null}
+      <span className={fertigesKaestchen(kasten(scoutFitFarbe(s.fit)), false)}>{zahl}</span>
+    </span>
+  );
 }

@@ -12,6 +12,7 @@
  * Sie erscheint in der Foundation-Shell an der Stelle des Schildes „Liga wird erstellt …“, sobald ein Draft-Zustand
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { useDraftScoutNoten } from "@/app/foundation/draft-modern/draft-scout-noten";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
@@ -386,6 +387,7 @@ export default function LigaDraftSeite({
         feedFehler: feed.fehler,
         feedNachladen: feed.nachladen,
         scoutNoten,
+        alterVon: (id) => alterVonSpieler(gameState, id),
         nebelAus,
         stufenSchwellen,
         disziplin,

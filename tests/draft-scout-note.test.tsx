@@ -52,7 +52,7 @@ describe("Draft-Brett: Scout-Note wie in der Mappe", () => {
   it("zeigt je Zeile die Note, ungesehene bekommen „?“", () => {
     const h = brett(["a", "b"], { scoutNoten: new Map([["a", { note, urteil: { wort: note.wort, ton: note.ton, satz: note.satz } }]]) });
     expect(h).toContain('data-testid="draft-kopf-note"');
-    const zellen = [...h.matchAll(/data-testid="draft-scout-note"><span class="dsn n(\d)"[^>]*>([^<]*)</g)].map((m) => `${m[1]}:${m[2]}`);
+    const zellen = [...h.matchAll(/data-testid="draft-scout-note"><span class="dsn n(\d)[^"]*"[^>]*>([^<]*)</g)].map((m) => `${m[1]}:${m[2]}`);
     expect(zellen).toEqual(["2:2+", "0:?"]);
   });
 
@@ -87,5 +87,14 @@ describe("Draft-Brett: die Merkliste zeigt jeden Favoriten", () => {
 
   it("ohne Merkliste bleibt er, wie er war (abschaltbar)", () => {
     expect(brettFitPasst(passtNicht, false, true)).toBe(true);
+  });
+});
+
+describe("Draft-Brett: Alter vor der Eignung", () => {
+  it("steht je Zeile da, auch ohne Scouting, und ohne Lebenslauf als Strich", () => {
+    const h = brett(["a", "b"], { alterVon: (id: string) => (id === "a" ? 33 : null) });
+    expect(h).toContain('data-testid="draft-kopf-alter"');
+    const alter = [...h.matchAll(/data-testid="draft-alter"><b class="t">([^<]*)</g)].map((m) => m[1]);
+    expect(alter.sort()).toEqual(["33", "—"]);
   });
 });

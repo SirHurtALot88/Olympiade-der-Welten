@@ -10,7 +10,7 @@ import type { DraftScoutNote } from "@/app/foundation/draft-modern/draft-scout-n
 import { useDraftLaufzeit, VertragsEnden, VertragWahl } from "@/app/foundation/draft-modern/DraftVertrag";
 import { saisonsText } from "@/lib/contracts/vertragsende";
 import type { DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
-import { scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
+import { scoutNoteFarbe, scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "../KlassenFarbTag";
 import OptimizedMediaImage from "../OptimizedMediaImage";
@@ -610,13 +610,15 @@ function PickKopf({ k, re, children }: { k: { aktiv: boolean; pfeil: string; ari
   );
 }
 
-type SortKey = "eignung" | "note" | "abloese" | "guenstig" | "gefragt" | "fit" | "name" | "gehalt" | "marketability" | MarktAchse;
+type SortKey = "alter" | "eignung" | "note" | "abloese" | "guenstig" | "gefragt" | "fit" | "name" | "gehalt" | "marketability" | MarktAchse;
 
 /** Spalten des Draft-Bretts (Breiten in u); per Ziehen anpassbar und je Benutzer gespeichert, getrennt vom Transfermarkt. */
 export const DRAFT_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
   { id: "nm", standard: 7, min: 5, max: 24, flex: true },
+  // Alter vor der Eignung (Chris, 24.12.: „jetzt wo das so wichtig ist“).
+  { id: "alt", standard: 2.2, min: 2, max: 6 },
   { id: "eg", standard: 8.6, min: 5, max: 14 },
   { id: "ax", standard: 9, min: 7, max: 18 },
   { id: "fit", standard: 3.6, min: 3, max: 8 },
@@ -661,7 +663,7 @@ function ScoutNoteZelle({ eintrag }: { eintrag: DraftScoutNote | undefined }) {
   const note = eintrag?.note;
   return (
     <span className="sn" data-testid="draft-scout-note">
-      <span className={`dsn n${note?.stufe ?? 0}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>{note?.text ?? "?"}</span>
+      <span className={`dsn n${note?.stufe ?? 0}${note ? ` wk-${scoutNoteFarbe(note.stufe)}` : ""}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>{note?.text ?? "?"}</span>
     </span>
   );
 }
@@ -670,7 +672,7 @@ function ScoutUrteilZeile({ eintrag }: { eintrag: DraftScoutNote | undefined }) 
   const note = eintrag?.note;
   return (
     <div className="drf-urteil" data-testid="draft-scout-urteil">
-      <span className={`dsn gross n${note?.stufe ?? 0}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>{note?.text ?? "?"}</span>
+      <span className={`dsn gross n${note?.stufe ?? 0}${note ? ` wk-${scoutNoteFarbe(note.stufe)}` : ""}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>{note?.text ?? "?"}</span>
       <p>
         <b>Scout: {eintrag?.urteil.wort ?? "Zu wenig gesehen"}</b>
         {note ? <small> · {note.sicher}</small> : null}
@@ -695,7 +697,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const [eignungWahl, setEignungWahl] = useGemerkterFilter<"auto" | "ovr" | "disz">(fk("eignungWahl"), "auto");
   // Name und Gehalt: zweiter Klick dreht die Richtung (Name zuerst A–Z, Gehalt zuerst teuer, dann günstig = besser).
   const [sortUm, setSortUm] = useGemerkterFilter(fk("sortUm"), false);
-  const klickSort2 = (key: "name" | "gehalt") => {
+  const klickSort2 = (key: "name" | "gehalt" | "alter") => {
     if (sort === key) setSortUm((u) => !u);
     else {
       setSort(key);
@@ -751,6 +753,9 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     });
     const schluessel = (z: DraftZeile): number | null => {
       switch (sort) {
+        // Nur die Jahre: die stehen immer da, die Abbau-Phase Fremder verraten sie nicht.
+        case "alter":
+          return k.alterVon?.(z.item.playerId) ?? null;
         case "eignung":
           return eignungVon(z)?.schaetzung ?? null;
         case "note":
@@ -782,6 +787,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       return sortUm ? alpha.reverse() : alpha;
     }
     if (sort === "gehalt") return sortiereNachSicht(liste, schluessel, sortUm ? 1 : -1);
+    if (sort === "alter") return sortiereNachSicht(liste, schluessel, sortUm ? -1 : 1);
     return sortiereNachSicht(liste, schluessel, sort === "guenstig" ? 1 : -1);
   }, [sortUm, ovrAn, k.zeilen, k.wunsch, k.scoutNoten, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, nurBekannte, k.bekannte, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, a.gefragt]);
 
@@ -960,6 +966,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           <span />
           <span>{griff("por")}</span>
           <span><button type="button" className={sort === "name" ? "so" : ""} onClick={() => klickSort2("name")} title="Klick sortiert · nochmal klicken dreht die Richtung" data-testid="draft-kopf-name">Spieler{sort === "name" ? (sortUm ? " ▴" : " ▾") : ""}</button>{griff("nm")}</span>
+          <span><button type="button" className={sort === "alter" ? "so" : ""} onClick={() => klickSort2("alter")} title="Alter in Jahren · Klick sortiert (jüngste zuerst), nochmal klicken dreht die Richtung" data-testid="draft-kopf-alter">Alter{sort === "alter" ? (sortUm ? " ▾" : " ▴") : ""}</button>{griff("alt")}</span>
           <span>{sk("eignung", `Eignung ${ovrAn ? "OVR" : (DISZIPLIN_KURZ[k.disziplin] ?? "")}`)}{griff("eg")}</span>
           {mitNote ? <span data-testid="draft-kopf-note" title="Scout-Note wie in der Scout-Mappe (1+ bis 6) · Klick sortiert, ungesehene stehen hinten">{sk("note", "Note")}{griff("note")}</span> : null}
           <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((x) => <i key={x} role="button" title="Achsen-Summe · Klick sortiert" className={sort === x ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => { setSort(x); setBlatt(0); }} data-testid={`draft-kopf-${x}`}>{ACHSEN_LABEL[x]}{sort === x ? " ▾" : ""}</i>)}{griff("ax")}</span>
@@ -985,6 +992,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           const bild = k.portrait(it.playerId);
           const wunsch = k.wunsch.has(it.playerId);
           const gewaehlt = k.wahl === it.playerId;
+          const alter = k.alterVon?.(it.playerId) ?? null;
           return (
             <div key={it.playerId} className={`mz${gewaehlt ? " an" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · nochmal klicken oder Enter öffnet das Profil` : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
               <button type="button" className={`st${wunsch ? " an" : ""}`} title="Merkliste" aria-pressed={wunsch} onClick={(e) => { e.stopPropagation(); k.toggleWunsch(it); }}>{wunsch ? "★" : "☆"}</button>
@@ -995,6 +1003,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <small><span className={`scp ${scouteKlasse(z)}`}><i /><i /></span><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race}</small>
               </span>
               <BekanntZeichen ecke kandidatId={it.playerId} kandidatName={it.name} bekannte={k.bekannte?.get(it.playerId)} />
+              <span className="alt" title={alter != null ? `${alter} Jahre alt` : "Alter noch nicht bekannt"} data-testid="draft-alter"><b className="t">{alter ?? "—"}</b></span>
               <span className="eg" title={wert ? (wert.exakt ? `${ovrAn ? "OVR" : "Eignung"} (gescoutet)` : `${ovrAn ? "OVR" : "Eignung"} als Stufe ${wert.text}`) : "unbekannt"}>
                 <b className={`t${wert && !wert.exakt ? " nb sf-kante" : ""} ${stufenKlasseFuerSichtWert(wert, ovrAn ? OVR_SPALTE : spalteDisziplin(k.disziplin), k.stufenSchwellen)}`}>{wert ? wert.text : "?"}</b>
                 <span className="bal">{wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}</span>

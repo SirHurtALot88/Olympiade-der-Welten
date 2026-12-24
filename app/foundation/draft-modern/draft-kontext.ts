@@ -37,6 +37,8 @@ export type DraftKontext = {
   feedNachladen?: boolean;
   /** Scout-Note und Urteil je gesichtetem Spieler wie in der Scout-Mappe; `null`/fehlt = Spielstand ohne Scout-Kraft. */
   scoutNoten?: Map<string, DraftScoutNote> | null;
+  /** Alter in Jahren (immer sichtbar, auch ungescoutet); `null` ohne Lebenslauf. */
+  alterVon?: (playerId: string) => number | null;
   nebelAus: boolean;
   /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte, aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
   stufenSchwellen: StufenSchwellen;
