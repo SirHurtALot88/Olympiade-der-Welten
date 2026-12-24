@@ -67,7 +67,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
     );
   }
   const s = m.stand;
-  const aufKurs = m.ziele.filter((z) => z.anzeigeStatus === "completed" || z.anzeigeStatus === "open").length;
+  const aufKurs = m.ziele.filter((z) => (z.anzeigeStatus === "completed" || z.anzeigeStatus === "open") && !z.unterschriftFehlt).length;
   const fordert = vorstandFordertAlleAufEineKarte(gameState, teamId);
   const fragen = (b: VorstandBitteArt) => {
     setStartBitte(b);

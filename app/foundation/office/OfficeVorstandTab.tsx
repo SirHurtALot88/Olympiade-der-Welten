@@ -266,8 +266,6 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
   const vertrag = liebling?.vertrag ?? null;
   const satz = vertrag && liebling && p ? lieblingVertragSatz(vertrag, liebling.name, p) : null;
   const titel = liebling && p ? (vertrag ? `Vertrag mit ${liebling.name} verlängern` : `${p.key === "f" ? "Lieblingsspielerin" : "Lieblingsspieler"} ${liebling.name} halten`) : klar.titel;
-  // Verlängern-Ziel: bis zur Unterschrift „Offen“, nicht „Auf Kurs“.
-  const offen = vertrag != null && z.anzeigeStatus === "open";
   const text: ReactNode =
     satz && liebling ? (
       <>
@@ -282,7 +280,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
     ) : (
       klar.text
     );
-  const lage = z.anzeigeStatus === "failed" ? "is-schlecht" : z.anzeigeStatus === "at_risk" || (z.art === "halten" && m.liebling?.vertrag && z.anzeigeStatus === "open") ? "is-warn" : "is-gut";
+  const lage = z.anzeigeStatus === "failed" ? "is-schlecht" : z.anzeigeStatus === "at_risk" || z.unterschriftFehlt ? "is-warn" : "is-gut";
   const hinweis = [z.detail, z.hinweis ? `Hinweis des Vorstands: ${z.hinweis}` : null, z.kursGrund].filter(Boolean).join(" ");
   return (
     <article className={`ov-zeile ${lage}`} data-testid={`office-ziel-${z.id}`}>
@@ -300,7 +298,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
             {z.freiwillig ? <i className="is-zu">Freiwillig</i> : null}
             {z.neu ? <i className="is-neu">Neu</i> : null}
             <i className={lage} title={z.kursGrund}>
-              {offen ? "Offen" : LAGE_TEXT[z.anzeigeStatus]}
+              {z.unterschriftFehlt ? "Offen" : LAGE_TEXT[z.anzeigeStatus]}
             </i>
           </div>
           <h3>{titel}</h3>
@@ -366,8 +364,7 @@ export function OfficeVorstandTab({
   const hoechste = m.stufenTabelle[0]!;
 
   const ziele = m.ziele;
-  // Das Verlängern-Ziel zählt erst mit der Unterschrift als „auf Kurs“.
-  const aufKurs = ziele.filter((z) => z.anzeigeStatus === "completed" || (z.anzeigeStatus === "open" && !(z.art === "halten" && m.liebling?.vertrag))).length;
+  const aufKurs = ziele.filter((z) => (z.anzeigeStatus === "completed" || z.anzeigeStatus === "open") && !z.unterschriftFehlt).length;
   const summeSchlecht = ziele.reduce((a, z) => a + z.szenario.verfehlt, 0);
   const summeGut = ziele.reduce((a, z) => a + z.szenario.erfuellt, 0);
   const liebling = m.liebling;

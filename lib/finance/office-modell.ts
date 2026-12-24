@@ -55,6 +55,8 @@ export type OfficeZiel = {
    */
   anzeigeStatus: TeamSeasonObjectiveRecord["status"];
   kursGrund: string;
+  /** Verlängern-Ziel ohne Unterschrift: „Offen“, zählt nicht als „auf Kurs“. */
+  unterschriftFehlt: boolean;
   ist: string;
   soll: string;
   plus: number;
@@ -237,7 +239,9 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     // Plus/Minus: was bei Erfuellung bzw. Verfehlen gebucht wuerde. Ist der Status entschieden, steht dort der Beleg.
     // Endgültig verfehlt erst, wenn es rechnerisch nicht mehr erreichbar ist: „verfehlt“ mitten in der Saison ist nur der heutige Stand.
     const anzeigeStatus = kursZuStatus(kurs.kurs);
-    const aufKurs = anzeigeStatus === "completed" || anzeigeStatus === "open";
+    // Das Verlängern-Ziel ist erst mit der Unterschrift auf Kurs.
+    const unterschriftFehlt = o.objectiveId === LIEBLING_ZIEL_ID && anzeigeStatus === "open" && lieblingZielNeuFuer(gameState);
+    const aufKurs = (anzeigeStatus === "completed" || anzeigeStatus === "open") && !unterschriftFehlt;
     const gebucht = zaehltInsLaufendeVertrauen(o.objectiveId) ? delta : 0;
     const tabelle = zielVertrauen(o.objectiveId);
     const form = zielForm(o, ligaGroesse);
@@ -282,6 +286,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       hinweis: o.actionHint ?? null,
       status: o.status,
       anzeigeStatus,
+      unterschriftFehlt,
       kursGrund: kurs.begruendung,
       ist: wert(o.currentValue),
       // Ohne Liga-Werte (vor dem Draft hat niemand Gehalt) ist der Zielrang der Gehaltsquote nur ein Platzhalter "1".
