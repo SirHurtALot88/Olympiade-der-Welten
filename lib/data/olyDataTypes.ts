@@ -2923,6 +2923,26 @@ export type VorstandQuoteEintrag = {
   vorjahr?: { seasonId: string; punkte: number; kasse: number; festeEinnahmen: number } | null;
 };
 
+export type VerhandlungstischZiel = {
+  punkt: "rivale" | "star" | "blamage" | "kasse" | "haus" | "moral";
+  /** Vertrauen bei geschafft / verfehlt (gebucht erst bei der Abrechnung). */
+  ok: number;
+  nein: number;
+  /** Zielwert: Top-Grenze (Star), hoechste Zahl Blamagen, C in der Kasse, Stufe des Gebaeudes, Moral. */
+  wert?: number;
+  /** Gebaeude-Kennung (haus). */
+  id?: string;
+};
+
+export type VerhandlungstischZustand = {
+  /** Die unterschriebene Wahl: je Punkt die Stufe. */
+  wahl: Record<string, number>;
+  ziele: VerhandlungstischZiel[];
+  /** Getauschtes Bereichsziel. */
+  bereich?: { art: "stimmung" | "leichter" | "schwerer"; rang?: number } | null;
+  lieblingFreigegeben?: boolean;
+};
+
 export type VorstandBudgetZustand = {
   seasonId: string;
   /** C Jahresgehalt, die vom Transfer- in den Gehaltstopf geschoben wurden (negativ: umgekehrt). */
@@ -2944,7 +2964,7 @@ export type VorstandBudgetZustand = {
   /** Budget-Gespraech (23.11.): Zusage „Ruecklage voll halten“ — die volle Ruecklage gilt auch in Saison 1 / im ersten Fenster. */
   ruecklageVoll?: boolean;
   /** Budget-Gespraech (23.11.): Ambition „Bescheiden“ — zusaetzliches Rang-Ziel zwei Plaetze unter dem Ziel des Vorstands. */
-  zielTief?: { zielRang: number; basisRang: number; plaetze?: number } | null;
+  zielTief?: { zielRang: number; basisRang: number; plaetze?: number; ausTisch?: boolean } | null;
   /**
    * BUDGET-HEBEL (13.12., `lib/resolve/budget-hebel.ts`): Schritte der Freigabe-Quote gegen den Vorschlag (−2 Sicherheitskurs … +2 Angriff) auf der
    * Leiter 50/70/80/90/100/110 %. Ersetzt unter der Hebel-Regel `stufenAnhebung`/`stufenSenkung`.
@@ -2960,6 +2980,8 @@ export type VorstandBudgetZustand = {
   investitionAnteil?: number;
   /** BUDGET-HEBEL: der beim Vereinbaren gebundene Betrag in C (eingefroren; das Ziel „investiert“ misst die Gebaeude- und Arena-Ausgaben dagegen). */
   investitionBetrag?: number;
+  /** VERHANDLUNGSTISCH (24.12., `lib/finance/verhandlungstisch.ts`): was auf dem Tisch unterschrieben wurde und was daraus am Saisonende gewertet wird. */
+  tisch?: VerhandlungstischZustand;
   /** VORSTAND_BAUFREIGABE (13.12., `lib/finance/vorstand-baufreigabe-kassensturz.ts`): die Baufreigabe dieser Saison aus den Kassenstuerzen. */
   baufreigabe?: VorstandBaufreigabeZustand;
 };
@@ -3054,7 +3076,8 @@ export type VorstandGespraechZustand = {
   genutzt: number;
   offen: VorstandGespraechOffen | null;
   /** Gebundene Zusagen dieser Saison (wirken als Vorstandsziele bzw. Sperren). */
-  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number; zielId?: string }>;
+  /** `betrag`: eingesetztes Vertrauen (Verhandlungstisch), sonst gilt der Standard. */
+  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number; zielId?: string; betrag?: number }>;
   /** Der Lieblingsspieler darf ohne Vertrauensverlust verkauft werden. */
   lieblingFreigegeben: boolean;
   /** VORSTAND_GESPRAECH_REGEL „neu": so viele Gespraeche hat der Mensch als Gegenleistung abgegeben (verringert die zwei je Saison). */
@@ -5614,6 +5637,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERHANDLUNGSTISCH (24.12., lib/resolve/verhandlungstisch.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
+  verhandlungstisch?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */

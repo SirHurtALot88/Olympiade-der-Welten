@@ -336,7 +336,7 @@ function officeZugestaendnisse(gameState: GameState, teamId: string, z: Vorstand
 }
 
 /** Der Zustand ohne jede Wahl dieses Gespraechs (Ruecklage, Umschichten, Stufen, „Alles“ zurueck), Protokoll bleibt. */
-function ohneWahl(gameState: GameState, teamId: string): GameState {
+export function ohneWahl(gameState: GameState, teamId: string): GameState {
   const z = lesVorstandZustand(gameState, teamId);
   const frisch: VorstandBudgetZustand = {
     ...z,
@@ -355,6 +355,7 @@ function ohneWahl(gameState: GameState, teamId: string): GameState {
     investitionAnteil: 0,
     investitionBetrag: 0,
     letzterAntragAbgelehnt: null,
+    tisch: undefined,
     ...officeZugestaendnisse(gameState, teamId, z),
   };
   const alt = gameState.seasonState.budgetVereinbarung?.[teamId];
@@ -376,6 +377,13 @@ function ohneWahl(gameState: GameState, teamId: string): GameState {
       },
     };
   }
+  // Die vom Verhandlungstisch erteilte Liebling-Freigabe faellt beim Neuverhandeln weg (die des Office-Gespraechs bleibt).
+  if (z.seasonId === gameState.season.id && z.tisch?.lieblingFreigegeben) {
+    const g = lesVorstandGespraech(gs, teamId);
+    if (g.lieblingFreigegeben && !g.protokoll.some((e) => e.bitte === "liebling" && e.ausgang === "zustimmung")) {
+      gs = { ...gs, seasonState: { ...gs.seasonState, vorstandGespraeche: { ...(gs.seasonState.vorstandGespraeche ?? {}), [teamId]: { ...g, lieblingFreigegeben: false } } } };
+    }
+  }
   return gs;
 }
 
@@ -395,7 +403,7 @@ function bindeBudgetZusage(gameState: GameState, teamId: string, art: VorstandZu
 }
 
 /** Wendet eine (bereits als zugesagt beurteilte) Wahl an. Reine Funktion; die Wirkfunktionen halten ihre harten Grenzen ein. */
-function wendeWahl(gameState: GameState, teamId: string, wahlRoh: BudgetWahl, quelle: "mensch" | "ki"): { gameState: GameState; gebunden: string[] } {
+export function wendeWahl(gameState: GameState, teamId: string, wahlRoh: BudgetWahl, quelle: "mensch" | "ki"): { gameState: GameState; gebunden: string[] } {
   const wahl = wirksameRuecklage(gameState, wahlRoh);
   if (budgetHebelAktivFuer(gameState)) return wendeHebelWahl(gameState, teamId, wahl, quelle);
   let gs = ohneWahl(gameState, teamId);
@@ -797,7 +805,7 @@ export function standFuerWahl(gameState: GameState, teamId: string, wahl: Budget
 
 export type BudgetUnterschrift = { ok: boolean; reason: string | null; meldung: string; gameState: GameState };
 
-function stempelDaten(gs: GameState, teamId: string, wahl: BudgetWahl, gebunden: string[], gefuehrtVon: BudgetVereinbarungStempel["gefuehrtVon"], ownerId: string | null, quoteBasis: number): BudgetVereinbarungStempel {
+export function stempelDaten(gs: GameState, teamId: string, wahl: BudgetWahl, gebunden: string[], gefuehrtVon: BudgetVereinbarungStempel["gefuehrtVon"], ownerId: string | null, quoteBasis: number): BudgetVereinbarungStempel {
   const stand = berechneVorstandBudgetStand(gs, teamId);
   const alles = stand.alleAufEineKarte.aktiv;
   return {
@@ -825,7 +833,7 @@ function stempelDaten(gs: GameState, teamId: string, wahl: BudgetWahl, gebunden:
   };
 }
 
-function schreibeStempel(gs: GameState, teamId: string, st: BudgetVereinbarungStempel): GameState {
+export function schreibeStempel(gs: GameState, teamId: string, st: BudgetVereinbarungStempel): GameState {
   return { ...gs, seasonState: { ...gs.seasonState, budgetVereinbarung: { ...(gs.seasonState.budgetVereinbarung ?? {}), [teamId]: st } } };
 }
 

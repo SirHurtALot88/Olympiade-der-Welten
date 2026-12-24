@@ -17,6 +17,7 @@ import type {
   TeamSeasonObjectiveCategory,
   TeamSeasonObjectiveRecord,
   TeamSeasonObjectiveStatus,
+  VorstandBudgetZustand,
   TeamStrategyProfile,
 } from "@/lib/data/olyDataTypes";
 import { ppSkalaUmrechnung } from "@/lib/resolve/pp-skala";
@@ -748,25 +749,11 @@ export function getExpectationRankObjective(input: {
   };
 }
 
-// #2a — teams strong enough to matter shouldn't shed too many "upset" losses (matchdays where a
-// weaker-expectation team outranks them).
-export function getUpsetAvoidanceObjective(input: {
-  team: Team;
-  identity: TeamIdentity | null;
-  profile: TeamStrategyProfile | null;
-  row: TeamManagementSnapshotRow;
-  rowsByTeamId: Map<string, TeamManagementSnapshotRow>;
-  gameState: GameState;
-}): ObjectiveDraft | null {
-  const expectation = computeTeamExpectation({
-    row: input.row,
-    rowsByTeamId: input.rowsByTeamId,
-    identity: input.identity,
-    gameState: input.gameState,
-  });
-  const ambition = input.identity?.ambition ?? 5;
-  if (expectation.strengthPct < 0.4 && ambition < 6) return null;
-
+/** Spieltage, an denen ein schwaecher erwartetes Team vor dem eigenen lag (auch fuer die Zusage am Verhandlungstisch). */
+function zaehleBlamagen(
+  input: { team: Team; identity: TeamIdentity | null; rowsByTeamId: Map<string, TeamManagementSnapshotRow>; gameState: GameState },
+  eigenerErwartungsRang: number,
+): number {
   const expectedRankByTeamId = new Map<string, number>();
   for (const row of input.rowsByTeamId.values()) {
     expectedRankByTeamId.set(
@@ -774,7 +761,7 @@ export function getUpsetAvoidanceObjective(input: {
       computeTeamExpectation({ row, rowsByTeamId: input.rowsByTeamId, identity: null, gameState: input.gameState }).expectedRank,
     );
   }
-  const ownExpectedRank = expectedRankByTeamId.get(input.team.teamId) ?? expectation.expectedRank;
+  const ownExpectedRank = expectedRankByTeamId.get(input.team.teamId) ?? eigenerErwartungsRang;
 
   const resultIds = getCurrentSeasonMatchdayResultIds(input.gameState);
   const scoresByResultId = new Map<string, Map<string, number>>();
@@ -798,6 +785,30 @@ export function getUpsetAvoidanceObjective(input: {
       if (otherExpectedRank > ownExpectedRank) upsetCount += 1;
     }
   }
+
+  return upsetCount;
+}
+
+// #2a — teams strong enough to matter shouldn't shed too many "upset" losses (matchdays where a
+// weaker-expectation team outranks them).
+export function getUpsetAvoidanceObjective(input: {
+  team: Team;
+  identity: TeamIdentity | null;
+  profile: TeamStrategyProfile | null;
+  row: TeamManagementSnapshotRow;
+  rowsByTeamId: Map<string, TeamManagementSnapshotRow>;
+  gameState: GameState;
+}): ObjectiveDraft | null {
+  const expectation = computeTeamExpectation({
+    row: input.row,
+    rowsByTeamId: input.rowsByTeamId,
+    identity: input.identity,
+    gameState: input.gameState,
+  });
+  const ambition = input.identity?.ambition ?? 5;
+  if (expectation.strengthPct < 0.4 && ambition < 6) return null;
+
+  const upsetCount = zaehleBlamagen(input, expectation.expectedRank);
 
   const cap = Math.max(1, Math.round(3 - expectation.strengthPct * 2));
   const status = statusForMax(upsetCount, cap);
@@ -1386,6 +1397,28 @@ function getStartBereichObjective(input: {
   };
 }
 
+/** Das Bereichsziel, ggf. am Verhandlungstisch getauscht (anderer Rang oder Stimmung statt Bereich). */
+function getBereichZielMitTausch(input: Parameters<typeof getStartBereichObjective>[0]): ObjectiveDraft {
+  const zustand = input.gameState.seasonState.vorstandBudget?.[input.team.teamId];
+  const tausch = zustand && zustand.seasonId === input.gameState.season.id ? zustand.tisch?.bereich : null;
+  if (!tausch) return getStartBereichObjective(input);
+  if (tausch.art !== "stimmung") return getStartBereichObjective({ ...input, ziel: { ...input.ziel, bereichRang: tausch.rang ?? input.ziel.bereichRang } });
+  const moral = teamMoralSchnitt(input.gameState, input.team.teamId);
+  const aus = getRemainingMatchdays(input.gameState) === 0;
+  const status: TeamSeasonObjectiveStatus = !aus ? "open" : moral != null && moral >= 60 ? "completed" : "failed";
+  return {
+    objectiveId: "vorstand-tisch-bereich",
+    category: "morale",
+    label: "Stimmung ab 60 (statt Bereichsziel)",
+    detail: "Am Verhandlungstisch gegen das Bereichsziel getauscht: die Mannschaft soll am Saisonende im Schnitt mindestens 60 Moral haben.",
+    targetValue: ">= 60",
+    currentValue: moral ?? "offen",
+    status,
+    boardConfidenceDelta: status === "completed" ? 0.55 : status === "failed" ? -0.45 : 0,
+    source: START_BEREICH_ZIEL_SOURCE,
+  };
+}
+
 function getAllRoundAxisObjective(input: {
   team: Team;
   identity: TeamIdentity | null;
@@ -1586,23 +1619,22 @@ function getRosterPlayerIds(gameState: GameState, teamId: string) {
   return gameState.rosters.filter((entry) => entry.teamId === teamId).map((entry) => entry.playerId);
 }
 
+function teamMoralSchnitt(gameState: GameState, teamId: string): number | null {
+  const gespeichert = new Map(
+    (gameState.playerMoraleState ?? []).filter((entry) => entry.teamId === teamId).map((entry) => [entry.playerId, entry.morale] as const),
+  );
+  const werte = getRosterPlayerIds(gameState, teamId).map((playerId) => gespeichert.get(playerId) ?? 60);
+  return werte.length ? roundValue(werte.reduce((summe, moral) => summe + moral, 0) / werte.length, 1) : null;
+}
+
 function getTeamMoraleObjective(input: {
   gameState: GameState;
   team: Team;
   identity: TeamIdentity | null;
   profile: TeamStrategyProfile | null;
 }): ObjectiveDraft {
-  const playerIds = getRosterPlayerIds(input.gameState, input.team.teamId);
-  const storedMoraleByPlayerId = new Map(
-    (input.gameState.playerMoraleState ?? [])
-      .filter((entry) => entry.teamId === input.team.teamId)
-      .map((entry) => [entry.playerId, entry.morale] as const),
-  );
-  const moraleValues = playerIds.map((playerId) => storedMoraleByPlayerId.get(playerId) ?? 60);
   const target = (input.profile?.bias.harmonyStrictness ?? input.identity?.harmony ?? 5) >= 8 ? 68 : 60;
-  const averageMorale = moraleValues.length
-    ? roundValue(moraleValues.reduce((sum, morale) => sum + morale, 0) / moraleValues.length, 1)
-    : null;
+  const averageMorale = teamMoralSchnitt(input.gameState, input.team.teamId);
   const status = statusForMin(averageMorale, target);
 
   return {
@@ -1615,7 +1647,7 @@ function getTeamMoraleObjective(input: {
     rewardCash: status === "completed" ? 2 : undefined,
     penaltyCash: status === "failed" ? 2 : undefined,
     boardConfidenceDelta: status === "completed" ? 0.45 : status === "failed" ? -0.7 : status === "at_risk" ? -0.15 : 0,
-    source: moraleValues.length ? "stored_player_morale_average" : "player_morale_pending",
+    source: averageMorale != null ? "stored_player_morale_average" : "player_morale_pending",
   };
 }
 
@@ -2244,14 +2276,94 @@ type TeamObjectiveGeneration = {
  * Keine Geldstrafe (Chris 18.11.), nur Vertrauen: Treffer des eingefrorenen Ziel-Rangs +0,75, Verfehlen -1,0. Das Anzapfen
  * kostet die beim Anzapfen genannte Vertrauensmenge; sie steht hier als verfehltes Ziel und wirkt in der Abrechnung.
  */
+/** VERHANDLUNGSTISCH (24.12.): die am Tisch zugesagten Ziele. Gewertet wird erst bei der Abrechnung (`ERST_BEI_ABRECHNUNG`). */
+function baueVerhandlungstischZiele(
+  input: { gameState: GameState; team: Team; row: TeamManagementSnapshotRow; rowsByTeamId: Map<string, TeamManagementSnapshotRow> },
+  ziele: NonNullable<VorstandBudgetZustand["tisch"]>["ziele"],
+): ObjectiveDraft[] {
+  const { gameState, team } = input;
+  const aus = getRemainingMatchdays(gameState) === 0;
+  return ziele.flatMap((z): ObjectiveDraft[] => {
+    const wert = z.wert ?? 0;
+    let category: ObjectiveDraft["category"] = "sport";
+    let label = "";
+    let targetValue: string | number = wert;
+    let currentValue: string | number = "offen";
+    let geschafft = false;
+    let gescheitert = false;
+    if (z.punkt === "rivale") {
+      const rivale = getRivalryObjective(input);
+      if (!rivale) return [];
+      label = `Zusage am Tisch: ${rivale.label}`;
+      targetValue = String(rivale.targetValue ?? "");
+      currentValue = String(rivale.currentValue ?? "offen");
+      geschafft = aus && rivale.status === "completed";
+    } else if (z.punkt === "star") {
+      category = "player";
+      const summe = getPlayerPeakSummary(gameState, team.teamId);
+      label = `Zusage am Tisch: ein Top-${wert}-Spieler`;
+      targetValue = `Top ${wert}`;
+      currentValue = summe.bestRank == null ? "offen" : `#${summe.bestRank}`;
+      geschafft = (wert <= 20 ? summe.top20Count : summe.top50Count) > 0;
+    } else if (z.punkt === "blamage") {
+      const identity = gameState.teamIdentities.find((e) => e.teamId === team.teamId) ?? null;
+      const erwartung = computeTeamExpectation({ row: input.row, rowsByTeamId: input.rowsByTeamId, identity, gameState }).expectedRank;
+      const anzahl = zaehleBlamagen({ team, identity, rowsByTeamId: input.rowsByTeamId, gameState }, erwartung);
+      label = `Zusage am Tisch: höchstens ${wert}x gegen Schwächere verlieren`;
+      targetValue = `<= ${wert}`;
+      currentValue = anzahl;
+      gescheitert = anzahl > wert;
+      geschafft = aus && !gescheitert;
+    } else if (z.punkt === "kasse") {
+      category = "finance";
+      label = `Zusage am Tisch: ${wert} C in der Kasse`;
+      targetValue = `>= ${wert} C`;
+      currentValue = `${(team.cash ?? 0).toFixed(1)} C`;
+      geschafft = aus && (team.cash ?? 0) + 1e-9 >= wert;
+      // Das Preisgeld kommt erst nach dem letzten Spieltag: bis dahin nicht als verfehlt werten.
+      gescheitert = aus && !geschafft && hasSeasonIncomeBeenBooked(gameState);
+    } else if (z.punkt === "haus") {
+      category = "facility";
+      const stufe = gameState.seasonState.teamFacilities?.[team.teamId]?.facilities?.[z.id as never]?.level ?? 0;
+      const name = z.id === "scouting_office" ? "Scouting-Büro" : z.id === "fan_shop" ? "Fanshop" : "Trainingszentrum";
+      label = `Zusage am Tisch: ${name} Stufe ${wert}`;
+      targetValue = `Stufe ${wert}`;
+      currentValue = stufe;
+      geschafft = stufe >= wert;
+    } else {
+      category = "morale";
+      const moral = teamMoralSchnitt(gameState, team.teamId);
+      label = `Zusage am Tisch: Stimmung ab ${wert}`;
+      targetValue = `>= ${wert}`;
+      currentValue = moral ?? "offen";
+      geschafft = aus && moral != null && moral >= wert;
+    }
+    const status: TeamSeasonObjectiveStatus = geschafft ? "completed" : gescheitert || (aus && z.punkt !== "kasse") ? "failed" : "open";
+    return [
+      {
+        objectiveId: `vorstand-tisch-${z.punkt}`,
+        category,
+        label,
+        detail: `Am Verhandlungstisch zugesagt. Geschafft bringt ${z.ok.toFixed(2).replace(".", ",")} Vertrauen, verfehlt kostet ${Math.abs(z.nein).toFixed(2).replace(".", ",")}. Gewertet wird am Saisonende, kein Geldabzug.`,
+        targetValue,
+        currentValue,
+        status,
+        boardConfidenceDelta: status === "completed" ? z.ok : status === "failed" ? z.nein : 0,
+        source: "verhandlungstisch",
+      },
+    ];
+  });
+}
+
 function buildVorstandBudgetObjectiveDrafts(input: {
   gameState: GameState;
   team: Team;
   row: TeamManagementSnapshotRow;
+  rowsByTeamId: Map<string, TeamManagementSnapshotRow>;
 }): ObjectiveDraft[] {
   const zustand = input.gameState.seasonState.vorstandBudget?.[input.team.teamId];
   if (!zustand || zustand.seasonId !== input.gameState.season.id) return [];
-  const drafts: ObjectiveDraft[] = [];
+  const drafts: ObjectiveDraft[] = baueVerhandlungstischZiele(input, zustand.tisch?.ziele ?? []);
   const karte = zustand.alleAufEineKarte;
   if (karte) {
     const rank = input.row.rank ?? null;
@@ -2283,7 +2395,9 @@ function buildVorstandBudgetObjectiveDrafts(input: {
       objectiveId: "vorstand-budget-ziel-tief",
       category: "sport",
       label: `Bescheiden vereinbart: Top ${zustand.zielTief.zielRang}`,
-      detail: "Im Budget-Gespräch vereinbart: ein Ziel zwei Plätze unter dem des Vorstands, dafür eine Freigabe-Stufe tiefer. Das Vorstandsziel gilt weiter. Kein Geldabzug.",
+      detail: zustand.zielTief.ausTisch
+        ? "Am Verhandlungstisch bekommen: ein leichteres Rang-Ziel. Das Vorstandsziel gilt weiter. Kein Geldabzug."
+        : "Im Budget-Gespräch vereinbart: ein Ziel zwei Plätze unter dem des Vorstands, dafür eine Freigabe-Stufe tiefer. Das Vorstandsziel gilt weiter. Kein Geldabzug.",
       targetValue: `Top ${zustand.zielTief.zielRang}`,
       currentValue: rank ?? "offen",
       status,
@@ -2489,7 +2603,7 @@ function buildTeamObjectives(input: {
   // (wie die Sponsor- und Budget-Ziele), damit die bestehende Auswahl und die KI-Neigung unveraendert bleiben; bei der Auswahl
   // der uebrigen Ziele werden sie gegen Widersprueche geprueft.
   const festeVorstandZiele = [
-    startZiel ? getStartBereichObjective({ gameState, team, ziel: startZiel, rowsByTeamId }) : null,
+    startZiel ? getBereichZielMitTausch({ gameState, team, ziel: startZiel, rowsByTeamId }) : null,
     baueLieblingsspielerZiel(gameState, team.teamId),
     baueVertragslaufzeitZiel(gameState, team.teamId),
   ].filter((ziel): ziel is ObjectiveDraft => Boolean(ziel));
@@ -2552,7 +2666,7 @@ function buildTeamObjectives(input: {
   const eventDrafts = [
     ...(boardConfidencePenaltyDraft ? [boardConfidencePenaltyDraft] : []),
     ...sponsorDrafts,
-    ...buildVorstandBudgetObjectiveDrafts({ gameState, team, row }),
+    ...buildVorstandBudgetObjectiveDrafts({ gameState, team, row, rowsByTeamId }),
     ...festeVorstandZiele,
     ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null, candidateDrafts),
     // TRANSFER-BILANZ (07.12.): die gebuchte Wirkung der Halbzeit- bzw. Schlussbilanz auf das Vertrauen (kein Ziel, das man verfehlt: status bleibt open).
@@ -2727,7 +2841,12 @@ const ERST_BEI_ABRECHNUNG = new Set<string>([
 
 /** Welche Ziele schon während der Saison im Vertrauen stecken (dieselbe Liste wie oben, fuer die Anzeige). */
 export function zaehltInsLaufendeVertrauen(objectiveId: string): boolean {
-  return !ERST_BEI_ABRECHNUNG.has(objectiveId);
+  return !wirdErstBeiAbrechnungGewertet(objectiveId);
+}
+
+/** Zusagen aus den Vorstandsgespraechen und vom Verhandlungstisch zaehlen erst mit der Abrechnung. */
+function wirdErstBeiAbrechnungGewertet(objectiveId: string): boolean {
+  return ERST_BEI_ABRECHNUNG.has(objectiveId) || objectiveId.startsWith("vorstand-tisch-");
 }
 
 export function calculateBoardConfidence(input: {
@@ -3016,7 +3135,7 @@ export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSe
     // bleibt als totes Altfeld an den Datensaetzen und wird weder gebucht noch gezeigt (Fund 21.11.: hier wurde es abgezogen).
     const cashDelta = isSponsorContractMirror ? 0 : objective.status === "completed" ? objective.rewardCash ?? 0 : 0;
     const boardConfidenceDelta =
-      objective.status === "completed" || objective.status === "failed" || objective.status === "at_risk" || ERST_BEI_ABRECHNUNG.has(objective.objectiveId) || istTransferBilanzZiel(objective.objectiveId)
+      objective.status === "completed" || objective.status === "failed" || objective.status === "at_risk" || wirdErstBeiAbrechnungGewertet(objective.objectiveId) || istTransferBilanzZiel(objective.objectiveId)
         ? objective.boardConfidenceDelta ?? 0
         : 0;
     const visibleResult = cashDelta > 0 || boardConfidenceDelta > 0 ? "plus" : cashDelta < 0 || boardConfidenceDelta < 0 ? "minus" : "neutral";

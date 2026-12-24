@@ -773,6 +773,8 @@ services:
       OLY_DRAFT_RUECKLAGE_FEST: ${OLY_DRAFT_RUECKLAGE_FEST:-}
       # gehalts-nachlass (lib/resolve/gehalts-nachlass.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GEHALTS_NACHLASS: ${OLY_GEHALTS_NACHLASS:-}
+      # verhandlungstisch (lib/resolve/verhandlungstisch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERHANDLUNGSTISCH: ${OLY_VERHANDLUNGSTISCH:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
