@@ -64,18 +64,33 @@ export function buildFoundationPersistPutBody(input: {
 import type { FoundationFetchRetryOptions } from "@/lib/foundation/foundation-fetch-with-retry";
 import { foundationFetchWithRetryResponse } from "@/lib/foundation/foundation-fetch-with-retry";
 
+/**
+ * TEMPO (24.12.): Der Browser schickt beim Speichern den ganzen Spielstand hoch (rund 15 MB). Gepackt sind es knapp 2 MB; bei
+ * langsamem Heim-Upload sonst viele Sekunden bis zum Zeitlimit. Nur der Transport aendert sich, der Inhalt ist Zeichen fuer Zeichen
+ * derselbe (Gegenstueck: `lib/server/spielstand-upload.ts`). Ohne `CompressionStream` geht er wie bisher ungepackt.
+ */
+export async function packeSpielstandUpload(json: string): Promise<{ body: BodyInit; headers: Record<string, string> }> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (json.length < 200_000 || typeof CompressionStream === "undefined") return { body: json, headers };
+  try {
+    const gepackt = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
+    return { body: gepackt, headers: { ...headers, "Content-Encoding": "gzip" } };
+  } catch {
+    return { body: json, headers };
+  }
+}
+
 export async function putFoundationGameState(
   body: FoundationPersistPutBody,
   options?: FoundationFetchRetryOptions,
 ): Promise<Response> {
+  const upload = await packeSpielstandUpload(JSON.stringify(body));
   const result = await foundationFetchWithRetryResponse(
     "/api/singleplayer-state",
     {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
+      headers: upload.headers,
+      body: upload.body,
     },
     options,
   );

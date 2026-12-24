@@ -116,6 +116,43 @@ export async function inspectSeasonManagementSheetWithFallback(options?: {
   }
 }
 
+type SheetErgebnis = Awaited<ReturnType<typeof inspectSeasonManagementSheetWithFallback>>;
+
+const SHEET_FRISCH_MS = 10 * 60_000;
+/** War Google nicht erreichbar, wird schon nach kurzer Zeit neu gefragt. */
+const ERSATZ_FRISCH_MS = 60_000;
+
+let gemerkt: { ergebnis: SheetErgebnis; bis: number } | null = null;
+let unterwegs: Promise<SheetErgebnis> | null = null;
+
+function holeSheetNeu(options?: Parameters<typeof inspectSeasonManagementSheetWithFallback>[0]) {
+  unterwegs ??= inspectSeasonManagementSheetWithFallback(options)
+    .then((ergebnis) => {
+      gemerkt = { ergebnis, bis: Date.now() + (ergebnis.fallbackReason ? ERSATZ_FRISCH_MS : SHEET_FRISCH_MS) };
+      return ergebnis;
+    })
+    .finally(() => {
+      unterwegs = null;
+    });
+  return unterwegs;
+}
+
+/**
+ * TEMPO (24.12.): Seiten fragen die Tabelle bei jedem Besuch ab, und jeder Abruf ging bis zu Google (0,3 bis 1,7 s, bei
+ * Aussetzern 5 s). Sie wird darum hoechstens alle zehn Minuten geholt; danach antwortet der letzte Stand sofort und im
+ * Hintergrund kommt der neue.
+ */
+export async function seasonManagementSheetGemerkt(options?: Parameters<typeof inspectSeasonManagementSheetWithFallback>[0]) {
+  if (!gemerkt) return holeSheetNeu(options);
+  if (Date.now() >= gemerkt.bis) void holeSheetNeu(options);
+  return gemerkt.ergebnis;
+}
+
+export function vergissSeasonManagementSheetFuerTests() {
+  gemerkt = null;
+  unterwegs = null;
+}
+
 export async function inspectSeasonManagementSheet(fetchImpl: typeof fetch = fetch) {
   const response = await fetchImpl(SEASON_MANAGEMENT_SHEET_URL, {
     headers: {
