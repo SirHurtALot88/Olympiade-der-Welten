@@ -225,10 +225,18 @@ Text englisch nach diesem Muster, wörtlich Lithara:
 > red apple raised in front of her chest. No second prop. Compact pose with a small margin inside the frame. Chibi proportions
 > like a cute game sprite. Full body pixel art character.
 
-**Achtung: Am 24.12. traf dieses Rezept nicht mehr.** Alle fünf an dem Tag bestellten Standfiguren kamen 71 bis 72 Pixel hoch
-und erwachsen heraus, auch die eine (Lucky) mit genau diesem Muster und denselben Einstellungen. Vermutlich zeichnet
-PixelLab seither anders; belegt ist das nicht. Noch **ungeprüft**: eine vorhandene Chibi-Figur als `style_character_id`
-mitgeben. Erst eine Probe, die die Prüfung oben besteht, dann weitere Figuren.
+**Seit 24.12. nur mit Stil-Vorbild.** Ohne kamen an dem Tag alle fünf Standfiguren 71 bis 72 Pixel hoch und erwachsen heraus,
+auch die eine (Lucky) mit genau dem Muster oben. Vermutlich zeichnet PixelLab seither anders; belegt ist das nicht. Derselbe
+Lucky-Auftrag mit zwei Feldern zusätzlich traf den Look (63 Pixel, Kopf rund ein Drittel, keine Kleidung, Haare oder Waffen
+vom Vorbild übernommen):
+
+- `style_character_id`: `ba48d5d0-c5d6-4bc3-b586-5ff92f547058` (Amber: menschlich, ohne Flügel und Umhang)
+- `style_description`: „Take only the chibi body proportions, outline and shading from the style character. Clothing, hair,
+  face and items come from the concept image.“
+
+`scripts/figuren-erzeuge-basis-charakter.py` reicht `style_character_id` aus der Auftragsdatei durch, `style_description` noch
+nicht. Belegt ist das mit **einem** Versuch an einer menschlichen Figur; für Monster und Wesen ohne Menschenkörper ist es
+offen. Erst die Prüfung oben bestehen, dann animieren.
 
 ### Eigener Bewegungssatz je Animation (Chris, 24.12.)
 
@@ -239,6 +247,9 @@ von attack bis laufen etc“.
   Auftragsdatei (`subjekte.json`, Felder `walk`, `angriff`, `treffer`, `tod` bei `scripts/figuren-erzeuge-basis-charakter.py`;
   Stehen, Jubel u. a. genauso, falls bestellt), damit man ihn vorher prüfen kann.
 - **Kein allgemeines „attack“ oder „walk“**, auch nicht die Vorgabetexte des Skripts.
+- **Alle 8 Richtungen abzüglich der gespiegelten** (Chris, 24.12., wörtlich: „man sieht alle 8 richtungen abzüglich spiegeln
+  wie immer dabei bleiben wir auch!“): jede Bewegung in Süd, Südost, Ost, Nordost und Nord; die Westseite wird gespiegelt.
+  Das Basis-Skript bestellt nur Süd, Ost, Nord, die Schrägen kommen dazu.
 
 - **Vor jeder Bestellung die Eigenheiten aus Bild und Namen sammeln** (Markenzeichen, Requisit, Gimmick, Wortspiel im Namen,
   Haltung). Beispiel: Jolia Noireclair („noir éclair“) trägt ein schwarzes Eclair und wirft es im Angriff; Korgo Velvetmane
