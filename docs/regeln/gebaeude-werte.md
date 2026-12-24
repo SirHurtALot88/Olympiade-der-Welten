@@ -56,3 +56,10 @@ Korridor (alle Kaderspieler, Netto je Spieler): ohne Gebäude 2,12, alle voll au
 ### Eichung
 
 `npx tsx scripts/eiche-geldgebaeude.ts --save "<Spielstand>"` (Kopie, `OLY_APP_SQLITE_PATH`, keine Saisonläufe): Stand „Oly 0.5 S-C“ mit neuen Start-Fans. Alle 40 Klubs voll ausgebaut bringen 355 C je Saison zusätzlich (Ziel rund 360); der Anteil von TV und Sponsor-Rest an den Einnahmen fällt dann in Liga 1 von 49 auf 37 %, in Liga 2 von 39 auf 25 % (Ziel über 30 % wird in Liga 2 im Extremfall verfehlt; die KI baut dort meist nur Stufe 1 bis 2).
+
+## Karten: Wirkung auf den eigenen Kader (24.12., reine Anzeige)
+
+Chris 24.12.: die Gebäudekarte zeigt, was die nächste Stufe dem eigenen Kader in Attributpunkten bringt, und wie viel ein Spezialgebäude je betroffenem Spieler mehr bringt als das Trainingszentrum; Erklärtexte nur als Hover.
+
+- Trainingsgebäude: `lib/facilities/gebaeude-wirkung.ts` (Saisonprognose je Spieler, nächste Stufe gegen jetzige; andere bezahlte Bauten zählen als fertig), geholt über `GET /api/facilities/wirkung` und je Spielstand-Stand gemerkt (rund 0,5 bis 1,2 s je Gebäude beim ersten Mal). Nur für Teams, die ein Mensch führt.
+- Fanshop und Marketing-Zentrale: `gebaeudeErtrag`. Reha und Scouting-Büro: Erholung, Verletzungsminderung und Scoutpunkte aus denselben Funktionen wie die Buchung.
