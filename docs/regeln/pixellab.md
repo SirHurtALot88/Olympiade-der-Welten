@@ -203,6 +203,16 @@ Arbeitsregel aus der zweiten Probe am 24.12. (Porträt als Vorlage, Auftragstext
 - **Nicht getrennt geprüft:** Die Skripttexte waren deutsch und lang, die wirksamen Sätze englisch und kurz. Ob die Sprache
   oder die Länge den Ausschlag gab, ist offen; je Fall gab es nur einen Versuch.
 
+- **Vor jeder Bestellung die Eigenheiten aus Bild und Namen sammeln** (Markenzeichen, Requisit, Gimmick, Wortspiel im Namen,
+  Haltung). Beispiel: Jolia Noireclair („noir éclair“) trägt ein schwarzes Eclair und wirft es im Angriff; Korgo Velvetmane
+  Gehstock und Zigarre; Kaelthra den blutigen Kadaver; Morphobrick besteht aus Bausteinen.
+- **Standfigur:** die Markenzeichen müssen in allen Richtungen sichtbar sein (QS-Punkt).
+- **Animationen:** Angriff, Treffer, Tod und, wo es passt, Walk greifen die Eigenheit auf (Eclair-Wurf, Stockhieb und
+  Zigarrenrauch, Kadaver als Waffe, Zerfall in Bausteine beim Tod) statt generischer Bewegungen. Die Aktionsbeschreibung je
+  Animation steht vor der Bestellung im Doku-Abschnitt der Figur.
+- Was die Engine nicht als Sprite-Animation abbilden kann (z. B. ein fliegendes Wurfgeschoss), wird als Requisite/VFX
+  vorgeschlagen; Requisiten und VFX sind frei bestellbar.
+
 ### Chibi ist Pflicht: süß, aber ernst (Chris, 24.12.)
 
 Wörtlich: „Wir wollen weiter diesen cuten aber serious look, dass die figuren süß sind aber es auch brutal und blutig werden
@@ -250,16 +260,6 @@ von attack bis laufen etc“.
 - **Alle 8 Richtungen abzüglich der gespiegelten** (Chris, 24.12., wörtlich: „man sieht alle 8 richtungen abzüglich spiegeln
   wie immer dabei bleiben wir auch!“): jede Bewegung in Süd, Südost, Ost, Nordost und Nord; die Westseite wird gespiegelt.
   Das Basis-Skript bestellt nur Süd, Ost, Nord, die Schrägen kommen dazu.
-
-- **Vor jeder Bestellung die Eigenheiten aus Bild und Namen sammeln** (Markenzeichen, Requisit, Gimmick, Wortspiel im Namen,
-  Haltung). Beispiel: Jolia Noireclair („noir éclair“) trägt ein schwarzes Eclair und wirft es im Angriff; Korgo Velvetmane
-  Gehstock und Zigarre; Kaelthra den blutigen Kadaver; Morphobrick besteht aus Bausteinen.
-- **Standfigur:** die Markenzeichen müssen in allen Richtungen sichtbar sein (QS-Punkt).
-- **Animationen:** Angriff, Treffer, Tod und, wo es passt, Walk greifen die Eigenheit auf (Eclair-Wurf, Stockhieb und
-  Zigarrenrauch, Kadaver als Waffe, Zerfall in Bausteine beim Tod) statt generischer Bewegungen. Die Aktionsbeschreibung je
-  Animation steht vor der Bestellung im Doku-Abschnitt der Figur.
-- Was die Engine nicht als Sprite-Animation abbilden kann (z. B. ein fliegendes Wurfgeschoss), wird als Requisite/VFX
-  vorgeschlagen; Requisiten und VFX sind frei bestellbar.
 
 ## Bei jeder neuen Freigabe / jedem neuen Monat: PixelLab-Neuerungen prüfen
 
