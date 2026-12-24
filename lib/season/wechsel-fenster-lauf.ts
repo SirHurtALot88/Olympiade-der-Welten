@@ -29,6 +29,12 @@ const MAX_HEAP_MB_STANDARD = 1800;
 /** So viel muss vor dem Start frei sein, sonst bleibt das Fenster zu und der Klick sagt es. `OLY_WECHSEL_MIN_FREI_MB=0` prüft nicht. */
 const MIN_FREI_MB_STANDARD = 1300;
 export const SPEICHER_KNAPP = "server_speicher_knapp";
+/**
+ * Die Prüfung bittet nur einmal um Geduld: wer nach einer Minute (und höchstens einer halben Stunde) wieder klickt, startet den Lauf auch
+ * bei knappem Speicher, wie vor der Prüfung. Sonst hinge der Saisonwechsel fest, solange der Server dauerhaft darunter liegt.
+ */
+const GEDULD_AB_MS = 60_000;
+const GEDULD_BIS_MS = 30 * 60_000;
 
 function zahl(name: string, standard: number): number {
   const wert = Number(process.env[name]?.trim() || Number.NaN);
@@ -47,8 +53,18 @@ export type WechselLaufStand = {
 
 type Starter = (input: { saveId: string; zeile: (text: string) => void }) => Promise<{ ok: boolean; fehler: string | null }>;
 
-const speicher = globalThis as typeof globalThis & { __olyWechselLaeufe?: Map<string, WechselLaufStand> };
+const speicher = globalThis as typeof globalThis & { __olyWechselLaeufe?: Map<string, WechselLaufStand>; __olyWechselVertagt?: Map<string, number> };
 const laeufe = (speicher.__olyWechselLaeufe ??= new Map<string, WechselLaufStand>());
+/** Wann ein Start wegen knappem Speicher zuerst vertagt wurde (je Spielstand). */
+const vertagt = (speicher.__olyWechselVertagt ??= new Map<string, number>());
+
+/** Knapp: vertagen (`true`) oder nach der Wartezeit doch starten (`false`). */
+function vertageWegenSpeicher(saveId: string, jetzt: number): boolean {
+  const seit = jetzt - (vertagt.get(saveId) ?? Number.NEGATIVE_INFINITY);
+  if (seit >= GEDULD_AB_MS && seit <= GEDULD_BIS_MS) return false;
+  if (seit > GEDULD_BIS_MS) vertagt.set(saveId, jetzt);
+  return true;
+}
 
 /** Der echte Starter: ein eigener Node-Prozess mit dem ganzen Quelltext (laeuft in Entwicklung wie im Server-Image). */
 const starteProzess: Starter = ({ saveId, zeile }) =>
@@ -103,6 +119,8 @@ export function starteWechselFensterLauf(input: {
   onFertig?: () => void;
   /** Nur für Tests: freier Speicher in MB (Standard: aufräumen und messen, `speicher-frei-geben.ts`). */
   freiMb?: (noetigMb: number) => number;
+  /** Nur für Tests: Uhrzeit in ms. */
+  jetzt?: number;
 }): { stand: WechselLaufStand | null; blockingReasons: string[]; fertig: Promise<void> } {
   const persistence = input.persistence ?? createPersistenceService();
   const saveId = input.save.saveId;
@@ -119,9 +137,11 @@ export function starteWechselFensterLauf(input: {
   const noetigMb = zahl("OLY_WECHSEL_MIN_FREI_MB", MIN_FREI_MB_STANDARD);
   const frei = (input.freiMb ?? freierSpeicherMb)(noetigMb);
   if (frei < noetigMb) {
-    console.warn(`[saisonwechsel] ${saveId}: zu wenig Speicher frei (${frei} von ${noetigMb} MB), nicht gestartet`);
-    return { stand: null, blockingReasons: [SPEICHER_KNAPP], fertig: Promise.resolve() };
+    const warten = vertageWegenSpeicher(saveId, input.jetzt ?? Date.now());
+    console.warn(`[saisonwechsel] ${saveId}: zu wenig Speicher frei (${frei} von ${noetigMb} MB), ${warten ? "nicht gestartet" : "zweiter Klick, trotzdem gestartet"}`);
+    if (warten) return { stand: null, blockingReasons: [SPEICHER_KNAPP], fertig: Promise.resolve() };
   }
+  vertagt.delete(saveId);
 
   persistence.saveSingleplayerState(saveId, {
     ...save.gameState,

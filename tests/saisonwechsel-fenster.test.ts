@@ -167,4 +167,28 @@ describe("Fenster zum Saisonwechsel", () => {
     await genug.fertig;
     expect(starts).toBe(1);
   }, 300_000);
+
+  it("dauerhaft zu wenig Speicher: sofortiger zweiter Klick wartet noch, nach einer Minute startet er trotzdem", async () => {
+    const s = standAnDenVertraegen("dauerhaft-knapp");
+    let starts = 0;
+    const klick = (jetzt: number) =>
+      starteWechselFensterLauf({
+        save: laden(s.saveId),
+        persistence,
+        starter: () => {
+          starts += 1;
+          return Promise.resolve({ ok: true, fehler: null });
+        },
+        freiMb: () => 100,
+        jetzt,
+      });
+    const beginn = 1_000_000_000;
+    expect(klick(beginn).blockingReasons).toEqual([SPEICHER_KNAPP]);
+    expect(klick(beginn + 5_000).blockingReasons).toEqual([SPEICHER_KNAPP]);
+    expect(starts).toBe(0);
+    const spaeter = klick(beginn + 61_000);
+    expect(spaeter.blockingReasons).toEqual([]);
+    await spaeter.fertig;
+    expect(starts).toBe(1);
+  }, 300_000);
 });

@@ -288,4 +288,4 @@ Stellschrauben in `deploy/hetzner/.env`, leer = Standard:
 - `OLY_MARKT_CACHE_STAENDE` (2): Spielstand-Stände, für die die Marktliste vorgehalten wird.
 - `OLY_SPIELSTAND_CACHE_STAENDE` (2, früher 8): ganze Spielstände im Speicher.
 - `OLY_WECHSEL_HEAP_MB` (1800, früher 3072): Speichergrenze des Laufs „Transferfenster zum Saisonwechsel“.
-- `OLY_WECHSEL_MIN_FREI_MB` (1300): so viel muss vor dem Start frei sein, sonst Meldung „bitte noch einmal klicken“; `0` prüft nicht.
+- `OLY_WECHSEL_MIN_FREI_MB` (1300): so viel muss vor dem Start frei sein, sonst Meldung „bitte noch einmal klicken“. Wer nach einer Minute wieder klickt, startet den Lauf auch bei knappem Speicher (sonst hinge der Saisonwechsel fest); `0` prüft nicht.
