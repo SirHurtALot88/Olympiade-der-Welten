@@ -28,7 +28,6 @@ const dienst = vi.hoisted(() => ({
   liesHintergrundFortschritt: vi.fn(() => null),
   setzeLiegengebliebenenLaufFort: vi.fn(() => false),
   spieltNochEinMensch: vi.fn(() => true),
-  LIGA_DRAFT_VOR_JE_HAPPEN: 1000,
 }));
 const ansicht = vi.hoisted(() => ({ baueLigaDraftAnsicht: vi.fn<(input: { betrachterTeamId: string | null }) => null>(() => null) }));
 const stand = vi.hoisted(() => ({ gameState: null as unknown }));
@@ -68,7 +67,7 @@ vi.mock("@/lib/draft/liga-draft-dienst", async () => {
       super(code);
     }
   }
-  return { ...dienst, LigaDraftFehler };
+  return { ...dienst, LIGA_DRAFT_VOR_JE_HAPPEN: 1000, LigaDraftFehler };
 });
 
 async function post(body: Record<string, unknown>) {
