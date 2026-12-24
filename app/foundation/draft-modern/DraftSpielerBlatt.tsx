@@ -20,6 +20,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { saisonsText } from "@/lib/contracts/vertragsende";
 import KlassenFarbTag from "../KlassenFarbTag";
+import OptimizedMediaImage from "../OptimizedMediaImage";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { platzImKader } from "./DraftSteckbriefSpalte";
 import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
@@ -184,8 +185,7 @@ function Vergleich({ k, a, b }: { k: DraftKontext; a: DraftZeile; b: DraftZeile 
         const bild = k.portrait(z.item.playerId);
         return (
           <div key={z.item.playerId} className="dsb-vgl-kopf" style={{ gridColumn: i === 0 ? 1 : 3, gridRow: 1 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {bild ? <img src={bild} alt="" /> : null}
+            {bild ? <OptimizedMediaImage key={bild} className="dsb-por" src={bild} alt={z.item.name} loading="eager" /> : null}
             <h3>{z.item.name}</h3>
           </div>
         );
@@ -261,9 +261,9 @@ export function DraftSpielerBlatt({
     <div className="dsb-inhalt" data-testid="draft-spieler-blatt">
       <div className="dsb-kopf">
         {bild ? (
-          <button type="button" className="dsb-bild" onClick={() => k.profil(it.playerId)} title="Profil öffnen (Enter)">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={bild} alt="" data-testid="draft-blatt-portrait" />
+          <button type="button" className="dsb-bild" onClick={() => k.profil(it.playerId)} title="Profil öffnen (Enter)" data-testid="draft-blatt-portrait">
+            {/* `key`: ein anderer Spieler beginnt wieder ohne den Fehlerzustand des vorigen. */}
+            <OptimizedMediaImage key={bild} className="dsb-por" src={bild} alt={it.name} loading="eager" fetchPriority="high" />
           </button>
         ) : null}
         <div className="dsb-wer">

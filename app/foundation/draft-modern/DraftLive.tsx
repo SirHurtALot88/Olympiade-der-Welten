@@ -1198,7 +1198,7 @@ export function DraftBrett({
             </div>
           );
         })}
-        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 && sichtbarWeg.length === 0 ? <div className="drf-leerzeile">Keine Spieler für diese Filter.</div> : null}
+        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 && sichtbarWeg.length === 0 ? <div className="drf-leerzeile">{ausgeblendetTeuer > 0 ? "Gerade ist hier niemand bezahlbar. Ein Klick auf „Leistbar“ zeigt alle." : "Keine Spieler für diese Filter."}</div> : null}
         {/* Erst 250, dann alle: ohne diese Zeile sähen die Favoriten aus der Mappe so lange aus, als fehlten sie. */}
         {!k.feedBusy && !k.feedFehler && k.feedNachladen && sichtbar.length < ZEILEN_JE_BLATT && (nurWunsch || sichtbar.length === 0) ? (
           <div className="drf-leerzeile" data-testid="draft-laedt-rest">Die restlichen Spieler werden noch geladen …</div>
