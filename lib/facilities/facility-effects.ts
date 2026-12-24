@@ -320,7 +320,7 @@ export function getAcademyDevelopmentBoostPct(
   return roundValue(((getFacilityLevelDefinition("academy", level)?.modifierPct ?? 0) * efficiencyPct) / 100);
 }
 
-function normalizeSpecialistVariant(value: string | null | undefined): SpecialistWingVariant {
+export function normalizeSpecialistVariant(value: string | null | undefined): SpecialistWingVariant {
   return value && Object.prototype.hasOwnProperty.call(SPECIALIST_WING_VARIANTS, value)
     ? (value as SpecialistWingVariant)
     : "power_gym";

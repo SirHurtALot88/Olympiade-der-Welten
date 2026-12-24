@@ -221,6 +221,9 @@ services:
       # plusminus), "aus" = Rueckweg (neue Saisons alt), "aus-sofort" = Notbremse (Gegenfarbe und Duellgewicht aus, auch mitten in
       # der Saison). Nur Server: der Browser loest die Regel nie selbst auf, sie steht im Spielstand. Siehe deploy/hetzner/.env.example.
       OLY_FORMKARTEN_PLUSMINUS: ${OLY_FORMKARTEN_PLUSMINUS:-}
+      # Karten-Pflicht der KI (24.12.): leer = Standard (Minuskarten fallen sicher bis Saisonende; delegierte Einsatzlisten bekommen
+      # ihre Karten auch, wenn der Mensch selbst speichert), "aus" = Rueckweg. Siehe deploy/hetzner/.env.example.
+      OLY_KI_KARTEN_PFLICHT: ${OLY_KI_KARTEN_PFLICHT:-}
       # Spielerentwicklung (22.11./07.12./13.12., docs/design/entwicklung-balance-22-11.md Abschnitt 12): leer = Standard (neue Saisons und eine
       # laufende Saison ab dem naechsten Spieltag bekommen die Regel neu5: Liga-Schnitt -1..+1, Spitze etwa +15, Saison-Deckel 20, weiche Bremse nach unten), "neu4" = Rueckweg
       # auf die Fassung vom 13.12. (nur Bremse nach oben), "neu3" = Rueckweg auf die Fassung vom 07.12. (Deckel 30), "neu2" = Rueckweg auf das Tempo vom 23.11., "alt" = wie vor dem 22.11. (gespielte Saisons rechnen
@@ -740,6 +743,8 @@ services:
       OLY_VERLETZUNG_MOMENT: ${OLY_VERLETZUNG_MOMENT:-}
       # spieler-leiden (lib/resolve/spieler-leiden.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPIELER_LEIDEN: ${OLY_SPIELER_LEIDEN:-}
+      # leiden-behandlung (lib/resolve/leiden-behandlung.ts): leer = neue Spiele mit waehlbarer, bezahlter Behandlung, "alt" = Rueckweg, "alt-sofort" = Notbremse.
+      OLY_LEIDEN_BEHANDLUNG: ${OLY_LEIDEN_BEHANDLUNG:-}
       # verletzungs-katalog (lib/resolve/verletzungs-katalog.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERLETZUNG_KATALOG: ${OLY_VERLETZUNG_KATALOG:-}
       # sozial-baustein (lib/resolve/sozial-baustein.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -748,8 +753,14 @@ services:
       OLY_KAMPF_ROLLEN: ${OLY_KAMPF_ROLLEN:-}
       # battlefield-bund (lib/resolve/battlefield-bund.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_BATTLEFIELD_BUND: ${OLY_BATTLEFIELD_BUND:-}
+      # vorstand-ziel-zusage (lib/resolve/vorstand-ziel-zusage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VORSTAND_ZIEL_ZUSAGE: ${OLY_VORSTAND_ZIEL_ZUSAGE:-}
       # spurt-tackle-naehe (lib/resolve/spurt-tackle-naehe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPURT_TACKLE_NAEHE: ${OLY_SPURT_TACKLE_NAEHE:-}
+      # charakter-anweisungen (lib/resolve/charakter-anweisungen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_CHARAKTER: ${OLY_CHARAKTER:-}
+      # draft-ruecklage-fest (lib/resolve/draft-ruecklage-fest.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_DRAFT_RUECKLAGE_FEST: ${OLY_DRAFT_RUECKLAGE_FEST:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

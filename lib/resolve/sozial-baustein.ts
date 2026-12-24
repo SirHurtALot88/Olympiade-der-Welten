@@ -6,6 +6,7 @@
  * WAS DER STEMPEL SCHALTET (nur die NEUEN Wirkungen; TDM-Zielwahl und Rundfahrt-Mitgehen haengen wie vorher allein an `spielerBeziehungenRegel`):
  *   Zeitfahren: Rivalen rempeln eher, Freunde seltener; Freunde schieben an und ziehen eher hoch.
  *   Takeshi's Castle: Helfen (Raeuberleiter, Zufluestern, Bluff) eher unter Freunden, Schubsen/Seil kappen eher gegen Rivalen; die Ereignisse werden als Begegnungen gebucht.
+ *   Gewichtheben, Breaking, Mini-DM, Staffel (23.12., Aufgabe 2.9): je ein kleiner Posten auf eine Entscheidung bei echter Naehe, s. docs/regeln/sozial-baustein.md.
  * Motor: `arena-engine/20-05-kern-sozial-baustein.js`, Umschlag `formatByDisciplineId.sozialBaustein="neu"`.
  *
  * NUR NEUE SPIELE (Muster `ursprung`, wie `kapitaenVerletzt`). Rueckweg `OLY_SOZIAL_BAUSTEIN=alt` (ab dem naechsten gewerteten Spieltag),
@@ -85,7 +86,7 @@ export function sozialBausteinFuer(gameState: Quelle, matchdayId?: string | null
 }
 
 /** Disziplinen, deren Kader-Umschlag den Stempel traegt (TDM braucht ihn nicht: dort wirkt wie vorher allein `spielerBeziehungenRegel`). */
-export const SOZIAL_BAUSTEIN_DISZIPLINEN: ReadonlySet<string> = new Set(["time-trial", "takeshis-castle", "alle"]);
+export const SOZIAL_BAUSTEIN_DISZIPLINEN: ReadonlySet<string> = new Set(["time-trial", "takeshis-castle", "gewichtheben", "breaking", "mini-dm", "staffel", "alle"]);
 
 /** Kader-Umschlag: nur die neue Regel reist mit; ohne Feld rechnet der Motor wie vorher (Umschlag byte-gleich). */
 export function sozialBausteinUmschlag(gameState: Quelle, disziplin: string | null | undefined, matchdayId?: string | null): { sozialBaustein?: "neu" } {

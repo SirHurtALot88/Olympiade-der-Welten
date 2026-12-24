@@ -1338,6 +1338,9 @@ button.elm-pr:hover {
 .elm-waffen-name b { display: inline-block; min-width: 1.2em; color: var(--bc-text-3, #8f98ab); }
 .elm-waffen-gang { display: inline-flex; align-items: center; gap: 4px; }
 .elm-waffen-gang i { font-style: normal; font-size: 12px; color: var(--bc-text-3, #8f98ab); }
+/* Anweisungen (23.12.): dieselbe Zeile wie beim Waffenplan, nur eine Wahl je Spieler. */
+.elm-waffen-zeile.elm-anweisung-zeile { grid-template-columns: minmax(0, 1fr) auto; }
+.elm-waffen-zeile.elm-anweisung-zeile select { width: 190px; }
 .elm-waffen-zeile select {
   min-width: 0; width: 96px; padding: 4px 6px; border-radius: 6px; font-family: var(--schrift-zahl); font-size: 14px;
   color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);

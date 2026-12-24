@@ -7,6 +7,7 @@
  * Rein (GameState rein, GameState raus), idempotent: wer mehrmals anwendet, bekommt dasselbe. Es gibt hier keine Strafe und keine Geldbusse.
  * Das Budget-Gespraech setzt beim Neuverhandeln alles zurueck (`ohneWahl`) und wendet danach diese Funktion erneut an.
  */
+import { ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
 import type { GameState, VorstandBudgetZustand, VorstandZusageArt } from "@/lib/data/olyDataTypes";
 import { quoteFuerSchritt } from "@/lib/finance/budget-hebel-tabellen";
 import { berechneVorstandBudgetStand, lesVorstandZustand, S1_QUOTE_UNTERGRENZE } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -50,6 +51,7 @@ export function stufeTieferZustandsSperre(gameState: GameState, teamId: string):
 
 /** Warum „Rücklage voll halten“ gerade nicht geht (null = geht). Nur der Zustand, keine Bitte. */
 export function ruecklageVollZustandsSperre(gameState: GameState, teamId: string): string | null {
+  if (ruecklageImStartdraftFest(gameState)) return "Im Startdraft steht die Rücklage fest: erst nach dem Draft.";
   const z = lesVorstandZustand(gameState, teamId);
   if (z.alleAufEineKarte) return "„Alles auf eine Karte“ läuft: die Rücklage ist ohnehin frei.";
   if ((z.ruecklageAngezapft ?? 0) > 1e-9) return "Die Rücklage wurde in dieser Saison schon angezapft.";
@@ -103,6 +105,7 @@ function stufeTiefer(gameState: GameState, teamId: string): boolean {
 }
 
 function ruecklageVollOffen(gameState: GameState, teamId: string): boolean {
+  if (ruecklageImStartdraftFest(gameState)) return false;
   const z = lesVorstandZustand(gameState, teamId);
   if (z.alleAufEineKarte || (z.ruecklageAngezapft ?? 0) > 1e-9) return false;
   if (budgetHebelAktivFuer(gameState)) return z.ruecklageStufe !== "eisern" && z.ruecklageStufe !== "vorsichtig";

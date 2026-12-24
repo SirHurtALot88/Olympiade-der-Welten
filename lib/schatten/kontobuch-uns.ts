@@ -37,6 +37,7 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
   handgeld: { klasse: "senke", loch: false, text: "Handgeld" },
   abloese_rate: { klasse: "umlauf", loch: false, text: "Ablöse-Raten unter unseren Teams (Käufer zahlt, Verkäufer erhält)" },
   abfindung_rate_spieltag: { klasse: "senke", loch: false, text: "Raten für aufgelöste Verträge (ausgezahltes Restgehalt, an niemanden)" },
+  leiden_behandlung_spieltag: { klasse: "senke", loch: false, text: "Behandlung chronischer Leiden (an niemanden)" },
   weiterverkauf_anteil: { klasse: "umlauf", loch: false, text: "Weiterverkaufsanteile unter unseren Teams (vom Gewinn)" },
   einsatz_bonus: { klasse: "umlauf", loch: false, text: "Einsatz-Boni unter unseren Teams" },
   einsatz_praemie: { klasse: "senke", loch: false, text: "Einsatzprämien an Spieler" },

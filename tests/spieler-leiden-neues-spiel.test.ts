@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/new-game/route";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { leidenBehandlungAktivFuer } from "@/lib/resolve/leiden-behandlung";
 import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
 
 // Der Draft läuft sonst losgelöst im Hintergrund weiter; für den Stempel wird er nicht gebraucht.
@@ -25,6 +26,7 @@ describe("Neues Spiel über die Route: chronische Leiden sind an", () => {
   it("Battle-Spiel trägt den Stempel nach Anlegen, Laden und erneutem Schreiben", async () => {
     process.env.OLY_APP_SQLITE_PATH = `/tmp/oly-leiden-neues-spiel-${Math.random().toString(36).slice(2)}.sqlite`;
     delete process.env.OLY_SPIELER_LEIDEN;
+    delete process.env.OLY_LEIDEN_BEHANDLUNG;
     const persistence = createPersistenceService();
     persistence.bootstrapSingleplayerSave();
 
@@ -37,6 +39,9 @@ describe("Neues Spiel über die Route: chronische Leiden sind an", () => {
     const saisonId = geladen.season.id;
     expect(geladen.seasonState.spielerLeiden).toEqual({ seasonId: saisonId, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" });
     expect(spielerLeidenAktivFuer(geladen)).toBe(true);
+    // Behandlung mit Kosten (24.12.) gehört zum neuen Spiel dazu.
+    expect(geladen.seasonState.leidenBehandlung).toEqual(geladen.seasonState.spielerLeiden);
+    expect(leidenBehandlungAktivFuer(geladen)).toBe(true);
     expect(spielerLeidenAktivFuer(geladen, geladen.season.matchdayIds[0])).toBe(true);
 
     persistence.saveSingleplayerState(result.save.saveId, geladen);

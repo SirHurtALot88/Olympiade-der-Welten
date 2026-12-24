@@ -1,6 +1,6 @@
 import type { RaumSitz } from "@/lib/room/raum-sitze";
 import { findSeatByToken } from "@/lib/room/rejoin";
-import { getRoom } from "@/lib/room/room-store";
+import { alleOffenenRaeume, getRoom } from "@/lib/room/room-store";
 
 export type MeinRaum = {
   roomCode: string;
@@ -10,16 +10,16 @@ export type MeinRaum = {
   mit: string[];
 };
 
-/** Welche der gespeicherten Sitzplaetze fuehren noch in einen offenen Raum? Beendete und abgelaufene Raeume fallen heraus. */
-export function meineRaeume(sitze: readonly RaumSitz[]): MeinRaum[] {
-  const gefunden: MeinRaum[] = [];
-  for (const sitz of sitze) {
-    const room = getRoom(sitz.roomCode);
-    if (!room || room.state.multiplayerRoom.status === "completed") continue;
-    const rolle = findSeatByToken(room, sitz.seatToken);
-    if (!rolle) continue;
+/**
+ * Welche offenen Raeume gehoeren diesem Browser (gespeicherte Sitzplaetze) oder diesem Zugang (`ownerId` der geprueften
+ * Anmeldung, auch auf einem neuen Geraet)? Beendete und abgelaufene Raeume fallen heraus.
+ */
+export function meineRaeume(sitze: readonly RaumSitz[], ownerId?: string | null): MeinRaum[] {
+  const gefunden = new Map<string, MeinRaum>();
+  const merke = (room: NonNullable<ReturnType<typeof getRoom>>, rolle: "A" | "B") => {
+    if (room.state.multiplayerRoom.status === "completed" || gefunden.has(room.roomCode)) return;
     const eigen = room.seats[rolle]!.participantId;
-    gefunden.push({
+    gefunden.set(room.roomCode, {
       roomCode: room.roomCode,
       saveId: room.state.multiplayerRoom.saveId,
       istHost: rolle === "A",
@@ -27,6 +27,20 @@ export function meineRaeume(sitze: readonly RaumSitz[]): MeinRaum[] {
         .filter((person) => person.participantId !== eigen && person.role !== "spectator")
         .map((person) => person.displayName),
     });
+  };
+  for (const sitz of sitze) {
+    const room = getRoom(sitz.roomCode);
+    const rolle = room ? findSeatByToken(room, sitz.seatToken) : null;
+    if (room && rolle) merke(room, rolle);
   }
-  return gefunden;
+  if (ownerId) {
+    for (const room of alleOffenenRaeume()) {
+      const rolle = (["A", "B"] as const).find((kandidat) => {
+        const seat = room.seats[kandidat];
+        return Boolean(seat) && room.state.roomParticipants.some((person) => person.participantId === seat!.participantId && person.userId === ownerId);
+      });
+      if (rolle) merke(room, rolle);
+    }
+  }
+  return [...gefunden.values()];
 }

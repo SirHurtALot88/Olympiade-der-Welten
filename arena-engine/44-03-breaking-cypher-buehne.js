@@ -1192,6 +1192,7 @@
   // PHASE 2 SCHRITT 2 (06.12.): aus stepBuehne() gezogen, Aufruf dort direkt nach dem Enthuellen des Zuges
   // (vorher `if(BB().gauntlet&&ttBauteAktiv&&r.tt){...} else if(BB().gauntlet){...}`, hier dieselben zwei Zweige).
   function gauntletEnthuellungMerken(u,r){
+    if(r.vm||r.ruf)buehneVmEnthuellen(r.vm,r.ruf);
     // KETTENLEISTE (B1): derselbe Kniff wie letzterHebenZug direkt darueber, nur global
     // (die Kampf-Nummer haengt an der ganzen Kette, nicht an einem einzelnen Teilnehmer) --
     // reine Buchfuehrung, kein rr(), keine neue Zahl (r.bout steht schon seit baueGauntlet()

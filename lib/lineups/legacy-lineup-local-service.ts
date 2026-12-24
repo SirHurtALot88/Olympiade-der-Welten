@@ -1,3 +1,4 @@
+import { ANWEISUNG_DISZIPLINEN, bereinigeAnweisungen } from "@/lib/lineups/anweisungen";
 import { BREAKING_DISCIPLINE_ID, bereinigeBreakingWaffen } from "@/lib/lineups/breaking-waffen";
 import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
 import { resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
@@ -1663,6 +1664,20 @@ export function saveLocalLegacyLineupDraft(
     const sauber = bereinigeBreakingWaffen(sideModifier.breakingWaffen, erlaubt);
     if (sauber) sideModifier.breakingWaffen = sauber;
     else delete sideModifier.breakingWaffen;
+  }
+  // ANWEISUNGEN (23.12.): ebenso nur eingesetzte Spieler dieser Seite in TDM/Zeitfahren und gueltige Kennungen.
+  for (const side of ["d1", "d2"] as const) {
+    const sideModifier = resolvedModifiers[side];
+    if (!sideModifier.anweisungen) continue;
+    const erlaubt = new Set<string>();
+    for (const entry of normalizedEntries) {
+      if (entry.disciplineSide !== side || !ANWEISUNG_DISZIPLINEN.has(entry.disciplineId)) continue;
+      erlaubt.add(entry.playerId);
+      if (entry.activePlayerId) erlaubt.add(entry.activePlayerId);
+    }
+    const sauber = bereinigeAnweisungen(sideModifier.anweisungen, erlaubt);
+    if (sauber) sideModifier.anweisungen = sauber;
+    else delete sideModifier.anweisungen;
   }
   const nextDraft: LineupDraft = {
     lineupId,

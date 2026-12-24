@@ -63,6 +63,7 @@ import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkel
 import { FoundationRoomFlowBar } from "@/components/foundation/FoundationRoomFlowBar";
 import type { FoundationShellRouterBodyProps } from "@/app/foundation/foundation-shell-router-body-props";
 import { findOwnRoomParticipant } from "@/lib/room/online-room-model";
+import RaumSpieltagVorbei from "@/app/foundation/discipline-stage/RaumSpieltagVorbei";
 import { canFoundationNavigateBack, foundationNavigateBack } from "@/lib/foundation/foundation-navigation-history";
 import {
   FACILITY_CATALOG,
@@ -863,6 +864,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // Draft-Neubau (18.11.): mit `OLY_LIGA_DRAFT_MODUS=einzelschritt` zeigt die Shell statt des Schildes
   // „Liga wird erstellt …“ die Draft-Seite; ohne Schalter antwortet die Probe „kein Draft“ und nichts ändert sich.
   const ligaDraftTor = useLigaDraftTor({ gameState, saveId: activeSaveId, leagueSetupStatus });
+  // Gibt es schon einen offenen Draft dieser Saison, heißt das Schild nicht „Liga wird erstellt“, solange die Probe noch wartet (24.12.).
+  const draftImSpielstand = gameState.seasonState.ligaDraft?.saisonId === gameState.season.id && gameState.seasonState.ligaDraft.status !== "fertig";
   // BUDGET-GESPRAECH (23.11.): vor dem ersten Pick (Saison 1) unterschreibt jeder Mensch, der selbst verhandelt; der Draft wartet auf alle.
   // Je Team quittiert: nach dem Wechsel zum naechsten eigenen Team steht dessen Gespraech wieder da.
   const [budgetTorQuittiert, setBudgetTorQuittiert] = useState<string | null>(null);
@@ -914,6 +917,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const saisonEinstiegErledigt = () => {
     if (!startStand) return completeSeasonBriefingAndContinue();
     closeSeasonBriefing(true);
+    // Mehrere eigene Teams: fehlt bei einem anderen noch Budget oder Sponsor, geht es dort weiter (wie beim grossen Knopf).
+    if (anderesTeamWeiter) return anderesTeamWeiter.onClick();
     const naechster = startStand.vorstandOffen ? "vorstand" : startStand.sponsorOffen ? "sponsor" : startScoutingGesehen === startSchluessel ? "draft" : "scouting";
     geheZuStartSchritt(naechster);
   };
@@ -1057,6 +1062,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // null und <main> bekommt weder style noch data-team-theme.
   const teamThemeCode = selectedTeam?.shortCode ?? null;
   const teamShellThemeVars = useMemo(() => buildTeamShellThemeVars(teamThemeCode), [teamThemeCode]);
+  // Mitspieler im Online-Raum: Gastgeber-Knöpfe sind gesperrt und sagen warum. Nur bei bekannter Rolle (ohne Raum-Stand nichts behaupten).
+  const istRaumGast = roomContext ? findOwnRoomParticipant(roomLiveState, roomContext.participantId)?.role === "player" : false;
   // Laeuft die Wertung, sagt es in der Arena-Vollflaeche der Endknopf selbst (arena-hud-erlebnis.css).
   useEffect(() => {
     if (cockpitBusyKey !== "matchday-auto-run-execute") return;
@@ -1229,12 +1236,16 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           data-testid="foundation-league-setup-banner"
           data-league-setup-status="in_progress"
         >
-          <strong>Liga wird erstellt … (KI-Teams werden befüllt)</strong>
+          <strong>{draftImSpielstand ? "Draft wird geladen …" : "Liga wird erstellt … (KI-Teams werden befüllt)"}</strong>
           {/* GEMESSEN, nicht geschaetzt: „rund eine Minute" stand hier seit der ersten Fassung. Vier
               Raumstarts am 18.08. brauchten 126 s, 172 s und (mit dauernden Schreibvorgaengen
               nebenher) 317 s. Wer nach 60 Sekunden auf ein fertiges Feld schaut, haelt eine
               richtige Anzeige fuer einen Fehler. */}
-          <span>Das dauert ein bis zwei Minuten. Du kannst schon andere Ansichten öffnen — wir aktualisieren automatisch.</span>
+          <span>
+            {draftImSpielstand
+              ? "Dein Draft liegt im Spielstand. Die Seite holt ihn, sobald der Server antwortet."
+              : "Das dauert ein bis zwei Minuten. Du kannst schon andere Ansichten öffnen — wir aktualisieren automatisch."}
+          </span>
           {/* CHRIS: „wobei seinen sponsor picken und einkaufen könnte man eigentlich ja schon".
               Stimmt — im Raum nachgemessen: `/api/sponsor/choose` und `/api/transfermarkt/buy`
               antworten waehrend des Drafts mit 200/success. Der Satz steht nur im Raum, weil nur
@@ -3109,6 +3120,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           {activeView === "matchdayArena" ? (
           <div id="foundation-matchday-arena" data-testid="foundation-matchday-arena">
+          <RaumSpieltagVorbei
+            aktiv={istRaumGast}
+            matchdayId={gameState.matchdayState?.matchdayId ?? null}
+            saisonLaeuft={(gameState.gamePhase ?? "season_active") === "season_active"}
+            onWeiter={() => setFoundationView("seasonV2", setActiveView, { push: true })}
+          />
           {/* Arena = die (ehemalige) Disziplin-Bühne. Der View bleibt `matchdayArena`
               (überall im Season-Flow verdrahtet), rendert aber jetzt die native Bühne.
               Die Landmark-ID `foundation-matchday-arena` bleibt am Container (Scroll-Target
@@ -3197,6 +3214,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               activeTeamId={activeManagerTeamId}
               busy={Boolean(preSeasonWorkflowBusy) || cockpitBusyKey != null}
               readOnly={readMeta.readOnly}
+              nurHost={istRaumGast}
               onWeiter={() => void runSeasonTransition("open_transfer_window")}
               onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
             />
@@ -3243,6 +3261,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 )?.summary?.manualPending ?? 0,
               )}
               onOpenSponsors={() => openPrizeFinanceView()}
+              nurHost={istRaumGast}
               /* VERLÄNGERN ODER FREIGEBEN (Chris 19.11.): s. `vertragVerlaengern`/`vertragFreigeben` oben. */
               onRenewPlayer={vertragVerlaengern}
               onReleasePlayer={vertragFreigeben}
