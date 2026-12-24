@@ -63,7 +63,25 @@ export type ScoutNote = {
   wort: string;
   ton: ScoutUrteilTon;
   satz: string;
+  /** Dieselbe Rechnung in Punkten je Teil (24.12.): 50 zum Start, die Teile dazu, die Summe ergibt die Note. */
+  zerlegung: ScoutNoteZerlegung;
 };
+
+export type ScoutNoteTeilId = "staerke" | "preis" | "team" | "zukunft" | "alter";
+
+export type ScoutNoteZerlegung = {
+  /** Ganze Punkte je Teil; `alter` nur ab 32. `50 + Summe` ergibt `summe`. */
+  teile: Array<{ id: ScoutNoteTeilId; punkte: number }>;
+  summe: number;
+  /** Nur, wenn die Summe nicht die Note ist: zu teuer, gemiedene Rasse oder die Grenzen 0 und 100. */
+  kappung: { auf: number; grund: string } | null;
+  /** Womit die Teile belegt werden (aus denselben Mitten der Spannen wie die Note). */
+  belege: { staerkeRang: number; gehaltRang: number; preisRang: number; verstaerkt: number; verglichen: number };
+};
+
+/** Gewichte der vier Teile; Summe 1. Note und Zerlegung lesen dieselben. */
+export const SCOUT_NOTE_GEWICHT = { staerke: 0.35, preis: 0.3, team: 0.2, zukunft: 0.15 } as const;
+const altersAbzug = (alter: number | null) => (alter != null && alter >= 32 ? Math.min(0.15, (alter - 31) * 0.02) : 0);
 
 const klemme = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -99,14 +117,53 @@ function teile(r: ScoutNoteRahmen, s: ScoutNoteEingabe) {
 
 export function scoutNotePunkte(r: ScoutNoteRahmen, s: ScoutNoteEingabe): number {
   const t = teile(r, s);
-  let roh = 0.35 * t.staerke + 0.15 * t.zukunft + 0.3 * t.preis + 0.2 * t.team;
-  if (s.alter != null && s.alter >= 32) roh -= Math.min(0.15, (s.alter - 31) * 0.02);
+  const g = SCOUT_NOTE_GEWICHT;
+  const roh = g.staerke * t.staerke + g.zukunft * t.zukunft + g.preis * t.preis + g.team * t.team - altersAbzug(s.alter);
   // Gestreckt, damit die Noten streuen: ein guter, aber teurer Star ist keine 1. Darauf der Irrtum des Scouts.
   let punkte = Math.min(100, Math.max(0, 50 + (roh - 0.5) * 160 + (s.irrtum ?? 0)));
   // Zu teuer ist höchstens eine 4, eine gemiedene Rasse höchstens eine 5; daran ändert kein Irrtum etwas.
   if ((s.gehalt.von + s.gehalt.bis) / 2 > r.gehaltDeckel + 1) punkte = Math.min(punkte, 30);
   if (!s.soeldner && s.gemieden) punkte = Math.min(punkte, 16);
   return Math.round(punkte * 10) / 10;
+}
+
+/**
+ * DIE NOTE ALS PUNKTE JE TEIL: `50 + Gewicht · (Teil − 0,5) · 160`, der Irrtum des Scouts nach Gewicht auf die vier Teile verteilt, das Alter
+ * ab 32 als eigener Abzug. Gerundet so, dass 50 plus die gezeigten Teile genau die gezeigte Summe ergibt (größter Rest zuerst).
+ */
+export function scoutNoteZerlegung(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNoteZerlegung {
+  const t = teile(r, s);
+  const irrtum = s.irrtum ?? 0;
+  const genau: Array<{ id: ScoutNoteTeilId; p: number }> = (["staerke", "preis", "team", "zukunft"] as const).map((id) => ({
+    id,
+    p: SCOUT_NOTE_GEWICHT[id] * ((t[id] - 0.5) * 160 + irrtum),
+  }));
+  const abzug = altersAbzug(s.alter);
+  if (abzug > 0) genau.push({ id: "alter", p: -abzug * 160 });
+  const summe = Math.floor(Math.round((50 + genau.reduce((a, x) => a + x.p, 0)) * 10) / 10);
+  const punkte = genau.map((x) => Math.floor(x.p));
+  let fehlt = summe - 50 - punkte.reduce((a, x) => a + x, 0);
+  for (const i of genau.map((_, i) => i).sort((a, b) => genau[b]!.p - punkte[b]! - (genau[a]!.p - punkte[a]!))) {
+    if (fehlt-- <= 0) break;
+    punkte[i]!++;
+  }
+  const gezeigt = Math.floor(scoutNotePunkte(r, s));
+  const zuTeuer = mitteVon(s.gehalt) > r.gehaltDeckel + 1;
+  const gemieden = !s.soeldner && s.gemieden;
+  const grund =
+    gemieden && gezeigt === 16 ? "von einer Rasse, die wir meiden" : zuTeuer && gezeigt === 30 ? "für uns zu teuer" : summe > 100 ? "mehr als 100 gibt es nicht" : "weniger als 0 gibt es nicht";
+  return {
+    teile: genau.map((x, i) => ({ id: x.id, punkte: punkte[i]! })),
+    summe,
+    kappung: gezeigt === summe ? null : { auf: gezeigt, grund },
+    belege: {
+      staerkeRang: Math.round(t.staerke * 100),
+      gehaltRang: Math.round(rangIm(r.feld.gehalt, mitteVon(s.gehalt)) * 100),
+      preisRang: Math.round(t.preisRang * 100),
+      verstaerkt: t.besser,
+      verglichen: Object.keys(s.disziplinen).filter((id) => r.eigene[id] != null).length,
+    },
+  };
 }
 
 /** `null`, solange der Scout zu wenig gesehen hat (dieselbe Grenze wie „Zu wenig gesehen“). */
@@ -141,7 +198,7 @@ export function scoutNote(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNote | 
   const ton: ScoutUrteilTon = farbe >= 5 ? "nein" : farbe === 4 ? "warn" : farbe === 3 ? "neutral" : talent ? "talent" : "gut";
   const grund = [hebt.slice(0, 2).join(" und "), drueckt[0]].filter(Boolean).join(", aber ") || "solide, nichts sticht heraus";
   const satz = `${grund.charAt(0).toUpperCase()}${grund.slice(1)}.`;
-  return { text, stufe: farbe, punkte, sicher: scoutSicherheit(s.wissen), preis, hebt, drueckt, wort, ton, satz };
+  return { text, stufe: farbe, punkte, sicher: scoutSicherheit(s.wissen), preis, hebt, drueckt, wort, ton, satz, zerlegung: scoutNoteZerlegung(r, s) };
 }
 
 const NOTEN_FARBE: readonly StufenFarbe[] = ["blau", "gruen", "gelb", "orange", "rot", "rot"];

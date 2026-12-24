@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { scoutBerichtReiterFuer } from "@/lib/scouting/scout-bericht-reiter";
 import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { saisonstandPlayoff } from "@/lib/season/playoff-anzeige";
@@ -762,6 +763,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   visibleFoundationCommandItems,
   visibleInboxItems,
   } = props;
+  // Aus Scout-Mappe und Scouting führt ein Klick direkt auf den Reiter „Bericht“ (bei eigenen Spielern zeigt das Profil dann den Überblick).
+  const oeffneScoutBericht = (playerId: string) => void props.openPlayerProfileById?.(playerId, null, { tab: "report", push: true });
 
   // Zahl an der Icon-Schiene = ungelesene Meldungen über alle eigenen Teams (Chris 21.11., Entscheidung 6); die Glocke bleibt
   // beim „hält den Spieltag auf“. Sie erscheint dort, wo das Postfach ohnehin berechnet wird.
@@ -1502,8 +1505,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           activeView === "playerProfile" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
-              items={sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen), gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false).map((tab) => ({ id: tab.id, label: tab.label }))}
-              activeId={playerProfileTab}
+              items={sichtbareProfilReiter(
+                Boolean(gameState?.seasonState?.spielerBeziehungen),
+                gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false,
+                scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId),
+              ).map((tab) => ({ id: tab.id, label: tab.label }))}
+              activeId={playerProfileTab === "report" && !scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId) ? "overview" : playerProfileTab}
               onSelect={(id) => {
                 setPlayerProfileTab(id as PlayerProfileTabId);
                 if (playerProfileData) {
@@ -2658,7 +2665,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onAendern={props.aendereScoutAuftraege}
                 onNeuLaden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
                 onInboxGelesen={(teamId: string, itemIds: string[], gelesen: boolean) => void markiereInboxGelesen(teamId, itemIds, gelesen)}
-                onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
+                onOpenPlayer={(playerId: string) => oeffneScoutBericht(playerId)}
                 mitRaum={props.mitRaum}
                 onInDenDraft={
                   ligaDraftTor.hinweis && !startStand?.vorstandOffen && !startStand?.sponsorOffen
@@ -2682,7 +2689,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   setFoundationView("marketV2", setActiveView);
                 }}
                 onOpenFacilities={() => setFoundationView("facilitiesOverviewV2", setActiveView)}
-                onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
+                onOpenPlayer={(playerId: string) => oeffneScoutBericht(playerId)}
               />
             ) : activeView === "scoutingCenterV2" ? (
               <ScoutingModern
@@ -2735,7 +2742,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 }
                 onOpenMarket={() => setFoundationView("marketV2", setActiveView)}
                 onOpenFacilities={() => setFoundationView("facilitiesOverviewV2", setActiveView)}
-                onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
+                onOpenPlayer={(playerId) => oeffneScoutBericht(playerId)}
                 queueEntries={scoutingQueueEntries}
                 gescoutete={activeManagerTeamId ? baueGescoutetUebersicht(gameState, activeManagerTeamId, new Set(scoutingQueueEntries.map((e: { playerId: string }) => e.playerId))) : []}
                 wishlistSlotLimit={selectedTeam ? getScoutingWishlistSlotLimit(gameState, selectedTeam.teamId) : null}
