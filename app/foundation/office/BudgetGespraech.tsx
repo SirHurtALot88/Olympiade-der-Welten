@@ -418,7 +418,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="rech">
               {v0.stand.herleitung.tvErwartung != null ? (
                 <>
-                  <div data-testid="bg-gehalt-tv"><span>TV-Gelder{rechenwertImDraft ? <small>Rechenwert nur im Draft, erwartet: siehe „Geld in der Liga“</small> : ", erwartet"}</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
+                  <div data-testid="bg-gehalt-tv"><span>TV-Gelder{rechenwertImDraft ? ", Rechenwert nur im Draft" : ", erwartet"}</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
                   <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung - v0.stand.herleitung.tvErwartung, 1)}</b></div>
                 </>
               ) : v0.stand.herleitung.festeEinnahmen == null ? (
