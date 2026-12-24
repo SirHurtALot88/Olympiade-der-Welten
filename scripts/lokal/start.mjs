@@ -67,8 +67,10 @@ async function pakete() {
     await lauf(process.execPath, [path.join("node_modules", "prisma", "build", "index.js"), "generate"]);
     writeFileSync(marke, soll);
   }
+  if (process.env.OLY_LOKAL_OHNE_ARENA_BROWSER) return;
   schritt("Arena-Browser pruefen");
-  await lauf(process.execPath, [path.join("node_modules", "playwright", "cli.js"), "install", "chromium"]);
+  // Nur der Notweg der Arena braucht ihn (sonst rechnet Node): klappt der Download nicht, laeuft das Spiel trotzdem.
+  await lauf(process.execPath, [path.join("node_modules", "playwright", "cli.js"), "install", "chromium"]).catch((fehler) => console.warn(`Ohne Arena-Browser weiter: ${fehler.message}`));
 }
 
 async function bauen(env) {
