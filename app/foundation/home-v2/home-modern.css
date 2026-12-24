@@ -34,6 +34,7 @@
 .hm button.hm-ok:hover{border-color:var(--linie-2)}
 .hm-ok h3{font:italic 400 1.55em/1.1 var(--haus);color:var(--leise);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hm-wert{font-size:1.65em;line-height:1;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hm-wert .hm-wort{font-size:.76em}
 .hm-satz{grid-column:1/-1;color:var(--leise);font-size:.88em;margin-top:.28em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-satz em{font-style:normal;color:var(--creme);font-weight:600}
 .hm-fp{display:inline-flex;width:1.5em;height:1.5em;align-items:center;justify-content:center;font-style:normal;font-size:.64em;border:1px solid var(--linie-2);border-radius:.25em;margin-left:.22em;vertical-align:middle}
