@@ -264,6 +264,8 @@ import { kiKaeuferFuer } from "@/lib/resolve/ki-kaeufer";
 import { verhandlungSpielerFuer } from "@/lib/resolve/verhandlung-spieler";
 import { gehaltsNachlassFuer } from "@/lib/resolve/gehalts-nachlass";
 import { handgeldNurFreiFuer } from "@/lib/resolve/handgeld-nur-frei";
+import { handgeldMarktwertFuer } from "@/lib/resolve/handgeld-marktwert";
+import { auslandsMarktpreisFuer } from "@/lib/resolve/auslands-marktpreis";
 import { auslandReichtumFuer } from "@/lib/resolve/ausland-reichtum";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
@@ -554,6 +556,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("einsatzBoni", "einsatzBoni", einsatzBoniFuer(gs, md)),
     z("kiKaeufer", "kiKaeufer", kiKaeuferFuer(gs, md)),
     z("handgeldNurFrei", "handgeldNurFrei", handgeldNurFreiFuer(gs, md)),
+    z("handgeldMarktwert", "handgeldMarktwert", handgeldMarktwertFuer(gs, md)),
+    z("auslandsMarktpreis", "auslandsMarktpreis", auslandsMarktpreisFuer(gs, md)),
     z("auslandReichtum", "auslandReichtum", auslandReichtumFuer(gs, md)),
     z("marktwertModell", "marktwertModell", marktwertModellFuer(gs, md)),
     z("marktwertAufschlag", "marktwertAufschlag", marktwertAufschlagFuer(gs, md)),
