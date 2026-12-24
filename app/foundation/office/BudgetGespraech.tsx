@@ -34,6 +34,10 @@ import {
   type BudgetWahl,
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabellen";
+import { startZielFuer } from "@/lib/board/start-ziele-stand";
+import { beurteileTisch, tischLage, verhandlungstischGilt, type TischWahl } from "@/lib/finance/verhandlungstisch";
+import { BEREICH_WORT } from "@/lib/finance/verhandlungstisch-punkte";
+import { lesVorstandZustand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { CHARAKTER_TEXT, VERHANDLUNG_VERTRAUEN_FAKTOR, gespraechCharakter, verhandlungNeuFuer } from "@/lib/finance/vorstand-gespraech";
 import { pflichtKaderFuer, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { ENTWICKLUNGS_ALTER_MAX, entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
@@ -44,6 +48,7 @@ import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { C, prozent, vz, zahl } from "./office-format";
 
 import BudgetHebelSpalten from "./BudgetHebelSpalten";
+import { Verhandlungstisch, type TischKachel } from "./Verhandlungstisch";
 
 import "./budget-gespraech.css";
 
@@ -52,6 +57,8 @@ const PORTRAET = {
   kaufmann: { datei: "kaufmann-dwarf", rasse: "Dwarf" },
   kassenwart: { datei: "kassenwart-construct", rasse: "Construct" },
 } as const;
+
+const TISCH_SATZ = { antreiber: "Er will Ergebnisse.", kaufmann: "Er rechnet.", kassenwart: "Er hütet die Kasse." } as const;
 
 const STUFEN_NAME: Record<string, string> = { hoch: "hoch", standard: "Standard", niedrig: "niedrig", knapp: "knapp", sparauflage: "Sparauflage" };
 const SPIELTAGE = 20;
@@ -84,20 +91,24 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const [schritt, setSchritt] = useState<1 | 2 | 3>(stempel ? 3 : (gemerkt?.schritt ?? 1));
   const [wahl, setWahl] = useState<BudgetWahl>(() => gemerkt?.wahl ?? budgetStartWahl(gameState, teamId));
   // Bis zur Unterschrift merken; mit Stempel (oder zurueck auf der Lage) die Ablage raeumen.
+  // VERHANDLUNGSTISCH (24.12., neue Spiele): statt der Hebel liegt ein Tisch in Schritt 2; `punkte` ist seine Wahl (nach der Unterschrift die unterschriebene).
+  const tischModus = useMemo(() => verhandlungstischGilt(gameState), [gameState]);
+  const lageTisch = useMemo(() => (tischModus ? tischLage(gameState, teamId) : null), [tischModus, gameState, teamId]);
+  const [punkte, setPunkte] = useState<TischWahl>(() => gemerkt?.punkte ?? ((stempel ? lesVorstandZustand(gameState, teamId).tisch?.wahl : null) as TischWahl | null) ?? {});
   useEffect(() => {
     if (!saveId) return;
     const ort = { saveId, seasonId: gameState.season.id, teamId };
     if (stempel || schritt === 1) vergissBudgetEntwurf(ort);
-    else merkeBudgetEntwurf(ort, { schritt, wahl });
-  }, [saveId, gameState.season.id, teamId, stempel, schritt, wahl]);
+    else merkeBudgetEntwurf(ort, { schritt, wahl, punkte });
+  }, [saveId, gameState.season.id, teamId, stempel, schritt, wahl, punkte]);
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
 
   // Im Startdraft zeigt die Seite die Toepfe, wie sie wirklich gelten (`draft-kassen-anzeige`), die Beurteilung selbst bleibt unveraendert.
   const u = useMemo(() => {
-    const r = beurteileBudgetWahl(gameState, teamId, wahl);
+    const r = lageTisch ? beurteileTisch(gameState, teamId, lageTisch, punkte) : beurteileBudgetWahl(gameState, teamId, wahl);
     return { ...r, stand: anzeigeBudgetStand(gameState, r.stand), standAntrag: r.standAntrag && anzeigeBudgetStand(gameState, r.standAntrag) };
-  }, [gameState, teamId, wahl]);
+  }, [gameState, teamId, wahl, lageTisch, punkte]);
   const v0 = useMemo(() => {
     const r = beurteileBudgetWahl(gameState, teamId, BUDGET_VORSCHLAG);
     return { ...r, stand: anzeigeBudgetStand(gameState, r.stand) };
@@ -107,7 +118,12 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const empfohlen = (topf: number) => (draftLage ? empfohlenesGehalt(draftLage.einnahmen, draftLage.line1, topf) : null);
   const nachDraft = useMemo(() => gehaltsbudgetNachDraft(gameState, teamId), [gameState, teamId]);
   const tisch = useMemo(() => budgetTisch(gameState), [gameState]);
-  const buchung = useMemo(() => budgetZielBuchung(gameState, teamId), [gameState, teamId]);
+  // Am Tisch kommt der Zusatz aus den Zusagen, nicht aus dem Saisonziel (das gibt es nur einmal).
+  const herkunft = lageTisch ? "deinen Zusagen" : "deinem Ziel";
+  // Vorschau: mit einem ausgehandelten Ziel wandert die Vertrauens-Skala mit ("Alles auf eine Karte" ist eine eigene Wette).
+  const zielVorschau = wahlAlles(u) ? null : u.zielRang;
+  const buchung = useMemo(() => budgetZielBuchung(gameState, teamId, zielVorschau), [gameState, teamId, zielVorschau]);
+  const buchungVorschlag = useMemo(() => budgetZielBuchung(gameState, teamId, v0.zielRang), [gameState, teamId, v0.zielRang]);
   // Pflichtkader und Hoechstkader aus dem Spielstand (Mindestkader 12), nie fest.
   const pflicht = pflichtKaderFuer(gameState);
   const maxKader = kaderGrenzenFuer(gameState).maximum;
@@ -125,17 +141,20 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const unterschrieben = stempel != null;
   const darf = kannSchreiben && Boolean(onAktion) && !busy && !gekauft;
   const kl = u.urteil === "zustimmung" ? "zusage" : u.urteil === "gegenangebot" ? "gegen" : "nein";
-  const wort = u.urteil === "zustimmung" ? "Zusage" : u.urteil === "gegenangebot" ? "Gegenangebot" : "Ablehnung";
+  // Am Tisch dieselben Worte wie in seiner Antwort („Noch nicht“ statt „Gegenangebot“, das er dort nicht stellt).
+  const wort = tischModus
+    ? u.urteil !== "zustimmung" ? (u.urteil === "gegenangebot" ? "Noch nicht" : "Ablehnung") : Object.keys(punkte).length ? "Einverstanden" : "Sein Vorschlag"
+    : u.urteil === "zustimmung" ? "Zusage" : u.urteil === "gegenangebot" ? "Gegenangebot" : "Ablehnung";
   const alles = wahlAlles(u);
   const kassen = s.herleitung.anfangskasse;
 
   const setze = (p: Partial<BudgetWahl>, neuVerhandeln = true) => setWahl((w) => ({ ...w, ...p, ...(neuVerhandeln && ("ambition" in p || "ruecklage" in p) ? { zusagen: [] } : {}) }));
 
-  async function unterschreibe(mitWahl: BudgetWahl) {
+  async function unterschreibe(mitWahl: BudgetWahl, mitPunkten: TischWahl = punkte) {
     if (!onAktion) return;
     setBusy(true);
     try {
-      const r = await onAktion({ aktion: "budget_unterschreiben", wahl: mitWahl });
+      const r = await onAktion(tischModus ? { aktion: "tisch_unterschreiben", punkte: mitPunkten } : { aktion: "budget_unterschreiben", wahl: mitWahl });
       setMeldung(r.meldung);
       if (r.ok) setSchritt(3);
     } finally {
@@ -217,7 +236,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         </>
       )
     ) : u.urteil === "gegenangebot" ? (
-      u.hebel ? (
+      tischModus ? (
+        <>„Fast.“ Es fehlen <b>{f1(u.luecke)}</b> Punkte am Tisch.</>
+      ) : u.hebel ? (
         <>
           „Fast.“ Es fehlen <b>{f1(u.luecke)}</b> Punkte. Ich stimme zu, wenn Sie: <b>{u.gegenangebot.map((k) => `${k.text} (+${f1(k.punkte).replace(",0", "")})`).join(" und ")}</b>.
         </>
@@ -264,7 +285,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="urteil"><b>{wort}</b><span className="sp" />{schritt === 3 && unterschrieben ? <span className="marke gut">gestempelt</span> : null}</div>
           )}
           <div>{rede}</div>
-          {schritt > 1 && u.urteil === "gegenangebot" ? (
+          {schritt > 1 && !tischModus && u.urteil === "gegenangebot" ? (
             <button type="button" className="btn ja" onClick={() => setWahl((w) => (u.hebel ? wendeGegenangebotAn(w, u.gegenangebot) : { ...w, zusagen: [...new Set([...w.zusagen, ...u.vorschlag])] }))}>
               <BcIcon name="check" />Gegenangebot annehmen
             </button>
@@ -281,18 +302,19 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           ) : null}
           <ul className="posten">
             <li><span>Vertrauen {f1(u.vertrauen ?? 5)} × {verhandlungNeuFuer(gameState) ? String(VERHANDLUNG_VERTRAUEN_FAKTOR).replace(".", ",") : "2"}</span><b className="t plus">+{f1(u.basis)}</b></li>
-            {u.zusagen.map((x) => <li key={x.text}><span>Zusage: {x.text}</span><b className="t plus">+{f1(x.punkte)}</b></li>)}
-            {u.bitten.length > 0 ? u.bitten.map((x) => <li key={x.text}><span>Bitte: {x.text}</span><b className="t minus">−{f1(x.punkte)}</b></li>) : <li><span>Keine Bitte über den Vorschlag hinaus</span><b className="t">0,0</b></li>}
+            {/* Am Tisch koennen es viele Punkte sein: je Seite eine Summenzeile, die Einzelposten im Hover. */}
+            {(tischModus ? postenSumme(u.zusagen, "Zusagen") : u.zusagen.map((x) => ({ ...x, name: `Zusage: ${x.text}`, hover: undefined as string | undefined }))).map((x) => <li key={x.name} title={x.hover}><span>{x.name}</span><b className="t plus">+{f1(x.punkte)}</b></li>)}
+            {u.bitten.length > 0 ? (tischModus ? postenSumme(u.bitten, "Bitten") : u.bitten.map((x) => ({ ...x, name: `Bitte: ${x.text}`, hover: undefined as string | undefined }))).map((x) => <li key={x.name} title={x.hover}><span>{x.name}</span><b className="t minus">−{f1(x.punkte)}</b></li>) : <li><span>Keine Bitte über den Vorschlag hinaus</span><b className="t">0,0</b></li>}
           </ul>
         </div>
         <div className="vfolgen">
           <span className="gk">Was das fürs Vertrauen heißt{u.zielRang != null ? ` · Ziel Rang ${u.zielRang}` : ""}</span>
-          <ZielFolgeZeilen buchung={buchung} zielRang={u.zielRang} zusatz={u.folge} />
+          <ZielFolgeZeilen buchung={buchung} zielRang={u.zielRang} zusatz={u.folge} herkunft={herkunft} />
           {u.investFolge ? <div><span>Investition gehalten / nicht, Saisonende</span><b className="t"><span className="plus">{vz(u.investFolge.ok, 2)}</span> / <span className="minus">{vz(u.investFolge.nein, 2)}</span></b></div> : null}
           <div><span>Aus Zusagen und Rücklage, nächste Festlegung</span><b className={`t ${u.folge.sofort < 0 ? "minus" : u.folge.sofort > 0 ? "plus" : ""}`}>{u.folge.sofort ? vz(u.folge.sofort, 2) : "0,0"}</b></div>
           <div><span>Nächste Stufe nach oben</span><b className="t">{u.quoteBasis >= 1 ? "schon 100 %" : stufeSchwelle != null ? `ab ${f1(stufeSchwelle)}` : "—"}</b></div>
         </div>
-        <p className="regel">Regel: Gewicht ≥ Preis → Zusage. Bis 10 Punkte Lücke → Gegenangebot, wenn Zusagen sie decken. Sonst Ablehnung. Kein Würfel, keine Geldstrafe.</p>
+        <p className="regel">{tischModus ? "Regel: Gewicht ≥ Preis → Zusage. Bis 12 Punkte Lücke → Gegenvorschlag, sonst Ablehnung. Kein Würfel, keine Geldstrafe." : "Regel: Gewicht ≥ Preis → Zusage. Bis 10 Punkte Lücke → Gegenangebot, wenn Zusagen sie decken. Sonst Ablehnung. Kein Würfel, keine Geldstrafe."}</p>
       </div>
     </section>
   );
@@ -404,7 +426,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="zielzeile">
               <div className="rang t">{v0.zielRang != null ? `${v0.zielRang}.` : "—"}<small> von {ligaGroesse(gameState, teamId)}</small></div>
               <div className="folgen">
-                <ZielFolgeZeilen buchung={buchung} zielRang={v0.zielRang} zusatz={v0.folge} einheit=" Vertrauen" />
+                <ZielFolgeZeilen buchung={buchungVorschlag} zielRang={v0.zielRang} zusatz={v0.folge} einheit=" Vertrauen" herkunft={herkunft} />
                 <div><span>Folge im nächsten Jahr</span><b>neue Freigabe-Stufe</b></div>
               </div>
             </div>
@@ -413,8 +435,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         </div>
       </div>
       <div className="fuss" data-testid="budget-weg">
-        <span className="hin">Sie können den Vorschlag so annehmen oder verhandeln. Höchstens drei Schritte.</span><span className="sp" />
-        <button type="button" className="btn" onClick={() => { setWahl(budgetStartWahl(gameState, teamId)); setSchritt(3); }}>Vorschlag annehmen</button>
+        <span className="hin">{tischModus ? "Sie können den Vorschlag so annehmen oder am Tisch verhandeln." : "Sie können den Vorschlag so annehmen oder verhandeln. Höchstens drei Schritte."}</span><span className="sp" />
+        <button type="button" className="btn" onClick={() => { setWahl(budgetStartWahl(gameState, teamId)); setPunkte({}); setSchritt(3); }}>Vorschlag annehmen</button>
         <button type="button" className="btn ja" onClick={() => setSchritt(2)}>Verhandeln<BcIcon name="rechts" /></button>
       </div>
     </>
@@ -510,7 +532,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   );
 
   const schrittW = (u.wirksam.ambitionSchritt ?? (u.wirksam.ambition === "hoch" ? 1 : u.wirksam.ambition === "tief" ? -1 : 0)) as -2 | -1 | 0 | 1 | 2;
-  const ambTxt = alles ? "Alles auf eine Karte" : u.hebel ? AMBITION_NAME[schrittW] : u.wirksam.ambition === "hoch" ? "Ehrgeizig" : u.wirksam.ambition === "tief" ? "Bescheiden" : "Ziel des Vorstands";
+  const ambTxt = lageTisch && u.zielRang !== lageTisch.zielRang ? `statt Rang ${lageTisch.zielRang}` : alles ? "Alles auf eine Karte" : u.hebel ? AMBITION_NAME[schrittW] : u.wirksam.ambition === "hoch" ? "Ehrgeizig" : u.wirksam.ambition === "tief" ? "Bescheiden" : "Ziel des Vorstands";
   const rlTxt = alles
     ? "entfällt, 5 % Puffer"
     : u.wirksam.ruecklage === "eisern"
@@ -573,12 +595,21 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               <h3>Was vereinbart ist</h3>
               <dl>
                 <dt>Freigabe</dt><dd className="t">{prozent(s.wirksamerAnteil)} Transfer · {prozent(s.gehalt.quote)} Gehalt<small>Vertrauen {f1(u.vertrauen ?? 5)} aus {saisonNr <= 1 ? "der Team-Identität" : "der Vorsaison"}{s.wirksamerAnteil !== q ? `, im Gespräch ${s.wirksamerAnteil > q ? "angehoben" : "gesenkt"}` : ""}</small></dd>
-                <dt>Saisonziel</dt><dd className="t">{u.zielRang != null ? `Rang ${u.zielRang} von ${ligaGroesse(gameState, teamId)} · ` : ""}{ambTxt}<small>{zielBuchungSatz(buchung, u.zielRang, u.folge)}</small></dd>
+                <dt>Saisonziel</dt><dd className="t">{u.zielRang != null ? `Rang ${u.zielRang} von ${ligaGroesse(gameState, teamId)} · ` : ""}{ambTxt}<small>{zielBuchungSatz(buchung, u.zielRang, u.folge, herkunft)}</small></dd>
                 <dt>Rücklage</dt><dd className="t">{kasse ? <>{C(Math.max(0, kassen - s.investition.gesamt), 1)} im Draft, danach </> : null}{C(Math.max(0, s.herleitung.ruecklageZiel - ang), 1)} · {rlTxt}<small>weich: Unterschreiten kostet Vertrauen, sperrt aber nichts</small></dd>
                 {u.hebel ? <><dt>Gehaltsrahmen</dt><dd className="t">{rahmenTxt}<small>freiwillige Zusage für diese Saison, kein Deckel; kein Geldabzug</small></dd></> : null}
                 {u.hebel ? <><dt>Investitionen</dt><dd className="t">{investW > 0 ? `${INVESTITION_NAME[investW]}: ${C(s.hebel?.gebunden ?? 0, 1)} (${Math.round((s.hebel?.anteil ?? investW) * 100)} %) fest für Arena und Gebäude` : "alles in den Kader"}<small>{investW > 0 && u.investFolge ? `investiert ${vz(u.investFolge.ok, 2)} · nicht ${vz(u.investFolge.nein, 2)} Vertrauen am Saisonende; das Geld bleibt sonst in der Kasse` : "keine Zweckbindung"}</small></dd></> : null}
                 <dt>Aufteilung</dt><dd className="t">{Math.abs(um.aktuell) < 0.05 ? "wie vorgeschlagen" : um.aktuell > 0 ? `${f1(um.aktuell)} C ins Gehalt verschoben` : `${f1(-um.aktuell)} C in den Transfer verschoben`}</dd>
-                <dt>Zusagen</dt><dd>{u.urteil === "zustimmung" && u.wirksam.zusagen.filter((a) => !(u.hebel && a === "deckel")).length ? u.wirksam.zusagen.filter((a) => !(u.hebel && a === "deckel")).map((a) => BUDGET_ZUSAGE_TEXT[a]).join(" · ") : "keine weiteren"}{u.folge.sofort ? <small>Vertrauen bei der nächsten Festlegung: {vz(u.folge.sofort, 2)}</small> : null}</dd>
+                {lageTisch ? (
+                  <>
+                    <dt>Du gibst</dt><dd>{tischZeilen(lageTisch.angebot.gib, punkte)}</dd>
+                    <dt>Du bekommst</dt><dd>{tischZeilen(lageTisch.angebot.nimm, punkte)}</dd>
+                  </>
+                ) : (
+                  <>
+                  <dt>Zusagen</dt><dd>{u.urteil === "zustimmung" && u.wirksam.zusagen.filter((a) => !(u.hebel && a === "deckel")).length ? u.wirksam.zusagen.filter((a) => !(u.hebel && a === "deckel")).map((a) => BUDGET_ZUSAGE_TEXT[a]).join(" · ") : "keine weiteren"}{u.folge.sofort ? <small>Vertrauen bei der nächsten Festlegung: {vz(u.folge.sofort, 2)}</small> : null}</dd>
+                  </>
+                )}
                 <dt>Geführt von</dt><dd>{stempel ? (stempel.gefuehrtVon === "mensch" ? "dir (Mensch)" : stempel.gefuehrtVon === "ki" ? "der KI" : "dem Vorschlag des Vorstands") : "dir (Mensch)"}<small>delegiert führt die KI dasselbe Gespräch nach derselben Regel</small></dd>
               </dl>
               <div className="gilt">{kasse ? <><b className="plus">Im Startdraft zählt die Kasse.</b> Ablösen und hohe Gehälter zusammen höchstens <span className="t">{C(kasse.frei, 1)}</span>.</> : <><b className="plus">Gezeigt = gebucht.</b> Planer, Draft und Kaufsperre lesen genau diese Zahlen (<span className="t">kaufRahmen</span>).</>} Der Pflichtkader von {pflicht} ist nie gesperrt. Nachverhandeln: zwei Gespräche in der Saison.</div>
@@ -592,7 +623,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         {unterschrieben && onFertig ? (
           <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>{fertigLabel}<BcIcon name="rechts" /></button>
         ) : (
-          <button type="button" className="btn ja" data-testid="budget-unterschreiben" disabled={!darf} onClick={() => void unterschreibe(u.wirksam)} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
+          <button type="button" className="btn ja" data-testid="budget-unterschreiben" disabled={!darf} onClick={() => void unterschreibe(u.wirksam, u.urteil === "zustimmung" ? punkte : {})} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
             <BcIcon name="liste" />{unterschrieben ? "Neu unterschreiben" : u.urteil === "zustimmung" ? "Unterschreiben" : "Vorschlag unterschreiben"}
           </button>
         )}
@@ -648,7 +679,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           {u.hebel ? <div><span>davon für Ablösen</span><b className={`t ${dl((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))}`}>{dv((sA.investition.freiAbloese ?? sA.investition.gesamt) - (v0.stand.investition.freiAbloese ?? v0.stand.investition.gesamt))} C</b></div> : null}
           <div><span>{draftLage ? "Gehalt höchstens möglich" : "Gehaltstopf je Saison"}</span><b className={`t ${dl(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)}`}>{dv(sA.gehalt.gesamt - v0.stand.gehalt.gesamt)} C</b></div>
           <div><span>Kader-Ausblick</span><b className={`t ${dl(kader - kaderV0)}`}>{kader === kaderV0 ? "gleich" : `${kader > kaderV0 ? "+" : "−"}${Math.abs(kader - kaderV0)} Spieler`}</b></div>
-          <div><span>Zusätzlich bei verfehltem Ziel</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{u.folge.nein ? `${vz(u.folge.nein, 2)} Vertrauen` : "nichts"}</b></div>
+          <div><span>{lageTisch ? "Wenn Zusagen scheitern" : "Zusätzlich bei verfehltem Ziel"}</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{u.folge.nein ? `${vz(u.folge.nein, 2)} Vertrauen` : "nichts"}</b></div>
         </div>
         <div className="tisch">
           <span className="gk">Am Tisch · jeder Manager verhandelt für sich</span>
@@ -665,20 +696,109 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     </section>
   );
 
+  /* ---------------------------------------------------------------- Verhandlungstisch (Schritt 2, neue Spiele) */
+  const tischAnsicht = (() => {
+    if (!lageTisch || schritt !== 2) return null;
+    // Die Kacheln zeigen, was der Tisch bewirkt, auch solange die Waage noch nicht aufgeht.
+    const sT = u.standAntrag ?? u.stand;
+    const v = v0.stand;
+    const kT = draftKasseAus(gameState, sT);
+    const spielerFuer = (st: typeof sT, k: ReturnType<typeof draftKasseAus>) =>
+      Math.min(maxKader + jungPlaetze, Math.floor((k ? draftKassenPlaetze(k, platzFee, platzGeh) : Math.min(st.investition.gesamt / platzFee, st.gehalt.gesamt / platzGeh)) + 1e-9));
+    const art = (x: number) => (x > 0.05 ? "plus" : x < -0.05 ? "minus" : "") as TischKachel["art"];
+    const unter = (x: number) => (Math.abs(x) < 0.05 ? "unverändert" : `${x > 0 ? "+" : "−"}${f1(Math.abs(x))} C`);
+    const betrag = (name: string, jetzt: number, vorher: number): TischKachel => ({ name, wert: C(jetzt, 1), klein: unter(jetzt - vorher), art: art(jetzt - vorher) });
+    const tief = punkte.tief == null ? null : lageTisch.angebot.nimm.find((p) => p.id === "tief")?.stufen[punkte.tief] ?? null;
+    const rang: TischKachel = { name: "Saisonziel", wert: u.zielRang != null ? `Rang ${u.zielRang}` : "—", klein: tief ? (u.zielRang !== lageTisch!.zielRang ? `statt Rang ${lageTisch!.zielRang}` : `dazu ${tief.text}`) : "sein Vorschlag" };
+    const ruecklage = (st: typeof sT, k: ReturnType<typeof draftKasseAus>) => (k ? Math.max(0, st.herleitung.anfangskasse - st.investition.gesamt) : Math.max(0, st.herleitung.ruecklageZiel - st.ruecklageAnzapfen.bereitsAngezapft));
+    const rl = betrag("Rücklage", ruecklage(sT, kT), ruecklage(v, kasseV0));
+    let kacheln: TischKachel[];
+    if (kasseV0) {
+      const n = spielerFuer(sT, kT);
+      const n0 = spielerFuer(v, kasseV0);
+      const start = startZielFuer(gameState, teamId);
+      const tausch = punkte.tausch == null ? null : lageTisch.angebot.nimm.find((p) => p.id === "tausch")?.stufen[punkte.tausch] ?? null;
+      const bereich = start ? (tausch?.id === "stimmung" ? "Moral ab 60" : `${BEREICH_WORT[start.bereich]} Top ${tausch?.wert ?? start.bereichRang}`) : "—";
+      kacheln = [
+        betrag("Draft-Kasse", sT.investition.freiAbloese ?? sT.investition.gesamt, v.investition.freiAbloese ?? v.investition.gesamt),
+        { name: "Reicht für etwa", wert: `${n} Spieler`, klein: n === n0 ? `Ziel ${kaderZiel}, Pflicht ${pflicht}` : `${n > n0 ? "+" : "−"}${Math.abs(n - n0)} Spieler`, art: art(n - n0) },
+        rang,
+        { name: "Bereichsziel", wert: bereich, klein: tausch ? `statt ${start ? `${BEREICH_WORT[start.bereich]} Top ${start.bereichRang}` : "—"}` : "sein Vorschlag" },
+        rl,
+      ];
+    } else {
+      kacheln = [
+        betrag("Für Ablösen", sT.investition.freiAbloese ?? sT.investition.frei, v.investition.freiAbloese ?? v.investition.frei),
+        betrag("Für Gebäude", sT.hebel?.gebunden ?? 0, v.hebel?.gebunden ?? 0),
+        betrag("Gehaltstopf", sT.gehalt.gesamt, v.gehalt.gesamt),
+        rang,
+        rl,
+      ];
+    }
+    const eroeffnung = (() => {
+      const start = startZielFuer(gameState, teamId);
+      const q = prozent(lageTisch.q0).replace(" %", " Prozent");
+      if (lageTisch.angebot.charakter === "antreiber") return `„${v0.zielRang != null ? `Rang ${v0.zielRang}` : "Gute Ergebnisse"}${start ? ` und unter die besten ${start.bereichRang} in ${BEREICH_WORT[start.bereich]}` : ""}. Was haben Sie anzubieten?“`;
+      if (lageTisch.angebot.charakter === "kaufmann") return `„${q} Freigabe liegen bereit. Was legen Sie auf den Tisch?“`;
+      return `„${q}, wie besprochen. Was wollen Sie?“`;
+    })();
+    return (
+      <Verhandlungstisch
+        lage={lageTisch}
+        wahl={punkte}
+        onWahl={setPunkte}
+        wappen={wappen}
+        teamName={team?.name ?? teamId}
+        manager={tisch.find((z) => z.teamId === teamId)?.ownerLabel ?? "Manager"}
+        portraet={`/portraits/vorstand/${p.datei}.png`}
+        typName={CHARAKTER_TEXT[ch.charakter].name}
+        typSatz={TISCH_SATZ[ch.charakter]}
+        eroeffnung={eroeffnung}
+        kacheln={kacheln}
+        vertrauenKachel={{ gut: u.folge.ok, schlecht: u.folge.nein }}
+        onLage={() => setSchritt(1)}
+        onAbschliessen={(w) => void unterschreibe(u.wirksam, w)}
+        darf={darf}
+        meldung={meldung ?? (gekauft ? "Es wurde schon gekauft: die Vereinbarung steht." : null)}
+      />
+    );
+  })();
+
   return (
     <div className="bgs" data-testid="budget-gespraech">
       {vorstandTeam}
-      <div className="work">
-        {links}
-        <section className="pan" aria-label="Schritt">{schritt === 1 ? lage : schritt === 2 ? (u.hebel ? verhandelnHebel : verhandeln) : blatt}</section>
-        {rechts}
-      </div>
+      {tischAnsicht ? (
+        <div className="work vt" data-testid="budget-hebel">{tischAnsicht}</div>
+      ) : (
+        <div className="work">
+          {links}
+          <section className="pan" aria-label="Schritt">{schritt === 1 ? lage : schritt === 2 ? (u.hebel ? verhandelnHebel : verhandeln) : blatt}</section>
+          {rechts}
+        </div>
+      )}
     </div>
   );
 }
 
+/** Eine Seite des Tisches für die Vereinbarung: eine Zeile in Worten, die Einzelheiten im Hover. */
+function tischZeilen(punkte: Array<{ id: string; titel: string; stufen: Array<{ kurz: string; folge: string }> }>, wahl: TischWahl) {
+  const drin = punkte.flatMap((p) => {
+    const stufe = wahl[p.id as keyof TischWahl];
+    const s = stufe == null ? undefined : p.stufen[stufe];
+    return s ? [{ titel: p.titel, ...s }] : [];
+  });
+  if (!drin.length) return "nichts";
+  return <span title={drin.map((s) => `${s.titel}: ${s.folge}`).join("\n")}>{drin.map((s) => s.kurz).join(" · ")}</span>;
+}
+
+/** Die Posten einer Seite als eine Summenzeile (Verhandlungstisch). */
+function postenSumme(posten: Array<{ text: string; punkte: number }>, name: string) {
+  if (!posten.length) return [];
+  return [{ name: `${name} am Tisch (${posten.length})`, punkte: posten.reduce((x, p) => x + p.punkte, 0), hover: posten.map((p) => `${p.text}: ${f1(p.punkte)}`).join("\n") }];
+}
+
 /** Was das Saisonziel wirklich bucht: nach Endplatz, dazu der Zusatz aus dem gewählten Ehrgeiz. */
-function ZielFolgeZeilen({ buchung, zielRang, zusatz, einheit = "" }: { buchung: BudgetZielBuchung; zielRang: number | null; zusatz: { ok: number; nein: number }; einheit?: string }) {
+function ZielFolgeZeilen({ buchung, zielRang, zusatz, einheit = "", herkunft }: { buchung: BudgetZielBuchung; zielRang: number | null; zusatz: { ok: number; nein: number }; einheit?: string; herkunft: string }) {
   const amZiel = zielRang != null ? buchung.fuerPlatz(zielRang) : null;
   return (
     <>
@@ -686,7 +806,7 @@ function ZielFolgeZeilen({ buchung, zielRang, zusatz, einheit = "" }: { buchung:
       <div><span>{buchung.erwartung != null ? `Platz ${buchung.erwartung}, die Erwartung` : "Erwartung treffen"}</span><b className="t plus">+0,10{einheit}</b></div>
       <div><span>Jeder Platz besser oder schlechter</span><b className="t">±0,12{einheit}</b></div>
       {zusatz.ok || zusatz.nein ? (
-        <div><span>Dazu aus deinem Ziel: erreicht / verfehlt</span><b className="t"><span className="plus">{vz(zusatz.ok, 2)}</span> / <span className="minus">{vz(zusatz.nein, 2)}</span></b></div>
+        <div><span>Dazu aus {herkunft}: erreicht / verfehlt</span><b className="t"><span className="plus">{vz(zusatz.ok, 2)}</span> / <span className="minus">{vz(zusatz.nein, 2)}</span></b></div>
       ) : null}
     </>
   );

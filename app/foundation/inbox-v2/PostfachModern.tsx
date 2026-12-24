@@ -22,6 +22,7 @@ import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
 import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { entscheidePostfachTaste } from "@/lib/foundation/postfach-tasten";
 import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { getInboxQuickActions } from "@/lib/foundation/inbox-quick-action-service";
 import {
   KI_KREDIT_ANFRAGE_QUELLE,
@@ -665,11 +666,12 @@ export default function PostfachModern({
   onOpenTeam,
   schreibgeschuetzt = false,
 }: PostfachModernProps) {
-  const [ordner, setOrdner] = useState<PostfachOrdner>("post");
-  const [absender, setAbsender] = useState<PostfachAbsenderId | "alle">("alle");
-  const [sortierung, setSortierung] = useState<PostfachSortierung>("dring");
-  const [nurUngelesen, setNurUngelesen] = useState(false);
-  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  // Nach „Zurück“ (etwa aus dem Spielerprofil) steht das Postfach wieder so da, wie man es verlassen hat.
+  const [ordner, setOrdner] = useSeitenStand<PostfachOrdner>("postfach:ordner", "post");
+  const [absender, setAbsender] = useSeitenStand<PostfachAbsenderId | "alle">("postfach:absender", "alle");
+  const [sortierung, setSortierung] = useSeitenStand<PostfachSortierung>("postfach:sortierung", "dring");
+  const [nurUngelesen, setNurUngelesen] = useSeitenStand("postfach:nurUngelesen", false);
+  const [gewaehlt, setGewaehlt] = useSeitenStand<string | null>("postfach:gewaehlt", null);
   const [beantwortet, setBeantwortet] = useState<{ eintrag: PostfachEintrag; antwort: Antwort; ansicht: string; wartet: boolean } | null>(null);
   // Was der Manager selbst auf „ungelesen“ gestellt hat, liest das Öffnen nicht gleich wieder weg.
   const [absichtlichUngelesen, setAbsichtlichUngelesen] = useState<ReadonlySet<string>>(() => new Set());
@@ -1350,6 +1352,54 @@ function TeamLogo({ team }: { team: Team }) {
   return logo ? <img className="ibx-lg ibx-k" src={logo} alt="" /> : <span className="ibx-lg ibx-k" aria-hidden="true" />;
 }
 
+/** Die Briefe hinter einer Info-Sammelmeldung: jeder mit seinem Text und seinem eigenen Ziel. */
+function SammelListe({
+  mitglieder,
+  gameState,
+  onAktion,
+  onOpenPlayer,
+}: {
+  mitglieder: PostfachEintrag[];
+  gameState: GameState;
+  onAktion: (mitglied: PostfachEintrag, aktion: Aktion) => void;
+  onOpenPlayer?: (playerId: string) => void;
+}) {
+  return (
+    <div data-testid="postfach-sammel-liste" style={{ display: "contents" }}>
+      <div className="ibx-ab">
+        <b>Alle Meldungen</b>
+        <span>{mitglieder.length}</span>
+      </div>
+      {mitglieder.map((mitglied) => {
+        const wer = gameState.players.find((player) => player.id === mitglied.item.playerId);
+        const text = anzeigeText(gameState, mitglied.item.description);
+        const ziel = baueAktionen(mitglied).find((aktion) => aktion.art === "oeffne");
+        return (
+          <div key={mitglied.item.itemId} className="ibx-wz" data-testid="postfach-sammel-zeile">
+            <span>
+              <b>
+                {wer && onOpenPlayer ? (
+                  <NamenLink onOpen={() => onOpenPlayer(wer.id)} titel={`${wer.name} · Spielerprofil öffnen`} testId="postfach-sammel-name">
+                    {wer.name}
+                  </NamenLink>
+                ) : (
+                  wer?.name ?? mitglied.item.title
+                )}
+              </b>
+              <small>{wer && typeof text === "string" ? text.replace(`${wer.name}: `, "") : text}</small>
+            </span>
+            {ziel ? (
+              <button type="button" className="ibx-kn" onClick={() => onAktion(mitglied, ziel)} title={ziel.detail} data-testid="postfach-sammel-oeffnen">
+                {ziel.label}
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Brief({
   eintrag,
   gameState,
@@ -1579,7 +1629,9 @@ function Brief({
         ) : ziel ? (
           <p className="ibx-txt">Hier ist nichts zu entscheiden. Mehr dazu: {ziel}.</p>
         ) : null}
-        {eintrag.mitglieder ? (
+        {eintrag.mitglieder && eintrag.mitglieder[0]!.item.source !== "player_training_wish" ? (
+          <SammelListe mitglieder={eintrag.mitglieder} gameState={gameState} onAktion={onMitgliedAktion} onOpenPlayer={onOpenPlayer} />
+        ) : eintrag.mitglieder ? (
           <>
             <div className="ibx-ab">
               <b>Einzeln entscheiden</b>

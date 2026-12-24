@@ -19,6 +19,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { BcPanel } from "@/components/foundation/broadcast/BcPanel";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import { saisonzielAnzeige, type SaisonzielAnzeige } from "@/lib/board/saisonziel-anzeige";
@@ -61,8 +62,10 @@ export type FoundationSeasonFinalePanelProps = {
   busy: boolean;
   /** Nur-Lesen (fremder Spielstand) — dann keine schreibenden Knöpfe. */
   readOnly: boolean;
-  onApplyPrize: () => void;
-  onLoadNextSeasonPreview: () => void;
+  /** Gibt bei einem Fehlschlag den Satz für den Spieler zurück. */
+  onApplyPrize: () => void | Promise<string | null>;
+  /** `true`, wenn der Saisonwechsel geprüft ist und starten darf. */
+  onLoadNextSeasonPreview: () => Promise<boolean>;
   onStartNextSeason: () => void;
   onOpenDevelopment: () => void;
   onOpenRoster: () => void;
@@ -220,6 +223,18 @@ function blockerText(code: string): string {
   return BLOCKER_TEXTE[nackt] ?? code;
 }
 
+/** Der Server hat die Saisonabrechnung nicht gebucht (24.12.): vorher passierte beim Klick sichtbar nichts. */
+export function abrechnungNichtGebuchtText(ergebnis: {
+  duplicateDetected?: boolean;
+  blockingReasons?: string[];
+  summary?: { blockingReasons?: string[] };
+  error?: string;
+}): string {
+  if (ergebnis.duplicateDetected) return "Die Abrechnung ist schon gebucht. Bitte die Seite neu laden.";
+  const gruende = ergebnis.blockingReasons?.length ? ergebnis.blockingReasons : ergebnis.summary?.blockingReasons?.length ? ergebnis.summary.blockingReasons : ergebnis.error ? [ergebnis.error] : [];
+  return `Die Abrechnung wurde nicht gebucht. ${gruende.length > 0 ? Array.from(new Set(gruende.map(blockerText))).join(" · ") : "Der Server hat keinen Grund genannt."}`;
+}
+
 function formatValue(value: number | string | null): string {
   if (value == null) return "—";
   if (typeof value === "string") return value;
@@ -269,6 +284,17 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
     vertragsFehler,
     vertragsMeldung,
   } = props;
+  const [startFrage, setStartFrage] = useState(false);
+  const [abrechnungsFehler, setAbrechnungsFehler] = useState<string | null>(null);
+  const bucheAbrechnung = async () => {
+    setAbrechnungsFehler(null);
+    const fehler = await onApplyPrize();
+    if (fehler) setAbrechnungsFehler(fehler);
+  };
+  // Ein Klick genügt (24.12.): prüfen, was der Wechsel verändert, und gleich nachfragen.
+  const starteNeueSaison = async () => {
+    if (nextSeasonReady || (await onLoadNextSeasonPreview())) setStartFrage(true);
+  };
   const entscheidungen = useMemo(() => {
     const offen = offeneVertragsentscheidungen(gameState, activeTeamId);
     const spielerNachId = new Map(gameState.players.map((player) => [player.id, player] as const));
@@ -396,7 +422,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
           ? null
           : {
               label: seasonEndPayoutStatus === "pending_payout" ? "Jetzt nachbuchen" : "Abrechnung buchen",
-              onClick: onApplyPrize,
+              onClick: () => void bucheAbrechnung(),
             },
     },
     {
@@ -548,18 +574,12 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
       detail: fensterFehlt
         ? "Erst das Transferfenster zum Saisonwechsel öffnen (Schritt oben)."
         : gemeinsamesFenster
-        ? nextSeasonReady
-          ? "Alles geprüft. Der Start schreibt Entwicklung, neuen Spielplan und Formkarten — danach öffnet das Transferfenster: kaufen und verkaufen, vor dem 1. Spieltag."
-          : "Erst prüfen lassen, was der Saisonwechsel verändert — dann starten. Gekauft und verkauft wird danach im selben Fenster, vor dem 1. Spieltag der neuen Saison."
-        : nextSeasonReady
-          ? "Alles geprüft. Der Start schreibt Entwicklung, neuen Spielplan und Formkarten — danach öffnet die Kaufphase, vor dem 1. Spieltag."
-          : "Erst prüfen lassen, was der Saisonwechsel verändert — dann starten. Gekauft wird danach, vor dem 1. Spieltag der neuen Saison.",
+          ? "Schreibt Entwicklung, neuen Spielplan und Formkarten — danach öffnet das Transferfenster: kaufen und verkaufen, vor dem 1. Spieltag."
+          : "Schreibt Entwicklung, neuen Spielplan und Formkarten — danach öffnet die Kaufphase, vor dem 1. Spieltag.",
       state: readOnly || entscheidungen.length > 0 || fensterFehlt ? "blocked" : busy ? "busy" : "ready",
       action: readOnly || entscheidungen.length > 0 || fensterFehlt
         ? null
-        : nextSeasonReady
-          ? { label: "Neue Saison starten", onClick: onStartNextSeason }
-          : { label: "Saisonwechsel prüfen", onClick: onLoadNextSeasonPreview },
+        : { label: "Neue Saison starten", onClick: () => void starteNeueSaison() },
     },
   ];
 
@@ -644,7 +664,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
           steht er zuerst und beides erscheint nie gleichzeitig doppelt. */}
       {workflowError ? (
         <p className="text-negative nl-season-finale-error" role="alert" data-testid="season-finale-error">
-          {workflowError}
+          {workflowError.split(" · ").map(blockerText).join(" · ")}
         </p>
       ) : workflowBlockingReasons.length > 0 ? (
         <div className="nl-season-finale-blockers" data-testid="season-finale-blockers">
@@ -687,6 +707,11 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
               ) : (
                 <span className="nl-season-finale-step-done">{step.state === "done" ? "erledigt" : "—"}</span>
               )}
+              {step.key === "prize" && abrechnungsFehler && seasonEndPayoutStatus !== "paid" ? (
+                <p className="nl-season-finale-vertraege-hinweis is-error" role="alert" data-testid="season-finale-abrechnung-fehler">
+                  {abrechnungsFehler}
+                </p>
+              ) : null}
               {step.key === "contracts" && entscheidungen.length > 0 && onRenewPlayer && onReleasePlayer ? (
                 <ul className="nl-season-finale-vertraege" data-testid="season-finale-vertragsentscheidungen">
                   {[...entscheidungen].sort((x, y) => Number(gehtOhnehin(x.playerId)) - Number(gehtOhnehin(y.playerId))).map((eintrag) => (
@@ -759,6 +784,18 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
           ))}
         </ol>
       </BcPanel>
+      {startFrage ? (
+        <Rueckfrage
+          titel="Neue Saison starten?"
+          text="Das schreibt Entwicklung, neuen Spielplan und Formkarten und lässt sich nicht zurücknehmen."
+          jaText="Neue Saison starten"
+          onNein={() => setStartFrage(false)}
+          onJa={() => {
+            setStartFrage(false);
+            onStartNextSeason();
+          }}
+        />
+      ) : null}
     </section>
   );
 }

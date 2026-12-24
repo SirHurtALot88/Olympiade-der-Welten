@@ -4,6 +4,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
+import { getauschtesRangZiel, vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import { vereinbarungFehlt } from "@/lib/finance/vorstand-budget-gespraech";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { startZieleAktivFuer } from "@/lib/resolve/start-ziele";
@@ -53,16 +54,25 @@ export function startSchritteStand(gameState: GameState | null | undefined, team
   return { vorstandOffen: vereinbarungFehlt(gameState, teamId), sponsorOffen: startSponsorFehlt(gameState, teamId) };
 }
 
-export type StartZielText = { rang: string; bereich: string; bereichKey: "pow" | "spe" | "men" | "soc" };
+export type StartZielText = { rang: string; bereich: string; bereichKey: "pow" | "spe" | "men" | "soc"; dazu?: string };
 
-/** Die zwei festen Vorstandsziele in Worten, fuer jede Seite dieselben. */
+/**
+ * Die zwei festen Vorstandsziele in Worten, fuer jede Seite dieselben, so wie sie gewertet werden: ein ausgehandeltes Rang-Ziel und ein
+ * getauschtes Bereichsziel ERSETZEN die Zeile. `dazu` gibt es nur fuer Vereinbarungen ohne `vorstandEinZiel` (dort kommt es nur dazu).
+ */
 export function startZielText(gameState: GameState | null | undefined, teamId: string | null | undefined): StartZielText | null {
   if (!gameState || !teamId) return null;
   const ziel = startZielFuer(gameState, teamId);
   if (!ziel) return null;
+  const zustand = gameState.seasonState.vorstandBudget?.[teamId];
+  const tisch = zustand && zustand.seasonId === gameState.season.id ? zustand : null;
+  const tausch = tisch?.tisch?.bereich;
+  const bereichName = START_ZIEL_BEREICH_NAME[ziel.bereich];
+  const rang = Math.min(ziel.ligaGroesse, Math.max(1, (getauschtesRangZiel(gameState, teamId) ?? ziel.rang) + vereinbarteZielVerschiebung(gameState, teamId)));
   return {
-    rang: ziel.rang === 1 ? `Platz 1 von ${ziel.ligaGroesse}` : `Unter die besten ${ziel.rang} von ${ziel.ligaGroesse}`,
-    bereich: `${START_ZIEL_BEREICH_NAME[ziel.bereich]}: unter die besten ${ziel.bereichRang}`,
+    rang: rang === 1 ? `Platz 1 von ${ziel.ligaGroesse}` : `Unter die besten ${rang} von ${ziel.ligaGroesse}`,
+    bereich: tausch?.art === "stimmung" ? "Stimmung ab 60" : `${bereichName}: unter die besten ${tausch?.rang ?? ziel.bereichRang}`,
     bereichKey: ziel.bereich,
+    ...(tisch?.zielTief?.ausTisch && !tisch.zielTief.ersetzt ? { dazu: `Dazu vereinbart: unter die besten ${tisch.zielTief.zielRang}` } : {}),
   };
 }

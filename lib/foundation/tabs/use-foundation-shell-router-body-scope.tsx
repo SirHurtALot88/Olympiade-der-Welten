@@ -815,6 +815,7 @@ import {
   EMPTY_FEATURE_AUDIT_MATRIX,
   EMPTY_MULTI_SEASON_BALANCE_DASHBOARD,
 } from "@/lib/foundation/tabs/use-cockpit-panel-derivations";
+import { vorstandAktionAnfrage } from "@/lib/finance/vorstand-aktion-anfrage";
 import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
@@ -6455,6 +6456,15 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  /** Die Antwort aus dem Postfach kam nicht an oder war unlesbar: sagen, statt still zurückzuspringen. */
+  function meldeAntwortNichtBestaetigt() {
+    setFoundationActionFeedback({
+      tone: "warning",
+      title: "Antwort nicht bestätigt",
+      detail: "Vom Server kam keine lesbare Antwort. Bitte die Seite neu laden und prüfen, ob deine Wahl schon gilt, bevor du es noch einmal versuchst.",
+    });
+  }
+
   /**
    * Antwort auf die Kreditanfrage eines KI-Teams (18.12., Postfach): POST, dann den Spielstand neu laden. Immer das aktive Team
    * des Managers (Fog of War); die Bedingungen liest der Server aus der Anfrage, nie vom Client.
@@ -6492,6 +6502,7 @@ export function useFoundationShellRouterBodyScope({
       }
       return { ok: true, reason: null };
     } catch {
+      meldeAntwortNichtBestaetigt();
       return { ok: false, reason: "network_error" };
     }
   }
@@ -6520,6 +6531,7 @@ export function useFoundationShellRouterBodyScope({
       }
       return { ok: true, reason: null };
     } catch {
+      meldeAntwortNichtBestaetigt();
       return { ok: false, reason: "network_error" };
     }
   }
@@ -6561,6 +6573,7 @@ export function useFoundationShellRouterBodyScope({
       }
       return { ok: true, reason: null };
     } catch {
+      meldeAntwortNichtBestaetigt();
       return { ok: false, reason: "network_error" };
     }
   }
@@ -6611,6 +6624,7 @@ export function useFoundationShellRouterBodyScope({
       }
       return { ok: true, reason: null };
     } catch {
+      meldeAntwortNichtBestaetigt();
       return { ok: false, reason: "network_error" };
     }
   }
@@ -6831,17 +6845,7 @@ export function useFoundationShellRouterBodyScope({
       const response = await fetch("/api/finance/vorstand", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({
-          saveId: activeSaveId,
-          seasonId: gameState.season.id,
-          teamId: activeManagerTeamId,
-          aktion: input.aktion,
-          betrag: input.betrag,
-          antrag: input.antrag,
-          siegStufe: input.siegStufe,
-          treueStufe: input.treueStufe,
-          source: readMeta.source,
-        })),
+        body: JSON.stringify(withRoomBody(vorstandAktionAnfrage(input, { saveId: activeSaveId, seasonId: gameState.season.id, teamId: activeManagerTeamId, source: readMeta.source }))),
       });
       const payload = (await response.json()) as { ok?: boolean; reason?: string | null; meldung?: string };
       // Auch ein abgelehnter Antrag aendert den Spielstand (Vermerk fuer die Anzeige): immer neu laden.
@@ -6968,7 +6972,7 @@ export function useFoundationShellRouterBodyScope({
     /** Token aus der Vorschau, die der Nutzer gesehen hat — spart die eigene Dry-Run-Runde. */
     confirmToken?: string | null;
     /** Rückfrage mit den Zahlen der Vorschau, vor dem Buchen; `false` bricht ohne Buchung ab (nur ohne eigenen `confirmToken`). */
-    bestaetigen?: (vorschau: NonNullable<ContractRenewalApiResponse["summary"]>) => boolean;
+    bestaetigen?: (vorschau: NonNullable<ContractRenewalApiResponse["summary"]>) => boolean | Promise<boolean>;
   }): Promise<boolean> {
     if (readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
@@ -7027,7 +7031,7 @@ export function useFoundationShellRouterBodyScope({
           return false;
         }
         confirmToken = previewPayload.summary.confirmToken;
-        if (input.bestaetigen && !input.bestaetigen(previewPayload.summary)) return false;
+        if (input.bestaetigen && !(await input.bestaetigen(previewPayload.summary))) return false;
       }
 
       const applyResponse = await fetch("/api/contracts/renewal", {

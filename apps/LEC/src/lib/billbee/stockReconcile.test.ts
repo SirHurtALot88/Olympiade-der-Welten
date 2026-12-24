@@ -72,15 +72,15 @@ describe("reconcileStockFromBillbee", () => {
     expect((await db.prisma.article.findFirst())!.currentEk).toBe(3);
   });
 
-  it("bewertet einen kurz zuvor mit altem EK gebuchten Zugang nach, wenn der EK später kommt", async () => {
+  it("schreibt einen schon gebuchten Zugang nicht um, wenn danach nur der EK kommt (erst EK, dann Menge)", async () => {
     const a = await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: true, nameNormalized: normalizeArticleName(A).normalized, nameRaw: A, stock: 3, currentEk: 2 } });
-    const pu = await db.prisma.purchase.create({ data: { articleId: a.id, date: new Date(), qty: 2, unitEk: 2, source: "Billbee-Abgleich" } });
-    const lot = await db.prisma.stockLot.create({ data: { articleId: a.id, topf: "x", menge: 2, rest: 2, ekBrutto: 2, herkunft: "nachkauf", purchaseId: pu.id, am: new Date() } });
-    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 3, CostPrice: 3 }]);
-    const r = await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
-    expect(r).toMatchObject({ ekCorrected: 1, purchasesRevalued: 1 });
-    expect((await db.prisma.purchase.findUnique({ where: { id: pu.id } }))!.unitEk).toBe(3);
-    expect((await db.prisma.stockLot.findUnique({ where: { id: lot.id } }))!.ekBrutto).toBe(3);
+    const pu = await db.prisma.purchase.create({ data: { articleId: a.id, date: new Date(), qty: 1, unitEk: 2, source: "Billbee-Abgleich" } });
+    const r1 = await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn: stamm([{ Id: 1, Title: A, StockCurrent: 3, CostPrice: 3 }]), minGapMs: 0, sleep: async () => {} });
+    expect(r1).toMatchObject({ ekCorrected: 1, purchasesRevalued: 0 });
+    expect((await db.prisma.purchase.findUnique({ where: { id: pu.id } }))!.unitEk).toBe(2);
+    await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn: stamm([{ Id: 1, Title: A, StockCurrent: 4, CostPrice: 3 }]), minGapMs: 0, sleep: async () => {} });
+    const p = await db.prisma.purchase.findMany({ orderBy: { createdAt: "asc" } });
+    expect(p.map((x) => [x.qty, x.unitEk])).toEqual([[1, 2], [1, 3]]);
   });
 
   it("nimmt den bei „Gerade nachbestellt“ angegebenen EK, solange Billbee den EK nicht geändert hat", async () => {
