@@ -114,7 +114,9 @@ describe("Eine ausbleibende Buchung nennt ihren Grund", () => {
     // „bitte Cockpit pruefen" bleibt als letzter Ausweg stehen, ist aber nicht mehr die einzige
     // Auskunft: genau diese Auskunftslosigkeit hat Chris' Fall so schwer auffindbar gemacht.
     const body = commitArenaDisciplineCode();
-    expect(body).toContain("result?.blockingReasons");
+    // Gesammelt in `blockerVon` (24.12.), gelesen am Ergebnis dieses Laufs.
+    expect(body).toContain("lauf?.blockingReasons");
+    expect(body).toContain("const blockers = blockerVon(result)");
     expect(body).toContain("step.blockingReasons");
     expect(body).toContain("formatCockpitReason");
   });

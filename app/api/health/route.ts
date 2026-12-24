@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { APP_BUILD_DATE, APP_BUILD_SHA_SHORT } from "@/lib/app-version";
 import { getDatabase, getDatabasePath } from "@/lib/persistence/sqlite";
 import { speicherStandFuer } from "@/lib/persistence/speicher-stand";
+import { spielstandSchutzStand } from "@/lib/persistence/spielstand-schutz";
 import { letzterAbschluss } from "@/lib/season/abschluss-verlauf";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { leseSelftestStatusOhneZuWarten } from "@/lib/battle/arena-chromium-selftest";
@@ -56,6 +57,8 @@ export async function GET() {
       // `freemem` ist derselbe Wert, an dem der Nebenlauf seine Speichergrenze prüft.
       arbeitsspeicher: { freiGb: inGb(freemem()), gesamtGb: inGb(totalmem()) },
       letzterAbschluss: letzterAbschluss(),
+      // Spielstand-Schutz (24.12.): Stufe und Faelle aus dem Protokoll neben der Datenbank.
+      spielstandSchutz: spielstandSchutzStand(),
       arenaChromium: "status" in arenaChromium ? "pruefe" : arenaChromium.ok ? "ok" : "fehlt",
       arenaChromiumDetail: "status" in arenaChromium ? null : arenaChromium.detail,
     });

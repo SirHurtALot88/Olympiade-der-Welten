@@ -104,6 +104,10 @@ seinen Stand an und speichert; im Zwei-Spieler-Raum ist das der einzige Weg für
 Jede andere Änderung geht weiter den alten Weg. Rückweg nur Server: `OLY_TEIL_SPEICHERN=aus` (im Raum geht Merken dann wieder
 verloren). Neue Liste dazunehmen: `TEIL_LISTEN`, und der Test `tests/teil-speichern.test.ts` muss Browser und Server gleich sehen.
 
+## Spielstand-Schutz (24.12.)
+
+Jedes Speichern prüft, ob der gelesene Stand noch der gespeicherte ist, auch allein; die Schreib-Transaktion prüft noch einmal gegen andere Prozesse; ein abgebrochener gebündelter Ablauf (`gesammeltSpeichern`) soll nichts schreiben; ein Klick im Angebots-Weg schreibt einmal (nur bei `scharf`, sonst wie bisher bis zu drei Mal). Code: `lib/persistence/spielstand-schutz.ts`. Schalter `OLY_SPIELSTAND_SCHUTZ`: leer = `beobachten` (es wird nichts zusätzlich abgewiesen oder verworfen, nur protokolliert), `scharf` (abweisen/verwerfen; erst nach einer Saison ohne Fehlalarm und mit Chris' bzw. PM-Freigabe), `aus` (wie vorher). Im gemeinsamen Raum wird ein veralteter Stand in allen Stufen abgewiesen. Protokoll: `[spielstand-schutz]` im Server-Log und `spielstand-schutz.log` neben der Datenbank (übersteht Neustarts); `/api/health` → `spielstandSchutz` zeigt Stufe, Anzahl und den letzten Fall.
+
 ## Spielstand gepackt ablegen (O25, 13.12.)
 
 `season_states` (der große Spielstand-Blob, 9 bis 17 MB) kann gepackt in SQLite liegen (etwa ein Zehntel). Standard seit 14.12. gepackt
@@ -281,3 +285,11 @@ Agenten sollen Bilder direkt von `https://olympiade.duckdns.org/foundation` mach
 Nach „Neue Saison starten“ planen, verkaufen und kaufen die KI-Klubs rund eine Minute. Das rechnet ein eigener Kindprozess (`lib/season/saisonstart-kauflauf.ts`, `scripts/saisonstart-kauflauf.ts`), die Oberfläche zeigt die Schritte (`GET /api/season/preseason-workflow?saveId=…`). Solange er läuft, schreibt der Server diesen Spielstand nicht (409 `save_locked`). Geschrieben wird einmal am Ende: stirbt der Prozess oder der Server, ist die neue Saison unverändert da, und „Erneut versuchen“ bzw. das Neuladen startet den Lauf neu. Rückweg `OLY_SAISONSTART_NEBENLAUF=aus` (alter Weg im Server-Prozess); unter 1300 MB freiem Speicher (`OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB`) gilt er von selbst. Gemessen lokal mit 40 Klubs: Kindprozess rund 1,1 GB in der Spitze.
 
 Unterschied zum alten Weg: das Aufsetzen speichert die neue Saison ohne die eingefrorene Gehaltsquote, die erst beim Laden aus der Datenbank eingetragen wird (`stempleVorstandGehaltBasisMitQuote`). Der Lauf im Server-Prozess rechnete auf dem noch nicht neu geladenen Stand mit der alten Vertrauensquote (110 %), der Kindprozess lädt frisch und rechnet mit der gültigen Quote (bei M-M 125 %, Transfertopf 34,5 statt 56,4). Auch der Rückfallweg (`=aus` oder zu wenig Speicher) lädt seit dem Folge-Fix vor dem Kauffenster frisch aus der Datenbank und rechnet damit mit derselben Quote (`tests/saisonstart-rueckfall-quote.test.ts`).
+
+## Speichergrenzen im Server (24.12., Technik-Umbau Schritt 1)
+
+Stellschrauben in `deploy/hetzner/.env`, leer = Standard:
+- `OLY_MARKT_CACHE_STAENDE` (2): Spielstand-Stände, für die die Marktliste vorgehalten wird.
+- `OLY_SPIELSTAND_CACHE_STAENDE` (2, früher 8): ganze Spielstände im Speicher.
+- `OLY_WECHSEL_HEAP_MB` (1800, früher 3072): Speichergrenze des Laufs „Transferfenster zum Saisonwechsel“.
+- `OLY_WECHSEL_MIN_FREI_MB` (1300): so viel muss vor dem Start frei sein, sonst Meldung „bitte noch einmal klicken“. Wer nach einer Minute wieder klickt, startet den Lauf auch bei knappem Speicher (sonst hinge der Saisonwechsel fest); `0` prüft nicht.

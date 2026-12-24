@@ -4942,6 +4942,16 @@ export function useFoundationShellRouterBodyScope({
     if (!runCockpitMatchdayAutoRun) {
       return null;
     }
+    // Warum nicht gebucht wurde, steht am Lauf und in seinen Schritten.
+    const blockerVon = (lauf: Awaited<ReturnType<typeof runCockpitMatchdayAutoRun>>) => [
+      ...(lauf?.blockingReasons ?? []),
+      ...(lauf?.steps ?? []).flatMap((step) => step.blockingReasons ?? []),
+    ];
+    // Rechnet der Server noch (Arena-Vorlauf oder KI-Klubs), wird gleich noch einmal gefragt — und erst dann neu geladen.
+    const wartetNoch = (lauf: Awaited<ReturnType<typeof runCockpitMatchdayAutoRun>>) =>
+      pollVersuch < ARENA_VORLAUF_POLL_MAX_VERSUCHE &&
+      !(lauf?.summary?.standingsApplyAllowed ?? false) &&
+      blockerVon(lauf).some((grund) => grund === "ki_mittelrunde_laeuft" || grund === "arena_vorlauf_laeuft" || grund === "arena_eingabe_divergenz");
     // `advanceAfterCashApply: false` — die Arena schaltet NICHT selbst weiter.
     // Vorher sprang die Ansicht direkt nach D2 auf den naechsten Spieltag, und die
     // gerade gespielte Spieltagstabelle war weg, bevor man sie lesen konnte. Der
@@ -4957,16 +4967,13 @@ export function useFoundationShellRouterBodyScope({
       // Cockpit-Schalter fuer den manuellen Durchlauf.
       stopOnTie: false,
       ...(optionen.quickSim && pollVersuch === 0 ? { arenaQuickSim: true } : {}),
-    });
+    }, wartetNoch);
     const booked = result?.summary?.standingsApplyAllowed ?? false;
     if (!booked) {
       // Der eigentliche Grund steht in den Schritten des Laufs. Ihn hier zu nennen erspart den
       // Umweg ueber das Cockpit — und vor allem den Zustand, in dem der Spieltag gewertet aussieht,
       // sich aber nicht abschliessen laesst.
-      const blockers = [
-        ...(result?.blockingReasons ?? []),
-        ...(result?.steps ?? []).flatMap((step) => step.blockingReasons ?? []),
-      ];
+      const blockers = blockerVon(result);
       // ARENA-VORLAUF LAEUFT NOCH (PR 3, K1 — Opus-Review B4): kein Fehler, sondern "bitte kurz
       // warten" — der Vorlauf rechnet im Hintergrund (Plan Abschnitt 2.4), es gibt JETZT nichts zu
       // buchen, aber gleich etwas. Statt eines Fehlerbanners samt `DisciplineCommitBlockedError`
@@ -4975,8 +4982,7 @@ export function useFoundationShellRouterBodyScope({
       // (genau eine automatische Wiederholung) und B2 (Gesamt-Timeout) begrenzt, diese Schranke
       // hier ist nur die Client-Entsprechung, damit die Seite nicht ebenfalls endlos pollt).
       const kiHandeltNoch = blockers.includes("ki_mittelrunde_laeuft");
-      const vorlaufLaeuftNoch = kiHandeltNoch || blockers.includes("arena_vorlauf_laeuft") || blockers.includes("arena_eingabe_divergenz");
-      if (vorlaufLaeuftNoch && pollVersuch < ARENA_VORLAUF_POLL_MAX_VERSUCHE) {
+      if (wartetNoch(result)) {
         setFoundationActionFeedback({
           tone: "info",
           title: kiHandeltNoch ? "KI-Klubs handeln noch …" : "Arena-Duelle werden ausgetragen …",
