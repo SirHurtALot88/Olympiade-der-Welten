@@ -5,7 +5,6 @@ import { mapProduct, type MasterProduct } from "./map";
 import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
 import { applyStockChange } from "../orders/persist";
-import { revaluePurchasesOnEkChange } from "./purchases";
 import { artikelMitOffenerEbayBestellung } from "../orders/ebayOffen";
 
 export interface StockCorrection {
@@ -81,8 +80,7 @@ export async function reconcileStockFromBillbee(
       if (!opts.dryRun) {
         if (a.currentEk !== null) await prisma.ekChange.create({ data: { articleId: a.id, before: a.currentEk, after: newEk as number } });
         await prisma.article.update({ where: { id: a.id }, data: { currentEk: newEk } });
-        // Stieg der Bestand im selben Lauf, entsteht gleich ein neuer Einkauf zum neuen EK; sonst ältere Zugänge nachbewerten.
-        if (after <= a.stock) purchasesRevalued += await revaluePurchasesOnEkChange(prisma, a.id, a.currentEk, newEk as number, now);
+        // Keine Nachbewertung früherer Zugänge (Chris 24.12.2026): erst EK, dann Menge; der neue EK gilt für den nächsten Zugang.
       }
     }
     if (after === a.stock) continue;

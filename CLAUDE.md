@@ -138,7 +138,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |---|---|---|
 | Abnahme (rho, Pp), Matrix-Sperre, Spieldauer, Format-Varianten, Breaking, Fingerabdruck und Rückwege | `docs/regeln/abnahme-arena.md` | jede Änderung an Wertung, Mechanik, Rezept, Format, Dauer, Arena-Engine |
 | Form, Moral, Formkarten, Verletzung, PP-Skala, Training, Entwicklung, Vorlieben | `docs/regeln/wertung-spieler.md` | alles, was Spielerwerte, Form oder Training berührt |
-| Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Arena-Einnahmen, Medaillen, Feier, Scouting-Nebel | `docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md` | alles mit Geld, Transfers, Verträgen, Sponsoren |
+| Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Arena-Einnahmen, Medaillen, Feier, Scouting-Nebel | `docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md`, `verhandlungstisch.md` | Geld, Transfers, Verträge, Sponsoren |
 | PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve | `docs/regeln/pixellab.md` | jede Bestellung, jedes neue Bildasset |
 | Stil, Mockup-Abgleich, Sichtprüfung, Zielbildschirme, Schrift, Rangregel | `docs/regeln/ui-stil.md` | jeder Seiten-, HUD- oder Arena-Bau |
 | Sicht-Wächter, Freund/Rivale, Charakter, neue Disziplin | `docs/regeln/sicht-waechter.md`, `sozial-baustein.md`, `charakter-anweisungen.md` | Abnahme, Kontakt, Kamera, Blick |
@@ -148,7 +148,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
 | Start-Ziele: Vorstand, Sponsor, Scouting vor dem Draft (`OLY_START_ZIELE`, nur neue Spiele) | `docs/regeln/start-ziele.md` | Spielstart, Vorstandsziele, Sponsorziele vor dem Draft |
 | Ereignis-Briefe (Welt sperrt „Weiter“) | `docs/regeln/ereignisse.md` | Ereignisse, Postfach |
-| Arenabote: eine Zeitung für alle, eingefrorene Ausgaben, Gesichter | `docs/regeln/zeitung.md` | jede Änderung an der Zeitung |
+| Arenabote: eine Zeitung für alle, eingefrorene Ausgaben, Gesichter | `docs/regeln/zeitung.md` | jede Zeitungsänderung |
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |

@@ -4,6 +4,7 @@
  * nennt, WORAUF sie sich bezieht und was bei einem Bruch passiert. Reine Anzeige-Texte; gerechnet wird in `vorstand-gespraech.ts`
  * (gezeigt = gebucht), hier wird nur gelesen.
  */
+import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import { pronomen } from "@/lib/text/pronomen";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
@@ -87,7 +88,7 @@ export function gegenleistungInfo(
         ...basis,
         kurz: rang ? (rang.rang <= 1 ? "Rangziel steht schon auf Top 1" : `„${label}“ wird Top ${rang.rang - 1}`) : "kein verbindliches Rangziel",
         bezug: rang ? `Betrifft „${label}“: einen Platz besser, Top ${Math.max(1, rang.rang - 1)}.` : "Es gibt kein verbindliches Rangziel.",
-        folge: "Verfehlt: −0,5 Vertrauen.",
+        folge: vorstandEinZielAktivFuer(gameState) ? "Gewertet wird dann nur noch das neue Ziel." : "Verfehlt: −0,5 Vertrauen.",
       };
     }
     case "zusatz": {

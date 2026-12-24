@@ -68,6 +68,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     losses: losses.map((l) => ({ id: l.id, at: l.at.toISOString(), kind: l.kind, qty: l.qty, unitEk: l.unitEk, note: l.note })),
     lossCost,
     purchases: purchases.map((p) => ({
+      id: p.id,
       date: p.date.toISOString(),
       qty: p.qty,
       unitEk: p.unitEk,

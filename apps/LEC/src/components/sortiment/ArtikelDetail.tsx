@@ -36,7 +36,7 @@ interface Detail {
   kennzahlen: KennzahlenData | null;
   losses: LossRow[];
   lossCost: number;
-  purchases: { date: string; qty: number; unitEk: number; buyShipping: number; source: string }[];
+  purchases: { id: string; date: string; qty: number; unitEk: number; buyShipping: number; source: string }[];
   sales: { soldAt: string; qty: number; unitPrice: number }[];
   /** Positionen der Billbee-Bestellungen dieses Artikels (erklären Bestandsabgänge als Verkauf). */
   orderSales?: { soldAt: string; qty: number; ref: string }[];
@@ -206,6 +206,13 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
       setBusy(false);
     }
   }
+
+  const reloadDetail = () => {
+    fetch(`/api/article-detail/${encodeURIComponent(row.articleId)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: Detail) => setDetail(d))
+      .catch(() => undefined);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -797,6 +804,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
                   </tbody>
                 </table>
               )}
+              {detail.purchases.length > 0 && <EinkaufKorrektur purchases={detail.purchases} onDone={() => { reloadDetail(); refresh(); }} />}
               {detail.ekLog.length > 0 && (
                 <details className="bd-sub-det">
                   <summary title="Änderungen des Einkaufspreises laut Billbee-Liste.">EK-Verlauf ({detail.ekLog.length})</summary>
@@ -1189,5 +1197,64 @@ function EbayActions({ row, adSatz, cardmarketPfad, hidden, busy, onToggleHidden
       )}
       {row.delistMarkedAt && <span className="muted" style={{ fontSize: 12.5, alignSelf: "center" }}>{auslistText(row.delistMarkedAt)}</span>}
     </div>
+  );
+}
+
+/**
+ * Einkäufe von Hand korrigieren (Chris 24.12.2026): EK eines Einkaufs ändern oder einen Einkauf auf zwei Preise aufteilen
+ * (zwei Lieferungen zu zwei Preisen zwischen zwei Abgleichen kommen sonst als ein Zugang an). Schreibt über PATCH /api/purchase/[id].
+ */
+function EinkaufKorrektur({ purchases, onDone }: { purchases: Detail["purchases"]; onDone: () => void }) {
+  const [ek, setEk] = useState<Record<string, string>>({});
+  const [teilQty, setTeilQty] = useState<Record<string, string>>({});
+  const [teilEk, setTeilEk] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const num = (v: string | undefined) => Number((v ?? "").replace(",", "."));
+  const senden = async (id: string, body: unknown) => {
+    setBusy(true);
+    setFehler(null);
+    try {
+      const r = await fetch(`/api/purchase/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) setFehler(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "Speichern fehlgeschlagen");
+      else onDone();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <details className="bd-sub-det">
+      <summary title="EK eines erkannten Einkaufs ändern oder einen Einkauf auf zwei Preise aufteilen.">Einkäufe korrigieren ({purchases.length})</summary>
+      <table className="bd-dt-t">
+        <thead>
+          <tr><th>Datum</th><th className="r">Stück</th><th className="r">EK</th><th>Aufteilen: Stück · EK</th></tr>
+        </thead>
+        <tbody>
+          {purchases.map((p) => (
+            <tr key={p.id}>
+              <td>{day(p.date)}</td>
+              <td className="r">{p.qty}</td>
+              <td className="r">
+                <input type="text" inputMode="decimal" size={5} placeholder={p.unitEk.toFixed(2).replace(".", ",")} value={ek[p.id] ?? ""} onChange={(e) => setEk({ ...ek, [p.id]: e.target.value })} />
+                <button type="button" disabled={busy || !(num(ek[p.id]) > 0)} onClick={() => senden(p.id, { unitEk: num(ek[p.id]) })}>Setzen</button>
+              </td>
+              <td>
+                {p.qty > 1 ? (
+                  <>
+                    <input type="text" inputMode="numeric" size={2} placeholder="1" value={teilQty[p.id] ?? ""} onChange={(e) => setTeilQty({ ...teilQty, [p.id]: e.target.value })} />
+                    {" · "}
+                    <input type="text" inputMode="decimal" size={5} placeholder="EK" value={teilEk[p.id] ?? ""} onChange={(e) => setTeilEk({ ...teilEk, [p.id]: e.target.value })} />
+                    <button type="button" disabled={busy || !(num(teilQty[p.id]) >= 1) || !(num(teilEk[p.id]) > 0)} onClick={() => senden(p.id, { split: { qty: num(teilQty[p.id]), unitEk: num(teilEk[p.id]) } })}>Abteilen</button>
+                  </>
+                ) : (
+                  "—"
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {fehler && <p className="bd-none">{fehler}</p>}
+    </details>
   );
 }

@@ -162,6 +162,8 @@ import type { FoundationTableColumn } from "@/lib/foundation/foundation-table-ui
 import type { Discipline, GameInboxItem, GameState, Player, PlayerScoutIntelRecord, Team } from "@/lib/data/olyDataTypes";
 import { gelesenIdsFuer, inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
 import { zaehleUngelesenFuerTeams } from "@/lib/foundation/inbox-postfach";
+import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
+import { abrechnungNichtGebuchtText } from "@/app/foundation/season-v2/FoundationSeasonFinalePanel";
 import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-action-step";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
@@ -839,6 +841,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
    * Gehaltsverhandlung (Modal unten), Freigeben verkauft zum aktuellen Verkaufspreis über denselben Vertragsweg wie im Kader.
    * Danach wird die Saisonwechsel-Vorschau neu geholt, damit die Sperre sofort stimmt.
    */
+  const [freigabeFrage, setFreigabeFrage] = useState<{ name: string; text: string; antworte: (ja: boolean) => void } | null>(null);
   const vertragVerlaengern = (input: { playerId: string; playerName: string; contractLength: number | null }) => {
     if (!activeManagerTeamId) return;
     void props.openContractRenewalNegotiation({
@@ -853,7 +856,16 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     const anrede = pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId));
     // Erst die Vorschau, dann die Rückfrage mit dem Betrag, der wirklich gebucht wird (W2).
     const bestaetigen = (vorschau: { exitValue?: number | null }) =>
-      window.confirm(freigabeRueckfrage({ name: input.playerName, er: anrede.Er, sein: anrede.sein(), betrag: vorschau.exitValue, geldKreislaufNeu: geldKreislaufFuer(gameState) === "neu" }));
+      new Promise<boolean>((antworte) =>
+        setFreigabeFrage({
+          name: input.playerName,
+          text: freigabeRueckfrage({ name: input.playerName, er: anrede.Er, sein: anrede.sein(), betrag: vorschau.exitValue, geldKreislaufNeu: geldKreislaufFuer(gameState) === "neu" }),
+          antworte: (ja) => {
+            setFreigabeFrage(null);
+            antworte(ja);
+          },
+        }),
+      );
     void (async () => {
       const ok = await runContractRenewalAction({
         teamId: activeManagerTeamId,
@@ -2015,6 +2027,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               <span className="muted">{FOUNDATION_BUSY_NOTICES[cockpitBusyKey ?? ""]!.detail}</span>
             </div>
           </div>
+        ) : null}
+        {freigabeFrage ? (
+          <Rueckfrage
+            titel={`${freigabeFrage.name} freigeben?`}
+            text={freigabeFrage.text.replace(`${freigabeFrage.name} freigeben? `, "")}
+            jaText="Freigeben"
+            onJa={() => freigabeFrage.antworte(true)}
+            onNein={() => freigabeFrage.antworte(false)}
+          />
         ) : null}
         {foundationActionFeedback ? (
           <div
@@ -3255,14 +3276,20 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               nextSeasonReady={Boolean(preSeasonWorkflowFeed?.ok)}
               busy={Boolean(preSeasonWorkflowBusy) || cockpitBusyKey != null}
               readOnly={readMeta.readOnly}
-              onApplyPrize={() => void runCockpitCashApply(true)}
-              onLoadNextSeasonPreview={() => void runPreSeasonWorkflowPreview()}
-              onStartNextSeason={() => {
-                // Der Saisonstart schreibt Snapshot, Entwicklung, Spielplan und Formkarten —
-                // das ist nichts, was man aus Versehen ausloest.
-                if (!window.confirm("Neue Saison starten? Das schreibt Entwicklung, neuen Spielplan und Formkarten.")) return;
-                void runPreSeasonNextSeasonSetup();
+              onApplyPrize={async () => {
+                try {
+                  const ergebnis = await runCockpitCashApply(true);
+                  return !ergebnis || ergebnis.applied ? null : abrechnungNichtGebuchtText(ergebnis);
+                } catch {
+                  return "Die Abrechnung ist nicht bestätigt: Vom Server kam keine lesbare Antwort. Bitte die Seite neu laden und prüfen, ob sie schon gebucht ist.";
+                }
               }}
+              onLoadNextSeasonPreview={async () => {
+                const antwort = await runPreSeasonWorkflowPreview();
+                return Boolean(antwort && !antwort.error && antwort.summary?.ok);
+              }}
+              // Die Rückfrage vor dem Start stellt das Panel selbst (Spielfenster statt Browser-Dialog).
+              onStartNextSeason={() => void runPreSeasonNextSeasonSetup()}
               onOpenDevelopment={() => setFoundationView("trainingCompact", setActiveView, { push: true })}
               onOpenRoster={() => setFoundationView("teams", setActiveView, { push: true })}
               onOpenTransferWindow={() => void runSeasonTransition("open_transfer_window")}

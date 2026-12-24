@@ -307,7 +307,7 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
   const nr = saisonNr(gameState) ?? 1;
   const ziele: ZielEntwurf[] = [];
   for (const zusage of z.zusagen) {
-    if (zusage.art === "zielhoch" && zusage.zielRang != null) {
+    if (zusage.art === "zielhoch" && zusage.zielRang != null && !zusage.ersetzt) {
       const geschafft = rangAktuell != null && rangAktuell <= zusage.zielRang;
       const aus = verbleibendeSpieltage(gameState) === 0;
       const status: TeamSeasonObjectiveStatus = rangAktuell == null ? "open" : geschafft ? "completed" : aus ? "failed" : "open";
@@ -330,14 +330,14 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
         objectiveId: GESPRAECH_VERTRAUEN_ID,
         category: "finance",
         label: "Zusage an den Vorstand: Vertrauen eingesetzt",
-        detail: "Im Gespräch zugesagt: 0,25 Vertrauen wurden eingesetzt. Die Buchung folgt wie jede Vertrauensänderung bei der nächsten Festlegung.",
+        detail: `Im Gespräch zugesagt: ${Math.abs(zusage.betrag ?? VERTRAUEN_ZUSAGE_KOSTEN).toFixed(2).replace(".", ",")} Vertrauen wurden eingesetzt. Die Buchung folgt wie jede Vertrauensänderung bei der nächsten Festlegung.`,
         targetValue: "eingesetzt",
         currentValue: "eingesetzt",
         // Eine Zusage ist nie ein verfehltes oder gefaehrdetes Ziel: Status „offen" (kein Druck, keine Inbox-Meldung). Das Vertrauen
         // wird erst bei der naechsten Festlegung gebucht (Abrechnung, `buildTeamSeasonObjectiveSettlement`); bis dahin zaehlt der
         // Wert ohne die Kosten (`calculateBoardConfidence` laesst dieses Ziel in der laufenden Summe aus).
         status: "open",
-        boardConfidenceDelta: VERTRAUEN_ZUSAGE_KOSTEN,
+        boardConfidenceDelta: zusage.betrag ?? VERTRAUEN_ZUSAGE_KOSTEN,
         source: "vorstand_gespraech_zusage",
         laufzeit: { vonSaisonNr: nr, bisSaisonNr: nr },
       });
