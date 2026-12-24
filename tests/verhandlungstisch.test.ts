@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { startZielText } from "@/lib/board/start-schritte";
 import { getTeamObjectives, zaehltInsLaufendeVertrauen } from "@/lib/board/team-season-objectives-service";
+import { vorstandAktionAnfrage } from "@/lib/finance/vorstand-aktion-anfrage";
 import { liesBudgetEntwurf, merkeBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
 import { BUDGET_VORSCHLAG, beurteileBudgetWahl, kiBudgetWahl, lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
 import {
@@ -154,10 +155,15 @@ describe("Verhandlungstisch im echten neuen Spiel", () => {
     expect(startZielText(zurueck.gameState, "S-C")).toEqual(vorher);
   });
 
-  it("der Schreibweg der App reicht die Auswahl an den Server weiter (sonst wird der leere Vorschlag unterschrieben)", () => {
+  it("die Auswahl kommt im Request an: Punkte, Wahl und Ziel des Teams (sonst wird der leere Vorschlag unterschrieben)", () => {
+    const kontext = { saveId: "s", seasonId: "season-1", teamId: "S-C", source: "sqlite" };
+    const tisch = JSON.parse(JSON.stringify(vorstandAktionAnfrage({ aktion: "tisch_unterschreiben", punkte: { tief: 0, star: 1 } }, kontext)));
+    expect(tisch).toEqual({ aktion: "tisch_unterschreiben", punkte: { tief: 0, star: 1 }, ...kontext });
+    const alt = JSON.parse(JSON.stringify(vorstandAktionAnfrage({ aktion: "budget_unterschreiben", wahl: { ...BUDGET_VORSCHLAG, ambition: "tief" } }, kontext)));
+    expect(alt.wahl).toEqual({ ...BUDGET_VORSCHLAG, ambition: "tief" });
+    // Und genau diese Funktion baut den Request der App.
     const hook = fs.readFileSync(path.join(__dirname, "../lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx"), "utf8");
-    const funktion = hook.slice(hook.indexOf("async function vorstandBudgetAktion"), hook.indexOf("async function ausruestungAktion"));
-    expect(funktion).toContain("...input,");
+    expect(hook.slice(hook.indexOf("async function vorstandBudgetAktion"), hook.indexOf("async function ausruestungAktion"))).toContain("vorstandAktionAnfrage(input,");
   });
 
   it("zwei Manager kommen sich nicht in die Quere", () => {

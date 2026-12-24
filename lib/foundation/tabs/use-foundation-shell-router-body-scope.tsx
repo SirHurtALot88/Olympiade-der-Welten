@@ -814,6 +814,7 @@ import {
   EMPTY_FEATURE_AUDIT_MATRIX,
   EMPTY_MULTI_SEASON_BALANCE_DASHBOARD,
 } from "@/lib/foundation/tabs/use-cockpit-panel-derivations";
+import { vorstandAktionAnfrage } from "@/lib/finance/vorstand-aktion-anfrage";
 import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
@@ -6823,15 +6824,7 @@ export function useFoundationShellRouterBodyScope({
       const response = await fetch("/api/finance/vorstand", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({
-          saveId: activeSaveId,
-          seasonId: gameState.season.id,
-          teamId: activeManagerTeamId,
-          // Alle Angaben weiterreichen: auch `wahl` (Budget-Gespraech) und `punkte` (Verhandlungstisch). Einzeln aufgezaehlt fehlten sie,
-          // und der Server unterschrieb den leeren Vorschlag statt der Auswahl des Managers.
-          ...input,
-          source: readMeta.source,
-        })),
+        body: JSON.stringify(withRoomBody(vorstandAktionAnfrage(input, { saveId: activeSaveId, seasonId: gameState.season.id, teamId: activeManagerTeamId, source: readMeta.source }))),
       });
       const payload = (await response.json()) as { ok?: boolean; reason?: string | null; meldung?: string };
       // Auch ein abgelehnter Antrag aendert den Spielstand (Vermerk fuer die Anzeige): immer neu laden.
