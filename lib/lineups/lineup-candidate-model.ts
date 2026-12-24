@@ -1052,7 +1052,7 @@ export function buildTeamdeckCandidateEntries(input: {
         // Wort. Warum ein Spieler nicht geht, sah man erst im Hovertext — eine Verletzung war
         // damit vor dem Setzen nicht erkennbar, obwohl sie der haeufigste und wichtigste Grund
         // ist. Genau so gemeldet: "verletzungen muessen im ui direkt erkennbar sein".
-        shortReason = activeSlotCandidate.blockReason === "player_injured_unavailable" ? (player.gesperrt ? (player.neuzugang ? "Neu dabei" : player.verweigert ? "Tritt nicht an" : "Gesperrt") : "Verletzt") : "blockiert";
+        shortReason = player.verweigert && activeSlotCandidate.blockReason === "player_injured_unavailable" ? "Tritt nicht an" : activeSlotCandidate.blockReason === "player_injured_unavailable" ? (player.gesperrt ? (player.neuzugang ? "Neu dabei" : "Gesperrt") : "Verletzt") : "blockiert";
       } else if (istVerletztUndNichtEinsetzbar(player)) {
         /**
          * GEMELDET (`9ykeqt`, „Spieltag · Einsatzliste", Spielstand `swnjlk`, Saison 1, MD10):
