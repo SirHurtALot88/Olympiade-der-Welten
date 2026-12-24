@@ -164,11 +164,12 @@ export default function LigaDraftSeite({
   const fortsetzGesehen = useRef<number | null>(null);
   useEffect(() => {
     if (!ansicht || ansicht.status !== "laeuft" || ansicht.wartetAufStart || !ansicht.amZug?.automatisch || draft.hintergrund || draft.busy) return;
-    if (!setupFehlgeschlagen && draft.tempo > 0) return; // läuft der Takt selbst (ki_schritt), nichts zu tun
+    // Läuft der Takt selbst (ki_schritt) oder „Immer vorspulen“, ist nichts zu tun; nach der Pause-Taste startet auch nichts.
+    if (!setupFehlgeschlagen && (draft.tempo > 0 || draft.pausiert)) return;
     if (fortsetzGesehen.current === ansicht.stand) return;
     fortsetzGesehen.current = ansicht.stand;
     void aktionen.kiHintergrund(true);
-  }, [ansicht, draft.hintergrund, draft.busy, draft.tempo, setupFehlgeschlagen, aktionen]);
+  }, [ansicht, draft.hintergrund, draft.busy, draft.tempo, draft.pausiert, setupFehlgeschlagen, aktionen]);
 
   // Waehrend der Draft laeuft, fuehrt diese Seite den Kopf selbst (unten); der allgemeine Abgleich wuerde bei jedem eigenen Zug 15 MB nachladen.
   // Ist der Draft fertig oder die Seite verlassen, greift er wieder (lib/foundation/stand-abgleich.ts).
@@ -596,12 +597,12 @@ export default function LigaDraftSeite({
         <div className="drf-leerzeile" data-testid="draft-laedt">{draft.geladen ? "Für diese Saison gibt es keinen Draft." : "Draft wird geladen …"}</div>
       ) : ans === "tafel" ? (
         <div className="tf drf-seite">
-          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} setVor={draft.setVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} zeig={draft.zeig} /></div>
+          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} zeig={draft.zeig} /></div>
           <PickTafel k={kontext} />
         </div>
       ) : ans === "liga" ? (
         <div className="tf drf-seite">
-          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} setVor={draft.setVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} zeig={draft.zeig} /></div>
+          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} zeig={draft.zeig} /></div>
           <DraftLiga k={kontext} gameState={gameState} />
         </div>
       ) : ans === "ende" && ansicht.status === "fertig" ? (
@@ -621,7 +622,7 @@ export default function LigaDraftSeite({
       ) : (
         <div className="dv drf-seite" data-testid="draft-live">
           <div className="folge df">
-            <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} setVor={draft.setVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} zeig={draft.zeig} />
+            <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} zeig={draft.zeig} />
           </div>
           <div className="lsp">
             {mein?.status === "nachzug" && !schau ? <NachzugPanel k={kontext} /> : <AmZug k={kontext} zeig={draft.zeig} />}

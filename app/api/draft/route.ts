@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
  *        -> { ansicht: LigaDraftAnsicht | null, hintergrundLaeuft }
  *   POST /api/draft { saveId, teamId, aktion, erwarteteNr, … , roomCode/participantId/seatToken/userId }
  *
- * Aktionen: `ki_schritt` (maxPicks, Standard 1, hoechstens 8), `ki_hintergrund` (KI faehrt im Hintergrund bis zum
+ * Aktionen: `ki_schritt` (maxPicks, Standard 1, hoechstens 8), `ki_anhalten` (Hintergrundlauf nach dem Schub anhalten), `ki_hintergrund` (KI faehrt im Hintergrund bis zum
  * naechsten Menschen), `pick` (playerId), `auslassen`, `fertig`, `ueberspringen` (variante "A" | "B"), `auto_pick` (an,
  * optional zielTeamId: fuer ein fremdes Team nur der Gastgeber), `starten` (Gastgeber; legt den Draft an, falls keiner
  * laeuft), `abbrechen` (Gastgeber; Draft -> fertig, Marktsperre weg).
@@ -39,6 +39,7 @@ import {
   frageDraftLaufzeit,
   frageDraftPreis,
   bucheMenschUeberspringen,
+  halteHintergrundLaufAn,
   istHintergrundLaufAktiv,
   laufeKiImHintergrund,
   laufeKiZuegeMitClaude,
@@ -68,6 +69,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 type DraftAktion =
   | "ki_schritt"
   | "ki_hintergrund"
+  | "ki_anhalten"
   | "pick"
   | "preis_fragen"
   | "laufzeit_fragen"
@@ -83,6 +85,7 @@ type DraftAktion =
 const AKTIONEN = new Set<DraftAktion>([
   "ki_schritt",
   "ki_hintergrund",
+  "ki_anhalten",
   "pick",
   "preis_fragen",
   "laufzeit_fragen",
@@ -292,6 +295,12 @@ export async function POST(request: Request) {
     if (aktion === "laufzeit_fragen") {
       if (!body.playerId) return fehler("playerId_fehlt", 400);
       return NextResponse.json({ success: true, angebot: frageDraftLaufzeit({ persistence, saveId, teamId, playerId: body.playerId }) });
+    }
+
+    // Pause bzw. „Immer vorspulen“ aus: schreibt nichts, der laufende Vorlauf hört nach seinem Schub auf.
+    if (aktion === "ki_anhalten") {
+      halteHintergrundLaufAn(saveId);
+      return NextResponse.json({ success: true });
     }
 
     let ergebnis: Record<string, unknown> = {};

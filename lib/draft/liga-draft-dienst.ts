@@ -1268,6 +1268,11 @@ export function setzeLiegengebliebenenLaufFort(input: { persistence: Persistence
   return true;
 }
 
+/** Pause bzw. „Immer vorspulen“ aus: ein laufender Hintergrundlauf hört nach seinem aktuellen Schub auf. Ändert nichts am Spielstand. */
+export function halteHintergrundLaufAn(saveId: string): void {
+  if (laufendeHintergrundLaeufe.has(saveId)) hintergrundAbbruch.add(saveId);
+}
+
 export function istHintergrundLaufAktiv(saveId: string): boolean {
   return laufendeHintergrundLaeufe.has(saveId);
 }
