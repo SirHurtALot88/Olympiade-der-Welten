@@ -19,6 +19,10 @@ Chris, 24.12.: „im browser live dauern die 44 picks deutlich länger als gerad
 - **Gleiche Programmversion:** der PC holt den Commit des Servers (`/api/health`), dazu Schema-Kennung bei jedem Austausch. Die nicht geheimen `OLY_…`-Regelschalter des Servers gelten auch am PC.
 - **Grenzen:** nur Spiele des Standard-Besitzers (Chris), weil das lokale Spiel ohne Anmeldung läuft. Spiele in einem gemeinsamen Raum bleiben auf dem Server. Am PC lässt sich kein Spielstand neu anlegen oder kopieren (klare Absage), er käme nicht auf die Website. In der Datenbank steht als Gerät nur „PC“, weil sie in den öffentlichen Zweig `live-save` wandert.
 
+## Start
+
+Bei mehreren Spielständen fragt das Fenster „Welches Spiel?“ und geht nach 5 Sekunden ohne Eingabe mit dem zuletzt an diesem PC gespielten Stand weiter (beim ersten Mal: dem zuletzt auf der Website gewählten). Eine Taste hält den Countdown an. Code: `lib/pc-abgleich/spielwahl.ts`.
+
 ## Teile
 
 | Teil | Ort |
