@@ -67,7 +67,32 @@
     const N=versucheVorgabe!=null?versucheVorgabe:(ghSandsackFlag()>0?3:hebenVersucheAnzahl());
     art.rundenN=2*N;
   }
+  // VERLETZUNG ALS MOMENT und FREUND/RIVALE auf der Buehne (23.12.): Plan und Beziehungen je Teilnehmer (WeakMap, keine Felder am Teilnehmer) und die Nachlese des laufenden Spiels.
+  let buehnePlan=new WeakMap(), buehneVorfaelle=[], buehneSozListe=[];
+  let buehneVmSzene=null, buehneRufSzene=null;   // Anzeige: gerade enthuellter Moment bzw. Ruf (Buehnenzeit t0), beim Enthuellen gesetzt
+  const BUEHNE_VM=Object.freeze({halt:2.6, ruf:2.4});
+  // Beim Enthuellen: Marke ueber dem Kopf, Meldung im Spielverlauf, die Schau haelt kurz (die Rechnung ist laengst fertig).
+  function buehneVmEnthuellen(v,ruf){
+    if(v){
+      buehneVmSzene={...v, t0:buehneT}; momentVerletzt.add(v.n);
+      buehneBlockPauseBis=Math.max(buehneBlockPauseBis,buehneT+BUEHNE_VM.halt);
+      feed(v.side,verletzungsSatz(v.n,v.von,v.art,v.name,v.raus),true,undefined,"verletzt",undefined,v.n);
+    }
+    if(ruf){
+      const vor=(n)=>String(n).split(" ")[0], text=sozGrund(ruf.absicht||"angreifen",vor(ruf.a),vor(ruf.b),ruf.w);
+      buehneRufSzene={...ruf, text, t0:buehneT};
+      feed(ruf.side,sozGrund(ruf.absicht||"angreifen",ruf.a,ruf.b,ruf.w)+".",false);
+    }
+  }
+  const buehneVmAktiv=()=>buehneVmSzene&&buehneT-buehneVmSzene.t0>=0&&buehneT-buehneVmSzene.t0<BUEHNE_VM.halt?buehneVmSzene:null;
+  const buehneRufAktiv=()=>buehneRufSzene&&buehneT-buehneRufSzene.t0>=0&&buehneT-buehneRufSzene.t0<BUEHNE_VM.ruf?buehneRufSzene:null;
+  function buehneNachlese(){
+    const r={}; if(buehneVorfaelle.length)r.verletzungen=buehneVorfaelle.map(v=>({...v}));
+    const b=sozNachlese(buehneSozListe); if(b.length)r.begegnungen=b;
+    return r;
+  }
   function bauBuehne(saat){
+    buehnePlan=new WeakMap(); buehneVorfaelle=[]; buehneSozListe=[]; buehneVmSzene=null; buehneRufSzene=null; momentVerletzt.clear();
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; buehneUhrAbzug=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
     buehneGruppenGroesse=1;
     tennisDruckSigmaSetzen();
@@ -181,6 +206,7 @@
       // fliesst hier nur als LESBARER Name statt als Id in TEILNEHMER, nirgends in
       // wert()/rr()/eig/R2 oben.
       const slotLabel=sl?((slotsVon(buehneDisc).find(s=>s.id===sl)||{}).label||null):null;
+      const vmPlan=verletzungsPlan(p,buehneDisc);
       const L={id:id++,n:p.n,side:seite,seite,vx:0,vy:0,down:false,lunge:0,
         groesse:p.groesse??null, attr, vizSlotLabel:slotLabel,
         // DIESELBE LUECKE WIE IM FELDSPIEL, hier nie geschlossen (Chris' Fund vom
@@ -210,6 +236,7 @@
       // reagiert auf den Stand seines Duells) und laesst sich deshalb nicht je Teilnehmer
       // fuer sich ausrechnen — baueHebenDuelle() macht das unten, nachdem beide Seiten
       // stehen. Fuer die sechs anderen Buehnen-Disziplinen aendert sich hier nichts.
+      if(vmPlan||p.bz)buehnePlan.set(L,{vm:vmPlan,bz:p.bz,fertig:false});
       if(art.heben){ TEILNEHMER.push(L); return; }
       // SCHATZSUCHE (I-Spy, PR 1) GEHT HIER EBENFALLS NICHT DURCH, aus demselben Grund wie
       // Heben direkt darueber: die zwoelf Fundorte sind EIN geteilter, veraenderlicher

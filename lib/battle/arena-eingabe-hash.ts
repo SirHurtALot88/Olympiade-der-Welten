@@ -22,6 +22,7 @@ import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
+import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
@@ -243,8 +244,10 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "takeshis-castle" ? { takeshiKurs: takeshiKursFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur fuer Takeshi und nur unter "pool" -- ein Vorlauf des heutigen Takeshi behaelt seinen Hash.
       ...(input.disciplineId === "takeshis-castle" && takeshiPoolAktivFuer(input.gameState, input.matchdayId) ? { takeshiPool: "pool" } : {}),
-      // SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur Zeitfahren und Takeshi, nur die neue Regel -- jede andere Disziplin behaelt ihren Hash.
-      ...(input.disciplineId === "time-trial" || input.disciplineId === "takeshis-castle" ? sozialBausteinUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
+      // SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur angeschlossene Disziplinen und nur die neue Regel -- alles andere behaelt seinen Hash.
+      ...sozialBausteinUmschlag(input.gameState, input.disciplineId, input.matchdayId),
+      // CHARAKTER UND ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): nur TDM und Zeitfahren, nur die neue Regel -- Anweisungen und Charakterwerte aendern das Ergebnis.
+      ...(input.disciplineId === "tdm" || input.disciplineId === "time-trial" ? charakterAnweisungenUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
       // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): nur Showcase, Wettessen, Speed-Schach; jede andere Disziplin behaelt ihren Hash.
       ...(istBuehneInhaltDisziplin(input.disciplineId) ? { buehneInhalt: buehneInhaltFuer(input.gameState, input.disciplineId, input.matchdayId) } : {}),
       // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): nur Hockey, Basketball, Gewichtheben, Spurt; jede andere Disziplin behaelt ihren Hash.
@@ -322,6 +325,7 @@ export function berechneMiniDmFfaEingabeHash(input: {
         // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Zielwahl/Laufwege bestimmen den Pod mit.
         kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId),
         // KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): nur unter dem Stempel (ohne bleibt der Hash wie vorher).
+        ...sozialBausteinUmschlag(input.gameState, "mini-dm", input.matchdayId),
         ...kampfRollenUmschlag(input.gameState, input.matchdayId),
       }),
     )
@@ -376,7 +380,7 @@ export function berechneBahnPodEingabeHash(input: {
         // TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur fuer Takeshi und nur unter "pool" -- ein Vorlauf des heutigen Takeshi (und jede andere
         // Bahn-Pod-Disziplin) behaelt Zeichen fuer Zeichen seinen Hash.
         ...(input.disciplineId === "takeshis-castle" && takeshiPoolAktivFuer(input.gameState, input.matchdayId) ? { takeshiPool: "pool" } : {}),
-        ...(input.disciplineId === "takeshis-castle" ? sozialBausteinUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
+        ...sozialBausteinUmschlag(input.gameState, input.disciplineId, input.matchdayId),
       }),
     )
     .digest("hex");

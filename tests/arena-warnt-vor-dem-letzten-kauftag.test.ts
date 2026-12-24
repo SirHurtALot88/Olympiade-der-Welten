@@ -34,7 +34,7 @@ function spielstand(input: {
   currentMatchday?: number;
   matchdayStatus?: string;
   mitErgebnis?: boolean;
-  teams?: Array<{ teamId: string; cash: number; manuell: boolean }>;
+  teams?: Array<{ teamId: string; cash: number; manuell: boolean; besitzer?: string }>;
 }): GameState {
   const teams = input.teams ?? [
     { teamId: "S-C", cash: 24.5, manuell: true },
@@ -58,7 +58,7 @@ function spielstand(input: {
       teamControlSettings: Object.fromEntries(
         teams.map((team) => [
           team.teamId,
-          { teamId: team.teamId, controlMode: team.manuell ? "manual" : "ai", ownerId: team.manuell ? "user_local" : null },
+          { teamId: team.teamId, controlMode: team.manuell ? "manual" : "ai", ownerId: team.manuell ? (team.besitzer ?? "user_local") : null },
         ]),
       ),
       matchdayResults: input.mitErgebnis
@@ -72,6 +72,17 @@ describe("Die Warnung erscheint genau im letzten Moment, in dem sie noch nützt"
   it("neue Saison, Spieltag 1 offen, Geld auf dem Konto → Warnung mit Kontostand", () => {
     // Der gemeldete Fall. Vorher stand hier nichts, und das Fenster fiel wortlos zu.
     expect(ermittleKaufphasenWarnung(spielstand({}))).toEqual({ kontostand: 24.5, teamCount: 1 });
+  });
+
+  it("zu zweit: gezählt wird nur das Geld der eigenen Teams", () => {
+    const zuZweit = spielstand({
+      teams: [
+        { teamId: "P-S", cash: 24.5, manuell: true },
+        { teamId: "M-S", cash: 40, manuell: true, besitzer: "franky_remote_placeholder" },
+      ],
+    });
+    expect(ermittleKaufphasenWarnung(zuZweit, "P-S")).toEqual({ kontostand: 24.5, teamCount: 1 });
+    expect(ermittleKaufphasenWarnung(zuZweit, "M-S")).toEqual({ kontostand: 40, teamCount: 1 });
   });
 
   it("sobald der Spieltag ein Ergebnis trägt, ist die Warnung gegenstandslos", () => {

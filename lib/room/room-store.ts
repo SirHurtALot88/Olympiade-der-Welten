@@ -323,6 +323,7 @@ export function createRoom(
           source: "host_seat_reclaimed_by_identity",
         });
         syncPlayers(existingRoom);
+        heileRaumSpielstand(existingRoom, options?.persistence);
         return { room: existingRoom, seat: reclaimedSeat };
       }
 
@@ -465,6 +466,62 @@ function wendeOwnershipPresetGnaedigAn(
   }
 }
 
+/** Der Sitz, dessen Teilnehmer zu diesem Zugang gehoert (Sitz A zuerst). Vergibt ein neues Token, der alte gilt nicht mehr. */
+function gibEigenenPlatzZurueck(room: RuntimeRoom, socketId: string, ownerId: string): RoomSeat | null {
+  const role = (["A", "B"] as const).find((kandidat) => {
+    const seat = room.seats[kandidat];
+    return Boolean(seat) && room.state.roomParticipants.some((entry) => entry.participantId === seat!.participantId && entry.userId === ownerId);
+  });
+  if (!role) return null;
+
+  const seat = buildSeat(role, socketId, room.seats[role]!.participantId);
+  room.seats[role] = seat;
+  room.state.roomParticipants = room.state.roomParticipants.map((participant) =>
+    participant.participantId === seat.participantId
+      ? { ...participant, connectionStatus: "online", lastSeenAt: new Date().toISOString() }
+      : participant,
+  );
+  room.state.actionLog.push(
+    createActionLogEntry({ actorRole: role, type: "player_rejoined", message: "Platz über die Anmeldung zurückgeholt." }),
+  );
+  room.state = appendRoomEvent(room.state, "room_state_updated", { source: "seat_reclaimed_by_identity" });
+  syncPlayers(room);
+  return seat;
+}
+
+/**
+ * RAUM UND SPIELSTAND MUESSEN DASSELBE SAGEN (23.12.): fuehrt der Spielstand ein Team als von Hand, das im Raum die KI fuehrt,
+ * wartet der Spieltag auf jemanden, der gar nicht aufstellen darf. Solche Teams gehen im Spielstand zurueck an die KI. Nur nach
+ * dem Spielstart, nur Teams von Chris/Franky (Ramonas eigene Teams bildet der Raum nicht ab), nie ohne verbleibendes Menschenteam.
+ */
+function heileRaumSpielstand(room: RuntimeRoom, persistence?: PersistenceService) {
+  const { status, saveId } = room.state.multiplayerRoom;
+  if (status === "lobby" || isSandboxRoomSave(saveId)) return;
+  try {
+    const service = persistence ?? createPersistenceService();
+    const save = service.getSaveById(saveId);
+    if (!save) return;
+    const kiImRaum = new Set(room.state.teamOwnership.filter((entry) => entry.controllerType === "ai").map((entry) => entry.teamId));
+    const settings = buildTeamControlSettingsMap(save.gameState.teams, save.gameState.seasonState.teamControlSettings);
+    const { chrisTeamIds, frankyTeamIds } = deriveChrisFrankyTeamIdsFromSettings(save.gameState.teams, settings);
+    if (![...chrisTeamIds, ...frankyTeamIds].some((teamId) => kiImRaum.has(teamId))) return;
+    const chris = chrisTeamIds.filter((teamId) => !kiImRaum.has(teamId));
+    const franky = frankyTeamIds.filter((teamId) => !kiImRaum.has(teamId));
+    if (chris.length + franky.length === 0) return;
+    service.saveSingleplayerState(
+      save.saveId,
+      applyGameModeOwnership(save.gameState, {
+        saveMode: resolveFoundationSaveModeForPreset(room.state.multiplayerRoom.createdWithPreset),
+        chrisTeamIds: chris,
+        frankyTeamIds: franky,
+      }),
+    );
+  } catch (error) {
+    // Ein misslungener Abgleich darf niemanden vor der Tuer stehen lassen.
+    console.error("Raum und Spielstand konnten nicht abgeglichen werden", error);
+  }
+}
+
 export function joinRoom(
   roomCode: string,
   socketId: string,
@@ -480,6 +537,15 @@ export function joinRoom(
 
   if (!room) {
     return { ok: false as const, error: RAUM_NICHT_GEFUNDEN_MELDUNG };
+  }
+
+  // ZURUECK AUF DEN EIGENEN PLATZ (23.12.): derselbe Zugang, dem ein Sitz gehoert, bekommt ihn auch auf einem neuen Browser oder
+  // Geraet wieder, Host wie Mitspieler. Allein die serverseitig gepruefte Sitzung zaehlt (`sessionUser` aus dem Cookie), nie ein
+  // vom Browser geschickter Name. Ohne Login gibt es keinen solchen Nachweis, dann bleibt alles wie bisher.
+  const zurueck = sessionUser?.ownerId ? gibEigenenPlatzZurueck(room, socketId, sessionUser.ownerId) : null;
+  if (zurueck) {
+    heileRaumSpielstand(room, options?.persistence);
+    return { ok: true as const, room, seat: zurueck };
   }
 
   if (room.seats.B) {
@@ -582,7 +648,7 @@ export function joinRoom(
   return { ok: true as const, room, seat: room.seats.B };
 }
 
-export function rejoinRoom(roomCode: string, seatToken: string, socketId: string) {
+export function rejoinRoom(roomCode: string, seatToken: string, socketId: string, options?: { persistence?: PersistenceService }) {
   const normalizedCode = roomCode.trim().toUpperCase();
   const room = runtimeRooms.get(normalizedCode);
 
@@ -612,6 +678,7 @@ export function rejoinRoom(roomCode: string, seatToken: string, socketId: string
   );
   room.state = appendRoomEvent(room.state, "room_state_updated", { source: "participant_rejoined", participantId: seat.participantId });
   syncPlayers(room);
+  heileRaumSpielstand(room, options?.persistence);
 
   return { ok: true as const, room, seat };
 }
@@ -747,6 +814,11 @@ function evictRoomIfExpired(room: RuntimeRoom, nowMs: number): boolean {
   // fuer immer stehen, siehe Kommentar an `removeRoomFromActiveSet`.
   removeRoomFromActiveSet(room);
   return true;
+}
+
+/** Alle Raeume, die noch leben (verfallene werden dabei wie bei `getRoom` ausgeraeumt). */
+export function alleOffenenRaeume(): RuntimeRoom[] {
+  return [...runtimeRooms.keys()].map((roomCode) => getRoom(roomCode)).filter((room): room is RuntimeRoom => Boolean(room));
 }
 
 export function getActiveRoomBySaveId(saveId: string) {

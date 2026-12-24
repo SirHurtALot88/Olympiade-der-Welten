@@ -18,7 +18,6 @@ import { klubKlick, teamIdsVon, zaehleBesitz, type KlubBesitz, type MenschWer, t
 
 export type Schnellwahl = "solo" | "online" | "frei";
 
-export const SOLO_KLUBS = ["M-M"];
 export const ONLINE_CHRIS_KLUBS = ["P-S", "D-P", "M-M", "V-W"];
 export const ONLINE_FRANKY_KLUBS = ["M-S", "P-C", "C-S", "G-G"];
 
@@ -40,7 +39,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
   const [sandbox, setSandboxRoh] = useState(false);
   const [nebelAus, setNebelAusRoh] = useState(false);
   const [schnell, setSchnell] = useState<Schnellwahl>("frei");
-  const [besitz, setBesitz] = useState<KlubBesitz>({ "M-M": "chris" });
+  const [besitz, setBesitz] = useState<KlubBesitz>({});
   const [ligaOverride, setLigaOverride] = useState<Record<string, LeagueTier> | null>(null);
   const [pinsel, setPinsel] = useState<Wer>("chris");
   const [stufe, setStufeRoh] = useState<Record<MenschWer, DelegationStufe>>({
@@ -58,6 +57,8 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
   const [fehler, setFehler] = useState<string | null>(null);
   const [hinweis, setHinweis] = useState<string | null>(null);
   const [angelegt, setAngelegt] = useState<NewGameSetupApplyResult | null>(null);
+  /** Meldung „Bitte wähle ein Team“: nach „Anlegen“ oder „Setup prüfen“ ohne eigenen Klub. */
+  const [teamFehlt, setTeamFehlt] = useState(false);
   const [basisGeladen, setBasisGeladen] = useState(false);
   const laufNr = useRef(0);
 
@@ -65,7 +66,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     const c = teamIdsVon(besitz, "chris");
     const f = teamIdsVon(besitz, "franky");
     const r = teamIdsVon(besitz, "ramona");
-    if (schnell === "solo" && gleich(c, SOLO_KLUBS) && f.length === 0 && r.length === 0) return "solo_1";
+    if (schnell === "solo" && c.length === 1 && f.length === 0 && r.length === 0) return "solo_1";
     if (schnell === "online" && gleich(c, ONLINE_CHRIS_KLUBS) && gleich(f, ONLINE_FRANKY_KLUBS) && r.length === 0) return "online_4v4";
     return "custom";
   }, [besitz, schnell]);
@@ -166,7 +167,9 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
       return;
     }
     setBesitz(neu);
-    setSchnell("frei");
+    // "Solo 1 Team" bleibt stehen, solange hoechstens Chris' eines Team verteilt ist.
+    const nochSolo = zaehleBesitz(neu, "chris") <= 1 && zaehleBesitz(neu, "franky") === 0 && zaehleBesitz(neu, "ramona") === 0;
+    setSchnell((alt) => (alt === "solo" && nochSolo ? "solo" : "frei"));
     verwirfPruefung();
   }
 
@@ -179,7 +182,12 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
 
   function waehleSchnell(s: Schnellwahl) {
     setSchnell(s);
-    if (s === "solo") setBesitz(Object.fromEntries(SOLO_KLUBS.map((id) => [id, "chris" as Wer])));
+    // Kein Klub ist vorgegeben (24.12.): nur eine schon getroffene Wahl von genau einem Team bleibt.
+    if (s === "solo") {
+      const ids = teamIdsVon(besitz, "chris");
+      setBesitz(ids.length === 1 ? { [ids[0]!]: "chris" } : {});
+      setPinsel("chris");
+    }
     if (s === "online") {
       setBesitz({
         ...Object.fromEntries(ONLINE_CHRIS_KLUBS.map((id) => [id, "chris" as Wer])),
@@ -189,8 +197,15 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     verwirfPruefung();
   }
 
+  /** Nur die Oberflaeche verlangt hier die Wahl; der Server-Weg (Skripte, Messlaeufe) bleibt, wie er ist. */
+  function ohneTeam() {
+    if (teamIdsVon(besitz, "chris").length > 0) return false;
+    setTeamFehlt(true);
+    return true;
+  }
+
   async function pruefe(): Promise<NewGameSetupPreview | null> {
-    if (busy) return null;
+    if (busy || ohneTeam()) return null;
     setBusy(true);
     setFehler(null);
     setHinweis(null);
@@ -215,9 +230,9 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     }
   }
 
-  /** Ein Klick: prueft zuerst (wenn noetig) und legt dann an. Ohne eigenen Klub oder mit Blockern passiert nichts. */
+  /** Ein Klick: prueft zuerst (wenn noetig) und legt dann an. Ohne eigenen Klub kommt die Meldung, mit Blockern passiert nichts. */
   async function lege() {
-    if (busy || teamIdsVon(besitz, "chris").length === 0) return;
+    if (busy || ohneTeam()) return;
     let p = vorschauSchluessel === schluessel && explizitGeprueft ? vorschau : null;
     if (!p) p = await pruefe();
     if (!p || p.blockers.length > 0) return;
@@ -284,5 +299,10 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     pruefe,
     lege,
     schliesseBlatt: () => setAngelegt(null),
+    teamFehlt,
+    schliesseTeamFehlt: () => {
+      setTeamFehlt(false);
+      setPinsel("chris");
+    },
   };
 }

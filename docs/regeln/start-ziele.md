@@ -6,7 +6,7 @@ Nur neue Spiele. Rückweg `OLY_START_ZIELE=alt` (ab dem nächsten gewerteten Spi
 
 ## Reihenfolge
 1. Vorstand: Rangziel und Bereichsziel ansehen, Budget-Gespräch unterschreiben.
-2. Sponsor wählen.
+2. Sponsor wählen. Danach geht einmal die Saison-Vorschau („Saison 1“) auf, nicht schon beim Start (Chris, 24.12.: „würde den erst nach den infos zeigen also nach verhadnlung mit vorstand und sponsoren vor transfermarkt“). „Erledigt“ führt ins Scouting, „Später“ lässt einen auf der Seite; im Ablauf („▾“ am Weiter-Knopf) bleibt sie erreichbar. Nur das Aufgehen von selbst wartet (`saisonVorschauWartet`).
 3. Scouting (überspringbar).
 4. Draft. Vorstandsziel und Sponsorziel stehen als Kacheln neben dem Brett (Details beim Darüberfahren).
 5. Danach der geführte Weg wie bisher (Kapitän, Training, Einsatzliste). Kaderabhängige Zahlen der Sponsorziele stehen am ersten Spieltag fest.
@@ -27,3 +27,12 @@ Online gilt dasselbe; Test mit zwei Menschen: `tests/start-ziele-zwei-menschen.t
 
 ## Code
 `lib/board/start-ziele-stand.ts` (Ziele, `startZielFuer`), `lib/resolve/start-ziele.ts` (Stempel). Gespeichert in `seasonState.startZielStand`.
+
+## Rücklage im Startdraft fest auf „Normal“ (24.12., Stempel `draftRuecklageFest`)
+
+Chris (24.12.): „dann müsste die wahl dort ja auch ausgegraut sein und nicht dass ich was anklicke und noch bonus vertrauen erzeuge also verhandelt man nur rahmen und invest“.
+
+- Warum: im Startdraft (`kiGeldNutzen`) zählt die ganze Kasse über der Rücklage nach Finanzwert, egal welche Stufe. Die Wahl brachte dort nur Gewicht und Vertrauen.
+- Vor und im Startdraft: alle Stufen grau, fest „Normal“, keine Punkte, kein Vertrauen, kein Anzapfen. Gilt für Menschen, KI und jeden Serverweg (`lib/finance/draft-ruecklage.ts`).
+- Ab dem nächsten Vorstandsgespräch normal wählbar. Schon unterschriebene Vereinbarungen bleiben (nach dem Draft hält „Eisern“ weiter mehr Geld zurück als „Normal“).
+- Gilt auch für laufende Spiele, die noch vor dem Draft stehen (Stempel beim Laden). Rückweg `OLY_DRAFT_RUECKLAGE_FEST=alt`.

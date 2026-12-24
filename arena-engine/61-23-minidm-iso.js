@@ -277,6 +277,8 @@
         g.translate(0,-9*fall); g.rotate((k.side%2?1:-1)*fall*Math.PI/2); g.translate(0,3*fall);
         try{ g.filter="grayscale("+(0.55*fall).toFixed(2)+") brightness("+(1-0.3*fall).toFixed(2)+")"; }catch(err){}
       }
+      const vmLage=!e.unten&&k.vmAb!=null?vmPoseAlter(now-k.vmAb):null;
+      if(vmLage){ g.translate(0,3); g.rotate((k.side%2?1:-1)*vmLage.winkel); g.scale(1,vmLage.hoehe); g.translate(0,-3); }
       g.scale(MDI_FIG,MDI_FIG);
       if(!e.unten){
         // Kontur in Teamfarbe (Teamring am Boden zeichnet der Aufrufer)
@@ -335,7 +337,7 @@
     g.save(); g.textAlign="center"; g.textBaseline="middle"; g.lineJoin="round";
     belegt=belegt.slice();
     for(const f of z.effekte){
-      if(f.art!=="text"||now<f.t)continue;
+      if(f.art!=="text"||now<f.t||mdiVmSzene)continue;
       const a=now-f.t, Z=je.get(f.side); if(!Z||a>0.9)continue;
       const q=a/0.9, p=S(Z.x,Z.y);
       g.globalAlpha=1-q*q*q;
@@ -347,15 +349,50 @@
       g.strokeText(txt,wahl.x,y); g.fillStyle=f.farbe; g.fillText(txt,wahl.x,y);
     }
     g.restore();
+    mdiSchildSzene(g,je,z,now,S,belegt);
+  }
+  // Schild an der Figur: "VERLETZT" mit Diagnose bzw. der Ruf unter Freunden und Rivalen (ein Schild je Ereignis, nie ueber dem Liegenden).
+  function mdiSchildSzene(g,je,z,now,S,belegt){
+    for(const f of z.effekte){
+      if((f.art!=="verletzt"&&f.art!=="ruf")||now<f.t)continue;
+      if(f.art==="ruf"&&mdiVmSzene)continue;
+      const Z=je.get(f.side); if(!Z)continue;
+      const p=S(Z.x,Z.y), verletzt=f.art==="verletzt";
+      const kopf=verletzt?"VERLETZT":null, text=verletzt?f.name+(f.raus?" · ausgeschieden":""):f.text;
+      g.save(); g.textAlign="center"; g.textBaseline="middle";
+      g.font="700 "+(verletzt?19:16)+"px 'Barlow Condensed',sans-serif";
+      const b=Math.min(520,Math.max(g.measureText(text).width,verletzt?90:0)+22), h=verletzt?46:24;
+      const zoom=mdiCam.z, oben=p[1]-(Z.unten?44:96)*zoom-h/2;
+      // VERLETZT steht fest ueber den Gesichtsmarken des Liegenden: ein Ausweichen zur Seite legte das Schild auf ihn.
+      const ueber=Math.max(h/2+34,p[1]-70*zoom);
+      const wahl=verletzt?{x:p[0],y:ueber,r:{x0:p[0]-b/2,x1:p[0]+b/2,y0:ueber-h/2,y1:ueber+h/2}}
+        :mdiFrei([[p[0],Math.max(h/2+34,oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
+      belegt.push(wahl.r);
+      g.globalAlpha=Math.max(0,Math.min(1,(now-f.t)/0.12));
+      g.fillStyle=verletzt?"rgba(150,20,24,.94)":"rgba(8,11,17,.92)"; g.fillRect(wahl.x-b/2,wahl.y-h/2,b,h);
+      g.strokeStyle=verletzt?"#ffb4a8":f.farbe; g.lineWidth=2; g.strokeRect(wahl.x-b/2,wahl.y-h/2,b,h);
+      if(kopf){ g.fillStyle="#fff"; g.fillText(kopf,wahl.x,wahl.y-10); g.font="600 16px 'Barlow Condensed',sans-serif"; g.fillStyle="#ffe3de"; g.fillText(text,wahl.x,wahl.y+11,b-12); }
+      else { g.fillStyle=f.farbe; g.fillText(text,wahl.x,wahl.y+1,b-12); }
+      g.restore();
+    }
   }
 
   // ---- Kamera: leicht dorthin, wo geschlagen wird ----------------------------------------------------------------------
   let mdiCam={t:-1,z:1,cx:620,cy:235};
+  let mdiVmSzene=null;   // Verletzungs-Moment, der gerade laeuft (Effekt art "verletzt"); waehrenddessen schweigen die anderen Zahlen
   function mdiKamera(liste,je,now){
     const pts=[];
     for(const A of liste){ const l=A.k.lunge; if(!l||now<l.t-0.6||now>l.t+l.d*2+0.5)continue; const Z=je.get(l.ziel); if(Z)pts.push(A,Z); }
     let ziel={z:1,cx:620,cy:235};
-    if(pts.length){
+    const vm=mdiVmSzene;
+    if(vm){
+      const A=je.get(vm.side), B=vm.von!=null?je.get(vm.von):null;
+      if(A){
+        const paar=B&&Math.hypot(B.x-A.x,B.y-A.y)<220?[A,B]:[A];
+        const cx=paar.reduce((s,e)=>s+e.x,0)/paar.length, cy=paar.reduce((s,e)=>s+e.y,0)/paar.length-40, zm=1.75;
+        ziel={z:zm,cx:Math.max(620/zm,Math.min(1240-620/zm,cx)),cy:Math.max(235/zm,Math.min(470-235/zm,cy))};
+      }
+    }else if(pts.length){
       let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
       for(const e of pts.concat(liste.filter(e=>!e.unten))){ x0=Math.min(x0,e.x-60); x1=Math.max(x1,e.x+60); y0=Math.min(y0,e.y-120); y1=Math.max(y1,e.y+34); }
       const zm=Math.max(1,Math.min(1.16,1100/(x1-x0),440/(y1-y0)));
@@ -363,7 +400,7 @@
     }
     const dt=now-mdiCam.t;
     if(mdiCam.t<0||dt<0||dt>2){ mdiCam={t:now,z:ziel.z,cx:ziel.cx,cy:ziel.cy}; return mdiCam; }
-    const q=1-Math.exp(-Math.min(0.3,dt)*2);
+    const q=1-Math.exp(-Math.min(0.3,dt)*(vm?7:2));
     mdiCam={t:now,z:mdiCam.z+(ziel.z-mdiCam.z)*q,cx:mdiCam.cx+(ziel.cx-mdiCam.cx)*q,cy:mdiCam.cy+(ziel.cy-mdiCam.cy)*q};
     return mdiCam;
   }
@@ -459,7 +496,8 @@
   function mdiZeichnen(g,z,now,H){
     mdiBilderStart();
     const farben=H.farben;
-    z.effekte=z.effekte.filter(e=>now<e.t+(e.lang?2.6:e.art==="banner"?1.6:0.9));
+    z.effekte=z.effekte.filter(e=>now<e.t+(e.art==="verletzt"?3.2:e.art==="ruf"?2.2:e.lang?2.6:e.art==="banner"?1.6:0.9));
+    mdiVmSzene=z.effekte.find(e=>e.art==="verletzt"&&now>=e.t-0.2)||null;
     let liste=[], je=new Map();
     if(z.kaempfer){
       for(const k of z.kaempfer)k.hp+=(k.hpZiel-k.hp)*0.18;
@@ -493,7 +531,9 @@
       g.save(); g.globalAlpha=e.unten?0.12:0.34; g.fillStyle=c; g.beginPath(); g.ellipse(e.x,e.y,31,15.5,0,0,6.2832); g.fill();
       g.globalAlpha=e.unten?0.55:1; g.lineWidth=5; g.strokeStyle="rgba(0,0,0,.65)"; g.stroke(); g.lineWidth=2.8; g.strokeStyle=c; if(e.unten)g.setLineDash([5,5]); g.stroke(); g.restore();
     }
-    for(const e of liste.slice().sort((a,b)=>(a.unten?0:1)-(b.unten?0:1)||a.y-b.y))mdiFigur(g,e,je,now,farben[e.k.side]);
+    // Wer gerade verletzt am Boden liegt, wird zuletzt gezeichnet: nichts verdeckt ihn.
+    const liegtJetzt=(e)=>!e.unten&&e.k.vmAb!=null&&vmPoseAlter(now-e.k.vmAb)?1:0;
+    for(const e of liste.slice().sort((a,b)=>liegtJetzt(a)-liegtJetzt(b)||(a.unten?0:1)-(b.unten?0:1)||a.y-b.y))mdiFigur(g,e,je,now,farben[e.k.side]);
     // Neu in der Grube: Licht beim Betreten (jede Runde kommen vier neue Kaempfer)
     if(z.rundeAb!=null&&now-z.rundeAb<0.9)for(const e of liste)bfiFx("respawn",e.x,e.y,1.05,0,Math.min(1,(0.9-(now-z.rundeAb))*3),g);
     H.blut.oben(g,now);

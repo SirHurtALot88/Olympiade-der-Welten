@@ -1,4 +1,6 @@
 import { BREAKING_DISCIPLINE_ID, normalisiereBreakingWaffen } from "@/lib/lineups/breaking-waffen";
+import { ANWEISUNG_DISZIPLINEN, normalisiereAnweisung } from "@/lib/lineups/anweisungen";
+import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { hasSlotCountSpecificRoles, resolveSlotRoleShortId } from "@/lib/lineups/matchday-slot-roles";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
@@ -83,6 +85,8 @@ export type ArenaAufstellungEintrag = {
   wechselPaarBonus?: number;
   wechselPaarGeber?: string;
   wechselPaarEingespielt?: boolean;
+  /** ANWEISUNG des Managers (23.12., lib/lineups/anweisungen.ts); nur TDM und Zeitfahren unter dem Stempel `charakterAnweisungen`. Fehlt sie, entscheidet der Motor. */
+  anweisung?: string;
   /**
    * P4 (lib/battle/formkarten-echt-disziplinen.ts): die in der Einsatzliste GESPIELTE Form je
    * Spieler (`formPerPlayer` der Seite) und die Intensitaet der Seite. Nur gesetzt fuer Disziplinen
@@ -258,6 +262,12 @@ export function buildArenaAufstellung(
       // Rueckfall auf die Spieler-Id auch dann, wenn die Folge unter der Kader-Zeilen-Id nur aus "KI" besteht.
       const folge = normalisiereBreakingWaffen(plan?.[eintrag.activePlayerId ?? spielerId]) ?? normalisiereBreakingWaffen(plan?.[spielerId]);
       if (folge) aufstellung[name] = { ...aufstellung[name], waffen: folge };
+    }
+    // ANWEISUNG (23.12.): wie die Waffenfolge; nur unter dem Stempel, sonst exakt der alte Eintrag.
+    if (ANWEISUNG_DISZIPLINEN.has(eintrag.disciplineId) && (eintrag.disciplineSide === "d1" || eintrag.disciplineSide === "d2") && charakterAnweisungenFuer(gameState, matchdayId) === "neu") {
+      const plan = entwurf.modifiers?.[eintrag.disciplineSide]?.anweisungen;
+      const wahl = normalisiereAnweisung(plan?.[eintrag.activePlayerId ?? spielerId]) ?? normalisiereAnweisung(plan?.[spielerId]);
+      if (wahl) aufstellung[name] = { ...aufstellung[name], anweisung: wahl };
     }
     // Ohne gueltige Seite (alte/teilweise Staende, Messsonden) laesst sich keine Kartenwahl zuordnen:
     // der Eintrag bleibt dann exakt das alte {d, slot} statt zu werfen.

@@ -7,6 +7,7 @@ import type { GameState, Player, PlayerLeidenRecord } from "@/lib/data/olyDataTy
 import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
 import { scoutSpannenStufeFuer } from "@/lib/scouting/scout-sicht";
 import { LEIDEN_STUFE_NAME, leidenDef } from "./leiden-anzeige";
+import { behandlungsAngebot, behandlungWaehlbar } from "./leiden-angebot";
 import { behandlungsPlan, behandlungsSchluessel, rehaStufeVon } from "./leiden-behandlung";
 import type { LeidenId } from "./leiden-icons";
 import { LEIDEN_TRAINING_MINUS, PSYCHOLOGISCHER_DIENST_AB, leidenArt } from "./leiden-tabelle";
@@ -42,6 +43,13 @@ const gross = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function behandlungsText(gameState: GameState, teamId: string, player: Player, l: PlayerLeidenRecord): string {
   if (l.bleibt) return "Ausgeheilt, der Rest bleibt.";
   if (l.rest == null) return "Chronisch: heilt nicht.";
+  if (behandlungWaehlbar(gameState)) {
+    const a = behandlungsAngebot(gameState, teamId, player, l)!;
+    const halbNeu = l.start >= 2 ? " Ohne Behandlung heilt nur die Hälfte." : "";
+    if (a.laeuft) return `In Behandlung: ${a.ort}.`;
+    if (a.gewaehlt) return `Behandlung pausiert. ${a.sperrText}${halbNeu}`;
+    return `Nicht in Behandlung.${halbNeu}`;
+  }
   const stufe = rehaStufeVon(gameState, teamId);
   const kader = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
   const platz = behandlungsPlan(gameState.players.filter((p) => kader.has(p.id) && p.leiden?.length), stufe).has(behandlungsSchluessel(player.id, l.id));

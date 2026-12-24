@@ -9,6 +9,7 @@
  * Konzept offen blieb, stehen in `docs/design/finanzen-v2-seite-18-11.md`.
  */
 
+import { ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
@@ -106,6 +107,7 @@ export function setzeUmschichtung(gameState: GameState, teamId: string, betrag: 
 /** Ruecklage anzapfen: `betrag` ist der GESAMT angezapfte Betrag (ersetzt den alten Wert), hoechstens 50 % des Ruecklage-Ziels. */
 export function zapfeRuecklageAn(gameState: GameState, teamId: string, betrag: number): VorstandAktionErgebnis {
   if (!Number.isFinite(betrag) || betrag < 0) return fehler(gameState, "ungueltiger_betrag", "Der Betrag ist keine gültige Zahl.");
+  if (betrag > 0 && ruecklageImStartdraftFest(gameState)) return fehler(gameState, "im_startdraft_fest", "Im Startdraft steht die Rücklage fest: erst nach dem Draft.");
   const vorher = berechneVorstandBudgetStand(gameState, teamId);
   if (!vorher.gedeckelt) return fehler(gameState, "nicht_aktiv", "Die Rücklage gibt es erst ab Saison 2.");
   if (!fenster(gameState)) return fehler(gameState, "nur_im_fenster", "Die Rücklage kann nur im Transferfenster angezapft werden.");

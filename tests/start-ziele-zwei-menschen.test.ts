@@ -7,7 +7,7 @@
  */
 import { afterAll, describe, expect, it } from "vitest";
 
-import { startSchritteStand } from "@/lib/board/start-schritte";
+import { saisonVorschauWartet, startSchritteStand } from "@/lib/board/start-schritte";
 import { uebernehmeFremdeTeamsVomServer } from "@/lib/foundation/fremde-teams-schutz";
 import { beendeHintergrundArbeit } from "@/lib/hintergrund/hintergrund-arbeit";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -99,13 +99,21 @@ describe("Start-Ziele online: zwei Menschen", () => {
       expect(raum.stand().seasonState.startZielStand?.teams[frankyTeams[0]!]).toBeTruthy();
       for (const teamId of [...chrisTeams, ...frankyTeams]) {
         expect(startSchritteStand(raum.stand(), teamId), teamId).toEqual({ vorstandOffen: true, sponsorOffen: true });
+        // Die Saison-Vorschau wartet (24.12.), auch solange der Server den Draft-Zustand noch gar nicht angelegt hat.
+        expect(saisonVorschauWartet(raum.stand(), teamId), teamId).toBe(true);
+        const ohneDraft = structuredClone(raum.stand());
+        delete ohneDraft.seasonState.ligaDraft;
+        ohneDraft.seasonState.leagueSetupStatus = "in_progress";
+        expect(saisonVorschauWartet(ohneDraft, teamId), teamId).toBe(true);
       }
 
       // Chris ist schnell: alles erledigt, waehrend Franky noch nichts getan hat.
       for (const teamId of chrisTeams) {
         expect((await vorstand(raum, chris, teamId)).status, teamId).toBe(200);
+        expect(saisonVorschauWartet(raum.stand(), teamId), "nur Vorstand reicht nicht").toBe(true);
         expect((await sponsor(raum, chris, teamId)).status, teamId).toBe(200);
         expect(startSchritteStand(raum.stand(), teamId)).toEqual({ vorstandOffen: false, sponsorOffen: false });
+        expect(saisonVorschauWartet(raum.stand(), teamId)).toBe(false);
       }
 
       // Chris kann weder Frankys Vereinbarung unterschreiben noch den Sponsor waehlen.
@@ -132,6 +140,13 @@ describe("Start-Ziele online: zwei Menschen", () => {
       // Beide fertig: der Draft nimmt Eingaben von beiden an, niemand haengt.
       expect((await draftStartwahl(raum, chris, chrisTeams[0]!)).status).toBe(200);
       expect((await draftStartwahl(raum, franky, frankyTeams[0]!)).status).toBe(200);
+      // Ab Saison 2 und in Spielstaenden ohne diese Reihenfolge haelt nichts die Vorschau auf.
+      const saison2 = structuredClone(raum.stand());
+      saison2.season.id = "season-2";
+      const altStand = structuredClone(raum.stand());
+      delete altStand.seasonState.startZiele;
+      delete altStand.seasonState.sponsorOffersByTeamId;
+      for (const stand of [saison2, altStand]) expect(saisonVorschauWartet(stand, frankyTeams[0]!)).toBe(false);
       // Die Ziele aller Teams sind noch dieselben wie beim Anlegen.
       expect(JSON.stringify(raum.stand().seasonState.startZielStand)).toBe(ziele);
     },

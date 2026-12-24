@@ -167,6 +167,8 @@
         // BREAKING-WAFFENFOLGE (22.11., lib/lineups/breaking-waffen.ts): optionale Waffe je eigenem Gang; nur uebernommen, wenn es
         // ein Feld ist, und nur fuer Breaking. Gelesen ausschliesslich von ttWaffeWaehlen() (ungueltige Eintraege faellt dort die KI).
         if(e.d==="breaking"&&Array.isArray(e.waffen))place[n].waffen=e.waffen.slice(0,6);
+        // ANWEISUNG (23.12., 20-06): vom Manager in der Einsatzliste gewaehlt; nur eine der vier bekannten, nur TDM und Zeitfahren. Fehlt sie, entscheidet der Standard (chaStandard).
+        if((e.d==="tdm"||e.d==="time-trial")&&chaGueltig(e.anweisung))place[n].anweisung=e.anweisung;
         order[n]=slotOrd(e.slot);
       }
     }

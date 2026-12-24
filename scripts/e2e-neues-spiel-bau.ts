@@ -36,6 +36,8 @@ async function main() {
     await page.click('[data-testid="neues-spiel-nebel"]');
     await page.click('[data-testid="neues-spiel-sandbox"]');
     await page.fill('[data-testid="neues-spiel-name"]', "Bau-Test 30.11. (Wegwerf)");
+    // Kein Klub ist vorgewaehlt: erst einen antippen, sonst kommt die Meldung "Bitte waehle ein Team".
+    await page.click('[data-testid="neues-spiel-klub"][data-team-id="M-M"]');
     await page.click('[data-testid="neues-spiel-anlegen"]');
     await page.waitForSelector('[data-testid="neues-spiel-angelegt"]');
     await page.screenshot({ path: path.join(OUT, "app-angelegt-1920.png") });

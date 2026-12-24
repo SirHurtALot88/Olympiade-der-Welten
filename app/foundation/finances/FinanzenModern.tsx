@@ -384,6 +384,7 @@ const ART_TEXT: Record<string, string> = {
   sponsor: "Sponsor",
   gehalt_und_sponsor_saisonende: "Saisonabrechnung",
   gehalt_spieltag: "Gehalt",
+  leiden_behandlung_spieltag: "Behandlung",
   sponsor_basis_spieltag: "Sponsor-Basis",
   tv_geld_spieltag: "TV-Gelder",
   tv_korrektur_spieltag: "TV-Korrektur",

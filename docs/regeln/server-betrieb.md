@@ -185,6 +185,13 @@ Ohne Schalter gibt es **nur den Bericht**, die App läuft weiter. `--apply` fäh
 `--zurueck` dreht auf die letzte Sicherung zurück. Gekauft wird über denselben Produktionspfad, den
 das Spiel selbst nimmt — keine zweite Kauflogik.
 
+## Regel in einem laufenden Spiel vor Spieltag 1 einschalten
+
+Regeln mit „nur neue Spiele“ bleiben in laufenden Spielen auf `alt`. Solange in der laufenden Saison kein Spieltag gewertet ist, kann man sie
+nachträglich einschalten: `bash deploy/hetzner/regel-einschalten.sh --save <saveId> --regel charakter,leiden-behandlung` (Trockenlauf auf einer
+Kopie, die App läuft weiter), mit `--apply` wirklich (sichert vorher, hält die App an), `--zurueck` setzt die letzte Sicherung ein. `--liste`
+zeigt die Namen der Regeln. Geändert wird nur der Stempel der genannten Regel (Kern `scripts/regel-einschalten.ts`).
+
 ## Deploy
 
 `deploy/hetzner/auto-deploy.sh` pollt per Cron `main` und baut bei neuen Commits neu. Er zieht mit

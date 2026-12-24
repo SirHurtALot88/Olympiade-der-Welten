@@ -55,6 +55,7 @@ import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-con
 import { AI_PICKS_RUN_CONFIRM_TOKEN } from "@/lib/ai/ai-picks-run-contract";
 import { buildAiTransferIntents } from "@/lib/ai/aiTransferMarket";
 import { runAiTurn } from "@/lib/ai/aiTurnEngine";
+import { saisonVorschauWartet } from "@/lib/board/start-schritte";
 import { buildTeamObjectiveOverview, refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { getMetricBarPercent, getPoolHeatClass } from "@/lib/foundation/player-league-heat";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
@@ -3403,6 +3404,9 @@ export function useFoundationShellRouterBodyScope({
     };
   }
 
+  // 24.12. (Chris): vor dem Startdraft geht die Saison-Vorschau erst nach Vorstand und Sponsor von selbst auf.
+  const saisonVorschauNochNicht = saisonVorschauWartet(gameState, selectedTeamId);
+
   function applyFoundationNavigationState(state: FoundationUrlState) {
     const resolvedPanel =
       state.view === "playerProfile" && state.panel === "briefing" ? null : (state.panel ?? null);
@@ -3421,7 +3425,7 @@ export function useFoundationShellRouterBodyScope({
     if (state.view === "teamProfile" && state.team) {
       setTeamProfileTeamId(state.team);
     }
-    if (state.panel === "briefing" && state.view !== "playerProfile" && !shouldSuppressSeasonBriefingReopen()) {
+    if (state.panel === "briefing" && state.view !== "playerProfile" && !shouldSuppressSeasonBriefingReopen() && !saisonVorschauNochNicht) {
       // History-Restore: der View aus dem History-Eintrag gewinnt, nicht Home.
       openSeasonBriefingPanel({ push: false, keepView: true, view: state.view as FoundationView });
     } else {
@@ -7549,6 +7553,9 @@ export function useFoundationShellRouterBodyScope({
     if (targetPanel === "season-briefing") {
       setFoundationView("homeV2", setActiveView);
       setShowGameFlowPanel(false);
+      // Ausdruecklich angewaehlt: auch nach „Spaeter“ wieder oeffnen, sonst tut „Weiter: Saisonbriefing“ nichts.
+      seasonBriefingDismissedRef.current.delete(buildSeasonBriefingDismissKey(activeSaveId, gameState.season.id));
+      clearSeasonBriefingDismissedFromStorage(activeSaveId, gameState.season.id);
       openSeasonBriefingPanel();
       scrollToFoundationTarget("foundation-home-v2");
       return;
@@ -10573,7 +10580,7 @@ export function useFoundationShellRouterBodyScope({
     }
 
     briefingUrlHydratedRef.current = true;
-    if (shouldSuppressSeasonBriefingReopen()) {
+    if (shouldSuppressSeasonBriefingReopen() || saisonVorschauNochNicht) {
       setSeasonBriefingOpen(false);
       setFoundationPanel(null);
       clearSeasonBriefingFromUrl();
@@ -10600,7 +10607,7 @@ export function useFoundationShellRouterBodyScope({
   }, [seasonBriefingOpen]);
 
   useEffect(() => {
-    if (shouldSuppressSeasonBriefingReopen()) {
+    if (saisonVorschauNochNicht || shouldSuppressSeasonBriefingReopen()) {
       return;
     }
 
@@ -10634,6 +10641,7 @@ export function useFoundationShellRouterBodyScope({
     activeNewGameFlow?.steps,
     seasonBriefingScheduleReady,
     seasonBriefingStepStatus,
+    saisonVorschauNochNicht,
   ]);
   useEffect(() => {
     if (!seasonBriefingOpen || !shouldSuppressSeasonBriefingReopen()) {

@@ -100,9 +100,11 @@
         if(r.typ==="trag"&&r.rut){ const ts=sspRutschVon(r,sz.T);
           if(ts<=sz.T)L.push({t:ts, side:S.side, i:tr.i, s:r.s, typ:"rutscher", prio:4, kg:r.kg, dauer:r.rutZeit}); }
         else if(r.typ==="pause")L.push({t:r.t0, side:S.side, i:tr.i, s:r.s, typ:"pause", prio:3, kg:r.kg, dauer:r.t1-r.t0});
+        else if(r.typ==="verletzt")L.push({t:r.t0, side:S.side, i:tr.i, s:r.s, typ:"verletzt", prio:6, kg:r.kg, raus:r.raus, x:r.x0, dauer:Math.min(SANDSACK_VM_HALT,r.t1-r.t0)});
         else if(r.typ==="wechsel")L.push({t:r.t0, side:S.side, i:tr.i, s:r.nach, von:r.s, nach:r.nach, typ:"wechsel", prio:3, dauer:r.t1-r.t0});
         else if(r.typ==="uebergabe"&&r.rolle==="gibt")L.push({t:r.t0, side:S.side, i:tr.i, an:r.an, s:r.s, typ:"direkt", prio:2, kg:r.kg});
       }));
+      (S.soz||[]).forEach(q=>{ if(q.t<=sz.T)L.push({t:q.t, side:S.side, i:q.i, an:q.an, s:q.s, w:q.w, typ:"ruf", prio:2.5, dauer:1.6}); });
       S.entsch.forEach(e=>{
         if(e.t>sz.T)return;
         if(e.wahl==="durch"||e.wahl==="erzwungen")L.push({t:e.t, side:S.side, i:e.i, s:e.s, typ:e.wahl, prio:e.wahl==="durch"?1:0.6, kg:e.kg});
@@ -120,6 +122,7 @@
   // Reihe weiter. Ein bevorstehendes, gleich wichtiges Ereignis in der jetzigen Reihe haelt sie.
   function sspFokusPlan(sz){
     const L=sz.hoehepunkte.filter(h=>h.prio>=2);
+    const unfaelle=sz.hoehepunkte.filter(h=>h.typ==="verletzt");
     const erst=L.length?L[0].s:2;
     const plan=[{t:0, row:erst, grund:null}];
     let f=erst, seit=0;
@@ -135,7 +138,17 @@
       if(best&&(!hier||best.prio>hier.prio)){ f=best.s; seit=t; plan.push({t, row:f, grund:best}); }
       else if(!hier&&t-seit>=SSP_FOKUS_RUNDGANG){ f=(f+1)%3; seit=t; plan.push({t, row:f, grund:null}); }
     }
-    return plan;
+    // Verletzungen zuerst: kurz davor auf die Reihe schneiden und bis zum Aufstehen halten.
+    let sicher=plan;
+    for(const u of unfaelle){
+      const von=Math.max(0,u.t-0.3), bis=u.t+SANDSACK_VM_HALT;
+      let davor=erst; for(const q of sicher)if(q.t<=bis)davor=q.row;
+      sicher=sicher.filter(q=>q.t<von||q.t>bis);
+      sicher.push({t:von, row:u.s, grund:u});
+      if(davor!==u.s)sicher.push({t:bis+0.05, row:davor, grund:null});
+      sicher.sort((p,q)=>p.t-q.t);
+    }
+    return sicher;
   }
   // Gewicht je Reihe (0..1) zur Schichtzeit tau; vor und nach der Schicht alle 0 (gleich gross).
   function sspFokusGewichte(sz){
@@ -180,7 +193,7 @@
       // `aw` (Arbeitswert) bleibt daneben erhalten, nur als Diagnosewert (s. sandsackFreiMass()).
       // (29.11.) dieselbe Rechnung wie die Buchung: sspGutschriftAus() (Wertung im einen Mass, ghSchichtStand()).
       const gutschrift=sspGutschriftAus(S.spuren,T,F.sekJeKg);
-      return {side:S.side, traeger, haufen:S.haufen, entsch:S.entsch, lieferungen:S.lieferungen,
+      return {side:S.side, traeger, haufen:S.haufen, entsch:S.entsch, soz:S.soz||[], lieferungen:S.lieferungen,
         gutschrift, arbeitEnde:S.arbeit, kgEnde:S.kg};
     });
     const sz={t:0, gesamt, laufVon, schlussVon, T, Dmax, stationen:F.stationen, sekJeKg:F.sekJeKg,
@@ -214,6 +227,12 @@
       const a=tr(h.side,h.i), name=sspName(a.u), wo="Station "+(h.s+1);
       if(h.typ==="wechsel"){
         add(T0+h.t,()=>feed(h.side,name+" wechselt von Station "+(h.von+1)+" zu Station "+(h.nach+1)+".",false,undefined,"zwischenstand"));
+      }else if(h.typ==="verletzt"){
+        add(T0+h.t,()=>{ const vm=(buehnePlan.get(a.u)||{}).vm; if(!vm)return; momentVerletzt.add(a.u.n);
+          feed(h.side,verletzungsSatz(a.u.n,null,"sturz",vm.name,h.raus),true,undefined,"verletzt",undefined,a.u.n); sfx("gewichtheben","sack_fall"); sfx("gewichtheben","raunen"); });
+      }else if(h.typ==="ruf"){
+        const b=tr(h.side,h.an);
+        add(T0+h.t,()=>feed(h.side,sozGrund("helfen",name,sspName(b.u),h.w)+".",false,undefined,"zwischenstand",undefined,undefined,"routine"));
       }else if(h.typ==="rutscher"){
         add(T0+h.t,()=>{ feed(h.side,name+" rutscht der Sack weg — "+h.kg+" kg an "+wo+".",false,undefined,"rutscher"); sfx("gewichtheben","sack_fall"); });
       }else if(h.typ==="pause"){
@@ -382,6 +401,7 @@
       }
       case "geh": z.x=r.x0+(r.x1-r.x0)*p; z.dir=r.x1>=r.x0?1:-1; z.laeuft=true; break;
       case "rast": z.atmet=true; break;
+      case "verletzt": z.liegt={a:Math.max(0,tau-r.t0), raus:!!r.raus, dauer:r.raus?SANDSACK_VM_HALT:r.t1-r.t0}; break;
       case "wartet": z.dir=-1; break; // schaut dem kommenden Traeger entgegen (zum Stapel)
       case "uebergabe":
         if(r.rolle==="gibt"){ if(p<0.5){ z.phase="hin"; } else { z.typ="steht"; } }
@@ -668,7 +688,7 @@
     ctx.fillText("SANDSACK-SCHICHT · "+sz.seiten[0].traeger.length+" GEGEN "+sz.seiten[1].traeger.length,W/2,H*0.185);
     if(abschnitt==="schicht"&&fokus.row>=0){
       ctx.font="400 9px Georgia,'Times New Roman',serif"; ctx.fillStyle="rgba(214,172,54,.8)";
-      const gr=fokus.grund, grText=!gr?"Rundgang":gr.typ==="rutscher"?"Rutscher":gr.typ==="pause"?"Pause":gr.typ==="wechsel"?"Wechsel":gr.typ==="direkt"?"Direktübergabe":"";
+      const gr=fokus.grund, grText=!gr?"Rundgang":gr.typ==="rutscher"?"Rutscher":gr.typ==="pause"?"Pause":gr.typ==="wechsel"?"Wechsel":gr.typ==="direkt"?"Direktübergabe":gr.typ==="verletzt"?"Verletzung":"";
       ctx.fillText("Kamera: Station "+(fokus.row+1)+(grText?" ("+grText+")":""),W/2,H*0.185+12);
     }
 
@@ -783,6 +803,14 @@
       a.gegnerN=b.n; b.gegnerN=a.n;
       paar.push([a,b,plan]);
     }
+    // VERLETZUNG: Werte, die der Unfall veraendert, werden nach den Duellen zurueckgestellt. `ab` 0 = schon angeschlagen an die Hantel.
+    const vmZurueck=[];
+    for(const [a,b] of paar)for(const u of [a,b]){
+      const e=buehnePlan.get(u); if(!e||!e.vm)continue;
+      vmZurueck.push([u,Object.fromEntries(SANDSACK_VM_KANAELE.map(k=>[k,u[k]]))]);
+      if(e.vm.ab<=0){ e.fertig=true; if(e.vm.faktor<=0)e.raus=true; else sandsackFreiSchwaechen(u,e.vm.faktor);
+        buehneVorfaelle.push(vmVorfall(u.n,null,"angeschlagen",0,0,e.vm,null)); }
+    }
     for(let i=0;i<paar.length;i++){
       const [a,b,plan]=paar[i];
       // G1: die Lage VOR diesem Duell -- liest nur bereits entschiedene Duelle (k<i), die
@@ -831,6 +859,7 @@
       a.duellGewonnen=sieger===a; b.duellGewonnen=sieger===b;
       a.vorteil=a.zweikampf-b.zweikampf; b.vorteil=-a.vorteil;
     }
+    for(const [u,alt] of vmZurueck)Object.assign(u,alt);
     // WARTESCHLANGE: Duell fuer Duell, zwei auf der Buehne (Chris' Bild). Innerhalb einer
     // Uebung hebt, wer die leichtere Last angesagt hat — die reale Regel, und sie macht
     // das Bild ehrlich: der Schwaechere eroeffnet, der Staerkere wartet.
@@ -1027,10 +1056,16 @@
         reihe=ka<kb?[a,b]:kb<ka?[b,a]:(rr()<0.5?[a,b]:[b,a]);
       }
       for(const u of reihe){
+        // Ausgeschieden: keine weiteren Versuche.
+        const e=buehnePlan.get(u);
+        if(e&&e.raus)continue;
+        const nr=u.runden.length, gesamtVersuche=2*NV;
+        // VERLETZUNG: an einem Versuch knickt der Heber ein, die Hantel faellt (ungueltig); danach mit halber Kraft oder gar nicht mehr.
+        const trifft=!!(e&&e.vm&&!e.fertig&&nr>=Math.min(gesamtVersuche-1,Math.floor(e.vm.ab*gesamtVersuche)));
         const kg=lastFuer(u,vi);
         // KUEHNER VERSUCH: der ZULETZT (also fuer DIESEN Versuch) berechnete Stand von
         // kuehnFlag — der obige lastFuer(u,v)-Aufruf hat ihn gerade neu gesetzt.
-        const kuehn=!!kuehnFlag[u.id];
+        const kuehn=!!kuehnFlag[u.id]&&!trifft;
         // Risiko-Massstab statt nacktem Tagesmax: s. HEBEN_WAGNIS_ANSAGE_FLEX oben. Nur
         // fuer die Erfolgschance gedehnt — Tagesmax/Sinclair-Anzeige bleiben unangetastet.
         const risikoMax=Math.max(1,max(u)*(1+(u.ANSAGE-50)*HEBEN_WAGNIS_ANSAGE_FLEX));
@@ -1062,7 +1097,7 @@
         // Schwelle) ist reine Anzeigeableitung fuer die drei Kampfrichterlampen in
         // bodenHeben() -- fliesst in keine Formel/kein wert() ein.
         const wurf=rr();
-        const gueltig=wurf<p;
+        const gueltig=!trifft&&wurf<p;
         const marge=p-wurf;
         // PUNKTESIEG/VERLETZUNG: nur beim kuehnen Versuch, und nur je einer der beiden je
         // Versuch (Erfolg schliesst Verletzung aus, s. HEBEN_INJURY_BASIS-Kommentar oben).
@@ -1119,6 +1154,20 @@
           punkte:gueltig?kg:0,
           ereignis:(uebung==="reissen"?"Reißen":"Stoßen")+", "+(v+1)+". Versuch, "+kg+" kg — "
                    +(gueltig?"gültig":"ungültig")+(kuehn?" (kühner Versuch)":"")});
+        if(trifft){
+          const rec=u.runden[u.runden.length-1], raus=e.vm.faktor<=0;
+          rec.vm={...vmVorfall(u.n,null,"sturz",nr,nr/gesamtVersuche,e.vm,null), side:u.side};
+          buehneVorfaelle.push(rec.vm); e.fertig=true;
+          if(raus)e.raus=true;
+          else {
+            const vorher=max(u);
+            sandsackFreiSchwaechen(u,e.vm.faktor);
+            u.tagesmax=(HEBEN_KG_BASIS+u.LAST*HEBEN_KG_PRO_LAST)*(1+(u.ANSAGE-50)*HEBEN_TAGESMAX_ANSAGE_K);
+            u.maxReissen=u.tagesmax*HEBEN_ANTEIL_REISSEN;
+            u.maxStossen=u.tagesmax*(1-HEBEN_ANTEIL_REISSEN)*(0.94+(u.ERHOLUNG-50)*HEBEN_ERHOLUNG_K);
+            ansage[u.id]=Math.max(1,Math.round(ansage[u.id]*(vorher>0?max(u)/vorher:1)));
+          }
+        }
       }
    };
   }

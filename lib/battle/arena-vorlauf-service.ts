@@ -742,6 +742,8 @@ async function fuehreVorlaufAusOhneFortschritt(
 
       if (erfolg) {
         miniDmFfaPodRohdatenByDisciplineId.set(MINI_DM_DISCIPLINE_ID, erfolg.rohdatenByPodId);
+        if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(MINI_DM_DISCIPLINE_ID, erfolg.begegnungen);
+        if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(MINI_DM_DISCIPLINE_ID, erfolg.verletzungen);
         if (erfolg.playerPpsByPlayerId.size > 0) {
           arenaIndividualBoxscorePpsByDisciplineId.set(MINI_DM_DISCIPLINE_ID, erfolg.playerPpsByPlayerId);
           if (erfolg.playerPpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(MINI_DM_DISCIPLINE_ID, erfolg.playerPpsVorAnkerByPlayerId);
@@ -852,6 +854,7 @@ async function fuehreVorlaufAusOhneFortschritt(
       if (erfolg) {
         bahnPodRohdatenByDisciplineId.set(disziplinId, erfolg.rohdatenByPodId);
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
+        if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
         if (erfolg.playerPpsByPlayerId.size > 0) {
           arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.playerPpsByPlayerId);
           if (erfolg.playerPpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.playerPpsVorAnkerByPlayerId);
