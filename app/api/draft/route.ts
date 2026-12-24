@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
  * Aktionen: `ki_schritt` (maxPicks, Standard 1, hoechstens 8), `ki_anhalten` (Hintergrundlauf nach dem Schub anhalten), `ki_hintergrund` (KI faehrt im Hintergrund bis zum
  * naechsten Menschen), `pick` (playerId), `auslassen`, `fertig`, `ueberspringen` (variante "A" | "B"), `auto_pick` (an,
  * optional zielTeamId: fuer ein fremdes Team nur der Gastgeber), `starten` (Gastgeber; legt den Draft an, falls keiner
- * laeuft), `abbrechen` (Gastgeber; Draft -> fertig, Marktsperre weg).
+ * laeuft), `abbrechen` (Gastgeber; Draft -> fertig, Marktsperre weg), `wunsch_reihenfolge` (eigene Merkliste ordnen), `wunsch_lauf`
+ * (an/aus: Draft am Stueck mit Merkliste, `lib/draft/draft-wunschlauf.ts`).
  *
  * SCHALTER (Review #1619, S1): mit `OLY_LIGA_DRAFT_MODUS=block` (Rueckweg; Standard seit der Abnahme 19.11. ist der
  * Einzelschritt) schreibt diese Route NICHTS — ausser `abbrechen`, dem Ausweg fuer einen Draft, der aus einer Zeit mit Schalter an
@@ -50,12 +51,16 @@ import {
   LIGA_DRAFT_VOR_JE_HAPPEN,
   setzeMenschAutoPick,
   setzeDraftWunschliste,
+  setzeWunschReihenfolge,
+  starteWunschLaufZustand,
+  beendeWunschLauf,
   setzeLiegengebliebenenLaufFort,
   setzeMenschStartWahl,
   spieltNochEinMensch,
   starteLigaDraft,
 } from "@/lib/draft/liga-draft-dienst";
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, wartetAufStartWahl } from "@/lib/draft/liga-draft-modell";
+import { setzeWunschLaufFort, starteWunschHintergrund, wunschHaken } from "@/lib/draft/draft-wunschlauf";
 import { baueLigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -80,6 +85,8 @@ type DraftAktion =
   | "starten"
   | "startwahl"
   | "wunschliste"
+  | "wunsch_reihenfolge"
+  | "wunsch_lauf"
   | "abbrechen";
 
 const AKTIONEN = new Set<DraftAktion>([
@@ -96,6 +103,8 @@ const AKTIONEN = new Set<DraftAktion>([
   "starten",
   "startwahl",
   "wunschliste",
+  "wunsch_reihenfolge",
+  "wunsch_lauf",
   "abbrechen",
 ]);
 
@@ -118,6 +127,8 @@ type DraftRequestBody = {
   wahl?: string;
   /** `pick`: gewählte Vertragslänge 1 bis 5 (Regel `draftLaufzeit`). */
   contractLength?: number;
+  /** `wunsch_reihenfolge`: die gemerkten Spieler-Ids in der neuen Reihenfolge. */
+  reihenfolge?: unknown[];
   /** `wunschliste`: Anzeigewerte des Spielers aus dem Brett. */
   eintrag?: Record<string, unknown> | null;
   idempotencyKey?: string;
@@ -178,7 +189,11 @@ export async function GET(request: Request) {
     if (url.searchParams.get("nur") === "status") {
       return NextResponse.json({ leagueSetupStatus: save.gameState.seasonState.leagueSetupStatus ?? null });
     }
-    if (istEinzelschrittDraftAktiv()) setzeLiegengebliebenenLaufFort({ persistence, saveId, gameState: save.gameState, logPrefix: "[api/draft]" });
+    if (istEinzelschrittDraftAktiv()) {
+      // Zuerst der Merklisten-Lauf: er faehrt wie der einfache Lauf und nimmt zusaetzlich am eigenen Zug.
+      setzeWunschLaufFort({ persistence, saveId, gameState: save.gameState, logPrefix: "[api/draft]" });
+      setzeLiegengebliebenenLaufFort({ persistence, saveId, gameState: save.gameState, logPrefix: "[api/draft]" });
+    }
     // `mein` (Vorschlag des eigenen GM, Kasse, Pflichtreserve) ist privat: nur fuer ein Team, fuer das der Aufrufer
     // dasselbe Recht hat wie zum Picken (`draft_pick`). Sonst die oeffentliche Sicht ohne `mein` (Review #1619, A7).
     const angefragtesTeam = url.searchParams.get("teamId")?.trim() || null;
@@ -239,7 +254,7 @@ export async function POST(request: Request) {
     }
 
     // BUDGET-GESPRAECH (23.11.): in Saison 1 wartet der Draft, bis alle Menschen, die selbst verhandeln, unterschrieben haben.
-    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste" && aktion !== "laufzeit_fragen") {
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste" && aktion !== "wunsch_reihenfolge" && aktion !== "laufzeit_fragen") {
       const wartet = teamsOhneVereinbarung(vorher.gameState);
       if (wartet.length > 0) {
         return NextResponse.json({ success: false, error: "budget_vereinbarung_fehlt", wartetAuf: wartet }, { status: 409 });
@@ -336,6 +351,7 @@ export async function POST(request: Request) {
           saveId,
           logPrefix: "[api/draft]",
           ...(body.schnell === true ? { jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN, happenBudgetMs } : {}),
+          ...wunschHaken({ persistence, saveId, logPrefix: "[api/draft]" }),
         }).catch(() => undefined);
         ergebnis = { gestartet: true };
         break;
@@ -407,6 +423,19 @@ export async function POST(request: Request) {
         ergebnis = { wunschlisteAnzahl: anzahl };
         break;
       }
+      case "wunsch_reihenfolge":
+        setzeWunschReihenfolge({ persistence, saveId, teamId, reihenfolge: (body.reihenfolge ?? []).filter((id): id is string => typeof id === "string") });
+        break;
+      case "wunsch_lauf":
+        if (body.an === false) {
+          beendeWunschLauf({ persistence, saveId, teamId, halt: "angehalten" });
+          halteHintergrundLaufAn(saveId);
+        } else {
+          starteWunschLaufZustand({ persistence, saveId, teamId });
+          holeScoutVorDraftNachVorErstemPick(persistence, saveId, vorher.gameState);
+          starteWunschHintergrund({ persistence, saveId, logPrefix: "[api/draft]" });
+        }
+        break;
       case "auslassen":
         ergebnis = { draft: bucheMenschAuslassen({ persistence, saveId, teamId, erwarteteNr }) };
         break;
@@ -435,6 +464,12 @@ export async function POST(request: Request) {
       case "auto_pick":
         ergebnis = { draft: setzeMenschAutoPick({ persistence, saveId, teamId: zielTeamId, an: body.an !== false, erwarteteNr: standFuerDienst }) };
         break;
+    }
+
+    // Ein Pick eines Mitspielers kann den eigenen Zug eines laufenden Merklisten-Drafts freigeben.
+    if (aktion !== "wunsch_lauf" && aktion !== "wunsch_reihenfolge") {
+      const nachher = persistence.getSaveById(saveId);
+      if (nachher) setzeWunschLaufFort({ persistence, saveId, gameState: nachher.gameState, logPrefix: "[api/draft]" });
     }
 
     notifyRoomGameplayWrite(writeAuth, {

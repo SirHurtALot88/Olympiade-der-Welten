@@ -264,8 +264,11 @@ export function useLigaDraft(input: {
   }, [lade]);
 
   const mein = ansicht?.mein ?? null;
+  // Draft am Stück mit Wunschliste (24.12.): dann rechnet der Server, der sichtbare Takt ruht.
+  const wunschAn = Boolean(mein?.wunschliste.lauf?.an);
   const kannTakten = Boolean(
     ansicht &&
+      !wunschAn &&
       mein &&
       mein.art === "mensch" &&
       ansicht.status === "laeuft" &&
@@ -382,6 +385,36 @@ export function useLigaDraft(input: {
       wunsch: async (playerId: string, an: boolean, eintrag: Record<string, unknown>) => {
         const antwort = await sendeNeustartfest("wunschliste", { playerId, an, eintrag });
         if (!antwort.success && !istStandKonflikt(antwort.error)) meldung("w", "Merkliste", fehlerText(antwort.error));
+        return Boolean(antwort.success);
+      },
+      /** Eigene Reihenfolge der Merkliste (ändert nichts am Draft). */
+      wunschReihenfolge: async (reihenfolge: string[]) => {
+        const antwort = await sendeNeustartfest("wunsch_reihenfolge", { reihenfolge });
+        if (!antwort.success && !istStandKonflikt(antwort.error)) meldung("w", "Wunschliste", fehlerText(antwort.error));
+        return Boolean(antwort.success);
+      },
+      /** Draft am Stück mit Wunschliste: die KI pickt normal, am eigenen Zug nimmt der Server von oben. */
+      wunschStart: async () => {
+        setPausiert(false);
+        setVor(false);
+        setTempo((alt) => (alt === 0 ? 1 : alt));
+        await kiSchrittRef.current;
+        const antwort = await sendeStandfest("wunsch_lauf", { an: true });
+        if (antwort.success) {
+          setZeig(null);
+          setHintergrund(true);
+        } else if (!istStandKonflikt(antwort.error)) meldung("w", "Draft am Stück", fehlerText(antwort.error));
+        return Boolean(antwort.success);
+      },
+      wunschStopp: async () => {
+        // Erst die Pause, sonst stieße die Seite nach dem Anhalten selbst wieder einen Lauf an.
+        immerVorGestartet.current = null;
+        setVor(false);
+        setTempo(0);
+        setPausiert(true);
+        const antwort = await sendeNeustartfest("wunsch_lauf", { an: false });
+        if (antwort.success) meldung("", "Angehalten", "Der Draft wartet auf dich.");
+        else if (!istStandKonflikt(antwort.error)) meldung("w", "Anhalten", fehlerText(antwort.error));
         return Boolean(antwort.success);
       },
       auslassen: async () => {

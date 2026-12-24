@@ -17,7 +17,8 @@ import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { draftAbgesagteSpieler } from "@/lib/draft/draft-verhandlung";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
-import type { GameState, LigaDraftEintrag, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
+import type { GameState, LigaDraftEintrag, LigaDraftWunschHalt, LigaDraftWunschSperre, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
+import { wunschLaeuft, wunschReihenfolge } from "@/lib/draft/wunsch-reihenfolge";
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
@@ -32,7 +33,8 @@ import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft
 import { anzeigeBudgetStand, draftKasseAus, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
-import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
+import { scoutPlanKurzFuer } from "@/lib/scouting/scout-plan-ansicht";
+import { scoutNurSpannen, scoutSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
 import type { Spanne, SpannenAchse } from "@/lib/scouting/scout-spanne";
 
 export type LigaDraftSpielerKarte = {
@@ -228,6 +230,20 @@ export type LigaDraftAnsicht = {
     maxAbloese: number;
     /** Vorschlag des eigenen GM (Top 3 der KI-Bewertung fuer dieses Team) — nur fuer den Betrachter selbst. */
     vorschlag: string[];
+    /** Merkliste in der eigenen Reihenfolge und der Stand des Drafts am Stück (24.12.). */
+    wunschliste: {
+      reihenfolge: string[];
+      /** Je gemerktem Spieler: Alter, Stärke und Potenzial wie in der Scout-Mappe. */
+      werte: Record<string, ReturnType<typeof scoutPlanKurzFuer>>;
+      lauf: null | {
+        an: boolean;
+        ab: number;
+        bis: number | null;
+        halt: LigaDraftWunschHalt | null;
+        uebersprungen: Array<{ playerId: string; grund: LigaDraftWunschSperre }>;
+        picks: Array<{ playerId: string; abloese: number | null; gehalt: number | null; laufzeit: number | null }>;
+      };
+    };
     /**
      * Wunsch-Kadergroesse (Opt, 19.11.): `playerOpt` der GM-Identitaet des Teams (dieselbe Quelle wie die KI-Kaderplanung),
      * sonst `rosterOptTarget` des Teams; zwischen Mindestkader und Hoechstzahl begrenzt. Eine Vorstandsvorgabe gibt es nicht
@@ -248,6 +264,28 @@ export type LigaDraftAnsicht = {
 type KiCacheWert = { top: string[]; gruende: LigaDraftPickGrund[]; absicht: "pick" | "aufhoeren" };
 const kiCache = new Map<string, KiCacheWert>();
 const KI_CACHE_MAX = 256;
+
+/**
+ * Die Werte der Wunschliste sind über alle Spieler zu rechnen (rund eine Viertelsekunde) und ändern sich im Draft nicht: je Spieler gemerkt,
+ * neu erst, wenn das Team mehr über ihn weiß oder der Nebel umgestellt wird.
+ */
+const KURZ_CACHE = new Map<string, ReturnType<typeof scoutPlanKurzFuer>>();
+
+function wunschWerte(gameState: GameState, saveId: string, teamId: string, ids: readonly string[]) {
+  const werte: Record<string, ReturnType<typeof scoutPlanKurzFuer>> = {};
+  for (const id of ids) {
+    const schluessel = `${saveId}|${gameState.season.id}|${teamId}|${id}|${scoutWissenProzentFuer(gameState, teamId, id)}|${isScoutingNebelAus(gameState)}`;
+    let wert = KURZ_CACHE.get(schluessel);
+    if (!wert) {
+      const player = gameState.players.find((p) => p.id === id);
+      if (!player) continue;
+      if (KURZ_CACHE.size >= 2000) KURZ_CACHE.clear();
+      KURZ_CACHE.set(schluessel, (wert = scoutPlanKurzFuer(gameState, teamId, player)));
+    }
+    werte[id] = wert;
+  }
+  return werte;
+}
 
 function kiBewertungGemerkt(gameState: GameState, saveId: string, draft: LigaDraftZustand, teamId: string, pool: ReturnType<typeof freieSpieler>): KiCacheWert {
   const schluessel = `${saveId}|${draft.verlauf.length}|${draft.aktualisiertAm}|${teamId}`;
@@ -455,6 +493,14 @@ export function baueLigaDraftAnsicht(input: {
         ? kiBewertungGemerkt(gameState, saveId, draft, teamId, pool).top.filter((id) => !draftAbgesagteSpieler(draft, teamId).has(id))
         : [];
     vorschlag.forEach(karte);
+    const reihenfolge = wunschReihenfolge(gameState, teamId, betrachter.wunschReihenfolge);
+    const lauf = betrachter.wunschLauf;
+    const laufPicks = lauf
+      ? draft.verlauf
+          .slice(lauf.ab, lauf.bis ?? undefined)
+          .filter((eintrag) => eintrag.teamId === teamId && eintrag.grund === "wunschliste" && eintrag.playerId)
+      : [];
+    [...reihenfolge, ...laufPicks.map((eintrag) => eintrag.playerId!)].forEach(karte);
     // Ueber die ganze Reihenfolge suchen (Rest der Runde plus naechste), nicht nur in der kurzen Vorschau: sonst hiess es ab 13 Picks
     // Abstand „nicht in der Reihenfolge“. Ohne KI-Bewertung, also billig.
     const meineFolge = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2);
@@ -502,6 +548,25 @@ export function baueLigaDraftAnsicht(input: {
           ) * 100,
         ) / 100,
       vorschlag,
+      wunschliste: {
+        reihenfolge,
+        werte: wunschWerte(gameState, saveId, teamId, reihenfolge),
+        lauf: lauf
+          ? {
+              an: wunschLaeuft(betrachter),
+              ab: lauf.ab,
+              bis: lauf.bis,
+              halt: lauf.halt,
+              uebersprungen: lauf.uebersprungen,
+              picks: laufPicks.map((eintrag) => ({
+                playerId: eintrag.playerId!,
+                abloese: eintrag.abloese,
+                gehalt: eintrag.gehalt,
+                laufzeit: gameState.rosters.find((r) => r.teamId === teamId && r.playerId === eintrag.playerId)?.contractLength ?? null,
+              })),
+            }
+          : null,
+      },
       startWahl: betrachter.startWahl ?? null,
       kaderOpt: kaderOptFuer(gameState, teamId, draft.regeln),
       picksBisZug: index >= 0 ? index : null,
