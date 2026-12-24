@@ -121,7 +121,7 @@ export function scoutBegruendungKontext(
   const draft = gameState.seasonState.ligaDraft;
   const weg = new Map<string, string>();
   if (draft && draft.saisonId === gameState.season.id) {
-    const gezogen = new Set(draft.verlauf.filter((e) => e.art === "pick").map((e) => e.playerId));
+    const gezogen = new Set((draft.verlauf ?? []).filter((e) => e.art === "pick").map((e) => e.playerId));
     const teamName = new Map(gameState.teams.map((t) => [t.teamId, t.name]));
     for (const r of gameState.rosters ?? []) if (r.teamId !== teamId && gezogen.has(r.playerId)) weg.set(r.playerId, teamName.get(r.teamId) ?? r.teamId);
   }
