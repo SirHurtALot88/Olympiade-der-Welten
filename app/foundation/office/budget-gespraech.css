@@ -114,6 +114,7 @@
 .bgs .rech div b{font-weight:600;white-space:nowrap}
 .bgs .rech div.summe{flex:1.5;border-bottom:0;border-top:2px solid var(--linie-2);margin-top:calc(.15 * var(--bgu));padding-top:calc(.35 * var(--bgu))}
 .bgs .rech div.summe span{font:400 calc(1.2 * var(--bgu))/1 var(--bg-haus);color:var(--creme)}
+.bgs .rech div.summe span small{font:500 calc(.8 * var(--bgu))/1.2 var(--schrift-zahl);color:var(--stumm);margin-top:calc(.3 * var(--bgu))}
 .bgs .rech div.summe b{font-size:calc(1.9 * var(--bgu));line-height:1;font-weight:700;color:var(--gold)}
 .bgs .rech div.summe b small{display:block;font-size:calc(.85 * var(--bgu));color:var(--leise);font-weight:500;text-align:right}
 .bgs .leiter{display:flex;flex-direction:column;gap:calc(.3 * var(--bgu));flex:1;min-height:0}
