@@ -963,6 +963,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     closeSeasonBriefing(true);
     // Mehrere eigene Teams: fehlt bei einem anderen noch Budget oder Sponsor, geht es dort weiter (wie beim grossen Knopf).
     if (anderesTeamWeiter) return anderesTeamWeiter.onClick();
+    // Der Einstieg geht oft erst ueber der Scouting-Seite auf: dann dort bleiben, sonst waere das Scouting uebersprungen.
+    if (startErledigt && activeView === "scoutingCenterV2") return;
     const naechster = startStand.vorstandOffen ? "vorstand" : startStand.sponsorOffen ? "sponsor" : startScoutingGesehen === startSchluessel ? "draft" : "scouting";
     geheZuStartSchritt(naechster);
   };

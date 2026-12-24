@@ -15,6 +15,7 @@ import { minuskartenDringend, minuskartenFristFuer, minuskartenHinweis } from "@
 import { buildSpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
 import { baueSterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
+import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { spieltagErgebnisse, type StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { AbgeleiteteEntscheidung } from "@/lib/foundation/startseite-modern-zustand";
@@ -91,6 +92,8 @@ export type StartBelastet = { spieler: StartSpieler; wert: number };
 export type StartseiteNeu = {
   kasse: StartKasse | null;
   sponsor: StartSponsor | null;
+  /** Neues Spiel: Die Sponsoren melden sich erst nach dem Draft (Stempel sponsorNachDraft). */
+  sponsorNachDraft: boolean;
   kaderGroesse: number;
   verletzte: StartVerletzt[];
   belastet: StartBelastet[];
@@ -327,6 +330,7 @@ export function baueStartseiteNeu(eingabe: { gameState: GameState; teamId: strin
   return {
     kasse: baueKasse(gameState, teamId),
     sponsor: baueSponsor(gameState, teamId, sd.eigene?.rang ?? null),
+    sponsorNachDraft: sponsorWartetAufDraft(gameState),
     kaderGroesse: kader.length,
     verletzte,
     belastet,

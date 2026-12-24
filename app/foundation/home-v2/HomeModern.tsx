@@ -254,7 +254,7 @@ function Kacheln({ p, sd, neu, zuTun }: { p: HomeV2ClientProps; sd: Daten; neu: 
         wert={platzZiel ? `${sp!.stand}.` : sp?.erfuellung != null ? `${Math.round(sp.erfuellung * 100)} %` : "–"}
         satz={
           sp == null ? (
-            <>Noch kein Sponsorvertrag</>
+            neu?.sponsorNachDraft ? <>Angebote nach dem Draft</> : <>Noch kein Sponsorvertrag</>
           ) : platzZiel ? (
             <>
               {einheitKurz} · Ziel <em>Platz {sp.ziel}</em>
@@ -859,7 +859,7 @@ function Sponsor({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startse
       }
     >
       {!sp ? (
-        <p className="hm-leer">Noch kein Sponsorvertrag. Die Angebote findest du im Office.</p>
+        <p className="hm-leer">{neu?.sponsorNachDraft ? "Die Sponsoren melden sich nach dem Draft." : "Noch kein Sponsorvertrag. Die Angebote findest du im Office."}</p>
       ) : (
         <>
           <HoverKarte<HTMLDivElement>
