@@ -28,6 +28,7 @@ const dienst = vi.hoisted(() => ({
 }));
 const ansicht = vi.hoisted(() => ({ baueLigaDraftAnsicht: vi.fn<(input: { betrachterTeamId: string | null }) => null>(() => null) }));
 const stand = vi.hoisted(() => ({ gameState: null as unknown }));
+const vorrechnen = vi.hoisted(() => ({ starteDraftVorrechnung: vi.fn(() => true), stoppeDraftVorrechnung: vi.fn() }));
 
 function spielstand(ligaDraftStatus: "laeuft" | "nachzug" | "fertig" | null, verlauf = 7): GameState {
   return {
@@ -53,6 +54,7 @@ vi.mock("@/lib/persistence/persistence-service", () => ({
   createPersistenceService: () => ({ getSaveById: () => ({ saveId: "s", gameState: stand.gameState }) }),
 }));
 vi.mock("@/lib/draft/liga-draft-ansicht", () => ansicht);
+vi.mock("@/lib/draft/draft-vorrechnen", () => vorrechnen);
 vi.mock("@/lib/draft/liga-draft-dienst", async () => {
   class LigaDraftFehler extends Error {
     constructor(
@@ -100,6 +102,17 @@ describe("/api/draft", () => {
     dienst.bucheMenschPick.mockReturnValue({ draft: {}, transferId: "t1", abloese: 5, gehalt: 1 });
     await post({ saveId: "s", teamId: "M-M", aktion: "pick", playerId: "p1", erwarteteNr: 7 });
     expect(ansicht.baueLigaDraftAnsicht).toHaveBeenLastCalledWith(expect.objectContaining({ verlaufLimit: 0 }));
+  });
+
+  it("Vorrechnen: Team-Recht wie beim Pick, braucht keinen Stand, schreibt nichts; ohne Spieler hört es auf", async () => {
+    expect((await post({ saveId: "s", teamId: "M-M", aktion: "vorrechnen", playerId: "p1" })).json).toEqual({ success: true, laeuft: true });
+    expect(vorrechnen.starteDraftVorrechnung).toHaveBeenCalledWith(expect.objectContaining({ saveId: "s", teamId: "M-M", playerId: "p1" }));
+    expect(auth.authorizeServerRoomWrite).toHaveBeenCalledWith(expect.objectContaining({ teamId: "M-M", action: "draft_pick" }));
+    expect((await post({ saveId: "s", teamId: "M-M", aktion: "vorrechnen" })).json).toEqual({ success: true, laeuft: false });
+    expect(vorrechnen.stoppeDraftVorrechnung).toHaveBeenCalledWith("s");
+    stand.gameState = spielstand("fertig");
+    expect((await post({ saveId: "s", teamId: "M-M", aktion: "vorrechnen", playerId: "p1" })).status).toBe(200);
+    expect(vorrechnen.starteDraftVorrechnung).toHaveBeenCalledTimes(1);
   });
 
   it("verweigerte Rechte kommen mit Status und Grund zurueck, der Dienst wird nicht gerufen", async () => {
