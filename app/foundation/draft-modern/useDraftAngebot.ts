@@ -90,6 +90,7 @@ export function useDraftAngebot(input: {
   const beschaeftigtRef = useRef(false);
   const roomRef = useRef(roomContext);
   const eingabeRef = useRef(eingabe);
+  const wechselRef = useRef<{ playerId: string | null; zeit: number }>({ playerId: null, zeit: 0 });
   useEffect(() => {
     roomRef.current = roomContext;
     eingabeRef.current = eingabe;
@@ -129,6 +130,9 @@ export function useDraftAngebot(input: {
     if (!aktiv || !playerId || !teamId) return undefined;
     const abbruch = new AbortController();
     // Kurz warten: beim Durchgehen der Liste mit den Pfeiltasten rechnet der Server nicht jeden Spieler an.
+    const jetzt = Date.now();
+    const blaettert = wechselRef.current.playerId !== playerId && jetzt - wechselRef.current.zeit < 900;
+    if (wechselRef.current.playerId !== playerId) wechselRef.current = { playerId, zeit: jetzt };
     const timer = window.setTimeout(async () => {
       try {
         const werte = eingabeRef.current;
@@ -143,7 +147,7 @@ export function useDraftAngebot(input: {
       } catch {
         if (!abbruch.signal.aborted) setErgebnis({ schluessel, stand: null, fehler: "Vorschau konnte nicht geladen werden." });
       }
-    }, 220);
+    }, blaettert ? 500 : 220);
     return () => {
       window.clearTimeout(timer);
       abbruch.abort();
