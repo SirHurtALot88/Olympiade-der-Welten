@@ -1736,7 +1736,7 @@ export default function DisciplineStageArena({
    * ihre Begründung stehen in `lib/foundation/discipline-stage/kaufphasen-warnung.ts` — hier
    * steht nur, WO sie erscheint: auf der letzten Tafel vor der Bühne.
    */
-  const kaufphaseSchliesstMitDiesemSpieltag = useMemo(() => ermittleKaufphasenWarnung(gameState), [gameState]);
+  const kaufphaseSchliesstMitDiesemSpieltag = useMemo(() => ermittleKaufphasenWarnung(gameState, ownTeamId), [gameState, ownTeamId]);
 
   // Host meldet den Sync einmalig an, sobald die Preview steht (idle → running).
   useEffect(() => {

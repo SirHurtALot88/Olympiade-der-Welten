@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { KlubRaster, Pinsel, type KlubKachel } from "@/app/start-modern/KlubRaster";
 import { RegelstandListe } from "@/app/start-modern/RegelstandListe";
 import { StartRahmen } from "@/app/start-modern/StartRahmen";
+import { useMeineRaeume } from "@/app/start-modern/use-meine-raeume";
 import { klubKlick, type KlubBesitz, type Wer } from "@/app/start-modern/start-modern-model";
 import olyTeams from "@/data/generated/oly-teams.json";
 import type { Regelstand } from "@/lib/game/neues-spiel-regelstand";
@@ -22,6 +23,7 @@ import {
 import { describeRoomFlowButton, isSandboxRoomSave } from "@/lib/room/room-flow-controller";
 import { emitRoomFlowButtonAction } from "@/lib/room/room-flow-socket-actions";
 import {
+  GESPEICHERTER_SITZPLATZ_UNGUELTIG_MELDUNG,
   RAUM_EXISTIERT_NICHT_MEHR_MELDUNG,
   RAUM_NICHT_GEFUNDEN_MELDUNG,
   RAUM_VOLL_MELDUNG,
@@ -53,6 +55,23 @@ const PRESET_OPTIONS: Array<{ value: RoomOwnershipPreset; label: string }> = ROO
   value,
   label: PRESET_LABELS[value],
 }));
+
+/** Teams je Sitz je Preset (Host, Mitspieler). */
+const PRESET_TEAMS: Record<RoomOwnershipPreset, [number, number]> = {
+  chris_1_rest_ai: [1, 0],
+  chris_2_rest_ai: [2, 0],
+  chris_4_rest_ai: [4, 0],
+  chris_4_franky_4_rest_ai: [4, 4],
+  chris_1_franky_1_rest_ai: [1, 1],
+  chris_2_franky_2_rest_ai: [2, 2],
+};
+
+function geltendeAufteilung(chris: number, franky: number | null, angelegtMit: RoomOwnershipPreset | null): RoomOwnershipPreset | null {
+  const passt = (preset: RoomOwnershipPreset) => PRESET_TEAMS[preset][0] === chris && (franky == null || PRESET_TEAMS[preset][1] === franky);
+  if (angelegtMit && passt(angelegtMit)) return angelegtMit;
+  if (franky == null) return null;
+  return ROOM_OWNERSHIP_PRESET_IDS.find(passt) ?? null;
+}
 
 function roomStorageKey(roomCode: string) {
   return `oly-seat:${roomCode.toUpperCase()}`;
@@ -125,12 +144,15 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   const [joinDisplayName, setJoinDisplayName] = useState("Franky");
   const [joinBlocked, setJoinBlocked] = useState<string | null>(null);
   const [isJoining, setIsJoining] = useState(false);
+  // Der gespeicherte Platz wurde auf einem anderen Geraet uebernommen (23.12.): Beitritts-Maske statt ewigem Laden.
+  const [platzVerloren, setPlatzVerloren] = useState(false);
+  // Gehoert dem angemeldeten Zugang hier schon ein Platz? Dann holt „Beitreten“ ihn zurueck.
+  const eigenerPlatz = useMeineRaeume().some((raum) => raum.roomCode === roomCode.toUpperCase());
 
   useEffect(() => {
-    const seatToken = localStorage.getItem(roomStorageKey(roomCode));
-
     function handleConnect() {
       setIsConnected(true);
+      const seatToken = localStorage.getItem(roomStorageKey(roomCode));
       if (seatToken) {
         socket.emit("rejoinRoom", { roomCode, seatToken });
       } else {
@@ -152,6 +174,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
       setState(payload.state);
       setError(null);
       setNeedsJoin(false);
+      setPlatzVerloren(false);
       setIsJoining(false);
     }
 
@@ -168,8 +191,16 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
         return;
       }
 
-      setError(payload.message);
       setIsJoining(false);
+      if (payload.message === GESPEICHERTER_SITZPLATZ_UNGUELTIG_MELDUNG) {
+        localStorage.removeItem(roomStorageKey(roomCode));
+        setState(null);
+        setParticipantId(null);
+        setPlatzVerloren(true);
+        setNeedsJoin(true);
+        return;
+      }
+      setError(payload.message);
       // Diese drei Texte kommen ausschliesslich aus `joinRoom`/`rejoinRoom`s eigenen Ablehnungen
       // (Raum voll / nicht gefunden / nicht mehr vorhanden) -- ein erneuter Versuch (mit einem
       // anderen Namen, oder einfach nochmal) wuerde am selben Ergebnis scheitern, die Maske macht
@@ -288,6 +319,13 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   const raumTeamAnzahl = raumTeamIds.length;
   const pickerChrisTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "chris");
   const pickerFrankyTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "franky");
+  // Die Auswahl zeigt die geltende Aufteilung, nicht einen festen Vorschlag (23.12.). Solange der Mitspieler fehlt, sind seine
+  // Teams noch nicht vergeben, dann zaehlt das Preset des Raums.
+  const geltendesPreset = geltendeAufteilung(
+    pickerChrisTeamIds.length,
+    frankyParticipant ? pickerFrankyTeamIds.length : null,
+    state?.multiplayerRoom.createdWithPreset ?? null,
+  );
 
   function assignTeam(teamId: string, target: TeamAssignmentTarget) {
     if (!seatToken) return;
@@ -540,8 +578,13 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                         preset: event.target.value as RoomOwnershipPreset,
                       });
                     }}
-                    defaultValue="chris_4_franky_4_rest_ai"
+                    value={geltendesPreset ?? ""}
                   >
+                    {geltendesPreset ? null : (
+                      <option value="" disabled>
+                        Eigene Auswahl
+                      </option>
+                    )}
                     {PRESET_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -696,16 +739,28 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
         <div className="sm-sicht sm-an sm-s-einzeln" data-testid="room-join-panel">
           <section className="sm-pan">
             <header>
-              <h2>Diesem Raum beitreten</h2>
-              <small>Du wurdest über einen Einladungslink hierher geschickt.</small>
+              <h2>{eigenerPlatz ? "Zurück auf deinen Platz" : "Diesem Raum beitreten"}</h2>
+              <small>
+                {eigenerPlatz
+                  ? "Du bist mit dem Zugang angemeldet, dem hier ein Platz gehört."
+                  : platzVerloren
+                    ? "Der Platz in diesem Browser gilt nicht mehr, vermutlich wurde er auf einem anderen Gerät übernommen."
+                    : "Du wurdest über einen Einladungslink hierher geschickt."}
+              </small>
               <div className="sm-re">{verbindungTag}</div>
             </header>
             <div className="sm-in">
-              <p className="sm-leise sm-raumtext">Trag deinen Namen ein und leg direkt los.</p>
-              <label className="sm-f">
-                <span>Anzeigename</span>
-                <input className="sm-fd" value={joinDisplayName} onChange={(event) => setJoinDisplayName(event.target.value)} data-testid="room-join-display-name" />
-              </label>
+              {eigenerPlatz ? (
+                <p className="sm-leise sm-raumtext">Deine Teams und dein Stand bleiben. Auf dem anderen Gerät gilt der Platz danach nicht mehr.</p>
+              ) : (
+                <>
+                  <p className="sm-leise sm-raumtext">Trag deinen Namen ein und leg direkt los.</p>
+                  <label className="sm-f">
+                    <span>Anzeigename</span>
+                    <input className="sm-fd" value={joinDisplayName} onChange={(event) => setJoinDisplayName(event.target.value)} data-testid="room-join-display-name" />
+                  </label>
+                </>
+              )}
               <button
                 className="sm-btn sm-haupt"
                 type="button"
@@ -717,7 +772,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                   socket.emit("joinRoom", { roomCode: roomCode.toUpperCase(), displayName: joinDisplayName });
                 }}
               >
-                {isJoining ? "Trete bei ..." : "Beitreten"}
+                {isJoining ? "Trete bei ..." : eigenerPlatz ? "Platz zurückholen" : "Beitreten"}
               </button>
             </div>
           </section>

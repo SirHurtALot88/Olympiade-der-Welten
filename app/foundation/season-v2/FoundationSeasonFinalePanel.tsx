@@ -116,6 +116,11 @@ export type FoundationSeasonFinalePanelProps = {
   /** Fuehrt zur Sponsorenseite (Finanzen), wo die Wahl getroffen wird. */
   onOpenSponsors: () => void;
   /**
+   * Online-Raum, Mitspieler (23.12.): Abrechnung, Verträge öffnen, Transferfenster und Saisonstart darf nur der Gastgeber. Die
+   * Knöpfe sind dann gesperrt und sagen warum, statt erst nach dem Klick abzulehnen. Eigene Entscheidungen bleiben frei.
+   */
+  nurHost?: boolean;
+  /**
    * VERLÄNGERN ODER FREIGEBEN (Chris 19.11.): je auslaufendem Vertrag eine Entscheidung. Verlängern öffnet die normale
    * Gehaltsverhandlung, Freigeben verkauft zum aktuellen Verkaufspreis (Marktwert × Faktor, wie im Verkaufs-Popup).
    * Fehlt einer der beiden Rückrufe (ältere Aufrufer), führt die Zeile wie bisher nur zum Kader.
@@ -255,6 +260,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
     workflowBlockingReasons,
     sponsorChoicePending,
     onOpenSponsors,
+    nurHost = false,
     onRenewPlayer,
     onReleasePlayer,
     vertragsFehler,
@@ -539,7 +545,11 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
 
   // Der erste offene Pflicht-Schritt mit Knopf ist der nächste; nur er bekommt den goldenen Hauptknopf.
   // „Spielerentwicklung ansehen" ist nur ein Blick ins Training und hält nichts auf.
-  const naechsterSchritt = steps.find((step) => step.key !== "development" && step.action && step.state === "ready")?.key ?? null;
+  // Nur diese Aktionen laufen serverseitig unter dem Gastgeber (`HOST_LEVEL_ACTIONS`); „Zum Transfermarkt“ ist nur ein Weg dorthin.
+  const nurGastgeber = (step: (typeof steps)[number]) =>
+    nurHost &&
+    (step.key === "prize" || step.key === "transfer-window" || step.key === "next-season" || (step.key === "wechsel-fenster" && !fensterOffen));
+  const naechsterSchritt = steps.find((step) => step.key !== "development" && step.action && step.state === "ready" && !nurGastgeber(step))?.key ?? null;
 
   return (
     <section className="bc nl-season-finale" id="season-finale" data-testid="season-finale">
@@ -637,7 +647,14 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                   <progress className="nl-season-finale-fortschritt" max={1} value={wechselLauf.anteil} data-testid="season-finale-wechsel-fortschritt" />
                 ) : null}
               </div>
-              {step.action ? (
+              {step.action && nurGastgeber(step) ? (
+                <span className="nl-season-finale-step-host">
+                  <button type="button" className="bc-btn" disabled title="Das geht nur vom Host-Platz aus" data-testid="season-finale-nur-host">
+                    {step.action.label}
+                  </button>
+                  <small>nur Host</small>
+                </span>
+              ) : step.action ? (
                 <button
                   type="button"
                   className={step.key === naechsterSchritt ? "bc-btn bc-btn--haupt" : "bc-btn"}

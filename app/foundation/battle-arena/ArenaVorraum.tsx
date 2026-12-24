@@ -1423,6 +1423,6 @@ export function ArenaVorstellungAusSpielstand({
     [gameState, teamSchluessel, ownTeamId, disciplineId, matchdayId, art, attributeSheets, verletzungsstand, mutatoren],
   );
   const kulisse = kulisseFuerVorstellung(disciplineId, kulisseVarianteId);
-  const kaufWarnung = useMemo(() => kaufphasenAnsage(gameState), [gameState]);
+  const kaufWarnung = useMemo(() => kaufphasenAnsage(gameState, ownTeamId), [gameState, ownTeamId]);
   return <ArenaVorstellung {...rest} tafel={tafel} kulisse={kulisse} listenGesperrt={tafel.listenGesperrt} warnung={kaufWarnung} />;
 }
