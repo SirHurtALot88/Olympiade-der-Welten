@@ -45,6 +45,8 @@ import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 import { budgetZielBuchung, zielBuchungSatz, type BudgetZielBuchung } from "@/lib/finance/budget-ziel-buchung";
 import { UMSCHICHT_GRENZE_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { geldRestFuer } from "@/lib/resolve/geld-rest";
+import { draftGeldFaktorFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { C, prozent, vz, zahl } from "./office-format";
 
 import BudgetHebelSpalten from "./BudgetHebelSpalten";
@@ -92,6 +94,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const [wahl, setWahl] = useState<BudgetWahl>(() => gemerkt?.wahl ?? budgetStartWahl(gameState, teamId));
   // Bis zur Unterschrift merken; mit Stempel (oder zurueck auf der Lage) die Ablage raeumen.
   // VERHANDLUNGSTISCH (24.12., neue Spiele): statt der Hebel liegt ein Tisch in Schritt 2; `punkte` ist seine Wahl (nach der Unterschrift die unterschriebene).
+  // GELD_REST: Vor dem Draft rechnet der Gehaltstopf mit dem festen Richtwert; das erwartete TV-Geld steht in „Geld in der Liga“.
+  const rechenwertImDraft = geldRestFuer(gameState) === "neu" && draftGeldFaktorFuer(gameState, teamId) > 1;
   const tischModus = useMemo(() => verhandlungstischGilt(gameState), [gameState]);
   const lageTisch = useMemo(() => (tischModus ? tischLage(gameState, teamId) : null), [tischModus, gameState, teamId]);
   const [punkte, setPunkte] = useState<TischWahl>(() => gemerkt?.punkte ?? ((stempel ? lesVorstandZustand(gameState, teamId).tisch?.wahl : null) as TischWahl | null) ?? {});
@@ -414,7 +418,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="rech">
               {v0.stand.herleitung.tvErwartung != null ? (
                 <>
-                  <div data-testid="bg-gehalt-tv"><span>TV-Gelder, erwartet</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
+                  <div data-testid="bg-gehalt-tv"><span>TV-Gelder{rechenwertImDraft ? <small>Rechenwert nur im Draft, erwartet: siehe „Geld in der Liga“</small> : ", erwartet"}</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
                   <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung - v0.stand.herleitung.tvErwartung, 1)}</b></div>
                 </>
               ) : v0.stand.herleitung.festeEinnahmen == null ? (
