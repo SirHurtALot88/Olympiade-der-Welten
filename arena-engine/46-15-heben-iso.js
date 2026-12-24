@@ -462,7 +462,10 @@
           }
         });
       });
+      // Solange ein Ruf unter Freunden oder Rivalen steht, schweigen die uebrigen Schildchen dieser Seite (sonst verdeckt "DIREKT" den Ruf).
+      const rufJetzt=sz.hoehepunkte.find(h=>h.typ==="ruf"&&tauB>=h.t&&tauB<=h.t+Math.max(1.4,(h.dauer||0)+0.5));
       for(const h of sz.hoehepunkte){
+        if(rufJetzt&&h.typ!=="ruf"&&h.typ!=="verletzt"&&h.side===rufJetzt.side)continue;
         const bis=h.t+Math.max(1.4,(h.typ==="pause"||h.typ==="rutscher"||h.typ==="wechsel"||h.typ==="verletzt"||h.typ==="ruf")?(h.dauer||0)+0.5:0);
         if(tauB<h.t||tauB>bis)continue;
         const f=figuren.find(x=>x.side===h.side&&x.tr.i===h.i); if(!f||!f.kopf)continue;
@@ -471,7 +474,7 @@
         // Waehrend eines Unfalls schweigen die anderen Schildchen.
         if(unfall&&h!==unfall)continue;
         if(h.typ==="verletzt"){ const vm=(buehnePlan.get(f.u)||{}).vm;
-          etiketten.push({x:f.x,y:f.y-f.hoch-72*f.sk,text:"VERLETZT"+(vm?" · "+vm.name:""),farbe:"#ff7a6b",sk:1.1,a:1}); continue; }
+          etiketten.push({x:f.x,y:f.y-f.hoch-14*f.sk,text:"VERLETZT"+(vm?" · "+vm.name:""),farbe:"#ff7a6b",sk:1.1,a:1}); continue; }
         if(h.typ==="ruf"){
           const b=figuren.find(x=>x.side===h.side&&x.tr.i===h.an);
           etiketten.push({x:f.kopf.x,y:f.kopf.y-22,text:h.w>0?"„Hab ihn!“":"„Pass doch auf!“",farbe:h.w>0?SOZ.farbe.freund:SOZ.farbe.rivale,sk:1.4,a:Math.min(1,(bis-tauB)/0.4)});

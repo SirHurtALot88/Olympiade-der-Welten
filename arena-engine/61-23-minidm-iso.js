@@ -363,7 +363,10 @@
       g.font="700 "+(verletzt?19:16)+"px 'Barlow Condensed',sans-serif";
       const b=Math.min(520,Math.max(g.measureText(text).width,verletzt?90:0)+22), h=verletzt?46:24;
       const zoom=mdiCam.z, oben=p[1]-(Z.unten?44:96)*zoom-h/2;
-      const wahl=mdiFrei([[p[0],Math.max(h/2+34,oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
+      // VERLETZT steht fest ueber den Gesichtsmarken des Liegenden: ein Ausweichen zur Seite legte das Schild auf ihn.
+      const ueber=Math.max(h/2+34,p[1]-70*zoom);
+      const wahl=verletzt?{x:p[0],y:ueber,r:{x0:p[0]-b/2,x1:p[0]+b/2,y0:ueber-h/2,y1:ueber+h/2}}
+        :mdiFrei([[p[0],Math.max(h/2+34,oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
       belegt.push(wahl.r);
       g.globalAlpha=Math.max(0,Math.min(1,(now-f.t)/0.12));
       g.fillStyle=verletzt?"rgba(150,20,24,.94)":"rgba(8,11,17,.92)"; g.fillRect(wahl.x-b/2,wahl.y-h/2,b,h);
@@ -528,7 +531,9 @@
       g.save(); g.globalAlpha=e.unten?0.12:0.34; g.fillStyle=c; g.beginPath(); g.ellipse(e.x,e.y,31,15.5,0,0,6.2832); g.fill();
       g.globalAlpha=e.unten?0.55:1; g.lineWidth=5; g.strokeStyle="rgba(0,0,0,.65)"; g.stroke(); g.lineWidth=2.8; g.strokeStyle=c; if(e.unten)g.setLineDash([5,5]); g.stroke(); g.restore();
     }
-    for(const e of liste.slice().sort((a,b)=>(a.unten?0:1)-(b.unten?0:1)||a.y-b.y))mdiFigur(g,e,je,now,farben[e.k.side]);
+    // Wer gerade verletzt am Boden liegt, wird zuletzt gezeichnet: nichts verdeckt ihn.
+    const liegtJetzt=(e)=>!e.unten&&e.k.vmAb!=null&&vmPoseAlter(now-e.k.vmAb)?1:0;
+    for(const e of liste.slice().sort((a,b)=>liegtJetzt(a)-liegtJetzt(b)||(a.unten?0:1)-(b.unten?0:1)||a.y-b.y))mdiFigur(g,e,je,now,farben[e.k.side]);
     // Neu in der Grube: Licht beim Betreten (jede Runde kommen vier neue Kaempfer)
     if(z.rundeAb!=null&&now-z.rundeAb<0.9)for(const e of liste)bfiFx("respawn",e.x,e.y,1.05,0,Math.min(1,(0.9-(now-z.rundeAb))*3),g);
     H.blut.oben(g,now);

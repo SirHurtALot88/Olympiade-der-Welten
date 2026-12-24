@@ -201,7 +201,7 @@
           break; }
         case "verletzung": {   // Verletzung als Moment: die Kamera faehrt hin, ein Schild nennt die Diagnose
           const ids=e.von!=null?[e.id,e.von]:[e.id];
-          R.reakt.push({id:"vm:"+idx,zeit:e.t+0.05,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:10,etiketten:["foul","entscheidung"],
+          R.reakt.push({id:"vm:"+idx,zeit:e.t+SGR.meldeVerzugS,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:10,etiketten:["foul","entscheidung"],
             text:"Verletzt: "+e.laeufer+" ("+name(e.team)+")",grund:e.laeufer+" sich verletzt",ortName:"Verletzung"});
           tag("VERLETZT · "+e.laeufer+" · "+e.diagnose,[e.id],3.6);
           break; }
@@ -346,6 +346,13 @@
     if(R.frei!=null){ const team=S.teams[R.frei], o=sgrOrtBei(S,team.traeger,0); frei={gx:o.gx,gy:o.gy,figuren:[team.traeger.id],naehe:"mittel",text:"Freie Kamera: "+sgrName(R,S,R.frei),grund:"du die Kamera führst"}; }
     const vorher=R.z.aktuell;
     R.z=regieSchritt(R.z,{uhr:S.t,ereignisse:evs,sicht:{mittel:SGR.sichtMittel,nah:SGR.sichtNah},ende:{knapp,voraus},frei});
+    // VERLETZUNG ALS MOMENT: der Verletzte muss im Bild sein, solange er liegt. Die Kern-Regie braucht Vorlauf und haelt eine junge Einstellung fest; hier wird deshalb sofort geschnitten.
+    const vmNeu=frei?null:R.reakt.find(r=>r.ortName==="Verletzung"&&r.id!==R.vmGezeigt&&S.t>=r.zeit-SGR.meldeVerzugS);
+    if(vmNeu){
+      R.vmGezeigt=vmNeu.id;
+      const ein={naehe:"nah",ziel:vmNeu.ort,text:vmNeu.text,grund:vmNeu.grund,ortName:vmNeu.ortName,etiketten:vmNeu.etiketten,wichtigkeit:vmNeu.wichtigkeit,ereignisId:vmNeu.id,seit:S.t,art:"schnitt",haltBis:S.t+2.8};
+      R.z=Object.assign({},R.z,{aktuell:ein,kamera:{naehe:ein.naehe,ziel:ein.ziel,text:ein.text,grund:ein.grund,quelle:"regie"},geplant:null,ansage:null,letzterHart:S.t});
+    }
     const z=R.z, a=z.aktuell;
     // harte Schnitte und Fahrten zaehlen und melden
     const neu=a.seit!==R.letzteSeit; let hart=false;

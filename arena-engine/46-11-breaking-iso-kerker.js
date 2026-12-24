@@ -446,7 +446,7 @@
     }
   }
   // Grosse Einblendungen: Bruch bzw. Aufgabe hat Vorrang, der Wechsel folgt danach. Nie beides zugleich, nie ueber der Zwischentafel.
-  // Schilder an der Figur: "VERLETZT" mit Diagnose bzw. der Ruf unter Freunden und Rivalen (ueber dem Kopf, nie ueber dem Liegenden).
+  // Schilder an der Figur: "VERLETZT" mit Diagnose ueber dem Kopf; der Ruf unter Freunden und Rivalen steht unter den Fuessen (oben haengen Name und Trefferbalken).
   function bikSozSchild(teile){
     const vm=buehneVmAktiv(), ruf=vm?null:buehneRufAktiv();
     if(!vm&&!ruf)return;
@@ -458,8 +458,8 @@
       ttText("VERLETZT",x,y-7,15,"#ff6058","center",true); ttText(text,x,y+11,13,"#ffe3de","center");
     } else {
       const bw=Math.max(130,ruf.text.length*7+22), farbe=ruf.w>0?SOZ.farbe.freund:SOZ.farbe.rivale;
-      ttFlaeche(x-bw/2,y-12,bw,24,farbe);
-      ttText(ruf.text,x,y+4,13,farbe,"center",true);
+      ttFlaeche(x-bw/2,t.y+4,bw,24,farbe);
+      ttText(ruf.text,x,t.y+20,13,farbe,"center",true);
     }
   }
   function bikBanner(farben,kurz){

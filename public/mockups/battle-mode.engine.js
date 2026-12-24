@@ -50003,7 +50003,7 @@
     }
   }
   // Grosse Einblendungen: Bruch bzw. Aufgabe hat Vorrang, der Wechsel folgt danach. Nie beides zugleich, nie ueber der Zwischentafel.
-  // Schilder an der Figur: "VERLETZT" mit Diagnose bzw. der Ruf unter Freunden und Rivalen (ueber dem Kopf, nie ueber dem Liegenden).
+  // Schilder an der Figur: "VERLETZT" mit Diagnose ueber dem Kopf; der Ruf unter Freunden und Rivalen steht unter den Fuessen (oben haengen Name und Trefferbalken).
   function bikSozSchild(teile){
     const vm=buehneVmAktiv(), ruf=vm?null:buehneRufAktiv();
     if(!vm&&!ruf)return;
@@ -50015,8 +50015,8 @@
       ttText("VERLETZT",x,y-7,15,"#ff6058","center",true); ttText(text,x,y+11,13,"#ffe3de","center");
     } else {
       const bw=Math.max(130,ruf.text.length*7+22), farbe=ruf.w>0?SOZ.farbe.freund:SOZ.farbe.rivale;
-      ttFlaeche(x-bw/2,y-12,bw,24,farbe);
-      ttText(ruf.text,x,y+4,13,farbe,"center",true);
+      ttFlaeche(x-bw/2,t.y+4,bw,24,farbe);
+      ttText(ruf.text,x,t.y+20,13,farbe,"center",true);
     }
   }
   function bikBanner(farben,kurz){
@@ -52550,7 +52550,10 @@
           }
         });
       });
+      // Solange ein Ruf unter Freunden oder Rivalen steht, schweigen die uebrigen Schildchen dieser Seite (sonst verdeckt "DIREKT" den Ruf).
+      const rufJetzt=sz.hoehepunkte.find(h=>h.typ==="ruf"&&tauB>=h.t&&tauB<=h.t+Math.max(1.4,(h.dauer||0)+0.5));
       for(const h of sz.hoehepunkte){
+        if(rufJetzt&&h.typ!=="ruf"&&h.typ!=="verletzt"&&h.side===rufJetzt.side)continue;
         const bis=h.t+Math.max(1.4,(h.typ==="pause"||h.typ==="rutscher"||h.typ==="wechsel"||h.typ==="verletzt"||h.typ==="ruf")?(h.dauer||0)+0.5:0);
         if(tauB<h.t||tauB>bis)continue;
         const f=figuren.find(x=>x.side===h.side&&x.tr.i===h.i); if(!f||!f.kopf)continue;
@@ -52559,7 +52562,7 @@
         // Waehrend eines Unfalls schweigen die anderen Schildchen.
         if(unfall&&h!==unfall)continue;
         if(h.typ==="verletzt"){ const vm=(buehnePlan.get(f.u)||{}).vm;
-          etiketten.push({x:f.x,y:f.y-f.hoch-72*f.sk,text:"VERLETZT"+(vm?" · "+vm.name:""),farbe:"#ff7a6b",sk:1.1,a:1}); continue; }
+          etiketten.push({x:f.x,y:f.y-f.hoch-14*f.sk,text:"VERLETZT"+(vm?" · "+vm.name:""),farbe:"#ff7a6b",sk:1.1,a:1}); continue; }
         if(h.typ==="ruf"){
           const b=figuren.find(x=>x.side===h.side&&x.tr.i===h.an);
           etiketten.push({x:f.kopf.x,y:f.kopf.y-22,text:h.w>0?"„Hab ihn!“":"„Pass doch auf!“",farbe:h.w>0?SOZ.farbe.freund:SOZ.farbe.rivale,sk:1.4,a:Math.min(1,(bis-tauB)/0.4)});
@@ -63798,7 +63801,10 @@
       g.font="700 "+(verletzt?19:16)+"px 'Barlow Condensed',sans-serif";
       const b=Math.min(520,Math.max(g.measureText(text).width,verletzt?90:0)+22), h=verletzt?46:24;
       const zoom=mdiCam.z, oben=p[1]-(Z.unten?44:96)*zoom-h/2;
-      const wahl=mdiFrei([[p[0],Math.max(h/2+34,oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
+      // VERLETZT steht fest ueber den Gesichtsmarken des Liegenden: ein Ausweichen zur Seite legte das Schild auf ihn.
+      const ueber=Math.max(h/2+34,p[1]-70*zoom);
+      const wahl=verletzt?{x:p[0],y:ueber,r:{x0:p[0]-b/2,x1:p[0]+b/2,y0:ueber-h/2,y1:ueber+h/2}}
+        :mdiFrei([[p[0],Math.max(h/2+34,oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
       belegt.push(wahl.r);
       g.globalAlpha=Math.max(0,Math.min(1,(now-f.t)/0.12));
       g.fillStyle=verletzt?"rgba(150,20,24,.94)":"rgba(8,11,17,.92)"; g.fillRect(wahl.x-b/2,wahl.y-h/2,b,h);
@@ -63963,7 +63969,9 @@
       g.save(); g.globalAlpha=e.unten?0.12:0.34; g.fillStyle=c; g.beginPath(); g.ellipse(e.x,e.y,31,15.5,0,0,6.2832); g.fill();
       g.globalAlpha=e.unten?0.55:1; g.lineWidth=5; g.strokeStyle="rgba(0,0,0,.65)"; g.stroke(); g.lineWidth=2.8; g.strokeStyle=c; if(e.unten)g.setLineDash([5,5]); g.stroke(); g.restore();
     }
-    for(const e of liste.slice().sort((a,b)=>(a.unten?0:1)-(b.unten?0:1)||a.y-b.y))mdiFigur(g,e,je,now,farben[e.k.side]);
+    // Wer gerade verletzt am Boden liegt, wird zuletzt gezeichnet: nichts verdeckt ihn.
+    const liegtJetzt=(e)=>!e.unten&&e.k.vmAb!=null&&vmPoseAlter(now-e.k.vmAb)?1:0;
+    for(const e of liste.slice().sort((a,b)=>liegtJetzt(a)-liegtJetzt(b)||(a.unten?0:1)-(b.unten?0:1)||a.y-b.y))mdiFigur(g,e,je,now,farben[e.k.side]);
     // Neu in der Grube: Licht beim Betreten (jede Runde kommen vier neue Kaempfer)
     if(z.rundeAb!=null&&now-z.rundeAb<0.9)for(const e of liste)bfiFx("respawn",e.x,e.y,1.05,0,Math.min(1,(0.9-(now-z.rundeAb))*3),g);
     H.blut.oben(g,now);
@@ -111347,15 +111355,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!alle.length)return;
     // Eine Einblendung je Ereigniskette: Meldungen, die dieselbe Figur betreffen (Abgedraengt, Neben der Strecke, Gegen den Felsen), gelten als eine Kette; nur die neueste bleibt stehen
     const ketten=[], aktiv=[];
-    for(const tg of alle){ const ids=tg.ids||[]; let k=ids.length?ketten.find(q=>ids.some(i=>q.ids.has(i))):null; if(!k){ k={ids:new Set(),tg:null}; ketten.push(k); } for(const i of ids)k.ids.add(i); if(!k.tg||tg.t0>=k.tg.t0)k.tg=tg; }
+    for(const tg of alle){ const ids=tg.ids||[]; let k=ids.length?ketten.find(q=>ids.some(i=>q.ids.has(i))):null; if(!k){ k={ids:new Set(),tg:null}; ketten.push(k); } for(const i of ids)k.ids.add(i); if(!k.tg||tg.art==="verletzung"||(k.tg.art!=="verletzung"&&tg.t0>=k.tg.t0))k.tg=tg; }
     for(const k of ketten)aktiv.push(k.tg);
     const em=sga.em, karteL=CW-(1+15)*em, karteU=(1+11.4)*em, oben=5.5*em+8*U, gesetzt=[], px=17*U; let topN=0; const figPos=[]; for(const q of S.laeufer){ if(q.sg.st!=="lauf"&&q.sg.st!=="anlauf")continue; const l=sgzLage(q,S); figPos.push([SX(l.ix),SY(l.iy)]); }
-    for(const tg of aktiv.slice(-4)){
+    // hoechstens vier Schilder; eine Verletzung faellt nie heraus und bekommt zuerst ihren Platz an der Figur
+    const vmT=aktiv.filter(t=>t.art==="verletzung"), rest=aktiv.filter(t=>t.art!=="verletzung");
+    for(const tg of vmT.concat(rest.slice(Math.max(0,rest.length-Math.max(0,4-vmT.length))))){
       const u=(S.t-tg.t0)/tg.dauer; let ax=0,ay=0,n=0,hoch=110;
       for(const id of tg.ids||[]){ const q=R.byId&&R.byId.get(id); if(!q)continue; const l=sgzLage(q,S); ax+=SX(l.ix); ay+=SY(l.iy); n++; }
-      if(n){ ax/=n; ay/=n; }
+      if(n){ ax/=n; ay/=n; if(tg.art==="verletzung")hoch=56; }   // der Verletzte liegt: das Schild sitzt knapp ueber ihm
       else if(tg.punkt){ const wx=tg.punkt.x+SGZ.versatz[0], wy=tg.punkt.y+SGZ.versatz[1], q=sgzIso(wx,wy,sgzH(wx,wy)); ax=SX(q[0]); ay=SY(q[1]); hoch=40; }
       else continue;
+      if(tg.art==="ruf"&&(ax<sga.links||ax>CW||ay<oben||ay>CH))continue;   // ein Ruf steht nur bei Figuren im Bild, nie an den Rand geklemmt
       const fn="700 "+px+"px 'Barlow Condensed',sans-serif", w=sgzBreite(c,tg.text,fn)+px*.9, h=px*1.45;
       let x=Math.max(sga.links+w/2,Math.min(CW-w/2-6*U,ax)), y=Math.max(oben+h/2,ay-(hoch*Zm+14*Zm*sgSm(u*3)));
       if(x+w/2>karteL&&y-h/2<karteU)y=karteU+h/2+4*U;
@@ -111636,7 +111647,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           break; }
         case "verletzung": {   // Verletzung als Moment: die Kamera faehrt hin, ein Schild nennt die Diagnose
           const ids=e.von!=null?[e.id,e.von]:[e.id];
-          R.reakt.push({id:"vm:"+idx,zeit:e.t+0.05,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:10,etiketten:["foul","entscheidung"],
+          R.reakt.push({id:"vm:"+idx,zeit:e.t+SGR.meldeVerzugS,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:10,etiketten:["foul","entscheidung"],
             text:"Verletzt: "+e.laeufer+" ("+name(e.team)+")",grund:e.laeufer+" sich verletzt",ortName:"Verletzung"});
           tag("VERLETZT · "+e.laeufer+" · "+e.diagnose,[e.id],3.6);
           break; }
@@ -111781,6 +111792,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(R.frei!=null){ const team=S.teams[R.frei], o=sgrOrtBei(S,team.traeger,0); frei={gx:o.gx,gy:o.gy,figuren:[team.traeger.id],naehe:"mittel",text:"Freie Kamera: "+sgrName(R,S,R.frei),grund:"du die Kamera führst"}; }
     const vorher=R.z.aktuell;
     R.z=regieSchritt(R.z,{uhr:S.t,ereignisse:evs,sicht:{mittel:SGR.sichtMittel,nah:SGR.sichtNah},ende:{knapp,voraus},frei});
+    // VERLETZUNG ALS MOMENT: der Verletzte muss im Bild sein, solange er liegt. Die Kern-Regie braucht Vorlauf und haelt eine junge Einstellung fest; hier wird deshalb sofort geschnitten.
+    const vmNeu=frei?null:R.reakt.find(r=>r.ortName==="Verletzung"&&r.id!==R.vmGezeigt&&S.t>=r.zeit-SGR.meldeVerzugS);
+    if(vmNeu){
+      R.vmGezeigt=vmNeu.id;
+      const ein={naehe:"nah",ziel:vmNeu.ort,text:vmNeu.text,grund:vmNeu.grund,ortName:vmNeu.ortName,etiketten:vmNeu.etiketten,wichtigkeit:vmNeu.wichtigkeit,ereignisId:vmNeu.id,seit:S.t,art:"schnitt",haltBis:S.t+2.8};
+      R.z=Object.assign({},R.z,{aktuell:ein,kamera:{naehe:ein.naehe,ziel:ein.ziel,text:ein.text,grund:ein.grund,quelle:"regie"},geplant:null,ansage:null,letzterHart:S.t});
+    }
     const z=R.z, a=z.aktuell;
     // harte Schnitte und Fahrten zaehlen und melden
     const neu=a.seit!==R.letzteSeit; let hart=false;
