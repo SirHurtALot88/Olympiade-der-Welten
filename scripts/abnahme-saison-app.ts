@@ -251,14 +251,9 @@ async function draft() {
     if (istDran) {
       await page.waitForTimeout(1500);
       await foto(page, "02-draft-du-bist-dran.png");
-      const knopf = page.getByTestId("draft-mein-picken").first();
-      if (await knopf.isVisible().catch(() => false)) {
-        await knopf.click();
-        log("eigener Pick (GM-Vorschlag) geklickt");
-      } else {
-        await page.getByTestId("draft-picken").first().click().catch(() => undefined);
-        log("eigener Pick (erste Zeile) geklickt");
-      }
+      // Seit 24.12. ist der goldene Knopf oben der Pick-Knopf (Angebot, Zusage, Pick).
+      await page.getByTestId("foundation-global-next-button").click().catch(() => undefined);
+      log("eigener Pick über den goldenen Knopf geklickt");
       await page.waitForTimeout(3000);
     }
     // Rest: Variante B (Auto-Draft, mein GM pickt an meinem Platz). Wirkt der Klick nicht (Fehler F2: Stand-Konflikt wird

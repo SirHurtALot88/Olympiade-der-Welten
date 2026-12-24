@@ -5,13 +5,16 @@
 import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
-import { offeneBestaetigungenFuer, type OffeneBestaetigung } from "@/lib/market/abschluss-bestaetigung";
+import { brecheAbschlussAb, offeneBestaetigungenFuer, type OffeneBestaetigung } from "@/lib/market/abschluss-bestaetigung";
 import { apronKaufWarnung, type ApronWarnung } from "@/lib/market/apron-warnung";
 import { abschlussProfilFuer, kaderVon, kasseVon, r2, verkaufsFolgen, type AbschlussProfil } from "@/lib/market/abschluss-profil";
 import { gebotText } from "@/lib/market/angebot-lesen";
 import { angebotPaketFuer } from "@/lib/market/angebot-vorgang";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
+import { zusageFensterLage } from "@/lib/market/kauf-zusage";
+import { tischBudget, type TischBudget } from "@/lib/market/tisch-budget";
+import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
@@ -30,6 +33,8 @@ export type AbschlussAnsicht = AbschlussProfil & {
   gehalt: number | null;
   laufzeit: string | null;
   kasseDanach: number | null;
+  /** Nur Käufer: die Töpfe vor und nach diesem Zugang, gerechnet wie am Verhandlungstisch; die Karte zeigt sie statt der Kasse. */
+  budget?: TischBudget | null;
   kaderDanach: number;
   /** „sofort“, „zur Saisonmitte“, „zum Saisonwechsel“ oder „zum Saisonende“. */
   wann: string;
@@ -139,10 +144,27 @@ function ansichtVon(gameState: GameState, saveId: string, offen: OffeneBestaetig
   };
 }
 
+/** BUDGET STATT KASSE (Chris, 24.12.): wie am Verhandlungstisch, gerechnet gegen den Stand ohne diese noch offene Einigung. */
+function budgetFuer(gameState: GameState, offen: OffeneBestaetigung, ansicht: AbschlussAnsicht): TischBudget | null {
+  if (ansicht.rolle !== "kaeufer") return null;
+  const ohne = brecheAbschlussAb(gameState, offen.teamId, offen.art, offen.id);
+  if (!ohne.ok) return null;
+  const geld = baueGeldFreigabe(ohne.gameState, offen.teamId, { mitFestenVerkaeufen: zusageFensterLage(ohne.gameState) != null });
+  // Bei Raten zählt im Topf nur, was in dieser Saison fällig ist.
+  const fee =
+    offen.art === "angebot"
+      ? ratenAnteilDerSaison(gameState, { betrag: offen.angebot.betrag, raten: offen.angebot.raten, sofort: offen.angebot.sofort, ersteRateSaison: ersteRateSaisonFuerAngebot(gameState) }).dieseSaison
+      : ansicht.abloese;
+  // Ein Vorvertrag kostet Gehalt erst in der nächsten Saison: heute bewegt sich nur der Transfertopf.
+  const gehalt = offen.art === "vorvertrag" ? 0 : (ansicht.gehalt ?? 0);
+  const budget = tischBudget(geld.daten, geld.pruefe({ fee, salary: gehalt, playerId: offen.playerId }), { fee, handgeld: ansicht.handgeld ?? 0, salary: gehalt, verlaengerung: false });
+  return offen.art === "vorvertrag" ? { ...budget, gehalt: null } : budget;
+}
+
 /** Alle offenen Bestätigungen eines Teams, fertig für die Karte. */
 export function abschlussAnsichten(gameState: GameState, saveId: string, teamId: string): AbschlussAnsicht[] {
   return offeneBestaetigungenFuer(gameState, teamId).flatMap((offen) => {
     const ansicht = ansichtVon(gameState, saveId, offen);
-    return ansicht ? [{ ...ansicht, apron: apronFuer(gameState, offen, ansicht) }] : [];
+    return ansicht ? [{ ...ansicht, apron: apronFuer(gameState, offen, ansicht), budget: budgetFuer(gameState, offen, ansicht) }] : [];
   });
 }

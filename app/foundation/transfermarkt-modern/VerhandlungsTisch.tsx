@@ -16,12 +16,15 @@ import type { DraftSteckbrief, TransfermarktBuyPreview } from "@/lib/market/tran
 import type { RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { istVorstandFreigabeGrund, marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import type { GeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import { tischBudget, type TopfVorherNachher } from "@/lib/market/tisch-budget";
+import { draftKasseHover, draftKasseSatz } from "@/lib/finance/draft-kassen-anzeige";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { formatMarketPreviewError, lookupRoomWriteErrorMessage } from "@/lib/room/parse-room-write-context";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
 import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
+import { absageSignal, verhandlungsSchritt } from "./verhandlung-kern";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
@@ -149,7 +152,7 @@ export type TischProps = {
 
 type Verdikt = "accept" | "counter_money" | "counter_conditions" | "reject_lowball" | "reject_not_about_money" | "reject_affront";
 
-type Stand = {
+export type Stand = {
   /** Das eigene Angebot, mit dem diese Vorschau gerechnet wurde (`null`: ohne, seine Forderung). */
   gesendet?: number | null;
   neg: Partial<ContractNegotiationPreview> & Partial<TransfermarktBuyPreview>;
@@ -242,7 +245,7 @@ function fitKaestchen(fit: number): string {
   return kaestchenKlasseFuerStufe(f >= 12 ? 1 : f >= 6 ? 3 : f > -6 ? 4 : f > -12 ? 5 : 7);
 }
 
-function normalisiere(modus: TischModus, antwort: any): Stand | null {
+export function normalisiere(modus: TischModus, antwort: any): Stand | null {
   const summary = antwort?.summary;
   if (!summary) return null;
   if (modus === "kauf") {
@@ -311,6 +314,19 @@ const FARB_WORT: Record<string, string> = { red: "rot", green: "grün", blue: "b
 /** „Ausstieg kostet“ vor jedem Vertragsjahr: Summe der noch offenen Raten laut Jahresplan (dieselbe Summe wie das Restgehalt beim Verkauf). */
 function ausstiegJeJahr(plan: ReadonlyArray<{ salary?: number | null }>): number[] {
   return plan.map((_, i) => plan.slice(i).reduce((summe, j) => summe + (j.salary ?? 0), 0));
+}
+
+/** Die Summenzeile eines Topfs: was danach frei ist, oder (wie die Sperre rechnet) was fehlt. */
+function TopfSumme({ zeile, testId }: { zeile: TopfVorherNachher | null; testId: string }) {
+  if (zeile && zeile.fehlt > 0) {
+    return <div className="z sum neg" data-testid={testId}><span>Es fehlen</span><b className="t">{betragC(zeile.fehlt)}</b></div>;
+  }
+  return (
+    <div className={`z sum ${zeile && zeile.darueber > 0 ? "neg" : ""}`} data-testid={testId}>
+      <span>Danach frei</span>
+      <b className="t">{betragC(zeile?.nachher ?? null)}{zeile && zeile.darueber > 0 ? <small>{betragC(zeile.darueber)} darüber</small> : null}</b>
+    </div>
+  );
 }
 
 export default function VerhandlungsTisch(props: TischProps) {
@@ -457,7 +473,8 @@ export default function VerhandlungsTisch(props: TischProps) {
     if (!stand || beschaeftigt) return;
     const verdikt = (neg.verdict ?? "accept") as Verdikt;
     const lz = stand.laufzeit;
-    if (lz?.abgelehnt) {
+    const schritt = verhandlungsSchritt(verdikt, Boolean(lz?.abgelehnt));
+    if (schritt === "absage_laufzeit" && lz) {
       // LAUFZEIT-FORDERUNG (28.11.): mehr als eine Saison unter seiner Mindestlaufzeit — kein Betrag rettet das. Kein Vertrauensbruch:
       // er hat eine Bedingung genannt, keine Zahl abgelehnt.
       setAntwort({
@@ -468,10 +485,8 @@ export default function VerhandlungsTisch(props: TischProps) {
       });
       return;
     }
-    if (verdikt === "reject_lowball" || verdikt === "reject_not_about_money" || verdikt === "reject_affront") {
-      void schreibeErgebnis("rejected_bad_experience", [
-        verdikt === "reject_affront" ? "negotiation_rejected_affront" : verdikt === "reject_not_about_money" ? "negotiation_rejected_not_about_money" : "negotiation_rejected_bad_experience",
-      ]).then(() => {
+    if (schritt === "absage") {
+      void schreibeErgebnis("rejected_bad_experience", [absageSignal(verdikt)]).then(() => {
         if (props.draftPick) setNachlauf((n) => n + 1);
       });
       setAntwort({
@@ -486,7 +501,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       });
       return;
     }
-    if (verdikt === "counter_money") {
+    if (schritt === "gegen_gehalt") {
       void schreibeErgebnis("countered").then(() => setNachlauf((n) => n + 1));
       setAntwort({
         art: "gegen",
@@ -496,7 +511,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       });
       return;
     }
-    if (verdikt === "counter_conditions") {
+    if (schritt === "gegen_vertrag") {
       void schreibeErgebnis("countered").then(() => setNachlauf((n) => n + 1));
       const b = neg.counterConditions ?? null;
       setAntwort({
@@ -702,6 +717,21 @@ export default function VerhandlungsTisch(props: TischProps) {
       : null;
   const freigabeGrund = modus === "kauf" && geldPruefung && !geldPruefung.passt && geldPruefung.art !== "kasse" ? geldPruefung.text : verlGrund;
   const angleichPlan = props.geld && freigabeGrund && geldPruefung && !geldPruefung.passt ? props.geld.plane(geldEingabe) : null;
+  // BUDGET STATT KASSE (Chris, 24.12.): gezeigt werden die Töpfe aus der Kaufprüfung; die Kasse steht nur noch im Hover.
+  const budget = props.geld && stand
+    ? tischBudget(
+        props.geld.daten,
+        geldPruefung,
+        modus === "kauf"
+          ? { fee: stand?.purchasePrice ?? null, handgeld: Math.max(0, stand?.neg.handgeld?.betrag ?? 0), salary: kaufGehalt, verlaengerung: false }
+          : { fee: 0, handgeld: 0, salary: verlGehaltNeu != null && props.aktuellesGehalt != null ? verlGehaltNeu - props.aktuellesGehalt : 0, verlaengerung: true },
+      )
+    : null;
+  const kasseHover =
+    modus === "kauf" && props.cash != null
+      ? `Kasse heute ${betragC(props.cash)}${kasseNachher != null ? `, nach dem Kauf ${betragC(kasseNachher)}` : ""}.`
+      : undefined;
+  const draftKasse = props.geld?.daten.draft?.kasse ?? null;
   // KADER VOLL (23.12.): derselbe Satz im Sperrkasten, in der Zusage und am Knopf, mit dem Weg hinaus.
   const kaderVoll = modus === "kauf" && Boolean(stand?.blocking.some((b) => b === "roster_limit_reached" || b === "roster_full"));
   const kaderVollSatz = kaderVoll
@@ -1076,13 +1106,10 @@ export default function VerhandlungsTisch(props: TischProps) {
           {/* Geld */}
           <div>
             <div className="dsp">
-              <h4>{modus === "kauf" ? "Was der Deal mit meinem Geld macht" : "Was die Verlängerung bedeutet"}</h4>
+              <h4 title={kasseHover}>{modus === "kauf" ? "Was der Deal mit meinem Budget macht" : "Was die Verlängerung bedeutet"}</h4>
               {modus === "kauf" ? (
-                <div className="fw">
-                  <div className="z"><span>Kasse heute</span><b className="t">{betragC(props.cash)}</b></div>
-                  {fest ? (
-                    <div className="z" data-testid="tisch-feste-verkaeufe"><span>Fest verkauft: {fest.namen.join(", ")}</span><b className="t">+{betragC(fest.erloes)}</b></div>
-                  ) : null}
+                <div className="fw" data-testid="tisch-budget">
+                  <div className="z" title={kasseHover}><span>{draftKasse ? "Frei in der Draft-Kasse" : "Frei für Ablösen"}</span><b className="t">{betragC(budget?.abloese?.vorher ?? null)}</b></div>
                   <div className="z"><span>Ablöse</span><b className="t minus">{(stand?.purchasePrice ?? 0) > 0 ? "−" : ""}{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
                   {stand?.neg.handgeld && stand.neg.handgeld.betrag > 0 ? (
                     <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld, gameState ? neuerVertragEndSaison(gameState, stand.neg.handgeld.laufzeit) : null)}>
@@ -1090,7 +1117,23 @@ export default function VerhandlungsTisch(props: TischProps) {
                       <b className="t minus">−{betragC(stand.neg.handgeld.betrag).replace("−", "")}</b>
                     </div>
                   ) : null}
-                  <div className={`z sum ${(kasseNachher ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(kasseNachher)}</b></div>
+                  {budget && budget.gehaltAusKasse > 0.004 ? (
+                    <div className="z" data-testid="tisch-gehalt-aus-kasse"><span>Hohes Gehalt, selbe Kasse</span><b className="t minus">−{betragC(budget.gehaltAusKasse)}</b></div>
+                  ) : null}
+                  <TopfSumme zeile={budget?.abloese ?? null} testId="tisch-abloese-danach" />
+                  {fest ? (
+                    <div className="hin" data-testid="tisch-feste-verkaeufe">Fest verkauft: {fest.namen.join(", ")} (+{betragC(fest.erloes)}), schon eingerechnet.</div>
+                  ) : null}
+                  {budget?.gehalt ? (
+                    <>
+                      <div className="z"><span>Gehaltstopf frei</span><b className="t">{betragC(budget.gehalt.vorher)}</b></div>
+                      <div className="z"><span>Gehalt im 1. Jahr</span><b className="t minus">{(kaufGehalt ?? 0) > 0 ? "−" : ""}{betragC(kaufGehalt)}</b></div>
+                      <TopfSumme zeile={budget.gehalt} testId="tisch-gehalt-danach" />
+                    </>
+                  ) : budget ? (
+                    <div className="z"><span>Gehaltstopf</span><b className="t">kein Deckel</b></div>
+                  ) : null}
+                  {draftKasse ? <div className="hin" data-testid="tisch-draft-kasse" title={draftKasseHover(draftKasse, (v) => betragC(v))}>{draftKasseSatz(draftKasse, (v) => betragC(v))}</div> : null}
                   {fest?.noetig && !gesperrt ? (
                     <div className="hin a" data-testid="tisch-haengt-am-verkauf">Dieser Kauf hängt am Verkauf von {fest.namen.join(" und ")}. Kommt der Verkauf nicht zustande und fehlt dann das Geld, platzt auch der Kauf.</div>
                   ) : null}
@@ -1114,6 +1157,12 @@ export default function VerhandlungsTisch(props: TischProps) {
                     <div className="hin">{stand?.frueh ? `Ohne Verlängerung läuft ${pr.sein()} Vertrag einfach weiter${stand.frueh.endSaisonNummer != null ? ` (${bisEinschlText(stand.frueh.endSaisonNummer)})` : ""}.` : `Ohne Verlängerung endet der Vertrag nach dieser Saison; ${name} geht dann${vkWeg ? " ablösefrei" : ""}.`}</div>
                   )}
                   {stand?.sperreHinweis ? <div className="hin w" data-testid="tisch-wechselsperre">{stand.sperreHinweis}</div> : null}
+                  {budget?.gehalt ? (
+                    <div className="fw" data-testid="tisch-budget">
+                      <div className="z"><span>Gehaltstopf frei</span><b className="t">{betragC(budget.gehalt.vorher)}</b></div>
+                      <TopfSumme zeile={budget.gehalt} testId="tisch-gehalt-danach" />
+                    </div>
+                  ) : null}
                 </>
               )}
               {!gesperrt && gehaltHinweis ? <div className="hin w" data-testid="tisch-gehalt-hinweis">{gehaltHinweis}</div> : null}

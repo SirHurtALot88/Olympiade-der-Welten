@@ -157,6 +157,7 @@ import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-con
 import {
   buildMatchdayReadinessTeamsFromState,
   canJumpToArenaAfterLineupSave,
+  evaluateMatchdayHumanReadiness,
 } from "@/lib/foundation/matchday-human-readiness";
 import { buildPlayerSeasonPerformanceMap } from "@/lib/foundation/player-season-performance";
 import { buildPlayerLeagueCareerStatsMap } from "@/lib/foundation/player-league-career-stats";
@@ -261,6 +262,7 @@ import { useFeierAutoOeffnen } from "@/lib/feier/use-feier-auto-oeffnen";
 import { setzeTutorialStand, tutorialBesitzerFuerTeam, type TutorialAktion } from "@/lib/tutorial/tutorial-stand";
 import type {
   GameMode,
+  LineupDraft,
   SeasonSnapshotRecord,
   SponsorNegotiationProfile,
   SponsorLeihgabeRecord,
@@ -4995,11 +4997,9 @@ export function useFoundationShellRouterBodyScope({
         await new Promise((resolve) => setTimeout(resolve, ARENA_VORLAUF_POLL_INTERVAL_MS));
         return commitArenaDiscipline(side, shownPreview, optionen, pollVersuch + 1);
       }
-      const detail =
-        blockers.length > 0
-          ? [...new Set(blockers.map((reason) => formatCockpitReason(reason)))].join(" · ")
-          : "Die Wertung dieser Disziplin ist blockiert — bitte Cockpit pruefen.";
-      setFoundationActionFeedback({ tone: "warning", title: "Punkte nicht gebucht", detail });
+      // Nur EINE Meldung (24.12.): die Buehne sagt „noch nicht gebucht“ samt „Nochmal“, die Shell meldet nichts daneben.
+      const detail = [...new Set(blockers.map((reason) => formatCockpitReason(reason)))].join(" · ");
+      setFoundationActionFeedback(null);
       /**
        * WERFEN, NICHT ZURUECKGEBEN.
        *
@@ -5014,23 +5014,8 @@ export function useFoundationShellRouterBodyScope({
        */
       throw new DisciplineCommitBlockedError(detail);
     }
-    if (side === "d2") {
-      setFoundationActionFeedback({
-        tone: "success",
-        // Buchen nach D2 (Chris 26.11.): Ergebnis und Tabelle stehen hier schon im Saisonstand (derselbe
-        // Serverlauf wie immer, `standingsApplyAllowed`). Die Ansicht bleibt die Arena; der Knopf
-        // „Spieltag abschliessen“ schaltet nur noch weiter und oeffnet den Saisonstand.
-        title: "In den Saisonstand geschrieben",
-        detail:
-          "Ergebnis und Tabelle des Spieltags sind gebucht. „Spieltag abschliessen“ verlaesst nur noch den Screen und schaltet weiter.",
-      });
-    } else {
-      setFoundationActionFeedback({
-        tone: "success",
-        title: "Disziplin 1 gewertet",
-        detail: "Die Platzierungspunkte stehen im Saisonstand. Weiter mit Disziplin 2.",
-      });
-    }
+    // Gelungen heisst still (24.12.): die Buehne zeigt das Ergebnis, eine Meldung verdeckte nur Tabellenplaetze.
+    setFoundationActionFeedback(null);
     return result;
   }
 
@@ -5120,6 +5105,8 @@ export function useFoundationShellRouterBodyScope({
     return { recovered: applied?.applied === true, blockers };
   }
 
+  /** Gemerkt beim Abschluss; der Sprung passiert erst, wenn der neue Spieltag im Stand (auch im verzoegerten) angekommen ist. */
+  const [sprungNachAbschluss, setSprungNachAbschluss] = useState<{ matchdayId: string; view: string } | null>(null);
   async function finishMatchdayAndAdvance() {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
@@ -5202,10 +5189,14 @@ export function useFoundationShellRouterBodyScope({
           title: "Spieltag abgeschlossen",
           detail: `Der nächste Spieltag ist bereit.${recoveryNote}`,
         });
-        // In den Saisonstand: dort steht, was der gerade abgeschlossene Spieltag bewirkt hat. Ohne
-        // den Wechsel bleibt man in der Arena des SCHON ABGESCHLOSSENEN Spieltags stehen und sieht
-        // weder die neue Tabelle noch den neuen Spieltag.
-        setFoundationView("seasonV2", setActiveView, { push: true });
+        // Am letzten Spieltag in den Saisonstand (dort steht der Abschluss der Saison). Sonst direkt zum naechsten Schritt des neuen
+        // Spieltags (24.12.): die Tabelle zeigt die Spieltagswertung schon, der Umweg kostete je Spieltag zwei Klicks.
+        const spieltage = gameState.season.matchdayIds?.length ?? 0;
+        if (spieltage > 0 && (gameState.season.currentMatchday ?? 1) >= spieltage) {
+          setFoundationView("seasonV2", setActiveView, { push: true });
+        } else {
+          setSprungNachAbschluss({ matchdayId: gameState.matchdayState.matchdayId, view: activeView });
+        }
         return result;
       }
       // Die Route legt Ablehnungsgruende an ZWEI Stellen ab (oben und noch einmal in
@@ -8199,6 +8190,35 @@ export function useFoundationShellRouterBodyScope({
     navigateToGameFlowStep(gameFlowActionStep.targetView, gameFlowActionStep.teamId, gameFlowActionStep.targetPanel);
     acknowledgeFlowStep(gameFlowActionStep.stepId);
   };
+  useEffect(() => {
+    if (!sprungNachAbschluss) return;
+    const neu = gameState.matchdayState.matchdayId;
+    // Wer inzwischen selbst woanders hingegangen ist, wird nicht zurueckgeholt.
+    if (activeView !== sprungNachAbschluss.view) {
+      setSprungNachAbschluss(null);
+      return;
+    }
+    if (neu === sprungNachAbschluss.matchdayId || inboxGameState.matchdayState.matchdayId !== neu) return;
+    setSprungNachAbschluss(null);
+    if (gameState.gamePhase && gameState.gamePhase !== "season_active") {
+      setFoundationView("seasonV2", setActiveView, { push: true });
+      return;
+    }
+    // Dieselbe Reihenfolge wie das globale „Weiter“: Pflicht-Brief, dann Aufgabe, dann der naechste Schritt.
+    if (offenePflichtBriefeEigen[0]) {
+      oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
+      return;
+    }
+    if (primaryInboxItem) {
+      navigateToInboxItem(primaryInboxItem);
+      return;
+    }
+    navigateToGameFlowStep(gameFlowActionStep.targetView, gameFlowActionStep.teamId, gameFlowActionStep.targetPanel);
+    acknowledgeFlowStep(gameFlowActionStep.stepId);
+    // Die Navigations-Funktionen entstehen je Render neu; ausgeloest wird nur vom Spieltagswechsel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sprungNachAbschluss, gameState.matchdayState.matchdayId, inboxGameState.matchdayState.matchdayId, activeView]);
+
   const closeCommandPalette = () => {
     setShowCommandPalette(false);
     setCommandSearch("");
@@ -10496,6 +10516,16 @@ export function useFoundationShellRouterBodyScope({
     vermerkeGespeichert(uebernehmen);
     setGameState(uebernehmen);
   };
+  // ARENA VORLADEN (24.12.): Seite und Motor liegen schon im Cache, wenn die Abgabe in die Arena fuehrt.
+  useEffect(() => {
+    if (activeView !== "lineup" && activeView !== "lineupV2") return;
+    const timer = window.setTimeout(() => {
+      prefetchFoundationPanel("matchdayArena");
+      vorladeArenaDateien();
+    }, 1_500);
+    return () => window.clearTimeout(timer);
+  }, [activeView]);
+
   const handleHumanLineupSaved = (payload: {
     saveId: string;
     seasonId: string;
@@ -10522,6 +10552,33 @@ export function useFoundationShellRouterBodyScope({
     }
 
     skipNextFullPersistCountRef.current += 1;
+
+    // ABGEGEBEN HEISST: AB IN DIE ARENA (24.12., ein Klick weniger). Nur beim Abgeben von der Einsatzliste, nur wenn kein eigenes
+    // Team mehr offen ist und -- online -- alle Menschen abgegeben haben (dieselbe Regel wie beim globalen „Weiter“).
+    if (
+      !payload.silent &&
+      (activeView === "lineup" || activeView === "lineupV2") &&
+      payload.matchdayId === gameState.matchdayState.matchdayId &&
+      isTeamMatchdayLineupSubmitted(payload.draft as LineupDraft | null | undefined)
+    ) {
+      const andereEntwuerfe = (gameState.seasonState.lineupDrafts ?? []).filter(
+        (entry) => !(entry.seasonId === payload.seasonId && entry.matchdayId === payload.matchdayId && entry.teamId === payload.teamId),
+      );
+      const bereitschaft = buildMatchdayReadinessTeamsFromState({
+        teams: gameState.teams,
+        controlModeByTeamId: resolvedTeamControlSettings,
+        lineupDrafts: [...andereEntwuerfe, payload.draft as LineupDraft],
+        seasonId: gameState.season.id,
+        matchdayId: payload.matchdayId,
+      });
+      const eigeneOffen = evaluateMatchdayHumanReadiness(bereitschaft.filter((team) => canManageTeamId(team.id))).pendingTeamIds;
+      if (
+        eigeneOffen.length === 0 &&
+        canJumpToArenaAfterLineupSave({ isOnlineGame: isOnlineSaveMode(activeSaveGameMode), activeTeamReady: true, teams: bereitschaft })
+      ) {
+        setFoundationView("matchdayArena", setActiveView, { push: true });
+      }
+    }
 
     if (payload.draft) {
       const uebernehmen = (current: GameState) => {
@@ -10555,7 +10612,8 @@ export function useFoundationShellRouterBodyScope({
       }));
     }
 
-    if (!payload.silent) {
+    // Abgegeben steht schon in der Fussleiste der Einsatzliste; die Meldung verdeckte dort die Minuskarten (24.12.).
+    if (!payload.silent && (findePlayoffRunde(gameState, payload.matchdayId) || !isTeamMatchdayLineupSubmitted(payload.draft as LineupDraft | null | undefined))) {
       setFoundationActionFeedback({
         tone: "success",
         title: "Taktik gespeichert",

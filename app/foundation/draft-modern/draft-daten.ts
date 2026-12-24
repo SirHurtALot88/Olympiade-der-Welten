@@ -133,7 +133,8 @@ export function useLigaDraft(input: {
   // Rückweg `OLY_DRAFT_SCHNELLER_PICK=aus` (Server): dann bleibt es beim bisherigen Nachladen.
   const [schnellerPick, setSchnellerPick] = useState(false);
   const [fortschritt, setFortschritt] = useState<KiFortschritt | null>(null);
-  const [tempo, setTempo] = useState<DraftTempo>(1);
+  // 24.12.: die KI-Picks laufen gleich im schnellen Takt, ohne Extra-Klick.
+  const [tempo, setTempo] = useState<DraftTempo>(3);
   const [vor, setVor] = useState(false);
   // Die Pause-Taste (nicht: „Draft überspringen“, das setzt nur das Tempo auf 0): dann startet auch die Seite selbst keinen Vorlauf.
   const [pausiert, setPausiert] = useState(false);

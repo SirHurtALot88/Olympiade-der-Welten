@@ -279,7 +279,7 @@ describe("Der Verhandlungstisch fragt die Vorschau erst nach dem Speichern des V
   });
 
   it("holt nach einem Gegenangebot die Vorschau neu, sobald der Draft gespeichert ist", () => {
-    const start = quelle.indexOf('if (verdikt === "counter_money") {');
+    const start = quelle.indexOf('if (schritt === "gegen_gehalt") {');
     const block = quelle.slice(start, start + 800);
     expect(block).toContain('schreibeErgebnis("countered").then(');
     expect(block).toContain("setNachlauf");

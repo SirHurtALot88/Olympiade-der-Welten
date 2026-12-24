@@ -27,7 +27,7 @@ import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { draftGehaltSpanneNachPick, draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import { gehaltsbudgetNachDraft } from "@/lib/finance/draft-gehalt-boden-ansicht";
-import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { abloeseGrenze, kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { apronKontext, type ApronKontext } from "@/lib/market/apron-warnung";
 import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkaderZielFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
@@ -552,7 +552,7 @@ export function baueLigaDraftAnsicht(input: {
     const rahmen = kaufRahmen(gameState, teamId);
     const grenze = rahmen.grenzeFuer(kader, 0, 0);
     const unterPflicht = !rahmen.gedeckelt || kader < rahmen.pflichtKader;
-    const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, grenze.fee);
+    const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : abloeseGrenze(rahmen, kader, true);
     const vorstandGehalt = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.gehaltFrei, grenze.salary);
     const transferFrei = rahmen.gedeckelt && Number.isFinite(rahmen.abloeseFrei) ? Math.round(Math.max(0, rahmen.abloeseFrei) * 100) / 100 : null;
     // Gezeigt wird der Anzeige-Stand (ohne den Sperrwert im Gehaltstopf); gesperrt wird weiter mit `rahmen`.
