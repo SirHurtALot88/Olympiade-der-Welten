@@ -89,3 +89,13 @@ ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
 - **Nichts über 100:** Spannen für Disziplinen, Stärke, Potenzial und POW/SPE/MEN/SOC enden bei 100, auch die groben 10er- und 5er-Körbe
   alter Spielstände (`lib/foundation/nebel-korb.ts`: „90–100“). Gemessen 22.12. (Testspiel und Live-Abbild): höchstes echtes Attribut 99,
   Attribut-Obergrenze 99, Disziplin 100, Stärke 98, Potenzial 100.
+
+## Scout-Bericht im Profil und Scout-Meinung (Chris, 24.12.)
+
+- Chris 24.12. 01:23: „sollte es … nicht wenigstens wie beim FM einen reiter für berichte geben im spielerprofil? … ne begründung warum der
+  spieler die note hat die er hat und warum er so gut ins team passt?“ Chris 02:58: die Texte sollen zum Spieler und seiner Persönlichkeit
+  passen, „ne wirklich gute fundierte scout meinung“.
+- Reiter „Bericht“ (nur fremde Spieler, nur mit `scoutKraft`): aus Scout-Mappe und Scouting öffnet das Profil direkt dort. Reine Anzeige,
+  die Notenrechnung ist unverändert (`lib/scouting/scout-meinung.ts`, `scout-begruendung.ts`, `app/foundation/spielerprofil/bericht/`).
+- Der Server liefert nichts, was der Scout nicht weiß: Charakter-Begriff erst ab 40 % Wissen, Beiwort und Gesinnung erst bei 100 %
+  (Test `tests/scout-begruendung.test.ts`). Restgehalt: eine Stelle in `lib/scouting/scout-bericht-budget.ts`.

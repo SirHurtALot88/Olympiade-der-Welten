@@ -32,6 +32,8 @@ import {
 } from "@/lib/scouting/scout-profil";
 import { scoutListenSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
 import { scoutIrrtum } from "@/lib/scouting/scout-irrtum";
+import { scoutBegruendungKontext, type ScoutBegruendung } from "@/lib/scouting/scout-begruendung";
+import type { ScoutMeinung } from "@/lib/scouting/scout-meinung";
 import { scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
@@ -66,6 +68,8 @@ export type ScoutPlanSpieler = {
   urteil: ScoutPlanUrteil;
   /** Scout-Note 1+ bis 6 aus dem, was die Seite zeigt; `null` = zu wenig gesehen. */
   note: ScoutNote | null;
+  /** Rat, drei Absätze und Kurzfassung des Scouts (`scout-meinung.ts`). */
+  meinung: ScoutMeinung;
   /** Welche der eigenen Profile den Spieler suchen (Nummer ab 0). */
   profile: number[];
   /** Ordnung der Mappe: die Punkte hinter der Note (ohne Note ans Ende). */
@@ -76,6 +80,7 @@ export type ScoutPlanBericht = {
   spieler: ScoutPlanSpieler;
   attribute: Array<{ key: string; wert: ScoutPlanWert }>;
   disziplinen: Array<{ id: string; name: string; kategorie: string; wert: ScoutPlanWert }>;
+  begruendung: ScoutBegruendung;
 };
 
 export type ScoutPlanProfilZahlen = {
@@ -225,6 +230,8 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
   const gesucht = anfrage.profile.map((p) => p.profil);
   const inProfil = (player: Player) => gesucht.flatMap((profil, i) => (passtInsProfil(feld, profil, player) && kommtZuUns(feld, profil, player) ? [i] : []));
 
+  const scout = scoutBegruendungKontext(gameState, teamId, { vierte: rahmen.note.eigene, wert: (spanne) => wert(spanne, rahmen.grenzen.disziplin) });
+
   const zeile = (player: Player, profile?: number[]): ScoutPlanSpieler => {
     const wissen = scoutWissenProzentFuer(gameState, teamId, player.id);
     const sicht = scoutListenSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial: gemerktesPotenzial(gameState, player) });
@@ -266,7 +273,8 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
       irrtum: scoutIrrtum(mitSpannenSaat(gameState, teamId), player.id, wissen),
     });
     const urteil: ScoutPlanUrteil = note ? { wort: note.wort, ton: note.ton, satz: note.satz } : { wort: "Zu wenig gesehen", ton: "neutral", satz: "Ich brauche mehr Zeit für ein Urteil." };
-    return { ...roh, urteil, note, profile: profile ?? inProfil(player), rang: note?.punkte ?? -1 };
+    const meinung = scout.meinung({ ...roh, note }, player, sicht.disziplinen);
+    return { ...roh, urteil, note, meinung, profile: profile ?? inProfil(player), rang: note?.punkte ?? -1 };
   };
 
   const punkte = vorDraft && !vorDraftGelaufen ? SCOUT_KRAFT_VOR_DRAFT : scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId));
@@ -296,8 +304,10 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
   const gefragt = anfrage.bericht ? spielerNach.get(anfrage.bericht) : undefined;
   if (gefragt && !eigene.has(gefragt.id)) {
     const sicht = scoutListenSichtFuer(gameState, teamId, gefragt, {});
+    const spieler = zeile(gefragt);
     bericht = {
-      spieler: zeile(gefragt),
+      spieler,
+      begruendung: scout.begruendung(spieler, gefragt, sicht.disziplinen, sicht.attribute),
       attribute: ATTRIBUTE.map((key) => ({ key, wert: wert(sicht.attribute[key], [...ATTRIBUT_GRENZEN_7], "fest") })),
       disziplinen: [...gameState.disciplines].sort(nachBereichDisziplin).map((d) => ({ id: d.id, name: d.name, kategorie: d.category, wert: wert(sicht.disziplinen[d.id], rahmen.grenzen.disziplin) })),
     };

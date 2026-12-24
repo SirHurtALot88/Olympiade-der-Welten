@@ -195,3 +195,11 @@
 .scoutplan .sp-geruecht b{color:#fff}
 /* Der Scout-Plan füllt den Schirm ohne Seitenscroll: der übliche Fußabstand der Hülle entfällt hier. */
 .app-shell:has(.scoutplan){padding-bottom:4px}
+/* 24.12.: Scout-Meinung statt Wort und Satz. Der Rat steht weiß ohne Stufenfarbe, vergebene Spieler grau. */
+.scoutplan .sp-urt b{color:#fff}
+.scoutplan .sp-urt.vergeben b{color:var(--leise)}
+.scoutplan .sp-urteil{align-content:center}
+.scoutplan .sp-urteil>b{width:100%;font-size:calc(var(--u)*1.05)}
+.scoutplan .sp-meinung{flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*.3)}
+.scoutplan .sp-meinung p{font-size:calc(var(--u)*.9);line-height:1.22}
+.scoutplan button.sp-ganz{flex:none;padding:calc(var(--u)*.35) calc(var(--u)*.7);border-radius:calc(var(--u)*.3);background:var(--gold);color:#17120a;font-weight:700;text-align:center;font-size:calc(var(--u)*.95)}

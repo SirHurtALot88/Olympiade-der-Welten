@@ -13,7 +13,8 @@ import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-pl
 import { spielerBild } from "./ScoutPlanSeite";
 import SpielerKarte from "./SpielerKarte";
 import { MAPPE_SPALTEN, mappeSpaltenVorlage } from "./mappe-spalten";
-import { Fit, Geld, Klasse, mitte, Note, Ring, Wert } from "./Werte";
+import { NoteHover } from "./NoteHover";
+import { Fit, Geld, Klasse, mitte, Ring, Wert } from "./Werte";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "marktwert" | "beste" | "gehalt" | "fit" | "urteil";
@@ -36,7 +37,7 @@ function sortWert(s: ScoutPlanSpieler, spalte: Spalte): number | string {
     case "beste": return mitte(s.beste?.wert ?? null);
     case "gehalt": return (s.gehalt.von + s.gehalt.bis) / 2;
     case "fit": return s.fit ?? -999;
-    case "urteil": return s.urteil.wort;
+    case "urteil": return s.meinung.rat;
     default: return s.rang;
   }
 }
@@ -216,10 +217,10 @@ export default function MappeAnsicht(p: Props) {
               </span>
               <Geld wert={s.gehalt} max={geldMax.gehalt} urteil={s.note?.preis} />
               <Fit s={s} />
-              <Note note={s.note} />
-              <span className={`sp-urt ${s.urteil.ton}`}>
-                <b>{s.urteil.wort}</b>
-                <small>{s.urteil.satz}</small>
+              <NoteHover s={s} onOpen={() => p.onOpenPlayer(s.id)} />
+              <span className={`sp-urt${s.meinung.rat === "Vergeben." ? " vergeben" : ""}`}>
+                <b>{s.meinung.rat}</b>
+                <small>{s.meinung.kurz}</small>
               </span>
             </div>
           ))}
