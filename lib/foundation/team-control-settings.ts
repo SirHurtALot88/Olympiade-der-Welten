@@ -420,6 +420,10 @@ export function applyGameModeOwnership(
     humanControlled: teamControlSettings[team.teamId]?.controlMode === "manual",
   }));
   const primaryChrisTeamId = chrisTeamIds[0] ?? null;
+  // Das beim Spielstart gewaehlte Team zaehlt anderswo als Menschenteam (`getProtectedHumanTeamIds`). Gehoert es nach der
+  // Zuteilung der KI, muss der Zeiger mit, sonst macht der naechste Saisonwechsel es wieder zum Team von Hand (23.12.).
+  const gewaehlt = gameState.seasonState.newGameFlow?.selectedTeamId ?? null;
+  const gewaehltBleibt = gewaehlt != null && teamControlSettings[gewaehlt]?.controlMode === "manual";
   const humanControlledTeamCount = Object.values(teamControlSettings).filter(
     (settings) => settings.controlMode === "manual",
   ).length;
@@ -442,9 +446,7 @@ export function applyGameModeOwnership(
         ? {
             ...gameState.seasonState.newGameFlow,
             selectedTeamId:
-              input.saveMode === "solo_1"
-                ? primaryChrisTeamId
-                : (gameState.seasonState.newGameFlow.selectedTeamId ?? primaryChrisTeamId),
+              input.saveMode === "solo_1" || !gewaehltBleibt ? (primaryChrisTeamId ?? gewaehlt) : gewaehlt,
           }
         : gameState.seasonState.newGameFlow,
     },
