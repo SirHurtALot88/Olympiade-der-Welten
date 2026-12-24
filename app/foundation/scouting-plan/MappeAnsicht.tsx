@@ -1,15 +1,20 @@
 "use client";
 
 /** Reiter „Scout-Mappe“: alle Spieler, über die das Team etwas weiß, als sortierbare Tabelle mit Bericht (Mockup Ansicht „mappe“). */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import "@/app/foundation/shared/portraet-vorschau.css";
+import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
+import { useSpaltenLayout } from "@/app/foundation/shared/spalten-layout";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
 
 import { spielerBild } from "./ScoutPlanSeite";
 import SpielerKarte from "./SpielerKarte";
-import { fitText, Geld, Klasse, mitte, Note, Ring, Wert } from "./Werte";
+import { MAPPE_SPALTEN, mappeSpaltenVorlage } from "./mappe-spalten";
+import { NoteHover } from "./NoteHover";
+import { Fit, Geld, Klasse, mitte, Ring, Wert } from "./Werte";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "marktwert" | "beste" | "gehalt" | "fit" | "urteil";
@@ -32,7 +37,7 @@ function sortWert(s: ScoutPlanSpieler, spalte: Spalte): number | string {
     case "beste": return mitte(s.beste?.wert ?? null);
     case "gehalt": return (s.gehalt.von + s.gehalt.bis) / 2;
     case "fit": return s.fit ?? -999;
-    case "urteil": return s.urteil.wort;
+    case "urteil": return s.meinung.rat;
     default: return s.rang;
   }
 }
@@ -78,6 +83,10 @@ export default function MappeAnsicht(p: Props) {
     );
   }, [p.gameState, p.teamId, favoriten]);
   const tabelle = useRef<HTMLDivElement>(null);
+  const spalten = useSpaltenLayout("scoutmappe", MAPPE_SPALTEN);
+  const { vorlage, minBreite } = mappeSpaltenVorlage(spalten.breiten);
+  const bild = spalten.breiten.por!;
+  const griff = (id: string) => <SpaltenGriff layout={spalten} def={MAPPE_SPALTEN.find((d) => d.id === id)!} gemessen />;
 
   // So viele Zeilen, wie ohne Scrollen passen.
   useLayoutEffect(() => {
@@ -87,13 +96,13 @@ export default function MappeAnsicht(p: Props) {
       const zeile = el.querySelector<HTMLElement>(".sp-zr");
       const kopf = el.querySelector<HTMLElement>(".sp-zk");
       if (!zeile || !kopf) return;
-      setJeSeite(Math.max(4, Math.floor((el.clientHeight - kopf.offsetHeight) / zeile.offsetHeight)));
+      setJeSeite(Math.max(1, Math.floor((el.clientHeight - kopf.offsetHeight) / zeile.offsetHeight)));
     };
     messen();
     const beobachter = new ResizeObserver(messen);
     beobachter.observe(el);
     return () => beobachter.disconnect();
-  }, [mappe.length]);
+  }, [mappe.length, bild]);
 
   const liste = useMemo(() => {
     const gefiltert = mappe.filter((s) =>
@@ -141,27 +150,44 @@ export default function MappeAnsicht(p: Props) {
           </div>
           <span className="sp-sp" />
           <small>★ steht auch auf der Merkliste im Draft und im Markt.</small>
+          {spalten.angepasst ? (
+            <button type="button" className="sp-tag" onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Bildgröße auf Standard" data-testid="scout-mappe-spalten-zuruecksetzen">Spalten ↺</button>
+          ) : null}
           {p.onInDenDraft ? (
             <button type="button" className="sp-indraft" onClick={p.onInDenDraft} disabled={freieFavoriten === 0} title={freieFavoriten === 0 ? "Setz zuerst bei einem Spieler den Stern." : "Öffnet das Draft-Brett mit eingeschaltetem Merkliste-Filter."} data-testid="scout-mappe-in-den-draft">
               {freieFavoriten === 1 ? "Mit 1 Favorit in den Draft" : `Mit ${freieFavoriten} Favoriten in den Draft`} ›
             </button>
           ) : null}
         </div>
-        <div className="sp-tabelle" ref={tabelle}>
+        <div
+          className="sp-tabelle"
+          ref={tabelle}
+          style={{
+            "--sp-spalten": vorlage,
+            "--sp-minbreite": `calc(${minBreite} * var(--u))`,
+            "--sp-bild": `calc(${bild} * var(--u))`,
+            // Größer als Standard: Hochformat, die Zeile wächst mit.
+            "--sp-bildhoehe": `calc(${spalten.zeilenMin > 0 ? bild * 1.15 : bild} * var(--u))`,
+            "--sp-zeile": `calc(${spalten.zeilenMin} * var(--u))`,
+          } as CSSProperties}
+        >
           <div className="sp-zk">
             <span />
-            <span />
+            <span className="sp-kopfzelle" title="Bildgröße: am rechten Rand ziehen">Bild{griff("por")}</span>
             {SPALTEN.map(([id, text]) => (
-              <button
-                key={id}
-                type="button"
-                className={`${sort.spalte === id ? "an" : ""}${id === "pow" || id === "spe" || id === "men" || id === "soc" ? ` kf ${id}` : ""}`}
-                aria-sort={sort.spalte === id ? (sort.auf ? "ascending" : "descending") : "none"}
-                onClick={() => { setSort((s) => ({ spalte: id, auf: s.spalte === id ? !s.auf : id === "name" })); setSeite(0); }}
-              >
-                {text}
-                {sort.spalte === id ? (sort.auf ? " ▲" : " ▼") : ""}
-              </button>
+              <span key={id} className="sp-kopfzelle">
+                <button
+                  type="button"
+                  className={`${sort.spalte === id ? "an" : ""}${id === "pow" || id === "spe" || id === "men" || id === "soc" ? ` kf ${id}` : ""}`}
+                  aria-sort={sort.spalte === id ? (sort.auf ? "ascending" : "descending") : "none"}
+                  onClick={() => { setSort((s) => ({ spalte: id, auf: s.spalte === id ? !s.auf : id === "name" })); setSeite(0); }}
+                >
+                  {text}
+                  {sort.spalte === id ? (sort.auf ? " ▲" : " ▼") : ""}
+                </button>
+                {/* Die letzte Spalte nimmt den Rest und hat darum keinen Griff. */}
+                {id === "urteil" ? null : griff(id === "rang" ? "note" : id)}
+              </span>
             ))}
           </div>
           {zeilen.map((s) => (
@@ -169,9 +195,9 @@ export default function MappeAnsicht(p: Props) {
               <button type="button" className={`sp-stern${favoriten.has(s.id) ? " an" : ""}`} aria-label={favoriten.has(s.id) ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
                 ★
               </button>
-              <img src={spielerBild(s)} alt="" loading="lazy" />
+              <img src={spielerBild(s)} alt="" loading="lazy" className="sp-link" title="Profil öffnen" onClick={(e) => { e.stopPropagation(); p.onOpenPlayer(s.id); }} />
               <span className="sp-wer">
-                <b>{s.name}</b>
+                <button type="button" className="sp-zeilenname sp-link" title="Profil öffnen" onClick={(e) => { e.stopPropagation(); p.onOpenPlayer(s.id); }} data-testid="scout-mappe-name">{s.name}</button>
                 <small>
                   <Klasse klasse={s.klasse} />
                   {wegAn.has(s.id) ? <em data-testid="scout-mappe-weg">weg an {wegAn.get(s.id)}</em> : s.rasse}
@@ -189,12 +215,12 @@ export default function MappeAnsicht(p: Props) {
               <span className="sp-beste">
                 {s.beste ? (<><Wert wert={s.beste.wert} /><small>{s.beste.name}</small></>) : "?"}
               </span>
-              <Geld wert={s.gehalt} max={geldMax.gehalt} />
-              <span className="sp-fit">{fitText(s).replace("Fit ", "")}</span>
-              <Note note={s.note} />
-              <span className={`sp-urt ${s.urteil.ton}`}>
-                <b>{s.urteil.wort}</b>
-                <small>{s.urteil.satz}</small>
+              <Geld wert={s.gehalt} max={geldMax.gehalt} urteil={s.note?.preis} />
+              <Fit s={s} />
+              <NoteHover s={s} onOpen={() => p.onOpenPlayer(s.id)} />
+              <span className={`sp-urt${s.meinung.rat === "Vergeben." ? " vergeben" : ""}`}>
+                <b>{s.meinung.rat}</b>
+                <small>{s.meinung.kurz}</small>
               </span>
             </div>
           ))}
@@ -209,6 +235,10 @@ export default function MappeAnsicht(p: Props) {
       <section className="sp-pan">
         <div className="sp-pk">
           <h2>Spielerbericht</h2>
+          <span className="sp-sp" />
+          {karte ? (
+            <button type="button" className="sp-zumprofil" onClick={() => p.onOpenPlayer(karte)} data-testid="scout-mappe-zum-profil">Zum Profil ›</button>
+          ) : null}
         </div>
         <div className="sp-pb">
           {p.ansicht.bericht && p.ansicht.bericht.spieler.id === karte ? (

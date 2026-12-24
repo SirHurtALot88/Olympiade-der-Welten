@@ -15,6 +15,7 @@ import {
   writeLegacyLineupLabContextCache,
 } from "@/lib/lineups/legacy-lineup-lab-context-cache";
 import type { LegacyLineupKeyParams } from "@/lib/lineups/legacy-lineup-types";
+import { schlankerEinsatzlistenStand } from "@/lib/persistence/foundation-initial-compact-state";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resolveLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
@@ -571,7 +572,9 @@ export async function GET(request: Request) {
       params,
       source: "sqlite",
       readOnly: isSqliteLineupReadOnly(save, params, activeOwnerId),
-      context: contextResult.ok ? contextResult.context : null,
+      context: contextResult.ok
+        ? { ...contextResult.context, gameState: contextResult.context.gameState && schlankerEinsatzlistenStand(contextResult.context.gameState) }
+        : null,
       contextWarnings: contextResult.ok ? contextResult.warnings : contextResult.warnings,
       contextErrors: contextResult.ok ? [] : contextResult.errors,
       options,

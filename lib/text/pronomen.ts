@@ -38,6 +38,8 @@ export interface Pronomen {
   dieser: string;
   /** Reflexive Verlaufsform für Adjektiv-Endungen: "ein"/"eine" (ein Spieler / eine Spielerin / ein Wesen) */
   einer: string;
+  /** unser Bester / unsere Beste / unsere Nummer 1 */
+  bester: string;
 }
 
 export function geschlechtZuPronomenKey(gender: string | null | undefined): PronomenKey {
@@ -52,9 +54,9 @@ function kap(s: string): string {
 }
 
 const TABELLE: Record<PronomenKey, Omit<Pronomen, "key" | "sein" | "Er" | "Ihn" | "Ihm" | "Sein">> = {
-  m: { er: "er", ihn: "ihn", ihm: "ihm", seiner: "seiner", artikel: "der", nomen: "Spieler", dieser: "dieser", einer: "ein" },
-  f: { er: "sie", ihn: "sie", ihm: "ihr", seiner: "ihrer", artikel: "die", nomen: "Spielerin", dieser: "diese", einer: "eine" },
-  n: { er: "es", ihn: "es", ihm: "ihm", seiner: "seiner", artikel: "das", nomen: "Wesen", dieser: "dieses", einer: "ein" },
+  m: { er: "er", ihn: "ihn", ihm: "ihm", seiner: "seiner", artikel: "der", nomen: "Spieler", dieser: "dieser", einer: "ein", bester: "unser Bester" },
+  f: { er: "sie", ihn: "sie", ihm: "ihr", seiner: "ihrer", artikel: "die", nomen: "Spielerin", dieser: "diese", einer: "eine", bester: "unsere Beste" },
+  n: { er: "es", ihn: "es", ihm: "ihm", seiner: "seiner", artikel: "das", nomen: "Wesen", dieser: "dieses", einer: "ein", bester: "unsere Nummer 1" },
 };
 
 export function pronomen(quelle: SpielerGeschlechtQuelle): Pronomen {

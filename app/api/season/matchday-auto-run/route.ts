@@ -8,7 +8,7 @@ import {
   type MatchdayAutoRunParams,
 } from "@/lib/season/matchday-auto-run-service";
 import { planeAbschlussVorrechnen } from "@/lib/season/abschluss-nebenlauf";
-import { rechneBuchungVor, uebernimmVorbuchung } from "@/lib/season/matchday-vorbuchung";
+import { bucheGebuendelt, rechneBuchungVor, uebernimmVorbuchung } from "@/lib/season/matchday-vorbuchung";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -132,7 +132,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, vorbereitet: await rechneBuchungVor(params) });
     }
 
-    const result = (await uebernimmVorbuchung(params)) ?? (await runLocalMatchdayAutoRun(params));
+    const result = (await uebernimmVorbuchung(params)) ?? (await bucheGebuendelt(params)) ?? (await runLocalMatchdayAutoRun(params));
 
     if (!result.ok) {
       // ARENA-VORLAUF LAEUFT NOCH (Plan Abschnitt 2.3/2.4): kein Fehler, sondern "bitte gleich

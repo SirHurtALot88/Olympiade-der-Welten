@@ -14,8 +14,10 @@
 .stz-bereich.men { color: var(--bereich-men, #5aa9ff); }
 .stz-bereich.soc { color: var(--bereich-soc, #c78bff); }
 .stz-offen { font-size: 15px; color: #f0c35a; }
+.stz-leiste .lgd-knopf { margin-left: auto; }
 .stz-weiter { margin-left: auto; height: 36px; padding: 0 16px; border-radius: 5px; border: 1px solid #f0c35a; background: #f0c35a; color: #10151f; font: 700 14px var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .stz-weiter:hover { filter: brightness(1.12); }
+.stz-leiste .lgd-knopf + .stz-weiter { margin-left: 0; }
 /* Steht die Leiste ueber dem Budget-Gespraech, gibt es die Hoehe der Leiste dort ab (kein Seitenscroll). */
 .stz-leiste + .bgs { --bg-h: max(600px, calc(var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))) - 110px)); }
 .stz-leiste ~ .seite-eigenscroll,

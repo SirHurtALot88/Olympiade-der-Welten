@@ -844,6 +844,13 @@ export default function VerhandlungsTisch(props: TischProps) {
               ) : (
                 <div className="gz"><span>Heutiges Gehalt</span><b className="t">{betragC(props.aktuellesGehalt ?? null)}<small>{betragC(jeSpieltag(props.aktuellesGehalt ?? null), 2)} je Spieltag</small></b></div>
               )}
+              {/* GEHALTSNACHLASS (24.12.): warum er nachgibt, ohne die Grenze zu verraten. */}
+              {neg.gehaltsNachlass ? (
+                <div className={`nachlass ${neg.gehaltsNachlass.stufe === "unbedingt" || neg.gehaltsNachlass.stufe === "gern" ? "gut" : ""}`} data-testid="tisch-nachlass">
+                  <b>{neg.gehaltsNachlass.titel}</b>
+                  <span>{neg.gehaltsNachlass.gruende.join(" · ")}</span>
+                </div>
+              ) : null}
               {/* AUFSCHLAEGE (V4/L2): jede Zeile mit Grund im Hover; das Talent nur als Wort, nie als Zahl. Nur sichtbar, wenn die Unterstempel gelten. */}
               {(neg.forderungAufschlaege?.zeilen ?? []).map((z) => (
                 <div className="gz" key={z.key} data-testid={`tisch-aufschlag-${z.key}`} title={z.grund}>

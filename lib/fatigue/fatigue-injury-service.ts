@@ -9,6 +9,7 @@ import type {
   PlayerInjuryRiskRollRecord,
   PlayerInjuryStatus,
 } from "@/lib/data/olyDataTypes";
+import { findeMitIndex } from "@/lib/foundation/finde-mit-index";
 import { auslandsVerletzungAm } from "@/lib/schatten/schatten-verletzungen";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { applyRecoveryFacilityModifiers, getRecoveryInjuryReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -712,7 +713,7 @@ function ausfallEnde(gameState: GameState, matchdayId: string, dauer: number): {
 }
 
 function getRosterTeamForPlayer(gameState: GameState, playerId: string) {
-  return gameState.rosters.find((entry) => entry.playerId === playerId)?.teamId ?? null;
+  return findeMitIndex(gameState.rosters, playerId, (entry) => entry.playerId)?.teamId ?? null;
 }
 
 function isActiveRosterPlayer(gameState: GameState, playerId: string, teamId: string) {
@@ -938,7 +939,7 @@ export function getPlayerAvailabilityView(
   matchdayId: string,
   options?: PlayerAvailabilityViewOptions,
 ): PlayerAvailabilityView {
-  const player = gameState.players.find((entry) => entry.id === playerId) ?? null;
+  const player = findeMitIndex(gameState.players, playerId, (entry) => entry.id) ?? null;
   // Verletzungen aus dem Ausland (Stempel `auslandsVerletzungen`) fuehrt die Schnell-Wertung; sie gelten auch noch, wenn der Spieler inzwischen bei uns spielt.
   const spieltag = getMatchdayIndex(gameState, matchdayId) + 1;
   const ausland = spieltag > 0 ? auslandsVerletzungAm(gameState.schattenWelt?.wertung, playerId, parseSeasonNumber(gameState.season.id), spieltag) : null;
@@ -1034,7 +1035,8 @@ export function getPlayerAvailabilityView(
   // Auch in der Buchhaltung: wer gesperrt zuschaut, ist nicht gelaufen und erholt sich (die Sperre gilt nur fuer einen Folgespieltag, nie fuer den gerade gebuchten).
   const kartenSperre = sperreFuer(gameState, playerId, matchdayId);
   // Regel `vereinslosSofort`: wer unterschrieben hat, während der Spieltag schon feststand, darf erst ab dem nächsten (wie eine Sperre, nicht wie eine Verletzung).
-  const ab = gameState.rosters.find((entry) => entry.playerId === playerId && entry.teamId === teamId)?.spielberechtigtAb;
+  const kaderzeile = findeMitIndex(gameState.rosters, playerId, (entry) => entry.playerId);
+  const ab = (kaderzeile?.teamId === teamId ? kaderzeile : gameState.rosters.find((entry) => entry.playerId === playerId && entry.teamId === teamId))?.spielberechtigtAb;
   const neuzugang = Boolean(ab && ab.seasonId === gameState.season.id && currentIndex >= 0 && currentIndex + 1 < ab.matchdayIndex);
   // VERWEIGERUNG (Stempel `leidenBehandlung`): angekuendigt nach dem Spieltag davor, wirkt wie eine Sperre.
   const verweigert = verweigertAmSpieltag(gameState, playerId, teamId, matchdayId);

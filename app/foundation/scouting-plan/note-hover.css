@@ -1,0 +1,24 @@
+/* Hover auf der Scout-Note (24.12.). Die Karte hängt an der Seitenwurzel, deshalb eigene Wurzel `.sbh` und eigene Maße. */
+.bc-hk.sbh { --r: clamp(12px, min(0.8333vw, 1.4815vh), 30px); width: calc(var(--r) * 27); max-width: calc(100vw - 16px); padding: 0; font-size: var(--r); pointer-events: none; }
+.sbh .sbh-innen { padding: calc(var(--r) * 0.8) calc(var(--r) * 0.9); display: flex; flex-direction: column; gap: calc(var(--r) * 0.6); font-family: var(--schrift-zahl); line-height: 1.2; white-space: normal; }
+.sbh .sbh-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--r) * 0.8); align-items: center; }
+.sbh .sbh-note { --n: var(--bc-flaeche-3, #1a2231); min-width: calc(var(--r) * 3); height: calc(var(--r) * 3); border-radius: 0.3em; display: grid; place-items: center; background: var(--n); color: var(--stufe-dunkel); font-size: calc(var(--r) * 1.9); font-weight: 800; padding: 0 0.15em; }
+.sbh .sbh-note.sbh-n-blau { --n: var(--stufe-blau); }
+.sbh .sbh-note.sbh-n-gruen { --n: var(--stufe-gruen); }
+.sbh .sbh-note.sbh-n-gelb { --n: var(--stufe-gelb); }
+.sbh .sbh-note.sbh-n-orange { --n: var(--stufe-orange); }
+.sbh .sbh-note.sbh-n-rot { --n: var(--stufe-rot); }
+.sbh .sbh-note:not([class*="sbh-n-"]) { color: #9aa7ba; }
+.sbh .sbh-kopf strong { display: block; font-size: calc(var(--r) * 1.2); color: #fff; }
+.sbh .sbh-kopf p { margin: 0.2em 0 0; font-size: calc(var(--r) * 1); color: #dbe2ee; }
+.sbh .sbh-teile { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(var(--r) * 0.4); }
+.sbh .sbh-teile span { display: flex; flex-direction: column; gap: 0.1em; border: 1px solid rgba(244, 230, 196, 0.13); border-radius: 0.3em; padding: 0.25em 0.45em; font-size: calc(var(--r) * 0.9); font-weight: 600; }
+.sbh .sbh-teile em { font-style: normal; font-weight: 700; font-size: calc(var(--r) * 1.15); white-space: nowrap; }
+.sbh .sbh-auf { color: var(--stufe-gruen); }
+.sbh .sbh-ab { color: #ff6058; }
+.sbh .sbh-null { color: #9aa7ba; }
+.sbh .sbh-fuss { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.3em 0.8em; border-top: 1px solid rgba(244, 230, 196, 0.13); padding-top: calc(var(--r) * 0.45); font-size: calc(var(--r) * 0.93); color: #9aa7ba; }
+.sbh .sbh-fuss b { color: #eef2f8; }
+.sbh .sbh-fuss i { font-style: normal; font-weight: 700; color: #f0c35a; }
+.scoutplan .sp-notenknopf { justify-self: start; display: inline-flex; cursor: pointer; }
+.scoutplan .sp-notenknopf .sp-notenfeld, .scoutplan .sp-notenknopf .sp-note { cursor: pointer; }

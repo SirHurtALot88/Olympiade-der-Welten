@@ -9,6 +9,7 @@ import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -39,7 +40,7 @@ import { pflichtKaderFuer, pruefeKaufGegenVorstandFreigabe } from "@/lib/finance
 import { kiKaufOhneKreditTragbar } from "@/lib/ai/ki-kredit-sperre";
 import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
 import { verdiktBlocker } from "@/lib/market/contract-negotiation-preview";
@@ -137,6 +138,7 @@ import { computeTeamDisciplineRanks } from "@/lib/lineups/team-discipline-ranks"
 import { buildLegacyMatchdayReadiness, type LegacyMatchdayReadinessStatus } from "@/lib/lineups/legacy-matchday-readiness";
 import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-lineup-local-service";
 import type { AiNeedSummary } from "@/lib/ai/types";
+import { gehaltsNachlassFaktorFuerAbschluss, gehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
 import { alleTraitsVon, klauselFuerVertrag, klauselTraitInfo, klauselZeilen } from "@/lib/marketing/marketing-klausel";
 import { gehaltMitKlausel, klauselErlaubt } from "@/lib/marketing/marketing-modell";
 import { werbesatzFuer } from "@/lib/marketing/werbesatz";
@@ -1101,8 +1103,9 @@ function getLocalMarketContextKey(save: ReturnType<typeof resolveLocalSave>["sav
     return cached;
   }
 
-  const cacheKey = [
-    save.saveId,
+  // TEMPO (24.12.): der Inhalts-Dump ist rund 400 kB lang und steckte als Vorsatz in jedem Verhandlungs-Schluessel
+  // (je geprueftem Spieler neu zusammengesetzt und gehasht). Darum steht im Schluessel nur sein Fingerabdruck.
+  const inhalt = [
     buildGameStateContentSignature(gameState),
     gameState.season.id,
     gameState.players.length,
@@ -1112,6 +1115,8 @@ function getLocalMarketContextKey(save: ReturnType<typeof resolveLocalSave>["sav
     getPlayerMarketCacheSignature(gameState),
     gameState.schattenWelt ? `sw${gameState.schattenWelt.letzterAbschluss}` : "",
   ].join(":");
+  // Der Spielstand-Name bleibt vorne: `invalidateLocalTransfermarktCachesForSave` raeumt nach diesem Vorsatz.
+  const cacheKey = `${save.saveId}:${createHash("sha1").update(inhalt).digest("base64")}`;
   localMarketContextKeyCache.set(gameState, cacheKey);
   return cacheKey;
 }
@@ -1288,6 +1293,9 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
   const { betrag: handgeldAufschlag } = kaufHandgeldAufschlag(params, gameState, player);
+  // GEHALTSNACHLASS (24.12.): Draft zu Festkonditionen rechnet den Nachlass direkt im Gehalt (unten), nicht in der Vorschau.
+  const nachlassKontext =
+    player && !(params.draftFestkonditionen === true && params.draftVerhandlung !== true) ? gehaltsNachlassKontext(gameState, params.teamId) : null;
   const negotiationCacheKey = [
     marketContext.cacheKey,
     handgeldAufschlag > 0 ? `hga${handgeldAufschlag}` : "-",
@@ -1314,6 +1322,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
     draftForderung ? `df${draftForderung.grundGehalt}x${draftForderung.laufzeitFaktor}` : "-",
+    nachlassKontext ? `gn${nachlassKontext.ruf ?? "x"}${nachlassKontext.alsForderung ? "k" : "m"}` : "-",
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
   let negotiationPreview = localNegotiationPreviewCache.get(negotiationCacheKey)?.value;
@@ -1342,6 +1351,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       draftForderung,
       handgeldAufschlag,
       laufzeitNachlass: laufzeitNachlassFuer(gameState),
+      gehaltsNachlass: nachlassKontext,
       ...planBeschriftungsBasis(gameState),
     });
     const approxBytes = estimateLocalNegotiationPreviewApproxBytes(negotiationCacheKey);
@@ -1391,6 +1401,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     blockingReasons,
     warnings,
     priorRejectedNegotiation,
+    rosterPlayers,
     fest,
   } = context;
   const rechenStand = fest?.gameState ?? gameState;
@@ -1402,7 +1413,15 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const festkonditionen = params.draftFestkonditionen === true && params.draftVerhandlung !== true && salary != null;
   // DRAFT_LAUFZEIT (23.12.): die gewählte Länge hat ihren Preis; der Vertrag läuft mit gleichem Gehalt je Saison.
   const laufzeitPreis = festkonditionen && params.draftLaufzeitPreis === true && player != null && draftLaufzeitAktivFuer(gameState);
-  const festGehalt = laufzeitPreis ? roundValue((salary as number) * draftLaufzeitFaktor(gameState, params.teamId, player, contractLength), 2) : (salary as number);
+  const festGehaltOhneNachlass = laufzeitPreis ? roundValue((salary as number) * draftLaufzeitFaktor(gameState, params.teamId, player, contractLength), 2) : (salary as number);
+  // GEHALTSNACHLASS (24.12.): KI- und Auto-Picks zahlen ihn wie ein verhandelnder Mensch.
+  const festGehalt = festkonditionen
+    ? roundValue(
+        festGehaltOhneNachlass *
+          gehaltsNachlassFaktorFuerAbschluss(gameState, params.teamId, player, { teamFit: negotiationPreview.teamFit, rosterPlayers: rosterPlayers.map((item) => item.player) }),
+        2,
+      )
+    : festGehaltOhneNachlass;
   const festForm: ContractShape = laufzeitPreis ? "balanced" : contractShape;
   const festSchedule = festkonditionen
     ? buildFastLocalYearlySalarySchedule({ salary: festGehalt, contractLength, contractShape: festForm, seasonId: planBeschriftungsBasis(gameState).seasonIdBase })
@@ -1564,6 +1583,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     handgeldAufschlagMoeglich: aufschlagMoeglich,
     handgeldBonus: aufschlagMoeglich ? handgeldBonusFuer(handgeldAufschlag, negotiationPreview.offeredSalary) : 0,
     forderungAufschlaege: negotiationPreview.forderungAufschlaege ?? null,
+    gehaltsNachlass: negotiationPreview.gehaltsNachlass ?? null,
     klausel: klauselVorschau,
     offerRatio: negotiationPreview.offerRatio,
     yearlySalarySchedule: festSchedule ?? klauselSchedule ?? negotiationPreview.yearlySalarySchedule,
@@ -2501,7 +2521,11 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     if (!player || isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, player.id)) {
       return item;
     }
-    const scoutSpannen = scoutListenSichtFuer(gameState, teamId, player, { potenzial: scoutPotenzialWert(gameState, player) });
+    // Mit Stärke wie im Profil: das Potenzial liegt nie unter dem, was der Spieler nach derselben Schätzung heute schon kann.
+    const scoutSpannen = scoutListenSichtFuer(gameState, teamId, player, {
+      staerke: staerkeSkalaFuer(gameState)?.jeSpieler.get(player.id) ?? null,
+      potenzial: scoutPotenzialWert(gameState, player),
+    });
     return {
       ...item,
       scoutSpannen,
@@ -3280,7 +3304,9 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         laufzeitNachlass: laufzeitNachlassFuer(gameState),
       }) * laufzeitForderungsFaktor(laufzeitFensterFast, contractLength)
     : 1;
-  const salaryOhneKlausel = baseSalary != null ? roundValue(baseSalary * contractLengthSalaryFactor, 2) : null;
+  // GEHALTSNACHLASS (24.12.): der Schnellkauf der KI kennt keine Verhandlung, er zahlt den Nachlass direkt.
+  const nachlassFaktor = gehaltsNachlassFaktorFuerAbschluss(gameState, params.teamId, player, { teamFit: recommendedTeamFit, rosterPlayers });
+  const salaryOhneKlausel = baseSalary != null ? roundValue(baseSalary * contractLengthSalaryFactor * nachlassFaktor, 2) : null;
   // WERBEKLAUSEL (23.11.): auch der KI-Massenkauf folgt der Regel (KI-Wahl nach Finanzwert); Draft-Festkonditionen bleiben Standard.
   const klauselFast = werbeklauselAktiv(gameState) && params.draftFestkonditionen !== true && player != null ? klauselFuerVertrag(gameState, params.teamId, player, params.marketingKlausel) : null;
   const salaryMitKlausel = salaryOhneKlausel != null && klauselFast != null && player ? gehaltMitKlausel(salaryOhneKlausel, klauselFast, alleTraitsVon(player)) : salaryOhneKlausel;
