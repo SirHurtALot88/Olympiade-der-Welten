@@ -128,19 +128,50 @@ type Rahmen = {
   note: ScoutNoteRahmen;
 };
 
+/** Die Farbgrenzen (sieben Stufen) aus dem ersten Eindruck aller Fremden: dieselben für Mappe und Draft-Steckbrief. */
+function baueGrenzen(alle: ReadonlyArray<ReturnType<ScoutProfilFeld["eindruck"]>>): Record<string, number[] | null> {
+  const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+  const disziplinWerte = alle.flatMap((e) => Object.values(e.disziplinen));
+  return {
+    staerke: stufe7GrenzenAusFeld(zahlen((e) => e.staerke)),
+    potenzial: stufe7GrenzenAusFeld(alle.filter((_, i) => i % 5 === 0).map((e) => e.potenzial)),
+    disziplin: stufe7GrenzenAusFeld(disziplinWerte),
+    ...Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, stufe7GrenzenAusFeld(zahlen((e) => e.achsen[a]))])),
+  };
+}
+
+/** Die eine Sicht auf Stärke, Potenzial und Eignungen für Mappe und Steckbrief (Stärke auf der Skala der Welt). */
+function mappenSicht(gameState: GameState, teamId: string, player: Player) {
+  return scoutListenSichtFuer(gameState, teamId, player, { staerke: staerkeSkalaFuer(gameState)?.jeSpieler.get(player.id) ?? null, potenzial: gemerktesPotenzial(gameState, player) });
+}
+
+const EINORDNUNG_GRENZEN = new WeakMap<GameState, Map<string, Record<string, number[] | null>>>();
+
+/**
+ * Stärke und Potenzial eines Spielers, wie die Scout-Mappe sie zeigt (dieselbe Zahl, dieselbe Skala), samt Farbgrenzen.
+ * Für den Steckbrief am Draft-Tisch.
+ */
+export function scoutPlanEinordnungFuer(gameState: GameState, teamId: string, player: Player) {
+  let jeTeam = EINORDNUNG_GRENZEN.get(gameState);
+  if (!jeTeam) EINORDNUNG_GRENZEN.set(gameState, (jeTeam = new Map()));
+  let grenzen = jeTeam.get(teamId);
+  if (!grenzen) {
+    const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
+    const feld = scoutProfilFeld(gameState, teamId);
+    jeTeam.set(teamId, (grenzen = baueGrenzen(gameState.players.filter((p) => !eigene.has(p.id)).map(feld.eindruck))));
+  }
+  const sicht = mappenSicht(gameState, teamId, player);
+  const gerundet = (s: Spanne | null | undefined) => (s ? { von: Math.round(s.von), bis: Math.round(s.bis), exakt: s.exakt } : null);
+  return { staerke: gerundet(sicht.staerke), potenzial: gerundet(sicht.potenzial), grenzen: { staerke: grenzen.staerke ?? null, potenzial: grenzen.potenzial ?? null, disziplin: grenzen.disziplin ?? null } };
+}
+
 /** Farb- und Urteilsschwellen aus dem ersten Eindruck aller fremden Spieler (absolute Skala, für jede Welt gleich streng). */
 function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld, fremde: readonly Player[]): Rahmen {
   const alle = fremde.map(feld.eindruck);
   const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   const staerke = zahlen((e) => e.staerke);
-  const disziplinWerte = alle.flatMap((e) => Object.values(e.disziplinen));
   const beste = alle.map((e) => Math.max(0, ...Object.values(e.disziplinen)));
-  const grenzen: Record<string, number[] | null> = {
-    staerke: stufe7GrenzenAusFeld(staerke),
-    potenzial: stufe7GrenzenAusFeld(alle.filter((_, i) => i % 5 === 0).map((e) => e.potenzial)),
-    disziplin: stufe7GrenzenAusFeld(disziplinWerte),
-    ...Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, stufe7GrenzenAusFeld(zahlen((e) => e.achsen[a]))])),
-  };
+  const grenzen = baueGrenzen(alle);
   const geld = gehaltsgeldFuer(gameState, teamId);
   const strategie = getTeamStrategyProfile(gameState, teamId);
   // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
@@ -214,7 +245,6 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
   const fremde = gameState.players.filter((p) => !eigene.has(p.id));
   const spielerNach = new Map(gameState.players.map((p) => [p.id, p] as const));
   const rahmen = baueRahmen(gameState, teamId, feld, fremde);
-  const skala = staerkeSkalaFuer(gameState);
   const weltstars = scoutWeltstars(gameState);
   const favoriten = leseFavoritenIds(gameState, { teamId });
   const disziplinNamen = new Map(gameState.disciplines.map((d) => [d.id, d] as const));
@@ -227,7 +257,7 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
 
   const zeile = (player: Player, profile?: number[]): ScoutPlanSpieler => {
     const wissen = scoutWissenProzentFuer(gameState, teamId, player.id);
-    const sicht = scoutListenSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial: gemerktesPotenzial(gameState, player) });
+    const sicht = mappenSicht(gameState, teamId, player);
     let beste: { id: string; spanne: Spanne } | null = null;
     for (const [id, spanne] of Object.entries(sicht.disziplinen)) if (!beste || mitte(spanne) > mitte(beste.spanne)) beste = { id, spanne };
     const e = feld.eindruck(player);

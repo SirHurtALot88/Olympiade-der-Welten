@@ -179,8 +179,8 @@ export const KAPITEL: readonly Kapitel[] = [
         id: "draft.picken", art: "P", ziel: t("draft-mein-picken"),
         titel: "Picken",
         was: "Dein Zug im Draft. Der ausgesuchte Spieler steht auf dem Knopf.",
-        tust: "Klick auf „picken“.",
-        wirkt: "Der Spieler ist sofort in deinem Kader, Ablöse und Gehalt sind gebucht. Dann ist das nächste Team dran.",
+        tust: "Klick auf den Knopf. Verhandelst du, öffnet sich das Vertragsfenster.",
+        wirkt: "Nach dem Pick ist der Spieler in deinem Kader, Ablöse und Gehalt sind gebucht. Dann ist das nächste Team dran.",
         bereich: "draft",
       },
       {

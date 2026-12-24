@@ -5298,6 +5298,8 @@ export type LigaDraftTeamZustand = {
   auslassungen: number;
   /** Spieler, deren genauen Preis dieses Team vor dem Pick erfragt hat (Nebel): der Preis bleibt dann sichtbar, Marktwert und Eignung nicht. */
   preisAuskunft?: string[];
+  /** DRAFT_VERHANDLUNG: geplatzte Verhandlungen seit dem letzten eigenen Zug (`lib/draft/draft-verhandlung.ts`). */
+  absagen?: Array<{ playerId: string; zug: number; anzahl: number; abgebrochen: boolean }>;
   /** Planrahmen-Anker: Kader und Kasse zu Draft-Beginn (die KI plant wie der Blocklauf ab diesem Stand). */
   startKaderIds: string[];
   startKasse: number;
@@ -5593,6 +5595,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
+  draftVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** CHARAKTER_ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): Wechselliste der laufenden Saison. */
   charakterAnweisungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_ZIEL_ZUSAGE (24.12., lib/resolve/vorstand-ziel-zusage.ts): Wechselliste der laufenden Saison. */

@@ -31,6 +31,8 @@ import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
+import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
+import { DraftVerhandlungsTisch } from "./DraftVerhandlung";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { bereiteTeamVor } from "@/lib/market/transfermarkt-kaderstaerke";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
@@ -59,7 +61,7 @@ import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-mod
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
 import "./draft-ergebnis.css";
-import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
+import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
 
 /** So oft holt die Seite den Spielstand nach, wenn die Kopfzeile nicht zum Brett passt (je Draft-Stand). */
 const KOPF_VERSUCHE = 5;
@@ -94,6 +96,9 @@ export default function LigaDraftSeite({
   const nebelAus = isScoutingNebelAus(gameState);
   // VERTRAGSLÄNGE (23.12., Stempel `draftLaufzeit`): beim Pick wählbar, vorbelegt ist die Wunschlänge des Spielers.
   const laufzeitWahl = draftLaufzeitAktivFuer(gameState);
+  // VERHANDLUNG BEIM PICK (24.12., Stempel `draftVerhandlung`): jeder Pick-Knopf öffnet den Verhandlungstisch.
+  const verhandlung = draftVerhandlungAktivFuer(gameState);
+  const [tischSpieler, setTischSpieler] = useState<string | null>(null);
   const meineVertragsEnden = [1, 2, 3, 4, 5].map((l) => gameState.rosters.filter((r) => r.teamId === teamId && r.contractLength === l).length);
   const draftVertrag = laufzeitWahl ? "1 bis 5 Saisons, Wunschlänge vorgewählt" : laufzeitAuswahlText(gameState, 1);
   const draft = useLigaDraft({ saveId: activeSaveId, teamId, roomContext, draftVertrag });
@@ -286,6 +291,11 @@ export default function LigaDraftSeite({
   // Verdeckte Ablöse: vor dem verbindlichen Pick nennt der Verkäufer den genauen Preis, erst die Bestätigung bucht.
   const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number; laufzeit: number | null } | null>(null);
   const pickMitPreisfrage = async (playerId: string, name: string, laufzeit?: number | null) => {
+    if (verhandlung) {
+      setProfilId(null);
+      setTischSpieler(playerId);
+      return false;
+    }
     const roh = feed.items.find((i) => i.playerId === playerId);
     if (!roh || !mwVerschleiert(roh.marktwertSpanne)) return aktionen.pick(playerId, name, laufzeit);
     setProfilId(null);
@@ -307,12 +317,13 @@ export default function LigaDraftSeite({
   const vorschlag = ansicht?.mein?.vorschlag[0] ?? null;
   useEffect(() => {
     if (!ansicht?.mein) return;
-    if (wahl && !gepickt.has(wahl)) return;
+    // Ein eigener Klick bleibt stehen; der bloße Vorschlag weicht, wenn der Spieler gerade abgesagt hat.
+    if (wahl && !gepickt.has(wahl) && !(wahlIstVorschlag && ansicht.mein.abgesagt.includes(wahl))) return;
     if (ansicht.mein.darfPicken && vorschlag) {
       setzeWahl(vorschlag); // eslint-disable-line react-hooks/set-state-in-effect
       setWahlIstVorschlag(true);
     } else if (wahl && gepickt.has(wahl)) setWahl(null);
-  }, [wahl, gepickt, vorschlag, ansicht?.mein, setWahl]);
+  }, [wahl, wahlIstVorschlag, gepickt, vorschlag, ansicht?.mein, setWahl]);
 
   const fertigGesehen = useRef(false);
   useEffect(() => {
@@ -336,14 +347,22 @@ export default function LigaDraftSeite({
         : null,
     [kaderSicht, ansicht?.mein],
   );
+  // Länge und Gehalt je eigenem Spieler, sobald sie gebucht sind (24.12.: „welche Konditionen habe ich eigentlich?“).
+  const vertragText = useCallback(
+    (playerId: string) => {
+      const eintrag = gameState.rosters.find((r) => r.playerId === playerId && r.teamId === teamId);
+      return eintrag?.contractLength != null && eintrag.salary != null ? `${saisonsText(eintrag.contractLength)} · ${betragC(eintrag.salary)}` : null;
+    },
+    [gameState.rosters, teamId],
+  );
   const meinKader = useMemo(
     () =>
       kaderSicht && ansicht?.mein
         ? kaderSicht.spieler
             .filter((s) => s.teamId === ansicht.mein!.teamId)
-            .map((s) => ({ playerId: s.playerId, name: spielerById.get(s.playerId)?.name ?? s.playerId, className: spielerById.get(s.playerId)?.className ?? "", ratings: s.ratings }))
+            .map((s) => ({ playerId: s.playerId, name: spielerById.get(s.playerId)?.name ?? s.playerId, className: spielerById.get(s.playerId)?.className ?? "", ratings: s.ratings, vertragText: vertragText(s.playerId) }))
         : [],
-    [kaderSicht, ansicht?.mein, spielerById],
+    [kaderSicht, ansicht?.mein, spielerById, vertragText],
   );
 
   // Bekannte im Kader (23.12.): einmal je Kaderstand gerechnet, die Zeilen schlagen nur nach.
@@ -377,6 +396,7 @@ export default function LigaDraftSeite({
         saveId: activeSaveId,
         draftVertrag,
         laufzeitWahl,
+        verhandlung,
         meineVertragsEnden,
         saisonNummer: getCurrentSeasonNumber(gameState) ?? 1,
         ansicht,
@@ -473,7 +493,7 @@ export default function LigaDraftSeite({
     if (draft.hintergrund) return { label: "KI pickt fertig …", title: "Die KI-Teams picken im Hintergrund", statusClass: "is-blocked", onClick: () => {} };
     if (mein?.darfPicken && mein.amZug) {
       const z = wahl ? zeilenById.get(wahl) : undefined;
-      const ok = z && !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht);
+      const ok = z && !mein.abgesagt.includes(z.item.playerId) && !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht, verhandlung);
       return ok && z
         ? { label: `${z.item.name} picken`, title: `Du bist dran · kein Zeitlimit · ${mwVerschleiert(z.item.marktwertSpanne) ? `${mwSpanneText(z.item.marketValue ?? 0, z.item.marktwertSpanne)} C` : betragC(z.item.marketValue)}`, statusClass: "is-ready", onClick: () => void pickMitPreisfrage(z.item.playerId, z.item.name) }
         : { label: "Spieler wählen", title: "Du bist dran · kein Zeitlimit", statusClass: "is-blocked", onClick: () => {} };
@@ -508,7 +528,7 @@ export default function LigaDraftSeite({
   // VERTRAGSLÄNGE IM PROFIL (23.12.): der Profil-Knopf nennt und schickt dieselbe Länge (Wunschlänge vom Server), sonst stand „1 Saison“
   // am Knopf und gebucht wurde die Wunschlänge.
   const profilVertrag = useDraftLaufzeit({
-    aktiv: Boolean(laufzeitWahl && mein && mein.art === "mensch" && mein.status !== "fertig" && profilId && ansicht && !ansicht.verlauf.some((e) => e.art === "pick" && e.playerId === profilId)),
+    aktiv: Boolean(laufzeitWahl && !verhandlung && mein && mein.art === "mensch" && mein.status !== "fertig" && profilId && ansicht && !ansicht.verlauf.some((e) => e.art === "pick" && e.playerId === profilId)),
     playerId: profilId,
     schluessel: mein?.darfPicken ? `zug-${ansicht?.stand}` : `warte-${mein?.kader ?? 0}`,
     laden: aktionen.laufzeitFragen,
@@ -607,7 +627,7 @@ export default function LigaDraftSeite({
             {mein?.status === "nachzug" && !schau ? <NachzugPanel k={kontext} /> : <AmZug k={kontext} zeig={draft.zeig} />}
             <DanachAmZug k={kontext} />
           </div>
-          <DraftBrett k={kontext} aktionen={aktionenMitFrage} tastenAktiv={!profilId && !preisFrage && !skipOffen && !abbruchOffen && !auslassenOffen && !fertigOffen && mein?.startWahl !== "offen"} />
+          <DraftBrett k={kontext} aktionen={aktionenMitFrage} tastenAktiv={!profilId && !tischSpieler && !preisFrage && !skipOffen && !abbruchOffen && !auslassenOffen && !fertigOffen && mein?.startWahl !== "offen"} />
           <MeinDraft k={kontext} aktionen={aktionenMitFrage} onAuslassen={() => setAuslassenOffen(true)} onFertig={() => setFertigOffen(true)} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} />
           <LiveTicker k={kontext} zeig={draft.zeig} />
         </div>
@@ -628,7 +648,7 @@ export default function LigaDraftSeite({
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
-                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler{laufzeitWahl ? " und die Vertragslänge" : ""} — Draft-Vertrag: {draftVertrag}, {draftGehaltSpanneAktivFuer(gameState) ? "Gehalt innerhalb der gezeigten Spanne (genau nach dem Pick)" : "Gehalt wie angezeigt"}. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
+                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick {verhandlung ? "wählst du einen Spieler und verhandelst mit ihm Gehalt, Laufzeit und Vertragsform. Die Ablöse ist fest." : <>wählst du einen Spieler{laufzeitWahl ? " und die Vertragslänge" : ""} — Draft-Vertrag: {draftVertrag}, {draftGehaltSpanneAktivFuer(gameState) ? "Gehalt innerhalb der gezeigten Spanne (genau nach dem Pick)" : "Gehalt wie angezeigt"}.</>} „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>
@@ -701,6 +721,26 @@ export default function LigaDraftSeite({
           onJa={() => {
             setAuslassenOffen(false);
             void aktionen.auslassen();
+          }}
+        />
+      ) : null}
+
+      {tischSpieler && kontext && mein?.darfPicken ? (
+        <DraftVerhandlungsTisch
+          key={tischSpieler}
+          k={kontext}
+          hostProps={hostProps}
+          playerId={tischSpieler}
+          onSchliessen={() => {
+            setTischSpieler(null);
+            // Nach einer Absage trägt die Draft-Sicht die Sperre.
+            void draft.lade();
+          }}
+          onAbgeschlossen={() => {
+            const name = kontext.spielerName(tischSpieler);
+            setTischSpieler(null);
+            draft.meldung("g", `${name} gepickt`, "Vertrag wie am Tisch vereinbart.");
+            void draft.lade();
           }}
         />
       ) : null}
