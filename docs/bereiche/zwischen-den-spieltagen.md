@@ -20,7 +20,7 @@ Drei bis fünf Minuten sinnvoll zu tun, mehr als heute, aber ohne Zwang: Inbox-E
 Heute kann man durchklicken, nichts in der Inbox triggert. Ereignisse nach den Spieltagen fehlen. Saisonende-Feier hat einen Stempel (`feierRegel`), Gebäude Bauzeit (`bauzeitRegel`). Spielerakte, Legenden, Zeitung: **nicht gebaut**.
 
 ## Offene Aufgaben
-1. Konzept (Fable): Ereignis-Katalog mit Entscheidung und Gedächtnis, Spielerakte, Liga-News-Aufbau.
+1. Konzept (Opus): Ereignis-Katalog mit Entscheidung und Gedächtnis, Spielerakte, Liga-News-Aufbau.
 2. Zeitungs-Texte erst nach Stilprobe und Sprachprüfung (siehe `kommentar-stimmen.md`).
 3. Offene kleine Punkte: Spieler-Forderungen sichtbar markieren (Annehmen/Ablehnen), Lager-Vorschau mit Item-Icons, Spieltagswertung „Beide Ligen“ zeigt das Ergebnis (z. B. 3:0) immer.
 4. Wie ein Sabbatical gekennzeichnet wird: **offen**.

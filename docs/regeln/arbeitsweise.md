@@ -3,7 +3,12 @@
 Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.). Lesen: bei jedem Auftrag mit Mehrspieler-Bezug, vor dem Mergen oder wenn ein CI-Job angelegt wird.
 Überholtes und Verlauf stehen in `docs/CLAUDE-ALT.md`.
 
-## Rollenverteilung der Modelle: Opus führt, Sonnet baut, Fable berät
+## Rollenverteilung der Modelle: Opus führt und entwirft, Sonnet baut
+
+**Stand 24.12.** Chris, wörtlich: „ok dann nur noch opus nutzen für den moment bis n neues fable modell koommt“.
+Fable wird nicht mehr eingesetzt, bis ein neues Fable-Modell da ist. Design, Mockups, Konzepte und
+Asset-Bestellungen macht Opus. Zur Arbeitsphase: „ja wir bringen das zu ende und dann ist nur noch
+balancing und bugfixes wenn ich dir was sage“ (Chris, 24.12.).
 
 Chris am 17.11., wörtlich: „du bist nun der Projektmanager und managed das. Für so Design-Fragen gerne
 Fable als teuren externen Berater sehen, für günstiges Building nutzt du Sonnet. und du selber managed
@@ -16,10 +21,10 @@ Fragen selber beantworten, Bugs fixen etc."
   echte Grundsatzfragen gehen an Chris.
 - **Sonnet = Bauen:** Umsetzung nach fertigem Entwurf, Konfiguration, Doku, Tests, Screenshots,
   mechanische Merges. Standard für Bau-Agenten.
-- **Fable = teurer externer Berater:** Design-/UX-Entwürfe, Mockups, Konzepte, Asset-Bestellungen
-  (Kulissen/Requisiten/VFX). Nicht für das Ausbauen fertiger Entwürfe.
-- **Opus als Agent** nur, wo es das Risiko rechtfertigt: unabhängige Reviews von Wertungsänderungen
-  und heikle Eingriffe in die Arena-Engine.
+- **Entwerfen = Opus** (seit 24.12., vorher Fable): Design-/UX-Entwürfe, Mockups, Konzepte,
+  Asset-Bestellungen (Kulissen/Requisiten/VFX). Das Ausbauen fertiger Entwürfe macht Sonnet.
+- **Opus als Agent** nur für Konzepte und Mockups sowie dort, wo es das Risiko rechtfertigt:
+  unabhängige Reviews von Wertungsänderungen und heikle Eingriffe in die Arena-Engine.
 
 Priorität laut Chris (17.11.): Assets und HUD/UI zuerst, neue Posen/Animationen später. Seine Idee dazu:
 Modelle/Animationen später nur für die tatsächlich gepickten Spieler erzeugen, wenn wirklich gespielt
@@ -105,7 +110,7 @@ Anlass: Am 07.12. liefen bis zu 18 Agenten gleichzeitig, viele davon Opus, obwoh
 
 **Regeln (Chris, 08.12.), wörtlich übernommen:**
 1. Höchstens 5 Agenten gleichzeitig. Chris: „So ein paar ist okay, aber mehr als 5 sollten das vielleicht nicht sein.“
-2. Umsetzung immer Sonnet. Opus nur für unabhängige Reviews, Wertungsänderungen und heikle Arena-Engine-Eingriffe. Fable nur für Konzepte und Mockups. Chris: „die ganzen Umsetzungen sollte doch eigentlich immer Sonnet machen und die Anweisung hast du auch schon sehr lange.“
+2. Umsetzung immer Sonnet. Opus nur für unabhängige Reviews, Wertungsänderungen und heikle Arena-Engine-Eingriffe. Konzepte und Mockups macht Opus (seit 24.12., vorher Fable). Chris: „die ganzen Umsetzungen sollte doch eigentlich immer Sonnet machen und die Anweisung hast du auch schon sehr lange.“
 3. Simulationen und Messläufe deutlich kürzer.
 4. Warnung ab 15 % bzw. 20 % Tagesverbrauch (keine harte Sperre).
 5. Verstöße gehen sofort an den PM, damit er eingreift.

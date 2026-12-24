@@ -87,7 +87,7 @@ gefunden, der modern ist und den ich richtig cool finde! jetzt können wir die g
 nächsten Wochen hardcore verbessern!!"
 
 - **Ablauf für jedes größere Konzept** (neue Seite, Umbau einer Seite, neues System wie Finanzen,
-  Form/Moral, Sponsoren): (1) klickbares Mockup + kurze Erklärung (Fable als Design-Berater), (2) Chris
+  Form/Moral, Sponsoren): (1) klickbares Mockup + kurze Erklärung (Opus als Entwerfer, seit 24.12.), (2) Chris
   sagt „bau das“ oder korrigiert, (3) Bau mit Sonnet, (4) Prüfung/Merge durch die Hauptsitzung. Erst
   bauen, wenn Chris das Mockup gesehen hat.
 - **Der verbindliche Stil** ist der der Mockups vom 17.11.: `public/mockups/basketball-ui-mockup-17-11.html`,
