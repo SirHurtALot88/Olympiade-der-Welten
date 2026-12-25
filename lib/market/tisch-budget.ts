@@ -35,6 +35,15 @@ function topf(vorher: number, abzug: number, gesperrt: number): TopfVorherNachhe
   return { vorher: r2(vorher), nachher: Math.max(0, rest), fehlt, darueber: fehlt === 0 && rest < -0.004 ? r2(-rest) : 0 };
 }
 
+/**
+ * Im Startdraft rechnet der Server den Wunsch (`mein.geld`) auf dem vollen Spielstand; der Browser kennt nur den Nebel-Stand und käme auf
+ * eine leicht andere Zahl. Der Tisch nimmt darum die Werte, die auch die Spalte daneben zeigt.
+ */
+export function mitWunschDerSpalte<T extends { daten: GeldDaten } | null>(geld: T, wunsch: number | null, gehaltBisher: number): T {
+  if (!geld?.daten.draft || wunsch == null) return geld;
+  return { ...geld, daten: { ...geld.daten, draft: { ...geld.daten.draft, wunsch, gehaltBisher } } };
+}
+
 export function tischBudget(
   daten: GeldDaten,
   pruefung: KaufPruefung | null,

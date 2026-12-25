@@ -13,6 +13,7 @@ import VerhandlungsTisch from "@/app/foundation/transfermarkt-modern/Verhandlung
 import { kandidatSpanne } from "@/app/foundation/shared/mein-kader-daten";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
+import { mitWunschDerSpalte } from "@/lib/market/tisch-budget";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import { spalteDisziplin, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
@@ -79,7 +80,7 @@ export function DraftVerhandlungsTisch({
         kader={mein.kader}
         kaderMin={k.ansicht.regeln.minKader}
         gesperrtGrund={null}
-        geld={baueGeldFreigabe(gameState, mein.teamId)}
+        geld={mitWunschDerSpalte(baueGeldFreigabe(gameState, mein.teamId), mein.geld?.weicheGrenze ? mein.geld.empfohlen : null, mein.budget ? mein.budget.gehalt.ausgegeben : mein.gehaltTopf.ausgegeben)}
         onVorstandAktion={
           umschichten
             ? async (eingabe) =>

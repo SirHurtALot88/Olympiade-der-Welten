@@ -234,8 +234,8 @@ export function SpielerGespraech({
           ) : null}
           {ansicht.freiwillig && (ansicht.freiwillig.ausstieg || ansicht.freiwillig.praemie) ? (
             <div className="spr-gespraech-forderung" data-testid="spielerprofil-gespraech-freiwillig">
-              <span>Von dir aus anbieten (macht {pr.ihn} etwas billiger):</span>
               <div className="spr-gespraech-forderung-zeile">
+                <span>Von dir aus anbieten (macht {pr.ihn} etwas billiger):</span>
                 {ansicht.freiwillig.ausstieg ? (
                   <button
                     type="button"
