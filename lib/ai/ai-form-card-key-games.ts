@@ -358,14 +358,24 @@ export function planeSchluesselKarten(input: {
     return tag.stufe === "wichtig" || !stark;
   };
 
+  // Drei Durchlaeufe: zuerst warten die starken Karten auf ein passendes Duell (Farbe), dann alle nach den Regeln, dann gelockert.
+  const durchlaeufe = [
+    { nur: (c: FormCardSeasonPlanCard) => c.value >= STARKE_KARTE_AB, phase: 0, farbe: true },
+    { nur: () => true, phase: 0, farbe: false },
+    { nur: () => true, phase: 1, farbe: false },
+  ] as const;
   let rest: FormCardSeasonPlanCard[] = plus;
-  for (const phase of [0, 1] as const) {
+  for (const lauf of durchlaeufe) {
     const uebrig: FormCardSeasonPlanCard[] = [];
     for (const card of rest) {
-      const primaer = besterPlatz(card, plaetze.filter((p) => !p.primary && erlaubt(card, p, phase)));
-      const sekundaer = besterPlatz(card, plaetze.filter((p) => p.primary && !p.secondary && erlaubt(card, p, phase)));
-      const nimmSekundaer = sekundaer && (!primaer || wert(card, sekundaer) > wert(card, primaer));
-      if (nimmSekundaer) sekundaer.secondary = card;
+      if (!lauf.nur(card)) {
+        uebrig.push(card);
+        continue;
+      }
+      const passt = (p: Seitenplatz) => (!lauf.farbe || passtFarbe(card, p)) && erlaubt(card, p, lauf.phase);
+      const primaer = besterPlatz(card, plaetze.filter((p) => !p.primary && passt(p)));
+      const sekundaer = besterPlatz(card, plaetze.filter((p) => p.primary && !p.secondary && passt(p)));
+      if (sekundaer && (!primaer || wert(card, sekundaer) > wert(card, primaer))) sekundaer.secondary = card;
       else if (primaer) primaer.primary = card;
       else uebrig.push(card);
     }
@@ -377,6 +387,30 @@ export function planeSchluesselKarten(input: {
     const sekundaer = besterPlatz(card, plaetze.filter((p) => p.primary && !p.secondary));
     if (sekundaer && (!primaer || wert(card, sekundaer) > wert(card, primaer))) sekundaer.secondary = card;
     else if (primaer) primaer.primary = card;
+  }
+
+  // Farbe: zwei Karten derselben Klasse (stark/klein, reserviert/frei) tauschen die Plaetze, wenn beide dadurch mehr bringen.
+  // Die Regeln je Platz und Spieltag bleiben so unveraendert.
+  const klasse = (c: FormCardSeasonPlanCard) => `${c.value >= STARKE_KARTE_AB}|${beste.has(c.id)}|${c.value >= 8}`;
+  const belegt = plaetze.flatMap((platz) => (["primary", "secondary"] as const).filter((role) => (platz[role]?.value ?? 0) > 0).map((role) => ({ platz, role })));
+  const punkte = (card: FormCardSeasonPlanCard, platz: Seitenplatz) => wert(card, platz);
+  for (let runde = 0; runde < 3; runde += 1) {
+    let getauscht = false;
+    for (let i = 0; i < belegt.length; i += 1) {
+      for (let j = i + 1; j < belegt.length; j += 1) {
+        const a = belegt[i]!;
+        const b = belegt[j]!;
+        const ka = a.platz[a.role]!;
+        const kb = b.platz[b.role]!;
+        if (ka.color === kb.color || klasse(ka) !== klasse(kb)) continue;
+        if (punkte(kb, a.platz) + punkte(ka, b.platz) > punkte(ka, a.platz) + punkte(kb, b.platz) + 1e-9) {
+          a.platz[a.role] = kb;
+          b.platz[b.role] = ka;
+          getauscht = true;
+        }
+      }
+    }
+    if (!getauscht) break;
   }
 
   // --- Sicherungen fuer HEUTE -------------------------------------------------------------------
