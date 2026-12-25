@@ -7,6 +7,7 @@
 // und ist `pointer-events:none`, damit es den Hover nicht selbst stiehlt.
 // Farben ausschließlich var(--nl-*)/hsl()/rgb()/color-mix() — kein Hex.
 
+import { bereichRelativ, bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -152,10 +153,10 @@ function PlayerPreview({ gameState, target, ratingByPlayerId }: {
         ppsRank={row?.ppsSeasonRank ?? null}
         playerMvs={row?.mvs ?? null}
         mvsRank={row?.mvsRank ?? null}
-        pow={player.coreStats?.pow ?? null}
-        spe={player.coreStats?.spe ?? null}
-        men={player.coreStats?.men ?? null}
-        soc={player.coreStats?.soc ?? null}
+        pow={bereichRelativ(bereichSkalaFuer(gameState), player, "pow")}
+        spe={bereichRelativ(bereichSkalaFuer(gameState), player, "spe")}
+        men={bereichRelativ(bereichSkalaFuer(gameState), player, "men")}
+        soc={bereichRelativ(bereichSkalaFuer(gameState), player, "soc")}
         leagueHeatPools={createEmptyLeaguePlayerHeatPools()}
         variant="team"
         context="roster"

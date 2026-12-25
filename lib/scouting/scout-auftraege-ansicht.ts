@@ -7,6 +7,8 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
+import { achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { scoutPotenzialAnzeige } from "@/lib/foundation/potenzial-anzeige";
@@ -368,6 +370,26 @@ function achsenWerte(gameState: GameState, player: Player, wissensStufe: number,
   return aus;
 }
 
+/**
+ * Die Bereiche, wie die Fundliste sie ZEIGT: wie im Spielerprofil (Schnitt der Attribute, relativ zur Welt, Chris 25.12.).
+ * `roh` (aus `spielerEinschaetzungFuer`) bleibt für Stärke, Potenzial und Kader-Vergleich; das sind Rechnungen.
+ */
+function achsenAnzeige(gameState: GameState, teamId: string, player: Player, wissensStufe: number, eigen: boolean, roh: ScoutFundZeile["achsen"]): ScoutFundZeile["achsen"] {
+  const nebelAus = isScoutingNebelAus(gameState);
+  const skala = bereichSkalaFuer(gameState);
+  const spannen = !nebelAus && scoutNurSpannen(gameState, teamId, player.id) ? scoutSichtFuer(gameState, teamId, player).attributAchsen : null;
+  const aus = {} as ScoutFundZeile["achsen"];
+  for (const achse of ACHSEN_NEBEL) {
+    const stufe = sichtbarerBereich(achsenWert(player, achse) ?? 0, eigen ? 5 : wissensStufe, nebelAus);
+    const spanne = spannen?.[achse];
+    const { von, bis } = bereichSpanneRelativ(skala, spanne ?? stufe);
+    const exakt = spanne ? spanne.exakt : roh[achse].exakt;
+    const mitte = (von + bis) / 2;
+    aus[achse] = { von, bis, exakt, mitte, farbe: spanne ? mitte : von, text: exakt ? String(von) : `${von}–${bis}` };
+  }
+  return aus;
+}
+
 /** Stärke heute (CA) als Spanne aus den gezeigten Achsen-Bereichen: Untergrenzen gegen Obergrenzen. */
 function heuteSpanne(achsen: ScoutFundZeile["achsen"]): { von: number; bis: number } {
   const ca = (feld: "von" | "bis") => Math.round(computeCurrentAbilityScore({ pow: achsen.pow[feld], spe: achsen.spe[feld], men: achsen.men[feld], soc: achsen.soc[feld] }) ?? 0);
@@ -411,7 +433,8 @@ export function spielerEinschaetzungFuer(gameState: GameState, teamId: string, p
 function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, fund: ScoutFund, knapp: boolean, spieler: ReadonlyMap<string, Player>, vergeben: ReadonlySet<string>, wunschliste: ReadonlySet<string>, kader: KaderWerte): ScoutFundZeile | null {
   const player = spieler.get(fund.playerId);
   if (!player) return null;
-  const { wissenProzent, wissensStufe, achsen, potenzial, alterAnzeige } = spielerEinschaetzungFuer(gameState, teamId, player);
+  const { wissenProzent, wissensStufe, eigen, achsen: achsenRoh, potenzial, alterAnzeige } = spielerEinschaetzungFuer(gameState, teamId, player);
+  const achsen = achsenAnzeige(gameState, teamId, player, wissensStufe, eigen, achsenRoh);
   return {
     auftragId: auftrag.id,
     playerId: player.id,
@@ -438,7 +461,11 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     aufWunschliste: wunschliste.has(player.id),
     vergleich: (() => {
       const achse = scoutLeitachse(auftrag);
-      return vergleichFuer(kader, achse, achse ? achsen[achse].mitte : 0);
+      // Gerechnet (Rang, Zuwachs) mit den Rohwerten, gezeigt werden die eigenen Spieler auf derselben Skala wie die Funde.
+      const v = vergleichFuer(kader, achse, achse ? achsenRoh[achse].mitte : 0);
+      if (!v) return null;
+      const skala = bereichSkalaFuer(gameState);
+      return { ...v, besterWert: v.besterWert == null ? null : skala(v.besterWert), sechsterWert: v.sechsterWert == null ? null : skala(v.sechsterWert) };
     })(),
   };
 }
@@ -475,6 +502,7 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
   const wunschliste = new Set<string>(getScoutingWatchlistForTeam(gameState, teamId).map((e) => e.playerId));
   const plaetze = scoutAuftragPlaetze(gameState, teamId);
   const kader = baueKaderWerte(gameState, teamId, spieler);
+  const skala = bereichSkalaFuer(gameState);
 
   const truppAktiv = scoutTruppAktivFuer(gameState);
   const kraft = scoutKraftAktivFuer(gameState);
@@ -562,7 +590,7 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     kasse: team?.cash ?? 0,
     naechsteStufe: naechste ? { stufe: buero + 1, plaetze: naechste.plaetze, tempo: scoutAuftragStufe(buero + 1, tempoModus).tempo, gebuehrJeSpieltag: naechste.gebuehrJeSpieltag } : null,
     nebelAus: isScoutingNebelAus(gameState),
-    kaderSchnitt: { pow: top6Schnitt(kader.nachAchse.pow), spe: top6Schnitt(kader.nachAchse.spe), men: top6Schnitt(kader.nachAchse.men), soc: top6Schnitt(kader.nachAchse.soc) },
+    kaderSchnitt: { pow: skala(top6Schnitt(kader.nachAchse.pow)), spe: skala(top6Schnitt(kader.nachAchse.spe)), men: skala(top6Schnitt(kader.nachAchse.men)), soc: skala(top6Schnitt(kader.nachAchse.soc)) },
     karten,
     neueFundeGesamt: karten.reduce((summe, k) => summe + k.neueFunde, 0),
     kurzberichte: kraft ? kraftBerichte : kurzberichte,

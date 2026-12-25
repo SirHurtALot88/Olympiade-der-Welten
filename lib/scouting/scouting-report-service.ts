@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { bereichRelativ, bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -55,6 +56,8 @@ export type ScoutingReportData = {
   isFullyScouted: boolean;
   impactIsExact: boolean;
   axisOrbitStats: { pow: number; spe: number; men: number; soc: number } | null;
+  /** Marke je Bereich (Schnitt deiner besten sechs) auf derselben Skala wie `axisOrbitStats`. */
+  axisOrbitMarke: Partial<Record<string, number>>;
   axisStars: { pow: number | null; spe: number | null; men: number | null; soc: number | null };
   axisDisplayLabel: string;
   showAxisOrbit: boolean;
@@ -132,6 +135,7 @@ export function buildScoutingReport(input: {
       ? (focusSummary?.etaMatchdays as number)
       : null;
 
+  const bereichSkala = bereichSkalaFuer(input.gameState);
   const rosterPlayerIds = new Set(
     input.gameState.rosters.filter((entry) => entry.teamId === input.teamId).map((entry) => entry.playerId),
   );
@@ -239,7 +243,16 @@ export function buildScoutingReport(input: {
     isFocusTarget,
     isFullyScouted,
     impactIsExact: isScoutedImpactExact(certainty),
-    axisOrbitStats: isFullyScouted ? player.coreStats : null,
+    // Gezeigt wie im Spielerprofil (relativ zur Welt); die Marke ist der Schnitt der besten sechs auf derselben Skala.
+    axisOrbitStats: isFullyScouted
+      ? {
+          pow: bereichRelativ(bereichSkala, player, "pow") ?? 0,
+          spe: bereichRelativ(bereichSkala, player, "spe") ?? 0,
+          men: bereichRelativ(bereichSkala, player, "men") ?? 0,
+          soc: bereichRelativ(bereichSkala, player, "soc") ?? 0,
+        }
+      : null,
+    axisOrbitMarke: Object.fromEntries(axisImpact.map((zeile) => [zeile.axis, bereichSkala(zeile.before ?? 0)])),
     axisStars: {
       pow: revealedAxis.pow,
       spe: revealedAxis.spe,

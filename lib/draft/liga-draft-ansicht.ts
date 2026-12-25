@@ -12,6 +12,7 @@
  * `vorschau` Folgezuege (Standard 6 = „Danach am Zug“ im Mockup) und merkt sich das Ergebnis je Draft-Stand.
  * „gefragt“ zaehlt deshalb ueber diese Teams, nicht ueber alle 32.
  */
+import { bereichRelativ, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { draftGeldLageFuer, type GeldLage } from "@/lib/finance/liga-geld";
 import { mitZielwertSpeicher, neuerZielwertSpeicher, preisWertFuer, type ZielwertSpeicher } from "@/lib/marktwert/marktwert-spielstand";
 import { mitPreisMerker } from "@/lib/foundation/rechen-merker";
@@ -417,12 +418,17 @@ export function baueLigaDraftAnsicht(input: {
     const betrachterTeamId = input.betrachterTeamId;
     if (!spieler?.coreStats || !eintrag || !betrachterTeamId) return;
     if (!isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, betrachterTeamId, spieler.id)) {
-      eintrag.achsen = scoutSichtFuer(gameState, betrachterTeamId, spieler).achsen;
+      const { attributAchsen } = scoutSichtFuer(gameState, betrachterTeamId, spieler);
+      eintrag.achsen = Object.fromEntries(
+        Object.entries(attributAchsen).map(([achse, spanne]) => [achse, spanne ? bereichSpanneRelativ(bereichSkalaFuer(gameState), spanne) : spanne]),
+      );
       return;
     }
     const exakt = (wert: number) => ({ von: Math.round(wert), bis: Math.round(wert), exakt: true });
-    const { pow, spe, men, soc } = spieler.coreStats;
-    eintrag.achsen = { pow: exakt(pow), spe: exakt(spe), men: exakt(men), soc: exakt(soc) };
+    // Wie im Spielerprofil: Schnitt der drei Attribute, relativ zur Welt.
+    const skala = bereichSkalaFuer(gameState);
+    const wert = (a: "pow" | "spe" | "men" | "soc") => exakt(bereichRelativ(skala, spieler, a) ?? 0);
+    eintrag.achsen = { pow: wert("pow"), spe: wert("spe"), men: wert("men"), soc: wert("soc") };
   };
 
   const zielwerte = neuerZielwertSpeicher();
