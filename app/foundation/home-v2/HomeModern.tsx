@@ -798,6 +798,8 @@ function Kasse({ p, neu }: { p: HomeV2ClientProps; neu: StartseiteNeu | null }) 
       <b>{wert}</b>
     </div>
   );
+  // Tiefpunkt der Hochrechnung: ein grünes „bis Saisonende“ darf ein Minus unterwegs nicht verstecken.
+  const tief = k?.punkte.filter((q) => !q.gebucht && q.kasse < 0).sort((a, b) => a.kasse - b.kasse)[0] ?? null;
   const zerlegung = (positiv: boolean) => k?.zerlegung.filter((z) => z.betrag > 0 === positiv).map((z) => `${z.label} ${vz(z.betrag, 2)} C`).join("\n") || undefined;
   return (
     <Tafel
@@ -807,7 +809,8 @@ function Kasse({ p, neu }: { p: HomeV2ClientProps; neu: StartseiteNeu | null }) 
       unter="nach jedem Spieltag · gestrichelt ist die Hochrechnung"
       rechts={
         <>
-          {k ? <Chip ton={k.delta < 0 ? "warn" : "gut"}>{vzc(k.delta)} bis Saisonende</Chip> : null}
+          {tief ? <Chip ton="schlecht">Tief {cz(tief.kasse).replace("-", "−")}{tief.x <= k!.gesamtSpieltage ? ` an Spieltag ${tief.x}` : ""}</Chip> : null}
+          {k ? <Chip ton={k.delta < 0 ? "warn" : tief ? "" : "gut"}>{vzc(k.delta)} bis Saisonende</Chip> : null}
           <button type="button" className="hm-mehr" onClick={p.onOpenFinances ?? p.onOpenTeams}>Finanzen ›</button>
         </>
       }
@@ -841,8 +844,9 @@ function mitAchsen(text: string): ReactNode {
 
 function Sponsor({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: StartseiteNeu | null }) {
   const sp = neu?.sponsor ?? null;
-  const n = Math.max(sd.zeilen.length, 1);
   const platzZiel = sp?.platzZiel && sp.stand != null && sp.ziel != null;
+  // Ende der Skala: die Zahl der Plätze, die das Ziel zählt (Teams oder alle Spieler der Liga), nie kleiner als der eigene Platz.
+  const n = Math.max(sp?.feldGroesse ?? sd.zeilen.length, sp?.stand ?? 0, sp?.ziel ?? 0, 1);
   const fehlt = platzZiel ? sp!.stand! - sp!.ziel! : null;
   const chip = !sp
     ? null
