@@ -1177,7 +1177,8 @@
     min-height: 1.2em;
   }
 }
-@media (min-width: 761px) and (max-width: 1800px) {
+/* Kopf-Marken eng bis 2200 px: bei 1920 war „Rang 14. gegen 15.“ hinten angeschnitten (25.12.). */
+@media (min-width: 761px) and (max-width: 2200px) {
   .elm .elm-mk {
     letter-spacing: 0;
     padding: 0.05em 0.3em;
