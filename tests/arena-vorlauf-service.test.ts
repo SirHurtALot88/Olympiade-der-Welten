@@ -166,6 +166,9 @@ beforeAll(async () => {
 }, 600_000);
 
 function frischerSpieltag() {
+  // Die Ablage behaelt nur die fuenf juengsten Spielstaende (save-retention.ts). Neu gespeichert bleibt die Vorlage darunter.
+  const { persistence, scope } = vorlage;
+  persistence.saveSingleplayerState(scope.saveId, persistence.getSaveById(scope.saveId)!.gameState);
   const saveId = kopieMitEigenerSaveId(vorlage.persistence, vorlage.scope.saveId);
   return { ...vorlage, scope: { ...vorlage.scope, saveId } };
 }
