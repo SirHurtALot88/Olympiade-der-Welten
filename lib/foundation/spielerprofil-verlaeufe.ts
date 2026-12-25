@@ -1,6 +1,6 @@
 /**
  * VERLAEUFE IM KOPF DES SPIELERPROFILS (Chris, 25.12.): Marktwert seit dem Kauf, Gehalt und fruehere Vertraege. Nur Anzeige, nur
- * Gespeichertes: der Marktwert steht je Saisonende im Archiv, NICHT je Spieltag (`marktwertBuch` haelt nur den heutigen Stand).
+ * Gespeichertes: frühere Saisons mit dem Endwert aus dem Archiv, die laufende Saison je Spieltag (`marktwertBuch.verlauf`).
  */
 import type { ContractEventRecord } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -13,10 +13,10 @@ const saisonNr = (text: string | null | undefined): number | null => {
   return treffer ? Number(treffer[1]) : null;
 };
 
-export type MarktwertPunkt = { art: "kauf" | "saisonende" | "heute"; saison: number | null; wert: number };
+export type MarktwertPunkt = { art: "kauf" | "saisonende" | "spieltag" | "heute"; saison: number | null; spieltag?: number; wert: number };
 
 export type MarktwertVerlauf = {
-  /** Kauf, dann je abgeschlossener Saison seit dem Kauf ein Wert, zuletzt heute. */
+  /** Kauf, je abgeschlossener Saison seit dem Kauf ein Wert, dann die Spieltage der laufenden Saison, zuletzt heute. */
   punkte: MarktwertPunkt[];
   /** Heute minus Kaufpreis, auf eine Stelle. */
   seitKauf: number;
@@ -28,9 +28,11 @@ export type MarktwertVerlauf = {
  * `zugangSaison` ist die Saison des Zugangs beim heutigen Klub.
  */
 export function baueMarktwertVerlauf(
-  data: Pick<PlayerDetailDrawerData, "purchasePrice" | "marketValue" | "marktwertSpanne" | "seasonHistory">,
+  data: Pick<PlayerDetailDrawerData, "purchasePrice" | "marketValue" | "marktwertSpanne" | "marktwertVerlauf" | "seasonHistory">,
   zugangSaison: string | null | undefined,
   laufendeSaison: string | null | undefined,
+  /** Spieltag des Kaufs, wenn er in der laufenden Saison liegt: ältere Tage gehören nicht zu „seit dem Kauf“. */
+  zugangSpieltag?: number | null,
 ): MarktwertVerlauf | null {
   const { purchasePrice, marketValue } = data;
   if (purchasePrice == null || marketValue == null || (data.marktwertSpanne && !data.marktwertSpanne.exakt)) return null;
@@ -43,9 +45,15 @@ export function baueMarktwertVerlauf(
     frueher.push({ art: "saisonende", saison: nr, wert: zeile.marketValue });
   }
   frueher.sort((a, b) => a.saison! - b.saison!);
+  const ab = zugang != null && zugang === jetzt ? (zugangSpieltag ?? 0) : 0;
+  const tage: MarktwertPunkt[] = (data.marktwertVerlauf?.werte ?? []).flatMap((wert, i) => {
+    const spieltag = data.marktwertVerlauf!.tage[i];
+    return spieltag == null || spieltag < ab ? [] : [{ art: "spieltag" as const, saison: jetzt, spieltag, wert }];
+  });
   const punkte: MarktwertPunkt[] = [
     { art: "kauf", saison: zugang, wert: purchasePrice },
     ...frueher,
+    ...tage,
     { art: "heute", saison: jetzt, wert: marketValue },
   ];
   return {

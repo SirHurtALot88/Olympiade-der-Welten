@@ -54,6 +54,26 @@ describe("marktwertFuer / Fortschreibung", () => {
     expect(schreibeMarktwertBuchFort(gs as never, "season-1-md-1")).toBe(gs);
   });
 
+  it("Verlauf je Spieltag: nur Kaderspieler, eine Stelle, alter Spielstand ohne Verlauf laedt, neue Saison beginnt neu", () => {
+    const basis = spielstand(true) as never as { rosters: unknown[]; season: { id: string }; seasonState: { marktwertBuch?: Record<string, unknown> } };
+    let gs = { ...basis, rosters: [{ playerId: "mitte", teamId: "t1" }] } as never as typeof basis;
+    gs = schreibeMarktwertBuchFort(gs as never, "season-1-md-1") as never;
+    // Alter Spielstand: Buch ohne `tage`/`verlauf` (wie vor dem 25.12.).
+    delete gs.seasonState.marktwertBuch!.tage;
+    delete gs.seasonState.marktwertBuch!.verlauf;
+    gs = schreibeMarktwertBuchFort(gs as never, "season-1-md-2") as never;
+    gs = schreibeMarktwertBuchFort(gs as never, "season-1-md-3") as never;
+    const buch = gs.seasonState.marktwertBuch as { tage: number[]; verlauf: Record<string, number[]>; werte: Record<string, number[]> };
+    expect(buch.tage).toEqual([2, 3]);
+    expect(Object.keys(buch.verlauf)).toEqual(["mitte"]);
+    expect(buch.verlauf.mitte).toHaveLength(2);
+    expect(buch.verlauf.mitte![1]).toBe(Math.round(buch.werte.mitte![0]! * 10) / 10);
+    const neu = schreibeMarktwertBuchFort({ ...gs, season: { ...gs.season, id: "season-2" } } as never, "season-2-md-1") as never as typeof gs;
+    const buch2 = neu.seasonState.marktwertBuch as { tage: number[]; verlauf: Record<string, number[]> };
+    expect(buch2.tage).toEqual([1]);
+    expect(buch2.verlauf.mitte).toHaveLength(1);
+  });
+
   it("neu: Ziel ohne Buch; Alter drueckt, Jugend mit Luft hebt, Anker 26 Jahre bleibt bei etwa dem Leistungswert", () => {
     const gs = spielstand(true) as never as { players: Array<{ id: string; marketValue: number }> };
     const von = (id: string) => gs.players.find((p) => p.id === id)!;

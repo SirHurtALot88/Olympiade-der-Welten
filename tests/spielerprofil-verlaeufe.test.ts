@@ -75,3 +75,11 @@ describe("Hover-Zeilen gehen in der Summe auf", () => {
     expect(summe).toBe(1);
   });
 });
+
+describe("Marktwert je Spieltag (Chris, 25.12.)", () => {
+  it("haengt die Spieltage ab dem Kauf zwischen Kauf und heute", () => {
+    const data = { purchasePrice: 10, marketValue: 11, marktwertSpanne: null, seasonHistory: [], marktwertVerlauf: { tage: [1, 2, 3], werte: [9, 10.4, 11] } };
+    const v = baueMarktwertVerlauf(data as never, "season-1", "season-1", 2)!;
+    expect(v.punkte.map((p) => [p.art, p.spieltag ?? null, p.wert])).toEqual([["kauf", null, 10], ["spieltag", 2, 10.4], ["spieltag", 3, 11], ["heute", null, 11]]);
+  });
+});

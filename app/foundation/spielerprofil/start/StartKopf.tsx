@@ -164,7 +164,7 @@ function MarktwertLinie({ verlauf }: { verlauf: MarktwertVerlauf }) {
 }
 
 function MarktwertHover({ verlauf }: { verlauf: MarktwertVerlauf }) {
-  const name = (p: MarktwertVerlauf["punkte"][number]) => (p.art === "kauf" ? `Kauf${p.saison != null ? ` in S${p.saison}` : ""}` : p.art === "saisonende" ? `Ende S${p.saison}` : "Heute");
+  const name = (p: MarktwertVerlauf["punkte"][number]) => (p.art === "kauf" ? `Kauf${p.saison != null ? ` in S${p.saison}` : ""}` : p.art === "saisonende" ? `Ende S${p.saison}` : p.art === "spieltag" ? `Nach Spieltag ${p.spieltag}` : "Heute");
   return (
     <HoverListe
       titel="Marktwert seit dem Kauf"
@@ -173,7 +173,7 @@ function MarktwertHover({ verlauf }: { verlauf: MarktwertVerlauf }) {
         { name: "Höchstwert", wert: `${geld(verlauf.hoechst.wert, 1)} · ${name(verlauf.hoechst)}` },
         { name: "Seit dem Kauf", wert: <span className={verlauf.seitKauf > 0 ? "is-plus" : verlauf.seitKauf < 0 ? "is-minus" : undefined}>{vorzeichen(verlauf.seitKauf)} C</span>, summe: true },
       ]}
-      fuss="Gespeichert sind Kauf, jedes Saisonende und heute, nicht jeder Spieltag."
+      fuss={verlauf.punkte.some((p) => p.art === "spieltag") ? "Je Spieltag gespeichert in der laufenden Saison, frühere Saisons mit dem Endwert." : "Gespeichert sind Kauf, Saisonenden und heute; ab dem nächsten Spieltag auch jeder Spieltag."}
     />
   );
 }
@@ -226,10 +226,11 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
   const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? null) : null;
   const vertragBis = vertragsEndSaisonFuerSpieler(modell.gameState, data.playerId, data.teamId);
   const kaderEintrag = modell.gameState?.rosters.find((r) => r.playerId === data.playerId && r.teamId === data.teamId) ?? null;
-  const mwVerlauf = useMemo(
-    () => baueMarktwertVerlauf(data, kaderEintrag?.joinedSeasonId, modell.gameState?.season.id),
-    [data, kaderEintrag?.joinedSeasonId, modell.gameState?.season.id],
-  );
+  const mwVerlauf = useMemo(() => {
+    const kauf = (modell.gameState?.transferHistory ?? []).filter((t) => t.playerId === data.playerId && t.transferType === "buy" && t.toTeamId === data.teamId && t.seasonId === modell.gameState?.season.id).at(-1);
+    const kaufTag = Number(/(\d+)$/.exec(kauf?.matchdayId ?? "")?.[1]) || null;
+    return baueMarktwertVerlauf(data, kaderEintrag?.joinedSeasonId, modell.gameState?.season.id, kaufTag);
+  }, [data, kaderEintrag?.joinedSeasonId, modell.gameState]);
   // Forderung und Vertragsverlauf nur für eigene Spieler (dieselbe Zahl wie im Reiter Vertrag).
   const eigen = Boolean(modell.gameState && data.teamId && !modell.fremdesTeam && !data.gehaltSpanne && data.salary != null);
   const forderung = eigen ? (data.normalSalary ?? null) : null;
