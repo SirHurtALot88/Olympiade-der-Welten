@@ -1164,7 +1164,7 @@ function ImBlick({
               </Tipp>{" "}
               <b className="bc-t">{zahl(zeile.fatigue)}</b> · {zonenText(zeile.fatigue)}
             </span>
-            <Belastung fatigue={zeile.fatigue} naechste={zeile.verletzt ? undefined : belastungNachTraining(zeile.fatigue, zeile.modus)} />
+            <Belastung fatigue={zeile.fatigue} naechste={zeile.verletzt ? undefined : (zeile.forecast?.naechste ?? belastungNachTraining(zeile.fatigue, zeile.modus))} />
           </div>
         </div>
         {wirkung && wirkung.zeilen.length > 0 ? (
@@ -1274,7 +1274,7 @@ function SpielerAnsicht({
   );
   const kopfA = (key: string, text: string, rechts = true): BcTableColumn<AttrZeile> => ({
     key,
-    breite: key === "name" ? "minmax(0,2fr)" : key === "decke" ? "minmax(0,1.1fr)" : key === "balken" ? "minmax(0,1.2fr)" : key === "zuwachs" ? "minmax(0,1.4fr)" : "minmax(0,0.8fr)",
+    breite: key === "name" ? "minmax(0,1.9fr)" : key === "decke" ? "minmax(0,0.9fr)" : key === "balken" || key === "zuwachs" ? "minmax(0,1fr)" : key === "training" ? "minmax(0,1.05fr)" : "minmax(0,0.9fr)",
     rechts,
     kopf: (
       <>
@@ -1332,7 +1332,7 @@ function SpielerAnsicht({
       ),
     },
     {
-      ...kopfA("zuwachs", "Zuwachs Saison", false),
+      ...kopfA("zuwachs", "Zuwachs", false),
       render: (a) => {
         const start = saisonStart?.[a.attributeKey] ?? null;
         const gebucht = start != null ? a.before - start : null;
@@ -1371,7 +1371,7 @@ function SpielerAnsicht({
       },
     })),
     {
-      ...kopfA("ende", "Saisonende"),
+      ...kopfA("ende", "Ende"),
       render: (a) => (
         <span className="bc-t">
           <b>{zahl(a.after, 1)}</b> <small className={ton(a.delta)}>{vz(a.delta, 1)}</small>
@@ -1467,7 +1467,7 @@ function SpielerAnsicht({
       render: (d) => <DisziplinKaestchen wert={d.prognose} disziplinId={d.disziplinId} grenzen={ligaGrenzen} />,
     },
     {
-      ...kopfD("zuwachs", "Zuwachs Saison", "minmax(0,1.5fr)", false),
+      ...kopfD("zuwachs", "Zuwachs", "minmax(0,1.5fr)", false),
       onKopf: undefined,
       render: (d) => (
         <ZuwachsBalken
@@ -1480,11 +1480,11 @@ function SpielerAnsicht({
       ),
     },
     {
-      ...kopfD("delta", "+/− bis Ende", "minmax(0,0.9fr)"),
+      ...kopfD("delta", "+/−", "minmax(0,0.9fr)"),
       render: (d) => <span className={`bc-t ${ton(d.delta)}`}>{vz(d.delta, 2)}</span>,
     },
     {
-      ...kopfD("rang", "Kaderplatz", "minmax(0,0.9fr)"),
+      ...kopfD("rang", "Platz", "minmax(0,0.9fr)"),
       render: (d) => (
         <span className="bc-t">
           {d.kaderRangPrognose ?? "—"}
@@ -1563,7 +1563,7 @@ function SpielerAnsicht({
       <section className="te-tafel te-sp-mitte">
         <header className="te-tafel__kopf">
           <h2>Zwölf Attribute</h2>
-          <span>Ganze Saison mit dem Trainingsziel: gebucht und Prognose · Training enthält die Grundentwicklung</span>
+          <span>Ganze Saison: gebucht und Prognose · Gesamt = Training + Spiel + Alter</span>
           <SkalaSchild skala="absolut" />
         </header>
         <BcTable className="te-tbl" spalten={spaltenA} zeilen={attribute} zeilenKey={(a) => a.attributeKey} />

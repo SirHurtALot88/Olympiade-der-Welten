@@ -39,7 +39,7 @@ import {
   baueZielHeatmap,
   besteZelle,
   bereichVonDisziplin,
-  spBisSaisonende,
+  trainingsPunkteBisSaisonende,
   nurTrainingsPunkte,
   wertSpanne,
   zellenWert,
@@ -1540,8 +1540,9 @@ function Vorschau({
 /** Ein Satz zu den nächsten Spieltagen. */
 function belastungsRat(tage: ForecastTag[]): string {
   const einsaetze = tage.filter((t) => t.einsatz).length;
-  const zuViel = tage.find((t) => t.erschoepfung >= RISIKO_SCHWELLE);
-  if (zuViel) return `Ab Spieltag ${zuViel.nummer} über ${RISIKO_SCHWELLE}: leichter trainieren oder einen Spieltag pausieren.`;
+  // Ab 50 zählt ein Spieler als überlastet (dieselbe Schwelle wie die Kennzahl „Überlastet“).
+  const zuViel = tage.find((t) => t.erschoepfung >= 50);
+  if (zuViel) return `Ab Spieltag ${zuViel.nummer} über 50: leichter trainieren oder einen Spieltag pausieren.`;
   if (einsaetze === 0) return "In diesen Spieltagen nicht eingeplant: die Erschöpfung bleibt niedrig, härteres Training passt.";
   if (einsaetze <= tage.length / 3) return `Nur ${einsaetze} von ${tage.length} Spieltagen eingeplant: Luft für härteres Training.`;
   return `${einsaetze} von ${tage.length} Spieltagen eingeplant, die Erschöpfung bleibt im Rahmen.`;
@@ -1898,7 +1899,8 @@ export default function PlanR2({
   // Wo geplant wird, stehen nur die Trainingspunkte (Chris, 25.12.).
   const heatmap = useMemo(() => {
     const voll = playerId ? baueZielHeatmap({ gameState, playerId, modus: aktModus }) : null;
-    return voll ? nurTrainingsPunkte(voll) : null;
+    const spieler = gameState.players.find((p) => p.id === playerId);
+    return voll && spieler ? nurTrainingsPunkte(voll, { gameState, player: spieler, modus: aktModus }) : voll;
   }, [gameState, playerId, aktModus]);
   // Trainingspunkte der Kaderliste: dieselbe Funktion wie die Heatmap; nur wer eine offene Aenderung hat, wird neu gerechnet.
   const spJeSpieler = useMemo(() => {
@@ -1916,7 +1918,7 @@ export default function PlanR2({
       karte.set(
         z.playerId,
         ziel && spieler
-          ? spBisSaisonende({
+          ? (trainingsPunkteBisSaisonende({
               gameState,
               player: spieler,
               ziel: {
@@ -1924,8 +1926,7 @@ export default function PlanR2({
                 weg: Math.min(2, Math.max(0, ziel.weg)) as 0 | 1 | 2,
               },
               modus: e.modus ?? z.modus,
-              nurTraining: true,
-            })
+            })?.summe ?? 0)
           : 0,
       );
     }

@@ -51,7 +51,7 @@ import { getAttributesForAxis } from "@/lib/scouting/player-attribute-ceiling-se
 import { DEVELOPMENT_MAX_ATTRIBUTE_VALUE } from "@/lib/training/training-levelup-service";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
-import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-heatmap";
+import { baueSaisonFortschritt } from "@/lib/training/training-heatmap";
 import { spielForecastTage } from "@/lib/training/spiel-forecast";
 import { baueZuwachsToepfe, type ZuwachsToepfe } from "@/lib/training/zuwachs-toepfe";
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
@@ -171,7 +171,7 @@ export type TrainingZeile = {
   /** Training, Spiel, Alter und Gesamt dieser Saison (gebucht plus Prognose), die Spalten der Uebersicht. */
   toepfe: ZuwachsToepfe;
   /** Erwartete Einsaetze bis Saisonende und hoechste erwartete Erschoepfung, `null` ohne Forecast. */
-  forecast: { einsaetze: number; spieltage: number; maximum: number; maximumSpieltag: number } | null;
+  forecast: { einsaetze: number; spieltage: number; maximum: number; maximumSpieltag: number; naechste: number } | null;
   /** Woher die Attributpunkte bis Saisonende kommen (Einsaetze, Training, Einrichtung, Anlage, Alter ...), `null` ohne Projektion. */
   quellen: ZuwachsQuellen | null;
   /** Dasselbe für die schon gebuchten Spieltage der Saison (gebucht plus Prognose, 21.12.). */
@@ -236,7 +236,7 @@ function forecastKurz(gameState: GameState, playerId: string, modus: PlayerTrain
   const tage = spielForecastTage(gameState, playerId, modus);
   if (!tage || tage.length === 0) return null;
   const spitze = tage.reduce((a, t) => (t.erschoepfung > a.erschoepfung ? t : a), tage[0]!);
-  return { einsaetze: tage.filter((t) => t.einsatz).length, spieltage: tage.length, maximum: spitze.erschoepfung, maximumSpieltag: spitze.nummer };
+  return { einsaetze: tage.filter((t) => t.einsatz).length, spieltage: tage.length, maximum: spitze.erschoepfung, maximumSpieltag: spitze.nummer, naechste: tage[0]!.erschoepfung };
 }
 
 export function baueTrainingZeilen(input: {
@@ -334,7 +334,8 @@ export function baueTrainingZeilen(input: {
       ),
       vorlieben: vorliebenAktiv && player ? leiteTrainingsVorliebenAb(player, gameState.season?.id ?? "") : null,
       vorliebeAktuell: vorliebenAktiv && player && bestimmt ? vorliebeArt(player, bestimmt.ziel.disziplinId, gameState.season?.id ?? "") : 0,
-      sp: player && bestimmt ? spBisSaisonende({ gameState, player, ziel: bestimmt.ziel, modus: row.mode, nurTraining: true }) : 0,
+      // Trainingspunkte bis Saisonende, ohne Spiel, Grundentwicklung und Abbau (Planung).
+      sp: saison ? Number((saison.trainingSumme - saison.grundSumme).toFixed(3)) : 0,
       spBisher: baueSaisonFortschritt(gameState, row.player.id)?.trainingSp ?? 0,
       moral: moralJeSpieler.get(row.player.id) ?? null,
       form: formJeSpieler.get(row.player.id) ?? null,

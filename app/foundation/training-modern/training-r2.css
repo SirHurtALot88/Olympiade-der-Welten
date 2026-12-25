@@ -5,7 +5,8 @@
  * Schrift: RaniraSeason fuer Ueberschriften und Namen, Barlow Condensed fuer Zahlen und Fliesstext (Tokens --bc-haus / --bc-zahl, lokal).
  */
 .tr2 {
-  --u: clamp(9px, min(0.8333vw, 1.36vh), 30px);
+  /* 0.79vw statt 0.8333vw (25.12.): bei 1710×1112 war der dritte Weg der Heatmap abgeschnitten; 16:9 rechnet über die Höhe und bleibt. */
+  --u: clamp(9px, min(0.79vw, 1.36vh), 30px);
   --pow: var(--bereich-pow);
   --spe: var(--bereich-spe);
   --men: var(--bereich-men);
@@ -125,7 +126,7 @@
 .tr2 .bk .best b {color:#fff;font-size:calc(var(--u)*1)}
 .tr2 .bk .kf {font-size:calc(var(--u)*.64);letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:calc(var(--u)*.1) calc(var(--u)*.4);border-radius:calc(var(--u)*.2);background:var(--c);color:#10141c;white-space:nowrap}
 .tr2 .sph,
-.tr2 .zl {display:grid;grid-template-columns:minmax(calc(var(--u)*13),.72fr) repeat(3,minmax(calc(var(--u)*5.1),1fr));gap:calc(var(--u)*.3);padding:0 calc(var(--u)*.5) 0 calc(var(--u)*.6);align-items:center}
+.tr2 .zl {display:grid;grid-template-columns:minmax(calc(var(--u)*11.8),.72fr) repeat(3,minmax(calc(var(--u)*5.1),1fr));gap:calc(var(--u)*.3);padding:0 calc(var(--u)*.5) 0 calc(var(--u)*.6);align-items:center}
 .tr2 .sph {height:calc(var(--u)*1.4);font-size:calc(var(--u)*.62);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700}
 .tr2 .sph span {text-align:center}
 .tr2 .sph span:first-child {text-align:left}
