@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
@@ -69,6 +70,8 @@ type Body = {
   /** Zahlungsplan im Spielergespraech (balanced, front_loaded, back_loaded). */
   form?: string;
   klauselVielfaches?: number;
+  /** Von sich aus angeboten: Ausstiegsklausel (Vielfaches) und Einsatzpraemie. */
+  freiwillig?: unknown;
   /** VERHANDLUNG-KLAUSELN (S8): gewaehrt der Kaeufer die Forderung des Spielers (Ausstiegsklausel bzw. Einsatzpraemie)? */
   klausel?: boolean;
   angebotId?: string;
@@ -183,7 +186,7 @@ export async function POST(request: Request) {
     if (aktion === "spieler_bieten" || aktion === "spieler_gegen_annehmen" || aktion === "spieler_standard") {
       const spielerAktion: SpielerAktion =
         aktion === "spieler_bieten"
-          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never, form: body.form as never, klausel: body.klausel === true, klauselVielfaches: body.klauselVielfaches as never }
+          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never, form: body.form as never, klausel: body.klausel === true, klauselVielfaches: body.klauselVielfaches as never, freiwillig: leseVertragsPunkteWahl(body.freiwillig) }
           : aktion === "spieler_gegen_annehmen"
             ? { art: "gegen_annehmen" }
             : { art: "standard" };

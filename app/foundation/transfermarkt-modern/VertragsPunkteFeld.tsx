@@ -46,7 +46,7 @@ export function VertragsPunkteFeld({
   const rollenOption = rolle?.optionen.find((o) => o.key === wahl.rolle);
   const gesamt = (Math.min(1.6, Math.max(0.85, ansicht.faktor)) - 1) * 100;
   const kurz = [
-    rollenName,
+    rollenName ?? (rolle ? "keine Rollenzusage" : null),
     ausstieg ? (wahl.ausstiegVielfaches != null ? `Klausel ${betragC(ausstiegBetragAus(ausstieg.basis, wahl.ausstiegVielfaches))}` : "keine Klausel") : null,
     praemie ? (wahl.einsatzPraemie ? "Einsatzprämie" : "keine Prämie") : null,
   ]
@@ -77,6 +77,12 @@ export function VertragsPunkteFeld({
           {rolle ? (
             <>
               <div className="vpf-rollen" role="group" aria-label="Versprochene Rolle">
+                {rolle.offen ? (
+                  <button type="button" className={wahl.rolle == null ? "an" : ""} aria-pressed={wahl.rolle == null} disabled={gesperrt} title="Ohne Zusage" onClick={() => aendere({ rolle: null })} data-testid="vertrags-rolle-keine">
+                    <b>Keine</b>
+                    <small className="t">±0 %</small>
+                  </button>
+                ) : null}
                 {rolle.optionen.map((o) => (
                   <button
                     key={o.key}

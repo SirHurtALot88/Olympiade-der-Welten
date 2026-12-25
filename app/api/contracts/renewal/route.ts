@@ -7,6 +7,7 @@ import {
   previewContractRenewalAction,
   type ContractRenewalAction,
 } from "@/lib/contracts/contract-renewal-service";
+import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { ContractShape } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { darfVertragsentscheidungTrotzPhase } from "@/lib/contracts/vertragsentscheidung";
@@ -27,6 +28,8 @@ type ContractRenewalBody = {
   contractShape?: ContractShape;
   /** Werbeklausel (23.11.): -1 Spieler behaelt mehr, 0 Standard, 1 Team bekommt mehr. */
   marketingKlausel?: number | null;
+  /** Rolle & Klauseln vom Verhandlungstisch; `null` = Ausgangslage. Fehlt der Schluessel, bleiben die Zusagen wie sie sind. */
+  vertragsPunkte?: unknown;
   dryRun?: boolean;
   confirmToken?: string | null;
   source?: "sqlite" | "prisma";
@@ -49,6 +52,8 @@ export async function POST(request: Request) {
     const action = body.action === "release" ? "release" : body.action === "renew" ? "renew" : null;
     const dryRun = body.dryRun !== false;
     const marketingKlausel = body.marketingKlausel === -1 || body.marketingKlausel === 0 || body.marketingKlausel === 1 ? body.marketingKlausel : null;
+
+    const vertragsPunkte = action === "renew" && "vertragsPunkte" in body ? (leseVertragsPunkteWahl(body.vertragsPunkte) ?? null) : undefined;
 
     if (source === "prisma") {
       return NextResponse.json({ success: false, error: "Prisma/Supabase mode is read-only in this build." }, { status: 409 });
@@ -105,6 +110,7 @@ export async function POST(request: Request) {
       offeredSalary: body.offeredSalary,
       contractShape: body.contractShape,
       marketingKlausel,
+      vertragsPunkte,
     });
     // Stufe 0.3 (Befund B2): Identitaet AUSSERHALB eines Raums kommt serverseitig aus der Sitzung,
     // nie aus `body.activeOwnerId` — siehe Kommentar an `resolveAuthoritativeWriteOwnerId`.
@@ -151,6 +157,7 @@ export async function POST(request: Request) {
           offeredSalary: body.offeredSalary,
           contractShape: body.contractShape,
           marketingKlausel,
+          vertragsPunkte,
           source: action === "renew" ? "manual_contract_renewal" : "manual_player_release",
         });
     const success = "applied" in summary ? Boolean(summary.applied) : Boolean(summary.ok);

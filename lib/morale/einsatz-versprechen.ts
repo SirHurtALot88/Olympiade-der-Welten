@@ -10,7 +10,7 @@ import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege } from "@/lib/er
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
 import { DISZIPLINEN_JE_SPIELTAG, rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
-import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { rollenZusageWirkt } from "@/lib/resolve/vertrags-punkte";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
 
 export type EinsatzVersprechen = {
@@ -71,7 +71,7 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
     }
   }
 
-  if (verhandlungSpielerAktivFuer(gameState)) {
+  if (rollenZusageWirkt(gameState)) {
     const spieltage = resolveSeasonTotalMatchdays(gameState);
     const gewertet = Math.min(spieltage, (gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === gameState.season.id).length);
     for (const eintrag of kader) {

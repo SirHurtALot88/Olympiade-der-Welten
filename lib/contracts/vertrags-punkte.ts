@@ -1,7 +1,7 @@
 /**
  * VERTRAGSPUNKTE: die EINE Liste dessen, was an einem Verhandlungstisch mit dem Spieler vereinbart werden kann (Chris 24.12.,
- * Doku `docs/regeln/vertrags-punkte.md`). Kauf, Draft, Verlaengerung und Vertragslose sollen dieselben Punkte anbieten; der Test
- * `tests/vertrags-punkte.test.ts` prueft heute den Draft-Tisch gegen diese Liste, Verlaengerung und Vertragslose folgen.
+ * Doku `docs/regeln/vertrags-punkte.md`). Kauf, Draft, Verlaengerung und Vertragslose bieten dieselben Punkte an; was ein Weg nicht
+ * hat, steht mit Grund in `VERTRAGS_WEGE`. `tests/vertrags-punkte-wege.test.ts` prueft alle vier Wege gegen diese Liste.
  *
  * Nur Typen und reine Helfer, ohne Spielstand: der Browser darf das Modul laden.
  */
@@ -11,6 +11,21 @@ import { ausstiegVielfachesBegrenzen, AUSSTIEG } from "@/lib/market/klauseln";
 
 export const VERTRAGS_PUNKTE = ["gehalt", "laufzeit", "vertragsform", "werbeklausel", "handgeld", "rolle", "ausstiegsklausel", "einsatzpraemie"] as const;
 export type VertragsPunkt = (typeof VERTRAGS_PUNKTE)[number];
+
+export type VertragsWeg = "draft" | "kauf" | "verlaengerung" | "vertragslos";
+
+/** Was ein Weg NICHT anbietet, mit dem Grund. Alles andere aus `VERTRAGS_PUNKTE` muss er anbieten. */
+export const VERTRAGS_WEGE: Record<VertragsWeg, { ohne: Partial<Record<VertragsPunkt, string>> }> = {
+  draft: { ohne: {} },
+  kauf: {
+    ohne: {
+      werbeklausel: "am Spielergespräch nicht wählbar (Werbung läuft in neuen Spielen teamweit)",
+      handgeld: "bei einem Wechsel mit Ablöse gibt es kein Handgeld",
+    },
+  },
+  verlaengerung: { ohne: { handgeld: "bei einer Verlängerung gibt es kein Handgeld" } },
+  vertragslos: { ohne: {} },
+};
 
 /** Was der Mensch ueber Gehalt, Laufzeit und Form hinaus zusagt. `ausstiegVielfaches`: `null` = keine Ausstiegsklausel. */
 export type VertragsPunkteWahl = {
@@ -34,6 +49,8 @@ export type VertragsPunkteAnsicht = {
   wahl: VertragsPunkteWahl;
   rolle: {
     erwartet: KaderRolle;
+    /** Auch „keine Zusage“ ist waehlbar (Spielstaende, in denen er von sich aus keine Rolle verlangt). */
+    offen?: boolean;
     optionen: VertragsRollenOption[];
     /** Schon versprochene Rollen im eigenen Kader (ohne diesen Spieler). */
     versprochen: { star: number; schluessel: number; stamm: number };
