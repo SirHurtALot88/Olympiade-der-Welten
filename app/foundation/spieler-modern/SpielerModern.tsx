@@ -389,14 +389,14 @@ export default function SpielerModern(props: SpielerModernProps) {
           feldName={fest ? "Fest 0 bis 100" : massstab(spalte).feldName}
           tip={[s.exakt ? null : `Spanne ${s.text} aus deinem Scouting`, massstab(spalte).tip].filter(Boolean).join(" · ") || undefined}
           text={spanne.zweizeilig && !s.exakt && s.sort != null ? <span className="spm-sp2"><span>{s.von}</span><span>{s.bis}</span></span> : s.text}
-          className={className}
+          className={[className, spanne.feld === "ax" && s.text.length > 5 ? "spm-lang" : null].filter(Boolean).join(" ") || undefined}
         />
       );
     }
     const exakt = z.stufe >= 2;
     const achsStufe = spanne?.feld === "ax" ? z.achsStufen?.[spanne.index ?? 0] : null;
     if (achsStufe) {
-      return <WertKaestchen wert={achsStufe.von} skala={massstab(spalte).skala} grenzen={grenzen[spalte]} nebel feldName={massstab(spalte).feldName} tip={[`Stufe: ${NEBEL_STUFE_WORT[z.stufe]}`, massstab(spalte).tip].filter(Boolean).join(" · ")} text={`${achsStufe.von}–${achsStufe.bis}`} className={className} />;
+      return <WertKaestchen wert={achsStufe.von} skala={massstab(spalte).skala} grenzen={grenzen[spalte]} nebel feldName={massstab(spalte).feldName} tip={[`Stufe: ${NEBEL_STUFE_WORT[z.stufe]}`, massstab(spalte).tip].filter(Boolean).join(" · ")} text={<span className="spm-sp2"><span>{achsStufe.von}</span><span>{achsStufe.bis}</span></span>} className={className} />;
     }
     const sichtbar = wert == null ? null : exakt ? wert : nebelSortWert(wert, z.stufe);
     return (
