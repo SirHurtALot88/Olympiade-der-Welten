@@ -7,7 +7,7 @@ import { istZustandUnbekannt } from "@/lib/foundation/antwort-als-json";
 import dynamic from "next/dynamic";
 
 import type { ArenaVorlaufStatus, GameState } from "@/lib/data/olyDataTypes";
-import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
+import { haengeBuehnenStilEin, vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { useArenaRoomSync } from "@/lib/room/use-arena-room-sync";
 import { ARENA_OHNE_WARTEN_NACH_MS, arenaSteuerungGesperrt, weiterKnopfGesperrt } from "@/lib/room/arena-sync-state";
@@ -66,8 +66,15 @@ const DisciplineStageDrawer = dynamic(() => import("@/app/foundation/discipline-
 // BATTLE ARENA IM SPIELTAG (02.11., lib/foundation/battle-arena/arena-spieltag-ansicht.ts): der
 // echte Motor mit den PixelLab-Figuren. Nur in Battle-Saves mit Motor-Wertung im Baum, deshalb
 // dynamisch -- Manager-Saves laden den Chunk nie.
-const ladeBattleArenaHost = () => import("@/app/foundation/battle-arena/FoundationBattleArenaHost");
-const FoundationBattleArenaHost = dynamic(ladeBattleArenaHost, {
+type BattleArenaHostBauteil = typeof import("@/app/foundation/battle-arena/FoundationBattleArenaHost").default;
+/** Schon geladener Host: `dynamic` zeigt auch dann erst eine Runde nichts, und der Vorraum würde beim Wechsel zur Arena kurz verschwinden. */
+let geladenerHost: BattleArenaHostBauteil | null = null;
+const ladeBattleArenaHost = () =>
+  import("@/app/foundation/battle-arena/FoundationBattleArenaHost").then((modul) => {
+    geladenerHost = modul.default;
+    return modul;
+  });
+const FoundationBattleArenaHostNachgeladen = dynamic(ladeBattleArenaHost, {
   ssr: false,
 });
 // PERF-GEGENPROBE: DisciplineStageMatchdayPanel (~1.187 Zeilen) bleibt bewusst STATISCH.
@@ -91,7 +98,7 @@ import type {
 } from "@/app/foundation/discipline-stage/DisciplineStageMatchdayPanel";
 import { buildMatchdayTeamModifiers } from "@/lib/foundation/matchday-team-modifiers";
 import { buildStandingsMatchdayRankPair } from "@/lib/foundation/season-standings-matchday-rank-delta";
-import { getMatchdayScoringProgress, getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
+import { getMatchdayScoringProgress, getSeasonDisciplineScheduleEntry, isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
 import {
   buildMatchdayArenaBaseSessionKey,
   buildMatchdayLineupRevision,
@@ -144,6 +151,7 @@ import { baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
 import type { ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaWechsel from "@/app/foundation/battle-arena/ArenaWechsel";
 import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
+import { ArenaLadebild } from "@/app/foundation/battle-arena/ArenaVorraum";
 import ArenaRegieleiste from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaBrueckeAnsicht from "@/app/foundation/battle-arena/ArenaBrueckeAnsicht";
 import { ArenaVorlaufVorstellung } from "@/app/foundation/battle-arena/ArenaVorlaufVorstellung";
@@ -859,6 +867,8 @@ export default function DisciplineStageArena({
   const [previewReloadNonce, setPreviewReloadNonce] = useState(0);
   // Stille Wiederholungen nach einem gescheiterten Abruf (s. arena-lade-zustand.ts), je Spielstand/Spieltag/Team.
   const ladeWiederholungen = useRef<{ schluessel: string; anzahl: number }>({ schluessel: "", anzahl: 0 });
+  // Gescheitert, aber die nächste stille Wiederholung ist schon geplant: für den Vorraum lädt es noch.
+  const [wiederholungGeplant, setWiederholungGeplant] = useState(false);
   /**
    * „Tafel gelesen, ab auf die Bühne." Bewusst NUR im Komponentenzustand und nicht im Spielstand:
    * die Tafel soll vor JEDEM Spieltag einmal kommen (das war Chris' Anliegen), aber wer sie
@@ -938,6 +948,7 @@ export default function DisciplineStageArena({
     let wiederholung: number | undefined;
     const spaeterNochmal = () => {
       const pause = naechsteArenaLadeWiederholungMs(ladeWiederholungen.current.anzahl);
+      setWiederholungGeplant(pause != null);
       if (pause == null) return;
       wiederholung = window.setTimeout(() => {
         ladeWiederholungen.current.anzahl += 1;
@@ -1109,6 +1120,7 @@ export default function DisciplineStageArena({
   // „Zur Arena“ wurde erst nach weiteren 4 s klickbar. Jetzt laufen sie parallel zu Spielstand und Aufstellung.
   useEffect(() => {
     if (arenaVorlaufStatus !== "in_progress" && !(mode === "real" && !devMode)) return;
+    haengeBuehnenStilEin();
     void ladeBattleArenaHost().catch(() => undefined);
     vorladeArenaDateien();
   }, [arenaVorlaufStatus, mode, devMode]);
@@ -1626,7 +1638,9 @@ export default function DisciplineStageArena({
   const arenaVorlaufAnteil = useMemo(() => {
     const f = arenaVorlaufFortschritt;
     if (!f || f.geplant.length === 0) return null;
-    return Math.min(1, f.fertig.length / f.geplant.length);
+    // Innerhalb einer Disziplin läuft der Balken nach der Rechenzeit weiter (rund 5 s je Disziplin), nie über das Ende der laufenden hinaus.
+    const nachZeit = 1 - Math.exp(-f.laufendSeitMs / (5_000 * f.geplant.length));
+    return Math.min(1, Math.max(f.fertig.length / f.geplant.length, Math.min(nachZeit, (f.fertig.length + 0.9) / f.geplant.length)));
   }, [arenaVorlaufFortschritt]);
   const arenaVorlaufKurzText = useMemo(() => {
     const f = arenaVorlaufFortschritt;
@@ -3025,6 +3039,14 @@ export default function DisciplineStageArena({
     : replayAblage?.schluessel === replaySchluessel
       ? replayAblage.zustand
       : { status: "laedt", disziplin: null };
+  // Einmal gewählt bleibt es derselbe Host (ein Tausch bei laufendem Spiel würde den Motor neu aufbauen).
+  const hostWahlRef = useRef<BattleArenaHostBauteil | typeof FoundationBattleArenaHostNachgeladen | null>(null);
+  if (battleArenaSpieltag && !hostWahlRef.current) hostWahlRef.current = geladenerHost ?? FoundationBattleArenaHostNachgeladen;
+  const BattleArenaHost = hostWahlRef.current ?? FoundationBattleArenaHostNachgeladen;
+  const ladeVorraumNeu = useCallback(() => {
+    ladeWiederholungen.current.anzahl = 0;
+    setPreviewReloadNonce((nonce) => nonce + 1);
+  }, []);
   const arenaFlaeche = waehleArenaFlaeche({
     istBattleSave: isBattleModeSave(gameState),
     echteWerte: mode === "real",
@@ -3087,14 +3109,38 @@ export default function DisciplineStageArena({
   const arenaBildFehlt = battleOhneMotorGrund === "bruecke" && wirdAusMotorGebucht(disciplineId);
   const istSpieltagsDisziplin =
     matchdaySides.d1?.disciplineId === disciplineId || matchdaySides.d2?.disciplineId === disciplineId;
-  // Duell-Gegner aus dem Spielplan, solange der Vorlauf rechnet (nur Duelle; Vierergruppen bleiben beim Hinweiskasten).
+  // DER VORRAUM STEHT SOFORT (25.12., Chris: „nach 30-60 sekunden kommt nun der screen mit den teams -> der sollte eigentlich vorher da
+  // sein“): schon während die Wertung geladen wird, nicht erst mit ihrer Antwort. Vorher stand dort eine Zeile Text auf leerer Fläche.
+  const vorraumLaedt =
+    battleOhneMotorGrund === "vorlauf" || (battleOhneMotorGrund === "offen" && previewState !== "ready" && wirdAusMotorGebucht(disciplineId));
+  const vorraumFehler =
+    battleOhneMotorGrund === "offen" && previewState === "unavailable" && !wiederholungGeplant
+      ? "Die Arena konnte nicht geladen werden. Dein Spielstand ist unverändert."
+      : null;
+  const vorraumIstPod = battleWertungsZeilen ? battleWertungsZeilen.art !== "duell" : isViererPodDiscipline(disciplineId);
+  // Duell-Gegner aus dem Spielplan (nur Duelle; bei Vierergruppen steht die gebuchte Gruppe erst mit dem Vorlauf fest).
   const vorlaufDuellGegnerId = useMemo(() => {
-    if (battleOhneMotorGrund !== "vorlauf" || !istSpieltagsDisziplin || !ownTeamId || !matchdayId) return null;
-    if (battleWertungsZeilen?.art !== "duell") return null;
+    if (!vorraumLaedt || !istSpieltagsDisziplin || !ownTeamId || !matchdayId) return null;
+    if (vorraumIstPod) return null;
     const fixture = baueFixtureIndex(findeSpieltagsFixtures(gameState, matchdayId)).get(ownTeamId) ?? null;
     if (!fixture) return null;
     return fixture.homeTeamId === ownTeamId ? fixture.awayTeamId : fixture.homeTeamId;
-  }, [battleOhneMotorGrund, istSpieltagsDisziplin, ownTeamId, matchdayId, battleWertungsZeilen, gameState]);
+  }, [vorraumLaedt, istSpieltagsDisziplin, ownTeamId, matchdayId, vorraumIstPod, gameState]);
+  // Vierergruppe: Ladebild mit dem eigenen Team in derselben Vollfläche.
+  const vorraumPodTeams = useMemo(
+    () => (vorraumLaedt && vorraumIstPod && istSpieltagsDisziplin && ownTeamId && gameState ? baueVorraumTeams({ gameState, teamIds: [ownTeamId], ownTeamId, disciplineId }) : null),
+    [vorraumLaedt, vorraumIstPod, istSpieltagsDisziplin, ownTeamId, gameState, disciplineId],
+  );
+  const vorraumText = battleOhneMotorGrund === "vorlauf" ? arenaVorlaufKurzText : "Wertung der Liga";
+  // Ein Balken für den ganzen Weg: Wertung holen, Duelle rechnen, Arena aufbauen (Rest im Host).
+  // Er läuft nur vorwärts: zwischen zwei Abfragen fehlt der Fortschritt kurz.
+  const vorraumAnteilRoh = battleOhneMotorGrund === "vorlauf" ? 0.12 + 0.68 * (arenaVorlaufAnteil ?? 0) : 0.06;
+  const vorraumAnteilFuer = `${matchdayId ?? ""}|${disciplineId}|${previewReloadNonce}`;
+  const [vorraumBalken, setVorraumBalken] = useState({ fuer: vorraumAnteilFuer, anteil: vorraumAnteilRoh });
+  if (vorraumBalken.fuer !== vorraumAnteilFuer || vorraumAnteilRoh > vorraumBalken.anteil) {
+    setVorraumBalken({ fuer: vorraumAnteilFuer, anteil: vorraumAnteilRoh });
+  }
+  const vorraumAnteil = vorraumBalken.anteil;
   const brueckenZeilen = useMemo(
     () => preview?.disciplinePreviews.find((eintrag) => eintrag.disciplineId === disciplineId)?.teamResults ?? null,
     [preview, disciplineId],
@@ -3200,7 +3246,8 @@ export default function DisciplineStageArena({
   // „Weiter“ dann fast sofort da. Geschrieben und gezeigt wird weiter erst beim Zieleinlauf. Die Wartezeit laesst die Buehne erst in Ruhe laden.
   const vorrechnenRef = useRef<(() => void) | null>(null);
   const vorrechenSeite =
-    !onPrepareDiscipline || devMode || !preview || !istSpieltagsDisziplin || activeSideScoredInSave || (roomContext && !istRaumHost)
+    // Solange der Vorlauf rechnet, ist die Vorschau noch nicht die gebuchte Rechnung: ein Vorrechnen wäre verworfen und hielte die Arena auf.
+    !onPrepareDiscipline || devMode || !preview || arenaVorlaufStatus === "in_progress" || !istSpieltagsDisziplin || activeSideScoredInSave || (roomContext && !istRaumHost)
       ? null
       : matchdaySides.d1?.disciplineId === disciplineId
         ? "d1"
@@ -3807,7 +3854,7 @@ export default function DisciplineStageArena({
 
       {nurWertung ? null : battleArenaSpieltag ? (
         <div data-testid="arena-battle-spieltag" data-art={battleArenaSpieltag.art} style={{ marginBottom: 14 }}>
-          <FoundationBattleArenaHost
+          <BattleArenaHost
             gameState={gameState}
             activeManagerTeamId={ownTeamId}
             saveId={saveId}
@@ -3866,17 +3913,40 @@ export default function DisciplineStageArena({
             </div>
           ) : null}
         </div>
-      ) : battleModusArena && battleOhneMotorGrund === "vorlauf" && vorlaufDuellGegnerId && ownTeamId ? (
-        /* DUELL-AUFSTELLUNG STATT HINWEISKASTEN (18.12., Chris: „der Screen ist überflüssig“): während der Vorlauf rechnet, steht
-           schon die Aufstellung Slot gegen Slot; „Zur Arena“ ist ein Fortschrittsbalken, bis der Vorlauf durch ist. */
-        <div data-testid="arena-vorlauf-vorstellung" data-grund="vorlauf" style={{ marginBottom: 14 }}>
+      ) : battleModusArena && ownTeamId && gameState && (vorlaufDuellGegnerId || vorraumPodTeams) ? (
+        /* DUELL-AUFSTELLUNG STATT HINWEISKASTEN (18.12., Chris: „der Screen ist überflüssig“): während die Wertung geladen wird und der
+           Vorlauf rechnet, steht schon die Aufstellung Slot gegen Slot; „Zur Arena“ ist ein Fortschrittsbalken, bis alles da ist. */
+        <div data-testid="arena-vorlauf-vorstellung" data-grund={battleOhneMotorGrund ?? ""} style={{ marginBottom: 14 }}>
           <ArenaVollflaecheBuehne
             ohneMotor
             istSpieltag={istSpieltagsDisziplin}
             spielKennung={`${matchdayId ?? ""}|${disciplineId}`}
             titel={arenaRegie ? <ArenaRegieleiste regie={arenaRegie} aktuellerTitel={model.disciplineName} /> : <>Battle Arena · {model.disciplineName}</>}
-            paarung={`${ownTeam?.name ?? ownTeamId} gegen ${gameState?.teams?.find((team) => team.teamId === vorlaufDuellGegnerId)?.name ?? vorlaufDuellGegnerId}`}
+            paarung={
+              vorlaufDuellGegnerId
+                ? `${ownTeam?.name ?? ownTeamId} gegen ${gameState.teams.find((team) => team.teamId === vorlaufDuellGegnerId)?.name ?? vorlaufDuellGegnerId}`
+                : undefined
+            }
           >
+            {vorraumPodTeams ? (
+              <ArenaLadebild
+                disziplinName={model.disciplineName}
+                disziplinNr={matchdaySides.d1?.disciplineId === disciplineId ? 1 : matchdaySides.d2?.disciplineId === disciplineId ? 2 : 1}
+                disziplinAnzahl={matchdayDisciplineOptions.length || 1}
+                art="pod"
+                teams={vorraumPodTeams}
+                schritte={[
+                  { label: "Wertung der Liga", status: battleOhneMotorGrund === "vorlauf" ? "fertig" : "laeuft" },
+                  {
+                    label: arenaVorlaufKurzText ? `Spiele der Liga · ${arenaVorlaufKurzText}` : "Spiele der Liga",
+                    status: battleOhneMotorGrund === "vorlauf" ? "laeuft" : "offen",
+                  },
+                  { label: "Arena wird aufgebaut", status: "offen" },
+                ]}
+                ausblick={null}
+                stoerung={vorraumFehler ? { text: vorraumFehler, fehler: true, onErneut: ladeVorraumNeu } : null}
+              />
+            ) : (
             <ArenaVorlaufVorstellung
               gameState={gameState}
               saveId={saveId}
@@ -3885,14 +3955,13 @@ export default function DisciplineStageArena({
               disziplinName={model.disciplineName}
               disziplinNr={matchdaySides.d1?.disciplineId === disciplineId ? 1 : matchdaySides.d2?.disciplineId === disciplineId ? 2 : 1}
               disziplinAnzahl={matchdayDisciplineOptions.length || 1}
-              ladeAnteil={arenaVorlaufAnteil}
-              ladeText={arenaVorlaufKurzText}
+              ladeAnteil={vorraumAnteil}
+              ladeText={vorraumText}
+              fehler={vorraumFehler}
+              onErneut={ladeVorraumNeu}
             />
+            )}
           </ArenaVollflaecheBuehne>
-          {/* Dauert der Vorlauf ungewöhnlich lange, führt auch hier ein Knopf weiter (23.12.). */}
-          <div style={{ position: "fixed", left: 16, bottom: 16, zIndex: "var(--z-hover)" }}>
-            <ArenaErneutLadenKnopf nachMs={60_000} onErneut={() => setPreviewReloadNonce((nonce) => nonce + 1)} />
-          </div>
         </div>
       ) : battleModusArena && battleOhneMotorGrund === "bruecke" && ownTeamId && brueckenZeilen ? (
         /* OHNE MOTOR-SPIEL IM NEUEN HUD-RAHMEN (16.12.): dieselbe Vollflaeche, Regieleiste und Anzeigetafel wie bei den Spielen mit

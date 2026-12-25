@@ -1827,9 +1827,10 @@ export type GebaeudeWerteKontext = {
 };
 
 export type GeldGebaeudeKontext = {
-  fanFaktor: number;
-  ligaFaktor: number;
-  wirtschaftsFaktor: number;
+  // Alle Felder werden erst beim Lesen gerechnet (`geldGebaeudeKontextFuer`).
+  readonly fanFaktor: number;
+  readonly ligaFaktor: number;
+  readonly wirtschaftsFaktor: number;
   /** Marketing-Betrag der Kasse je Saison (C). Wird erst beim Lesen gerechnet (Marketing liest Moral und Kader). */
   readonly marketingKasse: number;
 };

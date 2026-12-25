@@ -375,6 +375,8 @@ export function baueVorstellungsTafel(input: {
   art: "duell" | "pod";
   /** Nachgeladene Attributboegen fremder Teams (Host: `sheetsByPlayerId`); der Spielstand traegt sie nur fuer das eigene Team. */
   attributeSheets?: ReadonlyMap<string, PlayerAttributeSheetStats | null | undefined> | null;
+  /** Bögen der Gegner noch nicht geladen: ihr Slot-Wert bleibt `null` statt ohne Bogen falsch gerechnet. */
+  gegnerOffen?: boolean;
   /** Verletzungsstand des Spieltags (`ermittleArenaVerletzungsstand`, derselbe wie im Kader-Adapter). Ohne: niemand gilt als heute verletzt. */
   verletzungsstand?: ArenaVerletzungsstand | null;
   /** Mutator-Wurf dieser Disziplin am Spieltag (Host: `mutatorenByDisciplineId`). */
@@ -510,7 +512,7 @@ export function baueVorstellungsTafel(input: {
       if (!slots[slotIndex]?.roleId) continue;
       const stats = input.attributeSheets?.get(spielerId) ?? spieler.attributeSheetStats ?? null;
       const rolle = rollen[slotIndex] ?? null;
-      const wert = eignungImSlot({ disciplineId, player: spieler, stats, role: rolle });
+      const wert = !eigen && input.gegnerOffen ? { roh: null, slotBonus: null, eignung: null } : eignungImSlot({ disciplineId, player: spieler, stats, role: rolle });
       // Spannen-Spiel: vom Gegner kennt man nur die Scouting-Spanne; der Slot-Wert verriete ihn genau.
       const scoutSpanne = eigen ? null : scoutFremdSichtFuer(gameState, ownTeamId, spieler)?.disziplinen[disciplineId] ?? null;
       let form: VorstellungFormMarke | null = null;

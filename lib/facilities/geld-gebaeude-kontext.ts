@@ -4,6 +4,7 @@
  */
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import type { GameState, GeldGebaeudeKontext } from "@/lib/data/olyDataTypes";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { marketingJahresbetrag } from "@/lib/marketing/marketing-team";
 import { GELD_GEBAEUDE, geldFanFaktorAus } from "@/lib/resolve/gebaeude-werte";
@@ -31,26 +32,44 @@ function fanSchnitt(gameState: GameState): number {
   fanSchnittMerker.set(gameState, 0);
   let summe = 0;
   let n = 0;
-  for (const t of gameState.teams ?? []) {
-    const f = fanbasisVon(gameState, t.teamId);
-    if (f > 0) {
-      summe += f;
-      n += 1;
+  // Vor dem ersten Heimspiel ist noch keine Fanbasis gespeichert: jede Ausgangslage braucht dann die Beliebtheit der ganzen Liga. Im
+  // Merker-Block wird sie fuer die 40 Klubs einmal statt 40-mal gerechnet (synchron, derselbe Spielstand, also dasselbe Ergebnis).
+  mitRechenMerker(() => {
+    for (const t of gameState.teams ?? []) {
+      const f = fanbasisVon(gameState, t.teamId);
+      if (f > 0) {
+        summe += f;
+        n += 1;
+      }
     }
-  }
+  });
   const schnitt = n > 0 ? summe / n : 0;
   fanSchnittMerker.set(gameState, schnitt);
   return schnitt;
 }
 
+/**
+ * Alle Faktoren erst beim Lesen (25.12.): `getTeamFacilityState` laeuft je Spieler (Erholung, Training), und nur Fanshop, Dauerkarten und
+ * Marketing brauchen sie. Sofort gerechnet kostete das am ersten Spieltag der Saison rund 20 s Serverzeit vor der Arena.
+ */
 export function geldGebaeudeKontextFuer(gameState: GameState, teamId: string): GeldGebaeudeKontext {
-  const schnitt = fanSchnitt(gameState);
-  const eigen = schnitt > 0 ? fanbasisVon(gameState, teamId) : 0;
+  let fan: number | null = null;
   let marketing: number | null = null;
   return {
-    fanFaktor: schnitt > 0 && eigen > 0 ? geldFanFaktorAus(eigen / schnitt) : 1,
-    ligaFaktor: isLeagueSplitActive(gameState) && getLeagueOf(gameState, teamId) === "liga2" ? GELD_GEBAEUDE.fanshop.liga2Faktor : 1,
-    wirtschaftsFaktor: einnahmenFaktorFuer(gameState, "arena"),
+    get fanFaktor() {
+      if (fan == null) {
+        const schnitt = fanSchnitt(gameState);
+        const eigen = schnitt > 0 ? fanbasisVon(gameState, teamId) : 0;
+        fan = schnitt > 0 && eigen > 0 ? geldFanFaktorAus(eigen / schnitt) : 1;
+      }
+      return fan;
+    },
+    get ligaFaktor() {
+      return isLeagueSplitActive(gameState) && getLeagueOf(gameState, teamId) === "liga2" ? GELD_GEBAEUDE.fanshop.liga2Faktor : 1;
+    },
+    get wirtschaftsFaktor() {
+      return einnahmenFaktorFuer(gameState, "arena");
+    },
     get marketingKasse() {
       return (marketing ??= marketingAktiv(gameState) ? marketingJahresbetrag(gameState, teamId) : 0);
     },
