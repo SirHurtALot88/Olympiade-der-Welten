@@ -370,9 +370,6 @@
   flex: 1 0 auto;
   grid-auto-rows: 1fr;
 }
-.elm .elm-feld__box > .elm-gegnerreihe {
-  flex: none;
-}
 .elm .elm-raster {
   display: grid;
   grid-template-columns: repeat(var(--sp, 3), minmax(0, 1fr));
@@ -488,10 +485,20 @@
   background: var(--bc-gold);
   border-radius: 1px;
 }
+/* „Besser möglich“ (25.12.): eigene Zeile nur dort, wo ein Tausch wirklich etwas bringt, mit Namen. */
 .elm .elm-slot__besser {
-  color: var(--bc-gold);
-  font-size: 0.85em;
-  letter-spacing: 0.04em;
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--bc-gut);
+}
+.elm .elm-slot__besser b {
+  color: var(--bc-creme);
 }
 .elm .elm-slot__weg {
   flex: none;
@@ -1170,7 +1177,8 @@
     min-height: 1.2em;
   }
 }
-@media (min-width: 761px) and (max-width: 1800px) {
+/* Kopf-Marken eng bis 2200 px: bei 1920 war „Rang 14. gegen 15.“ hinten angeschnitten (25.12.). */
+@media (min-width: 761px) and (max-width: 2200px) {
   .elm .elm-mk {
     letter-spacing: 0;
     padding: 0.05em 0.3em;
@@ -1529,4 +1537,353 @@
 .elm .elm-hand__frist.is-pflicht {
   color: var(--bc-warn);
   font-weight: 700;
+}
+
+/* ---------- Rahmen in Klassenfarbe (Chris, 25.12.): Karte und Bild tragen die Farbe des Spielers. ---------- */
+.elm .elm-slot.has-kl {
+  border-color: var(--rk);
+  border-top-color: var(--rk);
+}
+.elm .elm-slot.has-kl:hover {
+  border-color: var(--rk);
+}
+.elm .elm-slot.has-kl .elm-slot__por {
+  border-color: var(--rk);
+}
+.elm .elm-slot.is-fehl,
+.elm .elm-slot.is-verl {
+  border-color: #e0463d;
+}
+
+/* ---------- Bester Platz des gezeigten Spielers (25.12.): Gold mit Stern und Leuchten, „schont ihn“ grün, der Rest tritt zurück. ----------
+   Der Ring liegt AUSSEN um den Klassenrahmen; Stern bzw. Herz und Wort tragen die Aussage auch ohne Farbe. */
+.elm .elm-feld__box[data-bild] {
+  padding: 6px;
+}
+.elm .elm-pitchw {
+  padding: 4px 2px;
+}
+.elm .elm-slot.urteil-bester {
+  outline: 3px solid var(--bc-gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 22px 6px color-mix(in srgb, var(--bc-gold) 55%, transparent);
+  z-index: 6;
+}
+.elm .elm-slot.urteil-schont {
+  outline: 3px double var(--bc-gut);
+  outline-offset: 2px;
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--bc-gut) 35%, transparent);
+  z-index: 5;
+}
+.elm .elm-slot.urteil-rest > :not(.elm-vs, .elm-slot__ro) {
+  opacity: 0.45;
+}
+.elm .elm-slot__urteil {
+  flex: none;
+  padding: 0.05em 0.45em;
+  border-radius: 0.3em;
+  letter-spacing: 0.02em;
+}
+.elm .elm-slot__urteil.is-bester {
+  background: var(--bc-gold);
+  color: #17120a;
+}
+.elm .elm-slot__urteil.is-schont {
+  background: var(--bc-gut);
+  color: #07150c;
+}
+.elm .elm-slot__urteil.is-rest {
+  color: var(--bc-leise);
+}
+
+/* Vorschau im Platz: kein helles Band mehr über dem Inhalt. Es steht IM Raster an der Stelle der unteren Zeilen (die solange
+   unsichtbar sind), reicht der Platz nicht, wächst die Zeile: nichts wird angeschnitten oder verdeckt. */
+.elm .elm-slot > .elm-slot__ro {
+  grid-row: 1;
+}
+.elm .elm-slot.has-band > .elm-bau,
+.elm .elm-slot.has-band > .elm-vital,
+.elm .elm-slot.has-band .elm-slot__tipp {
+  visibility: hidden;
+}
+.elm .elm-raster .elm-slot.has-band:not(.is-offen) > .elm-bau {
+  grid-row: 3;
+  grid-column: 1 / -1;
+}
+.elm .elm-raster .elm-slot.has-band:not(.is-offen) > .elm-vital {
+  grid-row: 4;
+  grid-column: 1 / -1;
+}
+.elm .elm-slot > .elm-vs {
+  position: static;
+  grid-column: 1 / -1;
+  align-self: end;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.8em;
+  padding: 0.3em 0.4em;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 0.45em;
+  background: var(--bc-flaeche-2);
+  box-shadow: none;
+  color: var(--bc-tinte);
+}
+.elm .elm-raster .elm-slot:not(.is-offen) > .elm-vs {
+  grid-row: 3 / 5;
+}
+.elm .elm-slot.is-offen > .elm-vs {
+  grid-row: 4;
+}
+.elm .elm-slot.is-offen.has-band > .elm-slot__leer {
+  grid-row: 2 / 4;
+  min-height: 0;
+}
+.elm .elm-duell .elm-slot:not(.is-offen) > .elm-vs {
+  grid-area: 4 / 2 / 5 / -1;
+}
+.elm .elm-duell .elm-slot > .elm-slot__besser {
+  grid-row: 5;
+  grid-column: 2 / -1;
+}
+.elm .elm-slot > .elm-vs small {
+  color: var(--bc-leise);
+}
+.elm .elm-slot > .elm-vs .elm-vs__w,
+.elm .elm-slot > .elm-vs .elm-vs__l {
+  color: #fff;
+}
+.elm .elm-slot > .elm-vs .elm-vs__t.is-gut {
+  color: var(--bc-gut);
+}
+.elm .elm-slot > .elm-vs .elm-vs__t.is-mittel {
+  color: var(--bc-acht);
+}
+.elm .elm-slot > .elm-vs .elm-vs__t.is-schwach {
+  color: var(--bc-warn);
+}
+.elm .elm-vs__u {
+  flex: 1 1 100%;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1em;
+  color: var(--bc-leise);
+}
+.elm .elm-slot > .elm-vs.is-bester {
+  border-color: var(--bc-gold);
+  background: color-mix(in srgb, var(--bc-gold) 16%, var(--bc-flaeche-2));
+}
+.elm .elm-slot > .elm-vs.is-bester .elm-vs__u {
+  color: var(--bc-gold);
+}
+.elm .elm-slot > .elm-vs.is-schont {
+  border-color: var(--bc-gut);
+  background: color-mix(in srgb, var(--bc-gut) 16%, var(--bc-flaeche-2));
+}
+.elm .elm-slot > .elm-vs.is-schont .elm-vs__u {
+  color: var(--bc-gut);
+}
+.elm .elm-vs__setzen {
+  border-color: var(--bc-creme);
+  background: var(--bc-creme);
+  color: #17120a;
+}
+
+/* Vorschau-Leiste (beide Disziplinen, jeder Platz): steht rechts in der Kontextspalte, im Fluss. So verdeckt sie weder Karten
+   noch Formkarten (Chris, 25.12.). Am Handy ist der Kontext ein Blatt, dort liegt sie am Fuß des Feldes. */
+.elm .elm-fuss {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+.elm .elm-fuss:empty,
+.elm .elm-vsl.is-feld {
+  display: none;
+}
+.elm .elm-vsl.is-rand {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 6px;
+  margin: 8px 8px 0;
+  padding: 8px;
+  box-shadow: none;
+}
+.elm .elm-vsl.is-rand .elm-vsl__k {
+  padding-right: 30px;
+}
+.elm .elm-vsl.is-rand .elm-vsl__d em {
+  display: block;
+  margin-bottom: 3px;
+}
+.elm .elm-vsl.is-rand .elm-vsl__ps {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.elm .elm-vsl.is-rand .elm-vsl__p {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  padding: 1px 6px;
+}
+.elm .elm-vsl.is-rand .elm-vsl__z {
+  order: -1;
+  flex: none;
+}
+.elm .elm-vsl.is-rand .elm-vsl__p > b {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .elm .elm-vsl.is-feld {
+    display: flex;
+    position: static;
+    box-shadow: none;
+  }
+  .elm .elm-vsl.is-rand {
+    display: none;
+  }
+  .elm .elm-fuss .elm-gegnerreihe.is-verdeckt {
+    display: none;
+  }
+}
+.elm .elm-vsl__p.is-bester {
+  border: 2px solid var(--bc-gold);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--bc-gold) 55%, transparent);
+}
+.elm .elm-vsl__p.is-schont {
+  border: 2px solid var(--bc-gut);
+}
+.elm .elm-vsl__z {
+  font-style: normal;
+  color: var(--bc-gold);
+}
+.elm .elm-vsl__p.is-schont .elm-vsl__z {
+  color: var(--bc-gut);
+}
+/* Offener Platz mit Vorschau: kleineres Plus, damit beide Reihen ganz ins Feld passen. */
+.elm .elm-slot.is-offen.has-band .elm-slot__leer {
+  gap: 0.2em;
+}
+.elm .elm-slot.is-offen.has-band .elm-slot__leer .elm-slot__por {
+  width: 2.2em;
+  height: 2.2em;
+}
+@media (min-width: 761px) and (max-width: 1800px) {
+  /* Schmal: der Ausdauer-Zuschlag („+2,3“) steht nur im Hover, sonst bricht das Band in eine Zeile mehr um. */
+  .elm .elm-slot > .elm-vs .elm-vs__t[class*="is-"] {
+    display: none;
+  }
+}
+/* Die Zahlen im Band wachsen mit der Karte mit (4K). */
+.elm .elm-slot > .elm-vs .elm-vs__w,
+.elm .elm-slot > .elm-vs .elm-vs__l {
+  font-size: max(13px, 0.95em);
+}
+.elm .elm-slot > .elm-vs small,
+.elm .elm-slot > .elm-vs .elm-vs__t {
+  font-size: max(10px, 0.7em);
+}
+.elm .elm-slot > .elm-vs .elm-lz {
+  font-size: 1em;
+}
+
+/* ---------- Vierergruppe im Kopf (25.12.): zweite Zeile mit allen vier Teams, nach Rang sortiert, eigenes hervorgehoben. ---------- */
+.elm .elm-dz.has-feld {
+  grid-template-rows: auto auto;
+  align-content: center;
+  row-gap: 0.3em;
+  padding-top: 0.35em;
+}
+.elm .elm-dz.has-feld > .elm-dz__ic {
+  grid-row: 1 / 3;
+}
+/* Titel und Marken in EINER Zeile, damit die vier Felder ohne höheren Kopf darunter passen. */
+.elm .elm-dz.has-feld .elm-dz__mitte {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5em;
+}
+.elm .elm-dz.has-feld .elm-dz__titel {
+  flex: 0 0 auto;
+}
+.elm .elm-dz.has-feld .elm-dz__zeile {
+  flex: 1 1 0;
+}
+.elm .elm-dz.has-feld .elm-dz__titel > b {
+  font-size: 1.35em;
+}
+.elm .elm-dz.has-feld .elm-dz__wert strong {
+  font-size: 1.5em;
+}
+.elm .elm-dz.has-feld .elm-dz__wert small {
+  display: none;
+}
+.elm .elm-feld4 {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3em;
+  min-width: 0;
+}
+.elm .elm-feld4__t {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-width: 0;
+  padding: 0.05em 0.25em;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 0.35em;
+  background: rgba(6, 9, 14, 0.6);
+  font: 700 0.86em/1.45 var(--schrift-zahl);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.elm .elm-feld4__t.is-eigen {
+  border: 2px solid var(--bc-gold);
+  background: color-mix(in srgb, var(--bc-gold) 18%, #0c1017);
+  color: #fff;
+}
+.elm .elm-feld4__logo {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  object-fit: contain;
+}
+.elm .elm-feld4__r {
+  color: var(--bc-gold);
+}
+.elm .elm-feld4__s {
+  color: #cdd6e3;
+}
+@media (min-width: 761px) and (max-width: 1800px) {
+  /* Schmal: das Disziplin-Zeichen weicht den vier Feldern. */
+  .elm .elm-dz.has-feld > .elm-dz__ic {
+    display: none;
+  }
+  .elm .elm-dz.has-feld {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .elm .elm-dz.has-feld > .elm-feld4 {
+    grid-column: 1 / -1;
+  }
+  .elm .elm-feld4__t {
+    gap: 0.2em;
+    padding-inline: 0.1em;
+  }
+  .elm .elm-dz.has-feld .elm-mk.is-gross {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .elm .elm-feld4 {
+    display: none;
+  }
 }
