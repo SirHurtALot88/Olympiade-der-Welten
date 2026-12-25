@@ -3,8 +3,12 @@ import { entferneKaderFremdeEintraege } from "@/lib/lineups/aufstellung-kader-ab
 import { kartenEffektMitRegel } from "@/lib/lineups/formkarten-wirkung";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
 import type { FormkartenFarbregel } from "@/lib/lineups/formkarten-farbregel";
+import { baueKartenLage } from "@/lib/ai/ai-form-card-lage";
+import { kiKartenPlanSchluesselAktiv, planeKartenStufen, planeSchluesselKarten } from "@/lib/ai/ai-form-card-key-games";
 import {
   buildAiFormCardSeasonPlan,
+  farbAnteileAusKarten,
+  zaehleMinusOhneFarbtreffer,
   duellGewicht,
   getPlannedCardIdsForSlot,
   getPlannedClaimValue,
@@ -525,6 +529,10 @@ function selectPositiveFormCardForSlot(input: {
 
 function planNegativeDumpSidesForMatchday(input: {
   sides: Array<{ side: "d1" | "d2"; competitiveness: DisciplineSideCompetitiveness; playerCount?: number }>;
+  /** Seiten, auf die heute überhaupt eine Minuskarte darf (sonst hätten alle übrigen die Farbe der Disziplin). */
+  spielbar: Set<"d1" | "d2">;
+  /** Seiten, die zuerst drankommen (der Plan braucht sie heute, sonst bliebe später nur die passende Farbe). */
+  vorrang: Set<"d1" | "d2">;
   dumpsRequiredThisMatchday: number;
   unusedNegativeCount: number;
   // Nur bei ECHTEM Zwang (letzte Spieltage / mehr Negativkarten als Restslots) dürfen
@@ -544,6 +552,7 @@ function planNegativeDumpSidesForMatchday(input: {
   // ein Drittel dessen, was er in der 6er kosten würde.
   const orderedSides = [...input.sides].sort(
     (left, right) =>
+      Number(input.vorrang.has(right.side)) - Number(input.vorrang.has(left.side)) ||
       competitivenessRank(left.competitiveness) - competitivenessRank(right.competitiveness) ||
       (left.playerCount ?? 0) - (right.playerCount ?? 0),
   );
@@ -552,6 +561,7 @@ function planNegativeDumpSidesForMatchday(input: {
     if (dumpSides.size >= target) {
       break;
     }
+    if (!input.spielbar.has(side.side)) continue;
     if (side.competitiveness === "strong" && !input.allowStrongSideDump) {
       // Der Dump wird lieber auf einen späteren Spieltag verschoben, als die stärkste
       // Seite dieses Spieltags zu sabotieren.
@@ -1002,12 +1012,9 @@ function takePlannedNegativeFormCard(input: {
 
 /**
  * Die Minuskarte, die auf DIESER Seite am wenigsten kostet — dieselbe Kostenrechnung wie im
- * Saisonplan, nur ohne die (hier konstante) Kadergröße: `|Wert| × (Farbtreffer ? 2 : 1)`.
- *
- * `takeBestFormCard` taugt dafür nicht: es SIEBT farbgleiche Minuskarten komplett aus und
- * liefert `null`, wenn alle verbliebenen Karten die Farbe der Disziplin haben — der Aufrufer
- * fiel dann auf `takeDumpNegativeFormCard` zurück, das ausgerechnet die GRÖSSTE Karte nimmt.
- * Hier wird die Farbe stattdessen eingepreist statt als Ausschlusskriterium benutzt.
+ * Saisonplan, nur ohne die (hier konstante) Kadergröße. Eine Karte in der Farbe der Disziplin
+ * fällt nie auf diesem Weg (zählt doppelt): nur der Saisonplan darf sie dort vorsehen, wenn es
+ * keinen anderen Platz mehr gibt (`takePlannedNegativeFormCard`).
  */
 function takeCheapestNegativeFormCard(input: {
   cards: LegacyFormCardOption[];
@@ -1026,7 +1033,7 @@ function takeCheapestNegativeFormCard(input: {
   };
   const picked =
     input.cards
-      .filter((card) => !input.usedIds.has(card.id))
+      .filter((card) => !input.usedIds.has(card.id) && !(input.color && card.color === input.color))
       .sort((left, right) => damage(left) - damage(right) || left.id.localeCompare(right.id))[0] ?? null;
   if (picked) {
     input.usedIds.add(picked.id);
@@ -1039,15 +1046,10 @@ function takeDumpNegativeFormCard(input: {
   usedIds: Set<string>;
   color: FormCardColor | null;
 }) {
-  const candidates = input.cards.filter((card) => !input.usedIds.has(card.id));
-  if (candidates.length === 0) {
-    return null;
-  }
-
-  const nonMatching = candidates.filter((card) => !(input.color && card.color === input.color));
-  const pool = nonMatching.length > 0 ? nonMatching : candidates;
   const picked =
-    [...pool].sort((left, right) => {
+    input.cards
+      .filter((card) => !input.usedIds.has(card.id) && !(input.color && card.color === input.color))
+      .sort((left, right) => {
       if (left.value !== right.value) {
         return left.value - right.value;
       }
@@ -1205,8 +1207,8 @@ function pickPrimaryFormCardForSide(input: {
       plannedCardIds: input.plannedCardIds,
     });
     if (planned) return planned;
-    // For both strong and neutral dump sides: prefer non-color-matched but always fall back
-    // to any negative (including color-matched) so forced dumps never silently skip.
+    // Nie in die passende Farbe (auch nicht als Zwangs-Dump): lieber bleibt die Seite heute frei, der Saisonplan legt die
+    // Karte auf einen anderen Platz. Gibt es keinen mehr, steht sie oben als geplante Karte für diese Seite.
     const nonMatching = takeBestFormCard({
       cards: input.negativeCards,
       usedIds: input.usedIds,
@@ -1469,6 +1471,55 @@ export function pflichtMinusKartenHeute(minusKartenOffen: number, spieltageNachH
   return Math.min(2, Math.max(0, minusKartenOffen - Math.max(0, spieltageNachHeute - 1) * 2));
 }
 
+/**
+ * Formkarten nach Schluesselspielen (Konzept mit Chris, 25.12.). Gilt mit der Regel Plus/Minus und einem Duell-Spielplan;
+ * `false` = die bisherige Planung uebernimmt (auch mit `OLY_KI_KARTEN_PLAN=alt`).
+ */
+function legeKartenNachSchluesselspielen(
+  context: LegacyLineupLoadedContext,
+  modifiers: LineupDraftModifiers,
+  plannedEntries: LegacyLineupEntryInput[],
+  spieltag: number,
+  spieltageImVertrag: number,
+): boolean {
+  if (!kiKartenPlanSchluesselAktiv() || !context.formMoralRegeln?.plusMinus) return false;
+  const alle = context.formCards ?? [];
+  if (alle.length === 0) return false;
+  const lage = baueKartenLage(context);
+  if (!lage || !lage.spiele.some((s) => s.matchdayIndex === spieltag)) return false;
+
+  // Die Kartenwerte zaehlen je Kopf, der wirklich antritt: am heutigen Spieltag die aufgestellten Spieler.
+  for (const spiel of lage.spiele) {
+    if (spiel.matchdayIndex !== spieltag) continue;
+    for (const seite of spiel.seiten) {
+      seite.playerCount = resolveFormCardSidePlayerCount({
+        filledPlayers: plannedEntries.filter((entry) => entry.disciplineSide === seite.side).length,
+        contractPlayerCount: seite.playerCount,
+      });
+    }
+  }
+
+  const spieltageGesamt = Math.max(lage.spieltageGesamt, spieltageImVertrag);
+  const offeneMinus = alle.filter((card) => !card.isUsed && card.value < 0).length;
+  const karten = alle.map((card) => ({ id: card.id, value: card.value, color: card.color, isUsed: card.isUsed }));
+  const plan = planeSchluesselKarten({
+    seed: lage.seed + "|" + lage.teamId,
+    cards: karten,
+    spieltage: planeKartenStufen(lage),
+    spieltag,
+    spieltageGesamt,
+    charakter: lage.charakter,
+    pflichtMinusHeute: kiKartenPflichtAktiv() ? pflichtMinusKartenHeute(offeneMinus, Math.max(0, spieltageGesamt - spieltag)) : 0,
+    ...(isFormkartenFarbregelEnabled() ? { farbregel: farbregelAusRegeln(context.formMoralRegeln) ?? resolveFormkartenFarbregel() } : {}),
+    farbAnteile: farbAnteileAusKarten(karten.filter((card) => !card.isUsed)),
+  });
+  for (const side of ["d1", "d2"] as const) {
+    if (plan.heute[side].primary) modifiers[side].primaryFormCardId = plan.heute[side].primary;
+    if (plan.heute[side].secondary) modifiers[side].secondaryFormCardId = plan.heute[side].secondary;
+  }
+  return true;
+}
+
 export function buildAiLegacyLineupModifiers(
   context: LegacyLineupLoadedContext,
   plannedEntries: LegacyLineupEntryInput[] = context.existingDraft?.entries ?? context.entries ?? [],
@@ -1483,6 +1534,12 @@ export function buildAiLegacyLineupModifiers(
   const remainingPrimarySlots = remainingMatchdaysIncludingCurrent * 2;
   const negativeCards = formCards.filter((card) => card.value < 0);
   const positiveCards = formCards.filter((card) => card.value > 0);
+  // Schluesselspiele (25.12., `ai-form-card-key-games`): ersetzt die Kartenwahl darunter, wenn es einen Duell-Spielplan gibt.
+  if (legeKartenNachSchluesselspielen(context, modifiers, plannedEntries, currentMatchdayIndex, totalMatchdays)) {
+    applyAiTeamPowers(context, modifiers, plannedEntries);
+    applyAiIntensity(context, modifiers, plannedEntries);
+    return modifiers;
+  }
   const dumpsRequiredThisMatchday = Math.min(
     2,
     Math.max(0, negativeCards.length - Math.max(0, remainingPrimarySlots - 2)),
@@ -1657,22 +1714,42 @@ export function buildAiLegacyLineupModifiers(
   const pflichtDumps = kiKartenPflichtAktiv()
     ? pflichtMinusKartenHeute(negativeCards.length, remainingMatchdaysAfterThis)
     : 0;
+  // Wie viele Minuskarten MÜSSEN heute fallen, weil sie später nur noch in ihre eigene Farbe könnten?
+  const minusPlanKarten = negativeCards.map((card) => ({ id: card.id, value: card.value, color: card.color }));
+  const farbPflichtDumps = hasRealSchedule
+    ? Math.min(
+        2,
+        zaehleMinusOhneFarbtreffer(minusPlanKarten, planSlots) -
+          zaehleMinusOhneFarbtreffer(minusPlanKarten, planSlots.filter((slot) => slot.matchdayIndex > currentMatchdayIndex)),
+      )
+    : 0;
   const effectiveDumpsRequired = Math.max(
     plannedNegativeSideCount,
     negativeUrgency ? Math.min(2, negativeCards.length) : dumpsRequiredThisMatchday,
     pflichtDumps,
+    farbPflichtDumps,
+  );
+  const sidesMitGeplanterMinuskarte = new Set(
+    (["d1", "d2"] as const).filter((side) => [...plannedCardIdsBySide[side]].some((cardId) => negativeCardIds.has(cardId))),
+  );
+  const sidesDieMinusDuerfen = new Set(
+    sidePlans
+      .filter((side) => sidesMitGeplanterMinuskarte.has(side.side) || negativeCards.some((card) => !(side.color && card.color === side.color)))
+      .map((side) => side.side),
   );
   // "Echter Zwang" für Dumps auf starken Seiten: nur wenn die Saison fast vorbei ist oder
   // die Negativkarten selbst die verbleibenden Primärslots übersteigen. Sonst bleibt die
   // stärkste/aussichtsreichste Seite von Minuskarten verschont (Wettbewerbslogik vor
   // Entsorgungspflicht).
   const allowStrongSideDump =
-    pflichtDumps > 0 || remainingMatchdaysIncludingCurrent <= 2 || negativeCards.length >= remainingPrimarySlots;
+    pflichtDumps > 0 || farbPflichtDumps > 0 || remainingMatchdaysIncludingCurrent <= 2 || negativeCards.length >= remainingPrimarySlots;
   const negativeDumpSides = planNegativeDumpSidesForMatchday({
     sides: sidePlans,
     dumpsRequiredThisMatchday: effectiveDumpsRequired,
     unusedNegativeCount: negativeCards.length,
     allowStrongSideDump,
+    spielbar: sidesDieMinusDuerfen,
+    vorrang: farbPflichtDumps > 0 ? sidesMitGeplanterMinuskarte : new Set(),
   });
 
   // Kartenvergabe in Opportunitäts-Reihenfolge statt stur d1-zuerst: die Seite mit der
