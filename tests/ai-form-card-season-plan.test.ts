@@ -339,10 +339,10 @@ describe("Aufstellungs-KI folgt der Saisonplanung", () => {
     // Auf einer schwachen Seite wird weiter entsorgt (jede frueh abgeladene Minuskarte macht
     // spaeter einen Primaerplatz fuer eine Pluskarte frei). Geaendert hat sich, WELCHE faellt:
     // frueher griff `takeDumpNegativeFormCard` zur groessten Karte — hier waere das die gruene
-    // -8 in einer farbgleichen 6er-Disziplin, also -8x2x6 = -96. Der Plan haelt die dicke Karte
-    // fuer ihr Versteck zurueck und opfert die -2 (-2x2x6 = -24).
+    // -8 in einer 6er-Disziplin. Der Plan haelt die dicke Karte fuer ihr Versteck zurueck und
+    // opfert die -2. (Farbgleich faellt sie seit dem 25.12. gar nicht mehr, s. naechster Test.)
     const schedule = [
-      { index: 1, d1: [6, "speed"] as [number, string], d2: [6, "power"] as [number, string] },
+      { index: 1, d1: [6, "mental"] as [number, string], d2: [6, "power"] as [number, string] },
       { index: 2, d1: [2, "mental"] as [number, string], d2: [2, "social"] as [number, string] },
     ];
     const context = buildContextWithSchedule({
@@ -353,7 +353,7 @@ describe("Aufstellungs-KI folgt der Saisonplanung", () => {
         { id: "gruen-minus-2", playerId: "p2", playerName: "P2", color: "green", value: -2, isUsed: false, usedByLineupId: null },
       ],
     });
-    // d1 (gruene 6er-Disziplin) ist die schwache Seite, d2 bleibt konkurrenzfaehig.
+    // d1 (blaue 6er-Disziplin) ist die schwache Seite, d2 bleibt konkurrenzfaehig.
     context.teamDisciplineRanks = {
       "disc-1-d1": { disciplineId: "disc-1-d1", teamId: "A-A", rank: 28, score: 300 },
       "disc-1-d2": { disciplineId: "disc-1-d2", teamId: "A-A", rank: 6, score: 420 },
@@ -363,9 +363,38 @@ describe("Aufstellungs-KI folgt der Saisonplanung", () => {
       { playerId: "p2", disciplineId: "disc-1-d2", score: 84 },
     ] as typeof context.disciplineScores;
 
-    const modifiers = buildAiLegacyLineupModifiers(context, entriesFor(1));
+    // Beide Seiten voll besetzt (6 Spieler), damit die 2er-Plaetze am zweiten Spieltag wirklich billiger sind.
+    const entries = entriesFor(1).flatMap((entry, seite) =>
+      Array.from({ length: 6 }, (_, i) => ({ ...entry, slotIndex: i, playerId: `p${seite + 1}-${i}`, activePlayerId: `a${seite + 1}-${i}` })),
+    );
+    context.disciplineScores = [
+      { playerId: "p1-0", disciplineId: "disc-1-d1", score: 60 },
+      { playerId: "p2-0", disciplineId: "disc-1-d2", score: 84 },
+    ] as typeof context.disciplineScores;
+
+    const modifiers = buildAiLegacyLineupModifiers(context, entries);
 
     expect(modifiers.d1.primaryFormCardId).toBe("gruen-minus-2");
+  });
+
+  it("legt auf einer schwachen Seite keine Minuskarte in deren eigene Farbe, solange spaeter Platz ist", () => {
+    const schedule = [
+      { index: 1, d1: [6, "speed"] as [number, string], d2: [6, "speed"] as [number, string] },
+      { index: 2, d1: [2, "mental"] as [number, string], d2: [2, "social"] as [number, string] },
+    ];
+    const context = buildContextWithSchedule({
+      matchdayIndex: 1,
+      schedule,
+      formCards: [
+        { id: "gruen-minus-2", playerId: "p2", playerName: "P2", color: "green", value: -2, isUsed: false, usedByLineupId: null },
+      ],
+    });
+    context.disciplineScores = [{ playerId: "p1", disciplineId: "disc-1-d1", score: 60 }] as typeof context.disciplineScores;
+
+    const modifiers = buildAiLegacyLineupModifiers(context, entriesFor(1));
+
+    expect(modifiers.d1.primaryFormCardId).toBeNull();
+    expect(modifiers.d2.primaryFormCardId).toBeNull();
   });
 });
 

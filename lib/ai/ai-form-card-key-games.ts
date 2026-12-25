@@ -1,6 +1,6 @@
 import type { FormCardColor } from "@/lib/data/olyDataTypes";
 import type { FormkartenFarbregel } from "@/lib/lineups/formkarten-farbregel";
-import { formCardSlotValue, type FormCardSeasonPlanCard } from "@/lib/ai/ai-form-card-season-plan";
+import { formCardSlotValue, istMinusFarbtreffer, type FormCardSeasonPlanCard } from "@/lib/ai/ai-form-card-season-plan";
 
 /**
  * FORMKARTEN DER KI NACH SCHLUESSELSPIELEN (Konzept mit Chris, 25.12.)
@@ -317,14 +317,33 @@ export function planeSchluesselKarten(input: {
     }
     return bester;
   };
+  // Passt eine Karte nur noch in ihre Farbe, ziehen schon gelegte Minuskarten um (wie im bisherigen Plan).
+  const legeUm = (card: FormCardSeasonPlanCard, besucht: Set<Seitenplatz>): boolean => {
+    const erlaubte = plaetze.filter((p) => !istMinusFarbtreffer(card, p.seite));
+    const frei = besterPlatz(card, erlaubte.filter((p) => !p.primary));
+    if (frei) {
+      frei.primary = card;
+      return true;
+    }
+    for (const platz of erlaubte) {
+      if (besucht.has(platz) || !platz.primary) continue;
+      besucht.add(platz);
+      if (legeUm(platz.primary, besucht)) {
+        platz.primary = card;
+        return true;
+      }
+    }
+    return false;
+  };
   for (const card of minus) {
-    const frei = plaetze.filter((p) => !p.primary);
-    const imFenster = frei.filter((p) => fenster.get(card.id)?.has(p.tag.matchdayIndex));
-    const ziel =
-      besterPlatz(card, imFenster.filter((p) => !passtFarbe(card, p))) ??
-      besterPlatz(card, frei.filter((p) => !passtFarbe(card, p))) ??
-      besterPlatz(card, frei);
+    const frei = plaetze.filter((p) => !p.primary && !istMinusFarbtreffer(card, p.seite));
+    const ziel = besterPlatz(card, frei.filter((p) => fenster.get(card.id)?.has(p.tag.matchdayIndex))) ?? besterPlatz(card, frei);
     if (ziel) ziel.primary = card;
+    else if (!legeUm(card, new Set())) {
+      // Kein farbfremder Platz mehr in der ganzen Saison: die Pflicht (alle Minuskarten spielen) geht vor.
+      const notfalls = besterPlatz(card, plaetze.filter((p) => !p.primary));
+      if (notfalls) notfalls.primary = card;
+    }
   }
 
   // Pluskarten: groesste zuerst auf den wertvollsten erlaubten Platz.
@@ -417,11 +436,14 @@ export function planeSchluesselKarten(input: {
   const heute = plaetze.filter((p) => p.tag.matchdayIndex === input.spieltag);
   const verplant = () => new Set(heute.flatMap((p) => [p.primary?.id, p.secondary?.id]).filter(Boolean) as string[]);
 
-  // Minuskarten-Pflicht.
+  // Minuskarten-Pflicht. In die passende Farbe nur am letzten Spieltag, wenn es keinen anderen Platz mehr gibt.
+  const letzterTag = tage.every((t) => t <= input.spieltag);
   const minusHeute = () => heute.filter((p) => p.primary && p.primary.value < 0).length;
   while (minusHeute() < Math.min(input.pflichtMinusHeute, heute.length, minus.length)) {
     const kandidaten = minus.filter((c) => !verplant().has(c.id));
-    const paare = kandidaten.flatMap((card) => heute.filter((p) => !p.primary || p.primary.value > 0).map((platz) => ({ card, platz })));
+    const paare = kandidaten.flatMap((card) =>
+      heute.filter((p) => (!p.primary || p.primary.value > 0) && (letzterTag || !istMinusFarbtreffer(card, p.seite))).map((platz) => ({ card, platz })),
+    );
     const bestes = paare.sort(
       (a, b) => Number(passtFarbe(a.card, a.platz)) - Number(passtFarbe(b.card, b.platz)) || wert(b.card, b.platz) - wert(a.card, a.platz),
     )[0];
@@ -438,14 +460,16 @@ export function planeSchluesselKarten(input: {
   const mindestens = Math.min(plus.length, Math.max(mindestensTempo, mindestensEnde));
   while (plusHeute() < mindestens) {
     const amEnde = plusHeute() < mindestensEnde;
-    // Unterwegs die kleinste noch nicht reservierte Karte, am Ende die groesste.
+    // Unterwegs die kleinste noch nicht reservierte Karte, am Ende die groesste; bei gleichem Wert die, die farblich am besten passt.
     const karten = plus.filter((c) => !verplant().has(c.id) && (amEnde || !beste.has(c.id)));
-    const card = amEnde ? karten[0] : karten[karten.length - 1];
-    if (!card) break;
-    const platz = besterPlatz(card, heute.filter((p) => !p.primary || !p.secondary));
-    if (!platz) break;
-    if (!platz.primary) platz.primary = card;
-    else platz.secondary = card;
+    const zielWert = (amEnde ? karten[0] : karten[karten.length - 1])?.value;
+    const paare = karten
+      .filter((c) => c.value === zielWert)
+      .flatMap((card) => heute.filter((p) => !p.primary || !p.secondary).map((platz) => ({ card, platz })));
+    const bestes = paare.sort((a, b) => wert(b.card, b.platz) - wert(a.card, a.platz))[0];
+    if (!bestes) break;
+    if (!bestes.platz.primary) bestes.platz.primary = bestes.card;
+    else bestes.platz.secondary = bestes.card;
   }
 
   const zuordnung: SchluesselPlan["zuordnung"] = new Map();
