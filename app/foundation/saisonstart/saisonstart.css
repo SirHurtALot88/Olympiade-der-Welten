@@ -63,7 +63,7 @@
 .saisonstart-schleier {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: var(--z-dialog);
   display: grid;
   place-items: center;
   padding: 24px;
@@ -140,4 +140,27 @@
   place-items: center;
   min-height: 60vh;
   padding: 24px;
+}
+/* In der schmalen Dauerkarten-Karte: kompakter, damit die drei Stufen darunter sichtbar bleiben. */
+.arena-gr .saisonstart-hinweis {
+  padding: 8px 10px;
+}
+.arena-gr .saisonstart-hinweis .saisonstart-kopf {
+  display: none;
+}
+.arena-gr .saisonstart-hinweis .saisonstart-empfehlung {
+  margin-top: 0;
+  font-size: clamp(16px, 0.95vw, 26px);
+}
+.arena-gr .saisonstart-hinweis p {
+  margin-top: 4px;
+  font-size: clamp(13px, 0.75vw, 20px);
+  line-height: 1.25;
+}
+.arena-gr .saisonstart-hinweis .saisonstart-knoepfe {
+  margin-top: 6px;
+}
+.arena-gr .saisonstart-hinweis .saisonstart-knoepfe button {
+  min-height: clamp(30px, 1.7vw, 44px);
+  font-size: clamp(14px, 0.8vw, 22px);
 }

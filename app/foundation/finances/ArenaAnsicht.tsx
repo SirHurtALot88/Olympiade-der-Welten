@@ -223,10 +223,11 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
               ))}
             </div>
             <div className="arena-hoch"><span><b>Rabatt {Math.round(DAUERKARTEN_RABATT * 100)} %</b> auf den Tagespreis</span></div>
-            <div className="arena-hoch"><b className="bc-t plus">{dauer ? `+${zahl(dauer.geld)}` : "–"}</b><span>C {dauer ? "in die Kasse" : "noch nicht gewählt"}{dauer?.standard ? " (Standard)" : ""}</span></div>
+            {/* Solange der Vorschlag oben steht (25.12.), fallen die leeren Zeilen und der Erklärtext weg: sonst wird die Karte abgeschnitten. */}
+            {dauerOffen ? null : <div className="arena-hoch"><b className="bc-t plus">{dauer ? `+${zahl(dauer.geld)}` : "–"}</b><span>C {dauer ? "in die Kasse" : "noch nicht gewählt"}{dauer?.standard ? " (Standard)" : ""}</span></div>}
             <div className="fin-rek"><span>Sofort-Geld der drei Stufen</span><b className="bc-t">{dauerGeldStufen.map((g) => zahl(g)).join(" · ")}</b></div>
-            <div className="fin-rek"><span>Verkaufte Plätze</span><b className="bc-t">{dauer ? `${ganz(gesamtPlaetze(dauer.plaetze))} von ${ganz(gesamtPlaetze(stand.plaetze))}` : "–"}</b></div>
-            <div className="fin-txt">Lohnt sich unter <b>75 % Auslastung</b>: darüber kostet der Rabatt, dafür ist das Geld sofort da und hängt nicht an der Stimmung. Gilt für Steh, Sitz und Logen gleich. {gespielt ? "Die Wahl ist für diese Saison geschlossen." : "Wählst du nicht, gilt „Wenig“."}</div>
+            {dauerOffen ? null : <div className="fin-rek"><span>Verkaufte Plätze</span><b className="bc-t">{dauer ? `${ganz(gesamtPlaetze(dauer.plaetze))} von ${ganz(gesamtPlaetze(stand.plaetze))}` : "–"}</b></div>}
+            {dauerOffen ? null : <div className="fin-txt">Lohnt sich unter <b>75 % Auslastung</b>: darüber kostet der Rabatt, dafür ist das Geld sofort da und hängt nicht an der Stimmung. Gilt für Steh, Sitz und Logen gleich. {gespielt ? "Die Wahl ist für diese Saison geschlossen." : "Wählst du nicht, gilt „Wenig“."}</div>}
           </div>
         </section>
 
