@@ -13,11 +13,11 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
-import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { passeAn, PassendText } from "@/components/foundation/PassendText";
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
-import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
+import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import type { HomeV2ClientProps } from "@/app/foundation/home-v2/home-v2-types";
 import { duelleText, sunText, type LigaZeile, type SpieltagsKarte, type StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import {
@@ -29,6 +29,7 @@ import {
   type ZuTunZeile,
 } from "@/lib/foundation/startseite-neu";
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { BELASTUNG_GRENZEN_7 } from "@/lib/foundation/stufen-farbe";
 import "./home-modern.css";
 
 type Daten = StartseiteDaten & { neu?: StartseiteNeu | null };
@@ -54,11 +55,16 @@ function Gesicht({ s, className = "" }: { s: StartSpieler; className?: string })
   return s.bild ? <img className={`hm-pt ${className}`} src={s.bild} alt="" loading="lazy" decoding="async" /> : <span className={`hm-pt hm-pt-leer ${className}`} aria-hidden="true">{s.name.slice(0, 1)}</span>;
 }
 
-/** Spielername in seiner Klassenfarbe, mit Sprung ins Profil. */
+/**
+ * Spielername mit Sprung ins Profil. Die Klasse steht als Icon davor, der Name bleibt neutral (Farbkonzept Abschnitt 6: eine
+ * Kennfarbe steht nie auf der Schrift eines Werts; ein roter Name unter „Im Aufwind“ las sich wie ein schlechter Wert).
+ */
 function Name({ p, s }: { p: HomeV2ClientProps; s: StartSpieler }) {
-  const farbe = klassenKartenfarbe(s.klasse)?.farbe;
+  const ikon = getClassIconSrc(s.klasse);
   return (
-    <span className="hm-sn" style={farbe ? { color: farbe } : undefined}>
+    <span className="hm-sn">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {ikon ? <img className="hm-kik" src={ikon} alt={s.klasse ?? ""} title={s.klasse ?? undefined} /> : null}
       <NamenLink als="span" titel="Spielerprofil öffnen" onOpen={() => p.onOpenPlayer(s.playerId)}>
         {s.name}
       </NamenLink>
@@ -608,7 +614,7 @@ function Verletzte({ p, neu }: { p: HomeV2ClientProps; neu: StartseiteNeu | null
               <div {...h} className="hm-bz" onClick={() => p.onOpenPlayer(b.spieler.playerId)}>
                 <Gesicht s={b.spieler} />
                 <Name p={p} s={b.spieler} />
-                <span className="hm-fuell"><i className={b.wert >= 60 ? "hm-hoch" : ""} style={{ width: `${Math.min(100, b.wert)}%` }} /></span>
+                <WertBalken wert={b.wert} skala="fest" grenzen={BELASTUNG_GRENZEN_7} wenigerIstBesser tip="" />
                 <b>{b.wert}</b>
               </div>
             )}
@@ -1003,11 +1009,12 @@ function Tabelle({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startse
 /* ------------------------------------------------------------------ Form */
 
 const FORM_ZEILE: Array<[number, string, string, string]> = [
-  [2, "▲▲", "Hochform", "var(--stufe-blau)"],
-  [1, "▲", "im Aufwind", "var(--stufe-gruen)"],
-  [0, "–", "normal", "var(--stumm)"],
-  [-1, "▼", "im Tief", "var(--stufe-orange)"],
-  [-2, "▼▼", "Formkrise", "var(--stufe-rot)"],
+  // Richtung: nur Grün, Grau, Rot (Farbkonzept Abschnitt 4), wie `BcFormPfeil`.
+  [2, "▲▲", "Hochform", "var(--richtung-gut)"],
+  [1, "▲", "im Aufwind", "var(--richtung-gut)"],
+  [0, "●", "normal", "var(--stumm)"],
+  [-1, "▼", "im Tief", "var(--richtung-schlecht)"],
+  [-2, "▼▼", "Formkrise", "var(--richtung-schlecht)"],
 ];
 
 function Form({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: StartseiteNeu | null }) {
