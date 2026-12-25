@@ -14,6 +14,9 @@ import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@
 import type { DraftKontext } from "./draft-kontext";
 import { besteSechs, DISZIPLIN_KURZ, type ErgebnisDaten, type ErgebnisSpieler, type ErgebnisTeam } from "./draft-ergebnis";
 import { betragC, de } from "./draft-format";
+import { rangStufe } from "./draft-liga";
+import { SkalaSchild, WertBalken } from "@/components/foundation/broadcast/WertKaestchen";
+import { ABDECKUNG_GRENZEN_7, stufeFuer, stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
@@ -178,8 +181,8 @@ function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
         tt: "Beste drei Disziplinen (sortiert nach der besten Eignung)",
         wert: (p) => p.top[0]?.wert ?? 0,
         zelle: (p) => p.top.map((x) => (
-          <span key={x.disziplinId} className={`dz ${x.wert >= 65 ? "h" : x.wert >= 50 ? "m" : ""}`} title={dName(x.disziplinId)}>
-            {DISZIPLIN_KURZ[x.disziplinId] ?? x.disziplinId} <b className="t">{Math.round(x.wert)}</b>
+          <span key={x.disziplinId} className="dz" title={dName(x.disziplinId)}>
+            {DISZIPLIN_KURZ[x.disziplinId] ?? x.disziplinId} <b className={`t ${stufenKlasse(stufeFuer({ wert: x.wert, skala: "liga", grenzen: d.ligaGrenzen[x.disziplinId] })?.farbe ?? null)}`}>{Math.round(x.wert)}</b>
           </span>
         )),
       },
@@ -193,7 +196,7 @@ function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
       { k: "g", titel: "Gehalt/S.", breite: "4.1", ausrichtung: "re", tt: "Gehalt je Saison in C", wert: (p) => p.gehalt, zelle: (p) => <b className="t">{de(p.gehalt)}</b>, fuss: (z) => de(z.reduce((s, p) => s + p.gehalt, 0)) },
       { k: "mv", titel: "Ablöse", breite: "3.7", ausrichtung: "re", tt: "Ablöse in C", wert: (p) => p.abloese, zelle: (p) => <b className="t">{de(p.abloese)}</b>, fuss: (z) => de(z.reduce((s, p) => s + p.abloese, 0)) },
     ],
-    [k],
+    [k, d.ligaGrenzen],
   );
   // Zeilenhöhe an die Kadergröße anpassen (8 bis 14 Spieler ohne Scrollen), wie im Mockup.
   const panelRef = useRef<HTMLElement | null>(null);
@@ -260,7 +263,7 @@ function Profil({ d }: { d: ErgebnisDaten }) {
             return (
               <div className="axz" key={a.id}>
                 <b>{a.label}</b>
-                <i><b style={{ width: `${Math.min(100, a.wert)}%` }} /><u style={{ left: `${Math.min(100, a.liga)}%` }} title="Liga-Schnitt" /></i>
+                <i className={stufenKlasse(stufeFuer({ wert: a.wert, skala: "liga", feld: a.feld })?.farbe ?? null)}><b style={{ width: `${Math.min(100, a.wert)}%` }} /><u style={{ left: `${Math.min(100, a.liga)}%` }} title="Liga-Schnitt" /></i>
                 <b className="t">{v}</b>
                 <em className={`t ${diff >= 0 ? "plus" : "minus"}`}>{diff >= 0 ? "+" : "−"}{Math.abs(diff)} zur Liga</em>
               </div>
@@ -272,7 +275,7 @@ function Profil({ d }: { d: ErgebnisDaten }) {
         <h3>Bedarf am Markt · schwächste Disziplinen</h3>
         <div className="bed">
           {d.bedarf.map((b) => (
-            <div key={b.disziplinId}><span>{dName(b.disziplinId)}</span><em>{b.abdeckung} Spieler ab Eignung 45</em><b className="t">{b.rang}.</b></div>
+            <div key={b.disziplinId}><span>{dName(b.disziplinId)}</span><em>{b.abdeckung}{b.plaetze ? `/${b.plaetze}` : ""} Spieler ab Eignung 45</em><b className={`t ${stufenKlasse(rangStufe(b.rang, d.ligaGroesse))}`}>{b.rang}.</b></div>
           ))}
         </div>
       </div>
@@ -289,13 +292,21 @@ function Profil({ d }: { d: ErgebnisDaten }) {
         </div>
       </div>
       <div className="abd">
-        <h3>Abdeckung · Spieler mit Eignung ab 45 je Disziplin (ein Spieltag braucht bis zu 6)</h3>
+        <h3>
+          Abdeckung · Spieler mit Eignung ab 45 / Plätze je Disziplin
+          <span className="leg">
+            <i className="sf-blau" />mehr als genug<i className="sf-gruen" />genau<i className="sf-gelb" />1 fehlt<i className="sf-orange" />2 fehlen<i className="sf-rot" />3 und mehr
+          </span>
+        </h3>
         <div className="abz">
-          {d.disziplinen.map((z) => (
-            <div key={z.disziplinId} className={`n${z.abdeckung === 0 ? 0 : z.abdeckung <= 2 ? 1 : z.abdeckung <= 4 ? 2 : 3}`} title={`${dName(z.disziplinId)}: ${z.abdeckung} Spieler ab Eignung 45`}>
-              <b className="t">{z.abdeckung}</b><small>{DISZIPLIN_KURZ[z.disziplinId] ?? z.disziplinId}</small>
-            </div>
-          ))}
+          {d.disziplinen.map((z) => {
+            const stufe = z.plaetze ? stufeFuer({ wert: z.abdeckung - z.plaetze, skala: "fest", grenzen: ABDECKUNG_GRENZEN_7 }) : null;
+            return (
+              <div key={z.disziplinId} className={stufenKlasse(stufe?.farbe ?? null)} title={`${dName(z.disziplinId)}: ${z.abdeckung} Spieler ab Eignung 45${z.plaetze ? ` für ${z.plaetze} Plätze` : ""}`} data-testid="draft-abdeckung">
+                <b className="t">{z.abdeckung}{z.plaetze ? `/${z.plaetze}` : ""}</b><small>{DISZIPLIN_KURZ[z.disziplinId] ?? z.disziplinId}</small>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -390,7 +401,7 @@ function Kaderstaerke({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
           <div><small>Liga-Schnitt</small><strong className="t">{de(d.staerke.schnitt)}</strong><em>{d.ligaName}</em></div>
         </div>
         <div className="rl16 rl32" style={{ gridTemplateColumns: `repeat(${Math.max(1, rl.length)}, 1fr)` }}>
-          {rl.map((t, i) => <i key={t.teamId} className={t.ich ? "an" : ""} title={`${i + 1}. ${t.name} · ${de(t.staerke)}`} />)}
+          {rl.map((t, i) => <i key={t.teamId} className={`${stufenKlasse(rangStufe(i + 1, rl.length))}${t.ich ? " an" : ""}`} title={`${i + 1}. ${t.name} · ${de(t.staerke)}`} />)}
         </div>
         <div className="drl-disz" data-testid="draft-ergebnis-raenge" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
           {d.disziplinen.map((z) => (
@@ -398,7 +409,7 @@ function Kaderstaerke({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
               key={z.disziplinId}
               role="button"
               tabIndex={0}
-              className={`drl-dz${z.rang <= 5 ? " top" : z.rang > z.ligaGroesse * 0.66 ? " tief" : ""}${z.disziplinId === wahl ? " wahl" : ""}`}
+              className={`drl-dz ${stufenKlasse(rangStufe(z.rang, z.ligaGroesse))}${z.disziplinId === wahl ? " wahl" : ""}`}
               onClick={() => setWahl(z.disziplinId)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWahl(z.disziplinId); } }}
               title={`${dName(z.disziplinId)}: meine besten 6 anzeigen`}
@@ -412,18 +423,18 @@ function Kaderstaerke({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
           ))}
         </div>
         <div className="b6" data-testid="draft-ergebnis-beste6">
-          <div className="gk"><span>Meine besten 6 in</span> <b>{dName(wahl)} · Stärke {de(sechs.staerke)}</b><span className="sp" /><span>Disziplin anklicken</span></div>
+          <div className="gk"><span>Meine besten 6 in</span> <b>{dName(wahl)} · Stärke {de(sechs.staerke)}</b><span className="sp" /><span>Disziplin anklicken</span><SkalaSchild skala="liga" name={d.ligaName === "der Liga" ? "Liga" : d.ligaName} /></div>
           <div className="b6l">
             {sechs.liste.map((x, i) => {
               const p = byId.get(x.playerId);
               const bild = k.portrait(x.playerId);
               return (
-                <div key={x.playerId} className={`b6z ${x.wert >= 65 ? "h" : x.wert < 45 ? "n" : ""}`}>
+                <div key={x.playerId} className="b6z">
                   <span className="t">{i + 1}.</span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {bild ? <img className="por drf-pl" role="link" title="Spielerprofil öffnen" onClick={() => k.profil(x.playerId)} src={bild} alt="" /> : <span className="por" />}
                   <span className="nm"><div><b className="drf-pl" role="link" onClick={() => k.profil(x.playerId)}>{p?.name ?? "—"}</b><KlasseRasse klasse={p?.className ?? ""} nurKlasse /></div></span>
-                  <i><b style={{ width: `${Math.min(100, x.wert)}%` }} /></i>
+                  <WertBalken wert={x.wert} skala="liga" grenzen={d.ligaGrenzen[wahl]} feldName={d.ligaName} />
                   <strong className="t">{Math.round(x.wert)}</strong>
                 </div>
               );
@@ -448,7 +459,7 @@ function Kasse({ d, onWeiter, onZumMarkt, marktOeffnet, weiterLabel = "Weiter" }
     <div className="erv" key={v.id}>
       <span>{v.label}</span>
       <div className="vgb" style={{ gridTemplateColumns: `repeat(${Math.max(1, v.von)}, 1fr)` }}>
-        {Array.from({ length: v.von }, (_, i) => <i key={i} className={i === v.rang - 1 ? "an" : ""} />)}
+        {Array.from({ length: v.von }, (_, i) => <i key={i} className={i === v.rang - 1 ? `an ${v.id === "abloese" || v.id === "kader" ? "" : stufenKlasse(rangStufe(v.rang, v.von))}` : ""} />)}
       </div>
       <strong className="t">{v.rang}.</strong>
       <em className="t">Ø {de(v.schnitt)}{v.id === "gehalt" || v.id === "abloese" || v.id === "kasse" ? " C" : ""}</em>

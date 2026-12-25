@@ -26,6 +26,7 @@ import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
 import { anzeigeBudgetStand, draftKasseAus, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
+import { gehaltsWunschFuer } from "@/lib/finance/liga-geld";
 import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 
@@ -55,7 +56,7 @@ export type GeldDaten = {
   /** Apron-Balken des Verhandlungstischs (Verlängerung): Gehaltssumme gegen die Linien, Zone; `null`, wenn keine Linien vorliegen. */
   apron?: ApronAnzeige | null;
   /** STARTDRAFT: Ablöse und hohe Gehälter aus einer Kasse (`draft-kassen-anzeige.ts`); sonst `null`. */
-  draft?: { kasse: DraftKasse; gehaltFrei: number; gehaltBisher: number } | null;
+  draft?: { kasse: DraftKasse; gehaltFrei: number; gehaltBisher: number; /** Wunsch des Vorstands je Saison (`gehaltsWunschFuer`), ersetzt in der Anzeige den Gehaltstopf. */ wunsch?: number | null } | null;
   /** FESTE VERKÄUFE (22.12.): mit diesen sicheren Verkäufen ist die Freigabe gerechnet (nur bei Einigungen fürs Fenster). */
   festeVerkaeufe?: { namen: string[]; erloes: number } | null;
 };
@@ -141,7 +142,14 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
   });
   const draftKasse = draftKasseAus(gameState, stand);
   const daten: GeldDaten = {
-    draft: draftKasse ? { kasse: draftKasse, gehaltFrei: anzeigeBudgetStand(gameState, stand).gehalt.frei, gehaltBisher: stand.gehalt.ausgegeben } : null,
+    draft: draftKasse
+      ? {
+          kasse: draftKasse,
+          gehaltFrei: anzeigeBudgetStand(gameState, stand).gehalt.frei,
+          gehaltBisher: stand.gehalt.ausgegeben,
+          wunsch: gehaltsWunschFuer(gameState, teamId, anzeigeBudgetStand(gameState, stand))?.wunsch ?? null,
+        }
+      : null,
     gedeckelt: rahmen.gedeckelt,
     kasse,
     // BUDGET JE SPIELER (23.12.): Kader, wie er nach dem Wechsel steht (Zusagen dazu, sichere Abgaenge weg), dieselbe Zaehlung wie im Kaufweg.

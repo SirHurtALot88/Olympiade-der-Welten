@@ -40,7 +40,7 @@ Im Spielergespräch (S5) fordert ein Spieler **höchstens eine** zusätzliche Be
 ## Nicht gebaut / Folgen (ehrlich)
 
 - **KI als Käufer (S6)** zieht keine Ausstiegsklausel und bietet keine Klauseln; sie kauft weiter zu festen Standardbedingungen. Menschen können Klauseln der KI-Spieler ziehen.
-- Die Klauseln des **Käufers** hängen am Kadereintrag: bei Verlängerung oder neuer Unterschrift im eigenen Kader gehen Ausstiegsklausel und Rollenversprechen verloren (wie bisher das Rollenversprechen).
+- Die Klauseln des **Käufers** hängen am Kadereintrag: eine Verlängerung am Verhandlungstisch ersetzt sie durch die neue Vereinbarung (`vertrags-punkte.md`), ohne Tisch bleiben sie; mit einem neuen Kadereintrag sind sie weg.
 - Weiterverkaufsanteil zahlt **einmalig** beim ersten Weiterverkauf; kein Anteil an Leihen oder Weiter-Weiterverkäufen.
 - `sortiereAngebote` (Postfach eines Menschen als Verkäufer) ordnet nach Betrag und ignoriert den Klauselwert.
 - Menschlicher Verkäufer bekommt bei einem Ausstiegs-Wechsel keine eigene Postfach-Meldung, nur den Eintrag im Verlauf des Wechsels.

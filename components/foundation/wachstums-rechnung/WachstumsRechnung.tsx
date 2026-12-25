@@ -64,7 +64,7 @@ export function WachstumsRechnungInhalt({ rechnung: r, trainingGrund }: { rechnu
       {r.sonstiges !== 0 ? <Zeile op={r.sonstiges < 0 ? "−" : "+"} name="Sonstiges" wert={zahl(Math.abs(r.sonstiges))} /> : null}
       <Zeile op="=" name="Zuwachs" wert={mitVorzeichen(r.zuwachs)} grund={staerkeSaisonText(r.staerkeSaison)} klasse="wr-ergebnis" />
       <p className="wr-fuss">
-        Attributpunkte, 12 sind 1 Punkt im Attribut-Schnitt. Schon gebucht {mitVorzeichen(r.gebucht)}, der Rest ist Prognose bis Saisonende.
+        Attributpunkte. Schon gebucht {mitVorzeichen(r.gebucht)}, der Rest ist Prognose bis Saisonende.
       </p>
     </div>
   );

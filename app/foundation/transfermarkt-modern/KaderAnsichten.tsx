@@ -97,8 +97,8 @@ type VormerkAntwort = {
 
 
 
-function Laufzeit({ n, bis }: { n: number | null; bis: number | null }) {
-  return <VertragsEnde saison={bis} className={`lz-ende t${(n ?? 0) <= 1 ? " kurz" : ""}`} />;
+function Laufzeit({ bis }: { bis: number | null }) {
+  return <VertragsEnde saison={bis} className="lz-ende t" />;
 }
 
 /** Sortierbarer Spaltenkopf der Kader-Tabellen: Klick sortiert, nochmal klicken dreht die Richtung. */
@@ -403,7 +403,7 @@ export default function KaderAnsichten(props: Props) {
                     <span className="re klein">{de(jeSpieltag(r.salary) ?? 0, 2)}</span>
                     {pp}
                     <span />
-                    <Laufzeit n={r.contractLength} bis={vertragsEndSaisonFuerSpieler(vormerkGameState, r.playerId, teamId)} />
+                    <Laufzeit bis={vertragsEndSaisonFuerSpieler(vormerkGameState, r.playerId, teamId)} />
                   </>
                 ) : (
                   <>
@@ -411,7 +411,7 @@ export default function KaderAnsichten(props: Props) {
                     <span className="re"><b className="t">{de(r.salary ?? 0, 1)}</b></span>
                     <span className="re klein">{de(jeSpieltag(r.salary) ?? 0, 2)}</span>
                     <span />
-                    <Laufzeit n={r.contractLength} bis={vertragsEndSaisonFuerSpieler(vormerkGameState, r.playerId, teamId)} />
+                    <Laufzeit bis={vertragsEndSaisonFuerSpieler(vormerkGameState, r.playerId, teamId)} />
                     <span><span className={`tag ${aus ? "a" : "g"}`}>{aus ? "läuft aus" : "läuft"}</span></span>
                     <span className="verl">
                       <button type="button" className="knopf klein" disabled={!props.darfVerwalten || Boolean(verlaengernSperre(r.playerId))} title={verlaengernSperre(r.playerId) ?? undefined} onClick={(e) => { e.stopPropagation(); props.onVerlaengern(r.playerId); }} data-testid="tm-verlaengern">Verlängern</button>

@@ -62,6 +62,9 @@ export function SpielerGespraech({
   // S8: gewaehre ich seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie)?
   const [klausel, setKlausel] = useState(false);
   const [vielfaches, setVielfaches] = useState<number>(AUSSTIEG.vielfachesMin);
+  // Von sich aus angeboten (ohne dass er es verlangt).
+  const [freiAusstieg, setFreiAusstieg] = useState<number | null>(null);
+  const [freiPraemie, setFreiPraemie] = useState(false);
 
   const uebernimm = useCallback((neu: SpielerGespraechAnsicht, ersteMal: boolean) => {
     setAnsicht(neu);
@@ -71,6 +74,8 @@ export function SpielerGespraech({
       setRolle(neu.gebot?.rolle ?? neu.erwartet);
       setKlausel(Boolean(neu.gebot?.klausel));
       setVielfaches(neu.gebot?.klauselVielfaches ?? neu.forderung?.ausstieg?.wunsch ?? AUSSTIEG.vielfachesMin);
+      setFreiAusstieg(neu.gebot?.freiwillig?.ausstiegVielfaches ?? null);
+      setFreiPraemie(Boolean(neu.gebot?.freiwillig?.einsatzPraemie));
       if (neu.gebot?.form) onZahlungsplan?.(neu.gebot.form);
       setGestartet(true);
     }
@@ -118,7 +123,7 @@ export function SpielerGespraech({
     setBusy(true);
     setMeldung(null);
     try {
-      const r = await weg.spieler(angebot.id, art, art === "spieler_bieten" ? { gehalt, laufzeit, rolle, form, ...(ansicht?.forderung ? { klausel } : {}), ...(ansicht?.forderung?.ausstieg && klausel ? { klauselVielfaches: vielfaches } : {}) } : undefined);
+      const r = await weg.spieler(angebot.id, art, art === "spieler_bieten" ? { gehalt, laufzeit, rolle, form, ...(ansicht?.forderung ? { klausel } : {}), ...(ansicht?.forderung?.ausstieg && klausel ? { klauselVielfaches: vielfaches } : {}), freiwillig: { ausstiegVielfaches: freiAusstieg, einsatzPraemie: freiPraemie } } : undefined);
       if (r.gespraech) uebernimm(r.gespraech, false);
       if (!r.ok) setMeldung(FEHLER_TEXT[r.reason ?? ""] ?? "Das ging nicht.");
     } finally {
@@ -156,7 +161,7 @@ export function SpielerGespraech({
         <div className="spr-angebot-paket" data-testid="spielerprofil-gespraech-einig">
           {ansicht.phase === "einig" && ansicht.einig ? (
             <span>
-              Einigung: <b>{geld(ansicht.einig.gehalt, 1)}</b> je Saison, <b>{laufzeitAuswahlText(gameState, ansicht.einig.laufzeit)}</b>, Zahlungsplan <b>{ZAHLUNGSPLAN_TEXT[ansicht.einig.form].wort}</b>, Rolle <b>{ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)?.name ? rn(ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)!.name) : null}</b>{ansicht.einig.klausel === "ausstieg" ? ", mit Ausstiegsklausel" : ansicht.einig.klausel === "praemie" ? ", mit Einsatzprämie" : ""}. Der Wechsel läuft im Transferfenster.
+              Einigung: <b>{geld(ansicht.einig.gehalt, 1)}</b> je Saison, <b>{laufzeitAuswahlText(gameState, ansicht.einig.laufzeit)}</b>, Zahlungsplan <b>{ZAHLUNGSPLAN_TEXT[ansicht.einig.form].wort}</b>, Rolle <b>{ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)?.name ? rn(ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)!.name) : null}</b>{ansicht.einig.klausel === "ausstieg" || ansicht.einig.freiwillig?.ausstiegVielfaches != null ? ", mit Ausstiegsklausel" : ""}{ansicht.einig.klausel === "praemie" || ansicht.einig.freiwillig?.einsatzPraemie ? ", mit Einsatzprämie" : ""}. Der Wechsel läuft im Transferfenster.
             </span>
           ) : (
             <span>Ohne Gespräch: {pr.er} nimmt {pr.sein("e")} Standardbedingungen, ohne Rollenzusage. Der Wechsel läuft im Transferfenster.</span>
@@ -223,6 +228,54 @@ export function SpielerGespraech({
                   onChange={(w) => setVielfaches(Math.round(w * 10) / 10)}
                   disabled={busy}
                   testId="spielerprofil-gespraech-regler-klausel"
+                />
+              ) : null}
+            </div>
+          ) : null}
+          {ansicht.freiwillig && (ansicht.freiwillig.ausstieg || ansicht.freiwillig.praemie) ? (
+            <div className="spr-gespraech-forderung" data-testid="spielerprofil-gespraech-freiwillig">
+              <div className="spr-gespraech-forderung-zeile">
+                <span>Von dir aus anbieten (macht {pr.ihn} etwas billiger):</span>
+                {ansicht.freiwillig.ausstieg ? (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={freiAusstieg != null}
+                    className={`spr-kn${freiAusstieg != null ? " is-gold" : ""}${busy ? " is-zu" : ""}`}
+                    disabled={busy}
+                    onClick={() => setFreiAusstieg(freiAusstieg != null ? null : ansicht.freiwillig!.ausstieg!.wunsch)}
+                    title={`Zu diesem Preis darf ein anderer Klub ${pr.ihn} holen.`}
+                    data-testid="spielerprofil-gespraech-frei-ausstieg"
+                  >
+                    Ausstiegsklausel
+                  </button>
+                ) : null}
+                {ansicht.freiwillig.praemie ? (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={freiPraemie}
+                    className={`spr-kn${freiPraemie ? " is-gold" : ""}${busy ? " is-zu" : ""}`}
+                    disabled={busy}
+                    onClick={() => setFreiPraemie(!freiPraemie)}
+                    title={`Eine Prämie für jeden Einsatz in den ersten ${ansicht.freiwillig.praemie.einsaetze} Einsätzen.`}
+                    data-testid="spielerprofil-gespraech-frei-praemie"
+                  >
+                    Einsatzprämie
+                  </button>
+                ) : null}
+              </div>
+              {freiAusstieg != null && ansicht.freiwillig.ausstieg ? (
+                <ReglerZeile
+                  label="Höhe der Klausel"
+                  wert={freiAusstieg}
+                  min={ansicht.freiwillig.ausstieg.min}
+                  max={ansicht.freiwillig.ausstieg.max}
+                  schritt={ansicht.freiwillig.ausstieg.schritt}
+                  anzeige={`${freiAusstieg.toLocaleString("de-DE", { minimumFractionDigits: 1 })}× · ${geld(ausstiegBetragAus(ansicht.freiwillig.ausstieg.basis, freiAusstieg), 1)}`}
+                  onChange={(w) => setFreiAusstieg(Math.round(w * 10) / 10)}
+                  disabled={busy}
+                  testId="spielerprofil-gespraech-regler-frei-klausel"
                 />
               ) : null}
             </div>

@@ -18,6 +18,8 @@ export type GeldflussPosten = {
   /** Immer positiv; die Seite (Einnahme/Ausgabe) steht in der Liste. */
   betrag: number;
   note: string | null;
+  /** Aufteilung eines Postens (Tickets: Spiele und Dauerkarten). */
+  teile?: Array<{ label: string; betrag: number }>;
 };
 
 export type GeldflussZeile = { text: string; betrag: number };
@@ -115,7 +117,13 @@ export function buildGeldflussModell(m: Quelle): GeldflussModell | null {
   const guv = (m.finanzen?.guvPosten ?? []).filter((p) => p.counted && Math.abs(p.amount) > 0.004);
   if (guv.length === 0) return null;
   const roh = [...guv, ...extra.filter((p) => Math.abs(p.amount) > 0.004)];
-  const zu = (p: (typeof roh)[number]): GeldflussPosten => ({ key: p.key, label: p.label, betrag: Math.abs(p.amount), note: p.note ?? null });
+  const zu = (p: (typeof roh)[number]): GeldflussPosten => ({
+    key: p.key,
+    label: p.label,
+    betrag: Math.abs(p.amount),
+    note: p.note ?? null,
+    ...("teile" in p && p.teile ? { teile: p.teile.map((t) => ({ label: t.label, betrag: t.amount })) } : {}),
+  });
   const nachGroesse = (a: GeldflussPosten, b: GeldflussPosten) => b.betrag - a.betrag;
   const einnahmen = roh.filter((p) => p.amount > 0).map(zu).sort(nachGroesse);
   const ausgaben = roh.filter((p) => p.amount < 0).map(zu).sort(nachGroesse);

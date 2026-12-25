@@ -6,6 +6,7 @@
  *
  * Browser-tauglich: keine Abhängigkeit auf die Dienste, die kaufen.
  */
+import type { VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { offeneVorabPlaene } from "@/lib/finance/transfer-geld-vorab";
 import type { ContractShape, GameState, KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import { kaderAmWechselAktiv, kaderBewegungenFuer } from "@/lib/market/erwarteter-kader";
@@ -25,6 +26,7 @@ export type ZusageVertrag = {
   offeredSalary?: number;
   marketingKlausel?: number | null;
   handgeldAufschlag?: number;
+  vertragsPunkte?: VertragsPunkteWahl | null;
 };
 
 /** Sperrgrund im Kaufweg: ein anderes Team hat sich mit ihm schon geeinigt. */
@@ -84,6 +86,7 @@ export function zusageAusVorschau(preview: TransfermarktBuyPreview): KaufZusageK
     form: preview.contractShape,
     klausel: preview.klausel && !preview.klausel.teamSatz ? preview.klausel.gewaehlt : null,
     handgeld: preview.handgeld ?? null,
+    ...(preview.vertragsPunkte ? { punkte: preview.vertragsPunkte.wahl } : {}),
   };
 }
 

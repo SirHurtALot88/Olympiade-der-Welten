@@ -154,7 +154,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
                   <button type="button" className="drl-name" onClick={() => k.profil(id)} data-testid="draft-liga-spieler-name">{k.spielerName(id)}</button>
                   <span className="drl-top">
                     {(r?.beste ?? []).map((b) => (
-                      <em key={b.disziplinId} className={b.rang <= 10 ? "gut" : ""} title={`${NAMEN[b.disziplinId]}: Rang ${b.rang} unter allen Spielern der Liga`}>{NAMEN[b.disziplinId] ?? b.disziplinId} #{b.rang}</em>
+                      <em key={b.disziplinId} className={stufenKlasse(rangStufe(b.rang, gameState.players.length))} title={`${NAMEN[b.disziplinId]}: Rang ${b.rang} unter allen Spielern der Liga`}>{NAMEN[b.disziplinId] ?? b.disziplinId} #{b.rang}</em>
                     ))}
                   </span>
                 </div>

@@ -12,6 +12,7 @@ import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { hatEgoAnspruch, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang } from "@/lib/market/kaderrolle";
 import { ausstiegBasisFuer, ausstiegWunschFuer, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
+import type { DraftLaufzeitStempel } from "@/lib/resolve/draft-laufzeit";
 import { vertragsPunkteAktivFuer } from "@/lib/resolve/vertrags-punkte";
 import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
@@ -21,6 +22,9 @@ import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielra
 const ROLLEN_BEZUGSKADER = 14;
 /** So viele Spieler aehnlichen Preises bestimmen, welche Staerke man fuer diesen Preis typisch bekommt. */
 const NACHBARN = 10;
+
+/** Am Draft-Tisch nur in Spielen mit Vertragslaenge im Draft: aeltere Drafts aendern sich nicht. */
+const draftPunkteAktivFuer = (gameState: GameState) => vertragsPunkteAktivFuer(gameState) && (gameState.seasonState.draftLaufzeit as DraftLaufzeitStempel | null | undefined)?.ursprung === "neu";
 
 /** Alle Spieler nach Marktwert, je Spielstand-Objekt einmal (die Vorschau rechnet bei jedem Klick). */
 const nachPreisCache = new WeakMap<GameState["players"], Array<{ preis: number; ovr: number }>>();
@@ -79,7 +83,7 @@ export function erwarteteRolleImDraft(gameState: GameState, teamId: string, play
  * `undefined` = der eigene Kader reicht als Massstab (oder die Regel ist aus).
  */
 export function draftStammMassstab(gameState: GameState, teamId: string, ohnePlayerId: string): number[] | undefined {
-  if (!vertragsPunkteAktivFuer(gameState)) return undefined;
+  if (!draftPunkteAktivFuer(gameState)) return undefined;
   const draft = ligaDraftDieserSaison(gameState);
   if (!draft || draft.status === "fertig") return undefined;
   const eigene = gameState.rosters.filter((e) => e.teamId === teamId && e.playerId !== ohnePlayerId).length;
@@ -100,7 +104,7 @@ export function draftVertragsPunkte(
   preis: number | null,
   wahl: VertragsPunkteWahl | null,
 ): VertragsPunkteAnsicht | null {
-  if (!vertragsPunkteAktivFuer(gameState)) return null;
+  if (!draftPunkteAktivFuer(gameState)) return null;
   const draft = ligaDraftDieserSaison(gameState);
   if (!draft || draft.status === "fertig") return null;
   const rollen = verhandlungSpielerAktivFuer(gameState);

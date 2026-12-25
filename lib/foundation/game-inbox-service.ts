@@ -46,6 +46,8 @@ import { sterneKurzstand } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { offeneSponsorTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
 import { buildCaptainCandidateProfiles, hasPersistedTeamCaptain } from "@/lib/morale/team-captain-service";
+import { botschafterWeg } from "@/lib/marketing/marketing-aushaengeschild";
+import { werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { kapitaensPostfach } from "@/lib/morale/kapitaens-postfach";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { buildContractDissolutionOffers, buildTeamMoraleMap } from "@/lib/morale/contract-dissolution-service";
@@ -224,6 +226,7 @@ const AUTO_RESOLVING_INBOX_ITEM_PREFIXES = new Set<string>([
   "formcards_open",
   "formcards_negative_open",
   "captain_missing",
+  "botschafter_missing",
   "sponsor_choice_missing",
   "training_missing",
   "preseason_step_open",
@@ -806,13 +809,37 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       );
     }
 
+    // Markenbotschafter weg (25.12.): Aufgabe zur Neuwahl; delegiert wählt die KI ohne Frage.
+    if (controlMode === "manual" && werbeklauselAktiv(input.gameState) && botschafterWeg(input.gameState, team.teamId) && !isBereichDelegiert(input.gameState.seasonState.teamControlSettings?.[team.teamId], "sponsor")) {
+      items.push(
+        createItem({
+          itemId: `botschafter_missing:${input.saveId}:${input.gameState.season.id}:${team.teamId}`,
+          saveId: input.saveId,
+          seasonId: input.gameState.season.id,
+          teamId: team.teamId,
+          category: "task",
+          severity: team.teamId === input.activeTeamId ? "warning" : "info",
+          status: "open",
+          title: "Markenbotschafter neu wählen",
+          description: `${team.name}: Dein Markenbotschafter hat den Klub verlassen. Wähle einen neuen.`,
+          targetView: "marketing",
+          targetParams: { team: team.teamId, panel: "botschafter" },
+          ctaLabel: "Botschafter wählen",
+          source: "botschafter_missing",
+          createdAt,
+        }),
+      );
+    }
+
     // Kapitän-Aufgabe schon anbieten, sobald der Kader das Ziel erreicht — die
     // Flow-Reihenfolge fragt den Kapitän vor dem Lineup, also nicht mehr erst
     // nach vollständigem Lineup nudgen (vorher: && lineupComplete).
     if (controlMode === "manual" && rosterCount >= rosterMinTarget && kapitaensProfilAktiv(input.gameState)) {
       items.push(...kapitaensPostfach({ gameState: input.gameState, saveId: input.saveId, teamId: team.teamId, shortCode: team.shortCode, aktiv: team.teamId === input.activeTeamId, createdAt }).map((x) => createItem(x)));
     } else if (controlMode === "manual" && rosterCount >= rosterMinTarget) {
-      const captainSet = hasPersistedTeamCaptain(input.gameState, team.teamId);
+      const captainRecord = (input.gameState.teamCaptains ?? []).find((c) => c.seasonId === input.gameState.season.id && c.teamId === team.teamId);
+      const captainWeg = Boolean(captainRecord) && !input.gameState.rosters.some((r) => r.teamId === team.teamId && r.playerId === captainRecord!.playerId);
+      const captainSet = hasPersistedTeamCaptain(input.gameState, team.teamId) && !captainWeg;
       items.push(
         createItem({
           itemId: `captain_missing:${input.saveId}:${input.gameState.season.id}:${team.teamId}`,
@@ -822,10 +849,12 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "task",
           severity: captainSet ? "info" : team.teamId === input.activeTeamId ? "warning" : "info",
           status: captainSet ? "done" : "open",
-          title: captainSet ? "Kapitän ernannt" : "Kapitän ernennen",
+          title: captainSet ? "Kapitän ernannt" : captainWeg ? "Kapitän neu wählen" : "Kapitän ernennen",
           description: captainSet
             ? `${team.name}: Saison-Kapitän ist gewählt.`
-            : `${team.name}: Kader ist vollständig — wähle einen Saison-Kapitän für Moral-Bonus.`,
+            : captainWeg
+              ? `${team.name}: ${captainRecord!.playerName} hat den Klub verlassen. Wähle einen neuen Kapitän.`
+              : `${team.name}: Kader ist vollständig — wähle einen Saison-Kapitän für Moral-Bonus.`,
           targetView: "teams",
           targetParams: { team: team.teamId, panel: "captain-picker" },
           ctaLabel: "Kapitän wählen",

@@ -203,18 +203,18 @@ describe("Verhandlungstisch Verlängerung: Lücken laut Mockup", () => {
 
   const geldMit = (apron: ApronAnzeige | null) => ({ daten: { apron } }) as unknown as GeldFreigabe;
 
-  it("Apron-Balken: Basis, Zone und beide Linien", () => {
-    const html = renderToStaticMarkup(<VerhandlungsTisch {...basis} geld={geldMit({ basis: 81.9, linie1: 87.4, linie2: 102.6, zone: "unter" })} />);
-    expect(html).toContain('data-testid="tisch-apron"');
-    expect(html).toContain("Apron · Gehaltssumme gegen Liga-Median");
-    expect(html).toContain(APRON_ZONE_TEXT.unter);
-    expect(html).toContain("Linie 1: 87,4 · Linie 2: 102,6");
-    expect(html).toContain("81,9 C");
+  it("Gehaltssumme je Saison: beide Apron-Linien mit Stand und Zone, beim Verlängern und beim Kauf", () => {
+    for (const modus of ["verl", "kauf"] as const) {
+      const html = renderToStaticMarkup(<VerhandlungsTisch {...basis} modus={modus} geld={geldMit({ basis: 81.9, linie1: 87.4, linie2: 102.6, zone: "unter" })} />);
+      expect(html).toContain('data-testid="tisch-apron"');
+      expect(html).toContain('Apron 1 <b class="t">87,4</b>');
+      expect(html).toContain('Apron 2 <b class="t">102,6</b>');
+      expect(html).toContain(`Heute zählen 81,9 C: ${APRON_ZONE_TEXT.unter}.`);
+    }
   });
 
-  it("ohne Apron-Daten und im Kauf keine leere Zeile", () => {
+  it("ohne Apron-Daten keine leere Zeile", () => {
     expect(renderToStaticMarkup(<VerhandlungsTisch {...basis} />)).not.toContain("tisch-apron");
-    expect(renderToStaticMarkup(<VerhandlungsTisch {...basis} modus="kauf" geld={geldMit({ basis: 1, linie1: 2, linie2: 3, zone: "unter" })} />)).not.toContain("tisch-apron");
   });
 
   it("erwartete PP je Einsatz in der besten Disziplin", () => {

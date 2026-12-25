@@ -324,6 +324,8 @@ export type PlayerDetailDrawerData = {
   marketValue: number | null;
   /** Neues Marktwert-Modell (M3): die Spanne, die dieser Betrachter sieht (genau mit von = bis, mit Stempel `marktwertNebel` bei Fremden eine Spanne); sonst `null`. `marketValue` ist dann dieser Wert. */
   marktwertSpanne?: { von: number; bis: number; exakt: boolean } | null;
+  /** Marktwert je Spieltag der laufenden Saison (nur wenn der Wert exakt bekannt ist). */
+  marktwertVerlauf?: { tage: number[]; werte: number[] } | null;
   marketValueSource: string;
   salary: number | null;
   salarySource: string;
@@ -2743,6 +2745,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         : "Keine belegte MVS-Quelle",
     marketValue: economy.marketValue,
     marktwertSpanne: player.marktwertAnzeige ?? null,
+    marktwertVerlauf: player.marktwertVerlauf ?? null,
     marketValueSource: economy.marketValueSource,
     // AKTUELLES Saison-Gehalt zuerst (`economy.salary`, aus dem Kader-Eintrag
     // aufgelöst), Jahres-/Nominalwert (`annualSalary`) nur als Fallback —

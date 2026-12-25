@@ -3,7 +3,7 @@ import type { LegacyLineupKeyParams } from "@/lib/lineups/legacy-lineup-types";
 import { DEFAULT_ACTIVE_OWNER_ID, buildTeamControlSettingsMap, canLocalUserManageTeam } from "@/lib/foundation/team-control-settings";
 import { readArenaPreviewCache, writeArenaPreviewCache } from "@/lib/foundation/arena-preview-cache";
 import { buildMatchdayResolveSignature, readArenaVorlaufRecord, readMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve-snapshot";
-import { kickoffArenaVorlauf, leseArenaVorlaufFortschritt } from "@/lib/battle/arena-vorlauf-service";
+import { kickoffArenaVorlauf, leseArenaTeilVorschau, leseArenaVorlaufFortschritt } from "@/lib/battle/arena-vorlauf-service";
 import {
   loadSqliteLegacyMatchdayResolvePreview,
   type LegacyMatchdayResolvePreviewPayload,
@@ -232,6 +232,11 @@ export async function loadMatchdayArenaBase(input: {
   );
   // FORTSCHRITT (18.11.): solange der Vorlauf rechnet, welche Disziplinen schon fertig sind -- fuer die
   // Anzeige "Arena wird vorbereitet … Climbing 1/2" (s. `leseArenaVorlaufFortschritt`). Nur Anzeige.
+  // DISZIPLIN 1 SCHON ZEIGEN, WAEHREND DISZIPLIN 2 RECHNET (25.12.): nur in der Antwort mit Details, nie im Zwischenspeicher.
+  const teilVorschau =
+    input.includeDetails === true && arenaVorlaufKickoff.status === "in_progress"
+      ? leseArenaTeilVorschau({ saveId: save.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId }, persistence)
+      : null;
   const arenaVorlauf = arenaVorlaufKickoff.applicable
     ? {
         status: arenaVorlaufKickoff.status,
@@ -240,6 +245,7 @@ export async function loadMatchdayArenaBase(input: {
           arenaVorlaufKickoff.status === "in_progress"
             ? leseArenaVorlaufFortschritt({ saveId: save.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId })
             : null,
+        teilFertig: teilVorschau?.fertig ?? null,
       }
     : null;
 
@@ -283,6 +289,7 @@ export async function loadMatchdayArenaBase(input: {
       { zweck: "anzeigen" },
     );
     resolvePreview =
+      teilVorschau?.payload ??
       snapshot?.payload ??
       readArenaPreviewCache<LegacyMatchdayResolvePreviewPayload>(resolveCacheKey, cacheSignature) ??
       loadSqliteLegacyMatchdayResolvePreview({
@@ -290,7 +297,7 @@ export async function loadMatchdayArenaBase(input: {
         seasonId: params.seasonId,
         matchdayId: params.matchdayId,
       });
-    if (resolvePreview && !snapshot) {
+    if (resolvePreview && !snapshot && !teilVorschau) {
       writeArenaPreviewCache(resolveCacheKey, cacheSignature, resolvePreview);
     }
 

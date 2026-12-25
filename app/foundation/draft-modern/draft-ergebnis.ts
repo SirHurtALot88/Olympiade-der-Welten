@@ -17,6 +17,8 @@ import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { berechneStaerke, type LigaStaerken } from "@/lib/market/transfermarkt-kaderstaerke";
 import { getLeagueOf } from "@/lib/season/league-split";
+import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
+import { ligaFeldAusKadern, stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import { gehaltMitte, rundePick } from "./draft-format";
 import { baueDraftKaderSicht, kaderMitPicks } from "./draft-liga";
 
@@ -91,7 +93,7 @@ export type ErgebnisTeam = {
 
 export type ErgebnisVergleich = { id: "staerke" | "gehalt" | "abloese" | "kasse" | "kader"; label: string; wert: number; rang: number; von: number; schnitt: number };
 
-export type ErgebnisDisziplin = { disziplinId: string; staerke: number; rang: number; ligaGroesse: number; abdeckung: number };
+export type ErgebnisDisziplin = { disziplinId: string; staerke: number; rang: number; ligaGroesse: number; abdeckung: number; /** Einsatzplätze der Disziplin laut Spielplan; `null`, wenn unbekannt. */ plaetze: number | null };
 
 export type ErgebnisDaten = {
   teamId: string;
@@ -101,8 +103,11 @@ export type ErgebnisDaten = {
   teams: ErgebnisTeam[];
   disziplinen: ErgebnisDisziplin[];
   staerke: { meine: number; rang: number; schnitt: number; rangleiste: Array<{ teamId: string; name: string; staerke: number; ich: boolean }> };
-  achsen: Array<{ id: "pow" | "spe" | "men" | "soc"; label: string; wert: number; liga: number }>;
-  bedarf: Array<{ disziplinId: string; rang: number; abdeckung: number }>;
+  /** `feld` = Ø je Kader der eigenen Liga (Vergleichsfeld der Balkenfarbe). */
+  achsen: Array<{ id: "pow" | "spe" | "men" | "soc"; label: string; wert: number; liga: number; feld: number[] }>;
+  bedarf: Array<{ disziplinId: string; rang: number; abdeckung: number; plaetze: number | null }>;
+  /** Stufengrenzen „Liga“ je Disziplin (beste sechs je Kader der eigenen Liga), Farbkonzept Abschnitt 3. */
+  ligaGrenzen: Record<string, number[] | null>;
   vertraege: Array<{ endeSaison: number; spieler: number; gehalt: number }>;
   kasse: {
     kasse: number;
@@ -248,6 +253,7 @@ export function baueDraftErgebnis(input: {
     rangleiste,
   };
 
+  const plaetzeKarte = gameState.seasonState ? buildSeasonDisciplinePlayerCountMap(gameState) : new Map<string, number | null>();
   const disziplinen: ErgebnisDisziplin[] = input.disziplinIds.map((disziplinId) => {
     const meineStaerke = staerken[teamId]?.[disziplinId] ?? 20;
     const andere = Object.entries(staerken).filter(([id]) => id !== teamId && ligaIds.has(id)).map(([, z]) => z[disziplinId] ?? 20);
@@ -257,19 +263,24 @@ export function baueDraftErgebnis(input: {
       rang: rangIn(andere, meineStaerke),
       ligaGroesse: ligaTeams.length,
       abdeckung: spieler.filter((s) => (spielerById.get(s.playerId)?.disciplineRatings?.[disziplinId] ?? 0) >= EIGNUNG_ABDECKUNG).length,
+      plaetze: plaetzeKarte.get(disziplinId) ?? null,
     };
   });
-  const bedarf = [...disziplinen].sort((a, b) => b.rang - a.rang || a.staerke - b.staerke).slice(0, 3).map((d) => ({ disziplinId: d.disziplinId, rang: d.rang, abdeckung: d.abdeckung }));
+  const bedarf = [...disziplinen].sort((a, b) => b.rang - a.rang || a.staerke - b.staerke).slice(0, 3).map((d) => ({ disziplinId: d.disziplinId, rang: d.rang, abdeckung: d.abdeckung, plaetze: d.plaetze }));
 
   // ----- Achsen gegen den Liga-Schnitt -----------------------------------------------------------------------------
   const achsenKeys = [["pow", "POW"], ["spe", "SPE"], ["men", "MEN"], ["soc", "SOC"]] as const;
   const ligaSpieler = kader.filter((r) => ligaIds.has(r.teamId)).map((r) => spielerById.get(r.playerId)).filter((p): p is NonNullable<typeof p> => Boolean(p));
   const mittel = (xs: number[]) => (xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : 0);
+  const ligaKader = ligaTeams
+    .map((t) => kader.filter((r) => r.teamId === t.teamId).map((r) => spielerById.get(r.playerId)).filter((p): p is NonNullable<typeof p> => Boolean(p)))
+    .filter((l) => l.length > 0);
   const achsen = achsenKeys.map(([id, label]) => ({
     id,
     label,
     wert: mittel(spieler.map((s) => s[id])),
     liga: mittel(ligaSpieler.map((p) => p.coreStats?.[id] ?? 0)),
+    feld: ligaKader.map((spielerDesKaders) => mittel(spielerDesKaders.map((p) => p.coreStats?.[id] ?? 0))),
   }));
 
   // ----- Verträge, die auslaufen -----------------------------------------------------------------------------------
@@ -322,6 +333,11 @@ export function baueDraftErgebnis(input: {
     vgl("kader", "Kadergröße", (t) => t.kader),
   ];
 
+  const ligaGrenzen: ErgebnisDaten["ligaGrenzen"] = {};
+  for (const d of input.disziplinIds) {
+    ligaGrenzen[d] = stufe7GrenzenAusFeld(ligaFeldAusKadern(ligaKader.map((l) => l.map((p) => p.disciplineRatings?.[d]))));
+  }
+
   const eignungen: ErgebnisDaten["eignungen"] = {};
   for (const d of input.disziplinIds) {
     eignungen[d] = spieler
@@ -339,6 +355,7 @@ export function baueDraftErgebnis(input: {
     staerke,
     achsen,
     bedarf,
+    ligaGrenzen,
     vertraege,
     kasse,
     vergleich,

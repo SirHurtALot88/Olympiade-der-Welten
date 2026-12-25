@@ -157,11 +157,13 @@ export async function POST(request: Request) {
     // DRAFT_VERHANDLUNG (24.12.): dann laeuft jeder eigene Pick ueber diesen Tisch. Die Abloese bleibt der Draft-Preis, Gehalt und Vertrag
     // werden verhandelt, und die Vorschau traegt dieselben Sperren wie die Buchung (gezeigt = gebucht). Auch im Nachzug.
     const verhandlung = draftVerhandlungsLage(save.gameState, teamId, playerId, params.handgeldAufschlag ?? 0);
-    // VERTRAGS_PUNKTE (24.12.): nur am Draft-Tisch; Vorschau, Vorrechnen und Pick lesen dieselbe geprüfte Eingabe.
-    const vertragsPunkte = verhandlung ? (leseVertragsPunkteWahl(body.vertragsPunkte) ?? null) : undefined;
+    // VERTRAGS_PUNKTE (24.12.): am Draft-Tisch und am Verhandlungstisch (Schluessel mitgeschickt); Vorschau, Vorrechnen und Buchung lesen dieselbe geprüfte Eingabe.
+    const vertragsPunkte = verhandlung || "vertragsPunkte" in body ? (leseVertragsPunkteWahl(body.vertragsPunkte) ?? null) : undefined;
     const tischParams = verhandlung
       ? { ...params, sofort: false, fuerFenster: false, draftFestkonditionen: true, draftVerhandlung: true, transferSource: "manual_transfermarkt_buy", vertragsPunkte }
-      : params;
+      : vertragsPunkte === undefined
+        ? params
+        : { ...params, vertragsPunkte };
     const draftPickAmZug = !dryRun && (verhandlung ? verhandlung.darfPicken : ligaDraftSperrtMarktkauf(save.gameState) && menschAmZug(save.gameState, teamId));
     if (!dryRun && ligaDraftSperrtMarktkauf(save.gameState) && !draftPickAmZug) {
       return NextResponse.json(
@@ -262,7 +264,8 @@ export async function POST(request: Request) {
         });
       }
     } else {
-      const executed = executeLocalTransfermarktBuy(params);
+      // VERTRAGS_PUNKTE: auch die Buchung am Tisch der Vertragslosen bekommt Rolle und Klauseln (gezeigt = gebucht).
+      const executed = executeLocalTransfermarktBuy(verhandlung ? params : tischParams);
       // Umbauplan Schritt 3: laedt der Browser nur Aenderungen nach, braucht er den ganzen Stand (9 MB) nicht in der Antwort.
       if (executed.gameStateAfter && !(body.standDelta === true && standDeltaAktiv())) {
         // Genau die Auslieferung von GET /api/singleplayer-state: Ausruestung, fremde Kassen (Nebel-Kasse) UND Marktwert-Anzeige. Ohne den Marktwert-Schritt bekam der Browser nach jedem Kauf

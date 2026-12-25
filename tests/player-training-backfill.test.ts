@@ -5,6 +5,7 @@ import {
   applyDefaultTrainingFieldsToPlayer,
   applyDefaultTrainingFieldsToRosteredPlayers,
 } from "@/lib/training/player-training-backfill";
+import { merkeHandStufe } from "@/lib/training/start-stufe";
 
 function player(partial: Partial<Player> = {}): Player {
   return {
@@ -49,5 +50,76 @@ describe("player-training-backfill", () => {
     const next = applyDefaultTrainingFieldsToRosteredPlayers(gameState);
     expect(next.players.find((entry) => entry.id === "p-1")?.trainingMode).toBe("mittel");
     expect(next.players.find((entry) => entry.id === "p-2")?.trainingMode).toBeUndefined();
+  });
+});
+
+describe("Startstufe = Wunsch (Menschen-Teams)", () => {
+  // „obsessive" und „ambitious" wuenschen Hart, „lazy" wuenscht Leicht (training-mode-demand-service).
+  const spieler = (id: string, extra: Partial<Player> = {}) => player({ id, trainingMode: undefined, ...extra });
+  const kader = (teamId: string, ids: string[]) =>
+    ids.map((id) => ({ id: `r-${id}`, teamId, playerId: id, contractLength: 2, salary: 5, upkeep: 5, joinedSeasonId: "season-1" }));
+  const stand = (players: Player[], ids: string[], extra: Record<string, unknown> = {}) =>
+    ({
+      season: { id: "season-1" },
+      teams: [
+        { teamId: "mensch", humanControlled: true },
+        { teamId: "ki", humanControlled: false },
+      ],
+      seasonState: { ...extra },
+      players,
+      rosters: kader("mensch", ids),
+      playerPotentials: [],
+    }) as unknown as GameState;
+  const modus = (state: GameState, id: string) => state.players.find((entry) => entry.id === id)?.trainingMode;
+
+  it("laufender Spielstand: vorhandene Stufen bleiben, auch wenn der Wunsch anders ist", () => {
+    const next = applyDefaultTrainingFieldsToRosteredPlayers(
+      stand([spieler("a", { trainingMode: "mittel", traitsNegative: ["lazy"] })], ["a"]),
+    );
+    expect(modus(next, "a")).toBe("mittel");
+  });
+
+  it("wer dazukommt, startet auf seinem Wunsch, ohne Wunsch auf mittel; eine mitgebrachte Stufe zaehlt nicht", () => {
+    const next = applyDefaultTrainingFieldsToRosteredPlayers(
+      stand(
+        [
+          spieler("faul", { traitsNegative: ["lazy"] }),
+          spieler("ehrgeizig", { trainingMode: "mittel", traitsPositive: ["ambitious"] }),
+          spieler("egal", { trainingMode: "hart" }),
+        ],
+        ["faul", "ehrgeizig", "egal"],
+        { trainingStartStufe: { mensch: {} } },
+      ),
+    );
+    expect(modus(next, "faul")).toBe("leicht");
+    expect(modus(next, "ehrgeizig")).toBe("hart");
+    expect(modus(next, "egal")).toBe("mittel");
+    expect(applyDefaultTrainingFieldsToRosteredPlayers(next)).toBe(next);
+  });
+
+  it("eine von Hand gesetzte Stufe ueberlebt den Saisonwechsel, ohne Handstufe gilt der Wunsch", () => {
+    let state = applyDefaultTrainingFieldsToRosteredPlayers(
+      stand(
+        [spieler("hand", { traitsNegative: ["lazy"] }), spieler("frei", { traitsNegative: ["lazy"] })],
+        ["hand", "frei"],
+        { trainingStartStufe: { mensch: {} } },
+      ),
+    );
+    state = merkeHandStufe(
+      { ...state, players: state.players.map((entry) => (entry.id === "hand" ? { ...entry, trainingMode: "hart" as const } : entry)) },
+      "hand",
+      "hart",
+    );
+    const saisonwechsel = { ...state, players: state.players.map((entry) => ({ ...entry, trainingMode: null })) };
+    const next = applyDefaultTrainingFieldsToRosteredPlayers(saisonwechsel);
+    expect(modus(next, "hand")).toBe("hart");
+    expect(modus(next, "frei")).toBe("leicht");
+  });
+
+  it("KI-Teams und an die KI abgegebenes Training bleiben unberuehrt", () => {
+    const basis = stand([spieler("a", { traitsNegative: ["lazy"] })], []);
+    const ki = applyDefaultTrainingFieldsToRosteredPlayers({ ...basis, rosters: kader("ki", ["a"]) } as GameState);
+    expect(modus(ki, "a")).toBe("mittel");
+    expect(ki.seasonState.trainingStartStufe?.ki).toBeUndefined();
   });
 });

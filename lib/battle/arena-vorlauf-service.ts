@@ -41,7 +41,7 @@ import { runBahnPodMatchday } from "@/lib/resolve/bahn-pod-matchday";
 import { istBahnPodDisziplin, type BahnPodRohdaten } from "@/lib/resolve/bahn-pod-resolve";
 import { getPodsForMatchday, resolvePodPlayerCountForMatchday } from "@/lib/season/mini-dm-pod-schedule";
 
-import { BATTLEFIELD_DISCIPLINE_ID, MINI_DM_DISCIPLINE_ID, TDM_DISCIPLINE_ID } from "@/lib/season/season-discipline-schedule";
+import { BATTLEFIELD_DISCIPLINE_ID, getSeasonDisciplineSchedule, MINI_DM_DISCIPLINE_ID, TDM_DISCIPLINE_ID } from "@/lib/season/season-discipline-schedule";
 import { runBattlefieldPodMatchday } from "@/lib/resolve/battlefield-pod-matchday";
 import {
   runMiniDmFfaMatchday,
@@ -61,7 +61,10 @@ import {
   readArenaVorlaufRecord,
   writeMatchdayResolveSnapshot,
   type MatchdayResolveScope,
+  baueArenaVorschauPayload,
 } from "@/lib/foundation/matchday-resolve-snapshot";
+import type { LegacyMatchdayResolvePreviewPayload } from "@/lib/foundation/legacy-matchday-resolve-preview-service";
+import type { LegacyResolvePreviewOptions } from "@/lib/lineups/legacy-lineup-types";
 import { mitChromiumSemaphor } from "@/lib/battle/arena-chromium-semaphor";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
@@ -489,7 +492,17 @@ const RETRYBARE_AUSFALL_GRUENDE: ReadonlySet<ArenaAusfallGrund> = new Set(["abst
  * Aendert an Rechnung, Datensatz und Buchung nichts.
  */
 export type ArenaVorlaufFortschritt = { geplant: string[]; fertig: string[]; laufendSeitMs: number };
-const vorlaufFortschritte = new Map<string, { geplant: string[]; disziplinen: Record<string, unknown>; start: number }>();
+type LaufenderVorlauf = {
+  geplant: string[];
+  disziplinen: Record<string, ArenaVorlaufDisziplinEintrag>;
+  start: number;
+  signature: string;
+  /** Rechen-Ergebnisse der schon fertigen Disziplinen; `null`, solange noch keine fertig ist. */
+  teilOptionen: (() => LegacyResolvePreviewOptions) | null;
+  /** Schon gebaute Teil-Vorschau, gueltig fuer genau diese fertigen Disziplinen. */
+  teil: { fuer: string; vorschau: ArenaTeilVorschau } | null;
+};
+const vorlaufFortschritte = new Map<string, LaufenderVorlauf>();
 const fortschrittSchluessel = (scope: MatchdayResolveScope) => `${scope.saveId}\u0000${scope.seasonId}\u0000${scope.matchdayId}`;
 
 export function leseArenaVorlaufFortschritt(scope: MatchdayResolveScope): ArenaVorlaufFortschritt | null {
@@ -499,11 +512,38 @@ export function leseArenaVorlaufFortschritt(scope: MatchdayResolveScope): ArenaV
   return { geplant: [...eintrag.geplant], fertig, laufendSeitMs: Date.now() - eintrag.start };
 }
 
+export type ArenaTeilVorschau = { fertig: string[]; payload: LegacyMatchdayResolvePreviewPayload };
+
+/**
+ * DISZIPLIN 1 STARTET, WAEHREND DISZIPLIN 2 NOCH RECHNET (Chris, 25.12.: „diszi 2 müsste eigentlich noch gar nicht laden und könnte während
+ * diszi 1 laden“). Die Vorschau aus den schon fertigen Disziplinen dieses Laufs, gebaut mit derselben Funktion wie der fertige Datensatz:
+ * ihre Zeilen sind dieselben, die spaeter gebucht werden. Die noch rechnende Disziplin steht darin wie vor dem Vorlauf.
+ *
+ * Nur zum Anzeigen und nur im Speicher: Datensatz, Status und Buchung warten weiter auf den ganzen Lauf. `null`, solange nichts fertig ist
+ * oder die Aufstellungen sich seit dem Start geaendert haben.
+ */
+export function leseArenaTeilVorschau(
+  scope: MatchdayResolveScope,
+  persistence: PersistenceService = createPersistenceService(),
+): ArenaTeilVorschau | null {
+  const lauf = vorlaufFortschritte.get(fortschrittSchluessel(scope));
+  if (!lauf?.teilOptionen) return null;
+  const fertig = lauf.geplant.filter((d) => lauf.disziplinen[d]?.status === "arena");
+  if (fertig.length === 0) return null;
+  const fuer = fertig.join("|");
+  if (lauf.teil?.fuer === fuer) return lauf.teil.vorschau;
+  const payload = baueArenaVorschauPayload(scope, { signature: lauf.signature, resolveOptions: lauf.teilOptionen() }, persistence);
+  if (!payload) return null;
+  const vorschau: ArenaTeilVorschau = { fertig, payload };
+  lauf.teil = { fuer, vorschau };
+  return vorschau;
+}
+
 async function fuehreVorlaufAus(input: FuehreVorlaufAusInput): Promise<ArenaVorlaufRecord | null> {
   const scope: MatchdayResolveScope = { saveId: input.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId };
   const disziplinen: Record<string, ArenaVorlaufDisziplinEintrag> = {};
   const schluessel = fortschrittSchluessel(scope);
-  const fortschritt = {
+  const fortschritt: LaufenderVorlauf = {
     geplant: [
       ...input.arenaDisciplineIds,
       ...(input.miniDmPresent ? [MINI_DM_DISCIPLINE_ID] : []),
@@ -512,10 +552,13 @@ async function fuehreVorlaufAus(input: FuehreVorlaufAusInput): Promise<ArenaVorl
     ],
     disziplinen,
     start: Date.now(),
+    signature: input.signature,
+    teilOptionen: null,
+    teil: null,
   };
   vorlaufFortschritte.set(schluessel, fortschritt);
   try {
-    return await fuehreVorlaufAusOhneFortschritt(input, scope, disziplinen);
+    return await fuehreVorlaufAusOhneFortschritt(input, scope, disziplinen, fortschritt);
   } finally {
     if (vorlaufFortschritte.get(schluessel) === fortschritt) vorlaufFortschritte.delete(schluessel);
   }
@@ -525,6 +568,7 @@ async function fuehreVorlaufAusOhneFortschritt(
   input: FuehreVorlaufAusInput,
   scope: MatchdayResolveScope,
   disziplinen: Record<string, ArenaVorlaufDisziplinEintrag>,
+  fortschritt: LaufenderVorlauf,
 ): Promise<ArenaVorlaufRecord | null> {
   const current = input.persistence.getSaveById(input.saveId);
   if (!current) {
@@ -557,6 +601,9 @@ async function fuehreVorlaufAusOhneFortschritt(
   const semaphor = input.quickSim ? ohneSemaphor : mitChromiumSemaphor;
   const maxVersuche = input.quickSim ? 1 : MAX_AUTOMATISCHE_VERSUCHE;
 
+  // Jede Disziplin ist ein eigener Schritt; gerechnet wird weiter unten in der Reihenfolge des Spieltags (Disziplin 1 zuerst).
+  const schritte: { disziplinId: string; rechne: () => Promise<void> }[] = [];
+
   // SEQUENZIELL, NICHT PARALLEL (Plan 2.7/4.4) — D1 und D2 derselben Signatur laufen eins nach dem
   // anderen, und der globale Semaphor serialisiert zusaetzlich gegen JEDEN anderen Vorlauf im
   // Prozess (anderer Save, anderer Spieltag). Das gilt UNVERAENDERT nur fuer die DISZIPLINEN
@@ -567,7 +614,7 @@ async function fuehreVorlaufAusOhneFortschritt(
   // gleichzeitig waeren zusaetzlich zu den zwei parallelen Liga-Stufen bis zu VIER gleichzeitige
   // Chromium-Prozesse (~4 GB RSS, gemessen ~1 GB je Prozess lokal) -- auf dem CX23 (4 GB RAM) ein
   // reales OOM-Risiko, das die ZWEI-Browser-Parallelitaet (gemessen ~2 GB) nicht hat.
-  for (const disziplinId of input.arenaDisciplineIds) {
+  for (const disziplinId of input.arenaDisciplineIds) schritte.push({ disziplinId, rechne: async () => {
     const gesamtStart = Date.now();
     // OPUS-REVIEW (Nachtrag 18.10., Design-Fix): die automatische Wiederholung bei einem
     // RETRYBAREN technischen Ausfall (`absturz`/`timeout`/`chromium_start` -- NICHT
@@ -664,7 +711,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         disziplinen[disziplinId] = { status: "ausgefallen", ausfall: letzterAusfall!, dauerMs: Date.now() - gesamtStart, versucheIntern };
       }
     });
-  }
+  } });
 
   // MINI-DM-FFA (PR 5 des 6-PR-Opus-Plans 21.10., "Vorlauf-Verdrahtung"). EIGENER Zweig statt eines
   // weiteren Eintrags in `input.arenaDisciplineIds` oben -- Mini-DM ist absichtlich NICHT in
@@ -681,7 +728,7 @@ async function fuehreVorlaufAusOhneFortschritt(
   // OHNE einen Eintrag in `miniDmFfaPodRohdatenByDisciplineId` faellt `berechneMiniDmPodOverrides()`
   // (PR 4, mini-dm-pod-resolve.ts) fuer JEDEN Mini-DM-Pod automatisch auf den unveraenderten
   // PPS-Pod-Pfad zurueck -- kein Spieltag bleibt wegen eines Mini-DM-FFA-Ausfalls ungebucht.
-  if (input.miniDmPresent) {
+  if (input.miniDmPresent) schritte.push({ disziplinId: MINI_DM_DISCIPLINE_ID, rechne: async () => {
     const gesamtStart = Date.now();
     await semaphor(async () => {
       let erfolg: Awaited<ReturnType<typeof runMiniDmFfaMatchday>> | null = null;
@@ -781,7 +828,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         disziplinen[MINI_DM_DISCIPLINE_ID] = { status: "ausgefallen", ausfall: letzterAusfall!, dauerMs: Date.now() - gesamtStart, versucheIntern };
       }
     });
-  }
+  } });
 
   // BAHN-POD (Liga-Verdrahtung 02.11., docs/design/bahn-pod-vier-teams-01-11.md Abschnitt 6): je
   // Takeshi's-Castle-/Staffel-Disziplin mit Pods an diesem Spieltag EIN Batch ueber alle Pods
@@ -795,7 +842,7 @@ async function fuehreVorlaufAusOhneFortschritt(
   // `mitChromiumSemaphor`/`MAX_AUTOMATISCHE_VERSUCHE` -- genau dieselbe quickSim-Weiche wie beim
   // generischen Arena-Zweig oben, jetzt, wo `input.runBahnPodFixturesImpl` im Quick-Sim-Lauf auf
   // `runBahnPodFixturesNode()` zeigt (s. `beschleunigeArenaVorlaufPerQuickSim()`).
-  for (const disziplinId of input.bahnPodDisciplineIds) {
+  for (const disziplinId of input.bahnPodDisciplineIds) schritte.push({ disziplinId, rechne: async () => {
     const gesamtStart = Date.now();
     await semaphor(async () => {
       let erfolg: Awaited<ReturnType<typeof runBahnPodMatchday>> | null = null;
@@ -893,7 +940,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         };
       }
     });
-  }
+  } });
 
   // BATTLEFIELD-POD (02.11. abends, docs/design/battlefield-pod-ffa-02-11.md Abschnitt 7): das
   // GEFECHT JE ORT fuer alle Battlefield-Pods des Spieltags. Dieselbe Bauart wie der Mini-DM-Zweig
@@ -904,7 +951,7 @@ async function fuehreVorlaufAusOhneFortschritt(
   // QUICK-SIM (Rebase 11.11.): dieselbe `semaphor`/`maxVersuche`-Weiche wie beim Bahn-Pod-Zweig
   // oben, jetzt, wo `input.runBattlefieldPodFixturesImpl` im Quick-Sim-Lauf auf
   // `runBattlefieldPodFixturesNode()` zeigt.
-  if (input.battlefieldPresent) {
+  if (input.battlefieldPresent) schritte.push({ disziplinId: BATTLEFIELD_DISCIPLINE_ID, rechne: async () => {
     const gesamtStart = Date.now();
     await semaphor(async () => {
       let erfolg: Awaited<ReturnType<typeof runBattlefieldPodMatchday>> | null = null;
@@ -990,6 +1037,31 @@ async function fuehreVorlaufAusOhneFortschritt(
         disziplinen[BATTLEFIELD_DISCIPLINE_ID] = { status: "ausgefallen", ausfall: letzterAusfall!, dauerMs: Date.now() - gesamtStart, versucheIntern };
       }
     });
+  } });
+
+  const vorschauOptionen = (): LegacyResolvePreviewOptions => ({
+    arenaTeamPointsByDisciplineId,
+    arenaIndividualBoxscorePpsByDisciplineId,
+    ...(arenaIndividualBoxscorePpsVorAnkerByDisciplineId.size > 0 ? { arenaIndividualBoxscorePpsVorAnkerByDisciplineId } : {}),
+    ...(arenaPpTagesKurveByDisciplineId.size > 0 ? { arenaPpTagesKurveByDisciplineId } : {}),
+    ...(arenaSupportByDisciplineId.size > 0 ? { arenaSupportByDisciplineId } : {}),
+    ...(arenaBegegnungenByDisciplineId.size > 0 ? { arenaBegegnungenByDisciplineId } : {}),
+    ...(arenaKartenByDisciplineId.size > 0 ? { arenaKartenByDisciplineId } : {}),
+    ...(arenaVerletzungenByDisciplineId.size > 0 ? { arenaVerletzungenByDisciplineId } : {}),
+    arenaAusfallByDisciplineId,
+    ...(miniDmFfaPodRohdatenByDisciplineId.size > 0 ? { miniDmFfaPodRohdatenByDisciplineId } : {}),
+    ...(battlefieldPodRohdatenByPodId ? { battlefieldPodRohdatenByPodId } : {}),
+    ...(bahnPodRohdatenByDisciplineId.size > 0 ? { bahnPodRohdatenByDisciplineId } : {}),
+  });
+
+  // DISZIPLIN 1 ZUERST (Chris, 25.12.): sie wird gleich gezeigt, Disziplin 2 rechnet danach weiter (`leseArenaTeilVorschau`). Vorher kamen
+  // Duelle immer vor Vierergruppen, auch wenn die Gruppe als Disziplin 1 dran war. Jede Disziplin haengt nur an ihrer eigenen Saat.
+  const disziplin1 = getSeasonDisciplineSchedule(current.gameState, { saveId: input.saveId }).find((e) => e.matchdayId === input.matchdayId)?.discipline1?.disciplineId ?? null;
+  schritte.sort((a, b) => Number(b.disziplinId === disziplin1) - Number(a.disziplinId === disziplin1));
+  fortschritt.geplant = schritte.map((schritt) => schritt.disziplinId);
+  for (const schritt of schritte) {
+    await schritt.rechne();
+    fortschritt.teilOptionen = vorschauOptionen;
   }
 
   // `as`: TypeScript verfolgt die Zuweisungen in den `semaphor()`-Callbacks oben nicht und haelt
@@ -1007,20 +1079,7 @@ async function fuehreVorlaufAusOhneFortschritt(
       versuch: input.versuch,
       startedAt: input.startedAt,
       disziplinen,
-      resolveOptionsForPreview: {
-        arenaTeamPointsByDisciplineId,
-        arenaIndividualBoxscorePpsByDisciplineId,
-        ...(arenaIndividualBoxscorePpsVorAnkerByDisciplineId.size > 0 ? { arenaIndividualBoxscorePpsVorAnkerByDisciplineId } : {}),
-        ...(arenaPpTagesKurveByDisciplineId.size > 0 ? { arenaPpTagesKurveByDisciplineId } : {}),
-        ...(arenaSupportByDisciplineId.size > 0 ? { arenaSupportByDisciplineId } : {}),
-        ...(arenaBegegnungenByDisciplineId.size > 0 ? { arenaBegegnungenByDisciplineId } : {}),
-        ...(arenaKartenByDisciplineId.size > 0 ? { arenaKartenByDisciplineId } : {}),
-        ...(arenaVerletzungenByDisciplineId.size > 0 ? { arenaVerletzungenByDisciplineId } : {}),
-        arenaAusfallByDisciplineId,
-        ...(miniDmFfaPodRohdatenByDisciplineId.size > 0 ? { miniDmFfaPodRohdatenByDisciplineId } : {}),
-        ...(battlefieldPodRohdatenByPodId ? { battlefieldPodRohdatenByPodId } : {}),
-        ...(bahnPodRohdatenByDisciplineId.size > 0 ? { bahnPodRohdatenByDisciplineId } : {}),
-      },
+      resolveOptionsForPreview: vorschauOptionen(),
     },
     input.persistence,
   );

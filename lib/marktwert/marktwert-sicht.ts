@@ -11,7 +11,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { fremdeTeamIds } from "@/lib/finance/nebel-kasse-filter";
 import { marktwertAnzeigeText, marktwertAnzeigeVon, type MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
-import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { marktwertBuchVon, marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
@@ -23,9 +23,15 @@ export function marktwertFuerBrowser<T extends GameState>(quelle: GameState, geb
   if (!marktwertModellAktivFuer(quelle as never)) return gebaut;
   const wahre = new Map<string, Player>(quelle.players.map((p) => [p.id, p] as const));
   const ohneBuch = { ...gebaut.seasonState, marktwertBuch: undefined };
+  // Der Verlauf je Spieltag fährt nur an Spielern mit, deren Wert dieser Betrachter exakt kennt.
+  const buch = marktwertBuchVon(quelle);
+  const verlaufVon = (id: string) => {
+    const werte = buch && buch.saison === quelle.season.id ? buch.verlauf?.[id] : undefined;
+    return werte?.length ? { marktwertVerlauf: { tage: (buch!.tage ?? []).slice(-werte.length), werte } } : {};
+  };
   // Ohne Stempel `marktwertNebel`: alle genau (wie seit #2822).
   if (!marktwertNebelAktivFuer(quelle as never)) {
-    const players = gebaut.players.map((p) => ({ ...p, marktwertAnzeige: marktwertAnzeigeVon(marktwertFuer(quelle, wahre.get(p.id) ?? (p as Player))) }));
+    const players = gebaut.players.map((p) => ({ ...p, ...verlaufVon(p.id), marktwertAnzeige: marktwertAnzeigeVon(marktwertFuer(quelle, wahre.get(p.id) ?? (p as Player))) }));
     return { ...gebaut, players, seasonState: ohneBuch };
   }
   const fremd = new Set(fremdeTeamIds(quelle, ownerId, erstellerId));
@@ -38,7 +44,7 @@ export function marktwertFuerBrowser<T extends GameState>(quelle: GameState, geb
     // Wissensstufe des Betrachters: das Beste aus seinen eigenen Teams (nie hart `teams[0]`).
     const stufe = exakt ? 0 : eigeneTeams.reduce((m, teamId) => Math.max(m, scoutFundWissensStufe(quelle, teamId, p.id)), 0);
     const alter = exakt ? null : alterVonSpieler(quelle as never, p.id);
-    return { ...p, marktwertAnzeige: marktwertAnzeigeVon(marktwertFuer(quelle, w), mitSpannenSaat(quelle, p.id), { exakt, stufe, alter }) };
+    return { ...p, ...(exakt ? verlaufVon(p.id) : {}), marktwertAnzeige: marktwertAnzeigeVon(marktwertFuer(quelle, w), mitSpannenSaat(quelle, p.id), { exakt, stufe, alter }) };
   });
   return { ...gebaut, players, seasonState: ohneBuch };
 }

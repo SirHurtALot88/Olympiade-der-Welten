@@ -8,6 +8,7 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 import { getLeagueOf } from "@/lib/season/league-split";
+import { baueTabellenVerlauf } from "@/lib/standings/tabellen-verlauf";
 import { disziplin, klubSatz, spielerSatz, type KlubSatz, type SpielerSatz } from "@/lib/zeitung/sprache";
 import type { Bild } from "@/lib/zeitung/typen";
 
@@ -212,17 +213,18 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; liga: 
 }
 
 /**
- * Tabelle nach Spieltag `nr`. Fuer den letzten Spieltag die gebuchte Tabelle (dieselbe wie im Saisonstand, mit Tiebreaker),
- * davor die Summe der Teampunkte.
+ * Tabelle nach Spieltag `nr`: Plaetze und Punkte aus derselben Quelle wie Saisonstand und Spieltagswertung
+ * (`lib/standings/tabellen-verlauf.ts`). Traegt die Tabelle den Spieltag nicht, ordnet die Summe der Teampunkte.
  */
 export function tabelle(saison: Saison, klubs: Map<string, Klub>, nr: number): Rangzeile[] {
-  const letzter = saison.tage[saison.tage.length - 1]?.nr === nr;
-  const stand = saison.gameState.seasonState.standings;
+  const matchdayId = saison.tage.find((t) => t.nr === nr)?.matchdayId;
+  const verlauf = baueTabellenVerlauf(saison.gameState);
+  const stand = matchdayId ? verlauf.nach[verlauf.matchdayIds.indexOf(matchdayId)] : undefined;
   const zeilen = [...klubs.values()].map((klub) => ({
     klub,
-    punkte: letzter ? (stand[klub.id]?.points ?? 0) : saison.tage.filter((t) => t.nr <= nr).reduce((s, t) => s + (t.punkte.get(klub.id) ?? 0), 0),
-    gebucht: letzter ? (stand[klub.id]?.rank ?? null) : null,
+    punkte: stand?.get(klub.id)?.punkte ?? saison.tage.filter((t) => t.nr <= nr).reduce((s, t) => s + (t.punkte.get(klub.id) ?? 0), 0),
+    platz: stand?.get(klub.id)?.rang ?? null,
   }));
-  zeilen.sort((x, y) => (x.gebucht ?? 99) - (y.gebucht ?? 99) || y.punkte - x.punkte || x.klub.name.localeCompare(y.klub.name, "de"));
+  zeilen.sort((x, y) => (x.platz ?? 99) - (y.platz ?? 99) || y.punkte - x.punkte || x.klub.name.localeCompare(y.klub.name, "de"));
   return zeilen.map((z, i) => ({ klub: z.klub, punkte: z.punkte, rang: i + 1 }));
 }

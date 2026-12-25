@@ -15,12 +15,14 @@ import { gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { gewaehltesAushaengeschild, kaderEinesTeams, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
-import { pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
+import { botschafterWeg, pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
 import { KLASSEN_FARBE } from "@/lib/marketing/marketing-daten";
 import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
 import { marketingBotschafterKandidaten, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
+import SaisonstartHinweis from "@/app/foundation/saisonstart/SaisonstartHinweis";
+import { saisonstartStand } from "@/lib/foundation/saisonstart-wahlen";
 
 const MINUS = "−";
 const FARB_VAR = ["var(--bc-p1)", "var(--bc-p4)", "var(--bc-p5)", "var(--bc-p6)"];
@@ -133,12 +135,20 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
             <div className="ag-banner is-gut" data-testid="ag-gesperrt">
               <b>{kader.get(gewaehlt.playerId)?.name ?? "Dein Markenbotschafter"} ist der Markenbotschafter der Saison.</b> Gesperrt bis Saisonende; ein Wechsel ist erst nach dem Saisonwechsel wieder möglich.
             </div>
+          ) : kannWaehlen && saisonstartStand(gameState, teamId, "botschafter") === "offen" ? (
+            <div data-testid="ag-offen">
+              <SaisonstartHinweis art="botschafter" gameState={gameState} teamId={teamId} onMarketingAktion={onAktion} />
+            </div>
           ) : (
             <div className="ag-banner" data-testid="ag-offen">
               <b>{delegiert ? "Delegiert: die KI wählt" : "Noch nicht gewählt."}</b>{" "}
               {delegiert ? "Solange du nichts wählst, gilt die KI-Wahl" : "Ohne Wahl setzt die KI-Regel zum ersten Spieltag"}{" "}
               <b>{ki ? (kader.get(ki)?.name ?? "") : ""}</b> (höchster Zusatzertrag fürs Team unter den besten sechs).{" "}
-              {spieltage > 0 ? "Der erste Spieltag ist gespielt, die Wahl der KI gilt bis zum Saisonende." : "Du kannst bis zum ersten Spieltag überschreiben."}
+              {botschafterWeg(gameState, teamId)
+                ? "Dein bisheriger Botschafter hat den Klub verlassen, du darfst neu wählen."
+                : spieltage > 0
+                  ? "Der erste Spieltag ist gespielt, die Wahl der KI gilt bis zum Saisonende."
+                  : "Du kannst bis zum ersten Spieltag überschreiben."}
             </div>
           )}
           <div className="ag-lupe">

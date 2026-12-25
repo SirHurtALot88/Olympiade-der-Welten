@@ -111,7 +111,7 @@ export function GehaltsBahnen({
       </Tipp>
       <div className="vtg-gv__gw">
         {markt != null ? c(markt) : <span className="vtg-vd">verdeckt</span>}
-        <small>{markt != null && ich != null ? `${markt >= ich ? "+" : "−"}${zahl(Math.abs(markt - ich), 1)} C zu heute` : markt != null ? "" : "zeigt sich im Gespräch"}</small>
+        <small style={markt != null && ich != null && markt !== ich ? { color: markt > ich ? "var(--richtung-schlecht)" : "var(--richtung-gut)" } : undefined}>{markt != null && ich != null ? `${markt >= ich ? "+" : "−"}${zahl(Math.abs(markt - ich), 1)} C zu heute` : markt != null ? "" : "zeigt sich im Gespräch"}</small>
       </div>
 
       <div className="vtg-gv__ax">

@@ -1,3 +1,4 @@
+import { mitSaisonstartWahlen } from "./helpers-saisonstart-erledigt";
 import { describe, expect, it } from "vitest";
 
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
@@ -61,6 +62,10 @@ function player(id: string): Player {
 }
 
 function gameState(partial?: Partial<GameState>): GameState {
+  return mitSaisonstartWahlen(gameStateRoh(partial));
+}
+
+function gameStateRoh(partial?: Partial<GameState>): GameState {
   const teams = partial?.teams ?? [team()];
   const players = partial?.players ?? [player("p-1")];
   return {
