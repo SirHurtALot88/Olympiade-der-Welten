@@ -58,6 +58,20 @@ describe("ermittleOffeneMenschen", () => {
     expect(ergebnis.mitspieler).toEqual([]);
   });
 
+  it("eine festgelegte Abgabe wartet auf nichts mehr, auch wenn die Formkarten im Browser noch als offen gelten", () => {
+    const liga = stand({ ICH: { controlMode: "manual", ownerId: DEFAULT_ACTIVE_OWNER_ID } }) as unknown as {
+      season: { id: string };
+      matchdayState: { matchdayId: string };
+      seasonState: { lineupDrafts: unknown[] };
+    };
+    liga.season = { id: "s1" };
+    liga.matchdayState = { matchdayId: "m1" };
+    liga.seasonState.lineupDrafts = [{ teamId: "ICH", seasonId: "s1", matchdayId: "m1", status: "locked" }];
+    expect(ermittleOffeneMenschen(liga as never, [offen("ICH")], "ICH")).toEqual({ eigeneTeams: [], mitspieler: [] });
+    liga.seasonState.lineupDrafts = [{ teamId: "ICH", seasonId: "s1", matchdayId: "m1", status: "submitted" }];
+    expect(ermittleOffeneMenschen(liga as never, [offen("ICH")], "ICH").eigeneTeams).toHaveLength(1);
+  });
+
   it("namenListe", () => {
     expect(namenListe(["Franky"])).toBe("Franky");
     expect(namenListe(["Franky", "Ramona"])).toBe("Franky und Ramona");

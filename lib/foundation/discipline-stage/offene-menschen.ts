@@ -23,11 +23,23 @@ export function ermittleOffeneMenschen(
 ): OffeneMenschen {
   const einstellungen = buildTeamControlSettingsMap(gameState.teams ?? [], gameState.seasonState?.teamControlSettings);
   const eigenerBesitzer = eigenesTeamId ? getTeamOwner(einstellungen[eigenesTeamId]) : null;
+  // Festgelegt ist fest: eine gesperrte Abgabe wartet auf nichts mehr, auch wenn der Browser die Formkarten-Stände noch nicht
+  // nachgeladen hat (sonst blitzt die Tafel direkt nach dem Abgeben auf).
+  const festgelegt = new Set(
+    (gameState.seasonState?.lineupDrafts ?? [])
+      .filter(
+        (entwurf) =>
+          entwurf.seasonId === gameState.season?.id &&
+          entwurf.matchdayId === gameState.matchdayState?.matchdayId &&
+          (entwurf.status === "locked" || entwurf.status === "resolved"),
+      )
+      .map((entwurf) => entwurf.teamId),
+  );
   const eigeneTeams: MatchdayTeamLineupReadiness[] = [];
   const mitspieler = new Set<string>();
   for (const team of offeneTeams) {
     const settings = einstellungen[team.teamId];
-    if (settings?.controlMode !== "manual") continue;
+    if (settings?.controlMode !== "manual" || festgelegt.has(team.teamId)) continue;
     const besitzer = getTeamOwner(settings);
     if (!eigenerBesitzer || besitzer === eigenerBesitzer) {
       eigeneTeams.push(team);
