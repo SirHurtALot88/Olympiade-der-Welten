@@ -38,9 +38,10 @@ describe("Kürzel mit Langform oder Hover-Text", () => {
     expect(lies("app/foundation/transfermarkt-modern/KaderAnsichten.tsx")).toContain("Platz in der Liga nach Saison-PP");
   });
 
-  it("Training sagt Attributpunkte (AP), nicht SP Kader", () => {
+  it("Training sagt ausgeschrieben Attributpunkte, weder AP (Chris, 25.12.) noch SP Kader", () => {
     const training = lies("app/foundation/training-modern/TrainingModern.tsx");
-    expect(training).toContain("AP = Attributpunkte");
+    expect(training).toContain("Attributpunkte");
+    expect(training).not.toMatch(/\bAP\b/);
     expect(training).not.toContain("<em>SP Kader</em>");
     expect(training).not.toContain("Setpoints");
   });
