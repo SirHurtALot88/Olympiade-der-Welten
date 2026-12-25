@@ -393,3 +393,12 @@ export { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
 export function wertungsWortEinsatzliste(marke: string): string {
   return marke.replace("Team-Score", "Team-Wertung").replace("Solo-Duelle", "Einzel-Duelle");
 }
+
+/**
+ * Farbe des Verletzungsrisikos (Chris 25.12.): „ab 5 würde ich gelb machen und ab 10% dann rot“, darunter neutral.
+ * Verglichen wird die gezeigte Zahl (eine Nachkommastelle), damit „5,0 %“ nie neutral dasteht. Nur Anzeige.
+ */
+export function verletzungsStufe(prozent: number): "rot" | "gelb" | null {
+  const gezeigt = Math.round(prozent * 10) / 10;
+  return gezeigt >= 10 ? "rot" : gezeigt >= 5 ? "gelb" : null;
+}

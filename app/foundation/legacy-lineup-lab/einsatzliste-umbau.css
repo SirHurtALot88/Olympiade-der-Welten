@@ -710,6 +710,15 @@
 .elm .elm-vital__k.is-hoch b {
   color: #ff8b84;
 }
+/* Verletzungsrisiko ab 5 % gelb, ab 10 % (is-hoch) rot. */
+.elm .elm-vital__k.is-gelb {
+  background: color-mix(in srgb, var(--bc-acht, #f3b54a) 18%, var(--bc-flaeche-2));
+  box-shadow: inset 0 0 0 1px var(--bc-acht, #f3b54a);
+}
+.elm .elm-vital__k.is-gelb b,
+.elm .elm-gelb {
+  color: var(--bc-acht, #f3b54a);
+}
 .elm .elm-ersch {
   --ef: var(--bc-gut);
   position: relative;
@@ -885,12 +894,13 @@
   border-style: dashed;
 }
 
-/* ---------- Einzel-Duelle: Platz gegen Platz, volle Hoehe, grosses Bild links ---------- */
+/* ---------- Einzel-Duelle: flache Reihen, Platz gegen Platz. Vier Plätze stehen ohne Scrollen (Chris 25.12.). ----------
+   Eigene Karte: Porträt links, daneben Platz, Name, Ausdauer/Verletzung und Bausteine; Gegner in derselben Höhe. */
 .elm .elm-feld__box[data-bild="duell"] {
-  --u: clamp(11.5px, min(2cqw, 2.83cqh), 26px);
+  --u: clamp(11px, min(2cqw, 2.83cqh), 26px);
 }
 .elm .elm-feld__box[data-bild="duell"][data-n="4"] {
-  --u: clamp(11px, min(1.9cqw, 2.3cqh), 22px);
+  --u: clamp(10.5px, min(1.9cqw, 2.45cqh), 22px);
 }
 .elm .elm-duelle {
   flex: 1 0 auto;
@@ -901,23 +911,22 @@
 .elm .elm-duell {
   flex: 1 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
   gap: calc(var(--u) * 0.6);
   align-items: stretch;
 }
 .elm .elm-duell .elm-slot {
-  grid-template-columns: 8.6em minmax(0, 1fr) auto;
+  grid-template-columns: 7.2em minmax(0, 1fr) auto auto;
   grid-template-rows: auto auto auto auto;
   grid-template-areas:
-    "bild ro ro"
-    "bild nm zahl"
-    "bild vital zahl"
-    "bild bau bau";
-  row-gap: 0.35em;
-  padding-bottom: 0.45em;
-}
-.elm .elm-duell .elm-slot.is-offen {
-  grid-template-areas: "ro ro ro" "leer leer leer" "leer leer leer" "leer leer leer";
+    "bild ro    ro     ro"
+    "bild nm    besser zahl"
+    "bild vital vital  zahl"
+    "bild bau   bau    bau";
+  align-content: center;
+  row-gap: 0.25em;
+  padding-top: 0.25em;
+  padding-bottom: 0.35em;
 }
 .elm .elm-duell .elm-slot > .elm-slot__ro {
   grid-area: ro;
@@ -927,18 +936,26 @@
   align-self: center;
 }
 .elm .elm-duell .elm-slot__por {
-  width: 8.6em;
-  height: 8.6em;
-}
-.elm .elm-duell .elm-slot > .elm-slot__leer {
-  grid-area: leer;
+  width: 7.2em;
+  height: 7.2em;
 }
 .elm .elm-duell .elm-slot > .elm-bau {
   grid-area: bau;
 }
 .elm .elm-duell .elm-slot > .elm-vital {
   grid-area: vital;
-  grid-template-columns: repeat(2, minmax(0, 11em));
+  grid-template-columns: repeat(2, minmax(0, 14em));
+}
+.elm .elm-duell .elm-vital__k {
+  display: flex;
+  gap: 0.4em;
+  padding: 0.1em 0.45em;
+}
+.elm .elm-duell .elm-vital__k b {
+  font-size: 1.15em;
+}
+.elm .elm-duell .elm-vital__k .elm-ersch {
+  flex: 1 1 1.5em;
 }
 .elm .elm-duell .elm-slot__wer {
   display: contents;
@@ -946,7 +963,7 @@
 .elm .elm-duell .elm-slot__nm {
   grid-area: nm;
   align-self: center;
-  font-size: 1.6em;
+  font-size: 1.5em;
 }
 .elm .elm-duell .elm-slot__kl {
   font-size: 0.95em;
@@ -959,25 +976,58 @@
   gap: 0.1em;
 }
 .elm .elm-duell .elm-slot__zahl strong {
-  font-size: 3.1em;
+  font-size: 2.7em;
+}
+/* Offener Platz: Porträtfeld links, daneben Platz, „Offen“ und der beste Vorschlag. */
+.elm .elm-duell .elm-slot.is-offen {
+  grid-template-columns: 6em minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  grid-template-areas:
+    "bild ro"
+    "bild offen"
+    "bild tipp";
+}
+.elm .elm-duell .elm-slot > .elm-slot__leer {
+  display: contents;
+}
+.elm .elm-duell .elm-slot__leer .elm-slot__por {
+  grid-area: bild;
+  align-self: center;
+  width: 6em;
+  height: 6em;
+}
+.elm .elm-duell .elm-slot__offen {
+  grid-area: offen;
+  justify-self: start;
+  color: var(--bc-leise);
+  font-size: 1.15em;
+}
+.elm .elm-duell .elm-slot__leer .elm-slot__tipp {
+  grid-area: tipp;
+  justify-self: start;
+  font-size: 1.3em;
+  text-align: left;
+}
+/* „display: contents“ kennt keine Deckkraft: die Kinder treten selbst zurück. */
+.elm .elm-duell .elm-slot.urteil-rest > .elm-slot__leer > * {
+  opacity: 0.45;
 }
 .elm .elm-duell .elm-geist {
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "por txt" "por sp";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "por txt sp";
   align-content: center;
-  gap: 0.2em 0.7em;
-  padding: 0.5em 0.7em;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.35em 0.7em;
   border-radius: 0.6em;
 }
 .elm .elm-duell .elm-geist__por {
   grid-area: por;
-  align-self: center;
-  width: 6.4em;
-  height: 6.4em;
+  width: 5.6em;
+  height: 5.6em;
 }
 .elm .elm-duell .elm-geist__txt {
   grid-area: txt;
-  align-self: end;
 }
 .elm .elm-duell .elm-geist__txt b {
   font: italic 700 1.3em/1.15 var(--bc-haus);
@@ -986,7 +1036,6 @@
 }
 .elm .elm-duell .elm-geist__sp {
   grid-area: sp;
-  align-self: start;
   font-size: 1.9em;
 }
 .elm .elm-duell .elm-geist.is-leer {
@@ -1279,7 +1328,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .elm .elm-duell .elm-slot {
+    grid-template-columns: 5em minmax(0, 1fr) auto auto;
+  }
+  .elm .elm-duell .elm-slot.is-offen {
     grid-template-columns: 5em minmax(0, 1fr);
+  }
+  .elm .elm-duell .elm-slot__leer .elm-slot__por {
+    width: 5em;
+    height: 5em;
   }
   .elm .elm-duell .elm-slot__por,
   .elm .elm-duell .elm-geist__por {
@@ -1638,12 +1694,30 @@
   grid-row: 2 / 4;
   min-height: 0;
 }
+/* Das Band steht an Stelle von Ausdauer und Bausteinen; die echte Stärke rechts bleibt frei. */
 .elm .elm-duell .elm-slot:not(.is-offen) > .elm-vs {
-  grid-area: 4 / 2 / 5 / -1;
+  grid-area: 3 / 2 / 5 / 4;
+}
+.elm .elm-duell .elm-slot > .elm-vs .elm-vs__setzen {
+  flex: 0 0 auto;
+}
+.elm .elm-duell .elm-slot.is-offen > .elm-vs {
+  grid-area: 2 / 2 / 4 / -1;
+}
+.elm .elm-duell .elm-slot.is-offen.has-band .elm-slot__offen {
+  visibility: hidden;
+}
+.elm .elm-duell .elm-slot.is-offen.has-band .elm-slot__leer .elm-slot__por {
+  width: 6em;
+  height: 6em;
+}
+.elm .elm-duell .elm-vs__u {
+  flex: 0 1 auto;
 }
 .elm .elm-duell .elm-slot > .elm-slot__besser {
-  grid-row: 5;
-  grid-column: 2 / -1;
+  grid-area: besser;
+  align-self: center;
+  justify-self: end;
 }
 .elm .elm-slot > .elm-vs small {
   color: var(--bc-leise);
