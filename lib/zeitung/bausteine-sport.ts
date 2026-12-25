@@ -194,17 +194,19 @@ function disziplinSaetze(lage: Lage, p: Paarung, rollen?: { aussenseiterId: stri
   const teile: Text[] = p.duelle.map((d, i) => {
     const dz = lage.saison.disziplinName(d.disziplinId);
     const id = siegerVon(d);
-    const [x, y] = d.punkteB > d.punkteA ? [d.b, d.a] : [d.a, d.b];
-    if (!id) return satz`${i ? "Dazu kommt ein Remis" : "Es gab ein Remis"} ${dz.im} (${x} zu ${y}).`;
+    const [x, y] = d.zahlen ? (d.punkteB > d.punkteA ? [d.zahlen[1], d.zahlen[0]] : d.zahlen) : [null, null];
+    const stand = x != null && y != null ? `${x} zu ${y}` : null;
+    const mit = stand ? ` mit ${stand}` : "";
+    if (!id) return satz`${i ? "Dazu kommt ein Remis" : "Es gab ein Remis"} ${dz.im}${stand ? ` (${stand})` : ""}.`;
     // Zweimal derselbe Sieger: nicht noch einmal den Namen.
-    if (i > 0 && siegerVon(p.duelle[i - 1]!) === id) return satz`Auch ${dz.im} reicht es, mit ${x} zu ${y}.`;
+    if (i > 0 && siegerVon(p.duelle[i - 1]!) === id) return satz`Auch ${dz.im} reicht es${stand ? `, mit ${stand}` : ""}.`;
     const wer = klub(lage, id);
     const rolle = id === rollen?.aussenseiterId ? "Außenseiter" : id === rollen?.favoritId ? "Favorit" : null;
     const gewinnt = rolle ? "gewinnt" : wer.v("gewinnt", "gewinnen");
     const setzt = rolle ? "setzt" : wer.v("setzt", "setzen");
     return i === 0
-      ? satz`${rolle ? `Der ${rolle}` : wer.Nom} ${gewinnt} ${dz.das} mit ${x} zu ${y}.`
-      : satz`${dz.im.replace(/^i/, "I")} ${setzt} sich ${rolle ? `der ${rolle}` : wer.nom} mit ${x} zu ${y} durch.`;
+      ? satz`${rolle ? `Der ${rolle}` : wer.Nom} ${gewinnt} ${dz.das}${mit}.`
+      : satz`${dz.im.replace(/^i/, "I")} ${setzt} sich ${rolle ? `der ${rolle}` : wer.nom}${mit} durch.`;
   });
   return teile.flatMap((t, i) => (i ? [" ", ...t] : t));
 }
@@ -474,7 +476,9 @@ function z11(lage: Lage): Kandidat[] {
       .map((d) => {
         const aVerliert = d.punkteA < d.punkteB;
         const verlierer = aVerliert ? p.a : p.b;
-        return { d, verlierer, sieger: aVerliert ? p.b : p.a, x: aVerliert ? d.a : d.b, y: aVerliert ? d.b : d.a };
+        // `x`/`y` (Skala 0–10) wählen nur die knappste Niederlage aus; gedruckt wird `zahlen`, wie in der Spieltagswertung.
+        const zahlen = d.zahlen ? (aVerliert ? d.zahlen : [d.zahlen[1], d.zahlen[0]]) : null;
+        return { d, verlierer, sieger: aVerliert ? p.b : p.a, x: aVerliert ? d.a : d.b, y: aVerliert ? d.b : d.a, zahlen };
       }),
   );
   alle.sort((a, b) => a.y - a.x - (b.y - b.x));
@@ -493,7 +497,7 @@ function z11(lage: Lage): Kandidat[] {
       spieler: [],
       baue: () => ({
         titel: lage.w("Z11t", [satz`Knapper geht es kaum.`, satz`Pech ${K.bei}.`, satz`So nah und doch nichts.`, satz`Es hat nur wenig gefehlt.`]),
-        text: [satz`${K.Nom} ${K.v("unterliegt", "unterliegen")} ${G.dat} ${dz.im} mit ${f.x} zu ${f.y}. ${lage.w("Z11p", ["Darüber wird noch lange geschimpft.", "Trost gibt es dafür keinen, nur diese Zeilen.", "Die Kabine hat die letzte Szene dreimal nachgestellt.", "Gutgeschrieben wird knapp leider nicht."])}`],
+        text: [satz`${K.Nom} ${K.v("unterliegt", "unterliegen")} ${G.dat} ${dz.im}${f.zahlen ? ` mit ${f.zahlen[0]} zu ${f.zahlen[1]}` : ""}. ${lage.w("Z11p", ["Darüber wird noch lange geschimpft.", "Trost gibt es dafür keinen, nur diese Zeilen.", "Die Kabine hat die letzte Szene dreimal nachgestellt.", "Gutgeschrieben wird knapp leider nicht."])}`],
       }),
     },
   ];

@@ -2846,6 +2846,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onOeffne={navigateToInboxItem}
                 onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
                 onOpenTeam={(teamId: string) => openTeamProfileById(teamId)}
+                onFertig={() => setFoundationView("homeV2", setActiveView, { push: true })}
                 schreibgeschuetzt={readMeta.readOnly || !selectedTeamCanManage}
               />
             ) : null}
@@ -3199,7 +3200,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             aktiv={istRaumGast}
             matchdayId={gameState.matchdayState?.matchdayId ?? null}
             saisonLaeuft={(gameState.gamePhase ?? "season_active") === "season_active"}
-            onWeiter={() => setFoundationView("seasonV2", setActiveView, { push: true })}
+            onWeiter={() => setFoundationView("homeV2", setActiveView, { push: true })}
           />
           {/* Arena = die (ehemalige) Disziplin-Bühne. Der View bleibt `matchdayArena`
               (überall im Season-Flow verdrahtet), rendert aber jetzt die native Bühne.
@@ -3242,7 +3243,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // raeumt die alten Flow-Haken weg. Bewusst OHNE `?.`: ein fehlender Handler
             // ist ein Fehler und soll knallen, nicht still nichts tun.
             //
-            // Die NAVIGATION in den Saisonstand stand frueher hier. Sie ist in
+            // Die NAVIGATION nach dem Abschluss stand frueher hier. Sie ist in
             // `finishMatchdayAndAdvance` gewandert — nicht in die Spieltags-Logik, sondern
             // nur eine Ebene hoch in denselben Shell-Body-Scope. Grund: das globale
             // "Weiter" schliesst denselben Spieltag ab und hatte die Kopie nicht, also

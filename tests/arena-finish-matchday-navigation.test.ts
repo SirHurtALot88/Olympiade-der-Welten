@@ -50,20 +50,20 @@ describe("Arena: Spieltag abschliessen", () => {
     expect(HANDLER).toContain("await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true)");
   });
 
-  it("springt nach erfolgreichem Wechsel in den Saisonstand", () => {
-    expect(HANDLER).toMatch(
-      /if \(result\?\.applied\) \{[\s\S]{0,900}setFoundationView\("seasonV2", setActiveView, \{ push: true \}\)/,
-    );
+  it("landet nach erfolgreichem Wechsel auf Home (Chris 25.12.)", () => {
+    expect(HANDLER).toMatch(/if \(result\?\.applied\) \{[\s\S]{0,900}landeAufHome\(\);/);
+    expect(SCOPE).toMatch(/function landeAufHome\(\) \{[\s\S]{0,200}setFoundationView\("homeV2", setActiveView, \{ push: true \}\)/);
+    expect(HANDLER).not.toContain('setFoundationView("seasonV2"');
   });
 
   /**
    * Der Sprung darf NICHT im Ablehnungszweig stehen. Eine Ablehnung legt ihre Begruendung als
-   * `foundationActionFeedback` in der Ansicht ab, auf der man steht — wer dabei in den Saisonstand
+   * `foundationActionFeedback` in der Ansicht ab, auf der man steht — wer dabei auf Home
    * geschoben wird, sieht sie nie und haelt den Knopf wieder fuer tot. Genau das war die Meldung.
    */
   it("wechselt NICHT, wenn der Abschluss abgelehnt wurde", () => {
     const rejection = HANDLER.slice(HANDLER.indexOf("const reasons = ["));
-    expect(rejection).not.toContain('setFoundationView("seasonV2"');
+    expect(rejection).not.toContain("landeAufHome()");
   });
 
   /**
@@ -76,12 +76,12 @@ describe("Arena: Spieltag abschliessen", () => {
   it("keine Aufrufstelle wiederholt den Sprung", () => {
     const arenaCall = BODY.slice(BODY.indexOf("onAdvanceMatchday={"), BODY.indexOf("onCommitDiscipline="));
     expect(arenaCall).toContain("finishMatchdayAndAdvance()");
-    expect(arenaCall).not.toContain('setFoundationView("seasonV2"');
+    expect(arenaCall).not.toContain('setFoundationView("homeV2"');
 
     const globalNext = SCOPE.slice(SCOPE.indexOf("if (canAdvanceMatchdayFromStep(gameFlowActionStep)) {"));
     const globalNextBranch = globalNext.slice(0, globalNext.indexOf("return;"));
     expect(globalNextBranch).toContain("finishMatchdayAndAdvance()");
-    expect(globalNextBranch).not.toContain('setFoundationView("seasonV2"');
+    expect(globalNextBranch).not.toContain("landeAufHome()");
   });
 
   /**
