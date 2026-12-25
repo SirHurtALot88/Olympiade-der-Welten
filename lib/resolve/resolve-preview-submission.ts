@@ -61,6 +61,30 @@ export function buildResolvePreviewLineupFingerprint(preview: LegacyMatchdayReso
   return `${preview.saveId}/${preview.seasonId}/${preview.matchdayId}#${disciplines}`;
 }
 
+/** Trägt diese Zeile ein gespieltes Arena-Spiel (Duell oder Vierergruppe aus dem Motor)? */
+function istArenaZeile(zeile: LegacyMatchdayResolvePreview["disciplinePreviews"][number]["teamResults"][number]): boolean {
+  if (zeile.resolutionSource === "arena") return true;
+  return zeile.resolutionSource === "mini_dm_pod" && (zeile.miniDmPod?.quelle === "ffa" || zeile.miniDmPod?.quelle === "bahn");
+}
+
+/**
+ * Fehlt der eingereichten Preview ein Arena-Spiel, das der Server inzwischen hat?
+ *
+ * GEMELDET VON CHRIS (25.12., Spieltag 5, Time Trial ohne Arena): während der Vorlauf noch an Disziplin 2 rechnet, zeigt die Bühne
+ * Disziplin 1 aus einer Teil-Vorschau. Disziplin 2 steht darin noch ohne Spiel. Wurde diese Teil-Vorschau beim Werten von Disziplin 1
+ * eingereicht (dieselben Aufstellungen), überschrieb sie den fertigen Stand des Servers, und Disziplin 2 hatte kein Spiel mehr.
+ */
+function fehltArenaSpiel(submitted: LegacyMatchdayResolvePreview, server: LegacyMatchdayResolvePreview): boolean {
+  return server.disciplinePreviews.some((disziplin) => {
+    const eingereicht = submitted.disciplinePreviews.find((entry) => entry.disciplineId === disziplin.disciplineId);
+    return disziplin.teamResults.some((zeile) => {
+      if (!istArenaZeile(zeile)) return false;
+      const gegenstueck = eingereicht?.teamResults.find((entry) => entry.teamId === zeile.teamId);
+      return !gegenstueck || !istArenaZeile(gegenstueck);
+    });
+  });
+}
+
 /**
  * Entscheidet, welche Preview gebucht wird.
  *
@@ -100,6 +124,14 @@ export function decideResolvePreviewToBook(input: {
       preview: serverPreview,
       source: "server",
       rejectedReason: "submitted_preview_lineups_changed",
+    };
+  }
+
+  if (fehltArenaSpiel(submitted, serverPreview)) {
+    return {
+      preview: serverPreview,
+      source: "server",
+      rejectedReason: "submitted_preview_missing_arena_result",
     };
   }
 
