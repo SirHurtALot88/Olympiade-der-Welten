@@ -25,8 +25,7 @@
  *
  * MEHRSPIELER: das eigene Team kommt als Parameter (`activeManagerTeamId`), nie fest verdrahtet.
  */
-import { achsenWert } from "@/lib/foundation/achsen-schnitt";
-import { bereichLigaFelder, bereichSkalaFuer, bereichSpanneRelativ, type BereichLigaFelder, type BereichSkala } from "@/lib/foundation/bereich-relativ";
+import { bereichLigaFelder, type BereichLigaFelder } from "@/lib/foundation/bereich-relativ";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -90,8 +89,6 @@ export type RanksTeam = {
 };
 
 export type RanksSpieler = {
-  /** Umrechnung der Bereichswerte für die Anzeige (wie im Spielerprofil); ohne sie der Rohwert. */
-  bereichSkala?: BereichSkala;
   id: string;
   name: string;
   teamId: string;
@@ -279,7 +276,6 @@ export function baueRanksModell(input: {
     ppSumme.set(e.playerId, (ppSumme.get(e.playerId) ?? 0) + e.points);
   }
 
-  const bereichSkala = bereichSkalaFuer(gameState);
   const spieler: RanksSpieler[] = [];
   for (const eintrag of gameState.rosters) {
     const p: Player | undefined = playerById.get(eintrag.playerId);
@@ -293,9 +289,7 @@ export function baueRanksModell(input: {
       breite = 10;
       /* Ohne eigenes Team (`""`) weiß niemand etwas; dieselbe Rechnung wie Markt und Profil. */
       const sicht = scoutSichtFuer(gameState, ownTeamId ?? "", p, { staerke });
-      /* POW bis SOC wie im Spielerprofil: Spanne um den Schnitt der Attribute, relativ zur Welt. */
-      const achsen = Object.fromEntries(Object.entries(sicht.attributAchsen).map(([a, s]) => [a, bereichSpanneRelativ(bereichSkala, s!)]));
-      spannen = { ...sicht.disziplinen, ...(achsen as Record<string, Spanne>), ...(sicht.staerke ? { ges: sicht.staerke } : {}) };
+      spannen = { ...sicht.disziplinen, ...(sicht.achsen as Record<string, Spanne>), ...(sicht.staerke ? { ges: sicht.staerke } : {}) };
     } else if (fremd) {
       const stufe = ownTeamId ? getEffectiveScoutingLevel(gameState, ownTeamId, p.id) : 0;
       breite = stufe >= 5 ? 1 : stufe <= 0 ? 10 : 5;
@@ -316,10 +310,9 @@ export function baueRanksModell(input: {
       ppJe: Object.fromEntries(Object.entries(ppJe.get(p.id) ?? {}).map(([k, v]) => [k, auf1(v)])),
       breite,
       spannen,
-      bereichSkala,
       roh: {
         ges: scoutSpannen ? (staerke ?? Number.NaN) : p.rating,
-        achsen: { pow: achsenWert(p, "pow") ?? 0, spe: achsenWert(p, "spe") ?? 0, men: achsenWert(p, "men") ?? 0, soc: achsenWert(p, "soc") ?? 0 },
+        achsen: { pow: p.coreStats?.pow ?? 0, spe: p.coreStats?.spe ?? 0, men: p.coreStats?.men ?? 0, soc: p.coreStats?.soc ?? 0 },
         eignung: Object.fromEntries(disziplinen.map((d) => [d.id, p.disciplineRatings?.[d.id] ?? 0])),
       },
     });
@@ -382,7 +375,7 @@ export function ranksStufenSchwellen(modell: Pick<RanksModell, "disziplinen" | "
   for (const t of modell.teams) for (const k of ranksSpalten(modell)) lege(`t:${k}`, t.staerke[k]);
   for (const sp of modell.spieler) {
     lege("s:ges", sp.roh.ges);
-    for (const a of RANKS_ACHSEN) lege(`s:${a}`, sp.bereichSkala ? sp.bereichSkala(sp.roh.achsen[a]) : sp.roh.achsen[a]);
+    for (const a of RANKS_ACHSEN) lege(`s:${a}`, sp.roh.achsen[a]);
     for (const d of modell.disziplinen) lege(`s:${d.id}`, sp.roh.eignung[d.id]);
   }
   // POW bis SOC der Spieler (Chris, 25.12.): Farbe im Vergleich mit der eigenen Liga.
@@ -450,19 +443,7 @@ export function sichtWert(sp: RanksSpieler, schluessel: string, ganz = false): S
     const exakt = s.von === s.bis;
     return { sort: (s.von + s.bis) / 2, text: exakt ? String(s.von) : `${s.von}–${s.bis}`, exakt, von: s.von, bis: s.bis };
   }
-  const istAchse = (RANKS_ACHSEN as readonly string[]).includes(schluessel);
-  const roh = schluessel === "ges" ? sp.roh.ges : istAchse ? sp.roh.achsen[schluessel as RanksAchse] : (sp.roh.eignung[schluessel] ?? 0);
-  /* POW bis SOC werden relativ gezeigt (wie im Profil): exakt der Wert, im Nebel die Grenzen der aus dem Rohwert gebildeten Stufe. */
-  const skala = istAchse ? sp.bereichSkala : undefined;
-  if (skala && Number.isFinite(roh)) {
-    if (sp.breite === 1) {
-      const w = ganz ? Math.round(skala(roh)) : skala(roh);
-      return { sort: w, text: zahlText(w, false), exakt: true, von: w, bis: w };
-    }
-    const unten = Math.floor(roh / sp.breite) * sp.breite;
-    const { von, bis } = bereichSpanneRelativ(skala, { von: unten, bis: unten + sp.breite });
-    return { sort: von, text: `${von}–${bis}`, exakt: false, von, bis };
-  }
+  const roh = schluessel === "ges" ? sp.roh.ges : (RANKS_ACHSEN as readonly string[]).includes(schluessel) ? sp.roh.achsen[schluessel as RanksAchse] : (sp.roh.eignung[schluessel] ?? 0);
   if (sp.breite === 1) {
     if (ganz) {
       const w = Number.isFinite(roh) ? Math.round(roh) : Number.NEGATIVE_INFINITY;

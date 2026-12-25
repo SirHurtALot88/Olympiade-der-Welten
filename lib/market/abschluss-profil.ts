@@ -7,7 +7,6 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { achsenWert, type AchsenKey } from "@/lib/foundation/achsen-schnitt";
-import { bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { eignungVon, gruppenWert, NETZ_GRUPPEN, type NetzGruppeId } from "@/lib/foundation/disziplin-netz-modell";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { sichtFuerSpieler, vereinsName } from "@/lib/market/ausland-direktkauf";
@@ -50,13 +49,11 @@ export function abschlussProfilFuer(gameState: GameState, teamId: string, player
   const skala = staerkeSkalaFuer(gameState);
   const staerkeWahr = skala?.jeSpieler.get(playerId) ?? null;
   const spannen = nurSpannen ? scoutSichtFuer(sicht, teamId, spieler, { staerke: staerkeWahr }) : null;
-  // POW/SPE/MEN/SOC stehen wie im Profil auf derselben Skala wie die Stärke daneben. Verdeckt: nur die Spannen aus der Scouting-Sicht, nie ein
-  // wahrer Wert; die Skala ist rangtreu, die Spanne bleibt also um den gestreckten Wert.
-  const relativ = bereichSkalaFuer(gameState);
+  // POW/SPE/MEN/SOC: Schnitt der fünf Disziplinen (Chris 25.12.). Verdeckt: nur die Spannen aus der Scouting-Sicht, nie ein wahrer Wert.
   const achsen = ACHSEN.map((id) => {
     const wahr = spannen ? null : achsenWert(spieler, id);
-    const wert = spannen ? (spannen.attributAchsen[id] ?? null) : wahr == null ? null : { von: wahr, bis: wahr };
-    return { id, wert: wert ? gerundet({ von: relativ(wert.von), bis: relativ(wert.bis) }) : null };
+    const wert = spannen ? (spannen.achsen[id] ?? null) : wahr == null ? null : { von: wahr, bis: wahr };
+    return { id, wert: wert ? gerundet(wert) : null };
   });
   const netz = NETZ_GRUPPEN.map((gruppe) => {
     const von = gruppenWert(gruppe, (d) => (spannen ? spannen.disziplinen[d]?.von : eignungVon(spieler, d)));

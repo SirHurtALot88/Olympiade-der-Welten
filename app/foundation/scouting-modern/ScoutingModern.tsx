@@ -644,7 +644,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
               <em className={`a-${k}`}>{label}</em>
               <div className="bahn">
                 <WertBalken ueber wert={s[k]} skala="liga" grenzen={stufenGrenzen[k] ?? null} feldName="deiner Liga" />
-                {r.axisImpact.length ? <u title={`Schnitt deiner Top 6: ${de(r.axisOrbitMarke[k] ?? 0, 0)}`} style={{ left: `${Math.max(0, Math.min(100, r.axisOrbitMarke[k] ?? 0))}%` }} /> : null}
+                {r.axisImpact.length ? <u title={`Schnitt deiner Top 6: ${de(r.axisImpact.find((x) => x.axis === k)?.before ?? 0, 1)}`} style={{ left: `${Math.max(0, Math.min(100, r.axisImpact.find((x) => x.axis === k)?.before ?? 0))}%` }} /> : null}
               </div>
               <b className="bc-t">{de(s[k], 0)}</b>
             </div>

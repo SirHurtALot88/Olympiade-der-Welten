@@ -15,7 +15,7 @@ import { NetzKoerper, seiteAusProfil, useNetzDaten, type NetzAnsicht } from "./S
 import { useGegnerDaten } from "../vergleich/use-gegner-daten";
 import { hatNebel, nebelBreite } from "@/lib/foundation/spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
-import { AchsenSpanne } from "../stufen-anzeige";
+import { AchsenSpanne, bereichMassstab } from "../stufen-anzeige";
 
 /** Gemerkter Wunsch (Balken oder Netz); Standard ist das NETZ (Chris, 21.12.), wer BALKEN gewählt hat, behält sie. */
 const ANSICHT_SCHLUESSEL = "oly-profil-disziplinen-ansicht";
@@ -149,7 +149,7 @@ export function StartSaeulen({
               </div>
               <div className="sps-ach">
                 <span>{BEREICH_NAME[achse]}</span>
-                {nebel ? <AchsenSpanne modell={modell} achse={achse} /> : <WertKaestchen wert={kopfWert} skala="fest" feldName="Fest 0 bis 100" tip="Mittel der Disziplin-Eignungen" text={zahl(kopfWert, 0)} />}
+                {nebel ? <AchsenSpanne modell={modell} achse={achse} /> : <WertKaestchen wert={kopfWert} {...bereichMassstab(modell, achse)} tip={["Mittel der Disziplin-Eignungen", bereichMassstab(modell, achse).tip].filter(Boolean).join(" · ")} text={zahl(kopfWert, 0)} />}
               </div>
             </div>
           );

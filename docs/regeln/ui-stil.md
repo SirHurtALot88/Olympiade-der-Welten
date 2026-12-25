@@ -225,7 +225,7 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 
 ## Kaderkarte, Achsenwerte, Hover (Chris, 21.12.)
 
-- **POW/SPE/MEN/SOC = Schnitt der drei Attribute der Achse** (`lib/foundation/achsen-schnitt.ts`, `achsenWert`; Gruppen wie im Profil). Gilt auf Kaderkarte, Profil, Achsen-Rängen. Nur wo ausdrücklich Disziplinen stehen (Depth Chart, „beste 6“), bleibt es der Schnitt der Disziplinen.
+- **POW/SPE/MEN/SOC:** siehe „Bereichswerte POW, SPE, MEN, SOC eines Spielers“ weiter unten (die Fassung „Schnitt der drei Attribute“ vom 21.12. ist zurückgenommen).
 - **Kaderkarte ohne CA/PO-Sterne.** Auswahlliste „Sortieren“ dunkel mit heller Schrift (`color-scheme: dark`).
 - **Hover kurz und tabellarisch:** Zeile je Wert, höchstens eine Zeile Regel (`Tipp` mit `tabelle` in `TrainingModern.tsx`); keine Absatz-Hover.
 - **CSS-Klassen allgemein benannter Seiten immer unter der Seitenwurzel** (`.oly-vst …`); ein loses `.bank img` verkleinerte im Produktionsbau die Porträts der Depth-Chart-Bank (Wächter `tests/achsen-schnitt.test.ts`).
@@ -268,12 +268,11 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 
 ## Bereichswerte POW, SPE, MEN, SOC eines Spielers (Chris, 25.12.)
 
-„Wir wollen es ja relativ sehen im Vergleich zur Liga. Weil wenn wir einfach nur den Durchschnitt zeigen, sagt er halt wenig aus.“
+„hier waren übrigens nicht die AVGs der attribute sondern die der diszis das hast du falsch gefixt wir haben hier den schnitt der jeweils 5 diszis“
 
-- Überall derselbe Wert wie im Spielerprofil: Schnitt der drei Attribute auf der Skala der Stärke (`lib/foundation/bereich-relativ.ts`). Die Skala misst an allen Spielern im Spiel, nicht nur an der eigenen Liga.
-- Nur Anzeige: Spiel, KI, Markt und Scouting-Aufträge rechnen mit den Rohwerten. Team-Bereichswerte, einzelne Attribute, Stärke und das Disziplin-Netz bleiben unverändert.
-- Neue Stelle mit Spieler-Bereichswerten: `bereichRelativ` / `bereichSpanneRelativ`, Farbgrenzen mit `bereichGrenzenRelativ` mitziehen.
+- Der Bereichswert ist der **Schnitt der jeweils fünf Disziplinen** des Bereichs (`coreStats`, gelesen über `achsenWert` in `lib/foundation/achsen-schnitt.ts`). Nicht der Schnitt der drei Attribute und nicht auf die Stärke-Skala umgerechnet: die Disziplinwerte sind schon Eignungen von 1 bis 100.
+- Gilt auf Kaderkarte, Profil, Listen, Markt, Draft, Scouting, Rängen, Verhandlung und Arena; Fremde im Nebel zeigen die Spanne um genau diese Zahl (`sicht.achsen`). Scouting-Aufträge „POW ab X“ und KI rechnen mit derselben Zahl.
+- Der Schnitt der drei Attribute gehört nur in die Attribut-Kästen (Profil „Attribute“, „Potenzial“, Entwicklungstabelle); dort steht er wie bisher auf der Skala der Stärke (`bereichSkalaFuer`, `attributAchsen`).
 
-**Farbe (Chris, 25.12.):** „Weil jetzt auf die ganze Welt gesehen ist ein 55er Wert vielleicht ja nicht relevant, aber jetzt zum Start in unserer Liga könnte das ja schon zu den besseren Spielern gehören. Ich würde es aufs Relative ändern.“ Die Zahl bleibt auf der Skala aller Spieler, die FARBE vergleicht mit der Liga (beste sechs je Kader, `bereichLigaFelder` / `bereichLigaGrenzen` in `lib/foundation/bereich-relativ.ts`): auf Markt, Draft, Scouting, Listen die Liga des Betrachters, im Profil und auf der Teamseite die dort gezeigte Liga. Solange die Kader fast leer sind (Draft-Beginn), gilt der bisherige Maßstab. Hover: „Farbe: Vergleich mit deiner Liga“.
+**Farbe (Chris, 25.12.):** „Weil jetzt auf die ganze Welt gesehen ist ein 55er Wert vielleicht ja nicht relevant, aber jetzt zum Start in unserer Liga könnte das ja schon zu den besseren Spielern gehören. Ich würde es aufs Relative ändern.“ Die FARBE vergleicht mit der Liga (beste sechs je Kader, `bereichLigaFelder` / `bereichLigaGrenzen` in `lib/foundation/bereich-relativ.ts`): auf Markt, Draft, Scouting, Listen die Liga des Betrachters, im Profil und auf der Teamseite die dort gezeigte Liga. Solange die Kader fast leer sind (Draft-Beginn), gilt der bisherige Maßstab. Hover: „Farbe: Vergleich mit deiner Liga“.
 
-**Offen:** Die Schwelle „POW ab X“ im Scouting-Auftrag vergleicht mit dem gespeicherten Kernwert (`coreStats`), nicht mit der Zahl auf der Karte (Schnitt der Attribute). Ein Angleichen ändert, wen Aufträge finden, und steht aus.
