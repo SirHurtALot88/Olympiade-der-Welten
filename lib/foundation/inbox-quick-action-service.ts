@@ -1,6 +1,7 @@
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { describeInboxTargetDestination } from "@/lib/foundation/inbox-target-labels";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { merkeHandStufe } from "@/lib/training/start-stufe";
 
 export type InboxQuickActionKind = "apply" | "navigate" | "dismiss";
 
@@ -24,10 +25,11 @@ const HEALTH_SOURCES_WITH_LIGHT_TRAINING = new Set([
 ]);
 
 function setPlayerTrainingMode(gameState: GameState, playerId: string, mode: PlayerTrainingMode): GameState {
-  return {
-    ...gameState,
-    players: gameState.players.map((player) => (player.id === playerId ? { ...player, trainingMode: mode } : player)),
-  };
+  return merkeHandStufe(
+    { ...gameState, players: gameState.players.map((player) => (player.id === playerId ? { ...player, trainingMode: mode } : player)) },
+    playerId,
+    mode,
+  );
 }
 
 export function getInboxQuickActions(item: GameInboxItem): InboxQuickAction[] {

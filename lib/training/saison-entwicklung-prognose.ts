@@ -27,6 +27,7 @@ import { fuehreTagZusammen, leistungsErwartungJeTag, type AttributWerte } from "
 import { berechneSpieltagsZuwachs, bestimmeAusfallSpielerFuerSpieltag, hatVollenAttributbogen } from "@/lib/training/spieltag-training";
 import type { TrainingsGuete } from "@/lib/training/trainings-guete";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { erwarteteEinsatzLeistung, spielForecastTage } from "@/lib/training/spiel-forecast";
 import { addiereTagesQuellen, leereQuellen, type TagesQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 
 export type SaisonEntwicklungsPrognose = {
@@ -45,6 +46,11 @@ export type SaisonEntwicklungsPrognose = {
   abbauSumme: number;
   /** T + L - A, Summe ueber die zwoelf Attribute. */
   nettoSumme: number;
+  /** Nur Anzeige: der Teil von `training`, der ohne Training kaeme (Grundentwicklung bzw. Entfaltung), je Attribut. */
+  grund: AttributWerte;
+  grundSumme: number;
+  /** Erwartete Einsaetze im Fenster (Spiel-Forecast), `null` ohne Forecast (Leistung dann gleichmaessig je Spieltag). */
+  einsaetze: number | null;
   /** Woher die Punkte kommen (Einsaetze, Training, Einrichtung, Anlage, Entfaltung, Alter ...), nur Anzeige; die Teile ergeben T, L und A. */
   quellen: ZuwachsQuellen;
   /** Herkunft des ersten trainierten Spieltags: Faktoren, mit denen die schon gebuchten Tage fuer die Anzeige aufgeteilt werden (nur Anzeige), `null` ohne Training. */
@@ -149,6 +155,15 @@ export function prognostiziereSaisonEntwicklung(input: {
   let guete: TrainingsGuete | null = null;
   let referenzQuellen: TagesQuellen | null = null;
   let ersterTrainingsSpieltag: SaisonEntwicklungsPrognose["ersterTrainingsSpieltag"] = null;
+  // Spiel-Forecast (25.12.): Leistung nur an Spieltagen mit erwartetem Einsatz, Erschoepfung aus Training und Einsaetzen. Gedankenspiele
+  // (ganze Saison, angenommene Leistung) rechnen wie bisher.
+  const forecast = mitEntwicklung && !input.abSaisonstart && !input.leistungAnnahme ? spielForecastTage(gameState, input.player.id, modus) : null;
+  const forecastJeTag = new Map((forecast ?? []).map((t) => [t.matchdayId, t] as const));
+  const akku = input.player.seasonTrainingAccumulator;
+  const gebuchterVerlauf = akku && akku.seasonId === gameState.season.id ? (akku.verlauf ?? []) : [];
+  const einsatzVerlauf: Array<{ m: string; s: string; y?: Record<string, number> }> = [...gebuchterVerlauf];
+  const grund: AttributWerte = {};
+  let einsaetze = 0;
   for (const matchdayId of fenster) {
     if (bestimmeAusfallSpielerFuerSpieltag(gameState, matchdayId).has(input.player.id)) {
       verletzt += 1;
@@ -156,7 +171,17 @@ export function prognostiziereSaisonEntwicklung(input: {
     }
     if (!ersterTrainingsSpieltag) ersterTrainingsSpieltag = { matchdayId, nummer: ids.indexOf(matchdayId) + 1 };
     if (!input.ziel) continue;
-    const schritt = berechneSpieltagsZuwachs({ gameState, player, ziel: input.ziel, quelle: input.quelle, modus, saisonStart });
+    const plan = forecastJeTag.get(matchdayId) ?? null;
+    // Wie die Buchung: `player.fatigue` ist das Match-Konto, „muede“ meint Konto plus Trainingsschicht.
+    const schritt = berechneSpieltagsZuwachs({
+      gameState,
+      player: plan ? { ...player, fatigue: plan.konto } : player,
+      ziel: input.ziel,
+      quelle: input.quelle,
+      modus,
+      saisonStart,
+      ...(plan ? { erschoepfung: plan.konto + plan.schichtVorher } : {}),
+    });
     if (!schritt) continue;
     trainiert += 1;
     if (trainiert === 1) {
@@ -164,11 +189,24 @@ export function prognostiziereSaisonEntwicklung(input: {
       referenzQuellen = schritt.quellen;
     }
     const vorher = attributeVon(player)!;
+    let leistungHeute = leistungJeTag;
+    if (forecast) {
+      leistungHeute = plan?.einsatz
+        ? erwarteteEinsatzLeistung({ gameState, player, disziplinId: plan.einsatz.disziplinId, matchdayId, bisher: einsatzVerlauf })
+        : {};
+      if (plan?.einsatz) {
+        einsaetze += 1;
+        einsatzVerlauf.push({ m: matchdayId, s: "t", y: { [plan.einsatz.disziplinId]: 0 } });
+      }
+    }
     // Regel alt (ohne Entwicklung je Spieltag): nur der Zuwachs, genau wie die Alt-Buchung (`bucheZuwachsAufAttribute`).
     const tag = mitEntwicklung
-      ? fuehreTagZusammen({ vorher, deckel: schritt.deckel, t: schritt.zuwachs, a: schritt.abbau, l: leistungJeTag, saisonRest: schritt.saisonRest })
+      ? fuehreTagZusammen({ vorher, deckel: schritt.deckel, t: schritt.zuwachs, a: schritt.abbau, l: leistungHeute, saisonRest: schritt.saisonRest })
       : { t: schritt.zuwachs as AttributWerte, p: {} as AttributWerte, a: {} as AttributWerte };
     addiere(training, tag.t);
+    for (const [attribute, wert] of Object.entries(tag.t) as Array<[PlayerGeneratorAttributeName, number]>) {
+      grund[attribute] = r3((grund[attribute] ?? 0) + wert * (schritt.grundAnteil?.[attribute] ?? 0));
+    }
     addiere(leistung, tag.p);
     addiere(abbau, tag.a);
     addiereTagesQuellen(quellen, { t: summe(tag.t), l: summe(tag.p), a: summe(tag.a) }, schritt.quellen);
@@ -177,8 +215,9 @@ export function prognostiziereSaisonEntwicklung(input: {
       const faktor = formel.alter * formel.potenzial;
       rechnung.training += formel.roh.training;
       rechnung.grund += formel.roh.grund;
-      rechnung.leistung += leistungRoh;
-      rechnung.nachFaktoren += (formel.roh.training + formel.roh.grund) * faktor + leistungNach;
+      const heuteNach = forecast ? summe(leistungHeute) : leistungNach;
+      rechnung.leistung += forecast ? (formelStart && formelStart.gesamt > 1e-6 ? heuteNach / formelStart.gesamt : 0) : leistungRoh;
+      rechnung.nachFaktoren += (formel.roh.training + formel.roh.grund) * faktor + heuteNach;
       rechnung.angekommen += summe(tag.t) + summe(tag.p);
       rechnung.abbau += summe(tag.a);
     }
@@ -206,6 +245,9 @@ export function prognostiziereSaisonEntwicklung(input: {
     leistungSumme: summe(leistung),
     abbauSumme: summe(abbau),
     nettoSumme: r3(summe(training) + summe(leistung) - summe(abbau)),
+    grund,
+    grundSumme: summe(grund),
+    einsaetze: forecast ? einsaetze : null,
     quellen,
     referenzQuellen,
     rechnung,

@@ -23,6 +23,8 @@ export type TischBudget = {
   gehalt: TopfVorherNachher | null;
   /** Im Startdraft: das Gehalt, das über den Gehaltstopf hinaus aus derselben Kasse wie die Ablöse kommt. */
   gehaltAusKasse: number;
+  /** Im Startdraft zählt statt des Gehaltstopfs der Wunsch des Vorstands (dieselbe Zahl wie in der Spalte daneben), sonst `null`. */
+  gehaltsWunsch?: number | null;
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -31,6 +33,15 @@ function topf(vorher: number, abzug: number, gesperrt: number): TopfVorherNachhe
   const rest = r2(vorher - abzug);
   const fehlt = gesperrt > 0.004 ? r2(gesperrt) : 0;
   return { vorher: r2(vorher), nachher: Math.max(0, rest), fehlt, darueber: fehlt === 0 && rest < -0.004 ? r2(-rest) : 0 };
+}
+
+/**
+ * Im Startdraft rechnet der Server den Wunsch (`mein.geld`) auf dem vollen Spielstand; der Browser kennt nur den Nebel-Stand und käme auf
+ * eine leicht andere Zahl. Der Tisch nimmt darum die Werte, die auch die Spalte daneben zeigt.
+ */
+export function mitWunschDerSpalte<T extends { daten: GeldDaten } | null>(geld: T, wunsch: number | null, gehaltBisher: number): T {
+  if (!geld?.daten.draft || wunsch == null) return geld;
+  return { ...geld, daten: { ...geld.daten, draft: { ...geld.daten.draft, wunsch, gehaltBisher } } };
 }
 
 export function tischBudget(
@@ -60,8 +71,10 @@ export function tischBudget(
     const abzug = fee + eingabe.handgeld + mehr;
     // Die Sperre hält zusätzlich Fixkosten zurück; ihr Fehlbetrag gewinnt, sonst stünde hier „0,0 frei“ neben „es fehlen 0,4“.
     const gesperrt = pruefung && !pruefung.passt ? Math.max(abzug - daten.draft.kasse.frei, pruefung.fehltTransfer) : 0;
-    const gehalt = topf(daten.draft.gehaltFrei, salary, 0);
-    return { abloese: topf(daten.draft.kasse.frei, abzug, gesperrt), gehalt: { ...gehalt, darueber: 0 }, gehaltAusKasse: mehr };
+    const wunsch = daten.draft.wunsch ?? null;
+    const gehalt =
+      wunsch != null ? topf(wunsch - daten.draft.gehaltBisher, salary, 0) : { ...topf(daten.draft.gehaltFrei, salary, 0), darueber: 0 };
+    return { abloese: topf(daten.draft.kasse.frei, abzug, gesperrt), gehalt, gehaltAusKasse: mehr, gehaltsWunsch: wunsch };
   }
 
   const abloeseVorher = pruefung ? pruefung.transferNach + fee : daten.transfer.frei;

@@ -271,7 +271,8 @@ export function setTeamCaptain(gameState: GameState, teamId: string, playerId: s
 
   const captain = buildCaptainRecordForPlayer(gameState, teamId, player);
   let wechsel: TeamCaptainRecord["wechsel"] = bisher?.wechsel ?? null;
-  if (bisher && bisher.playerId !== playerId && gebucht > 0 && kapitaensProfilAktiv(gameState)) {
+  // Wer den Klub verlassen hat, wird nicht abgesetzt: die Neuwahl ist kein „Wechsel“ und kostet nichts (25.12.).
+  if (bisher && bisher.playerId !== playerId && gebucht > 0 && kapitaensProfilAktiv(gameState) && !kapitaenIstWeg(gameState, teamId, bisher)) {
     if (bisher.wechsel) {
       throw new Error("Der Kapitän wurde in dieser Saison schon einmal gewechselt. Der nächste Wechsel ist zur Saisonpause frei.");
     }
@@ -292,6 +293,9 @@ export function setTeamCaptain(gameState: GameState, teamId: string, playerId: s
   };
 }
 
+const kapitaenIstWeg = (gameState: GameState, teamId: string, record: Pick<TeamCaptainRecord, "playerId">) =>
+  !gameState.rosters.some((r) => r.teamId === teamId && r.playerId === record.playerId);
+
 function mitSchnappschuss(gameState: GameState, teamId: string, record: TeamCaptainRecord): TeamCaptainRecord {
   return kapitaensProfilAktiv(gameState) ? { ...record, profilStand: profilStandVon(gameState, teamId, record) } : record;
 }
@@ -302,6 +306,7 @@ export function kapitaensWechselStatus(gameState: GameState, teamId: string): { 
   if (!bisher || anzahlGebuchterSpieltage(gameState) === 0 || !kapitaensProfilAktiv(gameState)) {
     return { frei: true, moeglich: true, text: "Vor dem ersten Spieltag ist die Wahl frei." };
   }
+  if (kapitaenIstWeg(gameState, teamId, bisher)) return { frei: true, moeglich: true, text: "Dein Kapitän hat den Klub verlassen, die Neuwahl ist frei." };
   if (bisher.wechsel) return { frei: false, moeglich: false, text: "Der eine Wechsel dieser Saison ist verbraucht; zur Saisonpause wieder frei." };
   return { frei: false, moeglich: true, text: "Ein Wechsel mitten in der Saison kostet den ganzen Kader 3 Moral; der Neue wirkt am ersten Spieltag halb." };
 }

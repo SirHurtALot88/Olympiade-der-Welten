@@ -19,7 +19,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
 import { spieltagStand } from "@/lib/season/spieltag-stand";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
-import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
+import { dauerkartenSchonInKasse, erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
 import { heimSpieltage } from "@/lib/arena/arena-stand";
 import { istJeSpieltagSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
@@ -224,13 +224,25 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const ereignisGebucht = saisonendeGebucht ? 0 : r2((f?.guvPosten ?? []).filter((p) => p.counted && p.key === "ereignisse").reduce((x, p) => x + p.amount, 0));
   const vorschussOffen = saisonendeGebucht ? [] : offeneVorschussRaten(gameState, teamId);
   const vorschussSumme = r2(vorschussOffen.reduce((x, p) => x + p.betrag, 0));
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - ereignisGebucht + vorschussSumme - jeSpieltagGebucht - kreditTilgung - abfindungRaten - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
+  // DAUERKARTEN (25.12.): die Wahl zahlt sofort in die Kasse und steht in keiner Spieltagsbuchung, die GuV fuehrt sie trotzdem. Ohne diesen Abzug
+  // zaehlte die Prognose das Geld doppelt.
+  const dauerInKasse = saisonendeGebucht ? 0 : dauerkartenSchonInKasse(gameState, teamId);
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - ereignisGebucht + vorschussSumme - jeSpieltagGebucht - dauerInKasse - kreditTilgung - abfindungRaten - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
         ...(f?.guvPosten ?? [])
           .filter((p) => p.counted && p.key !== "transfers" && p.key !== "ereignisse" && Math.abs(p.amount) > 0.004)
-          .map((p) => ({ key: p.key, label: p.label, betrag: r2(p.amount) })),
+          // Tickets stehen getrennt: Tageskasse der Spiele und Dauerkarten.
+          .flatMap((p) =>
+            p.teile
+              ? p.teile
+                  .filter((t) => Math.abs(t.amount) > 0.004)
+                  .map((t) => ({ key: t.key === "spiele" ? p.key : "dauerkarten", label: t.key === "spiele" ? "Ticket-Einnahmen Spiele" : t.label, betrag: r2(t.amount) }))
+              : [{ key: p.key as string, label: p.label, betrag: r2(p.amount) }],
+          ),
+        // Sofort bezahlte Dauerkarten liegen schon in der Kasse: sie stehen oben in der GuV, kommen aber nicht noch einmal.
+        ...(dauerInKasse > 0.004 ? [{ key: "dauerkarten_erhalten", label: "Abzüglich: Dauerkarten schon in der Kasse", betrag: r2(-dauerInKasse) }] : []),
         ...(Math.abs(jeSpieltagGebucht) > 0.004
           ? [{ key: "spieltag_gebucht", label: "Abzüglich: schon je Spieltag gebucht", betrag: r2(-jeSpieltagGebucht) }]
           : []),

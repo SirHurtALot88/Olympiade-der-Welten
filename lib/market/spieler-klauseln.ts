@@ -153,7 +153,7 @@ export function spielerForderungFuer(gameState: GameState, playerId: string, kae
 
 /**
  * Gehaltsfaktor aus der Forderung: gewaehrt = Rabatt, nicht gewaehrt = Aufschlag, keine Forderung = 1. Bei der Ausstiegsklausel haengt der Rabatt an der gewaehlten Hoehe
- * (`vielfaches`, ohne Angabe sein Wunsch): ueber seinem Wunsch mehr Rabatt, darunter weniger.
+ * (`vielfaches`, ohne Angabe sein Wunsch): unter seinem Wunsch mehr Rabatt, darueber weniger.
  */
 export function klauselFaktor(forderung: SpielerForderung | null, gewaehrt: boolean, vielfaches?: number | null): number {
   if (!forderung) return 1;

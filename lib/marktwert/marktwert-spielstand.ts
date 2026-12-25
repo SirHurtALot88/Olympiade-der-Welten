@@ -39,7 +39,16 @@ export const RUF_NEUTRAL = 0.25;
 export type MwBuchZeile = [number, number, number, number | null];
 
 /** `seasonState.marktwertBuch`: gezeigter Marktwert, Zielwert und die Staerke-Anker je Spieler. `tag` = Spieltage, die schon fortgeschrieben sind (je Spieltag genau einmal). */
-export type MarktwertBuch = { saison: string; tag: number; letzter?: string | null; werte: Record<string, MwBuchZeile> };
+export type MarktwertBuch = {
+  saison: string;
+  tag: number;
+  letzter?: string | null;
+  werte: Record<string, MwBuchZeile>;
+  /** Verlauf der laufenden Saison (Chris, 25.12.): Nummern der fortgeschriebenen Spieltage … */
+  tage?: number[];
+  /** … und je Kaderspieler der gezeigte Wert dieser Tage (eine Stelle), hinten bündig zu `tage`. Fehlt in alten Spielständen. */
+  verlauf?: Record<string, number[]>;
+};
 
 type Quelle = Pick<GameState, "players" | "season" | "seasonState" | "rosters"> & {
   playerLifecycle?: GameState["playerLifecycle"];
@@ -299,6 +308,11 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
   const neueSaison = !buch || buch.saison !== gameState.season.id;
   const anteil = saisonAnteil(gameState);
   const werte: Record<string, MwBuchZeile> = {};
+  // Verlauf je Spieltag nur für Kaderspieler; frühere Saisons behalten nur ihren Endwert im Archiv, deshalb beginnt er je Saison neu.
+  const nr = Number(/(\d+)$/.exec(matchdayId)?.[1]);
+  const imKader = new Set(Number.isFinite(nr) ? (gameState.rosters ?? []).map((r) => r.playerId) : []);
+  const altTage = neueSaison ? [] : (buch?.tage ?? []);
+  const verlauf: Record<string, number[]> = {};
   for (const p of gameState.players) {
     const lw = leistungswertFuer(p);
     if (lw <= 0) continue;
@@ -310,8 +324,9 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
     const ereignis = ereignisIds?.has(p.id) || (alt != null && alt[0] > 0 && Math.abs(ziel / alt[0] - 1) >= Z.sprungSchwelle);
     const gezeigt = alt ? gedaempft(alt[0], ziel, ereignis ? Z.sprung : Z.daempfung) : ziel;
     werte[p.id] = [r2(gezeigt), r2(ziel), r2(g0), g1 == null ? null : r2(g1)];
+    if (imKader.has(p.id)) verlauf[p.id] = [...(neueSaison ? [] : (buch?.verlauf?.[p.id] ?? [])), Math.round(gezeigt * 10) / 10];
   }
-  const neu: MarktwertBuch = { saison: gameState.season.id, tag: (neueSaison ? 0 : buch!.tag) + 1, letzter: matchdayId, werte };
+  const neu: MarktwertBuch = { saison: gameState.season.id, tag: (neueSaison ? 0 : buch!.tag) + 1, letzter: matchdayId, werte, tage: Number.isFinite(nr) ? [...altTage, nr] : altTage, verlauf };
   return { ...gameState, seasonState: { ...gameState.seasonState, marktwertBuch: neu } } as T;
 }
 

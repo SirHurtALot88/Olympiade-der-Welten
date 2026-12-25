@@ -26,7 +26,21 @@ export function kapitaensPostfach(input: { gameState: GameState; saveId: string;
   const vizeText = binde.vize ? `, Vize ${binde.vize.name}` : "";
   // Delegiert (Bereich „Kapitän und Vize“ bei der KI): kein Auftrag an den Menschen, nur die Meldung, wen die KI ernannt hat.
   const delegiert = isBereichDelegiert(gameState.seasonState.teamControlSettings?.[teamId], "kapitaen");
-  if (auto && gebucht === 0 && delegiert) {
+  // Der Kapitän hat den Klub verlassen (25.12.): Aufgabe zur Neuwahl, außer die KI ist zuständig.
+  const weg = record && !delegiert && !gameState.rosters.some((r) => r.teamId === teamId && r.playerId === record.playerId);
+  if (weg) {
+    items.push({
+      ...basis,
+      itemId: `captain_missing:${saveId}:${seasonId}:${teamId}`,
+      category: "task",
+      severity: input.aktiv ? "warning" : "info",
+      status: "open",
+      title: "Kapitän neu wählen",
+      description: `${shortCode}: ${record.playerName} hat den Klub verlassen. Wähle einen neuen Kapitän.`,
+      ctaLabel: "Kapitän wählen",
+      source: "team_captain_missing",
+    });
+  } else if (auto && gebucht === 0 && delegiert) {
     items.push({
       ...basis,
       itemId: `captain_missing:${saveId}:${seasonId}:${teamId}`,

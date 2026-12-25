@@ -3,7 +3,7 @@
 /** Reiter „Suchprofile“: was der Scout sucht, breit oder tief, und ein Spieler aus der Suche (Mockup Ansicht „plan“). */
 import { useEffect, useState } from "react";
 
-import type { ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilArt, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
+import type { ScoutAuftragAchse, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { klassenAchse } from "@/lib/market/transfermarkt-weitere-filter";
@@ -11,13 +11,10 @@ import { SCOUT_KRAFT_PROFILE_MAX } from "@/lib/scouting/scout-kraft-zahlen";
 import type { ScoutPlanAnsicht } from "@/lib/scouting/scout-plan-ansicht";
 
 import { NEUES_PROFIL, spielerBild, type ProfilStand } from "./ScoutPlanSeite";
+import { ACHSEN, ALTER, ART, WECHSEL } from "./profil-marken";
 import SpielerKarte from "./SpielerKarte";
 import { fitText, Klasse, Wert } from "./Werte";
 
-const ALTER: Array<[ScoutProfilAlter, string]> = [["u21", "U21"], ["21-23", "21–23"], ["24-27", "24–27"], ["28-31", "28–31"], ["ue32", "Ü32"]];
-const ART: Array<[ScoutProfilArt, string]> = [["sofort", "Sofort stark"], ["talent", "Hohes Potenzial"], ["schnaeppchen", "Schnäppchen"], ["soeldner", "Söldner"]];
-const ACHSEN: Array<[ScoutAuftragAchse, string]> = [["pow", "POW"], ["spe", "SPE"], ["men", "MEN"], ["soc", "SOC"]];
-const WECHSEL: Array<[number | null, string]> = [[0, "Fit ab 0"], [3, "Fit ab +3"], [6, "Fit ab +6"], [null, "Alle, auch Unwillige"]];
 const KATEGORIE_ACHSE: Record<string, ScoutAuftragAchse> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 
 /** „etwa 120“: die Zahlen sind Schätzungen nach erstem Eindruck. */
@@ -60,6 +57,7 @@ export default function ProfilAnsicht(p: Props) {
   const summe = profile.reduce((s, x) => s + x.anteil, 0);
   const vorschau = zahlen?.vorschau ?? [];
   const karteId = p.gewaehlt && vorschau.some((s) => s.id === p.gewaehlt) ? p.gewaehlt : vorschau[0]?.id ?? null;
+  const karte = vorschau.find((s) => s.id === karteId) ?? null;
 
   // Der Bericht zum gezeigten Spieler kommt vom Server, sobald er ausgewählt ist.
   useEffect(() => {
@@ -290,10 +288,10 @@ export default function ProfilAnsicht(p: Props) {
           <h2>Ein Spieler aus der Suche</h2>
         </div>
         <div className="sp-pb">
-          {ansicht.bericht && ansicht.bericht.spieler.id === karteId ? (
-            <SpielerKarte bericht={ansicht.bericht} onOpenPlayer={p.onOpenPlayer} geldMax={{ marktwert: ansicht.marktwertMax, gehalt: ansicht.gehaltMax }} />
+          {karte ? (
+            <SpielerKarte spieler={karte} bericht={ansicht.bericht?.spieler.id === karte.id ? ansicht.bericht : null} onOpenPlayer={p.onOpenPlayer} geldMax={{ marktwert: ansicht.marktwertMax, gehalt: ansicht.gehaltMax }} />
           ) : (
-            <p className="sp-leer">{karteId ? "Der Scout holt die Akte …" : "Kein Spieler in der Suche."}</p>
+            <p className="sp-leer">Kein Spieler in der Suche.</p>
           )}
         </div>
         <div className="sp-fuss">

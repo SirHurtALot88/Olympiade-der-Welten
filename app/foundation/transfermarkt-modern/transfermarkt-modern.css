@@ -351,7 +351,6 @@
 .tmk .lz i{width:calc(1.3 * var(--u));height:calc(.6 * var(--u));transform:skewX(-14deg);background:var(--leise);border-radius:1px}
 .tmk .lz i.o{background:rgba(255,255,255,.1)}
 .tmk .lz-ende{font-size:calc(.86 * var(--u));color:var(--leise)}
-.tmk .lz-ende.kurz{color:var(--warn)}
 .tmk .last{display:flex;align-items:flex-end;gap:calc(.8 * var(--u));flex:1;min-height:calc(6 * var(--u));padding-top:calc(1.2 * var(--u));position:relative}
 .tmk .last>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:calc(.2 * var(--u));font-size:calc(.82 * var(--u));color:var(--leise)}
 .tmk .last>div i{display:block;width:100%;background:linear-gradient(180deg,var(--heim),rgba(242,160,61,.3));border-radius:2px 2px 0 0}
@@ -802,3 +801,64 @@
 .tmk .verl{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:0}
 .tmk .verl small{font-size:calc(.64 * var(--u));line-height:1.05;color:var(--acht);text-align:right;white-space:nowrap}
 .tmk .verl .knopf:disabled{opacity:.4}
+
+/* VERHANDLUNGSTISCH, rechte Seite (Chris 24.12.): Geldzugang grün, Abgang rot, Gehaltssumme je Saison, alle 20 Kaderränge. */
+.tmk .fw .z b.minus{color:var(--warn)}
+.tmk .fw .z b.plus{color:var(--gut)}
+.tmk .fw .z b small{white-space:nowrap}
+.tmk .ausstieg b small{display:block;font-size:calc(.66 * var(--u));letter-spacing:.06em;text-transform:uppercase;color:var(--acht)}
+.tmk .hin.kurz{cursor:help;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.tmk .gv{display:flex;flex-direction:column;gap:calc(.3 * var(--u));flex:none}
+.tmk .gv-plot{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(.6 * var(--u));height:calc(5 * var(--u));margin-top:calc(1.2 * var(--u))}
+.tmk .gv-s{display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0;padding:0 calc(.5 * var(--u))}
+.tmk .gv-saeule{position:relative;display:flex;flex-direction:column}
+.tmk .gv-saeule>b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);z-index:2;font-size:calc(.92 * var(--u));line-height:1.1;color:var(--tinte);background:var(--flaeche-1);padding:0 calc(.2 * var(--u));white-space:nowrap}
+.tmk .gv-saeule>b.minus{color:var(--warn)}
+.tmk .gv i{display:block}
+.tmk .gv-saeule i{flex:0 0 0;min-height:0}
+.tmk .gv i.alt{background:#4a5670}
+.tmk .gv i.zu{background:repeating-linear-gradient(135deg,#8d6a3c 0 3px,#4a5670 3px 6px)}
+.tmk .gv i.neu{background:var(--heim)}
+.tmk .gv-linie{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--creme);z-index:1;text-decoration:none;pointer-events:none}
+.tmk .gv-linie.apron1,.tmk .gv-leg u.apron1{border-top-color:var(--acht)}
+.tmk .gv-linie.apron2,.tmk .gv-leg u.apron2{border-top-color:var(--warn)}
+.tmk .gv-fuss{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(.6 * var(--u));text-align:center;line-height:1.15}
+.tmk .gv-fuss span{display:flex;flex-direction:column;min-width:0;white-space:nowrap}
+.tmk .gv-fuss b{font-size:calc(.86 * var(--u));color:var(--creme)}
+.tmk .gv-fuss em{font-style:normal;font-size:calc(.74 * var(--u));color:var(--heim)}
+.tmk .gv-fuss small{font-size:calc(.72 * var(--u));color:var(--leise)}
+.tmk .gv-leg{display:flex;flex-wrap:wrap;gap:calc(.15 * var(--u)) calc(.7 * var(--u));font-size:calc(.74 * var(--u));color:var(--leise)}
+.tmk .gv-leg span{display:inline-flex;align-items:center;gap:calc(.25 * var(--u));white-space:nowrap;cursor:help}
+.tmk .gv-leg b{color:var(--tinte)}
+.tmk .gv-leg i{width:calc(.7 * var(--u));height:calc(.7 * var(--u))}
+.tmk .gv-leg u{display:inline-block;width:calc(1 * var(--u));border-top:2px dashed var(--creme);text-decoration:none}
+
+.tmk .wkl.wk-eine{flex-direction:row;align-items:baseline;justify-content:space-between;gap:calc(.6 * var(--u));cursor:help;font-size:calc(.92 * var(--u));color:var(--leise);white-space:nowrap}
+.tmk .wkl.wk-eine b{color:var(--tinte)}
+.tmk .wkl.wk-eine b.plus{color:var(--gut)}
+.tmk .wkl.wk-eine b.minus{color:var(--warn)}
+.tmk .wk-sum b.plus{color:var(--gut)}
+.tmk .wk-sum b.minus{color:var(--warn)}
+
+.tmk .kr4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(.5 * var(--u));flex:none}
+.tmk .kr4-sp{display:flex;flex-direction:column;gap:calc(.18 * var(--u));min-width:0}
+.tmk .kr4-sp>em{font-style:normal;font-size:calc(.7 * var(--u));letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--tinte);border-left:calc(.22 * var(--u)) solid var(--achse);padding-left:calc(.35 * var(--u))}
+.tmk .kr4-sp.pow{--achse:var(--bereich-pow)}
+.tmk .kr4-sp.spe{--achse:var(--bereich-spe)}
+.tmk .kr4-sp.men{--achse:var(--bereich-men)}
+.tmk .kr4-sp.soc{--achse:var(--bereich-soc)}
+.tmk .kr4-sp>div{display:flex;flex-direction:column;line-height:1.12;border-top:1px solid rgba(244,230,196,.07);padding-top:calc(.12 * var(--u));white-space:nowrap;min-width:0}
+.tmk .kr4-sp>div span{font-size:calc(.72 * var(--u));color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.tmk .kr4-sp>div b{font-size:calc(.9 * var(--u));color:var(--tinte)}
+.tmk .kr4-sp s{text-decoration:none;color:var(--leise);font-weight:600}
+.tmk .kr4-sp i{font-style:normal}
+.tmk .kr4-sp i.null{color:var(--tinte)}
+
+/* Rechte Spalte enger, damit Budget, Gehaltsverlauf und alle 20 Kaderränge ohne Scrollen nebeneinander stehen. */
+.tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp{gap:calc(.45 * var(--u))}
+.tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp .fw{gap:0}
+.tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp .fw .z{padding:calc(.07 * var(--u)) 0;line-height:1.22}
+.tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp .fw .z.sum{padding-top:calc(.2 * var(--u));margin-top:calc(.1 * var(--u))}
+.tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp .fw .z.sum b{font-size:calc(1.3 * var(--u))}
+.tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp .fw .z:not(.sum) b small{display:inline;margin-left:calc(.4 * var(--u))}

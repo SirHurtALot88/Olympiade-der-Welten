@@ -21,6 +21,7 @@ import {
 } from "@/lib/foundation/battle-arena/arena-kader-adapter";
 import { tauscheSpielerOhneFigur, waehleFigurSpenderTeams } from "@/lib/foundation/battle-arena/arena-testfiguren";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { bogenKarte, gemerkteBoegen, holeTeamBogen } from "@/lib/foundation/battle-arena/arena-boegen";
 import {
   buildArenaAufstellung,
   buildArenaAufstellungBeide,
@@ -92,10 +93,10 @@ let huelleCache: Promise<ArenaHuelle> | null = null;
 function ladeArenaHuelle(): Promise<ArenaHuelle> {
   if (!huelleCache) {
     huelleCache = fetch("/mockups/battle-mode.html", { cache: "no-cache" })
-      .then(async (response) => ({
-        html: await response.text(),
-        basis: response.url,
-      }))
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`battle-mode.html ${response.status}`);
+        return { html: await response.text(), basis: response.url };
+      })
       .then(({ html, basis }) => {
         const dokument = new DOMParser().parseFromString(html, "text/html");
         const markupKnoten = dokument.querySelector(".oly-battle-arena");
@@ -121,11 +122,21 @@ function ladeArenaHuelle(): Promise<ArenaHuelle> {
         return { markup: markupKnoten.outerHTML, stylesheetHrefs, scriptSrcs };
       });
   }
-  return huelleCache;
+  // Ein gescheiterter Abruf darf nicht liegen bleiben, sonst scheitert auch „Neu versuchen“.
+  const lauf = huelleCache;
+  lauf.catch(() => {
+    if (huelleCache === lauf) huelleCache = null;
+  });
+  return lauf;
 }
 
 function sicherstelleStylesheet(href: string) {
-  if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
+  const da = document.querySelector<HTMLLinkElement>(`link[rel="stylesheet"][href="${href}"]`);
+  if (da) {
+    // Vorgeladen, aber noch ohne Wirkung (`bereiteBuehnenStilVor`).
+    if (da.media === "print") da.media = "all";
+    return;
+  }
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = href;
@@ -397,7 +408,17 @@ export default function FoundationBattleArenaHost({
   const [sheetsByPlayerId, setSheetsByPlayerId] = useState<
     Map<string, Player["attributeSheetStats"]>
   >(() => new Map());
-  const [ladeKader, setLadeKader] = useState(false);
+  // Im Spieltag von Anfang an wahr: sonst hiesse es ein Bild lang „kein Spieler mit Attribut-Bogen“, bevor der Abruf ueberhaupt startet.
+  const [ladeKader, setLadeKader] = useState(() => spieltag != null && Boolean(saveId) && saveId !== "loading-save");
+  // LADEFEHLER MIT AUSWEG (25.12.): jeder Schritt meldet sein Scheitern, „Neu versuchen“ wiederholt genau die gescheiterten.
+  const [kaderFehler, setKaderFehler] = useState(false);
+  const [arenaFehler, setArenaFehler] = useState(false);
+  const [kaderVersuch, setKaderVersuch] = useState(0);
+  const [arenaVersuch, setArenaVersuch] = useState(0);
+  const istSpieltagRef = useRef(spieltag != null);
+  istSpieltagRef.current = spieltag != null;
+  const bogenSpieltagRef = useRef<string | null>(null);
+  bogenSpieltagRef.current = gameState.matchdayState?.matchdayId ?? null;
   const [galerieOffen, setGalerieOffen] = useState(false);
 
   // TESTARENA OHNE KAHLE FIGUREN (Chris, 16.12.): nur ohne Spieltag. Spieler ohne PixelLab-Figur werden gegen Spieler mit Figur aus
@@ -434,45 +455,28 @@ export default function FoundationBattleArenaHost({
         ].filter(Boolean),
       ),
     ];
-    if (teamIds.length === 0) return;
+    if (teamIds.length === 0) {
+      setLadeKader(false);
+      return;
+    }
     let abgebrochen = false;
+    const spieltagsAnsicht = istSpieltagRef.current;
     setLadeKader(true);
+    setKaderFehler(false);
     Promise.all(
-      teamIds.map(async (teamId) => {
-        const params = new URLSearchParams({ saveId, teamId });
-        if (activeManagerTeamId)
-          params.set("requestingTeamId", activeManagerTeamId);
-        const response = await fetch(
-          `/api/singleplayer-state/team-roster-sheets?${params.toString()}`,
-          {
-            cache: "no-store",
-          },
-        );
-        if (!response.ok)
-          return [] as {
-            playerId: string;
-            attributeSheetStats: Player["attributeSheetStats"];
-          }[];
-        const payload = (await response.json()) as {
-          ok?: boolean;
-          sheets?: {
-            playerId: string;
-            attributeSheetStats: Player["attributeSheetStats"];
-          }[];
-        };
-        return payload.sheets ?? [];
+      teamIds.map((teamId) => {
+        const bogen = holeTeamBogen({ saveId, matchdayId: bogenSpieltagRef.current, teamId, requestingTeamId: activeManagerTeamId });
+        // Testansicht: ein fehlender Bogen laesst nur dieses Team leer. Im Spieltag meldet sich der Fehler mit „Neu versuchen“.
+        return spieltagsAnsicht ? bogen : bogen.catch(() => []);
       }),
     )
       .then((ergebnisse) => {
+        if (!abgebrochen) setSheetsByPlayerId(bogenKarte(ergebnisse));
+      })
+      .catch((error: unknown) => {
         if (abgebrochen) return;
-        const naechsteMap = new Map<string, Player["attributeSheetStats"]>();
-        for (const sheets of ergebnisse) {
-          for (const sheet of sheets) {
-            if (sheet.attributeSheetStats)
-              naechsteMap.set(sheet.playerId, sheet.attributeSheetStats);
-          }
-        }
-        setSheetsByPlayerId(naechsteMap);
+        console.error("[arena] Boegen der Teams nicht geladen", error);
+        setKaderFehler(true);
       })
       .finally(() => {
         if (!abgebrochen) setLadeKader(false);
@@ -496,7 +500,20 @@ export default function FoundationBattleArenaHost({
     entwurfsGruppeSchluessel,
     figurSpenderSchluessel,
     activeManagerTeamId,
+    kaderVersuch,
   ]);
+  // Bis die frischen Boegen da sind, zeigt der Vorraum die zuletzt geholten dieses Spieltags (aus der Ladephase davor).
+  const boegenImVorraum = useMemo(
+    () =>
+      !ladeKader && !kaderFehler
+        ? sheetsByPlayerId
+        : saveId
+          ? gemerkteBoegen(
+              [heimTeamId, gastTeamId].map((teamId) => ({ saveId, matchdayId: gameState.matchdayState?.matchdayId, teamId, requestingTeamId: activeManagerTeamId })),
+            )
+          : null,
+    [ladeKader, kaderFehler, sheetsByPlayerId, saveId, heimTeamId, gastTeamId, gameState.matchdayState?.matchdayId, activeManagerTeamId],
+  );
 
   // VERLETZUNG IM MOTOR (Chris, 18.11., docs/design/verletzung-regel-18-11.md Luecke D/B): derselbe
   // Verletzungsstand wie Vorlauf, Arena-Eingabe-Hash und Buchung — ein heute Verletzter tritt auch auf der
@@ -896,22 +913,28 @@ export default function FoundationBattleArenaHost({
   // VORHERIGEN Team-Paars traegt (s. gerenderterKader-Kommentar unten fuer den zweiten,
   // gravierenderen Effekt derselben Ursache).
   const keinHeimKader =
-    !ladeKader && heimTeamId !== "" && heimKader.length === 0;
+    !ladeKader && !kaderFehler && heimTeamId !== "" && heimKader.length === 0;
   const keinGastKader =
-    !ladeKader && gastTeamId !== "" && gastKader.length === 0;
+    !ladeKader && !kaderFehler && gastTeamId !== "" && gastKader.length === 0;
 
   // Die Huelle wird EINMAL geladen (nicht bei jedem Team-Wechsel neu awaited) und als
   // fertig aufgeloester Wert gehalten, nicht als Promise.
   const [huelle, setHuelle] = useState<ArenaHuelle | null>(null);
   useEffect(() => {
     let abgebrochen = false;
-    ladeArenaHuelle().then((geladen) => {
-      if (!abgebrochen) setHuelle(geladen);
-    });
+    ladeArenaHuelle().then(
+      (geladen) => {
+        if (!abgebrochen) setHuelle(geladen);
+      },
+      (error: unknown) => {
+        console.error("[arena] Arena-Seite nicht geladen", error);
+        if (!abgebrochen) setArenaFehler(true);
+      },
+    );
     return () => {
       abgebrochen = true;
     };
-  }, []);
+  }, [arenaVersuch]);
 
   // DER GERENDERTE KADER — bewusst getrennt von heimKader/gastKader (den ROH-Werten fuer
   // das GERADE GEWAEHLTE Team-Paar).
@@ -938,13 +961,13 @@ export default function FoundationBattleArenaHost({
     gastKader: typeof gastKader;
   } | null>(null);
   useEffect(() => {
-    if (ladeKader || verletzung.laedt) return;
+    if (ladeKader || kaderFehler || verletzung.laedt) return;
     if (heimKader.length === 0 || gastKader.length === 0) {
       setGerenderterKader(null);
       return;
     }
     setGerenderterKader({ heimTeamId, gastTeamId, heimKader, gastKader });
-  }, [ladeKader, verletzung.laedt, heimKader, gastKader, heimTeamId, gastTeamId]);
+  }, [ladeKader, kaderFehler, verletzung.laedt, heimKader, gastKader, heimTeamId, gastTeamId]);
 
   // War schon einmal eine Motor-Instanz eingehaengt? Nur dann gibt es ueberhaupt etwas,
   // auf dessen Fertigwerden das naechste Einhaengen warten muesste (s. Kommentar im
@@ -1304,8 +1327,14 @@ export default function FoundationBattleArenaHost({
         });
         setMotorBereit(false);
         setEndeInfo(null);
-        const bereit = await warteAufMotor(15000);
+        let bereit = await warteAufMotor(15_000);
+        if (!bereit && meineNr === mountNrRef.current) {
+          // Nicht still aufgeben: der Vorraum bietet „Neu versuchen“ an, ein nur langsamer Motor darf trotzdem noch kommen.
+          setArenaFehler(true);
+          bereit = await warteAufMotor(120_000);
+        }
         if (!bereit || meineNr !== mountNrRef.current) return;
+        setArenaFehler(false);
         container.querySelector<HTMLElement>("#t2")?.click();
         const disziplin = aktuelleDisziplinRef.current;
         if (disziplin) {
@@ -1350,7 +1379,22 @@ export default function FoundationBattleArenaHost({
     bahnPodStaffel,
     verletzungsstandHeute,
     verletzung.laedt,
+    arenaVersuch,
   ]);
+
+  // „Neu versuchen“ im Vorraum: nur, was gescheitert ist. Die gemountete Signatur wird vergessen, damit der Motor neu eingehaengt wird.
+  const ladefehler = kaderFehler || verletzung.fehler || arenaFehler;
+  const versucheNeu = () => {
+    if (kaderFehler) setKaderVersuch((nr) => nr + 1);
+    if (verletzung.fehler) verletzung.erneut();
+    if (arenaFehler) {
+      gemounteteSignaturRef.current = null;
+      gemounteterSpieltagRef.current = null;
+      gemounteteNutzlastRef.current = null;
+      setArenaFehler(false);
+      setArenaVersuch((nr) => nr + 1);
+    }
+  };
 
   // SPIELTAGS-ANSICHT: Disziplinwechsel (D1 -> D2) stellt den LAUFENDEN Motor um, statt ihn neu
   // aufzubauen -- dieselbe Nutzlast traegt Saat, Mutatoren und Pods beider Spieltags-Disziplinen.
@@ -1475,12 +1519,12 @@ export default function FoundationBattleArenaHost({
     // KEIN EIGENER LADEBILDSCHIRM MEHR (18.12., Chris: „der Screen ist überflüssig“): die Duell-Aufstellung steht sofort da, die
     // Arena baut sich im Hintergrund auf; „Zur Arena“ wird mit einem kleinen Fortschrittsbalken erst klickbar, wenn alles bereit ist.
     // Der Ladebildschirm bleibt nur als Rückfall, wenn die Vorstellung schon bestätigt war und die Arena danach neu aufgebaut wird.
-    // Die Vorstellung rechnet mit den Attribut-Boegen beider Teams (Gegner-Zahlen); sie erscheint erst, wenn die da sind
-    // (`gerenderterKader` wird erst nach dem Nachladen gesetzt) -- sonst stuenden kurz falsche Gegnerwerte im Bild.
+    // Die Vorstellung rechnet mit den Attribut-Boegen beider Teams. Im Duell steht sie sofort (25.12., Chris: der Screen mit den Teams
+    // „sollte eigentlich vorher da sein“) und laesst die Gegner-Zahlen offen, bis die Boegen da sind; falsche stehen nie im Bild.
     const arenaGeladen = !ladeKader && motorBereit;
     const vorraumPhase: "laden" | "vorstellung" | null = kaderFehlt
       ? null
-      : !vorstellungErledigt && endeInfo == null && !ladeKader && gerenderterKader != null
+      : !vorstellungErledigt && endeInfo == null && (vorraumArt === "duell" || (!ladeKader && gerenderterKader != null))
         ? "vorstellung"
         : !arenaGeladen
           ? "laden"
@@ -1490,8 +1534,12 @@ export default function FoundationBattleArenaHost({
       aufstellungDa: gerenderterKader != null,
       motorBereit,
     });
-    const ladeAnteil = ladeSchritte.reduce((summe, schritt) => summe + (schritt.status === "fertig" ? 1 : schritt.status === "laeuft" ? 0.4 : 0), 0) / ladeSchritte.length;
+    // Fortsetzung des Balkens aus der Ladephase davor (Wertung und Duelle stehen dort bis 80 %).
+    const ladeAnteil = 0.8 + 0.2 * ladeSchritte.reduce((summe, schritt) => summe + (schritt.status === "fertig" ? 1 : schritt.status === "laeuft" ? 0.4 : 0), 0) / ladeSchritte.length;
     const ladeText = ladeSchritte.find((schritt) => schritt.status === "laeuft")?.label ?? null;
+    const stoerung = ladefehler
+      ? { text: "Die Arena konnte nicht geladen werden. Dein Spielstand ist unverändert.", fehler: true, onErneut: versucheNeu }
+      : null;
     const quickSimMitStart = () => {
       if (!arenaGeladen) return;
       setVorstellungErledigt(true);
@@ -1532,6 +1580,7 @@ export default function FoundationBattleArenaHost({
         >
         <ArenaVollflaecheBuehne
           istSpieltag
+          vorraum={vorraumPhase != null}
           spielKennung={spieltag.direktZumErgebnis ? `${vorstellungsSchluessel}#${spieltag.direktZumErgebnis}` : vorstellungsSchluessel}
           titel={
             spieltag.kopf ? (
@@ -1575,6 +1624,7 @@ export default function FoundationBattleArenaHost({
               teams={vorraumTeams}
               schritte={ladeSchritte}
               ausblick={spieltag.ausblick ?? null}
+              stoerung={stoerung}
             />
           ) : vorraumPhase === "vorstellung" ? (
             <ArenaVorstellungAusSpielstand
@@ -1583,7 +1633,8 @@ export default function FoundationBattleArenaHost({
               ownTeamId={eigenesTeamId}
               disciplineId={disziplin}
               matchdayId={gameState.matchdayState?.matchdayId ?? null}
-              attributeSheets={sheetsByPlayerId}
+              attributeSheets={boegenImVorraum}
+              gegnerOffen={boegenImVorraum == null}
               verletzungsstand={verletzungsstandHeute}
               mutatoren={mutatorenByDisciplineId[disziplin] ?? null}
               kulisseVarianteId={arenaKulisseByDisciplineId[disziplin] ?? null}
@@ -1605,6 +1656,7 @@ export default function FoundationBattleArenaHost({
               bereit={arenaGeladen}
               ladeAnteil={ladeAnteil}
               ladeText={ladeText}
+              stoerung={stoerung}
             />
           ) : null}
           {/* Waehrend Laden/Vorstellung bleibt der Motor-Container im Layout (Groessenmessung des Motors), ist aber unsichtbar:

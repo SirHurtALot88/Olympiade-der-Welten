@@ -7,7 +7,6 @@ import { AuslassenDialog, FertigDialog } from "@/app/foundation/draft-modern/Dra
 import { DraftBrett, NichtPicken } from "@/app/foundation/draft-modern/DraftLive";
 import {
   entscheideTaste,
-  klickAuswahlOderProfil,
   nameKlickAuswahlUndProfil,
   naechsteAuswahl,
 } from "@/app/foundation/shared/klickregel";
@@ -17,20 +16,7 @@ import {
  * Mockup `public/mockups/ux-draft-markt-19-11.html`, Erklärung `docs/design/ux-review-draft-markt-19-11.md`.
  */
 
-describe("Klickregel: 1. Klick wählt aus, Klick auf das Ausgewählte öffnet das Profil", () => {
-  it("erster Klick wählt aus und öffnet nichts", () => {
-    const log: string[] = [];
-    klickAuswahlOderProfil("a", null, (id) => log.push(`wahl:${id}`), (id) => log.push(`profil:${id}`));
-    klickAuswahlOderProfil("b", "a", (id) => log.push(`wahl:${id}`), (id) => log.push(`profil:${id}`));
-    expect(log).toEqual(["wahl:a", "wahl:b"]);
-  });
-
-  it("Zweitklick auf das Ausgewählte öffnet das Profil und wählt nicht neu", () => {
-    const log: string[] = [];
-    klickAuswahlOderProfil("a", "a", (id) => log.push(`wahl:${id}`), (id) => log.push(`profil:${id}`));
-    expect(log).toEqual(["profil:a"]);
-  });
-
+describe("Klickregel: die Zeile wählt aus, nur der Name öffnet das Profil (Chris, 24.12.)", () => {
   it("Name wählt aus UND öffnet das Profil; Vergebenes (nicht auswählbar) öffnet nur das Profil", () => {
     const log: string[] = [];
     nameKlickAuswahlUndProfil("a", true, (id) => log.push(`wahl:${id}`), (id) => log.push(`profil:${id}`));
@@ -55,8 +41,8 @@ describe("Klickregel: Tastatur", () => {
     expect(naechsteAuswahl([], "a", 1)).toBeNull();
   });
 
-  it("Enter öffnet das Profil des Ausgewählten, ohne Auswahl nichts", () => {
-    expect(entscheideTaste({ key: "Enter" }, ids, "b")).toEqual({ art: "profil", id: "b" });
+  it("Enter wählt aus (kein Profil), ohne Auswahl nichts", () => {
+    expect(entscheideTaste({ key: "Enter" }, ids, "b")).toEqual({ art: "auswahl", id: "b" });
     expect(entscheideTaste({ key: "Enter" }, ids, null)).toBeNull();
   });
 

@@ -301,3 +301,21 @@
 /* Die PP-Marke („Spitze“) bleibt in ihrer Spalte: der Platz-Satz bricht um, statt sie auf das Diagramm zu schieben. */
 .sps-leistung .sps-neb { white-space: normal; flex: 1 1 0; min-width: 0; }
 .sps-leistung .sps-ppk > .wk { flex: none; }
+
+/* Verläufe im Kopf (Chris, 25.12.): Marktwert seit dem Kauf, Gehaltsforderung, „Leistung in den Spielen“. */
+.sps-kz > div.is-hover, .sps-zl--hover { cursor: help; }
+.sps-mwz { display: flex; align-items: center; gap: 0.6em; }
+.sps-mwz b { font-variant-numeric: tabular-nums; }
+.sps-mwl { flex: 1; min-width: 0; max-width: 8em; height: 1.15em; fill: none; stroke: var(--bc-leise); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sps-mwl polyline { vector-effect: non-scaling-stroke; }
+.sps-mwl.is-plus { stroke: var(--richtung-gut); }
+.sps-mwl.is-minus { stroke: var(--richtung-schlecht); }
+.sps-kz .u .is-plus, .sps-kz .u b.is-plus, .bc-hk .spg-hl .is-plus, .bc-hk .sps-lh .is-plus { color: var(--richtung-gut); }
+.sps-kz .u .is-minus, .sps-kz .u b.is-minus, .bc-hk .spg-hl .is-minus, .bc-hk .sps-lh .is-minus { color: var(--richtung-schlecht); }
+.sps-lh { min-width: 22em; }
+.sps-lh__tag { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: baseline; padding: 3px 0; border-top: 1px solid rgba(244, 230, 196, 0.08); white-space: nowrap; }
+.sps-lh__tag.is-summe { border-top: 1px solid var(--bc-linie-2); margin-top: 2px; font-weight: 700; }
+.sps-lh__nr { color: var(--bc-leise); }
+.sps-lh__spiele { display: flex; flex-direction: column; }
+.sps-lh__spiele small { color: var(--bc-stumm); margin-left: 4px; }
+.sps-lh__tag > b { text-align: right; font-variant-numeric: tabular-nums; }

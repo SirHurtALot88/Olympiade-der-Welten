@@ -173,7 +173,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       zelle: (d) => (
         <Tip inhalt={tipSaison(ktx, d)} className="spd-pkt">
           {d.saison.termine.map((t) => (
-            <i key={t.spieltag} className={t.status === "gespielt" ? "is-da" : t.status === "verletzt" ? "is-weg" : t.status === "gesetzt" ? "is-kommt" : undefined} />
+            <i key={t.spieltag} className={t.status === "gespielt" ? "is-da" : t.status === "verletzt" || t.status === "gesperrt" ? "is-weg" : t.status === "gesetzt" ? "is-kommt" : undefined} />
           ))}
         </Tip>
       ),
@@ -296,7 +296,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       fr: 7.4,
       zelle: (d) => {
         const n = d.naechster;
-        if (!n) return <span className="spd-leise">durch</span>;
+        if (!n) return <span className="spd-leise">{d.faelltAus ? "fällt aus" : "durch"}</span>;
         const inhalt = tipSaison(ktx, d);
         return (
           <Tip inhalt={inhalt} className={`spd-kom${n.heute && n.gesetzt ? " is-heute" : n.gesetzt ? " is-ja" : ""}`}>

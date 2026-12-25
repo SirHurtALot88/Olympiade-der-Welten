@@ -1,6 +1,7 @@
 import type { GameState, StandingRecord } from "@/lib/data/olyDataTypes";
 import { rangJeLiga } from "@/lib/season/liga-raenge";
 import { vergleicheTabellenKennzahlen, type TabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { baueTabellenVerlauf, platzNachSpieltag, platzVorSpieltag } from "@/lib/standings/tabellen-verlauf";
 import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnis } from "@/lib/standings/standings-verhaeltnis";
 
 /**
@@ -35,6 +36,8 @@ import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnis } from "@/lib/stan
  * Rein lesend, keine neue Spiel-Logik, keine Persistenz — dieselbe Zahl, die der
  * Ledger liefern würde, nur aus der Quelle, die auf dieser Seite wirklich da ist.
  */
+
+type RangDeltaSpielstand = Pick<GameState, "seasonState"> & Partial<Pick<GameState, "season" | "teams" | "disciplines">>;
 
 export type StandingsRankDeltaTeam = {
   teamId: string;
@@ -116,8 +119,8 @@ export type StandingsMatchdayRankPair = {
 export function buildStandingsMatchdayRankPair(
   teams: StandingsRankDeltaTeam[],
   standings: Record<string, StandingRecord | undefined> | null | undefined,
-  /** Gebuchte Ergebniszeilen für Diff und erzielte Punkte (Gleichstand wie in der Tabelle). */
-  gameState?: Pick<GameState, "seasonState"> | null,
+  /** Spielstand: daraus kommen die Plätze der einen Quelle (`tabellen-verlauf.ts`). */
+  gameState?: RangDeltaSpielstand | null,
 ): Map<string, StandingsMatchdayRankPair | null> {
   const result = new Map<string, StandingsMatchdayRankPair | null>();
   if (teams.length === 0) {
@@ -168,10 +171,13 @@ export function buildStandingsMatchdayRankPair(
   const ligaVon = teams.some((team) => team.league != null) ? (teamId: string) => leagueByTeamId.get(teamId) ?? null : null;
   const currentRanks = rangJeLiga(teams, ligaVon, (gruppe) => rankTeams(gruppe, current));
   const previousRanks = rangJeLiga(teams, ligaVon, (gruppe) => rankTeams(gruppe, previous));
+  // Mit Spielstand gelten die Plätze der einen Quelle (`tabellen-verlauf.ts`): derselbe Vorher-Platz wie im Saisonstand und in der
+  // Zeitung, auch bei Gleichstand und vor Spieltag 1 (Startplatz). Die Rechnung oben bleibt für Aufrufer ohne Ergebniszeilen.
+  const verlauf = baselineId != null ? baueTabellenVerlauf(gameState) : null;
 
   for (const team of teams) {
-    const before = previousRanks.get(team.teamId);
-    const now = currentRanks.get(team.teamId);
+    const before = (verlauf && platzVorSpieltag(verlauf, baselineId!, team.teamId)) ?? previousRanks.get(team.teamId);
+    const now = (verlauf && platzNachSpieltag(verlauf, baselineId!, team.teamId)) ?? currentRanks.get(team.teamId);
     result.set(
       team.teamId,
       before != null && now != null ? { previousRank: before, currentRank: now, delta: before - now } : null,
@@ -190,7 +196,7 @@ export function buildStandingsMatchdayRankPair(
 export function buildStandingsMatchdayRankDelta(
   teams: StandingsRankDeltaTeam[],
   standings: Record<string, StandingRecord | undefined> | null | undefined,
-  gameState?: Pick<GameState, "seasonState"> | null,
+  gameState?: RangDeltaSpielstand | null,
 ): Map<string, number | null> {
   const result = new Map<string, number | null>();
   for (const [teamId, pair] of buildStandingsMatchdayRankPair(teams, standings, gameState)) {

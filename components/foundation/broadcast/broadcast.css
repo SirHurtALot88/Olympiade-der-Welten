@@ -40,7 +40,9 @@
   font-display: swap;
 }
 
-.bc {
+/* Die Farben gelten auch für die Hover-Karte, wenn sie außerhalb von `.bc` direkt an <body> hängt (Chris 24.12.: dunkle Schrift auf Schwarz). */
+.bc,
+body > .bc-hk {
   --bc-grund: #06080c;
   --bc-flaeche: rgba(9, 12, 18, 0.9);
   --bc-flaeche-1: #0c1017;
@@ -70,7 +72,8 @@
   --bc-zahl: var(--schrift-zahl);
   --bc-r: 10px;
   --bc-r-s: 6px;
-
+}
+.bc {
   box-sizing: border-box;
   color: var(--bc-tinte);
   font-family: var(--bc-zahl);
@@ -83,7 +86,9 @@
 }
 .bc *,
 .bc *::before,
-.bc *::after {
+.bc *::after,
+body > .bc-hk,
+body > .bc-hk * {
   box-sizing: border-box;
 }
 :where(.bc) button {

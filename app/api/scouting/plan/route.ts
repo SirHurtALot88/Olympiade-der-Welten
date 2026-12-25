@@ -10,15 +10,17 @@ import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { laufeScoutVorDraft, pruefeScoutAuftragEingabe, scoutAuftragStand, scoutVorDraftGelaufen, setzeScoutAuftragStand } from "@/lib/scouting/scout-auftraege";
-import { baueScoutPlanAnsicht, SCOUT_PLAN_STANDARD, type ScoutPlanAnfrage } from "@/lib/scouting/scout-plan-ansicht";
+import { baueScoutPlanAkten, baueScoutPlanAnsicht, SCOUT_PLAN_STANDARD, type ScoutPlanAnfrage } from "@/lib/scouting/scout-plan-ansicht";
 
 type Body = {
   saveId?: string;
   teamId?: string;
-  aktion?: "ansicht" | "vor_draft";
+  aktion?: "ansicht" | "akten" | "vor_draft";
   profile?: Array<{ id?: string; profil?: ScoutProfilSuche; anteil?: number; breite?: number; ziel?: "halb" | "ganz" }>;
   mappe?: boolean;
   bericht?: string | null;
+  /** `aktion: "akten"`: nur die Berichte dieser Spieler. */
+  akten?: string[];
   roomCode?: string | null;
   participantId?: string | null;
   seatToken?: string | null;
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as Body;
     const saveId = body.saveId?.trim() ?? "";
     const teamId = body.teamId?.trim() ?? "";
-    const aktion = body.aktion === "vor_draft" ? "vor_draft" : "ansicht";
+    const aktion = body.aktion === "vor_draft" || body.aktion === "akten" ? body.aktion : "ansicht";
     const profile = (Array.isArray(body.profile) ? body.profile : []).slice(0, 3).flatMap((p) => {
       const profil = p?.profil ?? {};
       if (pruefeScoutAuftragEingabe({ bereich: { art: "offen" }, filter: { profil } })) return [];
@@ -65,7 +67,7 @@ export async function POST(request: Request) {
       teamId,
       action: "buy",
       source: "sqlite",
-      dryRun: aktion === "ansicht",
+      dryRun: aktion !== "vor_draft",
       activeManagerTeamId: body.activeManagerTeamId,
       activeOwnerId,
       controlMode: body.controlMode,
@@ -73,6 +75,10 @@ export async function POST(request: Request) {
     if (!writeAuth.allowed) return NextResponse.json({ success: false, error: writeAuth.reason }, { status: writeAuth.status });
 
     const anfrage: ScoutPlanAnfrage = { profile, mappe: body.mappe === true, bericht: body.bericht ?? null };
+    if (aktion === "akten") {
+      const ids = (Array.isArray(body.akten) ? body.akten : []).filter((x): x is string => typeof x === "string");
+      return NextResponse.json({ success: true, akten: baueScoutPlanAkten(save.gameState, teamId, ids, anfrage) });
+    }
     if (aktion === "ansicht") {
       return NextResponse.json({ success: true, ansicht: baueScoutPlanAnsicht(save.gameState, teamId, anfrage) });
     }

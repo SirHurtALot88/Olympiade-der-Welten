@@ -1,7 +1,7 @@
 # Steckbrief: Die 20 Disziplinen (Übersicht)
 
 ## Ziel
-Jede der 20 Disziplinen besteht den Kontakt-Check der Bibel, hat mindestens zwei klar verschiedene Varianten und Team- und Solo-Wertung, läuft im 2,5D-Look und dauert 3 bis 5 Minuten. Details je Disziplin folgen später als eigene Steckbriefe (Gruppen, Fable-Konzepte).
+Jede der 20 Disziplinen besteht den Kontakt-Check der Bibel, hat mindestens zwei klar verschiedene Varianten und Team- und Solo-Wertung, läuft im 2,5D-Look und dauert 3 bis 5 Minuten. Details je Disziplin folgen später als eigene Steckbriefe (Gruppen, Opus-Konzepte).
 
 ## Bibel-Leitplanken
 - „Jede Disziplin muss bestehen (Kontakt-Check)“ Punkte 1 bis 9, besonders 8: mindestens zwei Varianten; ergibt Solo keinen Sinn, kommt eine dritte dazu (Basketball Streetball 1v1).
@@ -36,10 +36,10 @@ Jede der 20 Disziplinen besteht den Kontakt-Check der Bibel, hat mindestens zwei
 | Eiskunstlauf | nur Standard | Team (Solo zulässig) | Duo/Solo, beide gleichzeitig auf dem Eis |
 | Showcase | nur Standard | Team (Solo zulässig) | Buzzer oder Jury 1 bis 10 |
 | I Spy | nur Standard | Team (Solo zulässig) | Mystery-Fall, Verstecke je Attribut |
-| Speedschach | nur Standard | Solo | Dreck: Uhr, Ablenken; zweite Variante: **offen** (Fable; Schachboxen nein) |
+| Speedschach | nur Standard | Solo | Dreck: Uhr, Ablenken; zweite Variante: **offen** (Opus; Schachboxen nein) |
 
 ## Offene Aufgaben
-1. Disziplin-Steckbriefe in 4 Gruppen (Fable): A Kampf, B Ball und Schläger, C Rennen und Parcours, D Kraft, Bühne, Kopf.
+1. Disziplin-Steckbriefe in 4 Gruppen (Opus): A Kampf, B Ball und Schläger, C Rennen und Parcours, D Kraft, Bühne, Kopf.
 2. Umbau Disziplin für Disziplin (Sonnet, 2,5D, Kontaktbogen); Reihenfolge: TDM-Pilot, Fechten, Basketball, Staffel/Bahn, Football.
 3. Offene Varianten (siehe Tabelle) entscheiden; `docs/design/stand-aller-disziplinen.md` für rho/Pp-Stand.
 

@@ -20,6 +20,7 @@ import type {
 } from "@/lib/market/contract-negotiation-preview";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
+import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 
 type PrismaLike = Pick<
   PrismaClient,
@@ -50,6 +51,11 @@ export type TransfermarktBuyParams = {
    * (er ist billiger), weniger = ueber 1. Nur der Angebotsweg nach dem Spielergespraech setzt ihn; die Forderung wird skaliert, nie das gebotene Gehalt.
    */
   rollenFaktor?: number;
+  /**
+   * VERTRAGS_PUNKTE (24.12., nur Draft-Tisch): Rolle, Ausstiegsklausel, Einsatzpraemie. `undefined` = nicht beteiligt (Kauf, KI,
+   * Wunschliste), `null` = seine Forderung.
+   */
+  vertragsPunkte?: VertragsPunkteWahl | null;
   transferSource?: string;
   /**
    * Regel `vereinslosSofort`: der Mensch hat „Sofort verpflichten“ gewählt. Nur dann lässt der Kaufweg einen VERTRAGSLOSEN auch bei geschlossenem Fenster durch
@@ -178,6 +184,8 @@ export type TransfermarktBuyPreview = {
   offeredSalary?: number | null;
   /** Werbeklausel (23.11.): Gehalt, das unterschrieben wird (verhandeltes Gehalt mit Klausel-Faktor); fehlt ohne Regel `klausel-v2`. */
   gehaltMitKlausel?: number | null;
+  /** VERTRAGS_PUNKTE: Rolle und Klauseln am Draft-Tisch; fehlt an allen anderen Wegen. */
+  vertragsPunkte?: VertragsPunkteAnsicht | null;
   /**
    * Vertragswert-Anzeige (Stempel `vertragsPlan`, Chris 25.11.): Erwartung besser/gleich/schlechter im Scouting-Nebel gestuft und
    * Formkarten-Beitrag, aus derselben Rechenstelle wie die KI. Nur fuer Kaeufe, die ein Mensch anstoesst.

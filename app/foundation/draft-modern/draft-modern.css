@@ -267,8 +267,6 @@
 .drf .kr b { text-align:right;color:var(--creme) }
 .drf .rl16 { display:grid;grid-template-columns:repeat(16,1fr);gap:calc(.1 * var(--u));height:calc(.7 * var(--u)) }
 .drf .rl16 i { background:rgba(255,255,255,.08);transform:skewX(-14deg) }
-.drf .rl16 i:nth-child(-n+4) { background:rgba(98,211,148,.22) }
-.drf .rl16 i:nth-child(n+13) { background:rgba(255,96,88,.2) }
 .drf .rl16 i.an { background:var(--heim);box-shadow:0 0 calc(.4 * var(--u)) var(--heim) }
 .drf .kr .rgz { text-align:right;font-weight:700;color:var(--tinte) }
 .drf .kr.top .rgz { color:var(--gut) }
@@ -351,6 +349,8 @@
 
 .drf .drf-pl { cursor: pointer; text-decoration: underline dotted rgba(244,230,196,.45); text-underline-offset: 3px; }
 .drf .drf-pl:hover { color: #f0c35a; text-decoration-style: solid; }
+/* Nur der Name selbst öffnet das Profil: der Leerraum daneben gehört zur Zeile und wählt aus. */
+.drf .nm b.drf-pl { width: fit-content; max-width: 100%; }
 
 .drf .drl { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: calc(.72 * var(--u)); padding: calc(.8 * var(--u)) calc(1 * var(--u)); }
 .drf .drl > .pan { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
@@ -361,18 +361,15 @@
 .drf .drl-dz span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinte); }
 .drf .drl-dz i { height: calc(.42 * var(--u)); background: rgba(255,255,255,.08); display: block; }
 .drf .drl-dz i b { display: block; height: 100%; background: #7fb0ff; }
-.drf .drl-dz.top i b { background: var(--gut); }
-.drf .drl-dz.tief i b { background: var(--warn); }
 .drf .drl-dz em { font-style: normal; color: var(--leise); }
 .drf .drl-dz strong { min-width: 2.2em; text-align: right; color: var(--creme); }
-.drf .drl-dz.top strong { color: var(--gut); }
 .drf .drl-sp { display: flex; flex-direction: column; gap: calc(.3 * var(--u)); }
 .drf .drl-s { display: grid; grid-template-columns: calc(2.1 * var(--u)) minmax(0, 1fr) auto; gap: calc(.5 * var(--u)); align-items: center; }
 .drf .drl-s img, .drf .drl-s .ph { width: calc(2.1 * var(--u)); height: calc(2.1 * var(--u)); border-radius: 50%; object-fit: cover; background: #1b2434; }
 .drf .drl-name { background: none; border: 0; padding: 0; color: var(--tinte); font-weight: 600; font-size: calc(.95 * var(--u)); text-align: left; cursor: pointer; text-decoration: underline dotted rgba(244,230,196,.4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drf .drl-top { display: flex; gap: calc(.3 * var(--u)); flex-wrap: wrap; justify-content: flex-end; }
 .drf .drl-top em { font-style: normal; font-size: calc(.78 * var(--u)); padding: 1px calc(.45 * var(--u)); border: 1px solid rgba(244,230,196,.2); border-radius: 3px; color: var(--leise); white-space: nowrap; }
-.drf .drl-top em.gut { color: var(--gut); border-color: rgba(98,211,148,.5); }
+.drf .drl-top em.sf-blau, .drf .drl-top em.sf-gruen, .drf .drl-top em.sf-gelb, .drf .drl-top em.sf-orange, .drf .drl-top em.sf-rot { border-color: color-mix(in srgb, var(--sf-farbe) 55%, transparent); }
 .drf .drl-tr { display: grid; grid-template-columns: minmax(0, 2.2fr) .6fr .9fr 1.45fr 1.1fr .9fr; gap: calc(.4 * var(--u)); align-items: center; padding: calc(.2 * var(--u)) calc(.4 * var(--u)); font-size: calc(.9 * var(--u)); border-bottom: 1px solid rgba(244,230,196,.06); }
 .drf .drl-tr.kopf { position: sticky; top: 0; background: #121926; z-index: 1; }
 .drf .drl-tr.ich { background: rgba(240,195,90,.12); box-shadow: inset 3px 0 0 #f0c35a; }
@@ -396,6 +393,8 @@
 
 /* ===== Eine Klickregel (UX 19.11.): ausgewählt sieht überall gleich aus, der zweite Klick steht als Knopf da ===== */
 .drf .db .mz, .drf .db .mz.pz { cursor: pointer; }
+/* „Alle Picks“: `an` heißt dort „dein Team“, die angeklickte Zeile trägt zusätzlich einen Rahmen. */
+.drf .db .mz.pz.gew { box-shadow: inset 0 0 0 1px var(--gold); background: rgba(240, 195, 90, .12); }
 .drf .db .mz.an { box-shadow: inset 3px 0 0 var(--gold); background: linear-gradient(90deg, rgba(240,195,90,.2), rgba(240,195,90,.05)); }
 .drf .db .mz.an .por { border-color: var(--gold); }
 .drf .db .mz .ak { display: flex; align-items: center; justify-content: flex-end; gap: calc(.35 * var(--u)); justify-self: end; white-space: nowrap; }
@@ -473,8 +472,6 @@
 .drf .drl-gruppe { display: flex; flex-direction: column; gap: calc(.2 * var(--u)); padding: calc(.25 * var(--u)) calc(.4 * var(--u)) calc(.25 * var(--u)) calc(.55 * var(--u)); border-left: calc(.22 * var(--u)) solid var(--achse); border-radius: calc(.3 * var(--u)); background: color-mix(in srgb, var(--achse) 7%, transparent); }
 .drf .drl-dz i b { background: var(--sf-farbe, var(--stufe-gelb)); }
 .drf .drl-dz strong { color: var(--sf-farbe, var(--stufe-gelb)); }
-.drf .drl-dz.top i b, .drf .drl-dz.tief i b { background: var(--sf-farbe, var(--stufe-gelb)); }
-.drf .drl-dz.top strong { color: var(--sf-farbe, var(--stufe-gelb)); }
 .drf .drl-tr > span.t.sf-blau { color: var(--stufe-blau); }
 .drf .drl-tr > span.t.sf-gruen { color: var(--stufe-gruen); }
 .drf .drl-tr > span.t.sf-gelb { color: var(--stufe-gelb); }

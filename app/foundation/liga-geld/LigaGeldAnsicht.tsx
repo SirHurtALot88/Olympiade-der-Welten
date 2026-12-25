@@ -73,8 +73,9 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
   const faelle = draftLage
     ? [
         ...(draftLage.gehalt > 0 ? [{ id: "heute", name: "Gehalt wie heute", gehalt: draftLage.gehalt }] : []),
-        { id: "empfohlen", name: "empfohlen", gehalt: draftLage.empfohlen },
-        { id: "hoechstens", name: "höchstens möglich", gehalt: draftLage.hoechstens },
+        { id: "empfohlen", name: draftLage.weicheGrenze ? "Wunsch des Vorstands" : "empfohlen", gehalt: draftLage.empfohlen },
+        // Mit gemeinsamer Kasse ist die Obergrenze nie bindend und wird nicht gezeigt (Chris 24.12.).
+        ...(draftLage.weicheGrenze ? [] : [{ id: "hoechstens", name: "höchstens möglich", gehalt: draftLage.hoechstens }]),
       ].map((f) => ({ ...f, ergebnis: saisonErgebnisGeschaetzt(draftLage, f.gehalt) }))
     : null;
 
@@ -194,9 +195,9 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
             </dl>
             {draftLage ? (
               <div className="lgd-empfohlen">
-                <span>Empfohlen</span>
+                <span>{draftLage.weicheGrenze ? "Wunsch des Vorstands" : "Empfohlen"}</span>
                 <b data-testid="liga-geld-empfohlen">{f1(draftLage.empfohlen)} C</b>
-                <small>höchstens möglich {f1(draftLage.hoechstens)} C</small>
+                <small>{draftLage.weicheGrenze ? "in Saison 1 keine harte Grenze" : `höchstens möglich ${f1(draftLage.hoechstens)} C`}</small>
               </div>
             ) : null}
             {linienMein ? (

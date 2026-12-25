@@ -15,7 +15,7 @@ import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
 import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import { aendereScoutAuftrag, beendeScoutAuftrag, legeScoutAuftragAn, scoutAuftragStand, scoutProfilSignatur, setzeScoutProfil } from "@/lib/scouting/scout-auftraege";
 import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_PROFILE_MAX, SCOUT_KRAFT_REGLER } from "@/lib/scouting/scout-kraft-zahlen";
-import type { ScoutPlanAnsicht } from "@/lib/scouting/scout-plan-ansicht";
+import type { ScoutPlanAnsicht, ScoutPlanBericht } from "@/lib/scouting/scout-plan-ansicht";
 
 import ProfilAnsicht from "./ProfilAnsicht";
 import MappeAnsicht from "./MappeAnsicht";
@@ -92,7 +92,7 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
           const antwort = await fetch("/api/scouting/plan", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: koerper({ aktion: "ansicht", mappe: reiter === "mappe", bericht: gewaehlt }),
+            body: koerper({ aktion: "ansicht", mappe: reiter === "mappe" }),
             signal: abbruch.signal,
           });
           const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; ansicht?: ScoutPlanAnsicht; error?: string };
@@ -113,7 +113,53 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
       clearTimeout(timer);
       abbruch.abort();
     };
-  }, [teamId, koerper, reiter, gewaehlt, wissenSchluessel, vorDraftSchluessel, favoritenSchluessel]);
+  }, [teamId, koerper, reiter, wissenSchluessel, vorDraftSchluessel, favoritenSchluessel]);
+
+  // Akten (24.12.: „es dauert immer, bis der Scout die Akte holt“): getrennt von der Ansicht, je Spieler gemerkt, die sichtbaren Zeilen im
+  // Voraus. Jede Akte gehört zu der Ansicht, mit der sie geholt wurde; nach einer neuen Ansicht wird sie neu geholt und bis dahin weiter gezeigt.
+  const [sichtbar, setSichtbar] = useState<string[]>([]);
+  const [akten, setAkten] = useState<Record<string, ScoutPlanBericht>>({});
+  const geladenZu = useRef(new Map<string, ScoutPlanAnsicht>());
+  const unterwegs = useRef(new Map<string, ScoutPlanAnsicht>());
+  const holeAkten = useCallback(
+    async (ids: string[], stand: ScoutPlanAnsicht) => {
+      const fehlen = ids.filter((id) => geladenZu.current.get(id) !== stand && unterwegs.current.get(id) !== stand);
+      if (fehlen.length === 0) return;
+      for (const id of fehlen) unterwegs.current.set(id, stand);
+      try {
+        const antwort = await fetch("/api/scouting/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: koerper({ aktion: "akten", akten: fehlen }),
+        });
+        const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; akten?: ScoutPlanBericht[]; error?: string };
+        if (!antwort.ok || !daten.success || !daten.akten) {
+          setFehler(daten.error ?? "Die Akte konnte nicht geladen werden.");
+          return;
+        }
+        const neu = daten.akten;
+        for (const bericht of neu) geladenZu.current.set(bericht.spieler.id, stand);
+        setAkten((alt) => ({ ...alt, ...Object.fromEntries(neu.map((bericht) => [bericht.spieler.id, bericht])) }));
+      } catch (e) {
+        setFehler(e instanceof Error ? e.message : "Die Akte konnte nicht geladen werden.");
+      } finally {
+        for (const id of fehlen) if (unterwegs.current.get(id) === stand) unterwegs.current.delete(id);
+      }
+    },
+    [koerper],
+  );
+
+  // Der gewählte Spieler sofort, die übrigen sichtbaren gleich danach in einer Anfrage.
+  const voraus = (reiter === "mappe" ? sichtbar : (ansicht?.profile[index]?.vorschau.map((s) => s.id) ?? [])).join(",");
+  useEffect(() => {
+    if (ansicht && gewaehlt) void holeAkten([gewaehlt], ansicht);
+  }, [ansicht, gewaehlt, holeAkten]);
+  useEffect(() => {
+    if (!ansicht || !voraus) return;
+    const timer = setTimeout(() => void holeAkten(voraus.split(","), ansicht), 150);
+    return () => clearTimeout(timer);
+  }, [ansicht, voraus, holeAkten]);
+  const ansichtMitAkte = ansicht ? { ...ansicht, bericht: (gewaehlt ? akten[gewaehlt] : null) ?? null } : null;
 
   /** Speichert das Profil Nummer `i` (legt es bei der ersten Änderung an). */
   const speichere = useCallback(
@@ -260,11 +306,11 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
 
       {fehler ? <p className="sp-fehler" role="alert">{fehler}</p> : null}
 
-      {!ansicht ? (
+      {!ansichtMitAkte ? (
         <p className="sp-leer">Der Scout sortiert seine Zettel …</p>
       ) : reiter === "profil" ? (
         <ProfilAnsicht
-          ansicht={ansicht}
+          ansicht={ansichtMitAkte}
           teamName={team.name}
           profile={profile}
           index={index}
@@ -285,8 +331,13 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
         />
       ) : (
         <MappeAnsicht
-          ansicht={ansicht}
-          anzahlProfile={eigene.length}
+          ansicht={ansichtMitAkte}
+          profile={eigene.map((a) => vonAuftrag(a).profil)}
+          onProfilAendern={(i) => {
+            setAktiv(i);
+            setReiter("profil");
+          }}
+          onSichtbar={setSichtbar}
           gewaehlt={gewaehlt}
           onGewaehlt={setGewaehlt}
           gameState={gameState}

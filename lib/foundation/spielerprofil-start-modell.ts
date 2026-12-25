@@ -85,6 +85,8 @@ export type EntwicklungStart = {
   training: number;
   leistung: number;
   abbau: number;
+  /** Leistungs-Anteil je gebuchtem Spieltag (dieselben Zeilen, deren Summe `leistung` ist). */
+  leistungTage: Array<{ matchdayId: string; punkte: number }>;
   /** Zahl der gebuchten Spieltage. */
   tage: number;
   /** Veränderung je Attribut (für die Pfeile in der Attribut-Tafel). */
@@ -110,9 +112,12 @@ export function baueEntwicklungStart(gameState: GameState, playerId: string): En
   let training = 0;
   let leistung = 0;
   let abbau = 0;
+  const leistungTage: EntwicklungStart["leistungTage"] = [];
   for (const e of verlauf) {
     training += summiere(e.z as Record<string, number> | undefined);
-    leistung += summiere(e.p as Record<string, number> | undefined);
+    const punkte = summiere(e.p as Record<string, number> | undefined);
+    leistung += punkte;
+    leistungTage.push({ matchdayId: e.m, punkte });
     abbau += summiere(e.a as Record<string, number> | undefined);
   }
   const jeAttribut = new Map<PlayerGeneratorAttributeName, EntwicklungAttribut>(
@@ -127,6 +132,7 @@ export function baueEntwicklungStart(gameState: GameState, playerId: string): En
     training: Number(training.toFixed(2)),
     leistung: Number(leistung.toFixed(2)),
     abbau: Number(abbau.toFixed(2)),
+    leistungTage,
     tage: verlauf.length,
     jeAttribut,
     bewegt,

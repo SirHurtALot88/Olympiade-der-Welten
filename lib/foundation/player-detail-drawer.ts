@@ -19,7 +19,7 @@ import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-la
 import { buildPlayerSupport, type PlayerSupportSicht } from "@/lib/season/player-support";
 import { kartenSichtVon, type KartenSicht } from "@/lib/resolve/schiri-karten";
 import type { PlayerEconomyCompareRow } from "@/lib/foundation/player-economy-compare-service";
-import { buildPlayerEconomyCompareMap } from "@/lib/foundation/player-economy-compare-service";
+import { buildPlayerEconomyCompareReport } from "@/lib/foundation/player-economy-compare-service";
 import { resolvePlayerEconomyContract, type PlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { isFiniteNumber, roundValue } from "@/lib/foundation/foundation-number-utils";
 import { baueBelastungsVerlauf, type BelastungsPunkt } from "@/lib/foundation/belastungs-verlauf";
@@ -324,6 +324,8 @@ export type PlayerDetailDrawerData = {
   marketValue: number | null;
   /** Neues Marktwert-Modell (M3): die Spanne, die dieser Betrachter sieht (genau mit von = bis, mit Stempel `marktwertNebel` bei Fremden eine Spanne); sonst `null`. `marketValue` ist dann dieser Wert. */
   marktwertSpanne?: { von: number; bis: number; exakt: boolean } | null;
+  /** Marktwert je Spieltag der laufenden Saison (nur wenn der Wert exakt bekannt ist). */
+  marktwertVerlauf?: { tage: number[]; werte: number[] } | null;
   marketValueSource: string;
   salary: number | null;
   salarySource: string;
@@ -2341,7 +2343,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
     playerId: player.id,
     referenceSeasonId: seasonPerformance?.seasonId ?? input.gameState.season.id,
   });
-  const economyCompare = buildPlayerEconomyCompareMap({ gameState: input.gameState }).get(player.id) ?? null;
+  // Nur diesen einen Spieler rechnen: die ganze Liga fuer ein Profil kostete zwei Drittel der Ladezeit (24.12.).
+  const economyCompare =
+    buildPlayerEconomyCompareReport({ gameState: input.gameState, playerIds: [player.id], includeSummary: false })
+      .players[0] ?? null;
   // T-023: economy wird direkt nach der Auflösung maskiert, sodass jede nachgelagerte
   // Verwendung (Output-Felder, historyRows, boardTrust-Input, transferContext) automatisch
   // die maskierte Fassung sieht.
@@ -2740,6 +2745,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         : "Keine belegte MVS-Quelle",
     marketValue: economy.marketValue,
     marktwertSpanne: player.marktwertAnzeige ?? null,
+    marktwertVerlauf: player.marktwertVerlauf ?? null,
     marketValueSource: economy.marketValueSource,
     // AKTUELLES Saison-Gehalt zuerst (`economy.salary`, aus dem Kader-Eintrag
     // aufgelöst), Jahres-/Nominalwert (`annualSalary`) nur als Fallback —

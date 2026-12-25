@@ -537,6 +537,7 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-angebot-ausstieg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5em; padding: 0.35em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); font-size: 0.95em; }
 .spr-ent .spr-gespraech-forderung { display: grid; gap: 0.3em; padding: 0.4em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); }
 .spr-ent .spr-gespraech-forderung-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.spr-ent [data-testid="spielerprofil-gespraech-freiwillig"] { padding-block: 0; }
 .spr-ent .spr-gespraech-forderung small.is-plus { color: var(--bc-gruen, #7fcf8e); }
 .spr-ent .spr-gespraech-forderung small.is-minus { color: var(--bc-rot, #e48b8b); }
 

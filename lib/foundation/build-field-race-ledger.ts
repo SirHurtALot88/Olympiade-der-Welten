@@ -3,6 +3,7 @@ import { roundValue } from "@/lib/foundation/foundation-number-utils";
 import { getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { ligaVonAusSpielstand, rangJeLiga } from "@/lib/season/liga-raenge";
+import { baueTabellenVerlauf, platzNachSpieltag, platzVorSpieltag } from "@/lib/standings/tabellen-verlauf";
 
 /**
  * Feld-Rennen-Ledger — pro Team eine Zeitreihe über alle bereits gespielten
@@ -32,9 +33,9 @@ export type FieldRaceLedgerEntry = {
   tagesrang: number | null;
   /** Kumulative Season-Punkte nach diesem Spieltag. */
   cumulativePoints: number;
-  /** Kumulativer Season-Rang nach diesem Spieltag. */
+  /** Tabellenplatz nach diesem Spieltag (`lib/standings/tabellen-verlauf.ts`). */
   cumulativeRank: number | null;
-  /** prevRank − thisRank: > 0 = Plätze gutgemacht, < 0 = abgerutscht, null am ersten Spieltag. */
+  /** prevRank − thisRank: > 0 = Plätze gutgemacht, < 0 = abgerutscht; am ersten Spieltag gegen den Startplatz. */
   rankDeltaVsPrev: number | null;
   /**
    * Wurde dieser Spieltag ueberhaupt schon gewertet? Der Ledger laeuft bewusst ueber ALLE
@@ -126,6 +127,7 @@ export function buildFieldRaceLedger(
   for (const team of teams) rowsByTeamId.set(team.teamId, []);
 
   const ligaVon = ligaVonAusSpielstand(gameState);
+  const verlauf = baueTabellenVerlauf(gameState);
   const cumulative = new Map<string, number>();
   const prevCumulativeRank = new Map<string, number | null>();
   const matchdays: Array<{ matchdayId: string; matchdayNumber: number; played: boolean }> = [];
@@ -151,8 +153,14 @@ export function buildFieldRaceLedger(
     const cumulativeRankByTeam = rangJeLiga(teams, ligaVon, (gruppe) => rankByPoints(cumulativeByTeam, gruppe));
 
     for (const team of teams) {
-      const cumulativeRank = cumulativeRankByTeam.get(team.teamId) ?? null;
-      const previousRank = prevCumulativeRank.get(team.teamId) ?? null;
+      // Platz und Vorher-Platz aus der einen Quelle (`tabellen-verlauf.ts`, Gleichstand wie in der Tabelle); der Punkte-Rang
+      // oben bleibt nur für Spieltage, die die Tabelle noch nicht trägt.
+      const cumulativeRank =
+        platzNachSpieltag(verlauf, option.matchdayId, team.teamId) ??
+        (played ? null : prevCumulativeRank.get(team.teamId) ?? null) ??
+        cumulativeRankByTeam.get(team.teamId) ??
+        null;
+      const previousRank = platzVorSpieltag(verlauf, option.matchdayId, team.teamId) ?? prevCumulativeRank.get(team.teamId) ?? null;
       const rankDeltaVsPrev = previousRank != null && cumulativeRank != null ? previousRank - cumulativeRank : null;
       rowsByTeamId.get(team.teamId)!.push({
         matchdayId: option.matchdayId,

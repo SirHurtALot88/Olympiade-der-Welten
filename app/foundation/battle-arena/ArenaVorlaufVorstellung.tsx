@@ -2,24 +2,29 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { ArenaVorstellungAusSpielstand } from "@/app/foundation/battle-arena/ArenaVorraum";
+import { ArenaVorstellungAusSpielstand, type VorraumStoerung } from "@/app/foundation/battle-arena/ArenaVorraum";
 import { useArenaVerletzungsstand } from "@/app/foundation/battle-arena/use-arena-verletzungsstand";
 import { resolveArenaHostSeeds } from "@/lib/battle/arena-host-seed";
 import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { bogenKarte, gemerkteBoegen, holeTeamBogen } from "@/lib/foundation/battle-arena/arena-boegen";
 import { buildMatchdayMutatorTraitsBySide } from "@/lib/lineups/legacy-lineup-modifiers";
 import { baueFixtureIndex, findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 
+/** So lange lädt der Vorraum still, bevor „Neu versuchen“ dazukommt. */
+const LANGSAM_NACH_MS = 45_000;
+
 /**
- * DUELL-AUFSTELLUNG WÄHREND DER VORLAUF RECHNET (18.12., Chris: der „Arena wird vorbereitet … 28 s“-Kasten ist überflüssig).
+ * DER VORRAUM, SOLANGE DIE ARENA LÄDT (18.12., Chris: der „Arena wird vorbereitet … 28 s“-Kasten ist überflüssig; 25.12.: der Bildschirm
+ * mit den Teams „sollte eigentlich vorher da sein“).
  *
- * Solange der Server die Arena-Duelle des Spieltags im Hintergrund rechnet, gibt es noch kein gebuchtes Motor-Spiel und damit
- * keinen Host. Die Aufstellung Slot gegen Slot braucht aber nur den Spielstand: Paarung aus dem Spielplan (dasselbe Fixture, das
- * auch Vorlauf und Buchung nehmen), Bögen aus der Bulk-Route, Verletzungsstand und Mutatoren aus denselben Funktionen wie im
- * Host. „Zur Arena“ ist bis zum Ende des Vorlaufs ein Fortschrittsbalken.
+ * Er steht sofort nach „Arena starten“ und bleibt stehen, während der Server die Wertung holt, die Arena-Duelle rechnet und der Browser die
+ * Arena aufbaut. Er braucht nur den Spielstand: Paarung aus dem Spielplan (dasselbe Fixture, das auch Vorlauf und Buchung nehmen), Mutatoren
+ * aus derselben Funktion wie im Host. Bögen und Verletzungsstand kommen nach; bis dahin bleiben Gegnerzahlen, die daran hängen, leer statt
+ * falsch. „Zur Arena“ ist bis zum Ende des Ladens ein Fortschrittsbalken.
  *
  * Nur Duelle: bei einer Vierergruppe steht die gebuchte Gruppe erst mit dem Vorlauf fest (PPS-Gruppen der Vorschau können anders
- * sein), dort bleibt der Hinweiskasten — gezeigt = gebucht. Der Aufrufer entscheidet das (`art === "duell"` und Fixture da).
+ * sein), dort zeigt der Aufrufer das Ladebild — gezeigt = gebucht.
  */
 export function ArenaVorlaufVorstellung({
   gameState,
@@ -31,6 +36,8 @@ export function ArenaVorlaufVorstellung({
   disziplinAnzahl,
   ladeAnteil,
   ladeText,
+  fehler = null,
+  onErneut,
 }: {
   gameState: GameState;
   saveId: string | null | undefined;
@@ -42,6 +49,9 @@ export function ArenaVorlaufVorstellung({
   /** Fortschritt des Vorlaufs 0 bis 1 (fertige Disziplinen), `null` = unbekannt. */
   ladeAnteil: number | null;
   ladeText: string | null;
+  /** Das Laden ist gescheitert: klarer Satz, der Hauptknopf wird zu „Neu versuchen“. */
+  fehler?: string | null;
+  onErneut?: () => void;
 }) {
   const seasonId = gameState.season?.id ?? null;
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
@@ -52,33 +62,27 @@ export function ArenaVorlaufVorstellung({
     return fixture.homeTeamId === ownTeamId ? fixture.awayTeamId : fixture.homeTeamId;
   }, [gameState, matchdayId, ownTeamId]);
 
-  // Die Attribut-Bögen fremder Teams streift die kompakte Payload ab (Fog of War) — wie im Host per Bulk-Route nachladen.
-  const [bogen, setBogen] = useState<Map<string, Player["attributeSheetStats"]> | null>(null);
+  // Die Attribut-Bögen fremder Teams streift die kompakte Payload ab (Fog of War) — wie im Host per Bulk-Route nachladen. Schon einmal
+  // geholte Bögen dieses Spieltags stehen sofort bereit (Wechsel Vorlauf → Arena ohne Lücke).
+  const anfragen = useMemo(
+    () => (saveId && saveId !== "loading-save" && gegnerId ? [ownTeamId, gegnerId].map((teamId) => ({ saveId, matchdayId, teamId, requestingTeamId: ownTeamId })) : null),
+    [saveId, matchdayId, ownTeamId, gegnerId],
+  );
+  const [geholt, setGeholt] = useState<{ fuer: typeof anfragen; karte: Map<string, Player["attributeSheetStats"]> } | null>(null);
   useEffect(() => {
-    if (!saveId || saveId === "loading-save" || !gegnerId) return undefined;
+    if (!anfragen) return undefined;
     let abgebrochen = false;
-    Promise.all(
-      [ownTeamId, gegnerId].map(async (teamId) => {
-        const params = new URLSearchParams({ saveId, teamId, requestingTeamId: ownTeamId });
-        const antwort = await fetch(`/api/singleplayer-state/team-roster-sheets?${params.toString()}`, { cache: "no-store" });
-        if (!antwort.ok) return [] as { playerId: string; attributeSheetStats: Player["attributeSheetStats"] }[];
-        const nutzlast = (await antwort.json()) as { sheets?: { playerId: string; attributeSheetStats: Player["attributeSheetStats"] }[] };
-        return nutzlast.sheets ?? [];
-      }),
-    )
-      .then((ergebnisse) => {
-        if (abgebrochen) return;
-        const karte = new Map<string, Player["attributeSheetStats"]>();
-        for (const sheets of ergebnisse) for (const sheet of sheets) if (sheet.attributeSheetStats) karte.set(sheet.playerId, sheet.attributeSheetStats);
-        setBogen(karte);
+    Promise.all(anfragen.map(holeTeamBogen))
+      .then((teams) => {
+        if (!abgebrochen) setGeholt({ fuer: anfragen, karte: bogenKarte(teams) });
       })
-      .catch(() => {
-        if (!abgebrochen) setBogen(null);
-      });
+      // Ohne Bögen bleiben nur die Zahlen des Gegners offen; die Arena selbst holt sie noch einmal und meldet den Fehler.
+      .catch(() => undefined);
     return () => {
       abgebrochen = true;
     };
-  }, [saveId, ownTeamId, gegnerId]);
+  }, [anfragen]);
+  const bogen = useMemo(() => (geholt && geholt.fuer === anfragen ? geholt.karte : anfragen ? gemerkteBoegen(anfragen) : null), [geholt, anfragen]);
 
   // Vom Server wie im Host: ohne die Gegnerboegen wuerfelte der Browser anders als die Buchung.
   const verletzung = useArenaVerletzungsstand({ gameState, saveId, matchdayIds: [matchdayId], teamIds: [ownTeamId, gegnerId] });
@@ -114,15 +118,30 @@ export function ArenaVorlaufVorstellung({
     return seed.kulisseByDisciplineId[disciplineId] ?? null;
   }, [gameState, saveId, seasonId, matchdayId, disciplineId, ownTeamId]);
 
+  // Dauert es ungewöhnlich lange, führt ein Knopf weiter; das Laden läuft dabei weiter.
+  const [versuch, setVersuch] = useState({ nr: 0, langsam: false });
+  const mitKnopf = onErneut != null;
+  useEffect(() => {
+    if (!mitKnopf) return undefined;
+    const timer = window.setTimeout(() => setVersuch((v) => ({ ...v, langsam: true })), LANGSAM_NACH_MS);
+    return () => window.clearTimeout(timer);
+  }, [mitKnopf, versuch.nr]);
+
   if (!gegnerId) return null;
-  if (!bogen || verletzung.laedt) {
-    // Die Bögen kommen in Sekundenbruchteilen; bis dahin kein halbes Bild mit falschen Gegnerzahlen.
-    return (
-      <p className="muted" role="status" data-testid="arena-vorlauf-vorstellung-laedt" style={{ padding: 24 }}>
-        Aufstellung wird geladen …
-      </p>
-    );
-  }
+  const stoerung: VorraumStoerung | null = !onErneut
+    ? null
+    : fehler
+      ? { text: fehler, fehler: true, onErneut }
+      : versuch.langsam
+        ? {
+            text: "Das Laden dauert länger als sonst.",
+            fehler: false,
+            onErneut: () => {
+              setVersuch((v) => ({ nr: v.nr + 1, langsam: false }));
+              onErneut();
+            },
+          }
+        : null;
   return (
     <ArenaVorstellungAusSpielstand
       gameState={gameState}
@@ -131,6 +150,7 @@ export function ArenaVorlaufVorstellung({
       disciplineId={disciplineId}
       matchdayId={matchdayId}
       attributeSheets={bogen}
+      gegnerOffen={bogen == null}
       verletzungsstand={verletzungsstand}
       mutatoren={mutatoren}
       kulisseVarianteId={kulisseVarianteId}
@@ -145,6 +165,7 @@ export function ArenaVorlaufVorstellung({
       bereit={false}
       ladeAnteil={ladeAnteil}
       ladeText={ladeText}
+      stoerung={stoerung}
     />
   );
 }

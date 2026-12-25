@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 
 import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { KonkurrenzKasten } from "@/app/foundation/shared/KonkurrenzKasten";
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { GEHALTS_LUECKE_WORT } from "@/lib/contracts/gehalts-lage";
@@ -78,7 +79,7 @@ export type AngebotWeg = {
   spieler?: (
     angebotId: string,
     aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number },
+    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number; freiwillig?: { ausstiegVielfaches: number | null; einsatzPraemie: boolean } },
   ) => Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }>;
   /** VERHANDLUNG-GEDULD: Gegenforderung annehmen oder ablehnen, Angebot zuruecknehmen, nachbessern (neue Runde mit Betrag und Zahlweise). */
   antworte?: (
@@ -131,6 +132,8 @@ const c = (wert: number | null | undefined, stellen = 1) => geld(wert, stellen);
 const zahl1 = (wert: number) => formatNlNumber(wert, 1, 1);
 const vz = (wert: number) => `${wert > 0 ? "+" : wert < 0 ? "−" : "±"}${zahl(Math.abs(wert), 1)}`;
 const vzC = (wert: number) => <span className={wert >= 0 ? "is-plus" : "is-minus"}>{vz(wert)} C</span>;
+/** Gehaltsunterschied (Chris, 25.12.): mehr Gehalt ist schlecht (rot), weniger gut (grün). */
+const vzKosten = (wert: number) => <span className={wert > 0 ? "is-minus" : wert < 0 ? "is-plus" : undefined}>{vz(wert)} C</span>;
 
 export function TabVertrag({
   data,
@@ -328,7 +331,7 @@ function MitVertrag({
   /* ---------- Kacheln ---------- */
   const laufzeitKachel: Kachel = {
     titel: "Laufzeit",
-    wert: zeit.endSaison != null ? `bis einschl. S${zeit.endSaison}` : "offen",
+    wert: zeit.endSaison != null ? <VertragsEnde saison={zeit.endSaison} /> : "offen",
     satz: zeit.letztesJahr ? (
       <>noch <b>{zeit.spieltage - zeit.gespielt} Spieltage</b> · letztes Vertragsjahr</>
     ) : (
@@ -516,7 +519,7 @@ function MitVertrag({
       grossText: `fordert ${pr.er} je Saison`,
       fakten: [
         ["Laufzeit", "2 bis 5 Saisons"],
-        ["Zu heute", marktueblich != null && gehalt != null ? vzC(marktueblich - gehalt) : "–"],
+        ["Zu heute", marktueblich != null && gehalt != null ? vzKosten(marktueblich - gehalt) : "–"],
         ["Untergrenze", grenze != null ? c(grenze) : "–"],
       ],
       tip: {
