@@ -187,7 +187,11 @@ describe("AI legacy lineup form-card planning", () => {
     expect(modifiers.d2.secondaryFormCardId).toBeNull();
   });
 
-  it("dumps matching-color negative form cards on weak discipline sides", () => {
+  // Chris 25.12.: eine Minuskarte geht nur dann in ihre eigene Farbe (zaehlt doppelt), wenn kein anderer Platz mehr kommt.
+  it.each([
+    ["holds back matching-color negative form cards while a later slot exists", 1, null],
+    ["dumps matching-color negative form cards on weak discipline sides on the last matchday", 10, "negative-red-a"],
+  ])("%s", (_name, matchdayIndex, expected) => {
     const context = createContext(
       [
         {
@@ -220,6 +224,8 @@ describe("AI legacy lineup form-card planning", () => {
       ],
       { d2Category: "power" },
     );
+    context.matchday = { ...context.matchday!, index: matchdayIndex };
+    context.season = { ...context.season!, currentMatchday: matchdayIndex };
     context.teamDisciplineRanks = {
       tdm: { disciplineId: "tdm", teamId: "A-A", rank: 29, score: 180 },
     };
@@ -233,7 +239,7 @@ describe("AI legacy lineup form-card planning", () => {
       { disciplineId: "tdm", disciplineSide: "d1", slotIndex: 1, playerId: "p-red-b", activePlayerId: "a2" },
     ]);
 
-    expect(modifiers.d1.primaryFormCardId).toBe("negative-red-a");
+    expect(modifiers.d1.primaryFormCardId).toBe(expected);
     expect(modifiers.d1.primaryFormCardId).not.toBe("positive-red");
     expect(modifiers.d1.secondaryFormCardId).toBeNull();
     expect(modifiers.d2.secondaryFormCardId).toBeNull();
