@@ -5,8 +5,8 @@
  * Es passierte nichts, nach 0,6 s öffnete der Taktgeber sein Ablauf-Fenster, und das lag über „Zur Battle Arena“. Ebenso nach
  * dem Spiel: „Weiter: Ergebnis anschauen“ zielt auf die Arena, die als Vollfläche über der Wertung liegt.
  *
- * Jetzt melden sich die Vorspiel-Tafel („Zur Bühne“ / „Zur Battle Arena“) und das Spielende der Vollfläche („Zur Seite
- * (Wertung)“) hier an, solange sie offen sind. Der Taktgeber führt dann exakt diese Aktion aus, wie bei der Einsatzliste
+ * Jetzt melden sich das Spielende der Vollfläche („Zur Seite
+ * (Wertung)“) und das Laden („Arena lädt“) hier an, solange sie offen sind. Der Taktgeber führt dann exakt diese Aktion aus, wie bei der Einsatzliste
  * (`einsatzliste-abgabe-store.ts`). Pro Team gilt, was die Arena für das aktive Team zeigt; nichts ist hart verdrahtet.
  */
 export type ArenaTakt = {

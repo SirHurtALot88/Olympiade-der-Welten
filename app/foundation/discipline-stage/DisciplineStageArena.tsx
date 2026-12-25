@@ -2,7 +2,6 @@
 
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildPlayerSeasonAwards } from "@/lib/foundation/player-season-awards";
-import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { istZustandUnbekannt } from "@/lib/foundation/antwort-als-json";
 import dynamic from "next/dynamic";
 
@@ -38,8 +37,7 @@ import { replayNachArenaReset } from "@/lib/foundation/discipline-stage/discipli
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 // Direkt aus `nl-tones` statt aus dem `new-look`-Sammelmodul: dort haengen React-Bauteile dran,
 // die dieses Buendel sonst mitzoege (siehe `ci:client-bundle-lint`).
-import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
-import { ermittleKaufphasenWarnung } from "@/lib/foundation/discipline-stage/kaufphasen-warnung";
+import { ermittleOffeneMenschen, namenListe } from "@/lib/foundation/discipline-stage/offene-menschen";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import { resolveAwardedPlayerPoints } from "@/lib/foundation/player-points-total";
 import DisciplineStageHighlights from "@/app/foundation/discipline-stage/DisciplineStageHighlights";
@@ -1794,12 +1792,12 @@ export default function DisciplineStageArena({
   const leagueLineupReadiness = useMemo(() => getMatchdayLeagueLineupReadiness(gameState), [gameState]);
   const arenaStartBlockedByLineups = !leagueLineupReadiness.allReady;
 
-  /**
-   * Die Ansage vor der Tür, die für eine ganze Saison zufällt (`cubix1`). Die Regel selbst und
-   * ihre Begründung stehen in `lib/foundation/discipline-stage/kaufphasen-warnung.ts` — hier
-   * steht nur, WO sie erscheint: auf der letzten Tafel vor der Bühne.
-   */
-  const kaufphaseSchliesstMitDiesemSpieltag = useMemo(() => ermittleKaufphasenWarnung(gameState, ownTeamId), [gameState, ownTeamId]);
+  /** Nur Menschen halten den Spieltag auf; KI-Aufstellungen sind Ladezeit im Vorraum (`offene-menschen.ts`). */
+  const offeneMenschen = useMemo(
+    () => ermittleOffeneMenschen(gameState, leagueLineupReadiness.pendingTeams, ownTeamId),
+    [gameState, leagueLineupReadiness, ownTeamId],
+  );
+  const wartetAufMenschen = offeneMenschen.eigeneTeams.length > 0 || offeneMenschen.mitspieler.length > 0;
 
   // Host meldet den Sync einmalig an, sobald die Preview steht (idle → running).
   useEffect(() => {
@@ -2310,38 +2308,17 @@ export default function DisciplineStageArena({
    * Weg nach vorn bekommen (`onStartStage` unten) — vorher war sie eine Sackgasse mit dem einzigen
    * Ausgang „Einsatzliste öffnen", was genügte, solange sie nur bei Blockaden erschien.
    */
-  const preMatchdayReady = !arenaStartBlockedByLineups;
-  // „VOR DEM ANPFIFF“ ENTFÄLLT (Chris 18.12.: „der Screen ist überflüssig“): ist die ganze Liga bereit, geht es nach der Abgabe
-  // direkt in die Arena (dort steht sofort die Duell-Aufstellung, die Arena lädt dahinter). Die Tafel bleibt nur, wo sie etwas
-  // aufhält: solange Teams noch nicht bereit sind (Warten auf die Liga). Die Ansage vor dem Spieltag, der die Kaufphase schließt, steht
-  // seit 19.12. als Marke in der Duell-Aufstellung (`kaufphasenAnsage`), nicht mehr auf einer eigenen Zwischenseite, die einen
-  // zweiten Klick brauchte (Chris: „musste teilweise zweimal auf den Arena-Button drücken“).
-  const preMatchdayNoetig = arenaStartBlockedByLineups;
-  const showPreMatchday =
-    mode === "real" &&
-    !devMode &&
-    !preMatchdayDismissed &&
-    !matchdayHasBookedResult &&
-    endedDisciplineIds.size === 0 &&
-    preMatchdayNoetig;
-
-  // Fehler O5 (13.12.): die Vorspiel-Tafel meldet ihren Weg nach vorn als Aktion des Taktgebers („Weiter: Arena starten“),
-  // sonst zielte der Knopf auf die Arena-Seite, auf der man schon steht, und tat nichts. Nur wenn die Tafel offen und der
-  // Start erlaubt ist (ganze Liga bereit); sonst bleibt die globale Aktion (Einsatzliste öffnen o. ä.).
-  const vorspielStartRef = useRef<() => void>(() => {});
-  vorspielStartRef.current = () => setPreMatchdayDismissed(true);
-  const vorspielTaktAktiv = showPreMatchday && preMatchdayReady;
-  useEffect(() => {
-    if (!vorspielTaktAktiv) return undefined;
-    setArenaTakt({
-      phase: "vorspiel",
-      label: "Arena starten",
-      title: "Weiter: Arena starten (die Arena für diesen Spieltag öffnen)",
-      statusClass: "is-ready",
-      onClick: () => vorspielStartRef.current(),
-    });
-    return () => loescheArenaTakt("vorspiel");
-  }, [vorspielTaktAktiv]);
+  // „VOR DEM ANPFIFF“ NUR NOCH BEIM WARTEN AUF MENSCHEN (Chris 25.12.: „wofür soll der screen noch sein? wenn danach eh noch laden kommt“):
+  // allein mit abgegebener Einsatzliste geht „Arena starten“ direkt in den Vorraum. Stehen nur noch KI-Aufstellungen aus, ist das
+  // Ladezeit im Vorraum (`kiStelltNochAuf`), kein eigener Schirm. Die Transferfenster-Ansage steht in der Abgabe-Rückfrage der
+  // Einsatzliste und als Marke im Vorraum (`kaufphasenAnsage`).
+  const vorDemAnpfiff =
+    mode === "real" && !devMode && !preMatchdayDismissed && !matchdayHasBookedResult && endedDisciplineIds.size === 0;
+  const preMatchdayNoetig = wartetAufMenschen;
+  const showPreMatchday = vorDemAnpfiff && preMatchdayNoetig;
+  // Der Browser kennt die KI-Aufstellungen noch nicht (sie kommen mit dem Nachladen): so lange bleibt der Vorraum im Ladezustand,
+  // die Arena startet nicht mit halbem Feld.
+  const kiStelltNochAuf = vorDemAnpfiff && !preMatchdayNoetig && arenaStartBlockedByLineups;
 
   // Eigene Startbereitschaft (nur fürs eigene Team — Fog of War bleibt gewahrt,
   // von fremden Teams ist nur der Bereit-Status sichtbar, keine Aufstellung).
@@ -3121,7 +3098,7 @@ export default function DisciplineStageArena({
   // Wertung (noch) nicht da: dann steht nur die Meldung mit „Erneut laden“, keine Vorschau-Marke und kein zweiter Knopf.
   const nurLadeHinweis = battleOhneMotorGrund === "offen";
   // Solange die Wertung der Disziplin geladen wird, sagt es auch der goldene Knopf im Kopf („Arena starten“ führte hierher zurück).
-  const wertungLaedt = nurLadeHinweis && (previewState === "idle" || previewState === "loading");
+  const wertungLaedt = (nurLadeHinweis && (previewState === "idle" || previewState === "loading")) || (kiStelltNochAuf && battleModusArena);
   useEffect(() => {
     if (!wertungLaedt) return undefined;
     setArenaTakt({ phase: "laden", label: "Arena lädt", title: "Die Arena wird geladen", statusClass: "is-ready", busy: true, onClick: () => {} });
@@ -3134,7 +3111,9 @@ export default function DisciplineStageArena({
   // DER VORRAUM STEHT SOFORT (25.12., Chris: „nach 30-60 sekunden kommt nun der screen mit den teams -> der sollte eigentlich vorher da
   // sein“): schon während die Wertung geladen wird, nicht erst mit ihrer Antwort. Vorher stand dort eine Zeile Text auf leerer Fläche.
   const vorraumLaedt =
-    battleOhneMotorGrund === "vorlauf" || (battleOhneMotorGrund === "offen" && previewState !== "ready" && wirdAusMotorGebucht(disciplineId));
+    (kiStelltNochAuf && battleModusArena) ||
+    battleOhneMotorGrund === "vorlauf" ||
+    (battleOhneMotorGrund === "offen" && previewState !== "ready" && wirdAusMotorGebucht(disciplineId));
   const vorraumFehler =
     battleOhneMotorGrund === "offen" && previewState === "unavailable" && !wiederholungGeplant
       ? "Die Arena konnte nicht geladen werden. Dein Spielstand ist unverändert."
@@ -3153,7 +3132,7 @@ export default function DisciplineStageArena({
     () => (vorraumLaedt && vorraumIstPod && istSpieltagsDisziplin && ownTeamId && gameState ? baueVorraumTeams({ gameState, teamIds: [ownTeamId], ownTeamId, disciplineId }) : null),
     [vorraumLaedt, vorraumIstPod, istSpieltagsDisziplin, ownTeamId, gameState, disciplineId],
   );
-  const vorraumText = battleOhneMotorGrund === "vorlauf" ? arenaVorlaufKurzText : "Wertung der Liga";
+  const vorraumText = kiStelltNochAuf ? "Die Gegner stellen auf" : battleOhneMotorGrund === "vorlauf" ? arenaVorlaufKurzText : "Wertung der Liga";
   // Ein Balken für den ganzen Weg: Wertung holen, Duelle rechnen, Arena aufbauen (Rest im Host).
   // Er läuft nur vorwärts: zwischen zwei Abfragen fehlt der Fortschritt kurz.
   const vorraumAnteilRoh = battleOhneMotorGrund === "vorlauf" ? 0.12 + 0.68 * (arenaVorlaufAnteil ?? 0) : 0.06;
@@ -3446,7 +3425,9 @@ export default function DisciplineStageArena({
     const filledTotal = Math.min(ownLineupSideCounts.total, totalRequired > 0 ? totalRequired : ownLineupSideCounts.total);
     const ownLineupComplete = Boolean(ownArenaReadiness?.isReady);
     const missingRosterSlots = totalRequired > 0 ? Math.max(totalRequired - ownRosterCount, 0) : 0;
-    const pendingTeams = leagueLineupReadiness.pendingTeams;
+    // Worauf gewartet wird: auf Mitspieler (mit Namen) oder auf ein weiteres eigenes Team. Keine Liga-Zählung.
+    const mitspielerText = namenListe(offeneMenschen.mitspieler);
+    const eigeneOffenText = namenListe(offeneMenschen.eigeneTeams.map((team) => team.teamName));
     const d1Meta = matchdaySides.d1;
     const d2Meta = matchdaySides.d2;
     const disciplineSubtitle = [d1Meta?.displayName, d2Meta?.displayName].filter(Boolean).join(" & ");
@@ -3476,51 +3457,22 @@ export default function DisciplineStageArena({
             </span>
             <h2 className="nl-tnum">
               {ownLineupComplete
-                ? leagueLineupReadiness.totalCount > 0 && leagueLineupReadiness.readyCount >= leagueLineupReadiness.totalCount
-                  ? `Alle ${leagueLineupReadiness.totalCount} Teams sind bereit`
-                  : `Warten auf die Liga — ${leagueLineupReadiness.readyCount} von ${leagueLineupReadiness.totalCount} Teams bereit`
+                ? mitspielerText
+                  ? `Warten auf ${mitspielerText}`
+                  : `${eigeneOffenText}: Taktik fehlt noch`
                 : totalRequired > 0
                   ? `Deine Taktik: ${filledTotal} von ${totalRequired} Plätzen besetzt`
                   : "Deine Taktik ist noch offen"}
             </h2>
             <p>
-              {leagueLineupReadiness.totalCount > 0 && leagueLineupReadiness.readyCount >= leagueLineupReadiness.totalCount
-                ? "Alle Teams haben ihre Taktik gespeichert und die Formkarten geklärt."
-                : `Der Spieltag startet, sobald alle ${leagueLineupReadiness.totalCount} Teams ihre Taktik gespeichert und die Formkarten geklärt haben.`}
-              {/* Die fehlenden Teams standen bisher klein unter den leeren Medaillenkreisen. Der
-                  Block ist weg, die Information nicht — sie gehoert zum Wartestatus, also hierher. */}
-              {ownLineupComplete && pendingTeams.length > 0 && pendingTeams.length <= 6
-                ? ` Es fehlen noch: ${pendingTeams.map((team) => team.teamName).join(" · ")}.`
-                : ""}
+              {ownLineupComplete && mitspielerText
+                ? `Es geht weiter, sobald ${mitspielerText} die Taktik abgegeben ${offeneMenschen.mitspieler.length === 1 ? "hat" : "haben"}.`
+                : "Nach der Abgabe geht es direkt in die Arena."}
               {missingRosterSlots > 0
                 ? ` Dein Kader hat ${ownRosterCount} Spieler für ${totalRequired} Plätze — ${missingRosterSlots === 1 ? "ein Platz bleibt" : `${missingRosterSlots} Plätze bleiben`} leer und ${missingRosterSlots === 1 ? "bringt" : "bringen"} keine Punkte.`
                 : ""}
               {formCardsBlocked ? " Deine Formkarten sind noch offen — sie werden im Taktik-Editor geklärt." : ""}
             </p>
-            {/* Siehe `kaufphaseSchliesstMitDiesemSpieltag` oben: die Regel bleibt, wie Chris sie
-                gesetzt hat — hier steht nur die Ansage vor der Tür, die zufällt.
-
-                Testid = Klassenname. Die beidseitige Klassen-Wache (Velo-Look-Suite) liest jeden
-                `arena-prematch…`-Namen aus dieser Datei und verlangt ihn in globals.css — mit
-                gleichem Namen braucht sie dafür keine Ausnahme. */}
-            {kaufphaseSchliesstMitDiesemSpieltag ? (
-              <p className="arena-prematch-kaufwarnung" data-testid="arena-prematch-kaufwarnung">
-                {istTransferfensterGemeinsam() ? (
-                  <>
-                    <strong>Das Transferfenster ist noch offen.</strong> Dieser Spieltag schließt es für die
-                    ganze Saison — danach lässt sich kein Spieler mehr kaufen oder verkaufen, auch nicht nachträglich.
-                  </>
-                ) : (
-                  <>
-                    <strong>Die Kaufphase ist noch offen.</strong> Dieser Spieltag schließt sie für die
-                    ganze Saison — danach lässt sich kein Spieler mehr kaufen, auch nicht nachträglich.
-                  </>
-                )}
-                {kaufphaseSchliesstMitDiesemSpieltag.teamCount === 1
-                  ? ` Auf deinem Konto liegen noch ${formatNlNumber(kaufphaseSchliesstMitDiesemSpieltag.kontostand, 1)} C.`
-                  : ` Auf deinen ${kaufphaseSchliesstMitDiesemSpieltag.teamCount} Konten liegen noch ${formatNlNumber(kaufphaseSchliesstMitDiesemSpieltag.kontostand, 1)} C.`}
-              </p>
-            ) : null}
             {slotCells.length > 0 ? (
               <div
                 className="arena-prematch-slotbar"
@@ -3532,11 +3484,6 @@ export default function DisciplineStageArena({
                 ))}
               </div>
             ) : null}
-            {/* Nur noch der Liga-Zaehler: die Zaehler je Seite stehen jetzt gross an den
-                Disziplin-Karten — dieselbe Zahl zweimal auf einer Tafel waere Rauschen. */}
-            <span className="arena-prematch-slotlegend nl-tnum">
-              {`Liga ${leagueLineupReadiness.readyCount}/${leagueLineupReadiness.totalCount} bereit`}
-            </span>
           </div>
           <div className="arena-prematch-hero-actions">
             {onOpenLineup ? (
@@ -3550,29 +3497,6 @@ export default function DisciplineStageArena({
                   {totalRequired > 0 ? <small className="nl-tnum">{totalRequired - filledTotal} von {totalRequired} Plätzen offen</small> : null}
                 </button>
               )
-            ) : null}
-            {/* Der Weg nach vorn. Ohne ihn wäre die Tafel eine Sackgasse — was hinnehmbar war,
-                solange sie nur bei Blockaden erschien, aber nicht mehr, seit sie vor jedem
-                Spieltag kommt. Erscheint erst, wenn die ganze Liga bereit ist: vorher DARF die
-                Bühne nicht loslaufen, und ein Knopf, der dann nichts tut, wäre eine Lüge. */}
-            {preMatchdayReady ? (
-              <button
-                type="button"
-                className="arena-prematch-cta"
-                onClick={() => setPreMatchdayDismissed(true)}
-                data-testid="arena-prematch-start-cta"
-              >
-                {battleModusArena ? "Zur Battle Arena →" : "Zur Bühne →"}
-                {/* Die Warnung steht auch AUF dem Knopf: wer die Tafel überfliegt, liest
-                    trotzdem, was dieser Klick kostet. */}
-                <small className="nl-tnum">
-                  {kaufphaseSchliesstMitDiesemSpieltag
-                    ? istTransferfensterGemeinsam()
-                      ? "schließt das Transferfenster"
-                      : "schließt die Kaufphase"
-                    : "Liga vollzählig bereit"}
-                </small>
-              </button>
             ) : null}
           </div>
         </div>
@@ -3748,10 +3672,10 @@ export default function DisciplineStageArena({
     <div data-testid="arena-stage" style={{ width: "100%", margin: "0 auto", padding: "20px 24px", color: "inherit" }}>
       {/*
         Warte-Banner des Start-Gates. In der Arena zu stehen ist erlaubt, losgehen erst,
-        wenn alle Teams ihre Einsatzliste gespeichert haben. Das Banner nennt die offenen
-        Teams namentlich, damit sofort klar ist, auf wen gewartet wird.
+        wenn alle Teams ihre Einsatzliste gespeichert haben. Das Banner nennt nur die offenen
+        Menschen; die KI-Aufstellungen sind Ladezeit, keine Ansage.
       */}
-      {arenaStartBlockedByLineups ? (
+      {arenaStartBlockedByLineups && wartetAufMenschen ? (
         <div
           role="status"
           style={{
@@ -3766,18 +3690,11 @@ export default function DisciplineStageArena({
             border: "1px solid color-mix(in srgb, var(--nl-warn) 45%, var(--nl-line))",
           }}
         >
-          <strong style={{ fontSize: 13, fontWeight: 800, color: "var(--nl-warn)" }}>
-            Noch nicht startklar — {leagueLineupReadiness.readyCount}/{leagueLineupReadiness.totalCount} Teams bereit
-          </strong>
+          <strong style={{ fontSize: 13, fontWeight: 800, color: "var(--nl-warn)" }}>Noch nicht startklar</strong>
           <span style={{ fontSize: 12, color: "var(--nl-mut)" }}>
-            Es fehlt noch:{" "}
-            {leagueLineupReadiness.pendingTeams
-              .slice(0, 6)
-              .map((team) => team.teamName)
-              .join(" · ")}
-            {leagueLineupReadiness.pendingTeams.length > 6
-              ? ` · +${leagueLineupReadiness.pendingTeams.length - 6} weitere`
-              : ""}
+            {offeneMenschen.mitspieler.length > 0
+              ? `Warten auf ${namenListe(offeneMenschen.mitspieler)}.`
+              : `Taktik fehlt noch: ${namenListe(offeneMenschen.eigeneTeams.map((team) => team.teamName))}.`}
           </span>
         </div>
       ) : null}
@@ -3874,7 +3791,7 @@ export default function DisciplineStageArena({
         </label>
       </div>
 
-      {nurWertung ? null : battleArenaSpieltag ? (
+      {nurWertung ? null : battleArenaSpieltag && !kiStelltNochAuf ? (
         <div data-testid="arena-battle-spieltag" data-art={battleArenaSpieltag.art} style={{ marginBottom: 14 }}>
           <BattleArenaHost
             gameState={gameState}
