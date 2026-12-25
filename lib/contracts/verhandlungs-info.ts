@@ -7,13 +7,15 @@
  *
  * GEZEIGT = GEBUCHT: nichts wird neu gerechnet. PP der laufenden Saison aus dem Punkte-Ledger (`buildSeasonPointsLedger`, dieselben
  * Punkte wie Bestenliste und Spielerprofil), Vorsaisons aus den Saison-Schnappschuessen (`resolveSnapshotPlayerPerformanceRow`), Form und
- * Moral aus `baueFormMoralAnzeige`, Raenge aus `berechneSpielerRaenge` (Kaderstaerke ueber die besten 6), Marktwert aus
- * `resolvePlayerEconomyContract`.
+ * Moral aus `baueFormMoralAnzeige`, Raenge aus `berechneSpielerRaenge` (Kaderstaerke ueber die besten 6), Marktwert wie im
+ * Spielerprofil (`marktwertFuer`, ohne Marktwertmodell `resolvePlayerEconomyContract`).
  *
  * SCOUTING-NEBEL (fremde Spieler beim Kauf, Stufe aus `nebelStufeFuer`, auf dem SERVER vergroebert): PP, Einsaetze, Raenge und Verletzungen
  * sind oeffentlich (Bestenliste, Spielbericht); der OVR steht in festen Stufen (unbekannt 10er, beobachtet 5er, gescoutet exakt), Form und
  * Moral erst gescoutet. Der eigene Kader ist immer gescoutet.
  */
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -272,7 +274,10 @@ export function baueVerhandlungsInfo(input: {
         : null;
   }
 
-  const mw = resolvePlayerEconomyContract({ player, rosterEntry: input.rosterEntry ?? null }).marketValue;
+  // Derselbe Marktwert wie im Spielerprofil: mit Marktwertmodell steht er im Buch, `player.marketValue` ist dann alt.
+  const mw = marktwertModellAktivFuer(gameState)
+    ? marktwertFuer(gameState, player)
+    : resolvePlayerEconomyContract({ player, rosterEntry: input.rosterEntry ?? null }).marketValue;
   return {
     nebelStufe: stufe,
     saisons,
