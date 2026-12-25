@@ -71,7 +71,9 @@
 .spd-pkt { gap: 0.2em; }
 .spd-pkt i { width: 0.6em; height: 0.6em; border-radius: 50%; border: 1.5px solid var(--bc-linie-2); box-sizing: border-box; }
 .spd-pkt i.is-da { background: var(--bc-creme); border-color: var(--bc-creme); }
-.spd-pkt i.is-weg { background: var(--stufe-rot); border-color: var(--stufe-rot); }
+.spd-pkt i.is-weg { position: relative; border: 0; border-radius: 0; background:
+  linear-gradient(45deg, transparent calc(50% - 0.07em), var(--stufe-rot) calc(50% - 0.07em) calc(50% + 0.07em), transparent calc(50% + 0.07em)),
+  linear-gradient(-45deg, transparent calc(50% - 0.07em), var(--stufe-rot) calc(50% - 0.07em) calc(50% + 0.07em), transparent calc(50% + 0.07em)); }
 .spd-pkt i.is-kommt { border-color: var(--bc-creme); border-style: dashed; }
 .spd-best { gap: 0.2em; }
 .spd-best small { color: var(--bc-leise); font-size: 0.78em; }

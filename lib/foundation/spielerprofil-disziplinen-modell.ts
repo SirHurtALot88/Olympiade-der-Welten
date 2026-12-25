@@ -36,6 +36,7 @@ import {
   type LigaFelder,
   type SpielerRaenge,
 } from "@/lib/foundation/spielerprofil-modell";
+import { verletzungFuerSpieltag } from "@/lib/foundation/spielerprofil-leistung-ansicht";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -75,7 +76,7 @@ export type WertAnzeige = {
   text: string;
 };
 
-export type TerminStatus = "gespielt" | "verletzt" | "andere" | "nicht" | "offen" | "gesetzt";
+export type TerminStatus = "gespielt" | "verletzt" | "gesperrt" | "andere" | "nicht" | "offen" | "gesetzt";
 
 export type Termin = {
   spieltag: number;
@@ -87,6 +88,10 @@ export type Termin = {
   feld: number | null;
   /** Bei „andere“: Name der anderen Disziplin dieses Spieltags. */
   andere: string | null;
+  /** Bei „verletzt“: die Diagnose, falls gespeichert. */
+  diagnose?: string | null;
+  /** Bei „verletzt“ und „gesperrt“: der Spieltag steht noch bevor. */
+  kommt?: boolean;
 };
 
 export type TragendesAttribut = {
@@ -144,7 +149,10 @@ export type DisziplinZeile = {
     ppVon: number | null;
   };
   laufbahn: LaufbahnZeile;
+  /** Nächster Termin, an dem der Spieler wieder kann; Ausfalltage (Verletzung, Sperre) sind übersprungen. */
   naechster: { spieltag: number; heute: boolean; gesetzt: boolean } | null;
+  /** Es gibt noch Termine, aber an allen fällt der Spieler aus. */
+  faelltAus: boolean;
 };
 
 export type EckeZeile = {
@@ -352,14 +360,15 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
       }
     }
   }
-  const verletztAn = (spieltag: number) =>
-    (data.injuryHistoryRows ?? []).some((z) => {
-      if (saisonId && z.seasonId && z.seasonId !== saisonId) return false;
-      const am = spieltagNummer(z.matchdayId);
-      if (am == null) return false;
-      const bis = spieltagNummer(z.unavailableUntil) ?? am + 1;
-      return spieltag > am && spieltag <= bis;
-    });
+  // Ausfälle wie im Reiter Leistung: Verletzung über `matchdaysMissed`, Sperre über das Kartenkonto.
+  const verletzungAn = (spieltag: number) =>
+    saisonId ? verletzungFuerSpieltag(data.injuryHistoryRows, saisonId, spieltag, (id) => spieltagNummer(id) ?? 0) : null;
+  const sperren = (gameState?.seasonState.kartenKonto?.sperren ?? []).filter((s) => s.spielerId === data.playerId && s.sperreSaisonId === saisonId);
+  const ausfallAn = (spieltag: number, matchdayId: string): Pick<Termin, "status" | "diagnose"> | null => {
+    const verletzung = verletzungAn(spieltag);
+    if (verletzung) return { status: "verletzt", diagnose: verletzung.diagnose ?? null };
+    return sperren.some((s) => s.sperreMatchdayId === matchdayId) ? { status: "gesperrt" } : null;
+  };
 
   /* ---- Kader-Stamm und Plätze ---- */
   const kaderRangVon = (id: string) => (nebel ? null : raenge?.disziplinen.get(id)?.kaderRang);
@@ -421,8 +430,9 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
               feld: feldJeSpieltag.get(`${v.matchdayId}::${id}`) ?? null,
             };
           }
+          const ausfall = ausfallAn(v.tag, v.matchdayId);
+          if (ausfall) return { ...basis, ...ausfall, kommt: !vorbei };
           if (vorbei) {
-            if (verletztAn(v.tag)) return { ...basis, status: "verletzt" };
             const sonst = meine.find((e) => e.matchdayId === v.matchdayId);
             if (sonst) return { ...basis, status: "andere", andere: nameVon.get(sonst.disciplineId) ?? sonst.disciplineId };
             return { ...basis, status: "nicht" };
@@ -433,7 +443,8 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
     const plaetzeSaison = gespielt.map((t) => t.platz).filter(endlich);
     const felder = gespielt.map((t) => t.feld).filter(endlich);
 
-    const offen = vorkommen.find((v) => !gespielteTage.has(v.matchdayId) && v.tag >= aktuell) ?? null;
+    const kommende = vorkommen.filter((v) => !gespielteTage.has(v.matchdayId) && v.tag >= aktuell);
+    const offen = kommende.find((v) => !ausfallAn(v.tag, v.matchdayId)) ?? null;
 
     return {
       id,
@@ -471,6 +482,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
       },
       laufbahn: laufbahnZeile(zeile),
       naechster: offen ? { spieltag: offen.tag, heute: offen.tag === aktuell, gesetzt: gesetzt.has(`${offen.matchdayId}::${id}`) } : null,
+      faelltAus: !offen && kommende.length > 0,
     } satisfies DisziplinZeile;
   });
 

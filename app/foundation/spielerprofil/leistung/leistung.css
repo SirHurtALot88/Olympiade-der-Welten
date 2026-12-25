@@ -3,22 +3,22 @@
  * Präfix `spl-`. `--u` ist das Entwurfsmaß 1rem des Mockups: die Schrift-Einheit der Profilseite (16 px bei 1920 × 1080),
  * damit 2560 × 1440 und 1710 × 1112 mitwachsen. Kein Seitenscroll: nur Tabelle und Kaderliste scrollen, wenn es eng wird.
  */
-.spr .spl { --u: var(--spr-u); grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 0.7); }
-.spr .spl--leer { grid-template-rows: auto auto; align-content: start; }
+.spr .splg { --u: var(--spr-u); grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 0.7); }
+.spr .splg--leer { grid-template-rows: auto auto; align-content: start; }
 
 /* Kopf: neun Kacheln, unterschiedlich breit wie im Entwurf. */
-.spr .spl .spg-kacheln { grid-template-columns: repeat(3, minmax(max-content, 1fr)) minmax(max-content, 1.15fr) minmax(max-content, 1fr) minmax(max-content, 1.15fr) repeat(2, minmax(max-content, 0.8fr)) minmax(max-content, 1.15fr) !important; gap: calc(var(--u) * 0.5); }
-.spr .spl .spg-gk { cursor: help; }
-.spr .spl .spg-gk__wert > .spl-dl { font-size: 1em; margin: 0; }
-.spr .spl .spg-gk__wert .wk { font-size: 0.7em; }
-.spr .spl .spl-kmed { display: inline-flex; gap: 0.35em; }
-.spr .spl .spl-kmed > span { display: inline-flex; align-items: center; gap: 0.1em; }
-.spr .spl .spl-kmed .sps-sym { width: 0.75em; height: 0.75em; }
-.spr .spl .spl-ktop { display: inline-flex; gap: 0.45em; }
-.spr .spl .spl-ktop > span { display: inline-flex; flex-direction: column; align-items: flex-start; font-size: 0.85em; line-height: 1.02; }
-.spr .spl .spl-ktop i { font-style: normal; font-size: 0.42em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); }
-.spr .spl .spl-kstern { display: inline-flex; align-items: center; gap: 0.15em; }
-.spr .spl .spl-kstern > span { color: #f2c94c; font-size: 0.85em; }
+.spr .splg .spg-kacheln { grid-template-columns: repeat(3, minmax(max-content, 1fr)) minmax(max-content, 1.15fr) minmax(max-content, 1fr) minmax(max-content, 1.15fr) repeat(2, minmax(max-content, 0.8fr)) minmax(max-content, 1.15fr) !important; gap: calc(var(--u) * 0.5); }
+.spr .splg .spg-gk { cursor: help; }
+.spr .splg .spg-gk__wert > .spl-dl { font-size: 1em; margin: 0; }
+.spr .splg .spg-gk__wert .wk { font-size: 0.7em; }
+.spr .splg .spl-kmed { display: inline-flex; gap: 0.35em; }
+.spr .splg .spl-kmed > span { display: inline-flex; align-items: center; gap: 0.1em; }
+.spr .splg .spl-kmed .sps-sym { width: 0.75em; height: 0.75em; }
+.spr .splg .spl-ktop { display: inline-flex; gap: 0.45em; }
+.spr .splg .spl-ktop > span { display: inline-flex; flex-direction: column; align-items: flex-start; font-size: 0.85em; line-height: 1.02; }
+.spr .splg .spl-ktop i { font-style: normal; font-size: 0.42em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); }
+.spr .splg .spl-kstern { display: inline-flex; align-items: center; gap: 0.15em; }
+.spr .splg .spl-kstern > span { color: #f2c94c; font-size: 0.85em; }
 
 /* ---------- Gerüst ---------- */
 .spr .spl-haupt { display: grid; grid-template-columns: minmax(0, 1262fr) minmax(0, 528fr); gap: calc(var(--u) * 0.7); min-height: 0; }
@@ -31,7 +31,7 @@
 .spr .spl-schild { margin-left: auto; align-self: center; flex: none; border: 1px solid var(--bc-linie-2); border-radius: 0.3em; font-size: calc(var(--u) * 0.66); font-weight: 700; letter-spacing: 0.12em; padding: 0.2em 0.6em; color: var(--bc-creme); text-transform: uppercase; white-space: nowrap; }
 .spr button.spl-schild { padding: 0.2em 0.6em; border: 1px solid var(--bc-linie-2); }
 .spr button.spl-schild:hover { border-color: var(--bc-gold); color: var(--bc-gold); }
-.spr .spl-leer { color: var(--bc-leise); font-size: calc(var(--u) * 0.95); margin: 0 0 calc(var(--u) * 0.4); }
+.spr .splg-leer { color: var(--bc-leise); font-size: calc(var(--u) * 0.95); margin: 0 0 calc(var(--u) * 0.4); }
 .spr .spl-tip { display: inline-flex; align-items: center; justify-content: flex-end; gap: calc(var(--u) * 0.25); min-width: 0; max-width: 100%; cursor: help; }
 .spr .spl-nix { color: #4c566b; }
 .spr .spl-best { text-decoration: underline; text-decoration-color: var(--bc-creme); text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
@@ -39,7 +39,7 @@
 .spr .spl-dl.is-auf { color: var(--bc-gut); }
 .spr .spl-dl.is-ab { color: var(--bc-warn); }
 .spr .spl-dl.is-null { color: var(--bc-stumm); }
-.spr .spl .sps-sym { width: 1.15em; height: 1.15em; vertical-align: 0; }
+.spr .splg .sps-sym { width: 1.15em; height: 1.15em; vertical-align: 0; }
 
 /* ---------- Tabellenkopf mit Sortierung (beide Tabellen) ---------- */
 .spr .spl-kz > span { display: flex; align-items: flex-end; justify-content: flex-end; min-width: 0; }
@@ -54,7 +54,7 @@
 
 /* ---------- Einsatz für Einsatz ---------- */
 .spr .spl-tabelle { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; font-size: calc(var(--u) * 0.97); font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
-.spr .spl-kopf { position: sticky; top: 0; z-index: var(--z-karte); background: var(--bc-flaeche-1); flex: none; }
+.spr .splg-kopf { position: sticky; top: 0; z-index: var(--z-karte); background: var(--bc-flaeche-1); flex: none; }
 .spr .spl-gruppen, .spr .spl-kz:not(.spl-kd):not(.spl-mo), .spr .spl-einsaetze .spl-z { display: grid; grid-template-columns: var(--spl-spalten); }
 .spr .spl-gruppen > span { grid-row: 1; border-bottom: 1px solid var(--bc-linie-2); margin: 0 0.15em; padding-bottom: 0.15em; text-align: center; font-size: calc(var(--u) * 0.64); letter-spacing: 0.16em; font-weight: 700; text-transform: uppercase; color: var(--bc-stumm); white-space: nowrap; overflow: hidden; }
 .spr .spl-einsaetze .spl-kz { padding: calc(var(--u) * 0.3) 0 calc(var(--u) * 0.25); }
@@ -73,6 +73,8 @@
 .spr .spl-einsaetze .spl-z.is-summe > span { border-top: 1px solid var(--bc-linie-2); font-weight: 700; }
 .spr .spl-einsaetze .spl-z.is-summe > span:not(.spl-lk) { background: rgba(244, 230, 196, 0.04); }
 .spr .spl-einsaetze .spl-z.is-schnitt > span { color: var(--bc-leise); }
+.spr .spl-einsaetze .spl-z.is-fc > span { border-top: 1px dashed var(--bc-linie-2); color: var(--bc-leise); }
+.spr .spl-einsaetze .spl-z.is-fc b { color: var(--bc-gold); }
 .spr .spl-einsaetze .spl-z small { color: var(--bc-leise); font-size: 0.78em; }
 /* Disziplin-Zeichen ohne Kachelgrund wie im Entwurf. */
 .spr .spl-einsaetze .spl-z .disz-ikon { width: calc(var(--u) * 1.2) !important; height: calc(var(--u) * 1.2) !important; background: none !important; padding: 0 !important; filter: brightness(1.5); }
@@ -81,11 +83,11 @@
 .spr .spl-gname { text-align: left; }
 .spr .spl-wappen { width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); border-radius: 0.2em; object-fit: cover; flex: none; margin-right: calc(var(--u) * 0.15); }
 .spr span.spl-wappen { display: inline-grid; place-items: center; background: var(--bc-flaeche-3); font-size: 0.6em; font-weight: 700; }
-.spr .spl-erg { font-weight: 700; align-items: baseline; }
-.spr .spl-erg i { font-style: normal; color: var(--bc-leise); font-weight: 600; font-size: 0.85em; }
-.spr .spl-erg.is-s { color: var(--stufe-gruen); }
-.spr .spl-erg.is-n { color: var(--stufe-rot); }
-.spr .spl-erg.is-u { color: var(--stufe-gelb); }
+.spr .splg-erg { font-weight: 700; align-items: baseline; }
+.spr .splg-erg i { font-style: normal; color: var(--bc-leise); font-weight: 600; font-size: 0.85em; }
+.spr .splg-erg.is-s { color: var(--stufe-gruen); }
+.spr .splg-erg.is-n { color: var(--stufe-rot); }
+.spr .splg-erg.is-u { color: var(--stufe-gelb); }
 .spr .spl-einsaetze .wk { min-width: 2.35em; }
 .spr .spl-schaetz { display: inline-flex; align-items: center; justify-content: center; min-width: 2.35em; height: 1.35em; padding: 0 0.3em; border-radius: 0.22em; border: 1px dashed rgba(244, 230, 196, 0.2); color: var(--bc-stumm); font-weight: 600; line-height: 1; }
 .spr .spl-blass { color: var(--bc-leise); }
