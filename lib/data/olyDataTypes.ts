@@ -1326,6 +1326,8 @@ export type Player = {
    * Eigene Spieler exakt (`exakt: true`, von = bis), fremde als Spanne nach Wissensstufe; der wahre Wert liegt irgendwo darin, nicht in der Mitte. Rueckweg in den Spielstand wird gestrichen.
    */
   marktwertAnzeige?: { von: number; bis: number; exakt: boolean };
+  /** Marktwert je Spieltag der laufenden Saison, nur in der Auslieferung und nur bei exakt bekanntem Wert (nie im Spielstand). */
+  marktwertVerlauf?: { tage: number[]; werte: number[] };
   displaySalary?: number;
   pps?: number | null;
   ovr?: number | null;
@@ -6025,7 +6027,7 @@ export type SeasonState = {
    * MARKTWERT-BUCH (21.12., lib/marktwert/marktwert-spielstand.ts, Stempel `marktwertModell`): der gezeigte Marktwert je Spieler (`[gezeigt, Ziel, Staerke zu Saisonbeginn, Staerke zu
    * Beginn der Vorsaison]`), je Spieltag einmal fortgeschrieben. Fehlt es (alt), gilt der Leistungswert `player.marketValue`.
    */
-  marktwertBuch?: { saison: string; tag: number; letzter?: string | null; werte: Record<string, [number, number, number, number | null]> } | null;
+  marktwertBuch?: { saison: string; tag: number; letzter?: string | null; werte: Record<string, [number, number, number, number | null]>; tage?: number[]; verlauf?: Record<string, number[]> } | null;
   /** LIGAGELD (20.12., lib/resolve/ligageld.ts): Wechselliste der laufenden Saison. */
   ligageld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" | "wertung" | "laufend" }>; ursprung?: "neu" | "wertung" | "laufend" } | null;
   /** TDM_ROLLEN_AUFSTELLUNG (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Wechselliste der laufenden Saison. */

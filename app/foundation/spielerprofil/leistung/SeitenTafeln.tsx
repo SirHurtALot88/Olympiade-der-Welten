@@ -54,7 +54,7 @@ export function KaderTafel({ leistung: l, gameState, onOpenPlayer }: { leistung:
           {l.kader.spieler.length} Spieler · Kader-Ø {de(l.kader.schnittPpJeEinsatz, 2)} PP je Einsatz
         </small>
       </header>
-      {l.kader.spieler.length === 0 ? <p className="spl-leer">Ohne Verein gibt es keinen Kader.</p> : null}
+      {l.kader.spieler.length === 0 ? <p className="splg-leer">Ohne Verein gibt es keinen Kader.</p> : null}
       <div className="spl-rolle-huelle">
       <div className="spl-rolle" role="table" aria-label="Mitspieler der Saison">
         <div className="spl-kz spl-kd" role="row">

@@ -131,7 +131,9 @@ const terminText = (z: DisziplinZeile, t: DisziplinZeile["saison"]["termine"][nu
   if (t.status === "gespielt") return { name: `Spieltag ${t.spieltag}: Platz ${t.platz ?? "–"}${t.feld ? ` von ${t.feld}` : ""}`, wert: `${de(t.pp)} PP` };
   const wort =
     t.status === "verletzt"
-      ? "verletzt gefehlt"
+      ? [t.kommt ? "fällt verletzt aus" : "verletzt gefehlt", t.diagnose].filter(Boolean).join(": ")
+      : t.status === "gesperrt"
+        ? t.kommt ? "gesperrt" : "gesperrt gefehlt"
       : t.status === "andere"
         ? `spielte ${t.andere}`
         : t.status === "nicht"

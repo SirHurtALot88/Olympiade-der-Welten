@@ -72,6 +72,26 @@ describe("Marktwert im Browser (M3)", () => {
     expect(fremde).toBeGreaterThan(100);
   });
 
+  it("Verlauf je Spieltag faehrt nur an exakt bekannten Spielern mit", () => {
+    const gs = spielstand(true);
+    const [eigen, fremd] = [gs.teams[0]!.teamId, gs.teams[1]!.teamId];
+    const [ich, er] = [gs.players[0]!.id, gs.players[1]!.id];
+    const mit = {
+      ...gs,
+      rosters: [{ id: "r-a", teamId: eigen, playerId: ich }, { id: "r-b", teamId: fremd, playerId: er }],
+      seasonState: {
+        ...gs.seasonState,
+        marktwertNebel: { seasonId: gs.season.id, wechsel: [{ ab: null, format: "neu" }] },
+        teamControlSettings: { [eigen]: { controlMode: "manual", ownerId: "user_local" } },
+        marktwertBuch: { saison: gs.season.id, tag: 2, werte: {}, tage: [1, 2], verlauf: { [ich]: [7.1], [er]: [8, 8.2] } },
+      },
+    } as never as GameState;
+    const aus = marktwertFuerBrowser(mit, mit, "user_local");
+    const von = (id: string) => aus.players.find((p) => p.id === id)!;
+    expect(von(ich).marktwertVerlauf).toEqual({ tage: [2], werte: [7.1] });
+    if (!von(er).marktwertAnzeige!.exakt) expect(von(er).marktwertVerlauf).toBeUndefined();
+  });
+
   it("alter Stempel: unveraendert, Buch und Spieler bleiben wie sie sind", () => {
     const gs = spielstand(false);
     expect(marktwertFuerBrowser(gs, gs, "user_local")).toBe(gs);

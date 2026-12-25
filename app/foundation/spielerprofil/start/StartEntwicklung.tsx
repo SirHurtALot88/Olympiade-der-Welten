@@ -6,10 +6,65 @@ import type { EntwicklungStart } from "@/lib/foundation/spielerprofil-start-mode
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
+import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
+import { rundeSummentreu } from "@/lib/foundation/spielerprofil-verlaeufe";
 import { DeltaPfeil } from "./StartAttribute";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 
+
+const mitVorzeichen = (wert: number) => `${wert > 0 ? "+" : wert < 0 ? "−" : "±"}${formatNlNumber(Math.abs(wert), 2, 2)}`;
+
+/**
+ * „Leistung in den Spielen“ aufgeschlüsselt (Chris, 25.12.): je Spieltag die Spiele mit Disziplin und PP und die Entwicklungspunkte,
+ * die daraus gebucht wurden. Gebucht wird je Spieltag (nicht je Spiel), deshalb steht bei zwei Spielen ein Wert für beide. Die
+ * Werte gehen in der Summe genau auf die Zeile auf.
+ */
+function LeistungsHover({ modell, entwicklung }: { modell: SpielerprofilModell; entwicklung: EntwicklungStart }) {
+  const gebucht = new Map(entwicklung.leistungTage.map((t) => [t.matchdayId, t.punkte] as const));
+  const spielTage = new Map(modell.ppReihe.map((t) => [t.matchdayId, t] as const));
+  const ids = [...new Set([...spielTage.keys(), ...gebucht.keys()])]
+    .filter((id) => spielTage.has(id) || Math.abs(gebucht.get(id) ?? 0) > 0)
+    .map((id) => ({ id, nummer: spielTage.get(id)?.nummer ?? (modell.gameState?.season.matchdayIds?.indexOf(id) ?? -1) + 1 }))
+    .sort((a, b) => a.nummer - b.nummer);
+  const gezeigt = ids.filter((t) => gebucht.has(t.id));
+  const { teile, summe } = rundeSummentreu(gezeigt.map((t) => gebucht.get(t.id)!));
+  const punkteVon = new Map(gezeigt.map((t, i) => [t.id, teile[i]!] as const));
+  return (
+    <div className="sps-lh" data-testid="spielerprofil-leistung-hover">
+      <div className="bc-hk__kopf">
+        <b>Leistung in den Spielen</b>
+      </div>
+      {ids.map((t) => {
+        const spiele = spielTage.get(t.id)?.eintraege ?? [];
+        const punkte = punkteVon.get(t.id);
+        return (
+          <div key={t.id} className="sps-lh__tag">
+            <span className="sps-lh__nr">{t.nummer > 0 ? `Spieltag ${t.nummer}` : "Spieltag"}</span>
+            <span className="sps-lh__spiele">
+              {spiele.map((spiel, i) => (
+                <span key={`${spiel.disziplinId}-${i}`}>
+                  {modell.disziplinLabel(spiel.disziplinId)} <small>{zahl(spiel.pp, 1)} PP</small>
+                </span>
+              ))}
+              {spiele.length === 0 ? <small>kein Spiel gebucht</small> : null}
+            </span>
+            <b className={punkte == null || punkte === 0 ? "" : punkte > 0 ? "is-plus" : "is-minus"}>{punkte == null ? "offen" : mitVorzeichen(punkte)}</b>
+          </div>
+        );
+      })}
+      {ids.length === 0 ? <div className="bc-hk__klein">Noch kein Spiel gebucht.</div> : null}
+      {ids.length > 0 ? (
+        <div className="sps-lh__tag is-summe">
+          <span className="sps-lh__nr">Summe</span>
+          <span className="sps-lh__spiele" />
+          <b className={summe === 0 ? "" : summe > 0 ? "is-plus" : "is-minus"}>{mitVorzeichen(summe)}</b>
+        </div>
+      ) : null}
+      <div className="bc-hk__klein">Rechts die Attributpunkte, die aus den Spielen dieses Spieltags gebucht wurden.</div>
+    </div>
+  );
+}
 
 /**
  * Entwicklung (Chris, 19.12.: „eher zeigen, wie sehr sich jemand verbessert, nicht was er trainiert“): Veränderung der Attribute seit
@@ -81,12 +136,16 @@ export function StartEntwicklung({
                   <DeltaPfeil wert={entwicklung.training} />
                 </b>
               </div>
-              <div className="sps-zl">
-                <span>Leistung in den Spielen</span>
-                <b>
-                  <DeltaPfeil wert={entwicklung.leistung} />
-                </b>
-              </div>
+              <HoverKarte<HTMLDivElement> ausrichtung="mitte" inhalt={<LeistungsHover modell={modell} entwicklung={entwicklung} />}>
+                {(p) => (
+                  <div {...p} tabIndex={0} className="sps-zl sps-zl--hover" data-testid="spielerprofil-entwicklung-leistung">
+                    <span>Leistung in den Spielen</span>
+                    <b>
+                      <DeltaPfeil wert={entwicklung.leistung} />
+                    </b>
+                  </div>
+                )}
+              </HoverKarte>
               <div className="sps-zl">
                 <span>Abbau</span>
                 <b>

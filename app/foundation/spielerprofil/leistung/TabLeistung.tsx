@@ -53,10 +53,10 @@ export function TabLeistung({
 
   if (!gameState || !leistung) {
     return (
-      <div className="spr-tab spl spl--leer" data-testid="spielerprofil-tab-leistung">
+      <div className="spr-tab splg splg--leer" data-testid="spielerprofil-tab-leistung">
         <ProfilKopf data={data} modell={modell} kacheln={[]} />
         <section className="spl-tafel">
-          <p className="spl-leer">{leerText(data)}</p>
+          <p className="splg-leer">{leerText(data)}</p>
         </section>
       </div>
     );
@@ -73,7 +73,7 @@ export function TabLeistung({
   const saisonName = saisonNr ? `Saison ${saisonNr}` : "Diese Saison";
 
   return (
-    <div className="spr-tab spl" data-testid="spielerprofil-tab-leistung">
+    <div className="spr-tab splg" data-testid="spielerprofil-tab-leistung">
       <ProfilKopf data={data} modell={modell} kacheln={baueKacheln(leistung, data.name, label)} />
       <div className="spl-haupt">
         <EinsatzTabelle
