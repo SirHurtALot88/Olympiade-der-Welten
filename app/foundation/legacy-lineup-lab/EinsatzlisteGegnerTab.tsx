@@ -181,14 +181,19 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
   const geschaetzt = gegner.status === "geschaetzt" ? gegner : null;
   const stufe = geschaetzt?.stufe ?? 0;
   const istPod = gruppe?.art === "pod";
+  // Große Staffel: ein Rennen mit allen Teams der Liga. Die 15 oder 19 Namen stehen unten in der Liste, nicht im Satz.
+  const teamZahl = (gruppe?.gegnerNamen.length ?? 0) + 1;
+  const istGrossesFeld = istPod && teamZahl > 4;
 
   return (
     <div className="gg" data-testid="elm-gegner">
       <SeitenInfo seite="einsatzliste.gegner" />
       {istPod ? (
         <p className="gg-quelle" data-testid="elm-gegner-podkopf">
-          <span className="bc-marke is-gelb">4 TEAMS · POD</span>
-          Vierergruppe: {gruppe?.gegnerNamen.join(" · ") ?? ""}. Gewertet wird die Platzierung unter allen vier Teams.
+          <span className="bc-marke is-gelb">{istGrossesFeld ? `${teamZahl} TEAMS · EIN RENNEN` : "4 TEAMS · POD"}</span>
+          {istGrossesFeld
+            ? `Alle ${teamZahl} Teams starten im selben Rennen. Gewertet wird die Platzierung unter allen.`
+            : `Vierergruppe: ${gruppe?.gegnerNamen.join(" · ") ?? ""}. Gewertet wird die Platzierung unter allen vier Teams.`}
         </p>
       ) : geschaetzt ? (
         <div className="gg-karte">
@@ -291,7 +296,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
 
       {istPod ? (
         <section className="gg-block">
-          <span className="bc-gk"><span>Gruppe an diesem Spieltag</span><span>Ø Stärke, erwartet</span></span>
+          <span className="bc-gk"><span>{istGrossesFeld ? "Alle Teams im Rennen" : "Gruppe an diesem Spieltag"}</span><span>Ø Stärke, erwartet</span></span>
           {gruppenStand.length > 0 ? (
             gruppenStand.map((z) => (
               <div key={z.teamId} className={`gg-grp${z.wir ? " is-wir" : ""}`}>
