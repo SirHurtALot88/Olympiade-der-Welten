@@ -19,7 +19,7 @@ import { nimmSperre } from "@/scripts/lokal/sperre.mjs";
 import { leseAusleihe } from "@/lib/pc-abgleich/ausleihe";
 import { erzeugeGeraeteSchluessel, pruefeGeraeteSchluessel, sperreGeraeteVon } from "@/lib/pc-abgleich/geraete";
 import { leseZustand, pcAgent, type PcZustand } from "@/lib/pc-abgleich/pc-agent";
-import { nebenstandGesehen, sicherungFaellig, uebernehmen } from "@/lib/pc-abgleich/server-dienst";
+import { nebenstandGesehen, sicherungFaellig, spieleFuerPc, uebernehmen } from "@/lib/pc-abgleich/server-dienst";
 import { bauePaket, leseVerzeichnis, mitPaket, pruefsummeAus, spielePaketEin } from "@/lib/pc-abgleich/stand";
 
 const PASSWORT = "nur-fuer-den-test";
@@ -205,6 +205,9 @@ describe("PC-Abgleich", () => {
       expect(neben.name).toMatch(/\(PC /);
       expect(neben.gameState.teams[0]!.cash).toBe(pcKasse);
       expect(neben.gameState.scenarioMeta?.saveCategory).toBe("recovery");
+      // Der PC-Start nimmt Nummer 1: die frisch angelegte Kopie darf sich nicht vor das weitergespielte Spiel schieben.
+      const liste = spieleFuerPc("chris").spiele.map((s) => s.saveId);
+      expect(liste.indexOf(neben.saveId)).toBeGreaterThan(liste.indexOf(saveId));
       nebenstandGesehen("chris", saveId);
     });
   }, 120_000);
