@@ -82,7 +82,7 @@ describe("Quelltext-Wächter: der Produktivcode folgt derselben Regel", () => {
   it("showPreMatchday verlangt einen fehlenden Menschen; die Kaufphasen-Ansage steht in der Aufstellung", () => {
     const block = arena.slice(arena.indexOf("const showPreMatchday ="), arena.indexOf("const showPreMatchday =") + 400);
     expect(block).toContain("preMatchdayNoetig");
-    expect(arena).toContain("const preMatchdayNoetig = wartetAufMenschen;");
+    expect(arena).toContain("const preMatchdayNoetig = wartetAufMenschen || (arenaStartBlockedByLineups && !isBattleModeSave(gameState));");
     // Stellt nur noch die KI auf, startet die Arena nicht mit halbem Feld: der Vorraum bleibt im Ladezustand.
     expect(arena).toContain("battleArenaSpieltag && !kiStelltNochAuf");
     const vorraum = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaVorraum.tsx"), "utf8");

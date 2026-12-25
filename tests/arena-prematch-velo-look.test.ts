@@ -112,7 +112,7 @@ describe("Vor dem Start behauptet keine Wertung eine Reihenfolge", () => {
     expect(ARENA).toContain("endedDisciplineIds.size === 0");
     expect(ARENA).toContain("hasCurrentMatchdayResult(gameState)");
     // Das Lineup-Gate lebt weiter — es hält den Start zurück, die Tafel erscheint aber nur beim Warten auf Menschen.
-    expect(ARENA).toContain("const preMatchdayNoetig = wartetAufMenschen;");
+    expect(ARENA).toContain("const preMatchdayNoetig = wartetAufMenschen || (arenaStartBlockedByLineups && !isBattleModeSave(gameState));");
     expect(ARENA).toContain("const kiStelltNochAuf = vorDemAnpfiff && !preMatchdayNoetig && arenaStartBlockedByLineups;");
   });
 });

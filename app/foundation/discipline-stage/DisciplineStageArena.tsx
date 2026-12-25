@@ -2314,7 +2314,8 @@ export default function DisciplineStageArena({
   // Einsatzliste und als Marke im Vorraum (`kaufphasenAnsage`).
   const vorDemAnpfiff =
     mode === "real" && !devMode && !preMatchdayDismissed && !matchdayHasBookedResult && endedDisciplineIds.size === 0;
-  const preMatchdayNoetig = wartetAufMenschen;
+  // Punkte-Spielstände spielen auf der alten Bühne ohne Vorraum: dort bleibt die Tafel, bis auch die KI aufgestellt hat.
+  const preMatchdayNoetig = wartetAufMenschen || (arenaStartBlockedByLineups && !isBattleModeSave(gameState));
   const showPreMatchday = vorDemAnpfiff && preMatchdayNoetig;
   // Der Browser kennt die KI-Aufstellungen noch nicht (sie kommen mit dem Nachladen): so lange bleibt der Vorraum im Ladezustand,
   // die Arena startet nicht mit halbem Feld.
@@ -3456,7 +3457,9 @@ export default function DisciplineStageArena({
               {ownLineupComplete ? "Deine Taktik steht" : "Noch nicht startklar"}
             </span>
             <h2 className="nl-tnum">
-              {ownLineupComplete
+              {!wartetAufMenschen
+                ? "Die Gegner stellen auf"
+                : ownLineupComplete
                 ? mitspielerText
                   ? `Warten auf ${mitspielerText}`
                   : `${eigeneOffenText}: Taktik fehlt noch`
@@ -3467,7 +3470,9 @@ export default function DisciplineStageArena({
             <p>
               {ownLineupComplete && mitspielerText
                 ? `Es geht weiter, sobald ${mitspielerText} die Taktik abgegeben ${offeneMenschen.mitspieler.length === 1 ? "hat" : "haben"}.`
-                : "Nach der Abgabe geht es direkt in die Arena."}
+                : wartetAufMenschen
+                  ? "Nach der Abgabe geht es direkt in die Arena."
+                  : "Es geht weiter, sobald alle Aufstellungen stehen."}
               {missingRosterSlots > 0
                 ? ` Dein Kader hat ${ownRosterCount} Spieler für ${totalRequired} Plätze — ${missingRosterSlots === 1 ? "ein Platz bleibt" : `${missingRosterSlots} Plätze bleiben`} leer und ${missingRosterSlots === 1 ? "bringt" : "bringen"} keine Punkte.`
                 : ""}
