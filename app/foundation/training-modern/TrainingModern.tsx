@@ -25,6 +25,7 @@ import { BELASTUNG_GRENZEN_7, stufeFuer } from "@/lib/foundation/stufen-farbe";
 import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { prognostiziereDisziplinTraining } from "@/lib/training/disziplin-trainings-prognose";
+import { attributZeilenAusPrognose, gebuchtJeAttribut } from "@/lib/training/attribut-zeilen-prognose";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import {
   baueTrainingsZielKontext,
@@ -442,7 +443,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
         <Tipp
           text={
             bremse
-              ? `${bremse.attribute.map(bremsGrundText).join(". ")}. Der Weg bringt ${bremse.verlustProzent} % weniger als ohne Bremse; nur ${zahl(bremse.umgeleitet, 2)} AP davon fließen als Nebeneffekt in andere Attribute.`
+              ? `${bremse.attribute.map(bremsGrundText).join(". ")}. Der Weg bringt ${bremse.verlustProzent} % weniger als ohne Bremse; nur ${zahl(bremse.umgeleitet, 2)} Attributpunkte davon fließen als Nebeneffekt in andere Attribute.`
               : "Alle Attribute des Weges haben noch Luft bis zu ihrem Limit und zum Maximum 99: keine Bremse."
           }
           rechts={rechts}
@@ -1255,19 +1256,18 @@ function SpielerAnsicht({
       case "jetzt":
         return a.before;
       case "training":
-        return a.training;
-      case "leistung":
-        return a.performance;
-      case "neben":
-        return a.spillover ?? 0;
-      case "abbau":
-        return a.regression;
+      case "spiel":
+      case "alter":
+      case "gesamt":
+        return zeile.toepfe.jeAttribut[a.attributeKey]?.[s] ?? 0;
       default:
         return a.after;
     }
   };
+  // Zwölf Attribute (25.12.): dieselbe Rechnung wie Buchung, „Netto Saison“ und die Wirkung rechts (Trainingsziel, nicht Klassenprofil).
+  const attributZeilen = attributZeilenAusPrognose(zeile.row.attributeForecast, prognose, gebuchtJeAttribut(gameState.players.find((p) => p.id === playerId), gameState));
   const attribute = sortiereZeilen(
-    zeile.row.attributeForecast,
+    attributZeilen,
     (a) => attrWert(a, aSort.schluessel),
     aSort.richtung,
     (a) => a.attribute,
@@ -1289,7 +1289,7 @@ function SpielerAnsicht({
   const attrZuwachsMax = (() => {
     let minus = 0;
     let plus = 0;
-    for (const a of zeile.row.attributeForecast) {
+    for (const a of attributZeilen) {
       const start = saisonStart?.[a.attributeKey] ?? null;
       const g = start != null ? a.before - start : 0;
       const ende = g + (a.after - a.before);
@@ -1347,22 +1347,29 @@ function SpielerAnsicht({
         );
       },
     },
-    {
-      ...kopfA("training", "Training"),
-      render: (a) => <span className={`bc-t ${ton(a.training)}`}>{a.training ? vz(a.training, 1) : "–"}</span>,
-    },
-    {
-      ...kopfA("leistung", "Leistung"),
-      render: (a) => <span className={`bc-t ${ton(a.performance)}`}>{a.performance ? vz(a.performance, 1) : "–"}</span>,
-    },
-    {
-      ...kopfA("neben", "Neben"),
-      render: (a) => <span className={`bc-t ${ton(a.spillover)}`}>{a.spillover ? vz(a.spillover, 1) : "–"}</span>,
-    },
-    {
-      ...kopfA("abbau", "Abbau"),
-      render: (a) => <span className={`bc-t ${ton(-Math.abs(a.regression))}`}>{a.regression ? vz(-Math.abs(a.regression), 1) : "–"}</span>,
-    },
+    ...(
+      [
+        ["training", "Training"],
+        ["spiel", "Spiel"],
+        ["alter", "Alter"],
+        ["gesamt", "Gesamt"],
+      ] as const
+    ).map(([k, text]): BcTableColumn<AttrZeile> => ({
+      ...kopfA(k, text),
+      render: (a) => {
+        const t = zeile.toepfe.jeAttribut[a.attributeKey];
+        const wert = t?.[k] ?? 0;
+        return (
+          <span
+            className={`bc-t ${ton(wert)}${k === "gesamt" ? " te-gesamt-klein" : ""}`}
+            title={t ? `Davon schon sicher: ${vz(t.sicher[k], 1)}` : undefined}
+            data-testid={`training-attr-${k}`}
+          >
+            {Math.abs(wert) >= 0.05 ? vz(wert, 1) : "–"}
+          </span>
+        );
+      },
+    })),
     {
       ...kopfA("ende", "Saisonende"),
       render: (a) => (
@@ -1556,7 +1563,7 @@ function SpielerAnsicht({
       <section className="te-tafel te-sp-mitte">
         <header className="te-tafel__kopf">
           <h2>Zwölf Attribute</h2>
-          <span>Engine-Prognose bis Saisonende · Spaltenkopf sortiert</span>
+          <span>Ganze Saison mit dem Trainingsziel: gebucht und Prognose · Training enthält die Grundentwicklung</span>
           <SkalaSchild skala="absolut" />
         </header>
         <BcTable className="te-tbl" spalten={spaltenA} zeilen={attribute} zeilenKey={(a) => a.attributeKey} />
@@ -1567,7 +1574,7 @@ function SpielerAnsicht({
             <>
               <div className="te-verlauf__balken">
                 {verlauf.map((v) => (
-                  <span key={v.matchdayId} className="te-verlauf__tag" data-bc-tip={`Spieltag ${v.spieltag ?? "?"}: ${v.status === "verletzt" ? "verletzt, kein Training" : `${vz(v.summe, 2)} AP · ${v.modus ?? ""}`}`}>
+                  <span key={v.matchdayId} className="te-verlauf__tag" data-bc-tip={`Spieltag ${v.spieltag ?? "?"}: ${v.status === "verletzt" ? "verletzt, kein Training" : `${vz(v.summe, 2)} Attributpunkte · ${v.modus ?? ""}`}`}>
                     <b className={`bc-t ${v.status === "verletzt" ? "" : deltaKlasse(v.summe, 0.005)}`}>{v.status === "verletzt" ? "Reha" : vz(v.summe, 2)}</b>
                     <span className="te-verlauf__saeule">
                       <i
@@ -1582,7 +1589,7 @@ function SpielerAnsicht({
                 ))}
               </div>
               <p className="te-hinweis">
-                Gebucht bisher <b className={`bc-t ${deltaKlasse(gesamtVerlauf, 0.005)}`}>{vz(gesamtVerlauf, 2)}</b> AP in {verlauf.filter((v) => v.status === "trainiert").length}{" "}
+                Gebucht bisher <b className={`bc-t ${deltaKlasse(gesamtVerlauf, 0.005)}`}>{vz(gesamtVerlauf, 2)}</b> Attributpunkte in {verlauf.filter((v) => v.status === "trainiert").length}{" "}
                 Spieltagen.
               </p>
             </>
@@ -1878,7 +1885,7 @@ export default function TrainingModern(props: TrainingModernProps) {
             <button type="button" className="te-link" onClick={onZurKlassik}>
               Zur alten Ansicht
             </button>
-            <span>Einheit AP = Attributpunkte · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
+            <span>Zuwächse in Attributpunkten sind Prognosen, gebucht wird je Spieltag</span>
           </footer>
         ) : null}
       </div>

@@ -1552,3 +1552,6 @@
 .te-muede small {
   color: var(--bc-stumm);
 }
+.te-gesamt-klein {
+  font-weight: 700;
+}

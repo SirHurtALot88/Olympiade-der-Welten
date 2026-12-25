@@ -111,6 +111,8 @@ export function prognostiziereDisziplinTraining(input: {
   ziel?: PlayerTrainingsZiel | null;
   modus?: PlayerTrainingMode;
   spieltage?: number;
+  /** Nur die Trainingspunkte (ohne Spiel, Grundentwicklung und Abbau): „wo man plant sind NUR die Trainingspunkte“ (Chris, 25.12.). */
+  nurTraining?: boolean;
 }): DisziplinTrainingsPrognose | null {
   const { gameState } = input;
   const original = gameState.players.find((p) => p.id === input.playerId);
@@ -140,7 +142,12 @@ export function prognostiziereDisziplinTraining(input: {
   const zuwachsJeAttribut = saison.training;
   const player = saison.spielerNachher;
 
-  const projiziert = attributeVon(player)!;
+  const projiziert = input.nurTraining
+    ? ({
+        ...start,
+        ...Object.fromEntries(PROGRESSION_ATTRIBUTE_ORDER.map((a) => [a, (start[a] as number) + (saison.training[a] ?? 0) - (saison.grund[a] ?? 0)])),
+      } as PlayerGeneratorAttributes)
+    : attributeVon(player)!;
   // Bezugspunkt ist der gespeicherte Wert (wie die Plan-Kacheln); das Delta kommt exakt aus der Engine, sobald die
   // ganze Liga im Speicher ist, sonst aus der Matrix-Rohsumme geschätzt (`eignung-aus-attributen.ts`).
   const eignung = berechneEignungNachAttributen({ players: gameState.players, playerId: original.id, neueAttribute: projiziert });

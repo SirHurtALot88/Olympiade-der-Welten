@@ -120,7 +120,8 @@ function rechne(gameState: GameState, teamId: string, kader: Player[], modi: Map
   const stand = new Map(
     kader.map((p) => {
       const schicht = getPlayerTrainingFatigueShare(p, seasonId);
-      return [p.id, { konto: klemme(getPlayerGesamtFatigue(gameState, p, teamId) - schicht), schicht }] as const;
+      const eintrag: { konto: number; schicht: number } = { konto: klemme(getPlayerGesamtFatigue(gameState, p, teamId) - schicht), schicht };
+      return [p.id, eintrag] as const;
     }),
   );
   const plan = new Map(

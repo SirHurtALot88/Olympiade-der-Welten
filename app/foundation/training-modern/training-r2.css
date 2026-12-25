@@ -335,3 +335,15 @@
 .tr2 .bf .s .bfd {display:flex;align-items:center;gap:calc(var(--u)*.15);flex:none}
 .tr2 .bf .s .bfd small {font-size:calc(var(--u)*.66);color:var(--creme)}
 .tr2 .bf .s.frei .bfd {filter:grayscale(1);opacity:.45}
+
+/* Vorschau nie breiter als ihre Spalte (25.12.): Kopfzeilen umbrechen, Vorlieben und Knopf schrumpfen mit. */
+.tr2 .vs {overflow-x:hidden}
+.tr2 .kasten h4 {flex-wrap:wrap;row-gap:calc(var(--u)*.15)}
+.tr2 .vch {grid-template-columns:repeat(3,minmax(0,auto))}
+.tr2 .vc b {font-size:calc(var(--u)*.82)}
+.tr2 .vc b .nm {display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:inherit;color:inherit;padding-right:.15em}
+.tr2 .pk h2 {flex:none}
+.tr2 .pk small {min-width:0}
+.tr2 .wahl .zn span {white-space:normal}
+.tr2 .kn-wrap .kn {grid-template-columns:auto minmax(0,1fr)}
+.tr2 .kn-wrap .kn button.haupt {white-space:normal;line-height:1.1}
