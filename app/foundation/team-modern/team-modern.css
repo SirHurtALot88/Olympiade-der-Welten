@@ -515,7 +515,7 @@
   white-space: nowrap;
 }
 .tsm-tr.kap {
-  background: var(--bc-heim);
+  background: var(--bc-gold);
 }
 .tsm-zs {
   display: flex;
@@ -685,8 +685,9 @@
   border-bottom: 0.14em solid var(--c);
   line-height: 1.05;
 }
+/* Bester Bereich des Spielers: neutral hinterlegt (eine Bereichsfarbe steht nie als Fläche hinter einer Zahl, Farbkonzept). */
 .tsm-ax4 > span.hoch {
-  background: color-mix(in srgb, var(--c) 22%, transparent);
+  background: rgba(244, 230, 196, 0.09);
 }
 .tsm-ax4 small {
   font-size: 0.54em;
@@ -1562,10 +1563,6 @@
 }
 
 /* Transferliste (22.12.): Knopf in der Karte in der Farbe der Marke, in der Listenansicht klein neben dem Zustand. */
-.tsm-akt button.tl {
-  border-color: rgba(86, 204, 230, 0.55);
-  color: #7fdcf2;
-}
 .tsm-knopf.tsm-tl-zeile {
   height: auto;
   margin-left: 0.5em;

@@ -284,10 +284,10 @@ describe("Moral als Gesicht: Stufen und Farbe folgen dem Wert", () => {
       "sehr zufrieden", "sehr zufrieden", "zufrieden", "zufrieden", "neutral", "neutral", "unzufrieden", "unzufrieden", "verärgert", "verärgert",
     ]);
   });
-  it("Farbe läuft rot (0) - bernstein (50) - grün (100) und Mund steigt mit dem Wert", () => {
-    expect(moralFarbe(0)).toBe("#ff6058");
-    expect(moralFarbe(50)).toBe("#f3b54a");
-    expect(moralFarbe(100)).toBe("#62d394");
+  it("Farbe folgt den Stufen der festen Skala und Mund steigt mit dem Wert", () => {
+    expect(moralFarbe(0)).toBe("var(--stufe-rot)");
+    expect(moralFarbe(50)).toBe("var(--stufe-gelb)");
+    expect(moralFarbe(100)).toBe("var(--stufe-blau)");
     expect(moralMund(0)).toBe(-1);
     expect(moralMund(50)).toBe(0);
     expect(moralMund(100)).toBe(1);
