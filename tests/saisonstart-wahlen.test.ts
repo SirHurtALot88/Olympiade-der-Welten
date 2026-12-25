@@ -4,13 +4,22 @@ import { ticketsSaisonbetrag, ticketsSaisonTeile } from "@/lib/arena/arena-guv";
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import { setzeDauerkarten } from "@/lib/arena/arena-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { setzePraemienPlan } from "@/lib/finance/vorstand-praemien";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
 import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
 import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
 import { buildGameFlowState } from "@/lib/foundation/game-flow-controller";
-import { offeneSaisonstartWahl, saisonstartEmpfehlung, saisonstartStand } from "@/lib/foundation/saisonstart-wahlen";
+import {
+  offenerSaisonstartSchritt,
+  SAISONSTART_WAHLEN,
+  saisonstartEmpfehlung,
+  saisonstartSchrittStand,
+  saisonstartStand,
+  saisonstartStandText,
+} from "@/lib/foundation/saisonstart-wahlen";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
+import { setTeamCaptain } from "@/lib/morale/team-captain-service";
 import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
 
 vi.setConfig({ testTimeout: 240_000 });
@@ -36,39 +45,76 @@ const delegiere = (gs: GameState, teamId: string): GameState => ({
   },
 });
 
-describe("Dauerkarten als Schritt im Saisonstart", () => {
-  it("ist offen, steht hinter dem Sponsor und vor den Transfers, und führt „Weiter“", () => {
+/** Transfers abgeschlossen: dann steht der Kader, und die Mannschafts-Wahlen sind dran. */
+const kaderSteht = (gs: GameState, teamId: string): GameState => ({
+  ...gs,
+  seasonState: {
+    ...gs.seasonState,
+    // „Transfers abgeschlossen“ heisst: der Formkarten-Bestand der Saison ist da.
+    formCards: [{ seasonId: gs.season.id, teamId }],
+  } as never,
+});
+
+describe("Sammelschritte im Saisonstart", () => {
+  it("„Verein“ ist offen, steht hinter dem Sponsor und vor den Transfers, und führt „Weiter“", () => {
     const { gs, teamId } = spiel();
     expect(saisonstartStand(gs, teamId, "dauerkarten")).toBe("offen");
     const flow = buildGameFlowState({ gameState: gs, activeTeamId: teamId });
     const ids = flow.steps.map((s) => s.stepId);
-    expect(ids.indexOf("saisonstart_dauerkarten")).toBeGreaterThan(ids.indexOf("choose_sponsor"));
-    expect(ids.indexOf("saisonstart_dauerkarten")).toBeLessThan(ids.indexOf("finalize_transfers"));
-    const schritt = flow.steps.find((s) => s.stepId === "saisonstart_dauerkarten")!;
-    expect(schritt).toMatchObject({ status: "ready", nichtQuittierbar: true, targetView: "finances" });
+    expect(ids.indexOf("saisonstart_verein")).toBeGreaterThan(ids.indexOf("choose_sponsor"));
+    expect(ids.indexOf("saisonstart_verein")).toBeLessThan(ids.indexOf("finalize_transfers"));
+    const schritt = flow.steps.find((s) => s.stepId === "saisonstart_verein")!;
+    expect(schritt).toMatchObject({ status: "ready", nichtQuittierbar: true, targetPanel: "saisonstart-verein" });
   });
 
-  it("ist nach der Wahl erledigt; KI und delegierte Teams sehen ihn nicht", () => {
+  it("„Mannschaft“ kommt erst mit fertigem Kader und bietet Kapitän, Training und Prämien", () => {
     const { gs, teamId } = spiel();
-    const empfehlung = saisonstartEmpfehlung(gs, teamId, "dauerkarten")!;
-    expect(empfehlung.art).toBe("dauerkarten");
-    expect(empfehlung.grund).toContain("Auslastung");
-    const danach = setzeDauerkarten(gs, teamId, "viel");
-    expect(saisonstartStand(danach, teamId, "dauerkarten")).toBe("erledigt");
-    expect(offeneSaisonstartWahl(danach, teamId)).toBeNull();
-    expect(saisonstartStand(gs, gs.teams[1]!.teamId, "dauerkarten")).toBe("entfaellt");
-    expect(saisonstartStand(delegiere(gs, teamId), teamId, "dauerkarten")).toBe("entfaellt");
+    expect(saisonstartSchrittStand(gs, teamId, "mannschaft")).toBe("entfaellt");
+    const fertig = kaderSteht(gs, teamId);
+    expect(saisonstartSchrittStand(fertig, teamId, "mannschaft")).toBe("offen");
+    for (const art of ["kapitaen", "training", "praemien"] as const) {
+      expect(saisonstartStand(fertig, teamId, art), art).toBe("offen");
+      expect(saisonstartEmpfehlung(fertig, teamId, art)?.kurz, art).toBeTruthy();
+      expect(saisonstartStandText(fertig, teamId, art), art).toContain(art === "training" ? "noch nicht bestätigt" : "noch offen");
+    }
   });
 
-  it("wartet auf den Startdraft und kommt nach Spieltag 1 nicht mehr", () => {
+  it("ist nach den Wahlen erledigt; ein verlorener Kapitän ist wieder offen", () => {
     const { gs, teamId } = spiel();
-    const imDraft = {
-      ...gs,
-      seasonState: { ...gs.seasonState, ligaDraft: { saisonId: gs.season.id, status: "laeuft" } as never },
+    let stand = setzeDauerkarten(kaderSteht(gs, teamId), teamId, "viel");
+    const seasonId = stand.season.id;
+    const kapitaen = saisonstartEmpfehlung(stand, teamId, "kapitaen")!;
+    if (kapitaen.art !== "kapitaen") throw new Error("falsche Art");
+    stand = setTeamCaptain(stand, teamId, kapitaen.kapitaenId);
+    stand = {
+      ...stand,
+      seasonState: {
+        ...stand.seasonState,
+        trainingIntensityConfirmations: { [teamId]: { teamId, seasonId, confirmedAt: "x", sourcePlanId: "t" } },
+      },
     };
-    expect(saisonstartStand(imDraft, teamId, "dauerkarten")).toBe("entfaellt");
-    const gespielt = bucheSpieltagFinanzen(gs, gs.season.matchdayIds![0]!);
-    expect(saisonstartStand(gespielt, teamId, "dauerkarten")).toBe("entfaellt");
+    const praemien = setzePraemienPlan(stand, teamId, { siegStufe: 0, treueStufe: 0 });
+    expect(praemien.ok).toBe(true);
+    stand = praemien.gameState;
+    for (const art of ["dauerkarten", "kapitaen", "training", "praemien"] as const) {
+      expect(saisonstartStand(stand, teamId, art), art).toBe("erledigt");
+    }
+    const ohne = { ...stand, rosters: stand.rosters.filter((r) => r.playerId !== kapitaen.kapitaenId) };
+    expect(saisonstartStand(ohne, teamId, "kapitaen")).toBe("offen");
+  });
+
+  it("KI und delegierte Teams sehen nichts, der Startdraft wird abgewartet, nach Spieltag 1 ist es vorbei", () => {
+    const { gs, teamId } = spiel();
+    const fertig = kaderSteht(gs, teamId);
+    for (const art of [...SAISONSTART_WAHLEN.verein, ...SAISONSTART_WAHLEN.mannschaft]) {
+      expect(saisonstartStand(fertig, gs.teams[1]!.teamId, art), art).toBe("entfaellt");
+      expect(saisonstartStand(delegiere(fertig, teamId), teamId, art), art).toBe("entfaellt");
+    }
+    expect(offenerSaisonstartSchritt(delegiere(fertig, teamId), teamId)).toBeNull();
+    const imDraft = { ...fertig, seasonState: { ...fertig.seasonState, ligaDraft: { saisonId: gs.season.id, status: "laeuft" } as never } };
+    expect(offenerSaisonstartSchritt(imDraft, teamId)).toBeNull();
+    const gespielt = bucheSpieltagFinanzen(fertig, gs.season.matchdayIds![0]!);
+    expect(offenerSaisonstartSchritt(gespielt, teamId)).toBeNull();
   });
 });
 

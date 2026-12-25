@@ -1,4 +1,10 @@
-import { SAISONSTART_SCHRITT_ID, saisonstartStand, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
+import {
+  menschIstDran,
+  SAISONSTART_SCHRITT_ID,
+  SAISONSTART_SCHRITT_TITEL,
+  saisonstartSchrittStand,
+  type SaisonstartSchritt,
+} from "@/lib/foundation/saisonstart-wahlen";
 import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import type { GamePhase, GameState, NewGameFlowStepId, NewGameFlowStepStatus } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -394,7 +400,7 @@ function resolveOnboardingStepStatus(
       return "ready";
     }
     const team = gameState.teams.find((entry) => entry.teamId === activeTeamId);
-    if (!team?.humanControlled) {
+    if (!team?.humanControlled || isBereichDelegiert(gameState.seasonState.teamControlSettings?.[activeTeamId], "kapitaen")) {
       return "completed";
     }
     return hasPersistedTeamCaptain(gameState, activeTeamId) ? "completed" : "ready";
@@ -462,22 +468,22 @@ function isSeasonUnderway(gameState: GameState) {
 }
 
 /**
- * SAISONSTART-WAHLEN (25.12., `saisonstart-wahlen.ts`): Dauerkarten nach dem Sponsor, Markenbotschafter nach den Transfers. Der Schritt fehlt,
- * wo es ihn nicht gibt; solange offen ist er Pflicht („ready“, nicht wegdrueckbar) und fuehrt „Weiter“.
+ * SAISONSTART-WAHLEN (25.12., `saisonstart-wahlen.ts`): „Verein“ nach dem Sponsor, „Mannschaft“ nach den Transfers. Der Schritt fehlt, wenn es
+ * fuer dieses Team keine einzige Wahl gibt; solange eine offen ist, ist er Pflicht („ready“, nicht wegdrueckbar) und fuehrt „Weiter“.
  */
-function buildSaisonstartSteps(gameState: GameState, teamId: string | null, art: SaisonstartWahl): GameFlowStep[] {
-  const stand = saisonstartStand(gameState, teamId, art);
+function buildSaisonstartSteps(gameState: GameState, teamId: string | null, schritt: SaisonstartSchritt): GameFlowStep[] {
+  const stand = saisonstartSchrittStand(gameState, teamId, schritt);
   if (stand === "entfaellt") return [];
-  const karten = art === "dauerkarten";
+  const titel = SAISONSTART_SCHRITT_TITEL[schritt];
   return [
     step({
-      stepId: SAISONSTART_SCHRITT_ID[art],
-      label: karten ? "Dauerkarten wählen" : "Markenbotschafter wählen",
-      cta: karten ? "Weiter: Dauerkarten wählen" : "Weiter: Markenbotschafter wählen",
+      stepId: SAISONSTART_SCHRITT_ID[schritt],
+      label: `${titel} festlegen`,
+      cta: `Weiter: ${titel} festlegen`,
       status: stand === "offen" ? "ready" : "completed",
       nichtQuittierbar: stand === "offen",
-      targetView: karten ? "finances" : "marketing",
-      targetPanel: art,
+      targetView: "home",
+      targetPanel: `saisonstart-${schritt}`,
       teamId,
     }),
   ];
@@ -545,7 +551,7 @@ function buildOnboardingFlowSteps(gameState: GameState, activeTeamId: string | n
       blockers: teamId ? [] : ["no_active_team"],
       warnings: teamId && !getTeamSponsorContract(gameState, teamId) && !sponsorWartetAufDraft(gameState) ? ["sponsor_choice_required"] : [],
     }),
-    ...buildSaisonstartSteps(gameState, teamId, "dauerkarten"),
+    ...buildSaisonstartSteps(gameState, teamId, "verein"),
     step({
       stepId: "first_transfers",
       label: "Erste Transfers",
@@ -591,17 +597,22 @@ function buildOnboardingFlowSteps(gameState: GameState, activeTeamId: string | n
       targetPanel: "training-plan",
       teamId,
     }),
-    // Kapitän erst NACH dem finalen Kader (Käufe) + Training ernennen.
-    step({
-      stepId: "appoint_captain",
-      label: "Kapitän ernennen",
-      cta: "Weiter: Kapitän wählen",
-      status: resolveOnboardingStepStatus(flow, "appoint_captain", gameState, teamId),
-      targetView: "teams",
-      targetPanel: "captain-picker",
-      teamId,
-      blockers: teamId ? [] : ["no_active_team"],
-    }),
+    // Kapitän erst NACH dem finalen Kader (Käufe) + Training ernennen. Wer ihn selbst wählt, tut das seit dem 25.12. im Sammelschritt
+    // „Mannschaft“ (nach den Transfers); dann entfaellt dieser Einzelschritt, damit niemand zweimal gefragt wird.
+    ...(menschIstDran(gameState, teamId, "kapitaen")
+      ? []
+      : [
+          step({
+            stepId: "appoint_captain",
+            label: "Kapitän ernennen",
+            cta: "Weiter: Kapitän wählen",
+            status: resolveOnboardingStepStatus(flow, "appoint_captain", gameState, teamId),
+            targetView: "teams",
+            targetPanel: "captain-picker",
+            teamId,
+            blockers: teamId ? [] : ["no_active_team"],
+          }),
+        ]),
   ];
 }
 
@@ -776,10 +787,10 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
   );
   const trainingFacilitiesHandled = trainingFacilitiesStep?.status === "completed" || trainingFacilitiesStep?.status === "skipped";
   const hasSponsorContract = activeTeamId ? getTeamSponsorContract(gameState, activeTeamId) != null : true;
-  const dauerkartenSchritt = buildSaisonstartSteps(gameState, activeTeamId, "dauerkarten");
-  // Reihenfolge Sponsor, dann Dauerkarten: solange die Dauerkarten offen sind, ist auch ein offener Sponsor faellig (sonst ueberholte der spaetere Schritt).
-  const sponsorVorDauerkarten =
-    dauerkartenSchritt.some((entry) => entry.status === "ready") &&
+  const vereinSchritt = buildSaisonstartSteps(gameState, activeTeamId, "verein");
+  // Reihenfolge Sponsor, dann Verein: solange der Vereins-Schritt offen ist, ist auch ein offener Sponsor faellig (sonst ueberholte der spaetere Schritt).
+  const sponsorVorVerein =
+    vereinSchritt.some((entry) => entry.status === "ready") &&
     !sponsorWartetAufDraft(gameState) &&
     sponsorWahlVorSpieltagEinsOffen(gameState, activeTeamId) &&
     getTeamSponsorOffers(gameState, activeTeamId!).length > 0;
@@ -847,11 +858,11 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
       // Saisonstart. Beides zusammen wuerde den Schritt bis zur Unterschrift an jedem Spieltag zum
       // aktuellen machen. Chris' Wunsch "erst Sponsoren, dann einkaufen" gehoert an den Saisonstart
       // und ist dort umgesetzt (buildOnboardingFlowSteps).
-      status: !hasActiveTeam ? "blocked" : hasSponsorContract ? "completed" : sponsorVorDauerkarten ? "ready" : "optional",
+      status: !hasActiveTeam ? "blocked" : hasSponsorContract ? "completed" : sponsorVorVerein ? "ready" : "optional",
       targetView: "prize",
       targetPanel: "sponsor-choice",
       teamId: activeTeamId,
-      optional: !hasSponsorContract && !sponsorVorDauerkarten,
+      optional: !hasSponsorContract && !sponsorVorVerein,
       blockers: hasActiveTeam ? [] : ["no_active_team"],
       // Vor Spieltag 1 meldet der Schritt ein eigenes, sichtbares Gelb (Taktgeber zeigt ihn dann trotz „optional“); danach ist die
       // Wahl gesperrt. Delegiert (`sponsor: "ki"`) wählt die KI zum ersten Spieltag, dann keine Warnung an den Menschen.
@@ -860,7 +871,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
           ? [sponsorWahlVorSpieltagEinsOffen(gameState, activeTeamId) ? "sponsor_choice_open_before_matchday_1" : "sponsor_choice_required"]
           : [],
     }),
-    ...dauerkartenSchritt,
+    ...vereinSchritt,
     step({
       stepId: "review_last_matchday",
       label: "Letzten Spieltag prüfen",
@@ -916,7 +927,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
           : [],
     }),
     ...buildPostTransferSteps(gameState, activeTeamId, { transfersFinalized, hasLineup, hasResults }),
-    ...buildSaisonstartSteps(gameState, activeTeamId, "botschafter"),
+    ...buildSaisonstartSteps(gameState, activeTeamId, "mannschaft"),
     step({
       stepId: "set_lineup",
       label: GAME_LANGUAGE.flow.setLineupLabel,

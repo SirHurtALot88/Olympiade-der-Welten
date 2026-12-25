@@ -1,11 +1,11 @@
 /**
  * REITER AUF ANFRAGE (25.12.): der geführte Ablauf oeffnet eine Seite gleich auf dem richtigen Reiter (Finanzen: Arena, Marketing:
- * Markenbotschafter). Gleiches Muster wie `office-reiter-anfrage.ts`: die Seite holt die Anfrage beim Mounten ab und hoert, solange sie offen ist.
+ * Markenbotschafter oder Werbung) und das Fenster eines Saisonstart-Schritts. Gleiches Muster wie `office-reiter-anfrage.ts`: die Seite holt die Anfrage beim Mounten ab und hoert, solange sie offen ist.
  */
-export type SeitenReiter = { finanzen: "arena"; marketing: "botschafter" };
+export type SeitenReiter = { finanzen: "arena"; marketing: "botschafter" | "marketing"; saisonstart: "verein" | "mannschaft" };
 
 const offen: Partial<SeitenReiter> = {};
-const hoerer: { [S in keyof SeitenReiter]: Set<(reiter: SeitenReiter[S]) => void> } = { finanzen: new Set(), marketing: new Set() };
+const hoerer: { [S in keyof SeitenReiter]: Set<(reiter: SeitenReiter[S]) => void> } = { finanzen: new Set(), marketing: new Set(), saisonstart: new Set() };
 
 export function fordereSeitenReiterAn<S extends keyof SeitenReiter>(seite: S, reiter: SeitenReiter[S]) {
   if (hoerer[seite].size > 0) hoerer[seite].forEach((h) => h(reiter));

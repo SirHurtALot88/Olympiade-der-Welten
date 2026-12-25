@@ -38,9 +38,9 @@ import { SaisonstartFortschritt } from "@/app/foundation/saisonstart/Saisonstart
 import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
 import { useLigaGeldGesehen } from "@/app/foundation/liga-geld/liga-geld-gesehen";
 import { startSchritteStand } from "@/lib/board/start-schritte";
-import SaisonstartHinweis from "@/app/foundation/saisonstart/SaisonstartHinweis";
-import { offeneSaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
-import { fordereSeitenReiterAn } from "@/lib/foundation/seiten-reiter-anfrage";
+import SaisonstartSammel from "@/app/foundation/saisonstart/SaisonstartSammel";
+import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
+import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -578,6 +578,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   ausruestungAktion,
   arenaAktion,
   marketingAktion,
+  saisonstartUebernehmen,
   kannVerwaltenAktivesTeam,
   repayLoanEarlyForActiveTeam,
   antworteKiKreditAnfrage,
@@ -948,7 +949,29 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       ? { label: "Sponsor wählen", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: () => geheZuStartSchritt("sponsor") }
       : null;
 
-  const arenaHaltWahl = !roomContext && kannVerwaltenAktivesTeam ? offeneSaisonstartWahl(gameState, activeManagerTeamId) : null;
+  // SAISONSTART-WAHLEN (25.12.): Fenster je Sammelschritt (über „Weiter“) und Halt vor der Arena, solange vor Spieltag 1 etwas offen ist.
+  const [saisonstartFenster, setSaisonstartFenster] = useState<SaisonstartSchritt | null>(null);
+  useEffect(() => hoereAufSeitenReiter("saisonstart", setSaisonstartFenster), []);
+  const arenaHaltSchritt = !roomContext && kannVerwaltenAktivesTeam ? offenerSaisonstartSchritt(gameState, activeManagerTeamId) : null;
+  const saisonstartSelbstWaehlen = (art: SaisonstartWahl) => {
+    setSaisonstartFenster(null);
+    switch (art) {
+      case "dauerkarten":
+        fordereSeitenReiterAn("finanzen", "arena");
+        return setFoundationView("finances", setActiveView, { push: true });
+      case "werbesatz":
+      case "botschafter":
+        fordereSeitenReiterAn("marketing", art === "werbesatz" ? "marketing" : "botschafter");
+        return setFoundationView("marketing", setActiveView, { push: true });
+      case "kapitaen":
+        return navigateToGameFlowStep("teams", activeManagerTeamId, "captain-picker");
+      case "training":
+        return navigateToGameFlowStep("trainingCompact", activeManagerTeamId, "training-plan");
+      case "praemien":
+        fordereOfficeReiterAn("praemien");
+        return navigateHomeTab("office");
+    }
+  };
 
   // SPONSOR_NACH_DRAFT (24.12.): nach dem Draft fuehrt „Weiter“ auf die Sponsorenseite, solange dort noch nicht unterschrieben ist.
   const sponsorNachDraftOffen = sponsorNachDraftFuer(gameState) === "neu" && sponsorWahlVorSpieltagEinsOffen(gameState, activeManagerTeamId);
@@ -3198,26 +3221,27 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           />
           ) : null}
 
-          {/* SAISONSTART (25.12.): vor Spieltag 1 erst die offene Wahl (Dauerkarten, Markenbotschafter), dann die Arena. Nur allein am Rechner:
-              im gemeinsamen Raum wartet keiner auf die Wahl eines anderen. */}
-          {activeView === "matchdayArena" && arenaHaltWahl && activeManagerTeamId ? (
+          {/* SAISONSTART (25.12.): vor Spieltag 1 erst die offenen Wahlen, dann die Arena. Nur allein am Rechner: im gemeinsamen Raum wartet
+              keiner auf die Wahl eines anderen. */}
+          {activeView === "matchdayArena" && arenaHaltSchritt && activeManagerTeamId ? (
             <div className="saisonstart-halt" data-testid="saisonstart-halt">
-              <SaisonstartHinweis
-                art={arenaHaltWahl}
+              <SaisonstartSammel schritt={arenaHaltSchritt} gameState={gameState} teamId={activeManagerTeamId} onUebernehmen={saisonstartUebernehmen} onSelbstWaehlen={saisonstartSelbstWaehlen} />
+            </div>
+          ) : null}
+          {saisonstartFenster && activeManagerTeamId && kannVerwaltenAktivesTeam ? (
+            <div className="saisonstart-schleier">
+              <SaisonstartSammel
+                schritt={saisonstartFenster}
                 gameState={gameState}
                 teamId={activeManagerTeamId}
-                onArenaAktion={arenaAktion}
-                onMarketingAktion={marketingAktion}
-                onSelbstWaehlen={() => {
-                  if (arenaHaltWahl === "dauerkarten") fordereSeitenReiterAn("finanzen", "arena");
-                  else fordereSeitenReiterAn("marketing", "botschafter");
-                  setFoundationView(arenaHaltWahl === "dauerkarten" ? "finances" : "marketing", setActiveView, { push: true });
-                }}
+                onUebernehmen={saisonstartUebernehmen}
+                onSelbstWaehlen={saisonstartSelbstWaehlen}
+                onSchliessen={() => setSaisonstartFenster(null)}
               />
             </div>
           ) : null}
 
-          {activeView === "matchdayArena" && !arenaHaltWahl ? (
+          {activeView === "matchdayArena" && !arenaHaltSchritt ? (
           <div id="foundation-matchday-arena" data-testid="foundation-matchday-arena">
           <RaumSpieltagVorbei
             aktiv={istRaumGast}

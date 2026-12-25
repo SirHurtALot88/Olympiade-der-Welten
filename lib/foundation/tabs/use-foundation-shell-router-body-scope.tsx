@@ -824,6 +824,7 @@ import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen"
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
 import { C as gebaeudeC, effektText } from "@/app/foundation/facilities-v2/gebaeude-modell";
 import type { ArenaAktionEingabe } from "@/lib/arena/arena-aktion-typen";
+import type { SaisonstartEmpfehlung } from "@/lib/foundation/saisonstart-wahlen";
 import type { MarketingAktionEingabe } from "@/lib/marketing/marketing-aktion-typen";
 import {
   HISTORY_ALL_SEASONS_FILTER,
@@ -6950,6 +6951,67 @@ export function useFoundationShellRouterBodyScope({
   }
 
   /**
+   * SAISONSTART-WAHLEN (25.12.): einen Vorschlag aus dem Sammelfenster uebernehmen. Jede Wahl geht ueber den Schreibweg, den auch ihre eigene
+   * Seite nutzt (der Server prueft den Besitz und liest frisch); danach wird der Stand neu geladen. Nur fuer das aktive Team des Managers.
+   */
+  async function saisonstartUebernehmen(empfehlung: SaisonstartEmpfehlung, teamId: string): Promise<{ ok: boolean; meldung: string }> {
+    if (!teamId || teamId !== activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, meldung: "Nur lesbar." };
+    }
+    if (!canManageTeamId(teamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, meldung: "Dieses Team gehoert dir nicht." };
+    }
+    switch (empfehlung.art) {
+      case "dauerkarten":
+        return arenaAktion({ aktion: "dauerkarten", stufe: empfehlung.stufe, teamId });
+      case "werbesatz":
+        return marketingAktion({ aktion: "werbesatz", stufe: empfehlung.stufe });
+      case "botschafter":
+        return marketingAktion({ aktion: "aushaengeschild", playerId: empfehlung.playerId });
+      case "praemien":
+        return vorstandBudgetAktion({ aktion: "praemien_setzen", siegStufe: empfehlung.siegStufe, treueStufe: empfehlung.treueStufe });
+      case "kapitaen":
+      case "training": {
+        const anfragen =
+          empfehlung.art === "training"
+            ? [{ url: "/api/training", body: { saveId: activeSaveId, teamId, bestaetigen: true, source: readMeta.source } }]
+            : (
+                [
+                  [empfehlung.kapitaenId, "kapitaen"],
+                  [empfehlung.vizeId, "vize"],
+                ] as const
+              ).flatMap(([playerId, rolle]) =>
+                playerId
+                  ? [{
+                      url: `/api/singleplayer-state?${new URLSearchParams({ source: readMeta.source, saveMode: foundationSaveMode }).toString()}`,
+                      body: { action: "assign-team-captain", saveId: activeSaveId, teamId, playerId, rolle },
+                    }]
+                  : [],
+              );
+        try {
+          for (const anfrage of anfragen) {
+            const response = await fetch(anfrage.url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(withRoomBody(anfrage.body)),
+            });
+            if (!response.ok) {
+              const fehler = (await response.json().catch(() => null)) as { error?: string } | null;
+              return { ok: false, meldung: fehler?.error ?? "Speichern hat nicht geklappt." };
+            }
+          }
+          await loadSave(activeSaveId);
+          return { ok: true, meldung: "" };
+        } catch {
+          return { ok: false, meldung: "Keine Verbindung zum Server." };
+        }
+      }
+    }
+  }
+
+  /**
    * FREIGEBEN (Saisonfinale, Nachhol-Karte): Verkauf zum Verkaufswert ueber den Vertragsweg. Verlaengert wird seit 28.11. nur noch im
    * Verhandlungstisch (`VerlaengerungsTischHost`), deshalb kennt dieser Weg nur noch `release`.
    */
@@ -7589,11 +7651,15 @@ export function useFoundationShellRouterBodyScope({
       scrollToFoundationTarget("foundation-teams-captain-picker");
       return;
     }
-    if (targetPanel === "dauerkarten" || targetPanel === "botschafter") {
-      if (targetPanel === "dauerkarten") fordereSeitenReiterAn("finanzen", "arena");
-      else fordereSeitenReiterAn("marketing", "botschafter");
-      setFoundationView(targetPanel === "dauerkarten" ? "finances" : "marketing", setActiveView, { push: true });
-      setShowGameFlowPanel(false);
+    if (targetPanel === "saisonstart-verein" || targetPanel === "saisonstart-mannschaft") {
+      const zielTeamId = teamId ?? activeManagerTeamId;
+      if (zielTeamId && zielTeamId !== activeManagerTeamId) setActiveManagerTeam(zielTeamId, "manual_select");
+      fordereSeitenReiterAn("saisonstart", targetPanel === "saisonstart-verein" ? "verein" : "mannschaft");
+      return;
+    }
+    if (targetPanel === "botschafter") {
+      fordereSeitenReiterAn("marketing", "botschafter");
+      setFoundationView("marketing", setActiveView, { push: true });
       return;
     }
     if (targetPanel === "sponsor-choice") {
@@ -14084,6 +14150,7 @@ export function useFoundationShellRouterBodyScope({
     ausruestungAktion,
     arenaAktion,
     marketingAktion,
+    saisonstartUebernehmen,
     kannVerwaltenAktivesTeam: Boolean(activeManagerTeamId && canManageTeamId(activeManagerTeamId)),
     repayLoanEarlyForActiveTeam,
     antworteKiKreditAnfrage,

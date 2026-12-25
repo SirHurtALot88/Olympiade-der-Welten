@@ -15,7 +15,7 @@ import { gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { gewaehltesAushaengeschild, kaderEinesTeams, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
-import { pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
+import { botschafterWeg, pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
 import { KLASSEN_FARBE } from "@/lib/marketing/marketing-daten";
 import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
@@ -144,7 +144,11 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
               <b>{delegiert ? "Delegiert: die KI wählt" : "Noch nicht gewählt."}</b>{" "}
               {delegiert ? "Solange du nichts wählst, gilt die KI-Wahl" : "Ohne Wahl setzt die KI-Regel zum ersten Spieltag"}{" "}
               <b>{ki ? (kader.get(ki)?.name ?? "") : ""}</b> (höchster Zusatzertrag fürs Team unter den besten sechs).{" "}
-              {spieltage > 0 ? "Der erste Spieltag ist gespielt, die Wahl der KI gilt bis zum Saisonende." : "Du kannst bis zum ersten Spieltag überschreiben."}
+              {botschafterWeg(gameState, teamId)
+                ? "Dein bisheriger Botschafter hat den Klub verlassen, du darfst neu wählen."
+                : spieltage > 0
+                  ? "Der erste Spieltag ist gespielt, die Wahl der KI gilt bis zum Saisonende."
+                  : "Du kannst bis zum ersten Spieltag überschreiben."}
             </div>
           )}
           <div className="ag-lupe">
