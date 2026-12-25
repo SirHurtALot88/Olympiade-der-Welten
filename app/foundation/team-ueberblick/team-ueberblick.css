@@ -532,7 +532,7 @@ span.tue-th {
 .tue-gk__tx > span b {
   display: inline;
   font: 700 calc(1 * var(--tsu)) / 1 var(--bc-zahl);
-  color: var(--bc-gold);
+  color: var(--bc-tinte);
 }
 .tue-gk__tx > span b + b {
   color: var(--bc-tinte);
@@ -796,8 +796,8 @@ span.tue-th {
    Farben: Kasse gold, Kaderwert blau, Einnahmen grün, Ausgaben rot; die Nebel-Kasse ist immer schraffiert.
    ===================================================================================================================== */
 .tue {
-  --tue-blau: #5fb3e8;
-  --tue-blau-hell: #8fd3ff;
+  --tue-blau: var(--stufe-blau);
+  --tue-blau-hell: color-mix(in srgb, var(--stufe-blau) 70%, #fff);
   --tue-schraffur: repeating-linear-gradient(135deg, rgba(240, 195, 90, 0.85) 0 3px, rgba(240, 195, 90, 0.35) 3px 6px);
 }
 .tue-reiter button {
@@ -1114,7 +1114,7 @@ span.tue-th {
 }
 .tue-vm__wert {
   bottom: 0;
-  background: linear-gradient(180deg, #5aa7d6, #3d7ea6);
+  background: linear-gradient(180deg, var(--tue-blau), color-mix(in srgb, var(--tue-blau) 62%, #000));
   border-radius: 3px 3px 0 0;
   display: flex;
   align-items: flex-end;
@@ -1501,7 +1501,7 @@ span.tue-th {
   background: linear-gradient(180deg, #62d394, #2f8f5e);
 }
 .tue-ea__bal.aus {
-  background: linear-gradient(180deg, #ff7b73, #b8413b);
+  background: linear-gradient(180deg, var(--bc-warn), color-mix(in srgb, var(--bc-warn) 70%, #000));
 }
 .tue-ea__bal.nebel {
   background: repeating-linear-gradient(135deg, rgba(154, 167, 186, 0.5) 0 3px, rgba(154, 167, 186, 0.15) 3px 6px);
@@ -1722,7 +1722,7 @@ span.tue-th {
 }
 .tue-sd__unten i {
   top: 0;
-  background: #b8413b;
+  background: color-mix(in srgb, var(--bc-warn) 76%, #000);
   border-radius: 0 0 3px 3px;
 }
 .tue-sd__s b {
@@ -1925,7 +1925,8 @@ span.tue-th {
   cursor: help;
 }
 .tue-pp__zeile .r.jetzt {
-  color: var(--bc-gold);
+  color: var(--bc-creme);
+  font-weight: 800;
 }
 .tue-ppp .tue-achse {
   margin-left: calc(3.4 * var(--tsu) + 0.5 * var(--tsu));
@@ -2189,13 +2190,13 @@ span.tue-th {
   background: linear-gradient(90deg, #2f8f5e, #62d394);
 }
 .tue-fb__bahn i.rot {
-  background: linear-gradient(90deg, #b8413b, #ff7b73);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bc-warn) 70%, #000), var(--bc-warn));
 }
 .tue-fb__bahn i.gold {
   background: linear-gradient(90deg, #c79b3a, #f6e2ad);
 }
 .tue-fb__bahn i.blau {
-  background: linear-gradient(90deg, #3d7ea6, #5aa7d6);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tue-blau) 62%, #000), var(--tue-blau));
 }
 .tue-fb__t:empty {
   display: none;
@@ -2213,8 +2214,7 @@ span.tue-th {
   font-size: 0.72em;
 }
 .tue-pp__zeile .r.jetzt .tue-pp__rang {
-  color: var(--bc-gold);
-  opacity: 0.8;
+  color: var(--bc-leise);
 }
 .tue-ovr {
   display: inline-flex;
@@ -2328,4 +2328,11 @@ span.tue-th {
 }
 .tue-ansicht {
   margin-left: calc(0.6 * var(--tsu));
+}
+
+/* Disziplinwert als Stufen-Kästchen (25.12.): nie gekürzt, rechtsbündig in der Zeile. */
+.tue-karte__dz > .wk,
+.tue-dzb__e > .wk {
+  flex: none;
+  margin-left: auto;
 }

@@ -321,7 +321,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                           <img src={getDisciplineIconSrc(d.id, d.name) as string} alt="" width={20} height={20} loading="lazy" />
                         ) : null}
                         <span>{d.name}</span>
-                        <b className="bc-t">{d.text}</b>
+                        <WertKaestchen ohneHover wert={d.sortWert} skala="liga" grenzen={d.grenzen} nebel={d.nebel} text={d.text} />
                       </span>
                     ) : null,
                   )}
