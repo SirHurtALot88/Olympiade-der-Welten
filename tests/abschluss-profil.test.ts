@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { abschlussProfilFuer } from "@/lib/market/abschluss-profil";
+import { scoutSichtFuer } from "@/lib/scouting/scout-sicht";
 import { NETZ_DISZIPLIN_IDS, NETZ_GRUPPEN } from "@/lib/foundation/disziplin-netz-modell";
 
 const ATTRIBUTE = ["power", "health", "determination", "stamina", "speed", "dexterity", "awareness", "intelligence", "will", "charisma", "spirit", "torment"];
@@ -61,5 +62,17 @@ describe("Abschluss-Profil", () => {
     // Die Stärke ist gestreckt (Attribute 53), die vier Bereiche bleiben beim Schnitt der fünf Disziplinen (47).
     expect(p.staerke!.von).toBeGreaterThan(53);
     expect(p.achsen.map((a) => a.wert!.von)).toEqual(Array(4).fill(47));
+  });
+
+  it("Nebel: die Spanne der Attribut-Kästen liegt um den Attribut-Schnitt, die Kartenspanne um den Disziplin-Schnitt", () => {
+    const gs = spielstand() as unknown as { players: Array<{ attributeSheetStats: Record<string, number>; coreStats: Record<string, number> }> };
+    const fremder = gs.players[1]!;
+    fremder.attributeSheetStats = Object.fromEntries(ATTRIBUTE.map((a) => [a, 90]));
+    fremder.coreStats = { pow: 20, spe: 20, men: 20, soc: 20 };
+    const sicht = scoutSichtFuer(gs as never, "M1", fremder as never);
+    expect(sicht.attributAchsen.pow!.von).toBeLessThanOrEqual(90);
+    expect(sicht.attributAchsen.pow!.bis).toBeGreaterThanOrEqual(90);
+    expect(sicht.achsen.pow!.von).toBeLessThanOrEqual(20);
+    expect(sicht.achsen.pow!.bis).toBeGreaterThanOrEqual(20);
   });
 });
