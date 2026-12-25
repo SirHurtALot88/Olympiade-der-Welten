@@ -172,7 +172,7 @@ export type DisziplinKachel = {
   gross: boolean;
 };
 
-export type LetzteMeldung = { id: string; disciplineId: string; disziplin: string; text: string; ergebnis: string | null; punkte: number; ton: "plus" | "minus" | "acht" | "null" };
+export type LetzteMeldung = { id: string; disciplineId: string; disziplin: string; text: string; ergebnis: string | null; punkte: number; ton: "plus" | "minus" | "acht" | "null"; abstand?: number };
 
 export type Saisonbilanz = {
   rang: number | null;
@@ -276,13 +276,16 @@ function eigenePaarung(uebersicht: SpieltagsUebersicht | null, teamId: string): 
 }
 
 /** Eigene Seite eines Duell-Ergebnisses: 0..10-Wert und Teampunkte. */
-function eigeneSeite(d: SpieltagsPaarung["disziplinen"][number], heim: boolean): { punkte: number | null; eigen: number | null; fremd: number | null } {
+function eigeneSeite(d: SpieltagsPaarung["disziplinen"][number], heim: boolean): { punkte: number | null; stand: string | null; abstand?: number } {
   const punkte = heim ? d.punkteHeim : d.punkteGast;
   const norm = d.ergebnisNormiert;
+  const paar = <T,>(w: readonly [T, T]): [T, T] => (heim ? [w[0], w[1]] : [w[1], w[0]]);
+  // Gezeigt wird dieselbe Zahl wie in der Spieltagswertung; die 0–10-Skala dient nur noch dem Vergleich über Disziplinen.
+  const gezeigt = d.ergebnisNativ !== undefined ? d.ergebnisNativ : norm;
   return {
     punkte,
-    eigen: norm ? (heim ? norm[0] : norm[1]) : null,
-    fremd: norm ? (heim ? norm[1] : norm[0]) : null,
+    stand: gezeigt ? paar<string | number>(gezeigt).join(" : ") : null,
+    abstand: norm ? paar(norm)[0] - paar(norm)[1] : undefined,
   };
 }
 
@@ -349,7 +352,8 @@ export function spieltagErgebnisse(
       disciplineId: d.disciplineId,
       disziplin: d.disciplineName,
       text: `${s.punkte >= 2 ? "Sieg" : s.punkte >= 1 ? "Remis" : "Niederlage"}${gegnerName ? ` gegen ${gegnerName}` : ""}`,
-      ergebnis: s.eigen != null && s.fremd != null ? `${s.eigen} : ${s.fremd}` : null,
+      ergebnis: s.stand,
+      abstand: s.abstand,
       punkte: s.punkte,
       ton: s.punkte >= 2 ? "plus" : s.punkte >= 1 ? "acht" : "null",
     });
@@ -621,7 +625,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
   };
 }
 
-/** Abstand "eigen : fremd" aus dem Ergebnistext der Ergebnisskala (z. B. "7 : 4" -> 3); ohne Zahlen 0. */
+/** Abstand "eigen : fremd" aus einem Ergebnistext (z. B. "7 : 4" -> 3); ohne Zahlen 0. */
 export function duellAbstand(ergebnis: string | null | undefined): number {
   const m = /(-?\d+(?:[.,]\d+)?)\s*:\s*(-?\d+(?:[.,]\d+)?)/.exec(ergebnis ?? "");
   if (!m) return 0;
@@ -633,7 +637,7 @@ export function besterDuellsiegAus(meldungen: readonly LetzteMeldung[] | null | 
   let bester: LetzteMeldung | null = null;
   for (const m of meldungen ?? []) {
     if (m.punkte < 2 || m.ergebnis == null) continue;
-    if (!bester || duellAbstand(m.ergebnis) > duellAbstand(bester.ergebnis)) bester = m;
+    if (!bester || (m.abstand ?? duellAbstand(m.ergebnis)) > (bester.abstand ?? duellAbstand(bester.ergebnis))) bester = m;
   }
   return bester;
 }

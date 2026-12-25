@@ -1077,7 +1077,7 @@ function Form({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: Startseite
             <div key={e.disciplineId} className="hm-lsp">
               <Ikon id={e.disciplineId} name={e.name} className="hm-dik" />
               <span>{e.name}</span>
-              <b>{e.ergebnis ? e.ergebnis.replace(/\s/g, "") : ""}</b>
+              <b>{e.ergebnis ? (e.ergebnis.split(" : ").some((t) => t.includes(":")) ? e.ergebnis : e.ergebnis.replace(/\s/g, "")) : ""}</b>
               <Chip ton={e.ton === "gut" ? "gut" : e.ton === "schlecht" ? "schlecht" : ""}>
                 {e.text}{e.punkte > 0 ? ` +${formatPunkte(e.punkte)}` : ""}
               </Chip>
