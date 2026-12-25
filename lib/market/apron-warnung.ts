@@ -207,7 +207,7 @@ export function apronKaufWarnung(gameState: GameState, teamId: string, zugang: A
 const zahl = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
 /** Überschrift und Satz der Warnung, überall gleich. */
-export function apronWarnungText(w: ApronWarnung): { titel: string; satz: string; hinweis: string } {
+export function apronWarnungText(w: ApronWarnung): { titel: string; satz: string; kurz: string; hinweis: string } {
   const titel = w.ueberschritten ? `${w.linie}. Apron wird überschritten` : `Du liegst über dem ${w.linie}. Apron`;
   const enthalten = [
     ...(w.handgeldProJahr > 0.05 ? [`${zahl(w.handgeldProJahr)} C Handgeld je Saison`] : []),
@@ -223,6 +223,7 @@ export function apronWarnungText(w: ApronWarnung): { titel: string; satz: string
   return {
     titel,
     satz: `${lage} ${kosten}${ausgleich}${deckel}`,
+    kurz: `${zahl(w.ueber)} C darüber · ${w.ruht ? "Abgabe ruht diese Saison" : `etwa ${zahl(w.kosten)} C Cash${w.schonDarueber ? " zusätzlich" : ""} je Saison`}`,
     hinweis: w.vorlaeufig
       ? "Geschätzt: Die Linien wandern noch mit den Gehältern der Liga. Abgerechnet wird am Saisonende, höchstens das halbe Wertungsgeld."
       : "Abgerechnet wird am Saisonende, höchstens das halbe Wertungsgeld.",

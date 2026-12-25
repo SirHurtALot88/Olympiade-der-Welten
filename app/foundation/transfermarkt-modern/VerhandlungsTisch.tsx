@@ -32,6 +32,12 @@ import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import WerbeklauselBlock, { WerbesatzAnzeige } from "./WerbeklauselBlock";
+import GehaltsVerlauf, { type VerlaufLinie } from "./GehaltsVerlauf";
+import KaderraengeAlle from "./KaderraengeAlle";
+import { ausstiegsKosten, gehaltsVerlauf } from "@/lib/market/tisch-gehaltsverlauf";
+import { zusageFensterLage } from "@/lib/market/kauf-zusage";
+import { apronPrognoseFuer } from "@/lib/market/apron-prognose";
+import { gehaltsWunschFuer } from "@/lib/finance/liga-geld";
 import LeistungsSpalte from "./LeistungsSpalte";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -312,11 +318,6 @@ const ERWARTUNG_TEXT: Record<"besser" | "gleich" | "schlechter", { zeichen: stri
   schlechter: { zeichen: "▼", wort: "eher schlechter", farbe: "var(--warn)" },
 };
 const FARB_WORT: Record<string, string> = { red: "rot", green: "grün", blue: "blau", yellow: "gelb" };
-
-/** „Ausstieg kostet“ vor jedem Vertragsjahr: Summe der noch offenen Raten laut Jahresplan (dieselbe Summe wie das Restgehalt beim Verkauf). */
-function ausstiegJeJahr(plan: ReadonlyArray<{ salary?: number | null }>): number[] {
-  return plan.map((_, i) => plan.slice(i).reduce((summe, j) => summe + (j.salary ?? 0), 0));
-}
 
 /** Die Summenzeile eines Topfs: was danach frei ist, oder (wie die Sperre rechnet) was fehlt. */
 function TopfSumme({ zeile, testId, darueber = "darüber" }: { zeile: TopfVorherNachher | null; testId: string; darueber?: string }) {
@@ -692,9 +693,17 @@ export default function VerhandlungsTisch(props: TischProps) {
   const mindestLaengeJetzt = stand?.frueh?.mindestLaufzeit ?? (modus === "verl" && stand?.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1);
   const chancen = [neg.acceptChance ?? 0, neg.counterChance ?? 0, neg.rejectChance ?? 0];
   const summe = Math.max(1, chancen[0] + chancen[1] + chancen[2]);
-  const plan = neg.yearlySalarySchedule ?? [];
+  // WERBEKLAUSEL bei der Verlängerung: die Vorschau plant ohne den Klausel-Faktor, gebucht wird mit ihm (die Kauf-Vorschau hat ihn schon drin).
+  const standardGehalt = stand?.klausel?.zeilen.find((z) => z.klausel === 0)?.gehalt ?? null;
+  const klauselFaktor = modus === "verl" && stand?.gehaltK != null && standardGehalt != null && standardGehalt > 0 ? stand.gehaltK / standardGehalt : 1;
+  const rohPlan = neg.yearlySalarySchedule ?? [];
+  const plan = klauselFaktor === 1 ? rohPlan : rohPlan.map((j) => ({ ...j, salary: Math.round((j.salary ?? 0) * klauselFaktor * 100) / 100 }));
   const planMax = Math.max(1, ...plan.map((j) => j.salary ?? 0));
-  const ausstieg = ausstiegJeJahr(plan);
+  const planGehaelter = plan.map((j) => j.salary ?? 0);
+  // Kommt er erst zum Saisonwechsel, beginnt der Vertrag eine Saison später.
+  const kommtSpaeter = modus === "kauf" && (zusageAktiv || (sofort?.vormerkFenster != null && wann === "fenster"));
+  const neuVersatz = kommtSpaeter && gameState && zusageFensterLage(gameState)?.fenster === "wechsel" ? 1 : 0;
+  const ausstieg = gameState && plan.length > 0 ? ausstiegsKosten({ gameState, teamId, plan: planGehaelter, neuzugang: modus === "kauf", neuVersatz }) : null;
   const anzeige = stand?.anzeige ?? null;
   // Freigabe des Vorstands, nach Töpfen: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf (dieselbe Rechnung wie der Kaufweg).
   // Bei der Verlängerung zählt nur die Gehaltserhöhung gegen den freien Gehaltstopf.
@@ -778,6 +787,26 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Apron-Warnung (Chris 22.12.): bemessen wird das verhandelte Jahresgehalt (nicht die Jahresrate im Plan), plus Handgeld je Jahr.
   const apronGehalt = stand?.gehaltK ?? angebot ?? null;
   const apronWarnung = props.geld && stand && apronGehalt != null ? props.geld.apronWarnung({ playerId, gehalt: apronGehalt, handgeldProJahr: stand.neg.handgeld?.proJahr ?? null }) : null;
+  // GEHALTSSUMME JE SAISON (Chris, 24.12.): Verträge aus dem Spielstand plus Angebot, dazu die Linien von heute.
+  const verlauf = gameState && stand ? gehaltsVerlauf({ gameState, teamId, playerId, plan: planGehaelter, neuVersatz }) : [];
+  const verlaufLinien: VerlaufLinie[] = [];
+  if (props.geld) {
+    const wunsch = props.geld.daten.draft?.wunsch ?? null;
+    const rahmen = wunsch ?? (props.geld.daten.gedeckelt && Number.isFinite(props.geld.daten.gehalt.gesamt) ? props.geld.daten.gehalt.gesamt : null);
+    const weich = rahmen == null && gameState ? (gehaltsWunschFuer(gameState, teamId)?.wunsch ?? null) : wunsch;
+    const linie = weich ?? rahmen;
+    if (linie != null && linie > 0) {
+      verlaufLinien.push({ art: "rahmen", wert: linie, name: weich != null ? "Wunsch Vorstand" : "Gehaltsrahmen", hinweis: weich != null ? "So viel Gehalt je Saison wünscht sich der Vorstand heute höchstens." : "Gehaltstopf des Vorstands heute; er rechnet jede Saison neu." });
+    }
+    // Im Draft gilt die laufende Prognose der Linien, sonst die Linien der Abrechnung.
+    const prognose = props.geld.daten.draft && gameState ? apronPrognoseFuer(gameState, teamId) : null;
+    const linie1 = prognose?.line1 ?? apron?.linie1 ?? null;
+    const linie2 = prognose?.line2 ?? apron?.linie2 ?? null;
+    const stehtBei = apron && !prognose ? ` Heute zählen ${betragC(apron.basis)}: ${APRON_ZONE_TEXT[apron.zone]}.` : "";
+    const hinweis = `Apron-Linien von heute, am Median der Liga; darüber kostet es eine Abgabe. Sie wandern mit den Gehältern der Liga.${stehtBei}`;
+    if (linie1 != null && linie1 > 0) verlaufLinien.push({ art: "apron1", wert: linie1, name: "Apron 1", hinweis });
+    if (linie2 != null && linie2 > 0) verlaufLinien.push({ art: "apron2", wert: linie2, name: "Apron 2", hinweis });
+  }
   // Nach einem Abbruch beim Draft-Pick gibt es nichts mehr zu verhandeln.
   const abgebrochen = modus === "kauf" && Boolean(props.draftPick) && Boolean(stand?.blocking.includes("spieler_abgesagt"));
   const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt && !abgebrochen;
@@ -1044,16 +1073,22 @@ export default function VerhandlungsTisch(props: TischProps) {
                       </div>
                     ))}
                   </div>
-                  {plan.length > 1 && (
+                  {ausstieg && ausstieg.art !== "frei" && (plan.length > 1 || ausstieg.spalten[0]?.marke) ? (
                     <>
-                      <h4 className="ausstieg-kopf">Ausstieg kostet (Restgehalt vor dem Jahr)</h4>
-                      <div className="ausstieg" data-testid="tisch-ausstieg" title="Verkauf vor diesem Vertragsjahr: das Restgehalt laut Jahresplan zahlt der Verkäufer (außer der Spieler bietet die Vertragsauflösung an).">
-                        {ausstieg.map((betrag, i) => (
-                          <b key={i} className="t">{de(betrag, 1)}</b>
+                      <h4 className="ausstieg-kopf">{ausstieg.art === "aufloesen" ? `Vertrag auflösen kostet (${Math.round(ausstieg.anteil * 100)} % vom Rest)` : "Ausstieg kostet (Restgehalt vor dem Jahr)"}</h4>
+                      <div className="ausstieg" data-testid="tisch-ausstieg" title={ausstieg.art === "aufloesen" ? "Was die Auflösung vor diesem Vertragsjahr kostet, im ersten Jahr nur für das noch nicht bezahlte Gehalt." : "Verkauf vor diesem Vertragsjahr: das Restgehalt laut Jahresplan zahlt der Verkäufer."}>
+                        {ausstieg.spalten.map((spalte, i) => (
+                          <b key={i} className="t" title={spalte.marke ? `${spalte.marke}: ${betragC(spalte.betrag)}. Für das ganze erste Jahr wären es ${betragC(spalte.ohneAbzug)}.` : undefined}>
+                            {de(spalte.betrag, 1)}
+                            {spalte.marke ? <small data-testid="tisch-ausstieg-marke">{spalte.marke}</small> : null}
+                          </b>
                         ))}
                       </div>
                     </>
-                  )}
+                  ) : null}
+                  {ausstieg && ausstieg.art !== "restgehalt" && (ausstieg.art === "frei" || ausstieg.verkaufFrei) ? (
+                    <div className="hin" data-testid="tisch-verkauf-frei">Verkauf an einen Klub: <b className="plus">kein Restgehalt</b>, der Käufer übernimmt den Vertrag.</div>
+                  ) : null}
                 </>
               )}
               <h4>Verhandlungschancen</h4>
@@ -1131,7 +1166,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               {modus === "kauf" ? (
                 <div className="fw" data-testid="tisch-budget">
                   <div className="z" title={kasseHover}><span>{draftKasse ? "Frei in der Draft-Kasse" : "Frei für Ablösen"}</span><b className="t">{betragC(budget?.abloese?.vorher ?? null)}</b></div>
-                  <div className="z"><span>Ablöse</span><b className="t minus">{(stand?.purchasePrice ?? 0) > 0 ? "−" : ""}{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
+                  <div className="z"><span>Ablöse</span><b className={(stand?.purchasePrice ?? 0) > 0 ? "t minus" : "t"}>{(stand?.purchasePrice ?? 0) > 0 ? "−" : ""}{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
                   {stand?.neg.handgeld && stand.neg.handgeld.betrag > 0 ? (
                     <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld, gameState ? neuerVertragEndSaison(gameState, stand.neg.handgeld.laufzeit) : null)}>
                       <span>Handgeld bei Unterschrift</span>
@@ -1160,7 +1195,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : budget ? (
                     <div className="z"><span>Gehaltstopf</span><b className="t">kein Deckel</b></div>
                   ) : null}
-                  {draftKasse ? <div className="hin" data-testid="tisch-draft-kasse" title={draftKasseHover(draftKasse, (v) => betragC(v))}>{draftKasseSatz(draftKasse, (v) => betragC(v))}</div> : null}
+                  {draftKasse ? <div className="hin kurz" data-testid="tisch-draft-kasse" title={`${draftKasseSatz(draftKasse, (v) => betragC(v))} ${draftKasseHover(draftKasse, (v) => betragC(v))}`}>Ablöse und hohe Gehälter aus einer Kasse</div> : null}
                   {fest?.noetig && !gesperrt ? (
                     <div className="hin a" data-testid="tisch-haengt-am-verkauf">Dieser Kauf hängt am Verkauf von {fest.namen.join(" und ")}. Kommt der Verkauf nicht zustande und fehlt dann das Geld, platzt auch der Kauf.</div>
                   ) : null}
@@ -1205,16 +1240,11 @@ export default function VerhandlungsTisch(props: TischProps) {
                 </div>
               )}
               <div className="fw">
-                <div className="z"><span>Gehalt des Teams je Saison</span>
+                <div className="z"><span>Teamgehalt je Saison</span>
                   <b className="t">
                     {betragC(stand?.salaryBefore ?? props.teamGehalt)}
                     {teamGehaltNachher != null && <> → {betragC(teamGehaltNachher)}</>}
-                  </b>
-                </div>
-                <div className="z"><span>je Spieltag</span>
-                  <b className="t">
-                    {betragC(jeSpieltag(stand?.salaryBefore ?? props.teamGehalt), 2)}
-                    {teamGehaltNachher != null && <> → {betragC(jeSpieltag(teamGehaltNachher), 2)}</>}
+                    <small>{betragC(jeSpieltag(teamGehaltNachher ?? stand?.salaryBefore ?? props.teamGehalt), 2)} je ST</small>
                   </b>
                 </div>
                 {sofort && wann === "sofort" && stand?.salaryBefore != null && stand.salaryAfter != null ? (
@@ -1224,27 +1254,11 @@ export default function VerhandlungsTisch(props: TischProps) {
                   </div>
                 ) : null}
                 {modus === "kauf" && (
-                  <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{kaderNachher != null && <> → {kaderNachher}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
+                  <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{kaderNachher != null && <> → {kaderNachher}</>}<small>min. {props.kaderMin ?? 8}</small></b></div>
                 )}
               </div>
-              <ApronHinweis warnung={apronWarnung} />
-              {modus === "verl" && apron ? (
-                <>
-                  <h4>Apron · Gehaltssumme gegen Liga-Median</h4>
-                  <div className="apron" data-testid="tisch-apron" title="Bemessen wird das verhandelte Jahresgehalt aller Verträge; die Linien liegen am Median der Liga und wandern mit ihm (Abrechnung am Saisonende).">
-                    <div className="apron-kopf">
-                      <span className="t">{betragC(apron.basis)}</span>
-                      <b className={apron.zone === "unter" ? "plus" : "minus"}>{APRON_ZONE_TEXT[apron.zone]}</b>
-                    </div>
-                    <div className="apron-balken">
-                      <i className={`fuellung ${apron.zone}`} style={{ width: `${Math.min(100, (apron.basis / (apron.linie2 * 1.15)) * 100)}%` }} />
-                      <i className="marke" style={{ left: `${(apron.linie1 / (apron.linie2 * 1.15)) * 100}%` }} />
-                      <i className="marke" style={{ left: `${(apron.linie2 / (apron.linie2 * 1.15)) * 100}%` }} />
-                    </div>
-                    <div className="apron-fuss"><span>Linie 1: {de(apron.linie1, 1)} · Linie 2: {de(apron.linie2, 1)}</span></div>
-                  </div>
-                </>
-              ) : null}
+              <GehaltsVerlauf saisons={verlauf} linien={verlaufLinien} apronTestId="tisch-apron" />
+              <ApronHinweis warnung={apronWarnung} kurz />
               {stand?.klausel ? (
                 stand.klausel.teamSatz ? <WerbesatzAnzeige geschlecht={props.geschlecht} zeile={stand.klausel.zeilen[0]!} /> :
                 <WerbeklauselBlock
@@ -1264,42 +1278,15 @@ export default function VerhandlungsTisch(props: TischProps) {
               ) : null}
               {modus === "verl" && props.raengeWennErGeht && props.raengeWennErGeht.length > 0 && (<>
               <h4>Kaderränge, wenn der Spieler geht</h4>
-              <div className="rw" data-testid="tisch-raenge-abgang">
-                {props.raengeWennErGeht
-                  .filter((w) => w.nachherBest !== w.vorher)
-                  .slice(0, 8)
-                  .map((w) => (
-                    <div key={w.disziplinId}>
-                      <span>{props.disziplinNamen[w.disziplinId] ?? w.disziplinId}</span>
-                      <b className="t">{w.vorher}. → <span className="minus">{rangText(w.nachherBest, w.nachherSchlecht)}</span></b>
-                    </div>
-                  ))}
-                {props.raengeWennErGeht.every((w) => w.nachherBest === w.vorher) && (
-                  <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div>
-                )}
-              </div>
+              <KaderraengeAlle wirkungen={props.raengeWennErGeht} namen={props.disziplinNamen} testId="tisch-raenge-abgang" />
               </>)}
-              {modus === "kauf" && (<>
+              {modus === "kauf" && props.wirkungen.length > 0 && (<>
               <h4>Kaderränge, wenn {pr.er} kommt</h4>
-              <div className="rw">
-                {props.wirkungen
-                  .filter((w) => w.nachherBest !== w.vorher || w.nachherSchlecht !== w.vorher)
-                  .slice(0, 8)
-                  .map((w) => (
-                    <div key={w.disziplinId}>
-                      <span>{props.disziplinNamen[w.disziplinId] ?? w.disziplinId}</span>
-                      <b className="t">{w.vorher}. → {rangText(w.nachherBest, w.nachherSchlecht)}</b>
-                    </div>
-                  ))}
-                {props.wirkungen.every((w) => w.nachherBest === w.vorher && w.nachherSchlecht === w.vorher) && (
-                  <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div>
-                )}
-              </div>
+              <KaderraengeAlle wirkungen={props.wirkungen} namen={props.disziplinNamen} testId="tisch-raenge" />
               </>)}
               {stand && stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b)) && !(kaderVoll && (b === "roster_limit_reached" || b === "roster_full")) && !(abgebrochen && b === "spieler_abgesagt")).length > 0 && (
                 <div className="hin w" data-testid="tisch-blocker">{Array.from(new Set(stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b)) && !(kaderVoll && (b === "roster_limit_reached" || b === "roster_full")) && !(abgebrochen && b === "spieler_abgesagt")).map((b) => hinweisMitFrei(b)))).join(" · ")}</div>
               )}
-              <div className="hin">Bis zur Zusage (und innerhalb der Freigabe) bleibt „Abschließen“ gesperrt. Die Vorschau rechnet bei jeder Änderung neu.</div>
             </div>
           </div>
         </div>
