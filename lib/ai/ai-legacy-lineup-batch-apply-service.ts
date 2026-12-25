@@ -3,8 +3,11 @@ import { entferneKaderFremdeEintraege } from "@/lib/lineups/aufstellung-kader-ab
 import { kartenEffektMitRegel } from "@/lib/lineups/formkarten-wirkung";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
 import type { FormkartenFarbregel } from "@/lib/lineups/formkarten-farbregel";
+import { baueKartenLage } from "@/lib/ai/ai-form-card-lage";
+import { kiKartenPlanSchluesselAktiv, planeKartenStufen, planeSchluesselKarten } from "@/lib/ai/ai-form-card-key-games";
 import {
   buildAiFormCardSeasonPlan,
+  farbAnteileAusKarten,
   duellGewicht,
   getPlannedCardIdsForSlot,
   getPlannedClaimValue,
@@ -1469,6 +1472,55 @@ export function pflichtMinusKartenHeute(minusKartenOffen: number, spieltageNachH
   return Math.min(2, Math.max(0, minusKartenOffen - Math.max(0, spieltageNachHeute - 1) * 2));
 }
 
+/**
+ * Formkarten nach Schluesselspielen (Konzept mit Chris, 25.12.). Gilt mit der Regel Plus/Minus und einem Duell-Spielplan;
+ * `false` = die bisherige Planung uebernimmt (auch mit `OLY_KI_KARTEN_PLAN=alt`).
+ */
+function legeKartenNachSchluesselspielen(
+  context: LegacyLineupLoadedContext,
+  modifiers: LineupDraftModifiers,
+  plannedEntries: LegacyLineupEntryInput[],
+  spieltag: number,
+  spieltageImVertrag: number,
+): boolean {
+  if (!kiKartenPlanSchluesselAktiv() || !context.formMoralRegeln?.plusMinus) return false;
+  const alle = context.formCards ?? [];
+  if (alle.length === 0) return false;
+  const lage = baueKartenLage(context);
+  if (!lage || !lage.spiele.some((s) => s.matchdayIndex === spieltag)) return false;
+
+  // Die Kartenwerte zaehlen je Kopf, der wirklich antritt: am heutigen Spieltag die aufgestellten Spieler.
+  for (const spiel of lage.spiele) {
+    if (spiel.matchdayIndex !== spieltag) continue;
+    for (const seite of spiel.seiten) {
+      seite.playerCount = resolveFormCardSidePlayerCount({
+        filledPlayers: plannedEntries.filter((entry) => entry.disciplineSide === seite.side).length,
+        contractPlayerCount: seite.playerCount,
+      });
+    }
+  }
+
+  const spieltageGesamt = Math.max(lage.spieltageGesamt, spieltageImVertrag);
+  const offeneMinus = alle.filter((card) => !card.isUsed && card.value < 0).length;
+  const karten = alle.map((card) => ({ id: card.id, value: card.value, color: card.color, isUsed: card.isUsed }));
+  const plan = planeSchluesselKarten({
+    seed: lage.seed + "|" + lage.teamId,
+    cards: karten,
+    spieltage: planeKartenStufen(lage),
+    spieltag,
+    spieltageGesamt,
+    charakter: lage.charakter,
+    pflichtMinusHeute: kiKartenPflichtAktiv() ? pflichtMinusKartenHeute(offeneMinus, Math.max(0, spieltageGesamt - spieltag)) : 0,
+    ...(isFormkartenFarbregelEnabled() ? { farbregel: farbregelAusRegeln(context.formMoralRegeln) ?? resolveFormkartenFarbregel() } : {}),
+    farbAnteile: farbAnteileAusKarten(karten.filter((card) => !card.isUsed)),
+  });
+  for (const side of ["d1", "d2"] as const) {
+    if (plan.heute[side].primary) modifiers[side].primaryFormCardId = plan.heute[side].primary;
+    if (plan.heute[side].secondary) modifiers[side].secondaryFormCardId = plan.heute[side].secondary;
+  }
+  return true;
+}
+
 export function buildAiLegacyLineupModifiers(
   context: LegacyLineupLoadedContext,
   plannedEntries: LegacyLineupEntryInput[] = context.existingDraft?.entries ?? context.entries ?? [],
@@ -1483,6 +1535,12 @@ export function buildAiLegacyLineupModifiers(
   const remainingPrimarySlots = remainingMatchdaysIncludingCurrent * 2;
   const negativeCards = formCards.filter((card) => card.value < 0);
   const positiveCards = formCards.filter((card) => card.value > 0);
+  // Schluesselspiele (25.12., `ai-form-card-key-games`): ersetzt die Kartenwahl darunter, wenn es einen Duell-Spielplan gibt.
+  if (legeKartenNachSchluesselspielen(context, modifiers, plannedEntries, currentMatchdayIndex, totalMatchdays)) {
+    applyAiTeamPowers(context, modifiers, plannedEntries);
+    applyAiIntensity(context, modifiers, plannedEntries);
+    return modifiers;
+  }
   const dumpsRequiredThisMatchday = Math.min(
     2,
     Math.max(0, negativeCards.length - Math.max(0, remainingPrimarySlots - 2)),
