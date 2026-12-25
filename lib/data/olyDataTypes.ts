@@ -6751,6 +6751,8 @@ export type SeasonState = {
   aiCashBufferDipLedger?: Record<string, AiCashBufferDipLedgerEntry>;
   aiManagerTrainingSettings?: Record<string, AiManagerTrainingSettingRecord>;
   trainingIntensityConfirmations?: Record<string, TrainingIntensityConfirmationRecord>;
+  /** Startstufe = Wunsch (24.12., lib/training/start-stufe.ts): je Menschen-Team die bekannten Spieler, Wert = von Hand gesetzte Stufe. */
+  trainingStartStufe?: Record<string, Record<string, "leicht" | "mittel" | "hart" | null>>;
   /**
    * Postfach (21.11.): welche Meldungen ein Manager schon gelesen hat, je Besitzer (`ownerId`), nicht je Spielstand —
    * sonst liest Franky Chris' Post „weg“. Nur Kennungen (`GameInboxItem.itemId`), geschrieben über `/api/inbox/gelesen`.

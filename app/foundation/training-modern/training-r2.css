@@ -5,7 +5,8 @@
  * Schrift: RaniraSeason fuer Ueberschriften und Namen, Barlow Condensed fuer Zahlen und Fliesstext (Tokens --bc-haus / --bc-zahl, lokal).
  */
 .tr2 {
-  --u: clamp(9px, min(0.8333vw, 1.36vh), 30px);
+  /* 0.79vw statt 0.8333vw (25.12.): bei 1710×1112 war der dritte Weg der Heatmap abgeschnitten; 16:9 rechnet über die Höhe und bleibt. */
+  --u: clamp(9px, min(0.79vw, 1.36vh), 30px);
   --pow: var(--bereich-pow);
   --spe: var(--bereich-spe);
   --men: var(--bereich-men);
@@ -125,7 +126,7 @@
 .tr2 .bk .best b {color:#fff;font-size:calc(var(--u)*1)}
 .tr2 .bk .kf {font-size:calc(var(--u)*.64);letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:calc(var(--u)*.1) calc(var(--u)*.4);border-radius:calc(var(--u)*.2);background:var(--c);color:#10141c;white-space:nowrap}
 .tr2 .sph,
-.tr2 .zl {display:grid;grid-template-columns:minmax(calc(var(--u)*13),.72fr) repeat(3,minmax(calc(var(--u)*5.1),1fr));gap:calc(var(--u)*.3);padding:0 calc(var(--u)*.5) 0 calc(var(--u)*.6);align-items:center}
+.tr2 .zl {display:grid;grid-template-columns:minmax(calc(var(--u)*11.8),.72fr) repeat(3,minmax(calc(var(--u)*5.1),1fr));gap:calc(var(--u)*.3);padding:0 calc(var(--u)*.5) 0 calc(var(--u)*.6);align-items:center}
 .tr2 .sph {height:calc(var(--u)*1.4);font-size:calc(var(--u)*.62);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700}
 .tr2 .sph span {text-align:center}
 .tr2 .sph span:first-child {text-align:left}
@@ -238,7 +239,7 @@
 .tr2 .a6 em {font-style:normal;color:var(--leise);font-size:calc(var(--u)*.8)}
 .tr2 .a6 b {font-weight:700}
 .tr2 .a6.zielz span {color:var(--gold);font-weight:700}
-.tr2 .bf {display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--u)*.3);align-items:end;height:calc(var(--u)*3.4);position:relative}
+.tr2 .bf {display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--u)*.3);align-items:end;height:calc(var(--u)*5);position:relative}
 .tr2 .bf .s {position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:calc(var(--u)*.1)}
 .tr2 .bf .s i {display:block;width:100%;border-radius:calc(var(--u)*.2) calc(var(--u)*.2) 0 0;background:var(--sf-farbe);min-height:calc(var(--u)*.15)}
 .tr2 .bf .s .wk {font-size:calc(var(--u)*.78)}
@@ -332,3 +333,18 @@
 .tr2 .zl .dn > span:not(.dik) {grid-column:2}
 .tr2 .hz b {font-size:calc(var(--u)*1.55)}
 .tr2 .hz span {font-size:calc(var(--u)*.78)}
+.tr2 .bf .s .bfd {display:flex;align-items:center;gap:calc(var(--u)*.15);flex:none}
+.tr2 .bf .s .bfd small {font-size:calc(var(--u)*.66);color:var(--creme)}
+.tr2 .bf .s.frei .bfd {filter:grayscale(1);opacity:.45}
+
+/* Vorschau nie breiter als ihre Spalte (25.12.): Kopfzeilen umbrechen, Vorlieben und Knopf schrumpfen mit. */
+.tr2 .vs {overflow-x:hidden}
+.tr2 .kasten h4 {flex-wrap:wrap;row-gap:calc(var(--u)*.15)}
+.tr2 .vch {grid-template-columns:repeat(3,minmax(0,auto))}
+.tr2 .vc b {font-size:calc(var(--u)*.82)}
+.tr2 .vc b .nm {display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:inherit;color:inherit;padding-right:.15em}
+.tr2 .pk h2 {flex:none}
+.tr2 .pk small {min-width:0}
+.tr2 .wahl .zn span {white-space:normal}
+.tr2 .kn-wrap .kn {grid-template-columns:auto minmax(0,1fr)}
+.tr2 .kn-wrap .kn button.haupt {white-space:normal;line-height:1.1}

@@ -193,6 +193,8 @@ export type SpieltagsZuwachs = {
   zuwachs: Partial<Record<PlayerGeneratorAttributeName, number>>;
   /** Davon Spillover (Nebeneffekt) je Attribut. */
   nebeneffekt: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  /** Nur Anzeige: je Attribut der Anteil (0..1) von `zuwachs`, der aus der Grundentwicklung bzw. Entfaltung kommt. */
+  grundAnteil?: Partial<Record<PlayerGeneratorAttributeName, number>>;
   summe: number;
   /** Attribute, an denen die Decke bremst (Zustand "capped" oder "closing"). */
   deckeBremst: PlayerGeneratorAttributeName[];
@@ -366,6 +368,11 @@ export function berechneSpieltagsZuwachs(input: {
   }
   // ENTFALTUNG ("neu6", A2): junge Spieler mit Luft zum Potenzial legen zusaetzlich zu; Hart > Mittel > Leicht wie das Training. Geht durch denselben Saison-Deckel.
   let entfaltungSumme = 0;
+  // Nur Anzeige (25.12., Spalte „Alter“): je Attribut der Anteil des Zuwachses, der ohne Training kaeme (Grundentwicklung bzw. Entfaltung).
+  const grundAnteil: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
+  const merkeGrund = (attribut: PlayerGeneratorAttributeName, grund: number, gesamt: number) => {
+    if (gesamt > 0) grundAnteil[attribut] = Math.min(1, grund / gesamt);
+  };
   let formelRoh: { training: number; grund: number } | null = null;
   // Trainingszuwachs je Attribut VOR Alter und Potenzial: die Maximum-Bremse der Anzeige vergleicht damit, sonst zaehlten die Faktoren als Bremse.
   let trainingRohJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>> | null = null;
@@ -379,6 +386,7 @@ export function berechneSpieltagsZuwachs(input: {
       if (wert > 0) {
         zuwachs[attribut] = (zuwachs[attribut] ?? 0) + wert;
         entfaltungSumme += wert;
+        merkeGrund(attribut, wert, zuwachs[attribut]!);
       }
     }
     for (const attribut of Object.keys(zuwachs) as PlayerGeneratorAttributeName[]) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) * formel.gesamt, 4);
@@ -392,6 +400,7 @@ export function berechneSpieltagsZuwachs(input: {
       if (wert > 0) {
         zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) + wert);
         entfaltungSumme += wert;
+        merkeGrund(attribut, wert, zuwachs[attribut]!);
       }
     }
   }
@@ -470,6 +479,7 @@ export function berechneSpieltagsZuwachs(input: {
     guete,
     budget: rund(ergebnis.trainingSetpoints, 4),
     zuwachs,
+    grundAnteil,
     nebeneffekt,
     summe: rund(Object.values(zuwachs).reduce((a, b) => a + (b ?? 0), 0)),
     deckeBremst,

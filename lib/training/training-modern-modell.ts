@@ -51,7 +51,9 @@ import { getAttributesForAxis } from "@/lib/scouting/player-attribute-ceiling-se
 import { DEVELOPMENT_MAX_ATTRIBUTE_VALUE } from "@/lib/training/training-levelup-service";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
-import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-heatmap";
+import { baueSaisonFortschritt } from "@/lib/training/training-heatmap";
+import { spielForecastTage } from "@/lib/training/spiel-forecast";
+import { baueZuwachsToepfe, type ZuwachsToepfe } from "@/lib/training/zuwachs-toepfe";
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
 import { gebuchteQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 import { gebuchteTageVon } from "@/lib/training/zuwachs-quellen-spieler";
@@ -166,6 +168,10 @@ export type TrainingZeile = {
   saisonMax: number | null;
   /** Zerlegung des Netto fuer die Anzeige, `null` ohne Projektion (dann ist `netto` die Saisonend-Rechnung). */
   nettoTeile: NettoTeile | null;
+  /** Training, Spiel, Alter und Gesamt dieser Saison (gebucht plus Prognose), die Spalten der Uebersicht. */
+  toepfe: ZuwachsToepfe;
+  /** Erwartete Einsaetze bis Saisonende und hoechste erwartete Erschoepfung, `null` ohne Forecast. */
+  forecast: { einsaetze: number; spieltage: number; maximum: number; maximumSpieltag: number; naechste: number } | null;
   /** Woher die Attributpunkte bis Saisonende kommen (Einsaetze, Training, Einrichtung, Anlage, Alter ...), `null` ohne Projektion. */
   quellen: ZuwachsQuellen | null;
   /** Dasselbe für die schon gebuchten Spieltage der Saison (gebucht plus Prognose, 21.12.). */
@@ -212,7 +218,9 @@ export type WunschDaten = {
 };
 
 /** „Netto Saison“ der Kaderliste: bisher gebucht plus Prognose bis Saisonende (Chris, 13.12.: kein Spieler legt in einer Saison mehr als 30 zu). */
-export function nettoSaison(z: Pick<TrainingZeile, "netto" | "nettoBisher">): number {
+export function nettoSaison(z: Pick<TrainingZeile, "netto" | "nettoBisher"> & { toepfe?: ZuwachsToepfe }): number {
+  // Dieselbe Zahl wie die Spalte „Gesamt“ (25.12.); ohne Töpfe wie bisher.
+  if (z.toepfe) return Math.round(z.toepfe.gesamt * 100) / 100;
   return Math.round((z.netto + (z.nettoBisher ?? 0)) * 100) / 100;
 }
 
@@ -222,6 +230,13 @@ export function zielLabel(disziplinId: string): string {
 
 export function attributLabel(attribut: string): string {
   return ATTRIBUT_LABEL[attribut as PlayerGeneratorAttributeKey] ?? attribut;
+}
+
+function forecastKurz(gameState: GameState, playerId: string, modus: PlayerTrainingMode): TrainingZeile["forecast"] {
+  const tage = spielForecastTage(gameState, playerId, modus);
+  if (!tage || tage.length === 0) return null;
+  const spitze = tage.reduce((a, t) => (t.erschoepfung > a.erschoepfung ? t : a), tage[0]!);
+  return { einsaetze: tage.filter((t) => t.einsatz).length, spieltage: tage.length, maximum: spitze.erschoepfung, maximumSpieltag: spitze.nummer, naechste: tage[0]!.erschoepfung };
 }
 
 export function baueTrainingZeilen(input: {
@@ -247,6 +262,11 @@ export function baueTrainingZeilen(input: {
       player && bestimmt
         ? prognostiziereSaisonEntwicklung({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })
         : null;
+    const toepfe = baueZuwachsToepfe(
+      gameState,
+      player,
+      saison ? { training: saison.training, grund: saison.grund, leistung: saison.leistung, abbau: saison.abbau } : null,
+    );
     const profil: TrainingsProfilEintrag[] = bestimmt ? trainingsProfilFuerZiel(bestimmt.ziel) : [];
     const verletzt = ausfall.has(row.player.id);
     // Stärke und Potenzial auf der gemeinsamen Anzeige-Skala (`potenzial-anzeige.ts`); die Faktoren rechnen weiter wie gebucht.
@@ -297,11 +317,13 @@ export function baueTrainingZeilen(input: {
             belastung: saison.guete?.belastung ?? 0,
           }
         : null,
+      toepfe,
+      forecast: forecastKurz(gameState, row.player.id, row.mode),
       quellen: saison?.quellen ?? null,
       quellenGebucht: saison && player ? gebuchteQuellen(gebuchteTageVon(gameState, player), saison.referenzQuellen) : null,
       rechnung:
         saison && player
-          ? baueWachstumsRechnung({ gameState, player, prognose: saison.rechnung, zuwachsSaison: Number(saison.nettoSumme.toFixed(2)) + nettoSeitSaisonstart(gameState, player) })
+          ? baueWachstumsRechnung({ gameState, player, prognose: saison.rechnung, zuwachsSaison: toepfe.gesamt })
           : null,
       transparenz: mitAnzeigeZahlen(
         player && bestimmt && !verletzt
@@ -312,7 +334,8 @@ export function baueTrainingZeilen(input: {
       ),
       vorlieben: vorliebenAktiv && player ? leiteTrainingsVorliebenAb(player, gameState.season?.id ?? "") : null,
       vorliebeAktuell: vorliebenAktiv && player && bestimmt ? vorliebeArt(player, bestimmt.ziel.disziplinId, gameState.season?.id ?? "") : 0,
-      sp: player && bestimmt ? spBisSaisonende({ gameState, player, ziel: bestimmt.ziel, modus: row.mode }) : 0,
+      // Trainingspunkte bis Saisonende, ohne Spiel, Grundentwicklung und Abbau (Planung).
+      sp: saison ? Number((saison.trainingSumme - saison.grundSumme).toFixed(3)) : 0,
       spBisher: baueSaisonFortschritt(gameState, row.player.id)?.trainingSp ?? 0,
       moral: moralJeSpieler.get(row.player.id) ?? null,
       form: formJeSpieler.get(row.player.id) ?? null,
@@ -334,7 +357,7 @@ export function baueTrainingZeilen(input: {
 /* ------------------------------------------------------------------ Sortierung (jede Tabelle) */
 
 export type SortRichtung = "auf" | "ab";
-export type KaderSortSchluessel = "name" | "wunsch" | "ziel" | "modus" | "netto" | "potenzial" | "belastung" | "risiko" | "gesamt" | "vorlieben" | "sp";
+export type KaderSortSchluessel = "name" | "wunsch" | "ziel" | "modus" | "netto" | "potenzial" | "belastung" | "risiko" | "gesamt" | "vorlieben" | "sp" | "training" | "spiel" | "alter";
 
 const MODUS_REIHE: Record<PlayerTrainingMode, number> = {
   leicht: 0,
@@ -363,7 +386,13 @@ function sortWert(z: TrainingZeile, schluessel: KaderSortSchluessel): number | s
     case "potenzial":
       return z.potenzialRest ?? -1;
     case "belastung":
-      return z.fatigue;
+      return z.forecast?.maximum ?? z.fatigue;
+    case "training":
+      return z.toepfe?.training ?? 0;
+    case "spiel":
+      return z.toepfe?.spiel ?? 0;
+    case "alter":
+      return z.toepfe?.alter ?? 0;
     case "risiko":
       return z.risiko;
     case "gesamt":
@@ -855,7 +884,7 @@ export function baueLegende(input: { haerte?: boolean } = {}): LegendeEintrag[] 
     {
       id: "intensitaet",
       titel: "Intensität",
-      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} AP Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.${input.haerte ? ` Hart hebt außerdem die Stärke, die ein Spieler auf Dauer erreichen kann, um bis zu ${WACHSTUMS_HAERTE.ziel.hart} Punkte, Leicht senkt sie bei Spielern mit vielen Einsätzen um bis zu ${-WACHSTUMS_HAERTE.ziel.leicht} Punkte. Ab ${WACHSTUMS_HAERTE.muedeAb} Erschöpfung bringt Hart nicht mehr als Mittel, und Leicht kostet dann nichts.` : ""}`,
+      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} Attributpunkte Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.${input.haerte ? ` Hart hebt außerdem die Stärke, die ein Spieler auf Dauer erreichen kann, um bis zu ${WACHSTUMS_HAERTE.ziel.hart} Punkte, Leicht senkt sie bei Spielern mit vielen Einsätzen um bis zu ${-WACHSTUMS_HAERTE.ziel.leicht} Punkte. Ab ${WACHSTUMS_HAERTE.muedeAb} Erschöpfung bringt Hart nicht mehr als Mittel, und Leicht kostet dann nichts.` : ""}`,
     },
   ];
 }
