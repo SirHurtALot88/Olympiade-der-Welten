@@ -229,14 +229,6 @@
 .sps-nz { flex: 1; min-height: 0; display: flex; gap: 0.8em; }
 .sps-nz__netz { position: relative; flex: none; height: 100%; aspect-ratio: 393 / 262; }
 .sps-nz__svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
-.sps-nz__keil { fill: #fff; }
-.sps-nz__ring { fill: none; stroke: #8fa0c4; stroke-width: 1; }
-.sps-nz__achse { stroke: #8fa0c4; stroke-opacity: 0.3; stroke-width: 1; }
-.sps-nz__rand { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.sps-nz__mitte { fill: none; stroke: var(--bc-leise); stroke-width: 1.5; stroke-dasharray: 3 5; stroke-opacity: 0.9; }
-.sps-nz__band { fill: #eef1f7; fill-opacity: 0.2; stroke: #eef1f7; stroke-opacity: 0.8; stroke-width: 1.5; stroke-dasharray: 5 4; }
-.sps-nz__linie-a { fill: #eef1f7; fill-opacity: 0.16; stroke: #eef1f7; stroke-width: 3; stroke-linejoin: round; }
-.sps-nz__punkt { fill: #eef1f7; stroke: #0c1017; stroke-width: 1.5; }
 
 .sps-nz__ecke { position: absolute; display: flex; align-items: center; gap: 0.3em; padding: 0.28em 0.42em; border-radius: 0.45em; background: transparent; z-index: 1; }
 .sps-nz__ecke.is-aktiv { background: #232c46; z-index: 2; }
@@ -291,8 +283,6 @@
 .bc-hk .sps-pz.is-gesamt { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--bc-linie); }
 
 /* Netz: maximales Potenzial und Vergleichsspieler (Chris, 21.12.) */
-.sps-nz__linie-max { fill: none; stroke: #6fd3a8; stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.95; }
-.sps-nz__linie-b { fill: var(--nz-b, #c58cff); fill-opacity: 0.14; stroke: var(--nz-b, #c58cff); stroke-width: 3; stroke-dasharray: 9 6; stroke-linejoin: round; }
 .sps-nz__legende { flex-direction: column; align-items: flex-start; gap: 0.15em; }
 .sps-nz__legende > span { display: inline-flex; align-items: center; gap: 0.45em; }
 .sps-nz__legende .is-max u { border-top: 2px dotted #6fd3a8; }
