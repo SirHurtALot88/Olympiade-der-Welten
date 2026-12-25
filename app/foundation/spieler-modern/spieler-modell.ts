@@ -14,6 +14,8 @@
  * `scout-sicht.ts` (wie Profil, Markt, Ränge). Ihre Felder `ovr`, `ax`, `d`, `at`, `staerke`, `potenzial` enthalten dann die MITTE der
  * Spanne, nie den wahren Wert; gezeigt und verglichen wird über `zeilenSicht`. „Gesamt“ ist dort die Stärke, für alle Spieler.
  */
+import { achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { bereichRelativ, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { marktwertAnzeigeMitte, marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -110,6 +112,8 @@ export type SpielerZeile = {
   /* Eignung / Werte (verdeckt je Stufe, hier die WAHREN Werte; Anzeige und Sortierung laufen ueber `sichtbarerWert`) */
   ovr: number | null;
   ax: Array<number | null>;
+  /** Alter Nebel: die vier Bereiche als Stufe (umgerechnete Grenzen); `null`, wenn exakt oder als Spanne. */
+  achsStufen: Array<{ von: number; bis: number } | null> | null;
   d: Array<number | null>;
   at: Array<number | null>;
   besteIdx: number[];
@@ -356,6 +360,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
   };
 
   const spannenSpiel = scoutSpannenAktivFuer(gameState);
+  const bereichSkala = bereichSkalaFuer(gameState);
   const zeilen = rows.map((row): SpielerZeile => {
     const { player, roster, team } = row;
     const eigen = Boolean(viewerTeamId && roster && roster.teamId === viewerTeamId);
@@ -368,13 +373,26 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
           ov: sicht.staerke,
           st: sicht.staerke,
           pot: basis.mitPotenzial ? scoutFremdPotenzialFuer(gameState, viewerTeamId, player) : null,
-          ax: [sicht.achsen.pow, sicht.achsen.spe, sicht.achsen.men, sicht.achsen.soc].map((s) => s ?? null),
+          ax: (["pow", "spe", "men", "soc"] as const).map((a) => (sicht.attributAchsen[a] ? bereichSpanneRelativ(bereichSkala, sicht.attributAchsen[a]!) : null)),
           d: disziplinen.map((disziplin) => sicht.disziplinen[disziplin.id] ?? null),
           at: ATTRIBUT_SPALTEN.map((a) => (sicht.attribute as Partial<Record<string, Spanne>>)[a.key] ?? null),
         }
       : null;
     const mitte = (s: Spanne | null) => (s ? spanneMitte(s) : null);
-    const ax = spannen ? spannen.ax.map(mitte) : [player.coreStats?.pow, player.coreStats?.spe, player.coreStats?.men, player.coreStats?.soc].map(zahl);
+    // Bereichswerte wie im Spielerprofil. Alter Nebel (ohne Spannen): die Stufe entsteht aus dem Rohwert, gezeigt werden
+    // ihre umgerechneten Grenzen; sortiert und gefiltert wird mit der umgerechneten Untergrenze derselben Stufe.
+    const achsStufen =
+      !spannen && stufe < 2
+        ? (["pow", "spe", "men", "soc"] as const).map((a) => {
+            const roh = achsenWert(player, a);
+            return roh == null ? null : bereichSpanneRelativ(bereichSkala, nebelKorb(roh, stufe === 1 ? 5 : 10));
+          })
+        : null;
+    const ax = spannen
+      ? spannen.ax.map(mitte)
+      : achsStufen
+        ? achsStufen.map((s) => s?.von ?? null)
+        : (["pow", "spe", "men", "soc"] as const).map((a) => bereichRelativ(bereichSkala, player, a));
     const d = spannen ? spannen.d.map(mitte) : disziplinen.map((disziplin) => zahl(player.disciplineRatings?.[disziplin.id]));
     const at = spannen ? spannen.at.map(mitte) : ATTRIBUT_SPALTEN.map((a) => zahl((player.attributeSheetStats as Record<string, unknown> | undefined)?.[a.key]));
     const staerkeExakt = !spannen && stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.staerke ?? null) : null;
@@ -414,6 +432,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       // Spannen-Spiel: „Gesamt“ ist die Stärke (wie in den Rängen), sonst stünden zwei Skalen in einer Spalte.
       ovr: spannen ? mitte(spannen.ov) : spannenSpiel ? (potenzialAnzeigeFuer(gameState, player.id)?.staerke ?? null) : zahl(row.playerOvr),
       ax,
+      achsStufen,
       d,
       at,
       besteIdx,

@@ -28,7 +28,8 @@ import { GEGENFARBE, kartenWertFuerSpieler, type FormkartenFarbregel } from "@/l
  * Dieses Modul löst stattdessen die Zuordnung explizit und einmal:
  *   1. Minuskarten zuerst — sie MÜSSEN gespielt werden (ungespielte Minuskarten kosten am
  *      Saisonende Tabellenpunkte, s. `form-card-penalty-service`). Die größte Minuskarte
- *      bekommt das billigste Versteck: kleine Disziplin, möglichst ohne Farbtreffer.
+ *      bekommt das billigste Versteck. Nie in eine Disziplin ihrer Farbe (dort zählt sie
+ *      doppelt), solange es noch einen anderen Platz gibt (`istMinusFarbtreffer`).
  *   2. Pluskarten auf die verbleibenden Primärplätze — die größte Karte auf den wertvollsten
  *      Slot (große Disziplin, Farbtreffer).
  *   3. Übrige Pluskarten auf Sekundärplätze neben einem positiven Primärplatz.
@@ -350,6 +351,42 @@ export function farbAnteileAusKarten(cards: Array<{ color: FormCardColor }>): Pa
 }
 
 /**
+ * FARBSPERRE (Chris, 25.12.: „bei den Minuskarten willst du ja gerade nicht, dass die doppelt zählen“): eine Minuskarte auf
+ * einer Disziplin ihrer eigenen Farbe zählt doppelt. Dorthin darf sie nur, wenn es bis Saisonende keinen anderen Platz gibt.
+ */
+export function istMinusFarbtreffer(card: { value: number; color: FormCardColor }, slot: { color: FormCardColor | null }) {
+  return card.value < 0 && slot.color != null && card.color === slot.color;
+}
+
+/**
+ * Bringt eine Minuskarte ohne Farbtreffer unter, notfalls indem bereits gelegte Minuskarten umziehen (augmentierender Pfad).
+ * Ohne das Umziehen nimmt die gierige Reihenfolge einer späteren Karte ihren einzigen farbfremden Platz weg.
+ */
+function legeMinusOhneFarbtreffer(card: FormCardSeasonPlanCard, capacities: PlanCapacity[], besucht: Set<PlanCapacity> = new Set()): boolean {
+  const erlaubte = capacities.filter((capacity) => !istMinusFarbtreffer(card, capacity.slot));
+  const frei = pickBestFreePrimary(card, erlaubte, (candidate, best) => candidate > best);
+  if (frei) {
+    frei.primary = card;
+    return true;
+  }
+  for (const capacity of erlaubte) {
+    if (besucht.has(capacity)) continue;
+    besucht.add(capacity);
+    if (legeMinusOhneFarbtreffer(capacity.primary!, capacities, besucht)) {
+      capacity.primary = card;
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Wie viele dieser Minuskarten passen ohne Farbtreffer in diese Plätze (je Platz eine)? */
+export function zaehleMinusOhneFarbtreffer(cards: FormCardSeasonPlanCard[], slots: FormCardSeasonPlanSlot[]): number {
+  const capacities = sortSlotsDeterministically(slots);
+  return cards.filter((card) => card.value < 0 && legeMinusOhneFarbtreffer(card, capacities)).length;
+}
+
+/**
  * Zeitfenster je Minuskarte: die verbleibenden Spieltage werden in so viele gleich große Bänder geteilt, wie es Minuskarten gibt,
  * und jede Karte bekommt ein Band (Reihenfolge nach Karten-ID, also unabhängig vom Betrag). Der Plan wird jeden Spieltag neu
  * abgeleitet: heute fällt etwa der Anteil `1 / Resttage` der Minuskarten, über die Saison ergibt das gleich viele Plus- und Minuskarten.
@@ -392,10 +429,27 @@ export function buildAiFormCardSeasonPlan(input: {
     .filter((card) => card.value < 0)
     .sort((left, right) => left.value - right.value || left.id.localeCompare(right.id));
   const minusTage = input.minusVerteilen ? minusZeitfenster(negatives, capacities) : null;
-  for (const card of negatives) {
+  // Rangfolge: keine passende Farbe (hart), dann das Zeitfenster, dann der billigste Platz.
+  const imFenster = (card: FormCardSeasonPlanCard, plaetze: PlanCapacity[]) => {
     const fenster = minusTage?.get(card.id);
+    return fenster ? plaetze.filter((c) => fenster.has(c.slot.matchdayIndex)) : plaetze;
+  };
+  const nurMitFarbtreffer: FormCardSeasonPlanCard[] = [];
+  for (const card of negatives) {
+    const erlaubte = capacities.filter((c) => !istMinusFarbtreffer(card, c.slot));
     const target =
-      (fenster ? pickBestFreePrimary(card, capacities.filter((c) => fenster.has(c.slot.matchdayIndex)), (candidate, best) => candidate > best) : null) ??
+      pickBestFreePrimary(card, imFenster(card, erlaubte), (candidate, best) => candidate > best) ??
+      pickBestFreePrimary(card, erlaubte, (candidate, best) => candidate > best);
+    if (target) {
+      target.primary = card;
+    } else if (!legeMinusOhneFarbtreffer(card, capacities)) {
+      nurMitFarbtreffer.push(card);
+    }
+  }
+  // Erst jetzt, wenn kein farbfremder Platz mehr bleibt: die Pflicht (alle Minuskarten spielen) geht vor.
+  for (const card of nurMitFarbtreffer) {
+    const target =
+      pickBestFreePrimary(card, imFenster(card, capacities), (candidate, best) => candidate > best) ??
       pickBestFreePrimary(card, capacities, (candidate, best) => candidate > best);
     if (target) {
       target.primary = card;
@@ -436,12 +490,11 @@ export function buildAiFormCardSeasonPlan(input: {
     }
   }
 
-  const erlaubt: PlatzErlaubt = minusTage
-    ? (card, capacity) => {
-        const fenster = card.value < 0 ? minusTage.get(card.id) : null;
-        return !fenster || fenster.has(capacity.slot.matchdayIndex);
-      }
-    : ALLES_ERLAUBT;
+  const erlaubt: PlatzErlaubt = (card, capacity) => {
+    if (istMinusFarbtreffer(card, capacity.slot)) return false;
+    const fenster = card.value < 0 ? minusTage?.get(card.id) : null;
+    return !fenster || fenster.has(capacity.slot.matchdayIndex);
+  };
   improvePlan(capacities, 4, erlaubt);
 
   // Nachzügler: der Umzugs-Durchlauf kann Plätze freigeräumt haben, auf die eine bislang

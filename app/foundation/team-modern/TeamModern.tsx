@@ -9,7 +9,7 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { KaderKartenHuelle, KlasseTag, TIER_KLASSE } from "@/app/foundation/team-modern/KaderKartenHuelle";
 import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
-import { achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { bereichFarbTip, bereichRelativ, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { scoutFremdSichtFuer, spannenText, scoutKaderwertSpanneFuer } from "@/lib/scouting/scout-fremd";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
@@ -381,7 +381,7 @@ export default function TeamModern(props: TeamModernProps) {
     [gameState, selectedTeam.teamId, props.playerRatingsById, spielerVonId],
   );
   const ligaFeldAchsen = useMemo(
-    () => (["pow", "spe", "men", "soc"] as const).map((k) => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => achsenWert(spielerVonId.get(id), k))),
+    () => (["pow", "spe", "men", "soc"] as const).map((k) => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => bereichRelativ(bereichSkalaFuer(gameState), spielerVonId.get(id), k))),
     [gameState, selectedTeam.teamId, spielerVonId],
   );
   const feldName = ligaName ?? "Liga";
@@ -540,8 +540,10 @@ export default function TeamModern(props: TeamModernProps) {
     const portrait = props.getPlayerPortraitModel(player);
     const farbe = klassenKartenfarbe(player.className);
     const achseNr = farbe ? ({ POW: 0, SPE: 1, MEN: 2, SOC: 3 } as Record<string, number>)[farbe.achse] ?? 0 : 0;
-    const achsSpannen = s.sicht ? (["pow", "spe", "men", "soc"] as const).map((k) => s.sicht!.attributAchsen[k]) : null;
-    const werte = achsSpannen ? achsSpannen.map((x) => (x ? spanneMitte(x) : null)) : (["pow", "spe", "men", "soc"] as const).map((k) => achsenWert(player, k));
+    // Bereichswerte wie im Spielerprofil (relativ zur Welt, Chris 25.12.).
+    const skala = bereichSkalaFuer(gameState);
+    const achsSpannen = s.sicht ? (["pow", "spe", "men", "soc"] as const).map((k) => (s.sicht!.attributAchsen[k] ? bereichSpanneRelativ(skala, s.sicht!.attributAchsen[k]!) : undefined)) : null;
+    const werte = achsSpannen ? achsSpannen.map((x) => (x ? spanneMitte(x) : null)) : (["pow", "spe", "men", "soc"] as const).map((k) => bereichRelativ(skala, player, k));
     const hoch = werte.reduce<number>((best, v, idx) => ((v ?? -1) > (werte[best] ?? -1) ? idx : best), 0);
     const achsPp = buildAxisPpsFromRating(props.playerRatingsById?.get(player.id));
     const achsPpWerte = [achsPp?.pow, achsPp?.spe, achsPp?.men, achsPp?.soc];
@@ -659,6 +661,7 @@ export default function TeamModern(props: TeamModernProps) {
               key={k}
               className={a === hoch ? "hoch" : undefined}
               style={{ "--c": `var(--tsm-a${a})` } as CSSProperties}
+              title={achsSpannen ? bereichFarbTip(ligaName ?? undefined) : undefined}
             >
               <small>{k}</small>
               <WertKaestchen
@@ -668,7 +671,7 @@ export default function TeamModern(props: TeamModernProps) {
                 feldName={feldName}
                 text={achsSpannen ? (achsSpannen[a] ? spannenText(achsSpannen[a]!) : "?") : formatAchsenWert(werte[a])}
                 ohneHover={!!achsSpannen}
-                tip={achsPpWerte[a] != null ? `${k} · Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : k}
+                tip={[k, achsPpWerte[a] != null ? `Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : null, bereichFarbTip(ligaName ?? undefined)].filter(Boolean).join(" · ")}
               />
               <em className="bc-t">{achsPpWerte[a] != null ? `${de(achsPpWerte[a] as number)} PP` : "—"}</em>
             </span>

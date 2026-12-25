@@ -5,6 +5,7 @@
  * Trefferzahl und Vorschau kommen aus derselben Stelle wie der Spieltagslauf (`scout-profil.ts`), das Wissen aus `scout-kraft.ts`, die
  * Spannen aus `scout-sicht.ts`. Nur Server (braucht die Attributbögen).
  */
+import { bereichGrenzenRelativ, bereichLigaGrenzen, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
@@ -191,7 +192,8 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
   const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   const staerke = zahlen((e) => e.staerke);
   const beste = alle.map((e) => Math.max(0, ...Object.values(e.disziplinen)));
-  const grenzen = baueGrenzen(alle);
+  // POW bis SOC stehen relativ da (wie im Spielerprofil); ihre Farbe vergleicht mit der eigenen Liga.
+  const grenzen = { ...bereichGrenzenRelativ(bereichSkalaFuer(gameState), baueGrenzen(alle)), ...bereichLigaGrenzen(gameState, teamId) };
   const geld = gehaltsgeldFuer(gameState, teamId);
   const strategie = getTeamStrategyProfile(gameState, teamId);
   // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
@@ -268,6 +270,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
   const fremde = gameState.players.filter((p) => !eigene.has(p.id));
   const spielerNach = new Map(gameState.players.map((p) => [p.id, p] as const));
   const rahmen = baueRahmen(gameState, teamId, feld, fremde);
+  const bereichSkala = bereichSkalaFuer(gameState);
   const weltstars = scoutWeltstars(gameState);
   const favoriten = leseFavoritenIds(gameState, { teamId });
   const disziplinNamen = new Map(gameState.disciplines.map((d) => [d.id, d] as const));
@@ -287,6 +290,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
     for (const [id, spanne] of Object.entries(sicht.disziplinen)) if (!beste || mitte(spanne) > mitte(beste.spanne)) beste = { id, spanne };
     const e = feld.eindruck(player);
     const stufe = scoutStufeAusWissen(wissen);
+    const achse = (a: "pow" | "spe" | "men" | "soc") => wert(sicht.attributAchsen[a] ? bereichSpanneRelativ(bereichSkala, sicht.attributAchsen[a]!) : undefined, rahmen.grenzen[a]);
     const roh = {
       id: player.id,
       name: player.name,
@@ -301,10 +305,10 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
       staerke: wert(sicht.staerke, rahmen.grenzen.staerke),
       potenzial: wert(sicht.potenzial, rahmen.grenzen.potenzial),
       achsen: {
-        pow: wert(sicht.achsen.pow, rahmen.grenzen.pow),
-        spe: wert(sicht.achsen.spe, rahmen.grenzen.spe),
-        men: wert(sicht.achsen.men, rahmen.grenzen.men),
-        soc: wert(sicht.achsen.soc, rahmen.grenzen.soc),
+        pow: achse("pow"),
+        spe: achse("spe"),
+        men: achse("men"),
+        soc: achse("soc"),
       },
       marktwert: marktwertAnzeigeFuerTeam(gameState, teamId, player) ?? marktwertAnzeigeVon(player.marketValue ?? 0),
       gehalt: scoutGehaltAnzeige(gameState, player, stufe, teamId),

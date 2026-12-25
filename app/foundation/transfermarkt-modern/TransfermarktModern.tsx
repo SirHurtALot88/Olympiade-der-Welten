@@ -40,6 +40,7 @@ import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot"
 import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
@@ -92,7 +93,8 @@ import { betragC, begrenze, de, gehaltSpanneText, jeSpieltag, mwSortWert, mwSpan
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
-import { spalteDisziplin } from "@/lib/foundation/stufen-farbe";
+import { spalteDisziplin, stufeFuer } from "@/lib/foundation/stufen-farbe";
+import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import { PassendText } from "@/components/foundation/PassendText";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
@@ -209,7 +211,7 @@ function eignungText(sicht: SpielerSicht, disziplinId: string): string {
   return wert ? wert.text : "—";
 }
 
-function vorschauDaten(it: TransfermarktFreeAgentItem, sicht: SpielerSicht, bild: string | null): VorschauDaten {
+function vorschauDaten(it: TransfermarktFreeAgentItem, sicht: SpielerSicht, bild: string | null, grenzen: Readonly<Record<string, readonly number[]>> | undefined): VorschauDaten {
   return {
     bild,
     name: it.name,
@@ -217,7 +219,8 @@ function vorschauDaten(it: TransfermarktFreeAgentItem, sicht: SpielerSicht, bild
     rasse: it.race,
     achsen: MARKT_ACHSEN.map((a) => {
       const s = sicht.achsen[a];
-      return { label: ACHSEN_LABEL[a], anzeige: s.anzeige, exakt: s.exakt, stufe: s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "" };
+      const farbe = grenzen?.[a] ? stufeFuer({ wert: s.summe, skala: "liga", grenzen: grenzen[a] })?.farbe : null;
+      return { label: ACHSEN_LABEL[a], anzeige: s.anzeige, exakt: s.exakt, stufe: farbe ? `sf-${farbe}` : "" };
     }),
   };
 }
@@ -524,7 +527,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const zeilen = useMemo<Zeile[]>(() => gehaelter.items.map((roh) => {
     const spanne = roh.potentialRange && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
     const item = spanne ? { ...roh, potentialRange: { min: spanne.von, max: spanne.bis } } : roh;
-    return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
+    const spieler = alterKontext?.players.find((p) => p.id === item.playerId);
+    return { item, sicht: baueSpielerSicht(item, { nebelAus, bereich: { skala: bereichSkalaFuer(alterKontext), spieler } }) };
   }), [gehaelter.items, nebelAus, alterKontext]);
   const merkliste = useMemo(() => new Set(props.wishlistPlayerIds ?? []), [props.wishlistPlayerIds]);
   // Bekannte im Kader (23.12.): einmal je Kaderstand gerechnet, die Zeilen schlagen nur nach.
@@ -1037,7 +1041,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 return (
                   <div key={it.playerId} className={`mz${istFokus ? " an" : ""}`} onClick={() => zeilenKlick(z)} title={istFokus ? "Ausgewählt · Enter oder Klick auf den Namen öffnet das Profil" : "Klick wählt aus, Klick auf den Namen öffnet das Profil"} aria-selected={istFokus} data-testid="tm-zeile" data-player-id={it.playerId}>
                     <Stern an={merkliste.has(it.playerId)} titel="Wunschliste" onClick={() => props.onToggleWishlist?.(it)} />
-                    {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
+                    {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild, props.stufenGrenzen))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen)} titel={`${it.name} · Spielerprofil öffnen`} testId="tm-profil-link">{it.name}</NamenLink></b>
                       <small><KlassenFarbTag className={it.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={it.race}>· {it.race}</PassendText><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste && !nurGelistet ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}<LeidenMarken gameState={alterKontext} playerId={it.playerId} viewerTeamId={teamId} groesse={14} /></small>
@@ -1052,7 +1056,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                         {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${Math.min(wert.von, 99)}%`, width: `${Math.max(1, Math.min(wert.bis + 1, 100) - Math.min(wert.von, 99))}%` }} /> : null}
                       </span>
                     </span>
-                    <span className="ax t">
+                    <span className="ax t" title={bereichFarbTip()}>
                       {MARKT_ACHSEN.map((a) => {
                         const s = z.sicht.achsen[a];
                         return <WertKaestchen key={a} wert={s.summe} text={s.anzeige ?? "?"} nebel={!s.exakt} skala="liga" grenzen={props.stufenGrenzen?.[a] ?? null} feldName="deiner Liga" tip={`${ACHSEN_LABEL[a]}-Summe`} ohneHover className={(s.anzeige?.length ?? 0) > 5 ? "lang" : undefined} />;

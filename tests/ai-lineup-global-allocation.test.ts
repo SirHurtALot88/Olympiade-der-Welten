@@ -272,12 +272,12 @@ function createModifierContext(
 
 function buildNegativeCards(count: number) {
   return Array.from({ length: count }, (_, index) => ({
-    id: `negative-green-${index}`,
+    id: `negative-blue-${index}`,
     playerId: `p-neg-${index}`,
     playerName: `Neg ${index}`,
-    // Grün matcht weder power (rot) noch speed — der alte Code hätte sie also bedenkenlos
-    // auf die starke Seite gekippt (kein Farb-Doppelmalus als Ausrede).
-    color: "green" as const,
+    // Blau passt weder zu power (rot) noch zu speed (grün): kein Farb-Doppelmalus als Ausrede. Bis 25.12. stand hier
+    // Grün; seit der Farbsperre (Chris) fällt eine grüne Minuskarte nicht mehr in eine Speed-Disziplin.
+    color: "blue" as const,
     value: -6,
     isUsed: false,
     usedByLineupId: null,

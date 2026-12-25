@@ -11,6 +11,8 @@
  * Mehrspieler: das aktive Team kommt aus `viewerTeamId` (= `activeManagerTeamId`), die Merkliste aus dem aktiven Besitzer.
  * Schrift nur ueber die Tokens `--bc-haus` / `--bc-zahl` (= `--schrift-haus` / `--schrift-zahl`).
  */
+import type { AchsenKey } from "@/lib/foundation/achsen-schnitt";
+import { bereichFarbTip, bereichLigaGrenzen, bereichRelativ, bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -353,6 +355,7 @@ export default function SpielerModern(props: SpielerModernProps) {
   const byId = useMemo(() => new Map(zeilen.map((z) => [z.id, z] as const)), [zeilen]);
   /* FARBKONZEPT (Chris, 19.12., Skala „Absolut“): jede wertende Zahl im Kästchen, Grenzen je Spalte aus ALLEN Spielern, fuer jeden
      Betrachter gleich. Stärke und Potenzial teilen sich das Feld der Stärke, wie im Spielerprofil: gleiche Zahl, gleiche Farbe. */
+  const ligaAchsen = useMemo(() => bereichLigaGrenzen(gameState, viewerTeamId), [gameState, viewerTeamId]);
   const grenzen = useMemo(() => {
     const g: Record<string, number[] | null> = {
       ovr: stufe7GrenzenAusFeld(zeilen.map((z) => z.ovr)),
@@ -360,10 +363,17 @@ export default function SpielerModern(props: SpielerModernProps) {
     };
     // Spannen-Spiel: „Gesamt“ ist die Stärke, also auch ihr Feld.
     if (spannenSpiel) g.ovr = g.staerke!;
-    for (const a of ACHSEN_SPALTEN) g[a] = stufe7GrenzenAusFeld(zeilen.map((z) => z.player.coreStats?.[a]));
+    const skala = bereichSkalaFuer(gameState);
+    // POW bis SOC (Chris, 25.12.): Vergleich mit der eigenen Liga; ohne brauchbares Liga-Feld wie die übrigen Spalten.
+    for (const a of ACHSEN_SPALTEN) g[a] = ligaAchsen[a] ?? stufe7GrenzenAusFeld(zeilen.map((z) => bereichRelativ(skala, z.player, a)));
     for (const d of disziplinen) g[spalteDisziplin(d.id)] = stufe7GrenzenAusFeld(zeilen.map((z) => z.player.disciplineRatings?.[d.id]));
     return g;
-  }, [zeilen, disziplinen, gameState, spannenSpiel]);
+  }, [zeilen, disziplinen, gameState, spannenSpiel, ligaAchsen]);
+  /** Maßstab eines Kästchens außerhalb der Attribute: POW bis SOC gegen die eigene Liga, alles andere gegen alle Spieler. */
+  const massstab = (spalte: string) =>
+    ligaAchsen[spalte as AchsenKey]
+      ? { skala: "liga" as const, feldName: "deiner Liga", tip: bereichFarbTip() }
+      : { skala: "absolut" as const, feldName: "Absolut", tip: undefined };
   /** Zahl im Stufen-Kästchen. Attribute auf der festen Skala 0 bis 100. Im Nebel zählt die Untergrenze (gestrichelt), nie der wahre Wert. */
   const wk = (wert: number | null | undefined, z: SpielerZeile, spalte: string, text?: ReactNode, className?: string, spanne?: { feld: ZeilenFeld; index?: number; zweizeilig?: boolean }) => {
     const fest = spalte.startsWith("a:");
@@ -373,26 +383,30 @@ export default function SpielerModern(props: SpielerModernProps) {
       return (
         <WertKaestchen
           wert={s.sort}
-          skala={fest ? "fest" : "absolut"}
+          skala={fest ? "fest" : massstab(spalte).skala}
           grenzen={fest ? undefined : grenzen[spalte]}
           nebel={!s.exakt}
-          feldName={fest ? "Fest 0 bis 100" : "Absolut"}
-          tip={s.exakt ? undefined : `Spanne ${s.text} aus deinem Scouting`}
+          feldName={fest ? "Fest 0 bis 100" : massstab(spalte).feldName}
+          tip={[s.exakt ? null : `Spanne ${s.text} aus deinem Scouting`, massstab(spalte).tip].filter(Boolean).join(" · ") || undefined}
           text={spanne.zweizeilig && !s.exakt && s.sort != null ? <span className="spm-sp2"><span>{s.von}</span><span>{s.bis}</span></span> : s.text}
-          className={className}
+          className={[className, spanne.feld === "ax" && s.text.length > 5 ? "spm-lang" : null].filter(Boolean).join(" ") || undefined}
         />
       );
     }
     const exakt = z.stufe >= 2;
+    const achsStufe = spanne?.feld === "ax" ? z.achsStufen?.[spanne.index ?? 0] : null;
+    if (achsStufe) {
+      return <WertKaestchen wert={achsStufe.von} skala={massstab(spalte).skala} grenzen={grenzen[spalte]} nebel feldName={massstab(spalte).feldName} tip={[`Stufe: ${NEBEL_STUFE_WORT[z.stufe]}`, massstab(spalte).tip].filter(Boolean).join(" · ")} text={<span className="spm-sp2"><span>{achsStufe.von}</span><span>{achsStufe.bis}</span></span>} className={className} />;
+    }
     const sichtbar = wert == null ? null : exakt ? wert : nebelSortWert(wert, z.stufe);
     return (
       <WertKaestchen
         wert={sichtbar}
-        skala={fest ? "fest" : "absolut"}
+        skala={fest ? "fest" : massstab(spalte).skala}
         grenzen={fest ? undefined : grenzen[spalte]}
         nebel={!exakt}
-        feldName={fest ? "Fest 0 bis 100" : "Absolut"}
-        tip={exakt ? undefined : `Stufe ${nebelText(wert, z.stufe)} (${NEBEL_STUFE_WORT[z.stufe]})`}
+        feldName={fest ? "Fest 0 bis 100" : massstab(spalte).feldName}
+        tip={[exakt ? null : `Stufe ${nebelText(wert, z.stufe)} (${NEBEL_STUFE_WORT[z.stufe]})`, massstab(spalte).tip].filter(Boolean).join(" · ") || undefined}
         text={text ?? (sichtbar == null ? "–" : exakt ? Math.round(sichtbar) : `${sichtbar}+`)}
         className={className}
       />
@@ -1193,6 +1207,8 @@ export default function SpielerModern(props: SpielerModernProps) {
     if (wert == null) return { text: "–", von: null, bis: null };
     const farbig = spalte.startsWith("a:") || grenzen[spalte] != null;
     if (exaktImmer || z.stufe >= 2) return { text: farbig ? <b className="w">{wk(wert, z, spalte, Math.round(wert))}</b> : <b className="w">{Math.round(wert)}</b>, von: wert, bis: wert };
+    const achsStufe = spanne?.feld === "ax" ? z.achsStufen?.[spanne.index ?? 0] : null;
+    if (achsStufe) return { text: <b className="w nb">{wk(wert, z, spalte, undefined, undefined, spanne)}</b>, von: achsStufe.von, bis: achsStufe.bis };
     const breite = z.stufe === 1 ? 5 : 10;
     const { von, bis } = nebelKorb(wert, breite);
     return { text: farbig ? <b className="w nb">{wk(wert, z, spalte, nebelText(wert, z.stufe))}</b> : <b className="w nb">{nebelText(wert, z.stufe)}</b>, von, bis };
@@ -1416,7 +1432,7 @@ export default function SpielerModern(props: SpielerModernProps) {
             </span>
             <span className="spm-gk">Spalten</span>
             {SAETZE.map(([k, t]) => chip(satz === k && ansicht === "liste", t, () => { setSatz(k); setAnsicht("liste"); if (/^e\d+$/.test(sort.key) && k !== "eig") setSort({ key: "pps", richtung: "ab" }); setBlatt(0); }))}
-            <span title="Farben der Zahlen: verglichen mit allen Spielern im Spiel. Attribute: feste Grenzen 0 bis 100."><SkalaSchild skala="absolut" /></span>
+            <span title="Farben der Zahlen: POW, SPE, MEN und SOC verglichen mit deiner Liga, die übrigen mit allen Spielern im Spiel. Attribute: feste Grenzen 0 bis 100."><SkalaSchild skala="absolut" name={ligaAchsen.pow ? "Absolut · POW bis SOC Liga" : undefined} /></span>
             <span className="sp" />
             <span className="spm-seg">
               <button type="button" className={ansicht !== "streu" ? "an" : undefined} aria-pressed={ansicht !== "streu"} onClick={() => setAnsicht("liste")}>Tabelle</button>

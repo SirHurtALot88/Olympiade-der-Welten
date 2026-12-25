@@ -31,6 +31,7 @@ import { getTeamLogoModel, getPlayerPortraitBrowserUrl } from "@/lib/data/mediaA
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
+import { bereichFarbTip, bereichGrenzenRelativ, bereichLigaSchwellen, bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
@@ -310,8 +311,11 @@ export default function LigaDraftSeite({
     const basis = ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id));
     // OVR-Spalte des Bretts (Chris 19.12.): Ø der Eignungen, dieselbe Liga-Regel 10/20/40/20/10 über den ganzen Spielerpool.
     const ovr = stufenSchwellenAusPool(gameState.players.map((p) => ovrAusEignungen(p.disciplineRatings)));
-    return ovr ? { ...basis, [OVR_SPALTE]: ovr } : basis;
-  }, [gameState.players, gameState.disciplines]);
+    const mitOvr = ovr ? { ...basis, [OVR_SPALTE]: ovr } : basis;
+    // Die Bereichswerte stehen relativ da (wie im Profil); ihre Farbe vergleicht mit der eigenen Liga (Chris, 25.12.).
+    return { ...(bereichGrenzenRelativ(bereichSkalaFuer(gameState), mitOvr) as typeof mitOvr), ...bereichLigaSchwellen(gameState, teamId) };
+  }, [gameState, teamId]);
+  const bereichTip = useMemo(() => (bereichLigaSchwellen(gameState, teamId).pow ? bereichFarbTip() : undefined), [gameState, teamId]);
   const spielerById = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
   // Gezeigt = gebucht: der Markt-Feed liefert das Gehalt ohne Gehaltskurve, ein Draft-Pick bucht es mit Kurve (`draftGehaltFuer`).
   const alleZeilen = useMemo<DraftZeile[]>(
@@ -324,7 +328,7 @@ export default function LigaDraftSeite({
         // Erfragter Preis (Preisauskunft vor dem Pick) zeigt sich diesem Team genau, alles andere bleibt Spanne.
         const erfragt = ansicht?.mein?.preisAuskunft?.[roh.playerId];
         const item = erfragt != null ? { ...mitGehalt, marketValue: erfragt, marktwertSpanne: { von: erfragt, bis: erfragt, exakt: true as const } } : mitGehalt;
-        return { item, sicht: baueSpielerSicht(item, { nebelAus }), gehaltEcht: salary ?? roh.salary ?? 0, potenzial: draftPotenzial(gameState, item) };
+        return { item, sicht: baueSpielerSicht(item, { nebelAus, bereich: { skala: bereichSkalaFuer(gameState), spieler } }), gehaltEcht: salary ?? roh.salary ?? 0, potenzial: draftPotenzial(gameState, item) };
       }),
     [feed.items, nebelAus, spielerById, gameState, ansicht?.gehaltNorm, ansicht?.mein?.preisAuskunft],
   );
@@ -473,6 +477,7 @@ export default function LigaDraftSeite({
         alterVon: (id) => alterVonSpieler(gameState, id),
         nebelAus,
         stufenSchwellen: schwellenMitPotenzial,
+        bereichTip,
         disziplin,
         setDisziplin,
         wappen: (id) => {

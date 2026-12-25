@@ -34,6 +34,7 @@ import { gehaltImNebelFuer } from "@/app/foundation/spieler-modern/spieler-model
 import { gehaltsLageFuer, type GehaltsLageErgebnis } from "@/lib/contracts/gehalts-lage-spielstand";
 import { bracketLeistungsFaktor } from "@/lib/contracts/vertragswert-spielstand";
 import { alterAnzeigeFuerSpieler, type AlterWorte, KEINE_ALTER_WORTE } from "@/lib/alter/alter-anzeige";
+import { bereichLigaFelder, bereichSkalaFuer, type BereichLigaFelder } from "@/lib/foundation/bereich-relativ";
 import { baueStaerkePotenzial, mitPotenzialKopf, staerkeSkalaFuer, type StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
@@ -95,6 +96,8 @@ export type SpielerprofilModell = {
   staerkeRelativ: (roh: number) => number;
   /** Vergleichsfelder der Stärke für die Stufenfarbe: alle Spieler im Spiel (Absolut) und die besten sechs je Kader der Liga (Liga). */
   staerkeFelder: { absolut: number[]; liga: number[] };
+  /** Farbe von POW bis SOC: beste sechs je Kader der Liga (dieselbe wie bei den Disziplinen). */
+  bereichFelder?: BereichLigaFelder | null;
   /** Gehört der Spieler einem Team, das der Betrachter nicht steuert? Dann heißt es „bei X-Y“ statt „im Kader“; sonst `null`. */
   fremdesTeam: { name: string; kurz: string } | null;
   /** Spanne für den Marktwert einer Saison-Zeile; `null` = genaue Zahl zeigen (`spielerprofil-marktwert.ts`). */
@@ -231,7 +234,8 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       staerkePotenzial,
       potenzialReiter,
       // Bereichswerte (POW bis SOC) stehen im Profil auf derselben Skala wie die Stärke (Chris, 22.12.); ohne Anker der Rohwert.
-      staerkeRelativ: staerkeSkala?.relativ ?? ((roh: number) => roh),
+      staerkeRelativ: bereichSkalaFuer(gameState),
+      bereichFelder: gameState ? bereichLigaFelder(gameState, ligaBezug) : null,
       staerkeFelder,
     };
   }, [data, gameState, betrachterTeamId, steuerbareTeamIds]);

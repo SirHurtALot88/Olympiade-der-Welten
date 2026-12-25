@@ -34,6 +34,7 @@ import {
   slotFarbe,
   wertungsWortEinsatzliste,
   type Glyphe,
+  verletzungsStufe,
 } from "@/lib/lineups/einsatzliste-anzeige";
 import {
   bauePruefsaetze,
@@ -1342,6 +1343,7 @@ export default function EinsatzlisteModern(props: Props) {
       belastungsRegel === "v2" && eigeneLast
         ? { riskPercent: eigeneLast.risikoProzent }
         : meta?.injuryRiskProjection?.[getDisciplineIntensity(slot.disciplineSide)] ?? null;
+    const risikoStufe = risiko ? verletzungsStufe(risiko.riskPercent) : null;
     const z = karte ? kartenFuerSpieler(seite, karte.id) : null;
     const kartenGebucht = Boolean(kartenWirkungJeSeite[seite]?.buchung.gebucht);
     const fm = id ? fmVon(id) : null;
@@ -1531,9 +1533,9 @@ export default function EinsatzlisteModern(props: Props) {
                   <u style={{ left: `${jetzt}%`, width: `${dazu}%` }} />
                 </span>
               </span>
-              <span className={`elm-vital__k${risiko && risiko.riskPercent >= 5 ? " is-hoch" : ""}`} data-testid={`elm-risiko-${slot.key}`} data-bc-tip="Verletzungsrisiko dieses Einsatzes">
+              <span className={`elm-vital__k${risikoStufe === "rot" ? " is-hoch" : risikoStufe === "gelb" ? " is-gelb" : ""}`} data-testid={`elm-risiko-${slot.key}`} data-bc-tip="Verletzungsrisiko dieses Einsatzes">
                 <small>Verletzung</small>
-                <b className="bc-t">{risiko ? `${risiko.riskPercent >= 5 ? "⚠ " : ""}${f1(risiko.riskPercent)} %` : "–"}</b>
+                <b className="bc-t">{risiko ? `${risikoStufe ? "⚠ " : ""}${f1(risiko.riskPercent)} %` : "–"}</b>
               </span>
             </span>
           </>
@@ -1881,7 +1883,10 @@ export default function EinsatzlisteModern(props: Props) {
 
   // Erschöpfungs-Vorschau (Chris 22.12.): die Aufschlüsselung steht schon auf der Karte, hier steht, was der Einsatz kostet.
   const spieltageGesamt = gs?.season.matchdayIds?.length || context.belastungsPause?.spieltageGesamt || 20;
-  const risikoTon = (risiko: number) => (risiko > 3 ? "bc-minus" : risiko > 0 ? "" : "bc-plus");
+  const risikoTon = (risiko: number) => {
+    const stufe = verletzungsStufe(risiko);
+    return stufe === "rot" ? "bc-minus" : stufe === "gelb" ? "elm-gelb" : "";
+  };
   const ausblickBlock = (aid: string, slotKey: string) => {
     const b = verletzte.has(aid) ? null : belastungFuer(aid, slotKey);
     if (!b) return null;
@@ -2134,7 +2139,7 @@ export default function EinsatzlisteModern(props: Props) {
                 <span>aktive Erholung</span><b className="bc-plus">−{f1(b.aktiveErholung)}</b>
                 <i />
                 <span className="gr">Erschöpfung</span><b className="gr">{f0(b.fatigueVorher)} → {f0(b.fatigueNachher)}</b>
-                <span>Verletzungsrisiko bei {f0(b.fatigueNachher)}</span><b className={b.risikoProzent > 3 ? "bc-minus" : b.risikoProzent > 0 ? "" : "bc-plus"}>{f1(b.risikoProzent)} %</b>
+                <span>Verletzungsrisiko bei {f0(b.fatigueNachher)}</span><b className={risikoTon(b.risikoProzent)}>{f1(b.risikoProzent)} %</b>
               </div>
             ) : (
               <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Setze einen Spieler oder fahre im Kader über einen Namen: hier steht, was ihn dieser Platz an Ausdauer kostet.</p>

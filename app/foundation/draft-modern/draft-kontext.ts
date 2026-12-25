@@ -45,6 +45,8 @@ export type DraftKontext = {
   nebelAus: boolean;
   /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte, aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
   stufenSchwellen: StufenSchwellen;
+  /** Hover-Satz zur Farbe von POW bis SOC; fehlt, solange es noch kein Liga-Feld gibt. */
+  bereichTip?: string;
   disziplin: string;
   setDisziplin: (id: string) => void;
   wappen: (teamId: string) => string | null;

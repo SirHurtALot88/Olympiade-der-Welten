@@ -333,6 +333,8 @@
 /* Spannen-Spiel: POW bis SOC einzeilig („70–90“) braucht Breite; dafür etwas engere Spaltenabstände, sonst fällt rechts Text weg. */
 .spm.spm--spannen .spm-th, .spm.spm--spannen .spm-tr { column-gap: calc(0.36 * var(--spu)); }
 .spm.spm--spannen .spm-tr .ax4 > i .wk { font-size: 0.96em; }
+/* Sechs Zeichen („83–100“, seit die Bereichswerte bis 100 reichen): etwas kleiner, sonst fällt rechts ein Pixel weg. */
+.spm.spm--spannen .spm-tr .ax4 > i .wk.spm-lang { font-size: 0.86em; }
 /* Zweizeilige Spanne: das Kästchen wächst mit, sonst schneidet der gestrichelte Rahmen die Zahlen an. */
 .spm .wk:has(.spm-sp2) { height: auto; padding-block: 0.12em; }
 .spm .spm-sp2 { display: flex; flex-direction: column; align-items: center; line-height: 1.02; font-size: 0.86em; }

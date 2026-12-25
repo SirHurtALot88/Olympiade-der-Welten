@@ -1,6 +1,7 @@
 "use client";
 
 /** Reiter „Scout-Mappe“: alle Spieler, über die das Team etwas weiß, als sortierbare Tabelle mit Bericht (Mockup Ansicht „mappe“). */
+import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import "@/app/foundation/shared/portraet-vorschau.css";
@@ -236,10 +237,10 @@ export default function MappeAnsicht(p: Props) {
               <Ring prozent={s.wissen} klein />
               <span><Wert wert={s.staerke} /></span>
               <span><Wert wert={s.potenzial} /></span>
-              <span><Wert wert={s.achsen.pow} /></span>
-              <span><Wert wert={s.achsen.spe} /></span>
-              <span><Wert wert={s.achsen.men} /></span>
-              <span><Wert wert={s.achsen.soc} /></span>
+              <span><Wert wert={s.achsen.pow} tip={bereichFarbTip()} /></span>
+              <span><Wert wert={s.achsen.spe} tip={bereichFarbTip()} /></span>
+              <span><Wert wert={s.achsen.men} tip={bereichFarbTip()} /></span>
+              <span><Wert wert={s.achsen.soc} tip={bereichFarbTip()} /></span>
               <Geld wert={s.marktwert} max={geldMax.marktwert} />
               <span className="sp-beste">
                 {s.beste ? (<><Wert wert={s.beste.wert} /><small>{s.beste.name}</small></>) : "?"}

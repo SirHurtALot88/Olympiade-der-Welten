@@ -13,7 +13,8 @@ import {
   optimaleZuteilung,
   passungsGlyphe,
   rollenGlyphe,
-  wertungsWortEinsatzliste
+  wertungsWortEinsatzliste,
+  verletzungsStufe
 } from "@/lib/lineups/einsatzliste-anzeige";
 import { resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
@@ -176,5 +177,20 @@ describe("Wörter der Einsatzliste (21.12.)", () => {
   it("nennt die Wertungsart Team-Wertung bzw. Einzel-Duelle", () => {
     expect(wertungsWortEinsatzliste("Team-Score")).toBe("Team-Wertung");
     expect(wertungsWortEinsatzliste("Solo-Duelle · 1 gegen 1")).toBe("Einzel-Duelle · 1 gegen 1");
+  });
+});
+
+describe("Farbe des Verletzungsrisikos (Chris 25.12.)", () => {
+  it("ist unter 5 % neutral, ab 5 % gelb und ab 10 % rot", () => {
+    expect(verletzungsStufe(0)).toBeNull();
+    expect(verletzungsStufe(4.9)).toBeNull();
+    expect(verletzungsStufe(5)).toBe("gelb");
+    expect(verletzungsStufe(9.9)).toBe("gelb");
+    expect(verletzungsStufe(10)).toBe("rot");
+    expect(verletzungsStufe(23)).toBe("rot");
+  });
+  it("richtet sich nach der gezeigten Zahl mit einer Nachkommastelle", () => {
+    expect(verletzungsStufe(4.96)).toBe("gelb");
+    expect(verletzungsStufe(9.96)).toBe("rot");
   });
 });
