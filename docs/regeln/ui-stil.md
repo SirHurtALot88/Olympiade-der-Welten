@@ -273,3 +273,5 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 - Neue Stelle mit Spieler-Bereichswerten: `bereichRelativ` / `bereichSpanneRelativ`, Farbgrenzen mit `bereichGrenzenRelativ` mitziehen.
 
 **Farbe (Chris, 25.12.):** „Weil jetzt auf die ganze Welt gesehen ist ein 55er Wert vielleicht ja nicht relevant, aber jetzt zum Start in unserer Liga könnte das ja schon zu den besseren Spielern gehören. Ich würde es aufs Relative ändern.“ Die Zahl bleibt auf der Skala aller Spieler, die FARBE vergleicht mit der Liga (beste sechs je Kader, `bereichLigaFelder` / `bereichLigaGrenzen` in `lib/foundation/bereich-relativ.ts`): auf Markt, Draft, Scouting, Listen die Liga des Betrachters, im Profil und auf der Teamseite die dort gezeigte Liga. Solange die Kader fast leer sind (Draft-Beginn), gilt der bisherige Maßstab. Hover: „Farbe: Vergleich mit deiner Liga“.
+
+**Offen:** Die Schwelle „POW ab X“ im Scouting-Auftrag vergleicht mit dem gespeicherten Kernwert (`coreStats`), nicht mit der Zahl auf der Karte (Schnitt der Attribute). Ein Angleichen ändert, wen Aufträge finden, und steht aus.

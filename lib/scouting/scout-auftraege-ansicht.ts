@@ -8,7 +8,7 @@
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
-import { bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
+import { bereichRelativ, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { scoutPotenzialAnzeige } from "@/lib/foundation/potenzial-anzeige";
@@ -311,7 +311,9 @@ const ACHSEN_LISTE = ["pow", "spe", "men", "soc"] as const;
 
 type KaderWerte = { namen: Map<string, string>; nachAchse: Record<ScoutAchse, Array<{ id: string; wert: number }>> };
 
+/** Eigene Kaderwerte für den Vergleich am Fund: dieselben Zahlen wie auf den Karten (Schnitt der Attribute, relativ, Chris 25.12.). */
 function baueKaderWerte(gameState: GameState, teamId: string, spieler: ReadonlyMap<string, Player>): KaderWerte {
+  const skala = bereichSkalaFuer(gameState);
   const nachAchse = { pow: [], spe: [], men: [], soc: [] } as KaderWerte["nachAchse"];
   const namen = new Map<string, string>();
   for (const eintrag of gameState.rosters ?? []) {
@@ -319,7 +321,7 @@ function baueKaderWerte(gameState: GameState, teamId: string, spieler: ReadonlyM
     const player = spieler.get(eintrag.playerId);
     if (!player) continue;
     namen.set(player.id, player.name);
-    for (const achse of ACHSEN_LISTE) nachAchse[achse].push({ id: player.id, wert: player.coreStats?.[achse] ?? 0 });
+    for (const achse of ACHSEN_LISTE) nachAchse[achse].push({ id: player.id, wert: bereichRelativ(skala, player, achse) ?? 0 });
   }
   for (const achse of ACHSEN_LISTE) nachAchse[achse].sort((a, b) => b.wert - a.wert);
   return { namen, nachAchse };
@@ -461,11 +463,8 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     aufWunschliste: wunschliste.has(player.id),
     vergleich: (() => {
       const achse = scoutLeitachse(auftrag);
-      // Gerechnet (Rang, Zuwachs) mit den Rohwerten, gezeigt werden die eigenen Spieler auf derselben Skala wie die Funde.
-      const v = vergleichFuer(kader, achse, achse ? achsenRoh[achse].mitte : 0);
-      if (!v) return null;
-      const skala = bereichSkalaFuer(gameState);
-      return { ...v, besterWert: v.besterWert == null ? null : skala(v.besterWert), sechsterWert: v.sechsterWert == null ? null : skala(v.sechsterWert) };
+      // Rang, Zuwachs, Bester und Sechster aus denselben Zahlen, die am Fund und auf den eigenen Karten stehen.
+      return vergleichFuer(kader, achse, achse ? achsen[achse].mitte : 0);
     })(),
   };
 }
@@ -502,7 +501,6 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
   const wunschliste = new Set<string>(getScoutingWatchlistForTeam(gameState, teamId).map((e) => e.playerId));
   const plaetze = scoutAuftragPlaetze(gameState, teamId);
   const kader = baueKaderWerte(gameState, teamId, spieler);
-  const skala = bereichSkalaFuer(gameState);
 
   const truppAktiv = scoutTruppAktivFuer(gameState);
   const kraft = scoutKraftAktivFuer(gameState);
@@ -590,7 +588,7 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     kasse: team?.cash ?? 0,
     naechsteStufe: naechste ? { stufe: buero + 1, plaetze: naechste.plaetze, tempo: scoutAuftragStufe(buero + 1, tempoModus).tempo, gebuehrJeSpieltag: naechste.gebuehrJeSpieltag } : null,
     nebelAus: isScoutingNebelAus(gameState),
-    kaderSchnitt: { pow: skala(top6Schnitt(kader.nachAchse.pow)), spe: skala(top6Schnitt(kader.nachAchse.spe)), men: skala(top6Schnitt(kader.nachAchse.men)), soc: skala(top6Schnitt(kader.nachAchse.soc)) },
+    kaderSchnitt: { pow: top6Schnitt(kader.nachAchse.pow), spe: top6Schnitt(kader.nachAchse.spe), men: top6Schnitt(kader.nachAchse.men), soc: top6Schnitt(kader.nachAchse.soc) },
     karten,
     neueFundeGesamt: karten.reduce((summe, k) => summe + k.neueFunde, 0),
     kurzberichte: kraft ? kraftBerichte : kurzberichte,
