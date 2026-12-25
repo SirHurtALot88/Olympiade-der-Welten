@@ -56,6 +56,11 @@ function Segment({
                 {zahl(p.betrag)}
                 {anteil >= 0.12 ? ` · ${prozent(p.betrag, summe)}` : ""}
               </span>
+              {p.teile?.map((t) => (
+                <small key={t.label} className="bc-t">
+                  {t.label} {zahl(t.betrag)}
+                </small>
+              ))}
             </>
           ) : null}
         </div>
@@ -78,7 +83,13 @@ function PostenHover({ p, summe, seite }: { p: GeldflussPosten; summe: number; s
         <strong className="bc-t">
           {prozent(p.betrag, summe)} der {seite === "ein" ? "Einnahmen" : "Ausgaben"}
         </strong>
-        {p.note ? (
+        {p.teile?.map((t) => (
+          <Fragment key={t.label}>
+            <span>{t.label}</span>
+            <strong className="bc-t">{C(t.betrag, 2)}</strong>
+          </Fragment>
+        ))}
+        {p.note && !p.teile ? (
           <>
             <span>Zusatz</span>
             <strong>{p.note}</strong>
@@ -122,6 +133,7 @@ function Balken({
           {klein.map((p) => (
             <span key={p.key}>
               {p.label} {C(p.betrag)}
+              {p.teile ? ` (${p.teile.map((t) => `${t.label} ${zahl(t.betrag)}`).join(", ")})` : ""}
             </span>
           ))}
         </div>

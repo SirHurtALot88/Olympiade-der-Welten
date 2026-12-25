@@ -56,6 +56,7 @@ import { AI_PICKS_RUN_CONFIRM_TOKEN } from "@/lib/ai/ai-picks-run-contract";
 import { buildAiTransferIntents } from "@/lib/ai/aiTransferMarket";
 import { runAiTurn } from "@/lib/ai/aiTurnEngine";
 import { saisonVorschauWartet } from "@/lib/board/start-schritte";
+import { fordereSeitenReiterAn } from "@/lib/foundation/seiten-reiter-anfrage";
 import { buildTeamObjectiveOverview, refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { getMetricBarPercent, getPoolHeatClass } from "@/lib/foundation/player-league-heat";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
@@ -7586,6 +7587,13 @@ export function useFoundationShellRouterBodyScope({
       setFoundationView(resolveFoundationViewTarget("teams"), setActiveView);
       setShowGameFlowPanel(false);
       scrollToFoundationTarget("foundation-teams-captain-picker");
+      return;
+    }
+    if (targetPanel === "dauerkarten" || targetPanel === "botschafter") {
+      if (targetPanel === "dauerkarten") fordereSeitenReiterAn("finanzen", "arena");
+      else fordereSeitenReiterAn("marketing", "botschafter");
+      setFoundationView(targetPanel === "dauerkarten" ? "finances" : "marketing", setActiveView, { push: true });
+      setShowGameFlowPanel(false);
       return;
     }
     if (targetPanel === "sponsor-choice") {

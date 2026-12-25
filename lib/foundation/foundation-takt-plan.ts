@@ -56,6 +56,8 @@ export const TAKT_WARUM: Record<string, string> = {
   start_matchday_1: "Danach läuft die Saison: zwei Disziplinen je Spieltag.",
   scouting_facilities: "Mehr Scouting zeigt echte Werte statt grober Bereiche — wichtig vor jedem Kauf.",
   choose_sponsor: "Der Sponsor bringt ein festes Saisonbudget und stellt dir ein Ziel.",
+  saisonstart_dauerkarten: "Dauerkarten bringen sofort Geld und geben dafür Rabatt; gewählt wird einmal je Saison.",
+  saisonstart_botschafter: "Ein Spieler wird das Gesicht des Klubs und bringt mehr Werbegeld; gesperrt bis Saisonende.",
   review_last_matchday: "Zeigt, wie der letzte Spieltag ausging und wer sich verletzt hat.",
   check_training: "Training läuft je Spieltag weiter; Verletzte trainieren nicht.",
   finalize_transfers: "Erst danach stehen deine Formkarten für den Spieltag fest.",

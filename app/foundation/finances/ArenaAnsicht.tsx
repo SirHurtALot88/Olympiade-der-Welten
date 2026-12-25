@@ -23,8 +23,6 @@ import {
   obergrenze,
   schrittGroesse,
   ausbauVorschau,
-  dauerkartenBasis,
-  dauerkartenGeld,
   gesamtPlaetze,
   leiterZeile,
   maxSchritte,
@@ -37,7 +35,10 @@ import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { fanGruendeAnzeige } from "@/lib/arena/fan-modell";
 import type { ArenaFanGrund } from "@/lib/arena/arena-typen";
+import SaisonstartHinweis from "@/app/foundation/saisonstart/SaisonstartHinweis";
+import { saisonstartStand } from "@/lib/foundation/saisonstart-wahlen";
 import {
+  dauerkartenFuer,
   heimSpieltage,
   heimspieleDerSaison,
   holeArenaStand,
@@ -130,7 +131,9 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
   const wenigVoll = ARENA_BEREICHE.filter((b) => vorschau.zeilen.find((z) => z.bereich === b)?.schritte && vorschau.zeilen.find((z) => z.bereich === b)?.nichtVoll);
   const geplant = ARENA_BEREICHE.some((b) => plan[b] > 0);
   const empfohlen = kiHinweis ? ARENA_BEREICHE.filter((b) => (kiHinweis.schritte[b] ?? 0) > 0) : [];
-  const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => dauerkartenGeld(stand.plaetze, s, liga1, heim, stand.massstab, dauerkartenBasis(stand)));
+  // Dieselbe Rechnung wie Wahl und Buchung (mit Liga-Faktor); die gewaehlte Stufe zeigt, was wirklich in die Kasse ging.
+  const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => (dauer?.stufe === s ? dauer.geld : dauerkartenFuer(gameState, teamId, s).geld));
+  const dauerOffen = dauerKannWaehlen && saisonstartStand(gameState, teamId, "dauerkarten") === "offen";
   const voll = volleHausSaison(stand.plaetze, liga1, heim, stand.massstab);
   const schritt = schrittGroesse(stand.massstab);
   const hoechstens = obergrenze(stand.massstab);
@@ -211,6 +214,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
         <section className="fin-sd" data-testid="arena-dauerkarten">
           <div className="fin-kopf">Dauerkarten<small>einmal je Saison · vor Spieltag 1</small></div>
           <div className="fin-in">
+            {dauerOffen ? <SaisonstartHinweis art="dauerkarten" gameState={gameState} teamId={teamId} onArenaAktion={onAktion} /> : null}
             <div className="fin-seg" role="group" aria-label="Dauerkarten-Stufe">
               {DAUERKARTEN_STUFEN.map((s) => (
                 <button key={s} type="button" aria-pressed={dauer?.stufe === s} disabled={!dauerKannWaehlen} onClick={() => waehleDauer(s)}>

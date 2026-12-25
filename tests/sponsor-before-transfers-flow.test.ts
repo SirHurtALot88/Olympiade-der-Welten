@@ -66,10 +66,11 @@ describe("Der Spieltags-Flow bleibt unangetastet", () => {
 
   it("der Sponsor bleibt dort optional", () => {
     const block = matchday.slice(positionOf(matchday, "choose_sponsor"), positionOf(matchday, "choose_sponsor") + 1400);
+    // 25.12.: „ready“ nur, solange vor Spieltag 1 noch die Dauerkarten offen sind (Verhalten: `saisonstart-wahlen.test.ts`).
     expect(block, "ein 'ready' hier kapert die Flow-Führung an jedem Spieltag").toContain(
-      'hasSponsorContract ? "completed" : "optional"',
+      'hasSponsorContract ? "completed" : sponsorVorDauerkarten ? "ready" : "optional"',
     );
-    expect(block).toContain("optional: !hasSponsorContract");
+    expect(block).toContain("optional: !hasSponsorContract && !sponsorVorDauerkarten");
   });
 
   it("und steht dort weiterhin hinter dem Kaderaufbau", () => {

@@ -48,9 +48,12 @@ export function erwartungJeHeimspiel(gameState: GameState, teamId: string, dauer
   return summe(erwartungHeimspiele(gameState, teamId, tage, dauerPlaetze)) / tage.length;
 }
 
-/** Ticket-Einnahmen der Saison: Tageskasse gebucht plus die Erwartung der offenen Heimspiele; Dauerkarten-Geld dazu. 0 ohne Arena-Regel. */
-export function ticketsSaisonbetrag(gameState: GameState, teamId: string): number {
-  if (!arenaAktiv(gameState)) return 0;
+/**
+ * Ticket-Einnahmen der Saison, getrennt nach Tageskasse der Spiele (gebucht plus Erwartung der offenen Heimspiele) und Dauerkarten
+ * (Chris, 25.12.: „aufteilung spiele / dauerkarten“). `gesamt` ist die eine Zahl, die bisher als „Tickets“ dasteht. 0 ohne Arena-Regel.
+ */
+export function ticketsSaisonTeile(gameState: GameState, teamId: string): { spiele: number; dauerkarten: number; gesamt: number } {
+  if (!arenaAktiv(gameState)) return { spiele: 0, dauerkarten: 0, gesamt: 0 };
   const gebucht = summeSpieltagBuchungen(gameState, teamId);
   const stand = holeArenaStand(gameState, teamId);
   const offen = heimSpieltage(gameState, teamId).filter((i) => i > stand.stand);
@@ -61,7 +64,21 @@ export function ticketsSaisonbetrag(gameState: GameState, teamId: string): numbe
   // Dauerkarten-Geld: erwartet (s. o.), sofort gutgeschrieben (eigene Wahl) oder am Spieltag 1 gebucht.
   const dauerGeld = erwartet ? erwartet.geld : dauer?.sofort ? dauer.geld : gebucht.dauerkarten;
   const offeneKasse = offen.length === 0 ? 0 : summe(erwartungHeimspiele(gameState, teamId, offen, erwartet?.plaetze));
-  return runde2(gebucht.tickets + dauerGeld + offeneKasse);
+  const gesamt = runde2(gebucht.tickets + dauerGeld + offeneKasse);
+  const dauerkarten = runde2(dauerGeld);
+  return { spiele: runde2(gesamt - dauerkarten), dauerkarten, gesamt };
+}
+
+/** Ticket-Einnahmen der Saison: Tageskasse gebucht plus die Erwartung der offenen Heimspiele; Dauerkarten-Geld dazu. 0 ohne Arena-Regel. */
+export function ticketsSaisonbetrag(gameState: GameState, teamId: string): number {
+  return ticketsSaisonTeile(gameState, teamId).gesamt;
+}
+
+/** Dauerkarten-Geld dieser Saison, das bei der Wahl sofort in die Kasse ging (nicht in den Spieltagsbuchungen). */
+export function dauerkartenSchonInKasse(gameState: GameState, teamId: string): number {
+  if (!arenaAktiv(gameState)) return 0;
+  const stand = holeArenaStand(gameState, teamId);
+  return stand.dauerkarten?.seasonId === stand.seasonId && stand.dauerkarten.sofort ? stand.dauerkarten.geld : 0;
 }
 
 /** Erwartete Tageskasse je Spieltag (Mittel ueber die Saison), fuer die erwartete Buchung der Finanzseite. */

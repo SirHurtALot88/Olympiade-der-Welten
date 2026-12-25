@@ -12,13 +12,14 @@
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { pronomen } from "@/lib/text/pronomen";
 import { BcHero, BcIcon, BcMoralGesicht, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
+import { hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { FARB_NAMEN, FANPROFILE, KLASSEN_FARBE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
 import { gewaehltesAushaengeschild } from "@/lib/marketing/marketing-kontext";
@@ -421,6 +422,7 @@ function KontextVerlauf({ gameState, u }: { gameState: GameState; u: MarketingTe
 
 export default function MarketingModern({ gameState, teamId, startAnsicht = "fans", startSpieler = null, onAktion, kannSchreiben = false, onOpenPlayer }: MarketingModernProps) {
   const [ansicht, setAnsicht] = useSeitenStand<MarketingAnsicht>("marketing:ansicht", startAnsicht);
+  useEffect(() => hoereAufSeitenReiter("marketing", setAnsicht), [setAnsicht]);
   const [wahl, setWahl] = useState<string | null>(startSpieler);
   const aktiv = marketingAktiv(gameState);
   const u = useMemo(() => (teamId ? marketingTeamUebersicht(gameState, teamId) : null), [gameState, teamId]);

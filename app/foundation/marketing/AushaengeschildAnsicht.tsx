@@ -21,6 +21,8 @@ import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from 
 import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
 import { marketingBotschafterKandidaten, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
+import SaisonstartHinweis from "@/app/foundation/saisonstart/SaisonstartHinweis";
+import { saisonstartStand } from "@/lib/foundation/saisonstart-wahlen";
 
 const MINUS = "−";
 const FARB_VAR = ["var(--bc-p1)", "var(--bc-p4)", "var(--bc-p5)", "var(--bc-p6)"];
@@ -132,6 +134,10 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
           {gesperrt && gewaehlt ? (
             <div className="ag-banner is-gut" data-testid="ag-gesperrt">
               <b>{kader.get(gewaehlt.playerId)?.name ?? "Dein Markenbotschafter"} ist der Markenbotschafter der Saison.</b> Gesperrt bis Saisonende; ein Wechsel ist erst nach dem Saisonwechsel wieder möglich.
+            </div>
+          ) : kannWaehlen && saisonstartStand(gameState, teamId, "botschafter") === "offen" ? (
+            <div data-testid="ag-offen">
+              <SaisonstartHinweis art="botschafter" gameState={gameState} teamId={teamId} onMarketingAktion={onAktion} />
             </div>
           ) : (
             <div className="ag-banner" data-testid="ag-offen">

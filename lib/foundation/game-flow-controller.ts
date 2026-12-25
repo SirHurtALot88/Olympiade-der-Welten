@@ -1,3 +1,4 @@
+import { SAISONSTART_SCHRITT_ID, saisonstartStand, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import type { GamePhase, GameState, NewGameFlowStepId, NewGameFlowStepStatus } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -19,7 +20,7 @@ import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
 import { facilityLevelDefinitionFuer, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
+import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { hasPersistedTeamCaptain } from "@/lib/morale/team-captain-service";
 import { findPlayersWithoutTrainingMode, isTeamTrainingComplete } from "@/lib/foundation/team-training-status";
 import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-schedule";
@@ -53,6 +54,8 @@ export type GameFlowView =
   | "trainingCompact"
   | "trainingV2"
   | "prize"
+  | "finances"
+  | "marketing"
   | "market"
   | "scoutingCenterV2"
   | "admin";
@@ -458,6 +461,28 @@ function isSeasonUnderway(gameState: GameState) {
   return false;
 }
 
+/**
+ * SAISONSTART-WAHLEN (25.12., `saisonstart-wahlen.ts`): Dauerkarten nach dem Sponsor, Markenbotschafter nach den Transfers. Der Schritt fehlt,
+ * wo es ihn nicht gibt; solange offen ist er Pflicht („ready“, nicht wegdrueckbar) und fuehrt „Weiter“.
+ */
+function buildSaisonstartSteps(gameState: GameState, teamId: string | null, art: SaisonstartWahl): GameFlowStep[] {
+  const stand = saisonstartStand(gameState, teamId, art);
+  if (stand === "entfaellt") return [];
+  const karten = art === "dauerkarten";
+  return [
+    step({
+      stepId: SAISONSTART_SCHRITT_ID[art],
+      label: karten ? "Dauerkarten wählen" : "Markenbotschafter wählen",
+      cta: karten ? "Weiter: Dauerkarten wählen" : "Weiter: Markenbotschafter wählen",
+      status: stand === "offen" ? "ready" : "completed",
+      nichtQuittierbar: stand === "offen",
+      targetView: karten ? "finances" : "marketing",
+      targetPanel: art,
+      teamId,
+    }),
+  ];
+}
+
 function buildOnboardingFlowSteps(gameState: GameState, activeTeamId: string | null): GameFlowStep[] {
   const flow = gameState.seasonState.newGameFlow;
   if (!flow?.active || flow.dismissed) {
@@ -520,6 +545,7 @@ function buildOnboardingFlowSteps(gameState: GameState, activeTeamId: string | n
       blockers: teamId ? [] : ["no_active_team"],
       warnings: teamId && !getTeamSponsorContract(gameState, teamId) && !sponsorWartetAufDraft(gameState) ? ["sponsor_choice_required"] : [],
     }),
+    ...buildSaisonstartSteps(gameState, teamId, "dauerkarten"),
     step({
       stepId: "first_transfers",
       label: "Erste Transfers",
@@ -750,6 +776,13 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
   );
   const trainingFacilitiesHandled = trainingFacilitiesStep?.status === "completed" || trainingFacilitiesStep?.status === "skipped";
   const hasSponsorContract = activeTeamId ? getTeamSponsorContract(gameState, activeTeamId) != null : true;
+  const dauerkartenSchritt = buildSaisonstartSteps(gameState, activeTeamId, "dauerkarten");
+  // Reihenfolge Sponsor, dann Dauerkarten: solange die Dauerkarten offen sind, ist auch ein offener Sponsor faellig (sonst ueberholte der spaetere Schritt).
+  const sponsorVorDauerkarten =
+    dauerkartenSchritt.some((entry) => entry.status === "ready") &&
+    !sponsorWartetAufDraft(gameState) &&
+    sponsorWahlVorSpieltagEinsOffen(gameState, activeTeamId) &&
+    getTeamSponsorOffers(gameState, activeTeamId!).length > 0;
   const boardSignals = getTeamBoardFlowSignals(gameState, activeTeamId);
   const boardFlowWarnings = uniq([...boardSignals.blockers, ...boardSignals.warnings]);
 
@@ -814,11 +847,11 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
       // Saisonstart. Beides zusammen wuerde den Schritt bis zur Unterschrift an jedem Spieltag zum
       // aktuellen machen. Chris' Wunsch "erst Sponsoren, dann einkaufen" gehoert an den Saisonstart
       // und ist dort umgesetzt (buildOnboardingFlowSteps).
-      status: !hasActiveTeam ? "blocked" : hasSponsorContract ? "completed" : "optional",
+      status: !hasActiveTeam ? "blocked" : hasSponsorContract ? "completed" : sponsorVorDauerkarten ? "ready" : "optional",
       targetView: "prize",
       targetPanel: "sponsor-choice",
       teamId: activeTeamId,
-      optional: !hasSponsorContract,
+      optional: !hasSponsorContract && !sponsorVorDauerkarten,
       blockers: hasActiveTeam ? [] : ["no_active_team"],
       // Vor Spieltag 1 meldet der Schritt ein eigenes, sichtbares Gelb (Taktgeber zeigt ihn dann trotz „optional“); danach ist die
       // Wahl gesperrt. Delegiert (`sponsor: "ki"`) wählt die KI zum ersten Spieltag, dann keine Warnung an den Menschen.
@@ -827,6 +860,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
           ? [sponsorWahlVorSpieltagEinsOffen(gameState, activeTeamId) ? "sponsor_choice_open_before_matchday_1" : "sponsor_choice_required"]
           : [],
     }),
+    ...dauerkartenSchritt,
     step({
       stepId: "review_last_matchday",
       label: "Letzten Spieltag prüfen",
@@ -882,6 +916,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
           : [],
     }),
     ...buildPostTransferSteps(gameState, activeTeamId, { transfersFinalized, hasLineup, hasResults }),
+    ...buildSaisonstartSteps(gameState, activeTeamId, "botschafter"),
     step({
       stepId: "set_lineup",
       label: GAME_LANGUAGE.flow.setLineupLabel,

@@ -1,0 +1,62 @@
+/* Kasten zum offenen Saisonstart-Schritt (Dauerkarten, Markenbotschafter): in der Seite und als Halt vor der Arena. */
+.saisonstart-hinweis {
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 2px solid var(--bc-gold, #f0c35a);
+  border-radius: 10px;
+  background: var(--bc-flaeche-2, #121824);
+  color: var(--bc-creme, #f4e6c4);
+  font-family: var(--schrift-zahl, "Barlow Condensed", sans-serif);
+}
+.saisonstart-kopf {
+  font-size: clamp(14px, 0.85vw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bc-gold, #f0c35a);
+}
+.saisonstart-empfehlung {
+  margin-top: 6px;
+  font-size: clamp(20px, 1.3vw, 34px);
+}
+.saisonstart-hinweis p {
+  margin: 6px 0 0;
+  font-size: clamp(16px, 1vw, 26px);
+  line-height: 1.3;
+}
+.saisonstart-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.saisonstart-knoepfe button {
+  min-height: clamp(36px, 2.1vw, 52px);
+  padding: 0 18px;
+  border: 1px solid var(--bc-linie-2, rgba(244, 230, 196, 0.3));
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: 700 clamp(16px, 1vw, 24px) var(--schrift-zahl, "Barlow Condensed", sans-serif);
+  cursor: pointer;
+}
+.saisonstart-knoepfe button.is-ja {
+  border-color: var(--bc-gold, #f0c35a);
+  background: var(--bc-gold, #f0c35a);
+  color: #17120a;
+}
+.saisonstart-knoepfe button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Halt vor der Arena: mittig, die Arena wird erst danach aufgebaut. */
+.saisonstart-halt {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  padding: 24px;
+}
+.saisonstart-halt > .saisonstart-hinweis {
+  width: min(760px, 100%);
+  padding: 26px 30px;
+}
