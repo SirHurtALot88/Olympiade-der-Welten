@@ -299,6 +299,7 @@ import {
 } from "@/lib/season/season-discipline-area-groups";
 import { buildPlayerDevelopmentInsight, getPotentialBand } from "@/lib/progression/player-potential-service";
 import { setzeTrainingsZiel } from "@/lib/training/spieltag-training";
+import { merkeHandStufe } from "@/lib/training/start-stufe";
 import { buildPlayerProgressionForecast } from "@/lib/training/player-progression-forecast";
 import {
   appendRoomContextToParams,
@@ -2408,7 +2409,8 @@ export function useFoundationShellRouterBodyScope({
           }
         : gameState.seasonState,
     };
-    const stand = inboxMarken.reduce((s, marke) => mitInboxMarke(s, marke), nextGameState);
+    const gemerkt = [...changes].reduce((s, [id, mode]) => merkeHandStufe(s, id, mode), nextGameState);
+    const stand = inboxMarken.reduce((s, marke) => mitInboxMarke(s, marke), gemerkt);
 
     setGameState(stand);
     for (const playerId of new Set([...changes.keys(), ...zielChanges.keys()])) {

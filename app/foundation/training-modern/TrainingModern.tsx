@@ -56,6 +56,7 @@ import {
   potenzialTabelle,
   potenzialRegelKurz,
   wunschFolge,
+  wunschOffen,
   naechsteSortierung,
   risikoProzent,
   sortiereKader,
@@ -641,6 +642,57 @@ function NettoMitRechnung({ zeile: z }: { zeile: TrainingZeile }) {
   );
 }
 
+type WunschRueckgaengig = {
+  stufen: Array<[string, PlayerTrainingMode]>;
+  merke: (stufen: Array<[string, PlayerTrainingMode]>) => void;
+};
+
+/** „Alle auf Wunschstufe“ fuer den vorhandenen Kader (Chris, 24.12.), mit Rueckgaengig. Verletzte bleiben, wer keinen Wunsch hat auch. */
+function WunschKnoepfe({
+  zeilen,
+  onModus,
+  gesperrt,
+  rueckgaengig,
+}: {
+  zeilen: TrainingZeile[];
+  onModus: (playerId: string, m: PlayerTrainingMode) => void;
+  gesperrt: boolean;
+  rueckgaengig: WunschRueckgaengig;
+}) {
+  const offen = zeilen.filter((z) => !z.verletzt && wunschOffen(z));
+  return (
+    <span className="te-wunschknoepfe">
+      {rueckgaengig.stufen.length > 0 ? (
+        <button
+          type="button"
+          className="te-legendeknopf"
+          data-testid="training-wunsch-rueckgaengig"
+          disabled={gesperrt}
+          onClick={() => {
+            for (const [playerId, stufe] of rueckgaengig.stufen) onModus(playerId, stufe);
+            rueckgaengig.merke([]);
+          }}
+        >
+          Rückgängig
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="te-legendeknopf"
+        data-testid="training-alle-wunschstufe"
+        disabled={gesperrt || offen.length === 0}
+        data-bc-tip="Setzt jeden Spieler mit offenem Wunsch auf seine gewünschte Intensität. Grüner Punkt: die gewählte Stufe ist sein Wunsch. Gelber Punkt: diese Stufe wünscht er sich, gewählt ist eine andere."
+        onClick={() => {
+          rueckgaengig.merke(offen.map((z) => [z.playerId, z.modus]));
+          for (const z of offen) onModus(z.playerId, z.wunsch!);
+        }}
+      >
+        Alle auf Wunschstufe{offen.length > 0 ? ` (${offen.length})` : ""}
+      </button>
+    </span>
+  );
+}
+
 function KaderTabelle({
   zeilen,
   gewaehlt,
@@ -649,7 +701,10 @@ function KaderTabelle({
   gesperrt,
   diszFilter,
   onDetails,
+  wunschRueckgaengig,
 }: {
+  /** Gesetzt, solange „Alle auf Wunschstufe“ zurueckgenommen werden kann. */
+  wunschRueckgaengig: WunschRueckgaengig;
   onDetails?: (id: string, entryId: string) => void;
   zeilen: TrainingZeile[];
   gewaehlt: string | null;
@@ -823,6 +878,7 @@ function KaderTabelle({
           {zeilen.length} Spieler
           {diszFilter ? ` · Filter: ${zielLabel(diszFilter)}` : ""} · Spaltenkopf klicken sortiert, zweiter Klick dreht
         </span>
+        <WunschKnoepfe zeilen={zeilen} onModus={onModus} gesperrt={gesperrt} rueckgaengig={wunschRueckgaengig} />
         <LegendeKnopf />
       </header>
       <BcTable
@@ -1530,6 +1586,8 @@ export default function TrainingModern(props: TrainingModernProps) {
   const [gewaehlt, setGewaehlt] = useSeitenStand<string | null>("training:gewaehlt", null);
   const [diszFilter, setDiszFilter] = useSeitenStand<string | null>("training:diszFilter", null);
   const [entwurf, setEntwurf] = useState<Entwurf>({});
+  // Stand vor „Alle auf Wunschstufe“, je Team (Mehrspieler: ein Teamwechsel nimmt ihn nicht mit).
+  const [wunschVorher, setWunschVorher] = useState<{ teamId: string; stufen: Array<[string, PlayerTrainingMode]> } | null>(null);
   const [legendeOffen, setLegendeOffen] = useState(false);
   const wurzelRef = useRef<HTMLDivElement | null>(null);
   useFesteTipps(wurzelRef);
@@ -1703,6 +1761,10 @@ export default function TrainingModern(props: TrainingModernProps) {
                   ueberlastet={kenn.ueberlastet}
                 />
                 <KaderTabelle
+                  wunschRueckgaengig={{
+                    stufen: wunschVorher?.teamId === selectedTeam.teamId ? wunschVorher.stufen : [],
+                    merke: (stufen) => setWunschVorher({ teamId: selectedTeam.teamId, stufen }),
+                  }}
                   zeilen={zeilen}
                   gewaehlt={aktiv?.playerId ?? null}
                   onWahl={wahlSpieler}

@@ -10,6 +10,7 @@ import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { setzeTrainingsZiel } from "@/lib/training/spieltag-training";
+import { merkeHandStufe } from "@/lib/training/start-stufe";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert, withTrainingSelbstSpieler } from "@/lib/foundation/team-delegation";
 
@@ -188,7 +189,9 @@ export async function POST(request: Request) {
       },
     };
 
-    const persisted = persistence.saveSingleplayerState(saveId, nextGameState);
+    // Von Hand gesetzt bleibt gesetzt, auch ueber den Saisonwechsel (lib/training/start-stufe.ts).
+    const gemerkt = trainingMode !== undefined ? merkeHandStufe(nextGameState, playerId, trainingMode) : nextGameState;
+    const persisted = persistence.saveSingleplayerState(saveId, gemerkt);
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId,

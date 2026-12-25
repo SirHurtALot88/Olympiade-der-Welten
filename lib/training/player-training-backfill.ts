@@ -1,4 +1,5 @@
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { setzeStartStufen } from "@/lib/training/start-stufe";
 
 /** Default training fields for rostered players missing mode/class after a roster add. */
 export function applyDefaultTrainingFieldsToPlayer(player: Player): Player {
@@ -12,7 +13,9 @@ export function applyDefaultTrainingFieldsToPlayer(player: Player): Player {
   return next;
 }
 
-export function applyDefaultTrainingFieldsToRosteredPlayers(gameState: GameState): GameState {
+export function applyDefaultTrainingFieldsToRosteredPlayers(eingang: GameState): GameState {
+  // Zuerst die Startstufe der Menschen-Teams (Wunsch bzw. Handstufe); was danach noch leer ist, bekommt „mittel".
+  const gameState = setzeStartStufen(eingang);
   const rosterPlayerIds = new Set(gameState.rosters.map((entry) => entry.playerId));
   let changed = false;
   const players = gameState.players.map((player) => {
