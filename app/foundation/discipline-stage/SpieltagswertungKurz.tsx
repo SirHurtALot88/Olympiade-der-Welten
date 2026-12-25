@@ -91,6 +91,13 @@ const ligaName = (l: Liga) => (l === "liga2" ? "Liga 2" : l === "liga1" ? "Liga 
 const vz = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${kommaZahl(Math.abs(n))}`;
 const AUSGANG = { s: ["S", "plus", "Sieg"], u: ["U", "null", "Remis"], n: ["N", "minus", "Niederlage"] } as const;
 
+/** Unterschied als Anteil der größeren Zahl (bzw. längeren Zeit). */
+function abstandAnteil(werte: readonly [number, number] | null | undefined): number | null {
+  if (!werte) return null;
+  const groesste = Math.max(Math.abs(werte[0]), Math.abs(werte[1]));
+  return groesste > 0 ? Math.abs(werte[0] - werte[1]) / groesste : null;
+}
+
 function kurzSeite(s: WertungsSeitenWerte): KurzSeite {
   const marke = s.ergebnis?.art === "duell" ? wertungsMarke(s.ergebnis) : null;
   const ausgang = marke ? (marke.ton === "s" ? "s" : marke.ton === "n" ? "n" : "u") : null;
@@ -101,7 +108,7 @@ function kurzSeite(s: WertungsSeitenWerte): KurzSeite {
       gegen: s.anzeige.gegner,
       ausgang,
       platz: null,
-      abstand: diff ? Math.abs(s.ergebnis.eigen - s.ergebnis.gegner) : null,
+      abstand: diff ? abstandAnteil(s.anzeige.art === "punkte" ? [s.ergebnis.eigen, s.ergebnis.gegner] : s.ergebnis.zahl?.werte) : null,
       abstandText: diff ? (s.anzeige.einheit === "Punkte" ? `${diff} ${diff === "1" ? "Punkt" : "Punkte"}` : diff) : null,
     };
   }

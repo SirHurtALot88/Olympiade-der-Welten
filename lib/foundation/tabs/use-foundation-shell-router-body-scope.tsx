@@ -5040,7 +5040,7 @@ export function useFoundationShellRouterBodyScope({
    * (`prepareMatchdayProgress`: Ergebnis gebucht? Tabelle gebucht? schon
    * weitergeschaltet?). Diese Funktion reicht seine Begruendung nur nach vorn.
    *
-   * Der Sprung in den Saisonstand liegt HIER und nicht an den Aufrufstellen. Er stand vorher am
+   * Der Sprung nach dem Abschluss liegt HIER und nicht an den Aufrufstellen. Er stand vorher am
    * Arena-Knopf, mit der Begruendung, welche Ansicht danach dran ist sei Sache des Shell-Bodys —
    * was stimmt, aber genau das ist diese Funktion auch, sie liegt im Shell-Body-Scope und nicht in
    * der Spieltags-Logik (`cockpit-matchday-handlers.ts`, die auch das Cockpit benutzt). Am
@@ -5111,7 +5111,12 @@ export function useFoundationShellRouterBodyScope({
   }
 
   /** Gemerkt beim Abschluss; der Sprung passiert erst, wenn der neue Spieltag im Stand (auch im verzoegerten) angekommen ist. */
-  const [sprungNachAbschluss, setSprungNachAbschluss] = useState<{ matchdayId: string; view: string } | null>(null);
+  /** NACH DEM SPIELTAG AUF HOME (Chris 25.12.: „am besten nach dem spieltag in home landen“), auch am Saisonende und in „Fertig“ im Postfach. */
+  function landeAufHome() {
+    setHomeV2Tab("overview");
+    setFoundationView("homeV2", setActiveView, { push: true });
+  }
+
   async function finishMatchdayAndAdvance() {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
@@ -5180,9 +5185,9 @@ export function useFoundationShellRouterBodyScope({
         setFoundationActionFeedback({
           tone: "info",
           title: "Spieltag war schon abgeschlossen",
-          detail: "Es wird nichts doppelt gebucht — der Saisonstand ist offen.",
+          detail: "Es wird nichts doppelt gebucht.",
         });
-        setFoundationView("seasonV2", setActiveView, { push: true });
+        landeAufHome();
         return result;
       }
 
@@ -5194,14 +5199,8 @@ export function useFoundationShellRouterBodyScope({
           title: "Spieltag abgeschlossen",
           detail: `Der nächste Spieltag ist bereit.${recoveryNote}`,
         });
-        // Am letzten Spieltag in den Saisonstand (dort steht der Abschluss der Saison). Sonst direkt zum naechsten Schritt des neuen
-        // Spieltags (24.12.): die Tabelle zeigt die Spieltagswertung schon, der Umweg kostete je Spieltag zwei Klicks.
-        const spieltage = gameState.season.matchdayIds?.length ?? 0;
-        if (spieltage > 0 && (gameState.season.currentMatchday ?? 1) >= spieltage) {
-          setFoundationView("seasonV2", setActiveView, { push: true });
-        } else {
-          setSprungNachAbschluss({ matchdayId: gameState.matchdayState.matchdayId, view: activeView });
-        }
+        // Von Home aus fuehrt „Weiter“ zum naechsten Schritt; am Saisonende oeffnet sich dort die Feier von selbst.
+        landeAufHome();
         return result;
       }
       // Die Route legt Ablehnungsgruende an ZWEI Stellen ab (oben und noch einmal in
@@ -8258,14 +8257,14 @@ export function useFoundationShellRouterBodyScope({
      *    ohne die Ablehnungsgruende, die `finishMatchdayAndAdvance` aus beiden Ablagen der Route
      *    zusammentraegt. Es blieb das Flow-Panel — das zeigt, DASS etwas offen ist, nicht warum der
      *    Wechsel abgelehnt wurde.
-     * 3. Es wechselte danach nicht in den Saisonstand, der Arena-Knopf schon. Derselbe Abschluss
+     * 3. Es sprang danach nicht weiter, der Arena-Knopf schon. Derselbe Abschluss
      *    liess einen also je nach angeklicktem Knopf woanders stehen.
      *
      * (Ein zweites `canAdvanceMatchdayFromStep` liegt in `foundation-global-next-actions.ts` — das
      * Modul importiert allerdings niemand, es wird nur als Text von einem Contract-Test gelesen.)
      */
     if (canAdvanceMatchdayFromStep(gameFlowActionStep)) {
-      // Haken raeumen, Rueckmeldung und Sprung in den Saisonstand macht der Wrapper.
+      // Haken raeumen, Rueckmeldung und Sprung auf Home macht der Wrapper.
       const result = await finishMatchdayAndAdvance();
       if (!result?.applied) {
         setShowGameFlowPanel(true);
@@ -8282,35 +8281,6 @@ export function useFoundationShellRouterBodyScope({
     navigateToGameFlowStep(gameFlowActionStep.targetView, gameFlowActionStep.teamId, gameFlowActionStep.targetPanel);
     acknowledgeFlowStep(gameFlowActionStep.stepId);
   };
-  useEffect(() => {
-    if (!sprungNachAbschluss) return;
-    const neu = gameState.matchdayState.matchdayId;
-    // Wer inzwischen selbst woanders hingegangen ist, wird nicht zurueckgeholt.
-    if (activeView !== sprungNachAbschluss.view) {
-      setSprungNachAbschluss(null);
-      return;
-    }
-    if (neu === sprungNachAbschluss.matchdayId || inboxGameState.matchdayState.matchdayId !== neu) return;
-    setSprungNachAbschluss(null);
-    if (gameState.gamePhase && gameState.gamePhase !== "season_active") {
-      setFoundationView("seasonV2", setActiveView, { push: true });
-      return;
-    }
-    // Dieselbe Reihenfolge wie das globale „Weiter“: Pflicht-Brief, dann Aufgabe, dann der naechste Schritt.
-    if (offenePflichtBriefeEigen[0]) {
-      oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
-      return;
-    }
-    if (primaryInboxItem) {
-      navigateToInboxItem(primaryInboxItem);
-      return;
-    }
-    navigateToGameFlowStep(gameFlowActionStep.targetView, gameFlowActionStep.teamId, gameFlowActionStep.targetPanel);
-    acknowledgeFlowStep(gameFlowActionStep.stepId);
-    // Die Navigations-Funktionen entstehen je Render neu; ausgeloest wird nur vom Spieltagswechsel.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sprungNachAbschluss, gameState.matchdayState.matchdayId, inboxGameState.matchdayState.matchdayId, activeView]);
-
   const closeCommandPalette = () => {
     setShowCommandPalette(false);
     setCommandSearch("");

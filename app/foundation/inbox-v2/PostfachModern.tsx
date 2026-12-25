@@ -18,6 +18,8 @@ import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
 import { antwortAusMarken, antwortErgebnis, antwortMarke, briefSchluessel, erfuellteWunschBriefe, type Antwort, type AntwortArt } from "@/lib/foundation/inbox-antwort";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { istLesePflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { naechsteMeldung } from "@/lib/foundation/inbox-naechste";
+import SpielerNamenText from "@/app/foundation/inbox-v2/SpielerNamenText";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
 import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { entscheidePostfachTaste } from "@/lib/foundation/postfach-tasten";
@@ -99,6 +101,8 @@ type PostfachModernProps = {
   /** Namen im Briefkopf (Chris 21.12.): Klick auf den Namen öffnet das Spielerprofil bzw. die Teamseite. */
   onOpenPlayer?: (playerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
+  /** „Fertig“, wenn nichts mehr offen oder ungelesen ist: zurück ins Spiel. */
+  onFertig?: () => void;
   /** Nur ansehen (fremdes Team, Spielstand schreibgeschützt): keine Aktion schreibt. */
   schreibgeschuetzt?: boolean;
 };
@@ -214,7 +218,7 @@ type Aktion = {
   gilt: string;
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
-  art: AntwortArt | "training-leicht" | "oeffne";
+  art: AntwortArt | "training-leicht" | "oeffne" | "profil";
   /** Abweichendes Ziel für „oeffne“ (zweiter Knopf); sonst das Ziel der Meldung. */
   ziel?: GameInboxItem;
 };
@@ -546,6 +550,11 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       ziel: { ...item, targetView: "lineup", targetParams: { team: item.targetParams.team ?? null, player: item.targetParams.player ?? null } },
     });
   }
+  // Verletzung: zusätzlich „Zum Profil“ (Chris 25.12.), hinten angehängt; die empfohlene Option bleibt vorn.
+  const verletzung = item.source === "player_health_injury" || (item.source === "ausfall_pflicht" && item.targetParams.art === "verletzung");
+  if (verletzung && item.playerId) {
+    aktionen.push({ id: "zum-profil", label: "Zum Profil", detail: "Verletzung, Werte und Vertrag ansehen.", gilt: "Öffnet Seite", art: "profil" });
+  }
   return aktionen;
 }
 
@@ -664,6 +673,7 @@ export default function PostfachModern({
   onOeffne,
   onOpenPlayer,
   onOpenTeam,
+  onFertig,
   schreibgeschuetzt = false,
 }: PostfachModernProps) {
   // Nach „Zurück“ (etwa aus dem Spielerprofil) steht das Postfach wieder so da, wie man es verlassen hat.
@@ -743,6 +753,10 @@ export default function PostfachModern({
     ).map(([platz, label]) => ({ label, zahl: eigene.filter((e) => e.platz === platz).length }));
   }, [gameState, aktivesTeamId]);
 
+  // In diesem Besuch schon gezeigte Meldungen: „Nächste“ kommt nicht auf sie zurück.
+  const [gezeigt, setGezeigt] = useState<ReadonlySet<string>>(() => new Set());
+  if (gewaehlteId && !gezeigt.has(gewaehlteId)) setGezeigt(new Set(gezeigt).add(gewaehlteId));
+
   // Öffnen heißt lesen: die angezeigte Meldung wird (einmal) als gelesen gebucht.
   useEffect(() => {
     if (!gewaehlterEintrag || !gewaehlterEintrag.ungelesen || schreibgeschuetzt) return;
@@ -768,8 +782,20 @@ export default function PostfachModern({
   const spielerVon = (item: GameInboxItem): Player | null =>
     item.playerId ? gameState.players.find((player) => player.id === item.playerId) ?? null : null;
 
+  // Vor dem Sprung ins Profil die Meldung festhalten: „Zurück“ landet wieder bei ihr.
+  const oeffneProfil = onOpenPlayer
+    ? (playerId: string) => {
+        if (gewaehlteId) setGewaehlt(gewaehlteId);
+        onOpenPlayer(playerId);
+      }
+    : undefined;
+
   const fuehreAus = (eintrag: PostfachEintrag, aktion: Aktion) => {
     const { item } = eintrag;
+    if (aktion.art === "profil") {
+      if (item.playerId) oeffneProfil?.(item.playerId);
+      return;
+    }
     if (aktion.art === "oeffne") {
       if (aktion.ziel) onOeffne(aktion.ziel);
       else onOeffne(item);
@@ -813,11 +839,21 @@ export default function PostfachModern({
     });
   };
 
+  // „Nächste“: nur offene Pflichtaufgaben und Ungelesenes, in der Reihenfolge der Bahnen. Ist nichts mehr da, führt „Fertig“ zurück ins Spiel.
+  const naechsteId = naechsteMeldung(
+    [...modell.haelt, ...modell.vorher, ...modell.blick, ...modell.bericht].map((eintrag) => ({
+      id: eintrag.item.itemId,
+      ungelesen: eintrag.ungelesen,
+      pflicht: eintrag.item.status === "open" && (eintrag.haelt || istPflichtBrief(eintrag)),
+    })),
+    gewaehlteId,
+    new Set([...gezeigt, ...absichtlichUngelesen]),
+  );
+  const fertig = naechsteId == null && onFertig != null;
   const naechste = () => {
     setBeantwortet(null);
-    if (modell.alle.length === 0) return;
-    const index = modell.alle.findIndex((eintrag) => eintrag.item.itemId === gewaehlteId);
-    setGewaehlt(modell.alle[(index + 1) % modell.alle.length]!.item.itemId);
+    if (naechsteId) setGewaehlt(naechsteId);
+    else onFertig?.();
   };
 
   const alleInfoGelesen = () => {
@@ -1181,7 +1217,7 @@ export default function PostfachModern({
               setGewaehlt(gewaehlterEintrag.item.itemId);
               onEreignisAntwort?.(eintragId, optionId);
             }}
-            onOpenPlayer={onOpenPlayer}
+            onOpenPlayer={oeffneProfil}
             onOpenTeam={onOpenTeam}
             fuss={
               <footer className="ibx-fuss2">
@@ -1191,8 +1227,8 @@ export default function PostfachModern({
                   <kbd>↓</kbd> Meldung
                 </span>
                 <button type="button" className="ibx-kn ibx-gold" onClick={naechste} data-testid="postfach-brief-naechste">
-                  Nächste
-                  <Sym name="rechts" />
+                  {fertig ? "Fertig" : "Nächste"}
+                  <Sym name={fertig ? "haken" : "rechts"} />
                 </button>
               </footer>
             }
@@ -1211,7 +1247,7 @@ export default function PostfachModern({
             hindernis={hindernisFuer(hindernisse, gewaehlterEintrag.item)}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
             onMitgliedAktion={fuehreAus}
-            onOpenPlayer={onOpenPlayer}
+            onOpenPlayer={oeffneProfil}
             onOpenTeam={onOpenTeam}
             onUngelesen={() => {
               const id = gewaehlterEintrag.item.itemId;
@@ -1226,6 +1262,7 @@ export default function PostfachModern({
             }}
             onWiederOeffnen={() => onStatus(gewaehlterEintrag.item, "open")}
             onNaechste={naechste}
+            fertig={fertig}
           />
         ) : (
           <div className="ibx-pb">
@@ -1418,6 +1455,7 @@ function Brief({
   onUngelesen,
   onWiederOeffnen,
   onNaechste,
+  fertig,
 }: {
   eintrag: PostfachEintrag;
   gameState: GameState;
@@ -1436,6 +1474,8 @@ function Brief({
   onUngelesen: () => void;
   onWiederOeffnen: () => void;
   onNaechste: () => void;
+  /** Nichts mehr offen oder ungelesen: der Knopf heißt „Fertig“. */
+  fertig: boolean;
 }) {
   const { item } = eintrag;
   const beantwortetJetzt = geradeBeantwortet || item.status !== "open";
@@ -1457,13 +1497,18 @@ function Brief({
   useEffect(() => {
     if (geradeBeantwortet && hatErgebnis) ergebnisRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [geradeBeantwortet, hatErgebnis]);
+  // eslint-disable-next-line @next/next/no-img-element
+  const portraetBild = portrait ? <img src={portrait} alt="" /> : null;
   return (
     <>
       <header className="ibx-bk">
         <span className="ibx-gr2">
-          {portrait ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={portrait} alt="" />
+          {portraetBild && spieler && onOpenPlayer ? (
+            <button type="button" className="ibx-bild" onClick={() => onOpenPlayer(spieler.id)} title={`${spieler.name} · Spielerprofil öffnen`} data-testid="postfach-brief-portraet">
+              {portraetBild}
+            </button>
+          ) : portraetBild ? (
+            portraetBild
           ) : wappen ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="sponsor-wappen ibx-wappen" src={wappen} alt="" />
@@ -1479,7 +1524,9 @@ function Brief({
             {!eintrag.haelt && istLesePflicht(item) ? <span className="ibx-mk ibx-krit">Pflicht-Meldung · gelesen</span> : null}
             {eintrag.kiErledigt ? <span className="ibx-mk ibx-neu">KI hat erledigt</span> : null}
           </div>
-          <h3 data-testid="postfach-brief-titel">{item.title}</h3>
+          <h3 data-testid="postfach-brief-titel">
+            <SpielerNamenText text={item.title} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
+          </h3>
           <div className="ibx-von">
             <span>
               Von <b>{absenderLabel(eintrag.absender)}</b>
@@ -1525,7 +1572,7 @@ function Brief({
       </header>
       <div className="ibx-pb ibx-sc" style={{ gap: 0 }}>
         <p className="ibx-txt" data-testid="postfach-brief-text" style={{ margin: "0 0 0.6em", fontSize: "1.05em" }}>
-          {anzeigeText(gameState, item.description)}
+          <SpielerNamenText text={anzeigeText(gameState, item.description)} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
         </p>
         {kacheln.length > 0 && !vorschau ? (
           <div className="ibx-kas3" data-testid="postfach-brief-kacheln">
@@ -1692,8 +1739,8 @@ function Brief({
           <kbd>↓</kbd> Meldung · <kbd>Enter</kbd> öffnen · <kbd>U</kbd> gelesen
         </span>
         <button type="button" className="ibx-kn ibx-gold" onClick={onNaechste} data-testid="postfach-brief-naechste">
-          Nächste
-          <Sym name="rechts" />
+          {fertig ? "Fertig" : "Nächste"}
+          <Sym name={fertig ? "haken" : "rechts"} />
         </button>
       </footer>
     </>

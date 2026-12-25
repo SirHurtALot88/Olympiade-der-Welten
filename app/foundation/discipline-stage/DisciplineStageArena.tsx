@@ -3339,21 +3339,17 @@ export default function DisciplineStageArena({
       (weiterZuZweiter && hostWartetAufMitspieler && ohneWartenErlaubt ? { ...weiterZuZweiter, onOhneWarten: weiterZuZweiter.onWeiter } : weiterZuZweiter),
     [nochmalBuchen, weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
   );
-  // Spieltag, dessen letzte Disziplin per Quick-Sim endete (s. `nurWertung` unten).
-  const [quickSimEndeFuer, setQuickSimEndeFuer] = useState<string | null>(null);
   const beimBattleArenaEnde = useCallback(
     (info: { disziplin: string; sieger: 0 | 1 | null; quickSim?: boolean }) => {
       if (info.disziplin !== disciplineId) return;
       setBattleArenaSieger(info);
-      const letzte = matchdaySides.d2?.disciplineId ? matchdaySides.d2.disciplineId : matchdaySides.d1?.disciplineId;
-      if (info.quickSim && letzte === disciplineId) setQuickSimEndeFuer(matchdayId ?? null);
       // Dasselbe wie `onEnded` der klassischen Buehne unten -- ein Ende, ein Buchungsweg.
       setArenaEnded(true);
       setReplayingDisciplineId(null);
       setEndedDisciplineIds((prev) => (prev.has(disciplineId) ? prev : new Set(prev).add(disciplineId)));
       commitFinishedDiscipline(disciplineId);
     },
-    [disciplineId, commitFinishedDiscipline, matchdaySides, matchdayId],
+    [disciplineId, commitFinishedDiscipline],
   );
 
   // S2: Doppel-Klick-Schutz für „Spieltag auswerten & weiter".
@@ -3364,25 +3360,23 @@ export default function DisciplineStageArena({
   const [advancing, setAdvancing] = useState(false);
   const advancingRef = useRef(false);
 
-  // SPIELTAGSWERTUNG (22.12.): EINE Seite nach der zweiten Disziplin. In der Arena-Vollflaeche geht sie von selbst auf, auf der
-  // klassischen Buehne erst per Knopf (sonst deckte sie das Ende der Aufdeckung zu). Geschlossen/geoeffnet gilt je Spieltag.
+  // SPIELTAGSWERTUNG (22.12.): EINE Seite nach der zweiten Disziplin. Geschlossen/geoeffnet gilt je Spieltag.
+  // DAS ERGEBNIS DER ZWEITEN DISZIPLIN BLEIBT STEHEN (Chris 25.12.: „der end screen von diszi 2 bleibt nicht und geht weg“):
+  // wer in dieser Sitzung gespielt hat (auch per Quick-Sim), kommt erst ueber den Knopf im Spielende zur Wertung. Von selbst
+  // geht sie nur auf, wenn der Spieltag beim Oeffnen der Arena schon fertig gebucht war („Spieltagsergebnis anschauen“).
   const [wertungWahl, setWertungWahl] = useState<{ matchdayId: string | null; offen: boolean } | null>(null);
   const wertungVerfuegbar = Boolean(mode === "real" && preview && matchdayPanel && panelD1Revealed && (panelD2Revealed || !matchdayPanel.d2));
-  const wertungOffen = wertungVerfuegbar && (wertungWahl && wertungWahl.matchdayId === (matchdayId ?? null) ? wertungWahl.offen : battleModusArena && !devMode);
-  const [ergebnisWunsch, setErgebnisWunsch] = useState<{ disziplin: string; nummer: number } | null>(null);
-  /**
-   * ERGEBNIS STATT VORRAUM (24.12.): Die Arena-Vollflaeche liegt UEBER der Spieltagswertung. War der Spieltag beim Oeffnen schon
-   * fertig gebucht („Spieltagsergebnis anschauen“), stand deshalb der Vorraum von Disziplin 1 davor. Dasselbe nach dem Quick-Sim
-   * der letzten Disziplin: ein Klick weniger. In beiden Faellen wird die Vollflaeche nicht aufgebaut, solange die Wertung offen ist
-   * -- und erst, wenn gebucht ist (vorher bleibt das Spielende stehen, sonst standen Plaetze und Punkte leer).
-   */
   const spieltagFertigGebucht = scoringProgress?.completion === "complete";
   const [beimOeffnen, setBeimOeffnen] = useState(() => ({ matchdayId: matchdayId ?? null, fertig: spieltagFertigGebucht }));
   if (beimOeffnen.matchdayId !== (matchdayId ?? null)) setBeimOeffnen({ matchdayId: matchdayId ?? null, fertig: spieltagFertigGebucht });
-  const nurWertung =
-    wertungOffen &&
-    ((beimOeffnen.fertig && endedDisciplineIds.size === 0) ||
-      (quickSimEndeFuer != null && quickSimEndeFuer === (matchdayId ?? null) && spieltagFertigGebucht));
+  const nurAngeschaut = beimOeffnen.fertig && endedDisciplineIds.size === 0;
+  const wertungOffen =
+    wertungVerfuegbar &&
+    (wertungWahl && wertungWahl.matchdayId === (matchdayId ?? null) ? wertungWahl.offen : battleModusArena && !devMode && nurAngeschaut);
+  const [ergebnisWunsch, setErgebnisWunsch] = useState<{ disziplin: string; nummer: number } | null>(null);
+  // Die Arena-Vollflaeche liegt UEBER der Spieltagswertung: beim blossen Anschauen wird sie deshalb gar nicht erst aufgebaut
+  // (sonst stand der Vorraum von Disziplin 1 davor).
+  const nurWertung = wertungOffen && nurAngeschaut;
   const spieltagWeiter = useCallback(async () => {
     if (arenaGuestLocked || advancingRef.current || !onAdvanceMatchday) return;
     advancingRef.current = true;
@@ -3920,7 +3914,13 @@ export default function DisciplineStageArena({
             seiteKnopf={!brueckeEnde || !weiterZuZweiter}
             zusatz={({ zurSeite }) =>
               brueckeEnde ? (
-                <SpielendeWeiterKnopf weiter={weiterKnopfEingabe} onZurSeite={zurSeite} />
+                <SpielendeWeiterKnopf
+                  weiter={weiterKnopfEingabe}
+                  onZurSeite={() => {
+                    zurSeite();
+                    setWertungWahl({ matchdayId: matchdayId ?? null, offen: true });
+                  }}
+                />
               ) : istSpieltagsDisziplin && !arenaGuestLocked ? (
                 <button
                   type="button"

@@ -242,6 +242,10 @@
 .ibx .ibx-bk .ibx-bg {position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center 30%;opacity:.28;-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);mask-image:linear-gradient(90deg,transparent,#000 60%)}
 .ibx .ibx-bk .ibx-gr2 {width:calc(5.4 * var(--ibx-u));height:calc(5.4 * var(--ibx-u));border-radius:calc(.6 * var(--ibx-u));overflow:hidden;border:1px solid var(--linie-2);background:var(--flaeche-3);display:grid;place-items:center;font-size:calc(2.5 * var(--ibx-u));color:var(--gold)}
 .ibx .ibx-bk .ibx-gr2 img {width:100%;height:100%;object-fit:cover;object-position:center 18%}
+/* Porträt und Spielernamen führen zum Profil (Chris 25.12.): Namen sind gepunktet unterstrichen, damit man den Weg sieht. */
+.ibx .ibx-bk .ibx-bild {width:100%;height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;display:grid;place-items:center}
+.ibx .ibx-bk .bc-name,.ibx .ibx-txt .bc-name {text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:.2em}
+.ibx .ibx-bk .bc-name:hover,.ibx .ibx-txt .bc-name:hover {text-decoration-style:solid}
 .ibx .ibx-bk .ibx-mks {display:flex;gap:calc(.3 * var(--ibx-u));flex-wrap:wrap}
 .ibx .ibx-bk h3 {margin:calc(.3 * var(--ibx-u)) 0 calc(.25 * var(--ibx-u));font:400 calc(1.7 * var(--ibx-u))/1.08 var(--haus);color:#fff}
 .ibx .ibx-bk .ibx-von {display:flex;align-items:center;gap:calc(.5 * var(--ibx-u));flex-wrap:wrap;font-size:calc(.92 * var(--ibx-u));color:var(--leise)}

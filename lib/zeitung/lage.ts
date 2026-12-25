@@ -4,6 +4,7 @@
  */
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { duellErgebnisAnzeige } from "@/lib/foundation/ergebnis-anzeige";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
@@ -16,7 +17,16 @@ export type Klub = KlubSatz & { id: string; name: string; mensch: boolean; fans:
 export type Spieler = SpielerSatz & { id: string; name: string; klubId: string; klasse: string; bild: Bild; roh: Player };
 
 /** Ein Disziplin-Duell einer Paarung, aus Sicht von `a`. */
-export type DuellZeile = { disziplinId: string; punkteA: number; punkteB: number; a: number; b: number };
+export type DuellZeile = {
+  disziplinId: string;
+  punkteA: number;
+  punkteB: number;
+  /** Skala 0–10 je Seite: nur zum Vergleichen über Disziplinen hinweg, gedruckt wird `zahlen`. */
+  a: number;
+  b: number;
+  /** Das Ergebnis, wie es die Spieltagswertung zeigt (82 und 70, Zeiten, besiegte Gegner), [a, b]; `null` ohne gebuchte Zahl. */
+  zahlen: [string, string] | null;
+};
 export type Paarung = { a: string; b: string; duelle: DuellZeile[]; punkteA: number; punkteB: number };
 export type Auftritt = { klubId: string; spielerId: string; disziplinId: string; wert: number; pp: number; support: number };
 export type Tag = {
@@ -159,16 +169,27 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; liga: 
       const key = paarschluessel(z.teamId, z.opponentTeamId);
       const paarung = paarungen.get(key) ?? { a: z.teamId, b: z.opponentTeamId, duelle: [], punkteA: 0, punkteB: 0 };
       const e1 = z.ergebnisNormiert;
+      const anzeige = duellErgebnisAnzeige({
+        disciplineId: z.disciplineId,
+        seiten: z.duellSeiten,
+        anzeige: z.ergebnisAnzeige,
+        wertungsModus: z.wertungsModus,
+        gewichthebenFormat: z.gewichthebenFormat,
+      });
       paarung.duelle.push({
         disziplinId: z.disciplineId,
         punkteA: z.teamPoints ?? 0,
         punkteB: gegen.teamPoints ?? 0,
         a: e1?.[0] ?? 0,
         b: e1?.[1] ?? 0,
+        zahlen: anzeige.eigen != null && anzeige.gegner != null ? [anzeige.eigen, anzeige.gegner] : null,
       });
-      paarung.punkteA += z.teamPoints ?? 0;
-      paarung.punkteB += gegen.teamPoints ?? 0;
       paarungen.set(key, paarung);
+    }
+    // „3 zu 1“ sind die Tagespunkte beider Klubs wie in der Spieltagswertung, auch die aus einer Vierergruppe.
+    for (const p of paarungen.values()) {
+      p.punkteA = punkteJeKlub.get(p.a) ?? 0;
+      p.punkteB = punkteJeKlub.get(p.b) ?? 0;
     }
     const alleAuftritte: Auftritt[] = (gameState.seasonState.playerDisciplinePerformances ?? [])
       .filter((p) => resultIds.has(p.matchdayResultId))

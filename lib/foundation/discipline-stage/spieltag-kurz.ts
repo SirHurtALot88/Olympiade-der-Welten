@@ -13,7 +13,10 @@ export type KurzSeite = {
   ausgang: KurzAusgang | null;
   /** Vierergruppe: Platz; `null` bei Duellen. */
   platz: number | null;
-  /** Gebuchter Unterschied aus Sicht dieses Teams (für „knappstes“ und „klarstes“ Spiel), `null` ohne. */
+  /**
+   * Gebuchter Unterschied als Anteil der größeren Zahl (77 : 76 → 0,013; 5 : 1 → 0,8), für „knappstes“ und „klarstes“ Spiel: so sind
+   * Disziplinen mit verschiedenen Maßen vergleichbar. `null` ohne Unterschied.
+   */
   abstand: number | null;
   /** Der Unterschied ohne Vorzeichen, wie er gezeigt wird („7 Punkte“, „1:29,7“). */
   abstandText: string | null;
@@ -106,16 +109,25 @@ export function wichtigeErgebnisse(paare: KurzPaar[], disziplinen: [KurzDiszipli
   const erste = (t: KurzTeam) => t.vorPunkte === 0 && t.heute > 0;
   const x1 = beste((p) => (erste(p.heim) || erste(p.gast) ? 1 : null));
   if (x1) nimm(x1[1], "Erste Punkte", `${(erste(x1[1].heim) ? x1[1].heim : x1[1].gast).name} holt die ersten Punkte der Saison.`);
-  // Knapp und klar misst die erste Disziplin, die ein Duell mit Unterschied hat (Zahlen verschiedener Maße sind nicht vergleichbar).
-  const di = ([0, 1] as const).find((i) => paare.some((p) => p.heim.d[i].abstand != null)) ?? null;
-  const abstand = (p: KurzPaar) => (di == null ? null : p.heim.d[di].abstand);
+  // Knapp und klar zählen BEIDE Disziplinen (Chris 25.12.: 77 : 76 im Fechten ist knapper als 5 : 1 im Wettessen).
+  const duellMit = (p: KurzPaar, besser: (a: number, b: number) => boolean): { i: 0 | 1; a: number } | null => {
+    let out: { i: 0 | 1; a: number } | null = null;
+    for (const i of [0, 1] as const) {
+      const a = p.heim.d[i].abstand;
+      if (a != null && a > 0 && (out == null || besser(a, out.a))) out = { i, a };
+    }
+    return out;
+  };
+  const knappstes = (p: KurzPaar) => duellMit(p, (a, b) => a < b);
+  const klarstes = (p: KurzPaar) => duellMit(p, (a, b) => a > b);
   const knapp = beste((p) => {
-    const a = abstand(p);
-    return a == null || a === 0 ? null : -Math.abs(a);
+    const d = knappstes(p);
+    return d ? -d.a : null;
   });
-  if (knapp && di != null) {
-    const d = disziplinen[di];
-    nimm(knapp[1], "Knappstes Spiel", `Abstand im ${d.name} nur ${knapp[1].heim.d[di].abstandText}, daran hängen ${d.siegPunkte} Tabellenpunkte.`);
+  if (knapp) {
+    const { i } = knappstes(knapp[1])!;
+    const d = disziplinen[i];
+    nimm(knapp[1], "Knappstes Spiel", `Abstand im ${d.name} nur ${knapp[1].heim.d[i].abstandText}, daran hängen ${d.siegPunkte} Tabellenpunkte.`);
   }
   const spitze = beste((p) => (p.heim.vor != null && p.gast.vor != null ? -(p.heim.vor + p.gast.vor) : null));
   if (spitze) {
@@ -133,11 +145,11 @@ export function wichtigeErgebnisse(paare: KurzPaar[], disziplinen: [KurzDiszipli
     const s = sieger(ueber[1])!;
     nimm(ueber[1], "Überraschung", `${s.w.name} stand auf Platz ${s.w.vor}, ${s.l.name} auf Platz ${s.l.vor}.`);
   }
-  const klar = beste((p) => {
-    const a = abstand(p);
-    return a == null || a === 0 ? null : Math.abs(a);
-  });
-  if (klar && di != null) nimm(klar[1], "Klarster Sieg", `Größter Vorsprung des Spieltags im ${disziplinen[di].name}: ${klar[1].heim.d[di].abstandText}.`);
+  const klar = beste((p) => klarstes(p)?.a ?? null);
+  if (klar) {
+    const { i } = klarstes(klar[1])!;
+    nimm(klar[1], "Klarster Sieg", `Größter Vorsprung des Spieltags im ${disziplinen[i].name}: ${klar[1].heim.d[i].abstandText}.`);
+  }
   return aus.sort((a, b) => ARTEN.indexOf(a.art) - ARTEN.indexOf(b.art));
 }
 

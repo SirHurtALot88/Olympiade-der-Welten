@@ -15,6 +15,7 @@ import { istBezahlbar, wirkungFuer, zusageFenster } from "@/lib/ereignisse/anwen
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
+import SpielerNamenText from "@/app/foundation/inbox-v2/SpielerNamenText";
 import { gemischteOptionen, markenVorDerWahl, textVorDerWahl } from "@/lib/ereignisse/vor-der-wahl";
 
 import ZusageDisziplinen from "./ZusageDisziplinen";
@@ -122,7 +123,13 @@ export default function EreignisBrief({
     <>
       <header className={`ibx-bk${eintrag.pflicht && offen ? " ibx-ev-pflicht" : ""}`}>
         <span className="ibx-gr2">
-          <OptimizedMediaImage src={portrait} alt="" className="ibx-ev-portraet" fallback={symbol} />
+          {spieler && onOpenPlayer ? (
+            <button type="button" className="ibx-bild" onClick={() => onOpenPlayer(spieler.id)} title={`${spieler.name} · Spielerprofil öffnen`} data-testid="postfach-brief-portraet">
+              <OptimizedMediaImage src={portrait} alt="" className="ibx-ev-portraet" fallback={symbol} />
+            </button>
+          ) : (
+            <OptimizedMediaImage src={portrait} alt="" className="ibx-ev-portraet" fallback={symbol} />
+          )}
         </span>
         <div style={{ minWidth: 0 }}>
           <div className="ibx-mks">
@@ -130,7 +137,9 @@ export default function EreignisBrief({
             {eintrag.pflicht ? <span className={`ibx-mk ${offen ? "ibx-halt" : "ibx-krit"}`}>Pflicht</span> : null}
             {liga ? <span className="ibx-mk">Geht an alle Klubs</span> : null}
           </div>
-          <h3 data-testid="postfach-brief-titel">{eintrag.titel}</h3>
+          <h3 data-testid="postfach-brief-titel">
+            <SpielerNamenText text={eintrag.titel} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
+          </h3>
           <div className="ibx-von">
             <span>
               Von <b>{ABSENDER_WORT[eintrag.absender]}</b>
@@ -168,7 +177,7 @@ export default function EreignisBrief({
       <div className="ibx-pb ibx-sc" style={{ gap: 0 }} data-testid="ereignis-brief" data-ereignis={eintrag.katalogNr} data-offen={offen ? "1" : "0"}>
         {(eintrag.text ?? []).map((absatz) => (
           <p key={absatz} className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-text">
-            {offen ? textVorDerWahl(absatz) : absatz}
+            <SpielerNamenText text={offen ? textVorDerWahl(absatz) : absatz} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
           </p>
         ))}
         {eintrag.kacheln?.length ? (
