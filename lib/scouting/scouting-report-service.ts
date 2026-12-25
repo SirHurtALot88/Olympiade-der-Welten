@@ -252,7 +252,13 @@ export function buildScoutingReport(input: {
           soc: bereichRelativ(bereichSkala, player, "soc") ?? 0,
         }
       : null,
-    axisOrbitMarke: Object.fromEntries(axisImpact.map((zeile) => [zeile.axis, bereichSkala(zeile.before ?? 0)])),
+    // Dieselben Zahlen wie auf den Karten der eigenen Spieler (Schnitt der Attribute, relativ), nicht die Kernwerte.
+    axisOrbitMarke: Object.fromEntries(
+      axisImpact.map((zeile) => {
+        const beste = rosterPlayers.map((entry) => bereichRelativ(bereichSkala, entry, zeile.axis) ?? 0).sort((a, b) => b - a).slice(0, topCount);
+        return [zeile.axis, beste.length ? beste.reduce((summe, wert) => summe + wert, 0) / beste.length : 0];
+      }),
+    ),
     axisStars: {
       pow: revealedAxis.pow,
       spe: revealedAxis.spe,
