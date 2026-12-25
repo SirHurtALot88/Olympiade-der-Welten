@@ -256,11 +256,19 @@ export function restPunkteMax(verbleibend: number, maxJeSpieltag?: readonly numb
 }
 
 /** Zeile des Feld-Rennen-Ledgers, so schmal wie die Ansicht sie braucht. */
-export type VerlaufEintrag = { played: boolean; tagespunkte: number | null; cumulativePoints: number };
+export type VerlaufEintrag = {
+  played: boolean;
+  tagespunkte: number | null;
+  cumulativePoints: number;
+  /** Tabellenplatz in der Liga nach diesem Spieltag (`lib/standings/tabellen-verlauf.ts`). */
+  platz?: number | null;
+};
 export type SaisonVerlauf = {
   /** Spieltags-Nummern (1-basiert) in Reihenfolge — ALLE der Saison, gespielt oder nicht. */
   spieltage: Array<{ nummer: number; played: boolean }>;
   byTeamId: Record<string, VerlaufEintrag[]>;
+  /** Platz in der Liga vor dem ersten Spieltag (Startplatz). */
+  startPlatz?: Record<string, number>;
 };
 
 /**
@@ -323,9 +331,9 @@ export function formAusVerlauf(eintraege: readonly VerlaufEintrag[] | undefined 
 export type VerlaufsLinie = { teamId: string; raenge: Array<number | null>; punkte: Array<number | null> };
 
 /**
- * Rang je gespieltem Spieltag, GEZÄHLT INNERHALB DER LIGA des Teams (der Ledger selbst ordnet über
- * alle 32). Gleichstand an Punkten: der heutige Tabellenrang entscheidet — so endet die Linie genau auf
- * dem Platz, den die Tabelle zeigt. Der Verhältnis-Tiebreaker je Spieltag ist nicht gespeichert.
+ * Rang je gespieltem Spieltag, GEZÄHLT INNERHALB DER LIGA des Teams. Maßgeblich ist der Platz am Eintrag (`platz`,
+ * eine Quelle für alle Anzeigen). Nur ohne ihn (Stände ohne Ergebniszeilen) wird nach Punkten geordnet, bei Gleichstand
+ * nach dem heutigen Tabellenrang.
  */
 export function baueVerlaufsLinien(verlauf: SaisonVerlauf, zeilen: readonly SaisonstandZeile[]): { tage: number[]; linien: VerlaufsLinie[] } {
   const tage = verlauf.spieltage.filter((t) => t.played).map((t) => t.nummer);
@@ -345,7 +353,7 @@ export function baueVerlaufsLinien(verlauf: SaisonVerlauf, zeilen: readonly Sais
       mitPunkten.forEach((eintrag, platz) => {
         const linie = linien.get(eintrag.z.teamId);
         if (!linie) return;
-        linie.raenge.push(eintrag.p == null ? null : platz + 1);
+        linie.raenge.push(verlauf.byTeamId[eintrag.z.teamId]?.[index]?.platz ?? (eintrag.p == null ? null : platz + 1));
         linie.punkte.push(eintrag.p);
       });
     }

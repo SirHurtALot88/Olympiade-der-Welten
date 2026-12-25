@@ -11,6 +11,7 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { baueSpieltagsPunkteJeSpieltag } from "@/lib/foundation/season-matchday-points";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 import { ligaVonAusSpielstand, rangJeLiga } from "@/lib/season/liga-raenge";
+import { baueTabellenVerlauf, platzNachSpieltag, platzVorSpieltag } from "@/lib/standings/tabellen-verlauf";
 
 type RankDirection = "up" | "down" | "same" | "unknown";
 
@@ -308,6 +309,7 @@ export function buildMatchdaySummary(
   // Saisonstand ligalokal, ein Vorher/Nachher über alle 32 Teams wäre ein anderer Maßstab. Der
   // Tagesrang (`matchdayRank`) bleibt bewusst über alle Teams — er trägt das Spieltags-Podest.
   const ligaVon = ligaVonAusSpielstand(gameState);
+  const tabellen = baueTabellenVerlauf(gameState);
   const rankBefore = rangJeLiga(
     gameState.teams.map((team) => ({ teamId: team.teamId, teamName: team.name, points: beforePoints.get(team.teamId) ?? 0 })),
     ligaVon,
@@ -347,8 +349,13 @@ export function buildMatchdaySummary(
     .map<MatchdaySummaryTeamRow>((team) => {
       const scores = scoreByTeam.get(team.teamId);
       // Lieber leer als geraten: ohne vollstaendige Saisonsumme gibt es keinen Saison-Rang.
-      const beforeRank = seasonTotalsComplete ? rankBefore.get(team.teamId) ?? null : null;
-      const afterRank = seasonTotalsComplete ? rankAfter.get(team.teamId) ?? null : null;
+      // Plätze aus der einen Quelle (`tabellen-verlauf.ts`); die Punktesumme oben bleibt nur für Tage, die die Tabelle noch nicht trägt.
+      const beforeRank = seasonTotalsComplete
+        ? platzVorSpieltag(tabellen, matchdayId ?? "", team.teamId) ?? rankBefore.get(team.teamId) ?? null
+        : null;
+      const afterRank = seasonTotalsComplete
+        ? platzNachSpieltag(tabellen, matchdayId ?? "", team.teamId) ?? rankAfter.get(team.teamId) ?? null
+        : null;
       const rankDelta = beforeRank != null && afterRank != null ? beforeRank - afterRank : null;
       const d1Score = scores?.d1Score ?? null;
       const d2Score = scores?.d2Score ?? null;

@@ -53,6 +53,7 @@ const CSS = `
   background:rgba(232,194,106,.12);color:#E8C26A;font-weight:900;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
 .oly-podmarke i{display:inline-flex;gap:2px;font-style:normal}
 .oly-podmarke i b{width:9px;height:9px;border-radius:2px;background:#E8C26A}
+.oly-vorraum .oly-neu-versuchen{padding:9px 18px;border-radius:10px;border:1px solid #E8C26A;background:rgba(232,194,106,.16);color:#E8C26A;font-weight:800;cursor:pointer}
 .oly-vorraum h2.oly-vorraum-titel{margin:0;font-size:clamp(28px,3.2vw,52px);letter-spacing:.02em;text-transform:uppercase}
 .oly-vorraum .gk{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#9aa7ba}
 .oly-vorraum .duo,.oly-vorraum .vier{display:flex;gap:14px;align-items:stretch;justify-content:center;flex-wrap:wrap;width:min(1500px,100%)}
@@ -174,6 +175,20 @@ function Teamkarte({ team, disziplinName }: { team: VorraumTeam; disziplinName: 
   );
 }
 
+/**
+ * Etwas hält den Weg in die Arena auf: `fehler` = gescheitert (der Hauptknopf wird zu „Neu versuchen“), sonst dauert es nur ungewöhnlich lange
+ * (Nebenknopf, das Laden läuft weiter). Der Vorraum bleibt in beiden Fällen stehen.
+ */
+export type VorraumStoerung = { text: string; fehler: boolean; onErneut: () => void };
+
+function StoerungZeile({ stoerung }: { stoerung: VorraumStoerung }) {
+  return (
+    <span className="stoer" role={stoerung.fehler ? "alert" : "status"} data-testid="arena-vorraum-stoerung" data-fehler={stoerung.fehler ? "1" : "0"}>
+      <b>{stoerung.text}</b>
+    </span>
+  );
+}
+
 /** Vorgemerkter Start („Zur Arena“ während des Ladens), über Komponentenwechsel hinweg; `null` = nichts vorgemerkt. */
 const vormerkStand: { schluessel: string | null; bis: number } = { schluessel: null, bis: 0 };
 /** Ein Merker gilt höchstens so lange (ms), damit ein altes Vormerken beim späteren Zurückkommen nicht von allein startet. */
@@ -187,6 +202,7 @@ export function ArenaLadebild({
   teams,
   schritte,
   ausblick,
+  stoerung = null,
 }: {
   disziplinName: string;
   disziplinNr: number;
@@ -195,6 +211,7 @@ export function ArenaLadebild({
   teams: VorraumTeam[];
   schritte: LadeSchritt[];
   ausblick: VorraumAusblick | null;
+  stoerung?: VorraumStoerung | null;
 }) {
   return (
     <div className="oly-vorraum" data-testid="arena-laden" role="status" aria-live="polite">
@@ -219,6 +236,14 @@ export function ArenaLadebild({
           </div>
         ))}
       </div>
+      {stoerung ? (
+        <div role={stoerung.fehler ? "alert" : "status"} data-testid="arena-vorraum-stoerung" data-fehler={stoerung.fehler ? "1" : "0"} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, flexWrap: "wrap" }}>
+          <b>{stoerung.text}</b>
+          <button type="button" className="oly-neu-versuchen" data-testid="arena-neu-versuchen" onClick={stoerung.onErneut}>
+            Neu versuchen
+          </button>
+        </div>
+      ) : null}
       <div className="oly-lade-fakten">
         <div>
           <b>Gezeigt = gebucht</b>
@@ -1057,6 +1082,7 @@ export function ArenaVorstellung({
   ladeAnteil = null,
   ladeText = null,
   warnung = null,
+  stoerung = null,
 }: {
   disziplinName: string;
   disziplinNr: number;
@@ -1084,6 +1110,7 @@ export function ArenaVorstellung({
    * Aufstellung statt auf einer eigenen Zwischenseite (19.12., Chris: der Zwischenschirm ist überflüssig).
    */
   warnung?: { kurz: string; lang: string } | null;
+  stoerung?: VorraumStoerung | null;
 }) {
   const art = tafel.art;
   // Große Staffel: die ganze Liga in einem Rennen. Vier Spalten reichen dafür nicht, die Tafel wird zur Liste.
@@ -1290,6 +1317,7 @@ export function ArenaVorstellung({
               </>
             )}
           </span>
+          {stoerung ? <StoerungZeile stoerung={stoerung} /> : (
           <div className="leg">
             <span>
               <i style={{ background: "var(--k-red)" }} />
@@ -1309,10 +1337,17 @@ export function ArenaVorstellung({
             </span>
             <span>{tafel.teams.some((t) => t.zellen.some((z) => z?.eignungSpanne)) ? "Eignung: du mit Slot-Bonus, Gegner als Spanne aus deinem Scouting" : "Eignung: roh + Slot-Bonus, Gegner ohne Form, Moral"}</span>
           </div>
+          )}
           <button type="button" className="btn neben" data-testid="arena-vorstellung-quicksim" onClick={onQuickSim} disabled={quickSimGesperrt || !bereit}>
             <Ico n="vor" />
             Quick-Sim
           </button>
+          {stoerung ? (
+            <button type="button" className={`btn ${stoerung.fehler ? "haupt" : "neben"}`} data-testid="arena-neu-versuchen" onClick={stoerung.onErneut}>
+              Neu versuchen
+            </button>
+          ) : null}
+          {stoerung?.fehler ? null : (
           <button
             type="button"
             className={`btn haupt${bereit ? "" : " laedt"}`}
@@ -1342,6 +1377,7 @@ export function ArenaVorstellung({
               </>
             )}
           </button>
+          )}
         </div>
       </div>
     </div>
@@ -1394,6 +1430,7 @@ export function ArenaVorstellungAusSpielstand({
   matchdayId,
   art,
   attributeSheets,
+  gegnerOffen = false,
   verletzungsstand,
   mutatoren,
   kulisseVarianteId,
@@ -1406,6 +1443,8 @@ export function ArenaVorstellungAusSpielstand({
   matchdayId: string | null | undefined;
   art: "duell" | "pod";
   attributeSheets?: ReadonlyMap<string, Player["attributeSheetStats"]> | null;
+  /** Bögen des Gegners noch unterwegs: Zahlen, die daran hängen, bleiben leer (Scouting-Spannen nicht, die kommen aus dem Spielstand). */
+  gegnerOffen?: boolean;
   /** Verletzungsstand des Spieltags, derselbe wie im Kader-Adapter (Host: `verletzungsstandHeute`). */
   verletzungsstand?: ArenaVerletzungsstand | null;
   /** Mutator-Wurf dieser Disziplin (Host: `mutatorenByDisciplineId`). */
@@ -1421,6 +1460,7 @@ export function ArenaVorstellungAusSpielstand({
   bereit?: boolean;
   ladeAnteil?: number | null;
   ladeText?: string | null;
+  stoerung?: VorraumStoerung | null;
 }) {
   const teamSchluessel = teamIds.join("|");
   const tafel = useMemo(
@@ -1433,10 +1473,11 @@ export function ArenaVorstellungAusSpielstand({
         matchdayId,
         art,
         attributeSheets,
+        gegnerOffen,
         verletzungsstand,
         mutatoren,
       }),
-    [gameState, teamSchluessel, ownTeamId, disciplineId, matchdayId, art, attributeSheets, verletzungsstand, mutatoren],
+    [gameState, teamSchluessel, ownTeamId, disciplineId, matchdayId, art, attributeSheets, gegnerOffen, verletzungsstand, mutatoren],
   );
   const kulisse = kulisseFuerVorstellung(disciplineId, kulisseVarianteId);
   const kaufWarnung = useMemo(() => kaufphasenAnsage(gameState, ownTeamId), [gameState, ownTeamId]);

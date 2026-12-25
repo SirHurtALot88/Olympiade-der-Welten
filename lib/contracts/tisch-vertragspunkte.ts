@@ -1,0 +1,126 @@
+/**
+ * VERTRAGSPUNKTE AUSSERHALB DES DRAFTS (Doku `docs/regeln/vertrags-punkte.md`): was Verlaengerung, Vertragslose und der Kauf vom Klub
+ * zur gemeinsamen Rechnung (`vertrags-punkte-rechnung.ts`) beisteuern. Anbieten kann man in jedem Spielstand (Stempel `vertragsPunkte`);
+ * von sich aus verlangt der Spieler Rolle und Klauseln nur, wo die Verhandlungs-Stempel der neuen Spiele das schon tun.
+ */
+import type { GameState, KaderRolle, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { istOffenePraemie, rechneVertragsPunkte } from "@/lib/contracts/vertrags-punkte-rechnung";
+import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
+import { hatEgoAnspruch, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang } from "@/lib/market/kaderrolle";
+import { ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
+import { ausstiegBasisFuer, ausstiegGilt, ausstiegWunschFuer, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
+import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
+import { vertragsPunkteAktivFuer } from "@/lib/resolve/vertrags-punkte";
+import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
+import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
+
+/** Unter diese Kadergroesse rechnet die erwartete Rolle nicht: im halbleeren Kader waere sonst jeder „Star“. */
+const MINDEST_BEZUGSKADER = 12;
+
+/** Die Rolle, die er in diesem Kader erwartet: Rang nach Staerke, Egomanen und Ehrgeizige eine Stufe hoeher (wie beim Kauf). */
+export function erwarteteRolleImTeam(gameState: GameState, teamId: string, player: Player): KaderRolle {
+  const eigener = gameState.rosters.find((e) => e.teamId === teamId && e.playerId === player.id) ?? null;
+  const staerke = getPlayerRosterStrength(player, eigener);
+  let besser = 0;
+  let andere = 0;
+  for (const eintrag of gameState.rosters) {
+    if (eintrag.teamId !== teamId || eintrag.playerId === player.id) continue;
+    const spieler = gameState.players.find((p) => p.id === eintrag.playerId);
+    if (!spieler) continue;
+    andere += 1;
+    if (getPlayerRosterStrength(spieler, eintrag) > staerke) besser += 1;
+  }
+  return rolleMitEgo(rolleNachRang(besser + 1, Math.max(MINDEST_BEZUGSKADER, andere + 1)), hatEgoAnspruch(player));
+}
+
+const verlangtRolle = (gameState: GameState) => verhandlungSpielerAktivFuer(gameState);
+const verlangtKlauseln = (gameState: GameState) => verhandlungSpielraumAktivFuer(gameState) && verhandlungKlauselnAktivFuer(gameState);
+
+/** Seine Ausgangslage an diesem Tisch: bestehende Zusagen, sonst das, was er verlangt. */
+function ausgangsWahl(
+  gameState: GameState,
+  teamId: string,
+  player: Player,
+  eintrag: RosterEntry | null,
+  erwartet: KaderRolle,
+  basis: number,
+  praemieGefordert: boolean,
+): VertragsPunkteWahl {
+  const klausel = eintrag && ausstiegGilt(gameState, eintrag) ? eintrag.ausstiegsKlausel : null;
+  const laeuft = (gameState.seasonState.klauselVertraege ?? []).some((v) => istOffenePraemie(v, player.id, teamId));
+  return {
+    rolle: eintrag?.rollenVersprechen?.rolle ?? (verlangtRolle(gameState) ? erwartet : null),
+    ausstiegVielfaches: klausel ? ausstiegVielfachesBegrenzen(klausel.betrag / basis, klausel.betrag / basis) : null,
+    einsatzPraemie: laeuft || praemieGefordert,
+  };
+}
+
+function tischPunkte(
+  gameState: GameState,
+  teamId: string,
+  player: Player,
+  eintrag: RosterEntry | null,
+  preis: number | null,
+  wahl: VertragsPunkteWahl | null,
+): VertragsPunkteAnsicht | null {
+  if (!vertragsPunkteAktivFuer(gameState)) return null;
+  const erwartet = erwarteteRolleImTeam(gameState, teamId, player);
+  // Kein abgebender Verein (eigener Klub bzw. keiner): wie im Draft verlangt er hoechstens eine Einsatzpraemie.
+  const forderung = verlangtKlauseln(gameState) ? spielerForderungFuer(gameState, player.id, teamId, eintrag ? teamId : "", preis) : null;
+  const basis = ausstiegBasisFuer(gameState, player, preis);
+  return rechneVertragsPunkte(gameState, {
+    playerId: player.id,
+    teamId,
+    erwartet,
+    rolleOffen: !verlangtRolle(gameState),
+    bescheiden: nimmtTieferRolleGelassen(player),
+    forderung,
+    klauseln: { basis, wunsch: ausstiegWunschFuer(gameState, player, teamId) },
+    wahl: wahl ?? ausgangsWahl(gameState, teamId, player, eintrag, erwartet, basis, forderung?.art === "praemie"),
+  });
+}
+
+/** Verlaengerung: Ausgangslage sind die heutigen Zusagen; die neue Vereinbarung ersetzt sie. `wahl` `null` = Ausgangslage. */
+export function verlaengerungsPunkte(gameState: GameState, teamId: string, player: Player, eintrag: RosterEntry, wahl: VertragsPunkteWahl | null): VertragsPunkteAnsicht | null {
+  return tischPunkte(gameState, teamId, player, eintrag, eintrag.purchasePrice ?? null, wahl);
+}
+
+/** Vertragslose: kein bestehender Vertrag. */
+export function vertragslosPunkte(gameState: GameState, teamId: string, player: Player, preis: number | null, wahl: VertragsPunkteWahl | null): VertragsPunkteAnsicht | null {
+  return tischPunkte(gameState, teamId, player, null, preis, wahl);
+}
+
+/**
+ * Kauf vom Klub: Rolle und Verlangtes stehen schon im Spielergespraech. Hier nur, was man von sich aus zusaetzlich anbieten kann
+ * (`verlangt` = die Art, die er selbst fordert und die darum nicht doppelt erscheint).
+ */
+export function freiwilligePunkte(
+  gameState: GameState,
+  teamId: string,
+  player: Player,
+  preis: number | null,
+  verlangt: "ausstieg" | "praemie" | null,
+  wahl: VertragsPunkteWahl | null,
+): VertragsPunkteAnsicht | null {
+  if (!vertragsPunkteAktivFuer(gameState)) return null;
+  const ansicht = rechneVertragsPunkte(gameState, {
+    playerId: player.id,
+    teamId,
+    erwartet: null,
+    bescheiden: false,
+    forderung: null,
+    klauseln: { basis: ausstiegBasisFuer(gameState, player, preis), wunsch: ausstiegWunschFuer(gameState, player, teamId) },
+    wahl: {
+      rolle: null,
+      ausstiegVielfaches: verlangt === "ausstieg" ? null : (wahl?.ausstiegVielfaches ?? null),
+      einsatzPraemie: verlangt === "praemie" ? false : (wahl?.einsatzPraemie ?? false),
+    },
+  });
+  return { ...ansicht, ausstieg: verlangt === "ausstieg" ? null : ansicht.ausstieg, praemie: verlangt === "praemie" ? null : ansicht.praemie };
+}
+
+/** Der Faktor auf seine Forderung, in denselben Grenzen wie der Rollen-Faktor beim Kauf. */
+export function punkteFaktorVon(ansicht: VertragsPunkteAnsicht | null | undefined): number {
+  return Math.min(1.6, Math.max(0.85, ansicht?.faktor ?? 1));
+}

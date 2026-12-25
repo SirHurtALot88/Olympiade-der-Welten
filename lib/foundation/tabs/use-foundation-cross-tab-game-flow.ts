@@ -319,6 +319,7 @@ export function useFoundationCrossTabGameFlow(input: {
       gameFlowActionStep.stepId.startsWith("playoff_") ||
       gameFlowActionStep.stepId === "scouting_facilities" ||
       gameFlowActionStep.stepId === "choose_sponsor" ||
+      gameFlowActionStep.stepId.startsWith("saisonstart_") ||
       // Saisonende und Vorbereitung (Seiten-Check 22.12.): ein Schritt, ein Name. Sonst hiess der Knopf auf Start nach einer
       // Gebäude-Meldung aus dem Postfach und überall sonst „Saisonabrechnung“.
       gameFlowActionStep.stepId === "review_previous_season" ||

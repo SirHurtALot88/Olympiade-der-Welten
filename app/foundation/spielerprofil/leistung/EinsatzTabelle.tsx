@@ -321,7 +321,7 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
     return {
       ...basis,
       team: z.team ? (
-        <Tipp inhalt={tippTeam(z)} className={`spl-erg is-${(z.team.ergebnis ?? "o").toLowerCase()}`}>
+        <Tipp inhalt={tippTeam(z)} className={`splg-erg is-${(z.team.ergebnis ?? "o").toLowerCase()}`}>
           {z.team.ergebnis ?? NIX}
           {z.team.punkte != null ? <i>{de(z.team.punkte, z.team.punkte % 1 === 0 ? 0 : 1)} P</i> : null}
         </Tipp>
@@ -510,6 +510,22 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
     teamplatz: s.platzImTeam != null ? de(s.platzImTeam) : <Nix />,
     form: s.form != null ? de(s.form, 0) : <Nix />,
   };
+  // FC (Chris, 25.12.): dieselbe Rechnung wie die Kachel „Hochrechnung“, als Zeile unter der Tabelle. Ein Rang wird dafür nicht gerechnet.
+  const hoch = l.kopf.hochrechnung;
+  const fcZellen: Partial<Record<LeistungSpalte, ReactNode>> | null = hoch
+    ? {
+        disziplin: (
+          <Tipp
+            inhalt={<HoverListe titel="Forecast bis Saisonende" zeilen={[{ name: "Bisher gebucht", wert: `${de(hoch.gebucht)} PP` }, ...hoch.offen.map((o) => ({ name: `Spieltag ${o.spieltag}, ${label(o.disziplinId)} (erwartet)`, wert: de(o.erwartet) })), { name: "Forecast", wert: `${de(hoch.pp)} PP`, summe: true }]} fuss="Schätzung: geplante Einsätze mit Stammplatz, Ausfälle abgezogen." />}
+          >
+            <span className="spl-dname">FC Saisonende</span>
+          </Tipp>
+        ),
+        gegner: <span className="spl-gname">{`Prognose: ${hoch.einsaetze} ${hoch.einsaetze === 1 ? "Einsatz" : "Einsätze"}`}</span>,
+        pp: <b>{de(hoch.pp)}</b>,
+        ppg: de(hoch.pp),
+      }
+    : null;
 
   return (
     <section className="spl-tafel spl-einsaetze" data-testid="spielerprofil-einsatztabelle">
@@ -522,9 +538,9 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
           </button>
         ) : null}
       </header>
-      {l.summe.spieltage === 0 && l.summe.einsaetze === 0 ? <p className="spl-leer">{leer}</p> : null}
+      {l.summe.spieltage === 0 && l.summe.einsaetze === 0 ? <p className="splg-leer">{leer}</p> : null}
       <div className="spl-tabelle" role="table" aria-label={`${saisonName}: Einsatz für Einsatz`} style={{ ["--spl-spalten" as string]: GRID }}>
-        <div className="spl-kopf" role="rowgroup">
+        <div className="splg-kopf" role="rowgroup">
           <div className="spl-gruppen" aria-hidden="true">
             {GRUPPEN.map(([titel, n], i) => (
               <span key={titel} style={{ gridColumn: `${GRUPPEN.slice(0, i).reduce((a, [, c]) => a + c + 1, 1)} / span ${n}` }}>
@@ -548,7 +564,7 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
           {zeilen.map(zeile)}
         </div>
         <div className="spl-fuss" role="rowgroup">
-          {[["summe", summeZellen] as const, ["schnitt", schnittZellen] as const].map(([art, k]) => (
+          {[["summe", summeZellen] as const, ["schnitt", schnittZellen] as const, ...(fcZellen ? [["fc", fcZellen] as const] : [])].map(([art, k]) => (
             <div key={art} role="row" className={`spl-z is-${art}`} data-testid={`spielerprofil-leistung-${art}`}>
               {SPALTEN.map((sp, i) =>
                 sp ? (

@@ -23,7 +23,9 @@ import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
 import { draftStammMassstab, draftVertragsPunkte } from "@/lib/draft/draft-vertragspunkte";
-import { praemieJeEinsatz } from "@/lib/market/spieler-klauseln";
+import { ausstiegBisSaisonNr, praemieJeEinsatz } from "@/lib/market/spieler-klauseln";
+import { vertragslosPunkte } from "@/lib/contracts/tisch-vertragspunkte";
+import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
 import type { VertragsPunkteAnsicht } from "@/lib/contracts/vertrags-punkte";
 import { draftExtraHandgeld, handgeldBlockiertNicht, handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldHoverText } from "@/lib/contracts/handgeld";
@@ -1325,8 +1327,10 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       : null;
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
   // VERHANDLUNG-SPIELER (S5): das versprochene Rollen-Gewicht skaliert die Forderung (nicht das Gebot); begrenzt auf 0,85 bis 1,6 (Reserve statt Star = +50 %).
+  // VERTRAGS_PUNKTE: am Tisch eines Vertragslosen dieselbe Stellschraube (am Draft-Tisch wirkt sie ueber `draftForderung`).
+  const gewichtKauf = params.draftVerhandlung === true ? params.rollenFaktor : (params.rollenFaktor ?? felder.vertragsPunkte?.faktor);
   const rollenFaktorKauf =
-    params.draftFestkonditionen === true || typeof params.rollenFaktor !== "number" || !Number.isFinite(params.rollenFaktor) ? 1 : Math.min(1.6, Math.max(0.85, params.rollenFaktor));
+    params.draftFestkonditionen === true || typeof gewichtKauf !== "number" || !Number.isFinite(gewichtKauf) ? 1 : Math.min(1.6, Math.max(0.85, gewichtKauf));
   const gehaltskurveFaktorKauf = (params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player)) * rollenFaktorKauf;
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
@@ -1986,11 +1990,15 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     blockingReasons.push(seasonOneMarketBlocker);
   }
 
-  // VERTRAGS_PUNKTE (24.12.): Rolle und Klauseln gibt es hier nur am Draft-Tisch eines Menschen.
+  // VERTRAGS_PUNKTE (24.12.): Rolle und Klauseln am Tisch eines Menschen — Draft oder Vertragslose (Klubs: Spielergespraech).
   const vertragsPunkte =
-    params.draftVerhandlung === true && params.vertragsPunkte !== undefined && player && team
-      ? draftVertragsPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte)
-      : null;
+    params.vertragsPunkte === undefined || !player || !team
+      ? null
+      : params.draftVerhandlung === true
+        ? draftVertragsPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte)
+        : !params.auslandKlubId && !params.klubAbloese && !params.purchasePriceOverrideReason && istVertragslos(gameState, player.id)
+          ? vertragslosPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte)
+          : null;
 
   const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary } = verhandlungsGedaechtnis(
     gameState,
@@ -3643,11 +3651,18 @@ export function executeLocalTransfermarktBuy(eingabe: TransfermarktBuyParams): T
     ...eingabe,
     fuerFenster: false,
     ...(eingabe.zusage
-      ? { contractLength: eingabe.zusage.laufzeit, contractShape: eingabe.zusage.form, offeredSalary: eingabe.zusage.gehalt, marketingKlausel: (eingabe.zusage.klausel ?? undefined) as TransfermarktBuyParams["marketingKlausel"] }
+      ? {
+          contractLength: eingabe.zusage.laufzeit,
+          contractShape: eingabe.zusage.form,
+          offeredSalary: eingabe.zusage.gehalt,
+          marketingKlausel: (eingabe.zusage.klausel ?? undefined) as TransfermarktBuyParams["marketingKlausel"],
+          ...(eingabe.zusage.punkte ? { vertragsPunkte: eingabe.zusage.punkte } : {}),
+        }
       : {}),
   };
   // Ein Auslandskauf bucht Klubkasse, Vertrag und Kader in EINEM Schreibvorgang, das kann nur der direkte Weg.
-  const runContext = params.auslandKlubId ? null : getLocalRunContext(params);
+  // Auch Rolle und Klauseln am Tisch der Vertragslosen bucht nur der direkte Weg (den Draft-Pick bucht `liga-draft-dienst`).
+  const runContext = params.auslandKlubId || (params.draftVerhandlung !== true && params.vertragsPunkte !== undefined) ? null : getLocalRunContext(params);
   if (runContext) {
     const fastResult = executeFastLocalTransfermarktBatchBuy(params, runContext);
     if (fastResult) return fastResult;
@@ -3781,11 +3796,23 @@ export function executeLocalTransfermarktBuy(eingabe: TransfermarktBuyParams): T
    * Spieler in einen Kader, und nur dann ist etwas zu tun (611 µs je Aufruf ueber 2984 Spieler
    * gemessen — bei jedem Klick waere das eine Datenreparatur, hier ist es einmal je Kauf).
    */
+  // VERTRAGS_PUNKTE: Zusagen vom Tisch der Vertragslosen (den Draft-Pick bucht `liga-draft-dienst`).
+  const mitPunkten =
+    params.draftVerhandlung !== true && preview.vertragsPunkte
+      ? wendeVertragsPunkteAn(nextStateMitKlub, {
+          playerId: params.playerId,
+          teamId: params.teamId,
+          ansicht: preview.vertragsPunkte,
+          gehalt: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
+          bisSaisonNr: ausstiegBisSaisonNr(save.gameState, preview.contractLength, null),
+          praemieId: `praemie:${transferHistoryId}`,
+        })
+      : nextStateMitKlub;
   // TRANSFER-BILANZ (07.12.): die Erwartung des Vorstands wird mit der Unterschrift eingefroren (OVR-Rang im Kader, Marktwert, Moral).
   const nextState = friereKaufErwartungEin(
     applyDefaultTrainingFieldsToRosteredPlayers(
       entferneEntwurfNachUnterschrift(
-        applyTransferBudgetSpend(nextStateMitKlub, params.teamId, abloeseBarSlow + handgeldBetragSlow),
+        applyTransferBudgetSpend(mitPunkten, params.teamId, abloeseBarSlow + handgeldBetragSlow),
         { teamId: params.teamId, playerId: params.playerId },
       ),
     ),

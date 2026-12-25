@@ -192,6 +192,12 @@ export const ATTRIBUT_GRENZEN_7: readonly number[] = [80, 70, 60, 45, 38, 30];
  */
 export const BELASTUNG_GRENZEN_7: readonly number[] = [-12, -25, -37, -50, -65, -80];
 
+/**
+ * Abdeckung im Draft (Chris, 24.12.): Spieler gegen gebrauchte Plaetze einer Disziplin. Wert = Spieler minus Plaetze, Skala „Fest“:
+ * mehr als genug blau, genau genug gruen, einer fehlt gelb, zwei fehlen orange, mehr rot.
+ */
+export const ABDECKUNG_GRENZEN_7: readonly number[] = [1, 0, 0, -1, -2, -2];
+
 /** Die drei Skalen: `absolut` = alle Spieler im Spiel, `liga` = beste sechs je Kader der eigenen Liga bzw. die Teams der Liga, `fest` = feste Grenzen. */
 export type StufenSkala = "absolut" | "liga" | "fest";
 export const SKALA_SCHILD: Readonly<Record<StufenSkala, string>> = { absolut: "Absolut", liga: "Liga", fest: "Fest" };

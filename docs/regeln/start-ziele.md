@@ -60,3 +60,14 @@ Chris (24.12.): „dann müsste die wahl dort ja auch ausgegraut sein und nicht 
 - Vor und im Startdraft: alle Stufen grau, fest „Normal“, keine Punkte, kein Vertrauen, kein Anzapfen. Gilt für Menschen, KI und jeden Serverweg (`lib/finance/draft-ruecklage.ts`).
 - Ab dem nächsten Vorstandsgespräch normal wählbar. Schon unterschriebene Vereinbarungen bleiben (nach dem Draft hält „Eisern“ weiter mehr Geld zurück als „Normal“).
 - Gilt auch für laufende Spiele, die noch vor dem Draft stehen (Stempel beim Laden). Rückweg `OLY_DRAFT_RUECKLAGE_FEST=alt`.
+
+## Saisonstart-Wahlen (25.12.)
+
+**Chris, 25.12.:** „dauerkarten muss im flow gewählt werden“, „markenbotschafter auch“, „kapitän benenne muss auch in den flow, überleg ob noch was rein muss wo man jemanden nominiert oder wählt was noch nciht hart im flow ist und füge das ein“.
+
+- Zwei Sammelschritte, jede Saison vor Spieltag 1 (`lib/foundation/saisonstart-wahlen.ts`, Fenster `app/foundation/saisonstart/SaisonstartSammel.tsx`):
+  **Verein** (nach dem Sponsor): Dauerkarten, Werbegeld-Aufteilung. **Mannschaft** (nach den Transfers): Kapitän und Vize, Markenbotschafter, Trainingshärte, Prämien.
+- Je Zeile Stand, Vorschlag aus der vorhandenen Rechnung und ein Satz Grund; „Alle Vorschläge übernehmen“. Solange etwas offen ist, führt „Weiter“ dorthin, und allein am Rechner wartet die Arena.
+- KI, delegierte Bereiche und der gemeinsame Raum werden nicht aufgehalten; ohne Wahl gilt, was vorher galt. Eine schon getroffene Wahl zählt.
+- Verlässt der Kapitän oder der Botschafter den Klub, kommt eine Aufgabe in die Inbox. Die Neuwahl ist dann auch mitten in der Saison frei und kostet keine Moral.
+- Bewusst nicht drin: Ticketpreise (gibt es nicht), Entwicklungsplätze (ergeben sich aus dem Kader), Scouting-Aufträge (Chefscout läuft von selbst), Gebäude, Kredit und Formkarten (freiwillig bzw. je Spieltag).

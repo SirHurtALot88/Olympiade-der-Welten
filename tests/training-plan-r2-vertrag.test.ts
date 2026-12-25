@@ -18,7 +18,8 @@ const seite = fs.readFileSync(path.join(wurzel, "app/foundation/training-modern/
 describe("Plan Runde 2: keine zweite Formel", () => {
   it("die Zahlen kommen aus der Heatmap-Rechnung und der Buchungsfunktion, nicht aus der Seite", () => {
     expect(quelle).toContain("baueZielHeatmap");
-    expect(quelle).toContain("spBisSaisonende");
+    // 25.12.: offene Änderungen der Kaderliste rechnen mit derselben Prognose wie die Übersicht (nur Trainingspunkte).
+    expect(quelle).toContain("trainingsPunkteBisSaisonende");
     expect(quelle).toContain("prognostiziereTrainingAbRueckkehr");
     expect(quelle).toContain("baueWirkungVergleich");
     // keine eigene Budget- oder Zuwachsrechnung in der Oberflaeche
@@ -65,7 +66,7 @@ describe("Plan Runde 2: Heatmap und Vorlieben im Aussehen", () => {
     expect(quelle).toContain("training-plan-sort-");
     expect(quelle).toMatch(/kopf\("name", "Spieler"/);
     expect(quelle).toMatch(/kopf\("vorlieben", "Vorlieben"/);
-    expect(quelle).toMatch(/kopf\("sp", "AP"/);
+    expect(quelle).toMatch(/kopf\("sp", "Training"/);
     expect(quelle).toMatch(/kopf\("stufe", "Scouting"\)/);
   });
 });

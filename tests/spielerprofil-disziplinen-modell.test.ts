@@ -150,6 +150,17 @@ describe("Disziplinen-Modell: eigener Spieler", () => {
     expect(baueDisziplinenModell(e).zeilen.find((z) => z.id === plan.id)!.naechster!.gesetzt).toBe(true);
     expect(baueDisziplinenModell({ ...e, eigen: false }).zeilen.find((z) => z.id === plan.id)!.naechster!.gesetzt).toBe(false);
   });
+
+  it("markiert Verletzungs-Tage auch in der Zukunft und überspringt sie beim nächsten Termin", () => {
+    const e = eingabe(60);
+    e.data.injuryHistoryRows = [{ seasonId: "season-3", matchdayId: "matchday-2", matchdaysMissed: 3, diagnose: "Knie" }] as never;
+    const zeilen = baueDisziplinenModell(e).zeilen;
+    const imAusfall = zeilen.flatMap((z) => z.saison.termine.filter((t) => t.spieltag >= 3 && t.spieltag <= 5));
+    expect(imAusfall.length).toBeGreaterThan(0);
+    for (const t of imAusfall) expect(t).toMatchObject({ status: "verletzt", diagnose: "Knie", kommt: true });
+    for (const z of zeilen) if (z.naechster) expect(z.naechster.spieltag).toBeGreaterThan(5);
+    expect(zeilen.some((z) => !z.naechster && z.faelltAus)).toBe(zeilen.some((z) => z.saison.termine.some((t) => t.spieltag >= 3) && z.saison.termine.filter((t) => t.spieltag >= 3).every((t) => t.status === "verletzt")));
+  });
 });
 
 describe("Disziplinen-Modell: Scouting-Nebel", () => {

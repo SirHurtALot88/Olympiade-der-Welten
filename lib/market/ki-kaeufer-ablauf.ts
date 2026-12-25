@@ -21,6 +21,7 @@ import { mitTauschAbgang } from "@/lib/ai/ki-tausch";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
+import { ausstiegWirktOhneKlauselStempel } from "@/lib/resolve/vertrags-punkte";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 
@@ -54,7 +55,7 @@ export function legeKiAngebote(gameState: GameState): GameState {
     const budget = kiKaeuferBudget(stand, gebot.teamId);
     const klausel = roster.ausstiegsKlausel;
     let zahlweise: { betrag: number; sofort: number; raten: number } | null;
-    if (verhandlungKlauselnAktiv(stand) && klausel && ausstiegGilt(stand, roster) && klausel.betrag <= zb + KI_KAEUFER.eps && klausel.betrag <= budget.kasseFrei + KI_KAEUFER.eps) {
+    if ((verhandlungKlauselnAktiv(stand) || ausstiegWirktOhneKlauselStempel(stand)) && klausel && ausstiegGilt(stand, roster) && klausel.betrag <= zb + KI_KAEUFER.eps && klausel.betrag <= budget.kasseFrei + KI_KAEUFER.eps) {
       // Die Ausstiegsklausel zieht er sofort und ohne Raten (so ist sie gemeint); der Vorgang nimmt das Angebot gleich an.
       zahlweise = { betrag: klausel.betrag, sofort: klausel.betrag, raten: 0 };
     } else {

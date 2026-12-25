@@ -81,7 +81,10 @@ import { listenAnnahmeAb, listenVerkaufFrei } from "@/lib/market/ki-markt-annahm
 import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
 import { registriereKlauselVertraege } from "@/lib/finance/klauseln-buchung";
 import { altePromisedRole, nimmtTieferRolleGelassen, rollenFaktor, rollenInfo } from "@/lib/market/kaderrolle";
-import { ausstiegGilt, klauselFaktor, mitGewaehrterForderung, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
+import { ausstiegWirktOhneKlauselStempel } from "@/lib/resolve/vertrags-punkte";
+import { freiwilligePunkte } from "@/lib/contracts/tisch-vertragspunkte";
+import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
+import { ausstiegBisSaisonNr, ausstiegGilt, klauselFaktor, mitGewaehrterForderung, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { istGelistet } from "@/lib/market/transferliste";
@@ -279,7 +282,7 @@ export function legeAngebotAn(
   const klauseln = verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState)) : null;
   // VERHANDLUNG-KLAUSELN (S8): erreicht das Gebot die Ausstiegsklausel des Spielers (alles sofort), ist es sofort angenommen, ohne Antwort des Verkaeufers.
   const klausel = roster.ausstiegsKlausel;
-  const ausstieg = verhandlungKlauselnAktiv(gameState) && ausstiegGilt(gameState, roster) && klausel != null && betrag >= klausel.betrag - 1e-9 && ratenPlan.raten === 0;
+  const ausstieg = (verhandlungKlauselnAktiv(gameState) || ausstiegWirktOhneKlauselStempel(gameState)) && ausstiegGilt(gameState, roster) && klausel != null && betrag >= klausel.betrag - 1e-9 && ratenPlan.raten === 0;
   // Hoechste vergebene Nummer + 1: die Liste wird gekappt, ihre Laenge wiederholt sich also und gaebe zwei Angeboten dieselbe Kennung.
   const nummer = (gameState.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gameState.season.id).reduce((max, eintrag) => Math.max(max, Number(eintrag.id.slice(eintrag.id.lastIndexOf("-") + 1)) || 0), 0) + 1;
   const angebot: AngebotVorgangRecord = {
@@ -671,7 +674,7 @@ export function verhandlungsWunschFuer(
       spieltag: probe?.spieltagBonus ? klauselWertWort(werte.spieltag, preis.richtpreis) : null,
     };
   }
-  return { ok: true, richtpreis: preis.richtpreis, wunsch: verhandlungsWunsch(preis.richtpreis), lage: kontext.lage, satz: kontext.satz, geduld: stand.geduld, sperreRest: 0, vorliebe: kontext.vorliebe, hinweis, interessen: [...(preis.interessen?.gruende ?? []), ...(preis.wichtigkeit && preis.wichtigkeit.faktor > 1 ? [{ art: "wichtigkeit" as const, text: preis.wichtigkeit.satz }] : [])], ...(klauselWorte ? { klauselWorte } : {}), ...(verhandlungKlauselnAktiv(gameState) && ausstiegGilt(gameState, roster) && roster.ausstiegsKlausel ? { ausstieg: { betrag: roster.ausstiegsKlausel.betrag, bisSaisonNr: roster.ausstiegsKlausel.bisSaisonNr } } : {}) };
+  return { ok: true, richtpreis: preis.richtpreis, wunsch: verhandlungsWunsch(preis.richtpreis), lage: kontext.lage, satz: kontext.satz, geduld: stand.geduld, sperreRest: 0, vorliebe: kontext.vorliebe, hinweis, interessen: [...(preis.interessen?.gruende ?? []), ...(preis.wichtigkeit && preis.wichtigkeit.faktor > 1 ? [{ art: "wichtigkeit" as const, text: preis.wichtigkeit.satz }] : [])], ...(klauselWorte ? { klauselWorte } : {}), ...((verhandlungKlauselnAktiv(gameState) || ausstiegWirktOhneKlauselStempel(gameState)) && ausstiegGilt(gameState, roster) && roster.ausstiegsKlausel ? { ausstieg: { betrag: roster.ausstiegsKlausel.betrag, bisSaisonNr: roster.ausstiegsKlausel.bisSaisonNr } } : {}) };
 }
 
 /** Die Antwort der Verkaeufer-KI auf ein offenes Angebot. Rein, ohne Wuerfel. */
@@ -1264,6 +1267,9 @@ function fuehreEinsAus(
   const mindestGehalt = mindestGehaltImWechsel(snapshot, roster);
   // VERHANDLUNG-KLAUSELN (S8): seine Forderung (Ausstiegsklausel, Einsatzpraemie) wirkt auf sein Gehalt: gewaehrt billiger, abgelehnt teurer (wie im Gespraech gezeigt).
   const forderung = einig && verhandlungKlauselnAktiv(snapshot) ? spielerForderungFuer(sicht, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag) : null;
+  // VERTRAGS_PUNKTE: was der Mensch ihm von sich aus angeboten hat (gerechnet auf dem Stand vor dem Verkauf, wie im Gespraech).
+  const freiSpieler = einig?.freiwillig ? sicht.players.find((p) => p.id === angebot.playerId) ?? null : null;
+  const freiwillig = freiSpieler && einig?.freiwillig ? freiwilligePunkte(sicht, angebot.kaeuferTeamId, freiSpieler, angebot.betrag, forderung?.art ?? null, { rolle: null, ...einig.freiwillig }) : null;
   try {
     const verkauf = ausland ? { activePlayerRemoved: true } : executeLocalTransfermarktSell({
       saveId: input.saveId,
@@ -1308,7 +1314,7 @@ function fuehreEinsAus(
             contractLength: einig.laufzeit,
             contractShape: einig.form,
             promisedRole: altePromisedRole(einig.rolle),
-            rollenFaktor: Math.round(rollenFaktor(aktuell.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spielerObjekt)) * klauselFaktor(forderung, Boolean(einig.klausel), einig.klauselVielfaches) * 10000) / 10000,
+            rollenFaktor: Math.round(rollenFaktor(aktuell.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spielerObjekt)) * klauselFaktor(forderung, Boolean(einig.klausel), einig.klauselVielfaches) * (freiwillig?.faktor ?? 1) * 10000) / 10000,
           }
         : {}),
       bypassSoldThisSeasonCooldown: true,
@@ -1359,6 +1365,20 @@ function fuehreEinsAus(
       if (nach) {
         const mitForderung = mitGewaehrterForderung(nach.gameState, { angebotId: angebot.id, playerId: angebot.playerId, kaeuferTeamId: angebot.kaeuferTeamId, forderung, gehalt: einig.gehalt, vielfaches: einig.klauselVielfaches ?? null, laufzeit: einig.laufzeit });
         if (mitForderung !== nach.gameState) input.persistence.saveSingleplayerState(input.saveId, mitForderung, { status: nach.status });
+      }
+    }
+    if (einig && freiwillig) {
+      const nach = input.persistence.getSaveById(input.saveId);
+      if (nach) {
+        const mitFreiwillig = wendeVertragsPunkteAn(nach.gameState, {
+          playerId: angebot.playerId,
+          teamId: angebot.kaeuferTeamId,
+          ansicht: freiwillig,
+          gehalt: einig.gehalt,
+          bisSaisonNr: ausstiegBisSaisonNr(nach.gameState, einig.laufzeit, null),
+          praemieId: `praemie:frei-${angebot.id}`,
+        });
+        if (mitFreiwillig !== nach.gameState) input.persistence.saveSingleplayerState(input.saveId, mitFreiwillig, { status: nach.status });
       }
     }
     // VERHANDLUNG-KLAUSELN (S7): erst jetzt, wo der Wechsel steht, gelten Weiterverkaufsanteil und Einsatz-Bonus; sie werden spaeter automatisch gebucht.

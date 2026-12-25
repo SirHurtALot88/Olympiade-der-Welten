@@ -195,6 +195,13 @@ describe("Gegner: exakt, roh + Slot-Bonus, ohne Tagesmodifikatoren; Formkarte ve
     expect(tafel.teams[1]!.zellen[0]!.roh).toBe(61);
   });
 
+  it("solange die Boegen des Gegners fehlen, bleibt seine Zahl offen statt falsch; die eigene steht schon (25.12.)", () => {
+    const offen = baueVorstellungsTafel({ gameState: gs, teamIds: ["a", "b"], ownTeamId: "a", disciplineId: "hockey", matchdayId: MD, art: "duell", gegnerOffen: true });
+    expect(offen.teams[1]!.zellen[0]!.name).toBe(tafel.teams[1]!.zellen[0]!.name);
+    expect(offen.teams[1]!.zellen.every((z) => z?.eignung == null && z?.roh == null)).toBe(true);
+    expect(offen.teams[0]!.zellen[0]!.eignung).toBe(tafel.teams[0]!.zellen[0]!.eignung);
+  });
+
   it("Gegner traegt weder Form noch Moral noch Karte, und keine Eigen-Infos (Karte verdeckt)", () => {
     const gegner = tafel.teams[1]!;
     for (const zelle of gegner.zellen) {

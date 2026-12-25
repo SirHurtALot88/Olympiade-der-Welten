@@ -93,14 +93,9 @@ export default function WerbeklauselBlock({ geschlecht, zeilen, gewaehlt, vonKi,
         })}
       </div>
       {aktuell.ergebnis ? (
-        <div className="wk-sum" data-testid="wk-summe">
+        <div className="wk-sum" data-testid="wk-summe" title={`Gehalt ${betragC(aktuell.gehalt * n)}, an ${pronomen(geschlecht).ihn} ${betragC(aktuell.ergebnis.anIhn * n)} (Moral +${aktuell.ergebnis.moralZuschlag}).${vonKi ? " KI-Wahl nach Finanzwert, du kannst sie überschreiben." : ""}`}>
           <span>
-            Über {n} {n === 1 ? "Saison" : "Saisons"}: Gehalt <b className="t">{betragC(aktuell.gehalt * n)}</b> · ans Team <b className="t">{betragC(aktuell.ergebnis.ansTeam * n)}</b> · an {pronomen(geschlecht).ihn}{" "}
-            <b className="t">{betragC(aktuell.ergebnis.anIhn * n)}</b> (Moral +{aktuell.ergebnis.moralZuschlag})
-          </span>
-          <span>
-            Saldo gegen Standard: <b className={`t ${klasse(aktuell.saldo)}`}>{vz2(aktuell.saldo * n)} C</b>
-            {vonKi ? " · KI-Wahl nach Finanzwert, du kannst sie überschreiben" : ""}
+            Über {n} {n === 1 ? "Saison" : "Saisons"}: <b className="t plus">+{betragC(aktuell.ergebnis.ansTeam * n)}</b> ans Team · gegen Standard <b className={`t ${klasse(aktuell.saldo)}`}>{vz2(aktuell.saldo * n)} C</b>
           </span>
         </div>
       ) : null}
@@ -114,20 +109,14 @@ const mitVorzeichen = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x
 export function WerbesatzAnzeige({ geschlecht, zeile }: { geschlecht?: string | null; zeile: KlauselZeile }) {
   const e = zeile.ergebnis;
   if (!e) return null;
+  const moralGrund = satzMoralGrundText(e.satzMoralGewicht, e.satzMoralGruende);
+  const erklaerung = `Werbesatz deines Teams: ${WERBESATZ_NAMEN[String(zeile.klausel) as "-1" | "0" | "1"]}, festgelegt im Marketing. Je Saison ${betragC(e.ansTeam)} ans Team (${e.teamAnteilProzent} % vom Werbegeld${e.netzGreift ? `, gedeckelt auf ${Math.round(e.netzAnteil * 100)} % vom Gehalt` : ""}), ${betragC(e.anIhn)} bleiben für ${pronomen(geschlecht).ihn}. Moral ${mitVorzeichen(e.moralZuschlag)} aus der Werbung, davon ${mitVorzeichen(e.satzMoral)} durch den Satz${moralGrund ? ` (${moralGrund})` : ""}.`;
   return (
-    <div className="wkl" data-testid="wk-teamsatz">
+    <div className="wkl wk-eine" data-testid="wk-teamsatz" title={erklaerung}>
       <h4>Werbung</h4>
-      <div className="wk-sum">
-        <span>
-          Werbesatz deines Teams: <b>{WERBESATZ_NAMEN[String(zeile.klausel) as "-1" | "0" | "1"]}</b>, festgelegt im Marketing.
-        </span>
-        <span>
-          Kasse: je Saison <b className="t">{betragC(e.ansTeam)}</b> ans Team ({e.teamAnteilProzent} % vom Werbegeld{e.netzGreift ? `, gedeckelt auf ${Math.round(e.netzAnteil * 100)} % vom Gehalt` : ""}), <b className="t">{betragC(e.anIhn)}</b> bleiben für {pronomen(geschlecht).ihn}.
-        </span>
-        <span>
-          Moral: <b className="t">{mitVorzeichen(e.moralZuschlag)}</b> aus der Werbung, davon {mitVorzeichen(e.satzMoral)} durch den Satz{satzMoralGrundText(e.satzMoralGewicht, e.satzMoralGruende) ? ` (${satzMoralGrundText(e.satzMoralGewicht, e.satzMoralGruende)})` : ""}.
-        </span>
-      </div>
+      <span>
+        <b className={`t ${klasse(e.ansTeam)}`}>{e.ansTeam > 0.004 ? "+" : ""}{betragC(e.ansTeam)}</b> je Saison ans Team · Moral <b className={`t ${klasse(e.moralZuschlag)}`}>{mitVorzeichen(e.moralZuschlag)}</b>
+      </span>
     </div>
   );
 }

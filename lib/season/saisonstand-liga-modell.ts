@@ -45,7 +45,7 @@ export type SaisonTeam<Z> = {
   id: string;
   zeile: Z;
   platz: number;
-  /** Platz in der Liga nach dem vorletzten gewerteten Spieltag; `null` vor dem zweiten. */
+  /** Platz in der Liga vor dem letzten gewerteten Spieltag (nach Spieltag 1: Startplatz); `null` ohne Angabe. */
   vorPlatz: number | null;
   /** Plätze gewonnen (+) oder verloren (−) am letzten gewerteten Spieltag, IN DER LIGA gezählt. */
   wechsel: number | null;
@@ -142,7 +142,8 @@ export function baueLigaModell<Z extends SaisonstandZeile>(eingang: LigaModellEi
   const teams = zeilen.map((z, index): SaisonTeam<Z> => {
     const platz = z.rank ?? index + 1;
     const raenge = (linieVon.get(z.teamId) ?? []).filter((r): r is number => r != null);
-    const vorPlatz = raenge.length >= 2 ? raenge[raenge.length - 2]! : null;
+    // Nach Spieltag 1 ist der Vorher-Platz der Startplatz (wie in der Spieltagswertung).
+    const vorPlatz = raenge.length >= 2 ? raenge[raenge.length - 2]! : raenge.length === 1 ? verlauf?.startPlatz?.[z.teamId] ?? null : null;
     const eintraege = verlauf?.byTeamId[z.teamId] ?? [];
 
     const jeTag = new Map<number, TagesSpiel[]>();

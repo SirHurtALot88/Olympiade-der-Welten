@@ -27,6 +27,34 @@ export function arenaVerweiseAusHuelle(html: string, basis: string): string[] {
   return [...new Set(verweise)];
 }
 
+const BUEHNE_STYLESHEET = "/mockups/battle-mode.css";
+
+function buehnenStil(): HTMLLinkElement {
+  // Dieselbe absolute Adresse wie im Host, damit die Datei nur einmal eingehaengt wird.
+  const href = new URL(BUEHNE_STYLESHEET, window.location.origin).toString();
+  const da = document.querySelector<HTMLLinkElement>(`link[rel="stylesheet"][href="${href}"]`);
+  if (da) return da;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.media = "print";
+  link.href = href;
+  document.head.appendChild(link);
+  return link;
+}
+
+/**
+ * Laedt die Gestaltung der Arena-Buehne, ohne sie schon gelten zu lassen (`media=print`). Die Datei ist `no-cache`: ein blosses Prefetch
+ * fragte beim Einhaengen noch einmal nach und wartete dann hinter dem rechnenden Server (25.12.: Vorraum einige Sekunden ohne Vollflaeche).
+ */
+export function bereiteBuehnenStilVor(): void {
+  buehnenStil();
+}
+
+/** Laesst die Gestaltung der Buehne gelten; die Arena-Seite ruft es beim Betreten. */
+export function haengeBuehnenStilEin(): void {
+  buehnenStil().media = "all";
+}
+
 export function vorladeArenaDateien(): void {
   if (gestartet || typeof window === "undefined" || typeof document === "undefined") return;
   gestartet = true;

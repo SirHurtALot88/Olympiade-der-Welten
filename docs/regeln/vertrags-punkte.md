@@ -4,9 +4,20 @@
 
 ## Die eine Liste
 
-`lib/contracts/vertrags-punkte.ts`, `VERTRAGS_PUNKTE`: Gehalt, Laufzeit, Vertragsform, Werbeklausel, Handgeld, Rolle, Ausstiegsklausel, Einsatzprämie. Kauf, Draft, Verlängern und Vertragslose sollen dieselben Punkte anbieten. Gerechnet und gebucht wird für alle Tische in `lib/contracts/vertrags-punkte-rechnung.ts` (`rechneVertragsPunkte`, `wendeVertragsPunkteAn`), angezeigt von `VertragsPunkteFeld.tsx`. Keine eigenen Zahlen: Rolle aus `kaderrolle.ts`, Klausel und Prämie aus `spieler-klauseln.ts`/`klauseln.ts` wie beim Kauf. Siegbonus gibt es je Spieler am Tisch nicht (nur die teamweite Siegprämie im Büro).
+`lib/contracts/vertrags-punkte.ts`, `VERTRAGS_PUNKTE`: Gehalt, Laufzeit, Vertragsform, Werbeklausel, Handgeld, Rolle, Ausstiegsklausel, Einsatzprämie. Kauf, Draft, Verlängern und Vertragslose bieten dieselben Punkte an. Gerechnet und gebucht wird für alle Tische in `lib/contracts/vertrags-punkte-rechnung.ts` (`rechneVertragsPunkte`, `wendeVertragsPunkteAn`), angezeigt von `VertragsPunkteFeld.tsx`. Keine eigenen Zahlen: Rolle aus `kaderrolle.ts`, Klausel und Prämie aus `spieler-klauseln.ts`/`klauseln.ts` wie beim Kauf. Siegbonus gibt es je Spieler am Tisch nicht (nur die teamweite Siegprämie im Büro).
 
-Stand: **Draft fertig**. Verlängern, Vertragslose und freiwillige Klauseln beim Kauf sind der zweite Schritt.
+## Die vier Wege (`VERTRAGS_WEGE`)
+
+Was ein Tisch nicht anbietet, steht dort mit Grund: Kauf vom Klub ohne wählbare Werbeklausel (Werbung läuft in neuen Spielen teamweit) und ohne Handgeld (es gibt eine Ablöse), Verlängerung ohne Handgeld. Test `tests/vertrags-punkte.test.ts` prüft alle vier Wege gegen die Liste.
+
+## Verlängern, Vertragslose, Kauf vom Klub
+
+- Stempel `vertragsPunkte`, Rückweg `OLY_VERTRAGS_PUNKTE=alt`. **Anbieten** kann man in allen Spielen; **eigene Forderungen** des Spielers (Klausel, Prämie) gibt es nur mit `verhandlungSpielraum` und `verhandlungKlauseln` (`tisch-vertragspunkte.ts`).
+- Wirkung: Ein Rollenversprechen zählt für die Moral und eine Ausstiegsklausel zieht (KI) auch in alten Spielen, die diese Stempel nie hatten (`rollenZusageWirkt`, `ausstiegWirktOhneKlauselStempel`). Neue Spiele mit Rückweg auf den alten Stempeln bleiben beim Rückweg.
+- **Verlängern:** vorgewählt ist, was heute gilt (Rolle, Klausel, laufende Prämie). Die neue Vereinbarung **ersetzt** die alte, nie zwei: abgewählt heißt gestrichen, die alte Prämie ist erledigt. Verlängern ohne Tisch (KI, Schnellweg) lässt alles, wie es ist.
+- **Vertragslose:** auch als Zusage für das nächste Fenster; die Punkte stehen in `KaufZusageKonditionen.punkte` und werden mit der Ankunft gebucht. Erwartete Rolle: Stärke-Rang im Kader (mindestens 12), Egomanen eine Stufe höher.
+- **Kauf vom Klub:** Rolle und verlangte Klausel/Prämie wie bisher im Spielergespräch. Was er nicht verlangt, kann man dort **von sich aus anbieten** (`freiwillig`), das senkt seine Forderung.
+- KI-Käufe und KI-Verlängerungen vereinbaren weiter nichts Neues.
 
 ## Draft (Stempel `vertragsPunkte`)
 

@@ -133,3 +133,10 @@ Schon regelgerecht: `lib/foundation/quartile-tone.ts`, `lib/foundation/ranks-mod
 7. Plus und Minus auf den einen Baustein; `--gut` und `--warn` in den CSS-Dateien auf Tokens.
 
 Je PR: Aufnahme am aktuellen Spielstand bei 1920×1080 und 2560×1440, vorher und nachher.
+
+## Vertragsende und Gehaltsunterschied (Chris, 25.12.)
+
+**Chris, 25.12. (wörtlich):** „auslaufend bitte rot, nächste season gelb“ und „Verlängern mit +3,8 ist negativ fürs team daher rot nicht grün“.
+
+- **Vertragsende:** endet mit der laufenden Saison `--richtung-schlecht` (rot), mit der nächsten `--stufe-gelb`, länger ohne eigene Farbe. Nach der Saisonende-Alterung zählt die kommende Saison als laufende. Schon verlängert zählt das neue Ende. Die Farbe kommt nur aus `app/foundation/shared/VertragsEnde.tsx` (`vertragsEndeFarbe`, Rechnung `vertragsEndeNaehe` in `lib/contracts/vertragsende.ts`); Vergangenes (Transfer-Chronik) bekommt `neutral`.
+- **Gehaltsunterschied:** mehr Gehalt ist rot, Ersparnis grün (Abschnitt 4), auch wenn ein Plus davorsteht.

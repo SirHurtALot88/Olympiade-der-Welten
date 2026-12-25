@@ -9,7 +9,7 @@
  */
 
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcHero, BcReiter, BcIcon, BcSeg } from "@/components/foundation/broadcast";
@@ -51,6 +51,7 @@ import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import { SponsorWappen } from "@/components/foundation/sponsor/SponsorWappen";
 
 import ArenaAnsicht from "./ArenaAnsicht";
+import { hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { OffeneBoni } from "./OffeneBoni";
 import { GeldflussGrafik } from "./GeldflussGrafik";
 import { vorstandKachel } from "./VorstandKachel";
@@ -1855,6 +1856,7 @@ export default function FinanzenModern({
   startKontext = "lage",
 }: FinanzenModernProps) {
   const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("finanzen:ansicht", startAnsicht);
+  useEffect(() => hoereAufSeitenReiter("finanzen", setAnsicht), [setAnsicht]);
   const [kontext, setKontext] = useState<KontextReiter>(startKontext);
   const [gewStation, setGewStation] = useState<number | null>(null);
   const [gewZeile, setGewZeile] = useState<string | null>(null);

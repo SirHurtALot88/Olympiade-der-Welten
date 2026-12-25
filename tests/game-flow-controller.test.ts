@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { buildGameFlowState, shouldAutoOpenSeasonBriefing } from "@/lib/foundation/game-flow-controller";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
+import { mitSaisonstartWahlen } from "./helpers-saisonstart-erledigt";
 
 function team(partial?: Partial<Team>): Team {
   return {
@@ -48,6 +49,10 @@ function player(id: string, trainingMode?: Player["trainingMode"]): Player {
 }
 
 function gameState(partial?: Partial<GameState>): GameState {
+  return mitSaisonstartWahlen(gameStateOhneWahlen(partial));
+}
+
+function gameStateOhneWahlen(partial?: Partial<GameState>): GameState {
   const teams = partial?.teams ?? [team()];
   const players = partial?.players ?? [player("p-1")];
   return {
@@ -610,13 +615,15 @@ describe("game flow controller", () => {
    * und stimmt seit Chris' Meldung nicht mehr: der Sponsor fuehrt jetzt den Saisonstart an, damit man
    * sein Gehaltsbudget kennt, BEVOR man einkauft (tests/sponsor-before-transfers-flow.test.ts).
    */
-  it("orders the onboarding captain step after training + buying, and the sponsor before both", () => {
+  // 25.12.: wer selbst wählt, benennt den Kapitän im Sammelschritt „Mannschaft“ (nach den Transfers), nicht mehr in einem Einzelschritt.
+  it("asks the human for the captain in the team step after transfers, not twice, and keeps the sponsor before buying", () => {
     const flow = buildGameFlowState({
-      gameState: gameState({
+      gameState: gameStateOhneWahlen({
         seasonState: {
           seasonId: "season-2",
           schedule: [],
           standings: {},
+          formCards: [{ id: "card-1", seasonId: "season-2", teamId: "M-M" }] as never,
           newGameFlow: {
             active: true,
             selectedTeamId: "M-M",
@@ -633,68 +640,29 @@ describe("game flow controller", () => {
     });
 
     const ids = flow.steps.map((step) => step.stepId);
-    const captainIdx = ids.indexOf("appoint_captain");
-    const trainingIdx = ids.indexOf("training_facilities");
-    const transfersIdx = ids.indexOf("fill_roster");
-    const sponsorIdx = ids.indexOf("choose_sponsor");
-    expect(captainIdx).toBeGreaterThan(-1);
-    expect(captainIdx).toBeGreaterThan(trainingIdx);
-    expect(captainIdx).toBeGreaterThan(transfersIdx);
-    // Der Sponsor eroeffnet den Saisonstart: vor den Kaeufen und damit auch vor dem Kapitaen.
-    expect(sponsorIdx).toBeGreaterThan(-1);
-    expect(sponsorIdx).toBeLessThan(transfersIdx);
-    expect(sponsorIdx).toBeLessThan(captainIdx);
+    expect(ids).not.toContain("appoint_captain");
+    expect(ids.indexOf("saisonstart_mannschaft")).toBeGreaterThan(ids.indexOf("finalize_transfers"));
+    expect(ids.indexOf("saisonstart_mannschaft")).toBeLessThan(ids.indexOf("set_lineup"));
+    expect(flow.steps.find((step) => step.stepId === "saisonstart_mannschaft")?.status).toBe("ready");
+    // Der Sponsor eroeffnet den Saisonstart: vor den Kaeufen.
+    expect(ids.indexOf("choose_sponsor")).toBeGreaterThan(-1);
+    expect(ids.indexOf("choose_sponsor")).toBeLessThan(ids.indexOf("fill_roster"));
   });
 
-  it("blocks the human onboarding captain step until a captain is appointed", () => {
-    const withoutCaptain = buildGameFlowState({
-      gameState: gameState({
+  it("does not ask a delegated team for a captain", () => {
+    const flow = buildGameFlowState({
+      gameState: gameStateOhneWahlen({
         seasonState: {
           seasonId: "season-2",
           schedule: [],
           standings: {},
-          newGameFlow: {
-            active: true,
-            selectedTeamId: "M-M",
-            dismissed: false,
-            steps: [{ stepId: "appoint_captain", status: "open" }],
-          },
+          teamControlSettings: { "M-M": { teamId: "M-M", controlMode: "manual", delegation: { stufe: "voll_selbst", bereiche: { kapitaen: "ki" } } } } as never,
+          newGameFlow: { active: true, selectedTeamId: "M-M", dismissed: false, steps: [{ stepId: "appoint_captain", status: "open" }] },
         },
       }),
       activeTeamId: "M-M",
     });
-    expect(withoutCaptain.steps.find((step) => step.stepId === "appoint_captain")?.status).toBe("ready");
-
-    const withCaptain = buildGameFlowState({
-      gameState: gameState({
-        teamCaptains: [
-          {
-            seasonId: "season-2",
-            teamId: "M-M",
-            playerId: "p-1",
-            playerName: "p-1",
-            leadershipScore: 40,
-            style: "leader",
-            effects: { moraleBuffer: 2, rivalryPressureReductionPct: 8, teamPowerModifierPct: 3, conflictSoftenChancePct: 12 },
-            traitSignals: [],
-            source: "manual_assignment",
-          },
-        ],
-        seasonState: {
-          seasonId: "season-2",
-          schedule: [],
-          standings: {},
-          newGameFlow: {
-            active: true,
-            selectedTeamId: "M-M",
-            dismissed: false,
-            steps: [{ stepId: "appoint_captain", status: "open" }],
-          },
-        },
-      }),
-      activeTeamId: "M-M",
-    });
-    expect(withCaptain.steps.find((step) => step.stepId === "appoint_captain")?.status).toBe("completed");
+    expect(flow.steps.find((step) => step.stepId === "appoint_captain")?.status ?? "completed").toBe("completed");
   });
 
   it("points the training onboarding step at the training view (where it is actually completed)", () => {
@@ -769,7 +737,7 @@ describe("game flow controller", () => {
 
   it("surfaces a soft captain reminder on the arena step for a human team without a captain", () => {
     const flow = buildGameFlowState({
-      gameState: gameState({
+      gameState: gameStateOhneWahlen({
         players: [player("p-1", "mittel")],
         seasonState: {
           seasonId: "season-2",

@@ -15,7 +15,7 @@
  */
 
 import { ereignisKasseJeTeam } from "@/lib/ereignisse/buch";
-import { ticketsSaisonbetrag } from "@/lib/arena/arena-guv";
+import { ticketsSaisonTeile } from "@/lib/arena/arena-guv";
 import { medaillenGeldDerSaison } from "@/lib/medaillen/medaillen-modell";
 import { marketingSaisonbetrag } from "@/lib/marketing/marketing-team";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
@@ -106,6 +106,7 @@ export function resolveSeasonGuvPartsByTeam(
   for (const team of gameState.teams) {
     const facilities = computeFacilitySeasonCash(gameState, team.teamId, team.cash);
     const bau = bauFolgenDerSaison(gameState, team.teamId);
+    const tickets = ticketsSaisonTeile(gameState, team.teamId);
     const loans = computeTeamLoanShares(gameState, team.teamId);
     const apronRow = apron?.byTeamId.get(team.teamId) ?? null;
     // TV-Gelder (Ligageld) stecken in der Sponsor-Einnahme; sie werden hier nur als eigener Posten herausgeschnitten (null ohne Ligageld).
@@ -120,7 +121,8 @@ export function resolveSeasonGuvPartsByTeam(
       sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(team.teamId) ?? 0,
       facilityIncome: facilities.income + bau.income,
       marketingCash: marketingSaisonbetrag(gameState, team.teamId, moralIndex),
-      ticketsCash: ticketsSaisonbetrag(gameState, team.teamId),
+      ticketsCash: tickets.gesamt,
+      dauerkartenCash: tickets.dauerkarten,
       medaillenCash: medaillenGeldDerSaison(gameState, team.teamId).gesamt,
       facilityUpkeep: facilities.paidUpkeep + bau.upkeep,
       facilityUpkeepNotiz: bau.upkeep > 0 ? `davon ${bau.upkeep.toLocaleString("de-DE")} C für ${bau.namen.join(", ")} nach der Fertigstellung` : null,

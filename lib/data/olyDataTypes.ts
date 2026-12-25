@@ -1326,6 +1326,8 @@ export type Player = {
    * Eigene Spieler exakt (`exakt: true`, von = bis), fremde als Spanne nach Wissensstufe; der wahre Wert liegt irgendwo darin, nicht in der Mitte. Rueckweg in den Spielstand wird gestrichen.
    */
   marktwertAnzeige?: { von: number; bis: number; exakt: boolean };
+  /** Marktwert je Spieltag der laufenden Saison, nur in der Auslieferung und nur bei exakt bekanntem Wert (nie im Spielstand). */
+  marktwertVerlauf?: { tage: number[]; werte: number[] };
   displaySalary?: number;
   pps?: number | null;
   ovr?: number | null;
@@ -1827,9 +1829,10 @@ export type GebaeudeWerteKontext = {
 };
 
 export type GeldGebaeudeKontext = {
-  fanFaktor: number;
-  ligaFaktor: number;
-  wirtschaftsFaktor: number;
+  // Alle Felder werden erst beim Lesen gerechnet (`geldGebaeudeKontextFuer`).
+  readonly fanFaktor: number;
+  readonly ligaFaktor: number;
+  readonly wirtschaftsFaktor: number;
   /** Marketing-Betrag der Kasse je Saison (C). Wird erst beim Lesen gerechnet (Marketing liest Moral und Kader). */
   readonly marketingKasse: number;
 };
@@ -3914,6 +3917,9 @@ export type VerhandlungsStand = {
 };
 
 /** VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Einigung der Klubs; steht am Angebot (`AngebotVorgangRecord.spieler`). */
+/** Von sich aus angeboten, ohne dass er es verlangt (`docs/regeln/vertrags-punkte.md`). */
+export type FreiwilligeKlauseln = { ausstiegVielfaches: number | null; einsatzPraemie: boolean };
+
 export type SpielerGespraechRecord = {
   /** `offen` = der Mensch redet noch mit ihm (das Geschaeft wartet), `einig` = Bedingungen stehen, `standard` = er nimmt seine Standard-Konditionen (nicht gesprochen oder Frist um), `nein` = er hat abgelehnt. */
   phase: "offen" | "einig" | "standard" | "nein";
@@ -3925,11 +3931,11 @@ export type SpielerGespraechRecord = {
   /** Die Rolle, die er nach seiner Staerke im neuen Kader erwartet (mit Ego). */
   erwartet?: KaderRolle | null;
   /** Mein letztes Gebot an ihn. `klausel` (S8): habe ich seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie) gewaehrt? */
-  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle; klausel?: boolean | null; klauselVielfaches?: number | null; form?: ContractShape | null } | null;
+  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle; klausel?: boolean | null; klauselVielfaches?: number | null; form?: ContractShape | null; freiwillig?: FreiwilligeKlauseln | null } | null;
   /** Seine Gegenforderung (Gehalt je Saison und/oder Laufzeit und Form). */
   gegen?: { gehalt: number | null; laufzeit: number | null; form: ContractShape | null } | null;
   /** Die vereinbarten Bedingungen (Phase `einig`). */
-  einig?: { gehalt: number; laufzeit: number; form: ContractShape; rolle: KaderRolle; klausel?: "ausstieg" | "praemie" | null; klauselVielfaches?: number | null } | null;
+  einig?: { gehalt: number; laufzeit: number; form: ContractShape; rolle: KaderRolle; klausel?: "ausstieg" | "praemie" | null; klauselVielfaches?: number | null; freiwillig?: FreiwilligeKlauseln | null } | null;
   /** Seine letzte Antwort (fuer den Satz im Kasten). */
   antwort?: "zusage" | "gegen" | "lowball" | "zu_kurz" | "nein" | null;
   neinGrund?: "wille" | "geld" | "rueckzieher" | "geduld" | null;
@@ -6022,7 +6028,7 @@ export type SeasonState = {
    * MARKTWERT-BUCH (21.12., lib/marktwert/marktwert-spielstand.ts, Stempel `marktwertModell`): der gezeigte Marktwert je Spieler (`[gezeigt, Ziel, Staerke zu Saisonbeginn, Staerke zu
    * Beginn der Vorsaison]`), je Spieltag einmal fortgeschrieben. Fehlt es (alt), gilt der Leistungswert `player.marketValue`.
    */
-  marktwertBuch?: { saison: string; tag: number; letzter?: string | null; werte: Record<string, [number, number, number, number | null]> } | null;
+  marktwertBuch?: { saison: string; tag: number; letzter?: string | null; werte: Record<string, [number, number, number, number | null]>; tage?: number[]; verlauf?: Record<string, number[]> } | null;
   /** LIGAGELD (20.12., lib/resolve/ligageld.ts): Wechselliste der laufenden Saison. */
   ligageld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" | "wertung" | "laufend" }>; ursprung?: "neu" | "wertung" | "laufend" } | null;
   /** TDM_ROLLEN_AUFSTELLUNG (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Wechselliste der laufenden Saison. */
@@ -6748,6 +6754,8 @@ export type SeasonState = {
   aiCashBufferDipLedger?: Record<string, AiCashBufferDipLedgerEntry>;
   aiManagerTrainingSettings?: Record<string, AiManagerTrainingSettingRecord>;
   trainingIntensityConfirmations?: Record<string, TrainingIntensityConfirmationRecord>;
+  /** Startstufe = Wunsch (24.12., lib/training/start-stufe.ts): je Menschen-Team die bekannten Spieler, Wert = von Hand gesetzte Stufe. */
+  trainingStartStufe?: Record<string, Record<string, "leicht" | "mittel" | "hart" | null>>;
   /**
    * Postfach (21.11.): welche Meldungen ein Manager schon gelesen hat, je Besitzer (`ownerId`), nicht je Spielstand —
    * sonst liest Franky Chris' Post „weg“. Nur Kennungen (`GameInboxItem.itemId`), geschrieben über `/api/inbox/gelesen`.
@@ -7163,6 +7171,8 @@ export type KaufZusageKonditionen = {
   form: ContractShape;
   klausel: Werbeklausel | null;
   handgeld: HandgeldInfo | null;
+  /** Rolle und Klauseln aus der Einigung (`docs/regeln/vertrags-punkte.md`). */
+  punkte?: { rolle: KaderRolle | null; ausstiegVielfaches: number | null; einsatzPraemie: boolean } | null;
   /** Spielstand-Datum der Einigung. */
   zugesagtAm?: string;
 };

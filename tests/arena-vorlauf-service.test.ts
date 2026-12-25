@@ -21,8 +21,8 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { applyGameModeOwnership } from "@/lib/foundation/team-control-settings";
 import { fuehreLigaSetupDraftAus } from "@/lib/game/league-setup-draft-service";
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
-import { ensureMatchdayResolveSnapshot, readArenaVorlaufRecord, resolveMatchdayPreviewToBook } from "@/lib/foundation/matchday-resolve-snapshot";
-import { kickoffArenaVorlauf, stelleArenaVorlaufSicher } from "@/lib/battle/arena-vorlauf-service";
+import { ensureMatchdayResolveSnapshot, readArenaVorlaufRecord, readMatchdayResolveSnapshot, resolveMatchdayPreviewToBook } from "@/lib/foundation/matchday-resolve-snapshot";
+import { kickoffArenaVorlauf, leseArenaTeilVorschau, leseArenaVorlaufFortschritt, stelleArenaVorlaufSicher, type ArenaTeilVorschau } from "@/lib/battle/arena-vorlauf-service";
 import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
 import { isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
 import { invalidateLocalTransfermarktCachesForSave } from "@/lib/market/transfermarkt-local-service";
@@ -166,6 +166,9 @@ beforeAll(async () => {
 }, 600_000);
 
 function frischerSpieltag() {
+  // Die Ablage behaelt nur die fuenf juengsten Spielstaende (save-retention.ts). Neu gespeichert bleibt die Vorlage darunter.
+  const { persistence, scope } = vorlage;
+  persistence.saveSingleplayerState(scope.saveId, persistence.getSaveById(scope.saveId)!.gameState);
   const saveId = kopieMitEigenerSaveId(vorlage.persistence, vorlage.scope.saveId);
   return { ...vorlage, scope: { ...vorlage.scope, saveId } };
 }
@@ -459,6 +462,56 @@ describe("Arena-Vorlauf-Service · B3 (Opus-Review, kritisch): arenaEingabeHash-
       expect(previewNachMutation.arenaEingabeDivergenz).toBe(true);
       expect(previewNachMutation.source).toBe("live");
       invalidateLocalTransfermarktCachesForSave(scope.saveId); // s. Kopfkommentar: CI-OOM-Fix
+    },
+    420_000,
+  );
+});
+
+/** DISZIPLIN 1 ZUERST (Chris, 25.12.): sie steht schon zum Zeigen bereit, waehrend Disziplin 2 noch rechnet, mit genau den Zeilen, die gebucht werden. */
+describe("Arena-Vorlauf-Service · Teil-Vorschau", () => {
+  it(
+    "Disziplin 1 rechnet zuerst; ihre Zeilen in der Teil-Vorschau sind die des fertigen Laufs, gespeichert ist davon noch nichts",
+    async () => {
+      const { persistence, scope } = frischerSpieltag();
+      ensureMatchdayResolveSnapshot(scope, persistence);
+      let geplant: string[] = [];
+      const gesehen: (ArenaTeilVorschau | null)[] = [];
+      const schaue = () => {
+        geplant = leseArenaVorlaufFortschritt(scope)?.geplant ?? geplant;
+        gesehen.push(leseArenaTeilVorschau(scope, persistence));
+        expect(readArenaVorlaufRecord(persistence.getSaveById(scope.saveId)!.gameState, scope)?.status).toBe("in_progress");
+      };
+      const mitBlick = <A extends unknown[], R>(runner: (...args: A) => R) => (...args: A): R => {
+        schaue();
+        return runner(...args);
+      };
+      const duell = async (_gameState: GameState, fixtures: { homeTeamId: string; awayTeamId: string; seed: string | number }[]): Promise<ArenaFixtureResult[]> =>
+        fixtures.map((fixture) => ({ homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, seiten: [1, 0] as [number, number], boxscore: [] }));
+      const ergebnis = await stelleArenaVorlaufSicher(
+        scope,
+        {
+          runArenaFixturesImpl: mitBlick(duell),
+          runMiniDmFfaPodFixturesImpl: mitBlick(buildHarmlosenMiniDmFfaFakeRunner()),
+          runBattlefieldPodFixturesImpl: mitBlick(buildHarmlosenBattlefieldPodFakeRunner()),
+          runBahnPodFixturesImpl: mitBlick(buildHarmlosenBahnPodFakeRunner()),
+        },
+        persistence,
+      );
+      expect(ergebnis.status).toBe("ready");
+      expect(gesehen[0]).toBeNull();
+      const stand = persistence.getSaveById(scope.saveId)!.gameState;
+      const disziplin1 = stand.seasonState.disciplineSchedule?.find((e) => e.matchdayId === scope.matchdayId)?.discipline1?.disciplineId;
+      if (disziplin1 && geplant.includes(disziplin1)) expect(geplant[0]).toBe(disziplin1);
+      if (geplant.length > 1) {
+        const teil = gesehen.at(-1);
+        expect(teil?.fertig).toEqual([geplant[0]]);
+        const fertig = readMatchdayResolveSnapshot(stand, scope)!.payload.preview;
+        const zeilen = (vorschau: typeof fertig) => vorschau.disciplinePreviews.find((d) => d.disciplineId === geplant[0]);
+        expect(zeilen(teil!.payload.preview)).toEqual(zeilen(fertig));
+      }
+      // Nach dem Lauf gibt es keine Teil-Vorschau mehr, nur noch den fertigen Datensatz.
+      expect(leseArenaTeilVorschau(scope, persistence)).toBeNull();
+      invalidateLocalTransfermarktCachesForSave(scope.saveId);
     },
     420_000,
   );
