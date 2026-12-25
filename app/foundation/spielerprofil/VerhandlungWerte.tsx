@@ -17,15 +17,17 @@ export function VerhandlungWerte({ data, modell }: { data: PlayerDetailDrawerDat
   return (
     <div className="vf-attr" data-testid="verhandlung-attribute">
       {ACHSEN.map((achse) => {
-        const karte = (data.axisCards ?? []).find((eintrag) => eintrag.id === achse.id);
         // Bereichs-Schnitt im selben Farbschema wie die Attribute (Chris 22.12.); im Nebel Bereich mit gestricheltem Rahmen.
-        const bereich = modell.nebel ? (grobBereich(achsenWert(spieler, achse.id), modell.nebelBreite) ?? "?") : null;
+        // Wie im Überblick relativ zur Welt (Chris 25.12.); im Nebel die Grenzen der Stufe umgerechnet.
+        const roh = achsenWert(spieler, achse.id);
+        const grob = modell.nebel ? grobBereich(roh, modell.nebelBreite) : null;
+        const bereich = modell.nebel ? (grob ? grob.split("–").map((t) => String(Math.round(modell.staerkeRelativ(Number(t))))).join("–") : "?") : null;
         return (
           <div key={achse.id} className={`vf-ax ${achseKlasse(achse.id)}`}>
             <h4>
               {achse.label}
               <span className="vf-schnitt" data-testid={`verhandlung-schnitt-${achse.id}`}>
-                <AttributWert wert={modell.nebel ? null : (karte?.value ?? achsenWert(spieler, achse.id))} unten={untergrenzeAusBereich(bereich)} text={bereich ?? "?"} />
+                <AttributWert wert={modell.nebel || roh == null ? null : modell.staerkeRelativ(roh)} unten={untergrenzeAusBereich(bereich)} text={bereich ?? "?"} />
               </span>
             </h4>
             {achse.attribute.map((attribut) => {

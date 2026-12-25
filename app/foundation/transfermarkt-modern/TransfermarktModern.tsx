@@ -40,6 +40,7 @@ import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot"
 import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
@@ -524,7 +525,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const zeilen = useMemo<Zeile[]>(() => gehaelter.items.map((roh) => {
     const spanne = roh.potentialRange && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
     const item = spanne ? { ...roh, potentialRange: { min: spanne.von, max: spanne.bis } } : roh;
-    return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
+    const spieler = alterKontext?.players.find((p) => p.id === item.playerId);
+    return { item, sicht: baueSpielerSicht(item, { nebelAus, bereich: { skala: bereichSkalaFuer(alterKontext), spieler } }) };
   }), [gehaelter.items, nebelAus, alterKontext]);
   const merkliste = useMemo(() => new Set(props.wishlistPlayerIds ?? []), [props.wishlistPlayerIds]);
   // Bekannte im Kader (23.12.): einmal je Kaderstand gerechnet, die Zeilen schlagen nur nach.

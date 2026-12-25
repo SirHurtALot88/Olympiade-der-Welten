@@ -15,6 +15,7 @@
 // Achsen (POW/SPE/MEN/SOC) und die Semantik (good/warn/risk, Gold-Ränge) werden
 // NIE team-eingefärbt.
 
+import { bereichRelativ, bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { getPlayerPortraitBrowserUrl, getPlayerPortraitInitials, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
@@ -577,7 +578,8 @@ function PlayerBody({
         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
           {AXES.map((meta) => {
             const card = axisById.get(meta.id);
-            const value = (card?.value ?? player.coreStats?.[meta.coreKey]) ?? null;
+            // Wie im Spielerprofil relativ zur Welt (Chris 25.12.).
+            const value = bereichRelativ(bereichSkalaFuer(gameState), player, meta.coreKey);
             // Zahl und Rang müssen dieselbe Größe beschreiben. Hier steht der ATTRIBUTWERT
             // (POW 65,9) — dazu gehört `valueRank`, der Rang genau dieses Attributs in der
             // Liga. Vorher hing daneben `seasonPointsRank`, also der Rang der in POW-Diszis
@@ -696,7 +698,7 @@ function LineupRow({
           {/* Achsen-Pips (feste Töne, nie team-eingefärbt) */}
           <div style={{ display: "flex", gap: 5, alignItems: "flex-end", height: 12 }}>
             {AXES.map((meta) => {
-              const v = player.coreStats?.[meta.coreKey] ?? 0;
+              const v = bereichRelativ(bereichSkalaFuer(gameState), player, meta.coreKey) ?? 0;
               const h = Math.max(2, Math.min(12, Math.round((v / 100) * 12)));
               return (
                 <span
@@ -812,10 +814,10 @@ function DisciplinePortraitCard({
       ppsRank={row?.ppsSeasonRank ?? null}
       playerMvs={row?.mvs ?? null}
       mvsRank={row?.mvsRank ?? null}
-      pow={player.coreStats?.pow ?? null}
-      spe={player.coreStats?.spe ?? null}
-      men={player.coreStats?.men ?? null}
-      soc={player.coreStats?.soc ?? null}
+      pow={bereichRelativ(bereichSkalaFuer(gameState), player, "pow")}
+      spe={bereichRelativ(bereichSkalaFuer(gameState), player, "spe")}
+      men={bereichRelativ(bereichSkalaFuer(gameState), player, "men")}
+      soc={bereichRelativ(bereichSkalaFuer(gameState), player, "soc")}
       leagueHeatPools={createEmptyLeaguePlayerHeatPools()}
       variant="team"
       context="roster"

@@ -11,6 +11,7 @@
  * Mehrspieler: das aktive Team kommt aus `viewerTeamId` (= `activeManagerTeamId`), die Merkliste aus dem aktiven Besitzer.
  * Schrift nur ueber die Tokens `--bc-haus` / `--bc-zahl` (= `--schrift-haus` / `--schrift-zahl`).
  */
+import { bereichRelativ, bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -360,7 +361,8 @@ export default function SpielerModern(props: SpielerModernProps) {
     };
     // Spannen-Spiel: „Gesamt“ ist die Stärke, also auch ihr Feld.
     if (spannenSpiel) g.ovr = g.staerke!;
-    for (const a of ACHSEN_SPALTEN) g[a] = stufe7GrenzenAusFeld(zeilen.map((z) => z.player.coreStats?.[a]));
+    const skala = bereichSkalaFuer(gameState);
+    for (const a of ACHSEN_SPALTEN) g[a] = stufe7GrenzenAusFeld(zeilen.map((z) => bereichRelativ(skala, z.player, a)));
     for (const d of disziplinen) g[spalteDisziplin(d.id)] = stufe7GrenzenAusFeld(zeilen.map((z) => z.player.disciplineRatings?.[d.id]));
     return g;
   }, [zeilen, disziplinen, gameState, spannenSpiel]);
@@ -384,6 +386,10 @@ export default function SpielerModern(props: SpielerModernProps) {
       );
     }
     const exakt = z.stufe >= 2;
+    const achsStufe = spanne?.feld === "ax" ? z.achsStufen?.[spanne.index ?? 0] : null;
+    if (achsStufe) {
+      return <WertKaestchen wert={achsStufe.von} skala="absolut" grenzen={grenzen[spalte]} nebel feldName="Absolut" tip={`Stufe: ${NEBEL_STUFE_WORT[z.stufe]}`} text={`${achsStufe.von}–${achsStufe.bis}`} className={className} />;
+    }
     const sichtbar = wert == null ? null : exakt ? wert : nebelSortWert(wert, z.stufe);
     return (
       <WertKaestchen
@@ -1193,6 +1199,8 @@ export default function SpielerModern(props: SpielerModernProps) {
     if (wert == null) return { text: "–", von: null, bis: null };
     const farbig = spalte.startsWith("a:") || grenzen[spalte] != null;
     if (exaktImmer || z.stufe >= 2) return { text: farbig ? <b className="w">{wk(wert, z, spalte, Math.round(wert))}</b> : <b className="w">{Math.round(wert)}</b>, von: wert, bis: wert };
+    const achsStufe = spanne?.feld === "ax" ? z.achsStufen?.[spanne.index ?? 0] : null;
+    if (achsStufe) return { text: <b className="w nb">{wk(wert, z, spalte, undefined, undefined, spanne)}</b>, von: achsStufe.von, bis: achsStufe.bis };
     const breite = z.stufe === 1 ? 5 : 10;
     const { von, bis } = nebelKorb(wert, breite);
     return { text: farbig ? <b className="w nb">{wk(wert, z, spalte, nebelText(wert, z.stufe))}</b> : <b className="w nb">{nebelText(wert, z.stufe)}</b>, von, bis };

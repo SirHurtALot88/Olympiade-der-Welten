@@ -187,7 +187,8 @@ function AchsenListe({ data, modell }: Gemeinsam) {
     <div className="spr-dr-achsen" data-testid="spielerkurzprofil-achsen">
       {ACHSEN.map((achse) => {
         const karte = data.axisCards.find((eintrag) => eintrag.id === achse.id);
-        const wert = karte?.value ?? null;
+        // Wie im Profil relativ zur Welt (Chris 25.12.).
+        const wert = karte?.value != null ? modell.staerkeRelativ(karte.value) : null;
         return (
           <div key={achse.id} className={`spr-dr-achse ${achseKlasse(achse.id)}`}>
             <div className="spr-dr-achse__kopf">
@@ -195,7 +196,7 @@ function AchsenListe({ data, modell }: Gemeinsam) {
               <div className="spr-bn">
                 <i style={{ width: `${modell.nebel || wert == null ? 0 : Math.min(100, wert)}%` }} />
               </div>
-              <strong className="spr-t">{modell.spannen && modell.nebel ? <AchsenSpanne modell={modell} achse={achse.id} /> : modell.nebel ? "?" : zahl(wert, 0)}</strong>
+              <strong className="spr-t">{modell.spannen && modell.nebel ? <AchsenSpanne modell={modell} achse={achse.id} basis="attribute" relativ={modell.staerkeRelativ} /> : modell.nebel ? "?" : zahl(wert, 0)}</strong>
             </div>
             <div className="spr-dr-achse__att">
               {achse.attribute.map((attribut) => {
