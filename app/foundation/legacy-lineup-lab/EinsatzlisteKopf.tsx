@@ -39,6 +39,22 @@ export type KopfKachel = {
   feld?: KopfTeamFeld[] | null;
 };
 
+/** Eigener Baustein: die vier Teams der Vierergruppe in einer Zeile. */
+function Vierergruppe({ feld }: { feld: KopfTeamFeld[] }) {
+  return (
+    <span className="elm-feld4" data-testid="elm-gegner-rang">
+      {feld.map((t) => (
+        <span key={t.teamId} className={`elm-feld4__t${t.eigen ? " is-eigen" : ""}`} data-team={t.teamId} data-bc-tip={t.titel}>
+          {t.logo ? <OptimizedMediaImage src={t.logo} alt="" className="elm-feld4__logo" loading="eager" /> : null}
+          <b>{t.kuerzel}</b>
+          <span className="elm-feld4__r">{t.rang}</span>
+          <span className="elm-feld4__s">Ø {t.staerke}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function EinsatzlisteKopf({
   kulisseUrl,
   wappen,
@@ -96,18 +112,7 @@ export function EinsatzlisteKopf({
               <strong className="bc-t">{k.wert}</strong>
               <small>{k.wertNote}</small>
             </span>
-            {k.feld ? (
-              <span className="elm-feld4" data-testid="elm-gegner-rang">
-                {k.feld.map((t) => (
-                  <span key={t.teamId} className={`elm-feld4__t${t.eigen ? " is-eigen" : ""}`} data-team={t.teamId} data-bc-tip={t.titel}>
-                    {t.logo ? <OptimizedMediaImage src={t.logo} alt="" className="elm-feld4__logo" loading="eager" /> : null}
-                    <b>{t.kuerzel}</b>
-                    <span className="elm-feld4__r">{t.rang}</span>
-                    <span className="elm-feld4__s">Ø {t.staerke}</span>
-                  </span>
-                ))}
-              </span>
-            ) : null}
+            {k.feld ? <Vierergruppe feld={k.feld} /> : null}
           </button>
         ))}
       </div>
