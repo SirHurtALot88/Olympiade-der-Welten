@@ -2,13 +2,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import "./arena-hud-erlebnis.css";
+import { haengeBuehnenStilEin } from "@/lib/foundation/battle-arena/arena-vorladen";
 
-/**
- * Gestaltung der Bühne und der Regieleiste. Mit Motor lädt der Host die Datei beim Einhängen der Hülle
- * (`sicherstelleStylesheet` in FoundationBattleArenaHost); ohne Motor muss die Bühne das selbst tun.
- */
-const BUEHNE_STYLESHEET = "/mockups/battle-mode.css";
+import "./arena-hud-erlebnis.css";
 
 /**
  * ARENA-VOLLFLAECHE (Chris 18.11.: „Bau alle Screens so, dass sie möglichst viel vom Bildschirm
@@ -119,6 +115,7 @@ export default function ArenaVollflaecheBuehne({
   seiteHervorheben = false,
   seiteKnopf = true,
   ohneMotor = false,
+  vorraum = false,
   children,
 }: {
   titel: ReactNode;
@@ -135,6 +132,8 @@ export default function ArenaVollflaecheBuehne({
   seiteKnopf?: boolean;
   /** Kein Motor in der Bühne (Disziplin ohne Motor-Spiel, 16.12.): der Arena-Reiter gilt als offen, nichts wird beobachtet oder angehalten. */
   ohneMotor?: boolean;
+  /** Der Vorraum liegt über dem noch ladenden Motor: die Bühne ist schon Vollfläche, bevor der Arena-Reiter des Motors da ist. */
+  vorraum?: boolean;
   /** Spiel zu Ende: der Weg zurück in die Seite (Wertung, nächste Disziplin) wird zum Hauptknopf. */
   seiteHervorheben?: boolean;
   children: ReactNode;
@@ -152,7 +151,7 @@ export default function ArenaVollflaecheBuehne({
   }
   const [grossGenug, setGrossGenug] = useState(false);
   const [arenaReiter, setArenaReiter] = useState(ohneMotor);
-  const voll = vorliebe && grossGenug && arenaReiter;
+  const voll = vorliebe && grossGenug && (arenaReiter || vorraum);
   // SEITENMODUS IM SPIELTAG (07.12.): das alte eingebettete Motor-Layout (Spielaufbau-Kasten, Ticker-/Wertungsspalte,
   // alte Steuerleiste) wird nicht mehr gezeigt. Die Arena klappt zu einer Zeile zusammen; der Motor bleibt eingehaengt
   // (Groessenmessung, gebuchtes Spiel), ist aber nicht sichtbar und wird angehalten, solange er lief.
@@ -160,18 +159,13 @@ export default function ArenaVollflaecheBuehne({
   const angehaltenRef = useRef(false);
 
   // ERSATZWEG (22.12.): ohne Motor lädt niemand battle-mode.css, nach frischem Laden stand die Bühne nackt da
-  // (Nummernliste, graue Knöpfe). Dieselbe absolute Adresse wie im Host, damit die Datei nur einmal eingehängt wird.
+  // (Nummernliste, graue Knöpfe).
   useLayoutEffect(() => {
-    if (!ohneMotor) return;
-    const href = new URL(BUEHNE_STYLESHEET, window.location.origin).toString();
-    if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = href;
-    document.head.appendChild(link);
-  }, [ohneMotor]);
+    if (ohneMotor || vorraum) haengeBuehnenStilEin();
+  }, [ohneMotor, vorraum]);
 
-  useEffect(() => {
+  // Vor dem ersten Bild messen, sonst steht die Bühne einen Augenblick im Seitenfluss.
+  useLayoutEffect(() => {
     const mq = window.matchMedia(VOLLFLAECHE_MEDIA);
     const pruefe = () => setGrossGenug(mq.matches);
     pruefe();

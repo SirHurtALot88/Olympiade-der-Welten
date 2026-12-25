@@ -19,7 +19,7 @@ export function useArenaVerletzungsstand(input: {
   saveId: string | null | undefined;
   matchdayIds: ReadonlyArray<string | null | undefined>;
   teamIds: ReadonlyArray<string | null | undefined>;
-}): { fuer: (matchdayId: string | null | undefined) => ArenaVerletzungsstand | null; laedt: boolean; fehler: boolean } {
+}): { fuer: (matchdayId: string | null | undefined) => ArenaVerletzungsstand | null; laedt: boolean; fehler: boolean; erneut: () => void } {
   const { gameState, saveId } = input;
   const eindeutig = (liste: ReadonlyArray<string | null | undefined>) =>
     [...new Set(liste.filter((id): id is string => Boolean(id)))].sort().join("|");
@@ -42,6 +42,12 @@ export function useArenaVerletzungsstand(input: {
 
   const schluessel = saveId && saveId !== "loading-save" && matchdays && teams ? `${saveId}#${matchdays}#${teams}#${standKennung}` : null;
   const [geladen, setGeladen] = useState<{ schluessel: string; staende: ArenaVerletzungsstandAntwort | null } | null>(null);
+
+  const [versuchNr, setVersuchNr] = useState(0);
+  const erneut = useCallback(() => {
+    setGeladen(null);
+    setVersuchNr((nr) => nr + 1);
+  }, []);
 
   useEffect(() => {
     if (!schluessel || !saveId) return undefined;
@@ -70,7 +76,7 @@ export function useArenaVerletzungsstand(input: {
     return () => {
       abgebrochen = true;
     };
-  }, [schluessel, saveId, matchdays, teams]);
+  }, [schluessel, saveId, matchdays, teams, versuchNr]);
 
   const staende = geladen?.staende ?? null;
   const fuer = useCallback(
@@ -81,5 +87,6 @@ export function useArenaVerletzungsstand(input: {
     fuer,
     laedt: schluessel != null && (geladen?.schluessel !== schluessel || geladen.staende == null),
     fehler: schluessel != null && geladen?.schluessel === schluessel && geladen.staende == null,
+    erneut,
   };
 }

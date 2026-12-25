@@ -737,6 +737,35 @@ export function beginArenaVorlauf(
   return null;
 }
 
+function baueVorschauAusVorlauf(
+  scope: MatchdayResolveScope,
+  gameState: GameState,
+  resolveOptions: LegacyResolvePreviewOptions,
+  persistence: PersistenceService,
+): LegacyMatchdayResolvePreviewPayload | null {
+  return buildLegacyMatchdayResolvePreviewPayload({
+    source: "sqlite",
+    params: scope,
+    contextResults: loadAllLocalLegacyLineupContexts(scope, persistence),
+    gameState,
+    resolveOptions,
+  });
+}
+
+/**
+ * Dieselbe Vorschau wie in `finishArenaVorlauf`, aber ohne zu schreiben: fuer die Buehne, solange der Vorlauf noch an der zweiten Disziplin
+ * rechnet. `null`, wenn die Aufstellungen nicht mehr die sind, mit denen der Lauf begonnen hat.
+ */
+export function baueArenaVorschauPayload(
+  scope: MatchdayResolveScope,
+  input: { signature: string; resolveOptions: LegacyResolvePreviewOptions },
+  persistence: PersistenceService = createPersistenceService(),
+): LegacyMatchdayResolvePreviewPayload | null {
+  const { save } = requireLocalPersistedSave(persistence, scope.saveId);
+  if (buildMatchdayResolveSignature(save.gameState, scope) !== input.signature) return null;
+  return baueVorschauAusVorlauf(scope, save.gameState, input.resolveOptions, persistence);
+}
+
 /**
  * SCHREIBT DAS ERGEBNIS eines Arena-Vorlaufs zurueck — nur wenn die Aufstellungs-Signatur beim
  * Schreiben noch dieselbe ist, mit der er GESTARTET wurde (Plan Abschnitt 2.7: "Weicht sie ab, wird
@@ -790,14 +819,7 @@ export function finishArenaVorlauf(
 
     let nextPayload: LegacyMatchdayResolvePreviewPayload | null = existing.payload as LegacyMatchdayResolvePreviewPayload | null;
     if (input.resolveOptionsForPreview) {
-      const contextResults = loadAllLocalLegacyLineupContexts(scope, persistence);
-      const rebuilt = buildLegacyMatchdayResolvePreviewPayload({
-        source: "sqlite",
-        params: scope,
-        contextResults,
-        gameState: save.gameState,
-        resolveOptions: input.resolveOptionsForPreview,
-      });
+      const rebuilt = baueVorschauAusVorlauf(scope, save.gameState, input.resolveOptionsForPreview, persistence);
       if (rebuilt) nextPayload = rebuilt;
     }
     if (!nextPayload) return { written: false, verworfen: false, record: null };
