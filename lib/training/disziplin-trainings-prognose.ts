@@ -59,6 +59,10 @@ export type DisziplinTrainingsPrognose = {
   abbauJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>>;
   leistungJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>>;
   nettoJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  /** Teil des Trainings, der ohne Training kaeme (Spalte „Alter“). */
+  grundJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  /** Erwartete Einsaetze bis Saisonende, `null` ohne Spiel-Forecast. */
+  einsaetze: number | null;
   nettoSumme: number;
   /** Je Disziplin, groesstes Delta zuerst. */
   zeilen: DisziplinTrainingsPrognoseZeile[];
@@ -175,6 +179,8 @@ export function prognostiziereDisziplinTraining(input: {
     abbauJeAttribut: saison.abbau,
     leistungJeAttribut: saison.leistung,
     nettoJeAttribut: saison.netto,
+    grundJeAttribut: saison.grund,
+    einsaetze: saison.einsaetze,
     nettoSumme: saison.nettoSumme,
     zeilen,
     annahme: "andere_spieler_unveraendert",

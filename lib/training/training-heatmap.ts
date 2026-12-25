@@ -85,6 +85,8 @@ export type HeatmapAttribut = {
   zuwachs: number;
   /** Hat die Decke dieses Attribut in mindestens einem Spieltag gebremst? */
   bremst: boolean;
+  /** `zuwachs` ohne Grundentwicklung. */
+  zuwachsTraining?: number;
 };
 
 export type HeatmapZelle = {
@@ -94,6 +96,8 @@ export type HeatmapZelle = {
   hauptAttribut: PlayerGeneratorAttributeName;
   /** Attributpunkte bis Saisonende (Summe ueber alle Attribute inkl. Nebeneffekt). */
   sp: number;
+  /** Davon nur Training, ohne Grundentwicklung (Anzeige in der Planung). */
+  spTraining?: number;
   /** Eignungszuwachs im Ziel bis Saisonende (AP x Matrixgewicht). */
   eignung: number;
   /** Abstand des Hauptattributs zur Decke. */
@@ -184,6 +188,8 @@ export function projiziereZelle(input: {
   const deckel: Partial<Record<PlayerGeneratorAttributeName, number | null>> =
     {};
   let sp = 0;
+  // Nur Anzeige (25.12.): der Teil von sp, der auch ohne Training käme (Grundentwicklung), je Attribut.
+  const grund: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
   let budgetFaktor = 1;
   for (let i = 0; i < input.trainings; i += 1) {
     const schritt = berechneSpieltagsZuwachs({
@@ -209,6 +215,7 @@ export function projiziereZelle(input: {
     >) {
       stats[a] = Number(((stats[a] as number) + w).toFixed(3));
       summe[a] = Number(((summe[a] ?? 0) + w).toFixed(4));
+      grund[a] = (grund[a] ?? 0) + w * (schritt.grundAnteil?.[a] ?? 0);
       sp += w;
     }
     player = { ...player, attributeSheetStats: stats };
@@ -242,6 +249,7 @@ export function projiziereZelle(input: {
     art: weg === 0 ? "primaer" : "neben",
     hauptAttribut: haupt,
     sp: Number(sp.toFixed(3)),
+    spTraining: Number((sp - Object.values(grund).reduce<number>((x, y) => x + (y ?? 0), 0)).toFixed(3)),
     eignung: Number(eignung.toFixed(3)),
     luft: Number(luft.toFixed(2)),
     attribute: profil.map((e) => ({
@@ -254,6 +262,7 @@ export function projiziereZelle(input: {
           ? (deckel[e.attribute] as number)
           : null,
       zuwachs: Number((summe[e.attribute] ?? 0).toFixed(3)),
+      zuwachsTraining: Number(((summe[e.attribute] ?? 0) - (grund[e.attribute] ?? 0)).toFixed(3)),
       bremst: bremst.has(e.attribute),
     })),
     deckeBremst: profil.some((e) => bremst.has(e.attribute)),
@@ -410,9 +419,26 @@ export function spBisSaisonende(input: {
   player: Player;
   ziel: PlayerTrainingsZiel;
   modus: PlayerTrainingMode;
+  /** Ohne Grundentwicklung: nur, was das Training bringt. */
+  nurTraining?: boolean;
 }): number {
   const fenster = trainingsFenster(input.gameState, input.player.id);
-  return projiziereZelle({ ...input, trainings: fenster.ids.length })?.sp ?? 0;
+  const zelle = projiziereZelle({ ...input, trainings: fenster.ids.length });
+  return (input.nurTraining ? zelle?.spTraining : zelle?.sp) ?? 0;
+}
+
+/**
+ * Wo geplant wird, stehen nur die Trainingspunkte (Chris, 25.12.): dieselbe Heatmap, `sp` und `zuwachs` ohne Grundentwicklung.
+ * Reine Anzeige; die Auswahl des Standardziels rechnet weiter mit der vollen Heatmap.
+ */
+export function nurTrainingsPunkte<T extends { zeilen: Array<{ zellen: HeatmapZelle[] }> }>(heatmap: T): T {
+  return {
+    ...heatmap,
+    zeilen: heatmap.zeilen.map((z) => ({
+      ...z,
+      zellen: z.zellen.map((c) => ({ ...c, sp: c.spTraining ?? c.sp, attribute: c.attribute.map((a) => ({ ...a, zuwachs: a.zuwachsTraining ?? a.zuwachs })) })),
+    })),
+  };
 }
 
 /* ------------------------------------------------------------------ Fortschritt dieser Saison */
