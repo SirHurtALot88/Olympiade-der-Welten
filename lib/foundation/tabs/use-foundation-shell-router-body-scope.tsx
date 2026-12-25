@@ -172,6 +172,7 @@ import {
   type FieldRaceLedgerEntry,
 } from "@/lib/foundation/build-field-race-ledger";
 import { buildStandingsMatchdayRankDelta } from "@/lib/foundation/season-standings-matchday-rank-delta";
+import { baueTabellenVerlauf, platzNachSpieltag } from "@/lib/standings/tabellen-verlauf";
 import {
   deriveTeamIdentityAxisBias,
   buildResolvedTeamIdentities,
@@ -9547,8 +9548,7 @@ export function useFoundationShellRouterBodyScope({
 
   /**
    * Ledger zuerst (er kennt den ganzen Saisonverlauf), Standings-Baseline als
-   * Rückfallebene. Beide messen dieselbe Größe — Δ Gesamtrang gegenüber der
-   * letzten Wertung —, nur aus verschieden vollständigen Quellen.
+   * Rückfallebene. Beide lesen dieselbe Quelle für die Plätze (`tabellen-verlauf.ts`).
    */
   const resolveMatchdayRankDelta = useCallback(
     (teamId: string): number | null =>
@@ -12376,12 +12376,23 @@ export function useFoundationShellRouterBodyScope({
    */
   const seasonV2Verlauf = useMemo(() => {
     if (isViewingArchivedSeason || fieldRaceLedger.matchdays.length === 0) return null;
-    const byTeamId: Record<string, Array<{ played: boolean; tagespunkte: number | null; cumulativePoints: number }>> = {};
+    const byTeamId: Record<string, Array<{ played: boolean; tagespunkte: number | null; cumulativePoints: number; platz: number | null }>> = {};
+    // Plätze aus dem Stand im Browser (nicht aus der mitgelieferten Projektion): so passen sie zur gezeigten Tabelle.
+    const tabellen = baueTabellenVerlauf(gameState);
     for (const [teamId, eintraege] of fieldRaceLedger.rowsByTeamId) {
-      byTeamId[teamId] = eintraege.map((e) => ({ played: e.played, tagespunkte: e.tagespunkte, cumulativePoints: e.cumulativePoints }));
+      byTeamId[teamId] = eintraege.map((e) => ({
+        played: e.played,
+        tagespunkte: e.tagespunkte,
+        cumulativePoints: e.cumulativePoints,
+        platz: platzNachSpieltag(tabellen, e.matchdayId, teamId),
+      }));
     }
-    return { spieltage: fieldRaceLedger.matchdays.map((m) => ({ nummer: m.matchdayNumber, played: m.played })), byTeamId };
-  }, [fieldRaceLedger, isViewingArchivedSeason]);
+    return {
+      spieltage: fieldRaceLedger.matchdays.map((m) => ({ nummer: m.matchdayNumber, played: m.played })),
+      byTeamId,
+      startPlatz: Object.fromEntries(tabellen.start),
+    };
+  }, [fieldRaceLedger, gameState, isViewingArchivedSeason]);
   /**
    * STARTSEITE MODERN (18.11.): alle Daten der neuen Home-Ansicht in einem Memo, nur solange Home offen ist.
    * Reine Funktion in `lib/foundation/startseite-modern.ts`; hier kommen nur die Quellen des Scopes hinein.
