@@ -5,9 +5,9 @@
  * (auch bei vollzähliger Liga). Am 18.12. hat Chris sie als überflüssig bezeichnet („der Screen ist überflüssig“): ist die ganze
  * Liga bereit, geht es nach der Abgabe direkt in die Arena, wo sofort die Duell-Aufstellung steht und die Arena dahinter lädt.
  *
- * Die Tafel bleibt nur, solange Teams noch nicht bereit sind (Warten auf die Liga, Taktik öffnen). Die Ansage vor dem Spieltag,
- * der die Kaufphase schließt (s. kaufphasen-warnung.ts), steht seit 19.12. als Marke in der Duell-Aufstellung: die Tafel
- * dafür war der Zwischenschirm „Liga vollzählig bereit“, der den Weg in die Arena um einen Klick verlängerte.
+ * Seit 25.12. („wofür soll der screen noch sein? wenn danach eh noch laden kommt“) bleibt die Tafel nur, solange ein MENSCH
+ * fehlt (eigene Taktik offen oder ein Mitspieler). Fehlen nur KI-Aufstellungen, lädt der Vorraum. Die Ansage vor dem Spieltag,
+ * der die Kaufphase schließt (s. kaufphasen-warnung.ts), steht in der Abgabe-Rückfrage der Einsatzliste und im Vorraum.
  *
  * Der Test prüft die REGEL, nicht das Markup.
  */
@@ -27,7 +27,7 @@ function zeigeInfotafel(input: {
   weggeklickt: boolean;
   spieltagGebucht: boolean;
   disziplinenGelaufen: number;
-  ligaNichtBereit: boolean;
+  menschFehlt: boolean;
 }): boolean {
   return (
     input.mode === "real" &&
@@ -35,7 +35,7 @@ function zeigeInfotafel(input: {
     !input.weggeklickt &&
     !input.spieltagGebucht &&
     input.disziplinenGelaufen === 0 &&
-    input.ligaNichtBereit
+    input.menschFehlt
   );
 }
 
@@ -45,20 +45,16 @@ const BASIS = {
   weggeklickt: false,
   spieltagGebucht: false,
   disziplinenGelaufen: 0,
-  ligaNichtBereit: true,
+  menschFehlt: true,
 };
 
 describe("Tafel „Vor dem Anpfiff“", () => {
-  it("entfällt, wenn die ganze Liga bereit ist: nach der Abgabe geht es direkt in die Arena (Chris 18.12.)", () => {
-    expect(zeigeInfotafel({ ...BASIS, ligaNichtBereit: false })).toBe(false);
+  it("entfällt allein mit abgegebener Taktik: „Arena starten“ führt direkt in den Vorraum (Chris 25.12.)", () => {
+    expect(zeigeInfotafel({ ...BASIS, menschFehlt: false })).toBe(false);
   });
 
-  it("bleibt, solange Teams nicht bereit sind (Warten auf die Liga)", () => {
+  it("bleibt, solange ein Mensch fehlt (eigene Taktik oder Mitspieler)", () => {
     expect(zeigeInfotafel(BASIS)).toBe(true);
-  });
-
-  it("entfällt auch vor dem Spieltag, der die Kaufphase schließt: die Ansage steht in der Aufstellung (Chris 19.12.)", () => {
-    expect(zeigeInfotafel({ ...BASIS, ligaNichtBereit: false })).toBe(false);
   });
 
   it("verschwindet, sobald der Spieltag gebucht ist", () => {
@@ -83,10 +79,12 @@ describe("Quelltext-Wächter: der Produktivcode folgt derselben Regel", () => {
   const arena = readFileSync(join(process.cwd(), "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
   const host = readFileSync(join(process.cwd(), "app/foundation/battle-arena/FoundationBattleArenaHost.tsx"), "utf8");
 
-  it("showPreMatchday verlangt eine blockierte Liga; die Kaufphasen-Ansage steht in der Aufstellung", () => {
+  it("showPreMatchday verlangt einen fehlenden Menschen; die Kaufphasen-Ansage steht in der Aufstellung", () => {
     const block = arena.slice(arena.indexOf("const showPreMatchday ="), arena.indexOf("const showPreMatchday =") + 400);
     expect(block).toContain("preMatchdayNoetig");
-    expect(arena).toContain("const preMatchdayNoetig = arenaStartBlockedByLineups;");
+    expect(arena).toContain("const preMatchdayNoetig = wartetAufMenschen || (arenaStartBlockedByLineups && !isBattleModeSave(gameState));");
+    // Stellt nur noch die KI auf, startet die Arena nicht mit halbem Feld: der Vorraum bleibt im Ladezustand.
+    expect(arena).toContain("battleArenaSpieltag && !kiStelltNochAuf");
     const vorraum = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaVorraum.tsx"), "utf8");
     expect(vorraum).toContain("kaufphasenAnsage(gameState, ownTeamId)");
     expect(vorraum).toContain("arena-vorstellung-kaufwarnung");
