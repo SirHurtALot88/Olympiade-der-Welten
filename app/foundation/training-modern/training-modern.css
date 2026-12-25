@@ -1531,7 +1531,7 @@
   color: var(--bc-creme);
 }
 .te-mk.is-warn {
-  color: var(--stufe-orange, #f79a3e);
+  color: var(--stufe-orange);
 }
 .te-mk.is-ok {
   color: var(--richtung-gut);
