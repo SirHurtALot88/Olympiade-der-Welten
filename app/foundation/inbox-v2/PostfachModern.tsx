@@ -1497,18 +1497,18 @@ function Brief({
   useEffect(() => {
     if (geradeBeantwortet && hatErgebnis) ergebnisRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [geradeBeantwortet, hatErgebnis]);
+  // eslint-disable-next-line @next/next/no-img-element
+  const portraetBild = portrait ? <img src={portrait} alt="" /> : null;
   return (
     <>
       <header className="ibx-bk">
         <span className="ibx-gr2">
-          {portrait && spieler && onOpenPlayer ? (
+          {portraetBild && spieler && onOpenPlayer ? (
             <button type="button" className="ibx-bild" onClick={() => onOpenPlayer(spieler.id)} title={`${spieler.name} · Spielerprofil öffnen`} data-testid="postfach-brief-portraet">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={portrait} alt="" />
+              {portraetBild}
             </button>
-          ) : portrait ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={portrait} alt="" />
+          ) : portraetBild ? (
+            portraetBild
           ) : wappen ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="sponsor-wappen ibx-wappen" src={wappen} alt="" />
