@@ -16,7 +16,7 @@ import { wunschMoralZuschlagFuer } from "@/lib/resolve/trainings-wunsch";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
 import { DISZIPLINEN_JE_SPIELTAG, ROLLEN_VERSPRECHEN_QUELLE, rollenInfo, sollEinsaetze } from "@/lib/market/kaderrolle";
-import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { rollenZusageWirkt } from "@/lib/resolve/vertrags-punkte";
 
 /** Quelle der Einsaetze-Forderung aus dem Rollen-Versprechen beim Wechsel (VERHANDLUNG-SPIELER): sie kommt vor den anderen Forderungen. */
 export { ROLLEN_VERSPRECHEN_QUELLE };
@@ -427,7 +427,7 @@ function buildAppearanceDemand(input: {
 }): PlayerDemandRecord | null {
   // VERHANDLUNG-SPIELER (S5): wurde ihm beim Wechsel eine Kaderrolle versprochen, gilt DIESE Erwartung (Anteil der Spieltage), nicht der Kaderrang.
   const versprechen =
-    input.context.gameState && verhandlungSpielerAktivFuer(input.context.gameState)
+    input.context.gameState && rollenZusageWirkt(input.context.gameState)
       ? (input.context.rosterEntries ?? input.context.gameState.rosters).find((eintrag) => eintrag.playerId === input.player.id && eintrag.teamId === input.context.teamId)?.rollenVersprechen ?? null
       : null;
   const rolle = versprechen ? rollenInfo(versprechen.rolle) : null;

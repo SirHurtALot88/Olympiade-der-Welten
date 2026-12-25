@@ -164,6 +164,7 @@ import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
 import { draftGehaltSpanneFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { draftLaufzeitFuer } from "@/lib/resolve/draft-laufzeit";
 import { draftVerhandlungFuer } from "@/lib/resolve/draft-verhandlung";
+import { vertragsPunkteFuer } from "@/lib/resolve/vertrags-punkte";
 import { kiScoutZielFuer } from "@/lib/resolve/ki-scout-ziel";
 import { teamKernFuer } from "@/lib/resolve/team-kern";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
@@ -527,6 +528,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("draftGehaltSpanne", "draftGehaltSpanne", draftGehaltSpanneFuer(gs, md)),
     z("draftLaufzeit", "draftLaufzeit", draftLaufzeitFuer(gs, md)),
     z("draftVerhandlung", "draftVerhandlung", draftVerhandlungFuer(gs, md)),
+    z("vertragsPunkte", "vertragsPunkte", vertragsPunkteFuer(gs, md)),
     z("kiScoutZiel", "kiScoutZiel", kiScoutZielFuer(gs, md)),
     z("teamKern", "teamKern", teamKernFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),

@@ -112,6 +112,8 @@ export type SeasonGuvPosten = {
   counted: boolean;
   /** Zusatz, der die Zeile einordnet — z. B. der Rang, auf den hochgerechnet wurde. */
   note?: string | null;
+  /** Aufteilung eines Postens in benannte Teile, die zusammen `amount` ergeben (heute nur Tickets: Spiele und Dauerkarten). */
+  teile?: Array<{ key: "spiele" | "dauerkarten"; label: string; amount: number }>;
 };
 
 export type SeasonGuv = {
@@ -163,6 +165,8 @@ export type SeasonGuvParts = {
   marketingCash?: number | null;
   /** TICKETS (22.11.): Tageskasse der Heimspiele (gebucht plus Erwartung der offenen) und Dauerkarten-Geld. Ohne Arena-Regel 0. */
   ticketsCash?: number | null;
+  /** Davon Dauerkarten (in `ticketsCash` enthalten); ohne Angabe wird nicht aufgeteilt. */
+  dauerkartenCash?: number | null;
   /** MEDAILLEN (22.11.): Disziplin-Medaillen und Farb-Meister, gebucht am Saisonende (vorher 0). */
   medaillenCash?: number | null;
   /** Tatsächlich bezahlter Gebäude-Unterhalt (Season-End-Semantik), als positive Zahl. */
@@ -251,6 +255,23 @@ const POSTEN_LABEL: Record<SeasonGuvPostenKey, string> = {
   transfers: "Transfers",
 };
 
+/** „Spiele 2,29 C · Dauerkarten 2,24 C“ als Zusatz und Teile des Ticket-Postens. */
+function ticketAufteilung(parts: SeasonGuvParts): Pick<SeasonGuvPosten, "note" | "teile"> {
+  if (parts.dauerkartenCash == null || !isNumber(parts.dauerkartenCash) || round2(num(parts.ticketsCash)) === 0) {
+    return { note: "Tageskasse der Heimspiele und Dauerkarten" };
+  }
+  const dauerkarten = round2(parts.dauerkartenCash);
+  const spiele = round2(num(parts.ticketsCash) - dauerkarten);
+  const c = (v: number) => `${v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} C`;
+  return {
+    note: `Spiele ${c(spiele)} · Dauerkarten ${c(dauerkarten)}`,
+    teile: [
+      { key: "spiele", label: "Spiele", amount: spiele },
+      { key: "dauerkarten", label: "Dauerkarten", amount: dauerkarten },
+    ],
+  };
+}
+
 /**
  * Baut die GuV aus ihren Rohgrößen. Rein, ohne GameState — dadurch ist die Rechnung selbst ohne
  * Spielstand prüfbar, und jede Ansicht kann ihre bereits vorhandenen Zahlen hineinreichen, statt sie
@@ -301,7 +322,7 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
       label: POSTEN_LABEL.tickets,
       amount: round2(num(parts.ticketsCash)),
       counted: true,
-      note: "Tageskasse der Heimspiele und Dauerkarten",
+      ...ticketAufteilung(parts),
     },
     {
       key: "medaillen",

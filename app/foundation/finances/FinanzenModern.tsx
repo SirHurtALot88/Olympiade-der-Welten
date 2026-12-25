@@ -9,7 +9,7 @@
  */
 
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcHero, BcReiter, BcIcon, BcSeg } from "@/components/foundation/broadcast";
@@ -34,6 +34,7 @@ import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { gehaltAufschluesselung, transferAufschluesselung } from "@/lib/finance/budget-aufschluesselung";
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
+import { gehaltsWunschFuer, wunschSatz, type GehaltsWunsch } from "@/lib/finance/liga-geld";
 import { gehaltAusKasseTeile, gehaltUndAbloeseWahlweise } from "@/lib/finance/gehalt-aus-kasse";
 import { erloesFolgtFreigabe, verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
@@ -50,6 +51,7 @@ import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import { SponsorWappen } from "@/components/foundation/sponsor/SponsorWappen";
 
 import ArenaAnsicht from "./ArenaAnsicht";
+import { hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { OffeneBoni } from "./OffeneBoni";
 import { GeldflussGrafik } from "./GeldflussGrafik";
 import { vorstandKachel } from "./VorstandKachel";
@@ -122,6 +124,41 @@ function Zeile({ l, w, ton, sum }: { l: ReactNode; w: ReactNode; ton?: string; s
     <div className={`fin-zl${sum ? " is-sum" : ""}`}>
       <span>{l}</span>
       <strong className={`bc-t${ton ? ` bc-delta ${ton}` : ""}`}>{w}</strong>
+    </div>
+  );
+}
+
+/** Gehaltsbudget im Startdraft: der Wunsch des Vorstands, was davon belegt ist, und die Rechnung dahin. */
+function GehaltsWunschKarte({ wunsch: w, herleitung: h, spieltage }: { wunsch: GehaltsWunsch; herleitung: VorstandBudgetStand["herleitung"]; spieltage: number }) {
+  return (
+    <div className="fin-in" data-testid="fin-gehalt-wunsch">
+      <div className="fin-zl">
+        <span className={`fin-riesig bc-t ${w.ueber > 0 ? "bc-delta bc-minus" : ""}`}>
+          {zahl(w.ueber > 0 ? w.ueber : w.frei)}
+          <small>
+            C je Saison {w.ueber > 0 ? "über dem Wunsch" : "frei bis zum Wunsch"} · Wunsch {zahl(w.wunsch)} · {zahl(w.wunsch / spieltage)} je Spieltag
+          </small>
+        </span>
+      </div>
+      <Topf teile={[[Math.min(w.gehalt, w.wunsch), "geh"], [w.ueber, "rot"], [w.frei, "frei"]]} gesamt={Math.max(w.wunsch, w.gehalt)} marke={w.ueber > 0 ? w.wunsch : null} />
+      <div className="fin-legz">
+        <span>
+          <i className="geh" />
+          laufend {zahl(w.gehalt)} je Saison
+        </span>
+        <span>
+          <i className="frei" />
+          frei
+        </span>
+      </div>
+      <div className="fin-herl">
+        {h.tvErwartung != null ? <Zeile l={<>Erwartete TV-Gelder<small>Rechenwert nur im Draft</small></>} w={C(h.tvErwartung)} /> : null}
+        <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></>} w={C(h.sponsorErwartung - (h.tvErwartung ?? 0))} />
+        <Zeile l={<>= feste Einnahmen<small>TV-Gelder und Sponsor</small></>} w={C(h.sponsorErwartung)} />
+        <Zeile l={<>Wunsch des Vorstands<small>{w.grund}</small></>} w={C(w.wunsch)} sum />
+      </div>
+      <div className="fin-txt">{wunschSatz(w, C)}</div>
+      {w.warnung ? <div className="fin-txt is-acht" role="alert" data-testid="fin-gehalt-warnung">{w.warnung}</div> : null}
     </div>
   );
 }
@@ -576,6 +613,8 @@ function BudgetsAnsicht({
   const ga = gehaltAufschluesselung(s, gg.budget);
   const quoteText = zahl(s.gehalt.quote * 100, Math.abs(s.gehalt.quote * 100 - Math.round(s.gehalt.quote * 100)) < 0.05 ? 0 : 1);
   const gUeber = gg.frei <= 0.004 && gg.ueber > 0;
+  // Startdraft mit gemeinsamer Kasse (Chris 24.12.): statt der nie bindenden Obergrenze steht der Wunsch des Vorstands.
+  const wunsch = gehaltsWunschFuer(gameState, m.teamId);
   const ver = s.umschichten.verhaeltnis;
   // VORSTAND_REGLER (Chris 21.12.): der Schieber allein bucht nichts, erst „Budget angleichen“; Gehalt -> Transfer geht jederzeit.
   const knopf = ver > 1;
@@ -719,119 +758,121 @@ function BudgetsAnsicht({
         <div className="fin-kopf">
           Gehaltsbudget<small>alle laufenden Verträge</small>
         </div>
-        <div className="fin-in">
-          <div className="fin-zl">
-            <span className={`fin-riesig bc-t ${gUeber ? "bc-delta bc-minus" : ""}`}>
-              {gUeber ? MINUS : ""}
-              {zahl(gUeber ? gg.ueber : gg.frei)}
-              <small>
-                {gg.nurKasse
-                  ? <>C je Saison frei, aus der Kasse · Budget {zahl(gg.nurKasse.regelBudget)} · laufend {zahl(gg.nurKasse.laufend)}</>
-                  : <>C je Saison {gUeber ? "über dem Budget" : "frei"} · Budget {zahl(gg.budget)} · {zahl(gg.budget / nGes)} je Spieltag</>}
-              </small>
-            </span>
-          </div>
-          <Topf
-            teile={[
-              [Math.min(s.gehalt.ausgegeben, gg.budget), "geh"],
-              [gg.ueber, "rot"],
-              [gg.frei, "frei"],
-              [Math.max(0, h.tragbaresGehalt - Math.max(gg.budget, s.gehalt.ausgegeben + gg.frei)), "gesp"],
-            ]}
-            gesamt={gGes}
-            marke={gg.ueber > 0 ? gg.budget : null}
-          />
-          <div className="fin-legz">
-            <span>
-              <i className="geh" />
-              laufend {zahl(s.gehalt.ausgegeben)} je Saison
-            </span>
-            <span>
-              <i className="frei" />
-              frei
-            </span>
-            <span>
-              <i className="gesp" />
-              nicht freigegeben
-            </span>
-          </div>
-          <div className="fin-herl">
-            {h.tvErwartung != null ? (
-              <>
-                <Zeile l={<>Erwartete TV-Gelder<small>Planwert der Liga</small></>} w={C(h.tvErwartung)} />
-                <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung - h.tvErwartung)} />
-              </>
-            ) : h.festeEinnahmen == null ? (
-              <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung)} />
-            ) : null}
-            {h.eigeneEinnahmen != null ? (
-              <Zeile l={<>Eigene Einnahmen, erwartet<small>Tickets, Marketing, Partner, Boni, Prämien</small></>} w={C(h.eigeneEinnahmen)} />
-            ) : null}
-            {h.festeEinnahmen != null ? (
-              <Zeile
-                l={<>{h.eigeneEinnahmen != null ? "= erwartete Einnahmen" : h.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{h.draftGeldFaktor ? `× ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : h.eigeneEinnahmen != null ? "alle Einnahmen der Saison" : "TV-Gelder und Sponsor"}</small></>}
-                w={C(h.festeEinnahmen)}
-              />
-            ) : null}
-            {/* Die Zeilen müssen aufgehen: das tragbare Gehalt ist ein Höchstwert, keine Summe aus Einnahmen und Soll-Kader. */}
-            <Zeile
-              l={<span data-testid="fin-gehalt-aufschlag">+ Aufschlag für den Soll-Kader<small>er kostet {zahl(h.zielgehalt)} C{h.festeEinnahmen != null ? ", höchstens 10 % mehr" : ""}</small></span>}
-              w={<Delta wert={h.tragbaresGehalt - (h.festeEinnahmen ?? h.sponsorErwartung)} nk={1} suffix="C" schwelle={0.05} />}
+        {wunsch ? <GehaltsWunschKarte wunsch={wunsch} herleitung={h} spieltage={nGes} /> : (
+          <div className="fin-in">
+            <div className="fin-zl">
+              <span className={`fin-riesig bc-t ${gUeber ? "bc-delta bc-minus" : ""}`}>
+                {gUeber ? MINUS : ""}
+                {zahl(gUeber ? gg.ueber : gg.frei)}
+                <small>
+                  {gg.nurKasse
+                    ? <>C je Saison frei, aus der Kasse · Budget {zahl(gg.nurKasse.regelBudget)} · laufend {zahl(gg.nurKasse.laufend)}</>
+                    : <>C je Saison {gUeber ? "über dem Budget" : "frei"} · Budget {zahl(gg.budget)} · {zahl(gg.budget / nGes)} je Spieltag</>}
+                </small>
+              </span>
+            </div>
+            <Topf
+              teile={[
+                [Math.min(s.gehalt.ausgegeben, gg.budget), "geh"],
+                [gg.ueber, "rot"],
+                [gg.frei, "frei"],
+                [Math.max(0, h.tragbaresGehalt - Math.max(gg.budget, s.gehalt.ausgegeben + gg.frei)), "gesp"],
+              ]}
+              gesamt={gGes}
+              marke={gg.ueber > 0 ? gg.budget : null}
             />
-            <Zeile l="= tragbares Gehalt" w={C(h.tragbaresGehalt)} sum />
-            {ga.aufFesteEinnahmen ? (
-              <Zeile
-                l={<span data-testid="fin-gehalt-freigabe">{ga.mindestensTragbar ? `Freigabe ${quoteText} %, mindestens tragbar` : `${quoteText} % der ${h.eigeneEinnahmen != null ? "erwarteten" : "festen"} Einnahmen`}<small>nicht vom tragbaren Gehalt</small></span>}
-                w={C(h.gehaltsbudgetVorUmschichten)}
-              />
-            ) : (
-              <Zeile l={`× Freigabe ${quoteText} %`} w={C(h.gehaltsbudgetVorUmschichten)} />
-            )}
-            {Math.abs(s.umschichten.aktuell) > 0.004 ? (
-              <Zeile
-                l={s.umschichten.aktuell > 0 ? "+ aus dem Transfer umgeschichtet" : "− in den Transfer umgeschichtet"}
-                w={<Delta wert={s.umschichten.aktuell} nk={1} suffix="C" schwelle={0.05} />}
-              />
-            ) : null}
-            {h.gehaltSonder > 0.004 ? (
-              <Zeile l="+ Sonderbudget aus dem Gespräch" w={<Delta wert={h.gehaltSonder} nk={1} suffix="C" schwelle={0.05} />} />
-            ) : null}
-            {s.hebel && Math.abs(s.hebel.gehaltAufschlag) > 0.004 ? (
-              <Zeile
-                l={s.hebel.gehaltAufschlag > 0 ? "+ Gehaltsrahmen (Zusage)" : "− Gehaltsrahmen (Zusage)"}
-                w={<Delta wert={s.hebel.gehaltAufschlag} nk={1} suffix="C" schwelle={0.05} />}
-              />
-            ) : null}
-            {ga.rest < 0 ? (
-              <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget - gg.ausKasse)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
-            ) : null}
-            {ga.rest > 0 ? <Zeile l={s.gehalt.draftBoden ? <>+ Erstes Jahr nach dem Draft<small>mindestens deine Draft-Gehälter und der Spielraum der Kasse</small></> : <>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
-            {gg.nurKasse ? <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.nurKasse.regelBudget / nGes)} C je Spieltag</small></>} w={C(gg.nurKasse.regelBudget)} sum /> : null}
-            {s.gehalt.ausKasse && gg.ausKasse > 0.004 ? (() => {
-              const ak = s.gehalt.ausKasse;
-              const teile = gehaltAusKasseTeile(gg.ausKasse, gg.gebunden, gg.budget - gg.ausKasse);
-              const herkunft = `Kasse ${C(ak.kasse, 1)} minus Rücklage ${C(ak.ruecklage, 1)} minus schon verplant ${C(ak.verplant, 1)} = ${C(ak.uebrig, 1)} übrig. Bis zur Hälfte davon darf diese Saison zusätzlich in Gehalt gehen.${gehaltUndAbloeseWahlweise(ak) ? " Wahlweise mit den Ablösen: erst was du für neue Verträge nutzt, fehlt dort." : ""}${ak.apronTeil > 0.05 ? ` Darin ${C(ak.apronTeil, 1)} Apron-Abgabe, die auf das Mehrgehalt fällt.` : ""}`;
-              return (
+            <div className="fin-legz">
+              <span>
+                <i className="geh" />
+                laufend {zahl(s.gehalt.ausgegeben)} je Saison
+              </span>
+              <span>
+                <i className="frei" />
+                frei
+              </span>
+              <span>
+                <i className="gesp" />
+                nicht freigegeben
+              </span>
+            </div>
+            <div className="fin-herl">
+              {h.tvErwartung != null ? (
                 <>
-                  {teile.gebunden > 0.004 ? <Zeile l={<span data-testid="fin-gehalt-schon-gebunden" title={herkunft}>+ Über dem Budget, schon gebunden<small>die Kasse trägt die laufenden Gehälter</small></span>} w={`+${zahl(teile.gebunden)} C`} /> : null}
-                  {teile.frei > 0.004 ? <Zeile l={<span data-testid="fin-gehalt-aus-kasse" title={herkunft}>+ Frei aus der Kasse{gehaltUndAbloeseWahlweise(ak) ? ", wahlweise" : ""}<small>½ von {zahl(ak.zuschlagBasis)} C {ak.zuschlagBasis > ak.uebrig + 0.05 ? "vor deinen Käufen" : "übrig"}</small></span>} w={`+${zahl(teile.frei)} C`} /> : null}
+                  <Zeile l={<>Erwartete TV-Gelder<small>Planwert der Liga</small></>} w={C(h.tvErwartung)} />
+                  <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung - h.tvErwartung)} />
                 </>
-              );
-            })() : null}
-            {gg.nurKasse ? null : <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />}
-            {gg.kaderZuschlag > 0.004 ? (
-              <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />
+              ) : h.festeEinnahmen == null ? (
+                <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung)} />
+              ) : null}
+              {h.eigeneEinnahmen != null ? (
+                <Zeile l={<>Eigene Einnahmen, erwartet<small>Tickets, Marketing, Partner, Boni, Prämien</small></>} w={C(h.eigeneEinnahmen)} />
+              ) : null}
+              {h.festeEinnahmen != null ? (
+                <Zeile
+                  l={<>{h.eigeneEinnahmen != null ? "= erwartete Einnahmen" : h.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{h.draftGeldFaktor ? `× ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : h.eigeneEinnahmen != null ? "alle Einnahmen der Saison" : "TV-Gelder und Sponsor"}</small></>}
+                  w={C(h.festeEinnahmen)}
+                />
+              ) : null}
+              {/* Die Zeilen müssen aufgehen: das tragbare Gehalt ist ein Höchstwert, keine Summe aus Einnahmen und Soll-Kader. */}
+              <Zeile
+                l={<span data-testid="fin-gehalt-aufschlag">+ Aufschlag für den Soll-Kader<small>er kostet {zahl(h.zielgehalt)} C{h.festeEinnahmen != null ? ", höchstens 10 % mehr" : ""}</small></span>}
+                w={<Delta wert={h.tragbaresGehalt - (h.festeEinnahmen ?? h.sponsorErwartung)} nk={1} suffix="C" schwelle={0.05} />}
+              />
+              <Zeile l="= tragbares Gehalt" w={C(h.tragbaresGehalt)} sum />
+              {ga.aufFesteEinnahmen ? (
+                <Zeile
+                  l={<span data-testid="fin-gehalt-freigabe">{ga.mindestensTragbar ? `Freigabe ${quoteText} %, mindestens tragbar` : `${quoteText} % der ${h.eigeneEinnahmen != null ? "erwarteten" : "festen"} Einnahmen`}<small>nicht vom tragbaren Gehalt</small></span>}
+                  w={C(h.gehaltsbudgetVorUmschichten)}
+                />
+              ) : (
+                <Zeile l={`× Freigabe ${quoteText} %`} w={C(h.gehaltsbudgetVorUmschichten)} />
+              )}
+              {Math.abs(s.umschichten.aktuell) > 0.004 ? (
+                <Zeile
+                  l={s.umschichten.aktuell > 0 ? "+ aus dem Transfer umgeschichtet" : "− in den Transfer umgeschichtet"}
+                  w={<Delta wert={s.umschichten.aktuell} nk={1} suffix="C" schwelle={0.05} />}
+                />
+              ) : null}
+              {h.gehaltSonder > 0.004 ? (
+                <Zeile l="+ Sonderbudget aus dem Gespräch" w={<Delta wert={h.gehaltSonder} nk={1} suffix="C" schwelle={0.05} />} />
+              ) : null}
+              {s.hebel && Math.abs(s.hebel.gehaltAufschlag) > 0.004 ? (
+                <Zeile
+                  l={s.hebel.gehaltAufschlag > 0 ? "+ Gehaltsrahmen (Zusage)" : "− Gehaltsrahmen (Zusage)"}
+                  w={<Delta wert={s.hebel.gehaltAufschlag} nk={1} suffix="C" schwelle={0.05} />}
+                />
+              ) : null}
+              {ga.rest < 0 ? (
+                <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget - gg.ausKasse)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
+              ) : null}
+              {ga.rest > 0 ? <Zeile l={s.gehalt.draftBoden ? <>+ Erstes Jahr nach dem Draft<small>mindestens deine Draft-Gehälter und der Spielraum der Kasse</small></> : <>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
+              {gg.nurKasse ? <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.nurKasse.regelBudget / nGes)} C je Spieltag</small></>} w={C(gg.nurKasse.regelBudget)} sum /> : null}
+              {s.gehalt.ausKasse && gg.ausKasse > 0.004 ? (() => {
+                const ak = s.gehalt.ausKasse;
+                const teile = gehaltAusKasseTeile(gg.ausKasse, gg.gebunden, gg.budget - gg.ausKasse);
+                const herkunft = `Kasse ${C(ak.kasse, 1)} minus Rücklage ${C(ak.ruecklage, 1)} minus schon verplant ${C(ak.verplant, 1)} = ${C(ak.uebrig, 1)} übrig. Bis zur Hälfte davon darf diese Saison zusätzlich in Gehalt gehen.${gehaltUndAbloeseWahlweise(ak) ? " Wahlweise mit den Ablösen: erst was du für neue Verträge nutzt, fehlt dort." : ""}${ak.apronTeil > 0.05 ? ` Darin ${C(ak.apronTeil, 1)} Apron-Abgabe, die auf das Mehrgehalt fällt.` : ""}`;
+                return (
+                  <>
+                    {teile.gebunden > 0.004 ? <Zeile l={<span data-testid="fin-gehalt-schon-gebunden" title={herkunft}>+ Über dem Budget, schon gebunden<small>die Kasse trägt die laufenden Gehälter</small></span>} w={`+${zahl(teile.gebunden)} C`} /> : null}
+                    {teile.frei > 0.004 ? <Zeile l={<span data-testid="fin-gehalt-aus-kasse" title={herkunft}>+ Frei aus der Kasse{gehaltUndAbloeseWahlweise(ak) ? ", wahlweise" : ""}<small>½ von {zahl(ak.zuschlagBasis)} C {ak.zuschlagBasis > ak.uebrig + 0.05 ? "vor deinen Käufen" : "übrig"}</small></span>} w={`+${zahl(teile.frei)} C`} /> : null}
+                  </>
+                );
+              })() : null}
+              {gg.nurKasse ? null : <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />}
+              {gg.kaderZuschlag > 0.004 ? (
+                <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />
+              ) : null}
+            </div>
+            {gg.kurz ? (
+              <div className={`fin-txt${gUeber ? " is-acht" : ""}`} data-testid="fin-gehalt-erklaerung" title={gg.erklaerung ?? undefined}>{gg.kurz}</div>
+            ) : null}
+            {h.ohneEinnahmen ? (
+              <div className="fin-txt" data-testid="fin-gehalt-vorlaeufig">Vorläufig ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</div>
+            ) : vereinbart != null ? (
+              <div className="fin-txt" data-testid="fin-gehalt-vereinbart">Im Budget-Gespräch standen {C(vereinbart)}. Sponsorwahl, Kader und Draft-Ende rechnen den Topf neu.</div>
             ) : null}
           </div>
-          {gg.kurz ? (
-            <div className={`fin-txt${gUeber ? " is-acht" : ""}`} data-testid="fin-gehalt-erklaerung" title={gg.erklaerung ?? undefined}>{gg.kurz}</div>
-          ) : null}
-          {h.ohneEinnahmen ? (
-            <div className="fin-txt" data-testid="fin-gehalt-vorlaeufig">Vorläufig ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</div>
-          ) : vereinbart != null ? (
-            <div className="fin-txt" data-testid="fin-gehalt-vereinbart">Im Budget-Gespräch standen {C(vereinbart)}. Sponsorwahl, Kader und Draft-Ende rechnen den Topf neu.</div>
-          ) : null}
-        </div>
+        )}
       </div>
 
       <div className={`fin-sd${s.anteil < 0.6 ? " is-wir" : ""}`}>
@@ -1815,6 +1856,7 @@ export default function FinanzenModern({
   startKontext = "lage",
 }: FinanzenModernProps) {
   const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("finanzen:ansicht", startAnsicht);
+  useEffect(() => hoereAufSeitenReiter("finanzen", setAnsicht), [setAnsicht]);
   const [kontext, setKontext] = useState<KontextReiter>(startKontext);
   const [gewStation, setGewStation] = useState<number | null>(null);
   const [gewZeile, setGewZeile] = useState<string | null>(null);

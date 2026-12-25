@@ -1292,6 +1292,12 @@ button.fin-tz:hover {
 .fin-gf-seg span {
   font: 700 clamp(17px, 1.05vw, 28px) / 1.1 var(--bc-zahl);
 }
+.fin-gf-seg small {
+  font: 600 clamp(14px, 0.8vw, 21px) / 1.15 var(--bc-zahl);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .fin-gf-seg.is-ein {
   --gf-mix: max(40%, calc(100% - var(--gf-i) * 30%));
   background: color-mix(in srgb, var(--richtung-gut) var(--gf-mix), var(--bc-flaeche-1));

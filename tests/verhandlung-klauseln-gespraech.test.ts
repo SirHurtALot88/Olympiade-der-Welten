@@ -213,7 +213,7 @@ describe("Gespraech mit Forderung (S8)", () => {
       expect(r.gespraech.einig?.klauselVielfaches).toBe(v);
       return letztesGebot()!.rollenFaktor as number;
     };
-    expect(faktor(2)).toBeLessThan(faktor(1.3));
+    expect(faktor(2)).toBeGreaterThan(faktor(1.3));
   });
 
   it("Pronomen und Rollenname folgen dem Geschlecht (Satz der Forderung, Spruch)", () => {
@@ -256,5 +256,19 @@ describe("Gespraech mit Forderung (S8)", () => {
     fuehreAngeboteAus({ saveId: "s", persistence: d.persistence, abschluss: false });
     expect((d.staat.gameState as { seasonState: { klauselVertraege?: unknown[] } }).seasonState.klauselVertraege ?? []).toHaveLength(0);
     expect(dienst.kaeufe[0]!.rollenFaktor as number).toBeGreaterThan(1);
+  });
+
+  it("Ausfuehrung: was man von sich aus angeboten hat (VERTRAGS_PUNKTE) steht nach dem Wechsel am Kader und bei den Vertraegen", () => {
+    const id = idMit(null);
+    const einig = { gehalt: 20, laufzeit: 3, form: "balanced", rolle: "stamm", klausel: null, freiwillig: { ausstiegVielfaches: 2, einsatzPraemie: true } };
+    const c = lauf(spielstand(id, { aktuell: 11, angebote: [angebot(id, { spieler: { phase: "einig", erwartet: "stamm", einig } })] }));
+    fuehreAngeboteAus({ saveId: "s", persistence: c.persistence, abschluss: false });
+    const stand = c.staat.gameState as {
+      rosters: Array<{ playerId: string; teamId: string; ausstiegsKlausel?: { betrag: number } }>;
+      seasonState: { klauselVertraege?: Array<{ art: string; zahlerTeamId: string }> };
+    };
+    expect(stand.rosters.find((r) => r.playerId === id && r.teamId === "M1")!.ausstiegsKlausel?.betrag).toBeGreaterThan(0);
+    expect(stand.seasonState.klauselVertraege).toMatchObject([{ art: "einsatz_praemie", zahlerTeamId: "M1" }]);
+    expect(dienst.kaeufe[0]!.rollenFaktor as number).toBeLessThan(1);
   });
 });

@@ -261,7 +261,8 @@ function schaetzeLauf(budget: number, neuPunkte: number, kommen: number): { grob
   return { grob: grob + weitere, halb: halb + weitere, ganz: ganz + weitere };
 }
 
-export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfrage: ScoutPlanAnfrage): ScoutPlanAnsicht {
+/** Gemeinsamer Unterbau für Ansicht und Akten: Zeile eines Spielers und sein Bericht, für die Profile des Aufrufers. */
+function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<ScoutPlanAnfrage, "profile">) {
   const feld = scoutProfilFeld(gameState, teamId);
   const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
   const fremde = gameState.players.filter((p) => !eigene.has(p.id));
@@ -325,6 +326,35 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
     return { ...roh, urteil, note, meinung, profile: profile ?? inProfil(player), rang: note?.punkte ?? -1 };
   };
 
+  /** Akte eines Spielers; `null` für unbekannte Ids und den eigenen Kader. */
+  const akte = (id: string): ScoutPlanBericht | null => {
+    const gefragt = spielerNach.get(id);
+    if (!gefragt || eigene.has(gefragt.id)) return null;
+    const sicht = scoutListenSichtFuer(gameState, teamId, gefragt, {});
+    const spieler = zeile(gefragt);
+    return {
+      spieler,
+      begruendung: scout.begruendung(spieler, gefragt, sicht.disziplinen, sicht.attribute),
+      attribute: ATTRIBUTE.map((key) => ({ key, wert: wert(sicht.attribute[key], [...ATTRIBUT_GRENZEN_7], "fest") })),
+      disziplinen: [...gameState.disciplines].sort(nachBereichDisziplin).map((d) => ({ id: d.id, name: d.name, kategorie: d.category, wert: wert(sicht.disziplinen[d.id], rahmen.grenzen.disziplin) })),
+    };
+  };
+
+  return { feld, fremde, spielerNach, vorDraft, vorDraftGelaufen, zeile, akte };
+}
+
+/** Obergrenze je Anfrage: eine Seite Mappe plus Reserve. */
+export const SCOUT_AKTEN_MAX = 40;
+
+/** Nur die Akten (24.12.: die Seite holt sie für die sichtbaren Zeilen im Voraus, ohne die Mappe neu zu rechnen). Alles schon als Spanne. */
+export function baueScoutPlanAkten(gameState: GameState, teamId: string, ids: readonly string[], anfrage: Pick<ScoutPlanAnfrage, "profile">): ScoutPlanBericht[] {
+  const { akte } = scoutPlanBauer(gameState, teamId, anfrage);
+  return [...new Set(ids)].slice(0, SCOUT_AKTEN_MAX).flatMap((id) => akte(id) ?? []);
+}
+
+export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfrage: ScoutPlanAnfrage): ScoutPlanAnsicht {
+  const { feld, fremde, spielerNach, vorDraft, vorDraftGelaufen, zeile, akte } = scoutPlanBauer(gameState, teamId, anfrage);
+
   const punkte = vorDraft && !vorDraftGelaufen ? SCOUT_KRAFT_VOR_DRAFT : scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId));
   const summe = anfrage.profile.reduce((s, p) => s + Math.max(0, p.anteil), 0);
   const profile = anfrage.profile.map(({ profil, anteil, breite }, i): ScoutPlanProfilZahlen => {
@@ -348,18 +378,7 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
       }).sort((a, b) => b.rang - a.rang || (a.id < b.id ? -1 : 1))
     : null;
 
-  let bericht: ScoutPlanBericht | null = null;
-  const gefragt = anfrage.bericht ? spielerNach.get(anfrage.bericht) : undefined;
-  if (gefragt && !eigene.has(gefragt.id)) {
-    const sicht = scoutListenSichtFuer(gameState, teamId, gefragt, {});
-    const spieler = zeile(gefragt);
-    bericht = {
-      spieler,
-      begruendung: scout.begruendung(spieler, gefragt, sicht.disziplinen, sicht.attribute),
-      attribute: ATTRIBUTE.map((key) => ({ key, wert: wert(sicht.attribute[key], [...ATTRIBUT_GRENZEN_7], "fest") })),
-      disziplinen: [...gameState.disciplines].sort(nachBereichDisziplin).map((d) => ({ id: d.id, name: d.name, kategorie: d.category, wert: wert(sicht.disziplinen[d.id], rahmen.grenzen.disziplin) })),
-    };
-  }
+  const bericht = anfrage.bericht ? akte(anfrage.bericht) : null;
 
   const eindruecke = fremde.map(feld.eindruck);
   const steuerung = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);

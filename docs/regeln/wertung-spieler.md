@@ -140,6 +140,17 @@ das sollte sich dafür mehr auf moral und stimmung im team auswirken wenn man ei
 
 - **Saison-Deckel (Chris, 13.12.; seit „neu4“ 20 statt 30, siehe Korridor oben): „kein spieler verbesssert sich >30 in einer season!“** Netto seit Saisonbeginn (Summe der zwölf Attribute und je Attribut) höchstens 30, in Buchung, Prognose, Heatmap gleich (`lib/training/saison-zuwachs-deckel.ts`); Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`; Spalte „Netto Saison“ der Trainingsseite = bisher + Prognose; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 11.
 
+### Startstufe ist der Wunsch (Chris, 24.12.)
+
+Chris, 24.12., wörtlich: „trainging startet auf dem levle was der spieler erstmal grundsätzlich geerne hätte“.
+
+- Nur Teams, die ein Mensch führt und deren Training nicht an die KI abgegeben ist (`lib/training/start-stufe.ts`, läuft in
+  `applyDefaultTrainingFieldsToRosteredPlayers`, also beim Laden und Speichern). KI-Teams bleiben unberührt.
+- Wer neu in den Kader kommt, startet auf seinem Wunsch, ohne Wunsch auf „mittel“. Mitten in der Saison wird nichts nachgezogen.
+- Eine von Hand gesetzte Stufe bleibt, auch über den Saisonwechsel (`seasonState.trainingStartStufe`, je Team und Spieler). Jeder
+  neue Schreibweg, mit dem ein Mensch eine Stufe setzt, ruft `merkeHandStufe`.
+- Laufende Spielstände: vorhandene Stufen bleiben. Die Trainingsseite hat dafür „Alle auf Wunschstufe“ mit Rückgängig.
+
 ## KI teilt Kräfte ein (Chris, 22.12.)
 
 Chris, 22.12., wörtlich: „setzt KI immer auf stärke oder versuchen die auch load management zu betreiben? Ich würde amber zb nicht auf dem -20 ausdaure slot lassen sondern sie zu dem -10,7 schieben und die

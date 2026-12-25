@@ -342,6 +342,7 @@ function mergePlayerAfterCompactEdit(
   const merged = { ...existingPlayer, ...incomingPlayer };
   // MARKTWERT-ANZEIGE (M3): reine Auslieferung an den Browser, nie in den Spielstand.
   delete (merged as { marktwertAnzeige?: unknown }).marktwertAnzeige;
+  delete (merged as { marktwertVerlauf?: unknown }).marktwertVerlauf;
   const strippedFields = [
     "attributeSheetStats",
     "attributeSheetRatings",
@@ -385,7 +386,7 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
     const existingPlayer = existingPlayersById.get(incomingPlayer.id);
     const compactPlayer = compactPlayersById.get(incomingPlayer.id);
     if (!existingPlayer || !compactPlayer) {
-      const { marktwertAnzeige: _anzeige, ...ohneAnzeige } = incomingPlayer;
+      const { marktwertAnzeige: _anzeige, marktwertVerlauf: _verlauf, ...ohneAnzeige } = incomingPlayer;
       return ohneAnzeige as typeof incomingPlayer;
     }
     return mergePlayerAfterCompactEdit(existingPlayer, incomingPlayer, compactPlayer);

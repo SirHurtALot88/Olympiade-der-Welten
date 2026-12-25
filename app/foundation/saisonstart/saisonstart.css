@@ -1,0 +1,166 @@
+/* Saisonstart-Wahlen: Kasten in der Seite (eine Wahl), Fenster je Sammelschritt und Halt vor der Arena. */
+.saisonstart-hinweis,
+.saisonstart-fenster {
+  box-sizing: border-box;
+  border: 2px solid var(--bc-gold, #f0c35a);
+  border-radius: 10px;
+  background: var(--bc-flaeche-2, #121824);
+  color: var(--bc-creme, #f4e6c4);
+  font-family: var(--schrift-zahl, "Barlow Condensed", sans-serif);
+}
+.saisonstart-hinweis {
+  padding: 14px 16px;
+}
+.saisonstart-kopf {
+  font-size: clamp(14px, 0.85vw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bc-gold, #f0c35a);
+}
+.saisonstart-empfehlung {
+  margin-top: 6px;
+  font-size: clamp(20px, 1.3vw, 34px);
+}
+.saisonstart-hinweis p {
+  margin: 6px 0 0;
+  font-size: clamp(16px, 1vw, 26px);
+  line-height: 1.3;
+}
+.saisonstart-knoepfe,
+.saisonstart-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.saisonstart-knoepfe {
+  margin-top: 10px;
+}
+.saisonstart-knoepfe button,
+.saisonstart-fuss button {
+  min-height: clamp(36px, 2.1vw, 52px);
+  padding: 0 18px;
+  border: 1px solid var(--bc-linie-2, rgba(244, 230, 196, 0.3));
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: 700 clamp(16px, 1vw, 24px) var(--schrift-zahl, "Barlow Condensed", sans-serif);
+  cursor: pointer;
+}
+.saisonstart-knoepfe button.is-ja,
+.saisonstart-fuss button.is-ja {
+  border-color: var(--bc-gold, #f0c35a);
+  background: var(--bc-gold, #f0c35a);
+  color: #17120a;
+}
+.saisonstart-knoepfe button:disabled,
+.saisonstart-fuss button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Fenster je Sammelschritt. */
+.saisonstart-schleier {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 8, 14, 0.72);
+}
+.saisonstart-fenster {
+  width: min(62vw, 1500px);
+  min-width: min(900px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 22px 26px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.saisonstart-fenster .saisonstart-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-size: clamp(18px, 1.15vw, 30px);
+}
+.saisonstart-fenster .saisonstart-kopf small {
+  color: var(--bc-creme, #f4e6c4);
+  opacity: 0.75;
+  font-size: 0.8em;
+}
+.saisonstart-zeilen {
+  margin-top: 8px;
+}
+.saisonstart-zeile {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr) auto;
+  gap: 18px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--bc-linie-2, rgba(244, 230, 196, 0.3));
+  font-size: clamp(17px, 1.05vw, 27px);
+  line-height: 1.25;
+}
+.saisonstart-was b,
+.saisonstart-was span {
+  display: block;
+}
+.saisonstart-was b {
+  font-size: 1.2em;
+}
+.saisonstart-was span {
+  opacity: 0.75;
+}
+.saisonstart-vorschlag p {
+  margin: 4px 0 0;
+  opacity: 0.85;
+  font-size: 0.92em;
+}
+.saisonstart-fertig {
+  color: var(--bc-gruen, #55d187);
+  font-weight: 700;
+}
+.saisonstart-zeile .saisonstart-knoepfe {
+  margin-top: 0;
+  justify-content: flex-end;
+}
+.saisonstart-fehler {
+  color: var(--bc-rot, #ff7a6b);
+  font-size: clamp(16px, 1vw, 24px);
+}
+.saisonstart-fuss {
+  justify-content: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid var(--bc-linie-2, rgba(244, 230, 196, 0.3));
+}
+/* Halt vor der Arena: mittig, die Arena wird erst danach aufgebaut. */
+.saisonstart-halt {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  padding: 24px;
+}
+/* In der schmalen Dauerkarten-Karte: kompakter, damit die drei Stufen darunter sichtbar bleiben. */
+.arena-gr .saisonstart-hinweis {
+  padding: 8px 10px;
+}
+.arena-gr .saisonstart-hinweis .saisonstart-kopf {
+  display: none;
+}
+.arena-gr .saisonstart-hinweis .saisonstart-empfehlung {
+  margin-top: 0;
+  font-size: clamp(16px, 0.95vw, 26px);
+}
+.arena-gr .saisonstart-hinweis p {
+  margin-top: 4px;
+  font-size: clamp(13px, 0.75vw, 20px);
+  line-height: 1.25;
+}
+.arena-gr .saisonstart-hinweis .saisonstart-knoepfe {
+  margin-top: 6px;
+}
+.arena-gr .saisonstart-hinweis .saisonstart-knoepfe button {
+  min-height: clamp(30px, 1.7vw, 44px);
+  font-size: clamp(14px, 0.8vw, 22px);
+}

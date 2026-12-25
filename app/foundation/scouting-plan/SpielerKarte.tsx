@@ -1,7 +1,7 @@
 "use client";
 
 /** Der Spielerbericht: was das Team heute weiß (Attribute „?“, dann Spanne, dann Zahl; Farbe nach der Mitte der Spanne). */
-import type { ScoutPlanBericht } from "@/lib/scouting/scout-plan-ansicht";
+import type { ScoutPlanBericht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
 
 import { spielerBild } from "./ScoutPlanSeite";
 import { NoteHover } from "./NoteHover";
@@ -18,8 +18,9 @@ const KURZ: Record<string, string> = {
 };
 const BEREICH: Record<string, string> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 
-export default function SpielerKarte({ bericht, onOpenPlayer, urteil, geldMax }: { bericht: ScoutPlanBericht; onOpenPlayer: (id: string) => void; urteil?: boolean; geldMax: GeldMax }) {
-  const s = bericht.spieler;
+/** `spieler` ist die Zeile aus der Liste: sie steht sofort da, `bericht` (Attribute, Disziplinen) folgt, sobald die Akte da ist. */
+export default function SpielerKarte({ spieler, bericht, onOpenPlayer, urteil, geldMax }: { spieler: ScoutPlanSpieler; bericht: ScoutPlanBericht | null; onOpenPlayer: (id: string) => void; urteil?: boolean; geldMax: GeldMax }) {
+  const s = bericht?.spieler ?? spieler;
   return (
     <>
       <div className="sp-kopf">
@@ -41,7 +42,7 @@ export default function SpielerKarte({ bericht, onOpenPlayer, urteil, geldMax }:
             <div><span className="sp-gk">Scout-Note</span><NoteHover s={s} gross onOpen={() => onOpenPlayer(s.id)} /></div>
             <div className="sp-urteil">
               <b>{s.meinung.rat}</b>
-              {bericht.begruendung.verstaerkung.some((d) => d.hilft != null) ? <span>Verstärkt uns in {bericht.begruendung.verstaerkung.filter((d) => d.hilft).length} Disziplinen</span> : null}
+              {bericht?.begruendung.verstaerkung.some((d) => d.hilft != null) ? <span>Verstärkt uns in {bericht.begruendung.verstaerkung.filter((d) => d.hilft).length} Disziplinen</span> : null}
             </div>
           </div>
           <div className="sp-meinung" data-testid="scout-mappe-meinung">
@@ -63,13 +64,14 @@ export default function SpielerKarte({ bericht, onOpenPlayer, urteil, geldMax }:
           <div key={a}><span className={`sp-gk kf ${a}`}>{a.toUpperCase()}</span><Wert wert={s.achsen[a]} /></div>
         ))}
       </div>
+      {bericht ? null : <p className="sp-leer">Der Scout holt die Akte …</p>}
       <div className="sp-attr">
-        {bericht.attribute.map((x) => (
+        {bericht?.attribute.map((x) => (
           <div key={x.key}><small>{KURZ[x.key] ?? x.key}</small><Wert wert={x.wert} /></div>
         ))}
       </div>
       <div className="sp-dis">
-        {bericht.disziplinen.map((d) => (
+        {bericht?.disziplinen.map((d) => (
           <div key={d.id} className={BEREICH[d.kategorie] ?? ""} title={d.name}><small>{d.name}</small><Wert wert={d.wert} /></div>
         ))}
       </div>

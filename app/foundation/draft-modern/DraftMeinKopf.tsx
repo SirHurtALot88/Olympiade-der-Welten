@@ -92,10 +92,14 @@ export function gehaltNachPick(input: {
   gemeinsameKasse: DraftKasse | null;
   preisKandidat: number | null;
   pflichtPick: boolean;
+  /** Startdraft mit weicher Grenze: gerechnet wird bis zum Wunsch des Vorstands, nie bis zur (nie bindenden) Obergrenze. */
+  wunsch?: number | null;
 }): { text: string; gut: boolean } | null {
   const { topf, budget, gehaltKandidat, kandidatSpanne, gemeinsameKasse, preisKandidat, pflichtPick } = input;
   if (gehaltKandidat == null) return null;
-  const frei = budget ? budget.gehalt.frei : topf.frei;
+  const ausgegeben = budget ? budget.gehalt.ausgegeben : topf.ausgegeben;
+  const wunsch = input.wunsch ?? null;
+  const frei = wunsch != null ? wunsch - ausgegeben : budget ? budget.gehalt.frei : topf.frei;
   // Gemeinsame Kasse: erst wenn Ablöse plus Gehalt über dem Sockel nicht mehr hineinpassen, reicht es nicht.
   const kasseReicht = gemeinsameKasse
     ? (preisKandidat ?? 0) + draftKasseMehr(gemeinsameKasse, budget ? budget.gehalt.ausgegeben : topf.ausgegeben, gehaltKandidat) <= gemeinsameKasse.frei + 0.005
@@ -104,6 +108,10 @@ export function gehaltNachPick(input: {
   const rand = kandidatSpanne ? gehaltSpanneRaender(kandidatSpanne) : null;
   const gut = nach >= 0 || Boolean(gemeinsameKasse && (kasseReicht || pflichtPick));
   if (nach >= 0) return { gut, text: rand ? `${de(frei - rand.bis, 1)} bis ${de(frei - rand.von, 1)} C` : betragC(nach) };
+  if (wunsch != null) {
+    if (!kasseReicht && !pflichtPick) return { gut: false, text: "Kasse reicht nicht" };
+    return { gut: false, text: rand ? "⚠ über dem Wunsch" : `⚠ ${betragC(-nach)} über dem Wunsch` };
+  }
   const fehlt = rand ? "" : `${betragC(-nach)} `;
   if (gemeinsameKasse && kasseReicht) return { gut, text: `${fehlt}drüber · zahlt die Kasse` };
   if (pflichtPick) return { gut, text: `${fehlt}drüber · Pflichtplatz, wählbar` };
@@ -165,8 +173,11 @@ export function GehaltsBudgetBlock({
   gemeinsameKasse = null,
   preisKandidat = null,
   gebundenBisSaison,
+  wunsch = null,
 }: {
   gehaltPicks: number;
+  /** Wunsch des Vorstands (`gehaltsWunschFuer`): ersetzt die Obergrenze in der Anzeige. */
+  wunsch?: number | null;
   topf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
   /** Jahresgehalt des ausgewählten Spielers (`null`: nichts ausgewählt oder schon im Kader). */
   gehaltKandidat?: number | null;
@@ -195,7 +206,14 @@ export function GehaltsBudgetBlock({
       <div className="gz2" data-testid="draft-gehalt-nach-draft" title={`${nachDraftSatz(nachDraft, betragC)} Was du verkaufst, kannst du neu vergeben.`}><span>Nach dem Draft mindestens</span><b className="t">{nachDraft > 0 ? <>{betragC(nachDraft)}<span className="stumm"> je Saison</span></> : "deine Draft-Gehälter"}</b></div>
     ) : null;
   const nachLabel = gebundenBisSaison != null ? `frei nach Pick · gebunden bis Saison ${gebundenBisSaison}` : "frei nach Pick";
-  const nachStand = gehaltNachPick({ topf, budget, gehaltKandidat, kandidatSpanne, gemeinsameKasse, preisKandidat, pflichtPick });
+  const nachStand = gehaltNachPick({ topf, budget, gehaltKandidat, kandidatSpanne, gemeinsameKasse, preisKandidat, pflichtPick, wunsch });
+  const wunschFrei = wunsch != null ? wunsch - (budget ? budget.gehalt.ausgegeben : topf.ausgegeben) : null;
+  const wunschZeile = wunschFrei != null ? (
+    <div className="gz2" data-testid="draft-gehalt-frei" title={`Der Vorstand wünscht sich höchstens ${c1(wunsch!)} Gehalt je Saison. In Saison 1 ist das keine harte Grenze.`}>
+      <span>{wunschFrei >= 0 ? "Frei bis zum Wunsch" : "⚠ Über dem Wunsch"} <span className="stumm">je Saison</span></span>
+      <b className={`t ${wunschFrei >= 0 ? "plus" : "minus"}`}>{betragC(Math.abs(wunschFrei))}<span className="stumm"> von {de(wunsch!, 1)}</span></b>
+    </div>
+  ) : null;
   const nachZeile = nachStand ? (
     <div className="gz2" data-testid="draft-gehalt-nach"><span>{nachLabel}</span><b className={`t ${nachStand.gut ? "plus" : "minus"}`}>{nachStand.text}</b></div>
   ) : null;
@@ -210,7 +228,7 @@ export function GehaltsBudgetBlock({
       <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title={`Gehaltsbudget je Saison: Summe der Gehälter deiner Picks und was im Gehaltstopf noch frei ist. ${hinweis}`}>
         <h4>Gehaltsbudget <span>je Saison</span></h4>
         <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
-        <div className="gz2" data-testid="draft-gehalt-frei"><span>Gehalt noch frei</span><b className={`t ${topf.frei > 0 ? "plus" : "minus"}`}>{betragC(topf.frei)}<span className="stumm"> von {betragC(topf.gesamt)}</span></b></div>
+        {wunschZeile ?? <div className="gz2" data-testid="draft-gehalt-frei"><span>Gehalt noch frei</span><b className={`t ${topf.frei > 0 ? "plus" : "minus"}`}>{betragC(topf.frei)}<span className="stumm"> von {betragC(topf.gesamt)}</span></b></div>}
         {nachZeile}
         {nachDraftZeile}
         {kassenZeile}
@@ -253,7 +271,7 @@ export function GehaltsBudgetBlock({
     <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title="Die zwei Töpfe des Vorstands: Transfer (Ablöse) und Gehalt (Jahresgehälter). Der Regler verschiebt Geld zwischen ihnen, die Summe bleibt gleich.">
       <h4>Budget <span>Transfer ↔ Gehalt</span></h4>
       <div className="gz2" data-testid="draft-transfer-frei"><span>Transfer noch frei</span><b className={`t ${budget.transfer.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.transfer.frei)}<span className="stumm"> von {de(budget.transfer.gesamt, 1)}</span></b></div>
-      <div className="gz2" data-testid="draft-gehalt-frei" title={gemeinsameKasse ? draftKasseHover(gemeinsameKasse, c1) : `Gehaltstopf ${de(budget.gehalt.gesamt, 1)} C − belegt ${de(budget.gehalt.ausgegeben, 1)} C (Kader ${de(Math.max(0, budget.gehalt.ausgegeben - gehaltPicks), 1)} C + Picks ${de(gehaltPicks, 1)} C) = ${de(budget.gehalt.frei, 1)} C frei`}><span>{gemeinsameKasse ? "Gehalt höchstens frei" : "Gehalt noch frei"} <span className="stumm">je Saison</span></span><b className={`t ${budget.gehalt.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.gehalt.frei)}<span className="stumm"> von {de(budget.gehalt.gesamt, 1)} · {de(budget.gehalt.frei / 20, 2)} je Spieltag</span></b></div>
+      {wunschZeile ?? <div className="gz2" data-testid="draft-gehalt-frei" title={gemeinsameKasse ? draftKasseHover(gemeinsameKasse, c1) : `Gehaltstopf ${de(budget.gehalt.gesamt, 1)} C − belegt ${de(budget.gehalt.ausgegeben, 1)} C (Kader ${de(Math.max(0, budget.gehalt.ausgegeben - gehaltPicks), 1)} C + Picks ${de(gehaltPicks, 1)} C) = ${de(budget.gehalt.frei, 1)} C frei`}><span>{gemeinsameKasse ? "Gehalt höchstens frei" : "Gehalt noch frei"} <span className="stumm">je Saison</span></span><b className={`t ${budget.gehalt.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.gehalt.frei)}<span className="stumm"> von {de(budget.gehalt.gesamt, 1)} · {de(budget.gehalt.frei / 20, 2)} je Spieltag</span></b></div>}
       <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
       {nachZeile}
       {nachDraftZeile}

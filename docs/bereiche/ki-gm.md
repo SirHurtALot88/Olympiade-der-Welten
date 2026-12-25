@@ -22,7 +22,7 @@ KI-Module liegen unter `lib/ai/` (Kauf, Verkauf, Aufstellung, Training, Reha). T
 
 ## Offene Aufgaben
 1. Teamprofile aus vorhandenen Daten schreiben (Identität, Spielstil, Lieblings- und Hass-Traits); fehlende Werte an Chris.
-2. Konzept Schwierigkeitsgrade (Fable): Stufen über Entscheidungsqualität, nicht über Zahlen.
+2. Konzept Schwierigkeitsgrade (Opus): Stufen über Entscheidungsqualität, nicht über Zahlen.
 3. Liga-News mit KI-Gründen (zusammen mit `zwischen-den-spieltagen.md`).
 4. Gummiband-Check in tieferen Ligen (zusammen mit `wirtschaft-sponsoren.md`).
 

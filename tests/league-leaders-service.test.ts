@@ -114,7 +114,7 @@ describe("buildLeagueLeaderBoards", () => {
     const trainingBoard = boards.find((board) => board.id === "training");
     expect(trainingBoard?.entries[0]).toMatchObject({
       playerId: "p2",
-      displayValue: "+2,8 AP",
+      displayValue: "+2,8",
     });
   });
 

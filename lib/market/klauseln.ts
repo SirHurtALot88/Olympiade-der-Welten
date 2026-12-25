@@ -126,10 +126,10 @@ export const AUSSTIEG = {
   vielfachesMin: 1.3,
   vielfachesMax: 2,
   schritt: 0.1,
-  /** Gehaltsrabatt, wenn die Klausel genau auf seinem Wunsch liegt; je Schritt darueber kommt dazu, je Schritt darunter geht ab. */
+  /** Gehaltsrabatt, wenn die Klausel genau auf seinem Wunsch liegt; je Schritt darunter kommt dazu (nuetzt ihm), je Schritt darueber geht ab (nuetzt nur dem Klub; Chris 25.12.). */
   rabatt: 0.03,
-  rabattJeSchrittUeber: 0.005,
-  rabattJeSchrittUnter: 0.01,
+  rabattJeSchrittUnter: 0.005,
+  rabattJeSchrittUeber: 0.01,
   rabattMax: 0.08,
 } as const;
 
@@ -147,7 +147,7 @@ export function ausstiegBetragAus(basis: number, vielfaches: number): number {
 
 /** Rabatt auf seine Gehaltsforderung (Anteil, 0 bis 8 %), wenn die Klausel bei `vielfaches` liegt und er `wunsch` wollte. */
 export function ausstiegRabatt(vielfaches: number, wunsch: number): number {
-  const schritte = Math.round((vielfaches - wunsch) / AUSSTIEG.schritt);
-  const rabatt = AUSSTIEG.rabatt + (schritte >= 0 ? schritte * AUSSTIEG.rabattJeSchrittUeber : schritte * AUSSTIEG.rabattJeSchrittUnter);
+  const schritte = Math.round((wunsch - vielfaches) / AUSSTIEG.schritt);
+  const rabatt = AUSSTIEG.rabatt + (schritte >= 0 ? schritte * AUSSTIEG.rabattJeSchrittUnter : schritte * AUSSTIEG.rabattJeSchrittUeber);
   return Math.round(Math.min(AUSSTIEG.rabattMax, Math.max(0, rabatt)) * 10000) / 10000;
 }

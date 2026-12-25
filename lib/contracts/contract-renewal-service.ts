@@ -1,3 +1,8 @@
+import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
+import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
+import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
+import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
+import { praemieJeEinsatz } from "@/lib/market/spieler-klauseln";
 import { bucheKlubAbschiede, bucheKlubSaisonende } from "@/lib/klub/klub-buch";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { beendeOffeneWechsel, mitWechselSperre, verlaengernHinweis } from "@/lib/market/verlaengert-sperre";
@@ -231,6 +236,8 @@ export type ContractActionPreview = {
   action: ContractRenewalAction;
   confirmToken: string;
   negotiationPreview: ContractNegotiationPreview | null;
+  /** ROLLE & KLAUSELN am Verhandlungstisch, sonst `null`. */
+  vertragsPunkte?: VertragsPunkteAnsicht | null;
   /** Nur bei `release`: die Abloese, die die Freigabe bucht (`buildContractExitValue`, gezeigt = gebucht); 0 = ablösefrei. */
   exitValue?: number | null;
   morale: ContractRenewalPreviewRow["morale"];
@@ -2338,6 +2345,7 @@ function buildContractActionToken(input: {
   contractLength?: number | null;
   offeredSalary?: number | null;
   marketingKlausel?: Werbeklausel | null;
+  vertragsPunkte?: VertragsPunkteWahl | null;
 }) {
   const entry = input.save.gameState.rosters.find((candidate) => candidate.teamId === input.teamId && candidate.playerId === input.playerId);
   return buildToken({
@@ -2353,6 +2361,7 @@ function buildContractActionToken(input: {
       input.contractLength ?? "-",
       input.offeredSalary ?? "-",
       ...(input.marketingKlausel != null ? [`klausel${input.marketingKlausel}`] : []),
+      ...(input.vertragsPunkte !== undefined ? [`punkte${input.vertragsPunkte ? vertragsKennung(input.vertragsPunkte) : "-"}`] : []),
     ].join(":"),
   });
 }
@@ -2471,6 +2480,8 @@ export function previewContractRenewalAction(input: {
   contractShape?: ContractShape;
   /** Werbeklausel (23.11.): Wahl im Dialog; ohne Angabe entscheidet bei KI-Teams die KI-Regel, sonst Standard. */
   marketingKlausel?: Werbeklausel | null;
+  /** ROLLE & KLAUSELN (`vertrags-punkte.md`): `null` = Ausgangslage am Tisch, ohne Angabe (KI, Schnellweg) bleibt alles wie es ist. */
+  vertragsPunkte?: VertragsPunkteWahl | null;
 }): ContractActionPreview {
   const rosterEntry = input.save.gameState.rosters.find((entry) => entry.teamId === input.teamId && entry.playerId === input.playerId) ?? null;
   const team = input.save.gameState.teams.find((candidate) => candidate.teamId === input.teamId) ?? null;
@@ -2534,6 +2545,11 @@ export function previewContractRenewalAction(input: {
   const contractLength = gewaehlteLaufzeit(input.save.gameState, rosterEntry, input.contractLength, STANDARD_VERTRAGSLAENGE);
   // VORZEITIG: wer auf mehr hofft, verlangt mehr, und unter dem heutigen Gehalt unterschreibt er nie. Wie die Moral steckt das in der FORDERUNG.
   const hoffnungFaktor = frueh && player && hofftAufMehr(input.save.gameState, player) ? 1 + FRUEH_VERLAENGERN.HOFFNUNG_AUFSCHLAG : 1;
+  const vertragsPunkte =
+    input.action === "renew" && player && rosterEntry && input.vertragsPunkte !== undefined
+      ? verlaengerungsPunkte(input.save.gameState, input.teamId, player, rosterEntry, input.vertragsPunkte)
+      : null;
+  const punkteFaktor = punkteFaktorVon(vertragsPunkte);
   const baueVerhandlung = (moralFaktor: number | null) =>
     input.action === "renew" && rosterEntry
       ? buildNegotiationPreviewForRoster({
@@ -2544,7 +2560,7 @@ export function previewContractRenewalAction(input: {
           contractLength,
           offeredSalary: input.offeredSalary ?? null,
           contractShape: input.contractShape ?? "balanced",
-          salaryDemandFactor: hoffnungFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor : moralFaktor,
+          salaryDemandFactor: hoffnungFaktor !== 1 || punkteFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor * punkteFaktor : moralFaktor,
           fruehBoden: frueh ? fruehGehaltsBoden(rosterEntry) : null,
         })
       : null;
@@ -2663,6 +2679,9 @@ export function previewContractRenewalAction(input: {
     action: input.action,
     confirmToken: buildContractActionToken(input),
     negotiationPreview,
+    vertragsPunkte: vertragsPunkte?.praemie
+      ? { ...vertragsPunkte, praemie: { ...vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(neuesGehalt) } }
+      : vertragsPunkte,
     ...(input.action === "release" ? { exitValue: buildContractExitValue(input.save.gameState, player, rosterEntry).exitValue } : {}),
     morale: morale
       ? {
@@ -2776,6 +2795,7 @@ export function applyContractRenewalAction(input: {
   offeredSalary?: number | null;
   contractShape?: ContractShape;
   marketingKlausel?: Werbeklausel | null;
+  vertragsPunkte?: VertragsPunkteWahl | null;
   source: "manual_contract_renewal" | "ai_contract_renewal" | "manual_player_release" | "ai_player_release";
 }) {
   const preview = previewContractRenewalAction(input);
@@ -2945,10 +2965,24 @@ export function applyContractRenewalAction(input: {
    * der Entwurf sonst anrichtet, steht in `verhandlungs-entwuerfe.ts` — kurz: er redet in die
    * naechste Verhandlung hinein und steht als Vorschauzeile in der Vertraege-Tabelle.
    */
-  const standOhneEntwurf = entferneEntwurfNachUnterschrift(gameState, {
+  const ohneEntwurf = entferneEntwurfNachUnterschrift(gameState, {
     teamId: input.teamId,
     playerId: input.playerId,
   });
+  // ROLLE & KLAUSELN: die neue Vereinbarung ersetzt die alte (gezeigt = gebucht, dieselbe Ansicht wie in der Vorschau).
+  const neuerKaderEintrag = nextRosters.find((entry) => entry.id === rosterEntry.id);
+  const standOhneEntwurf =
+    input.action === "renew" && preview.vertragsPunkte && newSalary != null
+      ? wendeVertragsPunkteAn(ohneEntwurf, {
+          playerId: input.playerId,
+          teamId: input.teamId,
+          ansicht: preview.vertragsPunkte,
+          gehalt: newSalary,
+          bisSaisonNr: neuerKaderEintrag?.contractEndSeasonNumber ?? abloeseSaisonNr(input.save.gameState.season.id) + nextLength - 1,
+          praemieId: `praemie:${event.eventId}`,
+          ersetzen: true,
+        })
+      : ohneEntwurf;
   // Wechselsperre: mit der Verlaengerung enden auch die offenen Wechsel des Spielers.
   const gameStateOhneEntwurf0 = input.action === "renew" ? beendeOffeneWechsel(standOhneEntwurf, [input.playerId]) : standOhneEntwurf;
   // Treueprämie (Office 21.11): bei einer Verlängerung durch den Menschen ODER in seinem Auftrag durch die KI (Halbautomatik/Voll KI:

@@ -11,7 +11,7 @@ Löst für den eigenen Pick die Regel „Kein Feilschen, keine Absage“ aus `dr
 ## Regel
 
 - Jeder eigene Pick (Zeile, rechte Spalte, Kopfknopf, Profil, auch im Nachzug) öffnet den Verhandlungstisch, dasselbe Fenster wie beim Kaufen und Verlängern.
-- **Verhandelbar:** Gehalt, Laufzeit 1 bis 5, Vertragsform, Werbeklausel. Gegenangebot und Absage wie überall.
+- **Verhandelbar:** Gehalt, Laufzeit 1 bis 5, Vertragsform, Werbeklausel; seit dem 24.12. auch Rolle, Ausstiegsklausel und Einsatzprämie (`vertrags-punkte.md`). Gegenangebot und Absage wie überall.
 - **Fest:** die Ablöse (Draft-Preis = Marktwert). Kein Handgeld der Marktklasse („keine Ablöse, kein Handgeld“ gilt auch umgekehrt).
 - **Extra-Handgeld** (Stempel `handgeldAufschlag`): freiwillig, derselbe Regler wie beim Kauf Vertragsloser, zählt für die Zusage wie ein Gehaltsplus, fällig bei der Unterschrift. Es darf die Kassen-Reserve der Pflichtplätze nicht anbrechen.
 - **Ausgangsforderung:** Draft-Gehalt × Längenfaktor (`draftLaufzeitFaktor`), dazu nur Vertragsform und ein früherer Vertrauensbruch. Schwellen und Wechselwille sind die der gemeinsamen Rechnung (`contract-negotiation-preview.ts`).

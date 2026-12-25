@@ -185,7 +185,7 @@ describe("Sichtprüfung 29.11.: Funde aus der echten App", () => {
   });
 
   it("Verlängerung und Verkaufsfenster zeigen „Kaderränge, wenn er geht“ (Mockup), das Verkaufsfenster ohne doppelte Kaderzeilen", () => {
-    expect(lies("app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx")).toContain('data-testid="tisch-raenge-abgang"');
+    expect(lies("app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx")).toContain('testId="tisch-raenge-abgang"');
     expect(lies("app/foundation/transfermarkt-modern/VerlaengerungsTischHost.tsx")).toContain("kaderraengeWennErGeht(");
     expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toContain("raengeWennErGeht={");
     const verkauf = lies("app/foundation/transfermarkt-modern/VerkaufsTisch.tsx");

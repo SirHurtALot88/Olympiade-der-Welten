@@ -224,7 +224,7 @@ function TransferTafel({
                 <td className="bc-t" title={z.mwHeute != null ? `Marktwert heute ${de(z.mwHeute)} C, beim Wechsel ${de(z.mwDamals)} C` : undefined}>
                   {z.aenderung != null ? <Delta wert={z.aenderung} /> : "—"}
                 </td>
-                <td className="bc-t"><VertragsEnde saison={z.vertragBis} /></td>
+                <td className="bc-t"><VertragsEnde saison={z.vertragBis} neutral /></td>
               </tr>
             );
           })}

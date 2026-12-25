@@ -14,6 +14,9 @@
  *
  * Seit der Abnahme 19.11. ist dieser Draft der Standard fuer neue Ligen; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg.
  */
+import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
+import type { VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
+import { draftKlauselBis } from "@/lib/draft/draft-vertragspunkte";
 import { stempleGeldRestVorabMitZusage } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { waehleSponsorenNachDraft } from "@/lib/sponsors/sponsor-nach-draft-wahl";
 import { mitPreisMerker } from "@/lib/foundation/rechen-merker";
@@ -974,7 +977,14 @@ export function bucheMenschPick(input: {
   /** DRAFT_LAUFZEIT: gewählte Vertragslänge 1 bis 5; ohne Angabe die Wunschlänge des Spielers. Ohne die Regel immer 1. */
   contractLength?: number | null;
   /** DRAFT_VERHANDLUNG: die am Tisch vereinbarten Konditionen; ohne Angabe der Pick zu Festkonditionen. */
-  verhandelt?: { contractShape?: ContractShape; offeredSalary?: number; marketingKlausel?: -1 | 0 | 1 | null; handgeldAufschlag?: number } | null;
+  verhandelt?: {
+    contractShape?: ContractShape;
+    offeredSalary?: number;
+    marketingKlausel?: -1 | 0 | 1 | null;
+    handgeldAufschlag?: number;
+    /** VERTRAGS_PUNKTE: Rolle, Ausstiegsklausel, Einsatzprämie; `null` = seine Forderung, `undefined` = ohne. */
+    vertragsPunkte?: VertragsPunkteWahl | null;
+  } | null;
   /** Kurzgrund im Verlauf, z. B. `wunschliste` (Pick des Drafts am Stück). */
   grund?: string | null;
   /** Nur das Vorrechnen: auf diesem Kontext rechnen, nichts speichern. */
@@ -1026,7 +1036,7 @@ export function bucheMenschPick(input: {
         : { contractLength: LIGA_DRAFT_VERTRAGSLAUFZEIT }),
       // DRAFT_VERHANDLUNG (24.12.): dieselben Eingaben wie die Vorschau am Tisch, gezeigt = gebucht.
       ...(verhandelt
-        ? { draftVerhandlung: true, contractShape: verhandelt.contractShape, offeredSalary: verhandelt.offeredSalary, marketingKlausel: verhandelt.marketingKlausel, handgeldAufschlag: verhandelt.handgeldAufschlag }
+        ? { draftVerhandlung: true, contractShape: verhandelt.contractShape, offeredSalary: verhandelt.offeredSalary, marketingKlausel: verhandelt.marketingKlausel, handgeldAufschlag: verhandelt.handgeldAufschlag, vertragsPunkte: verhandelt.vertragsPunkte }
         : {}),
       draftFestkonditionen: true,
       localRunContext: ctx,
@@ -1036,6 +1046,20 @@ export function bucheMenschPick(input: {
       throw new LigaDraftFehler(kauf.blockingReasons[0] ?? "kauf_nicht_moeglich");
     }
     const { gameStateAfter: _ohneStand, ...kaufOhneStand } = kauf;
+    // VERTRAGS_PUNKTE (24.12.): Rollenversprechen, Ausstiegsklausel und Einsatzprämie zum gebuchten Vertrag, im selben Schreibvorgang.
+    if (kauf.vertragsPunkte) {
+      ctx.save = {
+        ...ctx.save,
+        gameState: wendeVertragsPunkteAn(ctx.save.gameState, {
+          playerId: input.playerId,
+          teamId: input.teamId,
+          ansicht: kauf.vertragsPunkte,
+          gehalt: kauf.gehaltMitKlausel ?? kauf.offeredSalary ?? kauf.salary ?? 0,
+          bisSaisonNr: draftKlauselBis(gameState, kauf.contractLength),
+          praemieId: `praemie:draft-${gameState.season.id}-${input.teamId}-${input.playerId}`,
+        }),
+      };
+    }
     const naechster = bucheDraftPick({
       draft,
       gameState: ctx.save.gameState,

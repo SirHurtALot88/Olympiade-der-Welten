@@ -3,7 +3,7 @@ import type { PersistedSeasonDerivationsRecord } from "@/lib/foundation/material
 import { withPersistedSeasonDerivations } from "@/lib/foundation/materialize-season-derivations";
 
 import { loadPlayerFormulaSources } from "@/lib/player-formulas/formula-source-loader";
-import { calculateMarketValueFromRankTable } from "@/lib/player-formulas/market-value-engine";
+import { calculateMarketValueFromRankTable, calculateMarketValuesForPlayers } from "@/lib/player-formulas/market-value-engine";
 import type { MarketValueDisciplineInput } from "@/lib/player-formulas/player-formula-types";
 
 function getPlayerMwChangeFix(player: Player) {
@@ -55,6 +55,20 @@ export function computeLeagueMarketValueMapFromPlayers(players: Player[]): Map<s
     return new Map();
   }
   return new Map(result.players.map((entry) => [entry.playerId, entry.marketValueNew] as const));
+}
+
+/** Dieselben Werte wie `resolveLeagueMarketValueMap`, ohne gespeicherten Stand aber nur fuer die genannten Spieler gerechnet. */
+export function resolveLeagueMarketValuesFor(gameState: GameState, playerIds: ReadonlySet<string>): Map<string, number> {
+  const cached = readCachedLeagueMarketValueMap(gameState);
+  if (cached) {
+    return new Map([...cached].filter(([playerId]) => playerIds.has(playerId)));
+  }
+  const results = calculateMarketValuesForPlayers({
+    players: buildMarketValueDisciplineInputsFromPlayers(gameState.players),
+    playerIds,
+    rankToDisciplineMarketValue: loadPlayerFormulaSources().rankToDisciplineMarketValue,
+  });
+  return new Map(results.map((entry) => [entry.playerId, entry.marketValueNew] as const));
 }
 
 export function serializeLeagueMarketValueMap(marketValueByPlayerId: Map<string, number>): Record<string, number> {

@@ -63,7 +63,7 @@ import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { useKaderBekannte } from "@/app/foundation/shared/KaderBekannte";
 import { betragC, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, gespielteRunden, naechsterPickText } from "./draft-format";
-import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
+import { nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { erzeugeTaktSchutz, istGehalteneLeertaste, knopfDarfPicken, taktSchutzSchluessel } from "./draft-takt-schutz";
 import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -365,13 +365,22 @@ export default function LigaDraftSeite({
 
   // VORRECHNEN (24.12.): während du überlegst, rechnet der Server die KI-Züge nach deinem Pick schon einmal, für den ausgewählten Spieler.
   // Kurz warten, damit beim Durchklicken nicht jeder Spieler angefangen wird; die Merkliste steht dabei, weil sie den Spielstand ändert.
-  const vorrechnenFuer = ansicht?.mein?.darfPicken && ansicht.mein.amZug && !ansicht.mein.wunschliste?.lauf?.an && wahl && !gepickt.has(wahl) ? wahl : null;
+  // Nicht solange das Profil offen ist (24.12.: „Spielerprofil lädt sehr langsam“): Vorrechnen und Angebots-Vorschau belegen denselben Server.
+  const vorrechnenFuer = !profilId && ansicht?.mein?.darfPicken && ansicht.mein.amZug && !ansicht.mein.wunschliste?.lauf?.an && wahl && !gepickt.has(wahl) ? wahl : null;
   const vorrechnen = aktionen.vorrechnen;
   useEffect(() => {
     if (!vorrechnenFuer) return undefined;
     const warte = window.setTimeout(() => vorrechnen(vorrechnenFuer), 900);
     return () => window.clearTimeout(warte);
   }, [vorrechnenFuer, ansicht?.stand, wunsch, vorrechnen]);
+  // Das Profil-Paket (Seite und Rechnung) im Leerlauf vorladen, damit schon das erste Öffnen ohne Nachladen kommt.
+  useEffect(() => {
+    const warte = window.setTimeout(() => {
+      void import("@/app/foundation/spielerprofil/SpielerprofilSeite").catch(() => undefined);
+      void import("@/lib/foundation/build-hydrated-player-drawer-data").catch(() => undefined);
+    }, 1500);
+    return () => window.clearTimeout(warte);
+  }, []);
   // Draft verlassen: aufhören.
   const vorrechnenRef = useRef(vorrechnen);
   useEffect(() => {
@@ -523,8 +532,8 @@ export default function LigaDraftSeite({
         wahl,
         wahlIstVorschlag,
         setWahl,
-        // Eine nur vorgewählte Zeile öffnet beim ersten Klick noch nicht das Profil, sonst springt man ungewollt weg.
-        klick: (id) => (gepickt.has(id) ? setProfilId(id) : klickAuswahlOderProfil(id, wahlIstVorschlag ? null : wahl, setWahl, setProfilId)),
+        // Die Zeile wählt nur aus; das Profil öffnet der Name (`nameKlick`).
+        klick: (id) => setWahl(id),
         nameKlick: (id) => nameKlickAuswahlUndProfil(id, !gepickt.has(id), setWahl, setProfilId),
         schau,
         setSchau,
@@ -538,7 +547,7 @@ export default function LigaDraftSeite({
   const wahlSperre = wahlZeile && meinStand ? draftSperre(meinStand, wahlZeile.item.marketValue ?? 0, wahlZeile.gehaltEcht, verhandlung) : null;
   const geld = useMemo(() => (verhandlung && teamId ? baueGeldFreigabe(gameState, teamId) : null), [verhandlung, gameState, teamId]);
   const angebot = useDraftAngebot({
-    aktiv: Boolean(verhandlung && ansicht?.status !== "fertig" && meinStand?.darfPicken && wahlZeile && !wahlAbgesagt && !wahlSperre && !tischSpieler),
+    aktiv: Boolean(verhandlung && ansicht?.status !== "fertig" && meinStand?.darfPicken && wahlZeile && !wahlAbgesagt && !wahlSperre && !tischSpieler && !profilId),
     playerId: wahl,
     saveId: activeSaveId,
     seasonId: gameState.season.id,

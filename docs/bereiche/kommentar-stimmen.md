@@ -23,7 +23,7 @@ Kommentatoren mit Stimme, die Spielzüge kommentieren („wild und geil“), Zus
 - Textbibliothek: noch nicht geschrieben. Hörseiten: Demo-Szene, Casting 2 und 3 (Links in `docs/design/pm-uebergabe-12-12.md`).
 
 ## Offene Aufgaben
-1. **Textablauf (Vorschlag PM, Chris noch nicht bestätigt):** Stilprobe durch Fable (Leitfaden je Figur plus ca. 40 Mustersätze) → Chris bewertet (gut, schlecht, warum) → Sonnet schreibt die Masse → Sprachprüfung jeder Zeile durch einen getrennten Prüf-Agenten (Fable oder Opus) plus Stichproben → erst dann vertonen.
+1. **Textablauf (Vorschlag PM, Chris noch nicht bestätigt):** Stilprobe durch Opus (Leitfaden je Figur plus ca. 40 Mustersätze) → Chris bewertet (gut, schlecht, warum) → Sonnet schreibt die Masse → Sprachprüfung jeder Zeile durch einen getrennten Prüf-Agenten (Opus) plus Stichproben → erst dann vertonen.
 2. Endgültige Vex-Stimme (britisch oder deutsch) und Zuteilung der Hallensprecher je Disziplin: **offen (Chris)**. Name des Werbesprechers: **offen**.
 3. Kommentar-System im Spiel (Ereignisse → Zeilen, Sperre gegen Wiederholung): nach den Disziplin-Umbauten.
 

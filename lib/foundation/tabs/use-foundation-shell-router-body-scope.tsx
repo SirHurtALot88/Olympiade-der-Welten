@@ -56,6 +56,7 @@ import { AI_PICKS_RUN_CONFIRM_TOKEN } from "@/lib/ai/ai-picks-run-contract";
 import { buildAiTransferIntents } from "@/lib/ai/aiTransferMarket";
 import { runAiTurn } from "@/lib/ai/aiTurnEngine";
 import { saisonVorschauWartet } from "@/lib/board/start-schritte";
+import { fordereSeitenReiterAn } from "@/lib/foundation/seiten-reiter-anfrage";
 import { buildTeamObjectiveOverview, refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { getMetricBarPercent, getPoolHeatClass } from "@/lib/foundation/player-league-heat";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
@@ -171,6 +172,7 @@ import {
   type FieldRaceLedgerEntry,
 } from "@/lib/foundation/build-field-race-ledger";
 import { buildStandingsMatchdayRankDelta } from "@/lib/foundation/season-standings-matchday-rank-delta";
+import { baueTabellenVerlauf, platzNachSpieltag } from "@/lib/standings/tabellen-verlauf";
 import {
   deriveTeamIdentityAxisBias,
   buildResolvedTeamIdentities,
@@ -299,6 +301,7 @@ import {
 } from "@/lib/season/season-discipline-area-groups";
 import { buildPlayerDevelopmentInsight, getPotentialBand } from "@/lib/progression/player-potential-service";
 import { setzeTrainingsZiel } from "@/lib/training/spieltag-training";
+import { merkeHandStufe } from "@/lib/training/start-stufe";
 import { buildPlayerProgressionForecast } from "@/lib/training/player-progression-forecast";
 import {
   appendRoomContextToParams,
@@ -823,6 +826,7 @@ import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen"
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
 import { C as gebaeudeC, effektText } from "@/app/foundation/facilities-v2/gebaeude-modell";
 import type { ArenaAktionEingabe } from "@/lib/arena/arena-aktion-typen";
+import type { SaisonstartEmpfehlung } from "@/lib/foundation/saisonstart-wahlen";
 import type { MarketingAktionEingabe } from "@/lib/marketing/marketing-aktion-typen";
 import {
   HISTORY_ALL_SEASONS_FILTER,
@@ -2408,7 +2412,8 @@ export function useFoundationShellRouterBodyScope({
           }
         : gameState.seasonState,
     };
-    const stand = inboxMarken.reduce((s, marke) => mitInboxMarke(s, marke), nextGameState);
+    const gemerkt = [...changes].reduce((s, [id, mode]) => merkeHandStufe(s, id, mode), nextGameState);
+    const stand = inboxMarken.reduce((s, marke) => mitInboxMarke(s, marke), gemerkt);
 
     setGameState(stand);
     for (const playerId of new Set([...changes.keys(), ...zielChanges.keys()])) {
@@ -6792,7 +6797,7 @@ export function useFoundationShellRouterBodyScope({
   async function spielerGespraechAktion(
     angebotId: string,
     aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number },
+    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number; freiwillig?: { ausstiegVielfaches: number | null; einsatzPraemie: boolean } },
   ): Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }> {
     if (!activeManagerTeamId || readMeta.source === "prisma") return { ok: false, reason: "not_available", gespraech: null };
     if (aktion !== "spieler_lesen") {
@@ -6946,6 +6951,67 @@ export function useFoundationShellRouterBodyScope({
       return { ok: Boolean(response.ok && payload.ok), reason: payload.reason ?? null, meldung: payload.meldung ?? "" };
     } catch {
       return { ok: false, reason: "network_error", meldung: "Keine Verbindung zum Server." };
+    }
+  }
+
+  /**
+   * SAISONSTART-WAHLEN (25.12.): einen Vorschlag aus dem Sammelfenster uebernehmen. Jede Wahl geht ueber den Schreibweg, den auch ihre eigene
+   * Seite nutzt (der Server prueft den Besitz und liest frisch); danach wird der Stand neu geladen. Nur fuer das aktive Team des Managers.
+   */
+  async function saisonstartUebernehmen(empfehlung: SaisonstartEmpfehlung, teamId: string): Promise<{ ok: boolean; meldung: string }> {
+    if (!teamId || teamId !== activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, meldung: "Nur lesbar." };
+    }
+    if (!canManageTeamId(teamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, meldung: "Dieses Team gehoert dir nicht." };
+    }
+    switch (empfehlung.art) {
+      case "dauerkarten":
+        return arenaAktion({ aktion: "dauerkarten", stufe: empfehlung.stufe, teamId });
+      case "werbesatz":
+        return marketingAktion({ aktion: "werbesatz", stufe: empfehlung.stufe });
+      case "botschafter":
+        return marketingAktion({ aktion: "aushaengeschild", playerId: empfehlung.playerId });
+      case "praemien":
+        return vorstandBudgetAktion({ aktion: "praemien_setzen", siegStufe: empfehlung.siegStufe, treueStufe: empfehlung.treueStufe });
+      case "kapitaen":
+      case "training": {
+        const anfragen =
+          empfehlung.art === "training"
+            ? [{ url: "/api/training", body: { saveId: activeSaveId, teamId, bestaetigen: true, source: readMeta.source } }]
+            : (
+                [
+                  [empfehlung.kapitaenId, "kapitaen"],
+                  [empfehlung.vizeId, "vize"],
+                ] as const
+              ).flatMap(([playerId, rolle]) =>
+                playerId
+                  ? [{
+                      url: `/api/singleplayer-state?${new URLSearchParams({ source: readMeta.source, saveMode: foundationSaveMode }).toString()}`,
+                      body: { action: "assign-team-captain", saveId: activeSaveId, teamId, playerId, rolle },
+                    }]
+                  : [],
+              );
+        try {
+          for (const anfrage of anfragen) {
+            const response = await fetch(anfrage.url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(withRoomBody(anfrage.body)),
+            });
+            if (!response.ok) {
+              const fehler = (await response.json().catch(() => null)) as { error?: string } | null;
+              return { ok: false, meldung: fehler?.error ?? "Speichern hat nicht geklappt." };
+            }
+          }
+          await loadSave(activeSaveId);
+          return { ok: true, meldung: "" };
+        } catch {
+          return { ok: false, meldung: "Keine Verbindung zum Server." };
+        }
+      }
     }
   }
 
@@ -7587,6 +7653,17 @@ export function useFoundationShellRouterBodyScope({
       setFoundationView(resolveFoundationViewTarget("teams"), setActiveView);
       setShowGameFlowPanel(false);
       scrollToFoundationTarget("foundation-teams-captain-picker");
+      return;
+    }
+    if (targetPanel === "saisonstart-verein" || targetPanel === "saisonstart-mannschaft") {
+      const zielTeamId = teamId ?? activeManagerTeamId;
+      if (zielTeamId && zielTeamId !== activeManagerTeamId) setActiveManagerTeam(zielTeamId, "manual_select");
+      fordereSeitenReiterAn("saisonstart", targetPanel === "saisonstart-verein" ? "verein" : "mannschaft");
+      return;
+    }
+    if (targetPanel === "botschafter") {
+      fordereSeitenReiterAn("marketing", "botschafter");
+      setFoundationView("marketing", setActiveView, { push: true });
       return;
     }
     if (targetPanel === "sponsor-choice") {
@@ -9471,8 +9548,7 @@ export function useFoundationShellRouterBodyScope({
 
   /**
    * Ledger zuerst (er kennt den ganzen Saisonverlauf), Standings-Baseline als
-   * Rückfallebene. Beide messen dieselbe Größe — Δ Gesamtrang gegenüber der
-   * letzten Wertung —, nur aus verschieden vollständigen Quellen.
+   * Rückfallebene. Beide lesen dieselbe Quelle für die Plätze (`tabellen-verlauf.ts`).
    */
   const resolveMatchdayRankDelta = useCallback(
     (teamId: string): number | null =>
@@ -12300,12 +12376,23 @@ export function useFoundationShellRouterBodyScope({
    */
   const seasonV2Verlauf = useMemo(() => {
     if (isViewingArchivedSeason || fieldRaceLedger.matchdays.length === 0) return null;
-    const byTeamId: Record<string, Array<{ played: boolean; tagespunkte: number | null; cumulativePoints: number }>> = {};
+    const byTeamId: Record<string, Array<{ played: boolean; tagespunkte: number | null; cumulativePoints: number; platz: number | null }>> = {};
+    // Plätze aus dem Stand im Browser (nicht aus der mitgelieferten Projektion): so passen sie zur gezeigten Tabelle.
+    const tabellen = baueTabellenVerlauf(gameState);
     for (const [teamId, eintraege] of fieldRaceLedger.rowsByTeamId) {
-      byTeamId[teamId] = eintraege.map((e) => ({ played: e.played, tagespunkte: e.tagespunkte, cumulativePoints: e.cumulativePoints }));
+      byTeamId[teamId] = eintraege.map((e) => ({
+        played: e.played,
+        tagespunkte: e.tagespunkte,
+        cumulativePoints: e.cumulativePoints,
+        platz: platzNachSpieltag(tabellen, e.matchdayId, teamId),
+      }));
     }
-    return { spieltage: fieldRaceLedger.matchdays.map((m) => ({ nummer: m.matchdayNumber, played: m.played })), byTeamId };
-  }, [fieldRaceLedger, isViewingArchivedSeason]);
+    return {
+      spieltage: fieldRaceLedger.matchdays.map((m) => ({ nummer: m.matchdayNumber, played: m.played })),
+      byTeamId,
+      startPlatz: Object.fromEntries(tabellen.start),
+    };
+  }, [fieldRaceLedger, gameState, isViewingArchivedSeason]);
   /**
    * STARTSEITE MODERN (18.11.): alle Daten der neuen Home-Ansicht in einem Memo, nur solange Home offen ist.
    * Reine Funktion in `lib/foundation/startseite-modern.ts`; hier kommen nur die Quellen des Scopes hinein.
@@ -14077,6 +14164,7 @@ export function useFoundationShellRouterBodyScope({
     ausruestungAktion,
     arenaAktion,
     marketingAktion,
+    saisonstartUebernehmen,
     kannVerwaltenAktivesTeam: Boolean(activeManagerTeamId && canManageTeamId(activeManagerTeamId)),
     repayLoanEarlyForActiveTeam,
     antworteKiKreditAnfrage,

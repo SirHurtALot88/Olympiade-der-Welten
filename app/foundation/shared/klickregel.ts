@@ -1,20 +1,13 @@
 "use client";
 
 /**
- * EINE KLICKREGEL für Draft und Transfermarkt (UX-Review 19.11., `docs/design/ux-review-draft-markt-19-11.md`):
+ * EINE KLICKREGEL für Spielerlisten (Chris, 24.12.; `docs/regeln/ui-stil.md`, „Zeile wählt aus, nur der Name öffnet das Profil“):
  *
- *   Ein Klick wählt aus. Ein Klick auf das Ausgewählte öffnet das Profil.
- *   Wo es nichts auszuwählen gibt (eigener Kader, vergebene Spieler, Ticker), öffnet schon der erste Klick das Profil.
- *   Der Name ist die Abkürzung: wählt aus UND öffnet das Profil. Knöpfe in Zeilen ändern die Auswahl nicht.
- *   Tastatur: ↑/↓ bewegt die Auswahl, Enter öffnet das Profil, Esc schließt. Gepickt/gekauft wird nie per Taste.
+ *   Ein Klick in die Zeile wählt aus, auch ein zweiter. Das Profil öffnet nur der Klick auf den Namen (er wählt dabei mit aus).
+ *   Wo es nichts auszuwählen gibt (Ticker), ist nur der Name klickbar. Knöpfe in Zeilen ändern die Auswahl nicht.
+ *   Tastatur: ↑/↓ bewegt die Auswahl, Enter wählt aus, Esc schließt. Gepickt/gekauft wird nie per Taste.
  */
 import { useEffect, useRef } from "react";
-
-/** Der Kern der Regel: Klick auf das Ausgewählte → Profil, sonst → auswählen. */
-export function klickAuswahlOderProfil(id: string, gewaehlt: string | null, waehle: (id: string) => void, profil: (id: string) => void): void {
-  if (gewaehlt === id) profil(id);
-  else waehle(id);
-}
 
 /** Name-Klick: wählt aus (wenn auswählbar) und öffnet das Profil. */
 export function nameKlickAuswahlUndProfil(id: string, auswaehlbar: boolean, waehle: (id: string) => void, profil: (id: string) => void): void {
@@ -30,7 +23,7 @@ export function naechsteAuswahl(ids: readonly string[], gewaehlt: string | null,
   return ids[Math.max(0, Math.min(ids.length - 1, i + richtung))]!;
 }
 
-export type TastenAktion = { art: "auswahl"; id: string } | { art: "profil"; id: string } | null;
+export type TastenAktion = { art: "auswahl"; id: string } | null;
 
 /** Reine Entscheidung zu einer Taste (testbar): Tippen in Feldern und Strg/Alt/Meta-Kombinationen zählen nicht. */
 export function entscheideTaste(
@@ -45,8 +38,8 @@ export function entscheideTaste(
     const id = naechsteAuswahl(ids, gewaehlt, e.key === "ArrowDown" ? 1 : -1);
     return id ? { art: "auswahl", id } : null;
   }
-  // Enter auf einem fokussierten Knopf/Link tut dessen eigene Sache (z. B. „Picken“), nie das Profil dahinter.
-  if (e.key === "Enter" && gewaehlt && !e.targetIstKnopf && tag !== "a") return { art: "profil", id: gewaehlt };
+  // Enter macht aus der Vorwahl eine eigene Wahl. Auf einem fokussierten Knopf/Link tut Enter dessen eigene Sache (z. B. „Picken“).
+  if (e.key === "Enter" && gewaehlt && !e.targetIstKnopf && tag !== "a") return { art: "auswahl", id: gewaehlt };
   return null;
 }
 
@@ -54,19 +47,17 @@ export function useListenTasten({
   ids,
   gewaehlt,
   waehle,
-  profil,
   aktiv,
 }: {
   ids: readonly string[];
   gewaehlt: string | null;
   waehle: (id: string) => void;
-  profil: (id: string) => void;
   /** Aus, solange Profil, Dialog oder Vergleich offen sind. */
   aktiv: boolean;
 }): void {
-  const ref = useRef({ ids, gewaehlt, waehle, profil });
+  const ref = useRef({ ids, gewaehlt, waehle });
   useEffect(() => {
-    ref.current = { ids, gewaehlt, waehle, profil };
+    ref.current = { ids, gewaehlt, waehle };
   });
   useEffect(() => {
     if (!aktiv) return;
@@ -90,13 +81,11 @@ export function useListenTasten({
       );
       if (!aktion) return;
       e.preventDefault();
-      if (aktion.art === "auswahl") {
-        ref.current.waehle(aktion.id);
-        // Zeile in Sicht halten.
-        window.requestAnimationFrame(() => {
-          document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(aktion.id)}"]`)?.scrollIntoView?.({ block: "nearest" });
-        });
-      } else ref.current.profil(aktion.id);
+      ref.current.waehle(aktion.id);
+      // Zeile in Sicht halten.
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(aktion.id)}"]`)?.scrollIntoView?.({ block: "nearest" });
+      });
     }
     window.addEventListener("keydown", beiTaste);
     return () => window.removeEventListener("keydown", beiTaste);

@@ -4,6 +4,7 @@
  * SPIELER NEBEN DER LISTE (24.12.): Kopf, dein Angebot, Werte, beste Disziplinen und Ränge des Teams an einer Stelle, statt Fenster
  * und eigener Profilseite. Zahlen und Nebel wie in der Liste und am Verhandlungstisch.
  */
+import { VertragsPunkteFeld } from "@/app/foundation/transfermarkt-modern/VertragsPunkteFeld";
 import { BekanntBlock } from "@/app/foundation/shared/KaderBekannte";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { kandidatSpanne } from "@/app/foundation/shared/mein-kader-daten";
@@ -66,7 +67,9 @@ function Werte({ k, z, preis }: { k: DraftKontext; z: DraftZeile; preis: number 
  * Zahlen wie die Kachel „Transfer frei“ und der Reiter „Mein Kader“. Nur ohne Vorstandsdeckel ist die Kasse die Grenze und heißt dann auch so.
  */
 function BudgetZeile({ mein, ablöse, gehalt, pruefung }: { mein: NonNullable<DraftKontext["ansicht"]["mein"]>; ablöse: number | null; gehalt: number | null; pruefung: DraftAngebot["pruefung"] }) {
-  const gehaltFrei = mein.budget ? mein.budget.gehalt.frei : mein.gehaltTopf.frei;
+  // Weiche Grenze: frei bis zum Wunsch des Vorstands (kann ins Minus gehen), nicht bis zur nie bindenden Obergrenze.
+  const wunsch = mein.geld?.weicheGrenze ? mein.geld.empfohlen : null;
+  const gehaltFrei = wunsch != null ? wunsch - (mein.budget ? mein.budget.gehalt.ausgegeben : mein.gehaltTopf.ausgegeben) : mein.budget ? mein.budget.gehalt.frei : mein.gehaltTopf.frei;
   const transferFrei = mein.transferFrei ?? mein.kasse;
   // Startdraft mit einer Kasse: Gehalt über dem Sockel kommt aus demselben Topf wie die Ablöse.
   const mehr = mein.gemeinsameKasse && gehalt != null ? draftKasseMehr(mein.gemeinsameKasse, mein.budget ? mein.budget.gehalt.ausgegeben : mein.gehaltTopf.ausgegeben, gehalt) : 0;
@@ -84,10 +87,12 @@ function BudgetZeile({ mein, ablöse, gehalt, pruefung }: { mein: NonNullable<Dr
     },
     {
       id: "gehalt",
-      name: "Gehalt frei",
+      name: wunsch != null ? "Gehalt bis Wunsch" : "Gehalt frei",
       vor: gehaltFrei,
       nach: pruefung && pruefung.fehltGehalt > 0 ? -pruefung.fehltGehalt : gehalt != null ? gehaltFrei - gehalt : null,
-      titel: `Dein Gehaltsbudget je Saison, jetzt und mit diesem Vertrag.${mein.gemeinsameKasse ? " Was darüber liegt, zahlt der Transfertopf." : ""}`,
+      titel: wunsch != null
+        ? `Der Vorstand wünscht sich höchstens ${betragC(wunsch)} Gehalt je Saison, jetzt und mit diesem Vertrag. In Saison 1 ist das keine harte Grenze.`
+        : `Dein Gehaltsbudget je Saison, jetzt und mit diesem Vertrag.${mein.gemeinsameKasse ? " Was darüber liegt, zahlt der Transfertopf." : ""}`,
     },
   ];
   return (
@@ -137,6 +142,7 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
           </button>
         ))}
       </div>
+      {neg?.vertragsPunkte ? <VertragsPunkteFeld key={z.item.playerId} ansicht={neg.vertragsPunkte} eigeneWahl={angebot.punkte} gesperrt={angebot.beschaeftigt} onWahl={angebot.setzePunkte} /> : null}
       {antwort ? (
         <p className="dsb-antwort" data-testid="draft-angebot-antwort">{antwort.text}</p>
       ) : (
@@ -221,6 +227,15 @@ export function DraftSpielerBlatt({
 }) {
   const mein = k.ansicht.mein;
   const z = playerId ? k.zeilenById.get(playerId) : undefined;
+  // Ein Vergebener ohne Brettzeile (nach dem Neuladen): ausgewählt ist er trotzdem, sein Profil öffnet der Name in der Liste.
+  const vergebenAn = !z && playerId ? k.ansicht.verlauf.find((e) => e.art === "pick" && e.playerId === playerId) : undefined;
+  if (vergebenAn && mein) {
+    return (
+      <div className="dsb-inhalt" data-testid="draft-spieler-blatt">
+        <p className="hin"><b>{k.spielerName(playerId!)}</b> ist schon an {k.teamName(vergebenAn.teamId)} vergeben. Ein Klick auf den Namen öffnet das Profil.</p>
+      </div>
+    );
+  }
   if (!z || !mein) {
     return (
       <div className="dsb-inhalt" data-testid="draft-spieler-blatt">
