@@ -6,6 +6,7 @@
  * Reine Lesefunktionen ohne React. Nichts wird erfunden: jede Zahl kommt aus der Stelle, die sie auch bucht bzw. anderswo
  * zeigt (Finanzseite, Sponsor-Sterne, Team-Seite). Fehlt eine Quelle, ist das Feld `null` und die Seite sagt das.
  */
+import { getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
@@ -60,6 +61,8 @@ export type StartSponsor = {
   stand: number | null;
   ziel: number | null;
   einheit: string | null;
+  /** Platzziele: wie viele Plätze es gibt (Spieler der Liga beim PP-Platz); `null` = Teams der Liga. */
+  feldGroesse: number | null;
   erfuellung: number | null;
   bringtBis: number | null;
   /** „Heute: …“ unter dem Zielsatz. */
@@ -187,6 +190,13 @@ function baueKasse(gameState: GameState, teamId: string): StartKasse | null {
 
 const de1 = (x: number) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
 
+/** Spieler in den Kadern der eigenen Liga (ohne Ligatrennung: aller Kader). */
+function spielerDerLiga(gameState: GameState, teamId: string): number {
+  const tier = isLeagueSplitActive(gameState) ? getLeagueOf(gameState, teamId) : null;
+  const liga = tier ? new Set(getLeagueTeamIds(gameState, tier)) : null;
+  return gameState.rosters.filter((r) => !liga || liga.has(r.teamId)).length;
+}
+
 function baueSponsor(gameState: GameState, teamId: string, rang: number | null): StartSponsor | null {
   try {
     const u = baueSterneUebersicht(gameState, teamId);
@@ -229,6 +239,7 @@ function baueSponsor(gameState: GameState, teamId: string, rang: number | null):
       stand: z && !z.kaderOffen ? z.stand : null,
       ziel: z && !z.kaderOffen ? z.ziel : null,
       einheit: z?.einheit ?? null,
+      feldGroesse: z?.einheit === "Platz (PP)" ? spielerDerLiga(gameState, teamId) : null,
       erfuellung: z && !z.kaderOffen ? z.erfuellung : null,
       bringtBis: z ? z.zielMax : null,
       standSatz: z?.standSatz ?? null,

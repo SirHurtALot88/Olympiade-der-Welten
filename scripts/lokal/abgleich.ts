@@ -10,7 +10,7 @@ import readline from "node:readline";
 import { Writable } from "node:stream";
 
 import { Absage, leseZustand, NetzFehler, pcAgent, ServerFehler, speichereZustand, type Spiel } from "@/lib/pc-abgleich/pc-agent";
-import { frageMitCountdown, vorschlagFuer } from "@/lib/pc-abgleich/spielwahl";
+import { spielFuerStart } from "@/lib/pc-abgleich/spielwahl";
 
 const args = process.argv.slice(2);
 const wert = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
@@ -57,16 +57,6 @@ async function anmelden() {
   }
 }
 
-async function waehle(spiele: Spiel[]): Promise<Spiel> {
-  const vorschlag = vorschlagFuer(spiele, { gewuenscht: wert("spiel"), amPc: zustand.spiel?.saveId });
-  if (!vorschlag) throw new Error("Auf dem Server gibt es keinen Spielstand von dir.");
-  if (spiele.length === 1 || !amBildschirm || wert("spiel") || process.env.OLY_LOKAL_AUTO) return vorschlag;
-  console.log("\nWelches Spiel?");
-  spiele.forEach((s, i) => console.log(`  ${i + 1}  ${s.name}  (${s.saison}, ${s.spieltag})${s === vorschlag ? "   <- Enter" : ""}`));
-  const wahl = Number(await frageMitCountdown({ frage: "Nummer oder Enter", sekunden: 5 }));
-  return spiele[wahl - 1] ?? vorschlag;
-}
-
 async function vorbereiten() {
   try {
     if (!zustand.schluessel) await anmelden();
@@ -83,7 +73,8 @@ async function vorbereiten() {
     const commit = process.env.OLY_LOKAL_COMMIT ?? "";
     // Erst das Vorhandene: unübertragene Änderungen gehen nie durch ein Herunterladen verloren.
     const lage = await agent.wiederAufnehmen(commit);
-    const gewaehlt = await waehle(spiele);
+    const gewaehlt = spielFuerStart(spiele, wert("spiel"));
+    if (!gewaehlt) throw new Error("Auf dem Server gibt es keinen Spielstand von dir.");
     if (lage === "weiter" && zustand.spiel?.saveId === gewaehlt.saveId) {
       console.log(`Weiter mit „${zustand.spiel.name}“ (schon auf diesem PC).`);
       return;

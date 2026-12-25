@@ -61,6 +61,7 @@ import { getLeagueOf, type LeagueTier } from "@/lib/season/league-split";
 import { berechneErgebnisNormiert, findeSpieltagsFixtures, outcomeAusPunkten } from "@/lib/resolve/battle-mode-pps-duell";
 import { getSeasonDisciplineScheduleEntry, isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
 import { getPodsForMatchday } from "@/lib/season/mini-dm-pod-schedule";
+import { duellErgebnisAnzeige } from "@/lib/foundation/ergebnis-anzeige";
 import { waehleKulisseAnzeige } from "@/lib/battle/arena-kulisse-anzeige";
 
 export type SpieltagsPaarungTeilnehmer = {
@@ -72,6 +73,17 @@ export type SpieltagsPaarungTeilnehmer = {
   rolle: "heim" | "gast";
 };
 
+function nativerStand(row: DisciplineResultRecord): [string, string] | null {
+  const a = duellErgebnisAnzeige({
+    disciplineId: row.disciplineId,
+    seiten: row.duellSeiten,
+    anzeige: row.ergebnisAnzeige,
+    wertungsModus: row.wertungsModus,
+    gewichthebenFormat: row.gewichthebenFormat,
+  });
+  return a.eigen != null && a.gegner != null ? [a.eigen, a.gegner] : null;
+}
+
 export type SpieltagsDuellDisziplin = {
   disciplineId: string;
   disciplineName: string;
@@ -82,6 +94,11 @@ export type SpieltagsDuellDisziplin = {
   punkteGast: number | null;
   /** Rohwerte (z. B. 70:15) aus HEIMTEAM-Perspektive: [heim, gast]. `null`, solange nicht gewertet. */
   seiten: [number, number] | null;
+  /**
+   * Der Spielstand im Maß der Disziplin [Heim, Gast], wie ihn die Spieltagswertung zeigt (`duellErgebnisAnzeige`). Fehlt, wenn es
+   * keinen nativen Stand gibt (`seiten` null); `null`, wenn die Disziplin Zeiten bzw. besiegte Gegner zeigt, die Zahl aber fehlt.
+   */
+  ergebnisNativ?: [string, string] | null;
   /** Punkteverhältnis ±D aus Sicht des HEIMTEAMS. `null` außerhalb von Battle-Duellen/ungespielt. */
   verhaeltnisHeim: number | null;
   /** Dieselbe Größe aus Sicht des GASTTEAMS — eigenständig aus dessen Zeile gelesen (Gegenprobe: Summe = 0). */
@@ -557,6 +574,7 @@ export function buildSpieltagsUebersicht(
         // Fuer "pps_duell" bleibt `seiten` darum bewusst `null` — die UI faellt dann ehrlich auf das
         // 2/1/0-Teampunkte-Schema zurueck (`punkteHeim:punkteGast`), wie vor PR #1294.
         seiten: gespielt && homeRow?.resolutionSource === "arena" && homeRow?.duellSeiten ? homeRow.duellSeiten : null,
+        ergebnisNativ: gespielt && homeRow?.resolutionSource === "arena" && homeRow.duellSeiten ? nativerStand(homeRow) : undefined,
         ergebnisNormiert: gespielt ? resolveErgebnisNormiertFuerAnzeige(homeRow, awayRow) : null,
         ergebnisSkala: gespielt && homeRow?.ergebnisSkala === "e1" ? "e1" : null,
         verhaeltnisHeim: gespielt ? homeRow?.verhaeltnis ?? null : null,

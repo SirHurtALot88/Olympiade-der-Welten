@@ -237,7 +237,7 @@ const RANGCHIP_KUERZEL: Record<string, string> = {
 function RangChip({ label, text, rang, tier, wert }: { label: string; text: string; rang: number | null; tier: PlayerStarTier | null; wert?: ReactNode }) {
   // Mit Wertungs-Kaestchen traegt die HoverKarte des Kaestchens die Auskunft; ein `title` darueber waere ein zweiter Tooltip.
   return (
-    <span className={tier ? `r-${TIER_KLASSE[tier].slice(2)}` : undefined} title={wert ? undefined : `${label}${rang != null ? ` · Liga-Rang ${rang}` : ""}${tier ? ` · ${getPlayerStarTierShortLabel(tier)}` : ""}`}>
+    <span className={tier ? `r-${TIER_KLASSE[tier].slice(2)}` : undefined} title={wert ? undefined : `${label}${rang != null ? ` · Rang ${rang} unter allen Spielern in Kadern` : ""}${tier ? ` · ${getPlayerStarTierShortLabel(tier)}` : ""}`}>
       <small title={RANGCHIP_KUERZEL[label]}>{label}</small>
       {wert ?? <b className="bc-t">{text}</b>}
       {rang != null ? <em className="bc-t">#{rang}</em> : null}
@@ -587,14 +587,15 @@ export default function TeamModern(props: TeamModernProps) {
               {fm ? (
                 <>
                   {fm.formVerfuegbar ? (
-                    <span title={`Form ${fm.form != null ? Math.round(fm.form) : "–"}: ${fm.formWort}`}>
+                    <span>
                       <BcFormPfeil stufe={fm.formStufe} />
-                      <b className="bc-t">{fm.form != null ? Math.round(fm.form) : "–"}</b>
+                      <WertKaestchen wert={fm.form} skala="fest" feldName="Fest 0 bis 100" tip={`Form: ${fm.formWort}`} />
                     </span>
                   ) : null}
                   {fm.moral != null ? (
-                    <span title={`Moral ${Math.round(fm.moral)}: ${fm.moralWort ?? ""}`}>
-                      <BcMoralGesicht wert={fm.moral} groesse={16} />
+                    <span>
+                      <BcMoralGesicht wert={fm.moral} mitZahl={false} groesse={16} />
+                      <WertKaestchen wert={fm.moral} skala="fest" feldName="Fest 0 bis 100" tip={`Moral: ${fm.moralWort ?? ""}`} />
                     </span>
                   ) : null}
                 </>
@@ -1051,7 +1052,7 @@ export default function TeamModern(props: TeamModernProps) {
                   <span
                     className="tsm-legende"
                     tabIndex={0}
-                    title={verdeckt ? "Stärke und POW bis SOC sind Spannen aus deinem Scouting; „#“ ordnet nach der Mitte." : `Rahmen = Liga-Rang nach OVR: Bronze Top 50, Silber Top 25, Gold Top 10 (Holo), Diamant Top 3 (Holo).${eigenesTeam && !vkWeg ? " MW = aktueller Verkaufspreis, in Klammern VK − MW: grün über, rot unter Marktwert." : ""}`}
+                    title={verdeckt ? "Stärke und POW bis SOC sind Spannen aus deinem Scouting; „#“ ordnet nach der Mitte." : `Rahmen und „#“ = Rang nach OVR unter allen Spielern in Kadern, über beide Ligen: Bronze Top 50, Silber Top 25, Gold Top 10 (Holo), Diamant Top 3 (Holo).${eigenesTeam && !vkWeg ? " MW = aktueller Verkaufspreis, in Klammern VK − MW: grün über, rot unter Marktwert." : ""}`}
                   >
                     Legende
                   </span>

@@ -79,6 +79,18 @@ export function ermittleKaufphasenWarnung(gameState: GameState, eigenesTeamId?: 
 }
 
 /**
+ * Die kurze Rückfrage in der Einsatzliste (25.12., Chris: der Schirm „Vor dem Anpfiff“ entfällt): steht in der Abgabe-Bestätigung
+ * vor Spieltag 1, also bevor man den Weg in die Arena nimmt. `null`, sobald es nichts zu warnen gibt.
+ */
+export function kaufphasenRueckfrage(gameState: GameState, eigenesTeamId?: string | null): string | null {
+  const warnung = ermittleKaufphasenWarnung(gameState, eigenesTeamId);
+  if (!warnung) return null;
+  const konto = `${warnung.kontostand.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
+  const fenster = istTransferfensterGemeinsam() ? "das Transferfenster" : "die Kaufphase";
+  return `Mit diesem Spieltag schließt ${fenster} für die ganze Saison. Auf ${warnung.teamCount === 1 ? "deinem Konto" : `deinen ${warnung.teamCount} Konten`} liegen noch ${konto}.`;
+}
+
+/**
  * Dieselbe Ansage als Marke in der Duell-Aufstellung (19.12., Chris: der Zwischenschirm „alle Teams bereit“ ist überflüssig).
  * Vorher stand sie auf einer eigenen Tafel „Vor dem Anpfiff“, die den Weg in die Arena um einen Klick verlängerte; jetzt
  * steht sie dort, wo man ohnehin hinschaut, und hält nichts mehr auf. `kurz` ist die Marke, `lang` der Tooltip.

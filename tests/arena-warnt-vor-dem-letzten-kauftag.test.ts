@@ -163,18 +163,19 @@ describe("Die Warnung erscheint genau im letzten Moment, in dem sie noch nützt"
   });
 });
 
-describe("Die Arena zeigt sie auch wirklich an", () => {
-  it("die Vor-dem-Anpfiff-Tafel ruft die Entscheidung auf", () => {
-    expect(ARENA).toContain("ermittleKaufphasenWarnung");
+describe("Die Ansage steht in der Abgabe-Rückfrage der Einsatzliste (25.12.)", () => {
+  it("nennt Fenster und Kontostand, solange die Kaufphase offen ist", async () => {
+    const { kaufphasenRueckfrage } = await import("@/lib/foundation/discipline-stage/kaufphasen-warnung");
+    const text = kaufphasenRueckfrage(spielstand({}));
+    expect(text).toMatch(/^Mit diesem Spieltag schließt (das Transferfenster|die Kaufphase) für die ganze Saison\./);
+    expect(text).toContain("24,5 C");
+    expect(kaufphasenRueckfrage(spielstand({ currentMatchday: 2 }))).toBeNull();
   });
 
-  it("sie steht in der Tafel UND auf dem Knopf zur Bühne", () => {
-    // Beides zusammen ist die Aussage: wer die Tafel überfliegt, liest wenigstens den Knopf.
-    expect(ARENA).toContain("arena-prematch-kaufwarnung");
-    const knopf = ARENA.slice(ARENA.indexOf("arena-prematch-start-cta"));
-    expect(knopf.slice(0, 600)).toContain("schließt die Kaufphase");
-    // Gemeinsames Transferfenster (Chris 18.11.): der Spieltag schliesst Kauf UND Verkauf.
-    expect(knopf.slice(0, 600)).toContain("schließt das Transferfenster");
+  it("Einzel- und Sammelabgabe zeigen sie, die Tafel „Vor dem Anpfiff“ nicht mehr", () => {
+    const einsatzliste = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx"), "utf8");
+    expect(einsatzliste.split("fensterRueckfrage(),").length - 1).toBe(2);
+    expect(ARENA).not.toContain("arena-prematch-kaufwarnung");
   });
 });
 

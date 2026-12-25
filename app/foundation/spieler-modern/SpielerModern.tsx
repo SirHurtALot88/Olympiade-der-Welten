@@ -67,6 +67,7 @@ import {
   type ZeilenFeld,
 } from "./spieler-modell";
 import "./spieler-modern.css";
+import { VergleichNetze } from "./VergleichNetze";
 import { PassendText } from "@/components/foundation/PassendText";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
@@ -311,6 +312,8 @@ export default function SpielerModern(props: SpielerModernProps) {
     setGewaehltZustand(id);
   };
   const [vglOffen, setVglOffen] = useState(false);
+  // Überfahrener Spieler im Vergleich: sein Netz liegt über den Netzen der anderen.
+  const [netzHover, setNetzHover] = useState<string | null>(null);
   const [streuY, setStreuY] = useSeitenStand<StreuAchse>("spieler:streuY", "pps");
   const [pro, setPro] = useState(14);
   /** Zu schmal fuer alle Spalten des Ueberblicks (MacBook 1710): die Traits-Spalte entfaellt (Entscheidung 3: nur wenn die Zeile zu breit wird). */
@@ -1210,7 +1213,7 @@ export default function SpielerModern(props: SpielerModernProps) {
           {vglZeilen.map((z) => {
             const p = getPlayerPortraitModel(z.player);
             return (
-              <span key={z.id} className="vk">
+              <span key={z.id} className="vk" onMouseEnter={() => setNetzHover(z.id)} onMouseLeave={() => setNetzHover(null)}>
                 <button type="button" className="raus" aria-label={`${z.name} entfernen`} onClick={() => setVgl((v) => v.filter((x) => x !== z.id))}>✕</button>
                 <span className="spm-por gross">
                   <OptimizedMediaImage src={p.previewSrc ?? p.src} alt="" className="" loading="eager" fallback={<b className="ersatz">{p.initials}</b>} />
@@ -1225,6 +1228,10 @@ export default function SpielerModern(props: SpielerModernProps) {
         <div className="vr grp" style={{ ["--n" as string]: vglZeilen.length } as CSSProperties}><span>Werte</span></div>
         {vr(gesamtName, vglZeilen.map((z) => num(z.ovr, z, false, "ovr", { feld: "ov" })))}
         {ACHSEN_KUERZEL.map((a, i) => vr(a, vglZeilen.map((z) => num(z.ax[i], z, false, ACHSEN_SPALTEN[i]!, { feld: "ax", index: i }))))}
+        <div className="vr grp" style={{ ["--n" as string]: vglZeilen.length } as CSSProperties}><span>Disziplinen</span></div>
+        {vglOffen && vglZeilen.length >= 2 ? (
+          <VergleichNetze gameState={gameState} viewerTeamId={viewerTeamId} zeilen={vglZeilen} disziplinen={disziplinen} hover={netzHover} setHover={setNetzHover} />
+        ) : null}
         <div className="vr grp" style={{ ["--n" as string]: vglZeilen.length } as CSSProperties}><span>Attribute</span></div>
         {vglZeilen.some((z) => z.at.some((v) => v != null)) ? (
           ATTRIBUT_SPALTEN.map((a, i) => vr(a.name, vglZeilen.map((z) => num(z.at[i], z, false, spalteAttribut(a.key), { feld: "at", index: i })), false, a.key))
@@ -1234,20 +1241,6 @@ export default function SpielerModern(props: SpielerModernProps) {
             <span style={{ gridColumn: "2 / -1" }} className="spm-zu">Attribute fremder Spieler lädt das Spielerprofil erst beim Scouting nach</span>
           </div>
         )}
-        <div className="vr grp" style={{ ["--n" as string]: vglZeilen.length } as CSSProperties}><span>Disziplinen</span></div>
-        <div className="vr" style={{ ["--n" as string]: vglZeilen.length } as CSSProperties}>
-          <span>20 Säulen</span>
-          {vglZeilen.map((z) => (
-            <span key={z.id}>
-              <span className="d20">
-                {z.d.map((_, i) => {
-                  const s = zeilenSicht(z, "d", i);
-                  return <i key={i} className={(z.spannen ? !s.exakt : z.stufe < 2) ? "nbl" : undefined} style={{ height: `${klemme(s.sort ?? 0, 2, 100)}%` }} title={`${dNamen[i]?.name}: ${s.text}`} />;
-                })}
-              </span>
-            </span>
-          ))}
-        </div>
         <div className="vr grp" style={{ ["--n" as string]: vglZeilen.length } as CSSProperties}><span>Leistung</span></div>
         {vr("PP Saison", vglZeilen.map((z) => exaktZahl(z.eins > 0 ? z.pps : null)))}
         {vr("PP je Einsatz", vglZeilen.map((z) => exaktZahl(z.ppe, 2)))}

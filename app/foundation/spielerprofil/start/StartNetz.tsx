@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 
+import "./netz-zeichnung.css";
+
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import {
@@ -24,7 +26,7 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { maxEignungJeDisziplin } from "@/lib/foundation/disziplin-max-potenzial";
 import { medianWert } from "@/lib/foundation/spielerprofil-start-modell";
-import { stufe7GrenzenAusFeld, stufeFuer } from "@/lib/foundation/stufen-farbe";
+import { stufe7GrenzenAusFeld, stufeFuer, type StufenSkala } from "@/lib/foundation/stufen-farbe";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { zahl } from "../bausteine";
 import type { StartFelder } from "./start-felder";
@@ -173,14 +175,17 @@ export function EckKaestchen({
   felder,
   klasse,
   mitteFarbe = false,
+  ohneHover = false,
 }: {
   /** Scouting-Spanne: gefärbt nach der Mitte statt nach der Untergrenze. */
   mitteFarbe?: boolean;
   wert: number | null;
   breite: number;
   feld: readonly number[] | undefined;
-  felder: StartFelder;
+  felder: { skala: StufenSkala; feldName: string };
   klasse?: string;
+  /** Der Aufrufer legt selbst eine Hover-Karte um das Kästchen. */
+  ohneHover?: boolean;
 }) {
   if (wert == null) return <span className={`wk wk-leer${klasse ? ` ${klasse}` : ""}`}>{breite > 0 ? "?" : "—"}</span>;
   if (breite > 0) {
@@ -191,12 +196,98 @@ export function EckKaestchen({
         grenzen={feld ? stufe7GrenzenAusFeld(feld) : null}
         feldName={felder.feldName}
         nebel
+        ohneHover={ohneHover}
         className={klasse}
         text={nebelBereichText(wert, breite)}
       />
     );
   }
-  return <WertKaestchen wert={wert} skala={felder.skala} feld={feld} feldName={felder.feldName} className={klasse} text={zahl(wert, 0)} />;
+  return <WertKaestchen wert={wert} skala={felder.skala} feld={feld} feldName={felder.feldName} ohneHover={ohneHover} className={klasse} text={zahl(wert, 0)} />;
+}
+
+/* ------------------------------------------------------------------ Die Zeichnung (Profil und Spieler-Vergleich) */
+
+/** Zeichenfläche und Radius des Netzes: Profil und Vergleich rechnen mit denselben Maßen. */
+export const NETZ_FLAECHE = { breite: BREITE, hoehe: HOEHE, mitte: MITTE, radius: RADIUS, eckAbstand: ECK_ABSTAND } as const;
+
+export type NetzForm = {
+  ecken: Ecke[];
+  /** Unsicher (Nebel oder Scouting-Spanne): breites Band statt Linie. */
+  alsBand: boolean;
+};
+
+/** Band von der Untergrenze zur Obergrenze. Unbekannte Ecke: über die ganze Länge (nichts bekannt), nie auf null gezogen. */
+function bandPfad(ecken: Ecke[]): string {
+  const pfad = (werte: ReadonlyArray<number>) => `M${netzPunkte(werte, RADIUS, MITTE).split(" ").join("L")}Z`;
+  const unten = ecken.map((e) => e.wert ?? 0);
+  const oben = ecken.map((e) => (e.wert == null ? 100 : Math.min(100, e.wert + e.breite)));
+  return `${pfad(oben)} ${pfad(unten)}`;
+}
+
+/** Der Inhalt des Netz-SVG: Ringe, Achsen, farbige Randstücke, der Spieler und höchstens EIN zweites Netz darüber. */
+export function NetzZeichnung({
+  achseVon,
+  ecken,
+  alsBand,
+  gegner = null,
+  mittel = null,
+  max = null,
+  aktivId = null,
+}: NetzForm & {
+  achseVon: (disziplinId: string) => AchseId;
+  /** Zweiter Spieler, violett gestrichelt darübergelegt. */
+  gegner?: NetzForm | null;
+  mittel?: ReadonlyArray<number | null> | null;
+  max?: ReadonlyArray<number | null> | null;
+  aktivId?: NetzGruppeId | null;
+}) {
+  const ringe = [20, 40, 60, 80, 100];
+  return (
+    <>
+      {ecken.map((e) => {
+        const V = eckenPunkt(e.index, RADIUS, MITTE);
+        const Mp = mitteZwischen(eckenPunkt((e.index + 7) % 8, RADIUS, MITTE), V);
+        const Mn = mitteZwischen(V, eckenPunkt((e.index + 1) % 8, RADIUS, MITTE));
+        const punkte = [MITTE, Mp, V, Mn].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+        return <polygon key={e.gruppe.id} points={punkte} className="sps-nz__keil" fillOpacity={aktivId === e.gruppe.id ? 0.1 : 0} />;
+      })}
+      {ringe.map((r) => (
+        <polygon key={r} points={netzPunkte(Array(8).fill(r), RADIUS, MITTE)} className="sps-nz__ring" strokeOpacity={r === 100 ? 0.75 : 0.28} />
+      ))}
+      {ecken.map((e) => {
+        const p = eckenPunkt(e.index, RADIUS, MITTE);
+        return <line key={e.gruppe.id} x1={MITTE[0]} y1={MITTE[1]} x2={p[0]} y2={p[1]} className="sps-nz__achse" />;
+      })}
+      {ecken.map((e) =>
+        randStuecke(e.index, e.gruppe.disziplinen.length, RADIUS + 8, MITTE).map((s, j) => (
+          <polyline
+            key={`${e.gruppe.id}-${j}`}
+            points={s.punkte}
+            className="sps-nz__rand"
+            style={{ stroke: BEREICH_FARBE[achseVon(e.gruppe.disziplinen[j]!)] }}
+          />
+        )),
+      )}
+      {mittel ? <polygon points={netzPunkte(mittel, RADIUS, MITTE)} className="sps-nz__mitte" /> : null}
+      {alsBand ? <path d={bandPfad(ecken)} className="sps-nz__band" fillRule="evenodd" data-testid="spielerprofil-netz-band" /> : null}
+      {max ? <polygon points={netzPunkte(max, RADIUS, MITTE)} className="sps-nz__linie-max" data-testid="spielerprofil-netz-max" /> : null}
+      {gegner ? (
+        gegner.alsBand ? (
+          <path d={bandPfad(gegner.ecken)} className="sps-nz__band-b" fillRule="evenodd" data-testid="spielerprofil-netz-gegner" />
+        ) : (
+          <polygon points={netzPunkte(gegner.ecken.map((e) => e.wert), RADIUS, MITTE)} className="sps-nz__linie-b" data-testid="spielerprofil-netz-gegner" />
+        )
+      ) : null}
+      {!alsBand ? <polygon points={netzPunkte(ecken.map((e) => e.wert), RADIUS, MITTE)} className="sps-nz__linie-a" /> : null}
+      {!alsBand
+        ? ecken.map((e) => {
+            if (e.wert == null) return null;
+            const p = eckenPunkt(e.index, (RADIUS * Math.min(100, e.wert)) / 100, MITTE);
+            return <circle key={e.gruppe.id} cx={p[0]} cy={p[1]} r={4.5} className="sps-nz__punkt" />;
+          })
+        : null}
+    </>
+  );
 }
 
 /* ------------------------------------------------------------------ Das Netz */
@@ -219,61 +310,21 @@ function NetzBild({
   nebel: boolean;
 }) {
   const { ecken, a } = daten;
-  const werteA = ecken.map((e) => e.wert);
-  const ringe = [20, 40, 60, 80, 100];
   const mittel = daten.ecken.map((e) => daten.mitteVon(e.gruppe.id));
-  // Unbekannte Ecke im Nebel: das Band reicht über die ganze Länge (nichts bekannt), nie auf null gezogen.
-  const bandUnten = ecken.map((e) => e.wert ?? 0);
-  const bandOben = ecken.map((e) => (e.wert == null ? 100 : Math.min(100, e.wert + e.breite)));
   const hatMittel = !nebel && mittel.every((m) => m != null);
-  const pfad = (werte: ReadonlyArray<number | null>) => `M${netzPunkte(werte, RADIUS, MITTE).split(" ").join("L")}Z`;
   const seiteVon = (i: number) => (i === 0 ? "o" : i === 4 ? "u" : i < 4 ? "r" : "l");
   return (
     <div className="sps-nz__netz" data-testid="spielerprofil-netz-bild">
       <svg viewBox={`0 0 ${BREITE} ${HOEHE}`} className="sps-nz__svg" role="img" aria-label={`Netz mit acht Ecken für ${a.name}`}>
-        {ecken.map((e) => {
-          const V = eckenPunkt(e.index, RADIUS, MITTE);
-          const Mp = mitteZwischen(eckenPunkt((e.index + 7) % 8, RADIUS, MITTE), V);
-          const Mn = mitteZwischen(V, eckenPunkt((e.index + 1) % 8, RADIUS, MITTE));
-          const punkte = [MITTE, Mp, V, Mn].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-          return <polygon key={e.gruppe.id} points={punkte} className="sps-nz__keil" fillOpacity={aktivId === e.gruppe.id ? 0.1 : 0} />;
-        })}
-        {ringe.map((r) => (
-          <polygon key={r} points={netzPunkte(Array(8).fill(r), RADIUS, MITTE)} className="sps-nz__ring" strokeOpacity={r === 100 ? 0.75 : 0.28} />
-        ))}
-        {ecken.map((e) => {
-          const p = eckenPunkt(e.index, RADIUS, MITTE);
-          return <line key={e.gruppe.id} x1={MITTE[0]} y1={MITTE[1]} x2={p[0]} y2={p[1]} className="sps-nz__achse" />;
-        })}
-        {ecken.map((e) =>
-          randStuecke(e.index, e.gruppe.disziplinen.length, RADIUS + 8, MITTE).map((s, j) => (
-            <polyline
-              key={`${e.gruppe.id}-${j}`}
-              points={s.punkte}
-              className="sps-nz__rand"
-              style={{ stroke: BEREICH_FARBE[daten.achseVon(e.gruppe.disziplinen[j]!)] }}
-            />
-          )),
-        )}
-        {hatMittel ? <polygon points={netzPunkte(mittel, RADIUS, MITTE)} className="sps-nz__mitte" /> : null}
-        {nebel ? (
-          <path
-            d={`${pfad(bandOben)} ${pfad(bandUnten)}`}
-            className="sps-nz__band"
-            fillRule="evenodd"
-            data-testid="spielerprofil-netz-band"
-          />
-        ) : null}
-        {!nebel && daten.maxWerte ? <polygon points={netzPunkte(daten.maxWerte, RADIUS, MITTE)} className="sps-nz__linie-max" data-testid="spielerprofil-netz-max" /> : null}
-        {daten.b ? <polygon points={netzPunkte(eckenFuer(daten.b).map((e) => e.wert), RADIUS, MITTE)} className="sps-nz__linie-b" data-testid="spielerprofil-netz-gegner" /> : null}
-        {!nebel ? <polygon points={netzPunkte(werteA, RADIUS, MITTE)} className="sps-nz__linie-a" /> : null}
-        {!nebel
-          ? ecken.map((e) => {
-              if (e.wert == null) return null;
-              const p = eckenPunkt(e.index, (RADIUS * Math.min(100, e.wert)) / 100, MITTE);
-              return <circle key={e.gruppe.id} cx={p[0]} cy={p[1]} r={4.5} className="sps-nz__punkt" />;
-            })
-          : null}
+        <NetzZeichnung
+          achseVon={daten.achseVon}
+          ecken={ecken}
+          alsBand={nebel}
+          gegner={daten.b ? { ecken: eckenFuer(daten.b), alsBand: false } : null}
+          mittel={hatMittel ? mittel : null}
+          max={!nebel ? daten.maxWerte : null}
+          aktivId={aktivId}
+        />
       </svg>
       {hatMittel || daten.maxWerte || daten.b ? (
         <span className="sps-nz__legende">

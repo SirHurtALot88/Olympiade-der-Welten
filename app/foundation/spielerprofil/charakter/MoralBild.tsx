@@ -72,10 +72,10 @@ export function MoralVerlauf({ moral, gebucht }: { moral: Moral; gebucht: number
             {i === 0 ? "Start" : i}
           </text>
         ))}
-        {punkte.length === 2 ? <line x1={x(punkte[0]!.i)} y1={y(punkte[0]!.v)} x2={x(punkte[1]!.i)} y2={y(punkte[1]!.v)} stroke={moralFarbe(punkte[1]!.v)} strokeWidth="2.5" /> : null}
+        {punkte.length === 2 ? <line x1={x(punkte[0]!.i)} y1={y(punkte[0]!.v)} x2={x(punkte[1]!.i)} y2={y(punkte[1]!.v)} style={{ stroke: moralFarbe(punkte[1]!.v) }} strokeWidth="2.5" /> : null}
         {punkte.map((p) => (
           <g key={`${p.vorher}-${p.i}`}>
-            <circle cx={x(p.i)} cy={y(p.v)} r={p.vorher ? 4.6 : 6} fill={p.vorher ? "var(--bc-flaeche-1)" : moralFarbe(p.v)} stroke={moralFarbe(p.v)} strokeWidth="2.2" />
+            <circle cx={x(p.i)} cy={y(p.v)} r={p.vorher ? 4.6 : 6} style={{ fill: p.vorher ? "var(--bc-flaeche-1)" : moralFarbe(p.v), stroke: moralFarbe(p.v) }} strokeWidth="2.2" />
             <text className="chk-wt" x={x(p.i)} y={y(p.v) - 11} textAnchor="middle">
               {p.v}
             </text>

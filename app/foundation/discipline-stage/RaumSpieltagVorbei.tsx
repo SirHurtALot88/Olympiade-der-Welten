@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 /**
  * Online-Raum, Mitspieler (23.12.): schliesst der Gastgeber den Spieltag ab, waehrend der Mitspieler in der Arena steht, zeigte sie
  * kurz den alten Inhalt unter neuer Nummer und dann „noch nicht gewertet“ ohne Weiter-Knopf in der Vollflaeche. Dieses Deckblatt
- * liegt ueber der Arena und fuehrt mit einem Knopf zum Saisonstand. Es haengt nur an den Werten, die beim Betreten der Arena galten.
+ * liegt ueber der Arena und fuehrt mit einem Knopf auf Home. Es haengt nur an den Werten, die beim Betreten der Arena galten.
  */
 export default function RaumSpieltagVorbei({
   aktiv,
@@ -47,7 +47,7 @@ export default function RaumSpieltagVorbei({
       }}
     >
       <h2 style={{ fontFamily: "var(--schrift-haus)", fontSize: "clamp(32px, 4vw, 56px)", margin: 0 }}>Spieltag abgeschlossen</h2>
-      <p style={{ margin: 0, fontSize: 18 }}>Der Spieltag ist gewertet. Im Saisonstand siehst du, was er bewirkt hat.</p>
+      <p style={{ margin: 0, fontSize: 18 }}>Der Spieltag ist gewertet. Auf Home geht es für dich weiter.</p>
       <button
         type="button"
         autoFocus
@@ -55,7 +55,7 @@ export default function RaumSpieltagVorbei({
         data-testid="raum-spieltag-vorbei-weiter"
         style={{ fontFamily: "var(--schrift-zahl)", fontSize: 22, fontWeight: 700, padding: "14px 38px", cursor: "pointer", border: 0, borderRadius: 6, background: "#f0c35a", color: "#1a1406" }}
       >
-        Weiter zum Saisonstand
+        Weiter zu Home
       </button>
     </div>,
     document.body,

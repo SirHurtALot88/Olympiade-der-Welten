@@ -57,9 +57,10 @@ body > .bc-hk {
   --bc-stumm: #7a869c;
   --bc-heim: #f2a03d;
   --bc-gast: #45b0c9;
-  --bc-gut: #62d394;
-  --bc-warn: #ff6058;
-  --bc-acht: #f3b54a;
+  /* Grundtöne (Farbkonzept, 25.12.): keine eigenen Hex-Werte, überall die Stufen- und Richtungsfarben. */
+  --bc-gut: var(--richtung-gut);
+  --bc-warn: var(--richtung-schlecht);
+  --bc-acht: var(--stufe-orange);
   --bc-team: var(--nl-accent, #f2a03d);
   /* Sechs Positionsfarben (Slot 1–6). Die Reihenfolge ist die der Einsatzliste: Farbe = Platz. */
   --bc-p1: #e0637a;

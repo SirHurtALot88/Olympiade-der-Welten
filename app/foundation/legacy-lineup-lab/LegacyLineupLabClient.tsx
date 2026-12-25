@@ -61,6 +61,7 @@ import { calculatePerPlayerFormModifier } from "@/lib/lineups/legacy-lineup-modi
 import { minuskartenFristFuer, minuskartenHinweis } from "@/lib/lineups/minuskarten-frist";
 import { describeLineupRosterShortfall, isLineupArenaReady } from "@/lib/lineups/lineup-roster-shortfall";
 import { applyPlannedFormCardsToModifiers } from "@/lib/foundation/form-board-plan-service";
+import { kaufphasenRueckfrage } from "@/lib/foundation/discipline-stage/kaufphasen-warnung";
 import {
   formatLegacyLineupDragBlockReason,
   getLegacyLineupDragFitTier,
@@ -4047,6 +4048,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     return `${baseMessage} ${parts.join(" · ")}.`;
   }
 
+  /** Transferfenster-Ansage vor Spieltag 1 für die Abgabe-Rückfrage, sonst `null`. */
+  function fensterRueckfrage(): string | null {
+    const stand = props.embeddedGameState ?? context?.gameState ?? null;
+    return stand ? kaufphasenRueckfrage(stand, params.teamId) : null;
+  }
+
   async function saveEntries(
     entriesToSave: LegacyLineupEntryInput[],
     successMessage: string,
@@ -4103,9 +4110,15 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         const confirmed = await abgabeFrage.frage({
           titel: "Aufstellung abgeben?",
           zeilen: [einsatz],
-          warnung: commitment?.isEmptyCommitment
-            ? "Ohne Formkarte und ohne Kapitän ist das fast nie Absicht und danach nicht mehr zu ändern."
-            : null,
+          warnung:
+            [
+              fensterRueckfrage(),
+              commitment?.isEmptyCommitment
+                ? "Ohne Formkarte und ohne Kapitän ist das fast nie Absicht und danach nicht mehr zu ändern."
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" ") || null,
           hinweis:
             "Danach lassen sich Aufstellung, Kapitän und Formkarten für diesen Spieltag nicht mehr ändern.",
           jaText: "Abgeben und festlegen",
@@ -4317,7 +4330,9 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           titel: `${commitments.length} Aufstellungen abgeben?`,
           zeilen: zeilen.split("\n"),
           warnung:
-            uebrig > 0 ? `${uebrig} weitere Team(s) dürfen hier nicht schreiben und bleiben offen.` : null,
+            [fensterRueckfrage(), uebrig > 0 ? `${uebrig} weitere Team(s) dürfen hier nicht schreiben und bleiben offen.` : null]
+              .filter(Boolean)
+              .join(" ") || null,
           hinweis:
             "Danach lassen sich Aufstellung, Kapitän und Formkarten dieser Teams für diesen Spieltag nicht mehr ändern.",
           jaText: "Alle abgeben und festlegen",

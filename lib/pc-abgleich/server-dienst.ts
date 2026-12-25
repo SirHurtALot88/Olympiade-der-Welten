@@ -240,13 +240,16 @@ export async function legeNebenstandAb(eingabe: { benutzer: AuthUsername; saveId
   const neueId = `${eingabe.saveId}-pc-${Date.now().toString(36)}`;
   const zeit = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date());
   let name = "";
+  // Die Kopie steht in der Liste hinter dem Original: Der PC-Start nimmt Nummer 1 (`spielwahl.ts`). Nach oben kommt sie erst,
+  // wenn jemand mit ihr weiterspielt.
+  const geaendert = original ? new Date(Date.parse(original.updated_at) - 1).toISOString() : new Date().toISOString();
   await mitPaket(eingabe.datei, (paket, meta) => {
     if (meta.saveId !== eingabe.saveId) throw new AbgleichFehler("falsch", "Das Paket gehört zu einem anderen Spielstand.", 400);
     const imPaket = paket.prepare("SELECT name FROM saves").get() as { name: string } | undefined;
     name = `${original?.name ?? imPaket?.name ?? "Spielstand"} (PC ${zeit})`;
     db.transaction(() => {
       spielePaketEin(db, paket, meta, { saveId: neueId, modus: "ersetzen", katalog: "ergaenzen", umbenennen: true });
-      db.prepare("UPDATE saves SET name = ?, status = 'archived', created_by = ?, updated_at = ? WHERE save_id = ?").run(name, original?.created_by ?? AUTH_USERS[eingabe.benutzer].ownerId, new Date().toISOString(), neueId);
+      db.prepare("UPDATE saves SET name = ?, status = 'archived', created_by = ?, updated_at = ? WHERE save_id = ?").run(name, original?.created_by ?? AUTH_USERS[eingabe.benutzer].ownerId, geaendert, neueId);
       // "recovery" wird von der rollierenden Aufbewahrung nie weggeraeumt.
       db.prepare("UPDATE game_metadata SET payload_json = json_set(payload_json, '$.scenarioMeta.saveCategory', 'recovery') WHERE save_id = ?").run(neueId);
     })();

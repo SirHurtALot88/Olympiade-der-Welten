@@ -5,11 +5,16 @@ import { getClassColorToken, getClassIconSrc } from "./classVisuals";
  * (`CLASS_COLOR_BY_NAME` in classVisuals, rot POW / grün SPE / blau MEN / gelb SOC, siehe `FARB_KURZ` in
  * lib/lineups/formkarten-wirkung.ts): welche Farbe die Karte hat, die ein Spieler bringt, hängt allein an der Klasse.
  */
+/** Jede Klasse trägt die Farbe ihres Bereichs (Farbkonzept Abschnitt 6): nur die Tokens `--bereich-*`, keine eigenen Hex-Werte. */
+function bereich(a: "pow" | "spe" | "men" | "soc") {
+  return { farbe: `var(--bereich-${a})`, grund: `color-mix(in srgb, var(--bereich-${a}) 18%, transparent)` };
+}
+
 export const FARBE: Record<"red" | "green" | "blue" | "yellow", { achse: string; farbe: string; grund: string }> = {
-  red: { achse: "POW", farbe: "#ff7a6e", grund: "rgba(229,72,60,.18)" },
-  green: { achse: "SPE", farbe: "#5fd68a", grund: "rgba(47,176,100,.18)" },
-  blue: { achse: "MEN", farbe: "#6fb0ff", grund: "rgba(58,128,230,.2)" },
-  yellow: { achse: "SOC", farbe: "#f3cf5a", grund: "rgba(230,184,40,.18)" },
+  red: { achse: "POW", ...bereich("pow") },
+  green: { achse: "SPE", ...bereich("spe") },
+  blue: { achse: "MEN", ...bereich("men") },
+  yellow: { achse: "SOC", ...bereich("soc") },
 };
 
 export function klassenKartenfarbe(className: string | null | undefined) {

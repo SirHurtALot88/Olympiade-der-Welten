@@ -47,9 +47,6 @@ describe("Beidseitige Klassen-Absicherung (Markup ↔ globals.css)", () => {
   }
   // data-Attribute/Testids sind keine Klassen.
   tokens.delete("arena-prematch-lineup-cta");
-  // Der „Zur Bühne"-Knopf trägt die vorhandene Klasse `arena-prematch-cta`; dies hier ist nur
-  // sein Testid.
-  tokens.delete("arena-prematch-start-cta");
 
   it("es gibt überhaupt Tokens (der Extraktor läuft nicht ins Leere)", () => {
     expect(tokens.size).toBeGreaterThan(10);
@@ -107,15 +104,16 @@ describe("Vor dem Start behauptet keine Wertung eine Reihenfolge", () => {
    *
    * Der Anspruch des Falls bleibt: die Erkennung muss aus ECHTEN Daten kommen, nicht aus UI-Zustand
    * geraten. Nur ist die Frage jetzt richtig gestellt — „hat der Spieltag schon begonnen?" statt
-   * „darf die Bühne noch nicht starten?". Das Lineup-Gate steuert weiterhin den „Zur Bühne"-Knopf
-   * (`preMatchdayReady`), es entscheidet nur nicht mehr, OB die Tafel erscheint.
+   * „darf die Bühne noch nicht starten?". Seit 25.12. hält die Tafel nur noch auf, solange ein MENSCH fehlt
+   * (`offene-menschen.ts`); KI-Aufstellungen sind Ladezeit im Vorraum.
    */
   it("die Zustandserkennung kommt aus echten Daten (gebuchte Ergebnisse, gelaufene Disziplinen)", () => {
     expect(ARENA).toContain("!matchdayHasBookedResult &&");
     expect(ARENA).toContain("endedDisciplineIds.size === 0");
     expect(ARENA).toContain("hasCurrentMatchdayResult(gameState)");
-    // Das Lineup-Gate lebt weiter — als Bedingung für den Weg nach vorn, nicht für die Tafel.
-    expect(ARENA).toContain("const preMatchdayReady = !arenaStartBlockedByLineups;");
+    // Das Lineup-Gate lebt weiter — es hält den Start zurück, die Tafel erscheint aber nur beim Warten auf Menschen.
+    expect(ARENA).toContain("const preMatchdayNoetig = wartetAufMenschen || (arenaStartBlockedByLineups && !isBattleModeSave(gameState));");
+    expect(ARENA).toContain("const kiStelltNochAuf = vorDemAnpfiff && !preMatchdayNoetig && arenaStartBlockedByLineups;");
   });
 });
 
