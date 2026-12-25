@@ -15,10 +15,10 @@ import { TRANSFERMARKT_ATTRIBUTE_KEYS, TRANSFERMARKT_ATTRIBUTE_META } from "@/li
 import type { MarktAchse } from "@/lib/market/transfermarkt-sicht";
 
 const FARBEN: { achse: MarktAchse; label: string; farbe: string }[] = [
-  { achse: "pow", label: "POW rot", farbe: "#ff7a6e" },
-  { achse: "spe", label: "SPE grün", farbe: "#5fd68a" },
-  { achse: "men", label: "MEN blau", farbe: "#6fb0ff" },
-  { achse: "soc", label: "SOC gelb", farbe: "#f3cf5a" },
+  { achse: "pow", label: "POW rot", farbe: "var(--bereich-pow)" },
+  { achse: "spe", label: "SPE grün", farbe: "var(--bereich-spe)" },
+  { achse: "men", label: "MEN blau", farbe: "var(--bereich-men)" },
+  { achse: "soc", label: "SOC gelb", farbe: "var(--bereich-soc)" },
 ];
 
 /** Zahl aus Eingabetext: Komma oder Punkt, auch halb getippt („1,“ → 1); leer oder ungültig → `null`. */

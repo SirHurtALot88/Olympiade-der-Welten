@@ -827,7 +827,7 @@ function Kasse({ p, neu }: { p: HomeV2ClientProps; neu: StartseiteNeu | null }) 
 
 /* ------------------------------------------------------------------ Sponsorziel */
 
-const FARB_WORT: Record<string, string> = { POW: "var(--pow, #ff7a6e)", SPE: "var(--spe, #5fd68a)", MEN: "var(--men, #6fb0ff)", SOC: "var(--soc, #f3cf5a)" };
+const FARB_WORT: Record<string, string> = { POW: "var(--bereich-pow)", SPE: "var(--bereich-spe)", MEN: "var(--bereich-men)", SOC: "var(--bereich-soc)" };
 
 function mitAchsen(text: string): ReactNode {
   return text.split(/(POW|SPE|MEN|SOC)/).map((teil, i) => (FARB_WORT[teil] ? <b key={i} style={{ color: FARB_WORT[teil] }}>{teil}</b> : teil));

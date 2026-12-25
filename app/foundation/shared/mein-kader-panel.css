@@ -23,7 +23,7 @@
 .tmk .mkr.raus { opacity: .55; }
 .tmk .mkr.neu.raus { opacity: 1; }
 .tmk .mkr .rausmark { font-style: normal; color: var(--acht); }
-.tmk .mkr.leer { display: flex; justify-content: center; cursor: default; color: var(--warn); font-size: calc(.74 * var(--u)); border: 1px dashed rgba(255,96,88,.45); margin-top: calc(.2 * var(--u)); letter-spacing: .1em; font-weight: 700; text-transform: uppercase; min-height: calc(1.7 * var(--u)); }
+.tmk .mkr.leer { display: flex; justify-content: center; cursor: default; color: var(--warn); font-size: calc(.74 * var(--u)); border: 1px dashed color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 45%, transparent); margin-top: calc(.2 * var(--u)); letter-spacing: .1em; font-weight: 700; text-transform: uppercase; min-height: calc(1.7 * var(--u)); }
 .tmk .mkr.leer.opt { color: var(--gut); border-color: rgba(98,211,148,.45); }
 .tmk .mkr.leer:hover { background: none; }
 .tmk .mktrenn { display: flex; align-items: center; gap: calc(.5 * var(--u)); font-size: calc(.6 * var(--u)); letter-spacing: .14em; color: var(--stumm); font-weight: 700; text-transform: uppercase; margin: calc(.12 * var(--u)) 0; }
@@ -32,7 +32,7 @@
 .tmk .mkzaehl i { flex: 1; height: calc(.42 * var(--u)); border-radius: calc(.1 * var(--u)); background: var(--flaeche-3); border: 1px solid var(--linie); }
 .tmk .mkzaehl i.v { background: var(--creme); border-color: var(--creme); }
 .tmk .mkzaehl i.n { background: var(--gold); border-color: var(--gold); }
-.tmk .mkzaehl i.pf { border-color: rgba(255,96,88,.6); }
+.tmk .mkzaehl i.pf { border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 60%, transparent); }
 .tmk .mkzaehl i.op { border-color: rgba(98,211,148,.5); }
 .tmk .gz2 { display: flex; justify-content: space-between; align-items: baseline; gap: calc(.4 * var(--u)); font-size: calc(.86 * var(--u)); color: var(--leise); flex: none; }
 .tmk .gz2 b { color: var(--creme); }
@@ -41,7 +41,7 @@
 .tmk .gz2 .stumm { color: var(--stumm); font-weight: 500; }
 .tmk .kasse-block { margin-top: auto; display: flex; flex-direction: column; gap: calc(.3 * var(--u)); flex: none; }
 .tmk .kasse-stapel { height: calc(.7 * var(--u)); }
-.tmk .kasse-stapel .fehlt { background: repeating-linear-gradient(135deg, rgba(255,96,88,.75) 0 calc(.25 * var(--u)), transparent calc(.25 * var(--u)) calc(.5 * var(--u))); }
+.tmk .kasse-stapel .fehlt { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 75%, transparent) 0 calc(.25 * var(--u)), transparent calc(.25 * var(--u)) calc(.5 * var(--u))); }
 .tmk .kasse-stapel .res { background: repeating-linear-gradient(135deg, var(--warn) 0 calc(.25 * var(--u)), transparent calc(.25 * var(--u)) calc(.5 * var(--u))); }
 .tmk .kasse-stapel .vor { background: var(--acht); }
 

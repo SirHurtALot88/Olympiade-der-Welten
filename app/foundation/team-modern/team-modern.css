@@ -200,13 +200,13 @@
 }
 .tsm-tag.w {
   color: var(--bc-warn);
-  border-color: rgba(255, 96, 88, 0.55);
-  background: rgba(255, 96, 88, 0.1);
+  border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent);
+  background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 10%, transparent);
 }
 .tsm-tag.a {
   color: var(--bc-acht);
-  border-color: rgba(243, 181, 74, 0.55);
-  background: rgba(243, 181, 74, 0.08);
+  border-color: color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 55%, transparent);
+  background: color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 8%, transparent);
 }
 .tsm-tag.g {
   color: var(--bc-gut);
@@ -602,7 +602,7 @@
   align-self: flex-start;
   max-width: 100%;
   padding: 0.15em 0.45em;
-  border: 1px solid rgba(255, 96, 88, 0.55);
+  border: 1px solid color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent);
   border-radius: 0.2em;
   background: rgba(60, 8, 10, 0.82);
   color: var(--bc-warn);
@@ -1091,7 +1091,7 @@
 }
 .tsm-dr.duenn .tsm-dl {
   border-left-color: var(--bc-warn);
-  background: rgba(255, 96, 88, 0.07);
+  background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 7%, transparent);
 }
 .tsm-dr.duenn .tsm-dl small em {
   color: var(--bc-warn);
@@ -1204,9 +1204,9 @@
   background: transparent;
 }
 .tsm-dz.leer.start {
-  border-color: rgba(255, 96, 88, 0.6);
+  border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 60%, transparent);
   color: var(--bc-warn);
-  background: rgba(255, 96, 88, 0.06);
+  background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 6%, transparent);
 }
 .tsm-dz.grenze {
   margin-right: calc(0.4 * var(--tsu));
@@ -1413,7 +1413,7 @@
   color: var(--stufe-rot);
 }
 .tsm-trg.verl {
-  background: rgba(255, 96, 88, 0.07);
+  background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 7%, transparent);
 }
 .tsm-trg b.tsm-pz {
   color: var(--sf-farbe, var(--bc-tinte));
@@ -1432,8 +1432,8 @@
   color: var(--sf-farbe);
 }
 .tsm-dz.verl {
-  background: rgba(255, 96, 88, 0.07);
-  border-color: rgba(255, 96, 88, 0.5);
+  background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 7%, transparent);
+  border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 50%, transparent);
 }
 .tsm-dz.verl .w b,
 .tsm-dz.verl .w span {

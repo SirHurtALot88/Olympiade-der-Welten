@@ -15,7 +15,7 @@ import { transferBilanzFuerAnlass } from "@/lib/board/transfer-bilanz-ziel";
 import { transferBilanzAnlassFuer, TRANSFER_BILANZ_STUFEN_WORT } from "@/lib/board/transfer-bilanz";
 import { vorzeichen } from "@/lib/board/transfer-bilanz-texte";
 
-const FARBE: Record<string, string> = { yellow: "#f3cf5a", blue: "#6fb0ff", green: "#5fd68a", red: "#ff7a6e" };
+const FARBE: Record<string, string> = { yellow: "var(--bereich-soc)", blue: "var(--bereich-men)", green: "var(--bereich-spe)", red: "var(--bereich-pow)" };
 const de = (x: number, nk = 1) => x.toFixed(nk).replace(".", ",");
 
 export default function TransferBilanzKarte({

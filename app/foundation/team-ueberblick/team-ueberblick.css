@@ -662,7 +662,7 @@ span.tue-th {
   color: var(--bc-gut);
 }
 .tue-tz__ri.ab {
-  background: rgba(255, 96, 88, 0.14);
+  background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 14%, transparent);
   color: var(--bc-warn);
 }
 .tue-tz__wer {

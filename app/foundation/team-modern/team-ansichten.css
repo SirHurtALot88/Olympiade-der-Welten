@@ -190,7 +190,7 @@
 }
 .tsv-verk:not(:disabled) {
   color: var(--bc-warn);
-  border-color: rgba(255, 96, 88, 0.55);
+  border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent);
 }
 .tsv-seite {
   min-height: 0;
@@ -232,8 +232,8 @@
   flex-direction: column;
 }
 .tsv-ak.w {
-  border-color: rgba(255, 96, 88, 0.55);
-  background: rgba(255, 96, 88, 0.07);
+  border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent);
+  background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 7%, transparent);
 }
 .tsv-ak small {
   font-size: calc(0.62 * var(--tsu));
@@ -334,7 +334,7 @@
 .tsv-bal i {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(135deg, var(--bc-acht) 0 0.5em, rgba(243, 181, 74, 0.45) 0.5em 1em);
+  background: repeating-linear-gradient(135deg, var(--bc-acht) 0 0.5em, color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 45%, transparent) 0.5em 1em);
 }
 .tsv-bal.g i {
   background: var(--bc-gast);
@@ -1624,7 +1624,7 @@
   background: var(--tch-bc);
 }
 .tch-zl.tch-ein { --tch-bc: rgba(98, 211, 148, 0.55); }
-.tch-zl.tch-aus { --tch-bc: rgba(255, 96, 88, 0.5); }
+.tch-zl.tch-aus { --tch-bc: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 50%, transparent); }
 .tch-zl b {
   text-align: right;
   font-size: calc(1.12 * var(--tsu));

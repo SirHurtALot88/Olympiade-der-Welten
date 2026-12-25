@@ -295,7 +295,8 @@ RASSEN = {
 }
 
 # ---------------------------------------------------------------- Klassen
-ROT, GRUEN, BLAU, GELB = "#ff7b6e", "#9fe88d", "#8fbfff", "#f5c65b"
+# Klassenfarbe = Bereichsfarbe (--bereich-pow/spe/men/soc in app/globals.css).
+ROT, GRUEN, BLAU, GELB = "#e8695c", "#5fcf8f", "#62a6ec", "#f0c35a"
 
 
 def klasse_tank(c):

@@ -4,10 +4,10 @@
   align-items: center;
   gap: 0.35em;
   padding: 0.1em 0.5em 0.1em 0.3em;
-  border: 1px solid rgba(243, 181, 74, 0.55);
+  border: 1px solid color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 55%, transparent);
   border-radius: 0.25em;
-  background: rgba(243, 181, 74, 0.1);
-  --frd-c: var(--bc-acht, #f3b54a);
+  background: color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 10%, transparent);
+  --frd-c: var(--bc-acht, var(--stufe-orange));
   color: var(--frd-c);
   font-size: 0.78em;
   font-weight: 700;
@@ -16,7 +16,7 @@
   white-space: nowrap;
   max-width: 100%;
 }
-.frd-marke.is-hoch { border-color: rgba(255, 96, 88, 0.6); background: rgba(255, 96, 88, 0.1); --frd-c: var(--bc-warn, #ff6058); }
+.frd-marke.is-hoch { border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 60%, transparent); background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 10%, transparent); --frd-c: var(--bc-warn, var(--stufe-rot)); }
 .frd-marke i {
   font-style: normal;
   display: inline-grid;
@@ -33,8 +33,8 @@
 .frd-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
 .frd-text b { font-weight: 700; }
 .frd-text small { color: var(--bc-leise, #8b93a3); font-size: 0.82em; }
-.frd-text .bc-plus { color: var(--bc-gut, #62d394); }
-.frd-text .bc-minus { color: var(--bc-warn, #ff6058); }
+.frd-text .bc-plus { color: var(--bc-gut, var(--stufe-gruen)); }
+.frd-text .bc-minus { color: var(--bc-warn, var(--stufe-rot)); }
 .frd-kn {
   height: 2em;
   padding: 0 0.8em;
@@ -45,10 +45,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.frd-kn.ja { background: rgba(98, 211, 148, 0.14); border-color: rgba(98, 211, 148, 0.6); color: var(--bc-gut, #62d394); }
+.frd-kn.ja { background: rgba(98, 211, 148, 0.14); border-color: rgba(98, 211, 148, 0.6); color: var(--bc-gut, var(--stufe-gruen)); }
 .frd-kn.ja:hover:not(:disabled) { background: rgba(98, 211, 148, 0.26); }
 .frd-kn.nein { background: transparent; color: var(--bc-leise, #8b93a3); }
-.frd-kn.nein:hover:not(:disabled) { border-color: var(--bc-warn, #ff6058); color: var(--bc-warn, #ff6058); }
+.frd-kn.nein:hover:not(:disabled) { border-color: var(--bc-warn, var(--stufe-rot)); color: var(--bc-warn, var(--stufe-rot)); }
 .frd-kn:disabled { opacity: 0.5; cursor: not-allowed; }
 .frd-hinweis { color: var(--bc-leise, #8b93a3); font-size: 0.82em; font-style: normal; }
 .frd-leer { color: var(--bc-leise, #8b93a3); }
