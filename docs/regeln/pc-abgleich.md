@@ -21,7 +21,7 @@ Chris, 24.12.: „im browser live dauern die 44 picks deutlich länger als gerad
 
 ## Start
 
-Bei mehreren Spielständen fragt das Fenster „Welches Spiel?“ und geht nach 5 Sekunden ohne Eingabe mit dem zuletzt an diesem PC gespielten Stand weiter (beim ersten Mal: dem zuletzt auf der Website gewählten). Eine Taste hält den Countdown an. Code: `lib/pc-abgleich/spielwahl.ts`.
+Chris, 25.12.: „ach die auswahl soll einfach immer 1 wählen“. Der Start fragt nicht mehr, er nimmt Nummer 1 und nennt das Spiel im Fenster. Die Liste ist nach der letzten Änderung auf dem Server sortiert (`saves.updated_at`, neueste zuerst); auch eine Nebenstand-Kopie „Name (PC Datum)“ steht nach ihrem Anlegen oben, bis ein anderes Spiel wieder geändert wird. `--spiel <id>` geht vor. Code: `lib/pc-abgleich/spielwahl.ts`.
 
 ## Teile
 
