@@ -1432,7 +1432,7 @@ export default function SpielerModern(props: SpielerModernProps) {
             </span>
             <span className="spm-gk">Spalten</span>
             {SAETZE.map(([k, t]) => chip(satz === k && ansicht === "liste", t, () => { setSatz(k); setAnsicht("liste"); if (/^e\d+$/.test(sort.key) && k !== "eig") setSort({ key: "pps", richtung: "ab" }); setBlatt(0); }))}
-            <span title="Farben der Zahlen: POW, SPE, MEN und SOC verglichen mit deiner Liga, die übrigen mit allen Spielern im Spiel. Attribute: feste Grenzen 0 bis 100."><SkalaSchild skala="absolut" /></span>
+            <span title="Farben der Zahlen: POW, SPE, MEN und SOC verglichen mit deiner Liga, die übrigen mit allen Spielern im Spiel. Attribute: feste Grenzen 0 bis 100."><SkalaSchild skala="absolut" name={ligaAchsen.pow ? "Absolut · POW bis SOC Liga" : undefined} /></span>
             <span className="sp" />
             <span className="spm-seg">
               <button type="button" className={ansicht !== "streu" ? "an" : undefined} aria-pressed={ansicht !== "streu"} onClick={() => setAnsicht("liste")}>Tabelle</button>
