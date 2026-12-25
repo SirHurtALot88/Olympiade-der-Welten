@@ -65,7 +65,7 @@ describe("Plan Runde 2: Heatmap und Vorlieben im Aussehen", () => {
     expect(quelle).toContain("training-plan-sort-");
     expect(quelle).toMatch(/kopf\("name", "Spieler"/);
     expect(quelle).toMatch(/kopf\("vorlieben", "Vorlieben"/);
-    expect(quelle).toMatch(/kopf\("sp", "AP"/);
+    expect(quelle).toMatch(/kopf\("sp", "Training"/);
     expect(quelle).toMatch(/kopf\("stufe", "Scouting"\)/);
   });
 });

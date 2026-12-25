@@ -67,6 +67,7 @@ import { getTrainingSetpointsJeSpieltag } from "@/lib/training/training-mode-pre
 import {
   baueWirkungVergleich,
   prognostiziereTrainingAbRueckkehr,
+  zellenEignungBisSaisonende,
 } from "@/lib/training/training-wirkung";
 import {
   baueTrainingsZielKontext,
@@ -353,7 +354,7 @@ function Kaderliste({
         {kopf("name", "Spieler", "auf")}
         <span>Ziel · Weg</span>
         {kopf("vorlieben", "Vorlieben", "ab")}
-        {kopf("sp", "AP", "ab", true, "AP = Attributpunkte: wie viele Attributpunkte der Spieler bis Saisonende voraussichtlich dazubekommt")}
+        {kopf("sp", "Training", "ab", true, "Attributpunkte aus Training und Grundentwicklung, die der Spieler bis Saisonende voraussichtlich dazubekommt (ohne Spielpunkte und Abbau)")}
       </div>
       <div className="kl">
         {sortiert.map((z) => {
@@ -451,7 +452,8 @@ function Kaderliste({
                 className={`dz t ${sp > 0 ? "plus" : "null"}`}
                 {...bind(
                   <>
-                    Attributpunkte bis Saisonende mit dem aktuellen Plan.
+                    Attributpunkte aus Training und Grundentwicklung bis
+                    Saisonende mit dem aktuellen Plan.
                     <br />
                     <i>
                       Klein darunter: was er diese Saison schon gesammelt hat.
@@ -513,14 +515,20 @@ function zellenTipp(
           {a.bremst ? " · Decke bremst" : ""}
         </div>
       ))}
-      <b>Summe {pm(zelle.sp)} AP bis Saisonende</b>
+      <b>Training: {pm(zelle.sp)} Attributpunkte bis Saisonende</b>
       <div>
-        Training brutto, vor dem Abbau der Saison. Netto und Eignung bis
-        Saisonende rechnet die Vorschau rechts mit dem Abbau.
+        Nur Training und Grundentwicklung. Leistung und Abbau rechnet die
+        Vorschau rechts dazu.
       </div>
       <div>
-        Eignung {zeile.label}: {zahl(eignungHeute, 1)} (Training × Matrix{" "}
-        {pm(zelle.eignung)} Rohpunkte, keine Eignungspunkte)
+        Eignung {zeile.label}: {zahl(eignungHeute, 1)}
+        {mass === "eignung" ? (
+          <>
+            {" "}
+            → {zahl((eignungHeute ?? 0) + zelle.eignung, 1)} am Saisonende (
+            {pm(zelle.eignung)}, mit Training, Leistung und Abbau)
+          </>
+        ) : null}
       </div>
       {zeile.vorliebe !== 0 ? (
         <div>
@@ -612,8 +620,8 @@ function HeatmapTafel({
                 </>
               ) : m === "eignung" ? (
                 <>
-                  Eignungszuwachs im Ziel bis Saisonende: Attributpunkte ×
-                  Matrixgewicht (die Matrix wird nur gelesen).
+                  Eignungszuwachs im Ziel bis Saisonende, mit Training, Leistung
+                  und Abbau. Dieselbe Rechnung wie rechts in der Vorschau.
                 </>
               ) : (
                 <>
@@ -856,7 +864,7 @@ function HeatmapTafel({
             <i />
           </span>
           <span>
-            viel {mass === "luft" ? "Luft" : mass === "sp" ? "AP" : "Zuwachs"}
+            viel {mass === "luft" ? "Luft" : mass === "sp" ? "Punkte" : "Zuwachs"}
           </span>
         </span>
         <span className="lg b">
@@ -900,7 +908,7 @@ function HeatmapTafel({
               ? "Punkte bis zur Decke"
               : mass === "sp"
                 ? "Attributpunkte bis Saisonende"
-                : "Eignung bis Saisonende"}
+                : "Eignungszuwachs bis Saisonende"}
           </b>
         </span>
       </div>
@@ -1146,7 +1154,7 @@ function Vorschau({
                 >
                   <b>
                     <Herz />
-                    {label(id)}
+                    <span className="nm">{label(id)}</span>
                   </b>
                   <span>
                     Liebling ·{" "}
@@ -1159,7 +1167,7 @@ function Vorschau({
               >
                 <b>
                   <Daumen />
-                  {label(zeile.vorlieben.ungeliebt)}
+                  <span className="nm">{label(zeile.vorlieben.ungeliebt)}</span>
                 </b>
                 <span>
                   ungeliebt ·{" "}
@@ -1209,7 +1217,7 @@ function Vorschau({
               <b
                 className={`t ${(fortschritt?.trainingSp ?? 0) > 0 ? "plus" : ""}`}
               >
-                {pm(fortschritt?.trainingSp ?? 0, 1)} AP
+                {pm(fortschritt?.trainingSp ?? 0, 1)}
               </b>
               {fortschritt?.spieltage
                 ? ` · ST ${fortschritt.spieltage.von}–${fortschritt.spieltage.bis}`
@@ -1274,7 +1282,9 @@ function Vorschau({
             <em>
               {heatmap?.trainings ?? 0} Trainings ·{" "}
               {MODI.find((m) => m.id === aktModus)?.name} ·{" "}
-              <b className="t plus">{zelle ? pm(zelle.sp) : "–"} AP</b>
+              <b className="t plus">
+                Training {zelle ? pm(zelle.sp, 1) : "–"}
+              </b>
             </em>
           </h4>
           {aktZiel && zelle ? (
@@ -1863,7 +1873,7 @@ export default function PlanR2({
         : null,
     [gameState, playerId, aktModus],
   );
-  // AP der Kaderliste: dieselbe Funktion wie die Heatmap; nur wer eine offene Aenderung hat, wird neu gerechnet.
+  // Trainingspunkte der Kaderliste: dieselbe Funktion wie die Heatmap; nur wer eine offene Aenderung hat, wird neu gerechnet.
   const spJeSpieler = useMemo(() => {
     const karte = new Map<string, number>();
     for (const z of zeilen) {
@@ -1893,6 +1903,24 @@ export default function PlanR2({
     }
     return karte;
   }, [zeilen, entwurf, gameState]);
+  // Ansicht „Eignung“: Zellen in Eignungspunkten bis Saisonende, gerechnet wie „Wo das ankommt“ (nur wenn gezeigt, rund 60 Prognosen).
+  const zellenEignung = useMemo(
+    () => (mass === "eignung" && playerId ? zellenEignungBisSaisonende({ gameState, playerId, modus: aktModus }) : null),
+    [mass, gameState, playerId, aktModus],
+  );
+  const heatmapAnzeige = useMemo(
+    () =>
+      heatmap && zellenEignung
+        ? {
+            ...heatmap,
+            zeilen: heatmap.zeilen.map((z) => ({
+              ...z,
+              zellen: z.zellen.map((c) => ({ ...c, eignung: zellenEignung[`${c.disziplinId}|${c.weg}`] ?? 0 })),
+            })),
+          }
+        : heatmap,
+    [heatmap, zellenEignung],
+  );
   const anzahlAenderungen = Object.values(entwurf).filter(
     (e) => e.ziel || e.modus,
   ).length;
@@ -1964,7 +1992,7 @@ export default function PlanR2({
       ) : (
         <HeatmapTafel
           onFremd={vorliebenAktiv ? () => setFremd(true) : undefined}
-          heatmap={heatmap}
+          heatmap={heatmapAnzeige}
           mass={mass}
           setMass={setMass}
           spieler={zeile}

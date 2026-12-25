@@ -14,6 +14,7 @@ import {
   bestimmeAusfallSpielerFuerSpieltag,
   bestimmeTrainingsZiel,
   hatVollenAttributbogen,
+  wegeFuerDisziplin,
   type SpieltagsZuwachs,
   type TrainingsZielKontext,
 } from "@/lib/training/spieltag-training";
@@ -22,6 +23,7 @@ import {
   type DisziplinTrainingsPrognose,
   type DisziplinTrainingsPrognoseZeile,
 } from "@/lib/training/disziplin-trainings-prognose";
+import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 /* ------------------------------------------------------------------ Top-N Wirkung */
@@ -63,6 +65,27 @@ type PlanWahl = { ziel: { disziplinId: string; weg: number } | null; modus: Play
 
 function alsZiel(ziel: { disziplinId: string; weg: number } | null): PlayerTrainingsZiel | null {
   return ziel ? { disziplinId: ziel.disziplinId, weg: Math.max(0, Math.min(2, Math.floor(ziel.weg))) as 0 | 1 | 2 } : null;
+}
+
+/**
+ * Eignungszuwachs im Ziel bis Saisonende fuer jede Zelle der Heatmap (Schluessel `disziplin|weg`), Ansicht „Eignung“ (25.12.).
+ * DIESELBE Rechnung wie „Wo das ankommt“ (`prognostiziereDisziplinTraining`: Training + Leistung - Abbau). Vorher stand in der Zelle
+ * Training x Matrixgewicht in Rohpunkten (+6,55), rechts daneben die Eignung (+14,56). Rund 60 Prognosen: nur rechnen, wenn gezeigt.
+ */
+export function zellenEignungBisSaisonende(input: {
+  gameState: GameState;
+  playerId: string;
+  modus: PlayerTrainingMode;
+}): Record<string, number> {
+  const ergebnis: Record<string, number> = {};
+  for (const disziplinId of DISZIPLINEN_GEORDNET) {
+    for (const option of wegeFuerDisziplin(disziplinId)) {
+      const prognose = prognostiziereDisziplinTraining({ ...input, ziel: { disziplinId, weg: option.weg } });
+      const zeile = prognose?.zeilen.find((z) => z.disziplinId === disziplinId);
+      if (zeile) ergebnis[`${disziplinId}|${option.weg}`] = zeile.delta;
+    }
+  }
+  return ergebnis;
 }
 
 export function baueWirkungVergleich(input: {
