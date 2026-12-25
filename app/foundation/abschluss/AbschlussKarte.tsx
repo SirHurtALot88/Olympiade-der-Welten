@@ -10,7 +10,7 @@ import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useAbschlussBewertung } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import AbschlussNetz from "@/app/foundation/abschluss/AbschlussNetz";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
-import { SpanneKaestchen } from "@/app/foundation/spielerprofil/stufen-anzeige";
+import { SpanneKaestchen, bereichMassstab } from "@/app/foundation/spielerprofil/stufen-anzeige";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { betragC } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { postJson, schreibKontext } from "@/app/foundation/transfermarkt-modern/tm-daten";
@@ -68,7 +68,7 @@ export function AbschlussProfilKarte({ profil }: { profil: AbschlussProfil }) {
         <div className="abk-werte">
           {profil.achsen.map((a) => (
             <Wert key={a.id} titel={a.id.toUpperCase()} achse={a.id}>
-              {a.wert ? <SpanneKaestchen spanne={{ ...a.wert, exakt: a.wert.von === a.wert.bis }} skala="fest" feld={undefined} feldName="Fest 0 bis 100" /> : unbekannt("?")}
+              {a.wert ? <SpanneKaestchen spanne={{ ...a.wert, exakt: a.wert.von === a.wert.bis }} {...bereichMassstab({ bereichFelder: bewertung.bereichFelder }, a.id)} /> : unbekannt("?")}
             </Wert>
           ))}
         </div>

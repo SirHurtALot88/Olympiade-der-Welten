@@ -31,7 +31,7 @@ import { getTeamLogoModel, getPlayerPortraitBrowserUrl } from "@/lib/data/mediaA
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
-import { bereichGrenzenRelativ, bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
+import { bereichFarbTip, bereichGrenzenRelativ, bereichLigaSchwellen, bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
@@ -312,9 +312,10 @@ export default function LigaDraftSeite({
     // OVR-Spalte des Bretts (Chris 19.12.): Ø der Eignungen, dieselbe Liga-Regel 10/20/40/20/10 über den ganzen Spielerpool.
     const ovr = stufenSchwellenAusPool(gameState.players.map((p) => ovrAusEignungen(p.disciplineRatings)));
     const mitOvr = ovr ? { ...basis, [OVR_SPALTE]: ovr } : basis;
-    // Die Bereichswerte stehen relativ da (wie im Profil), ihre Farbschwellen ziehen rangtreu mit.
-    return bereichGrenzenRelativ(bereichSkalaFuer(gameState), mitOvr) as typeof mitOvr;
-  }, [gameState]);
+    // Die Bereichswerte stehen relativ da (wie im Profil); ihre Farbe vergleicht mit der eigenen Liga (Chris, 25.12.).
+    return { ...(bereichGrenzenRelativ(bereichSkalaFuer(gameState), mitOvr) as typeof mitOvr), ...bereichLigaSchwellen(gameState, teamId) };
+  }, [gameState, teamId]);
+  const bereichTip = useMemo(() => (bereichLigaSchwellen(gameState, teamId).pow ? bereichFarbTip() : undefined), [gameState, teamId]);
   const spielerById = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
   // Gezeigt = gebucht: der Markt-Feed liefert das Gehalt ohne Gehaltskurve, ein Draft-Pick bucht es mit Kurve (`draftGehaltFuer`).
   const alleZeilen = useMemo<DraftZeile[]>(
@@ -476,6 +477,7 @@ export default function LigaDraftSeite({
         alterVon: (id) => alterVonSpieler(gameState, id),
         nebelAus,
         stufenSchwellen: schwellenMitPotenzial,
+        bereichTip,
         disziplin,
         setDisziplin,
         wappen: (id) => {

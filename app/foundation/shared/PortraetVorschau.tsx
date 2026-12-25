@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import "./portraet-vorschau.css";
 
-export type VorschauAchse = { label: string; anzeige: string | null; exakt: boolean; stufe?: "h" | "m" | "" };
+export type VorschauAchse = { label: string; anzeige: string | null; exakt: boolean; stufe?: string };
 export type VorschauDaten = {
   bild: string | null;
   name: string;

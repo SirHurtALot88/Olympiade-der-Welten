@@ -27,7 +27,7 @@ import { geld, marktwertZahl, zahl, useKastenGroesse } from "../bausteine";
 import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
-import { SpanneKaestchen } from "../stufen-anzeige";
+import { SpanneKaestchen, bereichMassstab } from "../stufen-anzeige";
 import { KlubName } from "../gemeinsam/KlubName";
 import { HoverListe } from "../gemeinsam/HoverListe";
 
@@ -72,13 +72,14 @@ function bisText(sp: StaerkePotenzial): string {
  * Zahlen als Kästchen nach festen Grenzen 0 bis 100 (Farbkonzept, wie die Attribute-Tafel); bei verdeckter Decke zählt die Untergrenze
  * der Spanne für die Farbe, nie ein wahrer Wert. Der OVR der Liga ist etwas anderes und steht nur als Hinweis darunter.
  */
-function PotenzialKarte({ sp, ovr, felder, relativ }: { sp: StaerkePotenzial; ovr: number | null; felder: StartFelder; relativ: (roh: number) => number }) {
+function PotenzialKarte({ sp, ovr, felder, modell }: { sp: StaerkePotenzial; ovr: number | null; felder: StartFelder; modell: SpielerprofilModell }) {
+  const relativ = modell.staerkeRelativ;
   const zeilen = sp.bereiche.filter((b) => b.heute != null);
   return (
     <>
       <div className="bc-hk__kopf">
         <b>{`Stärke heute ${zahl(sp.staerke, 1)} · Potenzial bis ${bisText(sp)}`}</b>
-        <span className="wk-schild">Bereiche relativ wie die Stärke</span>
+        <span className="wk-schild">{["Bereiche relativ wie die Stärke", bereichMassstab(modell, "pow").tip].filter(Boolean).join(" · ")}</span>
       </div>
       {zeilen.map((b) => {
         const heute = relativ(b.heute!);
@@ -91,12 +92,12 @@ function PotenzialKarte({ sp, ovr, felder, relativ }: { sp: StaerkePotenzial; ov
               {max != null ? <i className="max" style={{ width: `${Math.min(100, max)}%` }} /> : null}
               <i style={{ width: `${Math.min(100, heute)}%` }} />
             </span>
-            <WertKaestchen wert={heute} skala="fest" ohneHover text={zahl(heute, 0)} />
+            <WertKaestchen wert={heute} {...bereichMassstab(modell, b.id)} ohneHover text={zahl(heute, 0)} />
             <span className="sps-pz__max">
               {max != null ? (
                 <>
                   <small>bis</small>
-                  <WertKaestchen wert={max} skala="fest" ohneHover text={maxBis != null ? `${zahl(max, 0)}–${zahl(maxBis, 0)}` : zahl(max, 0)} />
+                  <WertKaestchen wert={max} {...bereichMassstab(modell, b.id)} ohneHover text={maxBis != null ? `${zahl(max, 0)}–${zahl(maxBis, 0)}` : zahl(max, 0)} />
                 </>
               ) : null}
             </span>
@@ -303,7 +304,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             <FeldKaestchen wert={nebel ? data.ovr : ovr} feld={felder.ovr} felder={felder} modell={modell} stellen={1} gross />
           )}
           {sp.staerke != null && sp.potenzial != null ? (
-            <HoverKarte<HTMLElement> ausrichtung="mitte" inhalt={<PotenzialKarte sp={sp} ovr={ovr} felder={felder} relativ={modell.staerkeRelativ} />}>
+            <HoverKarte<HTMLElement> ausrichtung="mitte" inhalt={<PotenzialKarte sp={sp} ovr={ovr} felder={felder} modell={modell} />}>
               {(p) => (
                 <em {...p} tabIndex={0} className="sps-bis" data-testid="spielerprofil-potenzial-bis">
                   {sp.luft != null && sp.luft >= 0.05 ? `bis ${bisText(sp)}` : "am Limit"}

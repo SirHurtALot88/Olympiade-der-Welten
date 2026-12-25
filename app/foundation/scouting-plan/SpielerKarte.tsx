@@ -1,6 +1,7 @@
 "use client";
 
 /** Der Spielerbericht: was das Team heute weiß (Attribute „?“, dann Spanne, dann Zahl; Farbe nach der Mitte der Spanne). */
+import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import type { ScoutPlanBericht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
 
 import { spielerBild } from "./ScoutPlanSeite";
@@ -61,7 +62,7 @@ export default function SpielerKarte({ spieler, bericht, onOpenPlayer, urteil, g
         <div><span className="sp-gk">Marktwert C</span><Geld wert={s.marktwert} max={geldMax.marktwert} /></div>
         <div><span className="sp-gk">Gehalt C</span><Geld wert={s.gehalt} max={geldMax.gehalt} urteil={s.note?.preis} /></div>
         {(["pow", "spe", "men", "soc"] as const).map((a) => (
-          <div key={a}><span className={`sp-gk kf ${a}`}>{a.toUpperCase()}</span><Wert wert={s.achsen[a]} /></div>
+          <div key={a}><span className={`sp-gk kf ${a}`}>{a.toUpperCase()}</span><Wert wert={s.achsen[a]} tip={bereichFarbTip()} /></div>
         ))}
       </div>
       {bericht ? null : <p className="sp-leer">Der Scout holt die Akte …</p>}

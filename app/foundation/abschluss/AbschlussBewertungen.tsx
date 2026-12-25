@@ -8,6 +8,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { bereichLigaFelder } from "@/lib/foundation/bereich-relativ";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 
@@ -35,6 +36,7 @@ export function useAbschlussBewertung(playerId: string) {
         : [];
     const skala = quelle ? staerkeSkalaFuer(quelle.gameState) : null;
     return {
+      bereichFelder: quelle ? bereichLigaFelder(quelle.gameState, bezug) : null,
       ovr: eigene?.ovrNormalized ?? null,
       ovrFeld: feld((b) => b.ovrNormalized),
       pp: eigene?.ppsSeason ?? null,

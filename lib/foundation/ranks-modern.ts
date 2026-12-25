@@ -26,7 +26,7 @@
  * MEHRSPIELER: das eigene Team kommt als Parameter (`activeManagerTeamId`), nie fest verdrahtet.
  */
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
-import { bereichSkalaFuer, bereichSpanneRelativ, type BereichSkala } from "@/lib/foundation/bereich-relativ";
+import { bereichLigaFelder, bereichSkalaFuer, bereichSpanneRelativ, type BereichLigaFelder, type BereichSkala } from "@/lib/foundation/bereich-relativ";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -113,6 +113,8 @@ export type RanksSpieler = {
 };
 
 export type RanksModell = {
+  /** Vergleichsfeld der Farbe von POW bis SOC: beste sechs je Kader der eigenen Liga. */
+  bereichFelder?: BereichLigaFelder;
   seasonLabel: string;
   gebuchteSpieltage: number;
   nebel: boolean;
@@ -329,6 +331,7 @@ export function baueRanksModell(input: {
     nebel: !nebelAus,
     scoutSpannen,
     ownTeamId,
+    bereichFelder: bereichLigaFelder(gameState, ownTeamId),
     hatDuell: duell != null,
     disziplinen,
     gespielt,
@@ -371,7 +374,7 @@ export function teamRangTabelle(modell: RanksModell, teams: readonly RanksTeam[]
  * gefaerbt wird spaeter nur nach Untergrenze der sichtbaren Stufe. Teams: die Rangfolge ist ohnehin oeffentlich.
  * Reine Anzeige, keine Wertung. Schluessel: `t:<teamSpalte>` (Staerke), `s:ges`, `s:<achse>`, `s:<disziplinId>`.
  */
-export function ranksStufenSchwellen(modell: Pick<RanksModell, "disziplinen" | "teams" | "spieler">): StufenSchwellen {
+export function ranksStufenSchwellen(modell: Pick<RanksModell, "disziplinen" | "teams" | "spieler" | "bereichFelder">): StufenSchwellen {
   const pools: Record<string, number[]> = {};
   const lege = (k: string, w: number | null | undefined) => {
     if (typeof w === "number" && Number.isFinite(w)) (pools[k] ??= []).push(w);
@@ -382,6 +385,8 @@ export function ranksStufenSchwellen(modell: Pick<RanksModell, "disziplinen" | "
     for (const a of RANKS_ACHSEN) lege(`s:${a}`, sp.bereichSkala ? sp.bereichSkala(sp.roh.achsen[a]) : sp.roh.achsen[a]);
     for (const d of modell.disziplinen) lege(`s:${d.id}`, sp.roh.eignung[d.id]);
   }
+  // POW bis SOC der Spieler (Chris, 25.12.): Farbe im Vergleich mit der eigenen Liga.
+  for (const a of RANKS_ACHSEN) if (modell.bereichFelder?.[a].length) pools[`s:${a}`] = modell.bereichFelder[a];
   return baueStufenSchwellen(pools);
 }
 

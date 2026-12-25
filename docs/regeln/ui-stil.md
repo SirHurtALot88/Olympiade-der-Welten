@@ -265,3 +265,13 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 
 - Teamprofil fremder Teams, Überblick: Porträtkarten sind Standard, Umschalter „Bilder / Tabelle“, die Wahl bleibt je Browser gemerkt. Karte = dieselbe Hülle wie Team › Kader (`KaderKartenHuelle`), alle Karten ohne Scrollen (`ueberblickKartenRaster`).
 - Mit Ligatrennung steht nur der OVR Liga in Ligafarbe, nie ein Weltwert daneben („W 98“) und keiner im Hover.
+
+## Bereichswerte POW, SPE, MEN, SOC eines Spielers (Chris, 25.12.)
+
+„Wir wollen es ja relativ sehen im Vergleich zur Liga. Weil wenn wir einfach nur den Durchschnitt zeigen, sagt er halt wenig aus.“
+
+- Überall derselbe Wert wie im Spielerprofil: Schnitt der drei Attribute auf der Skala der Stärke (`lib/foundation/bereich-relativ.ts`). Die Skala misst an allen Spielern im Spiel, nicht nur an der eigenen Liga.
+- Nur Anzeige: Spiel, KI, Markt und Scouting-Aufträge rechnen mit den Rohwerten. Team-Bereichswerte, einzelne Attribute, Stärke und das Disziplin-Netz bleiben unverändert.
+- Neue Stelle mit Spieler-Bereichswerten: `bereichRelativ` / `bereichSpanneRelativ`, Farbgrenzen mit `bereichGrenzenRelativ` mitziehen.
+
+**Farbe (Chris, 25.12.):** „Weil jetzt auf die ganze Welt gesehen ist ein 55er Wert vielleicht ja nicht relevant, aber jetzt zum Start in unserer Liga könnte das ja schon zu den besseren Spielern gehören. Ich würde es aufs Relative ändern.“ Die Zahl bleibt auf der Skala aller Spieler, die FARBE vergleicht mit der Liga (beste sechs je Kader, `bereichLigaFelder` / `bereichLigaGrenzen` in `lib/foundation/bereich-relativ.ts`): auf Markt, Draft, Scouting, Listen die Liga des Betrachters, im Profil und auf der Teamseite die dort gezeigte Liga. Solange die Kader fast leer sind (Draft-Beginn), gilt der bisherige Maßstab. Hover: „Farbe: Vergleich mit deiner Liga“.

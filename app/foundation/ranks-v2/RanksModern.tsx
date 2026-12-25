@@ -41,6 +41,7 @@ import {
   type RanksTeam,
   type SpielerSortSchluessel,
 } from "@/lib/foundation/ranks-modern";
+import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import { duellPunkteJeDisziplin } from "@/lib/season/saisonstand-modern-logik";
 
 import "./ranks-modern.css";
@@ -730,7 +731,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                 <TeamZelle team={team} onOpen={onOpenTeam} />
                 <span className={`r z t ${spielerStufenKlasse(stufenSchw, "ges", z.ges)}`}>{z.ges.text}</span>
                 {RANKS_ACHSEN.map((a) => (
-                  <span key={a} className={`r t rk-aw ${bk(a)} ${spielerStufenKlasse(stufenSchw, a, z.achsen[a])}${z.achsen[a].exakt ? "" : " stumm"}`} style={z.achsen[a].exakt ? undefined : { fontSize: ".86em" }}>
+                  <span key={a} className={`r t rk-aw ${bk(a)} ${spielerStufenKlasse(stufenSchw, a, z.achsen[a])}${z.achsen[a].exakt ? "" : " stumm"}`} style={z.achsen[a].exakt ? undefined : { fontSize: ".86em" }} title={modell.bereichFelder?.[a].length ? bereichFarbTip() : undefined}>
                     {z.achsen[a].text}
                   </span>
                 ))}
