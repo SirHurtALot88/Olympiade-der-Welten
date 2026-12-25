@@ -8,7 +8,7 @@ import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { LeidenMarken } from "@/components/foundation/leiden";
-import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
+import { HoverKarte, type HoverKarteAusloeser } from "@/components/foundation/broadcast/HoverKarte";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
@@ -17,7 +17,8 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
-import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
+import { saisonsText, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
+import { aufEineStelle, baueMarktwertVerlauf, baueVertragsVerlauf, type MarktwertVerlauf } from "@/lib/foundation/spielerprofil-verlaeufe";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import type { StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { CharakterSchild } from "../TabCharakter";
@@ -28,6 +29,7 @@ import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
 import { SpanneKaestchen } from "../stufen-anzeige";
 import { KlubName } from "../gemeinsam/KlubName";
+import { HoverListe } from "../gemeinsam/HoverListe";
 
 const ABSICHT: Record<string, string> = {
   willing_to_extend: "verlängerungsbereit",
@@ -126,13 +128,76 @@ function PotenzialKarte({ sp, ovr, felder, relativ }: { sp: StaerkePotenzial; ov
   );
 }
 
-function Kennzahl({ klein, children, unter, tip }: { klein: string; children: React.ReactNode; unter?: React.ReactNode; tip?: string }) {
-  return (
-    <div title={tip}>
+function Kennzahl({ klein, children, mitte, unter, tip, hover, testId }: { klein: string; children: React.ReactNode; mitte?: React.ReactNode; unter?: React.ReactNode; tip?: string; hover?: React.ReactNode; testId?: string }) {
+  const inhalt = (p: Partial<HoverKarteAusloeser<HTMLDivElement>> & { tabIndex?: number }) => (
+    <div {...p} title={tip} className={hover ? "is-hover" : undefined} data-testid={testId}>
       <small>{klein}</small>
       <div className="w">{children}</div>
+      {mitte != null ? <div className="u">{mitte}</div> : null}
       {unter != null ? <div className="u">{unter}</div> : null}
     </div>
+  );
+  if (!hover) return inhalt({});
+  return (
+    <HoverKarte<HTMLDivElement> ausrichtung="mitte" inhalt={hover}>
+      {(p) => inhalt({ ...p, tabIndex: 0 })}
+    </HoverKarte>
+  );
+}
+
+const vorzeichen = (wert: number) => `${wert > 0 ? "+" : wert < 0 ? "−" : "±"}${formatNlNumber(Math.abs(wert), 1, 1)}`;
+
+/** Kleine Linie über Kauf, Saisonenden und heute. Grün gestiegen, rot gefallen, grau unverändert. */
+function MarktwertLinie({ verlauf }: { verlauf: MarktwertVerlauf }) {
+  const werte = verlauf.punkte.map((p) => p.wert);
+  const min = Math.min(...werte);
+  const spanne = Math.max(...werte) - min;
+  // Kleine Schwankungen sollen klein aussehen: die Höhe steht mindestens für 10 % des Werts.
+  const hoehe = Math.max(spanne, Math.max(...werte) * 0.1, 0.1);
+  const punkte = werte.map((w, i) => `${(1 + (i / Math.max(1, werte.length - 1)) * 58).toFixed(1)},${(14 - ((w - min + (hoehe - spanne) / 2) / hoehe) * 12).toFixed(1)}`);
+  const ton = verlauf.seitKauf > 0 ? "is-plus" : verlauf.seitKauf < 0 ? "is-minus" : "";
+  return (
+    <svg className={`sps-mwl ${ton}`} viewBox="0 0 60 16" preserveAspectRatio="none" aria-hidden="true" data-testid="spielerprofil-marktwert-linie">
+      <polyline points={punkte.join(" ")} />
+    </svg>
+  );
+}
+
+function MarktwertHover({ verlauf }: { verlauf: MarktwertVerlauf }) {
+  const name = (p: MarktwertVerlauf["punkte"][number]) => (p.art === "kauf" ? `Kauf${p.saison != null ? ` in S${p.saison}` : ""}` : p.art === "saisonende" ? `Ende S${p.saison}` : "Heute");
+  return (
+    <HoverListe
+      titel="Marktwert seit dem Kauf"
+      zeilen={[
+        ...verlauf.punkte.map((p) => ({ name: name(p), wert: geld(p.wert, 1) })),
+        { name: "Höchstwert", wert: `${geld(verlauf.hoechst.wert, 1)} · ${name(verlauf.hoechst)}` },
+        { name: "Seit dem Kauf", wert: <span className={verlauf.seitKauf > 0 ? "is-plus" : verlauf.seitKauf < 0 ? "is-minus" : undefined}>{vorzeichen(verlauf.seitKauf)} C</span>, summe: true },
+      ]}
+      fuss="Gespeichert sind Kauf, jedes Saisonende und heute, nicht jeder Spieltag."
+    />
+  );
+}
+
+/** Laufender Vertrag, Forderung heute und frühere Verträge (nur eigene Spieler: Gehälter anderer sind verdeckt). */
+function GehaltHover({ data, modell, vertragBis, forderung }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; vertragBis: number | null; forderung: number | null }) {
+  const gameState = modell.gameState!;
+  const { laufend, fruehere } = baueVertragsVerlauf(data, gameState.seasonState.contractEvents);
+  const kurz = (teamId: string | null) => gameState.teams.find((t) => t.teamId === teamId)?.shortCode ?? "?";
+  // Gestaffelte Verträge: jede Vertragssaison einzeln (Index 0 = laufende Saison).
+  const staffel = data.yearlySalarySchedule.length > 1 && data.yearlySalarySchedule.some((j) => Math.abs(j.salary - data.yearlySalarySchedule[0]!.salary) >= 0.05) ? data.yearlySalarySchedule : [];
+  return (
+    <HoverListe
+      titel="Gehalt je Saison"
+      zeilen={[
+        { name: "Laufender Vertrag", wert: geld(data.salary, 1) },
+        ...(laufend?.saison != null ? [{ name: laufend.art === "verlaengert" ? "Verlängert in" : "Unterschrieben in", wert: `S${laufend.saison}` }] : []),
+        ...staffel.slice(1).map((jahr) => ({ name: `dann in ${jahr.label.replace(/^Season\s*/, "S")}`, wert: geld(jahr.salary, 1) })),
+        ...(vertragBis != null ? [{ name: "Läuft", wert: <VertragsEnde saison={vertragBis} /> }] : []),
+        ...(forderung != null ? [{ name: "Fordert heute", wert: geld(forderung, 1), summe: true }] : []),
+        ...fruehere.map((u) => ({ name: `${u.saison != null ? `S${u.saison} · ` : ""}${kurz(u.teamId)} · ${u.art}${u.laufzeit ? `, ${saisonsText(u.laufzeit)}` : ""}`, wert: geld(u.gehalt, 1) })),
+      ]}
+      fuss={fruehere.length === 0 ? "Keine früheren Verträge gespeichert." : "Darunter: frühere Verträge."}
+    />
   );
 }
 
@@ -160,6 +225,15 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
   const jeSpieltag = gehaltJeSpieltag(data.salary);
   const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? null) : null;
   const vertragBis = vertragsEndSaisonFuerSpieler(modell.gameState, data.playerId, data.teamId);
+  const kaderEintrag = modell.gameState?.rosters.find((r) => r.playerId === data.playerId && r.teamId === data.teamId) ?? null;
+  const mwVerlauf = useMemo(
+    () => baueMarktwertVerlauf(data, kaderEintrag?.joinedSeasonId, modell.gameState?.season.id),
+    [data, kaderEintrag?.joinedSeasonId, modell.gameState?.season.id],
+  );
+  // Forderung und Vertragsverlauf nur für eigene Spieler (dieselbe Zahl wie im Reiter Vertrag).
+  const eigen = Boolean(modell.gameState && data.teamId && !modell.fremdesTeam && !data.gehaltSpanne && data.salary != null);
+  const forderung = eigen ? (data.normalSalary ?? null) : null;
+  const mehr = forderung != null && data.salary != null ? aufEineStelle(aufEineStelle(forderung) - aufEineStelle(data.salary)) : null;
   const form = modell.form;
   const moral = form?.moral ?? data.morale?.morale ?? null;
   const belastung = data.fatigue;
@@ -237,11 +311,40 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             </HoverKarte>
           ) : null}
         </Kennzahl>
-        <Kennzahl klein="Marktwert" unter={data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}>
+        <Kennzahl
+          klein="Marktwert"
+          testId="spielerprofil-kachel-marktwert"
+          hover={mwVerlauf ? <MarktwertHover verlauf={mwVerlauf} /> : undefined}
+          mitte={
+            mwVerlauf ? (
+              <span className="sps-mwz" data-testid="spielerprofil-marktwert-seit-kauf">
+                <b className={mwVerlauf.seitKauf > 0 ? "is-plus" : mwVerlauf.seitKauf < 0 ? "is-minus" : undefined}>
+                  {mwVerlauf.seitKauf > 0 ? "▲ " : mwVerlauf.seitKauf < 0 ? "▼ " : ""}
+                  {vorzeichen(mwVerlauf.seitKauf)}
+                </b>
+                <MarktwertLinie verlauf={mwVerlauf} />
+              </span>
+            ) : null
+          }
+          unter={data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}
+        >
           {marktwertZahl(data.marketValue, data.marktwertSpanne, 1)}
           <em>C</em>
         </Kennzahl>
-        <Kennzahl klein="Gehalt je Saison" unter={data.gehaltSpanne ? (data.teamId ? "nur als Spanne bekannt" : "genau nach dem Pick") : jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : modell.gehaltNebel ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{modell.gehaltNebel.jeSpieltag} C je Spieltag</span> : null}>
+        <Kennzahl
+          klein="Gehalt je Saison"
+          testId="spielerprofil-kachel-gehalt"
+          hover={eigen ? <GehaltHover data={data} modell={modell} vertragBis={vertragBis} forderung={forderung} /> : undefined}
+          mitte={
+            forderung != null && mehr != null ? (
+              <span data-testid="spielerprofil-gehalt-forderung">
+                fordert heute <b>{geld(forderung, 1)}</b>
+                {mehr !== 0 ? <span className={mehr > 0 ? "is-minus" : "is-plus"}> {vorzeichen(mehr)}</span> : null}
+              </span>
+            ) : null
+          }
+          unter={data.gehaltSpanne ? (data.teamId ? "nur als Spanne bekannt" : "genau nach dem Pick") : jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : modell.gehaltNebel ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{modell.gehaltNebel.jeSpieltag} C je Spieltag</span> : null}
+        >
           {data.gehaltSpanne ? gehaltSpanneText(data.salary, data.gehaltSpanne) : data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : (modell.gehaltNebel?.text ?? "—")}
           <em>C</em>
         </Kennzahl>

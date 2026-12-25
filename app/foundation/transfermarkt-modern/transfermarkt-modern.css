@@ -351,7 +351,6 @@
 .tmk .lz i{width:calc(1.3 * var(--u));height:calc(.6 * var(--u));transform:skewX(-14deg);background:var(--leise);border-radius:1px}
 .tmk .lz i.o{background:rgba(255,255,255,.1)}
 .tmk .lz-ende{font-size:calc(.86 * var(--u));color:var(--leise)}
-.tmk .lz-ende.kurz{color:var(--warn)}
 .tmk .last{display:flex;align-items:flex-end;gap:calc(.8 * var(--u));flex:1;min-height:calc(6 * var(--u));padding-top:calc(1.2 * var(--u));position:relative}
 .tmk .last>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:calc(.2 * var(--u));font-size:calc(.82 * var(--u));color:var(--leise)}
 .tmk .last>div i{display:block;width:100%;background:linear-gradient(180deg,var(--heim),rgba(242,160,61,.3));border-radius:2px 2px 0 0}

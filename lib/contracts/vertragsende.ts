@@ -57,6 +57,21 @@ export function vertragsEndSaison(gameState: GameState, entry: VertragsEndeEintr
   return ende >= 1 ? ende : null;
 }
 
+/**
+ * WIE NAH DAS VERTRAGSENDE IST (Chris, 25.12.: „auslaufend bitte rot, nächste season gelb“): `diese` = der Vertrag endet mit der
+ * laufenden Saison, `naechste` = mit der folgenden, sonst `null`. Nach der Saisonende-Alterung zaehlt die kommende Saison als laufende,
+ * genau wie in `vertragsEndSaison`. Schon verlaengert zaehlt von selbst: gefragt wird mit dem neuen Ende.
+ */
+export type VertragsEndeNaehe = "diese" | "naechste" | null;
+
+export function vertragsEndeNaehe(gameState: GameState | null | undefined, endSaison: number | null | undefined): VertragsEndeNaehe {
+  if (!gameState || endSaison == null) return null;
+  const laufend = getCurrentSeasonNumber(gameState);
+  if (laufend == null) return null;
+  const jetzt = laufend + (hasSeasonEndContractTickApplied(gameState) ? 1 : 0);
+  return endSaison <= jetzt ? "diese" : endSaison === jetzt + 1 ? "naechste" : null;
+}
+
 /** Auslandsspieler tragen ihre letzte Vertragssaison als Feld `e` in der Schatten-Welt. `null`, wenn er dort nicht steht. */
 export function auslandVertragsEndSaison(gameState: GameState, playerId: string): number | null {
   for (const team of gameState.schattenWelt?.teams ?? []) {
