@@ -168,7 +168,8 @@ export function StartLeistung({
               >
                 {(p) => (
                   <div {...p} className="sps-gr">
-                    {zahl(leistung.pp, 1)}
+                    {/* Die Stufe steht als Kästchen um die Zahl selbst, kein Stufenwort daneben (steht eine Zahl, keine Note). */}
+                    {erg ? <WertKaestchen ohneHover wert={leistung.pp} skala="liga" feld={ppFeld} text={zahl(leistung.pp, 1)} /> : zahl(leistung.pp, 1)}
                     <em>PP</em>
                   </div>
                 )}
@@ -181,7 +182,6 @@ export function StartLeistung({
                   {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"} <b>Nr. {leistung.kaderPlatz?.platz ?? "–"}</b>
                 </span>
               </div>
-              {erg ? <WertKaestchen wert={leistung.pp} skala="liga" feld={ppFeld} feldName={ligaName} text={erg.name} /> : null}
             </div>
             <div className="sps-sechs">
               <div>
