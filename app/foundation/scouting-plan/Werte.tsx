@@ -27,11 +27,11 @@ function Balken({ von, bis, max }: { von: number; bis: number; max: number }) {
 }
 
 /** `max` = Ende der Skala des Balkens (Werte reichen bis 100, Geld bis zum Höchsten im Feld). */
-export function Wert({ wert, max = 100 }: { wert: ScoutPlanWert; max?: number }) {
+export function Wert({ wert, max = 100, tip }: { wert: ScoutPlanWert; max?: number; tip?: string }) {
   if (!wert) return <span className="sp-frage">?</span>;
   const blass = !wert.exakt && wert.bis - wert.von >= SPANNE_BLASS_AB;
   return (
-    <span className={`sp-spn ${wert.klasse}${blass ? " blass" : ""}`}>
+    <span className={`sp-spn ${wert.klasse}${blass ? " blass" : ""}`} title={tip}>
       <span className={fertigesKaestchen(wert.klasse, !wert.exakt)}>{spanneText(wert)}</span>
       <Balken von={wert.von} bis={wert.bis} max={max} />
     </span>

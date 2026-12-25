@@ -5,7 +5,7 @@
  * Trefferzahl und Vorschau kommen aus derselben Stelle wie der Spieltagslauf (`scout-profil.ts`), das Wissen aus `scout-kraft.ts`, die
  * Spannen aus `scout-sicht.ts`. Nur Server (braucht die Attributbögen).
  */
-import { bereichGrenzenRelativ, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
+import { bereichGrenzenRelativ, bereichLigaGrenzen, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
@@ -181,7 +181,7 @@ function grenzenFuer(gameState: GameState, teamId: string) {
   if (!grenzen) {
     const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
     const feld = scoutProfilFeld(gameState, teamId);
-    jeTeam.set(teamId, (grenzen = bereichGrenzenRelativ(bereichSkalaFuer(gameState), baueGrenzen(gameState.players.filter((p) => !eigene.has(p.id)).map(feld.eindruck)))));
+    jeTeam.set(teamId, (grenzen = baueGrenzen(gameState.players.filter((p) => !eigene.has(p.id)).map(feld.eindruck))));
   }
   return grenzen;
 }
@@ -192,9 +192,8 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
   const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   const staerke = zahlen((e) => e.staerke);
   const beste = alle.map((e) => Math.max(0, ...Object.values(e.disziplinen)));
-  // POW bis SOC stehen relativ da (wie im Spielerprofil), ihre Grenzen ziehen rangtreu mit.
-  const bereichSkala = bereichSkalaFuer(gameState);
-  const grenzen = bereichGrenzenRelativ(bereichSkala, baueGrenzen(alle));
+  // POW bis SOC stehen relativ da (wie im Spielerprofil); ihre Farbe vergleicht mit der eigenen Liga.
+  const grenzen = { ...bereichGrenzenRelativ(bereichSkalaFuer(gameState), baueGrenzen(alle)), ...bereichLigaGrenzen(gameState, teamId) };
   const geld = gehaltsgeldFuer(gameState, teamId);
   const strategie = getTeamStrategyProfile(gameState, teamId);
   // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.

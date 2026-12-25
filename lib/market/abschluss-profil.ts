@@ -7,6 +7,7 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { achsenWert, type AchsenKey } from "@/lib/foundation/achsen-schnitt";
+import { bereichSkalaFuer } from "@/lib/foundation/bereich-relativ";
 import { eignungVon, gruppenWert, NETZ_GRUPPEN, type NetzGruppeId } from "@/lib/foundation/disziplin-netz-modell";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { sichtFuerSpieler, vereinsName } from "@/lib/market/ausland-direktkauf";
@@ -51,7 +52,7 @@ export function abschlussProfilFuer(gameState: GameState, teamId: string, player
   const spannen = nurSpannen ? scoutSichtFuer(sicht, teamId, spieler, { staerke: staerkeWahr }) : null;
   // POW/SPE/MEN/SOC stehen wie im Profil auf derselben Skala wie die Stärke daneben. Verdeckt: nur die Spannen aus der Scouting-Sicht, nie ein
   // wahrer Wert; die Skala ist rangtreu, die Spanne bleibt also um den gestreckten Wert.
-  const relativ = skala?.relativ ?? ((roh: number) => roh);
+  const relativ = bereichSkalaFuer(gameState);
   const achsen = ACHSEN.map((id) => {
     const wahr = spannen ? null : achsenWert(spieler, id);
     const wert = spannen ? (spannen.attributAchsen[id] ?? null) : wahr == null ? null : { von: wahr, bis: wahr };

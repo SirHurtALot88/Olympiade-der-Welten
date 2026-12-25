@@ -4,6 +4,7 @@ import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/Wer
 import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import { grobBereich, type DisziplinRang } from "@/lib/foundation/spielerprofil-modell";
 import { spanneMitte, type Spanne } from "@/lib/scouting/scout-spanne";
+import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
@@ -74,15 +75,24 @@ export function SpanneKaestchen({
   );
 }
 
+/** Maßstab eines relativ gezeigten Bereichswerts: die Liga (Chris, 25.12.); ohne Liga-Feld die feste Skala. */
+export function bereichMassstab(modell: Partial<Pick<SpielerprofilModell, "liga" | "bereichFelder">>, achse: "pow" | "spe" | "men" | "soc") {
+  const feld = modell.bereichFelder?.[achse];
+  if (!feld?.length) return { skala: "fest" as const, feld: undefined, feldName: "Fest 0 bis 100", tip: undefined };
+  const name = modell.liga?.name && modell.liga.name !== "Liga" ? modell.liga.name : undefined;
+  return { skala: "liga" as const, feld, feldName: name ?? "deiner Liga", tip: bereichFarbTip(name) };
+}
+
 /**
  * Kopfwert einer Achse POW/SPE/MEN/SOC im Nebel: die Spanne, sonst „?“. `basis` sagt, welche Zahl der Kasten bei vollem Wissen zeigt:
  * den Schnitt der Disziplinen oder den der drei Attribute. Die Spanne muss um genau diese Zahl liegen.
  * `relativ`: zeigt der Kasten bei vollem Wissen die Zahl auf der Stärke-Skala, streckt dieselbe Funktion auch die Spanne (rangtreu).
  */
-export function AchsenSpanne({ modell, achse, basis = "disziplinen", relativ }: { modell: Pick<SpielerprofilModell, "spannen">; achse: "pow" | "spe" | "men" | "soc"; basis?: "disziplinen" | "attribute"; relativ?: (roh: number) => number }) {
+export function AchsenSpanne({ modell, achse, basis = "disziplinen", relativ }: { modell: Pick<SpielerprofilModell, "spannen"> & Partial<Pick<SpielerprofilModell, "liga" | "bereichFelder">>; achse: "pow" | "spe" | "men" | "soc"; basis?: "disziplinen" | "attribute"; relativ?: (roh: number) => number }) {
   const roh = (basis === "attribute" ? modell.spannen?.attributAchsen : modell.spannen?.achsen)?.[achse];
   const spanne = roh && relativ ? { ...roh, von: Math.round(relativ(roh.von)), bis: Math.round(relativ(roh.bis)) } : roh;
   if (!spanne) return <b className="spr-t is-stumm">?</b>;
+  if (relativ) return <SpanneKaestchen spanne={spanne} {...bereichMassstab(modell, achse)} />;
   return <SpanneKaestchen spanne={spanne} skala="fest" feld={undefined} feldName="Fest 0 bis 100" />;
 }
 

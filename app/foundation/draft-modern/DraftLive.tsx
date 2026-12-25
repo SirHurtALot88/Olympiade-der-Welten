@@ -683,7 +683,7 @@ export const DRAFT_SPALTEN_MIT_NOTE: SpaltenDef[] = DRAFT_SPALTEN.flatMap((d) =>
   return d.id === "pot" ? [eng, { id: "note", standard: 2.8, min: 2.6, max: 6 }] : [eng];
 });
 
-function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild: string | null): VorschauDaten {
+function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild: string | null, schwellen: DraftKontext["stufenSchwellen"]): VorschauDaten {
   return {
     bild,
     name: it.name,
@@ -691,7 +691,7 @@ function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild:
     rasse: it.race,
     achsen: MARKT_ACHSEN.map((x) => {
       const s = sicht.achsen[x];
-      return { label: ACHSEN_LABEL[x], anzeige: s.anzeige, exakt: s.exakt, stufe: s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "" };
+      return { label: ACHSEN_LABEL[x], anzeige: s.anzeige, exakt: s.exakt, stufe: s.exakt ? stufenKlasseFuer(s.summe, x, schwellen) : "" };
     }),
   };
 }
@@ -1048,7 +1048,7 @@ export function DraftBrett({
                     // Erst die Karte des Picks (Stand jetzt), sonst das Brett: gebuchte Spieler stehen nach dem Neuladen nicht mehr im Feed.
                     const sicht = info?.achsen ? achseAusSpanne(x, info.achsen[x]) : z?.sicht.achsen[x];
                     if (!sicht) return <i key={x} className="nb">?</i>;
-                    return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb sf-kante"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`}>{sicht.anzeige ?? "?"}</i>;
+                    return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb sf-kante"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`} title={k.bereichTip}>{sicht.anzeige ?? "?"}</i>;
                   })}
                 </span>
                 <span className="re"><b className="t">{de(e.abloese ?? 0)}</b></span>
@@ -1192,7 +1192,7 @@ export function DraftBrett({
             <div key={it.playerId} className={`mz${gewaehlt ? " an" : ""}${wegAn ? " gerade-weg" : ""}${sperre ? " nicht-leistbar" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · der Name öffnet das Profil` : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
               <button type="button" className={`st${wunsch ? " an" : ""}`} title="Merkliste" aria-pressed={wunsch} onClick={(e) => { e.stopPropagation(); k.toggleWunsch(it); }}>{wunsch ? "★" : "☆"}</button>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="draft-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
+              {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="draft-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild, k.stufenSchwellen))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
               <span className="nm">
                 <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(it.playerId); }} data-testid="draft-profil-link">{it.name}</b>
                 <small><span className={`scp ${scouteKlasse(z)}`}><i /><i /></span><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race}</small>
@@ -1208,7 +1208,7 @@ export function DraftBrett({
               <span className="ax t">
                 {MARKT_ACHSEN.map((x) => {
                   const s = z.sicht.achsen[x];
-                  return <i key={x} className={`${s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "nb sf-kante"} ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`} title={`${ACHSEN_LABEL[x]}-Summe`}>{s.anzeige ?? "?"}</i>;
+                  return <i key={x} className={`${s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "nb sf-kante"} ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`} title={[`${ACHSEN_LABEL[x]}-Summe`, k.bereichTip].filter(Boolean).join(" · ")}>{s.anzeige ?? "?"}</i>;
                 })}
               </span>
               <FitZelle item={it} />

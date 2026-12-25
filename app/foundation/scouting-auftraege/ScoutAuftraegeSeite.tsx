@@ -43,6 +43,7 @@ import { SCOUT_AUFTRAG_STUFEN } from "@/lib/scouting/scout-auftrag-tabelle";
 import { baueScoutKaderKontext, scoutKaderWirkung } from "@/lib/scouting/scout-kaderwirkung";
 import { potenzialText, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import { WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import KaderWirkungJeDisziplin from "./KaderWirkungJeDisziplin";
@@ -422,7 +423,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="sau-wis"><small>{z.wissenProzent} %</small><span className="sau-bn"><i style={{ width: `${z.wissenProzent}%` }} /></span></span>
       {ACHSEN_REIHE.map((a) => (
         <span key={a} className="sau-ak">
-          <WertKaestchen wert={z.achsen[a].farbe} text={z.achsen[a].text} nebel={!z.achsen[a].exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" tip={`${SCOUT_ACHSEN_NAME[a]}: ${z.achsen[a].exakt ? "genau bekannt" : `Bereich, der Scout kennt den Wert noch nicht genau (gefärbt nach der ${z.achsen[a].farbe === z.achsen[a].von ? "Untergrenze" : "Mitte"})`}`} />
+          <WertKaestchen wert={z.achsen[a].farbe} text={z.achsen[a].text} nebel={!z.achsen[a].exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" tip={`${SCOUT_ACHSEN_NAME[a]}: ${z.achsen[a].exakt ? "genau bekannt" : `Bereich, der Scout kennt den Wert noch nicht genau (gefärbt nach der ${z.achsen[a].farbe === z.achsen[a].von ? "Untergrenze" : "Mitte"})`}. ${bereichFarbTip()}`} />
         </span>
       ))}
       <span className="bc-t sau-heute" title={z.potenzial ? `Stärke heute: ${heuteText(z.potenzial)}${z.potenzial.heuteVon === z.potenzial.heuteBis ? "" : " (Bereich, folgt aus POW bis SOC)"}` : "Keine Stärke bekannt"}>{z.potenzial ? heuteText(z.potenzial) : "—"}</span>
@@ -532,7 +533,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
                       {w.exakt ? null : <s className="sau-bandbreit" style={{ left: `${Math.min(100, w.von)}%`, width: `${Math.max(1, Math.min(100, w.bis) - w.von + 1)}%` }} />}
                       <u style={{ left: `${Math.min(100, modell.kaderSchnitt[a])}%` }} title={`Schnitt deiner besten sechs: ${Math.round(modell.kaderSchnitt[a])}`} />
                     </span>
-                    <WertKaestchen wert={w.farbe} text={w.text} nebel={!w.exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" />
+                    <WertKaestchen wert={w.farbe} text={w.text} nebel={!w.exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" tip={bereichFarbTip()} />
                   </div>
                 );
               })}

@@ -9,7 +9,7 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { KaderKartenHuelle, KlasseTag, TIER_KLASSE } from "@/app/foundation/team-modern/KaderKartenHuelle";
 import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
-import { bereichRelativ, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
+import { bereichFarbTip, bereichRelativ, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { scoutFremdSichtFuer, spannenText, scoutKaderwertSpanneFuer } from "@/lib/scouting/scout-fremd";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
@@ -661,6 +661,7 @@ export default function TeamModern(props: TeamModernProps) {
               key={k}
               className={a === hoch ? "hoch" : undefined}
               style={{ "--c": `var(--tsm-a${a})` } as CSSProperties}
+              title={achsSpannen ? bereichFarbTip(ligaName ?? undefined) : undefined}
             >
               <small>{k}</small>
               <WertKaestchen
@@ -670,7 +671,7 @@ export default function TeamModern(props: TeamModernProps) {
                 feldName={feldName}
                 text={achsSpannen ? (achsSpannen[a] ? spannenText(achsSpannen[a]!) : "?") : formatAchsenWert(werte[a])}
                 ohneHover={!!achsSpannen}
-                tip={achsPpWerte[a] != null ? `${k} · Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : k}
+                tip={[k, achsPpWerte[a] != null ? `Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : null, bereichFarbTip(ligaName ?? undefined)].filter(Boolean).join(" · ")}
               />
               <em className="bc-t">{achsPpWerte[a] != null ? `${de(achsPpWerte[a] as number)} PP` : "—"}</em>
             </span>

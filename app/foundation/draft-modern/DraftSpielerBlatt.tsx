@@ -55,7 +55,7 @@ function Werte({ k, z, preis }: { k: DraftKontext; z: DraftZeile; preis: number 
       {MARKT_ACHSEN.map((x) => {
         const s = z.sicht.achsen[x];
         return (
-          <div key={x}><small>{ACHSEN_NAME[x]}</small><strong className={`t ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`}>{s.anzeige ?? "?"}</strong></div>
+          <div key={x} title={k.bereichTip}><small>{ACHSEN_NAME[x]}</small><strong className={`t ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`}>{s.anzeige ?? "?"}</strong></div>
         );
       })}
     </div>
