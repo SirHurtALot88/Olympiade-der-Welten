@@ -83,14 +83,9 @@ export function bereichMassstab(modell: Partial<Pick<SpielerprofilModell, "liga"
   return { skala: "liga" as const, feld, feldName: name ?? "deiner Liga", tip: bereichFarbTip(name) };
 }
 
-/**
- * Kopfwert einer Achse POW/SPE/MEN/SOC im Nebel: die Spanne, sonst „?“. `basis` sagt, welche Zahl der Kasten bei vollem Wissen zeigt:
- * den Schnitt der Disziplinen oder den der drei Attribute. Die Spanne muss um genau diese Zahl liegen.
- * `relativ`: zeigt der Kasten bei vollem Wissen die Zahl auf der Stärke-Skala (Attribut-Kasten), streckt dieselbe Funktion auch die Spanne.
- */
-export function AchsenSpanne({ modell, achse, basis = "disziplinen", relativ }: { modell: Pick<SpielerprofilModell, "spannen"> & Partial<Pick<SpielerprofilModell, "liga" | "bereichFelder">>; achse: "pow" | "spe" | "men" | "soc"; basis?: "disziplinen" | "attribute"; relativ?: (roh: number) => number }) {
-  const roh = (basis === "attribute" ? modell.spannen?.attributAchsen : modell.spannen?.achsen)?.[achse];
-  const spanne = roh && relativ ? { ...roh, von: Math.round(relativ(roh.von)), bis: Math.round(relativ(roh.bis)) } : roh;
+/** Kopfwert einer Achse POW/SPE/MEN/SOC im Nebel: die Spanne um den Disziplin-Schnitt, sonst „?“. */
+export function AchsenSpanne({ modell, achse }: { modell: Pick<SpielerprofilModell, "spannen"> & Partial<Pick<SpielerprofilModell, "liga" | "bereichFelder">>; achse: "pow" | "spe" | "men" | "soc" }) {
+  const spanne = modell.spannen?.achsen?.[achse];
   if (!spanne) return <b className="spr-t is-stumm">?</b>;
   return <SpanneKaestchen spanne={spanne} {...bereichMassstab(modell, achse)} />;
 }
