@@ -34,11 +34,14 @@ export async function buildHydratedPlayerDrawerData(input: {
       saveId: input.saveId,
       playerId: input.playerId,
     }),
-    fetchPlayerDisciplineRankOverride({
-      saveId: input.saveId,
-      playerId: input.playerId,
-      teamId: input.manageableTeamIds?.[0] ?? null,
-    }),
+    // Mit erzwungenem Nebel wird der exakt gerechnete Rang-Override verworfen (unten): dann gar nicht erst holen (24.12., Ladezeit im Draft).
+    input.fogErzwingen
+      ? Promise.resolve(null)
+      : fetchPlayerDisciplineRankOverride({
+          saveId: input.saveId,
+          playerId: input.playerId,
+          teamId: input.manageableTeamIds?.[0] ?? null,
+        }),
   ]);
 
   return buildPlayerDrawerDataFromGameState({

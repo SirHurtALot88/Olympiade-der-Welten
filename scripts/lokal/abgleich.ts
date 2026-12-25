@@ -10,6 +10,7 @@ import readline from "node:readline";
 import { Writable } from "node:stream";
 
 import { Absage, leseZustand, NetzFehler, pcAgent, ServerFehler, speichereZustand, type Spiel } from "@/lib/pc-abgleich/pc-agent";
+import { frageMitCountdown, vorschlagFuer } from "@/lib/pc-abgleich/spielwahl";
 
 const args = process.argv.slice(2);
 const wert = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
@@ -57,12 +58,12 @@ async function anmelden() {
 }
 
 async function waehle(spiele: Spiel[]): Promise<Spiel> {
-  const vorschlag = spiele.find((s) => s.saveId === wert("spiel")) ?? spiele.find((s) => s.zuletztGewaehlt) ?? spiele.find((s) => s.saveId === zustand.spiel?.saveId) ?? spiele[0];
+  const vorschlag = vorschlagFuer(spiele, { gewuenscht: wert("spiel"), amPc: zustand.spiel?.saveId });
   if (!vorschlag) throw new Error("Auf dem Server gibt es keinen Spielstand von dir.");
   if (spiele.length === 1 || !amBildschirm || wert("spiel") || process.env.OLY_LOKAL_AUTO) return vorschlag;
   console.log("\nWelches Spiel?");
   spiele.forEach((s, i) => console.log(`  ${i + 1}  ${s.name}  (${s.saison}, ${s.spieltag})${s === vorschlag ? "   <- Enter" : ""}`));
-  const wahl = Number(await frage("Nummer oder Enter: "));
+  const wahl = Number(await frageMitCountdown({ frage: "Nummer oder Enter", sekunden: 5 }));
   return spiele[wahl - 1] ?? vorschlag;
 }
 

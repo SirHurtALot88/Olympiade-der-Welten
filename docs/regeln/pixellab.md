@@ -93,7 +93,7 @@ Vervielfachung über den ganzen Figuren-Bestand, die bei einem einzelnen Requisi
 anfällt. Im Zweifel (eine neue Art von Objekt, die einem Charakter sehr nahekommt, z.B. ein
 Maskottchen oder eine Kreatur) lieber einmal nachfragen statt anzunehmen.
 
-**Fable bestellt für Arenen und Effekte selbst (Chris, 17.11.): „fable darf für optik und
+**Arenen und Effekte dürfen ohne Rückfrage bestellt werden (seit 24.12. durch Opus; Chris, 17.11.): „fable darf für optik und
 verbesserungen der arenen und effekte von sich aus bestellen! freigabe erteilt".** Gilt für
 Kulissen, Requisiten und VFX (auch kleine UI-Rahmen/Icons als Requisiten) — **nicht** für neue
 Charaktere und Animationen, die bleiben gesperrt. Rahmen, gesetzt am selben Tag: etwa **1000

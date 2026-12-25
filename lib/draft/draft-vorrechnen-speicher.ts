@@ -62,6 +62,7 @@ export function draftKaufSchluessel(kauf: {
   contractShape?: string | null;
   klausel?: { gewaehlt: number } | null;
   handgeld?: { betrag: number; aufschlag?: number } | null;
+  vertragsPunkte?: { kennung: string } | null;
 }): string {
   return JSON.stringify([
     cent(kauf.gehaltMitKlausel ?? kauf.offeredSalary ?? kauf.salary),
@@ -70,6 +71,7 @@ export function draftKaufSchluessel(kauf: {
     kauf.klausel?.gewaehlt ?? null,
     cent(kauf.handgeld?.betrag),
     cent(kauf.handgeld?.aufschlag),
+    kauf.vertragsPunkte?.kennung ?? null,
   ]);
 }
 

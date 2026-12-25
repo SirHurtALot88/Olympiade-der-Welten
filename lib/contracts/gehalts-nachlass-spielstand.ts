@@ -15,6 +15,8 @@ export type GehaltsNachlassKontext = {
   /** KI-Abschluss: es gibt keine Verhandlung, der Nachlass steckt direkt in der Forderung. */
   alsForderung: boolean;
   verlaengerung: boolean;
+  /** Startdraft: der erwartete volle Kader, gegen den der Stammplatz gemessen wird statt gegen die paar schon Gedrafteten. */
+  erwarteterKader?: readonly number[];
 };
 
 /** Schliesst hier die KI ab (KI-Klub oder an die KI delegierte Verträge eines Menschen)? */
@@ -44,7 +46,7 @@ export function gehaltsNachlassVon(kontext: GehaltsNachlassKontext, player: Play
   return gehaltsNachlass({
     teamFit: daten.teamFit,
     spielerStaerke: player.ovr,
-    mitspielerStaerken: daten.rosterPlayers.filter((p) => p.id !== player.id).map((p) => p.ovr ?? 0),
+    mitspielerStaerken: kontext.erwarteterKader ?? daten.rosterPlayers.filter((p) => p.id !== player.id).map((p) => p.ovr ?? 0),
     ruf: kontext.ruf,
     traits: alleTraitsVon(player),
     angefressen: daten.angefressen,

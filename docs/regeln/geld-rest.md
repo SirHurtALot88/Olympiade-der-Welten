@@ -72,6 +72,14 @@ Chris 24.12.: „die wirtschaft müsste eher leicht anstiegen + transfers on top
 
 Am Stand nach dem Draft nachgerechnet: Die Einnahmen beider Ligen treffen mit der neuen Planung das Soll auf wenige C (2.469 gegen 2.475; vorher 2.728). Die Kosten lagen rund 75 C über dem Plan am Stichtag (Gehälter nach Wechseln, Unterhalt neuer Ausbauten), die Kassen wachsen im Betrieb damit kaum statt um 7 %. Die Schere lag bei rund 1,57 statt 1,75: Liga 1 erreichte nur 43 % ihrer Sponsorboni (geplant 60 %), Liga 2 baute in der Saison ihre Arenen aus. Beides ist ein einzelner Lauf und nicht nachjustiert.
 
+## Messpunkt (Chris 24.12.)
+
+Wörtlich: „Ja aber du musst zum zeitpunkt betrachten nach transfers  Und dann Kasse + martkwert + gebäudewert!“
+und „Dann check immer zu Beginn folgeseason nach den transfers dann ändert sich nicvt mehr so viel“.
+
+Gemessen wird also das **Vermögen** (Kasse + Marktwert + Gebäudewert) zu Beginn der Folgesaison nach den
+Transfers, gegen den Faktor, auch im Ausland. Das 12-Saisons-Rechenmodell ist Stand 24.12. nicht belastbar.
+
 ## Noch offen
 
 Verrechnung zum Saisonwechsel (`verrechnung` in der Rechnung ist vorbereitet, immer 0; Nachsteuern über den Folgefaktor ist gestrichen), Anzeige der Liga-Bilanz, Ausland.

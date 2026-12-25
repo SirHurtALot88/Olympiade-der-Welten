@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import type { TransfermarktBuyExecuteResult, TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
+import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { zusageFensterLage } from "@/lib/market/kauf-zusage";
@@ -39,6 +40,8 @@ type BuyRequestBody = {
   offeredSalary?: number;
   /** Extra-Handgeld in C (nur Vertragslose, nur mit Stempel `handgeldAufschlag`). */
   handgeldAufschlag?: number;
+  /** VERTRAGS_PUNKTE (nur Draft-Tisch): Rolle, Ausstiegsklausel, Einsatzprämie; fehlt = seine Forderung. */
+  vertragsPunkte?: unknown;
   /** Werbeklausel (23.11.): -1 / 0 / 1. */
   marketingKlausel?: number | null;
   /** Optionaler Idempotenz-Schlüssel: verhindert Doppelbuchung bei Doppelklick/Retry. */
@@ -154,8 +157,10 @@ export async function POST(request: Request) {
     // DRAFT_VERHANDLUNG (24.12.): dann laeuft jeder eigene Pick ueber diesen Tisch. Die Abloese bleibt der Draft-Preis, Gehalt und Vertrag
     // werden verhandelt, und die Vorschau traegt dieselben Sperren wie die Buchung (gezeigt = gebucht). Auch im Nachzug.
     const verhandlung = draftVerhandlungsLage(save.gameState, teamId, playerId, params.handgeldAufschlag ?? 0);
+    // VERTRAGS_PUNKTE (24.12.): nur am Draft-Tisch; Vorschau, Vorrechnen und Pick lesen dieselbe geprüfte Eingabe.
+    const vertragsPunkte = verhandlung ? (leseVertragsPunkteWahl(body.vertragsPunkte) ?? null) : undefined;
     const tischParams = verhandlung
-      ? { ...params, sofort: false, fuerFenster: false, draftFestkonditionen: true, draftVerhandlung: true, transferSource: "manual_transfermarkt_buy" }
+      ? { ...params, sofort: false, fuerFenster: false, draftFestkonditionen: true, draftVerhandlung: true, transferSource: "manual_transfermarkt_buy", vertragsPunkte }
       : params;
     const draftPickAmZug = !dryRun && (verhandlung ? verhandlung.darfPicken : ligaDraftSperrtMarktkauf(save.gameState) && menschAmZug(save.gameState, teamId));
     if (!dryRun && ligaDraftSperrtMarktkauf(save.gameState) && !draftPickAmZug) {
@@ -217,7 +222,7 @@ export async function POST(request: Request) {
     // So gibt die Route Länge und Konditionen an den Pick; das Vorrechnen nach der Vorschau nimmt dieselben.
     const pickKonditionen = {
       contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
-      verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel, handgeldAufschlag: params.handgeldAufschlag } : null,
+      verhandelt: verhandlung ? { contractShape: params.contractShape, offeredSalary: params.offeredSalary, marketingKlausel: params.marketingKlausel, handgeldAufschlag: params.handgeldAufschlag, vertragsPunkte } : null,
     };
     let summary: TransfermarktBuyPreview | TransfermarktBuyExecuteResult;
     if (draftPickAmZug) {

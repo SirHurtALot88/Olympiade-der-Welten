@@ -22,6 +22,9 @@ import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
+import { draftStammMassstab, draftVertragsPunkte } from "@/lib/draft/draft-vertragspunkte";
+import { praemieJeEinsatz } from "@/lib/market/spieler-klauseln";
+import type { VertragsPunkteAnsicht } from "@/lib/contracts/vertrags-punkte";
 import { draftExtraHandgeld, handgeldBlockiertNicht, handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
@@ -1088,6 +1091,8 @@ type LocalTransfermarktBuyContext = {
   lastCounterSalary: number | null;
   lastNegotiatedSalary: number | null;
   promisedRole: RosterPromisedRole;
+  /** VERTRAGS_PUNKTE: Rolle und Klauseln am Draft-Tisch, sonst `null`. */
+  vertragsPunkte: VertragsPunkteAnsicht | null;
   blockingReasons: string[];
   warnings: string[];
   /** FESTE VERKÄUFE: der Stand nach den sicheren Verkäufen, nur bei einer Einigung fürs Fenster. */
@@ -1260,6 +1265,7 @@ type KaufVerhandlungsFelder = Pick<
   | "priorDefianceSurchargePct"
   | "lastCounterSalary"
   | "lastNegotiatedSalary"
+  | "vertragsPunkte"
 > & {
   /** Das Draft-Gehalt (nur fuer die Draft-Verhandlung gebraucht). */
   salary?: number | null;
@@ -1310,7 +1316,12 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
   // DRAFT_VERHANDLUNG: die Ausgangsforderung ist das Draft-Gehalt mal Laengenfaktor, dieselbe Preisliste wie bisher beim Pick.
   const draftForderung =
     params.draftVerhandlung === true && player != null && felder.salary != null
-      ? { grundGehalt: felder.salary, laufzeitFaktor: draftLaufzeitFaktor(gameState, params.teamId, player, contractLength) }
+      ? {
+          grundGehalt: felder.salary,
+          laufzeitFaktor: draftLaufzeitFaktor(gameState, params.teamId, player, contractLength),
+          // VERTRAGS_PUNKTE: dieselben Grenzen wie der Rollen-Faktor beim Kauf.
+          punkteFaktor: Math.min(1.6, Math.max(0.85, felder.vertragsPunkte?.faktor ?? 1)),
+        }
       : null;
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
   // VERHANDLUNG-SPIELER (S5): das versprochene Rollen-Gewicht skaliert die Forderung (nicht das Gebot); begrenzt auf 0,85 bis 1,6 (Reserve statt Star = +50 %).
@@ -1321,8 +1332,11 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
   const { betrag: handgeldAufschlag } = kaufHandgeldAufschlag(params, gameState, player);
   // GEHALTSNACHLASS (24.12.): Draft zu Festkonditionen rechnet den Nachlass direkt im Gehalt (unten), nicht in der Vorschau.
-  const nachlassKontext =
+  const nachlassBasis =
     player && !(params.draftFestkonditionen === true && params.draftVerhandlung !== true) ? gehaltsNachlassKontext(gameState, params.teamId) : null;
+  // Startdraft: „wäre Stammspieler“ misst gegen den erwarteten vollen Kader, nicht gegen die paar schon Gedrafteten.
+  const erwarteterKader = nachlassBasis && player && params.draftVerhandlung === true ? draftStammMassstab(gameState, params.teamId, player.id) : undefined;
+  const nachlassKontext = nachlassBasis && erwarteterKader ? { ...nachlassBasis, erwarteterKader } : nachlassBasis;
   const negotiationCacheKey = [
     marketContext.cacheKey,
     handgeldAufschlag > 0 ? `hga${handgeldAufschlag}` : "-",
@@ -1348,8 +1362,8 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}-${laufzeitFensterKauf.wunsch}-${laufzeitFensterKauf.tendenz?.aufschlagFaktor ?? "x"}` : "-",
     gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
-    draftForderung ? `df${draftForderung.grundGehalt}x${draftForderung.laufzeitFaktor}` : "-",
-    nachlassKontext ? `gn${nachlassKontext.ruf ?? "x"}${nachlassKontext.alsForderung ? "k" : "m"}` : "-",
+    draftForderung ? `df${draftForderung.grundGehalt}x${draftForderung.laufzeitFaktor}x${draftForderung.punkteFaktor}` : "-",
+    nachlassKontext ? `gn${nachlassKontext.ruf ?? "x"}${nachlassKontext.alsForderung ? "k" : "m"}${nachlassKontext.erwarteterKader?.join(",") ?? ""}` : "-",
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
   let negotiationPreview = localNegotiationPreviewCache.get(negotiationCacheKey)?.value;
@@ -1599,6 +1613,10 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     demandMultiplier: negotiationPreview.demandMultiplier,
     offeredSalary: festkonditionen ? festGehalt : negotiationPreview.offeredSalary,
     gehaltMitKlausel: klauselAktiv ? contractSalary : null,
+    vertragsPunkte:
+      context.vertragsPunkte?.praemie
+        ? { ...context.vertragsPunkte, praemie: { ...context.vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(contractSalary ?? salary ?? 0) } }
+        : context.vertragsPunkte,
     vertragswertAnzeige:
       player && team && isHumanInitiatedTransferSource(params.transferSource) && vertragsPlanAktiv(gameState)
         ? vertragswertAnzeige(gameState, params.teamId, player, null)
@@ -1738,6 +1756,7 @@ function verhandlungsGedaechtnis(
   params: Pick<TransfermarktBuyParams, "teamId" | "playerId" | "offeredSalary">,
   contractLength: number,
   contractShape: ContractShape,
+  vertragsKennung: string | null,
 ) {
   const priorRejectedNegotiation = (gameState.seasonState.contractNegotiationDrafts ?? []).some(
     (draft) =>
@@ -1756,7 +1775,10 @@ function verhandlungsGedaechtnis(
   const activeNegotiationDraft = (gameState.seasonState.contractNegotiationDrafts ?? []).find(
     (draft) => draft.teamId === params.teamId && draft.playerId === params.playerId,
   );
+  // VERTRAGS_PUNKTE: andere Rolle oder Klausel = neue Sachlage, ein niedrigeres Gehalt ist dann kein Rueckzieher.
+  const punkteUnveraendert = (activeNegotiationDraft?.vertragsKennung ?? null) === vertragsKennung;
   const affrontRetreat =
+    punkteUnveraendert &&
     activeNegotiationDraft?.status === "countered" &&
     typeof activeNegotiationDraft.offeredSalary === "number" &&
     typeof params.offeredSalary === "number" &&
@@ -1773,6 +1795,7 @@ function verhandlungsGedaechtnis(
   // beginnt gedaechtnislos. Diese Entscheidung gehoert hierher und nicht in die Vorschau: nur
   // hier liegt der Draft mit den damaligen Konditionen.
   const negotiationConditionsUnchanged =
+    punkteUnveraendert &&
     activeNegotiationDraft?.contractLength === contractLength &&
     (activeNegotiationDraft?.contractShape ?? "balanced") === contractShape;
   const lastCounterSalary =
@@ -1963,11 +1986,18 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     blockingReasons.push(seasonOneMarketBlocker);
   }
 
+  // VERTRAGS_PUNKTE (24.12.): Rolle und Klauseln gibt es hier nur am Draft-Tisch eines Menschen.
+  const vertragsPunkte =
+    params.draftVerhandlung === true && params.vertragsPunkte !== undefined && player && team
+      ? draftVertragsPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte)
+      : null;
+
   const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary } = verhandlungsGedaechtnis(
     gameState,
     params,
     contractLength,
     contractShape,
+    vertragsPunkte?.kennung ?? null,
   );
 
   return {
@@ -1996,6 +2026,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     contractLength,
     contractShape,
     promisedRole,
+    vertragsPunkte,
     priorRejectedNegotiation,
     fest,
     blockingReasons,
@@ -4480,7 +4511,8 @@ export function wunschGehaelterFuer(input: { saveId: string; teamId: string; pla
       rosterPlayers,
       contractLength,
       contractShape,
-      ...verhandlungsGedaechtnis(gameState, params, contractLength, contractShape),
+      vertragsPunkte: null,
+      ...verhandlungsGedaechtnis(gameState, params, contractLength, contractShape, null),
     });
     const jeSaison = verhandlung.offeredSalary;
     if (jeSaison == null || !verhandlung.yearlySalarySchedule.length) continue;

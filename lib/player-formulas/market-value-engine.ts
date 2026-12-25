@@ -167,6 +167,49 @@ function buildCompetitionRanks(players: MarketValueDisciplineInput[], discipline
   return rankMap;
 }
 
+function buildMarketValueResult(
+  player: MarketValueDisciplineInput,
+  disciplineIds: string[],
+  rankOf: (disciplineId: string) => number | undefined,
+  rankToDisciplineMarketValue: RankToDisciplineMarketValueRow[],
+): MarketValueFixtureResult {
+  const disciplineRanks: Record<string, number> = {};
+  const disciplineMarketValues: Record<string, number> = {};
+
+  disciplineIds.forEach((disciplineId) => {
+    const rank = rankOf(disciplineId);
+    if (rank == null) {
+      return;
+    }
+    disciplineRanks[disciplineId] = rank;
+    const mappedValue = mapRankToDisciplineMarketValue(rank, rankToDisciplineMarketValue);
+    if (mappedValue != null) {
+      disciplineMarketValues[disciplineId] = mappedValue;
+    }
+  });
+
+  const rawDisciplineMarketValueSum = roundTo2(
+    Object.values(disciplineMarketValues).reduce((sum, value) => sum + value, 0),
+  );
+  const adjustedRaw = roundTo2(rawDisciplineMarketValueSum + (player.mwChangeFix ?? 0));
+  const protectedRaw = roundTo2(Math.max(0, adjustedRaw));
+  const calcWithoutBaseOffset = protectedRaw;
+  const marketValueBaseOffset = MARKET_VALUE_BASE_OFFSET;
+  const marketValueNew = roundTo2(protectedRaw + marketValueBaseOffset);
+
+  return {
+    playerId: player.playerId,
+    disciplineRanks,
+    disciplineMarketValues,
+    rawDisciplineMarketValueSum,
+    adjustedRaw,
+    protectedRaw,
+    marketValueBaseOffset,
+    calcWithoutBaseOffset,
+    marketValueNew,
+  };
+}
+
 export function calculateMarketValueFromRankTable(input: {
   players: MarketValueDisciplineInput[];
   rankToDisciplineMarketValue: RankToDisciplineMarketValueRow[] | null;
@@ -188,47 +231,51 @@ export function calculateMarketValueFromRankTable(input: {
     rankMaps.set(disciplineId, buildCompetitionRanks(input.players, disciplineId));
   });
 
-  const players: MarketValueFixtureResult[] = input.players.map((player) => {
-    const disciplineRanks: Record<string, number> = {};
-    const disciplineMarketValues: Record<string, number> = {};
-
-    disciplineIds.forEach((disciplineId) => {
-      const rank = rankMaps.get(disciplineId)?.get(player.playerId);
-      if (rank == null) {
-        return;
-      }
-      disciplineRanks[disciplineId] = rank;
-      const mappedValue = mapRankToDisciplineMarketValue(rank, input.rankToDisciplineMarketValue!);
-      if (mappedValue != null) {
-        disciplineMarketValues[disciplineId] = mappedValue;
-      }
-    });
-
-    const rawDisciplineMarketValueSum = roundTo2(
-      Object.values(disciplineMarketValues).reduce((sum, value) => sum + value, 0),
-    );
-    const adjustedRaw = roundTo2(rawDisciplineMarketValueSum + (player.mwChangeFix ?? 0));
-    const protectedRaw = roundTo2(Math.max(0, adjustedRaw));
-    const calcWithoutBaseOffset = protectedRaw;
-    const marketValueBaseOffset = MARKET_VALUE_BASE_OFFSET;
-    const marketValueNew = roundTo2(protectedRaw + marketValueBaseOffset);
-
-    return {
-      playerId: player.playerId,
-      disciplineRanks,
-      disciplineMarketValues,
-      rawDisciplineMarketValueSum,
-      adjustedRaw,
-      protectedRaw,
-      marketValueBaseOffset,
-      calcWithoutBaseOffset,
-      marketValueNew,
-    };
-  });
+  const players = input.players.map((player) =>
+    buildMarketValueResult(
+      player,
+      disciplineIds,
+      (disciplineId) => rankMaps.get(disciplineId)?.get(player.playerId),
+      input.rankToDisciplineMarketValue!,
+    ),
+  );
 
   return {
     status: "ready",
     players,
     warnings: [],
   };
+}
+
+/**
+ * Wie `calculateMarketValueFromRankTable`, aber nur fuer die genannten Spieler: der Wettkampfrang ist 1 plus die Zahl
+ * der Spieler mit hoeherem Wert, dafuer muss nicht das ganze Feld je Disziplin sortiert werden (Profil-Ladezeit, 24.12.).
+ */
+export function calculateMarketValuesForPlayers(input: {
+  players: MarketValueDisciplineInput[];
+  playerIds: ReadonlySet<string>;
+  rankToDisciplineMarketValue: RankToDisciplineMarketValueRow[] | null;
+}): MarketValueFixtureResult[] {
+  const table = input.rankToDisciplineMarketValue;
+  if (!table || table.length === 0) {
+    return [];
+  }
+  const disciplineIds = [...new Set(input.players.flatMap((player) => Object.keys(player.scores)))];
+  return input.players
+    .filter((player) => input.playerIds.has(player.playerId))
+    .map((player) =>
+      buildMarketValueResult(
+        player,
+        disciplineIds,
+        (disciplineId) => {
+          const own = player.scores[disciplineId] ?? Number.NEGATIVE_INFINITY;
+          let higher = 0;
+          for (const other of input.players) {
+            if ((other.scores[disciplineId] ?? Number.NEGATIVE_INFINITY) > own) higher += 1;
+          }
+          return higher + 1;
+        },
+        table,
+      ),
+    );
 }

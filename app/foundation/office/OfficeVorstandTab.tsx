@@ -16,6 +16,7 @@ import { bisEinschlText } from "@/lib/contracts/vertragsende";
 import { TRANSFER_BILANZ_SAISON_MAX } from "@/lib/board/transfer-bilanz-ziel";
 import { LIEBLING_VERKAUF_VERTRAUEN, LIEBLING_VERLAENGERUNG_VERTRAUEN, VERTRAUEN_ZUSAGE_KOSTEN } from "@/lib/board/vorstand-ziele-erweitert";
 import type { VorstandBitteArt } from "@/lib/data/olyDataTypes";
+import type { GehaltsWunsch } from "@/lib/finance/liga-geld";
 import type { OfficeModell, OfficeZiel } from "@/lib/finance/office-modell";
 import { CHARAKTER_TEXT } from "@/lib/finance/vorstand-gespraech";
 import { GESPRAECHE_JE_SAISON } from "@/lib/finance/vorstand-gespraech-zustand";
@@ -342,8 +343,11 @@ export function OfficeVorstandTab({
   onVerlaengern,
   fordert,
   kannSchreiben,
+  wunsch = null,
 }: {
   m: OfficeModell;
+  /** Startdraft mit gemeinsamer Kasse: Wunsch des Vorstands statt der nie bindenden Obergrenze. */
+  wunsch?: GehaltsWunsch | null;
   onFrage: (bitte: VorstandBitteArt) => void;
   onSprechen: () => void;
   onFordertAnnehmen?: () => void;
@@ -611,14 +615,14 @@ export function OfficeVorstandTab({
           <div className="ov-box">
             <span>Für Gehälter</span>
             <b className="bc-t">
-              {C(s.gehalt.frei, 1)}
-              <small>frei</small>
+              {C(wunsch ? (wunsch.ueber > 0 ? wunsch.ueber : wunsch.frei) : s.gehalt.frei, 1)}
+              <small>{wunsch ? (wunsch.ueber > 0 ? "⚠ über Wunsch" : "bis Wunsch") : "frei"}</small>
             </b>
             <u>
-              <i style={{ width: anteilVon(gehaltGebunden, s.gehalt.gesamt), background: "var(--stufe-blau)" }} />
+              <i style={{ width: anteilVon(gehaltGebunden, wunsch ? Math.max(wunsch.wunsch, gehaltGebunden) : s.gehalt.gesamt), background: wunsch && wunsch.ueber > 0 ? "var(--stufe-rot)" : "var(--stufe-blau)" }} />
             </u>
-            <em>
-              {C(gehaltGebunden, 1)} von {C(s.gehalt.gesamt, 1)} gebunden
+            <em title={wunsch ? "In Saison 1 ist der Wunsch des Vorstands keine harte Grenze." : undefined}>
+              {wunsch ? <>{C(gehaltGebunden, 1)} gebunden · Wunsch höchstens {C(wunsch.wunsch, 1)}</> : <>{C(gehaltGebunden, 1)} von {C(s.gehalt.gesamt, 1)} gebunden</>}
             </em>
           </div>
         </div>

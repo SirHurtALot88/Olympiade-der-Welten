@@ -1,22 +1,22 @@
 # Was heißt „spielbar und macht Spaß“? Zielliste mit Zahlen
 
-Stand 21.12. Gehört zur Spiel-Bibel (`docs/design/spiel-bibel.md`, Vision je System dort). Diese Liste ist der Maßstab, an dem der Koordinator jeden Messlauf auswertet (Chris, 21.12. 18:44: „nicht nur Zahlen liefern, sondern gegen die Vision auswerten und Verbesserungen vorschlagen“). Sie ersetzt keine Regel, sie sagt, wann das Ergebnis gut genug ist.
+Stand 24.12. (nur die mit 24.12. belegten Zeilen neu; die übrigen „Stand“-Werte sind vom 21.12. und inzwischen teils überholt). Gehört zur Spiel-Bibel (`docs/design/spiel-bibel.md`, Vision je System dort). Diese Liste ist der Maßstab, an dem der Koordinator jeden Messlauf auswertet (Chris, 21.12. 18:44: „nicht nur Zahlen liefern, sondern gegen die Vision auswerten und Verbesserungen vorschlagen“). Sie ersetzt keine Regel, sie sagt, wann das Ergebnis gut genug ist.
 
 ## So liest man die Liste
 
 - **Ziel** ist der Wert, den das Spiel erreichen soll. **Stand** ist der letzte bekannte Messwert mit Quelle (Rechenmodell, Startdraft oder Kurztest; nichts davon ist ein echter Mehrsaisonlauf). **Art**: **C** = Chris hat die Zahl genannt oder entschieden, **M** = Messwert aus der Eichung, **V** = Vorschlag des Koordinators, gilt bis Chris widerspricht.
 - **Richtwerte, keine Kappen** (Chris: keine Hardcaps, Zahlen als Richtwert, Absicht verstehen). Eine Abweichung von ein paar Prozent ist kein Fehler; ein Wert, der außerhalb des Bandes liegt, ist ein Befund für den Koordinator, kein Grund zum Deckeln. Ausreißer wie Wunderkinder sind gewollt.
-- **Standardtest** ist eine Saison bis Start Saison 2 mit echtem Draft (`scripts/messe-saisonlauf-echt.ts`, Bericht mit Ampel `bericht.md`). Mehr Saisons nur nach Chris' Ja. Gemessen wird immer mit `OLY_LIGA_FORMAT=40`.
+- **Standardtest** ist eine Saison bis Start Saison 2 mit echtem Draft (`scripts/messe-saisonlauf-echt.ts`, Bericht mit Ampel `bericht.md`). Mehr Saisons nur nach Chris' Ja. **Die Wirtschaft wird am Vermögen gemessen** (Chris, 24.12.): Kasse + Marktwert + Gebäudewert zu Beginn der Folgesaison nach den Transfers, gegen den Faktor, auch im Ausland. Das 12-Saisons-Rechenmodell ist Stand 24.12. nicht belastbar. Gemessen wird immer mit `OLY_LIGA_FORMAT=40`.
 - Die Ampel-Schwellen im Bericht (`AMPEL_SCHWELLEN`) sind noch Annahmen; sie sollen aus dieser Liste kommen, sobald Chris sie bestätigt hat.
 
 ## 1. Kader und Gehalt
 
 | Größe | Ziel | Stand | Art |
 |---|---|---|---|
-| Kader je Klub, Mindest | nie unter 11 (Pflichtkader 11, Draft-Minimum 11) | Startdraft 40 Teams: Ø 13,8, 2 Teams bei 11 | C |
-| Kader je Klub, Ø | 13 bis 14 (Ausland nach Reichtum: Aurelien und Solmara 14, Brumeval 13, Vesperia 12); Höchstzahl 16 plus 2 Entwicklungsplätze | Chris' Kader 13,4; Startdraft Ausland 11 bis 13, unsere Liga 2: 14,3 und 14,6 | C |
-| Kader dauerhaft | „möglichst immer 12“ oder mehr, sonst Geld im System prüfen | Kurztest einer Saison: 13 von 20 Liga-2-Teams unter 12, Ø 10 bis 11 (Ursache Gehaltsrahmen je Platz, nicht Kasse) | C |
-| Anteil Teams unter 12 Spielern | höchstens etwa 20 % | Modell heute 35 % (Liga 1) und 38 % (Liga 2); mit Kaderplan 19 % und 19 % | V (aus dem Modellwert abgeleitet) |
+| Kader je Klub, Mindest | nie unter 12, überall (Chris, 22.12.) | gebaut (`docs/regeln/kader-minimum.md`) | C |
+| Kader je Klub, Ø | 14 bis 16 (Chris, 24.12.); Höchstzahl 16 plus 2 Entwicklungsplätze | erste gespielte Saison (24.12.): Ø 15,9 | C |
+| Vermögen zu Faktor | Änderung des Vermögens aller 40 Klubs folgt dem Faktor (Richtwert ± 4 Punkte) | 24.12., Faktor 1,08: +6,4 % (ohne Kredite +4,0 %) | C (Messpunkt), V (Band) |
+| Kassen zu Faktor | Faktor 1,00: Summe der Kassen beider Ligen bleibt gleich, 1,01 etwa +1 % | noch nicht über mehrere Saisons gemessen (5-Saisons-Test läuft) | C |
 | Gehalt zu festen Einnahmen (Gehaltsquote) | Liga-1-Schnittkader nach dem Draft bei etwa 100 %; Vorstandsrahmen Basis 75 bis 110 %, mit Boost bis 150 % nur bei gedecktem Polster | nach Startdraft 117 bis 123 % (Liga 1), 115 bis 116 % (Liga 2); Kurztest Liga 2: 140 bis 149 % | V (Review 21.12.) |
 | Gehalt eines schwachen Spielers | billig, aber nie null (Lohn unten, Boden 0,40 am Regler) | im Spiel gesetzt, Wirkung nur im Modell gemessen | V (PM-Entscheid 21.12.; Chris fand eine frühe, starke Senkung zu krass) |
 | Teams im Notkredit, Pleiten | Notkredit nur einzelne Teams, **keine Pleite**, Investor-Rettung nur am Limit | Modell: Notkredit 1 und 3 %, 0 Pleiten, 0 Investor-Rettungen | M |
@@ -27,7 +27,7 @@ Stand 21.12. Gehört zur Spiel-Bibel (`docs/design/spiel-bibel.md`, Vision je Sy
 
 | Größe | Ziel | Stand | Art |
 |---|---|---|---|
-| Einnahmen Liga 1 zu Liga 2 | mindestens 2:1; Platz 1 zu Platz 20 Ligageld etwa 2,1 bis 2,2 | Modell 2,2:1 (heute alt 111 zu 93) | C |
+| Einnahmen Liga 1 zu Liga 2 | **1,75 : 1** auf alle Einnahmen (Chris, 24.12., feste Vorgabe) | erste gespielte Saison: 1,59 (Liga 1 erreicht weniger Sponsorboni als geplant) | C |
 | Klassenerhalt eines Aufsteigers | mindestens 40 % | Modell: Vorstand des Aufsteigers plant mit Mittelfeld 41 % (weltweit 37 %), Fahrstuhl 42 %; ohne den Hebel 23 % | C (Ziel), M |
 | Stärke je Gebiet, Verhältnis zu uns = 1,0 | Aurelien 1,6, Solmara 1,3, Olympiade 1,0, Brumeval 0,85, Vesperia 0,65 | nach #2873 und Startdraft: 1,70 / 1,26 / 0,91 / 0,64 (Reihenfolge Aurelien, Solmara, Brumeval, Vesperia) | C (Ziel), M |
 | Stars bei uns | Anteil der Spieler mit Marktwert 40 und mehr bei uns etwa 20 % | 12 bis 14 %; etwa 3 Stars je Liga-1-Klub, Sättigung durch die Pick-Logik | V (Ziel „etwa 20 %“ aus PM-Entscheid 21.12.) |
@@ -62,8 +62,8 @@ Stand 21.12. Gehört zur Spiel-Bibel (`docs/design/spiel-bibel.md`, Vision je Sy
 | Schwerste Verletzung | bleibend etwa −12 % Marktwert, Erholung 10 Spieltage nach der Rückkehr (sehr schwer 20) | entschieden 21.12., V1 gebaut | C |
 | Tags „Verletzungsanfällig“ / „Robust“ | je etwa 3 % der Spieler beim Start, Faktor ×1,5 bzw. ×0,7 | entschieden | C |
 | Reha | Stufe 5 senkt Dauer und Chance je um 30 % (6 % je Stufe) | gebaut (PR #2843, gestapelt) | C |
-| Leiden | etwa 25 neue Fälle je Saison in einer Liga, etwa 4,4 % der Spieler gleichzeitig betroffen, 18 von 40 Teams, etwa 4,5 chronisch; in allen Ligen skaliert | nur Modell | M, C (alle Ligen) |
-| Behandlung Leiden | laufend 15 % Tagesgehalt je Spieltag und Fall | nur Konzept | V |
+| Leiden | etwa 25 neue Fälle je Saison in einer Liga, etwa 4,4 % der Spieler gleichzeitig betroffen, 18 von 40 Teams, etwa 4,5 chronisch; in allen Ligen skaliert | gebaut (neue Spiele); am echten Spiel nicht gemessen | M, C (alle Ligen) |
+| Behandlung Leiden | laufend 15 % Tagesgehalt je Spieltag und Fall | gebaut | V |
 
 ## 5. Gebäude, Scouting, Zeit zwischen den Spieltagen
 
@@ -72,7 +72,7 @@ Stand 21.12. Gehört zur Spiel-Bibel (`docs/design/spiel-bibel.md`, Vision je Sy
 | Gebäude-Rendite | etwa 15 % der Einnahmen fließen in Ausbau und Betrieb (alle sieben lebenden Gebäude auf Stufe 5 wären rund 37 % der Ø-Einnahme Liga 1, das ist die Obergrenze, nicht das Ziel) | Live-Stand Saison 1: fast nichts gebaut; Modell mit Überschuss-Bau: Rendite 15 %, Kasse 116 und 57 | V (PM-Entscheid 21.12.), M |
 | Reha-Wirkung | Ausfalltage durch Einsatzverletzungen von 4,6 auf 2,4 je Team und Saison bei Stufe 5 | Modell | M |
 | Scouting | Nebel stark, Aufträge laufen automatisch, nie „~Zahl“ | gebaut | C |
-| Zeit zwischen den Spieltagen | 3 bis 5 Minuten zu tun, kein Zwang | Ereignisse nur Konzept (3 Briefe je Halbserie und Team, höchstens 1 neuer je Spieltag) | C |
+| Zeit zwischen den Spieltagen | 3 bis 5 Minuten zu tun, kein Zwang | Ereignis-Briefe und Zeitung gebaut; Zeit nicht gemessen | C |
 | Saisondauer | etwa 3 Stunden je Saison; Saisonende mit Transfers ist der Höhepunkt | nicht gemessen | C |
 
 ## 6. Disziplinen und Technik
@@ -83,14 +83,14 @@ Stand 21.12. Gehört zur Spiel-Bibel (`docs/design/spiel-bibel.md`, Vision je Sy
 | Pp-Abweichung | höchstens 25 (Pflicht), Optimum unter 15 | Messung `scripts/messe-arena-einfluss.mjs` | C |
 | Spieldauer | 3 bis 5 Minuten, Ziel etwa 4, keine Zeitlupe | `scripts/miss-spieldauer-gebucht.mjs` | C |
 | Bild gleich Wertung | Kontakt nur bei echter Nähe, jede gerechnete Aktion sichtbar | Sicht-Wächter nur Zeitfahren und Große Staffel | C |
-| Messlatte der 20 Disziplinen | Mittel steigt Sichtungsrunde für Sichtungsrunde; „Star“ ab etwa 60 % | 20.12. abends: Mittel 35 % (mit „?“ halb 39 %); TDM 47, Zeitfahren 42, Showcase 41, Hockey und Wettessen 39, die schwächsten Fechten 29 | M; Schwellen **V**, von Chris nicht bestätigt |
+| Messlatte der 20 Disziplinen | **etwa 80 % je Disziplin** in einer guten Fassung (Chris, 23.12.) | 23.12.: Mittel 44 %, TDM 55, Zeitfahren 59; seitdem gebaut, nicht neu gezählt | C (Ziel), M |
 | Bildrate und Start | Bildrate nicht unter 30, Start der Arena höchstens 10 Sekunden; Ruckeln gemessen an Bildzeit-Ausreißern, nicht an fps | Ursache des Ruckelns offen (Chris: RTX 4070 Super ruckelt trotzdem) | V |
 | Stabilität | keine Abstürze, eine ganze Saison per Leertaste durchspielbar, Transfers über mehrere Saisons funktionieren | Saisonlauf-Skript (30 Minuten je Saison) läuft; früher brach ein Lauf an Spieltag 11 ab (Arena-Eingabe-Divergenz) | C |
 | Mehrspieler | bis zu drei Menschen gleichzeitig; KI-Partien rechnet der Server im Hintergrund in höchstens 2 Minuten | Konzept in der Bibel; jede neue Seite und Mechanik muss für drei Menschen und Delegation gebaut sein | C |
 
 ## Wann ist es „spielbar“?
 
-Chris spielt selbst, sobald der Koordinator nach der echten Schlussmessung meldet: keine Abstürze, die Zeilen der Tabellen 1 und 2 liegen im Band (Kader, Gehalt zu Einnahmen, kein Pleite-Team, Stärke-Verhältnis der Gebiete), die Entwicklung der Welt ist stabil (Tabelle 3) und die beiden Benchmark-Disziplinen (Zeitfahren, TDM) erfüllen die Pflichtschranken (Tabelle 6). Was in den Tabellen 4 und 5 nur als Konzept steht (Leiden, Ereignisse), ist keine Bedingung für die erste Spielrunde.
+Chris spielt selbst, sobald der Koordinator nach der echten Schlussmessung meldet: keine Abstürze, die Zeilen der Tabellen 1 und 2 liegen im Band (Kader, Vermögen und Kassen zum Faktor, Gehalt zu Einnahmen, kein Pleite-Team, Stärke-Verhältnis der Gebiete), die Entwicklung der Welt ist stabil (Tabelle 3) und die beiden Benchmark-Disziplinen (Zeitfahren, TDM) erfüllen die Pflichtschranken (Tabelle 6). Chris hat seit 24.12. ein neues Spiel zum Spielen bekommen; die Liste bleibt der Maßstab für weitere Messungen.
 
 ## Pflege
 

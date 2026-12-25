@@ -1,0 +1,34 @@
+/* Rolle & Klauseln: läuft im Verhandlungstisch (`.tmk`) und neben der Draft-Liste (`.drf`), beide liefern dieselben Variablen. */
+.vpf { flex: none; display: flex; flex-direction: column; gap: calc(.35 * var(--u)); border: 1px solid var(--linie); border-radius: calc(.4 * var(--u)); background: var(--flaeche-2); padding: calc(.3 * var(--u)) calc(.5 * var(--u)); min-width: 0; }
+.vpf .vpf-kopf { display: flex; align-items: center; gap: calc(.5 * var(--u)); width: 100%; min-width: 0; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.vpf .vpf-titel { flex: none; font-size: calc(.72 * var(--u)); letter-spacing: .14em; text-transform: uppercase; color: var(--leise); font-weight: 600; }
+.vpf .vpf-kurz { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(.9 * var(--u)); }
+.vpf .vpf-kopf i { flex: none; font-style: normal; color: var(--gold); }
+.vpf .billiger { color: var(--gut); }
+.vpf .teurer { color: var(--warn); }
+.vpf p { margin: 0; font-size: calc(.8 * var(--u)); color: var(--leise); line-height: 1.3; }
+.vpf .vpf-verlangt { color: var(--acht); }
+.vpf .vpf-inhalt { display: flex; flex-direction: column; gap: calc(.4 * var(--u)); }
+.vpf.schwebend { position: relative; }
+.vpf.schwebend .vpf-inhalt { position: absolute; left: -1px; right: -1px; top: 100%; z-index: var(--z-hover); background: var(--flaeche-2); border: 1px solid var(--gold); border-radius: calc(.4 * var(--u)); padding: calc(.5 * var(--u)); box-shadow: 0 calc(.6 * var(--u)) calc(1.4 * var(--u)) rgba(0, 0, 0, .6); }
+.vpf .vpf-rollen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(.25 * var(--u)); }
+.vpf .vpf-rollen button { display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: calc(.2 * var(--u)) 0; border: 1px solid var(--linie-2); border-radius: calc(.3 * var(--u)); background: var(--flaeche-1); color: var(--tinte); font: inherit; cursor: pointer; text-align: center; min-width: 0; }
+.vpf .vpf-rollen button b { font-size: calc(.86 * var(--u)); font-weight: 700; }
+.vpf .vpf-rollen button small { font-size: calc(.72 * var(--u)); color: var(--leise); }
+.vpf .vpf-rollen button small.billiger { color: var(--gut); }
+.vpf .vpf-rollen button small.teurer { color: var(--warn); }
+.vpf .vpf-rollen button.wunsch { box-shadow: inset 0 calc(-.16 * var(--u)) 0 var(--gut); }
+.vpf .vpf-rollen button.an { border-color: var(--gold); background: var(--flaeche-3); }
+.vpf .vpf-rollen button.an b { color: var(--gold); }
+.vpf .vpf-zeile { display: flex; align-items: center; gap: calc(.5 * var(--u)); min-width: 0; font-size: calc(.86 * var(--u)); }
+.vpf .vpf-zeile > b:last-child { margin-left: auto; flex: none; }
+.vpf .vpf-schalter { display: inline-flex; align-items: center; gap: calc(.4 * var(--u)); flex: none; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.vpf .vpf-schalter i { position: relative; width: calc(2 * var(--u)); height: calc(1.05 * var(--u)); border-radius: calc(.6 * var(--u)); background: var(--flaeche-3); border: 1px solid var(--linie-2); }
+.vpf .vpf-schalter i::after { content: ""; position: absolute; top: 50%; left: calc(.1 * var(--u)); width: calc(.75 * var(--u)); height: calc(.75 * var(--u)); border-radius: 50%; background: var(--leise); transform: translateY(-50%); }
+.vpf .vpf-schalter.an i { border-color: var(--gold); }
+.vpf .vpf-schalter.an i::after { left: calc(1.05 * var(--u)); background: var(--gold); }
+.vpf .vpf-leer { color: var(--leise); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vpf .vpf-hoehe { display: inline-flex; align-items: center; gap: calc(.3 * var(--u)); min-width: 0; }
+.vpf .vpf-hoehe button { width: calc(1.4 * var(--u)); height: calc(1.4 * var(--u)); display: grid; place-items: center; border: 1px solid var(--linie-2); border-radius: calc(.3 * var(--u)); background: var(--flaeche-1); color: var(--tinte); font: inherit; cursor: pointer; padding: 0; }
+.vpf .vpf-hoehe small { color: var(--leise); }
+.vpf button:disabled { opacity: .45; cursor: default; }
