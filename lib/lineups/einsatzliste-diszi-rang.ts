@@ -141,3 +141,12 @@ export function berechneGegnerRaenge(gs: GameState, gegnerTeamIds: readonly stri
     };
   });
 }
+
+export type FeldZeile = GegnerRangZeile & { eigen: boolean };
+
+/** Vierergruppe (25.12.): eigenes Team und die drei Gegner in einer Reihe, bester Rang zuerst, ohne Rang hinten. */
+export function ordneVierergruppe(eigen: GegnerRangZeile, gegner: readonly GegnerRangZeile[]): FeldZeile[] {
+  return [{ ...eigen, eigen: true }, ...gegner.map((g) => ({ ...g, eigen: false }))].sort(
+    (a, b) => (a.gesamt ?? Infinity) - (b.gesamt ?? Infinity) || a.name.localeCompare(b.name, "de"),
+  );
+}

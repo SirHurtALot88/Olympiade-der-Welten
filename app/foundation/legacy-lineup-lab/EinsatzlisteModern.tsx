@@ -49,7 +49,7 @@ import {
 } from "@/lib/lineups/einsatzliste-modern-logik";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
-import { berechneDisziRang, berechneGegnerRaenge, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
+import { berechneDisziRang, berechneGegnerRaenge, ordneVierergruppe, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
@@ -79,7 +79,7 @@ import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import type { LineupNewLookProps } from "@/app/foundation/legacy-lineup-lab/LineupNewLook";
 import { EinsatzlisteKartenHand, FORM_HEX } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKartenHand";
 import { EinsatzlisteGegnerTab } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteGegnerTab";
-import { EinsatzlisteKopf } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKopf";
+import { EinsatzlisteKopf, type KopfTeamFeld } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKopf";
 import { disziplinAnzeigeName, platzBausteine, platzZahl } from "@/lib/lineups/einsatzliste-platzkarte";
 import { findeTausche, urteilePlaetze } from "@/lib/lineups/einsatzliste-platzurteil";
 import {
@@ -887,33 +887,42 @@ export default function EinsatzlisteModern(props: Props) {
   /* ---------------- Vierergruppe: alle drei Gegner (21.11.) ---------------- */
   const podEintrag = spieltagsGegner?.find((x) => x.disciplineSide === seite && x.art === "pod") ?? null;
   const podGegnerNamen = podEintrag?.gegnerNamen ?? [];
-  // Jeder der drei Mitspieler einzeln geschätzt; die Waage vergleicht gegen ihren Schnitt, nicht gegen den
-  // Duell-Gegner des Spielplans (der gehört zur anderen Disziplin des Spieltags).
-  const podSchnitt = useMemo(() => {
-    const id = (seite === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.disciplineId ?? null;
-    const ids = podEintrag?.gegnerTeamIds ?? [];
-    if (!context || !id || ids.length < 2) return null;
-    const slotCount = slots.filter((slot) => slot.disciplineSide === seite).length;
-    const spannen = ids.flatMap((gegnerTeamId) => {
-      try {
-        const s = schaetzeGegnerAufstellung({
-          gameState: context.gameState,
-          eigenesTeamId: context.team.id,
-          seasonId: context.season.id,
-          matchdayId: context.matchday.id,
-          seiten: [{ seite, disciplineId: id, slotCount }],
-          gegnerTeamId,
-        });
-        const schnitt = s.status === "geschaetzt" ? s.seiten[seite]?.schnitt ?? null : null;
-        return schnitt ? [schnitt] : [];
-      } catch {
-        return [];
+  // Jeder der drei Mitspieler einzeln geschätzt (Spanne seiner Ø Stärke), für beide Disziplinen: Kopf (ein Feld je Team) und
+  // Waage (Schnitt der drei) lesen dieselben Zahlen.
+  const gruppenSpannen = useMemo(() => {
+    const karte: Record<Seite, Map<string, { min: number; max: number }>> = { d1: new Map(), d2: new Map() };
+    if (!context) return karte;
+    for (const s of SEITEN) {
+      const id = (s === "d1" ? context.matchdayContract?.discipline1 : context.matchdayContract?.discipline2)?.disciplineId ?? null;
+      const ids = spieltagsGegner?.find((x) => x.disciplineSide === s && x.art === "pod")?.gegnerTeamIds ?? [];
+      if (!id || ids.length < 2) continue;
+      const slotCount = slots.filter((slot) => slot.disciplineSide === s).length;
+      for (const gegnerTeamId of ids) {
+        try {
+          const g = schaetzeGegnerAufstellung({
+            gameState: context.gameState,
+            eigenesTeamId: context.team.id,
+            seasonId: context.season.id,
+            matchdayId: context.matchday.id,
+            seiten: [{ seite: s, disciplineId: id, slotCount }],
+            gegnerTeamId,
+          });
+          const schnitt = g.status === "geschaetzt" ? g.seiten[s]?.schnitt ?? null : null;
+          if (schnitt) karte[s].set(gegnerTeamId, schnitt);
+        } catch {
+          // Ohne Schätzung bleibt das Feld bei „–“.
+        }
       }
-    });
+    }
+    return karte;
+  }, [context, slots, spieltagsGegner]);
+  const podSchnitt = useMemo(() => {
+    if ((podEintrag?.gegnerTeamIds?.length ?? 0) < 2) return null;
+    const spannen = [...gruppenSpannen[seite].values()];
     if (spannen.length === 0) return { min: null, max: null };
     const mittel = (zahlen: number[]) => zahlen.reduce((a, b) => a + b, 0) / zahlen.length;
     return { min: mittel(spannen.map((x) => x.min)), max: mittel(spannen.map((x) => x.max)) };
-  }, [context, slots, seite, podEintrag]);
+  }, [gruppenSpannen, seite, podEintrag]);
 
   /* ---------------- Waage ---------------- */
   const waage = useMemo(() => {
@@ -1183,6 +1192,44 @@ export default function EinsatzlisteModern(props: Props) {
     );
   }
 
+  /* ---------------- Vierergruppe im Kopf (25.12.): alle vier Teams mit Logo, Kürzel, Disziplin-Rang und Ø Stärke ---------------- */
+  const istVierergruppe = (s: Seite) => spieltagsGegner?.some((x) => x.disciplineSide === s && x.art === "pod") ?? false;
+  const feldVon = (s: Seite): KopfTeamFeld[] | null => {
+    const gegnerZeilen = gegnerRaengeJeSeite[s];
+    const teamId = context?.team.id;
+    if (!gs || !teamId || !istVierergruppe(s) || gegnerZeilen.length === 0) return null;
+    const rang = s === "d1" ? diszRangD1 : diszRangD2;
+    const eigen: GegnerRangZeile = {
+      teamId,
+      name: context.team.name,
+      kuerzel: gs.teams.find((t) => t.teamId === teamId)?.shortCode ?? teamId,
+      liga: rang?.liga ?? null,
+      ligaName: rang?.ligaName ?? null,
+      gesamt: rang?.gesamt ?? null,
+      gesamtVon: rang?.gesamtVon ?? null,
+      quelle: rang?.quelle ?? null,
+    };
+    // Eigene Ø Stärke wie in der Waage („Wir · Ø Stärke“), ohne Boni wie bei den Gegnern.
+    const werte = slotsJeSeite[s].flatMap((slot) => {
+      const id = selections[slot.key];
+      const wert = id ? eignung(id, s) : null;
+      return wert != null ? [wert] : [];
+    });
+    return ordneVierergruppe(eigen, gegnerZeilen).map((z) => {
+      const spanne = z.eigen ? null : gruppenSpannen[s].get(z.teamId) ?? null;
+      const staerke = z.eigen ? (werte.length ? f0(werte.reduce((a, b) => a + b, 0) / werte.length) : "–") : spanne ? `${f0(spanne.min)}–${f0(spanne.max)}` : "–";
+      const platz = z.liga ?? z.gesamt;
+      return {
+        teamId: z.teamId,
+        kuerzel: z.kuerzel,
+        logo: getStaticTeamLogoUrl(z.teamId) ?? gs.teams.find((t) => t.teamId === z.teamId)?.logoPath ?? null,
+        rang: platz != null ? `${platz}.` : "–",
+        staerke,
+        eigen: z.eigen,
+        titel: `${z.name}: ${platz != null ? `Rang ${z.liga != null && z.ligaName ? `${z.liga}. in ${z.ligaName}` : `${platz}.`}` : "noch ohne Rang"}${z.liga != null && z.gesamt != null && z.gesamtVon != null ? `, ${z.gesamt}. von ${z.gesamtVon}` : ""} (${z.quelle === "saison" ? "Saisonwertung" : "Kaderstärke"}). Ø Stärke ${staerke}${z.eigen ? " (deine Aufstellung, ohne Boni)" : " geschätzt, Boni noch unbekannt"}.`,
+      };
+    });
+  };
   const stufe = getDisciplineIntensity(seite);
   const dSeite = disziplin(seite);
   const form = formation[seite];
@@ -2388,6 +2435,7 @@ export default function EinsatzlisteModern(props: Props) {
                 {format.kurzName}
               </small>
             ) : null,
+            feld: feldVon(s),
             marken: (
               <>
                 {istPlayoffSpieltagId(context.matchday.id) ? (
@@ -2401,7 +2449,7 @@ export default function EinsatzlisteModern(props: Props) {
                   </span>
                 ) : null}
                 {besetzt < liste.length ? <span className="elm-mk is-offen">{besetzt} von {liste.length} besetzt</span> : null}
-                {rangMarke(s === "d1" ? diszRangD1 : diszRangD2, (s === "d1" ? d1Rank : d2Rank) ?? null, gegnerRaengeJeSeite[s])}
+                {istVierergruppe(s) ? null : rangMarke(s === "d1" ? diszRangD1 : diszRangD2, (s === "d1" ? d1Rank : d2Rank) ?? null, gegnerRaengeJeSeite[s])}
               </>
             ),
             wert: zusammen != null ? f0(zusammen) : "–",

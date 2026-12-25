@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ordneVierergruppe } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { findeTausche, urteilePlaetze } from "@/lib/lineups/einsatzliste-platzurteil";
 
 describe("urteilePlaetze", () => {
@@ -60,5 +61,15 @@ describe("findeTausche", () => {
       kannSpielen: () => true,
     });
     expect([...t.entries()]).toEqual([["s1", { spielerId: "stark", vonSlot: null, gewinn: 50 }]]);
+  });
+});
+
+describe("ordneVierergruppe", () => {
+  const zeile = (teamId: string, gesamt: number | null) => ({ teamId, name: teamId, kuerzel: teamId, liga: null, ligaName: null, gesamt, gesamtVon: 40, quelle: "kader" as const });
+
+  it("reiht alle vier nach Rang, ohne Rang hinten, und markiert das eigene Team", () => {
+    const feld = ordneVierergruppe(zeile("wir", 14), [zeile("a", null), zeile("b", 3), zeile("c", 22)]);
+    expect(feld.map((z) => z.teamId)).toEqual(["b", "wir", "c", "a"]);
+    expect(feld.filter((z) => z.eigen).map((z) => z.teamId)).toEqual(["wir"]);
   });
 });

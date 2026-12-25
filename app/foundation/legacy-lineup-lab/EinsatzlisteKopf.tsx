@@ -11,6 +11,17 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { BcHeroKulisse } from "@/components/foundation/broadcast/BcHeroKulisse";
 import { PassendText } from "@/components/foundation/PassendText";
 
+/** Ein Team der Vierergruppe in der Kachel (25.12.). */
+export type KopfTeamFeld = {
+  teamId: string;
+  kuerzel: string;
+  logo: string | null;
+  rang: string;
+  staerke: string;
+  eigen: boolean;
+  titel: string;
+};
+
 export type KopfKachel = {
   seite: "d1" | "d2";
   aktiv: boolean;
@@ -24,6 +35,8 @@ export type KopfKachel = {
   marken: ReactNode;
   wert: ReactNode;
   wertNote: ReactNode;
+  /** Nur Vierergruppe: alle vier Teams, bester Rang zuerst. */
+  feld?: KopfTeamFeld[] | null;
 };
 
 export function EinsatzlisteKopf({
@@ -61,7 +74,7 @@ export function EinsatzlisteKopf({
             type="button"
             role="tab"
             aria-selected={k.aktiv}
-            className={`elm-dz${k.aktiv ? " is-an" : ""}`}
+            className={`elm-dz${k.aktiv ? " is-an" : ""}${k.feld ? " has-feld" : ""}`}
             style={{ "--dk": k.farbe ?? "var(--bc-gold)" } as React.CSSProperties}
             title={k.titel}
             data-testid={`elm-dz-${k.seite}`}
@@ -83,6 +96,18 @@ export function EinsatzlisteKopf({
               <strong className="bc-t">{k.wert}</strong>
               <small>{k.wertNote}</small>
             </span>
+            {k.feld ? (
+              <span className="elm-feld4" data-testid="elm-gegner-rang">
+                {k.feld.map((t) => (
+                  <span key={t.teamId} className={`elm-feld4__t${t.eigen ? " is-eigen" : ""}`} data-team={t.teamId} data-bc-tip={t.titel}>
+                    {t.logo ? <OptimizedMediaImage src={t.logo} alt="" className="elm-feld4__logo" loading="eager" /> : null}
+                    <b>{t.kuerzel}</b>
+                    <span className="elm-feld4__r">{t.rang}</span>
+                    <span className="elm-feld4__s">Ø {t.staerke}</span>
+                  </span>
+                ))}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
