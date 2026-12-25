@@ -213,7 +213,7 @@ describe("Gespraech mit Forderung (S8)", () => {
       expect(r.gespraech.einig?.klauselVielfaches).toBe(v);
       return letztesGebot()!.rollenFaktor as number;
     };
-    expect(faktor(2)).toBeLessThan(faktor(1.3));
+    expect(faktor(2)).toBeGreaterThan(faktor(1.3));
   });
 
   it("Pronomen und Rollenname folgen dem Geschlecht (Satz der Forderung, Spruch)", () => {

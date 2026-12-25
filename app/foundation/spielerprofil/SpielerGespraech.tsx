@@ -108,7 +108,7 @@ export function SpielerGespraech({
 
   if (!weg.spieler || !ansicht) return null;
   const forderung = ansicht.forderung;
-  // Der Rabatt haengt bei der Ausstiegsklausel an der gewaehlten Hoehe (ueber seinem Wunsch mehr, darunter weniger); sonst der feste Satz vom Server.
+  // Der Rabatt haengt bei der Ausstiegsklausel an der gewaehlten Hoehe (unter seinem Wunsch mehr, darueber weniger); sonst der feste Satz vom Server.
   const folgeProzent = forderung?.ausstieg ? Math.round(ausstiegRabatt(vielfaches, forderung.ausstieg.wunsch) * 1000) / 10 : Math.abs(forderung?.gewaehrtProzent ?? 0);
   const fertig = ansicht.phase === "einig" || ansicht.phase === "standard";
   const wunschGehalt = ansicht.wunsch.gehalt ?? gehalt;
