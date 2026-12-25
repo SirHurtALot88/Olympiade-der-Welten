@@ -7,7 +7,7 @@
    wie vorher. */
 /* GRUNDLAGE DER VOLLFLAECHE (25.12.): dieselben Werte wie in battle-mode.css. Sie stehen auch hier, damit der Vorraum schon im Vollbild
    liegt, wenn jene Datei noch hinter dem rechnenden Server wartet (Seite direkt in der Arena neu geladen). */
-.oly-arena-buehne[data-voll="1"]{position:fixed;top:0;right:0;bottom:0;left:var(--arena-links,0px);z-index:60;display:flex;flex-direction:column;
+.oly-arena-buehne[data-voll="1"]{position:fixed;top:0;right:0;bottom:0;left:var(--arena-links,0px);z-index:var(--z-buehne);display:flex;flex-direction:column;
   min-width:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 38%,#18202c 0%,#0d1219 55%,#07090d 100%)}
 .oly-arena-buehne[data-voll="1"]>.oly-arena-buehne-koerper{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .oly-hud-erlebnis-host{position:absolute;inset:0;z-index:30;pointer-events:none}

@@ -6,6 +6,7 @@
  *
  *   --z-basis    Seitenfläche, Hintergründe
  *   --z-karte    Karten, Zeilen, Kacheln; auch eine Zeile mit offenem Hover
+ *   --z-buehne   Arena in der Vollfläche: über der Seite, gleicher Wert wie in public/mockups/battle-mode.css
  *   --z-hover    Hover-Aufschlüsselungen, Popover, Tooltips der Seite: immer über allen Karten
  *   --z-drawer   Seitenschubladen (Spielerprofil, Disziplin)
  *   --z-dialog   Dialoge und Overlays mit Schleier
@@ -16,6 +17,7 @@
 :root {
   --z-basis: 0;
   --z-karte: 10;
+  --z-buehne: 60;
   --z-hover: 100;
   --z-drawer: 900;
   --z-dialog: 1200;
