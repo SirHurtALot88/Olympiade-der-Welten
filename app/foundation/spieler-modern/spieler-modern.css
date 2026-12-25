@@ -277,9 +277,23 @@
 .spm-vgl .vk h3 { margin: 0; font: 400 calc(1.3 * var(--spu)) / 1.05 var(--bc-haus); color: #fff; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .spm-vgl .vk .zl { display: flex; gap: 0.5em; align-items: center; font-size: calc(0.8 * var(--spu)); color: var(--bc-leise); }
 .spm-vgl .vk .raus { position: absolute; right: 0.5em; top: 0; background: none; border: 0; color: var(--bc-stumm); font-size: calc(1 * var(--spu)); }
-.spm-vgl .d20 { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: calc(0.1 * var(--spu)); height: calc(2.6 * var(--spu)); align-items: end; flex: 1; }
-.spm-vgl .d20 i { display: block; border-radius: 1px; background: var(--bc-stumm); min-height: 2px; }
-.spm-vgl .d20 i.nbl { background: repeating-linear-gradient(135deg, rgba(154, 167, 186, 0.6) 0 0.2em, rgba(154, 167, 186, 0.2) 0.2em 0.4em); }
+/* Netz je Spieler (Zeichnung: spielerprofil/start/netz-zeichnung.css); Ecknamen und Werte liegen als Text darueber. */
+.spm-vgl .vr.spm-netzreihe { align-items: stretch; padding-top: calc(0.3 * var(--spu)); padding-bottom: calc(0.2 * var(--spu)); white-space: normal; }
+.spm-vgl .vr > span.spm-netzzelle { flex-direction: column; justify-content: flex-start; gap: calc(0.15 * var(--spu)); padding: 0 calc(0.3 * var(--spu)); }
+.spm-vgl .vr > span.spm-netzzelle.is-oben { background: rgba(255, 255, 255, 0.035); }
+.spm-netz { position: relative; width: 100%; max-width: calc(25 * var(--spu)); aspect-ratio: 333 / 262; }
+.spm-netz svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.spm-netz__ecke { position: absolute; display: flex; align-items: center; gap: 0.25em; line-height: 1; white-space: nowrap; font-size: calc(0.74 * var(--spu)); cursor: help; }
+.spm-netz__ecke b { font-family: var(--bc-haus); font-style: italic; font-weight: 700; color: var(--bc-creme); }
+.spm-netz__ecke .wk { font-size: 1.12em; min-width: 1.9em; height: 1.35em; }
+.spm-netz__ecke.is-o { transform: translate(-50%, -100%); }
+.spm-netz__ecke.is-u { transform: translate(-50%, 0); }
+.spm-netz__ecke.is-r { flex-direction: column; align-items: flex-start; transform: translate(0, -50%); }
+.spm-netz__ecke.is-l { flex-direction: column; align-items: flex-end; transform: translate(-100%, -50%); }
+.spm-netzfuss { min-height: 1.3em; font-size: calc(0.74 * var(--spu)); color: var(--bc-leise); display: flex; align-items: center; gap: 0.45em; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.spm-netzfuss u { width: 1.3em; height: 0; border-top: 2px dashed var(--nz-b, #c58cff); flex: none; }
+.spm-netzkarte { display: grid; grid-template-columns: auto auto; column-gap: 1.2em; }
+.spm-netzkarte b { justify-self: end; font-variant-numeric: tabular-nums; }
 
 /* ---------- Hover-Tafel der MW-Zelle ---------- */
 .spm-mw { display: inline-flex; align-items: baseline; gap: 0.3em; }

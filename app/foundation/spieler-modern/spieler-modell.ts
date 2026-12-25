@@ -52,6 +52,7 @@ import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
 import { DISZIPLIN_KUERZEL } from "@/lib/ui/disziplin-kuerzel";
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
+import { eignungVon } from "@/lib/foundation/disziplin-netz-modell";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
 import { scoutFremdPotenzialFuer, scoutFremdSichtFuer, spannenText } from "@/lib/scouting/scout-fremd";
 import { spanneMitte, type Spanne } from "@/lib/scouting/scout-spanne";
@@ -265,6 +266,33 @@ export function zeilenSicht(z: Pick<SpielerZeile, "spannen" | "stufe" | "ovr" | 
   if (stufe >= 2) return { sort: sicht.sortWert, text: sicht.text, von: wert, bis: wert, exakt: true };
   const { von, bis } = nebelKorb(wert, stufe === 1 ? 5 : 10);
   return { sort: sicht.sortWert, text: sicht.text, von, bis, exakt: false };
+}
+
+/**
+ * Die Disziplinwerte einer Zeile für das Netz im Vergleich: NUR, was der Betrachter sehen darf. Spannen-Spiel: die Spannen;
+ * im Nebel die Untergrenze der Stufe (`breite` 10 bzw. 5); exakt der Wert wie im Profil (`eignungVon`). So kommt bei
+ * verdeckten Spielern kein wahrer Wert in die Zeichnung.
+ */
+export function netzSeiteAusZeile(
+  z: Pick<SpielerZeile, "id" | "name" | "spannen" | "stufe" | "ovr" | "staerke" | "potenzial" | "ax" | "d" | "at" | "player">,
+  disziplinen: ReadonlyArray<{ id: string }>,
+): { id: string; name: string; werte: Map<string, number | null>; breite: 0 | 5 | 10; spannen: Record<string, Spanne> | null } {
+  if (z.spannen) {
+    const spannen: Record<string, Spanne> = {};
+    disziplinen.forEach((disziplin, index) => {
+      const s = zeilenSicht(z, "d", index);
+      if (s.von != null && s.bis != null) spannen[disziplin.id] = { von: s.von, bis: s.bis, exakt: s.exakt };
+    });
+    return { id: z.id, name: z.name, werte: new Map(), breite: 0, spannen };
+  }
+  const breite = z.stufe >= 2 ? 0 : z.stufe === 1 ? 5 : 10;
+  const werte = new Map(
+    disziplinen.map((disziplin) => {
+      const wert = eignungVon(z.player, disziplin.id);
+      return [disziplin.id, wert == null || breite === 0 ? wert : nebelKorb(wert, breite).von] as const;
+    }),
+  );
+  return { id: z.id, name: z.name, werte, breite, spannen: null };
 }
 
 export function fuehrendeAchse(ax: ReadonlyArray<number | null>): number {
