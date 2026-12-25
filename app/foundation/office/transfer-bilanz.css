@@ -81,7 +81,7 @@
 .tbl .leer b{display:block;font:400 calc(1.5 * var(--tbu))/1.2 var(--tb-haus);color:var(--creme);margin-bottom:calc(.3 * var(--tbu))}
 .tbl .leer svg{font-size:calc(2.6 * var(--tbu));color:var(--gut);margin-bottom:calc(.4 * var(--tbu))}
 /* ===================== TRANSFER-BILANZ DES VORSTANDS (07.12.) ===================== */
-.tbl{--k-rot:#ff7a6e;--k-gruen:#5fd68a;--k-blau:#6fb0ff;--k-gelb:#f3cf5a;--neu:#c9a7ff}
+.tbl{--k-rot:var(--bereich-pow);--k-gruen:var(--bereich-spe);--k-blau:var(--bereich-men);--k-gelb:var(--bereich-soc);--neu:#c9a7ff}
 .tbl .kls{display:inline-flex;align-items:center;gap:calc(.25 * var(--tbu));font-weight:700;font-size:calc(.9 * var(--tbu));color:var(--kf,var(--leise));white-space:nowrap}
 .tbl .kls img{width:calc(1.05 * var(--tbu));height:calc(1.05 * var(--tbu));object-fit:contain;display:inline-block}
 .tbl .rs{display:inline-flex;align-items:center;gap:calc(.22 * var(--tbu));font-size:calc(.86 * var(--tbu));color:var(--leise);white-space:nowrap}

@@ -8567,31 +8567,31 @@ button.selected-roster-pps-axis-sortable:focus-visible {
 }
 
 .class-color-red {
-  --class-chip-bg: linear-gradient(180deg, rgba(211, 83, 72, 0.95), rgba(154, 47, 42, 0.98));
-  --class-chip-border: rgba(255, 165, 150, 0.48);
+  --class-chip-bg: linear-gradient(180deg, color-mix(in srgb, var(--bereich-pow) 88%, #000), color-mix(in srgb, var(--bereich-pow) 62%, #000));
+  --class-chip-border: color-mix(in srgb, var(--bereich-pow-hell) 48%, transparent);
   --class-chip-text: #fff4f2;
-  --class-label-text: #ff7b6e;
+  --class-label-text: var(--bereich-pow);
 }
 
 .class-color-green {
-  --class-chip-bg: linear-gradient(180deg, rgba(109, 176, 105, 0.95), rgba(61, 127, 67, 0.98));
-  --class-chip-border: rgba(175, 239, 168, 0.44);
+  --class-chip-bg: linear-gradient(180deg, color-mix(in srgb, var(--bereich-spe) 88%, #000), color-mix(in srgb, var(--bereich-spe) 62%, #000));
+  --class-chip-border: color-mix(in srgb, var(--bereich-spe-hell) 48%, transparent);
   --class-chip-text: #f6fff4;
-  --class-label-text: #9fe88d;
+  --class-label-text: var(--bereich-spe);
 }
 
 .class-color-blue {
-  --class-chip-bg: linear-gradient(180deg, rgba(91, 145, 218, 0.96), rgba(47, 91, 158, 0.98));
-  --class-chip-border: rgba(176, 207, 255, 0.48);
+  --class-chip-bg: linear-gradient(180deg, color-mix(in srgb, var(--bereich-men) 88%, #000), color-mix(in srgb, var(--bereich-men) 62%, #000));
+  --class-chip-border: color-mix(in srgb, var(--bereich-men-hell) 48%, transparent);
   --class-chip-text: #f4f8ff;
-  --class-label-text: #8fbfff;
+  --class-label-text: var(--bereich-men);
 }
 
 .class-color-yellow {
-  --class-chip-bg: linear-gradient(180deg, rgba(235, 181, 76, 0.98), rgba(198, 133, 35, 0.98));
-  --class-chip-border: rgba(255, 224, 139, 0.52);
+  --class-chip-bg: linear-gradient(180deg, color-mix(in srgb, var(--bereich-soc) 88%, #000), color-mix(in srgb, var(--bereich-soc) 62%, #000));
+  --class-chip-border: color-mix(in srgb, var(--bereich-soc-hell) 48%, transparent);
   --class-chip-text: #211604;
-  --class-label-text: #f5c65b;
+  --class-label-text: var(--bereich-soc);
 }
 
 .class-color-unknown {

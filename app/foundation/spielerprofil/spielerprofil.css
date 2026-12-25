@@ -76,7 +76,7 @@
 .spr-slot [data-testid="spielerprofil-alter-marke"] { display: none; }
 .spr-slot .spr-kn { height: 2em; padding: 0 0.9em; border: 1px solid var(--bc-linie-2); border-radius: 0.4em; font-size: 0.9em; font-weight: 600; color: var(--bc-tinte); display: inline-flex; align-items: center; }
 .spr-marke { font-size: 0.72em; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; padding: 0.15em 0.55em; border-radius: 0.2em; background: rgba(242, 160, 61, 0.18); color: var(--bc-heim); border: 1px solid rgba(242, 160, 61, 0.5); white-space: nowrap; }
-.spr-marke.is-rot { background: rgba(255, 96, 88, 0.16); color: var(--bc-warn); border-color: rgba(255, 96, 88, 0.55); }
+.spr-marke.is-rot { background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 16%, transparent); color: var(--bc-warn); border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent); }
 .spr-marke.is-gruen { background: rgba(98, 211, 148, 0.14); color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.5); }
 .spr-marke.is-grau { background: none; color: var(--bc-leise); border-color: var(--bc-linie-2); }
 .spr-marke.is-gold { background: var(--bc-gold); color: #17120a; border-color: var(--bc-gold); }
@@ -137,7 +137,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-fb__un p { margin: 0.2em 0 0.45em; font-size: 0.98em; color: var(--bc-creme); }
 .spr-fb__tr { display: flex; flex-wrap: wrap; gap: 0.3em; }
 .spr-fb__tr span { font-size: 0.78em; font-weight: 600; padding: 0.1em 0.5em; border-radius: 0.2em; border: 1px solid rgba(98, 211, 148, 0.5); color: var(--bc-gut); background: rgba(6, 8, 12, 0.6); }
-.spr-fb__tr span.is-neg { border-color: rgba(255, 96, 88, 0.5); color: var(--bc-warn); }
+.spr-fb__tr span.is-neg { border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 50%, transparent); color: var(--bc-warn); }
 .spr-fb__tr span.is-nebel { border-color: var(--bc-linie-2); color: var(--bc-leise); }
 .spr-fb__st { display: flex; align-items: center; gap: 0.35em; padding: 0.5em 0.8em; border-top: 1px solid var(--bc-linie); background: rgba(6, 8, 12, 0.82); flex: none; flex-wrap: wrap; }
 .spr-fb__st .spr-sp { flex: 1; }
@@ -155,7 +155,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-zk.is-gut { border-top-color: var(--bc-gut); }
 .spr-zk.is-mittel { border-top-color: var(--bc-acht); }
 .spr-zk.is-schlecht { border-top-color: var(--bc-warn); }
-.spr-zk.is-verletzt { background: linear-gradient(180deg, rgba(255, 96, 88, 0.16), var(--bc-flaeche-1) 70%); border-color: rgba(255, 96, 88, 0.5); border-top-color: var(--bc-warn); }
+.spr-zk.is-verletzt { background: linear-gradient(180deg, color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 16%, transparent), var(--bc-flaeche-1) 70%); border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 50%, transparent); border-top-color: var(--bc-warn); }
 .spr-zk__gross { display: flex; align-items: center; gap: 0.6em; white-space: nowrap; min-width: 0; }
 .spr-zk__gross strong { font-size: 2.5em; line-height: 1; color: var(--bc-creme); }
 .spr-zk__gross .spr-pfeil { font-size: 1.8em; }
@@ -171,7 +171,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-zk__grund span { overflow: hidden; text-overflow: ellipsis; color: var(--bc-tinte); }
 .spr-zk__fuss { font-size: 0.8em; color: var(--bc-leise); white-space: normal; }
 .spr-tage { display: flex; gap: 0.3em; align-items: center; }
-.spr-tage i { flex: 1; height: 1.5em; border-radius: 0.2em; background: rgba(255, 96, 88, 0.25); border: 1px solid rgba(255, 96, 88, 0.6); display: grid; place-items: center; font-weight: 700; font-size: 0.78em; font-style: normal; color: var(--bc-warn); }
+.spr-tage i { flex: 1; height: 1.5em; border-radius: 0.2em; background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 25%, transparent); border: 1px solid color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 60%, transparent); display: grid; place-items: center; font-weight: 700; font-size: 0.78em; font-style: normal; color: var(--bc-warn); }
 .spr-tage i.is-da { background: rgba(98, 211, 148, 0.18); border-color: rgba(98, 211, 148, 0.6); color: var(--bc-gut); }
 .spr-atg { display: flex; flex-direction: column; gap: 0.35em; flex: 1; min-height: 0; }
 .spr-atk { font-size: 0.82em; color: var(--bc-leise); white-space: nowrap; }
@@ -217,7 +217,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-vz small { font-size: 0.78em; color: var(--bc-leise); white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
 .spr-hinweis { font-size: 0.86em; color: var(--bc-leise); padding: 0.45em 0.7em; border: 1px dashed var(--bc-linie-2); border-radius: 0.4em; }
 .spr-hinweis b { color: var(--bc-tinte); }
-.spr-nebel-band { font-size: 0.85em; color: var(--bc-acht); border: 1px dashed rgba(243, 181, 74, 0.5); background: rgba(243, 181, 74, 0.07); padding: 0.4em 0.7em; border-radius: 0.4em; flex: none; }
+.spr-nebel-band { font-size: 0.85em; color: var(--bc-acht); border: 1px dashed color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 50%, transparent); background: color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 7%, transparent); padding: 0.4em 0.7em; border-radius: 0.4em; flex: none; }
 
 /* ---------- Leistung ---------- */
 
@@ -259,7 +259,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-ent .spr-vor .hgx + .spr-knreihe { margin-top: 0.7em; }
 /* Zweitknoepfe wie auf der Vertraege-Seite (22.12.): sichtbarer Rahmen statt nacktem Text, Verkaufen rot. */
 .spr-ent > .spr-knreihe > .spr-kn:not(.is-gold):not(:disabled) { background: var(--bc-flaeche-3); border: 1px solid var(--bc-leise); padding: 0 0.9em; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
-.spr-ent > .spr-knreihe > .spr-kn.is-verkauf:not(:disabled) { color: var(--bc-warn); border-color: rgba(255, 96, 88, 0.55); }
+.spr-ent > .spr-knreihe > .spr-kn.is-verkauf:not(:disabled) { color: var(--bc-warn); border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent); }
 .spr-ent > .spr-knreihe > .spr-kn:not(.is-gold):hover:not(:disabled) { border-color: var(--bc-gold); }
 .spr-staffel { display: flex; flex-direction: column; flex: none; }
 
@@ -279,7 +279,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-dr-fig { min-height: 0; min-width: 0; }
 .spr-dr-fig .spr-fb { flex: 1; }
 .spr-dr-status { padding: 0.5em 0.8em; border-radius: 0.5em; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-1); font-size: 0.95em; display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap; }
-.spr-dr-status.is-verletzt { border-color: rgba(255, 96, 88, 0.55); background: rgba(255, 96, 88, 0.12); color: var(--bc-warn); font-weight: 700; }
+.spr-dr-status.is-verletzt { border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent); background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 12%, transparent); color: var(--bc-warn); font-weight: 700; }
 .spr-dr-d20 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3em; flex: none; }
 .spr-dr-d20 button { text-align: left; padding: 0.25em 0.45em; border-radius: 0.3em; border: 1px solid var(--bc-linie); border-left: 0.2em solid var(--ax); background: var(--bc-flaeche-1); min-width: 0; display: flex; flex-direction: column; }
 .spr-dr-d20 button:hover { border-color: var(--bc-gold); border-left-color: var(--ax); }
@@ -322,7 +322,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-dr-grund { display: flex; justify-content: space-between; gap: 0.4em; white-space: nowrap; }
 .spr-dr-grund span { overflow: hidden; text-overflow: ellipsis; }
 .spr-dr-hinweis { flex: none; padding: 0.45em 0.7em; border-radius: 0.4em; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-1); font-size: 0.88em; color: var(--bc-tinte); }
-.spr-dr-hinweis.is-rot { border-color: rgba(255, 96, 88, 0.55); background: rgba(255, 96, 88, 0.12); color: var(--bc-warn); font-weight: 600; }
+.spr-dr-hinweis.is-rot { border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent); background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 12%, transparent); color: var(--bc-warn); font-weight: 600; }
 .spr-dr-achsen { display: flex; flex-direction: column; gap: 0.35em; }
 .spr-dr-achse { padding: 0.3em 0.55em 0.35em; border-left: 0.2em solid var(--ax); background: var(--bc-flaeche-1); border-radius: 0.3em; }
 .spr-dr-achse__kopf { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 2em; gap: 0.5em; align-items: center; }
@@ -370,7 +370,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-dr-pz i { display: inline-block; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--ax); margin-right: 0.45em; }
 .spr-dr-pz > small { color: var(--bc-stumm); text-align: right; }
 .spr-dr-pz strong { text-align: right; color: var(--bc-creme); }
-.spr-dr-pz.is-verletzt { background: rgba(255, 96, 88, 0.08); }
+.spr-dr-pz.is-verletzt { background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 8%, transparent); }
 .spr-dr-pz .spr-halb { margin-left: 0.5em; color: var(--bc-warn); }
 .spr-dr-gehalt { display: flex; flex-direction: column; padding: 0.1em 0 0.25em; }
 .spr-dr-gehalt strong { font-size: 2.1em; line-height: 1; color: var(--bc-creme); }
@@ -385,7 +385,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-belast__punkt { fill: var(--bc-gold); }
 .spr-belast__punkt.is-rot { fill: var(--bc-warn); }
 .spr-belast__zone { stroke: var(--bc-linie); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
-.spr-belast__zone.is-rot { stroke: rgba(255, 96, 88, 0.55); }
+.spr-belast__zone.is-rot { stroke: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent); }
 .spr-belast small { color: var(--bc-stumm); font-size: 0.82em; }
 .spr-belast--leer { color: var(--bc-stumm); font-size: 0.85em; }
 
@@ -428,7 +428,7 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-bz-leiste i[data-platz="-1"] { margin-right: 0.45em; }
 .spr-bz-leiste i.is-an { border-color: transparent; }
 .spr-bz-narbe { font-size: 0.68em; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; padding: 0.1em 0.5em; border-radius: 0.2em; border: 1px solid; white-space: nowrap; }
-.spr-bz-narbe.is-alt { color: var(--bc-warn); border-color: rgba(255, 96, 88, 0.55); background: rgba(255, 96, 88, 0.1); }
+.spr-bz-narbe.is-alt { color: var(--bc-warn); border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent); background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 10%, transparent); }
 .spr-bz-narbe.is-gut { color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.5); background: rgba(98, 211, 148, 0.1); }
 .spr-bz-satz { grid-area: satz; margin-top: 0.4em; font-size: 0.9em; color: var(--bc-leise); line-height: 1.3; }
 .spr-bz-satz b { color: var(--bc-creme); font-weight: 600; }
@@ -490,8 +490,8 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-angebot .spr-kn:not(.is-gold) { background: var(--bc-flaeche-3); border-color: var(--bc-leise); }
 .spr-ent .spr-angebot .spr-kn:not(.is-gold):disabled { border-color: var(--bc-linie-2); }
 .spr-ent .spr-angebot-spruch { margin: 0; padding: 0.35em 0.7em; border-left: 3px solid var(--bc-gold, #d6a84a); background: var(--bc-flaeche); font-style: italic; color: var(--bc-tinte); }
-.spr-ent .spr-angebot-spruch.is-letztes { border-left-color: var(--stufe-orange, #f2a03d); }
-.spr-ent .spr-angebot-spruch.is-geplatzt { border-left-color: var(--stufe-rot, #ff6058); }
+.spr-ent .spr-angebot-spruch.is-letztes { border-left-color: var(--stufe-orange); }
+.spr-ent .spr-angebot-spruch.is-geplatzt { border-left-color: var(--stufe-rot); }
 
 /* Startseite: Blättern mit Stand „5 von 13 im Kader“ und Skala-Schalter im Regieband (Mockup 19.12.) */
 .spr-slot--start { gap: 0.8em; justify-content: flex-start; padding-left: 0.4em; }

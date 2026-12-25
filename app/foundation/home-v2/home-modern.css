@@ -56,7 +56,7 @@
 .hm-chip-gut{border-color:var(--stufe-gruen);color:var(--stufe-gruen);background:rgba(98,211,148,.1)}
 .hm-chip-warn{border-color:var(--stufe-orange);color:var(--stufe-orange);background:rgba(247,154,62,.1)}
 .hm-chip-schlecht{border-color:var(--stufe-rot);color:var(--stufe-rot);background:rgba(238,69,64,.1)}
-.hm-chip-neu{background:var(--stufe-blau);border-color:var(--stufe-blau);color:var(--stufe-dunkel)}
+.hm-chip-neu{background:var(--gold);border-color:var(--gold);color:var(--stufe-dunkel)}
 .hm-chip-zu{color:var(--stumm);border-color:var(--linie)}
 .hm-zw{margin:.2em 0 .3em;display:flex;align-items:baseline;gap:.6em;flex:none;min-width:0}
 .hm-zw small{color:var(--stumm);font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -131,15 +131,15 @@
 .hm-bz{display:grid;grid-template-columns:1.45em 11em minmax(0,1fr) 2.2em;column-gap:.5em;align-items:center;flex:1 1 1.75em;min-height:1.5em;max-height:2.6em;border-top:1px solid rgba(244,230,196,.07);cursor:pointer}
 .hm-bz>b{text-align:right;font-size:.95em}
 .hm-sn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hm img.hm-kik{width:1em;height:1em;vertical-align:-.12em;margin-right:.3em;display:inline-block}
 .hm-fuell{display:block;height:.5em;border-radius:.2em;background:#2a3344;overflow:hidden}
 .hm-fuell i{display:block;height:100%;background:var(--stufe-gelb)}
-.hm-fuell i.hm-hoch{background:var(--stufe-orange)}
 
 /* Was zu tun ist */
 .hm button.hm-tun{display:grid;grid-template-columns:.3em minmax(0,1fr) 6.4em 6.6em;column-gap:.75em;align-items:center;padding:.36em .1em;border-top:1px solid rgba(244,230,196,.09);flex:none;text-align:left;width:100%}
 .hm-tun>i{align-self:stretch;border-radius:.15em;background:#3a4458}
-.hm-tun.hm-jetzt>i{background:var(--stufe-blau)} .hm-tun.hm-warn>i{background:var(--stufe-orange)} .hm-tun.hm-zeit>i{background:#3a4458}
-.hm button.hm-tun.hm-jetzt{background:rgba(92,208,255,.06)}
+.hm-tun.hm-jetzt>i{background:var(--gold)} .hm-tun.hm-warn>i{background:var(--stufe-orange)} .hm-tun.hm-zeit>i{background:#3a4458}
+.hm button.hm-tun.hm-jetzt{background:rgba(240,195,90,.07)}
 .hm button.hm-tun:hover{background:rgba(244,230,196,.05)}
 .hm-tun>div{min-width:0}
 .hm .hm-tun h4{font-family:var(--zahl);font-style:normal;font-size:1.06em;font-weight:700;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

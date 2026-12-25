@@ -13,7 +13,7 @@
   --linie:rgba(244,230,196,.13);--linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4;--gold:#f0c35a;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;
   --heim:#F2A03D;--gast:#45B0C9;--drei:#B58BE8;--vier:#EC7AA6;--gut:#62d394;--warn:#ff6058;
-  --k-red:#ea6a5c;--k-green:#5fcf86;--k-blue:#62a8f2;--k-yellow:#f0c35a;
+  --k-red:var(--bereich-pow);--k-green:var(--bereich-spe);--k-blue:var(--bereich-men);--k-yellow:var(--bereich-soc);
   --haus:var(--schrift-haus);
   --zahl:var(--schrift-zahl);
   --glas:rgba(8,11,17,.84);

@@ -16,9 +16,9 @@
   --tinte: #eef2f8;
   --leise: #9aa7ba;
   --stumm: #66738a;
-  --gut: #62d394;
-  --warn: #ff6058;
-  --acht: #f3b54a;
+  --gut: var(--richtung-gut);
+  --warn: var(--richtung-schlecht);
+  --acht: var(--stufe-orange);
   --kpt-red: #e8695c;
   --kpt-green: #5fcf8f;
   --kpt-blue: #62a6ec;
@@ -142,8 +142,8 @@
 }
 .kpt-trait.n {
   color: var(--warn);
-  border-color: rgba(255, 96, 88, 0.45);
-  background: rgba(255, 96, 88, 0.08);
+  border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 45%, transparent);
+  background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 8%, transparent);
 }
 .kpt-rolle {
   display: inline-block;
@@ -589,7 +589,7 @@ table.kpt-kt {
   border-color: rgba(98, 211, 148, 0.35);
 }
 .kpt-klartext .w {
-  border-color: rgba(255, 96, 88, 0.35);
+  border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 35%, transparent);
 }
 .kpt-klartext .kpt-gk {
   display: block;
@@ -910,7 +910,7 @@ table.kpt-vt {
   color: var(--gut);
 }
 .kpt-mo.n {
-  border-color: rgba(255, 96, 88, 0.45);
+  border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 45%, transparent);
   color: var(--warn);
 }
 .kpt-post {
@@ -946,9 +946,9 @@ table.kpt-vt {
 .kpt-kosten {
   margin-top: calc(1.2 * var(--ku));
   padding: calc(1.1 * var(--ku)) calc(1.3 * var(--ku));
-  border: 1px solid rgba(243, 181, 74, 0.45);
+  border: 1px solid color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 45%, transparent);
   border-radius: calc(0.8 * var(--ku));
-  background: rgba(243, 181, 74, 0.06);
+  background: color-mix(in srgb, var(--bc-acht, var(--stufe-orange)) 6%, transparent);
   font-size: calc(1.5 * var(--ku));
   line-height: 1.3;
 }

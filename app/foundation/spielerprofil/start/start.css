@@ -18,7 +18,7 @@
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
 }
-.sps-kopf.is-verletzt { border-color: rgba(255, 96, 88, 0.5); background: linear-gradient(100deg, rgba(255, 96, 88, 0.14), var(--bc-flaeche-1) 55%); }
+.sps-kopf.is-verletzt { border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 50%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 14%, transparent), var(--bc-flaeche-1) 55%); }
 .sps-bildname { display: flex; gap: 0.8em; align-items: stretch; min-width: 0; }
 .sps-wer { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.32em; min-width: 0; overflow: hidden; }
 .spr .sps-kopf .sps-name { margin: 0 0 -0.16em; padding-bottom: 0.16em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.5em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -71,7 +71,7 @@
 .sps-gross::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 0.14em rgba(244, 230, 196, 0.16), inset 0 -5em 4em -3em rgba(0, 0, 0, 0.55); border-radius: var(--bc-r); pointer-events: none; }
 .sps-gross.is-verletzt .sps-gross__bild { filter: grayscale(0.6) brightness(0.8); }
 .sps-nr { position: absolute; left: 0; top: 0; z-index: 1; background: var(--bc-gold); color: #17120a; font-weight: 700; font-size: 0.86em; letter-spacing: 0.06em; padding: 0.14em 0.6em 0.18em; border-bottom-right-radius: 0.35em; }
-.sps-gross__band { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; text-align: center; background: rgba(255, 96, 88, 0.85); color: #fff; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.2em 0; }
+.sps-gross__band { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; text-align: center; background: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 85%, transparent); color: #fff; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.2em 0; }
 .sps-gross__band small { display: block; font-size: 0.72em; font-weight: 600; letter-spacing: 0.06em; }
 
 /* ---------- Attribute ---------- */
@@ -129,7 +129,7 @@
 .sps-gr--mittel em { font-size: 0.46em; }
 .sps-neb { display: flex; flex-direction: column; gap: 0.2em; font-size: 0.95em; color: var(--bc-leise); white-space: nowrap; }
 .sps-neb b { color: var(--bc-tinte); }
-.sps-ppk .wk { align-self: flex-end; margin-bottom: 0.15em; }
+.sps-gr .wk { padding: 0 0.12em; vertical-align: baseline; }
 
 .sps-lbreit { flex: 1; min-height: 0; display: grid; grid-template-columns: 20em minmax(0, 1fr); gap: 0 1.3em; }
 .sps-lsp { display: flex; flex-direction: column; gap: 0.5em; min-height: 0; min-width: 0; }
@@ -290,7 +290,6 @@
 
 /* Die PP-Marke („Spitze“) bleibt in ihrer Spalte: der Platz-Satz bricht um, statt sie auf das Diagramm zu schieben. */
 .sps-leistung .sps-neb { white-space: normal; flex: 1 1 0; min-width: 0; }
-.sps-leistung .sps-ppk > .wk { flex: none; }
 
 /* Verläufe im Kopf (Chris, 25.12.): Marktwert seit dem Kauf, Gehaltsforderung, „Leistung in den Spielen“. */
 .sps-kz > div.is-hover, .sps-zl--hover { cursor: help; }

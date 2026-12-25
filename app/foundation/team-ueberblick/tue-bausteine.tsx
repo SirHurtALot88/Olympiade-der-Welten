@@ -61,7 +61,7 @@ export function OvrWert({ ovr, ovrLiga, sicht, text = null, feld }: { ovr: numbe
   if (text != null) {
     return (
       <span className="tue-ovr" data-testid="tue-ovr-wert" title="Stärke aus deinem Scouting (Spanne)">
-        <WertKaestchen ohneHover wert={ovr} skala="liga" feld={feld ?? []} text={text} />
+        <WertKaestchen ohneHover nebel wert={ovr} skala="liga" feld={feld ?? []} text={text} />
       </span>
     );
   }

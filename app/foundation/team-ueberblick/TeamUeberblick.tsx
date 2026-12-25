@@ -259,7 +259,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
             <>
               <SkalaSchild skala="liga" name={feldName} />
               <span className="tsm-tag">{modell.spielerZahl} Spieler</span>
-              <span className="tue-hinweis">Klick auf einen Spieler öffnet sein Profil</span>
+              <span className="tue-hinweis">Klick auf den Namen öffnet das Profil</span>
               <span className="tsm-chips tue-ansicht" role="group" aria-label="Ansicht">
                 <button type="button" aria-pressed={ansicht === "bilder"} className={ansicht === "bilder" ? "an" : undefined} onClick={() => setAnsicht("bilder")} data-testid="ue-ansicht-bilder">
                   Bilder
@@ -321,7 +321,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                           <img src={getDisciplineIconSrc(d.id, d.name) as string} alt="" width={20} height={20} loading="lazy" />
                         ) : null}
                         <span>{d.name}</span>
-                        <b className="bc-t">{d.text}</b>
+                        <WertKaestchen ohneHover wert={d.sortWert} skala="liga" grenzen={d.grenzen} nebel={d.nebel} text={d.text} />
                       </span>
                     ) : null,
                   )}

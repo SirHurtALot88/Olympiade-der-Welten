@@ -1,4 +1,5 @@
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
+import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
@@ -2769,11 +2770,12 @@ function verhandlungsZusatz(input: {
     const abgang = (exit.exitValue ?? 0) - ersatzKosten(kontext.spieler);
     vertragswertUrteil = { wert: roundMoney(wert) ?? 0, abgang: roundMoney(abgang) ?? 0, lohnt: wert > abgang };
   }
+  const verhandlungsInfo = baueVerhandlungsInfo({ gameState, viewerTeamId: input.teamId, player: input.player, rosterEntry: input.rosterEntry });
   return {
-    verhandlungsInfo: baueVerhandlungsInfo({ gameState, viewerTeamId: input.teamId, player: input.player, rosterEntry: input.rosterEntry }),
+    verhandlungsInfo,
     abgang: {
       verkaufswert: exit.exitValue ?? null,
-      marktwert: exit.marketValueAtExit ?? null,
+      marktwert: (marktwertModellAktivFuer(gameState) ? verhandlungsInfo.marktwert : exit.marketValueAtExit) ?? null,
       // Freigeben (sofort zum Verkaufswert) geht nur bei einem ausgelaufenen Vertrag; sonst laeuft er zum Saisonende aus (Verkauf am Vertragsende).
       freigabeMoeglich:
         (input.rosterEntry.contractLength ?? 1) <= 0 ||

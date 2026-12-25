@@ -22,6 +22,7 @@ import { marktwertAnzeigeMitte, marktwertAnzeigeText } from "@/lib/marktwert/mar
 import { scoutFremdSichtFuer, scoutKaderwertSpanneFuer, spannenText } from "@/lib/scouting/scout-fremd";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import { achseDerDisziplin, ligaFeldJeKader, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
+import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { baueTransferChronik, chronikArt, saisonNr } from "@/lib/foundation/transfer-chronik";
@@ -36,7 +37,17 @@ export const UEBERBLICK_TRANSFERS = 4;
 /** Zeilen der „Tabelle um das Team“: zwei davor, zwei danach. */
 export const UEBERBLICK_TABELLE_RADIUS = 2;
 
-export type UeberblickDisziplin = { id: string; name: string; text: string; sortWert: number };
+export type UeberblickDisziplin = {
+  id: string;
+  name: string;
+  text: string;
+  /** Exakter Wert, Mitte der Scouting-Spanne oder Untergrenze im Nebel; danach richten sich Reihenfolge und Stufenfarbe. */
+  sortWert: number;
+  /** Spanne bzw. Nebel: das Kästchen ist gestrichelt. */
+  nebel?: boolean;
+  /** Stufengrenzen der Skala „Liga“ (beste sechs je Kader); nur an den gezeigten stärksten Disziplinen. */
+  grenzen?: number[] | null;
+};
 
 export type UeberblickKaderZeile = {
   playerId: string;
@@ -220,14 +231,30 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       const d = spannen?.[id];
       if (spannen && !d) continue;
       if (d) {
-        liste.push({ id, name: disziplinName.get(id) ?? id, text: spannenText(d), sortWert: spanneMitte(d) });
+        liste.push({ id, name: disziplinName.get(id) ?? id, text: spannenText(d), sortWert: spanneMitte(d), nebel: true });
         continue;
       }
       const sicht = sichtbarerWert(wert, stufe);
-      liste.push({ id, name: disziplinName.get(id) ?? id, text: sicht.text, sortWert: sicht.sortWert });
+      liste.push({ id, name: disziplinName.get(id) ?? id, text: sicht.text, sortWert: sicht.sortWert, nebel: stufe < 2 });
     }
     return liste.sort(vergleicheDisziplin);
   };
+
+  // Vergleichsfeld „Liga“ je Disziplin. Verdeckt ohne den gezeigten Spieler selbst (wie im Profil): sonst verschöbe sein wahrer Wert die Grenzen.
+  const grenzenCache = new Map<string, number[] | null>();
+  const grenzenFuer = (disziplinId: string, ohnePlayerId: string | null): number[] | null => {
+    const key = `${disziplinId}|${ohnePlayerId ?? ""}`;
+    let g = grenzenCache.get(key);
+    if (g === undefined) {
+      g = stufe7GrenzenAusFeld(
+        ligaFeldJeKader(gameState, teamId, (id) => (id === ohnePlayerId ? null : spielerVon.get(id)?.disciplineRatings?.[disziplinId])),
+      );
+      grenzenCache.set(key, g);
+    }
+    return g;
+  };
+  const mitFarbe = (d: UeberblickDisziplin | undefined, playerId: string): UeberblickDisziplin | null =>
+    d ? { ...d, grenzen: grenzenFuer(d.id, d.nebel ? playerId : null) } : null;
 
   const jetzt = saisonNr(gameState.season?.id);
   const staerkeVon = new Map(data.players.map((p) => [p.playerId, sichtVon(p.playerId)] as const));
@@ -263,8 +290,8 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       pps: p.pps,
       mvs: p.mvs,
       ovrRang: staerkeVon.get(p.playerId) ? null : (p.ovrRank ?? null),
-      staerkste: dz[0] ?? null,
-      zweitStaerkste: dz[1] ?? null,
+      staerkste: mitFarbe(dz[0], p.playerId),
+      zweitStaerkste: mitFarbe(dz[1], p.playerId),
       marktwert: mwVerdecktVon(p.playerId)?.von ?? p.marketValue,
       marktwertText: mwVerdecktVon(p.playerId) ? marktwertAnzeigeText(mwVerdecktVon(p.playerId)!, 0) : null,
       gehaltText: endlich(roh) ? (stufe >= 2 ? String(Math.round(roh * 10) / 10).replace(".", ",") : formatSpanne(gehaltsStufe4(roh))) : null,

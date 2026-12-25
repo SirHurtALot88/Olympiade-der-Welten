@@ -48,7 +48,8 @@
 .oly-sw .sw-band .sw-oben{display:grid;grid-template-columns:minmax(0,1fr) calc(25*var(--u)) calc(25*var(--u)) calc(27*var(--u));height:calc(6.4*var(--u))}
 .oly-sw .sw-tm{display:flex;align-items:center;gap:calc(.9*var(--u));padding:0 calc(1.1*var(--u));min-width:0;background:linear-gradient(90deg,rgba(240,195,90,.22),transparent);border-left:calc(.35*var(--u)) solid var(--gold)}
 .oly-sw .sw-tm>img{width:calc(4.3*var(--u));height:calc(4.3*var(--u));border-radius:calc(.5*var(--u));border:1px solid var(--linie-2);object-fit:cover;flex:none}
-.oly-sw .sw-tm h2{margin:0;font:400 calc(2.15*var(--u))/1.05 var(--haus);color:#fff;white-space:nowrap}
+.oly-sw .sw-tm>div{min-width:0}
+.oly-sw .sw-tm h2{margin:0;font:400 calc(2.15*var(--u))/1.05 var(--haus);color:#fff;overflow-wrap:anywhere}
 .oly-sw .sw-tm p{margin:calc(.3*var(--u)) 0 0;display:flex;gap:calc(.4*var(--u));align-items:center;font-size:calc(.9*var(--u));color:var(--leise);white-space:nowrap}
 .oly-sw .sw-marke{display:inline-flex;align-items:center;font-size:calc(.7*var(--u));letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:calc(.14*var(--u)) calc(.5*var(--u));border-radius:calc(.2*var(--u));white-space:nowrap;line-height:1.2}
 .oly-sw .sw-marke.sw-du{background:var(--gold);color:#17120a}
@@ -64,11 +65,11 @@
 .oly-sw .sw-sp .sw-erg b{font-size:calc(3.1*var(--u));font-weight:700;line-height:1;color:var(--stumm);font-variant-numeric:tabular-nums}
 .oly-sw .sw-sp .sw-erg b.sw-vorn{color:#fff}
 .oly-sw .sw-sp .sw-erg em{font-style:normal;font-size:calc(2*var(--u));color:var(--stumm);line-height:1}
-.oly-sw .sw-tm .sw-geg{margin-left:auto;text-align:right;line-height:1.15;white-space:nowrap}
+.oly-sw .sw-tm .sw-geg{margin-left:auto;text-align:right;line-height:1.15}
 .oly-sw .sw-tm .sw-geg small{display:block;font-size:calc(.8*var(--u));color:var(--leise)}
 .oly-sw .sw-tm .sw-geg span{display:flex;align-items:center;justify-content:flex-end;gap:calc(.45*var(--u));margin:calc(.15*var(--u)) 0}
 .oly-sw .sw-tm .sw-geg img{width:calc(1.7*var(--u));height:calc(1.7*var(--u));border-radius:calc(.3*var(--u));border:1px solid var(--linie-2)}
-.oly-sw .sw-tm .sw-geg b{font:400 calc(1.15*var(--u))/1.1 var(--haus);color:var(--tinte)}
+.oly-sw .sw-tm .sw-geg b{min-width:0;font:400 calc(1.15*var(--u))/1.1 var(--haus);color:var(--tinte);overflow-wrap:anywhere}
 .oly-sw .sw-sp .sw-urt{align-self:center;text-align:right;line-height:1.05;white-space:nowrap}
 .oly-sw .sw-sp .sw-urt b{display:block;font:400 calc(1.55*var(--u))/1 var(--haus)}
 .oly-sw .sw-sp .sw-urt small{font-size:calc(.95*var(--u));font-weight:700;color:var(--creme)}
