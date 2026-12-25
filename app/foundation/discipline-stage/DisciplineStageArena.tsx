@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildPlayerSeasonAwards } from "@/lib/foundation/player-season-awards";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { istZustandUnbekannt } from "@/lib/foundation/antwort-als-json";
@@ -738,6 +738,11 @@ export default function DisciplineStageArena({
   }, [disciplines, gameState, matchdayId]);
 
   const [disciplineId, setDisciplineId] = useState<string>(defaultDisciplineId);
+  // Fuer den Nachlade-Poll: er soll beim Wechsel der Disziplin nicht neu anlaufen.
+  const gezeigteDisziplinRef = useRef(disciplineId);
+  useEffect(() => {
+    gezeigteDisziplinRef.current = disciplineId;
+  }, [disciplineId]);
   const [mode, setMode] = useState<"real" | "random">("real");
   const [seed, setSeed] = useState<number>(1);
 
@@ -1064,6 +1069,24 @@ export default function DisciplineStageArena({
       }
     };
 
+    const uebernehme = (payloadJson: Awaited<ReturnType<typeof holeJson>>) => {
+      const enginePreview = payloadJson?.resolvePreview?.preview ?? null;
+      if (!enginePreview) return;
+      setPreview(enginePreview);
+      setBriefingItems(Array.isArray(payloadJson?.briefingStandings?.items) ? payloadJson.briefingStandings.items : []);
+      setStandingsItems(Array.isArray(payloadJson?.standingsPreview?.items) ? payloadJson.standingsPreview.items : []);
+    };
+    // Die gezeigte Disziplin ist fertig, die andere rechnet noch (25.12.): ihre Zeilen einmal vorab holen, dann steht die Arena schon.
+    let teilGeholtFuer: string | null = null;
+    const holeTeil = async (fertig: string[]) => {
+      const gezeigt = gezeigteDisziplinRef.current;
+      if (!gezeigt || teilGeholtFuer === gezeigt || !fertig.includes(gezeigt)) return;
+      const payloadJson = await holeJson(detailQuery);
+      if (controller.signal.aborted || !payloadJson?.arenaVorlauf?.teilFertig?.includes(gezeigt)) return;
+      teilGeholtFuer = gezeigt;
+      uebernehme(payloadJson);
+    };
+
     const pollEinmal = async () => {
       versuch += 1;
       try {
@@ -1072,7 +1095,8 @@ export default function DisciplineStageArena({
         const nextStatus: ArenaVorlaufStatus | null = statusJson?.arenaVorlauf?.status ?? null;
         setArenaVorlaufFortschritt(statusJson?.arenaVorlauf?.fortschritt ?? null);
         if (nextStatus === "in_progress") {
-          naechsterVersuchOderAufgeben();
+          await holeTeil(statusJson?.arenaVorlauf?.fortschritt?.fertig ?? []);
+          if (!controller.signal.aborted) naechsterVersuchOderAufgeben();
           return;
         }
         // Fertig ("ready"/"failed") ODER der Server kennt gar keinen Vorlauf mehr (z. B. nach
@@ -1090,13 +1114,11 @@ export default function DisciplineStageArena({
         if (payloadJson?.context) {
           setMatchdayArenaBaseBundle(sessionKey, payloadJson);
         }
-        const enginePreview = payloadJson?.resolvePreview?.preview ?? null;
-        if (enginePreview) {
-          setPreview(enginePreview);
-          setBriefingItems(Array.isArray(payloadJson?.briefingStandings?.items) ? payloadJson.briefingStandings.items : []);
-          setStandingsItems(Array.isArray(payloadJson?.standingsPreview?.items) ? payloadJson.standingsPreview.items : []);
-        }
-        setArenaVorlaufStatus(detailStatus);
+        // Läuft Disziplin 1 schon, darf das Übernehmen das Spiel nicht anhalten: React zeichnet es in kleinen Stücken dazwischen.
+        startTransition(() => {
+          uebernehme(payloadJson);
+          setArenaVorlaufStatus(detailStatus);
+        });
       } catch {
         // Netzwerk-/HTTP-Fehler: nicht hart scheitern lassen, der naechste Tick versucht es
         // erneut -- die bereits gezeigte Vorschau bleibt in jedem Fall stehen.
