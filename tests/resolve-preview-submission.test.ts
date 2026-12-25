@@ -124,3 +124,29 @@ describe("Aufstellungs-Fingerabdruck", () => {
     ).toBe(buildResolvePreviewLineupFingerprint(makePreview({ lineup: { "B-B": ["p2"], "A-A": ["p1"] } })));
   });
 });
+
+/**
+ * GEMELDET VON CHRIS (25.12.): Spieltag 5, Disziplin 2 (Time Trial) hatte kein Arena-Spiel, nur „Disziplin werten“. Der Vorlauf hatte beide
+ * Spiele gerechnet; die beim Werten von Disziplin 1 eingereichte Teil-Vorschau (Disziplin 2 noch ohne Spiel) überschrieb den Stand.
+ */
+describe("Teil-Vorschau während des Arena-Vorlaufs", () => {
+  function mitQuelle(preview: LegacyMatchdayResolvePreview, quelle: string): LegacyMatchdayResolvePreview {
+    for (const zeile of preview.disciplinePreviews[0]!.teamResults) zeile.resolutionSource = quelle as never;
+    return preview;
+  }
+
+  it("überschreibt ein fertiges Arena-Spiel des Servers nicht", () => {
+    const serverPreview = mitQuelle(makePreview({}), "arena");
+    const decision = decideResolvePreviewToBook({ submitted: mitQuelle(makePreview({}), "pps_duell"), serverPreview, scope: SCOPE });
+
+    expect(decision.preview).toBe(serverPreview);
+    expect(decision.rejectedReason).toBe("submitted_preview_missing_arena_result");
+  });
+
+  it("nimmt die gezeigte Preview, wenn sie dieselben Arena-Spiele trägt", () => {
+    const shown = mitQuelle(makePreview({ score: 92.2 }), "arena");
+    const decision = decideResolvePreviewToBook({ submitted: shown, serverPreview: mitQuelle(makePreview({}), "arena"), scope: SCOPE });
+
+    expect(decision.preview).toBe(shown);
+  });
+});
