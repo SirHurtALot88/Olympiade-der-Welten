@@ -23,8 +23,6 @@ import {
   obergrenze,
   schrittGroesse,
   ausbauVorschau,
-  dauerkartenBasis,
-  dauerkartenGeld,
   gesamtPlaetze,
   leiterZeile,
   maxSchritte,
@@ -37,7 +35,10 @@ import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { fanGruendeAnzeige } from "@/lib/arena/fan-modell";
 import type { ArenaFanGrund } from "@/lib/arena/arena-typen";
+import SaisonstartHinweis from "@/app/foundation/saisonstart/SaisonstartHinweis";
+import { saisonstartStand } from "@/lib/foundation/saisonstart-wahlen";
 import {
+  dauerkartenFuer,
   heimSpieltage,
   heimspieleDerSaison,
   holeArenaStand,
@@ -130,7 +131,9 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
   const wenigVoll = ARENA_BEREICHE.filter((b) => vorschau.zeilen.find((z) => z.bereich === b)?.schritte && vorschau.zeilen.find((z) => z.bereich === b)?.nichtVoll);
   const geplant = ARENA_BEREICHE.some((b) => plan[b] > 0);
   const empfohlen = kiHinweis ? ARENA_BEREICHE.filter((b) => (kiHinweis.schritte[b] ?? 0) > 0) : [];
-  const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => dauerkartenGeld(stand.plaetze, s, liga1, heim, stand.massstab, dauerkartenBasis(stand)));
+  // Dieselbe Rechnung wie Wahl und Buchung (mit Liga-Faktor); die gewaehlte Stufe zeigt, was wirklich in die Kasse ging.
+  const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => (dauer?.stufe === s ? dauer.geld : dauerkartenFuer(gameState, teamId, s).geld));
+  const dauerOffen = dauerKannWaehlen && saisonstartStand(gameState, teamId, "dauerkarten") === "offen";
   const voll = volleHausSaison(stand.plaetze, liga1, heim, stand.massstab);
   const schritt = schrittGroesse(stand.massstab);
   const hoechstens = obergrenze(stand.massstab);
@@ -211,6 +214,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
         <section className="fin-sd" data-testid="arena-dauerkarten">
           <div className="fin-kopf">Dauerkarten<small>einmal je Saison · vor Spieltag 1</small></div>
           <div className="fin-in">
+            {dauerOffen ? <SaisonstartHinweis art="dauerkarten" gameState={gameState} teamId={teamId} onArenaAktion={onAktion} /> : null}
             <div className="fin-seg" role="group" aria-label="Dauerkarten-Stufe">
               {DAUERKARTEN_STUFEN.map((s) => (
                 <button key={s} type="button" aria-pressed={dauer?.stufe === s} disabled={!dauerKannWaehlen} onClick={() => waehleDauer(s)}>
@@ -219,10 +223,11 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
               ))}
             </div>
             <div className="arena-hoch"><span><b>Rabatt {Math.round(DAUERKARTEN_RABATT * 100)} %</b> auf den Tagespreis</span></div>
-            <div className="arena-hoch"><b className="bc-t plus">{dauer ? `+${zahl(dauer.geld)}` : "–"}</b><span>C {dauer ? "in die Kasse" : "noch nicht gewählt"}{dauer?.standard ? " (Standard)" : ""}</span></div>
+            {/* Solange der Vorschlag oben steht (25.12.), fallen die leeren Zeilen und der Erklärtext weg: sonst wird die Karte abgeschnitten. */}
+            {dauerOffen ? null : <div className="arena-hoch"><b className="bc-t plus">{dauer ? `+${zahl(dauer.geld)}` : "–"}</b><span>C {dauer ? "in die Kasse" : "noch nicht gewählt"}{dauer?.standard ? " (Standard)" : ""}</span></div>}
             <div className="fin-rek"><span>Sofort-Geld der drei Stufen</span><b className="bc-t">{dauerGeldStufen.map((g) => zahl(g)).join(" · ")}</b></div>
-            <div className="fin-rek"><span>Verkaufte Plätze</span><b className="bc-t">{dauer ? `${ganz(gesamtPlaetze(dauer.plaetze))} von ${ganz(gesamtPlaetze(stand.plaetze))}` : "–"}</b></div>
-            <div className="fin-txt">Lohnt sich unter <b>75 % Auslastung</b>: darüber kostet der Rabatt, dafür ist das Geld sofort da und hängt nicht an der Stimmung. Gilt für Steh, Sitz und Logen gleich. {gespielt ? "Die Wahl ist für diese Saison geschlossen." : "Wählst du nicht, gilt „Wenig“."}</div>
+            {dauerOffen ? null : <div className="fin-rek"><span>Verkaufte Plätze</span><b className="bc-t">{dauer ? `${ganz(gesamtPlaetze(dauer.plaetze))} von ${ganz(gesamtPlaetze(stand.plaetze))}` : "–"}</b></div>}
+            {dauerOffen ? null : <div className="fin-txt">Lohnt sich unter <b>75 % Auslastung</b>: darüber kostet der Rabatt, dafür ist das Geld sofort da und hängt nicht an der Stimmung. Gilt für Steh, Sitz und Logen gleich. {gespielt ? "Die Wahl ist für diese Saison geschlossen." : "Wählst du nicht, gilt „Wenig“."}</div>}
           </div>
         </section>
 

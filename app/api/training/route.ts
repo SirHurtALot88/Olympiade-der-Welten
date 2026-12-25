@@ -32,6 +32,7 @@ type TrainingUpdateBody = {
    * setzt ihn beim naechsten Spieltagswechsel wieder selbst. Ohne Modus-/Klassenwechsel erlaubt.
    */
   zurueckAufKi?: boolean;
+  bestaetigen?: boolean;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -66,14 +67,16 @@ export async function POST(request: Request) {
     const trainingClass = body.trainingClass;
     const trainingsZielProvided = Object.prototype.hasOwnProperty.call(body, "trainingsZiel");
     const zurueckAufKi = body.zurueckAufKi === true;
+    // Saisonstart (25.12.): „Trainingshärte so lassen“ bestaetigt den Stand des ganzen Teams, ohne einen Spieler zu aendern.
+    const nurBestaetigen = body.bestaetigen === true;
 
     if (source === "prisma") {
       return NextResponse.json({ success: false, error: "Prisma/Supabase mode is read-only in this build." }, { status: 409 });
     }
-    if (!saveId || !teamId || !playerId) {
+    if (!saveId || !teamId || (!playerId && !nurBestaetigen)) {
       return NextResponse.json({ success: false, error: "saveId, teamId and playerId are required." }, { status: 400 });
     }
-    if (trainingMode === undefined && !trainingClassProvided && !trainingsZielProvided && !zurueckAufKi) {
+    if (!nurBestaetigen && trainingMode === undefined && !trainingClassProvided && !trainingsZielProvided && !zurueckAufKi) {
       return NextResponse.json(
         { success: false, error: "trainingMode, trainingClass or trainingsZiel is required." },
         { status: 400 },
@@ -87,6 +90,46 @@ export async function POST(request: Request) {
     const save = persistence.getSaveById(saveId);
     if (!save) {
       return NextResponse.json({ success: false, error: "save_not_found" }, { status: 404 });
+    }
+
+    if (nurBestaetigen) {
+      const writeAuth = authorizeServerRoomWrite({
+        roomCode: body.roomCode,
+        participantId: body.participantId,
+        seatToken: body.seatToken,
+        userId: body.userId,
+        saveId,
+        teamId,
+        action: "training_update",
+        source,
+        dryRun: false,
+        activeManagerTeamId: body.activeManagerTeamId,
+        activeOwnerId: await resolveAuthoritativeWriteOwnerId(),
+        controlMode: body.controlMode,
+      });
+      if (!writeAuth.allowed) {
+        return NextResponse.json({ success: false, error: writeAuth.reason }, { status: writeAuth.status });
+      }
+      persistence.saveSingleplayerState(saveId, {
+        ...save.gameState,
+        seasonState: {
+          ...save.gameState.seasonState,
+          trainingIntensityConfirmations: {
+            ...(save.gameState.seasonState.trainingIntensityConfirmations ?? {}),
+            [teamId]: { teamId, seasonId: save.gameState.season.id, confirmedAt: new Date().toISOString(), sourcePlanId: "saisonstart_bestaetigt" },
+          },
+        },
+      });
+      notifyRoomGameplayWrite(writeAuth, {
+        saveId,
+        teamId,
+        action: "training_update",
+        eventType: "save_updated",
+        affectedViews: ["home", "team", "training"],
+        dryRun: false,
+        success: true,
+      });
+      return NextResponse.json({ success: true });
     }
 
     // The player must actually belong to `teamId`'s roster — never trust the client's

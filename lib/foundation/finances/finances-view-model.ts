@@ -2,7 +2,7 @@ import { ereignisKasseJeTeam } from "@/lib/ereignisse/buch";
 import { barBezahltBeiKauf, ratenGebuchtInSaison } from "@/lib/finance/abloese-raten";
 
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
-import { ticketsSaisonbetrag } from "@/lib/arena/arena-guv";
+import { ticketsSaisonTeile } from "@/lib/arena/arena-guv";
 import { medaillenGeldDerSaison } from "@/lib/medaillen/medaillen-modell";
 import { marketingSaisonbetrag } from "@/lib/marketing/marketing-team";
 import { baueBuchungsKontext, bucheTransferEintrag, istKaderaufbauSaison } from "@/lib/season/transferbilanz-buchung";
@@ -472,6 +472,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   // TV-Gelder (Ligageld) stecken in der Sponsor-Einnahme und stehen in der GuV als eigener Posten (gleiche Summe). Bei einer reinen Schaetzung ohne Buchung wird nichts herausgeschnitten.
   const tvGeld = sponsor?.totalIsEstimate ? null : tvGeldDerSaison(gameState, teamId);
   const bau = bauFolgenDerSaison(gameState, teamId);
+  const tickets = ticketsSaisonTeile(gameState, teamId);
   const seasonGuv = buildSeasonGuv({
     teamId,
     sponsorCash: sponsor?.total ?? 0,
@@ -482,7 +483,8 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
     sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(teamId) ?? 0,
     facilityIncome: (facilityIncome?.total ?? 0) + bau.income,
     marketingCash: marketingSaisonbetrag(gameState, teamId),
-    ticketsCash: ticketsSaisonbetrag(gameState, teamId),
+    ticketsCash: tickets.gesamt,
+    dauerkartenCash: tickets.dauerkarten,
     medaillenCash: medaillenGeldDerSaison(gameState, teamId).gesamt,
     facilityUpkeep: facilityUpkeepTotal + bau.upkeep,
     facilityUpkeepNotiz: bau.upkeep > 0 ? `davon ${bau.upkeep.toLocaleString("de-DE")} C für ${bau.namen.join(", ")} nach der Fertigstellung` : null,
