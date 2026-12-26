@@ -1193,7 +1193,7 @@ export default function EinsatzlisteModern(props: Props) {
     );
   }
 
-  /* ---------------- Vierergruppe im Kopf (25.12.): alle vier Teams mit Logo, Kürzel, Disziplin-Rang und Ø Stärke ---------------- */
+  /* ---------------- Vierergruppe bzw. ganze Liga (Staffel) im Kopf (25.12.): Logo, Kürzel, Disziplin-Rang und Ø Stärke je Team ---------------- */
   const istVierergruppe = (s: Seite) => spieltagsGegner?.some((x) => x.disciplineSide === s && x.art === "pod") ?? false;
   const feldVon = (s: Seite): KopfTeamFeld[] | null => {
     const gegnerZeilen = gegnerRaengeJeSeite[s];
@@ -1222,6 +1222,7 @@ export default function EinsatzlisteModern(props: Props) {
       const platz = z.liga ?? z.gesamt;
       return {
         teamId: z.teamId,
+        name: z.name,
         kuerzel: z.kuerzel,
         logo: getStaticTeamLogoUrl(z.teamId) ?? gs.teams.find((t) => t.teamId === z.teamId)?.logoPath ?? null,
         rang: platz != null ? `${platz}.` : "–",
@@ -2380,6 +2381,10 @@ export default function EinsatzlisteModern(props: Props) {
   const platzZahlSeite = slotsJeSeite[seite].length;
   const rasterSpalten = platzZahlSeite <= 3 ? Math.max(1, platzZahlSeite) : platzZahlSeite === 4 ? 2 : platzZahlSeite <= 6 ? 3 : 4;
   const gegnerImFeld = slotsJeSeite[seite].map((slot) => gegnerPlatz(slot));
+  // „Erwartete Aufstellung der X“ meint den Duell-Gegner. In der großen Staffel fahren alle Teams ein Rennen, und eine
+  // Vierergruppe kann ihn gar nicht enthalten: dann gibt es diesen einen Gegner nicht.
+  const feldGegnerIds = spieltagsGegner?.find((x) => x.disciplineSide === seite && x.art === "pod")?.gegnerTeamIds ?? null;
+  const einGegnerZaehlt = !feldGegnerIds || (feldGegnerIds.length <= 3 && gegner.status === "geschaetzt" && feldGegnerIds.includes(gegner.gegnerTeamId));
   const duellAnsicht = props.wertungsModusBySide?.[seite]?.modus === "solo" && platzZahlSeite <= 4 && gegnerImFeld.some(Boolean);
 
   const kulisse = kulisseBySide?.[seite] ?? null;
@@ -2822,7 +2827,14 @@ export default function EinsatzlisteModern(props: Props) {
                     <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {rollenZeile(platzWahl?.key ?? "")}</span>
                   ) : (
                     <span>
-                      {gegner.status === "geschaetzt" ? <>gegen <b>{podGegnerNamen.length > 1 ? podGegnerNamen.join(" · ") : gegner.gegnerName}</b></> : <span data-bc-tip={gegner.grund}>Gegner noch unbekannt</span>}
+                      {gegner.status !== "geschaetzt" ? (
+                        <span data-bc-tip={gegner.grund}>Gegner noch unbekannt</span>
+                      ) : podGegnerNamen.length > 3 ? (
+                        // Große Staffel: 15 bis 19 Namen sprengen die Zeile, sie stehen im Hover.
+                        <span data-bc-tip={podGegnerNamen.join(" · ")}>gegen <b>{podGegnerNamen.length} Teams</b> · Schnitt aller</span>
+                      ) : (
+                        <>gegen <b>{podGegnerNamen.length > 1 ? podGegnerNamen.join(" · ") : gegner.gegnerName}</b></>
+                      )}
                     </span>
                   )}
                 </div>
@@ -2859,7 +2871,7 @@ export default function EinsatzlisteModern(props: Props) {
               )}
               {/* Fuss des Feldes: erwartete Gegner; die Vorschau-Leiste liegt an DERSELBEN Stelle, so verdeckt sie weder Karten noch Formkarten. */}
               <div className="elm-fuss">
-                {!duellAnsicht && gegnerImFeld.some(Boolean) ? (
+                {!duellAnsicht && einGegnerZaehlt && gegnerImFeld.some(Boolean) ? (
                   <div className={`elm-gegnerreihe${vorschauId && rosterCardByActivePlayerId.get(vorschauId) ? " is-verdeckt" : ""}`}>
                     <h4>Erwartete Aufstellung{gegner.status === "geschaetzt" ? ` der ${gegner.gegnerName}` : ""} · geschätzte Stärke</h4>
                     <div className="elm-raster is-gegner" style={{ "--sp": rasterSpalten } as React.CSSProperties}>{gegnerImFeld.map((g, i) => g ?? <span key={i} />)}</div>

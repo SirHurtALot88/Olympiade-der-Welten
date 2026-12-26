@@ -15,6 +15,8 @@
   height: calc(var(--ke) * 6);
   display: grid;
   grid-template-columns: minmax(0, calc(var(--ke) * 16.5)) minmax(0, 1fr) auto;
+  /* Die Zeile bleibt in der Kopfhöhe: zu viel Inhalt einer Kachel darf Name, Kacheln und Knöpfe nicht aus dem Bild schieben. */
+  grid-template-rows: minmax(0, 1fr);
   gap: calc(var(--ke) * 0.7);
   align-items: stretch;
   padding: calc(var(--ke) * 0.6) clamp(14px, 0.9vw, 22px) calc(var(--ke) * 0.25);
@@ -85,8 +87,10 @@
 .elm .elm-kopf__dz {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.7em;
   min-width: 0;
+  min-height: 0;
 }
 .elm .elm-dz {
   position: relative;
@@ -1275,6 +1279,7 @@
   .elm .elm-kopf {
     --ke: 13px;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     height: auto;
     position: sticky;
     top: 0;
@@ -1936,6 +1941,14 @@
 }
 .elm .elm-feld4__s {
   color: #cdd6e3;
+}
+.elm .elm-feld4__alle {
+  color: var(--bc-leise);
+  border-style: dashed;
+}
+.elm-feldliste__z.is-eigen {
+  background: color-mix(in srgb, var(--bc-gold) 18%, transparent);
+  font-weight: 700;
 }
 @media (min-width: 761px) and (max-width: 1800px) {
   /* Schmal: das Disziplin-Zeichen weicht den vier Feldern. */
