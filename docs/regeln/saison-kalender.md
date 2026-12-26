@@ -18,3 +18,15 @@ Chris, 26.12., wörtlich: „Ein Kalender in Wochen statt Tag für Tag? Ja, in W
 - Spieltag-Wochen ergeben sich aus dem Spielstand; niemand pflegt sie nach. `seasonState.kalender.erledigtBis` merkt nur die Halt-Wochen.
 - Ein gespielter Spieltag beendet die Pause davor. Wer Spieltag 1 oder den ersten Spieltag der Rückrunde bis zum Ende der Pause sperren will, muss das selbst tun (P4, P5).
 - Nie `seasonState.kalender` direkt lesen und keine neuen `GamePhase`-Werte.
+
+## Drei Karten (P7, `lib/foundation/drei-karten.ts`, nur Auswahl; Anzeige kommt mit P8)
+
+`dreiKartenFuer({ gameState, teamId, items, merker })`, `items` aus `buildGameInboxItems`. `null` ohne Kalender.
+
+- Höchstens eine Karte je Bereich: **Markt** (Angebote, Zusage zum Bestätigen, Vorvertrag, Selbstangebot), **Mannschaft** (Kabinen-Briefe, Auflösungswunsch, Trainingswünsche als ein Anliegen), **Verein/Welt** (übrige Briefe, Sponsor, Kredit, Marketing, offene oder geschenkte Truhe).
+- **Außerhalb, melden sich wie bisher:** Pflicht-Briefe, alles, was den Spieltag aufhält (Verletzung, Sperre, ungelesene Zusage), Berichte, Aufstellung und andere Routine. Delegierte Bereiche und KI-Teams bekommen dafür keine Karte.
+- **Der Rest liegt still im Postfach** (`still`); die Auswahl bucht und liest nichts.
+- **Kein Nachrücken:** den `merker` je Team aufheben und zurückgeben. Ein Platz, der in der Woche schon eine Karte hatte, bleibt nach der Antwort leer. P8 muss ihn speichern (raumsicher, je Team), sonst rückt nach jeder Antwort die nächste nach.
+- **Reihenfolge je Bereich** (Vorschlag, ungemessen): ablaufende Frist zuerst, dann die Tabelle `RANG` im Modul, bei Angeboten das größere.
+- Die Karte trägt nur den Verweis auf die Meldung. Vor der Wahl zeigt die Anzeige nur Taten (`docs/regeln/ereignisse.md`, 23.12.).
+- Neue Art von Anliegen: in `ausMeldung` eintragen, sonst bleibt sie still im Postfach. Neue Ereignis-Briefe zählen von selbst.
