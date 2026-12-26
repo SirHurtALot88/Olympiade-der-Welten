@@ -627,8 +627,7 @@ button.fb-chip:hover {
     border-color: transparent;
     border-radius: 9px;
   }
-  .foundation-rail-office svg,
-  .foundation-rail-werkstatt svg {
+  .foundation-rail-office svg {
     width: 1.25em;
     height: 1.25em;
     fill: none;

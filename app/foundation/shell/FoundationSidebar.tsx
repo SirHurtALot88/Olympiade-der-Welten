@@ -371,19 +371,6 @@ export default function FoundationSidebar({
                 <span className="foundation-sidebar-item-label">Office</span>
               </button>
             ) : null}
-            {/* Spieler-Werkstatt (26.12.): eigene Seite ohne Spielstand, deshalb ein Link statt einer Ansicht. */}
-            {group.id === "system" ? (
-              <a className="foundation-sidebar-item foundation-rail-werkstatt" data-testid="foundation-werkstatt-link" href="/werkstatt" title="Neue Figuren prüfen: Ramonas Charaktere mit vollem Profil." aria-label="Spieler-Werkstatt öffnen">
-                <span className="foundation-sidebar-icon foundation-sidebar-icon-svg foundation-rail-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false">
-                    <circle cx="10" cy="8" r="3.5" />
-                    <path d="M4 20c0-3.6 2.7-6 6-6 1.4 0 2.6.4 3.6 1.1" />
-                    <path d="M15 19l5-5 1.5 1.5-5 5H15z" />
-                  </svg>
-                </span>
-                <span className="foundation-sidebar-item-label">Werkstatt</span>
-              </a>
-            ) : null}
             {group.items.filter((item) => !NUR_ENTWICKLER_ANSICHTEN.has(item.id)).map((item) => {
               const targetView = getDefaultFoundationViewTarget(item.id);
               const isActive = isFoundationNavViewActive(activeView, item.id);

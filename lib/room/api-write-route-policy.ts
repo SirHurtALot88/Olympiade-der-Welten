@@ -11,20 +11,6 @@ export type ApiWriteRoutePolicyEntry = {
 
 export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
   {
-    routePath: "werkstatt/rechne",
-    methods: ["POST"],
-    policy: "allowlisted",
-    reason: "Spieler-Werkstatt: rechnet Marktwert und Gehalt zu Probewerten, speichert nichts.",
-  },
-  {
-    routePath: "werkstatt/pruefung",
-    methods: ["POST"],
-    policy: "allowlisted",
-    reason:
-      "Spieler-Werkstatt: schreibt nur Chris' Änderungen und den Prüfstatus in eine eigene Datei, keinen Spielstand, " +
-      "kein Raum. Nur Chris (darfWerkstattAendern), sonst 403.",
-  },
-  {
     routePath: "kartenschmiede/audio/[id]",
     methods: ["PUT", "DELETE"],
     policy: "allowlisted",
