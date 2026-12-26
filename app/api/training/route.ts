@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { merkeHandStufeBeimAssistenten } from "@/lib/assistent/assistent-stand";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -233,7 +234,8 @@ export async function POST(request: Request) {
     };
 
     // Von Hand gesetzt bleibt gesetzt, auch ueber den Saisonwechsel (lib/training/start-stufe.ts).
-    const gemerkt = trainingMode !== undefined ? merkeHandStufe(nextGameState, playerId, trainingMode) : nextGameState;
+    const gemerkt =
+      trainingMode !== undefined ? merkeHandStufeBeimAssistenten(merkeHandStufe(nextGameState, playerId, trainingMode), teamId, playerId) : nextGameState;
     const persisted = persistence.saveSingleplayerState(saveId, gemerkt);
     notifyRoomGameplayWrite(writeAuth, {
       saveId,

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { fuehreAssistentAus } from "@/lib/assistent/assistent-lauf";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -73,6 +74,15 @@ export async function POST(request: Request) {
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.grund, meldung: ergebnis.meldung }, { status: 409 });
 
     persistence.saveSingleplayerState(saveId, ergebnis.gameState);
+    // Der Assistent (P12) arbeitet fuer die naechste Woche, sobald sie beginnt, sonst fuer das Team, das gerade fertig meldet.
+    // Ein Fehlschlag darf das gemeldete „Fertig“ nicht zuruecknehmen.
+    if (body.fertig !== false) {
+      try {
+        fuehreAssistentAus({ saveId, persistence, teamIds: ergebnis.weiter ? undefined : [teamId] });
+      } catch (error) {
+        console.warn("[assistent] nach der Kalenderwoche uebersprungen:", error);
+      }
+    }
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId,

@@ -29,7 +29,10 @@ import { resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
+import { assistentFuer } from "@/lib/assistent/assistent-stand";
+
 import { AgentenZugangKarte } from "./AgentenZugangKarte";
+import { AssistentinKarte } from "./AssistentinKarte";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
 import "./einstellungen-modern.css";
 
@@ -92,6 +95,7 @@ function Besitzer({ wer, gross = false }: { wer: string; gross?: boolean }) {
 
 export default function EinstellungenModern(props: EinstellungenModernProps) {
   const {
+    activeManagerTeamId,
     activeSaveId,
     activeSaveName,
     activeSaveSummary,
@@ -101,6 +105,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
     foundationSaveMode,
     formatFoundationSaveModeLabel,
     formatScenarioTypeLabel,
+    foundationManageableTeamIds,
     gameState,
     loadSave,
     readMeta,
@@ -148,6 +153,15 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
   }, [teams, resolvedTeamControlSettings]);
   const kiAnzahl = teams.length - [...menschTeams.values()].reduce((a, l) => a + l.length, 0);
 
+  /* ---------------------------------------------------------------- Assistentin (P12): nur das eigene Team, das gerade gefuehrt wird */
+  const eigene = new Set<string>(foundationManageableTeamIds ?? []);
+  const assistentinTeam =
+    [activeManagerTeamId, selectedTeamId, ...eigene]
+      .filter((id): id is string => Boolean(id) && eigene.has(id as string))
+      .map((id) => teams.find((t) => t.teamId === id))
+      .find((t): t is Team => Boolean(t) && assistentFuer(gs, t!.teamId) != null) ?? null;
+  const spalten = Math.min(5, Math.max(2, menschTeams.size + 1 + (assistentinTeam ? 1 : 0)));
+
   /* ---------------------------------------------------------------- Mitspieler / Delegation */
   async function schreibeDelegation(team: Team, stufe: keyof typeof DELEGATION_STUFEN, bereicheWahl: Record<string, "selbst" | "ki">) {
     if (schreibt || gesperrt) return;
@@ -174,7 +188,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
   }
 
   const mitspieler = (
-    <div className="ein-arbeit drei" data-testid="einstellungen-mitspieler" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, menschTeams.size + 1))}, minmax(0, 1fr))` }}>
+    <div className="ein-arbeit drei" data-testid="einstellungen-mitspieler" style={{ gridTemplateColumns: `repeat(${spalten}, minmax(0, 1fr))` }}>
       {[...menschTeams.entries()].map(([ownerId, liste]) => {
         const wer = ownerId === "ramona_local" ? "ramona" : ownerId.startsWith("franky") ? "franky" : "chris";
         return (
@@ -250,6 +264,18 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           </section>
         );
       })}
+      {assistentinTeam ? (
+        <AssistentinKarte
+          key={assistentinTeam.teamId}
+          gameState={gs}
+          team={assistentinTeam}
+          saveId={activeSaveId}
+          roomContext={roomContext}
+          gesperrt={gesperrt}
+          onGespeichert={() => loadSave(activeSaveId, foundationSaveMode, { compactInitial: false })}
+          onFehler={(text) => setMeldung({ text, art: "w" })}
+        />
+      ) : null}
       <section className="ein-pan" aria-label="Am Tisch">
         <div className="ein-pk">
           <h2>Am Tisch</h2>
