@@ -17,6 +17,7 @@ import { antwortRechtVon } from "@/lib/ereignisse/takt";
 import { traitsVon } from "@/lib/market/kaderrolle";
 import { FORM_LERN_RATE } from "@/lib/morale/form-moral-modifikator";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
+import { pflegeFall } from "@/lib/morale/wechsel-pflege";
 import { bucheVersprechen, kiVersprechen, pruefeZusageAngebot, type LegtAngebotVor, type VersprechenPlan } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
@@ -239,20 +240,25 @@ export function gibAnsprache(
 /** Formziel im Vergleich zur Moral: so schwer wiegt es fuer die KI. */
 const KI_FORM_GEWICHT = 0.4;
 
-/** Die beste Ansprache eines Klubs: groesster Nutzen, bei Gleichstand der Unzufriedenste. Ohne Nutzen keine. */
+/**
+ * Die beste Ansprache eines Klubs: groesster Nutzen, bei Gleichstand der Unzufriedenste. Ohne Nutzen keine. Mit Teil `wechsel-pflege`
+ * geht ein Unzufriedener, den der KI-Klub halten will, jedem anderen vor.
+ */
 function kiWahl(gameState: GameState, teamId: string, eintraege: AnspracheEintrag[], spieler: Map<string, Player>) {
   const moral = new Map((gameState.playerMoraleState ?? []).filter((m) => m.teamId === teamId).map((m) => [m.playerId, m.morale]));
-  let beste: { playerId: string; ton: AnspracheTon; wert: number; moral: number } | null = null;
+  let beste: { playerId: string; ton: AnspracheTon; wert: number; moral: number; sorge: boolean } | null = null;
   const kader = gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId).sort();
   for (const playerId of kader) {
     const player = spieler.get(playerId);
     const stand = moral.get(playerId);
     if (!player || stand == null) continue;
+    const sorge = pflegeFall(gameState, teamId, playerId) === "halten";
     for (const ton of ANSPRACHE_TOENE) {
       const w = anspracheWirkung(gameState, teamId, player, ton, eintraege);
       const wert = grenze(stand + w.moral) - stand + KI_FORM_GEWICHT * w.formziel;
       if (wert <= 0) continue;
-      if (!beste || wert > beste.wert || (wert === beste.wert && stand < beste.moral)) beste = { playerId, ton, wert, moral: stand };
+      const besser = !beste || (sorge !== beste.sorge ? sorge : wert > beste.wert || (wert === beste.wert && stand < beste.moral));
+      if (besser) beste = { playerId, ton, wert, moral: stand, sorge };
     }
   }
   return beste;

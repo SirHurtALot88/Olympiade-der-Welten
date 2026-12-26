@@ -31,7 +31,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "moral-verhalten" = Moral wirkt auf Training, Hilfe fuer Junge und Wechselwunsch (M9b, lib/morale/moral-verhalten.ts)
  *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "wechsel-pflege"];
 
 export type MenschenRegel = "alt" | "neu";
 

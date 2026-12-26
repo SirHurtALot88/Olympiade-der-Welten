@@ -22,6 +22,7 @@ import { validateLegacyLineupContext } from "@/lib/lineups/legacy-lineup-validat
 import { kiPlatzwert, ordneSpielerAufPlaetze } from "@/lib/ai/ai-belastung-platzwahl";
 import { KI_KRAEFTE, kiErschoepfungsVorschau, kiManagerGuete, kiRisikoKosten } from "@/lib/ai/ki-kraefte-schonen";
 import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
+import { pflegeAufstellungsZug } from "@/lib/morale/wechsel-pflege";
 import {
   istTauschEignungsverlustKlein,
   KI_TAUSCH_MIN_FRISCHE_VORTEIL,
@@ -594,7 +595,9 @@ function buildSideCandidate(
   const versprochen = context.gameState
     ? versprechenAufstellungsZug(context.gameState, context.teamId, player.playerId, disciplineId, context.matchdayId)
     : 0;
-  const baseSelectionScore = getSelectionScore(context, player.playerId, score, lineupStrategy) + versprochen;
+  // Teil `wechsel-pflege`: ein KI-Klub gibt Unzufriedenen, die er halten will, eher einen Einsatz.
+  const pflege = context.gameState ? pflegeAufstellungsZug(context.gameState, context.teamId, player.playerId, context.matchdayId) : 0;
+  const baseSelectionScore = getSelectionScore(context, player.playerId, score, lineupStrategy) + versprochen + pflege;
   // Gebundener taktischer Jitter (±5, deterministisch pro Spieler|Disziplin|
   // Spieltag): die AI wählt schon nach Fatigue-adjustiertem Erwartungswert,
   // nimmt aber nicht mehr stur die perfekt Besten — knappe Kandidaten tauschen
