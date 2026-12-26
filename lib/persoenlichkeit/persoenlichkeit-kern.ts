@@ -282,6 +282,11 @@ export type Persoenlichkeit = {
   begriffe: BegriffPassung[];
 };
 
+/** Mittlerer Abstand zweier Charaktere ueber die neun Werte (0 = gleich). Kabine-Tafel und Passung lesen dieselbe Zahl. */
+export function charakterAbstand(a: PersoenlichkeitsWerte, b: PersoenlichkeitsWerte): number {
+  return PERSOENLICHKEITS_WERTE.reduce((s, k) => s + Math.abs(a[k] - b[k]), 0) / PERSOENLICHKEITS_WERTE.length;
+}
+
 const cache = new WeakMap<object, Persoenlichkeit>();
 
 /** Werte, Begriff und Beiwort eines Spielers (je Spielerobjekt einmal gerechnet; nichts wird am Objekt vermerkt). */

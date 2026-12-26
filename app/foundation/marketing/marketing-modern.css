@@ -1013,3 +1013,168 @@
     display: none;
   }
 }
+
+/* ---------- Ansicht Aktion (Marketing-Aktionen mit Folgen, 26.12.) ---------- */
+.mk .fin-work.mk-aktion {
+  grid-template-columns: minmax(0, 1fr) var(--fin-kontext);
+  grid-template-rows: minmax(0, 1fr);
+}
+.mk-akt-liste {
+  padding: 2px 14px 10px;
+}
+.mk-akt-zeile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: clamp(8px, 0.55vw, 16px) 0;
+  border-bottom: 1px solid var(--bc-linie);
+  /* Die Zeilen teilen sich die Höhe, ohne bei nur vier Aktionen zu Kacheln zu werden. */
+  flex: 1 0 auto;
+  max-height: clamp(120px, 16vh, 210px);
+}
+.mk-akt-zeile:last-of-type {
+  border-bottom: 0;
+}
+.mk-akt-zeile.is-gewaehlt {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  flex: 0 0 auto;
+  max-height: none;
+}
+.mk-akt-bild {
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 9vh, 128px);
+  height: clamp(56px, 9vh, 128px);
+  border-radius: var(--bc-r-s);
+  overflow: hidden;
+  background: var(--bc-flaeche-2);
+}
+.mk-akt-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mk-akt-bild.is-wappen img {
+  object-fit: contain;
+  padding: 4px;
+}
+.mk-akt-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: clamp(15px, 0.9vw, 24px);
+  line-height: 1.25;
+}
+.mk-akt-text > b {
+  color: var(--bc-tinte);
+  font-size: clamp(17px, 1.05vw, 28px);
+}
+.mk-akt-text em {
+  font-style: normal;
+  font-size: var(--fin-klein);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--bc-leise);
+}
+.mk-akt-text small {
+  font-size: var(--fin-klein);
+  color: var(--bc-leise);
+}
+.mk-akt-jetzt {
+  margin-left: 8px;
+  font-style: normal;
+  color: var(--bc-gold);
+}
+.mk-akt-wirk {
+  display: block;
+}
+.mk-akt-gut {
+  color: var(--bc-gut);
+}
+.mk-akt-preis {
+  color: var(--bc-warn);
+}
+.mk-akt-ohne {
+  color: var(--bc-leise);
+}
+.mk-akt-wahl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fin-klein);
+  color: var(--bc-leise);
+}
+.mk-akt-wahl select {
+  font: inherit;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--bc-linie);
+  border-radius: var(--bc-r-s);
+  background: var(--bc-flaeche-2);
+  color: var(--bc-tinte);
+}
+.mk-akt-profil {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--bc-gold);
+  cursor: pointer;
+}
+.mk-akt-knopf {
+  min-width: 6em;
+}
+.mk-akt-note {
+  margin: 8px 0 0;
+  font-size: var(--fin-klein);
+  color: var(--bc-leise);
+}
+.mk-akt-topf {
+  flex: none;
+  margin: 0;
+  padding: 10px 14px 14px;
+  font-size: var(--fin-text);
+  line-height: 1.35;
+  color: var(--bc-tinte);
+}
+.mk-akt-frueher {
+  padding: 4px 14px 10px;
+}
+.mk-akt-alt {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bc-linie);
+  font-size: var(--fin-klein);
+  line-height: 1.3;
+}
+.mk-akt-alt em {
+  font-style: normal;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--bc-leise);
+}
+.mk-akt-alt b {
+  color: var(--bc-tinte);
+  font-size: var(--fin-text);
+}
+.mk-akt-alt small {
+  color: var(--bc-leise);
+}
+
+.mk .mk-akt-rest {
+  margin: 0;
+  padding: 18px 0 4px;
+  color: var(--fin-dim, #8d96a8);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mk .mk-akt-zeile.is-verpasst {
+  opacity: 0.5;
+}

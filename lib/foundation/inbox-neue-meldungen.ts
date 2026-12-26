@@ -119,7 +119,7 @@ export function buildMoralGekippt(input: NeueMeldungenInput): GameInboxItem[] {
     const ereignis = ereignisMoralSeitSpieltag(input.gameState, moral.playerId);
     const ausEreignis = ereignis.titel != null && -ereignis.punkte >= (moral.vorher.morale - moral.morale) / 2;
     const grund = ausEreignis
-      ? ` Größter Abzug: deine Antwort auf „${ereignis.titel}“.`
+      ? ` Größter Abzug: ${ereignis.marketingAktion ? "die Marketing-Aktion" : "deine Antwort auf"} „${ereignis.titel}“.`
       : schlimmsterGrund && schlimmsterGrund.valueDelta < 0
         ? ` Größter Abzug: ${schlimmsterGrund.label}.`
         : "";

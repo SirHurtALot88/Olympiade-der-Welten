@@ -1,0 +1,303 @@
+{
+ "format": 1,
+ "status": "zur_pruefung",
+ "bild": "vorhanden",
+ "von": "Chris",
+ "original": "originale/rosi.md",
+ "name": "Rosi",
+ "gender": "f",
+ "race": "Construct",
+ "className": "Overseer",
+ "subclasses": [
+  "Scout",
+  "Guardian"
+ ],
+ "alignment": "N-G",
+ "traitsPositive": [
+  "Caring",
+  "Loyal"
+ ],
+ "traitsNegative": [
+  "Diva"
+ ],
+ "height": 3,
+ "stufen": {
+  "power": 3,
+  "speed": 2,
+  "mental": 4,
+  "social": 3
+ },
+ "stufenVon": "aus dem Text",
+ "abgeleitet": [
+  "Rasse",
+  "Unterklassen",
+  "Gesinnung",
+  "Eigenschaften",
+  "Zahlen je Bereich",
+  "Größe"
+ ],
+ "attributes": {
+  "power": 28,
+  "health": 46,
+  "stamina": 50,
+  "speed": 30,
+  "dexterity": 46,
+  "intelligence": 52,
+  "awareness": 90,
+  "determination": 50,
+  "will": 62,
+  "charisma": 60,
+  "spirit": 58,
+  "torment": 32
+ },
+ "belege": [
+  {
+   "feld": "race",
+   "wert": "Construct",
+   "zitat": "Fuglerbienchen",
+   "grund": "Plüschmonster wie Ralle, im Spiel sind Plüschfiguren Construct"
+  },
+  {
+   "feld": "gender",
+   "wert": "f",
+   "zitat": "eine eigenständige Frau",
+   "grund": ""
+  },
+  {
+   "feld": "alignment",
+   "wert": "N-G",
+   "zitat": "Sie ist sehr fürsorglich",
+   "grund": "Gutes Herz, geht aber ihren eigenen Weg"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Scout",
+   "zitat": "Leute einzuschätzen",
+   "grund": "Durchschaut jeden als Erste"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Guardian",
+   "zitat": "Sie ist sehr fürsorglich",
+   "grund": "Passt auf ihre Leute auf"
+  },
+  {
+   "feld": "trait",
+   "wert": "Caring",
+   "zitat": "Sie ist sehr fürsorglich",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Loyal",
+   "zitat": "Rosi liebt Ralle sehr",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Diva",
+   "zitat": "ihr Äußeres ist ihr sehr, sehr wichtig",
+   "grund": ""
+  },
+  {
+   "feld": "power",
+   "wert": 28,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text, klein und aus Plüsch"
+  },
+  {
+   "feld": "health",
+   "wert": 46,
+   "zitat": "sie hat eine raue Schale",
+   "grund": "Weich gestopft, das schluckt Schläge"
+  },
+  {
+   "feld": "stamina",
+   "wert": 50,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "speed",
+   "wert": 30,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text, kurze Beine"
+  },
+  {
+   "feld": "dexterity",
+   "wert": 46,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "intelligence",
+   "wert": 52,
+   "zitat": "Leute einzuschätzen",
+   "grund": ""
+  },
+  {
+   "feld": "awareness",
+   "wert": 90,
+   "zitat": "ihr größtes Talent ist es, Leute einzuschätzen",
+   "grund": "Daran erkennt man sie"
+  },
+  {
+   "feld": "determination",
+   "wert": 50,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "will",
+   "wert": 62,
+   "zitat": "eine eigenständige Frau sein",
+   "grund": ""
+  },
+  {
+   "feld": "charisma",
+   "wert": 60,
+   "zitat": "ihr Äußeres ist ihr sehr, sehr wichtig",
+   "grund": ""
+  },
+  {
+   "feld": "spirit",
+   "wert": 58,
+   "zitat": "Sie ist sehr fürsorglich",
+   "grund": ""
+  },
+  {
+   "feld": "torment",
+   "wert": 32,
+   "zitat": "sie hat eine raue Schale",
+   "grund": "Rau, aber nicht grausam"
+  }
+ ],
+ "uebersetzt": [
+  {
+   "ramona": "Leute einzuschätzen, ehrlich oder Gauner",
+   "spiel": "Wachheit 90, Unterklasse Scout",
+   "grund": ""
+  },
+  {
+   "ramona": "sehr fürsorglich",
+   "spiel": "gute Seite Fürsorglich, Unterklasse Guardian",
+   "grund": ""
+  },
+  {
+   "ramona": "liebt Ralle sehr",
+   "spiel": "gute Seite Treu, beide als Paar eingetragen",
+   "grund": ""
+  },
+  {
+   "ramona": "ihr Äußeres ist ihr sehr, sehr wichtig",
+   "spiel": "schlechte Seite Diva, Rampenlicht 74",
+   "grund": ""
+  },
+  {
+   "ramona": "eine raue Schale",
+   "spiel": "Aggressivität 60",
+   "grund": ""
+  }
+ ],
+ "unsicher": [
+  "Kraft, Tempo und Größe nennt der Text nicht. Geschätzt: klein und aus Plüsch, Größe 3 wie Ralle.",
+  "China gibt es in unserer Welt nicht, deshalb steht in der Geschichte „von weit her“."
+ ],
+ "persoenlichkeit": {
+  "AGG": 60,
+  "NER": 70,
+  "LOY": 88,
+  "TEA": 70,
+  "RAM": 74
+ },
+ "persoenlichkeitGrund": [
+  {
+   "feld": "AGG",
+   "wert": 60,
+   "zitat": "sie hat eine raue Schale",
+   "grund": ""
+  },
+  {
+   "feld": "NER",
+   "wert": 70,
+   "zitat": "eine eigenständige Frau sein",
+   "grund": ""
+  },
+  {
+   "feld": "LOY",
+   "wert": 88,
+   "zitat": "Rosi liebt Ralle sehr",
+   "grund": ""
+  },
+  {
+   "feld": "TEA",
+   "wert": 70,
+   "zitat": "Sie ist sehr fürsorglich",
+   "grund": ""
+  },
+  {
+   "feld": "RAM",
+   "wert": 74,
+   "zitat": "ihr Äußeres ist ihr sehr, sehr wichtig",
+   "grund": ""
+  }
+ ],
+ "vergleich": [
+  {
+   "id": "player-2233-pixikat",
+   "name": "PixiKat",
+   "grund": "aus Plüsch, Größe 3, wachsam"
+  },
+  {
+   "id": "player-1763-thressa",
+   "name": "Thressa",
+   "grund": "Wirtin, Größe 3, rau und beliebt"
+  },
+  {
+   "id": "player-2671-krolina",
+   "name": "Krolina",
+   "grund": "arbeitet in der Taverne, Größe 3, kennt die Gäste"
+  },
+  {
+   "id": "player-2634-bearington",
+   "name": "Bearington",
+   "grund": "Plüschfigur mit Herz und Krallen"
+  }
+ ],
+ "kurztext": "Rosi arbeitet in der Kneipe Zum alten Fischerdorf und ist sehr verliebt in Ralle, will aber auf eigenen Beinen stehen. Sie trägt Piercings und glitzernde Steine auf den Zähnen, und zur Wimpernverlängerung geht sie regelmäßig. Ihr neuer Sohn PJ kam von weit her. Sie wirkt rau und kümmert sich doch um alle, die sie liebt. Einen Gauner erkennt sie, bevor er bestellt hat.",
+ "kurzzeile": "Erkennt am Tresen jeden Gauner und trägt Glitzersteine auf den Zähnen",
+ "beziehungen": [
+  {
+   "zu": "neu:ralle",
+   "name": "Ralle",
+   "stufe": "bund",
+   "anlass": "Ralle und Rosi sind ein Paar und haben gerade ihren Sohn PJ bekommen"
+  },
+  {
+   "zu": "neu:pj",
+   "name": "PJ",
+   "stufe": "bund",
+   "anlass": "PJ ist Rosis neuer Sohn, sie liebt ihn und will Leistung sehen"
+  },
+  {
+   "zu": "neu:piu-piu",
+   "name": "Piu Piu",
+   "stufe": "bund",
+   "anlass": "Rosi und Piu Piu sind beste Freunde"
+  }
+ ],
+ "ort": {
+  "ort": "Hinter dem Tresen der Kneipe „Zum alten Fischerdorf“",
+  "grund": "Dort arbeitet Rosi. Das Bild gehört mit dem von Ralle zusammen."
+ },
+ "bildPrompt": "Living hand-sewn plush monster woman, short and stocky, alive and full of attitude. Her whole body is split exactly down the middle: from the viewer's point of view the left half is covered in long shaggy jet black fur, the right half in long shaggy soft pink fur, with a sharp dividing line running through head, belly and legs. Wide, blocky head with two rounded ear corners, no neck, squat stuffed body, thick arms and stubby legs without fingers or toes. Real plush fur, slightly matted and worn, single strands catching the light.\n\nFace: on the pink side one big eye with a heavy, half-closed pink felt eyelid and extremely long, dense black eyelash extensions. On the black side a small dark glossy eye, half hidden in the fur, watching sharply. No nose. A wide black mouth with six large, bone-colored molar teeth with real roots in the upper row, one of them set with a glittering red gemstone, the others with tiny sparkling crystals. A broad, long hot pink felt tongue hanging out, pierced in the middle with a round silver stud.\n\nJewelry: several silver rings and small hoops pierced through both ear corners, a fine chain between two piercings, layered silver necklaces and glittering bracelets sinking into the fur.\n\nExpression and pose: standing behind the bar, both arms resting on the counter, leaning slightly forward, looking the viewer straight in the eye as if she already knows whether he is honest or a crook. Tough, confident, unimpressed, with a trace of warmth. A bar towel over her shoulder.\n\nSetting: a cozy, run-down old German harbor pub at night, seen from the guest's side of the bar, dark wood paneling, fishing nets, a ship's wheel and brass lamps on the walls, beer taps and rows of old bottles behind her, a freshly poured beer waiting on the counter, thick tobacco haze, a small carved wooden sign above the bar that reads \"Zum alten Fischerdorf\".\n\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "bildDatei": "bilder/rosi.jpg",
+ "bildSpiel": "bilder/rosi-spiel.jpg",
+ "bildKlein": "bilder/rosi-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.1651,
+  "y": 0.0399,
+  "kante": 0.6746
+ },
+ "eingespieltAm": "2026-12-26T17:49:04.029Z"
+}

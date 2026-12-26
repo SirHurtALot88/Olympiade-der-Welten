@@ -139,6 +139,13 @@ export const SEITEN_INFO = {
     titel: "Marketing: Fans, Fanfarbe und ihre Regeln",
     abschnitte: [
       {
+        titel: "Deine Aktion",
+        absaetze: [
+          "Alle vier Spieltage wählst du höchstens eine Aktion. Jede bringt etwas und kostet woanders. Manche gibt es nur nach einem Anlass.",
+          "Was Klubs damit zusätzlich holen, zahlen alle aus dem Werbetopf der Liga. Am Ende des Abschnitts wird ausgeglichen.",
+        ],
+      },
+      {
         titel: "So gewinnst du Fans",
         absaetze: [
           "Besser abschneiden, als dein Kader erwarten lässt. Siege und Serien. Beliebte Spieler holen und halten. Am Saisonende zählen Platz, Titel und Aufstieg.",

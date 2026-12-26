@@ -89,6 +89,8 @@ const WATCH_ONLY_SOURCES = new Set<string>([
 const ACT_SOURCES = new Set<string>([
   // Auslandsangebot (T5 bis T7, 19.12.): der Mensch entscheidet; haelt den Spieltag nie auf (nur Info-Schwere).
   "auslands_angebot",
+  // Marketing-Aktion (26.12.): noch nicht gewaehlt; verfaellt am Blockende. Haelt nie auf (nur Info-Schwere).
+  "marketing_aktion",
   // Vorvertrag (22.12.): ein eigener Spieler mit auslaufendem Vertrag wird umworben; ohne Reaktion ist er weg. Haelt nie auf (nur Info-Schwere).
   "vorvertrag",
   // Kasse im Minus (22.12.): der Weg zum Kredit.

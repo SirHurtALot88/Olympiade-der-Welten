@@ -958,6 +958,10 @@ body:has(.foundation-global-next-button) .oly-auth-status-badge {
   cursor: pointer;
 }
 
+a.foundation-sidebar-item {
+  text-decoration: none;
+}
+
 /* Nav label text: ellipsize long labels instead of hard-clipping/overflowing
    the narrow sidebar column (was previously unconstrained, causing labels
    to get chopped off — "abgehackt"). */

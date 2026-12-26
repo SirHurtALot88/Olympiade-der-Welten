@@ -5,6 +5,7 @@ import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
+import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
 import { zeitungBeimSpieltagswechsel } from "@/lib/zeitung/archiv";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreVertragsMitteAbgabenAus } from "@/lib/contracts/vertrags-mitte";
@@ -505,8 +506,14 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     gewertet: spieltagNr,
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
   });
+  // MARKETING-AKTIONEN (26.12., lib/marketing/marketing-aktionen-takt.ts): KI-Wahl, am Blockende Ausgleich Werbetopf. Ohne Wahl dieselbe Referenz.
+  const nextGameStateMarketing: GameState = marketingAktionenNachSpieltag(nextGameStateEreignisse, {
+    saveId: prepared.saveId,
+    gewertet: spieltagNr,
+    naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
+  });
   const nextGameStateZiel: GameState = zeichneZielVerlauf(
-    beantworteTermineDerKi(erzeugeTermine(nextGameStateEreignisse, spieltagNr), { saveId: prepared.saveId }),
+    beantworteTermineDerKi(erzeugeTermine(nextGameStateMarketing, spieltagNr), { saveId: prepared.saveId }),
     spieltagNr,
   );
   // SCHNELL-WERTUNG DER AUSLANDSKLUBS (T4, 20.12., lib/schatten/schatten-wertung-spielstand.ts, Stempel `schattenWertung`): die 160 Klubs der Schatten-Welt spielen diesen Spieltag

@@ -506,6 +506,11 @@ export function ereignisProdukt(zeilen: readonly ArenaEreignisZeile[]): ArenaPla
   return mapBereiche((b) => Math.min(2, Math.max(0.5, p[b])));
 }
 
+/** Derby-Intensitaet zweier Teams, dieselbe Erkennung wie beim Heimspiel (auch fuer das Fest vor dem Derby, Marketing-Aktionen). */
+export function derbyIntensitaetZwischen(gameState: GameState, teamId: string, gegnerId: string): number {
+  return derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0;
+}
+
 const DERBY_MEMO = new WeakMap<object, Map<string, number>>();
 function derbyMatrix(gameState: GameState): Map<string, number> {
   const gemerkt = DERBY_MEMO.get(gameState.teams);
