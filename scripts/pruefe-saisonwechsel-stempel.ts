@@ -303,6 +303,7 @@ import { vertragsloseAngebotFuer } from "@/lib/resolve/vertragslose-angebot";
 import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
 import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
+import { abbauBremseFuer } from "@/lib/resolve/abbau-bremse";
 import { weltEntwicklungFuer } from "@/lib/resolve/welt-entwicklung";
 import { entwicklungsplaetzeFuer } from "@/lib/resolve/entwicklungsplaetze";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
@@ -616,6 +617,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vertragsloseAngebot", "vertragsloseAngebot", vertragsloseAngebotFuer(gs, md)),
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("entfaltungEinsatz", "entfaltungEinsatz", entfaltungEinsatzFuer(gs, md)),
+    z("abbauBremse", "abbauBremse", abbauBremseFuer(gs, md)),
     z("weltEntwicklung", "weltEntwicklung", weltEntwicklungFuer(gs, md)),
     z("entwicklungsplaetze", "entwicklungsplaetze", entwicklungsplaetzeFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
