@@ -5,6 +5,7 @@ import {
   KURZFASSUNG_DISZIPLIN,
   liesKurzfassung,
   setzeKurzfassung,
+  starteVonSelbst,
   zeigeGanzesSpiel,
   type KurzfassungModus,
   type KurzfassungRaum,
@@ -1474,6 +1475,23 @@ export default function FoundationBattleArenaHost({
     return () => window.clearInterval(uhr);
   }, [motorBereit, spieltagDisziplinId, vorstellungErledigt]);
 
+  // Ein Klick genügt: nach der Wahl in der Climbing-Vorstellung läuft das Spiel von selbst an (kein zweiter Klick auf „Start“).
+  const [startetSelbst, setStartetSelbst] = useState<string | null>(null);
+  useEffect(() => {
+    if (startetSelbst == null) return undefined;
+    if (startetSelbst !== vorstellungsSchluessel) {
+      setStartetSelbst(null);
+      return undefined;
+    }
+    if (!motorBereit || !vorstellungErledigt) return undefined;
+    const uhr = window.setInterval(() => {
+      if (!starteVonSelbst(containerRef.current)) return;
+      window.clearInterval(uhr);
+      setStartetSelbst(null);
+    }, 120);
+    return () => window.clearInterval(uhr);
+  }, [startetSelbst, vorstellungsSchluessel, motorBereit, vorstellungErledigt]);
+
   // „Genauer ansehen“: je Nummer genau einmal, sobald der Motor DIESE Disziplin dieses Spieltags traegt. Beim Wechsel der
   // Disziplin baut er nach (`setDisc` ohne neues Rendern), darum wird kurz nachgefragt statt einmal geprueft.
   const direktErledigtRef = useRef<number | null>(null);
@@ -1576,6 +1594,7 @@ export default function FoundationBattleArenaHost({
     const kurzRaum = disziplin === KURZFASSUNG_DISZIPLIN ? (spieltag.kurzfassungRaum ?? null) : null;
     const fest = festeFassung(kurzRaum);
     const waehleFassung = (modus: KurzfassungModus) => {
+      if (arenaGeladen && disziplin === KURZFASSUNG_DISZIPLIN && liesKurzfassung() != null) setStartetSelbst(vorstellungsSchluessel);
       if (arenaGeladen && disziplin === KURZFASSUNG_DISZIPLIN && setzeKurzfassung(modus)) kurzRaum?.melde?.(modus);
     };
     const ganzesSpielAusLeiste = () => {

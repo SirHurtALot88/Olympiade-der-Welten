@@ -90661,7 +90661,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }catch(e){ return true; }
   }
   // Raute: Wandachse u laeuft nach rechts unten (K), Tiefe d (aus der Wand heraus) nach links unten, v ist die Hoehe (nach unten positiv).
-  const CI=Object.freeze({SU:1.45, SV:0.88, K:0.11, DX:-0.62, DY:0.55, FIG:92, BODEN:600, TIEFE:215, DECKE:80, METER:20, ZMAX:0.95});
+  const CI=Object.freeze({SU:1.45, SV:0.88, K:0.11, DX:-0.62, DY:0.55, FIG:92, BODEN:600, TIEFE:215, DECKE:104, METER:20, ZMAX:0.95});
   const ciP=(u,v,d)=>[u*CI.SU+(d||0)*CI.DX, u*CI.SU*CI.K+v*CI.SV+(d||0)*CI.DY];
   const ciKlemm=(v,a,b)=>v<a?a:v>b?b:v;
   const ciHash=(a,b)=>{ let h=Math.imul((a|0)*374761393+(b|0)*668265263,1274126177); h=(h^(h>>>13))>>>0; return (Math.imul(h,1103515245)>>>0)/4294967296; };
@@ -90691,7 +90691,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const ciPunkt=(u,v,d)=>ciP(ciFaecher(u,v),v,d);
 
   const ciSt={bake:null, schluessel:"", bilder:Object.create(null), geladen:false, kam:null, letzteUz:null, letzteWandMs:null, fuer:null,
-    gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), blick:new Map(), vorne:new Map(), nah:new Map(), rohX:new Map(), sieger:new Map(), ersatz:null, ersatzMass:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
+    gelesen:0, nach:0, rufe:[], wellen:[], staub:[], orte:new Map(), blick:new Map(), vorne:new Map(), nah:new Map(), rohX:new Map(), sieger:new Map(), ersatz:null, ersatzMass:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
@@ -90879,7 +90879,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(r-l<360){ l=6; r=W-6; }
     const rand=kfaRand();   // Kurzfassung (65-07): Gespraech unten und Stand-Tafel oben freihalten
     const t=ciKlemm(Math.max(hudBandUnten()+2,rand.oben),4,H*.4);
-    ciSt.frei={l,r,t,b:H-4-ciKlemm(rand.unten,0,H*.35)};
+    // Schilder duerfen bis an die wirkliche Unterkante der Anzeigetafel: ist der alte Balken (#bbug) versteckt, bleibt sein Messwert sonst stehen
+    // und schiebt die Namen der hinteren Reihe ueber die Koerper.
+    const alt=document.getElementById("bbug"), schild=alt&&alt.getClientRects().length?t:ciKlemm(rand.oben,4,t);
+    ciSt.frei={l,r,t,schild,b:H-4-ciKlemm(rand.unten,0,H*.35)};
     return ciSt.frei;
   }
   // Bildausschnitt eines Gebiets von der Oberkante bis zur Startlinie
@@ -90901,7 +90904,32 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const z=ciKlemm(Math.min((F.r-F.l)/(x1-x0+randX),(F.b-F.t)/(y1-y0+randY)),zMin,Math.max(zMin,zMax));
     return {x:(x0+x1)/2, y:(y0+y1)/2, z};
   }
-  function ciOrtVon(K){ const p=canyonBildOrt(K); return ciPunkt(p.x,p.y,4); }
+  function ciOrtVon(K){
+    if(K.zustand==="ziel"){ const w=ciZielWeg(K); return [w.x,w.y]; }   // Fertige: derselbe Ort wie die Figur (Kamera = Bild)
+    const p=canyonBildOrt(K); return ciPunkt(p.x,p.y,4);
+  }
+  // ZIEL-AUFSTELLUNG (26.12.): wer oben ist, bleibt kurz an der Glocke und geht dann auf seinen festen Platz auf der Dachflaeche.
+  // Je Rang: [Abstand zur Glocke in Weltpunkten, Reihe (0 vorn an der Kante, 1 hinten), Stufe des Namensschilds]. Zwischen Fahne und
+  // Buzzer bleibt frei, die hintere Reihe steht hoeher und auf Luecke, damit jedes Portraet zu sehen ist.
+  const CI_PLATZ=[[-170,0,0],[84,0,0],[-130,1,0],[-210,1,1],[-250,0,1],[144,1,0],[-330,0,0],[-290,1,0],[-410,0,1],[-370,1,1],[-490,0,0],[-450,1,0]];
+  const CI_HALT=1.2;   // Zuschauersekunden an der Glocke, bevor es zum Platz geht
+  function ciKanteV(g,u){
+    const k=ciKante(g);
+    for(let i=1;i<k.length;i++)if(u<=k[i][0])return k[i-1][1]+(k[i][1]-k[i-1][1])*ciKlemm((u-k[i-1][0])/Math.max(1,k[i][0]-k[i-1][0]),0,1);
+    return k[k.length-1][1];
+  }
+  function ciPlatz(K){
+    const g=ciGebiete()-1, ox=g*CANYON_LANG.IX, [ab,reihe,stufe]=CI_PLATZ[ciKlemm((K.rang||1)-1,0,CI_PLATZ.length-1)], d=reihe?-(CI.DECKE-6):-6;
+    const u=ciKlemm((ciZielOrt()[0]+ab-d*CI.DX)/CI.SU, ox-10, ox+CANYON_BILD.B-4), p=ciP(u,ciKanteV(g,u),d);
+    return {x:p[0],y:p[1],reihe,stufe};
+  }
+  // Ort eines Fertigen allein aus Rennzeit und Zielzeit (nach Schnitt oder Vorspulen steht er sofort richtig). Nach dem Spielende
+  // steht die Rennuhr, dann zaehlt ciSt.nach weiter.
+  function ciZielWeg(K){
+    const pl=ciPlatz(K), B=canyonBildOrt(K), a=ciPunkt(B.x,B.y,4), dx=pl.x-a[0], dy=pl.y-a[1];
+    const alter=(rennT-K.ziel)*zeitFaktor()+ciSt.nach, dauer=ciKlemm(Math.hypot(dx,dy)/330,.6,1.3), q=ciKlemm((alter-CI_HALT)/dauer,0,1);
+    return {x:a[0]+dx*q, y:a[1]+dy*q, q, alter, dx, dy, pl};
+  }
   function ciGebietVonBild(u){ return bahnCanyonLang?ciKlemm(Math.floor((u+50)/CANYON_LANG.IX),0,CANYON_LANG.N-1):0; }
   function ciKamZiel(){
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
@@ -90909,7 +90937,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(canyonKam.modus==="folgen"){ const K=canyonKamFolgK(); if(K){ const p=ciOrtVon(K); return {x:p[0],y:p[1]-30,z:1.1}; } }
     if(canyonKam.modus==="regie"){ const kurz=kfaKamZiel(); if(kurz)return kurz; }   // Kurzfassung (65-07, R10)
     const offen=alle.filter(K=>K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a));
-    if(!offen.length)return ciGebietZiel(ciGebiete()-1);
+    if(!offen.length){   // alle oben: die Aufstellung mit Fahne und Buzzer ins Bild, die hintere Reihe nicht unter der Kopfleiste
+      const q=ciZielOrt(), pts=[[q[0]-130,q[1]-110],[q[0]+60,q[1]+30]];
+      for(const K of alle){ const [x,y]=ciOrtVon(K); pts.push([x,y-CI.FIG*1.3],[x,y+40]); }
+      return ciRahmenUm(pts,ciGebietZiel(ciGebiete()-1).z,CI.ZMAX*1.15,200,40);
+    }
     const g=ciGebietVonBild(canyonBildOrt(offen[0]).x), zg=ciGebietZiel(g).z;
     if(rennT<1.4)return ciGebietZiel(g);
     // Regie: die Kamera haelt kurz auf die Aktion, Stuerze vor Rangeleien vor dem Rest
@@ -90920,7 +90952,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(wahl){
       const K=CANYON.K.get(wahl.id), m=wahl.m>=0?CANYON.K.get(wahl.m):null;
       // Ankunft: auf die Glocke (dort stehen die Fertigen), sonst auf Akteur und Ziel
-      if(K&&wahl.typ==="ziel"){ const gl=canyonGlocke(), q=ciPunkt(gl[0],gl[1],4); return ciRahmenUm([[q[0]-130,q[1]+20],[q[0]+110,q[1]-60]],zg,CI.ZMAX*1.1,200,160); }
+      if(K&&wahl.typ==="ziel"){
+        const gl=canyonGlocke(), q=ciPunkt(gl[0],gl[1],4), pl=ciPlatz(K);
+        return ciRahmenUm([[q[0]-130,q[1]+20],[q[0]+110,q[1]-60],[pl.x,pl.y-CI.FIG],[pl.x,pl.y+14]],zg,CI.ZMAX*1.1,200,160);
+      }
       // Sturz: naeher ran, Haken und Fangpunkt im Bild
       if(K&&(wahl.typ==="sturz"||wahl.typ==="rutsch")){ const q=ciOrtVon(K); return ciRahmenUm([[q[0],q[1]-CI.FIG],[q[0],q[1]+110]].concat(fuehrende),zg*.8,CI.ZMAX*1.35,260,30); }
       if(K){ const pts=[ciOrtVon(K)]; if(m)pts.push(ciOrtVon(m)); return ciRahmenUm(pts.concat(fuehrende),zg*.8,CI.ZMAX*1.15,260,220); }
@@ -91024,6 +91059,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!stuerzt)for(const S of CANYON.S)for(let i=0;i+1<S.m.length;i++){
       const a=CANYON.K.get(S.m[i].id), b=CANYON.K.get(S.m[i+1].id);
       if(!a||!b||(a.ziel!=null&&b.ziel!=null))continue;
+      if((a.zustand==="ziel"||b.zustand==="ziel")&&a.zustand!=="zieht"&&b.zustand!=="zieht")continue;   // wer oben steht, haelt nur noch beim Ziehen ein Seil (Fahne bleibt frei)
       const pa=sichten.get(a), pb=sichten.get(b), hilft=a.zustand==="zieht"||b.zustand==="zieht"||a.schub>0||b.schub>0;
       const dd=Math.hypot(pa.x-pb.x,pa.hy-pb.hy), hang=hilft?2:Math.max(3,34-dd*.2);
       if(dd>(hilft?330:CI.FIG*2.6))continue;   // Partnerseil nur, wenn beide nah genug sind
@@ -91116,7 +91152,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       o.bild=seitlich?"walk-east":"walk-north"; if(!seitlich)o.spiegel=false; o.fr=Math.floor(uz*9); o.rot=seitlich?sp*.2:o.rot;
     }
   }
+  function ciZielSicht(K,uz){
+    const o=canyonSicht(K,uz), w=ciZielWeg(K), id=K.u.id, geht=w.q>0&&w.q<1;
+    o.rot=0; o.spiegel=false; o.fr=-1; o.hang=false; o.marke=null;
+    if(geht){
+      const seitlich=Math.abs(w.dx)>Math.abs(w.dy)*.8;
+      o.bild=seitlich?"walk-east":(w.dy<0?"walk-north":"walk-south"); o.spiegel=seitlich&&w.dx<0;
+      o.fr=Math.floor(w.alter*11); o.dy=-Math.abs(Math.sin(w.alter*11))*2;
+    } else { o.bild="south"; o.dy=-Math.abs(Math.sin((uz+ciSt.nach)*6+id))*4; }
+    const y=w.y+o.dy;
+    return {o, K, x:w.x, y, hy:y-CI.FIG*.48, vor:0, steil:false, seg:"ziel", boden:true, platz:w.q>=1?w.pl:null,
+      marke:"OBEN · "+(K.rang||"")+".", mf:"#ffe08a"};
+  }
   function ciSicht(K,uz,dt){
+    if(K.zustand==="ziel")return ciZielSicht(K,uz);
     const o=canyonSicht(K,uz), seg=K.pfad[Math.min(K.si,K.pfad.length-1)], typ=seg&&seg.typ;
     const faellt=K.zustand==="rutsch"||K.zustand==="sturz";
     // Griff-Wackeln quer zur Kletterrichtung daempfen: sonst sieht es aus wie Hin-und-zurueck
@@ -91145,7 +91194,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(K.zustand==="fehlgriff"||eben==="fehlgriff"&&K.zustand==="los"){ s.marke="FEHLGRIFF"; s.mf="#ff9f43"; }
       else if(K.zustand==="rutsch"){ s.marke="ABGERUTSCHT"; s.mf="#ff6058"; }
       else if(K.zustand==="sturz"){ s.marke=ciSolo()?"STURZ":"STURZ INS SEIL"; s.mf="#ff6058"; }
-      else if(K.ziel!=null){ s.marke="OBEN · "+(K.rang||"")+"."; s.mf="#ffe08a"; }
+      else if(K.ziel!=null){ s.marke="OBEN · "+(K.rang||"")+"."; s.mf="#ffe08a"; }   // hochgerechnet
     } else { s.marke=o.marke; s.mf=o.mf; }
     return s;
   }
@@ -91164,6 +91213,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     const k=sprung?1:1-Math.exp(-dt*9);
     for(const s of sichten.values()){
+      if(s.boden){ ciSt.nah.delete(s.K.u.id); continue; }   // Fertige stehen genau auf ihrem Platz
       const id=s.K.u.id, z=ziel.get(id), alt=ciSt.nah.get(id)||0, v=alt+((z?z[0]:0)-alt)*k;
       ciSt.nah.set(id,v); s.x+=v;
     }
@@ -91235,6 +91285,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function ciFigur(s){
     const K=s.K, o=s.o, u=K.u, z=pixelFigurBereit(u.n), FIG=CI.FIG;
+    if(s.boden){   // steht auf dem Dach: Schatten am Boden (huepft nicht mit), kein Schlagschatten auf der Wand
+      ctx.fillStyle="rgba(14,8,10,.42)"; ctx.beginPath(); ctx.ellipse(s.x+5,s.y-(o.dy||0)-1,FIG*.27,FIG*.075,0,0,7); ctx.fill();
+    }
     ctx.save();
     ctx.translate(s.x,s.y);
     if(s.vor>0){ const g=1+.08*s.vor; ctx.scale(g,g); }
@@ -91245,6 +91298,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const grund=pixelGrundBild(z), m=pb.e.mass, sk=FIG/Math.max(1,(grund&&grund.mass?grund.mass.hoehe:m.hoehe));
       const f=pb.n>1?(o.frQ!=null?Math.min(pb.n-1,Math.floor(o.frQ*pb.n)):(((o.fr<0?0:o.fr)%pb.n)+pb.n)%pb.n):0;
       try{   // Schlagschatten auf der Wand: die Figur haengt dicht davor
+        if(s.boden)throw 0;
         const sl=ciSilhouette(pb.e.im,f*m.fw,0,m.fw,m.fh,"#140810");
         ctx.globalAlpha=.45; ctx.imageSmoothingEnabled=false;
         ctx.drawImage(sl,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9),-m.unten*sk+5,m.fw*sk,m.fh*sk);
@@ -91258,7 +91312,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const eigen=ohneEigeneFigur(u.n), hoch=FIG*(eigen?.9:.92), sk=hoch/(em.unten-em.oben);
         const x=-em.mitte*sk, y=-em.unten*sk, b=CI_ERSATZ*sk, farbe=bahnSeitenFarbe(u.seite);
         ctx.imageSmoothingEnabled=false;
-        ctx.globalAlpha=.45; ctx.drawImage(ciSilhouette(ciSt.ersatz,0,0,CI_ERSATZ,CI_ERSATZ,"#140810"),x+(o.spiegel?-9:9),y+5,b,b); ctx.globalAlpha=1;
+        if(!s.boden){ ctx.globalAlpha=.45; ctx.drawImage(ciSilhouette(ciSt.ersatz,0,0,CI_ERSATZ,CI_ERSATZ,"#140810"),x+(o.spiegel?-9:9),y+5,b,b); ctx.globalAlpha=1; }
         const rand=ciSilhouette(ciSt.ersatz,0,0,CI_ERSATZ,CI_ERSATZ,farbe);
         for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]])ctx.drawImage(rand,x+dx,y+dy,b,b);
         ctx.drawImage(ciSt.ersatz,x,y,b,b);
@@ -91280,12 +91334,24 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   // ---------------- Schilder, Ausrufe, Tafeln (Bildschirm-Koordinaten) ----------------
   function ciSchilder(teile,tafeln){
-    const F=ciFrei(), gesetzt=teile.map(t=>({x:t.sx-t.halb,y:t.sy+2,w:t.halb*2,h:t.hoeh*.7})).concat(tafeln||[]);
+    const F={...ciFrei(),t:ciFrei().schild}, gesetzt=teile.map(t=>({x:t.sx-t.halb,y:t.sy+2,w:t.halb*2,h:t.hoeh*.7})).concat(tafeln||[]);
     const trifft=(a)=>gesetzt.some(b=>a.x<b.x+b.w+1&&b.x<a.x+a.w+1&&a.y<b.y+b.h+1&&b.y<a.y+a.h+1);
     // Gedraenge: nur Beteiligte (mit Marke) und die beiden Vordersten tragen das grosse Schild, der Rest ein kleines
     const vorderste=new Set([...teile].sort((a,b)=>canyonAnteil(b.s.K)-canyonAnteil(a.s.K)).slice(0,2));
     for(const t of teile)t.dicht=teile.filter(o=>o!==t&&Math.abs(o.sx-t.sx)<110&&Math.abs(o.sy-t.sy)<60).length;
-    for(const t of [...teile].sort((a,b)=>(b.wichtig-a.wichtig)||(vorderste.has(b)-vorderste.has(a))||(a.sy-b.sy))){
+    // ZIEL-AUFSTELLUNG: die vordere Reihe traegt das Schild unter den Fuessen, die hintere ueber dem Kopf, Nachbarn in zwei Stufen.
+    // Passt der Name nicht, bleibt die Rangzahl.
+    for(const t of teile.filter(t=>t.s.platz).sort((a,b)=>(a.s.K.rang||0)-(b.s.K.rang||0))){
+      const u=t.s.K.u, name=u.n.length>12?u.n.slice(0,11)+"…":u.n, pl=t.s.platz;
+      setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif"); const nw=ctx.measureText(name).width;
+      const lage=(w,st)=>({x:ciKlemm(t.sx-w/2,F.l,F.r-w), y:pl.reihe?t.sy-14-st*14:t.sy+t.hoeh+3+st*14, w, h:13});
+      let box=null;
+      for(const w of [nw+22,16]){ for(const st of [pl.stufe,1-pl.stufe,2]){ const a=lage(w,st); if(!trifft(a)){ box=a; break; } } if(box)break; }
+      if(!box)box=lage(16,pl.stufe);
+      gesetzt.push(box);
+      Object.assign(t,{box,name,hm:"",nw,rang:t.s.K.rang||"",nurRang:box.w===16,kurz:null});
+    }
+    for(const t of [...teile].filter(t=>!t.s.platz).sort((a,b)=>(b.wichtig-a.wichtig)||(vorderste.has(b)-vorderste.has(a))||(a.sy-b.sy))){
       const u=t.s.K.u, name=u.n.length>12?u.n.slice(0,11)+"…":u.n, hm=Math.round(ciMeter(t.s.o.y))+" m";
       // OBEN ANGEKOMMEN (23.12.): am Gipfel stehen alle dicht an dicht, darum eine flache Zeile "Rang + Name" statt
       // zweizeilig mit "OBEN", Kraftring und Hoehe (die waren bei allen gleich und lagen uebereinander).
@@ -91334,6 +91400,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.fillStyle="rgba(9,12,18,.88)"; ctx.fillRect(b.x,ny,b.w,13);
       ctx.fillStyle=farbe; ctx.fillRect(b.x,ny,2.5,13);
       if(t.rang!=null){
+        if(t.nurRang){ ctx.fillStyle="#ffe08a"; ctx.fillRect(b.x+2,ny+1.5,13,10); ctx.textBaseline="middle"; ctx.textAlign="center"; setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#140c04"; ctx.fillText(String(t.rang),b.x+8.5,ny+7); continue; }
         ctx.fillStyle="#ffe08a"; ctx.fillRect(b.x+4,ny+1.5,12,10);
         ctx.textBaseline="middle"; ctx.textAlign="center"; setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#140c04"; ctx.fillText(String(t.rang),b.x+10,ny+7);
         ctx.textAlign="left"; setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#f4e6c4"; ctx.fillText(t.name,b.x+19,ny+7);
@@ -91411,10 +91478,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zeichneClimbingIso(){
     ciBilderLaden();
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.blick.clear(); ciSt.vorne.clear(); ciSt.nah.clear(); ciSt.rohX.clear(); ciSt.sieger.clear(); }
+    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.nach=0; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.blick.clear(); ciSt.vorne.clear(); ciSt.nah.clear(); ciSt.rohX.clear(); ciSt.sieger.clear(); }
     const uz=rennT*zeitFaktor(), dt=ciSt.letzteUz==null?0:Math.max(0,Math.min(.1,uz-ciSt.letzteUz));
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
     const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
+    ciSt.nach=done?Math.max(ciSt.nach+wandDt,kfaLaeuft()?kfa.nach:0):0;   // nach dem Spielende steht rennT, der Gang zum Platz laeuft weiter
     const ziel=ciKamZiel();
     const k=!ciSt.kam||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*2.4):(rennT<=0?1:1-Math.exp(-wandDt*3)));
     if(!ciSt.kam)ciSt.kam={x:ziel.x,y:ziel.y,z:ziel.z};
@@ -91488,8 +91556,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const [K,s] of sichten){
       const fuss=zuSchirm([s.x,s.y]), huepf=K.ziel!=null?(s.o.dy||0)+4:0, kopf=zuSchirm([s.x,s.y-huepf-CI.FIG*(s.o.hang?1.15:1.02)]);   // oben steht das Schild still, nur die Figur huepft
       ciSt.orte.set(K.u.id,[fuss[0],fuss[1]-CI.FIG*z*.5]);
-      if(fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.t)continue;
-      teile.push({s,sx:kopf[0],sy:Math.max(F.t+14,kopf[1]),hoeh:fuss[1]-kopf[1],halb:CI.FIG*z*.28,wichtig:s.marke?1:0});
+      if(fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.schild)continue;
+      if(kfaBildAn()&&!s.platz&&kopf[1]<F.schild-20)continue;   // Kopf schon ueber dem Bildrand: kein Schild unter den Fuessen einer Randfigur
+      teile.push({s,sx:kopf[0],sy:Math.max(F.schild+14,kopf[1]),hoeh:fuss[1]-kopf[1],halb:CI.FIG*z*.28,wichtig:s.marke?1:0});
     }
     ciSchilder(teile,ciSt.tafeln.map(r=>{ const a=zuSchirm([r[0],r[1]]), b=zuSchirm([r[2],r[3]]); return {x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}; }));
     if(!kfaBildAn()){ ciStand(alle); ciHoehenleiste(alle); }   // Kurzfassung (65-07): ohne VORN-Zeile und Routen-Inset
@@ -91589,7 +91658,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const alt=wenden.filter(w=>w.f===ms.sieger&&w.t<letzte.t).pop();
       if(!alt||roh.some(s=>s.f!==ms.sieger&&s.t>alt.t&&s.t<letzte.t))wenden.push({t:letzte.t, f:letzte.f});
     }
-    return wenden.filter(w=>w.t<=fertig).sort((a,b)=>a.t-b.t);
+    const fest=kfBisFest(ms);
+    return wenden.filter(w=>w.t<=fertig&&w.t<fest).sort((a,b)=>a.t-b.t);
   }
   // Paare, deren Reihenfolge an der Wende gekippt ist: gewinner (neue Fuehrung) stand vorher hinter verlierer und jetzt davor.
   function kfKipper(ms,w){
@@ -91617,8 +91687,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const bester=(L)=>L.slice().sort((x,y)=>y.eig-x.eig||x.id-y.id)[0];
     const bA=A.length?bester(A).id:-1, bB=B.length?bester(B).id:-1;
     const lw=wenden.length?kfKipper(ms,wenden[wenden.length-1]):[];
+    // Das Finale (fruehere Glocke des Paars) soll nie nach dem sicheren Sieg liegen; gibt es kein solches Paar, gelten alle.
+    const fest=kfSiegFest(ms), vorher=(a,b)=>!fest||Math.min(a.ziel==null?Infinity:a.ziel,b.ziel==null?Infinity:b.ziel)<=fest.t+1e-3;
+    const irgendeins=A.some(a=>B.some(b=>vorher(a,b)));
     let best=null;
     for(const a of A)for(const b of B){
+      if(irgendeins&&!vorher(a,b))continue;
       let s=3*kfPaarWechsel(ms,a.id,b.id);
       if(a.ziel!=null&&b.ziel!=null&&Math.abs(a.ziel-b.ziel)*g.Z<6)s+=4;
       if(lw.some(p=>[p.gewinner,p.verlierer].includes(a.id)||[p.gewinner,p.verlierer].includes(b.id)))s+=3;
@@ -91651,17 +91725,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ||g.platz(g.bei(w.t),a.gewinner)-g.platz(g.bei(w.t),b.gewinner))[0]||null;
     return {ereignis:best?best.e:null, paar:best?best.p:beste};
   }
-  // R7: der Moment, in dem der Sieg feststeht (nur Solo-Duelle: Bester gegen Besten nach Ankunft, also entscheidet je Paar die fruehere Glocke).
+  // Solo-Duelle: Duell i = i-ter Ankoemmling von Team 0 gegen i-ten von Team 1. Je Duell gewinnt die fruehere Glocke (bei gleicher Zeit der Rang).
+  function kfDuelle(ms){
+    const ein=(s)=>ms.laeufer.filter(u=>u.seite===s).map(u=>({id:u.id, seite:s, t:u.ziel==null?Infinity:u.ziel, rang:u.rang})).sort((x,y)=>x.t-y.t||x.rang-y.rang);
+    const A=ein(0), B=ein(1), n=Math.min(A.length,B.length), aus=[];
+    for(let i=0;i<n;i++)aus.push(A[i].t<B[i].t||(A[i].t===B[i].t&&A[i].rang<B[i].rang)?A[i]:B[i]);
+    return {duelle:aus, ein};
+  }
+  // Der Stand aus den ENTSCHIEDENEN Duellen zur Zeit t (ein Duell zaehlt, sobald der Fruehere oben ist). Am Spielende zaehlen alle (dann nach Rang).
+  function kfEntschieden(ms,t){
+    const aus=[0,0], alle=t>=ms.ende-0.002;
+    for(const v of kfDuelle(ms).duelle)if(alle||v.t<=t+0.002)aus[v.seite]++;
+    return aus;
+  }
+  // R7: der Moment, in dem der Sieg feststeht (nur Solo-Duelle: genug Duelle fuer den Sieger entschieden).
   // Liefert {t, id, ansturm} oder null; ansturm = ids der Ankuenfte desselben Teams in den 4 s davor, der letzte mitgezaehlt.
   function kfSiegFest(ms){
     if(ms.modus!=="solo"||ms.sieger===null)return null;
-    const ein=(s)=>ms.laeufer.filter(u=>u.seite===s).map(u=>({id:u.id, t:u.ziel==null?Infinity:u.ziel, rang:u.rang})).sort((x,y)=>x.t-y.t||x.rang-y.rang);
-    const A=ein(0), B=ein(1), n=Math.min(A.length,B.length), siege=[];
-    for(let i=0;i<n;i++){ const v=A[i].t<B[i].t||(A[i].t===B[i].t&&A[i].rang<B[i].rang)?A[i]:B[i]; if(v.t<Infinity&&(v===A[i]?0:1)===ms.sieger)siege.push(v); }
-    const noetig=Math.floor(n/2)+1; if(siege.length<noetig)return null;
+    const {duelle,ein}=kfDuelle(ms), siege=duelle.filter(v=>v.t<Infinity&&v.seite===ms.sieger);
+    const noetig=Math.floor(duelle.length/2)+1; if(siege.length<noetig)return null;
     const v=siege[noetig-1], ansturm=ein(ms.sieger).filter(u=>u.t<=v.t&&(v.t-u.t)*ms.dehnung<=4);
     return {t:v.t, id:v.id, ansturm:ansturm.map(u=>u.id)};
   }
+  // Was nach dem sicheren Sieg noch kaeme, wird nicht gezeigt (nur der Schluss).
+  const kfBisFest=(ms)=>{ const f=kfSiegFest(ms); return f?f.t-1e-3:Infinity; };
   // R6: Folge eines Ereignisses: hat sich binnen 8 s zwischen den Teams ein Platz gedreht, an dem der Akteur (bzw. der Gezogene) beteiligt ist?
   const KF_PANNE=["sturz","rutsch","fehlgriff","wackel","rast","umplan"];
   function kfFolge(ms,e){
@@ -91794,7 +91881,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Der Sieg steht fest: eigene Szene, wenn die Glocke der Hauptfigur ihn nicht schon bringt.
     const fest=kfSiegFest(ms);
     if(fest){
-      const satz="Damit steht der Sieg fest: "+kfStandText(ms.stand)+".";
+      const satz="Damit steht der Sieg fest: "+kfStandText(kfEntschieden(ms,fest.t))+".";
       const da=finale.find(s=>Math.abs(s.aktion-fest.t)<1e-6);
       if(da)da.grund+=" "+satz;
       else out.push(kfFenster(ms,"entscheidung",fest.t,fest.t,8,reak+3,{pflicht:true, typ:"siegfest", ansturm:fest.ansturm.length, akteur:g.wer(fest.id), beteiligt:[...new Set([fest.id,...fest.ansturm])],
@@ -91808,7 +91895,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const u=kfUrsache(ms,w,haupt), e=u.ereignis, p=u.paar, entsch=spaet&&i===wenden.length-1;
       const stand=g.bei(w.t).seiten;
       const fakt=p?g.name(p.gewinner)+" liegt jetzt vor "+g.name(p.verlierer):"Die Führung wechselt";
-      const satz=fakt+", Stand "+kfStandText(stand)+".";
+      // Solo: der laufende Stand nach Rang verriete die noch offenen Duelle
+      const satz=fakt+(ms.modus==="solo"?"":", Stand "+kfStandText(stand))+".";
       const bet=p?[p.gewinner,p.verlierer]:[];
       let aktion=w.t, anl0=anl, vorab=false, ev=null;
       if(e&&(w.t-e.t)*Z<=9){ aktion=e.t; ev=e; }
@@ -91826,7 +91914,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     // Aendert sich der Stand nach dem Finale ohne Wende (etwa ins Unentschieden), bekommt das eine eigene Szene.
     if(spaet&&!out.some(s=>s.art==="entscheidung"))out.push(kfFenster(ms,"entscheidung",tE,tE+1/Z,anl,reak,{pflicht:true,
-      beteiligt:H.slice(), akteur:haupt.favorit, ziel:haupt.gegner, gebiet:gebietVon(H[0],tE), grund:"Der Stand fällt endgültig: "+kfStandText(g.bei(tE).seiten)+"."}));
+      beteiligt:H.slice(), akteur:haupt.favorit, ziel:haupt.gegner, gebiet:gebietVon(H[0],tE), grund:ms.modus==="solo"?"Jetzt fällt die Entscheidung.":"Der Stand fällt endgültig: "+kfStandText(g.bei(tE).seiten)+"."}));
     out.push(...finale);
     const zuletzt=ms.laeufer.slice().sort((a,b)=>b.rang-a.rang)[0];
     out.push(kfFenster(ms,"schluss",ms.ende,ms.ende,8,0,{pflicht:true, akteur:zuletzt?g.wer(zuletzt.id):null, beteiligt:zuletzt?[zuletzt.id]:[],
@@ -91852,7 +91940,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(let i=1;i<g.P.length;i++)if(g.P[i].rang[0]===erster.id&&g.P[i-1].rang[0]!==erster.id)letzte=g.P[i].t;
       if(letzte!==null)aus.push({e:{t:letzte,typ:"bestleistung",id:erster.id,m:-1},basis:3});
     }
-    return aus;
+    const fest=kfBisFest(ms);
+    return aus.filter(k=>k.e.t<fest);
   }
   // Der rote Faden: gibt es zwischen Vorstellung und Finale kein sichtbares Ueberholen der Hauptfiguren, zeigt eine Szene den Zwischenstand ihres Duells,
   // und zwar dort, wo beide einander am naechsten sind.
@@ -91864,7 +91953,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const abseilt=(i,id)=>{ const j=Math.min(g.P.length-1,i+4), u=g.P[i].l[id], v=g.P[j].l[id]; return u.length>=6&&v[5]-u[5]>60; };
     for(let i=0;i<g.P.length;i++){
       const p=g.P[i];
-      if((p.t-vst.bis)*g.Z<9||(fin.von-p.t)*g.Z<11)continue;
+      if(p.t>=kfBisFest(ms)||(p.t-vst.bis)*g.Z<9||(fin.von-p.t)*g.Z<11)continue;
       const x=p.l[a], y=p.l[b]; if(!x||!y||x[0]>=1||y[0]>=1)continue;
       const f=g.platz(p,a)<g.platz(p,b); if(!kfSichtbarVorn(p,f?a:b,f?b:a)||abseilt(i,a)||abseilt(i,b))continue;
       const d=x.length<6?Math.abs(x[0]-y[0])*4000:Math.hypot(x[4]-y[4],x[5]-y[5]);
@@ -91930,8 +92019,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(vorigeBis!==null){
       const e=ms.ereignisse.filter(e=>e.t>vorigeBis&&e.t<=s.von&&kfZaehlt(ms,e))
         .map(e=>({e,w:kfPunkte(ms,e)})).sort((a,b)=>b.w-a.w||a.e.t-b.e.t).slice(0,2).sort((a,b)=>a.e.t-b.e.t).map(x=>kfSatz(ms,x.e));
-      const alt=g.bei(vorigeBis).seiten;
-      if(!e.length&&(alt[0]!==p.seiten[0]||alt[1]!==p.seiten[1]))e.push("Stand von "+kfStandText(alt)+" auf "+kfStandText(p.seiten));
+      const solo=ms.modus==="solo", alt=solo?kfEntschieden(ms,vorigeBis):g.bei(vorigeBis).seiten, neu=solo?kfEntschieden(ms,s.von):p.seiten;
+      if(!e.length&&(alt[0]!==neu[0]||alt[1]!==neu[1]))e.push("Stand von "+kfStandText(alt)+" auf "+kfStandText(neu));
       if(e.length)seit="Seitdem: "+e.join(". ")+".";
     }
     return {uhr:kfUhr(s.von*ms.dehnung), gebiet:["Canyon","Eisfall","Halle"][p.l[vorn][3]]||"Canyon", vornId:vorn, vornName:u.n,
@@ -92167,7 +92256,40 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // moeglichst wenig Himmel: Oberkante der Sicht hoechstens knapp ueber der Felskante, solange alle im Bild bleiben
     const halb=(F.b-F.t)/(2*z.z), oben=Math.min(...pts.map(p=>p[1]));
     z.y=Math.min(Math.max(z.y,z.x*CI.K-40+halb),oben-8+halb);
+    // Wer oben in der vorderen Reihe steht, traegt sein Schild unter den Fuessen: so weit nach oben ruecken, dass es ueber dem Gespraech bleibt
+    const mx=(F.l+F.r)/2, my=(F.t+F.b)/2;
+    let zuTief=0;
+    for(const K of CANYON.K.values())if(K.zustand==="ziel"){
+      const w=ciZielWeg(K), x=mx+(w.x-z.x)*z.z; if(w.q<1||w.pl.reihe||x<F.l||x>F.r)continue;
+      zuTief=Math.max(zuTief,my+(w.y-z.y)*z.z+34-F.b);
+    }
+    if(zuTief>0)z.y+=Math.min(zuTief,Math.max(0,my+(oben-z.y)*z.z-F.schild-18))/z.z;
+    if(kfaTafelSoll(sz,rel))kfaTafelAusweichen(z,F,pts);
     return z;
+  }
+  const kfaTafelSoll=(sz,rel)=>!!(kfa.geschnitten&&sz.tafel&&rel<KFA_TAFEL);
+  // Solange die Stand-Tafel steht, haengt auch keine unbeteiligte Figur darunter: die Kamera rueckt die Welt so weit nach unten (sonst nach rechts),
+  // wie es der Spielraum der Beteiligten (pts) zulaesst. Feld der Tafel: links neben der Anzeigetafel, bis zu ihrer Unterkante.
+  function kfaTafelAusweichen(z,F,pts){
+    const cb=cv.getBoundingClientRect(), sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), r=sb&&sb.getBoundingClientRect();
+    if(!cb.width||!r||!r.width)return;
+    const k=W/cb.width, rechts=(r.left-cb.left)*k, unten=(r.bottom-cb.top)*k+4, mx=(F.l+F.r)/2, my=(F.t+F.b)/2;
+    const unterTafel=()=>{
+      let kopf=Infinity, links=Infinity;
+      for(const K of CANYON.K.values()){
+        const q=ciOrtVon(K), x=mx+(q[0]-z.x)*z.z, fuss=my+(q[1]-z.y)*z.z, oben=my+(q[1]-CI.FIG*1.3-z.y)*z.z, halb=CI.FIG*.4*z.z;
+        if(x+halb>0&&x-halb<rechts&&fuss>0&&oben<unten){ kopf=Math.min(kopf,oben); links=Math.min(links,x-halb); }
+      }
+      return {kopf,links};
+    };
+    for(let i=0;i<4;i++){
+      const u=unterTafel(); if(u.kopf===Infinity)return;
+      const tief=Math.max(...pts.map(p=>my+(p[1]-z.y)*z.z)), dy=Math.min(unten-u.kopf,Math.max(0,F.b-tief));
+      if(dy>0.5){ z.y-=dy/z.z; continue; }
+      const breit=Math.max(...pts.map(p=>mx+(p[0]-z.x)*z.z)), dx=Math.min(rechts-u.links,Math.max(0,F.r-30-breit));
+      if(dx<=0.5)return;
+      z.x-=dx/z.z;
+    }
   }
 
   // ---------------- Bild: Blende, Stand-Tafel, Gespraech, Zeitleiste (DOM ueber der Leinwand) ----------------
@@ -92179,11 +92301,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ".kfa-an .oly-hud-erlebnis .hud.kol,.kfa-an .oly-hud-erlebnis .hud.rating,.kfa-an .oly-hud-erlebnis .hud.einb{display:none!important}",
       ".kfa-wurzel{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--schrift-zahl,'Barlow Condensed',sans-serif);color:#f4e6c4}",
       ".kfa-blende{position:absolute;inset:0;background:#07090d;z-index:29;opacity:0}",
-      ".kfa-tafel{position:absolute;left:50%;transform:translateX(-50%);z-index:31;box-sizing:border-box;max-width:92%;padding:8px 26px 10px;background:rgba(9,12,18,.93);border:1px solid #c9a24a;border-radius:4px;text-align:center;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45)}",
-      ".kfa-tafel .z1{display:flex;gap:26px;justify-content:center;align-items:baseline;font-size:clamp(18px,1.05vw,28px);font-weight:700}",
+      // Stand-Tafel links neben der Anzeigetafel (kfaTafelSetzen): Masse in em, die Grundgroesse --kfa-f passt kfaTafelSetzen an (nie unter 16 px)
+      ".kfa-tafel{position:absolute;z-index:31;box-sizing:border-box;padding:3px 12px 4px;display:flex;flex-direction:column;justify-content:center;background:rgba(9,12,18,.93);border:1px solid #c9a24a;border-radius:4px;text-align:center;line-height:1.12;font-size:var(--kfa-f,18px);box-shadow:0 8px 24px rgba(0,0,0,.45);overflow-wrap:anywhere}",
+      ".kfa-tafel[hidden]{display:none}",
+      ".kfa-tafel .z1{display:flex;flex-wrap:wrap;column-gap:1.1em;justify-content:center;align-items:baseline;font-size:1.15em;font-weight:700}",
       ".kfa-tafel .z1 .uhr{color:#f0c35a}",
-      ".kfa-tafel .z1 .st{font-family:var(--schrift-haus,serif);font-size:clamp(22px,1.35vw,36px);font-weight:400}",
-      ".kfa-tafel .z2,.kfa-tafel .z3{font-size:clamp(17px,.98vw,26px);overflow:hidden;text-overflow:ellipsis}",
+      ".kfa-tafel .z1 .st{font-family:var(--schrift-haus,serif);font-size:1.2em;font-weight:400}",
       ".kfa-tafel .z3{color:#b9c3d4}",
       ".kfa-tafel b{font-family:var(--schrift-haus,serif);font-weight:400}",
       ".kfa-rede{position:absolute;left:50%;transform:translateX(-50%);bottom:22px;z-index:31;width:min(92%,clamp(1180px,62vw,1650px));height:clamp(116px,6.4vw,164px);box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:8px 14px;background:rgba(9,12,18,.93);border:1px solid #c9a24a;border-radius:5px;box-shadow:0 8px 24px rgba(0,0,0,.45)}",
@@ -92226,20 +92349,48 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     kfaDom.rahmen.classList.remove("kfa-an"); kfaDom.w.remove(); kfaDom=null;
   }
   const kfaEsc=(t)=>lsEsc(t==null?"":String(t));
+  // Solange die Kurzfassung laeuft, zeigt der grosse Stand im Solo-Duell nur ENTSCHIEDENE Duelle (springt mit der Glocke); sonst null.
+  function kfaStandEntschieden(){ return kfaLaeuft()&&!done&&kfa.mit&&kfa.mit.modus==="solo"?kfEntschieden(kfa.mit,rennT):null; }
+  // Fuer das HUD (71-01): Stand, Zeile unter der Uhr ("... fuehrt · a · b" bzw. "noch offen") -- die kleinen Duellkaesten bleiben live.
+  function kfaHudStand(basis){
+    const s=kfaStandEntschieden(); if(!s)return;
+    basis.seiten=s;
+    if(s[0]!==s[1])basis.stand=s[0]+" · "+s[1];
+    else { basis.stand=""; basis.phase="noch offen"; basis.suffix=""; }
+  }
   // Stand-Tafel (R9): neue Uhr, Gebiet, Spielstand, wer vorn ist, was seitdem passiert ist
   function kfaTafelHtml(sz){
     const T=sz.tafel||{};
     const uhr=typeof T.uhr==="number"?Math.floor(T.uhr/60)+":"+String(Math.floor(T.uhr%60)).padStart(2,"0"):T.uhr;
     const gebiet=typeof T.gebiet==="number"?CANYON_GEBIET_NAME[T.gebiet]:T.gebiet;
     let stand="";
-    try{ const s=bahnTeamstand().seiten; stand=((VEREIN[0]&&VEREIN[0].kurz)||"Heim")+" "+String(s[0]).replace(".",",")+" : "+String(s[1]).replace(".",",")+" "+((VEREIN[1]&&VEREIN[1].kurz)||"Gast"); }catch(e){}
+    try{ const s=kfaStandEntschieden()||bahnTeamstand().seiten; stand=((VEREIN[0]&&VEREIN[0].kurz)||"Heim")+" "+String(s[0]).replace(".",",")+" : "+String(s[1]).replace(".",",")+" "+((VEREIN[1]&&VEREIN[1].kurz)||"Gast"); }catch(e){}
     const vorn=kfaKletterer(T.vornId), gegner=vorn&&canyonHudReihe().map(u=>CANYON.K.get(u.id)).find(K=>K&&K.u.seite!==vorn.u.seite);
     const m=T.vorsprungMeter!=null?Math.round(T.vorsprungMeter):null;
     const beideOben=vorn&&gegner&&vorn.ziel!=null&&gegner.ziel!=null;
-    const vornText=T.vornName?"Vorn: <b>"+kfaEsc(T.vornName)+"</b>"+(beideOben?", im Ziel vor <b>"+kfaEsc(gegner.u.n)+"</b>":gegner&&m!=null?(m>0?", "+m+" m vor <b>"+kfaEsc(gegner.u.n)+"</b>":", gleichauf mit <b>"+kfaEsc(gegner.u.n)+"</b>"):""):"";
+    const vornOben=vorn&&vorn.ziel!=null&&!beideOben;
+    const vornText=T.vornName?(vornOben?"":"Vorn: ")+"<b>"+kfaEsc(T.vornName)+"</b>"+(beideOben?", im Ziel vor <b>"+kfaEsc(gegner.u.n)+"</b>":vornOben?" ist im Ziel"+(gegner&&m>0?", <b>"+kfaEsc(gegner.u.n)+"</b> fehlen "+m+"\u00a0m":""):gegner&&m!=null?(m>0?", "+m+" m vor <b>"+kfaEsc(gegner.u.n)+"</b>":", gleichauf mit <b>"+kfaEsc(gegner.u.n)+"</b>"):""):"";
     const seit=(Array.isArray(T.seitdem)?T.seitdem.slice(0,2).join(" · "):T.seitdem)||"";
     return "<div class=\"z1\"><span class=\"uhr\">"+kfaEsc([uhr,gebiet].filter(Boolean).join(" · "))+"</span><span class=\"st\">"+kfaEsc(stand)+"</span></div>"
       +(vornText?"<div class=\"z2\">"+vornText+"</div>":"")+(seit?"<div class=\"z3\">Seitdem: "+kfaEsc(String(seit).replace(/^Seitdem:\s*/,""))+"</div>":"");
+  }
+  // Die Tafel steht links neben der Anzeigetafel, unter den kleinen Kaertchen oben links und nie tiefer als die Anzeigetafel: so verdeckt sie keine Figur
+  // (das Band darueber haelt die Kamera frei, kfaRand). Passt der Text nicht, wird die Schrift kleiner (mindestens 16 px), dann faellt der zweite Satz weg.
+  function kfaTafelSetzen(d,sz){
+    d.tafel.innerHTML=kfaTafelHtml(sz);
+    const rb=d.rahmen.getBoundingClientRect(), cb=cv.getBoundingClientRect();
+    const masse=(sel)=>{ const e=document.querySelector(sel), r=e&&e.getBoundingClientRect(); return r&&r.width&&r.height?r:null; };
+    const sb=masse(".oly-hud-erlebnis .hud.sb"), eck=masse(".oly-hud-erlebnis .hud.eck.l");
+    const links=cb.left+8, rechts=sb&&sb.left-links>=260?sb.left-8:links+Math.max(260,cb.width*.24);
+    const oben=eck?eck.bottom+4:cb.top+8, unten=sb?sb.bottom:oben+140;
+    const st=d.tafel.style;
+    st.left=Math.round(links-rb.left)+"px"; st.width=Math.round(rechts-links)+"px"; st.top=Math.round(oben-rb.top)+"px";
+    const passt=()=>d.tafel.offsetHeight<=unten-oben+1;
+    let f=Math.max(16,Math.min(26,Math.round(window.innerWidth*.0105)));
+    st.setProperty("--kfa-f",f+"px");
+    while(!passt()&&f>16)st.setProperty("--kfa-f",(--f)+"px");
+    const z3=d.tafel.querySelector(".z3");
+    if(!passt()&&z3&&z3.textContent.includes(" · "))z3.textContent=z3.textContent.split(" · ")[0];
   }
   function kfaDomZeichnen(){
     const d=kfaDom; if(!d||!kfaLaeuft())return;
@@ -92247,15 +92398,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     setze("blende",kfa.alpha.toFixed(3),()=>{ d.blende.style.opacity=kfa.alpha.toFixed(3); });
     const zeigen=kfa.phase!=="zu"&&kfa.phase!=="spulen";
     // Tafel nur nach einem Schnitt, die ersten Sekunden
-    const tafel=zeigen&&kfa.geschnitten&&sz.tafel&&rel<KFA_TAFEL;
-    setze("tafel",tafel?"an"+kfa.idx:"aus",()=>{
+    const tafel=zeigen&&kfaTafelSoll(sz,rel);
+    setze("tafel",tafel?"an"+kfa.idx+"|"+window.innerWidth+"x"+window.innerHeight:"aus",()=>{
       d.tafel.hidden=!tafel;
-      if(tafel){
-        d.tafel.innerHTML=kfaTafelHtml(sz);
-        const rb=d.rahmen.getBoundingClientRect(), bug=d.rahmen.querySelector(".oly-hud-erlebnis .hud.sb")||document.getElementById("bbug");
-        const bb=bug&&bug.getBoundingClientRect(), cb=cv.getBoundingClientRect();
-        d.tafel.style.top=Math.round((bb&&bb.height?bb.bottom:cb.top)-rb.top+8)+"px";
-      }
+      if(tafel)kfaTafelSetzen(d,sz);
       if(typeof ciSt!=="undefined")ciSt.frei=null;
     });
     // Gespraech: genau eine Zeile gross, die vorige klein darueber
@@ -92281,7 +92427,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     setze("pos",proz(rennT),()=>{ d.pos.style.left=proz(rennT); });
   }
-  // Unten belegter Teil der Leinwand (logische Pixel) und oben die Stand-Tafel: Kamera und Schilder halten ihn frei
+  // Belegte Teile der Leinwand (logische Pixel), unten das Gespraech, oben Anzeigetafel und Stand-Tafel: Kamera und Schilder halten sie frei
   function kfaRand(){
     const r={oben:0,unten:0};
     if(!kfaDom||!kfaLaeuft())return r;
@@ -92290,7 +92436,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const k=W/cb.width;
       const unter=kfaDom.rede.hidden?kfaDom.leiste:kfaDom.rede;
       r.unten=Math.max(0,(cb.bottom-unter.getBoundingClientRect().top)*k+4);
-      if(!kfaDom.tafel.hidden)r.oben=Math.max(0,(kfaDom.tafel.getBoundingClientRect().bottom-cb.top)*k+4);
+      // Die Anzeigetafel zaehlt immer mit, nicht erst die Stand-Tafel: die Kamera steht so schon beim ersten Bild nach dem Schnitt richtig
+      const sb=document.querySelector(".oly-hud-erlebnis .hud.sb");
+      const unten=Math.max(sb?sb.getBoundingClientRect().bottom:0, kfaDom.tafel.hidden?0:kfaDom.tafel.getBoundingClientRect().bottom);
+      r.oben=Math.max(0,(unten-cb.top)*k+4);
     }catch(e){}
     return r;
   }
@@ -99244,6 +99393,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
       if(spiIsoAn()&&(rennFertig.length||bahnHatzAktiv))basis.ohneEinblender=true;   // Hatz: die Lage in u.pos ist nur Kulisse der Rechnung, Fuehrungsmeldungen waeren falsch
+      // </hash-aus>
+      // <hash-aus> CLIMBING-KURZFASSUNG (65-07): der grosse Stand zeigt nur entschiedene Duelle, bis das Spiel zu Ende ist
+      kfaHudStand(basis);
       // </hash-aus>
       return basis;
     }

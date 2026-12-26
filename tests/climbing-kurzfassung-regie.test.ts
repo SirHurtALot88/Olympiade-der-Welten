@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
@@ -24,7 +25,9 @@ type Drehbuch = { kennung: string; typ: string; dauer: number; sieger: number | 
 
 const QUELLE = readFileSync(path.resolve(__dirname, "..", "arena-engine", "65-06-climbing-kurzfassung-regie.js"), "utf8");
 const REIN = QUELLE.slice(QUELLE.indexOf("// KF-REIN-ANFANG"), QUELLE.indexOf("// KF-REIN-ENDE"));
-const { kfDrehbuch, kfWenden } = new Function(`${REIN}; return { kfDrehbuch, kfWenden };`)() as {
+const { kfDrehbuch, kfWenden, kfEntschieden, kfSiegFest } = new Function(`${REIN}; return { kfDrehbuch, kfWenden, kfEntschieden, kfSiegFest };`)() as {
+  kfEntschieden: (m: Mitschnitt, t: number) => number[];
+  kfSiegFest: (m: Mitschnitt) => { t: number; id: number } | null;
   kfDrehbuch: (m: Mitschnitt) => Drehbuch;
   kfWenden: (m: Mitschnitt) => { t: number; f: number }[];
 };
@@ -248,5 +251,68 @@ describe("R6/R7 Zusatzregeln: Sieg steht fest, echte Naehe, Folgen, roter Faden"
     const db = kfDrehbuch(mk({})) as Drehbuch & { haupt: { entscheid: { nr: number; sieger: number } } };
     expect(db.szenen.some((s) => /Zwischenstand im Duell der Hauptfiguren/.test(s.grund))).toBe(true);
     expect(db.szenen.find((s) => s.nr === db.haupt.entscheid.nr)!.arten).toContain("finale");
+  });
+});
+
+/** Echte Mitschnitte aus dem Spiel (4 Saaten je 2 und 6 Kletterer, Proben auf 1 Sim-s ausgeduennt). */
+const ECHT = JSON.parse(gunzipSync(readFileSync(path.resolve(__dirname, "fixtures", "climbing-kurzfassung-mitschnitte.json.gz"))).toString("utf8")) as Mitschnitt[];
+const zahlen = (s: number[]) => `${s[0]} : ${s[1]}`;
+
+describe("Solo-Duelle: grosser Stand nur aus entschiedenen Duellen", () => {
+  it("beginnt bei 0:0, zaehlt mit der fruehen Glocke und endet beim Endstand", () => {
+    for (const m of ECHT) {
+      expect(m.modus).toBe("solo");
+      expect(kfEntschieden(m, 0)).toEqual([0, 0]);
+      expect(kfEntschieden(m, m.ende)).toEqual(m.stand);
+      let vor = [0, 0];
+      for (const p of m.proben) {
+        const s = kfEntschieden(m, p.t);
+        expect(s[0]).toBeGreaterThanOrEqual(vor[0]);
+        expect(s[1]).toBeGreaterThanOrEqual(vor[1]);
+        vor = s;
+      }
+    }
+  });
+  it("gleiche Zielzeit: der Rang entscheidet, und das Duell zaehlt erst mit der Glocke", () => {
+    const m = mk({ modus: "solo", ziel: [60, 90, 60, 150], rang: () => [2, 0, 1, 3], stand: () => [1, 1] });
+    expect(kfEntschieden(m, 59)).toEqual([0, 0]);
+    expect(kfEntschieden(m, 60)).toEqual([0, 1]);
+    expect(kfEntschieden(m, 90)).toEqual([1, 1]);
+    expect(kfEntschieden(m, m.ende)).toEqual([1, 1]);
+  });
+});
+
+describe("Solo-Duelle: nach dem sicheren Sieg nur noch der Schluss", () => {
+  it("hoechstens eine Szene nach der Szene, in der der Sieg feststeht; kein Finale, keine Wende, keine Kuer danach", () => {
+    for (const m of ECHT) {
+      const fest = kfSiegFest(m)!;
+      expect(fest).toBeTruthy();
+      const db = kfDrehbuch(m);
+      const i = db.szenen.findIndex((s) => enthaelt(s, fest.t));
+      expect(i).toBeGreaterThanOrEqual(0);
+      const danach = db.szenen.slice(i + 1);
+      expect(danach.length).toBeLessThanOrEqual(1);
+      for (const s of danach) {
+        expect(s.arten).toEqual(["schluss"]);
+        expect((s.bis - s.von) * m.dehnung).toBeLessThanOrEqual(8 + 1e-6);
+      }
+      for (const s of db.szenen) if (s.ereignis) expect(s.ereignis.t).toBeLessThan(fest.t);
+      const paar = [db.haupt.favorit.id, db.haupt.gegner.id].map((id) => m.laeufer.find((u) => u.id === id)!.ziel ?? Infinity);
+      expect(Math.min(...paar)).toBeLessThanOrEqual(fest.t + 1e-3);
+      expect(db.dauer).toBeLessThanOrEqual(180);
+    }
+  });
+  it("Saetze und Tafel nennen nur den entschiedenen Stand", () => {
+    for (const m of ECHT) {
+      const fest = kfSiegFest(m)!, db = kfDrehbuch(m);
+      const texte = db.szenen.map((s) => `${s.grund} ${s.tafel.seitdem}`).join(" ");
+      expect(texte).toContain(`Damit steht der Sieg fest: ${zahlen(kfEntschieden(m, fest.t))}.`);
+      let vorige: number | null = null;
+      for (const s of db.szenen) {
+        const t = /Stand von (\S+ : \S+) auf (\S+ : \d+)/.exec(s.tafel.seitdem);
+        if (t) expect([t[1], t[2]]).toEqual([zahlen(kfEntschieden(m, vorige!)), zahlen(kfEntschieden(m, s.von))]);
+        vorige = s.bis;
+      }
+    }
   });
 });

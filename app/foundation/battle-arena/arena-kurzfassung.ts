@@ -12,7 +12,7 @@ export type KurzfassungStand = { modus: KurzfassungModus; verfuegbar: boolean; l
 
 type KurzfassungMotor = {
   kurzfassung?: (modus?: KurzfassungModus) => KurzfassungStand | null | undefined;
-  hudErlebnis?: () => { done?: boolean } | null;
+  hudErlebnis?: () => { done?: boolean; laeuft?: boolean } | null;
 };
 
 /** Zu zweit (nur im Raum mit anwesenden Mitspielern): wer die Fassung wählt und was der Gastgeber gewählt hat. */
@@ -64,14 +64,39 @@ export function setzeKurzfassung(modus: KurzfassungModus): boolean {
 }
 
 /**
+ * Der Motor-Knopf #play. Als Vollfläche liegt die Arena-Bedienung in der Leiste über der Bühne (`oly-arena-buehne-bedien`), also
+ * außerhalb des Motor-Containers; darum zuerst im Container, dann in der Leiste suchen.
+ */
+function spielKnopf(buehne: ParentNode | null): HTMLButtonElement | null {
+  const imContainer = buehne?.querySelector<HTMLButtonElement>("#play") ?? null;
+  if (imContainer || typeof document === "undefined") return imContainer;
+  return document.querySelector<HTMLButtonElement>(".oly-arena-buehne-bedien #play");
+}
+
+/**
  * „Ganzes Spiel“ aus der Arena-Leiste: Fassung umstellen (die Engine startet dabei von vorn). Steht das Spiel danach noch auf
  * „zu Ende“, startet der Motor-Knopf #play es neu (er setzt ein beendetes Spiel selbst zurück) -- keine neue Schnittstelle.
  */
 export function zeigeGanzesSpiel(buehne: ParentNode | null): boolean {
   if (!setzeKurzfassung("ganz")) return false;
   if (motor()?.hudErlebnis?.()?.done) {
-    const knopf = buehne?.querySelector<HTMLButtonElement>(".oly-battle-arena #play");
+    const knopf = spielKnopf(buehne);
     if (knopf && !knopf.disabled) knopf.click();
   }
+  return true;
+}
+
+/**
+ * EIN KLICK GENÜGT (26.12.): Nach „Kurzfassung ansehen“ bzw. „Ganzes Spiel“ in der Vorstellung läuft das Spiel von selbst an, ohne
+ * zweiten Klick auf „Start“. Gedrückt wird der Motor-Knopf #play. `true` = erledigt (gedrückt oder läuft schon), `false` = Motor
+ * oder Knopf noch nicht da, später noch einmal versuchen.
+ */
+export function starteVonSelbst(buehne: ParentNode | null): boolean {
+  const stand = motor()?.hudErlebnis?.() ?? null;
+  if (!stand) return false;
+  if (stand.laeuft || stand.done) return true;
+  const knopf = spielKnopf(buehne);
+  if (!knopf || knopf.disabled) return false;
+  knopf.click();
   return true;
 }

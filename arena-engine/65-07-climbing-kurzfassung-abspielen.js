@@ -195,7 +195,40 @@
     // moeglichst wenig Himmel: Oberkante der Sicht hoechstens knapp ueber der Felskante, solange alle im Bild bleiben
     const halb=(F.b-F.t)/(2*z.z), oben=Math.min(...pts.map(p=>p[1]));
     z.y=Math.min(Math.max(z.y,z.x*CI.K-40+halb),oben-8+halb);
+    // Wer oben in der vorderen Reihe steht, traegt sein Schild unter den Fuessen: so weit nach oben ruecken, dass es ueber dem Gespraech bleibt
+    const mx=(F.l+F.r)/2, my=(F.t+F.b)/2;
+    let zuTief=0;
+    for(const K of CANYON.K.values())if(K.zustand==="ziel"){
+      const w=ciZielWeg(K), x=mx+(w.x-z.x)*z.z; if(w.q<1||w.pl.reihe||x<F.l||x>F.r)continue;
+      zuTief=Math.max(zuTief,my+(w.y-z.y)*z.z+34-F.b);
+    }
+    if(zuTief>0)z.y+=Math.min(zuTief,Math.max(0,my+(oben-z.y)*z.z-F.schild-18))/z.z;
+    if(kfaTafelSoll(sz,rel))kfaTafelAusweichen(z,F,pts);
     return z;
+  }
+  const kfaTafelSoll=(sz,rel)=>!!(kfa.geschnitten&&sz.tafel&&rel<KFA_TAFEL);
+  // Solange die Stand-Tafel steht, haengt auch keine unbeteiligte Figur darunter: die Kamera rueckt die Welt so weit nach unten (sonst nach rechts),
+  // wie es der Spielraum der Beteiligten (pts) zulaesst. Feld der Tafel: links neben der Anzeigetafel, bis zu ihrer Unterkante.
+  function kfaTafelAusweichen(z,F,pts){
+    const cb=cv.getBoundingClientRect(), sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), r=sb&&sb.getBoundingClientRect();
+    if(!cb.width||!r||!r.width)return;
+    const k=W/cb.width, rechts=(r.left-cb.left)*k, unten=(r.bottom-cb.top)*k+4, mx=(F.l+F.r)/2, my=(F.t+F.b)/2;
+    const unterTafel=()=>{
+      let kopf=Infinity, links=Infinity;
+      for(const K of CANYON.K.values()){
+        const q=ciOrtVon(K), x=mx+(q[0]-z.x)*z.z, fuss=my+(q[1]-z.y)*z.z, oben=my+(q[1]-CI.FIG*1.3-z.y)*z.z, halb=CI.FIG*.4*z.z;
+        if(x+halb>0&&x-halb<rechts&&fuss>0&&oben<unten){ kopf=Math.min(kopf,oben); links=Math.min(links,x-halb); }
+      }
+      return {kopf,links};
+    };
+    for(let i=0;i<4;i++){
+      const u=unterTafel(); if(u.kopf===Infinity)return;
+      const tief=Math.max(...pts.map(p=>my+(p[1]-z.y)*z.z)), dy=Math.min(unten-u.kopf,Math.max(0,F.b-tief));
+      if(dy>0.5){ z.y-=dy/z.z; continue; }
+      const breit=Math.max(...pts.map(p=>mx+(p[0]-z.x)*z.z)), dx=Math.min(rechts-u.links,Math.max(0,F.r-30-breit));
+      if(dx<=0.5)return;
+      z.x-=dx/z.z;
+    }
   }
 
   // ---------------- Bild: Blende, Stand-Tafel, Gespraech, Zeitleiste (DOM ueber der Leinwand) ----------------
@@ -207,11 +240,12 @@
       ".kfa-an .oly-hud-erlebnis .hud.kol,.kfa-an .oly-hud-erlebnis .hud.rating,.kfa-an .oly-hud-erlebnis .hud.einb{display:none!important}",
       ".kfa-wurzel{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--schrift-zahl,'Barlow Condensed',sans-serif);color:#f4e6c4}",
       ".kfa-blende{position:absolute;inset:0;background:#07090d;z-index:29;opacity:0}",
-      ".kfa-tafel{position:absolute;left:50%;transform:translateX(-50%);z-index:31;box-sizing:border-box;max-width:92%;padding:8px 26px 10px;background:rgba(9,12,18,.93);border:1px solid #c9a24a;border-radius:4px;text-align:center;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45)}",
-      ".kfa-tafel .z1{display:flex;gap:26px;justify-content:center;align-items:baseline;font-size:clamp(18px,1.05vw,28px);font-weight:700}",
+      // Stand-Tafel links neben der Anzeigetafel (kfaTafelSetzen): Masse in em, die Grundgroesse --kfa-f passt kfaTafelSetzen an (nie unter 16 px)
+      ".kfa-tafel{position:absolute;z-index:31;box-sizing:border-box;padding:3px 12px 4px;display:flex;flex-direction:column;justify-content:center;background:rgba(9,12,18,.93);border:1px solid #c9a24a;border-radius:4px;text-align:center;line-height:1.12;font-size:var(--kfa-f,18px);box-shadow:0 8px 24px rgba(0,0,0,.45);overflow-wrap:anywhere}",
+      ".kfa-tafel[hidden]{display:none}",
+      ".kfa-tafel .z1{display:flex;flex-wrap:wrap;column-gap:1.1em;justify-content:center;align-items:baseline;font-size:1.15em;font-weight:700}",
       ".kfa-tafel .z1 .uhr{color:#f0c35a}",
-      ".kfa-tafel .z1 .st{font-family:var(--schrift-haus,serif);font-size:clamp(22px,1.35vw,36px);font-weight:400}",
-      ".kfa-tafel .z2,.kfa-tafel .z3{font-size:clamp(17px,.98vw,26px);overflow:hidden;text-overflow:ellipsis}",
+      ".kfa-tafel .z1 .st{font-family:var(--schrift-haus,serif);font-size:1.2em;font-weight:400}",
       ".kfa-tafel .z3{color:#b9c3d4}",
       ".kfa-tafel b{font-family:var(--schrift-haus,serif);font-weight:400}",
       ".kfa-rede{position:absolute;left:50%;transform:translateX(-50%);bottom:22px;z-index:31;width:min(92%,clamp(1180px,62vw,1650px));height:clamp(116px,6.4vw,164px);box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:8px 14px;background:rgba(9,12,18,.93);border:1px solid #c9a24a;border-radius:5px;box-shadow:0 8px 24px rgba(0,0,0,.45)}",
@@ -254,20 +288,48 @@
     kfaDom.rahmen.classList.remove("kfa-an"); kfaDom.w.remove(); kfaDom=null;
   }
   const kfaEsc=(t)=>lsEsc(t==null?"":String(t));
+  // Solange die Kurzfassung laeuft, zeigt der grosse Stand im Solo-Duell nur ENTSCHIEDENE Duelle (springt mit der Glocke); sonst null.
+  function kfaStandEntschieden(){ return kfaLaeuft()&&!done&&kfa.mit&&kfa.mit.modus==="solo"?kfEntschieden(kfa.mit,rennT):null; }
+  // Fuer das HUD (71-01): Stand, Zeile unter der Uhr ("... fuehrt · a · b" bzw. "noch offen") -- die kleinen Duellkaesten bleiben live.
+  function kfaHudStand(basis){
+    const s=kfaStandEntschieden(); if(!s)return;
+    basis.seiten=s;
+    if(s[0]!==s[1])basis.stand=s[0]+" · "+s[1];
+    else { basis.stand=""; basis.phase="noch offen"; basis.suffix=""; }
+  }
   // Stand-Tafel (R9): neue Uhr, Gebiet, Spielstand, wer vorn ist, was seitdem passiert ist
   function kfaTafelHtml(sz){
     const T=sz.tafel||{};
     const uhr=typeof T.uhr==="number"?Math.floor(T.uhr/60)+":"+String(Math.floor(T.uhr%60)).padStart(2,"0"):T.uhr;
     const gebiet=typeof T.gebiet==="number"?CANYON_GEBIET_NAME[T.gebiet]:T.gebiet;
     let stand="";
-    try{ const s=bahnTeamstand().seiten; stand=((VEREIN[0]&&VEREIN[0].kurz)||"Heim")+" "+String(s[0]).replace(".",",")+" : "+String(s[1]).replace(".",",")+" "+((VEREIN[1]&&VEREIN[1].kurz)||"Gast"); }catch(e){}
+    try{ const s=kfaStandEntschieden()||bahnTeamstand().seiten; stand=((VEREIN[0]&&VEREIN[0].kurz)||"Heim")+" "+String(s[0]).replace(".",",")+" : "+String(s[1]).replace(".",",")+" "+((VEREIN[1]&&VEREIN[1].kurz)||"Gast"); }catch(e){}
     const vorn=kfaKletterer(T.vornId), gegner=vorn&&canyonHudReihe().map(u=>CANYON.K.get(u.id)).find(K=>K&&K.u.seite!==vorn.u.seite);
     const m=T.vorsprungMeter!=null?Math.round(T.vorsprungMeter):null;
     const beideOben=vorn&&gegner&&vorn.ziel!=null&&gegner.ziel!=null;
-    const vornText=T.vornName?"Vorn: <b>"+kfaEsc(T.vornName)+"</b>"+(beideOben?", im Ziel vor <b>"+kfaEsc(gegner.u.n)+"</b>":gegner&&m!=null?(m>0?", "+m+" m vor <b>"+kfaEsc(gegner.u.n)+"</b>":", gleichauf mit <b>"+kfaEsc(gegner.u.n)+"</b>"):""):"";
+    const vornOben=vorn&&vorn.ziel!=null&&!beideOben;
+    const vornText=T.vornName?(vornOben?"":"Vorn: ")+"<b>"+kfaEsc(T.vornName)+"</b>"+(beideOben?", im Ziel vor <b>"+kfaEsc(gegner.u.n)+"</b>":vornOben?" ist im Ziel"+(gegner&&m>0?", <b>"+kfaEsc(gegner.u.n)+"</b> fehlen "+m+"\u00a0m":""):gegner&&m!=null?(m>0?", "+m+" m vor <b>"+kfaEsc(gegner.u.n)+"</b>":", gleichauf mit <b>"+kfaEsc(gegner.u.n)+"</b>"):""):"";
     const seit=(Array.isArray(T.seitdem)?T.seitdem.slice(0,2).join(" · "):T.seitdem)||"";
     return "<div class=\"z1\"><span class=\"uhr\">"+kfaEsc([uhr,gebiet].filter(Boolean).join(" · "))+"</span><span class=\"st\">"+kfaEsc(stand)+"</span></div>"
       +(vornText?"<div class=\"z2\">"+vornText+"</div>":"")+(seit?"<div class=\"z3\">Seitdem: "+kfaEsc(String(seit).replace(/^Seitdem:\s*/,""))+"</div>":"");
+  }
+  // Die Tafel steht links neben der Anzeigetafel, unter den kleinen Kaertchen oben links und nie tiefer als die Anzeigetafel: so verdeckt sie keine Figur
+  // (das Band darueber haelt die Kamera frei, kfaRand). Passt der Text nicht, wird die Schrift kleiner (mindestens 16 px), dann faellt der zweite Satz weg.
+  function kfaTafelSetzen(d,sz){
+    d.tafel.innerHTML=kfaTafelHtml(sz);
+    const rb=d.rahmen.getBoundingClientRect(), cb=cv.getBoundingClientRect();
+    const masse=(sel)=>{ const e=document.querySelector(sel), r=e&&e.getBoundingClientRect(); return r&&r.width&&r.height?r:null; };
+    const sb=masse(".oly-hud-erlebnis .hud.sb"), eck=masse(".oly-hud-erlebnis .hud.eck.l");
+    const links=cb.left+8, rechts=sb&&sb.left-links>=260?sb.left-8:links+Math.max(260,cb.width*.24);
+    const oben=eck?eck.bottom+4:cb.top+8, unten=sb?sb.bottom:oben+140;
+    const st=d.tafel.style;
+    st.left=Math.round(links-rb.left)+"px"; st.width=Math.round(rechts-links)+"px"; st.top=Math.round(oben-rb.top)+"px";
+    const passt=()=>d.tafel.offsetHeight<=unten-oben+1;
+    let f=Math.max(16,Math.min(26,Math.round(window.innerWidth*.0105)));
+    st.setProperty("--kfa-f",f+"px");
+    while(!passt()&&f>16)st.setProperty("--kfa-f",(--f)+"px");
+    const z3=d.tafel.querySelector(".z3");
+    if(!passt()&&z3&&z3.textContent.includes(" · "))z3.textContent=z3.textContent.split(" · ")[0];
   }
   function kfaDomZeichnen(){
     const d=kfaDom; if(!d||!kfaLaeuft())return;
@@ -275,15 +337,10 @@
     setze("blende",kfa.alpha.toFixed(3),()=>{ d.blende.style.opacity=kfa.alpha.toFixed(3); });
     const zeigen=kfa.phase!=="zu"&&kfa.phase!=="spulen";
     // Tafel nur nach einem Schnitt, die ersten Sekunden
-    const tafel=zeigen&&kfa.geschnitten&&sz.tafel&&rel<KFA_TAFEL;
-    setze("tafel",tafel?"an"+kfa.idx:"aus",()=>{
+    const tafel=zeigen&&kfaTafelSoll(sz,rel);
+    setze("tafel",tafel?"an"+kfa.idx+"|"+window.innerWidth+"x"+window.innerHeight:"aus",()=>{
       d.tafel.hidden=!tafel;
-      if(tafel){
-        d.tafel.innerHTML=kfaTafelHtml(sz);
-        const rb=d.rahmen.getBoundingClientRect(), bug=d.rahmen.querySelector(".oly-hud-erlebnis .hud.sb")||document.getElementById("bbug");
-        const bb=bug&&bug.getBoundingClientRect(), cb=cv.getBoundingClientRect();
-        d.tafel.style.top=Math.round((bb&&bb.height?bb.bottom:cb.top)-rb.top+8)+"px";
-      }
+      if(tafel)kfaTafelSetzen(d,sz);
       if(typeof ciSt!=="undefined")ciSt.frei=null;
     });
     // Gespraech: genau eine Zeile gross, die vorige klein darueber
@@ -309,7 +366,7 @@
     });
     setze("pos",proz(rennT),()=>{ d.pos.style.left=proz(rennT); });
   }
-  // Unten belegter Teil der Leinwand (logische Pixel) und oben die Stand-Tafel: Kamera und Schilder halten ihn frei
+  // Belegte Teile der Leinwand (logische Pixel), unten das Gespraech, oben Anzeigetafel und Stand-Tafel: Kamera und Schilder halten sie frei
   function kfaRand(){
     const r={oben:0,unten:0};
     if(!kfaDom||!kfaLaeuft())return r;
@@ -318,7 +375,10 @@
       const k=W/cb.width;
       const unter=kfaDom.rede.hidden?kfaDom.leiste:kfaDom.rede;
       r.unten=Math.max(0,(cb.bottom-unter.getBoundingClientRect().top)*k+4);
-      if(!kfaDom.tafel.hidden)r.oben=Math.max(0,(kfaDom.tafel.getBoundingClientRect().bottom-cb.top)*k+4);
+      // Die Anzeigetafel zaehlt immer mit, nicht erst die Stand-Tafel: die Kamera steht so schon beim ersten Bild nach dem Schnitt richtig
+      const sb=document.querySelector(".oly-hud-erlebnis .hud.sb");
+      const unten=Math.max(sb?sb.getBoundingClientRect().bottom:0, kfaDom.tafel.hidden?0:kfaDom.tafel.getBoundingClientRect().bottom);
+      r.oben=Math.max(0,(unten-cb.top)*k+4);
     }catch(e){}
     return r;
   }

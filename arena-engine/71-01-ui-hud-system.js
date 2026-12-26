@@ -1149,6 +1149,9 @@
       // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
       if(spiIsoAn()&&(rennFertig.length||bahnHatzAktiv))basis.ohneEinblender=true;   // Hatz: die Lage in u.pos ist nur Kulisse der Rechnung, Fuehrungsmeldungen waeren falsch
       // </hash-aus>
+      // <hash-aus> CLIMBING-KURZFASSUNG (65-07): der grosse Stand zeigt nur entschiedene Duelle, bis das Spiel zu Ende ist
+      kfaHudStand(basis);
+      // </hash-aus>
       return basis;
     }
     // TDM-GEFECHT (28.11.): Spielerkarten mit Eignung und Live-Impact wie bei den anderen Chassis. Der Wert ist das Mass der

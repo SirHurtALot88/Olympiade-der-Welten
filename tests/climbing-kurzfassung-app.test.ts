@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ArenaVorstellung } from "@/app/foundation/battle-arena/ArenaVorraum";
-import { festeFassung, kurzfassungSpielKennung, liesKurzfassung, setzeKurzfassung, zeigeGanzesSpiel } from "@/app/foundation/battle-arena/arena-kurzfassung";
+import { festeFassung, kurzfassungSpielKennung, liesKurzfassung, setzeKurzfassung, starteVonSelbst, zeigeGanzesSpiel } from "@/app/foundation/battle-arena/arena-kurzfassung";
 import type { VorstellungTafel } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import { createRoomArenaState, normalizeRoomArenaState, setRoomArenaKurzfassung, startRoomArena } from "@/lib/room/arena-sync-state";
 import { createRoom, joinRoom, setRoomArenaKurzfassungState } from "@/lib/room/room-store";
@@ -106,6 +106,35 @@ describe("Motor-Vertrag", () => {
     expect(klick).toHaveBeenCalledTimes(1);
     motor.hudErlebnis = () => ({ done: false });
     zeigeGanzesSpiel(buehne);
+    expect(klick).toHaveBeenCalledTimes(1);
+  });
+
+  it("Ein Klick genuegt: das Spiel laeuft nach der Vorstellung von selbst an, aber nie doppelt", () => {
+    const klick = vi.fn();
+    const knopf = { disabled: true, click: klick };
+    const buehne = { querySelector: () => knopf } as unknown as ParentNode;
+    motorStellen(null);
+    expect(starteVonSelbst(buehne)).toBe(false);
+    const stand = { done: false, laeuft: false };
+    motorStellen({ hudErlebnis: () => stand });
+    expect(starteVonSelbst(buehne)).toBe(false);
+    knopf.disabled = false;
+    expect(starteVonSelbst(buehne)).toBe(true);
+    expect(klick).toHaveBeenCalledTimes(1);
+    stand.laeuft = true;
+    expect(starteVonSelbst(buehne)).toBe(true);
+    expect(klick).toHaveBeenCalledTimes(1);
+  });
+
+  it("Vollflaeche: der Startknopf liegt in der Leiste ueber der Buehne und wird dort gefunden", () => {
+    const klick = vi.fn();
+    motorStellen({ hudErlebnis: () => ({ done: false, laeuft: false }) });
+    vi.stubGlobal("document", { querySelector: (sel: string) => (sel.includes("oly-arena-buehne-bedien") ? { disabled: false, click: klick } : null) });
+    try {
+      expect(starteVonSelbst({ querySelector: () => null } as unknown as ParentNode)).toBe(true);
+    } finally {
+      Reflect.deleteProperty(globalThis, "document");
+    }
     expect(klick).toHaveBeenCalledTimes(1);
   });
 });

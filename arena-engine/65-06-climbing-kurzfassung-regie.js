@@ -78,7 +78,8 @@
       const alt=wenden.filter(w=>w.f===ms.sieger&&w.t<letzte.t).pop();
       if(!alt||roh.some(s=>s.f!==ms.sieger&&s.t>alt.t&&s.t<letzte.t))wenden.push({t:letzte.t, f:letzte.f});
     }
-    return wenden.filter(w=>w.t<=fertig).sort((a,b)=>a.t-b.t);
+    const fest=kfBisFest(ms);
+    return wenden.filter(w=>w.t<=fertig&&w.t<fest).sort((a,b)=>a.t-b.t);
   }
   // Paare, deren Reihenfolge an der Wende gekippt ist: gewinner (neue Fuehrung) stand vorher hinter verlierer und jetzt davor.
   function kfKipper(ms,w){
@@ -106,8 +107,12 @@
     const bester=(L)=>L.slice().sort((x,y)=>y.eig-x.eig||x.id-y.id)[0];
     const bA=A.length?bester(A).id:-1, bB=B.length?bester(B).id:-1;
     const lw=wenden.length?kfKipper(ms,wenden[wenden.length-1]):[];
+    // Das Finale (fruehere Glocke des Paars) soll nie nach dem sicheren Sieg liegen; gibt es kein solches Paar, gelten alle.
+    const fest=kfSiegFest(ms), vorher=(a,b)=>!fest||Math.min(a.ziel==null?Infinity:a.ziel,b.ziel==null?Infinity:b.ziel)<=fest.t+1e-3;
+    const irgendeins=A.some(a=>B.some(b=>vorher(a,b)));
     let best=null;
     for(const a of A)for(const b of B){
+      if(irgendeins&&!vorher(a,b))continue;
       let s=3*kfPaarWechsel(ms,a.id,b.id);
       if(a.ziel!=null&&b.ziel!=null&&Math.abs(a.ziel-b.ziel)*g.Z<6)s+=4;
       if(lw.some(p=>[p.gewinner,p.verlierer].includes(a.id)||[p.gewinner,p.verlierer].includes(b.id)))s+=3;
@@ -140,17 +145,30 @@
       ||g.platz(g.bei(w.t),a.gewinner)-g.platz(g.bei(w.t),b.gewinner))[0]||null;
     return {ereignis:best?best.e:null, paar:best?best.p:beste};
   }
-  // R7: der Moment, in dem der Sieg feststeht (nur Solo-Duelle: Bester gegen Besten nach Ankunft, also entscheidet je Paar die fruehere Glocke).
+  // Solo-Duelle: Duell i = i-ter Ankoemmling von Team 0 gegen i-ten von Team 1. Je Duell gewinnt die fruehere Glocke (bei gleicher Zeit der Rang).
+  function kfDuelle(ms){
+    const ein=(s)=>ms.laeufer.filter(u=>u.seite===s).map(u=>({id:u.id, seite:s, t:u.ziel==null?Infinity:u.ziel, rang:u.rang})).sort((x,y)=>x.t-y.t||x.rang-y.rang);
+    const A=ein(0), B=ein(1), n=Math.min(A.length,B.length), aus=[];
+    for(let i=0;i<n;i++)aus.push(A[i].t<B[i].t||(A[i].t===B[i].t&&A[i].rang<B[i].rang)?A[i]:B[i]);
+    return {duelle:aus, ein};
+  }
+  // Der Stand aus den ENTSCHIEDENEN Duellen zur Zeit t (ein Duell zaehlt, sobald der Fruehere oben ist). Am Spielende zaehlen alle (dann nach Rang).
+  function kfEntschieden(ms,t){
+    const aus=[0,0], alle=t>=ms.ende-0.002;
+    for(const v of kfDuelle(ms).duelle)if(alle||v.t<=t+0.002)aus[v.seite]++;
+    return aus;
+  }
+  // R7: der Moment, in dem der Sieg feststeht (nur Solo-Duelle: genug Duelle fuer den Sieger entschieden).
   // Liefert {t, id, ansturm} oder null; ansturm = ids der Ankuenfte desselben Teams in den 4 s davor, der letzte mitgezaehlt.
   function kfSiegFest(ms){
     if(ms.modus!=="solo"||ms.sieger===null)return null;
-    const ein=(s)=>ms.laeufer.filter(u=>u.seite===s).map(u=>({id:u.id, t:u.ziel==null?Infinity:u.ziel, rang:u.rang})).sort((x,y)=>x.t-y.t||x.rang-y.rang);
-    const A=ein(0), B=ein(1), n=Math.min(A.length,B.length), siege=[];
-    for(let i=0;i<n;i++){ const v=A[i].t<B[i].t||(A[i].t===B[i].t&&A[i].rang<B[i].rang)?A[i]:B[i]; if(v.t<Infinity&&(v===A[i]?0:1)===ms.sieger)siege.push(v); }
-    const noetig=Math.floor(n/2)+1; if(siege.length<noetig)return null;
+    const {duelle,ein}=kfDuelle(ms), siege=duelle.filter(v=>v.t<Infinity&&v.seite===ms.sieger);
+    const noetig=Math.floor(duelle.length/2)+1; if(siege.length<noetig)return null;
     const v=siege[noetig-1], ansturm=ein(ms.sieger).filter(u=>u.t<=v.t&&(v.t-u.t)*ms.dehnung<=4);
     return {t:v.t, id:v.id, ansturm:ansturm.map(u=>u.id)};
   }
+  // Was nach dem sicheren Sieg noch kaeme, wird nicht gezeigt (nur der Schluss).
+  const kfBisFest=(ms)=>{ const f=kfSiegFest(ms); return f?f.t-1e-3:Infinity; };
   // R6: Folge eines Ereignisses: hat sich binnen 8 s zwischen den Teams ein Platz gedreht, an dem der Akteur (bzw. der Gezogene) beteiligt ist?
   const KF_PANNE=["sturz","rutsch","fehlgriff","wackel","rast","umplan"];
   function kfFolge(ms,e){
@@ -283,7 +301,7 @@
     // Der Sieg steht fest: eigene Szene, wenn die Glocke der Hauptfigur ihn nicht schon bringt.
     const fest=kfSiegFest(ms);
     if(fest){
-      const satz="Damit steht der Sieg fest: "+kfStandText(ms.stand)+".";
+      const satz="Damit steht der Sieg fest: "+kfStandText(kfEntschieden(ms,fest.t))+".";
       const da=finale.find(s=>Math.abs(s.aktion-fest.t)<1e-6);
       if(da)da.grund+=" "+satz;
       else out.push(kfFenster(ms,"entscheidung",fest.t,fest.t,8,reak+3,{pflicht:true, typ:"siegfest", ansturm:fest.ansturm.length, akteur:g.wer(fest.id), beteiligt:[...new Set([fest.id,...fest.ansturm])],
@@ -297,7 +315,8 @@
       const u=kfUrsache(ms,w,haupt), e=u.ereignis, p=u.paar, entsch=spaet&&i===wenden.length-1;
       const stand=g.bei(w.t).seiten;
       const fakt=p?g.name(p.gewinner)+" liegt jetzt vor "+g.name(p.verlierer):"Die Führung wechselt";
-      const satz=fakt+", Stand "+kfStandText(stand)+".";
+      // Solo: der laufende Stand nach Rang verriete die noch offenen Duelle
+      const satz=fakt+(ms.modus==="solo"?"":", Stand "+kfStandText(stand))+".";
       const bet=p?[p.gewinner,p.verlierer]:[];
       let aktion=w.t, anl0=anl, vorab=false, ev=null;
       if(e&&(w.t-e.t)*Z<=9){ aktion=e.t; ev=e; }
@@ -315,7 +334,7 @@
     });
     // Aendert sich der Stand nach dem Finale ohne Wende (etwa ins Unentschieden), bekommt das eine eigene Szene.
     if(spaet&&!out.some(s=>s.art==="entscheidung"))out.push(kfFenster(ms,"entscheidung",tE,tE+1/Z,anl,reak,{pflicht:true,
-      beteiligt:H.slice(), akteur:haupt.favorit, ziel:haupt.gegner, gebiet:gebietVon(H[0],tE), grund:"Der Stand fällt endgültig: "+kfStandText(g.bei(tE).seiten)+"."}));
+      beteiligt:H.slice(), akteur:haupt.favorit, ziel:haupt.gegner, gebiet:gebietVon(H[0],tE), grund:ms.modus==="solo"?"Jetzt fällt die Entscheidung.":"Der Stand fällt endgültig: "+kfStandText(g.bei(tE).seiten)+"."}));
     out.push(...finale);
     const zuletzt=ms.laeufer.slice().sort((a,b)=>b.rang-a.rang)[0];
     out.push(kfFenster(ms,"schluss",ms.ende,ms.ende,8,0,{pflicht:true, akteur:zuletzt?g.wer(zuletzt.id):null, beteiligt:zuletzt?[zuletzt.id]:[],
@@ -341,7 +360,8 @@
       for(let i=1;i<g.P.length;i++)if(g.P[i].rang[0]===erster.id&&g.P[i-1].rang[0]!==erster.id)letzte=g.P[i].t;
       if(letzte!==null)aus.push({e:{t:letzte,typ:"bestleistung",id:erster.id,m:-1},basis:3});
     }
-    return aus;
+    const fest=kfBisFest(ms);
+    return aus.filter(k=>k.e.t<fest);
   }
   // Der rote Faden: gibt es zwischen Vorstellung und Finale kein sichtbares Ueberholen der Hauptfiguren, zeigt eine Szene den Zwischenstand ihres Duells,
   // und zwar dort, wo beide einander am naechsten sind.
@@ -353,7 +373,7 @@
     const abseilt=(i,id)=>{ const j=Math.min(g.P.length-1,i+4), u=g.P[i].l[id], v=g.P[j].l[id]; return u.length>=6&&v[5]-u[5]>60; };
     for(let i=0;i<g.P.length;i++){
       const p=g.P[i];
-      if((p.t-vst.bis)*g.Z<9||(fin.von-p.t)*g.Z<11)continue;
+      if(p.t>=kfBisFest(ms)||(p.t-vst.bis)*g.Z<9||(fin.von-p.t)*g.Z<11)continue;
       const x=p.l[a], y=p.l[b]; if(!x||!y||x[0]>=1||y[0]>=1)continue;
       const f=g.platz(p,a)<g.platz(p,b); if(!kfSichtbarVorn(p,f?a:b,f?b:a)||abseilt(i,a)||abseilt(i,b))continue;
       const d=x.length<6?Math.abs(x[0]-y[0])*4000:Math.hypot(x[4]-y[4],x[5]-y[5]);
@@ -419,8 +439,8 @@
     if(vorigeBis!==null){
       const e=ms.ereignisse.filter(e=>e.t>vorigeBis&&e.t<=s.von&&kfZaehlt(ms,e))
         .map(e=>({e,w:kfPunkte(ms,e)})).sort((a,b)=>b.w-a.w||a.e.t-b.e.t).slice(0,2).sort((a,b)=>a.e.t-b.e.t).map(x=>kfSatz(ms,x.e));
-      const alt=g.bei(vorigeBis).seiten;
-      if(!e.length&&(alt[0]!==p.seiten[0]||alt[1]!==p.seiten[1]))e.push("Stand von "+kfStandText(alt)+" auf "+kfStandText(p.seiten));
+      const solo=ms.modus==="solo", alt=solo?kfEntschieden(ms,vorigeBis):g.bei(vorigeBis).seiten, neu=solo?kfEntschieden(ms,s.von):p.seiten;
+      if(!e.length&&(alt[0]!==neu[0]||alt[1]!==neu[1]))e.push("Stand von "+kfStandText(alt)+" auf "+kfStandText(neu));
       if(e.length)seit="Seitdem: "+e.join(". ")+".";
     }
     return {uhr:kfUhr(s.von*ms.dehnung), gebiet:["Canyon","Eisfall","Halle"][p.l[vorn][3]]||"Canyon", vornId:vorn, vornName:u.n,
