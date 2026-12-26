@@ -17,7 +17,6 @@ export type WerkstattStatus = (typeof WERKSTATT_STATUS)[number];
 
 /** Alles, was Chris an einem Vorschlag ändern darf. */
 export type WerkstattWerte = {
-  className: string;
   race: string;
   alignment: string;
   gender: string;
@@ -42,6 +41,8 @@ export type WerkstattBeleg = { feld: string; wert: string | number; zitat?: stri
 
 /** Datei in `data/werkstatt/vorschlaege/` (Format aus dem Werkstatt-Rezept). */
 export type WerkstattVorschlagDatei = WerkstattWerte & {
+  /** Wird nicht gelesen: die Klasse ergibt sich aus den zwölf Werten (`klasseAusWerten`). */
+  className?: string;
   format: number;
   status: string;
   bild: "fehlt" | "vorhanden";
@@ -87,8 +88,8 @@ export type WerkstattRechnung = {
   rangMarktwert: number;
   vonSpielern: number;
   besteDisziplinen: Array<{ name: string; wert: number }>;
+  /** Die drei nächsten Klassen nach Spielregel, die erste ist die Klasse der Figur. */
   klasseNachWerten: string[];
-  platzDerKlasse: number;
   andereSpieler: { verschoben: number; groessteAenderung: number };
 };
 

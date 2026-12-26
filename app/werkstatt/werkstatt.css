@@ -141,3 +141,20 @@
 .oly-werkstatt .ww-lore input:focus {
   outline: 2px solid var(--ww-gold);
 }
+
+.ww-klasse {
+  display: grid;
+  align-content: start;
+}
+
+.ww-klasse span,
+.ww-klasse small {
+  color: var(--ww-mut);
+  font-size: 14.5px;
+}
+
+.ww-klasse output {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.6;
+}

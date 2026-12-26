@@ -26,7 +26,6 @@ export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen): string[] {
   const inListe = (feld: string, werte: string[], liste: string[]) => {
     for (const w of werte) if (!liste.includes(w)) f.push(`${feld}: „${w}“ gibt es im Spiel nicht`);
   };
-  inListe("Klasse", [v.className], L.klassen);
   inListe("Rasse", [v.race], L.rassen);
   inListe("Unterklasse", v.subclasses, L.unterklassen);
   inListe("Gesinnung", [v.alignment], Object.keys(L.gesinnung));
@@ -113,7 +112,7 @@ export function pruefeVorschlag(
   const belege = v.belege ?? [];
   const hat = (feld: string, wert: unknown) => belege.find((x) => x.feld === feld && String(x.wert) === String(wert));
   const pflicht: Array<[string, unknown]> = [
-    ["className", v.className], ["race", v.race], ["alignment", v.alignment], ["gender", v.gender],
+    ["race", v.race], ["alignment", v.alignment], ["gender", v.gender],
     ...(v.subclasses ?? []).map((x): [string, unknown] => ["subclass", x]),
     ...(v.traitsPositive ?? []).map((x): [string, unknown] => ["trait", x]),
     ...(v.traitsNegative ?? []).map((x): [string, unknown] => ["trait", x]),
