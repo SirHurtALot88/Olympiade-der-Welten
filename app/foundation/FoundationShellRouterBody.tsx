@@ -39,6 +39,9 @@ import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
 import { useLigaGeldGesehen } from "@/app/foundation/liga-geld/liga-geld-gesehen";
 import { startSchritteStand } from "@/lib/board/start-schritte";
 import SaisonstartSammel from "@/app/foundation/saisonstart/SaisonstartSammel";
+import { aktiveWochenSeite } from "@/app/foundation/saison-woche/wochen-seiten";
+import { abonniereWochenKopf, getWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
+import { WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
@@ -1066,11 +1069,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // Den Reiter „Office“ aus der Adresse kennt erst der Browser: der Server rendert „Start“, sonst bricht die Hydration.
   const imBrowser = useSyncExternalStore(() => () => {}, () => true, () => false);
   const officeKopf = imBrowser && activeView === "homeV2" && homeV2Tab === "office";
+  // WOCHEN OHNE SPIEL (Preseason, Winterpause, Saisonende): solange eine dran ist, ist ihre Seite die Startseite und die Kopfzeile trägt ihren Weg.
+  const wochenSeite =
+    activeManagerTeamId && kannVerwaltenAktivesTeam && !readMeta.readOnly ? aktiveWochenSeite(gameState, roomContext ? roomLiveState : null) : null;
+  const zeigtWochenSeite = imBrowser && wochenSeite != null && activeView === "homeV2" && homeV2Tab === "overview";
+  const wochenKopfRoh = useSyncExternalStore(abonniereWochenKopf, getWochenKopf, () => null);
+  const wochenKopf = zeigtWochenSeite ? wochenKopfRoh : null;
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
     bestenKopf
       ? { group: bestenKopf.spieltag != null ? `Spieltag ${bestenKopf.spieltag} ist vorbei` : "Der Spieltag ist vorbei", view: "Die Besten" }
+      : wochenKopf
+      ? { group: wochenKopf.group, view: wochenKopf.view }
       : // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
     ligaDraftTor.aktiv
       ? { group: "Markt", view: "Draft" }
@@ -1439,7 +1450,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 gross: `Woche ${bestenKopf.woche} / ${bestenKopf.wochen.length}`,
                 striche: bestenKopf.wochen.map((w) => `${w.pause ? "is-pause " : ""}${w.nr < bestenKopf.woche ? "is-gespielt" : w.nr === bestenKopf.woche ? "is-jetzt" : ""}`),
               }
-            : null
+            : wochenKopf
         }
         onNavigate={(view) => {
           if (view === "prize") {
@@ -1473,6 +1484,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           if (saisonstartSchritt) {
             return { label: saisonstartSchritt, title: "Die KI-Klubs stellen ihre Kader auf", statusClass: "is-blocked", onClick: () => {}, busy: true, gesperrt: true };
           }
+          if (wochenKopf) {
+            const { takt } = wochenKopf;
+            return { label: takt.label, title: takt.title, statusClass: takt.gesperrt ? "is-blocked" : "is-ready", onClick: takt.onClick, busy: takt.busy, gesperrt: takt.gesperrt };
+          }
           if (anderesTeamWeiter && anderesStartTeam) {
             // Der Knopf schreibt selbst „Weiter“ davor.
             return { ...anderesTeamWeiter, label: `${anderesStartTeam.kuerzel} ${SCHRITT_NAME[anderesStartTeam.fehlt[0]!]}`, title: eigeneOffenText(startOffenStand), statusClass: "is-ready" };
@@ -1500,6 +1515,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
             return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
+          }
+          // Außerhalb der Startseite führt „Weiter“ während einer Woche ohne Spiel dorthin zurück, nicht am Block vorbei.
+          if (wochenSeite) {
+            const phase = WOCHEN_PHASE_NAME[wochenSeite.halt.woche.art === "spieltag" ? "preseason" : wochenSeite.halt.woche.art];
+            return {
+              label: `Zur ${phase}`,
+              title: "Diese Woche ist noch nicht abgeschlossen",
+              statusClass: "is-ready",
+              onClick: () => {
+                navigateHomeTab("overview");
+                setFoundationView("homeV2", setActiveView, { push: true });
+              },
+            };
           }
           return { label: globalNextLabel, title: globalNextTitle, statusClass: globalNextStatusClass, onClick: triggerGlobalNext, plan: taktPlan, gesperrt: globalNextDisabled, istGlobal: true };
         })()}
@@ -2303,7 +2331,24 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               vertragsFehler={contractRenewalError ? String(contractRenewalError) : null}
             />
           ) : null}
-          {activeView === "homeV2" ? (() => {
+          {zeigtWochenSeite && wochenSeite && activeManagerTeamId ? (
+            <wochenSeite.Seite
+              gameState={gameState}
+              saveId={activeSaveId}
+              teamId={activeManagerTeamId}
+              source={readMeta.source === "prisma" ? "prisma" : "sqlite"}
+              roomContext={roomContext ?? null}
+              kalender={wochenSeite.kalender}
+              halt={wochenSeite.halt}
+              laden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+              oeffne={{
+                ansicht: (ansicht) => setFoundationView(ansicht as FoundationView, setActiveView, { push: true }),
+                spieler: (playerId) => openPlayerDrawerById(playerId),
+                team: (teamId) => openTeamProfileById(teamId),
+              }}
+            />
+          ) : null}
+          {activeView === "homeV2" && !zeigtWochenSeite ? (() => {
           // Kredit-Kern (Fog of War): nur für das aktive Manager-Team, nie für
           // ein fremdes Team; die Kredite-Seite liest dieselben Kerne (`lib/finance/kredite-seite-modell.ts`).
           const homeLoanInstallment = activeManagerTeamId

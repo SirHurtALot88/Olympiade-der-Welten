@@ -19,24 +19,11 @@ import {
   geschonteSpielerIds,
   offeneFaelle,
 } from "@/lib/assistent/assistent-stand";
+import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
-import { listGmIdsMitPortraet, getGmAussehen, gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
-
-/** Zuerst das Bild aus dem Mockup, dann ihm aehnliche; wer in diesem Spielstand als GM einen Klub fuehrt, scheidet aus. */
-function assistentinPortrait(gameState: GameState): string | null {
-  const vergeben = new Set(Object.values(gameState.seasonState.teamGeneralManagers ?? {}).map((a) => a.gmId));
-  const wahl = [
-    "gm-culture-keeper-09",
-    "gm-systems-tinkerer-05",
-    "gm-culture-keeper-03",
-    "gm-depth-spammer-07",
-    ...listGmIdsMitPortraet().filter((id) => getGmAussehen(id)?.geschlecht === "w"),
-  ];
-  return gmPortraetPfad(wahl.find((id) => !vergeben.has(id)) ?? wahl[0]);
-}
 
 function Gesicht({ gameState, playerId }: { gameState: GameState; playerId: string }) {
   const player = gameState.players.find((p) => p.id === playerId);
