@@ -32,3 +32,5 @@ Gilt nur in Spielen mit Saisonkalender (`kalenderFuer(gameState)`). Alte Spielst
 - **Nebel:** nie den Rang nach Werten als Zahl drucken, nur die grobe Stufe (`papierStufe`).
 - **Briefe:** Gedruckt werden nur Antworten, die der Brief selbst öffentlich nennt (L19 und T22 „sticheln“, T22 „protest“, T10 „stuetzen“). Verspricht ein Brief „morgen in allen Blättern“, muss jede solche Antwort vorkommen, und ohne Kalender darf der Satz nicht erscheinen.
 - **Freunde** nur aus der öffentlichen Vorgeschichte; Interesse an einem Spieler nur von KI-Klubs.
+- **Nichts doppelt** (`lib/zeitung/doppelt.ts`): kein Witz und keine Satzwendung zweimal in einer Ausgabe; dafür braucht ein Baustein, der zweimal vorkommen kann, mehrere Fassungen. Jede Korrektur nur einmal in der Saison.
+- **„Wer ist das?“** (`loreKurzFuer`) steht nur im Aufmacher über einen Spieler.
