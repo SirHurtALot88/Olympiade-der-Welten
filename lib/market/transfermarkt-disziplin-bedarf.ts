@@ -90,15 +90,24 @@ export function ersterAuftritt(eintrag: BedarfEintrag | undefined): number {
   return eintrag?.auftritte[0]?.nr ?? Number.POSITIVE_INFINITY;
 }
 
-export type StaerkeSortModus = "wichtigkeit" | "spielplan" | "liste";
+export type StaerkeSortModus = "wichtigkeit" | "spielplan" | "liste" | "staerke" | "rang";
+
+/** Werte für `staerke` und `rang`: Kaderstärke bzw. Liga-Rang je Disziplin. */
+export type StaerkeSortWerte = { staerke: Record<string, number>; rang: Record<string, number> };
 
 /**
  * Reihenfolge der Disziplinen in der Kaderstärke: `liste` = feste Matrix-Reihenfolge, `spielplan` = in der Reihenfolge, in der
- * sie drankommen (nicht im Spielplan ans Ende), `wichtigkeit` = Summe der Slots, Gleichstand nach Matrix-Reihenfolge.
+ * sie drankommen (nicht im Spielplan ans Ende), `wichtigkeit` = Summe der Slots, Gleichstand nach Matrix-Reihenfolge. `staerke` und
+ * `rang` (Chris, 25.12.) = eine Liste ohne Blöcke, die Schwächsten zuerst; `umgekehrt` dreht sie.
  */
-export function sortiereDisziplinen(modus: StaerkeSortModus, bedarf: DisziplinBedarf, ids: readonly string[]): string[] {
+export function sortiereDisziplinen(modus: StaerkeSortModus, bedarf: DisziplinBedarf, ids: readonly string[], werte?: StaerkeSortWerte, umgekehrt = false): string[] {
   const pos = (d: string) => ids.indexOf(d);
   if (modus === "liste") return [...ids];
+  if (modus === "staerke" || modus === "rang") {
+    const richtung = umgekehrt ? -1 : 1;
+    const wert = (d: string) => (modus === "staerke" ? (werte?.staerke[d] ?? 0) : -(werte?.rang[d] ?? 0));
+    return [...ids].sort((a, b) => richtung * (wert(a) - wert(b)) || pos(a) - pos(b));
+  }
   if (modus === "spielplan") return [...ids].sort((a, b) => ersterAuftritt(bedarf[a]) - ersterAuftritt(bedarf[b]) || pos(a) - pos(b));
   return [...ids].sort((a, b) => (bedarf[b]?.wichtigkeit ?? 0) - (bedarf[a]?.wichtigkeit ?? 0) || pos(a) - pos(b));
 }

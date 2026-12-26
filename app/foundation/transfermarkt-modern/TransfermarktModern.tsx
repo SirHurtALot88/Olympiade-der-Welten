@@ -33,7 +33,7 @@ import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
 
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 import { KuerzelHover } from "@/components/ui/GameTerm";
-import { bedarfUrteil, schnittVorkommen, sortiereDisziplinen, slotsKurz, spielplanKurz, spielplanLang } from "@/lib/market/transfermarkt-disziplin-bedarf";
+import { bedarfUrteil, schnittVorkommen, sortiereDisziplinen, slotsKurz, spielplanKurz, spielplanLang, type StaerkeSortModus } from "@/lib/market/transfermarkt-disziplin-bedarf";
 import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitSchwelle, zaehleFitAusgeblendet } from "@/lib/market/transfermarkt-fit";
 
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
@@ -141,11 +141,13 @@ const SORT_KNOEPFE: SortKey[] = ["eignung", "hebt", "abloese", "gehalt", "alter"
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = [...DISZIPLINEN_GEORDNET] as string[];
 /** Sortierung der Kaderstärke-Liste: Wichtigkeit, Reihenfolge im Spielplan (Chris, 19.11.) oder feste Standardreihenfolge (Standard seit 19.12., Chris). */
-type StaerkeSort = "wichtigkeit" | "spielplan" | "liste";
+type StaerkeSort = StaerkeSortModus;
 const STAERKE_SORTEN: Array<{ id: StaerkeSort; text: string; titel: string }> = [
   { id: "liste", text: "Standard", titel: "Feste Standardreihenfolge nach Achsen (POW, SPE, MEN, SOC), wie überall in der App" },
   { id: "wichtigkeit", text: "Wichtigkeit", titel: "Wichtigste zuerst (Auftritte × Slots)" },
   { id: "spielplan", text: "Spielplan", titel: "In der Reihenfolge, in der die Disziplinen in dieser Saison drankommen" },
+  { id: "staerke", text: "Stärke", titel: "Nach Kaderstärke, die schwächsten zuerst. Nochmal klicken dreht die Richtung." },
+  { id: "rang", text: "Rang", titel: "Nach Liga-Rang, die schlechtesten zuerst. Nochmal klicken dreht die Richtung." },
 ];
 /** Mehr als 6 Einsatz-Slots je Disziplin gibt es nicht; 6 = Balken voll. */
 
@@ -427,6 +429,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [hinweis, setHinweis] = useState<string | null>(null);
   const [staerkeAnsicht, setStaerkeAnsicht] = useGemerkterFilter<"kader" | "liga">(fk("staerkeAnsicht"), "kader");
   const [staerkeSort, setStaerkeSort] = useGemerkterFilter<StaerkeSort>(fk("staerkeSort"), "liste");
+  const [staerkeUmgekehrt, setStaerkeUmgekehrt] = useGemerkterFilter<boolean>(fk("staerkeSortUm"), false);
 
   const feed = useMarktFeed({
     saveId: defaultSaveId,
@@ -745,7 +748,21 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   });
 
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
-  const disziplinReihenfolge = useMemo(() => sortiereDisziplinen(staerkeSort, bedarf, DISZIPLINEN), [staerkeSort, bedarf]);
+  const staerkeRaenge = useMemo(
+    () => Object.fromEntries(DISZIPLINEN.map((d) => [d, vorbereitung.staerken[teamId] ? rangGegenLigaFuer(vorbereitung.staerken, teamId, d) : 1])),
+    [vorbereitung, teamId],
+  );
+  const disziplinReihenfolge = useMemo(
+    () => sortiereDisziplinen(staerkeSort, bedarf, DISZIPLINEN, { staerke: staerken[teamId] ?? {}, rang: staerkeRaenge }, staerkeUmgekehrt),
+    [staerkeSort, bedarf, staerken, teamId, staerkeRaenge, staerkeUmgekehrt],
+  );
+  // Klick auf „Stärke“ oder „Rang“: erst die Schwächsten, beim zweiten Klick andersherum; die anderen Sortierungen haben keine Richtung.
+  const mitRichtung = (k: StaerkeSort) => k === "staerke" || k === "rang";
+  const waehleStaerkeSort = (k: StaerkeSort) => {
+    setStaerkeUmgekehrt(mitRichtung(k) && staerkeSort === k ? !staerkeUmgekehrt : false);
+    setStaerkeSort(k);
+  };
+  const staerkePfeil = (k: StaerkeSort) => (mitRichtung(k) && staerkeSort === k ? (staerkeUmgekehrt ? " ▼" : " ▲") : "");
   const fokusBedarf = bedarfUrteil({
     eintrag: bedarf[disziplin],
     schnittVorkommen: bedarfSchnitt,
@@ -855,7 +872,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <div className="ks-leiste"><span className="gk">Sortierung</span>
                                   <span className="sortwahl" role="group" aria-label="Sortierung der Disziplinen" data-testid="tm-staerke-sort">
                     {STAERKE_SORTEN.map((o) => (
-                      <button type="button" key={o.id} className={staerkeSort === o.id ? "an" : ""} aria-pressed={staerkeSort === o.id} title={o.titel} onClick={() => setStaerkeSort(o.id)} data-testid={`tm-staerke-sort-${o.id}`}>{o.text}</button>
+                      <button type="button" key={o.id} className={staerkeSort === o.id ? "an" : ""} aria-pressed={staerkeSort === o.id} title={o.titel} onClick={() => waehleStaerkeSort(o.id)} data-testid={`tm-staerke-sort-${o.id}`}>{o.text}{staerkePfeil(o.id)}</button>
                     ))}
                   </span>
                 </div>
@@ -875,8 +892,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                   <span title="Disziplin · bei „Standard“ nach Achse gruppiert">Disziplin</span>
                   <span title="An welchen Spieltagen die Disziplin in dieser Saison drankommt">Spieltag</span>
                   <span title="Einsatz-Slots je Auftritt (höchstens 6)"><KuerzelHover kuerzel="Slots" /></span>
-                  <span title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler">Stärke Ø6</span>
-                  <span title="Rang in der Liga · 1 = stärkstes Team">Rang</span>
+                  <span role="button" style={{ cursor: "pointer" }} title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler · Klick sortiert" onClick={() => waehleStaerkeSort("staerke")} data-testid="tm-staerke-kopf-staerke">Stärke Ø6{staerkePfeil("staerke")}</span>
+                  <span role="button" style={{ cursor: "pointer" }} title="Rang in der Liga · 1 = stärkstes Team · Klick sortiert" onClick={() => waehleStaerkeSort("rang")} data-testid="tm-staerke-kopf-rang">Rang{staerkePfeil("rang")}</span>
                   <span title="Rang mit dem gewählten Spieler im Kader">{fokus ? "mit Zugang" : ""}</span>
                 </div>
                 {disziplinReihenfolge.map((d, idx) => {
