@@ -5,6 +5,7 @@ import path from "node:path";
 import sharp from "sharp";
 
 import { ladeWerkstatt, leseVorschlagsDateien, schreibeJsonSicher, standDatei } from "@/lib/werkstatt/ablage";
+import { freigabeBildPfad, zuruecknehmen } from "@/lib/werkstatt/freigabe-ablage";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeName } from "@/lib/werkstatt/namen";
 import { fehlendeAngaben, pruefeWerte } from "@/lib/werkstatt/pruefung";
@@ -188,6 +189,7 @@ export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAen
       kurztext: w.kurztext,
       kurzzeile: w.kurzzeile,
       persoenlichkeit: { ...w.persoenlichkeit },
+      ...(w.start && Object.keys(w.start).length ? { start: { ...w.start } } : {}),
     };
   }
   if (neu.name !== undefined) {
@@ -212,6 +214,8 @@ export function loescheEigene(id: string): boolean {
   const figur = lebend(ablage, id);
   if (!figur) return false;
   figur.geloeschtAm = new Date().toISOString();
+  // Eine gelöschte Figur darf nicht still in neue Spiele weiterlaufen.
+  zuruecknehmen(id);
   schreibe(ablage);
   return true;
 }
@@ -222,6 +226,8 @@ const bildPfad = (id: string, anhang: "" | "-gross" | "-klein") => path.join(bil
 
 /** Pfad zu einer ausgelieferten Bilddatei, oder null. Nur die drei erzeugten Fassungen, nie das Original. */
 export function bildDateiPfad(datei: string): string | null {
+  const frei = freigabeBildPfad(datei);
+  if (frei) return frei;
   const m = /^(eigen-[0-9a-f]{8})(-gross|-klein)?\.jpg$/.exec(datei);
   if (!m) return null;
   const pfad = bildPfad(m[1]!, (m[2] ?? "") as "" | "-gross" | "-klein");

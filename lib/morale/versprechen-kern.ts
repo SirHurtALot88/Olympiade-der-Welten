@@ -1,0 +1,73 @@
+/**
+ * VERSPRECHEN, DIE ZAEHLEN (26.12., Spur Menschen M8; Teil „versprechen“ der Regel `menschenRegel`, docs/regeln/menschen.md).
+ *
+ * Die kleinen, abhaengigkeitsarmen Fragen: Gilt die Regel? Haelt ein KI-Klub Wort? Wie zieht ein offenes Versprechen an der
+ * KI-Aufstellung? Eigene Datei, damit die Ereignis-Buchung und die Aufstellungs-KI sie ohne Import-Ring lesen. Geben und Pruefen
+ * eines Versprechens steht in `lib/morale/versprechen.ts`; abgerechnet wird wie jede Zusage in `lib/ereignisse/takt.ts`.
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { ereignisEintraege, aktuelleSaisonId } from "@/lib/ereignisse/buch";
+import { saat } from "@/lib/ereignisse/helfer";
+import type { EreignisZusage } from "@/lib/ereignisse/typen";
+import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
+import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+
+export const VERSPRECHEN_TEIL = "versprechen";
+
+/** Ein Bruch kostet so viel Mal die Moral, die das Versprechen gebracht hat (Chris, 26.12.: „doppelt“). */
+export const BRUCH_FAKTOR = 2;
+
+/** Ein KI-Klub haelt Wort mit dieser Wahrscheinlichkeit (Prozent): Grundwert plus Harmonie-Wert des Sportchefs (0 bis 10). Vorschlag, ungemessen. */
+export const KI_HAELT = { grund: 40, jeHarmonie: 5 } as const;
+
+/** Zugabe in der KI-Aufstellung: offenes Versprechen, je knapper die Frist, desto mehr. Vorschlaege, ungemessen. */
+export const AUFSTELLUNG_ZUG = { sockel: 10, dringlich: 20, schonen: -40 } as const;
+
+/** Das Versprechen braucht das Ereignisbuch: dort stehen die Zusagen, dort werden sie abgerechnet. */
+export function versprechenAktiv(gameState: GameState, matchdayId?: string): boolean {
+  return menschenTeilAktiv(gameState, VERSPRECHEN_TEIL, matchdayId) && ereignisseAktivFuer(gameState);
+}
+
+/** Charakter des Sportchefs: haelt dieser KI-Klub das Wort an diesen Spieler? Fest je Saison, ohne Zufall. */
+export function kiHaeltWort(gameState: GameState, teamId: string, playerId: string): boolean {
+  const harmonie = getTeamGeneralManager(gameState, teamId)?.profile.harmony ?? 5;
+  return saat(`wort|${aktuelleSaisonId(gameState)}|${teamId}|${playerId}`) % 100 < KI_HAELT.grund + KI_HAELT.jeHarmonie * harmonie;
+}
+
+/**
+ * Offene Vertragsgespraeche, die noch ein Angebot brauchen und die der Klub halten will (`teamId:playerId`). Die KI-Verlaengerung prueft
+ * diese Spieler sofort, statt auf ihren ueblichen Spieltag zu warten; erst ihr Angebot haelt das Wort.
+ */
+export function faelligeGespraeche(gameState: GameState): Set<string> {
+  const saison = aktuelleSaisonId(gameState);
+  return new Set(
+    ereignisEintraege(gameState).flatMap((e) => {
+      const z = e.zusage;
+      return e.seasonId === saison && z?.art === "vertrag" && z.status === "offen" && !z.gespraech && z.haelt !== false ? [`${e.teamId}:${z.spielerId}`] : [];
+    }),
+  );
+}
+
+/** Was die KI-Aufstellung (auch die delegierte eines Menschen) an diesem Spieltag fuer offene Versprechen zugibt. */
+export function versprechenAufstellungsZug(gameState: GameState, teamId: string, playerId: string, disziplinId: string, matchdayId: string | null | undefined): number {
+  const id = matchdayId ?? gameState.matchdayState.matchdayId;
+  if (!versprechenAktiv(gameState, id)) return 0;
+  const spieltag = (gameState.season.matchdayIds?.indexOf(id) ?? -1) + 1;
+  if (spieltag < 1) return 0;
+  const saison = aktuelleSaisonId(gameState);
+  let zug = 0;
+  for (const eintrag of ereignisEintraege(gameState)) {
+    const z: EreignisZusage | null | undefined = eintrag.zusage;
+    if (!z || z.status !== "offen" || z.spielerId !== playerId || eintrag.teamId !== teamId || eintrag.seasonId !== saison) continue;
+    if (z.haelt === false || z.art === "vertrag" || spieltag < z.abSpieltag || spieltag > z.bisSpieltag) continue;
+    if (z.bedingung === "pause") {
+      zug = Math.min(zug, AUFSTELLUNG_ZUG.schonen);
+      continue;
+    }
+    const offen = z.einsaetze - z.stand;
+    if (offen <= 0 || (z.disziplinId && z.disziplinId !== disziplinId)) continue;
+    zug += AUFSTELLUNG_ZUG.sockel + AUFSTELLUNG_ZUG.dringlich * Math.min(1, offen / (z.bisSpieltag - spieltag + 1));
+  }
+  return zug;
+}

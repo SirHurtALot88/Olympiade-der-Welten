@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { kiWuerdeAngebotVorlegen } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { gibAnsprache, kiAnsprachen } from "@/lib/morale/ansprache";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -15,6 +16,8 @@ type AnspracheBody = {
   playerId?: string;
   /** "loben" | "klartext" | "ruhe" */
   ton?: string;
+  /** M8, freiwillig: "einsaetze" | "rolle" | "vertrag" */
+  versprechen?: string | null;
   /** Der Spieltag, den die Seite zeigt; ist er vorbei, wird abgelehnt statt auf den naechsten gebucht. */
   matchdayId?: string;
   source?: "sqlite" | "prisma";
@@ -74,10 +77,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, reason: "stale_matchday", meldung: "Der Spieltag ist schon vorbei." }, { status: 409 });
     }
 
-    const ergebnis = gibAnsprache(save.gameState, { teamId, playerId, ton });
+    const ergebnis = gibAnsprache(save.gameState, { teamId, playerId, ton, versprechen: body.versprechen?.trim() || null });
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.fehler, meldung: ergebnis.meldung }, { status: 409 });
     // Gleich mit der ersten Ansprache sprechen auch die KI-Klubs fuer diesen Spieltag (sonst erst beim Abschluss).
-    persistence.saveSingleplayerState(saveId, kiAnsprachen(ergebnis.gameState, { matchdayId, auchDelegierte: false }));
+    const legtAngebotVor = (klub: string, spieler: string) => kiWuerdeAngebotVorlegen(save, klub, spieler);
+    persistence.saveSingleplayerState(saveId, kiAnsprachen(ergebnis.gameState, { matchdayId, auchDelegierte: false, legtAngebotVor }));
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId,

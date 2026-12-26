@@ -430,6 +430,9 @@ function buildAppearanceDemand(input: {
     input.context.gameState && rollenZusageWirkt(input.context.gameState)
       ? (input.context.rosterEntries ?? input.context.gameState.rosters).find((eintrag) => eintrag.playerId === input.player.id && eintrag.teamId === input.context.teamId)?.rollenVersprechen ?? null
       : null;
+  // VERSPRECHEN (M8): mitten in der Saison zugesagt, abgerechnet allein ueber die Zusage im Ereignisbuch. Eine Saison-Forderung wuerde die
+  // Spieltage davor mitzaehlen und den Bruch doppelt buchen. Ab der naechsten Saison gilt die Rolle normal.
+  if (versprechen?.ausAnsprache && versprechen.seasonId === input.context.seasonId) return null;
   const rolle = versprechen ? rollenInfo(versprechen.rolle) : null;
   if (!versprechen) {
     if (input.rosterRank > 6 && !hasAnyTrait(input.player, DEMAND_TRAITS)) return null;

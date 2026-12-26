@@ -14,6 +14,7 @@ import { menschenDerby } from "@/lib/season/menschen/derby";
 import { menschenForm } from "@/lib/season/menschen/form";
 import { menschenGespraech } from "@/lib/season/menschen/gespraech";
 import { menschenKarriereVorzeichen } from "@/lib/season/menschen/karriere-vorzeichen";
+import { menschenMoralVerhalten } from "@/lib/season/menschen/moral-verhalten";
 import type { MenschenKontext, MenschenSchritt } from "@/lib/season/menschen/kontext";
 
 export const MENSCHEN_SCHRITTE: ReadonlyArray<{ name: string; schritt: MenschenSchritt }> = [
@@ -21,6 +22,7 @@ export const MENSCHEN_SCHRITTE: ReadonlyArray<{ name: string; schritt: MenschenS
   { name: "gespraech", schritt: menschenGespraech },
   { name: "form", schritt: menschenForm },
   { name: "derby", schritt: menschenDerby },
+  { name: "moral-verhalten", schritt: menschenMoralVerhalten },
   { name: "karriere-vorzeichen", schritt: menschenKarriereVorzeichen },
   { name: "chronik", schritt: menschenChronik },
   { name: "bewaehrung", schritt: menschenBewaehrung },

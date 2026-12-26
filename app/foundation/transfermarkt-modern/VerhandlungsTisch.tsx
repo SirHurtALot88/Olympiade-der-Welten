@@ -478,6 +478,14 @@ export default function VerhandlungsTisch(props: TischProps) {
 
   function verhandeln() {
     if (!stand || beschaeftigt) return;
+    // VERSPRECHEN (M8): dem eigenen Spieler liegt jetzt ein Angebot vor, egal wie es ausgeht.
+    if (modus === "verl" && source === "sqlite") {
+      const vermerk = postJson("/api/contracts/renewal", schreibKontext({ saveId, teamId, playerId, action: "renew", dryRun: true, angebotVorgelegt: true, source }, kontext)).catch(() => {});
+      schreibRef.current = vermerk;
+      void vermerk.finally(() => {
+        if (schreibRef.current === vermerk) schreibRef.current = null;
+      });
+    }
     const verdikt = (neg.verdict ?? "accept") as Verdikt;
     const lz = stand.laufzeit;
     const schritt = verhandlungsSchritt(verdikt, Boolean(lz?.abgelehnt));

@@ -7,20 +7,25 @@ import { calculateDynamicClassScores } from "@/lib/training/class-progression-co
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { fehlendeAngaben, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
+  WERKSTATT_ALTER,
   WERKSTATT_BEREICHE,
   WERKSTATT_GESCHICHTE,
   WERKSTATT_GROESSEN,
+  WERKSTATT_POTENZIALE,
+  WERKSTATT_TEMPI,
   type WerkstattAktion,
   type WerkstattAttribut,
   type WerkstattBeleg,
   type WerkstattEintrag,
   type WerkstattListen,
   type WerkstattRechnung,
+  type WerkstattStart,
   type WerkstattStatus,
   type WerkstattWerte,
 } from "@/lib/werkstatt/typen";
 
 import { EigenesBild, NameFeld } from "./EigeneTeile";
+import { LueckenAnsicht } from "./LueckenAnsicht";
 import { PersoenlichkeitsNetz } from "./PersoenlichkeitsNetz";
 import "./werkstatt.css";
 
@@ -45,7 +50,7 @@ const STATUS_TEXT: Record<WerkstattStatus, [string, string]> = {
   zurueckgestellt: ["zurückgestellt", "red"],
 };
 const statusText = (e: WerkstattEintrag): [string, string] =>
-  e.eigen && e.status === "zur_pruefung" ? ["Entwurf", "gold"] : e.eigen && e.status === "geprueft" ? ["fertig", "green"] : STATUS_TEXT[e.status];
+  e.freigabe && e.status === "geprueft" ? ["freigeschaltet", "blue"] : e.eigen && e.status === "zur_pruefung" ? ["Entwurf", "gold"] : e.eigen && e.status === "geprueft" ? ["fertig", "green"] : STATUS_TEXT[e.status];
 
 const zahl = (x: number, nach = 1) => x.toLocaleString("de-DE", { minimumFractionDigits: nach, maximumFractionDigits: nach });
 const klassenFarbe = (name: string) => `var(--ww-${getClassColorToken(name) ?? "ink"})`;
@@ -116,6 +121,7 @@ export function WerkstattSeite() {
   const [loeschFrage, setLoeschFrage] = useState<string | null>(null);
   const [rechnungen, setRechnungen] = useState<Record<string, WerkstattRechnung>>({});
   const [reiter, setReiter] = useState<Reiter>("text");
+  const [seite, setSeite] = useState<"pruefen" | "fehlt">("pruefen");
   const [zeig, setZeig] = useState<{ feld: string; wert?: string } | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [kopiert, setKopiert] = useState(false);
@@ -263,6 +269,21 @@ export function WerkstattSeite() {
     }
   };
 
+  const freigeben = async (art: "freischalten" | "zuruecknehmen") => {
+    if (!akt) return;
+    const id = akt.id;
+    const name = akt.name || "Die Figur";
+    try {
+      const res = await fetch("/api/werkstatt/freigabe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, aktion: art }) });
+      const json = (await res.json().catch(() => ({}))) as { eintrag?: WerkstattEintrag; fehler?: string[]; message?: string };
+      if (!res.ok || !json.eintrag) throw new Error(json.fehler?.join(", ") ?? json.message ?? "Nicht freigeschaltet");
+      ersetze(json.eintrag);
+      setMeldung(art === "freischalten" ? `${name} ist ab dem nächsten neuen Spiel dabei.` : `${name} kommt in kein neues Spiel mehr.`);
+    } catch (grund) {
+      setMeldung(grund instanceof Error ? grund.message : "Nicht freigeschaltet");
+    }
+  };
+
   const naechster = (vonId: string) => {
     if (!daten) return;
     const i = daten.eintraege.findIndex((e) => e.id === vonId);
@@ -333,12 +354,15 @@ export function WerkstattSeite() {
     <main className="oly-werkstatt">
       <header className="ww-kopfzeile">
         <h1>Spieler-Werkstatt</h1>
-        <span className="ww-tab">Zur Prüfung {offeneZahl}</span>
+        <button type="button" className={`ww-tab${seite === "pruefen" ? "" : " ww-tab-aus"}`} aria-pressed={seite === "pruefen"} onClick={() => setSeite("pruefen")}>Zur Prüfung {offeneZahl}</button>
+        <button type="button" className={`ww-tab${seite === "fehlt" ? "" : " ww-tab-aus"}`} aria-pressed={seite === "fehlt"} onClick={() => setSeite("fehlt")}>Was fehlt uns?</button>
         <a className="ww-zurueck" href="/foundation">Zurück zum Spiel</a>
-        <p>{darf ? "Figuren hier sind Vorschläge und noch in keinem Spiel." : "Figuren hier sind Vorschläge und noch in keinem Spiel. Ändern und freigeben kann nur Chris."}</p>
+        <p>{darf ? "Ins Spiel kommt eine Figur erst mit „Freischalten“, und nur in neue Spiele." : "Ins Spiel kommt eine Figur erst mit dem Freischalten. Ändern und freischalten kann nur Chris."}</p>
       </header>
 
-      {!akt || !werte ? (
+      {seite === "fehlt" ? (
+        <LueckenAnsicht onFigur={(id) => { setAktId(id); setSeite("pruefen"); }} />
+      ) : !akt || !werte ? (
         <div className="ww-leer">Noch keine neuen Figuren. {neuKnopf}</div>
       ) : (
         <div className="ww-pruef">
@@ -442,7 +466,7 @@ export function WerkstattSeite() {
                     return (
                       <div key={x.name}>
                         {ziel ? <button type="button" className="ww-bezug" onClick={() => setAktId(ziel.id)}>{ziel.name}</button> : <b>{x.name}</b>}
-                        <i> ({STUFEN_NAME[x.stufe] ?? x.stufe}{ziel ? ", noch in der Werkstatt" : ""})</i> {x.anlass}
+                        <i> ({STUFEN_NAME[x.stufe] ?? x.stufe}{ziel && !ziel.freigabe ? ", noch nicht freigeschaltet" : ""})</i> {x.anlass}
                       </div>
                     );
                   })}
@@ -454,9 +478,10 @@ export function WerkstattSeite() {
                     <b>Wunsch zum Start:</b> {[akt.wunsch.alter ? `Alter ${akt.wunsch.alter}` : null, akt.wunsch.potenzial ? `Potenzial ${akt.wunsch.potenzial}` : null, akt.wunsch.entwicklung ? `Entwicklung ${akt.wunsch.entwicklung}` : null].filter(Boolean).join(", ")}.
                     {akt.wunsch.grund ? <> {akt.wunsch.grund}.</> : null}
                   </div>
-                  <i>Vorerst nur vermerkt, das Spiel würfelt Alter und Talent noch selbst.</i>
+                  <i>Steht unten bei „Start im neuen Spiel“ vorbelegt.</i>
                 </div>
               ) : null}
+              <StartFelder start={werte.start ?? {}} gesperrt={!darf} onChange={(start) => aendern({ start })} />
               {akt.neuEingespielt ? <div className="ww-ueb ww-frage">Der Vorschlag wurde nach deiner Prüfung neu eingespielt. Deine Änderungen sind noch drauf.</div> : null}
               {akt.uebersetzt.length || akt.abgeleitet.length ? (
                 <div className="ww-ueb">
@@ -594,14 +619,56 @@ export function WerkstattSeite() {
               ) : (
                 <button type="button" disabled={!darf || warnung.length > 0} onClick={() => void aktion("oeffnen")}>Wieder zur Prüfung</button>
               )}
+              {akt.freigabe ? (
+                <button type="button" disabled={!darf} title="Neue Spiele beginnen ohne die Figur. Spiele, die sie schon haben, behalten sie." onClick={() => void freigeben("zuruecknehmen")}>Zurücknehmen</button>
+              ) : null}
+              {akt.status === "geprueft" && (!akt.freigabe || akt.freigabe.veraltet) ? (
+                <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || Boolean(lokal[akt.id])} title="Ab dem nächsten neuen Spiel dabei. Laufende Spiele bleiben unverändert." onClick={() => void freigeben("freischalten")}>
+                  {akt.freigabe ? "Änderungen freischalten" : "Freischalten"}
+                </button>
+              ) : (
               <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || akt.status === "geprueft" || fehlt.length > 0 || nameVergeben || !nameGeprueft} title={darf ? "Ins Spiel kommt die Figur erst mit dem Freischalten." : "Nur Chris"} onClick={() => void aktion("geprueft")}>
-                {eigen ? (akt.status === "geprueft" ? "Ist fertig" : "Fertig") : akt.status === "geprueft" ? "Ist geprüft" : "Passt, nächster"}
+                {akt.freigabe && akt.status === "geprueft" ? "Ist freigeschaltet" : eigen ? (akt.status === "geprueft" ? "Ist fertig" : "Fertig") : akt.status === "geprueft" ? "Ist geprüft" : "Passt, nächster"}
               </button>
+              )}
             </div>
           </section>
         </div>
       )}
     </main>
+  );
+}
+
+/** Alter, Talent und Entwicklungstempo im neuen Spiel; „würfelt das Spiel“ ist der Normalfall. */
+function StartFelder({ start, gesperrt, onChange }: { start: WerkstattStart; gesperrt: boolean; onChange: (start: WerkstattStart) => void }) {
+  const setze = <K extends keyof WerkstattStart>(k: K, v: WerkstattStart[K] | undefined) => {
+    const neu = { ...start, [k]: v };
+    if (v === undefined) delete neu[k];
+    onChange(neu);
+  };
+  const alter = Array.from({ length: WERKSTATT_ALTER.max - WERKSTATT_ALTER.min + 1 }, (_, i) => WERKSTATT_ALTER.min + i);
+  return (
+    <fieldset className="ww-start" disabled={gesperrt}>
+      <legend>Start im neuen Spiel</legend>
+      <label>Alter
+        <select value={start.alter ?? ""} onChange={(e) => setze("alter", e.target.value ? Number(e.target.value) : undefined)}>
+          <option value="">würfelt das Spiel</option>
+          {alter.map((a) => <option key={a} value={a}>{a}</option>)}
+        </select>
+      </label>
+      <label>Potenzial
+        <select value={start.potenzial ?? ""} onChange={(e) => setze("potenzial", (e.target.value || undefined) as WerkstattStart["potenzial"])}>
+          <option value="">würfelt das Spiel</option>
+          {WERKSTATT_POTENZIALE.map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+      </label>
+      <label>Entwicklung
+        <select value={start.entwicklung ?? ""} onChange={(e) => setze("entwicklung", (e.target.value || undefined) as WerkstattStart["entwicklung"])}>
+          <option value="">würfelt das Spiel</option>
+          {Object.entries(WERKSTATT_TEMPI).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+        </select>
+      </label>
+    </fieldset>
   );
 }
 

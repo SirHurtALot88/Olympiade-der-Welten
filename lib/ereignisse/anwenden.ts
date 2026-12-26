@@ -4,6 +4,7 @@
  * Jeder Geldbetrag wird genau einmal gebucht: ein beantworteter Eintrag nimmt keine zweite Antwort an.
  * Wertung und Spielerwerte bleiben unberuehrt (nur Kasse, Moral, Vertrauen, Fans, Transferliste, Zusage, Beziehung, Kapitaen).
  */
+import { BRUCH_FAKTOR, kiHaeltWort, versprechenAktiv } from "@/lib/morale/versprechen-kern";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
@@ -184,6 +185,22 @@ function setzeAufListe(gameState: GameState, eintrag: EreignisEintrag, playerId:
 
 export type BeantwortenErgebnis = { ok: true; gameState: GameState } | { ok: false; fehler: string; gameState: GameState };
 
+/**
+ * VERSPRECHEN, DIE ZAEHLEN (M8): ein Bruch kostet mindestens doppelt so viel, wie die Antwort sofort an Moral gebracht hat. Ein KI-Klub
+ * haelt sein Wort nach Charakter. Ohne die Regel nichts.
+ */
+function wortGewicht(gameState: GameState, teamId: string, zusage: Extract<EreignisFolge, { art: "zusage" }>, wirkung: EreignisFolge[], von: EreignisAntwort["von"]) {
+  if (!versprechenAktiv(gameState)) return null;
+  const sofort = wirkung.reduce((s, f) => (f.art === "moral" && f.punkte > 0 && f.spielerIds.includes(zusage.spielerId) ? s + f.punkte : s), 0);
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  const settings = gameState.seasonState.teamControlSettings?.[teamId];
+  const ki = von === "ki" && (settings?.controlMode ?? (team?.humanControlled ? "manual" : "ai")) !== "manual";
+  return {
+    gebrochen: Math.min(zusage.gebrochen, -BRUCH_FAKTOR * sofort),
+    ...(ki ? { haelt: kiHaeltWort(gameState, teamId, zusage.spielerId) } : {}),
+  };
+}
+
 export function beantworteEreignis(
   gameState: GameState,
   input: { eintragId: string; optionId: string; von: EreignisAntwort["von"]; saveId: string; spieltag?: number },
@@ -204,6 +221,7 @@ export function beantworteEreignis(
   }
   const wirkung = wirkungFuer(gameState, eintrag, option);
   const zusageFolge = wirkung.find((f) => f.art === "zusage");
+  const wort = zusageFolge?.art === "zusage" ? wortGewicht(gameState, eintrag.teamId, zusageFolge, wirkung, input.von) : null;
   const wetteFolge = wirkung.find((f) => f.art === "wette");
   const beantwortet: EreignisEintrag = {
     ...eintrag,
@@ -217,6 +235,7 @@ export function beantworteEreignis(
             spieltage: zusageFolge.spieltage,
             gehalten: zusageFolge.gehalten,
             gebrochen: zusageFolge.gebrochen,
+            ...wort,
             ...(zusageFolge.bedingung ? { bedingung: zusageFolge.bedingung } : {}),
             ...(zusageFolge.verloren != null ? { verloren: zusageFolge.verloren } : {}),
             ...(zusageFolge.disziplinId ? { disziplinId: zusageFolge.disziplinId, disziplinName: zusageFolge.disziplinName } : {}),

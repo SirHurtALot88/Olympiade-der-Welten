@@ -518,7 +518,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
       <div className="sfe-aw" key={a.id} title={`${a.titel}: ${a.kriterium}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="sfe-emb" src={`/sprites/awards/${a.id}-gold.png`} alt="" />
-        {w ? (<img className="sfe-por" src={`/portraits/${w.playerId.replace(/^player-\d+-/, "")}.jpg`} alt="" />) : <span />}
+        {w ? (<img className="sfe-por" src={gameState.players.find((p) => p.id === w.playerId)?.portraitUrl ?? `/portraits/${w.playerId.replace(/^player-\d+-/, "")}.jpg`} alt="" />) : <span />}
         <span className="sfe-wi">
           <em>{a.titel}</em>
           <b><span>{w?.name ?? "–"}</span></b>

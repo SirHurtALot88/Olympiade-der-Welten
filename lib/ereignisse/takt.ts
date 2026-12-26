@@ -15,7 +15,7 @@ import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisBrief, type
 import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zahleVorschussZurueck, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
 import { kiWahlLigaWelt, ligaLagen, rechneLigaWeltAb, weltBriefFuer } from "@/lib/ereignisse/takt-liga-welt";
 import { rechneWettenAb, teamKandidaten, teamKiOption } from "@/lib/ereignisse/takt-team";
-import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
+import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption, EreignisZusage } from "@/lib/ereignisse/typen";
 
 /** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
 export const EREIGNIS_FRIST_SPIELTAGE = 2;
@@ -221,6 +221,10 @@ function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
   for (const e of ereignisEintraege(gameState)) {
     const z = e.zusage;
     if (e.seasonId !== saison || !z || z.status !== "offen" || gewertet < z.abSpieltag) continue;
+    if (z.art === "vertrag") {
+      stand = rechneGespraechAb(stand, e, z, gewertet);
+      continue;
+    }
     let einsaetze = 0;
     for (let t = z.abSpieltag; t <= Math.min(gewertet, z.bisSpieltag); t += 1) if (einsatzGezaehlt(stand, e.teamId, z, t)) einsaetze += 1;
     const imKader = kader(stand, e.teamId).some((p) => p.id === z.spielerId);
@@ -239,6 +243,20 @@ function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
     }
   }
   return stand;
+}
+
+/** VERTRAGSGESPRAECH (M8): ein vorgelegtes Angebot oder eine Verlaengerung haelt das Wort, fuer Mensch und KI gleich; Verletzung spielt keine Rolle. */
+function rechneGespraechAb(gameState: GameState, e: EreignisEintrag, z: EreignisZusage, gewertet: number): GameState {
+  const verlaengert = (gameState.seasonState.contractEvents ?? []).some(
+    (x) => x.eventType === "contract_renewed" && x.seasonId === gameState.season.id && x.teamId === e.teamId && x.playerId === z.spielerId,
+  );
+  const gefuehrt = verlaengert || z.gespraech === true;
+  const imKader = gameState.rosters.some((r) => r.teamId === e.teamId && r.playerId === z.spielerId);
+  const status = gefuehrt ? "gehalten" : !imKader ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
+  if (status === "offen") return gameState;
+  const zusage = { ...z, status, geschlossenSpieltag: gewertet + 1 } as const;
+  const stand = mitEreignisBuch(gameState, ereignisEintraege(gameState).map((x) => (x.id === e.id ? { ...x, zusage } : x)));
+  return status === "entfallen" ? stand : bucheMoral(stand, [z.spielerId], status === "gehalten" ? z.gehalten : z.gebrochen);
 }
 
 /** Offene Briefe mit abgelaufener Frist bekommen die Standardantwort; Briefe aus einer alten Saison verfallen ohne Folge. */
