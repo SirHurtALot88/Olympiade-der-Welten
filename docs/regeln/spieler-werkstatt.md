@@ -51,6 +51,7 @@ Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argumen
 
 - Ein Entwurf darf unvollständig sein. **Fertig** geht erst mit Rasse, Geschlecht, Unterklasse, Eigenschaft und einem freien Namen (Spiel, Ramonas Vorschläge, andere eigene). Keine Textbelege.
 - Löschen blendet nur aus, die Daten bleiben liegen.
+- Am PC (`OLY_PC_ABGLEICH=pc`) leitet `/werkstatt` auf die Website um, sonst lägen Figuren nur auf dem PC.
 - `werkstatt-einspielen.ts` sieht diese Figuren nicht. Das spätere Freischalten muss die Namen deshalb noch einmal prüfen.
 
 ## Marktwert und Gehalt
