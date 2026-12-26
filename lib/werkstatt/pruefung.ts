@@ -67,6 +67,8 @@ export function pruefeVorschlag(
   if (v.status !== "zur_pruefung") fehler.push("Status muss zur_pruefung sein, freischalten darf nur Chris");
   if (v.bild !== "fehlt" && v.bild !== "vorhanden") fehler.push("bild muss fehlt oder vorhanden sein");
   if (!v.bildPrompt || v.bildPrompt.length < 80) fehler.push("Bild-Prompt fehlt");
+  if ("fragen" in v) fehler.push("Keine Rückfragen an Ramona: Annahmen gehören als Aussage in „unsicher“");
+  if (!istListe(v.unsicher) || v.unsicher.length > 3) fehler.push("unsicher muss eine Liste mit höchstens drei Aussagen sein");
 
   const namensFehler: string[] = [];
   const e = pruefeName(v.name, namen);

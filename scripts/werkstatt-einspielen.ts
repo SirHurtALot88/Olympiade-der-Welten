@@ -3,7 +3,8 @@
  *
  *   npx tsx scripts/werkstatt-einspielen.ts [Quellordner]
  *
- * Quellordner: Standard `/mnt/project-files/creator/werkstatt` (mit `vorschlaege/`, `originale/`, optional `bilder/<id>.jpg|png|webp`).
+ * Quellordner: Standard `/mnt/project-files/creator/werkstatt` (mit `vorschlaege/`, `originale/`, `bilder/`).
+ * Bei `bild: "vorhanden"` werden `bildSpiel` und `bildKlein` übernommen; das Original bleibt im Quellordner.
  * Ein Vorschlag, den die Prüfung ablehnt, wird nicht übernommen (Rückgabe 1). Chris' Änderungen in der App bleiben erhalten:
  * sie liegen getrennt auf dem Server. Ändert sich ein Vorschlag, steht er wieder auf „zur Prüfung“.
  */
@@ -29,16 +30,28 @@ for (const { id, datei, original } of neu.geladen) {
     ...werkstattBestand().filter((p) => p.id !== datei.bestand).map((p) => ({ name: p.name })),
     ...[...vorhanden, ...neu.geladen].filter((g) => g.id !== id).map((g) => ({ name: g.datei.name })),
   ];
-  const bild = ["jpg", "png", "webp"].map((e) => path.join(quelle, "bilder", `${id}.${e}`)).find((p) => fs.existsSync(p));
   const { fehler, hinweise } = pruefeVorschlag(datei, original, listen, namen);
+  const kopien: Array<[string, string]> = [];
+  if (datei.bild === "vorhanden") {
+    for (const [feld, anhang] of [["bildSpiel", ""], ["bildKlein", "-klein"]] as const) {
+      const rel = datei[feld] ?? "";
+      const von = path.resolve(quelle, rel);
+      const endung = path.extname(rel).toLowerCase();
+      if (!von.startsWith(path.resolve(quelle) + path.sep) || ![".jpg", ".png", ".webp"].includes(endung) || !fs.existsSync(von)) {
+        fehler.push(`${feld} fehlt oder ist kein Bild im Werkstatt-Ordner`);
+      } else {
+        kopien.push([von, `${id}${anhang}${endung}`]);
+      }
+    }
+  }
   if (fehler.length) {
     fehlgeschlagen = true;
     console.log(`ABGELEHNT ${id}:\n  ${fehler.join("\n  ")}`);
     continue;
   }
-  if (bild) {
+  for (const [von, name] of kopien) {
     fs.mkdirSync(bilder, { recursive: true });
-    fs.copyFileSync(bild, path.join(bilder, `${id}${path.extname(bild)}`));
+    fs.copyFileSync(von, path.join(bilder, name));
   }
   const alt = vorhanden.find((g) => g.id === id)?.datei;
   const { berechnet: _berechnet, ...rest } = datei as typeof datei & { berechnet?: unknown };
@@ -47,7 +60,7 @@ for (const { id, datei, original } of neu.geladen) {
   fs.writeFileSync(path.join(ziel, datei.original), original);
   fs.writeFileSync(
     path.join(ziel, "vorschlaege", `${id}.json`),
-    JSON.stringify({ ...rest, bild: bild ? "vorhanden" : rest.bild, eingespieltAm: alt?.eingespieltAm ?? new Date().toISOString() }, null, 1) + "\n",
+    JSON.stringify({ ...rest, eingespieltAm: alt?.eingespieltAm ?? new Date().toISOString() }, null, 1) + "\n",
   );
   console.log(`${alt ? "aktualisiert" : "neu"}: ${datei.name}${hinweise.length ? ` (Hinweise: ${hinweise.join("; ")})` : ""}`);
 }

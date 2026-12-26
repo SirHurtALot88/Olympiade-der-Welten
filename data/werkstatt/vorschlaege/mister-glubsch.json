@@ -1,7 +1,7 @@
 {
  "format": 1,
  "status": "zur_pruefung",
- "bild": "fehlt",
+ "bild": "vorhanden",
  "original": "originale/mister-glubsch.md",
  "name": "Mister Glubsch",
  "gender": "m",
@@ -72,9 +72,9 @@
    "grund": "Eine Sucht als eigene Eigenschaft gibt es nicht"
   }
  ],
- "fragen": [
-  "Wie stark und wie schnell ist er, jeweils 1 bis 5, und wie groß neben einem Menschen?",
-  "Ist Mister Glubsch wirklich adlig oder spielt er das nur?"
+ "unsicher": [
+  "Stärke, Tempo und Größe nennt der Text nicht direkt. Wir haben sie geschätzt: eher schwach, mittleres Tempo, größer als ein Mensch.",
+  "Ob er wirklich adlig ist, bleibt offen. Lord passt wegen seiner Manieren."
  ],
  "kurztext": "Mister Glubsch ist ein Außerirdischer, der seine Schreckhaftigkeit hinter vornehmen Worten und feinen Manieren versteckt. Alle halten ihn für einen reichen Exzentriker, dabei tropft es in seiner heruntergekommenen Villa durch die Decke. Seinen letzten Cent gäbe er für seine Perserkatze Murrmurr. Seinem riesigen Auge entgeht fast nichts, nur seinen feinen Geruchssinn hat er sich mit Nasenspray verdorben.",
  "bildPrompt": "Male humanoid alien aristocrat, extremely lanky, narrow shoulders, long thin arms, very long legs. Elongated head with one gigantic bulging cyclops eye in the upper face, detailed olive-green iris, black pupil, puffy pink eyelids. Pink fleshy skin, uneven and faintly glossy, deep facial wrinkles. Very long fleshy hooked nose, sunken cheeks, long chin, thin lips, two small yellowish fangs, large pointed ears sticking out sideways, slicked-back black hair with a sharp widow's peak. Offended, startled expression, hiding panic behind noble superiority, mouth slightly open, taking himself completely seriously.\nSlim royal-blue velvet suit, slightly threadbare, dusty-pink fur lapels, cream-yellow patterned shirt, dark blue satin bow tie with tiny gold stars, oversized fluffy pink slippers.\nHe sits with elegantly crossed legs in a curved, tarnished silver alien armchair, long fingers gently stroking a very fluffy snow-white Persian cat with a flat, grumpy face on his lap. Full seated figure with slippers visible.\nSetting: a once magnificent, decaying villa at night, peeling wallpaper, water dripping from the ceiling, candlelight, cold moonlight through a tall window.\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
@@ -212,5 +212,13 @@
    "grund": ""
   }
  ],
+ "bildDatei": "bilder/mister-glubsch.png",
+ "bildSpiel": "bilder/mister-glubsch-spiel.jpg",
+ "bildKlein": "bilder/mister-glubsch-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.3668,
+  "y": 0.012,
+  "kante": 0.2392
+ },
  "eingespieltAm": "2026-12-26T16:44:35.975Z"
 }

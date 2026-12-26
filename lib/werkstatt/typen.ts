@@ -35,6 +35,11 @@ export type WerkstattVorschlagDatei = WerkstattWerte & {
   format: number;
   status: string;
   bild: "fehlt" | "vorhanden";
+  /** Bei „vorhanden“: Original, Spielgröße (400×400) und Gesichtsausschnitt, relativ zum Werkstatt-Ordner. */
+  bildDatei?: string;
+  bildSpiel?: string;
+  bildKlein?: string;
+  bildAusschnitt?: { x: number; y: number; kante: number };
   original: string;
   name: string;
   nameRamona?: string;
@@ -42,7 +47,8 @@ export type WerkstattVorschlagDatei = WerkstattWerte & {
   stufen?: Record<string, number>;
   belege?: WerkstattBeleg[];
   uebersetzt?: Array<{ ramona: string; spiel: string; grund?: string }>;
-  fragen?: string[];
+  /** Höchstens drei Aussagen dazu, was wir angenommen haben. Keine Rückfragen an Ramona (Chris, 26.12.). */
+  unsicher?: string[];
   abgeleitet?: string[];
   kurztext?: string;
   bildPrompt?: string;
@@ -80,11 +86,13 @@ export type WerkstattEintrag = {
   nameRamona: string | null;
   nameGrund: string | null;
   bildUrl: string | null;
+  /** Gesichtsausschnitt für kleine Vorschauen. */
+  bildKleinUrl: string | null;
   originalText: string;
   kurztext: string;
   bildPrompt: string;
   uebersetzt: Array<{ ramona: string; spiel: string; grund?: string }>;
-  fragen: string[];
+  unsicher: string[];
   abgeleitet: string[];
   belege: WerkstattBeleg[];
   /** Die Werte aus Ramonas Übersetzung (weißer Strich am Regler). */

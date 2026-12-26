@@ -6,6 +6,7 @@ Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Frei
 
 - **Nichts Neues erfinden.** Klassen, Unterklassen, Rassen, Gesinnung, Eigenschaften nur aus unseren Listen; Erfundenes wird abgelehnt. Ramonas Text bleibt wörtlich beim Vorschlag und geht vor unseren Texten.
 - „bitte bei den charakteren auch daarauf achten dass wir keinen namen doppelt haben sonst ggf. eigenständig etwas verändern“ (Chris, 26.12.). Auch ähnliche Schreibweisen zählen; die Änderung steht sichtbar als „hieß bei Ramona …“.
+- „rückfragen möchte ramona nicht uach noch machen die kannst du weg lassen unklarheiten klären iwr so“ (Chris, 26.12.). Keine Rückfragen an Ramona; Annahmen stehen als Aussage in `unsicher` (höchstens drei), Chris entscheidet in der Prüfung.
 - Nur Chris darf ändern, andere dürfen ansehen.
 
 ## Ablage
@@ -14,7 +15,7 @@ Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Frei
 |---|---|
 | Vorschläge (kommen mit dem Deploy) | `data/werkstatt/vorschlaege/<id>.json` |
 | Ramonas Text, wörtlich | `data/werkstatt/originale/<id>.md` |
-| Porträt, falls vorhanden | `public/werkstatt-bilder/<id>.jpg`, `.png` oder `.webp` |
+| Porträt und Gesichtsausschnitt (klein), falls vorhanden | `public/werkstatt-bilder/<id>.jpg`, `<id>-klein.jpg` |
 | Chris' Änderungen und Status (nur Server) | `<Ordner der SQLite>/werkstatt/pruefung.json` |
 
 Gespeichert werden nur Abweichungen vom Vorschlag. Wird ein Vorschlag neu eingespielt, steht er wieder auf „zur Prüfung“, Chris' geänderte Werte bleiben.

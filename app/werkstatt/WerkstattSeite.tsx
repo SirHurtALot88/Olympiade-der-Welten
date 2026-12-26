@@ -45,7 +45,8 @@ function Chip({ farbe, children }: { farbe: string; children: ReactNode }) {
 
 function Bild({ eintrag, gross }: { eintrag: WerkstattEintrag; gross?: boolean }) {
   const klasse = gross ? "ww-gross" : "ww-pic";
-  if (eintrag.bildUrl) return <span className={klasse} style={{ backgroundImage: `url(${eintrag.bildUrl})` }} />;
+  const url = gross ? eintrag.bildUrl : (eintrag.bildKleinUrl ?? eintrag.bildUrl);
+  if (url) return <span className={klasse} style={{ backgroundImage: `url(${url})` }} />;
   return <span className={klasse}>{gross ? "Bild fehlt" : eintrag.name.slice(0, 1)}</span>;
 }
 
@@ -342,9 +343,12 @@ export function WerkstattSeite() {
                 ))}
               </div>
             ) : null}
-            {akt.fragen.map((f) => (
-              <div key={f} className="ww-ueb ww-frage"><div><i>Offene Frage an Ramona:</i> {f}</div></div>
-            ))}
+            {akt.unsicher.length ? (
+              <div className="ww-ueb ww-frage">
+                <div className="ww-abgeleitet">Hier sind wir unsicher, bitte kurz ansehen:</div>
+                {akt.unsicher.map((u) => <div key={u}>{u}</div>)}
+              </div>
+            ) : null}
             <div className="ww-text">
               <div className="ww-reiter" role="tablist">
                 {([["text", "Ramonas Text"], ["kurz", "Kurztext im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (

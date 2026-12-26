@@ -1,7 +1,7 @@
 {
  "format": 1,
  "status": "zur_pruefung",
- "bild": "fehlt",
+ "bild": "vorhanden",
  "original": "originale/lil-clout.md",
  "name": "Lil’ Clout",
  "gender": "m",
@@ -72,9 +72,9 @@
    "grund": "Eine eigene Eigenschaft dafür gibt es nicht"
   }
  ],
- "fragen": [
-  "Wie stark und wie schnell ist er, jeweils 1 bis 5, und wie groß neben einem Menschen?",
-  "Drei schlechte Seiten sind möglich: Selbstverliebt, Intrigant, Skandalnudel. Käuflich passt auch. Welche drei sind dir am wichtigsten?"
+ "unsicher": [
+  "Stärke, Tempo und Größe nennt der Text nicht direkt. Wir haben sie geschätzt: mittelstark, eher langsam, so groß wie ein Mensch.",
+  "„Käuflich“ würde als schlechte Seite auch passen. Mehr als drei gehen nicht."
  ],
  "kurztext": "Lil’ Clout ist nur bei der Olympiade, um berühmt zu werden und Geld zu verdienen. Freundschaften sind für ihn Geschäfte, und er hängt sich an die, die gerade oben stehen. Frauen unterschätzt er grundsätzlich, das ist eine seiner größten Schwächen. Für einen Auftritt im Rampenlicht würde er den Erfolg des eigenen Teams aufs Spiel setzen.",
  "bildPrompt": "Male alien with a demonic look and a street gangster attitude. Deep cobalt-blue skin with violet undertones, faintly glossy, organic texture. Broad angular skull, strong cheekbones, heavy jaw, short wide nose. Extremely short velvety acid-green buzz cut, two smooth glossy red devil horns. Deep-set, narrowed blood-red eyes with black pupils, heavy lowered brows, contemptuous stare. Oversized mouth in a grotesquely wide, smug grin, many large pointed ivory teeth, pink gums, gold grillz on the front teeth. Small black face tattoos, a star above one eye, symbols on the cheeks, massive gold septum ring, small silver nose stud, diamond-studded silver earrings.\nVery baggy deep-red chunky-knit sweater with a gigantic rolled collar and the worn lettering \"THUG LIFE\" on the chest, heavy jewelled silver chain with a large pendant, oversized blue baggy jeans, absurdly huge black lace-up boots with thick soles and yellow stitching.\nRelaxed, wide-legged, arrogant stance, slightly low camera angle, full figure with boots visible.\nSetting: a wet, dark alley beside an ancient arena at night, crumbling stone arches, torches and embers, fog, shadowy crowd far behind him.\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
@@ -212,5 +212,13 @@
    "grund": ""
   }
  ],
+ "bildDatei": "bilder/lil-clout.png",
+ "bildSpiel": "bilder/lil-clout-spiel.jpg",
+ "bildKlein": "bilder/lil-clout-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.3828,
+  "y": 0,
+  "kante": 0.2273
+ },
  "eingespieltAm": "2026-12-26T16:44:35.954Z"
 }
