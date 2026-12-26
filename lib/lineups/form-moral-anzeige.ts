@@ -11,6 +11,7 @@ import type { GameState, PlayerFormHistoryEntry } from "@/lib/data/olyDataTypes"
 import {
   FORM_ERSCHOEPFUNG_SCHWELLE,
   calculateFormMoralSignal,
+  formMoralStaerkeAktiv,
   entpackeFormVerlauf,
   formToStufe,
   isFormMoralEnabled,
@@ -36,8 +37,10 @@ export type FormMoralAnzeige = {
   moral: number | null;
   moralWort: string | null;
   moralPct: number;
-  /** Form + Moral zusammen, Prozent auf die Eignung (gedeckelt). */
+  /** Form + Moral zusammen, Prozent auf die Eignung. */
   gesamtPct: number;
+  /** Gilt in diesem Spiel die staerkere Kurve (Teil "staerke", nur neue Spiele)? */
+  mehrGewicht?: boolean;
   erschoepfung: number | null;
   /** Abzug am Form-Ziel durch Erschoepfung (0 unter der Schwelle). */
   bremsePunkte: number;
@@ -48,7 +51,7 @@ export type FormMoralAnzeige = {
 
 /**
  * Welche Moral-Skala gebucht wird (Review-Befund 1): `legacy` = Legacy-Wertung (+8 %/-10 %, `buildPlayerMoralePerformanceMap`),
- * `arena` = Arena-Eignung (`buildFormMoralMultipliers`, hoechstens +-2/3 Dosis). Siehe `wertungsPfad` in `formkarten-wirkung.ts`.
+ * `arena` = Arena-Eignung (`buildFormMoralMultipliers`; Staerke je nach Teil "staerke"). Siehe `wertungsPfad` in `formkarten-wirkung.ts`.
  */
 export type MoralPfad = "legacy" | "arena";
 
@@ -81,7 +84,8 @@ export function baueFormMoralAnzeige(
   const formZeile = formAktiv ? (gameState.playerFormState ?? []).find((z) => z.playerId === playerId) : undefined;
   const moralZeile = (gameState.playerMoraleState ?? []).find((z) => z.playerId === playerId);
   const spieler = gameState.players.find((p) => p.id === playerId);
-  const signal = calculateFormMoralSignal({ form: formZeile?.form, morale: moralZeile?.morale, dosisPct: dosis });
+  const mehrGewicht = formMoralStaerkeAktiv(gameState);
+  const signal = calculateFormMoralSignal({ form: formZeile?.form, morale: moralZeile?.morale, dosisPct: dosis, staerke: mehrGewicht });
   const erschoepfung = spieler ? spieler.fatigue : null;
   const bremsePunkte =
     erschoepfung != null && erschoepfung > FORM_ERSCHOEPFUNG_SCHWELLE
@@ -111,6 +115,7 @@ export function baueFormMoralAnzeige(
   const form = formZeile ? signal.form : null;
   const stufe = formZeile ? formToStufe(formZeile.form) : 0;
   return {
+    ...(mehrGewicht ? { mehrGewicht: true } : {}),
     pfad,
     playerId,
     formVerfuegbar: Boolean(formZeile),
