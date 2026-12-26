@@ -195,6 +195,7 @@
 .sps-ovrzeile { display: flex; align-items: center; gap: 0.6em; margin-top: 0.4em; font-size: 0.78em; color: var(--bc-leise); }
 .sps-ovrzeile b { color: var(--bc-tinte); font-size: 1.1em; }
 .sps-ovrlinie { width: 7.5em; height: 1.6em; color: var(--bc-gold); }
+.sps-zeitraum { color: var(--bc-stumm); font-size: 0.74em; margin-left: 0.4em; }
 .sps-lf { color: var(--bc-gold); font-size: 0.74em; font-weight: 700; letter-spacing: 0.06em; margin-left: 0.25em; }
 .sps-medzelle { display: inline-flex; align-items: center; gap: 0.35em; justify-content: flex-end; }
 .sps-medzelle > span { display: inline-flex; align-items: center; gap: 0.12em; }

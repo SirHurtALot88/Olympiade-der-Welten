@@ -5,6 +5,7 @@ import { leistungFormelFuerTag } from "@/lib/training/wachstums-formel-tag";
 import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { FATIGUE_LOAD_BY_MODE } from "@/lib/training/training-mode-presentation";
+import { resolveSeasonTotalMatchdays } from "@/lib/training/trainings-schicht";
 import { getRecoveryTrainingFatigueReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { buildLeagueDisciplineRatingsWithAttributeOverrides } from "@/lib/player-formulas/discipline-rating-engine";
 import { buildCoreStatsFromDisciplineRatings } from "@/lib/training/season-end-progression-preview";
@@ -13,6 +14,7 @@ import { trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-scha
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
 import { saisonRestFuer } from "@/lib/training/saison-zuwachs-deckel";
+export { resolveSeasonTotalMatchdays, trainingsErschoepfungJeSpieltag } from "@/lib/training/trainings-schicht";
 import {
   fuehreTagZusammen,
   leistungFuerTag,
@@ -90,20 +92,6 @@ function clampFatigue(value: number) {
 
 function normalizeMode(mode: Player["trainingMode"]): PlayerTrainingMode {
   return mode === "leicht" || mode === "mittel" || mode === "hart" ? mode : "mittel";
-}
-
-export function resolveSeasonTotalMatchdays(gameState: GameState): number {
-  const declared = gameState.season.totalMatchdays;
-  if (typeof declared === "number" && Number.isFinite(declared) && declared > 0) return Math.floor(declared);
-  const fromIds = gameState.season.matchdayIds?.length ?? 0;
-  return fromIds > 0 ? fromIds : 10;
-}
-
-/** Wie viel Erschöpfung das Training diesem Spieler je Spieltag dazulegt (dieselbe Rechnung wie `shareOf` in der Buchung). */
-export function trainingsErschoepfungJeSpieltag(gameState: GameState, player: Player, teamId: string): number {
-  const reduktion = gameState.seasonState ? getRecoveryTrainingFatigueReductionPct(getTeamFacilityState(gameState, teamId)) : 0;
-  const faktor = Math.max(0, Math.min(1, 1 - reduktion / 100));
-  return (FATIGUE_LOAD_BY_MODE[normalizeMode(player.trainingMode)] / resolveSeasonTotalMatchdays(gameState)) * faktor;
 }
 
 export function accumulateMatchdayTrainingProgress(input: {
@@ -247,6 +235,13 @@ export function accumulateMatchdayTrainingProgress(input: {
     let matchdaysCounted = previousAccumulator?.matchdaysCounted ?? 0;
     let accumulatedTrainingFatigue = previousAccumulator?.accumulatedTrainingFatigue ?? 0;
     let verlauf = previousAccumulator?.verlauf ? [...previousAccumulator.verlauf] : undefined;
+    // Halber Spieltag (nach D1): den Stand VOR der Last dieses Tages festhalten — der Verletzungswurf rechnet weiter mit ihm.
+    const vorSpieltag =
+      previousAccumulator?.vorSpieltag?.m === matchdayId
+        ? previousAccumulator.vorSpieltag
+        : spieltagOffen && priorMode == null
+          ? { m: matchdayId, wert: accumulatedTrainingFatigue }
+          : null;
     let attributeSheetStats = player.attributeSheetStats;
 
     // Rueckbau eines frueheren Buchens desselben Spieltags (forceReplace mit anderem Ergebnis):
@@ -375,6 +370,7 @@ export function accumulateMatchdayTrainingProgress(input: {
         accumulatedTrainingFatigue,
         updatedAt: now,
         ...(verlauf ? { verlauf } : {}),
+        ...(vorSpieltag ? { vorSpieltag } : {}),
         ...(startAttribute ? { startAttribute } : {}),
         ...(startDisziplinwerte ? { startDisziplinwerte } : {}),
       },

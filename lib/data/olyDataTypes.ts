@@ -1350,6 +1350,8 @@ export type Player = {
     modeByMatchday: Record<string, "leicht" | "mittel" | "hart">;
     accumulatedTrainingFatigue: number;
     updatedAt: string;
+    /** Trainingsschicht vor dem gerade nur halb gebuchten Spieltag `m` (nach D1), siehe `trainingsSchichtVorSpieltag`. */
+    vorSpieltag?: { m: string; wert: number };
     /**
      * TRAINING JE SPIELTAG (Chris, 18.11., `lib/training/spieltag-training.ts`): je abgerechnetem
      * Spieltag ein Eintrag — was trainiert wurde, welcher Zuwachs GEBUCHT wurde, welche Last. Ein
@@ -4020,6 +4022,8 @@ export type TransferHistoryEntry = {
   transferType: "buy" | "sell" | "contract_exit";
   fromTeamId: string | null;
   toTeamId: string | null;
+  /** Verkauf ins Ausland: der Klub, der gekauft hat (`toTeamId` bleibt `null`). Nur fuer die Anzeige (`wechsel-wege.ts`). */
+  zielKlubId?: string | null;
   fee: number;
   /** Buyout-Kosten (Restgehalt-Ablösung), die vom Bruttoerlös (fee) abgezogen wurden. Nur bei transferType "sell". */
   buyoutCost?: number | null;
@@ -5672,6 +5676,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GELD_PLAN_KOSTEN (26.12., lib/resolve/geld-plan-kosten.ts): Wechselliste der laufenden Saison. */
+  geldPlanKosten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** MARKETING_AKTIONEN (26.12., lib/resolve/marketing-aktionen.ts): Wechselliste der laufenden Saison. */
   marketingAktionen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** LOHN_WACHSTUM (24.12., lib/resolve/lohn-wachstum.ts): letzte Saison mit Lohnhoehe 1; jede Saison danach +1,5 % auf neue Vertraege. */

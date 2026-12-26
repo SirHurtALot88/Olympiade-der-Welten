@@ -1,5 +1,7 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { geldNebenkostenDerSaison } from "@/lib/sponsors/geld-plan-nebenkosten";
 import { stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
+import { stempleGeldPlanKosten } from "@/lib/resolve/geld-plan-kosten";
 import { stempleGeldRestSaisonwechsel } from "@/lib/resolve/geld-rest";
 import { stempleLohnWachstumSaisonwechsel } from "@/lib/resolve/lohn-wachstum";
 import { ereignisBuchNachSaisonwechsel } from "@/lib/ereignisse/buch";
@@ -579,6 +581,8 @@ function buildNextSeasonGameState(
   const transferPipelineFast = opts?.transferPipelineFast ?? isTransferPipelineFastMode();
   // GELD_REST (24.12.): Kadergroessen VOR Karriereende und Vertragsende. Bis dahin rechnet die Vorab-Schaetzung der neuen Saison fehlende Plaetze mit (sonst zahlt sie vor den Nachverpflichtungen zu wenig).
   const kaderVorher = kaderGroessen(inputSaveVorKarriereEnde.gameState);
+  // GELD_PLAN_KOSTEN (26.12.): Zinsen, Wartung, Ereignisse, Behandlung der abgeschlossenen Saison, gerechnet bevor der Wechsel Buecher kuerzt.
+  const nebenkostenVorher = geldNebenkostenDerSaison(inputSaveVorKarriereEnde.gameState, inputSaveVorKarriereEnde.gameState.season.id);
   for (const snap of inputSaveVorKarriereEnde.gameState.seasonState.seasonSnapshots ?? []) {
     if (snap.seasonId !== inputSaveVorKarriereEnde.gameState.season.id) continue;
     for (const t of snap.teamSnapshots ?? []) kaderVorher[t.teamId] = Math.max(kaderVorher[t.teamId] ?? 0, t.rosterCountEnd ?? 0);
@@ -1004,14 +1008,16 @@ function buildNextSeasonGameState(
             // TEIL A: Beliebtheits-KPI 1×/Saison fortschreiben — VOR regenerateSponsorOffersForSeason, damit
             // der Stern-Deckel (Feed 1) den frisch fortgeschriebenen Wert nutzt. Liest die abgeschlossene
             // Saison (save.gameState), schreibt in die frisch aktivierte Folge-Saison fort.
+            // GELD_REST vor den Angeboten stempeln (A8, 26.12.): ohne den Stempel der neuen Saison galt die Vertragsform nicht und die Angebote
+            // hatten weder Sicher/Ausgewogen/Risiko noch den passenden Abzug beim TV-Geld. Der zweite Stempel unten ist dann ein Leerlauf.
             regenerateSponsorOffersForSeason(
-              advanceTeamBeliebtheitForSeasonTransition({
+              stempleGeldRestSaisonwechsel(advanceTeamBeliebtheitForSeasonTransition({
                 completedGameState: save.gameState,
                 nextGameState: rolleSponsorVertraegeZumSaisonwechsel(
                   applySeasonBaselineProgression(baseGameState, { completedSeasonId: save.gameState.season.id }),
                   nextSeasonId,
                 ),
-              }),
+              })),
             ),
           ),
           phase: "preseason",
@@ -1027,7 +1033,7 @@ function buildNextSeasonGameState(
     save.saveId,
     ergaenzeLebenslaeufe(
       save.saveId,
-      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)), { kaderVorher })))),
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab))), { kaderVorher, nebenkostenVorher })))),
     ),
   );
 

@@ -385,9 +385,9 @@
   }
   function sgzMeta(i){ const m=sgz.meta[i]||{}; return {name:m.name||("Team "+(i+1)),kz:m.kz||sgzKuerzel(m.name||("Team "+(i+1))),col:m.farbe||SGZ_FARBEN[i%SGZ_FARBEN.length],mk:m.merkmal||0}; }
 
-  // Rangfolge wie in staffelGrossStand (fertig zuerst, dann Strecke), nur die Reihenfolge und der Rueckstand zum Fuehrenden
+  // Rangfolge wie in staffelGrossStand (sgAnzeigeReihe), nur die Reihenfolge und der Rueckstand zum Fuehrenden
   function sgzRang(S){
-    const L=S.L, reihe=S.teams.slice().sort((a,b)=>{ if(a.fertig!==b.fertig)return a.fertig?-1:1; if(a.fertig&&b.fertig)return (b.laufRunden-a.laufRunden)||(a.zielzeit-b.zielzeit); return b.P-a.P; });
+    const L=S.L, reihe=sgAnzeigeReihe(S);
     const vorn=reihe[0], aus=new Map();
     reihe.forEach((t,i)=>{ const rueck=vorn&&vorn!==t?(vorn.P-t.P):0; aus.set(t.idx,{platz:i+1,rueckRunden:Math.floor(rueck/L),ueberrundet:rueck>=L}); });
     return {vorn,aus};

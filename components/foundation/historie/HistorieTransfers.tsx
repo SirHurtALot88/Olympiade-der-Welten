@@ -6,6 +6,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { TransferHistoryV2ClientProps, TransferHistoryV2Row } from "@/app/foundation/transfer-history-v2/TransferHistoryV2Client";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueTeamVerlauf } from "@/lib/foundation/historie-modern";
+import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import {
   bilanzJeTeam,
   dealArt,
@@ -35,7 +36,7 @@ type Hoehepunkte = "kauf" | "verkauf" | "guv";
 type TeamSortierung = "vol" | "ein" | "net";
 
 const ART_TEXT: Record<DealArt, [string, string]> = { kauf: ["Kauf", "g"], verkauf: ["Verkauf", "go"], abgang: ["Abgang", "w"] };
-const DEAL_COLS = "4rem minmax(0,1fr) 5.2rem 9.6rem 4.7rem 4rem 4.4rem 4.9rem 7.4rem";
+const DEAL_COLS = "5.6rem minmax(0,1fr) 5.2rem 9.6rem 4.7rem 4rem 4.4rem 4.9rem 7.4rem";
 const KADER_COLS = "3.2rem minmax(0,1fr) 13rem 5rem 4.4rem 4.8rem 5.4rem";
 
 function Portrait({ url, klein = true, name }: { url: string | null; klein?: boolean; name: string }) {
@@ -230,7 +231,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
     auf: (key === "zeit" || key === "spieler" || key === "art" || key === "vonan" || key === "quelle") !== sortUmgekehrt,
   });
   const exportieren = () => {
-    const blob = new Blob(["﻿", dealsAlsCsv(zeilen)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["﻿", dealsAlsCsv(zeilen, mittelSpieltagNummer(gameState))], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -605,7 +606,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                         role="row"
                         data-testid={`historie-deal-${z.transferId}`}
                       >
-                        <span className="li lz">{zeitText(z)}</span>
+                        <span className="li lz">{zeitText(z, mittelSpieltagNummer(gameState))}</span>
                         <span className="nm">
                           <Portrait url={z.portraitUrl} name={z.playerName} />
                           <span>
@@ -699,7 +700,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
         <section className="pan">
           <div className="pk">
             <h2>{kaderaufbauAnsicht ? "Kauf im Blick" : "Deal im Blick"}</h2>
-            {blick ? <small>{zeitText(blick)} · {saisonAnzeige(blick.seasonLabel)}</small> : null}
+            {blick ? <small>{zeitText(blick, mittelSpieltagNummer(gameState))} · {saisonAnzeige(blick.seasonLabel)}</small> : null}
             <span className="sp" />
             {blickArt && !kaderaufbauAnsicht ? <span className={`tg ${blickArt[1]}`}>{blickArt[0]}</span> : null}
           </div>
