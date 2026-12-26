@@ -46,6 +46,7 @@ import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/officia
 import { slimInjuryEvent } from "@/lib/persistence/save-payload-slimming";
 import { getSeasonDisciplineScheduleEntry, isDoubledBattleSeason } from "@/lib/season/season-discipline-schedule";
 import { applyTrainingRecoveryImpact } from "@/lib/training/training-recovery-impact";
+import { trainingsSchichtVorSpieltag } from "@/lib/training/trainings-schicht";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { getPlayerFatigueLoadMultiplier } from "@/lib/traits/cosmetic-trait-soft-effects";
 import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
@@ -1419,7 +1420,7 @@ export function buildMatchdayInjuryRollMap(input: {
         getPlayerMatchdayFatigueDelta({ gameState, player, teamId: use.teamId, use }),
     );
     const risikoFatigue = clampFatigue(
-      matchFatigueNachEinsatz + getPlayerTrainingFatigueShare(player, gameState.season.id),
+      matchFatigueNachEinsatz + trainingsSchichtVorSpieltag(gameState, player, use.teamId, input.matchdayId),
     );
     const fatigueBeforeRoll = risikoFatigue;
     const allowInjury = !injuryRehearsal || rehearsalInjuriesCreated < maxRehearsalInjuries;
@@ -2172,7 +2173,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
         getPlayerMatchdayFatigueDelta({ gameState, player, teamId: use.teamId, use }),
     );
     const risikoFatigue = clampFatigue(
-      matchFatigueNachEinsatz + getPlayerTrainingFatigueShare(player, gameState.season.id),
+      matchFatigueNachEinsatz + trainingsSchichtVorSpieltag(gameState, player, use.teamId, input.matchdayId),
     );
     const fatigueBeforeRoll = risikoFatigue;
     const roll =

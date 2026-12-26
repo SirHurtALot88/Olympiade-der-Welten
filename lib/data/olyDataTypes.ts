@@ -1350,6 +1350,8 @@ export type Player = {
     modeByMatchday: Record<string, "leicht" | "mittel" | "hart">;
     accumulatedTrainingFatigue: number;
     updatedAt: string;
+    /** Trainingsschicht vor dem gerade nur halb gebuchten Spieltag `m` (nach D1), siehe `trainingsSchichtVorSpieltag`. */
+    vorSpieltag?: { m: string; wert: number };
     /**
      * TRAINING JE SPIELTAG (Chris, 18.11., `lib/training/spieltag-training.ts`): je abgerechnetem
      * Spieltag ein Eintrag — was trainiert wurde, welcher Zuwachs GEBUCHT wurde, welche Last. Ein
