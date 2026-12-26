@@ -6,6 +6,7 @@
  */
 import { useState } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { AssistentVorgaben, GameState, Team } from "@/lib/data/olyDataTypes";
 import {
   ASSISTENT_GRENZEN,
@@ -18,7 +19,7 @@ import {
   geschonteSpielerIds,
   offeneFaelle,
 } from "@/lib/assistent/assistent-stand";
-import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
+import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { listGmIdsMitPortraet, getGmAussehen, gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
@@ -39,11 +40,10 @@ function assistentinPortrait(gameState: GameState): string | null {
 
 function Gesicht({ gameState, playerId }: { gameState: GameState; playerId: string }) {
   const player = gameState.players.find((p) => p.id === playerId);
-  const src = player ? getPlayerPortraitBrowserUrl(player.id, player.portraitUrl, player.portraitPath) : null;
+  const bild = player ? getPlayerPortraitMediaModel(player) : null;
   return (
     <span className="ein-as-ges" title={player?.name}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {src ? <img src={src} alt={player?.name ?? ""} loading="lazy" /> : <b>{player?.name.slice(0, 1) ?? "?"}</b>}
+      <OptimizedMediaImage className="ein-as-gesbild" src={bild?.src} alt={player?.name ?? ""} fallbackLabel={bild?.initials} />
     </span>
   );
 }
@@ -142,8 +142,7 @@ export function AssistentinKarte(props: {
       </div>
       <div className="ein-pb">
         <div className="ein-as-kopf">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {portrait ? <img src={portrait} alt="" /> : null}
+          {portrait ? <OptimizedMediaImage className="ein-as-portrait" src={portrait} alt="" fallbackLabel="A" loading="eager" /> : null}
           <p data-testid="assistentin-satz">„{assistentinSatz({ aktiv, erledigt: zeilen.length, offen })}“</p>
         </div>
         <Regler
