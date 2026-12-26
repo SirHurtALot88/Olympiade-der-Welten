@@ -811,7 +811,9 @@
       ciSt.staub.push({x:q.x+(Math.random()-.5)*36,y:q.y-CI.FIG*.9,vx:(Math.random()-.5)*60,vy:-20-Math.random()*30,t:0,l:.55,r:3.5,f:"255,250,240"});
     for(const q of sichten.values())if(q.sturz&&(q.sturz.t<q.sturz.fang+.1)&&Math.random()<.8)ciSt.staub.push({x:q.x+(Math.random()-.5)*30,y:q.y-CI.FIG*.3,vx:(Math.random()-.5)*40,vy:-10-Math.random()*25,t:0,l:.7,r:5,f:"222,196,156"});
     ciSeile(alle,sichten);
-    const reihe=[...sichten.values()].sort((a,b)=>(a.y+a.vor*CI.FIG*.6)-(b.y+b.vor*CI.FIG*.6));
+    // Wer vorn steht, entscheidet der Standort OHNE das Huepfen (o.dy): sonst springen Jubelnde an der Glocke staendig voreinander.
+    const tiefe=(q)=>q.y-(q.o.dy||0)+q.vor*CI.FIG*.6;
+    const reihe=[...sichten.values()].sort((a,b)=>(tiefe(a)-tiefe(b))||(a.K.u.id-b.K.u.id));
     for(const s of reihe)if(!s.sturz)ciFigur(s);
     ciSeile(alle,sichten,true);
     for(const s of reihe)if(s.sturz){   // Schein hinter dem Fallenden, damit er im Gedraenge auffaellt
@@ -837,7 +839,7 @@
     const teile=[];
     ciSt.orte.clear();
     for(const [K,s] of sichten){
-      const fuss=zuSchirm([s.x,s.y]), kopf=zuSchirm([s.x,s.y-CI.FIG*(s.o.hang?1.15:1.02)]);
+      const fuss=zuSchirm([s.x,s.y]), huepf=K.ziel!=null?(s.o.dy||0)+4:0, kopf=zuSchirm([s.x,s.y-huepf-CI.FIG*(s.o.hang?1.15:1.02)]);   // oben steht das Schild still, nur die Figur huepft
       ciSt.orte.set(K.u.id,[fuss[0],fuss[1]-CI.FIG*z*.5]);
       if(fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.t)continue;
       teile.push({s,sx:kopf[0],sy:Math.max(F.t+14,kopf[1]),hoeh:fuss[1]-kopf[1],halb:CI.FIG*z*.28,wichtig:s.marke?1:0});
