@@ -166,6 +166,7 @@ function bucheAnspracheMoral(gameState: GameState, teamId: string, playerId: str
       reasons: bewertung.reasons,
       contractIntent: bewertung.contractIntent,
       ...(bewertung.ereignisPunkte ? { ereignisPunkte: bewertung.ereignisPunkte } : {}),
+      ...(bewertung.abschiedPunkte ? { abschiedPunkte: bewertung.abschiedPunkte } : {}),
     };
   }
   const neu = rund(grenze(zeile.morale + punkte));
