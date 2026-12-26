@@ -30,3 +30,13 @@ Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche
 - Mensch = im Raum der Sitz; Teams eines Menschen, der nicht im Raum sitzt, zählen als abwesend und halten ohne Delegation auf. Ein Raum hat heute zwei Sitze, ein dritter Mensch zählt also als abwesend.
 - Bereiche je Woche (`bereicheDerWoche`): Preseason 1 Vorstand + Sponsor, 2 Käufe/Verträge, 3 Training + Gebäude + Kapitän; Winterpause Käufe/Verträge; Postseason 1 Taktik, 2 alle Bereiche (nur Voll KI wird nicht abgewartet), 3 Käufe/Verträge.
 - Solange der Startdraft offen ist, endet keine Woche. Ein noch offenes Playoff sperrt Postseason Woche 1 nicht (Aufgabe P6).
+
+## Assistentin für die Routine (P12, `lib/assistent/`)
+
+Ausbau der Delegation, nur Spiele mit Kalender. Der Mensch setzt je Team Grenzen: Gebäude reparieren bis X C je Woche, auslaufende Verträge bis X C Gehalt für Y Saisons verlängern, „Müde trainieren leicht“ (ab „überlastet“, 50). Ohne Vorgaben tut sie nichts.
+
+- Sie hilft nur in Bereichen, die der Mensch **selbst** führt; an die KI abgegebene fasst sie nicht an.
+- Gleiche Dienste und Phasen-Riegel wie der Mensch (Reparieren also nur im Management-Fenster zwischen den Saisons), nur Wissen aus dessen Dialogen.
+- Grenzfälle bleiben beim Menschen: Gehalt über der Grenze, fremde Angebote, Abschiedsgedanken, Ablehnung, Gehaltsbudget, Apron, „lohnt sich nicht“.
+- Sie läuft nach jedem gewerteten Spieltag und jeder Woche ohne Spiel, **nie beim Klick auf eine Vorgabe** (nur die Trainingsregel wirkt sofort, sie ist umkehrbar). Wer eine Stufe selbst setzt, behält recht, bis der Spieler wieder frisch ist.
+- Anzeige bis P8 bei der Delegation (Einstellungen). Texte aus `assistent-stand.ts` (`erledigtZeilen`, `assistentinSatz`), damit die Startseite dasselbe sagt. Schreibweg `POST /api/assistent`.

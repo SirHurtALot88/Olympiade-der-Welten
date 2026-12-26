@@ -5799,6 +5799,8 @@ export type SeasonState = {
    * `fertig`: die Teams, deren Menschen für die laufende Halt-Woche „Fertig“ gemeldet haben (`lib/season/kalender-halt.ts`).
    */
   kalender?: { seasonId: string; erledigtBis: number; fertig?: { wocheNr: number; teamIds: string[] } } | null;
+  /** ASSISTENT FUER DIE ROUTINE (26.12., P12, `lib/assistent/`): Vorgaben und Wochenbericht je Team; nur Spiele mit Saisonkalender. */
+  assistent?: Record<string, AssistentTeamStand> | null;
   /** GELD_PLAN_KOSTEN (26.12., lib/resolve/geld-plan-kosten.ts): Wechselliste der laufenden Saison. */
   geldPlanKosten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** MARKETING_AKTIONEN (26.12., lib/resolve/marketing-aktionen.ts): Wechselliste der laufenden Saison. */
@@ -7312,4 +7314,42 @@ export type KaufZusageKonditionen = {
   punkte?: { rolle: KaderRolle | null; ausstiegVielfaches: number | null; einsatzPraemie: boolean } | null;
   /** Spielstand-Datum der Einigung. */
   zugesagtAm?: string;
+};
+
+/** Grenzen, die ein Mensch seinem Assistenten fuer EIN Team setzt. 0 bzw. `false` = macht er nicht. */
+export type AssistentVorgaben = {
+  /** Gebaeude reparieren, hoechstens so viel C je Kalenderwoche. */
+  reparierenBisC: number;
+  /** Auslaufende Vertraege verlaengern, deren neues Gehalt je Saison hoechstens so hoch ist (C). */
+  vertragBisC: number;
+  /** Laufzeit dieser Verlaengerungen in Saisons. */
+  vertragSaisons: number;
+  /** Ueberlastete Spieler trainieren leicht, sonst gilt der Plan des Menschen. */
+  muedeLeicht: boolean;
+};
+
+export type AssistentOffen = {
+  art: "vertrag" | "gebaeude";
+  /** `playerId` bzw. `facilityId`. */
+  id: string;
+  grund: string;
+};
+
+/** Was der Assistent in EINER Kalenderwoche getan hat und was beim Menschen bleibt. */
+export type AssistentWoche = {
+  seasonId: string;
+  wocheNr: number;
+  repariert: Array<{ facilityId: string; kostenC: number }>;
+  verlaengert: Array<{ playerId: string; gehaltC: number; saisons: number }>;
+  offen: AssistentOffen[];
+};
+
+export type AssistentTeamStand = {
+  vorgaben: AssistentVorgaben;
+  /**
+   * Spieler, die der Assistent auf leicht gestellt hat (`vorher` = Stufe des Menschen) oder die der Mensch trotz Muedigkeit selbst
+   * gesetzt hat (`uebersteuert`: Finger weg, bis er wieder frisch ist). Gilt nur in der Saison `seasonId`.
+   */
+  schonung?: { seasonId: string; spieler: Record<string, { vorher: "leicht" | "mittel" | "hart" | null; uebersteuert?: boolean }> } | null;
+  woche?: AssistentWoche | null;
 };
