@@ -819,6 +819,8 @@ services:
       OLY_ARENA_SPREIZUNG: ${OLY_ARENA_SPREIZUNG:-}
       # geld-plan-kosten (lib/resolve/geld-plan-kosten.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GELD_PLAN_KOSTEN: ${OLY_GELD_PLAN_KOSTEN:-}
+      # saison-kalender (lib/resolve/saison-kalender.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SAISON_KALENDER: ${OLY_SAISON_KALENDER:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

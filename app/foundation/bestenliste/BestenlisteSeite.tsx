@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * BESTENLISTE (22.12.): EINE Seite mit den Reitern Spieler, Teams, Awards, Rekorde und dem Umschalter Saison / Ewig.
+ * BESTENLISTE (22.12.): EINE Seite mit den Reitern Spieler, Teams, Entwicklung (26.12.), Awards, Rekorde und dem Umschalter Saison / Ewig.
  * Vorlage: public/mockups/bestenlisten-22-12/ und docs/design/bestenlisten-22-12.md (PR 3062). Reine Leseseite.
  * Gerechnet wird in `lib/foundation/bestenlisten/`, Punktwerte in `lib/foundation/medaillen-punkte.ts`.
  */
@@ -9,6 +9,7 @@ import { useMemo } from "react";
 
 import type { LeagueLeadersClientProps } from "@/app/foundation/league-leaders-v2/LeagueLeadersClient";
 import Awards, { type AwardsAnsicht } from "@/app/foundation/bestenliste/Awards";
+import Entwicklung from "@/app/foundation/bestenliste/Entwicklung";
 import Rekorde from "@/app/foundation/bestenliste/Rekorde";
 import SaisonSpieler from "@/app/foundation/bestenliste/SaisonSpieler";
 import SaisonTeams from "@/app/foundation/bestenliste/SaisonTeams";
@@ -35,7 +36,7 @@ export type BestenlisteSeiteProps = LeagueLeadersClientProps & {
   einstieg?: "historie";
 };
 
-type Reiter = "spieler" | "teams" | "awards" | "rekorde";
+type Reiter = "spieler" | "teams" | "entwicklung" | "awards" | "rekorde";
 
 export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const { gameState, onOpenPlayer } = props;
@@ -94,6 +95,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
         <nav className="bl-reiter" data-testid="bl-reiter">
           <button type="button" className={klasse("spieler")} data-testid="bl-reiter-spieler" onClick={() => setReiter("spieler")}>Spieler</button>
           <button type="button" className={klasse("teams")} data-testid="bl-reiter-teams" onClick={() => setReiter("teams")}>Teams</button>
+          <button type="button" className={klasse("entwicklung")} data-testid="bl-reiter-entwicklung" onClick={() => setReiter("entwicklung")}>Entwicklung</button>
           <button type="button" className={klasse("awards")} data-testid="bl-reiter-awards" onClick={() => setReiter("awards")}>Awards</button>
           <button type="button" className={klasse("rekorde")} data-testid="bl-reiter-rekorde" onClick={() => setReiter("rekorde")}>Rekorde</button>
         </nav>
@@ -103,7 +105,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
             <button type="button" className={ansicht === "awards" ? "an" : ""} onClick={() => setAnsicht("awards")}>Auszeichnungen</button>
             <button type="button" className={ansicht === "medaillen" ? "an" : ""} data-testid="bl-preisgeld" onClick={() => setAnsicht("medaillen")}>Medaillen-Preisgeld</button>
           </div>
-        ) : (
+        ) : reiter === "entwicklung" ? null : (
           <div className="bl-zeit" data-testid="bl-zeit">
             <button type="button" className={zeit === "saison" ? "an" : ""} onClick={() => setZeit("saison")}>Saison {saisons.aktuelleNr}</button>
             <button type="button" className={zeit === "ewig" ? "an" : ""} onClick={() => setZeit("ewig")}>Ewig</button>
@@ -115,7 +117,10 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
         </div>
       </header>
       <div className="bl-seite">
-        {saisons.archivFehlt ? (
+        {reiter === "entwicklung" ? (
+          // Nur die laufende Saison, braucht das Archiv nicht.
+          <Entwicklung gameState={gameState} teams={teams} zweiLigen={zweiLigen} ownTeamId={ownTeamId} saisonNr={saisons.aktuelleNr} gespielt={saisons.gespielt} spieltageGesamt={saisons.spieltageJeSaison} onSpieler={onOpenPlayer} />
+        ) : saisons.archivFehlt ? (
           <div className="bl-leer">Die früheren Saisons werden geladen …</div>
         ) : inWelt ? (
           <div className="bl-welt">

@@ -23,7 +23,7 @@ describe("foundation league leaders ui contract", () => {
     expect(scope).toContain("foundationLeagueLeadersHostProps");
     expect(host).toContain("<BestenlisteSeite");
     expect(historie).toContain('einstieg="historie"');
-    for (const reiter of ["spieler", "teams", "awards", "rekorde"]) {
+    for (const reiter of ["spieler", "teams", "entwicklung", "awards", "rekorde"]) {
       expect(seite).toContain(`data-testid="bl-reiter-${reiter}"`);
     }
     expect(helpers).toContain('return "discipline-ranks";');
