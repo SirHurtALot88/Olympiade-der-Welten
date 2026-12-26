@@ -150,6 +150,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md` | Vorstandsziele, Sponsorwahl |
 | Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen | `docs/regeln/ereignisse.md`, `marketing-aktionen.md` | Ereignisse, Postfach |
 | Arenabote | `docs/regeln/zeitung.md` | jede Zeitungsänderung |
+| Kommentatoren-Gespräch | `docs/regeln/kommentar-gespraech.md` | Kommentare, Arena-Texte |
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie | `docs/regeln/backup.md` | Backup, Dropbox-Platz |
 | Spieler-Werkstatt | `docs/regeln/spieler-werkstatt.md` | neue Spieler |

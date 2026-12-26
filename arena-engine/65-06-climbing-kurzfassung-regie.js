@@ -294,10 +294,10 @@
     // Die Hauptfigur, die zuerst oben ist, bekommt das Finale (Anlauf 12 s). War vorher schon jemand oben, ist das eine eigene kurze Szene (glocke).
     const finale=[], eigen=vorn&&vorn.ziel!=null&&vorn.ziel<=ms.ende?vorn:null, fT=eigen?eigen.ziel:ms.ende;
     if(erster&&(!eigen||eigen.id!==erster.id)&&glocke<fT-1e-6)finale.push(kfFenster(ms,"glocke",glocke,glocke,8,reak+4.5,{pflicht:true, typ:"glocke",
-      akteur:g.wer(erster.id), beteiligt:[erster.id], gebiet:gebietVon(erster.id,glocke), grund:"Die erste Glocke des Tages gehört "+erster.n+"."}));
+      akteur:g.wer(erster.id), beteiligt:[erster.id], gebiet:gebietVon(erster.id,glocke), grund:"Den ersten Buzzer des Tages drückt "+erster.n+"."}));
     finale.push(kfFenster(ms,"finale",fT,fT,12,reakF,{pflicht:true, typ:"finale", akteur:eigen?g.wer(eigen.id):haupt.favorit,
       ziel:g.wer(eigen&&eigen.id===H[0]?H[1]:H[0]), reaktionAuf:eigen?(eigen.id===H[0]?H[1]:H[0]):null, beteiligt:H.slice(), gebiet:gebietVon(eigen?eigen.id:H[0],fT),
-      grund:eigen?eigen.n+" erreicht "+(erster&&eigen.id===erster.id?"vor allen anderen ":"")+"die Glocke und entscheidet das Duell der Hauptfiguren.":"Die letzten Meter der Hauptfiguren."}));
+      grund:eigen?eigen.n+" drückt "+(erster&&eigen.id===erster.id?"vor allen anderen ":"")+"den Buzzer und entscheidet das Duell der Hauptfiguren.":"Die letzten Meter der Hauptfiguren."}));
     // Der Sieg steht fest: eigene Szene, wenn die Glocke der Hauptfigur ihn nicht schon bringt.
     const fest=kfSiegFest(ms);
     if(fest){
