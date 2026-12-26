@@ -28,6 +28,8 @@ import { wertungsSkalenFuerSpielmodus } from "@/lib/resolve/wertungs-skalen";
 import { formkartenRegelFuerSpielmodus } from "@/lib/resolve/formkarten-regel";
 import { entwicklungsRegelFuerSpielmodus } from "@/lib/resolve/entwicklung-regel";
 import { verblasseSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
+import { imSelbenKader } from "@/lib/beziehungen/zusammenwachsen";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { trainingsVorliebenFuerSpielmodus } from "@/lib/resolve/trainings-vorlieben";
 import { formRegelFuerNeueSaison } from "@/lib/resolve/form-regel";
 import { ausruestungRegelFuerNeueSaison } from "@/lib/ausruestung/ausruestung-regel";
@@ -766,7 +768,8 @@ function buildNextSeasonGameState(
     entwicklungsRegel: entwicklungsRegelFuerSpielmodus(save.gameState, nextSeasonId) ?? null,
     // SPIELER-BEZIEHUNGEN (15.12., lib/beziehungen/spieler-beziehungen.ts): der laufende Anteil verblasst (x0,85, ohne Begegnung x0,7), die Narbe bleibt.
     // Gibt es keinen Stand (Regel aus), bleibt das Feld unberuehrt.
-    ...(save.gameState.seasonState.spielerBeziehungen ? { spielerBeziehungen: verblasseSpielerBeziehungen(save.gameState.seasonState.spielerBeziehungen) } : {}),
+    // ZUSAMMENWACHSEN (26.12., Spur Menschen M3): Mitspieler bleiben auch unter der Speicherschwelle stehen.
+    ...(save.gameState.seasonState.spielerBeziehungen ? { spielerBeziehungen: verblasseSpielerBeziehungen(save.gameState.seasonState.spielerBeziehungen, menschenTeilAktiv(save.gameState, "beziehungen") ? imSelbenKader(save.gameState.rosters) : undefined) } : {}),
     // TRAININGSVORLIEBEN (22.11., lib/resolve/trainings-vorlieben.ts): gelten ab der FOLGENDEN Saison; Rueckweg OLY_TRAINING_VORLIEBEN=aus.
     trainingsVorlieben: trainingsVorliebenFuerSpielmodus(save.gameState, nextSeasonId) ?? null,
     // FORM-REGEL (28.11., lib/resolve/form-regel.ts): gilt ab der FOLGENDEN Saison (Verlauf und Form starten dort neu); Rueckweg OLY_FORM_REGEL=aus.

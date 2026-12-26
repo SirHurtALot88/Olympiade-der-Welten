@@ -32,3 +32,7 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
   Form-Verlauf). Zahlen in `lib/morale/ansprache.ts`, alle ungemessen.
 - KI-Klubs sprechen gleich oft mit gleichen Folgen; delegierte Menschen (Bereich „Ereignis-Briefe“) nur, wenn sie selbst nichts
   gesagt haben. Schreibweg `POST /api/ansprache`. Noch keine Anzeige (M7b, erst nach Skizze).
+
+## Gebaute Pakete
+
+- **M3 Zusammenwachsen** (`beziehungen`): `docs/design/zusammenwachsen-26-12.md`.
