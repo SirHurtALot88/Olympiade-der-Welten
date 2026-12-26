@@ -34,7 +34,7 @@ function summeSeitSaisonstart(gameState: GameState, player: Player): number | nu
 
 /** Fehlt der Bogen schon (Spielstand ist bereits kompakt), bleibt der mitgebrachte Eintrag derselben Saison. */
 export function projiziereSaisonZuwachs(gameState: GameState): SaisonZuwachsProjektion {
-  const saisonId = gameState.season.id;
+  const saisonId = gameState.season?.id ?? gameState.seasonState?.seasonId ?? "";
   const mitgebracht = gameState.seasonState?.foundationSaisonZuwachs;
   const bisher = mitgebracht?.saisonId === saisonId ? mitgebracht.summen : null;
   const summen: Record<string, number> = {};
