@@ -1,0 +1,313 @@
+{
+ "format": 1,
+ "status": "zur_pruefung",
+ "bild": "vorhanden",
+ "original": "originale/boris-wolkow.md",
+ "name": "Boris Wolkow",
+ "gender": "m",
+ "race": "Human",
+ "className": "Sprinter",
+ "subclasses": [
+  "Controller",
+  "Lord",
+  "Maniac"
+ ],
+ "alignment": "R-N",
+ "traitsPositive": [
+  "Disciplined",
+  "Ambitious"
+ ],
+ "traitsNegative": [
+  "Egomaniac",
+  "Renegade",
+  "Obsessive"
+ ],
+ "height": 6,
+ "stufen": {
+  "power": 3,
+  "speed": 4,
+  "mental": 3,
+  "social": 3
+ },
+ "stufenVon": "aus dem Text",
+ "abgeleitet": [
+  "Unterklassen",
+  "Gesinnung",
+  "Eigenschaften",
+  "Zahlen je Bereich",
+  "Größe"
+ ],
+ "attributes": {
+  "power": 36,
+  "health": 30,
+  "stamina": 60,
+  "speed": 90,
+  "dexterity": 46,
+  "intelligence": 36,
+  "awareness": 44,
+  "determination": 76,
+  "will": 70,
+  "charisma": 54,
+  "spirit": 18,
+  "torment": 38
+ },
+ "belege": [
+  {
+   "feld": "race",
+   "wert": "Human",
+   "zitat": "humanoider Charakter",
+   "grund": "Nichts im Text spricht für ein anderes Wesen"
+  },
+  {
+   "feld": "gender",
+   "wert": "m",
+   "zitat": "Ein männlicher",
+   "grund": ""
+  },
+  {
+   "feld": "alignment",
+   "wert": "R-N",
+   "zitat": "mangelnde Disziplin sind ihm zuwider",
+   "grund": "Strenge Regeln für sich und andere, weder gut noch böse"
+  },
+  {
+   "feld": "trait",
+   "wert": "Disciplined",
+   "zitat": "eiserne Disziplin",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Ambitious",
+   "zitat": "extrem ehrgeizig",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Egomaniac",
+   "zitat": "ausgeprägtem Alpha-Männchen-Komplex",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Renegade",
+   "zitat": "seine Unfähigkeit, sich unterzuordnen",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Obsessive",
+   "zitat": "Sein gesamtes Leben dreht sich um",
+   "grund": ""
+  },
+  {
+   "feld": "power",
+   "wert": 36,
+   "zitat": "Sein gigantischer, beinahe kugelförmiger Oberkörper",
+   "grund": "Viel Oberkörper, aber ein Mensch neben Ogern und Golems"
+  },
+  {
+   "feld": "health",
+   "wert": 30,
+   "zitat": "steht er unbeirrt dort",
+   "grund": "Regen macht ihm nichts aus, die Beine sind dünn und er ist nur ein Mensch"
+  },
+  {
+   "feld": "stamina",
+   "wert": 60,
+   "zitat": "kompromissloser Leistungssportler",
+   "grund": "Ein Sprinter, kein Langläufer"
+  },
+  {
+   "feld": "speed",
+   "wert": 90,
+   "zitat": "geradezu absurde Explosivkraft",
+   "grund": "Schneller als fast alle Menschen im Spiel"
+  },
+  {
+   "feld": "dexterity",
+   "wert": 46,
+   "zitat": "eine erstaunliche Beweglichkeit",
+   "grund": "Ordentlich, seine Stärke ist das Tempo, nicht das Geschick"
+  },
+  {
+   "feld": "intelligence",
+   "wert": 36,
+   "annahme": true,
+   "grund": "Zum Denken steht nichts im Text"
+  },
+  {
+   "feld": "awareness",
+   "wert": 44,
+   "zitat": "als würde er pausenlos die Leistungsfähigkeit anderer Menschen beurteilen",
+   "grund": "Er beobachtet andere genau"
+  },
+  {
+   "feld": "determination",
+   "wert": 76,
+   "zitat": "bereit sind, für ihren sportlichen Erfolg alles zu opfern",
+   "grund": "Daran erkennt man ihn"
+  },
+  {
+   "feld": "will",
+   "wert": 70,
+   "zitat": "extrem ehrgeizig, willensstark",
+   "grund": ""
+  },
+  {
+   "feld": "charisma",
+   "wert": 54,
+   "zitat": "Unter seiner Führung entstehen äußerst disziplinierte",
+   "grund": "Führt gut, ist aber nicht beliebt"
+  },
+  {
+   "feld": "spirit",
+   "wert": 18,
+   "zitat": "allerdings ausschließlich dann, wenn er selbst dessen Anführer ist",
+   "grund": ""
+  },
+  {
+   "feld": "torment",
+   "wert": 38,
+   "zitat": "verlangt von anderen dieselbe bedingungslose Opferbereitschaft",
+   "grund": "Hart zu sich und anderen, aber ein Mensch und nicht grausam"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Controller",
+   "zitat": "willensstark, kontrollierend",
+   "grund": ""
+  },
+  {
+   "feld": "subclass",
+   "wert": "Lord",
+   "zitat": "wenn er selbst dessen Anführer ist",
+   "grund": "Lord ist bei uns das Nächste zu einem, der immer oben stehen will"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Maniac",
+   "zitat": "Sein gesamtes Leben dreht sich um Disziplin",
+   "grund": "Lebt nur für den Sport"
+  }
+ ],
+ "uebersetzt": [
+  {
+   "ramona": "geborener Sprinter",
+   "spiel": "Tempo 90, daraus ergibt sich die Klasse Sprinter",
+   "grund": ""
+  },
+  {
+   "ramona": "kontrollierend, will immer Anführer sein",
+   "spiel": "Unterklassen Controller und Lord",
+   "grund": ""
+  },
+  {
+   "ramona": "Sein gesamtes Leben dreht sich um",
+   "spiel": "Unterklasse Maniac, schlechte Seite Besessen",
+   "grund": ""
+  },
+  {
+   "ramona": "Unfähigkeit, sich unterzuordnen",
+   "spiel": "schlechte Seite Aufsässig, Teamgeist sehr niedrig",
+   "grund": ""
+  },
+  {
+   "ramona": "Alpha-Männchen-Komplex",
+   "spiel": "schlechte Seite Selbstverliebt",
+   "grund": ""
+  }
+ ],
+ "unsicher": [
+  "Kraft und Robustheit sind bewusst niedrig: Er ist ein Mensch neben Riesen und Golems, trotz des großen Oberkörpers.",
+  "Denken und Größe sind geschätzt. Im Bild wirkt er wie ein großer Mensch.",
+  "Fairness und Rampenlicht nennt der Text nicht, sie rechnen sich aus seinen Eigenschaften."
+ ],
+ "kurztext": "Wer Boris Wolkow stehen sieht, traut ihm keinen Sprint zu: riesiger Oberkörper, dünne Beine. Dann rennt er los, und die Frage ist erledigt. Er hat vier Ex-Frauen und neun Kinder, und alle neun sind auf Sportinternaten oder Sporthochschulen. Eine Mannschaft führt er streng und gut, nur unterordnen kann er sich nicht. Der zweite Platz ist für ihn der erste Verlierer.",
+ "kurzzeile": "Sprinter mit neun Kindern auf Sportschulen, für den nur der erste Platz zählt",
+ "beziehungen": [],
+ "ort": {
+  "ort": "Leere Tribüne einer Laufbahn im Regen",
+  "grund": "So steht es in Ramonas Text."
+ },
+ "bildPrompt": "Male human athlete with extremely top-heavy proportions: gigantic, almost spherical upper body, enormous shoulders and voluminous arms, very thin legs, comparatively tiny head. Completely bald, long slightly asymmetric pale head, extremely long fleshy nose sticking straight out with a rounded tip, protruding round ears, sunken cheeks, angular chin, visible pores and fine wrinkles. Small deep-set eyes under heavy half-closed lids and strong brow ridges, thin pressed lips, corners of the mouth pulled down. Uncompromising, critical, permanently dissatisfied, never smiling.\nHugely padded royal-blue sports jacket with zipped collar and bunched hood, covered in oversized hot-pink pole stars with long pointed rays, matching tapered sports trousers, white ribbed socks with blue and pink stripes, chunky retro running shoes in blue and pink, black gloves with white skeleton print. Large boxy sports bag on a wide blue strap at hip height, pink zips, pink stars and two big angry eyes on the front.\nStanding with crossed arms and legs slightly apart, full figure with shoes visible.\nSetting: the empty wet grandstand of a gloomy modern running track, heavy dark grey rain clouds, raindrops on his bald head and jacket, wet lanes reflecting dim floodlight.\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "bildDatei": "bilder/boris-wolkow.jpg",
+ "bildSpiel": "bilder/boris-wolkow-spiel.jpg",
+ "bildKlein": "bilder/boris-wolkow-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.3987,
+  "y": 0.008,
+  "kante": 0.1754
+ },
+ "persoenlichkeit": {
+  "AGG": 80,
+  "PRO": 95,
+  "EHR": 98,
+  "NER": 78,
+  "LOY": 30,
+  "TEA": 18,
+  "FUE": 90
+ },
+ "persoenlichkeitGrund": [
+  {
+   "feld": "AGG",
+   "wert": 80,
+   "zitat": "ausgeprägtem Alpha-Männchen-Komplex",
+   "grund": "Harter, fordernder Anführer"
+  },
+  {
+   "feld": "PRO",
+   "wert": 95,
+   "zitat": "eiserne Disziplin",
+   "grund": ""
+  },
+  {
+   "feld": "EHR",
+   "wert": 98,
+   "zitat": "der zweite Platz lediglich der erste Verlierer",
+   "grund": ""
+  },
+  {
+   "feld": "NER",
+   "wert": 78,
+   "zitat": "steht er unbeirrt dort",
+   "grund": ""
+  },
+  {
+   "feld": "LOY",
+   "wert": 30,
+   "zitat": "Persönliche Beziehungen, emotionale Bedürfnisse und Freizeit stehen für ihn grundsätzlich hinter dem Sport zurück",
+   "grund": ""
+  },
+  {
+   "feld": "TEA",
+   "wert": 18,
+   "zitat": "seine Unfähigkeit, sich unterzuordnen",
+   "grund": ""
+  },
+  {
+   "feld": "FUE",
+   "wert": 90,
+   "zitat": "Unter seiner Führung entstehen äußerst disziplinierte, ehrgeizige und leistungsstarke Mannschaften",
+   "grund": ""
+  }
+ ],
+ "vergleich": [
+  {
+   "id": "player-0614-swiftfoot",
+   "name": "Swiftfoot",
+   "grund": "Mensch und reine Läuferin, ohne Magie und Technik"
+  },
+  {
+   "id": "player-0598-agent-wave",
+   "name": "Agent Wave",
+   "grund": "Mensch, Sprinter, ähnlich schnell"
+  },
+  {
+   "id": "player-2457-vincent-velocite",
+   "name": "Vincent Velocite",
+   "grund": "Mensch, Sprinter, trainiert ständig und will immer gewinnen"
+  }
+ ],
+ "eingespieltAm": "2026-12-26T17:14:33.439Z"
+}
