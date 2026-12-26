@@ -536,6 +536,7 @@ export function entpackeFormVerlauf(zeile: Pick<PlayerFormState, "verlauf" | "la
     disziplinId: e.d ?? null,
     bremse: e.b ? { art: e.b.a === "v" ? ("verletzung" as const) : ("erschoepfung" as const), punkte: e.b.p } : null,
     ueberlastung: e.u ?? null,
+    ansprache: e.g ?? null,
     gesperrt: e.w === 1,
   }));
 }

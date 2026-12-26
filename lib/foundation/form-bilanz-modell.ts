@@ -186,7 +186,8 @@ function zerlegeVerlauf(
     }
     const abw = e.f - erwartet;
     teile.rest += abw;
-    pruefSumme += Math.abs(abw);
+    // Ansprache (`g`) ist bekannt und zaehlt nicht als Abweichung der Zerlegung.
+    pruefSumme += Math.abs(abw - (e.g ?? 0));
     tage.push({ matchdayId: e.m, form: e.f, eingesetzt: e.e === 1, verletzt, gesperrt: e.w === 1, ueberlastung: u });
     alt = e.f;
   }

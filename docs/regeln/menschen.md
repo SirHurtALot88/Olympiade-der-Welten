@@ -14,3 +14,14 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 - **Vor der Wahl** nur Tat, Versprechen und ein Charakterhinweis in Worten; Folgen erst nach der Wahl.
 - **Nichts wird Pflicht:** wer nichts tut, bekommt den normalen Verlauf. Neue Anzeigen erst nach Skizze und Chris' Ja.
 - Private Vorgänge nie in den Arenaboten, verdeckte Werte (Karriereende, Potenzial, fremde Moral) nie verraten.
+
+## Ansprache (M7a, Teil `gespraech`)
+
+Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sein Nein vom 09.12. ab). Ein Klick, kein Dialogfenster.
+
+- Höchstens **eine je Spieltag und Klub**. Wirkung nach Wesenszügen, der falsche Ton schadet; derselbe Ton an denselben Spieler
+  wirkt halb, dann ein Viertel (je Saison, nur die guten Anteile). Ohne Ansprache ändert sich nichts.
+- **Moral** sofort (verblasst mit dem 55-%-Übertrag des Spieltags), **Formziel** am Ende des Spieltags (30 % davon, Posten `g` im
+  Form-Verlauf). Zahlen in `lib/morale/ansprache.ts`, alle ungemessen.
+- KI-Klubs sprechen gleich oft mit gleichen Folgen; delegierte Menschen (Bereich „Ereignis-Briefe“) nur, wenn sie selbst nichts
+  gesagt haben. Schreibweg `POST /api/ansprache`. Noch keine Anzeige (M7b, erst nach Skizze).

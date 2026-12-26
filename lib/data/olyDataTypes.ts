@@ -391,6 +391,8 @@ export type PlayerFormHistoryEntry = {
   bremse?: { art: "erschoepfung" | "verletzung"; punkte: number } | null;
   /** Abzug durch Trainings-Ueberlastung (Regel E), Punkte > 0, sonst null. */
   ueberlastung?: number | null;
+  /** Formpunkte aus der Ansprache (lib/morale/ansprache.ts). */
+  ansprache?: number | null;
   /** Form-Regel v2 (28.11.): an diesem Spieltag verletzt gesperrt (Marke `w`); den Abzug traegt nur der erste Tag (`bremse`). */
   gesperrt?: boolean;
 };
@@ -424,6 +426,8 @@ export type PlayerFormVerlaufEintrag = {
    * gesperrte Spieltag einer Verletzung den Formabzug (`b`), die Folgetage tragen nur diese Marke.
    */
   w?: 1;
+  /** Formpunkte aus der Ansprache an diesem Spieltag (lib/morale/ansprache.ts), schon in `f` enthalten. */
+  g?: number;
 };
 
 /** Ziel-Disziplin + Weg fuer das Training (Regel A). `weg` 0 = Primaerweg (Hauptattribut), 1/2 = Nebenweg. */
