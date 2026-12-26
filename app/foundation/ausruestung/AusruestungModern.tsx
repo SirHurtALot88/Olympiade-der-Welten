@@ -427,8 +427,8 @@ export default function AusruestungModern({
                       ? ` · aufgewertet aus ${TRUHEN[kiste.aufgewertetVon].name}`
                       : ""}
                   </h2>
-                  <span className="hin">
-                    Einen Fund wählen, die anderen zerfallen zu Teilen
+                  <span className="hin" data-testid="kiste-anlass">
+                    {kiste.anlass ? `${kiste.anlass} · ` : ""}Einen Fund wählen, die anderen zerfallen zu Teilen
                   </span>
                 </div>
                 <div className="funde" role="list" aria-label="Funde der Kiste">

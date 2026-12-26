@@ -30,3 +30,12 @@ Chris, 26.12., wörtlich: „Ein Kalender in Wochen statt Tag für Tag? Ja, in W
 - **Reihenfolge je Bereich** (Vorschlag, ungemessen): ablaufende Frist zuerst, dann die Tabelle `RANG` im Modul, bei Angeboten das größere.
 - Die Karte trägt nur den Verweis auf die Meldung. Vor der Wahl zeigt die Anzeige nur Taten (`docs/regeln/ereignisse.md`, 23.12.).
 - Neue Art von Anliegen: in `ausMeldung` eintragen, sonst bleibt sie still im Postfach. Neue Ereignis-Briefe zählen von selbst.
+
+## Truhen für Heldentaten (26.12., Paket P11)
+
+Chris, 26.12., zu den Ideen 1 bis 6, wörtlich: „alles mit rein!“
+
+- Zusätzlich zu den Ruhm-Truhen: eine **Sensation** (`lib/season/sensation.ts`, dieselbe Funktion wie der Arenabote) bringt einen Gutschein für eine Eisentruhe, ein **Derbysieg** (`derbyAm`) einen für eine Holztruhe. Der Anlass steht auf der Truhe.
+- Ein **gehaltenes Versprechen** (Einsätze oder Rolle) bringt einen für eine Holztruhe, je Spieler einmal je Saison, gebucht beim Spieltagswechsel nach der Abrechnung. Das zugesagte Vertragsgespräch zählt nicht: jedes Angebot erfüllt es.
+- Nur Spiele mit Saisonkalender. Nie für Geld, KI-Klubs gleich. Sensation und Derby werden gebucht, wenn beide Disziplinen des Spieltags stehen (`lib/ausruestung/ausruestung-helden.ts`).
+- Gemessen am 26.12. am laufenden Spiel (12 Spieltage, 40 Teams): 14 Sensationen und 24 Derbysiege, rund 1,6 zusätzliche Truhen je Team und Saison (hochgerechnet, ohne Versprechen).

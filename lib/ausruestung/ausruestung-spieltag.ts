@@ -4,7 +4,8 @@
  *
  *   1. Ruhm und Holztruhen-Gutscheine aus den gebuchten Disziplin-Ergebnissen (`bucheRuhmFuerSpieltag`),
  *   2. Platzierungs-Gutscheine zur Halbzeit und am Saisonende (`buchePlatzierungsGold`; Regel 2: je Liga mit Eisen und Ueberfliegern),
- *   3. eine KI-Runde fuer KI-Teams und delegierte Menschen (Truhen oeffnen, waehlen, Lager halten).
+ *   3. Truhen-Gutscheine fuer Heldentaten (`ausruestung-helden.ts`, nur neue Spiele mit Saisonkalender),
+ *   4. eine KI-Runde fuer KI-Teams und delegierte Menschen (Truhen oeffnen, waehlen, Lager halten).
  *
  * Nur Battle-Spielstaende mit aktivem Besitz (Regel-Stempel). Ohne Regel, im Manager-Modus oder bei der Notbremse bleibt der
  * Spielstand EXAKT der, der hereinkam (dieselbe Referenz): Phase 1a veraendert die Wertung nicht.
@@ -15,6 +16,7 @@ import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
 import { kiAusruestungsRunde, ausruestungSpieltDieKi } from "@/lib/ausruestung/ausruestung-ki";
 import { bucheRuhmFuerSpieltag, buchePlatzierungsGold } from "@/lib/ausruestung/ausruestung-ruhm";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
+import { bucheHeldenTruhen } from "@/lib/ausruestung/ausruestung-helden";
 
 /**
  * Haelt die Belegung aller Teams fest, wie sie bei der Buchung dieses Spieltags war (Bauplan C4, Review 06.12.): der erste Commit
@@ -55,6 +57,8 @@ export function bucheAusruestungNachSpieltag(gameState: GameState, matchdayResul
   // darf sich die Belegung zwischen den Seiten nicht aendern.
   const seiten = new Set((aktuell.seasonState.disciplineResults ?? []).filter((r) => r.matchdayResultId === matchdayResultId).map((r) => r.disciplineSide));
   const komplett = seiten.has("d1") && seiten.has("d2");
+  // Heldentaten (P11) vor der KI-Runde, damit die KI den Gutschein gleich oeffnet. Braucht den ganzen Spieltag (Derby = Tagespunkte).
+  if (komplett) aktuell = bucheHeldenTruhen(aktuell, matchdayResultId);
   for (const team of aktuell.teams) {
     if (!ausruestungSpieltDieKi(aktuell, team.teamId)) continue;
     aktuell = kiAusruestungsRunde(aktuell, team.teamId, regel, team.humanControlled, { ausruesten: komplett, env });
