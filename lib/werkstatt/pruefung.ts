@@ -1,0 +1,120 @@
+import { namensAbstand, namensKern, pruefeName, vergleicheNamen } from "@/lib/werkstatt/namen";
+import {
+  WERKSTATT_ATTRIBUTE,
+  WERKSTATT_BEREICHE,
+  type WerkstattListen,
+  type WerkstattVorschlagDatei,
+  type WerkstattWerte,
+} from "@/lib/werkstatt/typen";
+
+const GEGENSATZ = [
+  ["Fearless", "FaintHearted"], ["Diligent", "Lazy"], ["Fair", "Cheater"], ["Caring", "Cruel"],
+  ["Loyal", "Renegade"], ["Altruistic", "Egomaniac"], ["Relaxed", "Paranoid"], ["Fearless", "Timid"],
+] as const;
+
+const glatt = (s: string) =>
+  s.normalize("NFKC").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/\s+/g, " ").trim();
+
+const istListe = (w: unknown): w is string[] => Array.isArray(w) && w.every((x) => typeof x === "string");
+
+/** Harte Prüfung der änderbaren Werte: nur Einträge aus den Listen des Spiels, Grenzen, keine Widersprüche. */
+export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen): string[] {
+  const f: string[] = [];
+  if (!v || typeof v !== "object") return ["Keine Werte"];
+  if (!istListe(v.subclasses) || !istListe(v.traitsPositive) || !istListe(v.traitsNegative)) return ["Unterklassen und Eigenschaften müssen Listen sein"];
+  const inListe = (feld: string, werte: string[], liste: string[]) => {
+    for (const w of werte) if (!liste.includes(w)) f.push(`${feld}: „${w}“ gibt es im Spiel nicht`);
+  };
+  inListe("Klasse", [v.className], L.klassen);
+  inListe("Rasse", [v.race], L.rassen);
+  inListe("Unterklasse", v.subclasses, L.unterklassen);
+  inListe("Gesinnung", [v.alignment], Object.keys(L.gesinnung));
+  inListe("Geschlecht", [v.gender], Object.keys(L.geschlecht));
+  inListe("Gute Eigenschaft", v.traitsPositive, Object.keys(L.guteTraits));
+  inListe("Schlechte Eigenschaft", v.traitsNegative, Object.keys(L.schlechteTraits));
+  if (v.traitsPositive.length + v.traitsNegative.length < 1) f.push("Mindestens eine Eigenschaft");
+  if (v.subclasses.length < 1 || v.subclasses.length > 3) f.push("1 bis 3 Unterklassen");
+  if (v.traitsPositive.length > 3 || v.traitsNegative.length > 3) f.push("Höchstens 3 gute und 3 schlechte Eigenschaften");
+  for (const l of [v.subclasses, v.traitsPositive, v.traitsNegative]) if (new Set(l).size !== l.length) f.push("Doppelter Eintrag: " + l.join(", "));
+  for (const [gut, schlecht] of GEGENSATZ) {
+    if (v.traitsPositive.includes(gut) && v.traitsNegative.includes(schlecht)) f.push(`Widerspruch: ${L.guteTraits[gut]} und ${L.schlechteTraits[schlecht]}`);
+  }
+  if (!(Number.isInteger(v.height) && v.height >= 1 && v.height <= 10)) f.push("Größe 1 bis 10");
+  for (const a of WERKSTATT_ATTRIBUTE) {
+    const w = v.attributes?.[a];
+    if (!(Number.isInteger(w) && w >= 1 && w <= 99)) f.push(`Wert ${a} fehlt oder liegt außerhalb 1 bis 99`);
+  }
+  const zuviel = Object.keys(v.attributes ?? {}).filter((a) => !(WERKSTATT_ATTRIBUTE as readonly string[]).includes(a));
+  if (zuviel.length) f.push("Unbekannte Werte: " + zuviel.join(", "));
+  return f;
+}
+
+/**
+ * Volle Prüfung eines Vorschlags aus dem Ordner: Werte, Stufen, Belege (wörtlich aus Ramonas Text) und Name.
+ * `namen` sind alle Spieler des Spiels plus die anderen Vorschläge. Namenstreffer sind beim Einspielen Fehler,
+ * beim Anzeigen nur Hinweise (sonst verschwände ein Vorschlag, sobald die Figur im Spiel steht).
+ */
+export function pruefeVorschlag(
+  v: WerkstattVorschlagDatei,
+  original: string,
+  L: WerkstattListen,
+  namen: ReadonlyArray<{ name: string }>,
+  namensTrefferSindFehler = true,
+): { fehler: string[]; hinweise: string[] } {
+  const fehler = pruefeWerte(v, L);
+  const hinweise: string[] = [];
+  if (!v.name?.trim()) return { fehler: [...fehler, "Name fehlt"], hinweise };
+  if (v.status !== "zur_pruefung") fehler.push("Status muss zur_pruefung sein, freischalten darf nur Chris");
+  if (v.bild !== "fehlt" && v.bild !== "vorhanden") fehler.push("bild muss fehlt oder vorhanden sein");
+  if (!v.bildPrompt || v.bildPrompt.length < 80) fehler.push("Bild-Prompt fehlt");
+
+  const namensFehler: string[] = [];
+  const e = pruefeName(v.name, namen);
+  const imText = (n: string) => namensKern(original).includes(namensKern(n));
+  if (e.vergeben.length) namensFehler.push(`Name „${v.name}“ ist vergeben oder zu ähnlich: ${e.vergeben.slice(0, 4).join(", ")}`);
+  if (e.verwandt.length) hinweise.push(`Gemeinsames Wort im Namen mit ${e.verwandt.slice(0, 4).join(", ")}`);
+  if (!v.nameRamona) {
+    if (!imText(v.name)) namensFehler.push(`Name „${v.name}“ steht so nicht bei Ramona. Ist er geändert, gehört ihr Name in nameRamona`);
+  } else {
+    if (!imText(v.nameRamona)) fehler.push(`nameRamona „${v.nameRamona}“ steht nicht im Original`);
+    if (!v.nameGrund) fehler.push("nameGrund fehlt: mit wem war der Name doppelt?");
+    if (!pruefeName(v.nameRamona, namen).vergeben.length) namensFehler.push(`„${v.nameRamona}“ ist frei, der Name darf nicht geändert werden`);
+    const a = namensKern(v.name);
+    const b = namensKern(v.nameRamona);
+    if (!vergleicheNamen(v.name, v.nameRamona) && namensAbstand(a, b) > Math.max(a.length, b.length) * 0.5) {
+      hinweise.push(`„${v.name}“ ist weit weg von „${v.nameRamona}“`);
+    }
+  }
+  (namensTrefferSindFehler ? fehler : hinweise).push(...namensFehler);
+
+  for (const b of WERKSTATT_BEREICHE) {
+    const attrs = b.attribute.filter((a) => a !== "torment");
+    const s = v.stufen?.[b.id];
+    if (!(typeof s === "number" && s >= 1 && s <= 5)) {
+      fehler.push(`Stufe ${b.id} fehlt (1 bis 5)`);
+      continue;
+    }
+    const mittel = attrs.reduce((x, a) => x + (v.attributes?.[a] ?? 0), 0) / attrs.length;
+    if (mittel < (s - 1) * 20 - 2 || mittel > s * 20 + 2) fehler.push(`${b.name}: Schnitt ${mittel.toFixed(0)} passt nicht zu Stufe ${s}`);
+  }
+
+  const belege = v.belege ?? [];
+  const hat = (feld: string, wert: unknown) => belege.find((x) => x.feld === feld && String(x.wert) === String(wert));
+  const pflicht: Array<[string, unknown]> = [
+    ["className", v.className], ["race", v.race], ["alignment", v.alignment], ["gender", v.gender],
+    ...(v.subclasses ?? []).map((x): [string, unknown] => ["subclass", x]),
+    ...(v.traitsPositive ?? []).map((x): [string, unknown] => ["trait", x]),
+    ...(v.traitsNegative ?? []).map((x): [string, unknown] => ["trait", x]),
+    ...WERKSTATT_ATTRIBUTE.map((a): [string, unknown] => [a, v.attributes?.[a]]),
+  ];
+  for (const [feld, wert] of pflicht) {
+    const b = hat(feld, wert);
+    if (!b) fehler.push(`Beleg fehlt: ${feld} = ${String(wert)}`);
+    else if (!b.zitat && !b.annahme) fehler.push(`Beleg ohne Zitat und ohne „annahme“: ${feld} = ${String(wert)}`);
+  }
+  const text = glatt(original);
+  for (const b of belege) if (b.zitat && !text.includes(glatt(b.zitat))) fehler.push(`Zitat steht nicht im Original (${b.feld} = ${b.wert}): „${b.zitat}“`);
+  const annahmen = belege.filter((b) => b.annahme && !b.zitat).length;
+  if (annahmen > 6) hinweise.push(`${annahmen} Annahmen ohne Textstelle, bitte ansehen`);
+  return { fehler, hinweise };
+}

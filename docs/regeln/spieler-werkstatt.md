@@ -1,0 +1,32 @@
+# Spieler-Werkstatt (`/werkstatt`)
+
+Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Freischalten ist noch nicht gebaut; „Passt“ setzt nur den Status „geprüft“.
+
+## Chris-Regeln (26.12., sinngemäß festgehalten im Projektauftrag)
+
+- **Nichts Neues erfinden.** Klassen, Unterklassen, Rassen, Gesinnung, Eigenschaften nur aus unseren Listen; Erfundenes wird abgelehnt. Ramonas Text bleibt wörtlich beim Vorschlag und geht vor unseren Texten.
+- „bitte bei den charakteren auch daarauf achten dass wir keinen namen doppelt haben sonst ggf. eigenständig etwas verändern“ (Chris, 26.12.). Auch ähnliche Schreibweisen zählen; die Änderung steht sichtbar als „hieß bei Ramona …“.
+- Nur Chris darf ändern, andere dürfen ansehen.
+
+## Ablage
+
+| Was | Wo |
+|---|---|
+| Vorschläge (kommen mit dem Deploy) | `data/werkstatt/vorschlaege/<id>.json` |
+| Ramonas Text, wörtlich | `data/werkstatt/originale/<id>.md` |
+| Porträt, falls vorhanden | `public/werkstatt-bilder/<id>.jpg`, `.png` oder `.webp` |
+| Chris' Änderungen und Status (nur Server) | `<Ordner der SQLite>/werkstatt/pruefung.json` |
+
+Gespeichert werden nur Abweichungen vom Vorschlag. Wird ein Vorschlag neu eingespielt, steht er wieder auf „zur Prüfung“, Chris' geänderte Werte bleiben.
+
+## Neue Figuren einspielen
+
+```
+npx tsx scripts/werkstatt-einspielen.ts
+```
+
+Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argument), prüft Listen, Namen und Zitate, kopiert nach `data/werkstatt/`. Danach committen und über PR nach `main`. Abgelehnte Vorschläge werden genannt, Ausgang 1.
+
+## Marktwert und Gehalt
+
+`lib/werkstatt/rechnung.ts` stellt die Figur zum Spieler-Bestand und ruft die Spielformeln auf (`POST /api/werkstatt/rechne`). Keine eigene Formel.

@@ -150,7 +150,8 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Ereignis-Briefe (Welt sperrt „Weiter“) | `docs/regeln/ereignisse.md` | Ereignisse, Postfach |
 | Arenabote: eine Zeitung für alle, eingefrorene Ausgaben, Gesichter | `docs/regeln/zeitung.md` | jede Zeitungsänderung |
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
-| Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
+| Sicherungskopie | `docs/regeln/backup.md` | Backup, Dropbox-Platz |
+| Spieler-Werkstatt | `docs/regeln/spieler-werkstatt.md` | neue Spieler |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
 | Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
 | Transfer-Neubau, Verhandlung, `OLY_VERHANDLUNG` | `docs/regeln/verhandlung.md`, `vertrags-punkte.md`, `draft-*.md` | Zusagen, Ablöse, Stempel |

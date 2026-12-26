@@ -1,0 +1,218 @@
+{
+ "format": 1,
+ "status": "zur_pruefung",
+ "bild": "fehlt",
+ "original": "originale/grump.md",
+ "name": "Hausmeister Grump",
+ "nameRamona": "Grump",
+ "nameGrund": "zu ähnlich zu Grumpp und Grumpy, beide sind schon im Spiel",
+ "gender": "m",
+ "race": "Gnom",
+ "className": "Tactician",
+ "subclasses": [
+  "Engineer",
+  "Servant"
+ ],
+ "alignment": "N-G",
+ "traitsPositive": [
+  "Disciplined",
+  "Resourceful",
+  "Flexible"
+ ],
+ "traitsNegative": [
+  "Lazy"
+ ],
+ "height": 2,
+ "stufen": {
+  "power": 3,
+  "speed": 3,
+  "mental": 4,
+  "social": 3
+ },
+ "stufenVon": "aus dem Text",
+ "abgeleitet": [
+  "Klasse",
+  "Unterklassen",
+  "Gesinnung",
+  "Eigenschaften",
+  "Zahlen je Bereich",
+  "Größe"
+ ],
+ "attributes": {
+  "power": 48,
+  "health": 66,
+  "stamina": 58,
+  "speed": 38,
+  "dexterity": 82,
+  "intelligence": 66,
+  "awareness": 60,
+  "determination": 62,
+  "will": 60,
+  "charisma": 24,
+  "spirit": 76,
+  "torment": 34
+ },
+ "belege": [
+  {
+   "feld": "race",
+   "wert": "Gnom",
+   "zitat": "dämonischer Gnom",
+   "grund": ""
+  },
+  {
+   "feld": "gender",
+   "wert": "m",
+   "zitat": "Ein kleiner, männlicher",
+   "grund": ""
+  },
+  {
+   "feld": "className",
+   "wert": "Tactician",
+   "zitat": "hält Grump im Hintergrund den gesamten Laden zusammen",
+   "grund": "Tactician lebt von Teamgeist, Aufmerksamkeit und Denken"
+  },
+  {
+   "feld": "alignment",
+   "wert": "N-G",
+   "zitat": "sammelt verletzte Teammitglieder ein",
+   "grund": "Hilft ohne Lohn, folgt aber keinem Kodex"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Engineer",
+   "zitat": "Er repariert beschädigte Ausrüstung",
+   "grund": ""
+  },
+  {
+   "feld": "subclass",
+   "wert": "Servant",
+   "zitat": "der mürrische Hausmeister unter den Olympioniken",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Disciplined",
+   "zitat": "außergewöhnlich ausgeprägtes Pflichtbewusstsein",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Resourceful",
+   "zitat": "einem bemerkenswerten Improvisationstalent",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Flexible",
+   "zitat": "ein zuverlässiger Allrounder",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Lazy",
+   "zitat": "seine mangelnde Eigenmotivation",
+   "grund": ""
+  },
+  {
+   "feld": "power",
+   "wert": 48,
+   "zitat": "Obwohl er weder der stärkste noch der athletischste Teilnehmer ist",
+   "grund": ""
+  },
+  {
+   "feld": "health",
+   "wert": 66,
+   "zitat": "Sein Körper wirkt robust, knorrig",
+   "grund": ""
+  },
+  {
+   "feld": "stamina",
+   "wert": 58,
+   "zitat": "gedrungener, kompakter Statur",
+   "grund": "chronisch erschöpft, erledigt aber alles"
+  },
+  {
+   "feld": "speed",
+   "wert": 38,
+   "zitat": "kurzen Beinen",
+   "grund": ""
+  },
+  {
+   "feld": "dexterity",
+   "wert": 82,
+   "zitat": "ausgeprägtem handwerklichem Geschick",
+   "grund": ""
+  },
+  {
+   "feld": "intelligence",
+   "wert": 66,
+   "zitat": "technischem Verständnis",
+   "grund": ""
+  },
+  {
+   "feld": "awareness",
+   "wert": 60,
+   "zitat": "Sobald etwas schiefläuft, ist er zur Stelle",
+   "grund": ""
+  },
+  {
+   "feld": "determination",
+   "wert": 62,
+   "zitat": "erledigt er seine Arbeit gewissenhaft, effizient",
+   "grund": ""
+  },
+  {
+   "feld": "will",
+   "wert": 60,
+   "zitat": "ohne großes Drama",
+   "grund": ""
+  },
+  {
+   "feld": "charisma",
+   "wert": 24,
+   "zitat": "Er ist wortkarg, pragmatisch, chronisch genervt",
+   "grund": ""
+  },
+  {
+   "feld": "spirit",
+   "wert": 76,
+   "zitat": "weil sich alle auf ihn verlassen können",
+   "grund": ""
+  },
+  {
+   "feld": "torment",
+   "wert": 34,
+   "zitat": "wirkt er weder bösartig noch aggressiv",
+   "grund": ""
+  }
+ ],
+ "uebersetzt": [
+  {
+   "ramona": "dämonischer Gnom",
+   "spiel": "Rasse Gnom, nicht Demon",
+   "grund": ""
+  },
+  {
+   "ramona": "mürrische Hausmeister",
+   "spiel": "Name Hausmeister Grump, Unterklasse Servant",
+   "grund": ""
+  },
+  {
+   "ramona": "repariert beschädigte Ausrüstung",
+   "spiel": "Unterklasse Engineer",
+   "grund": ""
+  },
+  {
+   "ramona": "mangelnde Eigenmotivation",
+   "spiel": "schlechte Seite Faul",
+   "grund": "Das Nächste in unserer Liste, er drückt sich aber nicht"
+  }
+ ],
+ "fragen": [
+  "Wie stark und wie schnell ist er, jeweils 1 bis 5?",
+  "Ist er ein Gnom, der dämonisch aussieht, oder wirklich ein Dämon?"
+ ],
+ "kurztext": "Hausmeister Grump will vor allem seine Ruhe. Trotzdem ist er zur Stelle, sobald etwas schiefläuft: Er flickt Ausrüstung, räumt Hindernisse weg und sammelt verletzte Mitspieler ein. Dank erwartet er nicht. Er seufzt einmal tief, erledigt es und hofft, dass danach niemand mehr etwas von ihm will.",
+ "bildPrompt": "Small, stocky male demonic gnome, compact build, oversized head, short legs, strong forearms, unusually large hands. Rough, slightly cracked brick-red skin like weathered clay, dark stains, scratches and old scars. Broad face, small flat nose, large pointed ears sticking out sideways, massive protruding lower jaw with several blunt ivory tusks pointing up, chin covered in reddish cone-shaped spikes like a stubble beard. Large whitish eyes with orange-red irises and tiny black pupils under heavy, half-closed eyelids, dark circles, deep wrinkles, bored upward glance, pushed-out lower lip, mouth firmly shut. Monumentally annoyed and exhausted, not evil, not aggressive.\nDark petrol-coloured coarse frayed cloth hood with small spikes, two large ribbed horns like weathered wood at the sides, a roughly painted white skull on the front. A wild tuft of fiery red hair tied up through the top of the hood with petrol wraps and a dark brown spiked cuff. Worn brick-red wide-sleeved robe with dark stitching and faded symbols, dark red trousers, several coarse cloth belts, dirty grey-blue bandages on forearms and ankles, large bare red feet. Necklace of petrol beads, small bones and a large weathered skull pendant, rough metal earrings, bracelets of metal, bone and leather, tools, short chains and repair gear on belt and back.\nSlouched stance, arms hanging loosely, full figure with bare feet visible.\nSetting: a gloomy workshop in the vaults beneath an ancient arena, broken shields and weapons waiting for repair, a single oil lantern, cold light falling through a grate.\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "eingespieltAm": "2026-12-26T16:50:15.374Z"
+}
