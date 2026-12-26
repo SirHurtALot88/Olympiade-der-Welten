@@ -90,12 +90,15 @@ export function StartKarriere({ modell, karriere, onTab, ohneLigaDaten = false }
             </thead>
             <tbody>
               {karriere.saisons.map((zeile) => (
-                <tr key={`${zeile.seasonId ?? zeile.seasonName}-${zeile.teamName ?? ""}`}>
+                <tr key={`${zeile.seasonId ?? zeile.seasonName}-${zeile.teamName ?? ""}-${zeile.zeitraum ?? ""}`}>
                   <td>
                     <span className="spr-t">{zeile.seasonName}</span>
                     {zeile.laeuft ? <span className="sps-lf">läuft</span> : null}
                   </td>
-                  <td>{zeile.teamName ?? "–"}</td>
+                  <td>
+                    {zeile.teamName ?? "–"}
+                    {zeile.zeitraum ? <small className="sps-zeitraum">{zeile.zeitraum}</small> : null}
+                  </td>
                   <td className="spr-t">{zeile.einsaetze ?? "–"}</td>
                   <td className="spr-t">
                     <b>{zeile.pp != null ? zahl(zeile.pp, 1) : "–"}</b>
@@ -116,7 +119,7 @@ export function StartKarriere({ modell, karriere, onTab, ohneLigaDaten = false }
                   <td className="spr-t" data-testid="spielerprofil-plaetze-zelle" title={PLATZ_ERKLAERUNG}>
                     {zeile.plaetze.top10 ?? "–"} · {zeile.plaetze.top25 ?? "–"} · {zeile.plaetze.top50 ?? "–"}
                   </td>
-                  <td className="spr-t">{marktwertGeld(zeile.marktwert, modell.marktwertSpanneSaison(zeile.marktwert, zeile.laeuft), 1)}</td>
+                  <td className="spr-t">{zeile.zeitraum && zeile.marktwert == null ? "–" : marktwertGeld(zeile.marktwert, modell.marktwertSpanneSaison(zeile.marktwert, zeile.laeuft), 1)}</td>
                 </tr>
               ))}
             </tbody>

@@ -13,6 +13,7 @@
  * zeigen nur oeffentliche Zahlen (Ablösen), nie Kasse oder Betriebsergebnis (Nebel). Schatten-Klubs und Kontinent-Filter kommen spaeter;
  * `Herkunft` ist dafuer die Stelle (heute `oly` = Team unserer Olympiade, `ohne` = freier Markt oder Draft).
  */
+import { fensterWort } from "@/lib/foundation/wechsel-wege";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
@@ -205,17 +206,12 @@ export const ART_HOVER: Record<ReturnType<typeof chronikArt>, string> = {
   Vertragsende: "Der Vertrag ist ausgelaufen: ablösefrei weg, ohne Erlös.",
 };
 
-/** Wann gebucht: Vor Saison, Mitte (Fenster nach der Hälfte), Nach Saison, sonst der Spieltag. */
+/** Wann gebucht: Vor Saison, Saisonmitte (Fenster nach der Hälfte), Nach Saison, sonst der Spieltag. */
 export function chronikFenster(
   z: Pick<TransferZeile, "spieltag" | "phaseText" | "weg" | "art">,
   mitteSpieltag: number | null,
 ): string {
-  const p = z.phaseText.toLowerCase();
-  if (z.weg === "Draft" || p.includes("draft")) return "Vor Saison";
-  if (z.art === "vertragsende" || p.includes("season_end") || p.includes("sell_phase")) return "Nach Saison";
-  if (z.spieltag == null || z.spieltag <= 1) return "Vor Saison";
-  if (mitteSpieltag != null && (z.spieltag === mitteSpieltag || z.spieltag === mitteSpieltag + 1)) return `Mitte · ST ${mitteSpieltag}`;
-  return `ST ${z.spieltag}`;
+  return fensterWort({ spieltag: z.spieltag, phase: z.phaseText, draft: z.weg === "Draft", vertragsende: z.art === "vertragsende" }, mitteSpieltag);
 }
 
 /** Sortierwert für „Fenster“ innerhalb einer Saison (Vor < Spieltage < Nach), mit der Saison vorn. */
@@ -286,7 +282,9 @@ function kaderaufbauIds(gameState: GameState): Set<string> {
   const kontext = baueBuchungsKontext(historie, gameState.season?.matchdayIds?.length ?? null);
   const ids = new Set<string>();
   for (const e of historie) {
-    if ((e.transferType === "buy" || e.transferType === "sell") && bucheTransferEintrag(e, kontext).art === "kaderaufbau") ids.add(e.id);
+    // Die Pause zur Saisonmitte ist auch in Saison 1 ein echtes Transferfenster: Kaderaufbau ist in der Chronik nur, was vor dem ersten Spieltag lag.
+    const vorDemStart = (Number(/(\d+)$/.exec(e.matchdayId ?? "")?.[1]) || 1) <= 1;
+    if (vorDemStart && (e.transferType === "buy" || e.transferType === "sell") && bucheTransferEintrag(e, kontext).art === "kaderaufbau") ids.add(e.id);
   }
   return ids;
 }

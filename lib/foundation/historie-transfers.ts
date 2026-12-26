@@ -43,13 +43,14 @@ export function fensterNummer(zeile: Pick<HistorieDealZeile, "seasonLabel" | "se
   return saisonNummer(zeile.seasonLabel) ?? saisonNummer(zeile.seasonId);
 }
 
-/** „Ende S2" (Verkaeufe am Saisonende), „vor ST 1" (Fenster vor Spieltag 1), sonst „ST n". */
-export function zeitText(zeile: Pick<HistorieDealZeile, "seasonLabel" | "seasonId" | "matchdayId">): string {
+/** „Ende S2" (Verkaeufe am Saisonende), „vor ST 1" (Fenster vor Spieltag 1), „Saisonmitte" (das Fenster zur Mitte), sonst „ST n". */
+export function zeitText(zeile: Pick<HistorieDealZeile, "seasonLabel" | "seasonId" | "matchdayId">, mitteSpieltag: number | null = null): string {
   const eigene = saisonNummer(zeile.seasonId);
   const fenster = fensterNummer(zeile);
   if (eigene != null && fenster != null && eigene < fenster) return `Ende S${eigene}`;
   const spieltag = spieltagNummer(zeile.matchdayId);
   if (spieltag == null || spieltag <= 1) return "vor ST 1";
+  if (mitteSpieltag != null && (spieltag === mitteSpieltag || spieltag === mitteSpieltag + 1)) return "Saisonmitte";
   return `ST ${spieltag}`;
 }
 
@@ -121,13 +122,13 @@ export function bilanzJeTeam(
 }
 
 /** CSV mit Semikolon (deutsche Tabellenprogramme), eine Zeile je Deal. */
-export function dealsAlsCsv(zeilen: readonly HistorieDealZeile[]): string {
+export function dealsAlsCsv(zeilen: readonly HistorieDealZeile[], mitteSpieltag: number | null = null): string {
   const kopf = ["Zeit", "Fenster", "Spieler", "Art", "Von", "An", "Abloese", "Gehalt", "Marktwert", "GuV", "Buchung"];
   const zahl = (wert: number | null) => (wert == null ? "" : String(wert).replace(".", ","));
   const text = (wert: string) => `"${wert.replace(/"/g, '""')}"`;
   const zeilenText = zeilen.map((zeile) =>
     [
-      text(zeitText(zeile)),
+      text(zeitText(zeile, mitteSpieltag)),
       text(zeile.seasonLabel),
       text(zeile.playerName),
       text(dealArt(zeile) === "abgang" ? "verkauf (vertragsende)" : dealArt(zeile)),

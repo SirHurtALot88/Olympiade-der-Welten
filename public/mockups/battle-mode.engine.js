@@ -111237,14 +111237,23 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ---- STAND UND ERGEBNIS ---------------------------------------------------------------------------------------------
+  // Rangfolge fuer die ANZEIGE (Rangturm, Schilder, Einblendungen; 25.12., Chris' Staffel-Meldung): dieselbe Ordnung wie das Endergebnis,
+  // erst die Rundenzahl im Ziel, dann wer die Linie frueher ueberquert. Ein schon fertiges ueberrundetes Team steht also HINTER den Teams,
+  // die in der letzten Runde noch laufen. Nach dem Sieger steht in `finishX` fest, wie viele Runden jedes Team noch bekommt. Der Motor liest das nie.
+  function sgAnzeigeReihe(S){
+    const runden=(t)=>t.fertig?t.laufRunden:(t.finishX==null?SG.runden:Math.round((t.finishX-SG.linieS)/S.L));
+    return S.teams.slice().sort((a,b)=>{
+      if(S.sieger==null)return b.P-a.P;
+      if(S.fertig&&a.fertig!==b.fertig)return a.fertig?-1:1;
+      const d=runden(b)-runden(a); if(d)return d;
+      if(a.fertig!==b.fertig)return a.fertig?-1:1;
+      return a.fertig?a.zielzeit-b.zielzeit:b.P-a.P;
+    });
+  }
   function staffelGrossStand(S0){
     const S=S0||staffelGrossZustand; if(!S)return null;
     const L=S.L, kurs=S.kurs;
-    const reihe=S.teams.slice().sort((a,b)=>{
-      if(a.fertig!==b.fertig)return a.fertig?-1:1;
-      if(a.fertig&&b.fertig)return (b.laufRunden-a.laufRunden)||(a.zielzeit-b.zielzeit);
-      return b.P-a.P;
-    });
+    const reihe=sgAnzeigeReihe(S);
     const vorn=reihe[0], vMit=Math.max(3,vorn?vorn.v:5);
     const teams=reihe.map((t,i)=>{
       const u=t.traeger, g=u.sg, ort=kurs.ortBei(g.sAbs,g.d), r=kurs.richtungBei(g.sAbs);
@@ -111749,9 +111758,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function sgzMeta(i){ const m=sgz.meta[i]||{}; return {name:m.name||("Team "+(i+1)),kz:m.kz||sgzKuerzel(m.name||("Team "+(i+1))),col:m.farbe||SGZ_FARBEN[i%SGZ_FARBEN.length],mk:m.merkmal||0}; }
 
-  // Rangfolge wie in staffelGrossStand (fertig zuerst, dann Strecke), nur die Reihenfolge und der Rueckstand zum Fuehrenden
+  // Rangfolge wie in staffelGrossStand (sgAnzeigeReihe), nur die Reihenfolge und der Rueckstand zum Fuehrenden
   function sgzRang(S){
-    const L=S.L, reihe=S.teams.slice().sort((a,b)=>{ if(a.fertig!==b.fertig)return a.fertig?-1:1; if(a.fertig&&b.fertig)return (b.laufRunden-a.laufRunden)||(a.zielzeit-b.zielzeit); return b.P-a.P; });
+    const L=S.L, reihe=sgAnzeigeReihe(S);
     const vorn=reihe[0], aus=new Map();
     reihe.forEach((t,i)=>{ const rueck=vorn&&vorn!==t?(vorn.P-t.P):0; aus.set(t.idx,{platz:i+1,rueckRunden:Math.floor(rueck/L),ueberrundet:rueck>=L}); });
     return {vorn,aus};
@@ -112730,14 +112739,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   const sgrName=(R,S,i)=>(R.namen&&R.namen[i])||(S.teams[i]&&S.teams[i].name)||("Team "+(i+1));
   const sgrKz=(R,S,i)=>(R.kuerzel&&R.kuerzel[i])||sgzKuerzel(sgrName(R,S,i));
-  // Rangfolge wie staffelGrossStand: Fertige zuerst, dann nach Strecke
-  function sgrRang(S){
-    return S.teams.slice().sort((a,b)=>{
-      if(a.fertig!==b.fertig)return a.fertig?-1:1;
-      if(a.fertig&&b.fertig)return (b.laufRunden-a.laufRunden)||(a.zielzeit-b.zielzeit);
-      return b.P-a.P;
-    });
-  }
+  // Rangfolge wie staffelGrossStand (sgAnzeigeReihe in 84-02)
+  function sgrRang(S){ return sgAnzeigeReihe(S); }
   const sgrV=(team)=>Math.max(2,team.traeger.sg.vAct);
   const sgrZiel0=()=>SG.linieS+SG.runden*staffelGrossKurs().laenge;
   function sgrGasseOrt(S){ const o=S.kurs.ortBei(SG.linieS,0); return {gx:+o.x.toFixed(2),gy:+o.y.toFixed(2)}; }
@@ -113105,7 +113108,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const farbe=(i)=>(o.farben&&o.farben[i])||SGZ_FARBEN[i%SGZ_FARBEN.length];
     const siegT=lead&&lead.fertig?lead.zielzeit:null;
     // Abstand in Sekunden: Meter durch das ruhige Tempo des Fuehrenden (Rennschnitt; die Anfangssekunden und kurze Wechselbremsungen sollen die Zahl nicht verzerren)
-    const vRef=!lead||S.t<8?SG.vMitte:sgrGrenze((lead.P-SG.linieS+3)/S.t,4.5,7);
+    const vRef=!lead||S.t<8?SG.vMitte:sgrGrenze((lead.P-SG.linieS+3)/(siegT==null?S.t:siegT),4.5,7);
     const teams=st.teams.map((t,k)=>{
       let anzeige;
       if(t.fertig)anzeige=k===0||siegT==null?sgrZeitText(t.zielzeit):(t.rundenGelaufen<SG.runden?"+"+Math.max(1,SG.runden-t.rundenGelaufen)+(SG.runden-t.rundenGelaufen>1?" Runden":" Runde"):"+"+sgrKomma((t.zielzeit-siegT).toFixed(1))+" s");

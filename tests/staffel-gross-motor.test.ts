@@ -191,6 +191,27 @@ describe("Grosse Staffel, Motor (Scheibe 1)", () => {
     }
   }, 180_000);
 
+  it("Anzeige im Zieleinlauf: ein fertiges ueberrundetes Team steht nie vor einem Team, das noch mehr Runden bekommt", async () => {
+    const r = (await seite.evaluate(([teams]: [unknown[][]]) => {
+      type S = { t: number; sieger: number | null };
+      const A = (window as unknown as { __arena: { staffelGross: Haken & { stand: (s: S) => { teams: Array<{ team: number; fertig: boolean }> } } } }).__arena.staffelGross;
+      let pruefFaelle = 0, falsch = 0;
+      for (const saat of [1, 2, 3, 4]) {
+        const bilder: Array<Array<{ team: number; fertig: boolean }>> = [];
+        let n = 0;
+        const e = A.lauf(teams.map((t) => t.slice(0, 2)), saat, { k: 2, formSaat: saat, beiSchritt: (s: S) => { if (s.sieger != null && n++ % 30 === 0) bilder.push(A.stand(s).teams.map((t) => ({ team: t.team, fertig: t.fertig }))); } });
+        for (const bild of bilder) {
+          const runden = bild.map((z) => e.teams[z.team]!.runden);
+          for (let i = 1; i < runden.length; i++) if (runden[i]! > runden[i - 1]!) falsch++;
+          if (bild.some((z) => z.fertig && e.teams[z.team]!.ueberrundet) && bild.some((z) => !z.fertig && !e.teams[z.team]!.ueberrundet)) pruefFaelle++;
+        }
+      }
+      return { pruefFaelle, falsch };
+    }, [T] as never)) as { pruefFaelle: number; falsch: number };
+    expect(r.pruefFaelle).toBeGreaterThan(0);
+    expect(r.falsch).toBe(0);
+  }, 120_000);
+
   it("zu kleine und zu grosse Teamzahl wird abgewiesen", async () => {
     const r = (await seite.evaluate(([teams]: [unknown[][]]) => {
       const A = (window as unknown as { __arena: { staffelGross: Haken } }).__arena.staffelGross;

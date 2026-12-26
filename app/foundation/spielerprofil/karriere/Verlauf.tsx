@@ -47,7 +47,8 @@ function jeSaison(zeilen: SichtZeile[]): Saison[] {
   return [...nach.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([nr, liste]) => {
-      const zeile = liste.find((z) => z.ort === "liga") ?? liste[liste.length - 1]!;
+      // Wechsel in der Saison: die Werte der Saison stehen in der Zeile ohne `teilzeile`.
+      const zeile = liste.find((z) => z.ort === "liga" && !z.teilzeile) ?? liste.find((z) => !z.teilzeile) ?? liste[liste.length - 1]!;
       const pps = liste.map((z) => z.pp).filter((x): x is number => x != null);
       return { nr, zeile, pp: pps.length ? pps.reduce((s, x) => s + x, 0) : null };
     });

@@ -37,6 +37,7 @@ import {
   HUD_ZUSTAND_REGEL,
   HUD_ZUSTAND_TEXT,
   hudWertungsMass,
+  grosseStaffelMass,
   hudZustand,
   impactRatingGruppen,
   parseStand,
@@ -1176,7 +1177,8 @@ export default function ArenaHudErlebnis({
     const n0Feld = spieler.filter((x) => x.seite === 0).length;
     const n1Feld = spieler.filter((x) => x.seite === 1).length;
     const anzahlRegel = matchdayId == null && n0Feld > 0 && n0Feld === n1Feld ? n0Feld : playerCount;
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, anzahlRegel, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
+    const massRoh = hudWertungsMass(disc, stand.wertungsModus ?? modus, anzahlRegel, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
+    const mass = stand.staffelGross ? grosseStaffelMass(massRoh, stand.staffelGross.teams) : massRoh;
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;
