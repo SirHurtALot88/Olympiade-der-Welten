@@ -20,6 +20,8 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
       return `kommt in ${f.raten} Raten je Spieltag zurück`;
     case "merken":
       return `${f.wer} auf die Merkliste`;
+    case "suchauftrag":
+      return `Scouts suchen Nachfolger (${f.className}, unter 28)`;
     case "vormerken":
       return `${f.wer} auf die Transferliste`;
     case "kapitaen":

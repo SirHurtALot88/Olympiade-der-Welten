@@ -39,6 +39,8 @@ export type EreignisFolge =
   | { art: "regel"; wer: string; punkte: number; dauer: string }
   /** Spieler auf die Merkliste des Managers (nur Ansicht, keine Spieltatsache). */
   | { art: "merken"; spielerIds: string[]; wer: string }
+  /** Die Scouts suchen einen Nachfolger derselben Klasse (neues Suchprofil, nur menschliche Manager). */
+  | { art: "suchauftrag"; spielerId: string; wer: string; className: string }
   /** Zweite Rate: wird zwei Spieltage nach dem Brief abgebucht und steht dann in einem eigenen Nachtrag. */
   | { art: "rate"; betrag: number; an: string }
   /** Ausgang haengt am direkten Duell des Spieltags; abgerechnet in einem eigenen Nachtrag. */

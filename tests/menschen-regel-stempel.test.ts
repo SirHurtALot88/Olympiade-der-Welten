@@ -43,10 +43,10 @@ describe("menschen-regel: Stempel, Teile und Rueckweg", () => {
     }
   });
 
-  it("heute ist noch kein Teil gebaut", () => {
-    expect(MENSCHEN_TEILE).toEqual([]);
+  it("ein neues Spiel bekommt genau die gebauten Teile", () => {
+    expect(MENSCHEN_TEILE).not.toContain("derby");
     const gs = stempleMenschenRegelNeuesSpiel(spielstand());
-    expect(gs.seasonState.menschenRegel).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: [] });
+    expect(gs.seasonState.menschenRegel).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: [...MENSCHEN_TEILE] });
     expect(menschenTeilAktiv(gs, "derby")).toBe(false);
   });
 

@@ -14,3 +14,16 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 - **Vor der Wahl** nur Tat, Versprechen und ein Charakterhinweis in Worten; Folgen erst nach der Wahl.
 - **Nichts wird Pflicht:** wer nichts tut, bekommt den normalen Verlauf. Neue Anzeigen erst nach Skizze und Chris' Ja.
 - Private Vorgänge nie in den Arenaboten, verdeckte Werte (Karriereende, Potenzial, fremde Moral) nie verraten.
+
+## Teil `karriere` (M11 Teil b, 26.12.)
+
+Code: `lib/alter/karriere-vorzeichen.ts` (Brief, Meldung), `karriere-vorzeichen-lesen.ts` (Abfragen), Schritt `lib/season/menschen/karriere-vorzeichen.ts`.
+Briefe laufen als Katalognummer `KV1` im Postfach.
+
+- **Das Zeichen hängt nur am sichtbaren Alter** (ab 33) und liest nie `karriereEnde` oder die Chance. Es kommt also auch bei Spielern,
+  die noch lange weitermachen; wer jünger ist, bekommt keins. Kein Text und kein Bericht verrät vorab, wer geht.
+- **Wahl** (Frist 2 Spieltage, ohne Antwort „Abwarten“): große Saison versprechen (Einsatz-Zusage bis zur Mitte, gehalten +0,10 Chance
+  auf ein Zusatzjahr, Moral), Ersatz suchen (neues Suchprofil: gleiche Klasse, unter 28; Moral sinkt je nach Wichtigkeit) oder abwarten.
+- **Saisonmitte:** je menschlichem Team eine Meldung mit allen Karriereenden im Kader; Gemeldete ohne Karriereende „machen weiter“.
+- **KI:** dieselbe Wahl nach denselben Fristen; Klubs mit Ersatzwunsch planen Käufe ohne den Spieler (`nachfolgerGesuchtFuer`).
+- Zahlen (`VORZEICHEN_ZAHLEN`, `KARRIERE_ZAHLEN.grosseSaison`) sind Vorschläge und ungemessen.
