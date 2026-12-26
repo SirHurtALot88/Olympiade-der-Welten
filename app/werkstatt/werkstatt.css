@@ -30,17 +30,20 @@
 .oly-werkstatt .ww-chip{display:inline-block;border-radius:5px;padding:1px 7px;font-size:14px;font-weight:700;border:1px solid;white-space:nowrap}
 .ww-c-gold{color:var(--ww-gold)}.ww-c-green{color:var(--ww-green)}.ww-c-red{color:#ff8b86}.ww-c-blue{color:#8fc1f5}
 .oly-werkstatt .ww-abgelehnt{color:#ff8b86;font-size:14px;overflow-wrap:anywhere}
-.ww-mitte{gap:12px}
-.ww-kopf{display:grid;grid-template-columns:clamp(190px,17vw,300px) 1fr;gap:18px;align-items:start}
-.ww-gross{aspect-ratio:1;width:100%;border-radius:9px;background:#1d2635 center/cover;display:grid;place-items:center;text-align:center;color:var(--ww-mut)}
-.ww-kopf h2{font-size:32px}
+.oly-werkstatt .ww-mitte{display:grid;grid-template-columns:clamp(270px,18.5vw,360px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"links titel" "links haupt";column-gap:18px;row-gap:10px;overflow:hidden}
+.ww-links{grid-area:links;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.ww-titel{grid-area:titel}
+.ww-haupt{grid-area:haupt;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.ww-links>*,.ww-haupt>.ww-felder,.ww-haupt>.ww-reihe{flex:none}
+.ww-gross{flex:none;aspect-ratio:1;width:100%;border-radius:9px;background:#1d2635 center/cover;display:grid;place-items:center;text-align:center;color:var(--ww-mut)}
+.ww-titel h2{font-size:32px}
 .ww-hiess{color:var(--ww-gold);font-size:16px}
 .ww-hiess span{color:var(--ww-mut)}
 .oly-werkstatt .ww-marken{margin-top:6px}
-.oly-werkstatt .ww-felder{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.oly-werkstatt .ww-felder{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,.8fr) minmax(0,1.7fr) minmax(0,1.45fr);gap:7px}
 .ww-felder label,.ww-lab{color:var(--ww-mut);font-size:14.5px;display:block}
-.ww-felder select{color:var(--ww-ink);font-size:17px}
-.oly-werkstatt .ww-reihe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px;padding-left:112px;position:relative}
+.oly-werkstatt .ww-felder select{color:var(--ww-ink);font-size:16px;padding:6px 4px}
+.oly-werkstatt .ww-reihe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-left:112px;position:relative}
 .ww-reihe .ww-lab{position:absolute;left:0;top:6px}
 .oly-werkstatt .ww-t{flex:none;border-radius:99px;padding:3px 11px;font-size:16px;background:var(--ww-p2)}
 .oly-werkstatt .ww-t.gut{border-color:#3b8a60}
@@ -50,7 +53,7 @@
 .oly-werkstatt .ww-ueb{background:var(--ww-p2);border-radius:8px;padding:9px 12px;font-size:16px;display:grid;gap:4px;flex:none}
 .ww-ueb i{font-style:normal;color:var(--ww-mut)}
 .oly-werkstatt .ww-frage{border:1px solid var(--ww-gold)}
-.ww-text{flex:1;min-height:200px;display:flex;flex-direction:column;gap:8px}
+.ww-text{flex:1;display:flex;flex-direction:column;gap:8px}
 .ww-reiter{display:flex;gap:6px;align-items:center}
 .oly-werkstatt .ww-reiter button{padding:4px 13px;white-space:nowrap}
 .oly-werkstatt .ww-reiter button.ww-an{background:var(--ww-gold);color:#1b1503;border-color:var(--ww-gold)}
@@ -75,6 +78,7 @@
 .ww-w output{text-align:right;font-weight:700;font-size:20px}
 .ww-sl{position:relative;display:flex;align-items:center}
 .ww-sl i{position:absolute;width:2px;height:18px;margin-left:-1px;background:#fff;opacity:.75;pointer-events:none}
+.ww-sl i.ww-vergleich{background:var(--ww-blue);opacity:1}
 .oly-werkstatt input[type="range"]{width:100%;appearance:none;height:7px;border-radius:9px;background:linear-gradient(90deg,var(--ww-f) var(--ww-v),#2a3548 var(--ww-v))}
 .oly-werkstatt input[type="range"]::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;background:#fff;border:3px solid var(--ww-f)}
 .oly-werkstatt input[type="range"]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--ww-f)}
@@ -89,12 +93,13 @@
 .ww-warn{color:var(--ww-gold);font-size:15.5px;min-height:20px}
 .ww-fuss{display:flex;gap:8px;align-items:center}
 .oly-werkstatt .ww-fuss .ww-ja{margin-left:auto;font-weight:700;padding:10px 22px;background:var(--ww-gold);color:#1b1503;border-color:var(--ww-gold)}
-@media(max-width:2100px){.oly-werkstatt .ww-felder{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:1600px){.ww-kopf{grid-template-columns:150px 1fr}.ww-pruef{grid-template-columns:230px minmax(0,1fr) 460px}.oly-werkstatt .ww-w{grid-template-columns:176px 1fr 28px 34px 28px}.oly-werkstatt .ww-reihe{padding-left:0}.ww-reihe .ww-lab{position:static;width:100%}.oly-werkstatt .ww-felder{grid-template-columns:repeat(2,1fr)}.ww-kopfzeile p{display:none}}
-@media(max-height:940px){.ww-mitte{overflow:auto}.ww-text{flex:none}.oly-werkstatt .ww-lauf{flex:none;height:300px}}
+@media(max-width:1850px){.ww-pruef{grid-template-columns:230px minmax(0,1fr) 500px}.oly-werkstatt .ww-felder{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1600px){.ww-pruef{grid-template-columns:230px minmax(0,1fr) 460px}.oly-werkstatt .ww-w{grid-template-columns:176px 1fr 28px 34px 28px}.oly-werkstatt .ww-reihe{padding-left:0}.ww-reihe .ww-lab{position:static;width:100%}.oly-werkstatt .ww-felder{grid-template-columns:repeat(2,1fr)}.ww-kopfzeile p{display:none}}
+@media(max-height:940px){.ww-text{flex:none}.oly-werkstatt .ww-lauf{flex:none;height:300px}}
 @media(min-width:2300px) and (min-height:1200px){.oly-werkstatt>*{zoom:1.25}}
-@media(max-width:1250px){.oly-werkstatt{overflow:auto}.ww-kopfzeile{flex-wrap:wrap;padding:58px 14px 14px}.ww-pruef{grid-template-columns:minmax(0,1fr);grid-template-rows:none;flex:none;padding:12px}.ww-queue{flex-direction:row;overflow-x:auto}.ww-queue h2{display:none}.oly-werkstatt .ww-q{flex:0 0 235px}.ww-mitte,.ww-rechts{overflow:visible}.oly-werkstatt .ww-lauf{height:auto;max-height:420px}.oly-werkstatt .ww-w{height:40px}}
-@media(max-width:620px){.ww-kopf,.ww-geld{grid-template-columns:minmax(0,1fr)}.oly-werkstatt .ww-w{grid-template-columns:96px 1fr 32px 32px 32px}.ww-w small{display:none}.ww-reiter{flex-wrap:wrap}}
+@media(max-width:1250px){.oly-werkstatt{overflow:auto}.ww-kopfzeile{flex:none;flex-wrap:wrap;padding:58px 14px 14px}.ww-pruef{grid-template-columns:minmax(0,1fr);grid-template-rows:none;flex:none;padding:12px}.ww-queue{flex-direction:row;overflow-x:auto}.ww-queue h2{display:none}.oly-werkstatt .ww-q{flex:0 0 235px}.oly-werkstatt .ww-mitte,.ww-rechts,.ww-links,.ww-haupt{overflow:visible}.oly-werkstatt .ww-lauf{height:auto;max-height:420px}.oly-werkstatt .ww-w{height:40px}}
+@media(max-width:860px){.oly-werkstatt .ww-mitte{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"titel" "links" "haupt"}}
+@media(max-width:620px){.ww-geld{grid-template-columns:minmax(0,1fr)}.oly-werkstatt .ww-w{grid-template-columns:96px 1fr 32px 32px 32px}.ww-w small{display:none}.ww-reiter{flex-wrap:wrap}}
 
 .oly-werkstatt .ww-abgeleitet {
   color: var(--ww-gold);
@@ -147,8 +152,7 @@
   align-content: start;
 }
 
-.ww-klasse span,
-.ww-klasse small {
+.ww-klasse span {
   color: var(--ww-mut);
   font-size: 14.5px;
 }
@@ -157,4 +161,106 @@
   font-size: 20px;
   font-weight: 700;
   line-height: 1.6;
+}
+
+/* Das Netz aus dem Spielerprofil erwartet dessen Farbnamen. */
+.ww-netz {
+  --bc-gold: var(--ww-gold);
+  --bc-leise: var(--ww-mut);
+  --bc-linie-2: var(--ww-l);
+  --bc-gut: var(--ww-green);
+  --bc-creme: var(--ww-ink);
+  --bc-tinte: var(--ww-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--ww-p2);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.ww-netz-titel {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ww-mut);
+  font-size: 14.5px;
+}
+
+.ww-netz-titel b {
+  color: var(--ww-ink);
+  font-size: 16px;
+}
+
+.ww-achsen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px 6px;
+}
+
+.ww-achse {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 2px;
+  align-items: center;
+  text-align: center;
+}
+
+.ww-achse span {
+  grid-column: 1 / -1;
+  color: var(--ww-mut);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.oly-werkstatt .ww-achse button {
+  height: 26px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.ww-achse output {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.ww-fest span {
+  color: var(--ww-gold);
+}
+
+.oly-werkstatt .ww-achse button.ww-zahl {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ww-gold);
+  font-size: 18px;
+}
+
+.oly-werkstatt .ww-achse button.ww-zahl:hover {
+  border-color: var(--ww-gold);
+}
+
+.ww-achsen-legende {
+  color: var(--ww-mut);
+  font-size: 13.5px;
+}
+
+.ww-achsen-legende b {
+  color: var(--ww-gold);
+}
+
+.ww-tabelle {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 3px 12px;
+}
+
+.ww-text {
+  min-height: 230px;
+}
+
+.ww-klassenzeile {
+  color: var(--ww-gold);
+  font-size: 15px;
 }

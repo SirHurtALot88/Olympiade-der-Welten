@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { PERSOENLICHKEITS_WERTE } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeVorschlag, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
@@ -37,6 +38,8 @@ type StandEintrag = {
   status: WerkstattStatus;
   /** Nur die Felder, die vom Vorschlag abweichen. */
   aenderungen: Partial<Omit<WerkstattWerte, "attributes">> & { attributes?: Partial<WerkstattWerte["attributes"]> };
+  /** Die Ausgangswerte, damit sich aus Chris' Änderungen lernen lässt, auch wenn der Vorschlag neu kommt. */
+  vorschlag: WerkstattWerte;
   /** Fingerabdruck des Vorschlags, den Chris gesehen hat. */
   basis: string;
   am: string;
@@ -64,6 +67,10 @@ function schreibeStand(stand: Stand) {
   fs.renameSync(temp, pfad);
 }
 
+/** Feste Reihenfolge der Netz-Achsen, damit Vergleich und Fingerabdruck nicht an der Schreibreihenfolge hängen. */
+const inReihenfolge = (p: WerkstattWerte["persoenlichkeit"] | undefined): WerkstattWerte["persoenlichkeit"] =>
+  Object.fromEntries(PERSOENLICHKEITS_WERTE.filter((k) => p?.[k] !== undefined).map((k) => [k, p![k]]));
+
 function werteAus(v: WerkstattVorschlagDatei): WerkstattWerte {
   return {
     race: v.race,
@@ -76,6 +83,7 @@ function werteAus(v: WerkstattVorschlagDatei): WerkstattWerte {
     attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, v.attributes?.[a]])) as WerkstattWerte["attributes"],
     kurztext: v.kurztext ?? "",
     kurzzeile: v.kurzzeile ?? "",
+    persoenlichkeit: inReihenfolge(v.persoenlichkeit),
   };
 }
 
@@ -85,10 +93,22 @@ const fingerabdruck = (v: WerkstattVorschlagDatei, original: string) =>
 function unterschied(vorschlag: WerkstattWerte, werte: WerkstattWerte): StandEintrag["aenderungen"] {
   const diff: StandEintrag["aenderungen"] = {};
   const felder = ["race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative", "kurztext", "kurzzeile"] as const;
+  if (JSON.stringify(inReihenfolge(vorschlag.persoenlichkeit)) !== JSON.stringify(inReihenfolge(werte.persoenlichkeit))) diff.persoenlichkeit = inReihenfolge(werte.persoenlichkeit);
   for (const f of felder) if (JSON.stringify(vorschlag[f]) !== JSON.stringify(werte[f])) Object.assign(diff, { [f]: werte[f] });
   const attrs = WERKSTATT_ATTRIBUTE.filter((a) => vorschlag.attributes[a] !== werte.attributes[a]);
   if (attrs.length) diff.attributes = Object.fromEntries(attrs.map((a) => [a, werte.attributes[a]]));
   return diff;
+}
+
+function schnittDer(vergleich: WerkstattVorschlagDatei["vergleich"]): WerkstattEintrag["vergleichSchnitt"] {
+  const ids = new Set((vergleich ?? []).map((x) => x.id));
+  const blaetter = werkstattBestand().flatMap((p) => (ids.has(p.id) && p.attributeSheetStats ? [p.attributeSheetStats as Partial<Record<string, number>>] : []));
+  return Object.fromEntries(
+    WERKSTATT_ATTRIBUTE.flatMap((a) => {
+      const zahlen = blaetter.map((b) => b[a]).filter((x): x is number => typeof x === "number");
+      return zahlen.length ? [[a, Math.round(zahlen.reduce((s, x) => s + x, 0) / zahlen.length)]] : [];
+    }),
+  );
 }
 
 function mitAenderungen(vorschlag: WerkstattWerte, a: StandEintrag["aenderungen"] | undefined): WerkstattWerte {
@@ -159,6 +179,9 @@ export function ladeWerkstatt(): { eintraege: WerkstattEintrag[]; abgelehnt: Arr
       bildPrompt: datei.bildPrompt ?? "",
       ort: datei.ort ?? null,
       beziehungen: datei.beziehungen ?? [],
+      persoenlichkeitGrund: datei.persoenlichkeitGrund ?? [],
+      vergleich: datei.vergleich ?? [],
+      vergleichSchnitt: schnittDer(datei.vergleich),
       uebersetzt: datei.uebersetzt ?? [],
       unsicher: datei.unsicher ?? [],
       abgeleitet: datei.abgeleitet ?? [],
@@ -206,7 +229,7 @@ export function aendereEintrag(id: string, aktion: WerkstattAktion, werte: Werks
     : aktion === "zurueckstellen" ? "zurueckgestellt"
     : aktion === "oeffnen" ? "zur_pruefung"
     : bisher;
-  stand.eintraege[id] = { status, aenderungen, basis, am: new Date().toISOString(), von };
+  stand.eintraege[id] = { status, aenderungen, vorschlag, basis, am: new Date().toISOString(), von };
   schreibeStand(stand);
   const eintrag = ladeWerkstatt().eintraege.find((e) => e.id === id);
   return eintrag ? { ok: true, eintrag } : { ok: false, status: 400, fehler: ["Vorschlag ist nicht gültig"] };

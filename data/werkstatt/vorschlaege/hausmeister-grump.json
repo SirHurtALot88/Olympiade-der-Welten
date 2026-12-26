@@ -8,10 +8,11 @@
  "nameGrund": "zu ähnlich zu Grumpp und Grumpy, beide sind schon im Spiel",
  "gender": "m",
  "race": "Goblin",
- "className": "Tactician",
+ "className": "Bard",
  "subclasses": [
   "Engineer",
-  "Servant"
+  "Servant",
+  "Isolated"
  ],
  "alignment": "N-G",
  "traitsPositive": [
@@ -26,12 +27,11 @@
  "stufen": {
   "power": 3,
   "speed": 3,
-  "mental": 4,
+  "mental": 3,
   "social": 3
  },
  "stufenVon": "aus dem Text",
  "abgeleitet": [
-  "Klasse",
   "Unterklassen",
   "Gesinnung",
   "Eigenschaften",
@@ -39,18 +39,18 @@
   "Größe"
  ],
  "attributes": {
-  "power": 48,
-  "health": 66,
-  "stamina": 58,
-  "speed": 38,
-  "dexterity": 82,
-  "intelligence": 66,
-  "awareness": 60,
-  "determination": 62,
-  "will": 60,
-  "charisma": 24,
-  "spirit": 76,
-  "torment": 34
+  "power": 32,
+  "health": 50,
+  "stamina": 48,
+  "speed": 34,
+  "dexterity": 78,
+  "intelligence": 58,
+  "awareness": 58,
+  "determination": 60,
+  "will": 54,
+  "charisma": 20,
+  "spirit": 72,
+  "torment": 28
  },
  "belege": [
   {
@@ -64,12 +64,6 @@
    "wert": "m",
    "zitat": "Ein kleiner, männlicher",
    "grund": ""
-  },
-  {
-   "feld": "className",
-   "wert": "Tactician",
-   "zitat": "hält Grump im Hintergrund den gesamten Laden zusammen",
-   "grund": "Tactician lebt von Teamgeist, Aufmerksamkeit und Denken"
   },
   {
    "feld": "alignment",
@@ -115,75 +109,81 @@
   },
   {
    "feld": "power",
-   "wert": 48,
+   "wert": 32,
    "zitat": "Obwohl er weder der stärkste noch der athletischste Teilnehmer ist",
-   "grund": ""
+   "grund": "Goblins sind klein und schwächer als die meisten"
   },
   {
    "feld": "health",
-   "wert": 66,
+   "wert": 50,
    "zitat": "Sein Körper wirkt robust, knorrig",
-   "grund": ""
+   "grund": "Zäher als andere Goblins"
   },
   {
    "feld": "stamina",
-   "wert": 58,
+   "wert": 48,
    "zitat": "gedrungener, kompakter Statur",
    "grund": "chronisch erschöpft, erledigt aber alles"
   },
   {
    "feld": "speed",
-   "wert": 38,
+   "wert": 34,
    "zitat": "kurzen Beinen",
    "grund": ""
   },
   {
    "feld": "dexterity",
-   "wert": 82,
+   "wert": 78,
    "zitat": "ausgeprägtem handwerklichem Geschick",
    "grund": ""
   },
   {
    "feld": "intelligence",
-   "wert": 66,
+   "wert": 58,
    "zitat": "technischem Verständnis",
    "grund": ""
   },
   {
    "feld": "awareness",
-   "wert": 60,
+   "wert": 58,
    "zitat": "Sobald etwas schiefläuft, ist er zur Stelle",
    "grund": ""
   },
   {
    "feld": "determination",
-   "wert": 62,
+   "wert": 60,
    "zitat": "erledigt er seine Arbeit gewissenhaft, effizient",
    "grund": ""
   },
   {
    "feld": "will",
-   "wert": 60,
+   "wert": 54,
    "zitat": "ohne großes Drama",
    "grund": ""
   },
   {
    "feld": "charisma",
-   "wert": 24,
+   "wert": 20,
    "zitat": "Er ist wortkarg, pragmatisch, chronisch genervt",
    "grund": ""
   },
   {
    "feld": "spirit",
-   "wert": 76,
+   "wert": 72,
    "zitat": "weil sich alle auf ihn verlassen können",
    "grund": ""
   },
   {
    "feld": "torment",
-   "wert": 34,
+   "wert": 28,
    "zitat": "wirkt er weder bösartig noch aggressiv",
    "grund": ""
+  },
+  {
+   "feld": "subclass",
+   "wert": "Isolated",
+   "zitat": "in Ruhe gelassen zu werden",
+   "grund": "Hilft allen, bleibt aber für sich"
   }
  ],
  "uebersetzt": [
@@ -203,13 +203,19 @@
    "grund": ""
   },
   {
+   "ramona": "in Ruhe gelassen zu werden",
+   "spiel": "Unterklasse Isolated, Rampenlicht sehr niedrig",
+   "grund": ""
+  },
+  {
    "ramona": "mangelnde Eigenmotivation",
    "spiel": "schlechte Seite Faul",
    "grund": "Das Nächste in unserer Liste, er drückt sich aber nicht"
   }
  ],
  "unsicher": [
-  "Stärke und Tempo sind geschätzt, beides im Mittelfeld: robust und geschickt, aber kurze Beine."
+  "Aus seinen Werten ergibt sich die Klasse Bard, weil Geschick und Teamgeist herausragen. Eine Klasse nennt Ramona nicht.",
+  "Stärke und Tempo sind geschätzt: für einen Goblin robust, aber kurze Beine."
  ],
  "kurztext": "Hausmeister Grump will vor allem seine Ruhe. Trotzdem ist er zur Stelle, sobald etwas schiefläuft: Er flickt Ausrüstung, räumt Hindernisse weg und holt Verletzte aus Ecken, in die sonst keiner passt. Dank erwartet er nicht. Er seufzt einmal tief, erledigt es und hofft, dass danach niemand mehr etwas von ihm will.",
  "bildPrompt": "Small, stocky male demonic goblin, compact build, oversized head, short legs, strong forearms, unusually large hands. Rough, slightly cracked brick-red skin like weathered clay, dark stains, scratches and old scars. Broad face, small flat nose, large pointed ears sticking out sideways, massive protruding lower jaw with several blunt ivory tusks pointing up, chin covered in reddish cone-shaped spikes like a stubble beard. Large whitish eyes with orange-red irises and tiny black pupils under heavy, half-closed eyelids, dark circles, deep wrinkles, bored upward glance, pushed-out lower lip, mouth firmly shut. Monumentally annoyed and exhausted, not evil, not aggressive.\nDark petrol-coloured coarse frayed cloth hood with small spikes, two large ribbed horns like weathered wood at the sides, a roughly painted white skull on the front. A wild tuft of fiery red hair tied up through the top of the hood with petrol wraps and a dark brown spiked cuff. Worn brick-red wide-sleeved robe with dark stitching and faded symbols, dark red trousers, several coarse cloth belts, dirty grey-blue bandages on forearms and ankles, large bare red feet. Necklace of petrol beads, small bones and a large weathered skull pendant, rough metal earrings, bracelets of metal, bone and leather, tools, short chains and repair gear on belt and back.\nSlouched on a tall wooden stool at the bar, one arm resting heavily on the counter beside a foaming stone beer mug, bare feet dangling, full figure visible.\nSetting: a dim old timber tavern late in the evening, dark beams, barrels and dusty bottles, a few candles and one warm iron lantern, empty tables in the haze behind him.\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
@@ -227,5 +233,87 @@
   "ort": "Kneipe am späten Abend",
   "grund": "Er will nach der Arbeit einfach seine Ruhe haben."
  },
+ "persoenlichkeit": {
+  "AGG": 28,
+  "PRO": 88,
+  "EHR": 18,
+  "NER": 74,
+  "LOY": 82,
+  "TEA": 72,
+  "RAM": 8,
+  "FUE": 22
+ },
+ "persoenlichkeitGrund": [
+  {
+   "feld": "AGG",
+   "wert": 28,
+   "zitat": "wirkt er weder bösartig noch aggressiv",
+   "grund": ""
+  },
+  {
+   "feld": "PRO",
+   "wert": 88,
+   "zitat": "außergewöhnlich ausgeprägtes Pflichtbewusstsein",
+   "grund": ""
+  },
+  {
+   "feld": "EHR",
+   "wert": 18,
+   "zitat": "seine mangelnde Eigenmotivation",
+   "grund": ""
+  },
+  {
+   "feld": "NER",
+   "wert": 74,
+   "zitat": "ohne großes Drama",
+   "grund": ""
+  },
+  {
+   "feld": "LOY",
+   "wert": 82,
+   "zitat": "weil sich alle auf ihn verlassen können",
+   "grund": ""
+  },
+  {
+   "feld": "TEA",
+   "wert": 72,
+   "zitat": "hält Grump im Hintergrund den gesamten Laden zusammen",
+   "grund": ""
+  },
+  {
+   "feld": "RAM",
+   "wert": 8,
+   "zitat": "Selbstdarstellung und übertriebener Enthusiasmus gehen ihm gleichermaßen auf die Nerven",
+   "grund": ""
+  },
+  {
+   "feld": "FUE",
+   "wert": 22,
+   "zitat": "Er übernimmt nur ungern die Initiative",
+   "grund": ""
+  }
+ ],
+ "vergleich": [
+  {
+   "id": "player-0915-grizz",
+   "name": "Grizz",
+   "grund": "Goblin, der hilft und schraubt"
+  },
+  {
+   "id": "player-1618-tynk",
+   "name": "Tynk",
+   "grund": "Goblin, Größe 3, Bastler mit geschickten Händen"
+  },
+  {
+   "id": "player-2721-brikka-coppertrail",
+   "name": "Brikka Coppertrail",
+   "grund": "Zwergin, Größe 3, lebt vom Reparieren"
+  },
+  {
+   "id": "player-1895-blacksmith",
+   "name": "Blacksmith",
+   "grund": "Handwerker und Servant, hält die Ausrüstung in Schuss"
+  }
+ ],
  "eingespieltAm": "2026-12-26T16:50:15.374Z"
 }

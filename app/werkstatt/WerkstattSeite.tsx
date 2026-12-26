@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getClassColorToken } from "@/app/foundation/classVisuals";
 import { calculateDynamicClassScores } from "@/lib/training/class-progression-config";
@@ -20,6 +20,7 @@ import {
   type WerkstattWerte,
 } from "@/lib/werkstatt/typen";
 
+import { PersoenlichkeitsNetz } from "./PersoenlichkeitsNetz";
 import "./werkstatt.css";
 
 type Daten = { darfAendern: boolean; listen: WerkstattListen; eintraege: WerkstattEintrag[]; abgelehnt: Array<{ id: string; fehler: string[] }> };
@@ -52,6 +53,12 @@ function Bild({ eintrag, gross }: { eintrag: WerkstattEintrag; gross?: boolean }
   const url = gross ? eintrag.bildUrl : (eintrag.bildKleinUrl ?? eintrag.bildUrl);
   if (url) return <span className={klasse} style={{ backgroundImage: `url(${url})` }} />;
   return <span className={klasse}>{gross ? "Bild fehlt" : eintrag.name.slice(0, 1)}</span>;
+}
+
+/** Marke auf der Reglerbahn; die Verschiebung gleicht den Rand des Reglerknopfs aus. */
+function Strich({ wert, titel, klasse }: { wert: number; titel: string; klasse?: string }) {
+  const anteil = (wert - 1) / 98;
+  return <i className={klasse} style={{ left: `calc(${anteil * 100}% + ${8 - anteil * 16}px)` }} title={titel} />;
 }
 
 /** Entfernbare Einträge plus Auswahl „+ hinzufügen“; höchstens drei. */
@@ -233,7 +240,8 @@ export function WerkstattSeite() {
 
   const beleg: WerkstattBeleg | null = useMemo(() => {
     if (!akt || !zeig) return null;
-    return akt.belege.find((b) => b.feld === zeig.feld && (zeig.wert === undefined || String(b.wert) === zeig.wert)) ?? null;
+    const belege: WerkstattBeleg[] = [...akt.belege, ...akt.persoenlichkeitGrund];
+    return belege.find((b) => b.feld === zeig.feld && (zeig.wert === undefined || String(b.wert) === zeig.wert)) ?? null;
   }, [akt, zeig]);
 
   useEffect(() => {
@@ -289,100 +297,119 @@ export function WerkstattSeite() {
           </nav>
 
           <section className="ww-box ww-mitte">
-            <div className="ww-kopf">
+            <div className="ww-links">
               <Bild eintrag={akt} gross />
-              <div>
-                <h2>{akt.name}</h2>
-                {akt.nameRamona ? <div className="ww-hiess">hieß bei Ramona „{akt.nameRamona}“ <span>({akt.nameGrund})</span></div> : null}
-                <div className="ww-marken">
-                  <Chip farbe={STATUS_TEXT[akt.status][1]}>{STATUS_TEXT[akt.status][0]}</Chip>{" "}
-                  <Chip farbe={akt.bildUrl ? "green" : "red"}>{akt.bildUrl ? "Bild vorhanden" : "Bild fehlt"}</Chip>
-                  {zeigeGeaendert ? <> <Chip farbe="blue">geändert</Chip></> : null}
-                </div>
-                <div className="ww-felder">
-                  <div className="ww-klasse" title="Die Klasse wird nicht vergeben. Sie ergibt sich aus den zwölf Werten, wie im Spiel.">
-                    <span>Klasse, aus den Werten</span>
-                    <output style={{ color: klassenFarbe(klasseAusWerten(werte)) }}>{klasseAusWerten(werte)}</output>
-                    <small>danach {calculateDynamicClassScores({ ...werte.attributes }).slice(1, 3).map((k) => k.className).join(", ")}</small>
-                  </div>
-                  <label>Rasse
-                    <select value={werte.race} onChange={(e) => aendern({ race: e.target.value })}>
-                      {L.rassen.map((k) => <option key={k} value={k}>{k}</option>)}
-                    </select>
-                  </label>
-                  <label>Gesinnung
-                    <select value={werte.alignment} onChange={(e) => aendern({ alignment: e.target.value })}>
-                      {Object.entries(L.gesinnung).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-                    </select>
-                  </label>
-                  <label>Größe, etwa wie
-                    <select value={werte.height} onChange={(e) => aendern({ height: Number(e.target.value) })}>
-                      {WERKSTATT_GROESSEN.map((n, i) => <option key={n} value={i + 1}>{i + 1} · {n}</option>)}
-                    </select>
-                  </label>
-                </div>
-                <div className="ww-reihe">
-                  <span className="ww-lab">Unterklassen</span>
-                  <Marken titel="Unterklasse" art="un" werte={werte.subclasses} namen={(w) => w} onZeig={(w) => setZeig(w ? { feld: "subclass", wert: w } : null)} onChange={(subclasses) => aendern({ subclasses })} />
-                  <Dazu titel="Unterklasse" werte={werte.subclasses} alle={L.unterklassen} namen={(w) => w} onChange={(subclasses) => aendern({ subclasses })} />
-                </div>
-                <div className="ww-reihe">
-                  <span className="ww-lab">Gute Seiten</span>
-                  <Marken titel="Gute Eigenschaft" art="gut" werte={werte.traitsPositive} namen={(w) => L.guteTraits[w] ?? w} onZeig={(w) => setZeig(w ? { feld: "trait", wert: w } : null)} onChange={(traitsPositive) => aendern({ traitsPositive })} />
-                  <Dazu titel="Gute Eigenschaft" werte={werte.traitsPositive} alle={Object.keys(L.guteTraits)} namen={(w) => L.guteTraits[w] ?? w} onChange={(traitsPositive) => aendern({ traitsPositive })} />
-                </div>
-                <div className="ww-reihe">
-                  <span className="ww-lab">Schlechte Seiten</span>
-                  <Marken titel="Schlechte Eigenschaft" art="schl" werte={werte.traitsNegative} namen={(w) => L.schlechteTraits[w] ?? w} onZeig={(w) => setZeig(w ? { feld: "trait", wert: w } : null)} onChange={(traitsNegative) => aendern({ traitsNegative })} />
-                  <Dazu titel="Schlechte Eigenschaft" werte={werte.traitsNegative} alle={Object.keys(L.schlechteTraits)} namen={(w) => L.schlechteTraits[w] ?? w} onChange={(traitsNegative) => aendern({ traitsNegative })} />
-                </div>
+              <PersoenlichkeitsNetz werte={werte} gruende={akt.persoenlichkeitGrund} onChange={(persoenlichkeit) => aendern({ persoenlichkeit })} onZeig={(achse) => setZeig(achse ? { feld: achse } : null)} />
+            </div>
+            <div className="ww-titel">
+              <h2>{akt.name}</h2>
+              {akt.nameRamona ? <div className="ww-hiess">hieß bei Ramona „{akt.nameRamona}“ <span>({akt.nameGrund})</span></div> : null}
+              <div className="ww-marken">
+                <Chip farbe={STATUS_TEXT[akt.status][1]}>{STATUS_TEXT[akt.status][0]}</Chip>{" "}
+                <Chip farbe={akt.bildUrl ? "green" : "red"}>{akt.bildUrl ? "Bild vorhanden" : "Bild fehlt"}</Chip>
+                {zeigeGeaendert ? <> <Chip farbe="blue">geändert</Chip></> : null}
               </div>
             </div>
-            {akt.neuEingespielt ? <div className="ww-ueb ww-frage">Der Vorschlag wurde nach deiner Prüfung neu eingespielt. Deine Änderungen sind noch drauf.</div> : null}
-            {akt.uebersetzt.length || akt.abgeleitet.length ? (
-              <div className="ww-ueb">
-                {akt.abgeleitet.length ? <div className="ww-abgeleitet">Von uns abgeleitet, weil Ramona es nicht angegeben hat: {akt.abgeleitet.join(", ")}</div> : null}
-                {akt.uebersetzt.map((u) => (
-                  <div key={u.ramona} title={u.grund || undefined}><i>Ramona schrieb</i> {u.ramona} <i>bei uns</i> <b>{u.spiel}</b></div>
-                ))}
+            <div className="ww-haupt">
+              <div className="ww-felder">
+                <div className="ww-klasse" title="Die Klasse wird nicht vergeben. Sie ergibt sich aus den zwölf Werten, wie im Spiel.">
+                  <span>Klasse, errechnet</span>
+                  <output style={{ color: klassenFarbe(klasseAusWerten(werte)) }}>{klasseAusWerten(werte)}</output>
+                </div>
+                <label>Rasse
+                  <select value={werte.race} onChange={(e) => aendern({ race: e.target.value })}>
+                    {L.rassen.map((k) => <option key={k} value={k}>{k}</option>)}
+                  </select>
+                </label>
+                <label>Gesinnung
+                  <select value={werte.alignment} onChange={(e) => aendern({ alignment: e.target.value })}>
+                    {Object.entries(L.gesinnung).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                  </select>
+                </label>
+                <label>Größe, etwa wie
+                  <select value={werte.height} onChange={(e) => aendern({ height: Number(e.target.value) })}>
+                    {WERKSTATT_GROESSEN.map((n, i) => <option key={n} value={i + 1}>{i + 1} · {n}</option>)}
+                  </select>
+                </label>
               </div>
-            ) : null}
-            {akt.unsicher.length ? (
-              <div className="ww-ueb ww-frage">
-                <div className="ww-abgeleitet">Hier sind wir unsicher, bitte kurz ansehen:</div>
-                {akt.unsicher.map((u) => <div key={u}>{u}</div>)}
+              <div className="ww-reihe">
+                <span className="ww-lab">Unterklassen</span>
+                <Marken titel="Unterklasse" art="un" werte={werte.subclasses} namen={(w) => w} onZeig={(w) => setZeig(w ? { feld: "subclass", wert: w } : null)} onChange={(subclasses) => aendern({ subclasses })} />
+                <Dazu titel="Unterklasse" werte={werte.subclasses} alle={L.unterklassen} namen={(w) => w} onChange={(subclasses) => aendern({ subclasses })} />
               </div>
-            ) : null}
-            <div className="ww-text">
-              <div className="ww-reiter" role="tablist">
-                {([["text", "Ramonas Text"], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
-                  <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
-                ))}
-                {reiter === "prompt" && akt.bildPrompt ? (
-                  <button type="button" className="ww-kopie" onClick={() => void navigator.clipboard.writeText(akt.bildPrompt).then(() => { setKopiert(true); setTimeout(() => setKopiert(false), 1500); })}>{kopiert ? "Kopiert" : "Kopieren"}</button>
-                ) : null}
-                {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
+              <div className="ww-reihe">
+                <span className="ww-lab">Gute Seiten</span>
+                <Marken titel="Gute Eigenschaft" art="gut" werte={werte.traitsPositive} namen={(w) => L.guteTraits[w] ?? w} onZeig={(w) => setZeig(w ? { feld: "trait", wert: w } : null)} onChange={(traitsPositive) => aendern({ traitsPositive })} />
+                <Dazu titel="Gute Eigenschaft" werte={werte.traitsPositive} alle={Object.keys(L.guteTraits)} namen={(w) => L.guteTraits[w] ?? w} onChange={(traitsPositive) => aendern({ traitsPositive })} />
               </div>
-              <div className="ww-lauf" ref={laufRef} tabIndex={0}>
-                {reiter === "prompt" ? (
-                  <>
-                    {akt.ort ? <div className="ww-ort"><i>Ort im Bild:</i> <b>{akt.ort.ort}</b>. {akt.ort.grund}</div> : null}
-                    {akt.bildPrompt || "Noch kein Prompt."}
-                  </>
-                ) : reiter === "kurz" ? (
-                  <div className="ww-lore">
-                    <label htmlFor="ww-geschichte">Geschichte in der Spielerakte <span>{werte.kurztext.length} Zeichen, {WERKSTATT_GESCHICHTE.min} bis {WERKSTATT_GESCHICHTE.max}</span></label>
-                    <textarea id="ww-geschichte" rows={6} maxLength={WERKSTATT_GESCHICHTE.max} value={werte.kurztext} onChange={(e) => aendern({ kurztext: e.target.value })} />
-                    <label htmlFor="ww-zeile">Eine Zeile für die Zeitung <span>{werte.kurzzeile.length} von {WERKSTATT_GESCHICHTE.zeileMax} Zeichen</span></label>
-                    <input id="ww-zeile" maxLength={WERKSTATT_GESCHICHTE.zeileMax} value={werte.kurzzeile} onChange={(e) => aendern({ kurzzeile: e.target.value })} />
-                    <b>Freunde und Feinde</b>
-                    {akt.beziehungen.length
-                      ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
-                      : <div>Ramona nennt keinen anderen Spieler beim Namen, deshalb startet die Figur ohne.</div>}
+              <div className="ww-reihe">
+                <span className="ww-lab">Schlechte Seiten</span>
+                <Marken titel="Schlechte Eigenschaft" art="schl" werte={werte.traitsNegative} namen={(w) => L.schlechteTraits[w] ?? w} onZeig={(w) => setZeig(w ? { feld: "trait", wert: w } : null)} onChange={(traitsNegative) => aendern({ traitsNegative })} />
+                <Dazu titel="Schlechte Eigenschaft" werte={werte.traitsNegative} alle={Object.keys(L.schlechteTraits)} namen={(w) => L.schlechteTraits[w] ?? w} onChange={(traitsNegative) => aendern({ traitsNegative })} />
+              </div>
+              {akt.vergleich.length ? (
+                <div className="ww-ueb">
+                  <div>
+                    Ähnlich wie {akt.vergleich.map((v, i) => <span key={v.id}>{i ? ", " : ""}<b title={v.grund}>{v.name}</b></span>)}.
+                    <i> Ihr Schnitt ist der blaue Strich an den Reglern.</i>
                   </div>
-                ) : (
-                  <Markiert text={akt.originalText} zitat={beleg?.zitat} />
-                )}
+                </div>
+              ) : null}
+              {akt.neuEingespielt ? <div className="ww-ueb ww-frage">Der Vorschlag wurde nach deiner Prüfung neu eingespielt. Deine Änderungen sind noch drauf.</div> : null}
+              {akt.uebersetzt.length || akt.abgeleitet.length ? (
+                <div className="ww-ueb">
+                  {akt.abgeleitet.length ? <div className="ww-abgeleitet">Von uns abgeleitet, weil Ramona es nicht angegeben hat: {akt.abgeleitet.join(", ")}</div> : null}
+                  {akt.uebersetzt.length ? (
+                    <div className="ww-tabelle">
+                      <i>Ramona schrieb</i>
+                      <i>bei uns</i>
+                      {akt.uebersetzt.map((u) => (
+                        <Fragment key={u.ramona}>
+                          <span title={u.grund || undefined}>{u.ramona}</span>
+                          <b title={u.grund || undefined}>{u.spiel}</b>
+                        </Fragment>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {akt.unsicher.length ? (
+                <div className="ww-ueb ww-frage">
+                  <div className="ww-abgeleitet">Hier sind wir unsicher, bitte kurz ansehen:</div>
+                  {akt.unsicher.map((u) => <div key={u}>{u}</div>)}
+                </div>
+              ) : null}
+              <div className="ww-text">
+                <div className="ww-reiter" role="tablist">
+                  {([["text", "Ramonas Text"], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
+                    <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
+                  ))}
+                  {reiter === "prompt" && akt.bildPrompt ? (
+                    <button type="button" className="ww-kopie" onClick={() => void navigator.clipboard.writeText(akt.bildPrompt).then(() => { setKopiert(true); setTimeout(() => setKopiert(false), 1500); })}>{kopiert ? "Kopiert" : "Kopieren"}</button>
+                  ) : null}
+                  {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
+                </div>
+                <div className="ww-lauf" ref={laufRef} tabIndex={0}>
+                  {reiter === "prompt" ? (
+                    <>
+                      {akt.ort ? <div className="ww-ort"><i>Ort im Bild:</i> <b>{akt.ort.ort}</b>. {akt.ort.grund}</div> : null}
+                      {akt.bildPrompt || "Noch kein Prompt."}
+                    </>
+                  ) : reiter === "kurz" ? (
+                    <div className="ww-lore">
+                      <label htmlFor="ww-geschichte">Geschichte in der Spielerakte <span>{werte.kurztext.length} Zeichen, {WERKSTATT_GESCHICHTE.min} bis {WERKSTATT_GESCHICHTE.max}</span></label>
+                      <textarea id="ww-geschichte" rows={6} maxLength={WERKSTATT_GESCHICHTE.max} value={werte.kurztext} onChange={(e) => aendern({ kurztext: e.target.value })} />
+                      <label htmlFor="ww-zeile">Eine Zeile für die Zeitung <span>{werte.kurzzeile.length} von {WERKSTATT_GESCHICHTE.zeileMax} Zeichen</span></label>
+                      <input id="ww-zeile" maxLength={WERKSTATT_GESCHICHTE.zeileMax} value={werte.kurzzeile} onChange={(e) => aendern({ kurzzeile: e.target.value })} />
+                      <b>Freunde und Feinde</b>
+                      {akt.beziehungen.length
+                        ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
+                        : <div>Ramona nennt keinen anderen Spieler beim Namen, deshalb startet die Figur ohne.</div>}
+                    </div>
+                  ) : (
+                    <Markiert text={akt.originalText} zitat={beleg?.zitat} />
+                  )}
+                </div>
               </div>
             </div>
           </section>
@@ -405,7 +432,8 @@ export function WerkstattSeite() {
                         </span>
                         <span className="ww-sl">
                           <input type="range" min={1} max={99} value={wert} aria-label={ATTR_NAME[a][0]} style={{ "--ww-v": `${((wert - 1) / 98) * 100}%` } as CSSProperties} onChange={(e) => setze(Number(e.target.value))} />
-                          <i style={{ left: `calc(${((akt.vorschlag.attributes[a] - 1) / 98) * 100}% + ${8 - ((akt.vorschlag.attributes[a] - 1) / 98) * 16}px)` }} title={`Vorschlag: ${akt.vorschlag.attributes[a]}`} />
+                          {akt.vergleichSchnitt[a] !== undefined ? <Strich wert={akt.vergleichSchnitt[a]!} klasse="ww-vergleich" titel={`Schnitt der ähnlichen Spieler: ${akt.vergleichSchnitt[a]}`} /> : null}
+                          {wert !== akt.vorschlag.attributes[a] ? <Strich wert={akt.vorschlag.attributes[a]} titel={`Vorschlag: ${akt.vorschlag.attributes[a]}`} /> : null}
                         </span>
                         <button type="button" aria-label={`${ATTR_NAME[a][0]} weniger`} onClick={() => setze(wert - 1)}>−</button>
                         <output>{wert}</output>
@@ -416,7 +444,10 @@ export function WerkstattSeite() {
                 </div>
               );
             })}
-            <p className="ww-legende">Weißer Strich: Vorschlag aus Ramonas Text. <em>prüfen</em>: hier liegt die Übersetzung am ehesten daneben. <em>geschätzt</em>: dazu steht nichts im Text.</p>
+            <p className="ww-legende">Blauer Strich: Schnitt der ähnlichen Spieler. Weißer Strich: der Vorschlag, wenn du davon abweichst. <em>prüfen</em>: hier liegt die Übersetzung am ehesten daneben. <em>geschätzt</em>: dazu steht nichts im Text.</p>
+            <p className="ww-klassenzeile">
+              Klasse aus den Werten: {klasseAusWerten(werte)}, danach käme {calculateDynamicClassScores({ ...werte.attributes })[1]?.className}.
+            </p>
             <div className="ww-geld" data-rechnet={rechnung ? "1" : "0"}>
               <div>
                 <small>Marktwert</small>

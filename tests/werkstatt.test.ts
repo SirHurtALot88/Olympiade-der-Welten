@@ -44,6 +44,33 @@ describe("Spieler-Werkstatt", () => {
     expect(pruefeWerte({ ...werte, traitsPositive: ["Fearless"], traitsNegative: ["Timid"] }, L).join()).toContain("Widerspruch");
   });
 
+  it("speichert festgelegte Netz-Achsen samt Ausgangswerten und lässt sie wieder frei", () => {
+    const erster = ladeWerkstatt().eintraege[0]!;
+    const achsen = Object.keys(erster.vorschlag.persoenlichkeit);
+    expect(achsen.length).toBeGreaterThan(1);
+    const [frei, ...rest] = achsen as Array<keyof typeof erster.werte.persoenlichkeit>;
+    const persoenlichkeit = { ...erster.werte.persoenlichkeit, [rest[0]!]: 55 };
+    delete persoenlichkeit[frei!];
+    expect(aendereEintrag(erster.id, "speichern", { ...erster.werte, persoenlichkeit }, "chris").ok).toBe(true);
+    const danach = ladeWerkstatt().eintraege.find((e) => e.id === erster.id)!;
+    expect(danach.werte.persoenlichkeit).toEqual(persoenlichkeit);
+    const stand = JSON.parse(fs.readFileSync(process.env.OLY_WERKSTATT_STAND!, "utf8"));
+    expect(stand.eintraege[erster.id].vorschlag.persoenlichkeit).toEqual(erster.vorschlag.persoenlichkeit);
+    expect(pruefeWerte({ ...erster.werte, persoenlichkeit: { AGG: 101 } }, werkstattListen()).join()).toContain("1 bis 100");
+    expect(pruefeWerte({ ...erster.werte, persoenlichkeit: { MUT: 5 } as never }, werkstattListen()).join()).toContain("gibt es im Spiel nicht");
+  });
+
+  it("verlangt beim Einspielen Textstellen fürs Netz und ähnliche Spieler", () => {
+    const bestand = werkstattBestand();
+    const { geladen } = leseVorschlagsDateien();
+    const g = geladen.find((x) => Object.keys(x.datei.persoenlichkeit ?? {}).length > 0)!;
+    const L = werkstattListen();
+    const ohne = pruefeVorschlag({ ...g.datei, persoenlichkeitGrund: [], vergleich: [] }, g.original, L, bestand).fehler.join();
+    expect(ohne).toContain("Beleg fehlt");
+    expect(ohne).toContain("3 bis 5");
+    expect(ladeWerkstatt().eintraege[0]!.vergleichSchnitt.speed).toBeGreaterThan(0);
+  });
+
   it("vergibt keinen Namen doppelt, auch nicht ähnlich geschrieben", () => {
     const bestand = werkstattBestand();
     for (const name of ["Moosbert", "Mosbert", "Mosbärt"]) expect(pruefeName(name, bestand).vergeben.length).toBeGreaterThan(0);

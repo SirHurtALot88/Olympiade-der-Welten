@@ -1,3 +1,5 @@
+import type { PersoenlichkeitsWert } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
+
 /** Spieler-Werkstatt: Vorschläge für neue Figuren (Ramonas Texte), getrennt von der Spielerliste und ohne Wirkung in einem Spielstand. */
 export const WERKSTATT_ATTRIBUTE = [
   "power", "health", "stamina", "speed", "dexterity", "intelligence",
@@ -29,7 +31,12 @@ export type WerkstattWerte = {
   kurztext: string;
   /** Eine Zeile für die Zeitung (`kurz`). */
   kurzzeile: string;
+  /** Nur die festgelegten Netz-Achsen (1 bis 100); alle anderen rechnet das Spiel weiter selbst. */
+  persoenlichkeit: Partial<Record<PersoenlichkeitsWert, number>>;
 };
+
+export type WerkstattVergleich = { id: string; name: string; grund: string };
+export type WerkstattAchsenGrund = { feld: PersoenlichkeitsWert; wert: number; zitat?: string; grund?: string };
 
 export const WERKSTATT_GESCHICHTE = { min: 250, max: 450, zeileMax: 90 } as const;
 /** Größe 1 bis 10, „etwa wie“. */
@@ -65,6 +72,10 @@ export type WerkstattVorschlagDatei = WerkstattWerte & {
   /** Ort im Bild, nur Anzeige über dem Prompt. */
   ort?: WerkstattOrt;
   beziehungen?: WerkstattBeziehung[];
+  /** Je festgelegter Netz-Achse ein wörtliches Zitat aus Ramonas Text. */
+  persoenlichkeitGrund?: WerkstattAchsenGrund[];
+  /** Drei bis fünf ähnliche vorhandene Spieler. */
+  vergleich?: WerkstattVergleich[];
   /** Setzt das Einspiel-Skript; die neuesten stehen oben. */
   eingespieltAm?: string;
   /** Nur Probeläufe mit einer Figur, die schon im Spiel ist. */
@@ -105,6 +116,10 @@ export type WerkstattEintrag = {
   bildPrompt: string;
   ort: WerkstattOrt | null;
   beziehungen: WerkstattBeziehung[];
+  persoenlichkeitGrund: WerkstattAchsenGrund[];
+  vergleich: WerkstattVergleich[];
+  /** Schnitt der Vergleichsspieler je Wert (blauer Strich am Regler). */
+  vergleichSchnitt: Partial<Record<WerkstattAttribut, number>>;
   uebersetzt: Array<{ ramona: string; spiel: string; grund?: string }>;
   unsicher: string[];
   abgeleitet: string[];

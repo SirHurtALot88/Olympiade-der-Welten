@@ -1,3 +1,4 @@
+import { PERSOENLICHKEITS_WERTE } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { namensAbstand, namensKern, pruefeName, vergleicheNamen } from "@/lib/werkstatt/namen";
 import {
   WERKSTATT_ATTRIBUTE,
@@ -43,6 +44,12 @@ export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen): string[] {
   // Beim Tippen zählt nur die Obergrenze; die Untergrenze prüft das Einspielen, die Ansicht zeigt den Zähler.
   if (typeof v.kurztext !== "string" || v.kurztext.length > WERKSTATT_GESCHICHTE.max) f.push(`Geschichte: höchstens ${WERKSTATT_GESCHICHTE.max} Zeichen`);
   if (typeof v.kurzzeile !== "string" || v.kurzzeile.length > WERKSTATT_GESCHICHTE.zeileMax) f.push(`Zeitungszeile: höchstens ${WERKSTATT_GESCHICHTE.zeileMax} Zeichen`);
+  // Fehlt das Feld in einer Vorschlagsdatei, ist nichts festgelegt.
+  if (v.persoenlichkeit !== undefined && (typeof v.persoenlichkeit !== "object" || v.persoenlichkeit === null || Array.isArray(v.persoenlichkeit))) f.push("Persönlichkeit muss ein Objekt sein");
+  for (const [achse, wert] of Object.entries(v.persoenlichkeit ?? {})) {
+    if (!(PERSOENLICHKEITS_WERTE as readonly string[]).includes(achse)) f.push(`Persönlichkeit: „${achse}“ gibt es im Spiel nicht`);
+    else if (!(Number.isInteger(wert) && (wert as number) >= 1 && (wert as number) <= 100)) f.push(`Persönlichkeit ${achse}: 1 bis 100`);
+  }
   for (const a of WERKSTATT_ATTRIBUTE) {
     const w = v.attributes?.[a];
     if (!(Number.isInteger(w) && w >= 1 && w <= 99)) f.push(`Wert ${a} fehlt oder liegt außerhalb 1 bis 99`);
@@ -56,13 +63,14 @@ export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen): string[] {
  * Volle Prüfung eines Vorschlags aus dem Ordner: Werte, Stufen, Belege (wörtlich aus Ramonas Text) und Name.
  * `namen` sind alle Spieler des Spiels plus die anderen Vorschläge. Namenstreffer sind beim Einspielen Fehler,
  * beim Anzeigen nur Hinweise (sonst verschwände ein Vorschlag, sobald die Figur im Spiel steht).
+ * Beim Einspielen gelten außerdem die Regeln für neue Figuren (2 bis 3 Unterklassen, ähnliche Spieler).
  */
 export function pruefeVorschlag(
   v: WerkstattVorschlagDatei,
   original: string,
   L: WerkstattListen,
-  namen: ReadonlyArray<{ name: string }>,
-  namensTrefferSindFehler = true,
+  namen: ReadonlyArray<{ id?: string; name: string }>,
+  beimEinspielen = true,
 ): { fehler: string[]; hinweise: string[] } {
   const fehler = pruefeWerte(v, L);
   const hinweise: string[] = [];
@@ -90,7 +98,7 @@ export function pruefeVorschlag(
       hinweise.push(`„${v.name}“ ist weit weg von „${v.nameRamona}“`);
     }
   }
-  (namensTrefferSindFehler ? fehler : hinweise).push(...namensFehler);
+  (beimEinspielen ? fehler : hinweise).push(...namensFehler);
 
   if (!v.ort?.ort || !v.ort?.grund) fehler.push("ort fehlt: wo steht die Figur im Bild, und warum?");
   const arena = v.bildPrompt?.match(/\b(arena|colosseum|coliseum|stadium|amphitheat\w*)\b/i);
@@ -125,6 +133,17 @@ export function pruefeVorschlag(
   }
   const text = glatt(original);
   for (const b of belege) if (b.zitat && !text.includes(glatt(b.zitat))) fehler.push(`Zitat steht nicht im Original (${b.feld} = ${b.wert}): „${b.zitat}“`);
+  // Jede festgelegte Netz-Achse braucht eine wörtliche Textstelle.
+  for (const [achse, wert] of Object.entries(v.persoenlichkeit ?? {})) {
+    const g = v.persoenlichkeitGrund?.find((x) => x.feld === achse && x.wert === wert);
+    if (!g?.zitat) fehler.push(`Persönlichkeit ${achse} = ${wert}: Beleg fehlt`);
+    else if (!text.includes(glatt(g.zitat))) fehler.push(`Zitat steht nicht im Original (Persönlichkeit ${achse}): „${g.zitat}“`);
+  }
+  if (beimEinspielen && !v.bestand) {
+    if ((v.subclasses?.length ?? 0) < 2) fehler.push("Neue Figuren brauchen 2 bis 3 Unterklassen");
+    if (!(v.vergleich && v.vergleich.length >= 3 && v.vergleich.length <= 5)) fehler.push("vergleich braucht 3 bis 5 ähnliche vorhandene Spieler");
+    for (const x of v.vergleich ?? []) if (!namen.some((n) => n.id === x.id)) fehler.push(`Vergleich: ${x.id} gibt es nicht`);
+  }
   const annahmen = belege.filter((b) => b.annahme && !b.zitat).length;
   if (annahmen > 6) hinweise.push(`${annahmen} Annahmen ohne Textstelle, bitte ansehen`);
   return { fehler, hinweise };

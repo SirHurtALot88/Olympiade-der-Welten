@@ -27,7 +27,7 @@ for (const a of neu.abgelehnt) console.log(`ABGELEHNT ${a.id}: ${a.fehler.join("
 
 for (const { id, datei, original } of neu.geladen) {
   const namen = [
-    ...werkstattBestand().filter((p) => p.id !== datei.bestand).map((p) => ({ name: p.name })),
+    ...werkstattBestand().filter((p) => p.id !== datei.bestand).map((p) => ({ id: p.id, name: p.name })),
     ...[...vorhanden, ...neu.geladen].filter((g) => g.id !== id).map((g) => ({ name: g.datei.name })),
   ];
   const { fehler, hinweise } = pruefeVorschlag(datei, original, listen, namen);

@@ -29,7 +29,6 @@
  },
  "stufenVon": "aus dem Text",
  "abgeleitet": [
-  "Klasse",
   "Unterklassen",
   "Gesinnung",
   "Eigenschaften",
@@ -37,15 +36,15 @@
   "Größe"
  ],
  "attributes": {
-  "power": 50,
-  "health": 47,
-  "stamina": 43,
-  "speed": 26,
+  "power": 42,
+  "health": 45,
+  "stamina": 44,
+  "speed": 28,
   "dexterity": 46,
-  "intelligence": 62,
-  "awareness": 86,
-  "determination": 38,
-  "will": 32,
+  "intelligence": 58,
+  "awareness": 84,
+  "determination": 40,
+  "will": 34,
   "charisma": 66,
   "spirit": 8,
   "torment": 56
@@ -70,6 +69,11 @@
    "ramona": "zutiefst frauenfeindlich",
    "spiel": "schlechte Seite Skandalnudel",
    "grund": "Eine eigene Eigenschaft dafür gibt es nicht"
+  },
+  {
+   "ramona": "krankhafte Geltungssucht, kein guter Teamplayer",
+   "spiel": "Rampenlicht 98, Teamgeist 8",
+   "grund": ""
   }
  ],
  "unsicher": [
@@ -90,12 +94,6 @@
    "wert": "m",
    "zitat": "Ein männlicher",
    "grund": ""
-  },
-  {
-   "feld": "className",
-   "wert": "Overseer",
-   "zitat": "sein ausgeprägtes Gespür für soziale Hierarchien, Popularität und Machtverhältnisse",
-   "grund": "Overseer lebt von Aufmerksamkeit, Denken und Ausstrahlung"
   },
   {
    "feld": "alignment",
@@ -141,25 +139,25 @@
   },
   {
    "feld": "power",
-   "wert": 50,
+   "wert": 42,
    "annahme": true,
    "grund": "Zur Kraft steht nichts im Text, deshalb Durchschnitt"
   },
   {
    "feld": "health",
-   "wert": 47,
+   "wert": 45,
    "zitat": "einen breiten, kantigen Schädel",
    "grund": ""
   },
   {
    "feld": "stamina",
-   "wert": 43,
+   "wert": 44,
    "annahme": true,
    "grund": "Zur Ausdauer steht nichts im Text, deshalb Durchschnitt"
   },
   {
    "feld": "speed",
-   "wert": 26,
+   "wert": 28,
    "zitat": "Seine Stiefel sind groteskerweise etwa fünfmal so groß wie seine eigentlichen Füße",
    "grund": ""
   },
@@ -171,25 +169,25 @@
   },
   {
    "feld": "intelligence",
-   "wert": 62,
+   "wert": 58,
    "zitat": "Er erkennt schnell, welche Teilnehmer ihm den größten strategischen Vorteil verschaffen",
    "grund": ""
   },
   {
    "feld": "awareness",
-   "wert": 86,
+   "wert": 84,
    "zitat": "sein ausgeprägtes Gespür für soziale Hierarchien",
    "grund": ""
   },
   {
    "feld": "determination",
-   "wert": 38,
+   "wert": 40,
    "zitat": "würde jederzeit den Erfolg seines eigenen Teams gefährden",
    "grund": ""
   },
   {
    "feld": "will",
-   "wert": 32,
+   "wert": 34,
    "zitat": "seine krankhafte Geltungssucht",
    "grund": ""
   },
@@ -226,5 +224,80 @@
   "ort": "Tonstudio in einem alten Gewölbe",
   "grund": "Er tritt auf wie ein Rapper und will berühmt werden."
  },
+ "persoenlichkeit": {
+  "PRO": 28,
+  "EHR": 72,
+  "FAI": 12,
+  "LOY": 10,
+  "TEA": 8,
+  "RAM": 98,
+  "FUE": 36
+ },
+ "persoenlichkeitGrund": [
+  {
+   "feld": "PRO",
+   "wert": 28,
+   "zitat": "verwechselt Popularität mit Kompetenz",
+   "grund": ""
+  },
+  {
+   "feld": "EHR",
+   "wert": 72,
+   "zitat": "um seine Bekanntheit zu steigern",
+   "grund": ""
+  },
+  {
+   "feld": "FAI",
+   "wert": 12,
+   "zitat": "als hätte er gerade jemanden erfolgreich übers Ohr gehauen",
+   "grund": ""
+  },
+  {
+   "feld": "LOY",
+   "wert": 10,
+   "zitat": "Selbst vermeintliche Freundschaften betrachtet er als geschäftliche Investitionen",
+   "grund": ""
+  },
+  {
+   "feld": "TEA",
+   "wert": 8,
+   "zitat": "alles andere als ein guter Teamplayer",
+   "grund": ""
+  },
+  {
+   "feld": "RAM",
+   "wert": 98,
+   "zitat": "seine krankhafte Geltungssucht",
+   "grund": ""
+  },
+  {
+   "feld": "FUE",
+   "wert": 36,
+   "zitat": "sucht er permanent die Nähe der coolsten, stärksten und populärsten Olympioniken",
+   "grund": ""
+  }
+ ],
+ "vergleich": [
+  {
+   "id": "player-2040-j-drip",
+   "name": "J-Drip",
+   "grund": "Straßenstar und Trickser mit großem Auftritt"
+  },
+  {
+   "id": "player-2456-dr-algernon-phelt",
+   "name": "Dr Algernon Phelt",
+   "grund": "Alien, will den Ruhm anderer"
+  },
+  {
+   "id": "player-1241-veridian",
+   "name": "Veridian",
+   "grund": "Alien, Trickser, feilscht und täuscht"
+  },
+  {
+   "id": "player-2670-poroslav",
+   "name": "Poroslav",
+   "grund": "Trickser und Rebell, selbstverliebt, sieht überall ein Geschäft"
+  }
+ ],
  "eingespieltAm": "2026-12-26T16:44:35.954Z"
 }
