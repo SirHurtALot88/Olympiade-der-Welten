@@ -121,6 +121,10 @@
 .sps-tt__z .bc-delta { font-variant-numeric: tabular-nums; font-weight: 700; }
 .sps-tt__z.is-kopf { height: 1.2em; }
 .sps-entwicklung .spr-pb:has(.sps-tt) { gap: 0.4em; }
+/* Mit Ansprache-Zeile ist die Tafel niedriger: enger setzen, damit keine Zeile halb abgeschnitten ist. */
+.hat-ansprache .sps-entwicklung .spr-pb:has(.sps-tt) { gap: 0.25em; padding-top: 0.4em; padding-bottom: 0.3em; }
+.hat-ansprache .sps-entwicklung .sps-tt__z { height: 1.42em; }
+.hat-ansprache .sps-entwicklung .sps-tt__z.is-kopf { height: 1.1em; }
 .sps-tt__z.is-kopf small { font-size: 0.62em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; }
 .sps-tt__z.is-summe > span { color: var(--bc-tinte); font-weight: 700; }
 .sps-entwicklung .sps-zl > span:first-child { color: var(--bc-leise); }

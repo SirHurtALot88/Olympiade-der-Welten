@@ -196,7 +196,7 @@ export default function EreignisBrief({
                 )}
               </span>
             ) : null}
-            <span>· {zeit}</span>
+            {zeit ? <span>· {zeit}</span> : null}
           </div>
         </div>
       </header>

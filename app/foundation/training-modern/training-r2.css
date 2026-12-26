@@ -92,6 +92,11 @@
 .tr2 .kz .nm {min-width:0}
 .tr2 .kz .nm b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font:italic 700 calc(var(--u)*1.08)/1.05 var(--bc-haus);color:#fff;white-space:normal;overflow:hidden}
 .tr2 .kz .nm > span {font-size:calc(var(--u)*.8);color:var(--c);font-weight:700;letter-spacing:.04em;white-space:nowrap}
+/* Volle Liste (ab 14 Zeilen): Name einzeilig, PassendText verkleinert ihn bei Bedarf. */
+.tr2 .kh:has(+ .kl.viele),
+.tr2 .kl.viele .kz {grid-template-columns:calc(var(--u)*2.2) minmax(0,1fr) calc(var(--u)*5.6) calc(var(--u)*6.2) calc(var(--u)*3.1);column-gap:calc(var(--u)*.4)}
+.tr2 .kl.viele .kz .po {width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}
+.tr2 .kl.viele .kz .nm b {display:block;font-size:calc(var(--u)*.98);line-height:1.15;white-space:nowrap;padding-right:.15em}
 .tr2 .kz .nm > span {display:flex;align-items:center;column-gap:.3em;min-width:0}
 .tr2 .kz .nm > span > :first-child {min-width:0;overflow:hidden;flex:0 1 auto}
 .tr2 .kz .nm > span > i {flex:none}
@@ -137,12 +142,17 @@
 /* padding-right: die Kursive ragt über ihre Laufweite, sonst wird der letzte Buchstabe angeschnitten („Spuri“). */
 .tr2 .zl .dn b .dnn {overflow:hidden;text-overflow:ellipsis;min-width:0;padding-right:.15em}
 .tr2 .zl .dn b em {font-style:normal;flex:none;display:inline-flex;align-items:center;justify-content:center}
-.tr2 .zl .dn b em.vb {width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);border-radius:50%;font-size:calc(var(--u)*.95);color:#14101a}
+.tr2 .zl .dn b em.vb {border-radius:50%;color:#14101a}
 .tr2 .zl .dn b em.vb.l {background:var(--lieb);box-shadow:0 0 calc(var(--u)*.5) rgba(255,127,163,.6)}
 .tr2 .zl .dn b em.vb.u {background:var(--unlieb);box-shadow:0 0 calc(var(--u)*.5) rgba(157,140,255,.6)}
 .tr2 .zl .dn b em.vx {font:700 calc(var(--u)*.74)/1 var(--bc-zahl);letter-spacing:.04em;padding:calc(var(--u)*.14) calc(var(--u)*.3);border-radius:calc(var(--u)*.2)}
 .tr2 .zl .dn b em.vx.l {color:var(--lieb);border:1px solid var(--lieb)}
 .tr2 .zl .dn b em.vx.u {color:var(--unlieb);border:1px solid var(--unlieb)}
+/* Der Faktor sitzt als Plakette unten auf dem Disziplin-Zeichen, so bleibt die Namenszeile für den Namen. */
+.tr2 .zl .dn {position:relative}
+.tr2 .zl .dn b em.vx {position:absolute;left:calc(var(--u)*.5);bottom:calc(50% - var(--u)*1.72);width:calc(var(--u)*3);box-sizing:border-box;padding:calc(var(--u)*.08) 0;background:#0b0e14;z-index:1}
+.tr2 .zl .dn b:has(em.vb) {gap:calc(var(--u)*.22)}
+.tr2 .zl .dn b em.vb {width:calc(var(--u)*1.3);height:calc(var(--u)*1.3);font-size:calc(var(--u)*.82)}
 .tr2 .zl.lieb .dn {border-left-color:var(--lieb)}
 .tr2 .zl.unlieb .dn {border-left-color:var(--unlieb)}
 .tr2 .zl .dn span:not(.wk) {font-size:calc(var(--u)*.8);color:var(--leise);white-space:nowrap}

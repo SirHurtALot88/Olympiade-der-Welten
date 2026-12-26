@@ -363,7 +363,8 @@ function Kaderliste({
         {kopf("vorlieben", "Vorlieben", "ab")}
         {kopf("sp", "Training", "ab", true, "Attributpunkte, die das Training bis Saisonende voraussichtlich bringt (ohne Spiel und Alter)")}
       </div>
-      <div className="kl">
+      {/* Ab 14 Zeilen reicht die Höhe nicht für zweizeilige Namen: einzeilig und etwas kleiner. */}
+      <div className={`kl${sortiert.length >= 14 ? " viele" : ""}`}>
         {sortiert.map((z) => {
           const e = entwurf[z.playerId];
           const ziel =
@@ -397,7 +398,7 @@ function Kaderliste({
                 ) : null}
               </span>
               <span className="nm">
-                <PassendText as="b" mindest={0.8}>
+                <PassendText as="b" mindest={sortiert.length >= 14 ? 0.68 : 0.8}>
                   {onDetails ? (
                     <NamenLink als="span" onOpen={() => onDetails(z.playerId, z.row.entryId)} titel={`${z.name} · Spielerprofil öffnen`} testId="training-plan-spielername">
                       {z.name}

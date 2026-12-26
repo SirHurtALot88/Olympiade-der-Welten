@@ -497,3 +497,25 @@ describe("T33 Zusammengewachsen", () => {
     expect(ereignisEintraege(erzaehlePaare(nach, { teamId: "M", spieltag: 4, mensch: true }))).toHaveLength(0);
   });
 });
+
+describe("Antwortfrist läuft nie über das Versprechen hinaus", () => {
+  it("S36 vor dem Winterfenster: am letzten Tag nur ein Spieltag, sonst die Standardfrist", () => {
+    const frist = (spieltag: number) => EREIGNIS_VORLAGEN.S36.baue(ctx(spielstand({ freund: "f1" }), spieltag))!.fristSpieltage;
+    expect(frist(4)).toBe(2);
+    expect(frist(10)).toBe(2);
+    expect(frist(11)).toBe(1);
+    // Zum Saisonwechsel schließt das Fenster erst nach der Saison: Standardfrist.
+    expect(frist(20)).toBeUndefined();
+    const offen = zustellen(spielstand({ freund: "f1" }), "S36", 11);
+    expect(brief(ereignisseNachSpieltag(offen, { saveId: "s", gewertet: 11, naechster: 12 })).antwort).toMatchObject({ optionId: "ablehnen", von: "frist" });
+  });
+
+  it("T33 am vorletzten Spieltag: der Brief läuft ab, bevor die zwei Einsätze nicht mehr möglich sind", () => {
+    const bauen = (spieltag: number) => {
+      const gs = spielstand({ streit: 70, einsaetze: 5 });
+      return EREIGNIS_VORLAGEN.T33.baue(ctx(gs, spieltag))!.fristSpieltage;
+    };
+    expect(bauen(4)).toBe(2);
+    expect(bauen(19)).toBe(1);
+  });
+});

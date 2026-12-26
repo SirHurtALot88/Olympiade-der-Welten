@@ -1570,7 +1570,7 @@ function Brief({
                 )}
               </span>
             ) : null}
-            <span>· {meldungsZeit(item, gameState)}</span>
+            {meldungsZeit(item, gameState) ? <span>· {meldungsZeit(item, gameState)}</span> : null}
           </div>
         </div>
       </header>

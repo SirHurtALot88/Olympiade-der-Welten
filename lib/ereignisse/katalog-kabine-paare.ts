@@ -24,6 +24,7 @@ import { aufgestelltAm, ergebnisseAm, kader, saat, type KaderSpieler } from "@/l
 import type { EreignisBrief, EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import { zusammenAufgestellt } from "@/lib/ereignisse/katalog-kabine";
 import type { EreignisEintrag, EreignisOption } from "@/lib/ereignisse/typen";
+import { EREIGNIS_FRIST_SPIELTAGE } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { gespeicherterKapitaen } from "@/lib/morale/kapitaens-binde";
@@ -285,7 +286,8 @@ const T33: EreignisVorlage = {
 
     const optionen: EreignisOption[] = [];
     // Nur versprechen, was noch zu halten ist.
-    if (beideFit && laenge - spieltag + 1 >= KABINE_PAAR.zusammenEinsaetze) {
+    const versprechbar = beideFit && laenge - spieltag + 1 >= KABINE_PAAR.zusammenEinsaetze;
+    if (versprechbar) {
       optionen.push({
         id: "auflaufen",
         label: "Gemeinsam auflaufen lassen",
@@ -323,6 +325,8 @@ const T33: EreignisVorlage = {
     return {
       spielerId: a.id,
       partnerId: b.id,
+      // Am Saisonende läuft der Brief ab, solange noch genug Spieltage für die versprochenen Einsätze bleiben.
+      ...(versprechbar ? { fristSpieltage: Math.min(EREIGNIS_FRIST_SPIELTAGE, laenge - spieltag + 2 - KABINE_PAAR.zusammenEinsaetze) } : {}),
       titel: `${paar}: Das hält`,
       text: [`${einsaetze} gemeinsame Einsätze später ist es nicht mehr zu übersehen: ${paar} gibt es nur noch zu zweit. Die Kabine hat dafür schon einen Namen, den hier niemand wiederholt.`],
       kacheln: [

@@ -21,9 +21,10 @@ import { mitPaarGemeldet, spielerBeziehungenVon } from "@/lib/beziehungen/spiele
 import { kiWahlLigaWelt, ligaLagen, rechneLigaWeltAb, weltBriefFuer } from "@/lib/ereignisse/takt-liga-welt";
 import { rechneWettenAb, teamKandidaten, teamKiOption } from "@/lib/ereignisse/takt-team";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption, EreignisZusage } from "@/lib/ereignisse/typen";
+import { EREIGNIS_FRIST_SPIELTAGE } from "@/lib/ereignisse/typen";
 
 /** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
-export const EREIGNIS_FRIST_SPIELTAGE = 2;
+export { EREIGNIS_FRIST_SPIELTAGE };
 export const EREIGNIS_MAX_OFFEN = 2;
 /** Der erste Spieltag, vor dem Briefe kommen koennen (nach dem ersten „Weiter“ der Saison). */
 

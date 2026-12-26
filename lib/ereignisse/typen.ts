@@ -6,6 +6,9 @@ import type { KaderRolle } from "@/lib/data/olyDataTypes";
 
 export type EreignisEbene = "spieler" | "team" | "liga" | "welt";
 export type EreignisAbsender = "kabine" | "vorstand" | "fanblock" | "liga_zeitung";
+/** Antwortfrist eines Briefs, wenn die Vorlage keine eigene setzt. */
+export const EREIGNIS_FRIST_SPIELTAGE = 2;
+
 /** brief = mit Antworten; schlagzeile = Welt, Pflicht; bericht = ohne Wahl, sofort gebucht. */
 export type EreignisArt = "brief" | "schlagzeile" | "bericht";
 

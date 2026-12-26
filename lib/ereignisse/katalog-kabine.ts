@@ -16,6 +16,7 @@ import { ergebnisseAm, hatZug, kader, listbar, moralVon, saat, teamName, type Ka
 import type { EreignisBrief, EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import { haltungNach, moral, schonDa, standDrin, w } from "@/lib/ereignisse/katalog-spieler";
 import type { EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
+import { EREIGNIS_FRIST_SPIELTAGE } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { traitsVon } from "@/lib/market/kaderrolle";
 import { auslandDirektkaufMoeglich, auslandVertragVon, istAuslandKlubId, vereinsName } from "@/lib/market/ausland-direktkauf";
@@ -186,6 +187,8 @@ const S36: EreignisVorlage = {
     return {
       spielerId: p.id,
       partnerId: freundId,
+      // Vor dem Winterfenster darf die Antwortfrist nicht über dessen Ende hinauslaufen, sonst wäre ein spätes Wort schon gebrochen.
+      ...(fenster === "mitte" ? { fristSpieltage: Math.max(1, Math.min(EREIGNIS_FRIST_SPIELTAGE, bis - spieltag + 1)) } : {}),
       titel: `${p.name} kennt da jemanden`,
       text: [
         `${p.name} stand nach dem Training in deiner Tür und hat einen Namen genannt: ${freund}.`,
