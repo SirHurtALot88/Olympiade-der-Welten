@@ -153,7 +153,8 @@ const L19: EreignisVorlage = {
           id: "sticheln",
           label: "Zurücksticheln",
           // Nur mit Saisonkalender greift der Arenabote die Antwort auf (`lib/zeitung/bausteine-ereignisse.ts`); sonst verspricht der Brief nichts.
-          detail: `${kalenderFuer(gameState) ? "Deine Antwort steht morgen in allen Blättern." : "Ein großer Satz vor dem Spiel."} Verliert ihr danach das Duell nach Punkten, fällt ${kalenderFuer(gameState) ? "sie" : "er"} euch auf die Füße.`,
+          // Der zweite Satz steht wörtlich in `vor-der-wahl.ts`, deshalb beziehen sich beide ersten Sätze auf ein weibliches Wort.
+          detail: `${kalenderFuer(gameState) ? "Deine Antwort steht morgen in allen Blättern." : "Eine große Ansage vor dem Spiel."} Verliert ihr danach das Duell nach Punkten, fällt sie euch auf die Füße.`,
           folgen: [
             { art: "moral", spielerIds: alle, punkte: 2, wer: "Kader" },
             { art: "fans", prozent: 1 },

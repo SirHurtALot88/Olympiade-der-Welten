@@ -50,9 +50,9 @@ export function alsKlartext(v: unknown): string {
   return typeof v === "string" ? v : Array.isArray(v) ? klartext(v as Text) : "";
 }
 
-export function fassungsWahl(saveId: string, saisonNr: number, nr: number, frueher: readonly string[], zitiert = new Set<string>()) {
+export function fassungsWahl(saveId: string, saisonNr: number, nr: number, frueher: readonly string[], zitiert = new Set<string>(), versuch = { n: 0 }) {
   return <T,>(z: string, fassungen: readonly T[]): T => {
-    const start = streu(`${saveId}:${saisonNr}:${z}`) + nr;
+    const start = streu(`${saveId}:${saisonNr}:${z}`) + nr + versuch.n;
     const reihe = fassungen.map((_, i) => fassungen[(start + i) % fassungen.length]!);
     // Wie lange her: die juengste Ausgabe mit dieser Fassung; -1 = in acht Ausgaben nicht gesehen.
     const zuletzt = (v: T) => {

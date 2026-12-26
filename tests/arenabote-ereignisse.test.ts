@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { Lage } from "@/lib/zeitung/baustein";
 import { ereignisKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
+import { doppelte, wendungen } from "@/lib/zeitung/doppelt";
 import { klartext, klubSatz, spielerSatz } from "@/lib/zeitung/sprache";
 import type { Meldung } from "@/lib/zeitung/typen";
 
@@ -164,5 +165,16 @@ describe("Arenabote: Fortsetzung", () => {
 
   it("wartet mit dem Interesse mindestens zwei Spieltage", () => {
     expect(damals({ nr: 11, ausgaben, wishlist: zettel(["Hostile Takeover", "Zero Heroes"]) })).toEqual([]);
+  });
+});
+
+describe("Arenabote: nichts doppelt auf einer Seite", () => {
+  const n = (name: string) => ({ art: "spieler" as const, id: name, name });
+  it("erkennt denselben Witz und denselben Satz, auch mit anderem Namen", () => {
+    const erste = { titel: ["Eins."], text: [["Auf dem Papier gehörte er zum letzten Viertel des Feldes."], ["In der Kabine wird seitdem sehr laut nachgerechnet."]] };
+    const seite = new Set(wendungen(erste));
+    expect(doppelte({ titel: ["Zwei."], text: [["In der Kabine des Siegers wird seitdem sehr laut nachgerechnet."]] }, seite)).toBeGreaterThan(0);
+    expect(doppelte({ titel: ["Drei."], text: [["Auf dem Papier gehörte sie zum letzten Viertel des Feldes."]] }, seite)).toBeGreaterThan(0);
+    expect(doppelte({ titel: ["Vier."], text: [["Die Werte sprachen klar gegen ", n("Burster"), "."]] }, seite)).toBe(0);
   });
 });

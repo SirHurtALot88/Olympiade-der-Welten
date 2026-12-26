@@ -77,17 +77,26 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
           ]);
           const stufe = PAPIER[papierStufe(a.rangNachWert, a.feld)];
           // Ohne bekanntes Geschlecht kein Fürwort: dann steht der Name nur einmal im Text und nicht dreimal.
-          const papier = P.er
-            ? satz`Auf dem Papier gehörte ${P.erOderName} ${stufe}. ${grossDz(dz.im)} kam ${P.erOderName} trotzdem auf Platz ${a.platz} von ${a.feld}.`
-            : satz`Auf dem Papier zählte ${P.n} ${stufe}. ${grossDz(dz.im)} wurde es trotzdem Platz ${a.platz} von ${a.feld}.`;
-          const pp = !eigener || eigener.pp <= 0 ? satz`` : alleinVorn && eigener.pp >= hoechstePp - 0.005 ? satz` Mehr als diese ${zahl(eigener.pp)} PP gab es dort für niemanden.` : satz` Das brachte ${zahl(eigener.pp)} PP.`;
+          const ergebnis = satz`Platz ${a.platz} von ${a.feld}`;
+          const papier = lage.w(`K01s${i}`, [
+            P.er
+              ? satz`Auf dem Papier gehörte ${P.erOderName} ${stufe}. ${grossDz(dz.im)} kam ${P.erOderName} trotzdem auf ${ergebnis}.`
+              : satz`Auf dem Papier zählte ${P.n} ${stufe}. ${grossDz(dz.im)} wurde es trotzdem ${ergebnis}.`,
+            satz`Wer vorher nur die Werte las, hätte ${dz.im} nie auf ${P.n} getippt. Es wurde ${ergebnis}.`,
+            satz`Die Werte sprachen klar gegen ${P.n}. Am Ende stand ${dz.im} trotzdem ${ergebnis}.`,
+          ]);
+          const pp = !eigener || eigener.pp <= 0 ? satz`` : alleinVorn && eigener.pp >= hoechstePp - 0.005 ? satz` Mehr als diese ${zahl(eigener.pp)} PP gab es dort für niemanden.` : lage.w(`K01w${i}`, [satz` Das brachte ${zahl(eigener.pp)} PP.`, satz` Dafür gab es ${zahl(eigener.pp)} PP.`, satz` Macht ${zahl(eigener.pp)} PP auf dem Konto.`]);
           const pointe = lage.w(`K01p${i}`, [
             "Die Scouts blättern noch in ihren Notizen.",
             "In der Kabine wird seitdem sehr laut nachgerechnet.",
             "Wer das vorher behauptet hat, möge sich bitte melden.",
             "Die Wettbüros möchten dazu nichts sagen.",
           ]);
-          const trikot = P.er ? satz`${P.ErOderName} tritt für ${K.akk} an.` : satz`Jubeln ${K.v("darf", "dürfen")} ${K.nom}.`;
+          const trikot = lage.w(`K01k${i}`, [
+            P.er ? satz`${P.ErOderName} tritt für ${K.akk} an.` : satz`Jubeln ${K.v("darf", "dürfen")} ${K.nom}.`,
+            satz`Gefeiert wird das ${K.bei}.`,
+            satz`Das Trikot dazu: ${K.n}.`,
+          ]);
           if (platz !== "A") return { titel, text: [satz`${papier}${pp} ${trikot}`], bild: P.bild };
           return { titel, unter: satz`${pointe}`, text: [satz`${papier}${pp}`, trikot], bild: P.bild, zitat: zitatVon(lage, P, 0, K.id) };
         },
@@ -114,7 +123,10 @@ function k02Absturz({ lage, heute, eigene }: Umfeld): Kandidat[] {
       baue: () => ({
         titel: lage.w("K02t", [satz`${P.n} erlebt einen Abend zum Vergessen.`, satz`Absturz ${dz.im}: ${P.n}.`, satz`${P.n} kommt ${dz.im} nie in Tritt.`, satz`Nichts ging bei ${P.n}.`]),
         text: [
-          satz`Auf dem Papier gehörte ${P.erOderName} ${PAPIER[papierStufe(a.rangNachWert, a.feld)]}. Gereicht hat es ${dz.im} nur für Platz ${a.platz} von ${a.feld}. ${lage.w("K02p", [
+          satz`${lage.w("K02s", [
+            satz`Auf dem Papier gehörte ${P.erOderName} ${PAPIER[papierStufe(a.rangNachWert, a.feld)]}.`,
+            satz`Die Werte hatten ${P.n} ganz anders eingeschätzt.`,
+          ])} Gereicht hat es ${dz.im} nur für Platz ${a.platz} von ${a.feld}. ${lage.w("K02p", [
             "Nach den Gründen wird noch gesucht.",
             "Die Kabine lässt das Thema vorerst ruhen.",
             "Am Papier lag es jedenfalls nicht.",
@@ -277,13 +289,13 @@ function stichelMeldung(lage: Lage, f: Stichelei, weitere: Stichelei[], punkte: 
   const auch = weitere.length > 3
     ? satz` Auch ${reihe(weitere.map((x) => x.K.nom))} hatten zurückgestichelt.`
     : weitere.length
-      ? satz` Auch ${reihe(weitere.map((x) => satz`${x.K.nom} (${x.eigen}:${x.fremd} gegen ${x.G.akk})`))} ${weitere.length === 1 ? weitere[0]!.K.v("hatte", "hatten") : "hatten"} zurückgestichelt.`
+      ? satz` Auch ${reihe(weitere.map((x) => satz`${x.K.nom} (${zahl(x.eigen)}:${zahl(x.fremd)} gegen ${x.G.akk})`))} ${weitere.length === 1 ? weitere[0]!.K.v("hatte", "hatten") : "hatten"} zurückgestichelt.`
       : satz``;
   return {
     punkte,
     klubs: [K.id, G.id],
     spieler: [],
-    baue: () => ({ titel, text: [satz`Vor dem Duell ${K.v("hatte", "hatten")} ${K.nom} in allen Blättern gegen ${G.akk} gestichelt. Am Ende stand es ${eigen}:${fremd}. ${schluss}${auch}`], bild: K.bild }),
+    baue: () => ({ titel, text: [satz`Vor dem Duell ${K.v("hatte", "hatten")} ${K.nom} in allen Blättern gegen ${G.akk} gestichelt. Am Ende stand es ${zahl(eigen)}:${zahl(fremd)}. ${schluss}${auch}`], bild: K.bild }),
   };
 }
 
@@ -374,7 +386,7 @@ function k05Revanche({ lage }: Umfeld): Kandidat[] {
         spieler: [],
         baue: () => ({
           titel: lage.w("K05t", [satz`Revanche geglückt: ${W.nom} ${W.v("schlägt", "schlagen")} ${L.akk}.`, satz`${W.Nom} ${W.v("hat", "haben")} nichts vergessen.`]),
-          text: [satz`Am ${vorher.nr}. Spieltag ging das Duell noch an ${L.akk}. Diesmal heißt es ${e.pw}:${e.pl} für ${W.akk}.`],
+          text: [satz`Am ${vorher.nr}. Spieltag ging das Duell noch an ${L.akk}. Diesmal heißt es ${zahl(e.pw)}:${zahl(e.pl)} für ${W.akk}.`],
           bild: W.bild,
         }),
       },

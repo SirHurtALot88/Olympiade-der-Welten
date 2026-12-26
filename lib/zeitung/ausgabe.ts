@@ -6,15 +6,17 @@
  * selben Platz steht.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { loreKurzFuer } from "@/lib/lore/spieler-lore";
 import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
 import { ereignisKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
 import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten, tabellenZeilen, z01 } from "@/lib/zeitung/bausteine-sport";
 import { baueDraftMeldungen, fertigerDraft } from "@/lib/zeitung/draft";
+import { doppelte, wendungen } from "@/lib/zeitung/doppelt";
 import { fertigeSpieltage, ladeSaison, tabelle, zeitungsLigen, type LigaNummer, type Saison, type Tag } from "@/lib/zeitung/lage";
 import { satz, streu } from "@/lib/zeitung/sprache";
-import type { Ausgabe, AusgabeArt, Bild, Meldung, Platz, Text } from "@/lib/zeitung/typen";
+import type { Ausgabe, AusgabeArt, Bild, Inhalt, Meldung, Platz, Text } from "@/lib/zeitung/typen";
 
 /** Reihenfolge des Fuellens: Tabelle, Aufmacher, Mitte, Kasten, Geruechte, Welt, Kurz notiert. */
 const FOLGE: Platz[] = ["B", "A", "C", "C", "C", "F", "D", "D", "E", "E", "G", "G"];
@@ -40,7 +42,7 @@ export function ausgabeArt(saison: Pick<Saison, "halbzeit" | "letzterSpieltag">,
   return nr === saison.letzterSpieltag ? "saisonende" : nr === saison.halbzeit ? "halbzeit" : "normal";
 }
 
-function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte, zitiert: Set<string>): Lage {
+function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte, zitiert: Set<string>, versuch: { n: number }): Lage {
   const i = saison.tage.indexOf(tag);
   const davor = i > 0 ? saison.tage[i - 1]! : null;
   return {
@@ -49,7 +51,7 @@ function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte, zitiert: Set
     nr: tag.nr,
     tabelle: tabelle(saison, saison.klubs, tag.nr),
     vorher: davor ? tabelle(saison, saison.klubs, davor.nr) : null,
-    w: fassungsWahl(saison.saveId, saison.nummer, tag.nr, vorher8.texte, zitiert),
+    w: fassungsWahl(saison.saveId, saison.nummer, tag.nr, vorher8.texte, zitiert, versuch),
     vorher8,
     art: ausgabeArt(saison, tag.nr),
   };
@@ -183,12 +185,38 @@ export function baueReihe(
     if (tag.nr > bisNr) break;
     const gedruckt = archiv.get(tag.nr);
     const zitiert = new Set<string>(); // beide Ligen teilen ihn: kein Zitat steht zweimal in einer Ausgabe
+    const versuch = { n: 0 }; // beide Ligen teilen ihn: so weicht eine Meldung auf eine andere Fassung aus
+    const seite = new Set<string>();
+    /** Neue Auswahl: steht eine Wendung schon auf der Seite, wird eine andere Fassung probiert; weggelassen wird nichts. */
+    const ohneDoppelte = (k: Kandidat, platz: Platz): Inhalt => {
+      if (!saison.auswahlNeu) return k.baue(platz);
+      const vorher = [...zitiert];
+      const setze = (zitate: string[]) => {
+        zitiert.clear();
+        zitate.forEach((z) => zitiert.add(z));
+      };
+      let beste: { inhalt: Inhalt; treffer: number; zitate: string[] } | null = null;
+      for (let n = 0; n < 6 && beste?.treffer !== 0; n += 1) {
+        versuch.n = n;
+        setze(vorher);
+        const inhalt = k.baue(platz);
+        const treffer = doppelte(inhalt, seite);
+        if (!beste || treffer < beste.treffer) beste = { inhalt, treffer, zitate: [...zitiert] };
+      }
+      versuch.n = 0;
+      setze(beste!.zitate);
+      wendungen(beste!.inhalt).forEach((w) => seite.add(w));
+      return beste!.inhalt;
+    };
     const meldungen =
       gedruckt ??
-      fuelle(baueLage(saison, tag, vorher8, zitiert), nebenSaison ? baueLage(nebenSaison, nebenSaison.tage[i]!, vorher8, zitiert) : null, vorige).map(({ k, platz }) =>
-        mitPortraets(
+      fuelle(baueLage(saison, tag, vorher8, zitiert, versuch), nebenSaison ? baueLage(nebenSaison, nebenSaison.tage[i]!, vorher8, zitiert, versuch) : null, vorige).map(({ k, platz }) => {
+        // Im Aufmacher über einen Spieler steht, wer das ist; sonst nirgends.
+        const lore = saison.auswahlNeu && platz === "A" && k.spieler.length === 1 ? loreKurzFuer(k.spieler[0]!) : null;
+        return mitPortraets(
           {
-            ...k.baue(platz),
+            ...ohneDoppelte(k, platz),
+            ...(lore ? { lore } : {}),
             z: k.z,
             platz,
             rubrik: platz === "A" ? `Aufmacher · ${k.rubrik}` : k.rubrik,
@@ -196,8 +224,8 @@ export function baueReihe(
             spieler: k.spieler,
           },
           saison.spieler,
-        ),
-      );
+        );
+      });
     reihe.push({ nr: tag.nr, meldungen, neu: !gedruckt });
     vorher8.ausgaben = [...vorher8.ausgaben, { nr: tag.nr, meldungen }];
     vorige = new Map(meldungen.map((m) => [m.z, m.platz]));

@@ -253,6 +253,12 @@ function Block({ m, ziele, knopf }: BlockProps) {
                   </cite>
                 </blockquote>
               ) : null}
+              {m.lore ? (
+                <div className="arb-person">
+                  <h4>Wer ist das?</h4>
+                  <p>{/[.!?…]$/.test(m.lore) ? m.lore : `${m.lore}.`}</p>
+                </div>
+              ) : null}
               {akte}
             </div>
           </div>
