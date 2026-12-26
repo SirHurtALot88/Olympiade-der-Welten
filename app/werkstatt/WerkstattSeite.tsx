@@ -254,7 +254,7 @@ export function WerkstattSeite() {
         <h1>Spieler-Werkstatt</h1>
         <span className="ww-tab">Zur Prüfung {offeneZahl}</span>
         <a className="ww-zurueck" href="/foundation">Zurück zum Spiel</a>
-        <p>{darf ? "Vorschläge liegen getrennt von der Spielerliste und wirken in keinem Spielstand." : "Du kannst ansehen und ausprobieren. Ändern und freigeben kann nur Chris."}</p>
+        <p>{darf ? "Figuren hier sind Vorschläge und noch in keinem Spiel." : "Figuren hier sind Vorschläge und noch in keinem Spiel. Ändern und freigeben kann nur Chris."}</p>
       </header>
 
       {!akt || !werte ? (
