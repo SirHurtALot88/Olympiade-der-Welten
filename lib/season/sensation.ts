@@ -49,12 +49,14 @@ export type Abweichung = {
 };
 
 /** Wo jemand auf dem Papier stand, als Stufe ohne Zahl. */
-export function papierStufe(rangNachWert: number, feld: number): "spitze" | "vorn" | "mitte" | "hinten" | "ende" {
+export function papierStufe(rangNachWert: number, feld: number): "spitze" | "vorn" | "mitte" | "hinten" | "ende" | "letzte" {
   const anteil = rangNachWert / Math.max(1, feld);
   if (anteil <= 0.05) return "spitze";
   if (anteil <= 0.25) return "vorn";
   if (anteil <= 0.5) return "mitte";
-  return anteil <= 0.75 ? "hinten" : "ende";
+  if (anteil <= 0.75) return "hinten";
+  // "letzte" ist das Gegenstück zu "spitze": die wirklich letzten fünf Prozent.
+  return anteil <= 0.95 ? "ende" : "letzte";
 }
 
 /** Ein gewerteter Auftritt mit seinem Rang nach Werten im Starterfeld der Disziplin. */

@@ -6,12 +6,12 @@ import { buildLeagueRecordBook } from "@/lib/foundation/league-record-book";
 import { baueBesten, zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 
 /** Ein gewerteter Spieltag, 40 Starter in einer Disziplin; das eigene Team „M“ hat den Außenseiter „jaguar“. */
-function stand(mitKalender: boolean): GameState {
+function stand(mitKalender: boolean, jaguarWert = 0): GameState {
   const starter = Array.from({ length: 40 }, (_, i) => ({
     playerId: i === 0 ? "jaguar" : `p${i + 1}`,
     teamId: i === 0 ? "M" : "N",
     // Werte: jaguar ist auf dem Papier Letzter, landet aber auf Platz 2.
-    baseValue: i === 0 ? 0 : 41 - i,
+    baseValue: i === 0 ? jaguarWert : 41 - i,
     platz: i === 0 ? 2 : i === 1 ? 1 : i + 1,
   }));
   return {
@@ -86,6 +86,12 @@ describe("Rekorde mit Saisonkalender", () => {
     expect(zeile).toMatchObject({ playerId: "jaguar", rang: 1, anzeige: "2. von 40" });
     // Nebel: wo jemand auf dem Papier stand, steht nur als Stufe da.
     expect(zeile.zusatz).toContain("auf dem Papier ganz hinten");
+  });
+
+  it("unterscheidet weit hinten (80 %) von ganz hinten", () => {
+    // Wert 9,5 ist Rang 32 von 40.
+    const zeile = baueSaisonRekorde(stand(true, 9.5), [{ id: "climbing", name: "Climbing", achse: "SPE" } as never]).rekorde.find((r) => r.id === "groesste-ueberraschung")!.zeilen[0]!;
+    expect(zeile.zusatz).toContain("auf dem Papier weit hinten");
   });
 
   it("lässt alte Spiele, wie sie waren", () => {

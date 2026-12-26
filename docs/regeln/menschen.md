@@ -20,7 +20,9 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 - Kein Bildschirm (lesbare Chronik: Etappe 4). `seasonState.vereinsChronik[teamId]`, nur Kennungen, keine Texte.
 - Je Klub und Saison bleiben die 12 schwersten Einträge (Speicherrahmen, keine Spielregel).
 - Titel, Aufstieg und Karriereende werden am ersten Spieltag der Folgesaison nachgetragen.
-- `freundschaft_bund` und `bewaehrung` haben noch keine Quelle: M5 und M12 tragen sie über `chronikFortschreiben` ein.
+- `freundschaft_bund` kommt aus den Brief-Einträgen T33 „Zusammengewachsen“ im Ereignisbuch (auch KI-Klubs), je Paar und Saison
+  einmal; `matchdayId` ist der zuletzt gewertete Spieltag vor dem Brief.
+- `bewaehrung` hat noch keine Quelle: M12 trägt sie über `chronikFortschreiben` ein.
 
 ## Ansprache (M7a, Teil `gespraech`)
 
@@ -205,7 +207,7 @@ deren Knöpfen ausliefern. Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=staerke`.
 Kader-Schnitte am Spielstand vom 26.12. (591 Spieler, Form um 4 angehoben wie in neuen Spielen): bester gegen schlechtesten Klub
 5,1 Punkte Abstand (bisher 1,5). Rechnung `scripts/rechne-moral-form-staerke.ts`; keine Spiele und keine Saison gemessen.
 
-- **Offen:** Die KI stellt nicht nach Form und Moral auf (tat sie bisher auch nicht). Eignung endet bei 100, bei den allerbesten Werten
+- **Offen:** Eignung endet bei 100, bei den allerbesten Werten
   verpufft ein Plus (am Stand 72 von 11.820 Disziplin-Werten über 91).
 - **Prüffrage:** Auslöser jeder Spieltag; Entscheidung wen ansprechen, wem etwas versprechen, Formwoche, wen aufstellen; Folge Stärke
   in der Arena; Echo Ergebnis; KI spielt mit (gleiche Kurve, spricht an und setzt Formwochen).

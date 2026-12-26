@@ -94,6 +94,11 @@ describe("Arenabote: Sensation", () => {
     expect(m!.text).not.toContain("für niemanden");
   });
 
+  it("nennt die wirklich Letzten auf dem Papier beim Namen", () => {
+    const [m] = lies(lage({ sensation: { spielerId: "Bittersweet", platz: 20, rang: 235 } }));
+    expect(m!.text).toContain("zu den Allerletzten im Feld");
+  });
+
   it("nennt ohne bekanntes Geschlecht den Namen im Text nur einmal", () => {
     const [m] = lies(lage({ sensation: { spielerId: "Tidalwave", platz: 10, rang: 150 }, geschlecht: null }));
     expect(m!.text.match(/Tidalwave/g)).toHaveLength(1);

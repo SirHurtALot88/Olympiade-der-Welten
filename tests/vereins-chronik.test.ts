@@ -92,6 +92,32 @@ describe("Vereinschronik (M13)", () => {
     expect(chronikKandidaten(fremd, kontext)).toEqual([]);
   });
 
+  it("Bund aus dem Brief T33, je Paar und Saison einmal; Berichte und andere Nummern zaehlen nicht", () => {
+    const brief = (mehr: Record<string, unknown> = {}) => ({
+      katalogNr: "T33",
+      platz: "kabine",
+      art: "brief",
+      teamId: "A",
+      seasonId: "season-2",
+      spieltag: 2,
+      spielerId: "p1",
+      partnerId: "p2",
+      ...mehr,
+    });
+    const gs = spielstand({
+      seasonState: {
+        ereignisBuch: {
+          eintraege: [brief(), brief({ spieltag: 3 }), brief({ art: "bericht", platz: "nachtrag", partnerId: "p3" }), brief({ katalogNr: "T32", partnerId: "p4" })],
+        },
+      },
+    });
+    (gs.season as { matchdayIds?: string[] }).matchdayIds = ["md-1", "md-2", "md-3"];
+    const danach = chronikFortschreiben(gs, chronikKandidaten(gs, kontext));
+    expect(danach.seasonState.vereinsChronik!.A).toEqual([
+      { seasonId: "season-2", matchdayId: "md-1", art: "freundschaft_bund", ids: ["p1", "p2"], gewicht: 65 },
+    ]);
+  });
+
   it("bei Ueberlauf bleibt je Saison das Wichtigste, in der Reihenfolge des Eintragens", () => {
     const viele = Array.from({ length: CHRONIK_PRO_SAISON + 5 }, (_, i) => ({ teamId: "A", eintrag: eintrag(i, i === 0 ? 100 : i) }));
     const danach = chronikFortschreiben(spielstand(), viele);

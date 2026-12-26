@@ -133,7 +133,7 @@ const abloeseRekord = (gameState: GameState, nurSaison: string | null): BlRekord
 
 /* ---------- Größte Überraschung (nur Spiele mit Saisonkalender) ---------- */
 
-const PAPIER_WORT: Record<ReturnType<typeof papierStufe>, string> = { spitze: "an der Spitze", vorn: "vorn", mitte: "in der Mitte", hinten: "hinten", ende: "ganz hinten" };
+const PAPIER_WORT: Record<ReturnType<typeof papierStufe>, string> = { spitze: "an der Spitze", vorn: "vorn", mitte: "in der Mitte", hinten: "hinten", ende: "weit hinten", letzte: "ganz hinten" };
 
 /**
  * Die größten Sensationen der laufenden Saison (dieselbe Definition wie Arenabote und Spieltags-Seite, `lib/season/sensation.ts`).

@@ -65,5 +65,7 @@ describe("Sensation: Platz gegen Rang nach Werten", () => {
 
   it("nennt fuer die Anzeige nur eine Stufe", () => {
     expect([3, 40, 100, 160, 192].map((r) => papierStufe(r, 240))).toEqual(["spitze", "vorn", "mitte", "hinten", "ende"]);
+    // Nur die letzten fuenf Prozent sind "letzte" (Gegenstueck zu "spitze").
+    expect([228, 229, 235, 240].map((r) => papierStufe(r, 240))).toEqual(["ende", "letzte", "letzte", "letzte"]);
   });
 });

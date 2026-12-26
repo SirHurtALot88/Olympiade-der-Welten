@@ -78,7 +78,7 @@ export type Besten = {
 /** Die Ansicht gibt es nur in Spielen mit Saisonkalender. */
 export const zeigtDieBesten = (gameState: GameState | null | undefined): boolean => !!gameState && kalenderFuer(gameState) !== null;
 
-const PAPIER_WORT = { spitze: "Spitze", vorn: "Vorn", mitte: "Mitte", hinten: "Hinten", ende: "Ganz hinten" } as const;
+const PAPIER_WORT = { spitze: "Spitze", vorn: "Vorn", mitte: "Mitte", hinten: "Hinten", ende: "Weit hinten", letzte: "Ganz hinten" } as const;
 
 function papierAngabe(gameState: GameState, teamId: string, a: Auftritt): PapierAngabe {
   const verdeckt = !isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, teamId, a.playerId);

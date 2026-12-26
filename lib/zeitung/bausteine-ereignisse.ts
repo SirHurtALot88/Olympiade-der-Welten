@@ -44,6 +44,7 @@ const PAPIER: Record<ReturnType<typeof papierStufe>, string> = {
   mitte: "zum Mittelfeld",
   hinten: "zur hinteren Hälfte des Feldes",
   ende: "zum letzten Viertel des Feldes",
+  letzte: "zu den Allerletzten im Feld",
 };
 
 function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
