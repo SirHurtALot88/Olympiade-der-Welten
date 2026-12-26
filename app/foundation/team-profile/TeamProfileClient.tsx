@@ -9,6 +9,8 @@
 import { useMemo, useState } from "react";
 
 import TeamUeberblick, { type TeamProfilReiterId } from "@/app/foundation/team-ueberblick/TeamUeberblick";
+import { auslandKlubName, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf } from "@/lib/foundation/team-reiter-modell";
@@ -131,6 +133,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
           return { src: m.thumbSrc ?? m.src, initials: m.initials };
         }}
         logoVon={(teamId) => {
+          if (istAuslandKlubId(teamId)) return { src: auslandLogoUrl(teamId), initials: auslandKlubName(teamId)?.slice(0, 2).toUpperCase() ?? "" };
           const t = gs.teams.find((x) => x.teamId === teamId);
           const l = t ? getTeamLogoModel(t, { variant: "thumb" }) : null;
           return { src: l?.src ?? null, initials: l?.initials ?? "" };

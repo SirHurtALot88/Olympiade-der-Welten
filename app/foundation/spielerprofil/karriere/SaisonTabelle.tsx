@@ -251,7 +251,7 @@ const SPALTEN: Spalte[] = [
   {
     k: "team",
     kopf: "Team",
-    breite: 8.6,
+    breite: 11.8,
     seite: "li",
     erklaerung: "Verein der Saison",
     sort: (z) => z.teamName,
@@ -393,7 +393,7 @@ const SPALTEN: Spalte[] = [
         inhalt={
           <Liste
             titel={`Stärke · ${saisonKurz(z)}`}
-            hinweis={z.staerkeVerdeckt ? "Erst nach dem Scouting sichtbar." : z.staerke == null ? fehlt(z) : `Echter Schnitt der 12 Attribute: ${de(z.staerkeRoh)}. ${z.laeuft ? "Stand heute." : "Stand am Saisonende."}`}
+            hinweis={z.teilzeile && z.staerke == null && !z.staerkeSpanne ? fehlt(z) : z.staerkeVerdeckt ? "Erst nach dem Scouting sichtbar." : z.staerke == null ? fehlt(z) : `Echter Schnitt der 12 Attribute: ${de(z.staerkeRoh)}. ${z.laeuft ? "Stand heute." : "Stand am Saisonende."}`}
           />
         }
       >

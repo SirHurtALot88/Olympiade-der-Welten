@@ -119,7 +119,7 @@ export function StartKarriere({ modell, karriere, onTab, ohneLigaDaten = false }
                   <td className="spr-t" data-testid="spielerprofil-plaetze-zelle" title={PLATZ_ERKLAERUNG}>
                     {zeile.plaetze.top10 ?? "–"} · {zeile.plaetze.top25 ?? "–"} · {zeile.plaetze.top50 ?? "–"}
                   </td>
-                  <td className="spr-t">{marktwertGeld(zeile.marktwert, modell.marktwertSpanneSaison(zeile.marktwert, zeile.laeuft), 1)}</td>
+                  <td className="spr-t">{zeile.zeitraum && zeile.marktwert == null ? "–" : marktwertGeld(zeile.marktwert, modell.marktwertSpanneSaison(zeile.marktwert, zeile.laeuft), 1)}</td>
                 </tr>
               ))}
             </tbody>
