@@ -67,3 +67,10 @@ Briefe laufen als Katalognummer `KV1` im Postfach.
   Mit Porträt und Satz des wichtigsten Betroffenen; bei Karriereenden ein Knopf „Nachfolger suchen“ (Scouting).
 - **KI:** dieselbe Wahl nach denselben Fristen; Klubs mit Ersatzwunsch planen Käufe ohne den Spieler (`nachfolgerGesuchtFuer`).
 - Zahlen (`VORZEICHEN_ZAHLEN`, `KARRIERE_ZAHLEN.grosseSaison`) sind Vorschläge und ungemessen.
+
+## Derbys mit Wirkung (M4, Teil `derby`, Chris 26.12.)
+
+- Derby = dieselbe Erkennung wie beim Zuschauerfaktor (`lib/rivalries/derby.ts`, Intensität ab 2). Ausgang = Tagespunkte beider Klubs.
+- Fan-Stimmung: der Ergebnis-Anteil zählt ×1,5 (nicht beim Remis, und nie gegen die Richtung des Derbys).
+- Moral des Kaders: Sieg +2, Niederlage −2, verblasst über 4 Spieltage (Grund „Derby“). Keine Extrapunkte, alle Klubs gleich.
+- `seasonState.derbyBuch` hält die Derbys der laufenden Saison (auch Remis).

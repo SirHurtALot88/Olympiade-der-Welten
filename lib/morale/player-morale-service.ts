@@ -47,6 +47,7 @@ import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
 import { abschiedsZeile, freundschaftStandZeilen } from "@/lib/morale/freundschaft-moral";
+import { derbyMoralPunkte } from "@/lib/rivalries/derby";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
@@ -747,22 +748,27 @@ export function getMoraleRankThresholds(rankSpace: number) {
   };
 }
 
-function ereignisGrund(punkte: number): PlayerMoraleReason {
-  return { reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(punkte, 1), source: "ereignisse" };
+/** Verblassende Punkte, die nach der Mischung oben drauf kommen (gemeinsam in `ereignisPunkte`), je mit eigenem Grund. */
+function nachhallGruende(briefe: number, derby: number): PlayerMoraleReason[] {
+  const gruende: PlayerMoraleReason[] = [];
+  if (briefe) gruende.push({ reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(briefe, 1), source: "ereignisse" });
+  if (derby) gruende.push({ reasonId: "derby", label: "Derby", valueDelta: roundValue(derby, 1), source: "derby" });
+  return gruende;
 }
 
 /**
- * Punkte, die NACH der Mischung oben drauf kommen (Ereignis-Briefe, Abschied von Freunden): sie wirken sofort und voll, und der
+ * Punkte, die NACH der Mischung oben drauf kommen (Ereignis-Briefe, Derby, Abschied von Freunden): sie wirken sofort und voll, und der
  * gespeicherte Anteil wird vor der naechsten Mischung wieder abgezogen.
  */
 type MoralAufschlaege = { gruende: PlayerMoraleReason[]; ereignisPunkte: number; abschiedPunkte: number };
 
 function moralAufschlaege(gameState: GameState, playerId: string, teamId: string): MoralAufschlaege {
-  const ereignisPunkte = ereignisMoralPunkte(gameState, playerId);
+  const briefPunkte = ereignisMoralPunkte(gameState, playerId);
+  const derbyPunkte = derbyMoralPunkte(gameState, teamId);
   const abschied = abschiedsZeile(gameState, playerId, teamId);
   return {
-    gruende: [...(abschied ? [abschied] : []), ...(ereignisPunkte ? [ereignisGrund(ereignisPunkte)] : [])],
-    ereignisPunkte,
+    gruende: [...(abschied ? [abschied] : []), ...nachhallGruende(briefPunkte, derbyPunkte)],
+    ereignisPunkte: roundValue(briefPunkte + derbyPunkte, 1),
     abschiedPunkte: abschied?.valueDelta ?? 0,
   };
 }
@@ -842,7 +848,7 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
     renewalSalaryPreview: input.renewalSalaryPreview ?? null,
   });
 
-  // EREIGNISSE (22.12.) und ABSCHIED VON FREUNDEN (26.12.): kommen NACH der Mischung oben drauf (verblassen linear). Der gespeicherte
+  // EREIGNISSE (22.12.), DERBY und ABSCHIED VON FREUNDEN (26.12.): kommen NACH der Mischung oben drauf (verblassen linear). Der gespeicherte
   // Wert enthielt den Anteil der letzten Fortschreibung; er wird vor der Mischung abgezogen, sonst zaehlte er doppelt.
   const aufschlaege = moralAufschlaege(input.gameState, player.id, rosterEntry.teamId);
 
