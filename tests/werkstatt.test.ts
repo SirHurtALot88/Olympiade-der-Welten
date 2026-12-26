@@ -81,6 +81,16 @@ describe("Spieler-Werkstatt", () => {
     expect(zurueck.ok && zurueck.eintrag.geaendert).toBe(false);
   });
 
+  it("setzt „geprüft“ zurück, wenn die Geschichte geändert wird", () => {
+    const erster = ladeWerkstatt().eintraege[0]!;
+    aendereEintrag(erster.id, "geprueft", erster.werte, "chris");
+    const regler = aendereEintrag(erster.id, "speichern", { ...erster.werte, height: erster.werte.height === 5 ? 6 : 5 }, "chris");
+    expect(regler.ok && regler.eintrag.status).toBe("geprueft");
+    const text = aendereEintrag(erster.id, "speichern", { ...erster.werte, kurzzeile: "Neue Zeile" }, "chris");
+    expect(text.ok && text.eintrag.status).toBe("zur_pruefung");
+    expect(text.ok && text.eintrag.werte.kurzzeile).toBe("Neue Zeile");
+  });
+
   it("lässt nur Chris ändern", async () => {
     const { POST } = await import("@/app/api/werkstatt/pruefung/route");
     const erster = ladeWerkstatt().eintraege[0]!;
