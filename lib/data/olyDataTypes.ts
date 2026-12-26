@@ -5528,6 +5528,9 @@ export type AnspracheEintrag = {
 
 export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: string; playerId: string };
 
+/** M9b: `tief` = Spieltage in Folge unter der Schwelle; `seit` ("seasonId:matchdayId") = der Wechselwunsch ist offen. */
+export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null };
+
 export type KarriereVorzeichen = {
   seasonId: string;
   matchdayId: string;
@@ -5771,6 +5774,8 @@ export type SeasonState = {
   ansprachen?: AnspracheEintrag[];
   /** M9: angesetzte Formwochen. */
   formwochen?: FormwocheEintrag[];
+  /** M9b: Wechselwuensche nach tiefer Moral (lib/season/menschen/moral-verhalten.ts). */
+  wechselWuensche?: WechselwunschEintrag[];
   /** M11: wer uebers Aufhoeren nachdenkt und was der Klub darauf antwortet. Verraet keine verdeckten Werte. */
   karriereVorzeichen?: KarriereVorzeichen[];
   /** M12: Bewaehrungen beim Vorstand. */
