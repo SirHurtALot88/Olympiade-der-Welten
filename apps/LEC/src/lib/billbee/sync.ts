@@ -8,6 +8,7 @@ import { currentRate, loadRateHistory } from "../ads/rates";
 import { loadAdRate, loadEbayPromo } from "../orders/ebayPromo";
 import { effectiveAdRate, saleFees, windowFeeTotals, type FeeSale } from "../pricing/ebayFees";
 import { persistShopOrders, resolveSalesToArticles } from "../orders/persist";
+import { raeumeZusammengefuehrteAuf } from "../orders/zusammengefuehrt";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
 import { rarityFromTitle } from "../market/rarity";
@@ -147,6 +148,8 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   // Der allererste Lauf legt den Altbestand an: der gilt als gemeldet. Danach bleibt eine neu entdeckte Bestellung ungemeldet, damit sie aufs Handy kommt.
   const firstOrderImport = (await prisma.shopOrder.count()) === 0;
   await persistShopOrders(prisma, resolved, { markNotified: firstOrderImport, now, meta: extractOrderMeta(orders), cancelledRefs: cancelledOrderRefs(orders, excludeStates) });
+  // Bestellungen, die Billbee nicht mehr liefert (dort zusammengefasst): sonst zaehlen sie neben der Zielbestellung doppelt.
+  await raeumeZusammengefuehrteAuf(prisma, orders.map((o) => o.OrderNumber ?? o.BillBeeOrderId).filter((r) => r !== undefined && r !== null).map(String), since, now);
   // Einkaeufe aus Bestandszuwaechsen erkennen (nach dem Neuaufbau der Verkaeufe, damit zwischenzeitlich verkaufte Stueck mitzaehlen).
   const purchasesDetected = await recordPurchases(prisma, artikelPersist.stockIncreases, artikelPersist.previousApiRunAt, now);
 
