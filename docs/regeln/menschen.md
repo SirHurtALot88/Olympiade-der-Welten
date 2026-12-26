@@ -36,3 +36,17 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
 ## Gebaute Pakete
 
 - **M3 Zusammenwachsen** (`beziehungen`): `docs/design/zusammenwachsen-26-12.md`.
+
+## Teil „form“ (M9a, 26.12.)
+
+Zahlen sind Vorschläge und ungemessen (Rechnung über zehn Spieltage: `tests/form-lenken.test.ts`). Form-Punkte 0..100, eine Stufe = 15.
+
+- **Lieblingsdisziplin gespielt:** Formziel +8 (kommt je Spieltag mit 2,4 an). **Frisch** (Erschöpfung nach dem Einsatz ≤ 20): Formziel +6 (1,8).
+- **Pause:** gesund, nicht eingesetzt, Form unter 50: Rückkehr zur Mitte 35 % statt 15 % je Spieltag.
+- **Formwoche:** höchstens zwei Spieler je Team und Spieltag, gesetzt vor der Wertung; +12 Form (über 50 weich weniger, bei 75 noch 6), dafür an
+  diesem Spieltag nur der halbe Trainingszuwachs. Schreibweg `POST /api/training/formwoche`, noch ohne Bildschirm.
+- **Gewöhnung:** dieselbe Formwoche beim selben Spieler wirkt halb, ab der dritten ein Viertel (Training kostet weiter halb). Nach drei
+  Spieltagen ohne Formwoche wirkt sie wieder voll. Gilt für Mensch und KI; die KI setzt nur Spieler, bei denen sie voll wirkt.
+- **KI** (auch passive Klubs und delegiertes Training): Lieblingsdisziplin, Frische und Pause gelten von selbst; Formwoche für die zwei tiefsten
+  gesunden Spieler mit Form ≤ 30, nach dem Spieltag für den nächsten. Der Mensch überschreibt.
+- Module `lib/morale/form-lenken.ts`, `lib/morale/formwoche.ts`, Schritt `lib/season/menschen/form.ts`. Jeder Anteil steht im Form-Verlauf (`s`).

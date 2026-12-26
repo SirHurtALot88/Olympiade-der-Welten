@@ -33,6 +33,7 @@ import { sockelTag, wachstumsFaktorenFuer } from "@/lib/training/wachstums-forme
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
 import { leidenTrainingsFaktor } from "@/lib/leiden/leiden-wirkung";
 import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
+import { formwocheAngesetzt, FORMWOCHE_TRAININGS_FAKTOR } from "@/lib/morale/formwoche";
 import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type {
   GameState,
@@ -410,6 +411,12 @@ export function berechneSpieltagsZuwachs(input: {
     for (const attribut of Object.keys(zuwachs) as PlayerGeneratorAttributeName[]) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) * leidenFaktor, 4);
     for (const attribut of Object.keys(nebeneffekt) as PlayerGeneratorAttributeName[]) nebeneffekt[attribut] = rund((nebeneffekt[attribut] ?? 0) * leidenFaktor, 4);
     entfaltungSumme *= leidenFaktor;
+  }
+  // FORMWOCHE (26.12., Teil „form“, lib/morale/formwoche.ts): kostet an diesem Spieltag die Haelfte des Zuwachses.
+  if (formwocheAngesetzt(input.gameState, { playerId: input.player.id, teamId, matchdayId: input.spieltagId })) {
+    for (const attribut of Object.keys(zuwachs) as PlayerGeneratorAttributeName[]) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) * FORMWOCHE_TRAININGS_FAKTOR, 4);
+    for (const attribut of Object.keys(nebeneffekt) as PlayerGeneratorAttributeName[]) nebeneffekt[attribut] = rund((nebeneffekt[attribut] ?? 0) * FORMWOCHE_TRAININGS_FAKTOR, 4);
+    entfaltungSumme *= FORMWOCHE_TRAININGS_FAKTOR;
   }
   const zuwachsVorKappe = Object.values(zuwachs).reduce((a, b) => a + (b ?? 0), 0);
   // SAISON-DECKEL (13.12.): das Training des Tages darf den Rest der Saison nicht ueberschreiten (Stempel `saisonZuwachsDeckel`).

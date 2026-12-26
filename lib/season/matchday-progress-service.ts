@@ -6,6 +6,7 @@ import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { menschenNachSpieltag } from "@/lib/season/menschen-nach-spieltag";
+import { formLenkungFuerSpieltag } from "@/lib/morale/form-lenken";
 import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
 import { zeitungBeimSpieltagswechsel } from "@/lib/zeitung/archiv";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
@@ -460,6 +461,8 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
                 undefined,
                 // Regel E (Training je Spieltag): Ueberlastung drueckt die Form gering, mit Grund im Verlauf.
                 ueberlastungsAbzuegeFuerSpieltag(save.gameState, prepared.currentMatchdayId),
+                // Spur Menschen M9a (26.12., Teil „form“): Lieblingsdisziplin, Frische, Pause, Formwoche; ohne Regel `null`.
+                formLenkungFuerSpieltag(save.gameState, prepared.currentMatchdayId),
               ),
             }
           : {}),

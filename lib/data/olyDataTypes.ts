@@ -395,6 +395,8 @@ export type PlayerFormHistoryEntry = {
   ansprache?: number | null;
   /** Form-Regel v2 (28.11.): an diesem Spieltag verletzt gesperrt (Marke `w`); den Abzug traegt nur der erste Tag (`bremse`). */
   gesperrt?: boolean;
+  /** FORM LENKEN (26.12.): selbst beeinflusste Punkte dieses Spieltags (s. `PlayerFormVerlaufEintrag.s`). */
+  steuerung?: { l?: number; f?: number; p?: number; w?: number } | null;
 };
 
 /**
@@ -428,6 +430,8 @@ export type PlayerFormVerlaufEintrag = {
   w?: 1;
   /** Formpunkte aus der Ansprache an diesem Spieltag (lib/morale/ansprache.ts), schon in `f` enthalten. */
   g?: number;
+  /** FORM LENKEN (26.12., Teil „form“): zusaetzliche Punkte; l Lieblingsdisziplin, f frisch, p Pause, w Formwoche. */
+  s?: { l?: number; f?: number; p?: number; w?: number };
 };
 
 /** Ziel-Disziplin + Weg fuer das Training (Regel A). `weg` 0 = Primaerweg (Hauptattribut), 1/2 = Nebenweg. */

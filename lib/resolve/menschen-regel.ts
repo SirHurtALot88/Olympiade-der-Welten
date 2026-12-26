@@ -21,10 +21,12 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
 /**
  * DIE GEBAUTEN TEILE. Jedes Paket trägt hier seinen Namen ein, sobald es fertig ist (z. B. "derby"). Was hier nicht steht,
  * bekommt kein neues Spiel.
- *   "gespraech" = Ansprache an einen Spieler (M7a, lib/morale/ansprache.ts).
- *   "beziehungen"  M3 Zusammenwachsen (`lib/season/menschen/beziehungen.ts`)
+ *   "chronik" = Vereinschronik (M13, lib/chronik/vereins-chronik.ts)
+ *   "gespraech" = Ansprache an einen Spieler (M7a, lib/morale/ansprache.ts)
+ *   "beziehungen" = Zusammenwachsen (M3, lib/season/menschen/beziehungen.ts)
+ *   "form" = Form lenken (M9a, lib/morale/form-lenken.ts und formwoche.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form"];
 
 export type MenschenRegel = "alt" | "neu";
 
