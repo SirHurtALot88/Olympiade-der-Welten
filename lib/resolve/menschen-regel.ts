@@ -20,9 +20,10 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
 
 /**
  * DIE GEBAUTEN TEILE. Jedes Paket trägt hier seinen Namen ein, sobald es fertig ist (z. B. "derby"). Was hier nicht steht,
- * bekommt kein neues Spiel. Heute (M1, nur Fundament) noch leer.
+ * bekommt kein neues Spiel.
+ *   "beziehungen"  M3 Zusammenwachsen (`lib/season/menschen/beziehungen.ts`)
  */
-export const MENSCHEN_TEILE: readonly string[] = [];
+export const MENSCHEN_TEILE: readonly string[] = ["beziehungen"];
 
 export type MenschenRegel = "alt" | "neu";
 

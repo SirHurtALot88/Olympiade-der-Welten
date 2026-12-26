@@ -91,7 +91,8 @@ export function ergaenzeLoreBeziehungen(
   for (const { von: wer, zu, stufe } of gerichtet) {
     if (wer === zu || (spielerIds && (!spielerIds.has(wer) || !spielerIds.has(zu)))) continue;
     const zeile = von[wer];
-    if (zeile && (zeile[zu] || Object.keys(zeile).length >= BEZIEHUNG_MAX_JE_SPIELER)) continue;
+    // Mitspieler (`gemeinsam`) zaehlen nicht zu den 8, s. `kuerzeZeile` in spieler-beziehungen.ts.
+    if (zeile && (zeile[zu] || Object.values(zeile).filter((e) => !e.gemeinsam).length >= BEZIEHUNG_MAX_JE_SPIELER)) continue;
     if (!kopiert.has(wer)) {
       von[wer] = { ...zeile };
       kopiert.add(wer);
