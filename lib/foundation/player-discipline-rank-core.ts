@@ -470,11 +470,10 @@ export function resolveRosterEntry(
   playerId: string,
   activePlayerId?: string | null,
 ) {
-  if (activePlayerId) {
-    return rosters.find((entry) => entry.id === activePlayerId) ?? null;
-  }
-
-  return rosters.find((entry) => entry.playerId === playerId) ?? null;
+  // Passt die mitgegebene Kader-ID zu keinem Eintrag (Spieler gewechselt, oder ein Aufrufer reicht die Spieler-ID durch), zählt der
+  // Kader des Spielers: sonst stünde ein verkaufter Spieler als vertragslos da, obwohl ein Verein ihn hat.
+  const perId = activePlayerId ? rosters.find((entry) => entry.id === activePlayerId) : null;
+  return perId ?? rosters.find((entry) => entry.playerId === playerId) ?? null;
 }
 
 export function resolveTeam(

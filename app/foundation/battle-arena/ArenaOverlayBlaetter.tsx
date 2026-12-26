@@ -187,7 +187,7 @@ export function BlattSpieltagLive({
             <b>{discName}</b>
             <br />
             <small className="leise">
-              {eigeneGruppe ? "Vierergruppe" : massMarke} · {done ? "beendet" : p > 0 ? "läuft" : "vor dem Start"}
+              {eigeneGruppe ? (eigeneGruppe.reihe.length > 4 ? "Große Staffel" : "Vierergruppe") : massMarke} · {done ? "beendet" : p > 0 ? "läuft" : "vor dem Start"}
             </small>
           </span>
           <span className="r">

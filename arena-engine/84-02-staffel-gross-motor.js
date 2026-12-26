@@ -725,14 +725,23 @@
   }
 
   // ---- STAND UND ERGEBNIS ---------------------------------------------------------------------------------------------
+  // Rangfolge fuer die ANZEIGE (Rangturm, Schilder, Einblendungen; 25.12., Chris' Staffel-Meldung): dieselbe Ordnung wie das Endergebnis,
+  // erst die Rundenzahl im Ziel, dann wer die Linie frueher ueberquert. Ein schon fertiges ueberrundetes Team steht also HINTER den Teams,
+  // die in der letzten Runde noch laufen. Nach dem Sieger steht in `finishX` fest, wie viele Runden jedes Team noch bekommt. Der Motor liest das nie.
+  function sgAnzeigeReihe(S){
+    const runden=(t)=>t.fertig?t.laufRunden:(t.finishX==null?SG.runden:Math.round((t.finishX-SG.linieS)/S.L));
+    return S.teams.slice().sort((a,b)=>{
+      if(S.sieger==null)return b.P-a.P;
+      if(S.fertig&&a.fertig!==b.fertig)return a.fertig?-1:1;
+      const d=runden(b)-runden(a); if(d)return d;
+      if(a.fertig!==b.fertig)return a.fertig?-1:1;
+      return a.fertig?a.zielzeit-b.zielzeit:b.P-a.P;
+    });
+  }
   function staffelGrossStand(S0){
     const S=S0||staffelGrossZustand; if(!S)return null;
     const L=S.L, kurs=S.kurs;
-    const reihe=S.teams.slice().sort((a,b)=>{
-      if(a.fertig!==b.fertig)return a.fertig?-1:1;
-      if(a.fertig&&b.fertig)return (b.laufRunden-a.laufRunden)||(a.zielzeit-b.zielzeit);
-      return b.P-a.P;
-    });
+    const reihe=sgAnzeigeReihe(S);
     const vorn=reihe[0], vMit=Math.max(3,vorn?vorn.v:5);
     const teams=reihe.map((t,i)=>{
       const u=t.traeger, g=u.sg, ort=kurs.ortBei(g.sAbs,g.d), r=kurs.richtungBei(g.sAbs);

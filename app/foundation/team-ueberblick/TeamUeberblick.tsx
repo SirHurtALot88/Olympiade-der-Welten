@@ -428,7 +428,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                     <span className="tue-tz__wer">
                       <b>{t.name}</b>
                       <small>
-                        S{t.saisonNr} · {t.zugang ? "von" : "an"} {t.gegenueber}
+                        S{t.saisonNr} · {t.wann} · {t.zugang ? "von" : "an"} {t.gegenueber}
                       </small>
                     </span>
                     <span className="tue-tz__fee bc-t">
