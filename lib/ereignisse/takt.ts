@@ -245,12 +245,12 @@ function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
   return stand;
 }
 
-/** VERTRAGSGESPRAECH (M8): gefuehrt oder schon verlaengert = gehalten. Ein KI-Klub mit Wort fuehrt es bis zur Frist; Verletzung spielt keine Rolle. */
+/** VERTRAGSGESPRAECH (M8): ein vorgelegtes Angebot oder eine Verlaengerung haelt das Wort, fuer Mensch und KI gleich; Verletzung spielt keine Rolle. */
 function rechneGespraechAb(gameState: GameState, e: EreignisEintrag, z: EreignisZusage, gewertet: number): GameState {
   const verlaengert = (gameState.seasonState.contractEvents ?? []).some(
     (x) => x.eventType === "contract_renewed" && x.seasonId === gameState.season.id && x.teamId === e.teamId && x.playerId === z.spielerId,
   );
-  const gefuehrt = verlaengert || z.gespraech === true || (z.haelt === true && gewertet >= z.bisSpieltag);
+  const gefuehrt = verlaengert || z.gespraech === true;
   const imKader = gameState.rosters.some((r) => r.teamId === e.teamId && r.playerId === z.spielerId);
   const status = gefuehrt ? "gehalten" : !imKader ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
   if (status === "offen") return gameState;

@@ -3478,7 +3478,14 @@ export type RosterPromisedRole = "starter" | "rotation" | "bench" | "prospect";
 export type KaderRolle = "star" | "schluessel" | "stamm" | "rotation" | "ersatz" | "reserve";
 
 /** VERHANDLUNG-SPIELER: das Versprechen beim Wechsel (gespeichert am Kadereintrag); `quote` = erwarteter Anteil der gewerteten Spieltage, an denen er spielt. */
-export type RollenVersprechen = { rolle: KaderRolle; quote: number; seasonId: string; gegebenAm: string | null };
+export type RollenVersprechen = {
+  rolle: KaderRolle;
+  quote: number;
+  seasonId: string;
+  gegebenAm: string | null;
+  /** M8: aus der Ansprache zugesagt. In dieser Saison rechnet nur die Zusage im Ereignisbuch ab, keine eigene Einsatz-Forderung. */
+  ausAnsprache?: boolean;
+};
 
 export type RosterEntry = {
   id: string;

@@ -155,6 +155,8 @@ export function pruefeZusageAngebot(
 
   if (art === "rolle") {
     if (!rollenZusageWirkt(gameState)) return nein("Kaderrollen gibt es in diesem Spiel nicht.");
+    // Eine Rollenzusage je Saison: eine zweite wuerde die erste (und ihre Abrechnung) ueberschreiben.
+    if (eintrag.rollenVersprechen?.seasonId === gameState.season.id) return nein("Seine Rolle ist für diese Saison schon zugesagt.");
     if (tage < VERSPRECHEN.rolleMindestRest) return nein("Dafür ist die Saison zu weit fortgeschritten.");
     const heute = rolleHeute(gameState, input.teamId, player);
     const rolle = KADERROLLEN[rollenIndex(heute) - 1]?.key;
@@ -190,7 +192,7 @@ const titelVon = (plan: VersprechenPlan) =>
 
 const satzVon = (plan: VersprechenPlan) =>
   plan.art === "vertrag"
-    ? `Du hast ${plan.player.name} ein Vertragsgespräch bis Spieltag ${plan.bisSpieltag} zugesagt. Öffne dazu die Vertragsverlängerung.`
+    ? `Du hast ${plan.player.name} ein Vertragsgespräch bis Spieltag ${plan.bisSpieltag} zugesagt. Lege dazu in der Vertragsverlängerung ein Angebot vor.`
     : `Du hast ${plan.player.name} ${plan.einsaetze === 1 ? "einen Einsatz" : `${plan.einsaetze} Einsätze`} bis Spieltag ${plan.bisSpieltag} zugesagt.`;
 
 /** Bucht ein gepruefftes Versprechen: Zusage ins Ereignisbuch, Moral sofort, bei der Rolle auch die Kaderrolle. */
@@ -241,13 +243,13 @@ export function bucheVersprechen(
   };
   let stand = mitEreignisBuch(bucheMoral(gameState, [spielerId], plan.moral), [...ereignisEintraege(gameState), eintrag]);
   if (plan.rolle) {
-    const rollenVersprechen = { rolle: plan.rolle, quote: rollenInfo(plan.rolle).quote, seasonId: gameState.season.id, gegebenAm: eintrag.matchdayId };
+    const rollenVersprechen = { rolle: plan.rolle, quote: rollenInfo(plan.rolle).quote, seasonId: gameState.season.id, gegebenAm: eintrag.matchdayId, ausAnsprache: true };
     stand = { ...stand, rosters: stand.rosters.map((r) => (r.teamId === teamId && r.playerId === spielerId ? { ...r, rollenVersprechen } : r)) };
   }
   return stand;
 }
 
-/** Der Verlaengerungstisch dieses Spielers wurde geoeffnet: das zugesagte Vertragsgespraech hat stattgefunden. */
+/** Dem Spieler wurde ein Angebot vorgelegt (egal wie es ausgeht): das zugesagte Vertragsgespraech hat stattgefunden. */
 export function merkeVertragsGespraech(gameState: GameState, teamId: string, playerId: string): GameState {
   const offen = offeneZusagen(gameState, teamId).find((o) => o.zusage.art === "vertrag" && o.zusage.spielerId === playerId && !o.zusage.gespraech);
   if (!offen) return gameState;

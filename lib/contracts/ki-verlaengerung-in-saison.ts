@@ -33,6 +33,8 @@ import {
 import { mitGescheiterterVerlaengerung, scheiterGrundDerZeile } from "@/lib/contracts/verlaengerung-scheitern";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { vorvertragOffeneAngebote, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { merkeVertragsGespraech } from "@/lib/morale/versprechen";
+import { faelligeGespraeche } from "@/lib/morale/versprechen-kern";
 import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-persistence";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
@@ -86,6 +88,8 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
   // Nach der Nachlese (ein Spieltag nach der Mitte) ist alles entschieden.
   if (mitte && gespielt > nachleseSpieltag(gesamt)) return [];
   const rang = plan || mitte ? rangImKader(gameState) : null;
+  // VERSPRECHEN (M8): wem ein Vertragsgespraech zugesagt ist, den prueft der Klub sofort.
+  const zugesagt = faelligeGespraeche(gameState);
   return gameState.rosters.filter((entry) => {
     if ((entry.contractLength ?? 0) !== 1) return false;
     if (entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return false;
@@ -93,6 +97,7 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
     // VORVERTRAG (22.12.): um Spieler mit fremden Angeboten kaempft der eigene Klub erst, wenn sie entscheiden (`fuehreVorvertraegeAus`).
     if (vorvertragZugesagt(gameState, entry.playerId) || vorvertragOffeneAngebote(gameState, entry.playerId).length > 0) return false;
     if (verkaufVereinbart(gameState, entry.playerId)) return false;
+    if (zugesagt.has(`${entry.teamId}:${entry.playerId}`)) return true;
     const platz = rang?.get(entry.id);
     if (platz && mitte) return gespielt >= entscheidungsSpieltag(gesamt) || pruefSpieltagBisMitte(platz.rang, platz.kader, gesamt) === gespielt;
     if (platz) return kiPruefSpieltagNachRang(platz.rang, platz.kader, gesamt) === gespielt;
@@ -186,6 +191,8 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
     return ersatz !== null;
   };
 
+  // VERSPRECHEN (M8): wem hier wirklich ein Angebot vorgelegt wird; vermerkt am Ende, damit das Unterschreiben den Vermerk nicht ueberschreibt.
+  const angeboten: Array<{ teamId: string; playerId: string }> = [];
   for (const zeile of zeilen) {
     const save = persistence.getSaveById(input.saveId);
     if (!save) break;
@@ -225,6 +232,7 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       contractShape: zeile.recommendedContractShape,
     });
     if (!vorschau.ok) {
+      angeboten.push({ teamId: zeile.teamId, playerId: zeile.playerId });
       ergebnis.abgelehnt.push({ teamId: zeile.teamId, playerId: zeile.playerId, grund: vorschau.blockingReasons[0] ?? "blockiert" });
       gescheitert(vorschau.blockingReasons[0] ?? "blockiert");
       merkeAbgabe(zeile, vorschau.blockingReasons[0] ?? "blockiert");
@@ -236,6 +244,7 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       merkeAbgabe(zeile, UEBER_GEHALTSBUDGET);
       continue;
     }
+    angeboten.push({ teamId: zeile.teamId, playerId: zeile.playerId });
     const angewendet = applyContractRenewalAction({
       save,
       teamId: zeile.teamId,
@@ -277,6 +286,12 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       stand.gameState,
     );
     persistence.saveSingleplayerState(input.saveId, gameState);
+  }
+
+  const nachAngeboten = persistence.getSaveById(input.saveId);
+  if (nachAngeboten) {
+    const vermerkt = angeboten.reduce((zustand, a) => merkeVertragsGespraech(zustand, a.teamId, a.playerId), nachAngeboten.gameState);
+    if (vermerkt !== nachAngeboten.gameState) persistence.saveSingleplayerState(input.saveId, vermerkt);
   }
 
   deferred.flush();

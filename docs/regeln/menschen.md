@@ -49,7 +49,10 @@ Zahlen sind Vorschläge und ungemessen. Braucht die Ereignis-Briefe (`ereignisse
   halb, dann ein Viertel; der Bruch bleibt gleich teuer. Zusagen aus **Briefen** kosten beim Bruch mindestens doppelt so viel, wie die Antwort brachte.
 - **Nur Erfüllbares:** nicht bei Verletzung, nicht ohne genug Spieltage und Plätze, keine zweite offene Zusage derselben Art; Rolle nur, wo es
   Kaderrollen gibt; Vertragsgespräch nur, wenn gerade verlängert werden darf. Verletzung oder Sperre ist kein Bruch.
-- **Gehalten** ist das Vertragsgespräch, sobald der Verlängerungstisch des Spielers geöffnet wurde (oder verlängert ist).
+- **Gehalten** ist das Vertragsgespräch erst, wenn dem Spieler ein echtes Angebot vorliegt („Verhandeln“ am Tisch bzw. das Angebot der KI-
+  Verlängerung), egal wie es ausgeht, oder wenn verlängert ist. Die KI prüft zugesagte Spieler sofort; bietet sie nicht, ist das Wort gebrochen.
+- **Rolle:** in der Saison des Versprechens rechnet nur die Zusage ab (keine zusätzliche Einsatz-Forderung); Rolle und Gehaltsforderung
+  bleiben, ab der nächsten Saison gilt sie wie jede Rolle. Wer für die Saison schon eine Rollenzusage hat, bekommt keine zweite.
 - **Einsatzliste** zeigt das offene Versprechen mit der vorhandenen Marke; die automatische Aufstellung (KI und delegiert) zieht den Spieler vor.
 - **KI:** verspricht mit ihrer Ansprache, wenn die Moral unter 55 liegt (je Klub eins zur Zeit), und darf in Briefen zusagen. Ob sie Wort hält,
   entscheidet die Harmonie des Sportchefs (40 bis 90 %); wer es nicht hält, stellt ohne Rücksicht auf. Nie im Namen eines Menschen.

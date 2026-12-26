@@ -63,3 +63,39 @@ describe("POST /api/ansprache", () => {
     expect(await antwort.json()).toMatchObject({ reason: "stale_matchday" });
   }, ZEIT);
 });
+
+/** M8: die Vorschau beim Oeffnen des Verlaengerungstisches haelt kein Versprechen, erst das vorgelegte Angebot. */
+describe("POST /api/contracts/renewal und das zugesagte Vertragsgespraech", () => {
+  let raum: CoopRaum;
+  let playerId = "";
+  const zusage = () => createPersistenceService().getSaveById(raum.saveId)!.gameState.seasonState.ereignisBuch!.eintraege.find((e) => e.id === "v")!.zusage!;
+
+  beforeAll(() => {
+    resetDatabaseForTests();
+    const persistence = createPersistenceService();
+    const angelegt = persistence.createFreshSeasonOneSave({ name: "Gespraech-Vermerk" });
+    raum = erstelleCoopRaum(angelegt.saveId);
+    const gs = persistence.getSaveById(raum.saveId)!.gameState;
+    playerId = gs.players.find((p) => !gs.rosters.some((r) => r.playerId === p.id))!.id;
+    const rosters = [...gs.rosters, { id: "gespraech", teamId: raum.frankysTeam, playerId, contractLength: 1, salary: 6, upkeep: 6, purchasePrice: 10, currentValue: 10, joinedSeasonId: gs.season.id }];
+    const offen = { art: "vertrag" as const, spielerId: playerId, einsaetze: 0, spieltage: 3, abSpieltag: 1, bisSpieltag: 3, gehalten: 0, gebrochen: -8, status: "offen" as const, stand: 0 };
+    const eintrag = { id: "v", katalogNr: "V1", teamId: raum.frankysTeam, seasonId: gs.seasonState.seasonId, zusage: offen };
+    persistence.saveSingleplayerState(raum.saveId, { ...gs, gamePhase: "season_active", rosters, seasonState: { ...gs.seasonState, ereignisBuch: { version: 1, eintraege: [eintrag as never] } } });
+  }, ZEIT);
+
+  it("Vorschau allein zaehlt nicht, das vorgelegte Angebot schon", async () => {
+    const { POST } = await import("@/app/api/contracts/renewal/route");
+    const frage = (mehr: Record<string, unknown>) =>
+      POST(
+        new Request("http://localhost/api/contracts/renewal", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ saveId: raum.saveId, teamId: raum.frankysTeam, playerId, action: "renew", dryRun: true, ...mehr, ...schreibKontext(raum, raum.franky) }),
+        }),
+      );
+    expect((await frage({})).status).toBe(200);
+    expect(zusage().gespraech).toBeUndefined();
+    expect((await frage({ angebotVorgelegt: true })).status).toBe(200);
+    expect(zusage().gespraech).toBe(true);
+  }, ZEIT);
+});

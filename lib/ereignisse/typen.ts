@@ -98,7 +98,7 @@ export type EreignisZusage = EreignisZusageVorgabe & {
   rolle?: KaderRolle;
   /** KI-Klub: haelt er sein Wort (Charakter des Sportchefs)? `false` = die Aufstellung nimmt keine Ruecksicht darauf. */
   haelt?: boolean;
-  /** Nur bei `art: "vertrag"`: das Vertragsgespraech hat stattgefunden. */
+  /** Nur bei `art: "vertrag"`: dem Spieler wurde ein Angebot vorgelegt (egal mit welchem Ausgang). */
   gespraech?: boolean;
 };
 

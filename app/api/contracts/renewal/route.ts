@@ -32,6 +32,8 @@ type ContractRenewalBody = {
   /** Rolle & Klauseln vom Verhandlungstisch; `null` = Ausgangslage. Fehlt der Schluessel, bleiben die Zusagen wie sie sind. */
   vertragsPunkte?: unknown;
   dryRun?: boolean;
+  /** M8: der Manager hat am Tisch „Verhandeln“ gedrueckt (nicht nur die Vorschau geladen). */
+  angebotVorgelegt?: boolean;
   confirmToken?: string | null;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
@@ -145,8 +147,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // VERSPRECHEN (M8): wer den Verlaengerungstisch oeffnet, fuehrt das zugesagte Vertragsgespraech (einmaliger Vermerk, auch in der Vorschau).
-    if (action === "renew" && phaseGate.allowed) {
+    // VERSPRECHEN (M8): erst ein vorgelegtes Angebot („Verhandeln“) fuehrt das zugesagte Vertragsgespraech, nicht schon die Vorschau beim Oeffnen.
+    if (action === "renew" && body.angebotVorgelegt === true && phaseGate.allowed) {
       const vermerkt = merkeVertragsGespraech(save.gameState, teamId, playerId);
       if (vermerkt !== save.gameState) {
         persistence.saveSingleplayerState(saveId, vermerkt);

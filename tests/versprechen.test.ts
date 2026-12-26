@@ -9,7 +9,9 @@ import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { gibAnsprache, kiAnsprachen } from "@/lib/morale/ansprache";
+import { ROLLEN_VERSPRECHEN_QUELLE } from "@/lib/market/kaderrolle";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
+import { buildPlayerDemands } from "@/lib/morale/player-demands-service";
 import { merkeVertragsGespraech, pruefeZusageAngebot } from "@/lib/morale/versprechen";
 import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
 
@@ -150,7 +152,20 @@ describe("Versprechen: Rolle und Vertragsgespräch", () => {
     expect(einsatzVersprechenFuer(e.gameState, "M").get("p3")).toHaveLength(1);
   });
 
-  it("Gespräch: Tisch geöffnet oder verlängert hält das Wort, sonst Bruch doppelt", () => {
+  it("eine mitten in der Saison versprochene Rolle bucht keine zweite Forderung, ab der nächsten Saison schon", () => {
+    const e = gibAnsprache(spielstand(), { teamId: "M", playerId: "p3", ton: "loben", versprechen: "rolle" });
+    if (!e.ok) throw new Error(e.meldung);
+    const forderungen = (gs: GameState) => buildPlayerDemands(gs, "p3", "M").filter((d) => d.type === "appearances");
+    expect(forderungen(e.gameState)).toEqual([]);
+    expect(pruefeZusageAngebot(e.gameState, { teamId: "M", playerId: "p3", art: "rolle" }).ok).toBe(false);
+    const naechste = { ...e.gameState, season: { ...e.gameState.season, id: "s2" }, seasonState: { ...e.gameState.seasonState, seasonId: "s2" } };
+    expect(forderungen(naechste).map((d) => d.source)).toEqual([ROLLEN_VERSPRECHEN_QUELLE]);
+    // Der Bruch bucht genau einmal: nur die Zusage.
+    const vorher = moral(e.gameState, "p3");
+    expect(moral(abrechnen(e.gameState), "p3")).toBe(vorher - 12);
+  });
+
+  it("Gespräch: ein vorgelegtes Angebot oder verlängert hält das Wort, sonst Bruch doppelt, auch für die KI", () => {
     const gs = versprich(spielstand(), "vertrag");
     expect(moral(gs, "p1")).toBe(57);
     expect(zusageVon(gs)).toMatchObject({ art: "vertrag", bisSpieltag: 6, gebrochen: -8 });
@@ -158,6 +173,10 @@ describe("Versprechen: Rolle und Vertragsgespräch", () => {
     // Vor der Frist passiert nichts.
     expect(zusageVon(abrechnen(gs, 5)).status).toBe("offen");
     expect(moral(abrechnen(gs), "p1")).toBe(49);
+
+    // Auch ein KI-Klub, der Wort halten will, braucht das Angebot.
+    const wort = { ...gs, seasonState: { ...gs.seasonState, ereignisBuch: { version: 1 as const, eintraege: ereignisEintraege(gs).map((x) => ({ ...x, zusage: { ...x.zusage!, haelt: true } })) } } };
+    expect(zusageVon(abrechnen(wort)).status).toBe("gebrochen");
 
     const gefuehrt = merkeVertragsGespraech(gs, "M", "p1");
     expect(zusageVon(abrechnen(gefuehrt, 4)).status).toBe("gehalten");

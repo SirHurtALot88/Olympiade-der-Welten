@@ -35,6 +35,20 @@ export function kiHaeltWort(gameState: GameState, teamId: string, playerId: stri
   return saat(`wort|${aktuelleSaisonId(gameState)}|${teamId}|${playerId}`) % 100 < KI_HAELT.grund + KI_HAELT.jeHarmonie * harmonie;
 }
 
+/**
+ * Offene Vertragsgespraeche, die noch ein Angebot brauchen und die der Klub halten will (`teamId:playerId`). Die KI-Verlaengerung prueft
+ * diese Spieler sofort, statt auf ihren ueblichen Spieltag zu warten; erst ihr Angebot haelt das Wort.
+ */
+export function faelligeGespraeche(gameState: GameState): Set<string> {
+  const saison = aktuelleSaisonId(gameState);
+  return new Set(
+    ereignisEintraege(gameState).flatMap((e) => {
+      const z = e.zusage;
+      return e.seasonId === saison && z?.art === "vertrag" && z.status === "offen" && !z.gespraech && z.haelt !== false ? [`${e.teamId}:${z.spielerId}`] : [];
+    }),
+  );
+}
+
 /** Was die KI-Aufstellung (auch die delegierte eines Menschen) an diesem Spieltag fuer offene Versprechen zugibt. */
 export function versprechenAufstellungsZug(gameState: GameState, teamId: string, playerId: string, disziplinId: string, matchdayId: string | null | undefined): number {
   const id = matchdayId ?? gameState.matchdayState.matchdayId;
