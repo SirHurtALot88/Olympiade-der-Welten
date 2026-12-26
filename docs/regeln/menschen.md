@@ -55,7 +55,8 @@ Zahlen sind Vorschläge und ungemessen. Braucht die Ereignis-Briefe (`ereignisse
   bleiben, ab der nächsten Saison gilt sie wie jede Rolle. Wer für die Saison schon eine Rollenzusage hat, bekommt keine zweite.
 - **Einsatzliste** zeigt das offene Versprechen mit der vorhandenen Marke; die automatische Aufstellung (KI und delegiert) zieht den Spieler vor.
 - **KI:** verspricht mit ihrer Ansprache, wenn die Moral unter 55 liegt (je Klub eins zur Zeit), und darf in Briefen zusagen. Ob sie Wort hält,
-  entscheidet die Harmonie des Sportchefs (40 bis 90 %); wer es nicht hält, stellt ohne Rücksicht auf. Nie im Namen eines Menschen.
+  entscheidet die Harmonie des Sportchefs (40 bis 90 %). Ein Vertragsgespräch sagt ein worttreuer Klub nur zu, wenn er wirklich ein Angebot
+  vorlegen würde (`kiWuerdeAngebotVorlegen`), sonst verspricht er Einsätze oder Rolle; wer es nicht hält, stellt ohne Rücksicht auf. Nie im Namen eines Menschen.
 - Module `lib/morale/versprechen.ts`, `versprechen-kern.ts`; Abrechnung in `lib/ereignisse/takt.ts`.
 - **Prüffrage:** Auslöser Ansprache oder Brief; Entscheidung versprechen oder nicht; Folge Moral sofort, Bruch doppelt; Echo Einsatzliste,
   automatische Aufstellung, Klub-Verhältnis, Gehaltsforderung (Rolle); KI hält oder bricht.

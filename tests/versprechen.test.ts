@@ -13,7 +13,7 @@ import { ROLLEN_VERSPRECHEN_QUELLE } from "@/lib/market/kaderrolle";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
 import { buildPlayerDemands } from "@/lib/morale/player-demands-service";
 import { merkeVertragsGespraech, pruefeZusageAngebot } from "@/lib/morale/versprechen";
-import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
+import { kiHaeltWort, versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
 
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
 const stempel = { seasonId: "s1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
@@ -194,12 +194,23 @@ describe("Versprechen: Rolle und Vertragsgespräch", () => {
 
 describe("Versprechen: KI und Aufstellung", () => {
   it("ein KI-Klub verspricht dem Unzufriedenen und hält nach Charakter; nie im Namen eines Menschen", () => {
-    const gs = kiAnsprachen(spielstand({ moral: 30, delegiert: true }), { matchdayId: "md-4", auchDelegierte: true });
+    const gs = kiAnsprachen(spielstand({ moral: 30, delegiert: true }), { matchdayId: "md-4", auchDelegierte: true, legtAngebotVor: () => true });
     const eintraege = ereignisEintraege(gs);
     expect(eintraege.map((e) => e.teamId)).toEqual(["K"]);
     expect(typeof eintraege[0]!.zusage!.haelt).toBe("boolean");
     expect(eintraege[0]!.text).toBeUndefined();
-    expect(ereignisEintraege(kiAnsprachen(spielstand({ moral: 80 }), { matchdayId: "md-4", auchDelegierte: false }))).toEqual([]);
+    expect(ereignisEintraege(kiAnsprachen(spielstand({ moral: 80 }), { matchdayId: "md-4", auchDelegierte: false, legtAngebotVor: () => true }))).toEqual([]);
+  });
+
+  it("wer Wort hält, sagt ein Vertragsgespräch nur zu, wenn auch ein Angebot folgt; der Wortbrüchige sagt es trotzdem zu", () => {
+    const artOhneAngebot = (haelt: boolean) => {
+      // Der Charakter hängt an Klub und Spieler: einen Spieler mit dem gesuchten Wort nehmen.
+      const spielerId = Array.from({ length: 200 }, (_, i) => `k${i}`).find((id) => kiHaeltWort(spielstand(), "K", id) === haelt)!;
+      const gs = JSON.parse(JSON.stringify(spielstand({ moral: 30 })).replaceAll('"k1"', `"${spielerId}"`)) as GameState;
+      return zusageVon(kiAnsprachen(gs, { matchdayId: "md-4", auchDelegierte: false, legtAngebotVor: () => false }));
+    };
+    expect(artOhneAngebot(true)).toMatchObject({ haelt: true, art: "einsaetze" });
+    expect(artOhneAngebot(false)).toMatchObject({ haelt: false, art: "vertrag" });
   });
 
   it("die automatische Aufstellung zieht den Versprochenen vor, außer der Klub bricht sein Wort", () => {

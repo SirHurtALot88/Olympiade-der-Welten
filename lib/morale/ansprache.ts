@@ -17,7 +17,7 @@ import { antwortRechtVon } from "@/lib/ereignisse/takt";
 import { traitsVon } from "@/lib/market/kaderrolle";
 import { FORM_LERN_RATE } from "@/lib/morale/form-moral-modifikator";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
-import { bucheVersprechen, kiVersprechen, pruefeZusageAngebot, type VersprechenPlan } from "@/lib/morale/versprechen";
+import { bucheVersprechen, kiVersprechen, pruefeZusageAngebot, type LegtAngebotVor, type VersprechenPlan } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
@@ -262,7 +262,7 @@ function kiWahl(gameState: GameState, teamId: string, eintraege: AnspracheEintra
  * KI-Klubs sprechen wie ein Mensch: eine Ansprache je Spieltag. `auchDelegierte` nimmt Menschen mit delegiertem Bereich
  * „Ereignis-Briefe“ dazu (nur fuer den gerade gewerteten Spieltag: die KI fuellt, was der Mensch nicht gesetzt hat).
  */
-export function kiAnsprachen(gameState: GameState, input: { matchdayId: string; auchDelegierte: boolean }): GameState {
+export function kiAnsprachen(gameState: GameState, input: { matchdayId: string; auchDelegierte: boolean; legtAngebotVor: LegtAngebotVor }): GameState {
   if (!menschenTeilAktiv(gameState, "gespraech", input.matchdayId)) return gameState;
   const spieler = new Map(gameState.players.map((p) => [p.id, p]));
   let stand = gameState;
@@ -275,7 +275,7 @@ export function kiAnsprachen(gameState: GameState, input: { matchdayId: string; 
     if (!wahl) continue;
     // Versprechen (M8) geben nur KI-Klubs, nie die KI im Namen eines Menschen.
     const spieltag = (stand.season.matchdayIds?.indexOf(input.matchdayId) ?? -1) + 1;
-    const versprechen = recht === "ki" && spieltag > 0 ? kiVersprechen(stand, { teamId: team.teamId, playerId: wahl.playerId, moral: wahl.moral, spieltag }) : null;
+    const versprechen = recht === "ki" && spieltag > 0 ? kiVersprechen(stand, { teamId: team.teamId, playerId: wahl.playerId, moral: wahl.moral, spieltag, legtAngebotVor: input.legtAngebotVor }) : null;
     stand = bucheAnsprache(stand, { teamId: team.teamId, playerId: wahl.playerId, ton: wahl.ton, matchdayId: input.matchdayId, von: "ki", ...(versprechen ? { versprechen } : {}) });
   }
   return stand;
@@ -307,10 +307,10 @@ function wendeFormzielAn(gameState: GameState, matchdayId: string): GameState {
  * Nach dem Spieltag (Schritt „gespraech“): 1. KI fuellt den gewerteten Spieltag auf (delegierte Menschen und der erste
  * Spieltag), 2. Formziel wirkt, 3. KI-Klubs sprechen schon fuer den naechsten Spieltag.
  */
-export function anspracheNachSpieltag(gameState: GameState, input: { matchdayId: string; naechsterMatchdayId: string | null }): GameState {
+export function anspracheNachSpieltag(gameState: GameState, input: { matchdayId: string; naechsterMatchdayId: string | null; legtAngebotVor: LegtAngebotVor }): GameState {
   if (!menschenTeilAktiv(gameState, "gespraech", input.matchdayId)) return gameState;
-  let stand = kiAnsprachen(gameState, { matchdayId: input.matchdayId, auchDelegierte: true });
+  let stand = kiAnsprachen(gameState, { matchdayId: input.matchdayId, auchDelegierte: true, legtAngebotVor: input.legtAngebotVor });
   stand = wendeFormzielAn(stand, input.matchdayId);
-  if (input.naechsterMatchdayId) stand = kiAnsprachen(stand, { matchdayId: input.naechsterMatchdayId, auchDelegierte: false });
+  if (input.naechsterMatchdayId) stand = kiAnsprachen(stand, { matchdayId: input.naechsterMatchdayId, auchDelegierte: false, legtAngebotVor: input.legtAngebotVor });
   return stand;
 }
