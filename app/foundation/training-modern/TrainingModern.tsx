@@ -607,7 +607,7 @@ function nettoTabelle(z: TrainingZeile): TipTabelle {
     zeilen: [
       ["Training", vz(t.training, 1)],
       ["Spiel", vz(t.spiel, 1)],
-      ["Alter", vz(t.alter, 1)],
+      ["Von allein", vz(t.alter, 1)],
       ["Gesamt", vz(nettoSaison(z), 1)],
       ["Davon schon sicher", vz(t.sicher.gesamt, 1)],
     ],
@@ -854,6 +854,7 @@ function KaderTabelle({
             <small>
               <KlasseTag klasse={z.klasse} />
               {z.gesamt != null ? <span title="Stärke (Mittel der zwölf Attribute, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
+              {z.alter != null ? <span data-testid="training-kader-alter">{` · ${z.alter} J.`}</span> : ""}
             </small>
           </span>
         </span>
@@ -882,7 +883,7 @@ function KaderTabelle({
     },
     topf("training", "Training"),
     topf("spiel", "Spiel"),
-    topf("alter", "Alter"),
+    topf("alter", "Von allein"),
     {
       key: "netto",
       breite: "6.2em",
@@ -1132,23 +1133,14 @@ function ImBlick({
               ) : null}
             </span>
             {so ? (
+              // Schon gebucht, in denselben drei Töpfen wie die Kaderliste und das Profil (26.12.); die Prognose steht oben.
               <div className="te-vier">
-                <div>
-                  <small>Training</small>
-                  <b className={`bc-t ${ton(so.trainingTotal)}`}>{vz(so.trainingTotal, 1)}</b>
-                </div>
-                <div>
-                  <small>Leistung</small>
-                  <b className={`bc-t ${ton(so.performanceTotal)}`}>{vz(so.performanceTotal, 1)}</b>
-                </div>
-                <div>
-                  <small>Nebeneffekt</small>
-                  <b className={`bc-t ${ton(so.spilloverTotal)}`}>{vz(so.spilloverTotal, 1)}</b>
-                </div>
-                <div>
-                  <small>Abbau</small>
-                  <b className={`bc-t ${ton(-Math.abs(so.regressionTotal))}`}>{vz(-Math.abs(so.regressionTotal), 1)}</b>
-                </div>
+                {([["training", "Training"], ["spiel", "Spiel"], ["alter", "Von allein"], ["gesamt", "Gebucht"]] as const).map(([k, name]) => (
+                  <div key={k}>
+                    <small>{name}</small>
+                    <b className={`bc-t ${ton(zeile.toepfe.sicher[k])}`}>{vz(zeile.toepfe.sicher[k], 1)}</b>
+                  </div>
+                ))}
               </div>
             ) : (
               <p className="te-hinweis">Noch kein Spieltag im Budget.</p>
@@ -1351,7 +1343,7 @@ function SpielerAnsicht({
       [
         ["training", "Training"],
         ["spiel", "Spiel"],
-        ["alter", "Alter"],
+        ["alter", "Von allein"],
         ["gesamt", "Gesamt"],
       ] as const
     ).map(([k, text]): BcTableColumn<AttrZeile> => ({
