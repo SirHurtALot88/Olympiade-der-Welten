@@ -1,0 +1,39 @@
+{
+  "hinweis": "Voelker in der Passung (lib/beziehungen/passung.ts). Chris 23.12.: an klassische Fantasy anlehnen, Voidborn mag keiner, Elfen und Zwerge moegen sich nicht. Nur Paare, bei denen sich etwas aendert; alle anderen sind neutral. Aus dem Volk kommt je Paar hoechstens ein Punkt; gleiches Volk zaehlt +1. Vorgeschichte schlaegt Tabelle.",
+  "mehrzahl": {
+    "Alien": "Aliens",
+    "Animal": "Tiermenschen",
+    "Aqua": "Wasserwesen",
+    "Construct": "Konstrukte",
+    "Demon": "Dämonen",
+    "Divine": "Göttliche",
+    "Dragon": "Drachen",
+    "Dwarf": "Zwerge",
+    "Elf": "Elfen",
+    "Gnom": "Gnome",
+    "Goblin": "Goblins",
+    "Human": "Menschen",
+    "Lizard": "Echsen",
+    "Mutant": "Mutanten",
+    "Orc": "Orks",
+    "Plant": "Pflanzenwesen",
+    "Tauren": "Tauren",
+    "Voidborn": "Voidborn"
+  },
+  "gegenAlle": ["Voidborn"],
+  "feindlich": [
+    ["Divine", "Demon"],
+    ["Elf", "Dwarf"],
+    ["Elf", "Orc"],
+    ["Dwarf", "Dragon"],
+    ["Gnom", "Goblin"],
+    ["Plant", "Construct"]
+  ],
+  "verbunden": [
+    ["Elf", "Animal", "Plant"],
+    ["Orc", "Tauren"],
+    ["Dwarf", "Gnom"],
+    ["Aqua", "Lizard"],
+    ["Alien", "Mutant"]
+  ]
+}

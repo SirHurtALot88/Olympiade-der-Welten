@@ -34,6 +34,7 @@ import {
   PERSOENLICHKEIT_MINDEST_PASSUNG,
   begriffMerkmale,
   begriffPassung,
+  charakterAbstand,
   persoenlichkeitVon,
   persoenlichkeitsHerleitung,
   sichereMerkmale,
@@ -319,7 +320,7 @@ function eigenSicht(
         klasse: s.className ?? null,
         begriff: begriffFuer(x.begriff, s.gender),
         beziehung: stand ? beziehungsBild(stand, player.id, s.id, true) : null,
-        abstand: unterschiede.reduce((sum, u) => sum + u.d, 0) / PERSOENLICHKEITS_WERTE.length,
+        abstand: charakterAbstand(x.werte, p.werte),
         unterschied: strip(unterschiede[0]!),
         groesste: unterschiede.slice(0, 3).map(strip),
       };
