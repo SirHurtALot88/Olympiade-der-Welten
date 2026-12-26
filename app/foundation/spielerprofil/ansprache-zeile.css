@@ -25,7 +25,7 @@
 .spr .sps-versprechen-knopf i { font-style: normal; color: var(--bc-gold); }
 .spr .sps-versprechen-knopf.is-an, .spr .sps-versprechen-knopf:hover:not(:disabled), .spr .sps-versprechen-weg:hover:not(:disabled), .spr .sps-versprechen button:focus-visible { border-color: var(--bc-gold); }
 .spr .sps-versprechen button:disabled { opacity: 0.5; cursor: default; }
-.sps-versprechen-liste { position: absolute; z-index: 40; top: calc(100% + 0.5em); right: 0; display: grid; gap: 0.4em; width: 25em; padding: 0.6em; text-align: left; background: var(--bc-flaeche-1); border: 1px solid var(--bc-gold); border-radius: var(--bc-r); box-shadow: 0 0.8em 2em rgb(0 0 0 / 0.55); }
+.sps-versprechen-liste { position: absolute; z-index: var(--z-hover); top: calc(100% + 0.5em); right: 0; display: grid; gap: 0.4em; width: 25em; padding: 0.6em; text-align: left; background: var(--bc-flaeche-1); border: 1px solid var(--bc-gold); border-radius: var(--bc-r); box-shadow: 0 0.8em 2em rgb(0 0 0 / 0.55); }
 .spr .sps-versprechen-liste p { margin: 0 0.2em; cursor: default; }
 .spr .sps-versprechen-liste button { display: grid; gap: 0.15em; padding: 0.5em 0.8em; text-align: left; border: 1px solid var(--bc-linie-2); border-radius: 0.4em; background: var(--bc-flaeche-2); color: var(--bc-tinte); font: inherit; cursor: pointer; }
 .spr .sps-versprechen-liste button:hover:not(:disabled) { border-color: var(--bc-gold); }
