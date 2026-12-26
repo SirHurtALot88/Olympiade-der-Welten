@@ -37,16 +37,35 @@ export function derbyIntensitaetZwischen(gameState: GameState, teamId: string, g
   return derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0;
 }
 
-export type DerbyErgebnis = { rivaleTeamId: string; ausgang: DerbyEintrag["ausgang"] };
+/** Alle Teams, gegen die ein Derby zaehlt, die schaerfsten zuerst. */
+export function derbyGegner(gameState: GameState, teamId: string): string[] {
+  return gameState.teams
+    .map((t) => ({ teamId: t.teamId, name: t.name, intensitaet: derbyIntensitaetZwischen(gameState, teamId, t.teamId) }))
+    .filter((t) => t.teamId !== teamId && t.intensitaet >= DERBY_AB_INTENSITAET)
+    .sort((a, b) => b.intensitaet - a.intensitaet || a.name.localeCompare(b.name, "de"))
+    .map((t) => t.teamId);
+}
 
-/** Das gewertete Derby eines Teams an diesem Spieltag; `null` ohne Rivalen als Gegner oder ohne Wertung. */
-export function derbyAm(gameState: GameState, teamId: string, matchdayId: string): DerbyErgebnis | null {
+/** Der Derby-Gegner aus dem Spielplan dieses Spieltags, sonst `null` (Ankuendigung vor dem Spiel und Buchung lesen dieselbe Funktion). */
+export function derbyGegnerAm(gameState: GameState, teamId: string, matchdayId: string): string | null {
   const paarung = (gameState.seasonState.schedule ?? []).find(
     (f) => f.matchdayId === matchdayId && (f.homeTeamId === teamId || f.awayTeamId === teamId),
   );
   if (!paarung) return null;
-  const rivaleTeamId = paarung.homeTeamId === teamId ? paarung.awayTeamId : paarung.homeTeamId;
-  if (!rivaleTeamId || rivaleTeamId === teamId || derbyIntensitaetZwischen(gameState, teamId, rivaleTeamId) < DERBY_AB_INTENSITAET) return null;
+  const gegnerId = paarung.homeTeamId === teamId ? paarung.awayTeamId : paarung.homeTeamId;
+  if (!gegnerId || gegnerId === teamId || derbyIntensitaetZwischen(gameState, teamId, gegnerId) < DERBY_AB_INTENSITAET) return null;
+  return gegnerId;
+}
+
+/** Hover am Derby-Schild: was auf dem Spiel steht. */
+export const DERBY_ANSAGE = `Derby. Sieg: Kader +${DERBY_MORAL_PUNKTE} Moral, Niederlage: −${DERBY_MORAL_PUNKTE}.`;
+
+export type DerbyErgebnis = { rivaleTeamId: string; ausgang: DerbyEintrag["ausgang"] };
+
+/** Das gewertete Derby eines Teams an diesem Spieltag; `null` ohne Rivalen als Gegner oder ohne Wertung. */
+export function derbyAm(gameState: GameState, teamId: string, matchdayId: string): DerbyErgebnis | null {
+  const rivaleTeamId = derbyGegnerAm(gameState, teamId, matchdayId);
+  if (!rivaleTeamId) return null;
   const saison = aktuelleSaisonId(gameState);
   const wertungen = new Set(
     (gameState.seasonState.matchdayResults ?? [])

@@ -21,3 +21,4 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 - Fan-Stimmung: der Ergebnis-Anteil zählt ×1,5 (nicht beim Remis, und nie gegen die Richtung des Derbys).
 - Moral des Kaders: Sieg +2, Niederlage −2, verblasst über 4 Spieltage (Grund „Derby“). Keine Extrapunkte, alle Klubs gleich.
 - `seasonState.derbyBuch` hält die Derbys der laufenden Saison (auch Remis).
+- Ankündigung: Teamprofil zeigt jeden Derby-Gegner mit Schild „Derby“, die Taktik zeigt das Schild beim nächsten Gegner.

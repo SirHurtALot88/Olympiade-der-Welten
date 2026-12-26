@@ -1043,6 +1043,29 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.tsp-bt {
+  display: inline-flex;
+  gap: calc(0.35 * var(--tsu));
+  flex: none;
+}
+/* Viele Derbys (bis 12): zwei Spalten, nur Name und Schild. */
+.tsp-bez.is-eng {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: calc(0.9 * var(--tsu));
+}
+.tsp-bez.is-eng button {
+  padding: calc(0.2 * var(--tsu)) 0;
+}
+.tsp-bez.is-eng .tsp-bn b {
+  font-size: calc(0.92 * var(--tsu));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tsp-bez.is-eng .tsp-bn small {
+  display: none;
+}
 .tsp-fk {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));

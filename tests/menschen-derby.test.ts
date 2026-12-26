@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { stimmungNachSpieltag } from "@/lib/arena/arena-modell";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { derbyAm, derbyMoralPunkte, derbyStimmungFaktor, DERBY_MORAL_DAUER } from "@/lib/rivalries/derby";
+import { derbyAm, derbyGegner, derbyGegnerAm, derbyMoralPunkte, derbyStimmungFaktor, DERBY_MORAL_DAUER } from "@/lib/rivalries/derby";
 import { menschenDerby } from "@/lib/season/menschen/derby";
 
 const MATCHDAYS = ["md-1", "md-2", "md-3", "md-4", "md-5", "md-6", "md-7"];
@@ -74,6 +74,15 @@ describe("Derby mit Wirkung (M4)", () => {
     expect(stimmungNachSpieltag(50, 4, false, 0, 1.5)).toBeCloseTo(55.52);
     expect(stimmungNachSpieltag(50, 0, false, 0, 1.5)).toBeCloseTo(44.48);
     expect(stimmungNachSpieltag(50, 4, false, 0)).toBeCloseTo(53.68);
+  });
+
+  it("Ankuendigung: Derby-Gegner und das naechste Derby aus dem Spielplan", () => {
+    const gs = spielstand({});
+    expect(derbyGegner(gs, "B-B")).toEqual(["T-G"]);
+    expect(derbyGegner(gs, "A-A")).toEqual([]);
+    expect(derbyGegnerAm(gs, "T-G", "md-1")).toBe("B-B");
+    expect(derbyGegnerAm(gs, "A-A", "md-1")).toBeNull();
+    expect(derbyGegnerAm(gs, "B-B", "md-2")).toBeNull();
   });
 
   it("der Nachhall verblasst und endet mit der Saison", () => {

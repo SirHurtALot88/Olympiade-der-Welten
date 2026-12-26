@@ -28,6 +28,7 @@ import { auslastungFan, gesamtPlaetze } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { DERBY_ANSAGE, derbyGegner } from "@/lib/rivalries/derby";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
@@ -137,7 +138,30 @@ export default function TeamProfil({
   const binde = kapitaensBindeFuer(gameState, team.teamId);
   const rivalen = data?.relationships.rivals ?? [];
   const verbuendete = data?.relationships.allies ?? [];
-  const beziehungen = [...rivalen.slice(0, 3).map((r) => ({ ...r, art: "rivale" as const })), ...verbuendete.slice(0, 5 - Math.min(3, rivalen.length)).map((r) => ({ ...r, art: "verbuendet" as const }))].slice(0, 5);
+  // DERBY (26.12., Spur Menschen M4): mit der Regel steht JEDER Gegner auf der Tafel, gegen den ein Derby zaehlt (auch unter der
+  // Rivalen-Schwelle -4), sonst kaeme die Moral unangekuendigt. Ohne Regel bleibt die Tafel wie bisher.
+  const derbyRegel = menschenTeilAktiv(gameState, "derby");
+  const derbys = useMemo(() => (derbyRegel ? derbyGegner(gameState, teamId) : []), [derbyRegel, gameState, teamId]);
+  const rivalenZeilen = derbys.length
+    ? derbys.map((id) => {
+        const karte = rivalen.find((r) => r.teamId === id);
+        const gegner = gameState.teams.find((t) => t.teamId === id);
+        return {
+          teamId: id,
+          teamName: gegner?.name ?? id,
+          shortCode: gegner?.shortCode ?? id,
+          value: karte?.value ?? 0,
+          reasons: karte?.reasons ?? [],
+          art: karte ? ("rivale" as const) : ("derby" as const),
+        };
+      })
+    : rivalen.slice(0, 3).map((r) => ({ ...r, art: "rivale" as const }));
+  const freundZeilen = verbuendete
+    .filter((r) => !derbys.includes(r.teamId))
+    .slice(0, 5 - Math.min(3, rivalenZeilen.length))
+    .map((r) => ({ ...r, art: "verbuendet" as const }));
+  const beziehungen = [...rivalenZeilen, ...freundZeilen];
+  const eng = beziehungen.length > 5;
   const historie = (data?.history ?? []).slice(0, 6);
   const live = data?.history.find((h) => h.isLive) ?? null;
   const ligaText = live?.leagueTier ? formatLeagueTierLabel(live.leagueTier) : null;
@@ -402,7 +426,7 @@ export default function TeamProfil({
           {beziehungen.length === 0 ? (
             <p className="tsv-satz">{data ? "Noch keine Beziehungen zu anderen Teams." : "Beziehungen werden geladen …"}</p>
           ) : (
-            <ul className="tsp-bez" data-testid="team-beziehungen">
+            <ul className={eng ? "tsp-bez is-eng" : "tsp-bez"} data-testid="team-beziehungen">
               {beziehungen.map((b) => (
                 <li key={`${b.art}-${b.teamId}`}>
                   <button type="button" onClick={() => onOpenTeam(b.teamId)} title={b.reasons.map((r) => grundText(r, r)).join(" · ") || undefined}>
@@ -410,19 +434,28 @@ export default function TeamProfil({
                       <b><NamenLink als="span" onOpen={() => onOpenTeam(b.teamId)} titel={`${b.teamName} · Teamprofil öffnen`}>{b.teamName}</NamenLink></b>
                       <small>{grundText(b.reasons[0], b.shortCode)}</small>
                     </span>
-                    <span className={`tsm-tag ${b.art === "rivale" ? "w" : "g"}`}>
-                      {b.art === "rivale" ? "Rivale" : "Verbündet"} {b.value > 0 ? "+" : "−"}
-                      {de(Math.abs(b.value), 0)}
+                    <span className="tsp-bt">
+                      {derbys.includes(b.teamId) ? (
+                        <span className="tsm-tag a" data-testid="team-derby-schild" title={DERBY_ANSAGE}>Derby</span>
+                      ) : null}
+                      {b.art === "derby" || (eng && b.art === "rivale") ? null : (
+                        <span className={`tsm-tag ${b.art === "rivale" ? "w" : "g"}`}>
+                          {b.art === "rivale" ? "Rivale" : "Verbündet"} {b.value > 0 ? "+" : "−"}
+                          {de(Math.abs(b.value), 0)}
+                        </span>
+                      )}
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <p className="tsv-satz" data-testid="team-derby-satz">
-            Ein Derby füllt die Arena stärker.
-            {menschenTeilAktiv(gameState, "derby") ? " Ein Sieg gegen einen Rivalen hebt Moral und Fan-Stimmung stärker, eine Niederlage drückt sie stärker." : null}
-          </p>
+          {derbyRegel && derbys.length === 0 ? null : (
+            <p className="tsv-satz" data-testid="team-derby-satz">
+              Ein Derby füllt die Arena stärker.
+              {derbyRegel ? " Ein Sieg im Derby hebt Moral und Fan-Stimmung stärker, eine Niederlage drückt sie stärker." : null}
+            </p>
+          )}
         </div>
       </BcPanel>
 
