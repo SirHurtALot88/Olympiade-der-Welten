@@ -7,6 +7,8 @@
  * (Zusammenwachsen: Paket M3). Sie beruehrt keine Wertung.
  *
  * Jeder Grund zaehlt einen Punkt: ab +2 „passt“, ab -2 „reibt sich“, dazwischen „neutral“. Symmetrisch: A zu B = B zu A.
+ * Die gemeinsame Geschichte aus der Lore BESTIMMT das Urteil (Chris 26.12.: „die 2 hassen sich“ bei Shadowhunter und The Dark Lady,
+ * die vorher „neutral“ waren); das Wesen kann es nur innerhalb des Urteils abschwaechen.
  * Die Gruende nennen nie Zahlen (Charakterwerte fremder Spieler sind verdeckt).
  *
  * Gleiche Heimat und gleiche Gilde stehen im Konzept, fehlen hier noch: es gibt sie nicht als Feld am Spieler.
@@ -57,7 +59,7 @@ export type Passung = {
   punkte: number;
   wort: PassungWort;
   gruende: PassungGrund[];
-  /** Was die Vorgeschichte sagt (zaehlt keinen Punkt, sie steckt schon im Beziehungswert). */
+  /** Was die Vorgeschichte sagt, als Satz. Sie ist kein Punkt in `gruende`, sondern begrenzt `punkte` (und damit `wort`). */
   geschichte: string | null;
 };
 
@@ -69,16 +71,41 @@ export type PassungGeschichte = Pick<LorePaar, "aZuB" | "bZuA" | "anlass">;
 type Voelker = { mehrzahl: Record<string, string>; gegenAlle: string[]; feindlich: string[][]; verbunden: string[][] };
 const VOELKER = voelkerJson as Voelker;
 
-const GUTE_STUFEN: ReadonlySet<LoreStufe> = new Set<LoreStufe>(["bekannter", "freund", "bund"]);
+const FREUNDLICH: ReadonlySet<LoreStufe> = new Set<LoreStufe>(["freund", "bund"]);
 
-/** +1 verbindet, -1 trennt, 0 weder noch oder beides (eine Seite mag, die andere nicht). */
-function tonDerGeschichte(g: PassungGeschichte): -1 | 0 | 1 {
+type Urteil = {
+  /** Grenzen, die die Geschichte den Punkten setzt. */
+  von: number;
+  bis: number;
+  /** +1 verbindet, -1 trennt, 0 einseitig. */
+  ton: -1 | 0 | 1;
+};
+
+/**
+ * Was die Geschichte eines Paars am Urteil festlegt (Stufen der beiden Richtungen, eine kann fehlen):
+ *  - Erzfeindschaft auf einer Seite oder Rivalitaet ohne Freundschaft dagegen: reibt sich.
+ *  - Freundschaft oder Bund ohne Reibung oder Rivalitaet dagegen: passt.
+ *  - einer mag, der andere reibt sich: neutral.
+ *  - nur Bekanntschaft: nie „reibt sich“; nur Reibung: nie „passt“.
+ */
+function urteilDerGeschichte(g: PassungGeschichte): Urteil | null {
   const stufen = [g.aZuB, g.bZuA].filter((s): s is LoreStufe => s != null);
-  if (stufen.length === 0) return 0;
-  if (stufen.every((s) => GUTE_STUFEN.has(s))) return 1;
-  if (stufen.every((s) => !GUTE_STUFEN.has(s))) return -1;
-  return 0;
+  const freundlich = stufen.some((s) => FREUNDLICH.has(s));
+  const rivale = stufen.includes("rivale");
+  if (stufen.includes("erzfeind") || (rivale && !freundlich)) return { von: -Infinity, bis: -PASSUNG_SCHWELLE, ton: -1 };
+  if (freundlich && (rivale || stufen.includes("reibung"))) return { von: 1 - PASSUNG_SCHWELLE, bis: PASSUNG_SCHWELLE - 1, ton: 0 };
+  if (freundlich) return { von: PASSUNG_SCHWELLE, bis: Infinity, ton: 1 };
+  const bekannt = stufen.includes("bekannter");
+  const reibung = stufen.includes("reibung");
+  if (bekannt === reibung) return null;
+  return bekannt ? { von: 1 - PASSUNG_SCHWELLE, bis: Infinity, ton: 1 } : { von: -Infinity, bis: PASSUNG_SCHWELLE - 1, ton: -1 };
 }
+
+const GESCHICHTE_SATZ: Readonly<Record<Urteil["ton"], string>> = {
+  [-1]: "Ihre Geschichte trennt",
+  0: "Ihre Geschichte ist einseitig",
+  1: "Ihre Geschichte verbindet",
+};
 
 /** Hoechstens ein Punkt aus dem Volk. Gleiches Volk geht vor (auch zwei Voidborn halten zusammen). */
 function volkGrund(a: string | null | undefined, b: string | null | undefined): PassungGrund | null {
@@ -125,27 +152,25 @@ export type PassungSeite = { werte: PersoenlichkeitsWerte; race?: string | null;
 export function passungAusWerten(a: PassungSeite, b: PassungSeite, optionen: { geschichte?: PassungGeschichte | null } = {}): Passung {
   const gruende = charakterGruende(a.werte, b.werte);
   const geschichte = optionen.geschichte ?? null;
-  const ton = geschichte ? tonDerGeschichte(geschichte) : 0;
+  const urteil = geschichte ? urteilDerGeschichte(geschichte) : null;
 
+  // Ein Volk-Punkt gegen die Geschichte entfaellt.
   const volk = volkGrund(a.race, b.race);
-  if (volk && ton !== -volk.punkte) gruende.push(volk);
+  if (volk && urteil?.ton !== -volk.punkte) gruende.push(volk);
 
   const moral = [moralVon(a.alignment), moralVon(b.alignment)];
   if (moral.includes("G") && moral.includes("B")) gruende.push({ id: "gut-boese", punkte: -1, text: "Gesinnung gut gegen böse" });
 
   // Erst was verbindet, dann was trennt; innerhalb in fester Reihenfolge.
   gruende.sort((x, y) => y.punkte - x.punkte);
-  const punkte = gruende.reduce((s, g) => s + g.punkte, 0);
+  const summe = gruende.reduce((s, g) => s + g.punkte, 0);
+  const punkte = urteil ? Math.max(urteil.von, Math.min(urteil.bis, summe)) : summe;
   // Chris' eigene Paare beginnen ihren Anlass selbst mit „Aus der Vorgeschichte: “.
   const anlass = geschichte?.anlass.replace(/^Aus der Vorgeschichte: /, "");
-  const vorgeschichte = geschichte && ton !== 0 ? `${ton > 0 ? "Vorgeschichte verbindet" : "Vorgeschichte trennt"}: ${anlass}` : null;
-  return { punkte, wort: passungWortFuer(punkte), gruende, geschichte: vorgeschichte };
+  return { punkte, wort: passungWortFuer(punkte), gruende, geschichte: urteil ? `${GESCHICHTE_SATZ[urteil.ton]}: ${anlass}` : null };
 }
 
-/**
- * Die Passung zweier Spieler. `geschichte` = ihr Paar aus den Spielergeschichten (falls es eines gibt): sagt sie das Gegenteil der
- * Voelker-Tabelle, gilt die Geschichte und der Volk-Punkt entfaellt.
- */
+/** Die Passung zweier Spieler. `geschichte` = ihr Paar aus den Spielergeschichten (falls es eines gibt), sie bestimmt das Urteil. */
 export function passungVon(a: PassungSpieler, b: PassungSpieler, optionen: { geschichte?: PassungGeschichte | null } = {}): Passung {
   const seite = (p: PassungSpieler): PassungSeite => ({ werte: persoenlichkeitVon(p).werte, race: p.race, alignment: p.alignment });
   return passungAusWerten(seite(a), seite(b), optionen);

@@ -114,23 +114,63 @@ describe("passung: Volk", () => {
 
 describe("passung: Vorgeschichte", () => {
   const geschichte = (aZuB: LorePaar["aZuB"], bZuA: LorePaar["bZuA"]) => ({ aZuB, bZuA, anlass: "alte Sache" });
-  const volk = (a: string, b: string, g: ReturnType<typeof geschichte>) => paar({}, {}, { race: a }, { race: b }, { geschichte: g });
+  /** Paar mit einem reinen Charakter-Urteil von +3, 0 oder -3, dazu die Geschichte. */
+  const mit = (charakter: -3 | 0 | 3, aZuB: LorePaar["aZuB"], bZuA: LorePaar["bZuA"]) => {
+    const g = { geschichte: geschichte(aZuB, bZuA) };
+    if (charakter === 3) return paar({ TEA: 70, FUE: 70 }, { TEA: 70, FUE: 30 }, { race: "Elf" }, { race: "Elf" }, g);
+    if (charakter === -3) return paar({ AGG: 70, FAI: 70 }, { AGG: 70, FAI: 30 }, { alignment: "R-G" }, { alignment: "C-B" }, g);
+    return paar({}, {}, {}, {}, g);
+  };
 
-  it("schlägt die Völker-Tabelle, wenn sie das Gegenteil sagt", () => {
-    expect(volk("Elf", "Dwarf", geschichte("freund", "bund")).punkte).toBe(0);
-    expect(volk("Elf", "Elf", geschichte("erzfeind", null)).punkte).toBe(0);
-    expect(volk("Elf", "Dwarf", geschichte("rivale", "rivale")).punkte).toBe(-1);
-    expect(volk("Elf", "Dwarf", geschichte("freund", "rivale")).punkte).toBe(-1);
+  it("Feindschaft heißt reibt sich, auch wenn das Wesen passt", () => {
+    expect(mit(0, "erzfeind", "rivale")).toMatchObject({ punkte: -2, wort: "reibt-sich" });
+    expect(mit(3, "rivale", "rivale").wort).toBe("reibt-sich");
+    expect(mit(3, "rivale", null).wort).toBe("reibt-sich");
+    expect(mit(3, "erzfeind", "freund").wort).toBe("reibt-sich");
+    expect(mit(-3, "rivale", "rivale").punkte).toBe(-3);
   });
 
-  it("gibt selbst keinen Punkt, steht aber als Satz dabei", () => {
-    const p = volk("Human", "Orc", geschichte("freund", "freund"));
-    expect(p.punkte).toBe(0);
-    expect(p.geschichte).toBe("Vorgeschichte verbindet: alte Sache");
-    expect(volk("Human", "Orc", geschichte("reibung", null)).geschichte).toBe("Vorgeschichte trennt: alte Sache");
-    expect(volk("Human", "Orc", geschichte("freund", "rivale")).geschichte).toBeNull();
+  it("Liebe, Familie und Freundschaft heißen passt, auch wenn das Wesen reibt", () => {
+    expect(mit(-3, "bund", "bund")).toMatchObject({ punkte: 2, wort: "passt" });
+    expect(mit(-3, "freund", null).wort).toBe("passt");
+    expect(mit(-3, "freund", "bekannter").wort).toBe("passt");
+    expect(mit(3, "freund", "freund").punkte).toBe(3);
+  });
+
+  it("einseitig (einer mag, der andere reibt sich) bleibt neutral", () => {
+    for (const gegen of ["rivale", "reibung"] as const) {
+      for (const charakter of [-3, 0, 3] as const) expect(mit(charakter, "freund", gegen).wort, `${gegen} ${charakter}`).toBe("neutral");
+    }
+  });
+
+  it("Bekanntschaft verhindert nur „reibt sich“, Reibung nur „passt“", () => {
+    expect(mit(-3, "bekannter", "bekannter").wort).toBe("neutral");
+    expect(mit(3, "bekannter", null).wort).toBe("passt");
+    expect(mit(3, "reibung", "reibung").wort).toBe("neutral");
+    expect(mit(-3, "reibung", null).wort).toBe("reibt-sich");
+    expect(mit(-3, "bekannter", "reibung").wort).toBe("reibt-sich");
+  });
+
+  it("steht als Satz dabei, und ein Volk-Punkt dagegen entfällt", () => {
+    expect(mit(0, "freund", "freund").geschichte).toBe("Ihre Geschichte verbindet: alte Sache");
+    expect(mit(0, "rivale", null).geschichte).toBe("Ihre Geschichte trennt: alte Sache");
+    expect(mit(0, "freund", "rivale").geschichte).toBe("Ihre Geschichte ist einseitig: alte Sache");
+    expect(mit(0, null, null).geschichte).toBeNull();
+    const volk = (a: string, b: string, stufe: LorePaar["aZuB"]) => paar({}, {}, { race: a }, { race: b }, { geschichte: geschichte(stufe, stufe) });
+    expect(volk("Elf", "Dwarf", "bund").gruende).toEqual([]);
+    expect(volk("Elf", "Elf", "erzfeind").gruende).toEqual([]);
     const vonChris = { aZuB: "bund" as const, bZuA: "bund" as const, anlass: "Aus der Vorgeschichte: Verlobt." };
-    expect(volk("Human", "Human", vonChris).geschichte).toBe("Vorgeschichte verbindet: Verlobt.");
+    expect(paar({}, {}, {}, {}, { geschichte: vonChris }).geschichte).toBe("Ihre Geschichte verbindet: Verlobt.");
+  });
+
+  it("echte Paare: die Feinde reiben sich, die Verlobten passen", () => {
+    const paare = loreBeziehungPaare();
+    const nachschlagen = passungGeschichten(paare);
+    const leer = { werte: werte() };
+    const wort = (a: string, b: string) => passungAusWerten(leer, leer, { geschichte: nachschlagen(a, b) }).wort;
+    expect(wort("player-0705-shadowhunter", "player-1001-the-dark-lady")).toBe("reibt-sich");
+    const verlobt = paare.find((p) => p.anlass === "Aus der Vorgeschichte: Verlobt.")!;
+    expect(wort(verlobt.a, verlobt.b)).toBe("passt");
   });
 
   it("wird je Paar in beliebiger Reihenfolge gefunden und richtig herum gedreht", () => {
