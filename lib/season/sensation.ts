@@ -8,6 +8,7 @@
  *     (`baseValue`, ohne Form, Karten, Zurufe) ordnet. 1 = stärkster auf dem Papier.
  *   - Platz: `rankInDiscipline`, wie ihn Spieltagswertung, Profil und Medaillen zeigen.
  * Das Starterfeld sind alle Einsätze dieser Disziplin an diesem Spieltag, über alle Ligen.
+ * Wer sich an diesem Spieltag verletzt hat, ist kein Absturz: der Grund ist dann bekannt.
  *
  * NEBEL: `rangNachWert` verrät die Stärke fremder Spieler. Wer ihn anzeigt, nennt nur eine grobe Stufe
  * (`papierStufe`), nie die Zahl (`docs/regeln/wertung-spieler.md`, Erklär-Satz).
@@ -73,6 +74,9 @@ export function abweichungenAm(gameState: GameState, matchdayId: string, seasonI
     jeDisziplin.set(p.disciplineId, liste);
   }
 
+  const verletzt = new Set(
+    (gameState.seasonState.injuryEvents ?? []).filter((e) => e.seasonId === seasonId && e.matchdayId === matchdayId && e.result === "injured").map((e) => e.playerId),
+  );
   const aus: Abweichung[] = [];
   const g = SENSATION_GRENZEN;
   for (const [disciplineId, starter] of jeDisziplin) {
@@ -88,7 +92,7 @@ export function abweichungenAm(gameState: GameState, matchdayId: string, seasonI
       const art =
         platz <= feld * g.sensationPlatz && sprung >= g.sensationSprung
           ? "sensation"
-          : rangNachWert <= feld * g.absturzRang && platz >= feld * g.absturzPlatz
+          : rangNachWert <= feld * g.absturzRang && platz >= feld * g.absturzPlatz && !verletzt.has(p.playerId)
             ? "absturz"
             : null;
       if (art) aus.push({ art, seasonId, matchdayId, disciplineId, playerId: p.playerId, teamId: p.teamId, platz, rangNachWert, feld, sprung });

@@ -106,6 +106,13 @@ function fuelle(lage: Lage, neben: Lage | null, vorige: ReadonlyMap<string, Plat
     gewaehlt.push({ k, platz, fest: true });
     offeneSlots.splice(offeneSlots.indexOf(platz), 1);
   }
+  // Was ein Brief versprochen hat, steht fest, bevor die uebrigen Plaetze vergeben werden.
+  for (const k of alle.filter((c) => c.pflicht)) {
+    const platz = k.plaetze.find((p) => offeneSlots.includes(p));
+    if (!platz) continue;
+    gewaehlt.push({ k, platz, fest: true });
+    offeneSlots.splice(offeneSlots.indexOf(platz), 1);
+  }
   const zMal = () => new Set(gewaehlt.map((g) => g.k.z));
   const zuOft = (k: Kandidat) =>
     k.klubs.some((id) => gewaehlt.filter((g) => g.platz !== "B" && g.k.klubs.includes(id)).length >= 2) ||

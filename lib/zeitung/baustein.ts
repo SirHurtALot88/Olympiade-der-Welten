@@ -18,6 +18,8 @@ export type Kandidat = {
   ereignis?: boolean;
   /** Neue Auswahl: in diesem Fall zu klein, um gemeldet zu werden. */
   beiwerk?: boolean;
+  /** Muss gedruckt werden, wenn auf seinen Plaetzen etwas frei ist: ein Brief hat es versprochen. */
+  pflicht?: boolean;
 };
 
 export type Lage = {

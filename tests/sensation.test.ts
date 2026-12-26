@@ -46,6 +46,12 @@ describe("Sensation: Platz gegen Rang nach Werten", () => {
     expect(sensationenAm(stand(240, [{ id: "c", wert: wertFuerRang(130), platz: 12 }]), "matchday-12")).toHaveLength(0);
   });
 
+  it("nennt einen am selben Spieltag Verletzten nicht Absturz", () => {
+    const gs = stand(240, [{ id: "favorit", wert: wertFuerRang(3), platz: 180 }]);
+    gs.seasonState.injuryEvents = [{ seasonId: "season-1", matchdayId: "matchday-12", playerId: "favorit", result: "injured" }] as GameState["seasonState"]["injuryEvents"];
+    expect(abstuerzeAm(gs, "matchday-12")).toEqual([]);
+  });
+
   it("meldet den Absturz eines Favoriten", () => {
     const gs = stand(240, [{ id: "favorit", wert: wertFuerRang(3), platz: 180 }]);
     expect(abstuerzeAm(gs, "matchday-12")).toMatchObject([{ playerId: "favorit", rangNachWert: 3, platz: 180 }]);

@@ -115,6 +115,7 @@ describe("Arenabote: Antworten auf Briefe", () => {
       }),
     ).filter((x) => x.z.startsWith("K04"));
     expect(m).toHaveLength(1);
+    expect(ereignisKandidaten(lage({ eintraege: [stichelt("P-C", "Royal Court")] }), false).find((k) => k.z === "K04")?.pflicht).toBe(true);
     for (const name of ["Pirate Crew", "Zero Heroes", "Hostile Takeover"]) expect(`${m[0]!.titel} ${m[0]!.text}`).toContain(name);
   });
 
@@ -154,6 +155,11 @@ describe("Arenabote: Fortsetzung", () => {
 
   it("liest nie die Merkliste eines Menschen", () => {
     expect(damals({ ausgaben, wishlist: zettel(["Hostile Takeover", "Zero Heroes"]), menschen: ["Zero Heroes"] })).toEqual([]);
+  });
+
+  it("erzaehlt dieselbe Geschichte nur einmal weiter", () => {
+    const schon = [...ausgaben, { nr: 11, meldungen: [{ z: "K03", spieler: ["Arogur"] } as unknown as Meldung] }];
+    expect(damals({ ausgaben: schon, wishlist: zettel(["Hostile Takeover", "Zero Heroes"]) })).toEqual([]);
   });
 
   it("wartet mit dem Interesse mindestens zwei Spieltage", () => {

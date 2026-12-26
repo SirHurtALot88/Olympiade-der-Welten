@@ -87,7 +87,7 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
           ]);
           const trikot = P.er ? satz`${P.ErOderName} tritt für ${K.akk} an.` : satz`Jubeln ${K.v("darf", "dürfen")} ${K.nom}.`;
           if (platz !== "A") return { titel, text: [satz`${papier}${pp} ${trikot}`], bild: P.bild };
-          return { titel, unter: satz`${pointe}`, text: [satz`${papier}${pp}`, trikot], bild: P.bild, zitat: zitatVon(lage, P) };
+          return { titel, unter: satz`${pointe}`, text: [satz`${papier}${pp}`, trikot], bild: P.bild, zitat: zitatVon(lage, P, 0, K.id) };
         },
       },
     ];
@@ -164,7 +164,10 @@ function k03Fortsetzung({ lage, eigene }: Umfeld): Kandidat[] {
     const P = lage.saison.spieler(f.spielerId);
     const abstand = lage.nr - f.nr;
     const damalsTag = lage.saison.tage.find((t) => t.nr === f.nr);
-    if (!P || abstand < 1 || !damalsTag) continue;
+    // Jede Geschichte wird einmal weitererzaehlt, und nur solange sie frisch ist.
+    if (!P || abstand < 1 || abstand > 4 || !damalsTag || fortgesetztSeit(lage, f.spielerId, f.nr)) continue;
+    // Nach einem Absturz zaehlt nur der naechste Einsatz.
+    if (f.art === "K02" && lage.saison.tage.some((t) => t.nr > f.nr && t.nr < lage.nr && t.alleAuftritte.some((a) => a.spielerId === f.spielerId))) continue;
     const damals = abweichungenAm(gs, damalsTag.matchdayId).find((a) => a.playerId === f.spielerId && (a.art === "sensation") === (f.art === "K01"));
     if (!damals) continue;
     const dzDamals = lage.saison.disziplinName(damals.disciplineId);
@@ -193,12 +196,12 @@ function k03Fortsetzung({ lage, eigene }: Umfeld): Kandidat[] {
         );
       continue;
     }
-    if (f.art !== "K01" || abstand > 4 || fortgesetztSeit(lage, f.spielerId, f.nr)) continue;
+    if (f.art !== "K01") continue;
 
     const wechsel = lage.saison.wechsel.find((w) => w.spielerId === f.spielerId && w.tag > f.nr && w.tag <= lage.nr && w.zuId && w.vonId);
     const zu = wechsel?.zuId ? (lage.saison.klubs.get(wechsel.zuId) ?? lage.saison.andere.get(wechsel.zuId)) : null;
     const von = wechsel?.vonId ? (lage.saison.klubs.get(wechsel.vonId) ?? lage.saison.andere.get(wechsel.vonId)) : null;
-    if (zu && von && (eigene(zu.id) || eigene(von.id))) {
+    if (zu && von && eigene(zu.id)) {
       neu(
         f,
         P,
@@ -222,7 +225,9 @@ function k03Fortsetzung({ lage, eigene }: Umfeld): Kandidat[] {
     ]
       .map((id) => lage.saison.klubs.get(id) ?? lage.saison.andere.get(id))
       .filter((k): k is Klub => k != null && !k.mensch);
-    if (abstand >= 2 && interessenten.length >= 2) {
+    // Die Merkliste kennt keinen Spieltag: nur die juengste, puenktlich gedruckte Ausgabe darf „inzwischen“ sagen.
+    const aktuell = lage.nr === lage.saison.tage[lage.saison.tage.length - 1]?.nr && lage.art !== "halbzeit";
+    if (aktuell && abstand >= 2 && interessenten.length >= 2) {
       const start = streu(`${lage.saison.saveId}:K03:${f.spielerId}`) % interessenten.length;
       const zwei = [interessenten[start]!, interessenten[(start + 1) % interessenten.length]!];
       neu(
@@ -267,9 +272,11 @@ function stichelMeldung(lage: Lage, f: Stichelei, weitere: Stichelei[], punkte: 
       : eigen < fremd
         ? satz`Die Ansage hängt jetzt vermutlich in der Kabine ${G.bei}.`
         : satz`Recht behalten hat damit niemand.`;
-  const auch = weitere.length
-    ? satz` Auch ${reihe(weitere.map((x) => satz`${x.K.nom} (${x.eigen}:${x.fremd} gegen ${x.G.akk})`))} ${weitere.length === 1 ? weitere[0]!.K.v("hatte", "hatten") : "hatten"} zurückgestichelt.`
-    : satz``;
+  const auch = weitere.length > 3
+    ? satz` Auch ${reihe(weitere.map((x) => x.K.nom))} hatten zurückgestichelt.`
+    : weitere.length
+      ? satz` Auch ${reihe(weitere.map((x) => satz`${x.K.nom} (${x.eigen}:${x.fremd} gegen ${x.G.akk})`))} ${weitere.length === 1 ? weitere[0]!.K.v("hatte", "hatten") : "hatten"} zurückgestichelt.`
+      : satz``;
   return {
     punkte,
     klubs: [K.id, G.id],
@@ -288,7 +295,7 @@ function k04Oeffentlich({ lage, eigene }: Umfeld): Kandidat[] {
   const eintraege = (gs.seasonState.ereignisBuch?.eintraege ?? []).filter(
     (e): e is EreignisEintrag & { antwort: NonNullable<EreignisEintrag["antwort"]> } => e.seasonId === saisonId && !e.nachtrag && e.antwort?.spieltag === lage.nr && eigene(e.teamId),
   );
-  const faelle: Array<Omit<Kandidat, "z" | "plaetze" | "rubrik" | "ereignis">> = [];
+  const faelle: Array<Omit<Kandidat, "z" | "plaetze" | "rubrik" | "ereignis" | "pflicht">> = [];
   // Wer auf eine Kampfansage zurückgestichelt hat: der Brief verspricht „morgen in allen Blättern“, also kommt jeder vor.
   const stichler: Array<{ K: Klub; G: Klub; eigen: number; fremd: number }> = [];
   for (const e of eintraege) {
@@ -336,11 +343,10 @@ function k04Oeffentlich({ lage, eigene }: Umfeld): Kandidat[] {
   const laut = (x: (typeof stichler)[number]) => (x.eigen < x.fremd ? 66 : x.eigen > x.fremd ? 62 : 50);
   stichler.sort((a, b) => laut(b) - laut(a) || a.K.id.localeCompare(b.K.id));
   const [erster, ...weitere] = stichler;
-  if (erster) faelle.push(stichelMeldung(lage, erster, weitere, laut(erster)));
-  return faelle
-    .sort((a, b) => b.punkte - a.punkte || a.klubs[0]!.localeCompare(b.klubs[0]!))
-    .slice(0, 2)
-    .map((f, i) => ({ ...f, z: i ? "K04b" : "K04", rubrik: "Nachgehakt", plaetze: ["C", "E", "G"], ereignis: true }));
+  // Die Kampfansage ist versprochen und deshalb Pflicht; die uebrigen Antworten messen sich mit allem anderen.
+  const pflicht = erster ? [{ ...stichelMeldung(lage, erster, weitere, laut(erster)), pflicht: true }] : [];
+  const uebrige = faelle.sort((a, b) => b.punkte - a.punkte || a.klubs[0]!.localeCompare(b.klubs[0]!)).slice(0, 2 - pflicht.length);
+  return [...pflicht, ...uebrige].map((f, i) => ({ ...f, z: i ? "K04b" : "K04", rubrik: "Nachgehakt", plaetze: ["C", "E", "G"], ereignis: true }));
 }
 
 /** K05: wer heute gewinnt, hatte in dieser Saison gegen denselben Klub verloren. */
@@ -480,8 +486,8 @@ function k08Spielerserie({ lage, eigene }: Umfeld): Kandidat[] {
       klubs: [K.id],
       spieler: [P.id],
       baue: () => ({
-        titel: lage.w("K08t", [satz`${Zahlwort(f.folge)} Mal in Folge ganz vorn: ${P.n}.`, satz`${P.n} wird unheimlich.`]),
-        text: [satz`Seit ${zahlwort(f.folge)} Einsätzen landet ${P.n} mindestens einmal unter den ersten drei. ${K.Bei} hofft man, dass es keiner merkt.`],
+        titel: lage.w("K08t", [satz`${Zahlwort(f.folge)} Mal in Folge auf dem Podest: ${P.n}.`, satz`${P.n} wird unheimlich.`]),
+        text: [satz`An den letzten ${zahlwort(f.folge)} Spieltagen mit Einsatz war ${P.n} jedes Mal in mindestens einer Disziplin unter den ersten drei. ${K.Bei} hofft man, dass es keiner merkt.`],
         bild: P.bild,
       }),
     },
