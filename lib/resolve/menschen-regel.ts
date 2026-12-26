@@ -32,7 +32,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
  *   "sponsortermin" = Sponsorentermin rechtzeitig, KI-Entscheidung im Postfach (M11a, lib/foundation/inbox-sponsor-termin.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine"];
 
 export type MenschenRegel = "alt" | "neu";
 

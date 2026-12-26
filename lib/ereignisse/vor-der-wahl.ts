@@ -33,6 +33,9 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
     case "duellwette":
       return `zählt: das Spiel gegen ${f.gegner}`;
     case "zusage":
+      if (f.kabine?.art === "getrennt") return `Zusage: ${f.spieltage} Spieltage nicht mit ${f.kabine.partner} in derselben Disziplin`;
+      // Die Merkliste ist kein Versprechen; das Schild „auf die Merkliste“ steht schon.
+      if (f.kabine?.art === "holen") return f.kabine.ziel === "kader" ? `Dein Wort: ${f.kabine.freund} kommt ${f.kabine.frist}` : null;
       if (f.bedingung === "pause") return `Zusage: am Spieltag ${f.nurSpieltag} nicht aufgestellt`;
       if (f.bedingung === "sieg") return `Zusage: Einsatz am Spieltag ${f.nurSpieltag}`;
       return `Zusage: ${einsaetzeText(f.einsaetze)}${f.disziplinName ? ` in ${f.disziplinName}` : ""} ${f.nurSpieltag ? `am Spieltag ${f.nurSpieltag}` : `in ${f.spieltage === 1 ? "1 Spieltag" : `${f.spieltage} Spieltagen`}`}`;
@@ -45,7 +48,7 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
         : `Versprechen: ein Neuer${f.wette.minStaerke ? ` ab Stärke ${f.wette.minStaerke}` : ""} bis Spieltag ${f.wette.bisSpieltag}`;
     case "beziehung":
       // Chris 23.12.: „deren Beziehung zueinander steigt“ darf stehen, ohne Zahl. Wer sich dabei zerstreitet, bleibt die Ueberraschung.
-      return f.paare.every((p) => p.punkte > 0) ? `Beziehung wächst: ${f.wer.replace(/:$/, "")}` : null;
+      return !f.verdeckt && f.paare.every((p) => p.punkte > 0) ? `Beziehung wächst: ${f.wer.replace(/:$/, "")}` : null;
     case "moral":
     case "vertrauen":
     case "fans":

@@ -28,7 +28,7 @@ Katalog und Mockup: `docs/design/ereignis-katalog-21-12.md`, `public/mockups/ere
 - **Wertung und Spielerwerte bleiben unberührt.** Erlaubte Hebel: Kasse, Moral, Vorstandsvertrauen, Fans, Vormerken, Zusage, Beziehung, Merkliste.
 - **Gezeigt = gebucht:** Was nach der Wahl an der Antwort steht, ist genau das Gebuchte. Texte versprechen nichts, was keine Mechanik einlöst; Zahlen kommen aus dem Spielstand.
 - **Geld wird genau einmal gebucht** und steht im Ereignisbuch; Kontoauszug und GuV lesen es von dort.
-- **Takt:** je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief, höchstens ein neuer je Spieltag und zwei offene. Frist zwei Spieltage, dann gilt die Standardantwort.
+- **Takt:** je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief, höchstens ein neuer je Spieltag und zwei offene. Frist zwei Spieltage, dann gilt die Standardantwort. Mit dem Teil `kabine` kommt ein vierter Platz **Kabine** dazu (nur mit Anlass; S36, S37, `menschen.md`).
 - **Börsen-Briefe** (W01, W02) kommen nur zum Saisonstart mit dem echten Weltfaktor. Ein Einbruch mitten in der Saison (W05) bleibt gesperrt.
 - **Grundsatz (22.12.):** Nichts tun ist nie die beste Antwort, und keine Antwort hat nur Vorteile.
 - **Welt-Briefe** sind Pflicht (Chris, alle ohne Ausnahme; ohne Wahl genügt „Gelesen“): keine Frist, „Weiter“ ist gesperrt, „Alle gelesen“ lässt sie aus. KI-Teams und delegierte Bereiche (`ereignisse`) antworten sofort und halten niemanden auf.

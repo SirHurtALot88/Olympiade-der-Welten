@@ -104,6 +104,6 @@ describe("Ereignisse: Charakter und Wichtigkeit", () => {
 
   it("jede Vorlage sagt, welche Wesenszuege bei ihr zaehlen", () => {
     for (const v of Object.values(EREIGNIS_VORLAGEN)) expect(Array.isArray(v.charakter)).toBe(true);
-    expect(Object.values(EREIGNIS_VORLAGEN).filter((v) => v.charakter.length).map((v) => v.nr).sort()).toEqual(["L18", "S03", "S16", "T05"]);
+    expect(Object.values(EREIGNIS_VORLAGEN).filter((v) => v.charakter.length).map((v) => v.nr).sort()).toEqual(["L18", "S03", "S16", "S37", "T05"]);
   });
 });

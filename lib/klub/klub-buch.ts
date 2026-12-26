@@ -183,6 +183,8 @@ export function saisonAnlaesse(gameState: GameState, playerId: string, teamId: s
   for (const eintrag of ereignisEintraege(gameState)) {
     const z = eintrag.zusage;
     if (!z || z.spielerId !== playerId || eintrag.teamId !== teamId || eintrag.seasonId !== saisonId) continue;
+    // Die Merkliste aus einem Kabinen-Brief ist kein Wort.
+    if (z.kabine?.art === "holen" && z.kabine.ziel === "angebot") continue;
     if (z.status === "gehalten") anlaesse.push("brief_gehalten");
     else if (z.status === "gebrochen") anlaesse.push("brief_gebrochen");
   }

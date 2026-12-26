@@ -134,7 +134,8 @@ export function pruefeZusageAngebot(
   const player = gameState.players.find((p) => p.id === input.playerId);
   if (!eintrag || !player) return nein("Der Spieler ist nicht in deinem Kader.");
 
-  const offene = offeneZusagen(gameState, input.teamId).filter((o) => o.zusage.spielerId === input.playerId);
+  // Kabinen-Briefe (M6) sind eigene Versprechen und sperren die Ansprache nicht.
+  const offene = offeneZusagen(gameState, input.teamId).filter((o) => o.zusage.spielerId === input.playerId && !o.zusage.kabine);
   const istVertrag = art === "vertrag";
   if (offene.some((o) => (o.zusage.art === "vertrag") === istVertrag)) return nein("Da ist noch ein Versprechen offen.");
 
