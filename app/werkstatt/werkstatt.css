@@ -109,7 +109,7 @@
 .ww-gesicht{width:40px;height:40px;border-radius:6px;background:#1d2635 center/cover;flex:none}
 .oly-werkstatt .ww-fuss .ww-weg{border-color:var(--ww-red);color:#ff8b86}
 .ww-leer .ww-neu{margin-left:14px}
-.ww-dialog{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,8,13,.82);padding:16px}
+.ww-dialog{position:fixed;inset:0;z-index:var(--z-dialog);display:grid;place-items:center;background:rgba(5,8,13,.82);padding:16px}
 .oly-werkstatt .ww-dialogkasten{background:var(--ww-p);border:1px solid var(--ww-l);border-radius:12px;padding:18px;display:grid;gap:10px;max-height:100%;overflow:auto}
 .ww-dialogkasten p{color:var(--ww-mut);font-size:15px}
 .ww-dialoginhalt{display:flex;gap:18px;flex-wrap:wrap}
