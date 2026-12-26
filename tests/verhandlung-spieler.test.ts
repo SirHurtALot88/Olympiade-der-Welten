@@ -211,9 +211,12 @@ describe("Kaderrollen (rein)", () => {
     expect(rollenFaktor("reserve", "star")).toBeGreaterThan(0.9);
   });
 
-  it("Soll-Einsaetze: Quote mal Disziplinen der Saison (2 je Spieltag), mindestens 1, Star deutlich ueber Ersatz", () => {
-    expect(sollEinsaetze(0.5, 10)).toBe(10);
-    expect(sollEinsaetze(0.2, 10)).toBe(4);
+  it("Soll-Einsaetze: Quote mal Spieltage (hoechstens ein Einsatz je Spieltag), mindestens 1, Star deutlich ueber Ersatz", () => {
+    expect(sollEinsaetze(0.5, 10)).toBe(5);
+    expect(sollEinsaetze(0.2, 10)).toBe(2);
+    expect(sollEinsaetze(rollenInfo("stamm").quote, 20)).toBe(10);
+    expect(sollEinsaetze(rollenInfo("star").quote, 20)).toBe(15);
+    expect(sollEinsaetze(1.5, 20)).toBe(20);
     expect(sollEinsaetze(0.0001, 10)).toBe(1);
     expect(sollEinsaetze(rollenInfo("star").quote, 10)).toBeGreaterThan(sollEinsaetze(rollenInfo("ersatz").quote, 10) * 3);
   });
@@ -540,7 +543,7 @@ describe("Rollen-Versprechen als Einsaetze-Forderung", () => {
   const versprechen = (rolle: "star" | "stamm" | "ersatz") => ({ rolle, quote: rollenInfo(rolle).quote, seasonId: "season-2", gegebenAm: "matchday-4" });
   const forderung = (ctx: never) => buildPlayerDemandsForContext(ctx, spieler as never).find((d) => d.type === "appearances");
 
-  it("das Versprechen setzt das Ziel nach Rolle (Quote mal 20 Disziplinen) und die Moral-Werte der Rolle, auch fuer einen Rang-6-Spieler", () => {
+  it("das Versprechen setzt das Ziel nach Rolle (Quote mal Spieltage) und die Moral-Werte der Rolle, auch fuer einen Rang-6-Spieler", () => {
     const f = forderung(kontext(versprechen("stamm")))!;
     expect(f.source).toBe(ROLLEN_VERSPRECHEN_QUELLE);
     expect(f.targetValue).toBe(sollEinsaetze(rollenInfo("stamm").quote, 10));
@@ -555,9 +558,9 @@ describe("Rollen-Versprechen als Einsaetze-Forderung", () => {
   });
 
   it("zu wenig Einsaetze gegenueber dem Soll bis heute ist gefaehrdet, genug erfuellt die Forderung (keine mehr)", () => {
-    // Stammspieler (Soll 10 von 20): nach 5 von 10 Spieltagen ohne Einsatz noch erreichbar (5 Spieltage mal 2), aber hinter dem Soll.
+    // Stammspieler (Soll 5 von 10): nach 5 von 10 Spieltagen ohne Einsatz gerade noch erreichbar, aber hinter dem Soll.
     expect(forderung(kontext(versprechen("stamm"), "neu", 0))!.status).toBe("at_risk");
-    // Star (Soll 15): ohne Einsatz nach der Haelfte rechnerisch nicht mehr erreichbar.
+    // Star (Soll 8): ohne Einsatz nach der Haelfte rechnerisch nicht mehr erreichbar.
     expect(forderung(kontext(versprechen("star"), "neu", 0))!.status).toBe("failed");
     const ziel = sollEinsaetze(rollenInfo("star").quote, 10);
     expect(forderung(kontext(versprechen("star"), "neu", ziel))).toBeUndefined();

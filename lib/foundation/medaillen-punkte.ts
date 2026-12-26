@@ -12,6 +12,16 @@ export const SPIELER_PUNKTE = { gold: 5, silber: 3, bronze: 1, top10: 0.5, top25
 /** Teams: Saisonwertung je Disziplin über alle Teams. Engere Stufen, weil es nur 40 Teams sind. */
 export const TEAM_PUNKTE = { gold: 5, silber: 3, bronze: 1, top5: 0.5, top10: 0.2, top20: 0.1 } as const;
 
+/**
+ * PLATZ-PUNKTE DER MEDAILLEN- UND AWARD-TABELLEN (Chris, 25.12.: „Gold 3, Silber 2, Bronze 1“): die Tabellen „Wer hat wie viele“,
+ * „Medaillen und Preisgeld“ und der Medaillenspiegel-Award der Bestenliste reihen nach diesen Punkten statt nach der bloßen Zahl.
+ */
+export const PODEST_PUNKTE = { gold: 3, silber: 2, bronze: 1 } as const;
+export const PODEST_PUNKTE_TEXT = `Gold ${PODEST_PUNKTE.gold} · Silber ${PODEST_PUNKTE.silber} · Bronze ${PODEST_PUNKTE.bronze} Punkte`;
+export function podestPunkte(gold: number, silber: number, bronze: number): number {
+  return gold * PODEST_PUNKTE.gold + silber * PODEST_PUNKTE.silber + bronze * PODEST_PUNKTE.bronze;
+}
+
 /** Nur der Sieger (Stufe 1) eines Awards bekommt Punkte; beim All-Star-Team zählen alle drei Teams gleich. */
 export const AWARD_PUNKTE: ReadonlyArray<{ awardId: string; punkte: number; kurz: string }> = [
   { awardId: "mvp", punkte: 10, kurz: "MVP der Saison" },

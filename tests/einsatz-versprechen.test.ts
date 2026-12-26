@@ -63,7 +63,7 @@ describe("Versprochene Einsätze", () => {
   it("Kaderrolle aus dem Spielergespräch wird gleich angezeigt, neben einer Brief-Zusage", () => {
     const v = einsatzVersprechenFuer(spielstand({ zusage: {}, rolle: true }), "A").get("p1")!;
     expect(v.map((x) => x.quelle)).toEqual(["brief", "kaderrolle"]);
-    expect(versprechenSatz(v[1]!)).toBe("Versprochen: noch 20 Einsätze bis Spieltag 20");
+    expect(versprechenSatz(v[1]!)).toBe("Versprochen: noch 10 Einsätze bis Spieltag 20");
     expect(versprechenHover(v)).toContain("Stammspieler");
   });
 

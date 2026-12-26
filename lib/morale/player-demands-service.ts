@@ -15,7 +15,7 @@ import { buildTrainingModeDemandRecord } from "@/lib/training/training-mode-dema
 import { wunschMoralZuschlagFuer } from "@/lib/resolve/trainings-wunsch";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
-import { DISZIPLINEN_JE_SPIELTAG, ROLLEN_VERSPRECHEN_QUELLE, rollenInfo, sollEinsaetze } from "@/lib/market/kaderrolle";
+import { ROLLEN_VERSPRECHEN_QUELLE, rollenInfo, sollEinsaetze } from "@/lib/market/kaderrolle";
 import { rollenZusageWirkt } from "@/lib/resolve/vertrags-punkte";
 
 /** Quelle der Einsaetze-Forderung aus dem Rollen-Versprechen beim Wechsel (VERHANDLUNG-SPIELER): sie kommt vor den anderen Forderungen. */
@@ -449,9 +449,8 @@ function buildAppearanceDemand(input: {
   const hasProgress = totalMatchdays != null && totalMatchdays > 0 && matchdaysElapsed != null;
   const expectedByNow = hasProgress ? (target * matchdaysElapsed!) / totalMatchdays! : null;
   const remainingMatchdays = hasProgress ? Math.max(0, totalMatchdays! - matchdaysElapsed!) : null;
-  // Ein Rollen-Versprechen zaehlt Einsaetze je Disziplin (zwei je Spieltag), die alte Rang-Regel rechnet weiter mit einem je Spieltag.
-  const jeSpieltag = versprechen ? DISZIPLINEN_JE_SPIELTAG : 1;
-  const targetUnreachable = hasProgress ? current + remainingMatchdays! * jeSpieltag < target : false;
+  // Hoechstens ein Einsatz je Spieltag.
+  const targetUnreachable = hasProgress ? current + remainingMatchdays! < target : false;
   const seasonOver = hasProgress ? matchdaysElapsed! >= totalMatchdays! : false;
 
   // Status folgt derselben Saisonfortschritts-Logik wie `evaluateDemandDelta` (player-morale-

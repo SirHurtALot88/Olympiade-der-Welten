@@ -3,7 +3,6 @@ import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { leidenMoralZeilen } from "@/lib/leiden/leiden-wirkung";
 import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
 import { freigabeMoralPunkte } from "@/lib/contracts/vertrag-freigeben";
-import { DISZIPLINEN_JE_SPIELTAG, ROLLEN_VERSPRECHEN_QUELLE } from "@/lib/market/kaderrolle";
 import { pronomen } from "@/lib/text/pronomen";
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { medaillenMoralZuschlag } from "@/lib/medaillen/medaillen-modell";
@@ -477,9 +476,7 @@ function evaluateDemandDelta(input: {
     const remainingMatchdays = Math.max(0, totalMatchdays - matchdaysElapsed);
     // Rechnerisch nicht mehr erreichbar (selbst mit Einsatz an jedem verbleibenden Spieltag) --
     // das ist auch VOR Saisonende ein ehrliches "verfehlt", kein Fortschritts-Problem mehr.
-    // Rollen-Versprechen (VERHANDLUNG-SPIELER) zaehlen Einsaetze je Disziplin: zwei je Spieltag.
-    const jeSpieltag = demand.source === ROLLEN_VERSPRECHEN_QUELLE ? DISZIPLINEN_JE_SPIELTAG : 1;
-    const targetUnreachable = input.seasonAppearances + remainingMatchdays * jeSpieltag < target;
+    const targetUnreachable = input.seasonAppearances + remainingMatchdays < target;
 
     if (seasonOver || targetUnreachable) {
       const gapShare = clamp((target - input.seasonAppearances) / target, 0.25, 1);
