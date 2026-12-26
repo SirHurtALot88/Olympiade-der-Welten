@@ -229,6 +229,11 @@ export type RoomArenaState = {
    */
   weiterBereitParticipantIds?: string[];
   weiterBereitFuer?: string | null;
+  /**
+   * Climbing-Kurzfassung (26.12.): die Wahl des Gastgebers (Kurzfassung oder ganzes Spiel) für das Spiel `fuer`
+   * (Spieltag|Disziplin), damit beide dasselbe sehen. Optional; alte Raumstände ohne Feld bleiben gültig.
+   */
+  kurzfassung?: { fuer: string; modus: "kurz" | "ganz" } | null;
   autoReadyControllerTypes: TeamControllerType[];
   resultStatus: "preview" | "scored" | "applied";
   lastActionByParticipantId: string | null;

@@ -1078,6 +1078,9 @@ export function ArenaVorstellung({
   onStart,
   onQuickSim,
   quickSimGesperrt,
+  onGanz,
+  kurzfassungFehlt = false,
+  festeFassung = null,
   bereit = true,
   ladeAnteil = null,
   ladeText = null,
@@ -1097,6 +1100,14 @@ export function ArenaVorstellung({
   onQuickSim: () => void;
   quickSimGesperrt: boolean;
   /**
+   * CLIMBING-KURZFASSUNG (26.12.): nur dort drei Wege (Kurzfassung / Ganzes Spiel / Nur Ergebnis). `onStart` bleibt der Hauptknopf,
+   * `onGanz` startet ungeschnitten. `kurzfassungFehlt` (Motor ohne Kurzfassung) = alles wie in den anderen Disziplinen.
+   * `festeFassung`: zu zweit folgt der Gast der Wahl des Gastgebers, damit beide dasselbe sehen.
+   */
+  onGanz?: () => void;
+  kurzfassungFehlt?: boolean;
+  festeFassung?: "kurz" | "ganz" | null;
+  /**
    * Arena fertig geladen? Die Vorstellung steht schon waehrend des Ladens (18.12., Chris: der Ladebildschirm ist ueberfluessig):
    * bis dahin ist „Zur Arena“ ein Fortschrittsbalken und Quick-Sim gesperrt. Standard `true` (alter Weg ohne Laden).
    */
@@ -1113,6 +1124,8 @@ export function ArenaVorstellung({
   stoerung?: VorraumStoerung | null;
 }) {
   const art = tafel.art;
+  const kurzWege = tafel.disciplineId === "climbing" && !kurzfassungFehlt;
+  const hauptGanz = kurzWege && festeFassung === "ganz";
   // Große Staffel: die ganze Liga in einem Rennen. Vier Spalten reichen dafür nicht, die Tafel wird zur Liste.
   const grossesFeld = art === "pod" && tafel.teams.length > 4;
   const [gewaehlt, setGewaehlt] = useState<number | null>(null);
@@ -1340,8 +1353,20 @@ export function ArenaVorstellung({
           )}
           <button type="button" className="btn neben" data-testid="arena-vorstellung-quicksim" onClick={onQuickSim} disabled={quickSimGesperrt || !bereit}>
             <Ico n="vor" />
-            Quick-Sim
+            {kurzWege ? "Nur Ergebnis" : "Quick-Sim"}
           </button>
+          {kurzWege && !hauptGanz && !stoerung?.fehler ? (
+            <button
+              type="button"
+              className="btn neben"
+              data-testid="arena-vorstellung-ganz"
+              onClick={onGanz}
+              disabled={!bereit || !onGanz || festeFassung === "kurz"}
+              title={festeFassung === "kurz" ? "Die Fassung wählt der Gastgeber, damit ihr beide dasselbe seht." : "Das ganze Spiel ohne Schnitte ansehen."}
+            >
+              Ganzes Spiel
+            </button>
+          ) : null}
           {stoerung ? (
             <button type="button" className={`btn ${stoerung.fehler ? "haupt" : "neben"}`} data-testid="arena-neu-versuchen" onClick={stoerung.onErneut}>
               Neu versuchen
@@ -1350,7 +1375,7 @@ export function ArenaVorstellung({
           {stoerung?.fehler ? null : (
           <button
             type="button"
-            className={`btn haupt${bereit ? "" : " laedt"}`}
+            className={`btn haupt${bereit ? "" : " laedt"}${kurzWege && bereit && !hauptGanz ? " zweizeilig" : ""}`}
             data-testid="arena-vorstellung-start"
             data-bereit={bereit ? "1" : "0"}
             onClick={() => (bereit ? onStart() : setVorgemerkt(true))}
@@ -1360,7 +1385,16 @@ export function ArenaVorstellung({
             {bereit ? (
               <>
                 <Ico n="play" />
-                Zur Arena
+                {!kurzWege ? (
+                  "Zur Arena"
+                ) : hauptGanz ? (
+                  "Ganzes Spiel ansehen"
+                ) : (
+                  <span className="zz">
+                    <span>Kurzfassung ansehen</span>
+                    <small>die entscheidenden Szenen, rund 2 Minuten</small>
+                  </span>
+                )}
               </>
             ) : (
               <>
@@ -1457,6 +1491,9 @@ export function ArenaVorstellungAusSpielstand({
   onStart: () => void;
   onQuickSim: () => void;
   quickSimGesperrt: boolean;
+  onGanz?: () => void;
+  kurzfassungFehlt?: boolean;
+  festeFassung?: "kurz" | "ganz" | null;
   bereit?: boolean;
   ladeAnteil?: number | null;
   ladeText?: string | null;

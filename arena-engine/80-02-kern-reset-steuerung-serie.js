@@ -14,6 +14,9 @@
 
   function reset(){
     running=false;done=false;last=0;acc=0;bahnSimAcc=0;pfeile=[];
+    // <hash-aus> CLIMBING-KURZFASSUNG (65-07) gehoert zum abgelaufenen Spiel
+    kfaReset();
+    // </hash-aus>
     kommentarZuruecksetzen(); // KOMMENTAR-ABSPIELER (70-02): Gedaechtnis und Warteschlange gehoeren zum abgelaufenen Spiel
     liveStandReset(); // LIVE-STAND: Reiter/Signaturen gehoeren zum abgelaufenen Spiel
     // A0.2: dieselbe Nullstellung wie fuer acc/last direkt davor, nur fuer die Sonden-Uhr

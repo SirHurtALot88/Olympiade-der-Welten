@@ -186,6 +186,7 @@ export function normalizeRoomArenaState(state: RoomArenaState): RoomArenaState {
     // Alte Raumstaende ohne Spielende-Bereitschaft bleiben gueltig.
     weiterBereitParticipantIds: state.weiterBereitParticipantIds ?? [],
     weiterBereitFuer: state.weiterBereitFuer ?? null,
+    kurzfassung: state.kurzfassung ?? null,
     activeDisciplinePhase,
     revealedSlotCountByDiscipline,
     completedDisciplinePhases,
@@ -271,6 +272,7 @@ export function createRoomArenaState(input: {
     readyParticipantIds: [],
     weiterBereitParticipantIds: [],
     weiterBereitFuer: null,
+    kurzfassung: null,
     autoReadyControllerTypes: ["ai", "passive"],
     resultStatus: "preview",
     lastActionByParticipantId: null,
@@ -349,6 +351,28 @@ export function setRoomArenaParticipantWeiterBereit(input: {
     lastActionByParticipantId: input.participantId,
     updatedAt: input.now ?? new Date().toISOString(),
   } satisfies RoomArenaState;
+}
+
+/** Climbing-Kurzfassung: Wahl des Gastgebers fuer genau ein Spiel (`fuer` = Spieltag|Disziplin, vom Browser gebildet). */
+export function setRoomArenaKurzfassung(input: {
+  arenaState: RoomArenaState;
+  participantId: string;
+  fuer: string;
+  modus: "kurz" | "ganz";
+  now?: string;
+}): RoomArenaState {
+  const arenaState = normalizeRoomArenaState(input.arenaState);
+  const gueltig = (input.modus === "kurz" || input.modus === "ganz") && typeof input.fuer === "string" && input.fuer.length > 0 && input.fuer.length <= 120;
+  if (!gueltig || (arenaState.kurzfassung?.fuer === input.fuer && arenaState.kurzfassung.modus === input.modus)) {
+    return arenaState;
+  }
+  return {
+    ...arenaState,
+    kurzfassung: { fuer: input.fuer, modus: input.modus },
+    version: arenaState.version + 1,
+    lastActionByParticipantId: input.participantId,
+    updatedAt: input.now ?? new Date().toISOString(),
+  };
 }
 
 export type RoomArenaWeiterMitspieler = { id: string; name: string; bereit: boolean; selbst: boolean };
@@ -496,6 +520,8 @@ export function startRoomArena(input: {
     readyParticipantIds: [],
     weiterBereitParticipantIds: [],
     weiterBereitFuer: null,
+    // Die Wahl traegt ihre eigene Spiel-Kennung und ueberlebt deshalb einen (auch spaeten) Start der Raum-Arena.
+    kurzfassung: input.state.arenaSyncState?.kurzfassung ?? null,
     autoReadyControllerTypes: ["ai", "passive"],
     resultStatus: "preview",
     lastActionByParticipantId: input.participantId,
