@@ -21,6 +21,8 @@ export type Inhalt = {
   titel: Text;
   text: Text[];
   unter?: Text;
+  /** Wer ist das? Die Kurzzeile aus der Spielergeschichte, nur im Aufmacher über einen Spieler. */
+  lore?: string;
   zitat?: { text: string; von: Text };
   bild?: Bild;
   knopf?: Knopf;
@@ -55,4 +57,6 @@ export type Ausgabe = {
   /** Gewertete Spieltage der Saison, fuer die es eine Ausgabe gibt (aufsteigend). */
   verfuegbar: number[];
   meldungen: Meldung[];
+  /** Neue Auswahl: nicht aufgefuellt, leere Spalten fallen weg. */
+  knapp?: boolean;
 };
