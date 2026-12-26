@@ -28,8 +28,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "karriere" = Karriere-Vorzeichen (M11b, lib/alter/karriere-vorzeichen.ts)
  *   "freundschaft-moral" = Freunde, Rivalen und Abschiede wirken auf die Moral (M5, lib/morale/freundschaft-moral.ts)
  *   "derby" = Derbys mit Wirkung auf Fan-Stimmung und Moral (M4, lib/rivalries/derby.ts)
+ *   "sponsortermin" = Sponsorentermin rechtzeitig, KI-Entscheidung im Postfach (M11a, lib/foundation/inbox-sponsor-termin.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "sponsortermin"];
 
 export type MenschenRegel = "alt" | "neu";
 

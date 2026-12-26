@@ -75,3 +75,12 @@ Briefe laufen als Katalognummer `KV1` im Postfach.
 - Moral des Kaders: Sieg +2, Niederlage −2, verblasst über 4 Spieltage (Grund „Derby“). Keine Extrapunkte, alle Klubs gleich.
 - `seasonState.derbyBuch` hält die Derbys der laufenden Saison (auch Remis).
 - Ankündigung: Teamprofil zeigt jeden Derby-Gegner mit Schild „Derby“, die Taktik zeigt das Schild beim nächsten Gegner.
+
+## Teil `sponsortermin` (M11 Teil a, 26.12.)
+
+Code: `lib/foundation/inbox-sponsor-termin.ts` (Meldungen), `lib/sponsors/sponsor-topf-termine.ts` (`terminLetzteGelegenheit`, `ohneAntwort`).
+
+- Ein offener Termin steht im Postfach bei „Vor dem Spieltag“ (hält den Spieltag nie auf) und ist ein Kandidat der drei Karten (Verein/Welt).
+- Vor dem Abschluss, der die KI entscheiden lässt, kommt er neu und ungelesen als „letzte Gelegenheit“; die Karte geht dann vor.
+- Ohne Antwort entscheidet wie bisher die KI nach derselben Regel wie bei KI-Teams, und das Postfach sagt, was sie getan hat.
+- Fristen, Beträge und KI-Regel sind unverändert. KI-Teams und delegierte Menschen beantworten sofort und bekommen keinen Hinweis.

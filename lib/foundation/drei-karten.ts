@@ -27,6 +27,7 @@ import { antwortAusMarken } from "@/lib/foundation/inbox-antwort";
 import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
 import { haeltSpieltagAuf, istVonKiUebernommen, meldungGehoertZuTeam } from "@/lib/foundation/inbox-postfach";
 import { SELBST_ANGEBOT_QUELLE } from "@/lib/foundation/inbox-selbstangebote";
+import { SPONSOR_TERMIN_QUELLE } from "@/lib/foundation/inbox-sponsor-termin";
 import { VORVERTRAG_QUELLE } from "@/lib/foundation/inbox-vorvertraege";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
@@ -126,8 +127,14 @@ function ausMeldung(item: GameInboxItem, eintraege: Map<string, EreignisEintrag>
   });
   const transfers = isBereichDelegiert(settings, "transfers");
 
-  if (item.source.startsWith("sponsor_event:") || item.source === "sponsor_topf_termin") {
+  if (item.source.startsWith("sponsor_event:")) {
     return isBereichDelegiert(settings, "sponsor") ? null : karte("verein", "anfrage", RANG.vorstand);
+  }
+  if (item.source === SPONSOR_TERMIN_QUELLE) {
+    if (isBereichDelegiert(settings, "sponsor")) return null;
+    // Ein Termin bleibt eine Sache, auch wenn die Meldung zur letzten Gelegenheit neu kommt; dann geht er vor (Frist laeuft ab).
+    const termin = karte("verein", "anfrage", RANG.vorstand, `sponsor_termin:${String(item.targetParams.sponsorTerminId)}`);
+    return { ...termin, verfaelltJetzt: item.targetParams.letzteGelegenheit === true };
   }
   switch (item.source) {
     case ABSCHLUSS_QUELLE:
