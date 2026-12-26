@@ -14,7 +14,7 @@ Lesen: bei jeder Änderung am Angebotskasten im Spielerprofil, am Spielergesprä
 
 ## Kaderrollen (`lib/market/kaderrolle.ts`, alle Zahlen Vorschläge, ungemessen)
 
-| Rolle | Quote (Anteil der Disziplin-Einsätze) | Einsätze bei 10 Spieltagen (20 Disziplinen) | Moral bei Bruch / Erfüllung |
+| Rolle | Quote (Anteil der Spieltage) | Einsätze bei 20 Spieltagen | Moral bei Bruch / Erfüllung |
 |---|---|---|---|
 | Star | 0,75 | 15 | −16 / +8 |
 | Schlüsselspieler | 0,65 | 13 | −14 / +8 |
@@ -23,7 +23,7 @@ Lesen: bei jeder Änderung am Angebotskasten im Spielerprofil, am Spielergesprä
 | Ersatzspieler | 0,20 | 4 | −5 / +6 |
 | Reservespieler | 0,08 | 2 | −3 / +6 |
 
-Ein Spieltag hat zwei Disziplinen, ein Einsatz zählt je Disziplin; `sollEinsaetze(quote, spieltage)` = Quote × Spieltage × 2, mindestens 1.
+Je Spieltag zählt ein Spieler nur einmal, also höchstens ein Einsatz je Spieltag; `sollEinsaetze(quote, spieltage)` = Quote × Spieltage, mindestens 1, höchstens die Zahl der Spieltage (26.12., Chris: vorher standen Stamm 20 und Star 30 da, die Rechnung nahm zwei Einsätze je Spieltag an).
 
 - **Erwartete Rolle** (`erwarteteRolleFuerWechsel`): Rang seiner Stärke (`getPlayerRosterStrength`) im Kader des Käufers mit ihm, nach Anteil: ≤ 8 % Star, ≤ 22 % Schlüssel, ≤ 44 % Stamm, ≤ 65 % Rotation, ≤ 87 % Ersatz, sonst Reserve. **Egomane, Diva, Ehrgeiziger** erwarten eine Stufe mehr. Die erwartete Rolle wird beim ersten Gespräch festgehalten und bleibt (`spieler.erwartet`), damit kein Kaderwechsel mitten in der Runde den Preis verschiebt.
 - **Rollen-Preis** (`rollenFaktor`, wirkt auf SEINE Forderung, nie auf das gebotene Gehalt): je Stufe mehr als erwartet −3 % (höchstens 2 Stufen), je Stufe weniger +10 % (höchstens 5 Stufen, Bescheidene/Loyale/Flexible nur halb; Chris 21.12.: „in der Realität würde der mehr fordern“, Vorbild FM: ein Stammspieler, dem man Reserve anbietet, verlangt rund die Hälfte mehr oder geht). Im Kauf auf 0,85 bis 1,6 geklemmt (`rollenFaktorKauf` in `transfermarkt-local-service.ts`, geht in den Cache-Schlüssel ein). Wer einem Reservisten „Star“ verspricht, spart jetzt und zahlt später über die Moral.
@@ -40,7 +40,7 @@ Nach der Klub-Einigung sagt er nein, wenn: Wechselwille **W < 20** (`SPIELER_NEI
 
 ## Versprechen halten (Moral, Wechselwunsch)
 
-Mit Stempel und Versprechen am Kadereintrag baut `buildAppearanceDemand` (`player-demands-service.ts`) die Einsätze-Forderung aus der Rolle: Ziel = `sollEinsaetze`, Quelle `ROLLEN_VERSPRECHEN_QUELLE` (kommt in der Liste zuerst, gilt unabhängig vom Kaderrang), Moral-Werte der Rolle, Text „(Stammspieler, versprochen)“. Die bestehende Auswertung (`evaluateDemandDelta`) bleibt: anteiliges Soll zum Saisonfortschritt, Druck bei Rückstand, „verfehlt“ bei rechnerischer Unerreichbarkeit (für Versprechen mit zwei Einsätzen je Spieltag gerechnet, nicht einem), Lohn bei Erfüllung. Die Moral wirkt wie bisher auf `contractIntent` („denkt an Wechsel“ unter 34, „will nicht verlängern“ unter 22), und daran hängt der Wechselwunsch aus S3. Ohne Stempel oder ohne Versprechen gilt die alte Rang-Regel unverändert.
+Mit Stempel und Versprechen am Kadereintrag baut `buildAppearanceDemand` (`player-demands-service.ts`) die Einsätze-Forderung aus der Rolle: Ziel = `sollEinsaetze`, Quelle `ROLLEN_VERSPRECHEN_QUELLE` (kommt in der Liste zuerst, gilt unabhängig vom Kaderrang), Moral-Werte der Rolle, Text „(Stammspieler, versprochen)“. Die bestehende Auswertung (`evaluateDemandDelta`) bleibt: anteiliges Soll zum Saisonfortschritt, Druck bei Rückstand, „verfehlt“ bei rechnerischer Unerreichbarkeit (höchstens ein Einsatz je Spieltag), Lohn bei Erfüllung. Die Moral wirkt wie bisher auf `contractIntent` („denkt an Wechsel“ unter 34, „will nicht verlängern“ unter 22), und daran hängt der Wechselwunsch aus S3. Ohne Stempel oder ohne Versprechen gilt die alte Rang-Regel unverändert.
 
 ## Stempel
 

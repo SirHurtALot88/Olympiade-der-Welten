@@ -316,6 +316,11 @@ function getWorseStatus(left: ResolvePreviewStatus, right: ResolvePreviewStatus)
   return priority[left] >= priority[right] ? left : right;
 }
 
+/** Erschöpfungsstand bleibt (Anzeige, Rollen), nur der Leistungsfaktor ist neutral. */
+function ohneErschoepfungsAbzug(werte: Record<string, { count: number; multiplier: number }> | null | undefined) {
+  return werte ? Object.fromEntries(Object.entries(werte).map(([id, wert]) => [id, { count: wert.count, multiplier: 1 }])) : null;
+}
+
 /**
  * DER STATUS NUR DER SEITEN, DIE NOCH GEBUCHT WERDEN.
  *
@@ -576,7 +581,11 @@ export function buildLegacyMatchdayResolvePreview(
         activePlayers: context.activePlayers,
         rosterPlayers: context.rosterPlayers,
         requiredPlayers: sideRequiredPlayers,
-            fatigueByPlayerId: context.fatigueByPlayerId ?? null,
+            // MÜDIGKEIT MACHT IN DER ARENA NICHT SCHWÄCHER (Chris, 22.12., docs/regeln/ui-stil.md): das gilt auch für die
+            // Punkte-Rechnung eines Battle-Saves, die bei ausgefallenem Arena-Lauf wertet. Manager-Saves rechnen wie bisher.
+            fatigueByPlayerId: isBattleModeArenaEligible
+              ? ohneErschoepfungsAbzug(context.fatigueByPlayerId)
+              : (context.fatigueByPlayerId ?? null),
             injuryByPlayerId: context.injuryByPlayerId ?? null,
             moraleByPlayerId,
             formWirkungByPlayerId: buildFormWirkungMap(context.gameState, Array.from(resolvePlayerIds), context.formMoralRegeln),

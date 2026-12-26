@@ -101,6 +101,12 @@ function zahl(v: number, stellen = 1): string {
   const t = Math.abs(n).toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
   return n < 0 && Number(t.replace(",", ".").replace(/[^\d.]/g, "")) !== 0 ? `${MINUS}${t}` : t;
 }
+
+/** Abstand zur 1. Apron-Linie in Worten: „2,3 darunter“ bzw. „1,5 darüber“. */
+function apronAbstandText(abstand: number): string {
+  if (Math.abs(abstand) < 0.05) return "auf der Linie";
+  return `${zahl(Math.abs(abstand), 1)} ${abstand < 0 ? "darunter" : "darüber"}`;
+}
 const C = (v: number, stellen = 1) => `${zahl(v, stellen)} C`;
 function Cv(v: number, stellen = 1): string {
   const t = zahl(Math.abs(v), stellen);
@@ -1469,8 +1475,9 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
               {r.rolle === "empfaenger" ? <span className="fin-marke is-gut" style={{ marginLeft: 8 }}>ERHÄLT</span> : null}
             </span>
             <span className="fin-bt bc-t">{zahl(r.salaryBasis, 1)}</span>
-            {/* Ein Abstand ist keine Veränderung und bleibt ohne Farbe (Farbkonzept Abschnitt 4); Zahlt/Erhält und Netto sagen die Richtung. */}
-            <span className="fin-bt bc-t">{zahl(r.distanceLine1, 1)}</span>
+            {/* Ein Abstand ist keine Veränderung und bleibt ohne Farbe (Farbkonzept Abschnitt 4); Zahlt/Erhält und Netto sagen die Richtung.
+                Darum steht er in Worten statt mit Vorzeichen („2,3 darunter“), sonst liest er sich wie ein ungefärbtes Plus/Minus. */}
+            <span className="fin-bt bc-t">{apronAbstandText(r.distanceLine1)}</span>
             <span className="fin-bt bc-t">{r.abgabe > 0 ? zahl(r.abgabe, 1) : "—"}</span>
             <span className="fin-bt bc-t">{r.ausgleich > 0 ? zahl(r.ausgleich, 1) : "—"}</span>
             <span className="fin-bt bc-t"><Delta wert={r.nettoDelta} nk={1} suffix="C" schwelle={0.05} /></span>

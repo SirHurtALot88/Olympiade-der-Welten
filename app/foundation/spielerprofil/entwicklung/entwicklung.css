@@ -212,5 +212,11 @@
 .spr .ew-plan__spalte > button.is-an { background: var(--bc-creme); color: #17120a; border-color: var(--bc-creme); }
 .spr .ew-plan__spalte > button:disabled { opacity: 0.55; cursor: not-allowed; }
 .spr .ew-plan__spalte > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.spr .ew-plan__spalte small { margin-left: auto; font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.08em; }
+.spr .ew-plan__spalte small { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.08em; }
+.spr .ew-plan__spalte > button > .ew-plan__attr { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-weight: 500; font-size: 0.8em; color: var(--bc-leise); }
+.spr .ew-plan__spalte > button > .ew-plan__punkte { flex: none; min-width: 2.6em; text-align: right; }
+.spr .ew-plan__spalte > button.is-an > .ew-plan__attr { color: #4a4130; }
+.spr .ew-plan__reihe .spr-seg button em { margin-left: 0.45em; font-style: normal; font-size: 0.85em; opacity: 0.8; }
+.spr .ew-plan__bringt { margin: 0; line-height: 1.35; }
+.spr .ew-plan__bringt > span { display: block; font-size: 0.85em; color: var(--bc-leise); }
 .spr .ew-plan__spalte > button.is-an small { color: #17120a; }

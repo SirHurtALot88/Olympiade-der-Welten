@@ -32,6 +32,7 @@ import { MORAL_SKALA_FAKTOR } from "@/lib/morale/morale-konstanten";
 
 function zeile(teil: Partial<TrainingZeile> & { playerId: string; name: string }): TrainingZeile {
   return {
+    alter: null,
     klasse: "Hero",
     portrait: null,
     row: {} as TrainingZeile["row"],

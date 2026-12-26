@@ -3,7 +3,7 @@
  *
  * Chris 21.12.: dieselben Tags wie im Football Manager (Star, Schluesselspieler, Stammspieler, Rotation, Ersatz, Reserve). Ein Stammspieler oder Star erwartet, dass er
  * (ausser verletzt) spielt; ein Ersatz ist zufrieden, wenn er die Saison ueber ein paar Mal drankommt. Das ist nur ein Indikator fuer die ECHTEN Einsaetze: die Rolle
- * hat eine erwartete Einsatzquote (Anteil der gewerteten Spieltage), das Versprechen wird gespeichert, die Abweichung wirkt ueber die Einsaetze-Forderung auf die Moral
+ * hat eine erwartete Einsatzquote (Anteil der Spieltage), das Versprechen wird gespeichert, die Abweichung wirkt ueber die Einsaetze-Forderung auf die Moral
  * und damit auf Bleiben oder Wechseln.
  *
  * Alle Zahlen sind VORSCHLAEGE (ungemessen). Rein, ohne Spielstand-Schreiben.
@@ -14,8 +14,8 @@ export type KaderRolleInfo = {
   key: KaderRolle;
   name: string;
   /**
-   * Erwarteter Anteil der Disziplinen einer Saison, in denen er spielt (Chris: „Star: gefuehlt jedes Mal“, „Ersatz: 3 bis 4 Einsaetze die Saison“). Ein Spieltag hat
-   * zwei Disziplinen, ein Kader hat 3 bis 6 Plaetze je Disziplin: ein Durchschnittsspieler kommt auf etwa 7 von 20, der beste auf 15.
+   * Erwarteter Anteil der Spieltage, an denen er spielt (Chris: „Star: gefuehlt jedes Mal“, „Ersatz: 3 bis 4 Einsaetze die Saison“). Je Spieltag zaehlt ein Spieler
+   * nur einmal: ein Durchschnittsspieler kommt auf etwa 7 von 20, der beste auf 15.
    */
   quote: number;
   /** Ein Satz, wie sich die Rolle anfuehlt (Anzeige). */
@@ -29,7 +29,7 @@ export const KADERROLLEN: readonly KaderRolleInfo[] = [
   { key: "star", name: "Star", quote: 0.75, satz: "Die Hauptrolle im Team: fast immer dabei, wenn fit und passend.", moralStrafe: -16, moralLohn: 8 },
   { key: "schluessel", name: "Schlüsselspieler", quote: 0.65, satz: "Eine der wichtigsten Rollen, selten wird darauf verzichtet.", moralStrafe: -14, moralLohn: 8 },
   { key: "stamm", name: "Stammspieler", quote: 0.5, satz: "Gesetzt, wenn fit und passend.", moralStrafe: -12, moralLohn: 8 },
-  { key: "rotation", name: "Rotation", quote: 0.35, satz: "Spielt etwa jede dritte Disziplin.", moralStrafe: -8, moralLohn: 6 },
+  { key: "rotation", name: "Rotation", quote: 0.35, satz: "Spielt etwa an jedem dritten Spieltag.", moralStrafe: -8, moralLohn: 6 },
   { key: "ersatz", name: "Ersatzspieler", quote: 0.2, satz: "Kommt ein paar Mal die Saison dran.", moralStrafe: -5, moralLohn: 6 },
   { key: "reserve", name: "Reservespieler", quote: 0.08, satz: "Wartet auf die eigene Chance.", moralStrafe: -3, moralLohn: 6 },
 ] as const;
@@ -122,15 +122,17 @@ export function rollenFaktor(erwartet: KaderRolle, versprochen: KaderRolle, besc
   return Math.round((1 + aufschlag * -stufen) * 10000) / 10000;
 }
 
-/** Disziplinen je Spieltag (ein Einsatz zaehlt je Disziplin). */
-export const DISZIPLINEN_JE_SPIELTAG = 2;
-
 /** Quelle der Einsaetze-Forderung, die aus einem Rollen-Versprechen kommt (Moral und Forderungsliste erkennen sie daran). */
 export const ROLLEN_VERSPRECHEN_QUELLE = "player_demands_v1_role_promise";
 
-/** Einsaetze (je Disziplin), die zur Rolle gehoeren, bei so vielen Spieltagen der Saison (mindestens 1). */
+/**
+ * Einsaetze, die zur Rolle gehoeren, bei so vielen Spieltagen der Saison (mindestens 1). Je Spieltag zaehlt ein Spieler nur einmal
+ * (`legacy-lineup-validator.ts`), also sind hoechstens so viele Einsaetze wie Spieltage moeglich: bei 20 Spieltagen Star 15,
+ * Stammspieler 10. (26.12., Chris: vorher stand Stamm 20 und Star 30 da, die Rechnung nahm zwei Einsaetze je Spieltag an.)
+ */
 export function sollEinsaetze(quote: number, spieltageGesamt: number): number {
-  return Math.max(1, Math.round(quote * Math.max(1, spieltageGesamt) * DISZIPLINEN_JE_SPIELTAG));
+  const tage = Math.max(1, spieltageGesamt);
+  return Math.max(1, Math.min(tage, Math.round(quote * tage)));
 }
 
 /** Die alte vierstufige Rolle (Moral- und Vertragsbausteine kennen nur sie); damit bleibt alles Bestehende stimmig. */

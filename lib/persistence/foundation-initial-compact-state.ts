@@ -1,3 +1,4 @@
+import { projiziereSaisonZuwachs } from "@/lib/foundation/bestenlisten/entwicklung-modell";
 import { projiziereAnzeigeRohwerte } from "@/lib/foundation/potenzial-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { FOUNDATION_ADMIN_UNLOCK_ALL_TEAMS } from "@/lib/foundation/foundation-admin-dev-flags";
@@ -263,6 +264,8 @@ export function compactFoundationInitialGameState(gameState: GameState): GameSta
       foundationFieldRace: projiziereFieldRace(gameState),
       // Stärke und Potenzial fremder Spieler für die Anzeige (ihre Attributbögen werden oben gestrichen).
       foundationPotenzialAnzeige: projiziereAnzeigeRohwerte(gameState),
+      // Zuwachs-Summe je Spieler für die Bestenliste „Entwicklung“ (braucht die Attributbögen, die oben gestrichen werden).
+      foundationSaisonZuwachs: projiziereSaisonZuwachs(gameState),
       standingsApplyLogs: undefined,
       /**
        * FAEHRT VOLLSTAENDIG MIT — die Beschneidung ist ERSATZLOS ENTFALLEN.
@@ -466,6 +469,7 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
       // zum Browser hinaus und wird beim naechsten Ausliefern frisch gebaut.
       foundationFieldRace: undefined,
       foundationPotenzialAnzeige: undefined,
+      foundationSaisonZuwachs: undefined,
       /**
        * DIE FUENF ENTFERNTEN PROJEKTIONEN WERDEN HIER WEITER AUSGERAEUMT — und das ist kein
        * Ueberbleibsel, sondern Absicht: ein Browser-Tab, der noch die alte Auslieferung im
