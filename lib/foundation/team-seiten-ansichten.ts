@@ -10,7 +10,7 @@
  *  - Der Finanzwert (Team-Matrix) kommt hier nirgends vor (Entscheidung 5: reiner Hintergrundwert, gilt fuer alle Seiten).
  *  - Keine Rollen-Etiketten (Entscheidung 7).
  */
-import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
+import { klubName, wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { stufenSchwellenAusPool, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
 import { transferVertragsEndSaison } from "@/lib/contracts/vertragsende";
@@ -171,7 +171,7 @@ export function wegText(source: string | null | undefined, phase: string | null 
  */
 export function transferZeilen(gameState: GameState, teamId: string, seasonId?: string | null): TransferZeile[] {
   const saisonId = seasonId ?? gameState.season?.id;
-  const teamName = (id: string | null) => (id ? (gameState.teams.find((t) => t.teamId === id)?.name ?? auslandKlubName(id) ?? id) : "Freier Markt");
+  const teamName = (id: string | null) => klubName(gameState, id) ?? "Freier Markt";
   const tagVon = (id: string | null | undefined): number | null => {
     if (!id) return null;
     const n = /(\d+)$/.exec(id);
@@ -184,7 +184,10 @@ export function transferZeilen(gameState: GameState, teamId: string, seasonId?: 
     const ab = t.fromTeamId === teamId;
     if (!zu && !ab) continue;
     const art: TransferZeile["art"] = t.transferType === "contract_exit" ? "vertragsende" : zu ? "zugang" : "abgang";
-    const gegenueber = zu ? t.fromTeamId : t.toTeamId;
+    const klubs = wechselKlubs(gameState, t);
+    const gegenueber = zu ? klubs.vonId : klubs.anId;
+    // Raten: die vereinbarte Abloese zaehlt als Erloes, auch wenn sie erst in der naechsten Saison auf dem Konto ist.
+    const raten = t.transferType === "sell" ? (gameState.seasonState?.abloeseRatenPlaene ?? []).find((p) => p.playerId === t.playerId && p.verkaeuferTeamId === teamId && p.kaufSeasonId === t.seasonId && Math.abs(p.gesamt - t.fee) < 0.005) : undefined;
     zeilen.push({
       id: t.id,
       saisonId: t.seasonId,
@@ -196,7 +199,7 @@ export function transferZeilen(gameState: GameState, teamId: string, seasonId?: 
       vonAn: { teamId: gegenueber, text: teamName(gegenueber) },
       abloese: t.fee,
       // TRANSFER_GELD_SOFORT: was schon bei der Einigung geflossen ist, gehoert zum Erloes dieses Verkaufs.
-      netto: t.netCashImpact != null ? t.netCashImpact + (t.transferType === "sell" ? (t.vorabBezahlt ?? 0) : 0) : t.buyoutCost != null ? t.fee - t.buyoutCost : null,
+      netto: raten ? raten.gesamt - (t.buyoutCost ?? 0) - (t.vermittlerGebuehr ?? 0) : t.netCashImpact != null ? t.netCashImpact + (t.transferType === "sell" ? (t.vorabBezahlt ?? 0) : 0) : t.buyoutCost != null ? t.fee - t.buyoutCost : null,
       gehalt: t.salary,
       laufzeit: t.remainingContractLength,
       vertragBis: transferVertragsEndSaison(t, gameState.season?.matchdayIds?.length),

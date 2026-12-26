@@ -88,7 +88,7 @@ export type KaeuferSicht = {
   einnahmen: number;
   gehaltAlle: number;
   /** Kader nach Marktwert aufsteigend, mit dem Vertragsgehalt. */
-  aufsteigend: Array<{ p: string; mw: number; g: number }>;
+  aufsteigend: Array<{ p: string; mw: number; g: number; fest?: 1 }>;
   voll: boolean;
   stark: boolean;
   /** Durchschnitt je Top-6-Platz ohne Abgang. */
@@ -99,7 +99,7 @@ export type KaeuferSicht = {
 
 export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number; bremse?: SchattenBremseModus; /** Stempel `auslandBuchung`: Plan-Einnahmen aus dem Sponsor-Topf statt der freien Formel. */ einnahmenPlan?: number; /** Stempel `auslandMarkt`. */ markt?: boolean }): KaeuferSicht {
   const { team, stamm } = input;
-  const aufsteigend = team.spieler.map((v) => ({ p: v.p, mw: input.mwVon(v.p) ?? 0, g: v.g })).sort((a, b) => a.mw - b.mw);
+  const aufsteigend = team.spieler.map((v) => ({ p: v.p, mw: input.mwVon(v.p) ?? 0, g: v.g, ...(v.fest ? { fest: v.fest } : {}) })).sort((a, b) => a.mw - b.mw);
   const kappe = kappeVon(stamm, input.unserBestes6, input.bremse);
   const mws = aufsteigend.map((v) => v.mw);
   return {
@@ -136,7 +136,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
   for (let i = 0; i < n; i += 1) {
     if (wertungen[i]! > mwNeu) break;
     // TAUSCH: gezaehlt wird nach Abgang UND Zugang (dann wieder n), sonst koennte ein voller 12er-Kader nie tauschen.
-    if (n >= KADER_MIN_UEBERSTAERKE) abgaenge.push(i);
+    if (n >= KADER_MIN_UEBERSTAERKE && !aufsteigend[i]!.fest) abgaenge.push(i);
   }
   let letzterGrund: Extract<KaufPruefung, { ok: false }>["grund"] = sicht.voll ? "kader_voll" : "kappe";
   for (const index of abgaenge) {
@@ -381,7 +381,7 @@ export function schattenHandelsrunde(input: {
         const verkaeuferMws = verkaeufer.spieler.map((v) => mw(v.p)).sort((a, b) => b - a);
         const top6Grenze = verkaeuferMws[Math.min(5, verkaeuferMws.length - 1)] ?? 0;
         verkaeufer.spieler.forEach((v, index) => {
-          if (gekauft.has(v.p)) return;
+          if (gekauft.has(v.p) || v.fest) return;
           const wert = input.fremdMwVon?.(kaeufer.id, v.p) ?? mw(v.p);
           if (wert <= 0 || (beste && wert <= beste.mw)) return;
           if (schwaechster > 0 && wert < MW_PARAMETER.auslandBesserFaktor * schwaechster) return;
@@ -419,6 +419,7 @@ export function schattenHandelsrunde(input: {
         if (!stamm || index < 0 || verkaeufer.id === team.id || gekauft.has(spielerId) || (verkauft.get(verkaeufer.id) ?? 0) >= verkaeufeJeKlub) return false;
         if (verkaeufer.spieler.length - 1 < Math.max(mehr ? MW_PARAMETER.mindestKader : KADER_MIN_UEBERSTAERKE, input.abgabeMindestKader ?? 0)) return false;
         const vertrag = verkaeufer.spieler[index]!;
+        if (vertrag.fest) return false;
         const wert = input.fremdMwVon?.(team.id, spielerId) ?? mw(spielerId);
         const preis = runde(HANDEL_PREIS_FAKTOR[team.k] * wert);
         // MESS-HAKEN wie im Handel oben: ein von Claude gefuehrter Klub kauft nur, was auf seiner Liste steht.
