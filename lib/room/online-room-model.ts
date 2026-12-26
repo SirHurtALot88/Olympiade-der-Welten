@@ -228,6 +228,8 @@ export type TeamWriteAction =
   | "kalender_fertig"
   /** Vorgaben an den Assistenten fuer die Routine (26.12., /api/assistent). */
   | "assistent_vorgaben"
+  /** Gezeigte Drei-Karten der Startseite (27.12., /api/karten-merker). */
+  | "karten_merker"
   | "formcards"
   | "formcards_season_regenerate"
   | "lineup_ai_batch_apply"

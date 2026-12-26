@@ -211,7 +211,7 @@ function absenderLabel(id: PostfachAbsenderId) {
 
 /* ------------------------------------------------------------------ Aktionen einer Meldung */
 type FolgeMarke = { text: string; ton: "p" | "m" | "n" };
-type Aktion = {
+export type Aktion = {
   id: string;
   label: string;
   detail: string;
@@ -389,7 +389,38 @@ function portraitVon(spieler: Player | null): string | null {
   return spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
 }
 
-function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
+/** Die Wege, über die eine Antwort gebucht wird; Postfach und Startseiten-Karten reichen dieselben herein. */
+export type AntwortWege = {
+  onTrainingModus: (playerId: string, modus: PlayerTrainingMode, marke?: { teamId: string; id: string }) => void;
+  onStatus: (item: GameInboxItem, status: GameInboxItem["status"], marke?: { teamId: string; id: string }) => void;
+  onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => Buchung;
+  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => Buchung;
+  onAngebotAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen", betrag?: number) => Buchung;
+};
+
+/** Bucht eine Antwort auf eine Meldung; `null`, wenn diese Antwort zu ihr nicht passt. */
+export function bucheAntwort(item: GameInboxItem, art: AntwortArt, teamId: string, wege: AntwortWege): { buchung: Buchung; marke?: { teamId: string; id: string } } | null {
+  const wunsch = wunschDaten(item);
+  const kredit = kreditDaten(item);
+  const ausland = auslandsDaten(item);
+  const angebot = angebotDaten(item);
+  const id = antwortMarke(item, art);
+  const marke = id ? { teamId, id } : undefined;
+  let buchung: Buchung = undefined;
+  if (art === "wunsch-erfuellen" && wunsch && item.playerId) wege.onTrainingModus(item.playerId, wunsch.wunsch, marke);
+  else if (art === "wunsch-ablehnen") wege.onStatus(item, "done", marke);
+  else if ((art === "kredit-annehmen" || art === "kredit-ablehnen") && kredit) buchung = wege.onKreditAntwort?.(kredit.anfrageId, art === "kredit-annehmen" ? "annehmen" : "ablehnen");
+  else if ((art === "auslands-annehmen" || art === "auslands-ablehnen") && ausland) buchung = wege.onAuslandsAntwort?.(ausland.angebotId, art === "auslands-annehmen" ? "annehmen" : "ablehnen");
+  else if (art === "angebot-annehmen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "annehmen");
+  else if (art === "angebot-ablehnen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "ablehnen");
+  else if (art === "angebot-gegenfordern" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "gegenfordern", angebot.gegenVorschlag);
+  else if (art === "angebot-gegen-annehmen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "gegen_annehmen");
+  else if (art === "angebot-gegen-ablehnen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "gegen_ablehnen");
+  else return null;
+  return { buchung, marke };
+}
+
+export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
   // Ereignis-Briefe haben ihre Antworten im Brief selbst (EreignisBrief).
   if (eintrag.item.source === EREIGNIS_QUELLE) return [];
   const { item } = eintrag;
@@ -811,22 +842,9 @@ export default function PostfachModern({
     }
     const art: AntwortArt = aktion.art;
     const wunsch = wunschDaten(item);
-    const kredit = kreditDaten(item);
-    const ausland = auslandsDaten(item);
-    const angebotA = angebotDaten(item);
-    const id = antwortMarke(item, art);
-    const marke = id ? { teamId: aktivesTeamId, id } : undefined;
-    let buchung: Buchung = undefined;
-    if (art === "wunsch-erfuellen" && wunsch && item.playerId) onTrainingModus(item.playerId, wunsch.wunsch, marke);
-    else if (art === "wunsch-ablehnen") onStatus(item, "done", marke);
-    else if ((art === "kredit-annehmen" || art === "kredit-ablehnen") && kredit) buchung = onKreditAntwort?.(kredit.anfrageId, art === "kredit-annehmen" ? "annehmen" : "ablehnen");
-    else if ((art === "auslands-annehmen" || art === "auslands-ablehnen") && ausland) buchung = onAuslandsAntwort?.(ausland.angebotId, art === "auslands-annehmen" ? "annehmen" : "ablehnen");
-    else if (art === "angebot-annehmen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "annehmen");
-    else if (art === "angebot-ablehnen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "ablehnen");
-    else if (art === "angebot-gegenfordern" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegenfordern", angebotA.gegenVorschlag);
-    else if (art === "angebot-gegen-annehmen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegen_annehmen");
-    else if (art === "angebot-gegen-ablehnen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegen_ablehnen");
-    else return;
+    const gebucht = bucheAntwort(item, art, aktivesTeamId, { onTrainingModus, onStatus, onKreditAntwort, onAuslandsAntwort, onAngebotAntwort });
+    if (!gebucht) return;
+    const { buchung, marke } = gebucht;
 
     const halt = { eintrag, antwort: { art, ...(wunsch ? { vorher: wunsch.aktuell } : {}) }, ansicht: `${item.itemId}|${ordner}|${absender}|${aktivesTeamId}`, wartet: Boolean(buchung) };
     setGewaehlt(item.itemId);

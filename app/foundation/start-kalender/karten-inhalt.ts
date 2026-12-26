@@ -1,0 +1,157 @@
+/**
+ * Was auf den drei Karten steht (P8). Die Auswahl trifft `lib/foundation/drei-karten.ts`; Antworten kommen aus denselben Funktionen
+ * wie im Postfach (`baueAktionen`, Ereignis-Buch), damit eine Karte nie etwas anderes bucht als der Brief dahinter.
+ * Vor der Wahl steht nichts, was Plus oder Minus verrät (`lib/ereignisse/vor-der-wahl.ts`).
+ */
+import { baueAktionen } from "@/app/foundation/inbox-v2/PostfachModern";
+import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
+import type { AntwortArt } from "@/lib/foundation/inbox-antwort";
+import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
+import { truheBildPfad } from "@/lib/ausruestung/ausruestung-anzeige";
+import { leseTeam } from "@/lib/ausruestung/ausruestung-lager";
+import { istBezahlbar, wirkungFuer } from "@/lib/ereignisse/anwenden";
+import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { gemischteOptionen, markenVorDerWahl, textVorDerWahl } from "@/lib/ereignisse/vor-der-wahl";
+import type { Karte, KartenBereich } from "@/lib/foundation/drei-karten";
+import { abschlussAktiv } from "@/lib/market/abschluss-bestaetigung";
+import { derbyGegnerAm, DERBY_ANSAGE } from "@/lib/rivalries/derby";
+import { AUSLANDS_ANGEBOT_QUELLE } from "@/lib/schatten/auslands-lesen";
+
+export type KartenAktion =
+  | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "antwort"; item: GameInboxItem; antwort: AntwortArt }
+  | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "ereignis"; eintragId: string; optionId: string }
+  | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "postfach"; item: GameInboxItem }
+  | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "truhe" }
+  | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "aufheben" };
+
+export type KartenBild = { art: "spieler" | "team" | "truhe" | "zeichen"; src: string | null; kuerzel: string };
+
+export type KartenInhalt = {
+  karte: Karte;
+  kategorie: string;
+  titel: string;
+  satz: string;
+  bild: KartenBild;
+  aktionen: KartenAktion[];
+};
+
+export const KATEGORIE: Record<KartenBereich, string> = { markt: "Markt", mannschaft: "Mannschaft", verein: "Verein und Welt" };
+
+function spielerBild(gameState: GameState, playerId: string | null): KartenBild | null {
+  const player = playerId ? gameState.players.find((p) => p.id === playerId) : null;
+  if (!player) return null;
+  const bild = getPlayerPortraitMediaModel(player);
+  return { art: "spieler", src: bild.src, kuerzel: bild.initials };
+}
+
+function teamBild(gameState: GameState, teamId: string | null | undefined): KartenBild | null {
+  const team = teamId ? gameState.teams.find((t) => t.teamId === teamId) : null;
+  if (!team) return null;
+  const bild = getTeamLogoModel(team);
+  return { art: "team", src: bild.src, kuerzel: bild.initials };
+}
+
+const zeichen = (kuerzel: string): KartenBild => ({ art: "zeichen", src: null, kuerzel });
+
+/** Annehmen eines Verkaufs zeigt im Postfach erst die Folgen (Stempel `abschlussBestaetigung`); die Karte springt dorthin. */
+const brauchtBestaetigung = (gameState: GameState, item: GameInboxItem, art: AntwortArt) =>
+  (art === "angebot-annehmen" && abschlussAktiv(gameState)) || (art === "auslands-annehmen" && item.source === AUSLANDS_ANGEBOT_QUELLE);
+
+export function baueKartenInhalt(input: {
+  gameState: GameState;
+  teamId: string;
+  karte: Karte;
+  items: readonly GameInboxItem[];
+}): KartenInhalt | null {
+  const { gameState, teamId, karte } = input;
+  const kategorie = KATEGORIE[karte.bereich];
+
+  if (karte.art === "truhe") {
+    const stand = leseTeam(gameState, teamId);
+    const offen = stand.offeneKiste;
+    const anzahl = Object.values(stand.gutscheine).reduce((s, n) => s + n, 0);
+    return {
+      karte,
+      kategorie,
+      titel: offen ? "Deine Truhe wartet" : "Eine Truhe für dich",
+      satz: offen ? "Sie ist offen, du musst nur noch wählen." : anzahl === 1 ? "Eine geschenkte Truhe liegt bereit." : `${anzahl} geschenkte Truhen liegen bereit.`,
+      bild: { art: "truhe", src: truheBildPfad("gold"), kuerzel: "T" },
+      aktionen: [
+        { id: "truhe", label: offen ? "Zur Truhe" : "Truhe öffnen", art: "truhe" },
+        { id: "aufheben", label: "Für später aufheben", art: "aufheben" },
+      ],
+    };
+  }
+
+  if (karte.art === "derby") {
+    const matchdayId = karte.schluessel.slice("derby:".length);
+    const gegnerId = derbyGegnerAm(gameState, teamId, matchdayId);
+    const gegner = gegnerId ? gameState.teams.find((t) => t.teamId === gegnerId) : null;
+    if (!gegner) return null;
+    return {
+      karte,
+      kategorie,
+      titel: `Nächste Woche: Derby gegen ${gegner.name}`,
+      satz: DERBY_ANSAGE,
+      bild: teamBild(gameState, gegnerId) ?? zeichen("D"),
+      aktionen: [{ id: "aufheben", label: "Verstanden", art: "aufheben" }],
+    };
+  }
+
+  const items = karte.itemIds.map((id) => input.items.find((item) => item.itemId === id)).filter((item): item is GameInboxItem => Boolean(item));
+  const item = items[0];
+  if (!item) return null;
+
+  if (karte.art === "brief") {
+    const eintrag = ereignisEintraege(gameState).find((e) => e.id === item.targetParams.eintragId);
+    if (!eintrag) return null;
+    const optionen = gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
+    return {
+      karte,
+      kategorie,
+      titel: eintrag.titel,
+      satz: textVorDerWahl((eintrag.text ?? []).join(" ")),
+      bild: spielerBild(gameState, karte.playerId) ?? zeichen(karte.bereich === "mannschaft" ? "K" : "V"),
+      aktionen: optionen.slice(0, 4).map((option) => {
+        const marken = markenVorDerWahl(wirkungFuer(gameState, eintrag, option)).map((m) => m.text);
+        const bezahlbar = istBezahlbar(gameState, teamId, option);
+        return {
+          id: option.id,
+          label: option.label,
+          hinweis: [textVorDerWahl(option.detail), ...marken, bezahlbar ? "" : "Dafür reicht das Geld nicht."].filter(Boolean).join(" · "),
+          gesperrt: !bezahlbar,
+          art: "ereignis" as const,
+          eintragId: eintrag.id,
+          optionId: option.id,
+        };
+      }),
+    };
+  }
+
+  // Ein Bündel (mehrere Trainingswünsche) wird im Postfach beantwortet, nicht in einem Klick.
+  const aktionen: KartenAktion[] =
+    items.length > 1
+      ? []
+      : baueAktionen({ item })
+          .filter((a) => a.art !== "profil" && a.art !== "oeffne" && a.art !== "training-leicht")
+          .slice(0, 3)
+          .map((a) =>
+            brauchtBestaetigung(gameState, item, a.art as AntwortArt)
+              ? { id: a.id, label: a.label, hinweis: a.hover ?? a.detail, art: "postfach" as const, item }
+              : { id: a.id, label: a.label, hinweis: a.hover ?? a.detail, art: "antwort" as const, item, antwort: a.art as AntwortArt },
+          );
+  if (aktionen.length === 0) aktionen.push({ id: "ansehen", label: "Ansehen", art: "postfach", item });
+  const vorgang = gameState.seasonState.angebote?.find((angebot) => angebot.id === item.targetParams.angebotId);
+  const bild =
+    spielerBild(gameState, karte.playerId) ??
+    teamBild(gameState, vorgang?.kaeuferTeamId === teamId ? vorgang.verkaeuferTeamId : vorgang?.kaeuferTeamId) ??
+    zeichen(karte.bereich === "markt" ? "M" : karte.bereich === "mannschaft" ? "K" : "V");
+  return {
+    karte,
+    kategorie,
+    titel: items.length > 1 ? `${items.length} Trainingswünsche` : item.title,
+    satz: items.length > 1 ? "Mehrere Spieler wollen anders trainieren." : item.description,
+    bild,
+    aktionen,
+  };
+}

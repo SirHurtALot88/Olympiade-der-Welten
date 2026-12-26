@@ -55,6 +55,8 @@ import { TransferlisteDialog } from "@/app/foundation/transferliste/Transferlist
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
+import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
+import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import {
   buildTeamShellThemeVars,
@@ -564,6 +566,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   navigateToGameFlowStep,
   navigateToInboxItem,
   markiereInboxGelesen,
+  speichereKartenMerker,
+  weiterImKalender,
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
   navigateToTeamPicker,
@@ -1066,11 +1070,44 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // Den Reiter „Office“ aus der Adresse kennt erst der Browser: der Server rendert „Start“, sonst bricht die Hydration.
   const imBrowser = useSyncExternalStore(() => () => {}, () => true, () => false);
   const officeKopf = imBrowser && activeView === "homeV2" && homeV2Tab === "office";
+  // Startseite mit Kalender (P8, nur neue Spiele): eigenes Team, Reiter „Start“. Sonst bleibt `HomeModern`.
+  const startKalender = useStartKalender({
+    offen: imBrowser && activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam && selectedTeam?.teamId === activeManagerTeamId,
+    gameState,
+    teamId: activeManagerTeamId ?? null,
+    saveId: activeSaveId,
+    roomContext,
+    schreibgeschuetzt: Boolean(readMeta.readOnly) || readMeta.source === "prisma",
+    startseite: homeStartseiteModern,
+    verlauf: seasonV2Verlauf,
+    items: gameInboxItems,
+    weiter: weiterImKalender,
+    speichereMerker: (teamId, merker) => void speichereKartenMerker(teamId, merker),
+    wege: {
+      onTrainingModus: (playerId, modus, marke) => setPlayerTrainingMode(playerId, modus, marke),
+      onStatus: (item, status, marke) => antworteInboxStatus(item, status, marke),
+      onKreditAntwort: (anfrageId, antwort) => antworteKiKreditAnfrage(anfrageId, antwort),
+      onAuslandsAntwort: (angebotId, antwort) => antworteAuslandsAngebot(angebotId, antwort),
+      onAngebotAntwort: (angebotId, antwort, betrag) => antworteAngebot(angebotId, antwort, betrag),
+      onEreignisAntwort: (eintragId, optionId) => antworteEreignisBrief(eintragId, optionId),
+      onGelesen: (teamId, itemIds) => void markiereInboxGelesen(teamId, itemIds, true),
+      onPostfach: (item) => {
+        setzePostfachFokus(item.itemId);
+        setFoundationView("inboxV2", setActiveView, { push: true });
+      },
+    },
+    onAnsicht: (ansicht) => setFoundationView(ansicht as FoundationView, setActiveView, { push: true }),
+    onSpieler: (playerId) => openPlayerDrawerById(playerId),
+    onTeam: (teamId) => openTeamProfileById(teamId),
+    onNeuLaden: () => foundationMarketV2ShellHostProps.loadSave(activeSaveId),
+  });
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
     bestenKopf
       ? { group: bestenKopf.spieltag != null ? `Spieltag ${bestenKopf.spieltag} ist vorbei` : "Der Spieltag ist vorbei", view: "Die Besten" }
+      : startKalender
+      ? startKalender.breadcrumb
       : // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
     ligaDraftTor.aktiv
       ? { group: "Markt", view: "Draft" }
@@ -1439,7 +1476,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 gross: `Woche ${bestenKopf.woche} / ${bestenKopf.wochen.length}`,
                 striche: bestenKopf.wochen.map((w) => `${w.pause ? "is-pause " : ""}${w.nr < bestenKopf.woche ? "is-gespielt" : w.nr === bestenKopf.woche ? "is-jetzt" : ""}`),
               }
-            : null
+            : startKalender?.saisonKopf ?? null
         }
         onNavigate={(view) => {
           if (view === "prize") {
@@ -1501,6 +1538,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           if (quelle === "arena-vorspiel" && arenaTakt) {
             return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
           }
+          // Startseite mit Kalender: erst die Karten, dann der nächste Schritt; liegengelassene Meldungen halten ihn nicht auf.
+          if (startKalender?.takt) return { ...startKalender.takt, plan: taktPlan, istGlobal: true };
           return { label: globalNextLabel, title: globalNextTitle, statusClass: globalNextStatusClass, onClick: triggerGlobalNext, plan: taktPlan, gesperrt: globalNextDisabled, istGlobal: true };
         })()}
         onSearch={() => setShowCommandPalette(true)}
@@ -2416,6 +2455,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 };
               })(),
               onContinue: triggerGlobalNext,
+              startKalender: startKalender?.seite,
               // Alle Home-Schnellsprünge pushen einen History-Eintrag (wie die
               // Sidebar), damit „Zurück" von der Zielseite verlässlich wieder auf
               // Home führt statt auf den zuvor aktiven Tab.

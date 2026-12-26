@@ -114,6 +114,7 @@ import { standGrundlageKennung } from "@/lib/persistence/stand-delta/client";
 import type {
   GameState,
   GameInboxItem,
+  KartenMerker,
   MappingWarning,
   AdminBalancingConfig,
   NewGameFlowStepId,
@@ -261,6 +262,7 @@ import { buildSponsorCommercialRating } from "@/lib/sponsor/sponsor-commercial-r
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-attention";
 import { inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
+import { setzeKartenMerker } from "@/lib/foundation/start-kalender/merker";
 import { feierBesitzerFuerTeam, setzeFeierGesehen } from "@/lib/feier/feier-gesehen";
 import { useFeierAutoOeffnen } from "@/lib/feier/use-feier-auto-oeffnen";
 import { setzeTutorialStand, tutorialBesitzerFuerTeam, type TutorialAktion } from "@/lib/tutorial/tutorial-stand";
@@ -2191,6 +2193,35 @@ export function useFoundationShellRouterBodyScope({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, itemIds, gelesen })),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (await handleStaleRoomSaveWrite(payload)) {
+          return true;
+        }
+        if (response.ok && payload.success && payload.saveVersion != null) {
+          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+        }
+        return Boolean(response.ok && payload.success);
+      } catch (error) {
+        console.error(error);
+        return false;
+      }
+    });
+  }
+
+  /** Drei Karten der Startseite (P8): was schon Karte war, je Team in den Spielstand (`/api/karten-merker`). */
+  async function speichereKartenMerker(teamId: string, merker: KartenMerker) {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      return;
+    }
+    const aenderung = (stand: GameState) => setzeKartenMerker(stand, teamId, merker);
+    setGameState(aenderung);
+    await speichereGezielt(aenderung, async () => {
+      try {
+        const response = await fetch("/api/karten-merker", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, merker })),
         });
         const payload = await response.json().catch(() => ({}));
         if (await handleStaleRoomSaveWrite(payload)) {
@@ -8250,7 +8281,12 @@ export function useFoundationShellRouterBodyScope({
       setCockpitBusyKey(null);
     }
   };
-  const triggerGlobalNext = async () => {
+  /** Auf der Startseite mit Kalender hält nur Dringendes „Weiter“ auf; alles andere sind Karten, die man liegen lassen kann. */
+  const inboxDringend = (item: GameInboxItem | null | undefined) =>
+    item && (item.severity === "critical" || item.itemId.startsWith("lineup_missing:")) ? item : null;
+  const triggerGlobalNext = async (opt?: { nurDringend?: boolean }) => {
+    // `onClick` reicht auch Maus-Ereignisse herein: nur der ausdrückliche Schalter zählt.
+    const inboxZuerst = opt?.nurDringend === true ? inboxDringend(primaryInboxItem) : primaryInboxItem;
     if (offenePflichtBriefeEigen[0]) {
       oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
       return;
@@ -8260,7 +8296,7 @@ export function useFoundationShellRouterBodyScope({
     const offenNachDraft = gameFlowState.steps.find(
       (schritt) => schritt.stepId === "finalize_transfers" && schritt.status === "ready" && schritt.warnings.includes("transfers_finalize_pending"),
     );
-    if (offenNachDraft && !readMeta.readOnly && ligaDraftDieserSaisonFertig(gameState) && (gameFlowActionStep.stepId !== "finalize_transfers" || primaryInboxItem)) {
+    if (offenNachDraft && !readMeta.readOnly && ligaDraftDieserSaisonFertig(gameState) && (gameFlowActionStep.stepId !== "finalize_transfers" || inboxZuerst)) {
       await schliesseTransfersAb(offenNachDraft.teamId, false);
     }
     // „Disziplin 2 spielen“ in der schon offenen Arena: die Ansicht ist dieselbe, also wechselt die Arena selbst die Disziplin.
@@ -8269,7 +8305,7 @@ export function useFoundationShellRouterBodyScope({
     }
     if (activeView === "matchdayArena" && !activeManagerMatchdayReady) {
       const lineupInboxItem =
-        primaryInboxItem?.itemId.startsWith("lineup_missing:") ? primaryInboxItem : null;
+        inboxZuerst?.itemId.startsWith("lineup_missing:") ? inboxZuerst : null;
       if (lineupInboxItem) {
         navigateToInboxItem(lineupInboxItem);
       } else {
@@ -8296,13 +8332,13 @@ export function useFoundationShellRouterBodyScope({
         }),
       }) &&
       !homeNextMatchdayStatus.resultAvailable &&
-      primaryInboxItem?.itemId.startsWith("lineup_missing:")
+      inboxZuerst?.itemId.startsWith("lineup_missing:")
     ) {
       setFoundationView("matchdayArena", setActiveView);
       return;
     }
-    if (primaryInboxItem) {
-      navigateToInboxItem(primaryInboxItem);
+    if (inboxZuerst) {
+      navigateToInboxItem(inboxZuerst);
       return;
     }
     if (globalNextDisabled) {
@@ -8345,6 +8381,14 @@ export function useFoundationShellRouterBodyScope({
     }
     navigateToGameFlowStep(gameFlowActionStep.targetView, gameFlowActionStep.teamId, gameFlowActionStep.targetPanel);
     acknowledgeFlowStep(gameFlowActionStep.stepId);
+  };
+  /** Der Weiter-Knopf der Kalender-Startseite: wie der globale, nur ohne die liegengelassenen Meldungen. */
+  const weiterImKalender = {
+    ...(pflichtAnzahl || inboxDringend(primaryInboxItem) === primaryInboxItem
+      ? { globalNextDisabled, globalNextLabel, globalNextTitle, globalNextStatusClass }
+      : deriveGlobalNextUi({ primaryInboxItem: inboxDringend(primaryInboxItem), gameFlowActionStep, cockpitBusyKey, seasonTransitionBusy, matchdayArenaBlockerSummary, transferWindowHint })),
+    pflicht: pflichtAnzahl > 0 || inboxDringend(primaryInboxItem) != null,
+    ausloesen: () => void triggerGlobalNext({ nurDringend: true }),
   };
   const closeCommandPalette = () => {
     setShowCommandPalette(false);
@@ -14216,6 +14260,8 @@ export function useFoundationShellRouterBodyScope({
     kannVerwaltenAktivesTeam: Boolean(activeManagerTeamId && canManageTeamId(activeManagerTeamId)),
     repayLoanEarlyForActiveTeam,
     antworteKiKreditAnfrage,
+    speichereKartenMerker,
+    weiterImKalender,
     antworteEreignisBrief,
     antworteAuslandsAngebot,
     antworteAngebot,

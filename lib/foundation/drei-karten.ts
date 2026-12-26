@@ -13,11 +13,14 @@
  * „Höchstens drei je Spieltag“ gilt auch nach einer Antwort: der Aufrufer hebt `merker` je Team auf und gibt ihn beim nächsten Aufruf
  * zurück. Ein Platz, der in dieser Kalenderwoche schon eine Karte hatte, bekommt keine zweite.
  *
+ * Nichts kommt dauernd wieder (P8): was einmal Karte war, merkt `merker.gezeigt` mit seinem Stand. In späteren Wochen wird es nur
+ * wieder Karte, wenn sich der Stand ändert (neue Forderung, neue Truhe) oder die Frist jetzt abläuft. Liegen gelassen heißt: Postfach.
+ *
  * Nur mit Saisonkalender (neue Spiele), sonst `null`.
  */
 import { leseTeam } from "@/lib/ausruestung/ausruestung-lager";
 import { ausruestungRegelFuer, naechsterOffenerSpieltag } from "@/lib/ausruestung/ausruestung-regel";
-import type { GameInboxItem, GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
+import type { GameInboxItem, GameState, KartenMerker, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
 import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
@@ -33,11 +36,13 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
 import { MARKETING_AKTION_QUELLE } from "@/lib/marketing/marketing-aktionen-meldung";
 import { AUSLANDS_ANGEBOT_QUELLE } from "@/lib/schatten/auslands-lesen";
-import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { derbyGegnerAm } from "@/lib/rivalries/derby";
+import { kalenderFuer, type Saisonkalender } from "@/lib/season/saison-kalender";
 
 export const KARTEN_BEREICHE = ["markt", "mannschaft", "verein"] as const;
 export type KartenBereich = (typeof KARTEN_BEREICHE)[number];
-export type KartenArt = "brief" | "angebot" | "wunsch" | "truhe" | "anfrage";
+export type KartenArt = "brief" | "angebot" | "wunsch" | "truhe" | "anfrage" | "derby";
 
 export type Karte = {
   bereich: KartenBereich;
@@ -51,7 +56,7 @@ export type Karte = {
   verfaelltJetzt: boolean;
 };
 
-export type KartenMerker = { seasonId: string; woche: number; vergeben: Partial<Record<KartenBereich, string>> };
+export type { KartenMerker };
 
 export type DreiKarten = {
   /** Höchstens eine je Bereich, in der Reihenfolge Markt, Mannschaft, Verein/Welt. */
@@ -63,7 +68,7 @@ export type DreiKarten = {
 };
 
 /** `rang`: kleiner ist wichtiger. `wert`: bei gleichem Rang das größere Geschäft zuerst. */
-type Kandidat = Karte & { rang: number; wert: number };
+type Kandidat = Karte & { rang: number; wert: number; stand?: string };
 
 /**
  * WICHTIGKEIT je Bereich (Vorschlag, ungemessen). Vor dem Rang zählt nur, ob eine Frist jetzt abläuft.
@@ -82,6 +87,7 @@ const RANG = {
   teamBrief: 3,
   trainingsWunsch: 4,
   offeneTruhe: 1,
+  derby: 2,
   vorstand: 2,
   vereinsBrief: 3,
   kredit: 4,
@@ -177,6 +183,26 @@ function truhenKandidat(gameState: GameState, teamId: string, settings: TeamCont
     verfaelltJetzt: false,
     rang: team.offeneKiste ? RANG.offeneTruhe : RANG.truhe,
     wert: 0,
+    // Eine neue Kiste oder ein neuer Gutschein ist ein neuer Stand, die liegengelassene alte nicht.
+    stand: `${team.offeneKiste ? 1 : 0}:${Object.values(team.gutscheine).reduce((s, n) => s + n, 0)}`,
+  };
+}
+
+/** Eine Woche vor dem Derby (Bauplan M4): der nächste Spieltag nach dem laufenden. Ohne Meldung, sie kündigt nur an. */
+function derbyKandidat(gameState: GameState, teamId: string, kalender: Saisonkalender): Kandidat | null {
+  const spieltag = kalender.aktuell.spieltag;
+  if (spieltag == null || !menschenTeilAktiv(gameState, "derby")) return null;
+  const naechster = kalender.wochen.find((w) => w.spieltag === spieltag + 1);
+  if (!naechster?.matchdayId || !derbyGegnerAm(gameState, teamId, naechster.matchdayId)) return null;
+  return {
+    bereich: "verein",
+    art: "derby",
+    schluessel: `derby:${naechster.matchdayId}`,
+    itemIds: [],
+    playerId: null,
+    verfaelltJetzt: false,
+    rang: RANG.derby,
+    wert: 0,
   };
 }
 
@@ -198,7 +224,10 @@ function buendle(kandidaten: Kandidat[]): Kandidat[] {
   return [...jeSchluessel.values()].sort(wichtigerZuerst);
 }
 
-const alsKarte = ({ rang: _rang, wert: _wert, ...karte }: Kandidat): Karte => karte;
+const alsKarte = ({ rang: _rang, wert: _wert, stand: _stand, ...karte }: Kandidat): Karte => karte;
+
+/** Was sich an einer Karte ändern muss, damit sie nach dem Liegenlassen noch einmal kommt. */
+const standVon = (k: Kandidat) => k.stand ?? [...k.itemIds].sort().join(",");
 
 /**
  * Die Karten eines menschlichen Teams für die laufende Kalenderwoche. `items` sind die Meldungen aus `buildGameInboxItems`
@@ -209,12 +238,14 @@ export function dreiKartenFuer(input: { gameState: GameState; teamId: string; it
   const kalender = kalenderFuer(gameState);
   if (!kalender) return null;
   const woche = kalender.aktuell.nr;
-  const gemerkt = input.merker && input.merker.seasonId === kalender.seasonId && input.merker.woche === woche ? input.merker.vergeben : {};
-  const vergeben: KartenMerker["vergeben"] = { ...gemerkt };
+  const gleicheSaison = input.merker?.seasonId === kalender.seasonId ? input.merker : null;
+  const vergeben: KartenMerker["vergeben"] = { ...(gleicheSaison?.woche === woche ? gleicheSaison.vergeben : {}) };
+  const gezeigt: Record<string, string> = { ...(gleicheSaison?.gezeigt ?? {}) };
+  const neuerMerker = (): KartenMerker => ({ seasonId: kalender.seasonId, woche, vergeben, ...(Object.keys(gezeigt).length > 0 ? { gezeigt } : {}) });
 
   const settings = gameState.seasonState.teamControlSettings?.[teamId];
   const controlMode = settings?.controlMode ?? (gameState.teams.find((t) => t.teamId === teamId)?.humanControlled ? "manual" : "ai");
-  if (controlMode !== "manual") return { karten: [], still: [], merker: { seasonId: kalender.seasonId, woche, vergeben } };
+  if (controlMode !== "manual") return { karten: [], still: [], merker: neuerMerker() };
 
   const heute = aktuellerSpieltag(gameState);
   const eintraege = new Map(ereignisEintraege(gameState).map((e) => [e.id, e] as const));
@@ -230,20 +261,25 @@ export function dreiKartenFuer(input: { gameState: GameState; teamId: string; it
   }
   const truhe = truhenKandidat(gameState, teamId, settings);
   if (truhe) kandidaten.push(truhe);
+  const derby = derbyKandidat(gameState, teamId, kalender);
+  if (derby) kandidaten.push(derby);
 
   const alle = buendle(kandidaten);
   const karten: Kandidat[] = [];
   for (const bereich of KARTEN_BEREICHE) {
     const vorher = vergeben[bereich];
-    // War der Platz schon belegt, kommt nur dieselbe Sache wieder; ist sie erledigt, bleibt er leer.
-    const wahl = alle.find((k) => k.bereich === bereich && (vorher == null || k.schluessel === vorher));
+    // War der Platz schon belegt, kommt nur dieselbe Sache wieder; ist sie erledigt, bleibt er leer. Sonst zählt nur Neues.
+    const wahl = alle.find(
+      (k) => k.bereich === bereich && (vorher != null ? k.schluessel === vorher : k.verfaelltJetzt || gezeigt[k.schluessel] !== standVon(k)),
+    );
     if (!wahl) continue;
     karten.push(wahl);
     vergeben[bereich] = wahl.schluessel;
+    gezeigt[wahl.schluessel] = standVon(wahl);
   }
   return {
     karten: karten.map(alsKarte),
     still: alle.filter((k) => !karten.includes(k)).map(alsKarte),
-    merker: { seasonId: kalender.seasonId, woche, vergeben },
+    merker: neuerMerker(),
   };
 }

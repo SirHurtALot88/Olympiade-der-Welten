@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * DIE ASSISTENTIN FUER DIE ROUTINE (26.12., P12). Vorlage: das freigegebene Saison-Mockup, Ansicht 3 (rechte Spalte). Steht bis zur
- * neuen Startseite (P8) bei der Delegation, weil sie deren Ausbau ist. Nur eigene Teams; Regeln und Saetze aus `lib/assistent/`.
+ * DIE ASSISTENTIN FUER DIE ROUTINE (26.12., P12; seit P8 auf der Startseite, „Deine Woche“). Vorlage: das freigegebene
+ * Saison-Mockup, Ansicht 3 (rechte Spalte). Nur eigene Teams; Regeln und Saetze aus `lib/assistent/`.
  */
 import { useState } from "react";
 
@@ -12,38 +12,24 @@ import {
   ASSISTENT_GRENZEN,
   aufzaehlung,
   assistentBetrag,
-  assistentFuer,
-  assistentinSatz,
+  assistentinLage,
   berichtDerWoche,
-  erledigtZeilen,
   geschonteSpielerIds,
-  offeneFaelle,
 } from "@/lib/assistent/assistent-stand";
+import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
-import { listGmIdsMitPortraet, getGmAussehen, gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
-/** Zuerst das Bild aus dem Mockup, dann ihm aehnliche; wer in diesem Spielstand als GM einen Klub fuehrt, scheidet aus. */
-function assistentinPortrait(gameState: GameState): string | null {
-  const vergeben = new Set(Object.values(gameState.seasonState.teamGeneralManagers ?? {}).map((a) => a.gmId));
-  const wahl = [
-    "gm-culture-keeper-09",
-    "gm-systems-tinkerer-05",
-    "gm-culture-keeper-03",
-    "gm-depth-spammer-07",
-    ...listGmIdsMitPortraet().filter((id) => getGmAussehen(id)?.geschlecht === "w"),
-  ];
-  return gmPortraetPfad(wahl.find((id) => !vergeben.has(id)) ?? wahl[0]);
-}
+import "./assistentin.css";
 
 function Gesicht({ gameState, playerId }: { gameState: GameState; playerId: string }) {
   const player = gameState.players.find((p) => p.id === playerId);
   const bild = player ? getPlayerPortraitMediaModel(player) : null;
   return (
-    <span className="ein-as-ges" title={player?.name}>
-      <OptimizedMediaImage className="ein-as-gesbild" src={bild?.src} alt={player?.name ?? ""} fallbackLabel={bild?.initials} />
+    <span className="assi-ges" title={player?.name}>
+      <OptimizedMediaImage className="assi-gesbild" src={bild?.src} alt={player?.name ?? ""} fallbackLabel={bild?.initials} />
     </span>
   );
 }
@@ -61,15 +47,15 @@ function Regler(props: {
 }) {
   const { wert, grenzen, gesperrt, onWert } = props;
   return (
-    <div className="ein-as-zeile" data-testid={props.testId}>
+    <div className="assi-zeile" data-testid={props.testId}>
       <span>
         <b>{props.titel}</b>
         <small>{props.ki ?? props.hinweis}</small>
       </span>
       {props.ki ? (
-        <span className="wl ki">KI</span>
+        <span className="assi-ki">KI</span>
       ) : (
-        <span className="ein-as-regler">
+        <span className="assi-regler">
           <button type="button" aria-label={`${props.titel} weniger`} disabled={gesperrt || wert <= grenzen.min} onClick={() => onWert(wert - grenzen.schritt)}>
             −
           </button>
@@ -94,9 +80,11 @@ export function AssistentinKarte(props: {
 }) {
   const { gameState, team } = props;
   const [schreibt, setSchreibt] = useState(false);
-  const assistent = assistentFuer(gameState, team.teamId);
-  if (!assistent) return null;
-  const { stand, bereich } = assistent;
+  const spielerName = (id: string) => gameState.players.find((p) => p.id === id)?.name ?? id;
+  const gebaeudeName = (id: string) => FACILITY_CATALOG_BY_ID[id as FacilityId]?.label ?? id;
+  const lage = assistentinLage(gameState, team.teamId, { spieler: spielerName, gebaeude: gebaeudeName });
+  if (!lage) return null;
+  const { stand, bereich, zeilen, offen, satz } = lage;
   const vorgaben = stand.vorgaben;
   const gesperrt = props.gesperrt || schreibt;
 
@@ -122,28 +110,22 @@ export function AssistentinKarte(props: {
     }
   }
 
-  const spielerName = (id: string) => gameState.players.find((p) => p.id === id)?.name ?? id;
-  const gebaeudeName = (id: string) => FACILITY_CATALOG_BY_ID[id as FacilityId]?.label ?? id;
-  const zeilen = erledigtZeilen(gameState, stand, { spieler: spielerName, gebaeude: gebaeudeName });
   const gesichter = [...new Set([...geschonteSpielerIds(gameState, stand), ...(berichtDerWoche(gameState, stand)?.verlaengert.map((v) => v.playerId) ?? [])])];
-  const offen = offeneFaelle(gameState, team.teamId, stand).map((fall) => ({ ...fall, name: fall.art === "vertrag" ? spielerName(fall.id) : gebaeudeName(fall.id) }));
-  const aktiv =
-    (bereich.gebaeude && vorgaben.reparierenBisC > 0) || (bereich.vertraege && vorgaben.vertragBisC > 0) || (bereich.training && vorgaben.muedeLeicht);
   // Gleiche Gruende zusammenfassen, damit zwoelf teure Vertraege nicht zwoelf Zeilen werden.
   const gruende = new Map<string, typeof offen>();
   for (const fall of offen) gruende.set(fall.grund, [...(gruende.get(fall.grund) ?? []), fall]);
   const portrait = assistentinPortrait(gameState);
 
   return (
-    <section className="ein-pan ein-as" aria-label="Deine Assistentin" data-testid="assistentin">
-      <div className="ein-pk">
+    <section className="assi" aria-label="Deine Assistentin" data-testid="assistentin">
+      <div className="assi-titel">
         <h2>Deine Assistentin</h2>
         <small>{team.name}: du gibst die Grenzen vor</small>
       </div>
-      <div className="ein-pb">
-        <div className="ein-as-kopf">
-          {portrait ? <OptimizedMediaImage className="ein-as-portrait" src={portrait} alt="" fallbackLabel="A" loading="eager" /> : null}
-          <p data-testid="assistentin-satz">„{assistentinSatz({ aktiv, erledigt: zeilen.length, offen })}“</p>
+      <div className="assi-inhalt">
+        <div className="assi-kopf">
+          {portrait ? <OptimizedMediaImage className="assi-portrait" src={portrait} alt="" fallbackLabel="A" loading="eager" /> : null}
+          <p data-testid="assistentin-satz">„{satz}“</p>
         </div>
         <Regler
           titel="Reparieren"
@@ -179,7 +161,7 @@ export function AssistentinKarte(props: {
             testId="assistentin-laufzeit"
           />
         ) : null}
-        <div className="ein-as-zeile" data-testid="assistentin-training">
+        <div className="assi-zeile" data-testid="assistentin-training">
           <span>
             <b>Müde trainieren leicht</b>
             <small>{bereich.training ? "sonst gilt dein Plan" : "Training macht schon die KI"}</small>
@@ -187,18 +169,18 @@ export function AssistentinKarte(props: {
           {bereich.training ? (
             <button
               type="button"
-              className={`ein-sw ein-as-sw${vorgaben.muedeLeicht ? " an" : ""}`}
+              className={`assi-sw${vorgaben.muedeLeicht ? " an" : ""}`}
               aria-pressed={vorgaben.muedeLeicht}
               aria-label="Müde trainieren leicht"
               disabled={gesperrt}
               onClick={() => void setze({ muedeLeicht: !vorgaben.muedeLeicht })}
             />
           ) : (
-            <span className="wl ki">KI</span>
+            <span className="assi-ki">KI</span>
           )}
         </div>
         {zeilen.length > 0 ? (
-          <div className="ein-as-fertig" data-testid="assistentin-erledigt">
+          <div className="assi-fertig" data-testid="assistentin-erledigt">
             <b>Diese Woche erledigt</b>
             {zeilen.map((zeile) => (
               <span key={zeile}>
@@ -206,7 +188,7 @@ export function AssistentinKarte(props: {
               </span>
             ))}
             {gesichter.length > 0 ? (
-              <div className="ein-as-reihe">
+              <div className="assi-reihe">
                 {gesichter.slice(0, 6).map((id) => (
                   <Gesicht key={id} gameState={gameState} playerId={id} />
                 ))}
@@ -215,12 +197,12 @@ export function AssistentinKarte(props: {
           </div>
         ) : null}
         {offen.length > 0 ? (
-          <div className="ein-as-offen" data-testid="assistentin-offen">
+          <div className="assi-offen" data-testid="assistentin-offen">
             <b>Das bleibt bei dir</b>
             {[...gruende.entries()].sort(([, a], [, b]) => Number(b[0]!.art === "vertrag") - Number(a[0]!.art === "vertrag")).map(([grund, faelle]) => (
               <div key={grund}>
                 {faelle[0]!.art === "vertrag" ? (
-                  <div className="ein-as-reihe">
+                  <div className="assi-reihe">
                     {faelle.slice(0, 6).map((fall) => (
                       <Gesicht key={fall.id} gameState={gameState} playerId={fall.id} />
                     ))}
@@ -234,7 +216,7 @@ export function AssistentinKarte(props: {
             ))}
           </div>
         ) : null}
-        <p className="ein-hinw">Sie arbeitet nach jedem Spieltag und jeder Woche ohne Spiel. Die Trainingsregel gilt sofort.</p>
+        <p className="assi-hinweis">Sie arbeitet nach jedem Spieltag und jeder Woche ohne Spiel. Die Trainingsregel gilt sofort.</p>
       </div>
     </section>
   );
