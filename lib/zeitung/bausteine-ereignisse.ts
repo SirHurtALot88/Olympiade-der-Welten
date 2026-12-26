@@ -48,7 +48,9 @@ const PAPIER: Record<ReturnType<typeof papierStufe>, string> = {
 
 function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
   const faelle = heute.filter((a) => a.art === "sensation" && eigene(a.teamId) && (lage.saison.klubs.has(a.teamId) || a.sprung >= ANDERE_LIGA_SPRUNG));
-  return faelle.slice(0, 2).flatMap((a, i): Kandidat[] => {
+  // Höchstens eine Sensation aus der anderen Liga, und nie als Aufmacher: die Zeitung erzählt zuerst von der eigenen.
+  const andere = faelle.filter((a) => !lage.saison.klubs.has(a.teamId)).slice(1);
+  return faelle.filter((a) => !andere.includes(a)).slice(0, 2).flatMap((a, i): Kandidat[] => {
     const P = lage.saison.spieler(a.playerId);
     if (!P) return [];
     const K = klub(lage, a.teamId);
@@ -61,7 +63,7 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
       {
         z: i ? "K01b" : "K01",
         rubrik: `Sensation${ligaZusatz(lage, a.teamId)}`,
-        plaetze: ["A", "C", "E"],
+        plaetze: lage.saison.klubs.has(a.teamId) ? ["A", "C", "E"] : ["C", "E"],
         punkte: 70 + Math.round(a.sprung * 30) - (lage.saison.klubs.has(a.teamId) ? 0 : 20),
         ereignis: true,
         klubs: [K.id],
