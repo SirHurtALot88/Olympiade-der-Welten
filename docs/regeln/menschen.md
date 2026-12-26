@@ -38,6 +38,31 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
 - **M3 Zusammenwachsen** (`beziehungen`): `docs/design/zusammenwachsen-26-12.md`.
 - **M5 Freundschaft und Moral** (`freundschaft-moral`): `docs/design/freundschaft-moral-26-12.md`.
 - **M8 Versprechen, die zählen** (`versprechen`): Abschnitt unten.
+- **M6 Teil a Kabinen-Briefe** (`kabine`): Abschnitt unten. Teil b (Aneinandergeraten, Zusammengewachsen) fehlt noch.
+
+## Teil `kabine` (M6 a „Kabinen-Briefe“, 26.12.)
+
+Zahlen sind Vorschläge und ungemessen (`KABINE` in `lib/ereignisse/katalog-kabine.ts`). Braucht die Ereignis-Briefe und die Spieler-Beziehungen.
+Eigener Brief-Platz **Kabine** je Halbserie (höchstens einer, ohne Warte-Spieltag, geht vor); ohne Anlass kommt keiner.
+
+- **S36 „Hol meinen Freund“:** eigener Spieler mit Moral ab 50 (nie Käufliche), Freund oder Bund ab +30 außerhalb des Kaders, immer der engste
+  erreichbare. Wege: vertragslos (jederzeit), Transferliste, auslaufender Vertrag (ab Saisonmitte), Herauskauf aus dem Ausland; die letzten drei
+  nur an den drei Spieltagen vor einem Fenster. Ohne Weg kein Brief. Je Saison einer, derselbe Freund nie zweimal. Nie Stärke oder Potenzial.
+- **Antworten:** Merkliste (Moral +2, ohne Angebot im Fenster −2), Zusagen (Moral +4; kommt der Freund: beide +4, Beziehung +10; kein Angebot:
+  Moral −8 bis −11, M8 „mindestens doppelt“), Ablehnen (Standard, Moral −2 bis −5 nach Charakter, Vorstand +0,05). Wer geboten hat und leer
+  ausgeht, hat sein Wort nicht gebrochen (die Höhe des Angebots wird nicht geprüft).
+- **S37 Beschwerde:** Rivale (ab −30) kam neu dazu oder stand zweimal hintereinander mit in der Disziplin; oder Reibung (ab −10 bzw. Passung
+  „reibt sich“) und zweimal zusammen, zuletzt ohne Sieg. Schüchterne und Feige beschweren sich nie, Diven, Selbstverliebte und Rauflustige schon
+  nach einem Spiel. Je Paar einmal je Saison.
+- **Antworten:** Getrennt aufstellen (3 Spieltage, Moral +3; gehalten Beziehung +3, gebrochen Moral und Beziehung −5), Aussprache mit dem Kapitän
+  (+12 bis −3 nach „verzeiht leicht“ / „trägt nach“, alle drei Moral −1), Ansage (Moral nach Rüge, Vorstand +0,1), „auf die Transferliste“ (nur
+  Erzfeind und Star), Laufen lassen (Standard: Moral −3, Beziehung −5 und Narbe −10, damit aus Reibung Rivalen werden).
+- **KI** nach Harmonie des Sportchefs (S36 Merkliste oder Absage, nie ein Kaufversprechen; S37 getrennt, Aussprache, Ansage oder laufen lassen).
+  Delegierte Manager geben nie ein Versprechen und lassen nicht laufen.
+- **Abrechnung** `lib/ereignisse/takt-kabine.ts` (auch über den Saisonwechsel), Ausgang als eigener Bericht im Postfach. Die Zusage „getrennt“
+  steht in der Einsatzliste an beiden Spielern; automatische Aufstellungen weichen aus.
+- **Prüffrage:** Auslöser Freundschaft mit Kaufweg bzw. Streit nach gemeinsamen Spielen; Entscheidung Antwort auf den Brief; Folge Moral,
+  Beziehung, Merkliste, Zusage; Echo Einsatzliste, automatische Aufstellung, Klub-Verhältnis, Vorstand; KI antwortet nach Charakter.
 
 ## Teil `versprechen` (M8 „Versprechen, die zählen“, 26.12.)
 

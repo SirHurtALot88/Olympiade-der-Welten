@@ -1,7 +1,8 @@
 /**
  * EREIGNISSE: Takt je Spieltag. Aufgerufen beim Abschluss eines Spieltags (lib/season/matchday-progress-service.ts).
  *   1. Zusagen abrechnen, 2. abgelaufene Fristen mit der Standardantwort schliessen, 3. neue Briefe fuer den naechsten Spieltag.
- * Je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief, hoechstens ein neuer je Spieltag und hoechstens zwei offen.
+ * Je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief (dazu mit Teil „kabine“ ein Kabinen-Brief), hoechstens ein neuer je
+ * Spieltag und hoechstens zwei offen.
  * Welt-Briefe sind Pflicht und haben keine Frist. KI-Teams und delegierte Manager antworten sofort, niemand wartet auf sie.
  */
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
@@ -13,6 +14,8 @@ import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } 
 import { aktuelleSaisonId, ereignisEintraege, halbserieVon, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisBrief, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
 import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zahleVorschussZurueck, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
+import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
+import { rechneKabineAb } from "@/lib/ereignisse/takt-kabine";
 import { kiWahlLigaWelt, ligaLagen, rechneLigaWeltAb, weltBriefFuer } from "@/lib/ereignisse/takt-liga-welt";
 import { rechneWettenAb, teamKandidaten, teamKiOption } from "@/lib/ereignisse/takt-team";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption, EreignisZusage } from "@/lib/ereignisse/typen";
@@ -70,7 +73,7 @@ export function kiWert(folgen: EreignisFolge[]): number {
 
 function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
-  const spielerWahl = spielerKiOption(gameState, eintrag, team, delegierterMensch);
+  const spielerWahl = spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch);
   if (spielerWahl) return spielerWahl;
   const ligaWelt = kiWahlLigaWelt(eintrag, team, antwortRechtVon(gameState, team));
   if (ligaWelt) return ligaWelt;
@@ -135,7 +138,7 @@ function verschlanke(gameState: GameState, eintragId: string): GameState {
 }
 
 /** Einen Brief zustellen (vom Takt benutzt; auch fuer Sichtpruefungen auf einer Kopie). `null` ohne Anlass. */
-export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: EreignisNr, platz: EreignisEbene, team: Team): GameState | null {
+export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: EreignisNr, platz: EreignisEbene | "kabine", team: Team): GameState | null {
   const vorlage = EREIGNIS_VORLAGEN[nr];
   const brief = vorlage.baue(ctx);
   return brief ? legeBriefEin(gameState, ctx, { nr, ebene: vorlage.ebene, absender: vorlage.absender, art: vorlage.art }, brief, platz, team) : null;
@@ -146,7 +149,7 @@ function legeBriefEin(
   ctx: EreignisKontext,
   vorlage: { nr: string; ebene: EreignisEbene; absender: EreignisEintrag["absender"]; art: EreignisEintrag["art"]; teile?: string[] },
   brief: EreignisBrief,
-  platz: EreignisEbene,
+  platz: EreignisEbene | "kabine",
   team: Team,
 ): GameState {
   const nr = vorlage.nr;
@@ -162,6 +165,7 @@ function legeBriefEin(
     ...(vorlage.teile ? { teile: vorlage.teile } : {}),
     teamId: ctx.teamId,
     spielerId: brief.spielerId ?? null,
+    ...(brief.partnerId ? { partnerId: brief.partnerId } : {}),
     seasonId: ctx.seasonId,
     spieltag: ctx.spieltag,
     matchdayId,
@@ -194,6 +198,13 @@ function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): 
   if (welt) return legeBriefEin(gameState, ctx, { nr: welt.nr, ebene: "welt", absender: "liga_zeitung", art: "schlagzeile", teile: welt.teile }, welt.brief, "welt", team);
 
   const offen = eigene.filter((e) => istOffen(e) && !e.pflicht).length;
+  // Der Kabinen-Platz kommt ohne Warte-Spieltag: er haengt an einem echten Anlass und geht dann vor.
+  if (offen < EREIGNIS_MAX_OFFEN && !eigene.some((e) => e.platz === "kabine" && halbserieVon(e.spieltag, laenge) === ctx.halbserie)) {
+    for (const nr of kabineKandidaten(ctx)) {
+      const neu = stelleBriefZu(gameState, ctx, nr, "kabine", team);
+      if (neu) return neu;
+    }
+  }
   for (const platz of ["spieler", "team", "liga"] as const) {
     const belegt = eigene.some((e) => e.platz === platz && halbserieVon(e.spieltag, laenge) === ctx.halbserie);
     if (belegt) continue;
@@ -220,7 +231,8 @@ function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
   let stand = gameState;
   for (const e of ereignisEintraege(gameState)) {
     const z = e.zusage;
-    if (e.seasonId !== saison || !z || z.status !== "offen" || gewertet < z.abSpieltag) continue;
+    // Kabinen-Versprechen rechnet takt-kabine.ts ab.
+    if (e.seasonId !== saison || !z || z.kabine || z.status !== "offen" || gewertet < z.abSpieltag) continue;
     if (z.art === "vertrag") {
       stand = rechneGespraechAb(stand, e, z, gewertet);
       continue;
@@ -296,6 +308,15 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
 export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: string; gewertet: number; naechster: number | null }): GameState {
   if (!ereignisseAktivFuer(gameState) || input.gewertet < 1) return gameState;
   let stand = rechneWettenAb(rechneZusagenAb(gameState, input.gewertet), input.gewertet);
+  stand = rechneKabineAb(stand, {
+    saveId: input.saveId,
+    gewertet: input.gewertet,
+    spieltag: input.naechster ?? input.gewertet,
+    istKi: (teamId) => {
+      const team = gameState.teams.find((t) => t.teamId === teamId);
+      return !team || antwortRechtVon(gameState, team) === "ki";
+    },
+  });
   stand = zahleVorschussZurueck(stand, input.gewertet);
   stand = schliesseAbgelaufene(stand, input.saveId, input.naechster);
   if (input.naechster != null) stand = pruefeVersprechen(stand, { saveId: input.saveId, spieltag: input.naechster });

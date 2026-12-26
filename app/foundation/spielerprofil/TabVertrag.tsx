@@ -732,6 +732,10 @@ function MitVertrag({
   const zusagen: ListenZeile[] = [];
   if (eigen) {
     for (const v of einsatzVersprechenFuer(gameState, teamId).get(data.playerId) ?? []) {
+      if (v.satz) {
+        zusagen.push({ punkt: "gut", titel: v.satz, klein: v.herkunft, rechts: "", tip: { titel: "Zusage: getrennt aufstellen", zeilen: [["Bis Spieltag", v.bisSpieltag]], hinweis: "Ein gebrochenes Wort kostet Moral." } });
+        continue;
+      }
       zusagen.push({
         punkt: v.erreichbar ? "gut" : "warn",
         titel: `${v.ziel} Einsätze bis Spieltag ${v.bisSpieltag}`,
