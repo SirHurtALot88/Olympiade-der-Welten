@@ -56,11 +56,11 @@ function leseStand(): Stand {
   return JSON.parse(roh) as Stand;
 }
 
-function schreibeStand(stand: Stand) {
-  const pfad = standDatei();
+/** Erst daneben schreiben, dann umbenennen: ein Abbruch lässt nie eine halbe Datei zurück. */
+export function schreibeJsonSicher(pfad: string, inhalt: unknown) {
   fs.mkdirSync(path.dirname(pfad), { recursive: true });
   const temp = `${pfad}.${process.pid}.tmp`;
-  fs.writeFileSync(temp, JSON.stringify(stand, null, 1));
+  fs.writeFileSync(temp, JSON.stringify(inhalt, null, 1));
   fs.renameSync(temp, pfad);
 }
 
@@ -149,6 +149,7 @@ export function ladeWerkstatt(): { eintraege: WerkstattEintrag[]; abgelehnt: Arr
     const neuEingespielt = Boolean(s && s.basis !== fingerabdruck(datei, original));
     eintraege.push({
       id,
+      eigen: null,
       name: datei.name,
       nameRamona: datei.nameRamona ?? null,
       nameGrund: datei.nameGrund ?? null,
@@ -200,7 +201,7 @@ export function aendereEintrag(id: string, aktion: WerkstattAktion, werte: Werks
     : aktion === "oeffnen" ? "zur_pruefung"
     : passt ? alt.status : "zur_pruefung";
   stand.eintraege[id] = { status, aenderungen, basis, am: new Date().toISOString(), von };
-  schreibeStand(stand);
+  schreibeJsonSicher(standDatei(), stand);
   const eintrag = ladeWerkstatt().eintraege.find((e) => e.id === id);
   return eintrag ? { ok: true, eintrag } : { ok: false, status: 400, fehler: ["Vorschlag ist nicht gültig"] };
 }

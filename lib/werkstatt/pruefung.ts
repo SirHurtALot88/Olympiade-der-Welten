@@ -17,23 +17,38 @@ const glatt = (s: string) =>
 
 const istListe = (w: unknown): w is string[] => Array.isArray(w) && w.every((x) => typeof x === "string");
 
-/** Harte Prüfung der änderbaren Werte: nur Einträge aus den Listen des Spiels, Grenzen, keine Widersprüche. */
-export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen): string[] {
+/** Was bei einer selbst angelegten Figur noch leer ist. Solange etwas fehlt, ist sie ein Entwurf. */
+export function fehlendeAngaben(v: WerkstattWerte): string[] {
+  return [
+    v.className ? null : "Klasse",
+    v.race ? null : "Rasse",
+    v.gender ? null : "Geschlecht",
+    v.subclasses.length ? null : "Unterklasse",
+    v.traitsPositive.length + v.traitsNegative.length ? null : "Eigenschaft",
+  ].filter((x): x is string => x !== null);
+}
+
+/**
+ * Harte Prüfung der änderbaren Werte: nur Einträge aus den Listen des Spiels, Grenzen, keine Widersprüche.
+ * Mit `entwurf` darf noch etwas leer sein (selbst angelegte Figur), Falsches bleibt auch dann ein Fehler.
+ */
+export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen, { entwurf = false } = {}): string[] {
   const f: string[] = [];
   if (!v || typeof v !== "object") return ["Keine Werte"];
   if (!istListe(v.subclasses) || !istListe(v.traitsPositive) || !istListe(v.traitsNegative)) return ["Unterklassen und Eigenschaften müssen Listen sein"];
   const inListe = (feld: string, werte: string[], liste: string[]) => {
     for (const w of werte) if (!liste.includes(w)) f.push(`${feld}: „${w}“ gibt es im Spiel nicht`);
   };
-  inListe("Klasse", [v.className], L.klassen);
-  inListe("Rasse", [v.race], L.rassen);
+  const einzeln = (w: string) => (entwurf && w === "" ? [] : [w]);
+  inListe("Klasse", einzeln(v.className), L.klassen);
+  inListe("Rasse", einzeln(v.race), L.rassen);
   inListe("Unterklasse", v.subclasses, L.unterklassen);
   inListe("Gesinnung", [v.alignment], Object.keys(L.gesinnung));
-  inListe("Geschlecht", [v.gender], Object.keys(L.geschlecht));
+  inListe("Geschlecht", einzeln(v.gender), Object.keys(L.geschlecht));
   inListe("Gute Eigenschaft", v.traitsPositive, Object.keys(L.guteTraits));
   inListe("Schlechte Eigenschaft", v.traitsNegative, Object.keys(L.schlechteTraits));
-  if (v.traitsPositive.length + v.traitsNegative.length < 1) f.push("Mindestens eine Eigenschaft");
-  if (v.subclasses.length < 1 || v.subclasses.length > 3) f.push("1 bis 3 Unterklassen");
+  if (!entwurf && v.traitsPositive.length + v.traitsNegative.length < 1) f.push("Mindestens eine Eigenschaft");
+  if ((!entwurf && v.subclasses.length < 1) || v.subclasses.length > 3) f.push("1 bis 3 Unterklassen");
   if (v.traitsPositive.length > 3 || v.traitsNegative.length > 3) f.push("Höchstens 3 gute und 3 schlechte Eigenschaften");
   for (const l of [v.subclasses, v.traitsPositive, v.traitsNegative]) if (new Set(l).size !== l.length) f.push("Doppelter Eintrag: " + l.join(", "));
   for (const [gut, schlecht] of GEGENSATZ) {

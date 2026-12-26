@@ -17,6 +17,24 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Spieler-Werkstatt: rechnet Marktwert und Gehalt zu Probewerten, speichert nichts.",
   },
   {
+    routePath: "werkstatt/eigene",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: legt eine eigene Figur in der Werkstatt-Ablage an, keinen Spielstand. Nur Chris, sonst 403.",
+  },
+  {
+    routePath: "werkstatt/eigene/[id]",
+    methods: ["DELETE"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: blendet eine eigene Figur der Werkstatt-Ablage aus. Nur Chris, sonst 403.",
+  },
+  {
+    routePath: "werkstatt/eigene/[id]/bild",
+    methods: ["POST", "PATCH"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: Bild und Gesichtsausschnitt einer eigenen Figur, nur Dateien der Werkstatt-Ablage. Nur Chris, sonst 403.",
+  },
+  {
     routePath: "werkstatt/pruefung",
     methods: ["POST"],
     policy: "allowlisted",

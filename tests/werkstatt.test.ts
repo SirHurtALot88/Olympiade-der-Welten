@@ -2,13 +2,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aendereEintrag, ladeWerkstatt, leseVorschlagsDateien } from "@/lib/werkstatt/ablage";
+import { aendereEigene, bildDateiPfad, ladeAlles, legeNeueAn, loescheEigene, setzeAusschnitt, speichereBild } from "@/lib/werkstatt/eigene";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeName } from "@/lib/werkstatt/namen";
 import { pruefeVorschlag, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import { rechneVorschlag } from "@/lib/werkstatt/rechnung";
+import { WERKSTATT_ATTRIBUTE, type WerkstattAttribut } from "@/lib/werkstatt/typen";
 
 const sitzung = vi.hoisted(() => ({ owner: "" }));
 vi.mock("@/lib/auth/session", () => ({ resolveAuthoritativeWriteOwnerId: async () => sitzung.owner }));
@@ -109,4 +112,123 @@ describe("Spieler-Werkstatt", () => {
     expect(gerechnet.gehalt).toBe(neu.salaryDemand);
     expect(rechneVorschlag({ ...werte, attributes: { ...werte.attributes, speed: 99, power: 99, awareness: 99 } }).marktwert).toBeGreaterThan(gerechnet.marktwert);
   }, 30_000);
+});
+
+describe("Werkstatt: Neue Figur", () => {
+  const vollstaendig = () => ({
+    className: "Rogue",
+    race: "Human",
+    alignment: "N",
+    gender: "f",
+    height: 5,
+    subclasses: [werkstattListen().unterklassen[0]!],
+    traitsPositive: ["Fearless"],
+    traitsNegative: [],
+    attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, 50])) as Record<WerkstattAttribut, number>,
+  });
+  const chris = async () => {
+    const { DEFAULT_ACTIVE_OWNER_ID } = await import("@/lib/foundation/team-control-settings");
+    sitzung.owner = DEFAULT_ACTIVE_OWNER_ID;
+  };
+  const eigene = () => ladeAlles().eintraege.filter((e) => e.eigen);
+
+  it("legt leer an, ohne sich zu häufen, und lässt Ramonas Vorschläge in Ruhe", () => {
+    const vorschlaege = ladeAlles().eintraege.length;
+    const eins = legeNeueAn("chris");
+    expect(legeNeueAn("chris").id).toBe(eins.id);
+    expect(ladeAlles().eintraege).toHaveLength(vorschlaege + 1);
+    expect(ladeAlles().eintraege[0]!.id).toBe(eins.id);
+    expect(eins.status).toBe("zur_pruefung");
+    expect(ladeWerkstatt().eintraege.some((e) => e.eigen)).toBe(false);
+  });
+
+  it("speichert Entwürfe, macht aber nur vollständige Figuren mit freiem Namen fertig", () => {
+    const { id } = legeNeueAn("chris");
+    const halb = aendereEigene(id, "speichern", { name: "  Qwelle   Zurbarig ", geschichte: "Kommt aus dem Moor." }, "chris");
+    expect(halb.ok && halb.eintrag.name).toBe("Qwelle Zurbarig");
+    const zuFrueh = aendereEigene(id, "geprueft", {}, "chris");
+    expect(!zuFrueh.ok && zuFrueh.fehler.join()).toContain("Noch offen: Klasse, Rasse, Geschlecht, Unterklasse, Eigenschaft");
+
+    const doppelt = aendereEigene(id, "geprueft", { werte: vollstaendig(), name: "Mosbärt" }, "chris");
+    expect(!doppelt.ok && doppelt.fehler.join()).toContain("vergeben");
+    // Auch Ramonas Vorschläge zählen als vergeben.
+    const vonRamona = aendereEigene(id, "speichern", { name: ladeWerkstatt().eintraege[0]!.name }, "chris");
+    expect(vonRamona.ok && vonRamona.eintrag.eigen!.namen.vergeben.length).toBeGreaterThan(0);
+
+    const fertig = aendereEigene(id, "geprueft", { werte: vollstaendig(), name: "Qwelle Zurbarig" }, "chris");
+    expect(fertig.ok && fertig.eintrag.status).toBe("geprueft");
+    // Fällt wieder etwas weg, ist sie Entwurf.
+    const wieder = aendereEigene(id, "speichern", { name: "" }, "chris");
+    expect(wieder.ok && wieder.eintrag.status).toBe("zur_pruefung");
+
+    // Zweite Figur darf nicht heißen wie die erste.
+    aendereEigene(id, "speichern", { name: "Qwelle Zurbarig" }, "chris");
+    const zwei = legeNeueAn("chris");
+    expect(zwei.id).not.toBe(id);
+    const gleich = aendereEigene(zwei.id, "speichern", { name: "Kwelle Zurbarig" }, "chris");
+    expect(gleich.ok && gleich.eintrag.eigen!.namen.vergeben).toContain("Qwelle Zurbarig");
+  });
+
+  it("lehnt auch im Entwurf Erfundenes ab", () => {
+    const { id } = legeNeueAn("chris");
+    const falsch = aendereEigene(id, "speichern", { werte: { ...vollstaendig(), race: "Vogelmensch" } }, "chris");
+    expect(!falsch.ok && falsch.fehler.join()).toContain("gibt es im Spiel nicht");
+    expect(eigene()[0]!.werte.race).toBe("");
+  });
+
+  it("blendet Gelöschtes aus, behält es aber auf der Platte", () => {
+    const { id } = legeNeueAn("chris");
+    aendereEigene(id, "speichern", { name: "Qwelle Zurbarig" }, "chris");
+    expect(loescheEigene(id)).toBe(true);
+    expect(eigene()).toEqual([]);
+    expect(loescheEigene(id)).toBe(false);
+    expect(fs.readFileSync(path.join(ordner, "stand", "eigene.json"), "utf8")).toContain("Qwelle Zurbarig");
+  });
+
+  it("verkleinert das Bild, schneidet das Gesicht aus und liefert nur eigene Fassungen aus", async () => {
+    const { id } = legeNeueAn("chris");
+    // Hochkant: oben rot, unten blau.
+    const hoch = await sharp({ create: { width: 800, height: 1600, channels: 3, background: "#0000ff" } })
+      .composite([{ input: { create: { width: 800, height: 800, channels: 3, background: "#ff0000" } }, top: 0, left: 0 }])
+      .png()
+      .toBuffer();
+    const e = await speichereBild(id, hoch);
+    expect(e.ok && e.eintrag.bildUrl).toContain(`/api/werkstatt/bild/${id}.jpg`);
+    const masse = async (datei: string) => {
+      const m = await sharp(bildDateiPfad(datei)!).metadata();
+      return [m.width, m.height];
+    };
+    expect(await masse(`${id}-gross.jpg`)).toEqual([1200, 1200]);
+    expect(await masse(`${id}.jpg`)).toEqual([400, 400]);
+    expect(await masse(`${id}-klein.jpg`)).toEqual([160, 160]);
+
+    // Über den Inhalt lesen: sharp merkt sich sonst die Datei unter ihrem Pfad.
+    const rotAnteil = async () => (await sharp(fs.readFileSync(bildDateiPfad(`${id}-klein.jpg`)!)).stats()).channels[0]!.mean;
+    const gesicht = await setzeAusschnitt(id, { x: 0.3, y: 0.1, kante: 0.3 });
+    expect(gesicht.ok && gesicht.eintrag.eigen!.ausschnitt).toEqual({ x: 0.3, y: 0.1, kante: 0.3 });
+    expect(await rotAnteil()).toBeGreaterThan(200);
+    await setzeAusschnitt(id, { x: 0.3, y: 0.65, kante: 0.3 });
+    expect(await rotAnteil()).toBeLessThan(40);
+
+    expect((await setzeAusschnitt(id, { x: 2, y: 0, kante: 0.3 })).ok).toBe(false);
+    expect((await speichereBild(id, Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"))).ok).toBe(false);
+    expect((await speichereBild(id, Buffer.from("kein Bild"))).ok).toBe(false);
+    for (const boese of ["../eigene.json", `${id}-original.png`, `${id}.jpg/../../x`]) expect(bildDateiPfad(boese)).toBeNull();
+  });
+
+  it("lässt nur Chris anlegen, ändern, hochladen und löschen", async () => {
+    const neu = await import("@/app/api/werkstatt/eigene/route");
+    const eins = await import("@/app/api/werkstatt/eigene/[id]/route");
+    const bild = await import("@/app/api/werkstatt/eigene/[id]/bild/route");
+    const { id } = legeNeueAn("chris");
+    const kontext = { params: Promise.resolve({ id }) };
+    sitzung.owner = "user_franky";
+    expect((await neu.POST()).status).toBe(403);
+    expect((await eins.DELETE(new Request("http://x", { method: "DELETE" }), kontext)).status).toBe(403);
+    expect((await bild.POST(new Request("http://x", { method: "POST" }), kontext)).status).toBe(403);
+    expect((await bild.PATCH(new Request("http://x", { method: "PATCH" }), kontext)).status).toBe(403);
+    await chris();
+    expect((await neu.POST()).status).toBe(200);
+    expect((await eins.DELETE(new Request("http://x", { method: "DELETE" }), kontext)).status).toBe(200);
+  });
 });

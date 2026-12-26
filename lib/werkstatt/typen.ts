@@ -80,8 +80,22 @@ export type WerkstattRechnung = {
   andereSpieler: { verschoben: number; groessteAenderung: number };
 };
 
+/** Quadratischer Gesichtsausschnitt, als Anteile der Bildbreite (0 bis 1). */
+export type WerkstattAusschnitt = { x: number; y: number; kante: number };
+
+/** Nur bei selbst angelegten Figuren („Neue Figur“). */
+export type WerkstattEigen = {
+  /** Namensprüfung zum gespeicherten Namen: `vergeben` sperrt „Fertig“, `verwandt` ist nur ein Hinweis. */
+  namen: { vergeben: string[]; verwandt: string[] };
+  /** Ganzes Bild im Quadrat, zum Wählen des Gesichts. */
+  bildGrossUrl: string | null;
+  ausschnitt: WerkstattAusschnitt | null;
+};
+
 export type WerkstattEintrag = {
   id: string;
+  /** null bei Vorschlägen aus Ramonas Texten. Bei eigenen Figuren steht die Geschichte in `kurztext`. */
+  eigen: WerkstattEigen | null;
   name: string;
   nameRamona: string | null;
   nameGrund: string | null;
