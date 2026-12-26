@@ -456,7 +456,7 @@ export function fuehreTagZusammen(input: {
     let aa = Math.max(0, input.a[attribute] ?? 0);
     let pp = input.l[attribute] ?? 0;
     // Weiche Bremse nach unten ("neu5"): Abbau und negative Leistung schrumpfen mit dem Minus der Saison (Spiegel der Bremse nach oben).
-    const minusFaktor = input.saisonRest?.minusFaktor ?? 1;
+    const minusFaktor = Math.min(input.saisonRest?.minusFaktor ?? 1, input.saisonRest?.minusFaktorJeAttribut?.[attribute] ?? 1);
     if (minusFaktor < 1) {
       aa *= minusFaktor;
       if (pp < 0) pp *= minusFaktor;
