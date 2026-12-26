@@ -10,6 +10,7 @@ import { teamHasCashBufferRebuildFocus } from "@/lib/ai/ai-team-cash-reserve-ser
 import { apronReliefFuerGehalt, type ApronAbbauZiel } from "@/lib/ai/apron-abbau-ziel";
 import { freundschaftBremse } from "@/lib/morale/freundschaft-moral";
 import { wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
+import { pflegeFall, WECHSEL_PFLEGE } from "@/lib/morale/wechsel-pflege";
 
 function clamp01(value: number) {
   return Math.max(0, Math.min(1, value));
@@ -317,7 +318,12 @@ export function computeCompositeSellScore(input: CompositeSellScoreInput): Compo
   // Wer Freunde im Kader hat, wird ungern verkauft: die Moralpunkte, die der Verkauf den Mitspielern naehme (ohne Regel 0).
   const moralBremse = freundschaftBremse(input.gameState, input.player.id, input.teamId);
   const freundschaftKeep = moralBremse > 0 ? -round(FREUNDSCHAFT_GEWICHT * moralBremse * keepMultiplier) : 0;
-  const wechselwunsch = wechselwunschAktiv(input.gameState, input.player.id, input.teamId) ? WECHSELWUNSCH_GEWICHT : 0;
+  // Ohne Interesse am Spieler verkauft ihn der Klub lieber (Teil `wechsel-pflege`), sonst bleibt es beim kleinen Gewicht.
+  const wechselwunsch = !wechselwunschAktiv(input.gameState, input.player.id, input.teamId)
+    ? 0
+    : pflegeFall(input.gameState, input.teamId, input.player.id) === "ziehen-lassen"
+      ? WECHSEL_PFLEGE.verkaufGewicht
+      : WECHSELWUNSCH_GEWICHT;
 
   // Realized net loss vs purchase (expectedSell is net after buyout). Scale resistance with loss size;
   // extra penalty when the player was bought in the current season (avoids buy-then-dump spirals).

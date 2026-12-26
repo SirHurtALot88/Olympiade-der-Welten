@@ -8,7 +8,8 @@ import type { GameState, Player, PlayerMoraleState, WechselwunschEintrag } from 
 import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { antwortRechtVon } from "@/lib/ereignisse/takt";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
-import { MORAL_VERHALTEN_TEIL, MORAL_VERHALTEN_ZAHLEN } from "@/lib/morale/moral-verhalten";
+import { MORAL_VERHALTEN_TEIL, MORAL_VERHALTEN_ZAHLEN, wunschSchwelle } from "@/lib/morale/moral-verhalten";
+import { wunschErholung } from "@/lib/morale/wechsel-pflege";
 import { getContractIntent } from "@/lib/morale/player-morale-service";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
@@ -17,13 +18,7 @@ import type { MenschenKontext, MenschenSchritt } from "@/lib/season/menschen/kon
 /** Katalognummer der beiden Postfach-Meldungen (will weg, bleibt doch). */
 export const WECHSELWUNSCH_NR = "WW1";
 
-/** Ab welcher Moral es nach Wesen kritisch wird: Treue halten laenger aus, Ehrgeizige gehen frueher. */
-export function wunschSchwelle(player: Player): number {
-  const { schwelle, schwelleTreu, schwelleEhrgeizig } = MORAL_VERHALTEN_ZAHLEN.wunsch;
-  const zuege = new Set([...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].map((t) => t.toLowerCase().replace(/[^a-z]/g, "")));
-  if (zuege.has("loyal")) return schwelleTreu;
-  return ["ambitious", "mercenary", "egomaniac", "diva"].some((t) => zuege.has(t)) ? schwelleEhrgeizig : schwelle;
-}
+export { wunschSchwelle };
 
 function meldung(input: {
   gameState: GameState;
@@ -66,7 +61,8 @@ function meldung(input: {
 
 export const menschenMoralVerhalten: MenschenSchritt = (gameState, kontext) => {
   if (!menschenTeilAktiv(gameState, MORAL_VERHALTEN_TEIL, kontext.matchdayId)) return gameState;
-  const { spieltage, erholung } = MORAL_VERHALTEN_ZAHLEN.wunsch;
+  const { spieltage } = MORAL_VERHALTEN_ZAHLEN.wunsch;
+  const erholung = wunschErholung(gameState, kontext.matchdayId);
   const moral = new Map((gameState.playerMoraleState ?? []).map((z) => [z.playerId, z]));
   const spieler = new Map(gameState.players.map((p) => [p.id, p]));
   const teams = new Map(gameState.teams.map((t) => [t.teamId, t]));

@@ -161,7 +161,7 @@ Rückweg `OLY_MENSCHEN_AUS=moral-verhalten`. Alle Zahlen sind Vorschläge und un
 - **Liga-Schnitt bleibt:** beides wird gegen den Liga-Schnitt gerechnet (Moral je Altersgruppe, Hilfe über alle Jungen). Es
   verteilt um und schafft keine Entwicklung. Gelesen wird nur der gespeicherte Moralwert (gezeigt = gebucht).
 - **Wechselwunsch:** drei Spieltage in Folge unter der Schwelle (40; Treue 30; Ehrgeizige, Söldner, Diven 46), dann steht der
-  Spieler mindestens auf „denkt an Wechsel“, bis er 8 Punkte über der Schwelle liegt. Das wirkt über die vorhandenen Wege auf
+  Spieler mindestens auf „denkt an Wechsel“, bis er 8 Punkte über der Schwelle liegt (mit Teil `wechsel-pflege` 4). Das wirkt über die vorhandenen Wege auf
   Vertrag und Ablöse; die KI gibt ihn eher ab. Eigene Klubs bekommen eine Postfach-Meldung (`WW1`, ohne Zahlen).
 - **Anzeige:** Zeile „Moral im Training“ im Reiter Spieler der Trainingsseite, Zerlegung im Hover (`moralTrainingsErklaerung`).
 
@@ -218,3 +218,19 @@ Kader-Schnitte am Spielstand vom 26.12. (591 Spieler, Form um 4 angehoben wie in
 - Zusagen: Form und Moral verschlechtern den Abstand eines Spielers mit offenem Versprechen zu keinem Mitbewerber.
 - Schonen: Abzüge und Schwellen bleiben; beim Tausch eines müden Starters entscheidet unter den zulässigen Ersatzleuten der Wert mit Form und Moral.
 
+
+## Teil `wechsel-pflege` (27.12., gegen die Häufung der Wechselwünsche)
+
+Code `lib/morale/wechsel-pflege.ts`, baut auf `moral-verhalten` auf. Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-pflege`.
+Zahlen sind Vorschläge.
+
+- **Rückzug schon ab Schwelle + 4** statt + 8. Neu entsteht ein Wunsch weiter erst nach drei Spieltagen unter der Schwelle.
+- **Sorgenfall** = KI-Klub und Wunsch offen oder Moral unter der eigenen Schwelle. **Halten** will der Klub die stärksten 60 % + 3 % je
+  Harmonie-Punkt des Sportchefs (60 bis 90 %) und seinen Nachwuchs; die übrigen lässt er ziehen.
+- **Halten:** Ansprache (und damit Versprechen) zuerst; +10 in der KI-Aufstellung (mehr Einsätze); trainiert nicht hart und bei Wunsch
+  „leicht“ leicht (auch Nachwuchs).
+- **Ziehen lassen:** Verkaufsneigung 25 statt 10 bei offenem Wunsch.
+- Menschen-Klubs, auch delegierte, berührt nur der Rückzug ab + 4.
+- **Prüffrage:** Auslöser tiefe Moral; Entscheidung halten oder abgeben (KI), Ansprache/Versprechen/Einsätze (Mensch); Folge Wunsch fällt
+  oder Spieler geht; Echo Training, Aufstellung, Markt.
+- Messen: `scripts/miss-wechselwuensche.ts` an einem Stand aus `messe-saisonlauf-echt.ts --spieltage-max 10`.

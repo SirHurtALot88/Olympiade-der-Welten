@@ -16,7 +16,7 @@
  * Vorschau und Prognose sehen dieselbe Zahl. Die Zahlen sind Vorschlaege und ungemessen.
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import type { GameState, PlayerMoraleState } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
 export const MORAL_VERHALTEN_TEIL = "moral-verhalten";
@@ -128,6 +128,14 @@ export function moralTrainingsErklaerung(gameState: GameState, playerId: string,
       .sort((a, b) => Math.abs(b.beitrag) - Math.abs(a.beitrag) || a.playerId.localeCompare(b.playerId))
       .map((e) => e.playerId),
   };
+}
+
+/** Ab welcher Moral es nach Wesen kritisch wird: Treue halten laenger aus, Ehrgeizige gehen frueher. */
+export function wunschSchwelle(player: Pick<Player, "traitsPositive" | "traitsNegative">): number {
+  const { schwelle, schwelleTreu, schwelleEhrgeizig } = MORAL_VERHALTEN_ZAHLEN.wunsch;
+  const zuege = new Set([...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].map((t) => t.toLowerCase().replace(/[^a-z]/g, "")));
+  if (zuege.has("loyal")) return schwelleTreu;
+  return ["ambitious", "mercenary", "egomaniac", "diva"].some((t) => zuege.has(t)) ? schwelleEhrgeizig : schwelle;
 }
 
 /** Hat der Spieler in diesem Klub einen offenen Wechselwunsch (und gilt die Regel)? */

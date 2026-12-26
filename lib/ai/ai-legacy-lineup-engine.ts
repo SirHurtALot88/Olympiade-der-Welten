@@ -23,6 +23,7 @@ import { kiPlatzwert, ordneSpielerAufPlaetze } from "@/lib/ai/ai-belastung-platz
 import { kiStimmungsWert } from "@/lib/ai/ki-stimmung";
 import { KI_KRAEFTE, kiErschoepfungsVorschau, kiManagerGuete, kiRisikoKosten } from "@/lib/ai/ki-kraefte-schonen";
 import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
+import { pflegeAufstellungsZug } from "@/lib/morale/wechsel-pflege";
 import {
   istTauschEignungsverlustKlein,
   KI_TAUSCH_MIN_FRISCHE_VORTEIL,
@@ -605,7 +606,9 @@ function buildSideCandidate(
   const stimmungsScore = stimmungsWert && Number.isFinite(score) ? stimmungsWert(player.playerId, score) : score;
   // `getSelectionScore` ist im Rohwert linear: der Stimmungs-Anteil braucht keinen zweiten (teuren) Aufruf.
   const stimmung = stimmungsWert && Number.isFinite(score) ? (stimmungsScore - score) * getFatiguePerformanceMultiplier(health.fatigue) : 0;
-  const baseSelectionScore = getSelectionScore(context, player.playerId, stimmungsScore, lineupStrategy) + versprochen;
+  // Teil `wechsel-pflege`: ein KI-Klub gibt Unzufriedenen, die er halten will, eher einen Einsatz.
+  const pflege = context.gameState ? pflegeAufstellungsZug(context.gameState, context.teamId, player.playerId, context.matchdayId) : 0;
+  const baseSelectionScore = getSelectionScore(context, player.playerId, stimmungsScore, lineupStrategy) + versprochen + pflege;
   // Gebundener taktischer Jitter (±5, deterministisch pro Spieler|Disziplin|
   // Spieltag): die AI wählt schon nach Fatigue-adjustiertem Erwartungswert,
   // nimmt aber nicht mehr stur die perfekt Besten — knappe Kandidaten tauschen
