@@ -11,6 +11,7 @@ import { truhenChancen, truhenStatus, type AusruestungRegelSicht, type TruhenSta
 import { spieltagNummerFuerId } from "@/lib/ausruestung/ausruestung-verlauf";
 import type { RuhmHerkunft, RuhmTag, TruhenArt } from "@/lib/ausruestung/ausruestung-typen";
 import { ruhmRegel2Aktiv } from "@/lib/resolve/ruhm-regel";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { offeneSponsorTermine, truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
 
@@ -33,6 +34,8 @@ export type TruheKarte = {
   ruhm: number;
   status: TruhenStatus;
   gutscheine: number;
+  /** Anlass des Gutscheins, der als naechster geoeffnet wird (Heldentat, P11); `null` ohne Anlass. */
+  anlass: string | null;
   /** Chance je Fund in Prozent. */
   chancen: Array<{ key: "material" | "standard" | "selten" | "episch"; label: string; wert: number }>;
   /** Spieltage bis die Truhe sicher bezahlt ist (nur mit Antritt); `null`, wenn sie schon reicht. */
@@ -41,6 +44,8 @@ export type TruheKarte = {
 
 export type RuhmSicht = {
   regel2: boolean;
+  /** Truhen fuer Heldentaten gibt es (nur Spiele mit Saisonkalender). */
+  heldentaten: boolean;
   ruhm: number;
   teile: number;
   herkunft: RuhmHerkunft;
@@ -110,6 +115,7 @@ export function baueRuhmSicht(gameState: GameState, teamId: string, regel: Ausru
       ruhm: TRUHEN[art].ruhm,
       status,
       gutscheine: team.gutscheine[art],
+      anlass: team.gutscheine[art] > 0 ? (team.anlaesse?.find((a) => a.art === art)?.text ?? null) : null,
       chancen: CHANCEN_ZEILEN.map(([key, label]) => ({ key, label, wert: c[key] })),
       spieltageBis: status.ruhmFehlt > 0 && regel2 ? Math.ceil(status.ruhmFehlt / proTag) : null,
     };
@@ -137,6 +143,7 @@ export function baueRuhmSicht(gameState: GameState, teamId: string, regel: Ausru
   const seasonId = gameState.seasonState.seasonId ?? gameState.season.id;
   return {
     regel2,
+    heldentaten: kalenderFuer(gameState) != null,
     ruhm: team.ruhm,
     teile: team.teile,
     herkunft: team.ruhmHerkunft ?? { antritt: 0, punkte: 0, favorit: 0 },

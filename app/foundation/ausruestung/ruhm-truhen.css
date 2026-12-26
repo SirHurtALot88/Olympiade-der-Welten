@@ -133,6 +133,7 @@
 .rr .truhe .preis{display:flex;align-items:baseline;justify-content:center;gap:calc(.6 * var(--u));margin-top:calc(.5 * var(--u))}
 .rr .truhe .preis strong{font-size:calc(4.6 * var(--u));line-height:.95;font-weight:700;color:var(--tf)}
 .rr .truhe .preis span{font-size:calc(1.4 * var(--u));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--leise)}
+.rr .truhe .bild .anlass{position:absolute;left:calc(.6 * var(--u));right:calc(.6 * var(--u));bottom:0;padding:calc(.35 * var(--u)) calc(.7 * var(--u));border-radius:calc(.6 * var(--u));background:rgba(12,10,20,.88);border:1px solid var(--tf);text-align:center;font-size:calc(1.3 * var(--u));line-height:1.25;color:var(--tinte)}
 .rr .truhe .fehlt{height:calc(2 * var(--u));text-align:center;font-size:calc(1.4 * var(--u));color:var(--stumm);white-space:nowrap}
 .rr .truhe .fehlt b{color:var(--gut);font-weight:600}
 .rr .truhe .fehlt em{font-style:normal;color:var(--acht)}

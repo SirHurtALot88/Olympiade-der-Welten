@@ -5,6 +5,7 @@ import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
+import { bucheVersprechenTruhen } from "@/lib/ausruestung/ausruestung-helden";
 import { menschenNachSpieltag } from "@/lib/season/menschen-nach-spieltag";
 import { formLenkungFuerSpieltag } from "@/lib/morale/form-lenken";
 import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
@@ -512,7 +513,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
   });
   // MARKETING-AKTIONEN (26.12., lib/marketing/marketing-aktionen-takt.ts): KI-Wahl, am Blockende Ausgleich Werbetopf. Ohne Wahl dieselbe Referenz.
-  const nextGameStateMarketing: GameState = marketingAktionenNachSpieltag(nextGameStateEreignisse, {
+  // TRUHEN FUER GEHALTENE VERSPRECHEN (26.12., P11, lib/ausruestung/ausruestung-helden.ts): nach der Abrechnung der Zusagen. Ohne Kalender dieselbe Referenz.
+  const nextGameStateVersprechen: GameState = bucheVersprechenTruhen(nextGameStateEreignisse, prepared.currentMatchdayId);
+  const nextGameStateMarketing: GameState = marketingAktionenNachSpieltag(nextGameStateVersprechen, {
     saveId: prepared.saveId,
     gewertet: spieltagNr,
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,

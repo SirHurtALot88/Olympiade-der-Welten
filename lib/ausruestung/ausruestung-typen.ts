@@ -63,6 +63,8 @@ export type OffeneKiste = {
   bezahlt: "ruhm" | "gutschein";
   /** Ruhm-Regel 2: die Truhe, die bezahlt und mit Teilen zu `truhe` aufgewertet wurde (nur Anzeige und Verlauf). */
   aufgewertetVon?: TruhenArt;
+  /** Anlass aus einer Heldentat (P11): steht auf der Truhe. */
+  anlass?: string;
 };
 
 export type TruhenGutscheine = Record<TruhenArt, number>;
@@ -106,6 +108,8 @@ export type TeamAusruestung = {
   teile: number;
   lager: LagerPlatz[];
   gutscheine: TruhenGutscheine;
+  /** Anlaesse der Gutscheine aus Heldentaten (26.12., P11), aelteste zuerst. Wer einen Gutschein dieser Art oeffnet, verbraucht den ersten. */
+  anlaesse?: Array<{ art: TruhenArt; text: string }>;
   offeneKiste: OffeneKiste | null;
   /** Wie viele Kisten dieses Team geoeffnet hat: Teil der Wuerfel-Saat, nie zurueckgesetzt. */
   kisten: number;
