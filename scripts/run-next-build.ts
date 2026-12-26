@@ -4,6 +4,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
+import { legeManifestAnWennFehlt } from "./build-manifest-ersatz";
+
 type BuildManifest = {
   pages?: Record<string, string[]>;
 };
@@ -99,19 +101,8 @@ async function ensureClientStaticManifests(projectDir: string) {
 }
 
 async function ensureServerManifestFile(filePath: string, fallbackValue: unknown, options?: { requireAlternate?: boolean }) {
-  const existing = await readJsonIfPresent<unknown>(filePath);
-  if (existing) {
-    return;
-  }
-
-  const alternateServerPath = filePath.replace(`${path.sep}server${path.sep}`, `${path.sep}server 2${path.sep}`);
-  const alternate = await readJsonIfPresent<unknown>(alternateServerPath);
-  if (!alternate && options?.requireAlternate) {
-    return;
-  }
-
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, JSON.stringify(alternate ?? fallbackValue, null, 2), "utf8");
+  const alternatePath = filePath.replace(`${path.sep}server${path.sep}`, `${path.sep}server 2${path.sep}`);
+  await legeManifestAnWennFehlt(filePath, fallbackValue, { alternatePath, requireAlternate: options?.requireAlternate });
 }
 
 async function ensureServerBuildManifests(
