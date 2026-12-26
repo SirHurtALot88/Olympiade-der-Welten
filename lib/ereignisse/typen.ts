@@ -33,7 +33,9 @@ export type EreignisZusageVorgabe = {
  */
 export type KabinenZusage =
   | { art: "holen"; ziel: "angebot" | "kader"; freundId: string; freund: string; fenster: "mitte" | "wechsel"; frist: string }
-  | { art: "getrennt"; partnerId: string; partner: string };
+  | { art: "getrennt"; partnerId: string; partner: string }
+  /** M6 b, Bund-Brief: die beiden stehen oft genug gemeinsam in einer Disziplin. */
+  | { art: "zusammen"; partnerId: string; partner: string };
 
 export type EreignisFolge =
   /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
@@ -149,6 +151,8 @@ export type EreignisEintrag = {
   /** Meldung ohne Wahl: ein Knopf, der zur passenden Seite fuehrt. */
   knopf?: { label: string; ansicht: "scoutingCenterV2" } | null;
   kacheln?: { label: string; wert: string }[];
+  /** Schon beim Zustellen passiert und gebucht („Schon passiert“), unabhaengig von der Antwort. */
+  vorab?: EreignisFolge[];
   optionen?: EreignisOption[];
   standardOptionId: string | null;
   fristSpieltage: number | null;

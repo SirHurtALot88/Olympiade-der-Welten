@@ -15,7 +15,7 @@ import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand, ligaRaenge } from "@/lib/arena/arena-stand";
 import { eintragVon, beziehungsWert, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { wichtigkeitVon, type Wichtigkeit } from "@/lib/ereignisse/charakter";
-import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
 import { aufgestelltAm, kader, kassenKachel, moralVon, saat, STADT, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
 import type { EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
@@ -258,6 +258,9 @@ const T02: EreignisVorlage = {
     if (spieltag < 4) return null;
     const tage = [spieltag - 3, spieltag - 2, spieltag - 1].map((t) => aufgestelltAm(gameState, teamId, t));
     if (tage.some((t) => !t)) return null;
+    // Hat es in dieser Halbserie schon in der Kabine geknallt (T32), kommt kein zweiter Streit dazu.
+    const laenge = gameState.season.matchdayIds?.length || 20;
+    if (ereignisEintraege(gameState).some((e) => e.katalogNr === "T32" && e.teamId === teamId && e.seasonId === ctx.seasonId && halbserieVon(e.spieltag, laenge) === ctx.halbserie)) return null;
     const k = kader(gameState, teamId);
     const stimmung = k.length ? k.reduce((s, p) => s + moralVon(gameState, p.id), 0) / k.length : 50;
     const einsaetze = (id: string) => tage.filter((t) => t!.has(id)).length;

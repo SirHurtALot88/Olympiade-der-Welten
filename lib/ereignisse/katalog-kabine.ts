@@ -1,6 +1,7 @@
 /**
  * KABINEN-BRIEFE (26.12., Spur Menschen M6 Teil a; Teil „kabine“ der Regel `menschenRegel`, docs/regeln/menschen.md).
- * S36 „Hol meinen Freund“ und S37 Beschwerde ueber einen Mitspieler. Eigener Brief-Platz „Kabine“ je Halbserie.
+ * S36 „Hol meinen Freund“ und S37 Beschwerde ueber einen Mitspieler. Eigener Brief-Platz „Kabine“ je Halbserie; T32 und T33 (M6 b,
+ * `katalog-kabine-paare.ts`) teilen ihn sich.
  * Vor der Wahl nur Tat, Versprechen und Charakterhinweis in Worten; der Freund erscheint ohne Staerke und Potenzial (Scouting-Nebel).
  * Die Texte kommen ohne Fuerwoerter fuer den Spieler aus. Abgerechnet werden die Versprechen in `takt-kabine.ts`.
  * Laeuft nur auf dem Server (die Lore-Geschichte ist gross).
@@ -301,7 +302,7 @@ const S37: EreignisVorlage = {
       {
         id: "getrennt",
         label: "Getrennt aufstellen",
-        detail: `Du sagst ${a.name} zu, dass ihr euch nicht in derselben Disziplin mit ${b.name} wiederfindet.`,
+        detail: `Du sagst ${a.name} zu, dass ${a.name} und ${b.name} nicht in derselben Disziplin stehen.`,
         folgen: [
           moral(a, KABINE.getrenntMoral),
           {
@@ -383,10 +384,15 @@ const S37: EreignisVorlage = {
 
 export const KABINE_VORLAGEN = { S36, S37 } as const;
 
-/** Welche Vorlage zuerst drankommt, entscheidet die feste Saat je Klub und Halbserie. */
-export function kabineKandidaten(ctx: EreignisKontext): ("S36" | "S37")[] {
-  if (!kabineAktiv(ctx.gameState, ctx.spieltag)) return [];
-  return saat(`${ctx.saveId}|${ctx.seasonId}|${ctx.teamId}|${ctx.halbserie}|kabine`) % 2 === 0 ? ["S37", "S36"] : ["S36", "S37"];
+/**
+ * Reihenfolge auf dem Kabinen-Platz: erst der heisse Moment (T32, er gilt nur heute), dann der Bund (T33), dann S36 und S37 in einer
+ * Reihenfolge aus der festen Saat je Klub und Halbserie. Jede Vorlage prueft ihren Teil selbst.
+ */
+export function kabineKandidaten(ctx: EreignisKontext): ("T32" | "T33" | "S36" | "S37")[] {
+  const wunsch: ("S36" | "S37")[] = !kabineAktiv(ctx.gameState, ctx.spieltag)
+    ? []
+    : saat(`${ctx.saveId}|${ctx.seasonId}|${ctx.teamId}|${ctx.halbserie}|kabine`) % 2 === 0 ? ["S37", "S36"] : ["S36", "S37"];
+  return ["T32", "T33", ...wunsch];
 }
 
 /**

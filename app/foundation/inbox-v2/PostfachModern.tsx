@@ -751,7 +751,7 @@ export default function PostfachModern({
         ["spieler", "Spieler"],
         ["team", "Team"],
         ["liga", "Liga"],
-        ...(menschenTeilAktiv(gameState, "kabine") ? ([["kabine", "Kabine"]] as const) : []),
+        ...(menschenTeilAktiv(gameState, "kabine") || menschenTeilAktiv(gameState, "kabine-paare") ? ([["kabine", "Kabine"]] as const) : []),
       ] as const
     ).map(([platz, label]) => ({ label, zahl: eigene.filter((e) => e.platz === platz).length }));
   }, [gameState, aktivesTeamId]);

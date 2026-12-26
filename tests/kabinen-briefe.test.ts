@@ -1,14 +1,18 @@
 /**
  * KABINEN-BRIEFE (26.12., Spur Menschen M6 Teil a, lib/ereignisse/katalog-kabine.ts): „Hol meinen Freund“ und Beschwerde. Jede Antwort wird
  * gebucht, Versprechen werden abgerechnet, die KI antwortet nach Charakter, Frist und Delegation, ohne Stempel kein Brief.
+ * M6 Teil b (lib/ereignisse/katalog-kabine-paare.ts): „Aneinandergeraten“ (T32) und „Zusammengewachsen“ (T33) nach denselben Regeln.
  */
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { bucheBeziehungPaar, beziehungFuer, leereSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
+import { bucheBeziehungPaar, beziehungFuer, leereSpielerBeziehungen, paarEintrag } from "@/lib/beziehungen/spieler-beziehungen";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { ausspracheErgebnis, wegZumFreund } from "@/lib/ereignisse/katalog-kabine";
+import { erzaehlePaare, heisserMoment, krachChance } from "@/lib/ereignisse/katalog-kabine-paare";
+import { kader } from "@/lib/ereignisse/helfer";
+import { menschenBeziehungen } from "@/lib/season/menschen/beziehungen";
 import { EREIGNIS_VORLAGEN, type EreignisKontext } from "@/lib/ereignisse/katalog";
 import { ereignisseNachSpieltag, stelleBriefZu, ziehEreignisse } from "@/lib/ereignisse/takt";
 import { markenVorDerWahl } from "@/lib/ereignisse/vor-der-wahl";
@@ -33,6 +37,10 @@ type Opt = {
   wesen?: Partial<Record<string, string[]>>;
   kapitaen?: boolean;
   gm?: string;
+  /** Spieltag, an dem M und K die Disziplin d1 verloren haben. */
+  verloren?: number;
+  /** Gemeinsame Einsaetze des Paars p2/p3 bzw. k2/k3. */
+  einsaetze?: number;
 };
 
 const kaderListe = [
@@ -49,7 +57,8 @@ const kaderListe = [
 function spielstand(opt: Opt = {}): GameState {
   let beziehungen = leereSpielerBeziehungen();
   const paar = (a: string, b: string, wert: number) => {
-    beziehungen = bucheBeziehungPaar(beziehungen, a, b, { laufend: wert }, { laufend: wert });
+    const einsaetze = a === "p1" ? 0 : (opt.einsaetze ?? 0);
+    beziehungen = bucheBeziehungPaar(beziehungen, a, b, { laufend: wert, einsaetze }, { laufend: wert, einsaetze });
   };
   if (opt.freund) paar("p1", opt.freund, 50);
   if (opt.streit != null) {
@@ -79,7 +88,7 @@ function spielstand(opt: Opt = {}): GameState {
     seasonState: {
       seasonId: "s1",
       ereignisse: stempel,
-      menschenRegel: { ...stempel, teile: opt.teile ?? ["beziehungen", "versprechen", "kabine"] },
+      menschenRegel: { ...stempel, teile: opt.teile ?? ["beziehungen", "versprechen", "kabine", "kabine-paare"] },
       spielerBeziehungen: beziehungen,
       boardConfidence: { M: { value: 5 }, K: { value: 5 } },
       teamGeneralManagers: opt.gm ? { K: { gmId: opt.gm } } : {},
@@ -89,8 +98,8 @@ function spielstand(opt: Opt = {}): GameState {
         L: { controlMode: "ai" },
       },
       playerAvailabilityState: [],
-      matchdayResults: [],
-      disciplineResults: [],
+      matchdayResults: opt.verloren ? [{ id: "r", seasonId: "s1", matchdayId: MD[opt.verloren - 1], status: "preview_applied" }] : [],
+      disciplineResults: opt.verloren ? ["M", "K"].map((teamId) => ({ teamId, matchdayResultId: "r", disciplineSide: "d1", teamPoints: 0, resolutionSource: "arena" })) : [],
       lineupDrafts: drafts,
       disciplineSchedule: MD.map((matchdayId) => ({ seasonId: "s1", matchdayId, discipline1: slot("sprint", 2), discipline2: slot("schach", 3) })),
     },
@@ -301,5 +310,190 @@ describe("Takt, KI und Delegation", () => {
     expect(eigene[0]!.platz).toBe("kabine");
     const zweiter = ziehEreignisse(erster, { saveId: "s", spieltag: 5 });
     expect(ereignisEintraege(zweiter).filter((e) => e.teamId === "M" && e.platz === "kabine")).toHaveLength(1);
+  });
+});
+
+describe("T32 Aneinandergeraten", () => {
+  const gs = (opt: Opt = {}) => spielstand({ streit: -40, zusammen: [3], verloren: 3, kapitaen: true, ...opt });
+  /** Der Krach haengt an einer Chance aus der Saat: die erste Saat nehmen, bei der er kommt. */
+  function krach(stand: GameState, teamId = "M"): GameState {
+    for (let i = 0; i < 400; i += 1) {
+      const neu = stelleBriefZu(stand, { ...ctx(stand, 4, teamId), saveId: `s${i}` }, "T32", "kabine", team(stand, teamId));
+      if (neu) return neu;
+    }
+    throw new Error("kein Krach");
+  }
+
+  it("Chance: Grundwert plus Zuschläge, ein starker Kapitän halbiert", () => {
+    expect(krachChance({ passungsPunkte: -2, hitzkopf: true, reibung: false, starkerKapitaen: true })).toBe(20);
+    expect(krachChance({ passungsPunkte: -2, hitzkopf: true, reibung: false, starkerKapitaen: false })).toBe(40);
+    expect(krachChance({ passungsPunkte: 3, hitzkopf: false, reibung: false, starkerKapitaen: false })).toBe(10);
+  });
+
+  it("nur mit heißem Moment: gemeinsam verloren oder Platz an den anderen verloren", () => {
+    const [p2, p3] = ["p2", "p3"].map((id) => kader(gs(), "M").find((p) => p.id === id)!);
+    expect(heisserMoment(gs(), "M", p2!, p3!, 4)).toEqual({ art: "niederlage", disziplin: "sprint" });
+    expect(heisserMoment(gs({ verloren: 2 }), "M", p2!, p3!, 4)).toBeNull();
+    const platz = spielstand({ streit: -40 });
+    const draft = (t: number, ids: string[]) => ({ teamId: "M", seasonId: "s1", matchdayId: MD[t - 1], entries: ids.map((playerId) => ({ playerId, activePlayerId: "", disciplineSide: "d1" })) });
+    const getauscht = { ...platz, seasonState: { ...platz.seasonState, lineupDrafts: [draft(1, ["p2"]), draft(2, ["p2"]), draft(3, ["p3"])] as never } };
+    expect(heisserMoment(getauscht, "M", p2!, p3!, 4)).toEqual({ art: "platz", ohne: "p2" });
+    // Ohne Anlass nie, ohne Teil „kabine-paare“ nie.
+    for (const stand of [gs({ verloren: undefined, zusammen: [] }), gs({ teile: ["beziehungen", "kabine"] })]) {
+      for (let i = 0; i < 100; i += 1) expect(EREIGNIS_VORLAGEN.T32.baue({ ...ctx(stand), saveId: `s${i}` })).toBeNull();
+    }
+  });
+
+  it("beim Zustellen ist schon etwas passiert, und jede Antwort wird gebucht", () => {
+    const zugestellt = krach(gs());
+    const e = brief(zugestellt);
+    const [a, b] = [e.spielerId!, e.partnerId!];
+    expect([a, b].sort()).toEqual(["p2", "p3"]);
+    expect(e.optionen!.map((o) => o.id)).toEqual(["kapitaen", "ring", "ansage", "laufen"]);
+    expect(e.standardOptionId).toBe("laufen");
+    expect(moral(zugestellt, a)).toBe(58);
+    expect(beziehungFuer(zugestellt.seasonState.spielerBeziehungen, a, b)).toBe(-46);
+    // Vor der Wahl verrät keine Antwort, wie sie ausgeht.
+    for (const o of e.optionen!) expect(markenVorDerWahl(o.folgen)).toEqual([]);
+
+    const kapitaen = antworten(zugestellt, "kapitaen");
+    expect(moral(kapitaen, a)).toBe(57);
+    expect([-41, -38]).toContain(beziehungFuer(kapitaen.seasonState.spielerBeziehungen, a, b));
+
+    const ring = antworten(zugestellt, "ring");
+    expect([-40, -52]).toContain(beziehungFuer(ring.seasonState.spielerBeziehungen, a, b));
+    expect(ring.seasonState.boardConfidence!.M!.value).toBeCloseTo(4.9);
+
+    const ansage = antworten(zugestellt, "ansage");
+    expect(moral(ansage, a)).toBeLessThan(58);
+    expect(ansage.seasonState.boardConfidence!.M!.value).toBeCloseTo(5.1);
+
+    const frist = ereignisseNachSpieltag(zugestellt, { saveId: "s", gewertet: 5, naechster: 6 });
+    expect(brief(frist).antwort).toMatchObject({ optionId: "laufen", von: "frist" });
+    expect(beziehungFuer(frist.seasonState.spielerBeziehungen, a, b)).toBe(-51);
+    expect(brief(frist).antwort!.wirkung).toContainEqual({ art: "moral", spielerIds: ["p1", "p2", "p3", "p4"], punkte: -1, wer: "Kabine" });
+  });
+
+  it("höchstens ein Krach je Halbserie, der Streit um den Platz zählt mit", () => {
+    const nach = krach(gs());
+    for (let i = 0; i < 100; i += 1) expect(EREIGNIS_VORLAGEN.T32.baue({ ...ctx(nach), saveId: `s${i}` })).toBeNull();
+    const mitT02 = { ...nach, seasonState: { ...nach.seasonState, ereignisBuch: { version: 1 as const, eintraege: [{ ...brief(nach), katalogNr: "T02" }] } } };
+    for (let i = 0; i < 100; i += 1) expect(EREIGNIS_VORLAGEN.T32.baue({ ...ctx(mitT02), saveId: `s${i}` })).toBeNull();
+  });
+
+  it("die KI antwortet nach Charakter, delegierte Manager nie mit Ring oder Laufenlassen", () => {
+    const profil = (pruefe: (h: number, pop: number) => boolean) => TEAM_GENERAL_MANAGER_PROFILES.find((p) => pruefe(p.harmony, p.popularity))!.gmId;
+    const wahl = (gm: string) => brief(krach(gs({ gm }), "K"), "K").antwort!.optionId;
+    expect(wahl(profil((_h, pop) => pop >= 7))).toBe("ring");
+    expect(wahl(profil((h, pop) => h >= 5 && pop < 7))).toBe("kapitaen");
+    expect(brief(krach(gs({ gm: profil((h, pop) => h >= 5 && pop < 7), kapitaen: false }), "K"), "K").antwort!.optionId).toBe("ansage");
+    expect(["kapitaen", "ansage"]).toContain(brief(krach(gs({ delegiert: true }))).antwort!.optionId);
+    expect(brief(krach(gs({ gm: profil((h, pop) => h >= 5 && pop < 7) }), "K"), "K").vorab).toBeUndefined();
+  });
+});
+
+describe("T33 Zusammengewachsen", () => {
+  const bund = (opt: Opt = {}) => spielstand({ streit: 65, einsaetze: 8, ...opt });
+  const marke = (gs: GameState, a = "p2", b = "p3") => paarEintrag(gs.seasonState.spielerBeziehungen, a, b)?.gemeldet;
+
+  it("Bund-Brief einmal je Paar; Vorgeschichte ohne gemeinsame Einsätze zählt nicht", () => {
+    const zugestellt = stelleBriefZu(bund(), ctx(bund()), "T33", "kabine", team(bund(), "M"))!;
+    const e = brief(zugestellt);
+    expect([e.spielerId, e.partnerId]).toEqual(["p2", "p3"]);
+    expect(e.optionen!.map((o) => o.id)).toEqual(["auflaufen", "feiern", "kenntnis"]);
+    expect(e.standardOptionId).toBe("kenntnis");
+    expect(marke(zugestellt)).toEqual(["freund", "bund"]);
+    expect(EREIGNIS_VORLAGEN.T33.baue(ctx(zugestellt))).toBeNull();
+    expect(EREIGNIS_VORLAGEN.T33.baue(ctx(bund({ einsaetze: 0 })))).toBeNull();
+    expect(EREIGNIS_VORLAGEN.T33.baue(ctx(bund({ teile: ["beziehungen", "kabine"] })))).toBeNull();
+    expect(markenVorDerWahl(e.optionen![0]!.folgen).map((m) => m.text)).toEqual(["Zusage: 2× gemeinsam in einer Disziplin, in 3 Spieltagen"]);
+  });
+
+  it("Gemeinsam auflaufen: Moral sofort, Marke und Aufstellung für beide, gehalten und gebrochen", () => {
+    const nach = antworten(stelleBriefZu(bund(), ctx(bund()), "T33", "kabine", team(bund(), "M"))!, "auflaufen");
+    expect(moral(nach, "p2")).toBe(63);
+    expect(moral(nach, "p3")).toBe(63);
+    expect(brief(nach).zusage).toMatchObject({ abSpieltag: 4, bisSpieltag: 6, einsaetze: 2, stand: 0, gebrochen: -6, status: "offen" });
+    const marken = einsatzVersprechenFuer(nach, "M");
+    expect(marken.get("p2")![0]!.satz).toContain("p3");
+    expect(marken.get("p3")![0]!.satz).toContain("p2");
+    // Beide ziehen in dieselbe Disziplin (die mit den meisten Plätzen).
+    for (const id of ["p2", "p3"]) {
+      expect(versprechenAufstellungsZug(nach, "M", id, "schach", "md-4")).toBeGreaterThan(0);
+      expect(versprechenAufstellungsZug(nach, "M", id, "sprint", "md-4")).toBe(0);
+    }
+
+    const mitDrafts = { ...nach, seasonState: { ...nach.seasonState, lineupDrafts: spielstand({ zusammen: [4, 6] }).seasonState.lineupDrafts } };
+    const nachEinem = abrechnen(mitDrafts, 4);
+    expect(brief(nachEinem).zusage).toMatchObject({ status: "offen", stand: 1 });
+    const gehalten = abrechnen(nachEinem, 6);
+    expect(brief(gehalten).zusage!.status).toBe("gehalten");
+    expect(beziehungFuer(gehalten.seasonState.spielerBeziehungen, "p2", "p3")).toBe(70);
+
+    const bruch = abrechnen(nach, 6);
+    expect(brief(bruch).zusage!.status).toBe("gebrochen");
+    expect(moral(bruch, "p2")).toBe(57);
+    expect(moral(bruch, "p3")).toBe(57);
+    expect(moral(abrechnen(bruch, 7), "p2")).toBe(57);
+    // Geht einer von beiden, entfällt das Wort.
+    expect(brief(abrechnen(imKader(nach, "L", "p3"), 4)).zusage!.status).toBe("entfallen");
+  });
+
+  it("Feiern, zur Kenntnis, Frist", () => {
+    const zugestellt = stelleBriefZu(bund(), ctx(bund()), "T33", "kabine", team(bund(), "M"))!;
+    const feiern = antworten(zugestellt, "feiern");
+    expect(moral(feiern, "p2")).toBe(62);
+    expect(moral(antworten(zugestellt, "kenntnis"), "p2")).toBe(60);
+    const frist = ereignisseNachSpieltag(zugestellt, { saveId: "s", gewertet: 5, naechster: 6 });
+    expect(brief(frist).antwort).toMatchObject({ optionId: "kenntnis", von: "frist" });
+  });
+
+  it("KI nach Charakter, delegierte Manager ohne Versprechen", () => {
+    const profil = (pruefe: (h: number, pop: number) => boolean) => TEAM_GENERAL_MANAGER_PROFILES.find((p) => pruefe(p.harmony, p.popularity))!.gmId;
+    const wahl = (opt: Opt, teamId = "K") => {
+      const gs = bund(opt);
+      return brief(stelleBriefZu(gs, ctx(gs, 4, teamId), "T33", "kabine", team(gs, teamId))!, teamId).antwort!.optionId;
+    };
+    expect(wahl({ gm: profil((h) => h >= 7) })).toBe("auflaufen");
+    expect(wahl({ gm: profil((h, pop) => h < 7 && pop >= 7) })).toBe("feiern");
+    expect(wahl({ gm: profil((h, pop) => h < 7 && pop < 7) })).toBe("kenntnis");
+    expect(["feiern", "kenntnis"]).toContain(wahl({ delegiert: true }, "M"));
+  });
+
+  it("Berichte: Freunde und Rivalen je einmal, ohne Brief-Platz, KI-Klubs ohne Bericht", () => {
+    const freund = spielstand({ streit: 35, einsaetze: 4 });
+    const einmal = erzaehlePaare(freund, { teamId: "M", spieltag: 4, mensch: true });
+    const berichte = ereignisEintraege(einmal);
+    expect(berichte).toHaveLength(1);
+    expect(berichte[0]).toMatchObject({ katalogNr: "T33", art: "bericht", nachtrag: true, platz: "nachtrag", titel: "p2 und p3: Da ist was gewachsen" });
+    expect(marke(einmal)).toEqual(["freund"]);
+    expect(erzaehlePaare(einmal, { teamId: "M", spieltag: 5, mensch: true })).toBe(einmal);
+
+    const ki = erzaehlePaare(freund, { teamId: "K", spieltag: 4, mensch: false });
+    expect(ereignisEintraege(ki)).toHaveLength(0);
+    expect(marke(ki, "k2", "k3")).toEqual(["freund"]);
+
+    const rivalen = erzaehlePaare(spielstand({ streit: -40, einsaetze: 4 }), { teamId: "M", spieltag: 4, mensch: true });
+    expect(ereignisEintraege(rivalen)[0]!.titel).toBe("p2 und p3: Der Ton wird rauer");
+    // Ein fälliger Bund wartet auf seinen Brief.
+    expect(ereignisEintraege(erzaehlePaare(bund(), { teamId: "M", spieltag: 4, mensch: true }))).toHaveLength(0);
+    // Der Takt liefert den Bericht mit.
+    const takt = ziehEreignisse(freund, { saveId: "s", spieltag: 4 });
+    expect(ereignisEintraege(takt).filter((e) => e.teamId === "M" && e.katalogNr === "T33")).toHaveLength(1);
+  });
+
+  it("wer schon vor dem ersten gemeinsamen Einsatz befreundet war, ist nicht „zusammengewachsen“", () => {
+    const vorher = spielstand({ streit: 65, verloren: 3 });
+    const gespielt = {
+      ...vorher,
+      seasonState: {
+        ...vorher.seasonState,
+        spielerBeziehungenRegel: stempel,
+        playerDisciplinePerformances: ["p2", "p3"].map((playerId) => ({ playerId, teamId: "M", matchdayResultId: "r", disciplineSide: "d1" })),
+      },
+    } as unknown as GameState;
+    const nach = menschenBeziehungen(gespielt, { saveId: "s", matchdayId: "md-3" } as never);
+    expect(marke(nach)).toEqual(["freund", "bund"]);
+    expect(ereignisEintraege(erzaehlePaare(nach, { teamId: "M", spieltag: 4, mensch: true }))).toHaveLength(0);
   });
 });

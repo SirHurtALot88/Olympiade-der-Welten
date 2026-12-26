@@ -56,6 +56,11 @@ function merktText(eintrag: EreignisEintrag): string {
     if (z.status === "gehalten") return "Zusage gehalten.";
     return z.status === "gebrochen" ? "Zusage gebrochen: beide standen in derselben Disziplin." : "Die Zusage ist entfallen.";
   }
+  if (z?.kabine?.art === "zusammen") {
+    if (z.status === "offen") return `Zusage bis Spieltag ${z.bisSpieltag}: ${z.stand} von ${z.einsaetze} gemeinsamen Einsätzen mit ${z.kabine.partner}.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    return z.status === "gebrochen" ? "Zusage gebrochen: die gemeinsamen Einsätze kamen nicht." : "Die Zusage ist entfallen.";
+  }
   if (z?.kabine?.art === "holen") {
     const k = z.kabine;
     if (z.status === "offen") return k.ziel === "kader" ? `Dein Wort: ${k.freund} kommt ${k.frist}.` : `Erwartet wird ein Angebot für ${k.freund} ${k.frist}.`;
@@ -209,6 +214,19 @@ export default function EreignisBrief({
                 <strong className="ibx-t">{k.wert}</strong>
               </div>
             ))}
+          </div>
+        ) : null}
+
+        {eintrag.vorab?.length ? (
+          <div className="ibx-ev-vorab" data-testid="ereignis-vorab">
+            <span>Schon passiert</span>
+            <span className="ibx-fo">
+              {folgenMarkenVon(eintrag.vorab).map((m) => (
+                <i key={m.text} className={`ibx-${m.ton}`}>
+                  {m.text}
+                </i>
+              ))}
+            </span>
           </div>
         ) : null}
 

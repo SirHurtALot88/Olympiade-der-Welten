@@ -10,12 +10,14 @@ import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-pr
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { verhindertZwischen } from "@/lib/ereignisse/helfer";
-import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
+import { beantworteEreignis, bucheFolgen, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, halbserieVon, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisBrief, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
 import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zahleVorschussZurueck, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
 import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
 import { rechneKabineAb } from "@/lib/ereignisse/takt-kabine";
+import { erzaehlePaare, kabinePaarKiOption } from "@/lib/ereignisse/katalog-kabine-paare";
+import { mitPaarGemeldet, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { kiWahlLigaWelt, ligaLagen, rechneLigaWeltAb, weltBriefFuer } from "@/lib/ereignisse/takt-liga-welt";
 import { rechneWettenAb, teamKandidaten, teamKiOption } from "@/lib/ereignisse/takt-team";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption, EreignisZusage } from "@/lib/ereignisse/typen";
@@ -73,7 +75,7 @@ export function kiWert(folgen: EreignisFolge[]): number {
 
 function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
-  const spielerWahl = spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch);
+  const spielerWahl = spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
   if (spielerWahl) return spielerWahl;
   const ligaWelt = kiWahlLigaWelt(eintrag, team, antwortRechtVon(gameState, team));
   if (ligaWelt) return ligaWelt;
@@ -128,7 +130,7 @@ function verschlanke(gameState: GameState, eintragId: string): GameState {
     gameState,
     ereignisEintraege(gameState).map((e) => {
       if (e.id !== eintragId) return e;
-      const { text: _text, kacheln: _kacheln, optionen: _optionen, ...schlank } = e;
+      const { text: _text, kacheln: _kacheln, optionen: _optionen, vorab: _vorab, ...schlank } = e;
       if (!schlank.antwort) return schlank;
       // Die kurzen Gruende sind nur Anzeige fuer den Manager.
       const wirkung = schlank.antwort.wirkung.map((f) => (f.art === "moral" || f.art === "fans" ? { ...f, grund: undefined } : f));
@@ -176,8 +178,15 @@ function legeBriefEin(
     optionen: brief.optionen,
     standardOptionId: brief.standardOptionId,
     fristSpieltage: mitFrist ? (brief.fristSpieltage ?? EREIGNIS_FRIST_SPIELTAGE) : null,
+    ...(brief.vorab ? { vorab: brief.vorab } : {}),
   };
   let stand = mitEreignisBuch(gameState, [...ereignisEintraege(gameState), eintrag]);
+  if (brief.vorab) stand = bucheFolgen(stand, eintrag, brief.vorab);
+  const beziehungen = spielerBeziehungenVon(stand);
+  if (brief.paarGemeldet && beziehungen) {
+    const { a, b, stufen } = brief.paarGemeldet;
+    stand = { ...stand, seasonState: { ...stand.seasonState, spielerBeziehungen: mitPaarGemeldet(beziehungen, a, b, stufen) } };
+  }
   const recht = antwortRechtVon(gameState, team);
   if (vorlage.art === "bericht" || recht !== "mensch") {
     const antwort = beantworteEreignis(stand, { eintragId: eintrag.id, optionId: kiOption(stand, eintrag, team), von: "ki", saveId: ctx.saveId, spieltag: ctx.spieltag });
@@ -296,7 +305,10 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
   let stand = gameState;
   for (const team of gameState.teams) {
     if (!stand.rosters.some((r) => r.teamId === team.teamId)) continue;
-    stand = zieheFuerTeam(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, stand.teams.find((t) => t.teamId === team.teamId)!);
+    const aktuell = stand.teams.find((t) => t.teamId === team.teamId)!;
+    stand = zieheFuerTeam(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell);
+    // M6 b: „zusammengewachsen“ und der Gegenbericht sind Berichte, sie belegen keinen Brief-Platz.
+    stand = erzaehlePaare(stand, { teamId: team.teamId, spieltag: input.spieltag, mensch: antwortRechtVon(stand, aktuell) !== "ki" });
   }
   return stand;
 }
