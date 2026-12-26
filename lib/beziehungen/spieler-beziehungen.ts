@@ -57,7 +57,9 @@ export const BEZIEHUNG_STUFE_NAME: Record<BeziehungsStufe, string> = {
 
 /** Ein Eintrag: was A von B haelt. `begegnet` = in dieser Saison gab es ein Ereignis (steuert das Verblassen). */
 /** `seit` (Saison des ersten gemeinsamen Einsatzes) und `gemeinsam` (Zahl gemeinsamer Einsaetze) schreibt nur das Zusammenwachsen (`zusammenwachsen.ts`). */
-export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number };
+/** `gemeldet` = schon bekannte Stufen des Paars (Kabinen-Briefe M6 b), nur am Eintrag der kleineren Kennung; jede wird nur einmal erzaehlt. */
+export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number; gemeldet?: PaarStufe[] };
+export type PaarStufe = "freund" | "bund" | "rivale";
 
 /** Der Stand in `seasonState.spielerBeziehungen`: `von[a][b]` ist die Sicht von A auf B. */
 export type SpielerBeziehungenStand = {
@@ -110,6 +112,30 @@ export function stufeVon(stand: StandOderNichts, a: string, b: string): Beziehun
   return stufeFuerWert(beziehungFuer(stand, a, b));
 }
 
+/** Was beide voneinander halten: die schlechtere der zwei Sichten. */
+export function paarWert(stand: StandOderNichts, a: string, b: string): number {
+  return Math.min(beziehungFuer(stand, a, b), beziehungFuer(stand, b, a));
+}
+
+/** Die Stufen, die ein Paar gerade erreicht hat (Freunde und Bund von beiden Seiten, Rivalen schon, wenn eine Seite so denkt). */
+export function paarStufen(stand: StandOderNichts, a: string, b: string): PaarStufe[] {
+  const wert = paarWert(stand, a, b);
+  return [...(wert >= 30 ? (["freund"] as const) : []), ...(wert >= 60 ? (["bund"] as const) : []), ...(wert <= -30 ? (["rivale"] as const) : [])];
+}
+
+/** Der Eintrag, an dem das Paar seine gemeldeten Stufen und gemeinsamen Einsaetze fuehrt. */
+export function paarEintrag(stand: StandOderNichts, a: string, b: string): SpielerBeziehungEintrag | null {
+  return a < b ? eintragVon(stand, a, b) : eintragVon(stand, b, a);
+}
+
+/** Merkt Stufen als bekannt; ohne Eintrag passiert nichts. */
+export function mitPaarGemeldet(stand: SpielerBeziehungenStand, a: string, b: string, stufen: readonly PaarStufe[]): SpielerBeziehungenStand {
+  const [x, y] = a < b ? [a, b] : [b, a];
+  const alt = eintragVon(stand, x, y);
+  if (!alt || stufen.every((s) => alt.gemeldet?.includes(s))) return stand;
+  return mitZeile(stand, x, { ...stand.von[x], [y]: { ...alt, gemeldet: [...new Set([...(alt.gemeldet ?? []), ...stufen])] } });
+}
+
 /** Alle Beziehungen eines Spielers (ausgehend), stark zuerst. */
 export function beziehungenVon(stand: StandOderNichts, spielerId: string): Array<{ zu: string; wert: number; stufe: BeziehungsStufe; narbe: number }> {
   const zeile = stand?.von?.[spielerId] ?? {};
@@ -159,8 +185,8 @@ export type BeziehungBuchung = {
 };
 
 /** Was ein Eintrag ueber Buchungen und Saisons hinweg behaelt (ohne die Felder: nichts). */
-function ueberJahre(e: SpielerBeziehungEintrag): Pick<SpielerBeziehungEintrag, "seit" | "gemeinsam"> {
-  return { ...(e.seit ? { seit: e.seit } : {}), ...(e.gemeinsam ? { gemeinsam: e.gemeinsam } : {}) };
+function ueberJahre(e: SpielerBeziehungEintrag): Pick<SpielerBeziehungEintrag, "seit" | "gemeinsam" | "gemeldet"> {
+  return { ...(e.seit ? { seit: e.seit } : {}), ...(e.gemeinsam ? { gemeinsam: e.gemeinsam } : {}), ...(e.gemeldet?.length ? { gemeldet: e.gemeldet } : {}) };
 }
 
 /** Bucht eine Aenderung auf die Sicht von `von` auf `zu` (gerichtet). Rein; ein Spieler hat nie eine Beziehung zu sich selbst. */

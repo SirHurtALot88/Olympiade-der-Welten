@@ -34,6 +34,7 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
       return `zählt: das Spiel gegen ${f.gegner}`;
     case "zusage":
       if (f.kabine?.art === "getrennt") return `Zusage: ${f.spieltage} Spieltage nicht mit ${f.kabine.partner} in derselben Disziplin`;
+      if (f.kabine?.art === "zusammen") return `Zusage: ${f.einsaetze}× gemeinsam in einer Disziplin, in ${f.spieltage} Spieltagen`;
       // Die Merkliste ist kein Versprechen; das Schild „auf die Merkliste“ steht schon.
       if (f.kabine?.art === "holen") return f.kabine.ziel === "kader" ? `Dein Wort: ${f.kabine.freund} kommt ${f.kabine.frist}` : null;
       if (f.bedingung === "pause") return `Zusage: am Spieltag ${f.nurSpieltag} nicht aufgestellt`;

@@ -5,6 +5,8 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
+import { verhindertZwischen } from "@/lib/ereignisse/helfer";
+import { KABINE_PAAR } from "@/lib/ereignisse/katalog-kabine-paare";
 import { KABINE, zusammenAufgestellt } from "@/lib/ereignisse/katalog-kabine";
 import type { EreignisEintrag, EreignisFolge, EreignisZusage, KabinenZusage } from "@/lib/ereignisse/typen";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -66,7 +68,7 @@ function ausgangGetrennt(gs: GameState, e: EreignisEintrag, z: EreignisZusage, k
     return {
       status: "gebrochen",
       titel: `Versprechen gebrochen: ${wer} stand neben ${k.partner}`,
-      satz: `Du hattest ${wer} zugesagt, ${k.partner} aus dem Weg zu gehen. Am Spieltag ${t} standen beide in derselben Disziplin.`,
+      satz: `Du hattest ${wer} zugesagt, dass ${wer} und ${k.partner} nicht in derselben Disziplin stehen. Am Spieltag ${t} standen beide dort.`,
       folgen: [moral(z.spielerId, z.gebrochen, wer, "dein Wort galt nicht"), beziehung(KABINE.getrenntBruchBeziehung)],
     };
   }
@@ -75,14 +77,54 @@ function ausgangGetrennt(gs: GameState, e: EreignisEintrag, z: EreignisZusage, k
   return { status: "gehalten", titel: `Du hast Wort gehalten: ${wer}`, satz: `${wer} und ${k.partner} sind sich aus dem Weg gegangen, und die Luft ist raus.`, folgen: [beziehung(KABINE.getrenntGehalten)] };
 }
 
+/** „Gemeinsam auflaufen“ (T33): so oft standen beide im Fenster schon in derselben Disziplin, und ob jemand gefehlt hat. */
+function standZusammen(gs: GameState, e: EreignisEintrag, z: EreignisZusage, partnerId: string, gewertet: number): EreignisZusage {
+  if (e.seasonId !== aktuelleSaisonId(gs) || gewertet < z.abSpieltag) return z;
+  let stand = 0;
+  for (let t = z.abSpieltag; t <= Math.min(gewertet, z.bisSpieltag); t += 1) if (zusammenAufgestellt(gs, e.teamId, z.spielerId, partnerId, t).length) stand += 1;
+  // Eine Sperre steht vor ihrem Spieltag im Konto und wird danach abgeraeumt: jeder Abschluss merkt sich, was noch kommt.
+  const verhindert = z.verhindert || [z.spielerId, partnerId].some((id) => verhindertZwischen(gs, e.teamId, id, gewertet, z.bisSpieltag));
+  return stand === z.stand && !!verhindert === !!z.verhindert ? z : { ...z, stand, ...(verhindert ? { verhindert: true } : {}) };
+}
+
+function ausgangZusammen(gs: GameState, e: EreignisEintrag, z: EreignisZusage, k: Extract<KabinenZusage, { art: "zusammen" }>, gewertet: number): Ausgang | "offen" {
+  const wer = nameVon(gs, z.spielerId);
+  if (e.seasonId !== aktuelleSaisonId(gs)) return entfallen;
+  if (gewertet < z.abSpieltag) return "offen";
+  if (z.stand >= z.einsaetze) {
+    return {
+      status: "gehalten",
+      titel: `Du hast Wort gehalten: ${wer} und ${k.partner}`,
+      satz: `${wer} und ${k.partner} standen zusammen auf der Liste, wie versprochen.`,
+      folgen: [{ art: "beziehung", wer: `${wer} und ${k.partner}:`, paare: [{ a: z.spielerId, b: k.partnerId, punkte: KABINE_PAAR.zusammenBeziehung }] }],
+    };
+  }
+  if (!imKader(gs, e.teamId, z.spielerId) || !imKader(gs, e.teamId, k.partnerId)) return entfallen;
+  if (gewertet < z.bisSpieltag) return "offen";
+  if (z.verhindert) return entfallen;
+  return {
+    status: "gebrochen",
+    titel: `Versprechen gebrochen: ${wer} und ${k.partner}`,
+    satz: `Du hattest ${wer} und ${k.partner} gemeinsame Einsätze zugesagt. Dazu kam es nicht.`,
+    folgen: [moral(z.spielerId, z.gebrochen, wer, "dein Wort galt nicht"), moral(k.partnerId, z.gebrochen, k.partner, "dein Wort galt nicht")],
+  };
+}
+
 /** Nach dem gewerteten Spieltag; `spieltag` ist der, vor dem der Bericht im Postfach liegt. KI-Berichte bleiben schlank. */
 export function rechneKabineAb(gameState: GameState, input: { saveId: string; gewertet: number; spieltag: number; istKi: (teamId: string) => boolean }): GameState {
   const saison = aktuelleSaisonId(gameState);
   let stand = gameState;
   for (const e of ereignisEintraege(gameState)) {
-    const z = e.zusage;
+    let z = e.zusage;
     if (!z?.kabine || z.status !== "offen") continue;
-    const ausgang = z.kabine.art === "holen" ? ausgangHolen(stand, e, z, z.kabine, input.gewertet) : ausgangGetrennt(stand, e, z, z.kabine, input.gewertet);
+    if (z.kabine.art === "zusammen") {
+      const neu = standZusammen(stand, e, z, z.kabine.partnerId, input.gewertet);
+      if (neu !== z) stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zusage: neu } : x)));
+      z = neu;
+    }
+    const k = z.kabine!;
+    const ausgang =
+      k.art === "holen" ? ausgangHolen(stand, e, z, k, input.gewertet) : k.art === "getrennt" ? ausgangGetrennt(stand, e, z, k, input.gewertet) : ausgangZusammen(stand, e, z, k, input.gewertet);
     if (ausgang === "offen") continue;
     const zusage: EreignisZusage = ausgang === "angebot" ? { ...z, gespraech: true } : { ...z, status: ausgang.status };
     stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zusage } : x)));

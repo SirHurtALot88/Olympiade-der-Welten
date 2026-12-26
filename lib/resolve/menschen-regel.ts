@@ -30,7 +30,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "derby" = Derbys mit Wirkung auf Fan-Stimmung und Moral (M4, lib/rivalries/derby.ts)
  *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "versprechen", "kabine"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "versprechen", "kabine", "kabine-paare"];
 
 export type MenschenRegel = "alt" | "neu";
 

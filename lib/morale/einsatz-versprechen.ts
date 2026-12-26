@@ -3,7 +3,7 @@
  * Zwei Quellen, gleich angezeigt:
  *  - Zusage aus einem Ereignis-Brief (`ereignisBuch.eintraege[].zusage`, Stempel `ereignisse`; abgerechnet in lib/ereignisse/takt.ts),
  *  - Kaderrolle aus dem Spielergespraech beim Wechsel (`rosters[].rollenVersprechen`, Stempel `verhandlungSpieler`; wirkt ueber die Einsaetze-Forderung auf die Moral).
- * Dazu die Kabinen-Zusage „nicht mit … in derselben Disziplin“ (M6) an beiden Spielern.
+ * Dazu die Kabinen-Zusagen „nicht mit …“ bzw. „gemeinsam mit …“ in einer Disziplin (M6) an beiden Spielern.
  * Reine Anzeige: gezaehlt wird genau wie beim Buchen (Brief: `zusage.stand`; Rolle: Saison-Einsaetze wie in der Moral-Rechnung). Erfuellt oder abgelaufen = weg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -63,6 +63,16 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
           if (!imKader.has(ich!) || !imKader.has(anderer!)) continue;
           const name = gameState.players.find((p) => p.id === anderer)?.name ?? anderer;
           merke({ quelle: "brief", playerId: ich!, offen: 1, geschafft: 0, ziel: 1, bisSpieltag: z.bisSpieltag, erreichbar: true, herkunft: `Zusage aus „${eintrag.titel}“`, satz: `Zugesagt: bis Spieltag ${z.bisSpieltag} nicht in derselben Disziplin wie ${name}` });
+        }
+        continue;
+      }
+      if (z?.kabine?.art === "zusammen" && z.status === "offen" && eintrag.teamId === teamId && eintrag.seasonId === saison && heute <= z.bisSpieltag) {
+        const paar = [z.spielerId, z.kabine.partnerId];
+        const offen = z.einsaetze - z.stand;
+        for (const [ich, anderer] of [paar, [...paar].reverse()]) {
+          if (offen <= 0 || !imKader.has(ich!) || !imKader.has(anderer!)) continue;
+          const name = gameState.players.find((p) => p.id === anderer)?.name ?? anderer;
+          merke({ quelle: "brief", playerId: ich!, offen, geschafft: z.stand, ziel: z.einsaetze, bisSpieltag: z.bisSpieltag, erreichbar: offen <= z.bisSpieltag - heute + 1, herkunft: `Zusage aus „${eintrag.titel}“`, satz: `Zugesagt: bis Spieltag ${z.bisSpieltag} noch ${offen}× in derselben Disziplin wie ${name}` });
         }
         continue;
       }

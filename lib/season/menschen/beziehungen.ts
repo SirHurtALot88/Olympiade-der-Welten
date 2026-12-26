@@ -10,7 +10,7 @@
  * NUR SERVER: die gemeinsame Geschichte (sie bestimmt die Passung) kommt aus der grossen Lore-Datei.
  */
 import { passungAusWerten, type PassungSeite, type PassungWort } from "@/lib/beziehungen/passung";
-import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
+import { mitPaarGemeldet, paarEintrag, paarStufen, stempleSpielerBeziehungen, type SpielerBeziehungenStand } from "@/lib/beziehungen/spieler-beziehungen";
 import { wachseZusammen, type GemeinsamerEinsatz } from "@/lib/beziehungen/zusammenwachsen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
@@ -68,6 +68,23 @@ export function passungWortNachschlagen(gameState: Pick<GameState, "players">): 
   };
 }
 
+/**
+ * KABINEN-BRIEFE (M6 b): wer beim ersten gemeinsamen Einsatz schon befreundet oder verfeindet war (Vorgeschichte, gekaufter Freund), ist nicht
+ * „zusammengewachsen“. Diese Stufen gelten ab hier als bekannt.
+ */
+function merkeVorgeschichte(vorher: SpielerBeziehungenStand | null | undefined, nachher: SpielerBeziehungenStand, einsaetze: readonly GemeinsamerEinsatz[]): SpielerBeziehungenStand {
+  let stand = nachher;
+  for (const { spielerIds } of einsaetze) {
+    for (const a of spielerIds) {
+      for (const b of spielerIds) {
+        if (a >= b || paarEintrag(vorher, a, b)?.gemeinsam) continue;
+        stand = mitPaarGemeldet(stand, a, b, paarStufen(vorher, a, b));
+      }
+    }
+  }
+  return stand;
+}
+
 export const menschenBeziehungen: MenschenSchritt = (gameState, kontext) => {
   if (!menschenTeilAktiv(gameState, "beziehungen", kontext.matchdayId)) return gameState;
   if (!spielerBeziehungenRegelAktivFuer(gameState, kontext.matchdayId)) return gameState;
@@ -80,5 +97,8 @@ export const menschenBeziehungen: MenschenSchritt = (gameState, kontext) => {
     passungWortNachschlagen(mitStand),
     mitStand.seasonState.seasonId,
   );
-  return { ...mitStand, seasonState: { ...mitStand.seasonState, spielerBeziehungen } };
+  const gemerkt = menschenTeilAktiv(gameState, "kabine-paare", kontext.matchdayId)
+    ? merkeVorgeschichte(mitStand.seasonState.spielerBeziehungen, spielerBeziehungen, einsaetze)
+    : spielerBeziehungen;
+  return { ...mitStand, seasonState: { ...mitStand.seasonState, spielerBeziehungen: gemerkt } };
 };
