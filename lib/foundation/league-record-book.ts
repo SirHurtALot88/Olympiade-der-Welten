@@ -28,6 +28,7 @@
  * ist entfernt. Wer die Beschneidung erneut einführt, macht diese Karte wieder falsch —
  * `tests/foundation-initial-compact-state.test.ts` hält das fest.
  */
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 
@@ -192,7 +193,8 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
   );
 
   // --- Meiste PP in einem Einsatz ----------------------------------------
-  uebernimm(
+  // Mit Saisonkalender raus (Gesamtkonzept 26.12.): dort stehen am Ende nur Fünfen.
+  if (!kalenderFuer(gameState)) uebernimm(
     playerPoints,
     auftritte(
       "best-appearance-points",

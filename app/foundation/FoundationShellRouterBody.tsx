@@ -54,6 +54,7 @@ import { baueVertragsAktionen } from "@/app/foundation/spielerprofil/vertrags-ak
 import { TransferlisteDialog } from "@/app/foundation/transferliste/TransferlisteDialog";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
+import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import {
   buildTeamShellThemeVars,
@@ -73,6 +74,7 @@ import { FoundationRoomFlowBar } from "@/components/foundation/FoundationRoomFlo
 import type { FoundationShellRouterBodyProps } from "@/app/foundation/foundation-shell-router-body-props";
 import { findOwnRoomParticipant } from "@/lib/room/online-room-model";
 import RaumSpieltagVorbei from "@/app/foundation/discipline-stage/RaumSpieltagVorbei";
+import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 import { canFoundationNavigateBack, foundationNavigateBack } from "@/lib/foundation/foundation-navigation-history";
 import {
   FACILITY_CATALOG,
@@ -1057,6 +1059,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // Abgabe der Einsatzliste als Hauptaktion des Taktgebers (statt zweitem Knopf im Dock der Einsatzliste).
   const einsatzlisteAbgabe = useSyncExternalStore(abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe, () => null);
   const arenaTakt = useSyncExternalStore(abonniereArenaTakt, getArenaTakt, () => null);
+  // „Die Besten“ (Saisonkalender): die eine Kopfzeile trägt Titel, Woche und „Weiter zur Startseite“.
+  const bestenKopfRoh = useSyncExternalStore(abonniereBestenKopf, getBestenKopf, () => null);
+  const bestenKopf = activeView === "nachDemSpieltag" ? bestenKopfRoh : null;
   const [trainingLook] = useTrainingLook();
   // Den Reiter „Office“ aus der Adresse kennt erst der Browser: der Server rendert „Start“, sonst bricht die Hydration.
   const imBrowser = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -1064,7 +1069,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
-    // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
+    bestenKopf
+      ? { group: bestenKopf.spieltag != null ? `Spieltag ${bestenKopf.spieltag} ist vorbei` : "Der Spieltag ist vorbei", view: "Die Besten" }
+      : // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
     ligaDraftTor.aktiv
       ? { group: "Markt", view: "Draft" }
       : activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
@@ -1425,6 +1432,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         matchdayDisplayLabel={currentMatchdayDisplayLabel}
         currentMatchday={gameState.season.currentMatchday}
         spieltageGesamt={gameState.season.matchdayIds?.length}
+        saisonKopf={
+          bestenKopf
+            ? {
+                klein: `Saison ${bestenKopf.saisonNr}${bestenKopf.spieltag != null ? ` · Spieltag ${bestenKopf.spieltag}` : ""}`,
+                gross: `Woche ${bestenKopf.woche} / ${bestenKopf.wochen.length}`,
+                striche: bestenKopf.wochen.map((w) => `${w.pause ? "is-pause " : ""}${w.nr < bestenKopf.woche ? "is-gespielt" : w.nr === bestenKopf.woche ? "is-jetzt" : ""}`),
+              }
+            : null
+        }
         onNavigate={(view) => {
           if (view === "prize") {
             openPrizeFinanceView();
@@ -1462,6 +1478,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { ...anderesTeamWeiter, label: `${anderesStartTeam.kuerzel} ${SCHRITT_NAME[anderesStartTeam.fehlt[0]!]}`, title: eigeneOffenText(startOffenStand), statusClass: "is-ready" };
           }
           if (torTakt) return torTakt;
+          // „Die Besten“: ein Knopf, er führt nach Hause (Mockup saison-26-12). Die Leertaste nimmt denselben Weg.
+          if (bestenKopf) {
+            return { label: "zur Startseite", title: "Der Spieltag ist gewertet, weiter zur Startseite", statusClass: "is-ready", onClick: bestenKopf.onWeiter };
+          }
           if (quelle === "draft" && draftTakt) {
             return { label: draftTakt.label, title: draftTakt.title, statusClass: draftTakt.statusClass, onClick: draftTakt.onClick };
           }
@@ -3248,7 +3268,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             aktiv={istRaumGast}
             matchdayId={gameState.matchdayState?.matchdayId ?? null}
             saisonLaeuft={(gameState.gamePhase ?? "season_active") === "season_active"}
-            onWeiter={() => setFoundationView("homeV2", setActiveView, { push: true })}
+            // DIE BESTEN (26.12.): auch der Mitspieler sieht in Kalender-Spielen zuerst die Bestenliste.
+            onWeiter={() => setFoundationView(zeigtDieBesten(gameState) ? "nachDemSpieltag" : "homeV2", setActiveView, { push: true })}
           />
           {/* Arena = die (ehemalige) Disziplin-Bühne. Der View bleibt `matchdayArena`
               (überall im Season-Flow verdrahtet), rendert aber jetzt die native Bühne.
