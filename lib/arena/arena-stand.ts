@@ -6,7 +6,7 @@
  * die Dauerkarten-Wahl (`/api/arena`, KI-Lauf). Der Stand wirkt nur auf Geld und Fans, nie auf die Wertung.
  */
 import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
-import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
+import { DERBY_AB_INTENSITAET, derbyMatrix, derbyStimmungFaktor } from "@/lib/rivalries/derby";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import { fanSchwundFaktor, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
@@ -376,6 +376,9 @@ function hash01(text: string): number {
   return ((h >>> 0) % 1000003) / 1000003;
 }
 
+// Derby-Erkennung liegt seit 26.12. in lib/rivalries/derby.ts (auch Moral und Stimmung lesen sie).
+export { derbyIntensitaetZwischen } from "@/lib/rivalries/derby";
+
 export const DERBY_FAKTOR: Record<number, number> = { 2: 1.5, 3: 1.7, 4: 1.8, 5: 2.0 };
 
 const gleich = (f: number): ArenaPlaetze => ({ steh: f, sitz: f, loge: f });
@@ -436,7 +439,7 @@ export function ereignisseFuerHeimspiel(k: EreignisKontext): ArenaEreignisZeile[
   const aus: ArenaEreignisZeile[] = [];
   const pos = k.heimTage.indexOf(k.index);
   const vorigHeim = pos > 0 ? k.heimTage[pos - 1]! : 0;
-  if (k.derbyIntensitaet >= 2) aus.push({ id: "derby", label: `Derby (Intensität ${k.derbyIntensitaet})`, faktor: gleich(DERBY_FAKTOR[Math.min(5, k.derbyIntensitaet)] ?? 1.5) });
+  if (k.derbyIntensitaet >= DERBY_AB_INTENSITAET) aus.push({ id: "derby", label: `Derby (Intensität ${k.derbyIntensitaet})`, faktor: gleich(DERBY_FAKTOR[Math.min(5, k.derbyIntensitaet)] ?? 1.5) });
   aus.push(...gegnerRangEreignisse(k));
   if (pos === 0) aus.push({ id: "eroeffnung", label: "Saisoneröffnung", faktor: gleich(1.3) });
   aus.push(...eigenerRangEreignisse(k));
@@ -489,7 +492,7 @@ export function heimEreignisAussichten(gameState: GameState, teamId: string, ind
   const gegnerId = (gameState.seasonState?.schedule ?? []).find((f) => f.matchdayId === matchdayId && f.homeTeamId === teamId)?.awayTeamId ?? null;
   const derby = gegnerId ? (derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0) : 0;
   const fest: ArenaEreignisZeile[] = [];
-  if (derby >= 2) fest.push({ id: "derby", label: "Derby", faktor: gleich(DERBY_FAKTOR[Math.min(5, derby)] ?? 1.5) });
+  if (derby >= DERBY_AB_INTENSITAET) fest.push({ id: "derby", label: "Derby", faktor: gleich(DERBY_FAKTOR[Math.min(5, derby)] ?? 1.5) });
   if (pos === 0) fest.push({ id: "eroeffnung", label: "Saisoneröffnung", faktor: gleich(1.3) });
   fest.push(...ligaEreignisse(stempel.saat, seasonIdVon(gameState), pos > 0 ? heimTage[pos - 1]! : 0, index, spieltage));
   const n = ligaRaenge(gameState).get(teamId)?.n ?? 16;
@@ -504,24 +507,6 @@ export function ereignisProdukt(zeilen: readonly ArenaEreignisZeile[]): ArenaPla
   const p = { ...EINS_PLAETZE };
   for (const z of zeilen) for (const b of ARENA_BEREICHE) p[b] *= z.faktor[b];
   return mapBereiche((b) => Math.min(2, Math.max(0.5, p[b])));
-}
-
-/** Derby-Intensitaet zweier Teams, dieselbe Erkennung wie beim Heimspiel (auch fuer das Fest vor dem Derby, Marketing-Aktionen). */
-export function derbyIntensitaetZwischen(gameState: GameState, teamId: string, gegnerId: string): number {
-  return derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0;
-}
-
-const DERBY_MEMO = new WeakMap<object, Map<string, number>>();
-function derbyMatrix(gameState: GameState): Map<string, number> {
-  const gemerkt = DERBY_MEMO.get(gameState.teams);
-  if (gemerkt) return gemerkt;
-  const aus = new Map<string, number>();
-  DERBY_MEMO.set(gameState.teams, aus);
-  for (const e of buildTeamRivalryLedger(gameState)) {
-    aus.set(`${e.teamAId}|${e.teamBId}`, e.intensity);
-    aus.set(`${e.teamBId}|${e.teamAId}`, e.intensity);
-  }
-  return aus;
 }
 
 /* ------------------------------------------------------------------------------------------------ Dauerkarten */
@@ -680,7 +665,8 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
     const punkteBasis = index <= 1 && stand.stand === 0 ? 0 : stand.punkte;
     const delta = punkteJetzt - punkteBasis;
     const serie = serieNachSpieltag(stand.serie, delta);
-    const stimmung = stimmungNachSpieltag(stand.stimmung, delta, heim, serie);
+    // DERBY (26.12., Spur Menschen M4): gegen einen Rivalen zaehlt der Ergebnis-Anteil der Stimmung staerker; ohne Regel oder Derby 1.
+    const stimmung = stimmungNachSpieltag(stand.stimmung, delta, heim, serie, derbyStimmungFaktor(gameState, teamId, matchdayId, delta));
     // FAN-MODELL ORGANISCH (23.11.): die Fanbasis haengt nicht am Stadion. Ergebnis gegen die Erwartung der Kaderstaerke, Serien,
     // Rueckzug zum Anker, Kauf und Verkauf von Stars; je Saison zwischen -15 % und +30 % des Saisonstarts.
     const neueSaison = stand.erwartung === undefined;

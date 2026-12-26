@@ -1310,6 +1310,7 @@ button.elm-pr:hover {
 /* ---- Breaking: Waffen je Gang (22.11., lib/lineups/breaking-waffen.ts) ---- */
 .elm-tak > .elm-waffen { position: static; min-width: 0; }
 .elm-dach__p { font-style: normal; color: var(--bc-gold); }
+.elm-dach__derby { margin-left: 0.6em; vertical-align: middle; }
 .elm-waffen > .bc-gk { display: block; }
 .elm-waffen__knopf {
   display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 7px; cursor: pointer;
