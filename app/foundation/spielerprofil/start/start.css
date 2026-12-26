@@ -114,6 +114,15 @@
 .sps-zweik small { display: block; font-size: 0.62em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; white-space: nowrap; }
 .sps-zweik b { font-size: 1.45em; line-height: 1.15; white-space: nowrap; display: block; color: var(--bc-tinte); }
 .sps-zweik b .bc-delta { font-size: inherit; }
+.sps-tt__z { display: grid; grid-template-columns: minmax(0, 1fr) 5.2em 6.6em; align-items: center; gap: 0.5em; height: 1.62em; border-bottom: 1px solid var(--bc-linie); white-space: nowrap; min-width: 0; }
+.sps-tt__z > span { color: var(--bc-leise); overflow: hidden; text-overflow: ellipsis; }
+.sps-tt__z > b, .sps-tt__z > small { text-align: right; font-variant-numeric: tabular-nums; }
+.sps-tt__z > b { color: var(--bc-tinte); }
+.sps-tt__z .bc-delta { font-variant-numeric: tabular-nums; font-weight: 700; }
+.sps-tt__z.is-kopf { height: 1.2em; }
+.sps-entwicklung .spr-pb:has(.sps-tt) { gap: 0.4em; }
+.sps-tt__z.is-kopf small { font-size: 0.62em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; }
+.sps-tt__z.is-summe > span { color: var(--bc-tinte); font-weight: 700; }
 .sps-entwicklung .sps-zl > span:first-child { color: var(--bc-leise); }
 .sps-entwicklung .sps-zl b { color: var(--bc-tinte); display: inline-flex; align-items: center; gap: 0.35em; }
 .sps-mv { display: inline-flex; align-items: center; gap: 0.35em; color: var(--bc-tinte) !important; font-weight: 600; }
