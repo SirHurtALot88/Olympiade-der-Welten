@@ -26,3 +26,8 @@ const groesseByNormalizedName = new Map(rows.map((row) => [normalizeName(row.nam
 export function getPlayerGroesse(name: string): number | null {
   return groesseByNormalizedName.get(normalizeName(name)) ?? null;
 }
+
+/** Steht der Spieler im Groessen-Blatt (auch ohne Wert, z.B. "Rask")? Dann gilt das Blatt, auch als null. */
+export function stehtImGroessenBlatt(name: string): boolean {
+  return groesseByNormalizedName.has(normalizeName(name));
+}

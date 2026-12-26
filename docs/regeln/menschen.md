@@ -80,7 +80,8 @@ Zahlen sind Vorschläge und ungemessen. Braucht die Ereignis-Briefe (`ereignisse
   bleiben, ab der nächsten Saison gilt sie wie jede Rolle. Wer für die Saison schon eine Rollenzusage hat, bekommt keine zweite.
 - **Einsatzliste** zeigt das offene Versprechen mit der vorhandenen Marke; die automatische Aufstellung (KI und delegiert) zieht den Spieler vor.
 - **KI:** verspricht mit ihrer Ansprache, wenn die Moral unter 55 liegt (je Klub eins zur Zeit), und darf in Briefen zusagen. Ob sie Wort hält,
-  entscheidet die Harmonie des Sportchefs (40 bis 90 %); wer es nicht hält, stellt ohne Rücksicht auf. Nie im Namen eines Menschen.
+  entscheidet die Harmonie des Sportchefs (40 bis 90 %). Ein Vertragsgespräch sagt ein worttreuer Klub nur zu, wenn er wirklich ein Angebot
+  vorlegen würde (`kiWuerdeAngebotVorlegen`), sonst verspricht er Einsätze oder Rolle; wer es nicht hält, stellt ohne Rücksicht auf. Nie im Namen eines Menschen.
 - Module `lib/morale/versprechen.ts`, `versprechen-kern.ts`; Abrechnung in `lib/ereignisse/takt.ts`.
 - **Prüffrage:** Auslöser Ansprache oder Brief; Entscheidung versprechen oder nicht; Folge Moral sofort, Bruch doppelt; Echo Einsatzliste,
   automatische Aufstellung, Klub-Verhältnis, Gehaltsforderung (Rolle); KI hält oder bricht.
@@ -122,3 +123,28 @@ Briefe laufen als Katalognummer `KV1` im Postfach.
 - Moral des Kaders: Sieg +2, Niederlage −2, verblasst über 4 Spieltage (Grund „Derby“). Keine Extrapunkte, alle Klubs gleich.
 - `seasonState.derbyBuch` hält die Derbys der laufenden Saison (auch Remis).
 - Ankündigung: Teamprofil zeigt jeden Derby-Gegner mit Schild „Derby“, die Taktik zeigt das Schild beim nächsten Gegner.
+
+## Teil `moral-verhalten` (M9b, 26.12.)
+
+Code: `lib/morale/moral-verhalten.ts` (Zahlen, Trainingsfaktor), `lib/season/menschen/moral-verhalten.ts` (Wechselwunsch).
+Rückweg `OLY_MENSCHEN_AUS=moral-verhalten`. Alle Zahlen sind Vorschläge und ungemessen (Regler `MORAL_VERHALTEN_ZAHLEN`).
+
+- **Trainingsertrag:** die eigene Moral hebt oder senkt den Zuwachs des Trainingstags, weich bis etwa ±8 %, Nullpunkt 60.
+- **Hilfe für Junge:** zufriedene Erfahrene (ab 28) helfen den Jungen (bis 22), unzufriedene bremsen sie, weich bis etwa ±6 %.
+  Mehr Zufriedene helfen mehr.
+- **Liga-Schnitt bleibt:** beides wird gegen den Liga-Schnitt gerechnet (Moral je Altersgruppe, Hilfe über alle Jungen). Es
+  verteilt um und schafft keine Entwicklung. Gelesen wird nur der gespeicherte Moralwert (gezeigt = gebucht).
+- **Wechselwunsch:** drei Spieltage in Folge unter der Schwelle (40; Treue 30; Ehrgeizige, Söldner, Diven 46), dann steht der
+  Spieler mindestens auf „denkt an Wechsel“, bis er 8 Punkte über der Schwelle liegt. Das wirkt über die vorhandenen Wege auf
+  Vertrag und Ablöse; die KI gibt ihn eher ab. Eigene Klubs bekommen eine Postfach-Meldung (`WW1`, ohne Zahlen).
+- **Offen:** Die Trainingsseite nennt den Moral-Anteil noch nicht (erst nach Skizze).
+
+Rechnung `scripts/rechne-moral-verhalten.ts`, ein Trainingstag am Spielstand vom 26.12. (40 Kader, 572 Spieler):
+
+| Moral aller | Liga | bis 22 | ab 28 | je Spieler (5 % bis 95 %) | je Kader |
+|---|---|---|---|---|---|
+| wie heute | −0,12 % | −0,35 % | +0,24 % | −6,4 % bis +5,9 % | −10,8 % bis +5,2 % |
+| 10 tiefer | −0,16 % | −0,40 % | +0,23 % | −5,6 % bis +7,1 % | −6,8 % bis +7,7 % |
+| 10 höher | −0,09 % | −0,27 % | +0,16 % | −5,4 % bis +4,1 % | −10,3 % bis +3,2 % |
+
+31 von 591 Spielern liegen heute unter ihrer Wunsch-Schwelle. Eine ganze Saison ist nicht gemessen.

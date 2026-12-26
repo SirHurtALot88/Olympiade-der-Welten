@@ -1,9 +1,12 @@
 import { PERSOENLICHKEITS_WERTE } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { namensAbstand, namensKern, pruefeName, vergleicheNamen } from "@/lib/werkstatt/namen";
 import {
+  WERKSTATT_ALTER,
   WERKSTATT_ATTRIBUTE,
   WERKSTATT_BEREICHE,
   WERKSTATT_GESCHICHTE,
+  WERKSTATT_POTENZIALE,
+  WERKSTATT_TEMPI,
   type WerkstattListen,
   type WerkstattVorschlagDatei,
   type WerkstattWerte,
@@ -63,6 +66,15 @@ export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen, { entwurf = f
   for (const [achse, wert] of Object.entries(v.persoenlichkeit ?? {})) {
     if (!(PERSOENLICHKEITS_WERTE as readonly string[]).includes(achse)) f.push(`Persönlichkeit: „${achse}“ gibt es im Spiel nicht`);
     else if (!(Number.isInteger(wert) && (wert as number) >= 1 && (wert as number) <= 100)) f.push(`Persönlichkeit ${achse}: 1 bis 100`);
+  }
+  const s = v.start;
+  if (s !== undefined) {
+    if (typeof s !== "object" || s === null) f.push("Start muss ein Objekt sein");
+    else {
+      if (s.alter !== undefined && !(Number.isInteger(s.alter) && s.alter >= WERKSTATT_ALTER.min && s.alter <= WERKSTATT_ALTER.max)) f.push(`Alter: ${WERKSTATT_ALTER.min} bis ${WERKSTATT_ALTER.max}`);
+      if (s.potenzial !== undefined && !(WERKSTATT_POTENZIALE as readonly string[]).includes(s.potenzial)) f.push(`Potenzial: „${s.potenzial}“ gibt es nicht`);
+      if (s.entwicklung !== undefined && !Object.hasOwn(WERKSTATT_TEMPI, s.entwicklung)) f.push(`Entwicklung: „${s.entwicklung}“ gibt es im Spiel nicht`);
+    }
   }
   for (const a of WERKSTATT_ATTRIBUTE) {
     const w = v.attributes?.[a];

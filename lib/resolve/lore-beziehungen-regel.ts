@@ -27,6 +27,9 @@ type Spielstand = Pick<GameState, "seasonState" | "season"> & {
   players?: Array<{ id: string }>;
 };
 
+/** Beziehungen freigeschalteter Werkstatt-Figuren: gleiche Buchung wie die Lore. Hier, damit die grosse Datei nicht noch einen Lader bekommt. */
+export const ergaenzeWerkstattBeziehungen = ergaenzeLoreBeziehungen;
+
 const schalter = () => (process.env["OLY_LORE_BEZIEHUNGEN"] ?? "").trim().toLowerCase();
 const AUS = ["alt", "aus", "0", "false", "nein", "off", "alt-sofort", "aus-sofort"];
 

@@ -361,8 +361,9 @@ function deriveHiddenPotentialScore(input: {
   saveId: string;
   player: Player;
   currentAbilityStars?: number | null;
+  talentAnteil?: number;
 }) {
-  const seed = getPlayerSeedValue(`${input.saveId}:${input.player.id}:potential-v6`);
+  const seed = input.talentAnteil ?? getPlayerSeedValue(`${input.saveId}:${input.player.id}:potential-v6`);
   const currentAbilityScore = computeCurrentAbilityScore(input.player.coreStats) ?? 35;
   // CA-Stern als untere Bandgrenze: bevorzugt der angezeigte Achsen-Overall-Stern,
   // Fallback der Score-basierte CA-Stern (wenn beim Read-Time-Aufruf ohne GameState
@@ -381,6 +382,7 @@ export function buildPlayerPotentialRecord(input: {
   player: Player;
   existing?: PlayerPotentialRecord | null;
   currentAbilityStars?: number | null;
+  talentAnteil?: number;
 }): PlayerPotentialRecord {
   if (input.existing?.hiddenPotentialScore != null) {
     return input.existing;
@@ -401,6 +403,8 @@ export function buildPlayerPotentialRecordsForSave(input: {
   saveId: string;
   players: Player[];
   gameState?: GameState | null;
+  /** Festgelegtes Talent (0 = beim heutigen Können, 1 = fünf Sterne) statt des Würfels; für Werkstatt-Figuren. */
+  talentAnteil?: number;
 }) {
   return input.players.map((player) => {
     // CA-Achsen-Overall-Stern zuerst berechnen, damit der Star-Uniform-Generator
@@ -416,6 +420,7 @@ export function buildPlayerPotentialRecordsForSave(input: {
       saveId: input.saveId,
       player,
       currentAbilityStars: currentStars?.overall ?? null,
+      talentAnteil: input.talentAnteil,
     });
     if (!input.gameState || !currentStars) {
       return record;

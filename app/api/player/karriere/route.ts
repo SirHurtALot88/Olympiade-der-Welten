@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { resolveSessionOwnerId } from "@/lib/auth/session";
 import { loreGruendeFuer } from "@/lib/beziehungen/lore-beziehungen";
+import { werkstattGruendeFuer } from "@/lib/werkstatt/freigabe-ablage";
 import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { baueKarriereSeite } from "@/lib/foundation/spielerprofil-karriere-modell";
 import { loreTextFuer } from "@/lib/lore/spieler-lore";
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
     const saveId = searchParams.get("saveId")?.trim() || undefined;
     const playerId = searchParams.get("playerId")?.trim();
     if (!playerId) return NextResponse.json({ ok: false, error: "playerId fehlt." }, { status: 400 });
-    const lore = { geschichte: loreTextFuer(playerId), beziehungsGruende: loreGruendeFuer(playerId) };
+    const lore = { geschichte: loreTextFuer(playerId), beziehungsGruende: { ...werkstattGruendeFuer(playerId), ...loreGruendeFuer(playerId) } };
     // Nur die Texte, ohne Spielstand: für die Hinweise „Kennt aus deinem Kader“ in Draft und Markt.
     if (searchParams.get("nur") === "lore") return NextResponse.json({ ok: true, lore });
     const resolved = resolveLocalPersistedSave(createPersistenceService(), saveId, await resolveSessionOwnerId());

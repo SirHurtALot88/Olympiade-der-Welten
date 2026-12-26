@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { kiWuerdeAngebotVorlegen } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { gibAnsprache, kiAnsprachen } from "@/lib/morale/ansprache";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -79,7 +80,8 @@ export async function POST(request: Request) {
     const ergebnis = gibAnsprache(save.gameState, { teamId, playerId, ton, versprechen: body.versprechen?.trim() || null });
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.fehler, meldung: ergebnis.meldung }, { status: 409 });
     // Gleich mit der ersten Ansprache sprechen auch die KI-Klubs fuer diesen Spieltag (sonst erst beim Abschluss).
-    persistence.saveSingleplayerState(saveId, kiAnsprachen(ergebnis.gameState, { matchdayId, auchDelegierte: false }));
+    const legtAngebotVor = (klub: string, spieler: string) => kiWuerdeAngebotVorlegen(save, klub, spieler);
+    persistence.saveSingleplayerState(saveId, kiAnsprachen(ergebnis.gameState, { matchdayId, auchDelegierte: false, legtAngebotVor }));
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId,

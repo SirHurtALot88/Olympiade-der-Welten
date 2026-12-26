@@ -42,15 +42,23 @@ function basis() {
   return grundlage;
 }
 
-export function rechneVorschlag(werte: WerkstattWerte): WerkstattRechnung {
+/** Eignungen, Marktwert und Gehalt einer Figur, gemessen am Spieler-Bestand. Werkstatt-Anzeige und neues Spiel nutzen dasselbe. */
+export function werkstattWirtschaft(werte: WerkstattWerte) {
   const spieler = werkstattBestand();
-  const { kontext, marktwerte: vorher } = basis();
+  const { kontext } = basis();
   const eignung = buildLeagueDisciplineRatingsForOverride(kontext, NEU_ID, { ...werte.attributes });
   if (!eignung) throw new Error("werkstatt_eignung_fehlt");
   const neu = { ...platzhalter(werte), disciplineRatings: eignung } as unknown as Player;
   const nachher = computeLeagueMarketValueMapFromPlayers([...spieler, neu]);
   const wirtschaft = calculateImportedPlayerEconomy(neu, spieler, nachher);
   if (!wirtschaft) throw new Error("werkstatt_marktwert_fehlt");
+  return { eignung, marktwert: wirtschaft.marketValue, gehalt: wirtschaft.salaryDemand, nachher };
+}
+
+export function rechneVorschlag(werte: WerkstattWerte): WerkstattRechnung {
+  const spieler = werkstattBestand();
+  const { marktwerte: vorher } = basis();
+  const { eignung, marktwert, gehalt, nachher } = werkstattWirtschaft(werte);
 
   let verschoben = 0;
   let groesste = 0;
@@ -63,12 +71,12 @@ export function rechneVorschlag(werte: WerkstattWerte): WerkstattRechnung {
       if (d > 0.004) verschoben++;
       groesste = Math.max(groesste, d);
     }
-    if (b != null && Number(b.toFixed(2)) > wirtschaft.marketValue) besser++;
+    if (b != null && Number(b.toFixed(2)) > marktwert) besser++;
   }
   const klassen = calculateDynamicClassScores({ ...werte.attributes });
   return {
-    marktwert: wirtschaft.marketValue,
-    gehalt: wirtschaft.salaryDemand,
+    marktwert,
+    gehalt,
     rangMarktwert: besser + 1,
     vonSpielern: spieler.length + 1,
     besteDisziplinen: Object.entries(eignung)
