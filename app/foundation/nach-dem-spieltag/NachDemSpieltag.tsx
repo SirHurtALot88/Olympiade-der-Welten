@@ -24,6 +24,9 @@ import {
 } from "@/lib/lineups/nach-dem-spieltag";
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { auftritteAm } from "@/lib/season/sensation";
+import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
+import DieBesten from "./DieBesten";
 import Tageswertung from "./Tageswertung";
 import TransferBilanzKarte from "./TransferBilanzKarte";
 import "./nach-dem-spieltag.css";
@@ -155,12 +158,35 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
   const topId = bauchbinde[0]?.playerId ?? null;
   const erste = daten?.disziplinen[0] ?? null;
   const zeile = activeTeamMatchdaySummaryRow;
-  const [reiter, setReiter] = useState<"form" | "tag">(anfangsReiter ?? "form");
+  // DIE BESTEN (26.12.): in Spielen mit Saisonkalender die erste Ansicht nach einem fertigen Spieltag, sonst wie bisher.
+  const hatBesten = useMemo(
+    () => !!teamId && matchdaySummary.completion === "complete" && zeigtDieBesten(gameState) && auftritteAm(gameState!, matchdaySummary.matchdayId).length > 0,
+    [gameState, teamId, matchdaySummary.completion, matchdaySummary.matchdayId],
+  );
+  const [wahl, setReiter] = useState<"besten" | "form" | "tag" | null>(anfangsReiter ?? null);
+  const reiter = wahl && (wahl !== "besten" || hatBesten) ? wahl : hatBesten ? "besten" : "form";
   const zeigeTag = reiter === "tag" && matchdaySummary.hasResult;
   // Aus der Alt-Ansicht „Spieltagsergebnis“ übernommen (07.12.): Tagessieger und Tages-MVP, nur für einen fertigen Spieltag.
   const fertig = matchdaySummary.completion === "complete";
   const tagessieger = fertig ? matchdaySummary.topTeams[0] ?? null : null;
   const mvp = fertig ? matchdaySummary.topPlayers[0] ?? null : null;
+
+  if (reiter === "besten") {
+    return (
+      <DieBesten
+        gameState={gameState!}
+        teamId={teamId!}
+        matchdayId={matchdaySummary.matchdayId}
+        onWeiter={props.onZurStartseite ?? (() => props.setActiveView("homeV2"))}
+        onForm={() => setReiter("form")}
+        onTageswertung={() => setReiter("tag")}
+        onSpieler={props.onSpieler}
+        onTeam={props.onTeam}
+        istBeobachtet={props.istBeobachtet}
+        onBeobachten={props.onBeobachten}
+      />
+    );
+  }
 
   return (
     <div className="bc nds" id="foundation-nach-dem-spieltag" data-testid="nach-dem-spieltag">
@@ -217,6 +243,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
             wert={reiter}
             onWahl={setReiter}
             optionen={[
+              ...(hatBesten ? [{ id: "besten" as const, label: "Die Besten" }] : []),
               { id: "form", label: "Form und Moral" },
               { id: "tag", label: "Tageswertung" },
             ]}

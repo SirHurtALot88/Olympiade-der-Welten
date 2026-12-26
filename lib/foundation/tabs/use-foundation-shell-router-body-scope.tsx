@@ -256,6 +256,7 @@ import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
 import { buildTeamRelationshipCards } from "@/lib/rivalries/team-relationship-dynamics";
 import { syncWishlistToScoutingWatchlist } from "@/lib/scouting/scouting-watchlist-service";
 import { istFavorit, leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
+import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 import { buildSponsorCommercialRating } from "@/lib/sponsor/sponsor-commercial-rating-service";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-attention";
@@ -5173,6 +5174,13 @@ export function useFoundationShellRouterBodyScope({
     setFoundationView("homeV2", setActiveView, { push: true });
   }
 
+  /** DIE BESTEN (26.12., P10): in Spielen mit Saisonkalender kommt nach dem Spieltag zuerst die Bestenliste, von dort geht es auf Home. */
+  function landeNachSpieltag(beendeterSpieltagId: string) {
+    if (!zeigtDieBesten(gameState)) return landeAufHome();
+    setSelectedMatchdaySummaryId(beendeterSpieltagId);
+    setFoundationView("nachDemSpieltag", setActiveView, { push: true });
+  }
+
   async function finishMatchdayAndAdvance() {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
@@ -5185,6 +5193,7 @@ export function useFoundationShellRouterBodyScope({
       oeffnePflichtBrief(pflichtBrief);
       return null;
     }
+    const beendeterSpieltagId = gameState.matchdayState.matchdayId;
     // Sofort ein Lebenszeichen: der Wechsel kann je nach Last mehrere Sekunden
     // dauern, und ohne Rueckmeldung wirkt der Knopf in dieser Zeit tot. Genau so
     // ist der Bug wahrgenommen worden ("der macht aktuell noch nichts").
@@ -5243,7 +5252,7 @@ export function useFoundationShellRouterBodyScope({
           title: "Spieltag war schon abgeschlossen",
           detail: "Es wird nichts doppelt gebucht.",
         });
-        landeAufHome();
+        landeNachSpieltag(beendeterSpieltagId);
         return result;
       }
 
@@ -5256,7 +5265,7 @@ export function useFoundationShellRouterBodyScope({
           detail: `Der nächste Spieltag ist bereit.${recoveryNote}`,
         });
         // Von Home aus fuehrt „Weiter“ zum naechsten Schritt; am Saisonende oeffnet sich dort die Feier von selbst.
-        landeAufHome();
+        landeNachSpieltag(beendeterSpieltagId);
         return result;
       }
       // Die Route legt Ablehnungsgruende an ZWEI Stellen ab (oben und noch einmal in
@@ -13064,6 +13073,18 @@ export function useFoundationShellRouterBodyScope({
       fordereOfficeReiterAn("transfer");
       setFoundationView("homeV2", setActiveView, { push: true });
     },
+    // DIE BESTEN (26.12.): Weiter auf Home, Profile, und derselbe Stern wie ueberall (`setzeFavorit`), je Manager.
+    onZurStartseite: () => landeAufHome(),
+    onSpieler: (playerId) => void openPlayerDrawerById(playerId),
+    onTeam: (teamId) => openTeamDrawerById(teamId),
+    istBeobachtet: (playerId) => istFavorit(gameState, { teamId: activeManagerTeamId, ownerId: effectiveActiveOwnerId }, playerId),
+    onBeobachten:
+      !readMeta.readOnly && activeManagerTeamId && canManageTeamId(activeManagerTeamId)
+        ? (playerId) => {
+            const sicht = { teamId: activeManagerTeamId, ownerId: effectiveActiveOwnerId };
+            setGameState((current) => setzeFavorit({ ...sicht, gameState: current, playerId, an: !istFavorit(current, sicht, playerId), saveId: activeSaveId }));
+          }
+        : undefined,
   };
 
   const foundationSeasonPreviewHostProps: FoundationSeasonPreviewShellHostProps = {

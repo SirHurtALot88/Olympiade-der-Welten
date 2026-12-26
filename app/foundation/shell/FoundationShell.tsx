@@ -35,6 +35,8 @@ type FoundationShellProps = {
   currentMatchday?: number | null;
   /** Spieltage der laufenden Saison laut Spielplan (Manager Mode 10, Battle Mode 20); ohne Angabe 20. */
   spieltageGesamt?: number | null;
+  /** Ersetzt „Saison n · Spieltag x / y“ (z. B. Kalenderwoche auf der Seite „Die Besten“). */
+  saisonKopf?: { klein: string; gross: string; striche: string[] } | null;
   headerActions?: ReactNode;
   /** Laufender Hintergrund-Hinweis (z. B. KI-Runde): steht im Fluss der ersten Kopfzeile, zwischen Reitern und rechter Gruppe. */
   bandHinweis?: ReactNode;
@@ -129,6 +131,7 @@ export default function FoundationShell({
   matchdayDisplayLabel,
   currentMatchday,
   spieltageGesamt,
+  saisonKopf = null,
   headerActions,
   breadcrumb,
   subNav,
@@ -318,16 +321,20 @@ export default function FoundationShell({
                 title={`${seasonContextLabel} — zum Spielplan`}
                 onClick={onOpenSeason}
               >
-                <small className={kiRundeKurz ? "fb-saison-titel" : undefined}>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</small>
+                <small className={kiRundeKurz ? "fb-saison-titel" : undefined}>
+                  {saisonKopf ? saisonKopf.klein : <>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</>}
+                </small>
                 {kiRundeKurz ? (
                   <small className="fb-ki-kurz" title="Nur der nächste Spieltag wartet." role="status">{kiRundeKurz}</small>
                 ) : null}
                 <span className="fb-saison-stand">
-                  {spieltag != null ? <b>{spieltag} / {spieltageDerSaison}</b> : null}
+                  {saisonKopf ? <b>{saisonKopf.gross}</b> : spieltag != null ? <b>{spieltag} / {spieltageDerSaison}</b> : null}
                   <span className="fb-striche" aria-hidden="true">
-                    {Array.from({ length: spieltageDerSaison }, (_, index) => (
-                      <i key={index} className={spieltag != null && index + 1 < spieltag ? "is-gespielt" : spieltag === index + 1 ? "is-jetzt" : ""} />
-                    ))}
+                    {saisonKopf
+                      ? saisonKopf.striche.map((klasse, index) => <i key={index} className={klasse} />)
+                      : Array.from({ length: spieltageDerSaison }, (_, index) => (
+                          <i key={index} className={spieltag != null && index + 1 < spieltag ? "is-gespielt" : spieltag === index + 1 ? "is-jetzt" : ""} />
+                        ))}
                   </span>
                 </span>
               </button>

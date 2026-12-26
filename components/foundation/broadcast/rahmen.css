@@ -284,6 +284,10 @@ button.fb-chip:hover {
   background: rgba(255, 255, 255, 0.14);
   transform: skewX(-14deg);
 }
+.fb-striche i.is-pause {
+  height: 0.4em;
+  align-self: center;
+}
 .fb-striche i.is-gespielt {
   background: var(--fb-gold);
 }

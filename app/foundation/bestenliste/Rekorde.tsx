@@ -34,6 +34,7 @@ import { buildLeagueRecordsHallOfFame } from "@/lib/foundation/league-records-ha
 import { baueEwigeRekorde, baueSaisonRekorde, type BlRekord, type BlRekordZeile } from "@/lib/foundation/bestenlisten/rekorde-modell";
 import type { BlSpielerModell } from "@/lib/foundation/bestenlisten/spieler-modell";
 import type { BlTeamModell } from "@/lib/foundation/bestenlisten/team-modell";
+import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 
 type Props = {
   gameState: GameState;
@@ -55,6 +56,7 @@ const KACHELN = {
 
 const KACHEL_TITEL: Record<string, string> = {
   "best-appearance-points": "PP je Einsatz",
+  "groesste-ueberraschung": "Größte Überraschung",
   "best-player-matchday": "PP am Spieltag",
   "best-team-points-matchday": "Team-PP am Spieltag",
   "best-team-discipline": "Team-Ergebnis",
@@ -114,7 +116,8 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
   /* ---------- Kopfkacheln ---------- */
   const kacheln = (
     <div className="bl-kacheln">
-      {KACHELN[zeit].map((id) => {
+      {KACHELN[zeit].map((vorgabe) => {
+        const id: string = vorgabe === "best-appearance-points" && zeigtDieBesten(gameState) ? "groesste-ueberraschung" : vorgabe;
         const r = jeId.get(id);
         const x = r?.zeilen[0];
         return (

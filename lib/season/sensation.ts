@@ -57,8 +57,11 @@ export function papierStufe(rangNachWert: number, feld: number): "spitze" | "vor
   return anteil <= 0.75 ? "hinten" : "ende";
 }
 
-/** Sensationen und Abstürze eines gewerteten Spieltags, das größte Ereignis jeweils zuerst. */
-export function abweichungenAm(gameState: GameState, matchdayId: string, seasonId: string = gameState.season.id): Abweichung[] {
+/** Ein gewerteter Auftritt mit seinem Rang nach Werten im Starterfeld der Disziplin. */
+export type Auftritt = Omit<Abweichung, "art"> & { disciplineSide: "d1" | "d2" };
+
+/** Alle Auftritte eines gewerteten Spieltags (ohne Schwellen); NEBEL wie oben: `rangNachWert` nie fremd als Zahl zeigen. */
+export function auftritteAm(gameState: GameState, matchdayId: string, seasonId: string = gameState.season.id): Auftritt[] {
   const ergebnisIds = new Set(
     (gameState.seasonState.matchdayResults ?? [])
       .filter((r) => r.seasonId === seasonId && r.matchdayId === matchdayId && r.status === "preview_applied")
@@ -74,14 +77,9 @@ export function abweichungenAm(gameState: GameState, matchdayId: string, seasonI
     jeDisziplin.set(p.disciplineId, liste);
   }
 
-  const verletzt = new Set(
-    (gameState.seasonState.injuryEvents ?? []).filter((e) => e.seasonId === seasonId && e.matchdayId === matchdayId && e.result === "injured").map((e) => e.playerId),
-  );
-  const aus: Abweichung[] = [];
-  const g = SENSATION_GRENZEN;
+  const aus: Auftritt[] = [];
   for (const [disciplineId, starter] of jeDisziplin) {
     const feld = starter.length;
-    if (feld < g.feldMindestens) continue;
     const werte = starter.map((p) => p.baseValue).sort((a, b) => b - a);
     for (const p of starter) {
       const platz = p.rankInDiscipline;
@@ -89,14 +87,31 @@ export function abweichungenAm(gameState: GameState, matchdayId: string, seasonI
       // Gleiche Werte teilen sich den besseren Rang.
       const rangNachWert = werte.indexOf(p.baseValue) + 1;
       const sprung = (rangNachWert - platz) / feld;
-      const art =
-        platz <= feld * g.sensationPlatz && sprung >= g.sensationSprung
-          ? "sensation"
-          : rangNachWert <= feld * g.absturzRang && platz >= feld * g.absturzPlatz && !verletzt.has(p.playerId)
-            ? "absturz"
-            : null;
-      if (art) aus.push({ art, seasonId, matchdayId, disciplineId, playerId: p.playerId, teamId: p.teamId, platz, rangNachWert, feld, sprung });
+      aus.push({ seasonId, matchdayId, disciplineId, disciplineSide: p.disciplineSide, playerId: p.playerId, teamId: p.teamId, platz, rangNachWert, feld, sprung });
     }
+  }
+  return aus;
+}
+
+/** Sensationen und Abstürze eines gewerteten Spieltags, das größte Ereignis jeweils zuerst. */
+export function abweichungenAm(gameState: GameState, matchdayId: string, seasonId: string = gameState.season.id): Abweichung[] {
+  const verletzt = new Set(
+    (gameState.seasonState.injuryEvents ?? []).filter((e) => e.seasonId === seasonId && e.matchdayId === matchdayId && e.result === "injured").map((e) => e.playerId),
+  );
+  const aus: Abweichung[] = [];
+  const g = SENSATION_GRENZEN;
+  for (const auftritt of auftritteAm(gameState, matchdayId, seasonId)) {
+    const { disciplineSide, ...p } = auftritt;
+    void disciplineSide;
+    const { platz, rangNachWert, feld, sprung } = p;
+    if (feld < g.feldMindestens) continue;
+    const art =
+      platz <= feld * g.sensationPlatz && sprung >= g.sensationSprung
+        ? "sensation"
+        : rangNachWert <= feld * g.absturzRang && platz >= feld * g.absturzPlatz && !verletzt.has(p.playerId)
+          ? "absturz"
+          : null;
+    if (art) aus.push({ art, ...p });
   }
   return aus.sort((a, b) => Math.abs(b.sprung) - Math.abs(a.sprung) || a.platz - b.platz || a.playerId.localeCompare(b.playerId));
 }
