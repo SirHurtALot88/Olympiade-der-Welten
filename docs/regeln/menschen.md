@@ -14,3 +14,15 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 - **Vor der Wahl** nur Tat, Versprechen und ein Charakterhinweis in Worten; Folgen erst nach der Wahl.
 - **Nichts wird Pflicht:** wer nichts tut, bekommt den normalen Verlauf. Neue Anzeigen erst nach Skizze und Chris' Ja.
 - Private Vorgänge nie in den Arenaboten, verdeckte Werte (Karriereende, Potenzial, fremde Moral) nie verraten.
+
+## Teil „form“ (M9a, 26.12.)
+
+Zahlen sind Vorschläge und ungemessen (Rechnung über zehn Spieltage: `tests/form-lenken.test.ts`). Form-Punkte 0..100, eine Stufe = 15.
+
+- **Lieblingsdisziplin gespielt:** Formziel +8 (kommt je Spieltag mit 2,4 an). **Frisch** (Erschöpfung nach dem Einsatz ≤ 20): Formziel +6 (1,8).
+- **Pause:** gesund, nicht eingesetzt, Form unter 50: Rückkehr zur Mitte 35 % statt 15 % je Spieltag.
+- **Formwoche:** höchstens zwei Spieler je Team und Spieltag, gesetzt vor der Wertung; +12 Form (über 50 weich weniger, bei 75 noch 6), dafür an
+  diesem Spieltag nur der halbe Trainingszuwachs. Schreibweg `POST /api/training/formwoche`, noch ohne Bildschirm.
+- **KI** (auch passive Klubs und delegiertes Training): Lieblingsdisziplin, Frische und Pause gelten von selbst; Formwoche für die zwei tiefsten
+  gesunden Spieler mit Form ≤ 30, nach dem Spieltag für den nächsten. Der Mensch überschreibt.
+- Module `lib/morale/form-lenken.ts`, `lib/morale/formwoche.ts`, Schritt `lib/season/menschen/form.ts`. Jeder Anteil steht im Form-Verlauf (`s`).

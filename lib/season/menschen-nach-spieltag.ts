@@ -11,6 +11,7 @@ import { menschenBewaehrung } from "@/lib/season/menschen/bewaehrung";
 import { menschenBeziehungen } from "@/lib/season/menschen/beziehungen";
 import { menschenChronik } from "@/lib/season/menschen/chronik";
 import { menschenDerby } from "@/lib/season/menschen/derby";
+import { menschenForm } from "@/lib/season/menschen/form";
 import { menschenGespraech } from "@/lib/season/menschen/gespraech";
 import { menschenKarriereVorzeichen } from "@/lib/season/menschen/karriere-vorzeichen";
 import type { MenschenKontext, MenschenSchritt } from "@/lib/season/menschen/kontext";
@@ -18,6 +19,7 @@ import type { MenschenKontext, MenschenSchritt } from "@/lib/season/menschen/kon
 export const MENSCHEN_SCHRITTE: ReadonlyArray<{ name: string; schritt: MenschenSchritt }> = [
   { name: "beziehungen", schritt: menschenBeziehungen },
   { name: "gespraech", schritt: menschenGespraech },
+  { name: "form", schritt: menschenForm },
   { name: "derby", schritt: menschenDerby },
   { name: "karriere-vorzeichen", schritt: menschenKarriereVorzeichen },
   { name: "chronik", schritt: menschenChronik },

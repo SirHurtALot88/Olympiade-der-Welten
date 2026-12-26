@@ -131,6 +131,20 @@ export function baueFormMoralAnzeige(
 
 /** Satz zur Begruendung eines Spieltags (vier Bausteine: Erwartung, Bremse, kein Einsatz, verletzt). */
 export function formBegruendung(eintrag: PlayerFormHistoryEntry, disziplinName?: string | null): string {
+  return `${formBegruendungOhneLenkung(eintrag, disziplinName)}${lenkungSatz(eintrag)}`;
+}
+
+/** FORM LENKEN (26.12.): welche Hebel an diesem Spieltag Form gebracht haben; ohne Hebel nichts. */
+export const FORM_LENKUNG_NAMEN = { l: "Lieblingsdisziplin", f: "Frisch", p: "Pause", w: "Formwoche" } as const;
+
+function lenkungSatz(eintrag: PlayerFormHistoryEntry): string {
+  const teile = (Object.keys(FORM_LENKUNG_NAMEN) as Array<keyof typeof FORM_LENKUNG_NAMEN>)
+    .filter((art) => (eintrag.steuerung?.[art] ?? 0) > 0)
+    .map((art) => `${FORM_LENKUNG_NAMEN[art]} +${eintrag.steuerung![art]!.toLocaleString("de-DE")}`);
+  return teile.length ? ` Dazu ${teile.join(", ")}.` : "";
+}
+
+function formBegruendungOhneLenkung(eintrag: PlayerFormHistoryEntry, disziplinName?: string | null): string {
   // Trainings-Ueberlastung (Regel E) wird NACH dem Schritt abgezogen; sie gehoert in jeden Satz, sonst sieht sie aus wie schwache Leistung.
   const training = eintrag.ueberlastung ? ` Zu hartes Training kostet zusätzlich ${eintrag.ueberlastung.toLocaleString("de-DE")} Punkte.` : "";
   if (eintrag.bremse?.art === "verletzung") return `Verletzt: ${eintrag.bremse.punkte} Punkte Abzug auf die Form.${training}`;
@@ -170,6 +184,8 @@ export type FormMeldung = {
   bremse?: { art: "erschoepfung" | "verletzung"; punkte: number } | null;
   /** Abzug durch Trainings-Ueberlastung (Regel E), Punkte > 0; eigener Anteil in der Zerlegung (28.11.). */
   ueberlastung?: number | null;
+  /** FORM LENKEN (26.12.): selbst beeinflusste Punkte; je Hebel ein eigener Anteil in der Zerlegung. */
+  steuerung?: PlayerFormHistoryEntry["steuerung"];
 };
 
 /**
@@ -211,6 +227,7 @@ export function baueFormMeldungen(
       abstand: eintrag.leistungPerz != null && eintrag.erwartungPerz != null ? eintrag.leistungPerz - eintrag.erwartungPerz : null,
       bremse: eintrag.bremse ?? null,
       ueberlastung: eintrag.ueberlastung ?? null,
+      ...(eintrag.steuerung ? { steuerung: eintrag.steuerung } : {}),
     });
   }
   return meldungen.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));

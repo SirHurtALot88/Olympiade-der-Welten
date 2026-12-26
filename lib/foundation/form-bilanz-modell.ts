@@ -34,7 +34,7 @@ import { spieltagStand } from "@/lib/season/spieltag-stand";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { formRegelFuer, type FormRegelVersion } from "@/lib/resolve/form-regel";
 
-export type FormUrsache = "leistung" | "verletzung" | "training" | "erschoepfung" | "mitte";
+export type FormUrsache = "leistung" | "verletzung" | "training" | "erschoepfung" | "mitte" | "gelenkt";
 
 export const FORM_URSACHEN: ReadonlyArray<{ id: FormUrsache; name: string }> = [
   { id: "leistung", name: "Leistung gegen Erwartung" },
@@ -42,6 +42,8 @@ export const FORM_URSACHEN: ReadonlyArray<{ id: FormUrsache; name: string }> = [
   { id: "training", name: "Training zu hart" },
   { id: "erschoepfung", name: "Erschöpfung über 60" },
   { id: "mitte", name: "Zug zur Mitte" },
+  // FORM LENKEN (26.12.): nur gezeigt, wenn im Spiel ein Hebel gewirkt hat (s. FormBilanzModern).
+  { id: "gelenkt", name: "Selbst gelenkt" },
 ];
 
 export type FormTeile = Record<FormUrsache, number> & { rest: number };
@@ -130,7 +132,7 @@ export type FormBilanz = {
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const mittel = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-const leerTeile = (): FormTeile => ({ leistung: 0, verletzung: 0, training: 0, erschoepfung: 0, mitte: 0, rest: 0 });
+const leerTeile = (): FormTeile => ({ leistung: 0, verletzung: 0, training: 0, erschoepfung: 0, mitte: 0, gelenkt: 0, rest: 0 });
 
 type ZerlegterSpieler = Omit<FormBilanzSpieler, "name" | "className" | "trainingsStufe">;
 
@@ -154,6 +156,7 @@ function zerlegeVerlauf(
   for (const e of verlauf) {
     const verletzt = e.b?.a === "v";
     const u = e.u ?? 0;
+    const gelenkt = (e.s?.l ?? 0) + (e.s?.f ?? 0) + (e.s?.p ?? 0) + (e.s?.w ?? 0);
     let erwartet: number;
     let mitteTeil: number;
     if (e.e === 1) {
@@ -164,7 +167,7 @@ function zerlegeVerlauf(
       const c = clamp(residuum / FORM_RESIDUUM_SAETTIGUNG, -1, 1);
       const leistung = FORM_LERN_RATE * FORM_MORAL_NEUTRAL * c;
       mitteTeil = FORM_LERN_RATE * (FORM_MORAL_NEUTRAL - alt);
-      const ohneErsch = alt + leistung + mitteTeil - (verletzt ? FORM_VERLETZUNG_ABZUG : 0) - u;
+      const ohneErsch = alt + leistung + mitteTeil - (verletzt ? FORM_VERLETZUNG_ABZUG : 0) - u + gelenkt;
       const ersch = e.b?.a === "e" ? -FORM_LERN_RATE * e.b.p : verletzt ? Math.min(0, e.f - ohneErsch) : 0;
       if (e.b?.a === "e") eBremsen += 1;
       teile.leistung += leistung;
@@ -172,9 +175,10 @@ function zerlegeVerlauf(
       erwartet = ohneErsch + ersch;
     } else {
       mitteTeil = FORM_RUHE_RUECKFALL * (FORM_MORAL_NEUTRAL - alt);
-      erwartet = alt + mitteTeil - (verletzt ? FORM_VERLETZUNG_ABZUG : 0) - u;
+      erwartet = alt + mitteTeil - (verletzt ? FORM_VERLETZUNG_ABZUG : 0) - u + gelenkt;
     }
     teile.mitte += mitteTeil;
+    teile.gelenkt += gelenkt;
     if (verletzt) {
       teile.verletzung -= FORM_VERLETZUNG_ABZUG;
       faelle += 1;

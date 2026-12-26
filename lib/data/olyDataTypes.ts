@@ -393,6 +393,8 @@ export type PlayerFormHistoryEntry = {
   ueberlastung?: number | null;
   /** Form-Regel v2 (28.11.): an diesem Spieltag verletzt gesperrt (Marke `w`); den Abzug traegt nur der erste Tag (`bremse`). */
   gesperrt?: boolean;
+  /** FORM LENKEN (26.12.): selbst beeinflusste Punkte dieses Spieltags (s. `PlayerFormVerlaufEintrag.s`). */
+  steuerung?: { l?: number; f?: number; p?: number; w?: number } | null;
 };
 
 /**
@@ -424,6 +426,8 @@ export type PlayerFormVerlaufEintrag = {
    * gesperrte Spieltag einer Verletzung den Formabzug (`b`), die Folgetage tragen nur diese Marke.
    */
   w?: 1;
+  /** FORM LENKEN (26.12., Teil „form“): zusaetzliche Punkte; l Lieblingsdisziplin, f frisch, p Pause, w Formwoche. */
+  s?: { l?: number; f?: number; p?: number; w?: number };
 };
 
 /** Ziel-Disziplin + Weg fuer das Training (Regel A). `weg` 0 = Primaerweg (Hauptattribut), 1/2 = Nebenweg. */

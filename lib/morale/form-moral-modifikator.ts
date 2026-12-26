@@ -365,6 +365,21 @@ export function buildMatchdayResiduals(
  * denselben Spieltag auf, bleibt die zweite Fassung stehen (`lastMatchdayId`), die Form wird nicht
  * doppelt gezogen. Reine Funktion über den Spielstand; liefert die neue Liste.
  */
+/** FORM LENKEN (26.12., Teil „form“): Anteile in Punkten. l Lieblingsdisziplin, f frisch, p Pause, w Formwoche. */
+export type FormSteuerung = { l?: number; f?: number; p?: number; w?: number };
+
+/** Die Lenkung eines Spieltags (lib/morale/form-lenken.ts); `null` = nichts gelenkt. */
+export type FormLenkung = (input: {
+  playerId: string;
+  teamId: string;
+  vorher: number;
+  /** Form nach dem normalen Schritt. */
+  form: number;
+  eingesetzt: boolean;
+  verletzt: boolean;
+  erschoepfung: number;
+}) => { form: number; anteile: FormSteuerung } | null;
+
 export function advancePlayerFormState(
   gameState: GameState,
   matchdayId: string,
@@ -376,6 +391,8 @@ export function advancePlayerFormState(
    * NACH dem normalen Schritt abgezogen und im Verlauf als `u` gezeigt. Fehlt die Map: kein Abzug.
    */
   ueberlastung?: ReadonlyMap<string, number> | null,
+  /** FORM LENKEN (26.12.): was der Manager selbst beeinflusst, ZUSAETZLICH zum Schritt und im Verlauf als `s`. Ohne: nichts. */
+  lenkung?: FormLenkung | null,
 ): PlayerFormState[] {
   const seasonId = gameState.season.id;
   const vorhandene = new Map((gameState.playerFormState ?? []).map((zeile) => [zeile.playerId, zeile]));
@@ -414,15 +431,26 @@ export function advancePlayerFormState(
     const verletzt = v2 ? gesperrtV2 && !vortagVerletzt : verletztV1;
     const detail = details.get(roster.playerId);
     const spielte = eingesetzt.has(roster.playerId);
+    const erschoepfung = historisch ? historisch.erschoepfung.get(roster.playerId) ?? 0 : verf?.fatigue ?? spielerFatigue.get(roster.playerId) ?? 0;
     const { form: formOhneUeberlastung, bremse } = advancePlayerFormDetail({
       form: alt?.form,
       eingesetzt: spielte,
       residuum: detail?.residuum ?? 0,
-      erschoepfung: historisch ? historisch.erschoepfung.get(roster.playerId) ?? 0 : verf?.fatigue ?? spielerFatigue.get(roster.playerId) ?? 0,
+      erschoepfung,
       verletzt,
     });
     const ueberlastungsAbzug = Math.max(0, ueberlastung?.get(roster.playerId) ?? 0);
-    const form = ueberlastungsAbzug > 0 ? round(clamp(formOhneUeberlastung - ueberlastungsAbzug, 0, 100), 1) : formOhneUeberlastung;
+    const formNachSchritt = ueberlastungsAbzug > 0 ? round(clamp(formOhneUeberlastung - ueberlastungsAbzug, 0, 100), 1) : formOhneUeberlastung;
+    const gelenkt = lenkung?.({
+      playerId: roster.playerId,
+      teamId: roster.teamId,
+      vorher: clamp(istZahl(alt?.form) ? alt.form : FORM_MORAL_NEUTRAL, 0, 100),
+      form: formNachSchritt,
+      eingesetzt: spielte,
+      verletzt: v2 ? gesperrtV2 : verletztV1,
+      erschoepfung,
+    });
+    const form = gelenkt?.form ?? formNachSchritt;
     // Verlauf: nur die laufende Saison (beim Saisonwechsel wird er geleert), hoechstens FORM_VERLAUF_MAX Eintraege,
     // KOMPAKT gespeichert (nur gesetzte Felder).
     const neueSaison = !alt || alt.lastSeasonId !== seasonId;
@@ -436,6 +464,7 @@ export function advancePlayerFormState(
     }
     if ((spielte || verletzt) && bremse) eintrag.b = { a: bremse.art === "verletzung" ? "v" : "e", p: bremse.punkte };
     if (ueberlastungsAbzug > 0) eintrag.u = ueberlastungsAbzug;
+    if (gelenkt) eintrag.s = gelenkt.anteile;
     if (v2 && gesperrtV2) eintrag.w = 1;
     if (bisher.length === 0) eintrag.v = round(clamp(istZahl(alt?.form) ? alt.form : FORM_MORAL_NEUTRAL, 0, 100), 1);
     ergebnis.push({
@@ -537,5 +566,6 @@ export function entpackeFormVerlauf(zeile: Pick<PlayerFormState, "verlauf" | "la
     bremse: e.b ? { art: e.b.a === "v" ? ("verletzung" as const) : ("erschoepfung" as const), punkte: e.b.p } : null,
     ueberlastung: e.u ?? null,
     gesperrt: e.w === 1,
+    ...(e.s ? { steuerung: e.s } : {}),
   }));
 }

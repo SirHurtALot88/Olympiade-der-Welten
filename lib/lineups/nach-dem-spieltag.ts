@@ -23,7 +23,7 @@ import {
   formToStufe,
 } from "@/lib/morale/form-moral-modifikator";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
-import { FORM_STUFEN_WORT, baueFormMeldungen, formBegruendung, type FormMeldung } from "@/lib/lineups/form-moral-anzeige";
+import { FORM_STUFEN_WORT, baueFormMeldungen, formBegruendung, type FormMeldung, FORM_LENKUNG_NAMEN } from "@/lib/lineups/form-moral-anzeige";
 
 export type SpieltagsDisziplin = {
   side: "d1" | "d2";
@@ -53,7 +53,7 @@ export type SpielerPp = {
   vonSaison: number;
 };
 
-export type FormAnteil = { id: "leistung" | "mitte" | "erschoepfung" | "verletzung" | "training"; label: string; wert: number };
+export type FormAnteil = { id: "leistung" | "mitte" | "erschoepfung" | "verletzung" | "training" | "lieblingsdisziplin" | "frisch" | "pause" | "formwoche"; label: string; wert: number };
 
 export type FormZeile = FormMeldung & {
   /** Alle Anteile, die zusammen den Wert ergeben (ganze Zahlen, Summe = gerundeter Wert). */
@@ -176,8 +176,17 @@ export function baueSpieltagsDisziplinen(
  * Was die Modelle nicht erklaeren (Begrenzung auf 0..100, Rundung) landet im Hauptanteil, damit die
  * Summe immer genau der gebuchten Aenderung entspricht.
  */
-export function zerlegeFormAenderung(m: Pick<FormMeldung, "vorher" | "nachher" | "eingesetzt" | "bremse" | "ueberlastung">): FormAnteil[] {
-  const delta = m.nachher - m.vorher;
+export function zerlegeFormAenderung(m: Pick<FormMeldung, "vorher" | "nachher" | "eingesetzt" | "bremse" | "ueberlastung" | "steuerung">): FormAnteil[] {
+  // FORM LENKEN (26.12.): die Hebel stehen als eigene Anteile; die uebrige Zerlegung rechnet ohne sie.
+  const hebel = (
+    [
+      ["l", "lieblingsdisziplin"],
+      ["f", "frisch"],
+      ["p", "pause"],
+      ["w", "formwoche"],
+    ] as const
+  ).flatMap(([art, id]) => ((m.steuerung?.[art] ?? 0) > 0 ? [{ id, label: FORM_LENKUNG_NAMEN[art], wert: m.steuerung![art]! }] : []));
+  const delta = m.nachher - m.vorher - hebel.reduce((a, x) => a + x.wert, 0);
   const verletzt = m.bremse?.art === "verletzung";
   // Trainings-Ueberlastung (Regel E): wird nach dem Schritt abgezogen; ohne eigenen Anteil landete sie in „Leistung" bzw. „Zug zur Mitte".
   const training = m.ueberlastung ? -m.ueberlastung : 0;
@@ -194,8 +203,9 @@ export function zerlegeFormAenderung(m: Pick<FormMeldung, "vorher" | "nachher" |
     if (verletzung !== 0) roh.push({ id: "verletzung", label: "Verletzt (Formabzug)", wert: verletzung });
   }
   if (training !== 0) roh.push({ id: "training", label: "Training zu hart", wert: training });
-  // Ganze Zahlen; die Rundungsdifferenz geht an den groessten Anteil, damit Summe == Math.round(delta).
-  const ziel = Math.round(delta);
+  roh.push(...hebel);
+  // Ganze Zahlen; die Rundungsdifferenz geht an den groessten Anteil, damit Summe == Math.round(gebuchte Aenderung).
+  const ziel = Math.round(m.nachher - m.vorher);
   const ganz = roh.map((x) => ({ ...x, wert: Math.round(x.wert) }));
   const rest = ziel - ganz.reduce((a, x) => a + x.wert, 0);
   if (rest !== 0) {

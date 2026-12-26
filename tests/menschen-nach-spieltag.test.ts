@@ -15,8 +15,8 @@ function spielstand(teile: string[] | null, gebucht?: string[]) {
 }
 
 describe("Spur Menschen nach dem Spieltag", () => {
-  it("sechs Schritte in fester Reihenfolge, noch alle leer", () => {
-    expect(MENSCHEN_SCHRITTE.map((s) => s.name)).toEqual(["beziehungen", "gespraech", "derby", "karriere-vorzeichen", "chronik", "bewaehrung"]);
+  it("feste Reihenfolge; ein Spiel ohne den jeweiligen Teil bleibt gleich", () => {
+    expect(MENSCHEN_SCHRITTE.map((s) => s.name)).toEqual(["beziehungen", "gespraech", "form", "derby", "karriere-vorzeichen", "chronik", "bewaehrung"]);
     const gs = spielstand(["derby"]);
     for (const { schritt } of MENSCHEN_SCHRITTE) expect(schritt(gs, kontext)).toBe(gs);
   });
