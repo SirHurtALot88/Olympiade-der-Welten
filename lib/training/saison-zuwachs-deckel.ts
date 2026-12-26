@@ -14,6 +14,7 @@ import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data
 import { entwicklungAlterStufeFuer, entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
+import { abbauBremseFuer } from "@/lib/resolve/abbau-bremse";
 import { wachstumsZielFuer } from "@/lib/resolve/wachstums-bremse";
 import { kurvenFaktor } from "@/lib/training/wachstums-kurve";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
@@ -26,6 +27,26 @@ import { ALTERSABBAU_BODEN, bremseFaktorNeu7, istNeu7Plus } from "@/lib/training
 
 /** "neu8": weicher Boden fuer Spieler im Abbau, die Minus-Bremse beginnt bei 60 und faellt erst bei 120 auf 0 (statt hart -21 bis -35); der Abbau selbst ist schon weich gedeckelt (`altersAbbauSaisonNetto`). */
 const MINUS_BREMSE_ABBAU_NEU8 = { saisonMinusStart: 60, saisonMinusMax: 120 } as const;
+/** Stempel `abbauBremse` (Chris, 26.12.: "Hoechstens etwa 5 je Attribut"): dieselbe weiche Bremse, halb so weit (Summe der zwoelf Attribute). */
+const MINUS_BREMSE_ABBAU_SANFT = { saisonMinusStart: 30, saisonMinusMax: 60 } as const;
+
+/** Die Grenzen der Minus-Bremse fuer Spieler im Abbau ("neu8") an diesem Spieltag, in Punkten der alten Attribut-Skala. */
+function minusBremseAbbauFuer(gameState: GameState, spieltagId?: string | null) {
+  return abbauBremseFuer(gameState, spieltagId ?? null) === "neu" ? MINUS_BREMSE_ABBAU_SANFT : MINUS_BREMSE_ABBAU_NEU8;
+}
+
+/**
+ * Dieselbe Bremse in EINEM Schritt, fuer die Welt ohne Kader (Saisonabschluss statt Spieltagen): aus dem ungebremsten Netto-Minus der Saison wird das
+ * gebremste. Entspricht dem Grenzfall vieler kleiner Spieltage mit `saisonMinusBremsFaktor` (Exponent 2). Mit der alten Grenze (Stempel "alt")
+ * bleibt das Minus unveraendert, wie bisher.
+ */
+export function gebremstesSaisonMinusWelt(gameState: GameState, minus: number): number {
+  if (abbauBremseFuer(gameState) !== "neu") return minus;
+  const skala = attributSkalaFaktorFuer(gameState);
+  const start = MINUS_BREMSE_ABBAU_SANFT.saisonMinusStart * skala;
+  const spanne = MINUS_BREMSE_ABBAU_SANFT.saisonMinusMax * skala - start;
+  return minus <= start ? minus : start + spanne * Math.tanh((minus - start) / spanne);
+}
 
 /**
  * Hoechstes Netto einer Saison, je Attribut und als Summe der zwoelf Attribute (Chris, 13.12.): 30 bei den Stempeln "neu", "neu2", "neu3".
@@ -126,7 +147,10 @@ export function saisonRestFuer(input: {
         saisonTaperStart: KEIN_DECKEL_NEU7,
         ...(alter.imAbbau
           ? stufe === "neu8"
-            ? { saisonMinusStart: MINUS_BREMSE_ABBAU_NEU8.saisonMinusStart * skala, saisonMinusMax: MINUS_BREMSE_ABBAU_NEU8.saisonMinusMax * skala }
+            ? {
+                saisonMinusStart: minusBremseAbbauFuer(gameState, input.spieltagId).saisonMinusStart * skala,
+                saisonMinusMax: minusBremseAbbauFuer(gameState, input.spieltagId).saisonMinusMax * skala,
+              }
             : { saisonMinusStart: Math.round(-ALTERSABBAU_BODEN * 0.6) * skala, saisonMinusMax: -ALTERSABBAU_BODEN * skala }
           : {}),
       }

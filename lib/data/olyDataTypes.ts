@@ -5672,6 +5672,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ABBAU_BREMSE (26.12., lib/resolve/abbau-bremse.ts): Wechselliste der laufenden Saison. */
+  abbauBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** LOHN_WACHSTUM (24.12., lib/resolve/lohn-wachstum.ts): letzte Saison mit Lohnhoehe 1; jede Saison danach +1,5 % auf neue Vertraege. */
   lohnWachstumBasis?: number | null;
   /** LOHN_WACHSTUM: Wechselliste der laufenden Saison. */

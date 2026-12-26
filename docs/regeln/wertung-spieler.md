@@ -247,10 +247,18 @@ Stempel `entfaltungEinsatz` (`lib/resolve/entfaltung-einsatz.ts`, Rückweg `OLY_
 
 Stempel `entwicklungsRegel` „neu8“ (**nur neue Spiele**: `stempleEntwicklungsRegelBeimAnlegen` setzt es, der Saisonwechsel führt es fort, ein laufendes „neu7“-Spiel bleibt „neu7“; Rückweg `OLY_ENTWICKLUNG=neu7`; `OLY_ENTWICKLUNG=neu8` schaltet auch laufende Spiele ab dem nächsten Saisonwechsel um). Bericht `/mnt/project-files/gehalt-analyse/talente-21-12.md`, Doku `docs/design/entwicklung-neu8-21-12.md`, Zahlen alle in `lib/training/entwicklung-alter.ts` (`*_NEU8`).
 - **Chris 21.12.:** Ältere Spieler sollen Stats und Wert verlieren, nicht pauschal ab 30, sondern je Lebenslauf und Rasse; Marktwert und Eignung müssen zusammenpassen (sonst kaufst du den 10-Mio.-Diablo mit vollem Kopf); Ausland und Pool genauso anbinden wie unsere Vereine; Wiedergeburt nach den ORIGINAL-Werten, nicht nach dem letzten abgebauten Stand (Scheibe 2).
-- **Fünf Zahlen (Scheibe 1):** Entfaltung x1,5; Potenzialfaktor unten 0,6 statt 0,3; weiche Bremse x1,5 später (36/27/18); Altersabbau x1,5, Aufschlag ab 33 x1,5, über 60 Netto je Saison zählt der Rest halb (weicher Boden statt −35, die Minus-Bremse im Abbau startet bei 60 und endet bei 120); Kopf baut mit ab (Intelligenz 0,35, Wille 0,3, Entschlossenheit 0,3, Körper 1,2 bis 1,6).
+- **Fünf Zahlen (Scheibe 1):** Entfaltung x1,5; Potenzialfaktor unten 0,6 statt 0,3; weiche Bremse x1,5 später (36/27/18); Altersabbau x1,5, Aufschlag ab 33 x1,5, über 60 Netto je Saison zählt der Rest halb (weicher Boden statt −35, die Minus-Bremse im Abbau startet bei 60 und endet bei 120; seit 26.12. mit Stempel `abbauBremse` bei 30 und 60, siehe „Abbau-Grenze“); Kopf baut mit ab (Intelligenz 0,35, Wille 0,3, Entschlossenheit 0,3, Körper 1,2 bis 1,6).
 - **Ein Weg für alle (Punkt 7):** `lib/schatten/welt-entwicklung-rechnung.ts` gibt Ausland und Pool die Grundentwicklung der Kader (`WELT_GRUND_NEU8`: 0,3 + 0,5 je Punkt Lücke + Streuung 5,5 mit dicken Rändern, fest gewürfelt), der Pool wächst nicht mehr nur zu 2/3.
 - **Kein Liga-Thermostat** (`ligaAbbauFaktor` = 1). **Korridor (PM-Entscheid 21.12.):** nicht mehr Liga-Netto −1 bis +1, sondern Welt-Schnitt der Stärke aller Spieler (`lib/alter/welt-staerke.ts`, `scripts/alter/welt-staerke-abbild.ts`): Schnitt etwa 55 bis 56, schwächste 10 % etwa 43 bis 45, Spitze (Top 10) etwa 78, 70er-Spieler 140 bis 170. **Superstar-Spitze eng** (wie heute).
 - **Messung nur nach Chris' Ja** (Saisonlauf ≥ 3 Saisons, ca. 2 Stunden). Probe am Abbild (`scripts/schatten/probe-welt-entwicklung.ts --stufe=neu8`, eine Saison): Ausland jung +1,09 (neu7 +0,40), mittel +0,27, alt −1,61 (−0,83); Pool jung +1,18, alt −1,58.
+
+## Abbau-Grenze: höchstens etwa 5 je Attribut (Chris, 26.12.)
+
+Chris, 26.12., Entscheidungskarte „Wie viel dürfen die ältesten Spieler je Saison höchstens abbauen?“: **„Höchstens etwa 5 je Attribut“** (Kartentext: „Trish verliert 60 statt 120 Punkte in der Saison, Tenchu 58 statt 75. Gilt ab der nächsten Saison.“).
+
+- **Regel:** Die weiche Minus-Bremse für Spieler im Abbau („neu8“) beginnt bei 30 und endet bei 60 Punkten Netto-Minus je Saison (Summe der zwölf Attribute, also im Schnitt 5 je Attribut) statt bei 60 und 120. Einzelne Körperwerte können mehr verlieren als 5, Kopfwerte weniger. Kein harter Deckel. Ausland und Pool bekommen dieselbe Grenze in einem Schritt am Saisonende (`gebremstesSaisonMinusWelt`).
+- **Stempel** `seasonState.abbauBremse` (`lib/resolve/abbau-bremse.ts`): neues Spiel ab Saison 1, laufender Spielstand **erst ab dem nächsten Saisonwechsel**. Rückweg `OLY_ABBAU_BREMSE=alt` (ab dem nächsten gewerteten Spieltag).
+- **Befund dazu (Stand 26.12., Vigilante Wranglers, 12 Spieltage):** hochgerechnet verloren die Ältesten 75 bis 120 Punkte je Saison; 23 von 102 Spielern im Abbau lagen über 60.
 
 ## Stärke-Anzeige gestreckt (Chris, 21.12.)
 
