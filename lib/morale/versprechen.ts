@@ -115,8 +115,8 @@ function rolleHeute(gameState: GameState, teamId: string, player: Player): Kader
 /** Nur bei einem auslaufenden Vertrag (sonst waere das Wort beliebig), und nur, wenn gerade verlaengert werden darf. */
 function vertragsGespraechMoeglich(gameState: GameState, eintrag: RosterEntry): string | null {
   if (schonVerlaengertImFenster(gameState, eintrag.teamId, eintrag.playerId)) return "Gerade erst verlängert.";
-  if ((eintrag.contractLength ?? 0) > 1 && eintrag.contractStatus !== "renewal_pending") return "Sein Vertrag läuft noch nicht aus.";
-  if (verlaengernSperrText(gameState, eintrag)) return "Über seinen Vertrag wird erst am Saisonende gesprochen.";
+  if ((eintrag.contractLength ?? 0) > 1 && eintrag.contractStatus !== "renewal_pending") return "Der Vertrag läuft noch nicht aus.";
+  if (verlaengernSperrText(gameState, eintrag)) return "Über diesen Vertrag wird erst am Saisonende gesprochen.";
   return null;
 }
 
@@ -151,13 +151,13 @@ export function pruefeZusageAngebot(
     return grund ? nein(grund) : { ok: true, plan: { art, player, abSpieltag, bisSpieltag, einsaetze: 0, moral } };
   }
 
-  if (istVerletzt(gameState, input.playerId, input.teamId)) return nein("Verletzt kann er nicht spielen.");
+  if (istVerletzt(gameState, input.playerId, input.teamId)) return nein("Verletzt geht das nicht.");
   const spielbar = spielbareTage(gameState, input.playerId, abSpieltag, bisSpieltag);
 
   if (art === "rolle") {
     if (!rollenZusageWirkt(gameState)) return nein("Kaderrollen gibt es in diesem Spiel nicht.");
     // Eine Rollenzusage je Saison: eine zweite wuerde die erste (und ihre Abrechnung) ueberschreiben.
-    if (eintrag.rollenVersprechen?.seasonId === gameState.season.id) return nein("Seine Rolle ist für diese Saison schon zugesagt.");
+    if (eintrag.rollenVersprechen?.seasonId === gameState.season.id) return nein("Eine Rolle ist für diese Saison schon zugesagt.");
     if (tage < VERSPRECHEN.rolleMindestRest) return nein("Dafür ist die Saison zu weit fortgeschritten.");
     const heute = rolleHeute(gameState, input.teamId, player);
     const rolle = KADERROLLEN[rollenIndex(heute) - 1]?.key;
@@ -176,7 +176,7 @@ export function pruefeZusageAngebot(
     gespielt += 1;
     if (aufgestellt.has(input.playerId)) dabei += 1;
   }
-  if (gespielt >= 2 && dabei === gespielt) return nein("Er spielt schon jedes Mal.");
+  if (gespielt >= 2 && dabei === gespielt) return nein("Steht schon jedes Mal auf dem Feld.");
   const quote = gespielt ? dabei / gespielt : 0.5;
   const einsaetze = Math.min(tage, Math.max(1, Math.round(quote * tage) + 1));
   if (tage < 2 || einsaetze > spielbar) return nein("Dafür reichen die Spieltage nicht mehr.");
