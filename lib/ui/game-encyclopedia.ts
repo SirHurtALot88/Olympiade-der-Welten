@@ -350,9 +350,9 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     category: "System",
     short: "Bewertung des Managers durch die Vereinsführung.",
     meaning:
-      "Das Board ist die Vereinsführung. Das Board-Rating drückt aus, wie zufrieden sie mit dir sind. Ein niedriges Rating gefährdet den Job.",
+      "Das Board ist die Vereinsführung. Das Board-Rating drückt aus, wie zufrieden sie mit dir sind. Ein niedriges Rating heisst: weniger Vertrauen, weniger freigegebenes Budget.",
     factors: ["Zielerfüllung", "sportliche und wirtschaftliche Lage", "Erwartungen der Saison"],
-    usage: "Beobachte das Board-Rating, um zu wissen, wie sicher dein Posten ist.",
+    usage: "Beobachte das Board-Rating, um zu wissen, wie viel Vertrauen und Budget du erwarten kannst.",
   },
   {
     id: "board-druck",
@@ -361,9 +361,9 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     category: "System",
     short: "Erwartungsdruck des Boards auf den Manager.",
     meaning:
-      "Druck (Board-Druck) misst, wie stark die Vereinsführung auf Ergebnisse drängt. Er steigt, wenn Board-Ziele verfehlt werden, und senkt die Jobsicherheit.",
+      "Druck (Board-Druck) misst, wie stark die Vereinsführung auf Ergebnisse drängt. Er steigt, wenn Board-Ziele verfehlt werden. Die Folge: weniger Vertrauen, weniger freigegebenes Budget.",
     factors: ["Status der Board-Ziele", "jüngste Ergebnisse", "Saisonerwartung"],
-    usage: "Hoher Druck heisst: liefere bei den Board-Zielen, bevor der Job wackelt.",
+    usage: "Hoher Druck heisst: liefere bei den Board-Zielen, sonst gibt der Vorstand weniger Budget frei.",
   },
   {
     id: "board-ziele",
@@ -564,14 +564,14 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Board-Vertrauen",
     aliases: ["board vertrauen", "board-vertrauen", "board confidence", "boardvertrauen", "vorstand", "jobsicherheit"],
     category: "System",
-    short: "Vertrauen des Vorstands, 0–100, steuert deine Jobsicherheit.",
+    short: "Vertrauen des Vorstands, 0–100, bestimmt mit, wie viel Budget er freigibt.",
     meaning:
       "Board-Vertrauen zeigt, wie zufrieden der Vorstand mit dir ist. Es steigt mit erfüllten Zielen und guten Rängen und sinkt bei verfehlten Erwartungen.",
     factors: [
       "Skala 0–100, unter etwa 42 wird es kritisch",
       "steigt durch erfüllte Saisonziele und gute Platzierungen",
       "sinkt bei klar verfehlten Erwartungen",
-      "beeinflusst Jobsicherheit (GM Hot Seat) und Vertragsdruck",
+      "beeinflusst das freigegebene Budget und den Vertragsdruck",
     ],
     usage: "Behalte Board-Vertrauen im Blick, wenn es Richtung kritischer Zone rutscht: dann zählen Zielerfüllung und Ergebnisse besonders.",
   },
