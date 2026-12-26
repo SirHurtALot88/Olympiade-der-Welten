@@ -41,7 +41,7 @@
 .ww-hiess{color:var(--ww-gold);font-size:16px}
 .ww-hiess span{color:var(--ww-mut)}
 .oly-werkstatt .ww-marken{margin-top:6px}
-.oly-werkstatt .ww-felder{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,.8fr) minmax(0,1.7fr) minmax(0,1.45fr);gap:7px}
+.oly-werkstatt .ww-felder{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,.75fr) minmax(0,1.55fr) minmax(0,1.7fr);gap:7px}
 .ww-felder label,.ww-lab{color:var(--ww-mut);font-size:14.5px;display:block}
 .oly-werkstatt .ww-felder select{color:var(--ww-ink);font-size:16px;padding:6px 4px}
 .oly-werkstatt .ww-reihe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-left:112px;position:relative}
