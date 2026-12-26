@@ -5481,6 +5481,71 @@ export type FrozenValuationSnapshot = {
   teamAggregatesByTeamId?: Record<string, { frozenTeamOvr: number | null; frozenTeamMvs: number | null }>;
 };
 
+// SPUR MENSCHEN (26.12.): Eintraege der Felder in `SeasonState` (siehe dort).
+export type DerbyEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  rivaleTeamId: string;
+  ausgang: "sieg" | "remis" | "niederlage";
+  /** Gebuchter Moral-Anteil am Spieltag des Derbys; er verblasst mit dem Alter des Eintrags. */
+  moral: number;
+};
+
+export type FreundAbschied = { seasonId: string; matchdayId: string; teamId: string; playerId: string; freundId: string; punkte: number };
+
+export type KabinenWunsch = {
+  id: string;
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  playerId: string;
+  freundId: string;
+  status: "offen" | "erfuellt" | "verfallen";
+};
+
+export type AnspracheEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  playerId: string;
+  ton: "loben" | "klartext" | "ruhe";
+  moral: number;
+  formziel?: number;
+};
+
+export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: string; playerId: string };
+
+export type KarriereVorzeichen = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  playerId: string;
+  wahl?: "letzte_saison" | "ersatz" | "abwarten";
+};
+
+export type BewaehrungEintrag = {
+  seasonId: string;
+  teamId: string;
+  abMatchdayId: string;
+  /** Letzter Spieltag (Nummer ab 1), bis zu dem das Ziel gilt. */
+  bisSpieltag: number;
+  /** Die zwei angebotenen Ziele (Kennungen) und die Wahl. */
+  angebot: string[];
+  gewaehlt: string | null;
+  status: "offen" | "laeuft" | "geschafft" | "verfehlt";
+};
+
+export type ChronikEintrag = {
+  seasonId: string;
+  matchdayId: string | null;
+  art: "derby" | "sensation" | "abschied" | "karriereende" | "freundschaft_bund" | "bewaehrung" | "aufstieg" | "titel";
+  /** Kennungen der Beteiligten (Spieler, Teams). */
+  ids: string[];
+  /** Entscheidet, was bei Ueberlauf bleibt. */
+  gewicht: number;
+};
+
 export type SeasonState = {
   seasonId: string;
   schedule: Fixture[];
@@ -5676,6 +5741,30 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * SPUR MENSCHEN (26.12., Pakete M1 bis M13): `menschenRegel` sagt, welche Teile dieses Spiel hat (`teile`, nur neue Spiele;
+   * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter
+   * sind optional und werden erst vom jeweiligen Paket geschrieben; sie ueberleben den Saisonwechsel (das Paket raeumt selbst auf).
+   */
+  menschenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; teile?: string[]; aus?: string[] } | null;
+  /** M1: schon abgearbeitete Spieltage der laufenden Saison ("seasonId:matchdayId"). */
+  menschenGebucht?: string[];
+  /** M4: Spiele gegen Rivalen und ihr Nachhall in der Moral. */
+  derbyBuch?: DerbyEintrag[];
+  /** M5: Abschied eines Freundes, je Verkauf und Zurueckgebliebenem genau ein Eintrag. */
+  freundAbschiede?: FreundAbschied[];
+  /** M6: offene Kabinen-Wuensche ("Hol meinen Freund"). */
+  kabinenWuensche?: KabinenWunsch[];
+  /** M7: Ansprachen an Spieler (hoechstens eine je Spieltag und Klub). */
+  ansprachen?: AnspracheEintrag[];
+  /** M9: angesetzte Formwochen. */
+  formwochen?: FormwocheEintrag[];
+  /** M11: wer uebers Aufhoeren nachdenkt und was der Klub darauf antwortet. Verraet keine verdeckten Werte. */
+  karriereVorzeichen?: KarriereVorzeichen[];
+  /** M12: Bewaehrungen beim Vorstand. */
+  bewaehrungen?: BewaehrungEintrag[];
+  /** M13: Vereinschronik je teamId, nur Kennungen, keine Texte. */
+  vereinsChronik?: Record<string, ChronikEintrag[]>;
   /** SAISON_KALENDER (26.12., lib/resolve/saison-kalender.ts): Wechselliste der laufenden Saison. */
   saisonKalender?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
@@ -6351,7 +6440,7 @@ export type SeasonState = {
    */
   /** LORE_BEZIEHUNGEN (23.12., lib/resolve/lore-beziehungen-regel.ts): einmalige Marke, dass die Startbeziehungen aus der Lore gebucht sind. */
   loreBeziehungen?: { seasonId: string | null; nachgetragen: boolean; quellen: string[] } | null;
-  spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean }>>; gebucht?: string[] } | null;
+  spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number }>>; gebucht?: string[] } | null;
   /** SCHIRI_REGEL (15.12., lib/resolve/schiri-regel.ts): Wechselliste der laufenden Saison. */
   schiriRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

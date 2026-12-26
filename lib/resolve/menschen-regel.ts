@@ -1,0 +1,117 @@
+/**
+ * REGEL MENSCHEN (26.12., Gesamtkonzept, Spur Menschen, Paket M1; Bauplan `bauplan.md` im Projektordner).
+ *
+ * Chris (26.12.) zu den acht Lücken rund um die Menschen im Verein: „Ja, so bauen“, Lücke 7 „Bewährung ohne Rauswurf“.
+ *
+ * EIN GEMEINSAMER STEMPEL für die ganze Spur, mit `teile`: welche Pakete DIESES Spiel hat. NUR NEUE SPIELE, und ein neues
+ * Spiel bekommt nur die Teile, die beim Anlegen schon gebaut sind (`MENSCHEN_TEILE`). So schaltet ein später gemergtes Paket
+ * nie mitten in einem Spiel ein. Laden, Saisonwechsel und Spieltag führen den Stempel fort und legen nie einen an; ein Spiel
+ * ohne Stempel bleibt unverändert.
+ *
+ * EINZIGE ABFRAGE für die Pakete: `menschenTeilAktiv(gameState, "<teil>")`.
+ *
+ * SCHALTER (nur Server; der Stand steht im Stempel, damit Browser und Server dasselbe sehen):
+ *   `OLY_MENSCHEN=alt`               alles aus ab dem nächsten gewerteten Spieltag
+ *   `OLY_MENSCHEN=aus-sofort`        Notbremse, wirkt sofort
+ *   `OLY_MENSCHEN_AUS=derby,kabine`  einzelne Teile aus (wirkt ab dem nächsten Laden; Variable leeren schaltet sie wieder ein)
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
+
+/**
+ * DIE GEBAUTEN TEILE. Jedes Paket trägt hier seinen Namen ein, sobald es fertig ist (z. B. "derby"). Was hier nicht steht,
+ * bekommt kein neues Spiel. Heute (M1, nur Fundament) noch leer.
+ */
+export const MENSCHEN_TEILE: readonly string[] = [];
+
+export type MenschenRegel = "alt" | "neu";
+
+export type MenschenRegelWechsel = RegelWechsel<MenschenRegel>;
+
+/** `ursprung: "neu"` = mit der Regel angelegt; `teile` = beim Anlegen gebaut; `aus` = derzeit per `OLY_MENSCHEN_AUS` abgeschaltet. */
+export type MenschenRegelStempel = RegelStempel<MenschenRegel> & { ursprung?: "neu"; teile?: string[]; aus?: string[] };
+
+export const MENSCHEN_REGEL_VORGABE: MenschenRegel = "neu";
+
+const kern = definiereRegelStempel<MenschenRegel>({
+  feld: "menschenRegel",
+  envName: "OLY_MENSCHEN",
+  altWert: "alt",
+  neuWert: "neu",
+  vorgabe: MENSCHEN_REGEL_VORGABE,
+  zusatzAltWoerter: ["alt-sofort", "aus-sofort"],
+});
+
+/** Der Wert, den der Schalter fuer kuenftige Spieltage verlangt. */
+export const menschenRegelSchalter = kern.schalter;
+
+type Quelle = RegelStempelQuelle & { seasonState?: { menschenRegel?: MenschenRegelStempel | null } | null };
+
+/** Die per `OLY_MENSCHEN_AUS` abgeschalteten Teile (Komma- oder Leerzeichen-Liste). */
+export function menschenTeileAusSchalter(): string[] {
+  const roh = process.env["NEXT_PUBLIC_OLY_MENSCHEN_AUS"] || process.env["OLY_MENSCHEN_AUS"] || "";
+  return [...new Set(roh.toLowerCase().split(/[\s,;]+/).filter(Boolean))].sort();
+}
+
+function notbremse(): boolean {
+  const roh = (process.env["NEXT_PUBLIC_OLY_MENSCHEN"] || process.env["OLY_MENSCHEN"] || "").trim().toLowerCase();
+  return roh === "alt-sofort" || roh === "aus-sofort";
+}
+
+function stempelVon(gameState: Quelle | null | undefined): MenschenRegelStempel | null {
+  const stempel = gameState?.seasonState?.menschenRegel;
+  return stempel?.ursprung === "neu" && stempel.wechsel?.length ? stempel : null;
+}
+
+function schreibe<T extends Pick<GameState, "seasonState" | "season">>(
+  gameState: T,
+  stempel: RegelStempel<MenschenRegel> | null,
+  teile: readonly string[],
+): T {
+  if (!gameState?.seasonState || !stempel) return gameState;
+  const aus = menschenTeileAusSchalter();
+  const neu: MenschenRegelStempel = {
+    seasonId: stempel.seasonId,
+    wechsel: stempel.wechsel,
+    ursprung: "neu",
+    teile: [...teile],
+    ...(aus.length ? { aus } : {}),
+  };
+  if (JSON.stringify(gameState.seasonState.menschenRegel) === JSON.stringify(neu)) return gameState;
+  return { ...gameState, seasonState: { ...gameState.seasonState, menschenRegel: neu } };
+}
+
+/** LADE-MIGRATION, SAISONWECHSEL und SPIELTAG: führt einen vorhandenen Stempel fort, legt nie einen an. Rein und idempotent. */
+export function stempleMenschenRegel<T extends Pick<GameState, "seasonState" | "season">>(gameState: T): T {
+  const vorhanden = stempelVon(gameState as Quelle);
+  if (!vorhanden) return gameState;
+  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, kern.schalter()), vorhanden.teile ?? []);
+}
+
+/** NEUES SPIEL (einziger Weg nach `neu`): stempelt ab Saison 1 mit den heute gebauten Teilen. Rein und idempotent. */
+export function stempleMenschenRegelNeuesSpiel<T extends Pick<GameState, "seasonState" | "season">>(
+  gameState: T,
+  teile: readonly string[] = MENSCHEN_TEILE,
+): T {
+  if (!gameState?.seasonState) return gameState;
+  if (stempelVon(gameState as Quelle)) return stempleMenschenRegel(gameState);
+  if (kern.schalter() === "alt") return gameState;
+  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, "neu"), teile);
+}
+
+/** Gilt die Spur Menschen an diesem Spieltag? Ohne Stempel immer `alt`. */
+export function menschenRegelFuer(gameState: Quelle | null | undefined, matchdayId?: string | null): MenschenRegel {
+  const stempel = stempelVon(gameState);
+  if (!stempel || notbremse()) return "alt";
+  const saisonId = gameState?.seasonState?.seasonId ?? gameState?.season?.id ?? null;
+  // Zwischen Saisonwechsel und erstem Stempeln gilt der zuletzt gueltige Wert weiter.
+  if (stempel.seasonId !== saisonId) return stempel.wechsel[stempel.wechsel.length - 1].format;
+  return kern.fuer(gameState, matchdayId);
+}
+
+/** EINE Frage fuer alle Pakete der Spur: hat dieses Spiel den Teil, und ist er an? */
+export function menschenTeilAktiv(gameState: Quelle | null | undefined, teil: string, matchdayId?: string | null): boolean {
+  const stempel = stempelVon(gameState);
+  if (!stempel?.teile?.includes(teil) || stempel.aus?.includes(teil)) return false;
+  return menschenRegelFuer(gameState, matchdayId) === "neu";
+}
