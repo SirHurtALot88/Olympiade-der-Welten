@@ -417,6 +417,8 @@ type SaveRow = {
 };
 
 type GameMetadata = {
+  /** Die Spielerzeilen dieses Stands sind vollstaendig: der gemeinsame Katalog zaehlt fuer ihn nicht (lib/players/spieler-ausgabe.ts). */
+  spielerListeImStand?: boolean;
   gamePhase?: GamePhase;
   seasonTransition?: SeasonTransitionState;
   scenarioMeta?: ScenarioMeta;
@@ -1286,19 +1288,6 @@ function compactBaselineWriteGuardEvents(
     .sort((left, right) => left.timestamp.localeCompare(right.timestamp, "de"));
 }
 
-function buildPlayerDelta(basePlayer: Player, player: Player) {
-  const patch: Partial<Player> = {};
-  for (const [key, value] of Object.entries(player) as Array<[keyof Player, Player[keyof Player]]>) {
-    if (key === "id") {
-      continue;
-    }
-    if (!valuesEqual(basePlayer[key], value)) {
-      patch[key] = value as never;
-    }
-  }
-  return patch;
-}
-
 function isPlayerSavePayload(value: unknown): value is PlayerSavePayload {
   return Boolean(
     value &&
@@ -1312,21 +1301,6 @@ function loadPlayerCatalog(database = getDatabase()) {
     .prepare("SELECT player_id, payload_json FROM player_catalog ORDER BY player_id ASC")
     .all() as Array<{ player_id: string; payload_json: string }>;
   return new Map(rows.map((row) => [row.player_id, normalisiereSpielerRasse(parseJsonColumn<Player>(row.payload_json))]));
-}
-
-function ensurePlayerCatalog(database: ReturnType<typeof getDatabase>, players: Player[], updatedAt: string) {
-  const existingCount = (database.prepare("SELECT COUNT(*) AS count FROM player_catalog").get() as { count: number })
-    .count;
-  if (existingCount >= players.length) {
-    return;
-  }
-
-  const insertStatement = database.prepare(
-    `INSERT OR IGNORE INTO player_catalog (player_id, payload_json, updated_at) VALUES (?, ?, ?)`,
-  );
-  for (const player of players) {
-    insertStatement.run(player.id, JSON.stringify(player), updatedAt);
-  }
 }
 
 export function upsertPlayerCatalogEntries(players: Player[], updatedAt = new Date().toISOString()) {
@@ -1380,16 +1354,17 @@ export function patchPlayerCatalogFlavorEntries(
   invalidateCatalogDerivedRuntimeCaches();
 }
 
+/**
+ * Der Baseline-Katalog waechst nur: ein vorhandener Eintrag wird nie ueberschrieben, weil laufende Spielstaende ohne eigene
+ * Zeile aus ihm lesen. Ein neuer Stand eines Spielers landet beim neuen Spiel als eigene Zeile im Spielstand.
+ */
 export function upsertPlayerBaselineCatalogEntries(
   baselines: PlayerBaselineRecord[],
   updatedAt = new Date().toISOString(),
 ) {
   const database = getDatabase();
   const statement = database.prepare(
-    `INSERT INTO player_baseline_catalog (player_id, payload_json, updated_at) VALUES (?, ?, ?)
-     ON CONFLICT(player_id) DO UPDATE SET
-       payload_json = excluded.payload_json,
-       updated_at = excluded.updated_at`,
+    `INSERT OR IGNORE INTO player_baseline_catalog (player_id, payload_json, updated_at) VALUES (?, ?, ?)`,
   );
 
   for (const baseline of baselines) {
@@ -1398,6 +1373,9 @@ export function upsertPlayerBaselineCatalogEntries(
 
   invalidateCatalogDerivedRuntimeCaches();
 }
+
+/** Volle Spielerzeilen sind keine Patches: sie zu loeschen naehme dem Spielstand den Spieler. */
+const NUR_PATCH_ZEILEN = `payload_json LIKE '{"storage":"delta"%'`;
 
 /**
  * Löscht den Save-spezifischen Patch-/Delta-Datensatz eines Spielers für GENAU
@@ -1410,7 +1388,7 @@ export function upsertPlayerBaselineCatalogEntries(
 export function clearPlayerSavePatches(playerId: string, saveId: string, updatedAt = new Date().toISOString()) {
   const database = getDatabase();
   const result = database
-    .prepare("DELETE FROM players WHERE save_id = ? AND player_id = ?")
+    .prepare(`DELETE FROM players WHERE save_id = ? AND player_id = ? AND ${NUR_PATCH_ZEILEN}`)
     .run(saveId, playerId);
 
   if (result.changes > 0) {
@@ -1428,10 +1406,10 @@ export function clearPlayerSavePatches(playerId: string, saveId: string, updated
 export function clearPlayerSavePatchesForAllSaves(playerId: string, updatedAt = new Date().toISOString()) {
   const database = getDatabase();
   const affectedSaveIds = database
-    .prepare("SELECT DISTINCT save_id FROM players WHERE player_id = ?")
+    .prepare(`SELECT DISTINCT save_id FROM players WHERE player_id = ? AND ${NUR_PATCH_ZEILEN}`)
     .all(playerId) as Array<{ save_id: string }>;
 
-  database.prepare("DELETE FROM players WHERE player_id = ?").run(playerId);
+  database.prepare(`DELETE FROM players WHERE player_id = ? AND ${NUR_PATCH_ZEILEN}`).run(playerId);
 
   if (affectedSaveIds.length > 0) {
     const touchStatement = database.prepare("UPDATE saves SET updated_at = ? WHERE save_id = ?");
@@ -1441,9 +1419,27 @@ export function clearPlayerSavePatchesForAllSaves(playerId: string, updatedAt = 
   }
 }
 
-function loadPlayersForSave(saveId: string) {
+/**
+ * Traegt der Spielstand seine Spielerliste selbst? Jeder Schreibvorgang setzt die Marke `spielerListeImStand`. Aeltere Staende ohne
+ * Marke gelten als vollstaendig, wenn sie keine Differenz-Zeile haben und mindestens so viele Zeilen wie der Katalog.
+ */
+function standTraegtSpielerliste(
+  database: ReturnType<typeof getDatabase>,
+  saveId: string,
+  metadata: GameMetadata | null = loadSingleton<GameMetadata>("game_metadata", saveId),
+) {
+  const zeilen = database
+    .prepare(`SELECT COUNT(*) AS anzahl, COALESCE(SUM(${NUR_PATCH_ZEILEN}), 0) AS patches FROM players WHERE save_id = ?`)
+    .get(saveId) as { anzahl: number; patches: number };
+  if (zeilen.patches > 0) return false;
+  if (metadata?.spielerListeImStand) return true;
+  const katalog = database.prepare("SELECT COUNT(*) AS anzahl FROM player_catalog").get() as { anzahl: number };
+  return zeilen.anzahl > 0 && zeilen.anzahl >= katalog.anzahl;
+}
+
+function loadPlayersForSave(saveId: string, eigeneListe = standTraegtSpielerliste(getDatabase(), saveId)) {
   const database = getDatabase();
-  const catalog = loadPlayerCatalog(database);
+  const catalog = eigeneListe ? new Map<string, Player>() : loadPlayerCatalog(database);
   const playersById = new Map(catalog);
   const rows = database
     .prepare("SELECT player_id, payload_json FROM players WHERE save_id = ? ORDER BY player_id ASC")
@@ -1472,16 +1468,13 @@ function loadPlayersForSave(saveId: string) {
     .sort((left, right) => left.id.localeCompare(right.id));
 }
 
+/** Jeder Spieler wird VOLL in den Spielstand geschrieben, damit keine spaetere Aenderung am Katalog ihn erreicht. */
 function replacePlayersForSave(
   saveId: string,
   players: Player[],
-  catalogSourcePlayers: Player[],
-  updatedAt: string,
   options?: { touchPlayerIds?: Set<string> },
 ) {
   const database = getDatabase();
-  ensurePlayerCatalog(database, catalogSourcePlayers, updatedAt);
-  const catalog = loadPlayerCatalog(database);
 
   const existingRows = database.prepare("SELECT player_id, payload_json FROM players WHERE save_id = ?").all(saveId) as Array<{
     player_id: string;
@@ -1500,22 +1493,7 @@ function replacePlayersForSave(
   const seenPlayerIds = new Set<string>();
   for (const player of playersToWrite) {
     seenPlayerIds.add(player.id);
-    const basePlayer = catalog.get(player.id);
-    const payload: PlayerSavePayload | null = basePlayer
-      ? (() => {
-          const patch = buildPlayerDelta(basePlayer, player);
-          return Object.keys(patch).length ? { storage: "delta", patch } : null;
-        })()
-      : { storage: "full", player };
-
-    if (!payload) {
-      if (existingPayloadByPlayerId.has(player.id)) {
-        deleteStatement.run(saveId, player.id);
-      }
-      continue;
-    }
-
-    const serialized = JSON.stringify(payload);
+    const serialized = JSON.stringify({ storage: "full", player } satisfies PlayerSavePayload);
     if (existingPayloadByPlayerId.get(player.id) !== serialized) {
       upsertStatement.run(saveId, player.id, serialized);
     }
@@ -1530,13 +1508,23 @@ function replacePlayersForSave(
   }
 }
 
-function loadPlayerBaselinesForSave(saveId: string, fallbackBaselines?: PlayerBaselineRecord[]) {
+/**
+ * `nurSpieler`: bei einem Stand mit eigener Spielerliste zaehlen aus dem Katalog nur SEINE Spieler; Eintraege, die eine spaetere
+ * Ausgabe dort angehaengt hat, bleiben draussen (lib/players/spieler-ausgabe.ts).
+ */
+function loadPlayerBaselinesForSave(
+  saveId: string,
+  fallbackBaselines?: PlayerBaselineRecord[],
+  nurSpieler?: ReadonlySet<string> | null,
+) {
   const database = getDatabase();
   const baselineCatalogRows = database
     .prepare("SELECT player_id, payload_json FROM player_baseline_catalog ORDER BY player_id ASC")
     .all() as Array<{ player_id: string; payload_json: string }>;
   const baselinesByPlayerId = new Map(
-    baselineCatalogRows.map((row) => [row.player_id, normalisiereSpielerRasse(parseJsonColumn<PlayerBaselineRecord>(row.payload_json))]),
+    baselineCatalogRows
+      .filter((row) => !nurSpieler || nurSpieler.has(row.player_id))
+      .map((row) => [row.player_id, normalisiereSpielerRasse(parseJsonColumn<PlayerBaselineRecord>(row.payload_json))]),
   );
   const rows = database
     .prepare("SELECT payload_json FROM player_baselines WHERE save_id = ? ORDER BY player_id ASC")
@@ -1653,14 +1641,16 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     return null;
   }
 
+  const eigeneListe = standTraegtSpielerliste(getDatabase(), saveId, gameMetadata);
+  const loadedPlayers = loadPlayersForSave(saveId, eigeneListe);
+  mark("players loaded");
   const playerBaselines = loadPlayerBaselinesForSave(
     saveId,
     (gameMetadata as GameMetadata & { playerBaselines?: PlayerBaselineRecord[] } | null)?.playerBaselines,
+    eigeneListe ? new Set(loadedPlayers.map((player) => player.id)) : null,
   );
   mark("playerBaselines loaded");
   const gamePhase = inferCompletedGamePhase({ metadata: gameMetadata, season, seasonState, matchdayState });
-  const loadedPlayers = loadPlayersForSave(saveId);
-  mark("players loaded");
   const loadedTeams = loadCollection<Team>("teams", "team_id", saveId);
   const loadedRosters = loadCollection<RosterEntry>("rosters", "roster_id", saveId);
   const loadedContracts = loadCollection<Contract>("contracts", "contract_id", saveId);
@@ -1791,7 +1781,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
   // KLUB-VERHAELTNIS (23.12.): Stempel fuehren und offene Abschiede / Listen-Eintraege buchen (idempotent, ohne Stempel dieselbe Referenz).
   const baselineResult = ensurePlayerBaselines(stempleGeldRestVorabMitZusage(stempleErloesNachFreigabe(stempleGehaltsNachlass(bucheKlubAbschiede(stempleKlubVerhaeltnis(stempleKiMarktListe(stempleKaderAmWechsel(stempleAuslandsVerletzungen(stempleKaderNachBedarf(stempleKaufBedarf(stempleVertrauenAktuell(stempleWachstumsBremse(stempleTrainingsHaerte(stempleKiKraefte(stempleVerletzungsQuote(stempleVerletzungsMoment(stempleRehaVerletzung(stempleVerletzungsKatalog(stempleKampfRollen(stempleLeidenBehandlung(stempleVorstandEinZiel(stempleDraftRuecklageFest(stempleSpielerLeiden(stempleVerletzungsFolgen(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleVermittlerAngebot(stempleListenStimmung(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaSpreizung(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleKiLoreMarkt(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleApronScharf(stempleVertragsloseAngebot(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisMitQuote(stempleAuslandGehaltWelt(stempleEigeneSponsoren(stempleGebaeudeArten(stempleGebaeudeUeberschuss(stempleLohnUnten(stempleLohnKlassen(stempleLigageld(stempleAuslandKader(stempleDraftGeld(stempleDraftGehaltBoden(stempleDraftGehaltRahmen(stempleKarriereEnde(stempleMarktwertNebel(stempleMarktwertAufschlag(stempleMarktwertModell(stempleAuslandReichtum(stempleAbloeseRaten(stempleVerhandlungGeduld(stempleHandgeldMarktwert(stempleAuslandsMarktpreis(stempleHandgeldNurFrei(stempleVerhandlungSpieler(stempleEinsatzBoni(stempleVerhandlungKlauseln(stempleKiKaeufer(stempleVerhandlungInteressen(stempleVerhandlungSpielraum(stempleGeldGebiet(stempleLohnGebiet(stempleKaufHaltbar(stempleVertragAufloesen(stempleAbgabeAufloesung(stempleAttributSkala(stempleWechselGehalt(stempleKiOhneTausch(stempleAuslandDirektkauf(stempleMehrWechsel(stempleGeldVerteilung(stempleGehaltPuffer(stempleSaisonKredit(stempleKiAngebote(stempleScoutDuell(stempleVkWeg(stempleAuslandGeld(stempleKiNotkader(stempleVereinslosSofort(stempleKaderSicherung(stempleErsatzDeckel(stempleMindestkaderAusnahme(stempleKaderSymmetrie(stempleStartZiele(stempleSponsorScheinZiel(stempleSponsorTreue(stempleSponsorOhneRang(stempleKaderTraining(stempleVorstandRegler(stempleAufloesungOhneMarktwert(stempleAuslandLohn(stempleAuslandsGm(stempleAuslandMarkt(stempleKiDirektAusland(stempleVorvertrag(stempleAbgangsRegeln(stempleTvGeldSpieltag(stempleVertragsendeOhneGeld(stempleHandgeldAufschlag(stempleVerlaengerungPlan(stempleLaufzeitPlan(stempleAngebotsStreuung(stempleVerkaeuferWichtigkeit(stempleKiKlubWissen(stempleScoutKraft(stempleScoutSpannen(stempleNormalPreis(stempleKaeuferEinstieg(stempleKiFehlkauf(stempleEreignisse(stempleAbschlussBestaetigung(stempleVerkaufsWege(stempleTransferGeldSofort(stemplePlatzLeistung(stempleKapitaenVerletzt(stempleKaufZusage(stempleAuslandBesteFreie(stempleAuslandVolleKader(stempleGeldverleiher(stempleWachstumsFormel(stempleMvsSkala(stempleKiNachwuchs(stempleKiGeldNutzen(stempleKiVerkaufLeistung(stempleMoralLeistung(stempleStartplatzLiga(stempleKadergeldOhneBau(stempleDraftGehaltSpanne(stempleSpannenSaat(stempleKiScoutZiel(stempleSponsorLos(stempleVerlaengertSperre(stempleTeamKern(stempleVertragsPunkte(stempleDraftVerhandlung(stempleDraftLaufzeit(stempleGehaltAusKasse(stempleFruehVerlaengern(stempleVertragsMitte(stempleCharakterAnweisungen(stempleSozialBaustein(stempleBattlefieldBund(stempleLieblingZiel(stempleLohnWachstum(stempleSponsorVertragsform(stempleGeldPlanKosten(stempleGeldRest(stempleGebaeudeWerte(trageLoreBeziehungenNach(stempleSponsorNachDraft(gameStateWithoutBaseline))))))))))))))))))), saveId)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), {
-    sourcePlayers: loadBaselineSourcePlayers(),
+    sourcePlayers: eigeneListe ? [] : loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });
   mark("ensurePlayerBaselines done");
@@ -1875,7 +1865,7 @@ export function readSliceGameStateForSave(saveId: string): GameState | null {
     matchdayState,
     teams: loadCollection<Team>("teams", "team_id", saveId),
     teamIdentities: loadCollection<TeamIdentity>("team_identities", "team_id", saveId),
-    players: loadPlayersForSave(saveId),
+    players: loadPlayersForSave(saveId, standTraegtSpielerliste(getDatabase(), saveId, gameMetadata)),
     disciplines: loadCollection<Discipline>("disciplines", "discipline_id", saveId),
     rosters: loadCollection<RosterEntry>("rosters", "roster_id", saveId),
     contracts: [],
@@ -2091,21 +2081,35 @@ function createPersistedSaveRecord(input: {
   if (process.env.OLY_DEBUG_SAVE_TIMING === "1") console.time("createPersistedSaveRecord");
   phase("normalisierung fertig");
 
+  // Ein neuer Stand und ein Stand mit eigener Spielerliste nehmen nichts aus dem gemeinsamen Katalog (lib/players/spieler-ausgabe.ts).
+  const standGibtEs = Boolean(database.prepare("SELECT 1 FROM saves WHERE save_id = ?").get(input.saveId));
+  const eigeneListe = !standGibtEs || standTraegtSpielerliste(database, input.saveId);
   const baselinePlayerIds = new Set([
     ...normalizedWithoutBaselines.rosters.map((entry) => entry.playerId),
     ...(normalizedWithoutBaselines.playerBaselines ?? []).map((entry) => entry.playerId),
   ]);
   const normalizedGameState = ensurePlayerBaselines(normalizedWithoutBaselines, {
-    sourcePlayers: loadBaselineSourcePlayers(),
+    sourcePlayers: eigeneListe ? [] : loadBaselineSourcePlayers(),
     createdAt,
     playerIds: baselinePlayerIds,
   }).gameState;
   phase("ensurePlayerBaselines fertig");
   const existingMetadata = loadSingleton<GameMetadata>("game_metadata", input.saveId);
-  const existingBaselines = loadPlayerBaselinesForSave(
-    input.saveId,
-    (existingMetadata as GameMetadata & { playerBaselines?: PlayerBaselineRecord[] } | null)?.playerBaselines,
-  );
+  // Ein neuer Stand hat noch keine eigenen Baselines: ohne diese Unterscheidung hielte die Schreibwache die Katalogwerte fest und
+  // ein Spiel aus einer neuen Ausgabe bekaeme die alten.
+  const existingBaselines = standGibtEs
+    ? loadPlayerBaselinesForSave(
+        input.saveId,
+        (existingMetadata as GameMetadata & { playerBaselines?: PlayerBaselineRecord[] } | null)?.playerBaselines,
+        eigeneListe
+          ? new Set(
+              (database.prepare("SELECT player_id FROM players WHERE save_id = ?").all(input.saveId) as Array<{ player_id: string }>).map(
+                (row) => row.player_id,
+              ),
+            )
+          : null,
+      )
+    : undefined;
   phase("metadata + baselines geladen");
   const guardedBaselineWrite = baselinesSindDeckungsgleich(existingBaselines, normalizedGameState.playerBaselines)
     ? { baselines: existingBaselines, events: [] as PlayerBaselineWriteGuardEvent[] }
@@ -2246,13 +2250,14 @@ function createPersistedSaveRecord(input: {
       ausruestung: guardedGameState.ausruestung,
       // Schatten-Welt (Ausland) dauerhaft schreiben — siehe `GameMetadata`.
       schattenWelt: guardedGameState.schattenWelt,
+      spielerListeImStand: true,
     } satisfies GameMetadata);
     replaceSingleton("mapping_reports", input.saveId, guardedGameState.mappingReport);
     replacePlayerBaselinesForSave(input.saveId, guardedGameState.playerBaselines, updatedAt);
 
     replaceCollection("teams", "team_id", input.saveId, guardedGameState.teams, (team) => team.teamId);
     replaceCollection("team_identities", "team_id", input.saveId, guardedGameState.teamIdentities, (identity) => identity.teamId);
-    replacePlayersForSave(input.saveId, guardedGameState.players, loadBaselineSourcePlayers(), updatedAt);
+    replacePlayersForSave(input.saveId, guardedGameState.players);
     replaceCollection("disciplines", "discipline_id", input.saveId, guardedGameState.disciplines, (discipline) => discipline.id);
     replaceCollection("rosters", "roster_id", input.saveId, guardedGameState.rosters, (roster) => roster.id);
     replaceCollection("contracts", "contract_id", input.saveId, guardedGameState.contracts, (contract) => contract.id);

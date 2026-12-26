@@ -8,6 +8,7 @@ import {
   clearPlayerSavePatches,
   clearPlayerSavePatchesForAllSaves,
   createSaveRepository,
+  upsertPlayerCatalogEntries,
 } from "@/lib/persistence/save-repository";
 import { getDatabase, resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
@@ -33,6 +34,15 @@ function playerRow(saveId: string, playerId: string) {
   return getDatabase()
     .prepare("SELECT payload_json FROM players WHERE save_id = ? AND player_id = ?")
     .get(saveId, playerId) as { payload_json: string } | undefined;
+}
+
+// Neue Staende schreiben volle Spielerzeilen (lib/players/spieler-ausgabe.ts). Patches gibt es nur noch in Altstaenden: die Zeile
+// hier von Hand in die alte Form bringen.
+function alsAltPatch(saveId: string, player: { id: string; name: string }, name: string) {
+  upsertPlayerCatalogEntries([player as never]);
+  getDatabase()
+    .prepare("UPDATE players SET payload_json = ? WHERE save_id = ? AND player_id = ?")
+    .run(JSON.stringify({ storage: "delta", patch: { name } }), saveId, player.id);
 }
 
 describe("clearPlayerSavePatches (Bug S3: darf nur den Ziel-Save treffen)", () => {
@@ -62,6 +72,9 @@ describe("clearPlayerSavePatches (Bug S3: darf nur den Ziel-Save treffen)", () =
         ),
       },
     });
+
+    alsAltPatch("save-a", base.players[0]!, `${base.players[0]!.name} (Save A Edit)`);
+    alsAltPatch("save-b", base.players[0]!, `${base.players[0]!.name} (Save B Edit)`);
 
     // Vorbedingung: beide Saves haben tatsächlich eine Save-spezifische Patch-Zeile.
     expect(playerRow("save-a", playerId)).toBeTruthy();
@@ -119,6 +132,8 @@ describe("clearPlayerSavePatches (Bug S3: darf nur den Ziel-Save treffen)", () =
       },
     });
 
+    alsAltPatch("save-a", base.players[0]!, `${base.players[0]!.name} (Save A Edit)`);
+    alsAltPatch("save-b", base.players[0]!, `${base.players[0]!.name} (Save B Edit)`);
     expect(playerRow("save-a", playerId)).toBeTruthy();
     expect(playerRow("save-b", playerId)).toBeTruthy();
 
@@ -126,5 +141,17 @@ describe("clearPlayerSavePatches (Bug S3: darf nur den Ziel-Save treffen)", () =
 
     expect(playerRow("save-a", playerId)).toBeUndefined();
     expect(playerRow("save-b", playerId)).toBeUndefined();
+  }, 20_000);
+
+  it("volle Spielerzeilen sind keine Patches und bleiben im Spielstand", () => {
+    const repository = createSaveRepository();
+    const base = createSingleplayerGameState();
+    const playerId = base.players[0]!.id;
+    repository.saveGameState({ saveId: "save-a", gameState: base });
+
+    clearPlayerSavePatches(playerId, "save-a");
+    clearPlayerSavePatchesForAllSaves(playerId);
+
+    expect(playerRow("save-a", playerId)).toBeTruthy();
   }, 20_000);
 });
