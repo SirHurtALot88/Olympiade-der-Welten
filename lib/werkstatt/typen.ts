@@ -1,0 +1,109 @@
+/** Spieler-Werkstatt: Vorschläge für neue Figuren (Ramonas Texte), getrennt von der Spielerliste und ohne Wirkung in einem Spielstand. */
+export const WERKSTATT_ATTRIBUTE = [
+  "power", "health", "stamina", "speed", "dexterity", "intelligence",
+  "awareness", "determination", "will", "charisma", "spirit", "torment",
+] as const;
+export type WerkstattAttribut = (typeof WERKSTATT_ATTRIBUTE)[number];
+
+export const WERKSTATT_BEREICHE: ReadonlyArray<{ id: "power" | "speed" | "mental" | "social"; name: string; attribute: WerkstattAttribut[] }> = [
+  { id: "power", name: "Power", attribute: ["power", "health", "stamina"] },
+  { id: "speed", name: "Speed", attribute: ["speed", "dexterity"] },
+  { id: "mental", name: "Mental", attribute: ["intelligence", "awareness", "determination"] },
+  { id: "social", name: "Social", attribute: ["will", "charisma", "spirit", "torment"] },
+];
+
+export const WERKSTATT_STATUS = ["zur_pruefung", "geprueft", "zurueckgestellt"] as const;
+export type WerkstattStatus = (typeof WERKSTATT_STATUS)[number];
+
+/** Alles, was Chris an einem Vorschlag ändern darf. */
+export type WerkstattWerte = {
+  className: string;
+  race: string;
+  alignment: string;
+  gender: string;
+  height: number;
+  subclasses: string[];
+  traitsPositive: string[];
+  traitsNegative: string[];
+  attributes: Record<WerkstattAttribut, number>;
+};
+
+export type WerkstattBeleg = { feld: string; wert: string | number; zitat?: string; annahme?: boolean; grund?: string };
+
+/** Datei in `data/werkstatt/vorschlaege/` (Format aus dem Werkstatt-Rezept). */
+export type WerkstattVorschlagDatei = WerkstattWerte & {
+  format: number;
+  status: string;
+  bild: "fehlt" | "vorhanden";
+  /** Bei „vorhanden“: Original, Spielgröße (400×400) und Gesichtsausschnitt, relativ zum Werkstatt-Ordner. */
+  bildDatei?: string;
+  bildSpiel?: string;
+  bildKlein?: string;
+  bildAusschnitt?: { x: number; y: number; kante: number };
+  original: string;
+  name: string;
+  nameRamona?: string;
+  nameGrund?: string;
+  stufen?: Record<string, number>;
+  belege?: WerkstattBeleg[];
+  uebersetzt?: Array<{ ramona: string; spiel: string; grund?: string }>;
+  /** Höchstens drei Aussagen dazu, was wir angenommen haben. Keine Rückfragen an Ramona (Chris, 26.12.). */
+  unsicher?: string[];
+  abgeleitet?: string[];
+  kurztext?: string;
+  bildPrompt?: string;
+  /** Setzt das Einspiel-Skript; die neuesten stehen oben. */
+  eingespieltAm?: string;
+  /** Nur Probeläufe mit einer Figur, die schon im Spiel ist. */
+  bestand?: string;
+};
+
+/** Auswahllisten: ausschließlich Werte aus dem Spiel, nichts Erfundenes. */
+export type WerkstattListen = {
+  klassen: string[];
+  rassen: string[];
+  unterklassen: string[];
+  gesinnung: Record<string, string>;
+  geschlecht: Record<string, string>;
+  guteTraits: Record<string, string>;
+  schlechteTraits: Record<string, string>;
+};
+
+export type WerkstattRechnung = {
+  marktwert: number;
+  gehalt: number;
+  rangMarktwert: number;
+  vonSpielern: number;
+  besteDisziplinen: Array<{ name: string; wert: number }>;
+  klasseNachWerten: string[];
+  platzDerKlasse: number;
+  andereSpieler: { verschoben: number; groessteAenderung: number };
+};
+
+export type WerkstattEintrag = {
+  id: string;
+  name: string;
+  nameRamona: string | null;
+  nameGrund: string | null;
+  bildUrl: string | null;
+  /** Gesichtsausschnitt für kleine Vorschauen. */
+  bildKleinUrl: string | null;
+  originalText: string;
+  kurztext: string;
+  bildPrompt: string;
+  uebersetzt: Array<{ ramona: string; spiel: string; grund?: string }>;
+  unsicher: string[];
+  abgeleitet: string[];
+  belege: WerkstattBeleg[];
+  /** Die Werte aus Ramonas Übersetzung (weißer Strich am Regler). */
+  vorschlag: WerkstattWerte;
+  /** Vorschlag plus Chris' Änderungen. */
+  werte: WerkstattWerte;
+  status: WerkstattStatus;
+  geaendert: boolean;
+  /** Der Vorschlag wurde nach Chris' Prüfung neu eingespielt. */
+  neuEingespielt: boolean;
+  hinweise: string[];
+};
+
+export type WerkstattAktion = "speichern" | "geprueft" | "zurueckstellen" | "oeffnen" | "zuruecksetzen";

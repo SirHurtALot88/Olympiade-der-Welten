@@ -1,0 +1,450 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+import { getClassColorToken } from "@/app/foundation/classVisuals";
+import { pruefeWerte } from "@/lib/werkstatt/pruefung";
+import {
+  WERKSTATT_BEREICHE,
+  type WerkstattAktion,
+  type WerkstattAttribut,
+  type WerkstattBeleg,
+  type WerkstattEintrag,
+  type WerkstattListen,
+  type WerkstattRechnung,
+  type WerkstattStatus,
+  type WerkstattWerte,
+} from "@/lib/werkstatt/typen";
+
+import "./werkstatt.css";
+
+type Daten = { darfAendern: boolean; listen: WerkstattListen; eintraege: WerkstattEintrag[]; abgelehnt: Array<{ id: string; fehler: string[] }> };
+type Reiter = "text" | "kurz" | "prompt";
+
+const ATTR_NAME: Record<WerkstattAttribut, [string, string]> = {
+  power: ["Power", "Schlagkraft"], health: ["Health", "Robustheit"], stamina: ["Stamina", "Ausdauer"],
+  speed: ["Speed", "Tempo"], dexterity: ["Dexterity", "Geschick"],
+  intelligence: ["Intelligence", "Denken"], awareness: ["Awareness", "Wachheit"], determination: ["Determination", "Fokus"],
+  will: ["Will", "Willenskraft"], charisma: ["Charisma", "Ausstrahlung"], spirit: ["Spirit", "Teamgeist"], torment: ["Torment", "Härte"],
+};
+const BEREICH_FARBE = { power: "red", speed: "green", mental: "blue", social: "yellow" } as const;
+/** Im Blindtest am schlechtesten getroffen: Abstand zum heutigen Spielwert im Schnitt. */
+const GENAU: Partial<Record<WerkstattAttribut, number>> = { stamina: 12, speed: 13, charisma: 15, spirit: 12 };
+const STATUS_TEXT: Record<WerkstattStatus, [string, string]> = {
+  zur_pruefung: ["zur Prüfung", "gold"],
+  geprueft: ["geprüft", "green"],
+  zurueckgestellt: ["zurückgestellt", "red"],
+};
+
+const zahl = (x: number, nach = 1) => x.toLocaleString("de-DE", { minimumFractionDigits: nach, maximumFractionDigits: nach });
+const klassenFarbe = (name: string) => `var(--ww-${getClassColorToken(name) ?? "ink"})`;
+
+function Chip({ farbe, children }: { farbe: string; children: ReactNode }) {
+  return <span className={`ww-chip ww-c-${farbe}`}>{children}</span>;
+}
+
+function Bild({ eintrag, gross }: { eintrag: WerkstattEintrag; gross?: boolean }) {
+  const klasse = gross ? "ww-gross" : "ww-pic";
+  const url = gross ? eintrag.bildUrl : (eintrag.bildKleinUrl ?? eintrag.bildUrl);
+  if (url) return <span className={klasse} style={{ backgroundImage: `url(${url})` }} />;
+  return <span className={klasse}>{gross ? "Bild fehlt" : eintrag.name.slice(0, 1)}</span>;
+}
+
+/** Entfernbare Einträge plus Auswahl „+ hinzufügen“; höchstens drei. */
+function Marken({
+  titel, werte, namen, art, onZeig, onChange,
+}: {
+  titel: string; werte: string[]; namen: (w: string) => string; art: "gut" | "schl" | "un";
+  onZeig: (w: string | null) => void; onChange: (neu: string[]) => void;
+}) {
+  return (
+    <>
+      {werte.map((w) => (
+        <button
+          key={w}
+          type="button"
+          className={`ww-t ${art === "gut" ? "gut" : art === "schl" ? "schl" : ""}`}
+          title={`${titel}: ${namen(w)} entfernen`}
+          onMouseEnter={() => onZeig(w)}
+          onMouseLeave={() => onZeig(null)}
+          onFocus={() => onZeig(w)}
+          onBlur={() => onZeig(null)}
+          onClick={() => onChange(werte.filter((x) => x !== w))}
+        >
+          {namen(w)}
+        </button>
+      ))}
+    </>
+  );
+}
+
+function Dazu({ werte, alle, namen, titel, onChange }: { werte: string[]; alle: string[]; namen: (w: string) => string; titel: string; onChange: (neu: string[]) => void }) {
+  if (werte.length >= 3) return null;
+  return (
+    <select aria-label={`${titel} hinzufügen`} className="ww-dazu" value="" onChange={(e) => e.target.value && onChange([...werte, e.target.value])}>
+      <option value="">+ hinzufügen</option>
+      {alle.filter((x) => !werte.includes(x)).map((x) => (
+        <option key={x} value={x}>{namen(x)}</option>
+      ))}
+    </select>
+  );
+}
+
+export function WerkstattSeite() {
+  const [daten, setDaten] = useState<Daten | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [aktId, setAktId] = useState<string | null>(null);
+  const [lokal, setLokal] = useState<Record<string, WerkstattWerte>>({});
+  const [rechnungen, setRechnungen] = useState<Record<string, WerkstattRechnung>>({});
+  const [reiter, setReiter] = useState<Reiter>("text");
+  const [zeig, setZeig] = useState<{ feld: string; wert?: string } | null>(null);
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const [kopiert, setKopiert] = useState(false);
+  const laufRef = useRef<HTMLDivElement | null>(null);
+  const offen = useRef(new Map<string, { werte: WerkstattWerte; timer: ReturnType<typeof setTimeout> }>());
+  const rechenNr = useRef(0);
+
+  const laden = useCallback(async () => {
+    try {
+      const res = await fetch("/api/werkstatt", { cache: "no-store" });
+      const json = (await res.json()) as Daten & { ok: boolean; error?: string };
+      if (!res.ok || !json.ok) throw new Error(json.error ?? String(res.status));
+      setDaten(json);
+      setAktId((alt) => alt ?? (json.eintraege.find((e) => e.status === "zur_pruefung") ?? json.eintraege[0])?.id ?? null);
+    } catch (grund) {
+      setFehler(grund instanceof Error ? grund.message : "laden_fehlgeschlagen");
+    }
+  }, []);
+  useEffect(() => {
+    void laden();
+  }, [laden]);
+
+  const akt = daten?.eintraege.find((e) => e.id === aktId) ?? null;
+  const werte = akt ? (lokal[akt.id] ?? akt.werte) : null;
+  const darf = daten?.darfAendern ?? false;
+
+  // Marktwert und Gehalt: nach jeder Änderung neu aus der Spielformel, veraltete Antworten zählen nicht.
+  const rechenSchluessel = akt && werte ? `${akt.id}:${JSON.stringify(werte)}` : "";
+  useEffect(() => {
+    if (!akt || !werte) return;
+    const nr = ++rechenNr.current;
+    const id = akt.id;
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/werkstatt/rechne", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ werte }) });
+        const json = (await res.json()) as { ok: boolean; rechnung?: WerkstattRechnung };
+        if (nr === rechenNr.current && json.ok && json.rechnung) setRechnungen((r) => ({ ...r, [id]: json.rechnung! }));
+      } catch {
+        /* Die Anzeige behält die letzte Rechnung; die nächste Änderung rechnet neu. */
+      }
+    }, 120);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rechenSchluessel]);
+
+  const senden = useCallback(async (id: string, aktion: WerkstattAktion, w?: WerkstattWerte, keepalive = false) => {
+    const res = await fetch("/api/werkstatt/pruefung", {
+      method: "POST",
+      keepalive,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, aktion, werte: w }),
+    });
+    const json = (await res.json().catch(() => ({}))) as { ok?: boolean; eintrag?: WerkstattEintrag; fehler?: string[]; message?: string };
+    if (!res.ok || !json.eintrag) throw new Error(json.fehler?.join(", ") ?? json.message ?? "Nicht gespeichert");
+    const eintrag = json.eintrag;
+    setDaten((d) => (d ? { ...d, eintraege: d.eintraege.map((e) => (e.id === id ? eintrag : e)) } : d));
+    return eintrag;
+  }, []);
+
+  const verwerfeGeplantes = useCallback((id: string) => {
+    const g = offen.current.get(id);
+    if (g) clearTimeout(g.timer);
+    offen.current.delete(id);
+  }, []);
+
+  // Beim Verlassen der Seite noch nicht gespeicherte Regler-Änderungen nachschicken.
+  useEffect(() => {
+    const warteschlange = offen.current;
+    const nachschicken = () => {
+      for (const [id, g] of warteschlange) {
+        clearTimeout(g.timer);
+        void senden(id, "speichern", g.werte, true).catch(() => {});
+      }
+      warteschlange.clear();
+    };
+    window.addEventListener("pagehide", nachschicken);
+    return () => {
+      window.removeEventListener("pagehide", nachschicken);
+      nachschicken();
+    };
+  }, [senden]);
+
+  const aendern = (teil: Partial<WerkstattWerte>) => {
+    if (!akt || !werte || !daten) return;
+    const id = akt.id;
+    const neu = { ...werte, ...teil };
+    setLokal((l) => ({ ...l, [id]: neu }));
+    setMeldung(null);
+    if (!darf) return;
+    verwerfeGeplantes(id);
+    if (pruefeWerte(neu, daten.listen).length) return;
+    const timer = setTimeout(() => {
+      offen.current.delete(id);
+      senden(id, "speichern", neu).catch((g: Error) => setMeldung(g.message));
+    }, 600);
+    offen.current.set(id, { werte: neu, timer });
+  };
+
+  const naechster = (vonId: string) => {
+    if (!daten) return;
+    const i = daten.eintraege.findIndex((e) => e.id === vonId);
+    const reihe = [...daten.eintraege.slice(i + 1), ...daten.eintraege.slice(0, i)];
+    const n = reihe.find((e) => e.status === "zur_pruefung");
+    if (n) setAktId(n.id);
+  };
+
+  const aktion = async (a: WerkstattAktion) => {
+    if (!akt || !werte) return;
+    const id = akt.id;
+    const name = akt.name;
+    verwerfeGeplantes(id);
+    try {
+      await senden(id, a, a === "zuruecksetzen" ? undefined : werte);
+      setLokal((l) => {
+        const rest = { ...l };
+        delete rest[id];
+        return rest;
+      });
+      if (a === "geprueft") {
+        setMeldung(`${name} ist geprüft.`);
+        naechster(id);
+      } else if (a === "zurueckstellen") {
+        setMeldung(`${name} ist zurückgestellt.`);
+        naechster(id);
+      }
+    } catch (grund) {
+      setMeldung(grund instanceof Error ? grund.message : "Nicht gespeichert");
+    }
+  };
+
+  const beleg: WerkstattBeleg | null = useMemo(() => {
+    if (!akt || !zeig) return null;
+    return akt.belege.find((b) => b.feld === zeig.feld && (zeig.wert === undefined || String(b.wert) === zeig.wert)) ?? null;
+  }, [akt, zeig]);
+
+  useEffect(() => {
+    const kasten = laufRef.current;
+    const marke = kasten?.querySelector("mark");
+    if (kasten && marke) kasten.scrollTop += marke.getBoundingClientRect().top - kasten.getBoundingClientRect().top - 80;
+  }, [beleg, reiter]);
+
+  if (fehler) return <main className="oly-werkstatt ww-leer">Die Werkstatt konnte nicht geladen werden ({fehler}). <a href="/foundation">Zurück zum Spiel</a></main>;
+  if (!daten) return <main className="oly-werkstatt ww-leer">Werkstatt wird geladen …</main>;
+
+  const geschaetzt = (a: WerkstattAttribut) => akt?.belege.find((b) => b.feld === a && b.annahme);
+  const offeneZahl = daten.eintraege.filter((e) => e.status === "zur_pruefung").length;
+  const L = daten.listen;
+  const warnung = werte ? pruefeWerte(werte, L) : [];
+  const rechnung = akt ? rechnungen[akt.id] : undefined;
+  const zeigeGeaendert = akt && werte ? JSON.stringify(werte) !== JSON.stringify(akt.vorschlag) : false;
+
+  return (
+    <main className="oly-werkstatt">
+      <header className="ww-kopfzeile">
+        <h1>Spieler-Werkstatt</h1>
+        <span className="ww-tab">Zur Prüfung {offeneZahl}</span>
+        <a className="ww-zurueck" href="/foundation">Zurück zum Spiel</a>
+        <p>{darf ? "Figuren hier sind Vorschläge und noch in keinem Spiel." : "Figuren hier sind Vorschläge und noch in keinem Spiel. Ändern und freigeben kann nur Chris."}</p>
+      </header>
+
+      {!akt || !werte ? (
+        <div className="ww-leer">Noch keine neuen Figuren. Sobald Ramonas Texte eingespielt sind, stehen sie hier.</div>
+      ) : (
+        <div className="ww-pruef">
+          <nav className="ww-box ww-queue" aria-label="Warteschlange">
+            <h2>Warteschlange</h2>
+            {daten.eintraege.map((e) => {
+              const w = lokal[e.id] ?? e.werte;
+              const [text, farbe] = STATUS_TEXT[e.status];
+              return (
+                <button key={e.id} type="button" className="ww-q" aria-current={e.id === akt.id} onClick={() => { setAktId(e.id); setZeig(null); setMeldung(null); }}>
+                  <Bild eintrag={e} />
+                  <span>
+                    <b>{e.name}</b>
+                    <small style={{ color: klassenFarbe(w.className) }}>{w.className}</small> <small>{w.race}</small>
+                    <br />
+                    <Chip farbe={farbe}>{text}</Chip>
+                    {e.bildUrl ? null : <> <Chip farbe="red">Bild fehlt</Chip></>}
+                  </span>
+                </button>
+              );
+            })}
+            {daten.abgelehnt.map((a) => (
+              <p key={a.id} className="ww-abgelehnt" title={a.fehler.join("\n")}>{a.id}: nicht angenommen ({a.fehler[0]})</p>
+            ))}
+          </nav>
+
+          <section className="ww-box ww-mitte">
+            <div className="ww-kopf">
+              <Bild eintrag={akt} gross />
+              <div>
+                <h2>{akt.name}</h2>
+                {akt.nameRamona ? <div className="ww-hiess">hieß bei Ramona „{akt.nameRamona}“ <span>({akt.nameGrund})</span></div> : null}
+                <div className="ww-marken">
+                  <Chip farbe={STATUS_TEXT[akt.status][1]}>{STATUS_TEXT[akt.status][0]}</Chip>{" "}
+                  <Chip farbe={akt.bildUrl ? "green" : "red"}>{akt.bildUrl ? "Bild vorhanden" : "Bild fehlt"}</Chip>
+                  {zeigeGeaendert ? <> <Chip farbe="blue">geändert</Chip></> : null}
+                </div>
+                <div className="ww-felder">
+                  <label>Klasse
+                    <select value={werte.className} style={{ color: klassenFarbe(werte.className) }} onChange={(e) => aendern({ className: e.target.value })}>
+                      {L.klassen.map((k) => <option key={k} value={k}>{k}</option>)}
+                    </select>
+                  </label>
+                  <label>Rasse
+                    <select value={werte.race} onChange={(e) => aendern({ race: e.target.value })}>
+                      {L.rassen.map((k) => <option key={k} value={k}>{k}</option>)}
+                    </select>
+                  </label>
+                  <label>Gesinnung
+                    <select value={werte.alignment} onChange={(e) => aendern({ alignment: e.target.value })}>
+                      {Object.entries(L.gesinnung).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                    </select>
+                  </label>
+                  <label>Größe
+                    <select value={werte.height} title="1 Maus, 5 Mensch, 10 riesig" onChange={(e) => aendern({ height: Number(e.target.value) })}>
+                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} von 10</option>)}
+                    </select>
+                  </label>
+                </div>
+                <div className="ww-reihe">
+                  <span className="ww-lab">Unterklassen</span>
+                  <Marken titel="Unterklasse" art="un" werte={werte.subclasses} namen={(w) => w} onZeig={(w) => setZeig(w ? { feld: "subclass", wert: w } : null)} onChange={(subclasses) => aendern({ subclasses })} />
+                  <Dazu titel="Unterklasse" werte={werte.subclasses} alle={L.unterklassen} namen={(w) => w} onChange={(subclasses) => aendern({ subclasses })} />
+                </div>
+                <div className="ww-reihe">
+                  <span className="ww-lab">Gute Seiten</span>
+                  <Marken titel="Gute Eigenschaft" art="gut" werte={werte.traitsPositive} namen={(w) => L.guteTraits[w] ?? w} onZeig={(w) => setZeig(w ? { feld: "trait", wert: w } : null)} onChange={(traitsPositive) => aendern({ traitsPositive })} />
+                  <Dazu titel="Gute Eigenschaft" werte={werte.traitsPositive} alle={Object.keys(L.guteTraits)} namen={(w) => L.guteTraits[w] ?? w} onChange={(traitsPositive) => aendern({ traitsPositive })} />
+                </div>
+                <div className="ww-reihe">
+                  <span className="ww-lab">Schlechte Seiten</span>
+                  <Marken titel="Schlechte Eigenschaft" art="schl" werte={werte.traitsNegative} namen={(w) => L.schlechteTraits[w] ?? w} onZeig={(w) => setZeig(w ? { feld: "trait", wert: w } : null)} onChange={(traitsNegative) => aendern({ traitsNegative })} />
+                  <Dazu titel="Schlechte Eigenschaft" werte={werte.traitsNegative} alle={Object.keys(L.schlechteTraits)} namen={(w) => L.schlechteTraits[w] ?? w} onChange={(traitsNegative) => aendern({ traitsNegative })} />
+                </div>
+              </div>
+            </div>
+            {akt.neuEingespielt ? <div className="ww-ueb ww-frage">Der Vorschlag wurde nach deiner Prüfung neu eingespielt. Deine Änderungen sind noch drauf.</div> : null}
+            {akt.uebersetzt.length || akt.abgeleitet.length ? (
+              <div className="ww-ueb">
+                {akt.abgeleitet.length ? <div className="ww-abgeleitet">Von uns abgeleitet, weil Ramona es nicht angegeben hat: {akt.abgeleitet.join(", ")}</div> : null}
+                {akt.uebersetzt.map((u) => (
+                  <div key={u.ramona} title={u.grund || undefined}><i>Ramona schrieb</i> {u.ramona} <i>bei uns</i> <b>{u.spiel}</b></div>
+                ))}
+              </div>
+            ) : null}
+            {akt.unsicher.length ? (
+              <div className="ww-ueb ww-frage">
+                <div className="ww-abgeleitet">Hier sind wir unsicher, bitte kurz ansehen:</div>
+                {akt.unsicher.map((u) => <div key={u}>{u}</div>)}
+              </div>
+            ) : null}
+            <div className="ww-text">
+              <div className="ww-reiter" role="tablist">
+                {([["text", "Ramonas Text"], ["kurz", "Kurztext im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
+                  <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
+                ))}
+                {reiter === "prompt" && akt.bildPrompt ? (
+                  <button type="button" className="ww-kopie" onClick={() => void navigator.clipboard.writeText(akt.bildPrompt).then(() => { setKopiert(true); setTimeout(() => setKopiert(false), 1500); })}>{kopiert ? "Kopiert" : "Kopieren"}</button>
+                ) : null}
+                {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
+              </div>
+              <div className="ww-lauf" ref={laufRef} tabIndex={0}>
+                {reiter === "prompt" ? akt.bildPrompt || "Noch kein Prompt." : reiter === "kurz" ? akt.kurztext : <Markiert text={akt.originalText} zitat={beleg?.zitat} />}
+              </div>
+            </div>
+          </section>
+
+          <section className="ww-box ww-rechts">
+            {WERKSTATT_BEREICHE.map((b) => {
+              const ohneHaerte = b.attribute.filter((a) => a !== "torment");
+              const mittel = ohneHaerte.reduce((s, a) => s + werte.attributes[a], 0) / ohneHaerte.length;
+              return (
+                <div key={b.id} className="ww-ber" style={{ "--ww-f": `var(--ww-${BEREICH_FARBE[b.id]})` } as CSSProperties}>
+                  <h3><b>{b.name}</b><span>Stufe {Math.min(5, Math.max(1, Math.ceil(mittel / 20)))} von 5</span></h3>
+                  {b.attribute.map((a) => {
+                    const wert = werte.attributes[a];
+                    const setze = (n: number) => aendern({ attributes: { ...werte.attributes, [a]: Math.min(99, Math.max(1, n)) } });
+                    return (
+                      <div key={a} className={`ww-w${zeig?.feld === a ? " ww-akt" : ""}`} onMouseEnter={() => setZeig({ feld: a })} onMouseLeave={() => setZeig(null)} onFocus={() => setZeig({ feld: a })}>
+                        <span className="ww-name">
+                          {ATTR_NAME[a][0]} <small>{ATTR_NAME[a][1]}</small>
+                          {geschaetzt(a) ? <em title={geschaetzt(a)!.grund}>geschätzt</em> : GENAU[a] ? <em title={`Bitte genau ansehen: Hier lag die Übersetzung im Test im Schnitt ${GENAU[a]} Punkte daneben`}>prüfen</em> : null}
+                        </span>
+                        <span className="ww-sl">
+                          <input type="range" min={1} max={99} value={wert} aria-label={ATTR_NAME[a][0]} style={{ "--ww-v": `${((wert - 1) / 98) * 100}%` } as CSSProperties} onChange={(e) => setze(Number(e.target.value))} />
+                          <i style={{ left: `calc(${((akt.vorschlag.attributes[a] - 1) / 98) * 100}% + ${8 - ((akt.vorschlag.attributes[a] - 1) / 98) * 16}px)` }} title={`Vorschlag: ${akt.vorschlag.attributes[a]}`} />
+                        </span>
+                        <button type="button" aria-label={`${ATTR_NAME[a][0]} weniger`} onClick={() => setze(wert - 1)}>−</button>
+                        <output>{wert}</output>
+                        <button type="button" aria-label={`${ATTR_NAME[a][0]} mehr`} onClick={() => setze(wert + 1)}>+</button>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+            <p className="ww-legende">Weißer Strich: Vorschlag aus Ramonas Text. <em>prüfen</em>: hier liegt die Übersetzung am ehesten daneben. <em>geschätzt</em>: dazu steht nichts im Text.</p>
+            <div className="ww-geld" data-rechnet={rechnung ? "1" : "0"}>
+              <div>
+                <small>Marktwert</small>
+                <b>{rechnung ? `${zahl(rechnung.marktwert)} C` : "…"}</b>
+                <small>{rechnung ? `Platz ${rechnung.rangMarktwert.toLocaleString("de-DE")} von ${rechnung.vonSpielern.toLocaleString("de-DE")}` : ""}</small>
+              </div>
+              <div>
+                <small>Gehalt je Saison</small>
+                <b>{rechnung ? `${zahl(rechnung.gehalt)} C` : "…"}</b>
+                <small>vor Alter und Talent</small>
+              </div>
+              <div>
+                <small>Beste Disziplinen</small>
+                {rechnung?.besteDisziplinen.map((d) => (
+                  <span key={d.name} className="ww-disz"><span>{d.name}</span><strong>{Math.round(d.wert)}</strong></span>
+                ))}
+              </div>
+            </div>
+            <p className="ww-neben">
+              {rechnung ? `${rechnung.andereSpieler.verschoben.toLocaleString("de-DE")} andere Spieler verschieben sich, jeder um höchstens ${zahl(rechnung.andereSpieler.groessteAenderung, 2)} C.` : ""}
+              {rechnung && rechnung.platzDerKlasse > 3 ? ` Die Werte sprechen eher für ${rechnung.klasseNachWerten.join(", ")}.` : ""}
+            </p>
+            <div className="ww-warn" role="status">{warnung.length ? `Nicht gespeichert: ${warnung.join(" · ")}` : (meldung ?? "")}</div>
+            <div className="ww-fuss">
+              <button type="button" disabled={!darf || !(zeigeGeaendert || akt.geaendert)} onClick={() => void aktion("zuruecksetzen")}>Zurücksetzen</button>
+              {akt.status === "zur_pruefung" ? (
+                <button type="button" disabled={!darf || warnung.length > 0} onClick={() => void aktion("zurueckstellen")}>Zurückstellen</button>
+              ) : (
+                <button type="button" disabled={!darf || warnung.length > 0} onClick={() => void aktion("oeffnen")}>Wieder zur Prüfung</button>
+              )}
+              <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || akt.status === "geprueft"} title={darf ? "Status „geprüft“. Ins Spiel kommt die Figur erst mit dem Freischalten." : "Nur Chris"} onClick={() => void aktion("geprueft")}>
+                {akt.status === "geprueft" ? "Ist geprüft" : "Passt, nächster"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+/** Ramonas Text mit der hervorgehobenen Textstelle, aus der der Wert stammt. */
+function Markiert({ text, zitat }: { text: string; zitat?: string }) {
+  const i = zitat ? text.toLowerCase().indexOf(zitat.toLowerCase()) : -1;
+  if (!zitat || i < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark>{text.slice(i, i + zitat.length)}</mark>
+      {text.slice(i + zitat.length)}
+    </>
+  );
+}
