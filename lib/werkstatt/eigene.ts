@@ -77,6 +77,7 @@ function leereWerte(): WerkstattWerte {
     attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, 35])) as WerkstattWerte["attributes"],
     kurztext: "",
     kurzzeile: "",
+    persoenlichkeit: {},
   };
 }
 
@@ -116,6 +117,9 @@ function eintragAus(ablage: Ablage, id: string, figur: Figur): WerkstattEintrag 
     bildPrompt: "",
     ort: null,
     beziehungen: [],
+    persoenlichkeitGrund: [],
+    vergleich: [],
+    vergleichSchnitt: {},
     uebersetzt: [],
     unsicher: [],
     abgeleitet: [],
@@ -180,6 +184,7 @@ export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAen
       attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, w.attributes[a]])) as WerkstattWerte["attributes"],
       kurztext: w.kurztext,
       kurzzeile: w.kurzzeile,
+      persoenlichkeit: { ...w.persoenlichkeit },
     };
   }
   if (neu.name !== undefined) {

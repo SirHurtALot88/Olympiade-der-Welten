@@ -9,7 +9,8 @@
  "className": "Overseer",
  "subclasses": [
   "Pet Master",
-  "Lord"
+  "Lord",
+  "Scout"
  ],
  "alignment": "N-G",
  "traitsPositive": [
@@ -29,7 +30,6 @@
  },
  "stufenVon": "aus dem Text",
  "abgeleitet": [
-  "Klasse",
   "Unterklassen",
   "Gesinnung",
   "Eigenschaften",
@@ -62,6 +62,11 @@
    "grund": ""
   },
   {
+   "ramona": "Seiner Aufmerksamkeit entgeht beinahe nichts",
+   "spiel": "Unterklasse Scout, Aufmerksamkeit 96",
+   "grund": ""
+  },
+  {
    "ramona": "äußerst schreckhaft und unsicher",
    "spiel": "schlechte Seite Schüchtern",
    "grund": ""
@@ -90,12 +95,6 @@
    "wert": "m",
    "zitat": "Ein männlicher",
    "grund": ""
-  },
-  {
-   "feld": "className",
-   "wert": "Overseer",
-   "zitat": "Seiner Aufmerksamkeit entgeht beinahe nichts",
-   "grund": "Overseer lebt von Aufmerksamkeit, Denken und Ausstrahlung"
   },
   {
    "feld": "alignment",
@@ -210,6 +209,12 @@
    "wert": 10,
    "zitat": "äußerst schreckhaft",
    "grund": ""
+  },
+  {
+   "feld": "subclass",
+   "wert": "Scout",
+   "zitat": "Seiner Aufmerksamkeit entgeht beinahe nichts",
+   "grund": "Sieht alles als Erster"
   }
  ],
  "bildDatei": "bilder/mister-glubsch.png",
@@ -226,5 +231,59 @@
   "ort": "Seine heruntergekommene Villa bei Nacht",
   "grund": "So steht es in Ramonas Text."
  },
+ "persoenlichkeit": {
+  "NER": 10,
+  "LOY": 78,
+  "RAM": 64,
+  "FUE": 28
+ },
+ "persoenlichkeitGrund": [
+  {
+   "feld": "NER",
+   "wert": 10,
+   "zitat": "seine innere Panik",
+   "grund": ""
+  },
+  {
+   "feld": "LOY",
+   "wert": 78,
+   "zitat": "für deren Wohlbefinden er auch noch seinen letzten Cent ausgeben würde",
+   "grund": ""
+  },
+  {
+   "feld": "RAM",
+   "wert": 64,
+   "zitat": "überspielt dies jedoch mit übertriebener Eloquenz",
+   "grund": ""
+  },
+  {
+   "feld": "FUE",
+   "wert": 28,
+   "zitat": "äußerst schreckhaft und unsicher",
+   "grund": ""
+  }
+ ],
+ "vergleich": [
+  {
+   "id": "player-1196-the-unseen",
+   "name": "The Unseen",
+   "grund": "Alien, sieht alles, ist aber schreckhaft"
+  },
+  {
+   "id": "player-2644-a-kalya",
+   "name": "A’Kalya",
+   "grund": "Alien, Scout, vorsichtig und leise"
+  },
+  {
+   "id": "player-1319-morphosis",
+   "name": "Morphosis",
+   "grund": "Alien, körperlich schwach, kaum etwas entgeht den Augen"
+  },
+  {
+   "id": "player-2609-lunara-drift",
+   "name": "Lunara Drift",
+   "grund": "Alien, freundlich und schreckhaft, macht anderen etwas vor"
+  }
+ ],
  "eingespieltAm": "2026-12-26T16:44:35.975Z"
 }
