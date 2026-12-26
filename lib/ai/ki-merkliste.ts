@@ -27,6 +27,7 @@
  *
  * Neu berechnet beim Spieltagsabschluss (`aktualisiereKiMerkliste`).
  */
+import { nachfolgerGesuchtFuer } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
@@ -68,11 +69,13 @@ export function berechneKiMerklisteFuerTeam(
     if (eintrag.teamId === teamId) eigene.add(eintrag.playerId);
     else besitzerJeSpieler.set(eintrag.playerId, eintrag.teamId);
   }
+  // KARRIERE-VORZEICHEN (26.12.): wer einen Nachfolger braucht, plant ohne den Spieler.
+  const nachfolge = nachfolgerGesuchtFuer(gameState, teamId);
   const startkader: Player[] = [];
   const kandidaten: Player[] = [];
   for (const spieler of gameState.players) {
-    if (eigene.has(spieler.id)) startkader.push(spieler);
-    else kandidaten.push(spieler);
+    if (!eigene.has(spieler.id)) kandidaten.push(spieler);
+    else if (!nachfolge.has(spieler.id)) startkader.push(spieler);
   }
   if (kandidaten.length === 0) return [];
 

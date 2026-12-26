@@ -24,6 +24,8 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
       return { text: `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`, ton: "n" };
     case "merken":
       return { text: `${f.wer} auf die Merkliste`, ton: "n" };
+    case "suchauftrag":
+      return { text: `Scouts suchen Nachfolger für ${f.wer} (neues Suchprofil ${f.className})`, ton: "n" };
     case "rate":
       return { text: `später −${f.betrag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C ${f.an}`, ton: "m" };
     case "duellwette": {

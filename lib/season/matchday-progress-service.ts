@@ -5,6 +5,8 @@ import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
+import { menschenNachSpieltag } from "@/lib/season/menschen-nach-spieltag";
+import { formLenkungFuerSpieltag } from "@/lib/morale/form-lenken";
 import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
 import { zeitungBeimSpieltagswechsel } from "@/lib/zeitung/archiv";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
@@ -249,6 +251,7 @@ function buildCurrentMoraleState(gameState: GameState, matchdayId?: string): Pla
       reasons: assessment.reasons,
       contractIntent: assessment.contractIntent,
       ...(assessment.ereignisPunkte ? { ereignisPunkte: assessment.ereignisPunkte } : {}),
+      ...(assessment.abschiedPunkte ? { abschiedPunkte: assessment.abschiedPunkte } : {}),
       ...(matchdayId && vorherJeSpieler.has(assessment.playerId)
         ? { vorher: { morale: vorherJeSpieler.get(assessment.playerId)!, matchdayId } }
         : {}),
@@ -459,6 +462,8 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
                 undefined,
                 // Regel E (Training je Spieltag): Ueberlastung drueckt die Form gering, mit Grund im Verlauf.
                 ueberlastungsAbzuegeFuerSpieltag(save.gameState, prepared.currentMatchdayId),
+                // Spur Menschen M9a (26.12., Teil „form“): Lieblingsdisziplin, Frische, Pause, Formwoche; ohne Regel `null`.
+                formLenkungFuerSpieltag(save.gameState, prepared.currentMatchdayId),
               ),
             }
           : {}),
@@ -518,7 +523,15 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   );
   // SCHNELL-WERTUNG DER AUSLANDSKLUBS (T4, 20.12., lib/schatten/schatten-wertung-spielstand.ts, Stempel `schattenWertung`): die 160 Klubs der Schatten-Welt spielen diesen Spieltag
   // mit, nur mit Zahlen (Tabelle, Ergebnisse, PP je Spieler). Im Speicher, im selben Schreibvorgang wie der Spieltag; ohne Welt oder Regel dieselbe Referenz, Fehler werden dort gefangen.
-  const nextGameState: GameState = schattenWertungNachSpieltag(nextGameStateZiel, prepared.currentMatchdayId);
+  const nextGameStateSchatten: GameState = schattenWertungNachSpieltag(nextGameStateZiel, prepared.currentMatchdayId);
+  // SPUR MENSCHEN (26.12., lib/season/menschen-nach-spieltag.ts, Stempel `menschenRegel`): Beziehungen, Gespraech, Derby, Karriere-Vorzeichen, Chronik, Bewaehrung.
+  // Nach allem, was der Spieltag gebucht hat, damit Merkliste, Bewertung und Arenabote es sehen. Ohne Stempel oder Teile dieselbe Referenz.
+  const nextGameState: GameState = menschenNachSpieltag(nextGameStateSchatten, {
+    saveId: prepared.saveId,
+    matchdayId: prepared.currentMatchdayId,
+    gewertet: spieltagNr,
+    naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
+  });
 
   // Season-End (kein weiterer Matchday = MD10 abgeschlossen): OVR/MVS/PPs/MW + Sale-Factor-Bracket
   // über den vollen MD10-Kader-Pool EINFRIEREN. Der Snapshot wird auf dem eben gebauten

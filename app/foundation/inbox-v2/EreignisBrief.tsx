@@ -86,6 +86,7 @@ export default function EreignisBrief({
   onAntwort,
   onOpenPlayer,
   onOpenTeam,
+  onOeffneAnsicht,
   fuss,
 }: {
   eintrag: EreignisEintrag;
@@ -99,6 +100,8 @@ export default function EreignisBrief({
   onAntwort: (eintragId: string, optionId: string) => void;
   onOpenPlayer?: (playerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
+  /** Knopf einer Meldung (`eintrag.knopf`). */
+  onOeffneAnsicht?: (ansicht: NonNullable<EreignisEintrag["knopf"]>["ansicht"]) => void;
   fuss: ReactNode;
 }) {
   const offen = istOffen(eintrag);
@@ -188,6 +191,14 @@ export default function EreignisBrief({
                 <strong className="ibx-t">{k.wert}</strong>
               </div>
             ))}
+          </div>
+        ) : null}
+
+        {eintrag.knopf && onOeffneAnsicht ? (
+          <div>
+            <button type="button" className="ibx-kn ibx-gold" onClick={() => onOeffneAnsicht(eintrag.knopf!.ansicht)} data-testid="ereignis-knopf">
+              {eintrag.knopf.label} ›
+            </button>
           </div>
         ) : null}
 
