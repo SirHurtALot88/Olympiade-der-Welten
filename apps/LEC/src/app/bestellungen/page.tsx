@@ -299,7 +299,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const basket = basketStats(orders);
   const top = topSellersThisWeek(orders, today);
   return (
-    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<OrdersSyncButton />}>
+    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<><Link className="bst-btn" href="/bestellungen/pickliste" title="Karten eines oder mehrerer Tage in einem Rutsch aus den Ordnern holen">Pickliste</Link> <OrdersSyncButton /></>}>
       <div className="bst bst-orders">
         <TaxDueBanner />
         {all.length > 0 && (
@@ -322,6 +322,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <div className="bst-dayname">
                     {dayTitle(d.key, now)}
                     <span className="bst-daycount">{d.count} {d.count === 1 ? "Bestellung" : "Bestellungen"}</span>
+                    <Link className="bst-btn" style={{ marginLeft: 10, padding: "2px 10px", fontSize: "0.78rem" }} href={`/bestellungen/pickliste?von=${d.key}&bis=${d.key}`} title="Alle Karten dieses Tages in Ordner-Reihenfolge, gleiche Karten zusammengezählt">Pickliste</Link>
                   </div>
                   {(() => {
                     const { ca, q, gewinn } = figures(d, fixedCostForDay(d.key, cs));
