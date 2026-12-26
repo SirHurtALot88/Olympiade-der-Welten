@@ -98121,7 +98121,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     rueckstand:[{z:["G:{a}! {vorn} Rückstand!","V:Das holt man auf. Theoretisch."]},{z:["V:{a}! {vorn} Rückstand.","G:Dann aber Beine in die Hand!"]}],
     kurz_vor_ziel:[{z:["G:{a}! Nur noch {rest} bis zum Buzzer!"]}],
     erster_buzzer:[
-      {braucht:"steigerung",z:["G:{a}! Buzzer! Vor allen anderen!","V:Erst Platz {p1}, dann {p2}, jetzt ganz oben."]},
+      {braucht:"steigerung",z:["G:{a}! Buzzer! Vor allen anderen!","V:Beim Klettern Platz {p1}, dann {p2}, jetzt ganz oben."]},
       {z:["G:{a}! Buzzer! Vor allen anderen!","V:{t}! Das erste Duell gewonnen."]}],
     buzzer:[{z:["G:{a}! Buzzer! Wieder jemand oben!","V:{t}! Duell gewonnen."]}],
     noch_unten:[{z:["G:{a}! Noch {rest} bis nach oben!","V:Und oben ist schon Feierabend."]},{z:["G:{a}! Noch {rest} bis nach oben!","V:Der Buzzer ist schon warm."]}],
@@ -98340,10 +98340,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V:{a}! Heute das allererste Spiel.","G:Und gleich vor vollem Haus!"]}],
     erstes_mal:[{z:["V:{a}! {beim} diese Saison zum ersten Mal.","G:Kopfüber rein! Anders lernt man es nicht!"]}],
     steigerung:[
-      {lage:"jubel",z:["V:{a}! Erst Platz {p1}, dann Platz {p2}.","G:Und heute vor allen anderen!"],nur:"erster"},
-      {z:["V:{a}! Erst Platz {p1}, zuletzt Platz {p2}.","G:Das nenn ich Aufholen!"]}],
+      {lage:"jubel",z:["V:{a}! {beim} erst Platz {p1}, dann {p2}.","G:Und heute vor allen anderen!"],nur:"erster"},
+      {z:["V:{a}! {beim} erst Platz {p1}, zuletzt {p2}.","G:Das nenn ich Aufholen!"]}],
     schwach_zuletzt:[
-      {lage:"wette",z:["V:{a}! Zuletzt Platz {p}. Die Quote ist himmlisch.","G:Weil sonst keiner darauf setzt!"]},
+      {lage:"wette",z:["V:{a}! Letztes Mal Platz {p} von {feld}. Himmlische Quote.","G:Weil sonst keiner darauf setzt!"]},
       {lage:"jubel",z:["V:{a}! Letztes Mal nur Platz {p} von {feld}.","G:Und heute? Duell gewonnen!"]},
       {lage:"panne",z:["V:{a}! Letztes Mal Platz {p} von {feld}.","G:Heute wird es auch nicht leichter!"]},
       {z:["V:{a}! Letztes Mal nur Platz {p} von {feld}.","G:Das war letztes Mal! Weiter!"]}],
