@@ -10,6 +10,8 @@ import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMark
 import { classifySellReasonCategory } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
+import { ABSCHIED_DAUER, verkaufTrifft } from "@/lib/morale/freundschaft-moral";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import KaderraengeListe from "./KaderraengeListe";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
@@ -94,6 +96,28 @@ export function VerkaufsSpielerSpalte(props: {
         )}
         {props.vkWeg ? null : <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(props.preis)}</b></div>}
       </div>
+    </div>
+  );
+}
+
+/**
+ * WEN ES TRIFFT (26.12.): eine Zeile, wessen Moral der Verkauf drückt. Dieselbe Funktion wie Moral-Buchung und KI
+ * (`lib/morale/freundschaft-moral.ts`); ohne Freunde im Kader steht nichts da.
+ */
+export function AbschiedZeile(props: { gameState: UseMarketSellDerivationsInput["gameState"]; teamId: string; playerId: string }) {
+  const { gameState, teamId, playerId } = props;
+  const treffer = useMemo(() => verkaufTrifft(gameState as unknown as GameState, playerId, teamId), [gameState, teamId, playerId]);
+  if (treffer.length === 0) return null;
+  const punkte = (n: number) => `−${Math.abs(n).toLocaleString("de-DE")}`;
+  const gezeigt = treffer.slice(0, 4);
+  return (
+    <div
+      className="hin w"
+      data-testid="tm-verkauf-freunde"
+      title={`Moralpunkte, klingt über ${ABSCHIED_DAUER} Spieltage aus. Auch der Bonus für den Freund im Kader fällt weg.\n${treffer.map((t) => `${t.name} ${punkte(t.punkte)}`).join("\n")}`}
+    >
+      <b>Abschied kostet Moral:</b> {gezeigt.map((t) => `${t.name}${t.stufe === "bund" ? " (Bund)" : ""} ${punkte(t.punkte)}`).join(", ")}
+      {treffer.length > gezeigt.length ? ` und ${treffer.length - gezeigt.length} weitere` : ""}
     </div>
   );
 }

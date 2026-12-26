@@ -8,6 +8,7 @@ import {
 } from "@/lib/market/transfermarkt-sale-factor";
 import { teamHasCashBufferRebuildFocus } from "@/lib/ai/ai-team-cash-reserve-service";
 import { apronReliefFuerGehalt, type ApronAbbauZiel } from "@/lib/ai/apron-abbau-ziel";
+import { verkaufTrifft } from "@/lib/morale/freundschaft-moral";
 
 function clamp01(value: number) {
   return Math.max(0, Math.min(1, value));
@@ -104,6 +105,13 @@ const WEIGHTS: Record<
  */
 const FRUEHWARNUNG_MIN_SCHWELLE = 18;
 
+/**
+ * FREUNDE (26.12., `lib/morale/freundschaft-moral.ts`): so stark bremst der Moralverlust im Kader den Verkauf hoechstens fast, weich
+ * auslaufend; bei `FREUNDSCHAFT_HALB` verlorenen Moralpunkten ist die Haelfte erreicht.
+ */
+const FREUNDSCHAFT_GEWICHT = 10;
+const FREUNDSCHAFT_HALB = 9;
+
 const BASE_THRESHOLD: Record<CompositeSellTeamProfile, number> = {
   default: 30,
   flip_shop: 22,
@@ -183,6 +191,7 @@ export type CompositeSellScoreResult = {
     mwDecline: number;
     performanceKeep: number;
     boardCohesionKeep: number;
+    freundschaftKeep: number;
     lossResistance: number;
     apronRelief: number;
   };
@@ -301,6 +310,11 @@ export function computeCompositeSellScore(input: CompositeSellScoreInput): Compo
       ? -round((boardConfidence - 0.55) * weights.performanceKeep * 1.35 * keepMultiplier)
       : 0;
 
+  // Wer Freunde im Kader hat, wird ungern verkauft: die Moralpunkte, die der Verkauf den Mitspielern naehme (ohne Regel 0).
+  const moralVerlust = -verkaufTrifft(input.gameState, input.player.id, input.teamId).reduce((summe, t) => summe + t.punkte, 0);
+  const freundschaftKeep =
+    moralVerlust > 0 ? -round(FREUNDSCHAFT_GEWICHT * (moralVerlust / (moralVerlust + FREUNDSCHAFT_HALB)) * keepMultiplier) : 0;
+
   // Realized net loss vs purchase (expectedSell is net after buyout). Scale resistance with loss size;
   // extra penalty when the player was bought in the current season (avoids buy-then-dump spirals).
   const sellBelowPurchase =
@@ -354,6 +368,7 @@ export function computeCompositeSellScore(input: CompositeSellScoreInput): Compo
         mwDecline +
         performanceKeep +
         boardCohesionKeep +
+        freundschaftKeep +
         lossResistance +
         apronRelief,
       0,
@@ -378,6 +393,7 @@ export function computeCompositeSellScore(input: CompositeSellScoreInput): Compo
       mwDecline,
       performanceKeep,
       boardCohesionKeep: round(boardCohesionKeep),
+      freundschaftKeep,
       lossResistance,
       apronRelief,
     },

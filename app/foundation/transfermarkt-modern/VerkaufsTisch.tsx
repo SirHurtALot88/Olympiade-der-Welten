@@ -22,7 +22,7 @@ import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { vermittlerAktiv } from "@/lib/market/spielervermittler";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { betragC, de } from "./tm-format";
-import { BoardBilanzZeile, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
+import { AbschiedZeile, BoardBilanzZeile, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
 
 /**
@@ -275,6 +275,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   <div className="z"><span>Kader danach</span><b className="t">{(mitVermittler && preview?.rosterBefore != null ? Math.max(0, preview.rosterBefore - 1) : preview?.rosterAfter) ?? "—"}<small>Pflicht {pflichtKaderFuer(gameState)}</small></b></div>
                   {mitVermittler ? null : <div className="z"><span>Kasse danach</span><b className="t">{betragC(preview?.cashAfter ?? null)}</b></div>}
                 </div>
+                <AbschiedZeile gameState={gameState} teamId={teamId} playerId={subject.playerId} />
                 <KaderraengeWennErGeht gameState={gameState} teamId={teamId} playerId={subject.playerId} />
               </div>
             </div>
