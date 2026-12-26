@@ -9,7 +9,6 @@ import { loadImportedPlayerStats } from "@/lib/data/playerStatsAdapter";
 import { calculateImportedPlayerEconomy } from "@/lib/player-formulas/imported-player-economy";
 import { createPlayerBaselineFromPlayer } from "@/lib/players/player-baseline-service";
 import {
-  clearPlayerSavePatchesForAllSaves,
   upsertPlayerBaselineCatalogEntries,
   upsertPlayerCatalogEntries,
 } from "@/lib/persistence/save-repository";
@@ -367,10 +366,7 @@ export function syncImportedCharacterPersistence(result: CharacterImportResult) 
       marketValueOverride: result.economy.marketValue,
     }),
   ]);
-  // This is a dev-tooling catalog re-sync (no single target save), so clearing
-  // stale per-save patches across all saves is the intended behavior here.
-  // See lib/persistence/save-repository.ts for the save-scoped default.
-  clearPlayerSavePatchesForAllSaves(result.player.id);
+  // Laufende Spielstaende bleiben unveraendert, nur neue Spiele nehmen den neuen Stand (lib/players/spieler-ausgabe.ts).
 
   return catalogPaths;
 }
