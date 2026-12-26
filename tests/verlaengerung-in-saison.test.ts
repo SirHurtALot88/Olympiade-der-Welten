@@ -455,6 +455,34 @@ describe("Verlaengerung waehrend der Saison", () => {
   });
 });
 
+describe("Zugesagtes Vertragsgespraech (M8)", () => {
+  it("die KI prueft den Spieler sofort, und erst ihr Angebot haelt das Wort", () => {
+    // Acht im Kader, damit die KI den Auslaufenden auch behalten will.
+    const players = Array.from({ length: 8 }, (_, i) => createPlayer(`p${i + 1}`));
+    const rosters = players.map((p, i) => createRosterEntry(p.id, { contractLength: i === 0 ? 1 : 3, salary: 6 }));
+    const tag = kiPruefSpieltag("season-3", "A-A", "p1", GESAMT);
+    const save = inSaison({ gespielt: tag === 2 ? 3 : 2, players, rosters });
+    expect(ermittleKiKandidatenInSaison(save)).toEqual([]);
+    const zusage = { art: "vertrag", spielerId: "p1", einsaetze: 0, spieltage: 3, abSpieltag: 3, bisSpieltag: 5, gehalten: 0, gebrochen: -8, haelt: true, status: "offen", stand: 0 };
+    const eintrag = { id: "v", katalogNr: "V1", teamId: "A-A", seasonId: "season-3", zusage };
+    save.gameState.seasonState.ereignisBuch = { version: 1, eintraege: [eintrag as never] };
+    expect(ermittleKiKandidatenInSaison(save).map((e) => e.playerId)).toEqual(["p1"]);
+
+    let gespeichert: PersistedSaveGame = save;
+    const persistence = {
+      getSaveById: () => gespeichert,
+      saveSingleplayerState: (_id: string, gs: GameState) => {
+        gespeichert = { ...gespeichert, gameState: gs };
+        return gespeichert;
+      },
+    } as unknown as PersistenceService;
+    const lauf = fuehreKiVerlaengerungenInSaisonAus({ saveId: save.saveId, persistence });
+    const angebot = lauf.verlaengert.length + lauf.abgelehnt.length > 0;
+    expect(gespeichert.gameState.seasonState.ereignisBuch!.eintraege[0]!.zusage!.gespraech ?? false).toBe(angebot);
+    expect(angebot).toBe(true);
+  });
+});
+
 describe("Verlaengerung-Plan (Stempel verlaengerungPlan, Chris 22.12.)", () => {
   const mitPlan = (save: PersistedSaveGame): PersistedSaveGame => ({
     ...save,

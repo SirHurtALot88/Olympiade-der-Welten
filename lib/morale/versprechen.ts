@@ -1,0 +1,277 @@
+/**
+ * VERSPRECHEN GEBEN (26.12., Spur Menschen M8, docs/regeln/menschen.md). Aus der Ansprache: mehr Einsaetze, eine hoehere Kaderrolle
+ * oder ein Vertragsgespraech.
+ *
+ * KEIN ZWEITES BUCH: ein Versprechen ist eine Zusage im Ereignisbuch (wie die aus den Briefen). Abrechnung (`lib/ereignisse/takt.ts`),
+ * Marke in der Einsatzliste (`lib/morale/einsatz-versprechen.ts`), Klub-Verhaeltnis und Moral-Verblassen lesen sie von dort. Die Rolle
+ * steht zusaetzlich dort, wo sie immer steht (`rosters[].rollenVersprechen`).
+ *
+ * Die Moral steigt sofort; ein Bruch kostet `BRUCH_FAKTOR` mal so viel, Halten kostet und bringt nichts mehr. Versprochen werden kann
+ * nur Erfuellbares. Mensch und KI benutzen dieselbe Pruefung und dieselbe Buchung. Rein, ohne Zufall.
+ */
+import type { GameState, KaderRolle, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { schonVerlaengertImFenster } from "@/lib/contracts/frueh-verlaengern";
+import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
+import { bucheMoral, zusageFenster } from "@/lib/ereignisse/anwenden";
+import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
+import { aufgestelltAm } from "@/lib/ereignisse/helfer";
+import { disziplinenAm } from "@/lib/ereignisse/katalog-spieler";
+import type { EreignisEintrag, EreignisFolge, EreignisZusage, VersprechenArt } from "@/lib/ereignisse/typen";
+import { hatEgoAnspruch, KADERROLLEN, rolleMitEgo, rolleNachRang, rollenIndex, rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
+import { istVerletzt } from "@/lib/marketing/marketing-kontext";
+import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
+import { BRUCH_FAKTOR, versprechenAktiv } from "@/lib/morale/versprechen-kern";
+import { sperreFuer } from "@/lib/resolve/schiri-karten";
+import { rollenZusageWirkt } from "@/lib/resolve/vertrags-punkte";
+
+export const VERSPRECHEN_NR = "V1";
+export const VERSPRECHEN_ARTEN: readonly VersprechenArt[] = ["einsaetze", "rolle", "vertrag"];
+
+/** Zahlen sind Vorschlaege und ungemessen. */
+export const VERSPRECHEN = {
+  /** Moral sofort (Skala 0..100). */
+  moral: { einsaetze: 5, rolle: 6, vertrag: 4 } satisfies Record<VersprechenArt, number>,
+  /** Mehr Einsaetze: ueber so viele Spieltage. */
+  einsatzFenster: 4,
+  /** Eine Rolle fuer den Rest der Saison braucht noch mindestens so viele Spieltage. */
+  rolleMindestRest: 4,
+  /** Vertragsgespraech innerhalb so vieler Spieltage. */
+  vertragFenster: 3,
+  /** Ein KI-Klub verspricht nur, wem es schlecht geht (Moral darunter). */
+  kiAbMoralUnter: 55,
+} as const;
+
+export type VersprechenPlan = {
+  art: VersprechenArt;
+  player: Player;
+  abSpieltag: number;
+  bisSpieltag: number;
+  einsaetze: number;
+  moral: number;
+  rolle?: KaderRolle;
+};
+
+export type VersprechenPruefung = { ok: true; plan: VersprechenPlan } | { ok: false; grund: string };
+
+const nein = (grund: string): VersprechenPruefung => ({ ok: false, grund });
+const laengeVon = (gameState: GameState) => gameState.season.matchdayIds?.length || 20;
+
+/** Offene Zusagen dieses Teams in dieser Saison (aus Briefen und Ansprachen). */
+export function offeneZusagen(gameState: GameState, teamId: string): { eintrag: EreignisEintrag; zusage: EreignisZusage }[] {
+  const saison = aktuelleSaisonId(gameState);
+  return ereignisEintraege(gameState).flatMap((eintrag) =>
+    eintrag.teamId === teamId && eintrag.seasonId === saison && eintrag.zusage?.status === "offen" ? [{ eintrag, zusage: eintrag.zusage }] : [],
+  );
+}
+
+/** Gewoehnung: dasselbe Versprechen an denselben Spieler bringt beim 2. Mal halb, ab dem 3. Mal ein Viertel. Der Bruch bleibt gleich teuer. */
+function gewoehnung(gameState: GameState, teamId: string, playerId: string, art: VersprechenArt): number {
+  const saison = aktuelleSaisonId(gameState);
+  const vorher = ereignisEintraege(gameState).filter(
+    (e) => e.katalogNr === VERSPRECHEN_NR && e.teamId === teamId && e.seasonId === saison && e.spielerId === playerId && (e.zusage?.art ?? "einsaetze") === art,
+  ).length;
+  return vorher === 0 ? 1 : vorher === 1 ? 0.5 : 0.25;
+}
+
+/** Spieltage im Fenster, an denen der Spieler nicht gesperrt ist. */
+function spielbareTage(gameState: GameState, playerId: string, ab: number, bis: number): number {
+  let tage = 0;
+  for (let t = ab; t <= bis; t += 1) {
+    const matchdayId = gameState.season.matchdayIds?.[t - 1];
+    if (!matchdayId || !sperreFuer(gameState, playerId, matchdayId)) tage += 1;
+  }
+  return tage;
+}
+
+/** Reichen die Plaetze im Fenster fuer alles, was dort schon versprochen ist, und das Neue dazu? Ohne Spielplan keine Grenze. */
+function plaetzeReichen(gameState: GameState, teamId: string, ab: number, bis: number, neu: number): boolean {
+  let plaetze = 0;
+  for (let t = ab; t <= bis; t += 1) {
+    const matchdayId = gameState.season.matchdayIds?.[t - 1];
+    const plan = (gameState.seasonState.disciplineSchedule ?? []).find((e) => e.seasonId === gameState.season.id && e.matchdayId === matchdayId);
+    if (!plan || !disziplinenAm(gameState, t).length) return true;
+    plaetze += (plan.discipline1?.playerCount ?? 0) + (plan.discipline2?.playerCount ?? 0);
+  }
+  const versprochen = offeneZusagen(gameState, teamId).reduce(
+    (summe, { zusage: z }) => (z.bedingung === "pause" || z.abSpieltag > bis || z.bisSpieltag < ab ? summe : summe + Math.max(0, z.einsaetze - z.stand)),
+    0,
+  );
+  return versprochen + neu <= plaetze;
+}
+
+/** Die Rolle, die der Spieler heute hat: versprochen, sonst nach Staerke-Rang (Ego zaehlt eine Stufe hoeher). */
+function rolleHeute(gameState: GameState, teamId: string, player: Player): KaderRolle {
+  const zeile = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === player.id);
+  if (zeile?.rollenVersprechen?.rolle) return zeile.rollenVersprechen.rolle;
+  const spieler = new Map(gameState.players.map((p) => [p.id, p]));
+  const kader = gameState.rosters.flatMap((r) => {
+    const p = r.teamId === teamId ? spieler.get(r.playerId) : undefined;
+    return p ? [{ id: p.id, staerke: getPlayerRosterStrength(p, r) }] : [];
+  });
+  kader.sort((a, b) => b.staerke - a.staerke || a.id.localeCompare(b.id));
+  return rolleMitEgo(rolleNachRang(kader.findIndex((k) => k.id === player.id) + 1 || kader.length, kader.length), hatEgoAnspruch(player));
+}
+
+/** Nur bei einem auslaufenden Vertrag (sonst waere das Wort beliebig), und nur, wenn gerade verlaengert werden darf. */
+function vertragsGespraechMoeglich(gameState: GameState, eintrag: RosterEntry): string | null {
+  if (schonVerlaengertImFenster(gameState, eintrag.teamId, eintrag.playerId)) return "Gerade erst verlängert.";
+  if ((eintrag.contractLength ?? 0) > 1 && eintrag.contractStatus !== "renewal_pending") return "Sein Vertrag läuft noch nicht aus.";
+  if (verlaengernSperrText(gameState, eintrag)) return "Über seinen Vertrag wird erst am Saisonende gesprochen.";
+  return null;
+}
+
+/** Kann dieser Klub diesem Spieler das JETZT versprechen? Nur Erfuellbares. `spieltag` = ab welchem Spieltag (1-basiert). */
+export function pruefeZusageAngebot(
+  gameState: GameState,
+  input: { teamId: string; playerId: string; art: string; spieltag?: number },
+): VersprechenPruefung {
+  const spieltag = input.spieltag ?? aktuellerSpieltag(gameState);
+  const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
+  if (!versprechenAktiv(gameState, matchdayId)) return nein("Versprechen gibt es in diesem Spiel nicht.");
+  const art = VERSPRECHEN_ARTEN.find((a) => a === input.art);
+  if (!art) return nein("Dieses Versprechen gibt es nicht.");
+  const eintrag = gameState.rosters.find((r) => r.teamId === input.teamId && r.playerId === input.playerId);
+  const player = gameState.players.find((p) => p.id === input.playerId);
+  if (!eintrag || !player) return nein("Der Spieler ist nicht in deinem Kader.");
+
+  const offene = offeneZusagen(gameState, input.teamId).filter((o) => o.zusage.spielerId === input.playerId);
+  const istVertrag = art === "vertrag";
+  if (offene.some((o) => (o.zusage.art === "vertrag") === istVertrag)) return nein("Da ist noch ein Versprechen offen.");
+
+  const faktor = gewoehnung(gameState, input.teamId, input.playerId, art);
+  const moral = Math.round(VERSPRECHEN.moral[art] * faktor * 10) / 10;
+  const laenge = laengeVon(gameState);
+  const gewuenscht = istVertrag ? VERSPRECHEN.vertragFenster : art === "rolle" ? laenge : VERSPRECHEN.einsatzFenster;
+  const { abSpieltag, bisSpieltag } = zusageFenster(gameState, gewuenscht, spieltag);
+  const tage = bisSpieltag - abSpieltag + 1;
+
+  if (istVertrag) {
+    const grund = vertragsGespraechMoeglich(gameState, eintrag);
+    return grund ? nein(grund) : { ok: true, plan: { art, player, abSpieltag, bisSpieltag, einsaetze: 0, moral } };
+  }
+
+  if (istVerletzt(gameState, input.playerId, input.teamId)) return nein("Verletzt kann er nicht spielen.");
+  const spielbar = spielbareTage(gameState, input.playerId, abSpieltag, bisSpieltag);
+
+  if (art === "rolle") {
+    if (!rollenZusageWirkt(gameState)) return nein("Kaderrollen gibt es in diesem Spiel nicht.");
+    // Eine Rollenzusage je Saison: eine zweite wuerde die erste (und ihre Abrechnung) ueberschreiben.
+    if (eintrag.rollenVersprechen?.seasonId === gameState.season.id) return nein("Seine Rolle ist für diese Saison schon zugesagt.");
+    if (tage < VERSPRECHEN.rolleMindestRest) return nein("Dafür ist die Saison zu weit fortgeschritten.");
+    const heute = rolleHeute(gameState, input.teamId, player);
+    const rolle = KADERROLLEN[rollenIndex(heute) - 1]?.key;
+    if (!rolle) return nein("Eine höhere Rolle gibt es nicht.");
+    const einsaetze = sollEinsaetze(rollenInfo(rolle).quote, tage);
+    if (einsaetze > spielbar || !plaetzeReichen(gameState, input.teamId, abSpieltag, bisSpieltag, einsaetze)) return nein("So viele Einsätze sind nicht mehr möglich.");
+    return { ok: true, plan: { art, player, abSpieltag, bisSpieltag, einsaetze, moral, rolle } };
+  }
+
+  // Mehr Einsaetze: einer mehr, als er zuletzt im gleichen Zeitraum hatte.
+  let gespielt = 0;
+  let dabei = 0;
+  for (let t = Math.max(1, abSpieltag - VERSPRECHEN.einsatzFenster); t < abSpieltag; t += 1) {
+    const aufgestellt = aufgestelltAm(gameState, input.teamId, t);
+    if (!aufgestellt) continue;
+    gespielt += 1;
+    if (aufgestellt.has(input.playerId)) dabei += 1;
+  }
+  if (gespielt >= 2 && dabei === gespielt) return nein("Er spielt schon jedes Mal.");
+  const quote = gespielt ? dabei / gespielt : 0.5;
+  const einsaetze = Math.min(tage, Math.max(1, Math.round(quote * tage) + 1));
+  if (tage < 2 || einsaetze > spielbar) return nein("Dafür reichen die Spieltage nicht mehr.");
+  if (!plaetzeReichen(gameState, input.teamId, abSpieltag, bisSpieltag, einsaetze)) return nein("So viele Plätze sind nicht frei.");
+  return { ok: true, plan: { art, player, abSpieltag, bisSpieltag, einsaetze, moral } };
+}
+
+const titelVon = (plan: VersprechenPlan) =>
+  plan.art === "vertrag"
+    ? `Versprochen: Vertragsgespräch mit ${plan.player.name}`
+    : plan.art === "rolle"
+      ? `Versprochen: ${plan.player.name} wird ${rollenNameFuer(rollenInfo(plan.rolle!).name, plan.player.gender)}`
+      : `Versprochen: mehr Einsätze für ${plan.player.name}`;
+
+const satzVon = (plan: VersprechenPlan) =>
+  plan.art === "vertrag"
+    ? `Du hast ${plan.player.name} ein Vertragsgespräch bis Spieltag ${plan.bisSpieltag} zugesagt. Lege dazu in der Vertragsverlängerung ein Angebot vor.`
+    : `Du hast ${plan.player.name} ${plan.einsaetze === 1 ? "einen Einsatz" : `${plan.einsaetze} Einsätze`} bis Spieltag ${plan.bisSpieltag} zugesagt.`;
+
+/** Bucht ein gepruefftes Versprechen: Zusage ins Ereignisbuch, Moral sofort, bei der Rolle auch die Kaderrolle. */
+export function bucheVersprechen(
+  gameState: GameState,
+  input: { teamId: string; plan: VersprechenPlan; von: "mensch" | "ki"; haelt?: boolean },
+): GameState {
+  const { teamId, plan, von } = input;
+  const spielerId = plan.player.id;
+  const seasonId = aktuelleSaisonId(gameState);
+  const nummer = ereignisEintraege(gameState).filter((e) => e.katalogNr === VERSPRECHEN_NR && e.teamId === teamId).length;
+  const wirkung: EreignisFolge[] = [{ art: "moral", spielerIds: [spielerId], punkte: plan.moral, wer: plan.player.name }];
+  const eintrag: EreignisEintrag = {
+    id: `${seasonId}:${plan.abSpieltag}:${teamId}:${VERSPRECHEN_NR}:${nummer}:${spielerId}`,
+    katalogNr: VERSPRECHEN_NR,
+    ebene: "spieler",
+    absender: "kabine",
+    art: "bericht",
+    pflicht: false,
+    nachtrag: true,
+    platz: "nachtrag",
+    teamId,
+    spielerId,
+    seasonId,
+    spieltag: plan.abSpieltag,
+    matchdayId: gameState.season.matchdayIds?.[plan.abSpieltag - 1] ?? "",
+    titel: titelVon(plan),
+    // KI-Eintraege bleiben klein (Spielstand-Groesse).
+    ...(von === "mensch" ? { text: [satzVon(plan)] } : {}),
+    standardOptionId: null,
+    fristSpieltage: null,
+    antwort: { optionId: "versprechen", von, spieltag: plan.abSpieltag, wirkung },
+    zusage: {
+      art: plan.art,
+      spielerId,
+      einsaetze: plan.einsaetze,
+      spieltage: plan.bisSpieltag - plan.abSpieltag + 1,
+      abSpieltag: plan.abSpieltag,
+      bisSpieltag: plan.bisSpieltag,
+      gehalten: 0,
+      // Der Bruch richtet sich nach dem vollen Wert, auch wenn das wiederholte Versprechen weniger brachte.
+      gebrochen: -BRUCH_FAKTOR * VERSPRECHEN.moral[plan.art],
+      ...(plan.rolle ? { rolle: plan.rolle } : {}),
+      ...(input.haelt == null ? {} : { haelt: input.haelt }),
+      status: "offen",
+      stand: 0,
+    },
+  };
+  let stand = mitEreignisBuch(bucheMoral(gameState, [spielerId], plan.moral), [...ereignisEintraege(gameState), eintrag]);
+  if (plan.rolle) {
+    const rollenVersprechen = { rolle: plan.rolle, quote: rollenInfo(plan.rolle).quote, seasonId: gameState.season.id, gegebenAm: eintrag.matchdayId, ausAnsprache: true };
+    stand = { ...stand, rosters: stand.rosters.map((r) => (r.teamId === teamId && r.playerId === spielerId ? { ...r, rollenVersprechen } : r)) };
+  }
+  return stand;
+}
+
+/** Dem Spieler wurde ein Angebot vorgelegt (egal wie es ausgeht): das zugesagte Vertragsgespraech hat stattgefunden. */
+export function merkeVertragsGespraech(gameState: GameState, teamId: string, playerId: string): GameState {
+  const offen = offeneZusagen(gameState, teamId).find((o) => o.zusage.art === "vertrag" && o.zusage.spielerId === playerId && !o.zusage.gespraech);
+  if (!offen) return gameState;
+  return mitEreignisBuch(
+    gameState,
+    ereignisEintraege(gameState).map((e) => (e.id === offen.eintrag.id ? { ...e, zusage: { ...offen.zusage, gespraech: true } } : e)),
+  );
+}
+
+/**
+ * Was ein KI-Klub diesem Spieler verspricht: auslaufender Vertrag zuerst, bei grossem Ego die Rolle, sonst Einsaetze. Je Klub nur ein
+ * Versprechen aus der Ansprache zur Zeit. `null`, wenn nichts Erfuellbares passt.
+ */
+export function kiVersprechen(gameState: GameState, input: { teamId: string; playerId: string; moral: number; spieltag: number }): VersprechenPlan | null {
+  if (input.moral >= VERSPRECHEN.kiAbMoralUnter) return null;
+  if (offeneZusagen(gameState, input.teamId).some((o) => o.eintrag.katalogNr === VERSPRECHEN_NR)) return null;
+  const player = gameState.players.find((p) => p.id === input.playerId);
+  if (!player) return null;
+  const reihenfolge: VersprechenArt[] = hatEgoAnspruch(player) ? ["vertrag", "rolle", "einsaetze"] : ["vertrag", "einsaetze"];
+  for (const art of reihenfolge) {
+    const pruefung = pruefeZusageAngebot(gameState, { teamId: input.teamId, playerId: input.playerId, art, spieltag: input.spieltag });
+    if (pruefung.ok) return pruefung.plan;
+  }
+  return null;
+}

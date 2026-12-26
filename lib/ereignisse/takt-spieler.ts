@@ -10,6 +10,7 @@ import type { EreignisKontext, EreignisNr } from "@/lib/ereignisse/katalog";
 import { disziplinenAm, standDrin } from "@/lib/ereignisse/katalog-spieler";
 import type { EreignisEintrag, EreignisFolge, EreignisZusage } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
+import { versprechenAktiv } from "@/lib/morale/versprechen-kern";
 
 /** Seltene Anlaesse gehen vor, damit sie nicht an haeufigeren vorbeirutschen; der Rest kommt in fester, je Team gemischter Reihenfolge. */
 const SELTEN: EreignisNr[] = ["S11", "S01", "S34", "S30", "S10", "S20"];
@@ -31,7 +32,8 @@ const KAPITAENSWECHSEL_GEWICHT = 12;
 
 /**
  * Wie ein KI-Klub diese Antwort sieht. Harmonie gewichtet die Stimmung, Popularitaet die Fans, Finanzen das Geld (Werte des Sportchefs, 0 bis 10).
- * Ohne Sportchef zaehlt alles mittel. Versprechen gibt die KI nie, weil sie sie nicht einplant; auf die Transferliste setzt sie nur nach ihrer eigenen Regel.
+ * Ohne Sportchef zaehlt alles mittel. Versprechen gibt die KI nur mit „Versprechen, die zaehlen“ (dann plant ihre Aufstellung sie ein, M8); auf die
+ * Transferliste setzt sie nur nach ihrer eigenen Regel.
  */
 export function gmWert(folgen: EreignisFolge[], gm: { harmony?: number; popularity?: number; finances?: number } | null): number {
   const harmonie = (gm?.harmony ?? 5) / 10;
@@ -49,12 +51,12 @@ export function gmWert(folgen: EreignisFolge[], gm: { harmony?: number; populari
   }, 0);
 }
 
-/** `null`, wenn die Vorlage keine eigene Regel hat. Delegierte Menschen nie mit Geld; Versprechen nie. */
+/** `null`, wenn die Vorlage keine eigene Regel hat. Delegierte Menschen nie mit Geld und nie mit Versprechen; KI-Klubs versprechen nur mit M8. */
 export function spielerKiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, delegiert: boolean): string | null {
   if (!KI_SPIELER.has(eintrag.katalogNr)) return null;
   const gm = getTeamGeneralManager(gameState, team.teamId)?.profile ?? null;
   const wahl = (eintrag.optionen ?? [])
-    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt" || f.art === "vormerken"))
+    .filter((o) => !o.folgen.some((f) => (f.art === "zusage" && (delegiert || !versprechenAktiv(gameState))) || f.art === "bleibt" || f.art === "vormerken"))
     .filter((o) => {
       const kosten = kostenVon(o.folgen);
       return kosten <= 0 || (!delegiert && (team.cash ?? 0) - kosten >= KI_KASSEN_POLSTER && istBezahlbar(gameState, team.teamId, o));

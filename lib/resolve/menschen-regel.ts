@@ -29,8 +29,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "freundschaft-moral" = Freunde, Rivalen und Abschiede wirken auf die Moral (M5, lib/morale/freundschaft-moral.ts)
  *   "derby" = Derbys mit Wirkung auf Fan-Stimmung und Moral (M4, lib/rivalries/derby.ts)
  *   "moral-verhalten" = Moral wirkt auf Training, Hilfe fuer Junge und Wechselwunsch (M9b, lib/morale/moral-verhalten.ts)
+ *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen"];
 
 export type MenschenRegel = "alt" | "neu";
 
