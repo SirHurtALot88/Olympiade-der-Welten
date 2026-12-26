@@ -40,7 +40,7 @@ function meldung(input: {
     ? [
         `${player.name} denkt an einen Wechsel. Die Stimmung ist seit Wochen am Boden.`,
         ...(grund ? [`Am meisten nagt: ${grund}.`] : []),
-        "Mehr Einsätze oder ein gutes Wort können den Wunsch noch drehen. Sonst bleibt er, auch beim nächsten Vertragsgespräch.",
+        "Mehr Einsätze können den Wunsch noch drehen. Sonst bleibt er, auch beim nächsten Vertragsgespräch.",
       ]
     : [`${player.name} hat den Wechselwunsch zurückgezogen. Die Stimmung stimmt wieder.`];
   return {
