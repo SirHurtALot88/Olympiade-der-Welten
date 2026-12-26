@@ -23,6 +23,8 @@ Zahlen sind Vorschläge und ungemessen (Rechnung über zehn Spieltage: `tests/fo
 - **Pause:** gesund, nicht eingesetzt, Form unter 50: Rückkehr zur Mitte 35 % statt 15 % je Spieltag.
 - **Formwoche:** höchstens zwei Spieler je Team und Spieltag, gesetzt vor der Wertung; +12 Form (über 50 weich weniger, bei 75 noch 6), dafür an
   diesem Spieltag nur der halbe Trainingszuwachs. Schreibweg `POST /api/training/formwoche`, noch ohne Bildschirm.
+- **Gewöhnung:** dieselbe Formwoche beim selben Spieler wirkt halb, ab der dritten ein Viertel (Training kostet weiter halb). Nach drei
+  Spieltagen ohne Formwoche wirkt sie wieder voll. Gilt für Mensch und KI; die KI setzt nur Spieler, bei denen sie voll wirkt.
 - **KI** (auch passive Klubs und delegiertes Training): Lieblingsdisziplin, Frische und Pause gelten von selbst; Formwoche für die zwei tiefsten
   gesunden Spieler mit Form ≤ 30, nach dem Spieltag für den nächsten. Der Mensch überschreibt.
 - Module `lib/morale/form-lenken.ts`, `lib/morale/formwoche.ts`, Schritt `lib/season/menschen/form.ts`. Jeder Anteil steht im Form-Verlauf (`s`).

@@ -6,14 +6,14 @@
  *   Lieblingsdisziplin  gespielt in einer der zwei Lieblings-Disziplinen der Saison: das Formziel steigt
  *   Frisch              gespielt und danach kaum erschöpft: das Formziel steigt
  *   Pause               nicht gespielt, gesund und im Tief: die Form kommt schneller zur Mitte zurück
- *   Formwoche           bis zu zwei Spieler je Spieltag (lib/morale/formwoche.ts); kostet Entwicklung
+ *   Formwoche           bis zu zwei Spieler je Spieltag (lib/morale/formwoche.ts); kostet Entwicklung, nutzt sich ab
  *
  * Gilt für Mensch und KI gleich und nur mit `menschenTeilAktiv(gameState, "form")`. Jeder Anteil steht im Form-Verlauf
  * (`s`), damit Begründung, Zerlegung und Form-Bilanz genau das zeigen, was gebucht wurde.
  * Die Zahlen sind Vorschläge aus dem Bauplan und ungemessen. Alle Werte sind Schritte, keine Deckel.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { formwocheAngesetzt } from "@/lib/morale/formwoche";
+import { formwocheAngesetzt, formwocheFaktor } from "@/lib/morale/formwoche";
 import {
   FORM_LERN_RATE,
   FORM_MORAL_NEUTRAL,
@@ -71,7 +71,9 @@ export function formLenkungFuerSpieltag(gameState: GameState, matchdayId: string
     } else if (!eingesetzt && !verletzt && vorher < FORM_MORAL_NEUTRAL) {
       anteile.p = (FORM_PAUSE_RUECKFALL_IM_TIEF - FORM_RUHE_RUECKFALL) * (FORM_MORAL_NEUTRAL - vorher);
     }
-    if (formwocheAngesetzt(gameState, { playerId, teamId, matchdayId })) anteile.w = formwochePunkte(form);
+    if (formwocheAngesetzt(gameState, { playerId, teamId, matchdayId })) {
+      anteile.w = formwochePunkte(form) * formwocheFaktor(gameState, playerId, matchdayId);
+    }
 
     // Der Reihe nach aufaddieren; an der Grenze 100 zählt nur, was wirklich ankommt (gezeigt = gebucht).
     let stand = form;

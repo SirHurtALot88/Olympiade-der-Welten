@@ -4,7 +4,7 @@ import { zerlegeFormAenderung } from "@/lib/lineups/nach-dem-spieltag";
 import { baueFormMeldungen } from "@/lib/lineups/form-moral-anzeige";
 import { formLenkungFuerSpieltag, formwochePunkte } from "@/lib/morale/form-lenken";
 import { advancePlayerFormState } from "@/lib/morale/form-moral-modifikator";
-import { kiFormwochenSetzen, setzeFormwoche } from "@/lib/morale/formwoche";
+import { formwocheFaktor, kiFormwochenSetzen, setzeFormwoche } from "@/lib/morale/formwoche";
 import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
 
 const SAISON = "season-1";
@@ -144,6 +144,22 @@ describe("Form lenken (M9a, Teil form)", () => {
     expect(formwochePunkte(100)).toBe(0);
   });
 
+  it("Gewöhnung: halb, dann ein Viertel; nach drei Spieltagen ohne wieder voll; die KI zahlt nicht für halbe Wirkung", () => {
+    const mit = (tage: number[], matchdayId: string, form = 20) => {
+      const gs = stand([{ id: "a", team: "ki", form }], { matchdayId });
+      gs.seasonState.formwochen = tage.map((t) => ({ seasonId: SAISON, matchdayId: `md-${t}`, teamId: "ki", playerId: "a" }));
+      return gs;
+    };
+    expect(formwocheFaktor(mit([], "md-5"), "a", "md-5")).toBe(1);
+    expect(formwocheFaktor(mit([4], "md-5"), "a", "md-5")).toBe(0.5);
+    expect(formwocheFaktor(mit([3, 4], "md-5"), "a", "md-5")).toBe(0.25);
+    expect(formwocheFaktor(mit([2], "md-5"), "a", "md-5")).toBe(0.5); // zwei Spieltage ohne
+    expect(formwocheFaktor(mit([1], "md-5"), "a", "md-5")).toBe(1); // drei Spieltage ohne
+    expect(zeile(werte(mit([4, 5], "md-5"), "md-5"), "a").verlauf!.at(-1)!.s).toMatchObject({ w: 6 });
+    expect(kiFormwochenSetzen(mit([4], "md-5")).seasonState.formwochen).toHaveLength(1);
+    expect(kiFormwochenSetzen(mit([1], "md-5")).seasonState.formwochen).toHaveLength(2);
+  });
+
   it("KI und delegiertes Training wählen die zwei tiefsten, der selbst planende Mensch bleibt unberührt", () => {
     const kader = (team: string) => [
       { id: `${team}-1`, team, form: 29 },
@@ -187,14 +203,17 @@ describe("Form lenken (M9a, Teil form)", () => {
     for (const fall of faelle) {
       let form = fall.start;
       const verlauf = [form];
+      let formwochen: NonNullable<GameState["seasonState"]["formwochen"]> = [];
       for (let tag = 1; tag <= 10; tag++) {
         const matchdayId = `md-${tag}`;
         const spielt: Record<string, string> = fall.spielt ? { a: fall.spielt === "liebling" ? lieblingVon("a") : fremdVon("a") } : {};
         let gs = stand([{ id: "a", team: "mensch", form, fatigue: fall.fatigue }], { spielt, matchdayId });
+        gs.seasonState.formwochen = formwochen;
         if (fall.formwoche?.includes(tag)) {
           const gesetzt = setzeFormwoche(gs, { teamId: "mensch", playerIds: ["a"] });
           if (!gesetzt.ok) throw new Error(gesetzt.fehler);
           gs = gesetzt.gameState;
+          formwochen = gs.seasonState.formwochen ?? [];
         }
         form = werte(gs, matchdayId)[0]!.form;
         verlauf.push(form);

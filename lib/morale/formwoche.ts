@@ -19,6 +19,34 @@ export const FORMWOCHE_TRAININGS_FAKTOR = 0.5;
 /** Die KI setzt eine Formwoche erst bei einem Tief: Form höchstens so hoch (am Abbild vom 26.12. etwa jeder zwanzigste, so bleibt der Trainingsverlust der Liga klein). */
 export const FORMWOCHE_KI_BIS_FORM = 30;
 
+/** So viele Spieltage ohne Formwoche, und sie wirkt beim selben Spieler wieder voll. */
+export const FORMWOCHE_ERHOLUNG_SPIELTAGE = 3;
+
+/**
+ * GEWÖHNUNG (26.12.): dieselbe Stufung wie bei den Ereignis-Briefen (`gewoehnungsFaktor`). Jede Formwoche desselben Spielers,
+ * zwischen denen weniger als `FORMWOCHE_ERHOLUNG_SPIELTAGE` Spieltage Pause liegen, zählt als Wiederholung: die zweite wirkt
+ * halb, ab der dritten ein Viertel. Nur die Form nutzt sich ab, der Preis im Training bleibt.
+ */
+export function formwocheFaktor(gameState: GameState, playerId: string, matchdayId: string): number {
+  const seasonId = gameState.season.id;
+  const nummer = (id: string) => gameState.season.matchdayIds?.indexOf(id) ?? -1;
+  const jetzt = nummer(matchdayId);
+  if (jetzt < 0) return 1;
+  const frueher = (gameState.seasonState.formwochen ?? [])
+    .filter((e) => e.seasonId === seasonId && e.playerId === playerId)
+    .map((e) => nummer(e.matchdayId))
+    .filter((i) => i >= 0 && i < jetzt)
+    .sort((a, b) => b - a);
+  let wiederholungen = 0;
+  let zuletzt = jetzt;
+  for (const i of frueher) {
+    if (zuletzt - i > FORMWOCHE_ERHOLUNG_SPIELTAGE) break;
+    wiederholungen += 1;
+    zuletzt = i;
+  }
+  return wiederholungen === 0 ? 1 : wiederholungen === 1 ? 0.5 : 0.25;
+}
+
 /** Ist für diesen Spieler an diesem Spieltag eine Formwoche angesetzt (und gilt die Regel)? */
 export function formwocheAngesetzt(
   gameState: GameState,
@@ -99,7 +127,10 @@ function kiEntscheidet(gameState: GameState, teamId: string): boolean {
   return settings?.controlMode !== "manual" || isBereichDelegiert(settings, "training");
 }
 
-/** KI-Wahl für den offenen Spieltag: die tiefsten gesunden Spieler mit Form im Tief, höchstens zwei je Team. */
+/**
+ * KI-Wahl für den offenen Spieltag: die tiefsten gesunden Spieler mit Form im Tief, höchstens zwei je Team. Wer noch an
+ * eine Formwoche gewöhnt ist, bleibt außen vor (voller Preis für halbe Wirkung).
+ */
 export function kiFormwochenSetzen(gameState: GameState): GameState {
   const matchdayId = offenerFormwochenSpieltag(gameState);
   if (!matchdayId || !menschenTeilAktiv(gameState, "form", matchdayId)) return gameState;
@@ -110,6 +141,7 @@ export function kiFormwochenSetzen(gameState: GameState): GameState {
   for (const roster of gameState.rosters) {
     const wert = form.get(roster.playerId);
     if (wert == null || wert > FORMWOCHE_KI_BIS_FORM || ausfall.has(roster.playerId)) continue;
+    if (formwocheFaktor(gameState, roster.playerId, matchdayId) < 1) continue;
     const liste = jeTeam.get(roster.teamId) ?? [];
     liste.push({ playerId: roster.playerId, form: wert });
     jeTeam.set(roster.teamId, liste);
