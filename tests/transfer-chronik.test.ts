@@ -139,7 +139,7 @@ describe("Transferchronik: Art, Fenster, Herkunft", () => {
   });
   it("Fenster Vor, Mitte, Nach oder Spieltag", () => {
     expect(chronikFenster(z({ spieltag: 1 }), 10)).toBe("Vor Saison");
-    expect(chronikFenster(z({ spieltag: 11 }), 10)).toBe("Mitte · ST 10");
+    expect(chronikFenster(z({ spieltag: 11 }), 10)).toBe("Saisonmitte");
     expect(chronikFenster(z({ spieltag: 6 }), 10)).toBe("ST 6");
     expect(chronikFenster(z({ art: "vertragsende", spieltag: 20 }), 10)).toBe("Nach Saison");
     expect(chronikFensterSortierwert(z({ spieltag: 6 }))).toBeLessThan(chronikFensterSortierwert(z({ art: "vertragsende" })));

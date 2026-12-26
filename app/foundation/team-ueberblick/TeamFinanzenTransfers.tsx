@@ -135,7 +135,8 @@ function ChronikTabelle({
   ) => { src: string | null; initials: string } | null;
 }) {
   const spalten = {
-    saison: { wert: (z: ChronikZeile) => z.saisonNr, standard: "ab" as const },
+    // Innerhalb einer Saison nach Zeitpunkt: vor der Saison, Spieltage, Saisonmitte, nach der Saison.
+    saison: { wert: (z: ChronikZeile) => z.saisonNr * 1000 + (z.wann === "Vor Saison" ? 0 : z.wann === "Nach Saison" ? 999 : z.wann === "Saisonmitte" ? 500 : Number(z.wann.replace(/\D/g, "")) * 40), standard: "ab" as const },
     name: { wert: (z: ChronikZeile) => z.name, standard: "auf" as const },
     mw: { wert: (z: ChronikZeile) => z.mwDamals },
     betrag: { wert: (z: ChronikZeile) => z.betrag },
@@ -182,7 +183,7 @@ function ChronikTabelle({
     >
       <div className="tue-ch">
         <div className="tue-ch__zeile tue-ch__kopf">
-          {th("saison", "Saison", "Saison des Wechsels", true)}
+          {th("saison", "Wann", "Saison und Zeitpunkt des Wechsels", true)}
           {th("name", "Spieler", "Name", true)}
           <span className="tue-th l">{zugang ? "Von" : "An"}</span>
           {th("mw", "MW", "Marktwert zum Zeitpunkt des Wechsels")}
@@ -209,7 +210,10 @@ function ChronikTabelle({
                 className="tue-ch__zeile"
                 data-testid="tue-chronikzeile"
               >
-                <b className="bc-t">S{t.saisonNr}</b>
+                <span className="tue-ch__wann">
+                  <b className="bc-t">S{t.saisonNr}</b>
+                  <small>{t.wann}</small>
+                </span>
                 <button
                   type="button"
                   className="tue-ch__sp"

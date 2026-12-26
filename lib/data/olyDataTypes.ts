@@ -4020,6 +4020,8 @@ export type TransferHistoryEntry = {
   transferType: "buy" | "sell" | "contract_exit";
   fromTeamId: string | null;
   toTeamId: string | null;
+  /** Verkauf ins Ausland: der Klub, der gekauft hat (`toTeamId` bleibt `null`). Nur fuer die Anzeige (`wechsel-wege.ts`). */
+  zielKlubId?: string | null;
   fee: number;
   /** Buyout-Kosten (Restgehalt-Ablösung), die vom Bruttoerlös (fee) abgezogen wurden. Nur bei transferType "sell". */
   buyoutCost?: number | null;

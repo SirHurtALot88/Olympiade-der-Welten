@@ -25,7 +25,7 @@ import { achseDerDisziplin, ligaFeldJeKader, sichtbarerWert, type NebelStufe, ty
 import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
-import { baueTransferChronik, chronikArt, saisonNr } from "@/lib/foundation/transfer-chronik";
+import { baueTransferChronik, chronikArt, chronikFenster, chronikMitteSpieltag, saisonNr } from "@/lib/foundation/transfer-chronik";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
 import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
@@ -97,6 +97,8 @@ export type UeberblickTransfer = {
   playerId: string;
   name: string;
   saisonNr: number;
+  /** Wann in der Saison: „Vor Saison“, „Saisonmitte“, „Nach Saison“ oder „ST n“. */
+  wann: string;
   gegenueber: string;
   abloese: number;
   mwDamals: number;
@@ -339,6 +341,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       playerId: z.playerId,
       name: z.name,
       saisonNr: nr,
+      wann: chronikFenster(z, chronikMitteSpieltag(gameState)),
       gegenueber: z.vonAn.text,
       abloese: z.abloese,
       mwDamals: z.mwDamals,

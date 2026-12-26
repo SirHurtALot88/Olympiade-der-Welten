@@ -42,6 +42,8 @@ import {
 import {
   baueTransferChronik,
   chronikArt,
+  chronikFenster,
+  chronikMitteSpieltag,
   saisonNr,
   type ChronikGuvZeile,
   type ChronikSaison,
@@ -642,6 +644,8 @@ export type FinTransfer = {
   playerId: string;
   name: string;
   saisonNr: number;
+  /** Wann in der Saison: „Vor Saison“, „Saisonmitte“, „Nach Saison“ oder „ST n“. */
+  wann: string;
   gegenueberId: string | null;
   gegenueber: string;
   mwDamals: number;
@@ -851,6 +855,7 @@ export function baueTeamFinanzen(
     wert: z.wert,
   });
 
+  const mitteSpieltag = chronikMitteSpieltag(gameState);
   const transfers: FinTransfer[] = jeSaisonOeff
     .flatMap((s) => s.zeilen.map((z) => ({ z, nr: s.nr })))
     .sort((a, b) =>
@@ -867,6 +872,7 @@ export function baueTeamFinanzen(
       playerId: z.playerId,
       name: z.name,
       saisonNr: nr,
+      wann: chronikFenster(z, mitteSpieltag),
       gegenueberId: z.vonAn.teamId,
       gegenueber: z.vonAn.text,
       mwDamals: z.mwDamals,

@@ -46,6 +46,10 @@ export type KarriereZeile = {
   logoUrl: string | null;
   /** Mehrere Teams in derselben Saison (Wechsel zur Mitte). */
   teamTeile: Array<{ name: string; einsaetze: number; pp: number }> | null;
+  /** Wechsel in der laufenden Saison: „bis Saisonmitte“ bzw. „ab Saisonmitte“; dann steht je Verein eine Zeile. */
+  zeitraum?: string | null;
+  /** Saisonweite Werte (Marktwert, Gehalt, MVS, Karten) stehen in einer anderen Zeile derselben Saison. */
+  teilzeile?: boolean;
   liga: "L1" | "L2" | null;
   platz: number | null;
   einsaetze: number | null;

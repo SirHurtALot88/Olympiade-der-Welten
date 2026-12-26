@@ -123,6 +123,8 @@ export const verletzungsEintraege = (daten: KarriereDaten, filter: (v: KarriereD
 
 const vorErfassung = "Für diese Saison nicht gespeichert.";
 const imAusland = "Im Ausland wird nicht über beide Welten gerankt.";
+/** Fehlt ein Wert nur, weil er bei einem Wechsel in der Saison in der anderen Zeile steht, sagt der Hover das. */
+const fehlt = (z: KarriereZeile, sonst = vorErfassung) => (z.teilzeile ? "Steht für die ganze Saison in der Zeile des heutigen Vereins." : sonst);
 
 function platzHover(z: SichtZeile, feld: Platzfeld, c: Ctx): ReactNode {
   const x = z[feld];
@@ -222,7 +224,7 @@ const teamHover = (z: SichtZeile) => (
     titel={z.teamName ?? "Kein Team"}
     schild={saisonKurz(z)}
     eintraege={(z.teamTeile ?? []).map((t) => ({ text: t.name, rechts: `${t.einsaetze} Eins. · ${de(t.pp)} PP` }))}
-    hinweis={z.ort === "ausland" ? "Saison bei einem Auslandsklub." : z.ort === "frei" ? "Ohne Verein." : z.ort === "unbekannt" ? "Wo er in dieser Saison war, ist nicht gespeichert." : z.teamTeile ? "Wechsel in der Saison." : undefined}
+    hinweis={z.ort === "ausland" ? "Saison bei einem Auslandsklub." : z.ort === "frei" ? "Ohne Verein." : z.ort === "unbekannt" ? "Wo er in dieser Saison war, ist nicht gespeichert." : z.teamTeile ? "Wechsel in der Saison." : z.zeitraum ? `Bei diesem Verein ${z.zeitraum}.` : undefined}
   />
 );
 
@@ -259,6 +261,7 @@ const SPALTEN: Spalte[] = [
         <PassendText as="span" mindest={0.7} className="kr-passt">
           {z.teamName ?? (z.ort === "frei" ? "ohne Verein" : "–")}
           {z.teamTeile ? <small> +{z.teamTeile.length - 1}</small> : null}
+          {z.zeitraum ? <small> {z.zeitraum}</small> : null}
         </PassendText>
       </Tipp>
     ),
@@ -360,7 +363,7 @@ const SPALTEN: Spalte[] = [
     best: { wert: (z) => z.ppRang, richtung: -1 },
     zelle: (z) => (
       <Tipp
-        inhalt={<Liste titel={`PP-Rang · ${saisonKurz(z)}`} hinweis={z.ppRang == null ? (z.ort === "ausland" ? imAusland : z.einsaetze === 0 ? "Ohne Einsatz kein Platz." : vorErfassung) : `Platz ${z.ppRang} von ${z.ppRangVon} Spielern mit Punkten, beide Ligen.`} />}
+        inhalt={<Liste titel={`PP-Rang · ${saisonKurz(z)}`} hinweis={z.ppRang == null ? (z.ort === "ausland" ? imAusland : z.einsaetze === 0 ? "Ohne Einsatz kein Platz." : fehlt(z)) : `Platz ${z.ppRang} von ${z.ppRangVon} Spielern mit Punkten, beide Ligen.`} />}
       >
         {z.ppRang == null ? <Nix /> : (
           <>
@@ -390,7 +393,7 @@ const SPALTEN: Spalte[] = [
         inhalt={
           <Liste
             titel={`Stärke · ${saisonKurz(z)}`}
-            hinweis={z.staerkeVerdeckt ? "Erst nach dem Scouting sichtbar." : z.staerke == null ? vorErfassung : `Echter Schnitt der 12 Attribute: ${de(z.staerkeRoh)}. ${z.laeuft ? "Stand heute." : "Stand am Saisonende."}`}
+            hinweis={z.staerkeVerdeckt ? "Erst nach dem Scouting sichtbar." : z.staerke == null ? fehlt(z) : `Echter Schnitt der 12 Attribute: ${de(z.staerkeRoh)}. ${z.laeuft ? "Stand heute." : "Stand am Saisonende."}`}
           />
         }
       >
@@ -414,7 +417,7 @@ const SPALTEN: Spalte[] = [
     zelle: (z, c) => {
       const vor = c.vorige.get(z.key);
       return (
-        <Tipp inhalt={<Liste titel={`Marktwert · ${saisonKurz(z)}`} hinweis={z.marktwert == null ? vorErfassung : z.mwSpanne ? "Fremder Spieler: nur die Spanne." : z.laeuft ? "Stand heute." : "Stand am Saisonende."} />}>
+        <Tipp inhalt={<Liste titel={`Marktwert · ${saisonKurz(z)}`} hinweis={z.marktwert == null ? fehlt(z) : z.mwSpanne ? "Fremder Spieler: nur die Spanne." : z.laeuft ? "Stand heute." : "Stand am Saisonende."} />}>
           {z.mwText ?? <Nix />}
           {z.mwSpanne || vor?.mwSpanne ? null : delta(z.marktwert, vor?.marktwert)}
         </Tipp>
@@ -432,7 +435,7 @@ const SPALTEN: Spalte[] = [
     erklaerung: "Gehalt je Saison",
     sort: (z) => z.gehalt,
     zelle: (z, c) => (
-      <Tipp inhalt={<Liste titel={`Gehalt · ${saisonKurz(z)}`} hinweis={z.gehalt == null ? ((z as SichtZeile).gehaltVerdeckt ? "Nicht aufgedeckt." : z.ort === "frei" ? "Ohne Verein kein Gehalt." : vorErfassung) : `${de(z.gehalt, 2)} C je Saison · ${de(gehaltJeSpieltag(z.gehalt), 2)} C je Spieltag`} />}>
+      <Tipp inhalt={<Liste titel={`Gehalt · ${saisonKurz(z)}`} hinweis={z.gehalt == null ? ((z as SichtZeile).gehaltVerdeckt ? "Nicht aufgedeckt." : z.ort === "frei" ? "Ohne Verein kein Gehalt." : fehlt(z)) : `${de(z.gehalt, 2)} C je Saison · ${de(gehaltJeSpieltag(z.gehalt), 2)} C je Spieltag`} />}>
         {z.gehalt == null ? <Nix /> : `${de(z.gehalt, 2)} C`}
         {delta(z.gehalt, c.vorige.get(z.key)?.gehalt, 2, true)}
       </Tipp>
@@ -511,7 +514,7 @@ const SPALTEN: Spalte[] = [
     erklaerung: "Schiedsrichter: Gelb, Zeitstrafe, Rot",
     sort: (z) => (z.karten ? z.karten.gelb + 2 * z.karten.zeit + 5 * z.karten.rot : null),
     zelle: (z) => (
-      <Tipp inhalt={<Liste titel={`Karten · ${saisonKurz(z)}`} eintraege={z.karten ? kartenEintraege(z.karten) : []} hinweis={z.karten ? "Rot oder 5 Gelbe (Zeitstrafen zählen mit) sperren für einen Spieltag." : z.ort === "ausland" ? "Im Ausland gibt es keine Karten." : "In dieser Saison gab es noch keine Schiedsrichter-Wertung."} />}>
+      <Tipp inhalt={<Liste titel={`Karten · ${saisonKurz(z)}`} eintraege={z.karten ? kartenEintraege(z.karten) : []} hinweis={z.karten ? "Rot oder 5 Gelbe (Zeitstrafen zählen mit) sperren für einen Spieltag." : z.ort === "ausland" ? "Im Ausland gibt es keine Karten." : fehlt(z, "In dieser Saison gab es noch keine Schiedsrichter-Wertung.")} />}>
         {karten(z.karten)}
       </Tipp>
     ),
