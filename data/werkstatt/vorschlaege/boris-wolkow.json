@@ -1,0 +1,235 @@
+{
+ "format": 1,
+ "status": "zur_pruefung",
+ "bild": "vorhanden",
+ "original": "originale/boris-wolkow.md",
+ "name": "Boris Wolkow",
+ "gender": "m",
+ "race": "Human",
+ "className": "Sprinter",
+ "subclasses": [
+  "Controller"
+ ],
+ "alignment": "R-N",
+ "traitsPositive": [
+  "Disciplined",
+  "Ambitious"
+ ],
+ "traitsNegative": [
+  "Egomaniac",
+  "Renegade",
+  "Obsessive"
+ ],
+ "height": 6,
+ "stufen": {
+  "power": 4,
+  "speed": 5,
+  "mental": 4,
+  "social": 3
+ },
+ "stufenVon": "aus dem Text",
+ "abgeleitet": [
+  "Unterklasse",
+  "Gesinnung",
+  "Eigenschaften",
+  "Zahlen je Bereich",
+  "Größe"
+ ],
+ "attributes": {
+  "power": 60,
+  "health": 58,
+  "stamina": 70,
+  "speed": 98,
+  "dexterity": 70,
+  "intelligence": 50,
+  "awareness": 70,
+  "determination": 90,
+  "will": 88,
+  "charisma": 56,
+  "spirit": 30,
+  "torment": 54
+ },
+ "belege": [
+  {
+   "feld": "race",
+   "wert": "Human",
+   "zitat": "humanoider Charakter",
+   "grund": "Nichts im Text spricht für ein anderes Wesen"
+  },
+  {
+   "feld": "gender",
+   "wert": "m",
+   "zitat": "Ein männlicher",
+   "grund": ""
+  },
+  {
+   "feld": "className",
+   "wert": "Sprinter",
+   "zitat": "Er ist ein geborener Sprinter",
+   "grund": ""
+  },
+  {
+   "feld": "alignment",
+   "wert": "R-N",
+   "zitat": "mangelnde Disziplin sind ihm zuwider",
+   "grund": "Strenge Regeln für sich und andere, weder gut noch böse"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Controller",
+   "zitat": "willensstark, kontrollierend",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Disciplined",
+   "zitat": "eiserne Disziplin",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Ambitious",
+   "zitat": "extrem ehrgeizig",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Egomaniac",
+   "zitat": "ausgeprägtem Alpha-Männchen-Komplex",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Renegade",
+   "zitat": "seine Unfähigkeit, sich unterzuordnen",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Obsessive",
+   "zitat": "Sein gesamtes Leben dreht sich um",
+   "grund": ""
+  },
+  {
+   "feld": "power",
+   "wert": 60,
+   "zitat": "Sein gigantischer, beinahe kugelförmiger Oberkörper",
+   "grund": ""
+  },
+  {
+   "feld": "health",
+   "wert": 58,
+   "zitat": "steht er unbeirrt dort",
+   "grund": "Regen macht ihm nichts aus, die Beine sind aber dünn"
+  },
+  {
+   "feld": "stamina",
+   "wert": 70,
+   "zitat": "kompromissloser Leistungssportler",
+   "grund": ""
+  },
+  {
+   "feld": "speed",
+   "wert": 98,
+   "zitat": "geradezu absurde Explosivkraft",
+   "grund": ""
+  },
+  {
+   "feld": "dexterity",
+   "wert": 70,
+   "zitat": "eine erstaunliche Beweglichkeit",
+   "grund": ""
+  },
+  {
+   "feld": "intelligence",
+   "wert": 50,
+   "annahme": true,
+   "grund": "Zum Denken steht nichts im Text, deshalb die Mitte"
+  },
+  {
+   "feld": "awareness",
+   "wert": 70,
+   "zitat": "als würde er pausenlos die Leistungsfähigkeit anderer Menschen beurteilen",
+   "grund": ""
+  },
+  {
+   "feld": "determination",
+   "wert": 90,
+   "zitat": "bereit sind, für ihren sportlichen Erfolg alles zu opfern",
+   "grund": ""
+  },
+  {
+   "feld": "will",
+   "wert": 88,
+   "zitat": "extrem ehrgeizig, willensstark",
+   "grund": ""
+  },
+  {
+   "feld": "charisma",
+   "wert": 56,
+   "zitat": "Unter seiner Führung entstehen äußerst disziplinierte",
+   "grund": "Führt gut, ist aber nicht beliebt"
+  },
+  {
+   "feld": "spirit",
+   "wert": 30,
+   "zitat": "allerdings ausschließlich dann, wenn er selbst dessen Anführer ist",
+   "grund": ""
+  },
+  {
+   "feld": "torment",
+   "wert": 54,
+   "zitat": "verlangt von anderen dieselbe bedingungslose Opferbereitschaft",
+   "grund": "Hart zu sich und anderen, aber nicht grausam"
+  }
+ ],
+ "uebersetzt": [
+  {
+   "ramona": "geborener Sprinter",
+   "spiel": "Klasse Sprinter",
+   "grund": ""
+  },
+  {
+   "ramona": "kontrollierend",
+   "spiel": "Unterklasse Controller",
+   "grund": "Trainer oder Anführer gibt es als Unterklasse nicht"
+  },
+  {
+   "ramona": "Unfähigkeit, sich unterzuordnen",
+   "spiel": "schlechte Seite Aufsässig",
+   "grund": ""
+  },
+  {
+   "ramona": "Alpha-Männchen-Komplex",
+   "spiel": "schlechte Seite Selbstverliebt",
+   "grund": ""
+  },
+  {
+   "ramona": "Sein gesamtes Leben dreht sich um",
+   "spiel": "schlechte Seite Besessen",
+   "grund": ""
+  }
+ ],
+ "unsicher": [
+  "Teamgeist ist niedrig, Ausstrahlung mittel: Er führt gut, ordnet sich aber nicht unter. Einen eigenen Wert fürs Führen gibt es im Spiel nicht.",
+  "Controller ist das Nächste zu „kontrollierend“. Trainer oder Anführer gibt es als Unterklasse nicht.",
+  "Ausdauer, Denken und Größe sind geschätzt. Im Bild wirkt er wie ein großer Mensch."
+ ],
+ "kurztext": "Wer Boris Wolkow stehen sieht, traut ihm keinen Sprint zu: riesiger Oberkörper, dünne Beine. Dann rennt er los, und die Frage ist erledigt. Er hat vier Ex-Frauen und neun Kinder, und alle neun sind auf Sportinternaten oder Sporthochschulen. Eine Mannschaft führt er streng und gut, nur unterordnen kann er sich nicht. Der zweite Platz ist für ihn der erste Verlierer.",
+ "kurzzeile": "Sprinter mit neun Kindern auf Sportschulen, für den nur der erste Platz zählt",
+ "beziehungen": [],
+ "ort": {
+  "ort": "Leere Tribüne einer Laufbahn im Regen",
+  "grund": "So steht es in Ramonas Text."
+ },
+ "bildPrompt": "Male human athlete with extremely top-heavy proportions: gigantic, almost spherical upper body, enormous shoulders and voluminous arms, very thin legs, comparatively tiny head. Completely bald, long slightly asymmetric pale head, extremely long fleshy nose sticking straight out with a rounded tip, protruding round ears, sunken cheeks, angular chin, visible pores and fine wrinkles. Small deep-set eyes under heavy half-closed lids and strong brow ridges, thin pressed lips, corners of the mouth pulled down. Uncompromising, critical, permanently dissatisfied, never smiling.\nHugely padded royal-blue sports jacket with zipped collar and bunched hood, covered in oversized hot-pink pole stars with long pointed rays, matching tapered sports trousers, white ribbed socks with blue and pink stripes, chunky retro running shoes in blue and pink, black gloves with white skeleton print. Large boxy sports bag on a wide blue strap at hip height, pink zips, pink stars and two big angry eyes on the front.\nStanding with crossed arms and legs slightly apart, full figure with shoes visible.\nSetting: the empty wet grandstand of a gloomy modern running track, heavy dark grey rain clouds, raindrops on his bald head and jacket, wet lanes reflecting dim floodlight.\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "bildDatei": "bilder/boris-wolkow.jpg",
+ "bildSpiel": "bilder/boris-wolkow-spiel.jpg",
+ "bildKlein": "bilder/boris-wolkow-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.3987,
+  "y": 0.008,
+  "kante": 0.1754
+ },
+ "eingespieltAm": "2026-12-26T17:14:33.439Z"
+}
