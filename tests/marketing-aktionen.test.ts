@@ -11,11 +11,11 @@ import { ereignisEintraege, ereignisMoralPunkte, ereignisKasseJeTeam } from "@/l
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { marketingAktionenNachSpieltag, kiWaehltAktionen, rechneWerbetopfAb } from "@/lib/marketing/marketing-aktionen-takt";
-import { aktionsLage, marketingAngebote, waehleMarketingAktion } from "@/lib/marketing/marketing-aktionen";
-import { blockEnde, blockVon, trikotAufschlagFuer } from "@/lib/marketing/marketing-aktionen-buch";
+import { aktionsLage, marketingAngebote, werbetopfJeLiga, waehleMarketingAktion } from "@/lib/marketing/marketing-aktionen";
+import { blockEnde, blockVon, marketingGehaltsAufschlagFuer } from "@/lib/marketing/marketing-aktionen-buch";
 import { buildMarketingAktionMeldungen } from "@/lib/marketing/marketing-aktionen-meldung";
 import { stempleMarketingBeimAnlegen } from "@/lib/marketing/marketing-regel";
-import { stempleMarketingAktionen } from "@/lib/resolve/marketing-aktionen";
+import { stempleMarketingAktionen, stempleMarketingAktionenNeuesSpiel } from "@/lib/resolve/marketing-aktionen";
 
 const anlass = vi.hoisted(() => ({
   punkte: [] as Array<{ performanceId: string; teamId: string; playerId: string; disciplineId: string; matchdayId: string; points: number }>,
@@ -57,7 +57,7 @@ function stand(): GameState {
     },
   };
   const gestempelt = stempleMarketingBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(basis));
-  return stempleMarketingAktionen(stempleArenaBeimAnlegen(gestempelt));
+  return stempleMarketingAktionenNeuesSpiel(stempleArenaBeimAnlegen(gestempelt));
 }
 
 const amTag = (gs: GameState, tag: number): GameState => ({ ...gs, matchdayState: { ...gs.matchdayState, matchdayId: gs.season.matchdayIds![tag - 1]! } });
@@ -99,13 +99,11 @@ describe("Bloecke und Regel", () => {
     expect(aktionsLage(alt, a)).toBeNull();
   });
 
-  it("laufender Spielstand: ab dem naechsten Spieltag, der offene Block ist waehlbar", () => {
+  it("laufender Spielstand bleibt ohne Aktionen (nur neue Spiele)", () => {
     const gs = stand();
-    const gespielt = amTag(
-      { ...gs, seasonState: { ...gs.seasonState, marketingAktionen: undefined, matchdayResults: gs.season.matchdayIds!.slice(0, 12).map((matchdayId) => ({ seasonId: gs.season.id, matchdayId })) as never } },
-      13,
-    );
-    expect(aktionsLage(stempleMarketingAktionen(gespielt), teamVon(gs, 0))).toMatchObject({ block: 4, bis: 16, offen: true });
+    const ohne = { ...gs, seasonState: { ...gs.seasonState, marketingAktionen: undefined } };
+    expect(aktionsLage(stempleMarketingAktionen(ohne), teamVon(gs, 0))).toBeNull();
+    expect(aktionsLage(ohne, teamVon(gs, 0))).toBeNull();
   });
 });
 
@@ -193,6 +191,32 @@ describe("Anlaesse", () => {
   });
 });
 
+describe("Gesicht und Gehalt", () => {
+  it("jede Wahl hat einen Preis: 5 % mehr Gehaltsforderung beim eigenen Klub", () => {
+    const gs = stand();
+    const a = teamVon(gs, 0);
+    const spieler = gs.rosters.find((r) => r.teamId === a)!.playerId;
+    const angebot = marketingAngebote(gs, a).find((x) => x.id === "gesicht")!;
+    expect(angebot.spielerWahl!.every((w) => w.preisZusatz.includes("5 % mehr Gehalt"))).toBe(true);
+    const nach = waehle(gs, a, "gesicht", spieler);
+    expect(ereignisEintraege(nach)[0]!.text![1]).toContain("5 % mehr Gehalt");
+    expect(marketingGehaltsAufschlagFuer(nach, a, spieler)).toBe(0.05);
+    expect(marketingGehaltsAufschlagFuer(nach, teamVon(gs, 1), spieler)).toBe(0);
+  });
+});
+
+describe("Werbetopf-Anzeige", () => {
+  it("Stand jetzt ist genau das, was der Ausgleich bucht", () => {
+    const gs = stand();
+    const a = teamVon(gs, 0);
+    const nach = waehle(gs, a, "sponsorenabend");
+    const liga = werbetopfJeLiga(nach, 1).find((l) => l.teamIds.includes(a))!;
+    const erwartet = liga.centJeKlub[liga.teamIds.indexOf(a)]! / 100;
+    const fertig = rechneWerbetopfAb(nach, { block: 1 });
+    expect(kasse(fertig, a)).toBeCloseTo(kasse(nach, a) - erwartet, 2);
+  });
+});
+
 describe("Sondertrikot und Gehalt", () => {
   it("10 % mehr beim naechsten Vertrag mit dem Klub, auch im Saisonwechsel danach, auch ohne Forderungs-Stempel", () => {
     const gs = amTag(stand(), 9);
@@ -201,18 +225,18 @@ describe("Sondertrikot und Gehalt", () => {
     const mit = { ...gs, seasonState: { ...gs.seasonState, playerDisciplinePerformances: [{ id: "p1", erwartetePp: 0.5 }] as never } };
     anlass.punkte.push({ performanceId: "p1", teamId: a, playerId: player.id, disciplineId: "basketball", matchdayId: gs.season.matchdayIds![5]!, points: 4.6 });
     const nach = waehle(mit, a, "trikot");
-    expect(trikotAufschlagFuer(nach, a, player.id)).toBe(0.1);
-    expect(trikotAufschlagFuer(nach, teamVon(gs, 1), player.id)).toBe(0);
-    const eingabe = forderungAufschlagEingabeFuer(nach, player, { teamId: a, trikotTeamId: a })!;
+    expect(marketingGehaltsAufschlagFuer(nach, a, player.id)).toBe(0.1);
+    expect(marketingGehaltsAufschlagFuer(nach, teamVon(gs, 1), player.id)).toBe(0);
+    const eingabe = forderungAufschlagEingabeFuer(nach, player, { teamId: a, marketingTeamId: a })!;
     const erg = wendeForderungAufschlagAn(10, eingabe);
-    expect(erg.forderung).toBeCloseTo(10 * wendeForderungAufschlagAn(1, { ...eingabe, trikot: 0 }).faktor * 1.1, 6);
-    expect(erg.zeilen.at(-1)).toMatchObject({ key: "trikot", label: "Sondertrikot", pct: 0.1 });
+    expect(erg.forderung).toBeCloseTo(10 * wendeForderungAufschlagAn(1, { ...eingabe, marketing: 0 }).faktor * 1.1, 6);
+    expect(erg.zeilen.at(-1)).toMatchObject({ key: "marketing", label: "Bekannter Name", pct: 0.1 });
     // Kauf-Forderung (ohne Verlaengerung) bleibt unberuehrt.
-    expect(forderungAufschlagEingabeFuer(nach, player, { teamId: a })?.trikot).toBeUndefined();
+    expect(forderungAufschlagEingabeFuer(nach, player, { teamId: a })?.marketing).toBeUndefined();
     const neueSaison = { ...nach, season: { ...nach.season, id: "season-2" }, seasonState: { ...nach.seasonState, seasonId: "season-2", matchdayResults: [] } };
-    expect(trikotAufschlagFuer(neueSaison, a, player.id)).toBe(0.1);
+    expect(marketingGehaltsAufschlagFuer(neueSaison, a, player.id)).toBe(0.1);
     const gestartet = { ...neueSaison, seasonState: { ...neueSaison.seasonState, matchdayResults: [{ seasonId: "season-2" }] as never } };
-    expect(trikotAufschlagFuer(gestartet, a, player.id)).toBe(0);
+    expect(marketingGehaltsAufschlagFuer(gestartet, a, player.id)).toBe(0);
   });
 });
 
@@ -243,7 +267,7 @@ describe("KI, Delegation, Hinweis", () => {
     for (const tag of [1, 5, 9, 13, 17]) {
       const nach = kiWaehltAktionen(amTag(delegiert, tag), { saveId: "s", spieltag: tag, auchDelegierte: true });
       const eigene = ereignisEintraege(nach).find((e) => e.teamId === a)!;
-      expect(["gesicht", "sponsorenabend", "schulen"]).toContain(eigene.antwort!.optionId);
+      expect(["sponsorenabend", "schulen"]).toContain(eigene.antwort!.optionId);
       for (const f of eigene.antwort!.wirkung) if (f.art === "kasse") expect(f.betrag).toBeLessThan(0);
     }
   });

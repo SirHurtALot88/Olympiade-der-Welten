@@ -20,14 +20,17 @@ import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import {
   aktionDesBlocks,
   aktionsWahlen,
+  blockDesEintrags,
   blockEnde,
   blockStart,
   blockVon,
+  GESICHT_GEHALT_AUFSCHLAG,
   TRIKOT_GEHALT_AUFSCHLAG,
   wahlId,
   type MarketingAktionId,
 } from "@/lib/marketing/marketing-aktionen-buch";
 import { marketingAktionenFuer, marketingAktionenNotbremse } from "@/lib/resolve/marketing-aktionen";
+import { getLeagueOf } from "@/lib/season/league-split";
 
 /** ALLE ZAHLEN DER SECHS AKTIONEN (Geld in C je Aktion, Liga 2; keine Deckel). */
 export const MARKETING_AKTIONEN = {
@@ -60,6 +63,7 @@ export type GesichtWahl = {
   portraitUrl: string | null;
   haltung: Haltung;
   folgen: EreignisFolge[];
+  preisZusatz: string;
 };
 
 export type MarketingAngebot = {
@@ -83,6 +87,9 @@ export const ligaFaktorFuer = (gameState: GameState, teamId: string) => (ligaStu
 const kaderIds = (gameState: GameState, teamId: string) => gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId);
 
 const spielerName = (gameState: GameState, id: string) => gameState.players.find((p) => p.id === id)?.name ?? id;
+
+/** Der Preis beim Gehalt, als ein Satz (Anzeige; gebucht wird er ueber `marketingGehaltsAufschlagFuer`). */
+const gehaltsSatz = (name: string, anteil: number) => `${name} fordert beim nächsten Vertrag bei dir ${Math.round(anteil * 100)} % mehr Gehalt (bis nach dieser Saison).`;
 
 const geld = (betrag: number, an: string): EreignisFolge => ({ art: "kasse", betrag: rund(-betrag), an });
 
@@ -119,10 +126,10 @@ function gesichtWahl(gameState: GameState, teamId: string): GesichtWahl[] {
       const fans = rund(NUTZEN.auftrittFans[wichtigkeitVon(gameState, teamId, z.playerId)] * faktor);
       const moral = moralFolge(gameState, teamId, { id: z.playerId, name: z.name, player }, "auftritt");
       const folgen = wirksam(gameState, teamId, [geld(betrag, "Werbung"), { art: "fans", prozent: fans }, moral]);
-      return [{ playerId: z.playerId, name: z.name, portraitUrl: z.portraitUrl, haltung: haltungVon(player, "auftritt").haltung, folgen, rangWert: betrag + fans + moral.punkte / 2 }];
+      return [{ playerId: z.playerId, name: z.name, portraitUrl: z.portraitUrl, haltung: haltungVon(player, "auftritt").haltung, folgen, preisZusatz: gehaltsSatz(z.name, GESICHT_GEHALT_AUFSCHLAG), rangWert: betrag + fans + moral.punkte / 2 }];
     })
     .sort((a, b) => b.rangWert - a.rangWert || a.playerId.localeCompare(b.playerId))
-    .map(({ playerId, name, portraitUrl, haltung, folgen }) => ({ playerId, name, portraitUrl, haltung, folgen }));
+    .map(({ playerId, name, portraitUrl, haltung, folgen, preisZusatz }) => ({ playerId, name, portraitUrl, haltung, folgen, preisZusatz }));
 }
 
 /** Beste Ueberraschung je Team im Fenster; je Spieltagsstand (Array der Einsatzzeilen) einmal gerechnet. */
@@ -193,7 +200,7 @@ export function marketingAngebote(gameState: GameState, teamId: string, spieltag
   const wahl = gesichtWahl(gameState, teamId);
   const vorschlag = wahl.find((x) => x.haltung !== "stoert") ?? wahl[0];
   if (vorschlag) {
-    aus.push({ id: "gesicht", titel: `${vorschlag.name} wird das Gesicht der Stadt`, nurJetzt: false, spielerId: vorschlag.playerId, portraitUrl: vorschlag.portraitUrl, folgen: vorschlag.folgen, spielerWahl: wahl });
+    aus.push({ id: "gesicht", titel: `${vorschlag.name} wird das Gesicht der Stadt`, nurJetzt: false, spielerId: vorschlag.playerId, portraitUrl: vorschlag.portraitUrl, folgen: vorschlag.folgen, preisZusatz: vorschlag.preisZusatz, spielerWahl: wahl });
   }
   aus.push({
     id: "familientag",
@@ -226,7 +233,7 @@ export function marketingAngebote(gameState: GameState, teamId: string, spieltag
       spielerId: sensation.playerId,
       portraitUrl: player?.portraitUrl ?? player?.portraitPath ?? null,
       folgen: w([geld(M.TRIKOT.GELD * liga, "Trikotverkauf")]),
-      preisZusatz: `${name} fordert beim nächsten Vertrag bei dir ${Math.round(TRIKOT_GEHALT_AUFSCHLAG * 100)} % mehr Gehalt (bis nach dieser Saison).`,
+      preisZusatz: gehaltsSatz(name, TRIKOT_GEHALT_AUFSCHLAG),
       anlass: `${name} lag am Spieltag ${sensation.spieltag} um ${sensation.ueber.toLocaleString("de-DE", { maximumFractionDigits: 1 })} PP über der Erwartung.`,
     });
   }
@@ -289,6 +296,7 @@ export function bucheAktion(
   const gewaehlter = angebot.id === "gesicht" ? (angebot.spielerWahl?.find((x) => x.playerId === input.playerId) ?? null) : null;
   const folgen = gewaehlter ? gewaehlter.folgen : angebot.folgen;
   const spielerId = gewaehlter?.playerId ?? angebot.spielerId ?? null;
+  const preisZusatz = gewaehlter?.preisZusatz ?? angebot.preisZusatz;
   const titel = gewaehlter ? `${gewaehlter.name} wird das Gesicht der Stadt` : angebot.titel;
   const team = gameState.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
   const eintrag: EreignisEintrag = {
@@ -309,7 +317,7 @@ export function bucheAktion(
     ...(input.schlank
       ? {}
       : {
-          text: [`Marketing-Aktion von ${team}: ${titel}.`, ...(angebot.preisZusatz ? [angebot.preisZusatz] : [])],
+          text: [`Marketing-Aktion von ${team}: ${titel}.`, ...(preisZusatz ? [preisZusatz] : [])],
         }),
     standardOptionId: null,
     fristSpieltage: null,
@@ -336,4 +344,28 @@ export function waehleMarketingAktion(gameState: GameState, input: { teamId: str
     return { ok: false, fehler: "Wähle einen Spieler aus deinem Kader.", gameState };
   }
   return { ok: true, gameState: bucheAktion(gameState, { teamId: input.teamId, angebot, playerId: input.playerId, von: "mensch", spieltag }) };
+}
+
+/**
+ * WERBETOPF je Liga fuer einen Block: die Klubs und was jeder von ihnen beim Ausgleich zahlt (in Cent, negativ = bekommt). EINE Rechnung fuer
+ * den Ausgleich (`rechneWerbetopfAb`) und die Anzeige „Stand jetzt“.
+ */
+export function werbetopfJeLiga(gameState: GameState, block: number): Array<{ teamIds: string[]; centJeKlub: number[] }> {
+  const saison = aktuelleSaisonId(gameState);
+  const wahlen = aktionsWahlen(gameState).filter((e) => e.seasonId === saison && blockDesEintrags(e) === block);
+  const ligen = new Map<string, string[]>();
+  for (const t of gameState.teams) {
+    const liga = getLeagueOf(gameState, t.teamId) ?? "liga";
+    ligen.set(liga, [...(ligen.get(liga) ?? []), t.teamId]);
+  }
+  return [...ligen.values()].map((teamIds) => {
+    teamIds.sort();
+    const dabei = new Set(teamIds);
+    // Netto-Ausgaben der Liga in Cent (Einnahmen sind negativ): genau das zahlen bzw. bekommen alle zurueck.
+    const cent = wahlen.filter((e) => dabei.has(e.teamId)).reduce((s, e) => s + (e.antwort?.wirkung ?? []).reduce((x, f) => x + (f.art === "kasse" ? Math.round(f.betrag * 100) : 0), 0), 0);
+    const gesamt = 0 - cent;
+    const anteil = Math.round(gesamt / teamIds.length);
+    // Der Rest der Rundung geht an den letzten Klub, damit die Liga-Summe auf den Cent null ist.
+    return { teamIds, centJeKlub: teamIds.map((_, i) => (i === teamIds.length - 1 ? gesamt - anteil * (teamIds.length - 1) : anteil)) };
+  });
 }

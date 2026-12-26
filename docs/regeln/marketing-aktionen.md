@@ -5,11 +5,11 @@ Vorlage (von Chris freigegeben): „Alle vier Spieltage wählst du eine Aktion. 
 ## Regeln
 
 - **Abschnitte:** Spieltage 1-4, 5-8, 9-12, 13-16, 17-20 (Ende = min(Saisonlänge, k×4)). Je Abschnitt und Klub höchstens eine Aktion. Sie wirkt sofort und ist dann fest. Nichtstun ist erlaubt, sperrt „Weiter“ nie, die Wahl verfällt am Abschnittsende.
-- **Stempel:** neue Spiele ab Spieltag 1; **laufende Spielstände ab dem nächsten Spieltag** (nicht erst zur nächsten Saison), der offene Abschnitt ist dann wählbar. Rückweg `OLY_MARKETING_AKTIONEN=alt`, Notbremse `alt-sofort`. Schon Gewähltes bleibt und wird immer ausgeglichen. Nur Battle-Spiele mit aktivem Marketing; Fans wirken nur mit aktiver Arena.
+- **Stempel: nur neue Spiele** (ab Spieltag 1, Marke `ursprung`); laufende Spielstände bleiben unverändert. Chris 26.12. zur Etappe 1 des Gesamtkonzepts: „Nein, nur in neuen Spielen“, vom Koordinator auf die Aktionen übertragen. Rückweg `OLY_MARKETING_AKTIONEN=alt`, Notbremse `alt-sofort`. Schon Gewähltes bleibt und wird immer ausgeglichen. Nur mit aktivem Marketing; Fans wirken nur mit aktiver Arena.
 - **Buchung:** ein Eintrag je Wahl im Ereignisbuch (`seasonState.ereignisBuch`, Kennung `<saison>:ma:<block>:<team>`, Bericht/Nachtrag, zählt nicht im Brief-Takt), gebucht mit `bucheFolgen`. Kasse, Kontoauszug, GuV, Moral (verblasst wie bei Briefen), Vertrauen und Postfach kommen von dort. Funktioniert auch ohne die Regel `ereignisse`.
 - **Kosten sind weniger Einnahmen:** nie gesperrt, auch bei leerer Kasse.
 - **KI** wählt beim Spieltagsabschluss und gleich nach der ersten Wahl eines Menschen, deterministisch (Spielstand, Saison, Team, Abschnitt): Kasse unter 10 C nur Geld-Aktionen, sonst Mischung nach dem Charakter des Sportchefs. „Gesicht“ nur mit einem Spieler, der den Termin nicht ablehnt.
-- **Delegation** Bereich `marketing` („Marketing-Aktionen“): die KI wählt, nie etwas, das Geld kostet (auch kein Sondertrikot). Halbautomatik = KI. Wählt der Mensch vorher selbst, gilt seine Wahl.
+- **Delegation** Bereich `marketing` („Marketing-Aktionen“): die KI wählt, nie etwas, das Geld kostet (auch nicht später beim Gehalt: kein Gesicht, kein Sondertrikot). Halbautomatik = KI. Wählt der Mensch vorher selbst, gilt seine Wahl.
 - **Hinweis:** nicht sperrende Meldung im Postfach, solange nicht gewählt ist.
 
 Code: `lib/marketing/marketing-aktionen*.ts`, `lib/resolve/marketing-aktionen.ts`, `app/foundation/marketing/AktionAnsicht.tsx`, `POST /api/marketing` (`aktion: "marketing_aktion"`).
@@ -18,7 +18,7 @@ Code: `lib/marketing/marketing-aktionen*.ts`, `lib/resolve/marketing-aktionen.ts
 
 | Aktion | Nutzen | Preis | Wann |
 |---|---|---|---|
-| Gesicht der Stadt (eigener Spieler) | 0,5 C + 25 % seines Werbegelds je Saison (der Anteil ohne ×1,75); Fans +1 / +2 / +2,5 % (Ergänzung / Stamm / Star) | seine Moral wie bei Ereignis L18: mag es +2; neutral −2/−3/−4; mag es nicht −6/−9/−12 | immer |
+| Gesicht der Stadt (eigener Spieler) | 0,5 C + 25 % seines Werbegelds je Saison (der Anteil ohne ×1,75); Fans +1 / +2 / +2,5 % (Ergänzung / Stamm / Star) | seine Moral wie bei Ereignis L18: mag es +2; neutral −2/−3/−4; mag es nicht −6/−9/−12. Außerdem fordert er beim nächsten Vertrag 5 % mehr Gehalt | immer |
 | Familientag | Fans +2 %, Kader Moral +1,5 | 0,8 C | immer |
 | Sponsorenabend | 1,6 C | Kader Moral −2 | immer |
 | Schulbesuch | Fans +1,5 %, Vorstandsvertrauen +0,1 | Kader Moral −1 | immer |
@@ -27,9 +27,11 @@ Code: `lib/marketing/marketing-aktionen*.ts`, `lib/resolve/marketing-aktionen.ts
 
 Gesicht: derselbe Spieler erneut in der Saison bringt Geld und Fans halb, ab dem dritten Mal ein Viertel.
 
-Der Gehaltsaufschlag steckt in `lib/contracts/forderung-aufschlag.ts` (Zeile „Sondertrikot“), unabhängig von den Unterstempeln V4 und L2; Vorschau und Buchung der Verlängerung rufen dieselbe Funktion.
+Der Gehaltsaufschlag (Gesicht 5 %, Trikot 10 %, mehrere addieren sich) steckt in `lib/contracts/forderung-aufschlag.ts` (Zeile „Bekannter Name“), unabhängig von den Unterstempeln V4 und L2; Vorschau und Buchung der Verlängerung rufen dieselbe Funktion.
 
 ## Werbetopf: Geld wird nur umverteilt
+
+Die Seite zeigt „Stand jetzt“, was jeder Klub der eigenen Liga beim Ausgleich zahlt oder bekommt (`werbetopfJeLiga`, dieselbe Rechnung wie der Ausgleich).
 
 Beim Buchen des letzten Spieltags eines Abschnitts wird je Liga die Netto-Summe aller Aktions-Beträge dieses Abschnitts gleichmäßig auf alle Klubs der Liga verteilt („Ausgleich Werbetopf“, Rest an den letzten Klub). Damit bleibt die Geldregel (`geld-rest.md`) unberührt.
 

@@ -14,7 +14,7 @@ import { aktuelleSaisonId, ereignisEintraege } from "@/lib/ereignisse/buch";
 import type { EreignisFolge } from "@/lib/ereignisse/typen";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
-import { marketingAngebote, aktionsLage, type MarketingAngebot } from "@/lib/marketing/marketing-aktionen";
+import { marketingAngebote, aktionsLage, werbetopfJeLiga, type MarketingAngebot } from "@/lib/marketing/marketing-aktionen";
 import { AKTIONS_BLOCK_LAENGE, aktionsWahlen, blockDesEintrags, blockEnde, blockStart, topfId } from "@/lib/marketing/marketing-aktionen-buch";
 
 const MINUS = "−";
@@ -77,7 +77,7 @@ export type AktionAnsichtProps = {
 
 export default function AktionAnsicht({ gameState, teamId, onAktion, kannSchreiben, onOpenPlayer }: AktionAnsichtProps) {
   const lage = useMemo(() => aktionsLage(gameState, teamId), [gameState, teamId]);
-  const angebote = useMemo(() => (lage?.offen ? marketingAngebote(gameState, teamId) : []), [gameState, teamId, lage]);
+  const angebote = useMemo(() => (lage && (lage.offen || lage.gewaehlt) ? marketingAngebote(gameState, teamId) : []), [gameState, teamId, lage]);
   const [gesicht, setGesicht] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState<string | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -103,7 +103,57 @@ export default function AktionAnsicht({ gameState, teamId, onAktion, kannSchreib
     if (!r.ok) setFehler(r.meldung || "Das hat nicht geklappt.");
   }
 
+  function zeile(a: MarketingAngebot, verpasst: boolean) {
+              const person = a.id === "gesicht" ? (a.spielerWahl?.find((w) => w.playerId === gesicht) ?? a.spielerWahl?.find((w) => w.playerId === a.spielerId) ?? null) : null;
+              const folgen = person?.folgen ?? a.folgen;
+              const spielerId = person?.playerId ?? a.spielerId ?? null;
+              return (
+                <div key={a.id} className={`mk-akt-zeile${verpasst ? " is-verpasst" : ""}`} data-testid={`mk-aktion-${a.id}`}>
+                  <Bild gameState={gameState} teamId={teamId} spielerId={spielerId} />
+                  <span className="mk-akt-text">
+                    <b>
+                      {person ? `${person.name} wird das Gesicht der Stadt` : a.titel}
+                      {a.nurJetzt ? <i className="mk-akt-jetzt">nur jetzt</i> : null}
+                    </b>
+                    <Wirkung folgen={folgen} preisZusatz={person?.preisZusatz ?? a.preisZusatz} />
+                    {a.anlass ? <small>{a.anlass}</small> : null}
+                    {!verpasst && a.id === "gesicht" && a.spielerWahl ? (
+                      <label className="mk-akt-wahl">
+                        <span>Wer?</span>
+                        <select value={spielerId ?? ""} onChange={(e) => setGesicht(e.target.value)} data-testid="mk-aktion-spieler">
+                          {a.spielerWahl.map((w) => (
+                            <option key={w.playerId} value={w.playerId}>
+                              {w.name} {w.haltung === "mag" ? "· macht das gern" : w.haltung === "stoert" ? "· hat keine Lust" : ""}
+                            </option>
+                          ))}
+                        </select>
+                        {onOpenPlayer && spielerId ? (
+                          <button type="button" className="mk-akt-profil" onClick={() => onOpenPlayer(spielerId)}>
+                            Profil
+                          </button>
+                        ) : null}
+                      </label>
+                    ) : null}
+                  </span>
+                  {verpasst ? null : (
+                  <button
+                    type="button"
+                    className="fin-btn mk-akt-knopf"
+                    disabled={!kannSchreiben || !onAktion || laeuft != null}
+                    onClick={() => void waehle(a, a.id === "gesicht" ? (spielerId ?? undefined) : undefined)}
+                    data-testid={`mk-aktion-waehlen-${a.id}`}
+                  >
+                    {laeuft === a.id ? "…" : "Wählen"}
+                  </button>
+                  )}
+                </div>
+              );
+  }
+
   const gewaehlt = lage.gewaehlt;
+  // Stand jetzt: was jeder Klub der eigenen Liga beim Ausgleich dieses Abschnitts zahlt oder bekommt (dieselbe Rechnung wie der Ausgleich).
+  const meineLiga = werbetopfJeLiga(gameState, lage.block).find((l) => l.teamIds.includes(teamId));
+  const jeKlub = (meineLiga?.centJeKlub[meineLiga.teamIds.indexOf(teamId)] ?? 0) / 100;
 
   return (
     <div className="fin-work mk-aktion" data-testid="mk-aktion">
@@ -133,51 +183,14 @@ export default function AktionAnsicht({ gameState, teamId, onAktion, kannSchreib
               <b>Gerade nichts zu wählen.</b> Aktionen gibt es während der laufenden Saison.
             </div>
           ) : (
-            angebote.map((a) => {
-              const person = a.id === "gesicht" ? (a.spielerWahl?.find((w) => w.playerId === gesicht) ?? a.spielerWahl?.find((w) => w.playerId === a.spielerId) ?? null) : null;
-              const folgen = person?.folgen ?? a.folgen;
-              const spielerId = person?.playerId ?? a.spielerId ?? null;
-              return (
-                <div key={a.id} className="mk-akt-zeile" data-testid={`mk-aktion-${a.id}`}>
-                  <Bild gameState={gameState} teamId={teamId} spielerId={spielerId} />
-                  <span className="mk-akt-text">
-                    <b>
-                      {person ? `${person.name} wird das Gesicht der Stadt` : a.titel}
-                      {a.nurJetzt ? <i className="mk-akt-jetzt">nur jetzt</i> : null}
-                    </b>
-                    <Wirkung folgen={folgen} preisZusatz={a.preisZusatz} />
-                    {a.anlass ? <small>{a.anlass}</small> : null}
-                    {a.id === "gesicht" && a.spielerWahl ? (
-                      <label className="mk-akt-wahl">
-                        <span>Wer?</span>
-                        <select value={spielerId ?? ""} onChange={(e) => setGesicht(e.target.value)} data-testid="mk-aktion-spieler">
-                          {a.spielerWahl.map((w) => (
-                            <option key={w.playerId} value={w.playerId}>
-                              {w.name} {w.haltung === "mag" ? "· macht das gern" : w.haltung === "stoert" ? "· hat keine Lust" : ""}
-                            </option>
-                          ))}
-                        </select>
-                        {onOpenPlayer && spielerId ? (
-                          <button type="button" className="mk-akt-profil" onClick={() => onOpenPlayer(spielerId)}>
-                            Profil
-                          </button>
-                        ) : null}
-                      </label>
-                    ) : null}
-                  </span>
-                  <button
-                    type="button"
-                    className="fin-btn mk-akt-knopf"
-                    disabled={!kannSchreiben || !onAktion || laeuft != null}
-                    onClick={() => void waehle(a, a.id === "gesicht" ? (spielerId ?? undefined) : undefined)}
-                    data-testid={`mk-aktion-waehlen-${a.id}`}
-                  >
-                    {laeuft === a.id ? "…" : "Wählen"}
-                  </button>
-                </div>
-              );
-            })
+            angebote.map((a) => zeile(a, false))
           )}
+          {gewaehlt && angebote.length ? (
+            <>
+              <h3 className="mk-akt-rest">Diesmal nicht gewählt</h3>
+              {angebote.filter((a) => `MA-${a.id}` !== gewaehlt.katalogNr).map((a) => zeile(a, true))}
+            </>
+          ) : null}
           {fehler ? <p className="mk-akt-note mk-akt-preis" role="alert">{fehler}</p> : null}
         </div>
       </section>
@@ -186,7 +199,19 @@ export default function AktionAnsicht({ gameState, teamId, onAktion, kannSchreib
           <h2>Werbetopf</h2>
         </div>
         <p className="mk-akt-topf">
-          Was Klubs hier zusätzlich holen, zahlen alle aus dem gemeinsamen Werbetopf der Liga. Am Ende des Blocks wird ausgeglichen.
+          Was Klubs hier zusätzlich holen, zahlen alle aus dem gemeinsamen Werbetopf der Liga. Am Ende des Abschnitts wird ausgeglichen.
+        </p>
+        <p className="mk-akt-topf" data-testid="mk-aktion-topf-stand">
+          {topfVon(lage.block) != null ? (
+            <>Dieser Abschnitt ist ausgeglichen: <b>{vz(topfVon(lage.block)!, 2)} C</b>.</>
+          ) : jeKlub === 0 ? (
+            "Stand jetzt: nichts auszugleichen."
+          ) : (
+            <>
+              Stand jetzt {jeKlub > 0 ? "zahlt" : "bekommt"} jeder Klub deiner Liga am Spieltag {lage.bis} <b>{zahl(jeKlub, 2)} C</b>, egal ob er selbst
+              etwas wählt.
+            </>
+          )}
         </p>
         <div className="fin-pk">
           <h2>Früher gewählt</h2>

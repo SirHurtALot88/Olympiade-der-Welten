@@ -1165,3 +1165,16 @@
 .mk-akt-alt small {
   color: var(--bc-leise);
 }
+
+.mk .mk-akt-rest {
+  margin: 0;
+  padding: 18px 0 4px;
+  color: var(--fin-dim, #8d96a8);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mk .mk-akt-zeile.is-verpasst {
+  opacity: 0.5;
+}

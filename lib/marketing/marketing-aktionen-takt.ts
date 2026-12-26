@@ -14,9 +14,8 @@ import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/erei
 import { gmGewichte } from "@/lib/ereignisse/takt-team";
 import type { EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { bucheAktion, marketingAktionenAktivFuer, marketingAngebote, type GesichtWahl, type MarketingAngebot } from "@/lib/marketing/marketing-aktionen";
+import { bucheAktion, marketingAktionenAktivFuer, marketingAngebote, werbetopfJeLiga, type GesichtWahl, type MarketingAngebot } from "@/lib/marketing/marketing-aktionen";
 import { aktionDesBlocks, aktionsWahlen, blockDesEintrags, blockEnde, blockStart, blockVon, topfId, type MarketingAktionId } from "@/lib/marketing/marketing-aktionen-buch";
-import { getLeagueOf } from "@/lib/season/league-split";
 
 /** Unter dieser Kasse waehlt ein KI-Klub nur, was Geld bringt. */
 export const KI_KASSE_KNAPP = 10;
@@ -66,7 +65,7 @@ export function kiAktionsWahl(
     }
     const folgen = gesicht?.folgen ?? angebot.folgen;
     // Delegierte Manager: nie eine Aktion, die Geld kostet (auch nicht spaeter beim Gehalt).
-    if (input.delegiert && (geldVon(folgen) < 0 || angebot.id === "trikot")) return [];
+    if (input.delegiert && (geldVon(folgen) < 0 || angebot.id === "trikot" || angebot.id === "gesicht")) return [];
     if (knapp && !GELD_AKTIONEN.includes(angebot.id)) return [];
     const nutzen = folgen.reduce((s, f) => {
       if (f.art === "kasse") return s + g.kasse * f.betrag;
@@ -75,7 +74,7 @@ export function kiAktionsWahl(
       if (f.art === "vertrauen") return s + 2 * g.vertrauen * f.punkte;
       return s;
     }, 0);
-    const wert = (knapp ? geldVon(folgen) : nutzen - (angebot.id === "trikot" ? 1 : 0) - (vorher?.katalogNr === `MA-${angebot.id}` ? 2 : 0)) + streu(`${saat}|${angebot.id}`) * (knapp ? 1 : KI_STREUUNG);
+    const wert = (knapp ? geldVon(folgen) : nutzen - (angebot.id === "trikot" || angebot.id === "gesicht" ? 1 : 0) - (vorher?.katalogNr === `MA-${angebot.id}` ? 2 : 0)) + streu(`${saat}|${angebot.id}`) * (knapp ? 1 : KI_STREUUNG);
     return [{ angebot, playerId: gesicht?.playerId ?? angebot.spielerId ?? null, wert }];
   });
   const beste = kandidaten.sort((a, b) => b.wert - a.wert || a.angebot.id.localeCompare(b.angebot.id))[0];
@@ -111,23 +110,11 @@ export function rechneWerbetopfAb(gameState: GameState, input: { block: number; 
   const laenge = ids.length || 20;
   const ende = blockEnde(input.block, laenge);
   const zeigeAb = Math.min(laenge, input.laeuftAb ?? ende);
-  const ligen = new Map<string, string[]>();
-  for (const t of gameState.teams) {
-    const liga = getLeagueOf(gameState, t.teamId) ?? "liga";
-    ligen.set(liga, [...(ligen.get(liga) ?? []), t.teamId]);
-  }
   let stand = gameState;
   const neu: EreignisEintrag[] = [];
-  for (const teamIds of ligen.values()) {
-    teamIds.sort();
-    const dabei = new Set(teamIds);
-    // Netto-Ausgaben der Liga in Cent (Einnahmen sind negativ): genau das zahlen bzw. bekommen alle zurueck.
-    const cent = wahlen.filter((e) => dabei.has(e.teamId)).reduce((s, e) => s + (e.antwort?.wirkung ?? []).reduce((x, f) => x + (f.art === "kasse" ? Math.round(f.betrag * 100) : 0), 0), 0);
-    if (cent === 0) continue;
-    const gesamt = -cent;
-    const anteil = Math.round(gesamt / teamIds.length);
+  for (const { teamIds, centJeKlub } of werbetopfJeLiga(gameState, input.block)) {
     teamIds.forEach((teamId, i) => {
-      const betragCent = i === teamIds.length - 1 ? gesamt - anteil * (teamIds.length - 1) : anteil;
+      const betragCent = centJeKlub[i]!;
       if (betragCent === 0) return;
       const folge: EreignisFolge = { art: "kasse", betrag: betragCent / 100, an: `Spieltage ${blockStart(input.block)} bis ${ende}` };
       const eintrag: EreignisEintrag = {

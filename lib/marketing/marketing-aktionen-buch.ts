@@ -11,6 +11,8 @@ import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 export const AKTIONS_BLOCK_LAENGE = 4;
 /** Aufschlag auf die naechste Verlaengerung nach einem Sondertrikot. */
 export const TRIKOT_GEHALT_AUFSCHLAG = 0.1;
+/** Aufschlag nach „Gesicht der Stadt“: der bekanntere Name ist der Preis, den jede Wahl hat, auch wenn der Spieler den Termin mag. */
+export const GESICHT_GEHALT_AUFSCHLAG = 0.05;
 
 export type MarketingAktionId = "gesicht" | "familientag" | "sponsorenabend" | "schulen" | "trikot" | "derbyfest";
 
@@ -41,15 +43,15 @@ export const aktionVon = (eintrag: EreignisEintrag) => eintrag.katalogNr.slice(3
 export const blockDesEintrags = (eintrag: EreignisEintrag) => Number(eintrag.id.split(":")[2]) || 1;
 
 /**
- * GEHALTS-AUFSCHLAG NACH DEM SONDERTRIKOT: bis Saisonende, inklusive der Verlaengerungen im Saisonwechsel danach (neue Saison, noch kein
- * Spieltag gebucht). Nur bei einem neuen Vertrag mit dem Klub, der das Trikot verkauft hat. 0 ohne Trikot.
+ * GEHALTS-AUFSCHLAG NACH „GESICHT DER STADT“ UND SONDERTRIKOT: jede Wahl zaehlt (kein Deckel), bis Saisonende, inklusive der Verlaengerungen
+ * im Saisonwechsel danach (neue Saison, noch kein Spieltag gebucht). Nur bei einem neuen Vertrag mit dem Klub der Aktion. 0 ohne Aktion.
  */
-export function trikotAufschlagFuer(gameState: Quelle | null | undefined, teamId: string | null | undefined, playerId: string): number {
+export function marketingGehaltsAufschlagFuer(gameState: Quelle | null | undefined, teamId: string | null | undefined, playerId: string): number {
   if (!gameState || !teamId) return 0;
   const saison = aktuelleSaisonId(gameState as never);
   const neueSaisonUnbespielt = !(gameState.seasonState?.matchdayResults ?? []).some((r) => r.seasonId === saison);
-  const trifft = ereignisEintraege(gameState).some(
-    (e) => e.katalogNr === "MA-trikot" && e.teamId === teamId && e.spielerId === playerId && (e.seasonId === saison || neueSaisonUnbespielt),
-  );
-  return trifft ? TRIKOT_GEHALT_AUFSCHLAG : 0;
+  const summe = ereignisEintraege(gameState)
+    .filter((e) => e.teamId === teamId && e.spielerId === playerId && (e.seasonId === saison || neueSaisonUnbespielt))
+    .reduce((s, e) => s + (e.katalogNr === "MA-trikot" ? TRIKOT_GEHALT_AUFSCHLAG : e.katalogNr === "MA-gesicht" ? GESICHT_GEHALT_AUFSCHLAG : 0), 0);
+  return Math.round(summe * 100) / 100;
 }
