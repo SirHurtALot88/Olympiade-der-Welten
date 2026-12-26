@@ -42,6 +42,7 @@ export const DELEGATION_BEREICHE: readonly DelegationBereich[] = [
   "vorstand",
   "kapitaen",
   "ereignisse",
+  "marketing",
 ];
 
 export const DELEGATION_BEREICH_LABEL: Record<DelegationBereich, string> = {
@@ -55,6 +56,7 @@ export const DELEGATION_BEREICH_LABEL: Record<DelegationBereich, string> = {
   vorstand: "Budget-Gespräch mit dem Vorstand",
   kapitaen: "Kapitän und Vize (Kabine)",
   ereignisse: "Ereignis-Briefe (Antworten)",
+  marketing: "Marketing-Aktionen",
 };
 
 export const DELEGATION_STUFE_LABEL: Record<DelegationStufe, string> = {
@@ -81,6 +83,7 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     vorstand: "selbst",
     kapitaen: "selbst",
     ereignisse: "selbst",
+    marketing: "selbst",
   },
   halbautomatik: {
     einsatzliste: "ki",
@@ -96,6 +99,8 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     kapitaen: "ki",
     // Ereignis-Briefe (22.12.): wer nicht alles selbst macht, den halten Briefe nicht auf; die KI nimmt die Antwort ohne Geld.
     ereignisse: "ki",
+    // Marketing-Aktionen (26.12.): wie die Briefe; die KI waehlt nie etwas, das Geld kostet.
+    marketing: "ki",
   },
   voll_ki: {
     einsatzliste: "ki",
@@ -108,6 +113,7 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     vorstand: "ki",
     kapitaen: "ki",
     ereignisse: "ki",
+    marketing: "ki",
   },
 };
 

@@ -114,6 +114,8 @@ describe("Team-Zuordnung mit drei Menschen", () => {
       kapitaen: "ki",
       // Ereignis-Briefe (22.12.): Bereich „ereignisse“, bei Halbautomatik antwortet die KI.
       ereignisse: "ki",
+      // Marketing-Aktionen (26.12.): bei Halbautomatik waehlt die KI, nie etwas, das Geld kostet.
+      marketing: "ki",
     });
     expect(resolveTeamDelegation(settings[chris]).stufe).toBe("voll_selbst");
     expect(resolveTeamDelegation(settings[franky]).stufe).toBe("voll_selbst");
