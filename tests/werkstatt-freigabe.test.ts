@@ -135,3 +135,11 @@ describe("Werkstatt-Figuren freischalten", () => {
     expect(schalteFrei(eigen.id, "chris").ok).toBe(false);
   }, 60_000);
 });
+
+describe("Größe in der Arena", () => {
+  it("das Größen-Blatt gilt für alte Spieler, auch ohne Wert; nur unbekannte Namen nehmen die Größe am Spieler", async () => {
+    const { getPlayerGroesse, stehtImGroessenBlatt } = await import("@/lib/data/playerSizeData");
+    expect([stehtImGroessenBlatt("Rask"), getPlayerGroesse("Rask")]).toEqual([true, null]);
+    expect(stehtImGroessenBlatt("Gibt Es Nicht 4711")).toBe(false);
+  });
+});
