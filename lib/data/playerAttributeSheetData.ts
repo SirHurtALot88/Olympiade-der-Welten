@@ -67,8 +67,21 @@ export function hydratePlayerWithAttributeSheet(player: Player): Player {
   };
 }
 
+/**
+ * Ladeweg eines Spielstands: die Tabelle fuellt nur noch Bloecke, die dem Spieler GANZ fehlen. Ein vorhandener Block bleibt, wie
+ * er gespeichert ist, sonst wanderten Werte aus einer neueren Ausgabe in ein laufendes Spiel (lib/players/spieler-ausgabe.ts).
+ */
 export function hydratePlayersWithAttributeSheet(players: Player[]) {
-  return players.map(hydratePlayerWithAttributeSheet);
+  return players.map((player) => {
+    if (player.attributeSheetStats && player.attributeSheetRatings) return player;
+    const voll = hydratePlayerWithAttributeSheet(player);
+    if (voll === player) return player;
+    return {
+      ...voll,
+      attributeSheetStats: player.attributeSheetStats ?? voll.attributeSheetStats,
+      attributeSheetRatings: player.attributeSheetRatings ?? voll.attributeSheetRatings,
+    };
+  });
 }
 
 export function getGeneratedPlayerAttributeRows() {

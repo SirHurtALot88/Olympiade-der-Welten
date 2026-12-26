@@ -10,6 +10,7 @@ import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-setti
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { buildTeamStrategyProfileMap } from "@/lib/foundation/team-strategy-profiles";
 import { createPlayerBaselinesForPlayers } from "@/lib/players/player-baseline-service";
+import { SPIELER_AUSGABE_AKTUELL } from "@/lib/players/spieler-ausgabe";
 import { LIGA_40_NEUE_TEAM_IDS, ligaFormatSchalter, liga40Zeile } from "@/lib/season/liga-format";
 import { loadSeasonManagementReferenceRows, mapSeasonManagementRowsToTeams } from "@/lib/foundation/season-management-sheet";
 import {
@@ -514,6 +515,7 @@ export function createGameStateFromSeed(
         scheduleSeedId,
         repeat,
       ),
+      spielerAusgabe: SPIELER_AUSGABE_AKTUELL,
       teamControlSettings: buildTeamControlSettingsMap(data.teams),
       teamStrategyProfiles: buildTeamStrategyProfileMap(data.teams, data.teamIdentities),
     },
