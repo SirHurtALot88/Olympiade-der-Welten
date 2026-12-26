@@ -24,3 +24,17 @@
 .is-plus .zq-pkt { color: var(--richtung-gut, #6fbf8a); }
 .is-minus .zq-pkt { color: var(--richtung-schlecht, #c0605a); }
 .zq-pro { text-align: right; font-size: 0.88em; color: var(--bc-leise, #9aa3ad); }
+/* MORAL IM TRAINING (26.12.): eine Zeile unter den Faktoren, der Rest in der Hover-Karte */
+.zq-moral { cursor: help; justify-self: start; }
+.zq-moral > span { border-bottom: 1px dotted var(--bc-leise, #9aa3ad); }
+.zq-moral b.is-plus { color: var(--richtung-gut, #6fbf8a); }
+.zq-moral b.is-minus { color: var(--richtung-schlecht, #c0605a); }
+.bc-hk.zq-moral-karte { width: 25em; padding: 0.8em 1em; white-space: normal; }
+.zq-moral-karte p { margin: 0; }
+.zq-moral-karte .zqm-titel { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.4em; line-height: 1.1; color: var(--bc-creme); padding-bottom: 0.3em; border-bottom: 1px solid var(--bc-linie); }
+.zq-moral-karte .zqm-zeile { padding: 0.5em 0; border-bottom: 1px solid var(--bc-linie); }
+.zq-moral-karte .zqm-zeile b { display: flex; justify-content: space-between; gap: 1em; font-weight: 600; font-size: 1.1em; }
+.zq-moral-karte .zqm-zeile small { display: block; font-size: 0.95em; color: var(--bc-leise); line-height: 1.25; }
+.zq-moral-karte .is-plus { color: var(--richtung-gut, #6fbf8a); }
+.zq-moral-karte .is-minus { color: var(--richtung-schlecht, #c0605a); }
+.zq-moral-karte .zqm-fuss { padding-top: 0.6em; color: var(--bc-leise); line-height: 1.25; }

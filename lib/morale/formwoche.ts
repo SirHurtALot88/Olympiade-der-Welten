@@ -61,7 +61,7 @@ export function formwocheAngesetzt(
 }
 
 /** Verletzt an diesem Spieltag (dieselbe Sicht wie der Trainingsausfall, `bestimmeAusfallSpielerFuerSpieltag`). */
-function verletzte(gameState: GameState, matchdayId: string): Set<string> {
+export function formwocheVerletzte(gameState: GameState, matchdayId: string): Set<string> {
   const ausfall = new Set<string>();
   for (const e of gameState.seasonState.playerAvailabilityState ?? []) {
     if (e.injuryStatus !== "injured") continue;
@@ -116,7 +116,7 @@ export function setzeFormwoche(
   if (playerIds.length > FORMWOCHE_MAX_JE_TEAM) return { ok: false, fehler: "zu_viele" };
   const kader = new Set(gameState.rosters.filter((r) => r.teamId === input.teamId).map((r) => r.playerId));
   if (playerIds.some((id) => !kader.has(id))) return { ok: false, fehler: "nicht_im_kader" };
-  const ausfall = verletzte(gameState, matchdayId);
+  const ausfall = formwocheVerletzte(gameState, matchdayId);
   if (playerIds.some((id) => ausfall.has(id))) return { ok: false, fehler: "verletzt" };
   return { ok: true, matchdayId, gameState: ersetze(gameState, input.teamId, matchdayId, playerIds) };
 }
@@ -136,7 +136,7 @@ export function kiFormwochenSetzen(gameState: GameState): GameState {
   if (!matchdayId || !menschenTeilAktiv(gameState, "form", matchdayId)) return gameState;
   const seasonId = gameState.season.id;
   const form = new Map((gameState.playerFormState ?? []).filter((z) => z.lastSeasonId === seasonId).map((z) => [z.playerId, z.form]));
-  const ausfall = verletzte(gameState, matchdayId);
+  const ausfall = formwocheVerletzte(gameState, matchdayId);
   const jeTeam = new Map<string, Array<{ playerId: string; form: number }>>();
   for (const roster of gameState.rosters) {
     const wert = form.get(roster.playerId);

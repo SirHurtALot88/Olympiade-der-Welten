@@ -14,127 +14,27 @@
  */
 import type { AnspracheEintrag, GameState, Player, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { antwortRechtVon } from "@/lib/ereignisse/takt";
-import { traitsVon } from "@/lib/market/kaderrolle";
 import { FORM_LERN_RATE } from "@/lib/morale/form-moral-modifikator";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { bucheVersprechen, kiVersprechen, pruefeZusageAngebot, type LegtAngebotVor, type VersprechenPlan } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
+import {
+  ANSPRACHE_RUHE_UNTER_FORM,
+  ANSPRACHE_TOENE,
+  ANSPRACHE_WIRKUNG,
+  anspracheEintraege,
+  anspracheGewoehnung,
+  anspracheHaltung,
+  anspracheOffen,
+  anspracheVon,
+  type AnspracheTon,
+} from "@/lib/morale/ansprache-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
-export type AnspracheTon = AnspracheEintrag["ton"];
-export type AnspracheHaltung = "mag" | "neutral" | "stoert";
-
-export const ANSPRACHE_TOENE: readonly AnspracheTon[] = ["loben", "klartext", "ruhe"];
-export const ANSPRACHE_TON_WORT: Record<AnspracheTon, string> = { loben: "Loben", klartext: "Klartext", ruhe: "Ruhe geben" };
-
-type Zuege = Partial<Record<string, string>>;
-
-/** Je Ton: welcher Wesenszug passt (`mag`) oder stoert (`stoert`), mit dem kurzen Grund ohne Pronomen. */
-export const ANSPRACHE_ZUEGE: Record<AnspracheTon, { mag: Zuege; stoert: Zuege; neutral: string }> = {
-  loben: {
-    neutral: "freut sich kurz",
-    mag: {
-      fainthearted: "braucht genau diese Bestätigung",
-      diva: "hört Lob immer gern",
-      egomaniac: "kann davon nie genug bekommen",
-      sexy: "lässt sich gern bewundern",
-      fanfavorite: "blüht bei Applaus auf",
-      motivated: "nimmt den Schwung mit",
-      caring: "freut sich ehrlich darüber",
-    },
-    stoert: {
-      paranoid: "wittert eine Absicht dahinter",
-      devious: "hält das für Schmeichelei",
-      coldblooded: "kann mit Lob nichts anfangen",
-      obsessive: "findet die eigene Leistung nicht gut genug",
-      lazy: "lehnt sich danach zurück",
-      mercenary: "will keine Worte, sondern Geld",
-    },
-  },
-  klartext: {
-    neutral: "schluckt die Ansage",
-    mag: {
-      disciplined: "nimmt klare Ansagen an",
-      diligent: "will wissen, was fehlt",
-      fair: "sieht den Punkt ein",
-      ambitious: "will hören, wo es hakt",
-      fearless: "hält direkte Worte gut aus",
-      cool: "bleibt dabei ruhig",
-      resourceful: "macht aus jedem Hinweis etwas",
-      eloquent: "redet gern offen darüber",
-    },
-    stoert: {
-      diva: "verträgt keine Kritik",
-      egomaniac: "verträgt keine Kritik",
-      timid: "zieht sich danach zurück",
-      fainthearted: "nimmt es sich viel zu sehr zu Herzen",
-      renegade: "lässt sich nichts sagen",
-      vindictive: "trägt das lange nach",
-      feisty: "geht sofort in den Streit",
-    },
-  },
-  ruhe: {
-    neutral: "nimmt die Pause hin",
-    mag: {
-      relaxed: "kann gut abschalten",
-      timid: "ist froh, in Ruhe gelassen zu werden",
-      paranoid: "ist froh, nicht beobachtet zu werden",
-      loyal: "spürt, dass der Klub Geduld hat",
-      flexible: "nimmt es, wie es kommt",
-      lazy: "sagt da nicht nein",
-      coldblooded: "macht das lieber mit sich selbst aus",
-    },
-    stoert: {
-      ambitious: "fühlt sich abgeschoben",
-      firedup: "will jetzt nicht bremsen",
-      obsessive: "will weiter arbeiten",
-      diva: "fühlt sich übergangen",
-      egomaniac: "fühlt sich nicht beachtet",
-      gambler: "braucht Betrieb, keine Ruhe",
-      healthy: "fühlt sich kein bisschen müde",
-    },
-  },
-};
-
-/** Moral in Punkten (Skala 0..100) und Formziel (Skala 0..100) je Ton und Haltung. Vorschlaege, ungemessen. */
-export const ANSPRACHE_WIRKUNG: Record<AnspracheTon, Record<AnspracheHaltung, { moral: number; formziel: number }>> = {
-  loben: { mag: { moral: 6, formziel: 5 }, neutral: { moral: 3, formziel: 2 }, stoert: { moral: -4, formziel: -3 } },
-  klartext: { mag: { moral: 1, formziel: 15 }, neutral: { moral: -2, formziel: 8 }, stoert: { moral: -6, formziel: -10 } },
-  ruhe: { mag: { moral: 3, formziel: 15 }, neutral: { moral: 1, formziel: 8 }, stoert: { moral: -3, formziel: -5 } },
-};
-
-/** „Ruhe geben“ hebt nur ein Tief: ab dieser Form bewegt es die Form nicht mehr. */
-export const ANSPRACHE_RUHE_UNTER_FORM = 50;
+export * from "@/lib/morale/ansprache-kern";
 
 const rund = (x: number) => Math.round(x * 10) / 10;
 const grenze = (x: number) => Math.min(100, Math.max(0, x));
-
-/** Haltung aus den Wesenszuegen: mehr passende als stoerende = mag; bei Gleichstand neutral. */
-export function anspracheHaltung(player: Pick<Player, "traitsPositive" | "traitsNegative">, ton: AnspracheTon): { haltung: AnspracheHaltung; grund: string } {
-  const a = ANSPRACHE_ZUEGE[ton];
-  const zuege = traitsVon(player).sort();
-  const pro = zuege.filter((z) => a.mag[z]);
-  const contra = zuege.filter((z) => a.stoert[z]);
-  if (pro.length > contra.length) return { haltung: "mag", grund: a.mag[pro[0]!]! };
-  if (contra.length > pro.length) return { haltung: "stoert", grund: a.stoert[contra[0]!]! };
-  return { haltung: "neutral", grund: pro.length ? "ist hin- und hergerissen" : a.neutral };
-}
-
-/** Die Ansprachen der laufenden Saison (nur sie werden aufgehoben). */
-export function anspracheEintraege(gameState: GameState): AnspracheEintrag[] {
-  const seasonId = gameState.seasonState.seasonId;
-  return (gameState.seasonState.ansprachen ?? []).filter((e) => e.seasonId === seasonId);
-}
-
-export function anspracheVon(gameState: GameState, teamId: string, matchdayId = gameState.matchdayState.matchdayId): AnspracheEintrag | null {
-  return anspracheEintraege(gameState).find((e) => e.teamId === teamId && e.matchdayId === matchdayId) ?? null;
-}
-
-/** GEWOEHNUNG: derselbe Ton an denselben Spieler in dieser Saison. */
-export function anspracheGewoehnung(eintraege: readonly AnspracheEintrag[], teamId: string, playerId: string, ton: AnspracheTon): number {
-  const vorher = eintraege.filter((e) => e.teamId === teamId && e.playerId === playerId && e.ton === ton).length;
-  return vorher === 0 ? 1 : vorher === 1 ? 0.5 : 0.25;
-}
 
 /** Was diese Ansprache HEUTE braechte (nach Haltung, Form und Gewoehnung). Vor der Wahl nie als Zahl zeigen. */
 export function anspracheWirkung(gameState: GameState, teamId: string, player: Player, ton: AnspracheTon, eintraege = anspracheEintraege(gameState)) {
@@ -222,8 +122,7 @@ export function gibAnsprache(
   if (!menschenTeilAktiv(gameState, "gespraech", matchdayId)) return nein("nicht_in_diesem_spiel", "Ansprachen gibt es in diesem Spiel nicht.");
   const ton = ANSPRACHE_TOENE.find((t) => t === input.ton);
   if (!ton) return nein("ton_unbekannt", "Diesen Ton gibt es nicht.");
-  const gewertet = gameState.seasonState.menschenGebucht?.includes(`${gameState.seasonState.seasonId}:${matchdayId}`);
-  if (!gameState.season.matchdayIds?.includes(matchdayId) || gewertet) return nein("kein_spieltag", "Gerade steht kein Spieltag an.");
+  if (!anspracheOffen(gameState, matchdayId)) return nein("kein_spieltag", "Gerade steht kein Spieltag an.");
   if (!gameState.rosters.some((r) => r.teamId === input.teamId && r.playerId === input.playerId)) return nein("nicht_im_kader", "Der Spieler ist nicht in deinem Kader.");
   if (anspracheVon(gameState, input.teamId, matchdayId)) return nein("schon_gesprochen", "An diesem Spieltag gab es schon eine Ansprache.");
   // Erst pruefen, dann buchen: ein unerfuellbares Versprechen bucht auch keine Ansprache.

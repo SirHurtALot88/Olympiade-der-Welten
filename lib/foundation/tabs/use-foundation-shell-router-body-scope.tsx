@@ -241,6 +241,7 @@ import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask, schwere
 import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
 import { normalizeLineupDisciplineFieldName } from "@/lib/lineups/team-discipline-ranks";
+import { setzeFormwoche } from "@/lib/morale/formwoche";
 import { aufloesungFehlerText } from "@/lib/morale/contract-dissolution-texte";
 import { buildTeamPlayerDemandMap, selectTeamCaptain } from "@/lib/morale/player-demands-service";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
@@ -2288,6 +2289,56 @@ export function useFoundationShellRouterBodyScope({
   // Ziel-Disziplin + Weg (Entwicklung, Plan-Editor) laufen durch DIESELBE Sammel-Schleuse wie die Modi,
   // damit ein „Plan übernehmen" mit Modus- UND Zieländerungen genau einmal aus dem aktuellen Stand baut.
   const pendingTrainingsZieleRef = useRef<Map<string, { disziplinId: string; weg: number } | null>>(new Map());
+  // Formwoche (26.12.): wartet auf dieselbe Schleuse, damit sie NACH den Trainingsänderungen rausgeht (sonst überholt eine die andere).
+  const pendingFormwocheRef = useRef<{ teamId: string; playerIds: string[] } | null>(null);
+
+  /** Ersetzt die ganze Formwochen-Auswahl eines Teams für den offenen Spieltag (`POST /api/training/formwoche`). */
+  async function speichereFormwoche({ teamId, playerIds }: { teamId: string; playerIds: string[] }) {
+    const aenderung = (stand: GameState) => {
+      const ergebnis = setzeFormwoche(stand, { teamId, playerIds });
+      return ergebnis.ok ? ergebnis.gameState : stand;
+    };
+    const meldeFehler = (detail: string) => setFoundationActionFeedback({ tone: "warning", title: "Formwoche nicht gespeichert", detail });
+    setGameState(aenderung);
+    await speichereGezielt(aenderung, async () => {
+      try {
+        const response = await fetch("/api/training/formwoche", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, playerIds, activeManagerTeamId: teamId, source: readMeta.source })),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (await handleStaleRoomSaveWrite(payload)) {
+          return true;
+        }
+        if (!response.ok || !payload.success) {
+          meldeFehler(formatRoomWriteErrorCode(payload.error) ?? "Die Seite lädt den Stand neu.");
+          await loadSave(activeSaveId);
+          return false;
+        }
+        if (payload.saveVersion != null) setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+        return true;
+      } catch {
+        meldeFehler("Bitte Seite neu laden.");
+        return false;
+      }
+    });
+  }
+
+  function setFormwoche(teamId: string, playerIds: string[]) {
+    if (readMeta.readOnly) {
+      showReadOnlyNotice();
+      return;
+    }
+    pendingFormwocheRef.current = { teamId, playerIds };
+    if (trainingModeFlushRef.current) {
+      clearTimeout(trainingModeFlushRef.current);
+    }
+    trainingModeFlushRef.current = setTimeout(() => {
+      void flushPendingTrainingModes();
+    }, 0);
+  }
+
   // Antwort auf einen Trainingswunsch (23.12.): die Marke geht mit derselben Speicherung raus, sonst überschreibt die eine die andere.
   const pendingInboxMarkenRef = useRef<Array<{ teamId: string; id: string }>>([]);
 
@@ -2353,7 +2404,10 @@ export function useFoundationShellRouterBodyScope({
     trainingModeFlushRef.current = null;
     const changes = pendingTrainingModesRef.current;
     const zielChanges = pendingTrainingsZieleRef.current;
+    const formwoche = pendingFormwocheRef.current;
+    pendingFormwocheRef.current = null;
     if (changes.size === 0 && zielChanges.size === 0) {
+      if (formwoche) await speichereFormwoche(formwoche);
       return;
     }
     pendingTrainingModesRef.current = new Map();
@@ -2375,6 +2429,7 @@ export function useFoundationShellRouterBodyScope({
         await persistPlayerTrainingsZielInRoom(pendingPlayerId, pendingZiel, pendingTeamId);
       }
       for (const marke of inboxMarken) await markiereInboxGelesen(marke.teamId, [marke.id], true);
+      if (formwoche) await speichereFormwoche(formwoche);
       return;
     }
 
@@ -2428,6 +2483,7 @@ export function useFoundationShellRouterBodyScope({
         detail: error instanceof Error ? error.message : "Training konnte nicht gespeichert werden.",
       });
     }
+    if (formwoche) await speichereFormwoche(formwoche);
   }
 
   function mitInboxMarke(stand: GameState, marke: { teamId: string; id: string }): GameState {
@@ -13846,6 +13902,7 @@ export function useFoundationShellRouterBodyScope({
       void setPlayerTrainingClass(playerId, trainingClass);
     },
     onSetTrainingsZiele: (aenderungen) => setPlayerTrainingsZiele(aenderungen),
+    onSetFormwoche: (teamId, playerIds) => setFormwoche(teamId, playerIds),
     onOpenPlayerDetails: (payload) => openPlayerDrawerById(payload.playerId, payload.activePlayerId),
     onOpenFacilities: () => setFoundationView("trainingV2", setActiveView),
     onOpenTeams: () => setFoundationView("teams", setActiveView),

@@ -35,6 +35,8 @@ export type FoundationTrainingCompactShellHostProps = {
   trainingClassOptions: TrainingClassOption[];
   onSetTrainingMode: (playerId: string, mode: PlayerTrainingMode) => void;
   onSetTrainingClass: (playerId: string, trainingClass: string) => void;
+  /** Formwoche: die ganze Auswahl des Teams für den offenen Spieltag (`POST /api/training/formwoche`). */
+  onSetFormwoche?: (teamId: string, playerIds: string[]) => void;
   /** Ziel-Disziplin + Weg gesammelt setzen (Entwicklung, Plan-Editor); `null` = zurück an den KI-Vorschlag. */
   onSetTrainingsZiele?: (
     aenderungen: Array<{
@@ -72,6 +74,7 @@ export default function FoundationTrainingCompactShellHost({
   onSetTrainingMode,
   onSetTrainingClass,
   onSetTrainingsZiele,
+  onSetFormwoche,
   onOpenPlayerDetails,
   onOpenFacilities,
   onOpenTeams,
@@ -137,6 +140,7 @@ export default function FoundationTrainingCompactShellHost({
         saisonSpotlight={saisonSpotlight}
         gameState={gameState}
         onSetTrainingsZiele={onSetTrainingsZiele}
+        onSetFormwoche={onSetFormwoche}
         onZurKlassik={() => setzeLook("klassisch")}
       />
     );

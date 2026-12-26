@@ -348,3 +348,20 @@
 .tr2 .wahl .zn span {white-space:normal}
 .tr2 .kn-wrap .kn {grid-template-columns:auto minmax(0,1fr)}
 .tr2 .kn-wrap .kn button.haupt {white-space:normal;line-height:1.1}
+
+/* ---------- Formwoche (26.12.): Kasten oben in der Vorschau, Marke in der Kaderliste; nur in Spielen mit der Regel ---------- */
+.tr2 .tr2-formwoche {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(var(--u)*.6);cursor:help}
+.tr2 .tr2-formwoche.an {border-color:var(--gold);background:linear-gradient(90deg,rgba(240,195,90,.1),var(--flaeche-2))}
+.tr2 .tr2-formwoche p {margin:0}
+.tr2 .tr2-formwoche .tr2-formwoche-kopf {font-size:calc(var(--u)*.84);line-height:1.15;color:var(--creme)}
+.tr2 .tr2-formwoche .tr2-formwoche-kopf b {font:italic 700 calc(var(--u)*1.08)/1 var(--bc-haus);margin-right:.2em}
+.tr2 .tr2-formwoche .tr2-formwoche-satz {margin-top:calc(var(--u)*.15);font-size:calc(var(--u)*.8);line-height:1.2;color:var(--leise)}
+.tr2 .tr2-formwoche button {height:calc(var(--u)*2.1);padding:0 calc(var(--u)*.8);border-radius:calc(var(--u)*.35);border:1px solid var(--linie-2);font-weight:700;font-size:calc(var(--u)*.88);color:var(--creme);background:var(--flaeche-3);white-space:nowrap;cursor:pointer}
+.tr2 .tr2-formwoche button:disabled {color:var(--stumm);cursor:default;opacity:.6}
+.tr2 .kz.in-formwoche {background-color:rgba(240,195,90,.06)}
+.tr2 .kz.in-formwoche::before {content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--u)*.19);background:var(--gold)}
+.tr2 .kz .zi .tr2-formwoche-marke {display:inline-block;margin-top:calc(var(--u)*.08);padding:0 calc(var(--u)*.3);border-radius:calc(var(--u)*.2);background:var(--gold);color:#17120a;font-style:normal;font-weight:700;font-size:calc(var(--u)*.7);line-height:1.25}
+/* Mit dem Kasten etwas enger, damit die rechte Spalte nicht weiter überläuft als vorher. */
+.tr2 .vs.mit-formwoche {gap:calc(var(--u)*.3);padding-top:calc(var(--u)*.45)}
+.tr2 .vs.mit-formwoche .kasten {padding-top:calc(var(--u)*.24);padding-bottom:calc(var(--u)*.24)}
+.tr2 .vs.mit-formwoche .kasten h4 {margin-bottom:calc(var(--u)*.2)}

@@ -6,6 +6,7 @@ import { useMemo, type CSSProperties } from "react";
 
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import {
@@ -32,6 +33,8 @@ import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating
 import { baueEntwicklungStart, kaderPlatzNachOvr } from "@/lib/foundation/spielerprofil-start-modell";
 import { baueKarriereStart, baueLeistungStart, baueRolleStart } from "@/lib/foundation/spielerprofil-leistung-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { anspracheOffen } from "@/lib/morale/ansprache-kern";
+import { AnspracheZeile } from "./AnspracheZeile";
 import { StartAttribute } from "./start/StartAttribute";
 import { StartBild } from "./start/StartBild";
 import { StartEntwicklung } from "./start/StartEntwicklung";
@@ -440,9 +443,22 @@ export function TabUeberblick({
     () => (modell.gameState ? baueKarriereStart(modell.gameState, { ...data, disziplinLaufbahn: data.disciplineValues.map((zeile) => zeile.laufbahn) }, modell.disziplinLabel, (name) => name.match(/(\d+)\s*$/)?.[1] ?? saisonAnzeige(name)) : null),
     [modell.gameState, data, modell.disziplinLabel],
   );
+  // Ansprache (26.12.): nur bei Spielern des aktiven Teams und nur, solange gesprochen werden kann; sonst bleibt die Seite wie bisher.
+  const kontext = useFoundationStateOptional();
+  const mitAnsprache = Boolean(
+    modell.gameState &&
+      !data.ausland &&
+      data.teamId &&
+      data.teamId === kontext?.activeManagerTeamId &&
+      kontext?.foundationManageableTeamIds.includes(data.teamId) &&
+      !kontext.readMeta.readOnly &&
+      kontext.readMeta.source !== "prisma" &&
+      anspracheOffen(modell.gameState),
+  );
   return (
-    <div className="spr-tab spr-t-start" data-testid="spielerprofil-tab-ueberblick">
+    <div className={`spr-tab spr-t-start${mitAnsprache ? " hat-ansprache" : ""}`} data-testid="spielerprofil-tab-ueberblick">
       <StartKopf data={data} modell={modell} felder={felder} />
+      {mitAnsprache ? <AnspracheZeile data={data} /> : null}
       <div className="sps-unten">
         <div className="sps-links">
           <StartBild data={data} modell={modell} kaderPlatz={kaderPlatz} />
