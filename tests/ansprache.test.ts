@@ -127,7 +127,7 @@ describe("Ansprache: Buchung", () => {
   it("ohne Ansprache und ohne Teil aendert sich nichts", () => {
     const ohne = spielstand({ teile: ["derby"] });
     expect(menschenNachSpieltag(ohne, kontext).playerMoraleState).toBe(ohne.playerMoraleState);
-    expect(kiAnsprachen(ohne, { matchdayId: "md-1", auchDelegierte: true })).toBe(ohne);
+    expect(kiAnsprachen(ohne, { matchdayId: "md-1", auchDelegierte: true, legtAngebotVor: () => true })).toBe(ohne);
   });
 });
 
@@ -139,7 +139,7 @@ describe("Ansprache: KI-Klubs und Spieltag", () => {
     for (const e of liste) expect(e.moral + (e.formziel ?? 0)).toBeGreaterThan(0);
     // Zweiter Aufruf fuer denselben Spieltag bucht nichts dazu.
     expect(menschenNachSpieltag(nach, kontext)).toBe(nach);
-    expect(kiAnsprachen(nach, { matchdayId: "md-2", auchDelegierte: true }).seasonState.ansprachen!.filter((e) => e.teamId === "K")).toHaveLength(2);
+    expect(kiAnsprachen(nach, { matchdayId: "md-2", auchDelegierte: true, legtAngebotVor: () => true }).seasonState.ansprachen!.filter((e) => e.teamId === "K")).toHaveLength(2);
   });
 
   it("delegiert: die KI fuellt nur den gewerteten Spieltag und nur, wenn nichts gesagt wurde", () => {
