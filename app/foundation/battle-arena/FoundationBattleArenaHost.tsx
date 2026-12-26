@@ -22,6 +22,7 @@ import { baueLadeSchritte, baueVorraumTeams } from "@/lib/foundation/battle-aren
 import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
 import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import ArenaHudErlebnis from "@/app/foundation/battle-arena/ArenaHudErlebnis";
+import { kommentarMetaFuer } from "@/lib/foundation/battle-arena/kommentar-weltfakten";
 import { moeglichePunkteJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import FoundationBattleArenaSpriteGallery from "@/app/foundation/battle-arena/FoundationBattleArenaSpriteGallery";
@@ -1308,6 +1309,15 @@ export default function FoundationBattleArenaHost({
           verletzt: replay.angewendet && replay.verletzt
             ? replay.verletzt
             : sichtbarVerletzteNamen(gameState, verletzungsstandHeute, gameState.matchdayState?.matchdayId ?? null),
+          // KOMMENTATOREN-GESPRAECH (26.12., docs/regeln/kommentar-gespraech.md): Weltfakten aus dem Spielstand und Punkte fuer den Sieg. Reine Anzeige.
+          ...kommentarMetaFuer(gameState, {
+            heimTeamId,
+            gastTeamId,
+            heim: heimKader,
+            gast: gastKader,
+            aufstellung: teile.aufstellung as Record<string, { d?: string }>,
+            spieltag: istSpieltag,
+          }),
         },
       };
       motorLiefBereitsRef.current = true;

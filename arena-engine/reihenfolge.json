@@ -1294,7 +1294,14 @@
       "anker": "  // <hash-aus> CLIMBING GESPRAECH (26.12.",
       "davor": 0,
       "disziplinen": ["climbing"],
-      "inhalt": "Climbing-Kurzfassung: Gespraech von Gorrak und Vex (vier Wetten, Wortwechsel je Ereignis) und reine Auswahl kfGespraech(drehbuch); nur Text, nur Anzeige"
+      "inhalt": "Climbing-Kurzfassung: Saetze zum Bild (KG_BILD) und Blatt je Szene (Momente, Stand, Sichtbarkeit) fuer den Gespraechs-Planer, Einstieg kfGespraech(drehbuch, mitschnitt, welt); nur Text, nur Anzeige"
+    },
+    {
+      "datei": "70-04-gespraech-kern.js",
+      "anker": "  // <hash-aus> GESPRAECH KERN (26.12.",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Kommentatoren-Gespraech fuer alle Disziplinen: Welt-, Stand- und Wettsaetze (GK_WELT, GK_STAND, GK_WETTEN) und Planer gkPlane; kennt keine Disziplin; nur Anzeige"
     },
     {
       "datei": "71-01-ui-hud-system.js",

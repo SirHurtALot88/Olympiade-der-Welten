@@ -28,7 +28,10 @@
       const mit=kfMitschnitt(), dreh=mit&&kfDrehbuch(mit);
       if(!dreh||!Array.isArray(dreh.szenen)||!dreh.szenen.length)return false;
       let gespraech=[];
-      if(typeof kfGespraech==="function"){ try{ const g=kfGespraech(dreh); gespraech=(g&&g.zeilen)||[]; }catch(e){ console.warn("Kurzfassung: Gespraech nicht gebaut: "+(e&&e.message||e)); } }
+      if(typeof kfGespraech==="function"){ try{
+        const meta=(echterKader&&echterKader.meta)||{};
+        const g=kfGespraech(dreh,mit,{fakten:meta.weltfakten||[], siegPunkte:meta.siegPunkte, teams:[0,1].map(s=>(VEREIN[s]&&VEREIN[s].name)||"")});
+        gespraech=(g&&g.zeilen)||[]; }catch(e){ console.warn("Kurzfassung: Gespraech nicht gebaut: "+(e&&e.message||e)); } }
       const ms=performance.now()-t0;
       const szenen=dreh.szenen.slice().sort((a,b)=>a.von-b.von);
       Object.assign(kfa,{an:true, mit, dreh, szenen, gespraech, mitschnittMs:Math.round(ms), idx:0, phase:"szene", t:0, alpha:0, nach:0, schnitte:0, uebersprungen:0, geschnitten:false, begonnen:0,
@@ -346,6 +349,9 @@
     // Gespraech: genau eine Zeile gross, die vorige klein darueber
     let jetzt=null, vorige=null;
     if(zeigen)for(const z of kfa.gespraech){ if(z.szene!==sz.nr||z.rel>rel+1e-6)continue; if(!jetzt||z.rel>=jetzt.rel){ vorige=jetzt; jetzt=z; } else if(!vorige||z.rel>vorige.rel)vorige=z; }
+    // Ohne neuen Anlass ist Ruhe: eine Zeile steht nach ihrer Dauer hoechstens 2,5 s nach
+    if(jetzt&&rel>jetzt.rel+jetzt.dauer+(jetzt.anlass==="stand"?0:2.5)){   // ein Duellstand bleibt nicht stehen: oben kann er sich schon geaendert haben
+      jetzt=null; vorige=null; }
     setze("rede",jetzt?kfa.idx+"|"+jetzt.rel:"leer",()=>{
       d.jetzt.textContent=jetzt?jetzt.text:""; d.vorige.textContent=vorige?vorige.text:"";
       d.jetzt.className="kfa-jetzt "+(jetzt?jetzt.sprecher:""); d.vorige.className="kfa-vorige "+(vorige?vorige.sprecher:"");

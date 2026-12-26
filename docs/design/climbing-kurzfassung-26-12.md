@@ -37,7 +37,7 @@ Zeiten in Zuschauersekunden (Sim-s × `CANYON_ZEIT_DEHNUNG`).
 
 ## 3. Gespräch
 
-Dateien: `arena-engine/70-03-climbing-gespraech.js` (Texte, von Opus geschrieben), Auswahl darin als reine Funktion. Eine **Wette** zieht sich durch: Gorrak setzt auf den Favoriten der beiden Hauptfiguren, Vex auf die andere. Vier Einsätze stehen zur Wahl (Zeche, Stiefel putzen, laut loben, im Stehen kommentieren), die Kennung des Drehbuchs wählt aus; so lesen zwei Zuschauer dasselbe. Am Anfang der Einsatz, im Anlauf der Szenen geht der Streit darüber weiter (`faden`), das Geschehen unterbricht ihn (`KG_EREIGNIS`, eigene Fassung, wenn es Gorraks oder Vex’ Wahl trifft), beim Zwischenstand oder Überholen der Rückgriff auf die Wette, im Finale die Auflösung, danach das Nachspiel und der Ausklang. Zeilen überlappen nie und werden nie vom Schnitt abgeschnitten, keine Zeile fällt zweimal. Der Endstand wartet höchstens 3,4 s, bis sie ausgeredet haben. Dauer einer Zeile: `max(1.8, 0.8 + 0.33 × Wörter)` s, 0,25 s Pause. Passt ein Wortwechsel nicht, wird eine kürzere Fassung genommen; der Streit um den Einsatz weicht immer dem Geschehen.
+Regeln und Aufbau: `docs/regeln/kommentar-gespraech.md` (gilt für alle Disziplinen). Hier: Sätze zum Bild und das Blatt je Szene in `arena-engine/70-03-climbing-gespraech.js`, Planer in `70-04-gespraech-kern.js`, Weltfakten in `lib/foundation/battle-arena/kommentar-weltfakten.ts`. Eine Zeile bleibt nach ihrer Dauer höchstens 2,5 s stehen, dann ist Ruhe.
 
 ## 4. Bedienung
 
