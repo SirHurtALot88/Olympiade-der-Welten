@@ -9,7 +9,7 @@ gesagt auch gerne mit infos aus der welt ergänzen was geerade passiert, welche 
 ## Regeln
 
 - **G1 Jeder Satz hat einen Anlass.** `bild` (gerade zu sehen), `stand` (Spielstand, Vorsprung, was noch fehlt), `welt` (echter Fakt aus dem Spielstand)
-  oder `wette` (nur an ihren vier Stellen, G7). Jede Zeile trägt `anlass` und `quelle`. Gibt es keinen Anlass, ist kurz Ruhe. Keine Füllsätze.
+  oder `wette` (nur an ihren vier Stellen, G7). Jede Zeile trägt `anlass` und `quelle`. Gibt es keinen Anlass, ist kurz Ruhe. Keine Füllsätze. Ein genannter Duellstand verschwindet sofort nach seiner Dauer, damit er nie gegen die Anzeige oben steht.
 - **G2 Das Bild geht vor.** Ein Ereignis wird 0,2 bis 1,6 s danach angesprochen, nie davor. Kommt es zu spät dran, fällt es weg.
 - **G3 Über Personen nur, wenn sie im Bild sind.** Ausnahmen: Vorsprung der Wettfiguren und die Spitze im MVP-Rennen.
 - **G4 Höchstens ein Weltfakt je Szene, jeder Fakt einmal je Spiel**, je Person höchstens zwei. Ein Team-Fakt darf später einmal eingelöst werden

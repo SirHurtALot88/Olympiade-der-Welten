@@ -92436,7 +92436,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let jetzt=null, vorige=null;
     if(zeigen)for(const z of kfa.gespraech){ if(z.szene!==sz.nr||z.rel>rel+1e-6)continue; if(!jetzt||z.rel>=jetzt.rel){ vorige=jetzt; jetzt=z; } else if(!vorige||z.rel>vorige.rel)vorige=z; }
     // Ohne neuen Anlass ist Ruhe: eine Zeile steht nach ihrer Dauer hoechstens 2,5 s nach
-    if(jetzt&&rel>jetzt.rel+jetzt.dauer+2.5){ jetzt=null; vorige=null; }
+    if(jetzt&&rel>jetzt.rel+jetzt.dauer+(jetzt.anlass==="stand"?0:2.5)){   // ein Duellstand bleibt nicht stehen: oben kann er sich schon geaendert haben
+      jetzt=null; vorige=null; }
     setze("rede",jetzt?kfa.idx+"|"+jetzt.rel:"leer",()=>{
       d.jetzt.textContent=jetzt?jetzt.text:""; d.vorige.textContent=vorige?vorige.text:"";
       d.jetzt.className="kfa-jetzt "+(jetzt?jetzt.sprecher:""); d.vorige.className="kfa-vorige "+(vorige?vorige.sprecher:"");
