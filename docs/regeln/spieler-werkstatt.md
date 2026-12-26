@@ -29,6 +29,19 @@ npx tsx scripts/werkstatt-einspielen.ts
 
 Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argument), prüft Listen, Namen und Zitate, kopiert nach `data/werkstatt/`. Danach committen und über PR nach `main`. Abgelehnte Vorschläge werden genannt, Ausgang 1.
 
+## Neue Figur selbst anlegen
+
+„+ Neue Figur“ in der Warteschlange legt eine leere Figur an (Chris, 26.12.: „einfach lkeute bauen“). Alles liegt nur auf dem Server neben der Datenbank und wird mit dem Volume gesichert:
+
+| Was | Wo |
+|---|---|
+| Name, Werte samt Geschichte und Zeitungszeile, Status | `<Ordner der SQLite>/werkstatt/eigene.json` |
+| Original (unverändert), Quadrat bis 1200, 400, Gesicht 160 | `<Ordner der SQLite>/werkstatt/bilder/eigen-<8 hex>…` |
+
+- Ein Entwurf darf unvollständig sein. **Fertig** geht erst mit Rasse, Geschlecht, Unterklasse, Eigenschaft und einem freien Namen (Spiel, Ramonas Vorschläge, andere eigene). Keine Textbelege.
+- Löschen blendet nur aus, die Daten bleiben liegen.
+- `werkstatt-einspielen.ts` sieht diese Figuren nicht. Das spätere Freischalten muss die Namen deshalb noch einmal prüfen.
+
 ## Marktwert und Gehalt
 
 `lib/werkstatt/rechnung.ts` stellt die Figur zum Spieler-Bestand und ruft die Spielformeln auf (`POST /api/werkstatt/rechne`). Keine eigene Formel.

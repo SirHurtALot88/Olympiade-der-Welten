@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { getClassColorToken } from "@/app/foundation/classVisuals";
 import { calculateDynamicClassScores } from "@/lib/training/class-progression-config";
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
-import { pruefeWerte } from "@/lib/werkstatt/pruefung";
+import { fehlendeAngaben, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
   WERKSTATT_BEREICHE,
   WERKSTATT_GESCHICHTE,
@@ -20,10 +20,13 @@ import {
   type WerkstattWerte,
 } from "@/lib/werkstatt/typen";
 
+import { EigenesBild, NameFeld } from "./EigeneTeile";
 import "./werkstatt.css";
 
 type Daten = { darfAendern: boolean; listen: WerkstattListen; eintraege: WerkstattEintrag[]; abgelehnt: Array<{ id: string; fehler: string[] }> };
 type Reiter = "text" | "kurz" | "prompt";
+/** Was an den Server geht. Den Namen ändern nur selbst angelegte Figuren. */
+type Paket = { werte?: WerkstattWerte; name?: string };
 
 const ATTR_NAME: Record<WerkstattAttribut, [string, string]> = {
   power: ["Power", "Schlagkraft"], health: ["Health", "Robustheit"], stamina: ["Stamina", "Ausdauer"],
@@ -39,6 +42,8 @@ const STATUS_TEXT: Record<WerkstattStatus, [string, string]> = {
   geprueft: ["geprüft", "green"],
   zurueckgestellt: ["zurückgestellt", "red"],
 };
+const statusText = (e: WerkstattEintrag): [string, string] =>
+  e.eigen && e.status === "zur_pruefung" ? ["Entwurf", "gold"] : e.eigen && e.status === "geprueft" ? ["fertig", "green"] : STATUS_TEXT[e.status];
 
 const zahl = (x: number, nach = 1) => x.toLocaleString("de-DE", { minimumFractionDigits: nach, maximumFractionDigits: nach });
 const klassenFarbe = (name: string) => `var(--ww-${getClassColorToken(name) ?? "ink"})`;
@@ -51,7 +56,7 @@ function Bild({ eintrag, gross }: { eintrag: WerkstattEintrag; gross?: boolean }
   const klasse = gross ? "ww-gross" : "ww-pic";
   const url = gross ? eintrag.bildUrl : (eintrag.bildKleinUrl ?? eintrag.bildUrl);
   if (url) return <span className={klasse} style={{ backgroundImage: `url(${url})` }} />;
-  return <span className={klasse}>{gross ? "Bild fehlt" : eintrag.name.slice(0, 1)}</span>;
+  return <span className={klasse}>{gross ? "Bild fehlt" : eintrag.name.slice(0, 1) || "?"}</span>;
 }
 
 /** Entfernbare Einträge plus Auswahl „+ hinzufügen“; höchstens drei. */
@@ -99,13 +104,15 @@ export function WerkstattSeite() {
   const [fehler, setFehler] = useState<string | null>(null);
   const [aktId, setAktId] = useState<string | null>(null);
   const [lokal, setLokal] = useState<Record<string, WerkstattWerte>>({});
+  const [namen, setNamen] = useState<Record<string, string>>({});
+  const [loeschFrage, setLoeschFrage] = useState<string | null>(null);
   const [rechnungen, setRechnungen] = useState<Record<string, WerkstattRechnung>>({});
   const [reiter, setReiter] = useState<Reiter>("text");
   const [zeig, setZeig] = useState<{ feld: string; wert?: string } | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [kopiert, setKopiert] = useState(false);
   const laufRef = useRef<HTMLDivElement | null>(null);
-  const offen = useRef(new Map<string, { werte: WerkstattWerte; timer: ReturnType<typeof setTimeout> }>());
+  const offen = useRef(new Map<string, { paket: Paket; timer: ReturnType<typeof setTimeout> }>());
   const rechenNr = useRef(0);
 
   const laden = useCallback(async () => {
@@ -126,11 +133,14 @@ export function WerkstattSeite() {
   const akt = daten?.eintraege.find((e) => e.id === aktId) ?? null;
   const werte = akt ? (lokal[akt.id] ?? akt.werte) : null;
   const darf = daten?.darfAendern ?? false;
+  const eigen = Boolean(akt?.eigen);
+  const eigenerName = akt ? (namen[akt.id] ?? akt.name) : "";
 
   // Marktwert und Gehalt: nach jeder Änderung neu aus der Spielformel, veraltete Antworten zählen nicht.
+  const rechenbar = Boolean(werte?.race);
   const rechenSchluessel = akt && werte ? `${akt.id}:${JSON.stringify(werte)}` : "";
   useEffect(() => {
-    if (!akt || !werte) return;
+    if (!akt || !werte || !rechenbar) return;
     const nr = ++rechenNr.current;
     const id = akt.id;
     const t = setTimeout(async () => {
@@ -146,19 +156,22 @@ export function WerkstattSeite() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rechenSchluessel]);
 
-  const senden = useCallback(async (id: string, aktion: WerkstattAktion, w?: WerkstattWerte, keepalive = false) => {
+  const ersetze = useCallback((eintrag: WerkstattEintrag) => {
+    setDaten((d) => (d ? { ...d, eintraege: d.eintraege.map((e) => (e.id === eintrag.id ? eintrag : e)) } : d));
+  }, []);
+
+  const senden = useCallback(async (id: string, aktion: WerkstattAktion, paket: Paket = {}, keepalive = false) => {
     const res = await fetch("/api/werkstatt/pruefung", {
       method: "POST",
       keepalive,
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id, aktion, werte: w }),
+      body: JSON.stringify({ id, aktion, ...paket }),
     });
     const json = (await res.json().catch(() => ({}))) as { ok?: boolean; eintrag?: WerkstattEintrag; fehler?: string[]; message?: string };
     if (!res.ok || !json.eintrag) throw new Error(json.fehler?.join(", ") ?? json.message ?? "Nicht gespeichert");
-    const eintrag = json.eintrag;
-    setDaten((d) => (d ? { ...d, eintraege: d.eintraege.map((e) => (e.id === id ? eintrag : e)) } : d));
-    return eintrag;
-  }, []);
+    ersetze(json.eintrag);
+    return json.eintrag;
+  }, [ersetze]);
 
   const verwerfeGeplantes = useCallback((id: string) => {
     const g = offen.current.get(id);
@@ -172,7 +185,7 @@ export function WerkstattSeite() {
     const nachschicken = () => {
       for (const [id, g] of warteschlange) {
         clearTimeout(g.timer);
-        void senden(id, "speichern", g.werte, true).catch(() => {});
+        void senden(id, "speichern", g.paket, true).catch(() => {});
       }
       warteschlange.clear();
     };
@@ -183,6 +196,15 @@ export function WerkstattSeite() {
     };
   }, [senden]);
 
+  const plane = (id: string, paket: Paket) => {
+    verwerfeGeplantes(id);
+    const timer = setTimeout(() => {
+      offen.current.delete(id);
+      senden(id, "speichern", paket).catch((g: Error) => setMeldung(g.message));
+    }, 600);
+    offen.current.set(id, { paket, timer });
+  };
+
   const aendern = (teil: Partial<WerkstattWerte>) => {
     if (!akt || !werte || !daten) return;
     const id = akt.id;
@@ -190,13 +212,47 @@ export function WerkstattSeite() {
     setLokal((l) => ({ ...l, [id]: neu }));
     setMeldung(null);
     if (!darf) return;
+    const gueltig = !pruefeWerte(neu, daten.listen, { entwurf: eigen }).length;
+    // Eigene Figur: ein Widerspruch bei den Werten hält den Namen nicht mit auf.
+    if (eigen) plane(id, { name: eigenerName, werte: gueltig ? neu : undefined });
+    else if (gueltig) plane(id, { werte: neu });
+    else verwerfeGeplantes(id);
+  };
+
+  const benennen = (name: string) => {
+    if (!akt || !werte || !daten || !darf) return;
+    setNamen((n) => ({ ...n, [akt.id]: name }));
+    setMeldung(null);
+    plane(akt.id, { name, werte: pruefeWerte(werte, daten.listen, { entwurf: true }).length ? undefined : werte });
+  };
+
+  const neueFigur = async () => {
+    try {
+      const res = await fetch("/api/werkstatt/eigene", { method: "POST" });
+      const json = (await res.json().catch(() => ({}))) as { eintrag?: WerkstattEintrag; message?: string };
+      const eintrag = json.eintrag;
+      if (!res.ok || !eintrag) throw new Error(json.message ?? "Nicht angelegt");
+      setDaten((d) => (d ? { ...d, eintraege: d.eintraege.some((e) => e.id === eintrag.id) ? d.eintraege : [eintrag, ...d.eintraege] } : d));
+      setAktId(eintrag.id);
+      setZeig(null);
+      setMeldung(null);
+      setLoeschFrage(null);
+    } catch (grund) {
+      setMeldung(grund instanceof Error ? grund.message : "Nicht angelegt");
+    }
+  };
+
+  const loeschen = async (id: string) => {
     verwerfeGeplantes(id);
-    if (pruefeWerte(neu, daten.listen).length) return;
-    const timer = setTimeout(() => {
-      offen.current.delete(id);
-      senden(id, "speichern", neu).catch((g: Error) => setMeldung(g.message));
-    }, 600);
-    offen.current.set(id, { werte: neu, timer });
+    try {
+      const res = await fetch(`/api/werkstatt/eigene/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Nicht gelöscht");
+      setLoeschFrage(null);
+      setDaten((d) => (d ? { ...d, eintraege: d.eintraege.filter((e) => e.id !== id) } : d));
+      setAktId(daten?.eintraege.find((e) => e.id !== id)?.id ?? null);
+    } catch (grund) {
+      setMeldung(grund instanceof Error ? grund.message : "Nicht gelöscht");
+    }
   };
 
   const naechster = (vonId: string) => {
@@ -210,21 +266,24 @@ export function WerkstattSeite() {
   const aktion = async (a: WerkstattAktion) => {
     if (!akt || !werte) return;
     const id = akt.id;
-    const name = akt.name;
+    const name = (eigen ? eigenerName.trim() : akt.name) || "Die Figur";
     verwerfeGeplantes(id);
     try {
-      await senden(id, a, a === "zuruecksetzen" ? undefined : werte);
-      setLokal((l) => {
+      await senden(id, a, a === "zuruecksetzen" ? {} : eigen ? { name: eigenerName, werte } : { werte });
+      const ohne = <T,>(l: Record<string, T>) => {
         const rest = { ...l };
         delete rest[id];
         return rest;
-      });
+      };
+      setLokal(ohne);
+      setNamen(ohne);
       if (a === "geprueft") {
-        setMeldung(`${name} ist geprüft.`);
-        naechster(id);
+        setMeldung(eigen ? `${name} ist fertig.` : `${name} ist geprüft.`);
+        // Eine eigene Figur bleibt zum Ansehen offen, Vorschläge laufen als Warteschlange durch.
+        if (!eigen) naechster(id);
       } else if (a === "zurueckstellen") {
         setMeldung(`${name} ist zurückgestellt.`);
-        naechster(id);
+        if (!eigen) naechster(id);
       }
     } catch (grund) {
       setMeldung(grund instanceof Error ? grund.message : "Nicht gespeichert");
@@ -248,9 +307,16 @@ export function WerkstattSeite() {
   const geschaetzt = (a: WerkstattAttribut) => akt?.belege.find((b) => b.feld === a && b.annahme);
   const offeneZahl = daten.eintraege.filter((e) => e.status === "zur_pruefung").length;
   const L = daten.listen;
-  const warnung = werte ? pruefeWerte(werte, L) : [];
+  const warnung = werte ? pruefeWerte(werte, L, { entwurf: eigen }) : [];
+  // Eigene Figur: was bis „Fertig“ noch fehlt.
+  const fehlt = akt?.eigen && werte ? [...(eigenerName.trim() ? [] : ["Name"]), ...fehlendeAngaben(werte)] : [];
+  const nameGeprueft = akt?.eigen ? eigenerName.replace(/\s+/g, " ").trim() === akt.name : true;
+  const nameVergeben = Boolean(akt?.eigen && nameGeprueft && akt.eigen.namen.vergeben.length);
   const rechnung = akt ? rechnungen[akt.id] : undefined;
-  const zeigeGeaendert = akt && werte ? JSON.stringify(werte) !== JSON.stringify(akt.vorschlag) : false;
+  const zeigeGeaendert = akt && werte && !eigen ? JSON.stringify(werte) !== JSON.stringify(akt.vorschlag) : false;
+  const neuKnopf = darf ? (
+    <button type="button" className="ww-neu" onClick={() => void neueFigur()}>+ Neue Figur</button>
+  ) : null;
 
   return (
     <main className="oly-werkstatt">
@@ -262,22 +328,23 @@ export function WerkstattSeite() {
       </header>
 
       {!akt || !werte ? (
-        <div className="ww-leer">Noch keine neuen Figuren. Sobald Ramonas Texte eingespielt sind, stehen sie hier.</div>
+        <div className="ww-leer">Noch keine neuen Figuren. {neuKnopf}</div>
       ) : (
         <div className="ww-pruef">
           <nav className="ww-box ww-queue" aria-label="Warteschlange">
             <h2>Warteschlange</h2>
+            {neuKnopf}
             {daten.eintraege.map((e) => {
               const w = lokal[e.id] ?? e.werte;
-              const [text, farbe] = STATUS_TEXT[e.status];
+              const [status, farbe] = statusText(e);
               return (
-                <button key={e.id} type="button" className="ww-q" aria-current={e.id === akt.id} onClick={() => { setAktId(e.id); setZeig(null); setMeldung(null); }}>
+                <button key={e.id} type="button" className="ww-q" aria-current={e.id === akt.id} onClick={() => { setAktId(e.id); setZeig(null); setMeldung(null); setLoeschFrage(null); }}>
                   <Bild eintrag={e} />
                   <span>
-                    <b>{e.name}</b>
+                    <b>{(namen[e.id] ?? e.name) || "Neue Figur"}</b>
                     <small style={{ color: klassenFarbe(klasseAusWerten(w)) }}>{klasseAusWerten(w)}</small> <small>{w.race}</small>
                     <br />
-                    <Chip farbe={farbe}>{text}</Chip>
+                    <Chip farbe={farbe}>{status}</Chip>
                     {e.bildUrl ? null : <> <Chip farbe="red">Bild fehlt</Chip></>}
                   </span>
                 </button>
@@ -290,16 +357,17 @@ export function WerkstattSeite() {
 
           <section className="ww-box ww-mitte">
             <div className="ww-kopf">
-              <Bild eintrag={akt} gross />
+              {akt.eigen ? <EigenesBild key={akt.id} eintrag={akt} darf={darf} onEintrag={ersetze} onMeldung={setMeldung} /> : <Bild eintrag={akt} gross />}
               <div>
-                <h2>{akt.name}</h2>
+                {akt.eigen ? <NameFeld key={akt.id} eintrag={akt} name={eigenerName} gesperrt={!darf} onChange={benennen} /> : <h2>{akt.name}</h2>}
                 {akt.nameRamona ? <div className="ww-hiess">hieß bei Ramona „{akt.nameRamona}“ <span>({akt.nameGrund})</span></div> : null}
                 <div className="ww-marken">
-                  <Chip farbe={STATUS_TEXT[akt.status][1]}>{STATUS_TEXT[akt.status][0]}</Chip>{" "}
+                  <Chip farbe={statusText(akt)[1]}>{statusText(akt)[0]}</Chip>{" "}
                   <Chip farbe={akt.bildUrl ? "green" : "red"}>{akt.bildUrl ? "Bild vorhanden" : "Bild fehlt"}</Chip>
+                  {akt.eigen ? <> <Chip farbe="blue">selbst angelegt</Chip></> : null}
                   {zeigeGeaendert ? <> <Chip farbe="blue">geändert</Chip></> : null}
                 </div>
-                <div className="ww-felder">
+                <div className={`ww-felder${eigen ? " ww-felder-eigen" : ""}`}>
                   <div className="ww-klasse" title="Die Klasse wird nicht vergeben. Sie ergibt sich aus den zwölf Werten, wie im Spiel.">
                     <span>Klasse, aus den Werten</span>
                     <output style={{ color: klassenFarbe(klasseAusWerten(werte)) }}>{klasseAusWerten(werte)}</output>
@@ -307,9 +375,18 @@ export function WerkstattSeite() {
                   </div>
                   <label>Rasse
                     <select value={werte.race} onChange={(e) => aendern({ race: e.target.value })}>
+                      {werte.race ? null : <option value="">wählen …</option>}
                       {L.rassen.map((k) => <option key={k} value={k}>{k}</option>)}
                     </select>
                   </label>
+                  {eigen ? (
+                    <label>Geschlecht
+                      <select value={werte.gender} onChange={(e) => aendern({ gender: e.target.value })}>
+                        {werte.gender ? null : <option value="">wählen …</option>}
+                        {Object.entries(L.geschlecht).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                      </select>
+                    </label>
+                  ) : null}
                   <label>Gesinnung
                     <select value={werte.alignment} onChange={(e) => aendern({ alignment: e.target.value })}>
                       {Object.entries(L.gesinnung).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
@@ -353,38 +430,42 @@ export function WerkstattSeite() {
                 {akt.unsicher.map((u) => <div key={u}>{u}</div>)}
               </div>
             ) : null}
-            <div className="ww-text">
-              <div className="ww-reiter" role="tablist">
-                {([["text", "Ramonas Text"], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
-                  <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
-                ))}
-                {reiter === "prompt" && akt.bildPrompt ? (
-                  <button type="button" className="ww-kopie" onClick={() => void navigator.clipboard.writeText(akt.bildPrompt).then(() => { setKopiert(true); setTimeout(() => setKopiert(false), 1500); })}>{kopiert ? "Kopiert" : "Kopieren"}</button>
-                ) : null}
-                {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
+            {akt.eigen ? (
+              <div className="ww-text">
+                <div className="ww-lauf">
+                  <Lore key={akt.id} werte={werte} gesperrt={!darf} onChange={aendern} />
+                </div>
               </div>
-              <div className="ww-lauf" ref={laufRef} tabIndex={0}>
-                {reiter === "prompt" ? (
-                  <>
-                    {akt.ort ? <div className="ww-ort"><i>Ort im Bild:</i> <b>{akt.ort.ort}</b>. {akt.ort.grund}</div> : null}
-                    {akt.bildPrompt || "Noch kein Prompt."}
-                  </>
-                ) : reiter === "kurz" ? (
-                  <div className="ww-lore">
-                    <label htmlFor="ww-geschichte">Geschichte in der Spielerakte <span>{werte.kurztext.length} Zeichen, {WERKSTATT_GESCHICHTE.min} bis {WERKSTATT_GESCHICHTE.max}</span></label>
-                    <textarea id="ww-geschichte" rows={6} maxLength={WERKSTATT_GESCHICHTE.max} value={werte.kurztext} onChange={(e) => aendern({ kurztext: e.target.value })} />
-                    <label htmlFor="ww-zeile">Eine Zeile für die Zeitung <span>{werte.kurzzeile.length} von {WERKSTATT_GESCHICHTE.zeileMax} Zeichen</span></label>
-                    <input id="ww-zeile" maxLength={WERKSTATT_GESCHICHTE.zeileMax} value={werte.kurzzeile} onChange={(e) => aendern({ kurzzeile: e.target.value })} />
-                    <b>Freunde und Feinde</b>
-                    {akt.beziehungen.length
-                      ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
-                      : <div>Ramona nennt keinen anderen Spieler beim Namen, deshalb startet die Figur ohne.</div>}
-                  </div>
-                ) : (
-                  <Markiert text={akt.originalText} zitat={beleg?.zitat} />
-                )}
+            ) : (
+              <div className="ww-text">
+                <div className="ww-reiter" role="tablist">
+                  {([["text", "Ramonas Text"], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
+                    <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
+                  ))}
+                  {reiter === "prompt" && akt.bildPrompt ? (
+                    <button type="button" className="ww-kopie" onClick={() => void navigator.clipboard.writeText(akt.bildPrompt).then(() => { setKopiert(true); setTimeout(() => setKopiert(false), 1500); })}>{kopiert ? "Kopiert" : "Kopieren"}</button>
+                  ) : null}
+                  {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
+                </div>
+                <div className="ww-lauf" ref={laufRef} tabIndex={0}>
+                  {reiter === "prompt" ? (
+                    <>
+                      {akt.ort ? <div className="ww-ort"><i>Ort im Bild:</i> <b>{akt.ort.ort}</b>. {akt.ort.grund}</div> : null}
+                      {akt.bildPrompt || "Noch kein Prompt."}
+                    </>
+                  ) : reiter === "kurz" ? (
+                    <Lore werte={werte} gesperrt={false} onChange={aendern}>
+                      <b>Freunde und Feinde</b>
+                      {akt.beziehungen.length
+                        ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
+                        : <div>Ramona nennt keinen anderen Spieler beim Namen, deshalb startet die Figur ohne.</div>}
+                    </Lore>
+                  ) : (
+                    <Markiert text={akt.originalText} zitat={beleg?.zitat} />
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </section>
 
           <section className="ww-box ww-rechts">
@@ -401,11 +482,11 @@ export function WerkstattSeite() {
                       <div key={a} className={`ww-w${zeig?.feld === a ? " ww-akt" : ""}`} onMouseEnter={() => setZeig({ feld: a })} onMouseLeave={() => setZeig(null)} onFocus={() => setZeig({ feld: a })}>
                         <span className="ww-name">
                           {ATTR_NAME[a][0]} <small>{ATTR_NAME[a][1]}</small>
-                          {geschaetzt(a) ? <em title={geschaetzt(a)!.grund}>geschätzt</em> : GENAU[a] ? <em title={`Bitte genau ansehen: Hier lag die Übersetzung im Test im Schnitt ${GENAU[a]} Punkte daneben`}>prüfen</em> : null}
+                          {eigen ? null : geschaetzt(a) ? <em title={geschaetzt(a)!.grund}>geschätzt</em> : GENAU[a] ? <em title={`Bitte genau ansehen: Hier lag die Übersetzung im Test im Schnitt ${GENAU[a]} Punkte daneben`}>prüfen</em> : null}
                         </span>
                         <span className="ww-sl">
                           <input type="range" min={1} max={99} value={wert} aria-label={ATTR_NAME[a][0]} style={{ "--ww-v": `${((wert - 1) / 98) * 100}%` } as CSSProperties} onChange={(e) => setze(Number(e.target.value))} />
-                          <i style={{ left: `calc(${((akt.vorschlag.attributes[a] - 1) / 98) * 100}% + ${8 - ((akt.vorschlag.attributes[a] - 1) / 98) * 16}px)` }} title={`Vorschlag: ${akt.vorschlag.attributes[a]}`} />
+                          {eigen ? null : <i style={{ left: `calc(${((akt.vorschlag.attributes[a] - 1) / 98) * 100}% + ${8 - ((akt.vorschlag.attributes[a] - 1) / 98) * 16}px)` }} title={`Vorschlag: ${akt.vorschlag.attributes[a]}`} />}
                         </span>
                         <button type="button" aria-label={`${ATTR_NAME[a][0]} weniger`} onClick={() => setze(wert - 1)}>−</button>
                         <output>{wert}</output>
@@ -416,12 +497,12 @@ export function WerkstattSeite() {
                 </div>
               );
             })}
-            <p className="ww-legende">Weißer Strich: Vorschlag aus Ramonas Text. <em>prüfen</em>: hier liegt die Übersetzung am ehesten daneben. <em>geschätzt</em>: dazu steht nichts im Text.</p>
+            {eigen ? null : <p className="ww-legende">Weißer Strich: Vorschlag aus Ramonas Text. <em>prüfen</em>: hier liegt die Übersetzung am ehesten daneben. <em>geschätzt</em>: dazu steht nichts im Text.</p>}
             <div className="ww-geld" data-rechnet={rechnung ? "1" : "0"}>
               <div>
                 <small>Marktwert</small>
                 <b>{rechnung ? `${zahl(rechnung.marktwert)} C` : "…"}</b>
-                <small>{rechnung ? `Platz ${rechnung.rangMarktwert.toLocaleString("de-DE")} von ${rechnung.vonSpielern.toLocaleString("de-DE")}` : ""}</small>
+                <small>{rechnung ? `Platz ${rechnung.rangMarktwert.toLocaleString("de-DE")} von ${rechnung.vonSpielern.toLocaleString("de-DE")}` : rechenbar ? "" : "Erst die Rasse wählen"}</small>
               </div>
               <div>
                 <small>Gehalt je Saison</small>
@@ -438,22 +519,46 @@ export function WerkstattSeite() {
             <p className="ww-neben">
               {rechnung ? `${rechnung.andereSpieler.verschoben.toLocaleString("de-DE")} andere Spieler verschieben sich, jeder um höchstens ${zahl(rechnung.andereSpieler.groessteAenderung, 2)} C.` : ""}
             </p>
-            <div className="ww-warn" role="status">{warnung.length ? `Nicht gespeichert: ${warnung.join(" · ")}` : (meldung ?? "")}</div>
+            <div className="ww-warn" role="status">
+              {warnung.length ? `Nicht gespeichert: ${warnung.join(" · ")}` : meldung ? meldung : fehlt.length && akt.status === "zur_pruefung" ? `Noch offen für „Fertig“: ${fehlt.join(", ")}` : ""}
+            </div>
             <div className="ww-fuss">
-              <button type="button" disabled={!darf || !(zeigeGeaendert || akt.geaendert)} onClick={() => void aktion("zuruecksetzen")}>Zurücksetzen</button>
+              {!eigen ? (
+                <button type="button" disabled={!darf || !(zeigeGeaendert || akt.geaendert)} onClick={() => void aktion("zuruecksetzen")}>Zurücksetzen</button>
+              ) : loeschFrage === akt.id ? (
+                <>
+                  <button type="button" className="ww-weg" onClick={() => void loeschen(akt.id)}>Wirklich löschen</button>
+                  <button type="button" onClick={() => setLoeschFrage(null)}>Behalten</button>
+                </>
+              ) : (
+                <button type="button" disabled={!darf} onClick={() => setLoeschFrage(akt.id)}>Löschen</button>
+              )}
               {akt.status === "zur_pruefung" ? (
                 <button type="button" disabled={!darf || warnung.length > 0} onClick={() => void aktion("zurueckstellen")}>Zurückstellen</button>
               ) : (
                 <button type="button" disabled={!darf || warnung.length > 0} onClick={() => void aktion("oeffnen")}>Wieder zur Prüfung</button>
               )}
-              <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || akt.status === "geprueft"} title={darf ? "Status „geprüft“. Ins Spiel kommt die Figur erst mit dem Freischalten." : "Nur Chris"} onClick={() => void aktion("geprueft")}>
-                {akt.status === "geprueft" ? "Ist geprüft" : "Passt, nächster"}
+              <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || akt.status === "geprueft" || fehlt.length > 0 || nameVergeben || !nameGeprueft} title={darf ? "Ins Spiel kommt die Figur erst mit dem Freischalten." : "Nur Chris"} onClick={() => void aktion("geprueft")}>
+                {eigen ? (akt.status === "geprueft" ? "Ist fertig" : "Fertig") : akt.status === "geprueft" ? "Ist geprüft" : "Passt, nächster"}
               </button>
             </div>
           </section>
         </div>
       )}
     </main>
+  );
+}
+
+/** Geschichte für die Spielerakte und die Zeile für die Zeitung, bei Vorschlägen und eigenen Figuren gleich. */
+function Lore({ werte, gesperrt, onChange, children }: { werte: WerkstattWerte; gesperrt: boolean; onChange: (teil: Partial<WerkstattWerte>) => void; children?: ReactNode }) {
+  return (
+    <div className="ww-lore">
+      <label htmlFor="ww-geschichte">Geschichte in der Spielerakte <span>{werte.kurztext.length} Zeichen, {WERKSTATT_GESCHICHTE.min} bis {WERKSTATT_GESCHICHTE.max}</span></label>
+      <textarea id="ww-geschichte" rows={6} maxLength={WERKSTATT_GESCHICHTE.max} readOnly={gesperrt} value={werte.kurztext} placeholder="Wer ist die Figur, woher kommt sie, was treibt sie an?" onChange={(e) => onChange({ kurztext: e.target.value })} />
+      <label htmlFor="ww-zeile">Eine Zeile für die Zeitung <span>{werte.kurzzeile.length} von {WERKSTATT_GESCHICHTE.zeileMax} Zeichen</span></label>
+      <input id="ww-zeile" maxLength={WERKSTATT_GESCHICHTE.zeileMax} readOnly={gesperrt} value={werte.kurzzeile} onChange={(e) => onChange({ kurzzeile: e.target.value })} />
+      {children}
+    </div>
   );
 }
 
