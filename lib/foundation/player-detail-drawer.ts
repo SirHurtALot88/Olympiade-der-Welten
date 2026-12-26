@@ -1,4 +1,4 @@
-import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
 import { weltSpielerStand } from "@/lib/schatten/schatten-anzeige";
@@ -18,6 +18,7 @@ import { buildPlayerSeasonAwards, type PlayerSeasonAward } from "@/lib/foundatio
 import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import { buildPlayerSupport, type PlayerSupportSicht } from "@/lib/season/player-support";
 import { kartenSichtVon, type KartenSicht } from "@/lib/resolve/schiri-karten";
+import { klubName, wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import type { PlayerEconomyCompareRow } from "@/lib/foundation/player-economy-compare-service";
 import { buildPlayerEconomyCompareReport } from "@/lib/foundation/player-economy-compare-service";
 import { resolvePlayerEconomyContract, type PlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -217,6 +218,8 @@ export type PlayerDrawerHistoryRow = {
    * Fremd-Konstruktoren gueltig bleiben. Quelle: `buildHistoricalLeagueTierLookup`.
    */
   leagueTier?: string | null;
+  /** Wechsel in der Saison: Einsaetze und PP je Verein (nur abgeschlossene Saisons, aus dem Schnappschuss). */
+  teamTeile?: Array<{ teamName: string; einsaetze: number; pp: number }> | null;
   appearances: number | null;
   averageFatigue: number | null;
   totalPoints: number | null;
@@ -623,6 +626,8 @@ export type PlayerDetailDrawerData = {
     teamCode: string | null;
     /** Siehe `PlayerDrawerHistoryRow.leagueTier`. */
     leagueTier?: string | null;
+    /** Siehe `PlayerDrawerHistoryRow.teamTeile`. */
+    teamTeile?: PlayerDrawerHistoryRow["teamTeile"];
     appearances: number | null;
     totalPoints: number | null;
     averageContribution: number | null;
@@ -1547,6 +1552,10 @@ function buildSeasonHistory(gameState: GameState, playerId: string, player: Play
         teamName: row.teamName ?? null,
         teamCode: row.teamCode ?? null,
         leagueTier: leagueTierOf(snapshot.seasonId, row.teamId),
+        teamTeile:
+          (row.teamBreakdown?.length ?? 0) > 1
+            ? row.teamBreakdown!.map((t) => ({ teamName: t.teamName ?? klubName(gameState, t.teamId) ?? "–", einsaetze: t.appearances, pp: t.totalPoints ?? 0 }))
+            : null,
         appearances: row.appearances,
         totalPoints: row.totalPoints ?? row.totalContribution ?? null,
         averageContribution: row.averageContribution,
@@ -1997,6 +2006,7 @@ function buildHistoryRows(input: {
       teamName: entry.teamName,
       teamCode: entry.teamCode,
       leagueTier: entry.leagueTier ?? null,
+      teamTeile: entry.teamTeile ?? null,
       appearances: entry.appearances,
       averageFatigue:
         (entry.appearances ?? 0) > 0
@@ -2078,12 +2088,11 @@ function buildTransferContext(gameState: GameState, playerId: string, rosterEntr
 }
 
 function buildTransferHistory(gameState: GameState, playerId: string) {
-  const teamNamesById = new Map(gameState.teams.map((team) => [team.teamId, team.name] as const));
-
   return clampTransferHistoryToCurrentSeason(gameState)
     .filter((entry) => entry.playerId === playerId)
     .sort((left, right) => right.happenedAt.localeCompare(left.happenedAt, "de"))
-    .map((entry) => ({
+    .map((entry) => ({ entry, klubs: wechselKlubs(gameState, entry) }))
+    .map(({ entry, klubs }) => ({
       id: entry.id,
       playerId: entry.playerId,
       transferType: entry.transferType,
@@ -2091,10 +2100,10 @@ function buildTransferHistory(gameState: GameState, playerId: string) {
       matchdayId: entry.matchdayId ?? null,
       phase: entry.phase ?? null,
       happenedAt: entry.happenedAt,
-      fromTeamId: entry.fromTeamId ?? null,
-      toTeamId: entry.toTeamId ?? null,
-      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? auslandKlubName(entry.fromTeamId) ?? entry.fromTeamId) : null,
-      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? auslandKlubName(entry.toTeamId) ?? entry.toTeamId) : null,
+      fromTeamId: klubs.vonId,
+      toTeamId: klubs.anId,
+      fromTeamName: klubName(gameState, klubs.vonId),
+      toTeamName: klubName(gameState, klubs.anId),
       fee: entry.fee ?? null,
       salary: entry.salary ?? null,
       marketValue: entry.marketValue ?? null,

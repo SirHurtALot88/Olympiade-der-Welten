@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
 import { ATTRIBUT_LABEL, achseVonAttribut } from "@/lib/foundation/spielerprofil-modell";
 import type { EntwicklungStart } from "@/lib/foundation/spielerprofil-start-modell";
@@ -11,6 +12,8 @@ import { rundeSummentreu } from "@/lib/foundation/spielerprofil-verlaeufe";
 import { DeltaPfeil } from "./StartAttribute";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
+import { zuwachsToepfeFuerSpieler } from "@/lib/training/zuwachs-toepfe-spieler";
+import type { ZuwachsToepfe } from "@/lib/training/zuwachs-toepfe";
 
 
 const mitVorzeichen = (wert: number) => `${wert > 0 ? "+" : wert < 0 ? "−" : "±"}${formatNlNumber(Math.abs(wert), 2, 2)}`;
@@ -67,6 +70,54 @@ function LeistungsHover({ modell, entwicklung }: { modell: SpielerprofilModell; 
 }
 
 /**
+ * Gebucht und Prognose (Chris, 26.12.: „was ist schon gebucht und was ist der Forecast bis Ende der Season“): dieselben drei Töpfe und
+ * dieselben Zahlen wie in der Kaderliste der Trainingsseite. Nur für eigene Spieler (die Prognose braucht den Trainingsplan).
+ */
+function ToepfeTabelle({ modell, entwicklung, toepfe }: { modell: SpielerprofilModell; entwicklung: EntwicklungStart; toepfe: ZuwachsToepfe }) {
+  const zeilen = [
+    { id: "training", name: "Training", erklaerung: "Was der Trainingsplan bringt." },
+    { id: "spiel", name: "Spiel", erklaerung: "Was Einsätze und Leistung bringen." },
+    { id: "alter", name: "Von allein", erklaerung: "Grundentwicklung minus Abbau." },
+    { id: "gesamt", name: "Gesamt", erklaerung: "Summe aller zwölf Attribute." },
+  ] as const;
+  return (
+    <div className="sps-tt" data-testid="spielerprofil-entwicklung-toepfe">
+      <div className="sps-tt__z is-kopf">
+        <span />
+        <small>Gebucht</small>
+        <small title="Ganze Saison: schon gebucht plus Prognose">Saisonende ≈</small>
+      </div>
+      {zeilen.map((z) => {
+        const inhalt = (
+          <>
+            <span>{z.name}</span>
+            <b>
+              <DeltaPfeil wert={toepfe.sicher[z.id]} />
+            </b>
+            <b>
+              <DeltaPfeil wert={toepfe[z.id]} />
+            </b>
+          </>
+        );
+        return z.id === "spiel" ? (
+          <HoverKarte<HTMLDivElement> key={z.id} ausrichtung="mitte" inhalt={<LeistungsHover modell={modell} entwicklung={entwicklung} />}>
+            {(p) => (
+              <div {...p} tabIndex={0} className="sps-tt__z sps-zl--hover" data-testid="spielerprofil-entwicklung-leistung">
+                {inhalt}
+              </div>
+            )}
+          </HoverKarte>
+        ) : (
+          <div key={z.id} className={`sps-tt__z${z.id === "gesamt" ? " is-summe" : ""}`} title={z.erklaerung}>
+            {inhalt}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * Entwicklung (Chris, 19.12.: „eher zeigen, wie sehr sich jemand verbessert, nicht was er trainiert“): Veränderung der Attribute seit
  * Saisonstart, Luft bis zum Potenzial, Aufteilung Training, Leistung in den Spielen, Abbau und die drei am meisten bewegten Attribute.
  * Kein Trainingsinhalt, kein Trainingsziel. Ungescoutete Spieler zeigen nichts (Nebel).
@@ -85,6 +136,11 @@ export function StartEntwicklung({
   const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const leiden = leidenAnsichtFuer(modell.gameState, playerId, betrachterTeamId);
   const leidenPunkte = leiden.art === "bekannt" ? leiden.eintraege.flatMap((e) => e.abzug).reduce((summe, a) => summe + a.punkte, 0) : 0;
+  const eigen = betrachterTeamId != null && modell.gameState?.rosters.some((r) => r.playerId === playerId && r.teamId === betrachterTeamId) === true;
+  const toepfe = useMemo(
+    () => (eigen && !modell.nebel && modell.gameState ? zuwachsToepfeFuerSpieler(modell.gameState, playerId) : null),
+    [eigen, modell.gameState, modell.nebel, playerId],
+  );
   const luft = !modell.nebel && modell.staerkePotenzial.luft != null && modell.staerkePotenzial.luft >= 0.05 ? modell.staerkePotenzial.luft : null;
   return (
     <Tafel
@@ -130,28 +186,34 @@ export function StartEntwicklung({
           </div>
           {entwicklung ? (
             <>
-              <div className="sps-zl">
-                <span>Training</span>
-                <b>
-                  <DeltaPfeil wert={entwicklung.training} />
-                </b>
-              </div>
-              <HoverKarte<HTMLDivElement> ausrichtung="mitte" inhalt={<LeistungsHover modell={modell} entwicklung={entwicklung} />}>
-                {(p) => (
-                  <div {...p} tabIndex={0} className="sps-zl sps-zl--hover" data-testid="spielerprofil-entwicklung-leistung">
-                    <span>Leistung in den Spielen</span>
+              {toepfe ? (
+                <ToepfeTabelle modell={modell} entwicklung={entwicklung} toepfe={toepfe} />
+              ) : (
+                <>
+                  <div className="sps-zl">
+                    <span>Training</span>
                     <b>
-                      <DeltaPfeil wert={entwicklung.leistung} />
+                      <DeltaPfeil wert={entwicklung.training} />
                     </b>
                   </div>
-                )}
-              </HoverKarte>
-              <div className="sps-zl">
-                <span>Abbau</span>
-                <b>
-                  <DeltaPfeil wert={-entwicklung.abbau} />
-                </b>
-              </div>
+                  <HoverKarte<HTMLDivElement> ausrichtung="mitte" inhalt={<LeistungsHover modell={modell} entwicklung={entwicklung} />}>
+                    {(p) => (
+                      <div {...p} tabIndex={0} className="sps-zl sps-zl--hover" data-testid="spielerprofil-entwicklung-leistung">
+                        <span>Leistung in den Spielen</span>
+                        <b>
+                          <DeltaPfeil wert={entwicklung.leistung} />
+                        </b>
+                      </div>
+                    )}
+                  </HoverKarte>
+                  <div className="sps-zl">
+                    <span>Abbau</span>
+                    <b>
+                      <DeltaPfeil wert={-entwicklung.abbau} />
+                    </b>
+                  </div>
+                </>
+              )}
               {leidenPunkte > 0 ? (
                 <div className="sps-zl" data-testid="spielerprofil-entwicklung-leiden" title="Heutiger Abzug durch Leiden. Kommt zurück, wenn das Leiden ausheilt.">
                   <span>Leiden (heute)</span>
@@ -162,7 +224,8 @@ export function StartEntwicklung({
               ) : null}
               <h3>Am meisten bewegt</h3>
               {entwicklung.bewegt.length > 0 ? (
-                entwicklung.bewegt.map((a) => (
+                // Mit der Töpfe-Tabelle ist nur für zwei Zeilen Platz (kein Scrollen in der Tafel).
+                entwicklung.bewegt.slice(0, toepfe ? 2 : 3).map((a) => (
                   <div key={a.attribut} className={`sps-zl ${achseKlasse(achseVonAttribut(a.attribut as PlayerGeneratorAttributeKey))}`} title={`Zu Saisonbeginn ${a.start != null ? zahl(a.start, 1) : "–"} · heute ${zahl(a.jetzt, 1)}`}>
                     <span className="sps-mv">{ATTRIBUT_LABEL[a.attribut as PlayerGeneratorAttributeKey]}</span>
                     <b>

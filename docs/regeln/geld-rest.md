@@ -6,7 +6,7 @@ Chris 24.12.: Bei Weltfaktor 1,00 bleibt die Summe aller Kassen beider Ligen gle
 
 Soll-Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassensumme.
 
-- **Kosten:** Jahresgehälter plus Unterhalt (Gebäude, Arena). Ein Kader unter 12 zählt jeden fehlenden Platz mit dem Schnittgehalt seiner Liga. Kreditzinsen zählen nicht.
+- **Kosten:** Jahresgehälter plus Unterhalt (Gebäude, Arena). Ein Kader unter 12 zählt jeden fehlenden Platz mit dem Schnittgehalt seiner Liga. Kreditzinsen zählen hier nicht (ab Saison 2 siehe „Geldplan nach gemessenen Werten“).
 - **Schere:** Liga 1 bekommt 1,75 × n1, Liga 2 n2 Anteile, auf alle Einnahmen.
 - **Rest je Liga** = Soll minus eigene Plan-Einnahmen (Tickets, Marketing, Gebäude, Medaillen, Termine, Farb-Partner, erwartete Sponsorboni und Vorstandsprämien). Unter 0 wird 0.
 - **Dauerkarten (24.12.)** stecken in den Plan-Tickets: ohne eigene Wahl vor Spieltag 1 die Wahl, die der erste Spieltag bucht (`standardDauerkarten`, Buchung und Vorschau dieselbe Funktion). Dauerkarten ersetzen den grossen Teil der Tageskarten; nur der Aufschlag (neues 40er-Spiel: rund 16 C von 125 C verkauften) ist zusaetzliches Geld und geht vom Rest ab. Nur mit Stempel `geldRest`.
@@ -15,9 +15,19 @@ Soll-Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassensumme.
 - **Geldgebäude im Bau (24.12.)**: Fanshop und Marketing-Zentrale, die am Stichtag noch gebaut werden, zählen anteilig ab der Fertigstellung (`geldGebaeudeImBau`, Einnahme und Unterhalt).
 - Der Rest teilt sich in TV-Geld und festen Sponsor im Verhältnis der bisherigen Beträge. Der Faktor steckt im Rest und wird nicht noch einmal aufmultipliziert.
 - Erwartete Quoten (gemessen): Sponsorboni Liga 1 63 %, Liga 2 50 % (mit Vertragsform 60 % für beide); Sponsorentermine ein Zehntel vom Planwert.
-- **Vorstandsprämien** plant die Regel mit einem festen Erwartungswert je Klub: Liga 1 10 C, Liga 2 9,5 C (`GELD_REST.vorstandPraemieJeTeam`, Stellschraube `wirtschaft.vorstandpraemie`, Mittel aus drei abgerechneten Saisons). Die Ziele selbst taugen am Stichtag nicht: sie sind oft noch nicht angelegt, und ein Betrag steht erst bei Erfüllung im Ziel. Die Prämien selbst ändern sich nicht.
+- **Vorstandsprämien** plant die Regel mit einem festen Erwartungswert je Klub: Saison 1 Liga 1 10 C, Liga 2 9,5 C (`GELD_REST.vorstandPraemieJeTeam`, ab Saison 2 siehe unten, Stellschraube `wirtschaft.vorstandpraemie`, Mittel aus drei abgerechneten Saisons). Die Ziele selbst taugen am Stichtag nicht: sie sind oft noch nicht angelegt, und ein Betrag steht erst bei Erfüllung im Ziel. Die Prämien selbst ändern sich nicht.
 
 Zahlen: `lib/sponsors/geld-rest-modell.ts` (`GELD_REST`, Stellschrauben `wirtschaft.geldschere`, `wirtschaft.bonusquote`, `wirtschaft.vorstandpraemie`, `wirtschaft.gehaltsbremse`; die Bremse steht auf 0).
+
+## Geldplan nach gemessenen Werten (Stempel `geldPlanKosten`, 26.12.)
+
+Chris 24.12. (Ja zu Paket A8): „Vorstandsprämien auf den gemessenen Wert (rund 270 statt 390 C), dazu Zinsen, Wartung, Ereignisse und Behandlung in den Plan.“ Gilt ab Saison 2:
+
+- **Vorstandsprämien:** Liga 1 7 C, Liga 2 6,5 C je Klub (`GELD_REST.vorstandPraemieFolgeJeTeam`), bei 40 Klubs 270 C. Saison 1 bleibt bei 10 / 9,5 (gezahlt wurden 408 C). Die Prämien selbst ändern sich nicht.
+- **Nebenkosten:** was in der abgeschlossenen Saison an Bankzinsen, Gebäude-Wartung, Ereignissen und Behandlung abgeflossen ist, kommt ganz zum Soll (`geldNebenkostenDerSaison`, aus den Zeilen des Kontoauszugs, `geldRestStand.nebenkosten`). Zinsen an einen verleihenden Klub zählen nicht, das Geld bleibt im Spiel. Der Plan läuft damit eine Saison nach.
+- Rückweg `OLY_GELD_PLAN_KOSTEN=alt` (ab dem nächsten Saisonwechsel). Ein eingefrorener Stichtag bleibt.
+
+**Sponsorangebote beim Saisonwechsel (Fehler, 26.12. behoben):** Die Angebote entstanden vor dem Geldregel-Stempel der neuen Saison und hatten darum keine Vertragsform; die Regel zog die geplanten Boni ab, zählte sie beim Sponsor aber nicht mit, und das TV-Geld fiel zu hoch aus (5-Saisons-Lauf: 208 C in Saison 4). Jetzt wird zuerst gestempelt (`tests/sponsor-vertragsform-saisonwechsel.test.ts`). Spielstände, die schon gewechselt haben, repariert das nicht.
 
 ## Wann gerechnet wird
 

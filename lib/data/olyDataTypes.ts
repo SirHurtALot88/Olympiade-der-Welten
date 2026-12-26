@@ -1350,6 +1350,8 @@ export type Player = {
     modeByMatchday: Record<string, "leicht" | "mittel" | "hart">;
     accumulatedTrainingFatigue: number;
     updatedAt: string;
+    /** Trainingsschicht vor dem gerade nur halb gebuchten Spieltag `m` (nach D1), siehe `trainingsSchichtVorSpieltag`. */
+    vorSpieltag?: { m: string; wert: number };
     /**
      * TRAINING JE SPIELTAG (Chris, 18.11., `lib/training/spieltag-training.ts`): je abgerechnetem
      * Spieltag ein Eintrag — was trainiert wurde, welcher Zuwachs GEBUCHT wurde, welche Last. Ein
@@ -1653,7 +1655,7 @@ export type TeamControlSettings = {
 };
 
 /** Die Bereiche, die ein menschlicher Manager selbst entscheidet oder an die KI abgibt. */
-export type DelegationBereich = "einsatzliste" | "draft" | "transfers" | "training" | "gebaeude" | "sponsor" | "ausruestung" | "vorstand" | "kapitaen" | "ereignisse";
+export type DelegationBereich = "einsatzliste" | "draft" | "transfers" | "training" | "gebaeude" | "sponsor" | "ausruestung" | "vorstand" | "kapitaen" | "ereignisse" | "marketing";
 
 /** Die drei festen Stufen; Einzelschalter in `TeamDelegation.bereiche` gehen ihnen vor. */
 export type DelegationStufe = "voll_selbst" | "halbautomatik" | "voll_ki";
@@ -4020,6 +4022,8 @@ export type TransferHistoryEntry = {
   transferType: "buy" | "sell" | "contract_exit";
   fromTeamId: string | null;
   toTeamId: string | null;
+  /** Verkauf ins Ausland: der Klub, der gekauft hat (`toTeamId` bleibt `null`). Nur fuer die Anzeige (`wechsel-wege.ts`). */
+  zielKlubId?: string | null;
   fee: number;
   /** Buyout-Kosten (Restgehalt-Ablösung), die vom Bruttoerlös (fee) abgezogen wurden. Nur bei transferType "sell". */
   buyoutCost?: number | null;
@@ -5672,6 +5676,19 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SAISON_KALENDER (26.12., lib/resolve/saison-kalender.ts): Wechselliste der laufenden Saison. */
+  saisonKalender?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /**
+   * Fortschritt im Saisonkalender (`lib/season/saison-kalender.ts`): die höchste abgeschlossene Woche OHNE Spiel dieser Saison.
+   * Spieltag-Wochen stehen nicht hier, sie ergeben sich aus den gewerteten Spieltagen. Eintrag einer anderen Saison zählt nicht.
+   */
+  kalender?: { seasonId: string; erledigtBis: number } | null;
+  /** GELD_PLAN_KOSTEN (26.12., lib/resolve/geld-plan-kosten.ts): Wechselliste der laufenden Saison. */
+  geldPlanKosten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MARKETING_AKTIONEN (26.12., lib/resolve/marketing-aktionen.ts): Wechselliste der laufenden Saison. */
+  marketingAktionen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ABBAU_BREMSE (26.12., lib/resolve/abbau-bremse.ts): Wechselliste der laufenden Saison. */
+  abbauBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** LOHN_WACHSTUM (24.12., lib/resolve/lohn-wachstum.ts): letzte Saison mit Lohnhoehe 1; jede Saison danach +1,5 % auf neue Vertraege. */
   lohnWachstumBasis?: number | null;
   /** LOHN_WACHSTUM: Wechselliste der laufenden Saison. */
@@ -5734,6 +5751,8 @@ export type SeasonState = {
   fruehVerlaengern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GEHALT_AUS_KASSE (23.12., lib/resolve/gehalt-aus-kasse.ts): Wechselliste der laufenden Saison. `seit`: wann die Regel in einem laufenden Spiel eingeschaltet wurde. */
   gehaltAusKasse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; seit?: string } | null;
+  /** Ausgabe der Spielerliste, mit der das Spiel begonnen hat (lib/players/spieler-ausgabe.ts). Ohne Angabe: Ausgabe 1. */
+  spielerAusgabe?: number | null;
   /** DRAFT_LAUFZEIT (23.12., lib/resolve/draft-laufzeit.ts): Wechselliste der laufenden Saison. */
   draftLaufzeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_GEHALT_SPANNE (23.12., lib/resolve/draft-gehalt-spanne.ts): Wechselliste der laufenden Saison. */
@@ -6737,6 +6756,8 @@ export type SeasonState = {
   foundationFieldRace?: FoundationFieldRaceProjection;
   /** Nur im Browser (kompakter Spielstand, nie gespeichert): je Spieler echter Attribut-Schnitt heute und erreichbar (`potenzial-anzeige.ts`). */
   foundationPotenzialAnzeige?: Record<string, [schnitt: number, erreichbar: number | null]>;
+  /** Nur im Browser (nie gespeichert): je Spieler Summe der Attributveränderung seit Saisonstart (`bestenlisten/entwicklung-modell.ts`). */
+  foundationSaisonZuwachs?: { saisonId: string; summen: Record<string, number> };
   /**
    * HIER STANDEN FUENF WEITERE PROJEKTIONEN — `foundationFormCardBonus`, `foundationRecordBook`,
    * `foundationDisciplineTally`, `foundationMatchdayPoints`, `foundationPpAreaFormBonus`. Sie sind

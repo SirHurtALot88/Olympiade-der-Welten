@@ -73,7 +73,7 @@ export default function ArenaWechsel({
         </div>
         <div className="feld neu" data-testid="arena-wechsel-d2">
           <small>
-            Disziplin 2 · {d2Art === "pod" ? "deine Vierergruppe" : "dein Duell"}
+            Disziplin 2 · {d2Art === "pod" ? (eigenesSpiel.length > 4 ? "dein Rennen mit der ganzen Liga" : "deine Vierergruppe") : "dein Duell"}
             <span className="marke">Dein Spiel · Standard</span>
           </small>
           <h3>{d2Name}</h3>

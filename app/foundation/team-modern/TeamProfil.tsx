@@ -418,7 +418,7 @@ export default function TeamProfil({
               ))}
             </ul>
           )}
-          <p className="tsv-satz">Ein Sieg gegen einen Rivalen hebt Moral und Fan-Stimmung stärker, eine Niederlage drückt sie stärker.</p>
+          <p className="tsv-satz">Ein Derby füllt die Arena stärker.</p>
         </div>
       </BcPanel>
 

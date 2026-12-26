@@ -12,7 +12,6 @@ import {
 } from "../lib/db/seed/mappers";
 import { createPlayerBaselineFromPlayer } from "../lib/players/player-baseline-service";
 import {
-  clearPlayerSavePatchesForAllSaves,
   upsertPlayerBaselineCatalogEntries,
   upsertPlayerCatalogEntries,
 } from "../lib/persistence/save-repository";
@@ -26,7 +25,6 @@ const prisma = new PrismaClient();
 
 function parseArgs(argv: string[]) {
   const write = argv.includes("--write");
-  const keepSavePatches = argv.includes("--keep-save-patches");
   const playerFlagIndex = argv.findIndex((arg) => arg === "--player");
   const playerName = playerFlagIndex >= 0 ? argv[playerFlagIndex + 1]?.trim() : "";
   const playerIdFlagIndex = argv.findIndex((arg) => arg === "--id");
@@ -36,7 +34,7 @@ function parseArgs(argv: string[]) {
     throw new Error("Provide --player \"VIP Wal\" or --id player-2984-vip-wal");
   }
 
-  return { write, keepSavePatches, playerName, playerId };
+  return { write, playerName, playerId };
 }
 
 async function syncPrismaPlayer(player: ReturnType<typeof loadImportedPlayerStats>[number]) {
@@ -91,10 +89,10 @@ async function main() {
   console.log(`marketValue: ${player.marketValue} | salaryDemand: ${player.salaryDemand}`);
   console.log(`flavorDe: ${player.flavorDe ? `${player.flavorDe.slice(0, 80)}...` : "-"}`);
   console.log(`12 attributes present: ${player.attributeSheetStats ? "yes" : "no"}`);
-  console.log(`save patch reset: ${args.keepSavePatches ? "skipped" : "planned"}`);
+  console.log("laufende Spielstaende: unveraendert (lib/players/spieler-ausgabe.ts)");
 
   if (!args.write) {
-    console.log("Dry run only. Re-run with --write to refresh SQLite catalog, save patches and Postgres.");
+    console.log("Dry run only. Re-run with --write to refresh SQLite catalog and Postgres.");
     return;
   }
 
@@ -106,13 +104,6 @@ async function main() {
     }),
   ]);
   console.log("sqlite player_catalog + player_baseline_catalog upserted");
-
-  if (!args.keepSavePatches) {
-    // Dev-tooling catalog re-sync with no single target save: clearing across
-    // all saves is intentional here (see clearPlayerSavePatchesForAllSaves).
-    clearPlayerSavePatchesForAllSaves(player.id);
-    console.log("sqlite save-specific player patches cleared");
-  }
 
   if (!process.env.DATABASE_URL) {
     console.log("DATABASE_URL missing: skipped Postgres sync (SQLite transfermarkt source updated).");

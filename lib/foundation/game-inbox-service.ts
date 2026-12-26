@@ -63,6 +63,7 @@ import {
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { buildLeidenMeldungen } from "@/lib/leiden/leiden-meldungen";
 import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
+import { buildMarketingAktionMeldungen } from "@/lib/marketing/marketing-aktionen-meldung";
 import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
@@ -1302,6 +1303,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       ...ausfallMeldungen,
       // EREIGNISSE (22.12.): die Briefe des Teams aus dem Ereignisbuch; Pflicht-Briefe sind kritisch.
       ...buildEreignisMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
+      // MARKETING-AKTION (26.12.): Hinweis, solange noch nicht gewaehlt; sperrt nie.
+      ...buildMarketingAktionMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, controlMode, createdAt }),
       // LEIDEN (23.12.): neu, Besserung, ausgeheilt. Nur Information.
       ...buildLeidenMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
       // SCOUT-KRAFT (22.12.): fertige Suchprofile, ungelesen rot.

@@ -12,6 +12,7 @@ import { ensureMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve
 import { loadLocalLegacyLineupContext } from "@/lib/lineups/legacy-lineup-local-service";
 import { APPLY_CONFIRM_TOKEN, LegacyMatchdayResultApplyService } from "@/lib/resolve/legacy-matchday-result-apply-service";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
+import { buildMatchdayInjuryRollMap } from "@/lib/fatigue/fatigue-injury-service";
 import { getMatchdayBookedTrainingIds } from "@/lib/training/organic-season-progression";
 import { profilStandVon } from "@/lib/morale/kapitaens-binde";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -240,6 +241,36 @@ describe("Arena-Fluss: Trainingszuwachs ueber den echten Buchungsweg", () => {
     }
     expect(mitZuwachs).toBeGreaterThan(0);
     expect(nachD2.players.some((p) => p.seasonTrainingAccumulator?.verlauf?.some((e) => e.o))).toBe(false);
+  }, 300_000);
+
+  // Chris, 26.12.: "nach spieltag 2 wird der spieltag manchmal nicht richtig gewertet". Der D1-Commit legt die
+  // Trainingslast des Tages auf; rechnete der Verletzungswurf sie danach mit, kippten gezeigte Ergebnisse nachtraeglich
+  // und der fertige D2-Lauf galt als veraltet (arena_eingabe_divergenz).
+  it("D1 verschiebt keinen Verletzungswurf; D1 + D2 wuerfelt wie ein voller Commit", async () => {
+    const start = vorbereiteterStand();
+    const matchdayId = start.matchdayState.matchdayId;
+    const wuerfe = (gameState: GameState, isMatchdayReplay: boolean) =>
+      [...buildMatchdayInjuryRollMap({ gameState, saveId: "test-save", seasonId: gameState.season.id, matchdayId, isMatchdayReplay })]
+        .map(([key, wurf]) => `${key} ${wurf.fatigueBefore} ${wurf.result}`)
+        .sort();
+    const ereignisse = (gameState: GameState) =>
+      (gameState.seasonState.injuryEvents ?? [])
+        .filter((e) => e.matchdayId === matchdayId)
+        .map((e) => `${e.teamId}::${e.playerId} ${e.fatigueBefore} ${e.result}`)
+        .sort();
+
+    const gestaffelt = createInMemoryPersistence(start);
+    const nachD1 = await bucheSeite(gestaffelt, start, "d1");
+    // Nur scharf, wenn der D1-Commit die Trainingsschicht wirklich schon aufgelegt hat.
+    expect(nachD1.players.some((p) => (p.seasonTrainingAccumulator?.accumulatedTrainingFatigue ?? 0) > 0)).toBe(true);
+    expect(wuerfe(nachD1, true)).toEqual(wuerfe(start, false));
+
+    const nachD2 = await bucheSeite(gestaffelt, nachD1, "d2", true);
+    // Was D1 gebucht (und gezeigt) hat, bleibt stehen ...
+    expect(ereignisse(nachD2)).toEqual(expect.arrayContaining(ereignisse(nachD1)));
+    // ... und am Ende steht dasselbe wie bei einer Buchung am Stueck.
+    const voll = await bucheSeite(createInMemoryPersistence(start), start);
+    expect(ereignisse(nachD2)).toEqual(ereignisse(voll));
   }, 300_000);
 
   it("Kapitaens-Schnappschuss steht nach dem Spieltag auf den trainierten Attributen (kein Nachziehen am naechsten Spieltag)", async () => {

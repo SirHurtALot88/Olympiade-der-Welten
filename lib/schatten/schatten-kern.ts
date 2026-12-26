@@ -1226,7 +1226,8 @@ export function schattenJahresabschluss(input: {
     const stamm = stammVon.get(team.id);
     if (!stamm) continue;
     // Spieler, die bei uns gelandet oder unbekannt sind, fallen weg (kein Doppelbesitz).
-    team.spieler = team.spieler.filter((v) => !input.besetzt.has(v.p) && input.mwVon(v.p) !== undefined);
+    // Der Schutz frisch Gekaufter (`fest`) endet mit der Saison.
+    team.spieler = team.spieler.filter((v) => !input.besetzt.has(v.p) && input.mwVon(v.p) !== undefined).map((v) => (v.fest ? { p: v.p, g: v.g, e: v.e, ...(v.f ? { f: v.f } : {}) } : v));
     const ein = einnahmen.ist.get(team.id) ?? einnahmenVon(stamm, input.faktor);
     einPlan.set(team.id, einnahmen.plan.get(team.id) ?? einnahmenVon(stamm, 1));
     // Gehalt der laufenden Saison wird gebucht, dann werden die Gehaelter zur Haelfte an den neuen Marktwert angeglichen.
@@ -1542,7 +1543,9 @@ export function verpflichteGuteFreie(input: {
       if (!stamm || team.spieler.length === 0 || input.absagen?.get(gut.id) === team.id) continue;
       const plan = input.einPlan(team.id) ?? einnahmenVon(stamm, 1);
       const gehalt = gehaltZiel(gut.mw, team.k, gut.id) * abschlag(gut.id);
-      const schwach = team.spieler.reduce((a, b) => (mw(b.p) < mw(a.p) ? b : a));
+      const abgebbar = team.spieler.filter((v) => !v.fest);
+      if (abgebbar.length === 0) continue;
+      const schwach = abgebbar.reduce((a, b) => (mw(b.p) < mw(a.p) ? b : a));
       if (mw(schwach.p) * 1.5 > gut.mw) continue;
       const abfindungKosten = input.modus === "neu" ? -poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison, input.abfindungAnteil).betrag : 0;
       const laufend = team.spieler.reduce((a, v) => a + v.g, 0);

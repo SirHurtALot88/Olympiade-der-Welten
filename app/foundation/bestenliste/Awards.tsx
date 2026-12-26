@@ -13,7 +13,6 @@ import {
   AchsenStrich,
   ACHSE_FARBE,
   Chips,
-  Krone,
   Medaille,
   Pokal,
   Portrait,
@@ -30,7 +29,7 @@ import { awardDef, awardEmblemSrc, SPIELER_AWARDS } from "@/lib/awards/awards-ka
 import type { AwardsZeile } from "@/lib/awards/awards-typen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
-import { AWARD_PUNKTE } from "@/lib/foundation/medaillen-punkte";
+import { AWARD_PUNKTE, PODEST_PUNKTE_TEXT, podestPunkte } from "@/lib/foundation/medaillen-punkte";
 import { awardSaisonKoepfe, baueAbgeschlosseneAwardSaison, baueLaufendeAwardSaison, mitSaisonPp, type BlAwardSaison } from "@/lib/foundation/bestenlisten/awards-modell";
 import { BL_ACHSEN, BL_ACHSE_LABEL, type BlAchse } from "@/lib/foundation/bestenlisten/saisons";
 import type { BlSpieler, BlSpielerModell } from "@/lib/foundation/bestenlisten/spieler-modell";
@@ -396,7 +395,7 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
         n.set(m.teamId, e);
       }
       return [...n.entries()]
-        .sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1] || b[1][2] - a[1][2] || teamName(a[0]).localeCompare(teamName(b[0]), "de"))
+        .sort((a, b) => podestPunkte(...b[1]) - podestPunkte(...a[1]) || b[1][0] - a[1][0] || b[1][1] - a[1][1] || teamName(a[0]).localeCompare(teamName(b[0]), "de"))
         .slice(0, 3)
         .map(([teamId, [g, si, b]]) => ({ teamId, wert: `${g}·${si}·${b}` }));
     };
@@ -406,7 +405,7 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
     return [
       { id: "meister", name: s.laufend ? "Tabellenspitze" + (zwei ? " Liga 1" : "") : "Meisterschale", einheit: "Punkte", erklaerung: "Die ersten drei der Abschlusstabelle.", plaetze: tabelle(1) },
       ...(zwei ? [{ id: "meister2", name: s.laufend ? "Tabellenspitze Liga 2" : "Meister der Liga 2", einheit: "Punkte", erklaerung: "Die ersten drei der Abschlusstabelle der Liga 2.", plaetze: tabelle(2) }] : []),
-      { id: "spiegel1", name: "Medaillenspiegel" + (zwei ? " Liga 1" : ""), einheit: "G·S·B", erklaerung: "Disziplin-Medaillen der Saison: erst Gold, dann Silber, dann Bronze.", plaetze: spiegel(1) },
+      { id: "spiegel1", name: "Medaillenspiegel" + (zwei ? " Liga 1" : ""), einheit: "G·S·B", erklaerung: `Disziplin-Medaillen der Saison nach Punkten: ${PODEST_PUNKTE_TEXT}.`, plaetze: spiegel(1) },
       ...(zwei ? [{ id: "spiegel2", name: "Medaillenspiegel Liga 2", einheit: "G·S·B", erklaerung: "Disziplin-Medaillen der Liga 2.", plaetze: spiegel(2) }] : []),
       ...BL_ACHSEN.filter((a) => farbe(a).length > 0).map((a) => ({ id: `farbe-${a}`, name: `Farb-Meister ${BL_ACHSE_LABEL[a]}`, einheit: "Punkte", achse: a, erklaerung: "Die meisten Ergebnispunkte in den Disziplinen der Farbe, je Liga.", plaetze: farbe(a) })),
     ];
@@ -461,59 +460,68 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
   );
 
   /* ---------- Wer hat wie viele geholt ---------- */
-  type Zahl = { teamId: string; sp: number; as: number; tm: number; pod: number; liste: Array<{ s: number; a: string; w: ReactNode }> };
+  type Eintrag = { s: number; a: string; w: ReactNode; platz: 1 | 2 | 3; art: "Spieler" | "All-Star" | "Team" };
+  type Zahl = { teamId: string; g: number; si: number; br: number; liste: Eintrag[] };
   const spiegel = (() => {
     const m = new Map<string, Zahl>();
-    const zu = (teamId: string) => m.get(teamId) ?? m.set(teamId, { teamId, sp: 0, as: 0, tm: 0, pod: 0, liste: [] }).get(teamId)!;
+    const buche = (teamId: string, e: Eintrag) => {
+      const z = m.get(teamId) ?? m.set(teamId, { teamId, g: 0, si: 0, br: 0, liste: [] }).get(teamId)!;
+      if (e.platz === 1) z.g += 1;
+      else if (e.platz === 2) z.si += 1;
+      else z.br += 1;
+      z.liste.push(e);
+    };
     const saisonsZaehlen = alle ? koepfe.filter((k) => !k.laufend).map((k) => jeSaison.get(k.nr)!) : [saison];
     for (const s of saisonsZaehlen) {
       for (const x of s.spieler ?? []) {
         if (!x.teamId) continue;
-        const e = zu(x.teamId);
-        const name = awardDef(x.awardId)?.label ?? x.awardId;
-        if (x.awardId === "allstar") {
-          e.as += 1;
-          e.liste.push({ s: s.nr, a: name, w: person(x.playerId, s.nr).name });
-        } else if (x.stufe === 1) {
-          e.sp += 1;
-          e.liste.push({ s: s.nr, a: name, w: person(x.playerId, s.nr).name });
-        } else e.pod += 1;
+        // All-Star: First, Second und Third Team zählen wie Gold, Silber und Bronze.
+        buche(x.teamId, { s: s.nr, a: awardDef(x.awardId)?.label ?? x.awardId, w: person(x.playerId, s.nr).name, platz: x.stufe, art: x.awardId === "allstar" ? "All-Star" : "Spieler" });
       }
       for (const aw of teamAwardsVon(s)) {
         aw.plaetze.forEach((q, i) => {
-          const e = zu(q.teamId);
-          // Farb-Meister: jeder Eintrag ist ein Titel (je Liga einer), sonst zählt nur Platz 1.
-          if (i === 0 || aw.achse) {
-            e.tm += 1;
-            e.liste.push({ s: s.nr, a: aw.name, w: "Team" });
-          } else e.pod += 1;
+          // Farb-Meister: jeder Eintrag ist ein Titel (je Liga einer), sonst zählt der Platz.
+          if (i < 3) buche(q.teamId, { s: s.nr, a: aw.name, w: "Team", platz: aw.achse ? 1 : ((i + 1) as 1 | 2 | 3), art: "Team" });
         });
       }
     }
     return [...m.values()]
-      .map((x) => ({ ...x, n: x.sp + x.as + x.tm }))
-      .sort((a, b) => b.n - a.n || b.sp + b.tm - (a.sp + a.tm) || b.pod - a.pod || teamName(a.teamId).localeCompare(teamName(b.teamId), "de"));
+      .map((x) => ({ ...x, n: podestPunkte(x.g, x.si, x.br) }))
+      .sort((a, b) => b.n - a.n || b.g - a.g || b.si - a.si || teamName(a.teamId).localeCompare(teamName(b.teamId), "de"));
   })();
   const spiegelTip = (x: (typeof spiegel)[number]) => {
+    const platzName = ["gold", "silber", "bronze"] as const;
+    const nachPlatz = [...x.liste].sort((a, b) => a.platz - b.platz);
     const zeilen: TipZeile[] = alle
-      ? [...x.liste.reduce((m, e) => m.set(e.a, (m.get(e.a) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([a, c]) => ({ l: a, w: `${c} ×` }))
-      : x.liste.slice(0, 14).map((e) => ({ l: e.a, w: e.w }));
-    if (!alle && x.liste.length > 14) zeilen.push({ l: `${x.liste.length - 14} weitere`, w: "" });
-    return <TipInhalt titel={`Awards · ${teamName(x.teamId)}`} zeilen={[...zeilen, { l: "Awards gesamt", w: x.n, summe: true }]} fuss={alle ? "Alle abgeschlossenen Saisons zusammen." : x.pod ? `Dazu ${x.pod} zweite und dritte Plätze.` : undefined} />;
+      ? [...nachPlatz.reduce((m, e) => m.set(`${e.platz}|${e.a}`, [(m.get(`${e.platz}|${e.a}`)?.[0] ?? 0) + 1, e] as [number, Eintrag]), new Map<string, [number, Eintrag]>()).values()]
+          .slice(0, 12)
+          .map(([c, e]) => ({ l: <><Medaille farbe={platzName[e.platz - 1]!} />{e.a}</>, w: `${c} ×` }))
+      : nachPlatz.slice(0, 14).map((e) => ({ l: <><Medaille farbe={platzName[e.platz - 1]!} />{e.a}</>, w: e.w }));
+    const gezeigt = alle ? 12 : 14;
+    const rest = (alle ? new Set(nachPlatz.map((e) => `${e.platz}|${e.a}`)).size : nachPlatz.length) - gezeigt;
+    if (rest > 0) zeilen.push({ l: `${rest} weitere`, w: "" });
+    const je = (art: Eintrag["art"]) => x.liste.filter((e) => e.art === art).length;
+    return (
+      <TipInhalt
+        titel={`Awards · ${teamName(x.teamId)}`}
+        zeilen={[...zeilen, { l: "Punkte", w: x.n, summe: true }]}
+        fuss={`${PODEST_PUNKTE_TEXT}. Spieler-Awards ${je("Spieler")}, All-Star-Plätze ${je("All-Star")}, Team-Awards ${je("Team")}${alle ? " in allen abgeschlossenen Saisons" : ""}.`}
+      />
+    );
   };
   const SP_KOEPFE: Array<[ReactNode, string, string]> = [
-    ["#", "Rang", "Nach der Zahl der Awards, bei Gleichstand nach ersten Plätzen."],
+    ["#", "Rang", "Nach Punkten, bei Gleichstand nach Gold, dann Silber."],
     ["Team", "Team", "Wappen und Name."],
-    [<Krone key="k" />, "Awards der Spieler", "Erste Plätze, die Spieler dieses Teams geholt haben."],
-    ["★", "All-Star-Plätze", "Spieler dieses Teams im All-Star-Team."],
-    [<Pokal key="p" />, "Awards des Teams", "Erste Plätze bei den Team-Awards."],
-    ["Alle", "Awards gesamt", "Spieler-Awards, All-Star-Plätze und Team-Awards zusammen."],
-    ["2./3.", "Zweite und dritte Plätze", "Wie oft das Team oder einer seiner Spieler knapp dahinter lag."],
+    [<Medaille key="g" farbe="gold" />, "Erste Plätze", "Erste Plätze bei Spieler-Awards, First All-Star Team und Team-Awards. Je 3 Punkte."],
+    [<Medaille key="s" farbe="silber" />, "Zweite Plätze", "Zweite Plätze, Second All-Star Team. Je 2 Punkte."],
+    [<Medaille key="b" farbe="bronze" />, "Dritte Plätze", "Dritte Plätze, Third All-Star Team. Je 1 Punkt."],
+    ["Punkte", "Punkte", `${PODEST_PUNKTE_TEXT}.`],
   ];
   const werTafel = (
-    <section className="bl-tafel" data-testid="bl-wer" style={{ ["--sp" as string]: "1.7em minmax(7em, 1fr) 2.2em 2.2em 2.2em 2.8em 2.6em" }}>
+    <section className="bl-tafel" data-testid="bl-wer" style={{ ["--sp" as string]: "1.7em minmax(7em, 1fr) 2.4em 2.4em 2.4em 3.6em" }}>
       <header>
         <h2>Wer hat wie viele</h2>
+        <small>{PODEST_PUNKTE_TEXT}</small>
         <Chips label="" wahl={alle ? "alle" : "saison"} setze={(w) => setAlle(w === "alle")} optionen={[{ id: "saison", text: lauf ? "Stand heute" : `Saison ${saison.nr}` }, { id: "alle", text: "Alle Saisons" }]} />
       </header>
       <div className="bl-roll">
@@ -527,11 +535,10 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
             <Tz key={x.teamId} className={`bl-lz${x.teamId === ownTeamId ? " mein" : ""}`} inhalt={spiegelTip(x)}>
               <span className="mi"><span className={`bl-rg r${i + 1}`}>{i + 1}</span></span>
               <span className="li"><Wappen team={teams.get(x.teamId)} /><span className="bl-nm">{teamName(x.teamId)}</span></span>
-              <span>{oderStrich(x.sp)}</span>
-              <span>{oderStrich(x.as)}</span>
-              <span>{oderStrich(x.tm)}</span>
+              <span>{oderStrich(x.g)}</span>
+              <span>{oderStrich(x.si)}</span>
+              <span>{oderStrich(x.br)}</span>
               <span className="sortsp">{x.n}</span>
-              <span>{oderStrich(x.pod)}</span>
             </Tz>
           ))}
           {spiegel.length === 0 ? <div className="bl-leer">{alle ? "Noch keine abgeschlossene Saison." : "Noch keine Awards in dieser Saison."}</div> : null}

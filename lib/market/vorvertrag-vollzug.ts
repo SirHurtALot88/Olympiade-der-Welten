@@ -130,7 +130,8 @@ export function vorvertraegeAbschliessen(gameState: GameState, vollzogen: readon
     const team = welt.teams.find((t) => t.id === record.zielTeamId);
     if (!team) continue;
     const gebucht = bucheKauf({ team, spielerId: record.playerId, mw: record.ausland.mw, preis: 0, ersetzt: null, vertragsEnde: saison + record.laufzeit, mwVon: (id) => mwVon.get(id) });
-    welt = { ...welt, teams: welt.teams.map((t) => (t.id === team.id ? gebucht.team : t)) };
+    const neu = { ...gebucht.team, spieler: gebucht.team.spieler.map((v) => (v.p === record.playerId ? { ...v, fest: 1 as const } : v)) };
+    welt = { ...welt, teams: welt.teams.map((t) => (t.id === team.id ? neu : t)) };
   }
   const ids = new Set(vollzogen.map((v) => v.record.id));
   return {

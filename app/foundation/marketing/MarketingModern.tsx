@@ -33,6 +33,8 @@ import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 import { teamAnteilMaxFuer, werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import WerbesatzWahl from "./WerbesatzWahl";
 import AushaengeschildAnsicht from "./AushaengeschildAnsicht";
+import AktionAnsicht from "./AktionAnsicht";
+import { aktionsLage } from "@/lib/marketing/marketing-aktionen";
 import MarketingFans from "./MarketingFans";
 import { C1, FARB_VAR, MINUS, Marke, ganz, tonKlasse, tonWort, vz, z1 } from "./marketing-bausteine";
 
@@ -42,7 +44,7 @@ import { MarketingName } from "@/app/foundation/marketing/MarketingName";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
-export type MarketingAnsicht = "fans" | "marketing" | "verlauf" | "botschafter";
+export type MarketingAnsicht = "aktion" | "fans" | "marketing" | "verlauf" | "botschafter";
 
 export type MarketingModernProps = {
   gameState: GameState;
@@ -420,8 +422,14 @@ function KontextVerlauf({ gameState, u }: { gameState: GameState; u: MarketingTe
   );
 }
 
-export default function MarketingModern({ gameState, teamId, startAnsicht = "fans", startSpieler = null, onAktion, kannSchreiben = false, onOpenPlayer }: MarketingModernProps) {
-  const [ansicht, setAnsicht] = useSeitenStand<MarketingAnsicht>("marketing:ansicht", startAnsicht);
+export default function MarketingModern({ gameState, teamId, startAnsicht, startSpieler = null, onAktion, kannSchreiben = false, onOpenPlayer }: MarketingModernProps) {
+  const lage = useMemo(() => (teamId ? aktionsLage(gameState, teamId) : null), [gameState, teamId]);
+  // „Aktion“ ist der Standard, solange in diesem Abschnitt noch nichts gewählt ist; der Schlüssel je Abschnitt holt ihn nach vorn.
+  const [ansichtRoh, setAnsicht] = useSeitenStand<MarketingAnsicht>(
+    lage ? `marketing:ansicht:${gameState.season.id}:${lage.block}` : "marketing:ansicht",
+    startAnsicht ?? (lage?.offen ? "aktion" : "fans"),
+  );
+  const ansicht: MarketingAnsicht = ansichtRoh === "aktion" && !lage ? "fans" : ansichtRoh;
   useEffect(() => hoereAufSeitenReiter("marketing", setAnsicht), [setAnsicht]);
   const [wahl, setWahl] = useState<string | null>(startSpieler);
   const aktiv = marketingAktiv(gameState);
@@ -476,6 +484,9 @@ export default function MarketingModern({ gameState, teamId, startAnsicht = "fan
         }
         mitte={
           <>
+            {lage ? (
+              <BcReiter testId="mk-reiter-aktion" aktiv={ansicht === "aktion"} onClick={() => setAnsicht("aktion")} eyebrow={`Bis Spieltag ${lage.bis}`} titel="Aktion" symbol={<BcIcon name="blitz" />} wertNote={lage.gewaehlt ? "gewählt" : lage.offen ? "offen" : ""} />
+            ) : null}
             <BcReiter testId="mk-reiter-fans" aktiv={ansicht === "fans"} onClick={() => setAnsicht("fans")} eyebrow={stand ? "Fanbasis" : "Fanprofil"} titel="Fans" symbol={<BcIcon name="team" />} wert={stand ? ganz(stand.fanbasis) : undefined} wertNote={stand ? `${vz(fanDelta)} seit Start` : undefined} />
             <BcReiter testId="mk-reiter-marketing" aktiv={ansicht === "marketing"} onClick={() => setAnsicht("marketing")} eyebrow="Kasse je Saison" titel="Marketing" symbol={<BcIcon name="karte" />} wert={z1(u.ansKasse)} wertNote="C" />
             <BcReiter testId="mk-reiter-verlauf" aktiv={ansicht === "verlauf"} onClick={() => setAnsicht("verlauf")} eyebrow="Geschichte" titel="Verlauf" symbol={<BcIcon name="krone" />} wert={String(saisonen)} wertNote={saisonen === 1 ? "Saison" : "Saisons"} />
@@ -500,6 +511,9 @@ export default function MarketingModern({ gameState, teamId, startAnsicht = "fan
             Kader bei den heutigen Fans einbrächte; gebucht wird noch nichts.
           </span>
         </div>
+      ) : null}
+      {ansicht === "aktion" && lage ? (
+        <AktionAnsicht gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} onOpenPlayer={onOpenPlayer} />
       ) : null}
       {ansicht === "fans" ? <MarketingFans gameState={gameState} teamId={teamId} u={u} /> : null}
       {ansicht === "marketing" ? (

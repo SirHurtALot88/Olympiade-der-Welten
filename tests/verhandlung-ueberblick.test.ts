@@ -29,11 +29,11 @@ describe("Verhandlungsfenster, linke Spalte", () => {
     expect(nebel.disziplinen[0].rangVon).toBeLessThanOrEqual(nebel.disziplinen[0].rangBis ?? 99);
     expect(nebel.gewinn ?? 0).toBeLessThanOrEqual(genau.gewinn ?? 0);
   });
-  it("zählt Einsätze gegen zwei Disziplinen je gespieltem Spieltag", () => {
-    const blick = einsatzBlick(spielstand(), 7, [{ matchdayId: "m4", nummer: 4, eintraege: [{ disziplinId: "a", seite: "d1", pp: 4, rangAmSpieltag: 1 }, { disziplinId: "b", seite: "d2", pp: 2, rangAmSpieltag: 2 }], summe: 6 }]);
+  it("zählt höchstens einen Einsatz je gespieltem Spieltag", () => {
+    const blick = einsatzBlick(spielstand(), 3, [{ matchdayId: "m4", nummer: 4, eintraege: [{ disziplinId: "a", seite: "d1", pp: 4, rangAmSpieltag: 1 }, { disziplinId: "b", seite: "d2", pp: 2, rangAmSpieltag: 2 }], summe: 6 }]);
     expect(blick.gespielt).toBe(5);
-    expect(blick.moeglich).toBe(10);
-    expect(blick.quote).toBeCloseTo(0.7);
+    expect(blick.moeglich).toBe(5);
+    expect(blick.quote).toBeCloseTo(0.6);
     expect(blick.letzte.map((tag) => tag.nummer)).toEqual([1, 2, 3, 4, 5]);
     expect(blick.letzte[3].pp).toBe(3);
     expect(blick.letzte[4].pp).toBeNull();

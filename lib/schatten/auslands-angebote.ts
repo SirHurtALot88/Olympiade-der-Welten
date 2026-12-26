@@ -23,6 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { frischVerlaengertGrund, istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
 import { vorabGebuehr, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
@@ -132,6 +133,19 @@ export function verkaufSperrtKader(gameState: GameState, teamId: string, kaderGr
 
 function mitListe(gameState: GameState, liste: AuslandsAngebotRecord[]): GameState {
   return { ...gameState, seasonState: { ...gameState.seasonState, auslandsAngebotListe: liste } };
+}
+
+/** Schreibt bei Verkaeufen ins Ausland den Kaeufer in die Historie, solange die Angebotsliste ihn noch kennt. */
+function mitZielKlubInHistorie(gameState: GameState): GameState {
+  let neu = false;
+  const transferHistory = (gameState.transferHistory ?? []).map((h) => {
+    if (h.source !== "auslandsangebot" || h.transferType !== "sell" || h.zielKlubId) return h;
+    const zielKlubId = wechselKlubs(gameState, h).anId;
+    if (!zielKlubId) return h;
+    neu = true;
+    return { ...h, zielKlubId };
+  });
+  return neu ? { ...gameState, transferHistory } : gameState;
 }
 
 function ersetze(gameState: GameState, neu: AuslandsAngebotRecord): GameState {
@@ -797,6 +811,8 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
   if (neu.length === 0) return aktuell === gameState ? keine : { gameState: aktuell, neu: [] };
   // KAUF_BEDARF: an den taeglichen Listen-Spieltagen keine Bedarfsrunde; von Claude gefuehrte Klubs bieten nur ihre eigene Liste.
   if (kaufBedarfAktivFuer(gameState) && markt && !nurListe) neu.push(...bedarfsAngebote(gameState, neu, fenster, deckel, new Set(welt.teams.filter((t) => haken?.auslandBietet?.(t.id) !== undefined).map((t) => t.id))));
+  // Die Liste kennt nur die laufende Saison: vorher den Kaeufer in die Historie schreiben, sonst hiesse der alte Verkauf wieder „Freier Markt“.
+  aktuell = mitZielKlubInHistorie(aktuell);
   aktuell = mitListe(aktuell, [...(aktuell.seasonState.auslandsAngebotListe ?? []).filter((a) => a.seasonId === gameState.season.id), ...neu]);
 
   // KI-Teams (und delegierte) antworten sofort.
@@ -1023,7 +1039,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
     // Am Saisonende zahlt der Klub das volle Jahr, den schon gespielten Teil haben aber wir gezahlt.
     const erstattung = runde((gebucht.team.spieler.find((v) => v.p === angebot.playerId)?.g ?? 0) * gelaufenerGehaltsAnteil(g));
     bucheKonto(weltTeam.id, "gehalt", erstattung);
-    const klubNeu = { ...gebucht.team, kasse: runde(gebucht.team.kasse + erstattung) };
+    const klubNeu = { ...gebucht.team, kasse: runde(gebucht.team.kasse + erstattung), spieler: gebucht.team.spieler.map((v) => (v.p === angebot.playerId ? { ...v, fest: 1 as const } : v)) };
     welt = { ...welt, teams: (weltKopie ?? welt.teams).map((t) => (t.id === weltTeam.id ? klubNeu : t)) };
     welt = handelAddieren(welt, parseSeasonNumber(g.season.id), { vonUns: 1, vonUnsVolumen: angebot.betrag });
   }
@@ -1042,7 +1058,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
     schattenWelt: welt,
     teams: g.teams.map((t) => (t.teamId === angebot.teamId ? { ...t, cash: runde(t.cash + delta) } : t)),
     transferHistory: (g.transferHistory ?? []).map((h) =>
-      h.id === historyId ? { ...h, fee: angebot.betrag, netCashImpact: runde((h.netCashImpact ?? 0) + delta) } : h,
+      h.id === historyId ? { ...h, zielKlubId: angebot.kaeuferId, fee: angebot.betrag, netCashImpact: runde((h.netCashImpact ?? 0) + delta) } : h,
     ),
     logs: [...g.logs, zeile],
     seasonState: {

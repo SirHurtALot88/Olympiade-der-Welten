@@ -9,6 +9,7 @@
  * Unterschriebene Betraege bleiben (`sponsorTopf.zugesagt`): verschiebt sich der Rest danach, faengt das TV-Geld es auf.
  * Liga 1 und Liga 2 sind die unseren; das Ausland liest weiter `LIGAGELD.summeJeKlub` und bleibt unberuehrt.
  */
+import { geldPlanKostenFuer } from "@/lib/resolve/geld-plan-kosten";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteKiGeldBauten } from "@/lib/ai/ki-geld-bau-aussicht";
 import { geldGebaeudeImBau } from "@/lib/facilities/gebaeude-ertrag";
@@ -67,6 +68,11 @@ type Posten = {
   /** Vertragsform: laufender Vertrag, der in dieser Saison nicht neu unterschrieben ist. */
   laufendeForm: { sterne: SponsorSterne; form: SponsorVertragsformArt } | null;
 };
+
+/** GELD_PLAN_KOSTEN: gemessene Vorstandspraemie und Nebenkosten ab Saison 2 (Saison 1 rechnet wie bisher). */
+function planKostenGilt(gameState: GameState): boolean {
+  return geldPlanKostenFuer(gameState) === "neu" && parseSeasonNumber(gameState.seasonState.seasonId) >= 2;
+}
 
 /** Erwarteter Sternfaktor des unterschriebenen Angebots, je Liga gemittelt (1 ohne Sterne). */
 function sterneMittelJeLiga(gameState: GameState, ids: Record<GeldRestLiga, string[]>): JeLiga {
@@ -138,7 +144,7 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
     const boni = (vertragsformen ? SPONSOR_VERTRAGSFORM.planQuote : GELD_REST.bonusQuote[liga]) * zielMaxPlan;
     const boniVorstand = vertragsformen && sp?.form ? SPONSOR_VERTRAGSFORM.planQuote * sp.zielMax : boni;
     // Vorstandspraemien: fester Erwartungswert je Liga. Die Ziele selbst taugen am Stichtag nicht: sie sind oft noch nicht angelegt, und eine Belohnung steht erst bei Erfuellung im Ziel.
-    const premien = GELD_REST.vorstandPraemieJeTeam[liga];
+    const premien = (planKostenGilt(gameState) ? GELD_REST.vorstandPraemieFolgeJeTeam : GELD_REST.vorstandPraemieJeTeam)[liga];
     const farb = (4 * runde1(SPONSOR_TOPF.farbTopf[liga] * faktorSponsor)) / Math.max(1, klubsJeLiga[liga] ?? 1);
     const zusage = vertrag?.sponsorTopf?.zugesagt?.seasonId === saison ? vertrag.sponsorTopf : null;
     const tickets = (plan.tickets ?? 0) * faktorArena;
@@ -195,6 +201,8 @@ function signaturVon(gameState: GameState): string {
 type StandOptionen = {
   stichtag?: string | null;
   kaderVorher?: Record<string, number>;
+  /** Zinsen, Wartung, Ereignisse und Behandlung der abgeschlossenen Saison (Saisonwechsel); zaehlt nur unter Stempel `geldPlanKosten`. */
+  nebenkostenVorher?: number;
   /** Vor dem Startdraft: Kosten, Kasse und Marketing je Klub aus den Richtwerten statt aus den (noch leeren) Kadern und der vollen Startkasse. */
   richtwert?: boolean;
 };
@@ -257,7 +265,10 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
   const wachstum = lohnWachstumFuer(gameState) === "neu";
   const grundlinie =
     da?.grundlinie ?? (wachstum && opts.stichtag ? { saison: saisonNr, kosten: runde1(ligen[1].kosten + ligen[2].kosten) } : null);
+  // NEBENKOSTEN (Stempel `geldPlanKosten`): beim Saisonwechsel aus der alten Saison gerechnet, danach traegt sie der Stand weiter.
+  const nebenkosten = planKostenGilt(gameState) ? ((dieseSaison ? da!.nebenkosten : opts.nebenkostenVorher) ?? 0) : 0;
   const ergebnis = berechneGeldRest({
+    nebenkosten,
     faktor,
     liga: ligen,
     kostenVorher,
@@ -364,7 +375,7 @@ function schreibe(gameState: GameState, stand: GeldRestStand): GameState {
  * VORAB-SCHAETZUNG (Saisonwechsel, Ende des Startdrafts, Laden): nur wenn die Regel rechenbar ist. Bis zum Stichtag wird bei jeder Kaderaenderung (und Unterschrift) neu
  * geschaetzt. Ohne Aenderung dieselbe Referenz.
  */
-export function stempleGeldRestStandVorab(gameState: GameState, opts: { kaderVorher?: Record<string, number> } = {}): GameState {
+export function stempleGeldRestStandVorab(gameState: GameState, opts: { kaderVorher?: Record<string, number>; nebenkostenVorher?: number } = {}): GameState {
   if (!gameState?.seasonState || !gameState.teams?.length) return gameState;
   const da = gameState.seasonState.geldRestStand;
   if (da?.seasonId === gameState.seasonState.seasonId && (da.stichtag || da.signatur === signaturVon(gameState))) return gameState;

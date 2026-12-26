@@ -680,6 +680,11 @@ export type HudWertungsMass = {
 };
 
 /** Das Wertungsmass-Band aus DERSELBEN Quelle wie Einsatzliste und Banner (`wertungsModusAnzeige`). */
+/** Große Staffel: statt „Vierergruppe“ das Rennen der ganzen Liga (25.12., Chris' Staffel-Meldung). Reine Beschriftung. */
+export function grosseStaffelMass(mass: HudWertungsMass, teams: number): HudWertungsMass {
+  return { ...mass, zeichen: String(teams), marke: "Große Staffel", satz: `Alle ${teams} Teams in einem Rennen. Gewertet wird der Platz in der Liga.` };
+}
+
 export function hudWertungsMass(...a: Parameters<typeof hudWertungsMassKern>): HudWertungsMass {
   const [disciplineId, modus, playerCount, istPod, , formatVariante, tdmSerie] = a;
   const kern = hudWertungsMassKern(...a);

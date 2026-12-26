@@ -556,3 +556,30 @@ describe("Ergebnisskala E1 + PP-Skala C2 in der Engine (18.11., Saison-Stempel)"
     }
   });
 });
+
+// Chris, 22.12. (docs/regeln/ui-stil.md): "Müdigkeit macht in der Arena nicht schwächer". Fällt ein Arena-Lauf aus,
+// rechnet diese Brücke den Spieltag — auch sie darf nichts abziehen (26.12.: Zeitfahren Spieltag 5, bis 13,6 % Abzug).
+describe("Ersatzrechnung: Erschöpfung zieht im Battle-Save nichts ab", () => {
+  function staerke(gameMode: "battle" | "manager", multiplier: number) {
+    const contexts = vierTeams(gameState(gameMode)).map((context) => ({
+      ...context,
+      fatigueByPlayerId: Object.fromEntries(
+        (context.existingDraft?.entries ?? []).map((entry) => [
+          entry.playerId,
+          context.team.id === "A" ? { count: 80, multiplier } : { count: 0, multiplier: 1 },
+        ]),
+      ),
+      fatigueSourceStatus: "mapped" as const,
+    }));
+    const preview = buildLegacyMatchdayResolvePreview(contexts);
+    return preview.disciplinePreviews.map((disciplin) => disciplin.teamResults.find((row) => row.teamId === "A")?.score);
+  }
+
+  it("müde wertet wie frisch", () => {
+    expect(staerke("battle", 0.75)).toEqual(staerke("battle", 1));
+  });
+
+  it("Manager-Spielstände ohne Arena rechnen unverändert mit Abzug", () => {
+    expect(staerke("manager", 0.75)).not.toEqual(staerke("manager", 1));
+  });
+});

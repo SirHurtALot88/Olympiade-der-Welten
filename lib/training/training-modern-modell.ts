@@ -53,6 +53,7 @@ import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { baueSaisonFortschritt } from "@/lib/training/training-heatmap";
 import { spielForecastTage } from "@/lib/training/spiel-forecast";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { baueZuwachsToepfe, type ZuwachsToepfe } from "@/lib/training/zuwachs-toepfe";
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
 import { gebuchteQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
@@ -135,6 +136,8 @@ export function belastungNachTraining(fatigue: number, modus: PlayerTrainingMode
 
 export type TrainingZeile = {
   playerId: string;
+  /** Alter in Jahren (nur Anzeige), `null` ohne Alters-Regel. */
+  alter: number | null;
   name: string;
   klasse: string;
   portrait: string | null;
@@ -275,6 +278,7 @@ export function baueTrainingZeilen(input: {
     const potenzial = anzeige ? anzeige.potenzial : row.developmentStars.potentialRating;
     return {
       playerId: row.player.id,
+      alter: alterVonSpieler(gameState, row.player.id),
       name: row.player.name,
       klasse: row.player.className,
       portrait: row.player.portraitUrl ?? row.player.portraitPath ?? null,

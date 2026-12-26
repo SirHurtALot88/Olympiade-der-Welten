@@ -19,6 +19,7 @@ import { buildPlayerInjuryHistoryFromEvents, resolveInjuryMatchdayDisciplines } 
 import { spielBesteEintraege } from "@/lib/season/karriere-archiv";
 import { buildSeasonPointsLedger, type SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { getSnapshotPlayerPerformances } from "@/lib/foundation/snapshot-player-performance";
+import { saisonStationen, wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { istErsteSaison } from "@/lib/foundation/spielerprofil-geschichte";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { stufeFuer, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
@@ -244,7 +245,13 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   const weltPp = wertung?.spieler.find((z) => z[0] === playerId) ?? null;
   const kader = gameState.rosters.find((r) => r.playerId === playerId) ?? null;
 
-  const transfers = gameState.transferHistory.filter((t) => t.playerId === playerId);
+  // Beide Haelften eines Klubwechsels und der Kaeufer im Ausland kommen aus derselben Stelle wie in den uebrigen Anzeigen.
+  const transfers = gameState.transferHistory
+    .filter((t) => t.playerId === playerId)
+    .map((t) => {
+      const klubs = wechselKlubs(gameState, t);
+      return { ...t, fromTeamId: klubs.vonId, toTeamId: klubs.anId } as TransferHistoryEntry;
+    });
   const transferNr = (t: TransferHistoryEntry) => parseSeasonNumber(t.seasonId) || parseSeasonNumber(t.seasonLabel) || aktNr;
   const transferOrdnung = (t: TransferHistoryEntry) => transferNr(t) * 1000 + (spieltagAus(t.matchdayId) ?? 0);
   const transfersGeordnet = [...transfers].sort((a, b) => transferOrdnung(a) - transferOrdnung(b) || (a.happenedAt ?? "").localeCompare(b.happenedAt ?? ""));
@@ -406,39 +413,78 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   /* ---- Laufende Saison ---- */
   const aktuelleZeilen = (): KarriereZeile[] => {
     const zeilen: KarriereZeile[] = [];
-    const inLiga = Boolean(kader) || eigene.length > 0;
+    // Wechsel in der Saison (Chris 26.12.): je Verein eine Zeile, Einsaetze und PP dort, wo sie geholt wurden.
+    const wege = saisonStationen(gameState, playerId, aktId, [...new Set(eigene.map((e) => e.teamId))], kader?.teamId ?? weltKlub?.id ?? (welt ? null : undefined));
+    const beiUns = wege.filter((w, i) => w.klubId != null && teamById.has(w.klubId) && !wege.slice(i + 1).some((x) => x.klubId === w.klubId));
+    const inLiga = Boolean(kader) || eigene.length > 0 || (wege.length > 1 && beiUns.length > 0);
     const imAusland = Boolean(weltKlub) || Boolean(weltPp);
+    const jetztFrei = !kader && !weltKlub && wege.length > 1 && wege[wege.length - 1]!.klubId == null;
+    // Marktwert, Gehalt und Staerke von heute stehen in der Zeile, in der er heute ist.
+    const werteBeiUns = Boolean(kader) || (!weltKlub && !jetztFrei);
+    const zeitraum = (klubId: string | null) => {
+      const w = [...wege].reverse().find((x) => x.klubId === klubId);
+      return w ? [w.ab, w.bis].filter(Boolean).join(", ") || null : null;
+    };
     const schnittHeute = mittelDerZwoelfAttribute(player);
     if (inLiga) {
-      const teamId = kader?.teamId ?? eigene[eigene.length - 1]?.teamId ?? null;
-      const z = basis(aktNr, "liga", teamId);
-      z.platz = teamId ? zahl(gameState.seasonState.standings?.[teamId]?.rank) : null;
-      if (ledger.length === 0) z.platz = null;
-      z.disziplinen = disziplinenAusZeilen(eigene, spieltagNrAktuell, new Set(spielBesteEintraege(ledger, gameState.seasonState.disciplineResults ?? [])));
-      z.einsaetze = eigene.length;
-      z.pp = zehntel(eigene.reduce((s, e) => s + e.points, 0));
-      if (eigene.length > 0) {
-        z.ppRang = zahl(rating?.ppsSeasonRank);
-        z.ppRangVon = z.ppRang == null ? null : Math.max(ppVonAktuell, z.ppRang);
-        const top = eigene.reduce((a, b) => (b.finalPlayerScore > a.finalPlayerScore ? b : a));
-        z.beste = meistePp(z.disziplinen) ?? { id: top.disciplineId, label: disziplinById.get(top.disciplineId)?.name ?? top.disciplineId };
-        const jeTeam = new Map<string, { name: string; einsaetze: number; pp: number }>();
-        for (const e of eigene) {
-          const t = jeTeam.get(e.teamId) ?? { name: teamName(e.teamId) ?? e.teamId, einsaetze: 0, pp: 0 };
-          t.einsaetze += 1;
-          t.pp = zehntel(t.pp + e.points);
-          jeTeam.set(e.teamId, t);
+      const klubs: Array<string | null> = beiUns.length > 0 ? beiUns.map((w) => w.klubId) : [kader?.teamId ?? eigene[eigene.length - 1]?.teamId ?? null];
+      const beste = new Set(spielBesteEintraege(ledger, gameState.seasonState.disciplineResults ?? []));
+      const verletzt = injuries.filter((v) => parseSeasonNumber(v.seasonId) === aktNr);
+      klubs.forEach((teamId, i) => {
+        const haupt = i === klubs.length - 1;
+        const hier = klubs.length > 1 ? eigene.filter((e) => e.teamId === teamId) : eigene;
+        const z = basis(aktNr, "liga", teamId);
+        if (!haupt) z.key = `${aktNr}-liga-${teamId}`;
+        z.zeitraum = zeitraum(teamId);
+        z.teilzeile = !haupt || !werteBeiUns;
+        z.platz = teamId ? zahl(gameState.seasonState.standings?.[teamId]?.rank) : null;
+        if (ledger.length === 0) z.platz = null;
+        z.disziplinen = disziplinenAusZeilen(hier, spieltagNrAktuell, beste);
+        z.einsaetze = hier.length;
+        z.pp = zehntel(hier.reduce((s, e) => s + e.points, 0));
+        if (hier.length > 0) {
+          const top = hier.reduce((a, b) => (b.finalPlayerScore > a.finalPlayerScore ? b : a));
+          z.beste = meistePp(z.disziplinen) ?? { id: top.disciplineId, label: disziplinById.get(top.disciplineId)?.name ?? top.disciplineId };
         }
-        z.teamTeile = jeTeam.size > 1 ? [...jeTeam.values()] : null;
-      }
-      // Vor dem ersten gewerteten Spieltag stünden alle mit 0 auf „Platz 1“: dann gibt es noch keinen MVS.
-      z.mvs = ledger.length > 0 ? zahl(rating?.mvs) : null;
-      z.mvsRang = ledger.length > 0 ? zahl(rating?.mvsRank) : null;
-      z.mvsRangVon = z.mvsRang == null ? null : Math.max(mvsVonAktuell, z.mvsRang);
-      Object.assign(z, eigene.length > 0 ? plaetzeAusDisziplinen(z.disziplinen) : nullPlaetze, bereiche(z.disziplinen));
-      const vertrag = resolvePlayerEconomyContract({ playerId, player, rosterEntry: kader });
-      z.marktwert = zahl(vertrag.marketValue);
-      z.gehalt = kader ? zahl(vertrag.salary ?? kader.salary) : null;
+        Object.assign(z, hier.length > 0 ? plaetzeAusDisziplinen(z.disziplinen) : nullPlaetze, bereiche(z.disziplinen));
+        if (klubs.length > 1) {
+          const hierVerletzt = verletzt.filter((v) => (haupt ? !klubs.slice(0, -1).includes(v.teamId) : v.teamId === teamId));
+          z.verletzungen = hierVerletzt.length;
+          z.verpasst = hierVerletzt.reduce((s, v) => s + v.matchdaysMissed, 0);
+        }
+        if (!haupt) {
+          z.karten = null;
+          z.awards = [];
+        } else {
+          if (eigene.length > 0) {
+            z.ppRang = zahl(rating?.ppsSeasonRank);
+            z.ppRangVon = z.ppRang == null ? null : Math.max(ppVonAktuell, z.ppRang);
+          }
+          // Vor dem ersten gewerteten Spieltag stünden alle mit 0 auf „Platz 1“: dann gibt es noch keinen MVS.
+          z.mvs = ledger.length > 0 ? zahl(rating?.mvs) : null;
+          z.mvsRang = ledger.length > 0 ? zahl(rating?.mvsRank) : null;
+          z.mvsRangVon = z.mvsRang == null ? null : Math.max(mvsVonAktuell, z.mvsRang);
+        }
+        if (haupt && werteBeiUns) {
+          const vertrag = resolvePlayerEconomyContract({ playerId, player, rosterEntry: kader });
+          z.marktwert = zahl(vertrag.marketValue);
+          z.gehalt = kader ? zahl(vertrag.salary ?? kader.salary) : null;
+          mitStaerke(z, schnittHeute);
+        }
+        zeilen.push(z);
+      });
+    }
+    if (jetztFrei) {
+      const z = basis(aktNr, "frei", null);
+      z.zeitraum = zeitraum(null);
+      z.einsaetze = 0;
+      z.pp = 0;
+      Object.assign(z, nullPlaetze, bereiche([]));
+      z.verletzungen = null;
+      z.verpasst = null;
+      z.karten = null;
+      z.awards = [];
+      z.marktwert = zahl(player.marketValue);
       mitStaerke(z, schnittHeute);
       zeilen.push(z);
     }
@@ -446,13 +492,15 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       const zurueck = weltKlub ? null : transfersGeordnet.find((t) => transferNr(t) === aktNr && istAuslandKlubId(t.fromTeamId));
       const klubId = weltKlub?.id ?? zurueck?.fromTeamId ?? null;
       const z = basis(aktNr, "ausland", klubId);
+      z.zeitraum = zeitraum(klubId);
       const index = klubId ? SCHATTEN_STAMM.findIndex((s) => s.id === klubId) : -1;
       z.platz = index >= 0 ? zahl(schattenPlaetze(gameState)?.[index] || null) : null;
       z.einsaetze = wertung ? weltPp?.[2] ?? 0 : null;
       z.pp = wertung ? zehntel(weltPp?.[1] ?? 0) : null;
       z.gehalt = zahl(weltVertrag?.g);
-      z.marktwert = inLiga ? null : zahl(player.marketValue);
-      mitStaerke(z, inLiga ? null : schnittHeute);
+      const hierHeute = !inLiga || !werteBeiUns;
+      z.marktwert = hierHeute && (Boolean(weltKlub) || !inLiga) ? zahl(player.marketValue) : null;
+      mitStaerke(z, z.marktwert == null ? null : schnittHeute);
       // Zurückgeholt: die Auslandsmonate liegen vor denen bei uns, sonst danach.
       if (weltKlub) zeilen.push(z);
       else zeilen.unshift(z);

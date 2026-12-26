@@ -292,3 +292,11 @@
 .bl-erf.da > .bl-med { opacity: 1; }
 .bl-erf.da > small { color: var(--bl-gold); }
 .bl-swahl ~ .bl-leer { grid-row: 2; }
+
+/* Entwicklung: Top 20 und Bottom 20 nebeneinander, die Zeilen füllen die Höhe */
+.bl-ew-kopf { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4em 1.2em; color: var(--bl-leise); }
+.bl-ew-kopf small { color: var(--bl-stumm); font-size: 0.9em; }
+.bl-haupt--entwicklung { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bl-lz > span.bl-ew-team { gap: 0.1em; overflow: hidden; }
+.bl-ew-team > span:last-child { overflow: hidden; text-overflow: ellipsis; color: var(--bl-leise); }
+.bl-lz > span.bl-ew-wert b { font-size: 1.1em; }

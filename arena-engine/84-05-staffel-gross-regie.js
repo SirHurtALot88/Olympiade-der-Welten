@@ -68,14 +68,8 @@
   }
   const sgrName=(R,S,i)=>(R.namen&&R.namen[i])||(S.teams[i]&&S.teams[i].name)||("Team "+(i+1));
   const sgrKz=(R,S,i)=>(R.kuerzel&&R.kuerzel[i])||sgzKuerzel(sgrName(R,S,i));
-  // Rangfolge wie staffelGrossStand: Fertige zuerst, dann nach Strecke
-  function sgrRang(S){
-    return S.teams.slice().sort((a,b)=>{
-      if(a.fertig!==b.fertig)return a.fertig?-1:1;
-      if(a.fertig&&b.fertig)return (b.laufRunden-a.laufRunden)||(a.zielzeit-b.zielzeit);
-      return b.P-a.P;
-    });
-  }
+  // Rangfolge wie staffelGrossStand (sgAnzeigeReihe in 84-02)
+  function sgrRang(S){ return sgAnzeigeReihe(S); }
   const sgrV=(team)=>Math.max(2,team.traeger.sg.vAct);
   const sgrZiel0=()=>SG.linieS+SG.runden*staffelGrossKurs().laenge;
   function sgrGasseOrt(S){ const o=S.kurs.ortBei(SG.linieS,0); return {gx:+o.x.toFixed(2),gy:+o.y.toFixed(2)}; }
@@ -443,7 +437,7 @@
     const farbe=(i)=>(o.farben&&o.farben[i])||SGZ_FARBEN[i%SGZ_FARBEN.length];
     const siegT=lead&&lead.fertig?lead.zielzeit:null;
     // Abstand in Sekunden: Meter durch das ruhige Tempo des Fuehrenden (Rennschnitt; die Anfangssekunden und kurze Wechselbremsungen sollen die Zahl nicht verzerren)
-    const vRef=!lead||S.t<8?SG.vMitte:sgrGrenze((lead.P-SG.linieS+3)/S.t,4.5,7);
+    const vRef=!lead||S.t<8?SG.vMitte:sgrGrenze((lead.P-SG.linieS+3)/(siegT==null?S.t:siegT),4.5,7);
     const teams=st.teams.map((t,k)=>{
       let anzeige;
       if(t.fertig)anzeige=k===0||siegT==null?sgrZeitText(t.zielzeit):(t.rundenGelaufen<SG.runden?"+"+Math.max(1,SG.runden-t.rundenGelaufen)+(SG.runden-t.rundenGelaufen>1?" Runden":" Runde"):"+"+sgrKomma((t.zielzeit-siegT).toFixed(1))+" s");

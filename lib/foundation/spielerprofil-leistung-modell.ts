@@ -16,6 +16,7 @@ import type { AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import type { PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import { buildSeasonDisciplinePlayerCountMap, getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
+import { klubName, saisonStationen, wechselZeit } from "@/lib/foundation/wechsel-wege";
 
 const AUF_ZEHNTEL = (x: number) => Math.round(x * 10) / 10;
 const nummerAusId = (id: string | null | undefined): number | null => {
@@ -285,6 +286,8 @@ export type KarriereSaison = {
   seasonName: string;
   laeuft: boolean;
   teamName: string | null;
+  /** Bei einem Wechsel in der Saison: „bis Saisonmitte“ bzw. „ab Saisonmitte“. Dann steht je Verein eine Zeile (Chris 26.12.). */
+  zeitraum?: string | null;
   einsaetze: number | null;
   pp: number | null;
   /** Platz dieser Saison unter allen Spielern mit PP (`ppsRank` der Saisonzeile). */
@@ -453,17 +456,24 @@ export function baueKarriereStart(
     });
   }
 
-  // Wechsel und Draft aus der Transfer-Historie.
-  for (const wechsel of eingabe.transferHistory ?? []) {
+  // Wechsel und Draft aus der Transfer-Historie. Ein Klubwechsel steht dort oft als zwei Haelften (Verkauf und Kauf): eine Plakette.
+  const historie = eingabe.transferHistory ?? [];
+  const wechselSchluessel = (w: (typeof historie)[number]) => `${w.matchdayId ?? ""}|${w.fromTeamId}|${w.toTeamId}`;
+  const gekauft = new Set(historie.filter((w) => w.transferType === "buy" && w.fromTeamId).map(wechselSchluessel));
+  for (const wechsel of historie) {
+    if (wechsel.transferType === "sell" && wechsel.toTeamId && gekauft.has(wechselSchluessel(wechsel))) continue;
     const nr = nummerAusId(wechsel.matchdayId ? wechsel.matchdayId : null) ?? 0;
     const draft = /draft/i.test(wechsel.phase ?? "");
     const betrag = wechsel.fee != null ? `${wechsel.fee.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C` : null;
-    const titel = draft ? "Draft" : wechsel.transferType === "buy" ? (wechsel.fromTeamId ? "Kauf" : "Verpflichtet") : wechsel.transferType === "sell" ? "Verkauf" : "Vertragsende";
+    const zwischenKlubs = wechsel.transferType === "buy" && Boolean(wechsel.fromTeamId);
+    const titel = draft ? "Draft" : zwischenKlubs ? "Wechsel" : wechsel.transferType === "buy" ? "Verpflichtet" : wechsel.transferType === "sell" ? "Verkauf" : "Vertragsende";
+    const wohin = zwischenKlubs ? `${wechsel.fromTeamName} → ${wechsel.toTeamName}` : wechsel.toTeamName ?? wechsel.fromTeamName;
+    const saison = saisonLabelKurz(wechsel.seasonLabel);
     stationen.push({
       art: draft ? "draft" : "wechsel",
       titel,
-      zusatz: [wechsel.transferType === "sell" ? wechsel.toTeamName : wechsel.toTeamName ?? wechsel.fromTeamName, betrag].filter(Boolean).join(" · ") || null,
-      wann: saisonLabelKurz(wechsel.seasonLabel, nr),
+      zusatz: [wohin, betrag].filter(Boolean).join(" · ") || null,
+      wann: nr > 0 ? `${saison} · ${wechselZeit(gameState, wechsel)}` : saison,
       anzahl: 1,
       sortierung: sortierSchluessel(nummerAusId(wechsel.seasonLabel), nr),
     });
@@ -479,6 +489,7 @@ export function baueKarriereStart(
   };
 
   const ovrJeSaison = new Map((eingabe.ovrLigaVerlauf ?? []).map((e) => [e.seasonId, e.wert] as const));
+  const teileJeSaison = new Map((eingabe.historyRows ?? []).map((zeile) => [zeile.seasonId, zeile.teamTeile ?? null] as const));
   const saisons: KarriereSaison[] = [...(eingabe.historyRows ?? [])]
     .reverse()
     .map((zeile) => ({
@@ -494,7 +505,8 @@ export function baueKarriereStart(
       awards: zeile.seasonId ? awardsJeSaison.get(zeile.seasonId) ?? 0 : 0,
       marktwert: zeile.marketValue,
       ovrLiga: zeile.seasonId && !zeile.isActiveSeason ? ovrJeSaison.get(zeile.seasonId) ?? null : null,
-    }));
+    }))
+    .flatMap((zeile): KarriereSaison[] => (zeile.laeuft ? zeilenJeVerein(gameState, playerId, ledger, zeile) : abgeschlosseneJeVerein(zeile, teileJeSaison.get(zeile.seasonId))));
   const ovrVerlauf = (eingabe.ovrLigaVerlauf ?? [])
     .map((e) => ({ seasonId: e.seasonId, name: kurz(e.seasonId), wert: e.wert }));
 
@@ -528,8 +540,62 @@ export function baueKarriereStart(
   };
 }
 
-function saisonLabelKurz(seasonLabel: string, spieltag: number): string {
+function saisonLabelKurz(seasonLabel: string): string {
   const nr = nummerAusId(seasonLabel);
-  const saison = nr != null ? `S${nr}` : seasonLabel;
-  return spieltag > 0 ? `${saison} · ST ${spieltag}` : saison;
+  return nr != null ? `S${nr}` : seasonLabel;
+}
+
+/**
+ * Wechsel in der laufenden Saison: je Verein eine Zeile, Einsaetze, PP, Medaillen und Plaetze dort, wo sie geholt wurden
+ * (Chris 26.12.). Platz, Awards und Marktwert gehoeren zur ganzen Saison und stehen in der letzten Zeile.
+ */
+function zeilenJeVerein(
+  gameState: GameState,
+  playerId: string,
+  ledger: ReadonlyArray<{ teamId: string; points: number; rankInDiscipline: number }>,
+  saison: KarriereSaison,
+): KarriereSaison[] {
+  const kaderTeam = gameState.rosters?.find((r) => r.playerId === playerId)?.teamId ?? null;
+  const weltKlub = gameState.schattenWelt?.teams.find((t) => t.spieler.some((v) => v.p === playerId))?.id ?? null;
+  // Ohne Auslandswelt im Stand weiss niemand, ob er dort ist: dann keine „ohne Verein“-Zeile erfinden.
+  const aktuell = kaderTeam ?? weltKlub ?? (gameState.schattenWelt ? null : undefined);
+  const stationen = saisonStationen(gameState, playerId, gameState.season.id, [...new Set(ledger.map((e) => e.teamId))], aktuell);
+  if (stationen.length < 2) return [saison];
+  const eigeneKlubs = new Set(gameState.teams.map((t) => t.teamId));
+  // Zurueck beim selben Klub: eine Zeile (die Buchungen trennen die beiden Aufenthalte nicht).
+  const jeKlub = stationen.filter((s, i) => !stationen.slice(i + 1).some((spaeter) => spaeter.klubId === s.klubId));
+  return jeKlub.map((station, i): KarriereSaison => {
+    const letzte = i === jeKlub.length - 1;
+    const hier = station.klubId && eigeneKlubs.has(station.klubId) ? ledger.filter((e) => e.teamId === station.klubId) : null;
+    const medaillen = leereMedaillen();
+    for (const e of hier ?? []) {
+      const art = medailleFuerPlatz(e.rankInDiscipline);
+      if (art) medaillen[art] += 1;
+    }
+    const top = (grenze: number) => (hier ? hier.filter((e) => e.rankInDiscipline >= 1 && e.rankInDiscipline <= grenze).length : null);
+    return {
+      ...saison,
+      teamName: klubName(gameState, station.klubId) ?? "ohne Verein",
+      zeitraum: [station.ab, station.bis].filter(Boolean).join(", ") || null,
+      einsaetze: hier ? hier.length : null,
+      pp: hier ? AUF_ZEHNTEL(hier.reduce((summe, e) => summe + e.points, 0)) : null,
+      medaillen,
+      plaetze: { top10: top(10), top25: top(25), top50: top(50) },
+      platz: letzte ? saison.platz : null,
+      awards: letzte ? saison.awards : 0,
+      marktwert: letzte ? saison.marktwert : null,
+    };
+  });
+}
+
+/** Abgeschlossene Saison mit Wechsel: je Verein eine Zeile mit seinen Einsaetzen und PP; alles Saisonweite steht beim letzten Verein. */
+function abgeschlosseneJeVerein(saison: KarriereSaison, teile: ReadonlyArray<{ teamName: string; einsaetze: number; pp: number }> | null | undefined): KarriereSaison[] {
+  if (!teile || teile.length < 2) return [saison];
+  const sortiert = [...teile].sort((a, b) => Number(a.teamName === saison.teamName) - Number(b.teamName === saison.teamName));
+  return sortiert.map((teil, i) => {
+    const zahlen = { teamName: teil.teamName, einsaetze: teil.einsaetze, pp: AUF_ZEHNTEL(teil.pp) };
+    return i === sortiert.length - 1
+      ? { ...saison, ...zahlen }
+      : { ...saison, ...zahlen, platz: null, medaillen: leereMedaillen(), plaetze: { top10: null, top25: null, top50: null }, awards: 0, marktwert: null, ovrLiga: null };
+  });
 }

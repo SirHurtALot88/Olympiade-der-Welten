@@ -104,6 +104,11 @@ describe("player-catalog cache coherence across module instances (Bug S13)", () 
       { ...catalogPlayer, attributeSheetStats: { ...catalogPlayer.attributeSheetStats, power: staleePower } },
     ]);
 
+    // Der Katalog wirkt nur noch auf Altstaende mit Differenz-Zeilen (lib/players/spieler-ausgabe.ts): den Stand dazu machen.
+    database
+      .prepare("UPDATE players SET payload_json = ? WHERE save_id = ? AND player_id = ?")
+      .run(JSON.stringify({ storage: "delta", patch: {} }), "save-a", base.players[1]!.id);
+
     invalidateSaveSessionCache("save-a");
     const firstRead = repositoryA.getSaveById("save-a")!;
     const firstBaseline = firstRead.gameState.playerBaselines?.find((entry) => entry.playerId === playerId);

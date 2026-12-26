@@ -63,7 +63,7 @@ function wegZahlen(lage: Lage, klubId: string): Array<{ marke: string; wert: Tex
     spiele
       .filter((d) => d.ausgang === ausgang)
       .sort((a, b) => Math.abs(b.eigen - b.gegner) - Math.abs(a.eigen - a.gegner) || b.nr - a.nr)[0];
-  const zeileVon = (d: NonNullable<ReturnType<typeof deutlichste>>): Text => satz`${d.eigen}:${d.gegner} gegen ${klub(lage, d.gegnerId).akk} am ${d.nr}. Spieltag`;
+  const zeileVon = (d: NonNullable<ReturnType<typeof deutlichste>>): Text => satz`${zahl(d.eigen)}:${zahl(d.gegner)} gegen ${klub(lage, d.gegnerId).akk} am ${d.nr}. Spieltag`;
   const sieg = deutlichste("s");
   const niederlage = deutlichste("n");
   return [
@@ -271,7 +271,8 @@ function z30(lage: Lage): Kandidat[] {
           satz`Neu ${Z.bei}: ${P.n}.`,
           satz`${Z.Nom} ${Z.v("greift", "greifen")} bei ${P.n} zu.`,
         ]);
-        const herkunft = vonText ? satz`${P.ErOderName} kommt von ${vonText}.` : satz`${P.ErOderName} war zuletzt ohne Klub.`;
+        const vonKlub = vonId ? (lage.saison.klubs.get(vonId) ?? lage.saison.andere.get(vonId)) : null;
+        const herkunft = vonText ? satz`${P.ErOderName} kommt von ${vonKlub ? vonKlub.dat : vonText}.` : satz`${P.ErOderName} war zuletzt ohne Klub.`;
         const preis = w.abloese > 0 ? satz` Der Preis: ${zahl(w.abloese)} C.` : satz``;
         const pointe = lage.w("Z30p", [
           "Der Spind ist schon beschriftet.",
@@ -344,6 +345,7 @@ function z36(lage: Lage): Kandidat[] {
   return [
     {
       z: "Z36",
+      beiwerk: !saisonende && !rekord,
       rubrik: "Zuschauer",
       plaetze: ["C", "G"],
       punkte: saisonende ? 130 : rekord ? 46 : 30,
@@ -443,7 +445,7 @@ function z05(lage: Lage): Kandidat[] {
           satz`${W.Nom} ${W.v("lässt", "lassen")} ${L.dat} keine Chance.`,
           satz`Deutlicher Sieg für ${W.akk}.`,
           satz`${L.Nom} ${L.v("geht", "gehen")} gegen ${W.akk} unter.`,
-          satz`${f.e.pw}:0 für ${W.akk}.`,
+          satz`${zahl(f.e.pw)}:0 für ${W.akk}.`,
         ]),
         text: [
           satz`${W.Nom} ${W.v("gewinnt", "gewinnen")} beide Disziplinen gegen ${L.akk}. ${lage.w("Z05p", [
@@ -581,6 +583,7 @@ function z22(lage: Lage): Kandidat[] {
   return [
     {
       z: "Z22",
+      beiwerk: e?.rolle !== "leistungstraeger",
       rubrik: "Comeback",
       plaetze: ["C", "G"],
       punkte: 40,
@@ -778,15 +781,21 @@ function z58(lage: Lage): Kandidat[] {
 
 /** Z60 Korrektur: ein Geruecht aus der Hinrunde, das im Fenster nicht eingetreten ist. */
 function z60(lage: Lage): Kandidat[] {
+  // Neue Auswahl: eine zweite Fassung, damit der Satz nicht neben einem gleichlautenden steht.
+  const anders = <T,>(fassungen: T[]) => (lage.saison.auswahlNeu ? lage.w("Z60s", fassungen) : fassungen[0]!);
   const halb = lage.saison.halbzeit;
   if (lage.nr <= halb || lage.nr > halb + 3) return [];
   const g = lage.vorher8.geruechte;
+  // Neue Auswahl: jede Korrektur nur einmal in der Saison.
+  const schon = new Set(
+    lage.saison.auswahlNeu ? lage.vorher8.ausgaben.flatMap((a) => a.meldungen.filter((m) => m.z.startsWith("Z60")).map((m) => `${m.klubs[0]}|${m.spieler[0]}`)) : [],
+  );
   const offen = g.flatMap((ausgabe, i) => {
     const vor = g.length - i; // so viele Ausgaben zurueck
     const tag = lage.nr - vor;
     if (tag > halb) return [];
     return ausgabe.filter((x) => lage.saison.spieler(x.spielerId)?.klubId !== x.klubId && lage.saison.klubs.has(x.klubId)).map((x) => ({ ...x, vor }));
-  });
+  }).filter((x) => !schon.has(`${x.klubId}|${x.spielerId}`));
   if (!offen.length) return [];
   const x = offen[streu(`${lage.saison.saveId}:Z60`) % offen.length]!;
   const P = lage.saison.spieler(x.spielerId)!;
@@ -802,7 +811,7 @@ function z60(lage: Lage): Kandidat[] {
       baue: () => ({
         titel: satz`${K.Nom} ${K.v("hat", "haben")} ${P.n} nicht geholt.`,
         text: [
-          satz`${x.vor === 1 ? "In der letzten Ausgabe" : `Vor ${zahlwort(x.vor)} Ausgaben`} stand hier, ${K.nom} ${K.v("habe", "hätten")} ${P.n} auf dem Zettel. ${lage.w("Z60p", [
+          satz`${x.vor === 1 ? "In der letzten Ausgabe" : `Vor ${zahlwort(x.vor)} Ausgaben`} stand hier, ${anders([satz`${K.nom} ${K.v("habe", "hätten")} ${P.n} auf dem Zettel.`, satz`${K.nom} ${K.v("sei", "seien")} an ${P.n} interessiert.`])} ${lage.w("Z60p", [
             "Der Zettel wurde inzwischen weggeworfen.",
             "Die Redaktion bedauert, die Konkurrenz weniger.",
             "Wir bleiben bei unserer Meinung, nur ohne Ergebnis.",

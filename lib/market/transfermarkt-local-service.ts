@@ -1,4 +1,5 @@
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
+import { klubName, wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { draftGehaltSpanneVon, startDraftOffen } from "@/lib/draft/draft-gehalt-anzeige";
 import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
@@ -3915,7 +3916,6 @@ export function listLocalTransferHistory(input: TransferHistoryReadParams = {}):
       },
     };
   }
-  const teamById = new Map(gameState.teams.map((team) => [team.teamId, team] as const));
 
   /**
    * DER SAISONFILTER MEINT DAS TRANSFERFENSTER, NICHT DEN ZEITSTEMPEL.
@@ -3970,9 +3970,10 @@ export function listLocalTransferHistory(input: TransferHistoryReadParams = {}):
       playerName:
         gameState.players.find((player) => player.id === entry.playerId)?.name ?? entry.playerId,
       fromTeamId: entry.fromTeamId,
-      fromTeamName: entry.fromTeamId ? (teamById.get(entry.fromTeamId)?.name ?? null) : null,
+      // Namen auch dort, wo die Historie nur eine Haelfte oder einen Auslandsklub kennt (`wechsel-wege.ts`).
+      fromTeamName: klubName(gameState, wechselKlubs(gameState, entry).vonId),
       toTeamId: entry.toTeamId,
-      toTeamName: entry.toTeamId ? (teamById.get(entry.toTeamId)?.name ?? null) : null,
+      toTeamName: klubName(gameState, wechselKlubs(gameState, entry).anId),
       fee: entry.fee,
       salary: entry.salary,
       marketValue: entry.marketValue,

@@ -28,6 +28,7 @@ import {
 import type { BlAwardSaison } from "@/lib/foundation/bestenlisten/awards-modell";
 import type { BlDisziplin } from "@/lib/foundation/bestenlisten/spieler-modell";
 import { LEADERS_PRAEMIE } from "@/lib/foundation/leaders-modern";
+import { PODEST_PUNKTE, PODEST_PUNKTE_TEXT, podestPunkte } from "@/lib/foundation/medaillen-punkte";
 
 const MED = ["gold", "silber", "bronze"] as const;
 
@@ -77,22 +78,23 @@ export default function AwardsMedaillen({ saison, disziplinen, teams, ligaVonTea
       disz: disziplinen.flatMap((d) => eigene.filter((m) => m.disziplinId === d.id).map((m) => ({ d, platz: m.platz }))),
     };
   });
-  const nachRang = [...zeilen].sort((a, b) => b.g - a.g || b.s - a.s || b.b - a.b || a.name.localeCompare(b.name, "de"));
+  const punkte = (x: Zeile) => podestPunkte(x.g, x.s, x.b);
+  const nachRang = [...zeilen].sort((a, b) => punkte(b) - punkte(a) || b.g - a.g || b.s - a.s || a.name.localeCompare(b.name, "de"));
   const rang = new Map(nachRang.map((x, i) => [x.teamId, i + 1] as const));
   const WERT: Record<string, (x: Zeile) => string | number> = {
-    rang: (x) => rang.get(x.teamId)!, team: (x) => x.name, g: (x) => x.g, s: (x) => x.s, b: (x) => x.b, sum: (x) => x.g + x.s + x.b, geld: (x) => x.geld, farbe: (x) => x.farbe,
+    rang: (x) => rang.get(x.teamId)!, team: (x) => x.name, g: (x) => x.g, s: (x) => x.s, b: (x) => x.b, punkte, geld: (x) => x.geld, farbe: (x) => x.farbe,
   };
   const liste = sortiere(zeilen, WERT[sort.k] ?? WERT.rang!, sort.d, (a, b) => rang.get(a.teamId)! - rang.get(b.teamId)!);
   const hatFarbe = vergabe.farbMeister.length > 0;
   const praemie = LEADERS_PRAEMIE[zweiLigen ? liga : 1];
 
   const spalten: Spalte[] = [
-    { k: "rang", kopf: "#", breite: "2em", art: "mi", titel: "Rang", erklaerung: "Erst Gold, dann Silber, dann Bronze." },
+    { k: "rang", kopf: "#", breite: "2em", art: "mi", titel: "Rang", erklaerung: `Nach Punkten (${PODEST_PUNKTE_TEXT}), bei Gleichstand nach Gold, dann Silber.` },
     { k: "team", kopf: "Team", breite: "minmax(9em, 14em)", art: "li", titel: "Team" },
-    { k: "g", kopf: <Medaille farbe="gold" />, breite: "2.4em", titel: "Gold" },
-    { k: "s", kopf: <Medaille farbe="silber" />, breite: "2.4em", titel: "Silber" },
-    { k: "b", kopf: <Medaille farbe="bronze" />, breite: "2.4em", titel: "Bronze" },
-    { k: "sum", kopf: "Alle", breite: "2.6em", titel: "Medaillen zusammen" },
+    { k: "g", kopf: <Medaille farbe="gold" />, breite: "2.4em", titel: `Gold · ${PODEST_PUNKTE.gold} Punkte` },
+    { k: "s", kopf: <Medaille farbe="silber" />, breite: "2.4em", titel: `Silber · ${PODEST_PUNKTE.silber} Punkte` },
+    { k: "b", kopf: <Medaille farbe="bronze" />, breite: "2.4em", titel: `Bronze · ${PODEST_PUNKTE.bronze} Punkt` },
+    { k: "punkte", kopf: "Punkte", breite: "3.8em", titel: "Medaillen-Punkte", erklaerung: `${PODEST_PUNKTE_TEXT}.` },
     { k: "geld", kopf: "Preisgeld", breite: "5em", titel: "Preisgeld der Medaillen", erklaerung: `Je Medaille Gold ${z(praemie[0])} C, Silber ${z(praemie[1])} C, Bronze ${z(praemie[2])} C. Geteilte Medaillen teilen das Geld.` },
     ...(hatFarbe ? [{ k: "farbe", kopf: "Farb-M.", breite: "4em", titel: "Farb-Meister-Geld" }] : []),
     { k: "disz", kopf: "Medaillen in", breite: "minmax(6em, 1fr)", art: "li" as const, titel: "Disziplinen mit Medaille", sortierbar: false },
@@ -107,7 +109,7 @@ export default function AwardsMedaillen({ saison, disziplinen, teams, ligaVonTea
         <header>
           <h2>Medaillen und Preisgeld</h2>
           <small>
-            {saison.laufend && !saison.medaillenGebucht ? `Stand nach Spieltag ${spieltag} · noch nicht ausgezahlt` : `Saison ${saison.nr} · ausgezahlt`} · {z(summeGeld)} C
+            {saison.laufend && !saison.medaillenGebucht ? `Stand nach Spieltag ${spieltag} · noch nicht ausgezahlt` : `Saison ${saison.nr} · ausgezahlt`} · {z(summeGeld)} C · {PODEST_PUNKTE_TEXT}
           </small>
           {zweiLigen ? <Chips label="Liga" wahl={String(liga)} setze={(w) => setLiga(Number(w) as 1 | 2)} optionen={[{ id: "1", text: "Liga 1" }, { id: "2", text: "Liga 2" }]} /> : null}
         </header>
@@ -121,7 +123,7 @@ export default function AwardsMedaillen({ saison, disziplinen, teams, ligaVonTea
                 <span>{oderStrich(x.g)}</span>
                 <span>{oderStrich(x.s)}</span>
                 <span>{oderStrich(x.b)}</span>
-                <span className="staerke">{oderStrich(x.g + x.s + x.b)}</span>
+                <span className="staerke">{oderStrich(punkte(x))}</span>
                 <Tz
                   className={x.geld ? "punkte" : undefined}
                   inhalt={
