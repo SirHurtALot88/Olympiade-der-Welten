@@ -56,6 +56,12 @@ function merktText(eintrag: EreignisEintrag): string {
     if (z.status === "gehalten") return "Zusage gehalten.";
     if (z.status === "gebrochen") return "Zusage gebrochen, der Einsatz fand trotzdem statt.";
   }
+  if (z?.art === "vertrag") {
+    if (z.status === "offen") return `Vertragsgespräch zugesagt bis Spieltag ${z.bisSpieltag}.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    if (z.status === "gebrochen") return "Zusage gebrochen, das Gespräch kam nicht.";
+    return "Die Zusage ist entfallen.";
+  }
   if (z) {
     const stand = `${z.stand} von ${z.einsaetze} Einsätzen`;
     if (z.status === "offen") return `Zusage bis Spieltag ${z.bisSpieltag}: ${stand}.`;

@@ -8,6 +8,7 @@ import {
   type ContractRenewalAction,
 } from "@/lib/contracts/contract-renewal-service";
 import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
+import { merkeVertragsGespraech } from "@/lib/morale/versprechen";
 import type { ContractShape } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { darfVertragsentscheidungTrotzPhase } from "@/lib/contracts/vertragsentscheidung";
@@ -142,6 +143,15 @@ export async function POST(request: Request) {
         },
         { status: writeAuth.status },
       );
+    }
+
+    // VERSPRECHEN (M8): wer den Verlaengerungstisch oeffnet, fuehrt das zugesagte Vertragsgespraech (einmaliger Vermerk, auch in der Vorschau).
+    if (action === "renew" && phaseGate.allowed) {
+      const vermerkt = merkeVertragsGespraech(save.gameState, teamId, playerId);
+      if (vermerkt !== save.gameState) {
+        persistence.saveSingleplayerState(saveId, vermerkt);
+        save.gameState = vermerkt;
+      }
     }
 
     const summary = dryRun

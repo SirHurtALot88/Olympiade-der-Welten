@@ -5522,6 +5522,8 @@ export type AnspracheEintrag = {
   ton: "loben" | "klartext" | "ruhe";
   moral: number;
   formziel?: number;
+  /** M8: was mit dieser Ansprache zugesagt wurde (die Zusage selbst steht im Ereignisbuch). */
+  versprechen?: "einsaetze" | "rolle" | "vertrag";
 };
 
 export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: string; playerId: string };

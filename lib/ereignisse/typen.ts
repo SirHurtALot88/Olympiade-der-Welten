@@ -2,6 +2,7 @@
  * EREIGNISSE (22.12., Doku docs/regeln/ereignisse.md). Datentypen des Ereignisbuchs `seasonState.ereignisBuch`.
  * Der gespeicherte Eintrag ist die EINE Quelle fuer Anzeige und Buchung (gezeigt = gebucht).
  */
+import type { KaderRolle } from "@/lib/data/olyDataTypes";
 
 export type EreignisEbene = "spieler" | "team" | "liga" | "welt";
 export type EreignisAbsender = "kabine" | "vorstand" | "fanblock" | "liga_zeitung";
@@ -78,6 +79,9 @@ export type EreignisOption = {
   geste?: string;
 };
 
+/** VERSPRECHEN (M8, lib/morale/versprechen.ts): wofuer das Wort gegeben wurde. Ohne Angabe: Einsaetze. */
+export type VersprechenArt = "einsaetze" | "rolle" | "vertrag";
+
 export type EreignisZusage = EreignisZusageVorgabe & {
   spielerId: string;
   /** Erster Spieltag (1-basiert), der zaehlt. */
@@ -89,6 +93,13 @@ export type EreignisZusage = EreignisZusageVorgabe & {
   geschlossenSpieltag?: number;
   /** War im Fenster verletzt oder gesperrt: dann gilt die Zusage nicht als gebrochen. */
   verhindert?: boolean;
+  art?: VersprechenArt;
+  /** Nur bei `art: "rolle"`: die versprochene Kaderrolle. */
+  rolle?: KaderRolle;
+  /** KI-Klub: haelt er sein Wort (Charakter des Sportchefs)? `false` = die Aufstellung nimmt keine Ruecksicht darauf. */
+  haelt?: boolean;
+  /** Nur bei `art: "vertrag"`: das Vertragsgespraech hat stattgefunden. */
+  gespraech?: boolean;
 };
 
 export type EreignisAntwort = {

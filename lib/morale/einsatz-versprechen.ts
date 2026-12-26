@@ -66,7 +66,7 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
         bisSpieltag: z.bisSpieltag,
         // Ein Spieler steht je Spieltag nur in einer Disziplin.
         erreichbar: offen <= z.bisSpieltag - heute + 1,
-        herkunft: `Zusage aus „${eintrag.titel}“`,
+        herkunft: z.art ? "Versprechen aus der Ansprache" : `Zusage aus „${eintrag.titel}“`,
       });
     }
   }
@@ -76,7 +76,8 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
     const gewertet = Math.min(spieltage, (gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === gameState.season.id).length);
     for (const eintrag of kader) {
       const zusage = eintrag.rollenVersprechen;
-      if (!zusage) continue;
+      // Ein Rollen-Versprechen aus der Ansprache steht schon oben als Zusage mit Frist (M8): nicht doppelt zeigen.
+      if (!zusage || ereignisEintraege(gameState).some((e) => e.teamId === teamId && e.zusage?.art === "rolle" && e.zusage.status === "offen" && e.zusage.spielerId === eintrag.playerId)) continue;
       const ziel = sollEinsaetze(zusage.quote, spieltage);
       const geschafft = buildPlayerSeasonPerformance(gameState, eintrag.playerId)?.appearances ?? 0;
       if (geschafft >= ziel || gewertet >= spieltage) continue;

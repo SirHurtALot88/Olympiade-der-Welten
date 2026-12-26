@@ -37,6 +37,25 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
 
 - **M3 Zusammenwachsen** (`beziehungen`): `docs/design/zusammenwachsen-26-12.md`.
 - **M5 Freundschaft und Moral** (`freundschaft-moral`): `docs/design/freundschaft-moral-26-12.md`.
+- **M8 Versprechen, die zählen** (`versprechen`): Abschnitt unten.
+
+## Teil `versprechen` (M8 „Versprechen, die zählen“, 26.12.)
+
+Zahlen sind Vorschläge und ungemessen. Braucht die Ereignis-Briefe (`ereignisse`): ein Versprechen ist eine Zusage im Ereignisbuch, kein zweites Buch.
+
+- **Aus der Ansprache** (höchstens eins je Ansprache, `POST /api/ansprache` mit `versprechen`): mehr Einsätze (einer mehr als zuletzt, 4 Spieltage),
+  die nächsthöhere Kaderrolle (Rest der Saison) oder ein Vertragsgespräch (3 Spieltage, nur bei auslaufendem Vertrag). Noch keine Anzeige zum Geben (Skizze zuerst, M7b).
+- **Moral** sofort +5 / +6 / +4, **Bruch doppelt** (−10 / −12 / −8), Halten ändert nichts mehr. Dasselbe Versprechen an denselben Spieler bringt
+  halb, dann ein Viertel; der Bruch bleibt gleich teuer. Zusagen aus **Briefen** kosten beim Bruch mindestens doppelt so viel, wie die Antwort brachte.
+- **Nur Erfüllbares:** nicht bei Verletzung, nicht ohne genug Spieltage und Plätze, keine zweite offene Zusage derselben Art; Rolle nur, wo es
+  Kaderrollen gibt; Vertragsgespräch nur, wenn gerade verlängert werden darf. Verletzung oder Sperre ist kein Bruch.
+- **Gehalten** ist das Vertragsgespräch, sobald der Verlängerungstisch des Spielers geöffnet wurde (oder verlängert ist).
+- **Einsatzliste** zeigt das offene Versprechen mit der vorhandenen Marke; die automatische Aufstellung (KI und delegiert) zieht den Spieler vor.
+- **KI:** verspricht mit ihrer Ansprache, wenn die Moral unter 55 liegt (je Klub eins zur Zeit), und darf in Briefen zusagen. Ob sie Wort hält,
+  entscheidet die Harmonie des Sportchefs (40 bis 90 %); wer es nicht hält, stellt ohne Rücksicht auf. Nie im Namen eines Menschen.
+- Module `lib/morale/versprechen.ts`, `versprechen-kern.ts`; Abrechnung in `lib/ereignisse/takt.ts`.
+- **Prüffrage:** Auslöser Ansprache oder Brief; Entscheidung versprechen oder nicht; Folge Moral sofort, Bruch doppelt; Echo Einsatzliste,
+  automatische Aufstellung, Klub-Verhältnis, Gehaltsforderung (Rolle); KI hält oder bricht.
 
 ## Teil „form“ (M9a, 26.12.)
 
