@@ -25,6 +25,7 @@ import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { nurNochAbloesefrei } from "@/lib/market/vorvertrag-lesen";
 import { ersatzDeckelAktivFuer } from "@/lib/resolve/ersatz-deckel";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
+import { nachfolgerGesuchtFuer } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
@@ -182,7 +183,9 @@ function bereiteTeamVor(
   // VOLLTAUSCH (lib/ai/ki-tausch.ts): ein voller Klub bewertet seine Ziele so, als waere sein schwaechster Ergaenzungsspieler schon weg.
   const volltausch = volltauschFuer(gameState, teamId);
   const weg = volltausch ? tauschKandidaten(gameState, teamId)[0]?.eintrag.playerId ?? null : null;
-  const startkader = gameState.players.filter((spieler) => eigene.has(spieler.id) && spieler.id !== weg);
+  // KARRIERE-VORZEICHEN (26.12.): wer einen Nachfolger braucht, plant ohne den Spieler.
+  const nachfolge = nachfolgerGesuchtFuer(gameState, teamId);
+  const startkader = gameState.players.filter((spieler) => eigene.has(spieler.id) && spieler.id !== weg && !nachfolge.has(spieler.id));
   const kandidaten = fremde.filter((zeile) => zeile.eintrag.teamId !== teamId).map((zeile) => zeile.spieler);
   if (kandidaten.length === 0) return null;
   const identity = gameState.teamIdentities.find((eintrag) => eintrag.teamId === teamId);

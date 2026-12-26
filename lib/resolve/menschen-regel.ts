@@ -25,8 +25,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "gespraech" = Ansprache an einen Spieler (M7a, lib/morale/ansprache.ts)
  *   "beziehungen" = Zusammenwachsen (M3, lib/season/menschen/beziehungen.ts)
  *   "form" = Form lenken (M9a, lib/morale/form-lenken.ts und formwoche.ts)
+ *   "karriere" = Karriere-Vorzeichen (M11b, lib/alter/karriere-vorzeichen.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere"];
 
 export type MenschenRegel = "alt" | "neu";
 

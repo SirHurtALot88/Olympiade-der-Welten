@@ -17,6 +17,7 @@
  * Nicht in dieser Scheibe: Moral und Einsaetze als Einfluss (die Chance kennt Ehrgeiz, Professionalitaet, Verlaufstyp, Verletzung, Teamerfolg), Mentor, Abschiedsspiel.
  */
 import type { GameState, KarriereBuch, KarriereEndeEntscheidung, Player, PlayerGeneratorAttributeName, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
+import { grosseSaisonZugesagt } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
@@ -50,6 +51,8 @@ export const KARRIERE_ZAHLEN = {
   /** Teamerfolg: oberes Drittel der Tabelle +x, unteres Drittel -y. */
   teamOben: 0.05,
   teamUnten: -0.03,
+  /** Zugesagte grosse Saison (Karriere-Vorzeichen, 26.12.), solange das Wort nicht gebrochen ist. Vorschlag, ungemessen. */
+  grosseSaison: 0.1,
   /** Grenzen der Chance (keine Gewissheit, nie 0 oder 1). */
   minimum: 0.02,
   maximum: 0.85,
@@ -125,6 +128,7 @@ export function weiterChance(input: {
   professionalitaet: number;
   verletzt: boolean;
   teamDrittel: "oben" | "mitte" | "unten" | null;
+  grosseSaison?: boolean;
 }): number {
   const z = KARRIERE_ZAHLEN;
   let chance = z.weiterBasis * z.weiterAbfall ** Math.max(0, input.zusatzJahre);
@@ -134,6 +138,7 @@ export function weiterChance(input: {
   if (input.verletzt) chance += z.verletzt;
   if (input.teamDrittel === "oben") chance += z.teamOben;
   else if (input.teamDrittel === "unten") chance += z.teamUnten;
+  if (input.grosseSaison) chance += z.grosseSaison;
   return runde(klemme(chance, z.minimum, z.maximum), 3);
 }
 
@@ -189,6 +194,7 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
       professionalitaet: werte.PRO,
       verletzt: teamId != null && kontext.verletzt.has(`${teamId}:${lauf.playerId}`),
       teamDrittel: teamId ? kontext.drittelVon.get(teamId) ?? null : null,
+      grosseSaison: grosseSaisonZugesagt(gameState, teamId, lauf.playerId),
     });
     const zug = strom(hash(`${saveId}:karriere-ende:${saison}:${lauf.playerId}`))();
     entscheidungen.push({ playerId: lauf.playerId, teamId, auslandKlubId: teamId ? null : auslandKlubVon.get(lauf.playerId) ?? null, alter, zusatzJahre, chance, ende: zug >= chance });

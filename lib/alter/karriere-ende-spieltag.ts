@@ -5,12 +5,15 @@
  */
 import type { PersistenceService } from "@/lib/persistence/types";
 import { entscheideKarriereEnden } from "@/lib/alter/karriere-ende";
+import { meldeKarriereEntscheidungen } from "@/lib/alter/karriere-vorzeichen";
 
 export function fuehreKarriereEntscheidungenAus(input: { saveId: string; persistence: PersistenceService }): boolean {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return false;
-  const nachher = entscheideKarriereEnden(save.saveId, save.gameState);
-  if (nachher === save.gameState) return false;
+  const entschieden = entscheideKarriereEnden(save.saveId, save.gameState);
+  if (entschieden === save.gameState) return false;
+  // KARRIERE-VORZEICHEN (26.12.): die eigenen Klubs erfahren es sofort, noch vor dem Fenster. Ohne Teil "karriere" dieselbe Referenz.
+  const nachher = meldeKarriereEntscheidungen(entschieden);
   input.persistence.saveSingleplayerState(input.saveId, nachher, { status: save.status });
   return true;
 }
