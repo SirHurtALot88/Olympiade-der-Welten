@@ -46,7 +46,11 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
 Zahlen sind Vorschläge und ungemessen. Braucht die Ereignis-Briefe (`ereignisse`): ein Versprechen ist eine Zusage im Ereignisbuch, kein zweites Buch.
 
 - **Aus der Ansprache** (höchstens eins je Ansprache, `POST /api/ansprache` mit `versprechen`): mehr Einsätze (einer mehr als zuletzt, 4 Spieltage),
-  die nächsthöhere Kaderrolle (Rest der Saison) oder ein Vertragsgespräch (3 Spieltage, nur bei auslaufendem Vertrag). Noch keine Anzeige zum Geben (Skizze zuerst, M7b).
+  die nächsthöhere Kaderrolle (Rest der Saison) oder ein Vertragsgespräch (3 Spieltage, nur bei auslaufendem Vertrag).
+  Auch nachreichbar: derselbe Weg ohne Ton, nur an den Spieler der Ansprache dieses Spieltags (`reicheVersprechenNach`).
+- **Anzeige (26.12.):** in der Zeile „Ansprache“ höchstens ein Knopf „Etwas versprechen“ mit nur erfüllbaren Angeboten
+  (`moeglicheVersprechen`): vor dem Klick Zusage und Frist, die Wirkung erst danach. Mit offenem Versprechen zeigt die Zeile
+  dessen Stand statt des Knopfs.
 - **Moral** sofort +5 / +6 / +4, **Bruch doppelt** (−10 / −12 / −8), Halten ändert nichts mehr. Dasselbe Versprechen an denselben Spieler bringt
   halb, dann ein Viertel; der Bruch bleibt gleich teuer. Zusagen aus **Briefen** kosten beim Bruch mindestens doppelt so viel, wie die Antwort brachte.
 - **Nur Erfüllbares:** nicht bei Verletzung, nicht ohne genug Spieltage und Plätze, keine zweite offene Zusage derselben Art; Rolle nur, wo es

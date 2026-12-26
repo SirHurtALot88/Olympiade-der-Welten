@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { kiWuerdeAngebotVorlegen } from "@/lib/contracts/ki-verlaengerung-in-saison";
-import { gibAnsprache, kiAnsprachen } from "@/lib/morale/ansprache";
+import { gibAnsprache, kiAnsprachen, reicheVersprechenNach } from "@/lib/morale/ansprache";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -14,7 +14,7 @@ type AnspracheBody = {
   saveId?: string;
   teamId?: string;
   playerId?: string;
-  /** "loben" | "klartext" | "ruhe" */
+  /** "loben" | "klartext" | "ruhe"; fehlt beim Nachreichen eines Versprechens */
   ton?: string;
   /** M8, freiwillig: "einsaetze" | "rolle" | "vertrag" */
   versprechen?: string | null;
@@ -46,7 +46,9 @@ export async function POST(request: Request) {
     if (source === "prisma") {
       return NextResponse.json({ ok: false, reason: "prisma_read_only", meldung: "Nur lesbar." }, { status: 409 });
     }
-    if (!saveId || !teamId || !playerId || !ton) {
+    const versprechen = body.versprechen?.trim() || null;
+    // Ohne Ton: das Versprechen wird zur Ansprache dieses Spieltags nachgereicht.
+    if (!saveId || !teamId || !playerId || (!ton && !versprechen)) {
       return NextResponse.json({ ok: false, reason: "missing_fields", meldung: "Angaben fehlen." }, { status: 400 });
     }
 
@@ -77,7 +79,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, reason: "stale_matchday", meldung: "Der Spieltag ist schon vorbei." }, { status: 409 });
     }
 
-    const ergebnis = gibAnsprache(save.gameState, { teamId, playerId, ton, versprechen: body.versprechen?.trim() || null });
+    const ergebnis = ton
+      ? gibAnsprache(save.gameState, { teamId, playerId, ton, versprechen })
+      : reicheVersprechenNach(save.gameState, { teamId, playerId, versprechen: versprechen! });
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.fehler, meldung: ergebnis.meldung }, { status: 409 });
     // Gleich mit der ersten Ansprache sprechen auch die KI-Klubs fuer diesen Spieltag (sonst erst beim Abschluss).
     const legtAngebotVor = (klub: string, spieler: string) => kiWuerdeAngebotVorlegen(save, klub, spieler);

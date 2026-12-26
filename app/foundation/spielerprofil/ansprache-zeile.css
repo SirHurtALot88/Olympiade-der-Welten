@@ -1,6 +1,8 @@
 /* ANSPRACHE im Profil (26.12.): eine Zeile zwischen Kopf und Feld. Maße in `em` der Seitenwurzel `.spr`; neutrale Farben, erst das Ergebnis ist gefärbt. */
 .spr-t-start.hat-ansprache { grid-template-rows: 9.3em auto minmax(0, 1fr); }
 .spr .sps-ansprache { display: grid; grid-template-columns: 8.4em minmax(0, 1fr) auto; align-items: center; gap: 1em; min-width: 0; min-height: 3.5em; padding: 0.4em 0.85em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); }
+/* Mit Versprechen feste rechte Spalte: die Ton-Knöpfe springen nicht, wenn man wählt. */
+.spr .sps-ansprache.mit-versprechen { grid-template-columns: 8.4em minmax(0, 1fr) 17.5em; }
 .spr .sps-ansprache h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.3em; line-height: 1; color: var(--bc-creme); white-space: nowrap; }
 .spr .sps-ansprache header small { display: block; margin-top: 0.2em; font-size: 0.82em; line-height: 1.1; color: var(--bc-leise); }
 .sps-ansprache-wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8em; min-width: 0; }
@@ -13,4 +15,19 @@
 .sps-ansprache-satz i { font-style: normal; color: var(--bc-leise); }
 .sps-ansprache-satz .is-gut { color: var(--bc-gut); }
 .sps-ansprache-satz .is-schlecht { color: var(--bc-warn); }
-.spr .sps-ansprache-rechts { margin: 0; max-width: 16em; text-align: right; font-size: 0.95em; line-height: 1.2; color: var(--bc-leise); cursor: help; }
+.spr .sps-ansprache-rechts { display: flex; justify-content: flex-end; min-width: 0; max-width: 19em; text-align: right; font-size: 0.95em; line-height: 1.2; color: var(--bc-leise); }
+.spr .sps-ansprache-rechts p { margin: 0; cursor: help; }
+.spr .sps-versprechen-offen { color: var(--bc-tinte); }
+.sps-versprechen-offen i { font-style: normal; color: var(--bc-gold); }
+.sps-versprechen { position: relative; display: flex; align-items: center; gap: 0.3em; }
+.spr .sps-versprechen-knopf, .spr .sps-versprechen-weg { min-height: 2.6em; padding: 0.35em 0.8em; border: 1px solid var(--bc-linie-2); border-radius: 0.4em; background: var(--bc-flaeche-2); color: var(--bc-tinte); font: inherit; line-height: 1.15; cursor: pointer; }
+.spr .sps-versprechen-knopf { display: flex; align-items: center; gap: 0.5em; text-align: left; }
+.spr .sps-versprechen-knopf i { font-style: normal; color: var(--bc-gold); }
+.spr .sps-versprechen-knopf.is-an, .spr .sps-versprechen-knopf:hover:not(:disabled), .spr .sps-versprechen-weg:hover:not(:disabled), .spr .sps-versprechen button:focus-visible { border-color: var(--bc-gold); }
+.spr .sps-versprechen button:disabled { opacity: 0.5; cursor: default; }
+.sps-versprechen-liste { position: absolute; z-index: 40; top: calc(100% + 0.5em); right: 0; display: grid; gap: 0.4em; width: 25em; padding: 0.6em; text-align: left; background: var(--bc-flaeche-1); border: 1px solid var(--bc-gold); border-radius: var(--bc-r); box-shadow: 0 0.8em 2em rgb(0 0 0 / 0.55); }
+.spr .sps-versprechen-liste p { margin: 0 0.2em; cursor: default; }
+.spr .sps-versprechen-liste button { display: grid; gap: 0.15em; padding: 0.5em 0.8em; text-align: left; border: 1px solid var(--bc-linie-2); border-radius: 0.4em; background: var(--bc-flaeche-2); color: var(--bc-tinte); font: inherit; cursor: pointer; }
+.spr .sps-versprechen-liste button:hover:not(:disabled) { border-color: var(--bc-gold); }
+.sps-versprechen-liste button b { font-size: 1.12em; font-weight: 700; }
+.sps-versprechen-liste button span { color: var(--bc-leise); }

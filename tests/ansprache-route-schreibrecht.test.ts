@@ -57,6 +57,15 @@ describe("POST /api/ansprache", () => {
     expect(gelesen().seasonState.ansprachen!.filter((e) => e.teamId === raum.frankysTeam)).toHaveLength(1);
   }, ZEIT);
 
+  it("ein Versprechen ohne Ton läuft durch dieselbe Rechteprüfung", async () => {
+    const koerper = { saveId: raum.saveId, teamId: raum.frankysTeam, playerId: erster[raum.frankysTeam], versprechen: "vertrag" };
+    expect((await sende({ ...koerper, ...schreibKontext(raum, raum.chris) })).status).toBe(403);
+    // Franky darf, aber dieses Spiel hat den Teil „versprechen“ nicht: abgelehnt, nichts gebucht.
+    const antwort = await sende({ ...koerper, ...schreibKontext(raum, raum.franky) });
+    expect(antwort.status).toBe(409);
+    expect(await antwort.json()).toMatchObject({ reason: "versprechen_nicht_moeglich" });
+  }, ZEIT);
+
   it("ein veralteter Spieltag wird abgelehnt", async () => {
     const antwort = await sende({ saveId: raum.saveId, teamId: raum.frankysTeam, playerId: erster[raum.frankysTeam], ton: "loben", matchdayId: "matchday-99", ...schreibKontext(raum, raum.franky) });
     expect(antwort.status).toBe(409);

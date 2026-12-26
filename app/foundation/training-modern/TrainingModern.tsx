@@ -1270,7 +1270,7 @@ function SpielerAnsicht({
   );
   const kopfA = (key: string, text: string, rechts = true): BcTableColumn<AttrZeile> => ({
     key,
-    breite: key === "name" ? "minmax(0,1.9fr)" : key === "decke" ? "minmax(0,0.9fr)" : key === "balken" || key === "zuwachs" ? "minmax(0,1fr)" : key === "training" ? "minmax(0,1.05fr)" : "minmax(0,0.9fr)",
+    breite: key === "name" ? "minmax(0,1.9fr)" : key === "decke" ? "minmax(0,0.9fr)" : key === "balken" || key === "zuwachs" ? "minmax(0,1fr)" : key === "training" ? "minmax(0,1.05fr)" : key === "alter" ? "minmax(0,1.25fr)" : "minmax(0,0.9fr)",
     rechts,
     kopf: (
       <>

@@ -135,6 +135,26 @@ export function gibAnsprache(
   return { ok: true, gameState: stand, eintrag, grund: anspracheHaltung(player, ton).grund };
 }
 
+/**
+ * Versprechen NACH der Ansprache nachreichen: nur an den Spieler, mit dem an diesem Spieltag gesprochen wurde, und nur eins je
+ * Ansprache. Geprueft und gebucht wird wie beim Versprechen mit dem Ton zusammen. Rechte prueft der Schreibweg (`/api/ansprache`).
+ */
+export function reicheVersprechenNach(gameState: GameState, input: { teamId: string; playerId: string; versprechen: string }): AnspracheErgebnis {
+  const matchdayId = gameState.matchdayState.matchdayId;
+  if (!anspracheOffen(gameState, matchdayId)) return nein("kein_spieltag", "Gerade steht kein Spieltag an.");
+  const gesprochen = anspracheVon(gameState, input.teamId, matchdayId);
+  if (!gesprochen || gesprochen.playerId !== input.playerId) return nein("ohne_ansprache", "Ein Versprechen gibt es nur zur Ansprache.");
+  if (gesprochen.versprechen) return nein("schon_versprochen", "Zu dieser Ansprache gibt es schon ein Versprechen.");
+  const zusage = pruefeZusageAngebot(gameState, { teamId: input.teamId, playerId: input.playerId, art: input.versprechen });
+  if (!zusage.ok) return nein("versprechen_nicht_moeglich", zusage.grund);
+  const gebucht = bucheVersprechen(gameState, { teamId: input.teamId, plan: zusage.plan, von: "mensch" });
+  const eintrag: AnspracheEintrag = { ...gesprochen, versprechen: zusage.plan.art };
+  const ansprachen = anspracheEintraege(gebucht).map((e) => (e.teamId === input.teamId && e.matchdayId === matchdayId ? eintrag : e));
+  const stand = { ...gebucht, seasonState: { ...gebucht.seasonState, ansprachen } };
+  const player = gameState.players.find((p) => p.id === input.playerId)!;
+  return { ok: true, gameState: stand, eintrag, grund: anspracheHaltung(player, eintrag.ton).grund };
+}
+
 /** Formziel im Vergleich zur Moral: so schwer wiegt es fuer die KI. */
 const KI_FORM_GEWICHT = 0.4;
 

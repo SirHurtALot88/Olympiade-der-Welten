@@ -1542,9 +1542,10 @@ function Vorschau({
             disabled={gesperrt || anzahlAenderungen === 0}
             onClick={onUebernehmen}
             data-testid="training-plan-uebernehmen"
+            title={anzahlAenderungen > 0 ? `Gilt ab Spieltag ${ruhtBis?.nummer ?? "—"}.` : undefined}
           >
             {anzahlAenderungen > 0
-              ? `Plan übernehmen (${anzahlAenderungen}) · ab Spieltag ${ruhtBis?.nummer ?? "—"}`
+              ? `Plan übernehmen (${anzahlAenderungen}) · ab ST ${ruhtBis?.nummer ?? "—"}`
               : "Plan ist aktuell"}
           </button>
         </div>

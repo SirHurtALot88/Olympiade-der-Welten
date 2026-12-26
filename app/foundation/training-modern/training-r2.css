@@ -134,7 +134,8 @@
 .tr2 .zl {min-height:0;height:100%}
 .tr2 .zl .dn {min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:calc(var(--u)*.7);row-gap:calc(var(--u)*.2);border-left:calc(var(--u)*.2) solid var(--c);padding-left:calc(var(--u)*.5);height:100%}
 .tr2 .zl .dn b {display:flex;align-items:center;gap:calc(var(--u)*.3);font:italic 700 calc(var(--u)*1.12)/1 var(--bc-haus);color:#fff;white-space:nowrap}
-.tr2 .zl .dn b .dnn {overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* padding-right: die Kursive ragt über ihre Laufweite, sonst wird der letzte Buchstabe angeschnitten („Spuri“). */
+.tr2 .zl .dn b .dnn {overflow:hidden;text-overflow:ellipsis;min-width:0;padding-right:.15em}
 .tr2 .zl .dn b em {font-style:normal;flex:none;display:inline-flex;align-items:center;justify-content:center}
 .tr2 .zl .dn b em.vb {width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);border-radius:50%;font-size:calc(var(--u)*.95);color:#14101a}
 .tr2 .zl .dn b em.vb.l {background:var(--lieb);box-shadow:0 0 calc(var(--u)*.5) rgba(255,127,163,.6)}
@@ -347,7 +348,9 @@
 .tr2 .pk small {min-width:0}
 .tr2 .wahl .zn span {white-space:normal}
 .tr2 .kn-wrap .kn {grid-template-columns:auto minmax(0,1fr)}
-.tr2 .kn-wrap .kn button.haupt {white-space:normal;line-height:1.1}
+/* Beide Knöpfe einzeilig (26.12.). */
+.tr2 .kn-wrap .kn button {padding:0 calc(var(--u)*.6)}
+.tr2 .kn-wrap .kn button.haupt {min-width:0;font-size:calc(var(--u)*.98);padding:0 calc(var(--u)*.3)}
 
 /* ---------- Formwoche (26.12.): Kasten oben in der Vorschau, Marke in der Kaderliste; nur in Spielen mit der Regel ---------- */
 .tr2 .tr2-formwoche {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(var(--u)*.6);cursor:help}
@@ -362,6 +365,6 @@
 .tr2 .kz.in-formwoche::before {content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--u)*.19);background:var(--gold)}
 .tr2 .kz .zi .tr2-formwoche-marke {display:inline-block;margin-top:calc(var(--u)*.08);padding:0 calc(var(--u)*.3);border-radius:calc(var(--u)*.2);background:var(--gold);color:#17120a;font-style:normal;font-weight:700;font-size:calc(var(--u)*.7);line-height:1.25}
 /* Mit dem Kasten etwas enger, damit die rechte Spalte nicht weiter überläuft als vorher. */
-.tr2 .vs.mit-formwoche {gap:calc(var(--u)*.3);padding-top:calc(var(--u)*.45)}
+.tr2 .vs.mit-formwoche {gap:calc(var(--u)*.2);padding-top:calc(var(--u)*.35);padding-bottom:calc(var(--u)*.15)}
 .tr2 .vs.mit-formwoche .kasten {padding-top:calc(var(--u)*.24);padding-bottom:calc(var(--u)*.24)}
 .tr2 .vs.mit-formwoche .kasten h4 {margin-bottom:calc(var(--u)*.2)}
