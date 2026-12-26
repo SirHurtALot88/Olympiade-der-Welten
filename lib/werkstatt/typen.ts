@@ -33,16 +33,26 @@ export type WerkstattWerte = {
   kurzzeile: string;
   /** Nur die festgelegten Netz-Achsen (1 bis 100); alle anderen rechnet das Spiel weiter selbst. */
   persoenlichkeit: Partial<Record<PersoenlichkeitsWert, number>>;
+  /** Festgelegter Start im neuen Spiel. Was fehlt, würfelt das Spiel wie bei allen. */
+  start?: WerkstattStart;
 };
+
+export const WERKSTATT_POTENZIALE = ["niedrig", "mittel", "hoch", "sehr hoch"] as const;
+export type WerkstattPotenzial = (typeof WERKSTATT_POTENZIALE)[number];
+/** Entwicklungstempo, dieselben Typen wie im Lebenslauf des Spiels (`lib/alter/lebenslauf.ts`). */
+export const WERKSTATT_TEMPI = { wunder: "Wunderkind", blitz: "Blitzstart", schnell: "schnell", normal: "normal", langsam: "langsam", stockend: "stockend" } as const;
+export type WerkstattTempo = keyof typeof WERKSTATT_TEMPI;
+export const WERKSTATT_ALTER = { min: 18, max: 36 } as const;
+export type WerkstattStart = { alter?: number; potenzial?: WerkstattPotenzial; entwicklung?: WerkstattTempo };
 
 export type WerkstattVergleich = { id: string; name: string; grund: string };
 export type WerkstattAchsenGrund = { feld: PersoenlichkeitsWert; wert: number; zitat?: string; grund?: string; vonChris?: boolean };
 
 export const WERKSTATT_GESCHICHTE = { min: 250, max: 450, zeileMax: 90 } as const;
-/** Größe 1 bis 10, „etwa wie“. */
-export const WERKSTATT_GROESSEN = ["Maus", "Katze", "Kind", "Zwerg", "Mensch", "großer Mensch", "Ork", "Oger", "Haus", "riesig"] as const;
+/** Größe 1 bis 10, „etwa wie“. Chris 26.12.: „zwerge haben größe 3“, „orks 6 7 tauren“. */
+export const WERKSTATT_GROESSEN = ["Maus", "Katze", "Zwerg", "kleiner Mensch", "Mensch", "großer Mensch, Ork", "Tauren", "Oger", "Haus", "riesig"] as const;
 export type WerkstattOrt = { ort: string; grund: string };
-/** Wunsch zum Start; das Spiel liest ihn noch nicht, er wird nur mitgeführt. */
+/** Wunsch zum Start aus dem Text; belegt `start` vor. */
 export type WerkstattWunsch = { alter?: number; potenzial?: string; entwicklung?: string; grund?: string };
 export type WerkstattBeziehung = { zu?: string; name: string; stufe: string; anlass: string };
 
@@ -160,6 +170,8 @@ export type WerkstattEintrag = {
   /** Der Vorschlag wurde nach Chris' Prüfung neu eingespielt. */
   neuEingespielt: boolean;
   hinweise: string[];
+  /** Freischalt-Stand (`lib/werkstatt/freigabe.ts`); fehlt oder `null` = noch in keinem Spiel. */
+  freigabe?: { am: string; playerId: string; veraltet: boolean } | null;
 };
 
 export type WerkstattAktion = "speichern" | "geprueft" | "zurueckstellen" | "oeffnen" | "zuruecksetzen";

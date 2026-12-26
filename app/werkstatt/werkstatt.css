@@ -12,7 +12,8 @@
 .oly-werkstatt button:focus-visible,.oly-werkstatt select:focus-visible,.oly-werkstatt input:focus-visible,.oly-werkstatt a:focus-visible{outline:2px solid var(--ww-gold);outline-offset:1px}
 .oly-werkstatt select{background:var(--ww-p2);border:1px solid var(--ww-l);border-radius:7px;padding:6px 9px;width:100%}
 .ww-kopfzeile{display:flex;align-items:center;gap:22px;min-height:80px;padding:14px 270px 14px 22px;border-bottom:1px solid var(--ww-l);background:#0e131d}
-.ww-tab{background:var(--ww-gold);color:#1b1503;border-radius:99px;font-weight:700;padding:7px 18px;white-space:nowrap}
+.oly-werkstatt button.ww-tab{background:var(--ww-gold);color:#1b1503;border-color:var(--ww-gold);border-radius:99px;font-weight:700;padding:7px 18px;white-space:nowrap}
+.oly-werkstatt button.ww-tab-aus{background:none;color:var(--ww-mut);border-color:var(--ww-l)}
 .oly-werkstatt a.ww-zurueck{color:var(--ww-mut);text-decoration:none;border:1px solid var(--ww-l);border-radius:99px;padding:6px 16px;white-space:nowrap}
 .oly-werkstatt a.ww-zurueck:hover{border-color:var(--ww-gold);color:var(--ww-ink)}
 .ww-kopfzeile p{margin-left:auto;color:var(--ww-mut);font-size:15px;max-width:520px;text-align:right}
@@ -40,7 +41,7 @@
 .ww-hiess{color:var(--ww-gold);font-size:16px}
 .ww-hiess span{color:var(--ww-mut)}
 .oly-werkstatt .ww-marken{margin-top:6px}
-.oly-werkstatt .ww-felder{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,.8fr) minmax(0,1.7fr) minmax(0,1.45fr);gap:7px}
+.oly-werkstatt .ww-felder{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,.75fr) minmax(0,1.55fr) minmax(0,1.7fr);gap:7px}
 .ww-felder label,.ww-lab{color:var(--ww-mut);font-size:14.5px;display:block}
 .oly-werkstatt .ww-felder select{color:var(--ww-ink);font-size:16px;padding:6px 4px}
 .oly-werkstatt .ww-reihe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-left:112px;position:relative}
@@ -52,6 +53,10 @@
 .oly-werkstatt select.ww-dazu{width:auto;border-radius:99px;border-style:dashed;padding:3px 8px;color:var(--ww-mut);max-width:150px}
 .oly-werkstatt .ww-ueb{background:var(--ww-p2);border-radius:8px;padding:9px 12px;font-size:16px;display:grid;gap:4px;flex:none}
 .ww-ueb i{font-style:normal;color:var(--ww-mut)}
+.oly-werkstatt .ww-start{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0;border:0;padding:0;min-width:0}
+.ww-start legend{color:var(--ww-mut);font-size:14.5px;padding:0;margin-bottom:2px}
+.ww-start label{color:var(--ww-mut);font-size:14.5px;display:block}
+.oly-werkstatt .ww-start select{color:var(--ww-ink);font-size:16px;padding:6px 4px}
 .oly-werkstatt .ww-frage{border:1px solid var(--ww-gold)}
 .ww-text{flex:1;display:flex;flex-direction:column;gap:8px}
 .ww-reiter{display:flex;gap:6px;align-items:center}
@@ -93,6 +98,25 @@
 .ww-warn{color:var(--ww-gold);font-size:15.5px;min-height:20px}
 .ww-fuss{display:flex;gap:8px;align-items:center}
 .oly-werkstatt .ww-fuss .ww-ja{margin-left:auto;font-weight:700;padding:10px 22px;background:var(--ww-gold);color:#1b1503;border-color:var(--ww-gold)}
+/* Was fehlt uns? */
+.ww-fehlt{flex:1;min-height:0;overflow:auto;padding:14px 22px 16px;display:flex;flex-direction:column;gap:14px}
+.oly-werkstatt .ww-fehlt-kopf{font-size:19px}
+.ww-karten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.oly-werkstatt .ww-karte{gap:10px;flex:none}
+.ww-karte>p{color:var(--ww-mut);font-size:16px}
+.ww-bsp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:auto}
+.ww-bsp span{text-align:center}
+.ww-bsp img,.ww-bsp i{display:block;width:100%;max-width:92px;aspect-ratio:1;margin:0 auto;border-radius:7px;background:#1d2635;object-fit:cover;font-style:normal}
+.ww-bsp small{display:block;color:var(--ww-mut);font-size:14px;line-height:1.1;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ww-zc{display:flex;flex-wrap:wrap;gap:6px}
+.oly-werkstatt .ww-zc>span{border:1px solid var(--ww-l);border-radius:99px;padding:2px 10px;font-size:15px;color:var(--ww-mut)}
+.ww-zc b{color:var(--ww-ink)}
+.ww-passt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.oly-werkstatt .ww-passt button{display:grid;grid-template-columns:54px 1fr;gap:10px;text-align:left;padding:8px;background:var(--ww-p2);align-items:start}
+.ww-passt b{font-size:17px}
+.ww-passt small{display:block;color:var(--ww-mut);font-size:14.5px}
+.ww-c-mut.ww-chip{color:var(--ww-mut)}
+@media(max-width:1600px){.ww-karten,.ww-passt{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Selbst angelegte Figuren */
 .oly-werkstatt .ww-felder-eigen{grid-template-columns:repeat(3,minmax(0,1fr))}
 .oly-werkstatt .ww-neu{border-style:dashed;border-color:var(--ww-gold);color:var(--ww-gold);font-weight:700;padding:9px;flex:none}

@@ -1,0 +1,304 @@
+{
+ "format": 1,
+ "status": "zur_pruefung",
+ "bild": "vorhanden",
+ "von": "Chris",
+ "original": "originale/piu-piu.md",
+ "name": "Piu Piu",
+ "gender": "m",
+ "race": "Construct",
+ "className": "Charger",
+ "subclasses": [
+  "Trickster",
+  "Rebel"
+ ],
+ "alignment": "C-G",
+ "traitsPositive": [
+  "Flexible",
+  "FanFavorite"
+ ],
+ "traitsNegative": [
+  "Feisty"
+ ],
+ "height": 2,
+ "stufen": {
+  "power": 3,
+  "speed": 3,
+  "mental": 2,
+  "social": 3
+ },
+ "stufenVon": "aus dem Text",
+ "abgeleitet": [
+  "Rasse",
+  "Unterklassen",
+  "Gesinnung",
+  "Eigenschaften",
+  "Zahlen je Bereich",
+  "Größe"
+ ],
+ "attributes": {
+  "power": 62,
+  "health": 62,
+  "stamina": 58,
+  "speed": 88,
+  "dexterity": 16,
+  "intelligence": 38,
+  "awareness": 30,
+  "determination": 36,
+  "will": 40,
+  "charisma": 54,
+  "spirit": 46,
+  "torment": 60
+ },
+ "belege": [
+  {
+   "feld": "race",
+   "wert": "Construct",
+   "zitat": "Der gehört hier zu den Vogglern",
+   "grund": "Aus Plüsch wie Ralle, Rosi und PJ, im Spiel sind Plüschfiguren Construct"
+  },
+  {
+   "feld": "gender",
+   "wert": "m",
+   "zitat": "mein Sohn",
+   "grund": ""
+  },
+  {
+   "feld": "alignment",
+   "wert": "C-G",
+   "zitat": "Er ist ein kleiner Rabauke",
+   "grund": "Frech und unberechenbar, aber lieb zu denen, die lieb sind"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Trickster",
+   "zitat": "dreht er sich um und dann pupst er",
+   "grund": "Kämpft mit Überraschung"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Rebel",
+   "zitat": "Er ist ein kleiner Rabauke",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Flexible",
+   "zitat": "er ist aber auch sehr wandelbar",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "FanFavorite",
+   "zitat": "wir lieben ihn einfach",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Feisty",
+   "zitat": "sehr schnell aggro",
+   "grund": ""
+  },
+  {
+   "feld": "power",
+   "wert": 62,
+   "zitat": "er ist stärker, als er aussieht",
+   "grund": "Hat Ralle besiegt, liegt deshalb über ihm"
+  },
+  {
+   "feld": "health",
+   "wert": 62,
+   "zitat": "Er ist quasi ohne Knochen innerlich",
+   "grund": "Nichts zum Brechen"
+  },
+  {
+   "feld": "stamina",
+   "wert": 58,
+   "zitat": "schnell geradeaus rollen",
+   "grund": ""
+  },
+  {
+   "feld": "speed",
+   "wert": 88,
+   "zitat": "wie eine Kanonenkugel quer durchs Zimmer",
+   "grund": ""
+  },
+  {
+   "feld": "dexterity",
+   "wert": 16,
+   "zitat": "furchtbar schlecht im Lenken",
+   "grund": "Dazu die kleinen Ärmchen"
+  },
+  {
+   "feld": "intelligence",
+   "wert": 38,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "awareness",
+   "wert": 30,
+   "zitat": "furchtbar schlecht im Lenken",
+   "grund": "Sieht nicht, wohin die Reise geht"
+  },
+  {
+   "feld": "determination",
+   "wert": 36,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "will",
+   "wert": 40,
+   "zitat": "sehr schnell aggro",
+   "grund": "Beherrscht sich schlecht"
+  },
+  {
+   "feld": "charisma",
+   "wert": 54,
+   "zitat": "furchtbar süß",
+   "grund": ""
+  },
+  {
+   "feld": "spirit",
+   "wert": 46,
+   "zitat": "denen ist er sehr wohlgesonnen",
+   "grund": ""
+  },
+  {
+   "feld": "torment",
+   "wert": 60,
+   "zitat": "weil Piu Piu ihn total fertig gemacht hat",
+   "grund": ""
+  }
+ ],
+ "uebersetzt": [
+  {
+   "ramona": "fliegt wie eine Kanonenkugel",
+   "spiel": "Tempo 88, daraus ergibt sich die Klasse Charger",
+   "grund": ""
+  },
+  {
+   "ramona": "furchtbar schlecht im Lenken",
+   "spiel": "Geschick nur 16",
+   "grund": ""
+  },
+  {
+   "ramona": "stärker, als er aussieht",
+   "spiel": "Kraft 62, mehr als Ralle",
+   "grund": ""
+  },
+  {
+   "ramona": "sehr wandelbar, ohne Knochen",
+   "spiel": "gute Seite Vielseitig, Robustheit 62",
+   "grund": ""
+  },
+  {
+   "ramona": "dreht sich um und pupst",
+   "spiel": "Unterklasse Trickster, Fairness 30",
+   "grund": ""
+  }
+ ],
+ "unsicher": [
+  "Wer hier „mein Sohn“ sagt, nennt der Text nicht. Deshalb ist kein Vater eingetragen.",
+  "„Zocker“ heißt im Spiel jemand, der um Geld wettet. Gemeint ist Videospielen, deshalb ist es keine Eigenschaft geworden. Die Konsole kommt ins Bild.",
+  "In der Serie ist Piu Piu eher schüchtern. Hier gilt dein Text: frech und schnell aggro."
+ ],
+ "persoenlichkeit": {
+  "AGG": 86,
+  "PRO": 26,
+  "FAI": 30,
+  "LOY": 72,
+  "RAM": 78
+ },
+ "persoenlichkeitGrund": [
+  {
+   "feld": "AGG",
+   "wert": 86,
+   "zitat": "sehr schnell aggro",
+   "grund": ""
+  },
+  {
+   "feld": "PRO",
+   "wert": 26,
+   "zitat": "Er ist ein kleiner Rabauke",
+   "grund": ""
+  },
+  {
+   "feld": "FAI",
+   "wert": 30,
+   "zitat": "dreht er sich um und dann pupst er",
+   "grund": ""
+  },
+  {
+   "feld": "LOY",
+   "wert": 72,
+   "zitat": "liegt oft und gerne und ausgiebig an den Menschen",
+   "grund": ""
+  },
+  {
+   "feld": "RAM",
+   "wert": 78,
+   "zitat": "Piu Piu ist sehr sassy",
+   "grund": ""
+  }
+ ],
+ "vergleich": [
+  {
+   "id": "player-0938-toasty",
+   "name": "Toasty",
+   "grund": "Construct, frecher Charger, Rebel und Trickster"
+  },
+  {
+   "id": "player-2233-pixikat",
+   "name": "PixiKat",
+   "grund": "aus Plüsch, klein, schnell, Trickster"
+  },
+  {
+   "id": "player-2634-bearington",
+   "name": "Bearington",
+   "grund": "Plüschfigur, süß und gefährlich"
+  },
+  {
+   "id": "player-0475-stone-cold",
+   "name": "Stone Cold",
+   "grund": "rollt sich zur Kugel und kullert"
+  }
+ ],
+ "kurztext": "Piu Piu sieht aus wie ein kugelrundes Küken und hat keinen einzigen Knochen. Mal ist er flach wie ein Omelett, mal hat er einen Pyramidenkopf. Passt ihm etwas nicht, dreht er sich um und pupst, das ist sein Angriff. Seit Ralle ihn verprügeln wollte und verlor, sticheln die beiden, mögen sich aber irgendwo. Für Rosi ist er der beste Freund, für PJ der Pate. Er fliegt wie eine Kanonenkugel, nur lenken kann er nicht.",
+ "kurzzeile": "Kugelrundes Küken, fliegt wie eine Kanonenkugel und hat Ralle fertig gemacht",
+ "beziehungen": [
+  {
+   "zu": "neu:rosi",
+   "name": "Rosi",
+   "stufe": "bund",
+   "anlass": "Rosi und Piu Piu sind beste Freunde"
+  },
+  {
+   "zu": "neu:pj",
+   "name": "PJ",
+   "stufe": "bund",
+   "anlass": "Piu Piu ist der Pate von PJ"
+  },
+  {
+   "zu": "neu:ralle",
+   "name": "Ralle",
+   "stufe": "reibung",
+   "anlass": "Kleine Rivalität seit dem Streit, den Piu Piu gewann, irgendwo mögen sie sich auch"
+  }
+ ],
+ "ort": {
+  "ort": "Nachts in einem alten Wohnzimmer, gelandet auf der Sessellehne",
+  "grund": "Piu Piu fliegt quer durchs Zimmer. Die kleine Spielkonsole liegt daneben."
+ },
+ "bildPrompt": "Living hand-sewn plush chick, a small, heavy, boneless ball of stuffing, alive and full of attitude. The whole body is one single wide, squashed sphere without neck or separate head, covered in very short, velvety pale yellow plush, slightly worn, with soft dents and folds where the body sags under its own weight like dough. A clearly visible stitched seam runs straight down the middle of the face and belly. On top of the head a single soft, egg-shaped plush bobble, slightly tilted. Two tiny, round, stubby plush wings far out on the sides, far too small for the body, and two small flat orange felt feet, almost hidden underneath.\n\nFace: two small oval eyes, dark brown and glossy, set extremely far apart, each with a pale pink felt patch on the outer cheek. In the middle a short, thick beak made of two stacked rough peach-colored plush cushions, pressed together in a sulky pout. The fabric above the eyes is pulled into two angry little folds, a sassy, unimpressed look.\n\nExpression and pose: he has just shot across the room like a cannonball and crash-landed on the worn armrest of an old leather armchair, body still flattened on one side from the impact, tilted slightly forward, tiny wings spread stiffly, staring at the viewer as if to say: what are you looking at. Adorable at first glance, dangerous at the second. Feathers and stuffing from a torn cushion float in the air around him.\n\nSetting: a dark, cluttered old living room at night, a straight path of destruction behind him: a toppled lamp, a cracked picture frame, a dent in the wooden wall panel. A small handheld game console with a glowing screen lies on the seat next to him, no brand. One warm candle lantern burns in an old cabinet in the background, faint violet night light falls through a window.\n\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "bildDatei": "bilder/piu-piu.jpg",
+ "bildSpiel": "bilder/piu-piu-spiel.jpg",
+ "bildKlein": "bilder/piu-piu-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.1914,
+  "y": 0.1276,
+  "kante": 0.7177
+ },
+ "eingespieltAm": "2026-12-26T18:55:26.598Z"
+}

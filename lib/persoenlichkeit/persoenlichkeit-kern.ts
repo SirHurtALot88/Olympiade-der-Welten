@@ -24,6 +24,8 @@ import type { Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes"
 export const PERSOENLICHKEITS_WERTE = ["AGG", "PRO", "EHR", "NER", "FAI", "LOY", "TEA", "RAM", "FUE"] as const;
 export type PersoenlichkeitsWert = (typeof PERSOENLICHKEITS_WERTE)[number];
 export type PersoenlichkeitsWerte = Record<PersoenlichkeitsWert, number>;
+/** Am Spieler festgelegte Achsen (`Player.persoenlichkeit`), 1 bis 100. */
+export type PersoenlichkeitsFestlegung = Partial<PersoenlichkeitsWerte>;
 
 export const PERSOENLICHKEITS_WERT_NAME: Readonly<Record<PersoenlichkeitsWert, string>> = {
   AGG: "Aggressivität",
@@ -85,7 +87,7 @@ const normUnterklasse = (t: string | null | undefined) => String(t ?? "").toLowe
 const TRAIT_ALIAS: Record<string, string> = { maniupulative: "manipulative" };
 
 export type PersoenlichkeitsSpieler = Pick<Player, "traitsPositive" | "traitsNegative"> &
-  Partial<Pick<Player, "className" | "subclasses" | "alignment">> & { attributeSheetStats?: PlayerAttributeSheetStats | null };
+  Partial<Pick<Player, "className" | "subclasses" | "alignment" | "persoenlichkeit">> & { attributeSheetStats?: PlayerAttributeSheetStats | null };
 
 function leer(): PersoenlichkeitsWerte {
   return { AGG: 0, PRO: 0, EHR: 0, NER: 0, FAI: 0, LOY: 0, TEA: 0, RAM: 0, FUE: 0 };
@@ -104,6 +106,8 @@ export type WertHerleitung = {
   unterklassen: number;
   attribute: number;
   gesinnung: number;
+  /** Am Spieler festgelegte Zahl; dann ist `wert` sie und nicht die Summe der Quellen. */
+  festgelegt?: number;
   /** Einzelne Traits, die diesen Wert bewegen (groesster Ausschlag zuerst). */
   traitBeitraege: Array<{ name: string; delta: number }>;
   wert: number;
@@ -155,7 +159,7 @@ function rechneQuellen(p: PersoenlichkeitsSpieler) {
     addiere(gesinnung, M.gesinnung.recht[recht]);
     addiere(gesinnung, M.gesinnung.moral[moral]);
   }
-  return { traits, klasse, unterklassen, attribute, gesinnung, beitraege };
+  return { traits, klasse, unterklassen, attribute, gesinnung, beitraege, fest: p.persoenlichkeit };
 }
 
 /** Die neun Werte 1 bis 100 (50 = Mitte). Fehlende Felder zaehlen als nicht vorhanden, nie als Fehler. */
@@ -168,7 +172,7 @@ function herleitungsWerte(q: ReturnType<typeof rechneQuellen>): Persoenlichkeits
   for (const k of PERSOENLICHKEITS_WERTE) {
     // Reihenfolge der Summanden wie bisher (Traits, Klasse, Unterklassen, Attribute, Gesinnung), damit die Rundung nie abweicht.
     const v = q.traits[k] + q.klasse[k] + q.unterklassen[k] + q.attribute[k] + q.gesinnung[k];
-    aus[k] = rundeGerade(klemme(50 + v, 1, 100));
+    aus[k] = q.fest?.[k] ?? rundeGerade(klemme(50 + v, 1, 100));
   }
   return aus;
 }
@@ -187,6 +191,7 @@ export function persoenlichkeitsHerleitung(p: PersoenlichkeitsSpieler): Persoenl
       attribute: Math.round(q.attribute[k] * 10) / 10,
       gesinnung: q.gesinnung[k],
       traitBeitraege: [...q.beitraege[k]].sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta)),
+      ...(q.fest?.[k] === undefined ? {} : { festgelegt: q.fest[k] }),
       wert: werte[k],
     };
   }

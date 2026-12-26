@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { BILD_HOECHSTENS_BYTES, setzeAusschnitt, speichereBild, type EigenErgebnis } from "@/lib/werkstatt/eigene";
+import { mitFreigabe } from "@/lib/werkstatt/freigabe";
 import { darfWerkstattAendern } from "@/lib/werkstatt/rechte";
 
 type Kontext = { params: Promise<{ id: string }> };
@@ -11,7 +12,7 @@ type Kontext = { params: Promise<{ id: string }> };
 const nurChris = () => NextResponse.json({ ok: false, error: "nur_chris", message: "Nur Chris darf hier etwas ändern." }, { status: 403 });
 const antwort = (e: EigenErgebnis) =>
   e.ok
-    ? NextResponse.json({ ok: true, eintrag: e.eintrag })
+    ? NextResponse.json({ ok: true, eintrag: mitFreigabe(e.eintrag) })
     : NextResponse.json({ ok: false, error: "nicht_gespeichert", fehler: e.fehler }, { status: e.status });
 const kaputt = (grund: unknown) => {
   console.error("werkstatt_bild_fehlgeschlagen", grund);

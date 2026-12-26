@@ -47,6 +47,7 @@ import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
 import { abschiedsZeile, freundschaftStandZeilen } from "@/lib/morale/freundschaft-moral";
+import { wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
 import { derbyMoralPunkte } from "@/lib/rivalries/derby";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
@@ -820,6 +821,21 @@ function normalizeCarryOverMorale(stored: PlayerMoraleState, seasonId: string, c
 }
 
 export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssessment | null {
+  const bewertung = assessPlayerMoraleOhneWunsch(input);
+  // WECHSELWUNSCH (26.12., lib/morale/moral-verhalten.ts): wer weg will, bleibt dabei, bis er ihn zuruecknimmt.
+  if (!bewertung || bewertung.contractIntent === "refuses_extension" || bewertung.contractIntent === "considering_exit") return bewertung;
+  if (!wechselwunschAktiv(input.gameState, bewertung.playerId, bewertung.teamId ?? "")) return bewertung;
+  const player = input.index?.playersById.get(input.playerId) ?? input.gameState.players.find((entry) => entry.id === input.playerId)!;
+  const contractIntent = "considering_exit" as const;
+  return {
+    ...bewertung,
+    contractIntent,
+    suggestedActions: getSuggestedActions({ morale: bewertung.morale, intent: contractIntent, player }),
+    warnings: [...bewertung.warnings, "morale_exit_risk"],
+  };
+}
+
+function assessPlayerMoraleOhneWunsch(input: PlayerMoraleInput): PlayerMoraleAssessment | null {
   const index = input.index;
   const player =
     (index ? index.playersById.get(input.playerId) : input.gameState.players.find((entry) => entry.id === input.playerId)) ?? null;

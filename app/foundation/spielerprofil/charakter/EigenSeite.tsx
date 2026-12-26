@@ -123,6 +123,7 @@ export function EigenSeite({
         ["Ausgangswert", String(h.basis)],
         ...h.traitBeitraege.map((b) => [traitAnzeige(b.name), vz(b.delta)] as [string, string]),
         ...teile.filter(([, v]) => Math.abs(v) >= 0.5).map(([n, v]) => [n, vz(Math.round(v))] as [string, string]),
+        ...(h.festgelegt === undefined ? [] : [["Festgelegt", String(h.festgelegt)] as [string, string]]),
         ["Heute", String(w.wert)],
         ["Veränderung", "noch keine"],
         ["Kader-Schnitt", String(w.kaderSchnitt)],

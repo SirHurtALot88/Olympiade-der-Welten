@@ -12,6 +12,7 @@ import { stempleAwardsBeimAnlegen } from "@/lib/awards/awards-regel";
 import { stempleMarketingBeimAnlegen } from "@/lib/marketing/marketing-regel";
 import { stempleKreditRegelBeimAnlegen } from "@/lib/finance/kredit-raten";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
+import { mitFreigeschaltetenFiguren, vollendeWerkstattFiguren } from "@/lib/werkstatt/freigabe-spiel";
 import type {
   DelegationStufe,
   GameMode,
@@ -529,9 +530,12 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
    */
   const gameMode: GameMode = input.gameMode === "battle" ? "battle" : "manager";
   const isBattleMode = gameMode === "battle";
-  const baseGameState = createFreshSeasonOneGameState(
-    input.saveId,
-    isBattleMode ? { seasonDisciplineRepeat: getSeasonDisciplineRepeatCount({ scenarioMeta: { gameMode } } as Pick<GameState, "scenarioMeta">) } : undefined,
+  // Spieler-Werkstatt: freigeschaltete Figuren kommen nur hier, beim Anlegen, ins Spiel (lib/werkstatt/freigabe-spiel.ts).
+  const baseGameState = mitFreigeschaltetenFiguren(
+    createFreshSeasonOneGameState(
+      input.saveId,
+      isBattleMode ? { seasonDisciplineRepeat: getSeasonDisciplineRepeatCount({ scenarioMeta: { gameMode } } as Pick<GameState, "scenarioMeta">) } : undefined,
+    ),
   );
   const validTeamIds = new Set(baseGameState.teams.map((team) => team.teamId));
   const preset = getPreset(input.presetId);
@@ -967,12 +971,15 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // fuehren ihr Gespraech sofort (dieselbe Regel wie der Mensch); wer selbst verhandelt, unterschreibt vor dem Draft.
   // Vorab-Zusage (flach, solange es keine Kader gibt): die KI-Kaufplanung des Drafts rechnet mit 90 % des vorlaeufigen Grundbetrags.
   // ALTER (19.12., lib/alter/lebenslauf.ts): ab Saison 1 hat jeder Spieler ein Alter und einen verdeckten Lebenslauf (Regel `alterRegel`, Rueckweg OLY_ALTER=aus).
-  const gameState: GameState = ergaenzeLebenslaeufe(
+  const gameState: GameState = vollendeWerkstattFiguren(
     input.saveId ?? "season-1-new-game-preview",
-    stempleAlterRegel(
-      fuehreKiBudgetGespraecheAus(
-        // START-ZIELE: auch Menschen mit delegierter Sponsorwahl haben ihren Sponsor vor dem Draft.
-        stempleVorlaeufig(chooseSponsorOfferForAiTeams(gameStateWithSponsorOffers, undefined, { delegierteMenschen: startZieleAktivFuer(gameStateWithSponsorOffers) })),
+    ergaenzeLebenslaeufe(
+      input.saveId ?? "season-1-new-game-preview",
+      stempleAlterRegel(
+        fuehreKiBudgetGespraecheAus(
+          // START-ZIELE: auch Menschen mit delegierter Sponsorwahl haben ihren Sponsor vor dem Draft.
+          stempleVorlaeufig(chooseSponsorOfferForAiTeams(gameStateWithSponsorOffers, undefined, { delegierteMenschen: startZieleAktivFuer(gameStateWithSponsorOffers) })),
+        ),
       ),
     ),
   );

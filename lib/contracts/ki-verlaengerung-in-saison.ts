@@ -77,6 +77,16 @@ export type KiVerlaengerungInSaisonErgebnis = {
   zurListe: Array<{ teamId: string; playerId: string }>;
 };
 
+/** Laeuft dieser Vertrag aus und ist noch nichts anderes vereinbart? Gilt vor jeder Frage nach dem richtigen Spieltag. */
+function kommtInFrage(gameState: GameState, entry: RosterEntry, plan: boolean): boolean {
+  if ((entry.contractLength ?? 0) !== 1) return false;
+  if (entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return false;
+  if (!plan && istDraftPickFestkonditionen(gameState, entry)) return false;
+  // VORVERTRAG (22.12.): um Spieler mit fremden Angeboten kaempft der eigene Klub erst, wenn sie entscheiden (`fuehreVorvertraegeAus`).
+  if (vorvertragZugesagt(gameState, entry.playerId) || vorvertragOffeneAngebote(gameState, entry.playerId).length > 0) return false;
+  return !verkaufVereinbart(gameState, entry.playerId);
+}
+
 /** Welche Vertraege prueft die KI NACH dem gerade gebuchten Spieltag? Reine Funktion, schreibt nichts. */
 export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEntry[] {
   const gameState = save.gameState;
@@ -91,12 +101,7 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
   // VERSPRECHEN (M8): wem ein Vertragsgespraech zugesagt ist, den prueft der Klub sofort.
   const zugesagt = faelligeGespraeche(gameState);
   return gameState.rosters.filter((entry) => {
-    if ((entry.contractLength ?? 0) !== 1) return false;
-    if (entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return false;
-    if (!plan && istDraftPickFestkonditionen(gameState, entry)) return false;
-    // VORVERTRAG (22.12.): um Spieler mit fremden Angeboten kaempft der eigene Klub erst, wenn sie entscheiden (`fuehreVorvertraegeAus`).
-    if (vorvertragZugesagt(gameState, entry.playerId) || vorvertragOffeneAngebote(gameState, entry.playerId).length > 0) return false;
-    if (verkaufVereinbart(gameState, entry.playerId)) return false;
+    if (!kommtInFrage(gameState, entry, plan)) return false;
     if (zugesagt.has(`${entry.teamId}:${entry.playerId}`)) return true;
     const platz = rang?.get(entry.id);
     if (platz && mitte) return gespielt >= entscheidungsSpieltag(gesamt) || pruefSpieltagBisMitte(platz.rang, platz.kader, gesamt) === gespielt;
@@ -117,6 +122,38 @@ function rangImKader(gameState: GameState): Map<string, { rang: number; kader: n
       .forEach((entry, i) => raenge.set(entry.id, { rang: i + 1, kader: kader.length }));
   }
   return raenge;
+}
+
+/**
+ * VERSPRECHEN (M8): wuerde `fuehreKiVerlaengerungenInSaisonAus` diesem Spieler nach diesem Spieltag wirklich ein Angebot vorlegen? Dieselben
+ * Pruefungen in derselben Reihenfolge, ohne zu buchen. Ein KI-Klub, der Wort haelt, sagt ein Vertragsgespraech nur dann zu.
+ */
+export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" | "gameState">, teamId: string, playerId: string): boolean {
+  const gameState = stand.gameState;
+  if (!verlaengerungInSaisonAktiv() || !istInSaisonModus(gameState) || istSaisonDurchgespielt(gameState)) return false;
+  const mitte = vertragsMitteFristenGelten(gameState);
+  if (mitte && gespielteSpieltage(gameState) > nachleseSpieltag(gesamtSpieltage(gameState))) return false;
+  const entry = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
+  if (!entry || !kommtInFrage(gameState, entry, verlaengerungPlanAktivFuer(gameState))) return false;
+  // Ergaenzungsspieler bietet der Klub bis zur Mitte anderen an, statt zu verlaengern; danach nur ohne besseren Ersatz, also nichts zum Versprechen.
+  if (mitte && istErgaenzung(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
+  // Der Vertragsdienst liest nur Kennung und Spielstand; Name und Status kennt der Schritt nach dem Spieltag nicht.
+  const save = stand as PersistedSaveGame;
+  const zeile = bewerteVertraegeFuerKi(save, [entry])[0];
+  if (!zeile || zeile.controlMode !== "ai" || zeile.recommendedAction !== "renew" || !zeile.canRenewEffective) return false;
+  if (zeile.recommendedLength < IN_SAISON_MINDEST_LAUFZEIT) return false;
+  const vorschau = previewContractRenewalAction({
+    save,
+    teamId,
+    playerId,
+    action: "renew",
+    contractLength: zeile.recommendedLength,
+    offeredSalary: zeile.renewalSalaryPreview,
+    contractShape: zeile.recommendedContractShape,
+  });
+  // Ein Angebot, das der Spieler ablehnt, ist trotzdem ein gefuehrtes Gespraech.
+  if (!vorschau.ok) return true;
+  return !mitte || !sprengtGehaltsbudget(gameState, teamId, entry.salary ?? 0, vorschau.inSaison?.neuesGehaltSaison ?? entry.salary ?? 0);
 }
 
 export function fuehreKiVerlaengerungenInSaisonAus(input: {

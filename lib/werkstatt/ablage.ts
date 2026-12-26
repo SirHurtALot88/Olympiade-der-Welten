@@ -8,7 +8,10 @@ import { pruefeVorschlag, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
   WERKSTATT_ATTRIBUTE,
   type WerkstattAktion,
+  WERKSTATT_POTENZIALE,
+  WERKSTATT_TEMPI,
   type WerkstattEintrag,
+  type WerkstattStart,
   type WerkstattStatus,
   type WerkstattVorschlagDatei,
   type WerkstattWerte,
@@ -71,7 +74,18 @@ export function schreibeJsonSicher(pfad: string, inhalt: unknown) {
 const inReihenfolge = (p: WerkstattWerte["persoenlichkeit"] | undefined): WerkstattWerte["persoenlichkeit"] =>
   Object.fromEntries(PERSOENLICHKEITS_WERTE.filter((k) => p?.[k] !== undefined).map((k) => [k, p![k]]));
 
+/** Aus Ramonas Wunsch nur, was das Spiel kennt. */
+export function startAusWunsch(w: WerkstattVorschlagDatei["wunsch"]): WerkstattStart | undefined {
+  const start: WerkstattStart = {
+    ...(w?.alter ? { alter: w.alter } : {}),
+    ...((WERKSTATT_POTENZIALE as readonly string[]).includes(w?.potenzial ?? "") ? { potenzial: w!.potenzial as WerkstattStart["potenzial"] } : {}),
+    ...(w?.entwicklung && w.entwicklung in WERKSTATT_TEMPI ? { entwicklung: w.entwicklung as WerkstattStart["entwicklung"] } : {}),
+  };
+  return Object.keys(start).length ? start : undefined;
+}
+
 function werteAus(v: WerkstattVorschlagDatei): WerkstattWerte {
+  const start = v.start ?? startAusWunsch(v.wunsch);
   return {
     race: v.race,
     alignment: v.alignment,
@@ -84,17 +98,20 @@ function werteAus(v: WerkstattVorschlagDatei): WerkstattWerte {
     kurztext: v.kurztext ?? "",
     kurzzeile: v.kurzzeile ?? "",
     persoenlichkeit: inReihenfolge(v.persoenlichkeit),
+    ...(start ? { start } : {}),
   };
 }
 
 const fingerabdruck = (v: WerkstattVorschlagDatei, original: string) =>
-  createHash("sha1").update(JSON.stringify(werteAus(v))).update(v.name).update(original).digest("hex").slice(0, 12);
+  // Ohne `start`: das Feld kam später dazu, gespeicherte Prüfstände sollen weiter passen.
+  createHash("sha1").update(JSON.stringify({ ...werteAus(v), start: undefined })).update(v.name).update(original).digest("hex").slice(0, 12);
 
 function unterschied(vorschlag: WerkstattWerte, werte: WerkstattWerte): StandEintrag["aenderungen"] {
   const diff: StandEintrag["aenderungen"] = {};
   const felder = ["race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative", "kurztext", "kurzzeile"] as const;
   if (JSON.stringify(inReihenfolge(vorschlag.persoenlichkeit)) !== JSON.stringify(inReihenfolge(werte.persoenlichkeit))) diff.persoenlichkeit = inReihenfolge(werte.persoenlichkeit);
   for (const f of felder) if (JSON.stringify(vorschlag[f]) !== JSON.stringify(werte[f])) Object.assign(diff, { [f]: werte[f] });
+  if (JSON.stringify(vorschlag.start ?? {}) !== JSON.stringify(werte.start ?? {})) diff.start = werte.start ?? {};
   const attrs = WERKSTATT_ATTRIBUTE.filter((a) => vorschlag.attributes[a] !== werte.attributes[a]);
   if (attrs.length) diff.attributes = Object.fromEntries(attrs.map((a) => [a, werte.attributes[a]]));
   return diff;
