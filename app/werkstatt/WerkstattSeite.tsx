@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getClassColorToken } from "@/app/foundation/classVisuals";
+import { calculateDynamicClassScores } from "@/lib/training/class-progression-config";
+import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { fehlendeAngaben, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
   WERKSTATT_BEREICHE,
@@ -135,7 +137,7 @@ export function WerkstattSeite() {
   const eigenerName = akt ? (namen[akt.id] ?? akt.name) : "";
 
   // Marktwert und Gehalt: nach jeder Änderung neu aus der Spielformel, veraltete Antworten zählen nicht.
-  const rechenbar = Boolean(werte?.className && werte.race);
+  const rechenbar = Boolean(werte?.race);
   const rechenSchluessel = akt && werte ? `${akt.id}:${JSON.stringify(werte)}` : "";
   useEffect(() => {
     if (!akt || !werte || !rechenbar) return;
@@ -340,7 +342,7 @@ export function WerkstattSeite() {
                   <Bild eintrag={e} />
                   <span>
                     <b>{(namen[e.id] ?? e.name) || "Neue Figur"}</b>
-                    <small style={{ color: klassenFarbe(w.className) }}>{w.className}</small> <small>{w.race}</small>
+                    <small style={{ color: klassenFarbe(klasseAusWerten(w)) }}>{klasseAusWerten(w)}</small> <small>{w.race}</small>
                     <br />
                     <Chip farbe={farbe}>{status}</Chip>
                     {e.bildUrl ? null : <> <Chip farbe="red">Bild fehlt</Chip></>}
@@ -366,12 +368,11 @@ export function WerkstattSeite() {
                   {zeigeGeaendert ? <> <Chip farbe="blue">geändert</Chip></> : null}
                 </div>
                 <div className={`ww-felder${eigen ? " ww-felder-eigen" : ""}`}>
-                  <label>Klasse
-                    <select value={werte.className} style={{ color: klassenFarbe(werte.className) }} onChange={(e) => aendern({ className: e.target.value })}>
-                      {werte.className ? null : <option value="">wählen …</option>}
-                      {L.klassen.map((k) => <option key={k} value={k}>{k}</option>)}
-                    </select>
-                  </label>
+                  <div className="ww-klasse" title="Die Klasse wird nicht vergeben. Sie ergibt sich aus den zwölf Werten, wie im Spiel.">
+                    <span>Klasse, aus den Werten</span>
+                    <output style={{ color: klassenFarbe(klasseAusWerten(werte)) }}>{klasseAusWerten(werte)}</output>
+                    <small>danach {calculateDynamicClassScores({ ...werte.attributes }).slice(1, 3).map((k) => k.className).join(", ")}</small>
+                  </div>
                   <label>Rasse
                     <select value={werte.race} onChange={(e) => aendern({ race: e.target.value })}>
                       {werte.race ? null : <option value="">wählen …</option>}
@@ -501,7 +502,7 @@ export function WerkstattSeite() {
               <div>
                 <small>Marktwert</small>
                 <b>{rechnung ? `${zahl(rechnung.marktwert)} C` : "…"}</b>
-                <small>{rechnung ? `Platz ${rechnung.rangMarktwert.toLocaleString("de-DE")} von ${rechnung.vonSpielern.toLocaleString("de-DE")}` : rechenbar ? "" : "Erst Klasse und Rasse wählen"}</small>
+                <small>{rechnung ? `Platz ${rechnung.rangMarktwert.toLocaleString("de-DE")} von ${rechnung.vonSpielern.toLocaleString("de-DE")}` : rechenbar ? "" : "Erst die Rasse wählen"}</small>
               </div>
               <div>
                 <small>Gehalt je Saison</small>
@@ -517,7 +518,6 @@ export function WerkstattSeite() {
             </div>
             <p className="ww-neben">
               {rechnung ? `${rechnung.andereSpieler.verschoben.toLocaleString("de-DE")} andere Spieler verschieben sich, jeder um höchstens ${zahl(rechnung.andereSpieler.groessteAenderung, 2)} C.` : ""}
-              {rechnung && rechnung.platzDerKlasse > 3 ? ` Die Werte sprechen eher für ${rechnung.klasseNachWerten.join(", ")}.` : ""}
             </p>
             <div className="ww-warn" role="status">
               {warnung.length ? `Nicht gespeichert: ${warnung.join(" · ")}` : meldung ? meldung : fehlt.length && akt.status === "zur_pruefung" ? `Noch offen für „Fertig“: ${fehlt.join(", ")}` : ""}

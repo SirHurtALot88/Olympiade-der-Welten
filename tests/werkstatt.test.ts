@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aendereEintrag, ladeWerkstatt, leseVorschlagsDateien } from "@/lib/werkstatt/ablage";
 import { aendereEigene, bildDateiPfad, ladeAlles, legeNeueAn, loescheEigene, setzeAusschnitt, speichereBild } from "@/lib/werkstatt/eigene";
+import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeName } from "@/lib/werkstatt/namen";
 import { pruefeVorschlag, pruefeWerte } from "@/lib/werkstatt/pruefung";
@@ -60,7 +61,7 @@ describe("Spieler-Werkstatt", () => {
     const erster = ladeWerkstatt().eintraege[0]!;
     const datei = path.join(ordner, "vorschlaege", `${erster.id}.json`);
     const vorher = fs.readFileSync(datei, "utf8");
-    const werte = { ...erster.werte, attributes: { ...erster.werte.attributes, speed: erster.werte.attributes.speed + 3 } };
+    const werte = { ...erster.werte, attributes: { ...erster.werte.attributes, speed: erster.werte.attributes.speed + (erster.werte.attributes.speed > 50 ? -3 : 3) } };
     const ergebnis = aendereEintrag(erster.id, "geprueft", werte, "chris");
     expect(ergebnis.ok).toBe(true);
     const danach = ladeWerkstatt().eintraege.find((e) => e.id === erster.id)!;
@@ -71,7 +72,7 @@ describe("Spieler-Werkstatt", () => {
 
     // Neu eingespielt: wieder zur Prüfung, Chris' Änderung bleibt, der Rest folgt dem neuen Vorschlag.
     const neu = JSON.parse(vorher);
-    neu.attributes.power += 1;
+    neu.attributes.power += neu.attributes.power > 50 ? -1 : 1;
     neu.belege.find((b: { feld: string }) => b.feld === "power").wert = neu.attributes.power;
     fs.writeFileSync(datei, JSON.stringify(neu));
     const wieder = ladeWerkstatt().eintraege.find((e) => e.id === erster.id)!;
@@ -94,6 +95,15 @@ describe("Spieler-Werkstatt", () => {
     expect(text.ok && text.eintrag.werte.kurzzeile).toBe("Neue Zeile");
   });
 
+  it("vergibt keine Klasse, sie folgt aus den Werten", () => {
+    const erster = ladeWerkstatt().eintraege[0]!;
+    expect(erster.werte).not.toHaveProperty("className");
+    const werte = { ...erster.werte, attributes: { ...erster.werte.attributes } };
+    for (const a of Object.keys(werte.attributes) as Array<keyof typeof werte.attributes>) werte.attributes[a] = 20;
+    const viele = new Set([klasseAusWerten(werte), klasseAusWerten({ attributes: { ...werte.attributes, power: 99, health: 99 } }), klasseAusWerten({ attributes: { ...werte.attributes, charisma: 99, spirit: 99 } })]);
+    expect(viele.size).toBeGreaterThan(1);
+  });
+
   it("lässt nur Chris ändern", async () => {
     const { POST } = await import("@/app/api/werkstatt/pruefung/route");
     const erster = ladeWerkstatt().eintraege[0]!;
@@ -114,7 +124,7 @@ describe("Spieler-Werkstatt", () => {
     const { buildLeagueDisciplineRatingsWithAttributeOverrides } = await import("@/lib/player-formulas/discipline-rating-engine");
     const werte = ladeWerkstatt().eintraege[0]!.vorschlag;
     const bestand = werkstattBestand();
-    const roh = { ...bestand[0]!, id: "probe-neu", name: "Probe", className: werte.className, traitsPositive: werte.traitsPositive, traitsNegative: werte.traitsNegative, attributeSheetStats: { ...bestand[0]!.attributeSheetStats!, ...werte.attributes } };
+    const roh = { ...bestand[0]!, id: "probe-neu", name: "Probe", className: klasseAusWerten(werte), traitsPositive: werte.traitsPositive, traitsNegative: werte.traitsNegative, attributeSheetStats: { ...bestand[0]!.attributeSheetStats!, ...werte.attributes } };
     const eignung = buildLeagueDisciplineRatingsWithAttributeOverrides([...bestand, roh]).get(roh.id)!;
     const neu = materializeCalculatedEconomyForPlayers([...bestand, { ...roh, disciplineRatings: eignung }]).at(-1)!;
     const gerechnet = rechneVorschlag(werte);
@@ -126,7 +136,6 @@ describe("Spieler-Werkstatt", () => {
 
 describe("Werkstatt: Neue Figur", () => {
   const vollstaendig = () => ({
-    className: "Rogue",
     race: "Human",
     alignment: "N",
     gender: "f",
@@ -160,7 +169,7 @@ describe("Werkstatt: Neue Figur", () => {
     expect(halb.ok && halb.eintrag.name).toBe("Qwelle Zurbarig");
     expect(eigene()[0]!.werte.kurztext).toBe("Kommt aus dem Moor.");
     const zuFrueh = aendereEigene(id, "geprueft", {}, "chris");
-    expect(!zuFrueh.ok && zuFrueh.fehler.join()).toContain("Noch offen: Klasse, Rasse, Geschlecht, Unterklasse, Eigenschaft");
+    expect(!zuFrueh.ok && zuFrueh.fehler.join()).toContain("Noch offen: Rasse, Geschlecht, Unterklasse, Eigenschaft");
 
     const doppelt = aendereEigene(id, "geprueft", { werte: vollstaendig(), name: "Mosbärt" }, "chris");
     expect(!doppelt.ok && doppelt.fehler.join()).toContain("vergeben");

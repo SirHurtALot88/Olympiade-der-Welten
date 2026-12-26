@@ -8,6 +8,7 @@ import { calculateImportedPlayerEconomy } from "@/lib/player-formulas/imported-p
 import { computeLeagueMarketValueMapFromPlayers } from "@/lib/player-formulas/league-market-value-snapshot";
 import { calculateDynamicClassScores } from "@/lib/training/class-progression-config";
 import type { Player } from "@/lib/data/olyDataTypes";
+import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { werkstattBestand } from "@/lib/werkstatt/listen";
 import type { WerkstattRechnung, WerkstattWerte } from "@/lib/werkstatt/typen";
 
@@ -18,7 +19,7 @@ function platzhalter(werte?: WerkstattWerte): Player {
   return {
     id: NEU_ID,
     name: NEU_ID,
-    className: werte?.className ?? "Rogue",
+    className: werte ? klasseAusWerten(werte) : "Rogue",
     race: werte?.race ?? "Human",
     traitsPositive: werte?.traitsPositive ?? [],
     traitsNegative: werte?.traitsNegative ?? [],
@@ -75,7 +76,6 @@ export function rechneVorschlag(werte: WerkstattWerte): WerkstattRechnung {
       .slice(0, 3)
       .map(([id, wert]) => ({ name: officialDisciplineWeightLabels[id as keyof typeof officialDisciplineWeightLabels] ?? id, wert })),
     klasseNachWerten: klassen.slice(0, 3).map((k) => k.className),
-    platzDerKlasse: 1 + klassen.findIndex((k) => k.className === werte.className),
     andereSpieler: { verschoben, groessteAenderung: Number(groesste.toFixed(2)) },
   };
 }

@@ -66,7 +66,6 @@ const lebend = (ablage: Ablage, id: string): Figur | null => {
 
 function leereWerte(): WerkstattWerte {
   return {
-    className: "",
     race: "",
     alignment: "N",
     gender: "",
@@ -171,7 +170,6 @@ export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAen
     const fehler = pruefeWerte(w, werkstattListen(), { entwurf: true });
     if (fehler.length) return { ok: false, status: 400, fehler };
     figur.werte = {
-      className: w.className,
       race: w.race,
       alignment: w.alignment,
       gender: w.gender,

@@ -66,7 +66,6 @@ export function schreibeJsonSicher(pfad: string, inhalt: unknown) {
 
 function werteAus(v: WerkstattVorschlagDatei): WerkstattWerte {
   return {
-    className: v.className,
     race: v.race,
     alignment: v.alignment,
     gender: v.gender,
@@ -85,7 +84,7 @@ const fingerabdruck = (v: WerkstattVorschlagDatei, original: string) =>
 
 function unterschied(vorschlag: WerkstattWerte, werte: WerkstattWerte): StandEintrag["aenderungen"] {
   const diff: StandEintrag["aenderungen"] = {};
-  const felder = ["className", "race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative", "kurztext", "kurzzeile"] as const;
+  const felder = ["race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative", "kurztext", "kurzzeile"] as const;
   for (const f of felder) if (JSON.stringify(vorschlag[f]) !== JSON.stringify(werte[f])) Object.assign(diff, { [f]: werte[f] });
   const attrs = WERKSTATT_ATTRIBUTE.filter((a) => vorschlag.attributes[a] !== werte.attributes[a]);
   if (attrs.length) diff.attributes = Object.fromEntries(attrs.map((a) => [a, werte.attributes[a]]));

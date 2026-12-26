@@ -116,7 +116,7 @@
 .ww-dialogseite label{color:var(--ww-mut);font-size:14.5px}
 .ww-dialogseite input[type="range"]{--ww-f:var(--ww-gold);--ww-v:0%;display:block;margin-top:6px}
 .oly-werkstatt .ww-dialogseite .ww-ja{font-weight:700;padding:10px;background:var(--ww-gold);color:#1b1503;border-color:var(--ww-gold)}
-@media(max-width:1850px){.oly-werkstatt .ww-felder{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:2100px){.oly-werkstatt .ww-felder{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:1600px){.ww-kopf{grid-template-columns:150px 1fr}.ww-pruef{grid-template-columns:230px minmax(0,1fr) 460px}.oly-werkstatt .ww-w{grid-template-columns:176px 1fr 28px 34px 28px}.oly-werkstatt .ww-reihe{padding-left:0}.ww-reihe .ww-lab{position:static;width:100%}.oly-werkstatt .ww-felder{grid-template-columns:repeat(2,1fr)}.ww-kopfzeile p{display:none}}
 @media(max-height:940px){.ww-mitte{overflow:auto}.ww-text{flex:none}.oly-werkstatt .ww-lauf{flex:none;height:300px}}
 @media(min-width:2300px) and (min-height:1200px){.oly-werkstatt>*{zoom:1.25}}
@@ -167,4 +167,21 @@
 .oly-werkstatt .ww-lore textarea:focus,
 .oly-werkstatt .ww-lore input:focus {
   outline: 2px solid var(--ww-gold);
+}
+
+.ww-klasse {
+  display: grid;
+  align-content: start;
+}
+
+.ww-klasse span,
+.ww-klasse small {
+  color: var(--ww-mut);
+  font-size: 14.5px;
+}
+
+.ww-klasse output {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.6;
 }

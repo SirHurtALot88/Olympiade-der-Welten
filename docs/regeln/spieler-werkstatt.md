@@ -7,6 +7,7 @@ Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Frei
 - **Nichts Neues erfinden.** Klassen, Unterklassen, Rassen, Gesinnung, Eigenschaften nur aus unseren Listen; Erfundenes wird abgelehnt. Ramonas Text bleibt wörtlich beim Vorschlag und geht vor unseren Texten.
 - „bitte bei den charakteren auch daarauf achten dass wir keinen namen doppelt haben sonst ggf. eigenständig etwas verändern“ (Chris, 26.12.). Auch ähnliche Schreibweisen zählen; die Änderung steht sichtbar als „hieß bei Ramona …“.
 - „rückfragen möchte ramona nicht uach noch machen die kannst du weg lassen unklarheiten klären iwr so“ (Chris, 26.12.). Keine Rückfragen an Ramona; Annahmen stehen als Aussage in `unsicher` (höchstens drei), Chris entscheidet in der Prüfung.
+- „du vergibst ja keine Klasse, sondern die bleibt ja offen und ergibt sich dann aus den Stats … Du machst nur die Unterklassen … wenn die 2 oder 3 Unterklassen dann auch wirklich haben und nicht nur bei einer bleiben“ (Chris, 26.12.). Die Klasse ist nur Anzeige (`lib/werkstatt/klasse.ts`, Spielregel `calculateDynamicClassName`); je Figur möglichst 2 bis 3 Unterklassen.
 - Nur Chris darf ändern, andere dürfen ansehen.
 
 ## Ablage
@@ -37,7 +38,7 @@ Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argumen
 | Name, Werte samt Geschichte und Zeitungszeile, Status | `<Ordner der SQLite>/werkstatt/eigene.json` |
 | Original (unverändert), Quadrat bis 1200, 400, Gesicht 160 | `<Ordner der SQLite>/werkstatt/bilder/eigen-<8 hex>…` |
 
-- Ein Entwurf darf unvollständig sein. **Fertig** geht erst mit Klasse, Rasse, Geschlecht, Unterklasse, Eigenschaft und einem freien Namen (Spiel, Ramonas Vorschläge, andere eigene). Keine Textbelege.
+- Ein Entwurf darf unvollständig sein. **Fertig** geht erst mit Rasse, Geschlecht, Unterklasse, Eigenschaft und einem freien Namen (Spiel, Ramonas Vorschläge, andere eigene). Keine Textbelege.
 - Löschen blendet nur aus, die Daten bleiben liegen.
 - `werkstatt-einspielen.ts` sieht diese Figuren nicht. Das spätere Freischalten muss die Namen deshalb noch einmal prüfen.
 
