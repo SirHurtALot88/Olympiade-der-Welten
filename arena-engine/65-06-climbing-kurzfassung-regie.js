@@ -19,7 +19,7 @@
         const l={};
         for(const u of LAEUFER){
           const K=CANYON.K.get(u.id), s=K.pfad[Math.min(K.si,K.pfad.length-1)];
-          l[u.id]=[r3(K.ziel!=null?1:(u.hoch||0)), K.zustand, r3(K.res), s.gs||0, Math.round(K.x), Math.round(K.y)];
+          l[u.id]=[r3(K.ziel!=null?1:(u.hoch||0)), K.zustand, r3(K.res), s.gs||0, Math.round(K.x), Math.round(K.y), Math.round(ciMeter(canyonBildOrt(K).y))];   // zuletzt: Hoehe in Metern wie am Namensschild
         }
         proben.push({t:r3(rennT), seiten:bahnTeamstand().seiten.map(r3), rang:bahnRangliste().reihe.map(u=>u.id), l});
       };
@@ -209,6 +209,8 @@
     return "machtprobe";
   }
   // Ein Satz je Ereignis (ohne "Seil" im Solo-Modus: dort gibt es keine Seilschaft; keine Fuerwoerter, der Kader ist gemischt).
+  // Der Technikweg im Canyon quert oben auf dem Dachrand (Motor-x unter 1250): im Bild keine Haengebruecke
+  function kfAmDachrand(ms,e){ const l=kfLage(ms).bei(e.t).l[e.id]; return !!l&&l.length>=6&&l[3]===0&&l[4]<1250; }
   function kfSatz(ms,e){
     const g=kfLage(ms), a=g.name(e.id), b=e.m>=0?g.name(e.m):"", solo=ms.modus==="solo";
     switch(e.typ){
@@ -218,7 +220,7 @@
       case "ueberholt": return b?a+" hangelt außen an "+b+" vorbei":a+" hangelt außen vorbei";
       case "zieht": return solo?a+" zieht "+b+" hoch":a+" zieht "+b+" am Seil hoch";
       case "schiebt": return a+" schiebt "+b+" an";
-      case "wackel": return solo?a+" wankt auf der Hängebrücke":a+" wankt auf der Seilbrücke";
+      case "wackel": return kfAmDachrand(ms,e)?a+" wankt oben am Dachrand":solo?a+" wankt auf der Hängebrücke":a+" wankt auf der Seilbrücke";
       case "lippe": return a+" zieht über die Lippe";
       case "umplan": return a+" wechselt den Weg";
       case "fehlgriff": return a+" greift daneben und verliert Zeit";

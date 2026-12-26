@@ -20,7 +20,7 @@
     wackel:[
       {rolle:"g",z:["V:{a}! Dein Einsatz schwankt, Gorrak.","G:Festhalten! Schritt für Schritt!"]},
       {rolle:"v",z:["G:{a}! Da schwankt dein Einsatz!","V:Nur die Brücke. Hoffe ich."]},
-      {z:["G:{a}! Die Hängebrücke schwankt!","V:Nicht nach unten sehen. Zu spät."]},
+      {z:["G:{a}! Die Hängebrücke schwankt!","V:Wer hat diese Brücke geprüft?"]},
       {z:["V:{a}! Auf der Brücke wird es wacklig.","G:Festhalten! Weiter! Nicht stehen bleiben!"]}],
     rangel:[
       {rolle:"gb",z:["V:{b}! Zur Seite geschoben. Dein Einsatz.","G:Das war ein Foul!"]},
@@ -36,7 +36,9 @@
     umplan:[{z:["V:{a}! Sucht sich einen anderen Weg.","G:Hauptsache nach oben!"]}],
     zieht:[{z:["G:{a}! Zieht am Seil! Hoch damit!","V:{b}! Ohne Hilfe wäre hier Schluss."]}],
     schiebt:[{z:["G:{a}! Schiebt von unten nach!","V:{b}! Das nennt man Rückenwind."]}],
-    gleichauf:[{z:["G:{f}! {g}! Fast gleichauf!","V:Kaum ein Meter dazwischen. Ich bleibe ruhig."]}],
+    wackel_kante:[{z:["G:{a}! Wankt oben am Dachrand!","V:Nicht nach unten sehen. Zu spät."]}],
+    gleichauf:[{z:["G:{f}! {g}! Fast gleiche Höhe!","V:Kaum ein Meter dazwischen. Ich bleibe ruhig."]}],
+    rueckstand:[{z:["G:{a}! {vorn} Rückstand!","V:Das holt man auf. Theoretisch."]},{z:["V:{a}! {vorn} Rückstand.","G:Dann aber Beine in die Hand!"]}],
     kurz_vor_ziel:[{z:["G:{a}! Nur noch {rest} bis zum Buzzer!"]}],
     erster_buzzer:[
       {braucht:"steigerung",z:["G:{a}! Buzzer! Vor allen anderen!","V:Erst Platz {p1}, dann {p2}, jetzt ganz oben."]},
@@ -51,6 +53,9 @@
   const KG_WORT=["null","eins","zwei","drei","vier","fünf","sechs","sieben","acht","neun","zehn","elf","zwölf"];
   const kgWort=(n)=>KG_WORT[n]||String(n), kgGross=(s)=>s.charAt(0).toUpperCase()+s.slice(1);
   const kgMeter=(m)=>m===1?KG_WORTE.einheit[0]:(KG_WORT[m]||m)+" "+KG_WORTE.einheit[1];
+  // Hoehe am Namensschild (0 bis 20 m je Gebiet) und Rest bis nach ganz oben. Aeltere Mitschnitte ohne das Feld: aus der Motor-Hoehe geschaetzt.
+  const kgHoehe=(l)=>l.length>6?l[6]:Math.round(l[5]>352?10.3*(588-l[5])/236:10.3+(352-l[5])/338*9.7);
+  const kgRest=(l)=>(2-l[3])*20+Math.max(0,20-kgHoehe(l));
   const kgSek=(t)=>String(Math.round(t*10)/10).replace(".",",");
 
   // Sichtbar wie die Kamera (kfaKamZiel): um Akteur und Ziel, waehrend der Reaktion nur um die reagierende Figur.
@@ -64,7 +69,7 @@
       const ab=sz.art==="finale"?sz.aktionRel+4:sz.reaktionRel, dauer=sz.art==="finale"?99:2;
       if(sz.reaktionAuf!=null&&rel>=ab&&rel<ab+dauer)kern=[sz.reaktionAuf];
       // Weitere Beteiligte nimmt die Kamera dazu, wenn sie nah genug sind (Ansturm auf den Buzzer)
-      else if(sz.beteiligt&&sz.beteiligt.length>2){ const Q=[...new Set(kern.concat(sz.beteiligt))].map(wo).filter(Boolean).map(q=>q[4]); if(Math.max(...Q)-Math.min(...Q)<=900)kern=[...new Set(kern.concat(sz.beteiligt))]; }
+      else if(sz.beteiligt&&sz.beteiligt.length>2){ const Q=[...new Set(kern.concat(sz.beteiligt))].map(wo).filter(Boolean).map(q=>q[4]); if(Math.max(...Q)-Math.min(...Q)<=650)kern=[...new Set(kern.concat(sz.beteiligt))]; }
       const P=kern.map(wo).filter(Boolean), l=wo(id(name));
       if(!P.length||!l||l.length<6)return true;
       return l[4]>=Math.min(...P.map(q=>q[4]))-420&&l[4]<=Math.max(...P.map(q=>q[4]))+420
@@ -146,7 +151,7 @@
         for(const u of ms.laeufer){
           const l=p.l[u.id]; if(!l||l.length<6)continue;
           const a=g.wer(u.id), davor=g.P[g.idx(p.t)-1];
-          if(l[1]==="wackel"&&!(davor&&davor.l[u.id]&&davor.l[u.id][1]==="wackel")&&!wackelt.has(u.id)&&ereig(p.t,a,40,null,"wackel"))wackelt.add(u.id);
+          if(l[1]==="wackel"&&!(davor&&davor.l[u.id]&&davor.l[u.id][1]==="wackel")&&!wackelt.has(u.id)&&ereig(p.t,a,40,null,l[3]===0&&l[4]<1250?"wackel_kante":"wackel"))wackelt.add(u.id);
           if(!nichtOben(u.id)||!sichtbar(a.n,r))continue;
           const quelle="Mitschnitt: "+a.n+" bei "+kgSek(p.t)+" s";
           if(l[3]===0&&l[4]>=1000&&l[4]<=1250&&l[5]>200&&l[5]<340)zustand("dach",u.id,p,8,{a, quelle});
@@ -157,7 +162,7 @@
               zustand("rotewand",u.id+"|"+Math.floor(r/1.5),p,9,{a, einmal:"rotewand|"+u.id, w:{vorn:kgMeter(m), vornGross:kgGross(kgMeter(m)), urteil:m>=8?"Das ist bequem.":m>=3?"Das kann reichen.":"Das ist nichts."}, quelle:"Speed-Wand: "+a.n+" "+m+" m vor "+g.name(gegner)+" bei "+kgSek(p.t)+" s"});
           }
           if(l[3]===2&&sz.akteur&&sz.akteur.id===u.id){
-            const rest=Math.round((1-l[0])*meterJe); if(rest>=2&&rest<=6)zustand("kurz_vor_ziel",u.id+"|"+rest,p,2,{a, w:{rest:kgMeter(rest)}, quelle});
+            const rest=kgRest(l); if(rest>=2&&rest<=6)zustand("kurz_vor_ziel",u.id+"|"+rest,p,2,{a, w:{rest:kgMeter(rest)}, quelle});
           }
           if(l[3]===2&&ms.laeufer.every(x=>x.seite===u.seite||nichtOben(x.id)))zustand("letzte_halle",u.id,p,3,{a, quelle});
         }
@@ -172,12 +177,14 @@
         const x=p.l[F.id], y=p.l[V.id];
         if(x&&y&&x[0]<1&&y[0]<1){
           const f=g.platz(p,F.id)<g.platz(p,V.id), vorn=f?F.id:V.id, hinten=f?V.id:F.id, d=Math.abs(x[0]-y[0])*meterJe;
-          if(d<=1.5&&sichtbar(F.n,r)&&sichtbar(V.n,r)&&art==="mitte")zustand("gleichauf","wette",p,9.5,{a:F, b:V, quelle:"Abstand der Wettfiguren "+kgSek(d)+" m bei "+kgSek(p.t)+" s"});
+          if(d<=1.5&&x[3]===y[3]&&Math.abs(kgHoehe(x)-kgHoehe(y))<=1&&sichtbar(F.n,r)&&sichtbar(V.n,r)&&art==="mitte")zustand("gleichauf","wette",p,9.5,{a:F, b:V, quelle:"Abstand der Wettfiguren "+kgSek(d)+" m bei "+kgSek(p.t)+" s"});
+          // Nach dem Schwenk auf die hintere Wettfigur: ihr Rueckstand
+          if(d>=3&&art==="mitte"&&sichtbar(g.wer(hinten).n,r)&&!sichtbar(g.wer(vorn).n,r))zustand("rueckstand",hinten+"|"+Math.round(d),p,2,{a:g.wer(hinten), einmal:"rueckstand|"+hinten, w:{vorn:kgGross(kgMeter(Math.round(d)))}, quelle:"Abstand der Wettfiguren "+Math.round(d)+" m bei "+kgSek(p.t)+" s"});
           if(kfSichtbarVorn(p,vorn,hinten)){
             if(d>=3&&art==="mitte")push({art:"fuehrt", rolle:f?"g":"v", von:r, bis:r+0.6, gewicht:6, w:{vorn:kgGross(kgMeter(Math.round(d)))}, quelle:"Abstand der Wettfiguren "+Math.round(d)+" m bei "+kgSek(p.t)+" s"});
           }
         } else if(x&&y&&(x[0]<1)!==(y[0]<1)){
-          const oben=x[0]>=1?F:V, unten=oben===F?V:F, l=p.l[unten.id], rest=Math.round((1-l[0])*meterJe);
+          const oben=x[0]>=1?F:V, unten=oben===F?V:F, l=p.l[unten.id], rest=kgRest(l);
           if(rest>1&&sichtbar(unten.n,r)&&!sichtbar(oben.n,r))
             zustand("noch_unten",unten.id+"|"+Math.floor(r/1.5),p,9.4,{a:g.wer(unten.id), einmal:"noch_unten|"+unten.id, w:{rest:kgMeter(rest)}, quelle:"Mitschnitt: "+unten.n+" "+rest+" m unter dem Ziel bei "+kgSek(p.t)+" s"});
         }

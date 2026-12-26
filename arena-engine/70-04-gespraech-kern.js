@@ -165,7 +165,7 @@
         const wette=m.art==="loesung"||m.art==="fuehrt";
         if(m.einmal&&einmalWeg.has(m.einmal))return;
         if(m.art==="fuehrt"&&(fuehrt[m.rolle]||fuehrt.g+fuehrt.v>=2))return;
-        const sicht=m.a&&!wette?(s,d)=>sichtbar(m.a.n,s)&&(ereignis||sichtbar(m.a.n,s+d))&&(!m.b||ereignis||sichtbar(m.b.n,s)):null;
+        const sicht=m.a&&!wette?(s,d)=>(ereignis?[0]:[0,0.25,0.5,0.75,1]).every(q=>sichtbar(m.a.n,s+d*q))&&(!m.b||ereignis||sichtbar(m.b.n,s)):null;
         let liste;
         if(wette){ const L=W[m.art+"_"+m.rolle]; liste=L?[{z:L}]:[]; } else liste=bild[m.art]||GK_STAND[m.art]||[];
         // Rueckgriff: ein frueher genannter Team-Fakt darf hier einmal eingeloest werden ("noch ohne Sieg" -> "der erste Saisonsieg")

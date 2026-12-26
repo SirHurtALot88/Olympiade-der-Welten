@@ -91622,7 +91622,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const l={};
         for(const u of LAEUFER){
           const K=CANYON.K.get(u.id), s=K.pfad[Math.min(K.si,K.pfad.length-1)];
-          l[u.id]=[r3(K.ziel!=null?1:(u.hoch||0)), K.zustand, r3(K.res), s.gs||0, Math.round(K.x), Math.round(K.y)];
+          l[u.id]=[r3(K.ziel!=null?1:(u.hoch||0)), K.zustand, r3(K.res), s.gs||0, Math.round(K.x), Math.round(K.y), Math.round(ciMeter(canyonBildOrt(K).y))];   // zuletzt: Hoehe in Metern wie am Namensschild
         }
         proben.push({t:r3(rennT), seiten:bahnTeamstand().seiten.map(r3), rang:bahnRangliste().reihe.map(u=>u.id), l});
       };
@@ -91812,6 +91812,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return "machtprobe";
   }
   // Ein Satz je Ereignis (ohne "Seil" im Solo-Modus: dort gibt es keine Seilschaft; keine Fuerwoerter, der Kader ist gemischt).
+  // Der Technikweg im Canyon quert oben auf dem Dachrand (Motor-x unter 1250): im Bild keine Haengebruecke
+  function kfAmDachrand(ms,e){ const l=kfLage(ms).bei(e.t).l[e.id]; return !!l&&l.length>=6&&l[3]===0&&l[4]<1250; }
   function kfSatz(ms,e){
     const g=kfLage(ms), a=g.name(e.id), b=e.m>=0?g.name(e.m):"", solo=ms.modus==="solo";
     switch(e.typ){
@@ -91821,7 +91823,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "ueberholt": return b?a+" hangelt außen an "+b+" vorbei":a+" hangelt außen vorbei";
       case "zieht": return solo?a+" zieht "+b+" hoch":a+" zieht "+b+" am Seil hoch";
       case "schiebt": return a+" schiebt "+b+" an";
-      case "wackel": return solo?a+" wankt auf der Hängebrücke":a+" wankt auf der Seilbrücke";
+      case "wackel": return kfAmDachrand(ms,e)?a+" wankt oben am Dachrand":solo?a+" wankt auf der Hängebrücke":a+" wankt auf der Seilbrücke";
       case "lippe": return a+" zieht über die Lippe";
       case "umplan": return a+" wechselt den Weg";
       case "fehlgriff": return a+" greift daneben und verliert Zeit";
@@ -98098,7 +98100,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     wackel:[
       {rolle:"g",z:["V:{a}! Dein Einsatz schwankt, Gorrak.","G:Festhalten! Schritt für Schritt!"]},
       {rolle:"v",z:["G:{a}! Da schwankt dein Einsatz!","V:Nur die Brücke. Hoffe ich."]},
-      {z:["G:{a}! Die Hängebrücke schwankt!","V:Nicht nach unten sehen. Zu spät."]},
+      {z:["G:{a}! Die Hängebrücke schwankt!","V:Wer hat diese Brücke geprüft?"]},
       {z:["V:{a}! Auf der Brücke wird es wacklig.","G:Festhalten! Weiter! Nicht stehen bleiben!"]}],
     rangel:[
       {rolle:"gb",z:["V:{b}! Zur Seite geschoben. Dein Einsatz.","G:Das war ein Foul!"]},
@@ -98114,7 +98116,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     umplan:[{z:["V:{a}! Sucht sich einen anderen Weg.","G:Hauptsache nach oben!"]}],
     zieht:[{z:["G:{a}! Zieht am Seil! Hoch damit!","V:{b}! Ohne Hilfe wäre hier Schluss."]}],
     schiebt:[{z:["G:{a}! Schiebt von unten nach!","V:{b}! Das nennt man Rückenwind."]}],
-    gleichauf:[{z:["G:{f}! {g}! Fast gleichauf!","V:Kaum ein Meter dazwischen. Ich bleibe ruhig."]}],
+    wackel_kante:[{z:["G:{a}! Wankt oben am Dachrand!","V:Nicht nach unten sehen. Zu spät."]}],
+    gleichauf:[{z:["G:{f}! {g}! Fast gleiche Höhe!","V:Kaum ein Meter dazwischen. Ich bleibe ruhig."]}],
+    rueckstand:[{z:["G:{a}! {vorn} Rückstand!","V:Das holt man auf. Theoretisch."]},{z:["V:{a}! {vorn} Rückstand.","G:Dann aber Beine in die Hand!"]}],
     kurz_vor_ziel:[{z:["G:{a}! Nur noch {rest} bis zum Buzzer!"]}],
     erster_buzzer:[
       {braucht:"steigerung",z:["G:{a}! Buzzer! Vor allen anderen!","V:Erst Platz {p1}, dann {p2}, jetzt ganz oben."]},
@@ -98129,6 +98133,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const KG_WORT=["null","eins","zwei","drei","vier","fünf","sechs","sieben","acht","neun","zehn","elf","zwölf"];
   const kgWort=(n)=>KG_WORT[n]||String(n), kgGross=(s)=>s.charAt(0).toUpperCase()+s.slice(1);
   const kgMeter=(m)=>m===1?KG_WORTE.einheit[0]:(KG_WORT[m]||m)+" "+KG_WORTE.einheit[1];
+  // Hoehe am Namensschild (0 bis 20 m je Gebiet) und Rest bis nach ganz oben. Aeltere Mitschnitte ohne das Feld: aus der Motor-Hoehe geschaetzt.
+  const kgHoehe=(l)=>l.length>6?l[6]:Math.round(l[5]>352?10.3*(588-l[5])/236:10.3+(352-l[5])/338*9.7);
+  const kgRest=(l)=>(2-l[3])*20+Math.max(0,20-kgHoehe(l));
   const kgSek=(t)=>String(Math.round(t*10)/10).replace(".",",");
 
   // Sichtbar wie die Kamera (kfaKamZiel): um Akteur und Ziel, waehrend der Reaktion nur um die reagierende Figur.
@@ -98142,7 +98149,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const ab=sz.art==="finale"?sz.aktionRel+4:sz.reaktionRel, dauer=sz.art==="finale"?99:2;
       if(sz.reaktionAuf!=null&&rel>=ab&&rel<ab+dauer)kern=[sz.reaktionAuf];
       // Weitere Beteiligte nimmt die Kamera dazu, wenn sie nah genug sind (Ansturm auf den Buzzer)
-      else if(sz.beteiligt&&sz.beteiligt.length>2){ const Q=[...new Set(kern.concat(sz.beteiligt))].map(wo).filter(Boolean).map(q=>q[4]); if(Math.max(...Q)-Math.min(...Q)<=900)kern=[...new Set(kern.concat(sz.beteiligt))]; }
+      else if(sz.beteiligt&&sz.beteiligt.length>2){ const Q=[...new Set(kern.concat(sz.beteiligt))].map(wo).filter(Boolean).map(q=>q[4]); if(Math.max(...Q)-Math.min(...Q)<=650)kern=[...new Set(kern.concat(sz.beteiligt))]; }
       const P=kern.map(wo).filter(Boolean), l=wo(id(name));
       if(!P.length||!l||l.length<6)return true;
       return l[4]>=Math.min(...P.map(q=>q[4]))-420&&l[4]<=Math.max(...P.map(q=>q[4]))+420
@@ -98224,7 +98231,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         for(const u of ms.laeufer){
           const l=p.l[u.id]; if(!l||l.length<6)continue;
           const a=g.wer(u.id), davor=g.P[g.idx(p.t)-1];
-          if(l[1]==="wackel"&&!(davor&&davor.l[u.id]&&davor.l[u.id][1]==="wackel")&&!wackelt.has(u.id)&&ereig(p.t,a,40,null,"wackel"))wackelt.add(u.id);
+          if(l[1]==="wackel"&&!(davor&&davor.l[u.id]&&davor.l[u.id][1]==="wackel")&&!wackelt.has(u.id)&&ereig(p.t,a,40,null,l[3]===0&&l[4]<1250?"wackel_kante":"wackel"))wackelt.add(u.id);
           if(!nichtOben(u.id)||!sichtbar(a.n,r))continue;
           const quelle="Mitschnitt: "+a.n+" bei "+kgSek(p.t)+" s";
           if(l[3]===0&&l[4]>=1000&&l[4]<=1250&&l[5]>200&&l[5]<340)zustand("dach",u.id,p,8,{a, quelle});
@@ -98235,7 +98242,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
               zustand("rotewand",u.id+"|"+Math.floor(r/1.5),p,9,{a, einmal:"rotewand|"+u.id, w:{vorn:kgMeter(m), vornGross:kgGross(kgMeter(m)), urteil:m>=8?"Das ist bequem.":m>=3?"Das kann reichen.":"Das ist nichts."}, quelle:"Speed-Wand: "+a.n+" "+m+" m vor "+g.name(gegner)+" bei "+kgSek(p.t)+" s"});
           }
           if(l[3]===2&&sz.akteur&&sz.akteur.id===u.id){
-            const rest=Math.round((1-l[0])*meterJe); if(rest>=2&&rest<=6)zustand("kurz_vor_ziel",u.id+"|"+rest,p,2,{a, w:{rest:kgMeter(rest)}, quelle});
+            const rest=kgRest(l); if(rest>=2&&rest<=6)zustand("kurz_vor_ziel",u.id+"|"+rest,p,2,{a, w:{rest:kgMeter(rest)}, quelle});
           }
           if(l[3]===2&&ms.laeufer.every(x=>x.seite===u.seite||nichtOben(x.id)))zustand("letzte_halle",u.id,p,3,{a, quelle});
         }
@@ -98250,12 +98257,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const x=p.l[F.id], y=p.l[V.id];
         if(x&&y&&x[0]<1&&y[0]<1){
           const f=g.platz(p,F.id)<g.platz(p,V.id), vorn=f?F.id:V.id, hinten=f?V.id:F.id, d=Math.abs(x[0]-y[0])*meterJe;
-          if(d<=1.5&&sichtbar(F.n,r)&&sichtbar(V.n,r)&&art==="mitte")zustand("gleichauf","wette",p,9.5,{a:F, b:V, quelle:"Abstand der Wettfiguren "+kgSek(d)+" m bei "+kgSek(p.t)+" s"});
+          if(d<=1.5&&x[3]===y[3]&&Math.abs(kgHoehe(x)-kgHoehe(y))<=1&&sichtbar(F.n,r)&&sichtbar(V.n,r)&&art==="mitte")zustand("gleichauf","wette",p,9.5,{a:F, b:V, quelle:"Abstand der Wettfiguren "+kgSek(d)+" m bei "+kgSek(p.t)+" s"});
+          // Nach dem Schwenk auf die hintere Wettfigur: ihr Rueckstand
+          if(d>=3&&art==="mitte"&&sichtbar(g.wer(hinten).n,r)&&!sichtbar(g.wer(vorn).n,r))zustand("rueckstand",hinten+"|"+Math.round(d),p,2,{a:g.wer(hinten), einmal:"rueckstand|"+hinten, w:{vorn:kgGross(kgMeter(Math.round(d)))}, quelle:"Abstand der Wettfiguren "+Math.round(d)+" m bei "+kgSek(p.t)+" s"});
           if(kfSichtbarVorn(p,vorn,hinten)){
             if(d>=3&&art==="mitte")push({art:"fuehrt", rolle:f?"g":"v", von:r, bis:r+0.6, gewicht:6, w:{vorn:kgGross(kgMeter(Math.round(d)))}, quelle:"Abstand der Wettfiguren "+Math.round(d)+" m bei "+kgSek(p.t)+" s"});
           }
         } else if(x&&y&&(x[0]<1)!==(y[0]<1)){
-          const oben=x[0]>=1?F:V, unten=oben===F?V:F, l=p.l[unten.id], rest=Math.round((1-l[0])*meterJe);
+          const oben=x[0]>=1?F:V, unten=oben===F?V:F, l=p.l[unten.id], rest=kgRest(l);
           if(rest>1&&sichtbar(unten.n,r)&&!sichtbar(oben.n,r))
             zustand("noch_unten",unten.id+"|"+Math.floor(r/1.5),p,9.4,{a:g.wer(unten.id), einmal:"noch_unten|"+unten.id, w:{rest:kgMeter(rest)}, quelle:"Mitschnitt: "+unten.n+" "+rest+" m unter dem Ziel bei "+kgSek(p.t)+" s"});
         }
@@ -98468,7 +98477,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const wette=m.art==="loesung"||m.art==="fuehrt";
         if(m.einmal&&einmalWeg.has(m.einmal))return;
         if(m.art==="fuehrt"&&(fuehrt[m.rolle]||fuehrt.g+fuehrt.v>=2))return;
-        const sicht=m.a&&!wette?(s,d)=>sichtbar(m.a.n,s)&&(ereignis||sichtbar(m.a.n,s+d))&&(!m.b||ereignis||sichtbar(m.b.n,s)):null;
+        const sicht=m.a&&!wette?(s,d)=>(ereignis?[0]:[0,0.25,0.5,0.75,1]).every(q=>sichtbar(m.a.n,s+d*q))&&(!m.b||ereignis||sichtbar(m.b.n,s)):null;
         let liste;
         if(wette){ const L=W[m.art+"_"+m.rolle]; liste=L?[{z:L}]:[]; } else liste=bild[m.art]||GK_STAND[m.art]||[];
         // Rueckgriff: ein frueher genannter Team-Fakt darf hier einmal eingeloest werden ("noch ohne Sieg" -> "der erste Saisonsieg")
