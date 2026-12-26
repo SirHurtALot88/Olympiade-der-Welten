@@ -171,4 +171,12 @@ describe("Kaderstärke in Spielplan-Reihenfolge", () => {
   it("Matrix: unverändert", () => {
     expect(sortiereDisziplinen("liste", bedarf, ids)).toEqual(ids);
   });
+
+  it("Stärke und Rang: die Schwächsten zuerst, umgekehrt dreht", () => {
+    const werte = { staerke: { golf: 40, fechten: 55, tennis: 30, hockey: 55 }, rang: { golf: 9, fechten: 2, tennis: 15, hockey: 4 } };
+    expect(sortiereDisziplinen("staerke", bedarf, ids, werte)).toEqual(["tennis", "golf", "fechten", "hockey"]);
+    expect(sortiereDisziplinen("staerke", bedarf, ids, werte, true)).toEqual(["fechten", "hockey", "golf", "tennis"]);
+    expect(sortiereDisziplinen("rang", bedarf, ids, werte)).toEqual(["tennis", "golf", "hockey", "fechten"]);
+    expect(sortiereDisziplinen("rang", bedarf, ids, werte, true)).toEqual(["fechten", "hockey", "golf", "tennis"]);
+  });
 });

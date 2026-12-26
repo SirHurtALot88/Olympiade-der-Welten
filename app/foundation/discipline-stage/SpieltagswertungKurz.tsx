@@ -600,6 +600,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
       <span>{text}</span>
     </div>
   );
+  const playoffText = zonen.playoff ? `Playoff-Plätze ${zonen.playoff[0]} bis ${zonen.playoff[1]}` : "";
   const tabelle = (
     <div className="sw-tab">
       <div className="sw-zl sw-tk">
@@ -618,7 +619,8 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
           return (
             <div key={t.teamId} style={{ display: "contents" }}>
               {zeigeZonen && zonen.abstiegVon === t.rang ? zone("var(--warn)", `Abstiegsplätze ${zonen.abstiegVon} bis ${ligaTeams.length}`) : null}
-              {zeigeZonen && zonen.playoff && zonen.playoff[0] === t.rang ? zone("var(--gold)", `Playoff-Plätze ${zonen.playoff[0]} bis ${zonen.playoff[1]}`) : null}
+              {/* Liga 1: die Marke steht vor der Zone (darunter liegt, was sie nennt). Liga 2: dahinter, wie bei den Aufstiegsplätzen. */}
+              {zeigeZonen && zonen.abstiegVon != null && zonen.playoff?.[0] === t.rang ? zone("var(--gold)", playoffText) : null}
               <div
                 className={`sw-row sw-zl ${t.istEigen ? "sw-ich" : ""} ${wahl === t.teamId ? "sw-wahl" : ""} ${wahl && gegnerVon.get(wahl)?.teamId === t.teamId ? "sw-gegner" : ""}`}
                 title={g ? `Heute gegen ${g.name}` : undefined}
@@ -664,6 +666,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                 <span className="sw-bl">{t.bil ?? "–"}</span>
               </div>
               {zeigeZonen && zonen.aufstiegBis === t.rang ? zone("var(--gut)", `Aufstiegsplätze 1 bis ${zonen.aufstiegBis}`) : null}
+              {zeigeZonen && zonen.aufstiegBis != null && zonen.playoff?.[1] === t.rang ? zone("var(--gold)", playoffText) : null}
             </div>
           );
         })}
