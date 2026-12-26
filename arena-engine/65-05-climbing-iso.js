@@ -624,7 +624,7 @@
       vizAniPhase:geht?((o.fr<0?0:o.fr)%9)/9:0, lunge:o.frQ!=null&&teil[0]==="angriff"?.2*(1-o.frQ)+.001:0},0,0); }catch(e){}
     c.restore();
     // Vermessen: die Ebenen der Figur laden einzeln, darum mehrfach nachmessen und die groesste Gestalt behalten.
-    // Deutlich kleiner heisst: der Baukasten hat seine Groesse nach dem Laden angepasst (hoehenKorrektur), dann gilt das neue Mass
+    // Deutlich kleiner oder versetzt heisst: der Baukasten hat seine Groesse nach dem Laden angepasst (hoehenKorrektur), dann gilt das neue Mass
     const key=u.n+"|"+blick;
     let m=ciSt.ersatzMass.get(key);
     if(!m){ m={zahl:0,wann:-1e9,mitte:0,oben:0,unten:0}; ciSt.ersatzMass.set(key,m); }
@@ -635,7 +635,7 @@
       let x0=CI_ERSATZ,x1=-1,y0=CI_ERSATZ,y1=-1;
       for(let y=0;y<CI_ERSATZ;y++)for(let x=0;x<CI_ERSATZ;x++)if(d[(y*CI_ERSATZ+x)*4+3]>60){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
       const hoch=y1-y0+1, alt=m.unten-m.oben;
-      if(hoch>alt||(hoch>=40&&hoch<alt*.93)){ m.mitte=(x0+x1+1)/2; m.oben=y0; m.unten=y1+1; }
+      if(hoch>alt||(hoch>=40&&(hoch<alt*.93||Math.abs(y1+1-m.unten)>alt*.07))){ m.mitte=(x0+x1+1)/2; m.oben=y0; m.unten=y1+1; }
     }
     return m.unten-m.oben<40?null:m;
   }
@@ -933,7 +933,8 @@
       ciSt.orte.set(K.u.id,[fuss[0],fuss[1]-CI.FIG*z*.5]);
       if(fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.schild)continue;
       if(kfaBildAn()&&!s.platz&&kopf[1]<F.schild-20)continue;   // Kopf schon ueber dem Bildrand: kein Schild unter den Fuessen einer Randfigur
-      teile.push({s,sx:kopf[0],sy:Math.max(F.schild+14,kopf[1]),hoeh:fuss[1]-kopf[1],halb:CI.FIG*z*.28,wichtig:s.marke?1:0});
+      const sy=Math.max(F.schild+14,kopf[1]);
+      teile.push({s,sx:kopf[0],sy,hoeh:Math.max(12,fuss[1]-sy),halb:CI.FIG*z*.28,wichtig:s.marke?1:0});
     }
     ciSchilder(teile,ciSt.tafeln.map(r=>{ const a=zuSchirm([r[0],r[1]]), b=zuSchirm([r[2],r[3]]); return {x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}; }));
     if(!kfaBildAn()){ ciStand(alle); ciHoehenleiste(alle); }   // Kurzfassung (65-07): ohne VORN-Zeile und Routen-Inset
