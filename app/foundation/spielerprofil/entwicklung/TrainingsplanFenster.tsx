@@ -101,7 +101,9 @@ export function TrainingsplanFenster({ data, modell, training, onZu }: { data: P
         <p className="ew-plan__bringt" data-testid="spielerprofil-trainingsplan-bringt">
           <b>Das bringt die Wahl:</b> {punkteText(zahlen.gewaehlt.punkte)} Attributpunkte durch Training bis Saisonende
           {zahlen.gewaehlt.attribute.length > 0 ? ` (${zahlen.gewaehlt.attribute.slice(0, 4).map((a) => `${a.label} ${punkteText(a.punkte)}`).join(" · ")})` : ""}.
-          <span>Die Zahlen an den Knöpfen sind dieselbe Schätzung für die jeweilige Wahl, noch {zahlen.spieltage} {zahlen.spieltage === 1 ? "Trainingstag" : "Trainingstage"}. Weitere Attribute wachsen durch die normale Entwicklung nebenher mit.</span>
+          <span title="Die Zahlen an den Knöpfen sind dieselbe Schätzung für die jeweilige Wahl. Weitere Attribute wachsen durch die normale Entwicklung nebenher mit.">
+            Noch {zahlen.spieltage} {zahlen.spieltage === 1 ? "Trainingstag" : "Trainingstage"} ⓘ
+          </span>
         </p>
       ) : null}
 
