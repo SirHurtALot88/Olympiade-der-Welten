@@ -1,7 +1,7 @@
 /** Gemeinsames Handwerkszeug der Bausteine: Kandidat, Fassungswahl, Duelle, Serien. */
 import type { Klub, Paarung, Rangzeile, Saison, Spieler, Tag } from "@/lib/zeitung/lage";
 import { klartext, streu } from "@/lib/zeitung/sprache";
-import type { AusgabeArt, Inhalt, Platz, Text } from "@/lib/zeitung/typen";
+import type { AusgabeArt, Inhalt, Meldung, Platz, Text } from "@/lib/zeitung/typen";
 
 /** Ein Baustein, der an diesem Spieltag etwas zu melden hat. */
 export type Kandidat = {
@@ -14,6 +14,12 @@ export type Kandidat = {
   klubs: string[];
   spieler: string[];
   baue: (platz: Platz) => Inhalt;
+  /** Neue Auswahl (Spiele mit Saisonkalender): ein Ereignis wird nie als Wiederholung abgewertet. */
+  ereignis?: boolean;
+  /** Neue Auswahl: in diesem Fall zu klein, um gemeldet zu werden. */
+  beiwerk?: boolean;
+  /** Muss gedruckt werden, wenn auf seinen Plaetzen etwas frei ist: ein Brief hat es versprochen. */
+  pflicht?: boolean;
 };
 
 export type Lage = {
@@ -36,15 +42,17 @@ export type Vorgeschichte = {
   texte: string[];
   /** Wen die Geruechtekueche je Ausgabe genannt hat: der interessierte Klub und der Spieler. */
   geruechte: Array<Array<{ klubId: string; spielerId: string }>>;
+  /** Alle frueheren Ausgaben der Saison, wie gedruckt (nicht nur acht): daraus schreibt die Zeitung Fortsetzungen. */
+  ausgaben: Array<{ nr: number; meldungen: Meldung[] }>;
 };
 
 export function alsKlartext(v: unknown): string {
   return typeof v === "string" ? v : Array.isArray(v) ? klartext(v as Text) : "";
 }
 
-export function fassungsWahl(saveId: string, saisonNr: number, nr: number, frueher: readonly string[], zitiert = new Set<string>()) {
+export function fassungsWahl(saveId: string, saisonNr: number, nr: number, frueher: readonly string[], zitiert = new Set<string>(), versuch = { n: 0 }) {
   return <T,>(z: string, fassungen: readonly T[]): T => {
-    const start = streu(`${saveId}:${saisonNr}:${z}`) + nr;
+    const start = streu(`${saveId}:${saisonNr}:${z}`) + nr + versuch.n;
     const reihe = fassungen.map((_, i) => fassungen[(start + i) % fassungen.length]!);
     // Wie lange her: die juengste Ausgabe mit dieser Fassung; -1 = in acht Ausgaben nicht gesehen.
     const zuletzt = (v: T) => {

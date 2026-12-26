@@ -7,6 +7,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { duellErgebnisAnzeige } from "@/lib/foundation/ergebnis-anzeige";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { baueTabellenVerlauf } from "@/lib/standings/tabellen-verlauf";
@@ -28,7 +29,16 @@ export type DuellZeile = {
   zahlen: [string, string] | null;
 };
 export type Paarung = { a: string; b: string; duelle: DuellZeile[]; punkteA: number; punkteB: number };
-export type Auftritt = { klubId: string; spielerId: string; disziplinId: string; wert: number; pp: number; support: number };
+export type Auftritt = {
+  klubId: string;
+  spielerId: string;
+  disziplinId: string;
+  wert: number;
+  pp: number;
+  support: number;
+  /** Gebuchter Platz im Starterfeld der Disziplin (wie Spieltagswertung und Profil), 0 ohne Platz. */
+  platz: number;
+};
 export type Tag = {
   nr: number;
   matchdayId: string;
@@ -62,6 +72,8 @@ export type Saison = {
   halbzeit: number;
   /** Letzter Spieltag der Saison (Schlussausgabe). */
   letzterSpieltag: number;
+  /** Spiel mit Saisonkalender: die Zeitung bringt nur Aussergewoehnliches und Folgenreiches (Gesamtkonzept P9). */
+  auswahlNeu: boolean;
   disziplinName: (id: string) => ReturnType<typeof disziplin>;
   gameState: GameState;
 };
@@ -200,6 +212,7 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; liga: 
         wert: p.finalPlayerScore,
         pp: ledger.pointEntriesByPerformanceId.get(p.id)?.points ?? 0,
         support: p.support?.gegeben ?? 0,
+        platz: p.rankInDiscipline ?? 0,
       }));
     const auftritte = alleAuftritte.filter((a) => klubs.has(a.klubId));
     const disziplinen = [...new Set(zeilen.sort((x, y) => x.disciplineSide.localeCompare(y.disciplineSide)).map((z) => z.disciplineId))];
@@ -230,7 +243,7 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; liga: 
   }
 
   const namen = new Map(gameState.disciplines.map((d) => [d.id, d.name]));
-  return { saveId: input.saveId, nummer, liga, klubs, andere, spieler, tage, wechsel, halbzeit: Math.floor(gameState.season.matchdayIds.length / 2), letzterSpieltag: gameState.season.matchdayIds.length, disziplinName: (id) => disziplin(id, namen.get(id) ?? id), gameState };
+  return { saveId: input.saveId, nummer, liga, klubs, andere, spieler, tage, wechsel, halbzeit: Math.floor(gameState.season.matchdayIds.length / 2), letzterSpieltag: gameState.season.matchdayIds.length, auswahlNeu: kalenderFuer(gameState) !== null, disziplinName: (id) => disziplin(id, namen.get(id) ?? id), gameState };
 }
 
 /**

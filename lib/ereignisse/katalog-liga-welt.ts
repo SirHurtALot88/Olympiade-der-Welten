@@ -11,6 +11,7 @@
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { ligaRaenge } from "@/lib/arena/arena-stand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { STADT, kader, kassenKachel, saat, teamName } from "@/lib/ereignisse/helfer";
@@ -151,7 +152,9 @@ const L19: EreignisVorlage = {
         {
           id: "sticheln",
           label: "Zurücksticheln",
-          detail: "Deine Antwort steht morgen in allen Blättern. Verliert ihr danach das Duell nach Punkten, fällt sie euch auf die Füße.",
+          // Nur mit Saisonkalender greift der Arenabote die Antwort auf (`lib/zeitung/bausteine-ereignisse.ts`); sonst verspricht der Brief nichts.
+          // Der zweite Satz steht wörtlich in `vor-der-wahl.ts`, deshalb beziehen sich beide ersten Sätze auf ein weibliches Wort.
+          detail: `${kalenderFuer(gameState) ? "Deine Antwort steht morgen in allen Blättern." : "Eine große Ansage vor dem Spiel."} Verliert ihr danach das Duell nach Punkten, fällt sie euch auf die Füße.`,
           folgen: [
             { art: "moral", spielerIds: alle, punkte: 2, wer: "Kader" },
             { art: "fans", prozent: 1 },

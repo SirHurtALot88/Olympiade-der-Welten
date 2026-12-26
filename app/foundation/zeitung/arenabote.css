@@ -506,3 +506,23 @@
   display: block;
   font-size: 0.9em;
 }
+
+/* „Wer ist das?“ unter dem Aufmacher über einen Spieler. */
+.arb-person {
+  margin-top: 0.9em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--linie-zart);
+}
+.arb-person h4 {
+  margin: 0;
+  font-family: var(--zahl);
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rot);
+}
+.arb-person p {
+  margin: 0.2em 0 0;
+  font-size: 1.15em;
+}

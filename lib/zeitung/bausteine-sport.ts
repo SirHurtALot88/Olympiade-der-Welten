@@ -12,11 +12,11 @@ import { ausfallSaetze } from "@/lib/zeitung/spieler-saetze";
 import { KABINE, KABINE_OHNE, oeffentlicheWesenszuege, SIEGER_ZITAT, SIEGER_ZITAT_OHNE } from "@/lib/zeitung/zitate";
 
 /** Zitat zu einem Spieler, mit Beleg "Name, Klasse, Klub". */
-export function zitatVon(lage: Lage, spieler: Spieler, versatz = 0): NonNullable<Inhalt["zitat"]> {
+export function zitatVon(lage: Lage, spieler: Spieler, versatz = 0, klubId?: string): NonNullable<Inhalt["zitat"]> {
   const zug = oeffentlicheWesenszuege(spieler).find((t) => SIEGER_ZITAT[t]);
   // Der Klub, fuer den er zuletzt angetreten ist: wer inzwischen entlassen oder ins Ausland verkauft ist, hat heute keinen.
   const damals = [...lage.saison.tage].reverse().flatMap((t) => (t.nr <= lage.nr ? t.auftritte.filter((x) => x.spielerId === spieler.id) : []))[0];
-  const k = klub(lage, damals?.klubId ?? spieler.klubId);
+  const k = klub(lage, klubId ?? damals?.klubId ?? spieler.klubId);
   return {
     text:
       zug && !lage.vorher8.texte.some((t) => t.includes(SIEGER_ZITAT[zug]!))
@@ -204,8 +204,15 @@ function disziplinSaetze(lage: Lage, p: Paarung, rollen?: { aussenseiterId: stri
     const rolle = id === rollen?.aussenseiterId ? "Außenseiter" : id === rollen?.favoritId ? "Favorit" : null;
     const gewinnt = rolle ? "gewinnt" : wer.v("gewinnt", "gewinnen");
     const setzt = rolle ? "setzt" : wer.v("setzt", "setzen");
+    const Wer: Text | string = rolle ? `Der ${rolle}` : wer.Nom;
+    const erster = satz`${Wer} ${gewinnt} ${dz.das}${mit}.`;
+    if (i === 0 && !lage.saison.auswahlNeu) return erster;
     return i === 0
-      ? satz`${rolle ? `Der ${rolle}` : wer.Nom} ${gewinnt} ${dz.das}${mit}.`
+      ? lage.w("Z03d", [
+          erster,
+          satz`${dz.im.replace(/^i/, "I")} ${rolle ? "liegt" : wer.v("liegt", "liegen")} ${rolle ? `der ${rolle}` : wer.nom} vorn${stand ? `, ${stand}` : ""}.`,
+          satz`${Wer} ${rolle ? "holt" : wer.v("holt", "holen")} sich ${dz.das}${mit}.`,
+        ])
       : satz`${dz.im.replace(/^i/, "I")} ${setzt} sich ${rolle ? `der ${rolle}` : wer.nom}${mit} durch.`;
   });
   return teile.flatMap((t, i) => (i ? [" ", ...t] : t));
@@ -217,7 +224,7 @@ function punktstandSatz(lage: Lage, p: Paarung): Text {
   const gross = p.duelle.find((d) => Math.max(d.punkteA, d.punkteB) === 3);
   const klein = p.duelle.find((d) => Math.max(d.punkteA, d.punkteB) === 2);
   const hinweis = gross && klein ? satz`, weil ${lage.saison.disziplinName(gross.disziplinId).das.replace(/^den /, "der ")} drei Punkte bringt` : satz``;
-  return satz`Nach Punkten stand es ${e.pw} zu ${e.pl}${hinweis}.`;
+  return satz`Nach Punkten stand es ${zahl(e.pw)} zu ${zahl(e.pl)}${hinweis}.`;
 }
 
 function knappheit(p: Paarung): number {
@@ -246,11 +253,11 @@ function z03(lage: Lage): Kandidat[] {
               satz`Unentschieden zwischen ${W.dat} und ${L.dat}.`,
               satz`${W.Nom} und ${L.nom} trennen sich unentschieden.`,
               satz`Keiner gibt nach zwischen ${W.dat} und ${L.dat}.`,
-              satz`${e.pw} zu ${e.pl} zwischen ${W.dat} und ${L.dat}.`,
+              satz`${zahl(e.pw)} zu ${zahl(e.pl)} zwischen ${W.dat} und ${L.dat}.`,
             ])
           : lage.w("Z03s", [
               satz`${W.Nom} ${W.v("holt", "holen")} das Duell gegen ${L.akk}.`,
-              satz`${e.pw} zu ${e.pl} für ${W.akk} gegen ${L.akk}.`,
+              satz`${zahl(e.pw)} zu ${zahl(e.pl)} für ${W.akk} gegen ${L.akk}.`,
               satz`${W.Nom} ${W.v("behält", "behalten")} gegen ${L.akk} die Oberhand.`,
               satz`${L.Nom} ${L.v("muss", "müssen")} sich ${W.dat} geschlagen geben.`,
             ]);
@@ -361,8 +368,8 @@ function serien(lage: Lage): Kandidat[] {
           const G = klub(lage, last.gegnerId);
           const zuletzt =
             last.ausgang === "u"
-              ? satz`Zuletzt gab es ein ${last.eigen} zu ${last.gegner} gegen ${G.akk}.`
-              : satz`Zuletzt ${K.v("hieß", "hieß")} es ${last.eigen} zu ${last.gegner} gegen ${G.akk}.`;
+              ? satz`Zuletzt gab es ein ${zahl(last.eigen)} zu ${zahl(last.gegner)} gegen ${G.akk}.`
+              : satz`Zuletzt ${K.v("hieß", "hieß")} es ${zahl(last.eigen)} zu ${zahl(last.gegner)} gegen ${G.akk}.`;
           if (platz !== "A") return { titel, text: [g ? satz`${zuletzt} ${weiter} ${pointe}` : satz`${zuletzt} ${pointe}`], bild: K.bild };
           const star = art === "n" ? null : besterVon(lage, K.id);
           return { titel, unter: satz`${pointe}`, text: [zuletzt, satz`${rangSatz(lage, K)} ${weiter}`], bild: star?.bild ?? K.bild, zitat: star ? zitatVon(lage, star) : undefined };
@@ -391,7 +398,7 @@ function serien(lage: Lage): Kandidat[] {
           gerissen === "s"
             ? lage.w("Z07s", [satz`Die Siegesserie ${K.bei} ist gerissen.`, satz`${G.Nom} ${G.v("stoppt", "stoppen")} ${K.akk}.`, satz`Nach ${zahlwort(len)} Siegen ist ${K.bei} Schluss.`, satz`${K.Nom} ${K.v("kann", "können")} doch noch verlieren.`])
             : lage.w("Z07n", [satz`Endlich: ${K.nom} ${K.v("gewinnt", "gewinnen")} wieder.`, satz`${K.Nom} ${K.v("beendet", "beenden")} die schwarze Serie.`, satz`Aufatmen ${K.bei}.`, satz`Nach ${zahlwort(len)} Niederlagen gibt es ${K.bei} wieder einen Sieg.`]),
-        text: [satz`Gegen ${G.akk} stand es am Ende ${heute.eigen} zu ${heute.gegner}. ${lage.w("Z07p", ["Serien sind zum Beenden da.", "In der Kabine wurde hinterher sehr lange geduscht.", "Die Statistik beginnt wieder bei null.", "Manche Fans hatten schon nicht mehr hingesehen."])}`],
+        text: [satz`Gegen ${G.akk} stand es am Ende ${zahl(heute.eigen)} zu ${zahl(heute.gegner)}. ${lage.w("Z07p", ["Serien sind zum Beenden da.", "In der Kabine wurde hinterher sehr lange geduscht.", "Die Statistik beginnt wieder bei null.", "Manche Fans hatten schon nicht mehr hingesehen."])}`],
         bild: K.bild,
       }),
     });
@@ -584,6 +591,7 @@ function z23(lage: Lage): Kandidat[] {
   return [
     {
       z: "Z23",
+      beiwerk: e.rolle === "ergaenzung",
       rubrik: "Verletzung",
       plaetze: ["C"],
       punkte: 54,
