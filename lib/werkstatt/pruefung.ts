@@ -86,6 +86,19 @@ export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen, { entwurf = f
 }
 
 /**
+ * Für Spieler, die schon im Spiel sind: nur was die Änderung NEU falsch macht. Alte Eigenheiten der Spielerliste
+ * (keine Unterklasse, alte Gesinnung, lange Geschichte) sperren das Bearbeiten nicht.
+ */
+export function neueFehler(original: WerkstattWerte, neu: WerkstattWerte, L: WerkstattListen): string[] {
+  const alt = new Set(pruefeWerte(original, L));
+  const fehler = pruefeWerte(neu, L).filter((f) => !alt.has(f));
+  // Die Längengrenze meldet bei schon zu langen Texten dasselbe wie vorher: sie dürfen nicht weiter wachsen.
+  if (neu.kurztext.length > Math.max(WERKSTATT_GESCHICHTE.max, original.kurztext.length)) fehler.push("Geschichte ist zu lang");
+  if (neu.kurzzeile.length > Math.max(WERKSTATT_GESCHICHTE.zeileMax, original.kurzzeile.length)) fehler.push("Zeitungszeile ist zu lang");
+  return [...new Set(fehler)];
+}
+
+/**
  * Volle Prüfung eines Vorschlags aus dem Ordner: Werte, Stufen, Belege (wörtlich aus Ramonas Text) und Name.
  * `namen` sind alle Spieler des Spiels plus die anderen Vorschläge. Namenstreffer sind beim Einspielen Fehler,
  * beim Anzeigen nur Hinweise (sonst verschwände ein Vorschlag, sobald die Figur im Spiel steht).

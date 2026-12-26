@@ -212,7 +212,7 @@ export function baueReihe(
       gedruckt ??
       fuelle(baueLage(saison, tag, vorher8, zitiert, versuch), nebenSaison ? baueLage(nebenSaison, nebenSaison.tage[i]!, vorher8, zitiert, versuch) : null, vorige).map(({ k, platz }) => {
         // Im Aufmacher über einen Spieler steht, wer das ist; sonst nirgends.
-        const lore = saison.auswahlNeu && platz === "A" && k.spieler.length === 1 ? loreKurzFuer(k.spieler[0]!) : null;
+        const lore = saison.auswahlNeu && platz === "A" && k.spieler.length === 1 ? (saison.spieler(k.spieler[0]!)?.roh.lore?.kurz ?? loreKurzFuer(k.spieler[0]!)) : null;
         return mitPortraets(
           {
             ...ohneDoppelte(k, platz),

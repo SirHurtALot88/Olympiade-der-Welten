@@ -70,6 +70,16 @@ Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argumen
 - Am PC fehlen die Bilder eigener Figuren (der Abgleich holt das Volume nicht).
 - Neue Figuren haben noch keine Pixel-Figur in der Arena (PixelLab braucht Chris' Freigabe).
 
+## Alle Spieler (vorhandene ändern)
+
+Chris, 26.12.: „das fehlt noch für bestehende spieler mit ner liste aus der man wählen kann wo dann das fenster aufgeht und man die auch editieren könnte wenn man denn willl“. Reiter „Alle Spieler“ (`app/werkstatt/BestandListe.tsx`, `lib/werkstatt/bestand.ts`, `/api/werkstatt/bestand[/id]`).
+
+- Ansehen und Durchklicken speichert nichts. Eine abweichende Klasse springt nicht um: sie wird erst aus den Werten neu bestimmt, wenn ein Wert geändert ist.
+- Gespeichert werden nur die Abweichungen (`<Ordner der SQLite>/werkstatt/bestand.json`). „Freischalten“ kopiert sie nach `freigeschaltet.json` (Feld `bestand`) und zählt `stand` hoch; „Original zurückholen“ entfernt beides.
+- Gilt nur für neue Spiele, auch für ihre Grundwerte (`mitGeaendertenSpielern` schon beim Anlegen, weil spätere Schreibwege Grundwerte nicht ändern dürfen). Laufende Spiele bleiben unverändert.
+- Disziplinwerte, Rating und Potenzial gehen als **Differenz** neu minus alt auf die gespeicherten Zahlen (`bestand-anwenden.ts`), weil diese bei den meisten Spielern von der Ligaformel abweichen. Marktwert und Gehalt nur für diesen Spieler und nur bei geänderten Werten oder Eigenschaften.
+- Größe: Liste und Arena zeigen Chris' Größen-Blatt (`oly-player-groesse.json`, `spielerGroesse`); eine geänderte Größe gilt für Blatt und Attributblock zugleich.
+
 ## Was fehlt uns?
 
 Zweiter Reiter in der Werkstatt (`lib/werkstatt/luecken.ts`, `GET /api/werkstatt/luecken`): seltene Rassen, Unterklassen und Rollen sowie die Ecke jeder Werkstatt-Figur. Nur Anregung, nie Werte verbiegen.

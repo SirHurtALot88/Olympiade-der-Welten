@@ -41,7 +41,7 @@
 .ww-hiess{color:var(--ww-gold);font-size:16px}
 .ww-hiess span{color:var(--ww-mut)}
 .oly-werkstatt .ww-marken{margin-top:6px}
-.oly-werkstatt .ww-felder{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,.75fr) minmax(0,1.55fr) minmax(0,1.7fr);gap:7px}
+.oly-werkstatt .ww-felder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .ww-felder label,.ww-lab{color:var(--ww-mut);font-size:14.5px;display:block}
 .oly-werkstatt .ww-felder select{color:var(--ww-ink);font-size:16px;padding:6px 4px}
 .oly-werkstatt .ww-reihe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-left:112px;position:relative}
@@ -321,3 +321,16 @@
   font-weight: 700;
   color: var(--ww-gold);
 }
+
+/* Alle Spieler: die Liste scrollt, Suche und Filter bleiben stehen. */
+.ww-bestand{overflow:hidden}
+.oly-werkstatt .ww-suche{width:100%;font:inherit;color:inherit;background:var(--ww-p2);border:1px solid var(--ww-l);border-radius:7px;padding:7px 10px}
+.oly-werkstatt .ww-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.oly-werkstatt .ww-filter select{font-size:15px;padding:5px 4px}
+.ww-filter label{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--ww-mut);cursor:pointer}
+.ww-treffer{color:var(--ww-mut);font-size:14.5px}
+.oly-werkstatt .ww-zeilen{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.ww-bestand img.ww-pic{object-fit:cover;object-position:top}
+.ww-bestand .ww-q b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ww-pruef>.ww-leer{grid-column:2/-1}
+@media(max-width:1250px){.oly-werkstatt .ww-bestand{flex-direction:column;overflow:visible}.oly-werkstatt .ww-zeilen{flex-direction:row;overflow-x:auto}.ww-pruef>.ww-leer{grid-column:auto}}

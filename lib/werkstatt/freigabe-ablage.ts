@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { schreibeJsonSicher, standDatei } from "@/lib/werkstatt/ablage";
+import { schreibeJsonSicher, standDatei, type WerkstattAenderungen } from "@/lib/werkstatt/ablage";
 import type { WerkstattBeziehung, WerkstattWerte } from "@/lib/werkstatt/typen";
 
 export type Freigabe = {
@@ -22,7 +22,9 @@ export type Freigabe = {
   von: string;
   zurueckgezogenAm?: string;
 };
-export type FreigabeAblage = { version: 1; stand: number; figuren: Record<string, Freigabe> };
+/** Freigeschaltete Änderung an einem Spieler, der schon in der Spielerliste steht; die Liste selbst bleibt unberührt. */
+export type BestandFreigabe = { aenderungen: WerkstattAenderungen; am: string; von: string };
+export type FreigabeAblage = { version: 1; stand: number; figuren: Record<string, Freigabe>; bestand?: Record<string, BestandFreigabe> };
 
 const ordner = () => path.dirname(standDatei());
 const ablageDatei = () => path.join(ordner(), "freigeschaltet.json");

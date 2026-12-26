@@ -1,0 +1,183 @@
+/**
+ * Spieler, die schon im Spiel sind, in der Werkstatt ansehen und ändern (Chris, 26.12.). Die Spielerliste im Repo bleibt,
+ * wie sie ist: gespeichert werden nur die Abweichungen (`<Volume>/werkstatt/bestand.json`), ins Spiel kommen sie erst mit
+ * dem Freischalten und nur in neue Spiele (`freigabe-spiel.ts`). Ansehen schreibt nichts. NUR SERVER.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
+import type { Player } from "@/lib/data/olyDataTypes";
+import { spielerGroesse } from "@/lib/data/playerSizeData";
+import { loreKurzFuer, loreTextFuer } from "@/lib/lore/spieler-lore";
+import { mitAenderungen, schreibeJsonSicher, standDatei, unterschied, type WerkstattAenderungen } from "@/lib/werkstatt/ablage";
+import { spielerMitAenderungen } from "@/lib/werkstatt/bestand-anwenden";
+import { leseFreigaben, schreibeFreigaben, type FreigabeAblage } from "@/lib/werkstatt/freigabe-ablage";
+import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
+import { neueFehler } from "@/lib/werkstatt/pruefung";
+import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
+import { calculateDynamicClassScores } from "@/lib/training/class-progression-config";
+import {
+  WERKSTATT_ATTRIBUTE,
+  type WerkstattBestandAktion,
+  type WerkstattEintrag,
+  type WerkstattListenSpieler,
+  type WerkstattRechnung,
+  type WerkstattWerte,
+} from "@/lib/werkstatt/typen";
+
+type Entwurf = { aenderungen: WerkstattAenderungen; am: string; von: string };
+type Ablage = { version: 1; spieler: Record<string, Entwurf> };
+
+const datei = () => path.join(path.dirname(standDatei()), "bestand.json");
+
+function lese(): Ablage {
+  try {
+    // Eine kaputte Datei wirft: lieber laut scheitern als sie durch eine leere ersetzen.
+    return JSON.parse(fs.readFileSync(datei(), "utf8")) as Ablage;
+  } catch (fehler) {
+    if ((fehler as NodeJS.ErrnoException).code === "ENOENT") return { version: 1, spieler: {} };
+    throw fehler;
+  }
+}
+
+let nachId: Map<string, Player> | null = null;
+const spielerVon = (id: string): Player | undefined => (nachId ??= new Map(werkstattBestand().map((p) => [p.id, p]))).get(id);
+
+/** Der Spieler, wie er heute in der Liste steht, in der Form der Werkstatt-Werte. */
+export function werteVon(p: Player): WerkstattWerte {
+  const blatt = (p.attributeSheetStats ?? {}) as Partial<Record<string, number>>;
+  return {
+    race: p.race,
+    alignment: p.alignment ?? "",
+    gender: p.gender ?? "",
+    height: spielerGroesse(p) ?? 0,
+    subclasses: [...(p.subclasses ?? [])],
+    traitsPositive: [...p.traitsPositive],
+    traitsNegative: [...p.traitsNegative],
+    attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, blatt[a] ?? 0])) as WerkstattWerte["attributes"],
+    kurztext: loreTextFuer(p.id) ?? p.flavorDe ?? "",
+    kurzzeile: loreKurzFuer(p.id) ?? "",
+    persoenlichkeit: { ...p.persoenlichkeit },
+  };
+}
+
+const bildVon = (p: Player, variant: "thumb" | "default") => getPlayerPortraitBrowserUrl(p.id, p.portraitUrl, p.portraitPath, { variant });
+
+function standVon(entwurf: Entwurf | undefined, freigaben: FreigabeAblage, id: string): WerkstattListenSpieler["stand"] {
+  const frei = freigaben.bestand?.[id];
+  const gleich = JSON.stringify(entwurf?.aenderungen ?? {}) === JSON.stringify(frei?.aenderungen ?? {});
+  return !gleich ? "geaendert" : frei ? "freigeschaltet" : "";
+}
+
+/** Alle Spieler der Liste, schlank für die Auswahl. Freigeschaltete neue Figuren stehen in der Warteschlange, nicht hier. */
+export function listeBestand(): WerkstattListenSpieler[] {
+  const entwuerfe = lese().spieler;
+  const freigaben = leseFreigaben();
+  return werkstattBestand().map((p) => {
+    const e = entwuerfe[p.id];
+    const a = e?.aenderungen ?? freigaben.bestand?.[p.id]?.aenderungen;
+    return {
+      id: p.id,
+      name: p.name,
+      rasse: a?.race ?? p.race,
+      klasse: a?.attributes ? spielerMitAenderungen(p, { attributes: a.attributes }).className : p.className,
+      groesse: a?.height ?? spielerGroesse(p) ?? 0,
+      marktwert: p.marketValue,
+      bild: bildVon(p, "thumb"),
+      stand: standVon(e, freigaben, p.id),
+    };
+  });
+}
+
+export function ladeBestandEintrag(id: string): WerkstattEintrag | null {
+  const p = spielerVon(id);
+  if (!p) return null;
+  const freigaben = leseFreigaben();
+  const frei = freigaben.bestand?.[id];
+  const vorschlag = werteVon(p);
+  const werte = mitAenderungen(vorschlag, lese().spieler[id]?.aenderungen);
+  const bild = bildVon(p, "default");
+  return {
+    id,
+    eigen: null,
+    bestand: { klasse: p.className },
+    von: "",
+    wunsch: null,
+    vorschlagWerte: {},
+    name: p.name,
+    nameRamona: null,
+    nameGrund: null,
+    bildUrl: bild,
+    bildKleinUrl: bildVon(p, "thumb"),
+    originalText: "",
+    bildPrompt: "",
+    ort: null,
+    beziehungen: [],
+    persoenlichkeitGrund: [],
+    vergleich: [],
+    vergleichSchnitt: {},
+    uebersetzt: [],
+    unsicher: [],
+    abgeleitet: [],
+    belege: [],
+    vorschlag,
+    werte,
+    status: "geprueft",
+    geaendert: JSON.stringify(werte) !== JSON.stringify(vorschlag),
+    neuEingespielt: false,
+    hinweise: [],
+    freigabe: frei ? { am: frei.am, playerId: id, veraltet: standVon(lese().spieler[id], freigaben, id) === "geaendert" } : null,
+  };
+}
+
+export type BestandErgebnis = { ok: true; eintrag: WerkstattEintrag } | { ok: false; status: 400 | 404; fehler: string[] };
+
+export function aendereBestand(id: string, aktion: WerkstattBestandAktion, werte: WerkstattWerte | undefined, von: string): BestandErgebnis {
+  const p = spielerVon(id);
+  if (!p) return { ok: false, status: 404, fehler: ["Spieler nicht gefunden"] };
+  const vorschlag = werteVon(p);
+  const ablage = lese();
+  if (aktion === "original") {
+    delete ablage.spieler[id];
+  } else if (werte) {
+    const fehler = neueFehler(vorschlag, werte, werkstattListen());
+    if (fehler.length) return { ok: false, status: 400, fehler };
+    const aenderungen = unterschied(vorschlag, werte);
+    // Wieder wie vorher heißt: kein Eintrag, der Spieler gilt als unverändert.
+    if (Object.keys(aenderungen).length) ablage.spieler[id] = { aenderungen, am: new Date().toISOString(), von };
+    else delete ablage.spieler[id];
+  }
+  if (aktion === "original" || werte) schreibeJsonSicher(datei(), ablage);
+
+  if (aktion !== "speichern") {
+    const freigaben = leseFreigaben();
+    const bestand = { ...freigaben.bestand };
+    const neu = aktion === "freischalten" ? ablage.spieler[id]?.aenderungen : undefined;
+    if (neu) bestand[id] = { aenderungen: neu, am: new Date().toISOString(), von };
+    else delete bestand[id];
+    // Nur ein echter Wechsel ist eine neue Ausgabe der Spielerliste.
+    if (neu || freigaben.bestand?.[id]) schreibeFreigaben({ ...freigaben, stand: freigaben.stand + 1, bestand });
+  }
+  return { ok: true, eintrag: ladeBestandEintrag(id)! };
+}
+
+/** Marktwert, Gehalt und Disziplinen eines Spielers mit den eingestellten Werten. Rechnet nur. */
+export function rechneBestand(id: string, werte: WerkstattWerte): WerkstattRechnung | null {
+  const p = spielerVon(id);
+  if (!p) return null;
+  const s = spielerMitAenderungen(p, unterschied(werteVon(p), werte));
+  const alle = werkstattBestand();
+  return {
+    marktwert: s.marketValue,
+    gehalt: s.salaryDemand,
+    rangMarktwert: alle.filter((x) => x.id !== id && x.marketValue > s.marketValue).length + 1,
+    vonSpielern: alle.length,
+    besteDisziplinen: Object.entries(s.disciplineRatings)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([d, wert]) => ({ name: officialDisciplineWeightLabels[d as keyof typeof officialDisciplineWeightLabels] ?? d, wert })),
+    klasseNachWerten: calculateDynamicClassScores({ ...werte.attributes }).slice(0, 3).map((k) => k.className),
+    andereSpieler: { verschoben: 0, groessteAenderung: 0 },
+  };
+}

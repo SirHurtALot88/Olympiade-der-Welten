@@ -1400,6 +1400,9 @@ export type Player = {
   traitsNegative: string[];
   /** Festgelegte Persönlichkeits-Achsen (Spieler-Werkstatt, 26.12.); sie gehen vor der Herleitung. Alte Spieler haben das Feld nicht. */
   persoenlichkeit?: import("@/lib/persoenlichkeit/persoenlichkeit-kern").PersoenlichkeitsFestlegung;
+  /** In der Spieler-Werkstatt geändert: Größe (1 bis 10) und eigene Geschichte gehen den gemeinsamen Dateien vor. */
+  groesse?: number;
+  lore?: { text?: string; kurz?: string };
   coreStats: {
     pow: number;
     spe: number;

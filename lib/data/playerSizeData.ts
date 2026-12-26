@@ -31,3 +31,11 @@ export function getPlayerGroesse(name: string): number | null {
 export function stehtImGroessenBlatt(name: string): boolean {
   return groesseByNormalizedName.has(normalizeName(name));
 }
+
+/**
+ * Die Figurengröße eines Spielers im Spiel: die in der Werkstatt geänderte, sonst Chris' Größen-Blatt. Werkstatt-Figuren
+ * stehen nicht im Blatt, ihre Größe liegt am Spieler.
+ */
+export function spielerGroesse(player: { name: string; groesse?: number; attributeSheetStats?: { height?: number | null } | null }): number | null {
+  return player.groesse ?? (stehtImGroessenBlatt(player.name) ? getPlayerGroesse(player.name) : (player.attributeSheetStats?.height ?? null));
+}

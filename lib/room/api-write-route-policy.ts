@@ -41,6 +41,12 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Spieler-Werkstatt: schreibt nur die Freigabe-Ablage für neue Spiele, keinen Spielstand, kein Raum. Nur Chris, sonst 403.",
   },
   {
+    routePath: "werkstatt/bestand/[id]",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: speichert Änderungen an vorhandenen Spielern in eigenen Dateien, keinen Spielstand, kein Raum. Nur Chris, sonst 403.",
+  },
+  {
     routePath: "werkstatt/pruefung",
     methods: ["POST"],
     policy: "allowlisted",

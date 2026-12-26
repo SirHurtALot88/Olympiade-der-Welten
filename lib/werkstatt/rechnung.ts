@@ -42,6 +42,9 @@ function basis() {
   return grundlage;
 }
 
+/** Rangvergleich über die ganze Spielerliste (Disziplinformel). */
+export const bestandsKontext = (): LeagueRankContext => basis().kontext;
+
 /** Eignungen, Marktwert und Gehalt einer Figur, gemessen am Spieler-Bestand. Werkstatt-Anzeige und neues Spiel nutzen dasselbe. */
 export function werkstattWirtschaft(werte: WerkstattWerte) {
   const spieler = werkstattBestand();

@@ -24,10 +24,12 @@ import "@/app/foundation/spielerprofil/charakter/charakter.css";
 const vz = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 export function PersoenlichkeitsNetz({
-  werte, gruende, onChange, onZeig, eigen,
+  werte, gruende, onChange, onZeig, eigen, klasse,
 }: {
   /** Selbst angelegte Figur: kein Text als Vorlage. */
   eigen?: boolean;
+  /** Spieler, die schon im Spiel sind, behalten ihre Klasse, bis sich Werte ändern. */
+  klasse?: string;
   werte: WerkstattWerte;
   gruende: WerkstattAchsenGrund[];
   onChange: (persoenlichkeit: WerkstattWerte["persoenlichkeit"]) => void;
@@ -37,7 +39,7 @@ export function PersoenlichkeitsNetz({
   const herleitung = persoenlichkeitsHerleitung({
     traitsPositive: werte.traitsPositive,
     traitsNegative: werte.traitsNegative,
-    className: klasseAusWerten(werte),
+    className: klasse ?? klasseAusWerten(werte),
     subclasses: werte.subclasses,
     alignment: werte.alignment,
     attributeSheetStats: { ...werte.attributes },

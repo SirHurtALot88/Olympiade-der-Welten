@@ -50,7 +50,7 @@ export type WerkstattAchsenGrund = { feld: PersoenlichkeitsWert; wert: number; z
 
 export const WERKSTATT_GESCHICHTE = { min: 250, max: 450, zeileMax: 90 } as const;
 /** Größe 1 bis 10, „etwa wie“. Chris 26.12.: „zwerge haben größe 3“, „orks 6 7 tauren“. */
-export const WERKSTATT_GROESSEN = ["Maus", "Katze", "Zwerg", "kleiner Mensch", "Mensch", "großer Mensch, Ork", "Tauren", "Oger", "Haus", "riesig"] as const;
+export const WERKSTATT_GROESSEN = ["Maus", "Katze", "Zwerg", "kleiner Mensch", "Mensch", "großer Mensch, Ork", "Tauren", "Oger", "Drache", "riesig"] as const;
 export type WerkstattOrt = { ort: string; grund: string };
 /** Wunsch zum Start aus dem Text; belegt `start` vor. */
 export type WerkstattWunsch = { alter?: number; potenzial?: string; entwicklung?: string; grund?: string };
@@ -172,6 +172,21 @@ export type WerkstattEintrag = {
   hinweise: string[];
   /** Freischalt-Stand (`lib/werkstatt/freigabe.ts`); fehlt oder `null` = noch in keinem Spiel. */
   freigabe?: { am: string; playerId: string; veraltet: boolean } | null;
+  /** Nur bei Spielern, die schon im Spiel sind: ihre heutige Klasse (sie springt erst um, wenn sich Werte ändern). */
+  bestand?: { klasse: string } | null;
 };
+
+/** Zeile der Liste „Alle Spieler“. `stand`: unverändert, geändert (noch nicht freigeschaltet) oder für neue Spiele freigeschaltet. */
+export type WerkstattListenSpieler = {
+  id: string;
+  name: string;
+  rasse: string;
+  klasse: string;
+  groesse: number;
+  marktwert: number;
+  bild: string | null;
+  stand: "" | "geaendert" | "freigeschaltet";
+};
+export type WerkstattBestandAktion = "speichern" | "freischalten" | "original";
 
 export type WerkstattAktion = "speichern" | "geprueft" | "zurueckstellen" | "oeffnen" | "zuruecksetzen";

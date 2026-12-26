@@ -227,11 +227,13 @@ export function createPersistenceService(): PersistenceService {
     },
     createFreshSeasonOneSave(input) {
       const status = input?.status ?? "active";
+      const seedData = loadFreshSeasonOneSeedData();
+      if (input?.spielerAnpassen) seedData.players = input.spielerAnpassen(seedData.players);
       const save = saveRepository.createSaveFromSeed({
         saveId: input?.saveId ?? createFreshSeasonOneSaveId(),
         name: input?.name ?? `Season 1 Teststart ${formatGermanDateTime(new Date())}`,
         status,
-        seedData: loadFreshSeasonOneSeedData(),
+        seedData,
         ownerId: input?.ownerId,
       });
       const taggedSave = saveRepository.saveGameState({
