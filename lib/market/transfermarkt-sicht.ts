@@ -19,8 +19,6 @@
  * Gleichstand entscheidet der Name
  * (und danach die Spieler-Id), nie ein wahrer Wert.
  */
-import { achsenWert } from "@/lib/foundation/achsen-schnitt";
-import { bereichSpanneRelativ, type BereichSkala } from "@/lib/foundation/bereich-relativ";
 import {
   buildTransfermarktScoutedAttributeRows,
   normalizeTransfermarktScoutingLevel,
@@ -177,19 +175,12 @@ function achseSicht(achse: MarktAchse, tier: TransfermarktRatingTier | null, stu
  * Baut die sichtbare Sicht. Liest vom Feed-Eintrag nur Felder, die ohnehin für die Anzeige freigegeben sind
  * (Schätzungen, Tier-Bereiche nach Scouting-Stufe, aufgedeckte Attribute).
  */
-export function baueSpielerSicht(
-  item: TransfermarktFreeAgentItem,
-  optionen?: {
-    nebelAus?: boolean;
-    /** Bereichswerte wie im Spielerprofil zeigen (relativ zur Welt); `spieler` liefert den Schnitt der drei Attribute. */
-    bereich?: { skala: BereichSkala; spieler?: Parameters<typeof achsenWert>[0] };
-  },
-): SpielerSicht {
+export function baueSpielerSicht(item: TransfermarktFreeAgentItem, optionen?: { nebelAus?: boolean }): SpielerSicht {
   // Nebel aus (Einstellung): jeder Spieler zählt als voll gescoutet, die Sicht zeigt exakte Werte.
   const stufe = optionen?.nebelAus ? 5 : normalizeTransfermarktScoutingLevel(item.scoutingLevel);
 
   // SCOUTING-SPANNEN (Chris 22.12.): dann gelten nur die Spannen dieses Teams, nicht die Stufen aus dem Büro.
-  if (!optionen?.nebelAus && item.scoutSpannen) return baueSpannenSicht(item, item.scoutSpannen, stufe, optionen?.bereich?.skala);
+  if (!optionen?.nebelAus && item.scoutSpannen) return baueSpannenSicht(item, item.scoutSpannen, stufe);
 
   const schaetzungen: Record<string, number> = {};
   for (const eintrag of item.topDisciplineScores ?? []) {
@@ -199,18 +190,11 @@ export function baueSpielerSicht(
   const disziplinen: Record<string, SichtWert> = {};
   for (const [id, wert] of Object.entries(schaetzungen)) disziplinen[id] = baueSichtWert(wert, stufe);
 
-  const bereich = optionen?.bereich;
-  // Nur wo schon bisher eine Zahl stand, steht die umgerechnete (Schnitt der Attribute wie im Profil).
-  const summe = (achse: MarktAchse) => {
-    const gezeigt = item[achse];
-    if (!bereich || typeof gezeigt !== "number") return gezeigt;
-    return bereich.skala(achsenWert(bereich.spieler, achse) ?? gezeigt);
-  };
   const achsen = {
-    pow: achseSicht("pow", item.powTier, stufe, summe("pow")),
-    spe: achseSicht("spe", item.speTier, stufe, summe("spe")),
-    men: achseSicht("men", item.menTier, stufe, summe("men")),
-    soc: achseSicht("soc", item.socTier, stufe, summe("soc")),
+    pow: achseSicht("pow", item.powTier, stufe, item.pow),
+    spe: achseSicht("spe", item.speTier, stufe, item.spe),
+    men: achseSicht("men", item.menTier, stufe, item.men),
+    soc: achseSicht("soc", item.socTier, stufe, item.soc),
   } satisfies Record<MarktAchse, SichtAchse>;
 
   const ratings = attributRatings(item);
@@ -268,15 +252,9 @@ export function achseAusSpanne(achse: MarktAchse, spanne: Spanne | null | undefi
   return { achse, summe: mitte, anzeige: wert?.text ?? null, sortWert: tierBereichSortWert(mitte == null ? null : getTransfermarktTierFromPoints(mitte)), exakt: wert?.exakt ?? false };
 }
 
-function baueSpannenSicht(item: TransfermarktFreeAgentItem, spannen: ScoutListenSicht, stufe: number, skala?: BereichSkala): SpielerSicht {
+function baueSpannenSicht(item: TransfermarktFreeAgentItem, spannen: ScoutListenSicht, stufe: number): SpielerSicht {
   const disziplinen = Object.fromEntries(Object.entries(spannen.disziplinen).map(([id, spanne]) => [id, sichtWertAusSpanne(spanne)]));
-  const achsen = Object.fromEntries(
-    MARKT_ACHSEN.map((achse) => {
-      // Mit Skala: die Spanne um den Schnitt der Attribute, umgerechnet wie im Profil.
-      const spanne = skala ? spannen.attributAchsen[achse] : spannen.achsen[achse];
-      return [achse, achseAusSpanne(achse, spanne && skala ? bereichSpanneRelativ(skala, spanne) : spanne)];
-    }),
-  ) as Record<MarktAchse, SichtAchse>;
+  const achsen = Object.fromEntries(MARKT_ACHSEN.map((achse) => [achse, achseAusSpanne(achse, spannen.achsen[achse])])) as Record<MarktAchse, SichtAchse>;
   const attribute: Record<string, SichtAttribut> = {};
   // Aufdeck-Plan nur noch für die Beschriftungen und die Reihenfolge; was bekannt ist, sagen die Spannen.
   for (const reihe of buildTransfermarktScoutedAttributeRows({ ratings: attributRatings(item), scoutingLevel: 4, playerId: item.playerId })) {

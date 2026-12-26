@@ -7,8 +7,6 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
-import { achsenWert } from "@/lib/foundation/achsen-schnitt";
-import { bereichRelativ, bereichSkalaFuer, bereichSpanneRelativ } from "@/lib/foundation/bereich-relativ";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { scoutPotenzialAnzeige } from "@/lib/foundation/potenzial-anzeige";
@@ -311,9 +309,7 @@ const ACHSEN_LISTE = ["pow", "spe", "men", "soc"] as const;
 
 type KaderWerte = { namen: Map<string, string>; nachAchse: Record<ScoutAchse, Array<{ id: string; wert: number }>> };
 
-/** Eigene Kaderwerte für den Vergleich am Fund: dieselben Zahlen wie auf den Karten (Schnitt der Attribute, relativ, Chris 25.12.). */
 function baueKaderWerte(gameState: GameState, teamId: string, spieler: ReadonlyMap<string, Player>): KaderWerte {
-  const skala = bereichSkalaFuer(gameState);
   const nachAchse = { pow: [], spe: [], men: [], soc: [] } as KaderWerte["nachAchse"];
   const namen = new Map<string, string>();
   for (const eintrag of gameState.rosters ?? []) {
@@ -321,7 +317,7 @@ function baueKaderWerte(gameState: GameState, teamId: string, spieler: ReadonlyM
     const player = spieler.get(eintrag.playerId);
     if (!player) continue;
     namen.set(player.id, player.name);
-    for (const achse of ACHSEN_LISTE) nachAchse[achse].push({ id: player.id, wert: bereichRelativ(skala, player, achse) ?? 0 });
+    for (const achse of ACHSEN_LISTE) nachAchse[achse].push({ id: player.id, wert: player.coreStats?.[achse] ?? 0 });
   }
   for (const achse of ACHSEN_LISTE) nachAchse[achse].sort((a, b) => b.wert - a.wert);
   return { namen, nachAchse };
@@ -372,26 +368,6 @@ function achsenWerte(gameState: GameState, player: Player, wissensStufe: number,
   return aus;
 }
 
-/**
- * Die Bereiche, wie die Fundliste sie ZEIGT: wie im Spielerprofil (Schnitt der Attribute, relativ zur Welt, Chris 25.12.).
- * `roh` (aus `spielerEinschaetzungFuer`) bleibt für Stärke, Potenzial und Kader-Vergleich; das sind Rechnungen.
- */
-function achsenAnzeige(gameState: GameState, teamId: string, player: Player, wissensStufe: number, eigen: boolean, roh: ScoutFundZeile["achsen"]): ScoutFundZeile["achsen"] {
-  const nebelAus = isScoutingNebelAus(gameState);
-  const skala = bereichSkalaFuer(gameState);
-  const spannen = !nebelAus && scoutNurSpannen(gameState, teamId, player.id) ? scoutSichtFuer(gameState, teamId, player).attributAchsen : null;
-  const aus = {} as ScoutFundZeile["achsen"];
-  for (const achse of ACHSEN_NEBEL) {
-    const stufe = sichtbarerBereich(achsenWert(player, achse) ?? 0, eigen ? 5 : wissensStufe, nebelAus);
-    const spanne = spannen?.[achse];
-    const { von, bis } = bereichSpanneRelativ(skala, spanne ?? stufe);
-    const exakt = spanne ? spanne.exakt : roh[achse].exakt;
-    const mitte = (von + bis) / 2;
-    aus[achse] = { von, bis, exakt, mitte, farbe: spanne ? mitte : von, text: exakt ? String(von) : `${von}–${bis}` };
-  }
-  return aus;
-}
-
 /** Stärke heute (CA) als Spanne aus den gezeigten Achsen-Bereichen: Untergrenzen gegen Obergrenzen. */
 function heuteSpanne(achsen: ScoutFundZeile["achsen"]): { von: number; bis: number } {
   const ca = (feld: "von" | "bis") => Math.round(computeCurrentAbilityScore({ pow: achsen.pow[feld], spe: achsen.spe[feld], men: achsen.men[feld], soc: achsen.soc[feld] }) ?? 0);
@@ -435,8 +411,7 @@ export function spielerEinschaetzungFuer(gameState: GameState, teamId: string, p
 function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, fund: ScoutFund, knapp: boolean, spieler: ReadonlyMap<string, Player>, vergeben: ReadonlySet<string>, wunschliste: ReadonlySet<string>, kader: KaderWerte): ScoutFundZeile | null {
   const player = spieler.get(fund.playerId);
   if (!player) return null;
-  const { wissenProzent, wissensStufe, eigen, achsen: achsenRoh, potenzial, alterAnzeige } = spielerEinschaetzungFuer(gameState, teamId, player);
-  const achsen = achsenAnzeige(gameState, teamId, player, wissensStufe, eigen, achsenRoh);
+  const { wissenProzent, wissensStufe, achsen, potenzial, alterAnzeige } = spielerEinschaetzungFuer(gameState, teamId, player);
   return {
     auftragId: auftrag.id,
     playerId: player.id,
@@ -463,7 +438,6 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     aufWunschliste: wunschliste.has(player.id),
     vergleich: (() => {
       const achse = scoutLeitachse(auftrag);
-      // Rang, Zuwachs, Bester und Sechster aus denselben Zahlen, die am Fund und auf den eigenen Karten stehen.
       return vergleichFuer(kader, achse, achse ? achsen[achse].mitte : 0);
     })(),
   };

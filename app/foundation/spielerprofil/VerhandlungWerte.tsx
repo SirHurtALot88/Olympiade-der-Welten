@@ -20,11 +20,8 @@ export function VerhandlungWerte({ data, modell }: { data: PlayerDetailDrawerDat
     <div className="vf-attr" data-testid="verhandlung-attribute">
       {ACHSEN.map((achse) => {
         // Bereichs-Schnitt im selben Farbschema wie die Attribute (Chris 22.12.); im Nebel Bereich mit gestricheltem Rahmen.
-        // Wie im Überblick relativ zur Welt (Chris 25.12.); im Nebel die Grenzen der Stufe umgerechnet.
-        const roh = achsenWert(spieler, achse.id);
-        const grob = modell.nebel ? grobBereich(roh, modell.nebelBreite) : null;
-        const bereich = modell.nebel ? (grob ? grob.split("–").map((t) => String(Math.round(modell.staerkeRelativ(Number(t))))).join("–") : "?") : null;
-        const schnitt = modell.nebel || roh == null ? null : modell.staerkeRelativ(roh);
+        const bereich = modell.nebel ? (grobBereich(achsenWert(spieler, achse.id), modell.nebelBreite) ?? "?") : null;
+        const schnitt = modell.nebel ? null : achsenWert(spieler, achse.id);
         const unten = untergrenzeAusBereich(bereich);
         // Farbe im Vergleich mit der Liga (Chris 25.12.). Im Nebel nur vorgerechnete Grenzen, damit der Hover keinen Platz nennt.
         const massstab = bereichMassstab(modell, achse.id);

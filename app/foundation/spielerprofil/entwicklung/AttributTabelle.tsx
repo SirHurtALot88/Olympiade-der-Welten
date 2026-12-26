@@ -150,7 +150,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
   const jetztText = (achse: string | null, mittel: number | null) => {
     if (mittel != null) return de(mittel);
     const spanne = achse ? data.scoutSpannen?.attributAchsen[achse as "pow" | "spe" | "men" | "soc"] : undefined;
-    // Wie im Überblick auf die Skala der Stärke gestreckt (`AchsenSpanne` mit `relativ`).
+    // Spanne um den Attribut-Schnitt, auf die Skala der Stärke gestreckt.
     return spanne ? spanneText({ ...spanne, von: Math.round(modell.relativ(spanne.von)), bis: Math.round(modell.relativ(spanne.bis)) }) : "?";
   };
 

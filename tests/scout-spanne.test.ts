@@ -165,7 +165,7 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
   });
 });
 
-describe("Achsen als Schnitt der drei Attribute (Attribute-Kasten im Profil)", () => {
+describe("Achsen als Schnitt der drei Attribute (Potenzial-Ansichten im Profil)", () => {
   const attribute = ["power", "health", "determination"] as const;
 
   it("der Attribut-Schnitt liegt auf jeder Stufe in seiner Spanne, auch wenn der Disziplin-Schnitt weit weg ist", () => {
