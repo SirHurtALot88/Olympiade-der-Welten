@@ -37,9 +37,7 @@ const LIGA_NAME: Record<BestenLiga, string> = { liga1: "Liga 1", liga2: "Liga 2"
 const MEDAILLE = ["#f0c35a", "#cfd6df", "#d08d55"];
 
 function Wappen({ teamId, className }: { teamId: string; className: string }) {
-  const src = getStaticTeamLogoUrl(teamId);
-  // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img className={className} src={src} alt="" /> : <span className={className} />;
+  return <OptimizedMediaImage src={getStaticTeamLogoUrl(teamId) ?? undefined} alt="" className={className} fallback={<span className={`${className} db-ohne`}>{teamId}</span>} />;
 }
 
 function Zeichen({ id, name }: { id: string; name: string }) {
