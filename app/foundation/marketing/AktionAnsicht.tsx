@@ -15,7 +15,8 @@ import type { EreignisFolge } from "@/lib/ereignisse/typen";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 import { marketingAngebote, aktionsLage, werbetopfJeLiga, type MarketingAngebot } from "@/lib/marketing/marketing-aktionen";
-import { AKTIONS_BLOCK_LAENGE, aktionsWahlen, blockDesEintrags, blockEnde, blockStart, topfId } from "@/lib/marketing/marketing-aktionen-buch";
+import { aktionsGesichter } from "@/lib/marketing/marketing-aktionen-gesichter";
+import { AKTIONS_BLOCK_LAENGE, aktionVon, aktionsWahlen, blockDesEintrags, blockEnde, blockStart, topfId } from "@/lib/marketing/marketing-aktionen-buch";
 
 const MINUS = "−";
 const zahl = (x: number, stellen = 1) => Math.abs(x).toLocaleString("de-DE", { maximumFractionDigits: stellen });
@@ -103,10 +104,15 @@ export default function AktionAnsicht({ gameState, teamId, onAktion, kannSchreib
     if (!r.ok) setFehler(r.meldung || "Das hat nicht geklappt.");
   }
 
+  // Gesichter der Kader-Aktionen (nur Anzeige): wer schon als „Gesicht“ oder auf dem Trikot gezeigt wird, kommt nicht noch einmal vor.
+  const gezeigt = (id: "gesicht" | "trikot") =>
+    lage.gewaehlt && aktionVon(lage.gewaehlt) === id ? lage.gewaehlt.spielerId : angebote.find((a) => a.id === id)?.spielerId;
+  const gesichter = aktionsGesichter(gameState, teamId, lage.block, [gezeigt("gesicht"), gezeigt("trikot")].filter((x): x is string => Boolean(x)));
+
   function zeile(a: MarketingAngebot, verpasst: boolean) {
               const person = a.id === "gesicht" ? (a.spielerWahl?.find((w) => w.playerId === gesicht) ?? a.spielerWahl?.find((w) => w.playerId === a.spielerId) ?? null) : null;
               const folgen = person?.folgen ?? a.folgen;
-              const spielerId = person?.playerId ?? a.spielerId ?? null;
+              const spielerId = person?.playerId ?? a.spielerId ?? gesichter[a.id]?.playerId ?? null;
               return (
                 <div key={a.id} className={`mk-akt-zeile${verpasst ? " is-verpasst" : ""}`} data-testid={`mk-aktion-${a.id}`}>
                   <Bild gameState={gameState} teamId={teamId} spielerId={spielerId} />
@@ -116,6 +122,7 @@ export default function AktionAnsicht({ gameState, teamId, onAktion, kannSchreib
                       {a.nurJetzt ? <i className="mk-akt-jetzt">nur jetzt</i> : null}
                     </b>
                     <Wirkung folgen={folgen} preisZusatz={person?.preisZusatz ?? a.preisZusatz} />
+                    {gesichter[a.id] ? <small>{gesichter[a.id]!.satz}</small> : null}
                     {a.anlass ? <small>{a.anlass}</small> : null}
                     {!verpasst && a.id === "gesicht" && a.spielerWahl ? (
                       <label className="mk-akt-wahl">
@@ -167,10 +174,11 @@ export default function AktionAnsicht({ gameState, teamId, onAktion, kannSchreib
           {delegiert && !gewaehlt ? <p className="mk-akt-note">Diesen Bereich hast du an die KI abgegeben. Wählst du selbst vorher, gilt deine Wahl.</p> : null}
           {gewaehlt ? (
             <div className="mk-akt-zeile is-gewaehlt" data-testid="mk-aktion-gewaehlt">
-              <Bild gameState={gameState} teamId={teamId} spielerId={gewaehlt.spielerId} />
+              <Bild gameState={gameState} teamId={teamId} spielerId={gewaehlt.spielerId ?? gesichter[aktionVon(gewaehlt)]?.playerId} />
               <span className="mk-akt-text">
                 <b>{gewaehlt.titel}</b>
                 <em>Das ist passiert</em>
+                {gesichter[aktionVon(gewaehlt)] ? <small>{gesichter[aktionVon(gewaehlt)]!.satz}</small> : null}
                 <Wirkung folgen={gewaehlt.antwort?.wirkung ?? []} preisZusatz={gewaehlt.text?.[1]} />
                 <small>
                   {gewaehlt.antwort?.von === "ki" ? "Die KI hat gewählt" : "Deine Wahl"} am Spieltag {gewaehlt.spieltag}.

@@ -22,10 +22,12 @@ Code: `lib/marketing/marketing-aktionen*.ts`, `lib/resolve/marketing-aktionen.ts
 | Familientag | Fans +2 %, Kader Moral +1,5 | 0,8 C | immer |
 | Sponsorenabend | 1,6 C | Kader Moral −2 | immer |
 | Schulbesuch | Fans +1,5 %, Vorstandsvertrauen +0,1 | Kader Moral −1 | immer |
-| Sondertrikot | 2,5 C | Der Spieler fordert bei einem neuen Vertrag mit diesem Klub 10 % mehr Gehalt, bis Saisonende inklusive der Verlängerungen im Saisonwechsel | ein eigener Spieler lag im vorigen oder laufenden Abschnitt in einem Einsatz mindestens 3,5 PP über der Erwartung (gemessen: 3 bis 8 von 40 Klubs je Abschnitt) |
+| Sondertrikot | 2,5 C | Der Spieler fordert bei einem neuen Vertrag mit diesem Klub 10 % mehr Gehalt, bis zum ersten Spieltag der nächsten Saison | ein eigener Spieler lag im vorigen oder laufenden Abschnitt in einem Einsatz mindestens 3,5 PP über der Erwartung (gemessen: 3 bis 8 von 40 Klubs je Abschnitt) |
 | Fest vor dem Derby | Fans +3 %, Kader Moral +3 | 1,2 C | im Abschnitt steht noch ein Derby-Heimspiel an (dieselbe Erkennung wie die Arena) |
 
 Gesicht: derselbe Spieler erneut in der Saison bringt Geld und Fans halb, ab dem dritten Mal ein Viertel.
+
+Anzeige: Die Kader-Aktionen zeigen je einen anderen eigenen Spieler mit einem Satz nach Wesenszügen (`marketing-aktionen-gesichter.ts`); daran hängt keine Wirkung.
 
 Der Gehaltsaufschlag (Gesicht 5 %, Trikot 10 %, mehrere addieren sich) steckt in `lib/contracts/forderung-aufschlag.ts` (Zeile „Bekannter Name“), unabhängig von den Unterstempeln V4 und L2; Vorschau und Buchung der Verlängerung rufen dieselbe Funktion.
 

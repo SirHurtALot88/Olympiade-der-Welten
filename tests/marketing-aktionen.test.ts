@@ -10,6 +10,7 @@ import { forderungAufschlagEingabeFuer, wendeForderungAufschlagAn } from "@/lib/
 import { ereignisEintraege, ereignisMoralPunkte, ereignisKasseJeTeam } from "@/lib/ereignisse/buch";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
+import { aktionsGesichter } from "@/lib/marketing/marketing-aktionen-gesichter";
 import { marketingAktionenNachSpieltag, kiWaehltAktionen, rechneWerbetopfAb } from "@/lib/marketing/marketing-aktionen-takt";
 import { aktionsLage, marketingAngebote, werbetopfJeLiga, waehleMarketingAktion } from "@/lib/marketing/marketing-aktionen";
 import { blockEnde, blockVon, marketingGehaltsAufschlagFuer } from "@/lib/marketing/marketing-aktionen-buch";
@@ -308,5 +309,19 @@ describe("Werbetopf", () => {
     expect(summeKasse(nach, liga)).toBe(summeKasse(gs, liga));
     expect(kasse(nach, a)).toBeCloseTo(kasse(gs, a) + 2.8 - 0.93, 2);
     expect(kasse(nach, teamVon(gs, 2))).toBeCloseTo(kasse(gs, teamVon(gs, 2)) - 0.94, 2);
+  });
+});
+
+describe("Gesichter der Kader-Aktionen (nur Anzeige)", () => {
+  it("je Aktion ein anderer eigener Spieler, im Block gleichbleibend", () => {
+    const gs = stand();
+    const a = teamVon(gs, 0);
+    const kader = gs.rosters.filter((r) => r.teamId === a).map((r) => r.playerId);
+    const eins = aktionsGesichter(gs, a, 1, [kader[0]!]);
+    const ids = Object.values(eins).map((g) => g!.playerId);
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
+    expect(ids.every((id) => kader.includes(id) && id !== kader[0])).toBe(true);
+    expect(aktionsGesichter(amTag(gs, 3), a, 1, [kader[0]!])).toEqual(eins);
   });
 });

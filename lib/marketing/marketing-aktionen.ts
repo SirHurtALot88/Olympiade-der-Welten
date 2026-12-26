@@ -89,7 +89,7 @@ const kaderIds = (gameState: GameState, teamId: string) => gameState.rosters.fil
 const spielerName = (gameState: GameState, id: string) => gameState.players.find((p) => p.id === id)?.name ?? id;
 
 /** Der Preis beim Gehalt, als ein Satz (Anzeige; gebucht wird er ueber `marketingGehaltsAufschlagFuer`). */
-const gehaltsSatz = (name: string, anteil: number) => `${name} fordert beim nächsten Vertrag bei dir ${Math.round(anteil * 100)} % mehr Gehalt (bis nach dieser Saison).`;
+const gehaltsSatz = (name: string, anteil: number) => `${name} fordert beim nächsten Vertrag bei dir ${Math.round(anteil * 100)} % mehr Gehalt (gilt bis zum ersten Spieltag der nächsten Saison).`;
 
 const geld = (betrag: number, an: string): EreignisFolge => ({ art: "kasse", betrag: rund(-betrag), an });
 
