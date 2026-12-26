@@ -18,3 +18,15 @@ Chris, 26.12., wörtlich: „Ein Kalender in Wochen statt Tag für Tag? Ja, in W
 - Spieltag-Wochen ergeben sich aus dem Spielstand; niemand pflegt sie nach. `seasonState.kalender.erledigtBis` merkt nur die Halt-Wochen.
 - Ein gespielter Spieltag beendet die Pause davor. Wer Spieltag 1 oder den ersten Spieltag der Rückrunde bis zum Ende der Pause sperren will, muss das selbst tun (P4, P5).
 - Nie `seasonState.kalender` direkt lesen und keine neuen `GamePhase`-Werte.
+
+## Gemeinsame Halte (P3, `lib/season/kalender-halt.ts`)
+
+Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche dieser Woche an die KI abgegeben hat. Allein genügt ein Klick, ohne Klick geht nie etwas weiter. Bildschirme dazu gibt es noch nicht (P4 bis P6).
+
+- `kalenderHaltStand(gameState, raum?)`: `null` = gerade kein Halt. Sonst `woche`, `menschen` (`name`, `teamIds`, `status` fertig | offen | delegiert, `offline`), `wartetAuf`, `gesperrt` (`"draft"`). Rein, läuft im Browser und auf dem Server.
+- Schreiben nur über `POST /api/kalender/fertig` (`saveId`, `teamId`, `wocheNr`, `fertig`, dazu der Raum-Kontext). Antwort `weiter`, `wartetAuf`; 409 `woche_vorbei`, `draft_laeuft`, `kein_halt`.
+- Was beim Ende einer Woche passieren soll (P4 bis P6), hängt an `weiter: true` aus `meldeKalenderFertig`, nie an einem eigenen zweiten Weg.
+- Gemerkt je Team in `seasonState.kalender.fertig` (übersteht Neuladen, Wiederverbinden, neuen Raum).
+- Mensch = im Raum der Sitz; Teams eines Menschen, der nicht im Raum sitzt, zählen als abwesend und halten ohne Delegation auf. Ein Raum hat heute zwei Sitze, ein dritter Mensch zählt also als abwesend.
+- Bereiche je Woche (`bereicheDerWoche`): Preseason 1 Vorstand + Sponsor, 2 Käufe/Verträge, 3 Training + Gebäude + Kapitän; Winterpause Käufe/Verträge; Postseason 1 Taktik, 2 alle Bereiche (nur Voll KI wird nicht abgewartet), 3 Käufe/Verträge.
+- Solange der Startdraft offen ist, endet keine Woche. Ein noch offenes Playoff sperrt Postseason Woche 1 nicht (Aufgabe P6).
