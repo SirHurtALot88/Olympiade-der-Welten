@@ -112,7 +112,9 @@ describe("Ladeweg", () => {
   it("die Texte haengen nur am Server, der Browser bekommt je Akte nur die Texte dieses Spielers", () => {
     expect(laedtFest("data/source/spieler-lore\\.json")).toEqual(["lib/lore/spieler-lore.ts"]);
     // Der Arenabote druckt im Aufmacher die Kurzzeile. Er wird nur am Server gebaut: Route und Spieltagswechsel.
-    expect(laedtFest("lib/lore/spieler-lore").sort()).toEqual(["app/api/player/karriere/route.ts", "lib/zeitung/ausgabe.ts"]);
+    expect(laedtFest("lib/lore/spieler-lore").sort()).toEqual(["app/api/player/karriere/route.ts", "lib/werkstatt/bestand.ts", "lib/zeitung/ausgabe.ts"]);
+    // Die Werkstatt-Liste aller Spieler liest die Texte, haengt selbst aber nur an ihren Server-Routen.
+    expect(laedtFest("lib/werkstatt/bestand").filter((d) => !d.startsWith("app/api/werkstatt/"))).toEqual([]);
     expect(laedtFest("lib/zeitung/ausgabe").sort()).toEqual(["app/api/zeitung/route.ts", "lib/zeitung/archiv.ts"]);
     expect(laedtFest("lib/zeitung/archiv")).toEqual(["lib/season/matchday-progress-service.ts"]);
     // Auch nachgeladen (`import(...)`) darf der Browser die Texte nicht holen.
