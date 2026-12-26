@@ -26,12 +26,12 @@ const vz = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 export function PersoenlichkeitsNetz({
   werte, gruende, onChange, onZeig, eigen,
 }: {
-  /** Selbst angelegte Figur: kein Text von Ramona. */
+  /** Selbst angelegte Figur: kein Text als Vorlage. */
   eigen?: boolean;
   werte: WerkstattWerte;
   gruende: WerkstattAchsenGrund[];
   onChange: (persoenlichkeit: WerkstattWerte["persoenlichkeit"]) => void;
-  /** Zeigt die Textstelle zu einer Achse in Ramonas Text. */
+  /** Zeigt die Textstelle zu einer Achse in dem Text. */
   onZeig: (achse: string | null) => void;
 }) {
   const herleitung = persoenlichkeitsHerleitung({
@@ -90,7 +90,7 @@ export function PersoenlichkeitsNetz({
               <span>{name}</span>
               <button type="button" aria-label={`${name} weniger`} onClick={() => setze(neun[k] - 1)}>−</button>
               {fest ? (
-                <button type="button" className="ww-zahl" title={`${zitat ? `Ramona: „${zitat}“. ` : ""}Antippen: wieder aus den Eigenschaften rechnen`} onClick={freigeben}>{neun[k]}</button>
+                <button type="button" className="ww-zahl" title={`${zitat ? `Im Text: „${zitat}“. ` : ""}Antippen: wieder aus den Eigenschaften rechnen`} onClick={freigeben}>{neun[k]}</button>
               ) : (
                 <output title="Aus Eigenschaften und Werten gerechnet">{neun[k]}</output>
               )}
@@ -99,7 +99,7 @@ export function PersoenlichkeitsNetz({
           );
         })}
       </div>
-      <p className="ww-achsen-legende"><b>Gold</b>: festgelegt {eigen ? "von dir" : "nach Ramonas Text oder von dir"}, Antippen der Zahl gibt sie frei. Rest: aus Eigenschaften und Werten gerechnet.</p>
+      <p className="ww-achsen-legende"><b>Gold</b>: festgelegt {eigen ? "von dir" : "nach dem Text oder von dir"}, Antippen der Zahl gibt sie frei. Rest: aus Eigenschaften und Werten gerechnet.</p>
     </div>
   );
 }

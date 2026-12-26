@@ -1,6 +1,6 @@
 {
  "format": 1,
- "status": "zur_pruefung",
+ "status": "geprueft",
  "bild": "vorhanden",
  "original": "originale/mister-glubsch.md",
  "name": "Mister Glubsch",
@@ -42,9 +42,9 @@
   "stamina": 28,
   "speed": 36,
   "dexterity": 52,
-  "intelligence": 62,
+  "intelligence": 73,
   "awareness": 96,
-  "determination": 34,
+  "determination": 41,
   "will": 26,
   "charisma": 60,
   "spirit": 44,
@@ -169,21 +169,9 @@
    "grund": ""
   },
   {
-   "feld": "intelligence",
-   "wert": 62,
-   "zitat": "vornehmer Ausdrucksweise",
-   "grund": ""
-  },
-  {
    "feld": "awareness",
    "wert": 96,
    "zitat": "Seiner Aufmerksamkeit entgeht beinahe nichts",
-   "grund": ""
-  },
-  {
-   "feld": "determination",
-   "wert": 34,
-   "zitat": "innere Panik hinter einer Fassade vornehmer Überlegenheit",
    "grund": ""
   },
   {
@@ -215,6 +203,20 @@
    "wert": "Scout",
    "zitat": "Seiner Aufmerksamkeit entgeht beinahe nichts",
    "grund": "Sieht alles als Erster"
+  },
+  {
+   "feld": "determination",
+   "wert": 41,
+   "vorschlag": 34,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "intelligence",
+   "wert": 73,
+   "vorschlag": 62,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
   }
  ],
  "bildDatei": "bilder/mister-glubsch.png",
@@ -232,10 +234,10 @@
   "grund": "So steht es in Ramonas Text."
  },
  "persoenlichkeit": {
-  "NER": 10,
+  "FUE": 28,
   "LOY": 78,
-  "RAM": 64,
-  "FUE": 28
+  "NER": 10,
+  "RAM": 64
  },
  "persoenlichkeitGrund": [
   {
@@ -285,5 +287,21 @@
    "grund": "Alien, freundlich und schreckhaft, macht anderen etwas vor"
   }
  ],
+ "geprueftVon": "Chris",
+ "geprueftAm": "2026-12-26T17:40:47+00:00",
+ "vorschlagWerte": {
+  "awareness": 96,
+  "charisma": 60,
+  "determination": 34,
+  "dexterity": 52,
+  "health": 26,
+  "intelligence": 62,
+  "power": 18,
+  "speed": 36,
+  "spirit": 44,
+  "stamina": 28,
+  "torment": 10,
+  "will": 26
+ },
  "eingespieltAm": "2026-12-26T16:44:35.975Z"
 }

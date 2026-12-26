@@ -1,0 +1,283 @@
+{
+ "format": 1,
+ "status": "zur_pruefung",
+ "bild": "fehlt",
+ "von": "Chris",
+ "original": "originale/pj.md",
+ "name": "PJ",
+ "gender": "m",
+ "race": "Construct",
+ "className": "Bard",
+ "subclasses": [
+  "Scout",
+  "Servant"
+ ],
+ "alignment": "N",
+ "traitsPositive": [
+  "Motivated"
+ ],
+ "traitsNegative": [
+  "Timid"
+ ],
+ "height": 2,
+ "stufen": {
+  "power": 1,
+  "speed": 1,
+  "mental": 2,
+  "social": 2
+ },
+ "stufenVon": "aus dem Text",
+ "abgeleitet": [
+  "Rasse",
+  "Unterklassen",
+  "Gesinnung",
+  "Eigenschaften",
+  "Zahlen je Bereich",
+  "Größe"
+ ],
+ "attributes": {
+  "power": 4,
+  "health": 18,
+  "stamina": 22,
+  "speed": 16,
+  "dexterity": 14,
+  "intelligence": 24,
+  "awareness": 46,
+  "determination": 30,
+  "will": 22,
+  "charisma": 40,
+  "spirit": 38,
+  "torment": 3
+ },
+ "wunsch": {
+  "alter": 18,
+  "potenzial": "hoch",
+  "entwicklung": "schnell",
+  "grund": "Ganz frisch auf der Welt und sehr wissbegierig",
+  "stand": "Das Spiel würfelt Alter, Talent und Entwicklung heute je Spielstand. Der Wunsch wirkt erst, wenn das Spiel ihn liest."
+ },
+ "belege": [
+  {
+   "feld": "race",
+   "wert": "Construct",
+   "zitat": "Sohn von Ralle und Rosie",
+   "grund": "Plüschmonster wie die Eltern, im Spiel sind Plüschfiguren Construct"
+  },
+  {
+   "feld": "gender",
+   "wert": "m",
+   "zitat": "Sohn von Ralle",
+   "grund": ""
+  },
+  {
+   "feld": "alignment",
+   "wert": "N",
+   "zitat": "was er von der Welt überhaupt halten soll",
+   "grund": "Hat sich noch keine Meinung gebildet"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Scout",
+   "zitat": "er ist sehr wissbegierig",
+   "grund": "Schaut sich alles genau an"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Servant",
+   "zitat": "seinen Lebensunterhalt verdienen",
+   "grund": "Arbeitet für andere, weil er verkauft wurde"
+  },
+  {
+   "feld": "trait",
+   "wert": "Motivated",
+   "zitat": "er ist sehr wissbegierig",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Timid",
+   "zitat": "über alles verwundert und erschrocken",
+   "grund": ""
+  },
+  {
+   "feld": "power",
+   "wert": 4,
+   "zitat": "ganz frisch auf der Welt",
+   "grund": "Winzig und eben erst angekommen"
+  },
+  {
+   "feld": "health",
+   "wert": 18,
+   "zitat": "ganz frisch auf der Welt",
+   "grund": ""
+  },
+  {
+   "feld": "stamina",
+   "wert": 22,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "speed",
+   "wert": 16,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text, sehr kurze Beine"
+  },
+  {
+   "feld": "dexterity",
+   "wert": 14,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "intelligence",
+   "wert": 24,
+   "zitat": "Er ist noch total naiv",
+   "grund": "Weiß noch nichts, lernt aber gern"
+  },
+  {
+   "feld": "awareness",
+   "wert": 46,
+   "zitat": "er ist sehr wissbegierig",
+   "grund": "Sein höchster Wert, er guckt sich alles an"
+  },
+  {
+   "feld": "determination",
+   "wert": 30,
+   "zitat": "Er ist sehr stolz",
+   "grund": ""
+  },
+  {
+   "feld": "will",
+   "wert": 22,
+   "zitat": "über alles verwundert und erschrocken",
+   "grund": ""
+  },
+  {
+   "feld": "charisma",
+   "wert": 40,
+   "zitat": "bereits ein eigenes kleines Zähnchen",
+   "grund": "Man muss ihn einfach mögen"
+  },
+  {
+   "feld": "spirit",
+   "wert": 38,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "torment",
+   "wert": 3,
+   "zitat": "Er ist noch total naiv",
+   "grund": "Tut keinem etwas"
+  }
+ ],
+ "uebersetzt": [
+  {
+   "ramona": "ganz frisch auf der Welt",
+   "spiel": "Größe 2 wie die Kleinsten im Spiel, Werte im Schnitt 23",
+   "grund": ""
+  },
+  {
+   "ramona": "sehr wissbegierig",
+   "spiel": "gute Seite Motiviert, Unterklasse Scout, Ehrgeiz 74",
+   "grund": ""
+  },
+  {
+   "ramona": "über alles verwundert und erschrocken",
+   "spiel": "schlechte Seite Schüchtern, Nervenstärke 16",
+   "grund": ""
+  },
+  {
+   "ramona": "seinen Lebensunterhalt verdienen",
+   "spiel": "Unterklasse Servant",
+   "grund": ""
+  },
+  {
+   "ramona": "Sohn von Ralle und Rosie",
+   "spiel": "beide Eltern eingetragen",
+   "grund": ""
+  }
+ ],
+ "unsicher": [
+  "PJ soll jung sein und schnell lernen. Alter und Talent würfelt das Spiel heute selbst, der Wunsch ist deshalb nur vermerkt.",
+  "Der Jüngste in unserer Welt ist 18, darunter gibt es kein Alter.",
+  "Tempo und Geschick nennt der Text nicht. Geschätzt: sehr niedrig, weil er so klein und neu ist."
+ ],
+ "persoenlichkeit": {
+  "NER": 16,
+  "EHR": 74,
+  "FUE": 10,
+  "RAM": 64
+ },
+ "persoenlichkeitGrund": [
+  {
+   "feld": "NER",
+   "wert": 16,
+   "zitat": "über alles verwundert und erschrocken",
+   "grund": ""
+  },
+  {
+   "feld": "EHR",
+   "wert": 74,
+   "zitat": "er ist sehr wissbegierig",
+   "grund": ""
+  },
+  {
+   "feld": "FUE",
+   "wert": 10,
+   "zitat": "wie diese Welt überhaupt funktioniert",
+   "grund": ""
+  },
+  {
+   "feld": "RAM",
+   "wert": 64,
+   "zitat": "Er ist sehr stolz",
+   "grund": ""
+  }
+ ],
+ "vergleich": [
+  {
+   "id": "player-2861-kloeschen",
+   "name": "Kloeschen",
+   "grund": "kleine Larve, neu in der Welt, kaum Werte"
+  },
+  {
+   "id": "player-2895-byrnja",
+   "name": "Byrnja",
+   "grund": "Construct, klein und sehr schwach"
+  },
+  {
+   "id": "player-1858-pawn",
+   "name": "Pawn",
+   "grund": "Größe 2, dient den Großen"
+  },
+  {
+   "id": "player-2233-pixikat",
+   "name": "PixiKat",
+   "grund": "aus Plüsch, Größe 3"
+  }
+ ],
+ "kurztext": "PJ ist der Sohn von Ralle und Rosi und ganz frisch auf der Welt. Er erschrickt vor allem, was er sieht, und will danach sofort wissen, wie es funktioniert. Seine Eltern lieben ihn. Verkauft haben sie ihn trotzdem, für höchstes Geld, denn auch PJ muss seinen Lebensunterhalt verdienen. Er trägt es mit Stolz, schließlich hat er schon ein eigenes Zähnchen.",
+ "kurzzeile": "Staunt und erschrickt über alles, ist aber stolz auf sein erstes Zähnchen",
+ "beziehungen": [
+  {
+   "zu": "neu:ralle",
+   "name": "Ralle",
+   "stufe": "bund",
+   "anlass": "PJ ist Ralles Sohn und muss sich seinen Lebensunterhalt schon selbst verdienen"
+  },
+  {
+   "zu": "neu:rosi",
+   "name": "Rosi",
+   "stufe": "bund",
+   "anlass": "PJ ist Rosis neuer Sohn, sie liebt ihn und will Leistung sehen"
+  }
+ ],
+ "ort": {
+  "ort": "Morgens am Kai des alten Fischerhafens, vor der Frachtkiste",
+  "grund": "PJ ist eben erst angekommen. Die Kneipe seiner Eltern steht im Hintergrund."
+ },
+ "bildPrompt": "Tiny living hand-sewn plush monster baby boy, only as tall as a beer mug, alive and freshly arrived in the world. Small, soft, slightly square body and head in one piece, no neck, covered in short fluffy bubblegum pink fur that is still clean and new, just a little ruffled. Two wide, rounded ear tufts on the corners of the head, and between them a small upright tuft of brighter hot pink hair. Very short, stubby plush arms and legs without fingers or toes. Visible fine seams, single strands of fur catching the light.\n\nFace: two very large, round, wide open eyes, deep black with a thin white ring around them, set far apart, with the reflection of the harbor lights in them. No eyelids, no nose. A small, wide open pink mouth, amazed and startled at the same time, with exactly one tiny white tooth in the lower jaw, clearly visible and shining like a treasure.\n\nExpression and pose: he has just climbed out of an enormous wooden shipping crate and stands on the wet planks in front of it, chest pushed out proudly to show off his one tooth, but both little arms slightly raised in surprise, looking up at a world that is far too big for him. Loose packing straw sticks to his fur and lies around his feet. Around him everything is huge: mooring ropes thicker than his body, an iron bollard taller than he is.\n\nSetting: the quay of an old German fishing harbor at first light, cold morning fog over dark water, black silhouettes of fishing boats and a tall cargo ship behind him, wet cobblestones, stacked crates and nets, a single seagull watching him from a post. Far in the background, small and slightly blurred, a crooked old harbor pub with warm yellow windows.\n\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "eingespieltAm": "2026-12-26T17:49:03.999Z"
+}

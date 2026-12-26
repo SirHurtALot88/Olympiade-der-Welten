@@ -89,7 +89,10 @@ export function pruefeVorschlag(
   const fehler = pruefeWerte(v, L);
   const hinweise: string[] = [];
   if (!v.name?.trim()) return { fehler: [...fehler, "Name fehlt"], hinweise };
-  if (v.status !== "zur_pruefung") fehler.push("Status muss zur_pruefung sein, freischalten darf nur Chris");
+  if (v.status !== "zur_pruefung" && v.status !== "geprueft") fehler.push("Status muss zur_pruefung oder geprueft sein, freischalten darf nur Chris");
+  const geprueft = v.status === "geprueft";
+  if (geprueft && !(v.geprueftVon && v.geprueftAm && v.vorschlagWerte)) fehler.push("geprueft braucht geprueftVon, geprueftAm und vorschlagWerte aus Chris' gespeichertem Stand");
+  const wer = v.von ?? "Ramona";
   if (v.bild !== "fehlt" && v.bild !== "vorhanden") fehler.push("bild muss fehlt oder vorhanden sein");
   if (!v.bildPrompt || v.bildPrompt.length < 80) fehler.push("Bild-Prompt fehlt");
   if ("fragen" in v) fehler.push("Keine Rückfragen an Ramona: Annahmen gehören als Aussage in „unsicher“");
@@ -101,7 +104,7 @@ export function pruefeVorschlag(
   if (e.vergeben.length) namensFehler.push(`Name „${v.name}“ ist vergeben oder zu ähnlich: ${e.vergeben.slice(0, 4).join(", ")}`);
   if (e.verwandt.length) hinweise.push(`Gemeinsames Wort im Namen mit ${e.verwandt.slice(0, 4).join(", ")}`);
   if (!v.nameRamona) {
-    if (!imText(v.name)) namensFehler.push(`Name „${v.name}“ steht so nicht bei Ramona. Ist er geändert, gehört ihr Name in nameRamona`);
+    if (!imText(v.name)) namensFehler.push(`Name „${v.name}“ steht so nicht bei ${wer}. Ist er geändert, gehört der Name aus dem Text in nameRamona`);
   } else {
     if (!imText(v.nameRamona)) fehler.push(`nameRamona „${v.nameRamona}“ steht nicht im Original`);
     if (!v.nameGrund) fehler.push("nameGrund fehlt: mit wem war der Name doppelt?");
@@ -143,13 +146,14 @@ export function pruefeVorschlag(
   for (const [feld, wert] of pflicht) {
     const b = hat(feld, wert);
     if (!b) fehler.push(`Beleg fehlt: ${feld} = ${String(wert)}`);
-    else if (!b.zitat && !b.annahme) fehler.push(`Beleg ohne Zitat und ohne „annahme“: ${feld} = ${String(wert)}`);
+    else if (!b.zitat && !b.annahme && !(geprueft && b.vonChris)) fehler.push(`Beleg ohne Zitat und ohne „annahme“: ${feld} = ${String(wert)}`);
   }
   const text = glatt(original);
   for (const b of belege) if (b.zitat && !text.includes(glatt(b.zitat))) fehler.push(`Zitat steht nicht im Original (${b.feld} = ${b.wert}): „${b.zitat}“`);
   // Jede festgelegte Netz-Achse braucht eine wörtliche Textstelle.
   for (const [achse, wert] of Object.entries(v.persoenlichkeit ?? {})) {
     const g = v.persoenlichkeitGrund?.find((x) => x.feld === achse && x.wert === wert);
+    if (geprueft && g?.vonChris) continue;
     if (!g?.zitat) fehler.push(`Persönlichkeit ${achse} = ${wert}: Beleg fehlt`);
     else if (!text.includes(glatt(g.zitat))) fehler.push(`Zitat steht nicht im Original (Persönlichkeit ${achse}): „${g.zitat}“`);
   }

@@ -21,6 +21,13 @@ Dasselbe Netz wie im Spielerprofil, neun Werte 1 bis 100. Im Vorschlag stehen un
 
 `vergleich` (3 bis 5 vorhandene Spieler) wird angezeigt; ihr Schnitt je Wert ist der blaue Strich am Regler.
 
+## Felder neben Ramonas Vorschlägen
+
+- `von`: wer den Text schrieb (ohne Angabe Ramona); die Ansicht sagt dann „Text von Chris“.
+- `beziehungen` mit `zu: "neu:<datei>"` zeigt auf eine Figur, die selbst noch in der Werkstatt ist. **Fürs Freischalten:** daraus muss auf beiden Seiten die Spieler-Kennung werden; wird nur eine Figur freigeschaltet, wartet die Beziehung.
+- `wunsch` (Alter, Potenzial, Entwicklung): nur mitgeführt und angezeigt. Das Spiel würfelt das heute selbst; ob es den Wunsch liest, ist nicht entschieden.
+- `status: "geprueft"` mit `geprueftVon`, `geprueftAm`, `vorschlagWerte`: Stand aus Chris' Prüfung. Er startet in der App als geprüft, von ihm verstellte Werte (`belege[].vonChris`) brauchen kein Zitat. Verstellte Werte beim nächsten Einspielen nicht überschreiben.
+
 ## Ablage
 
 | Was | Wo |

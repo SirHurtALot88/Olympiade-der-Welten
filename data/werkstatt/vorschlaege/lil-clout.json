@@ -1,6 +1,6 @@
 {
  "format": 1,
- "status": "zur_pruefung",
+ "status": "geprueft",
  "bild": "vorhanden",
  "original": "originale/lil-clout.md",
  "name": "Lil’ Clout",
@@ -37,10 +37,10 @@
  ],
  "attributes": {
   "power": 42,
-  "health": 45,
-  "stamina": 44,
+  "health": 38,
+  "stamina": 51,
   "speed": 28,
-  "dexterity": 46,
+  "dexterity": 51,
   "intelligence": 58,
   "awareness": 84,
   "determination": 40,
@@ -144,28 +144,10 @@
    "grund": "Zur Kraft steht nichts im Text, deshalb Durchschnitt"
   },
   {
-   "feld": "health",
-   "wert": 45,
-   "zitat": "einen breiten, kantigen Schädel",
-   "grund": ""
-  },
-  {
-   "feld": "stamina",
-   "wert": 44,
-   "annahme": true,
-   "grund": "Zur Ausdauer steht nichts im Text, deshalb Durchschnitt"
-  },
-  {
    "feld": "speed",
    "wert": 28,
    "zitat": "Seine Stiefel sind groteskerweise etwa fünfmal so groß wie seine eigentlichen Füße",
    "grund": ""
-  },
-  {
-   "feld": "dexterity",
-   "wert": 46,
-   "annahme": true,
-   "grund": "Zum Geschick steht nichts im Text"
   },
   {
    "feld": "intelligence",
@@ -208,6 +190,27 @@
    "wert": 56,
    "zitat": "Mischung aus Verachtung und amüsierter Überlegenheit",
    "grund": ""
+  },
+  {
+   "feld": "dexterity",
+   "wert": 51,
+   "vorschlag": 46,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "health",
+   "wert": 38,
+   "vorschlag": 45,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "stamina",
+   "wert": 51,
+   "vorschlag": 44,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
   }
  ],
  "bildDatei": "bilder/lil-clout.png",
@@ -225,13 +228,13 @@
   "grund": "Er tritt auf wie ein Rapper und will berühmt werden."
  },
  "persoenlichkeit": {
-  "PRO": 28,
   "EHR": 72,
   "FAI": 12,
+  "FUE": 36,
   "LOY": 10,
-  "TEA": 8,
+  "PRO": 28,
   "RAM": 98,
-  "FUE": 36
+  "TEA": 8
  },
  "persoenlichkeitGrund": [
   {
@@ -299,5 +302,21 @@
    "grund": "Trickser und Rebell, selbstverliebt, sieht überall ein Geschäft"
   }
  ],
+ "geprueftVon": "Chris",
+ "geprueftAm": "2026-12-26T17:40:30+00:00",
+ "vorschlagWerte": {
+  "awareness": 84,
+  "charisma": 66,
+  "determination": 40,
+  "dexterity": 46,
+  "health": 45,
+  "intelligence": 58,
+  "power": 42,
+  "speed": 28,
+  "spirit": 8,
+  "stamina": 44,
+  "torment": 56,
+  "will": 34
+ },
  "eingespieltAm": "2026-12-26T16:44:35.954Z"
 }

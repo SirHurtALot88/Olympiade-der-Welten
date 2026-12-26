@@ -111,6 +111,16 @@ function schnittDer(vergleich: WerkstattVorschlagDatei["vergleich"]): WerkstattE
   );
 }
 
+/**
+ * Ohne eigenen Stand in der App gilt der Status der Datei (Chris hat manche Figuren schon vorher geprüft).
+ * Wurde neu eingespielt, während Änderungen aus der App draufliegen, ist wieder zu prüfen.
+ */
+function statusVon(datei: WerkstattVorschlagDatei, s: StandEintrag | undefined, neuEingespielt: boolean): WerkstattStatus {
+  if (s && !neuEingespielt) return s.status;
+  if (s && Object.keys(s.aenderungen).length) return "zur_pruefung";
+  return datei.status === "geprueft" ? "geprueft" : "zur_pruefung";
+}
+
 function mitAenderungen(vorschlag: WerkstattWerte, a: StandEintrag["aenderungen"] | undefined): WerkstattWerte {
   return { ...vorschlag, ...a, attributes: { ...vorschlag.attributes, ...a?.attributes } };
 }
@@ -171,6 +181,9 @@ export function ladeWerkstatt(): { eintraege: WerkstattEintrag[]; abgelehnt: Arr
     eintraege.push({
       id,
       eigen: null,
+      von: datei.von ?? "Ramona",
+      wunsch: datei.wunsch ?? null,
+      vorschlagWerte: datei.vorschlagWerte ?? {},
       name: datei.name,
       nameRamona: datei.nameRamona ?? null,
       nameGrund: datei.nameGrund ?? null,
@@ -189,7 +202,7 @@ export function ladeWerkstatt(): { eintraege: WerkstattEintrag[]; abgelehnt: Arr
       belege: datei.belege ?? [],
       vorschlag,
       werte,
-      status: !s || neuEingespielt ? "zur_pruefung" : s.status,
+      status: statusVon(datei, s, neuEingespielt),
       geaendert: JSON.stringify(werte) !== JSON.stringify(vorschlag),
       neuEingespielt,
       hinweise: pruefung.hinweise,
@@ -224,7 +237,8 @@ export function aendereEintrag(id: string, aktion: WerkstattAktion, werte: Werks
   // Eine geänderte Geschichte oder Zeile braucht eine neue Prüfung.
   const nachher = mitAenderungen(vorschlag, aenderungen);
   const textGeaendert = nachher.kurztext !== vorher.kurztext || nachher.kurzzeile !== vorher.kurzzeile;
-  const bisher: WerkstattStatus = passt && !(textGeaendert && alt.status === "geprueft") ? alt.status : "zur_pruefung";
+  const ausgang = statusVon(g.datei, alt, Boolean(alt && !passt));
+  const bisher: WerkstattStatus = textGeaendert && ausgang === "geprueft" ? "zur_pruefung" : ausgang;
   const status: WerkstattStatus =
     aktion === "geprueft" ? "geprueft"
     : aktion === "zurueckstellen" ? "zurueckgestellt"

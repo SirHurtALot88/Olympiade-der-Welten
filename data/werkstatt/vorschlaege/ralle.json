@@ -1,0 +1,283 @@
+{
+ "format": 1,
+ "status": "zur_pruefung",
+ "bild": "fehlt",
+ "von": "Chris",
+ "original": "originale/ralle.md",
+ "name": "Ralle",
+ "gender": "m",
+ "race": "Construct",
+ "className": "Berserker",
+ "subclasses": [
+  "Wayfarer",
+  "Destroyer"
+ ],
+ "alignment": "C-G",
+ "traitsPositive": [
+  "Loyal"
+ ],
+ "traitsNegative": [
+  "Feisty"
+ ],
+ "height": 3,
+ "stufen": {
+  "power": 3,
+  "speed": 2,
+  "mental": 3,
+  "social": 3
+ },
+ "stufenVon": "aus dem Text",
+ "abgeleitet": [
+  "Rasse",
+  "Unterklassen",
+  "Gesinnung",
+  "Eigenschaften",
+  "Zahlen je Bereich",
+  "Größe"
+ ],
+ "attributes": {
+  "power": 54,
+  "health": 60,
+  "stamina": 54,
+  "speed": 46,
+  "dexterity": 28,
+  "intelligence": 34,
+  "awareness": 46,
+  "determination": 40,
+  "will": 40,
+  "charisma": 42,
+  "spirit": 58,
+  "torment": 62
+ },
+ "belege": [
+  {
+   "feld": "race",
+   "wert": "Construct",
+   "zitat": "Ralle ist Fuggler",
+   "grund": "Plüschmonster. PixiKat und Bearington sind auch aus Plüsch und im Spiel Construct"
+  },
+  {
+   "feld": "gender",
+   "wert": "m",
+   "zitat": "ein LKW-Fahrer",
+   "grund": ""
+  },
+  {
+   "feld": "alignment",
+   "wert": "C-G",
+   "zitat": "voll den guten Kern in sich",
+   "grund": "Gutes Herz, hält sich aber nicht an Regeln und mag Zerstörung"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Wayfarer",
+   "zitat": "ein LKW-Fahrer",
+   "grund": "Immer auf der Straße"
+  },
+  {
+   "feld": "subclass",
+   "wert": "Destroyer",
+   "zitat": "der gerne Zerstörung liebt",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Loyal",
+   "zitat": "gerne bei den Menschen, die er liebt",
+   "grund": ""
+  },
+  {
+   "feld": "trait",
+   "wert": "Feisty",
+   "zitat": "ein bisschen aggro",
+   "grund": ""
+  },
+  {
+   "feld": "power",
+   "wert": 54,
+   "zitat": "der gerne Zerstörung liebt",
+   "grund": "Packt gern zu, ist aber klein und aus Stoff"
+  },
+  {
+   "feld": "health",
+   "wert": 60,
+   "zitat": "Ralle ist Fuggler",
+   "grund": "Weich gestopft, das schluckt Schläge, aber Nähte können reißen"
+  },
+  {
+   "feld": "stamina",
+   "wert": 54,
+   "zitat": "ein LKW-Fahrer",
+   "grund": "Lange Fahrten gewohnt"
+  },
+  {
+   "feld": "speed",
+   "wert": 46,
+   "zitat": "er liebt auch Speed und schnelle Autos",
+   "grund": "Er fährt gern schnell, zu Fuß hat er kurze Beine"
+  },
+  {
+   "feld": "dexterity",
+   "wert": 28,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text, die Puppe hat Pfoten ohne Finger"
+  },
+  {
+   "feld": "intelligence",
+   "wert": 34,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "awareness",
+   "wert": 46,
+   "zitat": "ein sehr skeptischer Charakter",
+   "grund": ""
+  },
+  {
+   "feld": "determination",
+   "wert": 40,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "will",
+   "wert": 40,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "charisma",
+   "wert": 42,
+   "annahme": true,
+   "grund": "Dazu steht nichts im Text"
+  },
+  {
+   "feld": "spirit",
+   "wert": 58,
+   "zitat": "gerne bei den Menschen, die er liebt",
+   "grund": ""
+  },
+  {
+   "feld": "torment",
+   "wert": 62,
+   "zitat": "der gerne Zerstörung liebt",
+   "grund": "Mag es, wenn etwas kaputtgeht, quält aber niemanden"
+  }
+ ],
+ "uebersetzt": [
+  {
+   "ramona": "Fuggler",
+   "spiel": "Rasse Construct, wie die Plüschfiguren PixiKat und Bearington",
+   "grund": ""
+  },
+  {
+   "ramona": "LKW-Fahrer",
+   "spiel": "Unterklasse Wayfarer",
+   "grund": ""
+  },
+  {
+   "ramona": "der gerne Zerstörung liebt",
+   "spiel": "Unterklasse Destroyer",
+   "grund": ""
+  },
+  {
+   "ramona": "ein bisschen aggro",
+   "spiel": "schlechte Seite Rauflustig, Aggressivität 72",
+   "grund": ""
+  },
+  {
+   "ramona": "gerne bei den Menschen, die er liebt",
+   "spiel": "gute Seite Treu, Loyalität 84",
+   "grund": ""
+  }
+ ],
+ "unsicher": [
+  "„Speed“ meint wohl schnelle Autos. Zu Fuß ist er mit den kurzen Beinen nur Mittelmaß.",
+  "Größe 3 ist geschätzt, wie bei der Plüschfigur PixiKat.",
+  "Skeptisch gibt es nicht als Eigenschaft. Paranoid wäre zu viel, deshalb steckt es nur in seiner Aufmerksamkeit."
+ ],
+ "persoenlichkeit": {
+  "AGG": 72,
+  "PRO": 38,
+  "FAI": 66,
+  "LOY": 84,
+  "TEA": 64
+ },
+ "persoenlichkeitGrund": [
+  {
+   "feld": "AGG",
+   "wert": 72,
+   "zitat": "Er wird gerne auch mal ein bisschen aggro",
+   "grund": ""
+  },
+  {
+   "feld": "PRO",
+   "wert": 38,
+   "zitat": "ein paar Bierchen zischen",
+   "grund": ""
+  },
+  {
+   "feld": "FAI",
+   "wert": 66,
+   "zitat": "voll den guten Kern in sich",
+   "grund": ""
+  },
+  {
+   "feld": "LOY",
+   "wert": 84,
+   "zitat": "gerne bei den Menschen, die er liebt",
+   "grund": ""
+  },
+  {
+   "feld": "TEA",
+   "wert": 64,
+   "zitat": "gerne bei den Menschen, die er liebt",
+   "grund": ""
+  }
+ ],
+ "vergleich": [
+  {
+   "id": "player-2233-pixikat",
+   "name": "PixiKat",
+   "grund": "aus Plüsch, Größe 3"
+  },
+  {
+   "id": "player-2634-bearington",
+   "name": "Bearington",
+   "grund": "Plüschbär mit Wutseite"
+  },
+  {
+   "id": "player-0494-steam-machine",
+   "name": "Steam Machine",
+   "grund": "klein, schleppt den ganzen Tag schwere Fuhren"
+  },
+  {
+   "id": "player-2373-grizz-molok",
+   "name": "Grizz Molok",
+   "grund": "Schrauber und Fahrer mit rauem Ton"
+  }
+ ],
+ "kurztext": "Ralle fährt Laster und ist um die 50, auch wenn man es ihm nicht ansieht. Seine Kneipe heißt Zum alten Fischerdorf, dort gibt es Bier, und dort arbeitet Rosi, seine Freundin. Neuerdings hat er einen Sohn, den kleinen PJ, und ob ihn das glücklich macht, überlegt er noch. Ruinen haben es ihm angetan, schnelle Autos auch. Er wird gern mal aggro, hat aber ein gutes Herz und hinten einen Knopf.",
+ "kurzzeile": "LKW-Fahrer aus Stoff, der Ruinen liebt und hinten einen Knopf hat",
+ "beziehungen": [
+  {
+   "zu": "neu:rosi",
+   "name": "Rosi",
+   "stufe": "bund",
+   "anlass": "Ralle und Rosi sind ein Paar und haben gerade ihren Sohn PJ bekommen"
+  },
+  {
+   "zu": "neu:pj",
+   "name": "PJ",
+   "stufe": "bund",
+   "anlass": "PJ ist Ralles Sohn, für höchstes Geld zur Olympiade verkauft und trotzdem geliebt"
+  }
+ ],
+ "ort": {
+  "ort": "Hafenkneipe „Zum alten Fischerdorf“",
+  "grund": "Seine Stammkneipe, dort arbeitet auch Rosi."
+ },
+ "bildPrompt": "Living hand-sewn plush monster, short and stocky, alive and weathered like a creature that has spent thirty years on the road. Wide, flat, almost rectangular head, broader than his body, with two short pointed ear tips at the upper corners, no neck, a squat stuffed body, stubby legs and thick arms without fingers. Worn felt fabric skin with visible seams, pilling, small patches and loose threads.\n\nColoring, very important: jagged zigzag bands like flames flowing into each other. Cobalt blue face with moss green patches on the forehead and both ear tips, a glowing magenta pink chest and throat, a torn dark purple zigzag edge below it, then cobalt blue belly and arms, moss green hands and feet.\n\nFace: two large round lime green felt eye patches with visible stitching around the edge, inside them heavy, half-closed eyelids and small dark shiny eyes, a big glossy black dog nose exactly between the eyes, a very wide black mouth with eight small separate polished silver metal teeth in the upper row, and a long broad pink felt tongue hanging out over his chin. Expression: skeptical, tired, a little grumpy, ready to pick a fight, but with a good heart underneath.\n\nPose: standing at the bar in a three-quarter view, his hip turned toward the viewer, face looking straight at us, one arm leaning on the counter, the other holding a large foaming beer mug. A big old four-hole coat button is sewn onto his backside and clearly visible. A heavy ring of truck keys hangs from a worn leather belt.\n\nSetting: a cozy, run-down old German harbor pub at night, dark wood paneling, fishing nets, a ship's wheel and brass lamps on the walls, beer taps, thick tobacco haze, a small carved wooden sign above the bar that reads \"Zum alten Fischerdorf\". Through the rain-streaked window the headlights of his big old truck and the silhouette of a ruined harbor building.\n\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "eingespieltAm": "2026-12-26T17:49:04.014Z"
+}
