@@ -73,7 +73,7 @@
   }
  ],
  "unsicher": [
-  "Stärke, Tempo und Größe nennt der Text nicht direkt. Wir haben sie geschätzt: eher schwach, mittleres Tempo, größer als ein Mensch.",
+  "Stärke, Tempo und Größe nennt der Text nicht direkt. Wir haben sie geschätzt: eher schwach, mittleres Tempo, größer als ein Mensch. Die Größe passt zum Bild.",
   "Ob er wirklich adlig ist, bleibt offen. Lord passt wegen seiner Manieren."
  ],
  "kurztext": "Mister Glubsch ist ein Außerirdischer, der seine Schreckhaftigkeit hinter vornehmen Worten und feinen Manieren versteckt. Alle halten ihn für einen reichen Exzentriker, dabei tropft es in seiner heruntergekommenen Villa durch die Decke. Seinen letzten Cent gäbe er für seine Perserkatze Murrmurr. Seinem riesigen Auge entgeht fast nichts, nur seinen feinen Geruchssinn hat er sich mit Nasenspray verdorben.",
@@ -219,6 +219,12 @@
   "x": 0.3668,
   "y": 0.012,
   "kante": 0.2392
+ },
+ "kurzzeile": "Vornehmer Außerirdischer, dem es durch die Decke seiner Villa tropft",
+ "beziehungen": [],
+ "ort": {
+  "ort": "Seine heruntergekommene Villa bei Nacht",
+  "grund": "So steht es in Ramonas Text."
  },
  "eingespieltAm": "2026-12-26T16:44:35.975Z"
 }

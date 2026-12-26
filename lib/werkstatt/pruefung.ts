@@ -2,6 +2,7 @@ import { namensAbstand, namensKern, pruefeName, vergleicheNamen } from "@/lib/we
 import {
   WERKSTATT_ATTRIBUTE,
   WERKSTATT_BEREICHE,
+  WERKSTATT_GESCHICHTE,
   type WerkstattListen,
   type WerkstattVorschlagDatei,
   type WerkstattWerte,
@@ -40,6 +41,9 @@ export function pruefeWerte(v: WerkstattWerte, L: WerkstattListen): string[] {
     if (v.traitsPositive.includes(gut) && v.traitsNegative.includes(schlecht)) f.push(`Widerspruch: ${L.guteTraits[gut]} und ${L.schlechteTraits[schlecht]}`);
   }
   if (!(Number.isInteger(v.height) && v.height >= 1 && v.height <= 10)) f.push("Größe 1 bis 10");
+  // Beim Tippen zählt nur die Obergrenze; die Untergrenze prüft das Einspielen, die Ansicht zeigt den Zähler.
+  if (typeof v.kurztext !== "string" || v.kurztext.length > WERKSTATT_GESCHICHTE.max) f.push(`Geschichte: höchstens ${WERKSTATT_GESCHICHTE.max} Zeichen`);
+  if (typeof v.kurzzeile !== "string" || v.kurzzeile.length > WERKSTATT_GESCHICHTE.zeileMax) f.push(`Zeitungszeile: höchstens ${WERKSTATT_GESCHICHTE.zeileMax} Zeichen`);
   for (const a of WERKSTATT_ATTRIBUTE) {
     const w = v.attributes?.[a];
     if (!(Number.isInteger(w) && w >= 1 && w <= 99)) f.push(`Wert ${a} fehlt oder liegt außerhalb 1 bis 99`);
@@ -88,6 +92,12 @@ export function pruefeVorschlag(
     }
   }
   (namensTrefferSindFehler ? fehler : hinweise).push(...namensFehler);
+
+  if (!v.ort?.ort || !v.ort?.grund) fehler.push("ort fehlt: wo steht die Figur im Bild, und warum?");
+  const arena = v.bildPrompt?.match(/\b(arena|colosseum|coliseum|stadium|amphitheat\w*)\b/i);
+  if (arena) fehler.push(`Bild-Prompt nennt „${arena[0]}“. Der Ort kommt aus der Geschichte der Figur`);
+  if ((v.kurztext?.length ?? 0) < WERKSTATT_GESCHICHTE.min) fehler.push(`kurztext braucht mindestens ${WERKSTATT_GESCHICHTE.min} Zeichen`);
+  if (!v.kurzzeile) fehler.push("kurzzeile fehlt");
 
   for (const b of WERKSTATT_BEREICHE) {
     const attrs = b.attribute.filter((a) => a !== "torment");

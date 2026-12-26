@@ -6,6 +6,8 @@ import { getClassColorToken } from "@/app/foundation/classVisuals";
 import { pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
   WERKSTATT_BEREICHE,
+  WERKSTATT_GESCHICHTE,
+  WERKSTATT_GROESSEN,
   type WerkstattAktion,
   type WerkstattAttribut,
   type WerkstattBeleg,
@@ -311,9 +313,9 @@ export function WerkstattSeite() {
                       {Object.entries(L.gesinnung).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
                     </select>
                   </label>
-                  <label>Größe
-                    <select value={werte.height} title="1 Maus, 5 Mensch, 10 riesig" onChange={(e) => aendern({ height: Number(e.target.value) })}>
-                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} von 10</option>)}
+                  <label>Größe, etwa wie
+                    <select value={werte.height} onChange={(e) => aendern({ height: Number(e.target.value) })}>
+                      {WERKSTATT_GROESSEN.map((n, i) => <option key={n} value={i + 1}>{i + 1} · {n}</option>)}
                     </select>
                   </label>
                 </div>
@@ -351,7 +353,7 @@ export function WerkstattSeite() {
             ) : null}
             <div className="ww-text">
               <div className="ww-reiter" role="tablist">
-                {([["text", "Ramonas Text"], ["kurz", "Kurztext im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
+                {([["text", "Ramonas Text"], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
                   <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
                 ))}
                 {reiter === "prompt" && akt.bildPrompt ? (
@@ -360,7 +362,25 @@ export function WerkstattSeite() {
                 {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
               </div>
               <div className="ww-lauf" ref={laufRef} tabIndex={0}>
-                {reiter === "prompt" ? akt.bildPrompt || "Noch kein Prompt." : reiter === "kurz" ? akt.kurztext : <Markiert text={akt.originalText} zitat={beleg?.zitat} />}
+                {reiter === "prompt" ? (
+                  <>
+                    {akt.ort ? <div className="ww-ort"><i>Ort im Bild:</i> <b>{akt.ort.ort}</b>. {akt.ort.grund}</div> : null}
+                    {akt.bildPrompt || "Noch kein Prompt."}
+                  </>
+                ) : reiter === "kurz" ? (
+                  <div className="ww-lore">
+                    <label htmlFor="ww-geschichte">Geschichte in der Spielerakte <span>{werte.kurztext.length} Zeichen, {WERKSTATT_GESCHICHTE.min} bis {WERKSTATT_GESCHICHTE.max}</span></label>
+                    <textarea id="ww-geschichte" rows={6} maxLength={WERKSTATT_GESCHICHTE.max} value={werte.kurztext} onChange={(e) => aendern({ kurztext: e.target.value })} />
+                    <label htmlFor="ww-zeile">Eine Zeile für die Zeitung <span>{werte.kurzzeile.length} von {WERKSTATT_GESCHICHTE.zeileMax} Zeichen</span></label>
+                    <input id="ww-zeile" maxLength={WERKSTATT_GESCHICHTE.zeileMax} value={werte.kurzzeile} onChange={(e) => aendern({ kurzzeile: e.target.value })} />
+                    <b>Freunde und Feinde</b>
+                    {akt.beziehungen.length
+                      ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
+                      : <div>Ramona nennt keinen anderen Spieler beim Namen, deshalb startet die Figur ohne.</div>}
+                  </div>
+                ) : (
+                  <Markiert text={akt.originalText} zitat={beleg?.zitat} />
+                )}
               </div>
             </div>
           </section>

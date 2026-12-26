@@ -99,3 +99,45 @@
 .oly-werkstatt .ww-abgeleitet {
   color: var(--ww-gold);
 }
+
+.ww-ort {
+  padding-bottom: 9px;
+}
+
+.ww-ort i {
+  font-style: normal;
+  color: var(--ww-mut);
+}
+
+.ww-lore {
+  display: grid;
+  gap: 7px;
+  white-space: normal;
+}
+
+.ww-lore label {
+  color: var(--ww-gold);
+}
+
+.ww-lore label span {
+  color: var(--ww-mut);
+  font-size: 14px;
+}
+
+.oly-werkstatt .ww-lore textarea,
+.oly-werkstatt .ww-lore input {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--ww-p);
+  border: 1px solid var(--ww-l);
+  border-radius: 7px;
+  padding: 8px 10px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.oly-werkstatt .ww-lore textarea:focus,
+.oly-werkstatt .ww-lore input:focus {
+  outline: 2px solid var(--ww-gold);
+}
