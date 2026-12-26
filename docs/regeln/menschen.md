@@ -149,3 +149,12 @@ Kader-Schnitte am Spielstand vom 26.12. (591 Spieler, Form um 4 angehoben wie in
   verpufft ein Plus (am Stand 72 von 11.820 Disziplin-Werten über 91).
 - **Prüffrage:** Auslöser jeder Spieltag; Entscheidung wen ansprechen, wem etwas versprechen, Formwoche, wen aufstellen; Folge Stärke
   in der Arena; Echo Ergebnis; KI spielt mit (gleiche Kurve, spricht an und setzt Formwochen).
+
+### KI stellt danach auf (Teil `staerke`, `lib/ai/ki-stimmung.ts`)
+
+- Die KI rechnet keine eigene Formel: Sie sieht den Disziplinwert mit genau dem Faktor, den die Wertung bucht. Das gilt für KI-Klubs und für
+  die delegierte Einsatzliste eines Menschen (nur die Plätze, die der Mensch offen lässt), auch bei der Kapitänswahl.
+- Konsequenz je Sportchef: 0,8 (Mitte), mit Harmonie-Strenge höher, mit Star-Vorliebe niedriger, zwischen 0,5 und 1. Vorschlag, ungemessen.
+- Zusagen: Form und Moral verschlechtern den Abstand eines Spielers mit offenem Versprechen zu keinem Mitbewerber.
+- Schonen: Abzüge und Schwellen bleiben; beim Tausch eines müden Starters entscheidet unter den zulässigen Ersatzleuten der Wert mit Form und Moral.
+
