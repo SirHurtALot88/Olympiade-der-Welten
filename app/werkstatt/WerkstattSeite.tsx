@@ -525,7 +525,7 @@ export function WerkstattSeite() {
                 </div>
               );
             })}
-            {eigen ? null : <p className="ww-legende">Blauer Strich: Schnitt der ähnlichen Spieler. Weißer Strich: der Vorschlag, wenn du davon abweichst. <em>prüfen</em>: hier liegt die Übersetzung am ehesten daneben. <em>geschätzt</em>: dazu steht nichts im Text.</p>}
+            {eigen ? null : <p className="ww-legende" title="Blauer Strich: Schnitt der ähnlichen Spieler. Weißer Strich: der Vorschlag, wenn du davon abweichst. prüfen: hier liegt die Übersetzung am ehesten daneben. geschätzt: dazu steht nichts im Text.">Blauer Strich: ähnliche Spieler. Weißer Strich: Vorschlag. <em>prüfen</em> und <em>geschätzt</em>: Maus darauf.</p>}
             <p className="ww-klassenzeile">
               Klasse aus den Werten: {klasseAusWerten(werte)}, danach käme {calculateDynamicClassScores({ ...werte.attributes })[1]?.className}.
             </p>
