@@ -197,7 +197,7 @@ export function baueKommentarWeltfakten(gameState: GameState, eingabe: Weltfakte
   if (besterMvp) {
     const [id, seite] = besterMvp;
     const name = spielerById.get(id)?.name;
-    if (name) neu("mvp", seite, name, { p: zahlwort(mvpRang.get(id)!), ...(spitze ?? {}) }, `MVP-Rennen beider Ligen: ${name} Platz ${mvpRang.get(id)}, ${zahl1(ppGesamt.get(id) ?? 0)} PP`);
+    if (name) neu("mvp", seite, name, { p: zahlwort(mvpRang.get(id)!), ...(spitze ?? {}) }, `MVP-Rennen beider Ligen: ${name} Platz ${mvpRang.get(id)}, ${zahl1(ppGesamt.get(id) ?? 0)} PP${spitze ? `; vorn ${spitze.m} ${zahl1(erster.wert)} PP vor ${spitze.m2} ${zahl1(zweiter.wert)} PP` : ""}`);
   }
 
   // Teambester: meiste PP fuer das Team, mindestens drei Einsaetze.
