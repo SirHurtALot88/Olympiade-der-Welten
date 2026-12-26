@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 
 import { aendereEintrag, istGueltigeWerkstattId } from "@/lib/werkstatt/ablage";
 import { aendereEigene, EIGEN_ID } from "@/lib/werkstatt/eigene";
+import { mitFreigabe } from "@/lib/werkstatt/freigabe";
 import { darfWerkstattAendern } from "@/lib/werkstatt/rechte";
 import type { WerkstattAktion, WerkstattWerte } from "@/lib/werkstatt/typen";
 
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
       ? aendereEigene(body.id, aktion, body, "chris")
       : aendereEintrag(body.id, aktion, body.werte, "chris");
     return ergebnis.ok
-      ? NextResponse.json({ ok: true, eintrag: ergebnis.eintrag })
+      ? NextResponse.json({ ok: true, eintrag: mitFreigabe(ergebnis.eintrag) })
       : NextResponse.json({ ok: false, error: "nicht_gespeichert", fehler: ergebnis.fehler }, { status: ergebnis.status });
   } catch (grund) {
     console.error("werkstatt_speichern_fehlgeschlagen", grund);

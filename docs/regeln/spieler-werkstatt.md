@@ -1,6 +1,6 @@
 # Spieler-Werkstatt (`/werkstatt`)
 
-Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Freischalten ist noch nicht gebaut; „Passt“ setzt nur den Status „geprüft“.
+Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. „Passt“ setzt nur den Status „geprüft“; ins Spiel kommt eine Figur erst mit **„Freischalten“**, und nur in neu angelegte Spiele.
 
 ## Chris-Regeln (26.12., sinngemäß festgehalten im Projektauftrag)
 
@@ -15,7 +15,7 @@ Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Frei
 
 Dasselbe Netz wie im Spielerprofil, neun Werte 1 bis 100. Im Vorschlag stehen unter `persoenlichkeit` **nur die festgelegten Achsen** (Gold), jede mit wörtlichem Zitat in `persoenlichkeitGrund`. Alle anderen rechnet `persoenlichkeit-kern.ts` live aus Eigenschaften, Unterklassen, Gesinnung und Reglern; Begriff und Beiwort kommen immer aus den neun gezeigten Zahlen. Plus und Minus legen eine Achse fest, Antippen der goldenen Zahl gibt sie frei.
 
-**Fürs Freischalten offen:** Das Spiel hat noch keinen Speicherplatz für festgelegte Achsen je Spieler (der Kern rechnet immer selbst). Das muss mit Schritt 5 kommen, sonst gehen sie verloren.
+Festgelegte Achsen stehen nach dem Freischalten am Spieler (`Player.persoenlichkeit`) und gehen in `herleitungsWerte()` vor. Freie Achsen rechnet das Spiel selbst, sie können um ein paar Punkte von der Werkstatt-Anzeige abweichen.
 
 ## Ähnliche Spieler
 
@@ -24,8 +24,8 @@ Dasselbe Netz wie im Spielerprofil, neun Werte 1 bis 100. Im Vorschlag stehen un
 ## Felder neben Ramonas Vorschlägen
 
 - `von`: wer den Text schrieb (ohne Angabe Ramona); die Ansicht sagt dann „Text von Chris“.
-- `beziehungen` mit `zu: "neu:<datei>"` zeigt auf eine Figur, die selbst noch in der Werkstatt ist. **Fürs Freischalten:** daraus muss auf beiden Seiten die Spieler-Kennung werden; wird nur eine Figur freigeschaltet, wartet die Beziehung.
-- `wunsch` (Alter, Potenzial, Entwicklung): nur mitgeführt und angezeigt. Das Spiel würfelt das heute selbst; ob es den Wunsch liest, ist nicht entschieden.
+- `beziehungen` mit `zu: "neu:<datei>"` zeigt auf eine Figur, die selbst noch in der Werkstatt ist. Beim Aufbau eines neuen Spiels wird daraus auf beiden Seiten die Spieler-Kennung; ist nur eine Figur freigeschaltet, wartet die Beziehung.
+- `wunsch` (Alter, Potenzial, Entwicklung): belegt die freiwilligen Felder „Start im neuen Spiel“ (`werte.start`) vor. Leer heißt: das Spiel würfelt wie bei allen.
 - `status: "geprueft"` mit `geprueftVon`, `geprueftAm`, `vorschlagWerte`: Stand aus Chris' Prüfung. Er startet in der App als geprüft, von ihm verstellte Werte (`belege[].vonChris`) brauchen kein Zitat. Verstellte Werte beim nächsten Einspielen nicht überschreiben.
 
 ## Ablage
@@ -59,7 +59,20 @@ Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argumen
 - Ein Entwurf darf unvollständig sein. **Fertig** geht erst mit Rasse, Geschlecht, Unterklasse, Eigenschaft und einem freien Namen (Spiel, Ramonas Vorschläge, andere eigene). Keine Textbelege.
 - Löschen blendet nur aus, die Daten bleiben liegen.
 - Am PC (`OLY_PC_ABGLEICH=pc`) leitet `/werkstatt` auf die Website um, sonst lägen Figuren nur auf dem PC.
-- `werkstatt-einspielen.ts` sieht diese Figuren nicht. Das spätere Freischalten muss die Namen deshalb noch einmal prüfen.
+- `werkstatt-einspielen.ts` sieht diese Figuren nicht. Das Freischalten prüft die Namen deshalb noch einmal (Bestand, andere Freischaltungen, andere Werkstatt-Figuren).
+
+## Freischalten
+
+- Nur Chris, nur Status „geprüft“, nur vollständige Werte und ein freier Name (auch nicht ähnlich).
+- Die Freischaltung ist eine **Momentaufnahme**: `<Ordner der SQLite>/werkstatt/freigeschaltet.json` (bei eigenen Figuren das Bild dazu in `freigeschaltet/`). Spätere Änderungen wirken erst nach „Änderungen freischalten“. Die Spieler-Kennung bleibt dabei gleich.
+- Neue Spiele: `mitFreigeschaltetenFiguren` und `vollendeWerkstattFiguren` (`lib/werkstatt/freigabe-spiel.ts`), einzige Aufrufstelle `buildNewGameStateFromBaseline`. Der Spielstand trägt die Figur vollständig.
+- „Zurücknehmen“ (oder Löschen einer eigenen Figur): neue Spiele ohne sie; Spiele, die sie haben, behalten sie samt Bild.
+- Am PC fehlen die Bilder eigener Figuren (der Abgleich holt das Volume nicht).
+- Neue Figuren haben noch keine Pixel-Figur in der Arena (PixelLab braucht Chris' Freigabe).
+
+## Was fehlt uns?
+
+Zweiter Reiter in der Werkstatt (`lib/werkstatt/luecken.ts`, `GET /api/werkstatt/luecken`): seltene Rassen, Unterklassen und Rollen sowie die Ecke jeder Werkstatt-Figur. Nur Anregung, nie Werte verbiegen.
 
 ## Marktwert und Gehalt
 

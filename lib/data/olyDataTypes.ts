@@ -1388,6 +1388,8 @@ export type Player = {
   subclasses: string[];
   traitsPositive: string[];
   traitsNegative: string[];
+  /** Festgelegte Persönlichkeits-Achsen (Spieler-Werkstatt, 26.12.); sie gehen vor der Herleitung. Alte Spieler haben das Feld nicht. */
+  persoenlichkeit?: import("@/lib/persoenlichkeit/persoenlichkeit-kern").PersoenlichkeitsFestlegung;
   coreStats: {
     pow: number;
     spe: number;

@@ -150,7 +150,8 @@ function zuArenaSpieler(player: Player & { attributeSheetStats: NonNullable<Play
     tp: [...player.traitsPositive],
     tn: [...player.traitsNegative],
     d: { ...player.disciplineRatings },
-    groesse: getPlayerGroesse(player.name),
+    // Werkstatt-Figuren stehen nicht im Größen-Blatt, ihre Größe liegt am Spieler.
+    groesse: getPlayerGroesse(player.name) ?? player.attributeSheetStats?.height ?? null,
     a: {
       power: sheet.power ?? 0,
       health: sheet.health ?? 0,
