@@ -33,6 +33,7 @@ import type { TransfermarktV2RosterRow } from "./tm-typen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 import VertragAufloesenDialog from "./VertragAufloesenDialog";
+import { AbschiedZeile } from "./verkaufs-kontext";
 import VerkaufsWege from "./VerkaufsWege";
 import { useVermittler } from "./use-vermittler";
 import KaderraengeListe from "./KaderraengeListe";
@@ -509,6 +510,7 @@ export default function KaderAnsichten(props: Props) {
                   <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(gehaltDanach), 2)}</b></div>
                   <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {vorschau?.rosterBefore != null ? Math.max(0, vorschau.rosterBefore - 1) : "—"}</b></div>
                 </div>
+                {vormerkGameState ? <AbschiedZeile gameState={vormerkGameState} teamId={teamId} playerId={gewaehlt.playerId} /> : null}
                 <h4>Kaderränge, wenn der Spieler geht</h4>
                 <KaderraengeListe gameState={vormerkGameState} wirkungen={wirkungen} namen={props.disziplinNamen} teams={Object.keys(props.staerken).length} />
                 {vorschau?.coaching && "headline" in (vorschau.coaching as object) && (
@@ -574,6 +576,7 @@ export default function KaderAnsichten(props: Props) {
           kaderVorher={vorschau?.rosterBefore ?? null}
           busy={busy}
           fehler={vorschauFehler}
+          zusatz={vormerkGameState ? <AbschiedZeile gameState={vormerkGameState} teamId={teamId} playerId={gewaehlt.playerId} /> : null}
           onBestaetigen={() => void verkaufen(true)}
           onAbbrechen={() => setAufloesenOffen(false)}
         />

@@ -49,6 +49,7 @@ const KURZ: Record<FormUrsache, string> = {
   training: "Training",
   erschoepfung: "Erschöpfung",
   mitte: "Zug zur Mitte",
+  gelenkt: "Gelenkt",
 };
 
 /* ------------------------------------------------------------------ Bausteine */
@@ -174,7 +175,9 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
 
   const { eigen, liga } = bilanz;
   const teile = (t: FormTeile | undefined, k: FormUrsache) => t?.[k] ?? 0;
-  const ursachenZeilen = FORM_URSACHEN.map((u) => ({
+  // „Selbst gelenkt“ nur in Spielen, in denen ein Hebel gewirkt hat (ältere Spiele sehen aus wie vorher).
+  const ursachen = FORM_URSACHEN.filter((u) => u.id !== "gelenkt" || teile(eigen.teileJeSpieler, u.id) !== 0 || teile(liga?.teileJeSpieler, u.id) !== 0);
+  const ursachenZeilen = ursachen.map((u) => ({
     id: u.id,
     name: u.name,
     unter:
@@ -186,7 +189,9 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
             ? `${spieler.reduce((a, s) => a + s.bremsenErschoepfung, 0)} Einsätze gebremst`
             : u.id === "leistung"
               ? "Rang der Leistung minus erwarteter Rang"
-              : "mit und ohne Einsatz",
+              : u.id === "gelenkt"
+                ? "Lieblingsdisziplin, Frische, Pause, Formwoche"
+                : "mit und ohne Einsatz",
     w: teile(eigen.teileJeSpieler, u.id),
     liga: liga ? teile(liga.teileJeSpieler, u.id) : null,
   }));
@@ -469,8 +474,8 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
                 </div>
                 <Kurve tage={aktiv.verlauf} hoch />
                 <Balken
-                  zeilen={FORM_URSACHEN.map((u) => ({ id: u.id, name: KURZ[u.id], w: aktiv.teile[u.id] }))}
-                  max={Math.max(90, ...FORM_URSACHEN.map((u) => Math.ceil(Math.abs(aktiv.teile[u.id]) / 10) * 10))}
+                  zeilen={ursachen.map((u) => ({ id: u.id, name: KURZ[u.id], w: aktiv.teile[u.id] }))}
+                  max={Math.max(90, ...ursachen.map((u) => Math.ceil(Math.abs(aktiv.teile[u.id]) / 10) * 10))}
                 />
                 <div className="fbz-hebel">
                   {tipps.map((t) => (

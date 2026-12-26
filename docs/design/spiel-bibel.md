@@ -226,7 +226,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in den Regeldateie
   - Liga-News: Gerüchte, Skandale, Dopingfälle.
   - Kleine Fan-Infos.
   - Ereignisse lassen sich an den GM delegieren.
-- **Nicht gewollt:** Pressekonferenzen, Spielergespräche.
+- **Nicht gewollt:** Pressekonferenzen, Gesprächsfenster mit Spielern. Seit Chris 26.12. gibt es die **Ansprache** (Loben, Klartext oder Ruhe geben) als einen Klick ohne Dialog, höchstens eine je Spieltag (`docs/regeln/menschen.md`).
 - **Tutorials** erklären den Saisonstart kurz, auch die Aprons (Chris, 24.12.; Ergänzung offen).
 - **Medien:** eine Liga-Zeitung mit schwarzem Humor, nur wenn sie sitzt (echtes Ereignis, passende Disziplin, keine Wiederholung).
 - **Saisonende mit Transfers und Statistik ist das Highlight.** Saisonende-Feier ja. Derbys ja. Kein All-Star-Spiel, kein Pokal, kein Deadline Day vorerst.

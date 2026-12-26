@@ -222,6 +222,8 @@ export type TeamWriteAction =
   | "training_update"
   /** Chronische Leiden: Behandlung beginnen oder beenden (24.12.). */
   | "leiden_behandlung"
+  /** Ansprache an einen eigenen Spieler (26.12., /api/ansprache). */
+  | "ansprache"
   | "formcards"
   | "formcards_season_regenerate"
   | "lineup_ai_batch_apply"

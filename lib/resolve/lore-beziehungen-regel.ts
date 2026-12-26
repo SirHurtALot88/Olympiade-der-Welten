@@ -17,6 +17,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ergaenzeLoreBeziehungen, LORE_QUELLE_NETZ, loreBeziehungPaare, loreQuellen } from "@/lib/beziehungen/lore-beziehungen";
+import { passungGeschichten } from "@/lib/beziehungen/passung";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 
 export type LoreBeziehungenStempel = { seasonId: string | null; nachgetragen: boolean; quellen: string[] };
@@ -63,4 +64,11 @@ export function trageLoreBeziehungenNach<T extends Spielstand>(gameState: T): T 
   if (AUS.includes(schalter()) || !gameState?.seasonState) return gameState;
   if (schalter() === "nachtragen") return buche(gameState, true);
   return inSaisonEins(gameState) ? buche(gameState, true, loreQuellen().filter((q) => q !== LORE_QUELLE_NETZ)) : gameState;
+}
+
+let geschichten: ReturnType<typeof passungGeschichten> | null = null;
+
+/** Die Vorgeschichte je Paar fuer die Passung (`passung.ts`), nur am Server. */
+export function lorePassungGeschichten(): ReturnType<typeof passungGeschichten> {
+  return (geschichten ??= passungGeschichten(loreBeziehungPaare()));
 }

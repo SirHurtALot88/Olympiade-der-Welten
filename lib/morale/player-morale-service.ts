@@ -46,6 +46,8 @@ import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
+import { abschiedsZeile, freundschaftStandZeilen } from "@/lib/morale/freundschaft-moral";
+import { derbyMoralPunkte } from "@/lib/rivalries/derby";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
@@ -746,13 +748,39 @@ export function getMoraleRankThresholds(rankSpace: number) {
   };
 }
 
-function ereignisGrund(punkte: number): PlayerMoraleReason {
-  return { reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(punkte, 1), source: "ereignisse" };
+/** Verblassende Punkte, die nach der Mischung oben drauf kommen (gemeinsam in `ereignisPunkte`), je mit eigenem Grund. */
+function nachhallGruende(briefe: number, derby: number): PlayerMoraleReason[] {
+  const gruende: PlayerMoraleReason[] = [];
+  if (briefe) gruende.push({ reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(briefe, 1), source: "ereignisse" });
+  if (derby) gruende.push({ reasonId: "derby", label: "Derby", valueDelta: roundValue(derby, 1), source: "derby" });
+  return gruende;
 }
 
-/** Erste Bewertung ohne gespeicherten Wert: die Ereignis-Punkte kommen direkt oben drauf. */
-function mitEreignisMoral(assessment: PlayerMoraleAssessment, punkte: number): PlayerMoraleAssessment {
-  if (!punkte) return assessment;
+/**
+ * Punkte, die NACH der Mischung oben drauf kommen (Ereignis-Briefe, Derby, Abschied von Freunden): sie wirken sofort und voll, und der
+ * gespeicherte Anteil wird vor der naechsten Mischung wieder abgezogen.
+ */
+type MoralAufschlaege = { gruende: PlayerMoraleReason[]; ereignisPunkte: number; abschiedPunkte: number };
+
+function moralAufschlaege(gameState: GameState, playerId: string, teamId: string): MoralAufschlaege {
+  const briefPunkte = ereignisMoralPunkte(gameState, playerId);
+  const derbyPunkte = derbyMoralPunkte(gameState, teamId);
+  const abschied = abschiedsZeile(gameState, playerId, teamId);
+  return {
+    gruende: [...(abschied ? [abschied] : []), ...nachhallGruende(briefPunkte, derbyPunkte)],
+    ereignisPunkte: roundValue(briefPunkte + derbyPunkte, 1),
+    abschiedPunkte: abschied?.valueDelta ?? 0,
+  };
+}
+
+function aufschlagFelder({ ereignisPunkte, abschiedPunkte }: MoralAufschlaege) {
+  return { ...(ereignisPunkte ? { ereignisPunkte } : {}), ...(abschiedPunkte ? { abschiedPunkte } : {}) };
+}
+
+/** Erste Bewertung ohne gespeicherten Wert: die Aufschlaege kommen direkt oben drauf. */
+function mitAufschlaegen(assessment: PlayerMoraleAssessment, aufschlaege: MoralAufschlaege): PlayerMoraleAssessment {
+  const punkte = aufschlaege.ereignisPunkte + aufschlaege.abschiedPunkte;
+  if (aufschlaege.gruende.length === 0) return assessment;
   const morale = roundValue(clamp(assessment.morale + punkte, 0, 100));
   const visibleMood = getVisibleMood(morale);
   return {
@@ -761,8 +789,8 @@ function mitEreignisMoral(assessment: PlayerMoraleAssessment, punkte: number): P
     visibleMood,
     smiley: getSmiley(visibleMood),
     moodLabel: getMoodLabel(visibleMood),
-    reasons: [ereignisGrund(punkte), ...assessment.reasons].slice(0, 8),
-    ereignisPunkte: punkte,
+    reasons: [...aufschlaege.gruende, ...assessment.reasons].slice(0, 8),
+    ...aufschlagFelder(aufschlaege),
   };
 }
 
@@ -820,21 +848,29 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
     renewalSalaryPreview: input.renewalSalaryPreview ?? null,
   });
 
-  // EREIGNISSE (22.12.): Moral aus Ereignis-Briefen kommt NACH der Mischung oben drauf (verblasst linear, lib/ereignisse/buch.ts). Der gespeicherte Wert
-  // enthielt den Anteil der letzten Fortschreibung (`ereignisPunkte`); er wird vor der Mischung abgezogen, sonst zaehlte er doppelt.
-  const ereignisPunkte = ereignisMoralPunkte(input.gameState, player.id);
+  // EREIGNISSE (22.12.), DERBY und ABSCHIED VON FREUNDEN (26.12.): kommen NACH der Mischung oben drauf (verblassen linear). Der gespeicherte
+  // Wert enthielt den Anteil der letzten Fortschreibung; er wird vor der Mischung abgezogen, sonst zaehlte er doppelt.
+  const aufschlaege = moralAufschlaege(input.gameState, player.id, rosterEntry.teamId);
 
   if (!stored) {
-    return mitEreignisMoral(assessment, ereignisPunkte);
+    return mitAufschlaegen(assessment, aufschlaege);
   }
 
+  const gespeicherterAufschlag = (stored.ereignisPunkte ?? 0) + (stored.abschiedPunkte ?? 0);
   const carryOver = normalizeCarryOverMorale(
-    stored.ereignisPunkte ? { ...stored, morale: stored.morale - stored.ereignisPunkte } : stored,
+    gespeicherterAufschlag ? { ...stored, morale: stored.morale - gespeicherterAufschlag } : stored,
     input.gameState.season.id,
     rosterEntry.teamId,
   );
   const blendedMorale = roundValue(
-    clamp(carryOver.morale * carryOver.carryWeight + assessment.morale * (1 - carryOver.carryWeight) + ereignisPunkte, 0, 100),
+    clamp(
+      carryOver.morale * carryOver.carryWeight +
+        assessment.morale * (1 - carryOver.carryWeight) +
+        aufschlaege.ereignisPunkte +
+        aufschlaege.abschiedPunkte,
+      0,
+      100,
+    ),
   );
   const visibleMood = getVisibleMood(blendedMorale);
   const intent = getContractIntent(blendedMorale, player);
@@ -862,13 +898,13 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
     visibleMood,
     smiley: getSmiley(visibleMood),
     moodLabel: getMoodLabel(visibleMood),
-    reasons: (ereignisPunkte ? [ereignisGrund(ereignisPunkte), ...smoothedReasons] : smoothedReasons).slice(0, 8),
+    reasons: [...aufschlaege.gruende, ...smoothedReasons].slice(0, 8),
     contractIntent: intent,
     moraleSalaryModifier: salaryModifier,
     moraleContractLengthLimit: getContractLengthLimit(blendedMorale, player),
     moraleRenewalRisk: roundValue(clamp(100 - blendedMorale + (intent === "refuses_extension" ? 15 : 0), 0, 100)),
     suggestedActions: getSuggestedActions({ morale: blendedMorale, intent, player }),
-    ...(ereignisPunkte ? { ereignisPunkte } : {}),
+    ...aufschlagFelder(aufschlaege),
     source: "stored",
   };
 }
@@ -981,6 +1017,14 @@ function bucheKapitaensMoral(input: { gameState: GameState; team: Team; player: 
   }
   if (kapitaensMitschnitt) kapitaensMitschnitt.push(...reasons.filter((r) => r.reasonId.startsWith("kapitaen_")));
   return roundValue(summe, 1);
+}
+
+/** Die acht groessten Gruende; Freunde und Rivalen bleiben auch dann in der Liste, wenn ihre Punktzahl klein ist. */
+function groessteGruende(reasons: PlayerMoraleReason[]): PlayerMoraleReason[] {
+  const sortiert = reasons.sort((left, right) => Math.abs(right.valueDelta) - Math.abs(left.valueDelta));
+  const fest = sortiert.filter((r) => r.source === "freundschaft");
+  const platz = new Set(sortiert.filter((r) => r.source !== "freundschaft").slice(0, 8 - fest.length));
+  return sortiert.filter((r) => r.source === "freundschaft" || platz.has(r));
 }
 
 function computePlayerMorale(input: {
@@ -1316,6 +1360,13 @@ function computePlayerMorale(input: {
       "training",
     );
   }
+  // FREUNDE UND RIVALEN IM KADER (26.12., lib/morale/freundschaft-moral.ts, Teil `freundschaft-moral`): fester Zuschlag nach der
+  // Streckung, die Zeile traegt genau diese Punkte.
+  const freundschaft = freundschaftStandZeilen(gameState, player.id, team.teamId);
+  for (const zeile of freundschaft) {
+    morale = roundValue(clamp(morale + zeile.valueDelta, 0, 100));
+    addReason(reasons, zeile.reasonId, zeile.label, zeile.valueDelta, zeile.source);
+  }
   const visibleMood = getVisibleMood(morale);
   const contractIntent = getContractIntent(morale, player);
   const moraleSalaryModifier = getMoraleSalaryModifier({
@@ -1339,7 +1390,7 @@ function computePlayerMorale(input: {
     smiley: getSmiley(visibleMood),
     moodLabel: getMoodLabel(visibleMood),
     lastUpdatedSeasonId: gameState.season.id,
-    reasons: reasons.sort((left, right) => Math.abs(right.valueDelta) - Math.abs(left.valueDelta)).slice(0, 8),
+    reasons: groessteGruende(reasons),
     contractIntent,
     moraleSalaryModifier,
     moraleContractLengthLimit,

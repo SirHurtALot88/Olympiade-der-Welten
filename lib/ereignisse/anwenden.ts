@@ -19,6 +19,7 @@ import { merke } from "@/lib/merkliste/merkliste-service";
 import { kapitaensWechselStatus, setTeamCaptain } from "@/lib/morale/team-captain-service";
 import type { EreignisAntwort, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
+import { legeScoutAuftragAn } from "@/lib/scouting/scout-auftraege";
 
 const rund = (x: number, stellen = 2) => Math.round(x * 10 ** stellen) / 10 ** stellen;
 
@@ -38,6 +39,11 @@ function fuehrtMensch(gameState: GameState, teamId: string): boolean {
   return modus === "manual";
 }
 
+/** Suchprofil fuer einen Nachfolger: dieselbe Klasse, junge Altersbaender, auch bei anderen Klubs. */
+function nachfolgerSuche(gameState: GameState, teamId: string, className: string) {
+  return legeScoutAuftragAn(gameState, teamId, { bereich: { art: "offen" }, filter: { auchAndereTeams: true, profil: { klassen: [className], alter: ["u21", "21-23", "24-27"] } } });
+}
+
 /** Die Folgen, die eine Antwort HEUTE wirklich haette (nach Gewoehnung; Fans nur mit aktiver Arena). */
 export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, option: EreignisOption): EreignisFolge[] {
   const faktor = gewoehnungsFaktor(gameState, eintrag, option.geste);
@@ -46,6 +52,8 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
     if (f.art === "fans") return mitFans ? [f.prozent > 0 ? { ...f, prozent: rund(f.prozent * faktor, 1) } : f] : [];
     if (f.art === "merken") return fuehrtMensch(gameState, eintrag.teamId) ? [f] : [];
     if (f.art === "beziehung") return spielerBeziehungenVon(gameState) ? [f] : [];
+    // Nur wenn ein Suchprofil wirklich angelegt werden kann (Regel an, Platz frei).
+    if (f.art === "suchauftrag") return fuehrtMensch(gameState, eintrag.teamId) && nachfolgerSuche(gameState, eintrag.teamId, f.className).ok ? [f] : [];
     // Ohne moeglichen Wechsel faellt auch sein Preis („regel“) weg.
     if ((f.art === "regel" || (f.art === "kapitaen" && f.rolle === "kapitaen")) && !kapitaensWechselStatus(gameState, eintrag.teamId).moeglich) return [];
     if (f.art === "vormerken" && !listbar(gameState, eintrag.teamId, f.spielerId)) return [];
@@ -136,6 +144,9 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
         const facilities = { ...bestand.facilities, [f.facilityId]: { ...gebaeude, conditionPct, ...gesperrt } };
         stand = { ...stand, seasonState: { ...stand.seasonState, teamFacilities: { ...alle, [eintrag.teamId]: { ...bestand, facilities } } } };
       }
+    } else if (f.art === "suchauftrag") {
+      const angelegt = nachfolgerSuche(stand, eintrag.teamId, f.className);
+      if (angelegt.ok) stand = angelegt.gameState;
     } else if (f.art === "vormerken") {
       stand = setzeAufListe(stand, eintrag, f.spielerId);
     }

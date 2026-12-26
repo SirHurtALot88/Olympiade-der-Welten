@@ -30,7 +30,7 @@ import PassungsKacheln from "./PassungsKacheln";
 import VerkaufsWege from "./VerkaufsWege";
 import { vermittlerAktiv } from "@/lib/market/spielervermittler";
 import { betragC, de } from "./tm-format";
-import { boardBilanzZahlen, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
+import { AbschiedZeile, boardBilanzZahlen, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
 
 /**
@@ -190,6 +190,7 @@ export function VerkaufsEinschaetzungFenster({
                       <div className="z"><span>Kasse danach</span><b className="t">{betragC(preview.cashAfter ?? null)}</b></div>
                     </div>
                     </>)}
+                    <AbschiedZeile gameState={gameState} teamId={teamId} playerId={subject.playerId} />
                     <KaderraengeWennErGeht gameState={gameState} teamId={teamId} playerId={subject.playerId} />
                     <div className="hin">Das ist nur die Einschätzung. Verkauft wird erst im Verkaufsfenster, dort steht auch die Bestätigung der Board-Warnung.</div>
                   </>

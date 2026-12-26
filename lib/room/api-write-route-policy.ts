@@ -223,6 +223,12 @@ export const API_WRITE_ROUTE_GUARD_REQUIRED: ApiWriteRoutePolicyEntry[] = [
     reason: "Player training mode/class write mutates player state for one team's roster.",
   },
   {
+    routePath: "training/formwoche",
+    methods: ["POST"],
+    policy: "require_room_write_guard",
+    reason: "Formwoche (seasonState.formwochen) eines Teams: bis zu zwei eigene Spieler für den offenen Spieltag.",
+  },
+  {
     routePath: "singleplayer-state",
     methods: ["POST"],
     policy: "require_room_write_guard",

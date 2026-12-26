@@ -3,7 +3,7 @@
  *
  * Eine Beziehung je Spielerpaar, GERICHTET (A sieht B anders als B den A), Wert -100 bis +100, bestehend aus einem LAUFENDEN Anteil (verblasst jede Saison)
  * und einer NARBE (bleibt, hoechstens +-40; nur grosse Gegenereignisse bauen sie ab, 5 je Ereignis). Wert = laufend + Narbe.
- * Hoechstens 8 Eintraege je Spieler. Gespeichert wird in `seasonState.spielerBeziehungen` (eine Wahrheit je Welt, nicht je Manager).
+ * Hoechstens 8 Eintraege je Spieler; wer schon zusammen gespielt hat (`gemeinsam`, Zusammenwachsen M3), zaehlt nicht dazu. Gespeichert wird in `seasonState.spielerBeziehungen` (eine Wahrheit je Welt, nicht je Manager).
  *
  * NICHT zu verwechseln mit `playerRelationshipEvents` (Spieler <-> Verein) und mit der Team-Matrix (`lib/rivalries/team-rivalries.ts`, -5 bis +5).
  *
@@ -56,7 +56,8 @@ export const BEZIEHUNG_STUFE_NAME: Record<BeziehungsStufe, string> = {
 };
 
 /** Ein Eintrag: was A von B haelt. `begegnet` = in dieser Saison gab es ein Ereignis (steuert das Verblassen). */
-export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean };
+/** `seit` (Saison des ersten gemeinsamen Einsatzes) und `gemeinsam` (Zahl gemeinsamer Einsaetze) schreibt nur das Zusammenwachsen (`zusammenwachsen.ts`). */
+export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number };
 
 /** Der Stand in `seasonState.spielerBeziehungen`: `von[a][b]` ist die Sicht von A auf B. */
 export type SpielerBeziehungenStand = {
@@ -127,11 +128,15 @@ function mitZeile(stand: SpielerBeziehungenStand, a: string, zeile: Record<strin
   return { ...stand, von };
 }
 
-/** Haelt die Zeile bei hoechstens 8 Eintraegen: die schwaechste Beziehung OHNE Narbe fliegt raus (gibt es keine, die schwaechste ueberhaupt). */
+/**
+ * Haelt die Zeile bei hoechstens 8 Eintraegen: die schwaechste Beziehung OHNE Narbe fliegt raus (gibt es keine, die schwaechste ueberhaupt).
+ * Mitspieler (`gemeinsam`) zaehlen nicht mit und fliegen nie raus: ein Kader hat mehr als 8 Spieler, sonst finge jeder Neunte jedes Mal bei null an.
+ */
 function kuerzeZeile(zeile: Record<string, SpielerBeziehungEintrag>): Record<string, SpielerBeziehungEintrag> {
   const neu = { ...zeile };
-  while (Object.keys(neu).length > BEZIEHUNG_MAX_JE_SPIELER) {
-    const eintraege = Object.entries(neu);
+  for (;;) {
+    const eintraege = Object.entries(neu).filter(([, e]) => !e.gemeinsam);
+    if (eintraege.length <= BEZIEHUNG_MAX_JE_SPIELER) break;
     const ohneNarbe = eintraege.filter(([, e]) => e.narbe === 0);
     const pool = ohneNarbe.length > 0 ? ohneNarbe : eintraege;
     pool.sort(([ka, ea], [kb, eb]) => Math.abs(beziehungsWert(ea)) - Math.abs(beziehungsWert(eb)) || ka.localeCompare(kb));
@@ -147,17 +152,27 @@ export type BeziehungBuchung = {
   narbe?: number;
   /** Markiert die Saison als "begegnet" (kein starkes Verblassen). Standard: ja. */
   begegnet?: boolean;
+  /** Gemeinsame Einsaetze (Zusammenwachsen): werden auf `gemeinsam` gezaehlt. */
+  einsaetze?: number;
+  /** Saison dieser Buchung; wird nur gemerkt, wenn es noch keine gibt. */
+  seit?: string;
 };
+
+/** Was ein Eintrag ueber Buchungen und Saisons hinweg behaelt (ohne die Felder: nichts). */
+function ueberJahre(e: SpielerBeziehungEintrag): Pick<SpielerBeziehungEintrag, "seit" | "gemeinsam"> {
+  return { ...(e.seit ? { seit: e.seit } : {}), ...(e.gemeinsam ? { gemeinsam: e.gemeinsam } : {}) };
+}
 
 /** Bucht eine Aenderung auf die Sicht von `von` auf `zu` (gerichtet). Rein; ein Spieler hat nie eine Beziehung zu sich selbst. */
 export function bucheBeziehung(stand: StandOderNichts, von: string, zu: string, buchung: BeziehungBuchung): SpielerBeziehungenStand {
   const basis = stand ?? leereSpielerBeziehungen();
   if (von === zu) return basis;
-  const alt = eintragVon(basis, von, zu) ?? { laufend: 0, narbe: 0 };
+  const alt: SpielerBeziehungEintrag = eintragVon(basis, von, zu) ?? { laufend: 0, narbe: 0 };
   const narbe = rund(klemme(alt.narbe + (buchung.narbe ?? 0), -BEZIEHUNG_NARBE_MAX, BEZIEHUNG_NARBE_MAX));
   // Der Wert bleibt in -100..+100: der laufende Anteil darf nur so weit, wie neben der Narbe Platz ist.
   const laufend = rund(klemme(alt.laufend + (buchung.laufend ?? 0), -BEZIEHUNG_WERT_MAX - narbe, BEZIEHUNG_WERT_MAX - narbe));
-  const eintrag: SpielerBeziehungEintrag = { laufend, narbe };
+  const gemeinsam = (alt.gemeinsam ?? 0) + (buchung.einsaetze ?? 0);
+  const eintrag: SpielerBeziehungEintrag = { ...ueberJahre({ ...alt, seit: alt.seit ?? buchung.seit, gemeinsam }), laufend, narbe };
   if (buchung.begegnet !== false) eintrag.begegnet = true;
   else if (alt.begegnet) eintrag.begegnet = true;
   const zeile = kuerzeZeile({ ...(basis.von[von] ?? {}), [zu]: eintrag });
@@ -191,8 +206,9 @@ export function narbeAbbauen(stand: StandOderNichts, a: string, b: string, menge
 /**
  * VERBLASSEN zum Saisonwechsel: der laufende Anteil mal 0,85, ohne Begegnung in der Saison mal 0,7; die Narbe bleibt unveraendert.
  * Danach wird alles unter Schwelle 10 ohne Narbe nicht mehr gespeichert, und `begegnet` startet neu. Gibt es nichts, kommt `null` zurueck (kein Feld im Spielstand).
+ * `behalte` nimmt Paare von der Schwelle aus (Zusammenwachsen: Mitspieler im selben Kader, sonst wird aus ihnen nie mehr).
  */
-export function verblasseSpielerBeziehungen(stand: StandOderNichts): SpielerBeziehungenStand | null {
+export function verblasseSpielerBeziehungen(stand: StandOderNichts, behalte?: (a: string, b: string) => boolean): SpielerBeziehungenStand | null {
   if (!stand) return null;
   const von: SpielerBeziehungenStand["von"] = {};
   for (const [a, zeile] of Object.entries(stand.von)) {
@@ -200,8 +216,8 @@ export function verblasseSpielerBeziehungen(stand: StandOderNichts): SpielerBezi
     for (const [b, e] of Object.entries(zeile)) {
       const faktor = e.begegnet ? BEZIEHUNG_VERBLASSEN : BEZIEHUNG_VERBLASSEN_OHNE_BEGEGNUNG;
       const laufend = rund(e.laufend * faktor);
-      const eintrag: SpielerBeziehungEintrag = { laufend, narbe: e.narbe };
-      if (e.narbe === 0 && Math.abs(beziehungsWert(eintrag)) < BEZIEHUNG_SPEICHER_SCHWELLE) continue;
+      const eintrag: SpielerBeziehungEintrag = { ...ueberJahre(e), laufend, narbe: e.narbe };
+      if (e.narbe === 0 && Math.abs(beziehungsWert(eintrag)) < BEZIEHUNG_SPEICHER_SCHWELLE && !behalte?.(a, b)) continue;
       neueZeile[b] = eintrag;
     }
     if (Object.keys(neueZeile).length > 0) von[a] = neueZeile;

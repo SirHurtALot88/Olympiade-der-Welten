@@ -225,14 +225,14 @@ export function auslastungFan(plaetze: ArenaPlaetze, auslastung: ArenaPlaetze): 
 /**
  * Fan-Stimmung nach einem Spieltag (Finanzkonzept V2, Abschnitt 4, ohne Preis, Stars und Transfers):
  * Ergebnis 2:0 = +4, 1:1 = 0, 0:2 = -4 (Heimspiel x 1,5), Serie ab drei, Rueckzug zur Mitte -0,08 x (S - 50).
- * `deltaPunkte`: Tabellenpunkte dieses Spieltags, 0 bis 4.
+ * `deltaPunkte`: Tabellenpunkte dieses Spieltags, 0 bis 4. `ergebnisFaktor`: Derby (lib/rivalries/derby.ts), sonst 1.
  */
-export function stimmungNachSpieltag(alt: number, deltaPunkte: number | null, heim: boolean, serie: number): number {
+export function stimmungNachSpieltag(alt: number, deltaPunkte: number | null, heim: boolean, serie: number, ergebnisFaktor = 1): number {
   let s = alt;
   if (deltaPunkte != null) {
     const d = Math.min(4, Math.max(0, deltaPunkte));
     const roh = (d - 2) * 2;
-    s += heim ? roh * 1.5 : roh;
+    s += (heim ? roh * 1.5 : roh) * ergebnisFaktor;
   }
   if (serie >= 3) s += 1;
   else if (serie <= -3) s -= 1;

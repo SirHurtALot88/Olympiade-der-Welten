@@ -33,7 +33,9 @@ beforeAll(async () => {
   dienst = await import("@/lib/draft/liga-draft-dienst");
   markt = await import("@/lib/market/transfermarkt-local-service");
   persistence = createPersistenceService();
-  const frisch = persistence.createFreshSeasonOneSave({ name: "vertrags-punkte" });
+  // Feste Kennung: an ihr hängt die Ziehung des Drafts. Mit einer zufälligen hatte der Schlüsselspieler ab und zu so wenig Moral, dass er nicht
+  // für drei Saisons verlängern wollte (`morale_contract_length_limited`).
+  const frisch = persistence.createFreshSeasonOneSave({ name: "vertrags-punkte", saveId: "vertrags-punkte-test" });
   saveId = frisch.saveId;
   teamId = [...frisch.gameState.teams].sort((a, b) => (b.cash ?? 0) - (a.cash ?? 0))[0]!.teamId;
   const settings = { ...(frisch.gameState.seasonState.teamControlSettings ?? {}) };
