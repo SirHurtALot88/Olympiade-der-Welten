@@ -1153,6 +1153,7 @@ function buildNegotiationPreviewForRoster(input: {
     // FORDERUNGS-AUFSCHLAEGE (V4) und LEISTUNG (L2, nur Verlaengerung): dieselbe Rechenstelle fuer Mensch und KI; `null` solange alt.
     forderungAufschlag: forderungAufschlagEingabeFuer(gameState, input.player, {
       teamId: input.rosterEntry.teamId,
+      trikotTeamId: input.rosterEntry.teamId,
       verlaengerungLeistungsFaktor:
         input.player && verlaengerungLeistungAktivFuer(gameState) ? bracketLeistungsFaktor(gameState, input.player, input.rosterEntry) : undefined,
     }),

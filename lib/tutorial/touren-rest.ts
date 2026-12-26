@@ -17,10 +17,17 @@ const t = (id: string) => `[data-testid="${id}"]`;
 export const REST_SCHRITTE: readonly TourSchritt[] = [
   // ---- Marketing ----
   {
-    id: "marketing.fans", art: "I", ziel: t("mk-kontext-fan"), ansichten: ["marketing"],
+    id: "marketing.aktion", art: "I", ziel: t("mk-reiter-aktion"), ansichten: ["marketing"],
+    titel: "Deine Marketing-Aktion",
+    was: "Alle vier Spieltage wählst du eine Aktion. Jede bringt etwas und kostet woanders. Manche gibt es nur nach einem Anlass.",
+    tust: "Im Reiter „Aktion“ vergleichen und eine wählen, oder keine. Die Wahl ist danach fest.",
+    wirkt: "Geld, Fans und Moral ändern sich sofort. Was Klubs zusätzlich holen, wird am Ende des Abschnitts aus dem Werbetopf der Liga ausgeglichen.",
+  },
+  {
+    id: "marketing.fans", art: "I", ziel: t("mk-reiter-fans"), ansichten: ["marketing"],
     titel: "Deine Fans",
     was: "Wer deine Fans sind, was sie mögen und was sie meiden. Der Ton sagt, ob sie eher den Bösewicht oder den Liebling feiern, die Farbe, welche Klassenfarben sie mögen.",
-    tust: "Nur lesen. Links daneben siehst du, wie sich die Fans entwickeln, oben wechselst du die Ansicht.",
+    tust: "Den Reiter „Fans“ anklicken. Dort siehst du, wie sich die Fans entwickeln.",
     wirkt: "Spieler, die zu deinen Fans passen, bringen mehr Werbegeld. Die Farbe wandert beim Saisonwechsel nur langsam mit Kader und Erfolg.",
   },
   {
@@ -176,7 +183,7 @@ export const REST_SCHRITTE: readonly TourSchritt[] = [
 ];
 
 export const REST_TOUREN: readonly SeitenTour[] = [
-  { id: "marketing", titel: "Marketing", ansichten: ["marketing"], anker: t("marketing-modern"), schritte: ["marketing.fans", "marketing.kader", "marketing.gesicht"] },
+  { id: "marketing", titel: "Marketing", ansichten: ["marketing"], anker: t("marketing-modern"), schritte: ["marketing.aktion", "marketing.fans", "marketing.kader", "marketing.gesicht"] },
   {
     id: "saisonende", titel: "Saisonende", ansichten: ["seasonV2"], anker: t("season-finale"),
     schritte: ["saisonende.auszeichnungen", "saisonende.ziele", "saisonende.liste", "saisonende.vertraege"],

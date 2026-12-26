@@ -54,6 +54,7 @@ const MARKT_QUELLEN = new Set(["scout_intel_pipeline", "roster_cash_transfer_win
 /** Wer „schreibt“ diese Meldung. Rein aus Quelle und Kategorie, kein neues Datum. */
 export function absenderFuerMeldung(item: GameInboxItem): PostfachAbsenderId {
   const quelle = item.source;
+  if (quelle === "marketing_aktion") return "fanblock";
   if (quelle === "ereignis") {
     const absender = item.targetParams?.absender;
     return POSTFACH_ABSENDER.some((a) => a.id === absender) ? (absender as PostfachAbsenderId) : "spieltag";

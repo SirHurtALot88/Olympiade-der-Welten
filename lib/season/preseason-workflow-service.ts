@@ -829,8 +829,8 @@ function buildNextSeasonGameState(
           }),
     disciplineSchedule: schedulePlan.entries,
     seasonEconomyFactors: economyFactors.nextWindow,
-    // EREIGNISSE (22.12.): nur Spielstaende mit Stempel; merkt den alten Weltfaktor fuer die Boersen-Schlagzeile.
-    ...(ereignisseAktivFuer(save.gameState)
+    // EREIGNISSE (22.12.): Spielstaende mit Stempel (oder mit Buch, z. B. durch Marketing-Aktionen); merkt den alten Weltfaktor fuer die Boersen-Schlagzeile.
+    ...(ereignisseAktivFuer(save.gameState) || save.gameState.seasonState.ereignisBuch
       ? { ereignisBuch: ereignisBuchNachSaisonwechsel(save.gameState.seasonState.ereignisBuch, save.gameState.season.id, nextSeasonId, economyFactors.previousWindow[0]?.factor, ausblickVon(economyFactors.previousWindow)) }
       : {}),
     standings: buildZeroStandings(save.gameState),

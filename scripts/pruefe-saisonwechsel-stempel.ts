@@ -177,6 +177,7 @@ import { abgangsRegelnFuer } from "@/lib/resolve/abgangs-regeln";
 import { vertragAufloesenFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { aufloesungOhneMarktwertFuer } from "@/lib/resolve/aufloesung-ohne-marktwert";
 import { ereignisseFuer } from "@/lib/resolve/ereignisse";
+import { marketingAktionenFuer } from "@/lib/resolve/marketing-aktionen";
 import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { laufzeitPlanFuer } from "@/lib/resolve/laufzeit-plan";
 import { verlaengerungPlanFuer } from "@/lib/resolve/verlaengerung-plan";
@@ -459,6 +460,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("tvGeldSpieltag", "tvGeldSpieltag", tvGeldSpieltagFuer(gs, md)),
     z("vertrauenAktuell", "vertrauenAktuell", vertrauenAktuellFuer(gs, md)),
     z("ereignisse", "ereignisse", ereignisseFuer(gs, md)),
+    z("marketingAktionen", "marketingAktionen", marketingAktionenFuer(gs, md)),
     z("handgeldAufschlag", "handgeldAufschlag", handgeldAufschlagFuer(gs, md)),
     z("verletzungsQuote", "verletzungsQuote", verletzungsQuoteFuer(gs, md)),
     z("laufzeitPlan", "laufzeitPlan", laufzeitPlanFuer(gs, md)),

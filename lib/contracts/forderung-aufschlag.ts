@@ -24,6 +24,7 @@ import { marktForderungsFaktorFuer } from "@/lib/contracts/gehalts-markt-spielst
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { forderungAufschlagAktivFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
+import { trikotAufschlagFuer } from "@/lib/marketing/marketing-aktionen-buch";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { notReserveAktivFuer } from "@/lib/resolve/not-reserve";
@@ -88,10 +89,12 @@ export type ForderungAufschlagEingabe = {
   gegenangebot: { gehalt: number; ausland: boolean } | null;
   /** L2 aktiv und Verlaengerung: Leistungs-Aufschlag (-0,05..+0,10), sonst `null`. */
   leistung: number | null;
+  /** SONDERTRIKOT (26.12., Marketing-Aktionen): Aufschlag bei einem neuen Vertrag mit diesem Klub; fehlt ohne Trikot. */
+  trikot?: number;
 };
 
 export type ForderungAufschlagZeile = {
-  key: "ego" | "potenzial" | "interessenten" | "leistung";
+  key: "ego" | "potenzial" | "interessenten" | "leistung" | "trikot";
   label: string;
   /** Prozentwert als Anteil (0,12 = +12 %). Bei `verdeckt` nur fuer die Rechnung, nie zur Anzeige. */
   pct: number;
@@ -186,6 +189,11 @@ export function wendeForderungAufschlagAn(vorForderung: number, eingabe: Forderu
     forderung *= leistungsFaktor;
   }
 
+  if (eingabe.trikot && eingabe.trikot > 0) {
+    zeilen.push({ key: "trikot", label: "Sondertrikot", pct: eingabe.trikot, verdeckt: false, grund: "Sein Sondertrikot hat sich verkauft, jetzt will er davon etwas haben." });
+    forderung *= 1 + eingabe.trikot;
+  }
+
   return { forderung, faktor: forderung / vorForderung, v4Roh, v4Wirksam, gedeckelt, gegenangebotWirkt, gegenangebotGehalt, zeilen };
 }
 
@@ -225,6 +233,8 @@ export type ForderungAufschlagOptionen = {
   teamId?: string | null;
   /** L2 nur bei Verlaengerung: Leistungsfaktor des Brackets (1 = wie erwartet). `undefined` = kein Verlaengerungsfall. */
   verlaengerungLeistungsFaktor?: number;
+  /** Nur bei Verlaengerung: der Klub, mit dem verlaengert wird (Sondertrikot-Aufschlag, unabhaengig von V4 und L2). */
+  trikotTeamId?: string | null;
   /** Echtes Gegenangebot (bis V1/V7 gibt es keine; Platzhalter fuer den Angebotsablauf). */
   gegenangebot?: { gehalt: number; ausland: boolean } | null;
   matchdayId?: string | null;
@@ -242,7 +252,8 @@ export function forderungAufschlagEingabeFuer(
   if (!gameState || !player) return null;
   const v4 = forderungAufschlagAktivFuer(gameState, optionen.matchdayId);
   const l2 = optionen.verlaengerungLeistungsFaktor != null && verlaengerungLeistungAktivFuer(gameState, optionen.matchdayId);
-  if (!v4 && !l2) return null;
+  const trikot = trikotAufschlagFuer(gameState, optionen.trikotTeamId, player.id);
+  if (!v4 && !l2 && !trikot) return null;
   let ego = 0;
   let potenzial = 0;
   let interessenten = 0;
@@ -263,6 +274,7 @@ export function forderungAufschlagEingabeFuer(
     interessentenAnzahl,
     gegenangebot: v4 ? (optionen.gegenangebot ?? null) : null,
     leistung: l2 ? leistungsAufschlag(optionen.verlaengerungLeistungsFaktor as number) : null,
+    ...(trikot ? { trikot } : {}),
   };
 }
 
@@ -270,7 +282,7 @@ export function forderungAufschlagEingabeFuer(
 export function forderungAufschlagCacheSchluessel(eingabe: ForderungAufschlagEingabe | null): string {
   if (!eingabe) return "-";
   const f = (x: number) => x.toFixed(4);
-  return `fa${eingabe.v4 ? "1" : "0"}-${f(eingabe.ego)}-${f(eingabe.potenzial)}-${f(eingabe.interessenten)}-${eingabe.gegenangebot ? `${f(eingabe.gegenangebot.gehalt)}${eingabe.gegenangebot.ausland ? "a" : ""}` : "-"}-${eingabe.leistung == null ? "-" : f(eingabe.leistung)}`;
+  return `fa${eingabe.v4 ? "1" : "0"}-${f(eingabe.ego)}-${f(eingabe.potenzial)}-${f(eingabe.interessenten)}-${eingabe.gegenangebot ? `${f(eingabe.gegenangebot.gehalt)}${eingabe.gegenangebot.ausland ? "a" : ""}` : "-"}-${eingabe.leistung == null ? "-" : f(eingabe.leistung)}${eingabe.trikot ? `-t${f(eingabe.trikot)}` : ""}`;
 }
 
 /** Was die Verhandlungsansicht zeigt (Hover): je Zeile Beschriftung, Text und - ausser beim verdeckten Talent - der Prozentwert. */

@@ -14,6 +14,7 @@ import type { GameInboxItem, GameState, Player, Team } from "@/lib/data/olyDataT
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
+import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
 import { antwortAusMarken, antwortErgebnis, antwortMarke, briefSchluessel, erfuellteWunschBriefe, type Antwort, type AntwortArt } from "@/lib/foundation/inbox-antwort";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
@@ -739,7 +740,7 @@ export default function PostfachModern({
       ? ereignisEintraege(gameState).find((e) => e.id === gewaehlterEintrag.item.targetParams.eintragId) ?? null
       : null;
   const halbserie = useMemo(() => {
-    if (!gameState.seasonState.ereignisBuch) return null;
+    if (!gameState.seasonState.ereignisBuch || !ereignisseAktivFuer(gameState)) return null;
     const laenge = gameState.season.matchdayIds?.length || 20;
     const haelfte = halbserieVon(aktuellerSpieltag(gameState), laenge);
     const saison = aktuelleSaisonId(gameState);
