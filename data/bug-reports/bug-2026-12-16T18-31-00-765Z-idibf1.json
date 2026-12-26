@@ -1,0 +1,51 @@
+{
+  "note": "[auto-browser] {\"isTrusted\":true}",
+  "view": "playerProfile",
+  "path": "/foundation",
+  "tab": "overview",
+  "pageTitle": "Olympiade der Welten",
+  "url": "https://olympiade.duckdns.org/foundation?view=playerProfile&tab=overview&playerId=player-2889-kael-rex&team=D-P",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 2327,
+    "height": 1186
+  },
+  "clientTime": "2026-12-16T18:31:03.484Z",
+  "reporter": {
+    "username": "chris",
+    "displayName": "Chris",
+    "ownerId": "user_local",
+    "source": "session"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "unhandledrejection",
+    "name": null,
+    "message": "{\"isTrusted\":true}",
+    "stack": null,
+    "schluessel": "{\"istrusted\":true}|",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-16T18-31-00-765Z-idibf1",
+  "createdAt": "2026-12-16T18:31:00.765Z",
+  "page": {
+    "path": "/foundation",
+    "view": "playerProfile",
+    "tab": "overview",
+    "label": "Team · Spieler"
+  },
+  "game": {
+    "saveId": "new-game-1796654869247-gnyyyw",
+    "saveName": "CF1",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 8,
+    "matchdayId": "matchday-8",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "D-P"
+    ]
+  }
+}

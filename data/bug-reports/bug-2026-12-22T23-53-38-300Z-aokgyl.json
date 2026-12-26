@@ -1,0 +1,51 @@
+{
+  "note": "[auto-browser] Cannot access 'W' before initialization",
+  "view": "battleArena",
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": "Olympiade der Welten",
+  "url": "http://localhost:3217/foundation?view=battleArena&team=W-D",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.112 Safari/537.36",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "clientTime": "2026-12-22T23:53:38.274Z",
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "unhandledrejection",
+    "name": "ReferenceError",
+    "message": "Cannot access 'W' before initialization",
+    "stack": "ReferenceError: Cannot access 'W' before initialization\n    at http://localhost:3217/mockups/battle-mode.engine.js:49138:69\n    at http://localhost:3217/mockups/battle-mode.engine.js:105380:3",
+    "schluessel": "cannot access 'w' before initialization|at http://localhost:#/mockups/battle-mode.engine.js:#:#",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-22T23-53-38-300Z-aokgyl",
+  "createdAt": "2026-12-22T23:53:38.300Z",
+  "page": {
+    "path": "/foundation",
+    "view": "battleArena",
+    "tab": null,
+    "label": "Hilfe & System · Battle Arena"
+  },
+  "game": {
+    "saveId": "new-game-1797673557541-u8vat6",
+    "saveName": "CF new",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 4,
+    "matchdayId": "matchday-4",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "W-D"
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "note": "[auto-browser] Cannot read properties of undefined (reading 'n')",
+  "view": "matchdayArena",
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": "Olympiade der Welten",
+  "url": "http://localhost:3337/foundation?view=matchdayArena&team=W-D&saveId=new-game-1797673557541-u8vat6",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "clientTime": "2026-12-24T01:26:34.929Z",
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "error",
+    "name": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'n')",
+    "stack": "TypeError: Cannot read properties of undefined (reading 'n')\n    at geom (http://localhost:3337/mockups/battle-mode.engine.js:107281:107)\n    at legen (http://localhost:3337/mockups/battle-mode.engine.js:107215:155)\n    at tdmTbPlan (http://localhost:3337/mockups/battle-mode.engine.js:107252:7)\n    at tdmTbBild (http://localhost:3337/mockups/battle-mode.engine.js:107288:5)\n    at draw (http://localhost:3337/mockups/battle-mode.engine.js:93896:13)\n    at zfRfTafelZeichnen (http://localhost:3337/mockups/battle-mode.engine.js:70242:23)\n    at loop (http://localhost:3337/mockups/battle-mode.engine.js:97787:10)",
+    "schluessel": "cannot read properties of undefined (reading 'n')|at geom (http://localhost:#/mockups/battle-mode.engine.js:#:#)",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-24T01-26-34-938Z-lgjepz",
+  "createdAt": "2026-12-24T01:26:34.938Z",
+  "page": {
+    "path": "/foundation",
+    "view": "matchdayArena",
+    "tab": null,
+    "label": "Spieltag · Arena"
+  },
+  "game": {
+    "saveId": "new-game-1797673557541-u8vat6",
+    "saveName": "CF new",
+    "saveSource": "url",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 13,
+    "matchdayId": "matchday-13",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "W-D"
+    ]
+  }
+}

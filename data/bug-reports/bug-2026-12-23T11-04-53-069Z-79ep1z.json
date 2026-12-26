@@ -1,0 +1,48 @@
+{
+  "note": "[auto-server] gameState is not defined",
+  "view": null,
+  "path": null,
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": "chris",
+    "displayName": "Chris",
+    "ownerId": "user_local",
+    "source": "session"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "ReferenceError",
+    "message": "gameState is not defined",
+    "stack": "ReferenceError: gameState is not defined\n    at dl.applyLegacyMatchdayResult (/home/user/Olympiade-der-Welten/.next/server/chunks/3511.js:1:26329)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async J (/home/user/Olympiade-der-Welten/.next/server/chunks/8065.js:1:25566)\n    at async I (/home/user/Olympiade-der-Welten/.next/server/chunks/8065.js:1:10998)\n    at async m (/home/user/Olympiade-der-Welten/.next/server/app/api/season/matchday-auto-run/route.js:1:2467)\n    at async r5.renderToResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20226)\n    at async _ (/home/user/Olympiade-der-Welten/.next/server/app/api/season/matchday-auto-run/route.js:1:14980)\n    at async r5.handleResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:1:130376)\n    at async /home/user/Olympiade-der-Welten/.next/server/app/api/season/matchday-auto-run/route.js:1:16143",
+    "schluessel": "gamestate is not defined|at dl.applylegacymatchdayresult (/home/user/olympiade-der-welten/.next/server/chunks/#.js:#:#)",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-23T11-04-53-069Z-79ep1z",
+  "createdAt": "2026-12-23T11:04:53.069Z",
+  "page": {
+    "path": null,
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": {
+    "saveId": "new-game-1798022552344-0o3hy5",
+    "saveName": "Oly New Game Custom 23.12.2026, 11:42:32",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 1,
+    "matchdayId": "matchday-1",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "M-M"
+    ]
+  }
+}

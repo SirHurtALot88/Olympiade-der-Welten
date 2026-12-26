@@ -1,0 +1,48 @@
+{
+  "note": "[auto-server] Die KI-Klubs stellen gerade ihre Kader auf. Bitte warte, bis sie fertig sind.",
+  "view": null,
+  "path": "/api/singleplayer-state",
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "KoopSchreibkonfliktError",
+    "message": "Die KI-Klubs stellen gerade ihre Kader auf. Bitte warte, bis sie fertig sind.",
+    "stack": "KoopSchreibkonfliktError: Die KI-Klubs stellen gerade ihre Kader auf. Bitte warte, bis sie fertig sind.\n    at j (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:205:115381)\n    at eB (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:229:13906)\n    at Object.saveGameState (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:272:5424)\n    at Object.saveSingleplayerState (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:1:171841)\n    at aa (/home/user/Olympiade-der-Welten/.next/server/app/api/singleplayer-state/route.js:1:18149)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async r5.renderToResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20226)\n    at async _ (/home/user/Olympiade-der-Welten/.next/server/app/api/singleplayer-state/route.js:1:26856)\n    at async r5.handleResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:1:130376)",
+    "schluessel": "die ki-klubs stellen gerade ihre kader auf. bitte warte, bis sie fertig sind.|at j (/home/user/olympiade-der-welten/.next/server/chunks/#.js:#:#)",
+    "methode": "POST",
+    "route": "/api/singleplayer-state"
+  },
+  "reportId": "bug-2026-12-23T21-10-27-564Z-vg030c",
+  "createdAt": "2026-12-23T21:10:27.564Z",
+  "page": {
+    "path": "/api/singleplayer-state",
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": {
+    "saveId": "new-game-1798022577560-yb94bk",
+    "saveName": "Generalprobe 23.12.",
+    "saveSource": "active",
+    "seasonId": "season-2",
+    "seasonYear": 2,
+    "currentMatchday": 1,
+    "matchdayId": "season-2-matchday-1",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "M-M"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "note": "[auto-browser] Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+  "view": null,
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": "Olympiade der Welten",
+  "url": "http://localhost:3377/foundation",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 1710,
+    "height": 1112
+  },
+  "clientTime": "2026-12-22T04:52:03.837Z",
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "react-boundary",
+    "name": "Error",
+    "message": "Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+    "stack": "Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+    "schluessel": "minified react error ##; visit https://react.dev/errors/# for the full message or use the non-minified dev environment for full errors and additional helpful warnings.|",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-22T04-52-03-850Z-f9mxx4",
+  "createdAt": "2026-12-22T04:52:03.850Z",
+  "page": {
+    "path": "/foundation",
+    "view": null,
+    "tab": null,
+    "label": "Olympiade der Welten"
+  },
+  "game": null
+}
