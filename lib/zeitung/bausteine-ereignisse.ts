@@ -1,0 +1,503 @@
+/**
+ * DIE EREIGNISSE (26.12., Gesamtkonzept Etappe 1, Paket P9). Nur in Spielen mit Saisonkalender (`Saison.auswahlNeu`).
+ *
+ * Chris: die Zeitung soll über wichtige Dinge und Sensationen berichten. Diese Bausteine melden nur, wenn wirklich etwas
+ * passiert ist:
+ *   K01 Sensation, K02 Absturz (`lib/season/sensation.ts`), K03 Fortsetzung (greift eine frühere Ausgabe auf),
+ *   K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten,
+ *   K08 Serie eines Spielers.
+ *
+ * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
+ * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
+ */
+import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
+import type { EreignisEintrag } from "@/lib/ereignisse/typen";
+import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
+import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { zitatVon } from "@/lib/zeitung/bausteine-sport";
+import type { Auftritt, Klub, Spieler } from "@/lib/zeitung/lage";
+import { reihe, satz, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
+import type { Text } from "@/lib/zeitung/typen";
+
+/** Aus der anderen Liga kommt nur das ganz Große in die Zeitung. */
+const ANDERE_LIGA_SPRUNG = 0.65;
+
+type Umfeld = {
+  lage: Lage;
+  /** Klubs, über die diese Lage berichtet. */
+  eigene: (klubId: string) => boolean;
+  /** Sensationen und Abstürze dieses Spieltags, das größte Ereignis zuerst. */
+  heute: Abweichung[];
+};
+
+const grossDz = (s: string) => s.replace(/^i/, "I");
+const ligaZusatz = (lage: Lage, klubId: string) => (lage.saison.klubs.has(klubId) || !lage.saison.liga ? "" : ` · Liga ${lage.saison.liga === 1 ? 2 : 1}`);
+const auftritteVon = (lage: Lage, spielerId: string): Auftritt[] => lage.tag.alleAuftritte.filter((a) => a.spielerId === spielerId);
+const feldGroesse = (lage: Lage, disziplinId: string) => lage.tag.alleAuftritte.filter((a) => a.disziplinId === disziplinId).length;
+/** Vorne im Feld: gebuchter Platz im vorderen Zehntel. */
+const vorne = (lage: Lage, a: Auftritt) => a.platz >= 1 && a.platz <= feldGroesse(lage, a.disziplinId) * 0.1;
+const bester = (liste: Auftritt[]) => [...liste].filter((a) => a.platz >= 1).sort((a, b) => a.platz - b.platz)[0] ?? null;
+
+const PAPIER: Record<ReturnType<typeof papierStufe>, string> = {
+  spitze: "zu den Allerbesten im Feld",
+  vorn: "zum vorderen Viertel des Feldes",
+  mitte: "zum Mittelfeld",
+  hinten: "zur hinteren Hälfte des Feldes",
+  ende: "zum letzten Viertel des Feldes",
+};
+
+function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
+  const faelle = heute.filter((a) => a.art === "sensation" && eigene(a.teamId) && (lage.saison.klubs.has(a.teamId) || a.sprung >= ANDERE_LIGA_SPRUNG));
+  return faelle.slice(0, 2).flatMap((a, i): Kandidat[] => {
+    const P = lage.saison.spieler(a.playerId);
+    if (!P) return [];
+    const K = klub(lage, a.teamId);
+    const dz = lage.saison.disziplinName(a.disciplineId);
+    const eigener = auftritteVon(lage, a.playerId).find((x) => x.disziplinId === a.disciplineId);
+    const pps = lage.tag.alleAuftritte.filter((x) => x.disziplinId === a.disciplineId).map((x) => x.pp);
+    const hoechstePp = Math.max(0, ...pps);
+    const alleinVorn = pps.filter((x) => x >= hoechstePp - 0.005).length === 1;
+    return [
+      {
+        z: i ? "K01b" : "K01",
+        rubrik: `Sensation${ligaZusatz(lage, a.teamId)}`,
+        plaetze: ["A", "C", "E"],
+        punkte: 70 + Math.round(a.sprung * 30) - (lage.saison.klubs.has(a.teamId) ? 0 : 20),
+        ereignis: true,
+        klubs: [K.id],
+        spieler: [P.id],
+        baue: (platz) => {
+          const titel = lage.w(`K01t${i}`, [
+            satz`Niemand hatte ${P.n} auf dem Zettel.`,
+            satz`${P.n} verblüfft die ganze Liga.`,
+            satz`Sensation ${dz.im}: ${P.n}.`,
+            satz`Damit hatte keiner gerechnet: ${P.n}.`,
+          ]);
+          const stufe = PAPIER[papierStufe(a.rangNachWert, a.feld)];
+          // Ohne bekanntes Geschlecht kein Fürwort: dann steht der Name nur einmal im Text und nicht dreimal.
+          const papier = P.er
+            ? satz`Auf dem Papier gehörte ${P.erOderName} ${stufe}. ${grossDz(dz.im)} kam ${P.erOderName} trotzdem auf Platz ${a.platz} von ${a.feld}.`
+            : satz`Auf dem Papier zählte ${P.n} ${stufe}. ${grossDz(dz.im)} wurde es trotzdem Platz ${a.platz} von ${a.feld}.`;
+          const pp = !eigener || eigener.pp <= 0 ? satz`` : alleinVorn && eigener.pp >= hoechstePp - 0.005 ? satz` Mehr als diese ${zahl(eigener.pp)} PP gab es dort für niemanden.` : satz` Das brachte ${zahl(eigener.pp)} PP.`;
+          const pointe = lage.w(`K01p${i}`, [
+            "Die Scouts blättern noch in ihren Notizen.",
+            "In der Kabine wird seitdem sehr laut nachgerechnet.",
+            "Wer das vorher behauptet hat, möge sich bitte melden.",
+            "Die Wettbüros möchten dazu nichts sagen.",
+          ]);
+          const trikot = P.er ? satz`${P.ErOderName} tritt für ${K.akk} an.` : satz`Jubeln ${K.v("darf", "dürfen")} ${K.nom}.`;
+          if (platz !== "A") return { titel, text: [satz`${papier}${pp} ${trikot}`], bild: P.bild };
+          return { titel, unter: satz`${pointe}`, text: [satz`${papier}${pp}`, trikot], bild: P.bild, zitat: zitatVon(lage, P) };
+        },
+      },
+    ];
+  });
+}
+
+function k02Absturz({ lage, heute, eigene }: Umfeld): Kandidat[] {
+  const a = heute.find((x) => x.art === "absturz" && eigene(x.teamId) && lage.saison.klubs.has(x.teamId));
+  const P = a ? lage.saison.spieler(a.playerId) : null;
+  if (!a || !P) return [];
+  const K = klub(lage, a.teamId);
+  const dz = lage.saison.disziplinName(a.disciplineId);
+  return [
+    {
+      z: "K02",
+      rubrik: "Absturz",
+      plaetze: ["C", "E"],
+      punkte: 56 + Math.round(Math.abs(a.sprung) * 20),
+      ereignis: true,
+      klubs: [K.id],
+      spieler: [P.id],
+      baue: () => ({
+        titel: lage.w("K02t", [satz`${P.n} erlebt einen Abend zum Vergessen.`, satz`Absturz ${dz.im}: ${P.n}.`, satz`${P.n} kommt ${dz.im} nie in Tritt.`, satz`Nichts ging bei ${P.n}.`]),
+        text: [
+          satz`Auf dem Papier gehörte ${P.erOderName} ${PAPIER[papierStufe(a.rangNachWert, a.feld)]}. Gereicht hat es ${dz.im} nur für Platz ${a.platz} von ${a.feld}. ${lage.w("K02p", [
+            "Nach den Gründen wird noch gesucht.",
+            "Die Kabine lässt das Thema vorerst ruhen.",
+            "Am Papier lag es jedenfalls nicht.",
+            "Beim Gegner hat sich niemand beschwert.",
+          ])}`,
+        ],
+        bild: P.bild,
+      }),
+    },
+  ];
+}
+
+type Frueher = { nr: number; art: "K01" | "K02"; spielerId: string };
+
+/** Sensationen und Abstürze früherer Ausgaben dieser Saison, je Spieler nur das jüngste. */
+function fruehereEreignisse(lage: Lage): Frueher[] {
+  const je = new Map<string, Frueher>();
+  for (const ausgabe of lage.vorher8.ausgaben) {
+    for (const m of ausgabe.meldungen) {
+      const art = m.z.startsWith("K01") ? "K01" : m.z.startsWith("K02") ? "K02" : null;
+      if (art && m.spieler[0]) je.set(m.spieler[0], { nr: ausgabe.nr, art, spielerId: m.spieler[0] });
+    }
+  }
+  return [...je.values()].sort((a, b) => b.nr - a.nr);
+}
+
+const fortgesetztSeit = (lage: Lage, spielerId: string, seit: number) =>
+  lage.vorher8.ausgaben.some((x) => x.nr > seit && x.meldungen.some((m) => m.z.startsWith("K03") && m.spieler[0] === spielerId));
+
+const vorWieVielen = (abstand: number) => (abstand === 1 ? "Am letzten Spieltag" : `Vor ${zahlwort(abstand)} Spieltagen`);
+
+/** K03: eine Meldung greift eine frühere auf. Höchstens eine je Ausgabe, die stärkste Wendung zuerst. */
+function k03Fortsetzung({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const aus: Kandidat[] = [];
+  const neu = (f: Frueher, P: Spieler, K: Klub | null, punkte: number, titel: Text, text: Text) =>
+    aus.push({
+      z: "K03",
+      rubrik: "Fortsetzung",
+      plaetze: ["A", "C", "E"],
+      punkte,
+      ereignis: true,
+      klubs: K ? [K.id] : [],
+      spieler: [P.id],
+      baue: () => ({ titel, text: [text], bild: P.bild }),
+    });
+
+  for (const f of fruehereEreignisse(lage)) {
+    const P = lage.saison.spieler(f.spielerId);
+    const abstand = lage.nr - f.nr;
+    const damalsTag = lage.saison.tage.find((t) => t.nr === f.nr);
+    if (!P || abstand < 1 || !damalsTag) continue;
+    const damals = abweichungenAm(gs, damalsTag.matchdayId).find((a) => a.playerId === f.spielerId && (a.art === "sensation") === (f.art === "K01"));
+    if (!damals) continue;
+    const dzDamals = lage.saison.disziplinName(damals.disciplineId);
+    const jetzt = bester(auftritteVon(lage, f.spielerId));
+    const K = jetzt ? klub(lage, jetzt.klubId) : null;
+    if (jetzt && K && eigene(jetzt.klubId) && vorne(lage, jetzt)) {
+      const dz = lage.saison.disziplinName(jetzt.disziplinId);
+      const n = feldGroesse(lage, jetzt.disziplinId);
+      if (f.art === "K01")
+        neu(
+          f,
+          P,
+          K,
+          88,
+          lage.w("K03w", [satz`${P.n} macht es schon wieder.`, satz`Kein Zufall: ${P.n} wieder vorn.`, satz`${P.n} legt nach.`]),
+          satz`${vorWieVielen(abstand)} überraschte ${P.erOderName} ${dzDamals.im}. Diesmal Platz ${jetzt.platz} von ${n} ${dz.im}. An einen Zufall glaubt ${K.bei} niemand mehr.`,
+        );
+      else
+        neu(
+          f,
+          P,
+          K,
+          68,
+          lage.w("K03g", [satz`${P.n} meldet sich zurück.`, satz`Die Antwort von ${P.n}.`]),
+          satz`${vorWieVielen(abstand)} reichte es ${dzDamals.im} nur für Platz ${damals.platz}. Jetzt steht ${P.erOderName} ${dz.im} auf Platz ${jetzt.platz} von ${n}.`,
+        );
+      continue;
+    }
+    if (f.art !== "K01" || abstand > 4 || fortgesetztSeit(lage, f.spielerId, f.nr)) continue;
+
+    const wechsel = lage.saison.wechsel.find((w) => w.spielerId === f.spielerId && w.tag > f.nr && w.tag <= lage.nr && w.zuId && w.vonId);
+    const zu = wechsel?.zuId ? (lage.saison.klubs.get(wechsel.zuId) ?? lage.saison.andere.get(wechsel.zuId)) : null;
+    const von = wechsel?.vonId ? (lage.saison.klubs.get(wechsel.vonId) ?? lage.saison.andere.get(wechsel.vonId)) : null;
+    if (zu && von && (eigene(zu.id) || eigene(von.id))) {
+      neu(
+        f,
+        P,
+        zu,
+        74,
+        lage.w("K03x", [satz`Erst die Sensation, jetzt der Wechsel: ${P.n}.`, satz`${P.n} zieht weiter.`]),
+        satz`${vorWieVielen(abstand)} verblüffte ${P.erOderName} ${dzDamals.im}. Nun geht ${P.erOderName} von ${von.dat} zu ${zu.dat}.`,
+      );
+      continue;
+    }
+
+    if (!eigene(damals.teamId)) continue;
+    const heim = klub(lage, damals.teamId);
+    // Nur Pläne von KI-Klubs: die Merkliste eines Menschen wird nie gelesen (wie bei den Gerüchten, Z31).
+    const interessenten = [
+      ...new Set(
+        (gs.seasonState.transferWishlist ?? [])
+          .filter((w) => w.seasonId === gs.season.id && w.playerId === f.spielerId && w.teamId && w.teamId !== damals.teamId)
+          .map((w) => w.teamId!),
+      ),
+    ]
+      .map((id) => lage.saison.klubs.get(id) ?? lage.saison.andere.get(id))
+      .filter((k): k is Klub => k != null && !k.mensch);
+    if (abstand >= 2 && interessenten.length >= 2) {
+      const start = streu(`${lage.saison.saveId}:K03:${f.spielerId}`) % interessenten.length;
+      const zwei = [interessenten[start]!, interessenten[(start + 1) % interessenten.length]!];
+      neu(
+        f,
+        P,
+        heim,
+        70,
+        lage.w("K03j", [satz`${Zahlwort(interessenten.length)} Klubs haben ${P.n} im Blick.`, satz`Um ${P.n} wird es eng.`]),
+        satz`${vorWieVielen(abstand)} verblüffte ${P.erOderName} ${dzDamals.im}. Inzwischen haben ${zahlwort(interessenten.length)} Klubs den Namen auf dem Zettel, ${interessenten.length > 2 ? "darunter" : "nämlich"} ${reihe(zwei.map((k) => k.n))}.`,
+      );
+      continue;
+    }
+    if (jetzt && jetzt.platz >= feldGroesse(lage, jetzt.disziplinId) * 0.5 && eigene(jetzt.klubId)) {
+      const dz = lage.saison.disziplinName(jetzt.disziplinId);
+      neu(
+        f,
+        P,
+        heim,
+        44,
+        lage.w("K03r", [satz`Zurück auf dem Boden: ${P.n}.`, satz`Diesmal kein Wunder von ${P.n}.`]),
+        satz`${vorWieVielen(abstand)} noch die große Überraschung ${dzDamals.im}, diesmal ${dz.im} Platz ${jetzt.platz} von ${feldGroesse(lage, jetzt.disziplinId)}.`,
+      );
+    }
+  }
+  return aus.sort((a, b) => b.punkte - a.punkte || a.spieler[0]!.localeCompare(b.spieler[0]!)).slice(0, 1);
+}
+
+type Stichelei = { K: Klub; G: Klub; eigen: number; fremd: number };
+
+/** Die Meldung zur Kampfansage: der auffälligste Fall vorn, die übrigen in einem Satz dahinter. */
+function stichelMeldung(lage: Lage, f: Stichelei, weitere: Stichelei[], punkte: number): Omit<Kandidat, "z" | "plaetze" | "rubrik" | "ereignis"> {
+  const { K, G, eigen, fremd } = f;
+  const titel =
+    eigen > fremd
+      ? lage.w("K04s", [satz`${K.Nom} ${K.v("stichelt", "sticheln")} und ${K.v("liefert", "liefern")}.`, satz`Große Worte ${K.bei}, und sie haben gehalten.`])
+      : eigen < fremd
+        ? lage.w("K04n", [satz`Große Worte ${K.bei}, wenig dahinter.`, satz`${K.Nom} ${K.v("hatte", "hatten")} den Mund zu voll genommen.`])
+        : lage.w("K04u", [satz`Viel Lärm ${K.bei}, kein Sieger.`, satz`Nach dem Gerede ein Remis ${K.bei}.`]);
+  const schluss =
+    eigen > fremd
+      ? satz`Die Kurve wiederholt den Satz seitdem bei jeder Gelegenheit.`
+      : eigen < fremd
+        ? satz`Die Ansage hängt jetzt vermutlich in der Kabine ${G.bei}.`
+        : satz`Recht behalten hat damit niemand.`;
+  const auch = weitere.length
+    ? satz` Auch ${reihe(weitere.map((x) => satz`${x.K.nom} (${x.eigen}:${x.fremd} gegen ${x.G.akk})`))} ${weitere.length === 1 ? weitere[0]!.K.v("hatte", "hatten") : "hatten"} zurückgestichelt.`
+    : satz``;
+  return {
+    punkte,
+    klubs: [K.id, G.id],
+    spieler: [],
+    baue: () => ({ titel, text: [satz`Vor dem Duell ${K.v("hatte", "hatten")} ${K.nom} in allen Blättern gegen ${G.akk} gestichelt. Am Ende stand es ${eigen}:${fremd}. ${schluss}${auch}`], bild: K.bild }),
+  };
+}
+
+/**
+ * K04: was ein Klub öffentlich geantwortet hat. Nur diese Antworten, weil ihr Brief selbst sagt, dass alle sie hören:
+ * L19 „sticheln“ (Kampfansage), T22 „sticheln“ und „protest“ (Schiri), T10 „stuetzen“ (Kapitän).
+ */
+function k04Oeffentlich({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const saisonId = gs.season.id;
+  const eintraege = (gs.seasonState.ereignisBuch?.eintraege ?? []).filter(
+    (e): e is EreignisEintrag & { antwort: NonNullable<EreignisEintrag["antwort"]> } => e.seasonId === saisonId && !e.nachtrag && e.antwort?.spieltag === lage.nr && eigene(e.teamId),
+  );
+  const faelle: Array<Omit<Kandidat, "z" | "plaetze" | "rubrik" | "ereignis">> = [];
+  // Wer auf eine Kampfansage zurückgestichelt hat: der Brief verspricht „morgen in allen Blättern“, also kommt jeder vor.
+  const stichler: Array<{ K: Klub; G: Klub; eigen: number; fremd: number }> = [];
+  for (const e of eintraege) {
+    const K = klub(lage, e.teamId);
+    const option = e.antwort.optionId;
+    const P = e.spielerId ? lage.saison.spieler(e.spielerId) : null;
+    if (e.katalogNr === "L19" && option === "sticheln") {
+      const wette = e.antwort.wirkung.find((w) => w.art === "duellwette");
+      if (wette?.art !== "duellwette" || wette.spieltag !== lage.nr) continue;
+      stichler.push({ K, G: klub(lage, wette.gegnerId), eigen: lage.tag.punkte.get(e.teamId) ?? 0, fremd: lage.tag.punkte.get(wette.gegnerId) ?? 0 });
+    } else if (e.katalogNr === "T22" && (option === "sticheln" || option === "protest") && P) {
+      faelle.push({
+        punkte: 44,
+        klubs: [K.id],
+        spieler: [P.id],
+        baue: () =>
+          option === "sticheln"
+            ? {
+                titel: lage.w("K04r", [satz`Zoff mit dem Schiri ${K.bei}.`, satz`${K.Nom} ${K.v("legt", "legen")} sich mit dem Schiri an.`]),
+                text: [satz`Nach der Roten Karte gegen ${P.n} ${K.v("hat", "haben")} ${K.nom} öffentlich gegen den Schiri gestichelt. Der hat bisher nicht geantwortet.`],
+                bild: P.bild,
+              }
+            : {
+                titel: satz`${K.Nom} ${K.v("legt", "legen")} Protest ein.`,
+                text: [satz`Die Rote Karte gegen ${P.n} will man ${K.bei} nicht hinnehmen. Am Ergebnis ändert das Schreiben an die Liga nichts.`],
+                bild: P.bild,
+              },
+      });
+    } else if (e.katalogNr === "T10" && option === "stuetzen" && P) {
+      const jetzt = bester(auftritteVon(lage, P.id));
+      const dank = jetzt && vorne(lage, jetzt) ? satz` ${P.ErOderName} dankte es ${lage.saison.disziplinName(jetzt.disziplinId).im} mit Platz ${jetzt.platz}.` : satz``;
+      faelle.push({
+        punkte: dank.length ? 54 : 40,
+        klubs: [K.id],
+        spieler: [P.id],
+        baue: () => ({
+          titel: lage.w("K04k", [satz`Rückendeckung für ${P.n}.`, satz`${K.Nom} ${K.v("steht", "stehen")} zum Kapitän.`]),
+          text: [satz`Nach den Niederlagen hat sich die Klubführung ${K.bei} öffentlich hinter ${P.n} gestellt.${dank}`],
+          bild: P.bild,
+        }),
+      });
+    }
+  }
+  // Am lautesten ist, wer danebenlag, dann wer geliefert hat.
+  const laut = (x: (typeof stichler)[number]) => (x.eigen < x.fremd ? 66 : x.eigen > x.fremd ? 62 : 50);
+  stichler.sort((a, b) => laut(b) - laut(a) || a.K.id.localeCompare(b.K.id));
+  const [erster, ...weitere] = stichler;
+  if (erster) faelle.push(stichelMeldung(lage, erster, weitere, laut(erster)));
+  return faelle
+    .sort((a, b) => b.punkte - a.punkte || a.klubs[0]!.localeCompare(b.klubs[0]!))
+    .slice(0, 2)
+    .map((f, i) => ({ ...f, z: i ? "K04b" : "K04", rubrik: "Nachgehakt", plaetze: ["C", "E", "G"], ereignis: true }));
+}
+
+/** K05: wer heute gewinnt, hatte in dieser Saison gegen denselben Klub verloren. */
+function k05Revanche({ lage }: Umfeld): Kandidat[] {
+  for (const p of lage.tag.paarungen) {
+    const e = sortiert(p);
+    if (e.gleich) continue;
+    const vorher = [...lage.saison.tage]
+      .reverse()
+      .filter((t) => t.nr < lage.nr)
+      .flatMap((t) => t.paarungen.filter((x) => (x.a === p.a && x.b === p.b) || (x.a === p.b && x.b === p.a)).map((x) => ({ nr: t.nr, e: sortiert(x) })))[0];
+    if (!vorher || vorher.e.gleich || vorher.e.w !== e.l) continue;
+    const W = klub(lage, e.w);
+    const L = klub(lage, e.l);
+    return [
+      {
+        z: "K05",
+        rubrik: "Revanche",
+        plaetze: ["A", "C"],
+        punkte: 62,
+        ereignis: true,
+        klubs: [W.id, L.id],
+        spieler: [],
+        baue: () => ({
+          titel: lage.w("K05t", [satz`Revanche geglückt: ${W.nom} ${W.v("schlägt", "schlagen")} ${L.akk}.`, satz`${W.Nom} ${W.v("hat", "haben")} nichts vergessen.`]),
+          text: [satz`Am ${vorher.nr}. Spieltag ging das Duell noch an ${L.akk}. Diesmal heißt es ${e.pw}:${e.pl} für ${W.akk}.`],
+          bild: W.bild,
+        }),
+      },
+    ];
+  }
+  return [];
+}
+
+/** K06: vorne gelandet, und der Gegner des Klubs ist der alte Arbeitgeber. */
+function k06AlterKlub({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const spieltagNr = (matchdayId: string) => gs.season.matchdayIds.indexOf(matchdayId) + 1;
+  const frueherBei = (spielerId: string, klubId: string) =>
+    (gs.transferHistory ?? []).some((t) => {
+      if (t.playerId !== spielerId || t.fromTeamId !== klubId || t.source === "ai_roster_fill") return false;
+      const saison = Number(t.seasonId.replace(/\D+/g, "")) || 1;
+      return saison < lage.saison.nummer || (saison === lage.saison.nummer && spieltagNr(t.matchdayId ?? "") >= 1 && spieltagNr(t.matchdayId ?? "") <= lage.nr);
+    });
+  const treffer = lage.tag.alleAuftritte
+    .filter((a) => eigene(a.klubId) && lage.saison.klubs.has(a.klubId) && vorne(lage, a))
+    .sort((a, b) => a.platz - b.platz || a.spielerId.localeCompare(b.spielerId));
+  for (const a of treffer) {
+    const paarung = lage.tag.paarungen.find((p) => p.a === a.klubId || p.b === a.klubId);
+    const gegnerId = paarung ? (paarung.a === a.klubId ? paarung.b : paarung.a) : null;
+    const P = lage.saison.spieler(a.spielerId);
+    if (!gegnerId || !P || !frueherBei(a.spielerId, gegnerId)) continue;
+    const K = klub(lage, a.klubId);
+    const G = klub(lage, gegnerId);
+    const dz = lage.saison.disziplinName(a.disziplinId);
+    return [
+      {
+        z: "K06",
+        rubrik: "Alte Bekannte",
+        plaetze: ["C", "E", "G"],
+        punkte: 58,
+        ereignis: true,
+        klubs: [K.id, G.id],
+        spieler: [P.id],
+        baue: () => ({
+          titel: lage.w("K06t", [satz`Ausgerechnet gegen den alten Klub.`, satz`${P.n} grüßt die alten Kollegen.`]),
+          text: [satz`${P.n} landet ${dz.im} auf Platz ${a.platz} von ${feldGroesse(lage, a.disziplinId)}, und das im Duell mit ${G.dat}. Dort stand ${P.erOderName} früher selbst unter Vertrag.`],
+          bild: P.bild,
+        }),
+      },
+    ];
+  }
+  return [];
+}
+
+/** K07: Freunde aus der Vorgeschichte, deren Klubs heute gegeneinander standen. */
+function k07Freunde({ lage, eigene }: Umfeld): Kandidat[] {
+  for (const paar of startBeziehungPaare()) {
+    const a = auftritteVon(lage, paar.a)[0];
+    const b = auftritteVon(lage, paar.b)[0];
+    const A = a ? lage.saison.spieler(paar.a) : null;
+    const B = b ? lage.saison.spieler(paar.b) : null;
+    if (!a || !b || !A || !B || a.klubId === b.klubId || !eigene(a.klubId)) continue;
+    if (!lage.tag.paarungen.some((p) => (p.a === a.klubId && p.b === b.klubId) || (p.a === b.klubId && p.b === a.klubId))) continue;
+    const K = klub(lage, a.klubId);
+    const G = klub(lage, b.klubId);
+    return [
+      {
+        z: "K07",
+        rubrik: "Zwei Trikots",
+        plaetze: ["C", "E", "G"],
+        punkte: 52,
+        ereignis: true,
+        klubs: [K.id, G.id],
+        spieler: [A.id, B.id],
+        baue: () => ({
+          titel: satz`${A.n} gegen ${B.n}.`,
+          text: [satz`Die beiden kennen sich aus der Vorgeschichte, an diesem Spieltag standen sie auf verschiedenen Seiten: ${A.n} für ${K.akk}, ${B.n} für ${G.akk}.`],
+          bild: A.bild,
+        }),
+      },
+    ];
+  }
+  return [];
+}
+
+/** K08: mindestens drei Einsatz-Spieltage in Folge unter den ersten drei. */
+function k08Spielerserie({ lage, eigene }: Umfeld): Kandidat[] {
+  const podest = (tagNr: number, spielerId: string) => {
+    const t = lage.saison.tage.find((x) => x.nr === tagNr);
+    return t?.alleAuftritte.filter((a) => a.spielerId === spielerId) ?? [];
+  };
+  const faelle = lage.tag.alleAuftritte
+    .filter((a) => eigene(a.klubId) && lage.saison.klubs.has(a.klubId) && a.platz >= 1 && a.platz <= 3)
+    .flatMap((a) => {
+      let folge = 1;
+      for (let nr = lage.nr - 1; nr >= 1; nr -= 1) {
+        const einsaetze = podest(nr, a.spielerId);
+        if (!einsaetze.length) continue;
+        if (!einsaetze.some((x) => x.platz >= 1 && x.platz <= 3)) break;
+        folge += 1;
+      }
+      return folge >= 3 ? [{ a, folge }] : [];
+    })
+    .sort((x, y) => y.folge - x.folge || x.a.platz - y.a.platz || x.a.spielerId.localeCompare(y.a.spielerId));
+  const f = faelle[0];
+  const P = f ? lage.saison.spieler(f.a.spielerId) : null;
+  if (!f || !P) return [];
+  const K = klub(lage, f.a.klubId);
+  return [
+    {
+      z: "K08",
+      rubrik: "Serie",
+      plaetze: ["C", "E", "G"],
+      punkte: 56 + f.folge * 4,
+      ereignis: true,
+      klubs: [K.id],
+      spieler: [P.id],
+      baue: () => ({
+        titel: lage.w("K08t", [satz`${Zahlwort(f.folge)} Mal in Folge ganz vorn: ${P.n}.`, satz`${P.n} wird unheimlich.`]),
+        text: [satz`Seit ${zahlwort(f.folge)} Einsätzen landet ${P.n} mindestens einmal unter den ersten drei. ${K.Bei} hofft man, dass es keiner merkt.`],
+        bild: P.bild,
+      }),
+    },
+  ];
+}
+
+/** Die Ereignis-Bausteine einer Lage. `mitAndererLiga`: die andere Liga hat keine eigene Lage, ihr Größtes kommt hier mit. */
+export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandidat[] {
+  const umfeld: Umfeld = {
+    lage,
+    eigene: (id) => lage.saison.klubs.has(id) || (mitAndererLiga && lage.saison.andere.has(id)),
+    heute: abweichungenAm(lage.saison.gameState, lage.tag.matchdayId),
+  };
+  const fortsetzung = k03Fortsetzung(umfeld);
+  // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
+  const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
+  const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie].flatMap((f) => f(umfeld))];
+}

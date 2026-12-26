@@ -271,7 +271,8 @@ function z30(lage: Lage): Kandidat[] {
           satz`Neu ${Z.bei}: ${P.n}.`,
           satz`${Z.Nom} ${Z.v("greift", "greifen")} bei ${P.n} zu.`,
         ]);
-        const herkunft = vonText ? satz`${P.ErOderName} kommt von ${vonText}.` : satz`${P.ErOderName} war zuletzt ohne Klub.`;
+        const vonKlub = vonId ? (lage.saison.klubs.get(vonId) ?? lage.saison.andere.get(vonId)) : null;
+        const herkunft = vonText ? satz`${P.ErOderName} kommt von ${vonKlub ? vonKlub.dat : vonText}.` : satz`${P.ErOderName} war zuletzt ohne Klub.`;
         const preis = w.abloese > 0 ? satz` Der Preis: ${zahl(w.abloese)} C.` : satz``;
         const pointe = lage.w("Z30p", [
           "Der Spind ist schon beschriftet.",
@@ -344,6 +345,7 @@ function z36(lage: Lage): Kandidat[] {
   return [
     {
       z: "Z36",
+      beiwerk: !saisonende && !rekord,
       rubrik: "Zuschauer",
       plaetze: ["C", "G"],
       punkte: saisonende ? 130 : rekord ? 46 : 30,
@@ -581,6 +583,7 @@ function z22(lage: Lage): Kandidat[] {
   return [
     {
       z: "Z22",
+      beiwerk: e?.rolle !== "leistungstraeger",
       rubrik: "Comeback",
       plaetze: ["C", "G"],
       punkte: 40,

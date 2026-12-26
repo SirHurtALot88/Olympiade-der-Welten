@@ -55,4 +55,6 @@ export type Ausgabe = {
   /** Gewertete Spieltage der Saison, fuer die es eine Ausgabe gibt (aufsteigend). */
   verfuegbar: number[];
   meldungen: Meldung[];
+  /** Neue Auswahl: nicht aufgefuellt, leere Spalten fallen weg. */
+  knapp?: boolean;
 };

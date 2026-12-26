@@ -342,6 +342,9 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   const letzter = gameState.season.matchdayIds.length;
   const knopfText = (t: number) => (t === 0 ? "Draft" : t === ausgabe.halbzeit ? "Halbzeit" : t === letzter ? "Finale" : `Nr. ${t + 1}`);
   const sonder = SONDERAUSGABE[ausgabe.art];
+  // Knappe Ausgabe (neue Auswahl): nur so viele Spalten, wie Meldungen da sind.
+  const spalten = (anzahl: number, voll: number) => (ausgabe.knapp && anzahl > 0 && anzahl < voll ? { gridTemplateColumns: `repeat(${anzahl}, minmax(0, 1fr))` } : undefined);
+  const unten = ([["D"], ["E"], ["F"], ["G"]] as const).filter((p) => !ausgabe.knapp || ausgabe.meldungen.some((m) => m.platz === p[0]));
 
   return (
     <div ref={blatt} className={`arb${sonder ? " sonder" : ""}${ausgabe.art === "draft" ? " draft" : ""}${ausgabe.meldungen.length ? "" : " ohne"}`} data-testid="arenabote">
@@ -377,7 +380,7 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
             <div className="arb-spalte">{spalte("A")}</div>
             <div className="arb-spalte">{spalte("B")}</div>
           </div>
-          <div className="arb-reihe r2">
+          <div className="arb-reihe r2" style={spalten(mitte.length, 3)}>
             {mitte.map((m) => (
               <div key={m.z} className="arb-spalte">
                 {block(m)}
@@ -387,11 +390,12 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
           {ausgabe.art === "draft" ? (
             <div className="arb-reihe voll">{spalte("H")}</div>
           ) : (
-            <div className="arb-reihe r3">
-              <div className="arb-spalte">{spalte("D")}</div>
-              <div className="arb-spalte">{spalte("E")}</div>
-              <div className="arb-spalte">{spalte("F")}</div>
-              <div className="arb-spalte">{spalte("G")}</div>
+            <div className="arb-reihe r3" style={spalten(unten.length, 4)}>
+              {unten.map(([p]) => (
+                <div key={p} className="arb-spalte">
+                  {spalte(p)}
+                </div>
+              ))}
             </div>
           )}
         </>

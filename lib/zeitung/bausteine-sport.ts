@@ -584,6 +584,7 @@ function z23(lage: Lage): Kandidat[] {
   return [
     {
       z: "Z23",
+      beiwerk: e.rolle === "ergaenzung",
       rubrik: "Verletzung",
       plaetze: ["C"],
       punkte: 54,

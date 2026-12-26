@@ -21,3 +21,14 @@ Konzept: `docs/design/arenabote-dynamisch-23-12.md`. Code: `lib/zeitung/`, `app/
 - **Kein Zitat zweimal** in derselben Ausgabe, auch über beide Ligen.
 - **Draft-Ausgabe** (`lib/zeitung/draft.ts`): Ausgabe 1 („Spieltag 0“), sobald `ligaDraft` fertig ist. Nur Picks, Ablösen und Kaderstärke-Ränge, keine Gehälter, keine Merklisten, kein Abschnitt für den Leser. Eingefroren mit dem ersten Spieltag; fehlt sie, wird sie bis zur Halbzeit nachgeholt, danach nicht mehr.
 - **Aussehen:** graues Zeitungspapier mit schwarzer Schrift auf dem dunklen Tisch der App (Papierkorn, Falz, Schnittkante, zweiter Bogen darunter), Bilder schwarzweiß, Rubriken dunkelrot. Alles in `arenabote.css`, ohne Bilddateien.
+
+## Auswahl und Fortsetzung (26.12., Gesamtkonzept Etappe 1, P9)
+
+Gilt nur in Spielen mit Saisonkalender (`kalenderFuer(gameState)`). Alte Spielstände drucken wie bisher.
+
+- **Nur was außergewöhnlich oder folgenreich ist.** Keine Auffüllung auf zwölf Meldungen; leere Spalten entfallen (`Ausgabe.knapp`). Kleinkram (`BEIWERK` in `ausgabe.ts`, `Kandidat.beiwerk`) fliegt raus.
+- **Ereignis-Bausteine** (`lib/zeitung/bausteine-ereignisse.ts`): K01 Sensation, K02 Absturz, K03 Fortsetzung einer früheren Meldung derselben Saison, K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten, K08 Serie eines Spielers.
+- **Sensation und Absturz** rechnet nur `lib/season/sensation.ts` (Platz gegen Rang nach Werten). Wer Heldentaten belohnt, fragt dieselbe Funktion.
+- **Nebel:** nie den Rang nach Werten als Zahl drucken, nur die grobe Stufe (`papierStufe`).
+- **Briefe:** Gedruckt werden nur Antworten, die der Brief selbst öffentlich nennt (L19 und T22 „sticheln“, T22 „protest“, T10 „stuetzen“). Verspricht ein Brief „morgen in allen Blättern“, muss jede solche Antwort vorkommen, und ohne Kalender darf der Satz nicht erscheinen.
+- **Freunde** nur aus der öffentlichen Vorgeschichte; Interesse an einem Spieler nur von KI-Klubs.

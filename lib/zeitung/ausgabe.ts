@@ -8,6 +8,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
+import { ereignisKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
 import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten, tabellenZeilen, z01 } from "@/lib/zeitung/bausteine-sport";
 import { baueDraftMeldungen, fertigerDraft } from "@/lib/zeitung/draft";
@@ -26,6 +27,14 @@ const PFLICHT: Record<Exclude<AusgabeArt, "draft">, Array<[Platz, string]>> = {
   halbzeit: [["A", "Z16"], ["B", "Z01"], ["C", "Z15"], ["C", "Z30"], ["F", "Z33"], ["G", "Z58"]],
   saisonende: [["A", "Z16"], ["B", "Z01"], ["C", "Z25"], ["C", "Z10"], ["C", "Z15"], ["E", "Z49"], ["F", "Z59"], ["G", "Z56"], ["G", "Z18"]],
 };
+
+/**
+ * NEUE AUSWAHL (Spiele mit Saisonkalender, Gesamtkonzept P9): eine Meldung steht nur da, wenn sie aussergewoehnlich ist oder
+ * eine Folge hat. Diese Bausteine sind reines Beiwerk (Keller, Kantersieg, Disziplin- und Helfer-Kuer, Zitat, Kabine,
+ * Spruchband, Leserbrief, Kleinanzeige, Ranglisten, Talentgemunkel, Auslandsblick) und entfallen dort. Aufgefuellt wird nicht:
+ * gibt es nur fuenf gute Meldungen, hat die Zeitung fuenf.
+ */
+const BEIWERK = new Set(["Z02", "Z05", "Z09", "Z11", "Z12", "Z17", "Z28", "Z32", "Z39", "Z40", "Z46", "Z53", "Z54", "Z55", "Z56", "Z57", "Z59"]);
 
 export function ausgabeArt(saison: Pick<Saison, "halbzeit" | "letzterSpieltag">, nr: number): AusgabeArt {
   return nr === saison.letzterSpieltag ? "saisonende" : nr === saison.halbzeit ? "halbzeit" : "normal";
@@ -71,13 +80,19 @@ function beideTabellen(haupt: Lage, neben: Lage): Kandidat[] {
 
 /** Alle Kandidaten einer Ausgabe. Mit zweiter Liga (`neben`) liefern beide, jede Meldung traegt dann ihre Liga. */
 function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
-  const aus = (l: Lage, andere: ReturnType<typeof tabelle>) => [...sportKandidaten(l, andere), ...buntKandidaten(l), ...sonderKandidaten(l)];
+  const auswahlNeu = lage.saison.auswahlNeu;
+  const aus = (l: Lage, andere: ReturnType<typeof tabelle>) => {
+    const alle = [...sportKandidaten(l, andere), ...buntKandidaten(l), ...sonderKandidaten(l)];
+    return auswahlNeu ? [...alle.filter((k) => !BEIWERK.has(k.z) && !k.beiwerk), ...ereignisKandidaten(l, !neben)] : alle;
+  };
   if (!neben) return aus(lage, tabelle(lage.saison, lage.saison.andere, lage.nr));
   const mitLiga = (l: Lage) =>
     aus(l, [])
       .filter((k) => k.z !== "Z01")
       // Die Rangliste nennt keinen Klub in den Schluesseln, zaehlt aber nur ihre Liga.
-      .map((k) => (k.klubs.length || k.rubrik === "Rangliste" ? { ...k, rubrik: `${k.rubrik} · Liga ${l.saison.liga}` } : k));
+      .map((k) => (k.klubs.length || k.rubrik === "Rangliste" ? { ...k, rubrik: `${k.rubrik} · Liga ${l.saison.liga}` } : k))
+      // Ereignisse beider Ligen stehen nebeneinander: die zweite Liga bekommt eigene Kennungen, sonst bliebe je Art nur eines.
+      .map((k) => (k.ereignis && l === neben ? { ...k, z: `${k.z}n` } : k));
   return [...beideTabellen(lage, neben), ...mitLiga(lage), ...mitLiga(neben)];
 }
 
@@ -101,15 +116,16 @@ function fuelle(lage: Lage, neben: Lage | null, vorige: ReadonlyMap<string, Plat
     nebenKlubs && k.klubs.length
       ? gewaehlt.filter((g) => g.platz !== "B" && g.k.klubs.length && nebenKlubs.has(g.k.klubs[0]!) === nebenKlubs.has(k.klubs[0]!)).length
       : 0;
-  const wert = (k: Kandidat) => k.punkte + (streu(`${lage.saison.saveId}:${k.z}:${lage.nr}`) % 16) - (vorige.has(k.z) ? 14 : 0) - ligaDrin(k) * 6;
+  const wert = (k: Kandidat) =>
+    k.ereignis ? k.punkte - ligaDrin(k) * 2 : k.punkte + (streu(`${lage.saison.saveId}:${k.z}:${lage.nr}`) % 16) - (vorige.has(k.z) ? 14 : 0) - ligaDrin(k) * 6;
   for (const platz of offeneSlots) {
     const benutzt = zMal();
     const offen = alle.filter((k) => k.plaetze.includes(platz) && !benutzt.has(k.z) && !zuOft(k));
-    if (platz === "G" && !benutzt.has("Z57")) {
+    if (platz === "G" && !lage.saison.auswahlNeu && !benutzt.has("Z57")) {
       const anzeige = z57(lage, new Map(gewaehlt.map((g) => [g.k.z, g.k.klubs])));
       if (anzeige) offen.push(anzeige);
     }
-    const frisch = platz === "B" ? offen : offen.filter((k) => vorige.get(k.z) !== platz);
+    const frisch = platz === "B" ? offen : offen.filter((k) => k.ereignis || vorige.get(k.z) !== platz);
     const beste = (frisch.length ? frisch : offen).sort((a, b) => wert(b) - wert(a))[0];
     if (beste) gewaehlt.push({ k: beste, platz });
   }
@@ -154,7 +170,7 @@ export function baueReihe(
     (gameState.seasonState.zeitungsArchiv ?? []).filter((e) => e.seasonId === gameState.season.id).map((e) => [e.nr, e.meldungen]),
   );
   let vorige = new Map<string, Platz>();
-  const vorher8: Vorgeschichte = { texte: [], geruechte: [] };
+  const vorher8: Vorgeschichte = { texte: [], geruechte: [], ausgaben: [] };
   const reihe: Array<{ nr: number; meldungen: Meldung[]; neu: boolean }> = [];
   for (const [i, tag] of saison.tage.entries()) {
     if (tag.nr > bisNr) break;
@@ -176,6 +192,7 @@ export function baueReihe(
         ),
       );
     reihe.push({ nr: tag.nr, meldungen, neu: !gedruckt });
+    vorher8.ausgaben = [...vorher8.ausgaben, { nr: tag.nr, meldungen }];
     vorige = new Map(meldungen.map((m) => [m.z, m.platz]));
     vorher8.texte = [...vorher8.texte, meldungen.map(lesetext).join("\n")].slice(-8);
     const geruechte = meldungen.filter((m) => m.z === "Z31").map((m) => ({ klubId: m.klubs[0]!, spielerId: m.spieler[0]! }));
@@ -217,5 +234,6 @@ export function baueAusgabe(gameState: GameState, input: { saveId: string; nr?: 
     ? (gameState.seasonState.zeitungsArchiv?.find((e) => e.seasonId === gameState.season.id && e.nr === 0)?.meldungen ?? draftMeldungen(gameState, input.saveId))
     : (reihe[reihe.length - 1]?.meldungen ?? []);
   const art = draft ? "draft" : ausgabeArt(saison, nr);
-  return { art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, beide, verfuegbar, meldungen };
+  const knapp = saison.auswahlNeu ? { knapp: true } : {};
+  return { art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, beide, verfuegbar, meldungen, ...knapp };
 }
