@@ -9,9 +9,6 @@
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { mittelBeste6, type PpSpieltag } from "@/lib/foundation/spielerprofil-modell";
 
-/** Disziplinen je Spieltag (Platzkarten: zwei Disziplinen je Spieltag). */
-export const DISZIPLINEN_JE_SPIELTAG = 2;
-
 const eignung = (spieler: Player, disziplinId: string): number | null => {
   const wert = spieler.currentDisciplineValues?.[disziplinId] ?? spieler.disciplineRatings?.[disziplinId];
   return typeof wert === "number" && Number.isFinite(wert) ? wert : null;
@@ -124,7 +121,8 @@ export function einsatzBlick(gameState: GameState, einsaetze: number, ppReihe: r
   const ids = gameState.season.matchdayIds ?? [];
   const index = ids.indexOf(gameState.matchdayState?.matchdayId ?? "");
   const gespielt = index < 0 ? 0 : gameState.matchdayState?.status === "resolved" ? index + 1 : index;
-  const moeglich = gespielt * DISZIPLINEN_JE_SPIELTAG;
+  // Je Spieltag zählt ein Spieler nur einmal, also ist höchstens ein Einsatz je gespieltem Spieltag möglich.
+  const moeglich = gespielt;
   const nachNummer = new Map<number, PpSpieltag>();
   for (const tag of ppReihe) if (tag.nummer != null) nachNummer.set(tag.nummer, tag);
   const letzte: EinsatzBlick["letzte"] = [];

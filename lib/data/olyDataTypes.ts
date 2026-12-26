@@ -5676,6 +5676,13 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SAISON_KALENDER (26.12., lib/resolve/saison-kalender.ts): Wechselliste der laufenden Saison. */
+  saisonKalender?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /**
+   * Fortschritt im Saisonkalender (`lib/season/saison-kalender.ts`): die höchste abgeschlossene Woche OHNE Spiel dieser Saison.
+   * Spieltag-Wochen stehen nicht hier, sie ergeben sich aus den gewerteten Spieltagen. Eintrag einer anderen Saison zählt nicht.
+   */
+  kalender?: { seasonId: string; erledigtBis: number } | null;
   /** GELD_PLAN_KOSTEN (26.12., lib/resolve/geld-plan-kosten.ts): Wechselliste der laufenden Saison. */
   geldPlanKosten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** LOHN_WACHSTUM (24.12., lib/resolve/lohn-wachstum.ts): letzte Saison mit Lohnhoehe 1; jede Saison danach +1,5 % auf neue Vertraege. */
@@ -6743,6 +6750,8 @@ export type SeasonState = {
   foundationFieldRace?: FoundationFieldRaceProjection;
   /** Nur im Browser (kompakter Spielstand, nie gespeichert): je Spieler echter Attribut-Schnitt heute und erreichbar (`potenzial-anzeige.ts`). */
   foundationPotenzialAnzeige?: Record<string, [schnitt: number, erreichbar: number | null]>;
+  /** Nur im Browser (nie gespeichert): je Spieler Summe der Attributveränderung seit Saisonstart (`bestenlisten/entwicklung-modell.ts`). */
+  foundationSaisonZuwachs?: { saisonId: string; summen: Record<string, number> };
   /**
    * HIER STANDEN FUENF WEITERE PROJEKTIONEN — `foundationFormCardBonus`, `foundationRecordBook`,
    * `foundationDisciplineTally`, `foundationMatchdayPoints`, `foundationPpAreaFormBonus`. Sie sind

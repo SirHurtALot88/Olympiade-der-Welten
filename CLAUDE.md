@@ -146,6 +146,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln hieraus (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
+|Kalender|`docs/regeln/saison-kalender.md`|Zeit|
 | Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md` | Vorstandsziele, Sponsorwahl |
 | Ereignis-Briefe (Welt sperrt „Weiter“) | `docs/regeln/ereignisse.md` | Ereignisse, Postfach |
 | Arenabote: eine Zeitung für alle, eingefrorene Ausgaben, Gesichter | `docs/regeln/zeitung.md` | jede Zeitungsänderung |

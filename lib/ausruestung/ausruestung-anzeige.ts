@@ -6,9 +6,9 @@ import { ATTRIBUT_LABEL, DISZIPLIN_LABEL, FARBE_LABEL, FAMILIE_BY_ID, SELTENHEIT
 import type { Affix, PflegeAffix, Teil } from "@/lib/ausruestung/ausruestung-typen";
 
 export const PFLEGE_TEXT: Record<PflegeAffix, { name: string; wirkung: string }> = {
-  robust: { name: "Robust", wirkung: "Verschleiß halbiert" },
-  pflegeleicht: { name: "Pflegeleicht", wirkung: "Reparatur −30 %" },
-  leicht: { name: "Leicht", wirkung: "Erschöpfung −5 % in Einsätzen mit dem Teil" },
+  robust: { name: "Robust", wirkung: "derzeit ohne Wirkung" },
+  pflegeleicht: { name: "Pflegeleicht", wirkung: "derzeit ohne Wirkung" },
+  leicht: { name: "Leicht", wirkung: "derzeit ohne Wirkung" },
 };
 
 export type AffixZeile = {

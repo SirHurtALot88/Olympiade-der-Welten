@@ -8,7 +8,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege } from "@/lib/ereignisse/buch";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
-import { DISZIPLINEN_JE_SPIELTAG, rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
+import { rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { rollenZusageWirkt } from "@/lib/resolve/vertrags-punkte";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
@@ -88,7 +88,7 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
         geschafft,
         ziel,
         bisSpieltag: spieltage,
-        erreichbar: geschafft + (spieltage - gewertet) * DISZIPLINEN_JE_SPIELTAG >= ziel,
+        erreichbar: geschafft + (spieltage - gewertet) >= ziel,
         herkunft: `beim Wechsel als ${rollenNameFuer(rollenInfo(zusage.rolle).name, geschlecht)} zugesagt`,
       });
     }
