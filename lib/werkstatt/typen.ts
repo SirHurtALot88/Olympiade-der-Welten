@@ -26,7 +26,17 @@ export type WerkstattWerte = {
   traitsPositive: string[];
   traitsNegative: string[];
   attributes: Record<WerkstattAttribut, number>;
+  /** Geschichte in der Spielerakte (beim Freischalten `text` in spieler-lore.json). */
+  kurztext: string;
+  /** Eine Zeile für die Zeitung (`kurz`). */
+  kurzzeile: string;
 };
+
+export const WERKSTATT_GESCHICHTE = { min: 250, max: 450, zeileMax: 90 } as const;
+/** Größe 1 bis 10, „etwa wie“. */
+export const WERKSTATT_GROESSEN = ["Maus", "Katze", "Kind", "Zwerg", "Mensch", "großer Mensch", "Ork", "Oger", "Haus", "riesig"] as const;
+export type WerkstattOrt = { ort: string; grund: string };
+export type WerkstattBeziehung = { zu?: string; name: string; stufe: string; anlass: string };
 
 export type WerkstattBeleg = { feld: string; wert: string | number; zitat?: string; annahme?: boolean; grund?: string };
 
@@ -50,8 +60,10 @@ export type WerkstattVorschlagDatei = WerkstattWerte & {
   /** Höchstens drei Aussagen dazu, was wir angenommen haben. Keine Rückfragen an Ramona (Chris, 26.12.). */
   unsicher?: string[];
   abgeleitet?: string[];
-  kurztext?: string;
   bildPrompt?: string;
+  /** Ort im Bild, nur Anzeige über dem Prompt. */
+  ort?: WerkstattOrt;
+  beziehungen?: WerkstattBeziehung[];
   /** Setzt das Einspiel-Skript; die neuesten stehen oben. */
   eingespieltAm?: string;
   /** Nur Probeläufe mit einer Figur, die schon im Spiel ist. */
@@ -103,8 +115,9 @@ export type WerkstattEintrag = {
   /** Gesichtsausschnitt für kleine Vorschauen. */
   bildKleinUrl: string | null;
   originalText: string;
-  kurztext: string;
   bildPrompt: string;
+  ort: WerkstattOrt | null;
+  beziehungen: WerkstattBeziehung[];
   uebersetzt: Array<{ ramona: string; spiel: string; grund?: string }>;
   unsicher: string[];
   abgeleitet: string[];

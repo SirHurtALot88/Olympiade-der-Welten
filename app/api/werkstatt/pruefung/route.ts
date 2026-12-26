@@ -16,14 +16,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "nur_chris", message: "Nur Chris darf hier etwas ändern." }, { status: 403 });
   }
   const body = (await request.json().catch(() => null)) as
-    | { id?: unknown; aktion?: unknown; werte?: WerkstattWerte; name?: unknown; geschichte?: unknown }
+    | { id?: unknown; aktion?: unknown; werte?: WerkstattWerte; name?: unknown }
     | null;
   if (!body || !istGueltigeWerkstattId(body.id) || typeof body.aktion !== "string" || !AKTIONEN.has(body.aktion)) {
     return NextResponse.json({ ok: false, error: "anfrage_ungueltig" }, { status: 400 });
   }
   try {
     const aktion = body.aktion as WerkstattAktion;
-    // Name und Geschichte ändern sich nur bei selbst angelegten Figuren; Vorschläge behalten Ramonas Fassung.
+    // Den Namen ändern nur selbst angelegte Figuren; Vorschläge behalten Ramonas Fassung.
     const ergebnis = EIGEN_ID.test(body.id)
       ? aendereEigene(body.id, aktion, body, "chris")
       : aendereEintrag(body.id, aktion, body.werte, "chris");

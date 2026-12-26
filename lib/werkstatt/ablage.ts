@@ -75,6 +75,8 @@ function werteAus(v: WerkstattVorschlagDatei): WerkstattWerte {
     traitsPositive: [...(v.traitsPositive ?? [])],
     traitsNegative: [...(v.traitsNegative ?? [])],
     attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, v.attributes?.[a]])) as WerkstattWerte["attributes"],
+    kurztext: v.kurztext ?? "",
+    kurzzeile: v.kurzzeile ?? "",
   };
 }
 
@@ -83,7 +85,7 @@ const fingerabdruck = (v: WerkstattVorschlagDatei, original: string) =>
 
 function unterschied(vorschlag: WerkstattWerte, werte: WerkstattWerte): StandEintrag["aenderungen"] {
   const diff: StandEintrag["aenderungen"] = {};
-  const felder = ["className", "race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative"] as const;
+  const felder = ["className", "race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative", "kurztext", "kurzzeile"] as const;
   for (const f of felder) if (JSON.stringify(vorschlag[f]) !== JSON.stringify(werte[f])) Object.assign(diff, { [f]: werte[f] });
   const attrs = WERKSTATT_ATTRIBUTE.filter((a) => vorschlag.attributes[a] !== werte.attributes[a]);
   if (attrs.length) diff.attributes = Object.fromEntries(attrs.map((a) => [a, werte.attributes[a]]));
@@ -156,8 +158,9 @@ export function ladeWerkstatt(): { eintraege: WerkstattEintrag[]; abgelehnt: Arr
       bildUrl: bildUrlVon(id),
       bildKleinUrl: bildUrlVon(`${id}-klein`),
       originalText: original,
-      kurztext: datei.kurztext ?? "",
       bildPrompt: datei.bildPrompt ?? "",
+      ort: datei.ort ?? null,
+      beziehungen: datei.beziehungen ?? [],
       uebersetzt: datei.uebersetzt ?? [],
       unsicher: datei.unsicher ?? [],
       abgeleitet: datei.abgeleitet ?? [],
@@ -189,17 +192,22 @@ export function aendereEintrag(id: string, aktion: WerkstattAktion, werte: Werks
   const passt = alt && alt.basis === basis;
 
   let aenderungen = alt?.aenderungen ?? {};
+  const vorher = mitAenderungen(vorschlag, alt?.aenderungen);
   if (werte && aktion !== "zuruecksetzen") {
     const fehler = pruefeWerte(werte, listen);
     if (fehler.length) return { ok: false, status: 400, fehler };
     aenderungen = unterschied(vorschlag, werte);
   }
   if (aktion === "zuruecksetzen") aenderungen = {};
+  // Eine geänderte Geschichte oder Zeile braucht eine neue Prüfung.
+  const nachher = mitAenderungen(vorschlag, aenderungen);
+  const textGeaendert = nachher.kurztext !== vorher.kurztext || nachher.kurzzeile !== vorher.kurzzeile;
+  const bisher: WerkstattStatus = passt && !(textGeaendert && alt.status === "geprueft") ? alt.status : "zur_pruefung";
   const status: WerkstattStatus =
     aktion === "geprueft" ? "geprueft"
     : aktion === "zurueckstellen" ? "zurueckgestellt"
     : aktion === "oeffnen" ? "zur_pruefung"
-    : passt ? alt.status : "zur_pruefung";
+    : bisher;
   stand.eintraege[id] = { status, aenderungen, basis, am: new Date().toISOString(), von };
   schreibeJsonSicher(standDatei(), stand);
   const eintrag = ladeWerkstatt().eintraege.find((e) => e.id === id);

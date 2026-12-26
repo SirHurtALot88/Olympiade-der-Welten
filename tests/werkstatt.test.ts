@@ -84,6 +84,16 @@ describe("Spieler-Werkstatt", () => {
     expect(zurueck.ok && zurueck.eintrag.geaendert).toBe(false);
   });
 
+  it("setzt „geprüft“ zurück, wenn die Geschichte geändert wird", () => {
+    const erster = ladeWerkstatt().eintraege[0]!;
+    aendereEintrag(erster.id, "geprueft", erster.werte, "chris");
+    const regler = aendereEintrag(erster.id, "speichern", { ...erster.werte, height: erster.werte.height === 5 ? 6 : 5 }, "chris");
+    expect(regler.ok && regler.eintrag.status).toBe("geprueft");
+    const text = aendereEintrag(erster.id, "speichern", { ...erster.werte, kurzzeile: "Neue Zeile" }, "chris");
+    expect(text.ok && text.eintrag.status).toBe("zur_pruefung");
+    expect(text.ok && text.eintrag.werte.kurzzeile).toBe("Neue Zeile");
+  });
+
   it("lässt nur Chris ändern", async () => {
     const { POST } = await import("@/app/api/werkstatt/pruefung/route");
     const erster = ladeWerkstatt().eintraege[0]!;
@@ -125,6 +135,8 @@ describe("Werkstatt: Neue Figur", () => {
     traitsPositive: ["Fearless"],
     traitsNegative: [],
     attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, 50])) as Record<WerkstattAttribut, number>,
+    kurztext: "Kommt aus dem Moor.",
+    kurzzeile: "",
   });
   const chris = async () => {
     const { DEFAULT_ACTIVE_OWNER_ID } = await import("@/lib/foundation/team-control-settings");
@@ -144,8 +156,9 @@ describe("Werkstatt: Neue Figur", () => {
 
   it("speichert Entwürfe, macht aber nur vollständige Figuren mit freiem Namen fertig", () => {
     const { id } = legeNeueAn("chris");
-    const halb = aendereEigene(id, "speichern", { name: "  Qwelle   Zurbarig ", geschichte: "Kommt aus dem Moor." }, "chris");
+    const halb = aendereEigene(id, "speichern", { name: "  Qwelle   Zurbarig ", werte: { ...eigene()[0]!.werte, kurztext: "Kommt aus dem Moor." } }, "chris");
     expect(halb.ok && halb.eintrag.name).toBe("Qwelle Zurbarig");
+    expect(eigene()[0]!.werte.kurztext).toBe("Kommt aus dem Moor.");
     const zuFrueh = aendereEigene(id, "geprueft", {}, "chris");
     expect(!zuFrueh.ok && zuFrueh.fehler.join()).toContain("Noch offen: Klasse, Rasse, Geschlecht, Unterklasse, Eigenschaft");
 

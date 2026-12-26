@@ -25,14 +25,12 @@ import {
 
 export const EIGEN_ID = /^eigen-[0-9a-f]{8}$/;
 export const NAME_HOECHSTENS = 60;
-export const GESCHICHTE_HOECHSTENS = 4000;
 export const BILD_HOECHSTENS_BYTES = 20 * 1024 * 1024;
 const HINTERGRUND = "#1d2635";
 const START_AUSSCHNITT: WerkstattAusschnitt = { x: 0.25, y: 0.05, kante: 0.5 };
 
 type Figur = {
   name: string;
-  geschichte: string;
   werte: WerkstattWerte;
   status: WerkstattStatus;
   angelegtAm: string;
@@ -78,6 +76,8 @@ function leereWerte(): WerkstattWerte {
     traitsNegative: [],
     // 50 ist Stufe 3, der Durchschnitt aller Spieler.
     attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, 50])) as WerkstattWerte["attributes"],
+    kurztext: "",
+    kurzzeile: "",
   };
 }
 
@@ -114,8 +114,9 @@ function eintragAus(ablage: Ablage, id: string, figur: Figur): WerkstattEintrag 
     bildUrl: url(""),
     bildKleinUrl: url("-klein"),
     originalText: "",
-    kurztext: figur.geschichte,
     bildPrompt: "",
+    ort: null,
+    beziehungen: [],
     uebersetzt: [],
     unsicher: [],
     abgeleitet: [],
@@ -146,18 +147,18 @@ export function legeNeueAn(von: string): WerkstattEintrag {
   const ablage = lese();
   const leer = JSON.stringify(leereWerte());
   const unberuehrt = Object.entries(ablage.figuren).find(
-    ([, f]) => !f.geloeschtAm && !f.name && !f.geschichte && !f.bild && JSON.stringify(f.werte) === leer,
+    ([, f]) => !f.geloeschtAm && !f.name && !f.bild && JSON.stringify(f.werte) === leer,
   );
   if (unberuehrt) return eintragAus(ablage, unberuehrt[0], unberuehrt[1]);
   const id = `eigen-${randomBytes(4).toString("hex")}`;
   const jetzt = new Date().toISOString();
-  const figur: Figur = { name: "", geschichte: "", werte: leereWerte(), status: "zur_pruefung", angelegtAm: jetzt, am: jetzt, von, bild: null };
+  const figur: Figur = { name: "", werte: leereWerte(), status: "zur_pruefung", angelegtAm: jetzt, am: jetzt, von, bild: null };
   ablage.figuren[id] = figur;
   schreibe(ablage);
   return eintragAus(ablage, id, figur);
 }
 
-export type EigenAenderung = { werte?: unknown; name?: unknown; geschichte?: unknown };
+export type EigenAenderung = { werte?: unknown; name?: unknown };
 
 export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAenderung, von: string): EigenErgebnis {
   const ablage = lese();
@@ -179,15 +180,13 @@ export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAen
       traitsPositive: w.traitsPositive,
       traitsNegative: w.traitsNegative,
       attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, w.attributes[a]])) as WerkstattWerte["attributes"],
+      kurztext: w.kurztext,
+      kurzzeile: w.kurzzeile,
     };
   }
   if (neu.name !== undefined) {
     if (typeof neu.name !== "string" || neu.name.length > NAME_HOECHSTENS) return { ok: false, status: 400, fehler: [`Name: höchstens ${NAME_HOECHSTENS} Zeichen`] };
     figur.name = neu.name.replace(/\s+/g, " ").trim();
-  }
-  if (neu.geschichte !== undefined) {
-    if (typeof neu.geschichte !== "string" || neu.geschichte.length > GESCHICHTE_HOECHSTENS) return { ok: false, status: 400, fehler: [`Geschichte: höchstens ${GESCHICHTE_HOECHSTENS} Zeichen`] };
-    figur.geschichte = neu.geschichte;
   }
 
   const offen = hindernisse(figur, namensTreffer(ablage, id, figur.name));

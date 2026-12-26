@@ -6,6 +6,8 @@ import { getClassColorToken } from "@/app/foundation/classVisuals";
 import { fehlendeAngaben, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
   WERKSTATT_BEREICHE,
+  WERKSTATT_GESCHICHTE,
+  WERKSTATT_GROESSEN,
   type WerkstattAktion,
   type WerkstattAttribut,
   type WerkstattBeleg,
@@ -21,8 +23,8 @@ import "./werkstatt.css";
 
 type Daten = { darfAendern: boolean; listen: WerkstattListen; eintraege: WerkstattEintrag[]; abgelehnt: Array<{ id: string; fehler: string[] }> };
 type Reiter = "text" | "kurz" | "prompt";
-/** Was an den Server geht. Name und Geschichte nur bei selbst angelegten Figuren. */
-type Paket = { werte?: WerkstattWerte; name?: string; geschichte?: string };
+/** Was an den Server geht. Den Namen ändern nur selbst angelegte Figuren. */
+type Paket = { werte?: WerkstattWerte; name?: string };
 
 const ATTR_NAME: Record<WerkstattAttribut, [string, string]> = {
   power: ["Power", "Schlagkraft"], health: ["Health", "Robustheit"], stamina: ["Stamina", "Ausdauer"],
@@ -100,7 +102,7 @@ export function WerkstattSeite() {
   const [fehler, setFehler] = useState<string | null>(null);
   const [aktId, setAktId] = useState<string | null>(null);
   const [lokal, setLokal] = useState<Record<string, WerkstattWerte>>({});
-  const [texte, setTexte] = useState<Record<string, { name: string; geschichte: string }>>({});
+  const [namen, setNamen] = useState<Record<string, string>>({});
   const [loeschFrage, setLoeschFrage] = useState<string | null>(null);
   const [rechnungen, setRechnungen] = useState<Record<string, WerkstattRechnung>>({});
   const [reiter, setReiter] = useState<Reiter>("text");
@@ -130,7 +132,7 @@ export function WerkstattSeite() {
   const werte = akt ? (lokal[akt.id] ?? akt.werte) : null;
   const darf = daten?.darfAendern ?? false;
   const eigen = Boolean(akt?.eigen);
-  const text = akt ? (texte[akt.id] ?? { name: akt.name, geschichte: akt.kurztext }) : { name: "", geschichte: "" };
+  const eigenerName = akt ? (namen[akt.id] ?? akt.name) : "";
 
   // Marktwert und Gehalt: nach jeder Änderung neu aus der Spielformel, veraltete Antworten zählen nicht.
   const rechenbar = Boolean(werte?.className && werte.race);
@@ -209,19 +211,17 @@ export function WerkstattSeite() {
     setMeldung(null);
     if (!darf) return;
     const gueltig = !pruefeWerte(neu, daten.listen, { entwurf: eigen }).length;
-    // Eigene Figur: ein Widerspruch bei den Werten hält Name und Geschichte nicht mit auf.
-    if (eigen) plane(id, { ...text, werte: gueltig ? neu : undefined });
+    // Eigene Figur: ein Widerspruch bei den Werten hält den Namen nicht mit auf.
+    if (eigen) plane(id, { name: eigenerName, werte: gueltig ? neu : undefined });
     else if (gueltig) plane(id, { werte: neu });
     else verwerfeGeplantes(id);
   };
 
-  const schreiben = (teil: Partial<{ name: string; geschichte: string }>) => {
+  const benennen = (name: string) => {
     if (!akt || !werte || !daten || !darf) return;
-    const id = akt.id;
-    const neu = { ...text, ...teil };
-    setTexte((t) => ({ ...t, [id]: neu }));
+    setNamen((n) => ({ ...n, [akt.id]: name }));
     setMeldung(null);
-    plane(id, { ...neu, werte: pruefeWerte(werte, daten.listen, { entwurf: true }).length ? undefined : werte });
+    plane(akt.id, { name, werte: pruefeWerte(werte, daten.listen, { entwurf: true }).length ? undefined : werte });
   };
 
   const neueFigur = async () => {
@@ -264,17 +264,17 @@ export function WerkstattSeite() {
   const aktion = async (a: WerkstattAktion) => {
     if (!akt || !werte) return;
     const id = akt.id;
-    const name = (eigen ? text.name.trim() : akt.name) || "Die Figur";
+    const name = (eigen ? eigenerName.trim() : akt.name) || "Die Figur";
     verwerfeGeplantes(id);
     try {
-      await senden(id, a, a === "zuruecksetzen" ? {} : eigen ? { ...text, werte } : { werte });
+      await senden(id, a, a === "zuruecksetzen" ? {} : eigen ? { name: eigenerName, werte } : { werte });
       const ohne = <T,>(l: Record<string, T>) => {
         const rest = { ...l };
         delete rest[id];
         return rest;
       };
       setLokal(ohne);
-      setTexte(ohne);
+      setNamen(ohne);
       if (a === "geprueft") {
         setMeldung(eigen ? `${name} ist fertig.` : `${name} ist geprüft.`);
         // Eine eigene Figur bleibt zum Ansehen offen, Vorschläge laufen als Warteschlange durch.
@@ -307,8 +307,8 @@ export function WerkstattSeite() {
   const L = daten.listen;
   const warnung = werte ? pruefeWerte(werte, L, { entwurf: eigen }) : [];
   // Eigene Figur: was bis „Fertig“ noch fehlt.
-  const fehlt = akt?.eigen && werte ? [...(text.name.trim() ? [] : ["Name"]), ...fehlendeAngaben(werte)] : [];
-  const nameGeprueft = akt?.eigen ? text.name.replace(/\s+/g, " ").trim() === akt.name : true;
+  const fehlt = akt?.eigen && werte ? [...(eigenerName.trim() ? [] : ["Name"]), ...fehlendeAngaben(werte)] : [];
+  const nameGeprueft = akt?.eigen ? eigenerName.replace(/\s+/g, " ").trim() === akt.name : true;
   const nameVergeben = Boolean(akt?.eigen && nameGeprueft && akt.eigen.namen.vergeben.length);
   const rechnung = akt ? rechnungen[akt.id] : undefined;
   const zeigeGeaendert = akt && werte && !eigen ? JSON.stringify(werte) !== JSON.stringify(akt.vorschlag) : false;
@@ -339,7 +339,7 @@ export function WerkstattSeite() {
                 <button key={e.id} type="button" className="ww-q" aria-current={e.id === akt.id} onClick={() => { setAktId(e.id); setZeig(null); setMeldung(null); setLoeschFrage(null); }}>
                   <Bild eintrag={e} />
                   <span>
-                    <b>{(texte[e.id]?.name ?? e.name) || "Neue Figur"}</b>
+                    <b>{(namen[e.id] ?? e.name) || "Neue Figur"}</b>
                     <small style={{ color: klassenFarbe(w.className) }}>{w.className}</small> <small>{w.race}</small>
                     <br />
                     <Chip farbe={farbe}>{status}</Chip>
@@ -357,7 +357,7 @@ export function WerkstattSeite() {
             <div className="ww-kopf">
               {akt.eigen ? <EigenesBild key={akt.id} eintrag={akt} darf={darf} onEintrag={ersetze} onMeldung={setMeldung} /> : <Bild eintrag={akt} gross />}
               <div>
-                {akt.eigen ? <NameFeld key={akt.id} eintrag={akt} name={text.name} gesperrt={!darf} onChange={(name) => schreiben({ name })} /> : <h2>{akt.name}</h2>}
+                {akt.eigen ? <NameFeld key={akt.id} eintrag={akt} name={eigenerName} gesperrt={!darf} onChange={benennen} /> : <h2>{akt.name}</h2>}
                 {akt.nameRamona ? <div className="ww-hiess">hieß bei Ramona „{akt.nameRamona}“ <span>({akt.nameGrund})</span></div> : null}
                 <div className="ww-marken">
                   <Chip farbe={statusText(akt)[1]}>{statusText(akt)[0]}</Chip>{" "}
@@ -391,9 +391,9 @@ export function WerkstattSeite() {
                       {Object.entries(L.gesinnung).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
                     </select>
                   </label>
-                  <label>Größe
-                    <select value={werte.height} title="1 Maus, 5 Mensch, 10 riesig" onChange={(e) => aendern({ height: Number(e.target.value) })}>
-                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} von 10</option>)}
+                  <label>Größe, etwa wie
+                    <select value={werte.height} onChange={(e) => aendern({ height: Number(e.target.value) })}>
+                      {WERKSTATT_GROESSEN.map((n, i) => <option key={n} value={i + 1}>{i + 1} · {n}</option>)}
                     </select>
                   </label>
                 </div>
@@ -431,16 +431,14 @@ export function WerkstattSeite() {
             ) : null}
             {akt.eigen ? (
               <div className="ww-text">
-                <div className="ww-reiter">
-                  <label htmlFor="ww-geschichte">Geschichte</label>
-                  <span className="ww-beleg">{text.geschichte.length} Zeichen. In der Spielerakte passen etwa 250 bis 450.</span>
+                <div className="ww-lauf">
+                  <Lore key={akt.id} werte={werte} gesperrt={!darf} onChange={aendern} />
                 </div>
-                <textarea id="ww-geschichte" className="ww-lauf" maxLength={4000} readOnly={!darf} value={text.geschichte} placeholder="Wer ist die Figur, woher kommt sie, was treibt sie an?" onChange={(e) => schreiben({ geschichte: e.target.value })} />
               </div>
             ) : (
               <div className="ww-text">
                 <div className="ww-reiter" role="tablist">
-                  {([["text", "Ramonas Text"], ["kurz", "Kurztext im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
+                  {([["text", "Ramonas Text"], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
                     <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
                   ))}
                   {reiter === "prompt" && akt.bildPrompt ? (
@@ -449,7 +447,21 @@ export function WerkstattSeite() {
                   {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
                 </div>
                 <div className="ww-lauf" ref={laufRef} tabIndex={0}>
-                  {reiter === "prompt" ? akt.bildPrompt || "Noch kein Prompt." : reiter === "kurz" ? akt.kurztext : <Markiert text={akt.originalText} zitat={beleg?.zitat} />}
+                  {reiter === "prompt" ? (
+                    <>
+                      {akt.ort ? <div className="ww-ort"><i>Ort im Bild:</i> <b>{akt.ort.ort}</b>. {akt.ort.grund}</div> : null}
+                      {akt.bildPrompt || "Noch kein Prompt."}
+                    </>
+                  ) : reiter === "kurz" ? (
+                    <Lore werte={werte} gesperrt={false} onChange={aendern}>
+                      <b>Freunde und Feinde</b>
+                      {akt.beziehungen.length
+                        ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
+                        : <div>Ramona nennt keinen anderen Spieler beim Namen, deshalb startet die Figur ohne.</div>}
+                    </Lore>
+                  ) : (
+                    <Markiert text={akt.originalText} zitat={beleg?.zitat} />
+                  )}
                 </div>
               </div>
             )}
@@ -534,6 +546,19 @@ export function WerkstattSeite() {
         </div>
       )}
     </main>
+  );
+}
+
+/** Geschichte für die Spielerakte und die Zeile für die Zeitung, bei Vorschlägen und eigenen Figuren gleich. */
+function Lore({ werte, gesperrt, onChange, children }: { werte: WerkstattWerte; gesperrt: boolean; onChange: (teil: Partial<WerkstattWerte>) => void; children?: ReactNode }) {
+  return (
+    <div className="ww-lore">
+      <label htmlFor="ww-geschichte">Geschichte in der Spielerakte <span>{werte.kurztext.length} Zeichen, {WERKSTATT_GESCHICHTE.min} bis {WERKSTATT_GESCHICHTE.max}</span></label>
+      <textarea id="ww-geschichte" rows={6} maxLength={WERKSTATT_GESCHICHTE.max} readOnly={gesperrt} value={werte.kurztext} placeholder="Wer ist die Figur, woher kommt sie, was treibt sie an?" onChange={(e) => onChange({ kurztext: e.target.value })} />
+      <label htmlFor="ww-zeile">Eine Zeile für die Zeitung <span>{werte.kurzzeile.length} von {WERKSTATT_GESCHICHTE.zeileMax} Zeichen</span></label>
+      <input id="ww-zeile" maxLength={WERKSTATT_GESCHICHTE.zeileMax} readOnly={gesperrt} value={werte.kurzzeile} onChange={(e) => onChange({ kurzzeile: e.target.value })} />
+      {children}
+    </div>
   );
 }
 

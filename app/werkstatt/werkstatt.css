@@ -92,9 +92,7 @@
 /* Selbst angelegte Figuren */
 .oly-werkstatt .ww-felder-eigen{grid-template-columns:repeat(3,1fr)}
 .oly-werkstatt .ww-neu{border-style:dashed;border-color:var(--ww-gold);color:var(--ww-gold);font-weight:700;padding:9px;flex:none}
-.oly-werkstatt input[type="text"],.oly-werkstatt textarea{font:inherit;color:inherit;background:var(--ww-p2);border:1px solid var(--ww-l);border-radius:8px}
-.oly-werkstatt .ww-namensfeld input{width:100%;font:400 30px/1.15 var(--schrift-haus);padding:5px 12px}
-.oly-werkstatt input[type="text"]:focus-visible,.oly-werkstatt textarea:focus-visible{outline:2px solid var(--ww-gold);outline-offset:1px}
+.oly-werkstatt .ww-namensfeld input{width:100%;font:400 30px/1.15 var(--schrift-haus);color:inherit;background:var(--ww-p2);border:1px solid var(--ww-l);border-radius:8px;padding:5px 12px}
 .oly-werkstatt .ww-namensinfo{font-size:15px;margin-top:3px}
 .ww-c-mut{color:var(--ww-mut)}
 .ww-bildspalte{display:flex;flex-direction:column;gap:8px}
@@ -105,8 +103,6 @@
 .ww-bildknoepfe{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ww-bildknoepfe button{flex:1;white-space:nowrap;font-size:15px}
 .ww-gesicht{width:40px;height:40px;border-radius:6px;background:#1d2635 center/cover;flex:none}
-.oly-werkstatt textarea.ww-lauf{resize:none;width:100%}
-.ww-reiter label{font:400 17px/1.1 var(--schrift-haus)}
 .oly-werkstatt .ww-fuss .ww-weg{border-color:var(--ww-red);color:#ff8b86}
 .ww-leer .ww-neu{margin-left:14px}
 .ww-dialog{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,8,13,.82);padding:16px}
@@ -129,4 +125,46 @@
 
 .oly-werkstatt .ww-abgeleitet {
   color: var(--ww-gold);
+}
+
+.ww-ort {
+  padding-bottom: 9px;
+}
+
+.ww-ort i {
+  font-style: normal;
+  color: var(--ww-mut);
+}
+
+.ww-lore {
+  display: grid;
+  gap: 7px;
+  white-space: normal;
+}
+
+.ww-lore label {
+  color: var(--ww-gold);
+}
+
+.ww-lore label span {
+  color: var(--ww-mut);
+  font-size: 14px;
+}
+
+.oly-werkstatt .ww-lore textarea,
+.oly-werkstatt .ww-lore input {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--ww-p);
+  border: 1px solid var(--ww-l);
+  border-radius: 7px;
+  padding: 8px 10px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.oly-werkstatt .ww-lore textarea:focus,
+.oly-werkstatt .ww-lore input:focus {
+  outline: 2px solid var(--ww-gold);
 }
