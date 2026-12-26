@@ -1,0 +1,94 @@
+export const dynamic = "force-dynamic";
+
+import { NextResponse } from "next/server";
+
+import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
+import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
+import { meldeKalenderFertig } from "@/lib/season/kalender-halt";
+
+type FertigBody = {
+  saveId?: string;
+  /** Ein eigenes Team; gemeldet wird der Mensch, dem es gehört, mit allen seinen Teams. */
+  teamId?: string;
+  /** Die Woche, die die Seite zeigt; ist sie vorbei, wird abgelehnt statt die nächste abzuhaken. */
+  wocheNr?: number;
+  /** `false` nimmt „Fertig“ zurück. */
+  fertig?: boolean;
+  source?: "sqlite" | "prisma";
+  roomCode?: string | null;
+  participantId?: string | null;
+  seatToken?: string | null;
+  userId?: string | null;
+  activeManagerTeamId?: string | null;
+  controlMode?: "human" | "ai" | "passive" | "manual" | null;
+};
+
+/**
+ * „Fertig“ für eine Woche ohne Spiel (Paket P3, `lib/season/kalender-halt.ts`). Schreibweg wie `app/api/ansprache`: das Team muss
+ * dem Aufrufer gehören (`authorizeServerRoomWrite`), gelesen wird frisch vom Server, zwischen Lesen und Schreiben liegt kein
+ * `await` (zwei gleichzeitige Klicks gehen nacheinander durch).
+ */
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json().catch(() => ({}))) as FertigBody;
+    const source = body.source === "prisma" ? "prisma" : "sqlite";
+    const saveId = body.saveId?.trim() ?? "";
+    const teamId = body.teamId?.trim() ?? "";
+    const wocheNr = typeof body.wocheNr === "number" && Number.isInteger(body.wocheNr) ? body.wocheNr : null;
+
+    if (source === "prisma") {
+      return NextResponse.json({ ok: false, reason: "prisma_read_only", meldung: "Nur lesbar." }, { status: 409 });
+    }
+    if (!saveId || !teamId || wocheNr == null) {
+      return NextResponse.json({ ok: false, reason: "missing_fields", meldung: "Angaben fehlen." }, { status: 400 });
+    }
+
+    const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
+    const writeAuth = authorizeServerRoomWrite({
+      roomCode: body.roomCode,
+      participantId: body.participantId,
+      seatToken: body.seatToken,
+      userId: body.userId,
+      saveId,
+      teamId,
+      action: "kalender_fertig",
+      source,
+      dryRun: false,
+      activeManagerTeamId: body.activeManagerTeamId,
+      activeOwnerId,
+      controlMode: body.controlMode,
+    });
+    if (!writeAuth.allowed) {
+      return NextResponse.json({ ok: false, reason: writeAuth.reason, meldung: "Dieses Team gehört dir nicht." }, { status: writeAuth.status });
+    }
+
+    const persistence = createPersistenceService();
+    const save = persistence.getSaveById(saveId);
+    if (!save) return NextResponse.json({ ok: false, reason: "save_not_found", meldung: "Spielstand nicht gefunden." }, { status: 404 });
+
+    const ergebnis = meldeKalenderFertig(save.gameState, { teamId, wocheNr, fertig: body.fertig !== false }, writeAuth.room?.state ?? null);
+    if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.grund, meldung: ergebnis.meldung }, { status: 409 });
+
+    persistence.saveSingleplayerState(saveId, ergebnis.gameState);
+    notifyRoomGameplayWrite(writeAuth, {
+      saveId,
+      teamId,
+      action: "kalender_fertig",
+      eventType: "save_updated",
+      affectedViews: ["home"],
+      dryRun: false,
+      success: true,
+    });
+    return NextResponse.json({ ok: true, reason: null, weiter: ergebnis.weiter, wocheNr: ergebnis.woche.nr, wartetAuf: ergebnis.wartetAuf });
+  } catch (error) {
+    const koopKonflikt = koopSchreibkonfliktAntwort(error);
+    if (koopKonflikt) return koopKonflikt;
+    return NextResponse.json(
+      { ok: false, reason: error instanceof Error ? error.message : "kalender_fertig_failed", meldung: "Das hat nicht geklappt." },
+      { status: 500 },
+    );
+  }
+}
