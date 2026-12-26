@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import type { ArenaVorlaufStatus, GameState } from "@/lib/data/olyDataTypes";
 import { haengeBuehnenStilEin, vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { kurzfassungSpielKennung } from "@/app/foundation/battle-arena/arena-kurzfassung";
 import { useArenaRoomSync } from "@/lib/room/use-arena-room-sync";
 import { ARENA_OHNE_WARTEN_NACH_MS, arenaSteuerungGesperrt, weiterKnopfGesperrt } from "@/lib/room/arena-sync-state";
 import type { RoomArenaState } from "@/types/game";
@@ -3821,6 +3822,20 @@ export default function DisciplineStageArena({
               gebucht: battleArenaGebucht,
               weiter: weiterKnopfEingabe,
               onQuickSimStart: beimQuickSimStart,
+              // Climbing-Kurzfassung zu zweit: nur wenn wirklich jemand mitschaut; der Gastgeber waehlt, der Gast folgt.
+              kurzfassungRaum:
+                roomContext && weiterMitspieler != null
+                  ? {
+                      folgtGastgeber: !roomArenaSync.isRoomHost,
+                      gastgeberModus:
+                        roomArenaSync.roomArenaKurzfassung?.fuer === kurzfassungSpielKennung(matchdayId, battleArenaSpieltag.disciplineId)
+                          ? roomArenaSync.roomArenaKurzfassung.modus
+                          : null,
+                      melde: roomArenaSync.isRoomHost
+                        ? (modus) => roomArenaSync.emitHostRoomArenaKurzfassung(kurzfassungSpielKennung(matchdayId, battleArenaSpieltag.disciplineId), modus)
+                        : null,
+                    }
+                  : null,
               direktZumErgebnis: ergebnisWunsch?.disziplin === disciplineId ? ergebnisWunsch.nummer : null,
               zurWertung: () => setWertungWahl({ matchdayId: matchdayId ?? null, offen: true }),
             }}

@@ -125,6 +125,9 @@ export type UseArenaRoomSyncResult = {
   isSelfWeiterBereit: boolean;
   alleWeiterBereit: boolean;
   emitArenaWeiterBereitToggle: () => void;
+  /** Climbing-Kurzfassung: Wahl des Gastgebers samt Spiel-Kennung (`fuer`), ungefiltert -- die Kennung prueft der Aufrufer. */
+  roomArenaKurzfassung: RoomArenaState["kurzfassung"];
+  emitHostRoomArenaKurzfassung: (fuer: string, modus: "kurz" | "ganz") => void;
   emitStartRoomArena: (input: {
     seasonId?: string | null;
     matchdayId?: string | null;
@@ -397,6 +400,21 @@ export function useArenaRoomSync(input: UseArenaRoomSyncInput): UseArenaRoomSync
     });
   }, [roomContext, weiterAnsicht.selbstBereit]);
 
+  const emitHostRoomArenaKurzfassung = useCallback(
+    (fuer: string, modus: "kurz" | "ganz") => {
+      if (!roomContext) {
+        return;
+      }
+      getClientSocket().emit("setRoomArenaKurzfassung", {
+        roomCode: roomContext.roomCode,
+        seatToken: roomContext.seatToken,
+        fuer,
+        modus,
+      });
+    },
+    [roomContext],
+  );
+
   const emitStartRoomArena = useCallback(
     (startInput: {
       seasonId?: string | null;
@@ -514,6 +532,8 @@ export function useArenaRoomSync(input: UseArenaRoomSyncInput): UseArenaRoomSync
     isSelfWeiterBereit: weiterAnsicht.selbstBereit,
     alleWeiterBereit: weiterAnsicht.alleBereit,
     emitArenaWeiterBereitToggle,
+    roomArenaKurzfassung: roomArenaSyncState?.kurzfassung ?? null,
+    emitHostRoomArenaKurzfassung,
     emitStartRoomArena,
     emitHostRoomArenaPauseToggle,
     emitHostRoomArenaReset,

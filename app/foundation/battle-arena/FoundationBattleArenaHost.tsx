@@ -1,5 +1,14 @@
 "use client";
 
+import {
+  festeFassung,
+  KURZFASSUNG_DISZIPLIN,
+  liesKurzfassung,
+  setzeKurzfassung,
+  zeigeGanzesSpiel,
+  type KurzfassungModus,
+  type KurzfassungRaum,
+} from "./arena-kurzfassung";
 import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -233,6 +242,8 @@ export default function FoundationBattleArenaHost({
     onEnde?: ((info: { disziplin: string; sieger: 0 | 1 | null; quickSim?: boolean }) => void) | null;
     /** Der Quick-Sim beginnt: die Arena-Seite rechnet die Buchung schon jetzt vor. */
     onQuickSimStart?: (() => void) | null;
+    /** Climbing-Kurzfassung zu zweit (26.12.): `null`/fehlt = jeder wählt selbst (solo, niemand sonst anwesend). */
+    kurzfassungRaum?: KurzfassungRaum | null;
     /** ARENA-HUD „Spielerlebnis“ (28.11.): Spieltag, Tabelle und gebuchte PP fuer das HUD ueber dem Motor. */
     hud?: ArenaHudKontext | null;
     /**
@@ -1024,6 +1035,12 @@ export default function FoundationBattleArenaHost({
   onEndeRef.current = spieltag?.onEnde ?? null;
   const [spultVor, setSpultVor] = useState(false);
   const quickSimRef = useRef<string | null>(null);
+  // „Ganzes Spiel ansehen“ NACH dem Ende (Climbing-Kurzfassung): dasselbe Spiel läuft noch einmal und meldet sein Ende erneut.
+  // Diese zweite Meldung geht nicht an die Arena (keine zweite Buchung); `…Laeuft` blendet solange den Weiter-Knopf aus.
+  const wiederholungRef = useRef<string | null>(null);
+  const [wiederholungLaeuft, setWiederholungLaeuft] = useState<string | null>(null);
+  // Motor ohne Kurzfassung (bzw. für dieses Spiel nicht angeboten): die Vorstellung bleibt wie in allen anderen Disziplinen.
+  const [kurzfassungFehlt, setKurzfassungFehlt] = useState(false);
   // Ende und Vorstellung gelten je SPIELTAG und Disziplin: D2 auf Spieltag n und D1 auf n+1 koennen
   // dieselbe Disziplin sein (Review 21.11.) — ohne Spieltag im Schluessel galt das neue Spiel als
   // schon angeschaut bzw. beendet.
@@ -1404,6 +1421,7 @@ export default function FoundationBattleArenaHost({
     (window as unknown as ArenaFenster).__arena?.setDisc?.(spieltagDisziplinId);
     gesetzteDisziplinRef.current = spieltagDisziplinId;
     setEndeInfo(null);
+    setWiederholungLaeuft(null);
   }, [istSpieltag, motorBereit, spieltagDisziplinId]);
 
   // SPIELTAGS-ANSICHT: das Ende des sichtbaren Spiels (`oly-arena:ende`, s. meldeSpielEnde() im
@@ -1415,6 +1433,10 @@ export default function FoundationBattleArenaHost({
       if (!info?.disziplin || info.disziplin !== aktuelleDisziplinRef.current) return;
       const ende = { disziplin: info.disziplin, sieger: info.sieger === 0 || info.sieger === 1 ? info.sieger : null };
       setEndeInfo({ ...ende, spieltagsId: spieltagsIdRef.current });
+      if (wiederholungRef.current === `${spieltagsIdRef.current}::${info.disziplin}`) {
+        setWiederholungLaeuft(null);
+        return;
+      }
       const quickSim = quickSimRef.current === `${spieltagsIdRef.current}::${info.disziplin}`;
       onEndeRef.current?.(quickSim ? { ...ende, quickSim: true } : ende);
     };
@@ -1435,12 +1457,22 @@ export default function FoundationBattleArenaHost({
     if (!motor?.schnellDurch || spultVor) return;
     setSpultVor(true);
     quickSimRef.current = `${spieltagsIdRef.current}::${aktuelleDisziplinRef.current}`;
-    spieltag?.onQuickSimStart?.();
+    if (wiederholungRef.current !== quickSimRef.current) spieltag?.onQuickSimStart?.();
     void motor
       .schnellDurch()
       .catch((error: unknown) => console.error("[Battle Arena] Quick-Sim fehlgeschlagen", error))
       .finally(() => setSpultVor(false));
   };
+
+  // Climbing-Kurzfassung: solange die Vorstellung steht, nachsehen, ob der fertige Motor sie anbietet.
+  useEffect(() => {
+    setKurzfassungFehlt(false);
+    if (!motorBereit || spieltagDisziplinId !== KURZFASSUNG_DISZIPLIN || vorstellungErledigt) return undefined;
+    const pruefe = () => setKurzfassungFehlt(liesKurzfassung() == null);
+    pruefe();
+    const uhr = window.setInterval(pruefe, 250);
+    return () => window.clearInterval(uhr);
+  }, [motorBereit, spieltagDisziplinId, vorstellungErledigt]);
 
   // „Genauer ansehen“: je Nummer genau einmal, sobald der Motor DIESE Disziplin dieses Spieltags traegt. Beim Wechsel der
   // Disziplin baut er nach (`setDisc` ohne neues Rendern), darum wird kurz nachgefragt statt einmal geprueft.
@@ -1540,6 +1572,24 @@ export default function FoundationBattleArenaHost({
     const stoerung = ladefehler
       ? { text: "Die Arena konnte nicht geladen werden. Dein Spielstand ist unverändert.", fehler: true, onErneut: versucheNeu }
       : null;
+    // CLIMBING-KURZFASSUNG: Fassung vor dem Start setzen (zu zweit meldet der Gastgeber seine Wahl, der Gast übernimmt sie).
+    const kurzRaum = disziplin === KURZFASSUNG_DISZIPLIN ? (spieltag.kurzfassungRaum ?? null) : null;
+    const fest = festeFassung(kurzRaum);
+    const waehleFassung = (modus: KurzfassungModus) => {
+      if (arenaGeladen && disziplin === KURZFASSUNG_DISZIPLIN && setzeKurzfassung(modus)) kurzRaum?.melde?.(modus);
+    };
+    const ganzesSpielAusLeiste = () => {
+      if (spultVor) return;
+      if (endeInfo != null && endeInfo.disziplin === disziplin) {
+        wiederholungRef.current = vorstellungsSchluessel;
+        setWiederholungLaeuft(vorstellungsSchluessel);
+      }
+      if (!zeigeGanzesSpiel(containerRef.current)) {
+        setWiederholungLaeuft(null);
+        return;
+      }
+      kurzRaum?.melde?.("ganz");
+    };
     const quickSimMitStart = () => {
       if (!arenaGeladen) return;
       setVorstellungErledigt(true);
@@ -1552,6 +1602,8 @@ export default function FoundationBattleArenaHost({
     // (Wertung)“ -- mit `spieltag.weiter` zu Disziplin 2 (Mehrspieler: „Bereit“), ohne (letzte Disziplin) zur Spieltagswertung.
     const spielEnde = endeInfo != null && endeInfo.disziplin === disziplin;
     const weiterKnopf = spielEnde ? (spieltag.weiter ?? null) : null;
+    // Während „Ganzes Spiel ansehen“ läuft, gehört die Leiste wieder dem Spiel (Pause, Nur Ergebnis), nicht dem Weiter-Knopf.
+    const endeImBild = spielEnde && wiederholungLaeuft !== vorstellungsSchluessel;
     return (
       <>
         {/* 07.12. (Chris: „basketball plötzlich mit altem HUD?“): der alte Kasten „Battle Arena · … / Quick-Sim“ ueber der
@@ -1594,12 +1646,12 @@ export default function FoundationBattleArenaHost({
           paarung={
             spieltag.kopf ? spieltag.kopf.paarung : spieltag.regie ? undefined : podTeams ? `4 Teams · Pod · ${podTeams.join(", ")}` : `${heimName} gegen ${gastName}`
           }
-          seiteHervorheben={spielEnde && !weiterKnopf}
-          seiteKnopf={!spieltag.kopf && (!spielEnde || !!weiterKnopf)}
+          seiteHervorheben={endeImBild && !weiterKnopf}
+          seiteKnopf={!spieltag.kopf && (!endeImBild || !!weiterKnopf)}
           zusatz={({ zurSeite }) =>
-            !spielEnde && spieltag.kopf ? (
+            !endeImBild && spieltag.kopf ? (
               spieltag.kopf.zusatz
-            ) : spielEnde ? (
+            ) : endeImBild ? (
               <SpielendeWeiterKnopf
                 weiter={weiterKnopf}
                 onZurSeite={() => {
@@ -1649,8 +1701,15 @@ export default function FoundationBattleArenaHost({
                   : "Das ist das gewertete Spiel deines Teams · gezeigt = gebucht")
               }
               onStart={() => {
+                waehleFassung(fest ?? "kurz");
                 if (arenaGeladen) setVorstellungErledigt(true);
               }}
+              onGanz={() => {
+                waehleFassung("ganz");
+                if (arenaGeladen) setVorstellungErledigt(true);
+              }}
+              kurzfassungFehlt={kurzfassungFehlt}
+              festeFassung={fest}
               onQuickSim={quickSimMitStart}
               quickSimGesperrt={spultVor}
               bereit={arenaGeladen}
@@ -1679,6 +1738,7 @@ export default function FoundationBattleArenaHost({
               wiedergabe={instanzPasst ? instanz?.wiedergabe ?? null : null}
               onQuickSim={quickSimMitStart}
               quickSimLaeuft={spultVor}
+              kurzfassung={{ onGanz: ganzesSpielAusLeiste, beendet: spielEnde, raum: kurzRaum }}
               eigenerAnlass={spieltag.kopf?.anlass ?? null}
             />
           ) : null}
@@ -2008,6 +2068,7 @@ export default function FoundationBattleArenaHost({
             wiedergabe={null}
             onQuickSim={starteQuickSim}
             quickSimLaeuft={spultVor}
+            kurzfassung={{ onGanz: () => void zeigeGanzesSpiel(containerRef.current) }}
           />
         ) : null}
       </ArenaVollflaecheBuehne>

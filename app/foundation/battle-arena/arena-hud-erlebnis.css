@@ -1022,3 +1022,8 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:calc(.8*var(--r));row-gap:0}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout[hidden]{display:none}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout>em{flex-basis:100%}
+
+/* CLIMBING-KURZFASSUNG (26.12.): „Ganzes Spiel“ und „Nur Ergebnis“ behalten ihren Namen auch in der engen Leiste (ein Symbol allein sagt den Unterschied nicht). */
+.oly-arena-buehne[data-voll="1"] .oly-hud-erlebnis-bedien>.btn.ohe-kf .ohe-tx,
+.oly-arena-buehne[data-voll="1"] .oly-hud-erlebnis-bedien>.btn.ohe-kurzname .ohe-tx{display:inline}
+.oly-hud-erlebnis-bedien .ohe-kf-hinweis{align-self:center;font:600 13px/1.2 var(--zahl);color:var(--creme);white-space:nowrap}

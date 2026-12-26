@@ -17,6 +17,7 @@ import {
   resetRoomArenaRevealState,
   runRoomAiAutoStep,
   setRoomArenaPausedState,
+  setRoomArenaKurzfassungState,
   setRoomArenaReadyState,
   setRoomArenaWeiterBereitState,
   setParticipantReadyState,
@@ -307,6 +308,15 @@ export function ensureSocketServer(httpServer: HttpServer) {
     // keine neue Mechanik).
     socket.on("setRoomArenaPaused", ({ roomCode, seatToken, paused }) => {
       const result = setRoomArenaPausedState(roomCode, seatToken, paused);
+      if (!result.ok) {
+        emitRoomError(io, socket.id, result.error, roomCode);
+        return;
+      }
+      io.to(result.room.roomCode).emit("roomState", result.room.state);
+    });
+
+    socket.on("setRoomArenaKurzfassung", ({ roomCode, seatToken, fuer, modus }) => {
+      const result = setRoomArenaKurzfassungState(roomCode, seatToken, fuer, modus);
       if (!result.ok) {
         emitRoomError(io, socket.id, result.error, roomCode);
         return;

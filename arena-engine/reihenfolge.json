@@ -1259,6 +1259,8 @@
       "inhalt": "Climbing-Canyon: zeichnen, Kamera-Modi, HUD-Profil; Balance-Ring (climbingBalanceRingZeichnen)"
     },
     {"datei": "65-05-climbing-iso.js", "anker": "  // <hash-aus> CLIMBING ISO-WAND", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing auf der neuen Buehne: isometrische Wand, Absaetze, Publikum, Regie-Kamera, Schilder (reine Anzeige, hash-aus; alte Ansicht ?climbing=alt)"},
+    {"datei": "65-06-climbing-kurzfassung-regie.js", "anker": "  // <hash-aus> CLIMBING KURZFASSUNG REGIE", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing-Kurzfassung: stummer Mitschnitt und Drehbuch (Regie-Regeln R1-R12, reine Anzeige, hash-aus)"},
+    {"datei": "65-07-climbing-kurzfassung-abspielen.js", "anker": "  // <hash-aus> CLIMBING KURZFASSUNG ABSPIELEN", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing-Kurzfassung abspielen: Schnitte, Blende, Kamera, Stand-Tafel, Gespraech, Zeitleiste (reine Anzeige, hash-aus)"},
     {
       "datei": "65-02-bahn-zeichnen-streckenband.js",
       "anker": "  function zeichneSpurt(){",
@@ -1286,6 +1288,13 @@
       "davor": 1,
       "disziplinen": ["kern"],
       "inhalt": "Kommentar-Abspieler (Gorrak/Vex): Ereignis-Tabelle KOM_EV, Warteschlange mit Vorrang, Satzwahl ohne Wiederholung, Wiedergabe ueber bkPegel; Zeitfahren-Beobachter kommentarZeitfahrenBeobachten (nur Anzeige und Ton)"
+    },
+    {
+      "datei": "70-03-climbing-gespraech.js",
+      "anker": "  // <hash-aus> CLIMBING GESPRAECH (26.12.",
+      "davor": 0,
+      "disziplinen": ["climbing"],
+      "inhalt": "Climbing-Kurzfassung: Gespraech von Gorrak und Vex (vier Wetten, Wortwechsel je Ereignis) und reine Auswahl kfGespraech(drehbuch); nur Text, nur Anzeige"
     },
     {
       "datei": "71-01-ui-hud-system.js",

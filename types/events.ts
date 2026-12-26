@@ -119,6 +119,13 @@ export type SetRoomArenaPausedRequest = {
   paused: boolean;
 };
 
+export type SetRoomArenaKurzfassungRequest = {
+  roomCode: string;
+  seatToken: string;
+  fuer: string;
+  modus: "kurz" | "ganz";
+};
+
 export type ResetRoomArenaRevealRequest = {
   roomCode: string;
   seatToken: string;
@@ -204,6 +211,7 @@ export type ClientToServerEvents = {
   setRoomArenaWeiterBereit: (payload: SetRoomArenaWeiterBereitRequest) => void;
   advanceRoomArenaStep: (payload: AdvanceRoomArenaStepRequest) => void;
   setRoomArenaPaused: (payload: SetRoomArenaPausedRequest) => void;
+  setRoomArenaKurzfassung: (payload: SetRoomArenaKurzfassungRequest) => void;
   resetRoomArenaReveal: (payload: ResetRoomArenaRevealRequest) => void;
   quickSimRoomArenaReveal: (payload: QuickSimRoomArenaRevealRequest) => void;
   setRoomArenaDisciplinePhase: (payload: SetRoomArenaDisciplinePhaseRequest) => void;

@@ -11,6 +11,7 @@ import {
   setRoomArenaParticipantReady,
   setRoomArenaParticipantWeiterBereit,
   setRoomArenaPaused as buildRoomArenaPausedState,
+  setRoomArenaKurzfassung,
   switchRoomArenaDisciplinePhase as buildRoomArenaDisciplinePhaseState,
   startRoomArena as buildStartedRoomArenaState,
   syncRoomArenaParticipants,
@@ -1195,6 +1196,28 @@ export function setRoomArenaPausedState(roomCode: string, seatToken: string, pau
       participantId,
       paused,
     }),
+  };
+  syncPlayers(room);
+  return { ok: true as const, room };
+}
+
+/** Climbing-Kurzfassung (26.12.): nur der Gastgeber waehlt, der Gast uebernimmt die Wahl. */
+export function setRoomArenaKurzfassungState(roomCode: string, seatToken: string, fuer: string, modus: "kurz" | "ganz") {
+  const room = getRoom(roomCode);
+  if (!room) {
+    return { ok: false as const, error: RAUM_EXISTIERT_NICHT_MEHR_MELDUNG };
+  }
+  const { role, participantId } = findRoomParticipantBySeatToken(room, seatToken);
+  if (!role || !participantId) {
+    return { ok: false as const, error: SITZPLATZ_UNGUELTIG_MELDUNG };
+  }
+  if (role !== "A") {
+    return { ok: false as const, error: "Nur der Host wählt die Fassung der gemeinsamen Arena." };
+  }
+
+  room.state = {
+    ...room.state,
+    arenaSyncState: setRoomArenaKurzfassung({ arenaState: room.state.arenaSyncState, participantId, fuer, modus }),
   };
   syncPlayers(room);
   return { ok: true as const, room };

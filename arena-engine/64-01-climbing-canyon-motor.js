@@ -849,6 +849,11 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenClimbing(){ return {
+    // <hash-aus> CLIMBING-KURZFASSUNG (65-07): Modus ("kurz"|"ganz", ohne Argument lesen), Diagnose und Aufnahme-Hilfe
+    kurzfassung:(modus)=>kurzfassungWahl(modus),
+    kurzfassungProbe:()=>kurzfassungProbe(),
+    kurzfassungBild:(schrittSek)=>kurzfassungBild(schrittSek),
+    // </hash-aus>
     // CLIMBING-CANYON (Bau 18.11.): Kalibrierwerte lesen/setzen (nur Messung, wie hatzGewichte) und
     // die Messwerte des zuletzt beendeten Canyon-Rennens. {zuruecksetzen:true} stellt die Vorgabe her.
     canyonParameter:(neu)=>{
@@ -884,6 +889,9 @@
     canyonHudProbe:()=>canyonHudProbe(),
     // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
     climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
+    // Kurzfassung (65-06): Mitschnitt (stummer Zweitlauf) und Drehbuch; `saat` nur fuer Gegenproben.
+    kurzfassungMitschnitt:(saat)=>kfMitschnitt(saat),
+    kurzfassungDrehbuch:(saat)=>kfDrehbuch(kfMitschnitt(saat)),
     // </hash-aus>
     canyonFigurenProbe:()=>{
       if(!bahnCanyonAktiv||!CANYON)return null;

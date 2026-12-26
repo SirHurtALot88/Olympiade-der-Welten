@@ -11,6 +11,7 @@ import { KampfKartenHover, KampfRolleSymbol, KampfRollenLegende } from "./ArenaH
 import { HoverKarte, type HoverKarteAusloeser } from "@/components/foundation/broadcast/HoverKarte";
 import ArenaHudRegie from "./ArenaHudRegie";
 import type { HudZfEinblender } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { KURZFASSUNG_DISZIPLIN, liesKurzfassung, type KurzfassungRaum, type KurzfassungStand } from "./arena-kurzfassung";
 import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
@@ -476,6 +477,7 @@ export default function ArenaHudErlebnis({
   wiedergabe = null,
   onQuickSim,
   quickSimLaeuft = false,
+  kurzfassung = null,
   eigenerAnlass = null,
 }: {
   eigenerAnlass?: { klein: string; titel: string; text: string } | null;
@@ -503,7 +505,14 @@ export default function ArenaHudErlebnis({
    */
   onQuickSim?: () => void;
   quickSimLaeuft?: boolean;
+  /**
+   * CLIMBING-KURZFASSUNG (26.12., arena-kurzfassung.ts): Knöpfe in der Bedienleiste. `beendet` = der Host hat das Spielende schon
+   * gemeldet bekommen (erst dann darf „Ganzes Spiel ansehen“ neu starten, sonst ginge die Ende-Meldung und damit die Buchung
+   * verloren); ohne Angabe zählt der Motorstand. `raum`: zu zweit folgt der Gast dem Gastgeber.
+   */
+  kurzfassung?: { onGanz: () => void; beendet?: boolean; raum?: KurzfassungRaum | null } | null;
 }) {
+  const [kf, setKf] = useState<KurzfassungStand | null>(null);
   const [stand, setStand] = useState<HudMotorStand | null>(null);
   // PROFIL KAMPF (TDM hinter dem Stempel arenaKern, P3): Lesesonde des Motors, gleicher Takt wie die Hauptlesung.
   const [kampfStand, setKampfStand] = useState<HudKampfStand | null>(null);
@@ -650,6 +659,8 @@ export default function ArenaHudErlebnis({
         if (alt[0] !== l || alt[1] !== r || alt[3] !== ul || alt[4] !== ur) a.seitenRand(l, r, ul, ur);
       }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
+      const kurz = s.disc === KURZFASSUNG_DISZIPLIN ? liesKurzfassung() : null;
+      setKf((alt) => (alt?.modus === kurz?.modus && alt?.verfuegbar === kurz?.verfuegbar ? alt : kurz));
       const sig = JSON.stringify(s);
       if (sig !== letzteSignatur.current) {
         letzteSignatur.current = sig;
@@ -2172,12 +2183,21 @@ export default function ArenaHudErlebnis({
       </span>
     </button>
   );
+  // CLIMBING-KURZFASSUNG: „Ganzes Spiel“ nur, solange die Kurzfassung gilt; nach dem Ende erst, wenn der Host das Ende hat.
+  const kfWege = kf != null;
+  const kfGast = kurzfassung?.raum?.folgtGastgeber ?? false;
+  const kfGastgeberGanz = kurzfassung?.raum?.gastgeberModus === "ganz";
+  const kfGanzKnopf =
+    !!kurzfassung &&
+    kf?.modus === "kurz" &&
+    (stand.done ? (kurzfassung.beendet ?? true) : !kfGast || kfGastgeberGanz);
+  const kfHinweis = kf?.modus === "kurz" && kfGast && kfGastgeberGanz && !stand.done;
   const bedien = ziele.leiste ? (
     <>
       {onQuickSim ? (
         <button
           type="button"
-          className="btn g ohe-knopf ohe-quicksim"
+          className={`btn g ohe-knopf ohe-quicksim${kfWege ? " ohe-kurzname" : ""}`}
           title="Quick-Sim: rechnet das Spiel sofort bis zum Ergebnis durch. Gleiche Wertung wie beim Zuschauen, nur ohne Anschauen."
           disabled={quickSimLaeuft || stand.done}
           onClick={onQuickSim}
@@ -2188,9 +2208,36 @@ export default function ArenaHudErlebnis({
             <use href="#ohe-qs" />
           </svg>
           <span>
-            <span className="ohe-tx">{quickSimLaeuft ? "Spult vor …" : stand.done ? "Zu Ende" : "Quick-Sim"}</span>
+            <span className="ohe-tx">{quickSimLaeuft ? "Spult vor …" : stand.done ? "Zu Ende" : kfWege ? "Nur Ergebnis" : "Quick-Sim"}</span>
           </span>
         </button>
+      ) : null}
+      {kfGanzKnopf ? (
+        <button
+          type="button"
+          className="btn g ohe-knopf ohe-kf"
+          title={
+            stand.done
+              ? "Spielt dasselbe Spiel noch einmal ungeschnitten ab. Die Wertung bleibt, wie sie gebucht ist."
+              : "Zeigt das ganze Spiel ohne Schnitte und startet dafür von vorn."
+          }
+          disabled={quickSimLaeuft}
+          onClick={kurzfassung?.onGanz}
+          data-testid="oly-arena-buehne-ganz"
+          data-hud-erlebnis-knopf="ganz"
+        >
+          <svg className="ohe-ic" viewBox="0 0 24 24">
+            <path d="M7 5l12 7-12 7z" />
+          </svg>
+          <span>
+            <span className="ohe-tx">{stand.done ? "Ganzes Spiel ansehen" : "Ganzes Spiel"}</span>
+          </span>
+        </button>
+      ) : null}
+      {kfHinweis ? (
+        <span className="ohe-kf-hinweis" role="status" data-testid="oly-arena-buehne-ganz-hinweis">
+          Der Gastgeber schaut das ganze Spiel
+        </span>
       ) : null}
       <i className="ohe-tr" />
       <span className="ohe-grp">Einblenden</span>

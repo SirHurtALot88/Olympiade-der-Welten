@@ -830,6 +830,9 @@
     const basis={disc, chassis, laeuft:!!running, done:!!done, tempo:speed,
       stand:txt("score"), uhr:txt("clock"), phase:txt("phase"), suffix:txt("klsuffix"),
       wertungsModus:wertungsModusVon(disc), pod:null, spieler:[], duelle:null, fortschritt:0, seiten:null, zusatz:null};
+    // <hash-aus> CLIMBING-KURZFASSUNG (65-07): der Endstand wartet, bis Gorrak und Vex ausgeredet haben (hoechstens KFA_NACH_MAX Sekunden)
+    if(done&&kfaLaeuft())basis.done=false;
+    // </hash-aus>
     // VIER-TEAM-PODS (Mini-DM, Battlefield, Bahn-Pod): schlicht -- nur der Stand der Gruppe, keine Spielerkarten.
     if(disc==="mini-dm"){
       // 29.11.: Teams mit Platz/Punkten und die Paarungsliste (Runde 1-6) fuers Blatt des HUD (die Liste stand vorher im Bild und
@@ -1195,6 +1198,10 @@
     if(running!==anzeigeLief){ anzeigeLief=running; ptPause(!running); }
     const spielpauseHalt=running&&spielpauseHaelt();
     if(!running&&vpSichtbarBis>0&&!sondenAktiv)vpSichtbarBis+=dt*1000;
+    // <hash-aus> CLIMBING-KURZFASSUNG (65-07): laeuft sie, tickt sie selbst (eine Uhr fuer Wanduhr und Sonde)
+    if(running&&kfaUebernimmt()){ rmTicks+=kfaUhr(dt,dt*wirksamesTempo()/anzeigeBremse(),120); }
+    else
+    // </hash-aus>
     if(running){
       // D7: `wirksamesTempo()` statt `speed` -- `speed` selbst bleibt der Wunschwert.
       if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
@@ -1227,6 +1234,9 @@
     try{ liveStandTick(ts); }catch(e){ lsWarnung("tick",e); }
     // HUD-SYSTEM (17.11.): reine Anzeige, s. HUD_PROFIL/hudSysTick().
     try{ hudSysTick(); }catch(e){ hudWarnung(e); }
+    // <hash-aus> CLIMBING-KURZFASSUNG (65-07): Blende, Tafel, Gespraech, Zeitleiste nachfuehren
+    try{ kfaJeBild(); }catch(e){ console.warn("Kurzfassung: "+(e&&e.message||e)); kfaEnde(); }
+    // </hash-aus>
     if(rmAn){ rm3=performance.now(); try{ rm.bild({ts:ts,disc:disc,tempo:running?wirksamesTempo():0,ticks:rmTicks,simMs:rm1-rm0,drawMs:rm2-rm1,hudMs:rm3-rm2,ganzMs:rm3-rm0,schnell:!!schnelldurchAktiv}); }catch(e){} }
     requestAnimationFrame(loop);
   }
