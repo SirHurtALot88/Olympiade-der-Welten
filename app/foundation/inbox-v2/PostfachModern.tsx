@@ -1220,6 +1220,7 @@ export default function PostfachModern({
             }}
             onOpenPlayer={oeffneProfil}
             onOpenTeam={onOpenTeam}
+            onOeffneAnsicht={(ansicht) => onOeffne({ ...gewaehlterEintrag.item, targetView: ansicht, playerId: null, targetParams: { team: gewaehlterEintrag.item.teamId ?? null } })}
             fuss={
               <footer className="ibx-fuss2">
                 <span className="ibx-sp" />

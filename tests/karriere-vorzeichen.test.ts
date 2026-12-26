@@ -6,6 +6,8 @@ import { grosseSaisonZugesagt, nachfolgerGesuchtFuer, vorzeichenDerSaison } from
 import type { GameState, PlayerLifecycleRecord } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
+import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
+import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 
 const TAGE = Array.from({ length: 20 }, (_, i) => `season-1-md-${i + 1}`);
@@ -96,7 +98,44 @@ describe("Karriere-Vorzeichen: das Zeichen verraet nichts", () => {
   });
 });
 
+/** Kader mit vielen Aelteren: im Team "mensch" kommen drei weitere dazu. */
+function mitVielenAelteren(ende: number): GameState {
+  const gs = spielstand();
+  const vorlage = gs.players[0]!;
+  const ids = ["x1", "x2", "x3"].map((x) => `mensch-${x}`);
+  return {
+    ...gs,
+    players: [...gs.players, ...ids.map((id, i) => ({ ...vorlage, id, name: id, rating: 30 - i }))],
+    rosters: [...gs.rosters, ...ids.map((id) => ({ id: `r-${id}`, teamId: "mensch", playerId: id, contractLength: 2, salary: 1 }))],
+    playerLifecycle: [...gs.playerLifecycle!, ...ids.map((id) => ({ ...gs.playerLifecycle![0]!, playerId: id, alterBasis: 34, karriereEnde: ende }))],
+  } as unknown as GameState;
+}
+
+describe("Karriere-Vorzeichen: viele Aeltere", () => {
+  it("hoechstens zwei Briefe, der Rest in einer Meldung, ohne Blick auf das Karriereende", () => {
+    const a = karriereVorzeichenNachSpieltag(mitVielenAelteren(34), kontext);
+    const eintraege = briefe(a, "mensch");
+    expect(eintraege.filter((e) => e.art === "brief")).toHaveLength(2);
+    const sammel = eintraege.filter((e) => e.art === "bericht");
+    expect(sammel).toHaveLength(1);
+    expect(sammel[0]!.knopf?.ansicht).toBe("scoutingCenterV2");
+    expect(vorzeichenDerSaison(a).filter((v) => v.teamId === "mensch")).toHaveLength(5);
+    const b = karriereVorzeichenNachSpieltag(mitVielenAelteren(45), kontext);
+    expect(b.seasonState.ereignisBuch).toEqual(a.seasonState.ereignisBuch);
+  });
+});
+
 describe("Karriere-Vorzeichen: die Wahl", () => {
+  it("nach zwei Spieltagen ohne Antwort gilt Abwarten und der Brief ist erledigt", () => {
+    let gs = karriereVorzeichenNachSpieltag(spielstand(), kontext);
+    for (const gewertet of [2, 3]) gs = ereignisseNachSpieltag(gs, { saveId: "s", gewertet, naechster: gewertet + 1 });
+    const meine = briefe(gs, "mensch");
+    expect(meine.map((e) => [e.antwort?.optionId, e.antwort?.von])).toEqual([["abwarten", "frist"], ["abwarten", "frist"]]);
+    const spaeter = { ...gs, matchdayState: { ...gs.matchdayState, matchdayId: TAGE[10]! } };
+    const meldungen = buildEreignisMeldungen({ saveId: "s", gameState: spaeter, teamId: "mensch", createdAt: "" }).filter((m) => m.title.includes("Karriereende"));
+    expect(meldungen.map((m) => m.status)).toEqual(["done", "done"]);
+  });
+
   it("Mensch hat den Brief offen, delegiert wartet ab, KI waehlt sofort", () => {
     const gs = karriereVorzeichenNachSpieltag(spielstand(), kontext);
     expect(briefe(gs, "mensch").every((e) => istOffen(e) && e.optionen?.length === 3 && e.fristSpieltage === 2)).toBe(true);
@@ -145,6 +184,10 @@ describe("Karriere-Vorzeichen: Meldung zur Saisonmitte", () => {
     const gehtFaellig = buch.entscheidungen.find((e) => e.playerId === "mensch-faellig")!.ende;
     expect(text).toContain(gehtFaellig ? "mensch alt macht weiter." : "mensch alt und mensch faellig machen weiter.");
     expect(text).not.toContain("jung");
+    const bericht = meldung(mitte, "mensch")!;
+    expect(bericht.spielerId).toMatch(/^mensch-/);
+    expect(bericht.text!.at(-1)).toContain("„");
+    expect(Boolean(bericht.knopf)).toBe(gehtFaellig);
     expect(text).not.toMatch(/noch (ein|eine) (Jahr|Saison)|nächste Saison|%/);
   });
 });

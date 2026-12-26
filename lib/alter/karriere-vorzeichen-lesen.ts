@@ -25,7 +25,7 @@ export function vorzeichenDerSaison(gameState: GameState): KarriereVorzeichen[] 
 }
 
 function briefVon(gameState: GameState, v: KarriereVorzeichen): EreignisEintrag | null {
-  return ereignisEintraege(gameState).find((e) => e.katalogNr === VORZEICHEN_NR && e.seasonId === v.seasonId && e.teamId === v.teamId && e.spielerId === v.playerId) ?? null;
+  return ereignisEintraege(gameState).find((e) => e.art === "brief" && e.katalogNr === VORZEICHEN_NR && e.seasonId === v.seasonId && e.teamId === v.teamId && e.spielerId === v.playerId) ?? null;
 }
 
 /** Die Antwort des Klubs, `null` solange keine da ist. Gespeichert am Vorzeichen, sonst direkt aus dem Brief. */

@@ -22,8 +22,11 @@ Briefe laufen als Katalognummer `KV1` im Postfach.
 
 - **Das Zeichen hängt nur am sichtbaren Alter** (ab 33) und liest nie `karriereEnde` oder die Chance. Es kommt also auch bei Spielern,
   die noch lange weitermachen; wer jünger ist, bekommt keins. Kein Text und kein Bericht verrät vorab, wer geht.
+- **Höchstens zwei einzelne Briefe je Team und Saison** (die wichtigsten nach Rolle und Stärke), alle weiteren in einer Sammelmeldung
+  ohne Wahl. Auch diese Auswahl kennt das Karriereende nicht.
 - **Wahl** (Frist 2 Spieltage, ohne Antwort „Abwarten“): große Saison versprechen (Einsatz-Zusage bis zur Mitte, gehalten +0,10 Chance
   auf ein Zusatzjahr, Moral), Ersatz suchen (neues Suchprofil: gleiche Klasse, unter 28; Moral sinkt je nach Wichtigkeit) oder abwarten.
 - **Saisonmitte:** je menschlichem Team eine Meldung mit allen Karriereenden im Kader; Gemeldete ohne Karriereende „machen weiter“.
+  Mit Porträt und Satz des wichtigsten Betroffenen; bei Karriereenden ein Knopf „Nachfolger suchen“ (Scouting).
 - **KI:** dieselbe Wahl nach denselben Fristen; Klubs mit Ersatzwunsch planen Käufe ohne den Spieler (`nachfolgerGesuchtFuer`).
 - Zahlen (`VORZEICHEN_ZAHLEN`, `KARRIERE_ZAHLEN.grosseSaison`) sind Vorschläge und ungemessen.

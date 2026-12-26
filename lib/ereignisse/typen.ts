@@ -122,6 +122,8 @@ export type EreignisEintrag = {
   teile?: string[];
   titel: string;
   text?: string[];
+  /** Meldung ohne Wahl: ein Knopf, der zur passenden Seite fuehrt. */
+  knopf?: { label: string; ansicht: "scoutingCenterV2" } | null;
   kacheln?: { label: string; wert: string }[];
   optionen?: EreignisOption[];
   standardOptionId: string | null;
