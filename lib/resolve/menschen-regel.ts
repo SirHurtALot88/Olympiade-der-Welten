@@ -21,8 +21,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
 /**
  * DIE GEBAUTEN TEILE. Jedes Paket trägt hier seinen Namen ein, sobald es fertig ist (z. B. "derby"). Was hier nicht steht,
  * bekommt kein neues Spiel.
+ *   "gespraech" = Ansprache an einen Spieler (M7a, lib/morale/ansprache.ts).
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech"];
 
 export type MenschenRegel = "alt" | "neu";
 

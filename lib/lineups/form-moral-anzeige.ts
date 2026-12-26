@@ -170,6 +170,8 @@ export type FormMeldung = {
   bremse?: { art: "erschoepfung" | "verletzung"; punkte: number } | null;
   /** Abzug durch Trainings-Ueberlastung (Regel E), Punkte > 0; eigener Anteil in der Zerlegung (28.11.). */
   ueberlastung?: number | null;
+  /** Formpunkte aus der Ansprache (lib/morale/ansprache.ts); eigener Anteil in der Zerlegung. */
+  ansprache?: number | null;
 };
 
 /**
@@ -211,6 +213,7 @@ export function baueFormMeldungen(
       abstand: eintrag.leistungPerz != null && eintrag.erwartungPerz != null ? eintrag.leistungPerz - eintrag.erwartungPerz : null,
       bremse: eintrag.bremse ?? null,
       ueberlastung: eintrag.ueberlastung ?? null,
+      ansprache: eintrag.ansprache ?? null,
     });
   }
   return meldungen.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
