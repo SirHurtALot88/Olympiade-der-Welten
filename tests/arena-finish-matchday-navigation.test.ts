@@ -50,8 +50,10 @@ describe("Arena: Spieltag abschliessen", () => {
     expect(HANDLER).toContain("await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true)");
   });
 
-  it("landet nach erfolgreichem Wechsel auf Home (Chris 25.12.)", () => {
-    expect(HANDLER).toMatch(/if \(result\?\.applied\) \{[\s\S]{0,900}landeAufHome\(\);/);
+  it("landet nach erfolgreichem Wechsel auf Home (Chris 25.12.), mit Saisonkalender vorher bei „Die Besten“ (26.12.)", () => {
+    expect(HANDLER).toMatch(/if \(result\?\.applied\) \{[\s\S]{0,900}landeNachSpieltag\(beendeterSpieltagId\);/);
+    // Ohne Saisonkalender (laufende Spielstände) geht es wie bisher direkt nach Home.
+    expect(SCOPE).toMatch(/function landeNachSpieltag\(beendeterSpieltagId: string\) \{\s*if \(!zeigtDieBesten\(gameState\)\) return landeAufHome\(\);/);
     expect(SCOPE).toMatch(/function landeAufHome\(\) \{[\s\S]{0,200}setFoundationView\("homeV2", setActiveView, \{ push: true \}\)/);
     expect(HANDLER).not.toContain('setFoundationView("seasonV2"');
   });
@@ -64,6 +66,7 @@ describe("Arena: Spieltag abschliessen", () => {
   it("wechselt NICHT, wenn der Abschluss abgelehnt wurde", () => {
     const rejection = HANDLER.slice(HANDLER.indexOf("const reasons = ["));
     expect(rejection).not.toContain("landeAufHome()");
+    expect(rejection).not.toContain("landeNachSpieltag(");
   });
 
   /**
@@ -82,6 +85,7 @@ describe("Arena: Spieltag abschliessen", () => {
     const globalNextBranch = globalNext.slice(0, globalNext.indexOf("return;"));
     expect(globalNextBranch).toContain("finishMatchdayAndAdvance()");
     expect(globalNextBranch).not.toContain("landeAufHome()");
+    expect(globalNextBranch).not.toContain("landeNachSpieltag(");
   });
 
   /**

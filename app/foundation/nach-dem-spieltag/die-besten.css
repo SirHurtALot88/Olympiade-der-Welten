@@ -2,7 +2,7 @@
  * DIE BESTEN (26.12.). Vorlage: Mockup saison-26-12, Ansicht 1. Alles in em; die Wurzel setzt die Schriftgröße, sie
  * wächst mit dem Fenster (2560x1440 füllt, 1920x1080 und 1710x1112 quetschen nichts).
  */
-.db {
+.dbesten {
   --db-tafel: #0c1017;
   --db-tafel2: #121824;
   --db-linie: rgba(244, 230, 196, 0.13);
@@ -10,22 +10,20 @@
   --db-creme: #f4e6c4;
   --db-gold: #f0c35a;
   --db-leise: #a3b0c2;
-  --db-haus: var(--schrift-haus, Georgia, serif);
-  --db-zahl: var(--schrift-zahl, "Barlow Condensed", "Arial Narrow", sans-serif);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0.75em;
   height: max(620px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
-  font: 500 clamp(10.5px, min(0.8vw, 1.42vh), 34px) / 1.25 var(--db-zahl);
+  font: 500 clamp(10.5px, min(0.8vw, 1.42vh), 34px) / 1.25 var(--schrift-zahl);
   color: #eef2f8;
   min-width: 0;
 }
-.db * { min-width: 0; box-sizing: border-box; }
-.db button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
-.db button:focus-visible { outline: 2px solid var(--db-gold); outline-offset: 2px; }
-.db h1, .db h2 { margin: 0; font-weight: 400; }
-.db ul { list-style: none; margin: 0; padding: 0; }
-.db small { font-size: 0.86em; color: var(--db-leise); }
+.dbesten * { min-width: 0; box-sizing: border-box; }
+.dbesten button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+.dbesten button:focus-visible { outline: 2px solid var(--db-gold); outline-offset: 2px; }
+.dbesten h1, .dbesten h2 { margin: 0; font-weight: 400; }
+.dbesten ul { list-style: none; margin: 0; padding: 0; }
+.dbesten small { font-size: 0.86em; color: var(--db-leise); }
 .db-nr { font-variant-numeric: tabular-nums; }
 .db-ton-gut { color: #62d394; }
 .db-ton-schlecht { color: #f0605a; }
@@ -34,7 +32,7 @@
 /* Tafeln */
 .db-t { background: var(--db-tafel); border: 1px solid var(--db-linie); border-radius: 0.55em; padding: 0.7em 1em 0.8em; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
 .db-t > header { display: flex; align-items: baseline; gap: 0.75em; margin-bottom: 0.5em; }
-.db-t h2 { font: italic 700 1.5em/1.15 var(--db-haus); color: var(--db-creme); white-space: nowrap; }
+.db-t h2 { font: italic 700 1.5em/1.15 var(--schrift-haus); color: var(--db-creme); white-space: nowrap; }
 .db-t > header > small { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .db-chip { border: 1px solid var(--db-linie2); border-radius: 0.25em; padding: 0.08em 0.5em; font-size: 0.86em; font-weight: 700; color: var(--db-creme); white-space: nowrap; }
 .db-chip--gold { background: var(--db-gold); color: #1a1408; border-color: var(--db-gold); }
@@ -49,11 +47,11 @@
 .db-r--platz > span { overflow: hidden; text-overflow: ellipsis; }
 .db-zeichen { width: 2em; height: 2em; object-fit: contain; flex: none; filter: brightness(1.4); }
 .db-erg__re { margin-left: auto; display: flex; align-items: center; gap: 1em; flex: none; }
-.db .db-link { color: var(--db-leise); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
-.db .db-link:hover { color: var(--db-creme); }
+.dbesten .db-link { color: var(--db-leise); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
+.dbesten .db-link:hover { color: var(--db-creme); }
 .db-umsch { display: inline-flex; border: 1px solid var(--db-linie2); border-radius: 0.4em; overflow: hidden; }
-.db .db-umsch button { padding: 0.35em 1em; font-weight: 700; color: var(--db-leise); white-space: nowrap; }
-.db .db-umsch button[aria-pressed="true"] { background: var(--db-gold); color: #1a1408; }
+.dbesten .db-umsch button { padding: 0.35em 1em; font-weight: 700; color: var(--db-leise); white-space: nowrap; }
+.dbesten .db-umsch button[aria-pressed="true"] { background: var(--db-gold); color: #1a1408; }
 
 /* Die Besten und die Überraschung */
 .db-held { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.98fr); gap: 0.75em; min-height: 0; }
@@ -62,11 +60,11 @@
 .db-pod header .db-zeichen { align-self: center; }
 .db-beste { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.6em; }
 .db-bz { display: flex; align-items: center; gap: 1.2em; min-height: 0; overflow: hidden; border-radius: 0.5em; border: 1px solid color-mix(in srgb, var(--f) 45%, transparent); border-left: 0.35em solid var(--f); background: linear-gradient(90deg, color-mix(in srgb, var(--f) 20%, #0c1017), #0c1017 85%); padding-right: 1.2em; }
-.db .db-bz__bild { flex: none; height: 100%; aspect-ratio: 1; max-width: 46%; overflow: hidden; }
+.dbesten .db-bz__bild { flex: none; height: 100%; aspect-ratio: 1; max-width: 46%; overflow: hidden; }
 .db-pt { display: flex; width: 100%; height: 100%; object-fit: cover; object-position: center 12%; }
 .db-bz__tx { flex: 1; display: flex; flex-direction: column; gap: 0.5em; overflow: hidden; }
-.db .db-name { font: italic 700 1.75em/1.08 var(--db-haus); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.db .db-team { display: flex; align-items: center; gap: 0.5em; font-size: 1.1em; color: var(--db-leise); white-space: nowrap; overflow: hidden; }
+.dbesten .db-name { font: italic 700 1.75em/1.08 var(--schrift-haus); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbesten .db-team { display: flex; align-items: center; gap: 0.5em; font-size: 1.1em; color: var(--db-leise); white-space: nowrap; overflow: hidden; }
 .db-team > span { overflow: hidden; text-overflow: ellipsis; }
 .db-wp { width: 1.4em; height: 1.4em; object-fit: contain; flex: none; }
 .db-bz > strong { font-size: 3em; line-height: 0.95; color: var(--f); text-align: right; flex: none; }
@@ -82,15 +80,15 @@
 .db-sprung span { font-size: 1em; color: var(--db-leise); display: block; }
 .db-sprung svg { width: 4.5em; height: 2em; flex: none; stroke: var(--db-gold); fill: none; stroke-width: 3; }
 .db-sprung div:last-child b { color: var(--db-gold); }
-.db .db-kn { display: block; width: 100%; border: 1px solid var(--db-linie2); border-radius: 0.4em; background: #151c29; padding: 0.55em 0.8em; font-weight: 600; font-size: 1.08em; text-align: center; }
-.db .db-kn:hover { border-color: var(--db-gold); background: #1c2433; }
-.db .db-kn[aria-pressed="true"] { background: rgba(240, 195, 90, 0.16); border-color: var(--db-gold); color: #fff; }
+.dbesten .db-kn { display: block; width: 100%; border: 1px solid var(--db-linie2); border-radius: 0.4em; background: #151c29; padding: 0.55em 0.8em; font-weight: 600; font-size: 1.08em; text-align: center; }
+.dbesten .db-kn:hover { border-color: var(--db-gold); background: #1c2433; }
+.dbesten .db-kn[aria-pressed="true"] { background: rgba(240, 195, 90, 0.16); border-color: var(--db-gold); color: #fff; }
 
 /* Deine Leute */
 .db-leute ul { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.55em; }
 .db-leute li { background: var(--db-tafel2); border-radius: 0.4em; }
 .db-leute li.best { outline: 1px solid var(--db-gold); }
-.db .db-leute li > button { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 0 0.55em; align-content: center; align-items: center; width: 100%; padding: 0.5em; min-height: 4.6em; }
+.dbesten .db-leute li > button { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 0 0.55em; align-content: center; align-items: center; width: 100%; padding: 0.5em; min-height: 4.6em; }
 .db-ge { width: 3em; height: 3em; grid-row: span 2; object-fit: cover; object-position: center 12%; border-radius: 0.35em; display: flex; }
 .db-leute li > button > span { font-weight: 600; line-height: 1.1; margin-bottom: 0.15em; overflow-wrap: anywhere; }
 .db-leute em { font-style: normal; font-weight: 700; font-size: 1.3em; line-height: 1; white-space: nowrap; }

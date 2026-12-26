@@ -146,7 +146,7 @@ export default function DieBesten(p: DieBestenProps) {
   );
 
   return (
-    <div className="db" id="foundation-nach-dem-spieltag" data-testid="nach-dem-spieltag-besten">
+    <div className="dbesten" id="foundation-nach-dem-spieltag" data-testid="nach-dem-spieltag-besten">
       <section className="db-t db-erg" data-testid="db-ergebnis">
         {erg ? (
           <>
