@@ -385,7 +385,7 @@
 
   // ---------------- Bedienung und Sonden ----------------
   function kurzfassungWahl(modus){
-    if(modus===undefined)return {modus:kfaModusLesen(), verfuegbar:kfaDaFuerDisziplin(), laeuft:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null};
+    if(modus===undefined)return {modus:kfaModusLesen(), verfuegbar:kfaDaFuerDisziplin(), bilder:ciBilderFertig(), laeuft:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null};
     if(modus!=="kurz"&&modus!=="ganz")return kurzfassungWahl();
     const lief=kfaLaeuft();
     kfaModus=modus;

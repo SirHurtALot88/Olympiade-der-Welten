@@ -116,9 +116,11 @@ describe("Motor-Vertrag", () => {
     motorStellen(null);
     expect(starteVonSelbst(buehne)).toBe(false);
     const stand = { done: false, laeuft: false };
-    motorStellen({ hudErlebnis: () => stand });
+    const wahl = { modus: "kurz", verfuegbar: true, bilder: false };
+    motorStellen({ hudErlebnis: () => stand, kurzfassung: () => wahl });
     expect(starteVonSelbst(buehne)).toBe(false);
     knopf.disabled = false;
+    expect(starteVonSelbst(buehne, true)).toBe(false);
     expect(starteVonSelbst(buehne)).toBe(true);
     expect(klick).toHaveBeenCalledTimes(1);
     stand.laeuft = true;

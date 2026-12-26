@@ -90691,7 +90691,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const ciPunkt=(u,v,d)=>ciP(ciFaecher(u,v),v,d);
 
   const ciSt={bake:null, schluessel:"", bilder:Object.create(null), geladen:false, kam:null, letzteUz:null, letzteWandMs:null, fuer:null,
-    gelesen:0, nach:0, rufe:[], wellen:[], staub:[], orte:new Map(), blick:new Map(), vorne:new Map(), nah:new Map(), rohX:new Map(), sieger:new Map(), ersatz:null, ersatzMass:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
+    gelesen:0, nach:0, vorab:0, rufe:[], wellen:[], staub:[], orte:new Map(), blick:new Map(), vorne:new Map(), nah:new Map(), rohX:new Map(), sieger:new Map(), ersatz:null, ersatzMass:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
@@ -90855,6 +90855,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ciBodenBacken(c);
     for(let g=ciGebiete()-1;g>=0;g--)ciGebietBacken(g,c,alle);
     return {c:cv2, R};
+  }
+  // Kulisse da und Figuren geladen? Der Selbststart (arena-kurzfassung.ts) wartet kurz darauf, sonst laeuft die erste Sekunde ohne Fels.
+  function ciBilderFertig(){
+    if(typeof Image==="undefined")return true;
+    ciBilderLaden();
+    const da=(im)=>!im||im.complete;   // auch ein fehlendes Bild gilt als fertig, sonst wartet der Start vergeblich
+    for(const k in canyonBild)if(!da(canyonBild[k]))return false;
+    for(const k in ciSt.bilder)if(!da(ciSt.bilder[k]))return false;
+    return engineBilderGeladen(true)&&pixelFigurenAlleGeladen();
   }
   function ciBereit(){
     let n=0; for(const k in canyonBild)if(canyonDa(k))n++; for(const k in ciSt.bilder)if(ciBild(k))n++;
@@ -91261,18 +91270,28 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     try{ zeichneSprite(c,{n:u.n,id:u.id,vx:0,vy:0,side:u.seite,hp:1,max:1,vizOhneMarke:true,vizBlick:blick,
       vizAniPhase:geht?((o.fr<0?0:o.fr)%9)/9:0, lunge:o.frQ!=null&&teil[0]==="angriff"?.2*(1-o.frQ)+.001:0},0,0); }catch(e){}
     c.restore();
-    // Vermessen: die Ebenen der Figur laden einzeln, darum mehrfach nachmessen und die groesste Gestalt behalten
+    // Vermessen: die Ebenen der Figur laden einzeln, darum mehrfach nachmessen und die groesste Gestalt behalten.
+    // Deutlich kleiner heisst: der Baukasten hat seine Groesse nach dem Laden angepasst (hoehenKorrektur), dann gilt das neue Mass
     const key=u.n+"|"+blick;
     let m=ciSt.ersatzMass.get(key);
-    if(!m){ m={zahl:0,mitte:0,oben:0,unten:0}; ciSt.ersatzMass.set(key,m); }
-    if(m.zahl<400&&(m.zahl%20===0||m.unten-m.oben<40)){
+    if(!m){ m={zahl:0,wann:-1e9,mitte:0,oben:0,unten:0}; ciSt.ersatzMass.set(key,m); }
+    const faellig=wandMs()-m.wann>(m.zahl<90?120:1500);   // die ersten gut 10 s oft, danach nur noch ab und zu
+    if(faellig||m.unten-m.oben<40){
+      if(faellig){ m.wann=wandMs(); m.zahl++; }
       const d=c.getImageData(0,0,CI_ERSATZ,CI_ERSATZ).data;
       let x0=CI_ERSATZ,x1=-1,y0=CI_ERSATZ,y1=-1;
       for(let y=0;y<CI_ERSATZ;y++)for(let x=0;x<CI_ERSATZ;x++)if(d[(y*CI_ERSATZ+x)*4+3]>60){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
-      if(y1-y0+1>m.unten-m.oben){ m.mitte=(x0+x1+1)/2; m.oben=y0; m.unten=y1+1; }
+      const hoch=y1-y0+1, alt=m.unten-m.oben;
+      if(hoch>alt||(hoch>=40&&hoch<alt*.93)){ m.mitte=(x0+x1+1)/2; m.oben=y0; m.unten=y1+1; }
     }
-    m.zahl++;
     return m.unten-m.oben<40?null:m;
+  }
+  // Ersatzfiguren in allen drei Blickrichtungen vorab laden und vermessen, je Bild eine: sonst erscheint eine Figur beim ersten Umdrehen
+  // (z. B. an der Glocke) fuer ein paar Bilder zu gross.
+  function ciErsatzVorab(alle){
+    const n=alle.length, i=ciSt.vorab; if(!n||i>=n*12)return;
+    ciSt.vorab=i+1;
+    const u=alle[i%n].u; if(!pixelFigurBereit(u.n))ciErsatz(u,{bild:["walk-north","walk-south","walk-east"][((i/n)|0)%3],fr:0});
   }
   function ciSilhouette(img,sx,sy,sw,sh,farbe){
     if(!ciSt.schattenLw){ ciSt.schattenLw=document.createElement("canvas"); ciSt.schattenLw.width=CI_ERSATZ; ciSt.schattenLw.height=CI_ERSATZ; }
@@ -91478,11 +91497,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zeichneClimbingIso(){
     ciBilderLaden();
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.nach=0; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.blick.clear(); ciSt.vorne.clear(); ciSt.nah.clear(); ciSt.rohX.clear(); ciSt.sieger.clear(); }
+    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.nach=0; ciSt.vorab=0; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.blick.clear(); ciSt.vorne.clear(); ciSt.nah.clear(); ciSt.rohX.clear(); ciSt.sieger.clear(); }
     const uz=rennT*zeitFaktor(), dt=ciSt.letzteUz==null?0:Math.max(0,Math.min(.1,uz-ciSt.letzteUz));
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
-    const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
-    ciSt.nach=done?Math.max(ciSt.nach+wandDt,kfaLaeuft()?kfa.nach:0):0;   // nach dem Spielende steht rennT, der Gang zum Platz laeuft weiter
+    const jetzt=wandMs(), nachKurz=done&&kfaLaeuft();
+    // nach dem Spielende steht rennT, der Gang zum Platz laeuft weiter: in der Kurzfassung nach deren Uhr (Film = Spiel), sonst nach der Wanduhr
+    const wandDt=nachKurz?Math.max(0,kfa.nach-ciSt.nach):ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
+    ciSt.nach=done?ciSt.nach+wandDt:0;
+    ciErsatzVorab(alle);
     const ziel=ciKamZiel();
     const k=!ciSt.kam||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*2.4):(rennT<=0?1:1-Math.exp(-wandDt*3)));
     if(!ciSt.kam)ciSt.kam={x:ziel.x,y:ziel.y,z:ziel.z};
@@ -92446,7 +92468,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   // ---------------- Bedienung und Sonden ----------------
   function kurzfassungWahl(modus){
-    if(modus===undefined)return {modus:kfaModusLesen(), verfuegbar:kfaDaFuerDisziplin(), laeuft:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null};
+    if(modus===undefined)return {modus:kfaModusLesen(), verfuegbar:kfaDaFuerDisziplin(), bilder:ciBilderFertig(), laeuft:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null};
     if(modus!=="kurz"&&modus!=="ganz")return kurzfassungWahl();
     const lief=kfaLaeuft();
     kfaModus=modus;

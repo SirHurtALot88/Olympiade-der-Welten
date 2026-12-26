@@ -8,7 +8,7 @@
 
 export type KurzfassungModus = "kurz" | "ganz";
 
-export type KurzfassungStand = { modus: KurzfassungModus; verfuegbar: boolean; laeuft?: boolean; szene?: unknown };
+export type KurzfassungStand = { modus: KurzfassungModus; verfuegbar: boolean; bilder?: boolean; laeuft?: boolean; szene?: unknown };
 
 type KurzfassungMotor = {
   kurzfassung?: (modus?: KurzfassungModus) => KurzfassungStand | null | undefined;
@@ -89,12 +89,13 @@ export function zeigeGanzesSpiel(buehne: ParentNode | null): boolean {
 /**
  * EIN KLICK GENÜGT (26.12.): Nach „Kurzfassung ansehen“ bzw. „Ganzes Spiel“ in der Vorstellung läuft das Spiel von selbst an, ohne
  * zweiten Klick auf „Start“. Gedrückt wird der Motor-Knopf #play. `true` = erledigt (gedrückt oder läuft schon), `false` = Motor
- * oder Knopf noch nicht da, später noch einmal versuchen.
+ * oder Knopf noch nicht da, später noch einmal versuchen. Solange die Bilder der Wand noch laden, wartet der Start (`geduld`).
  */
-export function starteVonSelbst(buehne: ParentNode | null): boolean {
+export function starteVonSelbst(buehne: ParentNode | null, geduld = false): boolean {
   const stand = motor()?.hudErlebnis?.() ?? null;
   if (!stand) return false;
   if (stand.laeuft || stand.done) return true;
+  if (geduld && motor()?.kurzfassung?.()?.bilder === false) return false;
   const knopf = spielKnopf(buehne);
   if (!knopf || knopf.disabled) return false;
   knopf.click();

@@ -1484,8 +1484,9 @@ export default function FoundationBattleArenaHost({
       return undefined;
     }
     if (!motorBereit || !vorstellungErledigt) return undefined;
+    const seit = Date.now();
     const uhr = window.setInterval(() => {
-      if (!starteVonSelbst(containerRef.current)) return;
+      if (!starteVonSelbst(containerRef.current, Date.now() - seit < 5000)) return;
       window.clearInterval(uhr);
       setStartetSelbst(null);
     }, 120);
