@@ -1,9 +1,12 @@
 /**
- * SPUR MENSCHEN, Schritt „chronik“ nach dem Spieltag: gehört M13 (Vereinschronik mitschreiben). Noch leer (M1, nur Fundament).
- *
- * Regeln für das Paket: rein (neuer Stand oder dieselbe Referenz), vor jeder Wirkung `menschenTeilAktiv(gameState, "<teil>",
- * kontext.matchdayId)` fragen und den Teil in `MENSCHEN_TEILE` (lib/resolve/menschen-regel.ts) eintragen.
+ * SPUR MENSCHEN, Schritt „chronik“ nach dem Spieltag (M13, Vereinschronik mitschreiben): sammelt die großen Ereignisse aller
+ * Klubs aus schon gebuchten Daten (`lib/chronik/vereins-chronik.ts`). Kein Bildschirm, keine Wirkung auf Wertung oder Geld.
  */
+import { chronikFortschreiben, chronikKandidaten } from "@/lib/chronik/vereins-chronik";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { MenschenSchritt } from "@/lib/season/menschen/kontext";
 
-export const menschenChronik: MenschenSchritt = (gameState) => gameState;
+export const menschenChronik: MenschenSchritt = (gameState, kontext) =>
+  menschenTeilAktiv(gameState, "chronik", kontext.matchdayId)
+    ? chronikFortschreiben(gameState, chronikKandidaten(gameState, kontext))
+    : gameState;
