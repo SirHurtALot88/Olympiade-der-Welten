@@ -1,7 +1,7 @@
 {
  "format": 1,
  "status": "zur_pruefung",
- "bild": "fehlt",
+ "bild": "vorhanden",
  "von": "Chris",
  "original": "originale/pj.md",
  "name": "PJ",
@@ -272,6 +272,12 @@
    "name": "Rosi",
    "stufe": "bund",
    "anlass": "PJ ist Rosis neuer Sohn, sie liebt ihn und will Leistung sehen"
+  },
+  {
+   "zu": "neu:piu-piu",
+   "name": "Piu Piu",
+   "stufe": "bund",
+   "anlass": "Piu Piu ist der Pate von PJ"
   }
  ],
  "ort": {
@@ -279,5 +285,13 @@
   "grund": "PJ ist eben erst angekommen. Die Kneipe seiner Eltern steht im Hintergrund."
  },
  "bildPrompt": "Tiny living hand-sewn plush monster baby boy, only as tall as a beer mug, alive and freshly arrived in the world. Small, soft, slightly square body and head in one piece, no neck, covered in short fluffy bubblegum pink fur that is still clean and new, just a little ruffled. Two wide, rounded ear tufts on the corners of the head, and between them a small upright tuft of brighter hot pink hair. Very short, stubby plush arms and legs without fingers or toes. Visible fine seams, single strands of fur catching the light.\n\nFace: two very large, round, wide open eyes, deep black with a thin white ring around them, set far apart, with the reflection of the harbor lights in them. No eyelids, no nose. A small, wide open pink mouth, amazed and startled at the same time, with exactly one tiny white tooth in the lower jaw, clearly visible and shining like a treasure.\n\nExpression and pose: he has just climbed out of an enormous wooden shipping crate and stands on the wet planks in front of it, chest pushed out proudly to show off his one tooth, but both little arms slightly raised in surprise, looking up at a world that is far too big for him. Loose packing straw sticks to his fur and lies around his feet. Around him everything is huge: mooring ropes thicker than his body, an iron bollard taller than he is.\n\nSetting: the quay of an old German fishing harbor at first light, cold morning fog over dark water, black silhouettes of fishing boats and a tall cargo ship behind him, wet cobblestones, stacked crates and nets, a single seagull watching him from a post. Far in the background, small and slightly blurred, a crooked old harbor pub with warm yellow windows.\n\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "bildDatei": "bilder/pj.jpg",
+ "bildSpiel": "bilder/pj-spiel.jpg",
+ "bildKlein": "bilder/pj-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.1722,
+  "y": 0.1196,
+  "kante": 0.63
+ },
  "eingespieltAm": "2026-12-26T17:49:03.999Z"
 }

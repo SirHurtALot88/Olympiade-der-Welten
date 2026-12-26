@@ -1,7 +1,7 @@
 {
  "format": 1,
  "status": "zur_pruefung",
- "bild": "fehlt",
+ "bild": "vorhanden",
  "von": "Chris",
  "original": "originale/ralle.md",
  "name": "Ralle",
@@ -272,6 +272,12 @@
    "name": "PJ",
    "stufe": "bund",
    "anlass": "PJ ist Ralles Sohn, für höchstes Geld zur Olympiade verkauft und trotzdem geliebt"
+  },
+  {
+   "zu": "neu:piu-piu",
+   "name": "Piu Piu",
+   "stufe": "reibung",
+   "anlass": "Kleine Rivalität seit dem Streit, den Ralle verlor, irgendwo mögen sie sich auch"
   }
  ],
  "ort": {
@@ -279,5 +285,13 @@
   "grund": "Seine Stammkneipe, dort arbeitet auch Rosi."
  },
  "bildPrompt": "Living hand-sewn plush monster, short and stocky, alive and weathered like a creature that has spent thirty years on the road. Wide, flat, almost rectangular head, broader than his body, with two short pointed ear tips at the upper corners, no neck, a squat stuffed body, stubby legs and thick arms without fingers. Worn felt fabric skin with visible seams, pilling, small patches and loose threads.\n\nColoring, very important: jagged zigzag bands like flames flowing into each other. Cobalt blue face with moss green patches on the forehead and both ear tips, a glowing magenta pink chest and throat, a torn dark purple zigzag edge below it, then cobalt blue belly and arms, moss green hands and feet.\n\nFace: two large round lime green felt eye patches with visible stitching around the edge, inside them heavy, half-closed eyelids and small dark shiny eyes, a big glossy black dog nose exactly between the eyes, a very wide black mouth with eight small separate polished silver metal teeth in the upper row, and a long broad pink felt tongue hanging out over his chin. Expression: skeptical, tired, a little grumpy, ready to pick a fight, but with a good heart underneath.\n\nPose: standing at the bar in a three-quarter view, his hip turned toward the viewer, face looking straight at us, one arm leaning on the counter, the other holding a large foaming beer mug. A big old four-hole coat button is sewn onto his backside and clearly visible. A heavy ring of truck keys hangs from a worn leather belt.\n\nSetting: a cozy, run-down old German harbor pub at night, dark wood paneling, fishing nets, a ship's wheel and brass lamps on the walls, beer taps, thick tobacco haze, a small carved wooden sign above the bar that reads \"Zum alten Fischerdorf\". Through the rain-streaked window the headlights of his big old truck and the silhouette of a ruined harbor building.\n\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "bildDatei": "bilder/ralle.jpg",
+ "bildSpiel": "bilder/ralle-spiel.jpg",
+ "bildKlein": "bilder/ralle-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.2097,
+  "y": 0.008,
+  "kante": 0.5997
+ },
  "eingespieltAm": "2026-12-26T17:49:04.014Z"
 }

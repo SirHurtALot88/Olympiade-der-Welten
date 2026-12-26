@@ -1,7 +1,7 @@
 {
  "format": 1,
  "status": "zur_pruefung",
- "bild": "fehlt",
+ "bild": "vorhanden",
  "von": "Chris",
  "original": "originale/rosi.md",
  "name": "Rosi",
@@ -278,6 +278,12 @@
    "name": "PJ",
    "stufe": "bund",
    "anlass": "PJ ist Rosis neuer Sohn, sie liebt ihn und will Leistung sehen"
+  },
+  {
+   "zu": "neu:piu-piu",
+   "name": "Piu Piu",
+   "stufe": "bund",
+   "anlass": "Rosi und Piu Piu sind beste Freunde"
   }
  ],
  "ort": {
@@ -285,5 +291,13 @@
   "grund": "Dort arbeitet Rosi. Das Bild gehört mit dem von Ralle zusammen."
  },
  "bildPrompt": "Living hand-sewn plush monster woman, short and stocky, alive and full of attitude. Her whole body is split exactly down the middle: from the viewer's point of view the left half is covered in long shaggy jet black fur, the right half in long shaggy soft pink fur, with a sharp dividing line running through head, belly and legs. Wide, blocky head with two rounded ear corners, no neck, squat stuffed body, thick arms and stubby legs without fingers or toes. Real plush fur, slightly matted and worn, single strands catching the light.\n\nFace: on the pink side one big eye with a heavy, half-closed pink felt eyelid and extremely long, dense black eyelash extensions. On the black side a small dark glossy eye, half hidden in the fur, watching sharply. No nose. A wide black mouth with six large, bone-colored molar teeth with real roots in the upper row, one of them set with a glittering red gemstone, the others with tiny sparkling crystals. A broad, long hot pink felt tongue hanging out, pierced in the middle with a round silver stud.\n\nJewelry: several silver rings and small hoops pierced through both ear corners, a fine chain between two piercings, layered silver necklaces and glittering bracelets sinking into the fur.\n\nExpression and pose: standing behind the bar, both arms resting on the counter, leaning slightly forward, looking the viewer straight in the eye as if she already knows whether he is honest or a crook. Tough, confident, unimpressed, with a trace of warmth. A bar towel over her shoulder.\n\nSetting: a cozy, run-down old German harbor pub at night, seen from the guest's side of the bar, dark wood paneling, fishing nets, a ship's wheel and brass lamps on the walls, beer taps and rows of old bottles behind her, a freshly poured beer waiting on the counter, thick tobacco haze, a small carved wooden sign above the bar that reads \"Zum alten Fischerdorf\".\n\nStyle: dark fantasy character portrait, realistic digital painting with fine brushwork, richly detailed worn materials, low-key cinematic lighting, one warm light source against cool blue-green shadows, subtle rim light on the silhouette, muted dark background with haze and drifting dust, strong contrast, serious gritty mood even for odd characters. Square 1:1, single main character centered, filling most of the frame, head and distinctive features fully visible. No cartoon, no glossy 3D render, no caption, no logo, no watermark, no border.",
+ "bildDatei": "bilder/rosi.jpg",
+ "bildSpiel": "bilder/rosi-spiel.jpg",
+ "bildKlein": "bilder/rosi-klein.jpg",
+ "bildAusschnitt": {
+  "x": 0.1651,
+  "y": 0.0399,
+  "kante": 0.6746
+ },
  "eingespieltAm": "2026-12-26T17:49:04.029Z"
 }
