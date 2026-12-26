@@ -20,6 +20,10 @@ import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen
 import { preisMitAufschlagNormal, preisMitWichtigkeit, wichtigkeitFuer, type Wichtigkeit } from "@/lib/market/spieler-wichtigkeit";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { gueltigerWunschpreis, istGelistet, listenEintragFuer } from "@/lib/market/transferliste";
+import { freundschaftBremse } from "@/lib/morale/freundschaft-moral";
+
+/** FREUNDE (26.12.): so viel mehr verlangt eine KI hoechstens fast, wenn der Verkauf im Kader weh tut (`freundschaftBremse`). */
+const FREUNDSCHAFT_PREIS_AUFSCHLAG = 0.2;
 
 export type VerkaeuferPreis =
   | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null; wichtigkeit?: Wichtigkeit | null }
@@ -88,6 +92,11 @@ export function verkaeuferPreis(
     richtpreis = neuerNormalpreis
       ? preisMitAufschlagNormal(richtpreis, erg.ergebnis.marktwert * f.wechselwunsch * f.nachfrage, wichtigkeit, erg.ergebnis.marktwert)
       : preisMitWichtigkeit(richtpreis, erg.ergebnis.marktwert, wichtigkeit.faktor);
+  }
+  // FREUNDE: wie im Verkaufsplan rechnet die KI den Moralverlust mit; wer gelistet ist, soll weg. Ohne Regel ist die Bremse 0.
+  if (kiEntscheidetAbgabe(gameState, besitzerTeamId) && !istGelistet(gameState, besitzerTeamId, rosterEntry.id)) {
+    const bremse = freundschaftBremse(gameState, playerId, besitzerTeamId);
+    if (bremse > 0) richtpreis = Math.round(richtpreis * (1 + FREUNDSCHAFT_PREIS_AUFSCHLAG * bremse) * 100) / 100;
   }
   return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung, ...(wichtigkeit ? { wichtigkeit } : {}) };
 }

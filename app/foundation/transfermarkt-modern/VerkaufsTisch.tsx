@@ -292,6 +292,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
           kaderVorher={preview?.rosterBefore ?? null}
           busy={props.busy}
           fehler={fehlerText}
+          zusatz={<AbschiedZeile gameState={gameState} teamId={teamId} playerId={subject.playerId} />}
           onBestaetigen={() => void props.onVerkaufen(true)}
           onAbbrechen={() => setAufloesenOffen(false)}
         />

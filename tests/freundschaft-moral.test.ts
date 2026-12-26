@@ -10,6 +10,7 @@ import {
 } from "@/lib/morale/freundschaft-moral";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { MENSCHEN_TEILE } from "@/lib/resolve/menschen-regel";
+import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 
 const eintrag = (laufend: number) => ({ laufend, narbe: 0, gemeinsam: 3 });
 
@@ -88,9 +89,36 @@ describe("Freundschaft wirkt auf die Moral (M5)", () => {
     expect(abschiedsZeile(spielstand({ verkauft: ["bund"], spieltag: 10 }), "ich", "t1")).toBeNull();
   });
 
-  it("Vertragsende, Rueckholung und spaeter Dazugekommene zaehlen nicht", () => {
-    const ende = [{ ...verkauf("bund"), transferType: "contract_exit" }];
-    expect(abschiedsZeile(spielstand({ verkauft: ["bund"], history: ende }), "ich", "t1")).toBeNull();
+  it("Wegschicken zaehlt voll (auch Aufloesung), Vertragsende halb", () => {
+    const zeile = (extra: object) => abschiedsZeile(spielstand({ verkauft: ["bund"], history: [verkauf("bund", "matchday-2", "season-1", extra)] }), "ich", "t1")!.valueDelta;
+    expect(zeile({ aufloesung: true })).toBe(-6);
+    expect(zeile({ transferType: "contract_exit", source: "contract_dissolution_accepted", phase: "contract_dissolution" })).toBe(-6);
+    expect(zeile({ transferType: "contract_exit", source: "ai_contract_expiry", phase: "contract_renewal" })).toBe(-3);
+    expect(zeile({ transferType: "contract_exit", source: "manual_player_release", phase: "contract_renewal" })).toBe(-3);
+    expect(zeile({ transferType: "contract_exit", source: "vorvertrag", phase: "season_end_management" })).toBe(-3);
+  });
+
+  it("Karriereende zaehlt halb, am Saisonende und in der neuen Saison", () => {
+    const mitEnde = (opt: Parameters<typeof spielstand>[0]) => {
+      const gs = spielstand({ verkauft: ["bund"], history: [], ...opt });
+      const ereignis = { eventId: "k", seasonId: "season-1", teamId: "t1", playerId: "bund", decisionReason: "karriere_ende", timestamp: "2026-01-02" };
+      return { ...gs, seasonState: { ...gs.seasonState, contractEvents: [ereignis] } } as GameState;
+    };
+    expect(abschiedsZeile(mitEnde({ spieltag: 10 }), "ich", "t1")!.valueDelta).toBe(-3);
+    expect(abschiedsZeile(mitEnde({ seasonId: "season-2", spieltag: 1 }), "ich", "t1")!.valueDelta).toBe(-3);
+    expect(abschiedsZeile(mitEnde({ seasonId: "season-3", spieltag: 1 }), "ich", "t1")).toBeNull();
+  });
+
+  it("die Forderung an Kaeufer steigt, wenn der Verkauf im Kader weh tut", () => {
+    const preis = (teile: string[], id: string) => verkaeuferPreis(spielstand({ teile }), "t1", id, null, null, null, true, true);
+    const ohne = preis(["beziehungen"], "bund");
+    const mit = preis(["beziehungen", "freundschaft-moral"], "bund");
+    if (!ohne.ok || !mit.ok) throw new Error(`kein Preis: ${JSON.stringify([ohne, mit])}`);
+    expect(mit.richtpreis).toBeCloseTo(Math.round(ohne.richtpreis * (1 + 0.2 * (6 / 15)) * 100) / 100, 5);
+    expect(preis(["beziehungen", "freundschaft-moral"], "rivale")).toEqual(preis(["beziehungen"], "rivale"));
+  });
+
+  it("Rueckholung und spaeter Dazugekommene zaehlen nicht", () => {
     expect(abschiedsZeile(spielstand({ history: [verkauf("bund")] }), "ich", "t1")).toBeNull();
     const spaeter = [verkauf("bund"), verkauf("ich", "matchday-2", "season-1", { transferType: "buy", fromTeamId: null, toTeamId: "t1", happenedAt: "2026-01-03" })];
     expect(abschiedsZeile(spielstand({ verkauft: ["bund"], history: spaeter }), "ich", "t1")).toBeNull();
