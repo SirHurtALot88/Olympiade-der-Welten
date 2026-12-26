@@ -97,6 +97,7 @@
 .tr2 .kl.viele .kz {grid-template-columns:calc(var(--u)*2.2) minmax(0,1fr) calc(var(--u)*5.6) calc(var(--u)*6.2) calc(var(--u)*3.1);column-gap:calc(var(--u)*.4)}
 .tr2 .kl.viele .kz .po {width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}
 .tr2 .kl.viele .kz .nm b {display:block;font-size:calc(var(--u)*.98);line-height:1.15;white-space:nowrap;padding-right:.15em}
+.tr2 .kl.viele .kz .dz small {white-space:nowrap;font-size:calc(var(--u)*.64);letter-spacing:0}
 .tr2 .kz .nm > span {display:flex;align-items:center;column-gap:.3em;min-width:0}
 .tr2 .kz .nm > span > :first-child {min-width:0;overflow:hidden;flex:0 1 auto}
 .tr2 .kz .nm > span > i {flex:none}
