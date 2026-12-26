@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { gebremstesSaisonMinusWelt, saisonRestFuer } from "@/lib/training/saison-zuwachs-deckel";
+import { gebremstesAttributMinusWelt, gebremstesSaisonMinusWelt, saisonRestFuer } from "@/lib/training/saison-zuwachs-deckel";
+import { fuehreTagZusammen } from "@/lib/training/entwicklung-tag";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 
 /** Chris, 26.12.: "Hoechstens etwa 5 je Attribut" -- Minus-Bremse im Abbau 30/60 statt 60/120 (Summe der zwoelf Attribute). */
@@ -40,6 +41,34 @@ describe("abbau-bremse: Grenze im Abbau", () => {
   it("alt: wie bisher (Beginn 60, Schluss 120)", () => {
     expect(faktor("alt", 45)).toBe(1);
     expect(faktor("alt", 90)).toBeCloseTo(0.75, 3);
+  });
+
+  it("neu: je Attribut ab 5 gebremst, bei 10 Schluss; die anderen Attribute bleiben ungebremst", () => {
+    const rest = (minus: number) => saisonRestFuer({ gameState: stand("neu"), player: spieler(minus), spieltagId: "m1" })!;
+    expect(rest(5).minusFaktorJeAttribut!.stamina).toBe(1);
+    expect(rest(7.5).minusFaktorJeAttribut!.stamina).toBeCloseTo(0.75, 3);
+    expect(rest(10).minusFaktorJeAttribut!.stamina).toBe(0);
+    expect(rest(10).minusFaktorJeAttribut!.power).toBe(1);
+    expect(saisonRestFuer({ gameState: stand("alt"), player: spieler(20), spieltagId: "m1" })!.minusFaktorJeAttribut).toBeUndefined();
+  });
+
+  it("Buchung: ein Wert verliert ueber viele Spieltage hoechstens etwa 10, ohne Umverteilung", () => {
+    let jetzt: Record<string, number> = flach(50);
+    for (let tag = 0; tag < 20; tag++) {
+      const player = { id: "p", attributeSheetStats: jetzt, seasonTrainingAccumulator: { seasonId: "season-3", startAttribute: flach(50) } } as never;
+      const saisonRest = saisonRestFuer({ gameState: stand("neu"), player, spieltagId: "m1" });
+      const tagWerte = fuehreTagZusammen({ vorher: jetzt, deckel: flach(99), t: {}, a: { stamina: 1.2, power: 0.2 }, l: {}, saisonRest });
+      jetzt = { ...jetzt, stamina: jetzt.stamina! - (tagWerte.a.stamina ?? 0), power: jetzt.power! - (tagWerte.a.power ?? 0) };
+    }
+    expect(50 - jetzt.stamina!).toBeGreaterThan(8);
+    expect(50 - jetzt.stamina!).toBeLessThan(10.5);
+    expect(50 - jetzt.power!).toBeCloseTo(4, 2);
+  });
+
+  it("Welt ohne Kader je Attribut: neu bleibt unter 10, alt unveraendert", () => {
+    expect(gebremstesAttributMinusWelt(stand("neu"), 4)).toBe(4);
+    expect(gebremstesAttributMinusWelt(stand("neu"), 24)).toBeLessThan(10);
+    expect(gebremstesAttributMinusWelt(stand("alt"), 24)).toBe(24);
   });
 
   it("Welt ohne Kader: neu bleibt unter 60, alt unveraendert", () => {

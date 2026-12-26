@@ -29,6 +29,8 @@ import { ALTERSABBAU_BODEN, bremseFaktorNeu7, istNeu7Plus } from "@/lib/training
 const MINUS_BREMSE_ABBAU_NEU8 = { saisonMinusStart: 60, saisonMinusMax: 120 } as const;
 /** Stempel `abbauBremse` (Chris, 26.12.: "Hoechstens etwa 5 je Attribut"): dieselbe weiche Bremse, halb so weit (Summe der zwoelf Attribute). */
 const MINUS_BREMSE_ABBAU_SANFT = { saisonMinusStart: 30, saisonMinusMax: 60 } as const;
+/** Derselbe Stempel, zusaetzlich je einzelnem Attribut (26.12.): weiche Bremse ab 5, bei 10 Netto-Minus je Saison kommt nichts mehr dazu. Was entfaellt, wird nicht umverteilt. */
+const MINUS_BREMSE_JE_ATTRIBUT = { saisonMinusStart: 5, saisonMinusMax: 10, saisonMinusExponent: 2 } as const;
 
 /** Die Grenzen der Minus-Bremse fuer Spieler im Abbau ("neu8") an diesem Spieltag, in Punkten der alten Attribut-Skala. */
 function minusBremseAbbauFuer(gameState: GameState, spieltagId?: string | null) {
@@ -42,9 +44,18 @@ function minusBremseAbbauFuer(gameState: GameState, spieltagId?: string | null) 
  */
 export function gebremstesSaisonMinusWelt(gameState: GameState, minus: number): number {
   if (abbauBremseFuer(gameState) !== "neu") return minus;
-  const skala = attributSkalaFaktorFuer(gameState);
-  const start = MINUS_BREMSE_ABBAU_SANFT.saisonMinusStart * skala;
-  const spanne = MINUS_BREMSE_ABBAU_SANFT.saisonMinusMax * skala - start;
+  return weichesMinus(minus, MINUS_BREMSE_ABBAU_SANFT, attributSkalaFaktorFuer(gameState));
+}
+
+/** Wie `gebremstesSaisonMinusWelt`, aber fuer EIN Attribut. */
+export function gebremstesAttributMinusWelt(gameState: GameState, minus: number): number {
+  if (abbauBremseFuer(gameState) !== "neu") return minus;
+  return weichesMinus(minus, MINUS_BREMSE_JE_ATTRIBUT, attributSkalaFaktorFuer(gameState));
+}
+
+function weichesMinus(minus: number, grenzen: { saisonMinusStart: number; saisonMinusMax: number }, skala: number): number {
+  const start = grenzen.saisonMinusStart * skala;
+  const spanne = grenzen.saisonMinusMax * skala - start;
   return minus <= start ? minus : start + spanne * Math.tanh((minus - start) / spanne);
 }
 
@@ -74,6 +85,8 @@ export type SaisonRest = {
   faktor: number;
   /** Weiche Bremse nach unten (nur "neu5", 0..1): Faktor auf Abbau und negative Leistung des Tages, der gegen `saisonMinusMax` auf 0 faellt; fehlt/1 = keine Bremse. */
   minusFaktor?: number;
+  /** Dieselbe Bremse je Attribut (nur Stempel `abbauBremse` "neu" im Abbau); es gilt der kleinere Faktor aus beiden. */
+  minusFaktorJeAttribut?: Werte;
   /** Wachstumsbremse: die Abflachung je Attribut verschiebt nur noch, welche Attribute wachsen. */
   nurVerteilen?: boolean;
 };
@@ -164,16 +177,26 @@ export function saisonRestFuer(input: {
     : ligaParameter;
   const max = parameter.saisonZuwachsMax;
   const jeAttribut: Werte = {};
+  const jeAttributBremse =
+    neu7 && alter.imAbbau && stufe === "neu8" && abbauBremseFuer(gameState, input.spieltagId ?? null) === "neu"
+      ? {
+          saisonMinusStart: MINUS_BREMSE_JE_ATTRIBUT.saisonMinusStart * skala,
+          saisonMinusMax: MINUS_BREMSE_JE_ATTRIBUT.saisonMinusMax * skala,
+          saisonMinusExponent: MINUS_BREMSE_JE_ATTRIBUT.saisonMinusExponent,
+        }
+      : null;
+  const minusFaktorJeAttribut: Werte = {};
   let bisher = 0;
   for (const a of PROGRESSION_ATTRIBUTE_ORDER) {
     const delta = (jetzt[a] as number) - (start[a] ?? (jetzt[a] as number));
     bisher += delta;
     jeAttribut[a] = r3(Math.max(0, max - delta));
+    if (jeAttributBremse) minusFaktorJeAttribut[a] = r3(saisonMinusBremsFaktor(delta, jeAttributBremse));
   }
   // Wachstumsbremse (22.12.): mit Stempel bremst die Wachstumskurve statt der neu8-Bremse.
   const ziel = neu7 && alter ? wachstumsZielFuer(gameState, { playerId: (player as Player).id, alter: alter.alter, saisonStart: start, haerte: input.haerte }, input.spieltagId ?? null) : undefined;
   const faktor = ziel != null ? kurvenFaktor(bisher / skala, ziel) : neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7") : saisonBremsFaktor(bisher, parameter);
-  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(faktor), nurVerteilen: ziel != null, minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
+  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(faktor), nurVerteilen: ziel != null, minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)), ...(jeAttributBremse ? { minusFaktorJeAttribut } : {}) };
 }
 
 /**

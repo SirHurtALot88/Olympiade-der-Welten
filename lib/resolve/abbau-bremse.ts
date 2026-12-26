@@ -3,14 +3,15 @@
  *
  * Chris, 26.12. (Entscheidungskarte "Wie viel duerfen die aeltesten Spieler je Saison hoechstens abbauen?"): "Hoechstens etwa 5 je Attribut".
  * Die weiche Minus-Bremse fuer Spieler im Abbau ("neu8") beginnt damit bei 30 und endet bei 60 Punkten Netto-Minus je Saison (Summe der zwoelf
- * Attribute) statt bei 60 und 120. Kein harter Deckel. Werte: `lib/training/saison-zuwachs-deckel.ts`.
+ * Attribute) statt bei 60 und 120. Dazu je einzelnem Attribut ab 5 gebremst, bei etwa 10 Schluss (Koordinator, 26.12.); was entfaellt, wird nicht
+ * umverteilt. Kein harter Deckel. Werte: `lib/training/saison-zuwachs-deckel.ts`.
  *
  * GILT ERST AB DEM NAECHSTEN SAISONWECHSEL (`neuErstAbSaisonwechsel`): eine laufende Saison rechnet zu Ende wie gespielt. Neue Spiele ab Saison 1.
  * Die Regel steht IM SPIELSTAND (`seasonState.abbauBremse`), Mechanik auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_ABBAU_BREMSE` (Server):
  *   nicht gesetzt | "neu" | "an"      neue Grenze (Standard), laufende Saisons erst ab dem naechsten Saisonwechsel
- *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Grenze (60 / 120)
+ *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Grenze (60 / 120, nichts je Attribut)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";

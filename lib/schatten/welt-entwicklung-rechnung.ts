@@ -32,7 +32,7 @@ import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-co
 import { alterSaisonFuer } from "@/lib/training/entwicklung-alter-tag";
 import { WACHSTUMS_KURVE } from "@/lib/training/wachstums-kurve";
 import { altersZufall, bremseWeichNeu7, gesamtwertAusAttributen, einsatzFaktor, einsatzQuote, EINSATZ_QUOTE_MITTEL, istNeu7Plus, verteileAltersAbbau, verteileEntfaltung, WELT_GRUND_NEU8 } from "@/lib/training/entwicklung-alter";
-import { gebremstesSaisonMinusWelt } from "@/lib/training/saison-zuwachs-deckel";
+import { gebremstesAttributMinusWelt, gebremstesSaisonMinusWelt } from "@/lib/training/saison-zuwachs-deckel";
 
 type Attribute = Partial<Record<string, number>>;
 
@@ -135,6 +135,13 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
     let abbauSumme = s.abbau + grundMinus;
     if (gemeinsamerWeg && s.imAbbau && abbauSumme > entfaltung) abbauSumme = entfaltung + gebremstesSaisonMinusWelt(gameState, abbauSumme - entfaltung);
     const abbau = verteileAltersAbbau(abbauSumme, wert as never, stufe) as Attribute;
+    if (gemeinsamerWeg && s.imAbbau) {
+      // Abbau-Grenze je Attribut (26.12.): was darueber liegt, entfaellt und wird nicht umverteilt.
+      for (const a of PROGRESSION_ATTRIBUTE_ORDER) {
+        const minus = (abbau[a] ?? 0) - (zuwachs[a] ?? 0);
+        if (minus > 0) abbau[a] = (zuwachs[a] ?? 0) + gebremstesAttributMinusWelt(gameState, minus);
+      }
+    }
     const neu: Record<string, number> = {};
     let delta = 0;
     for (const a of PROGRESSION_ATTRIBUTE_ORDER) {
