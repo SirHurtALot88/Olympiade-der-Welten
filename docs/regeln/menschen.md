@@ -123,3 +123,12 @@ Rechnung `scripts/rechne-moral-verhalten.ts`, ein Trainingstag am Spielstand vom
 | 10 höher | −0,09 % | −0,27 % | +0,16 % | −5,4 % bis +4,1 % | −10,3 % bis +3,2 % |
 
 31 von 591 Spielern liegen heute unter ihrer Wunsch-Schwelle. Eine ganze Saison ist nicht gemessen.
+
+## Teil `sponsortermin` (M11 Teil a, 26.12.)
+
+Code: `lib/foundation/inbox-sponsor-termin.ts` (Meldungen), `lib/sponsors/sponsor-topf-termine.ts` (`terminLetzteGelegenheit`, `ohneAntwort`).
+
+- Ein offener Termin steht im Postfach bei „Vor dem Spieltag“ (hält den Spieltag nie auf) und ist ein Kandidat der drei Karten (Verein/Welt).
+- Vor dem Abschluss, der die KI entscheiden lässt, kommt er neu und ungelesen als „letzte Gelegenheit“; die Karte geht dann vor.
+- Ohne Antwort entscheidet wie bisher die KI nach derselben Regel wie bei KI-Teams, und das Postfach sagt, was sie getan hat.
+- Fristen, Beträge und KI-Regel sind unverändert. KI-Teams und delegierte Menschen beantworten sofort und bekommen keinen Hinweis.

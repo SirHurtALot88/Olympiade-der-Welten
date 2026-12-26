@@ -6,20 +6,35 @@
  * Spieltagsabschluss; die Entscheidung kommt vom Menschen (`entscheideTermin`, Route `/api/sponsor/topf`), von der delegierten KI (Bereich
  * "sponsor") oder von der KI. Ein Mensch, der nicht antwortet, haelt nichts auf: nach zwei Spieltagen entscheidet die KI nach derselben Regel wie bei KI-Teams.
  *
+ * RECHTZEITIG (26.12., Spur Menschen M11a, Teil "sponsortermin" der `menschenRegel`, nur neue Spiele): vor dem letzten Abschluss meldet sich der
+ * Termin als letzte Gelegenheit, und entscheidet die KI ohne Antwort, steht das im Postfach (`lib/foundation/inbox-sponsor-termin.ts`).
+ *
  * Gebucht wird als `SponsorEventRecord` (Typ "sponsor_termin", status "resolved"): damit steht er in derselben GuV-Zeile wie die frueheren
  * Sponsor-Ereignisse (`sponsor-event-cash-source.ts`). Die Kasse bewegt sich nur bei Zusage.
  */
 import type { GameState, PlayerFormState, SponsorEventRecord } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { aktuellerSpieltag } from "@/lib/ereignisse/buch";
 import { FORM_MORAL_NEUTRAL, FORM_PUNKTE_JE_STUFE } from "@/lib/morale/form-moral-modifikator";
 import { ausruestungBesitzAktiv } from "@/lib/ausruestung/ausruestung-regel";
 import { leseTeam, mitVerlauf, schreibeTeam, sichereAusruestung } from "@/lib/ausruestung/ausruestung-lager";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { ruhmRegel2Aktiv } from "@/lib/resolve/ruhm-regel";
 import { gueltigerSponsorStempel, istTopfVersion, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { SPONSOR_TOPF } from "@/lib/sponsors/sponsor-topf-modell";
 import type { SponsorTermin } from "@/lib/sponsors/sponsor-topf-typen";
+
+export const SPONSOR_TERMIN_TEIL = "sponsortermin";
+
+/** So viele Spieltage nach dem Termin entscheidet die KI, wenn niemand geantwortet hat. */
+const KI_NACH_SPIELTAGEN = 2;
+
+/** Der naechste Spieltagsabschluss laesst die KI entscheiden: jetzt ist die letzte Gelegenheit fuer den Menschen. */
+export function terminLetzteGelegenheit(gameState: GameState, termin: SponsorTermin): boolean {
+  return termin.status === "offen" && aktuellerSpieltag(gameState) >= termin.nachSpieltag + KI_NACH_SPIELTAGEN;
+}
 
 function hash(seed: string): number {
   let h = 2166136261;
@@ -89,13 +104,14 @@ export function erzeugeTermine(gameState: GameState, index: number): GameState {
       neue.push({ id, seasonId, teamId: team.teamId, nachSpieltag: nach, status: "offen", spielerId: terminSpieler(gameState, team.teamId, id), betrag: SPONSOR_TOPF.terminBetrag });
     }
   }
-  const verfallen = bisher.filter((t) => t.seasonId === seasonId && t.status === "offen" && index - t.nachSpieltag >= 2).map((t) => t.id);
+  const verfallen = bisher.filter((t) => t.seasonId === seasonId && t.status === "offen" && index - t.nachSpieltag >= KI_NACH_SPIELTAGEN).map((t) => t.id);
   if (neue.length === 0 && verfallen.length === 0) return gameState;
   let g = schreibeTermine(gameState, [...bisher, ...neue]);
   // Ein unbeantworteter Termin verfaellt nie still: nach zwei Spieltagen entscheidet die KI nach derselben Regel wie bei KI-Teams (Konzept 7).
   // So steht ein Mensch, der ihn ignoriert, nie schlechter da als ein KI-Team; der Planwert (1,5 C) bleibt.
+  const ohneAntwort = verfallen.length > 0 && menschenTeilAktiv(g, SPONSOR_TERMIN_TEIL);
   for (const id of verfallen) {
-    const r = entscheideTermin(g, id, "ki", "ki");
+    const r = entscheideTermin(g, id, "ki", "ki", { ohneAntwort });
     if (!r.error) g = r.gameState;
   }
   return g;
@@ -149,7 +165,7 @@ export function entscheideTermin(
   terminId: string,
   antwort: "zusagen" | "absagen" | "truhe" | "ki",
   von: "mensch" | "ki",
-  opts: { saveId?: string; jetzt?: string } = {},
+  opts: { saveId?: string; jetzt?: string; ohneAntwort?: boolean } = {},
 ): { gameState: GameState; error?: string } {
   if (!sponsorTopfAktiv(gameState)) return { gameState, error: "sponsor_regel_nicht_topf" };
   const alle = gueltigerSponsorStempel(gameState)?.termine ?? [];
@@ -159,7 +175,7 @@ export function entscheideTermin(
   const wahl = antwort === "ki" ? kiTerminEntscheidung(gameState, termin) : antwort;
   const jetzt = opts.jetzt ?? new Date().toISOString();
   if (wahl === "truhe" && !truheStattGeldMoeglich(gameState)) return { gameState, error: "sponsor_truhe_nicht_aktiv" };
-  const entschieden: SponsorTermin = { ...termin, status: wahl === "zusagen" ? "zugesagt" : wahl === "truhe" ? "truhe" : "abgesagt", entschiedenVon: antwort === "ki" ? "ki" : von, entschiedenAm: jetzt };
+  const entschieden: SponsorTermin = { ...termin, status: wahl === "zusagen" ? "zugesagt" : wahl === "truhe" ? "truhe" : "abgesagt", entschiedenVon: antwort === "ki" ? "ki" : von, entschiedenAm: jetzt, ...(opts.ohneAntwort ? { ohneAntwort: true as const } : {}) };
   let g = schreibeTermine(gameState, alle.map((t) => (t.id === terminId ? entschieden : t)));
   if (wahl === "zusagen") {
     const vertrag = getTeamSponsorContract(g, termin.teamId);

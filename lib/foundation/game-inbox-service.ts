@@ -43,7 +43,7 @@ import { isTeamMatchdayLineupComplete, isTeamMatchdayLineupSubmitted } from "@/l
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { listOpenSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
 import { sterneKurzstand } from "@/lib/sponsors/sponsor-sterne-uebersicht";
-import { offeneSponsorTermine } from "@/lib/sponsors/sponsor-topf-termine";
+import { buildSponsorTerminMeldungen } from "@/lib/foundation/inbox-sponsor-termin";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
 import { buildCaptainCandidateProfiles, hasPersistedTeamCaptain } from "@/lib/morale/team-captain-service";
 import { botschafterWeg } from "@/lib/marketing/marketing-aushaengeschild";
@@ -1026,25 +1026,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           );
         }
       }
-      for (const termin of offeneSponsorTermine(input.gameState, team.teamId)) {
-        items.push(
-          createItem({
-            itemId: `sponsor_termin:${input.saveId}:${termin.id}`,
-            saveId: input.saveId,
-            seasonId: input.gameState.season.id,
-            teamId: team.teamId,
-            category: "sponsor",
-            severity: "info",
-            title: "Sponsorentermin",
-            description: `${team.name}: Zusagen bringt ${mitKomma(termin.betrag.toFixed(1))} C, ein benannter Spieler hat dafür am nächsten Spieltag eine Form-Stufe weniger. Ohne Antwort entscheidet nach zwei Spieltagen die KI.`,
-            targetView: "prize",
-            targetParams: { team: team.teamId, panel: "sponsor-choice", sponsorTerminId: termin.id },
-            ctaLabel: "Termin beantworten",
-            source: "sponsor_topf_termin",
-            createdAt,
-          }),
-        );
-      }
+      items.push(...buildSponsorTerminMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, teamName: team.name, createdAt }));
     }
 
     const missingTraining = teamTrainingMissingCount(input.gameState, team.teamId);
