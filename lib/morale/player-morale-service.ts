@@ -46,6 +46,7 @@ import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
+import { derbyMoralPunkte } from "@/lib/rivalries/derby";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
@@ -746,12 +747,16 @@ export function getMoraleRankThresholds(rankSpace: number) {
   };
 }
 
-function ereignisGrund(punkte: number): PlayerMoraleReason {
-  return { reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(punkte, 1), source: "ereignisse" };
+/** Verblassende Punkte, die nach der Mischung oben drauf kommen (gemeinsam in `ereignisPunkte`), je mit eigenem Grund. */
+function nachhallGruende(briefe: number, derby: number): PlayerMoraleReason[] {
+  const gruende: PlayerMoraleReason[] = [];
+  if (briefe) gruende.push({ reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(briefe, 1), source: "ereignisse" });
+  if (derby) gruende.push({ reasonId: "derby", label: "Derby", valueDelta: roundValue(derby, 1), source: "derby" });
+  return gruende;
 }
 
-/** Erste Bewertung ohne gespeicherten Wert: die Ereignis-Punkte kommen direkt oben drauf. */
-function mitEreignisMoral(assessment: PlayerMoraleAssessment, punkte: number): PlayerMoraleAssessment {
+/** Erste Bewertung ohne gespeicherten Wert: die Nachhall-Punkte kommen direkt oben drauf. */
+function mitEreignisMoral(assessment: PlayerMoraleAssessment, punkte: number, gruende: PlayerMoraleReason[]): PlayerMoraleAssessment {
   if (!punkte) return assessment;
   const morale = roundValue(clamp(assessment.morale + punkte, 0, 100));
   const visibleMood = getVisibleMood(morale);
@@ -761,7 +766,7 @@ function mitEreignisMoral(assessment: PlayerMoraleAssessment, punkte: number): P
     visibleMood,
     smiley: getSmiley(visibleMood),
     moodLabel: getMoodLabel(visibleMood),
-    reasons: [ereignisGrund(punkte), ...assessment.reasons].slice(0, 8),
+    reasons: [...gruende, ...assessment.reasons].slice(0, 8),
     ereignisPunkte: punkte,
   };
 }
@@ -822,10 +827,14 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
 
   // EREIGNISSE (22.12.): Moral aus Ereignis-Briefen kommt NACH der Mischung oben drauf (verblasst linear, lib/ereignisse/buch.ts). Der gespeicherte Wert
   // enthielt den Anteil der letzten Fortschreibung (`ereignisPunkte`); er wird vor der Mischung abgezogen, sonst zaehlte er doppelt.
-  const ereignisPunkte = ereignisMoralPunkte(input.gameState, player.id);
+  // DERBY (26.12., Spur Menschen M4): der Nachhall eines Derbys laeuft auf demselben Weg.
+  const briefPunkte = ereignisMoralPunkte(input.gameState, player.id);
+  const derbyPunkte = derbyMoralPunkte(input.gameState, rosterEntry.teamId);
+  const ereignisPunkte = roundValue(briefPunkte + derbyPunkte, 1);
+  const nachhall = nachhallGruende(briefPunkte, derbyPunkte);
 
   if (!stored) {
-    return mitEreignisMoral(assessment, ereignisPunkte);
+    return mitEreignisMoral(assessment, ereignisPunkte, nachhall);
   }
 
   const carryOver = normalizeCarryOverMorale(
@@ -862,7 +871,7 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
     visibleMood,
     smiley: getSmiley(visibleMood),
     moodLabel: getMoodLabel(visibleMood),
-    reasons: (ereignisPunkte ? [ereignisGrund(ereignisPunkte), ...smoothedReasons] : smoothedReasons).slice(0, 8),
+    reasons: [...nachhall, ...smoothedReasons].slice(0, 8),
     contractIntent: intent,
     moraleSalaryModifier: salaryModifier,
     moraleContractLengthLimit: getContractLengthLimit(blendedMorale, player),

@@ -27,6 +27,7 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { auslastungFan, gesamtPlaetze } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
@@ -418,7 +419,10 @@ export default function TeamProfil({
               ))}
             </ul>
           )}
-          <p className="tsv-satz">Ein Derby füllt die Arena stärker.</p>
+          <p className="tsv-satz" data-testid="team-derby-satz">
+            Ein Derby füllt die Arena stärker.
+            {menschenTeilAktiv(gameState, "derby") ? " Ein Sieg gegen einen Rivalen hebt Moral und Fan-Stimmung stärker, eine Niederlage drückt sie stärker." : null}
+          </p>
         </div>
       </BcPanel>
 
