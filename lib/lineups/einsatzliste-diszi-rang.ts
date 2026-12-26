@@ -150,3 +150,14 @@ export function ordneVierergruppe(eigen: GegnerRangZeile, gegner: readonly Gegne
     (a, b) => (a.gesamt ?? Infinity) - (b.gesamt ?? Infinity) || a.name.localeCompare(b.name, "de"),
   );
 }
+
+/**
+ * GROSSES FELD (Staffel: ein Rennen mit allen Teams der Liga, 16 oder 20): im Kopf stehen nur drei Zeilen, damit die
+ * Kachel so hoch bleibt wie bei vier Teams. Die Spitze, das Team direkt vor uns und wir; stehen wir selbst unter den
+ * ersten drei, sind es die ersten drei. Die ganze Liste zeigt der Hover. Bis vier Teams bleibt alles stehen.
+ */
+export function feldAusschnitt<T extends { eigen: boolean }>(feld: readonly T[]): T[] {
+  if (feld.length <= 4) return [...feld];
+  const wir = feld.findIndex((z) => z.eigen);
+  return wir < 3 ? feld.slice(0, 3) : [feld[0]!, feld[wir - 1]!, feld[wir]!];
+}

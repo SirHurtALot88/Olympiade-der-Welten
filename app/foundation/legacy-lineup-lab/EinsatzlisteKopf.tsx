@@ -8,14 +8,17 @@
 import type { ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { HoverKarte } from "@/components/foundation/broadcast";
 import { BcHeroKulisse } from "@/components/foundation/broadcast/BcHeroKulisse";
 import { PassendText } from "@/components/foundation/PassendText";
+import { feldAusschnitt } from "@/lib/lineups/einsatzliste-diszi-rang";
 
-/** Ein Team der Vierergruppe in der Kachel (25.12.). */
+/** Ein Team des gemeinsamen Felds in der Kachel: Vierergruppe (25.12.) oder alle Teams der Liga (große Staffel). */
 export type KopfTeamFeld = {
   teamId: string;
   kuerzel: string;
   logo: string | null;
+  name: string;
   rang: string;
   staerke: string;
   eigen: boolean;
@@ -35,23 +38,67 @@ export type KopfKachel = {
   marken: ReactNode;
   wert: ReactNode;
   wertNote: ReactNode;
-  /** Nur Vierergruppe: alle vier Teams, bester Rang zuerst. */
+  /** Nur Wettkampf mit mehreren Teams: alle Teams, bester Rang zuerst. */
   feld?: KopfTeamFeld[] | null;
 };
 
-/** Eigener Baustein: die vier Teams der Vierergruppe in einer Zeile. */
-function Vierergruppe({ feld }: { feld: KopfTeamFeld[] }) {
+function FeldTeam({ t, tip }: { t: KopfTeamFeld; tip: boolean }) {
   return (
-    <span className="elm-feld4" data-testid="elm-gegner-rang">
+    <span className={`elm-feld4__t${t.eigen ? " is-eigen" : ""}`} data-team={t.teamId} data-bc-tip={tip ? t.titel : undefined}>
+      {t.logo ? <OptimizedMediaImage src={t.logo} alt="" className="elm-feld4__logo" loading="eager" /> : null}
+      <b>{t.kuerzel}</b>
+      <span className="elm-feld4__r">{t.rang}</span>
+      <span className="elm-feld4__s">Ø {t.staerke}</span>
+    </span>
+  );
+}
+
+/** Die ganze Liste eines großen Felds: eine Zeile je Team (Rang, Name, Ø Stärke), wir hervorgehoben. */
+function FeldListe({ feld }: { feld: KopfTeamFeld[] }) {
+  return (
+    <>
+      <span className="bc-hk__kopf">
+        <b>Alle {feld.length} Teams im Rennen</b>
+        <span>Ø Stärke</span>
+      </span>
       {feld.map((t) => (
-        <span key={t.teamId} className={`elm-feld4__t${t.eigen ? " is-eigen" : ""}`} data-team={t.teamId} data-bc-tip={t.titel}>
-          {t.logo ? <OptimizedMediaImage src={t.logo} alt="" className="elm-feld4__logo" loading="eager" /> : null}
-          <b>{t.kuerzel}</b>
-          <span className="elm-feld4__r">{t.rang}</span>
-          <span className="elm-feld4__s">Ø {t.staerke}</span>
+        <span key={t.teamId} className={`bc-hk__zeile elm-feldliste__z${t.eigen ? " is-eigen" : ""}`} data-team={t.teamId}>
+          <span>{t.rang}</span>
+          <span>{t.name}</span>
+          <span />
+          <span>{t.staerke}</span>
         </span>
       ))}
-    </span>
+    </>
+  );
+}
+
+/**
+ * Eigener Baustein: das Feld in einer Zeile. Bis vier Teams stehen alle da; ein größeres Feld (Staffel mit der ganzen
+ * Liga) zeigt drei Zeilen und „Alle N Teams“, die ganze Liste liegt im Hover, damit die Kachel nicht höher wird.
+ */
+function Teamfeld({ feld }: { feld: KopfTeamFeld[] }) {
+  if (feld.length <= 4) {
+    return (
+      <span className="elm-feld4" data-testid="elm-gegner-rang">
+        {feld.map((t) => (
+          <FeldTeam key={t.teamId} t={t} tip />
+        ))}
+      </span>
+    );
+  }
+  return (
+    <HoverKarte<HTMLSpanElement> inhalt={<FeldListe feld={feld} />} ausrichtung="mitte" breite={300}>
+      {(p) => (
+        // title="": sonst läge der Text-Hinweis der Kachel über der Liste.
+        <span {...p} className="elm-feld4" data-testid="elm-gegner-rang" title="">
+          {feldAusschnitt(feld).map((t) => (
+            <FeldTeam key={t.teamId} t={t} tip={false} />
+          ))}
+          <span className="elm-feld4__t elm-feld4__alle">Alle {feld.length} Teams ▾</span>
+        </span>
+      )}
+    </HoverKarte>
   );
 }
 
@@ -112,7 +159,7 @@ export function EinsatzlisteKopf({
               <strong className="bc-t">{k.wert}</strong>
               <small>{k.wertNote}</small>
             </span>
-            {k.feld ? <Vierergruppe feld={k.feld} /> : null}
+            {k.feld ? <Teamfeld feld={k.feld} /> : null}
           </button>
         ))}
       </div>

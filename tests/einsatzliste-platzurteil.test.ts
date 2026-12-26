@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ordneVierergruppe } from "@/lib/lineups/einsatzliste-diszi-rang";
+import { feldAusschnitt, ordneVierergruppe } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { findeTausche, urteilePlaetze } from "@/lib/lineups/einsatzliste-platzurteil";
 
 describe("urteilePlaetze", () => {
@@ -71,5 +71,25 @@ describe("ordneVierergruppe", () => {
     const feld = ordneVierergruppe(zeile("wir", 14), [zeile("a", null), zeile("b", 3), zeile("c", 22)]);
     expect(feld.map((z) => z.teamId)).toEqual(["b", "wir", "c", "a"]);
     expect(feld.filter((z) => z.eigen).map((z) => z.teamId)).toEqual(["wir"]);
+  });
+});
+
+describe("feldAusschnitt", () => {
+  const feld = (anzahl: number, wir: number) => Array.from({ length: anzahl }, (_, i) => ({ platz: i + 1, eigen: i + 1 === wir }));
+  const plaetze = (anzahl: number, wir: number) => feldAusschnitt(feld(anzahl, wir)).map((z) => z.platz);
+
+  it("lässt die Vierergruppe ganz stehen", () => {
+    expect(plaetze(4, 3)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("zeigt aus der ganzen Liga die Spitze, den Vordermann und uns", () => {
+    expect(plaetze(20, 14)).toEqual([1, 13, 14]);
+    expect(plaetze(16, 16)).toEqual([1, 15, 16]);
+  });
+
+  it("zeigt die ersten drei, wenn wir selbst vorn stehen", () => {
+    expect(plaetze(20, 1)).toEqual([1, 2, 3]);
+    expect(plaetze(20, 3)).toEqual([1, 2, 3]);
+    expect(plaetze(20, 4)).toEqual([1, 3, 4]);
   });
 });

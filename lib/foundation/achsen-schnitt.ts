@@ -1,9 +1,8 @@
 /**
- * Die Achsenwerte POW / SPE / MEN / SOC als Schnitt ihrer drei Attribute (Chris, 21.12.).
- * Gruppierung wie im Profil (`ACHSEN` in `spielerprofil-modell.ts`): POW = Power, Health, Determination;
- * SPE = Stamina, Speed, Dexterity; MEN = Awareness, Intelligence, Will; SOC = Charisma, Spirit, Torment.
- * Nur Anzeige. Wo ausdrücklich Disziplinen gezeigt werden (Depth Chart, „beste 6“), bleibt es der Schnitt der Disziplinen.
- * Fehlen die Attribute (Nebel, Altstand), gilt wie bisher `coreStats`.
+ * Die Bereichswerte POW / SPE / MEN / SOC eines Spielers sind der Schnitt der jeweils fünf Disziplinen des Bereichs
+ * (Chris, 25.12.: „wir haben hier den schnitt der jeweils 5 diszis“). Gespeichert stehen sie in `coreStats`
+ * (`buildCoreStatsFromDisciplineRatings`); Anzeige, Scouting-Aufträge und KI lesen damit dieselbe Zahl.
+ * Der Schnitt der drei Attribute (`attributSchnitt`, Gruppen wie im Profil) gehört nur in die Ansichten, die aus Attributen rechnen.
  */
 
 export type AchsenKey = "pow" | "spe" | "men" | "soc";
@@ -15,24 +14,22 @@ export const ACHSEN_ATTRIBUTE = {
   soc: ["charisma", "spirit", "torment"],
 } as const satisfies Record<AchsenKey, readonly string[]>;
 
+/** Schnitt der drei Attribute einer Achse, nur für die Ansichten, die ausdrücklich aus Attributen rechnen (Potenzial, Attribut-Tabelle). */
+export function attributSchnitt(player: { attributeSheetStats?: object | null } | null | undefined, achse: AchsenKey): number | null {
+  const stats = player?.attributeSheetStats as Partial<Record<string, number | null | undefined>> | null | undefined;
+  const werte = ACHSEN_ATTRIBUTE[achse].map((k) => stats?.[k]);
+  return werte.every((w) => typeof w === "number" && Number.isFinite(w)) ? (werte as number[]).reduce((a, b) => a + b, 0) / werte.length : null;
+}
+
 type QuelleAchsen = {
-  attributeSheetStats?: object | null;
   coreStats?: { pow?: number | null; spe?: number | null; men?: number | null; soc?: number | null } | null;
 };
 
-/** Schnitt der drei Attribute der Achse; `null`, wenn auch `coreStats` fehlt. */
+/** Der Bereichswert (Schnitt der fünf Disziplinen); `null`, wenn er fehlt. */
 export function achsenWert(player: QuelleAchsen | null | undefined, achse: AchsenKey): number | null {
-  const stats = player?.attributeSheetStats as Partial<Record<string, number | null | undefined>> | null | undefined;
-  if (stats) {
-    const werte = ACHSEN_ATTRIBUTE[achse].map((k) => stats[k]);
-    if (werte.every((w) => typeof w === "number" && Number.isFinite(w))) {
-      return (werte as number[]).reduce((a, b) => a + b, 0) / werte.length;
-    }
-  }
   return player?.coreStats?.[achse] ?? null;
 }
 
 export function achsenWerte(player: QuelleAchsen | null | undefined): Record<AchsenKey, number | null> {
   return { pow: achsenWert(player, "pow"), spe: achsenWert(player, "spe"), men: achsenWert(player, "men"), soc: achsenWert(player, "soc") };
 }
-

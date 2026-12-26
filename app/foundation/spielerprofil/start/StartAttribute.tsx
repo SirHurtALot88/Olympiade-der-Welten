@@ -33,20 +33,17 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
   const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const leiden = leidenAnsichtFuer(modell.gameState, data.playerId, betrachterTeamId);
   return (
-    <Tafel titel="Attribute" rechts={<SkalaSchild skala="fest" name="Bereiche relativ · Attribute echt" />} testId="spielerprofil-attribute" className="sps-attribute">
+    <Tafel titel="Attribute" rechts={<SkalaSchild skala="fest" name="Bereiche: Disziplinen · Attribute echt" />} testId="spielerprofil-attribute" className="sps-attribute">
       <div className="sps-vier">
         {reihenfolge.map((id) => {
           const achse = ACHSEN.find((a) => a.id === id)!;
-          // Kopf = Mittel der drei Attribute der Gruppe (Chris, 20.12.), nicht der gespeicherte Kernwert der Achse, der davon abweichen kann.
-          const attributWerte = achse.attribute.map((attribut) => zeilen.get(attribut)?.value ?? null);
-          const kopfWert = attributWerte.every((w): w is number => w != null && Number.isFinite(w)) ? attributWerte.reduce((a, b) => a + b, 0) / attributWerte.length : null;
-          // Der Bereich steht wie die Stärke oben relativ zur Welt (Chris, 22.12.), sonst passen die vier Zahlen nicht zu ihr.
-          const kopfRelativ = kopfWert == null ? null : modell.staerkeRelativ(kopfWert);
+          // Kopf = Schnitt der fünf Disziplinen wie auf den Karten (25.12.), nicht der Schnitt der drei Attribute darunter.
+          const kopfWert = data.axisCards.find((karte) => karte.id === id)?.value ?? null;
           return (
             <div key={id} className={`sps-grp ${achseKlasse(id)}`}>
               <div className="sps-gh">
                 <span className="sps-ach">{achse.kategorie === "power" ? "Power" : achse.kategorie === "speed" ? "Speed" : achse.kategorie === "mental" ? "Mental" : "Social"}</span>
-                {modell.nebel ? <AchsenSpanne modell={modell} achse={id} basis="attribute" relativ={modell.staerkeRelativ} /> : <WertKaestchen wert={kopfRelativ} {...bereichMassstab(modell, id)} tip={[kopfWert == null ? null : `Relativ wie die Stärke oben. Echter Schnitt der drei Attribute: ${zahl(kopfWert, 0)}.`, bereichMassstab(modell, id).tip].filter(Boolean).join(" ") || undefined} text={zahl(kopfRelativ, 0)} />}
+                {modell.nebel ? <AchsenSpanne modell={modell} achse={id} /> : <WertKaestchen wert={kopfWert} {...bereichMassstab(modell, id)} tip={["Schnitt der fünf Disziplinen, nicht der drei Attribute darunter", bereichMassstab(modell, id).tip].filter(Boolean).join(" · ")} text={zahl(kopfWert, 0)} />}
               </div>
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);

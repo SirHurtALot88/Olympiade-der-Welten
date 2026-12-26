@@ -9,7 +9,7 @@
  * Reine Anzeige: nichts hier schreibt in den Spielstand oder ändert eine Wertung.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { ACHSEN_ATTRIBUTE, achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { ACHSEN_ATTRIBUTE, attributSchnitt } from "@/lib/foundation/achsen-schnitt";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
@@ -85,7 +85,7 @@ export function scoutSichtFuer(
     ]),
   );
   const attributAchsen = Object.fromEntries(
-    (Object.keys(SCOUT_ACHSEN_DISZIPLINEN) as SpannenAchse[]).map((achse) => [achse, { wert: achsenWert(player, achse), attribute: ACHSEN_ATTRIBUTE[achse] }]),
+    (Object.keys(SCOUT_ACHSEN_DISZIPLINEN) as SpannenAchse[]).map((achse) => [achse, { wert: attributSchnitt(player, achse) ?? player.coreStats?.[achse] ?? null, attribute: ACHSEN_ATTRIBUTE[achse] }]),
   );
   return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), wissen, disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen, attributAchsen }) };
 }

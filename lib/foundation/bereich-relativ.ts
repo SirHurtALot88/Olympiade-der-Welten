@@ -1,11 +1,9 @@
 /**
- * BEREICHSWERTE POW / SPE / MEN / SOC eines Spielers, überall wie im Spielerprofil (Chris, 25.12.): der Schnitt der drei
- * Attribute auf der Skala der Stärke (60 = Mitte der Welt, 100 = Ende). Dieselbe Umrechnung wie `modell.staerkeRelativ`
- * im Profil (`staerkeSkalaFuer`), keine zweite Rechnung.
+ * FARBE der Bereichswerte POW / SPE / MEN / SOC (Chris, 25.12.): die Zahl ist der Schnitt der fünf Disziplinen
+ * (`achsen-schnitt.ts`), die Farbe vergleicht sie mit der eigenen Liga.
  *
- * REINE ANZEIGE. Spiel, KI, Markt und Scouting-Aufträge rechnen weiter mit den Rohwerten; Team-Bereichswerte bleiben roh.
- * Nebel: erst wie bisher die Spanne bzw. Stufe aus dem Rohwert bilden, DANN ihre Grenzen umrechnen. So zeigt die
- * Anzeige nie mehr als vorher.
+ * `bereichSkalaFuer` ist die Skala der Stärke (60 = Mitte der Welt, 100 = Ende) für die Kästen, die aus den ATTRIBUTEN
+ * rechnen (Attribute und Potenzial im Profil), nicht für die Bereichswerte selbst.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { stufe7GrenzenAusFeld, stufenSchwellenAusPool, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
@@ -28,44 +26,21 @@ export function bereichSkalaFuer(gameState: GameState | null | undefined): Berei
   return relativ ? (roh) => Math.max(0, relativ(roh)) : (roh) => roh;
 }
 
-/** Der genaue Bereichswert eines Spielers, fertig umgerechnet (ungerundet; die Anzeige rundet). */
-export function bereichRelativ(skala: BereichSkala, player: Parameters<typeof achsenWert>[0], achse: AchsenKey): number | null {
-  const roh = achsenWert(player, achse);
-  return roh == null ? null : skala(roh);
-}
-
-/** Spanne bzw. Stufe (Grenzen aus dem Rohwert) auf die Anzeige-Skala; alle übrigen Felder bleiben. */
-export function bereichSpanneRelativ<T extends { von: number; bis: number }>(skala: BereichSkala, spanne: T): T {
-  return { ...spanne, von: Math.round(skala(spanne.von)), bis: Math.round(skala(spanne.bis)) };
-}
-
-/** Farbgrenzen der vier Bereiche mitziehen (rangtreu), damit die Stufenfarbe zum gezeigten Wert passt. */
-export function bereichGrenzenRelativ<T extends Readonly<Record<string, ReadonlyArray<number> | null>>>(skala: BereichSkala, grenzen: T): T {
-  const aus: Record<string, ReadonlyArray<number> | null> = { ...grenzen };
-  for (const achse of ACHSEN) {
-    const g = aus[achse];
-    if (g) aus[achse] = g.map(skala);
-  }
-  return aus as T;
-}
-
 /**
- * FARBE (Chris 25.12.): die Zahl steht auf der Skala aller Spieler, die Farbe vergleicht mit der eigenen Liga. Vergleichsfeld
- * wie überall im Farbkonzept die besten sechs je Kader der Liga von `teamId` (ohne Liga-Teilung alle Kader).
+ * Vergleichsfeld der Farbe wie überall im Farbkonzept die besten sechs je Kader der Liga von `teamId` (ohne Liga-Teilung alle Kader).
  * Solange die Kader noch fast leer sind (Draft-Beginn, im Schnitt unter drei je Team), ist das Feld leer: sonst verglichen
  * sich die ersten Picks nur untereinander. Der Aufrufer nimmt dann seinen bisherigen Maßstab.
  */
 export type BereichLigaFelder = Record<AchsenKey, number[]>;
 
 export function bereichLigaFelder(gameState: GameState, teamId: string | null | undefined): BereichLigaFelder {
-  const skala = bereichSkalaFuer(gameState);
   const spielerVon = new Map(gameState.players.map((player) => [player.id, player] as const));
   const liga = isLeagueSplitActive(gameState) && teamId ? getLeagueOf(gameState, teamId) : null;
   const teams = liga ? getLeagueTeamIds(gameState, liga).length : (gameState.teams?.length ?? 0);
   const feld = (achse: AchsenKey) => {
     const werte = ligaFeldJeKader(gameState, teamId ?? "", (id) => {
       const player = spielerVon.get(id);
-      return player ? bereichRelativ(skala, player, achse) : null;
+      return achsenWert(player, achse);
     });
     return werte.length >= teams * 3 ? werte : [];
   };
