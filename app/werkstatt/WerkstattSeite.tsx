@@ -35,6 +35,7 @@ const ATTR_NAME: Record<WerkstattAttribut, [string, string]> = {
   intelligence: ["Intelligence", "Denken"], awareness: ["Awareness", "Wachheit"], determination: ["Determination", "Fokus"],
   will: ["Will", "Willenskraft"], charisma: ["Charisma", "Ausstrahlung"], spirit: ["Spirit", "Teamgeist"], torment: ["Torment", "Härte"],
 };
+const STUFEN_NAME: Record<string, string> = { bund: "Bund", freund: "Freund", bekannter: "Bekannter", reibung: "Reibung", rivale: "Rivale", erzfeind: "Erzfeind" };
 const BEREICH_FARBE = { power: "red", speed: "green", mental: "blue", social: "yellow" } as const;
 /** Im Blindtest am schlechtesten getroffen: Abstand zum heutigen Spielwert im Schnitt. */
 const GENAU: Partial<Record<WerkstattAttribut, number>> = { stamina: 12, speed: 13, charisma: 15, spirit: 12 };
@@ -312,6 +313,8 @@ export function WerkstattSeite() {
   if (fehler) return <main className="oly-werkstatt ww-leer">Die Werkstatt konnte nicht geladen werden ({fehler}). <a href="/foundation">Zurück zum Spiel</a></main>;
   if (!daten) return <main className="oly-werkstatt ww-leer">Werkstatt wird geladen …</main>;
 
+  const unser = (a: WerkstattAttribut) => akt?.vorschlagWerte[a] ?? akt?.vorschlag.attributes[a] ?? 0;
+  const vonChris = (a: WerkstattAttribut) => akt?.belege.some((b) => b.feld === a && b.vonChris);
   const geschaetzt = (a: WerkstattAttribut) => akt?.belege.find((b) => b.feld === a && b.annahme);
   const offeneZahl = daten.eintraege.filter((e) => e.status === "zur_pruefung").length;
   const L = daten.listen;
@@ -370,7 +373,7 @@ export function WerkstattSeite() {
             </div>
             <div className="ww-titel">
               {akt.eigen ? <NameFeld key={akt.id} eintrag={akt} name={eigenerName} gesperrt={!darf} onChange={benennen} /> : <h2>{akt.name}</h2>}
-              {akt.nameRamona ? <div className="ww-hiess">hieß bei Ramona „{akt.nameRamona}“ <span>({akt.nameGrund})</span></div> : null}
+              {akt.nameRamona ? <div className="ww-hiess">hieß bei {akt.von} „{akt.nameRamona}“ <span>({akt.nameGrund})</span></div> : null}
               <div className="ww-marken">
                 <Chip farbe={statusText(akt)[1]}>{statusText(akt)[0]}</Chip>{" "}
                 <Chip farbe={akt.bildUrl ? "green" : "red"}>{akt.bildUrl ? "Bild vorhanden" : "Bild fehlt"}</Chip>
@@ -432,13 +435,35 @@ export function WerkstattSeite() {
                   </div>
                 </div>
               ) : null}
+              {akt.beziehungen.length ? (
+                <div className="ww-ueb">
+                  {akt.beziehungen.map((x) => {
+                    const ziel = x.zu?.startsWith("neu:") ? daten.eintraege.find((e) => e.id === x.zu!.slice(4)) : undefined;
+                    return (
+                      <div key={x.name}>
+                        {ziel ? <button type="button" className="ww-bezug" onClick={() => setAktId(ziel.id)}>{ziel.name}</button> : <b>{x.name}</b>}
+                        <i> ({STUFEN_NAME[x.stufe] ?? x.stufe}{ziel ? ", noch in der Werkstatt" : ""})</i> {x.anlass}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {akt.wunsch ? (
+                <div className="ww-ueb">
+                  <div>
+                    <b>Wunsch zum Start:</b> {[akt.wunsch.alter ? `Alter ${akt.wunsch.alter}` : null, akt.wunsch.potenzial ? `Potenzial ${akt.wunsch.potenzial}` : null, akt.wunsch.entwicklung ? `Entwicklung ${akt.wunsch.entwicklung}` : null].filter(Boolean).join(", ")}.
+                    {akt.wunsch.grund ? <> {akt.wunsch.grund}.</> : null}
+                  </div>
+                  <i>Vorerst nur vermerkt, das Spiel würfelt Alter und Talent noch selbst.</i>
+                </div>
+              ) : null}
               {akt.neuEingespielt ? <div className="ww-ueb ww-frage">Der Vorschlag wurde nach deiner Prüfung neu eingespielt. Deine Änderungen sind noch drauf.</div> : null}
               {akt.uebersetzt.length || akt.abgeleitet.length ? (
                 <div className="ww-ueb">
-                  {akt.abgeleitet.length ? <div className="ww-abgeleitet">Von uns abgeleitet, weil Ramona es nicht angegeben hat: {akt.abgeleitet.join(", ")}</div> : null}
+                  {akt.abgeleitet.length ? <div className="ww-abgeleitet">Von uns abgeleitet, weil {akt.von} es nicht angegeben hat: {akt.abgeleitet.join(", ")}</div> : null}
                   {akt.uebersetzt.length ? (
                     <div className="ww-tabelle">
-                      <i>Ramona schrieb</i>
+                      <i>{akt.von} schrieb</i>
                       <i>bei uns</i>
                       {akt.uebersetzt.map((u) => (
                         <Fragment key={u.ramona}>
@@ -465,7 +490,7 @@ export function WerkstattSeite() {
               ) : (
               <div className="ww-text">
                 <div className="ww-reiter" role="tablist">
-                  {([["text", "Ramonas Text"], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
+                  {([["text", akt.von === "Ramona" ? "Ramonas Text" : `Text von ${akt.von}`], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
                     <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
                   ))}
                   {reiter === "prompt" && akt.bildPrompt ? (
@@ -484,7 +509,7 @@ export function WerkstattSeite() {
                       <b>Freunde und Feinde</b>
                       {akt.beziehungen.length
                         ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
-                        : <div>Ramona nennt keinen anderen Spieler beim Namen, deshalb startet die Figur ohne.</div>}
+                        : <div>{akt.von} nennt keinen anderen Spieler beim Namen, deshalb startet die Figur ohne.</div>}
                     </Lore>
                   ) : (
                     <Markiert text={akt.originalText} zitat={beleg?.zitat} />
@@ -509,12 +534,12 @@ export function WerkstattSeite() {
                       <div key={a} className={`ww-w${zeig?.feld === a ? " ww-akt" : ""}`} onMouseEnter={() => setZeig({ feld: a })} onMouseLeave={() => setZeig(null)} onFocus={() => setZeig({ feld: a })}>
                         <span className="ww-name">
                           {ATTR_NAME[a][0]} <small>{ATTR_NAME[a][1]}</small>
-                          {eigen ? null : geschaetzt(a) ? <em title={geschaetzt(a)!.grund}>geschätzt</em> : GENAU[a] ? <em title={`Bitte genau ansehen: Hier lag die Übersetzung im Test im Schnitt ${GENAU[a]} Punkte daneben`}>prüfen</em> : null}
+                          {eigen ? null : vonChris(a) ? <em title={`Von Chris eingestellt, unser Vorschlag war ${unser(a)}`}>von Chris</em> : geschaetzt(a) ? <em title={geschaetzt(a)!.grund}>geschätzt</em> : GENAU[a] ? <em title={`Bitte genau ansehen: Hier lag die Übersetzung im Test im Schnitt ${GENAU[a]} Punkte daneben`}>prüfen</em> : null}
                         </span>
                         <span className="ww-sl">
                           <input type="range" min={1} max={99} value={wert} aria-label={ATTR_NAME[a][0]} style={{ "--ww-v": `${((wert - 1) / 98) * 100}%` } as CSSProperties} onChange={(e) => setze(Number(e.target.value))} />
                           {akt.vergleichSchnitt[a] !== undefined ? <Strich wert={akt.vergleichSchnitt[a]!} klasse="ww-vergleich" titel={`Schnitt der ähnlichen Spieler: ${akt.vergleichSchnitt[a]}`} /> : null}
-                          {!eigen && wert !== akt.vorschlag.attributes[a] ? <Strich wert={akt.vorschlag.attributes[a]} titel={`Vorschlag: ${akt.vorschlag.attributes[a]}`} /> : null}
+                          {!eigen && wert !== unser(a) ? <Strich wert={unser(a)} titel={`Unser Vorschlag: ${unser(a)}`} /> : null}
                         </span>
                         <button type="button" aria-label={`${ATTR_NAME[a][0]} weniger`} onClick={() => setze(wert - 1)}>−</button>
                         <output>{wert}</output>
@@ -593,7 +618,7 @@ function Lore({ werte, gesperrt, onChange, children }: { werte: WerkstattWerte; 
   );
 }
 
-/** Ramonas Text mit der hervorgehobenen Textstelle, aus der der Wert stammt. */
+/** Der Ausgangstext mit der hervorgehobenen Textstelle, aus der der Wert stammt. */
 function Markiert({ text, zitat }: { text: string; zitat?: string }) {
   const i = zitat ? text.toLowerCase().indexOf(zitat.toLowerCase()) : -1;
   if (!zitat || i < 0) return <>{text}</>;

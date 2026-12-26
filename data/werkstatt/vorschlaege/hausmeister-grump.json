@@ -1,6 +1,6 @@
 {
  "format": 1,
- "status": "zur_pruefung",
+ "status": "geprueft",
  "bild": "vorhanden",
  "original": "originale/grump.md",
  "name": "Hausmeister Grump",
@@ -28,7 +28,7 @@
   "power": 3,
   "speed": 3,
   "mental": 3,
-  "social": 3
+  "social": 4
  },
  "stufenVon": "aus dem Text",
  "abgeleitet": [
@@ -40,17 +40,17 @@
  ],
  "attributes": {
   "power": 32,
-  "health": 50,
-  "stamina": 48,
+  "health": 46,
+  "stamina": 63,
   "speed": 34,
   "dexterity": 78,
-  "intelligence": 58,
-  "awareness": 58,
+  "intelligence": 51,
+  "awareness": 40,
   "determination": 60,
-  "will": 54,
+  "will": 99,
   "charisma": 20,
-  "spirit": 72,
-  "torment": 28
+  "spirit": 81,
+  "torment": 26
  },
  "belege": [
   {
@@ -114,18 +114,6 @@
    "grund": "Goblins sind klein und schwächer als die meisten"
   },
   {
-   "feld": "health",
-   "wert": 50,
-   "zitat": "Sein Körper wirkt robust, knorrig",
-   "grund": "Zäher als andere Goblins"
-  },
-  {
-   "feld": "stamina",
-   "wert": 48,
-   "zitat": "gedrungener, kompakter Statur",
-   "grund": "chronisch erschöpft, erledigt aber alles"
-  },
-  {
    "feld": "speed",
    "wert": 34,
    "zitat": "kurzen Beinen",
@@ -138,27 +126,9 @@
    "grund": ""
   },
   {
-   "feld": "intelligence",
-   "wert": 58,
-   "zitat": "technischem Verständnis",
-   "grund": ""
-  },
-  {
-   "feld": "awareness",
-   "wert": 58,
-   "zitat": "Sobald etwas schiefläuft, ist er zur Stelle",
-   "grund": ""
-  },
-  {
    "feld": "determination",
    "wert": 60,
    "zitat": "erledigt er seine Arbeit gewissenhaft, effizient",
-   "grund": ""
-  },
-  {
-   "feld": "will",
-   "wert": 54,
-   "zitat": "ohne großes Drama",
    "grund": ""
   },
   {
@@ -168,22 +138,59 @@
    "grund": ""
   },
   {
-   "feld": "spirit",
-   "wert": 72,
-   "zitat": "weil sich alle auf ihn verlassen können",
-   "grund": ""
-  },
-  {
-   "feld": "torment",
-   "wert": 28,
-   "zitat": "wirkt er weder bösartig noch aggressiv",
-   "grund": ""
-  },
-  {
    "feld": "subclass",
    "wert": "Isolated",
    "zitat": "in Ruhe gelassen zu werden",
    "grund": "Hilft allen, bleibt aber für sich"
+  },
+  {
+   "feld": "awareness",
+   "wert": 40,
+   "vorschlag": 58,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "health",
+   "wert": 46,
+   "vorschlag": 50,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "intelligence",
+   "wert": 51,
+   "vorschlag": 58,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "spirit",
+   "wert": 81,
+   "vorschlag": 72,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "stamina",
+   "wert": 63,
+   "vorschlag": 48,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "torment",
+   "wert": 26,
+   "vorschlag": 28,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
+  },
+  {
+   "feld": "will",
+   "wert": 99,
+   "vorschlag": 54,
+   "vonChris": true,
+   "grund": "Von Chris in der Werkstatt eingestellt"
   }
  ],
  "uebersetzt": [
@@ -235,13 +242,13 @@
  },
  "persoenlichkeit": {
   "AGG": 28,
-  "PRO": 88,
   "EHR": 18,
-  "NER": 74,
+  "FUE": 22,
   "LOY": 82,
-  "TEA": 72,
+  "NER": 74,
+  "PRO": 88,
   "RAM": 8,
-  "FUE": 22
+  "TEA": 72
  },
  "persoenlichkeitGrund": [
   {
@@ -315,5 +322,21 @@
    "grund": "Handwerker und Servant, hält die Ausrüstung in Schuss"
   }
  ],
+ "geprueftVon": "Chris",
+ "geprueftAm": "2026-12-26T17:42:30+00:00",
+ "vorschlagWerte": {
+  "awareness": 58,
+  "charisma": 20,
+  "determination": 60,
+  "dexterity": 78,
+  "health": 50,
+  "intelligence": 58,
+  "power": 32,
+  "speed": 34,
+  "spirit": 72,
+  "stamina": 48,
+  "torment": 28,
+  "will": 54
+ },
  "eingespieltAm": "2026-12-26T16:50:15.374Z"
 }

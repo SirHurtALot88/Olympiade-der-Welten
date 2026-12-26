@@ -291,3 +291,9 @@
   color: var(--ww-gold);
   font-size: 15px;
 }
+
+.oly-werkstatt .ww-ueb button.ww-bezug {
+  padding: 0 8px;
+  font-weight: 700;
+  color: var(--ww-gold);
+}

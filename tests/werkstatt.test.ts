@@ -35,7 +35,8 @@ describe("Spieler-Werkstatt", () => {
     const { eintraege, abgelehnt } = ladeWerkstatt();
     expect(abgelehnt).toEqual([]);
     expect(eintraege.length).toBeGreaterThan(0);
-    for (const e of eintraege) expect(e.status).toBe("zur_pruefung");
+    const { geladen } = leseVorschlagsDateien();
+    for (const e of eintraege.filter((x) => !x.eigen)) expect(e.status).toBe(geladen.find((g) => g.id === e.id)!.datei.status);
   });
 
   it("lehnt Erfundenes und Widersprüche ab", () => {
@@ -72,6 +73,28 @@ describe("Spieler-Werkstatt", () => {
     expect(ohne).toContain("Beleg fehlt");
     expect(ohne).toContain("3 bis 5");
     expect(ladeWerkstatt().eintraege[0]!.vergleichSchnitt.speed).toBeGreaterThan(0);
+  });
+
+  it("übernimmt Chris' Prüfung: geprüft, seine Werte, unsere Ausgangswerte daneben", () => {
+    const grump = ladeWerkstatt().eintraege.find((e) => e.id === "hausmeister-grump")!;
+    expect(grump.status).toBe("geprueft");
+    expect(grump.vorschlagWerte.will).not.toBe(grump.werte.attributes.will);
+    // Eine geänderte Geschichte braucht eine neue Prüfung, ein Regler nicht.
+    const regler = { ...grump.werte, attributes: { ...grump.werte.attributes, power: grump.werte.attributes.power + 1 } };
+    const gespeichert = aendereEintrag(grump.id, "speichern", regler, "chris");
+    expect(gespeichert.ok && gespeichert.eintrag.status).toBe("geprueft");
+    const text = aendereEintrag(grump.id, "speichern", { ...regler, kurzzeile: "Neue Zeile" }, "chris");
+    expect(text.ok && text.eintrag.status).toBe("zur_pruefung");
+  });
+
+  it("lässt „geprüft“ und „von Chris“ nur mit seinem gespeicherten Stand gelten", () => {
+    const { geladen } = leseVorschlagsDateien();
+    const g = geladen.find((x) => x.id === "hausmeister-grump")!;
+    const L = werkstattListen();
+    const ohne = pruefeVorschlag({ ...g.datei, geprueftVon: undefined }, g.original, L, werkstattBestand(), false).fehler.join();
+    expect(ohne).toContain("geprueft braucht");
+    const offen = pruefeVorschlag({ ...g.datei, status: "zur_pruefung" }, g.original, L, werkstattBestand(), false).fehler.join();
+    expect(offen).toContain("Beleg ohne Zitat");
   });
 
   it("vergibt keinen Namen doppelt, auch nicht ähnlich geschrieben", () => {

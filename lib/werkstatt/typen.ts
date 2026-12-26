@@ -36,15 +36,17 @@ export type WerkstattWerte = {
 };
 
 export type WerkstattVergleich = { id: string; name: string; grund: string };
-export type WerkstattAchsenGrund = { feld: PersoenlichkeitsWert; wert: number; zitat?: string; grund?: string };
+export type WerkstattAchsenGrund = { feld: PersoenlichkeitsWert; wert: number; zitat?: string; grund?: string; vonChris?: boolean };
 
 export const WERKSTATT_GESCHICHTE = { min: 250, max: 450, zeileMax: 90 } as const;
 /** Größe 1 bis 10, „etwa wie“. */
 export const WERKSTATT_GROESSEN = ["Maus", "Katze", "Kind", "Zwerg", "Mensch", "großer Mensch", "Ork", "Oger", "Haus", "riesig"] as const;
 export type WerkstattOrt = { ort: string; grund: string };
+/** Wunsch zum Start; das Spiel liest ihn noch nicht, er wird nur mitgeführt. */
+export type WerkstattWunsch = { alter?: number; potenzial?: string; entwicklung?: string; grund?: string };
 export type WerkstattBeziehung = { zu?: string; name: string; stufe: string; anlass: string };
 
-export type WerkstattBeleg = { feld: string; wert: string | number; zitat?: string; annahme?: boolean; grund?: string };
+export type WerkstattBeleg = { feld: string; wert: string | number; zitat?: string; annahme?: boolean; grund?: string; vonChris?: boolean; vorschlag?: string | number };
 
 /** Datei in `data/werkstatt/vorschlaege/` (Format aus dem Werkstatt-Rezept). */
 export type WerkstattVorschlagDatei = WerkstattWerte & {
@@ -80,6 +82,13 @@ export type WerkstattVorschlagDatei = WerkstattWerte & {
   eingespieltAm?: string;
   /** Nur Probeläufe mit einer Figur, die schon im Spiel ist. */
   bestand?: string;
+  /** Wer den Text geschrieben hat; ohne Angabe Ramona. */
+  von?: string;
+  wunsch?: WerkstattWunsch;
+  /** Nur bei `status: "geprueft"`: Stand aus Chris' Prüfung, `vorschlagWerte` sind unsere Ausgangswerte. */
+  geprueftVon?: string;
+  geprueftAm?: string;
+  vorschlagWerte?: Partial<Record<WerkstattAttribut, number>>;
 };
 
 /** Auswahllisten: ausschließlich Werte aus dem Spiel, nichts Erfundenes. */
@@ -120,6 +129,10 @@ export type WerkstattEintrag = {
   id: string;
   /** null bei Vorschlägen aus Ramonas Texten. Bei eigenen Figuren steht die Geschichte in `kurztext`. */
   eigen: WerkstattEigen | null;
+  von: string;
+  wunsch: WerkstattWunsch | null;
+  /** Unsere Ausgangswerte, wenn Chris die Figur schon geprüft und verstellt hat. */
+  vorschlagWerte: Partial<Record<WerkstattAttribut, number>>;
   name: string;
   nameRamona: string | null;
   nameGrund: string | null;

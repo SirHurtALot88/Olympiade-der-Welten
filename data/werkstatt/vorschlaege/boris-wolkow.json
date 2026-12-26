@@ -1,6 +1,6 @@
 {
  "format": 1,
- "status": "zur_pruefung",
+ "status": "geprueft",
  "bild": "vorhanden",
  "original": "originale/boris-wolkow.md",
  "name": "Boris Wolkow",
@@ -241,12 +241,12 @@
  },
  "persoenlichkeit": {
   "AGG": 80,
-  "PRO": 95,
   "EHR": 98,
-  "NER": 78,
+  "FUE": 90,
   "LOY": 30,
-  "TEA": 18,
-  "FUE": 90
+  "NER": 78,
+  "PRO": 95,
+  "TEA": 18
  },
  "persoenlichkeitGrund": [
   {
@@ -309,5 +309,21 @@
    "grund": "Mensch, Sprinter, trainiert ständig und will immer gewinnen"
   }
  ],
+ "geprueftVon": "Chris",
+ "geprueftAm": "2026-12-26T17:41:23+00:00",
+ "vorschlagWerte": {
+  "awareness": 44,
+  "charisma": 54,
+  "determination": 76,
+  "dexterity": 46,
+  "health": 30,
+  "intelligence": 36,
+  "power": 36,
+  "speed": 90,
+  "spirit": 18,
+  "stamina": 60,
+  "torment": 38,
+  "will": 70
+ },
  "eingespieltAm": "2026-12-26T17:14:33.439Z"
 }
