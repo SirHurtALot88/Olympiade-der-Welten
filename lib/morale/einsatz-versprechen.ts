@@ -3,6 +3,7 @@
  * Zwei Quellen, gleich angezeigt:
  *  - Zusage aus einem Ereignis-Brief (`ereignisBuch.eintraege[].zusage`, Stempel `ereignisse`; abgerechnet in lib/ereignisse/takt.ts),
  *  - Kaderrolle aus dem Spielergespraech beim Wechsel (`rosters[].rollenVersprechen`, Stempel `verhandlungSpieler`; wirkt ueber die Einsaetze-Forderung auf die Moral).
+ * Dazu die Kabinen-Zusagen „nicht mit …“ bzw. „gemeinsam mit …“ in einer Disziplin (M6) an beiden Spielern.
  * Reine Anzeige: gezaehlt wird genau wie beim Buchen (Brief: `zusage.stand`; Rolle: Saison-Einsaetze wie in der Moral-Rechnung). Erfuellt oder abgelaufen = weg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -26,18 +27,21 @@ export type EinsatzVersprechen = {
   erreichbar: boolean;
   /** Woher das Versprechen stammt (Anzeige im Hover). */
   herkunft: string;
+  /** Kein Einsatz-Versprechen (Kabinen-Zusage „getrennt“): dieser Satz steht statt „noch x Einsätze“, ohne Zaehlstand. */
+  satz?: string;
 };
 
 const einsaetzeWort = (n: number) => (n === 1 ? "Einsatz" : "Einsätze");
 
 export function versprechenSatz(v: EinsatzVersprechen): string {
+  if (v.satz) return v.satz;
   return `Versprochen: noch ${v.offen} ${einsaetzeWort(v.offen)} bis Spieltag ${v.bisSpieltag}`;
 }
 
 /** Ein Hover-Text fuer alle offenen Versprechen eines Spielers (das dringendste zuerst). */
 export function versprechenHover(liste: EinsatzVersprechen[]): string {
   return liste
-    .map((v) => `${versprechenSatz(v)} (${v.herkunft}, ${v.geschafft} von ${v.ziel}${v.erreichbar ? "" : ", nicht mehr ganz zu schaffen"}).`)
+    .map((v) => v.satz ? `${v.satz} (${v.herkunft}).` : `${versprechenSatz(v)} (${v.herkunft}, ${v.geschafft} von ${v.ziel}${v.erreichbar ? "" : ", nicht mehr ganz zu schaffen"}).`)
     .join(" ");
 }
 
@@ -53,6 +57,25 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
     const heute = aktuellerSpieltag(gameState);
     for (const eintrag of ereignisEintraege(gameState)) {
       const z = eintrag.zusage;
+      if (z?.kabine?.art === "getrennt" && z.status === "offen" && eintrag.teamId === teamId && eintrag.seasonId === saison && heute <= z.bisSpieltag) {
+        const paar = [z.spielerId, z.kabine.partnerId];
+        for (const [ich, anderer] of [paar, [...paar].reverse()]) {
+          if (!imKader.has(ich!) || !imKader.has(anderer!)) continue;
+          const name = gameState.players.find((p) => p.id === anderer)?.name ?? anderer;
+          merke({ quelle: "brief", playerId: ich!, offen: 1, geschafft: 0, ziel: 1, bisSpieltag: z.bisSpieltag, erreichbar: true, herkunft: `Zusage aus „${eintrag.titel}“`, satz: `Zugesagt: bis Spieltag ${z.bisSpieltag} nicht in derselben Disziplin wie ${name}` });
+        }
+        continue;
+      }
+      if (z?.kabine?.art === "zusammen" && z.status === "offen" && eintrag.teamId === teamId && eintrag.seasonId === saison && heute <= z.bisSpieltag) {
+        const paar = [z.spielerId, z.kabine.partnerId];
+        const offen = z.einsaetze - z.stand;
+        for (const [ich, anderer] of [paar, [...paar].reverse()]) {
+          if (offen <= 0 || !imKader.has(ich!) || !imKader.has(anderer!)) continue;
+          const name = gameState.players.find((p) => p.id === anderer)?.name ?? anderer;
+          merke({ quelle: "brief", playerId: ich!, offen, geschafft: z.stand, ziel: z.einsaetze, bisSpieltag: z.bisSpieltag, erreichbar: offen <= z.bisSpieltag - heute + 1, herkunft: `Zusage aus „${eintrag.titel}“`, satz: `Zugesagt: bis Spieltag ${z.bisSpieltag} noch ${offen}× in derselben Disziplin wie ${name}` });
+        }
+        continue;
+      }
       // „Schonen“ ist eine Zusage, NICHT aufzustellen: die bekommt keine Einsatz-Marke.
       if (!z || z.bedingung === "pause" || eintrag.teamId !== teamId || eintrag.seasonId !== saison || z.status !== "offen") continue;
       const offen = z.einsaetze - z.stand;

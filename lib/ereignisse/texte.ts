@@ -46,6 +46,13 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     case "wette":
       return { text: f.satz, ton: "n" };
     case "zusage":
+      if (f.kabine?.art === "getrennt") return { text: `Zusage: ${f.spieltage} Spieltage nicht mit ${f.kabine.partner} in derselben Disziplin (gebrochen Moral ${vz(f.gebrochen)})`, ton: "n" };
+      if (f.kabine?.art === "zusammen") return { text: `Dein Wort: ${f.einsaetze}× mit ${f.kabine.partner} in derselben Disziplin in ${f.spieltage} Spieltagen (gebrochen Moral beider ${vz(f.gebrochen)})`, ton: "n" };
+      if (f.kabine?.art === "holen") {
+        return f.kabine.ziel === "kader"
+          ? { text: `Dein Wort: ${f.kabine.freund} kommt ${f.kabine.frist} (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`, ton: "n" }
+          : { text: `${f.wer} wartet ${f.kabine.frist} auf ein Angebot für ${f.kabine.freund} (ohne Angebot Moral ${vz(f.gebrochen)})`, ton: "n" };
+      }
       if (f.bedingung === "pause") return { text: `Zusage: am Spieltag ${f.nurSpieltag} nicht aufgestellt (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`, ton: "n" };
       if (f.bedingung === "sieg") return { text: `Zusage: Einsatz am Spieltag ${f.nurSpieltag} (Disziplin gewonnen Moral ${vz(f.gehalten)}, sonst ${vz(f.verloren ?? 0)}, nicht aufgestellt ${vz(f.gebrochen)})`, ton: "n" };
       return {

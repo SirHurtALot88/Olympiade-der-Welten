@@ -273,7 +273,7 @@ export function buildLeagueDisciplineRatingsForPlayers(
   return buildLeagueDisciplineRatingsWithAttributeOverrides(players, {}, table);
 }
 
-function buildCoreStatsFromDisciplineRatings(
+export function buildCoreStatsFromDisciplineRatings(
   disciplineRatings: Record<string, number>,
   fallback: Player["coreStats"],
   disciplines: Discipline[] = foundationSeedDisciplines,

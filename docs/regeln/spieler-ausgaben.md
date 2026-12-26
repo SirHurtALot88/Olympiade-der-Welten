@@ -12,6 +12,6 @@ Chris, 26.12. (Bauplan Spieler-Werkstatt, Schritt 1): Neue und geänderte Spiele
 
 ## Regeln für eine neue Ausgabe
 
-- `SPIELER_AUSGABE_AKTUELL` hochzählen (Repo-Dateien). Freischaltungen zählen ihren `stand` selbst. Sie rechnen keine Marktwerte der vorhandenen Spieler neu.
+- `SPIELER_AUSGABE_AKTUELL` hochzählen (Repo-Dateien). Freischaltungen zählen ihren `stand` selbst. Neue Figuren rechnen keine Marktwerte der vorhandenen Spieler neu; in der Werkstatt geänderte Spieler („Alle Spieler“) bekommen nur ihre eigenen neu.
 - Marktwerte nur für die neue Ausgabe neu rechnen. Kein Weg schreibt in bestehende Spielstände.
 - Neue Werte je Spieler, die beim Laden aus einer Datei nachgeschlagen werden, sind verboten: sie gehören in den Spieler oder den Spielstand. Bilder und Figurengröße (`getPlayerGroesse`, reine Zeichnung) dürfen weiter aktuell gelesen werden.

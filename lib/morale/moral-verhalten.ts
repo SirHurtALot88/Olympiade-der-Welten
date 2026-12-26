@@ -16,7 +16,7 @@
  * Vorschau und Prognose sehen dieselbe Zahl. Die Zahlen sind Vorschlaege und ungemessen.
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import type { GameState, PlayerMoraleState } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
 export const MORAL_VERHALTEN_TEIL = "moral-verhalten";
@@ -88,6 +88,54 @@ export function moralTrainingsFaktor(gameState: GameState, playerId: string, mat
     lagen.set(moralStand, lage);
   }
   return lage.faktoren.get(playerId) ?? NEUTRAL;
+}
+
+export type MoralTrainingErklaerung = MoralTraining & {
+  eigeneMoral: number;
+  /** Jung genug, dass die Erfahrenen mitwirken. */
+  jung: boolean;
+  /** Summe der Erfahrenen dieses Kaders wie in `rechneLage`: ueber 0 helfen sie, unter 0 bremsen sie. */
+  erfahrenenSumme: number;
+  /** IDs der Erfahrenen, die in Richtung der Summe ziehen, die staerksten zuerst. */
+  erfahrene: string[];
+};
+
+/**
+ * Die Zerlegung hinter `moralTrainingsFaktor` fuer die Anzeige (Trainingsseite, „Woher der Zuwachs kommt“): dieselben
+ * Zahlen, dazu die eigene Moral und wer von den Erfahrenen wirkt. `null` ohne Regel oder ohne Moralstand dieses Spielers.
+ */
+export function moralTrainingsErklaerung(gameState: GameState, playerId: string, teamId: string, matchdayId?: string | null): MoralTrainingErklaerung | null {
+  if (!menschenTeilAktiv(gameState, MORAL_VERHALTEN_TEIL, matchdayId)) return null;
+  const moralStand = gameState.playerMoraleState ?? [];
+  const eigene = moralStand.find((z) => z.playerId === playerId && z.teamId === teamId);
+  if (!eigene) return null;
+  const { training, hilfe } = MORAL_VERHALTEN_ZAHLEN;
+  const alter = alterVonSpieler(gameState, playerId);
+  const erfahrene = gameState.rosters
+    .filter((r) => r.teamId === teamId && (alterVonSpieler(gameState, r.playerId) ?? 0) >= hilfe.erfahrenAb)
+    .flatMap((r) => {
+      const zeile = moralStand.find((z) => z.playerId === r.playerId && z.teamId === teamId);
+      return zeile ? [{ playerId: r.playerId, beitrag: (zeile.morale - training.nullpunkt) / hilfe.weite }] : [];
+    });
+  const erfahrenenSumme = erfahrene.reduce((summe, e) => summe + e.beitrag, 0);
+  return {
+    ...moralTrainingsFaktor(gameState, playerId, matchdayId),
+    eigeneMoral: eigene.morale,
+    jung: alter != null && alter <= hilfe.jungBis,
+    erfahrenenSumme,
+    erfahrene: erfahrene
+      .filter((e) => e.beitrag * erfahrenenSumme > 0)
+      .sort((a, b) => Math.abs(b.beitrag) - Math.abs(a.beitrag) || a.playerId.localeCompare(b.playerId))
+      .map((e) => e.playerId),
+  };
+}
+
+/** Ab welcher Moral es nach Wesen kritisch wird: Treue halten laenger aus, Ehrgeizige gehen frueher. */
+export function wunschSchwelle(player: Pick<Player, "traitsPositive" | "traitsNegative">): number {
+  const { schwelle, schwelleTreu, schwelleEhrgeizig } = MORAL_VERHALTEN_ZAHLEN.wunsch;
+  const zuege = new Set([...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].map((t) => t.toLowerCase().replace(/[^a-z]/g, "")));
+  if (zuege.has("loyal")) return schwelleTreu;
+  return ["ambitious", "mercenary", "egomaniac", "diva"].some((t) => zuege.has(t)) ? schwelleEhrgeizig : schwelle;
 }
 
 /** Hat der Spieler in diesem Klub einen offenen Wechselwunsch (und gilt die Regel)? */

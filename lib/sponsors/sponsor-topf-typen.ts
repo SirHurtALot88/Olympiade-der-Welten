@@ -159,6 +159,8 @@ export type SponsorTermin = {
   betrag: number;
   entschiedenVon?: "mensch" | "ki";
   entschiedenAm?: string;
+  /** Niemand hat geantwortet, die KI hat entschieden (M11a, nur neue Spiele): steht dann im Postfach. */
+  ohneAntwort?: true;
 };
 
 export type SponsorRegelStempel = {

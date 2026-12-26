@@ -1,3 +1,4 @@
+import type { Player } from "@/lib/data/olyDataTypes";
 import type { GameState, OlySeedData, SaveGameState, ScenarioMeta } from "@/lib/data/olyDataTypes";
 
 export type SaveStatus = "active" | "archived" | "template";
@@ -148,6 +149,8 @@ export type PersistenceService = {
    */
   createSave(name: string, ownerId?: string | null, manualTeamIds?: string[] | null): PersistedSaveGame;
   createFreshSeasonOneSave(input?: {
+    /** Spieler-Werkstatt: geänderte Spieler schon beim ersten Schreiben, sonst hielte die Grundwerte-Wache die alten fest. */
+    spielerAnpassen?: (players: Player[]) => Player[];
     saveId?: string;
     name?: string;
     status?: SaveStatus;

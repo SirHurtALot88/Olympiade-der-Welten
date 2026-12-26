@@ -1,6 +1,6 @@
 import type { ArenaVerletzungsPlan } from "@/lib/verletzung/verletzungs-moment";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
-import { getPlayerGroesse, stehtImGroessenBlatt } from "@/lib/data/playerSizeData";
+import { spielerGroesse } from "@/lib/data/playerSizeData";
 import { beziehungenVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
@@ -150,8 +150,7 @@ function zuArenaSpieler(player: Player & { attributeSheetStats: NonNullable<Play
     tp: [...player.traitsPositive],
     tn: [...player.traitsNegative],
     d: { ...player.disciplineRatings },
-    // Werkstatt-Figuren stehen nicht im Größen-Blatt, ihre Größe liegt am Spieler.
-    groesse: stehtImGroessenBlatt(player.name) ? getPlayerGroesse(player.name) : (player.attributeSheetStats?.height ?? null),
+    groesse: spielerGroesse(player),
     a: {
       power: sheet.power ?? 0,
       health: sheet.health ?? 0,

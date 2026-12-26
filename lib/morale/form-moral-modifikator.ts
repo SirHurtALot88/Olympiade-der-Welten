@@ -29,6 +29,7 @@
  */
 import type { GameState, PlayerFormHistoryEntry, PlayerFormState, PlayerFormVerlaufEintrag, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
 /** Neutralpunkt beider Skalen (0..100): Form und Moral liegen im Mittel bei 50. */
 export const FORM_MORAL_NEUTRAL = 50;
@@ -46,6 +47,28 @@ export const FORM_PUNKTE_JE_STUFE = 15;
 export const MORAL_SAETTIGUNG = 20;
 /** Höchste Dosis, die der Schalter zulässt (Sicherung gegen Tippfehler). */
 export const FORM_MORAL_MAX_DOSIS_PCT = 4;
+
+/**
+ * MORAL UND FORM ZAEHLEN MEHR (26.12., Spur Menschen M10, Teil "staerke" der Regel `menschenRegel`; docs/regeln/menschen.md).
+ * Chris: staerker NUR, wenn man beides selbst beeinflussen kann (Ansprache, Versprechen, Formwoche). Nur neue Spiele.
+ * Nahe der Mitte eine gerade Linie, am Ende weich auslaufend (kein Deckel). Zahlen sind Vorschlaege und ungemessen.
+ *   Form:  2,5 % je Stufe (15 Punkte) um 50, laeuft gegen 5,5 % aus.
+ *   Moral: 1,2 % je 10 Punkte um 60 (Liga-Mittel knapp darueber), bei 40 Punkten Abstand knapp 4 %, laeuft gegen 4,5 % aus.
+ */
+export const FORM_MORAL_STAERKE_TEIL = "staerke";
+export const FORM_MORAL_STAERKE_ZAHLEN = {
+  form: { jeStufePct: 2.5, maxPct: 5.5 },
+  moral: { nullpunkt: 60, jePunktPct: 0.12, maxPct: 4.5 },
+} as const;
+
+export function formMoralStaerkeAktiv(gameState: GameState | null | undefined): boolean {
+  return menschenTeilAktiv(gameState, FORM_MORAL_STAERKE_TEIL);
+}
+
+/** `roh` nahe 0 unveraendert, gegen `max` weich auslaufend (nie erreicht). */
+function weicherAnschlag(roh: number, max: number): number {
+  return roh / (1 + (roh / max) ** 4) ** 0.25;
+}
 
 export type FormMoralSignal = {
   form: number;
@@ -114,20 +137,37 @@ export function resolveFormMoralDosisPct(env: Record<string, string | undefined>
  * Form wirkt STETIG (kein Stufensprung, sonst entstünden künstliche Rangbindungen): eine Stufe = 15
  * Form-Punkte = `dosisPct`. Moral sättigt bei +-20 Punkten und trägt höchstens `MORAL_ANTEIL x dosisPct`.
  * Fehlende Werte zählen neutral.
+ *
+ * `staerke` (Teil "staerke", `formMoralStaerkeAktiv`): die staerkere Kurve aus `FORM_MORAL_STAERKE_ZAHLEN`; die Dosis bleibt der
+ * Regler (Standarddosis = genau diese Zahlen). Fehlende Moral zaehlt dort als deren Nullpunkt.
  */
 export function calculateFormMoralSignal(input: {
   form?: number | null;
   morale?: number | null;
   dosisPct?: number;
+  staerke?: boolean;
 }): FormMoralSignal {
   const dosis = clamp(input.dosisPct ?? FORM_MORAL_STANDARD_DOSIS_PCT, 0, FORM_MORAL_MAX_DOSIS_PCT);
   const form = clamp(istZahl(input.form) ? input.form : FORM_MORAL_NEUTRAL, 0, 100);
-  const morale = clamp(istZahl(input.morale) ? input.morale : FORM_MORAL_NEUTRAL, 0, 100);
+  const neu = FORM_MORAL_STAERKE_ZAHLEN;
+  const moralMitte = input.staerke ? neu.moral.nullpunkt : FORM_MORAL_NEUTRAL;
+  const morale = clamp(istZahl(input.morale) ? input.morale : moralMitte, 0, 100);
   const stetig = formToStufeStetig(form);
-  const formPct = stetig * dosis;
-  const moralePct = clamp((morale - FORM_MORAL_NEUTRAL) / MORAL_SAETTIGUNG, -1, 1) * MORAL_ANTEIL * dosis;
-  const deckel = (2 + MORAL_ANTEIL) * dosis;
-  const modifierPct = round(clamp(formPct + moralePct, -deckel, deckel), 3);
+  let formPct: number;
+  let moralePct: number;
+  let modifierPct: number;
+  if (input.staerke) {
+    const regler = dosis / FORM_MORAL_STANDARD_DOSIS_PCT;
+    const stufeRoh = (form - FORM_MORAL_NEUTRAL) / FORM_PUNKTE_JE_STUFE;
+    formPct = regler * weicherAnschlag(stufeRoh * neu.form.jeStufePct, neu.form.maxPct);
+    moralePct = regler * weicherAnschlag((morale - moralMitte) * neu.moral.jePunktPct, neu.moral.maxPct);
+    modifierPct = round(formPct + moralePct, 3);
+  } else {
+    formPct = stetig * dosis;
+    moralePct = clamp((morale - FORM_MORAL_NEUTRAL) / MORAL_SAETTIGUNG, -1, 1) * MORAL_ANTEIL * dosis;
+    const deckel = (2 + MORAL_ANTEIL) * dosis;
+    modifierPct = round(clamp(formPct + moralePct, -deckel, deckel), 3);
+  }
   return {
     form: round(form, 1),
     formStufe: formToStufe(form),
@@ -498,12 +538,13 @@ export function buildFormMoralMultipliers(
     if (zeile.teamId === teamId) moral.set(zeile.playerId, zeile.morale);
   }
   const ergebnis = new Map<string, FormMoralSignal>();
+  const staerke = formMoralStaerkeAktiv(gameState);
   for (const roster of gameState.rosters) {
     if (roster.teamId !== teamId) continue;
     const f = form.get(roster.playerId);
     const m = moral.get(roster.playerId);
     if (f == null && m == null) continue;
-    ergebnis.set(roster.playerId, calculateFormMoralSignal({ form: f, morale: m, dosisPct }));
+    ergebnis.set(roster.playerId, calculateFormMoralSignal({ form: f, morale: m, dosisPct, staerke }));
   }
   return ergebnis;
 }
@@ -541,11 +582,12 @@ export function buildFormWirkungMap(
   if (!gameState || !aktiv) return null;
   const form = new Map((gameState.playerFormState ?? []).map((z) => [z.playerId, z.form]));
   const ergebnis: Record<string, { multiplier: number; modifierPct: number }> = {};
+  const staerke = formMoralStaerkeAktiv(gameState);
   for (const id of playerIds) {
     const f = form.get(id);
     if (f == null) continue;
-    const signal = calculateFormMoralSignal({ form: f, morale: null, dosisPct });
-    // Moral neutral (50) -> moralePct 0; nur die Form zaehlt.
+    const signal = calculateFormMoralSignal({ form: f, morale: null, dosisPct, staerke });
+    // Moral fehlt -> neutral -> moralePct 0; nur die Form zaehlt.
     ergebnis[id] = { multiplier: round(1 + signal.formPct / 100, 5), modifierPct: signal.formPct };
   }
   return Object.keys(ergebnis).length > 0 ? ergebnis : null;

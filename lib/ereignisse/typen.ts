@@ -6,6 +6,9 @@ import type { KaderRolle } from "@/lib/data/olyDataTypes";
 
 export type EreignisEbene = "spieler" | "team" | "liga" | "welt";
 export type EreignisAbsender = "kabine" | "vorstand" | "fanblock" | "liga_zeitung";
+/** Antwortfrist eines Briefs, wenn die Vorlage keine eigene setzt. */
+export const EREIGNIS_FRIST_SPIELTAGE = 2;
+
 /** brief = mit Antworten; schlagzeile = Welt, Pflicht; bericht = ohne Wahl, sofort gebucht. */
 export type EreignisArt = "brief" | "schlagzeile" | "bericht";
 
@@ -23,7 +26,19 @@ export type EreignisZusageVorgabe = {
   bedingung?: "pause" | "sieg";
   /** Nur bei "sieg": Moral, wenn die Disziplin verloren geht oder unentschieden endet. */
   verloren?: number;
+  /** KABINEN-BRIEFE (M6, lib/ereignisse/katalog-kabine.ts): Versprechen aus der Kabine, ohne Einsaetze, abgerechnet in takt-kabine.ts. */
+  kabine?: KabinenZusage;
 };
+
+/**
+ * "holen": der Wunsch-Freund soll kommen. `ziel` "kader" = zugesagt ist, dass er kommt; "angebot" = nur die Merkliste, erwartet wird ein Angebot.
+ * "getrennt": nie mit `partnerId` in derselben Disziplin. `frist` = fertige Anzeige ("bis Spieltag 11" bzw. "bis zum Saisonwechsel").
+ */
+export type KabinenZusage =
+  | { art: "holen"; ziel: "angebot" | "kader"; freundId: string; freund: string; fenster: "mitte" | "wechsel"; frist: string }
+  | { art: "getrennt"; partnerId: string; partner: string }
+  /** M6 b, Bund-Brief: die beiden stehen oft genug gemeinsam in einer Disziplin. */
+  | { art: "zusammen"; partnerId: string; partner: string };
 
 export type EreignisFolge =
   /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
@@ -47,7 +62,8 @@ export type EreignisFolge =
   /** Ausgang haengt am direkten Duell des Spieltags; abgerechnet in einem eigenen Nachtrag. */
   | { art: "duellwette"; spielerIds: string[]; gegnerId: string; gegner: string; spieltag: number; moralSieg: number; fansSieg: number; moralNiederlage: number; fansNiederlage?: number }
   /** Beziehung zweier Spieler, beide Richtungen. Nur mit aktivem Beziehungs-Stand. `wer` = kurze Beschreibung der Paare. */
-  | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
+  /** `narbe`: dazu auf die Narbe von a zu b. `narbeWeniger`: Narbe beider um so viel Richtung 0. `verdeckt`: vor der Wahl nichts zeigen. */
+  | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number; narbe?: number; narbeWeniger?: number }>; wer: string; verdeckt?: boolean }
   /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
   | { art: "kapitaen"; spielerId: string; wer: string; rolle: "kapitaen" | "vize" }
   /** Versprechen „bleibt auch naechste Saison“: abgerechnet am ersten Spieltag der neuen Saison (lib/ereignisse/takt-spieler.ts). */
@@ -127,8 +143,10 @@ export type EreignisEintrag = {
   /** Der Brief liegt „vor Spieltag <spieltag>“ im Postfach (1-basiert). */
   spieltag: number;
   matchdayId: string;
-  /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt"). */
-  platz: EreignisEbene | "nachtrag";
+  /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt", Kabinen-Briefe: "kabine"). */
+  platz: EreignisEbene | "kabine" | "nachtrag";
+  /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner), bleibt auch im schlanken KI-Eintrag. */
+  partnerId?: string;
   /** Welt-Brief mit mehreren Meldungen: die Katalognummern darin. */
   teile?: string[];
   titel: string;
@@ -136,6 +154,8 @@ export type EreignisEintrag = {
   /** Meldung ohne Wahl: ein Knopf, der zur passenden Seite fuehrt. */
   knopf?: { label: string; ansicht: "scoutingCenterV2" } | null;
   kacheln?: { label: string; wert: string }[];
+  /** Schon beim Zustellen passiert und gebucht („Schon passiert“), unabhaengig von der Antwort. */
+  vorab?: EreignisFolge[];
   optionen?: EreignisOption[];
   standardOptionId: string | null;
   fristSpieltage: number | null;

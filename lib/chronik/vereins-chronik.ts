@@ -10,13 +10,15 @@
  *   karriereende  ids [Spieler]                                   Karriereende-Buch, erst wenn ausgeführt (Nebel)
  *   aufstieg      ids [neue Liga]                                 Auf- und Abstiegsprotokoll
  *   titel         ids [Liga]                                      Endtabelle im Saison-Schnappschuss, Platz 1 der Liga
- *   freundschaft_bund, bewaehrung: heute gibt es dafür keine Quelle. M5 und M12 tragen sie über `chronikFortschreiben` ein.
+ *   freundschaft_bund ids [Spieler, Partner]                     Ereignisbuch: Brief T33 „Zusammengewachsen“ (auch KI-Klubs)
+ *   bewaehrung: heute gibt es dafür keine Quelle. M12 trägt sie über `chronikFortschreiben` ein.
  *
  * Titel, Aufstieg und Karriereende entstehen erst nach dem letzten Spieltag. Deshalb schaut jeder Lauf auch in die Vorsaison;
  * sie werden am ersten Spieltag der neuen Saison nachgetragen.
  */
 import type { ChronikEintrag, GameState } from "@/lib/data/olyDataTypes";
 import { derbyIntensitaetZwischen } from "@/lib/arena/arena-stand";
+import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { getLeagueLevel, leagueTierForLevel } from "@/lib/season/league-history";
 import type { MenschenKontext } from "@/lib/season/menschen/kontext";
 import { sensationenAm } from "@/lib/season/sensation";
@@ -116,6 +118,28 @@ function sensationen(gameState: GameState, klubs: Set<string>, matchdayId: strin
     }));
 }
 
+/** Aus den Bund-Briefen (T33). Der Brief liegt vor seinem Spieltag, verbucht wird wie überall der gewertete davor. */
+function buende(gameState: GameState, klubs: Set<string>, saisons: Set<string>): ChronikKandidat[] {
+  return ereignisEintraege(gameState)
+    .filter((e) => e.katalogNr === "T33" && e.platz === "kabine" && e.art === "brief" && saisons.has(e.seasonId) && klubs.has(e.teamId))
+    .flatMap((e) =>
+      e.spielerId && e.partnerId
+        ? [
+            {
+              teamId: e.teamId,
+              eintrag: {
+                seasonId: e.seasonId,
+                matchdayId: gameState.season.matchdayIds?.[e.spieltag - 2] ?? null,
+                art: "freundschaft_bund" as const,
+                ids: [e.spielerId, e.partnerId],
+                gewicht: CHRONIK_GEWICHT.freundschaft_bund,
+              },
+            },
+          ]
+        : [],
+    );
+}
+
 function abschiede(gameState: GameState, klubs: Set<string>, saisons: Set<string>): ChronikKandidat[] {
   const imKader = new Set(gameState.rosters.map((r) => `${r.teamId}|${r.playerId}`));
   const aus: ChronikKandidat[] = [];
@@ -196,6 +220,7 @@ export function chronikKandidaten(gameState: GameState, kontext: MenschenKontext
     ...karriereenden(gameState, klubs, saisons),
     ...derbys(gameState, klubs, kontext.matchdayId),
     ...abschiede(gameState, klubs, saisons),
+    ...buende(gameState, klubs, saisons),
     ...sensationen(gameState, klubs, kontext.matchdayId),
   ];
 }

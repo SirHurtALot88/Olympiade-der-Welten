@@ -129,10 +129,15 @@ export function oeffneKiste(
   const sp = basis.ausruestung!;
   const geoeffnet: TruhenArt = aufwerten && status.aufwerten ? status.aufwerten.ziel : art;
   const funde = wuerfleKistenFunde(sp.saat, teamId, team.kisten, geoeffnet, truhenChancen(geoeffnet, regel));
-  const kiste: OffeneKiste = { truhe: geoeffnet, kisteNr: team.kisten, spieltag: sp.spieltage, funde, bezahlt: status.bezahlung, ...(aufwerten ? { aufgewertetVon: art } : {}) };
+  // Heldentaten (P11): ein Gutschein mit Anlass geht zuerst; der Anlass wandert auf die offene Truhe.
+  const anlaesse = team.anlaesse ?? [];
+  const anlassStelle = status.bezahlung === "gutschein" ? anlaesse.findIndex((a) => a.art === art) : -1;
+  const anlass = anlassStelle >= 0 ? anlaesse[anlassStelle]!.text : undefined;
+  const kiste: OffeneKiste = { truhe: geoeffnet, kisteNr: team.kisten, spieltag: sp.spieltage, funde, bezahlt: status.bezahlung, ...(aufwerten ? { aufgewertetVon: art } : {}), ...(anlass ? { anlass } : {}) };
   let neu: TeamAusruestung = {
     ...team,
     offeneKiste: kiste,
+    ...(anlass ? { anlaesse: anlaesse.filter((_, i) => i !== anlassStelle) } : {}),
     kisten: team.kisten + 1,
     teile: aufwerten && status.aufwerten ? team.teile - status.aufwerten.teile : team.teile,
     ruhm: status.bezahlung === "ruhm" ? team.ruhm - status.ruhmKosten : team.ruhm,
@@ -140,7 +145,7 @@ export function oeffneKiste(
     letztesRuhmGold: geoeffnet === "gold" && status.bezahlung === "ruhm" && !regel.ruhm2 ? sp.spieltage : team.letztesRuhmGold,
   };
   const auf = aufwerten && status.aufwerten ? ` (aus der ${TRUHEN[art].name} mit ${status.aufwerten.teile} Teilen aufgewertet)` : "";
-  neu = mitVerlauf(neu, sp.spieltage, `${TRUHEN[geoeffnet].name} geöffnet${auf}: ${funde.map(fundText).join(" · ")}`, verlaufBehalten);
+  neu = mitVerlauf(neu, sp.spieltage, `${TRUHEN[geoeffnet].name} geöffnet${auf}${anlass ? ` (${anlass})` : ""}: ${funde.map(fundText).join(" · ")}`, verlaufBehalten);
   return { ok: true, gameState: schreibeTeam(basis, teamId, neu), meldung: `${TRUHEN[geoeffnet].name} geöffnet.` };
 }
 

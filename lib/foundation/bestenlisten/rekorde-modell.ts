@@ -10,6 +10,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildTeamSquadMarketValues } from "@/lib/foundation/league-season-bests";
 import { buildLeagueRecordBook, type RecordBookEntry } from "@/lib/foundation/league-record-book";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
+import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
+import { papierStufe, sensationenAm } from "@/lib/season/sensation";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
 import { resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-helpers";
 import { saisonNr, type BlSaisons } from "@/lib/foundation/bestenlisten/saisons";
@@ -129,6 +131,42 @@ const abloeseRekord = (gameState: GameState, nurSaison: string | null): BlRekord
   zeilen: abloesen(gameState, nurSaison),
 });
 
+/* ---------- Größte Überraschung (nur Spiele mit Saisonkalender) ---------- */
+
+const PAPIER_WORT: Record<ReturnType<typeof papierStufe>, string> = { spitze: "an der Spitze", vorn: "vorn", mitte: "in der Mitte", hinten: "hinten", ende: "weit hinten", letzte: "ganz hinten" };
+
+/**
+ * Die größten Sensationen der laufenden Saison (dieselbe Definition wie Arenabote und Spieltags-Seite, `lib/season/sensation.ts`).
+ * NEBEL: wo jemand auf dem Papier stand, steht nur als Stufe da, nie als Zahl. Rang und Reihenfolge folgen dem Sprung.
+ */
+function ueberraschungen(gameState: GameState, disziplinen: BlDisziplin[]): BlRekordZeile[] {
+  const n = nachschlagen(gameState);
+  const saison = gameState.season.id;
+  const spieltage = new Set((gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === saison).map((r) => r.matchdayId));
+  const disziplinName = new Map(disziplinen.map((d) => [d.id, d.name] as const));
+  const alle = [...spieltage]
+    .flatMap((matchdayId) => sensationenAm(gameState, matchdayId, saison))
+    .sort((a, b) => b.sprung - a.sprung || a.platz - b.platz || a.playerId.localeCompare(b.playerId));
+  const anzahl = new Map<number, number>();
+  for (const a of alle) anzahl.set(a.sprung, (anzahl.get(a.sprung) ?? 0) + 1);
+  let rang = 1;
+  return alle.slice(0, BL_REKORD_LAENGE).map((a, i) => {
+    if (i > 0 && a.sprung !== alle[i - 1]!.sprung) rang = i + 1;
+    const nr = a.matchdayId.match(/(\d+)$/)?.[1];
+    return {
+      key: `${a.matchdayId}-${a.disciplineId}-${a.playerId}`,
+      playerId: a.playerId,
+      teamId: a.teamId,
+      name: n.spielerName(a.playerId),
+      zusatz: [disziplinName.get(a.disciplineId) ?? a.disciplineId, nr ? `Spieltag ${Number(nr)}` : "", `auf dem Papier ${PAPIER_WORT[papierStufe(a.rangNachWert, a.feld)]}`].filter(Boolean).join(" · "),
+      wert: a.sprung,
+      anzeige: `${a.platz}. von ${a.feld}`,
+      rang,
+      gleiche: anzahl.get(a.sprung),
+    };
+  });
+}
+
 /* ---------- Saison ---------- */
 
 const SAISON_EINTRAEGE: Array<{ id: string; gruppe: BlRekordGruppe; kurz: string; art: "spieler" | "team" }> = [
@@ -179,6 +217,19 @@ export function baueSaisonRekorde(gameState: GameState, disziplinen: BlDisziplin
       })),
     }];
   });
+
+  // Mit Saisonkalender steht statt „Meiste PP in einem Einsatz“ (dort standen am Ende nur Fünfen) die größte Überraschung.
+  if (zeigtDieBesten(gameState)) {
+    rekorde.unshift({
+      id: "groesste-ueberraschung",
+      gruppe: "Spieltag",
+      titel: "Größte Überraschung",
+      kurz: "Größte Überraschung",
+      erklaerung: "Wer am weitesten vor dem gelandet ist, was die Werte erwarten ließen.",
+      art: "spieler",
+      zeilen: ueberraschungen(gameState, disziplinen),
+    });
+  }
 
   const ablöse = abloeseRekord(gameState, gameState.season.id);
   if (ablöse.zeilen.length) rekorde.push(ablöse);

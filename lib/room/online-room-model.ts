@@ -224,6 +224,10 @@ export type TeamWriteAction =
   | "leiden_behandlung"
   /** Ansprache an einen eigenen Spieler (26.12., /api/ansprache). */
   | "ansprache"
+  /** Fertig für eine Woche ohne Spiel (26.12., /api/kalender/fertig). */
+  | "kalender_fertig"
+  /** Vorgaben an den Assistenten fuer die Routine (26.12., /api/assistent). */
+  | "assistent_vorgaben"
   | "formcards"
   | "formcards_season_regenerate"
   | "lineup_ai_batch_apply"

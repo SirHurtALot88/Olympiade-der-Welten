@@ -49,18 +49,61 @@ export function faelligeGespraeche(gameState: GameState): Set<string> {
   );
 }
 
+/**
+ * KABINEN-BRIEF „Getrennt aufstellen“ (M6): wer das Wort bekommen hat, rueckt von der zweiten Disziplin des Tages ab, der Streitgegner von der
+ * ersten. So stehen die beiden nie in derselben. Nur mit offenem Versprechen aus dem Brief, das der Klub halten will.
+ */
+function getrenntZug(gameState: GameState, teamId: string, playerId: string, disziplinId: string, spieltag: number): number {
+  const saison = aktuelleSaisonId(gameState);
+  const meideSeite = new Set<"d1" | "d2">();
+  for (const e of ereignisEintraege(gameState)) {
+    const z = e.zusage;
+    if (e.teamId !== teamId || e.seasonId !== saison || z?.kabine?.art !== "getrennt" || z.status !== "offen" || z.haelt === false) continue;
+    if (spieltag < z.abSpieltag || spieltag > z.bisSpieltag) continue;
+    if (z.spielerId === playerId) meideSeite.add("d2");
+    if (z.kabine.partnerId === playerId) meideSeite.add("d1");
+  }
+  if (!meideSeite.size) return 0;
+  const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
+  const plan = (gameState.seasonState.disciplineSchedule ?? []).find((p) => p.seasonId === gameState.season.id && p.matchdayId === matchdayId);
+  const seite = plan?.discipline1?.disciplineId === disziplinId ? "d1" : plan?.discipline2?.disciplineId === disziplinId ? "d2" : null;
+  return seite && meideSeite.has(seite) ? AUFSTELLUNG_ZUG.schonen : 0;
+}
+
+/**
+ * KABINEN-BRIEF „Gemeinsam auflaufen“ (M6 b): beide ziehen in dieselbe Disziplin des Tages, die mit den meisten Plaetzen.
+ */
+function zusammenZug(gameState: GameState, teamId: string, playerId: string, disziplinId: string, spieltag: number): number {
+  const saison = aktuelleSaisonId(gameState);
+  const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
+  const plan = (gameState.seasonState.disciplineSchedule ?? []).find((p) => p.seasonId === gameState.season.id && p.matchdayId === matchdayId);
+  const [d1, d2] = [plan?.discipline1, plan?.discipline2];
+  const ziel = (d2?.playerCount ?? 0) > (d1?.playerCount ?? 0) ? d2 : d1;
+  if (ziel?.disciplineId !== disziplinId) return 0;
+  let zug = 0;
+  for (const e of ereignisEintraege(gameState)) {
+    const z = e.zusage;
+    if (e.teamId !== teamId || e.seasonId !== saison || z?.kabine?.art !== "zusammen" || z.status !== "offen" || z.haelt === false) continue;
+    if (spieltag < z.abSpieltag || spieltag > z.bisSpieltag || (z.spielerId !== playerId && z.kabine.partnerId !== playerId)) continue;
+    const offen = z.einsaetze - z.stand;
+    if (offen > 0) zug += AUFSTELLUNG_ZUG.sockel + AUFSTELLUNG_ZUG.dringlich * Math.min(1, offen / (z.bisSpieltag - spieltag + 1));
+  }
+  return zug;
+}
+
 /** Was die KI-Aufstellung (auch die delegierte eines Menschen) an diesem Spieltag fuer offene Versprechen zugibt. */
 export function versprechenAufstellungsZug(gameState: GameState, teamId: string, playerId: string, disziplinId: string, matchdayId: string | null | undefined): number {
   const id = matchdayId ?? gameState.matchdayState.matchdayId;
-  if (!versprechenAktiv(gameState, id)) return 0;
   const spieltag = (gameState.season.matchdayIds?.indexOf(id) ?? -1) + 1;
   if (spieltag < 1) return 0;
+  const kabine = getrenntZug(gameState, teamId, playerId, disziplinId, spieltag) + zusammenZug(gameState, teamId, playerId, disziplinId, spieltag);
+  if (!versprechenAktiv(gameState, id)) return kabine;
   const saison = aktuelleSaisonId(gameState);
-  let zug = 0;
+  let zug = kabine;
   for (const eintrag of ereignisEintraege(gameState)) {
     const z: EreignisZusage | null | undefined = eintrag.zusage;
     if (!z || z.status !== "offen" || z.spielerId !== playerId || eintrag.teamId !== teamId || eintrag.seasonId !== saison) continue;
-    if (z.haelt === false || z.art === "vertrag" || spieltag < z.abSpieltag || spieltag > z.bisSpieltag) continue;
+    if (z.haelt === false || z.kabine || z.art === "vertrag" || spieltag < z.abSpieltag || spieltag > z.bisSpieltag) continue;
     if (z.bedingung === "pause") {
       zug = Math.min(zug, AUFSTELLUNG_ZUG.schonen);
       continue;

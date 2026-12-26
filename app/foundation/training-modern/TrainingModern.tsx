@@ -77,8 +77,10 @@ import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
+import { useFormwochePlan } from "./FormwocheKasten";
 import "./training-modern.css";
 import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
+import { MoralImTraining } from "@/components/foundation/zuwachs-quellen/MoralImTraining";
 import { WachstumsHover } from "@/components/foundation/wachstums-rechnung/WachstumsRechnung";
 import { SaisonBalken, SaisonBalkenLegende, ZuwachsBalken } from "@/components/foundation/saison-balken/SaisonBalken";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
@@ -91,6 +93,8 @@ import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
   gameState: GameState;
+  /** Formwoche: die ganze Auswahl des Teams (0 bis 2 Spieler) für den offenen Spieltag. Ohne diesen Weg gibt es keinen Kasten. */
+  onSetFormwoche?: (teamId: string, playerIds: string[]) => void;
   /** Setzt Ziel-Disziplin + Weg gesammelt; `null` = zurück an den KI-Vorschlag. */
   onSetTrainingsZiele?: (
     aenderungen: Array<{
@@ -1266,7 +1270,7 @@ function SpielerAnsicht({
   );
   const kopfA = (key: string, text: string, rechts = true): BcTableColumn<AttrZeile> => ({
     key,
-    breite: key === "name" ? "minmax(0,1.9fr)" : key === "decke" ? "minmax(0,0.9fr)" : key === "balken" || key === "zuwachs" ? "minmax(0,1fr)" : key === "training" ? "minmax(0,1.05fr)" : "minmax(0,0.9fr)",
+    breite: key === "name" ? "minmax(0,1.9fr)" : key === "decke" ? "minmax(0,0.9fr)" : key === "balken" || key === "zuwachs" ? "minmax(0,1fr)" : key === "training" ? "minmax(0,1.05fr)" : key === "alter" ? "minmax(0,1.25fr)" : "minmax(0,0.9fr)",
     rechts,
     kopf: (
       <>
@@ -1527,7 +1531,11 @@ function SpielerAnsicht({
               "Woher der Zuwachs kommt"
             )}
           </span>
-          <ZuwachsQuellenBlock quellen={zeile.quellen} gebucht={zeile.quellenGebucht} />
+          <ZuwachsQuellenBlock
+            quellen={zeile.quellen}
+            gebucht={zeile.quellenGebucht}
+            zusatz={<MoralImTraining gameState={gameState} playerId={zeile.playerId} teamId={teamId} />}
+          />
         </div>
         <div className="te-blick__plan">
           <span className="te-gk">Entwicklung vor Verkauf</span>
@@ -1654,6 +1662,7 @@ export default function TrainingModern(props: TrainingModernProps) {
     managementLockedReason = null,
     onSetTrainingMode,
     onSetTrainingsZiele,
+    onSetFormwoche,
     onOpenPlayerDetails,
     onOpenFacilities,
     onZurKlassik,
@@ -1705,6 +1714,8 @@ export default function TrainingModern(props: TrainingModernProps) {
   );
 
   const gesperrt = managementLocked;
+  // Formwoche (Teil „form“ der Regel `menschenRegel`): Auswahl bis „Plan übernehmen“; ohne Regel `null`.
+  const formwoche = useFormwochePlan(gameState, selectedTeam.teamId, gesperrt || !onSetFormwoche);
 
   const uebernehmen = () => {
     const ziele: Array<{
@@ -1716,6 +1727,8 @@ export default function TrainingModern(props: TrainingModernProps) {
       if (e.modus) onSetTrainingMode(playerId, e.modus);
     }
     if (ziele.length > 0) onSetTrainingsZiele?.(ziele);
+    // Ersetzt die ganze Auswahl des Teams; der Entwurf bleibt stehen, bis der gespeicherte Stand ihm gleicht.
+    if (formwoche.auswahlZumSpeichern) onSetFormwoche?.(selectedTeam.teamId, formwoche.auswahlZumSpeichern);
     setEntwurf({});
   };
   const wahlSpieler = (id: string) => setGewaehlt(id);
@@ -1868,6 +1881,7 @@ export default function TrainingModern(props: TrainingModernProps) {
               setEntwurf={setEntwurf}
               onUebernehmen={uebernehmen}
               gesperrt={gesperrt || !onSetTrainingsZiele}
+              formwoche={formwoche.plan}
               onDetails={details}
             />
           ) : null}

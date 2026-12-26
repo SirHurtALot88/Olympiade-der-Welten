@@ -20,8 +20,10 @@ import { scoreLegacyLineupDisciplineSide } from "@/lib/lineups/legacy-score-engi
 import type { DisciplineSide, LegacyLineupEntryInput, LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-types";
 import { validateLegacyLineupContext } from "@/lib/lineups/legacy-lineup-validator";
 import { kiPlatzwert, ordneSpielerAufPlaetze } from "@/lib/ai/ai-belastung-platzwahl";
+import { kiStimmungsWert } from "@/lib/ai/ki-stimmung";
 import { KI_KRAEFTE, kiErschoepfungsVorschau, kiManagerGuete, kiRisikoKosten } from "@/lib/ai/ki-kraefte-schonen";
 import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
+import { pflegeAufstellungsZug } from "@/lib/morale/wechsel-pflege";
 import {
   istTauschEignungsverlustKlein,
   KI_TAUSCH_MIN_FRISCHE_VORTEIL,
@@ -576,6 +578,12 @@ type SideCandidate = {
   hasScore: boolean;
   tieBreak: number;
   health: RosterHealthSnapshot;
+  /** Eignung samt Form und Moral, soweit der Sportchef darauf achtet (`ki-stimmung.ts`); ohne den Teil = `score`. */
+  stimmungsScore: number;
+  /** Punkte, die Form und Moral in `selectionScore` bewegt haben. */
+  stimmung: number;
+  /** Zug eines offenen Versprechens (`versprechenAufstellungsZug`). */
+  versprochen: number;
 };
 
 function buildSideCandidate(
@@ -584,6 +592,7 @@ function buildSideCandidate(
   disciplineId: string,
   focusAxes: AiNeedAxis[],
   lineupStrategy: AiLineupStrategy,
+  stimmungsWert: ReturnType<typeof kiStimmungsWert>,
 ): SideCandidate {
   const disciplineScore = context.disciplineScores.find(
     (entry) => entry.playerId === player.playerId && entry.disciplineId === disciplineId,
@@ -594,7 +603,12 @@ function buildSideCandidate(
   const versprochen = context.gameState
     ? versprechenAufstellungsZug(context.gameState, context.teamId, player.playerId, disciplineId, context.matchdayId)
     : 0;
-  const baseSelectionScore = getSelectionScore(context, player.playerId, score, lineupStrategy) + versprochen;
+  const stimmungsScore = stimmungsWert && Number.isFinite(score) ? stimmungsWert(player.playerId, score) : score;
+  // `getSelectionScore` ist im Rohwert linear: der Stimmungs-Anteil braucht keinen zweiten (teuren) Aufruf.
+  const stimmung = stimmungsWert && Number.isFinite(score) ? (stimmungsScore - score) * getFatiguePerformanceMultiplier(health.fatigue) : 0;
+  // Teil `wechsel-pflege`: ein KI-Klub gibt Unzufriedenen, die er halten will, eher einen Einsatz.
+  const pflege = context.gameState ? pflegeAufstellungsZug(context.gameState, context.teamId, player.playerId, context.matchdayId) : 0;
+  const baseSelectionScore = getSelectionScore(context, player.playerId, stimmungsScore, lineupStrategy) + versprochen + pflege;
   // Gebundener taktischer Jitter (±5, deterministisch pro Spieler|Disziplin|
   // Spieltag): die AI wählt schon nach Fatigue-adjustiertem Erwartungswert,
   // nimmt aber nicht mehr stur die perfekt Besten — knappe Kandidaten tauschen
@@ -612,7 +626,25 @@ function buildSideCandidate(
     hasScore: disciplineScore != null,
     tieBreak,
     health,
+    stimmungsScore,
+    stimmung,
+    versprochen,
   };
+}
+
+/**
+ * Zusagen bleiben gewahrt: Form und Moral dürfen den Abstand eines Spielers mit offenem Versprechen zu keinem Mitbewerber
+ * verschlechtern. Wer spielen soll, bekommt den größten Stimmungs-Zuschlag der Seite, wer pausieren soll, den kleinsten.
+ */
+function wahreZusagen(kandidaten: Array<SideCandidate | null>): void {
+  const werte = kandidaten.filter((k): k is SideCandidate => k != null && k.hasScore);
+  if (!werte.some((k) => k.stimmung !== 0)) return;
+  const hoch = Math.max(...werte.map((k) => k.stimmung));
+  const tief = Math.min(...werte.map((k) => k.stimmung));
+  for (const k of werte) {
+    if (k.versprochen > 0) k.selectionScore += hoch - k.stimmung;
+    else if (k.versprochen < 0) k.selectionScore += tief - k.stimmung;
+  }
 }
 
 // DP-Nutzen eines Kandidaten auf einer Seite: Füll-Bonus (Slots immer besetzen) plus
@@ -879,8 +911,8 @@ function tauscheMuedeStarterGegenFrischeren(input: {
         if (!istTauschEignungsverlustKlein(starterKandidat.score, seite.score)) continue;
         if (
           bester == null ||
-          seite.score > bester.score ||
-          (seite.score === bester.score && seite.playerId.localeCompare(bester.playerId) < 0)
+          seite.stimmungsScore > bester.stimmungsScore ||
+          (seite.stimmungsScore === bester.stimmungsScore && seite.playerId.localeCompare(bester.playerId) < 0)
         ) {
           bester = seite;
         }
@@ -957,7 +989,7 @@ function buildSideResult(input: {
     ],
     reasoning: picked.map(
       (player, index) =>
-        `${plan.side.toUpperCase()} slot ${index + 1}: ${player.playerId} via selectionScore=${player.hasScore ? player.selectionScore.toFixed(2) : "missing"} disciplineScore=${player.hasScore ? player.score.toFixed(2) : "missing"} fatigue=${player.health.fatigue.toFixed(0)} injuryRisk=${player.health.injuryRiskPercent.toFixed(1)}% strategy=${lineupStrategy} tieBreak=${player.tieBreak.toFixed(2)}`,
+        `${plan.side.toUpperCase()} slot ${index + 1}: ${player.playerId} via selectionScore=${player.hasScore ? player.selectionScore.toFixed(2) : "missing"} disciplineScore=${player.hasScore ? player.score.toFixed(2) : "missing"} fatigue=${player.health.fatigue.toFixed(0)} injuryRisk=${player.health.injuryRiskPercent.toFixed(1)}% strategy=${lineupStrategy} tieBreak=${player.tieBreak.toFixed(2)}${player.stimmung !== 0 ? ` formMoral=${player.stimmung.toFixed(2)}` : ""}`,
     ),
   };
 }
@@ -1004,15 +1036,18 @@ export function buildAiLegacyLineupSuggestion(context: LegacyLineupLoadedContext
   // Kandidaten für ALLE aktiven Spieler auf BEIDEN Seiten (kein usedPlayerIds-Vorfilter mehr) —
   // die Entscheidung, wer wo spielt, fällt global im DP statt per Aufrufreihenfolge.
   const orderedPlayers = [...context.activePlayers].sort((left, right) => left.playerId.localeCompare(right.playerId));
+  const stimmungsWert = kiStimmungsWert(context.gameState, context.teamId);
   const allocationPlayers = orderedPlayers.map((player) => ({
     playerId: player.playerId,
     d1: d1Plan.disciplineId
-      ? buildSideCandidate(context, player, d1Plan.disciplineId, d1Plan.focusAxes, lineupStrategy)
+      ? buildSideCandidate(context, player, d1Plan.disciplineId, d1Plan.focusAxes, lineupStrategy, stimmungsWert)
       : null,
     d2: d2Plan.disciplineId
-      ? buildSideCandidate(context, player, d2Plan.disciplineId, d2Plan.focusAxes, lineupStrategy)
+      ? buildSideCandidate(context, player, d2Plan.disciplineId, d2Plan.focusAxes, lineupStrategy, stimmungsWert)
       : null,
   }));
+  wahreZusagen(allocationPlayers.map((player) => player.d1));
+  wahreZusagen(allocationPlayers.map((player) => player.d2));
 
   const allocation = allocatePlayersAcrossSides({
     players: allocationPlayers,
@@ -1233,10 +1268,16 @@ function suggestCaptainForSide(
     mutatorModifier: null,
   });
 
+  // Kapitän: wer heute am meisten bringt, also samt Form und Moral (nur die Wahl, die Schätzung bleibt wie sie war).
+  const stimmungsWert = kiStimmungsWert(context.gameState, context.teamId);
+  const wahlWert = (entry: { playerId: string; finalContribution?: number | null }) => {
+    const beitrag = entry.finalContribution ?? 0;
+    return stimmungsWert ? stimmungsWert(entry.playerId, beitrag) : beitrag;
+  };
   const bestEntry =
     [...scorePreview.entries]
       .filter((entry) => entry.finalContribution != null)
-      .sort((left, right) => (right.finalContribution ?? 0) - (left.finalContribution ?? 0))[0] ?? null;
+      .sort((left, right) => wahlWert(right) - wahlWert(left))[0] ?? null;
 
   if (!bestEntry) {
     return {

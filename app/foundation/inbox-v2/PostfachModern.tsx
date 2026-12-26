@@ -15,6 +15,7 @@ import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/m
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
 import { antwortAusMarken, antwortErgebnis, antwortMarke, briefSchluessel, erfuellteWunschBriefe, type Antwort, type AntwortArt } from "@/lib/foundation/inbox-antwort";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
@@ -750,6 +751,7 @@ export default function PostfachModern({
         ["spieler", "Spieler"],
         ["team", "Team"],
         ["liga", "Liga"],
+        ...(menschenTeilAktiv(gameState, "kabine") || menschenTeilAktiv(gameState, "kabine-paare") ? ([["kabine", "Kabine"]] as const) : []),
       ] as const
     ).map(([platz, label]) => ({ label, zahl: eigene.filter((e) => e.platz === platz).length }));
   }, [gameState, aktivesTeamId]);
@@ -1075,7 +1077,7 @@ export default function PostfachModern({
                     <b className="ibx-t">{z.zahl} von 1</b>
                   </Fragment>
                 ))}
-                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele.</small>
+                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele{halbserie.length > 3 ? ", Kabinen-Briefe nur mit Anlass" : ""}.</small>
               </div>
             </>
           ) : null}
@@ -1568,7 +1570,7 @@ function Brief({
                 )}
               </span>
             ) : null}
-            <span>· {meldungsZeit(item, gameState)}</span>
+            {meldungsZeit(item, gameState) ? <span>· {meldungsZeit(item, gameState)}</span> : null}
           </div>
         </div>
       </header>

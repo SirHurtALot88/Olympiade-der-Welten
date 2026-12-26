@@ -8,6 +8,7 @@
  * Mal. Das Standardmass der Heatmap sind die Attributpunkte bis Saisonende; Zelle, Vorschau, Kaderliste und Kopf zeigen dieselbe Groesse aus derselben Funktion.
  */
 import { pronomen } from "@/lib/text/pronomen";
+import { FormwocheKasten, type FormwochePlan } from "./FormwocheKasten";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { PassendText } from "@/components/foundation/PassendText";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
@@ -263,8 +264,13 @@ function Kaderliste({
   onWuensche,
   gesperrt,
   onDetails,
+  formwochen,
+  formwochenOffen,
 }: {
   onDetails?: (id: string, entryId: string) => void;
+  /** Spieler mit gewählter Formwoche (auch noch nicht übernommen). */
+  formwochen: ReadonlySet<string> | null;
+  formwochenOffen: ReadonlySet<string> | null;
   offeneWuensche: number;
   onWuensche: () => void;
   gesperrt: boolean;
@@ -357,7 +363,8 @@ function Kaderliste({
         {kopf("vorlieben", "Vorlieben", "ab")}
         {kopf("sp", "Training", "ab", true, "Attributpunkte, die das Training bis Saisonende voraussichtlich bringt (ohne Spiel und Alter)")}
       </div>
-      <div className="kl">
+      {/* Ab 14 Zeilen reicht die Höhe nicht für zweizeilige Namen: einzeilig und etwas kleiner. */}
+      <div className={`kl${sortiert.length >= 14 ? " viele" : ""}`}>
         {sortiert.map((z) => {
           const e = entwurf[z.playerId];
           const ziel =
@@ -375,11 +382,12 @@ function Kaderliste({
             : null;
           const sp = spJeSpieler.get(z.playerId) ?? 0;
           const aktId = ziel?.disziplinId ?? null;
+          const inFormwoche = formwochen?.has(z.playerId) ?? false;
           return (
             <button
               key={z.playerId}
               type="button"
-              className={`kz c-${kf ?? "bal"}${z.playerId === gewaehlt ? " an" : ""}${z.verletzt ? " verl" : ""}`}
+              className={`kz c-${kf ?? "bal"}${z.playerId === gewaehlt ? " an" : ""}${z.verletzt ? " verl" : ""}${inFormwoche ? " in-formwoche" : ""}`}
               onClick={() => onWahl(z.playerId)}
               data-testid="training-plan-kaderzeile"
             >
@@ -390,7 +398,7 @@ function Kaderliste({
                 ) : null}
               </span>
               <span className="nm">
-                <PassendText as="b" mindest={0.8}>
+                <PassendText as="b" mindest={sortiert.length >= 14 ? 0.68 : 0.8}>
                   {onDetails ? (
                     <NamenLink als="span" onOpen={() => onDetails(z.playerId, z.row.entryId)} titel={`${z.name} · Spielerprofil öffnen`} testId="training-plan-spielername">
                       {z.name}
@@ -415,13 +423,14 @@ function Kaderliste({
                     : z.verletzt
                       ? "Reha"
                       : "kein Ziel"}
-                  {geaendert ? " •" : ""}
+                  {geaendert || formwochenOffen?.has(z.playerId) ? " •" : ""}
                 </b>
                 <span>
                   {ziel
                     ? `${ziel.weg === 0 ? "Primärweg" : "Nebenweg"} ${hauptAttribut ? (KURZ[hauptAttribut] ?? "") : ""}`
                     : "—"}
                 </span>
+                {inFormwoche ? <em className="tr2-formwoche-marke">Formwoche</em> : null}
               </span>
               <span className="vl">
                 {vorliebenAktiv && z.vorlieben ? (
@@ -931,8 +940,11 @@ function Vorschau({
   anzahlAenderungen,
   bind,
   onDetails,
+  formwoche,
 }: {
   onDetails?: (id: string, entryId: string) => void;
+  /** Formwoche (Stempel `menschenRegel`, Teil „form“); `null` = Spielstand ohne Regel, dann sieht die Vorschau aus wie bisher. */
+  formwoche: FormwochePlan | null;
   zeile: TrainingZeile;
   gameState: GameState;
   heatmap: ReturnType<typeof baueZielHeatmap>;
@@ -1023,6 +1035,40 @@ function Vorschau({
   const dMoral =
     art > 0 ? VORLIEBE_MORAL_LIEBLING : art < 0 ? VORLIEBE_MORAL_UNGELIEBT : 0;
   const zielBereich = aktZiel ? bereichVonDisziplin(aktZiel.disziplinId) : null;
+  // Der Satz unter den Vorlieben; mit Formwoche-Kasten liegt er im Hover (Platz in der Spalte).
+  const vorliebenSatz = zeile.vorlieben ? (
+    <>
+              {art > 0 ? (
+                <>
+                  <b>Trainiert {vorliebePr.sein("e")} Lieblingsdisziplin:</b> +
+                  {Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
+                  Trainingsbudget und{" "}
+                  <b className="plus">+{VORLIEBE_MORAL_LIEBLING} Moral</b>,
+                  solange {aktZiel ? label(aktZiel.disziplinId) : ""} das Ziel
+                  ist.
+                </>
+              ) : art < 0 ? (
+                <>
+                  <b>Trainiert, was {vorliebePr.er} nicht mag:</b> {MINUS}
+                  {Math.round((1 - VORLIEBE_FAKTOR_UNGELIEBT) * 100)} %
+                  Trainingsbudget und{" "}
+                  <b className="minus">
+                    {MINUS}
+                    {Math.abs(VORLIEBE_MORAL_UNGELIEBT)} Moral
+                  </b>
+                  , solange {aktZiel ? label(aktZiel.disziplinId) : ""} das Ziel
+                  ist.
+                </>
+              ) : (
+                <>
+                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist {vorliebePr.ihm}{" "}
+                  gleich: kein Bonus, kein Abzug. Ein Herz in der Heatmap
+                  brächte +{Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
+                  Budget und +{VORLIEBE_MORAL_LIEBLING} Moral.
+                </>
+              )}
+    </>
+  ) : null;
   const wirkZeile =
     wirkung?.zeilen.find((d) => d.disziplinId === aktZiel?.disziplinId) ?? null;
   const maxFort = fortschritt
@@ -1075,7 +1121,8 @@ function Vorschau({
           ))}
         </div>
       </div>
-      <div className="vs">
+      <div className={`vs${formwoche ? " mit-formwoche" : ""}`}>
+        {formwoche ? <FormwocheKasten plan={formwoche} playerId={playerId} verletzt={zeile.verletzt} /> : null}
         <div className={`sk c-${kf ?? "bal"}`}>
           <span className="po">
             {zeile.portrait ? (
@@ -1138,7 +1185,7 @@ function Vorschau({
           </div>
         ) : null}
         {zeile.vorlieben ? (
-          <div className="kasten vor" data-testid="training-vorlieben-kasten">
+          <div className="kasten vor" data-testid="training-vorlieben-kasten" {...(formwoche ? bind(vorliebenSatz) : {})}>
             <h4>
               Trainingsvorlieben
               <span className="sp" />
@@ -1173,37 +1220,7 @@ function Vorschau({
                 </span>
               </div>
             </div>
-            <p className="vtx">
-              {art > 0 ? (
-                <>
-                  <b>Trainiert {vorliebePr.sein("e")} Lieblingsdisziplin:</b> +
-                  {Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
-                  Trainingsbudget und{" "}
-                  <b className="plus">+{VORLIEBE_MORAL_LIEBLING} Moral</b>,
-                  solange {aktZiel ? label(aktZiel.disziplinId) : ""} das Ziel
-                  ist.
-                </>
-              ) : art < 0 ? (
-                <>
-                  <b>Trainiert, was {vorliebePr.er} nicht mag:</b> {MINUS}
-                  {Math.round((1 - VORLIEBE_FAKTOR_UNGELIEBT) * 100)} %
-                  Trainingsbudget und{" "}
-                  <b className="minus">
-                    {MINUS}
-                    {Math.abs(VORLIEBE_MORAL_UNGELIEBT)} Moral
-                  </b>
-                  , solange {aktZiel ? label(aktZiel.disziplinId) : ""} das Ziel
-                  ist.
-                </>
-              ) : (
-                <>
-                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist {vorliebePr.ihm}{" "}
-                  gleich: kein Bonus, kein Abzug. Ein Herz in der Heatmap
-                  brächte +{Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
-                  Budget und +{VORLIEBE_MORAL_LIEBLING} Moral.
-                </>
-              )}
-            </p>
+            {formwoche ? null : <p className="vtx">{vorliebenSatz}</p>}
           </div>
         ) : null}
         <div className="kasten" data-testid="training-fortschritt">
@@ -1526,9 +1543,10 @@ function Vorschau({
             disabled={gesperrt || anzahlAenderungen === 0}
             onClick={onUebernehmen}
             data-testid="training-plan-uebernehmen"
+            title={anzahlAenderungen > 0 ? `Gilt ab Spieltag ${ruhtBis?.nummer ?? "—"}.` : undefined}
           >
             {anzahlAenderungen > 0
-              ? `Plan übernehmen (${anzahlAenderungen}) · ab Spieltag ${ruhtBis?.nummer ?? "—"}`
+              ? `Plan übernehmen (${anzahlAenderungen}) · ab ST ${ruhtBis?.nummer ?? "—"}`
               : "Plan ist aktuell"}
           </button>
         </div>
@@ -1869,8 +1887,10 @@ export default function PlanR2({
   onUebernehmen,
   gesperrt,
   onDetails,
+  formwoche = null,
 }: {
   onDetails?: (id: string, entryId: string) => void;
+  formwoche?: FormwochePlan | null;
   zeilen: TrainingZeile[];
   gewaehlt: string | null;
   onWahl: (id: string) => void;
@@ -1950,9 +1970,8 @@ export default function PlanR2({
         : heatmap,
     [heatmap, zellenEignung],
   );
-  const anzahlAenderungen = Object.values(entwurf).filter(
-    (e) => e.ziel || e.modus,
-  ).length;
+  const anzahlAenderungen =
+    Object.values(entwurf).filter((e) => e.ziel || e.modus).length + (formwoche?.offen.size ?? 0);
   // Offen = Wunsch, der auch mit den bereits gesetzten Entwurfs-Aenderungen noch nicht erfuellt ist.
   const offeneWuensche = Object.keys(wuenscheErfuellen(zeilen, entwurf)).length;
   if (!zeile)
@@ -1993,6 +2012,8 @@ export default function PlanR2({
         gesperrt={gesperrt}
         onDetails={onDetails}
         offeneWuensche={offeneWuensche}
+        formwochen={formwoche?.auswahl ?? null}
+        formwochenOffen={formwoche?.offen ?? null}
         onWuensche={() =>
           setEntwurf((alt) => {
             const neu = { ...alt };
@@ -2046,7 +2067,11 @@ export default function PlanR2({
           aenderung={aenderung}
           setze={setze}
           onUebernehmen={onUebernehmen}
-          onVerwerfen={() => setEntwurf(() => ({}))}
+          onVerwerfen={() => {
+            setEntwurf(() => ({}));
+            formwoche?.verwerfen();
+          }}
+          formwoche={formwoche}
           gesperrt={gesperrt}
           anzahlAenderungen={anzahlAenderungen}
           bind={bind}

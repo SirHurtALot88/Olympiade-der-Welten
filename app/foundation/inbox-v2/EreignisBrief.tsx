@@ -51,6 +51,23 @@ function merktText(eintrag: EreignisEintrag): string {
       : "Deine Antwort kommt ins Ereignisbuch.";
   }
   const z = eintrag.zusage;
+  if (z?.kabine?.art === "getrennt") {
+    if (z.status === "offen") return `Zusage bis Spieltag ${z.bisSpieltag}: nicht mit ${z.kabine.partner} in derselben Disziplin.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    return z.status === "gebrochen" ? "Zusage gebrochen: beide standen in derselben Disziplin." : "Die Zusage ist entfallen.";
+  }
+  if (z?.kabine?.art === "zusammen") {
+    if (z.status === "offen") return `Zusage bis Spieltag ${z.bisSpieltag}: ${z.stand} von ${z.einsaetze} gemeinsamen Einsätzen mit ${z.kabine.partner}.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    return z.status === "gebrochen" ? "Zusage gebrochen: die gemeinsamen Einsätze kamen nicht." : "Die Zusage ist entfallen.";
+  }
+  if (z?.kabine?.art === "holen") {
+    const k = z.kabine;
+    if (z.status === "offen") return k.ziel === "kader" ? `Dein Wort: ${k.freund} kommt ${k.frist}.` : `Erwartet wird ein Angebot für ${k.freund} ${k.frist}.`;
+    if (z.status === "gehalten") return `${k.freund} ist da.`;
+    if (z.status === "gebrochen") return k.ziel === "kader" ? "Zusage gebrochen." : "Ein Angebot kam nicht.";
+    return "Die Zusage ist entfallen.";
+  }
   if (z?.bedingung === "pause") {
     if (z.status === "offen") return `Zusage für Spieltag ${z.bisSpieltag}: nicht aufstellen.`;
     if (z.status === "gehalten") return "Zusage gehalten.";
@@ -142,7 +159,7 @@ export default function EreignisBrief({
         </span>
         <div style={{ minWidth: 0 }}>
           <div className="ibx-mks">
-            <span className={`ibx-mk ibx-ev-${eintrag.ebene}`}>{EREIGNIS_EBENE_WORT[eintrag.ebene]}</span>
+            <span className={`ibx-mk ibx-ev-${eintrag.ebene}`}>{eintrag.platz === "kabine" ? "Kabine" : EREIGNIS_EBENE_WORT[eintrag.ebene]}</span>
             {eintrag.pflicht ? <span className={`ibx-mk ${offen ? "ibx-halt" : "ibx-krit"}`}>Pflicht</span> : null}
             {liga ? <span className="ibx-mk">Geht an alle Klubs</span> : null}
           </div>
@@ -179,7 +196,7 @@ export default function EreignisBrief({
                 )}
               </span>
             ) : null}
-            <span>· {zeit}</span>
+            {zeit ? <span>· {zeit}</span> : null}
           </div>
         </div>
       </header>
@@ -197,6 +214,19 @@ export default function EreignisBrief({
                 <strong className="ibx-t">{k.wert}</strong>
               </div>
             ))}
+          </div>
+        ) : null}
+
+        {eintrag.vorab?.length ? (
+          <div className="ibx-ev-vorab" data-testid="ereignis-vorab">
+            <span>Schon passiert</span>
+            <span className="ibx-fo">
+              {folgenMarkenVon(eintrag.vorab).map((m) => (
+                <i key={m.text} className={`ibx-${m.ton}`}>
+                  {m.text}
+                </i>
+              ))}
+            </span>
           </div>
         ) : null}
 
@@ -222,7 +252,7 @@ export default function EreignisBrief({
               // Antwort mit Einsatz-Zusage: welche Disziplinen die zugesagten Spieltage betreffen (ab heute).
               const zusageFolge = wirkung.find((f) => f.art === "zusage");
               const fenster =
-                zusageFolge?.art !== "zusage" || zusageFolge.bedingung === "pause"
+                zusageFolge?.art !== "zusage" || zusageFolge.bedingung === "pause" || zusageFolge.kabine
                   ? null
                   : {
                       playerId: zusageFolge.spielerId,
@@ -281,7 +311,7 @@ export default function EreignisBrief({
                 {gewaehlteOption?.geste && abgeschwaecht(gewaehlteOption.folgen, eintrag.antwort.wirkung) ? <em>Schwächer als beim ersten Mal: dieselbe Geste nutzt sich ab.</em> : null}
               </span>
             </div>
-            {zusage && eintrag.antwort.wirkung.some((f) => f.art === "zusage" && f.bedingung !== "pause") ? (
+            {zusage && !zusage.kabine && eintrag.antwort.wirkung.some((f) => f.art === "zusage" && f.bedingung !== "pause") ? (
               <ZusageDisziplinen
                 gameState={gameState}
                 teamId={eintrag.teamId}

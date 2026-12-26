@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ermittleFeierAnsicht, feierOeffnetSichVonSelbst } from "@/lib/feier/feier-ansicht";
 import { feierBesitzerFuerTeam, hatFeierGesehen } from "@/lib/feier/feier-gesehen";
+import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
 
 /** Ansichten, in denen gespielt oder aufgestellt wird: dort stoert die Feier. */
@@ -33,6 +34,8 @@ export function useFeierAutoOeffnen(input: {
 
   useEffect(() => {
     if (readOnly || !activeManagerTeamId || NICHT_STOEREN.has(activeView)) return;
+    // DIE BESTEN (26.12.): nach dem letzten Spieltag zuerst die Bestenliste, die Feier wartet auf Home.
+    if (activeView === "nachDemSpieltag" && zeigtDieBesten(gameState)) return;
     if (!getManualControlTeamIds(gameState).has(activeManagerTeamId)) return;
     const besitzer = feierBesitzerFuerTeam(gameState, activeManagerTeamId);
     if (!besitzer) return;

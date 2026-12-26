@@ -18,3 +18,46 @@ Chris, 26.12., wörtlich: „Ein Kalender in Wochen statt Tag für Tag? Ja, in W
 - Spieltag-Wochen ergeben sich aus dem Spielstand; niemand pflegt sie nach. `seasonState.kalender.erledigtBis` merkt nur die Halt-Wochen.
 - Ein gespielter Spieltag beendet die Pause davor. Wer Spieltag 1 oder den ersten Spieltag der Rückrunde bis zum Ende der Pause sperren will, muss das selbst tun (P4, P5).
 - Nie `seasonState.kalender` direkt lesen und keine neuen `GamePhase`-Werte.
+
+## Drei Karten (P7, `lib/foundation/drei-karten.ts`, nur Auswahl; Anzeige kommt mit P8)
+
+`dreiKartenFuer({ gameState, teamId, items, merker })`, `items` aus `buildGameInboxItems`. `null` ohne Kalender.
+
+- Höchstens eine Karte je Bereich: **Markt** (Angebote, Zusage zum Bestätigen, Vorvertrag, Selbstangebot), **Mannschaft** (Kabinen-Briefe, Auflösungswunsch, Trainingswünsche als ein Anliegen), **Verein/Welt** (übrige Briefe, Sponsor, Kredit, Marketing, offene oder geschenkte Truhe).
+- **Außerhalb, melden sich wie bisher:** Pflicht-Briefe, alles, was den Spieltag aufhält (Verletzung, Sperre, ungelesene Zusage), Berichte, Aufstellung und andere Routine. Delegierte Bereiche und KI-Teams bekommen dafür keine Karte.
+- **Der Rest liegt still im Postfach** (`still`); die Auswahl bucht und liest nichts.
+- **Kein Nachrücken:** den `merker` je Team aufheben und zurückgeben. Ein Platz, der in der Woche schon eine Karte hatte, bleibt nach der Antwort leer. P8 muss ihn speichern (raumsicher, je Team), sonst rückt nach jeder Antwort die nächste nach.
+- **Reihenfolge je Bereich** (Vorschlag, ungemessen): ablaufende Frist zuerst, dann die Tabelle `RANG` im Modul, bei Angeboten das größere.
+- Die Karte trägt nur den Verweis auf die Meldung. Vor der Wahl zeigt die Anzeige nur Taten (`docs/regeln/ereignisse.md`, 23.12.).
+- Neue Art von Anliegen: in `ausMeldung` eintragen, sonst bleibt sie still im Postfach. Neue Ereignis-Briefe zählen von selbst.
+
+## Truhen für Heldentaten (26.12., Paket P11)
+
+Chris, 26.12., zu den Ideen 1 bis 6, wörtlich: „alles mit rein!“
+
+- Zusätzlich zu den Ruhm-Truhen: eine **Sensation** (`lib/season/sensation.ts`, dieselbe Funktion wie der Arenabote) bringt einen Gutschein für eine Eisentruhe, ein **Derbysieg** (`derbyAm`) einen für eine Holztruhe. Der Anlass steht auf der Truhe.
+- Ein **gehaltenes Versprechen** (Einsätze oder Rolle) bringt einen für eine Holztruhe, je Spieler einmal je Saison, gebucht beim Spieltagswechsel nach der Abrechnung. Das zugesagte Vertragsgespräch zählt nicht: jedes Angebot erfüllt es.
+- Nur Spiele mit Saisonkalender. Nie für Geld, KI-Klubs gleich. Sensation und Derby werden gebucht, wenn beide Disziplinen des Spieltags stehen (`lib/ausruestung/ausruestung-helden.ts`).
+- Gemessen am 26.12. am laufenden Spiel (12 Spieltage, 40 Teams): 14 Sensationen und 24 Derbysiege, rund 1,6 zusätzliche Truhen je Team und Saison (hochgerechnet, ohne Versprechen).
+
+## Gemeinsame Halte (P3, `lib/season/kalender-halt.ts`)
+
+Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche dieser Woche an die KI abgegeben hat. Allein genügt ein Klick, ohne Klick geht nie etwas weiter. Bildschirme dazu gibt es noch nicht (P4 bis P6).
+
+- `kalenderHaltStand(gameState, raum?)`: `null` = gerade kein Halt. Sonst `woche`, `menschen` (`name`, `teamIds`, `status` fertig | offen | delegiert, `offline`), `wartetAuf`, `gesperrt` (`"draft"`). Rein, läuft im Browser und auf dem Server.
+- Schreiben nur über `POST /api/kalender/fertig` (`saveId`, `teamId`, `wocheNr`, `fertig`, dazu der Raum-Kontext). Antwort `weiter`, `wartetAuf`; 409 `woche_vorbei`, `draft_laeuft`, `kein_halt`.
+- Was beim Ende einer Woche passieren soll (P4 bis P6), hängt an `weiter: true` aus `meldeKalenderFertig`, nie an einem eigenen zweiten Weg.
+- Gemerkt je Team in `seasonState.kalender.fertig` (übersteht Neuladen, Wiederverbinden, neuen Raum).
+- Mensch = im Raum der Sitz; Teams eines Menschen, der nicht im Raum sitzt, zählen als abwesend und halten ohne Delegation auf. Ein Raum hat heute zwei Sitze, ein dritter Mensch zählt also als abwesend.
+- Bereiche je Woche (`bereicheDerWoche`): Preseason 1 Vorstand + Sponsor, 2 Käufe/Verträge, 3 Training + Gebäude + Kapitän; Winterpause Käufe/Verträge; Postseason 1 Taktik, 2 alle Bereiche (nur Voll KI wird nicht abgewartet), 3 Käufe/Verträge.
+- Solange der Startdraft offen ist, endet keine Woche. Ein noch offenes Playoff sperrt Postseason Woche 1 nicht (Aufgabe P6).
+
+## Assistentin für die Routine (P12, `lib/assistent/`)
+
+Ausbau der Delegation, nur Spiele mit Kalender. Der Mensch setzt je Team Grenzen: Gebäude reparieren bis X C je Woche, auslaufende Verträge bis X C Gehalt für Y Saisons verlängern, „Müde trainieren leicht“ (ab „überlastet“, 50). Ohne Vorgaben tut sie nichts.
+
+- Sie hilft nur in Bereichen, die der Mensch **selbst** führt; an die KI abgegebene fasst sie nicht an.
+- Gleiche Dienste und Phasen-Riegel wie der Mensch (Reparieren also nur im Management-Fenster zwischen den Saisons), nur Wissen aus dessen Dialogen.
+- Grenzfälle bleiben beim Menschen: Gehalt über der Grenze, fremde Angebote, Abschiedsgedanken, Ablehnung, Gehaltsbudget, Apron, „lohnt sich nicht“.
+- Sie läuft nach jedem gewerteten Spieltag und jeder Woche ohne Spiel, **nie beim Klick auf eine Vorgabe** (nur die Trainingsregel wirkt sofort, sie ist umkehrbar). Wer eine Stufe selbst setzt, behält recht, bis der Spieler wieder frisch ist.
+- Anzeige bis P8 bei der Delegation (Einstellungen). Texte aus `assistent-stand.ts` (`erledigtZeilen`, `assistentinSatz`), damit die Startseite dasselbe sagt. Schreibweg `POST /api/assistent`.

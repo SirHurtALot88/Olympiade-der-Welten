@@ -59,7 +59,9 @@ describe("Spielstände: Urheber wird festgeschrieben", () => {
     expect(repository.match(/createdBy: resolveCreatingOwnerId\(ownerId\)/g)?.length).toBe(3);
     // Und der Service reicht die Session-Identität dorthin durch.
     expect(service).toContain("seedData: loadSeedData(),\n        ownerId,");
-    expect(service).toContain("seedData: loadFreshSeasonOneSeedData(),\n        ownerId: input?.ownerId,");
+    // Der frische Season-1-Stand passt die Spieler vor dem Anlegen an (Werkstatt), deshalb eine Variable.
+    expect(service).toContain("const seedData = loadFreshSeasonOneSeedData();");
+    expect(service).toContain("seedData,\n        ownerId: input?.ownerId,");
   });
 
   it("benennt ohne Login den einen lokalen Benutzer statt niemanden", () => {

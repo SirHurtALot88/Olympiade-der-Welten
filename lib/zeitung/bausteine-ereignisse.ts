@@ -44,6 +44,7 @@ const PAPIER: Record<ReturnType<typeof papierStufe>, string> = {
   mitte: "zum Mittelfeld",
   hinten: "zur hinteren Hälfte des Feldes",
   ende: "zum letzten Viertel des Feldes",
+  letzte: "zu den Allerletzten im Feld",
 };
 
 function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
@@ -301,7 +302,7 @@ function stichelMeldung(lage: Lage, f: Stichelei, weitere: Stichelei[], punkte: 
 
 /**
  * K04: was ein Klub öffentlich geantwortet hat. Nur diese Antworten, weil ihr Brief selbst sagt, dass alle sie hören:
- * L19 „sticheln“ (Kampfansage), T22 „sticheln“ und „protest“ (Schiri), T10 „stuetzen“ (Kapitän).
+ * L19 „sticheln“ (Kampfansage), T22 „sticheln“ und „protest“ (Schiri), T10 „stuetzen“ (Kapitän), T32 „ring“ (Schaukampf), T33 „feiern“.
  */
 function k04Oeffentlich({ lage, eigene }: Umfeld): Kandidat[] {
   const gs = lage.saison.gameState;
@@ -337,6 +338,19 @@ function k04Oeffentlich({ lage, eigene }: Umfeld): Kandidat[] {
                 text: [satz`Die Rote Karte gegen ${P.n} will man ${K.bei} nicht hinnehmen. Am Ergebnis ändert das Schreiben an die Liga nichts.`],
                 bild: P.bild,
               },
+      });
+    } else if ((e.katalogNr === "T32" && option === "ring") || (e.katalogNr === "T33" && option === "feiern")) {
+      const Q = e.partnerId ? lage.saison.spieler(e.partnerId) : null;
+      if (!P || !Q) continue;
+      const ring = e.katalogNr === "T32";
+      faelle.push({
+        punkte: ring ? 46 : 36,
+        klubs: [K.id],
+        spieler: [P.id, Q.id],
+        baue: () =>
+          ring
+            ? { titel: satz`${P.n} gegen ${Q.n}, drei Runden.`, text: [satz`${K.Nom} ${K.v("lässt", "lassen")} den Krach zwischen ${P.n} und ${Q.n} im Ring austragen. Gewertet wird nichts, gesehen haben es trotzdem viele.`], bild: P.bild }
+            : { titel: satz`${P.n} und ${Q.n}: Das hält.`, text: [satz`${K.Nom} ${K.v("feiert", "feiern")} das eigene Gespann ${P.n} und ${Q.n}, mit Foto und allem.`], bild: P.bild },
       });
     } else if (e.katalogNr === "T10" && option === "stuetzen" && P) {
       const jetzt = bester(auftritteVon(lage, P.id));

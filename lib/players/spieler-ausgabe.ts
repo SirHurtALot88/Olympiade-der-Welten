@@ -6,7 +6,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 /** Nummer der Ausgabe, mit der ein neues Spiel beginnt. Zaehlt hoch, wenn eine neue Ausgabe freigeschaltet wird. */
-export const SPIELER_AUSGABE_AKTUELL = 1;
+export const SPIELER_AUSGABE_AKTUELL = 2;
 
 /** Spielstaende ohne Stempel sind vor der Einfuehrung der Ausgaben begonnen worden, also mit Ausgabe 1. */
 export function spielerAusgabeFuer(gameState: Pick<GameState, "seasonState">): number {

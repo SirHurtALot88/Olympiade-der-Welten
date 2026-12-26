@@ -5,6 +5,7 @@ import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
+import { bucheVersprechenTruhen } from "@/lib/ausruestung/ausruestung-helden";
 import { menschenNachSpieltag } from "@/lib/season/menschen-nach-spieltag";
 import { formLenkungFuerSpieltag } from "@/lib/morale/form-lenken";
 import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
@@ -39,6 +40,7 @@ import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-s
 import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
 import { bauKiGeldBeiSpieltagsabschluss } from "@/lib/ai/ki-geld-bau";
 import { bauKiArenaBeiSpieltagsabschluss } from "@/lib/arena/arena-ki";
+import { fuehreAssistentAus } from "@/lib/assistent/assistent-lauf";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { fuehreKiFruehVerlaengerungenAus } from "@/lib/contracts/ki-frueh-verlaengerung";
 import { reevaluateAiTrainingModesForMatchday } from "@/lib/ai/ai-training-mode-reevaluation-service";
@@ -512,7 +514,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
   });
   // MARKETING-AKTIONEN (26.12., lib/marketing/marketing-aktionen-takt.ts): KI-Wahl, am Blockende Ausgleich Werbetopf. Ohne Wahl dieselbe Referenz.
-  const nextGameStateMarketing: GameState = marketingAktionenNachSpieltag(nextGameStateEreignisse, {
+  // TRUHEN FUER GEHALTENE VERSPRECHEN (26.12., P11, lib/ausruestung/ausruestung-helden.ts): nach der Abrechnung der Zusagen. Ohne Kalender dieselbe Referenz.
+  const nextGameStateVersprechen: GameState = bucheVersprechenTruhen(nextGameStateEreignisse, prepared.currentMatchdayId);
+  const nextGameStateMarketing: GameState = marketingAktionenNachSpieltag(nextGameStateVersprechen, {
     saveId: prepared.saveId,
     gewertet: spieltagNr,
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
@@ -596,6 +600,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     } catch {
       // Ein Fehlschlag darf den Spieltagswechsel niemals kippen — der Wechsel ist
       // bereits persistiert. Ohne Neubewertung bleibt der bisherige Modus stehen.
+    }
+    // ASSISTENT FUER DIE ROUTINE (26.12., P12, lib/assistent/): Menschen-Teams mit Vorgaben (nur Spiele mit Saisonkalender); wie die
+    // Neubewertung oben VOR allem, was den Trainingsmodus liest. Ohne Vorgaben ein No-Op.
+    try {
+      fuehreAssistentAus({ saveId: save.saveId, persistence });
+    } catch (error) {
+      console.warn("[assistent] beim Abschluss uebersprungen:", error);
     }
     // KI-REHA IM LAUFENDEN SPIEL (21.11., docs/design/ki-schonung-reha-analyse-21-11.md R4): die KI baut Gebaeude
     // sonst nur in der Preseason, und der Reha-Score haengt an Vorsaison-Verletzungen. Hier prueft jedes KI-Team

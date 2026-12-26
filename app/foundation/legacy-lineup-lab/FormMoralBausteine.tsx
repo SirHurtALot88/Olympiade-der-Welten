@@ -133,7 +133,7 @@ export function WarumBlock({
         <span>Zusammen</span>
         <b className={`t ${a.gesamtPct > 0 ? "bc-plus" : a.gesamtPct < 0 ? "bc-minus" : ""}`}>{vz(a.gesamtPct)} % {a.pfad === "legacy" ? "auf den Spielerwert" : "auf die Eignung"}</b>
       </div>
-      <p className="fm-leise fm-hinweis">Form verschiebt den Wert nur leicht — {ZAHL.format(2)} % bei „heiß“ sind keine Gamechanger.{a.pfad === "legacy" ? " Die Moral wirkt in dieser Wertung stärker (bis +8 % / −10 %)." : ""}</p>
+      <p className="fm-leise fm-hinweis">{a.mehrGewicht ? "Form zählt hier spürbar: „heiß“ bringt gut 4 %, „eiskalt“ kostet ebenso viel." : `Form verschiebt den Wert nur leicht — ${ZAHL.format(2)} % bei „heiß“ sind keine Gamechanger.`}{a.pfad === "legacy" ? " Die Moral wirkt in dieser Wertung stärker (bis +8 % / −10 %)." : ""}</p>
       {onProfil ? (
         <button type="button" className="bc-btn bc-btn--klein" onClick={onProfil}>
           Form-Verlauf im Profil

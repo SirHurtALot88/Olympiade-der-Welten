@@ -9,7 +9,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
-import { bucheBeziehungPaar, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
+import { bucheBeziehungPaar, narbeAbbauen, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { listbar, verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
@@ -122,7 +122,10 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
     } else if (f.art === "beziehung") {
       let beziehungen = spielerBeziehungenVon(stand);
       if (beziehungen) {
-        for (const p of f.paare) beziehungen = bucheBeziehungPaar(beziehungen, p.a, p.b, { laufend: p.punkte }, { laufend: p.punkte });
+        for (const p of f.paare) {
+          beziehungen = bucheBeziehungPaar(beziehungen, p.a, p.b, { laufend: p.punkte, ...(p.narbe ? { narbe: p.narbe } : {}) }, { laufend: p.punkte });
+          if (p.narbeWeniger) beziehungen = narbeAbbauen(narbeAbbauen(beziehungen, p.a, p.b, p.narbeWeniger), p.b, p.a, p.narbeWeniger);
+        }
         stand = { ...stand, seasonState: { ...stand.seasonState, spielerBeziehungen: beziehungen } };
       }
     } else if (f.art === "kapitaen") {
@@ -221,12 +224,15 @@ export function beantworteEreignis(
   }
   const wirkung = wirkungFuer(gameState, eintrag, option);
   const zusageFolge = wirkung.find((f) => f.art === "zusage");
-  const wort = zusageFolge?.art === "zusage" ? wortGewicht(gameState, eintrag.teamId, zusageFolge, wirkung, input.von) : null;
+  // Die Merkliste ("holen" mit Ziel Angebot) ist kein Wort: ihr Abzug wird nicht verdoppelt (M6).
+  const nurWunsch = zusageFolge?.art === "zusage" && zusageFolge.kabine?.art === "holen" && zusageFolge.kabine.ziel === "angebot";
+  const wort = zusageFolge?.art === "zusage" && !nurWunsch ? wortGewicht(gameState, eintrag.teamId, zusageFolge, wirkung, input.von) : null;
   const wetteFolge = wirkung.find((f) => f.art === "wette");
   const beantwortet: EreignisEintrag = {
     ...eintrag,
     ...(wetteFolge && wetteFolge.art === "wette" ? { wette: { ...wetteFolge.wette, status: "offen" as const } } : {}),
-    antwort: { optionId: option.id, von: input.von, spieltag, wirkung, ...(option.geste ? { geste: option.geste } : {}) },
+    // Gezeigt = gebucht: am beantworteten Brief steht derselbe Wortbruch-Betrag wie in der Zusage.
+    antwort: { optionId: option.id, von: input.von, spieltag, wirkung: wort ? wirkung.map((f) => (f === zusageFolge ? { ...f, gebrochen: wort.gebrochen } : f)) : wirkung, ...(option.geste ? { geste: option.geste } : {}) },
     ...(zusageFolge && zusageFolge.art === "zusage"
       ? {
           zusage: {
@@ -238,6 +244,7 @@ export function beantworteEreignis(
             ...wort,
             ...(zusageFolge.bedingung ? { bedingung: zusageFolge.bedingung } : {}),
             ...(zusageFolge.verloren != null ? { verloren: zusageFolge.verloren } : {}),
+            ...(zusageFolge.kabine ? { kabine: zusageFolge.kabine } : {}),
             ...(zusageFolge.disziplinId ? { disziplinId: zusageFolge.disziplinId, disziplinName: zusageFolge.disziplinName } : {}),
             ...zusageZeitraum(gameState, eintrag.teamId, zusageFolge, spieltag),
             status: "offen" as const,

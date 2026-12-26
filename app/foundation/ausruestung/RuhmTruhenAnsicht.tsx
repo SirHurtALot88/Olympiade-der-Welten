@@ -417,8 +417,7 @@ export default function RuhmTruhenAnsicht({
               const info =
                 k.gutscheine > 0 ? (
                   <b>
-                    {k.gutscheine} Gutschein{k.gutscheine > 1 ? "e" : ""} liegt
-                    bereit
+                    {k.gutscheine} {k.gutscheine > 1 ? "Gutscheine liegen" : "Gutschein liegt"} bereit
                   </b>
                 ) : s.grund === "kein_ruhm" ? (
                   <>
@@ -451,6 +450,11 @@ export default function RuhmTruhenAnsicht({
                     <TruheBild
                       art={aufOn && s.aufwerten ? s.aufwerten.ziel : k.art}
                     />
+                    {k.anlass ? (
+                      <span className="anlass" data-testid={`anlass-${k.art}`} title={k.anlass}>
+                        {k.anlass}
+                      </span>
+                    ) : null}
                   </div>
                   <h3>{k.name}</h3>
                   <div className="preis">
@@ -670,6 +674,20 @@ export default function RuhmTruhenAnsicht({
             ))}
           </div>
           <div className="kal">
+            {sicht.heldentaten ? (
+              <div className="kz" data-testid="kz-heldentaten">
+                <span className="ic">
+                  <Ic name="ruhm" />
+                </span>
+                <div>
+                  <b>
+                    Heldentaten <span className="marke neu">neu</span>
+                  </b>
+                  <small>Sensation: Eisentruhe. Derbysieg oder gehaltenes Versprechen: Holztruhe. Der Anlass steht auf der Truhe.</small>
+                </div>
+                {lohn("eisen", "holz")}
+              </div>
+            ) : null}
             {sicht.regel2 ? (
               <>
                 <div className="kz">

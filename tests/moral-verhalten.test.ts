@@ -1,11 +1,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { computeCompositeSellScore } from "@/lib/ai/ai-composite-sell-score";
+import { buildTeamPlayerTrainingLoadPlans } from "@/lib/ai/ai-player-training-load-service";
 import type { GameState, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
-import { moralTrainingsFaktor, wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
-import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
+import { kiAnsprachen } from "@/lib/morale/ansprache";
+import { moralTrainingsErklaerung, moralTrainingsFaktor, wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
+import { assessPlayerMorale, getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
+import { pflegeAufstellungsZug, pflegeFall, WECHSEL_PFLEGE } from "@/lib/morale/wechsel-pflege";
 import { MENSCHEN_TEILE } from "@/lib/resolve/menschen-regel";
 import { menschenMoralVerhalten, wunschSchwelle, WECHSELWUNSCH_NR } from "@/lib/season/menschen/moral-verhalten";
 import { baueTrainingsZielKontext, berechneSpieltagsZuwachs, bestimmeTrainingsZiel, hatVollenAttributbogen } from "@/lib/training/spieltag-training";
@@ -118,6 +121,22 @@ describe("Trainingsertrag und Hilfe fuer Junge", () => {
   });
 });
 
+describe("Zerlegung fuer die Trainingsseite", () => {
+  it("dieselben Faktoren wie die Buchung, dazu eigene Moral und die Erfahrenen, die wirken", () => {
+    const [a, b, c] = KADER[TEAM_A]!.slice(5) as [string, string, string];
+    const gs = mitMoral({}, { [a]: 70, [b]: 95, [c]: 40 });
+    const jung = KADER[TEAM_A]![0]!;
+    const e = moralTrainingsErklaerung(gs, jung, TEAM_A, "md-4")!;
+    expect(e.gesamt).toBe(faktor(gs, jung).gesamt);
+    expect(e).toMatchObject({ jung: true, eigeneMoral: 60, erfahrene: [b, a] });
+    expect(e.erfahrenenSumme).toBeGreaterThan(0);
+    expect(moralTrainingsErklaerung(gs, KADER[TEAM_A]![3]!, TEAM_A, "md-4")!.jung).toBe(false);
+    // Ohne Moralstand dieses Spielers in diesem Team oder ohne Regel gibt es keine Zeile.
+    expect(moralTrainingsErklaerung(gs, jung, TEAM_B, "md-4")).toBeNull();
+    expect(moralTrainingsErklaerung(BASIS, jung, TEAM_A, "md-4")).toBeNull();
+  });
+});
+
 describe("Wechselwunsch", () => {
   const ichA = () => KADER[TEAM_A]![0]!;
   const ichB = () => KADER[TEAM_B]![0]!;
@@ -185,5 +204,77 @@ describe("Wechselwunsch", () => {
       } as never);
     expect(wert(gs).components.wechselwunsch).toBeGreaterThan(0);
     expect(wert(BASIS).components.wechselwunsch).toBe(0);
+  });
+});
+
+describe("Wechsel-Pflege (Teil wechsel-pflege)", () => {
+  const mitPflege = (gs: GameState): GameState => ({
+    ...gs,
+    seasonState: { ...gs.seasonState, menschenRegel: { ...gs.seasonState.menschenRegel!, teile: ["moral-verhalten", "gespraech", "wechsel-pflege"] } },
+  });
+  const tag = (gs: GameState, n: number) => menschenMoralVerhalten(gs, { saveId: "s", matchdayId: `md-${n}`, gewertet: n, naechster: n + 1 });
+  /** Spieler eines Teams, staerkster zuerst. */
+  const nachStaerke = (team: string) =>
+    [...KADER[team]!].sort((a, b) => {
+      const wert = (id: string) => getPlayerRosterStrength(BASIS.players.find((p) => p.id === id)!, BASIS.rosters.find((r) => r.playerId === id));
+      return wert(b) - wert(a) || a.localeCompare(b);
+    });
+  const stark = (team: string) => nachStaerke(team)[0]!;
+  const schwach = (team: string) => nachStaerke(team).at(-1)!;
+  const mitWunsch = (ids: () => string[]) => {
+    let gs = mitPflege(BASIS);
+    for (const n of [1, 2, 3]) gs = tag(mitMoral({}, Object.fromEntries(ids().map((id) => [id, 25])), gs), n);
+    return gs;
+  };
+
+  it("der Wunsch faellt schon ab Schwelle + 4 weg, ohne den Teil erst ab + 8, und kommt nicht sofort wieder", () => {
+    const id = () => KADER[TEAM_A]![0]!;
+    const knapp = (basis: GameState) => {
+      let gs = basis;
+      for (const n of [1, 2, 3]) gs = tag(mitMoral({}, { [id()]: 25 }, gs), n);
+      return tag(mitMoral({}, { [id()]: 45 }, gs), 4);
+    };
+    expect(wechselwunschAktiv(knapp(BASIS), id(), TEAM_A)).toBe(true);
+    let gs = knapp(mitPflege(BASIS));
+    expect(wechselwunschAktiv(gs, id(), TEAM_A)).toBe(false);
+    // Abwechselnd knapp drunter und knapp drueber: kein Hin und Her.
+    for (const n of [5, 6, 7, 8, 9, 10]) {
+      gs = tag(mitMoral({}, { [id()]: n % 2 ? 38 : 45 }, gs), n);
+      expect(wechselwunschAktiv(gs, id(), TEAM_A)).toBe(false);
+    }
+  });
+
+  it("nur KI-Klubs kuemmern sich: den Starken halten, den Schwaechsten ziehen lassen; Menschen nie", () => {
+    const gs = mitWunsch(() => [stark(TEAM_B), schwach(TEAM_B), stark(TEAM_A)]);
+    expect(pflegeFall(gs, TEAM_B, stark(TEAM_B))).toBe("halten");
+    expect(pflegeFall(gs, TEAM_B, schwach(TEAM_B))).toBe("ziehen-lassen");
+    expect(pflegeFall(gs, TEAM_A, stark(TEAM_A))).toBeNull();
+    expect(pflegeAufstellungsZug(gs, TEAM_B, stark(TEAM_B), "md-4")).toBe(WECHSEL_PFLEGE.einsatzZug);
+    expect(pflegeAufstellungsZug(gs, TEAM_B, schwach(TEAM_B), "md-4")).toBe(0);
+    expect(pflegeAufstellungsZug(gs, TEAM_A, stark(TEAM_A), "md-4")).toBe(0);
+    const verkauf = (id: string) =>
+      computeCompositeSellScore({
+        gameState: gs,
+        saveId: "s",
+        teamId: TEAM_B,
+        player: gs.players.find((p) => p.id === id)!,
+        roster: gs.rosters.find((r) => r.playerId === id)!,
+      } as never).components.wechselwunsch;
+    expect(verkauf(schwach(TEAM_B))).toBe(WECHSEL_PFLEGE.verkaufGewicht);
+    expect(verkauf(stark(TEAM_B))).toBeLessThan(WECHSEL_PFLEGE.verkaufGewicht);
+  });
+
+  it("die Ansprache geht zuerst an den Unzufriedenen, den der Klub halten will", () => {
+    const stand = mitPflege(mitMoral({ [TEAM_B]: 75 }, { [stark(TEAM_B)]: 30 }));
+    const nachher = kiAnsprachen(stand, { matchdayId: "md-4", auchDelegierte: false, legtAngebotVor: () => false });
+    expect(nachher.seasonState.ansprachen!.find((e) => e.teamId === TEAM_B)!.playerId).toBe(stark(TEAM_B));
+  });
+
+  it("ein Unzufriedener trainiert im KI-Klub nicht hart", () => {
+    const stand = mitMoral({ [TEAM_B]: 75 }, { [stark(TEAM_B)]: 30 });
+    const modus = (gs: GameState) =>
+      buildTeamPlayerTrainingLoadPlans({ gameState: gs, teamId: TEAM_B, teamBaselineIntensity: "hard" }).find((p) => p.playerId === stark(TEAM_B))!.selectedMode;
+    expect(modus(stand)).toBe("hart");
+    expect(modus(mitPflege(stand))).not.toBe("hart");
   });
 });

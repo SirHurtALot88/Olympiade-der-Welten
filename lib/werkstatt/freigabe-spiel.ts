@@ -15,6 +15,7 @@ import { buildPlayerPotentialRecordsForSave } from "@/lib/progression/player-pot
 import { ergaenzeWerkstattBeziehungen } from "@/lib/resolve/lore-beziehungen-regel";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { aktiveFreigaben, leseFreigaben, type Freigabe } from "@/lib/werkstatt/freigabe-ablage";
+import { spielerMitAenderungen } from "@/lib/werkstatt/bestand-anwenden";
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { werkstattWirtschaft } from "@/lib/werkstatt/rechnung";
 import { WERKSTATT_ATTRIBUTE, type WerkstattPotenzial } from "@/lib/werkstatt/typen";
@@ -69,7 +70,16 @@ export function figurAlsSpieler(f: Freigabe): Player {
   return enrichPlayerDerivedStats(attachPlayerPortraitPath(applyLeagueDisciplineRatingsToPlayer(roh, new Map([[roh.id, eignung]]))));
 }
 
-/** Frischer Grundstand plus freigeschaltete Figuren samt Grundwerten und Ausgabe-Nummer. Ohne Freigaben dieselbe Referenz. */
+/** Vorhandene Spieler mit den freigeschalteten Änderungen; alle anderen bleiben dieselben Objekte. */
+export function mitGeaendertenSpielern(players: Player[], ablage = leseFreigaben()): Player[] {
+  const aenderungen = ablage.bestand ?? {};
+  return players.map((p) => (aenderungen[p.id] ? spielerMitAenderungen(p, aenderungen[p.id]!.aenderungen) : p));
+}
+
+/**
+ * Frischer Grundstand plus freigeschaltete Figuren und Änderungen an vorhandenen Spielern, samt Grundwerten und
+ * Ausgabe-Nummer. Ohne Freigaben dieselbe Referenz.
+ */
 export function mitFreigeschaltetenFiguren(gameState: GameState): GameState {
   const ablage = leseFreigaben();
   const vorhanden = new Set(gameState.players.flatMap((p) => [p.id, p.name]));
@@ -77,12 +87,20 @@ export function mitFreigeschaltetenFiguren(gameState: GameState): GameState {
     .filter((f) => !vorhanden.has(f.playerId) && !vorhanden.has(f.name))
     .map(figurAlsSpieler);
   const seasonState = ablage.stand > 0 ? { ...gameState.seasonState, spielerAusgabe: SPIELER_AUSGABE_AKTUELL + ablage.stand } : gameState.seasonState;
-  if (neu.length === 0) return { ...gameState, seasonState };
+  const players = mitGeaendertenSpielern(gameState.players, ablage);
+  const geaendert = players.filter((p, i) => p !== gameState.players[i]);
+  if (neu.length === 0 && geaendert.length === 0) return { ...gameState, seasonState };
+  const ids = new Set(geaendert.map((p) => p.id));
   return {
     ...gameState,
     seasonState,
-    players: [...gameState.players, ...neu],
-    playerBaselines: [...(gameState.playerBaselines ?? []), ...createPlayerBaselinesForPlayers(neu, { source: "import" })],
+    players: [...players, ...neu],
+    // Die Grundwerte müssen mit: das neue Spiel setzt jeden Spieler auf sie zurück.
+    playerBaselines: [
+      ...(gameState.playerBaselines ?? []).filter((b) => !ids.has(b.playerId)),
+      ...createPlayerBaselinesForPlayers(geaendert, { source: "seed" }),
+      ...createPlayerBaselinesForPlayers(neu, { source: "import" }),
+    ],
   };
 }
 
@@ -111,9 +129,13 @@ function beziehungsPaare(figuren: Freigabe[], spielerIds: ReadonlySet<string>): 
  */
 export function vollendeWerkstattFiguren(saveId: string, gameState: GameState): GameState {
   const spielerIds = new Set(gameState.players.map((p) => p.id));
-  const figuren = aktiveFreigaben().filter((f) => spielerIds.has(f.playerId));
-  if (figuren.length === 0) return gameState;
-  const start = new Map(figuren.flatMap((f) => (f.werte.start ? [[f.playerId, f.werte.start] as const] : [])));
+  const ablage = leseFreigaben();
+  const figuren = aktiveFreigaben(ablage).filter((f) => spielerIds.has(f.playerId));
+  const start = new Map([
+    ...figuren.flatMap((f) => (f.werte.start ? [[f.playerId, f.werte.start] as const] : [])),
+    ...Object.entries(ablage.bestand ?? {}).flatMap(([id, b]) => (b.aenderungen.start && spielerIds.has(id) ? [[id, b.aenderungen.start] as const] : [])),
+  ]);
+  if (figuren.length === 0 && start.size === 0) return gameState;
 
   const playerLifecycle = gameState.playerLifecycle?.map((l) => {
     const s = start.get(l.playerId);

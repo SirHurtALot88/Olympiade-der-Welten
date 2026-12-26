@@ -8,11 +8,18 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
-import { gibAnsprache, kiAnsprachen } from "@/lib/morale/ansprache";
+import { gibAnsprache, kiAnsprachen, reicheVersprechenNach } from "@/lib/morale/ansprache";
 import { ROLLEN_VERSPRECHEN_QUELLE } from "@/lib/market/kaderrolle";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
 import { buildPlayerDemands } from "@/lib/morale/player-demands-service";
-import { merkeVertragsGespraech, pruefeZusageAngebot } from "@/lib/morale/versprechen";
+import {
+  merkeVertragsGespraech,
+  moeglicheVersprechen,
+  offeneVersprechenTexte,
+  pruefeZusageAngebot,
+  versprechenAngebotText,
+  versprechenMoralGebucht,
+} from "@/lib/morale/versprechen";
 import { kiHaeltWort, versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
 
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
@@ -138,6 +145,39 @@ describe("Versprechen: mehr Einsätze", () => {
     expect(gibAnsprache(gs, { teamId: "M", playerId: "p1", ton: "loben", versprechen: "einsaetze" }).ok).toBe(false);
     const ohne = gibAnsprache(gs, { teamId: "M", playerId: "p1", ton: "loben" });
     expect(ohne.ok && ereignisEintraege(ohne.gameState)).toEqual([]);
+  });
+});
+
+describe("Versprechen: Zeile im Profil", () => {
+  it("zur Wahl steht nur Erfüllbares, mit Zusage und Frist, ohne Wirkung", () => {
+    const plaene = moeglicheVersprechen(spielstand(), "M", "p1");
+    expect(plaene.map((p) => p.art)).toContain("einsaetze");
+    expect(versprechenAngebotText(plaene.find((p) => p.art === "einsaetze")!).satz).toBe("3 Einsätze bis Spieltag 7");
+    expect(moeglicheVersprechen(spielstand({ vertrag: 3 }), "M", "p1").map((p) => p.art)).not.toContain("vertrag");
+    expect(moeglicheVersprechen(spielstand({ verletzt: true }), "M", "p1").map((p) => p.art)).toEqual(["vertrag"]);
+    expect(moeglicheVersprechen(spielstand({ teile: ["gespraech"] }), "M", "p1")).toEqual([]);
+  });
+
+  it("nach der Ansprache nachgereicht: dasselbe Ergebnis wie zusammen, höchstens einmal, nur an denselben Spieler", () => {
+    const gesprochen = gibAnsprache(spielstand(), { teamId: "M", playerId: "p1", ton: "loben" });
+    if (!gesprochen.ok) throw new Error(gesprochen.meldung);
+    expect(reicheVersprechenNach(gesprochen.gameState, { teamId: "M", playerId: "p2", versprechen: "einsaetze" }).ok).toBe(false);
+    expect(reicheVersprechenNach(spielstand(), { teamId: "M", playerId: "p1", versprechen: "einsaetze" }).ok).toBe(false);
+    const nach = reicheVersprechenNach(gesprochen.gameState, { teamId: "M", playerId: "p1", versprechen: "einsaetze" });
+    if (!nach.ok) throw new Error(nach.meldung);
+    const zusammen = versprich(spielstand(), "einsaetze");
+    expect(moral(nach.gameState, "p1")).toBe(moral(zusammen, "p1"));
+    expect(nach.gameState.seasonState.ansprachen).toEqual(zusammen.seasonState.ansprachen);
+    expect(zusageVon(nach.gameState)).toEqual(zusageVon(zusammen));
+    expect(versprechenMoralGebucht(nach.gameState, "M", "p1", "einsaetze")).toBe(5);
+    expect(offeneVersprechenTexte(nach.gameState, "M", "p1")).toEqual(["0 von 3 Einsätzen bis Spieltag 7"]);
+    expect(reicheVersprechenNach(nach.gameState, { teamId: "M", playerId: "p1", versprechen: "vertrag" }).ok).toBe(false);
+  });
+
+  it("an der Grenze 100 wird nur gezeigt, was wirklich ankam", () => {
+    const gs = versprich(spielstand({ moral: 96 }), "einsaetze");
+    expect(moral(gs, "p1")).toBe(100);
+    expect(versprechenMoralGebucht(gs, "M", "p1", "einsaetze")).toBe(1);
   });
 });
 

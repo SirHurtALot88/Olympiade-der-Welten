@@ -7,7 +7,10 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { zerlegeFormAenderung } from "@/lib/lineups/nach-dem-spieltag";
 import {
   ANSPRACHE_TOENE,
+  anspracheFormNachSpieltag,
   anspracheHaltung,
+  anspracheHinweis,
+  anspracheOffen,
   anspracheWirkung,
   gibAnsprache,
   kiAnsprachen,
@@ -165,5 +168,41 @@ describe("Ansprache: KI-Klubs und Spieltag", () => {
   it("die Zerlegung nach dem Spieltag nennt die Ansprache einzeln", () => {
     const anteile = zerlegeFormAenderung({ vorher: 50, nachher: 58, eingesetzt: true, bremse: null, ueberlastung: null, ansprache: 4 });
     expect(anteile.map((a) => [a.id, a.wert])).toEqual([["leistung", 4], ["ansprache", 4]]);
+  });
+});
+
+describe("Ansprache: Hinweis vor der Wahl (Karte im Profil)", () => {
+  const spielerIn = (gs: GameState, id: string) => gs.players.find((p) => p.id === id)!;
+
+  it("„Ruhe geben“ sagt ab Form 50, dass es wenig bringt; wer sich daran stoert, liest weiter den Grund", () => {
+    const gut = spielstand({ form: 60 });
+    expect(anspracheHinweis(gut, "M", spielerIn(gut, "m-fleiss"), "ruhe")).toMatch(/^ist gut in Form, Ruhe bringt .+ wenig$/);
+    expect(anspracheHinweis(gut, "M", spielerIn(gut, "m-diva"), "ruhe")).toBe("fühlt sich übergangen");
+    const tief = spielstand({ form: 40 });
+    expect(anspracheHinweis(tief, "M", spielerIn(tief, "m-fleiss"), "ruhe")).toBe("nimmt die Pause hin");
+  });
+
+  it("derselbe Ton ein zweites Mal wird angekuendigt, ein schaedlicher Ton behaelt seinen Grund", () => {
+    const erste = gibAnsprache(spielstand(), { teamId: "M", playerId: "m-fleiss", ton: "klartext" });
+    expect(erste.ok).toBe(true);
+    if (!erste.ok) return;
+    const gs = { ...erste.gameState, matchdayState: { matchdayId: "md-2" } } as GameState;
+    expect(anspracheHinweis(gs, "M", spielerIn(gs, "m-fleiss"), "klartext")).toMatch(/^kennt .+ schon, wirkt schwächer$/);
+    expect(anspracheHinweis(gs, "M", spielerIn(gs, "m-diva"), "klartext")).toBe("verträgt keine Kritik");
+  });
+
+  it("die neutralen Saetze nennen den Preis und setzen das Pronomen ein", () => {
+    const fleiss = spieler("a", ["Diligent"]);
+    expect(anspracheHaltung({ ...fleiss, traitsPositive: [], gender: "f" }, "klartext").grund).toBe("schluckt die Ansage, aber es wurmt sie");
+    expect(anspracheHaltung(spieler("c", ["Diligent"], ["Diva"]), "klartext").grund).not.toContain("{");
+  });
+
+  it("offen nur vor dem gewerteten Spieltag und nur mit der Regel; das Formziel kommt zu einem Teil an", () => {
+    const gs = spielstand();
+    expect(anspracheOffen(gs)).toBe(true);
+    expect(anspracheOffen(spielstand({ teile: null }))).toBe(false);
+    expect(anspracheOffen({ ...gs, seasonState: { ...gs.seasonState, menschenGebucht: ["season-1:md-1"] } } as GameState)).toBe(false);
+    expect(anspracheFormNachSpieltag({ formziel: 5 })).toBe(1.5);
+    expect(anspracheFormNachSpieltag({})).toBe(0);
   });
 });

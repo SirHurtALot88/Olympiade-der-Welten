@@ -12,7 +12,7 @@ import { stempleAwardsBeimAnlegen } from "@/lib/awards/awards-regel";
 import { stempleMarketingBeimAnlegen } from "@/lib/marketing/marketing-regel";
 import { stempleKreditRegelBeimAnlegen } from "@/lib/finance/kredit-raten";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
-import { mitFreigeschaltetenFiguren, vollendeWerkstattFiguren } from "@/lib/werkstatt/freigabe-spiel";
+import { mitFreigeschaltetenFiguren, mitGeaendertenSpielern, vollendeWerkstattFiguren } from "@/lib/werkstatt/freigabe-spiel";
 import type {
   DelegationStufe,
   GameMode,
@@ -1120,6 +1120,7 @@ export function createRoomCoopSave(
     name: saveName,
     status: "archived",
     ownerId: input.hostOwnerId ?? null,
+    spielerAnpassen: mitGeaendertenSpielern,
   });
   const saved = persistence.saveSingleplayerState(created.saveId, prepared.gameState);
   return { saveId: saved.saveId, name: saved.name };
@@ -1145,7 +1146,7 @@ export function createSchnellstartSave(
     saveId,
     now: input.now,
   });
-  const created = persistence.createFreshSeasonOneSave({ saveId, name, ownerId: input.ownerId });
+  const created = persistence.createFreshSeasonOneSave({ saveId, name, ownerId: input.ownerId, spielerAnpassen: mitGeaendertenSpielern });
   // Ohne Menschen-Team gibt es keinen Einstieg in Schritten (wie bisher bei diesem Knopf).
   return persistence.saveSingleplayerState(
     created.saveId,
@@ -1185,6 +1186,7 @@ export function applyNewGameSetup(
     saveId,
     name: prepared.preview.saveName,
     ownerId,
+    spielerAnpassen: mitGeaendertenSpielern,
   });
   const saved = persistence.saveSingleplayerState(created.saveId, prepared.gameState);
   persistence.activateSave(saved.saveId, ownerId);

@@ -152,3 +152,35 @@
   .ein-kopf { flex-wrap: wrap; }
   .ein-reiter { flex-wrap: wrap; }
 }
+
+/* Assistentin (P12), nach dem Saison-Mockup Ansicht 3 */
+.ein-as-kopf { display: flex; gap: 0.8em; align-items: stretch; margin-bottom: 0.4em; padding-bottom: 0.7em; border-bottom: 1px solid var(--bc-linie); }
+.ein-as-portrait { width: 6.4em; height: 7.47em; flex: none; object-fit: cover; image-rendering: pixelated; border: 2px solid var(--bc-gold); border-radius: 8px; }
+.ein-as-kopf p { flex: 1; min-width: 0; margin: 0; display: flex; align-items: center; padding: 0.7em 0.9em; border-radius: 8px; background: var(--bc-flaeche-2); color: var(--bc-tinte); font-size: 1.15em; line-height: 1.35; }
+.ein-as-zeile { display: flex; align-items: center; justify-content: space-between; gap: 0.8em; min-height: 3.6em; padding: 0.3em 0; border-bottom: 1px solid var(--bc-linie); }
+/* Schriftgroesse wie im Mockup: die Spalte hat dafuer Platz. */
+.ein-as-zeile, .ein-as-fertig, .ein-as-offen { font-size: 1.12em; }
+.ein-as-zeile > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.ein-as-zeile b { font-size: 1.1em; color: var(--bc-creme); }
+.ein-as-zeile small { color: var(--bc-stumm); font-size: 0.86em; }
+.ein-as-regler { flex: none; display: flex; align-items: center; gap: 0.3em; }
+.ein-as-regler button { display: grid; place-items: center; padding: 0; line-height: 1; width: 2.2em; height: 2.2em; border-radius: 7px; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); color: var(--bc-tinte); font-size: 1.05em; font-weight: 700; }
+.ein-as-regler button:hover:not(:disabled) { border-color: var(--bc-creme); }
+.ein-as-regler button:disabled { opacity: 0.35; }
+.ein-as-regler output { min-width: 3.4em; text-align: center; font-size: 1.25em; font-weight: 700; color: var(--bc-creme); }
+.ein-as-sw { flex: none; width: 3.6em; height: 1.9em; padding: 0; cursor: pointer; }
+.ein-as-sw::after { top: 0.16em; left: 0.18em; width: 1.45em; height: 1.45em; }
+.ein-as-sw.an { background: #2e7d52; border-color: #2e7d52; }
+.ein-as-sw.an::after { transform: translateX(1.7em); background: #fff; }
+.ein-as-fertig, .ein-as-offen { display: flex; flex-direction: column; gap: 0.3em; margin-top: 0.6em; padding: 0.7em 0.9em; border-radius: 8px; border: 1px solid; }
+.ein-as-fertig { border-color: rgba(98, 211, 148, 0.35); background: rgba(98, 211, 148, 0.07); }
+.ein-as-fertig > b { font-size: 1.05em; color: var(--bc-creme); }
+.ein-as-fertig i { font-style: normal; font-weight: 700; color: var(--bc-gut); }
+.ein-as-offen { border-color: rgba(240, 195, 90, 0.35); background: rgba(240, 195, 90, 0.06); }
+.ein-as-offen > b { font-size: 1.05em; color: var(--bc-gold); }
+.ein-as-offen > div { display: flex; flex-direction: column; gap: 0.25em; }
+.ein-as-offen span { color: var(--bc-leise); }
+.ein-as-reihe { display: flex; flex-wrap: wrap; gap: 0.35em; margin-top: 0.15em; }
+.ein-as-ges { width: 3.6em; height: 3.6em; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 7px; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); }
+.ein-as-gesbild { width: 100%; height: 100%; object-fit: cover; }
+.ein-as-zeile .wl.ki { color: var(--bc-gold); font-weight: 700; }

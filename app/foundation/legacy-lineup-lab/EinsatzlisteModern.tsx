@@ -204,7 +204,8 @@ function ZusageMarke({ liste, klasse = "", testid, zahl = false }: { liste: Eins
         <div key={v.quelle + v.bisSpieltag + v.herkunft} className="elm-zh">
           <b>{versprechenSatz(v)}</b>
           <span>
-            {v.herkunft} · bisher {v.geschafft} von {v.ziel}
+            {v.herkunft}
+            {v.satz ? null : ` · bisher ${v.geschafft} von ${v.ziel}`}
           </span>
           {v.erreichbar ? null : <span className="elm-zh__knapp">Nicht mehr ganz zu schaffen.</span>}
         </div>
@@ -212,7 +213,7 @@ function ZusageMarke({ liste, klasse = "", testid, zahl = false }: { liste: Eins
     >
       {(p) => (
         <span {...p} className={`elm-zusage${klasse ? ` ${klasse}` : ""}`} aria-label={versprechenHover(liste)} data-testid={testid}>
-          Zusage{zahl ? ` ${liste[0]!.offen}×` : ""}
+          Zusage{zahl && !liste[0]!.satz ? ` ${liste[0]!.offen}×` : ""}
         </span>
       )}
     </HoverKarte>

@@ -37,10 +37,13 @@ export function standDatei(): string {
   return path.join(basis, "werkstatt", "pruefung.json");
 }
 
+/** Nur die Felder, die vom Ausgang abweichen. */
+export type WerkstattAenderungen = Partial<Omit<WerkstattWerte, "attributes">> & { attributes?: Partial<WerkstattWerte["attributes"]> };
+
 type StandEintrag = {
   status: WerkstattStatus;
   /** Nur die Felder, die vom Vorschlag abweichen. */
-  aenderungen: Partial<Omit<WerkstattWerte, "attributes">> & { attributes?: Partial<WerkstattWerte["attributes"]> };
+  aenderungen: WerkstattAenderungen;
   /** Die Ausgangswerte, damit sich aus Chris' Änderungen lernen lässt, auch wenn der Vorschlag neu kommt. */
   vorschlag: WerkstattWerte;
   /** Fingerabdruck des Vorschlags, den Chris gesehen hat. */
@@ -106,8 +109,8 @@ const fingerabdruck = (v: WerkstattVorschlagDatei, original: string) =>
   // Ohne `start`: das Feld kam später dazu, gespeicherte Prüfstände sollen weiter passen.
   createHash("sha1").update(JSON.stringify({ ...werteAus(v), start: undefined })).update(v.name).update(original).digest("hex").slice(0, 12);
 
-function unterschied(vorschlag: WerkstattWerte, werte: WerkstattWerte): StandEintrag["aenderungen"] {
-  const diff: StandEintrag["aenderungen"] = {};
+export function unterschied(vorschlag: WerkstattWerte, werte: WerkstattWerte): WerkstattAenderungen {
+  const diff: WerkstattAenderungen = {};
   const felder = ["race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative", "kurztext", "kurzzeile"] as const;
   if (JSON.stringify(inReihenfolge(vorschlag.persoenlichkeit)) !== JSON.stringify(inReihenfolge(werte.persoenlichkeit))) diff.persoenlichkeit = inReihenfolge(werte.persoenlichkeit);
   for (const f of felder) if (JSON.stringify(vorschlag[f]) !== JSON.stringify(werte[f])) Object.assign(diff, { [f]: werte[f] });
@@ -138,7 +141,7 @@ function statusVon(datei: WerkstattVorschlagDatei, s: StandEintrag | undefined, 
   return datei.status === "geprueft" ? "geprueft" : "zur_pruefung";
 }
 
-function mitAenderungen(vorschlag: WerkstattWerte, a: StandEintrag["aenderungen"] | undefined): WerkstattWerte {
+export function mitAenderungen(vorschlag: WerkstattWerte, a: WerkstattAenderungen | undefined): WerkstattWerte {
   return { ...vorschlag, ...a, attributes: { ...vorschlag.attributes, ...a?.attributes } };
 }
 

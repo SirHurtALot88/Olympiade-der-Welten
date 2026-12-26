@@ -20,7 +20,9 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 - Kein Bildschirm (lesbare Chronik: Etappe 4). `seasonState.vereinsChronik[teamId]`, nur Kennungen, keine Texte.
 - Je Klub und Saison bleiben die 12 schwersten Einträge (Speicherrahmen, keine Spielregel).
 - Titel, Aufstieg und Karriereende werden am ersten Spieltag der Folgesaison nachgetragen.
-- `freundschaft_bund` und `bewaehrung` haben noch keine Quelle: M5 und M12 tragen sie über `chronikFortschreiben` ein.
+- `freundschaft_bund` kommt aus den Brief-Einträgen T33 „Zusammengewachsen“ im Ereignisbuch (auch KI-Klubs), je Paar und Saison
+  einmal; `matchdayId` ist der zuletzt gewertete Spieltag vor dem Brief.
+- `bewaehrung` hat noch keine Quelle: M12 trägt sie über `chronikFortschreiben` ein.
 
 ## Ansprache (M7a, Teil `gespraech`)
 
@@ -31,20 +33,75 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
 - **Moral** sofort (verblasst mit dem 55-%-Übertrag des Spieltags), **Formziel** am Ende des Spieltags (30 % davon, Posten `g` im
   Form-Verlauf). Zahlen in `lib/morale/ansprache.ts`, alle ungemessen.
 - KI-Klubs sprechen gleich oft mit gleichen Folgen; delegierte Menschen (Bereich „Ereignis-Briefe“) nur, wenn sie selbst nichts
-  gesagt haben. Schreibweg `POST /api/ansprache`. Noch keine Anzeige (M7b, erst nach Skizze).
+  gesagt haben. Schreibweg `POST /api/ansprache`.
+- **Anzeige (M7b, 26.12.):** Zeile „Ansprache“ im Spielerprofil, Überblick. Vor der Wahl nur ein Charakterhinweis, Zahlen erst danach.
+  Client-Code importiert `lib/morale/ansprache-kern.ts`, nie `ansprache.ts` (zieht Server-Code in den Build). Die Karte hat noch keinen Knopf.
 
 ## Gebaute Pakete
 
 - **M3 Zusammenwachsen** (`beziehungen`): `docs/design/zusammenwachsen-26-12.md`.
 - **M5 Freundschaft und Moral** (`freundschaft-moral`): `docs/design/freundschaft-moral-26-12.md`.
 - **M8 Versprechen, die zählen** (`versprechen`): Abschnitt unten.
+- **M6 Teil a Kabinen-Briefe** (`kabine`): Abschnitt unten.
+- **M6 Teil b Paar-Briefe** (`kabine-paare`): Abschnitt unten.
+
+## Teil `kabine` (M6 a „Kabinen-Briefe“, 26.12.)
+
+Zahlen sind Vorschläge und ungemessen (`KABINE` in `lib/ereignisse/katalog-kabine.ts`). Braucht die Ereignis-Briefe und die Spieler-Beziehungen.
+Eigener Brief-Platz **Kabine** je Halbserie (höchstens einer, ohne Warte-Spieltag, geht vor); ohne Anlass kommt keiner.
+
+- **S36 „Hol meinen Freund“:** eigener Spieler mit Moral ab 50 (nie Käufliche), Freund oder Bund ab +30 außerhalb des Kaders, immer der engste
+  erreichbare. Wege: vertragslos (jederzeit), Transferliste, auslaufender Vertrag (ab Saisonmitte), Herauskauf aus dem Ausland; die letzten drei
+  nur an den drei Spieltagen vor einem Fenster. Ohne Weg kein Brief. Je Saison einer, derselbe Freund nie zweimal. Nie Stärke oder Potenzial.
+- **Antworten:** Merkliste (Moral +2, ohne Angebot im Fenster −2), Zusagen (Moral +4; kommt der Freund: beide +4, Beziehung +10; kein Angebot:
+  Moral −8 bis −11, M8 „mindestens doppelt“), Ablehnen (Standard, Moral −2 bis −5 nach Charakter, Vorstand +0,05). Wer geboten hat und leer
+  ausgeht, hat sein Wort nicht gebrochen (die Höhe des Angebots wird nicht geprüft).
+- **S37 Beschwerde:** Rivale (ab −30) kam neu dazu oder stand zweimal hintereinander mit in der Disziplin; oder Reibung (ab −10 bzw. Passung
+  „reibt sich“) und zweimal zusammen, zuletzt ohne Sieg. Schüchterne und Feige beschweren sich nie, Diven, Selbstverliebte und Rauflustige schon
+  nach einem Spiel. Je Paar einmal je Saison.
+- **Antworten:** Getrennt aufstellen (3 Spieltage, Moral +3; gehalten Beziehung +3, gebrochen Moral und Beziehung −5), Aussprache mit dem Kapitän
+  (+12 bis −3 nach „verzeiht leicht“ / „trägt nach“, alle drei Moral −1), Ansage (Moral nach Rüge, Vorstand +0,1), „auf die Transferliste“ (nur
+  Erzfeind und Star), Laufen lassen (Standard: Moral −3, Beziehung −5 und Narbe −10, damit aus Reibung Rivalen werden).
+- **KI** nach Harmonie des Sportchefs (S36 Merkliste oder Absage, nie ein Kaufversprechen; S37 getrennt, Aussprache, Ansage oder laufen lassen).
+  Delegierte Manager geben nie ein Versprechen und lassen nicht laufen.
+- **Abrechnung** `lib/ereignisse/takt-kabine.ts` (auch über den Saisonwechsel), Ausgang als eigener Bericht im Postfach. Die Zusage „getrennt“
+  steht in der Einsatzliste an beiden Spielern; automatische Aufstellungen weichen aus.
+- **Prüffrage:** Auslöser Freundschaft mit Kaufweg bzw. Streit nach gemeinsamen Spielen; Entscheidung Antwort auf den Brief; Folge Moral,
+  Beziehung, Merkliste, Zusage; Echo Einsatzliste, automatische Aufstellung, Klub-Verhältnis, Vorstand; KI antwortet nach Charakter.
+
+## Teil `kabine-paare` (M6 b „Aneinandergeraten“ und „Zusammengewachsen“, 26.12.)
+
+Eigener Teil, damit kein schon angelegtes Spiel mitten im Lauf umschaltet. Zahlen aus dem Konzept „Freundschaft und Streit“, ungemessen
+(`KABINE_PAAR` in `lib/ereignisse/katalog-kabine-paare.ts`). T32 und T33 teilen sich den Brief-Platz **Kabine** mit S36/S37 (einer je Halbserie,
+Vorrang T32, T33, dann S36/S37).
+
+- **T32 „Aneinandergeraten“:** nach gemeinsamer Niederlage oder verlorenem Platz an den Gleichklassigen, wenn die Passung „reibt sich“ sagt oder
+  die Beziehung schon ab −10 liegt. Chance 10 % + 10 je Passungsminus, +10 Hitzkopf, +10 Reibung; ein starker unbeteiligter Kapitän halbiert.
+  Höchstens ein Krach je Halbserie (der Platz-Streit T02 zählt mit). **Schon passiert:** beide Moral −2, Beziehung −6 (vor der Wahl gebucht und
+  gezeigt).
+- **Antworten T32:** Kapitän schlichtet (nur wenn unbeteiligt; Beziehung +5, stark +8, Moral −1), Ring (Fans +2 %, Vorstand −0,1, Beziehung ±6:
+  beide fair → Ruhe, sonst Krieg; kein echter Kampf in der Arena), Ansage (Moral nach Rüge, Vorstand +0,1), Laufen lassen (Standard: Beziehung
+  −5, Kabine Moral −1).
+- **T33 „Zusammengewachsen“:** nur Paare mit gemeinsamen Einsätzen. Freund (ab +30) und Rivalen (ab −30) sind Berichte ohne Wahl (nur für
+  menschliche Klubs, kein Brief-Platz), der Bund (ab +60) ist ein Brief. Jede Stufe je Paar einmal (`SpielerBeziehungEintrag.gemeldet`);
+  Freundschaften, die schon vor dem gemeinsamen Spielen bestanden, werden nicht gemeldet.
+- **Antworten T33:** Gemeinsam auflaufen (Moral +3; 2× dieselbe Disziplin in 3 Spieltagen: gehalten Beziehung +5, gebrochen Moral beider −6),
+  Feiern (Fans +1 %, Moral +2, wer Reibung mit einem hat −1), Zur Kenntnis (Standard, ohne Folge).
+- **KI:** T32 Publikumsliebling → Ring, Harmonie ab 5 → Kapitän, sonst Ansage; T33 Harmonie ab 7 → Versprechen, Publikumsliebling → Feiern,
+  sonst Kenntnis. Delegierte Manager nie Ring, nie Versprechen.
+- **Prüffrage:** Auslöser Niederlage/Platz bzw. gewachsene Stufe; Entscheidung Antwort auf den Brief; Folge Moral, Beziehung, Fans, Vorstand,
+  Zusage; Echo Einsatzliste, automatische Aufstellung, Arenabote (Ring, Feiern); KI antwortet nach Charakter.
 
 ## Teil `versprechen` (M8 „Versprechen, die zählen“, 26.12.)
 
 Zahlen sind Vorschläge und ungemessen. Braucht die Ereignis-Briefe (`ereignisse`): ein Versprechen ist eine Zusage im Ereignisbuch, kein zweites Buch.
 
 - **Aus der Ansprache** (höchstens eins je Ansprache, `POST /api/ansprache` mit `versprechen`): mehr Einsätze (einer mehr als zuletzt, 4 Spieltage),
-  die nächsthöhere Kaderrolle (Rest der Saison) oder ein Vertragsgespräch (3 Spieltage, nur bei auslaufendem Vertrag). Noch keine Anzeige zum Geben (Skizze zuerst, M7b).
+  die nächsthöhere Kaderrolle (Rest der Saison) oder ein Vertragsgespräch (3 Spieltage, nur bei auslaufendem Vertrag).
+  Auch nachreichbar: derselbe Weg ohne Ton, nur an den Spieler der Ansprache dieses Spieltags (`reicheVersprechenNach`).
+- **Anzeige (26.12.):** in der Zeile „Ansprache“ höchstens ein Knopf „Etwas versprechen“ mit nur erfüllbaren Angeboten
+  (`moeglicheVersprechen`): vor dem Klick Zusage und Frist, die Wirkung erst danach. Mit offenem Versprechen zeigt die Zeile
+  dessen Stand statt des Knopfs.
 - **Moral** sofort +5 / +6 / +4, **Bruch doppelt** (−10 / −12 / −8), Halten ändert nichts mehr. Dasselbe Versprechen an denselben Spieler bringt
   halb, dann ein Viertel; der Bruch bleibt gleich teuer. Zusagen aus **Briefen** kosten beim Bruch mindestens doppelt so viel, wie die Antwort brachte.
 - **Nur Erfüllbares:** nicht bei Verletzung, nicht ohne genug Spieltage und Plätze, keine zweite offene Zusage derselben Art; Rolle nur, wo es
@@ -68,7 +125,7 @@ Zahlen sind Vorschläge und ungemessen (Rechnung über zehn Spieltage: `tests/fo
 - **Lieblingsdisziplin gespielt:** Formziel +8 (kommt je Spieltag mit 2,4 an). **Frisch** (Erschöpfung nach dem Einsatz ≤ 20): Formziel +6 (1,8).
 - **Pause:** gesund, nicht eingesetzt, Form unter 50: Rückkehr zur Mitte 35 % statt 15 % je Spieltag.
 - **Formwoche:** höchstens zwei Spieler je Team und Spieltag, gesetzt vor der Wertung; +12 Form (über 50 weich weniger, bei 75 noch 6), dafür an
-  diesem Spieltag nur der halbe Trainingszuwachs. Schreibweg `POST /api/training/formwoche`, noch ohne Bildschirm.
+  diesem Spieltag nur der halbe Trainingszuwachs. Schreibweg `POST /api/training/formwoche`; Kasten „Formwoche“ auf der Trainingsseite (Reiter Planung), gilt mit „Plan übernehmen“.
 - **Gewöhnung:** dieselbe Formwoche beim selben Spieler wirkt halb, ab der dritten ein Viertel (Training kostet weiter halb). Nach drei
   Spieltagen ohne Formwoche wirkt sie wieder voll. Gilt für Mensch und KI; die KI setzt nur Spieler, bei denen sie voll wirkt.
 - **KI** (auch passive Klubs und delegiertes Training): Lieblingsdisziplin, Frische und Pause gelten von selbst; Formwoche für die zwei tiefsten
@@ -110,9 +167,9 @@ Rückweg `OLY_MENSCHEN_AUS=moral-verhalten`. Alle Zahlen sind Vorschläge und un
 - **Liga-Schnitt bleibt:** beides wird gegen den Liga-Schnitt gerechnet (Moral je Altersgruppe, Hilfe über alle Jungen). Es
   verteilt um und schafft keine Entwicklung. Gelesen wird nur der gespeicherte Moralwert (gezeigt = gebucht).
 - **Wechselwunsch:** drei Spieltage in Folge unter der Schwelle (40; Treue 30; Ehrgeizige, Söldner, Diven 46), dann steht der
-  Spieler mindestens auf „denkt an Wechsel“, bis er 8 Punkte über der Schwelle liegt. Das wirkt über die vorhandenen Wege auf
+  Spieler mindestens auf „denkt an Wechsel“, bis er 8 Punkte über der Schwelle liegt (mit Teil `wechsel-pflege` 4). Das wirkt über die vorhandenen Wege auf
   Vertrag und Ablöse; die KI gibt ihn eher ab. Eigene Klubs bekommen eine Postfach-Meldung (`WW1`, ohne Zahlen).
-- **Offen:** Die Trainingsseite nennt den Moral-Anteil noch nicht (erst nach Skizze).
+- **Anzeige:** Zeile „Moral im Training“ im Reiter Spieler der Trainingsseite, Zerlegung im Hover (`moralTrainingsErklaerung`).
 
 Rechnung `scripts/rechne-moral-verhalten.ts`, ein Trainingstag am Spielstand vom 26.12. (40 Kader, 572 Spieler):
 
@@ -123,3 +180,63 @@ Rechnung `scripts/rechne-moral-verhalten.ts`, ein Trainingstag am Spielstand vom
 | 10 höher | −0,09 % | −0,27 % | +0,16 % | −5,4 % bis +4,1 % | −10,3 % bis +3,2 % |
 
 31 von 591 Spielern liegen heute unter ihrer Wunsch-Schwelle. Eine ganze Saison ist nicht gemessen.
+
+## Teil `sponsortermin` (M11 Teil a, 26.12.)
+
+Code: `lib/foundation/inbox-sponsor-termin.ts` (Meldungen), `lib/sponsors/sponsor-topf-termine.ts` (`terminLetzteGelegenheit`, `ohneAntwort`).
+
+- Ein offener Termin steht im Postfach bei „Vor dem Spieltag“ (hält den Spieltag nie auf) und ist ein Kandidat der drei Karten (Verein/Welt).
+- Vor dem Abschluss, der die KI entscheiden lässt, kommt er neu und ungelesen als „letzte Gelegenheit“; die Karte geht dann vor.
+- Ohne Antwort entscheidet wie bisher die KI nach derselben Regel wie bei KI-Teams, und das Postfach sagt, was sie getan hat.
+- Fristen, Beträge und KI-Regel sind unverändert. KI-Teams und delegierte Menschen beantworten sofort und bekommen keinen Hinweis.
+
+## Teil `staerke` (M10 „Moral und Form zählen mehr“, 26.12.)
+
+Chris, 26.12.: stärker NUR, wenn man beides selbst beeinflussen kann (Ansprache, Versprechen, Formwoche). Deshalb erst zusammen mit
+deren Knöpfen ausliefern. Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=staerke`. Zahlen sind Vorschläge und ungemessen
+(`FORM_MORAL_STAERKE_ZAHLEN` in `lib/morale/form-moral-modifikator.ts`).
+
+- **Form:** 2,5 % je Stufe (15 Punkte) um 50. **Moral:** 1,2 % je 10 Punkte um 60. Beides läuft weich aus (5,5 % bzw. 4,5 %), kein Deckel.
+- **Eine Funktion** (`calculateFormMoralSignal`) für Arena, Einsatzliste, Aufschlüsselung, Profil und die Ersatzrechnung (dort nur die
+  Form; die Moral wirkt in der Punkte-Rechnung weiter mit +8 / −10 %).
+
+| Form / Moral je Spieler | bisher | neu |
+|---|---|---|
+| 75 / 85 | +2,3 % | +6,7 % |
+| 65 / 75 (gute Laune) | +1,7 % | +4,3 % |
+| 52 / 62 (normal) | +0,5 % | +0,6 % |
+| 35 / 45 (schlechte Laune) | −1,2 % | −4,3 % |
+| 25 / 30 | −2,3 % | −7,2 % |
+
+Kader-Schnitte am Spielstand vom 26.12. (591 Spieler, Form um 4 angehoben wie in neuen Spielen): bester gegen schlechtesten Klub
+5,1 Punkte Abstand (bisher 1,5). Rechnung `scripts/rechne-moral-form-staerke.ts`; keine Spiele und keine Saison gemessen.
+
+- **Offen:** Eignung endet bei 100, bei den allerbesten Werten
+  verpufft ein Plus (am Stand 72 von 11.820 Disziplin-Werten über 91).
+- **Prüffrage:** Auslöser jeder Spieltag; Entscheidung wen ansprechen, wem etwas versprechen, Formwoche, wen aufstellen; Folge Stärke
+  in der Arena; Echo Ergebnis; KI spielt mit (gleiche Kurve, spricht an und setzt Formwochen).
+
+### KI stellt danach auf (Teil `staerke`, `lib/ai/ki-stimmung.ts`)
+
+- Die KI rechnet keine eigene Formel: Sie sieht den Disziplinwert mit genau dem Faktor, den die Wertung bucht. Das gilt für KI-Klubs und für
+  die delegierte Einsatzliste eines Menschen (nur die Plätze, die der Mensch offen lässt), auch bei der Kapitänswahl.
+- Konsequenz je Sportchef: 0,8 (Mitte), mit Harmonie-Strenge höher, mit Star-Vorliebe niedriger, zwischen 0,5 und 1. Vorschlag, ungemessen.
+- Zusagen: Form und Moral verschlechtern den Abstand eines Spielers mit offenem Versprechen zu keinem Mitbewerber.
+- Schonen: Abzüge und Schwellen bleiben; beim Tausch eines müden Starters entscheidet unter den zulässigen Ersatzleuten der Wert mit Form und Moral.
+
+
+## Teil `wechsel-pflege` (27.12., gegen die Häufung der Wechselwünsche)
+
+Code `lib/morale/wechsel-pflege.ts`, baut auf `moral-verhalten` auf. Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-pflege`.
+Zahlen sind Vorschläge.
+
+- **Rückzug schon ab Schwelle + 4** statt + 8. Neu entsteht ein Wunsch weiter erst nach drei Spieltagen unter der Schwelle.
+- **Sorgenfall** = KI-Klub und Wunsch offen oder Moral unter der eigenen Schwelle. **Halten** will der Klub die stärksten 60 % + 3 % je
+  Harmonie-Punkt des Sportchefs (60 bis 90 %) und seinen Nachwuchs; die übrigen lässt er ziehen.
+- **Halten:** Ansprache (und damit Versprechen) zuerst; +10 in der KI-Aufstellung (mehr Einsätze); trainiert nicht hart und bei Wunsch
+  „leicht“ leicht (auch Nachwuchs).
+- **Ziehen lassen:** Verkaufsneigung 25 statt 10 bei offenem Wunsch.
+- Menschen-Klubs, auch delegierte, berührt nur der Rückzug ab + 4.
+- **Prüffrage:** Auslöser tiefe Moral; Entscheidung halten oder abgeben (KI), Ansprache/Versprechen/Einsätze (Mensch); Folge Wunsch fällt
+  oder Spieler geht; Echo Training, Aufstellung, Markt.
+- Messen: `scripts/miss-wechselwuensche.ts` an einem Stand aus `messe-saisonlauf-echt.ts --spieltage-max 10`.

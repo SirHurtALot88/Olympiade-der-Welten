@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { addiereQuellen, quellenNetto, quellenZeilenSaison, leereQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 import "./zuwachs-quellen.css";
 
@@ -22,7 +24,10 @@ export function ZuwachsQuellenBlock({
   quellen,
   gebucht = null,
   testId = "zuwachs-quellen",
+  zusatz = null,
 }: {
+  /** Eigene Zeile unter den Faktoren (z. B. „Moral im Training“); ohne Inhalt sieht der Block aus wie bisher. */
+  zusatz?: ReactNode;
   quellen: ZuwachsQuellen | null;
   gebucht?: ZuwachsQuellen | null;
   testId?: string;
@@ -61,6 +66,7 @@ export function ZuwachsQuellenBlock({
           <b className="zq-t">×{zahl(quellen.formel.potenzial, 2)}</b>
         </p>
       ) : null}
+      {zusatz}
       {zeilen.length === 0 ? (
         <p className="zq-leer">Bis Saisonende ist keine Veränderung zu erwarten.</p>
       ) : (

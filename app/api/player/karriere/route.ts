@@ -28,6 +28,9 @@ export async function GET(request: Request) {
     if (!resolved) return NextResponse.json({ ok: false, error: "Save could not be resolved.", lore }, { status: 404 });
     const { gameState } = resolved.save;
     const ableitungen = getSeasonDerivations({ gameState, saveId: resolved.save.saveId, seasonId: gameState.season.id });
+    // In der Werkstatt geänderte Geschichte: sie steht am Spieler dieses Spiels und geht der gemeinsamen vor.
+    const eigene = gameState.players.find((p) => p.id === playerId)?.lore?.text;
+    if (eigene) lore.geschichte = eigene;
     const daten = baueKarriereSeite(gameState, playerId, {
       ledger: ableitungen.ledger.pointEntries,
       ratingsById: ableitungen.ratingsById,

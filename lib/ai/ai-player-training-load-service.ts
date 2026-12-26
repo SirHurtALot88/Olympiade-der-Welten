@@ -1,4 +1,5 @@
 import { nachwuchsTalentIds } from "@/lib/ai/ki-nachwuchs";
+import { pflegeFall } from "@/lib/morale/wechsel-pflege";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
 import { WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
@@ -591,6 +592,13 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
             projectedFatigueAfterMode({ fatigue, mode: "hart", recoveryReductionPct, likelyStarter: false }),
           ),
         });
+      }
+      // Teil `wechsel-pflege`: wen ein KI-Klub halten will und wer unzufrieden ist, trainiert nicht gegen den eigenen Wunsch und nicht hart.
+      if (pflegeFall(input.gameState, input.teamId, player.id) === "halten") {
+        const schonend: PlayerTrainingMode = demand?.preferredMode === "leicht" ? "leicht" : "mittel";
+        if (resolved.selectedMode === "hart" || (schonend === "leicht" && resolved.selectedMode !== "leicht")) {
+          resolved = { ...resolved, selectedMode: schonend, reasons: [...resolved.reasons, "Unzufrieden: der Klub nimmt Rücksicht"] };
+        }
       }
       return {
         playerId: player.id,

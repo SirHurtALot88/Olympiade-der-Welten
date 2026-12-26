@@ -147,10 +147,10 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     category: "Kader",
     short: "Form: Tagesform des Spielers; Moral: seine Zufriedenheit.",
     meaning:
-      "Form zeigt als Pfeil (▲▲ bis ▼▼), ob ein Spieler gerade heiß oder außer Tritt ist. Moral zeigt als Gesicht von grün bis rot und als Zahl, wie zufrieden er ist: sehr zufrieden, zufrieden, neutral, unzufrieden, verärgert. Beides verändert seine Stärke in der Arena nur leicht (zusammen höchstens etwa 2,7 %).",
+      "Form zeigt als Pfeil (▲▲ bis ▼▼), ob ein Spieler gerade heiß oder außer Tritt ist. Moral zeigt als Gesicht von grün bis rot und als Zahl, wie zufrieden er ist: sehr zufrieden, zufrieden, neutral, unzufrieden, verärgert. In neuen Spielen zählt beides spürbar für seine Stärke in der Arena: Form bis etwa 5 % rauf oder runter, Moral bis etwa 4 %. In älteren Spielständen wirkt es nur leicht (zusammen höchstens etwa 2,7 %).",
     factors: ["Form wird nach jedem Spieltag fortgeschrieben", "Moral hängt an Einsatz, Ergebnissen, Verletzung und Vorstandslage", "Gesicht-Stufen bei 80, 60, 40 und 20", "ein verärgerter Spieler ohne Einsätze kann Ärger machen"],
     usage: "Achte auf Moral unter 40: wer lange nicht spielt, wird unzufrieden.",
-    caveat: "Form und Moral verschieben die Rangfolge kaum; sie sind ein Zusatz, nicht der Hauptgrund für Siege.",
+    caveat: "Form und Moral sind ein Zusatz, nicht der Hauptgrund für Siege: In neuen Spielen können sie knappe Rennen drehen, in älteren Spielständen verschieben sie die Rangfolge kaum.",
   },
   {
     id: "mutatoren",
