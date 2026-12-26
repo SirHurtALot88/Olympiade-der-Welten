@@ -458,7 +458,7 @@ export function TabUeberblick({
   return (
     <div className={`spr-tab spr-t-start${mitAnsprache ? " hat-ansprache" : ""}`} data-testid="spielerprofil-tab-ueberblick">
       <StartKopf data={data} modell={modell} felder={felder} />
-      {mitAnsprache ? <AnspracheZeile data={data} /> : null}
+      {mitAnsprache ? <AnspracheZeile key={data.playerId} data={data} /> : null}
       <div className="sps-unten">
         <div className="sps-links">
           <StartBild data={data} modell={modell} kaderPlatz={kaderPlatz} />
