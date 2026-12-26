@@ -31,7 +31,9 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
 - **Moral** sofort (verblasst mit dem 55-%-Übertrag des Spieltags), **Formziel** am Ende des Spieltags (30 % davon, Posten `g` im
   Form-Verlauf). Zahlen in `lib/morale/ansprache.ts`, alle ungemessen.
 - KI-Klubs sprechen gleich oft mit gleichen Folgen; delegierte Menschen (Bereich „Ereignis-Briefe“) nur, wenn sie selbst nichts
-  gesagt haben. Schreibweg `POST /api/ansprache`. Noch keine Anzeige (M7b, erst nach Skizze).
+  gesagt haben. Schreibweg `POST /api/ansprache`.
+- **Anzeige (M7b, 26.12.):** Zeile „Ansprache“ im Spielerprofil, Überblick. Vor der Wahl nur ein Charakterhinweis, Zahlen erst danach.
+  Client-Code importiert `lib/morale/ansprache-kern.ts`, nie `ansprache.ts` (zieht Server-Code in den Build). Die Karte hat noch keinen Knopf.
 
 ## Gebaute Pakete
 
@@ -117,7 +119,7 @@ Zahlen sind Vorschläge und ungemessen (Rechnung über zehn Spieltage: `tests/fo
 - **Lieblingsdisziplin gespielt:** Formziel +8 (kommt je Spieltag mit 2,4 an). **Frisch** (Erschöpfung nach dem Einsatz ≤ 20): Formziel +6 (1,8).
 - **Pause:** gesund, nicht eingesetzt, Form unter 50: Rückkehr zur Mitte 35 % statt 15 % je Spieltag.
 - **Formwoche:** höchstens zwei Spieler je Team und Spieltag, gesetzt vor der Wertung; +12 Form (über 50 weich weniger, bei 75 noch 6), dafür an
-  diesem Spieltag nur der halbe Trainingszuwachs. Schreibweg `POST /api/training/formwoche`, noch ohne Bildschirm.
+  diesem Spieltag nur der halbe Trainingszuwachs. Schreibweg `POST /api/training/formwoche`; Kasten „Formwoche“ auf der Trainingsseite (Reiter Planung), gilt mit „Plan übernehmen“.
 - **Gewöhnung:** dieselbe Formwoche beim selben Spieler wirkt halb, ab der dritten ein Viertel (Training kostet weiter halb). Nach drei
   Spieltagen ohne Formwoche wirkt sie wieder voll. Gilt für Mensch und KI; die KI setzt nur Spieler, bei denen sie voll wirkt.
 - **KI** (auch passive Klubs und delegiertes Training): Lieblingsdisziplin, Frische und Pause gelten von selbst; Formwoche für die zwei tiefsten
@@ -161,7 +163,7 @@ Rückweg `OLY_MENSCHEN_AUS=moral-verhalten`. Alle Zahlen sind Vorschläge und un
 - **Wechselwunsch:** drei Spieltage in Folge unter der Schwelle (40; Treue 30; Ehrgeizige, Söldner, Diven 46), dann steht der
   Spieler mindestens auf „denkt an Wechsel“, bis er 8 Punkte über der Schwelle liegt. Das wirkt über die vorhandenen Wege auf
   Vertrag und Ablöse; die KI gibt ihn eher ab. Eigene Klubs bekommen eine Postfach-Meldung (`WW1`, ohne Zahlen).
-- **Offen:** Die Trainingsseite nennt den Moral-Anteil noch nicht (erst nach Skizze).
+- **Anzeige:** Zeile „Moral im Training“ im Reiter Spieler der Trainingsseite, Zerlegung im Hover (`moralTrainingsErklaerung`).
 
 Rechnung `scripts/rechne-moral-verhalten.ts`, ein Trainingstag am Spielstand vom 26.12. (40 Kader, 572 Spieler):
 

@@ -4,7 +4,7 @@ import { computeCompositeSellScore } from "@/lib/ai/ai-composite-sell-score";
 import type { GameState, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
-import { moralTrainingsFaktor, wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
+import { moralTrainingsErklaerung, moralTrainingsFaktor, wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { MENSCHEN_TEILE } from "@/lib/resolve/menschen-regel";
 import { menschenMoralVerhalten, wunschSchwelle, WECHSELWUNSCH_NR } from "@/lib/season/menschen/moral-verhalten";
@@ -115,6 +115,22 @@ describe("Trainingsertrag und Hilfe fuer Junge", () => {
     const ohne = zuwachs(BASIS);
     expect(ohne).toBeGreaterThan(0);
     expect(zuwachs(gs) / ohne).toBeCloseTo(faktor(gs, spieler.id).gesamt, 2);
+  });
+});
+
+describe("Zerlegung fuer die Trainingsseite", () => {
+  it("dieselben Faktoren wie die Buchung, dazu eigene Moral und die Erfahrenen, die wirken", () => {
+    const [a, b, c] = KADER[TEAM_A]!.slice(5) as [string, string, string];
+    const gs = mitMoral({}, { [a]: 70, [b]: 95, [c]: 40 });
+    const jung = KADER[TEAM_A]![0]!;
+    const e = moralTrainingsErklaerung(gs, jung, TEAM_A, "md-4")!;
+    expect(e.gesamt).toBe(faktor(gs, jung).gesamt);
+    expect(e).toMatchObject({ jung: true, eigeneMoral: 60, erfahrene: [b, a] });
+    expect(e.erfahrenenSumme).toBeGreaterThan(0);
+    expect(moralTrainingsErklaerung(gs, KADER[TEAM_A]![3]!, TEAM_A, "md-4")!.jung).toBe(false);
+    // Ohne Moralstand dieses Spielers in diesem Team oder ohne Regel gibt es keine Zeile.
+    expect(moralTrainingsErklaerung(gs, jung, TEAM_B, "md-4")).toBeNull();
+    expect(moralTrainingsErklaerung(BASIS, jung, TEAM_A, "md-4")).toBeNull();
   });
 });
 
