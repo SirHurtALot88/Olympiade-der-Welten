@@ -68,8 +68,12 @@ function baueStand() {
   return { gameState: structuredClone(persistence.getSaveById(SAVE_ID)!.gameState), scope };
 }
 
-describe("Einsatzliste: echte Stärke = Arena-Wert", () => {
+// Zweimal: ohne und mit der staerkeren Form-/Moral-Kurve (Teil "staerke", M10) — Liste und Arena muessen beide Male dieselbe Zahl zeigen.
+describe.each([false, true])("Einsatzliste: echte Stärke = Arena-Wert (mehr Gewicht: %s)", (mehrGewicht) => {
   const { gameState, scope } = baueStand();
+  gameState.seasonState.menschenRegel = mehrGewicht
+    ? { seasonId: scope.seasonId, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: ["staerke"] }
+    : null;
   const teamId = gameState.teams[0]!.teamId;
   const entwurf = gameState.seasonState.lineupDrafts!.find((d) => d.teamId === teamId && d.matchdayId === scope.matchdayId)!;
   const kader = gameState.rosters.filter((r) => r.teamId === teamId);

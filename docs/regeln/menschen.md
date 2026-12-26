@@ -123,3 +123,29 @@ Rechnung `scripts/rechne-moral-verhalten.ts`, ein Trainingstag am Spielstand vom
 | 10 höher | −0,09 % | −0,27 % | +0,16 % | −5,4 % bis +4,1 % | −10,3 % bis +3,2 % |
 
 31 von 591 Spielern liegen heute unter ihrer Wunsch-Schwelle. Eine ganze Saison ist nicht gemessen.
+
+## Teil `staerke` (M10 „Moral und Form zählen mehr“, 26.12.)
+
+Chris, 26.12.: stärker NUR, wenn man beides selbst beeinflussen kann (Ansprache, Versprechen, Formwoche). Deshalb erst zusammen mit
+deren Knöpfen ausliefern. Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=staerke`. Zahlen sind Vorschläge und ungemessen
+(`FORM_MORAL_STAERKE_ZAHLEN` in `lib/morale/form-moral-modifikator.ts`).
+
+- **Form:** 2,5 % je Stufe (15 Punkte) um 50. **Moral:** 1,2 % je 10 Punkte um 60. Beides läuft weich aus (5,5 % bzw. 4,5 %), kein Deckel.
+- **Eine Funktion** (`calculateFormMoralSignal`) für Arena, Einsatzliste, Aufschlüsselung, Profil und die Ersatzrechnung (dort nur die
+  Form; die Moral wirkt in der Punkte-Rechnung weiter mit +8 / −10 %).
+
+| Form / Moral je Spieler | bisher | neu |
+|---|---|---|
+| 75 / 85 | +2,3 % | +6,7 % |
+| 65 / 75 (gute Laune) | +1,7 % | +4,3 % |
+| 52 / 62 (normal) | +0,5 % | +0,6 % |
+| 35 / 45 (schlechte Laune) | −1,2 % | −4,3 % |
+| 25 / 30 | −2,3 % | −7,2 % |
+
+Kader-Schnitte am Spielstand vom 26.12. (591 Spieler, Form um 4 angehoben wie in neuen Spielen): bester gegen schlechtesten Klub
+5,1 Punkte Abstand (bisher 1,5). Rechnung `scripts/rechne-moral-form-staerke.ts`; keine Spiele und keine Saison gemessen.
+
+- **Offen:** Die KI stellt nicht nach Form und Moral auf (tat sie bisher auch nicht). Eignung endet bei 100, bei den allerbesten Werten
+  verpufft ein Plus (am Stand 72 von 11.820 Disziplin-Werten über 91).
+- **Prüffrage:** Auslöser jeder Spieltag; Entscheidung wen ansprechen, wem etwas versprechen, Formwoche, wen aufstellen; Folge Stärke
+  in der Arena; Echo Ergebnis; KI spielt mit (gleiche Kurve, spricht an und setzt Formwochen).

@@ -30,8 +30,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "derby" = Derbys mit Wirkung auf Fan-Stimmung und Moral (M4, lib/rivalries/derby.ts)
  *   "moral-verhalten" = Moral wirkt auf Training, Hilfe fuer Junge und Wechselwunsch (M9b, lib/morale/moral-verhalten.ts)
  *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
+ *   "staerke" = Moral und Form zaehlen in der Arena mehr (M10, lib/morale/form-moral-modifikator.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "staerke"];
 
 export type MenschenRegel = "alt" | "neu";
 

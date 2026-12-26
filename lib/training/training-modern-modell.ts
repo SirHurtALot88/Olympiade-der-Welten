@@ -20,7 +20,13 @@ import {
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
 import { prognostiziereSaisonEntwicklung } from "@/lib/training/saison-entwicklung-prognose";
-import { calculateFormMoralSignal, FORM_MORAL_STANDARD_DOSIS_PCT } from "@/lib/morale/form-moral-modifikator";
+import {
+  calculateFormMoralSignal,
+  formMoralStaerkeAktiv,
+  FORM_MORAL_NEUTRAL,
+  FORM_MORAL_STAERKE_ZAHLEN,
+  FORM_MORAL_STANDARD_DOSIS_PCT,
+} from "@/lib/morale/form-moral-modifikator";
 import {
   MORAL_SKALA_FAKTOR,
   MORAL_UEBERTRAG_GLEICHE_SAISON,
@@ -218,6 +224,8 @@ export type WunschDaten = {
   spieltag: number | null;
   /** Spieltage der Saison (für „bis Saisonende"), `null` unbekannt. */
   saisonSpieltage?: number | null;
+  /** Moral zaehlt in der Arena mehr (Teil "staerke", nur neue Spiele). */
+  mehrGewicht?: boolean;
 };
 
 /** „Netto Saison“ der Kaderliste: bisher gebucht plus Prognose bis Saisonende (Chris, 13.12.: kein Spieler legt in einer Saison mehr als 30 zu). */
@@ -256,6 +264,7 @@ export function baueTrainingZeilen(input: {
   const spieltagIndex =
     gameState.seasonState?.disciplineSchedule?.find((e) => e.matchdayId === matchdayId)?.matchdayIndex ?? null;
   const vorliebenAktiv = trainingsVorliebenAktivFuer(gameState);
+  const mehrGewicht = formMoralStaerkeAktiv(gameState);
   const moralJeSpieler = new Map((gameState.playerMoraleState ?? []).map((m) => [m.playerId, m.morale] as const));
   const formJeSpieler = new Map((gameState.playerFormState ?? []).map((f) => [f.playerId, f.form] as const));
   return input.rows.map((row) => {
@@ -352,6 +361,7 @@ export function baueTrainingZeilen(input: {
             moralePenalty: row.trainingDemand.moralePenalty,
             spieltag: spieltagIndex,
             saisonSpieltage: gameState.season?.matchdayIds?.length ?? null,
+            ...(mehrGewicht ? { mehrGewicht: true } : {}),
           }
         : null,
     } satisfies TrainingZeile;
@@ -565,7 +575,7 @@ export type MoralErklaerung = {
   stufen: MoralStufe[];
   /** Anteil des Zielwertes, der nach 1, 2, 3, 5 Spieltagen erreicht ist (Moral zieht jeden Spieltag um den Rest nach). */
   anlauf: Array<{ spieltage: number; anteil: number }>;
-  /** Arena-Eignung in Prozent bei der Endstufe (Standarddosis), gegenüber Moral 50. */
+  /** Arena-Eignung in Prozent bei der Endstufe (Standarddosis), gegenüber dem Nullpunkt der Moral (50, mit "staerke" 60). */
   eignungProzent: number;
   /** Letzte Stufe (Zielwert am Saisonende) in Moralpunkten. */
   saisonendePunkte: number;
@@ -609,12 +619,14 @@ export function moralErklaerung(
   for (const stufe of stufen) stufe.aktuell = jetzt != null && jetzt >= stufe.ab && jetzt <= stufe.bis;
   const jetztFolge = wunschFolge(z, modus);
   const ende = stufen[stufen.length - 1]?.punkte ?? 0;
-  const moralPct = (morale: number) => calculateFormMoralSignal({ morale, dosisPct: FORM_MORAL_STANDARD_DOSIS_PCT }).moralePct;
+  const staerke = z.wunschDaten.mehrGewicht === true;
+  const moralMitte = staerke ? FORM_MORAL_STAERKE_ZAHLEN.moral.nullpunkt : FORM_MORAL_NEUTRAL;
+  const moralPct = (morale: number) => calculateFormMoralSignal({ morale, dosisPct: FORM_MORAL_STANDARD_DOSIS_PCT, staerke }).moralePct;
   return {
     zustandPunkte: jetztFolge?.punkte ?? 0,
     stufen,
     anlauf: [1, 2, 3, 5].map((spieltage) => ({ spieltage, anteil: moralAnlauf(spieltage) })),
-    eignungProzent: Math.round((moralPct(50 + ende) - moralPct(50)) * 100) / 100,
+    eignungProzent: Math.round((moralPct(moralMitte + ende) - moralPct(moralMitte)) * 100) / 100,
     saisonendePunkte: ende,
   };
 }
@@ -649,7 +661,7 @@ export function moralTipp(z: Pick<TrainingZeile, "wunsch" | "wunschDaten">, modu
     teile.push(
       `Das ist ein Zustand, kein Abzug je Spieltag: Er gilt bei jeder Neuberechnung der Moral erneut und summiert sich nicht auf. Die Moral zieht ihm je Spieltag um 45 % der Restlücke nach (nach 3 Spieltagen ${Math.round(moralAnlauf(3) * 100)} %).`,
     );
-    teile.push(`Skala 0 bis 100, neutral 50. In der Arena kosten ${vorzeichenZahl(m.saisonendePunkte)} Moral etwa ${vorzeichenZahl(m.eignungProzent, 2)} % Eignung.`);
+    teile.push(`Skala 0 bis 100, neutral ${z.wunschDaten?.mehrGewicht ? FORM_MORAL_STAERKE_ZAHLEN.moral.nullpunkt : FORM_MORAL_NEUTRAL}. In der Arena kosten ${vorzeichenZahl(m.saisonendePunkte)} Moral etwa ${vorzeichenZahl(m.eignungProzent, 2)} % Eignung.`);
   }
   return teile.join(" ");
 }
