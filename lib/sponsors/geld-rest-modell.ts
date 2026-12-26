@@ -19,6 +19,11 @@ export const GELD_REST = {
    * Vorher: 6,5 mal Quote (rund 5 C), weil am Stichtag keine Ziele mit Betrag da sind; die Praemien selbst bleiben unveraendert.
    */
   vorstandPraemieJeTeam: { 1: 10, 2: 9.5 } as Record<1 | 2, number>, // @stellschraube wirtschaft.vorstandpraemie
+  /**
+   * Ab Saison 2 (Stempel `geldPlanKosten`, Chris 24.12.): gemessen kamen 267, 284, 262 und 262 C statt 390 (5-Saisons-Lauf 24.12., Liga 1 im Schnitt 6,9, Liga 2 6,5 je Klub).
+   * In Saison 1 wurden 408 C gezahlt, dort bleibt der Wert oben.
+   */
+  vorstandPraemieFolgeJeTeam: { 1: 7, 2: 6.5 } as Record<1 | 2, number>,
   /** Sponsorentermine: die Planung der Topf-Regel rechnet mit 50 %, gemessen kamen 4,5 statt 48 C an (Lauf 22.12.). Anteil am Planwert. */
   termineAnteil: 0.1,
   /** Kosten je Klub (Gehalt und Unterhalt), solange es vor dem Startdraft noch keine Kader gibt (Stand Oly 0.5 S-C nach dem Draft: 1551 und 852 C auf je 20 Klubs). */
@@ -74,12 +79,16 @@ export type GeldRestEingabe = {
   bremse?: number;
   /** Leichtes Wachstum: die heute fortgeschriebene Grundlinie (Kosten der ersten Regel-Saison mal Wachstum). Fehlt = nur die echten Kosten. */
   grundlinie?: number | null;
+  /** Stempel `geldPlanKosten`: Zinsen, Wartung, Ereignisse und Behandlung der Vorsaison; kommt ganz zum Soll (nicht in Grundlinie oder Bremse). */
+  nebenkosten?: number;
 };
 
 export type GeldRestErgebnis = {
   faktor: number;
   kosten: number;
   kostenAnerkannt: number;
+  /** Nur gesetzt, wenn Nebenkosten im Soll stecken (Stempel `geldPlanKosten`). */
+  nebenkosten?: number;
   kassen: number;
   schere: number;
   planEigen: JeLiga;
@@ -105,7 +114,8 @@ export function berechneGeldRest(e: GeldRestEingabe): GeldRestErgebnis {
   const kostenAnerkannt =
     linie != null && Number.isFinite(linie) && linie > 0 ? (1 - GELD_REST.grundlinieAnteil) * gebremst + GELD_REST.grundlinieAnteil * linie : gebremst;
   const faktor = Number.isFinite(e.faktor) && e.faktor > 0 ? e.faktor : 1;
-  const soll = Math.max(0, kostenAnerkannt + (faktor - 1) * kassen);
+  const nebenkosten = zahl(e.nebenkosten ?? 0);
+  const soll = Math.max(0, kostenAnerkannt + nebenkosten + (faktor - 1) * kassen);
   const w1 = GELD_REST.schere * Math.max(0, l1.klubs);
   const w2 = Math.max(0, l2.klubs);
   const gewicht = w1 + w2;
@@ -127,6 +137,7 @@ export function berechneGeldRest(e: GeldRestEingabe): GeldRestErgebnis {
     faktor,
     kosten: r1(kosten),
     kostenAnerkannt: r1(kostenAnerkannt),
+    ...(nebenkosten !== 0 ? { nebenkosten: r1(nebenkosten) } : {}),
     kassen: r1(kassen),
     schere: GELD_REST.schere,
     planEigen: { 1: r1(zahl(l1.planEigen)), 2: r1(zahl(l2.planEigen)) },

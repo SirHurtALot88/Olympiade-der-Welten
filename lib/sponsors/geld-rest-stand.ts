@@ -32,6 +32,8 @@ export type GeldRestStand = GeldRestErgebnis & {
   verschiebung: JeLiga;
   /** Kadergroessen der Vorsaison (bis dahin werden fehlende Plaetze mit dem Schnittgehalt gerechnet) und die vom Stichtag dieser Saison. */
   kaderVorher: Record<string, number>;
+  /** Stempel `geldPlanKosten`: Nebenkosten der Vorsaison (im Soll enthalten); fehlt ohne die Regel oder ohne solche Kosten. */
+  nebenkosten?: number;
   kaderJeTeam: Record<string, number>;
   /** Kurzform des Standes, aus dem die Vorab-Schaetzung gerechnet ist; weicht sie ab, wird neu geschaetzt. */
   signatur: string;
