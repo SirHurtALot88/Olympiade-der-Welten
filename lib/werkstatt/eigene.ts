@@ -73,8 +73,8 @@ function leereWerte(): WerkstattWerte {
     subclasses: [],
     traitsPositive: [],
     traitsNegative: [],
-    // 50 ist Stufe 3, der Durchschnitt aller Spieler.
-    attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, 50])) as WerkstattWerte["attributes"],
+    // Ein trainierter Mensch liegt bei etwa 35, nicht bei 50 (Chris, 26.12.).
+    attributes: Object.fromEntries(WERKSTATT_ATTRIBUTE.map((a) => [a, 35])) as WerkstattWerte["attributes"],
     kurztext: "",
     kurzzeile: "",
   };
