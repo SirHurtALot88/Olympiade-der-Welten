@@ -22,6 +22,8 @@ export type VertragAufloesenDialogProps = {
   kaderVorher: number | null;
   busy: boolean;
   fehler?: string | null;
+  /** Folge-Hinweis des Aufrufers vor dem Bestaetigen (z. B. wessen Moral leidet). */
+  zusatz?: React.ReactNode;
   onBestaetigen: () => void;
   onAbbrechen: () => void;
 };
@@ -91,6 +93,7 @@ export default function VertragAufloesenDialog(props: VertragAufloesenDialogProp
                 <div className="z"><span>Gehalt je Saison</span><b className="t">{plusMinus(props.gehaltVorher)} → {plusMinus(gehaltNachher)}</b></div>
                 <div className="z"><span>Kader{kaderMin != null ? ` (Minimum ${kaderMin})` : ""}</span><b className={`t${zuKlein ? " minus" : ""}`}>{props.kaderVorher ?? "—"} → {kaderNachher ?? "—"}</b></div>
               </div>
+              {props.zusatz}
               {zuKlein ? <div className="va-hin warn" data-testid="va-kader-warnung">Dein Kader fällt unter das Minimum von {kaderMin}. Hole bald Ersatz.</div> : null}
             </div>
           </div>

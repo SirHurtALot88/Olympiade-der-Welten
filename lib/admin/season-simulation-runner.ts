@@ -475,6 +475,7 @@ function buildCurrentMoraleState(gameState: GameState): PlayerMoraleState[] {
         reasons: morale.reasons,
         contractIntent: morale.contractIntent,
         ...(morale.ereignisPunkte ? { ereignisPunkte: morale.ereignisPunkte } : {}),
+        ...(morale.abschiedPunkte ? { abschiedPunkte: morale.abschiedPunkte } : {}),
       },
     ];
   });

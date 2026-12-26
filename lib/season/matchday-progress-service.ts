@@ -251,6 +251,7 @@ function buildCurrentMoraleState(gameState: GameState, matchdayId?: string): Pla
       reasons: assessment.reasons,
       contractIntent: assessment.contractIntent,
       ...(assessment.ereignisPunkte ? { ereignisPunkte: assessment.ereignisPunkte } : {}),
+      ...(assessment.abschiedPunkte ? { abschiedPunkte: assessment.abschiedPunkte } : {}),
       ...(matchdayId && vorherJeSpieler.has(assessment.playerId)
         ? { vorher: { morale: vorherJeSpieler.get(assessment.playerId)!, matchdayId } }
         : {}),

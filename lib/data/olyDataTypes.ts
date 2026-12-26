@@ -367,6 +367,8 @@ export type PlayerMoraleState = {
   vorher?: { morale: number; matchdayId: string };
   /** EREIGNISSE (22.12.): Anteil der Moral aus Ereignis-Briefen, der in `morale` enthalten ist (nur Spielstaende mit Stempel `ereignisse`). */
   ereignisPunkte?: number;
+  /** ABSCHIED VON FREUNDEN (26.12.): Anteil der Moral aus verkauften Freunden, der in `morale` enthalten ist (Teil `freundschaft-moral`). */
+  abschiedPunkte?: number;
 };
 
 /**
