@@ -34,6 +34,7 @@ import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
 import { leidenTrainingsFaktor } from "@/lib/leiden/leiden-wirkung";
 import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
 import { formwocheAngesetzt, FORMWOCHE_TRAININGS_FAKTOR } from "@/lib/morale/formwoche";
+import { moralTrainingsFaktor } from "@/lib/morale/moral-verhalten";
 import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type {
   GameState,
@@ -417,6 +418,13 @@ export function berechneSpieltagsZuwachs(input: {
     for (const attribut of Object.keys(zuwachs) as PlayerGeneratorAttributeName[]) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) * FORMWOCHE_TRAININGS_FAKTOR, 4);
     for (const attribut of Object.keys(nebeneffekt) as PlayerGeneratorAttributeName[]) nebeneffekt[attribut] = rund((nebeneffekt[attribut] ?? 0) * FORMWOCHE_TRAININGS_FAKTOR, 4);
     entfaltungSumme *= FORMWOCHE_TRAININGS_FAKTOR;
+  }
+  // MORAL (26.12., Teil „moral-verhalten“, lib/morale/moral-verhalten.ts): eigene Moral und Hilfe der Erfahrenen fuer die Jungen.
+  const moralFaktor = moralTrainingsFaktor(input.gameState, input.player.id, input.spieltagId ?? null).gesamt;
+  if (moralFaktor !== 1) {
+    for (const attribut of Object.keys(zuwachs) as PlayerGeneratorAttributeName[]) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) * moralFaktor, 4);
+    for (const attribut of Object.keys(nebeneffekt) as PlayerGeneratorAttributeName[]) nebeneffekt[attribut] = rund((nebeneffekt[attribut] ?? 0) * moralFaktor, 4);
+    entfaltungSumme *= moralFaktor;
   }
   const zuwachsVorKappe = Object.values(zuwachs).reduce((a, b) => a + (b ?? 0), 0);
   // SAISON-DECKEL (13.12.): das Training des Tages darf den Rest der Saison nicht ueberschreiten (Stempel `saisonZuwachsDeckel`).

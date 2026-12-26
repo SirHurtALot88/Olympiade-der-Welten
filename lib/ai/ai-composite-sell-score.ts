@@ -9,6 +9,7 @@ import {
 import { teamHasCashBufferRebuildFocus } from "@/lib/ai/ai-team-cash-reserve-service";
 import { apronReliefFuerGehalt, type ApronAbbauZiel } from "@/lib/ai/apron-abbau-ziel";
 import { freundschaftBremse } from "@/lib/morale/freundschaft-moral";
+import { wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
 
 function clamp01(value: number) {
   return Math.max(0, Math.min(1, value));
@@ -111,6 +112,9 @@ const FRUEHWARNUNG_MIN_SCHWELLE = 18;
  */
 const FREUNDSCHAFT_GEWICHT = 10;
 
+/** WECHSELWUNSCH (26.12., `lib/morale/moral-verhalten.ts`): wer weg will, wird eher abgegeben. */
+const WECHSELWUNSCH_GEWICHT = 10;
+
 const BASE_THRESHOLD: Record<CompositeSellTeamProfile, number> = {
   default: 30,
   flip_shop: 22,
@@ -191,6 +195,7 @@ export type CompositeSellScoreResult = {
     performanceKeep: number;
     boardCohesionKeep: number;
     freundschaftKeep: number;
+    wechselwunsch: number;
     lossResistance: number;
     apronRelief: number;
   };
@@ -312,6 +317,7 @@ export function computeCompositeSellScore(input: CompositeSellScoreInput): Compo
   // Wer Freunde im Kader hat, wird ungern verkauft: die Moralpunkte, die der Verkauf den Mitspielern naehme (ohne Regel 0).
   const moralBremse = freundschaftBremse(input.gameState, input.player.id, input.teamId);
   const freundschaftKeep = moralBremse > 0 ? -round(FREUNDSCHAFT_GEWICHT * moralBremse * keepMultiplier) : 0;
+  const wechselwunsch = wechselwunschAktiv(input.gameState, input.player.id, input.teamId) ? WECHSELWUNSCH_GEWICHT : 0;
 
   // Realized net loss vs purchase (expectedSell is net after buyout). Scale resistance with loss size;
   // extra penalty when the player was bought in the current season (avoids buy-then-dump spirals).
@@ -367,6 +373,7 @@ export function computeCompositeSellScore(input: CompositeSellScoreInput): Compo
         performanceKeep +
         boardCohesionKeep +
         freundschaftKeep +
+        wechselwunsch +
         lossResistance +
         apronRelief,
       0,
@@ -392,6 +399,7 @@ export function computeCompositeSellScore(input: CompositeSellScoreInput): Compo
       performanceKeep,
       boardCohesionKeep: round(boardCohesionKeep),
       freundschaftKeep,
+      wechselwunsch,
       lossResistance,
       apronRelief,
     },
