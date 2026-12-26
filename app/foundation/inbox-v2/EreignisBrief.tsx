@@ -218,7 +218,7 @@ export default function EreignisBrief({
         ) : null}
 
         {eintrag.vorab?.length ? (
-          <div className="ibx-ev-wirkung" data-testid="ereignis-vorab">
+          <div className="ibx-ev-vorab" data-testid="ereignis-vorab">
             <span>Schon passiert</span>
             <span className="ibx-fo">
               {folgenMarkenVon(eintrag.vorab).map((m) => (

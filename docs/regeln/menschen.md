@@ -38,7 +38,8 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
 - **M3 Zusammenwachsen** (`beziehungen`): `docs/design/zusammenwachsen-26-12.md`.
 - **M5 Freundschaft und Moral** (`freundschaft-moral`): `docs/design/freundschaft-moral-26-12.md`.
 - **M8 Versprechen, die zählen** (`versprechen`): Abschnitt unten.
-- **M6 Teil a Kabinen-Briefe** (`kabine`): Abschnitt unten. Teil b (Aneinandergeraten, Zusammengewachsen) fehlt noch.
+- **M6 Teil a Kabinen-Briefe** (`kabine`): Abschnitt unten.
+- **M6 Teil b Paar-Briefe** (`kabine-paare`): Abschnitt unten.
 
 ## Teil `kabine` (M6 a „Kabinen-Briefe“, 26.12.)
 
@@ -63,6 +64,29 @@ Eigener Brief-Platz **Kabine** je Halbserie (höchstens einer, ohne Warte-Spielt
   steht in der Einsatzliste an beiden Spielern; automatische Aufstellungen weichen aus.
 - **Prüffrage:** Auslöser Freundschaft mit Kaufweg bzw. Streit nach gemeinsamen Spielen; Entscheidung Antwort auf den Brief; Folge Moral,
   Beziehung, Merkliste, Zusage; Echo Einsatzliste, automatische Aufstellung, Klub-Verhältnis, Vorstand; KI antwortet nach Charakter.
+
+## Teil `kabine-paare` (M6 b „Aneinandergeraten“ und „Zusammengewachsen“, 26.12.)
+
+Eigener Teil, damit kein schon angelegtes Spiel mitten im Lauf umschaltet. Zahlen aus dem Konzept „Freundschaft und Streit“, ungemessen
+(`KABINE_PAAR` in `lib/ereignisse/katalog-kabine-paare.ts`). T32 und T33 teilen sich den Brief-Platz **Kabine** mit S36/S37 (einer je Halbserie,
+Vorrang T32, T33, dann S36/S37).
+
+- **T32 „Aneinandergeraten“:** nach gemeinsamer Niederlage oder verlorenem Platz an den Gleichklassigen, wenn die Passung „reibt sich“ sagt oder
+  die Beziehung schon ab −10 liegt. Chance 10 % + 10 je Passungsminus, +10 Hitzkopf, +10 Reibung; ein starker unbeteiligter Kapitän halbiert.
+  Höchstens ein Krach je Halbserie (der Platz-Streit T02 zählt mit). **Schon passiert:** beide Moral −2, Beziehung −6 (vor der Wahl gebucht und
+  gezeigt).
+- **Antworten T32:** Kapitän schlichtet (nur wenn unbeteiligt; Beziehung +5, stark +8, Moral −1), Ring (Fans +2 %, Vorstand −0,1, Beziehung ±6:
+  beide fair → Ruhe, sonst Krieg; kein echter Kampf in der Arena), Ansage (Moral nach Rüge, Vorstand +0,1), Laufen lassen (Standard: Beziehung
+  −5, Kabine Moral −1).
+- **T33 „Zusammengewachsen“:** nur Paare mit gemeinsamen Einsätzen. Freund (ab +30) und Rivalen (ab −30) sind Berichte ohne Wahl (nur für
+  menschliche Klubs, kein Brief-Platz), der Bund (ab +60) ist ein Brief. Jede Stufe je Paar einmal (`SpielerBeziehungEintrag.gemeldet`);
+  Freundschaften, die schon vor dem gemeinsamen Spielen bestanden, werden nicht gemeldet.
+- **Antworten T33:** Gemeinsam auflaufen (Moral +3; 2× dieselbe Disziplin in 3 Spieltagen: gehalten Beziehung +5, gebrochen Moral beider −6),
+  Feiern (Fans +1 %, Moral +2, wer Reibung mit einem hat −1), Zur Kenntnis (Standard, ohne Folge).
+- **KI:** T32 Publikumsliebling → Ring, Harmonie ab 5 → Kapitän, sonst Ansage; T33 Harmonie ab 7 → Versprechen, Publikumsliebling → Feiern,
+  sonst Kenntnis. Delegierte Manager nie Ring, nie Versprechen.
+- **Prüffrage:** Auslöser Niederlage/Platz bzw. gewachsene Stufe; Entscheidung Antwort auf den Brief; Folge Moral, Beziehung, Fans, Vorstand,
+  Zusage; Echo Einsatzliste, automatische Aufstellung, Arenabote (Ring, Feiern); KI antwortet nach Charakter.
 
 ## Teil `versprechen` (M8 „Versprechen, die zählen“, 26.12.)
 
