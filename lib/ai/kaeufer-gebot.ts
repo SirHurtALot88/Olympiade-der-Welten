@@ -33,6 +33,8 @@ import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
+import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
 import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
@@ -152,6 +154,26 @@ export type KaeuferGeboteErgebnis = {
   nichtZuHaben: number;
 };
 
+/** KLUB-PLAN: `anteil` der bezahlbaren Wünsche führt in dieser Runde die Liste an, `streuung` würfelt ihre Reihenfolge (in Plätzen). */
+export const KB_PLAN = { anteil: 0.8, streuung: 1.5 } as const;
+
+/**
+ * Die Wünsche des Klub-Plans, die er jetzt bezahlen kann, mit ihrem Platz in dieser Runde (kleiner = zuerst). Leer ohne Plan (alte Spiele).
+ * Gesät je Klub, Spieltag und Spieler: gleiche Lage, gleiches Ergebnis, von außen aber nicht vorherzusehen.
+ */
+export function planWunschFolge(gameState: GameState, teamId: string, saveId: string | null): Map<string, { platz: number; hoechstpreis: number }> {
+  const folge = new Map<string, { platz: number; hoechstpreis: number }>();
+  const wuensche = klubPlanVon(gameState, teamId)?.wuensche ?? [];
+  const lauf = `${saveId ?? ""}|${teamId}|${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}`;
+  const wurf = (schluessel: string) => (seededFormJitter(`kb-plan|${lauf}|${schluessel}`, 1) + 1) / 2;
+  wuensche.forEach((w, i) => {
+    if (w.weg !== "kasse" && w.weg !== "raten" && w.weg !== "erst_verkaufen") return;
+    if (wurf(`an|${w.playerId}`) >= KB_PLAN.anteil) return;
+    folge.set(w.playerId, { platz: i + wurf(`ort|${w.playerId}`) * KB_PLAN.streuung, hoechstpreis: w.hoechstpreis });
+  });
+  return folge;
+}
+
 function besteDisziplin(zustand: TeamRechnung["zustand"], view: OrganicPlayerView): string | null {
   let beste: string | null = null;
   let bester = 0;
@@ -242,6 +264,9 @@ function bereiteTeamVor(
   const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
   // SPEZIALISTEN (Stempel `kaufBedarf`): wer eine Luecke in einem Kernwert schliesst, rueckt in der Vorauswahl und in der Zielliste nach vorn.
   const spezialist = spezialistGewichtFuer(gameState, teamId);
+  // KLUB_PLAN (K2): seine Wünsche stehen vorn und dürfen bis zu seinem Höchstpreis die Schwelle wie ein Gelegenheitskauf senken.
+  const planWuensche = planWunschFolge(gameState, teamId, saveId);
+  const stoppWunsch = kvGelegenheitSchwelle(stopp);
   // KI_DIREKT_AUSLAND: vom Ausland nur die Spieler genau rechnen, die sich fuer diesen Klub lohnen koennen.
   const kandidatenViews = auslandsVorauswahl(
     plan.candidates,
@@ -267,7 +292,8 @@ function bereiteTeamVor(
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
-    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > stoppGelegenheit)) continue;
+    const geplant = planWuensche.get(view.playerId) ?? null;
+    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
     // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
     const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
     const richtpreisErgebnis = abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
@@ -316,7 +342,9 @@ function bereiteTeamVor(
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
     let gelegenheit = false;
-    if (!(nutzen - stopp > 0)) {
+    if (!(nutzen - stopp > 0) && geplant && richtpreis <= geplant.hoechstpreis && nutzen - stoppWunsch > 0) {
+      stoppZiel = stoppWunsch;
+    } else if (!(nutzen - stopp > 0)) {
       // Gelegenheitskauf: ein gelisteter Spieler unter 80 % seines normalen Richtpreises darf die Schwelle um 15 % senken.
       if (!(kv && gelegenheitFrei && sicht?.zuHaben && kvIstGelegenheitsPreis(richtpreis, richtpreisNormal) && nutzen - stoppGelegenheit > 0)) continue;
       stoppZiel = stoppGelegenheit;
@@ -359,7 +387,8 @@ function bereiteTeamVor(
     mitGeschmack(gewogen, faktor, () => "alle");
   }
   const rang = new Map(gewogen.map((g) => [g.ziel.playerId, g.nutzen] as const));
-  ziele.sort((a, b) => (rang.get(b.playerId) ?? 0) - (rang.get(a.playerId) ?? 0) || (a.playerId < b.playerId ? -1 : 1));
+  const planPlatz = (playerId: string) => planWuensche.get(playerId)?.platz ?? Number.MAX_SAFE_INTEGER;
+  ziele.sort((a, b) => planPlatz(a.playerId) - planPlatz(b.playerId) || (rang.get(b.playerId) ?? 0) - (rang.get(a.playerId) ?? 0) || (a.playerId < b.playerId ? -1 : 1));
   return {
     teamId,
     zustand,

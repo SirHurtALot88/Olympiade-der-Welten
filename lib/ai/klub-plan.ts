@@ -14,6 +14,7 @@
  * Kredit: nur eine Lesestelle (`geliehen`, `zinslast`, Raten als eigener Topf). Ob und wie die KI leiht, entscheidet die Kredit-Regel.
  */
 import { gmReserveC } from "@/lib/ai/gm-reserve";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 export { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { baueLigaLage, schwaechenFuer, type LigaLage } from "@/lib/ai/klub-plan-schwaechen";
 import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
@@ -684,6 +685,11 @@ export function klubPlanAnlaesse(gameState: GameState, teamId: string, vorher: K
  */
 export function aktualisiereKlubPlaene(gameState: GameState): GameState {
   if (!klubPlanRegelAktivFuer(gameState)) return gameState;
+  // Alle Klubs rechnen auf demselben Stand: Sponsor-Abrechnung und Kassen-Vorschau nur einmal (sonst rund 4-mal so lang).
+  return mitRechenMerker(() => rechneKlubPlaene(gameState));
+}
+
+function rechneKlubPlaene(gameState: GameState): GameState {
   const bisher = gameState.seasonState.klubPlan ?? {};
   let kontext: KlubPlanKontext | null = null;
   const neu: Record<string, KlubPlan> = {};

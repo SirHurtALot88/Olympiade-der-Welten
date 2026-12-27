@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { planWunschFolge } from "@/lib/ai/kaeufer-gebot";
 import { mitKlubPlan } from "@/lib/ai/ki-fehlkauf";
 import { berechneKiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste";
 import { aktualisiereKlubPlaene, berechneKlubPlan, klubPlanAnlaesse, klubPlanToepfeFuer, klubPlanVon } from "@/lib/ai/klub-plan";
@@ -167,6 +168,16 @@ describe("Klub-Plan", () => {
       }
       for (const zeile of plan.kader) expect(eigene.has(zeile.playerId)).toBe(true);
     }
+  });
+
+  it("Käufer-Gebote: nur jetzt bezahlbare Wünsche führen die Liste an, wiederholbar, ohne Regel keine", () => {
+    const state = aktualisiereKlubPlaene(mitRegel());
+    const kaufbar = state.seasonState.klubPlan!["K-REICH"]!.wuensche.filter((w) => w.weg === "kasse" || w.weg === "raten" || w.weg === "erst_verkaufen").map((w) => w.playerId);
+    const folge = planWunschFolge(state, "K-REICH", "save-a");
+    expect(folge.size).toBeGreaterThan(0);
+    for (const playerId of folge.keys()) expect(kaufbar).toContain(playerId);
+    expect(planWunschFolge(state, "K-REICH", "save-a")).toEqual(folge);
+    expect(planWunschFolge(spielstand(), "K-REICH", "save-a").size).toBe(0);
   });
 
   const mitManager = (archetype: string, extra?: (s: GameState) => void) =>

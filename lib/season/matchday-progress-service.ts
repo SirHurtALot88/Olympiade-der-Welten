@@ -63,6 +63,7 @@ import { verfalleKiKreditAnfragen } from "@/lib/ai/ki-kredit-anfrage";
 import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
+import { aktualisiereKlubPlaene } from "@/lib/ai/klub-plan";
 import { aktualisiereKaeuferGebote, kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import { meldeAbschlussSchritt } from "@/lib/season/abschluss-fortschritt";
 import { aktualisiereMarktForderung, marktForderungFensterNach } from "@/lib/contracts/gehalts-markt-spielstand";
@@ -136,6 +137,19 @@ type PreparedMatchdayProgress = {
  * KI-Merkliste (21.11.): beim Spieltagsabschluss neu rechnen. Eine reine Info-Liste darf den Abschluss nie aufhalten; scheitert die
  * Rechnung, bleibt die alte Liste stehen und die Warnung steht im Log.
  */
+/**
+ * KLUB-PLAN (K2, Stempel `klubPlanRegel`, nur neue Spiele): plant die KI-Klubs neu, deren Lage sich geändert hat (`klubPlanAnlaesse`). Läuft vor Merkliste
+ * und Käufer-Geboten, die ihm folgen. Ohne Regel ein No-Op; eine Störung hält den Abschluss nie auf.
+ */
+function berechneKlubPlaeneBeimAbschluss(gameState: GameState): GameState {
+  try {
+    return aktualisiereKlubPlaene(gameState);
+  } catch (error) {
+    console.warn("[klub-plan] beim Spieltagsabschluss uebersprungen:", error);
+    return gameState;
+  }
+}
+
 function berechneKiMerklisteBeimAbschluss(gameState: GameState, saveId: string): GameState {
   try {
     return aktualisiereKiMerkliste(gameState, saveId);
@@ -551,7 +565,8 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // season_completed-State berechnet (noch OHNE frozenValuationSnapshot → Gates rechnen live) und
   // sorgt dafür, dass spätere Verkäufe/Roster-Änderungen die Werte der übrigen Spieler nicht mehr
   // verschieben.
-  const gameStateMitMerkliste = lerneAmMarktBeimAbschluss(berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr), spieltagNr);
+  const gameStateMitPlan = berechneKlubPlaeneBeimAbschluss(nextGameState);
+  const gameStateMitMerkliste = lerneAmMarktBeimAbschluss(berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(gameStateMitPlan, prepared.saveId), prepared.saveId, spieltagNr), spieltagNr);
   // FENSTER ZUR SAISONMITTE: die KI-Einkaufsrunde steht ab diesem Schreibvorgang als „offen“ im Spielstand, damit sie einen Neustart ueberlebt.
   const gewerteterStand: GameState = prepared.nextMatchdayId
     ? merkeMittelRundeOffen(gameStateMitMerkliste)

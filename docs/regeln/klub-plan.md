@@ -56,6 +56,9 @@ Vertragsende-Wege ab 0,5) und Sorgfalt (übersieht manchmal einen Spieler, fest 
 Saisonende, neue Saison, Spieltag 5, Winterpause, Spieltag 16; dazwischen nur aus Anlass (Einnahmen über 5 % anders, Kernspieler verkauft oder verletzt,
 Wunsch weggekauft, Kasse knapp, Geldnot vorbei, neuer Manager). Ohne Anlass bleibt der Plan stehen.
 
+Geprüft wird an zwei Stellen (`aktualisiereKlubPlaene`): beim Spieltagsabschluss (vor Merkliste und Käufer-Geboten) und wenn eine Kalenderwoche ohne Spiel für
+alle vorbei ist (`app/api/kalender/fertig`). Eine Störung hält beides nicht auf.
+
 ## Regeln
 
 - Nur echte KI-Klubs; Menschen (auch mit delegierten Bereichen) bekommen keinen Plan.
@@ -67,11 +70,16 @@ Wunsch weggekauft, Kasse knapp, Geldnot vorbei, neuer Manager). Ohne Anlass blei
 
 - Merkliste: genau die Wünsche (`ki-merkliste.ts`).
 - Verlängern in der Saison: „verlängern“ zuerst und nie als bloße Ergänzung angeboten, „abgeben“ wird nicht verlängert, „halten“ nie freigegeben.
+- Käufer-Gebote (`kaeufer-gebot.ts`, auch Angebote außerhalb der Fenster): Wünsche mit Kasse, Raten oder erst verkaufen führen die Zielliste an
+  (`planWunschFolge`; je Spieltag kommen nur etwa 80 % dran, die Reihenfolge ist gewürfelt). Bis zum Höchstpreis des Plans darf ein Wunsch die Kaufschwelle
+  wie ein Gelegenheitskauf um 15 % senken. Geld, Vorstand, Gehaltsrahmen und „nicht zu haben“ gelten unverändert.
+- Transferliste (`ki-markt-liste.ts`): „abgeben“ ist ein Grund („Platz schaffen“), ein Weg „erst verkaufen“ zählt wie ein Wunschspieler im Blick.
+- Interesse („Wer will diesen Spieler?“): liest die Wünsche live.
 - Fehlkauf: was der Plan hält, ist keiner; „abgeben“ zuerst; Geldnot-Abgaben zusätzlich (verletzt, unverkäuflich, frisch verlängert oder schon zugesagt zählt der heutige Stand); Ersatz bevorzugt aus den Wünschen.
 
 ## Offen
 
-- `aktualisiereKlubPlaene` ist noch nicht im Spieltagsabschluss eingehängt (wartet auf den neuen Saisonablauf). Bis dahin ändert sich im Spiel nichts.
+- Vertragslose Wünsche stehen auf der Merkliste; die Auffüll-Käufe (Winterpause, Sommer) folgen dem Plan noch nicht (Sommermarkt, K4).
 - Bauen liest den Bau-Topf und den Bau-Schwerpunkt noch nicht.
 - Kredit (PR #3391): nur die Lesestellen `geliehen` und `zinslast` in den Töpfen.
 
