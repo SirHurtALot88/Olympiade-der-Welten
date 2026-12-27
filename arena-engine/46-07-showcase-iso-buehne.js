@@ -960,8 +960,8 @@
       if(ist){
         const name=u.n.length>16?u.n.slice(0,15)+"…":u.n, y=Math.max(b[1]-kr.fig*105,Math.min(H*0.2,b[1]-6));
         // Eine dunkle Unterlage fuer den ganzen Block (Gunst-Balken, Ensemble, Name, Act), damit er auch vor der Rueckwand lesbar bleibt.
-        if(doppel){ const oben=gunst&&nahAuf?y-37:y-20, bw=Math.max(116,textBreite(name,10.5,"700")+20); ctx.fillStyle="rgba(10,8,16,.72)"; ctx.beginPath(); ctx.roundRect(b[0]-bw/2,oben,bw,y+25-oben,6); ctx.fill(); }
-        scText(name,b[0],y,farben[seite],10.5,"700"); belegt.push(rechteck(b[0],y,textBreite(name,10.5,"700")+6,13));
+        if(doppel){ const oben=gunst&&nahAuf?y-37:y-20, bw=Math.max(116,textBreite(name,10.5,"700")+20); ctx.fillStyle="rgba(10,8,16,.72)"; ctx.beginPath(); ctx.roundRect(b[0]-bw/2,oben,bw,y+25-oben,6); ctx.fill(); ctx.fillStyle=farben[seite]; ctx.fillRect(b[0]-bw/2+6,oben,bw-12,2); }
+        scText(name,b[0],y,doppel?"#fff6e6":farben[seite],10.5,"700"); belegt.push(rechteck(b[0],y,textBreite(name,10.5,"700")+6,13));
         const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
         if(ACT){ const label=ACT.label.toUpperCase(), bw=label.length*5.6+14, by=y+9;
           ctx.fillStyle="rgba(20,12,26,.78)"; ctx.fillRect(b[0]-bw/2,by,bw,13); ctx.strokeStyle="rgba(246,199,80,.55)"; ctx.lineWidth=1; ctx.strokeRect(b[0]-bw/2,by,bw,13);

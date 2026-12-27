@@ -240,7 +240,7 @@
     for(const u of [r.a,r.b]){
       const treffer=r.schlaege.filter(h=>h.an===u&&h.trifft), getan=treffer.filter(h=>r.t0+h.t<=T).length;
       const ende=r.kraft?r.kraft.get(u):1;
-      if(u===r.verlierer)aus.set(u,treffer.length?1-getan/treffer.length:(T>=r.fall?0:1));
+      if(u===r.verlierer)aus.set(u,T>=r.fall?0:1-(treffer.length?0.85*getan/treffer.length:0));
       else aus.set(u,1-(1-Math.max(0.15,ende))*(treffer.length?getan/treffer.length:0));
     }
     return aus;
@@ -272,8 +272,8 @@
         const H={x:pv.x+rx*1.2+fx*0.65, y:pv.y+ry*1.2+fy*0.65}, G={x:H.x+rx*1.35, y:H.y+ry*1.35};
         const vor=q<0.6?0.65*scDsRampe(q,0.2,0.6):0.65-1.3*scDsRampe(q,0.6,0.85)+0.15*scDsRampe(q,1.4,2);
         const stemm=q>0.35&&q<1.1?0.2:0;
-        setze(r.a,H,{zu:r.b, pose:{pose:"angriff",prog:q<0.6?0.2:0.55}, vx:rx*stemm, vy:ry*stemm});
-        setze(r.b,G,{zu:r.a, pose:q<0.6?{pose:"angriff",prog:0.6*scDsRampe(q,0,0.6)}:{pose:"treffer",prog:Math.min(0.9,q-0.6)}, vx:-rx*vor, vy:-ry*vor, kipp:q>0.6&&q<1.6?vz*0.22:0, blitz:q>0.6&&q<0.75});
+        setze(r.a,H,{blick:true, zu:r.b, pose:{pose:"angriff",prog:q<0.6?0.2:0.55}, vx:rx*stemm, vy:ry*stemm});
+        setze(r.b,G,{blick:true, zu:r.a, pose:q<0.6?{pose:"angriff",prog:0.6*scDsRampe(q,0,0.6)}:{pose:"treffer",prog:Math.min(0.9,q-0.6)}, vx:-rx*vor, vy:-ry*vor, kipp:q>0.6&&q<1.6?vz*0.22:0, blitz:q>0.6&&q<0.75});
         setze(dritter,pv,{zu:r.b, pose:{pose:"steh"}});
         rg.gruppen.push({art:r.art, teil:[r.a,r.b,dritter], r, q});
         continue;
@@ -340,7 +340,7 @@
     p.bewegt=geht; if(geht&&d>0.01){ p.vx=dx/d; p.vy=dy/d; }
     // Noch auf dem Weg: erst hinlaufen, dann die Pose.
     const unterwegs=!frei&&d-v>0.45;
-    return {schaut:frei?!geht:!unterwegs, pose:unterwegs?null:ziel.pose, zu:ziel.zu, geht:unterwegs||(!!frei&&geht), vx:ziel.vx, vy:ziel.vy, kipp:unterwegs?0:ziel.kipp, blitz:ziel.blitz, unten:ziel.unten, teil:!frei};
+    return {schaut:frei?!geht:(!unterwegs||!!ziel.blick), pose:unterwegs?null:ziel.pose, zu:ziel.zu, geht:unterwegs||(!!frei&&geht), vx:ziel.vx, vy:ziel.vy, kipp:unterwegs?0:ziel.kipp, blitz:ziel.blitz, unten:ziel.unten, teil:!frei};
   }
   // Die Pose an der Figur: Schuetzen und Zauberer rempeln (ihre Angriffs-Bilder schiessen), Fallen nur mit unblutigen Bildern.
   function scDsPoseSetzen(u,o){
