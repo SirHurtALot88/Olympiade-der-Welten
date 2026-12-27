@@ -15,6 +15,8 @@ import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import { buildMatchdayInjuryRollMap } from "@/lib/fatigue/fatigue-injury-service";
 import { getMatchdayBookedTrainingIds } from "@/lib/training/organic-season-progression";
 import { profilStandVon } from "@/lib/morale/kapitaens-binde";
+import { stempleSpielerBeziehungenRegel } from "@/lib/resolve/spieler-beziehungen-regel";
+import { beziehungFuer } from "@/lib/beziehungen/spieler-beziehungen";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 
@@ -271,6 +273,25 @@ describe("Arena-Fluss: Trainingszuwachs ueber den echten Buchungsweg", () => {
     // ... und am Ende steht dasselbe wie bei einer Buchung am Stueck.
     const voll = await bucheSeite(createInMemoryPersistence(start), start);
     expect(ereignisse(nachD2)).toEqual(ereignisse(voll));
+  }, 300_000);
+
+  // 27.12.: Beziehungen sind Eingabe der Arena. Schon mit D1 gebucht, passte der Vorlauf fuer D2 nicht mehr (arena_eingabe_divergenz).
+  it("Beziehungen aus D1 werden erst mit dem Abschluss gebucht", async () => {
+    let a = "";
+    let b = "";
+    const start = vorbereiteterStand((gameState) => {
+      [a, b] = [gameState.rosters[0]!.playerId, gameState.rosters[1]!.playerId];
+      const stand = structuredClone(stempleSpielerBeziehungenRegel(gameState as never) as GameState);
+      const preview = (stand.seasonState.matchdayResolveSnapshots![0]!.payload as { preview: { disciplinePreviews: Array<Record<string, unknown>> } }).preview;
+      preview.disciplinePreviews.find((d) => d.disciplineSide === "d1")!.begegnungen = [{ art: "rempler", akteurId: a, zielId: b, abstandM: 0.5 }];
+      return stand;
+    });
+    const persistence = createInMemoryPersistence(start);
+    const wert = (gs: GameState) => beziehungFuer(gs.seasonState.spielerBeziehungen, b, a);
+    const nachD1 = await bucheSeite(persistence, start, "d1");
+    expect(wert(nachD1)).toBe(wert(start));
+    const nachD2 = await bucheSeite(persistence, nachD1, "d2", true);
+    expect(wert(nachD2)).toBeLessThan(wert(start));
   }, 300_000);
 
   it("Kapitaens-Schnappschuss steht nach dem Spieltag auf den trainierten Attributen (kein Nachziehen am naechsten Spieltag)", async () => {
