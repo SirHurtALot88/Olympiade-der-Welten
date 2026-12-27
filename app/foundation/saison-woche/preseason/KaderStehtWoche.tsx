@@ -28,8 +28,8 @@ import {
 import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
 import { gewaehltesAushaengeschild, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { marketingBotschafterKandidaten } from "@/lib/marketing/marketing-team";
-import { gespeicherterKapitaen, kapitaensProfilVon, kapitaensVizeVorschlag, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
-import { KAPITAENS_ROLLEN_NAME } from "@/lib/morale/kapitaens-profil-rechner";
+import { gespeicherterKapitaen, KAPITAEN_AUTO_QUELLE, kapitaensProfilVon, kapitaensVizeVorschlag, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
+import { KAPITAENS_ROLLEN_NAME, KAPITAENS_WIRKUNGEN } from "@/lib/morale/kapitaens-profil-rechner";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 
 import { c } from "./gemeinsam";
@@ -64,7 +64,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
   const binde = stand("kapitaen");
   const karten = useMemo(() => kandidatenFuerBinde(gameState, teamId), [gameState, teamId]);
   const vorschlag = useMemo(() => kapitaensVorschlag(gameState, teamId), [gameState, teamId]);
-  const gewaehlt = gespeicherterKapitaen(gameState, teamId)?.playerId ?? null;
+  const eigeneWahl = gespeicherterKapitaen(gameState, teamId);
+  const gewaehlt = eigeneWahl && eigeneWahl.source !== KAPITAEN_AUTO_QUELLE ? eigeneWahl.playerId : null;
   const dauerkarte = holeArenaStand(gameState, teamId).dauerkarten;
   const kartenVorschlag = saisonstartEmpfehlung(gameState, teamId, "dauerkarten");
   const gesichtWahl = gewaehltesAushaengeschild(gameState, teamId)?.playerId ?? null;
@@ -121,9 +122,9 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
     }
   };
 
-  /** Liegengebliebene Vorschläge (außer Kapitän) übernehmen; `mitKapitaen` auch die Binde. */
-  const uebernimm = async (mitKapitaen: boolean) => {
-    const arten: SaisonstartWahl[] = [...(mitKapitaen ? (["kapitaen"] as const) : []), "dauerkarten", "training", "botschafter"];
+  /** Liegengebliebene Vorschläge übernehmen, damit nach der Woche nichts davon noch einmal gefragt wird. */
+  const uebernimm = async () => {
+    const arten: SaisonstartWahl[] = ["kapitaen", "dauerkarten", "training", "botschafter", "werbesatz", "praemien"];
     for (const art of arten) {
       if (stand(art) !== "offen") continue;
       const empfehlung = saisonstartEmpfehlung(gameState, teamId, art);
@@ -178,14 +179,18 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
         bild: assistentinPortrait(gameState),
         satz: `Dauerkarten, Training und Gesicht: dann gelten meine Vorschläge.${angebot ? ` ${angebotName} bleibt bei uns.` : ""}`,
       }}
-      vorFertig={() => uebernimm(false)}
-      kiKnopf={{
-        onClick: () =>
-          void (async () => {
-            if (await uebernimm(true)) await fertig.melde(halt.woche.nr, true);
-          })(),
-        gesperrt: laeuft || fertig.laeuft,
-      }}
+      vorFertig={() => uebernimm()}
+      kiKnopf={
+        bindeOffen
+          ? {
+              onClick: () =>
+                void (async () => {
+                  if (await uebernimm()) await fertig.melde(halt.woche.nr, true);
+                })(),
+              gesperrt: laeuft || fertig.laeuft,
+            }
+          : null
+      }
       spaltenRaster="minmax(0, 1fr)"
       spalte={
         angebot ? (
@@ -231,6 +236,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
           <div className="dpre-captains">
             {karten.map((spieler) => {
               const profil = kapitaensProfilVon(gameState, teamId, spieler);
+              const staerkste = [...profil.wirkungen].sort((a, b) => b.stufe - a.stufe)[0];
+              const gut = staerkste && staerkste.stufe > 0 ? KAPITAENS_WIRKUNGEN.find((w) => w.key === staerkste.key)?.gut : null;
               return (
                 <button
                   key={spieler.id}
@@ -251,7 +258,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                   <span>
                     {vorschlag?.kapitaen.id === spieler.id ? <em>Vorschlag</em> : null}
                     <b>{spieler.name}</b>
-                    <small>{KAPITAENS_ROLLEN_NAME[profil.rolle]}</small>
+                    <small>{gut ? `${gut.charAt(0).toUpperCase()}${gut.slice(1)}` : KAPITAENS_ROLLEN_NAME[profil.rolle]}</small>
                   </span>
                 </button>
               );
@@ -352,7 +359,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
           <button type="button" className="dwo-kn" onClick={() => aktionen.saisonstartSelbst("werbesatz")}>
             Ändern
           </button>
-          <button type="button" className="dwo-kn dpre-alle" disabled={laeuft} onClick={() => void uebernimm(true)}>
+          <button type="button" className="dwo-kn dpre-alle" disabled={laeuft} onClick={() => void uebernimm()}>
             Alle Vorschläge übernehmen
           </button>
         </footer>

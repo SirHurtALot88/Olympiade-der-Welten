@@ -11,7 +11,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getClassColorClassName } from "@/app/foundation/classVisuals";
 import { kandidatSpanne } from "@/app/foundation/shared/mein-kader-daten";
 import { useMarktFeed } from "@/app/foundation/transfermarkt-modern/tm-daten";
-import { mwSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
+import { gehaltSpanneText, mwSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { abloeseFuerKauf } from "@/app/foundation/transfermarkt-modern/tm-team";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
@@ -131,7 +131,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     <WochenSeite
       kontext={props}
       aufgaben={aufgaben}
-      fertigHinweis="dann kaufen die anderen Klubs ein"
+      fertigHinweis={saison1 ? "dann beginnt Woche 3" : "dann kaufen die anderen Klubs ein"}
       nichtsTun={{ bild: assistentinPortrait(gameState), satz: `${bleibt}Kaufen tue ich ohne dich nichts.` }}
       kiKnopf={{ label: "Die KI soll das machen", onClick: zumFertig, gesperrt: laeuft || fertig.laeuft }}
       spaltenRaster="minmax(0, 1fr) minmax(0, 2.1fr)"
@@ -139,7 +139,9 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
         <section className="dpre-kader">
           <h3>Dein Kader</h3>
           <div className="dpre-balken" aria-hidden="true">
-            <i style={{ width: `${Math.min(100, (meinKader.size / grenzen.maximum) * 100)}%` }} />
+            {Array.from({ length: grenzen.maximum }, (_, i) => (
+              <i key={i} data-voll={i < meinKader.size ? "" : undefined} />
+            ))}
           </div>
           <small>
             {meinKader.size} Spieler, {platz > 0 ? `Platz für ${platz}` : "voll"}
@@ -193,7 +195,9 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       <section className="dwo-t dpre-kandidaten" data-testid="preseason-kandidaten">
         <header>
           <h2>{saison1 ? "Die letzten Transfers" : "Drei, die uns helfen"}</h2>
-          <small>Vorschlag deiner Assistentin · Für Neue frei {c(frei)}</small>
+          <small>
+            Vorschlag deiner Assistentin · Für Neue frei <b>{c(frei)}</b>
+          </small>
         </header>
         {kandidaten.length ? (
           <div className="dpre-drei">
@@ -209,16 +213,30 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                 </button>
                 <h3>{item.name}</h3>
                 <span className={getClassColorClassName(item.className)}>{item.className}</span>
+                <p className="dpre-preis">
+                  <span>{item.transferliste ? "Steht auf der Liste" : preis === 0 ? "Ohne Klub, keine Ablöse" : "Ohne Klub, verlangt"}</span>
+                  <b>{c(preis)}</b>
+                </p>
                 <p className="dpre-rang">
-                  {gameState.disciplines.find((d) => d.id === bester.w.disziplinId)?.name ?? bester.w.disziplinId}: Platz {bester.w.vorher} auf{" "}
-                  {bester.w.nachherBest === bester.w.nachherSchlecht ? bester.w.nachherBest : `${bester.w.nachherBest} bis ${bester.w.nachherSchlecht}`}
+                  <span>Euer Rang {gameState.disciplines.find((d) => d.id === bester.w.disziplinId)?.name ?? bester.w.disziplinId}</span>
+                  <b>
+                    {bester.w.vorher}. → <em>{bester.w.nachherBest === bester.w.nachherSchlecht ? `${bester.w.nachherBest}.` : `${bester.w.nachherBest}. bis ${bester.w.nachherSchlecht}.`}</em>
+                  </b>
                 </p>
                 <small>
                   {anzahl === 1 ? "hebt eine Disziplin" : `hebt ${anzahl} Disziplinen`} · Marktwert {mwSpanneText(item.marketValue, item.marktwertSpanne)}
                 </small>
                 <button type="button" className="dwo-haupt" onClick={() => aktionen.kaufAngebot(item.playerId)}>
-                  Angebot ab {c(preis)}
+                  Angebot machen
                 </button>
+                <small className="dpre-gehalt">
+                  {item.salary != null ? (
+                    <>
+                      Will <b>{gehaltSpanneText(item.salary, item.gehaltSpanne)} C</b> Gehalt je Saison
+                    </>
+                  ) : null}
+                  {preis > 0 ? ` · Kasse danach ${c((teamVon.get(teamId)?.cash ?? 0) - preis)}` : null}
+                </small>
               </article>
             ))}
           </div>
