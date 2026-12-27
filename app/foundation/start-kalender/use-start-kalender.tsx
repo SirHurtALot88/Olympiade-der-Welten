@@ -265,6 +265,15 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     if (fehler) setMeldung(fehler);
   }
 
+  // Minuskarten: stumm erst ab der Rückrunde, auffällig sobald heute eine liegen muss (nach der Saison wird liegen gebliebenes abgezogen).
+  const blockJetzt = modell?.zellen.find((z) => z.nr === modell.aktuellNr)?.block;
+  const minusHinweis = startseite?.neu.minusHinweis ?? null;
+  const minusDringend = startseite?.neu.minusDringend ?? false;
+  const minusWarnung =
+    minusHinweis && (minusDringend || blockJetzt === "rueckrunde" || blockJetzt === "postseason")
+      ? { satz: minusHinweis, dringend: minusDringend }
+      : null;
+
   const seite = (
     <StartKalender
       sicht={sicht}
@@ -277,6 +286,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
       aufstellung={startseite?.neu.aufstellung ?? {}}
       ligaName={startseite?.ligaName ?? ""}
       tabelle={startseite?.zeilen ?? []}
+      minusWarnung={minusWarnung}
       karten={karten}
       erledigtePlaetze={erledigtePlaetze}
       angestossen={baueAngestossen(gameState, teamId, new Set(karten.map((k) => k.karte.schluessel)))}

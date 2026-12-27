@@ -7326,7 +7326,7 @@ export type GameState = {
     seasonId: string;
     teamIds: string[];
     /** Ligaränge der verwalteten Teams, vom Server auf exakten Kassen gerechnet (fremde Werte gehen nie mit). */
-    raenge?: Record<string, { gehaltsquote: number | null; cashPuffer: number | null; kasse: number }>;
+    raenge?: Record<string, { gehaltsquote: number | null; cashPuffer: number | null; kasse: number; /** Geld aus den Vorstandszielen am Saisonende. */ zielCashPrognose?: number }>;
   };
   gamePhase?: GamePhase;
   seasonTransition?: SeasonTransitionState;

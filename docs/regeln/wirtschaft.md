@@ -345,3 +345,8 @@ Nach Auf- oder Abstieg zählt `startplatz` (und der Rang vor dem ersten Spieltag
 ## Transfers nach dem Draft (Chris, 24.12.)
 
 „beim draft hat man ja den button für ich bin fertig oder sobald er zu ende ist müsste das automatisch abgeschlossen sein“. Mit dem Ende des ganzen Liga-Drafts schließt der Server die Transfers jedes Menschen-Teams ab (Formkarten, Apron-Linien; `lib/draft/draft-transfer-abschluss.ts`). Kaufen und Verkaufen bleiben offen. Ein Team unter dem Mindestkader bleibt offen, der Ablauf nennt den Grund. Spielstände, die schon am offenen Schritt stehen, schließt das nächste „Weiter“ ab. Ab Saison 2 bleibt der Klick.
+
+## Prognose und Handgeld am Saisonende (27.12.)
+
+- **Vorstandsprognose wie die Abrechnung:** Nach dem letzten Spieltag rechnet die Prognose auf dem Stand nach Sponsor, Apron, Gebäuden und Kreditraten (`lib/board/saisonende-prognose-stand.ts`), in derselben Reihenfolge wie die Buchung. Vorher gilt der heutige Stand, weil Einnahmen der kommenden Spieltage noch fehlen. Für den Browser rechnet der Server (`nebelKasse.raenge[team].zielCashPrognose`).
+- **KI-Handgeld nicht ins Minus** (Stempel `klubPlanRegel`, nur neue Spiele): Ein Vorvertragsangebot der KI braucht den tiefsten vorhergesagten Kassenstand bis nach der Abrechnung (`kassenPrognose(...).tief`) minus Reserviertes. Menschen wie bisher.

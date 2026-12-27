@@ -175,4 +175,10 @@ describe("Spieltagswertung: Anzeige", () => {
   it("sagt „wird gerechnet“ statt eines Platzes, solange die Buchung fehlt", () => {
     expect(render({ rangOffen: "rechnet" as never })).toContain('data-testid="spieltagswertung-rang-offen"');
   });
+
+  it("stellt die neuen Punkte nie hinter „vorher Platz“", () => {
+    const html = render();
+    expect(html).not.toMatch(/vorher Platz \d+ · /);
+    expect(html).toMatch(/Punkte(<\/span>| · (vorher Platz \d+|Platz gehalten))/);
+  });
 });

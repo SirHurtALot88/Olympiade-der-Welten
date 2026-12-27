@@ -37,6 +37,8 @@ export type StartKalenderProps = {
   aufstellung: Record<string, StartSpieler[]>;
   ligaName: string;
   tabelle: LigaZeile[];
+  /** Offene Minuskarten ab der Rückrunde (`dringend`: heute muss eine liegen); `null` sonst. */
+  minusWarnung?: { satz: string; dringend: boolean } | null;
   karten: KartenInhalt[];
   /** Plätze, die diese Woche schon eine Karte hatten und jetzt leer sind. */
   erledigtePlaetze: number;
@@ -215,6 +217,11 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
           </div>
         </>
       )}
+      {props.minusWarnung ? (
+        <p className={props.minusWarnung.dringend ? "skal-minus is-dringend" : "skal-still skal-minus"} data-testid="start-minuskarten">
+          Minuskarten: {props.minusWarnung.satz}
+        </p>
+      ) : null}
     </section>
   );
 }
