@@ -210,7 +210,7 @@
   }
   // ---- BILD-REGIE (nur Anzeige): stellt die Streitenden frei nebeneinander und spielt Schlag, Fallen, Schieben und Abblocken aus.
   // Zeiten sind die der Rechnung (frame.t), Abstaende bleiben unter 1,4 m: gezeigt wird, was gerechnet wurde, nur lesbar.
-  const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.05, rangelei:0.8, tackling:0.85}), 
+  const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.15, rangelei:1.15, tackling:1.15}), 
     nachlauf:Object.freeze({duell:4, abschirmen:2.5, rangelei:0.2, tackling:0.9}), rang:Object.freeze({duell:4, rangelei:3, abschirmen:2.5, tackling:2})});
   // Zwei Koerper nebeneinander: so weit wie ihre Breiten, nie ueber 1,4 m (echte Naehe).
   const scDsGap=(a,b,basis)=>Math.min(1.4,Math.max(basis,scRadius(a)+scRadius(b)+0.15));
@@ -302,8 +302,8 @@
           setze(u,p,{zu:u===r.a?r.b:r.a, pose:o.pose, vx:rx*v*o.vor, vy:ry*v*o.vor, kipp:v*vz*o.kipp, blitz:o.blitz, unten:o.unten}); }
         if(!rg.duell)rg.duell=r;
       } else if(r.art==="rangelei"){
-        const w=Math.sin(q*3.4)*0.3*scDsRampe(q,0,0.4);
-        for(const [u,p,v] of [[r.a,a,1],[r.b,b,-1]])setze(u,p,{zu:u===r.a?r.b:r.a, pose:{pose:"walk",prog:(q*1.4+(v>0?0:0.5))%1}, vx:rx*w, vy:ry*w, kipp:v*vz*0.16, geht:true});
+        const w=Math.sin(q*3.4)*0.36*scDsRampe(q,0,0.4);
+        for(const [u,p,v] of [[r.a,a,1],[r.b,b,-1]])setze(u,p,{zu:u===r.a?r.b:r.a, pose:{pose:"walk",prog:(q*1.4+(v>0?0:0.5))%1}, vx:rx*w, vy:ry*w, kipp:v*vz*0.09, geht:true});
       } else {
         const vor=0.3*scDsRampe(q,0,0.25)*(1-scDsRampe(q,0.45,0.8));
         const A=fr.a.figuren[S.idx.get(r.a)], B=fr.a.figuren[S.idx.get(r.b)];

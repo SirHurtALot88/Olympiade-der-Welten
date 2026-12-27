@@ -935,7 +935,7 @@
         ctx.restore();
       }});
       // Im Duell haengen keine Schilder im Bild (nur die Tafel); wer blass ist, traegt keins.
-      if(!(dsRg&&dsRg.duell)&&!blass)beschriftung.push({u,z,p,ist,seite,rolle});
+      if(!(dsRg&&dsRg.duell)&&!blass&&!(ds&&ds.teil))beschriftung.push({u,z,p,ist,seite,rolle});
     }
     liste.sort((a,b)=>a.key-b.key);
     for(const it of liste)it.zeichne();
