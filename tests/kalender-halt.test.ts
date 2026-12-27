@@ -221,9 +221,14 @@ describe("Raum-Anzeige während der Wochen ohne Spiel", () => {
     { id: "franky", role: "player", team: "T-B" },
   ]);
   const stand = (gs: GameState) => spieltagStandFuerRaum(gs, sitze as unknown as OlyRoomState);
+  // Preseason Woche 3 lässt sich nur mit spielfähigem Kader beenden.
+  const mitKadern = (): GameState => ({
+    ...spiel(),
+    rosters: ["T-A", "T-B"].flatMap((teamId) => Array.from({ length: 7 }, (_, i) => ({ teamId, playerId: `${teamId}-${i}` }))) as unknown as GameState["rosters"],
+  });
 
   it("meldet erst einen Spieltag, wenn die letzte Woche davor vorbei ist", () => {
-    let gs = spiel();
+    let gs = mitKadern();
     while (kalenderHaltStand(gs, sitze)) {
       expect(stand(gs).art).toBe("keiner");
       const chris = fertig(gs, "T-A", sitze);
@@ -233,7 +238,7 @@ describe("Raum-Anzeige während der Wochen ohne Spiel", () => {
   });
 
   it("ein später Klick auf die letzte Woche ist „schon vorbei“, kein Fehler", () => {
-    let gs = spiel();
+    let gs = mitKadern();
     let letzte = 0;
     while (kalenderHaltStand(gs, sitze)) {
       letzte = woche(gs);
