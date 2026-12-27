@@ -2404,6 +2404,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 saisonstartSelbst: saisonstartSelbstWaehlen,
                 kaufAngebot: openMarketOfferPanel,
               }}
+              verhandlung={{
+                profilHost: { gameState, activeSaveId, readMetaSource: readMeta.source === "prisma" ? "prisma" : "sqlite", foundationManageableTeamIds, effectiveActiveOwnerId },
+                weg: angebotWeg,
+              }}
               oeffne={{
                 ansicht: (ansicht) => {
                   if (ansicht !== "merkliste") {
