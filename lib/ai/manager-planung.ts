@@ -12,8 +12,8 @@ import type { GameState, KlubPlanBauFokus } from "@/lib/data/olyDataTypes";
 export type ManagerPlanungsStil = {
   /** Aufteilung des freien Geldes (Summe 1). */
   anteile: { verlaengern: number; kaufen: number; bauen: number };
-  /** Vielfaches der Rücklage nach GM und Finanzwert. */
-  reserveFaktor: number;
+  /** Puffer in der Kasse als Anteil eines Jahresgehalts des Kaders (Sparer-GMs halten stattdessen ihre volle GM-Rücklage). */
+  pufferAnteil: number;
   /** So viele Spieler mehr oder weniger als das Kaderziel. */
   kaderPlus: number;
   /** Höchstpreis eines Wunsches als Vielfaches seiner Preisschätzung. */
@@ -23,13 +23,13 @@ export type ManagerPlanungsStil = {
 
 export const PLANUNGS_STIL: Readonly<Record<ManagerCharakter, ManagerPlanungsStil>> = {
   // Er pusht gern und weiß das: breite Bank, Reha-Zentrum, dafür weniger auf der hohen Kante.
-  draufgaenger: { anteile: { verlaengern: 0.15, kaufen: 0.6, bauen: 0.25 }, reserveFaktor: 0.85, kaderPlus: 2, preisFaktor: 1.2, bauFokus: "reha" },
-  // Vorsichtig: hält, was er hat, und legt mehr zurück.
-  ruhig: { anteile: { verlaengern: 0.3, kaufen: 0.45, bauen: 0.25 }, reserveFaktor: 1.1, kaderPlus: 0, preisFaktor: 1.05, bauFokus: "training" },
+  draufgaenger: { anteile: { verlaengern: 0.15, kaufen: 0.6, bauen: 0.25 }, pufferAnteil: 0.05, kaderPlus: 2, preisFaktor: 1.2, bauFokus: "reha" },
+  // Vorsichtig: hält, was er hat, und hält den größten Puffer.
+  ruhig: { anteile: { verlaengern: 0.3, kaufen: 0.45, bauen: 0.25 }, pufferAnteil: 0.2, kaderPlus: 0, preisFaktor: 1.05, bauFokus: "training" },
   // Fuchs: zahlt nicht drauf, wartet auf Vertragsenden und schaut genauer hin.
-  taktiker: { anteile: { verlaengern: 0.25, kaufen: 0.5, bauen: 0.25 }, reserveFaktor: 1.0, kaderPlus: 0, preisFaktor: 1.0, bauFokus: "scouting" },
+  taktiker: { anteile: { verlaengern: 0.25, kaufen: 0.5, bauen: 0.25 }, pufferAnteil: 0.12, kaderPlus: 0, preisFaktor: 1.0, bauFokus: "scouting" },
   // Hitzkopf: will die Rivalen sofort schlagen, volle Ränge.
-  hitzkopf: { anteile: { verlaengern: 0.15, kaufen: 0.65, bauen: 0.2 }, reserveFaktor: 0.9, kaderPlus: 1, preisFaktor: 1.15, bauFokus: "arena" },
+  hitzkopf: { anteile: { verlaengern: 0.15, kaufen: 0.65, bauen: 0.2 }, pufferAnteil: 0.08, kaderPlus: 1, preisFaktor: 1.15, bauFokus: "arena" },
 };
 
 export type ManagerPlanung = ManagerPlanungsStil & {

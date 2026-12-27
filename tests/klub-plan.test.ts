@@ -142,6 +142,14 @@ describe("Klub-Plan", () => {
     }
   });
 
+  it("die Rücklage ist nur ein Puffer (ohne Gebäude höchstens ein Fünftel eines Jahresgehalts), der Rest ist frei", () => {
+    const state = aktualisiereKlubPlaene(mitRegel());
+    const jahresGehalt = state.rosters.filter((r) => r.teamId === "K-REICH").reduce((s, r) => s + (r.salary ?? 0), 0);
+    const t = klubPlanToepfeFuer(state, "K-REICH", state.seasonState.klubPlan!["K-REICH"]!.anteile);
+    expect(t.reserve).toBeGreaterThan(0);
+    expect(t.reserve).toBeLessThanOrEqual(jahresGehalt * 0.2 + 0.01);
+  });
+
   it("jeder zahlungsfähige Klub hat höchstens 8 Wünsche, mindestens einen, nie eigene Spieler und höchstens 3 Schwächen", () => {
     const state = aktualisiereKlubPlaene(mitRegel());
     for (const teamId of KI) {
