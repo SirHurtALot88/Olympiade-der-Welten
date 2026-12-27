@@ -905,11 +905,14 @@ export default function EinsatzlisteModern(props: Props) {
       findeTausche({
         slotKeys: slots.map((slot) => slot.key),
         belegung: selections,
-        spielerIds: kaderZeilen.filter((z) => !z.sperre).map((z) => z.id),
+        // Wer pausieren soll, wird auch nicht zum Einwechseln vorgeschlagen (wer schon steht, darf umgesetzt werden).
+        spielerIds: kaderZeilen
+          .filter((z) => !z.sperre && (!pausenGruende.has(z.id) || Object.values(selections).includes(z.id)))
+          .map((z) => z.id),
         wert: echtZahl,
         kannSpielen,
       }),
-    [slots, selections, kaderZeilen, echtZahl, kannSpielen],
+    [slots, selections, kaderZeilen, echtZahl, kannSpielen, pausenGruende],
   );
 
   /* ---------------- Vierergruppe: alle drei Gegner (21.11.) ---------------- */
