@@ -165,6 +165,8 @@
     const key=isiStossKey(u,g,s.d), t0=isi.stoss.get(key);
     return t0==null||clk<t0+ISI.CLASH;
   }
+  // Weg je Uhreinheit (rund 2,15 s), laengstes Gehen als Anteil des Zugs, Schrittlaenge eines Laufzyklus in Hallen-Pixeln.
+  const ISI_GEH_TEMPO=380, ISI_GEH_MAX=0.5, ISI_SCHRITT=56, ISI_TAKT_MAX=2.4;
   function isiFigurenStand(art,orte){
     if(isi.erster!==TEILNEHMER[0]){ isi.erster=TEILNEHMER[0]; isi.fig=new WeakMap(); isi.stoss.clear(); isi.kam=null; isi.kamSperre=0; isi.orte.clear(); isiFokusNeu(); }
     const clk=isiUhr();
@@ -206,9 +208,14 @@
         }
       }
     }
+    // GEHTEMPO PASST ZUM WEG: kurze Wege sind schnell gegangen, lange bekommen mehr Zeit (hoechstens den halben Zug).
+    if(ISPY_GEMEINSAM_SPIEL)for(const u of TEILNEHMER){ const s=holen(u); if(s.d<0||s.gehStart===s.start)continue;
+      const T=ispyVizZyklus(art), weg=Math.hypot(s.ziel.x-s.von.x,s.ziel.y-s.von.y);
+      s.gehStart=s.start; s.geh=Math.max(0.2*T,Math.min(ISI_GEH_MAX*T,weg/ISI_GEH_TEMPO)); }
     // Position, Phase und Schubser-Versatz
     const liste=TEILNEHMER.map(u=>{
       const s=holen(u), z=isiZeiten(u,art,s.d), alter=Math.max(0,clk-s.start);
+      if(ISPY_GEMEINSAM_SPIEL&&s.d>=0&&s.geh!=null)z.geh=s.geh;
       const o={u,s,r:z.r,alter,z,phase:"start",x:s.ziel.x,y:s.ziel.y,dx:0,dy:0,stoss:null};
       if(s.d>=0){
         const g=z.geh>0?Math.min(1,alter/z.geh):1;
@@ -414,15 +421,26 @@
     ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,16*k,6.5*k,0,0,6.2832); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,18*k,7.5*k,0,0,6.2832); ctx.stroke();
     if(o.ring){ ctx.strokeStyle=o.ring; ctx.lineWidth=3.4; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,24*k,10.5*k,0,0,6.2832); ctx.stroke(); }   // ruhig: wem das Ergebnis gehoert
-    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,blick8:u.vizBlick8,blick:u.vizBlick,phase:u.vizPhase};
+    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,blick8:u.vizBlick8,blick:u.vizBlick,phase:u.vizPhase,ani:u.vizAniPhase};
     const west=k8===3||k8===4||k8===5;
     u.vx=(west?-1:1)*(geht?12:2.9); u.vy=0; u.lunge=0; u.tgt=null;
     // GEMEINSAM: wer raetselt, arbeitet sichtbar (ruhiger Ausschnitt der Angriffs-Bewegung, hin und zurueck).
     if(ISPY_GEMEINSAM_SPIEL&&o.phase==="suchen")u.lunge=0.2*(1-0.6*(0.5-0.5*Math.cos(isiUhr()*3.2+u.id*1.7))); u.vizBlick8=k8; u.vizBlick=undefined; u.vizPhase=o.phase;
+    // Schrittbild aus dem zurueckgelegten Weg (die Simulationsuhr `t` steht in I Spy still, sonst gleiten die Figuren).
+    u.vizAniPhase=geht?isiSchrittPhase(o):null;
+    // Fuesse auf die Mitte des Bodenrings (zeichnePixelFigur setzt sie PIXEL_FUSS*Groesse unter den Ankerpunkt).
+    const fuss=pixelFigurBereit(u.n)?1/k-PIXEL_FUSS*groesseFaktor(u.groesse):-19;
     ctx.save(); ctx.translate(x,y); ctx.scale(k,k);
-    try{ zeichneSprite(ctx,u,0,-19,true); }
+    try{ zeichneSprite(ctx,u,0,fuss,true); }
     finally{ ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt;
-      for(const [f,v] of [["vizBlick8",alt.blick8],["vizBlick",alt.blick],["vizPhase",alt.phase]]){ if(v===undefined)delete u[f]; else u[f]=v; } }
+      for(const [f,v] of [["vizBlick8",alt.blick8],["vizBlick",alt.blick],["vizPhase",alt.phase],["vizAniPhase",alt.ani]]){ if(v===undefined)delete u[f]; else u[f]=v; } }
+  }
+  // Anteil des Laufzyklus (0..1): ein Zyklus je Schrittlaenge; wer schnell laeuft, macht laengere statt hektischer Schritte.
+  function isiSchrittPhase(o){
+    const s=o.s, weg=Math.hypot(o.x-s.von.x,o.y-s.von.y), ganz=Math.hypot(s.ziel.x-s.von.x,s.ziel.y-s.von.y);
+    const sek=Math.max(0.2,((o.z&&o.z.geh)||1)*2.15), laenge=Math.max(ISI_SCHRITT,ganz/sek/ISI_TAKT_MAX);
+    if(weg<1)return (isiUhr()*2.15*1.6)%1;   // Gerangel auf der Stelle
+    return (weg/laenge+(o.u.id*0.37)%1)%1;
   }
   // Blick in Laufrichtung (0=O, 1=SO, ... im Uhrzeigersinn); am Fach zum Moebel, beim Gerangel zum Gegner.
   const isiK8=(dx,dy)=>((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8;
@@ -717,7 +735,7 @@
       if(ISPY_GEMEINSAM_SPIEL&&o.phase==="idle"&&s.d>=0&&s.schaut!=null&&orte.has(s.schaut))k8=isiK8(orte.get(s.schaut).x-o.x,orte.get(s.schaut).y-o.y);
       o.ring=o.phase==="ergebnis"&&o.r&&o.r.versuch&&o.r.versuch!=="an"?(o.r.ereignis===art.erfolgWort?"#8fe39a":"#ff8a6a"):null;
       o.k8=k8; o.geht=geht||!!(o.stoss&&Math.abs(o.dx)+Math.abs(o.dy)>2);
-      o.zx=0; o.zy=Math.sin(clk*5+o.u.id)*0.7;
+      o.zx=0; o.zy=ISPY_GEMEINSAM_SPIEL?0:Math.sin(clk*5+o.u.id)*0.7;   // gemeinsam: nichts wippt in der Luft
       if(o.phase==="ergebnis"){
         const a=o.alter-o.z.ende, ok=o.r&&o.r.ereignis===art.erfolgWort, wenig=o.r&&(o.r.ruhe?!!o.r.versuch:o.r.fv!=null&&(o.r.fn-o.r.fv)<0.15);
         if(ok&&a<0.4)o.zy-=Math.sin(a/0.4*Math.PI)*12;
