@@ -272,7 +272,7 @@ function satzFuer(gameState: GameState, art: WinterArt, stand: WinterStand, klub
   const pr = pronomen(spieler);
   if (stand.typ === "anfrage") {
     if (woche === 1) return klubs.length > 1 ? `Zwei Klubs fragen nach ${pr.ihm}` : `${klubs[0]}: Anfrage für ${pr.ihn}`;
-    return stand.angebote.slice(0, 2).map((a) => `${klubName(gameState, a.kaeuferTeamId)}${(a.runde ?? 1) > 1 ? " bietet jetzt" : ""} ${c(a.betrag)}`).join(", ");
+    return stand.angebote.slice(0, 2).map((a) => `${klubName(gameState, a.kaeuferTeamId)}${(a.runde ?? 1) > 1 ? (a.grund === "ki_bleibt" ? " bleibt bei" : " bietet jetzt") : ""} ${c(a.betrag)}`).join(", ");
   }
   if (stand.typ === "gegenforderung") {
     const betrag = c(stand.angebot.gegenBetrag ?? stand.angebot.betrag);

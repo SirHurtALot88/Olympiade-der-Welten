@@ -135,7 +135,7 @@ export default function WochenSeite({
           <div>
             <b>{warteText}</b>
             <i aria-hidden="true" />
-            <small>Das kann eine halbe Minute dauern.</small>
+            <small>Das kann bis zu einer Minute dauern.</small>
           </div>
         </div>
       ) : null}

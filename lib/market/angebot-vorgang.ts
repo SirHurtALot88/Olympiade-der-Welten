@@ -865,15 +865,16 @@ export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVor
   if (gegen <= grenze + 1e-9) return null;
   // Hat er zu seiner Grenze noch Luft, nennt sie ihm der normale Weg.
   if (angebot.kiZahlung != null && angebot.betrag < grenze * 0.995) return null;
-  const ziel = Math.floor(Math.min((angebot.betrag + gegen) / 2, Math.max(grenze, angebot.betrag * 1.1)) * 10) / 10;
+  const wunsch = Math.min((angebot.betrag + gegen) / 2, Math.max(grenze, angebot.betrag * 1.1));
   const budget = kiKaeuferBudget(gameState, angebot.kaeuferTeamId, angebot.reserviert);
-  // Ohne Kasse dafuer (oder bei Raten) bleibt er bei seinem Gebot, aber am Tisch.
-  const hoeher = ziel > angebot.betrag && !angebot.raten && ziel <= budget.kasseFrei + 1e-9;
+  // Hoeher nur, so weit seine Kasse traegt (bei Raten gar nicht); sonst bleibt er bei seinem Gebot, aber am Tisch.
+  const ziel = angebot.raten ? angebot.betrag : Math.floor(Math.min(wunsch, budget.kasseFrei) * 10) / 10;
+  const hoeher = ziel > angebot.betrag;
   return mitStatus(angebot, gameState, "offen", {
     ...leer,
     ...(hoeher ? { betrag: ziel, reserviert: ziel } : {}),
     letztes: null,
-    grund: null,
+    grund: hoeher ? null : "ki_bleibt",
     runde: (angebot.runde ?? 1) + 1,
     fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
   });
