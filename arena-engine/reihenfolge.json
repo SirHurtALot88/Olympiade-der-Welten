@@ -500,6 +500,13 @@
       "inhalt": "I-Spy-Tick-Rechner, Knack-Motor V2 (ISPY_V2), zwei Hallen, baueSchatzsuche, Fallakte; Sonden window.__arena (sondenIspy)"
     },
     {
+      "datei": "42-02-ispy-gemeinsam.js",
+      "anker": "  // ================== I-SPY GEMEINSAM",
+      "davor": 0,
+      "disziplinen": ["i-spy"],
+      "inhalt": "I-Spy mit gemeinsamen Raetseln (Regel ispyGemeinsam): Wahl, Fortschritt am Raetsel, Punkteregel, Anschlussstellen Stoeren"
+    },
+    {
       "datei": "43-01-breaking-motor.js",
       "anker": "  // ================== BREAKING WIRD ZUM GAU",
       "davor": 0,

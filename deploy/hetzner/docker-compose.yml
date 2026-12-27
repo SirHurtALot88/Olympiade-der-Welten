@@ -831,6 +831,8 @@ services:
       OLY_MENSCHEN_AUS: ${OLY_MENSCHEN_AUS:-}
       # ispy-ruhe (lib/resolve/ispy-ruhe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ISPY_RUHE: ${OLY_ISPY_RUHE:-}
+      # ispy-gemeinsam (lib/resolve/ispy-gemeinsam.ts): leer = aus (noch nicht scharf), "neu" = fuer neue Spiele, "alt" = Rueckweg.
+      OLY_ISPY_GEMEINSAM: ${OLY_ISPY_GEMEINSAM:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

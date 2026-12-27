@@ -1182,6 +1182,10 @@
     if(window.__ISPY_LAYOUT_DEBUG)console.log("ISPY_LAYOUT_DEBUG",layoutVariante.name,seed);
     const mineT=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const gegnerT=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
+    // GEMEINSAME RAETSEL (27.12., 42-02): eigener Ablauf mit EINEM Raum fuer beide Teams.
+    ISPY_GEMEINSAM_SPIEL=ISPY_RUHIG_SPIEL&&ispyGemeinsam();
+    ISPY_GEMEINSAM_BILANZ=null;
+    if(ISPY_GEMEINSAM_SPIEL){ ispyGSpiel(art,{BL,NBH,mine,gegner,mineT,gegnerT,layoutVariante}); return; }
     // RAUMWAHL (I-1): je Seite unabhaengig voneinander, s. Kopfkommentar bei
     // ispyWaehleRaum() oben -- echter Standard "Werkstatt" fuer beide Seiten, sofern keine
     // Vorgabe (window.__arena.ispyRaumWahl()) gesetzt ist. `{...art,fundorte:...}` ersetzt
@@ -1292,6 +1296,7 @@
   // herbei" ist deshalb wahr, auch ohne den Vorgaenger beim Namen zu nennen.
   function ispyTickerZeile(u,r){
     const ereignis=r.ereignis;
+    if(r.gemeinsam&&r.art==null)return ispyGTickerZeile(u,r);
     // HINWEIS OHNE FOLGE (NEU, additiv, Reaktionskanal-Umbau 22.09., Fable Abschnitt 6.3):
     // `r.hinweis` markiert jeden Teilnehmer, der in diesem Tick als Laeufer bestimmt war;
     // `r.reaktion` (bestehend) ist nur dann WAHR, wenn er der gemeldeten Truhe auch wirklich
@@ -1309,6 +1314,7 @@
     const stufe=r.stufe||1;
     const erfolg=ereignis===BUEHNE_ART["i-spy"].erfolgWort;
     const hinweisOhneFolge=r.hinweis&&!r.reaktion;
+    if(r.gemeinsam)return ispyGTickerZeile(u,r);
     if(r.ruhe){
       const am=ISPY_STUFE_AN[stufe]||"am Fund", was=" ("+artLabel+", Stufe "+stufe+(r.neben?", Nebenweg":"")+")";
       const gestoert=r.schubs&&r.schubs.rolle==="opfer"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul")?" (gerade von "+r.schubs.gegner+" geschubst)":"";
@@ -1442,11 +1448,15 @@
           ISPY_V2[k]=typeof ISPY_V2[k]==="object"?{...ISPY_V2[k],...neu.v2[k]}:neu.v2[k];
         if(neu.kontakt)for(const k of Object.keys(neu.kontakt))if(k in ISPY_KONTAKT)ISPY_KONTAKT[k]=neu.kontakt[k];
         if(neu.ruhe)for(const k of Object.keys(neu.ruhe))if(k in ISPY_RUHE)ISPY_RUHE[k]=neu.ruhe[k];
+        if(neu.gemeinsam)for(const k of Object.keys(neu.gemeinsam))if(k in ISPY_GEMEINSAM)ISPY_GEMEINSAM[k]=neu.gemeinsam[k];
       }
-      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT},ruhe:JSON.parse(JSON.stringify(ISPY_RUHE))};
+      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT},ruhe:JSON.parse(JSON.stringify(ISPY_RUHE)),gemeinsam:{...ISPY_GEMEINSAM}};
     },
     // I SPY RUHIG (27.12.): Messhebel true/false, null = Stempel des Kaders.
     ispyRuhe:(an)=>{ if(an===true||an===false||an===null)ISPY_RUHE_EXPLIZIT=an; return ispyRuhig(); },
+    // I SPY GEMEINSAM (27.12.): Messhebel true/false, null = Stempel des Kaders. Bilanz des letzten Spiels (Klaus, zu zweit ...).
+    ispyGemeinsam:(an)=>{ if(an===true||an===false||an===null)ISPY_GEMEINSAM_EXPLIZIT=an; return ispyGemeinsam(); },
+    ispyGemeinsamStand:()=>ISPY_GEMEINSAM_BILANZ?JSON.parse(JSON.stringify(ISPY_GEMEINSAM_BILANZ)):null,
     // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
     // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
     // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei
