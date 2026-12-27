@@ -127,3 +127,31 @@ export async function aktualisiereGuthaben(prisma: PrismaClient, opts: { fetchFn
     return neu;
   }
 }
+
+export interface EbayTransaktion {
+  orderId: string | null;
+  typ: string | null;
+  datum: string | null;
+  betrag: number;
+  gebuehr: number;
+}
+
+/**
+ * Transaktionen (Verkäufe, Gebühren, Gutschriften) je Zeitraum, nur lesend. Datum als UTC-Zeitraum, z. B.
+ * `von` = "2026-12-01", `bis` = "2026-12-21" (bis ausschließlich). Blättert über `offset`.
+ */
+export async function holeTransaktionen(token: string, von: string, bis: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel): Promise<EbayTransaktion[]> {
+  const out: EbayTransaktion[] = [];
+  for (let offset = 0; offset < 10_000; offset += 200) {
+    const filter = `transactionDate:[${von}T00:00:00.000Z..${bis}T00:00:00.000Z]`;
+    const url = `${FINANCES_BASE}/transaction?filter=${encodeURIComponent(filter)}&limit=200&offset=${offset}`;
+    const body = await hole<{ transactions?: { orderId?: string; transactionType?: string; transactionDate?: string; amount?: Betrag; totalFeeAmount?: Betrag; bookingEntry?: string }[]; next?: string }>(url, token, fetchFn, signer);
+    const liste = body.transactions ?? [];
+    for (const t of liste) {
+      const vorzeichen = t.bookingEntry === "DEBIT" ? -1 : 1;
+      out.push({ orderId: t.orderId ?? null, typ: t.transactionType ?? null, datum: t.transactionDate ?? null, betrag: vorzeichen * (zahl(t.amount) ?? 0), gebuehr: zahl(t.totalFeeAmount) ?? 0 });
+    }
+    if (liste.length < 200) break;
+  }
+  return out;
+}
