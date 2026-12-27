@@ -21,7 +21,7 @@ export function VorschauStar({ star, spielerBild, onSpieler }: { star: NonNullab
         <b>{star.name}</b>
         <em>
           Ihr Stärkster in {star.disziplinName}
-          {star.spanne ? `, geschätzt ${minMaxText(star.spanne)}` : ""}
+          {star.spanne ? `, geschätzt ${minMaxText(star.spanne)}` : ""}, etwa Platz {star.ligaPlatz} der Liga
         </em>
       </span>
     </button>
@@ -44,7 +44,15 @@ function Namen({ namen, spielerBild, onSpieler }: { namen: VorschauSpieler[]; sp
   );
 }
 
-const platz = (rang: number | null) => (rang != null ? `${rang}.` : "–");
+const platz = (rang: number | null) => (rang != null ? `Rang ${rang}` : "Rang offen");
+
+/** Ein Halbsatz je Manager-Typ, für die Zeile „Ihr Manager: …“. */
+const MANAGER_WORT = {
+  draufgaenger: "Draufgänger, riskiert gern viel",
+  ruhig: "ruhig, spielt lieber vorsichtig",
+  taktiker: "Taktiker, blufft gern",
+  hitzkopf: "Hitzkopf, Rivalen reizen ihn",
+} as const;
 
 /** Die Gegner-Zeilen einer Disziplin: beide Ränge, das Urteil und die erwarteten Namen. */
 export function VorschauDisziplinBlock({ d, spielerBild, onSpieler }: { d: VorschauDisziplin; spielerBild: SpielerBild; onSpieler: (id: string) => void }) {
@@ -56,7 +64,7 @@ export function VorschauDisziplinBlock({ d, spielerBild, onSpieler }: { d: Vorsc
         {d.art === "duell" ? (
           <>
             <span>
-              Du <b>{platz(d.rangEigen)}</b> · sie <b>{platz(d.rangGegner)}</b>
+              Du <b>{platz(d.rangEigen)}</b>, sie <b>{platz(d.rangGegner)}</b>
             </span>
             {d.urteil ? <em className={`is-${d.urteil}`}>{URTEIL_WORT[d.urteil]}</em> : null}
           </>
@@ -75,6 +83,7 @@ export function VorschauDisziplinBlock({ d, spielerBild, onSpieler }: { d: Vorsc
 export function VorschauFuss({ v }: { v: GegnerVorschau }) {
   return (
     <p className="skal-still skal-gegnerfuss" data-testid="gegner-fuss">
+      {v.manager ? <span data-testid="gegner-manager">Ihr Manager: {MANAGER_WORT[v.manager]}. </span> : null}
       <span>
         {v.verletzte.length === 0
           ? "Bei ihnen fehlt niemand verletzt."
