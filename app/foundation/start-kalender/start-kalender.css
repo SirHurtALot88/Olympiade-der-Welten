@@ -75,12 +75,12 @@
 .skal .skal-rechts { display: flex; flex-direction: column; gap: 0.7em; min-height: 0; min-width: 0; }
 
 /* Nächstes Spiel */
-.skal .skal-duell { display: flex; align-items: center; justify-content: center; gap: 1.4em; }
+.skal .skal-duell { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.6em; }
 .skal .skal-duell > span { color: var(--skal-stumm); }
+.skal .skal-seite { display: flex; flex-direction: column; align-items: center; gap: 0.2em; min-width: 0; text-align: center; }
+.skal .skal-seite b { font: italic 400 1.25em/1.15 var(--schrift-haus); color: var(--skal-creme); }
+.skal .skal-seite small { color: var(--skal-leise); font-size: 0.95em; }
 .skal .skal-wappen { width: 6.4em; height: 6.4em; object-fit: contain; border-radius: 0.5em; font-size: 1em; }
-.skal .skal-gegner { text-align: center; display: flex; flex-direction: column; gap: 0.15em; }
-.skal .skal-gegner b { font: italic 400 1.6em/1.15 var(--schrift-haus); color: var(--skal-creme); }
-.skal .skal-gegner small { color: var(--skal-leise); font-size: 0.95em; }
 .skal .skal-diszis { display: flex; flex-direction: column; gap: 0.5em; min-height: 0; overflow: auto; }
 .skal .skal-diszi { border: 1px solid var(--skal-linie); border-radius: 0.45em; padding: 0.45em 0.65em; display: flex; flex-direction: column; gap: 0.35em; }
 .skal .skal-diszi p { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; }
@@ -94,26 +94,28 @@
 .skal button.skal-knopf.is-gold { background: var(--skal-gold); border-color: var(--skal-gold); color: #17120a; }
 .skal .skal-spiel > button.skal-knopf { margin-top: auto; flex: none; }
 
-/* Kurzkarten auf der Startsicht */
+/* Karten: drei Zeilen wie im Mockup, links das Bild, rechts Bereich und Anliegen */
 .skal .skal-kurzkarten,
-.skal .skal-grosskarten { flex: 1; min-height: 0; display: grid; gap: 0.7em; }
+.skal .skal-grosskarten { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.7em; }
 .skal button.skal-kurz,
-.skal .skal-gross { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.5em; min-width: 0; min-height: 0; padding: 0.9em 0.8em; border: 1px solid var(--skal-linie2); border-radius: 0.6em; background: linear-gradient(180deg, #141b28, #0d121c); text-align: center; overflow: hidden; }
+.skal .skal-gross { display: flex; flex-direction: row; align-items: stretch; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--skal-linie2); border-radius: 0.6em; background: linear-gradient(180deg, #141b28, #0d121c); text-align: left; overflow: hidden; }
 .skal button.skal-kurz:hover { border-color: var(--skal-gold); }
-.skal .skal-bildfeld { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
-.skal .skal-kartenbild { max-width: 100%; max-height: 100%; height: 14em; width: 12em; object-fit: cover; border-radius: 0.5em; font-size: 1em; }
+.skal .skal-bildfeld { flex: 0 0 27%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.skal .skal-gross .skal-bildfeld { flex-basis: 30%; }
+.skal .skal-kartenbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .skal .skal-kartenbild.is-team,
-.skal .skal-kartenbild.is-truhe { object-fit: contain; }
-.skal .skal-kartenbild.is-truhe,
-.skal .skal-kartenbild.is-spieler { image-rendering: pixelated; }
-.skal .skal-kartenbild.skal-leer { font-size: 2.4em; width: 3.2em; height: 3.2em; }
+.skal .skal-kartenbild.is-truhe { object-fit: contain; object-position: center; padding: 0.8em; box-sizing: border-box; }
+.skal .skal-kartenbild.is-truhe { image-rendering: pixelated; }
+.skal .skal-kartenbild.skal-leer { position: static; font-size: 2.4em; width: 3.2em; height: 3.2em; }
+.skal .skal-text { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.4em; padding: 0.6em 1.4em; }
 .skal .skal-kurz small,
 .skal .skal-gross small { flex: none; font-size: 0.74em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--skal-gold); font-weight: 700; }
-.skal .skal-kurz b { flex: none; font: italic 400 1.35em/1.2 var(--schrift-haus); color: var(--skal-creme); }
+.skal .skal-kurz b { flex: none; font: italic 400 1.5em/1.2 var(--schrift-haus); color: var(--skal-creme); }
 .skal .skal-gross h3 { flex: none; font: italic 400 1.55em/1.2 var(--schrift-haus); color: var(--skal-creme); }
-.skal .skal-gross p { flex: none; color: var(--skal-leise); font-size: 1.05em; line-height: 1.35; max-height: 6.8em; overflow: hidden; }
+.skal .skal-gross p { min-height: 0; color: var(--skal-leise); font-size: 1.05em; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .skal .skal-gross em { flex: none; font-style: normal; color: var(--stufe-orange); font-size: 0.9em; }
-.skal .skal-antworten { flex: none; display: flex; flex-direction: column; gap: 0.35em; width: 100%; }
+.skal .skal-antworten { flex: none; display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.5em; width: 100%; }
+.skal .skal-antworten .skal-knopf { flex: 1; max-width: 14em; }
 .skal .skal-meldung { flex: none; color: var(--stufe-orange); text-align: center; }
 
 /* Rechte Spalte */
@@ -146,5 +148,5 @@
   .skal .skal-block { flex-basis: auto; min-width: max-content; }
   .skal .skal-block button.skal-woche { min-width: 2.8em; }
   .skal .skal-kurzkarten,
-  .skal .skal-grosskarten { grid-template-columns: minmax(0, 1fr) !important; }
+  .skal .skal-grosskarten { grid-template-rows: none; grid-auto-rows: minmax(9em, auto); }
 }

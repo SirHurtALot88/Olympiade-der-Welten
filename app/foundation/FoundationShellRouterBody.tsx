@@ -1539,7 +1539,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
           }
           // Startseite mit Kalender: erst die Karten, dann der nächste Schritt; liegengelassene Meldungen halten ihn nicht auf.
-          if (startKalender?.takt) return { ...startKalender.takt, plan: taktPlan, istGlobal: true };
+          if (startKalender?.takt) {
+            const { zuKarten, ...knopf } = startKalender.takt;
+            return { ...knopf, plan: zuKarten ? { ...taktPlan, kritisch: [] } : taktPlan, istGlobal: !zuKarten };
+          }
           return { label: globalNextLabel, title: globalNextTitle, statusClass: globalNextStatusClass, onClick: triggerGlobalNext, plan: taktPlan, gesperrt: globalNextDisabled, istGlobal: true };
         })()}
         onSearch={() => setShowCommandPalette(true)}

@@ -16,6 +16,8 @@ import type { Karte, KartenBereich } from "@/lib/foundation/drei-karten";
 import { abschlussAktiv } from "@/lib/market/abschluss-bestaetigung";
 import { derbyGegnerAm, DERBY_ANSAGE } from "@/lib/rivalries/derby";
 import { AUSLANDS_ANGEBOT_QUELLE } from "@/lib/schatten/auslands-lesen";
+import { vereinsName } from "@/lib/market/ausland-direktkauf";
+import { pronomen } from "@/lib/text/pronomen";
 
 export type KartenAktion =
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "antwort"; item: GameInboxItem; antwort: AntwortArt }
@@ -31,6 +33,8 @@ export type KartenInhalt = {
   kategorie: string;
   titel: string;
   satz: string;
+  /** Rote Zeile unter dem Satz (z. B. Kaderwarnung bei einem Verkauf). */
+  warnung?: string | null;
   bild: KartenBild;
   aktionen: KartenAktion[];
 };
@@ -56,6 +60,23 @@ const zeichen = (kuerzel: string): KartenBild => ({ art: "zeichen", src: null, k
 /** Annehmen eines Verkaufs zeigt im Postfach erst die Folgen (Stempel `abschlussBestaetigung`); die Karte springt dorthin. */
 const brauchtBestaetigung = (gameState: GameState, item: GameInboxItem, art: AntwortArt) =>
   (art === "angebot-annehmen" && abschlussAktiv(gameState)) || (art === "auslands-annehmen" && item.source === AUSLANDS_ANGEBOT_QUELLE);
+
+/** Ein offenes Kaufangebot für einen eigenen Spieler in kurzen Worten; der ganze Brief steht im Postfach. */
+function kaufAngebot(gameState: GameState, teamId: string, item: GameInboxItem): { titel: string; satz: string; warnung: string | null } | null {
+  const p = item.targetParams;
+  if (p.rolle !== "verkaeufer" || p.angebotStatus !== "offen" || p.vermittler) return null;
+  const angebot = gameState.seasonState.angebote?.find((a) => a.id === p.angebotId && a.verkaeuferTeamId === teamId);
+  const spieler = angebot ? gameState.players.find((s) => s.id === angebot.playerId) : null;
+  const betrag = Number(p.betrag);
+  const marktwert = Number(p.marktwert);
+  if (!angebot || !spieler || !Number.isFinite(betrag) || !Number.isFinite(marktwert)) return null;
+  const zahl = (n: number) => n.toFixed(1).replace(".", ",");
+  return {
+    titel: `${zahl(betrag)} C für ${spieler.name}`,
+    satz: `${vereinsName(gameState, angebot.kaeuferTeamId)} will ${pronomen(spieler).ihn} haben. Marktwert ${zahl(marktwert)} C. Alles Weitere steht im Postfach.`,
+    warnung: typeof p.kaderWarnung === "string" && p.kaderWarnung ? p.kaderWarnung : null,
+  };
+}
 
 export function baueKartenInhalt(input: {
   gameState: GameState;
@@ -146,11 +167,13 @@ export function baueKartenInhalt(input: {
     spielerBild(gameState, karte.playerId) ??
     teamBild(gameState, vorgang?.kaeuferTeamId === teamId ? vorgang.verkaeuferTeamId : vorgang?.kaeuferTeamId) ??
     zeichen(karte.bereich === "markt" ? "M" : karte.bereich === "mannschaft" ? "K" : "V");
+  const kurz = items.length === 1 ? kaufAngebot(gameState, teamId, item) : null;
   return {
     karte,
     kategorie,
-    titel: items.length > 1 ? `${items.length} Trainingswünsche` : item.title,
-    satz: items.length > 1 ? "Mehrere Spieler wollen anders trainieren." : item.description,
+    titel: kurz?.titel ?? (items.length > 1 ? `${items.length} Trainingswünsche` : item.title),
+    satz: kurz?.satz ?? (items.length > 1 ? "Mehrere Spieler wollen anders trainieren." : item.description),
+    warnung: kurz?.warnung ?? null,
     bild,
     aktionen,
   };

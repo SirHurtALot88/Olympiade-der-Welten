@@ -54,7 +54,8 @@ export type StartKalenderAnschluss = {
   breadcrumb: { group: string; view: string };
   saisonKopf: { klein: string; gross: string; striche: string[] };
   /** `null`: die Schale zeigt ihren eigenen Weiter-Knopf (etwas Dringendes wartet). */
-  takt: { label: string; title: string; statusClass: string; onClick: () => void; gesperrt?: boolean } | null;
+  /** `zuKarten`: der Knopf führt nur zu den Karten; er hält nichts auf und springt nicht an den Ablauf vorbei. */
+  takt: { label: string; title: string; statusClass: string; onClick: () => void; gesperrt?: boolean; zuKarten?: boolean } | null;
 };
 
 const PAUSEN_NAME = { preseason: "Preseason", winterpause: "Winterpause", postseason: "Postseason" } as const;
@@ -202,7 +203,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     takt: weiter.pflicht
       ? null
       : sicht === "start" && karten.length > 0
-        ? { label: karten.length === 1 ? "1 Karte" : `${karten.length} Karten`, title: "Springt zum nächsten Ereignis", statusClass: "is-ready", onClick: () => setSicht("woche") }
+        ? { label: karten.length === 1 ? "1 Karte" : `${karten.length} Karten`, title: "Springt zum nächsten Ereignis", statusClass: "is-ready", onClick: () => setSicht("woche"), zuKarten: true }
         : {
             label: weiter.globalNextLabel,
             title: karten.length > 0 ? "Offene Karten kannst du liegen lassen" : weiter.globalNextTitle,

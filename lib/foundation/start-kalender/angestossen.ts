@@ -80,7 +80,7 @@ export function baueAngestossen(gameState: GameState, teamId: string, ohne: Read
   if (enden.length > 0) {
     zeilen.push({
       id: "vertraege",
-      playerId: null,
+      playerId: gameState.players.find((p) => p.name === enden[0])?.id ?? null,
       text: enden.length === 1 ? `Vertrag von ${enden[0]} läuft aus` : `${enden.length} Verträge laufen aus`,
       wann: "Postseason",
       ansicht: "teams",

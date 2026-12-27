@@ -5,6 +5,7 @@
  * Saisonkalender; alle anderen behalten `HomeModern`. Zwei Sichten: „Start“ (Kalender, nächstes Spiel, was dich braucht) und
  * „Deine Woche“ (die drei Karten groß, daneben die Assistentin). Nichts hier rechnet Spielwerte, alles kommt von außen.
  */
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -157,9 +158,13 @@ function Kalender({ modell, offeneKarten }: { modell: StartKalenderModell; offen
   );
 }
 
+const rangZeile = (rang: number | null | undefined, punkte: number | null | undefined) =>
+  [rang != null ? `${rang}.` : null, punkte != null ? `${punkteText(punkte)} Punkte` : null].filter(Boolean).join(" · ");
+
 function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
   const { naechstes, eigenesTeam } = props;
   const gegner = naechstes?.gegner ?? null;
+  const eigen = props.tabelle.find((z) => z.istEigen);
   const ruhen = props.assistentin?.ruhen ?? [];
   return (
     <section className="skal-tafel skal-spiel" data-testid="start-naechstes-spiel" aria-label="Nächstes Spiel">
@@ -172,27 +177,32 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
       ) : (
         <>
           <div className="skal-duell">
-            <Bild src={eigenesTeam.logoUrl} kuerzel={eigenesTeam.logoInitials} className="skal-wappen" />
+            <div className="skal-seite">
+              <Bild src={eigenesTeam.logoUrl} kuerzel={eigenesTeam.logoInitials} className="skal-wappen" />
+              <b>{eigenesTeam.name}</b>
+              <small>{rangZeile(eigen?.rang, eigen?.punkte)}</small>
+            </div>
             <span>gegen</span>
             {gegner ? (
-              <button type="button" onClick={() => props.onTeam(gegner.teamId)} aria-label={`Teamprofil ${gegner.name}`}>
+              <button type="button" className="skal-seite" onClick={() => props.onTeam(gegner.teamId)} aria-label={`Teamprofil ${gegner.name}`}>
                 <Bild src={gegner.logoUrl} kuerzel={gegner.logoInitials} className="skal-wappen" />
+                <b>{gegner.name}</b>
+                <small>{rangZeile(gegner.rang, gegner.punkte)}</small>
               </button>
             ) : (
-              <span className="skal-wappen skal-leer">?</span>
+              <div className="skal-seite">
+                <span className="skal-wappen skal-leer">?</span>
+              </div>
             )}
           </div>
-          {gegner ? (
-            <p className="skal-gegner">
-              <b>{gegner.name}</b>
-              <small>{[gegner.rang != null ? `${gegner.rang}.` : null, gegner.punkte != null ? `${punkteText(gegner.punkte)} Punkte` : null].filter(Boolean).join(" · ")}</small>
-            </p>
-          ) : null}
           <div className="skal-diszis">
             {naechstes.karten.map((karte) => (
               <div key={karte.disciplineId} className="skal-diszi">
                 <p>
-                  <b>{karte.name}</b>
+                  <b>
+                    <DisziplinIkon disciplineId={karte.disciplineId} label={karte.name} size="1.5em" rand="0.4em" />
+                    {karte.name}
+                  </b>
                   <small>
                     {[karte.plaetze != null ? `${karte.plaetze} Plätze` : null, `${karte.siegPunkte} Punkte für den Sieg`].filter(Boolean).join(" · ")}
                   </small>
@@ -228,21 +238,26 @@ function Braucht({ props }: { props: StartKalenderProps }) {
       {props.karten.length === 0 ? (
         <p className="skal-still skal-mitte">{props.erledigtePlaetze > 0 ? "Alles erledigt. Der Rest liegt im Postfach." : "Diese Woche braucht dich nichts."}</p>
       ) : (
-        <div className="skal-kurzkarten" style={{ gridTemplateColumns: `repeat(${props.karten.length}, minmax(0, 1fr))` }}>
+        <div className="skal-kurzkarten">
           {props.karten.map((k) => (
             <button type="button" key={k.karte.schluessel} className="skal-kurz" data-testid={`start-karte-${k.karte.bereich}`} onClick={() => props.onSicht("woche")}>
               <span className="skal-bildfeld">
                 <Bild src={k.bild.src} kuerzel={k.bild.kuerzel} className={`skal-kartenbild is-${k.bild.art}`} />
               </span>
-              <small>{k.kategorie}</small>
-              <b>{k.titel}</b>
+              <span className="skal-text">
+                <small>{k.kategorie}</small>
+                <b>{k.titel}</b>
+              </span>
             </button>
           ))}
+          {props.karten.length < 3 ? <p className="skal-still skal-mitte">Mehr braucht dich diese Woche nicht.</p> : null}
         </div>
       )}
     </section>
   );
 }
+
+const ZEICHEN: Partial<Record<AngestossenZeile["ansicht"], string>> = { scoutingCenterV2: "⌕", trainingCompact: "▲", inboxV2: "✎" };
 
 function Rechts({ props }: { props: StartKalenderProps }) {
   const { tabelle, assistentin } = props;
@@ -271,7 +286,7 @@ function Rechts({ props }: { props: StartKalenderProps }) {
             {props.angestossen.slice(0, 5).map((zeile) => (
               <li key={zeile.id}>
                 <button type="button" onClick={() => props.onAnsicht(zeile.ansicht)}>
-                  {zeile.playerId ? <Bild {...props.spielerBild(zeile.playerId)} className="skal-kopf" /> : <span className="skal-kopf skal-leer" aria-hidden="true">·</span>}
+                  {zeile.playerId ? <Bild {...props.spielerBild(zeile.playerId)} className="skal-kopf" /> : <span className="skal-kopf skal-leer" aria-hidden="true">{ZEICHEN[zeile.ansicht] ?? "·"}</span>}
                   <span>{zeile.text}</span>
                   <em>{zeile.wann}</em>
                 </button>
@@ -312,24 +327,27 @@ function GrossKarte({ inhalt, props }: { inhalt: KartenInhalt; props: StartKalen
       <span className="skal-bildfeld">
         <Bild src={inhalt.bild.src} kuerzel={inhalt.bild.kuerzel} className={`skal-kartenbild is-${inhalt.bild.art}`} />
       </span>
-      <small>{inhalt.kategorie}</small>
-      <h3>{inhalt.titel}</h3>
-      <p>{inhalt.satz}</p>
+      <div className="skal-text">
+        <small>{inhalt.kategorie}</small>
+        <h3>{inhalt.titel}</h3>
+        <p>{inhalt.satz}</p>
+        {inhalt.warnung ? <em>{inhalt.warnung}</em> : null}
       {inhalt.karte.verfaelltJetzt ? <em>Die Frist läuft mit diesem Spieltag ab.</em> : null}
-      <div className="skal-antworten">
-        {inhalt.aktionen.map((aktion, i) => (
-          <button
-            type="button"
-            key={aktion.id}
-            className={i === 0 ? "skal-knopf is-gold" : "skal-knopf"}
-            title={aktion.hinweis}
-            disabled={aktion.gesperrt || (props.gesperrt && aktion.art !== "postfach" && aktion.art !== "truhe")}
-            data-testid={`karte-aktion-${aktion.id}`}
-            onClick={() => props.onAktion(aktion, inhalt)}
-          >
-            {aktion.label}
-          </button>
-        ))}
+        <div className="skal-antworten">
+          {inhalt.aktionen.map((aktion) => (
+            <button
+              type="button"
+              key={aktion.id}
+              className={aktion.art === "antwort" && aktion.antwort.endsWith("gegenfordern") ? "skal-knopf is-gold" : "skal-knopf"}
+              title={aktion.hinweis}
+              disabled={aktion.gesperrt || (props.gesperrt && aktion.art !== "postfach" && aktion.art !== "truhe")}
+              data-testid={`karte-aktion-${aktion.id}`}
+              onClick={() => props.onAktion(aktion, inhalt)}
+            >
+              {aktion.label}
+            </button>
+          ))}
+        </div>
       </div>
     </article>
   );
@@ -363,7 +381,7 @@ export default function StartKalender(props: StartKalenderProps) {
             {props.karten.length === 0 ? (
               <p className="skal-still skal-mitte">{props.erledigtePlaetze > 0 ? "Alles erledigt. Der Rest liegt im Postfach." : "Diese Woche braucht dich nichts."}</p>
             ) : (
-              <div className="skal-grosskarten" style={{ gridTemplateColumns: `repeat(${Math.max(2, props.karten.length)}, minmax(0, 1fr))` }}>
+              <div className="skal-grosskarten">
                 {props.karten.map((inhalt) => (
                   <GrossKarte key={inhalt.karte.schluessel} inhalt={inhalt} props={props} />
                 ))}

@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { baueKartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import { useStartKalender, type StartKalenderAnschluss, type StartKalenderEingabe } from "@/app/foundation/start-kalender/use-start-kalender";
 import type { GameInboxItem, GameState, KartenMerker } from "@/lib/data/olyDataTypes";
 import { dreiKartenFuer } from "@/lib/foundation/drei-karten";
@@ -162,5 +163,21 @@ describe("Tutorial", () => {
     expect(ids(stand())).not.toContain("start");
     expect(ids(stand({ alt: true }))).toContain("start");
     expect(ids(stand({ alt: true }))).not.toContain("start-kalender");
+  });
+});
+
+describe("Kurze Karte beim Kaufangebot", () => {
+  it("Betrag und Name im Titel, der Klub im Satz, die Kaderwarnung bleibt", () => {
+    const gs = stand();
+    const mitAngebot = {
+      ...gs,
+      players: [{ id: "p1", name: "Grimbolt", gender: "m" }],
+      seasonState: { ...gs.seasonState, angebote: [{ id: "eins", seasonId: "season-1", kaeuferTeamId: "B-B", verkaeuferTeamId: "A-A", playerId: "p1", status: "offen" }] },
+    } as unknown as GameState;
+    const item = { ...angebot("eins", 31), targetParams: { angebotId: "eins", rolle: "verkaeufer", angebotStatus: "offen", betrag: 31, marktwert: 33.3, gegenVorschlag: 36.6, kaderWarnung: "Danach hast du nur 11 Spieler." } };
+    const karte = dreiKartenFuer({ gameState: mitAngebot, teamId: "A-A", items: [item] })!.karten[0]!;
+    const inhalt = baueKartenInhalt({ gameState: mitAngebot, teamId: "A-A", karte, items: [item] })!;
+    expect([inhalt.titel, inhalt.warnung]).toEqual(["31,0 C für Grimbolt", "Danach hast du nur 11 Spieler."]);
+    expect(inhalt.satz).toContain("Black Panthers will ihn haben. Marktwert 33,3 C.");
   });
 });
