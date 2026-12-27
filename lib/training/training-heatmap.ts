@@ -263,7 +263,7 @@ export function projiziereZelle(input: {
 }
 
 /** Spieler der Liga des Spielers (Kader aller Teams derselben Liga); ohne Ligazuordnung alle Kaderspieler. */
-function ligaMitspieler(gameState: GameState, playerId: string): Player[] {
+export function ligaMitspieler(gameState: GameState, playerId: string): Player[] {
   const teamId = gameState.rosters.find((r) => r.playerId === playerId)?.teamId ?? null;
   const ligen = gameState.seasonState?.leagueByTeamId;
   const meineLiga = teamId && ligen ? ligen[teamId] : null;
@@ -277,7 +277,8 @@ function ligaMitspieler(gameState: GameState, playerId: string): Player[] {
   return ergebnis;
 }
 
-function ligaRang(
+/** Platz in der eigenen Liga (1 = bester, Gleichstand teilt den besseren Platz). EINE Rechnung für heute („Rang 12/265“) und Saisonende. */
+export function ligaRang(
   liga: Player[],
   playerId: string,
   disziplinId: string,
