@@ -648,6 +648,7 @@ export default function TeamModern(props: TeamModernProps) {
         marken={
           <div className="kk-marken">
             {istKapitaen ? <span className="kk-m kap">Kapitän</span> : null}
+            {gameState.rosters.some((r) => r.id === entry.id && r.leihe) ? <span className="kk-m" data-testid="team-karte-leihe">Leihspieler</span> : null}
             <TransferlisteMarke gameState={gameState} playerId={player.id} kurz />
             <LeidenMarken gameState={gameState} playerId={player.id} viewerTeamId={viewerTeamId} />
             {forderungen.get(player.id) ? <ForderungsMarke forderungen={forderungen.get(player.id)!} kompakt /> : null}
@@ -1476,7 +1477,7 @@ function ListenAnsicht({
             <tr key={s.id} {...wahl.zeile(s.id, s.verletzt ? "verl" : undefined)}>
               <td className="l bc-t">{s.rang}</td>
               <td className="l">
-                <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} /></small>
+                <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} />{(s.row.entry as { leihe?: unknown }).leihe ? " · Leihspieler" : null}</small>
               </td>
               <td className="bc-t">
                 <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={ovrAnzeige(s)} ohneHover={!!s.sicht} />

@@ -33,6 +33,7 @@ import {
   type LattenArt,
   type ZielLatte,
 } from "@/lib/board/ziel-latte";
+import { zielVertrauen } from "@/lib/board/ziel-vertrauen";
 import type { GameState, TeamSeasonObjectiveRecord } from "@/lib/data/olyDataTypes";
 import { rangRaumDesTeams } from "@/lib/season/rang-schwelle";
 
@@ -198,7 +199,9 @@ function karte(
   void teamId;
   const lart = lattenArtVon(ziel);
   const { stand, abstand } = standUndAbstand(ziel, lart);
-  const lohn = ziel.lattenTausch ? { ok: ziel.lattenTausch.deltaOk, fail: ziel.lattenTausch.deltaFail } : zielLohn(ziel);
+  // Ziele mit fester Stufe (auch die Pool-Ziele) zeigen am Tisch dieselben Werte wie spaeter in der Liste.
+  const fest = zielVertrauen(ziel.objectiveId);
+  const lohn = ziel.lattenTausch ? { ok: ziel.lattenTausch.deltaOk, fail: ziel.lattenTausch.deltaFail } : fest ? { ok: fest.erfuellt, fail: Math.abs(fest.verfehlt) } : zielLohn(ziel);
   return {
     id,
     art,

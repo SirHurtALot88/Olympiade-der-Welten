@@ -5,7 +5,7 @@ Verhandlungstisch (`angebots-tisch.md`) auf. Rückweg `OLY_KLAUSEL_RUECKKAUF=alt
 
 ## Das Recht (`lib/market/rueckkauf.ts`, `rueckkauf-vertrag.ts`)
 
-- Am Tisch: beim Verkauf verlange ich es, beim Kauf gebe ich es. Ein oder zwei Sommer, fester Preis 125 bis 175 % des Verkaufspreises.
+- Am Tisch: beim Verkauf verlange ich es, beim Kauf gebe ich es. Ein oder zwei Sommer, fester Preis 125 bis 175 % des Verkaufspreises samt aller vereinbarten Boni (`rueckkaufBasis`, sonst wäre billig verkaufen plus Bonus ein billiger Rückkauf).
 - Dafür gibt es heute weniger Bargeld: 5 bis 12 % je nach Potenzial (ein Sommer drei Viertel davon, höherer Rückkaufpreis weniger).
 - Gebucht als Klausel-Vertrag (`klauselVertraege`, Art `rueckkauf`, Zahler = neuer Klub). Er hängt nicht am Kadereintrag und übersteht Verlängerungen, wie der Weiterverkaufsanteil.
 - Verlässt der Spieler den neuen Klub auf anderem Weg, verfällt das Recht.

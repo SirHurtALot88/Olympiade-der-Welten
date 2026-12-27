@@ -7,7 +7,10 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
 import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
 import { holeVerlaengerungsForderung, sageVerlaengerungZu } from "@/app/foundation/transfermarkt-modern/VerhandlungsTisch";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
@@ -19,10 +22,12 @@ import { useMarktFeed } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import { winterPost, type WinterAntwort } from "@/app/foundation/saison-woche/winterpause-api";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
+import { wuenscheMarktReiter } from "@/lib/foundation/markt-ansicht-wunsch";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { winterpauseBrett, type WinterBahn, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
 import { gebotVorschlag, gegenVorschlag, halbzeitStand, preisSchritt, preisVorschlag, winterNachrichten } from "@/lib/foundation/saison-woche/winterpause-spalte";
 import { wochenStreifen, type WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
+import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
@@ -63,6 +68,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const [preise, setPreise] = useState<Record<string, number>>({});
   const [vorschau, setVorschau] = useState<Record<string, Vorschau>>({});
   const [tisch, setTisch] = useState<{ teamId: string; playerId: string; playerName: string } | null>(null);
+  const [spielerTisch, setSpielerTisch] = useState<string | null>(null);
   const [kleineOffen, setKleineOffen] = useState(false);
   const [kiLaeuft, setKiLaeuft] = useState(false);
   const vorschauGeholt = useRef(new Set<string>());
@@ -76,6 +82,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   useEffect(() => {
     setLiegen(new Set());
     setVerhandelt(null);
+    setSpielerTisch(null);
     setMeldung({});
     setPreise({});
   }, [woche, teamId]);
@@ -93,6 +100,21 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `zusageZiel` hängt nur an `basis`, `teamId` und dem Steuermodus.
   }, [brett, basis, woche]);
+
+  // Was „Unterschreiben“ bucht (Gehalt, Laufzeit, Handgeld): dieselbe Rechnung wie die Abschluss-Karte, vom Server.
+  const unterschriften = brett.bahnen.flatMap((b) => (b.art === "kauf" && b.stand.typ === "bestaetigen" ? [b.stand.angebot.id] : [])).join(",");
+  const [konditionen, setKonditionen] = useState<Record<string, AbschlussAnsicht> | null>(null);
+  useEffect(() => {
+    if (!unterschriften) return;
+    let abgebrochen = false;
+    setKonditionen(null);
+    void winterPost("/api/transfermarkt/abschluss", basis, { aktion: "lesen" }).then((antwort) => {
+      if (!abgebrochen && antwort.ok) setKonditionen(Object.fromEntries(((antwort.daten.offen as AbschlussAnsicht[] | undefined) ?? []).map((a) => [a.id, a])));
+    });
+    return () => {
+      abgebrochen = true;
+    };
+  }, [unterschriften, basis, gameState]);
 
   const spieler = (id: string) => gameState.players.find((p) => p.id === id) ?? null;
   const braucht = (b: WinterBahn) => ["anfrage", "gegenforderung", "gebot", "bestaetigen", "gespraech", "vertrag"].includes(b.stand.typ);
@@ -144,7 +166,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
 
   const logo = (id: string) => {
     const team = gameState.teams.find((t) => t.teamId === id);
-    return team ? getTeamLogoBrowserUrl(team.teamId, team.logoPath) : getTeamLogoBrowserUrl(id, null);
+    return team ? getTeamLogoBrowserUrl(team.teamId, team.logoPath) : istAuslandKlubId(id) ? auslandLogoUrl(id) : getTeamLogoBrowserUrl(id, null);
   };
   const portrait = (id: string) => {
     const p = spieler(id);
@@ -276,9 +298,12 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
     }
 
     if (stand.typ === "bestaetigen") {
+      const k = bahn.art === "kauf" ? konditionen?.[stand.angebot.id] : undefined;
       return (
         <>
-          {knopf("Unterschreiben", () => void handle(playerId, () => abschluss("akzeptieren", stand.angebot.id)), "gold")}
+          {k?.gehalt != null ? feld(`Gehalt ${c(k.gehalt)} je Saison`, [k.gehaltErsteSaison != null ? `in dieser Saison ${c(k.gehaltErsteSaison)}` : null, k.laufzeit].filter(Boolean).join(", ")) : null}
+          {k ? feld(`Ablöse ${c(k.abloese)}`, k.handgeld ? `plus ${c(k.handgeld)} Handgeld` : k.zahlweise) : null}
+          {knopf("Unterschreiben", () => void handle(playerId, () => abschluss("akzeptieren", stand.angebot.id)), "gold", bahn.art === "kauf" && konditionen == null)}
           {knopf("Doch nicht", () => void handle(playerId, () => abschluss("abbrechen", stand.angebot.id)), "leise")}
         </>
       );
@@ -288,7 +313,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       return (
         <>
           {knopf("Standardvertrag", () => void handle(playerId, () => angebot("spieler_standard", { angebotId: stand.angebot.id })))}
-          {knopf("Mit ihm verhandeln", () => oeffne.spieler(playerId), "gold")}
+          {knopf(`Mit ${pronomen(p).ihm} verhandeln`, () => setSpielerTisch(playerId), "gold")}
         </>
       );
     }
@@ -525,7 +550,14 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
             </div>
           ) : null}
           <div className="wp-fuss">
-            <button type="button" className="wp-knopf is-klein" onClick={() => oeffne.ansicht("marketV2")}>
+            <button
+              type="button"
+              className="wp-knopf is-klein"
+              onClick={() => {
+                wuenscheMarktReiter("verkauf");
+                oeffne.ansicht("marketV2");
+              }}
+            >
               Noch einen Spieler anbieten
             </button>
             <button type="button" className="wp-knopf is-klein" onClick={() => oeffne.ansicht("marketV2")}>
@@ -544,6 +576,17 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
         </div>
         )}
       </WochenSeite>
+      {spielerTisch && kontext.verhandlung ? (
+        <KlubVerhandlung
+          hostProps={kontext.verhandlung.profilHost}
+          playerId={spielerTisch}
+          weg={kontext.verhandlung.weg}
+          onZu={() => {
+            setSpielerTisch(null);
+            void laden();
+          }}
+        />
+      ) : null}
       {tisch ? (
         <VerlaengerungsTischHost
           subjekt={tisch}

@@ -16,7 +16,7 @@ import type { AngebotKlauseln, AngebotVorgangRecord, GameLogEntry, GameState, Kl
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
 import { KLAUSELN } from "@/lib/market/klauseln";
-import { rueckkaufPreis } from "@/lib/market/rueckkauf";
+import { rueckkaufBasis, rueckkaufPreis } from "@/lib/market/rueckkauf";
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -75,7 +75,7 @@ export function registriereKlauselVertraege(
     });
   }
   if (k.rueckkauf && !vorhanden.has(`klausel:${angebot.id}:rueckkauf`)) {
-    neu.push({ ...basis, id: `klausel:${angebot.id}:rueckkauf`, art: "rueckkauf", bisSaisonNr: saisonNr + k.rueckkauf.sommer - 1, basis: r2(kaufpreis), betrag: rueckkaufPreis(kaufpreis, k.rueckkauf) });
+    neu.push({ ...basis, id: `klausel:${angebot.id}:rueckkauf`, art: "rueckkauf", bisSaisonNr: saisonNr + k.rueckkauf.sommer - 1, basis: rueckkaufBasis(kaufpreis, k), betrag: rueckkaufPreis(rueckkaufBasis(kaufpreis, k), k.rueckkauf) });
   }
   if (neu.length === 0) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, klauselVertraege: [...(gameState.seasonState.klauselVertraege ?? []), ...neu] } };

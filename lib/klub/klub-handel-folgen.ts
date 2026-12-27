@@ -6,7 +6,7 @@ import type { AngebotVorgangRecord, GameState, GespraechPosten, KlubAbmachung, K
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { bucheKlubTaten, istKiTeam, KLUB_GEDAECHTNIS_ZAHLEN, klubStartwert, klubWert, mitBremse } from "@/lib/klub/klub-beziehung";
-import { berichtSchonGegeben, berichtWert, KLUB_HANDEL_ZAHLEN, kiFreiesGeld, klubGewichte, postenWert, stimmungGegen, visierte, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
+import { berichtSchonGegeben, berichtWert, gedaempftesGeld, gespraechsGeldBisher, KLUB_HANDEL_ZAHLEN, kiFreiesGeld, klubGewichte, postenWert, stimmungGegen, visierte, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
 import {
   gespraechsWoche,
   interesseStufe,
@@ -130,7 +130,8 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
   const gefallen = offeneGefallen(gameState, mensch, ki);
   const gewicht = klubGewichte(gameState, ki);
   const geldFuer = (nutzen: number): GespraechPosten | null => {
-    const betrag = halbeAb(Math.min((nutzen * 0.9) / gewicht.geld, kiFreiesGeld(gameState, ki)));
+    // Dieselbe Geldbremse wie am Tisch: wer schon viel verdient hat, bekommt auch am Telefon weniger.
+    const betrag = halbeAb(Math.min(gedaempftesGeld(nutzen / gewicht.geld, gespraechsGeldBisher(gameState, mensch)) * 0.9, kiFreiesGeld(gameState, ki)));
     return betrag >= 0.5 ? { art: "geld", betrag } : null;
   };
   // Spieler, die der Klub will und die der Mensch deutlich besser kennt.

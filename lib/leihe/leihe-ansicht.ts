@@ -36,7 +36,7 @@ import { kiLeihHartesNein, kiLeihUrteil, LEIHE_KI } from "@/lib/leihe/leihe-ki";
 import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
-import { vorstandGibtAbloeseFrei } from "@/lib/market/angebot-vorgang";
+import { vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
 import { leiheAktivFuer } from "@/lib/resolve/leihe";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutFundWissensStufe, sichtbarerBereich } from "@/lib/scouting/scout-auftraege";

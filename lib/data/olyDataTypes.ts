@@ -3335,6 +3335,19 @@ export type KlubAnruf = {
   status: "offen" | "angenommen" | "abgelehnt" | "verfallen";
 };
 
+export type KlubZahlung = {
+  id: string;
+  seasonId: string;
+  /** `null` = vor dem ersten Spieltag (wie beim Transferverlauf). */
+  matchdayId: string | null;
+  vonTeamId: string;
+  anTeamId: string;
+  betrag: number;
+  /** `leihe_kaufoption` zählt nur beim Empfänger (der Käufer steht schon im Transferverlauf). */
+  art: "gespraech" | "leihe_gebuehr" | "leihe_gehaltsausgleich" | "leihe_versprechen" | "leihe_kaufoption";
+  playerId?: string | null;
+};
+
 export type KlubHandel = {
   abmachungen: KlubAbmachung[];
   gefallen: KlubGefallen[];
@@ -3344,6 +3357,8 @@ export type KlubHandel = {
   /** Schon weitergegebene Berichte, "GEBER>NEHMER:playerId:saison". */
   berichte: string[];
   wortbruch: Array<{ teamId: string; beiTeamId: string; seasonNr: number; satz: string }>;
+  /** Über Gespräche erhaltenes Bargeld, "saisonNr:teamId" → C (nur die laufende Saison); danach richtet sich die Geldbremse. */
+  gespraechsGeld?: Record<string, number>;
   verlauf: Array<{ id: string; seasonNr: number; woche: string; a: string; b: string; satz: string }>;
 };
 
@@ -3877,6 +3892,12 @@ export type ContractNegotiationDraft = {
    * (×1,12), und beides zu stapeln wäre zweimal kassiert für denselben Vorfall.
    */
   defianceSurchargePct?: number;
+  /**
+   * GENANNTE FORDERUNG (27.12.): das Paket, zu dem er in dieser Verhandlung Ja gesagt hat (sein Geld-Gegenangebot bzw. „beim Gehalt
+   * einig“ mit seiner Wunsch-Laufzeit und -Form). `gehalt` zählt ein Extra-Handgeld schon mit. Wer genau das (oder mehr) bietet,
+   * bekommt die Zusage; bleibt über das Einschlagen hinaus stehen und fällt erst mit einer Absage.
+   */
+  genannteZusage?: { gehalt: number; contractLength: number; contractShape: ContractShape } | null;
   updatedAt: string;
 };
 
@@ -5855,7 +5876,7 @@ export type BewaehrungEintrag = {
 export type ChronikEintrag = {
   seasonId: string;
   matchdayId: string | null;
-  art: "derby" | "sensation" | "abschied" | "karriereende" | "freundschaft_bund" | "bewaehrung" | "aufstieg" | "titel";
+  art: "derby" | "sensation" | "abschied" | "zugang" | "karriereende" | "freundschaft_bund" | "bewaehrung" | "aufstieg" | "titel";
   /** Kennungen der Beteiligten (Spieler, Teams). */
   ids: string[];
   /** Entscheidet, was bei Ueberlauf bleibt. */
@@ -6128,6 +6149,8 @@ export type SeasonState = {
   klubGespraech?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_GESPRAECH (27.12., KM5, lib/klub/klub-gespraech.ts): Abmachungen, Gefallen, Anrufe und Gespräche zwischen Klubs. */
   klubHandel?: KlubHandel | null;
+  /** Geld zwischen Klubs ohne Transfer-Eintrag (`lib/finance/klub-zahlungen.ts`): für Kontoauszug und Vorstands-Topf. */
+  klubZahlungen?: KlubZahlung[];
   /** KLUB_GEDAECHTNIS (27.12., lib/resolve/klub-gedaechtnis.ts): Wechselliste der laufenden Saison. */
   /** KLUB_GEDAECHTNIS (27.12., `lib/klub/klub-beziehung.ts`): bleibende Klub-zu-Klub-Werte, Schluessel "VON>ZU", nur Abweichungen vom Beziehungsblatt. */
   klubBeziehung?: Record<string, number> | null;
@@ -7563,7 +7586,7 @@ export type GameState = {
     seasonId: string;
     teamIds: string[];
     /** Ligaränge der verwalteten Teams, vom Server auf exakten Kassen gerechnet (fremde Werte gehen nie mit). */
-    raenge?: Record<string, { gehaltsquote: number | null; cashPuffer: number | null; kasse: number }>;
+    raenge?: Record<string, { gehaltsquote: number | null; cashPuffer: number | null; kasse: number; /** Geld aus den Vorstandszielen am Saisonende. */ zielCashPrognose?: number }>;
   };
   gamePhase?: GamePhase;
   seasonTransition?: SeasonTransitionState;

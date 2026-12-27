@@ -846,6 +846,13 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += barBezahltBeiKauf(e) + (e.handgeld ?? 0);
     else if (e.transferType === "sell" && e.fromTeamId === teamId) verkaeufe += e.netCashImpact ?? e.fee;
   }
+  // KLUBZAHLUNGEN (Klubgespräch, Leihe): gezahlt wie ein Kauf, erhalten wie ein Verkauf, gleiche Fensterregel. Gehaltsausgleich ist Gehalt; den Leih-Kauf trägt der Käufer oben.
+  for (const z of gameState.seasonState?.klubZahlungen ?? []) {
+    if (z.seasonId !== seasonId || z.art === "leihe_gehaltsausgleich") continue;
+    if (fensterTopf && spieltagNummerAusId(z.matchdayId) < fensterAb) continue;
+    if (z.vonTeamId === teamId && z.art !== "leihe_kaufoption") kaeufe += z.betrag;
+    else if (z.anTeamId === teamId) verkaeufe += z.betrag;
+  }
   // ABLOESE-RATEN (21.12.): bei einem Kauf mit Raten zaehlt im Topf nur die Anzahlung (oben) plus die Raten, die in DIESER Saison faellig sind. Gebuchte Raten haben die Kasse schon gesenkt
   // (wie ein Kauf), offene zaehlen als ausgegeben, ohne die Kasse zu bewegen. Eine gebuchte Rate des Verkaeufers ist ein Verkaufserloes. Im Fenster-Topf ist die Rate zur Mitte schon vor dem Fenster gebucht.
   const ratenBel = ratenBelegung(gameState, teamId);

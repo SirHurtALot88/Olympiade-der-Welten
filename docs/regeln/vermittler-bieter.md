@@ -21,6 +21,8 @@ Konzept `/mnt/project-files/plan/markt-klubbeziehungen-27-12/konzept.md`, Abschn
   höchstens seine Kasse (sagt `vermittlerKaeufer` selbst mehr, gilt das). Klubs mit „Raten“ oder „erst verkaufen“ nur, wenn die eigene Rechnung sie findet.
 - **Preis** (`lib/market/vermittler-bieter.ts`): einer allein zahlt 89 bis 99 % des Verkaufswerts, mindestens den Mindestpreis, nie über seine Grenze.
   Mehrere überbieten sich: Vorletzter plus 0,5 C. Keine Obergrenze nach Marktwert außer den Grenzen der Klubs.
+- **Keine Geldmaschine:** die Grenze je Klub kennt den Deckel fürs frische Schnäppchen (`hoechstensKaufpreis`). Wer vertragslos geholt wurde (Ablöse 0) und im selben oder
+  nächsten Fenster ohne Entwicklung weitergeht, bringt höchstens den Marktwert (`vertragslosGrenze`). Messung: 8 Vertragslose sofort verkauft +61,7 C statt +122,6 C (Marktwert zusammen 106 C).
 - **Keiner:** keine Gebühr, die Zählung nennt „brauchen keinen“, „haben das Geld nicht“, „zahlen keine X C“, „haben keinen Platz“. Er fragt nach jedem Spieltag neu.
 - 8 % Gebühr wie bisher. Verkauft wird nur mit Zusage (`vermittlerAngebot`); Angebot, Gegenforderung und Wechseltermin wie gehabt.
 - **Aufträge ohne Mindestpreis** (vor der Regel erteilt) laufen unverändert.
@@ -44,3 +46,9 @@ Sinkende Bindung des angebotenen Spielers, Antwort erst mit der nächsten Marktr
 ## Prüfen
 
 `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/zeige-vermittler.ts` (zehn Versuche auf einer Kopie, speichert nichts).
+
+## Handschlag und Kaderplatz (27.12., nur neue Spiele mit diesem Stempel)
+
+- **Ein Handschlag gilt** (`lib/market/handschlag.ts`): Lebt ein angenommenes Angebot eines Klubs unserer Ligen (oder die angenommene Auslandsofferte eines KI-Verkäufers) für einen Spieler, nimmt ein KI-Verkäufer kein anderes an (Ausland, Klub, Tausch), und kein später vereinbartes wird vorher bezahlt.
+- **KI-Käufer hält den Platz frei:** seine angenommenen Käufe zählen bei weiteren Käufen mit (`kaderMitZusagen`).
+- **Platzt ein vereinbarter Wechsel trotzdem,** bekommen beteiligte Menschen eine Postfach-Meldung mit Name und Grund (reine Meldung, gilt auch für alte Stände).

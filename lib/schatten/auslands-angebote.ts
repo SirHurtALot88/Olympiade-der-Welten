@@ -75,6 +75,7 @@ import { kiErsatzLohnt } from "@/lib/contracts/handgeld-spielstand";
 import { abloeseFuer, vertragsLageFaktor } from "@/lib/market/abloese-modell";
 import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { handschlagFuer } from "@/lib/market/handschlag";
 import { GEFRAGT_MW_ANTEIL, LISTE_VW_MAX, LISTE_VW_MAX_GEFRAGT, LISTE_VW_MIN, VERMITTLER_VW_MAX, VERMITTLER_VW_SCHAETZUNG, listeFindet, verkaufsChanceAus, vermittlerGebuehrAuf, type VerkaufsChance } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
@@ -882,6 +883,9 @@ export function auslandsAnnahmeHindernis(gameState: GameState, angebot: Auslands
   if (istUnverkaeuflich(gameState, angebot.playerId)) return UNVERKAEUFLICH_GRUND;
   const frisch = frischVerlaengertGrund(gameState, angebot.playerId);
   if (frisch) return frisch;
+  // HANDSCHLAG: der KI-Klub hat ihn schon zugesagt.
+  const vergeben = handschlagFuer(gameState, angebot.playerId);
+  if (vergeben && vergeben.id !== angebot.id) return "schon_verkauft";
   const erlaubt = angebot.verkaufsweg ? { ok: true as const } : deckelErlaubt(gameState, auslandsDeckel(gameState, angebot.fenster), angebot.teamId, angebot.betrag);
   if (!erlaubt.ok) return erlaubt.grund;
   const pruefung = pruefeKaeuferJetzt(gameState, angebot);

@@ -40,9 +40,16 @@ export function geldText(wert: number): string {
   return `${wert.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C`;
 }
 
+/** Ein Gespräch fragt die Merkliste je Spieler; sie hat tausende Zeilen, also je Stand und Klub einmal sortiert. */
+const STUFEN = new WeakMap<object, Map<string, Map<string, 0 | 1 | 2 | 3>>>();
+
 /** Stufe auf der KI-Merkliste: 0 = nicht drauf, 1 beobachtet, 2 interessiert, 3 Wunschziel. */
 export function interesseStufe(gameState: GameState, teamId: string, playerId: string): 0 | 1 | 2 | 3 {
-  return kiMerklisteFuerTeam(gameState, teamId).find((e) => e.playerId === playerId)?.stufe ?? 0;
+  let jeTeam = STUFEN.get(gameState.seasonState);
+  if (!jeTeam) STUFEN.set(gameState.seasonState, (jeTeam = new Map()));
+  let karte = jeTeam.get(teamId);
+  if (!karte) jeTeam.set(teamId, (karte = new Map(kiMerklisteFuerTeam(gameState, teamId).map((e) => [e.playerId, e.stufe]))));
+  return karte.get(playerId) ?? 0;
 }
 
 export function laufendeAbmachungen(gameState: GameState, a: string, b?: string): KlubAbmachung[] {

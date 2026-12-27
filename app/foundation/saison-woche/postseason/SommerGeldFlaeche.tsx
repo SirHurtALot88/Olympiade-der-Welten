@@ -7,20 +7,33 @@ import type { sommerGeldDaten } from "@/lib/foundation/saison-woche/sommer-geld-
 import "../sommer-geld.css";
 import { c, vz } from "../sommer-format";
 
+/** Der Satz des Vorstands passt zur Lage: leere Kasse, Abstieg oder ein gutes Jahr. */
+export function sommerGeldSpruch(daten: { uebrig: number; frei: number; kasseNachher: number; ausgegeben: number }, abgestiegen: boolean) {
+  const vorweg = abgestiegen ? "Der Abstieg tut weh. " : "";
+  if (daten.frei < 0.05 && daten.ausgegeben <= 0.04) {
+    const kasse = daten.kasseNachher < -0.04 ? "Die Kasse ist im Minus." : "Die Kasse gibt nichts her.";
+    return `${vorweg}${kasse} Zum Einkaufen ist nichts da. Erst muss Geld rein, zum Beispiel durch Verkäufe.`;
+  }
+  const lage = !abgestiegen && daten.uebrig > 0 && daten.kasseNachher > 0 ? "Ihr habt geliefert, also gebt es aus." : "Viel ist nicht geblieben. Was da ist, ist eures.";
+  return `${vorweg}${lage} Wenn die neue Saison beginnt, setzen wir uns zusammen. Was bis dahin weg ist, ist weg. Das hole ich mir nicht zurück.`;
+}
+
 export default function SommerGeldFlaeche({
   daten,
   vorstandBild,
   zumMarkt,
   zumGebaeude,
   liegenLassen,
+  abgestiegen = false,
 }: {
   daten: NonNullable<ReturnType<typeof sommerGeldDaten>>;
   vorstandBild: string;
   zumMarkt: () => void;
   zumGebaeude: () => void;
   liegenLassen: () => void;
+  abgestiegen?: boolean;
 }) {
-  const geliefert = daten.uebrig > 0;
+  const spruch = sommerGeldSpruch(daten, abgestiegen);
   return (
     <>
       <section className="dwo-t" data-testid="sommer-abrechnung">
@@ -67,13 +80,10 @@ export default function SommerGeldFlaeche({
         </div>
         <h2>Zum Einkaufen</h2>
         <strong className="dsg-gross dsg-c" data-testid="sommer-frei">{c(daten.frei)}</strong>
-        <p>{daten.ausgegeben > 0.04 ? `${c(daten.ausgegeben)} sind schon ausgegeben.` : "Ab sofort. Ohne Puffer, ohne Abzug."}</p>
+        <p>{daten.ausgegeben > 0.04 ? `${c(daten.ausgegeben)} sind schon ausgegeben.` : daten.frei < 0.05 ? "Gerade ist nichts frei." : "Ab sofort. Ohne Puffer, ohne Abzug."}</p>
         <div className="dsg-wort">
           <OptimizedMediaImage className="dsg-gesicht" src={vorstandBild} alt="Der Vorstand" fallbackLabel="V" loading="eager" />
-          <p>
-            „{geliefert ? "Ihr habt geliefert, also gebt es aus." : "Viel ist nicht geblieben. Was da ist, ist eures."} Wenn die neue Saison beginnt, setzen wir uns
-            zusammen. Was bis dahin weg ist, ist weg. Das hole ich mir nicht zurück.“
-          </p>
+          <p>„{spruch}“</p>
         </div>
         <div className="dsg-knoepfe">
           <button type="button" className="dwo-kn" onClick={zumMarkt}>

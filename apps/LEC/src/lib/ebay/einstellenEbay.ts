@@ -1,0 +1,306 @@
+import type { Artikelmerkmale } from "../einstellen/artikelmerkmale";
+import { EbayError } from "./oauth";
+import { TRADING_URL, tradingHeaders } from "./trading";
+import { checkAck } from "./vatTest";
+
+/**
+ * Neues Angebot bei eBay anlegen (Chris 27.12.2026: „Karten nach Freigabe einstellen“). Trading-API:
+ * `UploadSiteHostedPictures` (Foto), `VerifyAddFixedPriceItem` (Prüfaufruf mit Gebührenanzeige, legt nichts an) und `AddFixedPriceItem`.
+ * Kategorie, Versand-/Rückgabe-/Zahlungsrichtlinie, Ort, Versandzeit, Beschreibung und Zustand kommen aus einem bestehenden aktiven Angebot
+ * („Vorlage“, nur gelesen per `GetItem`); bestehende Angebote werden nie verändert. Reine Bau-/Lesefunktionen sind getestet, die Aufrufe laufen
+ * nur auf ausdrückliche Freigabe in der Oberfläche.
+ */
+
+type FetchFn = typeof fetch;
+
+export const xmlEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const unesc = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+function tag(xml: string, name: string): string | null {
+  const m = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(xml);
+  return m ? unesc(m[1].trim()) : null;
+}
+function block(xml: string, name: string): string {
+  return new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(xml)?.[1] ?? "";
+}
+
+export interface Vorlage {
+  itemId: string;
+  titel: string;
+  kategorieId: string;
+  kategorieName: string | null;
+  conditionId: string | null;
+  conditionDescriptors: { name: string; wert: string }[];
+  country: string | null;
+  currency: string | null;
+  location: string | null;
+  postalCode: string | null;
+  dispatchTimeMax: string | null;
+  versandProfil: { id: string; name: string | null } | null;
+  rueckgabeProfil: { id: string; name: string | null } | null;
+  zahlungsProfil: { id: string; name: string | null } | null;
+  beschreibung: string;
+  merkmale: { name: string; werte: string[] }[];
+  sku: string | null;
+  vatPercent: number | null;
+  businessSeller: boolean | null;
+  shopKategorieId: string | null;
+}
+
+const profil = (sp: string, outer: string, idTag: string, nameTag: string) => {
+  const b = block(sp, outer);
+  const id = tag(b, idTag);
+  return id ? { id, name: tag(b, nameTag) } : null;
+};
+
+/** Wertet eine GetItem-Antwort als Vorlage aus. Wirft bei Fehler oder wenn Pflichtteile (Kategorie, Versandrichtlinie) fehlen. */
+export function parseVorlage(xml: string): Vorlage {
+  checkAck(xml);
+  const item = block(xml, "Item");
+  const itemId = tag(item, "ItemID") ?? "";
+  const kategorieId = tag(block(item, "PrimaryCategory"), "CategoryID");
+  if (!kategorieId) throw new EbayError("Vorlage-Angebot hat keine Kategorie.");
+  const sp = block(item, "SellerProfiles");
+  const vat = block(item, "VATDetails");
+  const merkmale = [...block(item, "ItemSpecifics").matchAll(/<NameValueList(?:\s[^>]*)?>([\s\S]*?)<\/NameValueList>/g)].map((m) => ({
+    name: tag(m[1], "Name") ?? "",
+    werte: [...m[1].matchAll(/<Value>([\s\S]*?)<\/Value>/g)].map((v) => unesc(v[1].trim())),
+  }));
+  const deskr = [...block(item, "ConditionDescriptors").matchAll(/<ConditionDescriptor(?:\s[^>]*)?>([\s\S]*?)<\/ConditionDescriptor>/g)].map((m) => ({
+    name: tag(m[1], "Name") ?? "",
+    wert: tag(m[1], "Value") ?? "",
+  }));
+  const v = {
+    itemId,
+    titel: tag(item, "Title") ?? "",
+    kategorieId,
+    kategorieName: tag(block(item, "PrimaryCategory"), "CategoryName"),
+    conditionId: tag(item, "ConditionID"),
+    conditionDescriptors: deskr.filter((d) => d.name && d.wert),
+    country: tag(item, "Country"),
+    currency: tag(item, "Currency"),
+    location: tag(item, "Location"),
+    postalCode: tag(item, "PostalCode"),
+    dispatchTimeMax: tag(item, "DispatchTimeMax"),
+    versandProfil: profil(sp, "SellerShippingProfile", "ShippingProfileID", "ShippingProfileName"),
+    rueckgabeProfil: profil(sp, "SellerReturnProfile", "ReturnProfileID", "ReturnProfileName"),
+    zahlungsProfil: profil(sp, "SellerPaymentProfile", "PaymentProfileID", "PaymentProfileName"),
+    beschreibung: tag(item, "Description") ?? "",
+    merkmale,
+    sku: tag(item, "SKU"),
+    vatPercent: tag(vat, "VATPercent") != null && Number.isFinite(Number(tag(vat, "VATPercent"))) ? Number(tag(vat, "VATPercent")) : null,
+    businessSeller: tag(vat, "BusinessSeller") == null ? null : tag(vat, "BusinessSeller") === "true",
+    shopKategorieId: /<Storefront[^>]*>[\s\S]*?<StoreCategoryID>(\d+)<\/StoreCategoryID>/.exec(item)?.[1] ?? null,
+  } satisfies Vorlage;
+  const fehlt: string[] = [];
+  if (!v.versandProfil) fehlt.push("Versandrichtlinie");
+  if (!v.rueckgabeProfil) fehlt.push("Rückgaberichtlinie");
+  if (!v.zahlungsProfil) fehlt.push("Zahlungsrichtlinie");
+  if (fehlt.length) throw new EbayError(`Vorlage-Angebot ${itemId} nutzt keine Geschäftsrichtlinien (${fehlt.join(", ")} fehlt). Ein anderes Vorlage-Angebot wählen.`);
+  return v;
+}
+
+export const buildGetItemVorlage = (itemId: string) => `<?xml version="1.0" encoding="utf-8"?>
+<GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">
+  <ItemID>${xmlEsc(itemId)}</ItemID>
+  <DetailLevel>ReturnAll</DetailLevel>
+  <IncludeItemSpecifics>true</IncludeItemSpecifics>
+</GetItemRequest>`;
+
+/** eBay-Kartenzustand → Wert der Zustandsangabe 40001 (Kategorie 183454, „Nicht graduiert“). */
+export const ZUSTAND_WERT: Record<string, string> = {
+  "Near Mint oder besser": "400010",
+  "Leicht bespielt (Excellent)": "400015",
+  "Mäßig bespielt (Very Good)": "400016",
+  "Stark bespielt (Poor)": "400017",
+};
+
+/** Konstante Merkmale, die aus der Vorlage übernommen werden, wenn wir keinen eigenen Wert haben. */
+const KONSTANT = /^(spiel|hersteller|herstellungsland|herkunftsland|land|produktlinie|spielsystem|franchise|thema|kartenspiel)$/i;
+
+/** Artikelmerkmale für das Angebot: Namen und Reihenfolge der Vorlage, Werte aus unseren Kartendaten; fehlende Werte bleiben weg. */
+export function merkmaleFuerAngebot(vorlage: Pick<Vorlage, "merkmale">, m: Artikelmerkmale): { gesetzt: { name: string; wert: string }[]; ohneWert: string[] } {
+  const eigen = (n: string): string | null => {
+    const k = n.toLowerCase();
+    if (/zustand/.test(k)) return null;
+    if (/kartenname|^name$|karte$/.test(k)) return m.kartenname;
+    if (/kartennummer|^nummer$|setnummer|set-code|kartencode/.test(k)) return m.kartennummer;
+    if (/^set|erweiterung|edition$/.test(k) && !/auflage/.test(k)) return m.set;
+    if (/seltenheit|rarität|raritaet/.test(k)) return m.seltenheit;
+    if (/sprache/.test(k)) return m.sprache;
+    if (/auflage/.test(k)) return m.auflage;
+    if (/kartentyp|karten-typ/.test(k)) return m.kartentyp;
+    if (/attribut/.test(k)) return m.attribut;
+    if (/monster|^typ$/.test(k)) return m.monstertyp;
+    if (/stufe|level|rang/.test(k)) return m.stufe != null ? String(m.stufe) : null;
+    if (/^atk|angriff/.test(k)) return m.atk != null ? String(m.atk) : null;
+    if (/^def|verteidigung/.test(k)) return m.def != null ? String(m.def) : null;
+    return null;
+  };
+  const gesetzt: { name: string; wert: string }[] = [];
+  const ohneWert: string[] = [];
+  for (const v of vorlage.merkmale) {
+    if (!v.name) continue;
+    const wert = eigen(v.name) ?? (KONSTANT.test(v.name) ? v.werte[0] ?? null : null);
+    if (wert) gesetzt.push({ name: v.name, wert });
+    else ohneWert.push(v.name);
+  }
+  return { gesetzt, ohneWert };
+}
+
+export interface AngebotsDaten {
+  titel: string;
+  preis: number;
+  menge: number;
+  /** Zustand der Karte in unserer Schreibweise, z. B. „Near Mint oder besser“. */
+  kartenzustand: string;
+  beschreibung: string | null;
+  bildUrl: string;
+  steuersatz: "19" | "keine";
+  shopKategorieId: string | null;
+  merkmale: { name: string; wert: string }[];
+  /** Idempotenzschlüssel (32 Hexzeichen): eBay legt dasselbe Angebot nie zweimal an. */
+  uuid: string;
+}
+
+export function preisText(p: number): string {
+  return p.toFixed(2);
+}
+
+export function buildAddItem(v: Vorlage, d: AngebotsDaten, verify: boolean): string {
+  const call = verify ? "VerifyAddFixedPriceItem" : "AddFixedPriceItem";
+  const zustandWert = ZUSTAND_WERT[d.kartenzustand];
+  const deskr = v.conditionDescriptors.length
+    ? v.conditionDescriptors.map((c) => (c.name === "40001" && zustandWert ? { ...c, wert: zustandWert } : c))
+    : zustandWert
+      ? [{ name: "40001", wert: zustandWert }]
+      : [];
+  const shop = d.shopKategorieId ? `<Storefront><StoreCategoryID>${xmlEsc(d.shopKategorieId)}</StoreCategoryID></Storefront>` : "";
+  const vat = d.steuersatz === "19" ? `<VATDetails><BusinessSeller>true</BusinessSeller><VATPercent>19</VATPercent><RestrictedToBusiness>false</RestrictedToBusiness></VATDetails>` : "";
+  return `<?xml version="1.0" encoding="utf-8"?>
+<${call}Request xmlns="urn:ebay:apis:eBLBaseComponents">
+  <ErrorLanguage>de_DE</ErrorLanguage>
+  <WarningLevel>High</WarningLevel>
+  <Item>
+    <Title>${xmlEsc(d.titel)}</Title>
+    <Description>${xmlEsc(d.beschreibung ?? v.beschreibung)}</Description>
+    <PrimaryCategory><CategoryID>${xmlEsc(v.kategorieId)}</CategoryID></PrimaryCategory>
+    <StartPrice>${preisText(d.preis)}</StartPrice>
+    <Quantity>${Math.max(1, Math.floor(d.menge))}</Quantity>
+    <ListingType>FixedPriceItem</ListingType>
+    <ListingDuration>GTC</ListingDuration>
+    <Country>${xmlEsc(v.country ?? "DE")}</Country>
+    <Currency>${xmlEsc(v.currency ?? "EUR")}</Currency>
+    <Location>${xmlEsc(v.location ?? "")}</Location>
+    <PostalCode>${xmlEsc(v.postalCode ?? "")}</PostalCode>
+    <DispatchTimeMax>${xmlEsc(v.dispatchTimeMax ?? "1")}</DispatchTimeMax>
+    ${v.conditionId ? `<ConditionID>${xmlEsc(v.conditionId)}</ConditionID>` : ""}
+    ${deskr.length ? `<ConditionDescriptors>${deskr.map((c) => `<ConditionDescriptor><Name>${xmlEsc(c.name)}</Name><Value>${xmlEsc(c.wert)}</Value></ConditionDescriptor>`).join("")}</ConditionDescriptors>` : ""}
+    <PictureDetails><PictureURL>${xmlEsc(d.bildUrl)}</PictureURL></PictureDetails>
+    <ItemSpecifics>${d.merkmale.map((x) => `<NameValueList><Name>${xmlEsc(x.name)}</Name><Value>${xmlEsc(x.wert)}</Value></NameValueList>`).join("")}</ItemSpecifics>
+    <SellerProfiles>
+      <SellerShippingProfile><ShippingProfileID>${xmlEsc(v.versandProfil!.id)}</ShippingProfileID></SellerShippingProfile>
+      <SellerReturnProfile><ReturnProfileID>${xmlEsc(v.rueckgabeProfil!.id)}</ReturnProfileID></SellerReturnProfile>
+      <SellerPaymentProfile><PaymentProfileID>${xmlEsc(v.zahlungsProfil!.id)}</PaymentProfileID></SellerPaymentProfile>
+    </SellerProfiles>
+    <BestOfferDetails><BestOfferEnabled>false</BestOfferEnabled></BestOfferDetails>
+    ${vat}
+    ${shop}
+    <UUID>${xmlEsc(d.uuid)}</UUID>
+  </Item>
+</${call}Request>`;
+}
+
+export interface Gebuehr {
+  name: string;
+  betrag: number;
+}
+
+/** Gebühren aus der Antwort des Prüfaufrufs (nur Posten über 0). */
+export function parseGebuehren(xml: string): { posten: Gebuehr[]; summe: number } {
+  const fees = block(xml, "Fees");
+  const posten = [...fees.matchAll(/<Name>([^<]+)<\/Name>\s*<Fee currencyID="[A-Z]+">([\d.]+)<\/Fee>/g)].map((m) => ({ name: unesc(m[1]), betrag: Number(m[2]) })).filter((p) => p.betrag > 0);
+  return { posten, summe: Math.round(posten.reduce((s, p) => s + p.betrag, 0) * 100) / 100 };
+}
+
+/** Warnungen (Ack Warning) einer Antwort als lesbare Texte. */
+export function parseWarnungen(xml: string): string[] {
+  return [...xml.matchAll(/<Errors>([\s\S]*?)<\/Errors>/g)]
+    .filter((m) => tag(m[1], "SeverityCode") === "Warning")
+    .map((m) => `${tag(m[1], "ErrorCode") ?? "?"}: ${tag(m[1], "LongMessage") ?? tag(m[1], "ShortMessage") ?? ""}`);
+}
+
+/** Alle Fehlertexte einer Antwort (für eine verständliche Meldung bei Ack Failure). */
+export function parseFehler(xml: string): string[] {
+  return [...xml.matchAll(/<Errors>([\s\S]*?)<\/Errors>/g)]
+    .filter((m) => tag(m[1], "SeverityCode") === "Error")
+    .map((m) => `${tag(m[1], "ErrorCode") ?? "?"}: ${tag(m[1], "LongMessage") ?? tag(m[1], "ShortMessage") ?? ""}`);
+}
+
+async function post(token: string, name: string, body: string, fetchFn: FetchFn): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetchFn(TRADING_URL, { method: "POST", headers: tradingHeaders(token, name), body });
+  } catch (e) {
+    throw new EbayError(`Verbindung zu eBay fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const text = await res.text();
+  if (!res.ok && !text.includes("<Ack>")) throw new EbayError(`eBay antwortet mit Fehler ${res.status}.`, res.status);
+  return text;
+}
+
+export async function holeVorlage(token: string, itemId: string, fetchFn: FetchFn = fetch): Promise<Vorlage> {
+  return parseVorlage(await post(token, "GetItem", buildGetItemVorlage(itemId), fetchFn));
+}
+
+/** Prüfaufruf: legt nichts an, liefert Gebühren und Warnungen. Wirft mit allen Fehlertexten von eBay. */
+export async function pruefeAngebot(token: string, v: Vorlage, d: AngebotsDaten, fetchFn: FetchFn = fetch): Promise<{ gebuehren: { posten: Gebuehr[]; summe: number }; warnungen: string[] }> {
+  const xml = await post(token, "VerifyAddFixedPriceItem", buildAddItem(v, d, true), fetchFn);
+  try {
+    checkAck(xml);
+  } catch (e) {
+    const alle = parseFehler(xml);
+    throw new EbayError(alle.length ? `eBay lehnt den Entwurf ab: ${alle.join(" | ")}` : e instanceof Error ? e.message : String(e));
+  }
+  return { gebuehren: parseGebuehren(xml), warnungen: parseWarnungen(xml) };
+}
+
+/** Wirklich einstellen. Gibt die Angebotsnummer zurück. Bei doppeltem UUID (schon angelegt) kommt die vorhandene Nummer zurück. */
+export async function stelleEin(token: string, v: Vorlage, d: AngebotsDaten, fetchFn: FetchFn = fetch): Promise<{ itemId: string; warnungen: string[]; schonAngelegt: boolean }> {
+  const xml = await post(token, "AddFixedPriceItem", buildAddItem(v, d, false), fetchFn);
+  const id = tag(xml, "ItemID");
+  const ack = tag(xml, "Ack");
+  if ((ack === "Success" || ack === "Warning") && id) return { itemId: id, warnungen: parseWarnungen(xml), schonAngelegt: false };
+  // 21919003: UUID schon benutzt, eBay nennt dann die vorhandene Nummer.
+  const doppelt = /UUID/i.test(xml) && /<ItemID>(\d{9,15})<\/ItemID>/.exec(xml)?.[1];
+  if (doppelt) return { itemId: doppelt, warnungen: [], schonAngelegt: true };
+  const alle = parseFehler(xml);
+  throw new EbayError(alle.length ? `eBay hat das Angebot nicht angelegt: ${alle.join(" | ")}` : "eBay hat das Angebot nicht angelegt (unbekannte Antwort).");
+}
+
+export function buildUploadXml(name: string): string {
+  return `<?xml version="1.0" encoding="utf-8"?>
+<UploadSiteHostedPicturesRequest xmlns="urn:ebay:apis:eBLBaseComponents">
+  <PictureName>${xmlEsc(name)}</PictureName>
+  <PictureSet>Supersize</PictureSet>
+</UploadSiteHostedPicturesRequest>`;
+}
+
+/** Foto zu eBay hochladen (eBay-Bildserver, 90 Tage frei, danach hängt es am Angebot). Gibt die https-Adresse zurück. */
+export async function ladeFotoHoch(token: string, name: string, bytes: Uint8Array, mime: string, fetchFn: FetchFn = fetch): Promise<string> {
+  const fd = new FormData();
+  fd.append("XML Payload", buildUploadXml(name));
+  fd.append("image", new Blob([bytes as BlobPart], { type: mime }), "foto.jpg");
+  const h = { ...tradingHeaders(token, "UploadSiteHostedPictures") } as Record<string, string>;
+  delete h["Content-Type"];
+  let res: Response;
+  try {
+    res = await fetchFn(TRADING_URL, { method: "POST", headers: h, body: fd });
+  } catch (e) {
+    throw new EbayError(`Foto-Upload zu eBay fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const xml = await res.text();
+  checkAck(xml);
+  const url = tag(xml, "FullURL");
+  if (!url) throw new EbayError("eBay hat keine Foto-Adresse geliefert.");
+  return url.replace(/^http:/, "https:");
+}

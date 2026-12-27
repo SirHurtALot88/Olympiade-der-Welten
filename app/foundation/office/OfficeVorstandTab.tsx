@@ -269,7 +269,8 @@ function Stand({ z }: { z: OfficeZiel }) {
   }
   return (
     <>
-      <b className="bc-t">{z.ist}</b>
+      {/* Lange Wörter („eingefroren“) klein, sonst laufen sie in die Vertrauen-Spalte. */}
+      <b className={z.ist.length > 7 ? "bc-t ov-stand__wort" : "bc-t"}>{z.ist}</b>
       <small>Soll {z.soll}</small>
     </>
   );
@@ -324,7 +325,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
               {text}
             </p>
           ) : null}
-          {z.tipp ? <p className="ov-tipp">Das kannst du tun: {z.tipp}</p> : null}
+          {z.tipp ? <p className="ov-tipp" title={z.tipp}>Das kannst du tun: {z.tipp}</p> : null}
         </div>
       </div>
       <div className="ov-fehlt">

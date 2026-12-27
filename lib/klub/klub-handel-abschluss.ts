@@ -4,7 +4,8 @@
  */
 import type { GameState, GespraechPosten, KlubAbmachung } from "@/lib/data/olyDataTypes";
 import { bucheKlubTaten, type KlubTatEintrag } from "@/lib/klub/klub-beziehung";
-import { berichtSchluessel, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
+import { merkeKlubZahlung } from "@/lib/finance/klub-zahlungen";
+import { berichtSchluessel, gespraechsGeldBisher, gespraechsGeldSchluessel, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
 import { gespraechsWoche, klubHandelVon, mitHandel, postenText, saisonNr, teamName } from "@/lib/klub/klub-handel-lesen";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { schreibeScoutEintraege, scoutEintraege, scoutTag } from "@/lib/scouting/scout-kraft";
@@ -92,7 +93,15 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
     }
   });
 
+  let gespraechsGeld = klubHandelVon(stand).gespraechsGeld;
   if (geld !== 0) {
+    const [zahler, empfaenger] = geld > 0 ? [ich, gegen] : [gegen, ich];
+    const betrag = Math.round(Math.abs(geld) * 100) / 100;
+    stand = merkeKlubZahlung(stand, { vonTeamId: zahler, anTeamId: empfaenger, betrag, art: "gespraech" });
+    gespraechsGeld = {
+      ...Object.fromEntries(Object.entries(gespraechsGeld ?? {}).filter(([k]) => k.startsWith(`${saison}:`))),
+      [gespraechsGeldSchluessel(stand, empfaenger)]: Math.round((gespraechsGeldBisher(stand, empfaenger) + betrag) * 100) / 100,
+    };
     stand = { ...stand, teams: stand.teams.map((t) => (t.teamId === ich ? { ...t, cash: Math.round((t.cash - geld) * 100) / 100 } : t.teamId === gegen ? { ...t, cash: Math.round((t.cash + geld) * 100) / 100 } : t)) };
   }
   const satz = `${teamName(stand, ich)} gibt ${gebe.map((p) => postenText(stand, p).titel).join(", ")}; ${teamName(stand, gegen)} gibt ${bekomme.map((p) => postenText(stand, p).titel).join(", ")}.`;
@@ -102,6 +111,7 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
     abmachungen: [...handel.abmachungen, ...abmachungen],
     gefallen,
     berichte: [...new Set(berichte)],
+    ...(gespraechsGeld ? { gespraechsGeld } : {}),
     gespraeche: { ...handel.gespraeche, [`${ich}>${gegen}`]: { woche, punkte: handel.gespraeche[`${ich}>${gegen}`]?.punkte ?? 5, zu: "einig" } },
     verlauf: [...handel.verlauf, { id: id("handschlag", 0), seasonNr: saison, woche, a: ich, b: gegen, satz }].slice(-60),
   });

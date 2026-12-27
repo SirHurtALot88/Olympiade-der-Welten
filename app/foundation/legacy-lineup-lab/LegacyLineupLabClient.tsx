@@ -4104,10 +4104,10 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       if (payload.confirmationRequired || payload.error === "lineup_lock_confirmation_required") {
         const commitment = payload.commitment;
         const einsatz = commitment?.isEmptyCommitment
-          ? "Keine Formkarte, kein Kapitän"
+          ? "Keine Formkarte, kein Kapitän für diesen Spieltag"
           : [
               commitment?.hasFormCards ? "Formkarte(n) gesetzt" : "keine Formkarte",
-              commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän",
+              commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän für diesen Spieltag",
             ].join(" · ");
         setAbgabeWartetAufJa(true);
         const confirmed = await abgabeFrage.frage({
@@ -4314,10 +4314,10 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         const zeilen = commitments
           .map((eintrag) => {
             const einsatz = eintrag.commitment?.isEmptyCommitment
-              ? "keine Formkarte, kein Kapitän"
+              ? "keine Formkarte, kein Kapitän an diesem Spieltag"
               : [
                   eintrag.commitment?.hasFormCards ? "Formkarte(n)" : "keine Formkarte",
-                  eintrag.commitment?.hasCaptain ? "Kapitän" : "kein Kapitän",
+                  eintrag.commitment?.hasCaptain ? "Kapitän" : "kein Kapitän an diesem Spieltag",
                 ].join(" · ");
             // WOHER die Aufstellung kommt, gehoert in dieselbe Zeile: seit Paket 2 sind im selben
             // Stapel eigene Entwuerfe UND KI-Vorschlaege, und der Dialog nagelt beide fest. Ein

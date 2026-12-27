@@ -147,7 +147,7 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
               </dl>
             </>
           ) : (
-            <h2>Niemand zu verleihen</h2>
+            <h2>{a.richtung === "leihen" ? "Niemand zum Ausleihen" : "Niemand zu verleihen"}</h2>
           )}
           <ul className="liste" aria-label="Spieler wählen">
             {a.spieler.map((s) => (

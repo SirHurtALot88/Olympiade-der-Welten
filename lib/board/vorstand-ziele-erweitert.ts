@@ -20,6 +20,7 @@ import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } 
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { zielLohn } from "@/lib/board/ziel-latte";
+import { zielVertrauen } from "@/lib/board/ziel-vertrauen";
 
 /** Strukturgleich zu `ObjectiveDraft` im Service. */
 export type ZielEntwurf = {
@@ -317,6 +318,12 @@ export function baueVertragslaufzeitZiel(gameState: GameState, teamId: string, a
 
 /* ============================================================== Gespraech-Zusagen als Ziele */
 
+/** Voller Lohn eines Zusatzziels: Pool-Ziele zahlen ihren Katalogwert, alle anderen wie bisher. */
+export function zusatzZielLohn(k: Pick<ZielEntwurf, "objectiveId" | "status" | "boardConfidenceDelta">): number {
+  const pool = k.objectiveId.startsWith("pool-") ? zielVertrauen(k.objectiveId) : null;
+  return pool ? pool.erfuellt : zielLohn(k).ok;
+}
+
 export function baueGespraechZusageZiele(gameState: GameState, teamId: string, rangAktuell: number | null, kandidaten: ZielEntwurf[] = []): ZielEntwurf[] {
   const z = lesVorstandGespraech(gameState, teamId);
   const nr = saisonNr(gameState) ?? 1;
@@ -398,7 +405,7 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
       // verfehlt −0,20 Vertrauen. Stand und Status kommen vom Generator (der Pool enthaelt es), die Wirkung ist hier gesetzt.
       const k = kandidaten.find((c) => c.objectiveId === zusage.zielId);
       if (k) {
-        const lohn = zielLohn(k).ok;
+        const lohn = zusatzZielLohn(k);
         const ok = k.status === "completed";
         const aus = verbleibendeSpieltage(gameState) === 0;
         const status: TeamSeasonObjectiveStatus = ok ? "completed" : k.status === "failed" ? (aus ? "failed" : "at_risk") : k.status;

@@ -3,7 +3,7 @@
  *
  * Keine Geldmaschine: zurueck gibt es ihn nur fuer mindestens 125 % des Verkaufspreises, und dafuer gibt es beim Verkauf hoechstens 12 % weniger. Alle Zahlen sind Startwerte, ungemessen.
  */
-import type { AngebotRueckkauf } from "@/lib/data/olyDataTypes";
+import type { AngebotKlauseln, AngebotRueckkauf } from "@/lib/data/olyDataTypes";
 
 export const RUECKKAUF = {
   faktorMin: 1.25,
@@ -36,10 +36,16 @@ export function rueckkaufAnteil(potenzial: number, klausel: AngebotRueckkauf): n
   return basis * (klausel.sommer === 1 ? RUECKKAUF.einSommer : 1) * Math.max(0.5, preis);
 }
 
+/** Worauf der Rückkaufpreis rechnet: Kaufpreis plus alle vereinbarten Boni (sonst wäre „billig verkaufen, Rest als Bonus“ ein billiger Rückkauf). */
+export function rueckkaufBasis(kaufpreis: number, klauseln: Pick<AngebotKlauseln, "einsatzBonus" | "spieltagBonus"> | null | undefined): number {
+  const boni = (klauseln?.einsatzBonus?.betrag ?? 0) + (klauseln?.spieltagBonus ? klauseln.spieltagBonus.spieltage * klauseln.spieltagBonus.betrag : 0);
+  return Math.round((kaufpreis + Math.max(0, boni)) * 100) / 100;
+}
+
 export function rueckkaufPreis(verkaufspreis: number, klausel: Pick<AngebotRueckkauf, "faktor">): number {
   return Math.ceil(verkaufspreis * klausel.faktor * 2 - 1e-9) / 2;
 }
 
 export function rueckkaufSatz(klausel: AngebotRueckkauf): string {
-  return `Rückkaufrecht für ${Math.round(klausel.faktor * 100)}\u00a0% des Preises, ${klausel.sommer === 1 ? "im nächsten Sommer" : "in den nächsten zwei Sommern"}`;
+  return `Rückkaufrecht für ${Math.round(klausel.faktor * 100)}\u00a0% des Preises samt Boni, ${klausel.sommer === 1 ? "im nächsten Sommer" : "in den nächsten zwei Sommern"}`;
 }

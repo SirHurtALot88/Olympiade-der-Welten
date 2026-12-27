@@ -2,6 +2,7 @@
  * „ZU HABEN“ (27.12., Konzept Transfermarkt 4.10, Doku `docs/regeln/zu-haben.md`): höchstens drei Spieler, die KI-Klubs von sich aus loswerden wollen und die
  * DIESEM Team helfen. Reine Auswahl und Texte; keine zweite Liste und keine zweite Preisrechnung (Liste: `ki-markt-liste.ts`, Preis: `nimmtAb` aus dem Markt).
  */
+import { pronomen } from "@/lib/text/pronomen";
 import type { TransferlisteGrund } from "@/lib/market/transferliste";
 
 export const ZU_HABEN = {
@@ -68,11 +69,11 @@ export function waehleZuHaben(kandidaten: readonly ZuHabenKandidat[]): ZuHabenWa
 }
 
 /** Das kurze Wort auf der Karte. */
-export function zuHabenGrundKurz(grund: TransferlisteGrund | null | undefined, sinkt: boolean): string {
+export function zuHabenGrundKurz(grund: TransferlisteGrund | null | undefined, sinkt: boolean, gender: string | null = "m"): string {
   const wort: Record<TransferlisteGrund, string> = {
     ueberzaehlig: "Kader voll",
     geld: "Geldnot",
-    leistung: "Unzufrieden mit ihm",
+    leistung: `Unzufrieden mit ${pronomen(gender).ihm}`,
     gehalt: "Gehalt zu hoch",
     "letztes-jahr": "Letztes Vertragsjahr",
     "hoch-im-kurs": "Steht hoch im Kurs",
@@ -90,22 +91,25 @@ export type ZuHabenFakten = {
   /** Einsätze dieser Saison und Spieltage, an denen er hätte spielen können; `null` = unbekannt. */
   einsaetze: { gespielt: number; moeglich: number } | null;
   restSaisons: number;
+  /** Geschlecht des Spielers für „er/sie“ (ohne Angabe männlich). */
+  gender?: string | null;
 };
 
 /** Warum der Klub ihn abgibt: nur Tatsachen aus dem Spielstand, nichts Erfundenes. */
 export function zuHabenGrundLang(grund: TransferlisteGrund | null | undefined, f: ZuHabenFakten): string {
   const bank = f.einsaetze && f.einsaetze.moeglich > 0 ? `${f.spieler} kam diese Saison auf ${f.einsaetze.gespielt} von ${f.einsaetze.moeglich} Einsätzen.` : "";
+  const pr = pronomen(f.gender ?? "m");
   const satz: Record<TransferlisteGrund, string> = {
     ueberzaehlig: `Bei ${f.klub} stehen ${f.kader} Spieler im Kader, einer muss gehen.`,
     geld: `${f.klub} braucht Geld in der Kasse.`,
-    leistung: `${f.klub} ist mit seiner Leistung nicht zufrieden.`,
-    gehalt: `Für das, was er bringt, ist er ${f.klub} zu teuer.`,
-    "letztes-jahr": `Sein Vertrag läuft nur noch diese Saison, und ${f.klub} plant nicht fest mit ihm.`,
-    "hoch-im-kurs": `Er steht gerade hoch im Kurs, und ${f.klub} will das nutzen.`,
+    leistung: `${f.klub} ist mit ${pr.sein("er")} Leistung nicht zufrieden.`,
+    gehalt: `Für das, was ${pr.er} bringt, ist ${pr.er} ${f.klub} zu teuer.`,
+    "letztes-jahr": `${pr.Sein()} Vertrag läuft nur noch diese Saison, und ${f.klub} plant nicht fest mit ${pr.ihm}.`,
+    "hoch-im-kurs": `${pr.Er} steht gerade hoch im Kurs, und ${f.klub} will das nutzen.`,
     ersatz: `${f.klub} will Platz für einen Zugang schaffen.`,
-    fehlkauf: `${f.klub} sieht in ihm einen Fehlkauf.`,
+    fehlkauf: `${f.klub} sieht in ${pr.ihm} einen Fehlkauf.`,
   };
-  return [grund ? satz[grund] : `${f.klub} hat ihn auf die Liste gesetzt.`, bank].filter(Boolean).join(" ");
+  return [grund ? satz[grund] : `${f.klub} hat ${pr.ihn} auf die Liste gesetzt.`, bank].filter(Boolean).join(" ");
 }
 
 export type ZuHabenHaken = { titel: string; text: string };
@@ -121,14 +125,16 @@ export function zuHabenHaken(f: {
   gehaltBis: number | null;
   gehaltFrei: number | null;
   restSaisons: number;
+  gender?: string | null;
 }): ZuHabenHaken {
-  if (f.verletzt) return { titel: "Verletzt", text: "Er kann zurzeit nicht eingesetzt werden." };
+  const pr = pronomen(f.gender ?? "m");
+  if (f.verletzt) return { titel: "Verletzt", text: `${pr.Er} kann zurzeit nicht eingesetzt werden.` };
   if (f.zuege.length > 0) return { titel: f.zuege[0]!, text: "Diesen Wesenszug hat dein Scout gesehen." };
   if (f.gehaltBis != null && f.gehaltFrei != null && f.gehaltBis > f.gehaltFrei * 0.5) {
     return { titel: `${f.gehaltBis.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C Gehalt`, text: "Viel für deinen Rahmen." };
   }
-  if (f.restSaisons <= 1) return { titel: "Wenig Vertrag", text: "Nur noch eine Saison, dann ist er frei." };
-  if (f.verdeckt > 0) return { titel: "unbekannt", text: "Dein Scout kennt ihn noch nicht ganz. Ein Auftrag lohnt sich." };
+  if (f.restSaisons <= 1) return { titel: "Wenig Vertrag", text: `Nur noch eine Saison, dann ist ${pr.er} frei.` };
+  if (f.verdeckt > 0) return { titel: "unbekannt", text: `Dein Scout kennt ${pr.ihn} noch nicht ganz. Ein Auftrag lohnt sich.` };
   return { titel: "Kein Haken bekannt", text: "Dein Scout hat nichts Auffälliges gefunden." };
 }
 

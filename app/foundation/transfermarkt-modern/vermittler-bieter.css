@@ -16,7 +16,10 @@
 .tmk .vb-unten{margin-top:auto;display:grid;gap:.5em}
 .tmk .vb-unten .knopf{width:100%}
 .tmk .vb-chance{display:flex;justify-content:space-between;align-items:baseline;gap:.6em}
-.tmk .vb-chance b{color:var(--gruen, #63d394);font-size:1.35em}
+.tmk .vb-chance b.is-mittel{color:var(--gold, #f0c35a)}
+.tmk .vb-chance b.is-schwach{color:var(--rot, #ef6a5a)}
+.tmk .vb-chance b:not(.is-mittel):not(.is-schwach){color:var(--gruen, #63d394)}
+.tmk .vb-chance b{font-size:1.35em}
 .tmk .vb-bieter{list-style:none;margin:0;padding:0;display:grid;gap:.4em}
 .tmk .vb-bieter li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;align-items:center;gap:.6em;padding:.45em .7em;border-radius:.45em;background:var(--flaeche-2);border:1px solid transparent}
 .tmk .vb-bieter li.gewinnt{border-color:var(--gold)}

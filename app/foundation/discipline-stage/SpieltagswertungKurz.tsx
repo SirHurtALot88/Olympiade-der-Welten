@@ -495,8 +495,8 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                   {mein.rang}. <Bewegt t={mein} />
                 </b>
                 <span>
-                  {mein.vor != null ? `vorher Platz ${mein.vor} · ` : ""}
                   {punkte(mein)} Punkte
+                  {mein.vor == null ? "" : mein.vor === mein.rang ? " · Platz gehalten" : ` · vorher Platz ${mein.vor}`}
                 </span>
               </>
             )}

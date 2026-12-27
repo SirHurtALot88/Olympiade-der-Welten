@@ -9,3 +9,8 @@ export function gehaltsFaktor(entry: Pick<RosterEntry, "teamId" | "leihe">, team
   if (entry.teamId === teamId) return entry.leihe ? entry.leihe.gehaltsAnteil : 1;
   return entry.leihe?.verleiherTeamId === teamId ? 1 - entry.leihe.gehaltsAnteil : 0;
 }
+
+/** Schon gezogene Kaufoptionen (bezahlt wird erst am Saisonende): dieses Geld ist vergeben. */
+export function kaufOptionReserviert(rosters: ReadonlyArray<Pick<RosterEntry, "teamId" | "leihe">>, teamId: string): number {
+  return rosters.reduce((summe, r) => summe + (r.teamId === teamId && r.leihe?.optionGezogen ? (r.leihe.kaufOption ?? 0) : 0), 0);
+}

@@ -39,14 +39,14 @@ Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`.
 Chris, 27.12.: Die Mitspieler legen ihr Passwort selbst fest und geben dabei eine Mail-Adresse an. **Das Repo ist öffentlich:**
 Startpasswörter und wessen Anmeldung offen ist, gehören nie in Code, Doku, Commit oder PR.
 
-- Chris öffnet in den Einstellungen (Spielregeln, „Anmeldung der Mitspieler“) je Person die erste Anmeldung und tippt dabei das
-  Startpasswort selbst ein. Offen 24 Stunden oder bis das eigene Passwort gesetzt ist; „Schließen“ macht sie sofort zu, ebenso
-  zehn Fehlversuche für das Konto. Die Liste zeigt, wann das Startpasswort benutzt und wann das eigene Passwort gesetzt wurde.
-- Solange kein eigenes Passwort gesetzt ist, gilt die bisherige Anmeldung unverändert. Danach gilt das Passwort aus der `.env`
-  für diese Person nicht mehr, ältere Sitzungen enden.
+- **Pflicht:** Für alle außer Chris reicht das Passwort aus der `.env` nicht (mehr), weder im Browser noch beim
+  PC-Abgleich. Ohne eigenes Passwort gibt es keine Anmeldung und keine gültige Sitzung.
+- Chris öffnet in den Einstellungen (Spielregeln, „Anmeldung der Mitspieler“) je Person die Anmeldung und tippt dabei ein
+  neues Startpasswort ein. Offen 24 Stunden oder bis das eigene Passwort samt Mail gesetzt ist; „Schließen“ macht sie sofort
+  zu, ebenso zehn Fehlversuche für das Konto. Die Liste zeigt, wann das Startpasswort benutzt und wann das eigene gesetzt wurde.
 - Vergessen: Chris öffnet erneut. Mailversand gibt es noch nicht.
 - Ablage nur `zugaenge.json` neben der SQLite (Volume `oly-data`): scrypt-Hashes und Mail, nie Klartext, nie im Spielstand.
-  Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: Anmeldung wie ohne Datei; aus der
+  Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: außer Chris kommt niemand hinein; aus der
   Sicherung zurückholen.
 - **Kein Agent meldet sich mit einem Mitspieler-Konto an.** Ansehen geht mit dem Prüfer-Token. Braucht ein Live-Test
   Schreibzugriff, fragt der Agent vorher Chris; dabei angelegte Testabende der Kartenschmiede wieder löschen

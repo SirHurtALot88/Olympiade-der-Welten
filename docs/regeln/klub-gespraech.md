@@ -16,6 +16,14 @@ Vorgabe Chris (27.12.): Gefallen und Manager-Gedächtnis ja, Wette nein, Scoutin
 - **Nicht bieten** kostet nach Interesse 2 bis 30 % des Marktwerts plus 1 C.
 - Höchstens zwei laufende „Nicht abwerben“ je Klub und zwei „Nicht bieten“ je gebundenem Klub.
 
+## Keine Geldmaschine (27.12.)
+
+- **Geldbremse:** Wer Bargeld verlangt, dem zählt die Ware gedämpft. Jedes weitere C zählt `0,5^(G/X)`, G = in dieser Saison über Gespräche erhaltenes Geld (`klubHandel.gespraechsGeld`), X = `geldBremseWeite` 2,5 C. Geschlossen gerechnet, Aufteilen bringt nichts. Auch für die Anrufe der KI. Reiner Tausch bleibt.
+- Jedes laufende Vorkaufsrecht desselben Gebers auf denselben Spieler bei einem anderen Klub halbiert den Wert für den nächsten.
+- „Nicht bieten“: höchstens zwei, auch innerhalb eines Vorschlags.
+- Gemessen (`scripts/miss-geldmaschine.ts`, neues 40er-Spiel): alles ausreizen an 39 Klubs bringt je Saison 13 C (60 Spieler bekannt) bis 15,5 C (Vollwissen), vorher 2110 bis 3578 C. Ein einzelnes Geschäft 1 bis 2 C.
+- Geld steht im Kontoauszug und zählt im Vorstands-Topf (`klubZahlungen`: gezahlt wie ein Kauf, erhalten wie ein Verkauf).
+
 ## Antwort
 
 KI-Klubs gewichten Geld, Gefallen und Berichte nach Manager-Charakter und antworten je Typ mit eigenen Sätzen (`KLUB_SAETZE`). Drei Stufen: Keine Chance, Fehlt noch etwas, Einverstanden.

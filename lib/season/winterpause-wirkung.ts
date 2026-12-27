@@ -7,6 +7,7 @@
  * Fristen in Spieltagen laufen in der Pause nicht (`abschluss: false`).
  */
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
+import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import { fuehreVertragsMitteAbgabenAus } from "@/lib/contracts/vertrags-mitte";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { notiereWinterWoche, sageKleineAnfragenAb, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
@@ -55,7 +56,7 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
   };
   const klubs = () => fuehreAngeboteAus({ saveId, persistence, abschluss: false, kiAntworten: true });
 
-  gesammeltSpeichern(saveId, () => {
+  const durchgang = () => {
     // Zuerst: der Merker fällt im selben Schreibvorgang wie der Durchgang, so läuft er nie doppelt.
     speichere(erledigeWinterDurchgang);
     // Wer seine Transfers dauerhaft der KI gegeben hat, muss nichts drücken: die KI handelt, bevor die Woche notiert wird.
@@ -82,6 +83,12 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
       schritt("letzter Ausweg", () => fuehreVertragsMitteAbgabenAus({ saveId, persistence }));
     }
     schritt("Geld", () => gleicheTransferGeldAbUndSpeichere({ saveId, persistence }));
+  };
+  gesammeltSpeichern(saveId, () => {
+    vertrauenErstAmEnde(durchgang);
+    // Jetzt einmal das Vorstandsvertrauen nachziehen (geschieht beim Speichern).
+    const save = persistence.getSaveById(saveId);
+    if (save) persistence.saveSingleplayerState(saveId, save.gameState, { status: save.status });
   });
 }
 

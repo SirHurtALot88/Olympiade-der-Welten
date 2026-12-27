@@ -1,3 +1,4 @@
+import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { sommerUrteilVon } from "@/lib/finance/sommer-urteil-lesen";
 import { bauePoolZiel, waehleZielPool, zielPoolKeyVon, zielPoolLage, zielPoolPasst, ZIEL_POOL_KEYS, type ZielPoolKey } from "@/lib/board/ziel-pool";
@@ -2537,8 +2538,9 @@ function buildVorstandBudgetObjectiveDrafts(input: {
       label: zustand.ruecklageStufe === "eisern" ? "Rücklage eisern gehalten" : "Rücklage voll gehalten",
       detail: `Im Budget-Gespräch zugesagt: ${zustand.ruecklageStufe === "eisern" ? "mehr als die volle Rücklage" : "die volle Rücklage"}. Der Vorstand honoriert es mit +${zustand.ruecklageStufe === "eisern" ? "0,3" : "0,2"} Vertrauen bei der nächsten Festlegung.`,
       targetValue: "Rücklage voll",
-      currentValue: "voll",
-      status: "open",
+      // Der Stand zeigt die echte Kasse: ist sie leer, ist nichts „voll“.
+      currentValue: (input.team.cash ?? 0) > 0 ? "voll" : `Kasse ${(input.team.cash ?? 0).toFixed(1).replace(".", ",")} C`,
+      status: (input.team.cash ?? 0) > 0 ? "open" : "at_risk",
       boardConfidenceDelta: zustand.ruecklageStufe === "eisern" ? 0.3 : 0.2,
       source: "vorstand_budget_gespraech",
     });
@@ -2766,7 +2768,8 @@ function buildTeamObjectives(input: {
     ...buildVorstandBudgetObjectiveDrafts({ gameState, team, row, rowsByTeamId }),
     ...buildSommerUrteilDrafts({ gameState, team, row }),
     ...festeVorstandZiele,
-    ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null, candidateDrafts),
+    // Unter dem Ziel-Pool stehen die Ersatz- und Zusatzziele im Pool.
+    ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null, zielPool ? [...zielPool.pool, ...candidateDrafts] : candidateDrafts),
     // TRANSFER-BILANZ (07.12.): die gebuchte Wirkung der Halbzeit- bzw. Schlussbilanz auf das Vertrauen (kein Ziel, das man verfehlt: status bleibt open).
     ...((): ObjectiveDraft[] => {
       const bilanz = transferBilanzZielEntwurf(gameState, team.teamId);
@@ -2813,6 +2816,12 @@ function baueZielPool(input: {
       .filter((k): k is ZielPoolKey => k != null),
   );
   const vergabe = vergeben.size === 0;
+  // Ein im Gespräch übernommenes Zusatzziel muss weiter gerechnet werden, auch wenn es nicht zu den sechs gehört.
+  const zusatz = new Set(
+    lesVorstandGespraech(gameState, team.teamId)
+      .zusagen.map((z) => (z.zielId ? zielPoolKeyVon({ objectiveId: z.zielId }) : null))
+      .filter((k): k is ZielPoolKey => k != null),
+  );
   const bauer = (key: ZielPoolKey): ObjectiveDraft | null => {
     switch (key) {
       case "erwartung":
@@ -2833,9 +2842,9 @@ function baueZielPool(input: {
   };
   const gebaut = new Map<ZielPoolKey, ObjectiveDraft>();
   for (const key of ZIEL_POOL_KEYS) {
-    if (!(vergabe || input.vollerPool || vergeben.has(key))) continue;
+    if (!(vergabe || input.vollerPool || vergeben.has(key) || zusatz.has(key))) continue;
     // Die Lage entscheidet nur, ob ein Ziel NEU kommen darf; ein vergebenes wird immer weiter gerechnet.
-    if (!vergeben.has(key) && key !== "erwartung" && !(key === "staerke" && startZiel) && !zielPoolLage(gameState, team.teamId, key)) continue;
+    if (!vergeben.has(key) && !zusatz.has(key) && key !== "erwartung" && !(key === "staerke" && startZiel) && !zielPoolLage(gameState, team.teamId, key)) continue;
     const draft = bauer(key);
     if (draft) gebaut.set(key, draft);
   }
@@ -3234,8 +3243,9 @@ function buildAiBias(input: {
   };
 }
 
-export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveOverview {
-  const cached = TEAM_OBJECTIVE_OVERVIEW_CACHE.get(gameState);
+/** `nurTeamIds`: nur deren Ziele bauen (die Ligaraenge rechnen weiter ueber alle Teams); so ein Teilstand wird nicht gemerkt. */
+export function buildTeamObjectiveOverview(gameState: GameState, nurTeamIds?: string[]): TeamObjectiveOverview {
+  const cached = nurTeamIds ? undefined : TEAM_OBJECTIVE_OVERVIEW_CACHE.get(gameState);
   if (cached) {
     return cached;
   }
@@ -3260,7 +3270,7 @@ function rechneTeamObjectiveOverview(gameState: GameState): TeamObjectiveOvervie
   // Nach der Abrechnung gilt ihr Stand (W4): die Ziele der abgerechneten Saison werden nicht neu erzeugt.
   const abgerechnet = (gameState.seasonState.objectiveRewardApplyLogs ?? []).find((log) => log.seasonId === gameState.season.id)?.payload.ziele ?? [];
 
-  for (const team of gameState.teams) {
+  for (const team of nurTeamIds ? gameState.teams.filter((t) => nurTeamIds.includes(t.teamId)) : gameState.teams) {
     const row = rowsByTeamId.get(team.teamId);
     if (!row) {
       warnings.push(`${team.teamId}:objective_row_missing`);
@@ -3316,12 +3326,12 @@ function rechneTeamObjectiveOverview(gameState: GameState): TeamObjectiveOvervie
     aiBiasByTeamId,
     warnings: Array.from(new Set(warnings)),
   };
-  TEAM_OBJECTIVE_OVERVIEW_CACHE.set(gameState, overview);
+  if (!nurTeamIds) TEAM_OBJECTIVE_OVERVIEW_CACHE.set(gameState, overview);
   return overview;
 }
 
-export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSeasonObjectiveSettlement {
-  const overview = buildTeamObjectiveOverview(gameState);
+export function buildTeamSeasonObjectiveSettlement(gameState: GameState, nurTeamIds?: string[]): TeamSeasonObjectiveSettlement {
+  const overview = buildTeamObjectiveOverview(gameState, nurTeamIds);
   const teamById = new Map(gameState.teams.map((team) => [team.teamId, team] as const));
   const rows: TeamSeasonObjectiveSettlementRow[] = overview.objectives.map((objective) => {
     // KRITISCH (Doppelauszahlung): Objectives aus dem Sponsor-Vertrags-Spiegel (`sponsor_v2_contract`)

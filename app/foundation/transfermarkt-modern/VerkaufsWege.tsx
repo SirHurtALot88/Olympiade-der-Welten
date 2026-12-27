@@ -63,6 +63,7 @@ function vermittlerVorschau(liste: { gameState: GameState; playerId: string } | 
   return verkaufsVorschauFuer(liste.gameState, vorgang.verkaeuferTeamId, liste.playerId, {
     klubId: vorgang.kaeuferTeamId,
     betrag: vorgang.betrag,
+    vermittler: vorgang.vermittler,
     raten: vorgang.raten,
     sofort: vorgang.sofort,
   });

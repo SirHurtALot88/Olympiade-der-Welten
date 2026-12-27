@@ -45,11 +45,19 @@ function Leiste({ marktwert, forderung }: { marktwert: number; forderung: number
   const ort = (wert: number) => Math.max(0, Math.min(100, ((wert - unten) / (oben - unten)) * 100));
   const eng = Math.abs(ort(forderung) - ort(marktwert)) < 14;
   const hoeher = forderung >= marktwert;
+  // Gleicher Betrag: eine Marke mit beiden Namen statt zweier Beschriftungen übereinander.
+  const gleich = betragC(marktwert) === betragC(forderung);
   return (
     <div className="skala" data-testid="wiw-leiste">
       <i className="fuell" style={{ left: `${Math.min(ort(marktwert), ort(forderung))}%`, width: `${Math.abs(ort(forderung) - ort(marktwert))}%` }} />
-      <span className={`mark${eng ? (hoeher ? " links" : " rechts") : ""}`} style={{ left: `${ort(marktwert)}%` }}><b className="t">{betragC(marktwert)}</b><small>Marktwert</small></span>
-      <span className={`mark fo${eng ? (hoeher ? " rechts" : " links") : ""}`} style={{ left: `${ort(forderung)}%` }}><b className="t">{betragC(forderung)}</b><small>Forderung</small></span>
+      {gleich ? (
+        <span className="mark fo" style={{ left: `${ort(forderung)}%` }}><b className="t">{betragC(forderung)}</b><small>Marktwert und Forderung</small></span>
+      ) : (
+        <>
+          <span className={`mark${eng ? (hoeher ? " links" : " rechts") : ""}`} style={{ left: `${ort(marktwert)}%` }}><b className="t">{betragC(marktwert)}</b><small>Marktwert</small></span>
+          <span className={`mark fo${eng ? (hoeher ? " rechts" : " links") : ""}`} style={{ left: `${ort(forderung)}%` }}><b className="t">{betragC(forderung)}</b><small>Forderung</small></span>
+        </>
+      )}
     </div>
   );
 }

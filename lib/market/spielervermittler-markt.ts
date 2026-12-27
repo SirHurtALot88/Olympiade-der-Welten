@@ -15,6 +15,7 @@ import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-g
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerKaeufer, type VermittlerUmfrage } from "@/lib/ai/kaeufer-gebot";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
+import { hoechstensKaufpreis, vertragslosGrenze } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { legeVermittlerAngebote, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
@@ -81,7 +82,9 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
     auftraege.map((a) => {
       const faktor = vorsichtFaktor(versucheVon(a));
       const willig = beiUns.get(a.v.playerId) ?? [];
-      const mitPlatz = willig.filter((k) => hatPlatz(k.teamId, a.v.playerId)).map((k) => ({ teamId: k.teamId, grenze: k.zb * faktor }));
+      // ZU_HABEN: auch die gezeigte Grenze kennt den Deckel fürs frische Schnäppchen (gebucht wird er ohnehin); frisch Vertragslose bringen höchstens den Marktwert.
+      const hoechstens = vertragslosGrenze(gameState, { teamId: a.v.teamId, playerId: a.v.playerId }) ?? Infinity;
+      const mitPlatz = willig.filter((k) => hatPlatz(k.teamId, a.v.playerId)).map((k) => ({ teamId: k.teamId, grenze: Math.min(hoechstens, hoechstensKaufpreis(gameState, a.v.teamId, a.v.playerId, k.zb * faktor)) }));
       return [a.v.playerId, { willig: willig.length, mitPlatz }] as const;
     }),
   );

@@ -1,3 +1,5 @@
+import type { ProfilHost } from "@/app/foundation/shared/GrossesProfil";
+import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import type { SaisonstartEmpfehlung, SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
@@ -25,6 +27,8 @@ export type WochenSeitenProps = {
     /** Angebot für einen Spieler im Markt öffnen (dort wird auch verhandelt). */
     kaufAngebot: (playerId: string) => void;
   };
+  /** Verhandlung mit einem Spieler, dessen Klub zugestimmt hat, direkt auf der Seite (27.12.). */
+  verhandlung?: { profilHost: ProfilHost; weg: AngebotWeg };
   oeffne: {
     ansicht: (ansicht: string) => void;
     spieler: (playerId: string) => void;

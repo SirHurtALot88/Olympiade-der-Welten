@@ -9,6 +9,7 @@ import { getTeamActualSalaryTotal, getTeamNegotiatedSalaryTotal } from "@/lib/sp
 import { buildLeiheMeldungen } from "@/lib/foundation/inbox-leihe";
 import { kiLeihUrteil } from "@/lib/leihe/leihe-ki";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
+import { kaufReserviertGesamt } from "@/lib/market/angebot-vorgang";
 
 const ENVS = ["OLY_LEIHE", "OLY_ENTWICKLUNGSPLAETZE"];
 const gemerkt = new Map<string, string | undefined>();
@@ -144,5 +145,26 @@ describe("Leihe", () => {
     const frueh = gespielt(geliehen, 2, 0);
     expect(beendeFaelligeLeihen(frueh)).toBe(frueh);
     expect(eintrag(beendeFaelligeLeihen(gespielt(geliehen, 3, 0))).teamId).toBe("A");
+  });
+
+  it("zwei Menschen: Gebuehr und Kaufoption sind begrenzt", () => {
+    const gs = spielstand();
+    const menschen = { ...gs, teams: gs.teams.map((t) => ({ ...t, humanControlled: true })) } as GameState;
+    expect(pruefeLeihe(menschen, { ...bedingungen, gebuehr: 30 })).toMatch(/höchstens/);
+    expect(pruefeLeihe(menschen, { ...bedingungen, kaufOption: 500 })).toMatch(/höchstens/);
+    expect(pruefeLeihe(gs, { ...bedingungen, gebuehr: 30 })).toBeNull();
+  });
+
+  it("eine gezogene Kaufoption ist reserviert, und jede Zahlung steht im Journal", () => {
+    const geliehen = fuehreLeiheAus(spielstand(), bedingungen);
+    expect(geliehen.seasonState.klubZahlungen).toMatchObject([{ art: "leihe_gebuehr", vonTeamId: "B", anTeamId: "A" }]);
+    const vorher = kaufReserviertGesamt(geliehen, "B");
+    const ende = { ...gespielt(geliehen, 6, 5), gamePhase: "season_completed" } as GameState;
+    const gezogen = zieheKaufOption(ende, "B", "A-11");
+    if (!gezogen.ok) throw new Error(gezogen.grund);
+    expect(kaufReserviertGesamt(gezogen.gameState, "B") - vorher).toBe(25);
+    const danach = beendeLeihenZumSaisonende(gezogen.gameState);
+    expect(eintrag(danach).teamId).toBe("B");
+    expect(danach.seasonState.klubZahlungen!.map((z) => z.art)).toEqual(["leihe_gebuehr", "leihe_versprechen", "leihe_kaufoption"]);
   });
 });
