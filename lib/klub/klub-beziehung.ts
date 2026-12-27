@@ -249,7 +249,7 @@ function tatenAusKrediten(gameState: GameState): KlubTatEintrag[] {
 }
 
 /** Wie voll eine Tat zählt: gute Taten über Geld nach ihrer Größe, Ärger immer ganz. */
-function gutesGeschaeftAnteil(t: Tat): number {
+function gutesGeschaeftAnteil(t: KlubTatEintrag): number {
   if ((t.tat !== "handschlag" && t.tat !== "kredit_zurueck") || t.betrag == null) return 1;
   return Math.min(1, Math.max(0, t.betrag / Z.volleWirkungAb) ** 2);
 }
