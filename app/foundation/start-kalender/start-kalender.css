@@ -197,7 +197,7 @@
 .skal .skal-zurliste { flex: none; margin-top: auto; }
 
 /* „Die Saison läuft“ (Mockup Ansicht 7) */
-.skal.skal-lauf { position: fixed; inset: 0; z-index: 400; height: auto; background: rgba(4, 6, 10, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6em; padding: 0 3em; text-align: center; }
+.skal.skal-lauf { position: fixed; inset: 0; z-index: var(--z-dialog); height: auto; background: rgba(4, 6, 10, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6em; padding: 0 3em; text-align: center; }
 .skal.skal-lauf h2 { font: italic 400 3.2em/1.1 var(--schrift-haus); color: #eef2f8; }
 .skal.skal-lauf .skal-wochen { width: min(100%, 108em); }
 .skal.skal-lauf .skal-blocktitel { text-align: center; }
