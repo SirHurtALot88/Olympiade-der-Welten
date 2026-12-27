@@ -33,9 +33,11 @@ beforeAll(() => {
     ...gs.rosters,
     ...kader.map((playerId, i) => ({ id: `v-r${i}`, teamId, playerId, contractLength: 2, salary: 1, upkeep: 1, purchasePrice: 5, currentValue: 5, joinedSeasonId: gs.season.id }) as RosterEntry),
   ];
-  // Der erste Spieler ist in der ersten Disziplin der nächsten Woche klar der Beste.
+  // Der erste Spieler ist in der ersten Disziplin der nächsten Woche klar der Beste, heute aber sicher nicht (sonst bliebe er drin).
+  const plan = getSeasonDisciplineScheduleEntry(gs, heute)!;
+  const heutige = [plan.discipline1?.disciplineId, plan.discipline2?.disciplineId].filter(Boolean) as string[];
   const players = gs.players.map((p) =>
-    kader.includes(p.id) ? { ...p, fatigue: 10, disciplineRatings: { ...p.disciplineRatings, ...(p.id === kader[0] ? { [bald]: 99 } : {}) } } : p,
+    kader.includes(p.id) ? { ...p, fatigue: 10, disciplineRatings: { ...p.disciplineRatings, ...(p.id === kader[0] ? { [bald]: 99 } : {}), ...(p.id === kader[1] ? Object.fromEntries(heutige.map((d) => [d, 100])) : {}), ...(p.id === kader[0] ? Object.fromEntries(heutige.map((d) => [d, 1])) : {}) } } : p,
   );
   const g = stempleSaisonKalenderNeuesSpiel({ ...gs, rosters, players, seasonState: { ...gs.seasonState, saisonKalender: null } });
   const eigen = { ...(g.seasonState.teamControlSettings ?? {}) };

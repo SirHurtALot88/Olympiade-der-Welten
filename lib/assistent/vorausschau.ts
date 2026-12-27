@@ -79,7 +79,8 @@ function kommendeSpieltage(gameState: GameState, teamId: string): Spieltag[] {
             ? [{ id: d.disciplineId, name: gameState.disciplines.find((x) => x.id === d.disciplineId)?.name ?? d.disciplineId, plaetze: d.playerCount ?? 0 }]
             : [],
         ),
-        derby: derbyGegnerAm(gameState, teamId, matchdayId) != null,
+        // Ohne Team-Profile (Minimalstände) gibt es keine Derby-Erkennung.
+        derby: gameState.teamIdentities != null && derbyGegnerAm(gameState, teamId, matchdayId) != null,
         stark: gewertet.size >= 2 && rang != null && rang <= STARKER_GEGNER_BIS_RANG,
       };
     });
