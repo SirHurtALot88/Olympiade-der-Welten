@@ -247,5 +247,6 @@ Ansage vor dem Spieltag, gebucht nach dem Spieltag (Schritt nach `derby`). Regel
 
 ## Teil `wechsel-am-tisch` (27.12., Mechanik-Runde W6)
 
-Offener Wechselwunsch: beim Verlängern 12 % mehr Gehaltsforderung (`WECHSEL_AUFSCHLAG`, Vorschlag, ungemessen), mit Satz am Verhandlungstisch.
+Offener Wechselwunsch: beim Verlängern 12 % mehr Gehaltsforderung (`WECHSEL_AUFSCHLAG`, Startwert, ungemessen), mit Satz am Verhandlungstisch.
+Der Aufschlag fällt weg, sobald die Moral wieder über der Rücknahme-Grenze steht. Ein Wunsch allein sperrt das vorzeitige Verlängern nicht.
 Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-am-tisch`. Code `lib/morale/moral-verhalten.ts`.

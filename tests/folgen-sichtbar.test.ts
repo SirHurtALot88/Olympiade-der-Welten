@@ -3,10 +3,19 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { chronikKandidaten } from "@/lib/chronik/vereins-chronik";
 import { fanBilanzAddiere } from "@/lib/arena/fan-modell";
 import { wortbruchMoralPunkte } from "@/lib/ereignisse/buch";
+import { zusageKurz } from "@/lib/ereignisse/zusage-ende";
+import type { EreignisZusage } from "@/lib/ereignisse/typen";
 import { wechselRat } from "@/lib/season/menschen/moral-verhalten";
 import { WECHSEL_AUFSCHLAG, wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { vorvertragAbgaenge } from "@/lib/foundation/saison-woche/postseason-modell";
 import { leseMarktReiterWunsch, vergissMarktReiterWunsch, wuenscheMarktReiter } from "@/lib/foundation/markt-ansicht-wunsch";
+
+describe("A6: der Brief nennt, was versprochen war", () => {
+  it("Stand, Ziel und Frist", () => {
+    expect(zusageKurz({ art: "einsaetze", stand: 4, einsaetze: 5, bisSpieltag: 9 } as EreignisZusage)).toBe("4 von 5 Einsätzen bis Spieltag 9");
+    expect(zusageKurz({ art: "vertrag", bisSpieltag: 7 } as EreignisZusage)).toBe("Vertragsgespräch bis Spieltag 7");
+  });
+});
 
 describe("W5: der Rat folgt dem Grund", () => {
   it("nennt je Grund etwas anderes", () => {
@@ -33,6 +42,13 @@ describe("W6: Wechselwunsch kostet beim Verlaengern", () => {
     expect(wechselAufschlag(stand(["moral-verhalten"]), "p1", "A")).toBe(0);
     expect(wechselAufschlag(stand(["moral-verhalten", "wechsel-am-tisch"], false), "p1", "A")).toBe(0);
     expect(wechselAufschlag(stand(null), "p1", "A")).toBe(0);
+  });
+
+  it("faellt weg, sobald die Moral wieder ueber der Grenze steht", () => {
+    const mitMoral = (morale: number) =>
+      ({ ...stand(["moral-verhalten", "wechsel-am-tisch"]), players: [{ id: "p1", traitsPositive: [], traitsNegative: [] }], playerMoraleState: [{ playerId: "p1", teamId: "A", morale }] }) as unknown as GameState;
+    expect(wechselAufschlag(mitMoral(30), "p1", "A")).toBe(WECHSEL_AUFSCHLAG);
+    expect(wechselAufschlag(mitMoral(60), "p1", "A")).toBe(0);
   });
 });
 

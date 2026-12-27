@@ -11,6 +11,17 @@ export const ZUSAGE_ENDE_NR = "ZE1";
 
 export type ZusageEnde = "gehalten" | "gebrochen" | "entfallen";
 
+/** Was versprochen war, mit dem Stand: „1 von 3 Einsätzen bis Spieltag 9“. */
+export function zusageKurz(z: EreignisZusage): string {
+  if (z.art === "vertrag") return `Vertragsgespräch bis Spieltag ${z.bisSpieltag}`;
+  if (z.bedingung === "pause") return `Nicht aufstellen am Spieltag ${z.bisSpieltag}`;
+  if (z.kabine) return `Zusage bis Spieltag ${z.bisSpieltag}`;
+  const wo = z.disziplinName ? ` in ${z.disziplinName}` : "";
+  return `${z.stand} von ${z.einsaetze} ${z.einsaetze === 1 ? "Einsatz" : "Einsätzen"}${wo} bis Spieltag ${z.bisSpieltag}`;
+}
+
+const moralText = (punkte: number) => `Moral ${punkte > 0 ? "+" : "−"}${String(Math.abs(punkte)).replace(".", ",")}`;
+
 export function meldeZusageEnde(
   gameState: GameState,
   input: { eintrag: EreignisEintrag; zusage: EreignisZusage; ende: ZusageEnde; punkte: number; spieltag: number; grund?: string },
@@ -21,12 +32,11 @@ export function meldeZusageEnde(
   const id = `${eintrag.id}:ende`;
   if (ereignisEintraege(gameState).some((e) => e.id === id)) return gameState;
   const titel = ende === "gehalten" ? `Wort gehalten: ${wer}` : ende === "gebrochen" ? `Versprechen gebrochen: ${wer}` : `Zusage entfallen: ${wer}`;
+  const was = zusageKurz(zusage);
   const satz =
-    ende === "gehalten"
-      ? `Du hast Wort gehalten. Das tut ${wer} gut.`
-      : ende === "gebrochen"
-        ? `Die Zusage an ${wer} ist nicht erfüllt worden. Das drückt die Stimmung.`
-        : `Die Zusage an ${wer} ist nicht mehr zu erfüllen${grund ? ` (${grund})` : ""}. Es kostet dich nichts.`;
+    ende === "entfallen"
+      ? `${was}. Nicht mehr zu erfüllen${grund ? ` (${grund})` : ""}, es kostet dich nichts.`
+      : `${was}${punkte ? `, ${moralText(punkte)}` : ""}.`;
   const bericht: EreignisEintrag = {
     id,
     katalogNr: ZUSAGE_ENDE_NR,

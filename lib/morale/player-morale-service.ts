@@ -47,7 +47,8 @@ import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte, wortbruchMoralPunkte } from "@/lib/ereignisse/buch";
 import { abschiedsZeile, freundschaftStandZeilen } from "@/lib/morale/freundschaft-moral";
-import { wechselAufschlag, wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { WECHSEL_AM_TISCH_TEIL, wechselAufschlag, wechselwunschAktiv, wunschBehoben } from "@/lib/morale/moral-verhalten";
 import { derbyMoralPunkte } from "@/lib/rivalries/derby";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
@@ -60,6 +61,8 @@ export type PlayerMoraleAssessment = PlayerMoraleState & {
   smiley: string;
   moodLabel: string;
   moraleSalaryModifier: number;
+  /** `considering_exit` allein wegen des Wechselwunschs (Teil `wechsel-am-tisch`): kostet Aufschlag, sperrt nicht. */
+  nurWechselwunsch?: boolean;
   moraleContractLengthLimit: number | null;
   moraleRenewalRisk: number;
   suggestedActions: string[];
@@ -852,13 +855,17 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
   // WECHSELWUNSCH (26.12., lib/morale/moral-verhalten.ts): wer weg will, bleibt dabei, bis er ihn zuruecknimmt.
   if (mitAufschlag.contractIntent === "refuses_extension" || mitAufschlag.contractIntent === "considering_exit") return mitAufschlag;
   if (!wechselwunschAktiv(input.gameState, mitAufschlag.playerId, mitAufschlag.teamId ?? "")) return mitAufschlag;
+  // Mit dem Teil am Tisch ist der Wunsch erledigt, sobald die Moral ihn nicht mehr traegt (Kuemmern lohnt sich sofort).
+  const amTisch = menschenTeilAktiv(input.gameState, WECHSEL_AM_TISCH_TEIL);
+  if (amTisch && wunschBehoben(input.gameState, mitAufschlag.playerId, mitAufschlag.teamId ?? "")) return mitAufschlag;
   const player = input.index?.playersById.get(input.playerId) ?? input.gameState.players.find((entry) => entry.id === input.playerId)!;
   const contractIntent = "considering_exit" as const;
   return {
     ...mitAufschlag,
     contractIntent,
     suggestedActions: getSuggestedActions({ morale: mitAufschlag.morale, intent: contractIntent, player }),
-    warnings: [...mitAufschlag.warnings, "morale_exit_risk"],
+    // Am Tisch steht dafuer der Aufschlag mit Satz: kein zweiter Grund („Moral im Keller“ bei Moral 74) und keine Sperre.
+    ...(amTisch ? { nurWechselwunsch: true } : { warnings: [...mitAufschlag.warnings, "morale_exit_risk"] }),
   };
 }
 
