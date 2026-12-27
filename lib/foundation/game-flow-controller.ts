@@ -406,10 +406,15 @@ function resolveOnboardingStepStatus(
     }
     return hasPersistedTeamCaptain(gameState, activeTeamId) ? "completed" : "ready";
   }
+  // SAISONKALENDER: ab Preseason Woche 3 ist der Transferblock vorbei. Ein Kauf ist nie Pflicht.
+  const woche = kalenderFuer(gameState)?.aktuell;
   if (stepId === "first_transfers") {
-    return hasTransfers ? "completed" : "ready";
+    return hasTransfers || (woche && (woche.art !== "preseason" || woche.imBlock >= 3)) ? "completed" : "ready";
   }
   if (stepId === "fill_roster") {
+    // Mit Kalender ist in Spieltag-Wochen das Kauffenster zu: kein Schritt, den niemand erledigen kann. Den Mindestkader
+    // prueft vorher „Fertig“ in Preseason Woche 3 (`kalender-halt.ts`).
+    if (woche?.art === "spieltag") return "completed";
     // Ab Minimum-Kader (spielfähig) gilt der Schritt als erledigt — konsistent mit `buy_players`
     // und der Absicht "Leertaste führt weiter". Vorher wurde der volle Optimal-Kader
     // (`targetRosterCount`, z. B. 14) verlangt, sodass "Kader auffüllen" auch bei bereits

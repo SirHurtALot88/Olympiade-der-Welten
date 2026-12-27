@@ -7110,8 +7110,13 @@ export function useFoundationShellRouterBodyScope({
         return arenaAktion({ aktion: "dauerkarten", stufe: empfehlung.stufe, teamId });
       case "werbesatz":
         return marketingAktion({ aktion: "werbesatz", stufe: empfehlung.stufe });
-      case "botschafter":
-        return marketingAktion({ aktion: "aushaengeschild", playerId: empfehlung.playerId });
+      case "botschafter": {
+        const antwort = await marketingAktion({ aktion: "aushaengeschild", playerId: empfehlung.playerId });
+        // Schon gewählt (zweiter Klick, während die Vorschläge noch übernommen werden): kein Fehler, nur neu laden.
+        if (antwort.reason !== "gesperrt") return antwort;
+        await loadSave(activeSaveId);
+        return { ok: true, meldung: "" };
+      }
       case "praemien":
         return vorstandBudgetAktion({ aktion: "praemien_setzen", siegStufe: empfehlung.siegStufe, treueStufe: empfehlung.treueStufe });
       case "kapitaen":
