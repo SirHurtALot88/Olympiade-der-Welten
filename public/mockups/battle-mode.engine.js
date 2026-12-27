@@ -49733,7 +49733,7 @@
   //    (u.summe), nie in die Publikum-Gunst seines Teams.
   //  - Die Sandsack-Sabotage (46-08) bleibt der einzige heimliche Trick, der Kern trickst hier nicht.
   const SC_DS=Object.freeze({
-    schritte:8, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.02, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
+    schritte:8, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.05, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
     dauer:Object.freeze({rangelei:Object.freeze([3,5]), duell:Object.freeze([7,9])}),
     actAnteil:0.45, applausAbCharisma:65, applausZurueck:0.5, zeitstrafeDurchgaenge:3, wiederholung:Object.freeze([1,0.7,0.5]),
     haerte:Object.freeze({dreckig:0.45, heimlich:0.5, krass:1}), feld:Object.freeze({x0:5.2, x1:20.8, y0:1.6, y1:8.8})
@@ -49793,7 +49793,8 @@
       return res.entscheidung==="verwarnung"?"gelb":res.entscheidung==="zeitstrafe"?"zeit":res.entscheidung==="platzverweis"?"rot":"ermahnung";
     };
     S.d=dsNeu(c); S.log=[]; S.nachName=new Map();
-    for(const u of S.liste){ dsFigur(S.d,u,{name:u.n, seite:u.side, p:kontaktSpielerMap.get(u)}); S.nachName.set(u.n,u); }
+    // Charakter (cw), Traits, Attribute und Beziehungen stehen im Kader-Eintrag: auf der Buehne fuellt niemand kontaktSpielerMap.
+    for(const u of S.liste){ const p=kontaktSpielerMap.get(u)||(u.side===1?OPP:SQUAD).find(x=>x&&x.n===u.n); dsFigur(S.d,u,{name:u.n, seite:u.side, p}); S.nachName.set(u.n,u); }
     return S;
   }
   // Neue Runde: neue Acts, neue Plaetze. Offene Szenen enden mit dem alten Auftritt.
@@ -49906,7 +49907,8 @@
     return {stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"), duelle:zaehl("duell"),
       rettungen:zaehl("rettung"), hilfen:zaehl("hilfe")+zaehl("aufhelfen"), karten:S.d.karten.map(k=>({...k})),
       ermahnungen:[...S.d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0), verloren:je(S.verloren), verhindert:je(S.bonus), frames:S.frames.length,
-      ereignisse:S.log.map(e=>({...e}))};
+      ereignisse:S.log.map(e=>({...e})),
+      figuren:[...S.d.figuren.values()].map(f=>({name:f.name, seite:f.seite, lust:Math.round(f.lust*10)/10, reizbar:Math.round(f.reizbar*10)/10}))};
   }
   // Je enthuelltem Durchgang: Verhindertes in den eigenen Wert, die Szenen in den Ticker (nur aus showcaseDoppelTick).
   function scDsTick(DP,gi){
