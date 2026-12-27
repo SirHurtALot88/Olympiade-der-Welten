@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 import { LobbyCard } from "@/components/LobbyCard";
 import { einladungsZiel } from "@/lib/auth/einladungs-ziel";
@@ -17,7 +16,6 @@ const USER_OPTIONS: Array<{ username: AuthUsername; label: string }> = [
 ];
 
 export default function LoginFormClient() {
-  const router = useRouter();
   const [username, setUsername] = useState<AuthUsername>("chris");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -30,8 +28,8 @@ export default function LoginFormClient() {
 
   function weiter() {
     // Wer über einen Einladungslink kam, landet nach der Anmeldung im Raum statt auf der Startseite.
-    router.push(einladungsZiel(new URLSearchParams(window.location.search).get("weiter")) ?? "/");
-    router.refresh();
+    // Voll laden: die Verbindung zum Online-Raum muss mit der neuen Sitzung entstehen.
+    window.location.assign(einladungsZiel(new URLSearchParams(window.location.search).get("weiter")) ?? "/");
   }
 
   async function handleFestlegen(event: React.FormEvent<HTMLFormElement>) {
