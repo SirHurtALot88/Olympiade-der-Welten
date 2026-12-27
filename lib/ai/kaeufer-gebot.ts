@@ -39,7 +39,7 @@ import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transf
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
 import { kiBeobachterAktivFuer } from "@/lib/resolve/ki-beobachter";
-import { kiKaeuferAktiv } from "@/lib/market/angebot-vorgang";
+import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
@@ -274,7 +274,7 @@ function bereiteTeamVor(
   }
   const nachlegbar = new Map<string, number>();
   // KI_BEOBACHTER (K3): mit KI-Angeboten legt der Klub nur noch ueber `ki-nachfassen.ts` nach (hier entstuende daraus nie ein zweites Angebot).
-  const nachfassen = kiBeobachterAktivFuer(gameState) && kiKaeuferAktiv(gameState);
+  const nachfassen = kiBeobachterAktivFuer(gameState) && kiKaeuferAktivFuer(gameState);
   for (const [playerId, liste] of nachfassen ? [] : bisher) if (liste.length === 1 && liste[0]!.status === "abgelehnt") nachlegbar.set(playerId, liste[0]!.betrag);
   const schonVersucht = new Set([...bisher.keys()].filter((playerId) => !nachlegbar.has(playerId)));
   const gehaltFrei = plan.economy.salaryCap;
