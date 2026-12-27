@@ -714,6 +714,13 @@
       "inhalt": "Showcase: Buehnensturm, Beschuetzen, Duell (Anschluss an den Dirty-Sport-Baustein 20-07), Impact, festgehaltene Schritte fuers Bild"
     },
     {
+      "datei": "46-18-wettessen-dirty-sport.js",
+      "anker": "  // ================== WETTESSEN: STOEREN, KLAUEN, RANGELN",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: Stoeren, Klauen, Beschuetzen, Duell (Anschluss an den Dirty-Sport-Baustein 20-07), Impact, Bild an der Tafel"
+    },
+    {
       "datei": "46-07-showcase-iso-buehne.js",
       "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
       "davor": 0,

@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) **Showcase** und **Wettessen** (beide Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -118,6 +118,20 @@ Läuft nur mit `dirtySport` **und** Doppelbühne; ohne beides ist die Rechnung b
 - **Häufigkeit** (`SC_DS`): 0,05, bei kleinen Teams bis doppelt. Mit Charakterwerten aus dem Live-Stand, je Spiel (20 Spiele über alle Kader der Messfamilie): 6 gegen 6 rund 0,8 Stöße, 0,3 Rangeleien, 0,6 Duelle, 5,7 Rettungen, 1 Karte; 3 gegen 3 rund 0,9 / 0,15 / 0,1 / 1,6 / 0,2. Beschützer fangen viele Stöße ab. Ruhige Kader bleiben ruhig.
 - **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=12, Saatströme 1337 und 5000000): 2 bis 6 je Seite mit Charakterwerten 0,80 bis 0,90 (ohne Dirty Sport 0,83 bis 0,91). Vier weitere Ströme bei 2, 3 und 6: 0,77 bis 0,90. Pp-Abweichung 8,8 / 12,8 (zwei Saatstämme, Messfamilie ohne Charakterwerte).
 - Sonden `__arena.showcaseDirtySport(an, werte)` und `showcaseDirtySportStand()`.
+
+## Wettessen (angeschlossen 27.12., `arena-engine/46-18`)
+
+Läuft nur mit `dirtySport`; ohne den Umschlag ist die Rechnung bitgleich.
+
+- **Wer:** alle essen gleichzeitig. Wer Streit sucht oder einen Mitspieler schützt, isst in der Zeit nicht. Gegenüber liegt die Tafel dazwischen (2,4 m, zu weit für einen Stoß), also läuft der Angreifer um das Tafelende. Wer ausweicht, bleibt sitzen.
+- **Klauen:** über die Tafel nach dem Teller gegenüber greifen (`dsTrick` am Ziel, je Minute höchstens eine Gelegenheit). Gelingt es, fehlen dem Opfer 0,75 Minuten; der Dieb gewinnt nichts.
+- **Kosten:** geholte Würstchen bleiben. Verloren geht nur, was während Szene, Weg, Benommenheit oder Strafe nicht gegessen wird. Zeitstrafe = eine Minute, Rot = kein Essen mehr.
+- **Impact:** das erwartbar Verhinderte (nach der Eignung des Gestörten) kommt in den Leistungswert des Störers bzw. Retters (`MOTOREN.wettessen.wert()`), nie in die Würstchen des Teams. Nichts für gepfiffene Fouls; derselbe gegen denselben 100, 70, 50 %.
+- **Bild:** Szenen laufen auf dem freien Streifen vor der Tafel (hinten würden die Tellerstapel sie verdecken), Unbeteiligte davor werden blass, Kamera-Zoom (Duell vor Rangelei vor Abblocken vor Stoß, sonst Klau-Griff), Schiri am Tafelende mit Karte. Schlag, Fallen und Abblocken kommen aus `scDsRegie` (46-17). Beim Klauen stehen Dieb und Opfer, der Teller wandert. Im Duell kostet jeder Treffer sichtbar Kraft.
+- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=24, zwei Saatströme, erfundene Charakterwerte 20 bis 90): 6 gegen 6 0,89 / 0,91 (ohne 0,90 / 0,91), 5 gegen 5 0,89 / 0,90 (ohne 0,87 / 0,88), 4 gegen 4 0,87 / 0,82 (ohne 0,82 / 0,84), 3 gegen 3 0,84 / 0,85 (ohne 0,79 / 0,77), 2 gegen 2 0,83 / 0,85 (ohne 0,74 / 0,81). Pp-Abweichung (n=12, Stand vor der Film-Nachbesserung) 8,4 / 10,6.
+- **Szenen je Spiel** (30 Spiele): 6 gegen 6 rund 1,7 Stöße, 0,8 Rangeleien, 0,8 Duelle, 0,3 Klaus, 3,7 Rettungen, 1,4 Karten; 3 gegen 3 rund 3,8 / 1,0 / 0,6 / 0,07 / 2,3 / 1,3.
+- **Kader-Eintrag:** die Bühne legt keine Rohdaten in `kontaktSpielerMap` ab. Der Anschluss sucht den Spieler deshalb im Kader (`SQUAD`/`OPP`), sonst gelten Charakter und Attribute nicht.
+- Sonden `__arena.wettessenDirtySport(an, werte)` und `wettessenDirtySportStand()`.
 
 ## Noch nicht gebaut
 
