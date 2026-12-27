@@ -29576,7 +29576,7 @@
       feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
         false,undefined,"zwischenstand");
     }
-    buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+0.6};
+    buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+(art.schatzsuche&&ISPY_RUHIG_SPIEL?0:0.6)};
     // ANZEIGE (05.12.): die Tafel raeumt jedes laufende Zentrums-Banner (DOM-Callout, HUD-Einblender) sofort weg, statt es nur zu ueberdecken.
     try{ calloutAus(); }catch(e){}
     try{ if(hudEinblenderTimer)ptClear(hudEinblenderTimer); hudEinblenderOffen=null; const eb=document.getElementById("hudEinblender"); if(eb){ eb.classList.remove("an"); eb.hidden=true; } }catch(e){}
@@ -29596,7 +29596,10 @@
     // Breaking (01.12.): die grosse Karte in der Mitte -- unten links liegt das Geraete-Feld, in der Pause bewegt sich nichts.
     if(!art.schach&&!art.wettessen&&!art.gauntlet){
       // I-Spy (01.12.): ueber dem Zug-Verlaufsstreifen am unteren Rand, nicht darauf.
-      const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-(art.schatzsuche?70:8);
+      // I Spy ruhig: in der Mitte auf dem freien Boden unter Punktestand und Zug-Anzeige (unten links liegt die Akte).
+      const ispyMitte=art.schatzsuche&&ISPY_RUHIG_SPIEL;
+      const kw=Math.min(W*0.3,300), kh=62, kx=ispyMitte?(W-kw)/2:8,
+        ky=ispyMitte?Math.max(H*0.14,isiHudFlaechen({l:0,r:W,t:0,b:H}).reduce((m,h)=>Math.max(m,h.b),0)+6):H-kh-(art.schatzsuche?70:8);
       ctx.save();
       ctx.globalAlpha=al;
       ctx.fillStyle="rgba(10,13,19,.9)";
@@ -36766,7 +36769,9 @@
     // Zwischenstand-Einblendung. Ohne Bloecke (buehneBlockGrenzen null) unveraendert.
     if(buehneAkt<=0&&buehneBlockGrenzen&&buehneZeiger<buehneQueue.length&&buehneBlockGrenzen.has(buehneZeiger)
       &&buehneBlockPauseGedient!==buehneZeiger){
-      buehneBlockPauseGedient=buehneZeiger; buehneBlockPauseBis=buehneT+BUEHNE_BLOCK_PAUSE;
+      buehneBlockPauseGedient=buehneZeiger;
+      // I Spy ruhig: der Zwischenstand steht 3 Sendesekunden, nicht 3 Spielsekunden (bei Zeitfaktor 3 waeren das 9 s Stillstand). Nur Takt.
+      buehneBlockPauseBis=buehneT+(BB().schatzsuche&&ISPY_RUHIG_SPIEL?BUEHNE_BLOCK_PAUSE/zeitFaktor():BUEHNE_BLOCK_PAUSE);
       const gInfo=buehneBlockGrenzen.get(buehneZeiger);
       if(BB().schatzsuche&&gInfo)ispyHalleWechseln(gInfo.block);
       buehneZwischenstandStarten(gInfo);
@@ -42846,7 +42851,9 @@
       // Treffer bzw. jedes Foul bleiben sichtbar.
       r.ruhe||(r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
         ||(r.schubs&&r.schubs.rolle==="taeter"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul"))
-        ?undefined:"routine");
+        ?undefined:"routine",
+      // RUHIG: im Band oben nur der Kern; Zuschlag und Grund stehen schon an der Figur.
+      r.ruhe&&ispyBig?u.n+" knackt den Tresor: +"+r.punkte:undefined);
     // AM ENDE DER ENTHUELLUNG (Konzept: "am Ende blendet der Ticker [...] ein"): die
     // generische Enthuellungs-Warteschlange (s. Kopfkommentar bei BUEHNE_ART["i-spy"])
     // hat hier ihren letzten Eintrag ausgegeben -- `buehneZeiger` wurde bereits oben
@@ -94939,7 +94946,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // aufrufbar sind, unabhaengig davon, wo im Modul der Aufruf steht.
   function feedRoutine(side,txt,big){ feed(side,txt,big,undefined,undefined,undefined,undefined,"routine"); }
   function feedEreignis(side,txt,big,caption){ feed(side,txt,big,caption,undefined,undefined,undefined,"ereignis"); }
-  function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe){
+  function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe,banner){   // banner: kuerzerer Satz nur fuers grosse Band
     if(stumm)return;
     // SEITE DER ZEILE (22.12.): 0 = Heim, 1 = Gast (2/3 = Vierergruppe). Alles andere (null, -1) gehoert KEINEM Team (Remis, Zwischenstand,
     // Periodenende) und bekommt die Klasse "n": der Spielverlauf zeigt dort kein Teamkuerzel. Banner und Highlights bleiben wie bisher auf 0.
@@ -95033,8 +95040,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // <hash-aus> Penaltyschiessen Iso (23.12.): der Ruf steht am Tor (61-35), nur der Sting unten spielt weiter.
       else if(typeof hsiEigenerRuf==="function"&&hsiEigenerRuf(kind)){ /* keine Karte */ }
       // </hash-aus>
-      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
-      else callout(txt,caption,titel,side,kind);
+      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
+      else callout(banner||txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
       // leiser als der Standardpegel (Chris' Voreinstellung, Abschnitt 8 Punkt 5: "der

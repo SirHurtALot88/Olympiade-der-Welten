@@ -541,7 +541,9 @@
       // Treffer bzw. jedes Foul bleiben sichtbar.
       r.ruhe||(r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
         ||(r.schubs&&r.schubs.rolle==="taeter"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul"))
-        ?undefined:"routine");
+        ?undefined:"routine",
+      // RUHIG: im Band oben nur der Kern; Zuschlag und Grund stehen schon an der Figur.
+      r.ruhe&&ispyBig?u.n+" knackt den Tresor: +"+r.punkte:undefined);
     // AM ENDE DER ENTHUELLUNG (Konzept: "am Ende blendet der Ticker [...] ein"): die
     // generische Enthuellungs-Warteschlange (s. Kopfkommentar bei BUEHNE_ART["i-spy"])
     // hat hier ihren letzten Eintrag ausgegeben -- `buehneZeiger` wurde bereits oben
