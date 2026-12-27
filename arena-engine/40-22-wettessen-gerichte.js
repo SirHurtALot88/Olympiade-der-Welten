@@ -34,7 +34,7 @@
     stufePunkte:Object.freeze([1,1.15,1.3]), stufeZehrung:Object.freeze([1,1.2,1.4]), finale:1.3,                 // Zuschauersekunden je Runde
     start:0.24, spanne:0.62,                      // gewaehlt wird bis `start`; Essfenster 1,0 = `spanne` der Runde danach
     kBasis:90, kAusdauer:2.4, erholung:25,        // Magen: Kapazitaet in Gerichtpunkten
-    tempoBasis:0.50, tempoGrund:0.0095, tempoPublikum:0.0015,
+    tempoBasis:0.50, grundTempo:0.0095, tempoPublikum:0.0015,
     mauerBasis:0.50, mauerNerven:0.004, mauerMin:0.55, mauerMax:0.92,
     streu:0.8, streuTechnik:0.006, schaetz:0.9, schaetzTechnik:0.008,
     bissRest:1.12, bissChance:0.85,               // letzter Bissen mit Gewalt (PUBLIKUM: Willenskraft + Determination)
@@ -150,7 +150,7 @@
     const vorsicht=weGerVorsicht(L,rl,NB,zurueck);
     const bedarf=(g)=>{
       const A=WE_GER_ART[g.art], koennen=A.wert?L.GRUNDLAGE*(1-A.anteil)+L[A.wert]*A.anteil:L.GRUNDLAGE;
-      const tempo=(W.tempoBasis+koennen*W.tempoGrund+(L.PUBLIKUM-50)*W.tempoPublikum)*(hinter?mf:1);
+      const tempo=(W.tempoBasis+koennen*W.grundTempo+(L.PUBLIKUM-50)*W.tempoPublikum)*(hinter?mf:1);
       return WE_GER_STUFE[g.s].bedarf*A.bedarf/tempo;
     };
     // STEHEN LASSEN: Wer bei knapper Puste klug ist, sagt lieber "Nee, danke", als sich zu uebernehmen.
