@@ -7,6 +7,11 @@ import { aufAbGrenzen } from "@/lib/season/auf-abstieg";
 import { ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { getSpieltagsGegnerFuerTeam } from "@/lib/season/mini-dm-pod-schedule";
 import type { KartenCharakter, KartenLage, KartenLageSpiel } from "@/lib/ai/ai-form-card-key-games";
+import { charakterAusIdentitaet, managerCharakterFuer } from "@/lib/ai/manager-charakter";
+import { kiDuellAktivFuer } from "@/lib/resolve/ki-duell";
+
+/** Duelle klug spielen (`kiDuell`): Anteil der Seiten, die der Manager bei den Formkarten anders sieht als die Raenge. @stellschraube */
+export const KI_DUELL_KARTEN_STREUUNG = 0.3;
 
 /**
  * Liest die Lage fuer die Formkarten-Planung aus dem Spielstand. Nur, was ein Manager auch sieht: Tabelle, Spielplan,
@@ -68,16 +73,6 @@ function ligaBild(gameState: GameState, liga: string, teamIds: string[], discipl
   return bild;
 }
 
-/** Charakter des Teams aus Identitaet und Strategieprofil. */
-export function kartenCharakterFuer(gameState: GameState, teamId: string): KartenCharakter {
-  const identitaet = gameState.teamIdentities.find((t) => t.teamId === teamId);
-  const profil = gameState.seasonState.teamStrategyProfiles?.[teamId];
-  if (identitaet && identitaet.manners <= 2.5) return "hitzkopf";
-  if (profil?.saveDiscipline === "high" || (identitaet && identitaet.men >= 8 && identitaet.men >= Math.max(identitaet.pow, identitaet.spe, identitaet.soc))) return "taktiker";
-  if (profil?.spendAggression === "high" || profil?.riskToleranceLevel === "high") return "draufgaenger";
-  return "ruhig";
-}
-
 export function baueKartenLage(context: LegacyLineupLoadedContext): KartenLage | null {
   const gameState = context.gameState;
   const teamId = context.teamId ?? context.team?.id;
@@ -120,6 +115,7 @@ export function baueKartenLage(context: LegacyLineupLoadedContext): KartenLage |
           playerCount: slot.playerCount ?? 4,
           eigenRang: bild.disziplinRang.get(`${teamId}::${slot.disciplineId}`) ?? null,
           gegnerRang: gegnerRaenge.length ? Math.min(...gegnerRaenge) : null,
+          gegnerRaenge,
           gegnerPeak: gegnerIds.some((id) => ausnahmen.has(`${id}::${slot.disciplineId}`)),
         },
       ];
@@ -146,6 +142,8 @@ export function baueKartenLage(context: LegacyLineupLoadedContext): KartenLage |
   const g = liga === "alle" ? null : aufAbGrenzen(teamIds.length, true);
   const grenzen = !g ? [3] : liga === "liga1" ? [3, g.gefahrVon] : [g.aufstiegBis, g.aufstiegChanceBis];
 
+  const duellRegel = kiDuellAktivFuer(gameState, context.matchdayId);
+
   return {
     seed: `${context.save.id}|${context.season.id}`,
     teamId,
@@ -158,7 +156,8 @@ export function baueKartenLage(context: LegacyLineupLoadedContext): KartenLage |
     zielRang,
     grenzen,
     rivalen,
-    charakter: kartenCharakterFuer(gameState, teamId),
+    charakter: duellRegel ? managerCharakterFuer(gameState, teamId) : charakterAusIdentitaet(gameState, teamId),
     spiele,
+    ...(duellRegel ? { streuung: KI_DUELL_KARTEN_STREUUNG } : {}),
   };
 }
