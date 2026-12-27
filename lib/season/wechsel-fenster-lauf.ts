@@ -9,14 +9,12 @@
  *  - WIEDERAUFNAHME: vor dem Start steht `seasonState.wechselFensterLauf` im Spielstand; der Lauf raeumt die Marke weg. Liegt sie
  *    ohne laufenden Lauf da (Neustart), startet der Serverstart bzw. die naechste Statusfrage ihn neu, hoechstens `MAX_ANLAEUFE` mal.
  */
-import { spawn } from "node:child_process";
-import path from "node:path";
-
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { entsperreSpielstand, sperreSpielstand } from "@/lib/persistence/schreibsperre";
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
+import { starteRechenKind } from "@/lib/season/rechen-kind";
 import { wechselFensterSperre } from "@/lib/season/season-transition-service";
 import { WECHSEL_SPEICHER_KNAPP_TEXT, type WechselFortschritt } from "@/lib/season/wechsel-fortschritt";
 
@@ -66,33 +64,14 @@ function vertageWegenSpeicher(saveId: string, jetzt: number): boolean {
   return true;
 }
 
-/** Der echte Starter: ein eigener Node-Prozess mit dem ganzen Quelltext (laeuft in Entwicklung wie im Server-Image). */
+/** Der echte Starter: ein eigener Node-Prozess (`rechen-kind.ts`). */
 const starteProzess: Starter = ({ saveId, zeile }) =>
-  new Promise((resolve) => {
-    const wurzel = process.cwd();
-    const kind = spawn(
-      process.execPath,
-      [path.join(wurzel, "node_modules", "tsx", "dist", "cli.mjs"), `--max-old-space-size=${zahl("OLY_WECHSEL_HEAP_MB", MAX_HEAP_MB_STANDARD)}`, path.join(wurzel, "scripts", "saisonwechsel-lauf.ts"), saveId],
-      { cwd: wurzel, env: process.env, stdio: ["ignore", "pipe", "pipe"] },
-    );
-    let rest = "";
-    let ergebnis: { ok: boolean; fehler: string | null } | null = null;
-    let letzteFehlerzeile = "";
-    kind.stdout.on("data", (stueck: Buffer) => {
-      const zeilen = (rest + stueck.toString("utf8")).split("\n");
-      rest = zeilen.pop() ?? "";
-      for (const text of zeilen) {
-        if (text.startsWith(ERGEBNIS_KENNUNG)) ergebnis = JSON.parse(text.slice(ERGEBNIS_KENNUNG.length)) as { ok: boolean; fehler: string | null };
-        else zeile(text);
-      }
-    });
-    kind.stderr.on("data", (stueck: Buffer) => {
-      const text = stueck.toString("utf8");
-      letzteFehlerzeile = text.trim().split("\n").pop() ?? letzteFehlerzeile;
-      process.stderr.write(text);
-    });
-    kind.on("error", (error) => resolve({ ok: false, fehler: error.message }));
-    kind.on("close", (code) => resolve(ergebnis ?? { ok: false, fehler: `abgebrochen (Code ${code}) ${letzteFehlerzeile}`.trim() }));
+  starteRechenKind({
+    skript: "saisonwechsel-lauf",
+    argumente: [saveId],
+    heapMb: zahl("OLY_WECHSEL_HEAP_MB", MAX_HEAP_MB_STANDARD),
+    ergebnisKennung: ERGEBNIS_KENNUNG,
+    zeile,
   });
 
 export function wechselLaufZeile(fortschritt: WechselFortschritt): string {
