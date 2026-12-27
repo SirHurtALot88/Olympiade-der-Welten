@@ -128,5 +128,10 @@ describe("Käufer-Vergleich", () => {
     const r2 = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
     expect(r2.entfernt).toEqual([]);
     expect(await db.prisma.shopOrder.count({ where: { ref: "13-15560-09782" } })).toBe(1);
+    expect((await db.prisma.shopOrder.findUnique({ where: { ref: "13-15560-09782" } }))?.shippingPaid).toBe(6.49);
+    // schon früher ohne Versand zurückgeholt: wird nachgetragen
+    await db.prisma.shopOrder.update({ where: { ref: "13-15560-09782" }, data: { shippingPaid: null } });
+    await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect((await db.prisma.shopOrder.findUnique({ where: { ref: "13-15560-09782" } }))?.shippingPaid).toBe(6.49);
   });
 });
