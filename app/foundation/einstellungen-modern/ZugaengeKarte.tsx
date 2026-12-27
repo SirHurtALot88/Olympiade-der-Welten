@@ -50,8 +50,8 @@ export function ZugaengeKarte() {
         <h2>Anmeldung der Mitspieler</h2>
       </div>
       <div className="ein-pb">
-        <p className="ein-txt">
-          Passwort vergessen? Nach dem Zurücksetzen gilt wieder das <b>Startpasswort</b>, bis damit angemeldet und ein neues festgelegt wurde. Klub und Spielstände bleiben.
+        <p className="ein-txt" title="Angemeldet wird dann mit dem Startpasswort, danach legt die Person ein neues fest. Klub und Spielstände bleiben.">
+          Passwort vergessen? Zurücksetzen, dann gilt wieder das <b>Startpasswort</b>.
         </p>
         {konten.map((k) => (
           <div key={k.konto} className="ein-rg" style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }} data-testid={`zugang-${k.konto}`}>
