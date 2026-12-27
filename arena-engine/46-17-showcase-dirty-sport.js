@@ -211,7 +211,9 @@
   // ---- BILD-REGIE (nur Anzeige): stellt die Streitenden frei nebeneinander und spielt Schlag, Fallen, Schieben und Abblocken aus.
   // Zeiten sind die der Rechnung (frame.t), Abstaende bleiben unter 1,4 m: gezeigt wird, was gerechnet wurde, nur lesbar.
   const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.05, rangelei:0.8, tackling:0.85}), schutzNah:0.8, schutzFern:1.65,
-    nachlauf:Object.freeze({duell:4, abschirmen:1, rangelei:0.2, tackling:0}), rang:Object.freeze({duell:4, rangelei:3, abschirmen:2.5, tackling:2})});
+    nachlauf:Object.freeze({duell:4, abschirmen:2.5, rangelei:0.2, tackling:0.9}), rang:Object.freeze({duell:4, rangelei:3, abschirmen:2.5, tackling:2})});
+  // Zwei Koerper nebeneinander: so weit wie ihre Breiten, nie ueber 1,4 m (echte Naehe).
+  const scDsGap=(a,b,basis)=>Math.min(1.4,Math.max(basis,scRadius(a)+scRadius(b)+0.15));
   // Jede Szene einmal ueber alle Schritte eingesammelt: Beginn, Ende, Schlaege, Sieger.
   function scDsSzenen(S){
     if(S.rec&&S.recN===S.frames.length)return S.rec;
@@ -265,7 +267,7 @@
       const q=T-r.t0, rx=ex*vz, ry=ey*vz;   // rx,ry: von a (bzw. vom Geschuetzten) zu b
       const F=S.W.feld, setze=(u,p,o)=>{ rg.orte.set(u,{x:Math.max(F.x0,Math.min(F.x1,p.x)), y:Math.max(F.y0,Math.min(F.y1,p.y)), vx:0, vy:0, kipp:0, blitz:false, pose:null, geht:false, ...o}); };
       if(pv){   // ABBLOCKEN: Geschuetzter, davor der Beschuetzer (a), davor der Angreifer (b), der abprallt
-        const H={x:pv.x+rx*SC_DS_BILD.schutzNah, y:pv.y+ry*SC_DS_BILD.schutzNah}, G={x:pv.x+rx*SC_DS_BILD.schutzFern, y:pv.y+ry*SC_DS_BILD.schutzFern};
+        const n=scDsGap(dritter,r.a,SC_DS_BILD.schutzNah), fern=n+scDsGap(r.a,r.b,SC_DS_BILD.schutzFern-SC_DS_BILD.schutzNah), H={x:pv.x+rx*n, y:pv.y+ry*n}, G={x:pv.x+rx*fern, y:pv.y+ry*fern};
         const vor=q<0.6?0.45*scDsRampe(q,0.2,0.6):0.45-1.2*scDsRampe(q,0.6,0.85)+0.15*scDsRampe(q,1.4,2);
         const stemm=q>0.35&&q<1.1?0.2:0;
         setze(r.a,H,{zu:r.b, pose:{pose:"angriff",prog:q<0.6?0.2:0.55}, vx:rx*stemm, vy:ry*stemm});
@@ -274,7 +276,7 @@
         rg.gruppen.push({art:r.art, teil:[r.a,r.b,dritter], r, q});
         continue;
       }
-      const gap=SC_DS_BILD.abstand[r.art]||0.85;
+      const gap=scDsGap(r.a,r.b,SC_DS_BILD.abstand[r.art]||0.85);
       let a, b;
       if(istAct(r.a,pa)){ a=pa; b={x:pa.x+rx*gap, y:pa.y+ry*gap}; }
       else if(istAct(r.b,pb)){ b=pb; a={x:pb.x-rx*gap, y:pb.y-ry*gap}; }
@@ -290,7 +292,8 @@
         }
         if(r.verlierer&&T>=r.fall){
           const V=D[r.verlierer===r.a?"a":"b"], W=D[r.verlierer===r.a?"b":"a"], d=T-r.fall;
-          V.vor=-0.5*scDsRampe(d,0,0.35); V.pose={pose:"tod",prog:Math.min(0.999,d/0.7)}; V.kipp=-0.55*scDsRampe(d,0,0.45); V.blitz=false; V.unten=true;
+          const kann=typeof isiDsKannFallen==="function"&&isiDsKannFallen(r.verlierer);
+          V.vor=-0.5*scDsRampe(d,0,0.35); V.pose={pose:"tod",prog:Math.min(0.999,d/0.7)}; V.kipp=(kann?0:-1.2)*scDsRampe(d,0,0.5); V.blitz=false; V.unten=true;
           W.vor=0; W.pose={pose:"steh"}; W.kipp=0;
         }
         for(const [k,u,p,v] of [["a",r.a,a,1],["b",r.b,b,-1]]){ const o=D[k];
@@ -372,7 +375,7 @@
     if(!SC_DS_KARTEN)SC_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
     const K=SC_DS_KARTEN, ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     const schirm=(u)=>{ const q=scSt.pos.get(u)||d.c.ort(u), b=scP(kr,q.x,q.y,SC_W.ZB); return {x:b[0], y:b[1], h:kr.fig*88*showcaseZ(u)}; };
-    dsZeichne(ctx,d,{w:W,h:H,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02,karten:{gelb:ok(K.gelb),rot:ok(K.rot)}});
+    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,karten:{gelb:ok(K.gelb),rot:ok(K.rot)}});
     // Zusaetze des Showcase-Bilds: Treffer-Blitz, Sterne ueber dem Gefallenen, Schrift zum Schieben und Abblocken.
     const m=H/1080, text=(t,x,y,px,farbe)=>{ ctx.save(); ctx.font="700 "+px+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=px*0.22; ctx.lineJoin="round"; ctx.strokeStyle="rgba(10,8,14,.92)"; ctx.strokeText(t,x,y); ctx.fillStyle=farbe; ctx.fillText(t,x,y); ctx.restore(); };
     for(const [u,o] of rg?rg.orte:[]){

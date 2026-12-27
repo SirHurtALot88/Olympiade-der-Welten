@@ -869,7 +869,7 @@
     for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); { const hind=(doppel&&!z.sabotage&&!z.weg)?aktive.filter(a=>a!==u).map(a=>{ const pl=SC_PLATZ[sv(a)]; return {x:pl.x,y:pl.y,r:scMinAbst(a,u,true)-0.02,ra:SHOWCASE_DOPPEL.ringMax+0.15}; }):null, p=scFigurPos(u,z,dt,hind); figuren.push({u,z,p,nah:Math.hypot(z.x-p.x,z.y-p.y)<0.45}); } }
     for(const fg of figuren)fg.ds=scDsOrt(dsFr,dsRg,fg.u,fg.p,dt);
     const dsBlass=scDsBlasse(kr,dsRg,figuren);   // wer die Szene verdecken wuerde, wird blass
-    if(doppel)scAbstandHalten(figuren.filter(fg=>!fg.ds));   // wer im Streit steckt, steht dicht beim anderen (Ort aus der Rechnung)
+    if(doppel)scAbstandHalten(figuren.filter(fg=>!(fg.ds&&fg.ds.teil)));   // wer im Streit steckt, steht dicht beim anderen (Ort aus der Rechnung)
     // Bodenlicht der Plaetze (unter den Figuren)
     for(const s of [0,1]){
       const pl=SC_PLATZ[s], an=aktive.some(u=>sv(u)===s)||jz.js&&jz.js.aktiv&&jz.js.aktuelleSeite===s, c=scP(kr,pl.x,pl.y,S.ZB);
