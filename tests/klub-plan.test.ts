@@ -5,6 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { mitKlubPlan } from "@/lib/ai/ki-fehlkauf";
+import { berechneKiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste";
 import { aktualisiereKlubPlaene, berechneKlubPlan, klubPlanAnlaesse, klubPlanToepfeFuer, klubPlanVon } from "@/lib/ai/klub-plan";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { nebelKasseFuerBrowser, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
@@ -216,5 +218,29 @@ describe("Klub-Plan", () => {
     expect(browser.seasonState.klubPlan).toBeUndefined();
     const zurueck = uebernehmeServerKassen(browser, server, "user_local");
     expect(zurueck.seasonState.klubPlan).toEqual(server.seasonState.klubPlan);
+  });
+
+  it("Leser Merkliste: sie zeigt die Wünsche des Plans, auch die heute zu teuren", () => {
+    const state = aktualisiereKlubPlaene(mitRegel());
+    const arm: GameState = { ...state, teams: state.teams.map((t) => (t.teamId === "K-REICH" ? { ...t, cash: 0 } : t)) };
+    const wuensche = arm.seasonState.klubPlan!["K-REICH"]!.wuensche;
+    const liste = berechneKiMerklisteFuerTeam(arm, "K-REICH");
+    expect(liste.map((e) => e.playerId)).toEqual(wuensche.map((w) => w.playerId));
+    expect(liste[0]!.stufe).toBe(3);
+  });
+
+  it("Leser Fehlkauf: wen der Plan hält, der ist keiner; wen er aus Geldnot abgibt, steht vorn", () => {
+    const state = aktualisiereKlubPlaene(mitRegel());
+    const plan = state.seasonState.klubPlan!["K-REICH"]!;
+    const gehalten = plan.kader.find((z) => z.urteil !== "abgeben")!.playerId;
+    const offen = "K-REICH-99";
+    const geld = state.rosters.find((r) => r.teamId === "K-REICH" && r.playerId !== gehalten)!.playerId;
+    const mitGeldnot: GameState = {
+      ...state,
+      seasonState: { ...state.seasonState, klubPlan: { ...state.seasonState.klubPlan, "K-REICH": { ...plan, kader: [...plan.kader.filter((z) => z.playerId !== geld), { playerId: geld, urteil: "abgeben", grund: "geld", mindestpreis: 1 }] } } },
+    };
+    const kandidaten = [gehalten, offen].map((playerId) => ({ teamId: "K-REICH", playerId, activePlayerId: `r-${playerId}`, grund: "sitzt" as const, dringlichkeit: 1 }));
+    expect(mitKlubPlan(mitGeldnot, "K-REICH", kandidaten).map((k) => k.playerId)).toEqual([geld, offen]);
+    expect(mitKlubPlan(spielstand(), "K-REICH", kandidaten)).toBe(kandidaten);
   });
 });

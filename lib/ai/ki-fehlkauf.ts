@@ -6,6 +6,7 @@
  *
  * Gerechnet, nie gewuerfelt. Er weiss nur, was seine Kaufziel-Rechnung auch sonst sieht. Menschen-Teams fasst die KI nicht an. Auslandsklubs verkaufen und kaufen weiter wie bisher.
  */
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { aktualisiereKaeuferGebote, vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import type { GameState, KiFehlkaufGrund, KiFehlkaufZeile, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -152,6 +153,24 @@ export function fehlkaufKandidaten(gameState: GameState, teamId: string, einsaet
   return ergebnis.sort((a, b) => b.dringlichkeit - a.dringlichkeit || a.playerId.localeCompare(b.playerId));
 }
 
+/**
+ * KLUB_PLAN (27.12.): der Plan hat das letzte Wort darueber, wen der Klub behaelt. Wen er halten oder verlaengern will, der ist kein Fehlkauf; wen er abgibt,
+ * der kommt zuerst, und wen er aus Geldnot abgibt, der steht zusaetzlich auf der Liste. Ohne Plan unveraendert.
+ */
+export function mitKlubPlan(gameState: GameState, teamId: string, kandidaten: FehlkaufKandidat[]): FehlkaufKandidat[] {
+  const plan = klubPlanVon(gameState, teamId);
+  if (!plan) return kandidaten;
+  const urteil = new Map(plan.kader.map((z) => [z.playerId, z] as const));
+  const bleiben = kandidaten.filter((k) => (urteil.get(k.playerId)?.urteil ?? "abgeben") === "abgeben");
+  const geldnot = plan.kader
+    .filter((z) => z.urteil === "abgeben" && z.grund === "geld" && !bleiben.some((k) => k.playerId === z.playerId))
+    .flatMap((z) => {
+      const vertrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === z.playerId);
+      return vertrag ? [{ teamId, playerId: z.playerId, activePlayerId: vertrag.id, grund: "teuer" as const, dringlichkeit: vertrag.salary ?? 0 }] : [];
+    });
+  return [...geldnot, ...bleiben.sort((a, b) => Number(urteil.get(b.playerId) != null) - Number(urteil.get(a.playerId) != null))];
+}
+
 /** Die Eintraege dieser Saison. */
 export function fehlkaufBuch(gameState: GameState): KiFehlkaufZeile[] {
   const buch = gameState.seasonState.kiFehlkaufBuch;
@@ -214,6 +233,9 @@ function ersatzVonDerListe(sicht: GameState, teamId: string, gesperrt: ReadonlyS
     .map(([playerId, klubs]) => ({ playerId, zb: klubs.find((k) => k.teamId === teamId)?.zb ?? 0 }))
     .filter((z) => z.zb > 0)
     .sort((a, b) => b.zb - a.zb || a.playerId.localeCompare(b.playerId));
+  // KLUB_PLAN: als Ersatz zuerst ein Wunsch aus dem Plan (der eine Schwaeche loest).
+  const wunsch = new Set(klubPlanVon(sicht, teamId)?.wuensche.map((w) => w.playerId) ?? []);
+  wahl.sort((a, b) => Number(wunsch.has(b.playerId)) - Number(wunsch.has(a.playerId)));
   for (const { playerId } of wahl) {
     if (!platzAmWechsel(sicht, teamId, playerId)) continue;
     const neu = legeAngebotAn(sicht, { kaeuferTeamId: teamId, playerId, betrag: preise.get(playerId)!, anbieterart: "ki" });
@@ -275,7 +297,7 @@ export function kiFehlkaufAbschluss(gameState: GameState, saveId: string | null 
   const kandidaten: Array<FehlkaufKandidat & { preisMin: number; preisMax: number }> = [];
   for (const team of gameState.teams) {
     if (!steuertKiTeam(gameState, team.teamId) || !darfKorrigieren(gameState, team.teamId, spieltag)) continue;
-    for (const kandidat of fehlkaufKandidaten(gameState, team.teamId, einsaetze)) {
+    for (const kandidat of mitKlubPlan(gameState, team.teamId, fehlkaufKandidaten(gameState, team.teamId, einsaetze))) {
       // Mindestens `MINDESTKADER` am Vollzugstag, auch ohne Ersatz (Kader am Wechseltag, alle Zusagen mitgerechnet).
       if (!kiAbgabeErlaubt(gameState, team.teamId, kandidat.playerId, MINDESTKADER + KI_OFFENE_LUECKEN)) continue;
       const preis = vermittlerAngebotFuer(gameState, kandidat.activePlayerId);

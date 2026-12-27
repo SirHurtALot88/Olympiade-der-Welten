@@ -14,6 +14,7 @@
  * Kredit: nur eine Lesestelle (`geliehen`, `zinslast`, Raten als eigener Topf). Ob und wie die KI leiht, entscheidet die Kredit-Regel.
  */
 import { gmReserveC } from "@/lib/ai/gm-reserve";
+export { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { baueLigaLage, schwaechenFuer, type LigaLage } from "@/lib/ai/klub-plan-schwaechen";
 import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
 import { kiGeldKaderZiel, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
@@ -159,7 +160,7 @@ export function klubPlanToepfeFuer(
   const reserve = naechste ? 0 : nimm(cent(reserveSollFuer(gameState, teamId, planung)));
   let gesperrt = naechste ? nimm(cent((1 - resolveVorstandFreigabe(gameState, teamId).anteil) * einnahmen)) : 0;
   const frei = rest;
-  let verlaengern = Math.floor(frei * anteile.verlaengern);
+  const verlaengern = Math.floor(frei * anteile.verlaengern);
   let kaufen = Math.floor(frei * anteile.kaufen);
   let bauen = frei - verlaengern - kaufen;
   if (!naechste) {
@@ -316,7 +317,7 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
       .slice(0, darfWeg)
       .map((z) => z.playerId),
   );
-  return zeilen.filter((z) => z.urteil !== "abgeben" || weg.has(z.playerId)).map(({ dringlich: _d, ...z }) => z);
+  return zeilen.filter((z) => z.urteil !== "abgeben" || weg.has(z.playerId)).map(({ dringlich, ...z }) => (void dringlich, z));
 }
 
 // ─── Wünsche ─────────────────────────────────────────────────────────────────
@@ -563,13 +564,6 @@ export function klubPlanAnlaesse(gameState: GameState, teamId: string, vorher: K
   const knapp = toepfe.fehlbetrag > 0 || toepfe.reserve + 0.01 < reserveSollFuer(gameState, teamId, managerPlanungFuer(gameState, teamId));
   if (knapp && !vorher.merker.knapp) anlaesse.push("kasse_knapp");
   return anlaesse;
-}
-
-/** Gilt der Plan als Teil dieses Spiels? Und der Plan EINES Klubs (nur echte KI-Klubs, nur diese Saison). */
-export function klubPlanVon(gameState: GameState, teamId: string): KlubPlan | null {
-  if (!klubPlanRegelAktivFuer(gameState) || !istKiTeam(gameState, teamId)) return null;
-  const plan = gameState.seasonState.klubPlan?.[teamId] ?? null;
-  return plan && plan.seasonId === gameState.season.id ? plan : null;
 }
 
 /**

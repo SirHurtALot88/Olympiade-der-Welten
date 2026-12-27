@@ -34,8 +34,9 @@ import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic
 import { SOLIDE_THRESHOLD } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
-import type { GameState, KiMerklisteEintrag, KiMerklisteStufe, Player, TransferWishlistEntry } from "@/lib/data/olyDataTypes";
+import type { GameState, KiMerklisteEintrag, KiMerklisteStufe, KlubPlan, Player, TransferWishlistEntry } from "@/lib/data/olyDataTypes";
 import { KI_MERKLISTE_STUFEN_AB, KI_MERKLISTE_TECHNIK_MAX, kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { refreshScoutPipeline } from "@/lib/scouting/facility-scout-pipeline-service";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 
@@ -62,6 +63,9 @@ export function berechneKiMerklisteFuerTeam(
 ): KiMerklisteEintrag[] {
   const team = gameState.teams.find((entry) => entry.teamId === teamId);
   if (!team) return [];
+  // KLUB_PLAN (27.12.): mit Plan stehen genau seine Wünsche auf der Liste, auch die heute noch nicht bezahlbaren mit Weg dorthin.
+  const plan = klubPlanVon(gameState, teamId);
+  if (plan) return ausWuenschen(gameState, teamId, plan, vorher);
   // Kandidaten: alle Spieler, die nicht zum eigenen Kader gehoeren — Spieler anderer Teams UND freie Spieler des Marktes.
   const besitzerJeSpieler = new Map<string, string>();
   const eigene = new Set<string>();
@@ -125,6 +129,25 @@ export function berechneKiMerklisteFuerTeam(
       stand: matchdayId,
     };
   });
+}
+
+/** KLUB_PLAN: die Wünsche in Planreihenfolge als Merkliste; wer inzwischen im eigenen Kader steht, fällt weg. */
+function ausWuenschen(gameState: GameState, teamId: string, plan: KlubPlan, vorher: readonly KiMerklisteEintrag[]): KiMerklisteEintrag[] {
+  const besitzer = new Map(gameState.rosters.map((r) => [r.playerId, r.teamId] as const));
+  const vorherJeSpieler = new Map(vorher.map((eintrag) => [eintrag.playerId, eintrag] as const));
+  const matchdayId = gameState.matchdayState?.matchdayId ?? null;
+  return plan.wuensche
+    .filter((w) => besitzer.get(w.playerId) !== teamId)
+    .map((w, i, alle) => ({
+      playerId: w.playerId,
+      besitzerTeamId: besitzer.get(w.playerId) ?? null,
+      stufe: (i < 3 ? 3 : i < 6 ? 2 : 1) as KiMerklisteEintrag["stufe"],
+      vorsprung: alle.length - i,
+      disziplinId: w.disciplineId,
+      abgedeckt: 0,
+      seit: vorherJeSpieler.get(w.playerId)?.seit ?? w.seit,
+      stand: matchdayId,
+    }));
 }
 
 function wunschEintrag(
