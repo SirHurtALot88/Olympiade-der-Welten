@@ -23,7 +23,9 @@ import {
   startRoomArenaSync,
   startRoom,
 } from "@/lib/room/room-store";
+import { isAuthEnabled } from "@/lib/auth/config";
 import { UnknownRoomOwnershipPresetError } from "@/lib/room/online-room-model";
+import { darfRaumFuerSpielstand, sitzGehoertAnderemKonto } from "@/lib/room/raum-recht";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 // WICHTIG: aus lib/auth/session-cookie importieren, NICHT aus lib/auth/session -
 // letzteres importiert next/headers, was hier (server.ts laedt dieses Modul vor
@@ -88,12 +90,38 @@ export function ensureSocketServer(httpServer: HttpServer) {
     pingTimeout: 60_000,
   });
 
+  // Mit Anmeldung kommt nur herein, wer angemeldet ist (27.12.).
+  io.use((socket, next) => {
+    if (isAuthEnabled() && !getSessionUserFromCookieHeader(socket.handshake.headers.cookie)) {
+      next(new Error("nicht_angemeldet"));
+      return;
+    }
+    next();
+  });
+
   io.on("connection", (socket) => {
     // Phase-1-Login (nur aktiv bei OLY_AUTH_ENABLED=1): die Session kommt aus dem
     // Cookie des Handshake-Requests, nicht aus dem Client-Payload - so kann sich
     // niemand per createRoom/joinRoom-Payload als eine andere Person ausgeben.
     // Bei deaktiviertem Login ist sessionUser immer null (unveraendertes Verhalten).
     const sessionUser = getSessionUserFromCookieHeader(socket.handshake.headers.cookie);
+
+    // Jede Aktion prüft neu: eine abgelaufene oder durch Passwortwechsel ungültige Sitzung endet auch in offenen Verbindungen,
+    // und ein Sitz-Token allein reicht nicht für den Platz einer anderen Person.
+    socket.use(([, payload], next) => {
+      if (!isAuthEnabled()) return next();
+      const person = getSessionUserFromCookieHeader(socket.handshake.headers.cookie);
+      if (!person) {
+        socket.disconnect(true);
+        return;
+      }
+      const { roomCode, seatToken } = (payload ?? {}) as { roomCode?: unknown; seatToken?: unknown };
+      if (typeof roomCode === "string" && typeof seatToken === "string" && sitzGehoertAnderemKonto(roomCode, seatToken, person.ownerId)) {
+        emitRoomError(io, socket.id, "Dieser Platz gehört einer anderen Person. Tritt dem Raum mit dem Code bei.", roomCode);
+        return;
+      }
+      next();
+    });
 
     socket.on("createRoom", (payload) => {
       /**
@@ -115,6 +143,10 @@ export function ensureSocketServer(httpServer: HttpServer) {
        * Bewusst NUR dieser eine Fehlertyp: alles andere fliegt weiter, damit ein echter
        * Programmfehler nicht als hoefliche Meldung verschwindet.
        */
+      if (sessionUser && !darfRaumFuerSpielstand(payload?.saveId, sessionUser.ownerId)) {
+        emitRoomError(io, socket.id, "Diesen Spielstand kannst du nicht für einen Raum öffnen.");
+        return;
+      }
       let erstellterRaum: ReturnType<typeof createRoom>;
       try {
         erstellterRaum = createRoom(socket.id, payload, sessionUser);

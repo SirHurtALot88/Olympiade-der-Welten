@@ -1,8 +1,10 @@
+import { redirect } from "next/navigation";
+import { isAuthEnabled } from "@/lib/auth/config";
 import FoundationPageClient from "@/app/foundation/FoundationPageClient";
 import { normalizeFoundationViewParam } from "@/lib/foundation/foundation-view-routing";
 import { ersterStringParam } from "@/lib/foundation/searchparam-utils";
 import { loadFoundationInitialPersistenceStateJson } from "@/lib/persistence/foundation-state-read";
-import { resolveSessionOwnerId } from "@/lib/auth/session";
+import { getSessionUser, resolveSessionOwnerId } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,6 +23,9 @@ type FoundationPageProps = {
 };
 
 export default async function FoundationPage({ searchParams }: FoundationPageProps) {
+  // Vor JEDEM Laden prüfen: die Umleitung im Layout hält das Rechnen dieser Seite nicht auf (27.12.).
+  if (isAuthEnabled() && !(await getSessionUser())) redirect("/login");
+
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const source = ersterStringParam(resolvedSearchParams?.source);
   const team = ersterStringParam(resolvedSearchParams?.team);

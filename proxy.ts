@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { pruefMethodeErlaubt, pruefTokenGueltig } from "@/lib/auth/pruefer";
 import { einladungsZiel } from "@/lib/auth/einladungs-ziel";
+import { seiteBrauchtAnmeldung } from "@/lib/auth/seiten-schutz";
 import { SESSION_COOKIE_NAME, verifySession } from "@/lib/auth/session-cookie";
 import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
 
@@ -45,13 +46,18 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // Einladungslink (24.12.): ohne Anmeldung merkt sich die Login-Seite den Raum, sonst landete man danach auf der Startseite.
-  const raum = einladungsZiel(pathname);
-  if (raum && process.env.OLY_AUTH_ENABLED === "1" && !verifySession(request.cookies.get(SESSION_COOKIE_NAME)?.value ?? null)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = `?weiter=${encodeURIComponent(raum)}`;
-    return NextResponse.redirect(url);
+  // Seiten ohne Anmeldung: umleiten, BEVOR Next rechnet (sonst reist der Seiteninhalt mit der Umleitung mit, 27.12.).
+  if (seiteBrauchtAnmeldung(pathname)) {
+    const person = verifySession(request.cookies.get(SESSION_COOKIE_NAME)?.value ?? null);
+    const pruefer = !person && pruefMethodeErlaubt(request.method) && pruefTokenGueltig(request.headers.get("authorization"));
+    if (!person && !pruefer) {
+      // Einladungslink (24.12.): die Login-Seite merkt sich den Raum, sonst landete man danach auf der Startseite.
+      const raum = einladungsZiel(pathname);
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = raum ? `?weiter=${encodeURIComponent(raum)}` : "";
+      return NextResponse.redirect(url);
+    }
   }
 
   const normalizedPathname = pathname.trim().replace(/\/+$/, "").toLowerCase();
