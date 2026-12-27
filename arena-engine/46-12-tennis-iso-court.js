@@ -331,13 +331,16 @@
     const q=tiP(kr,d.x,d.y,0), u=d.u, k=kr.fig*tiMass(u);
     ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(q[0],q[1],17*k,6.5*k,0,0,6.2832); ctx.fill();
     if(d.ring){ ctx.strokeStyle=d.ring; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(q[0],q[1],19*k,7.5*k,0,0,6.2832); ctx.stroke(); }
-    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
+    const phase=laufPhaseAusWeg(u,q[0],q[1],buehneT,LAUF_SCHRITT*k);
+    u.vizAniPhase=(!d.bank&&Math.abs(d.vx)+Math.abs(d.vy)>=3)?phase:null;
     u.vx=d.vx; u.vy=d.vy; u.lunge=0; u.tgt=null;   // keine Angriffs-Pose: bei manchen Figuren waere das ein Bogenschuss; der Schwung kommt vom Schlaeger
     tennisSchlaegerAus=true;
     ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; ctx.translate(q[0],q[1]); ctx.scale(k,k);
-    try{ zeichneSprite(ctx,u,0,-19,true); }
-    finally{ ctx.restore(); tennisSchlaegerAus=false; u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
-    if(d.winkel!=null){ ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; tiSchlaegerMalen(kr,q,u,d.dir,d.winkel,tiMass(u)); ctx.restore(); }
+    const fv=laufFussVersatz(u);   // Fuesse auf den Ring (11-01)
+    try{ zeichneSprite(ctx,u,0,-19+fv,true); }
+    finally{ ctx.restore(); tennisSchlaegerAus=false; u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
+    if(d.winkel!=null){ ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; tiSchlaegerMalen(kr,[q[0],q[1]+fv*k],u,d.dir,d.winkel,tiMass(u)); ctx.restore(); }
   }
   // Blickrichtung aus der Laufrichtung im Bild: seitlich, sonst vorn/hinten.
   function tiBlickLauf(dx,dy){
