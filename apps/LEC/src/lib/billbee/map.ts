@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { BillbeeArtikelRow, BillbeeImportResult, BillbeeRow } from "../pipeline/rows";
 import type { SaleWindowKey } from "../parsing/date";
 import { normalizeArticleName } from "../parsing/name";
@@ -362,6 +363,16 @@ export interface OrderMeta {
   shippedAt: Date | null;
   /** Interne Billbee-ID der Bestellung (BillBeeOrderId), fuer Schreibzugriffe wie den Steuermodus; null = nicht geliefert. */
   billbeeId?: string | null;
+  /** Käufer-Fingerabdruck (Name und PLZ, nur Buchstaben/Ziffern), erkennt zusammengefasste Bestellungen desselben Käufers; null = unbekannt. */
+  buyer?: string | null;
+}
+
+/** Fingerabdruck aus Name und PLZ; ohne beides null. Gleiche Rechnung für Billbee und eBay. */
+export function buyerFingerprint(name: unknown, zip: unknown): string | null {
+  const n = typeof name === "string" ? name.toLowerCase().replace(/[^a-zäöüß]/g, "") : "";
+  const z = typeof zip === "string" || typeof zip === "number" ? String(zip).replace(/\D/g, "") : "";
+  // Nur ein Hash wird gespeichert, nie Name oder PLZ im Klartext.
+  return n && z ? createHash("sha256").update(`${n}|${z}`).digest("hex").slice(0, 16) : null;
 }
 
 /** Datum aus einem Billbee-Feld (ISO-Text); ungueltig oder leer = null. */
@@ -382,7 +393,8 @@ export function extractOrderMeta(orders: Json[]): Map<string, OrderMeta> {
     const name = typeof addr.Country === "string" && addr.Country.trim() ? addr.Country.trim() : null;
     const country = iso ?? (name && /^(deutschland|germany)$/i.test(name) ? "DE" : name);
     const bid = order.BillBeeOrderId ?? order.Id;
-    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt), billbeeId: bid != null && bid !== "" ? String(bid) : null });
+    const fullName = [addr.FirstName, addr.LastName].filter((x) => typeof x === "string" && x.trim()).join(" ") || addr.Name;
+    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt), billbeeId: bid != null && bid !== "" ? String(bid) : null, buyer: buyerFingerprint(fullName, addr.Zip) });
   }
   return out;
 }
