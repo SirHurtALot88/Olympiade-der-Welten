@@ -21,7 +21,8 @@ macht die halbfertige Truhe fertig.
 - Werte `ISPY_GEMEINSAM` in `arena-engine/40-17`, Ablauf `arena-engine/42-02`. Sonde `ispyGemeinsamStand()` (Klaus, zu zweit, …).
 
 **Anschlussstellen für Stören, Beschützen, Prügeln (I3 bis I5):** `ispyEingriffWaehle` (je Spieler vor der Rätselwahl) und
-`ispyEingriffAnwenden` (nach allen Wahlen, vor dem Fortschritt). Beide tun heute nichts. Das bisherige Schubsen am Doppelmöbel
+`ispyEingriffAnwenden` (nach allen Wahlen, vor dem Fortschritt). Gefüllt mit dem Dirty-Sport-Baustein (`arena-engine/42-03`, `docs/regeln/dirty-sport.md`, Abschnitt I-Spy); ohne die Regel
+`dirtySport` tun beide nichts. Das bisherige Schubsen am Doppelmöbel
 gibt es unter dieser Regel nicht, weil nie beide Teams am selben Rätsel stehen.
 
 ## Stempel und Rückweg

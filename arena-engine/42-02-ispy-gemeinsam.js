@@ -15,12 +15,12 @@
   let ISPY_GEMEINSAM_BILANZ=null;
 
   // ----- ANSCHLUSSSTELLEN fuer Stoeren, Beschuetzen und Pruegeln (Pakete I3 bis I5). -----
-  // Bis dahin tun beide nichts und ziehen keinen Zufall; das alte Schubsen am Doppelmoebel (ispyV2Kontakt) gibt es hier
-  // nicht, weil nie beide Teams am selben Raetsel stehen.
+  // Gefuellt aus dem Dirty-Sport-Baustein (42-03); ohne die Regel ist `ctx.ds` leer, beide tun nichts und ziehen keinen Zufall.
+  // Das alte Schubsen am Doppelmoebel (ispyV2Kontakt) gibt es hier nicht, weil nie beide Teams am selben Raetsel stehen.
   // Je Spieler VOR der Raetselwahl: liefert einen Eingriff (Stoeren oder Beschuetzen, dann raetselt er diesen Zug nicht) oder null.
-  function ispyEingriffWaehle(u,ctx,tick){ return null; }
+  function ispyEingriffWaehle(u,ctx,tick){ return ispyDsWaehle(ctx.ds,u); }
   // Nach allen Wahlen, VOR dem Fortschritt: darf je Plan-Eintrag `mult` (Zeitverlust) und am Zustand `verdraengt` setzen.
-  function ispyEingriffAnwenden(ctx,plan,tick){}
+  function ispyEingriffAnwenden(ctx,plan,tick){ ispyDsAnwenden(ctx.ds,ctx.alle,plan); }
 
   function ispyGSchluessel(u){
     const NA=0.3, ks=ISPY_KNACK.kombiSchluessel;
@@ -238,6 +238,7 @@
     const raum0=ispyWaehleRaum(0,mineT);
     const artH=BL>1?{...art,rundenN:NBH}:art;
     for(const u of mineT.concat(gegnerT)){ u.support=0; u.klaus=0; }
+    let ds=null;
     for(let halle=0;halle<BL;halle++){
       const raumName=ISPY_RAUM_FOLGE[(ISPY_RAUM_FOLGE.indexOf(raum0)+halle)%ISPY_RAUM_FOLGE.length];
       const funde=new Map(); if(halle>0)for(const u of mineT.concat(gegnerT))funde.set(u,{f:{...u.funde},r:u.reaktionen});
@@ -259,7 +260,10 @@
         const z=ispyZ(u), p=spieler.find(q=>q.n===u.n)||{};
         z.fehl=new Map(); z.aw=kontaktProfil(p,persOf[p.n]||null).aw;
       }
-      const ctx={art:artH, teams:[mineT,gegnerT], alle:mineT.concat(gegnerT), truhen, bilanz, sichtbar:[[],[]], teamgeist:[avg(mineT),avg(gegnerT)]};
+      // Stoeren und Beschuetzen (42-03): erst hier, weil die Figuren ihre Spielerwerte brauchen (ispyV2Start).
+      if(halle===0&&ispyDsAn())ds=ispyDsStart({mineT,gegnerT,seed,zuegeGesamt:BL*artH.rundenN});
+      ispyDsHalle(ds,mineT,gegnerT,halle?ISPY_HALLEN[halle].layout:ISPY_VISUELLES_LAYOUT);
+      const ctx={art:artH, teams:[mineT,gegnerT], alle:mineT.concat(gegnerT), truhen, bilanz, sichtbar:[[],[]], teamgeist:[avg(mineT),avg(gegnerT)], ds};
       for(let tick=0;tick<artH.rundenN;tick++){
         // Ein geloestes Raetsel bleibt `offenBleiben` Zuege offen stehen, dann liegt dort das naechste derselben Art.
         for(const t of truhen)if(t.leer&&tick>t.offenBis){
@@ -271,14 +275,18 @@
         const plan=ispyGWaehle(ctx,tick);
         ispyEingriffAnwenden(ctx,plan,tick);
         ctx.sichtbar=ispyGFortschritt(ctx,plan,tick,tick===artH.rundenN-1);
+        ispyDsNach(ctx.ds);
       }
     }
     ISPY_GEMEINSAM_BILANZ={klaus:bilanz.klaus, weitergemacht:bilanz.weitergemacht, zuZweit:bilanz.paare.size, hilfsZuege:bilanz.hilfsZuege,
       fehlversuche:bilanz.fehlversuche, aufgegeben:bilanz.aufgegeben, geoeffnet:bilanz.geoeffnet,
       liegen:Math.round(bilanz.liegen), punkte:bilanz.punkte.slice()};
+    ISPY_DS_BILANZ=ispyDsBilanz(ds);
   }
   // Ticker-Zeile einer gemeinsamen Runde.
   function ispyGTickerZeile(u,r){
+    const szene=ISPY_DS_TEXT.get(r);
+    if(szene)return szene+(r.punkte?" "+u.n+" +"+r.punkte+".":"");
     const vor=r.vorarbeit?" +"+r.vorarbeit+" für Vorarbeit.":"";
     if(r.art==null)return u.n+(r.vorarbeit?" bekommt +"+r.vorarbeit+" für Vorarbeit.":" sucht das nächste Rätsel.");
     const stufe=r.stufe||1, am=ISPY_STUFE_AN[stufe]||"am Fund", was=" ("+(ISPY_ART_LABEL[r.art]||r.art)+", Stufe "+stufe+(r.neben?", Nebenweg":"")+")";

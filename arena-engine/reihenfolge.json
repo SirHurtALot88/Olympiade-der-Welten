@@ -525,6 +525,13 @@
       "inhalt": "I-Spy mit gemeinsamen Raetseln (Regel ispyGemeinsam): Wahl, Fortschritt am Raetsel, Punkteregel, Anschlussstellen Stoeren"
     },
     {
+      "datei": "42-03-ispy-dirty-sport.js",
+      "anker": "  // ================== I-SPY: STOEREN, DUELL, BESCHUETZEN",
+      "davor": 0,
+      "disziplinen": ["i-spy"],
+      "inhalt": "I-Spy an den Dirty-Sport-Baustein angeschlossen: Uhr mit Laufwegen, Kosten in Zuegen, Ticker, Bilanz (nur mit dirtySport und ispyGemeinsam)"
+    },
+    {
       "datei": "43-01-breaking-motor.js",
       "anker": "  // ================== BREAKING WIRD ZUM GAU",
       "davor": 0,

@@ -1185,6 +1185,7 @@
     // GEMEINSAME RAETSEL (27.12., 42-02): eigener Ablauf mit EINEM Raum fuer beide Teams.
     ISPY_GEMEINSAM_SPIEL=ISPY_RUHIG_SPIEL&&ispyGemeinsam();
     ISPY_GEMEINSAM_BILANZ=null;
+    ISPY_DS_BILANZ=null;
     if(ISPY_GEMEINSAM_SPIEL){ ispyGSpiel(art,{BL,NBH,mine,gegner,mineT,gegnerT,layoutVariante}); return; }
     // RAUMWAHL (I-1): je Seite unabhaengig voneinander, s. Kopfkommentar bei
     // ispyWaehleRaum() oben -- echter Standard "Werkstatt" fuer beide Seiten, sofern keine
@@ -1457,6 +1458,9 @@
     // I SPY GEMEINSAM (27.12.): Messhebel true/false, null = Stempel des Kaders. Bilanz des letzten Spiels (Klaus, zu zweit ...).
     ispyGemeinsam:(an)=>{ if(an===true||an===false||an===null)ISPY_GEMEINSAM_EXPLIZIT=an; return ispyGemeinsam(); },
     ispyGemeinsamStand:()=>ISPY_GEMEINSAM_BILANZ?JSON.parse(JSON.stringify(ISPY_GEMEINSAM_BILANZ)):null,
+    // Stoeren, Duell, Beschuetzen (42-03): Messschalter (true/false, null = wie der Umschlag) und Bilanz des letzten Spiels.
+    ispyDirtySport:(an)=>{ if(an===true||an===false||an===null)ISPY_DS_EXPLIZIT=an; return ispyDsAn(); },
+    ispyDirtySportStand:()=>ISPY_DS_BILANZ?JSON.parse(JSON.stringify(ISPY_DS_BILANZ)):null,
     // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
     // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
     // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei

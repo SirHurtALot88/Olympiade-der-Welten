@@ -77,12 +77,12 @@ describe("dirty-sport: Stempel und Rueckweg", () => {
     expect(dirtySportAktivFuer(gs, "md-1")).toBe(false);
   });
 
-  it("Umschlag nur fuer angeschlossene Disziplinen (noch keine)", () => {
+  it("Umschlag nur fuer angeschlossene Disziplinen (bisher I-Spy)", () => {
     process.env.OLY_DIRTY_SPORT = "neu";
     const gs = stempleDirtySportNeuesSpiel(spielstand());
-    expect(DIRTY_SPORT_DISZIPLINEN.size).toBe(0);
-    expect(dirtySportUmschlag(gs, "i-spy", "md-1")).toEqual({});
-    expect(dirtySportUmschlag(gs, "alle", "md-1")).toEqual({});
-    expect(dirtySportUmschlag(gs, "i-spy", "md-1", new Set(["i-spy"]))).toEqual({ dirtySport: "neu" });
+    expect([...DIRTY_SPORT_DISZIPLINEN]).toEqual(["i-spy"]);
+    expect(dirtySportUmschlag(gs, "i-spy", "md-1")).toEqual({ dirtySport: "neu" });
+    expect(dirtySportUmschlag(gs, "alle", "md-1")).toEqual({ dirtySport: "neu" });
+    expect(dirtySportUmschlag(gs, "hockey", "md-1")).toEqual({});
   });
 });

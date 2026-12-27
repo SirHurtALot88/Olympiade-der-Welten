@@ -66,7 +66,7 @@
   //   (data/generated/figuren-eingebackenes-blut.json), er bekommt statt Liegen eine andere Bewegung,
   //   urteil({u,gegen,sorte,grund,gewirkt,abstandM}) -> "gelb"|"zeit"|"rot"|"ermahnung"|null: ersetzt den eigenen Schiri (vorhandener Schiri-Kern der Disziplin),
   //   foul(art,a,b,{dreckig}) -> null|"dreckig"|"heimlich"|"krass": was hier ein Foul ist, dauer {tackling,rangelei,duell,abschirmen,hilfe} in Sekunden (Zahl oder [von,bis]),
-  //   buehneM (Platz um ein Duell, Standard DS.buehneM), bleibt(u) -> true: er bleibt an seiner Sache und muss nicht weichen,
+  //   duellAb (ab so viel Spannung wird aus einem Stoss ein Duell, Standard DS.stufe.duell), buehneM (Platz um ein Duell, Standard DS.buehneM), bleibt(u) -> true: er bleibt an seiner Sache und muss nicht weichen,
   //   strafeS(karte) -> Sekunden, die eine Strafe das eigene Team kostet, vomPlatz(u) -> bool, spielAnteil() -> 0..1 (fuer "Aufgeben"), ausbruch(e)
   //   (alles ausser saat, ort und frei ist optional). `dt` in dsTakt sind ZUSCHAUERSEKUNDEN.
   function dsNeu(c){
@@ -383,7 +383,7 @@
     A.letzte=d.t;
     let s=null;
     const eigen=A.seite===B.seite;
-    if(!eigen&&wehrt&&spannung>=DS.stufe.duell&&dsErlaubt(d,"duell",a,b)&&dsBuehnenLust(d)){
+    if(!eigen&&wehrt&&spannung>=(d.c.duellAb??DS.stufe.duell)&&dsErlaubt(d,"duell",a,b)&&dsBuehnenLust(d)){
       if(!dsGross(d))s=dsDuell(d,a,b,null);
       else { d.wartend.push({a,b,bis:d.t+DS.wartenS}); s=dsTackling(d,a,b); dsMelde(d,"schwelt",a,b,A.name+" und "+B.name+" haben noch eine Rechnung offen."); }
     } else if(wehrt&&spannung>=DS.stufe.rangelei&&dsErlaubt(d,"rangelei",a,b)) s=dsRangelei(d,a,b);

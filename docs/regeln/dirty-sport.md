@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **vorerst aus** (`OLY_DIRTY_SPORT=neu` schaltet ein, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Noch ist keine Disziplin angeschlossen** (`DIRTY_SPORT_DISZIPLINEN` ist leer). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -66,6 +66,30 @@ Der Kern **bucht nichts**. Chris, 27.12.: Wer jemanden rettet oder aufpasst, wä
 ## Anschalten
 
 ID in `DIRTY_SPORT_DISZIPLINEN` eintragen (Umschlag `formatByDisciplineId.dirtySport="neu"`, Abfrage im Motor: `dsAn()`), Module in `arena-engine/reihenfolge.json` für die Disziplin prüfen, dann Abnahme wie immer (rho, Pp, Fingerabdruck ohne Stempel unverändert, Bild ansehen). Die Häufigkeit je Disziplin einstellen: im engen Übungshof passiert viel mehr, als in einem Spiel passieren soll.
+
+## I-Spy (angeschlossen 27.12., `arena-engine/42-03`)
+
+Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); ohne beide ist die Rechnung bitgleich. Beides ist aus.
+
+- **Andocken:** `ispyEingriffWaehle` (wer raus ist, eine Zeitstrafe absitzt, in Duell oder Rangelei steckt oder zum Streit/Beschützen unterwegs ist, rätselt den Zug nicht) und `ispyEingriffAnwenden` (die Uhr läuft einen Zug = 4 s in 8 Schritten mit Laufwegen, Halle 20 × 8 m, dann wird die verlorene Zeit abgezogen).
+- **Kosten in Zügen, nur einmal:** Szenenzeit ÷ 4 s; ein sitzender Schubser kostet das Opfer genau einen Zug, wer abprallt, verliert einen Zug. Trifft es jemanden beim Öffnen, sinkt stattdessen die Chance (wie „wird gestört“). Wer rätselt, bleibt stehen (`bleibt`).
+- **Aus:** `trick` und eigener Mann. **Häufigkeit** `sehr-selten`, Duell ab Spannung 38 (`duellAb`). Zeitstrafe = 2 Züge, Rot = Rest des Spiels, erarbeitete Punkte bleiben.
+- **Nur mitgeschrieben:** verhinderte Leistung, Ereignisse (Beziehungen), Karten (keine Sperre nach dem Spiel). Sonden `__arena.ispyDirtySport(an)` und `ispyDirtySportStand()`.
+
+**Messung 27.12.** (Node-Motor, `kaderfamilie-live-save.json`, symmetrisch, n=48, vier Saatströme 1337/5000000/770001/5550001, Mittel; „Dreck“ = 80 % Eignung + 20 % Mittel der vier Dreck-Eignungen; „mit Verhindert“ nur in der Sonde gerechnet):
+
+| rho in einem Spiel | 6 gegen 6 ohne | 6 gegen 6 mit | 3 gegen 3 ohne | 3 gegen 3 mit |
+|---|---|---|---|---|
+| gegen die reine Eignung | 0,788 | **0,796** (0,785 bis 0,802) | 0,736 | **0,731** (0,728 bis 0,733) |
+| gegen Eignung samt Dreck | 0,712 | 0,722 | 0,573 | 0,691 |
+| Leistung mit Verhindert, gegen Eignung samt Dreck | – | 0,725 | – | 0,684 |
+
+| Szenen je Spiel | Stöße (davon sitzen) | Rettungen | Duelle | Rangeleien | Karten | verlorene Züge |
+|---|---|---|---|---|---|---|
+| 6 gegen 6 | 12,2 (7,1) | 4,8 | 0,4 | 0,1 | 0,5 | 30 von 384 |
+| 3 gegen 3 | 5,8 (3,4) | 1,0 | 0,2 | 0,1 | 0,2 | 12 von 192 |
+
+Konzept-Ziel 6 gegen 6 war 6 bis 10 Schubser, 2 bis 4 Rettungen, etwa 1 Duell: es wird noch zu viel geschubst und zu selten duelliert. Züge je Spiel und damit die Zuschauzeit ändern sich nicht (32 Züge). Pp-Abweichung mit Regel noch nicht gemessen.
 
 ## Noch nicht gebaut
 

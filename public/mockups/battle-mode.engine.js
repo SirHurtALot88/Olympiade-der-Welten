@@ -12342,7 +12342,7 @@
   //   (data/generated/figuren-eingebackenes-blut.json), er bekommt statt Liegen eine andere Bewegung,
   //   urteil({u,gegen,sorte,grund,gewirkt,abstandM}) -> "gelb"|"zeit"|"rot"|"ermahnung"|null: ersetzt den eigenen Schiri (vorhandener Schiri-Kern der Disziplin),
   //   foul(art,a,b,{dreckig}) -> null|"dreckig"|"heimlich"|"krass": was hier ein Foul ist, dauer {tackling,rangelei,duell,abschirmen,hilfe} in Sekunden (Zahl oder [von,bis]),
-  //   buehneM (Platz um ein Duell, Standard DS.buehneM), bleibt(u) -> true: er bleibt an seiner Sache und muss nicht weichen,
+  //   duellAb (ab so viel Spannung wird aus einem Stoss ein Duell, Standard DS.stufe.duell), buehneM (Platz um ein Duell, Standard DS.buehneM), bleibt(u) -> true: er bleibt an seiner Sache und muss nicht weichen,
   //   strafeS(karte) -> Sekunden, die eine Strafe das eigene Team kostet, vomPlatz(u) -> bool, spielAnteil() -> 0..1 (fuer "Aufgeben"), ausbruch(e)
   //   (alles ausser saat, ort und frei ist optional). `dt` in dsTakt sind ZUSCHAUERSEKUNDEN.
   function dsNeu(c){
@@ -12659,7 +12659,7 @@
     A.letzte=d.t;
     let s=null;
     const eigen=A.seite===B.seite;
-    if(!eigen&&wehrt&&spannung>=DS.stufe.duell&&dsErlaubt(d,"duell",a,b)&&dsBuehnenLust(d)){
+    if(!eigen&&wehrt&&spannung>=(d.c.duellAb??DS.stufe.duell)&&dsErlaubt(d,"duell",a,b)&&dsBuehnenLust(d)){
       if(!dsGross(d))s=dsDuell(d,a,b,null);
       else { d.wartend.push({a,b,bis:d.t+DS.wartenS}); s=dsTackling(d,a,b); dsMelde(d,"schwelt",a,b,A.name+" und "+B.name+" haben noch eine Rechnung offen."); }
     } else if(wehrt&&spannung>=DS.stufe.rangelei&&dsErlaubt(d,"rangelei",a,b)) s=dsRangelei(d,a,b);
@@ -36365,6 +36365,7 @@
     // GEMEINSAME RAETSEL (27.12., 42-02): eigener Ablauf mit EINEM Raum fuer beide Teams.
     ISPY_GEMEINSAM_SPIEL=ISPY_RUHIG_SPIEL&&ispyGemeinsam();
     ISPY_GEMEINSAM_BILANZ=null;
+    ISPY_DS_BILANZ=null;
     if(ISPY_GEMEINSAM_SPIEL){ ispyGSpiel(art,{BL,NBH,mine,gegner,mineT,gegnerT,layoutVariante}); return; }
     // RAUMWAHL (I-1): je Seite unabhaengig voneinander, s. Kopfkommentar bei
     // ispyWaehleRaum() oben -- echter Standard "Werkstatt" fuer beide Seiten, sofern keine
@@ -36637,6 +36638,9 @@
     // I SPY GEMEINSAM (27.12.): Messhebel true/false, null = Stempel des Kaders. Bilanz des letzten Spiels (Klaus, zu zweit ...).
     ispyGemeinsam:(an)=>{ if(an===true||an===false||an===null)ISPY_GEMEINSAM_EXPLIZIT=an; return ispyGemeinsam(); },
     ispyGemeinsamStand:()=>ISPY_GEMEINSAM_BILANZ?JSON.parse(JSON.stringify(ISPY_GEMEINSAM_BILANZ)):null,
+    // Stoeren, Duell, Beschuetzen (42-03): Messschalter (true/false, null = wie der Umschlag) und Bilanz des letzten Spiels.
+    ispyDirtySport:(an)=>{ if(an===true||an===false||an===null)ISPY_DS_EXPLIZIT=an; return ispyDsAn(); },
+    ispyDirtySportStand:()=>ISPY_DS_BILANZ?JSON.parse(JSON.stringify(ISPY_DS_BILANZ)):null,
     // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
     // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
     // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei
@@ -36730,12 +36734,12 @@
   let ISPY_GEMEINSAM_BILANZ=null;
 
   // ----- ANSCHLUSSSTELLEN fuer Stoeren, Beschuetzen und Pruegeln (Pakete I3 bis I5). -----
-  // Bis dahin tun beide nichts und ziehen keinen Zufall; das alte Schubsen am Doppelmoebel (ispyV2Kontakt) gibt es hier
-  // nicht, weil nie beide Teams am selben Raetsel stehen.
+  // Gefuellt aus dem Dirty-Sport-Baustein (42-03); ohne die Regel ist `ctx.ds` leer, beide tun nichts und ziehen keinen Zufall.
+  // Das alte Schubsen am Doppelmoebel (ispyV2Kontakt) gibt es hier nicht, weil nie beide Teams am selben Raetsel stehen.
   // Je Spieler VOR der Raetselwahl: liefert einen Eingriff (Stoeren oder Beschuetzen, dann raetselt er diesen Zug nicht) oder null.
-  function ispyEingriffWaehle(u,ctx,tick){ return null; }
+  function ispyEingriffWaehle(u,ctx,tick){ return ispyDsWaehle(ctx.ds,u); }
   // Nach allen Wahlen, VOR dem Fortschritt: darf je Plan-Eintrag `mult` (Zeitverlust) und am Zustand `verdraengt` setzen.
-  function ispyEingriffAnwenden(ctx,plan,tick){}
+  function ispyEingriffAnwenden(ctx,plan,tick){ ispyDsAnwenden(ctx.ds,ctx.alle,plan); }
 
   function ispyGSchluessel(u){
     const NA=0.3, ks=ISPY_KNACK.kombiSchluessel;
@@ -36953,6 +36957,7 @@
     const raum0=ispyWaehleRaum(0,mineT);
     const artH=BL>1?{...art,rundenN:NBH}:art;
     for(const u of mineT.concat(gegnerT)){ u.support=0; u.klaus=0; }
+    let ds=null;
     for(let halle=0;halle<BL;halle++){
       const raumName=ISPY_RAUM_FOLGE[(ISPY_RAUM_FOLGE.indexOf(raum0)+halle)%ISPY_RAUM_FOLGE.length];
       const funde=new Map(); if(halle>0)for(const u of mineT.concat(gegnerT))funde.set(u,{f:{...u.funde},r:u.reaktionen});
@@ -36974,7 +36979,10 @@
         const z=ispyZ(u), p=spieler.find(q=>q.n===u.n)||{};
         z.fehl=new Map(); z.aw=kontaktProfil(p,persOf[p.n]||null).aw;
       }
-      const ctx={art:artH, teams:[mineT,gegnerT], alle:mineT.concat(gegnerT), truhen, bilanz, sichtbar:[[],[]], teamgeist:[avg(mineT),avg(gegnerT)]};
+      // Stoeren und Beschuetzen (42-03): erst hier, weil die Figuren ihre Spielerwerte brauchen (ispyV2Start).
+      if(halle===0&&ispyDsAn())ds=ispyDsStart({mineT,gegnerT,seed,zuegeGesamt:BL*artH.rundenN});
+      ispyDsHalle(ds,mineT,gegnerT,halle?ISPY_HALLEN[halle].layout:ISPY_VISUELLES_LAYOUT);
+      const ctx={art:artH, teams:[mineT,gegnerT], alle:mineT.concat(gegnerT), truhen, bilanz, sichtbar:[[],[]], teamgeist:[avg(mineT),avg(gegnerT)], ds};
       for(let tick=0;tick<artH.rundenN;tick++){
         // Ein geloestes Raetsel bleibt `offenBleiben` Zuege offen stehen, dann liegt dort das naechste derselben Art.
         for(const t of truhen)if(t.leer&&tick>t.offenBis){
@@ -36986,14 +36994,18 @@
         const plan=ispyGWaehle(ctx,tick);
         ispyEingriffAnwenden(ctx,plan,tick);
         ctx.sichtbar=ispyGFortschritt(ctx,plan,tick,tick===artH.rundenN-1);
+        ispyDsNach(ctx.ds);
       }
     }
     ISPY_GEMEINSAM_BILANZ={klaus:bilanz.klaus, weitergemacht:bilanz.weitergemacht, zuZweit:bilanz.paare.size, hilfsZuege:bilanz.hilfsZuege,
       fehlversuche:bilanz.fehlversuche, aufgegeben:bilanz.aufgegeben, geoeffnet:bilanz.geoeffnet,
       liegen:Math.round(bilanz.liegen), punkte:bilanz.punkte.slice()};
+    ISPY_DS_BILANZ=ispyDsBilanz(ds);
   }
   // Ticker-Zeile einer gemeinsamen Runde.
   function ispyGTickerZeile(u,r){
+    const szene=ISPY_DS_TEXT.get(r);
+    if(szene)return szene+(r.punkte?" "+u.n+" +"+r.punkte+".":"");
     const vor=r.vorarbeit?" +"+r.vorarbeit+" für Vorarbeit.":"";
     if(r.art==null)return u.n+(r.vorarbeit?" bekommt +"+r.vorarbeit+" für Vorarbeit.":" sucht das nächste Rätsel.");
     const stufe=r.stufe||1, am=ISPY_STUFE_AN[stufe]||"am Fund", was=" ("+(ISPY_ART_LABEL[r.art]||r.art)+", Stufe "+stufe+(r.neben?", Nebenweg":"")+")";
@@ -37004,6 +37016,179 @@
         +(r.klau?" Angefangen hatte "+r.klau+".":"")+" +"+r.punkte;
     if(r.versuch)return u.n+" scheitert "+am+was+": "+(r.grund||r.ereignis)+"."+(r.aufgegeben?" "+u.n+" gibt auf.":"")+vor;
     return u.n+(r.mit?" rätselt mit "+r.mit+" "+am+" weiter.":" rätselt weiter.")+vor;
+  }
+  // ================== I-SPY: STOEREN, DUELL, BESCHUETZEN (27.12.) ==================
+  // Anschluss des Dirty-Sport-Bausteins (20-07) an die gemeinsamen Raetsel (42-02). Konzept: Teil 1, Abschnitte 4 und 6.
+  // Doku: docs/regeln/dirty-sport.md, Abschnitt "I-Spy". Laeuft NUR mit Umschlag `formatByDisciplineId.dirtySport="neu"` UND
+  // gemeinsamen Raetseln; ohne ihn bleibt `ctx.ds` leer und die Rechnung Zeichen fuer Zeichen wie vorher. Zufall nur aus der
+  // eigenen Kette des Kerns. Das Bild dazu (46-15) kommt spaeter; bis dahin erzaehlen die Ticker-Zeilen die Szenen.
+  //  - Eine kleine eigene Uhr: je Zug `zugS` Zuschauersekunden in `schritte` Schritten, mit Laufwegen in Metern.
+  //  - Wer raetselt, bleibt stehen (`bleibt`); wer Streit sucht oder beschuetzt, laeuft und raetselt in dem Zug nicht.
+  //  - KOSTEN in Zuegen und nur einmal: Szenenzeit/4 s, ein sitzender Schubser kostet das Opfer genau einen Zug (mehr nie),
+  //    wer abprallt, verliert einen Zug. Ein Zug, der schon in der Szene verstrichen ist, wird nicht noch einmal berechnet.
+  //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
+  const ISPY_DS=Object.freeze({
+    zugS:4, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:"sehr-selten", duellAb:38
+  });
+  let ISPY_DS_EXPLIZIT=null;
+  function ispyDsAn(){ return ISPY_DS_EXPLIZIT!=null?ISPY_DS_EXPLIZIT:dsAn(); }
+  // Bilanz des letzten gebauten Spiels (nur Sonden und spaetere Anzeige, nie Wertung).
+  let ISPY_DS_BILANZ=null;
+  // Ticker-Zeile einer Runde mit Szene (WeakMap statt Feld an der Runde).
+  const ISPY_DS_TEXT=new WeakMap();
+  // Welche Meldung des Kerns in die Zeile kommt (die erste in dieser Reihenfolge gewinnt).
+  const ISPY_DS_WICHTIG=Object.freeze(["nachtreten","duell-ende","karte","gegenstoss","abschirmen","duell","tackling","rangelei-ende","rangelei","aufhelfen","hilfe","schutz"]);
+
+  function ispyDsStart(o){
+    const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
+    const S={d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
+      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map()};
+    const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
+    const klemm=(x)=>Math.max(-1,Math.min(1,x));
+    const schulde=(u,zuege)=>{
+      const vor=S.vorab.get(u)||0, neu=Math.max(0,zuege-vor);
+      S.vorab.set(u,Math.max(0,vor-zuege));
+      if(neu>0)S.schuld.set(u,(S.schuld.get(u)||0)+neu);
+    };
+    S.schulde=schulde;
+    S.d=dsNeu({
+      saat,
+      ort:(u)=>S.pos.get(u)||{x:0,y:0},
+      frei:(u)=>!S.ansatz.has(u)&&(S.schuld.get(u)||0)<1&&!((S.strafeBis.get(u)||0)>S.zug),
+      // Stoeren lohnt, wenn der andere besser raetselt als man selbst und gerade weit an seinem Raetsel ist.
+      nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)),
+      erlaubt:(art)=>art!=="trick"&&art!=="eigener",
+      haeufigkeit:ISPY_DS.haeufigkeit,
+      duellAb:ISPY_DS.duellAb,
+      dauer:ISPY_DS.dauer,
+      bleibt:(u)=>S.arbeit.has(u),
+      abgelenkt:(u)=>S.arbeit.has(u),
+      muede:(u)=>{ const f=S.d.figuren.get(u); return f?Math.min(1,(f.z.tackling+2*f.z.duell)/8):0; },
+      // Wer gerade geschubst wurde, passt ein paar Zuege lang besser auf: immer denselben zu mobben wird schwaecher.
+      bonus:(u,art)=>(art==="einstecken"||art==="beschuetzen")&&(S.aufpassenBis.get(u)||0)>S.zug?ISPY_DS.aufpassenBonus:0,
+      spielAnteil:()=>S.zug/Math.max(1,S.zuegeGesamt),
+      strafeS:(k)=>k==="platzverweis"?Math.max(0,S.zuegeGesamt-S.zug)*ISPY_DS.zugS:ISPY_DS.zeitstrafeZuege*ISPY_DS.zugS,
+      schiri:(v)=>{ if(v.karte==="zeitstrafe")S.strafeBis.set(v.wer,S.zug+ISPY_DS.zeitstrafeZuege+1); return true; },
+      kosten:(u,{art,sek,verloren})=>schulde(u,art==="tackling"&&verloren?ISPY_DS.stossZuege:sek/ISPY_DS.zugS),
+      melde:(e)=>S.meldungen.push(e),
+      ereignis:(e)=>{
+        S.log.push({zug:S.zug, ...e});
+        if(e.art==="tackling"&&e.ausgang==="sitzt"){
+          const u=S.nachName.get(e.gegen);
+          if(u){ S.aufpassenBis.set(u,S.zug+ISPY_DS.aufpassenZuege+1); S.taeter.set(u,e.wer); }
+        }
+      }
+    });
+    for(const u of mineT.concat(gegnerT)){
+      dsFigur(S.d,u,{name:u.n, seite:u.side, p:kontaktSpielerMap.get(u)});
+      S.nachName.set(u.n,u);
+    }
+    return S;
+  }
+  // Neue Halle: alle kommen von ihrer Seite herein, offene Szenen enden mit der alten Halle.
+  function ispyDsHalle(S,mineT,gegnerT,layout){
+    if(!S)return;
+    S.lay=layout;
+    S.d.szenen.length=0; S.d.helfer.length=0; S.d.wartend.length=0; S.d.wuensche.clear();
+    for(const f of S.d.figuren.values()){ f.benommenBis=S.d.t; f.liegt=false; }
+    S.arbeit.clear(); S.ansatz.clear(); S.vorab.clear();
+    for(const [team,x] of [[mineT,0.8],[gegnerT,ISPY_DS.breiteM-0.8]])
+      team.forEach((u,i)=>S.pos.set(u,{x, y:(i+1)*ISPY_DS.tiefeM/(team.length+1)}));
+  }
+  // Laufen in der Rechnung: zum Wunsch des Kerns (Streit suchen, beschuetzen, ausweichen, Platz machen), sonst zum eigenen
+  // Raetsel. In einer Szene oder benommen steht man. Rueckgabe: war der Weg ein Streitgang, der das Raetseln kostet?
+  function ispyDsLaufen(S,u,h){
+    const d=S.d;
+    if(dsRaus(d,u)||dsSzeneVon(d,u)||dsBenommen(d,u)>0)return false;
+    let w=dsWunsch(d,u);
+    const a=S.arbeit.get(u);
+    // Wer raetselt, bleibt: Ausweichen und Platzmachen zaehlen fuer ihn nicht.
+    if(a&&w&&w.art!=="hin"&&w.art!=="schutz")w=null;
+    // Der Platz am Raetsel: dort, wo das Buehnenbild die Truhe zeigt (Fundort-Lage der Halle, in Metern).
+    const f=a&&S.lay[a.t.idx];
+    const ziel=w?w.punkt:f?{x:f.x*ISPY_DS.breiteM+a.dx, y:(f.y-0.12)*ISPY_DS.tiefeM/0.73}:null;
+    if(!ziel)return false;
+    const o=S.pos.get(u), dx=ziel.x-o.x, dy=ziel.y-o.y, l=Math.hypot(dx,dy);
+    const halt=w&&(w.art==="hin"||w.art==="schutz")?ISPY_DS.stehM:0;
+    if(l>halt+0.01){
+      const k=Math.min(1,ISPY_DS.gehMs*h/l, (l-halt)/l);
+      o.x=Math.max(0,Math.min(ISPY_DS.breiteM,o.x+dx*k));
+      o.y=Math.max(0,Math.min(ISPY_DS.tiefeM,o.y+dy*k));
+    }
+    return !!w&&(w.art==="hin"||w.art==="schutz")&&l>halt+0.01;
+  }
+  // VOR der Raetselwahl (42-02): wer raus ist, sitzt, in einem Duell/einer Rangelei haengt oder unterwegs ist, raetselt nicht.
+  function ispyDsWaehle(S,u){
+    if(!S)return null;
+    const d=S.d;
+    if(dsRaus(d,u))return {art:"raus"};
+    const s=dsSzeneVon(d,u);
+    // Dieser Zug geht in der Szene drauf: beim Abrechnen der Szene (am Ende) nicht noch einmal.
+    if(s&&(s.art==="duell"||s.art==="rangelei")){ S.vorab.set(u,(S.vorab.get(u)||0)+1); S.verloren.set(u,(S.verloren.get(u)||0)+1); return {art:s.art}; }
+    if((S.strafeBis.get(u)||0)>S.zug){ S.verloren.set(u,(S.verloren.get(u)||0)+1); return {art:"zeitstrafe"}; }
+    const w=dsWunsch(d,u);
+    if(w&&(w.art==="hin"||w.art==="schutz")){ S.unterwegs.set(u,(S.unterwegs.get(u)||0)+1); return {art:"unterwegs"}; }
+    return null;
+  }
+  // NACH allen Wahlen, VOR dem Fortschritt (42-02): die Uhr laeuft einen Zug weit, dann wird die verlorene Zeit abgezogen.
+  function ispyDsAnwenden(S,alle,plan){
+    if(!S)return;
+    S.meldungen.length=0;
+    S.arbeit.clear(); S.ansatz.clear();
+    const belegt=new Set();
+    for(const e of plan){
+      if(!e.t)continue;
+      S.arbeit.set(e.u,{t:e.t, dx:belegt.has(e.t)?0.6:-0.6});
+      belegt.add(e.t);
+      if(e.ansatz)S.ansatz.add(e.u);
+    }
+    const h=ISPY_DS.zugS/ISPY_DS.schritte;
+    for(let k=0;k<ISPY_DS.schritte;k++){
+      for(const u of alle)if(ispyDsLaufen(S,u,h)&&S.arbeit.has(u))S.schulde(u,1/ISPY_DS.schritte);
+      dsTakt(S.d,h);
+    }
+    for(const e of plan){
+      const offen=S.schuld.get(e.u)||0;
+      if(offen<=1e-9)continue;
+      const nimm=Math.min(1,offen);
+      if(e.t&&!e.ansatz)e.mult*=1-nimm;
+      else if(e.t){
+        // Beim Oeffnen kostet der Stoss keine Strecke, sondern Ruhe: schlechtere Chance (erst ab einem halben Zug).
+        if(nimm<0.5)continue;
+        e.schubs={rolle:"opfer", ausgang:"treffer", gegner:S.taeter.get(e.u)||""};
+      }
+      S.schuld.set(e.u,offen-nimm);
+      S.verloren.set(e.u,(S.verloren.get(e.u)||0)+nimm);
+    }
+  }
+  // NACH dem Fortschritt: die Szene dieses Zugs kommt in die Ticker-Zeile eines Beteiligten.
+  function ispyDsNach(S){
+    if(!S)return;
+    const rang=(e)=>{ const i=ISPY_DS_WICHTIG.indexOf(e.art); return i<0?99:i; };
+    const belegt=new Set();
+    for(const e of S.meldungen.slice().sort((x,y)=>rang(x)-rang(y))){
+      if(rang(e)===99)continue;
+      const u=[e.ua,e.ub].find(x=>x&&x.runden&&x.runden.length&&!belegt.has(x));
+      if(!u)continue;
+      belegt.add(u);
+      ISPY_DS_TEXT.set(u.runden[u.runden.length-1],e.text);
+      S.zeilen.push({zug:S.zug, text:e.text});
+    }
+    S.zug++;
+  }
+  function ispyDsBilanz(S){
+    if(!S)return null;
+    const zaehl=(art,f)=>S.log.filter(e=>e.art===art&&(!f||f(e))).length;
+    const je=(m)=>Object.fromEntries([...m].map(([u,v])=>[u.n,Math.round(v*100)/100]));
+    return {
+      zuege:S.zug, stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"),
+      duelle:zaehl("duell"), rettungen:zaehl("rettung"), aufgeholfen:zaehl("hilfe")+zaehl("aufhelfen"),
+      karten:S.d.karten.map(k=>({...k})), ermahnungen:[...S.d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0),
+      // Verlorene Zuege je Spieler (Szene, Strafe, Ausfall) und Zuege unterwegs.
+      verloren:je(S.verloren), unterwegs:je(S.unterwegs),
+      verhindert:S.d.verhindert.map(v=>({...v})), ereignisse:S.log.map(e=>({...e})), zeilen:S.zeilen.map(z=>({...z}))
+    };
   }
   // ================== BREAKING WIRD ZUM GAUNTLET (22.09.) ==================
   // s. Kommentar an BUEHNE_ART.breaking.gauntlet fuer Chris' Wortlaut und die Herleitung.
