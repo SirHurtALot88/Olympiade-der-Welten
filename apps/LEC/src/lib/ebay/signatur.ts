@@ -12,7 +12,7 @@ import { EBAY_TOKEN_URL, EbayError } from "./oauth";
  */
 
 const SIGN_KEY = "ebay.signing";
-const KEY_MGMT_URL = "https://api.ebay.com/developer/key_management/v1/signing_key";
+const KEY_MGMT_URL = "https://apiz.ebay.com/developer/key_management/v1/signing_key";
 const APP_SCOPE = "https://api.ebay.com/oauth/api_scope";
 
 type FetchFn = typeof fetch;
