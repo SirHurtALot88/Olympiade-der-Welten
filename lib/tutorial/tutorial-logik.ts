@@ -13,6 +13,7 @@ import {
   isTeamMatchdayLineupSubmitted,
 } from "@/lib/foundation/matchday-lineup-readiness";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import {
@@ -62,7 +63,14 @@ export function istSchrittDelegiert(schritt: TourSchritt, gameState: GameState, 
 
 /** Dauerhaft nicht zu zeigen (KI-Bereich oder Pflicht schon erledigt): zaehlt fuer den Kapitelabschluss als „durch“. */
 export function istSchrittEntfallen(schritt: TourSchritt, u: Pick<TutorialUmfeld, "gameState" | "teamId">): boolean {
-  return istSchrittDelegiert(schritt, u.gameState, u.teamId) || istErledigtLautSpielstand(schritt.erledigt, u.gameState, u.teamId);
+  return (
+    ohneKalenderSchritt(schritt, u.gameState) || istSchrittDelegiert(schritt, u.gameState, u.teamId) || istErledigtLautSpielstand(schritt.erledigt, u.gameState, u.teamId)
+  );
+}
+
+/** Kalender-Schritte gibt es in Spielen ohne Saisonkalender nicht. */
+export function ohneKalenderSchritt(schritt: TourSchritt, gameState: GameState): boolean {
+  return schritt.nurKalender === true && !kalenderFuer(gameState);
 }
 
 export function istSchrittGeeignet(schritt: TourSchritt, u: TutorialUmfeld): boolean {
@@ -124,7 +132,7 @@ export function zaehleErsteSaisonSchritte(gameState: GameState, teamId: string |
   let schritte = 0;
   let kapitel = 0;
   for (const k of KAPITEL.filter((x) => !x.zuletzt)) {
-    const n = k.schritte.filter((s) => !istSchrittDelegiert(s, gameState, teamId)).length;
+    const n = k.schritte.filter((s) => !ohneKalenderSchritt(s, gameState) && !istSchrittDelegiert(s, gameState, teamId)).length;
     if (n > 0) kapitel += 1;
     schritte += n;
   }
@@ -148,7 +156,13 @@ export function istSeitenTourDurchKapitelAbgedeckt(tour: SeitenTour, kapitelFert
   });
 }
 
+/** Die Seiten-Touren, deren Seiten es in diesem Spielstand gibt (mit oder ohne Saisonkalender). */
+export function seitenTourenFuer(gameState: GameState): readonly SeitenTour[] {
+  const hat = kalenderFuer(gameState) != null;
+  return SEITEN_TOUREN.filter((tour) => tour.kalender == null || (tour.kalender === "nur") === hat);
+}
+
 /** Zahl der Seiten-Touren, die dieser Manager noch nicht gesehen hat (Marke am „?“). */
-export function zaehleUngeseheneTouren(gesehen: readonly string[], kapitelFertig: ReadonlySet<string>): number {
-  return SEITEN_TOUREN.filter((t) => !gesehen.includes(t.id) && !istSeitenTourDurchKapitelAbgedeckt(t, kapitelFertig)).length;
+export function zaehleUngeseheneTouren(gesehen: readonly string[], kapitelFertig: ReadonlySet<string>, gameState: GameState): number {
+  return seitenTourenFuer(gameState).filter((t) => !gesehen.includes(t.id) && !istSeitenTourDurchKapitelAbgedeckt(t, kapitelFertig)).length;
 }

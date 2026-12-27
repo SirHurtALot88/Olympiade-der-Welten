@@ -5538,6 +5538,24 @@ export type AnspracheEintrag = {
   versprechen?: "einsaetze" | "rolle" | "vertrag";
 };
 
+export type AnsageMut = "sicher" | "offen" | "mutig";
+
+/** Ansage vor dem Spieltag (lib/ansage/ansage.ts): je Klub und Spieltag höchstens eine; `ergebnis`, `fans`, `team` erst nach der Wertung. */
+export type AnsageEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  art: "disziplin" | "spieler" | "nichts";
+  disciplineId?: string;
+  playerId?: string;
+  mut?: AnsageMut;
+  /** Arena geöffnet: die Wahl steht. */
+  zu?: boolean;
+  ergebnis?: "geklappt" | "schief" | "ohne";
+  fans?: number;
+  team?: number;
+};
+
 export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: string; playerId: string };
 
 /** M9b: `tief` = Spieltage in Folge unter der Schwelle; `seit` ("seasonId:matchdayId") = der Wechselwunsch ist offen. */
@@ -5784,6 +5802,8 @@ export type SeasonState = {
   kabinenWuensche?: KabinenWunsch[];
   /** M7: Ansprachen an Spieler (hoechstens eine je Spieltag und Klub). */
   ansprachen?: AnspracheEintrag[];
+  /** Ansagen vor dem Spieltag, nur die laufende Saison (lib/ansage/ansage.ts). */
+  ansagen?: AnsageEintrag[];
   /** M9: angesetzte Formwochen. */
   formwochen?: FormwocheEintrag[];
   /** M9b: Wechselwuensche nach tiefer Moral (lib/season/menschen/moral-verhalten.ts). */
@@ -5804,6 +5824,8 @@ export type SeasonState = {
   kalender?: { seasonId: string; erledigtBis: number; fertig?: { wocheNr: number; teamIds: string[] } } | null;
   /** ASSISTENT FUER DIE ROUTINE (26.12., P12, `lib/assistent/`): Vorgaben und Wochenbericht je Team; nur Spiele mit Saisonkalender. */
   assistent?: Record<string, AssistentTeamStand> | null;
+  /** DREI KARTEN (P7/P8, `lib/foundation/drei-karten.ts`): je Team, was schon Karte war, damit nichts dauernd wiederkommt. */
+  kartenMerker?: Record<string, KartenMerker> | null;
   /** GELD_PLAN_KOSTEN (26.12., lib/resolve/geld-plan-kosten.ts): Wechselliste der laufenden Saison. */
   geldPlanKosten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** MARKETING_AKTIONEN (26.12., lib/resolve/marketing-aktionen.ts): Wechselliste der laufenden Saison. */
@@ -7345,6 +7367,14 @@ export type AssistentWoche = {
   repariert: Array<{ facilityId: string; kostenC: number }>;
   verlaengert: Array<{ playerId: string; gehaltC: number; saisons: number }>;
   offen: AssistentOffen[];
+};
+
+export type KartenMerker = {
+  seasonId: string;
+  woche: number;
+  vergeben: Partial<Record<"markt" | "mannschaft" | "verein", string>>;
+  /** Kartenschlüssel → Stand, mit dem er zuletzt Karte war. */
+  gezeigt?: Record<string, string>;
 };
 
 export type AssistentTeamStand = {

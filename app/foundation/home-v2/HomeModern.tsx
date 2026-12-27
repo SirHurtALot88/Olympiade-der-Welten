@@ -19,7 +19,7 @@ import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import type { HomeV2ClientProps } from "@/app/foundation/home-v2/home-v2-types";
-import { duelleText, sunText, type LigaZeile, type SpieltagsKarte, type StartseiteDaten } from "@/lib/foundation/startseite-modern";
+import { duelleText, sunText, zonenKlasse, ZONEN_WORT, type LigaZeile, type SpieltagsKarte, type StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import {
   baueZuTun,
   waehleTabellenZeilen,
@@ -936,17 +936,6 @@ function vorstandRang(p: HomeV2ClientProps): number | null {
   const m = /(\d+)/.exec(String(z?.targetValue ?? ""));
   return m ? Number(m[1]) : null;
 }
-
-/** Zonen wie im Saisonstand: Farbstreifen am Rang, gestrichelte Linie dort, wo die Zone wechselt. */
-function zonenKlasse(zone: LigaZeile["zone"], rang: number | null, teams: number): string | null {
-  if (zone === "titel") return "meister";
-  if (zone === "aufstieg") return "auf";
-  if (zone === "abstieg") return "ab";
-  if (zone === "playoff") return rang != null && rang <= teams / 2 ? "relauf" : "rel";
-  return null;
-}
-
-const ZONEN_WORT: Record<string, string> = { auf: "steigt auf", ab: "steigt ab", rel: "Relegation", relauf: "Aufstiegsspiele" };
 
 function Tabelle({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: StartseiteNeu | null }) {
   const vr = vorstandRang(p);

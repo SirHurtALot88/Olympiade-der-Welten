@@ -19,14 +19,16 @@ Chris, 26.12., wörtlich: „Ein Kalender in Wochen statt Tag für Tag? Ja, in W
 - Ein gespielter Spieltag beendet die Pause davor. Wer Spieltag 1 oder den ersten Spieltag der Rückrunde bis zum Ende der Pause sperren will, muss das selbst tun (P4, P5).
 - Nie `seasonState.kalender` direkt lesen und keine neuen `GamePhase`-Werte.
 
-## Drei Karten (P7, `lib/foundation/drei-karten.ts`, nur Auswahl; Anzeige kommt mit P8)
+## Drei Karten (P7, `lib/foundation/drei-karten.ts`; Anzeige auf der Startseite, P8)
 
 `dreiKartenFuer({ gameState, teamId, items, merker })`, `items` aus `buildGameInboxItems`. `null` ohne Kalender.
 
 - Höchstens eine Karte je Bereich: **Markt** (Angebote, Zusage zum Bestätigen, Vorvertrag, Selbstangebot), **Mannschaft** (Kabinen-Briefe, Auflösungswunsch, Trainingswünsche als ein Anliegen), **Verein/Welt** (übrige Briefe, Sponsor, Kredit, Marketing, offene oder geschenkte Truhe).
 - **Außerhalb, melden sich wie bisher:** Pflicht-Briefe, alles, was den Spieltag aufhält (Verletzung, Sperre, ungelesene Zusage), Berichte, Aufstellung und andere Routine. Delegierte Bereiche und KI-Teams bekommen dafür keine Karte.
 - **Der Rest liegt still im Postfach** (`still`); die Auswahl bucht und liest nichts.
-- **Kein Nachrücken:** den `merker` je Team aufheben und zurückgeben. Ein Platz, der in der Woche schon eine Karte hatte, bleibt nach der Antwort leer. P8 muss ihn speichern (raumsicher, je Team), sonst rückt nach jeder Antwort die nächste nach.
+- **Kein Nachrücken:** den `merker` je Team aufheben und zurückgeben. Ein Platz, der in der Woche schon eine Karte hatte, bleibt nach der Antwort leer. Gespeichert je Team in `seasonState.kartenMerker` (`POST /api/karten-merker`).
+- **Nichts kommt dauernd wieder (P8):** was Karte war, merkt `merker.gezeigt` mit seinem Stand. Später wird es nur wieder Karte, wenn sich der Stand ändert (neue Meldung, neue Truhe) oder die Frist jetzt abläuft.
+- **Derby:** eine Woche vorher eine Karte (Verein/Welt) ohne Meldung, nur mit dem Menschen-Teil `derby`.
 - **Reihenfolge je Bereich** (Vorschlag, ungemessen): ablaufende Frist zuerst, dann die Tabelle `RANG` im Modul, bei Angeboten das größere.
 - Die Karte trägt nur den Verweis auf die Meldung. Vor der Wahl zeigt die Anzeige nur Taten (`docs/regeln/ereignisse.md`, 23.12.).
 - Neue Art von Anliegen: in `ausMeldung` eintragen, sonst bleibt sie still im Postfach. Neue Ereignis-Briefe zählen von selbst.
@@ -60,4 +62,28 @@ Ausbau der Delegation, nur Spiele mit Kalender. Der Mensch setzt je Team Grenzen
 - Gleiche Dienste und Phasen-Riegel wie der Mensch (Reparieren also nur im Management-Fenster zwischen den Saisons), nur Wissen aus dessen Dialogen.
 - Grenzfälle bleiben beim Menschen: Gehalt über der Grenze, fremde Angebote, Abschiedsgedanken, Ablehnung, Gehaltsbudget, Apron, „lohnt sich nicht“.
 - Sie läuft nach jedem gewerteten Spieltag und jeder Woche ohne Spiel, **nie beim Klick auf eine Vorgabe** (nur die Trainingsregel wirkt sofort, sie ist umkehrbar). Wer eine Stufe selbst setzt, behält recht, bis der Spieler wieder frisch ist.
-- Anzeige bis P8 bei der Delegation (Einstellungen). Texte aus `assistent-stand.ts` (`erledigtZeilen`, `assistentinSatz`), damit die Startseite dasselbe sagt. Schreibweg `POST /api/assistent`.
+- Anzeige seit P8 auf der Startseite („Deine Woche“, `app/foundation/assistentin/`), nicht mehr in den Einstellungen. Texte aus `assistent-stand.ts` (`assistentinLage`). Schreibweg `POST /api/assistent`.
+
+## Startseite mit Kalender (P8, `app/foundation/start-kalender/`)
+
+Nur Spiele mit Kalender und eigene Teams; alle anderen behalten `HomeModern`. Zwei Sichten: „Start“ (Kalender mit 29 Wochen, nächstes Spiel, die Karten, Assistentin, was läuft, Tabelle) und „Deine Woche“ (Karten groß, Assistentin mit Grenzen). Die eine Kopfzeile trägt Woche und „Weiter“: erst zu den Karten, dann der nächste Schritt; nur Dringendes hält auf (liegengelassene Meldungen nicht). In Wochen ohne Spiel übernimmt die jeweilige Wochenseite, sobald es sie gibt.
+
+## Ansage vor dem Spieltag (P8, 27.12., `lib/ansage/ansage.ts`)
+
+Teil `ansage` der Regel `menschenRegel`, nur neue Spiele mit Kalender. Höchstens eine je Spieltag und Klub, freiwillig. Drei Vorschläge: eine der zwei Disziplinen „holen“ oder „X ist heute der Beste im Team“ (stärkster gesunder Spieler in den zwei Disziplinen, zählt nur bei Aufstellung).
+
+| Lage (Kaderstärke-Rang der Liga) | klappt: Fans / Moral | schief: Fans / Moral |
+|---|---|---|
+| Favorit | +1 / 0 | −3 / −1 |
+| offen (auch „bester Spieler“) | +3 / +1 | −3 / −1 |
+| Außenseiter | +6 / +3 | −4 / −2 |
+
+- Fans = `seasonState.arena[team].stimmung`, Moral je Spieler über `bucheMoral`. **Nie Punkte oder Wertung.** Remis: nichts.
+- Nicht ausnutzbar: gemessen (gebuchte Ergebnisse gegen Ränge) holt der Favorit 79 %, knapp 45 %, der Außenseiter 16 %. Sicher bringt fast nichts, mutig ist im Schnitt ein Minus.
+- Zu ist die Wahl, sobald der Manager eine Arena-Ansicht öffnet oder ein Ergebnis steht. Gezeigt = gebucht: `POST /api/ansage` lehnt ab, wenn die Lage sich geändert hat.
+- KI-Klubs sagen nach Charakter und sparsam an (je Spieltag etwa jeder achte). Die Ansage des Gegners steht in einer Zeile auf der Startseite.
+- Arenabote K09: verfehlte Ansagen (eine von Menschen sicher, höchstens eine von der KI), gehaltene nur bei Außenseiter.
+
+## Einblendung „Die Saison läuft“ (`SaisonLauf.tsx`)
+
+Ist seit dem letzten Besuch eine Woche vergangen, läuft der Kalender sichtbar bis heute. Reine Anzeige (nur im Browser gemerkt), überspringbar per Knopf, Leertaste, Enter oder Esc, aus bei „weniger Bewegung“.
