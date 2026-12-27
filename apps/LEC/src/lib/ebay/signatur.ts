@@ -40,7 +40,8 @@ export function signiereAnfrage(
   const u = new URL(opts.url);
   const created = opts.created ?? Math.floor(Date.now() / 1000);
   const mitDigest = opts.body !== undefined && opts.body.length > 0;
-  const komponenten = [...(mitDigest ? ["content-digest"] : []), "x-ebay-signature-key", "@method", "@path", "@authority"];
+  const mitQuery = u.search.length > 1;
+  const komponenten = [...(mitDigest ? ["content-digest"] : []), "x-ebay-signature-key", "@method", "@path", ...(mitQuery ? ["@query"] : []), "@authority"];
   const liste = `(${komponenten.map((k) => `"${k}"`).join(" ")});created=${created}`;
   const zeilen: string[] = [];
   const headers: Record<string, string> = { "x-ebay-signature-key": schluessel.jwe };
@@ -51,7 +52,8 @@ export function signiereAnfrage(
   }
   zeilen.push(`"x-ebay-signature-key": ${schluessel.jwe}`);
   zeilen.push(`"@method": ${opts.method.toUpperCase()}`);
-  zeilen.push(`"@path": ${u.pathname}${u.search}`);
+  zeilen.push(`"@path": ${u.pathname}`);
+  if (mitQuery) zeilen.push(`"@query": ${u.search}`);
   zeilen.push(`"@authority": ${u.host}`);
   zeilen.push(`"@signature-params": ${liste}`);
   const base = Buffer.from(zeilen.join("\n"), "utf8");
