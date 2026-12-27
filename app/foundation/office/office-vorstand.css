@@ -406,6 +406,10 @@ button.ov-chip:disabled {
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+.ov-ziel p.ov-tipp {
+  font-size: 0.88em;
+  -webkit-line-clamp: 2;
+}
 .ov-ziel p b {
   color: var(--bc-tinte);
   font-weight: 600;

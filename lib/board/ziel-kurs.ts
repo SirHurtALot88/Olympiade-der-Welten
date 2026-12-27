@@ -60,6 +60,8 @@ function istMonotonErreichbar(objectiveId: string): boolean {
     objectiveId === "sport-matchday-medals" ||
     objectiveId === "development-xp-spend" ||
     objectiveId.startsWith("facility-") ||
+    // Pool-Ziele setzen „erfuellt“ nur, wenn es feststeht (Zaehler) oder die Saison vorbei ist.
+    objectiveId.startsWith("pool-") ||
     objectiveId.startsWith("vorstand-") ||
     objectiveId.startsWith("board-")
   );
@@ -73,6 +75,7 @@ function statusIstBeweis(objectiveId: string): boolean {
     objectiveId === "sport-signature-wins" ||
     objectiveId === "sport-matchday-medals" ||
     objectiveId === "sport-upset-avoidance" ||
+    objectiveId.startsWith("pool-") ||
     objectiveId.startsWith("vorstand-") ||
     objectiveId.startsWith("board-")
   );

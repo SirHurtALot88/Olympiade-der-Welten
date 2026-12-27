@@ -40,6 +40,8 @@ export type ZielEntwurf = {
   provisional?: boolean;
   laufzeit?: { vonSaisonNr: number; bisSaisonNr: number };
   ersetzt?: { label: string; weil: string };
+  poolTipp?: string | null;
+  poolStand?: TeamSeasonObjectiveRecord["poolStand"];
 };
 
 export const LIEBLING_ZIEL_ID = "board-lieblingsspieler";
@@ -199,10 +201,10 @@ function istMensch(gameState: GameState, teamId: string): boolean {
   return Boolean(gameState.teams.find((t) => t.teamId === teamId)?.humanControlled);
 }
 
-export function baueLieblingsspielerZiel(gameState: GameState, teamId: string): ZielEntwurf | null {
+export function baueLieblingsspielerZiel(gameState: GameState, teamId: string, auchKi = false): ZielEntwurf | null {
   // KI-Teams: bis zu einer Messung mit 32 KI-Teams (Chris 21.11.) gibt es das Ziel dort gar nicht. Ein Ziel mit Delta 0 wuerde
   // trotzdem als verfehlt/gefaehrdet zaehlen (Druck, GM-Entlassung, KI-Panik); deshalb ist es fuer die KI schlicht nicht vorhanden.
-  if (!istMensch(gameState, teamId)) return null;
+  if (!auchKi && !istMensch(gameState, teamId)) return null;
   const liebling = lieblingFuerSaison(gameState, teamId);
   if (!liebling) return null;
   const imKader = gameState.rosters.some((r) => r.teamId === teamId && r.playerId === liebling.playerId);
@@ -268,9 +270,9 @@ export function vertragslaufzeitGrenze(kaderGroesse: number): number {
   return Math.max(3, Math.ceil(kaderGroesse * VERTRAGSLAUFZEIT_MAX_ANTEIL));
 }
 
-export function baueVertragslaufzeitZiel(gameState: GameState, teamId: string): ZielEntwurf | null {
+export function baueVertragslaufzeitZiel(gameState: GameState, teamId: string, auchKi = false): ZielEntwurf | null {
   // KI-Teams: siehe `baueLieblingsspielerZiel` (neutral bis zur Messung, also gar nicht vorhanden).
-  if (!istMensch(gameState, teamId)) return null;
+  if (!auchKi && !istMensch(gameState, teamId)) return null;
   const nr = saisonNr(gameState);
   if (nr == null || nr < 2) return null;
   const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;

@@ -140,6 +140,20 @@ function Fortschritt({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; 
   }
   if (z.art === "zaehler" && z.zaehler) {
     const { ist, soll } = z.zaehler;
+    if (soll > 10) {
+      return (
+        <>
+          <div className="ov-lauf">
+            <i style={{ width: `${Math.min(100, (ist / soll) * 100)}%` }} />
+          </div>
+          <div className="ov-skala">
+            <span>{ist} geschafft</span>
+            <span>{soll} nötig</span>
+          </div>
+          <p className="ov-rest">{ist >= soll ? "Geschafft" : `Noch ${soll - ist}`}</p>
+        </>
+      );
+    }
     return (
       <>
         <div className="ov-pips">
@@ -296,7 +310,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
         <div>
           <div className="ov-marken">
             <span>
-              {BEREICH_TEXT[z.bereich]} · {z.laufzeitText}
+              {z.bereichText ?? BEREICH_TEXT[z.bereich]} · {z.laufzeitText}
             </span>
             {z.freiwillig ? <i className="is-zu">Freiwillig</i> : null}
             {z.neu ? <i className="is-neu">Neu</i> : null}
@@ -310,6 +324,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
               {text}
             </p>
           ) : null}
+          {z.tipp ? <p className="ov-tipp">Das kannst du tun: {z.tipp}</p> : null}
         </div>
       </div>
       <div className="ov-fehlt">

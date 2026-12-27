@@ -2922,6 +2922,10 @@ export type TeamSeasonObjectiveRecord = {
    * und Status weiter aus dem Generator, aber gegen diese Marke (`lib/board/ziel-tausch-angebote.ts`), nicht gegen die Vorgabe.
    */
   lattenTausch?: { richtung: "rang" | "min"; marke: number; format: "zahl" | "top" | "min"; deltaOk: number; deltaFail: number; rewardCash?: number; /** `vorstandEinZiel`: Vereinbartes, das beim Tausch schon galt. */ verschiebung?: number };
+  /** VORSTAND_ZIEL_POOL (27.12.): „Das kannst du tun“ auf der Zielkarte. */
+  poolTipp?: string | null;
+  /** VORSTAND_ZIEL_POOL: bei der Vergabe festgehaltene Werte (Startwert, Farbe, Gebaeude). */
+  poolStand?: { startWert?: number; achse?: "pow" | "spe" | "men" | "soc"; gebaeudeId?: string; zielStufe?: number } | null;
 };
 
 /**
@@ -5828,6 +5832,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORSTAND_ZIEL_POOL (27.12., lib/resolve/vorstand-ziel-pool.ts): Wechselliste der laufenden Saison. */
+  vorstandZielPool?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ANGEBOTS_TISCH (26.12., lib/resolve/angebots-tisch.ts): Wechselliste der laufenden Saison. */
   angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

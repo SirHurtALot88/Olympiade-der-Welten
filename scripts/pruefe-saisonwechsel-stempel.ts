@@ -166,6 +166,7 @@ import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
 import { draftGehaltSpanneFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { draftLaufzeitFuer } from "@/lib/resolve/draft-laufzeit";
+import { vorstandZielPoolFuer } from "@/lib/resolve/vorstand-ziel-pool";
 import { draftVerhandlungFuer } from "@/lib/resolve/draft-verhandlung";
 import { vertragsPunkteFuer } from "@/lib/resolve/vertrags-punkte";
 import { kiScoutZielFuer } from "@/lib/resolve/ki-scout-ziel";
@@ -626,6 +627,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("entfaltungEinsatz", "entfaltungEinsatz", entfaltungEinsatzFuer(gs, md)),
     z("abbauBremse", "abbauBremse", abbauBremseFuer(gs, md)),
+    z("vorstandZielPool", "vorstandZielPool", vorstandZielPoolFuer(gs, md)),
     z("weltEntwicklung", "weltEntwicklung", weltEntwicklungFuer(gs, md)),
     z("entwicklungsplaetze", "entwicklungsplaetze", entwicklungsplaetzeFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
