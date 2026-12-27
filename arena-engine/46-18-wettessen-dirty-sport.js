@@ -10,7 +10,7 @@
   //    Wert (MOTOREN.wettessen.wert()), nie in die Wuerstchen seines Teams.
   const WE_DS=Object.freeze({
     schritte:24, gehMs:3.0, stehM:0.75, haeufigkeit:0.02, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
-    dauer:Object.freeze({rangelei:Object.freeze([3,5]), duell:Object.freeze([7,9])}),
+    dauer:Object.freeze({rangelei:Object.freeze([3,5]), duell:Object.freeze([9,11])}),
     ausfall:0.8, klau:0.75, impact:1, wiederholung:Object.freeze([1,0.7,0.5]),
     abstandX:1.55, sitzY:1.2, gangY:2.05, endeM:0.8, szeneY:2.45
   });
@@ -71,7 +71,8 @@
       frei:(u)=>!S.gesperrt(u),
       // Stoeren lohnt umso mehr, je staerker der andere isst als man selbst.
       nutzen:(a,b)=>a.side!==b.side?Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60)):-0.5,
-      erlaubt:(art)=>art!=="eigener",
+      // Vor der Pause zwischen zwei Gaengen beginnt nichts Grosses mehr, sonst bliebe das Duell mitten drin stehen.
+      erlaubt:(a)=>{ if(a==="eigener")return false; const rest=(bnBloecke(art)>1?art.blockN:art.rundenN)-bnLokal(art,S.gi); return !(a==="duell"&&rest<4)&&!(a==="rangelei"&&rest<2); },
       haeufigkeit:S.W.haeufigkeit*Math.max(1,Math.min(2,12/Math.max(2,S.liste.length))), rangeleiAb:S.W.rangeleiAb, duellAb:S.W.duellAb,
       duellLust:S.W.duellLust, schutzFrueh:S.W.schutzFrueh, dauer:S.W.dauer,
       spielAnteil:()=>S.gi/Math.max(1,art.rundenN),
@@ -187,7 +188,8 @@
   // <hash-aus> ---------------- Bild (nur Anzeige, liest die festgehaltenen Schritte) ----------------
   // Die Regie ist die des Showcase-Bilds (scDsRegie, 46-17): Schlag, Fallen, Schieben, Abblocken. Hier nur: Ort an der Tafel, Kamera, Zeichnen.
   const WE_DS_ANS=Object.freeze({ans:Object.freeze({a:0.5,b:0.25,c:-0.5,d:0.25})});
-  const WE_DS_ZOOM=Object.freeze({duell:1.8, rangelei:1.6, abschirmen:1.55, tackling:1.4, klau:1.4});
+  const WE_DS_KLAU_S=2.8;
+  const WE_DS_ZOOM=Object.freeze({duell:1.8, rangelei:1.6, abschirmen:1.55, tackling:1.4, klau:1.9});
   const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4}, schiri:null};
   function weDsBild(k,art){
     const S=WE_DS_STAND; if(!S||done||!S.frames.length||!TEILNEHMER.length)return null;
@@ -195,13 +197,16 @@
     const ph=buehneGruppenGroesse>1?Math.min(1,Math.max(0,1-buehneAkt/(art.rundenDauer||1))):1;
     const K=S.W.schritte, x=Math.max(0,Math.min(S.frames.length-1,gi*K+Math.min(K-0.001,ph*K))), i=Math.floor(x);
     const fr={S, a:S.frames[i], b:S.frames[Math.min(S.frames.length-1,i+1)], k:x-i};
+    // Nur das Bild: jeder Schlag des Siegers sitzt sichtbar, damit der Balken des Verlierers in Stufen sinkt (wer gewinnt, bleibt wie gerechnet).
+    for(const r of scDsSzenen(S))if(r.art==="duell"&&r.sieger&&!r.weDs){ r.weDs=true; r.schlaege=r.schlaege.map(h=>h.von===r.sieger?{...h,trifft:true}:h); }
     const rg=scDsRegie(fr,WE_DS_ANS);
     const dt=weDsSt.t==null?0:Math.max(0,Math.min(0.1,buehneT-weDsSt.t)), neu=weDsSt.t==null||buehneT<weDsSt.t||buehneT-weDsSt.t>1.5;
     weDsSt.t=buehneT;
     // Jede Streitszene kommt auf den freien Streifen VOR der Tafel: hinten wuerden Tafel und Tellerstapel die Figuren verdecken.
-    for(const g of rg.gruppen){
+    for(const [gi2,g] of rg.gruppen.entries()){
       const orte=g.teil.map(u=>rg.orte.get(u)); let cy=0; for(const o of orte)cy+=o.y/orte.length;
-      const dy=S.W.szeneY-cy; for(const o of orte)o.y+=dy;
+      const dy=S.W.szeneY+gi2*1.1-cy;   // zwei Szenen zugleich: hintereinander, nicht uebereinander
+      for(const o of orte)o.y+=dy;
     }
     const steht=new Map();
     for(const u of S.liste){
@@ -209,10 +214,9 @@
       const pose=A.pose&&A.pose.pose;
       let z=null;
       if(r)z={x:r.x+r.vx, y:r.y+r.vy, pose:r.pose, zu:r.zu, kipp:r.kipp, blitz:r.blitz, unten:r.unten, geht:r.geht, streit:true};
-      else if(A.fern>0.12||A.trick){
+      else if(A.fern>0.12){
         const q={x:A.x+(B.x-A.x)*fr.k, y:A.y+(B.y-A.y)*fr.k};
-        if(A.trick&&A.fern<=0.12)z={x:q.x, y:q.y-so*0.3, pose:{pose:"angriff",prog:((buehneT*1.3)%1)}, zu:A.pose&&A.pose.zu, kipp:0, klau:true};
-        else z={x:q.x, y:q.y, pose:A.pose, zu:A.pose&&A.pose.zu, kipp:0, geht:Math.hypot(B.x-A.x,B.y-A.y)>0.02||pose==="walk"};
+        z={x:q.x, y:q.y, pose:A.pose, zu:A.pose&&A.pose.zu, kipp:0, geht:Math.hypot(B.x-A.x,B.y-A.y)>0.02||pose==="walk"};
       }
       const alt=weDsSt.ort.get(u);
       if(!z&&(!alt||neu||Math.hypot(alt.x-heim.x,alt.y-heim.y)<0.15)){ weDsSt.ort.delete(u); continue; }
@@ -224,12 +228,23 @@
       const unterwegs=l-v>0.4;
       steht.set(u,{...ziel, x:o.x, y:o.y, pose:unterwegs?null:ziel.pose, geht:unterwegs||!!ziel.geht, ux:unterwegs?dx:null, uy:unterwegs?dyy:null, A});
     }
+    // KLAUEN: beide stehen auf, der Dieb greift ueber die Tafel, der Teller wandert (oder er wird erwischt und zuckt zurueck).
+    const teil=new Set(); for(const gr of rg.gruppen)for(const u of gr.teil)teil.add(u);
+    const klau=S.klaue.find(c=>rg.T>=c.t&&rg.T<c.t+WE_DS_KLAU_S&&!teil.has(c.a)&&!teil.has(c.b));
+    if(klau){
+      const q=rg.T-klau.t, a=S.heim.get(klau.a), b=S.heim.get(klau.b), sa=a.y<0?-1:1, sb=b.y<0?-1:1;
+      const hin=scDsRampe(q,0,0.5)*(1-scDsRampe(q,WE_DS_KLAU_S-0.4,WE_DS_KLAU_S)), ertappt=!klau.gelungen&&q>1.1;
+      const ax=a.x+(b.x-a.x)*0.55*hin, ay=a.y+(sa*(ertappt?1.25:0.7)-a.y)*hin;
+      steht.set(klau.a,{x:ax, y:ay, top:true, zu:klau.b, kipp:ertappt?-0.18*sa:0.12*hin*(b.x>=a.x?1:-1), pose:ertappt?{pose:"treffer",prog:Math.min(0.9,(q-1.1)/0.8)}:{pose:"angriff",prog:0.55*scDsRampe(q,0.3,0.9)}});
+      steht.set(klau.b,{x:b.x, y:b.y+(sb*0.85-b.y)*scDsRampe(q,0.7,1.1)*(1-scDsRampe(q,WE_DS_KLAU_S-0.4,WE_DS_KLAU_S)), top:true, zu:klau.a, kipp:0,
+        pose:q<0.9?{pose:"steh"}:{pose:klau.gelungen?"treffer":"angriff",prog:Math.min(0.9,(q-0.9)/0.8)}});
+      weDsSt.ort.delete(klau.a); weDsSt.ort.delete(klau.b);
+    }
     // Kamera: Duell vor Rangelei vor Abblocken vor Stoss, sonst der Griff zum fremden Teller.
     let blick=null;
     const g=rg.gruppen[0];
     if(g){ const P=rg.orte.get(g.teil[0]), Q=rg.orte.get(g.teil[1]); blick={x:(P.x+Q.x)/2, y:(P.y+Q.y)/2, z:WE_DS_ZOOM[g.art]||1.4}; }
-    const klau=S.klaue.find(c=>rg.T>=c.t&&rg.T<c.t+1.8);
-    if(!blick&&klau){ const h=S.heim.get(klau.b); blick={x:h.x, y:0, z:WE_DS_ZOOM.klau}; }
+    if(!blick&&klau){ blick={x:(S.heim.get(klau.a).x+S.heim.get(klau.b).x)/2, y:0, z:WE_DS_ZOOM.klau}; }
     const kam=weDsSt.kam;
     if(blick){ if(kam.mix<0.05||neu){ kam.x=blick.x; kam.y=blick.y; kam.z=blick.z; } const a=1-Math.exp(-dt*5); kam.x+=(blick.x-kam.x)*a; kam.y+=(blick.y-kam.y)*a; kam.z+=(blick.z-kam.z)*a; }
     kam.mix=Math.max(0,Math.min(1,kam.mix+(blick?dt*2.4:-dt*1.6))); if(neu)kam.mix=blick?1:0;
@@ -237,14 +252,10 @@
     const f=wiP(k,kam.x,kam.y,0.55);
     const fx=Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m));
     const tr=(p)=>[W/2+(p[0]-fx)*zoom, H/2+(p[1]-fy)*zoom];
-    // Unbeteiligte, die auf dem Schirm in der Szene stehen, werden blass.
-    const teil=new Set(); for(const gr of rg.gruppen)for(const u of gr.teil)teil.add(u);
+    // Laeuft eine Szene, werden alle Unbeteiligten blass.
     const blass=new Set();
-    if(teil.size){
-      const ort=(u)=>{ const q=steht.get(u)||S.heim.get(u); return wiP(k,q.x,q.y,0); };
-      const szene=[...teil].map(ort);
-      for(const u of S.liste){ if(teil.has(u))continue; const p=ort(u); if(szene.some(q=>Math.abs(q[0]-p[0])<k.T*0.75&&p[1]>q[1]-k.T*1.1&&p[1]<q[1]+k.T*1.5))blass.add(u); }
-    }
+    if(klau){ teil.add(klau.a); teil.add(klau.b); }
+    if(teil.size)for(const u of S.liste)if(!teil.has(u))blass.add(u);
     return {S, fr, rg, steht, teil, blass, zoom, fx, fy, tr, klau, hoch:new Map()};
   }
   const weDsKameraAn=(B)=>{ if(!B||B.zoom<=1.001)return; ctx.translate(W/2,H/2); ctx.scale(B.zoom,B.zoom); ctx.translate(-B.fx,-B.fy); };
@@ -253,8 +264,10 @@
   // Die Stehenden mit y in [von, bis): von hinten nach vorn.
   function weDsStehende(k,B,von,bis,farben){
     if(!B)return;
-    const liste=[...B.steht].filter(([,o])=>o.y>=von&&o.y<bis).sort((a,b)=>(a[1].x+a[1].y)-(b[1].x+b[1].y));
-    for(const [u,o] of liste){
+    const liste=[...B.steht].filter(([,o])=>!o.top&&o.y>=von&&o.y<bis).sort((a,b)=>(a[1].x+a[1].y)-(b[1].x+b[1].y));
+    for(const [u,o] of liste)weDsFigur(k,B,u,o,farben);
+  }
+  function weDsFigur(k,B,u,o,farben){
       const sicht=wiSicht(u,u.side===1), m=wiMass(u,sicht);
       const s=Math.min(k.fig,k.T*WI.FIGH/Math.max(1,m.unten-m.oben),k.T*WI.FIGB/Math.max(1,m.breit));
       const zu=o.zu&&(B.steht.get(o.zu)||B.S.heim.get(o.zu));
@@ -275,11 +288,10 @@
       try{ zeichneSprite(ctx,sicht,0,-19,true); }finally{ zurueck(); sicht.vizArt=null; sicht.vizArtProg=null; }
       ctx.restore();
       B.hoch.set(u,(m.unten-m.oben)*s);
-    }
   }
   const weDsText=(t,x,y,px,farbe)=>{ ctx.save(); ctx.font="700 "+px+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=px*0.22; ctx.lineJoin="round"; ctx.strokeStyle="rgba(10,8,14,.92)"; ctx.strokeText(t,x,y); ctx.fillStyle=farbe; ctx.fillText(t,x,y); ctx.restore(); };
   // Am Tafelende steht der Schiri; zeigt er eine Karte, haelt er sie hoch. Der Griff zum fremden Teller.
-  function weDsWelt(k,B){
+  function weDsWelt(k,B,farben){
     if(!B)return;
     if(!weDsSt.schiri)weDsSt.schiri={steh:engineBild("../sprites/figuren/__schiri/south-west.png"), pfiff:engineBild("../sprites/figuren/__schiri/pfiff-south.png"),
       gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
@@ -291,9 +303,12 @@
       const hh=k.T*1.35, ww=hh; ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,(n>1?nr:0)*q,0,q,q,p[0]-ww/2,p[1]-hh*0.95,ww,hh);
       const c=karte&&(karte.text==="ROT"?Z.rot:Z.gelb); if(c&&ok(c)){ const ch=hh*0.3, cw=ch*c.naturalWidth/c.naturalHeight; ctx.drawImage(c,p[0]+ww*0.12,p[1]-hh*1.12,cw,ch); } ctx.restore(); }
     const c=B.klau; if(!c)return;
-    const q=B.rg.T-c.t, a=B.S.heim.get(c.a), b=B.S.heim.get(c.b), weit=c.gelungen?scDsRampe(q,0.25,0.9):0.45*scDsRampe(q,0.25,0.6)*(1-scDsRampe(q,0.6,0.9));
-    const x=b.x+(a.x-b.x)*weit, y=b.y*0.42+(a.y*0.6-b.y*0.42)*weit;
-    wiTeller(k,x,y,WI.HOCH+0.1+Math.sin(weit*Math.PI)*0.6,1.25);
+    // Die beiden Klau-Figuren ueber der Tafel, damit die Tellerstapel sie nicht verdecken.
+    for(const [u,o] of [...B.steht].filter(([,o])=>o.top).sort((a,b)=>a[1].y-b[1].y))weDsFigur(k,B,u,o,farben);
+    const q=B.rg.T-c.t, a=B.steht.get(c.a), b=B.S.heim.get(c.b), sb=b.y<0?-1:1;
+    const weg=c.gelungen?scDsRampe(q,0.8,1.8):0.3*scDsRampe(q,0.8,1.05)*(1-scDsRampe(q,1.1,1.5));
+    const x=b.x+(a.x-b.x)*weg, y=sb*0.42+(a.y*0.75-sb*0.42)*weg;
+    wiTeller(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7+(c.gelungen?0.35*weg:0),2);
   }
   // Schilder, Duell-Tafel, Rufe: in Bildschirm-Koordinaten (nach der Kamera).
   function weDsOben(k,B,farben){
@@ -306,14 +321,19 @@
       if(B.blass.has(u))continue;
       const a=schirm(u); zeichneWettessenNameChip(a.x,a.y+11,u.n,farben[u.side===1?1:0]);
     }
-    const d=scDsAnzeige(B.fr,B.rg), bild=weDsSt.schiri||{};
+    const d=scDsAnzeige(B.fr,B.rg), bild=weDsSt.schiri||{}, du=B.rg.duell;
+    if(du&&du.sieger)d.szenen=d.szenen.map(x=>x.art==="duell"&&x.a===du.a&&x.b===du.b&&x.schlaege?{...x,schlaege:x.schlaege.map(h=>h.von===du.sieger?{...h,trifft:true}:h)}:x);
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
+    // Die App setzt die Szene oben unscharf fort; die Duell-Tafel darf darin nicht ein zweites Mal erscheinen.
+    if(du&&cv.dataset)cv.dataset.fortsetzungOhneKopf=String(0.3);
     dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,karten:{gelb:ok(bild.gelb),rot:ok(bild.rot)}});
     for(const [u,o] of B.rg.orte){
       const a=schirm(u);
       if(o.blitz){ ctx.save(); ctx.globalCompositeOperation="lighter"; const R=a.h*0.55, g=ctx.createRadialGradient(a.x,a.y-a.h*0.55,0,a.x,a.y-a.h*0.55,R); g.addColorStop(0,"rgba(255,245,200,.95)"); g.addColorStop(1,"rgba(255,170,60,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(a.x,a.y-a.h*0.55,R,0,6.2832); ctx.fill(); ctx.restore(); }
       if(o.unten)dsSterne(ctx,a.x,a.y-a.h*0.6,30*m,T);
     }
+    if(du)for(const h of du.schlaege){ const q=T-(du.t0+h.t); if(!h.trifft||q<0||q>0.7)continue;
+      const a=schirm(h.an); if(q<0.45)dsStrahlen(ctx,a.x,a.y-a.h*0.6,a.h*0.75,q/0.45); weDsText("TREFFER!",a.x,a.y-a.h-14-20*q,22,"#ff6b5e"); }
     for(const g of B.rg.gruppen)if(g.art==="abschirmen"){
       const a=schirm(g.teil[0]), b=schirm(g.teil[1]), f=scDsRampe(g.q,0.6,1.1);
       if(g.q>0.6&&f<1)dsStrahlen(ctx,(a.x+b.x)/2,a.y-a.h*0.6,a.h*0.8,f);
