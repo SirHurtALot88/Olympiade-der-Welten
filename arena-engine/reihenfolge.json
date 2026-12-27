@@ -777,6 +777,15 @@
       "inhalt": "I-Spy auf der gemalten Iso-Buehne (23.12.): Halle je Kulisse, Fundorte mit zwei Faechern, Figuren, Fortschritt, Schubser nur bei Naehe, Beweistische. Nur Anzeige (hash-aus), Rueckweg ?ispyiso=0."
     },
     {
+      "datei": "46-16-ispy-iso-szenen.js",
+      "anker": "  // <hash-aus> SZENEN DER I-SPY-HALLE",
+      "davor": 0,
+      "disziplinen": [
+        "i-spy"
+      ],
+      "inhalt": "I-Spy: Stoss, Klau, Rettung und Rangelei aus dem Dirty-Sport-Baustein auf der Iso-Halle gestellt. Nur Anzeige (hash-aus)."
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,

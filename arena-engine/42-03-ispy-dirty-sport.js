@@ -30,6 +30,34 @@
     if(!ISPY_DS_GEZEIGT.has(r))ISPY_DS_GEZEIGT.set(r,zug.zeilen[zug.naechste++]);
     return ISPY_DS_GEZEIGT.get(r);
   }
+  // SZENEN FUERS BILD (46-16): je Zug an den Runden-Zeilen der Beteiligten (WeakMap, kein neues Feld, nur Anzeige).
+  const ISPY_DS_SZENEN=new WeakMap();
+  function ispyDsSzenenAnheften(S){
+    if(!S)return;
+    const wer=(n)=>S.nachName.get(n)||null, offen=[];
+    const haengen=(sz)=>{
+      for(const u of [sz.a,sz.b,sz.h]){
+        const r=u&&u.runden&&u.runden[sz.d]; if(!r)continue;
+        let l=ISPY_DS_SZENEN.get(r); if(!l)ISPY_DS_SZENEN.set(r,l=[]);
+        l.push(sz);
+      }
+    };
+    for(const e of S.log){
+      if(e.art==="tackling"&&e.ausgang!=="abgebrochen"){
+        const k=S.log.find(x=>x.art==="klau"&&x.zug===e.zug&&x.wer===e.wer&&x.gegen===e.gegen);
+        offen.push({art:k?"klau":"stoss", d:e.zug, t:e.t, a:wer(e.wer), b:wer(e.gegen), h:null, sitzt:e.ausgang==="sitzt", uebernimmt:!!(k&&k.uebernimmt)});
+      } else if(e.art==="rettung"){
+        offen.push({art:"rettung", d:e.zug, t:e.t, a:wer(e.wer), b:wer(e.gegen), h:wer(e.retter)});
+      }
+    }
+    // Eine Rangelei steht im Protokoll erst am Ende: Anfang aus der Meldung, Ausgang aus dem ersten spaeteren Eintrag desselben Paars.
+    for(const g of S.ringen){
+      const ende=S.log.find(x=>x.art==="rangelei"&&x.zug>=g.zug&&x.wer===g.a.n&&x.gegen===g.b.n);
+      offen.push({art:"rangelei", d:g.zug, t:g.t, a:g.a, b:g.b, h:null, ausgang:ende?ende.ausgang:null, sieger:ende&&ende.sieger?wer(ende.sieger):null});
+    }
+    offen.sort((a,b)=>a.d-b.d||a.t-b.t);
+    for(const sz of offen)if(sz.a&&sz.b&&(sz.art!=="rettung"||sz.h))haengen(sz);
+  }
   // Welche Meldung des Kerns in die Zeile kommt (die erste in dieser Reihenfolge gewinnt).
   const ISPY_DS_WICHTIG=Object.freeze(["klau","nachtreten","duell-ende","karte","gegenstoss","abschirmen","duell","tackling","rangelei-ende","rangelei","aufhelfen","hilfe","schutz"]);
 
@@ -37,7 +65,7 @@
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
     const W=ispyDsWerte();
     const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
-      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map()};
+      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[]};
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
     const schulde=(u,zuege)=>{
@@ -104,6 +132,7 @@
       kosten:(u,{art,sek,verloren})=>schulde(u,art==="tackling"&&verloren?ISPY_DS.stossZuege:sek/ISPY_DS.zugS),
       melde:(e)=>{
         if(e.art==="sucht"){ if(alleinFrage(e.ub))S.kamFrage.set(e.ua,e.ub); else S.kamFrage.delete(e.ua); }
+        if(e.art==="rangelei")S.ringen.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub});
         S.meldungen.push(e);
       },
       ereignis:(e)=>{

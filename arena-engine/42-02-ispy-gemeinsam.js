@@ -348,6 +348,7 @@
       fehlversuche:bilanz.fehlversuche, aufgegeben:bilanz.aufgegeben, geoeffnet:bilanz.geoeffnet,
       liegen:Math.round(bilanz.liegen), punkte:bilanz.punkte.slice()};
     ISPY_DS_BILANZ=ispyDsBilanz(ds);
+    ispyDsSzenenAnheften(ds);
   }
   // Ticker-Zeile einer gemeinsamen Runde.
   function ispyGTickerZeile(u,r){
