@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { AngebotsTischHost } from "@/app/foundation/verhandlung/AngebotsTisch";
 import { scoutBerichtReiterFuer } from "@/lib/scouting/scout-bericht-reiter";
 import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
@@ -39,6 +40,9 @@ import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
 import { useLigaGeldGesehen } from "@/app/foundation/liga-geld/liga-geld-gesehen";
 import { startSchritteStand } from "@/lib/board/start-schritte";
 import SaisonstartSammel from "@/app/foundation/saisonstart/SaisonstartSammel";
+import { aktiveWochenSeite } from "@/app/foundation/saison-woche/wochen-seiten";
+import { abonniereWochenKopf, getWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
+import { WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
@@ -55,6 +59,9 @@ import { TransferlisteDialog } from "@/app/foundation/transferliste/Transferlist
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
+import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
+import { ansageOffen } from "@/lib/ansage/ansage";
+import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import {
   buildTeamShellThemeVars,
@@ -564,6 +571,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   navigateToGameFlowStep,
   navigateToInboxItem,
   markiereInboxGelesen,
+  speichereKartenMerker,
+  speichereAnsage,
+  weiterImKalender,
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
   navigateToTeamPicker,
@@ -581,6 +591,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   arenaAktion,
   marketingAktion,
   saisonstartUebernehmen,
+  openMarketOfferPanel,
   kannVerwaltenAktivesTeam,
   repayLoanEarlyForActiveTeam,
   antworteKiKreditAnfrage,
@@ -1066,11 +1077,59 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // Den Reiter „Office“ aus der Adresse kennt erst der Browser: der Server rendert „Start“, sonst bricht die Hydration.
   const imBrowser = useSyncExternalStore(() => () => {}, () => true, () => false);
   const officeKopf = imBrowser && activeView === "homeV2" && homeV2Tab === "office";
+  // WOCHEN OHNE SPIEL (Preseason, Winterpause, Saisonende): solange eine dran ist, ist ihre Seite die Startseite und die Kopfzeile trägt ihren Weg.
+  const wochenSeite =
+    activeManagerTeamId && kannVerwaltenAktivesTeam && !readMeta.readOnly ? aktiveWochenSeite(gameState, roomContext ? roomLiveState : null) : null;
+  const zeigtWochenSeite = imBrowser && wochenSeite != null && activeView === "homeV2" && homeV2Tab === "overview";
+  const wochenKopfRoh = useSyncExternalStore(abonniereWochenKopf, getWochenKopf, () => null);
+  const wochenKopf = zeigtWochenSeite ? wochenKopfRoh : null;
+  // Startseite mit Kalender (P8, nur neue Spiele): eigenes Team, Reiter „Start“. Sonst bleibt `HomeModern`.
+  const startKalender = useStartKalender({
+    offen: imBrowser && !zeigtWochenSeite && activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam && selectedTeam?.teamId === activeManagerTeamId,
+    gameState,
+    teamId: activeManagerTeamId ?? null,
+    saveId: activeSaveId,
+    roomContext,
+    schreibgeschuetzt: Boolean(readMeta.readOnly) || readMeta.source === "prisma",
+    startseite: homeStartseiteModern,
+    verlauf: seasonV2Verlauf,
+    items: gameInboxItems,
+    weiter: weiterImKalender,
+    speichereMerker: (teamId, merker) => void speichereKartenMerker(teamId, merker),
+    speichereAnsage,
+    wege: {
+      onTrainingModus: (playerId, modus, marke) => setPlayerTrainingMode(playerId, modus, marke),
+      onStatus: (item, status, marke) => antworteInboxStatus(item, status, marke),
+      onKreditAntwort: (anfrageId, antwort) => antworteKiKreditAnfrage(anfrageId, antwort),
+      onAuslandsAntwort: (angebotId, antwort) => antworteAuslandsAngebot(angebotId, antwort),
+      onAngebotAntwort: (angebotId, antwort, betrag) => antworteAngebot(angebotId, antwort, betrag),
+      onEreignisAntwort: (eintragId, optionId) => antworteEreignisBrief(eintragId, optionId),
+      onGelesen: (teamId, itemIds) => void markiereInboxGelesen(teamId, itemIds, true),
+      onPostfach: (item) => {
+        setzePostfachFokus(item.itemId);
+        setFoundationView("inboxV2", setActiveView, { push: true });
+      },
+    },
+    onAnsicht: (ansicht) => setFoundationView(ansicht as FoundationView, setActiveView, { push: true }),
+    onSpieler: (playerId) => openPlayerDrawerById(playerId),
+    onTeam: (teamId) => openTeamProfileById(teamId),
+    onNeuLaden: () => foundationMarketV2ShellHostProps.loadSave(activeSaveId),
+  });
+  // Ansage vor dem Spieltag: wer die Arena öffnet, sieht das Spiel; ab da ist die Wahl zu.
+  const arenaOffen = ["matchdayArena", "battleArena", "disciplineStage"].includes(activeView);
+  useEffect(() => {
+    if (arenaOffen && activeManagerTeamId && kannVerwaltenAktivesTeam && ansageOffen(gameState, activeManagerTeamId)) void speichereAnsage(activeManagerTeamId, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Betreten der Arena bzw. neuem Spieltag
+  }, [arenaOffen, activeManagerTeamId, gameState.matchdayState?.matchdayId]);
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
     bestenKopf
       ? { group: bestenKopf.spieltag != null ? `Spieltag ${bestenKopf.spieltag} ist vorbei` : "Der Spieltag ist vorbei", view: "Die Besten" }
+      : wochenKopf
+      ? { group: wochenKopf.group, view: wochenKopf.view }
+      : startKalender
+      ? startKalender.breadcrumb
       : // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
     ligaDraftTor.aktiv
       ? { group: "Markt", view: "Draft" }
@@ -1439,7 +1498,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 gross: `Woche ${bestenKopf.woche} / ${bestenKopf.wochen.length}`,
                 striche: bestenKopf.wochen.map((w) => `${w.pause ? "is-pause " : ""}${w.nr < bestenKopf.woche ? "is-gespielt" : w.nr === bestenKopf.woche ? "is-jetzt" : ""}`),
               }
-            : null
+            : wochenKopf ?? startKalender?.saisonKopf ?? null
         }
         onNavigate={(view) => {
           if (view === "prize") {
@@ -1473,6 +1532,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           if (saisonstartSchritt) {
             return { label: saisonstartSchritt, title: "Die KI-Klubs stellen ihre Kader auf", statusClass: "is-blocked", onClick: () => {}, busy: true, gesperrt: true };
           }
+          if (wochenKopf) {
+            const { takt } = wochenKopf;
+            return { label: takt.label, title: takt.title, statusClass: takt.gesperrt ? "is-blocked" : "is-ready", onClick: takt.onClick, busy: takt.busy, gesperrt: takt.gesperrt };
+          }
           if (anderesTeamWeiter && anderesStartTeam) {
             // Der Knopf schreibt selbst „Weiter“ davor.
             return { ...anderesTeamWeiter, label: `${anderesStartTeam.kuerzel} ${SCHRITT_NAME[anderesStartTeam.fehlt[0]!]}`, title: eigeneOffenText(startOffenStand), statusClass: "is-ready" };
@@ -1500,6 +1563,24 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
             return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
+          }
+          // Startseite mit Kalender: erst die Karten, dann der nächste Schritt; liegengelassene Meldungen halten ihn nicht auf.
+          if (startKalender?.takt) {
+            const { zuKarten, ...knopf } = startKalender.takt;
+            return { ...knopf, plan: zuKarten ? { ...taktPlan, kritisch: [] } : taktPlan, istGlobal: !zuKarten };
+          }
+          // Außerhalb der Startseite führt „Weiter“ während einer Woche ohne Spiel dorthin zurück, nicht am Block vorbei.
+          if (wochenSeite) {
+            const phase = WOCHEN_PHASE_NAME[wochenSeite.halt.woche.art === "spieltag" ? "preseason" : wochenSeite.halt.woche.art];
+            return {
+              label: `Zur ${phase}`,
+              title: "Diese Woche ist noch nicht abgeschlossen",
+              statusClass: "is-ready",
+              onClick: () => {
+                navigateHomeTab("overview");
+                setFoundationView("homeV2", setActiveView, { push: true });
+              },
+            };
           }
           return { label: globalNextLabel, title: globalNextTitle, statusClass: globalNextStatusClass, onClick: triggerGlobalNext, plan: taktPlan, gesperrt: globalNextDisabled, istGlobal: true };
         })()}
@@ -2303,7 +2384,39 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               vertragsFehler={contractRenewalError ? String(contractRenewalError) : null}
             />
           ) : null}
-          {activeView === "homeV2" ? (() => {
+          {zeigtWochenSeite && wochenSeite && activeManagerTeamId ? (
+            <wochenSeite.Seite
+              gameState={gameState}
+              saveId={activeSaveId}
+              teamId={activeManagerTeamId}
+              source={readMeta.source === "prisma" ? "prisma" : "sqlite"}
+              roomContext={roomContext ?? null}
+              kalender={wochenSeite.kalender}
+              halt={wochenSeite.halt}
+              laden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+              aktionen={{
+                vorstand: vorstandBudgetAktion,
+                saisonstart: saisonstartUebernehmen,
+                saisonstartSelbst: saisonstartSelbstWaehlen,
+                kaufAngebot: openMarketOfferPanel,
+              }}
+              oeffne={{
+                ansicht: (ansicht) => {
+                  if (ansicht !== "merkliste") {
+                    setFoundationView(ansicht as FoundationView, setActiveView, { push: true });
+                    return;
+                  }
+                  // Die Merkliste ist ein Reiter des Scoutings.
+                  setScoutingCenterTab("merkliste");
+                  setActiveView("scoutingCenterV2");
+                  syncFoundationViewInUrl("scoutingCenterV2", "merkliste", null, { push: true });
+                },
+                spieler: (playerId) => openPlayerDrawerById(playerId),
+                team: (teamId) => openTeamProfileById(teamId),
+              }}
+            />
+          ) : null}
+          {activeView === "homeV2" && !zeigtWochenSeite ? (() => {
           // Kredit-Kern (Fog of War): nur für das aktive Manager-Team, nie für
           // ein fremdes Team; die Kredite-Seite liest dieselben Kerne (`lib/finance/kredite-seite-modell.ts`).
           const homeLoanInstallment = activeManagerTeamId
@@ -2416,6 +2529,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 };
               })(),
               onContinue: triggerGlobalNext,
+              startKalender: startKalender?.seite,
               // Alle Home-Schnellsprünge pushen einen History-Eintrag (wie die
               // Sidebar), damit „Zurück" von der Zielseite verlässlich wieder auf
               // Home führt statt auf den zuvor aktiven Tab.
@@ -3685,6 +3799,21 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       </>
       )}
       </FoundationShell>
+      {/* VERHANDLUNGSTISCH: ein Fenster für jede Angebotskarte, geöffnet über `oeffneAngebotsTisch` (`lib/foundation/angebots-tisch-ruf.ts`). */}
+      <AngebotsTischHost
+        sende={async (daten) => {
+          if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") return { success: false, error: "not_available" };
+          const antwort = await fetch("/api/transfermarkt/angebote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, source: readMeta.source, ...daten })),
+          });
+          const ergebnis = await antwort.json();
+          if (daten.aktion === "tisch_zug") await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+          return ergebnis;
+        }}
+        onSpieler={(playerId) => void props.openPlayerProfileById?.(playerId, null, { tab: "overview", push: true })}
+      />
     </main>
     </AbschlussBewertungenProvider>
   );

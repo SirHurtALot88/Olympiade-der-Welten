@@ -221,10 +221,15 @@ export type TeamWriteAction =
   | "leiden_behandlung"
   /** Ansprache an einen eigenen Spieler (26.12., /api/ansprache). */
   | "ansprache"
+  | "ansage"
   /** Fertig für eine Woche ohne Spiel (26.12., /api/kalender/fertig). */
   | "kalender_fertig"
+  /** Winterpause: Bahnen merken, zurueckstellen, Anfragen an die KI geben (27.12., /api/winterpause). */
+  | "winterpause"
   /** Vorgaben an den Assistenten fuer die Routine (26.12., /api/assistent). */
   | "assistent_vorgaben"
+  /** Gezeigte Drei-Karten der Startseite (27.12., /api/karten-merker). */
+  | "karten_merker"
   | "formcards"
   | "formcards_season_regenerate"
   | "lineup_ai_batch_apply"
@@ -255,6 +260,8 @@ export type TeamWriteAction =
   | "ereignis_antwort"
   /** Saisonende-Feier: gesehen-Marke je Manager (29.11.). */
   | "feier_gesehen"
+  /** Großer Abend: den schönsten Moment an die Wand hängen (27.12., /api/saisonende/wand). */
+  | "saisonwand"
   /** Auf-/Abstiegs-Playoff: ein Spiel eines Duells rechnen (22.12.). */
   | "playoff_spiel"
   /** Tutorial: Stand je Manager (13.12.). */

@@ -1,0 +1,370 @@
+"use client";
+
+/**
+ * PRESEASON WOCHE 3: DER KADER STEHT (Skizze saisonwochen-26-12, Bild 2). Kapitän wählen; Dauerkarten, Training und Gesicht
+ * des Klubs liegen mit Vorschlag bereit und gelten auch ohne Klick, sobald die Woche endet. Geschrieben wird über die
+ * Saisonstart-Wahlen (`saisonstart-wahlen.ts`); danach schließt das Fenster.
+ */
+import { useMemo, useState } from "react";
+
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
+import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
+import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
+import { dauerkartenFuer, holeArenaStand } from "@/lib/arena/arena-stand";
+import { DAUERKARTEN_LABEL, DAUERKARTEN_STUFEN } from "@/lib/arena/arena-modell";
+import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
+import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
+import {
+  saisonstartEmpfehlung,
+  saisonstartStand,
+  saisonstartStandText,
+  type SaisonstartEmpfehlung,
+  type SaisonstartWahl,
+} from "@/lib/foundation/saisonstart-wahlen";
+import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
+import { gewaehltesAushaengeschild, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
+import { marketingBotschafterKandidaten } from "@/lib/marketing/marketing-team";
+import { gespeicherterKapitaen, KAPITAEN_AUTO_QUELLE, kapitaensProfilVon, kapitaensVizeVorschlag, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
+import { KAPITAENS_ROLLEN_NAME, KAPITAENS_WIRKUNGEN } from "@/lib/morale/kapitaens-profil-rechner";
+import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
+
+import { c } from "./gemeinsam";
+import "./preseason.css";
+
+const TRAINING: Array<{ modus: PlayerTrainingMode; titel: string; satz: string }> = [
+  { modus: "leicht", titel: "Leicht", satz: "schont" },
+  { modus: "mittel", titel: "Mittel", satz: "ausgewogen" },
+  { modus: "hart", titel: "Hart", satz: "bringt mehr, macht müde" },
+];
+
+const OPT = { kaderSteht: true };
+
+/** Bis zu drei Kandidaten für die Binde: der Vorschlag, sein Vize und der beste Ersatz für den Vorschlag. */
+function kandidatenFuerBinde(gameState: GameState, teamId: string): Player[] {
+  const erster = kapitaensVorschlag(gameState, teamId);
+  if (!erster) return [];
+  const zweiter = kapitaensVorschlag(gameState, teamId, { ohneSpielerId: erster.kapitaen.id });
+  const gewaehlt = gespeicherterKapitaen(gameState, teamId)?.playerId;
+  const gewaehltSpieler = gewaehlt ? gameState.players.find((p) => p.id === gewaehlt) : null;
+  const liste = [erster.kapitaen, erster.vize, zweiter?.kapitaen, zweiter?.vize, gewaehltSpieler].filter((p): p is Player => Boolean(p));
+  return [...new Map(liste.map((p) => [p.id, p])).values()].slice(0, 3);
+}
+
+export default function KaderStehtWoche(props: WochenSeitenProps) {
+  const { gameState, teamId, saveId, source, roomContext, laden, halt, aktionen, oeffne } = props;
+  const [laeuft, setLaeuft] = useState(false);
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const fertig = useWochenFertig({ saveId, teamId, source, laden });
+
+  const stand = (art: SaisonstartWahl) => saisonstartStand(gameState, teamId, art, OPT);
+  const binde = stand("kapitaen");
+  const karten = useMemo(() => kandidatenFuerBinde(gameState, teamId), [gameState, teamId]);
+  const vorschlag = useMemo(() => kapitaensVorschlag(gameState, teamId), [gameState, teamId]);
+  const eigeneWahl = gespeicherterKapitaen(gameState, teamId);
+  const gewaehlt = eigeneWahl && eigeneWahl.source !== KAPITAEN_AUTO_QUELLE ? eigeneWahl.playerId : null;
+  const dauerkarte = holeArenaStand(gameState, teamId).dauerkarten;
+  const kartenVorschlag = saisonstartEmpfehlung(gameState, teamId, "dauerkarten");
+  const gesichtWahl = gewaehltesAushaengeschild(gameState, teamId)?.playerId ?? null;
+  const gesichtTipp = kiAushaengeschild(gameState, teamId);
+  const gesichter = useMemo(() => {
+    const alle = marketingBotschafterKandidaten(gameState, teamId);
+    return [...alle].sort((a, b) => Number(b.playerId === gesichtTipp) - Number(a.playerId === gesichtTipp) || b.zusatz - a.zusatz).slice(0, 3);
+  }, [gameState, teamId, gesichtTipp]);
+  const spielerVon = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
+  const kader = gameState.rosters.filter((r) => r.teamId === teamId).map((r) => spielerVon.get(r.playerId)).filter((p): p is Player => Boolean(p));
+  const haeufigster = TRAINING.map((t) => t.modus).sort((a, b) => kader.filter((p) => (p.trainingMode ?? "mittel") === b).length - kader.filter((p) => (p.trainingMode ?? "mittel") === a).length)[0]!;
+  const portraet = (id: string) => {
+    const p = spielerVon.get(id);
+    return getPlayerPortraitBrowserUrl(id, p?.portraitUrl, p?.portraitPath);
+  };
+
+  const angebot = angeboteAnVerkaeufer(gameState, teamId)
+    .filter((a) => a.status === "offen")
+    .sort((a, b) => b.betrag - a.betrag)[0] ?? null;
+
+  const schreibe = async (empfehlung: SaisonstartEmpfehlung) => {
+    setLaeuft(true);
+    setMeldung(null);
+    const antwort = await aktionen.saisonstart(empfehlung, teamId);
+    if (!antwort.ok) setMeldung(antwort.meldung || "Das hat nicht geklappt.");
+    setLaeuft(false);
+    return antwort.ok;
+  };
+
+  const post = async (url: string, body: Record<string, unknown>) => {
+    const antwort = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(withRoomContextBody({ saveId, teamId, activeManagerTeamId: teamId, source, ...body }, roomContext ?? readFoundationRoomContextFromLocation())),
+    });
+    return antwort.ok;
+  };
+
+  /** Härte für den ganzen Kader setzen (nur wer abweicht), danach bestätigen. */
+  const setzeTraining = async (modus: PlayerTrainingMode) => {
+    setLaeuft(true);
+    setMeldung(null);
+    try {
+      for (const spieler of kader) {
+        if ((spieler.trainingMode ?? "mittel") === modus) continue;
+        if (!(await post("/api/training", { playerId: spieler.id, trainingMode: modus }))) throw new Error("training");
+      }
+      if (!(await post("/api/training", { bestaetigen: true }))) throw new Error("bestaetigen");
+    } catch {
+      setMeldung("Das Training ließ sich nicht setzen.");
+    } finally {
+      await laden();
+      setLaeuft(false);
+    }
+  };
+
+  /** Liegengebliebene Vorschläge übernehmen, damit nach der Woche nichts davon noch einmal gefragt wird. */
+  const uebernimm = async () => {
+    const arten: SaisonstartWahl[] = ["kapitaen", "dauerkarten", "training", "botschafter", "werbesatz", "praemien"];
+    for (const art of arten) {
+      if (stand(art) !== "offen") continue;
+      const empfehlung = saisonstartEmpfehlung(gameState, teamId, art);
+      if (empfehlung && !(await schreibe(empfehlung))) return false;
+    }
+    return true;
+  };
+
+  const bindeOffen = binde === "offen" && karten.length > 0;
+  const vereinArten: SaisonstartWahl[] = ["dauerkarten", "training", "botschafter"];
+  const vereinStaende = vereinArten.map(stand);
+  const aufgaben: WochenAufgabe[] = [
+    {
+      id: "kapitaen",
+      titel: "Kapitän",
+      hinweis: bindeOffen && vorschlag ? `Vorschlag: ${vorschlag.kapitaen.name}` : saisonstartStandText(gameState, teamId, "kapitaen"),
+      stand: bindeOffen ? "offen" : "erledigt",
+      kurz: "Kapitän",
+      oeffnen: () => document.querySelector<HTMLButtonElement>("#dpre-binde button")?.focus(),
+    },
+    {
+      id: "verein",
+      titel: "Dauerkarten, Training, Gesicht",
+      hinweis: vereinStaende.includes("offen") ? "Vorschläge liegen bereit" : "steht",
+      stand: vereinStaende.includes("offen") ? "frei" : "erledigt",
+    },
+  ];
+
+  const bieter = angebot?.kaeuferTeamId ? gameState.teams.find((t) => t.teamId === angebot.kaeuferTeamId) : null;
+  const angebotName = angebot ? (spielerVon.get(angebot.playerId)?.name ?? "deinen Spieler") : "";
+  const antworte = async (aktion: "annehmen" | "ablehnen") => {
+    if (!angebot) return;
+    setLaeuft(true);
+    setMeldung(null);
+    if (!(await post("/api/transfermarkt/angebote", { angebotId: angebot.id, aktion }))) setMeldung("Das hat nicht geklappt.");
+    await laden();
+    setLaeuft(false);
+  };
+
+  const vizeName = gewaehlt
+    ? gespeicherterKapitaen(gameState, teamId)?.vizePlayerName
+    : vorschlag
+      ? kapitaensVizeVorschlag(gameState, teamId, vorschlag.kapitaen.id)?.name
+      : null;
+
+  return (
+    <WochenSeite
+      kontext={props}
+      aufgaben={aufgaben}
+      fertigHinweis="das Fenster schließt, dann Spieltag 1"
+      nichtsTun={{
+        bild: assistentinPortrait(gameState),
+        satz: `Dauerkarten, Training und Gesicht: dann gelten meine Vorschläge.${angebot ? ` ${angebotName} bleibt bei uns.` : ""}`,
+      }}
+      vorFertig={() => uebernimm()}
+      kiKnopf={
+        bindeOffen
+          ? {
+              onClick: () =>
+                void (async () => {
+                  if (await uebernimm()) await fertig.melde(halt.woche.nr, true);
+                })(),
+              gesperrt: laeuft || fertig.laeuft,
+            }
+          : null
+      }
+      spaltenRaster="minmax(0, 1fr)"
+      spalte={
+        angebot ? (
+          <section className="dpre-letzte">
+            <h3>Letzte Gelegenheit</h3>
+            <div className="dpre-letzte__kopf">
+              <OptimizedMediaImage className="dpre-mini" src={portraet(angebot.playerId)} alt="" fallbackLabel="" />
+              <div>
+                <b>
+                  {bieter ? (
+                    <>
+                      <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /> {bieter.name}
+                    </>
+                  ) : (
+                    "Ein Klub von außen"
+                  )}{" "}
+                  bietet {c(angebot.betrag)} für {angebotName}
+                </b>
+                <small>Danach ist das Fenster bis zum Winter zu.</small>
+              </div>
+            </div>
+            <div className="dpre-knoepfe is-reihe">
+              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte("annehmen")}>
+                {c(angebot.betrag)} annehmen
+              </button>
+              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => oeffne.ansicht("inboxV2")}>
+                Verhandeln
+              </button>
+              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte("ablehnen")}>
+                Absagen
+              </button>
+            </div>
+          </section>
+        ) : null
+      }
+    >
+      <div className="dpre-kaderraster">
+        <section className="dwo-t dpre-binde" id="dpre-binde" data-testid="preseason-binde">
+          <header>
+            <h2>Wer trägt die Binde?</h2>
+            <small>gilt für die ganze Saison{vizeName ? `, Vize wird ${vizeName}` : ""}</small>
+          </header>
+          <div className="dpre-captains">
+            {karten.map((spieler) => {
+              const profil = kapitaensProfilVon(gameState, teamId, spieler);
+              const staerkste = [...profil.wirkungen].sort((a, b) => b.stufe - a.stufe)[0];
+              const gut = staerkste && staerkste.stufe > 0 ? KAPITAENS_WIRKUNGEN.find((w) => w.key === staerkste.key)?.gut : null;
+              return (
+                <button
+                  key={spieler.id}
+                  type="button"
+                  className={`dpre-captain${gewaehlt === spieler.id ? " is-gewaehlt" : ""}`}
+                  disabled={laeuft || binde === "entfaellt"}
+                  onClick={() =>
+                    void schreibe({
+                      art: "kapitaen",
+                      kapitaenId: spieler.id,
+                      vizeId: kapitaensVizeVorschlag(gameState, teamId, spieler.id)?.id ?? null,
+                      kurz: spieler.name,
+                      grund: "",
+                    })
+                  }
+                >
+                  <OptimizedMediaImage className="dpre-portrait" src={portraet(spieler.id)} alt={spieler.name} fallbackLabel={spieler.name} />
+                  <span>
+                    {vorschlag?.kapitaen.id === spieler.id ? <em>Vorschlag</em> : null}
+                    <b>{spieler.name}</b>
+                    <small>{gut ? `${gut.charAt(0).toUpperCase()}${gut.slice(1)}` : KAPITAENS_ROLLEN_NAME[profil.rolle]}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="dpre-drei-kaesten">
+          <section className="dwo-t" data-testid="preseason-dauerkarten">
+            <header>
+              <h2>Dauerkarten</h2>
+            </header>
+            {stand("dauerkarten") === "entfaellt" ? (
+              <p className="dpre-fertig">Diese Saison ohne Dauerkarten-Wahl.</p>
+            ) : (
+              <>
+                <div className="dpre-wahlreihe">
+                  {DAUERKARTEN_STUFEN.map((stufe) => (
+                    <button
+                      key={stufe}
+                      type="button"
+                      aria-pressed={dauerkarte?.stufe === stufe}
+                      className={!dauerkarte && kartenVorschlag?.art === "dauerkarten" && kartenVorschlag.stufe === stufe ? "is-tipp" : undefined}
+                      disabled={laeuft}
+                      onClick={() => void schreibe({ art: "dauerkarten", stufe, kurz: DAUERKARTEN_LABEL[stufe], grund: "" })}
+                    >
+                      <b>{DAUERKARTEN_LABEL[stufe]}</b>
+                      <small>+{c(dauerkartenFuer(gameState, teamId, stufe).geld)} sofort</small>
+                    </button>
+                  ))}
+                </div>
+                <p className="dpre-hinweis">Plätze, die vorab weggehen. Geld sofort, dafür weniger an der Tageskasse.</p>
+              </>
+            )}
+          </section>
+
+          <section className="dwo-t" data-testid="preseason-training">
+            <header>
+              <h2>Training</h2>
+            </header>
+            {stand("training") === "entfaellt" ? (
+              <p className="dpre-fertig">Das Training regelt deine Assistentin.</p>
+            ) : (
+              <>
+                <div className="dpre-wahlreihe">
+                  {TRAINING.map((t) => (
+                    <button
+                      key={t.modus}
+                      type="button"
+                      aria-pressed={stand("training") === "erledigt" && haeufigster === t.modus}
+                      className={stand("training") === "offen" && haeufigster === t.modus ? "is-tipp" : undefined}
+                      disabled={laeuft}
+                      onClick={() => void setzeTraining(t.modus)}
+                    >
+                      <b>{t.titel}</b>
+                      <small>{t.satz}</small>
+                    </button>
+                  ))}
+                </div>
+                <p className="dpre-hinweis">Für den ganzen Kader. Einzelne Spieler kannst du jederzeit ändern.</p>
+              </>
+            )}
+          </section>
+
+          <section className="dwo-t" data-testid="preseason-gesicht">
+            <header>
+              <h2>Gesicht des Klubs</h2>
+            </header>
+            {stand("botschafter") === "entfaellt" || !gesichter.length ? (
+              <p className="dpre-fertig">Diese Saison ohne Wahl.</p>
+            ) : (
+              <>
+                <div className="dpre-gesichter">
+                  {gesichter.map((k) => (
+                    <button
+                      key={k.playerId}
+                      type="button"
+                      aria-pressed={gesichtWahl === k.playerId}
+                      className={!gesichtWahl && gesichtTipp === k.playerId ? "is-tipp" : undefined}
+                      disabled={laeuft || Boolean(gewaehltesAushaengeschild(gameState, teamId)?.gesperrt)}
+                      onClick={() => void schreibe({ art: "botschafter", playerId: k.playerId, kurz: spielerVon.get(k.playerId)?.name ?? "", grund: "" })}
+                    >
+                      <OptimizedMediaImage className="dpre-portrait" src={portraet(k.playerId)} alt="" fallbackLabel="" />
+                      <b>{spielerVon.get(k.playerId)?.name ?? k.playerId}</b>
+                    </button>
+                  ))}
+                </div>
+                <p className="dpre-hinweis">Wirbt für euch und lockt Fans.</p>
+              </>
+            )}
+          </section>
+        </div>
+
+        <footer className="dpre-fuss">
+          <span>
+            Werbegeld: {saisonstartStandText(gameState, teamId, "werbesatz")}. Prämien: {saisonstartStandText(gameState, teamId, "praemien")}.
+          </span>
+          <button type="button" className="dwo-kn" onClick={() => aktionen.saisonstartSelbst("werbesatz")}>
+            Ändern
+          </button>
+          <button type="button" className="dwo-kn dpre-alle" disabled={laeuft} onClick={() => void uebernimm()}>
+            Alle Vorschläge übernehmen
+          </button>
+        </footer>
+        {meldung ? <p className="dwo-fehler">{meldung}</p> : null}
+      </div>
+    </WochenSeite>
+  );
+}

@@ -224,6 +224,8 @@ export default function FoundationBattleArenaHost({
     disziplinName?: string | null;
     /** Gebuchte Vierergruppe (Reihenfolge der Buchung), nur beim Pod -- Quelle fuer Kopf und Vorstellung. */
     podTeamIds?: string[] | null;
+    /** Keines der Teams gehört dem Betrachter (Aufstiegsspiele als Zuschauer): kein „Dein Team“, beide Seiten als Spanne. */
+    zuschauer?: boolean;
     /** Regieleiste (Ort, drei Schritte, Mitspieler, "Du steuerst"). */
     regie?: ArenaRegie | null;
     disziplinNr?: number;
@@ -1512,7 +1514,7 @@ export default function FoundationBattleArenaHost({
     const vorraumTeams = baueVorraumTeams({
       gameState,
       teamIds: vorraumTeamIds,
-      ownTeamId: eigenesTeamId,
+      ownTeamId: spieltag.zuschauer ? "" : eigenesTeamId,
       disciplineId: disziplin,
     });
     const kaderFehlt = keinHeimKader || keinGastKader;
@@ -1630,7 +1632,7 @@ export default function FoundationBattleArenaHost({
             <ArenaVorstellungAusSpielstand
               gameState={gameState}
               teamIds={vorraumTeamIds}
-              ownTeamId={eigenesTeamId}
+              ownTeamId={spieltag.zuschauer ? "" : eigenesTeamId}
               disciplineId={disziplin}
               matchdayId={gameState.matchdayState?.matchdayId ?? null}
               attributeSheets={boegenImVorraum}

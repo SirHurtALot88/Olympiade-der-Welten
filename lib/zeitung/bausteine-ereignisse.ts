@@ -5,11 +5,12 @@
  * passiert ist:
  *   K01 Sensation, K02 Absturz (`lib/season/sensation.ts`), K03 Fortsetzung (greift eine frühere Ausgabe auf),
  *   K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten,
- *   K08 Serie eines Spielers.
+ *   K08 Serie eines Spielers, K09 Ansage vor dem Spieltag (`lib/ansage/ansage.ts`).
  *
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
  */
+import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
@@ -522,6 +523,75 @@ function k08Spielerserie({ lage, eigene }: Umfeld): Kandidat[] {
   ];
 }
 
+/**
+ * K09: die Ansagen vor dem Spieltag (`lib/ansage/ansage.ts`). Eine verfehlte Ansage kommt in die Zeitung, die eines Menschen
+ * sicher (vorher versprochen: „geht es schief, steht es morgen in der Zeitung“). Eine gehaltene nur, wenn sie mutig war.
+ */
+function k09Ansage({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const faelle = ansageEintraege(gs)
+    .filter((e) => e.matchdayId === lage.tag.matchdayId && e.art !== "nichts" && eigene(e.teamId))
+    .map((e) => ({ e, K: klub(lage, e.teamId), ergebnis: ansageErgebnis(gs, e) }));
+  const gewicht = (f: (typeof faelle)[number]) => (f.K.mensch ? 2 : 0) + (f.e.mut === "mutig" ? 1 : 0);
+  const sortiertNachGewicht = (liste: typeof faelle) => [...liste].sort((a, b) => gewicht(b) - gewicht(a) || a.K.id.localeCompare(b.K.id));
+  // Höchstens zwei verfehlte, davon höchstens eine von der KI: sonst füllt sich die Ausgabe mit demselben Satz.
+  const verfehlt = sortiertNachGewicht(faelle.filter((f) => f.ergebnis === "schief"));
+  const schief = [...verfehlt.filter((f) => f.K.mensch), ...verfehlt.filter((f) => !f.K.mensch).slice(0, 1)].slice(0, 2);
+  const gehalten = sortiertNachGewicht(faelle.filter((f) => f.ergebnis === "geklappt" && f.e.mut === "mutig")).slice(0, 1);
+  return [...schief, ...gehalten].flatMap(({ e, K, ergebnis }, i): Kandidat[] => {
+    const P = e.art === "spieler" && e.playerId ? lage.saison.spieler(e.playerId) : null;
+    if (e.art === "spieler" && !P) return [];
+    const dz = e.disciplineId ? lage.saison.disziplinName(e.disciplineId) : null;
+    const daneben = ergebnis === "schief";
+    return [
+      {
+        z: i ? "K09b" : "K09",
+        rubrik: "Angesagt",
+        plaetze: ["C", "E", "G"],
+        punkte: daneben ? (K.mensch ? 66 : 42) : 55,
+        ereignis: true,
+        pflicht: daneben && K.mensch && i === 0,
+        klubs: [K.id],
+        spieler: P ? [P.id] : [],
+        baue: () => {
+          if (P) {
+            return {
+              titel: lage.w(`K09s${i}`, [satz`Falscher Held: ${P.n}.`, satz`${P.n} sollte es richten.`]),
+              text: [satz`${K.Nom} ${K.v("hatte", "hatten")} ${P.n} vorher als Besten des Tages angekündigt. Am Ende war jemand anders vorn.`],
+              bild: P.bild,
+            };
+          }
+          const name = dz!.name;
+          if (!daneben) {
+            return {
+              titel: lage.w(`K09g${i}`, [satz`Den Mund voll genommen und geliefert.`, satz`${K.Nom} ${K.v("hat", "haben")} es angesagt.`]),
+              text: [satz`„Heute holen wir ${name}“, hieß es vorher ${K.bei}, und das als Außenseiter. Genau so kam es.`],
+              bild: K.bild,
+            };
+          }
+          const nachsatz =
+            e.mut === "sicher"
+              ? satz` Dabei galt man dort als Favorit.`
+              : e.mut === "mutig"
+                ? lage.w(`K09n${i}`, [satz` Als Außenseiter war das auch gewagt.`, satz` Die Werte hatten von Anfang an für andere gesprochen.`])
+                : satz``;
+          return {
+            titel: lage.w(`K09d${i}`, [satz`Große Klappe, nichts dahinter.`, satz`${K.Nom} ${K.v("nimmt", "nehmen")} den Mund zu voll.`, satz`Angesagt und leer ausgegangen.`]),
+            text: [
+              lage.w(`K09x${i}`, [
+                satz`„Heute holen wir ${name}“, hieß es vorher ${K.bei}. Daraus wurde nichts.${nachsatz}`,
+                satz`${K.Nom} ${K.v("hatte", "hatten")} ${name} angesagt. Geholt hat es jemand anders.${nachsatz}`,
+                satz`Vor dem Spieltag klang es ${K.bei} noch ganz sicher: ${name} gehört uns. Am Abend war davon nichts übrig.${nachsatz}`,
+              ]),
+            ],
+            bild: K.bild,
+          };
+        },
+      },
+    ];
+  });
+}
+
 /** Die Ereignis-Bausteine einer Lage. `mitAndererLiga`: die andere Liga hat keine eigene Lage, ihr Größtes kommt hier mit. */
 export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandidat[] {
   const umfeld: Umfeld = {
@@ -533,5 +603,5 @@ export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandida
   // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
   const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
   const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
-  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie].flatMap((f) => f(umfeld))];
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage].flatMap((f) => f(umfeld))];
 }

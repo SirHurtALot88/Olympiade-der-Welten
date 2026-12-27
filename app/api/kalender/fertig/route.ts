@@ -9,6 +9,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { meldeKalenderFertig } from "@/lib/season/kalender-halt";
+import { fuehreWochenWirkungAus } from "@/lib/season/wochen-wirkungen";
 
 type FertigBody = {
   saveId?: string;
@@ -74,6 +75,14 @@ export async function POST(request: Request) {
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.grund, meldung: ergebnis.meldung }, { status: 409 });
 
     persistence.saveSingleplayerState(saveId, ergebnis.gameState);
+    // Was beim Ende der Woche passiert (Klubs antworten usw.). Ein Fehlschlag darf die beendete Woche nicht zuruecknehmen.
+    if (ergebnis.weiter) {
+      try {
+        await fuehreWochenWirkungAus({ saveId, persistence, woche: ergebnis.woche });
+      } catch (error) {
+        console.warn("[kalender] Wirkung der Woche uebersprungen:", error);
+      }
+    }
     // Der Assistent (P12) arbeitet fuer die naechste Woche, sobald sie beginnt, sonst fuer das Team, das gerade fertig meldet.
     // Ein Fehlschlag darf das gemeldete „Fertig“ nicht zuruecknehmen.
     if (body.fertig !== false) {
@@ -88,7 +97,7 @@ export async function POST(request: Request) {
       teamId,
       action: "kalender_fertig",
       eventType: "save_updated",
-      affectedViews: ["home"],
+      affectedViews: ["home", "team", "market", "inbox"],
       dryRun: false,
       success: true,
     });

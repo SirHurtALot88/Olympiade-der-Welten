@@ -1302,3 +1302,44 @@ export default function VerhandlungsTisch(props: TischProps) {
     </div>
   );
 }
+
+/**
+ * DIREKTE ZUSAGE ZUR FORDERUNG (Winterpause, „X C zusagen“): dieselben Schritte wie im Fenster und dieselbe Schreibstelle. Ausser dieser Datei
+ * schreibt kein Client eine Verlängerung (Wächter `verhandlungsfenster-ueberall`).
+ */
+export type DirektZusageZiel = { saveId: string; teamId: string; playerId: string; source: string; contractLength: number; kontext: Parameters<typeof schreibKontext>[1] };
+
+type DirektAntwort = {
+  success?: boolean;
+  summary?: {
+    ok?: boolean;
+    confirmToken?: string | null;
+    moraleAdjustedExpectedSalary?: number | null;
+    blockingReasons?: string[];
+    negotiationPreview?: { verdict?: string | null } | null;
+  } | null;
+};
+
+const direkt = (ziel: DirektZusageZiel, extra: Record<string, unknown>) =>
+  postJson<DirektAntwort>(
+    "/api/contracts/renewal",
+    schreibKontext({ saveId: ziel.saveId, teamId: ziel.teamId, playerId: ziel.playerId, source: ziel.source, contractLength: ziel.contractLength, action: "renew", ...extra }, ziel.kontext),
+  );
+
+/** Die Forderung aus derselben Vorschau wie im Fenster. `ok` nur, wenn er zu genau dieser Zahl sofort Ja sagt. */
+export async function holeVerlaengerungsForderung(ziel: DirektZusageZiel): Promise<{ gehalt: number | null; token: string | null; ok: boolean }> {
+  const { daten } = await direkt(ziel, { dryRun: true });
+  const s = daten.summary;
+  return {
+    gehalt: s?.moraleAdjustedExpectedSalary ?? null,
+    token: s?.confirmToken ?? null,
+    ok: Boolean(s?.ok) && !(s?.blockingReasons ?? []).length && (s?.negotiationPreview?.verdict ?? "accept") === "accept",
+  };
+}
+
+export async function sageVerlaengerungZu(ziel: DirektZusageZiel, confirmToken: string): Promise<boolean> {
+  // „Vorgelegt“ zählt für ein zugesagtes Vertragsgespräch, genau wie im Fenster.
+  await direkt(ziel, { dryRun: true, angebotVorgelegt: true });
+  const { ok, daten } = await direkt(ziel, { dryRun: false, confirmToken });
+  return ok && daten.success !== false;
+}
