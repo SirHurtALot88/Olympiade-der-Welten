@@ -1,0 +1,547 @@
+/*
+ * KADERKARTE „Bild zuerst“ (27.12., Mockup D1). Alle Masse sind Mockup-Pixel einer Karte 288x306 (bei 1920x1080) und haengen an
+ * `--e` = ein Mockup-Pixel in dieser Karte: kleinere von Breite/288 und Hoehe/306. Schmale Karten (mehr als 12 Spieler) rechnen
+ * mit Breite/200 und brechen die Wertezeile um, damit die Schrift lesbar bleibt.
+ */
+.kkarte {
+  --e: min(0.3472cqw, 0.3268cqh);
+  --kf: var(--bc-stumm);
+  --kk-offen-rechts: calc(90 * var(--e));
+  position: relative;
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 8px;
+  background: #090e17;
+  cursor: pointer;
+  outline: none;
+}
+.kkarte > * {
+  font-size: calc(14 * var(--e));
+  line-height: 1.2;
+}
+.kkarte::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #2c3748, inset 0 -3px 0 var(--kf);
+  pointer-events: none;
+}
+.kkarte.is-verletzt::after {
+  box-shadow: inset 0 0 0 2px var(--bc-warn, var(--stufe-rot)), inset 0 -3px 0 var(--kf);
+}
+.kkarte.is-gewaehlt::after,
+.kkarte:focus-visible::after,
+.kkarte:has(:focus-visible)::after {
+  box-shadow: inset 0 0 0 2px var(--bc-gold);
+}
+.kk-art,
+.kk-ini {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.kk-ini {
+  text-align: center;
+  font: 400 calc(120 * var(--e)) / 2 var(--bc-haus);
+  color: rgba(244, 230, 196, 0.14);
+}
+.kkarte.is-verletzt .kk-art {
+  filter: saturate(0.45);
+}
+.kk-ecke,
+.kk-stern {
+  position: absolute;
+  z-index: 2;
+  top: calc(8 * var(--e));
+  font-weight: 700;
+  border-radius: 3px;
+}
+.kk-ecke {
+  right: calc(8 * var(--e));
+  padding: calc(2 * var(--e)) calc(6 * var(--e));
+  background: var(--bc-warn, var(--stufe-rot));
+  color: #fff;
+  font-size: calc(13 * var(--e));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.kk-stern {
+  left: calc(8 * var(--e));
+  display: none;
+  padding: 0 calc(6 * var(--e));
+  background: rgba(6, 10, 17, 0.82);
+  color: var(--bc-leise);
+  font-size: calc(17 * var(--e));
+  line-height: 1.35;
+}
+.kk-stern.is-gemerkt {
+  color: var(--bc-gold);
+}
+
+/* ---------- unterer Block ---------- */
+.kk-un {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: calc(34 * var(--e)) calc(9 * var(--e)) calc(8 * var(--e));
+  background: linear-gradient(transparent, rgba(7, 11, 18, 0.8) calc(32 * var(--e)), rgba(7, 11, 18, 0.96) calc(70 * var(--e)));
+}
+.kk-marken {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: calc(4 * var(--e));
+  margin-bottom: calc(5 * var(--e));
+}
+.kk-marken:empty {
+  display: none;
+}
+.kk-marken > .kk-m,
+.kk-marken > .tl-marke,
+.kk-marken > .frd-marke {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4 * var(--e));
+  max-width: 100%;
+  padding: calc(1 * var(--e)) calc(6 * var(--e));
+  border-radius: 3px;
+  background-color: rgba(6, 10, 17, 0.86);
+  font-size: calc(12.5 * var(--e));
+  font-weight: 700;
+  line-height: calc(16 * var(--e));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.kk-marken > .kk-m.kap {
+  background: var(--bc-gold);
+  color: #0a0e15;
+}
+.kk-marken > .kk-m.verl {
+  background: var(--bc-warn, var(--stufe-rot));
+  color: #fff;
+}
+.kk-m.verl > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: none;
+  font-weight: 600;
+}
+.kk-un h3 {
+  margin: 0;
+  font: italic 700 calc(21 * var(--e)) / 1.1 var(--bc-haus);
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px #000;
+}
+.kk-un h3 > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kk-un .tsm-sm {
+  gap: calc(8 * var(--e));
+  margin: calc(1 * var(--e)) 0 calc(3 * var(--e));
+  font-size: calc(14 * var(--e));
+}
+.kkarte .wk {
+  border-radius: 3px;
+  padding: 0 0.25em;
+}
+
+/* ---------- Ruhe: Overall, PP, vier Bereiche ---------- */
+.kk-ruhe {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: calc(6 * var(--e));
+}
+.kk-kz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1 * var(--e));
+}
+.kk-kz small,
+.kk-ax small,
+.kk-geld small {
+  font-size: calc(12 * var(--e));
+  line-height: 1;
+  font-weight: 700;
+  color: var(--bc-stumm);
+  text-transform: uppercase;
+}
+.kk-kz .wk,
+.kk-kz > b {
+  min-width: calc(36 * var(--e));
+  height: calc(24 * var(--e));
+  font-size: calc(20 * var(--e));
+  line-height: calc(24 * var(--e));
+  font-weight: 800;
+  text-align: center;
+}
+/* Kästchenfarben kommen aus globals.css (Farbkonzept), hier nur die nackte Zahl (PP). */
+.kk-kz > b {
+  color: var(--bc-tinte);
+}
+.kk-kz em {
+  font-style: normal;
+  font-size: calc(12 * var(--e));
+  line-height: calc(14 * var(--e));
+  font-weight: 600;
+  color: var(--bc-leise);
+}
+.kk-axe {
+  display: flex;
+  gap: calc(5 * var(--e));
+}
+.kk-ax {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1 * var(--e));
+  min-width: calc(34 * var(--e));
+}
+.kk-ax small {
+  color: var(--c);
+}
+.kk-ax .wk {
+  min-width: calc(34 * var(--e));
+  height: calc(21 * var(--e));
+  font-size: calc(15 * var(--e));
+}
+.kk-ax em {
+  font-style: normal;
+  font-size: calc(14 * var(--e));
+  line-height: calc(16 * var(--e));
+  font-weight: 600;
+  color: var(--bc-leise);
+}
+
+/* ---------- offen: Spalte, Geld, Knoepfe ---------- */
+.kk-sp,
+.kk-auf {
+  display: none;
+}
+.kk-sp {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: 0;
+  bottom: 3px;
+  width: var(--kk-offen-rechts);
+  padding: calc(7 * var(--e)) calc(7 * var(--e)) calc(5 * var(--e));
+  background: #0c121d;
+  border-left: 1px solid #2c3748;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.kk-sp .kk-kz {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  justify-items: end;
+  align-items: center;
+  padding-bottom: calc(4 * var(--e));
+  border-bottom: 1px solid #222c3b;
+}
+.kk-sp .kk-kz small {
+  justify-self: start;
+}
+/* Rang steht in der Spalte oben rechts neben der Beschriftung. */
+.kk-sp .kk-kz em {
+  grid-area: 1 / 2;
+  font-size: calc(14 * var(--e));
+}
+.kk-sp .kk-kz > .wk,
+.kk-sp .kk-kz > b {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  height: calc(29 * var(--e));
+  line-height: calc(29 * var(--e));
+  font-size: calc(24 * var(--e));
+}
+.kk-sp .kk-axe {
+  flex-direction: column;
+  gap: calc(4 * var(--e));
+}
+.kk-sp .kk-ax {
+  display: grid;
+  grid-template-columns: calc(21 * var(--e)) calc(28 * var(--e)) 1fr;
+  align-items: center;
+  gap: calc(2 * var(--e));
+}
+.kk-sp .kk-ax small {
+  font-size: calc(12 * var(--e));
+}
+.kk-sp .kk-ax .wk {
+  min-width: calc(28 * var(--e));
+}
+.kk-sp .kk-ax em {
+  text-align: right;
+}
+.kk-zust {
+  display: grid;
+  gap: calc(3 * var(--e));
+  padding-top: calc(5 * var(--e));
+  border-top: 1px solid #222c3b;
+}
+.kk-zust > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kk-zust svg,
+.kk-zust .bc-moral svg {
+  width: calc(16 * var(--e));
+  height: calc(16 * var(--e));
+}
+.kk-zust .bc-formpfeil {
+  width: calc(18 * var(--e));
+  text-align: center;
+}
+.kk-zust .wk {
+  min-width: calc(34 * var(--e));
+  height: calc(19 * var(--e));
+  font-size: calc(15 * var(--e));
+}
+.kk-blitz {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  color: var(--bc-leise);
+}
+.kk-geld {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(6 * var(--e));
+  height: calc(24 * var(--e));
+  white-space: nowrap;
+}
+.kk-geld > span {
+  display: flex;
+  align-items: baseline;
+  gap: calc(3 * var(--e));
+}
+.kk-geld b {
+  font-size: calc(18 * var(--e));
+  color: var(--bc-tinte);
+}
+.kk-geld b.acht {
+  color: var(--bc-acht);
+}
+.kk-geld em {
+  font-style: normal;
+  font-size: 0.72em;
+}
+.kk-geld [data-testid="vertragsende"] em {
+  display: none;
+}
+.kk-akt {
+  display: flex;
+  gap: calc(3 * var(--e));
+}
+.kk-akt button {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: calc(24 * var(--e));
+  padding: 0 calc(2 * var(--e));
+  overflow: hidden;
+  border: 1px solid #56647b;
+  border-radius: 3px;
+  background: #121a27;
+  font-size: calc(12 * var(--e));
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--bc-creme);
+  white-space: nowrap;
+}
+.kk-akt button:hover:not(.aus) {
+  border-color: var(--bc-gold);
+  color: #fff;
+}
+.kk-akt button.vl {
+  border-color: rgba(240, 195, 90, 0.7);
+  color: var(--bc-gold);
+}
+.kk-akt button.aus {
+  border-style: dashed;
+  border-color: var(--bc-linie);
+  color: var(--bc-stumm);
+  cursor: not-allowed;
+}
+
+/*
+ * WANN DIE KARTE OFFEN IST: Schalter (`.kk-alle`), Maus darueber, und gewaehlt (Klick oder Antippen, erneut zum Schliessen; Pfeiltasten
+ * der Tastatursteuerung) bzw. Tastaturfokus.
+ */
+.kk-alle .kkarte .kk-sp,
+.kkarte:focus-visible .kk-sp,
+.kkarte.is-gewaehlt .kk-sp,
+.kkarte:has(:focus-visible) .kk-sp {
+  display: flex;
+}
+.kk-alle .kkarte .kk-auf,
+.kkarte:focus-visible .kk-auf,
+.kkarte.is-gewaehlt .kk-auf,
+.kkarte:has(:focus-visible) .kk-auf,
+.kk-alle .kkarte .kk-stern,
+.kkarte:focus-visible .kk-stern,
+.kkarte.is-gewaehlt .kk-stern,
+.kkarte:has(:focus-visible) .kk-stern {
+  display: block;
+}
+.kk-alle .kkarte .kk-ruhe,
+.kk-alle .kkarte .kk-ecke,
+.kkarte:focus-visible .kk-ruhe,
+.kkarte:focus-visible .kk-ecke,
+.kkarte.is-gewaehlt .kk-ruhe,
+.kkarte:has(:focus-visible) .kk-ruhe,
+.kkarte.is-gewaehlt .kk-ecke,
+.kkarte:has(:focus-visible) .kk-ecke {
+  display: none;
+}
+.kk-alle .kkarte .kk-art,
+.kkarte:focus-visible .kk-art,
+.kkarte.is-gewaehlt .kk-art,
+.kkarte:has(:focus-visible) .kk-art {
+  width: calc(100% - var(--kk-offen-rechts));
+}
+.kk-alle .kkarte .kk-un,
+.kkarte:focus-visible .kk-un,
+.kkarte.is-gewaehlt .kk-un,
+.kkarte:has(:focus-visible) .kk-un {
+  right: var(--kk-offen-rechts);
+}
+.kk-alle .kkarte .kk-un h3,
+.kkarte:focus-visible .kk-un h3,
+.kkarte.is-gewaehlt .kk-un h3,
+.kkarte:has(:focus-visible) .kk-un h3 {
+  font-size: calc(17.5 * var(--e));
+}
+.kk-alle .kkarte .tsm-sm,
+.kkarte:focus-visible .tsm-sm,
+.kkarte.is-gewaehlt .tsm-sm,
+.kkarte:has(:focus-visible) .tsm-sm {
+  gap: calc(5 * var(--e));
+  font-size: calc(13 * var(--e));
+}
+@media (hover: hover) {
+  .kkarte:hover::after {
+    box-shadow: inset 0 0 0 2px var(--bc-gold);
+  }
+  .kkarte:hover .kk-sp {
+    display: flex;
+  }
+  .kkarte:hover .kk-auf,
+  .kkarte:hover .kk-stern {
+    display: block;
+  }
+  .kkarte:hover .kk-ruhe,
+  .kkarte:hover .kk-ecke {
+    display: none;
+  }
+  .kkarte:hover .kk-art {
+    width: calc(100% - var(--kk-offen-rechts));
+  }
+  .kkarte:hover .kk-un {
+    right: var(--kk-offen-rechts);
+  }
+  .kkarte:hover .kk-un h3 {
+    font-size: calc(17.5 * var(--e));
+  }
+  .kkarte:hover .tsm-sm {
+    gap: calc(5 * var(--e));
+    font-size: calc(13 * var(--e));
+  }
+}
+/*
+ * SCHMALE KARTEN (ab etwa 14 Spielern): groessere Schrift im Verhaeltnis, Wertezeile in zwei Reihen, und offen liegt die Werte-Tafel
+ * oben quer statt rechts (neben 200 Pixeln Breite bleibt fuer Geld und Knoepfe kein Platz).
+ */
+@container (max-width: 240px) {
+  .kkarte > * {
+    --e: min(0.49cqw, 0.3268cqh);
+    --kk-offen-rechts: 0px;
+  }
+  /* Offen rückt das Porträt unter die Werte-Tafel, sonst läge das Gesicht dahinter. */
+  .kk-alle .kkarte .kk-art,
+  .kkarte:focus-visible .kk-art,
+  .kkarte.is-gewaehlt .kk-art,
+  .kkarte:has(:focus-visible) .kk-art {
+    top: calc(116 * var(--e));
+    height: calc(100% - 116 * var(--e));
+  }
+  @media (hover: hover) {
+    .kkarte:hover .kk-art {
+      top: calc(116 * var(--e));
+      height: calc(100% - 116 * var(--e));
+    }
+  }
+  .kk-ruhe {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .kk-ruhe > .kk-kzs {
+    justify-content: space-around;
+  }
+  .kk-ruhe > .kk-axe {
+    justify-content: space-between;
+  }
+  .kk-sp {
+    left: 0;
+    bottom: auto;
+    width: auto;
+    gap: calc(4 * var(--e));
+    border-left: 0;
+    border-bottom: 1px solid #2c3748;
+    background: rgba(12, 18, 29, 0.95);
+  }
+  .kk-sp > .kk-kzs {
+    gap: calc(8 * var(--e));
+  }
+  .kk-sp > .kk-kzs > .kk-kz {
+    flex: 1;
+  }
+  .kk-sp .kk-axe {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: calc(3 * var(--e)) calc(12 * var(--e));
+  }
+  .kk-zust {
+    grid-auto-flow: column;
+    justify-content: space-between;
+  }
+  .kk-zust > span {
+    gap: calc(3 * var(--e));
+  }
+}
+.kk-kzs {
+  display: flex;
+  gap: calc(8 * var(--e));
+  align-items: flex-end;
+}
+.kk-sp > .kk-kzs {
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(6 * var(--e));
+}
+@container (max-width: 240px) {
+  .kk-sp > .kk-kzs {
+    flex-direction: row;
+  }
+}

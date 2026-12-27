@@ -48,6 +48,11 @@ describe("listenWuensche", () => {
     expect(listenWuensche(klub())).toEqual([]);
   });
 
+  it("Klub-Plan: wen er abgeben will, bietet er an", () => {
+    const wuensche = listenWuensche(klub({ planAbgeben: new Set(["s09"]) }));
+    expect(wuensche.map((w) => [w.playerId, w.grund])).toEqual([["s09", "ersatz"]]);
+  });
+
   it("listet alle Ueberzaehligen, die schwaechsten, mit Preisvorstellung", () => {
     const wuensche = listenWuensche(klub({ wunschKader: 10 }));
     expect(wuensche.map((w) => [w.playerId, w.grund])).toEqual([["s11", "ueberzaehlig"], ["s10", "ueberzaehlig"]]);

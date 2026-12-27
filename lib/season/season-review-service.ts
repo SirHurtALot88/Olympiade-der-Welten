@@ -494,10 +494,12 @@ function findDominantDisciplineWin(gameState: GameState, resultIds: Set<string>)
 }
 
 /** Zahl mit Komma und höchstens einer Nachkommastelle (Rückblick in deutscher Schreibweise); fehlende Werte als „—“. */
+const HOECHSTENS_EINE_STELLE = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
+
 function zahlDe(wert: number | string | null | undefined): string {
   if (wert == null) return "—";
   if (typeof wert === "string") return wert;
-  return wert.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  return HOECHSTENS_EINE_STELLE.format(wert);
 }
 
 function makeAward(input: Omit<SeasonReviewAward, "awardId"> & { awardId: string }): SeasonReviewAward {

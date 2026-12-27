@@ -146,6 +146,12 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Eigenes Passwort festlegen (nur mit signiertem Schein aus der Anmeldung) — schreibt nur die Zugangsdatei, kein Spielstand.",
   },
   {
+    routePath: "auth/passwort",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Mein Passwort ändern (nur mit eigener Sitzung und altem Passwort) — schreibt nur die Zugangsdatei, kein Spielstand.",
+  },
+  {
     routePath: "auth/erste-anmeldung",
     methods: ["POST", "DELETE"],
     policy: "allowlisted",

@@ -385,13 +385,17 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       try {
         const params = new URLSearchParams({ saveId: activeSaveId });
         const response = await fetch(`/api/singleplayer-state/version?${params.toString()}`, { cache: "no-store" });
-        const payload = (await response.json()) as { ok?: boolean; signature?: string; contentSignature?: string };
+        const payload = (await response.json()) as { ok?: boolean; signature?: string; contentSignature?: string; wocheRechnet?: boolean };
         const nextSignature = payload.contentSignature ?? payload.signature;
         if (!response.ok || !payload.ok || !nextSignature) {
           return;
         }
         // Der Server antwortet wieder: der Hinweis „Save-Sync fehlgeschlagen“ nach einem Netzaussetzer gilt nicht mehr.
         setSaveSyncError(null);
+        // Halbfertige neue Woche nicht zeigen: die alte bleibt mit ihrer Warteanzeige stehen, bis die Klubs geantwortet haben.
+        if (payload.wocheRechnet) {
+          return;
+        }
 
         const previousSignature = liveSaveVersionSignatureRef.current;
         if (!previousSignature) {

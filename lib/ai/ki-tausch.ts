@@ -13,7 +13,7 @@
  * `ki-angebote.ts`, `ki-kaeufer-ablauf.ts` und `angebot-vorgang.ts` ruft diese Dateien.
  */
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
-import { gemerktJe } from "@/lib/foundation/rechen-merker";
+import { gemerktJe, spielerJeKennung } from "@/lib/foundation/rechen-merker";
 import { buildSoldPlayerSeasonBans } from "@/lib/market/transfer-sold-cooldown";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -56,7 +56,7 @@ export function tauschKandidaten(gameState: GameState, teamId: string) {
 }
 
 function tauschKandidatenRoh(gameState: GameState, teamId: string) {
-  const spielerJeId = new Map(gameState.players.map((spieler) => [spieler.id, spieler] as const));
+  const spielerJeId = spielerJeKennung(gameState.players);
   const gewechselt = schonGewechselt(gameState);
   return gameState.rosters
     .filter((eintrag) => eintrag.teamId === teamId)

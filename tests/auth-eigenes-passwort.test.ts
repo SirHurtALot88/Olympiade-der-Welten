@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as schliessen, GET as liste, POST as oeffnen } from "@/app/api/auth/erste-anmeldung/route";
 import { POST as festlegen } from "@/app/api/auth/festlegen/route";
 import { POST as anmelden } from "@/app/api/auth/login/route";
+import { GET as meinStand, POST as aendern } from "@/app/api/auth/passwort/route";
 import { AUTH_USERNAMES, authPasswordEnvVarName, verifyCredentials } from "@/lib/auth/config";
 import { createSessionCookieValue, SESSION_COOKIE_NAME, verifyFestlegeSchein, verifySession } from "@/lib/auth/session-cookie";
 
@@ -237,12 +238,100 @@ describe("Eigenes Passwort festlegen", () => {
     expect(readFileSync(datei, "utf8")).toBe(vorher);
   });
 
-  it("eine beschädigte Datei lässt nur den Verwalter hinein und wird nicht überschrieben", async () => {
+  it("eine beschädigte Datei lässt niemanden hinein und wird nicht überschrieben", async () => {
     writeFileSync(datei, "{kaputt");
     expect((await scheinFuer(A, `${ALT}-${A}`)).status).toBe(401);
-    expect((await scheinFuer(VERWALTER, `${ALT}-${VERWALTER}`)).status).toBe(200);
-    expect((await oeffne(A)).status).toBe(400);
-    expect((await scheinFuer(A)).status).toBe(401);
+    expect(verifyCredentials(VERWALTER, `${ALT}-${VERWALTER}`)).toBeNull();
+    expect(createSessionCookieValue(VERWALTER) && verifySession(createSessionCookieValue(VERWALTER))).toBeNull();
     expect(readFileSync(datei, "utf8")).toBe("{kaputt");
+  });
+});
+
+describe("Mein Passwort ändern", () => {
+  const NEU = "Ganz-Neues-Wort-7";
+  const aendere = (altes: string, neues: string, wiederholung = neues) => aendern(anfrage({ altes, neues, wiederholung }));
+
+  it("ohne eigene Sitzung geht nichts", async () => {
+    expect((await aendere(`${ALT}-${VERWALTER}`, NEU)).status).toBe(401);
+    expect(await (await meinStand()).json()).toEqual({ sichtbar: false });
+    expect(existsSync(datei)).toBe(false);
+  });
+
+  it("danach gilt nur das neue, andere Sitzungen enden, die eigene bleibt", async () => {
+    alsVerwalter();
+    const anderswo = sitzung.get(SESSION_COOKIE_NAME)!;
+    expect((await aendere(`${ALT}-${VERWALTER}`, NEU)).status).toBe(200);
+    expect(verifyCredentials(VERWALTER, `${ALT}-${VERWALTER}`)).toBeNull();
+    expect(verifyCredentials(VERWALTER, NEU)?.username).toBe(VERWALTER);
+    expect(verifySession(anderswo)).toBeNull();
+    expect(verifySession(sitzung.get(SESSION_COOKIE_NAME))?.username).toBe(VERWALTER);
+    const inhalt = readFileSync(datei, "utf8");
+    expect(inhalt).not.toContain(NEU);
+    expect(inhalt).not.toContain(`${ALT}-${VERWALTER}`);
+  });
+
+  it("Rückweg: nur ein neuer Wert in der Konfiguration öffnet wieder, alte Sitzungen bleiben zu", async () => {
+    alsVerwalter();
+    const vorher = sitzung.get(SESSION_COOKIE_NAME)!;
+    await aendere(`${ALT}-${VERWALTER}`, NEU);
+    const eigene = sitzung.get(SESSION_COOKIE_NAME)!;
+    vi.stubEnv(authPasswordEnvVarName(VERWALTER), "vom-server-neu-gesetzt");
+    expect(verifyCredentials(VERWALTER, NEU)).toBeNull();
+    expect(verifyCredentials(VERWALTER, `${ALT}-${VERWALTER}`)).toBeNull();
+    expect(verifyCredentials(VERWALTER, "vom-server-neu-gesetzt")?.username).toBe(VERWALTER);
+    expect(verifySession(vorher)).toBeNull();
+    expect(verifySession(eigene)).toBeNull();
+    alsVerwalter();
+    expect(verifySession(sitzung.get(SESSION_COOKIE_NAME))?.username).toBe(VERWALTER);
+    expect((await aendere("vom-server-neu-gesetzt", "Wieder-Eigenes-9")).status).toBe(200);
+    expect(verifySession(eigene)).toBeNull();
+    expect(verifyCredentials(VERWALTER, "vom-server-neu-gesetzt")).toBeNull();
+    expect(verifyCredentials(VERWALTER, "Wieder-Eigenes-9")?.username).toBe(VERWALTER);
+  });
+
+  it("jeder Wechsel in der Konfiguration beendet Sitzungen, das ersetzte eigene kommt nie zurück", async () => {
+    alsVerwalter();
+    await aendere(`${ALT}-${VERWALTER}`, NEU);
+    vi.stubEnv(authPasswordEnvVarName(VERWALTER), "server-wert-eins");
+    alsVerwalter();
+    const eins = sitzung.get(SESSION_COOKIE_NAME)!;
+    expect(verifyCredentials(VERWALTER, "server-wert-eins")?.username).toBe(VERWALTER);
+    expect(verifySession(eins)?.username).toBe(VERWALTER);
+    vi.stubEnv(authPasswordEnvVarName(VERWALTER), "server-wert-zwei");
+    expect(verifySession(eins)).toBeNull();
+    vi.stubEnv(authPasswordEnvVarName(VERWALTER), `${ALT}-${VERWALTER}`);
+    expect(verifyCredentials(VERWALTER, NEU)).toBeNull();
+  });
+
+  it("fehlt die Zugangsdatei, leben alte Sitzungen nicht wieder auf", async () => {
+    alsVerwalter();
+    const vorher = sitzung.get(SESSION_COOKIE_NAME)!;
+    await aendere(`${ALT}-${VERWALTER}`, NEU);
+    const eigene = sitzung.get(SESSION_COOKIE_NAME)!;
+    rmSync(datei);
+    vi.stubEnv(authPasswordEnvVarName(VERWALTER), "server-wert-neu");
+    expect(verifySession(vorher)).toBeNull();
+    expect(verifySession(eigene)).toBeNull();
+  });
+
+  it("auch Mitspieler ändern ihres, die Mail bleibt", async () => {
+    await richteEin(A, "Sehr-Eigen-42", "a@example.org");
+    expect((await aendere("Sehr-Eigen-42", NEU)).status).toBe(200);
+    expect(verifyCredentials(A, "Sehr-Eigen-42")).toBeNull();
+    expect(verifyCredentials(A, NEU)?.username).toBe(A);
+    expect(JSON.parse(readFileSync(datei, "utf8")).konten[A]).toMatchObject({ email: "a@example.org", stand: 2 });
+  });
+
+  it("lehnt falsches altes, ungleiche, kurze und unveränderte ab und bremst Fehlversuche", async () => {
+    alsVerwalter();
+    const alt = `${ALT}-${VERWALTER}`;
+    expect((await aendere(alt, NEU, `${NEU}x`)).status).toBe(400);
+    expect((await aendere(alt, "kurz")).status).toBe(400);
+    expect((await aendere(alt, alt)).status).toBe(400);
+    const von = () => new Request("http://test/api/auth", { method: "POST", headers: { "x-forwarded-for": "198.51.100.7" }, body: JSON.stringify({ altes: "falsch", neues: NEU, wiederholung: NEU }) });
+    let status = 0;
+    for (let i = 0; i < 8; i += 1) status = (await aendern(von())).status;
+    expect(status).toBe(429);
+    expect(verifyCredentials(VERWALTER, alt)?.username).toBe(VERWALTER);
   });
 });

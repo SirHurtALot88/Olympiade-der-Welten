@@ -7,7 +7,7 @@
  * Fristen in Spieltagen laufen in der Pause nicht (`abschluss: false`).
  */
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
-import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
+import { gleicheVorstandsVertrauenAb, vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import { fuehreVertragsMitteAbgabenAus } from "@/lib/contracts/vertrags-mitte";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { notiereWinterWoche, sageKleineAnfragenAb, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
@@ -86,9 +86,8 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
   };
   gesammeltSpeichern(saveId, () => {
     vertrauenErstAmEnde(durchgang);
-    // Jetzt einmal das Vorstandsvertrauen nachziehen (geschieht beim Speichern).
-    const save = persistence.getSaveById(saveId);
-    if (save) persistence.saveSingleplayerState(saveId, save.gameState, { status: save.status });
+    // Jetzt einmal das Vorstandsvertrauen nachziehen. Nur wenn sich etwas bewegt: sonst zählte die Version ohne Änderung hoch.
+    speichere(gleicheVorstandsVertrauenAb);
   });
 }
 

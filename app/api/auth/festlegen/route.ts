@@ -7,6 +7,7 @@ import { getSessionSecret, isAuthEnabled, istKonfiguriertesPasswort, verifyCrede
 import { createSession } from "@/lib/auth/session";
 import { FESTLEGEN_COOKIE_NAME, sessionCookieOptions, verifyFestlegeSchein } from "@/lib/auth/session-cookie";
 import { legeZugangFest, mailFehler, neuesPasswortFehler } from "@/lib/auth/zugaenge";
+import { sperreGeraeteVon } from "@/lib/pc-abgleich/geraete";
 
 function scheinAus(cookieKopf: string | null): string | null {
   const vorsatz = `${FESTLEGEN_COOKIE_NAME}=`;
@@ -35,6 +36,13 @@ export async function POST(request: Request) {
   if (fehler) return NextResponse.json({ ok: false, error: fehler }, { status: 400 });
 
   if (!legeZugangFest(konto, password, email, schein.nr) || !(await createSession(konto))) return abgelaufen();
+
+  // Alte PC-Anmeldungen dieser Person enden mit dem neuen Passwort.
+  try {
+    sperreGeraeteVon(konto);
+  } catch (error) {
+    console.error("[festlegen] PC-Zugänge nicht gesperrt", error instanceof Error ? error.name : "");
+  }
 
   const antwort = NextResponse.json({ ok: true, user: { username, displayName, ownerId } });
   antwort.cookies.set(FESTLEGEN_COOKIE_NAME, "", { ...sessionCookieOptions(), path: "/api/auth", maxAge: 0 });

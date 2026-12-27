@@ -1,3 +1,4 @@
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
@@ -227,7 +228,7 @@ function ligaRivale(
   const nachAbneigung = (left: TeamRivalryLedgerEntry, right: TeamRivalryLedgerEntry) =>
     eigen(left) - eigen(right) || right.intensity - left.intensity || left.label.localeCompare(right.label, "de");
   const nachbarIds = new Set(nachbarn.map((team) => team.teamId));
-  const echte = buildTeamRivalryLedger(gameState)
+  const echte = gemerkt("rivalitaeten", gameState, () => buildTeamRivalryLedger(gameState))
     .filter((e) => (e.teamAId === teamId && nachbarIds.has(e.teamBId)) || (e.teamBId === teamId && nachbarIds.has(e.teamAId)))
     .sort(nachAbneigung);
   if (echte[0]) return echte[0];
@@ -246,7 +247,8 @@ export function getPrimaryTeamRivalry(
     const ligaVonTeam = ligaZuordnungDerSaison(gameState);
     if (ligaVonTeam?.[teamId]) return ligaRivale(gameState, teamId, ligaVonTeam);
   }
-  return buildTeamRivalryLedger(gameState)
+  // Alle Paarungen der Liga: im Merker-Block einmal je Stand (`filter` kopiert, die Liste bleibt unsortiert).
+  return gemerkt("rivalitaeten", gameState, () => buildTeamRivalryLedger(gameState))
     .filter((entry) => entry.teamAId === teamId || entry.teamBId === teamId)
     .sort((left, right) => {
       const leftOwnValue = left.teamAId === teamId ? left.teamAValue : left.teamBValue;
