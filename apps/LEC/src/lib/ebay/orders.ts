@@ -4,6 +4,7 @@ import { normalizeArticleName } from "../parsing/name";
 import { persistShopOrders, resolveSalesToArticles, type ResolvedSale } from "../orders/persist";
 import { getAccessToken } from "./oauth";
 import { ziehBestandFuerNeueEbayBestellungen } from "../orders/ebayOffen";
+import { zusammengefuehrteRefs } from "../orders/zusammengefuehrt";
 
 /**
  * Bestellungen direkt aus eBay (Chris 09.12.2026: „kann man Verkäufe für die Bestellungen jetzt auch direkt aus eBay ziehen statt auf Billbee
@@ -144,7 +145,9 @@ export async function syncEbayOrders(prisma: PrismaClient, opts: { fetchFn?: Fet
 
   const refs = [...new Set(zeilen.map((z) => z.orderRef!))];
   const vorhanden = new Set((await prisma.shopOrder.findMany({ where: { ref: { in: refs } }, select: { ref: true } })).map((o) => o.ref));
-  const offen = zeilen.filter((z) => !vorhanden.has(z.orderRef!));
+  // In Billbee zusammengefasste Bestellungen (aus LEC entfernt) nicht wieder anlegen.
+  const zusammengefasst = await zusammengefuehrteRefs(prisma);
+  const offen = zeilen.filter((z) => !vorhanden.has(z.orderRef!) && !zusammengefasst.has(z.orderRef!));
 
   // Artikel: zuerst über die eBay-Angebotsnummer, sonst wie bei Billbee über Name bzw. Set-Code.
   const ids = [...new Set(offen.map((z) => z.legacyItemId).filter((x): x is string => !!x))];

@@ -41,6 +41,7 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
   weiterverkauf_anteil: { klasse: "umlauf", loch: false, text: "Weiterverkaufsanteile unter unseren Teams (vom Gewinn)" },
   einsatz_bonus: { klasse: "umlauf", loch: false, text: "Einsatz-Boni unter unseren Teams" },
   einsatz_praemie: { klasse: "senke", loch: false, text: "Einsatzprämien an Spieler" },
+  gehalt_zuschuss: { klasse: "umlauf", loch: false, text: "Gehaltszuschüsse unter unseren Teams" },
   sponsor: { klasse: "quelle", loch: false, text: "Sponsor" },
   gehalt_und_sponsor_saisonende: { klasse: "netto", loch: false, text: "Gehalt und Sponsor netto (Saisonende)" },
   gehalt_spieltag: { klasse: "senke", loch: false, text: "Gehälter" },

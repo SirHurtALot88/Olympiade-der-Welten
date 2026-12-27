@@ -33,7 +33,7 @@ export type TauschWeg = { weg: "tausch" | "dritter" | "markt" | null; /** Gehalt
 
 export function fuehreTauschAbgangAus(
   input: { saveId: string; persistence: PersistenceService },
-  angebot: Pick<AngebotVorgangRecord, "id" | "kaeuferTeamId" | "verkaeuferTeamId" | "playerId" | "tauschAbgangPlayerId" | "betrag" | "kiGrenze" | "kiZahlung">,
+  angebot: Pick<AngebotVorgangRecord, "id" | "kaeuferTeamId" | "verkaeuferTeamId" | "playerId" | "tauschAbgangPlayerId" | "betrag" | "kiGrenze" | "kiZahlung" | "tisch">,
   schluessel: string,
   /** Gehalt des Ziels beim Verkaeufer (der Verkauf ist schon gebucht, der Eintrag nicht mehr da). */
   gehaltZiel: number,
@@ -48,6 +48,27 @@ export function fuehreTauschAbgangAus(
   let roster = g.rosters.find((eintrag) => eintrag.teamId === angebot.kaeuferTeamId && eintrag.playerId === abgang);
   if (!roster) throw new Error("tausch_abgang_nicht_mehr_im_kader");
   const spieler = g.players.find((eintrag) => eintrag.id === abgang);
+  // VERHANDLUNGSTISCH: beide haben sich auf diesen Spieler zu diesem Wert geeinigt: nur das Direktgeschaeft, keine Ausweichwege, Scheitern kippt den ganzen Wechsel.
+  if (angebot.tisch && angebot.tisch.tauschWert != null) {
+    const wert = angebot.tisch.tauschWert;
+    const verkauf = executeLocalTransfermarktSell({ saveId: input.saveId, seasonId: g.season.id, teamId: angebot.kaeuferTeamId, activePlayerId: roster.id, transferSource: TAUSCH_QUELLE, vermittlerPreis: wert, schonVereinbart: true, idempotencyKey: `${schluessel}:tausch-verkauf` });
+    if (!verkauf.activePlayerRemoved) throw new Error("tausch_abgang_nicht_verkaeuflich");
+    const kauf = executeLocalTransfermarktBuy(mitWechselGehalt({
+      saveId: input.saveId,
+      seasonId: g.season.id,
+      teamId: angebot.verkaeuferTeamId,
+      playerId: abgang,
+      transferSource: TAUSCH_QUELLE,
+      purchasePriceOverride: wert,
+      purchasePriceOverrideReason: TAUSCH_QUELLE,
+      klubAbloese: true,
+      bypassSoldThisSeasonCooldown: true,
+      ...(gehaltZiel > 0 ? { tauschGehalt: gehaltZiel } : {}),
+      idempotencyKey: `${schluessel}:tausch-kauf`,
+    }, mindestGehaltImWechsel(g, roster)));
+    if (!kauf.activePlayerCreated) throw new Error("tausch_kauf_nicht_moeglich");
+    return { weg: "tausch", gehaltAbgang: roster.salary ?? 0 };
+  }
   let gehaltAbgang = roster.salary ?? 0;
   let preis = Math.round(marktwertFuer(g, spieler) * 100) / 100;
   const verkaeuferKader = g.rosters.filter((eintrag) => eintrag.teamId === angebot.verkaeuferTeamId).length;

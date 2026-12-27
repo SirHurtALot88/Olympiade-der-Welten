@@ -1,0 +1,237 @@
+/*
+ * POSTSEASON (27.12.). Vorlagen: Mockups saison-26-12 (Abend, Bilder 4/4b/4c) und saisonwochen-26-12 (Skizzen 4 und 5).
+ * Alles in em; die Schriftgröße setzt `.dwoche`.
+ */
+.dpo { min-height: 0; }
+.dwoche .dpo-logo { flex: none; width: 2.4em; height: 2.4em; object-fit: contain; }
+.dwoche .dpo-gesicht { flex: none; width: 3.2em; height: 3.2em; object-fit: cover; object-position: top center; border-radius: 0.35em; border: 1px solid var(--wo-linie2); background: #171f2d; }
+.dwoche .dpo-ki { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7em; margin: 0; padding: 0.8em 1em; border: 1px solid var(--wo-gold); border-radius: 0.5em; background: rgba(240, 195, 90, 0.08); }
+.dwoche .dpo-ki p { flex: 1 1 20em; margin: 0; }
+.dwoche .dpo-leer { padding: 1.5em; font-size: 1.2em; color: var(--wo-leise); }
+.dwoche [class*="class-color"] { justify-self: start; }
+
+/* ── Woche 1 ── */
+.dpo-w1 { display: flex; flex-direction: column; gap: 0.8em; overflow: hidden; }
+.dwoche .dpo-duell { position: relative; overflow: hidden; flex: 1; padding: 0.9em 1.3em 1em; gap: 0.8em; }
+.dpo-duell > * { position: relative; }
+.dwoche .dpo-duell > .dpo-duell__arena { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; filter: brightness(0.4) saturate(1.15); }
+.dpo-vs { flex: 0 1 auto; min-height: 0; padding-top: 1.4em; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1em; text-align: center; text-shadow: 0 0.1em 0.6em #000, 0 0 0.3em #000; }
+.dpo-vs > span { display: flex; flex-direction: column; align-items: center; gap: 0.15em; min-width: 0; }
+.dpo-vs b { font: italic 700 1.35em/1.15 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 0.2em; }
+.dwoche .dpo-vs .dpo-logo { width: 4.6em; height: 4.6em; border-radius: 50%; object-fit: cover; border: 0.14em solid var(--wo-linie2); }
+.dwoche .is-gross .dpo-vs b { font-size: 1.9em; }
+.dwoche .is-gross .dpo-vs .dpo-logo { width: 11em; height: 11em; border-color: var(--wo-gold); box-shadow: 0 0 2.5em rgba(240, 195, 90, 0.35); }
+.dpo-stand small { color: var(--wo-creme); font-size: 1.05em; }
+.dpo-stand strong { font: italic 700 1.5em/1.15 var(--schrift-haus); color: #fff; max-width: 14em; padding: 0 0.15em; }
+.dpo-stand em { font: italic 700 2.2em/1.1 var(--schrift-haus); color: var(--wo-gold); white-space: nowrap; padding-right: 0.15em; }
+.is-gross .dpo-stand small { font-size: 1.4em; }
+.is-gross .dpo-stand strong { font-size: 3.2em; max-width: 12em; }
+.dwoche .dpo-spiele { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8em; }
+.dpo-spiele li { display: flex; flex-direction: column; gap: 0.6em; min-width: 0; padding: 0.7em 0.9em; border: 1px solid var(--wo-linie2); border-radius: 0.5em; background: rgba(8, 11, 17, 0.88); }
+.dpo-spiele li.is-jetzt { border-color: var(--wo-gold); }
+.dpo-spiele li.is-vielleicht { border-style: dashed; }
+.dpo-spiele__kopf { display: flex; align-items: center; gap: 0.7em; }
+.dwoche .dpo-spiele__kopf img, .dwoche .dpo-spiele__kopf svg { flex: none; width: 2.6em; height: 2.6em; }
+.dpo-spiele__kopf > span { flex: 1; min-width: 0; }
+.dpo-spiele__kopf small { display: block; color: var(--wo-leise); }
+.dpo-spiele__kopf b { display: block; font: italic 700 1.3em/1.15 var(--schrift-haus); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0.15em; }
+.dpo-spiele__kopf em { font: italic 700 1.9em/1 var(--schrift-haus); color: #fff; white-space: nowrap; padding-right: 0.15em; }
+.dpo-spiele__unten { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; min-height: 3.4em; color: var(--wo-leise); }
+.dwoche .dpo-starter { display: grid; grid-template-columns: repeat(6, minmax(0, 3.4em)); gap: 0.3em; width: 100%; }
+.dwoche .dpo-starter .dpo-gesicht { width: 100%; height: auto; aspect-ratio: 1; }
+.dpo-tun { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.7em; }
+.dpo-tun > button { min-width: 11em; }
+.dpo-tun > small { color: var(--wo-creme); }
+.is-gross .dpo-tun { justify-content: flex-start; }
+.is-gross .dpo-tun > .dpo-tun__rechts { margin-left: auto; }
+.is-gross .dpo-tun > .dwo-haupt { min-width: 18em; }
+.dpo-hinweis { text-align: center; color: var(--wo-gold); }
+.dpo-folgen { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
+.dpo-folgen > div { background: rgba(8, 11, 17, 0.9); border-left: 0.25em solid var(--wo-gruen); border-radius: 0.3em; padding: 0.6em 1em; font-size: 1.08em; }
+.dpo-folgen > div:last-child { border-color: #f0605a; }
+.dpo-folgen b { display: block; font-size: 1.15em; }
+.dpo-folgen > div:first-child b { color: var(--wo-gruen); }
+.dpo-folgen > div:last-child b { color: #f0605a; }
+.dpo-folgen .is-da { background: #2a2312; }
+.dpo-folgen .is-weg { opacity: 0.4; }
+
+.dpo-schicksal { display: flex; align-items: center; gap: 1.2em; border: 1px solid var(--wo-linie2); border-radius: 0.55em; background: var(--wo-tafel); padding: 0.8em 1.4em; }
+.dwoche .dpo-schicksal .dpo-logo { width: 5em; height: 5em; }
+.dwoche .dpo-schicksal h2 { font: italic 700 2.2em/1.15 var(--schrift-haus); color: var(--wo-creme); }
+.dpo-schicksal p { font-size: 1.2em; }
+.dpo-schicksal.is-aufstieg, .dpo-schicksal.is-meister { border-color: var(--wo-gold); }
+.dpo-zwei { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8em; }
+.dwoche .dpo-zwei .dpo-tun > button { min-width: 9em; }
+.dwoche .dpo-zwei .dpo-spiele { grid-template-columns: minmax(0, 1fr); gap: 0.5em; }
+.dwoche .dpo-zwei .dpo-spiele li { flex-direction: row; align-items: center; padding: 0.45em 0.8em; }
+.dwoche .dpo-zwei .dpo-spiele__kopf { flex: 1; min-width: 0; }
+.dwoche .dpo-zwei .dpo-spiele__unten { min-height: 0; justify-content: flex-end; }
+/* Zuschauen: große Wappen oben, die drei Spielkarten teilen sich den Rest, so bleibt keine leere Fläche dazwischen. */
+.dwoche .dpo-zwei .dpo-vs .dpo-logo { width: 10.5em; height: 10.5em; }
+.dwoche .dpo-zwei .dpo-vs b { font-size: 1.7em; }
+.dwoche .dpo-zwei .dpo-spiele { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 8em); align-content: end; }
+.dwoche .dpo-zwei .dpo-spiele__kopf img, .dwoche .dpo-zwei .dpo-spiele__kopf svg { width: 3.6em; height: 3.6em; }
+.dwoche .dpo-zwei .dpo-spiele__kopf b { font-size: 1.65em; }
+
+.dpo-andere { display: flex; flex-direction: column; gap: 0.5em; }
+.dpo-andere > b { color: var(--wo-gold); }
+.dpo-mini { border: 1px solid var(--wo-linie); border-radius: 0.5em; padding: 0.55em 0.8em; display: flex; flex-direction: column; gap: 0.45em; }
+.dpo-mini > div { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; font-weight: 700; }
+.dpo-mini > div:last-child:empty { display: none; }
+.dpo-mini .dwo-kn { flex: 1; }
+.dpo-mini__seite { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.15em; }
+.dpo-mini__seite b { line-height: 1.15; }
+.dpo-mini__seite small { color: var(--wo-leise); font-weight: 400; }
+.dpo-mini > div > em { font-style: normal; font-size: 1.15em; white-space: nowrap; }
+
+/* ── Eingang (Woche 2 und „Neue Saison“) ── */
+.dpo-eingang { position: relative; overflow: hidden; border: 1px solid var(--wo-linie); border-radius: 0.55em; display: grid; place-items: center; min-height: 0; }
+.dwoche .dpo-eingang__bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; opacity: 0.6; }
+.dpo-eingang__text { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.7em; text-align: center; background: rgba(8, 11, 17, 0.84); border: 1px solid var(--wo-linie2); border-radius: 0.8em; padding: 1.6em 2.6em; max-width: 44em; }
+.dwoche .dpo-eingang__text .dpo-logo { width: 7em; height: 7em; }
+.dwoche .dpo-eingang h2 { font: italic 700 2.8em/1.15 var(--schrift-haus); color: var(--wo-creme); }
+.dpo-eingang p { font-size: 1.25em; }
+.dpo-eingang__text > div { display: flex; gap: 0.7em; flex-wrap: wrap; justify-content: center; }
+.dpo-eingang__text > .dpo-raeumen { display: grid; grid-template-columns: 1fr auto; gap: 0.35em 1em; width: 100%; min-width: 24em; text-align: left; font-size: 1.15em; }
+.dpo-raeumen i { grid-column: 1 / -1; height: 0.55em; background: #171f2d; overflow: hidden; }
+.dpo-raeumen u { display: block; height: 100%; background: #5cc8ff; transition: width 1s ease; }
+.dwoche.dpo-neu { grid-template-rows: minmax(0, 1fr); }
+
+/* ── Der große Abend ── */
+.dwoche.dpo-abend { position: fixed; inset: 0; z-index: var(--z-drawer); height: 100dvh; max-height: none; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.8em; padding: 1.4em 2em; background: #070a10; font-size: clamp(11px, min(0.84vw, 1.5vh), 36px); }
+.dwoche .dpo-abend__buehne { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; image-rendering: pixelated; opacity: 0.55; pointer-events: none; }
+/* Alles mit Text liegt über Bühne und Konfetti. */
+.dpo-abend > header, .dpo-abend > main, .dpo-abend > footer { position: relative; z-index: 1; }
+.dpo-abend > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; }
+.dwoche.dpo-abend h2.dpo-abend__titel { margin: 0; font: italic 700 3.2em/1.1 var(--schrift-haus); color: var(--wo-creme); text-shadow: 0 0.06em 0.3em #000; }
+.dpo-abend header p { font-size: 1.3em; text-shadow: 0 0.06em 0.3em #000; }
+.dpo-abend nav { display: flex; gap: 0.4em; flex-wrap: wrap; justify-content: flex-end; }
+.dwoche.dpo-abend nav button { padding: 0.45em 1em; border-radius: 99em; border: 1px solid var(--wo-linie2); background: rgba(12, 16, 23, 0.85); font-weight: 700; }
+.dwoche.dpo-abend nav button[aria-pressed="true"] { background: var(--wo-gold); color: #1a1408; border-color: var(--wo-gold); }
+.dwoche.dpo-abend nav .dpo-abend__zu { border-style: dashed; color: var(--wo-leise); }
+.dpo-abend > main { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.dpo-akt { min-height: 0; }
+.dpo-abend > footer { display: flex; align-items: center; justify-content: flex-end; gap: 0.9em; }
+.dpo-abend__neben { margin-left: 3em; margin-right: auto; display: flex; align-items: center; gap: 1.2em; font-weight: 700; }
+.dpo-abend__neben > span { display: flex; align-items: center; gap: 0.6em; }
+.dpo-abend > footer .dwo-kn { min-width: 9em; background: rgba(12, 16, 23, 0.9); }
+.dpo-abend > footer .dwo-haupt { min-width: 20em; }
+
+.dpo-tabelle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 24em); gap: 1.2em; }
+.dpo-meister { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 0.5em; text-align: center; }
+.dwoche .dpo-meister__preis { width: 16em; height: 16em; object-fit: contain; image-rendering: pixelated; }
+.dwoche .dpo-meister .dpo-logo { width: 4em; height: 4em; }
+.dpo-meister b { font: italic 700 1.7em/1.15 var(--schrift-haus); color: var(--wo-creme); }
+.dpo-ich { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em; text-align: center; min-height: 0; }
+.dwoche .dpo-ich > .dpo-logo { width: 15em; height: 15em; flex: 0 0 auto; border-radius: 50%; object-fit: cover; border: 0.22em solid var(--wo-gold); box-shadow: 0 0 2.6em rgba(240, 195, 90, 0.45); }
+.dwoche .dpo-ich h2 { font: italic 700 3.4em/1.1 var(--schrift-haus); color: var(--wo-gold); text-shadow: 0 0.06em 0.25em #000; }
+.dwoche .dpo-ich.is-abstieg h2 { color: #f0605a; }
+.dpo-ich p { font-size: 1.35em; text-shadow: 0 0.06em 0.3em #000; }
+.dpo-figuren { margin-top: auto; display: flex; justify-content: center; align-items: flex-end; gap: 0.4em; }
+.dwoche .dpo-figur { width: 8.5em; height: 8.5em; object-fit: contain; object-position: bottom; image-rendering: pixelated; }
+.dwoche .dpo-liste { background: rgba(12, 16, 23, 0.92); overflow: auto; }
+.dpo-liste > header button { padding: 0 0.6em; border-radius: 0.3em; }
+.dwoche .dpo-liste > header button[aria-pressed="true"] { background: var(--wo-gold); color: #1a1408; font-weight: 700; }
+.dpo-liste table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.dpo-liste th:first-child, .dpo-liste td:first-child { width: 4.2em; text-align: center; }
+.dpo-liste th:last-child, .dpo-liste td:last-child { width: 5em; text-align: right; padding-right: 0.6em; }
+.dpo-liste th { text-align: left; color: var(--wo-leise); font-weight: 700; border-bottom: 1px solid var(--wo-linie2); padding: 0.2em 0; }
+.dwoche .dpo-liste th button { font-weight: 700; }
+.dpo-liste td { padding: 0.12em 0; border-bottom: 1px solid var(--wo-linie); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.08em; }
+.dwoche .dpo-liste td .dpo-logo { width: 1.35em; height: 1.35em; vertical-align: middle; margin-right: 0.5em; }
+.dpo-liste tr.is-auf td:first-child { box-shadow: inset 0.25em 0 var(--wo-gruen); }
+.dpo-liste tr.is-ab td:first-child { box-shadow: inset 0.25em 0 #f0605a; }
+.dpo-liste tr.is-ich td { background: #3a2f12; font-weight: 700; }
+
+.dwoche .dpo-ehrungen { display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 0.9em; height: 100%; }
+.dwoche .dpo-ehrungen.is-5 { grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr)); }
+.dwoche .dpo-ehrungen.is-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dpo-ehrungen > li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; min-height: 0; overflow: hidden; text-align: center; background: rgba(12, 16, 23, 0.92); border: 1px solid var(--wo-linie2); border-radius: 0.7em; padding: 0.7em 0.9em; }
+.dwoche .dpo-ehrungen:not(.is-6) > li.is-mvp { grid-row: span 2; }
+.dpo-ehrungen > li.is-auf { border-color: var(--wo-gold); background: linear-gradient(180deg, #2a2312, rgba(12, 16, 23, 0.94)); }
+.dwoche .dpo-ehrung__preis { width: 3.6em; height: 3.6em; object-fit: contain; image-rendering: pixelated; }
+.dwoche .dpo-ehrungen h3 { font: italic 700 1.25em/1.2 var(--schrift-haus); color: var(--wo-creme); padding: 0 0.15em; }
+.dpo-ehrungen > li > small { color: var(--wo-leise); }
+/* Geöffnet trägt das Bild des Siegers die Karte: es nimmt, was Titel und Namen übrig lassen. */
+.dwoche .dpo-ehrungen .dpo-gesicht { flex: 1 1 0; min-height: 0; width: auto; height: auto; max-width: 100%; aspect-ratio: 1; object-position: center 20%; border-color: var(--wo-gold); }
+.dwoche .dpo-ehrungen > li.is-auf .dpo-ehrung__preis { position: absolute; left: 0.6em; top: 0.6em; }
+/* Offen bleibt der Pokal klein in der Ecke, über dem Bild. */
+.dpo-ehrungen > li.is-auf { position: relative; }
+.dpo-ehrungen > li.is-auf > h3, .dpo-ehrungen > li.is-auf > small { max-width: calc(100% - 7em); }
+.dpo-ehrungen > li > b { font-size: 1.2em; line-height: 1.15; }
+.dpo-ehrungen ul { width: 100%; border-top: 1px solid var(--wo-linie); padding-top: 0.25em; }
+.dpo-ehrungen ul li { display: flex; justify-content: space-between; gap: 0.5em; color: var(--wo-leise); }
+.dpo-ehrungen em { font-style: normal; }
+.dwoche .dpo-ehrungen > li.is-mvp .dpo-ehrung__preis { width: 4.2em; height: 4.2em; }
+.dwoche .dpo-ehrungen > li.is-mvp h3 { font-size: 2em; }
+.dpo-ehrungen > li.is-mvp > b { font-size: 1.6em; }
+.dpo-ehrungen > li:not(.is-auf) { position: relative; gap: 0.6em; border: 2px solid var(--wo-gold); background: repeating-linear-gradient(45deg, rgba(31, 42, 78, 0.96) 0 1.4em, rgba(23, 32, 62, 0.96) 1.4em 2.8em); }
+.dwoche .dpo-ehrungen > li:not(.is-auf) .dpo-ehrung__preis { width: 5.5em; height: 5.5em; }
+.dwoche .dpo-ehrungen > li.is-mvp:not(.is-auf) .dpo-ehrung__preis { width: 10em; height: 10em; }
+.dwoche .dpo-ehrungen > li:not(.is-auf) h3 { font-size: 1.6em; }
+.dwoche .dpo-umschlag { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.8em; border: 0; border-radius: 0.6em; background: transparent; color: var(--wo-gold); font-weight: 700; font-size: 1.15em; }
+.dwoche .dpo-umschlag:hover { background: rgba(240, 195, 90, 0.1); }
+
+.dpo-momente { display: flex; flex-direction: column; justify-content: center; }
+.dwoche .dpo-momente > ol { display: grid; grid-template-columns: repeat(3, minmax(0, 24em)); justify-content: center; gap: 2em; }
+.dpo-momente li { position: relative; transform: rotate(-1.6deg); }
+.dpo-momente li:nth-child(2) { transform: rotate(1.2deg); }
+.dpo-momente li:nth-child(3) { transform: rotate(-0.6deg); }
+.dwoche .dpo-momente li > button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0.45em; background: #f1ead8; color: #221c10; padding: 0.9em 0.9em 1em; border-radius: 0.25em; box-shadow: 0 0.9em 2em rgba(0, 0, 0, 0.55); text-align: center; }
+.dpo-momente .is-gewaehlt > button { outline: 0.25em solid var(--wo-gold); }
+.dpo-foto { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #171f2d; }
+.dwoche .dpo-foto__szene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Das Gesicht geht weich in die Kulisse über (Mockup 4c). */
+.dwoche .dpo-foto .dpo-gesicht { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 80%; height: 100%; border: 0; border-radius: 0; background: transparent; -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 46%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 62% at 50% 46%, #000 62%, transparent 100%); }
+.dpo-momente b { font: italic 700 1.3em/1.2 var(--schrift-haus); }
+.dwoche .dpo-momente small { color: #5a5038; font-size: 1em; }
+.dpo-momente em { margin-top: auto; font-style: normal; font-weight: 700; color: #8a6410; }
+.dwoche .dpo-momente .dpo-kranz { position: absolute; width: 7em; height: 7em; right: -2.4em; top: -2.4em; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+
+.dpo-konfetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.dpo-konfetti b { position: absolute; top: -1em; width: 0.55em; height: 0.55em; background: #f0c35a; opacity: 0; transform: rotate(calc(var(--f) * 27deg)); animation: dpo-fall 2.2s ease-in var(--d) 1 forwards; }
+.dpo-konfetti b:nth-child(5n + 2) { background: #fff3cf; }
+.dpo-konfetti b:nth-child(5n + 3) { background: #5cc8ff; }
+.dpo-konfetti b:nth-child(5n + 4) { background: #f0605a; height: 0.3em; }
+.dpo-konfetti b:nth-child(5n + 5) { background: #62d394; }
+@keyframes dpo-fall { 0% { top: -1em; opacity: 1; } 75% { opacity: 1; } 100% { top: 100%; opacity: 0; transform: rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .dpo-konfetti { display: none; } }
+
+/* ── Woche 3 ── */
+.dwoche .dpo-abschied { align-items: center; text-align: center; gap: 0.55em; overflow: hidden; }
+.dpo-abschied > header { align-self: stretch; margin: 0; }
+.dpo-abschied > header small { display: flex; gap: 0.3em; }
+.dwoche .dpo-abschied > header button { width: 1.8em; height: 1.8em; text-align: center; border: 1px solid var(--wo-linie2); border-radius: 0.3em; }
+.dwoche .dpo-abschied > header button[aria-pressed="true"] { background: var(--wo-gold); color: #1a1408; }
+.dpo-abschied figure { position: relative; margin: 0; width: min(100%, 25em); display: flex; flex-direction: column; background: #f1ead8; color: #221c10; padding: 0.8em 0.8em 0.55em; border-radius: 0.25em; transform: rotate(-1.5deg); box-shadow: 0 0.7em 1.6em rgba(0, 0, 0, 0.5); min-height: 0; flex: 1 1 0; text-align: left; }
+.dwoche .dpo-abschied .dpo-gesicht { width: 100%; height: auto; min-height: 0; flex: 1 1 0; border: 0; border-radius: 0.1em; object-position: center 20%; }
+.dpo-abschied figcaption b { display: block; font: italic 700 1.7em/1.3 var(--schrift-haus); padding-right: 0.15em; }
+.dpo-abschied figcaption span { display: block; font-weight: 700; }
+.dwoche .dpo-abschied .dpo-kranz { position: absolute; width: 6em; height: 6em; right: -1.6em; top: -1.4em; object-fit: contain; image-rendering: pixelated; }
+.dwoche .dpo-abschied .is-applaus .dpo-kranz { animation: dpo-jubel 0.7s ease 3; }
+@keyframes dpo-jubel { 50% { transform: scale(1.35) rotate(8deg); } }
+.dpo-abschied blockquote { align-self: stretch; margin: 0; font-size: 1.25em; font-style: italic; color: var(--wo-creme); }
+.dpo-abschied ul { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; }
+.dpo-abschied li { background: var(--wo-tafel2); border-radius: 0.4em; padding: 0.5em 0.8em; text-align: left; color: var(--wo-leise); }
+.dpo-abschied li b { font-size: 1.6em; color: var(--wo-creme); margin-right: 0.2em; }
+.dpo-abschied .dpo-neu { align-self: stretch; text-align: left; font-size: 1.1em; border-left: 0.25em solid var(--wo-gruen); padding-left: 0.7em; }
+.dpo-abschied .dpo-tun { margin-top: auto; }
+.dwoche .dpo-abschied .dpo-tun > * { min-width: 9em; }
+
+.dwoche .dpo-vertraege { gap: 0.7em; }
+.dwoche .dpo-karten { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.6em; }
+.dpo-karten > li { flex: 1 0 8.2em; max-height: 17em; display: grid; grid-template-columns: 13em minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--wo-tafel2); border: 1px solid var(--wo-linie2); border-radius: 0.55em; overflow: hidden; }
+.dpo-karten > li.is-verlaengert { border-color: var(--wo-gruen); }
+.dwoche .dpo-karten .dpo-gesicht { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; object-position: center 20%; }
+.dpo-karte { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.15em; padding: 0.35em 1.3em; min-width: 0; }
+.dpo-karte__kopf { display: flex; align-items: center; gap: 0.7em; max-width: 100%; }
+.dpo-karte__kopf b { font: italic 700 1.7em/1.2 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0.15em; }
+.dpo-karte > em { font-style: normal; font-size: 1.25em; }
+.dpo-karte > small { color: var(--wo-leise); font-size: 1em; }
+.dpo-marke { border: 1px solid var(--wo-gruen); color: var(--wo-gruen); border-radius: 0.35em; padding: 0.15em 0.6em; font-weight: 700; }
+.dpo-karte .dpo-wahl { align-self: stretch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6em; margin-top: 0.2em; }
+.dwoche .dpo-karte .dpo-handeln { border-color: var(--wo-gold); color: var(--wo-gold); background: rgba(240, 195, 90, 0.14); }
+.dpo-kader { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5em 1em; border-top: 1px solid var(--wo-linie); padding-top: 0.6em; }
+.dpo-kader > div { display: flex; flex-wrap: wrap; gap: 0.25em; }
+.dpo-kader i { width: 0.9em; height: 1.4em; border-radius: 0.2em; background: var(--wo-gruen); }
+.dpo-kader i.is-offen { background: transparent; border: 2px dashed var(--wo-gold); }

@@ -481,6 +481,7 @@ const ART_TEXT: Record<string, string> = {
   weiterverkauf_anteil: "Weiterverkaufsanteil",
   einsatz_bonus: "Einsatz-Bonus",
   einsatz_praemie: "Einsatzprämie",
+  gehalt_zuschuss: "Gehaltszuschuss",
 };
 
 /** Sortierbarer Spaltenkopf der Finanz-Tabellen: Klick sortiert, zweiter Klick dreht (Designregel 21.11.). */
