@@ -2349,7 +2349,16 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 kaufAngebot: openMarketOfferPanel,
               }}
               oeffne={{
-                ansicht: (ansicht) => setFoundationView(ansicht as FoundationView, setActiveView, { push: true }),
+                ansicht: (ansicht) => {
+                  if (ansicht !== "merkliste") {
+                    setFoundationView(ansicht as FoundationView, setActiveView, { push: true });
+                    return;
+                  }
+                  // Die Merkliste ist ein Reiter des Scoutings.
+                  setScoutingCenterTab("merkliste");
+                  setActiveView("scoutingCenterV2");
+                  syncFoundationViewInUrl("scoutingCenterV2", "merkliste", null, { push: true });
+                },
                 spieler: (playerId) => openPlayerDrawerById(playerId),
                 team: (teamId) => openTeamProfileById(teamId),
               }}

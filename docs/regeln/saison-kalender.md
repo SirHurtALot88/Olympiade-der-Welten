@@ -69,6 +69,8 @@ In einer Halt-Woche ersetzt die Wochenseite die Startseite. Rahmen und rechte Sp
 - Preseason 1 Vorstand und Sponsor, 2 der große Markt, 3 der Kader steht.
 - **KI-Klubs kaufen erst, wenn in Woche 2 alle Menschen „Fertig“ gemeldet haben** (`lib/season/preseason-markt.ts`); Saison 1 hat dafür den Draft.
 - Nach Woche 3 ist das Fenster zu: Formkarten liegen bereit und die Apron-Linien stehen (`schliesseTransfersNachPreseasonAb`), „Transfers finalisieren“ entfällt. Liegengebliebene Vorschläge (Binde, Dauerkarten, Training, Gesicht, Werbegeld, Prämien) werden mit „Fertig“ übernommen.
+- Die drei Marktvorschläge in Woche 2 passen **zusammen** in Ablöse, Gehalt, Kasse und Kaderplatz, heben verschiedene Disziplinen, und keiner will allein mehr als das halbe freie Gehalt (`preseason/markt-vorschlaege.ts`, nur Vorschlag, kein Deckel). Gibt es weniger, stehen weniger da.
+- Vorstandskarten nennen, was man dafür verspricht; „mehr“ kommt aus der Freigabe oder, wenn er die nicht gibt, aus der Rücklage.
 - „Nichts tun“ kauft, verkauft und unterschreibt nichts; erst „Die KI soll das machen“ übergibt die Woche.
 
 ## Winterpause (P5)
