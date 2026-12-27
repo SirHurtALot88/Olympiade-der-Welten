@@ -415,7 +415,8 @@ function wunschListe(input: {
   bewertet.sort((a, b) => b.nutzen - a.nutzen || a.spieler.id.localeCompare(b.spieler.id));
 
   const abgaben = urteile.filter((u) => u.urteil === "abgeben");
-  const verkaufsErloes = abgaben.reduce((s, u) => s + (u.mindestpreis ?? 0), 0);
+  // Bei Geldnot stopft der Erlös zuerst das Loch; nur was darüber hinausgeht, ist Kaufgeld.
+  const verkaufsErloes = Math.max(0, abgaben.reduce((s, u) => s + (u.mindestpreis ?? 0), 0) - toepfe.fehlbetrag);
   const abgabeGehalt = kader.filter((k) => abgaben.some((u) => u.playerId === k.spieler.id)).reduce((s, k) => s + k.gehalt, 0);
   const vorstand = berechneVorstandBudgetStand(gameState, teamId);
   const gehaltFrei = vorstand.gedeckelt ? Math.max(0, vorstand.gehalt.frei) : Number.POSITIVE_INFINITY;

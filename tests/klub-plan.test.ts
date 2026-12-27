@@ -260,6 +260,8 @@ describe("Klub-Plan", () => {
     const plan = berechneKlubPlan(pleite, "K-ARM");
     expect(klubPlanToepfeFuer(pleite, "K-ARM", plan.anteile).fehlbetrag).toBeGreaterThan(0);
     expect(plan.kader.some((z) => z.urteil === "abgeben" && z.mindestpreis != null)).toBe(true);
+    // Der Erlös stopft das Loch, er wird nicht gleich wieder ausgegeben.
+    expect(plan.wuensche.filter((w) => w.weg === "erst_verkaufen" || w.star)).toEqual([]);
   });
 
   it("der Browser bekommt den Plan nie, und beim Speichern bleibt der Plan des Servers", () => {

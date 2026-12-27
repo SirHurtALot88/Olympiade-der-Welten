@@ -26,7 +26,7 @@ Am Saisonende zählt die neue Saison mit dem Satz des Vorstands und ohne Reserve
 weiter seine volle GM-Rücklage. Was darüber liegt, ist frei für Verlängern, Kaufen und Bauen.
 
 **Fehlbetrag:** während der Saison genau die Kassen-Vorschau von Saison-Kredit und Finanzseite (`kassenPrognose`), nicht eine eigene Rechnung. Reicht das Geld
-bis Saisonende nicht, stehen Kaufen und Bauen auf 0, und die teuersten Nicht-Kernspieler kommen auf den Verkaufszettel.
+bis Saisonende nicht, stehen Kaufen und Bauen auf 0, und die teuersten Nicht-Kernspieler kommen auf den Verkaufszettel. Ihr Erlös stopft zuerst das Loch; nur der Rest zählt als Kaufgeld.
 
 ## Stern-Plätze (Koordinator 27.12.)
 
