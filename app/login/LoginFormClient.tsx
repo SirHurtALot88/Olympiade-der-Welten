@@ -22,6 +22,48 @@ export default function LoginFormClient() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  // Nach der Anmeldung mit dem Startpasswort geht es erst weiter, wenn das eigene Passwort steht (lib/auth/zugaenge.ts).
+  const [festlegen, setFestlegen] = useState(false);
+  const [neu, setNeu] = useState("");
+  const [nochmal, setNochmal] = useState("");
+  const [email, setEmail] = useState("");
+
+  function weiter() {
+    // Wer über einen Einladungslink kam, landet nach der Anmeldung im Raum statt auf der Startseite.
+    router.push(einladungsZiel(new URLSearchParams(window.location.search).get("weiter")) ?? "/");
+    router.refresh();
+  }
+
+  async function handleFestlegen(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    if (neu !== nochmal) {
+      setError("Die beiden Passwörter sind nicht gleich.");
+      return;
+    }
+    setIsBusy(true);
+    try {
+      const response = await fetch("/api/auth/festlegen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: neu, email }),
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: string; neuAnmelden?: boolean } | null;
+        setError(payload?.error ?? "Speichern fehlgeschlagen. Bitte erneut versuchen.");
+        if (payload?.neuAnmelden) {
+          setFestlegen(false);
+          setPassword("");
+        }
+        setIsBusy(false);
+        return;
+      }
+      weiter();
+    } catch {
+      setError("Speichern fehlgeschlagen. Bitte erneut versuchen.");
+      setIsBusy(false);
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,9 +83,13 @@ export default function LoginFormClient() {
         return;
       }
 
-      // Wer über einen Einladungslink kam, landet nach der Anmeldung im Raum statt auf der Startseite.
-      router.push(einladungsZiel(new URLSearchParams(window.location.search).get("weiter")) ?? "/");
-      router.refresh();
+      const payload = (await response.json().catch(() => null)) as { passwortFestlegen?: boolean } | null;
+      if (payload?.passwortFestlegen) {
+        setFestlegen(true);
+        setIsBusy(false);
+        return;
+      }
+      weiter();
     } catch {
       setError("Anmeldung fehlgeschlagen. Bitte erneut versuchen.");
       setIsBusy(false);
@@ -55,12 +101,34 @@ export default function LoginFormClient() {
       <header className="hero">
         <p className="eyebrow">Olympiade der Welten</p>
         <h1>Willkommen zurück</h1>
-        <p>Wähle deinen Namen und gib dein Passwort ein, um weiterzuspielen.</p>
+        <p>{festlegen ? "Einmal noch, dann geht es weiter." : "Wähle deinen Namen und gib dein Passwort ein, um weiterzuspielen."}</p>
       </header>
 
       {error ? <div className="error-banner">{error}</div> : null}
 
       <div className="oly-login-grid">
+        {festlegen ? (
+          <LobbyCard title="Eigenes Passwort festlegen">
+            <form className="form-stack" onSubmit={handleFestlegen} data-testid="passwort-festlegen">
+              <label className="filter-field">
+                <span>Neues Passwort (mindestens 8 Zeichen)</span>
+                <input className="input" type="password" autoComplete="new-password" minLength={8} required value={neu} onChange={(event) => setNeu(event.target.value)} autoFocus />
+              </label>
+              <label className="filter-field">
+                <span>Noch einmal</span>
+                <input className="input" type="password" autoComplete="new-password" required value={nochmal} onChange={(event) => setNochmal(event.target.value)} />
+              </label>
+              <label className="filter-field">
+                <span>Deine Mail-Adresse</span>
+                <input className="input" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+              </label>
+              <p>Die Adresse ist nur zum Wiederfinden deines Zugangs da. Die anderen sehen sie nicht.</p>
+              <button className="primary-button" type="submit" disabled={isBusy}>
+                {isBusy ? "Speichern ..." : "Speichern und weiter"}
+              </button>
+            </form>
+          </LobbyCard>
+        ) : (
         <LobbyCard title="Anmelden">
           <form className="form-stack" onSubmit={handleSubmit}>
             <label className="filter-field">
@@ -93,8 +161,10 @@ export default function LoginFormClient() {
             <button className="primary-button" type="submit" disabled={isBusy}>
               {isBusy ? "Anmelden ..." : "Anmelden"}
             </button>
+            {username !== "chris" ? <p>Passwort vergessen? Sag Chris Bescheid.</p> : null}
           </form>
         </LobbyCard>
+        )}
       </div>
     </main>
   );
