@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { getAuthUserConfig, getSessionSecret, isAuthEnabled, type AuthUserConfig, type AuthUsername } from "@/lib/auth/config";
-import { zugang } from "@/lib/auth/zugaenge";
+import { kontoMitEigenemPasswort, zugang } from "@/lib/auth/zugaenge";
 
 /**
  * Reine Cookie-/Signatur-Logik ohne next/headers-Abhaengigkeit. WICHTIG: diese
@@ -98,10 +98,10 @@ export function verifySession(cookieValue: string | null | undefined): AuthUserC
   }
 
   const user = getAuthUserConfig(payload.username);
-  if (user) {
-    // Sitzungen von vor dem (neuen) eigenen Passwort enden hier.
+  if (user && kontoMitEigenemPasswort(user.username)) {
+    // Ohne eigenes Passwort gilt keine Sitzung; Sitzungen von vor dem (neuen) Passwort enden hier.
     const eigener = zugang(user.username);
-    if (eigener.eigenes && payload.v !== eigener.stand) return null;
+    if (!eigener.eigenes || payload.v !== eigener.stand) return null;
   }
   return user;
 }

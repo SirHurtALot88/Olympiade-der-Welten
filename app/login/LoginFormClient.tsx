@@ -161,7 +161,7 @@ export default function LoginFormClient() {
             <button className="primary-button" type="submit" disabled={isBusy}>
               {isBusy ? "Anmelden ..." : "Anmelden"}
             </button>
-            {username !== "chris" ? <p>Passwort vergessen? Sag Chris Bescheid.</p> : null}
+            {username !== "chris" ? <p>Noch kein eigenes Passwort oder vergessen? Dann muss Chris deine Anmeldung öffnen.</p> : null}
           </form>
         </LobbyCard>
         )}

@@ -7,16 +7,16 @@ import type { AuthUsername } from "@/lib/auth/config";
 /**
  * EIGENE PASSWÖRTER DER MITSPIELER (Chris, 27.12.): sie sollen ihr Passwort selbst festlegen und dabei eine Mail-Adresse angeben.
  *
- * Das Repo ist öffentlich, deshalb gibt es KEIN Startpasswort im Code oder in der Konfiguration. Die erste Anmeldung ist zu,
- * bis Chris sie in den Einstellungen für eine Person öffnet und dabei selbst ein Startpasswort eintippt. Das Fenster gilt
- * `FENSTER_STUNDEN` und schließt, sobald die Person ihr eigenes Passwort gesetzt hat. Solange niemand öffnet und kein eigenes
- * Passwort besteht, ändert sich an der Anmeldung nichts (Passwort aus der `.env`, laufende Sitzungen). Passwort vergessen:
- * Chris öffnet erneut.
+ * PFLICHT (27.12.): Das Repo ist öffentlich, und ein früher vergebenes Passwort kann dadurch bekannt sein. Deshalb reicht für
+ * alle außer Chris das Passwort aus der `.env` NICHT mehr, weder zum Anmelden noch zum Registrieren, und Sitzungen ohne
+ * eigenes Passwort gelten nicht. Der einzige Weg hinein: Chris öffnet in den Einstellungen die Anmeldung der Person und tippt
+ * dabei selbst ein neues Startpasswort ein (im Code und in der Konfiguration steht keins). Das Fenster gilt `FENSTER_STUNDEN`
+ * und schließt, sobald die Person ihr eigenes Passwort samt Mail gesetzt hat. Passwort vergessen: Chris öffnet erneut.
  *
  * Ablage: `zugaenge.json` neben der SQLite-Datei (Volume `oly-data`), wie `pruefer-tokens.json` bewusst NICHT im Spielstand:
  * Spiegel (`live-save`) und Zurückspielen dürfen Zugänge weder verbreiten noch löschen. Gespeichert sind nur scrypt-Hashes,
- * nie Klartext. Ein Neustart schreibt nichts. Ist die Datei beschädigt, gilt die Anmeldung wie ohne Datei, und es wird
- * nichts darüber geschrieben.
+ * nie Klartext. Ein Neustart schreibt nichts. Ist die Datei beschädigt, kommt außer Chris niemand hinein, und es wird
+ * nichts darüber geschrieben (aus der Sicherung zurückholen).
  */
 export const FENSTER_STUNDEN = 24;
 /** Nach so vielen Fehlversuchen für das Konto schließt ein offenes Fenster, egal von wo sie kommen. */
@@ -43,7 +43,7 @@ type Konto = {
 type Konten = Partial<Record<AuthUsername, Konto>>;
 
 export type Zugang = {
-  /** Es gibt ein selbst gewähltes Passwort; das aus der `.env` gilt dann nicht mehr. */
+  /** Es gibt ein selbst gewähltes Passwort; ohne eines kommt außer Chris niemand hinein. */
   eigenes: boolean;
   /** Steigt bei jedem Festlegen; Sitzungen mit älterem Stand gelten nicht mehr. */
   stand: number;
@@ -55,7 +55,7 @@ export type Zugang = {
   gestoert: boolean;
 };
 
-/** Chris verwaltet die Zugänge und behält sein Passwort aus der `.env`; alle anderen können ein eigenes bekommen. */
+/** Chris verwaltet die Zugänge und behält sein Passwort aus der `.env`; alle anderen brauchen ein eigenes. */
 export function kontoMitEigenemPasswort(username: AuthUsername): boolean {
   return username !== "chris";
 }
@@ -156,7 +156,7 @@ export function mailFehler(email: string): string | null {
   return wert.length <= MAIL_MAX_LAENGE && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(wert) ? null : "Bitte gib eine gültige Mail-Adresse an.";
 }
 
-/** Chris öffnet die erste Anmeldung. Das bisherige Passwort bleibt gültig, bis die Person ein eigenes gesetzt hat. */
+/** Chris öffnet die erste Anmeldung. Ein schon gesetztes eigenes Passwort bleibt gültig, bis das neue gespeichert ist. */
 export function oeffneFenster(username: AuthUsername, startPasswort: string, env: NodeJS.ProcessEnv = process.env): boolean {
   const konten = lies(env);
   if (!konten || !kontoMitEigenemPasswort(username)) return false;

@@ -22,7 +22,7 @@ const zeit = (iso: string) => new Date(iso).toLocaleString("de-DE", { day: "2-di
 function standText(k: Konto): string {
   if (k.gestoert) return "Zugangsdatei beschädigt";
   return [
-    k.festgelegtAm ? `eigenes Passwort seit ${zeit(k.festgelegtAm)}` : "meldet sich wie bisher an",
+    k.festgelegtAm ? `eigenes Passwort seit ${zeit(k.festgelegtAm)}` : "noch kein eigenes Passwort",
     k.offenBis ? `offen bis ${zeit(k.offenBis)}` : null,
     k.benutztAm ? `Startpasswort benutzt ${zeit(k.benutztAm)}` : null,
     k.fehlstoppAm ? `nach Fehlversuchen geschlossen ${zeit(k.fehlstoppAm)}` : null,
@@ -77,8 +77,8 @@ export function ZugaengeKarte() {
         <h2>Anmeldung der Mitspieler</h2>
       </div>
       <div className="ein-pb">
-        <p className="ein-txt" title="Das Fenster schließt nach 24 Stunden oder sobald das eigene Passwort gesetzt ist. Bis dahin ändert sich nichts.">
-          Startpasswort eintippen, öffnen und der Person sagen. Damit legt sie ihr eigenes fest.
+        <p className="ein-txt" title="Nimm ein neues Startpasswort, kein früher benutztes. Das Fenster schließt nach 24 Stunden oder wenn das eigene Passwort gesetzt ist.">
+          Ohne eigenes Passwort kommt die Person nicht hinein. Öffne, sag ihr das Startpasswort, dann legt sie ihres fest.
         </p>
         {konten.map((k) => (
           <div key={k.konto} className="ein-rg" style={{ gridTemplateColumns: "minmax(0, 1fr) 11em 15em" }} data-testid={`zugang-${k.konto}`}>

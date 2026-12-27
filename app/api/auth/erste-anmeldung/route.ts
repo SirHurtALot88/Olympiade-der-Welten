@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 
-import { AUTH_USERNAMES, AUTH_USERS, getAuthUserConfig, isAuthEnabled } from "@/lib/auth/config";
+import { AUTH_USERNAMES, AUTH_USERS, getAuthUserConfig, isAuthEnabled, istKonfiguriertesPasswort } from "@/lib/auth/config";
 import { getSessionUser } from "@/lib/auth/session";
 import { kontoMitEigenemPasswort, oeffneFenster, schliesseFenster, startPasswortFehler, zugang } from "@/lib/auth/zugaenge";
 
@@ -34,6 +34,10 @@ export async function POST(request: Request) {
   const startpasswort = typeof body?.startpasswort === "string" ? body.startpasswort : "";
   const fehler = startPasswortFehler(startpasswort);
   if (fehler) return NextResponse.json({ error: "startpasswort", message: fehler }, { status: 400 });
+  // Das Passwort aus der Konfiguration kann bekannt sein und taugt deshalb auch nicht als Startpasswort.
+  if (user && istKonfiguriertesPasswort(user.username, startpasswort)) {
+    return NextResponse.json({ error: "startpasswort", message: "Bitte nimm ein neues Startpasswort." }, { status: 400 });
+  }
   if (!user || !oeffneFenster(user.username, startpasswort)) return geht();
   return NextResponse.json({ konten: konten() });
 }
