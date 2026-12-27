@@ -32,6 +32,9 @@ export function marktRundenFeed(gameState: GameState, teamId: string, runde: num
 
   for (const eintrag of gameState.seasonState.kiNachfassen ?? []) {
     if (eintrag.seasonId !== gameState.season.id || eintrag.verkaeuferTeamId !== teamId) continue;
+    // Nur, was im Schritt vor dieser Runde entschieden wurde: `saisonAbschnitt` hängt in der Marktwoche „:rN“ an.
+    const inRunde = /:r(\d+)$/.exec(eintrag.abschnitt ?? "")?.[1];
+    if (Number(inRunde ?? 1) !== Math.max(1, runde)) continue;
     const neues = eintrag.neuesAngebotId ? offen.get(eintrag.neuesAngebotId) : null;
     if (neues) {
       zeilen.push({ id: `nach-${eintrag.id}`, art: "nachgelegt", playerId: eintrag.playerId, mein: true, text: `${klub(eintrag.kaeuferTeamId)}: neues Gebot für ${spieler(eintrag.playerId)}, ${zahl(neues.betrag)}.` });

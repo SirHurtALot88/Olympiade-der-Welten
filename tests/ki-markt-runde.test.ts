@@ -114,11 +114,11 @@ describe("Seit der letzten Runde", () => {
       players: [{ id: "p1", name: "Along" }, { id: "p2", name: "Drash" }],
       seasonState: {
         angebote: [{ id: "a2", seasonId: "season-2", status: "offen", betrag: 11 }],
-        kiNachfassen: [{ id: "n1", seasonId: "season-2", kaeuferTeamId: "P", verkaeuferTeamId: "T-A", playerId: "p1", art: "mehr_geld", neuesAngebotId: "a2" }],
+        kiNachfassen: [{ id: "n1", seasonId: "season-2", abschnitt: "season-2:1:r2", kaeuferTeamId: "P", verkaeuferTeamId: "T-A", playerId: "p1", art: "mehr_geld", neuesAngebotId: "a2" }],
         kiMarktRunden: { seasonId: "season-2", erledigt: ["auftakt", "runde1"], wechsel: { runde1: [{ playerId: "p2", vonTeamId: "Q", zuTeamId: "P", betrag: 7 }] } },
       },
     } as unknown as GameState;
     expect(marktRundenFeed(gs, "T-A", 2).map((z) => z.text)).toEqual(["Pirate Crew: neues Gebot für Along, 11 C.", "Drash geht von Royal Court zu Pirate Crew (7 C)."]);
-    expect(marktRundenFeed(gs, "T-A", 3).map((z) => z.art)).toEqual(["nachgelegt"]);
+    expect(marktRundenFeed(gs, "T-A", 3)).toEqual([]);
   });
 });
