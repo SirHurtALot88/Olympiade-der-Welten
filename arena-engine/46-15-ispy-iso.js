@@ -731,11 +731,13 @@
         if(dieb)k8=isiK8(dieb.x-o.x,dieb.y-o.y);
       }
       if(ISPY_GEMEINSAM_SPIEL&&o.phase==="idle"&&s.d>=0&&s.schaut!=null&&orte.has(s.schaut))k8=isiK8(orte.get(s.schaut).x-o.x,orte.get(s.schaut).y-o.y);
+      // In der Szene gilt nur der Blick zum Gegner: kein Raetsel und kein Dieb daneben zieht ihn weg.
+      if(o.inSzene&&o.blickZu)k8=isiK8(o.blickZu.x-o.x,o.blickZu.y-o.y);
       o.ring=o.phase==="ergebnis"&&o.r&&o.r.versuch&&o.r.versuch!=="an"?(o.r.ereignis===art.erfolgWort?"#8fe39a":"#ff8a6a"):null;
       o.k8=k8; o.geht=geht||!!(o.stoss&&Math.abs(o.dx)+Math.abs(o.dy)>2);
       o.zx=0; o.zy=o.pose&&o.zy?o.zy:Math.sin(clk*5+o.u.id)*0.7;
       o.still=!!isiDsFokus()&&!o.inSzene;
-      o.blass=o.still&&isiDsFokus().z.art==="duell";
+      o.blass=o.still;
       if(o.phase==="ergebnis"&&!o.inSzene){
         const a=o.alter-o.z.ende, ok=o.r&&o.r.ereignis===art.erfolgWort, wenig=o.r&&(o.r.ruhe?!!o.r.versuch:o.r.fv!=null&&(o.r.fn-o.r.fv)<0.15);
         if(ok&&a<0.4)o.zy-=Math.sin(a/0.4*Math.PI)*12;

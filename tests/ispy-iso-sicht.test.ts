@@ -185,3 +185,48 @@ describe("I-Spy Iso-Halle: gemeinsame Raetsel (Bild = Wertung)", () => {
     expect(geprueft).toBeGreaterThan(50);
   });
 });
+
+// Dirty Sport (27.12.): in jeder Szene sehen sich die Beteiligten an, nach links wie nach rechts. Ein Blick aufs Raetsel oder auf einen
+// Dieb daneben darf das in der Szene nicht ueberschreiben (Befund: im Duell standen beide voneinander abgewandt).
+describe("I-Spy Iso, Streit-Szenen: Blick zum Gegner", () => {
+  type Stand = { figuren: Figur[]; szene: { art: string; nach: boolean; a: string; b: string; h: string | null } | null };
+  const faelle: { art: string; wer: string; rechtsVomGegner: boolean; blickRechts: number }[] = [];
+
+  beforeAll(async () => {
+    const seite = await oeffneSichtSeite(path.join(process.cwd(), "public/mockups"));
+    const A = seite.arena() as any;
+    A.dauerBloecke("neu2");
+    A.ispyRuhe(true);
+    A.ispyGemeinsam(true);
+    A.ispyDirtySport(true);
+    A.setDisc("i-spy");
+    A.ispyIsoBild("iso");
+    for (let i = 0; i < 2200; i += 1) {
+      A.sondenLauf(6);
+      const stand = A.ispyIsoStand() as Stand | null;
+      const sz = stand?.szene;
+      if (!stand || !sz || sz.nach) continue;
+      const finde = (n: string | null) => stand.figuren.find((f) => f.n === n);
+      const a = finde(sz.a), b = finde(sz.b), h = finde(sz.h);
+      if (!a || !b || b.phase !== "idle") continue;   // solange das Opfer noch raetselt, schaut es aufs Raetsel
+      // Angreifer und sein Ziel (Beschuetzer, sonst Opfer) sehen sich an, das Opfer sieht zum Angreifer.
+      for (const [x, y] of [[a, h ?? b], [h ?? b, a], [b, a]]) {
+        if (x.phase !== "idle" || y.phase !== "idle" || Math.abs(x.x - y.x) < 12) continue;
+        faelle.push({ art: sz.art, wer: `${x.n} zu ${y.n}`, rechtsVomGegner: x.x > y.x, blickRechts: Math.sign(Math.round(Math.cos((x.blick * Math.PI) / 4) * 1000)) });
+      }
+    }
+    A.ispyRuhe(null);
+    A.ispyGemeinsam(null);
+    A.ispyDirtySport(null);
+    seite.schliessen();
+  }, 720_000);
+
+  it("zeigt Stoss, Klau, Rettung, Rangelei und Duell", () => {
+    expect([...new Set(faelle.map((f) => f.art))].sort()).toEqual(["duell", "klau", "rangelei", "rettung", "stoss"]);
+  });
+  it.each([["links", false], ["rechts", true]])("wer %s steht, schaut zum Gegner", (_seite, rechts) => {
+    const eigene = faelle.filter((f) => f.rechtsVomGegner === rechts);
+    expect(eigene.length).toBeGreaterThan(100);
+    expect(eigene.filter((f) => f.blickRechts !== (rechts ? -1 : 1)).map((f) => `${f.art}: ${f.wer}`)).toEqual([]);
+  });
+});

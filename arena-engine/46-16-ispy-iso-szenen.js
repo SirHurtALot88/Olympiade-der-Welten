@@ -6,7 +6,7 @@
   // tempo in px je Sekunde; taumel 55 px ist gut ein Meter Figurenmass; nah/weit sind die Kamerastufen.
   const ISI_DS=Object.freeze({uhrJeSek:0.375, schau:0.6, tempo:170, laufMin:0.8, laufMax:2.2, neben:36, taumel:55, holen:0.35, halt:0.15,
     ringen:2.6, ringWeite:16, nachlauf:7, arbeit:1.5, wartePause:1.6, nah:2.35,
-    duellAb:44, schlag:0.7, duellNach:2.2});
+    duellAb:44, schlag:0.7, duellNach:2.6});
   function isiDsNeu(){ isi.ds={lauf:null, nach:null, fertig:new Set(), wartet:new Map(), log:[], weg:new Map()}; }
   const isiDsListe=(u,d)=>{ const r=d>=0&&u.runden&&u.runden[d]; return r?ISPY_DS_SZENEN.get(r)||null:null; };
   const isiDsIst=(x,u)=>!!x&&x.n===u.n&&x.side===u.side;
@@ -20,9 +20,22 @@
   const isiDsTeil=(t)=>Math.max(0,Math.min(1,t));
   function isiDsGeh(o,von,nach,t){
     const k=isiDsTeil(t);
-    o.s.von=von; o.s.ziel=nach; o.x=von.x+(nach.x-von.x)*k; o.y=von.y+(nach.y-von.y)*k; o.phase=k<1?"gehen":"idle"; o.dreht=false; o.wartet=false;
+    o.s.von=von; o.s.ziel=nach; o.x=von.x+(nach.x-von.x)*k; o.y=von.y+(nach.y-von.y)*k; o.phase=k<1?"gehen":"idle"; o.dreht=false; o.wartet=false; o.blickZu=null;
   }
   function isiDsSteh(o,p,blick){ o.s.von=p; o.s.ziel=p; o.x=p.x; o.y=p.y; o.phase="idle"; o.blickZu=blick||null; o.wartet=false; }
+  // Wer mit Bogen, Flinte oder Zauber kaempft, traegt ihn auch in der Angriffs-Bewegung: er rempelt stattdessen (Lauf-Schritt mit Koerperstoss).
+  const isiDsRempler=(u)=>{ const e=KAMPFROLLEN[u.n]; return !!e&&e[0]!=="nahkampf"&&e[0]!=="assassine"; };
+  function isiDsHieb(o,dir,prog){
+    if(!isiDsRempler(o.u)){ o.pose={art:"angriff",prog}; return; }
+    const vor=Math.sin(Math.PI*isiDsTeil(prog));
+    o.pose={art:"walk",prog:0.15+0.5*isiDsTeil(prog)}; o.x+=dir*11*vor; o.kipp=dir*0.2*vor;
+  }
+  // Liegen nur mit unblutigen Fall-Bildern. King Arlen steht in der Blutliste, das Rot in seinem Fall ist aber der Umhang (Bilder angesehen am 27.12.).
+  const ISI_DS_ROT_IST_STOFF=new Set(["King Arlen Morgolor"]);
+  const isiDsKannFallen=(u)=>{
+    const z=PIXEL_FIGUR_AKTIV?pixelFigurLaden(u.n):null;
+    return !!(z&&z.fig&&z.fig.a&&z.fig.a.tod)&&(!blutGesperrt(u.n,"d")||ISI_DS_ROT_IST_STOFF.has(u.n));
+  };
   // Freier Boden: nicht in Moebeln und nicht am Beweistisch.
   function isiDsBoden(orte,q){
     if(q.x<60||q.x>W-60||q.y<150||q.y>404)return false;
@@ -62,15 +75,14 @@
   function isiDsSchlag(sz,n,A,B,pa,pb,abprall){
     const h=ISI_DS.holen, k=h+ISI_DS.halt, dir=sz.dir;
     isiDsSteh(A,pa,B); isiDsSteh(B,pb,A);
-    if(n<h){ const q=n/h; A.x-=dir*10*Math.sin(Math.PI*q*0.8); A.pose={art:"angriff",prog:0.45*q}; return; }
-    A.x+=dir*7*(1-isiDsTeil((n-k)/0.25)); A.pose={art:"angriff",prog:n<k?0.62:Math.min(0.99,0.62+(n-k))};
+    if(n<h){ const q=n/h; A.x-=dir*10*Math.sin(Math.PI*q*0.8); isiDsHieb(A,dir,0.45*q); return; }
+    A.x+=dir*7*(1-isiDsTeil((n-k)/0.25)); isiDsHieb(A,dir,n<k?0.62:Math.min(0.99,0.62+(n-k)));
     const weg=abprall?A:B, v=abprall?-dir:dir;
     if(n<k){ sz.funke=1; B.pose={art:"treffer",prog:0.3}; return; }
     const q=isiDsTeil((n-k)/0.45);
     weg.x+=v*ISI_DS.taumel*(1-(1-q)*(1-q));
     weg.pose=q<1?{art:"treffer",prog:q}:null;
     if(q<1)weg.zy=-Math.sin(Math.PI*q)*6;
-    weg.blickZu={x:weg.x+v*-40,y:weg.y};
   }
   // Ein Schritt der laufenden Szene: setzt Stellungen. Rueckgabe false = vorbei.
   function isiDsSpielen(sz,A,B,H,clk){
@@ -124,9 +136,14 @@
       const m=n-auf-N*T, sieger=z.sieger&&isiDsIst(z.sieger,B.u)?B:A, verlierer=sieger===A?B:A, v=verlierer===B?dir:-dir;
       sz.kraft=[z.kraftA,z.kraftB];
       const q=isiDsTeil(m/0.5);
-      verlierer.x+=v*ISI_DS.taumel*(1-(1-q)*(1-q)); verlierer.pose={art:"treffer",prog:Math.min(0.5,q)}; verlierer.zy=-8*Math.sin(Math.PI*q);
-      // Am Boden: die Figur kippt um (ohne Liege-Bilder, die zum Teil Blut eingebacken haben).
-      verlierer.kipp=v*1.25*isiDsWeich((m-0.35)/0.45);
+      verlierer.x+=v*ISI_DS.taumel*(1-(1-q)*(1-q));
+      if(isiDsKannFallen(verlierer.u)){
+        // Hinfallen und wieder aufstehen: die Fall-Bilder vorwaerts und zurueck.
+        const auf=ISI_DS.duellNach-0.75;
+        verlierer.pose={art:"tod",prog:m<auf?Math.min(0.999,m/0.7):Math.max(0,0.999*(1-(m-auf)/0.65))};
+      } else {
+        verlierer.pose={art:"treffer",prog:Math.min(0.5,q)}; verlierer.zy=-8*Math.sin(Math.PI*q);   // ohne Fall-Bilder: benommen
+      }
       sz.karte={kopf:sieger.u.n+" gewinnt das Duell",farbe:"#f2d75a",unter:z.karte||""};
       return m<ISI_DS.duellNach;
     }
@@ -136,7 +153,7 @@
       isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
       if(n<R){
         const w=Math.sin(n/R*Math.PI*5)*ISI_DS.ringWeite*isiDsTeil(n/0.3);
-        A.x+=w; B.x+=w; A.pose={art:"angriff",prog:0.55}; B.pose={art:"angriff",prog:0.55};
+        A.x+=w; B.x+=w; isiDsHieb(A,dir,0.55); isiDsHieb(B,-dir,0.55);
         if(Math.abs(w)>ISI_DS.ringWeite*0.85)sz.funke=1;
         sz.karte={kopf:A.u.n+" und "+B.u.n+" zerren aneinander",farbe:"#ffb39c"};
         return true;
@@ -247,13 +264,15 @@
     const teil=liste.filter(o=>o.inSzene);
     // Duell: ueber jedem sein Kraftbalken in Teamfarbe.
     if(sz.z.art==="duell"&&sz.kraft){
+      // Fest nebeneinander ueber der Kampfstelle: die Balken wandern nicht mit den Figuren und verdecken sich nie.
+      const mx=(sz.K.x+sz.F.x)/2, y=sz.F.y-94;
       for(const [name,i] of [[sz.z.a,0],[sz.z.b,1]]){
         const o=teil.find(x=>isiDsIst(name,x.u)); if(!o)continue;
-        const x=o.x-24, y=o.y-84;
+        const x=mx+(i===0?-1:1)*sz.dir*29-24;
         ctx.save(); ctx.fillStyle="rgba(8,10,14,.9)"; ctx.fillRect(x-2,y-2,52,9); ctx.fillStyle=o.u.side===0?css("--home"):css("--away"); ctx.fillRect(x,y,48*isiDsTeil(sz.kraft[i]),5); ctx.restore();
       }
     }
-    if(sz.daneben)isiText("daneben",sz.daneben.x,sz.daneben.y-92,"#dfe4ee",13,"800");
+    if(sz.daneben)isiText("daneben",sz.daneben.x,sz.daneben.y-108,"#dfe4ee",13,"800");
     if(sz.funke&&teil.length>1){
       // Zwischen den beiden, die sich beruehren (die zwei naechsten).
       let paar=null, nah=1e9;
