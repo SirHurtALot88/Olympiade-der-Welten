@@ -98,3 +98,14 @@ In einer Halt-Woche ersetzt die Wochenseite die Startseite. Rahmen und rechte Sp
 - Die drei Marktvorschläge in Woche 2 passen **zusammen** in Ablöse, Gehalt, Kasse und Kaderplatz, heben verschiedene Disziplinen, und keiner will allein mehr als das halbe freie Gehalt (`preseason/markt-vorschlaege.ts`, nur Vorschlag, kein Deckel). Gibt es weniger, stehen weniger da.
 - Vorstandskarten nennen, was man dafür verspricht; „mehr“ kommt aus der Freigabe oder, wenn er die nicht gibt, aus der Rücklage.
 - „Nichts tun“ kauft, verkauft und unterschreibt nichts; erst „Die KI soll das machen“ übergibt die Woche.
+
+## Winterpause (P5)
+
+Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier Zeilen (Verkauf, Kauf, Vertrag), gemerkt in `seasonState.winterpause` (nur Zeilenliste, Wochennotizen, „zurückgestellt“; der Rest kommt aus Angeboten und Kader).
+
+- Kein Spieltag läuft: kein Training, keine Erschöpfung, kein Spieltagsgeld, keine Fristen in Spieltagen.
+- **Ein Durchgang der Klubs je Woche**, erst beim Wochenende (`lib/season/winterpause-wirkung.ts`). Während der Woche beantwortet `/api/transfermarkt/angebote` nichts sofort; angenommene Wechsel laufen trotzdem gleich.
+- Woche 3 verfällt, was bei Menschen offen ist. Der Spielervermittler aus „Verträge bis zur Saisonmitte“ (`vertrags-mitte.md`) kommt erst dann, nach allen Angeboten.
+- Verlängern über denselben Verhandlungstisch wie überall (`VerlaengerungsTischHost`); „X C zusagen“ nimmt die Forderung der Vorschau.
+- „Die KI soll das machen“ beantwortet nur offene Anfragen für eigene Spieler und meldet fertig. Gekauft und verlängert wird nichts.
+- Offen: Verhandeln läuft über den bisherigen Weg (Preis nennen bzw. nachbessern); der neue Tisch hängt an `verhandelt` in `WinterpauseSeite`.

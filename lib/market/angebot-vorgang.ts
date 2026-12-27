@@ -855,7 +855,7 @@ export function kiAngebotsKaeuferAntwortet(gameState: GameState, angebot: Angebo
  * Pflegt alle Vorgaenge der Saison: Spieler weg = verfallen, die Verkaeufer-KI beantwortet offene Angebote, im Spieltagsabschluss (`abschluss`)
  * laeuft die Frist der Menschen, Vorgaenge fruehere Saisons und ein Ueberhang an erledigten fallen weg. Rein; dieselbe Referenz ohne Aenderung.
  */
-export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null }): GameState {
+export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
   const alle = gameState.seasonState.angebote ?? [];
   if (alle.length === 0) return gameState;
   const saison = gameState.season.id;
@@ -955,7 +955,11 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
         // VERHANDLUNG-SPIELER: der Spieler wartet nur bei offenem Fenster; dann nimmt er seine Standard-Konditionen.
         const rest = (angebot.spieler?.fristRest ?? SPIELER_GESPRAECH_FRIST) - 1;
         angebot = { ...angebot, spieler: { ...(angebot.spieler ?? { phase: "offen" }), phase: rest <= 0 ? "standard" : "offen", fristRest: Math.max(0, rest) } };
-      } else if (opt.abschluss && (angebot.status === "offen" || angebot.status === "gegenforderung")) {
+      } else if (
+        (opt.abschluss && (angebot.status === "offen" || angebot.status === "gegenforderung")) ||
+        // WINTERPAUSE (P5): die Kaeufer-KI antwortet beim Wochenende auf den genannten Preis, ohne dass eine Frist weiterzaehlt.
+        (opt.kiAntworten && angebot.status === "gegenforderung" && kiAngeboteAktivFuer(arbeit) && kiAntwortetFuer(gameState, angebot.kaeuferTeamId))
+      ) {
         // Wartet auf einen Menschen (Verkaeufer bzw. Kaeufer der Gegenforderung); eine KI als Kaeufer antwortet mit dem Stempel `kiAngebote` (V3) selbst, sonst verfaellt es.
         const wartetAufKi = angebot.status === "gegenforderung" && kiAntwortetFuer(gameState, angebot.kaeuferTeamId);
         const rest = (angebot.fristAbschluesse ?? ANGEBOT_FRIST_ABSCHLUESSE) - 1;
@@ -1057,6 +1061,8 @@ export function fuehreAngeboteAus(input: {
   abschluss?: boolean;
   /** KADER_AM_WECHSEL: danach laufen noch die Auslandswechsel und ein Nachlauf. Ein Kauf, der erst nach einem Auslandsverkauf Platz hat, bleibt bis dahin offen. */
   auslandFolgt?: boolean;
+  /** Winterpause: die Kaeufer-KI antwortet auch ohne Spieltagsabschluss auf Preise (keine Fristen). */
+  kiAntworten?: boolean;
   /** KADER_AM_WECHSEL: Nachlauf, fuehrt nur noch die offenen Zusagen aus (keine neuen Antworten, keine Fristen). */
   nurAusfuehren?: boolean;
 }): AngebotAusfuehrung[] {
@@ -1065,7 +1071,7 @@ export function fuehreAngeboteAus(input: {
   if (!angebotVorgangAktiv(save.gameState, save.gameState.matchdayState?.matchdayId ?? null)) return [];
   if ((save.gameState.seasonState.angebote ?? []).length === 0) return [];
 
-  const gepflegt = input.nurAusfuehren ? save.gameState : verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId });
+  const gepflegt = input.nurAusfuehren ? save.gameState : verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId, kiAntworten: input.kiAntworten });
   if (gepflegt !== save.gameState) input.persistence.saveSingleplayerState(input.saveId, gepflegt, { status: save.status });
   if (!fensterOffen(gepflegt)) return [];
 

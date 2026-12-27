@@ -15,6 +15,9 @@ export const WOCHEN_SEITEN: Partial<Record<WochenSeitenId, ComponentType<WochenS
   "preseason-1": dynamic(() => import("@/app/foundation/saison-woche/preseason/VorstandSponsorWoche"), { ssr: false }),
   "preseason-2": dynamic(() => import("@/app/foundation/saison-woche/preseason/GrosserMarktWoche"), { ssr: false }),
   "preseason-3": dynamic(() => import("@/app/foundation/saison-woche/preseason/KaderStehtWoche"), { ssr: false }),
+  "winterpause-1": dynamic(() => import("@/app/foundation/saison-woche/WinterpauseSeite"), { ssr: false }),
+  "winterpause-2": dynamic(() => import("@/app/foundation/saison-woche/WinterpauseSeite"), { ssr: false }),
+  "winterpause-3": dynamic(() => import("@/app/foundation/saison-woche/WinterpauseSeite"), { ssr: false }),
 };
 
 export type AktiveWochenSeite = {

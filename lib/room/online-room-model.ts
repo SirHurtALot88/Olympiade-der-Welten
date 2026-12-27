@@ -227,6 +227,8 @@ export type TeamWriteAction =
   | "ansage"
   /** Fertig für eine Woche ohne Spiel (26.12., /api/kalender/fertig). */
   | "kalender_fertig"
+  /** Winterpause: Bahnen merken, zurueckstellen, Anfragen an die KI geben (27.12., /api/winterpause). */
+  | "winterpause"
   /** Vorgaben an den Assistenten fuer die Routine (26.12., /api/assistent). */
   | "assistent_vorgaben"
   /** Gezeigte Drei-Karten der Startseite (27.12., /api/karten-merker). */

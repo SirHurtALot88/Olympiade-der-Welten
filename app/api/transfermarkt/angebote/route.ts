@@ -23,6 +23,7 @@ import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 import { tischAnsicht, tischLage, tischZug, wechselWilleFuer, type TischZugEingabe } from "@/lib/market/angebots-tisch-zug";
 import { spielerGespraechLesen, spielerGespraechRunde, type SpielerAktion } from "@/lib/market/spieler-gespraech";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { spielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
@@ -268,7 +269,8 @@ export async function POST(request: Request) {
       persistence.saveSingleplayerState(saveId, gebucht, { status: save.status });
       // Ist ein Kauffenster schon offen, antwortet die Verkaeufer-KI gleich und ein angenommenes Angebot laeuft sofort (sonst tut der Aufruf nichts).
       try {
-        ausfuehrungen = fuehreAngeboteAus({ saveId, persistence, abschluss: false });
+        // WINTERPAUSE (P5): die Klubs antworten erst beim Wochenende (ein Durchgang je Woche); Einigungen laufen trotzdem sofort.
+        ausfuehrungen = fuehreAngeboteAus({ saveId, persistence, abschluss: false, nurAusfuehren: kalenderFuer(gebucht)?.aktuell.art === "winterpause" });
       } catch {
         // Der Vorgang steht; die Ausfuehrung holt der naechste Spieltagsabschluss nach.
       }

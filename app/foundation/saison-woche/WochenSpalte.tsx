@@ -27,6 +27,7 @@ export default function WochenSpalte({
   onKnopf,
   laeuft,
   fehler,
+  oben,
   children,
 }: {
   aufgaben: readonly WochenAufgabe[];
@@ -41,11 +42,14 @@ export default function WochenSpalte({
   onKnopf: () => void;
   laeuft: boolean;
   fehler: string | null;
+  /** Kasten der Seite über „Diese Woche“. */
+  oben?: ReactNode;
   /** Kästen der Seite zwischen Liste und „Wenn du nichts tust“ (Liga-Neues, Kader, letzte Gelegenheit). */
   children?: ReactNode;
 }) {
   return (
     <aside className="dwo-t dwo-spalte" data-testid="wochen-spalte">
+      {oben}
       <h2>Diese Woche</h2>
       <ul className="dwo-ablauf">
         {aufgaben.map((aufgabe) => (

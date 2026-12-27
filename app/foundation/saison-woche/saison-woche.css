@@ -19,6 +19,7 @@
   color: #eef2f8;
   min-width: 0;
 }
+.dwoche.is-ohne-streifen { grid-template-rows: minmax(0, 1fr); }
 .dwoche * { min-width: 0; box-sizing: border-box; }
 .dwoche button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 .dwoche button:disabled { cursor: default; }
