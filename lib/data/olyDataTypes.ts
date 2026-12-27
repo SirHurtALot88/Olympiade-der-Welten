@@ -3945,7 +3945,11 @@ export type AngebotKlauseln = {
   weiterverkaufProzent?: number | null;
   einsatzBonus?: { einsaetze: number; betrag: number } | null;
   spieltagBonus?: { spieltage: number; betrag: number } | null;
+  /** RUECKKAUFRECHT (Stempel `klauselRueckkauf`): der Verkäufer darf ihn in den nächsten `sommer` Sommern für `faktor` x Verkaufspreis zurückholen. */
+  rueckkauf?: AngebotRueckkauf | null;
 };
+
+export type AngebotRueckkauf = { faktor: number; sommer: 1 | 2 };
 
 /**
  * VERHANDLUNG-KLAUSELN: ein laufender Klausel-Vertrag nach einem Wechsel (`seasonState.klauselVertraege`).
@@ -3957,7 +3961,8 @@ export type AngebotKlauseln = {
 export type KlauselVertrag = {
   id: string;
   /** `gehalt_zuschuss` (Verhandlungstisch): der abgebende Klub (Zahler) trägt je Spieltag `betrag` vom Gehalt, solange der Spieler beim Empfänger steht. */
-  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie" | "gehalt_zuschuss";
+  /** `rueckkauf` (Stempel `klauselRueckkauf`): der Empfaenger (alter Klub) darf den Spieler beim Zahler (neuer Klub) für `betrag` zurückholen; bucht selbst nie Geld. */
+  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie" | "gehalt_zuschuss" | "rueckkauf";
   playerId: string;
   playerName?: string | null;
   /** Wer die Klausel bezahlt (der Kaeufer, der den Spieler hat), und wer das Geld bekommt (der Verkaeufer von damals; null bei der Spieler-Praemie). */
@@ -4095,6 +4100,10 @@ export type AngebotTischStand = {
 };
 
 export type AngebotVorgangRecord = {
+  /** RUECKKAUF: die Gegenforderung der KI verlangt ein Rueckkaufrecht (wird bei der Zusage zur Klausel). */
+  gegenRueckkauf?: AngebotRueckkauf | null;
+  /** RUECKKAUF: dieser Vorgang zieht das Recht mit dieser Vertrags-Id (fester Preis, der Verkaeufer kann nicht ablehnen). */
+  rueckkaufVertragId?: string | null;
   tisch?: AngebotTischStand | null;
   id: string;
   seasonId: string;
@@ -5916,6 +5925,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLAUSEL_RUECKKAUF (27.12., lib/resolve/klausel-rueckkauf.ts): Wechselliste der laufenden Saison. */
+  klauselRueckkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_GESPRAECH (27.12., lib/resolve/klub-gespraech.ts): Wechselliste der laufenden Saison. */
   klubGespraech?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_GESPRAECH (27.12., KM5, lib/klub/klub-gespraech.ts): Abmachungen, Gefallen, Anrufe und Gespräche zwischen Klubs. */

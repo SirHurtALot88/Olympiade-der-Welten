@@ -51,11 +51,14 @@ import {
   type TischTausch,
   type TischWerte,
 } from "@/lib/market/angebots-tisch";
-import { sichtFuerSpieler, sichtFuerVerein, vereinsName } from "@/lib/market/ausland-direktkauf";
+import { istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein, vereinsName } from "@/lib/market/ausland-direktkauf";
 import { scoutPlanEinordnungFuer } from "@/lib/scouting/scout-plan-ansicht";
 import { verkaeuferSicht } from "@/lib/market/ki-kaeufer";
 import { bonusMaxFuer, klauselnBegrenzen, klauselWertWort } from "@/lib/market/klauseln";
-import { klauselnWertFuer } from "@/lib/market/klauseln-wert";
+import { klauselnWertFuer, rueckkaufPotenzialFuer } from "@/lib/market/klauseln-wert";
+import { RUECKKAUF, rueckkaufAnteil, rueckkaufBegrenzen, rueckkaufSatz } from "@/lib/market/rueckkauf";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { klauselRueckkaufAktivFuer } from "@/lib/resolve/klausel-rueckkauf";
 import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { SPIELER_NEIN_W } from "@/lib/market/kaderrolle";
@@ -321,7 +324,15 @@ export function tischWerte(gameState: GameState, lage: Lage, bezug: number): Tis
     bonusMax,
     ratenErlaubt,
     klauselnErlaubt,
+    rueckkaufPotenzial: klauselnErlaubt && klauselRueckkaufAktivFuer(gameState) && !istAuslandKlubId(lage.kaeuferTeamId) && !istAuslandKlubId(lage.verkaeuferTeamId) ? rueckkaufPotenzialFuer(gameState, lage.playerId) : null,
   };
+}
+
+/** Verlangt dieser KI-Klub beim Verkauf selbst ein Rückkaufrecht? Ja, bei einem Talent (jung, viel Luft nach oben). */
+function kiVerlangtRueckkauf(gameState: GameState, lage: Lage, werte: TischWerte): boolean {
+  if (lage.richtung !== "kauf" || (werte.rueckkaufPotenzial ?? 0) < RUECKKAUF.talentPotenzial) return false;
+  const alter = alterVonSpieler(gameState, lage.playerId);
+  return alter == null || alter <= RUECKKAUF.talentAlter;
 }
 
 /** Ihr aktuelles Angebot bzw. ihre Forderung in Zahlen (Gesamt, Sofort, Raten). */
@@ -372,7 +383,9 @@ function startStand(gameState: GameState, lage: Lage): AngebotTischStand | null 
     ja: [],
     zuschussAnteil: 0,
     log: [{ runde: 0, mein: null, ihr }],
-    spruch: lage.richtung === "verkauf" ? `Wir haben unser Angebot auf den Tisch gelegt. Was sagt ihr?` : gebot ? `Unter dem, was wir verlangen, wird es schwer.` : `Wir hören uns an, was ihr zahlen wollt.`,
+    spruch:
+      (lage.richtung === "verkauf" ? `Wir haben unser Angebot auf den Tisch gelegt. Was sagt ihr?` : gebot ? `Unter dem, was wir verlangen, wird es schwer.` : `Wir hören uns an, was ihr zahlen wollt.`) +
+      (kiVerlangtRueckkauf(gameState, lage, tischWerte(gameState, lage, ihr)) ? ` Ein Talent geben wir nicht ohne Weiteres her: mit Rückkaufrecht reden wir leichter.` : ""),
     ausgang: null,
   };
 }
@@ -451,6 +464,7 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
       ihrBetrag: gebot?.betrag ?? null,
       ihrRaten: gebot?.raten ?? 0,
       ihrKlauseln: lage.richtung === "verkauf" ? (angebot?.klauseln ?? null) : null,
+      ihrRueckkauf: lage.richtung === "kauf" ? (angebot?.gegenRueckkauf ?? null) : null,
       ihrTausch: lage.richtung === "verkauf" && angebot?.tauschAbgangPlayerId ? { ...person(angebot.tauschAbgangPlayerId), wert: stand.tauschWert ?? 0 } : null,
       meinPaket: angebot && lage.richtung === "kauf" ? { betrag: angebot.betrag, raten: angebot.raten ?? 0, klauseln: angebot.klauseln ?? null, tausch: angebot.tauschAbgangPlayerId ?? null } : null,
       werte,
@@ -512,7 +526,8 @@ function paketPruefen(gameState: GameState, lage: Lage, stand: AngebotTischStand
   const raten = werte.ratenErlaubt && abloese > 0 ? (([0, 1, 2] as const).find((n) => n === roh.raten) ?? 0) : 0;
   const weiterverkauf = werte.klauselnErlaubt ? Math.max(0, Math.min(30, Math.round((Number(roh.weiterverkauf) || 0) / 5) * 5)) : 0;
   const bonus = Math.max(0, Math.min(werte.bonusMax, halbe(Number(roh.bonus) || 0)));
-  return { abloese, raten, weiterverkauf, bonus, zuschuss: Boolean(roh.zuschuss) && werte.zuschussWert > 0, tausch };
+  const rueckkauf = werte.rueckkaufPotenzial != null ? rueckkaufBegrenzen(roh.rueckkauf) : null;
+  return { abloese, raten, weiterverkauf, bonus, zuschuss: Boolean(roh.zuschuss) && werte.zuschussWert > 0, tausch, ...(rueckkauf ? { rueckkauf } : {}) };
 }
 
 function klauselnAus(gameState: GameState, lage: Lage, paket: TischPaket): AngebotKlauseln | null {
@@ -522,9 +537,11 @@ function klauselnAus(gameState: GameState, lage: Lage, paket: TischPaket): Angeb
     {
       ...(paket.weiterverkauf > 0 ? { weiterverkaufProzent: paket.weiterverkauf } : {}),
       ...(paket.bonus > 0 ? { einsatzBonus: { einsaetze: TISCH.bonusEinsaetze, betrag: paket.bonus } } : {}),
+      ...(paket.rueckkauf ? { rueckkauf: paket.rueckkauf } : {}),
     },
     marktwertFuer(gameState, spieler),
     einsatzBoniAktiv(gameState),
+    klauselRueckkaufAktivFuer(gameState),
   );
 }
 
@@ -636,6 +653,7 @@ function legenKauf(gameState: GameState, lage: Lage, stand: AngebotTischStand, p
     reserviert: reserve(gameState, gebot.betrag, gebot.raten, gebot.sofort, tauschWert),
     fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
     status: "offen",
+    gegenRueckkauf: null,
     aktualisiertAm: jetzt(gameState),
   };
   arbeit = ersetze(mitGeduld(arbeit, lage, stand.punkte), angebot);
@@ -668,9 +686,21 @@ function legenKauf(gameState: GameState, lage: Lage, stand: AngebotTischStand, p
     antwort.status === "gegenforderung" && antwort.gegenBetrag != null
       ? { betrag: r2(antwort.gegenBetrag + abzug), sofort: antwort.gegenSofort != null ? r2(antwort.gegenSofort + abzug) : null, raten: antwort.gegenRaten ?? null }
       : (alt ?? { betrag: ersatz, sofort: ersatz, raten: 0 });
-  const ihr = barwert(arbeit, lage, gegen, sicht.satz, sicht.lage);
+  // RUECKKAUF: beim Talent verlangt der KI-Klub das Recht selbst und nimmt dafür weniger Bargeld (gleicher Wert für ihn).
+  const verlangt = !paket.rueckkauf && !istAuslandKlubId(lage.verkaeuferTeamId) && kiVerlangtRueckkauf(arbeit, lage, werte) ? { ...RUECKKAUF.kiVerlangt } : null;
+  if (verlangt) {
+    const mal = 1 - rueckkaufAnteil(werte.rueckkaufPotenzial!, verlangt);
+    const neu = aufRaster(gegen.betrag * mal);
+    const anteil = gegen.betrag > 0 ? neu / gegen.betrag : 1;
+    gegen.sofort = gegen.sofort != null ? r2(gegen.sofort * anteil) : null;
+    gegen.betrag = neu;
+  }
+  // Ihr Wert bleibt der volle: das Recht gehört zur Forderung.
+  const ihr = r2(barwert(arbeit, lage, gegen, sicht.satz, sicht.lage) + (verlangt ? rueckkaufAnteil(werte.rueckkaufPotenzial!, verlangt) * gegen.betrag : 0));
   const letztes = folge === "letztes";
-  const spruch = letztes
+  const spruch = verlangt
+    ? `${letztes ? "Unser letztes Wort: " : ""}Er geht nur mit ${rueckkaufSatz(verlangt).replace("Rückkaufrecht", "Rückkaufrecht für uns,")}.`
+    : letztes
     ? "Unser letztes Wort. Mehr Geduld haben wir nicht."
     : antwort.mitbieter
       ? "Da fragen auch andere nach ihm. So billig geht er nicht."
@@ -686,6 +716,7 @@ function legenKauf(gameState: GameState, lage: Lage, stand: AngebotTischStand, p
     gegenBetrag: gegen.betrag,
     gegenSofort: gegen.sofort,
     gegenRaten: gegen.raten,
+    gegenRueckkauf: verlangt,
     letztes: letztes ? true : null,
     grund: null,
     geduld: punkte * TISCH.geduldJePunkt,
@@ -801,6 +832,7 @@ export function tischZug(gameState: GameState, meinTeamId: string, ziel: TischZi
       gegenRaten: null,
       grund: null,
       gegenAngenommen: true,
+      ...(angebot.gegenRueckkauf ? { klauseln: { ...(angebot.klauseln ?? {}), rueckkauf: angebot.gegenRueckkauf }, gegenRueckkauf: null } : {}),
       aktualisiertAm: jetzt(gameState),
       tisch: einig,
     };

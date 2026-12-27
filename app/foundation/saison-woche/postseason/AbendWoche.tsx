@@ -11,6 +11,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import GrosserAbend from "@/app/foundation/saison-woche/postseason/GrosserAbend";
+import RueckkaufKarten from "@/app/foundation/saison-woche/postseason/RueckkaufKarten";
 import "@/app/foundation/saison-woche/postseason/postseason.css";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { abendDaten, saisonSchicksal, teamKopf } from "@/lib/foundation/saison-woche/postseason-modell";
@@ -69,6 +70,7 @@ export default function AbendWoche(kontext: WochenSeitenProps) {
           </div>
         </div>
       </section>
+      <RueckkaufKarten kontext={kontext} />
       {offen ? <GrosserAbend kontext={kontext} daten={daten} schicksal={schicksal} onFertig={schliessen} onSchliessen={schliessen} /> : null}
     </WochenSeite>
   );

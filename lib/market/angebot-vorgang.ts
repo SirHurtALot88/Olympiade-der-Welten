@@ -74,6 +74,8 @@ import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielra
 import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
 import { verhandlungInteressenAktivFuer } from "@/lib/resolve/verhandlung-interessen";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { klauselRueckkaufAktivFuer } from "@/lib/resolve/klausel-rueckkauf";
+import { loeseRueckkaufEin } from "@/lib/market/rueckkauf-vertrag";
 import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
 import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
 import { hatKlauseln, klauselnBegrenzen, klauselWertWort, type KlauselWertWort } from "@/lib/market/klauseln";
@@ -291,7 +293,7 @@ export function legeAngebotAn(
   if (ratenPlan.dieseSaison > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
   if (!vorstandGibtAbloeseFrei(rechen, input.kaeuferTeamId, ratenPlan.dieseSaison)) return { ok: false, grund: "vorstand_budget" };
   // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus nur mit Stempel, in die erlaubte Form gebracht.
-  const klauseln = verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState)) : null;
+  const klauseln = verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState), klauselRueckkaufAktivFuer(gameState)) : null;
   // VERHANDLUNG-KLAUSELN (S8): erreicht das Gebot die Ausstiegsklausel des Spielers (alles sofort), ist es sofort angenommen, ohne Antwort des Verkaeufers.
   const klausel = roster.ausstiegsKlausel;
   const ausstieg = (verhandlungKlauselnAktiv(gameState) || ausstiegWirktOhneKlauselStempel(gameState)) && ausstiegGilt(gameState, roster) && klausel != null && betrag >= klausel.betrag - 1e-9 && ratenPlan.raten === 0;
@@ -456,6 +458,8 @@ export function antworteAufGegenforderung(gameState: GameState, kaeuferTeamId: s
       grund: null,
       // ABSCHLUSS_BESTAETIGUNG: der Verkaeufer hat sein letztes Wort noch nicht gesagt, ein Mensch bestaetigt am Ende auch.
       gegenAngenommen: true,
+      // RUECKKAUF: verlangt die Gegenforderung das Recht, gehoert es mit der Zusage dazu.
+      ...(angebot.gegenRueckkauf ? { klauseln: { ...(angebot.klauseln ?? {}), rueckkauf: angebot.gegenRueckkauf }, gegenRueckkauf: null } : {}),
     }),
   );
 }
@@ -495,10 +499,11 @@ export function bessereAngebotNach(
       raten: ratenPlan.raten > 0 ? ratenPlan.raten : null,
       reserviert: ratenPlan.dieseSaison,
       // VERHANDLUNG-KLAUSELN: ohne neue Angabe bleiben die Klauseln der letzten Runde; mit Angabe (auch leer) gilt die neue.
-      ...(input.klauseln !== undefined ? { klauseln: verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState)) : null } : {}),
+      ...(input.klauseln !== undefined ? { klauseln: verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState), klauselRueckkaufAktivFuer(gameState)) : null } : {}),
       gegenBetrag: null,
       gegenSofort: null,
       gegenRaten: null,
+      gegenRueckkauf: null,
       letztes: null,
       grund: null,
       runde: (angebot.runde ?? 1) + 1,
@@ -677,7 +682,7 @@ export function verhandlungsWunschFuer(
   const hinweis = kontext.neu ? vorliebeHinweis(kontext.vorliebe, kontext.lage === "geldnot", roster.teamId) : null;
   let klauselWorte: { weiterverkauf: KlauselWertWort | null; bonus: KlauselWertWort | null; spieltag: KlauselWertWort | null } | null = null;
   if (klauselnProbe && verhandlungKlauselnAktiv(gameState)) {
-    const probe = klauselnBegrenzen(klauselnProbe.klauseln, marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId)), einsatzBoniAktiv(gameState));
+    const probe = klauselnBegrenzen(klauselnProbe.klauseln, marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId)), einsatzBoniAktiv(gameState), klauselRueckkaufAktivFuer(gameState));
     const betrag = Number.isFinite(Number(klauselnProbe.betrag)) && Number(klauselnProbe.betrag) > 0 ? Number(klauselnProbe.betrag) : preis.richtpreis;
     const werte = klauselnWertFuer(gameState, { playerId, kaeuferTeamId, betrag, klauseln: probe });
     klauselWorte = {
@@ -1133,10 +1138,13 @@ export function fuehreAngeboteAus(input: {
   if (gepflegt !== save.gameState) input.persistence.saveSingleplayerState(input.saveId, gepflegt, { status: save.status });
   if (!fensterOffen(gepflegt)) return [];
 
+  // RUECKKAUF: das gezogene Recht verfaellt nicht am Saisonwechsel. Hat der Kaeufer bis dahin nicht mit dem Spieler gesprochen, nimmt dieser die Standardbedingungen.
+  const saisonwechsel = input.auslandFolgt === true || input.nurAusfuehren === true;
   const angenommene = sortiereAngebote(
-    (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen" && !spielerGespraechOffen(gepflegt, eintrag) && !angebotWartetAufBestaetigung(gepflegt, eintrag)),
+    (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen" && (!spielerGespraechOffen(gepflegt, eintrag) || (saisonwechsel && Boolean(eintrag.rueckkaufVertragId))) && !angebotWartetAufBestaetigung(gepflegt, eintrag)),
   );
   if (angenommene.length === 0) return [];
+  angenommene.sort((a, b) => Number(Boolean(b.rueckkaufVertragId)) - Number(Boolean(a.rueckkaufVertragId)));
   // TRANSFER_GELD_SOFORT: fuer wen schon Geld geflossen ist, der wechselt zuerst (Kaderplatz und Kasse gehoeren ihm).
   angenommene.sort((a, b) => Number(vorabOffen(gepflegt, "angebot", b.id) > 0) - Number(vorabOffen(gepflegt, "angebot", a.id) > 0));
 
@@ -1392,6 +1400,8 @@ function fuehreEinsAus(
           }
         : {}),
       bypassSoldThisSeasonCooldown: true,
+      // RUECKKAUF: die Rueckkaufsperre macht genau fuer diese Klausel eine Ausnahme.
+      ...(aktuell.rueckkaufVertragId ? { allowRecentlySoldRebuyOverride: true } : {}),
       ...(bezahlt ? { vereinbart: true } : {}),
       ...(tausch.gehaltAbgang > 0 ? { tauschGehalt: tausch.gehaltAbgang } : {}),
       idempotencyKey: `${schluessel}:kauf`,
@@ -1462,6 +1472,10 @@ function fuehreEinsAus(
         const mitVertraegen = registriereKlauselVertraege(nach.gameState, aktuell, preis);
         if (mitVertraegen !== nach.gameState) input.persistence.saveSingleplayerState(input.saveId, mitVertraegen, { status: nach.status });
       }
+    }
+    if (aktuell.rueckkaufVertragId) {
+      const nach = input.persistence.getSaveById(input.saveId);
+      if (nach) input.persistence.saveSingleplayerState(input.saveId, loeseRueckkaufEin(nach.gameState, aktuell.rueckkaufVertragId), { status: nach.status });
     }
     // VERHANDLUNGSTISCH: zugesagter Gehaltszuschuss des Verkaeufers, je Spieltag bis Saisonende.
     if ((aktuell.tisch?.zuschussAnteil ?? 0) > 0) {

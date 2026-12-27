@@ -165,6 +165,7 @@ import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { kiDuellFuer } from "@/lib/resolve/ki-duell";
 import { klubGedaechtnisFuer } from "@/lib/resolve/klub-gedaechtnis";
 import { klubGespraechFuer } from "@/lib/resolve/klub-gespraech";
+import { klauselRueckkaufFuer } from "@/lib/resolve/klausel-rueckkauf";
 import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
 import { draftGehaltSpanneFuer } from "@/lib/resolve/draft-gehalt-spanne";
@@ -539,6 +540,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiDuell", "kiDuell", kiDuellFuer(gs, md)),
     z("klubGedaechtnis", "klubGedaechtnis", klubGedaechtnisFuer(gs, md)),
     z("klubGespraech", "klubGespraech", klubGespraechFuer(gs, md)),
+    z("klauselRueckkauf", "klauselRueckkauf", klauselRueckkaufFuer(gs, md)),
     z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),
     z("spannenSaat", "spannenSaat", spannenSaatFuer(gs, md)),
     z("draftGehaltSpanne", "draftGehaltSpanne", draftGehaltSpanneFuer(gs, md)),

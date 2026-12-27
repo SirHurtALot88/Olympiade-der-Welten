@@ -235,3 +235,13 @@
 .dpo-kader > div { display: flex; flex-wrap: wrap; gap: 0.25em; }
 .dpo-kader i { width: 0.9em; height: 1.4em; border-radius: 0.2em; background: var(--wo-gruen); }
 .dpo-kader i.is-offen { background: transparent; border: 2px dashed var(--wo-gold); }
+
+/* Rückkaufrecht (Woche 2) */
+.dwo-flaeche:has(> .dpo-rueckkauf) { grid-template-rows: minmax(0, 1fr) auto; }
+.dpo-rueckkauf { flex: none; border: 1px solid var(--wo-gold); border-radius: 0.55em; background: var(--wo-tafel); padding: 0.8em 1.2em; }
+.dwoche .dpo-rueckkauf h3 { font: italic 700 1.6em/1.15 var(--schrift-haus); color: var(--wo-creme); }
+.dpo-rueckkauf ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(28em, 1fr)); gap: 0.6em; margin-top: 0.6em; }
+.dpo-rueckkauf li { display: flex; align-items: center; gap: 0.8em; min-width: 0; }
+.dpo-rueckkauf li > span { flex: 1; min-width: 0; }
+.dpo-rueckkauf li b { display: block; font-size: 1.15em; }
+.dpo-rueckkauf li small { color: var(--wo-leise); font-size: 1em; }

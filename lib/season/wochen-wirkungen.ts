@@ -8,6 +8,7 @@ import { starteKiSaisonstartKaufLaufImHintergrund } from "@/lib/ai/ai-preseason-
 import { schliesseTransfersNachPreseasonAb } from "@/lib/draft/draft-transfer-abschluss";
 import { schliesseAbendWocheAb, schliesseAufstiegsWocheAb } from "@/lib/season/saisonende-wirkungen";
 import { starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
+import { kiZiehtRueckkaeufe } from "@/lib/market/rueckkauf-vertrag";
 import { fuehreWinterpausenWocheAus } from "@/lib/season/winterpause-wirkung";
 
 export async function fuehreWochenWirkungAus(input: { saveId: string; persistence: PersistenceService; woche: KalenderWoche }): Promise<void> {
@@ -24,8 +25,17 @@ export async function fuehreWochenWirkungAus(input: { saveId: string; persistenc
         : woche.imBlock === 2
           ? await schliesseAbendWocheAb(saveId, persistence)
           : [];
+    // RUECKKAUF: mit dem Geld aus der Abrechnung ziehen die KI-Klubs zu Beginn von Woche 2 ihre Rechte.
+    if (woche.imBlock === 1) zieheKiRueckkaeufe(input);
     if (meldungen.length > 0) console.warn(`[kalender] Postseason Woche ${woche.imBlock}:`, meldungen.join(", "));
   }
+}
+
+function zieheKiRueckkaeufe({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
+  const save = persistence.getSaveById(saveId);
+  if (!save) return;
+  const nach = kiZiehtRueckkaeufe(save.gameState, saveId);
+  if (nach !== save.gameState) persistence.saveSingleplayerState(saveId, nach);
 }
 
 function schliesseFenster({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
