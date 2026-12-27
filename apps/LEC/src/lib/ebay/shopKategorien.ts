@@ -95,7 +95,7 @@ export type KategoriePfad = string[];
 
 /** Gewünschter Pfad in den Shop-Kategorien; null = nicht anfassen (Zubehör, Sammlungen anderer Spiele …). */
 export function kategoriePfadFuerTitel(title: string): KategoriePfad | null {
-  if (/^\s*(\d+x\s+)?Pok[eé]mon/i.test(title)) return ["Pokemon"];
+  if (/^\s*(\d+x\s+)?Pok[eé]mon/i.test(title)) return ["Pokemon", "Alle Karten"];
   if (!/Yu-?Gi-?Oh|YuGiOh/i.test(title)) return null;
   const code = SET_CODE.exec(title)?.[1];
   if (!code) return [WURZEL, GRUPPEN.sonst];
