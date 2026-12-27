@@ -14,7 +14,7 @@
   --orange: var(--stufe-orange);
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: var(--z-dialog);
   display: grid;
   grid-template-rows: calc(var(--u) * 4.6) minmax(0, 1fr);
   background: var(--grund);
@@ -26,11 +26,11 @@
 .atisch button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .atisch button:disabled { cursor: default; }
 .atisch button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.atisch h1, .atisch h2, .atisch p, .atisch dl, .atisch ol, .atisch ul { margin: 0; padding: 0; }
+.atisch h2, .atisch p, .atisch dl, .atisch ol, .atisch ul { margin: 0; padding: 0; }
 .atisch-leer { grid-row: 1 / -1; align-self: center; justify-self: center; display: grid; gap: calc(var(--u) * 1); text-align: center; font-size: calc(var(--u) * 1.4); }
 .atisch .kopf { display: flex; align-items: center; gap: calc(var(--u) * 1.1); padding: 0 calc(var(--u) * 1.6); border-bottom: 1px solid var(--linie); background: linear-gradient(#090d14, #06080c); }
 .atisch .kopf > div > span { color: var(--gold); font-size: calc(var(--u) * 0.85); font-weight: 700; display: block; }
-.atisch .kopf h1 { font: 400 calc(var(--u) * 2.1) / 1.02 var(--schrift-haus); white-space: nowrap; }
+.atisch .kopf h2 { font: 400 calc(var(--u) * 2.1) / 1.02 var(--schrift-haus); white-space: nowrap; }
 .atisch .weiter { margin-left: auto; display: grid; justify-items: center; gap: calc(var(--u) * 0.15); }
 .atisch .weiter button { background: #151c29; box-shadow: inset 0 0 0 1px var(--linie2); border-radius: calc(var(--u) * 0.4); min-width: calc(var(--u) * 12); padding: calc(var(--u) * 0.45) calc(var(--u) * 1.6); font-weight: 700; font-size: calc(var(--u) * 1.15); }
 .atisch .weiter small { color: var(--leise); font-size: calc(var(--u) * 0.85); min-height: 1em; }

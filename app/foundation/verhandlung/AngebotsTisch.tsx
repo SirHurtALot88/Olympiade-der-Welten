@@ -9,6 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import ClassIcon from "@/app/foundation/ClassIcon";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import GrossesPortraet from "@/app/foundation/spielerprofil/GrossesPortraet";
 import {
   TISCH,
   tischBetrag,
@@ -347,7 +349,7 @@ export function AngebotsTischFenster({
             <button type="button" aria-pressed={!paket.tausch} onClick={() => setzeTausch(null)}><span>keiner</span></button>
             {tauschKandidat ? (
               <button type="button" aria-pressed="true" onClick={() => setWahl(true)}>
-                {tauschKandidat.portrait ? <img src={tauschKandidat.portrait} alt="" /> : null}
+                {tauschKandidat.portrait ? <OptimizedMediaImage src={tauschKandidat.portrait} alt={tauschKandidat.name} className="bild" /> : null}
                 <span>{tauschKandidat.name}<small>zählt {c(paket.tausch!.wert)}</small></span>
               </button>
             ) : null}
@@ -416,7 +418,7 @@ export function AngebotsTischFenster({
         <Wappen team={a.ich} gross />
         <div>
           <span>{verkauf ? "Verkauf" : "Kauf"}</span>
-          <h1>{a.spieler.name}</h1>
+          <h2>{a.spieler.name}</h2>
         </div>
         <div className="weiter">
           <button type="button" onClick={onZu} data-testid="tisch-zurueck">Zurück</button>
@@ -436,7 +438,7 @@ export function AngebotsTischFenster({
             </div>
           ) : null}
           <div className="gb">
-            {a.gegen.gmBild ? <img className="gmbild" src={a.gegen.gmBild} alt={a.gegen.gm ?? a.gegen.name} /> : <Wappen team={a.gegen} riesig />}
+            {a.gegen.gmBild ? <OptimizedMediaImage src={a.gegen.gmBild} alt={a.gegen.gm ?? a.gegen.name} className="gmbild" loading="eager" fallback={<Wappen team={a.gegen} riesig />} /> : <Wappen team={a.gegen} riesig />}
             <div><h2>{a.gegen.gm ?? a.gegen.name}</h2>{a.gegen.gm ? <small>{a.gegen.name}</small> : null}</div>
           </div>
           <div className={`ged ${stufe} ${folge !== "weiter" ? "eng" : ""}`} data-testid="tisch-geduld">
@@ -456,7 +458,7 @@ export function AngebotsTischFenster({
           {mitte}
         </section>
         <section className="t rechts">
-          {a.spieler.portrait ? <img className="gross" src={a.spieler.portrait} alt={a.spieler.name} /> : null}
+          {a.spieler.portrait ? <GrossesPortraet url={a.spieler.portrait} name={a.spieler.name} className="gross" ersatzKlasse="gross kurz" /> : null}
           <dl>
             <div><dt>Marktwert</dt><dd>{spanne(a.spieler.mwVon, a.spieler.mwBis)}</dd></div>
             {a.einordnung.staerke ? <div><dt>Stärke</dt><dd>{spanne(a.einordnung.staerke.von, a.einordnung.staerke.bis, "")}</dd></div> : null}
@@ -497,12 +499,8 @@ export function AngebotsTischFenster({
 
 function Wappen({ team, gross, riesig }: { team: TischAnsicht["gegen"]; gross?: boolean; riesig?: boolean }) {
   const klasse = `wappen${gross ? " gross" : ""}${riesig ? " riesig" : ""}`;
-  return team.logo ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className={klasse} src={team.logo} alt={team.name} />
-  ) : (
-    <span className={`${klasse} kurz`}>{team.kurz}</span>
-  );
+  const kurz = <span className={`${klasse} kurz`}>{team.kurz}</span>;
+  return team.logo ? <OptimizedMediaImage src={team.logo} alt={team.name} className={klasse} loading="eager" fallback={kurz} /> : kurz;
 }
 
 function Tauschwahl({ a, gewaehlt, onZu, onWaehlen }: { a: TischAnsicht; gewaehlt: string | null; onZu: () => void; onWaehlen: (playerId: string, wert: number) => Promise<void> }) {
@@ -534,7 +532,7 @@ function Tauschwahl({ a, gewaehlt, onZu, onWaehlen }: { a: TischAnsicht; gewaehl
           const stufe = nein ? "nein" : k.gesperrt ? "zu" : k.chance >= 60 ? "g" : k.chance >= 30 ? "o" : "r";
           return (
             <button type="button" key={k.playerId} className={stufe} disabled={nein || k.gesperrt != null || gewaehlt === k.playerId || (zuWenig && !ja)} onClick={() => void onWaehlen(k.playerId, k.wert)}>
-              {k.portrait ? <img src={k.portrait} alt="" /> : <i />}
+              {k.portrait ? <OptimizedMediaImage src={k.portrait} alt={k.name} className="bild" fallback={<i />} /> : <i />}
               <span>
                 <b><ClassIcon classNameValue={k.klasse} showLabel={false} />{k.name}</b>
                 <small>{k.grund}</small>
