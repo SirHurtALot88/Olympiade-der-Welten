@@ -32,7 +32,7 @@
  *     sponsorMarkenSaisonenByTeamId, sponsorLeihgabenByTeamId, sponsorUebernahmeAngeboteByTeamId, beliebtheitByTeamId,
  *     beliebtheitHistoryByTeamId, goldenSponsorHistoryByTeamId, boardConfidence, previousSeasonBoardConfidence, vorstandBudget,
  *     budgetVereinbarung, vorstandGespraeche, vorstandPraemien, vorstandPraemienLogs (Vorstands-Freigabe), marketingStand,
- *     marketingAushaengeschild, arena, scoutIntelByTeamId, scoutDuellByTeamId, scoutAuftraegeByTeamId, scoutWissen (ganz vom Server, Scouting/Fog of War), teamRosterStressByTeamId, aiManager*-Zustaende,
+ *     marketingAushaengeschild, arena, scoutIntelByTeamId, scoutDuellByTeamId, scoutAuftraegeByTeamId, scoutWissen (ganz vom Server, Scouting/Fog of War), teamRosterStressByTeamId, aiManager*-Zustaende, klubPlan,
  *     aiCashBufferDipLedger, trainingIntensityConfirmations, teamDoctrines, aiSeasonStrategyState, kiMerkliste
  *   seasonState, Records mit Schluessel ownerId
  *     inboxGelesen, feierGesehen, tutorialStand     (Eintraege anderer Besitzer)
@@ -109,6 +109,7 @@ const SEASON_RECORDS_JE_TEAM = [
   "scoutAuftraegeByTeamId",
   "teamRosterStressByTeamId",
   "aiManagerBudgetReservations",
+  "klubPlan",
   "aiCashBufferDipLedger",
   "aiManagerTrainingSettings",
   "trainingIntensityConfirmations",

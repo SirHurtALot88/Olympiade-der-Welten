@@ -1,3 +1,4 @@
+import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import {
   applyContractRenewalAction,
   bewerteVertraegeFuerKi,
@@ -135,8 +136,10 @@ export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" 
   if (mitte && gespielteSpieltage(gameState) > nachleseSpieltag(gesamtSpieltage(gameState))) return false;
   const entry = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
   if (!entry || !kommtInFrage(gameState, entry, verlaengerungPlanAktivFuer(gameState))) return false;
+  const urteil = klubPlanZeileFuer(gameState, teamId, playerId)?.urteil;
+  if (urteil === "abgeben") return false;
   // Ergaenzungsspieler bietet der Klub bis zur Mitte anderen an, statt zu verlaengern; danach nur ohne besseren Ersatz, also nichts zum Versprechen.
-  if (mitte && istErgaenzung(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
+  if (mitte && urteil !== "verlaengern" && istErgaenzung(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
   // Der Vertragsdienst liest nur Kennung und Spielstand; Name und Status kennt der Schritt nach dem Spieltag nicht.
   const save = stand as PersistedSaveGame;
   const zeile = bewerteVertraegeFuerKi(save, [entry])[0];
@@ -179,6 +182,9 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
     for (const entry of kandidaten) raenge.set(`${entry.teamId}:${entry.playerId}`, alle.get(entry.id)?.rang ?? 99);
     zeilen.sort((a, b) => raenge.get(`${a.teamId}:${a.playerId}`)! - raenge.get(`${b.teamId}:${b.playerId}`)!);
   }
+  // KLUB_PLAN (27.12.): wen der Plan verlaengern will, der kommt zuerst an Kasse und Gehaltstopf (stabil, sonst bleibt die Reihenfolge).
+  const planUrteil = (teamId: string, playerId: string) => klubPlanZeileFuer(seed.gameState, teamId, playerId)?.urteil ?? null;
+  zeilen.sort((a, b) => Number(planUrteil(b.teamId, b.playerId) === "verlaengern") - Number(planUrteil(a.teamId, a.playerId) === "verlaengern"));
 
   // VERTRAGS_MITTE: wer nicht verlaengert wird, kommt auf die Transferliste (ausser der Klub haelt ihn, weil nur die Kasse fehlt).
   const merkeAbgabe = (zeile: (typeof zeilen)[number], grund: string | null) => {
@@ -243,11 +249,21 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       if (!endgueltig) continue;
       gescheitert(scheiterGrundDerZeile(zeile.renewalBlockReason));
       // FREIGEBEN (Chris 22.12.): wen die KI aus Wertgruenden nicht behalten will, dem sagt sie es; nie einem der sechs Wertvollsten, nie bei Geldmangel.
-      if (zeile.renewalBlockReason === "heuristic" || zeile.renewalBlockReason === "bad_value") gibFreiWennEntbehrlich(zeile.teamId, zeile.playerId);
+      // KLUB_PLAN: wen der Plan halten will, dem sagt er nicht ab.
+      const will = planUrteil(zeile.teamId, zeile.playerId);
+      if (will !== "halten" && will !== "verlaengern" && (zeile.renewalBlockReason === "heuristic" || zeile.renewalBlockReason === "bad_value")) {
+        gibFreiWennEntbehrlich(zeile.teamId, zeile.playerId);
+      }
+      continue;
+    }
+    const urteil = planUrteil(zeile.teamId, zeile.playerId);
+    // KLUB_PLAN: wen der Klub laut Plan abgibt, verlaengert er nicht; er kommt wie jeder Nicht-Verlaengerte auf die Liste.
+    if (urteil === "abgeben") {
+      merkeAbgabe(zeile, "klub_plan");
       continue;
     }
     const rang = raenge.get(`${zeile.teamId}:${zeile.playerId}`) ?? 99;
-    if (mitteRegel && istErgaenzung(save.gameState, zeile.teamId, zeile.playerId, rang)) {
+    if (mitteRegel && urteil !== "verlaengern" && istErgaenzung(save.gameState, zeile.teamId, zeile.playerId, rang)) {
       if (!nachlese) {
         merkeAbgabe(zeile, "ergaenzung");
         continue;
