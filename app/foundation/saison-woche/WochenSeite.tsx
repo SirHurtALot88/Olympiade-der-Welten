@@ -80,7 +80,9 @@ export default function WochenSeite({
 
   // Kopfzeile der App: derselbe Knopf, damit auch die Leertaste genau diesen Weg nimmt.
   const onKnopfRef = useRef(onKnopf);
-  onKnopfRef.current = onKnopf;
+  useEffect(() => {
+    onKnopfRef.current = onKnopf;
+  });
   const saisonNr = Number(gameState.season.id.match(/\d+/)?.[0] ?? 1);
   const kopf = wochenKopfDaten(kalender, saisonNr);
   const kopfSchluessel = JSON.stringify([kopf, knopf.kopfLabel, knopf.art, fertig.laeuft]);
