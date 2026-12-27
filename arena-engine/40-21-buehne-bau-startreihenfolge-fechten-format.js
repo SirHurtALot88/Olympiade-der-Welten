@@ -569,7 +569,7 @@
       feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
         false,undefined,"zwischenstand");
     }
-    buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+0.6};
+    buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+(art.schatzsuche&&ISPY_RUHIG_SPIEL?0:0.6)};
     // ANZEIGE (05.12.): die Tafel raeumt jedes laufende Zentrums-Banner (DOM-Callout, HUD-Einblender) sofort weg, statt es nur zu ueberdecken.
     try{ calloutAus(); }catch(e){}
     try{ if(hudEinblenderTimer)ptClear(hudEinblenderTimer); hudEinblenderOffen=null; const eb=document.getElementById("hudEinblender"); if(eb){ eb.classList.remove("an"); eb.hidden=true; } }catch(e){}
@@ -589,7 +589,10 @@
     // Breaking (01.12.): die grosse Karte in der Mitte -- unten links liegt das Geraete-Feld, in der Pause bewegt sich nichts.
     if(!art.schach&&!art.wettessen&&!art.gauntlet){
       // I-Spy (01.12.): ueber dem Zug-Verlaufsstreifen am unteren Rand, nicht darauf.
-      const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-(art.schatzsuche?70:8);
+      // I Spy ruhig: in der Mitte auf dem freien Boden unter Punktestand und Zug-Anzeige (unten links liegt die Akte).
+      const ispyMitte=art.schatzsuche&&ISPY_RUHIG_SPIEL;
+      const kw=Math.min(W*0.3,300), kh=62, kx=ispyMitte?(W-kw)/2:8,
+        ky=ispyMitte?Math.max(H*0.14,isiHudFlaechen({l:0,r:W,t:0,b:H}).reduce((m,h)=>Math.max(m,h.b),0)+6):H-kh-(art.schatzsuche?70:8);
       ctx.save();
       ctx.globalAlpha=al;
       ctx.fillStyle="rgba(10,13,19,.9)";

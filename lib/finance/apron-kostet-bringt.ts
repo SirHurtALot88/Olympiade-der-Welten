@@ -41,7 +41,7 @@ export type ApronKostetBringtEingabe = {
   konjunkturhebel: number;
   /** Deckel als Anteil des Rang-Sponsoranteils (Engine: 0,5). */
   capAnteil: number;
-  /** Satz auf den Überschuss zwischen den Linien (Engine: 0,8) und über der 2. Linie (1,6). */
+  /** Satz auf den Überschuss zwischen den Linien (Engine: 0,8) und über dem 2nd Apron (1,6). */
   satzZone1: number;
   satzZone2: number;
 };
@@ -54,25 +54,25 @@ export function apronKostetBringtText(e: ApronKostetBringtEingabe): string {
   if (e.zone === "unter_linie_1") {
     const abstand = c(e.distanceLine1);
     if (e.ausgleich > 0) {
-      return `Du bleibst ${abstand} unter der 1. Linie und bekommst einen gleichen Teil des Topfes: ${c(e.ausgleich)} ${zeit} (Topf ${c(e.topf)}, ${e.zahlerCount} Zahler, ${e.empfaengerCount} Empfänger).`;
+      return `Du bleibst ${abstand} unter dem 1st Apron und bekommst einen gleichen Teil des Topfes: ${c(e.ausgleich)} ${zeit} (Topf ${c(e.topf)}, ${e.zahlerCount} Zahler, ${e.empfaengerCount} Empfänger).`;
     }
     if (e.topf > 0) {
-      return `Du bleibst ${abstand} unter der 1. Linie und bekommst einen gleichen Teil des Topfes, aber der ist klein: ${c(e.topf)} auf ${e.empfaengerCount} Empfänger, dein Anteil liegt unter 0,1 C.`;
+      return `Du bleibst ${abstand} unter dem 1st Apron und bekommst einen gleichen Teil des Topfes, aber der ist klein: ${c(e.topf)} auf ${e.empfaengerCount} Empfänger, dein Anteil liegt unter 0,1 C.`;
     }
-    return `Du bleibst ${abstand} unter der 1. Linie und wärst Empfänger, aber der Topf ist leer, weil niemand zahlt. Bei Zahlern bekämst du einen gleichen Teil.`;
+    return `Du bleibst ${abstand} unter dem 1st Apron und wärst Empfänger, aber der Topf ist leer, weil niemand zahlt. Bei Zahlern bekämst du einen gleichen Teil.`;
   }
   if (e.abgabe <= 0) {
-    const wo = e.zone === "ueber_linie_2" ? `${c(e.distanceLine2)} über der 2. Linie` : `${c(e.distanceLine1)} über der 1. Linie`;
+    const wo = e.zone === "ueber_linie_2" ? `${c(e.distanceLine2)} über dem 2nd Apron` : `${c(e.distanceLine1)} über dem 1st Apron`;
     return `Du bist ${wo}, zahlst aber nichts, weil die Konjunktur der Saison die Abgabe abschaltet. Ein Teil über der Linie bekäme nichts aus dem Topf.`;
   }
   const ueberZone1 = Math.max(0, Math.min(e.distanceLine1, e.line2 - e.line1));
   const ueberZone2 = Math.max(0, e.distanceLine2);
   const teile: string[] = [];
   if (ueberZone1 > 0) teile.push(`${prozent(e.satzZone1)} auf ${c(ueberZone1)} zwischen den Linien`);
-  if (ueberZone2 > 0) teile.push(`${prozent(e.satzZone2)} auf ${c(ueberZone2)} über der 2. Linie`);
+  if (ueberZone2 > 0) teile.push(`${prozent(e.satzZone2)} auf ${c(ueberZone2)} über dem 2nd Apron`);
   const rechnung = teile.length > 0 ? ` (${teile.join(" und ")}${e.konjunkturhebel < 0.995 ? `, abgeschwächt auf ${prozent(e.konjunkturhebel)} durch die Konjunktur` : ""})` : "";
   const deckel = e.gedeckelt ? ` Der Deckel greift: höchstens ${prozent(e.capAnteil)} deines Sponsor-Wertungsanteils.` : "";
-  return `Du zahlst ${c(e.abgabe)} ${zeit}${rechnung}. Teams unter der 1. Linie teilen sich den Topf.${deckel}`;
+  return `Du zahlst ${c(e.abgabe)} ${zeit}${rechnung}. Teams unter dem 1st Apron teilen sich den Topf.${deckel}`;
 }
 
 export type ApronKurz = {
@@ -85,7 +85,7 @@ export type ApronKurz = {
 /** Kurzbeschriftung unter dem Betrag in „Alle Teams". */
 export function apronKurz(input: { distanceLine1: number; distanceLine2: number; abgabe: number; empfaenger: boolean }): ApronKurz {
   const zone = apronZoneAusAbstand(input.distanceLine1, input.distanceLine2);
-  const text = zone === "unter_linie_1" ? "unter Linie 1" : zone === "zwischen_den_linien" ? "Linie 1–2" : "über Linie 2";
+  const text = zone === "unter_linie_1" ? "unter 1st Apron" : zone === "zwischen_den_linien" ? "1st–2nd Apron" : "über 2nd Apron";
   return { zone: text, rolle: input.abgabe > 0 ? "zahler" : input.empfaenger ? "empfaenger" : "neutral" };
 }
 
@@ -102,14 +102,14 @@ export function apronHoverText(input: {
   gedeckelt: boolean;
 }): string {
   const wer = input.eigen ? "Dein Team" : input.name;
-  const basis = `Gehaltsbasis ${c(input.gehaltsbasis)} · 1. Apron ${c(input.line1)} · 2. Apron ${c(input.line2)}.`;
+  const basis = `Gehaltsbasis ${c(input.gehaltsbasis)} · 1st Apron ${c(input.line1)} · 2nd Apron ${c(input.line2)}.`;
   if (input.abgabe > 0) {
     return `${wer} zahlt hochgerechnet ${c(input.abgabe)} Luxussteuer${input.gedeckelt ? " (gedeckelt)" : ""}. ${basis}`;
   }
   if (input.empfaenger) {
     return input.ausgleich > 0
-      ? `${wer} liegt unter der 1. Linie und bekommt hochgerechnet ${c(input.ausgleich)} aus dem Topf. ${basis}`
-      : `${wer} liegt unter der 1. Linie, der Topf ist aber leer. ${basis}`;
+      ? `${wer} liegt unter dem 1st Apron und bekommt hochgerechnet ${c(input.ausgleich)} aus dem Topf. ${basis}`
+      : `${wer} liegt unter dem 1st Apron, der Topf ist aber leer. ${basis}`;
   }
   return `${wer} zahlt und bekommt hochgerechnet nichts. ${basis}`;
 }

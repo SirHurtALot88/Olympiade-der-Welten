@@ -18,10 +18,10 @@ Die Olympiade läuft **ausschließlich** auf dem Hetzner-Server `OlympiadeServer
 App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo dort `/root/Olympiade-der-Welten`, Spielstand `/app/data/persistence/oly-app.sqlite` (Volume `oly-data`), `deploy/hetzner/docker-compose.yml`, Dienst `oly-app`. Zugang und `deploy/hetzner/.env` hat Chris, nie im Repo.
 - **Per SSH kommen Agenten nicht an den Server, per HTTPS schon**. Vor „komme nicht ran“ neu messen. Die App steht hinter `/login`. **Kein Agent nutzt Mitspieler-Konten:** ansehen mit Prüfer-Token, schreibend testen nur mit Chris' Ja (`server-betrieb.md`, „Eigene Passwörter“).
 - **Befehle für Chris immer ohne nachgestellte `#`-Kommentare** (seine Shell ist zsh); Erklärungen in den Fließtext.
-- **Spielstände holen:** `git fetch origin live-save`, dann `git show origin/live-save:data/online-saves/hetzner-live.sqlite.gz > /tmp/abbild.gz`, `gunzip -c /tmp/abbild.gz > /tmp/abbild.sqlite`, Werkzeuge mit `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite` auf die **Kopie** richten. Das macht der SessionStart-Hook.
+- **Spielstände holen:** `git fetch origin live-save`, dann `git show origin/live-save:data/online-saves/hetzner-live.sqlite.gz > /tmp/abbild.gz`, `gunzip -c /tmp/abbild.gz > /tmp/abbild.sqlite`, Werkzeuge mit `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite` auf die **Kopie** richten. Macht der SessionStart-Hook.
 - **Chris' In-Game-Meldungen** (Flagge im Spiel) liegen auf dem Branch `bug-reports`: `git fetch origin bug-reports`, `git ls-tree -r --name-only origin/bug-reports`, `git show origin/bug-reports:data/bug-reports/<datei>.json`. Vor jeder Runde einmal lesen (`docs/BUGFIXING_AGENT.md`).
-- **Zuerst prüfen:** `npx tsx scripts/pruefe-spiegel-frische.ts`. Ein veraltetes Abbild sieht aus wie ein gültiger Spielstand. Reparatur nur durch Chris auf dem Server: `bash deploy/hetzner/spiegel-reparieren.sh`.
-- **`npm run dev` lokal nur so:** `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev` (sonst committet und pusht der Auto-Export Spielstände auf `main`).
+- **Zuerst prüfen:** `npx tsx scripts/pruefe-spiegel-frische.ts`. Reparatur nur durch Chris auf dem Server: `bash deploy/hetzner/spiegel-reparieren.sh`.
+- **`npm run dev` lokal nur so:** `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev` (sonst pusht der Auto-Export Spielstände auf `main`).
 - **Sichtprüfung immer am aktuellen Spielstand** (Chris, 01.12.): Abbild aus `live-save` holen, Seiten als Chris' aktives Team ansehen, nicht an einem frischen Testspiel (Details `docs/regeln/ui-stil.md`).
 - **Zurückspielen auf den Server nur über `deploy/hetzner/pull-repaired-save.sh`** (WAL-Dateien!), Kader auffüllen nur über `deploy/hetzner/kader-auffuellen.sh` (ohne Schalter nur Bericht).
 - **Deploy:** `auto-deploy.sh` pollt `main` (`--ff-only`); gebaut wird per GitHub-Workflow `oly-image.yml` bzw. `lec-image.yml` (GHCR), nicht auf dem Server (3,7 GB RAM). „No space left“: zuerst `df -h /mnt/HC_Volume_106761772`.
@@ -92,7 +92,7 @@ Neue Regeltexte: `docs/regeln/wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 - **Arena: Was Chris an einer Disziplin bemängelt, gilt für alle 20 und jedes Format** (Liste und Kontaktbogen-Pflicht: `docs/regeln/ui-stil.md`, Abschnitt „Arena: eine Regel für alle 20“, 07.12.); nie „überall fertig“ ohne Kontaktbogen.
 - **Zielbildschirme:** Hauptziel 32"-4K-Monitor in 16:9 (2560×1440 und 1920×1080 zuerst), dann MacBook 15" M4 (1710×1112). Jeder Screen nutzt so viel Bildschirm wie möglich, die Arena jeden cm; keine zentrierte Schmalspalte.
 - **Arena immer 2D-isometrisch** (Iso-Raute mit Höhenstufen, Welt größer als der Schirm, Regie-Kamera; `docs/design/iso-alle-20-konzept-12-12.md`, Mockup `public/mockups/iso-alle-20-12-12.html`): nie eine flache Seiten- oder Draufsicht bauen, auch nicht im Mockup; an der alten flachen Bühne nur echte Blocker beheben (Chris, 13.12.).
-- **Schrift:** RaniraSeason für Überschriften und Namen, Barlow Condensed für Fließtext, Zahlen, Labels, beide lokal (`--schrift-haus`, `--schrift-zahl`); Seiten tragen keine eigene Schrift ein.
+- **Schrift:** RaniraSeason für Überschriften und Namen, Barlow Condensed für Fließtext, Zahlen, Labels, beide lokal (`--schrift-haus`, `--schrift-zahl`).
 - Alle Tabellen sortierbar; steht eine Zahl, keine Notenstufe daneben; Klassen immer in Klassenfarbe.
 
 ## Mehrspieler ist Pflicht (Details `docs/regeln/arbeitsweise.md`)
@@ -142,14 +142,15 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve | `docs/regeln/pixellab.md` | jede Bestellung, jedes neue Bildasset |
 | Stil, Mockup-Abgleich, Sichtprüfung, Zielbildschirme, Schrift, Rangregel | `docs/regeln/ui-stil.md` | jeder Seiten-, HUD- oder Arena-Bau |
 | Sicht-Wächter, Freund/Rivale, Charakter | `docs/regeln/sicht-waechter.md`, `sozial-baustein.md`, `charakter-anweisungen.md` | Abnahme, Kontakt, Kamera, Blick |
-| Server, Spielstände, Meldungen, Spiegel, Deploy, Volumes | `docs/regeln/server-betrieb.md`, `spieler-ausgaben.md` | jeder Zugriff auf Server, Spielstände, Deploy |
+| Server, Spielstände, Meldungen, Spiegel, Deploy | `docs/regeln/server-betrieb.md`, `spieler-ausgaben.md` | jeder Zugriff darauf |
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
-| ESLint-Regeln hieraus (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
-|Kalender|`docs/regeln/saison-kalender.md`|Zeit|
-| Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md` | Vorstandsziele, Sponsorwahl |
+| ESLint-Regeln, Altlastliste | `docs/regeln/lint-regeln.md` | `oly/*` meldet |
+|Kalender, Sommergeld|`docs/regeln/saison-kalender.md`, `sommer-geld.md`|Zeit|
+| Klubs untereinander: Gedächtnis, Gespräch, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“ | `docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md` | Markt |
+| Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md` | Vorstandsziele, Sponsorwahl |
 | Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen | `docs/regeln/ereignisse.md`, `marketing-aktionen.md` | Ereignisse, Postfach |
 | Arenabote | `docs/regeln/zeitung.md` | jede Zeitungsänderung |
-| Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
+| Bereichs-Steckbriefe; Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie | `docs/regeln/backup.md` | Backup, Dropbox-Platz |
 | Spieler-Werkstatt | `docs/regeln/spieler-werkstatt.md` | neue Spieler |
 | 40 Teams, 2 × 20, `OLY_LIGA_FORMAT` | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
@@ -159,7 +160,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Weltfaktor, Börse, Weltvermögen | `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
 | Normalpreis = Marktwert (`OLY_NORMALPREIS`) | `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
 | Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35 | `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
-| Notreserve, Rücklage, KI-Puffer, Kadergeld nicht für Gebäude | `docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md` | Kasse, Rücklage, Quote, Verkaufserlös, Gebäude-Freigabe |
+| Notreserve, Rücklage, KI-Puffer, Kadergeld nicht für Gebäude | `docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md` | Kasse, Gebäude-Freigabe |
 | Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`) | `docs/regeln/ki-markt-liste.md`, `transferliste.md` | Liste, KI-Verkauf, Vermittler |
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
 | Spur Menschen (`menschenRegel`) | `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |

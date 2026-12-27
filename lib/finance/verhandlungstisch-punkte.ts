@@ -11,7 +11,7 @@ import { lieblingFuerSaison, verlaengertDieseSaison } from "@/lib/board/vorstand
 import type { GameState, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
 import { RUECKLAGE_ANZAPF_ANTEIL, quoteFuerSchritt } from "@/lib/finance/budget-hebel-tabellen";
 import { vorOderImStartdraft } from "@/lib/finance/draft-ruecklage";
-import { berechneVorstandBudgetStand, S1_QUOTE_UNTERGRENZE } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, investitionAnteilWirksam, S1_QUOTE_UNTERGRENZE } from "@/lib/finance/vorstand-budgetfreigabe";
 import { lesVorstandZustand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { imFenster, type GespraechCharakter } from "@/lib/finance/vorstand-gespraech";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
@@ -149,7 +149,7 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
       },
     ],
     abnutzung: true,
-    zu: !rivalry || !rival ? "Du hast keinen Rivalen." : [...vorhandene].some((id) => id.startsWith(`rivalry-${rivalId}-`)) ? "Steht schon in deinen Saisonzielen." : null,
+    zu: !rivalry || !rival ? "Du hast keinen Rivalen." : vorhandene.has("pool-rivale") || [...vorhandene].some((id) => id.startsWith(`rivalry-${rivalId}-`)) ? "Steht schon in deinen Saisonzielen." : null,
   });
 
   const starStufen: TischStufe[] = [
@@ -216,7 +216,8 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
   });
 
   const topf = stand.investition.gesamt;
-  const bauBetrag = (a: number) => Math.round(topf * a * 10) / 10;
+  // Gezeigt = gebunden: in Saison 1 bindet jede Zusage nur ein Drittel (`investitionAnteilWirksam`), sonst verspricht der Tisch das Dreifache.
+  const bauBetrag = (a: number) => Math.round(topf * investitionAnteilWirksam(gameState, a) * 10) / 10;
   const bauP = punkt({
     id: "bau",
     seite: "gib",

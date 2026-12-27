@@ -9,6 +9,7 @@
  * der ganze Kauf weg. Ein Verkaeufer faellt dadurch nie unter 12 Spieler.
  * Wirft, wenn nichts geht oder der Verkaeufer unter den Mindestkader fiele; der Aufrufer (`fuehreEinsAus`) nimmt dann alles auf den Stand davor zurueck.
  */
+import { handschlagFuer } from "@/lib/market/handschlag";
 import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { tauschKandidaten } from "@/lib/ai/ki-tausch";
@@ -47,6 +48,8 @@ export function fuehreTauschAbgangAus(
   const g: GameState = vorher.gameState;
   let roster = g.rosters.find((eintrag) => eintrag.teamId === angebot.kaeuferTeamId && eintrag.playerId === abgang);
   if (!roster) throw new Error("tausch_abgang_nicht_mehr_im_kader");
+  // HANDSCHLAG: wer schon zugesagt ist, geht nicht nebenbei als Tauschspieler weg.
+  if (handschlagFuer(g, abgang)) throw new Error("tausch_abgang_nicht_verkaeuflich");
   const spieler = g.players.find((eintrag) => eintrag.id === abgang);
   // VERHANDLUNGSTISCH: beide haben sich auf diesen Spieler zu diesem Wert geeinigt: nur das Direktgeschaeft, keine Ausweichwege, Scheitern kippt den ganzen Wechsel.
   if (angebot.tisch && angebot.tisch.tauschWert != null) {

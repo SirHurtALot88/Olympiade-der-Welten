@@ -26,7 +26,7 @@ const resolveAuthoritativeWriteOwnerId = vi.fn(async (): Promise<string> => DEFA
 vi.mock("@/lib/auth/session", () => ({ resolveAuthoritativeWriteOwnerId }));
 
 const ZEIT = 120_000;
-const AN: AssistentVorgaben = { reparierenBisC: 30, vertragBisC: 20, vertragSaisons: 2, muedeLeicht: true };
+const AN: AssistentVorgaben = { reparierenBisC: 30, vertragBisC: 20, vertragSaisons: 2, muedeLeicht: true, anfragenAbProzent: 0 };
 
 let saveId = "";
 let teamId = "";
@@ -86,12 +86,12 @@ const zustand = (gs: GameState) => gs.seasonState.teamFacilities![teamId]!.facil
 
 describe("Vorgaben", () => {
   it("ohne Zutun tut er nichts, unsinnige Werte werden gerastet und geklemmt", () => {
-    expect(normalisiereVorgaben(null)).toEqual({ reparierenBisC: 0, vertragBisC: 0, vertragSaisons: 2, muedeLeicht: false });
+    expect(normalisiereVorgaben(null)).toEqual({ reparierenBisC: 0, vertragBisC: 0, vertragSaisons: 2, muedeLeicht: false, anfragenAbProzent: 0 });
     expect(normalisiereVorgaben({ reparierenBisC: 999, vertragBisC: 1.3, vertragSaisons: 1, muedeLeicht: "ja" })).toEqual({
       reparierenBisC: 30,
       vertragBisC: 1.5,
       vertragSaisons: 2,
-      muedeLeicht: false,
+      muedeLeicht: false, anfragenAbProzent: 0
     });
   });
 

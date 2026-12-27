@@ -103,6 +103,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { leseUnterzustand, useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
+import { leseMarktReiterWunsch, vergissMarktReiterWunsch } from "@/lib/foundation/markt-ansicht-wunsch";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -387,7 +388,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       beobachter?.disconnect();
     };
   }, []);
-  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("tm:ansicht", "markt");
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("tm:ansicht", () => leseMarktReiterWunsch() ?? "markt");
+  useEffect(() => vergissMarktReiterWunsch(), []);
   // Filter bleiben beim Reiterwechsel stehen (Chris 21.11.): je Spielstand im sessionStorage, siehe `filter-gedaechtnis.ts`.
   const fk = (feld: string) => filterSchluessel("markt", defaultSaveId, feld, teamId);
   const [disziplin, setDisziplin] = useGemerkterFilter<string>(fk("disziplin"), "hockey");

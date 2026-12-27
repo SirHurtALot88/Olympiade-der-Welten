@@ -20,6 +20,7 @@ import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } 
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { zielLohn } from "@/lib/board/ziel-latte";
+import { zielVertrauen } from "@/lib/board/ziel-vertrauen";
 
 /** Strukturgleich zu `ObjectiveDraft` im Service. */
 export type ZielEntwurf = {
@@ -40,6 +41,8 @@ export type ZielEntwurf = {
   provisional?: boolean;
   laufzeit?: { vonSaisonNr: number; bisSaisonNr: number };
   ersetzt?: { label: string; weil: string };
+  poolTipp?: string | null;
+  poolStand?: TeamSeasonObjectiveRecord["poolStand"];
 };
 
 export const LIEBLING_ZIEL_ID = "board-lieblingsspieler";
@@ -199,10 +202,10 @@ function istMensch(gameState: GameState, teamId: string): boolean {
   return Boolean(gameState.teams.find((t) => t.teamId === teamId)?.humanControlled);
 }
 
-export function baueLieblingsspielerZiel(gameState: GameState, teamId: string): ZielEntwurf | null {
+export function baueLieblingsspielerZiel(gameState: GameState, teamId: string, auchKi = false): ZielEntwurf | null {
   // KI-Teams: bis zu einer Messung mit 32 KI-Teams (Chris 21.11.) gibt es das Ziel dort gar nicht. Ein Ziel mit Delta 0 wuerde
   // trotzdem als verfehlt/gefaehrdet zaehlen (Druck, GM-Entlassung, KI-Panik); deshalb ist es fuer die KI schlicht nicht vorhanden.
-  if (!istMensch(gameState, teamId)) return null;
+  if (!auchKi && !istMensch(gameState, teamId)) return null;
   const liebling = lieblingFuerSaison(gameState, teamId);
   if (!liebling) return null;
   const imKader = gameState.rosters.some((r) => r.teamId === teamId && r.playerId === liebling.playerId);
@@ -268,9 +271,9 @@ export function vertragslaufzeitGrenze(kaderGroesse: number): number {
   return Math.max(3, Math.ceil(kaderGroesse * VERTRAGSLAUFZEIT_MAX_ANTEIL));
 }
 
-export function baueVertragslaufzeitZiel(gameState: GameState, teamId: string): ZielEntwurf | null {
+export function baueVertragslaufzeitZiel(gameState: GameState, teamId: string, auchKi = false): ZielEntwurf | null {
   // KI-Teams: siehe `baueLieblingsspielerZiel` (neutral bis zur Messung, also gar nicht vorhanden).
-  if (!istMensch(gameState, teamId)) return null;
+  if (!auchKi && !istMensch(gameState, teamId)) return null;
   const nr = saisonNr(gameState);
   if (nr == null || nr < 2) return null;
   const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
@@ -314,6 +317,12 @@ export function baueVertragslaufzeitZiel(gameState: GameState, teamId: string): 
 }
 
 /* ============================================================== Gespraech-Zusagen als Ziele */
+
+/** Voller Lohn eines Zusatzziels: Pool-Ziele zahlen ihren Katalogwert, alle anderen wie bisher. */
+export function zusatzZielLohn(k: Pick<ZielEntwurf, "objectiveId" | "status" | "boardConfidenceDelta">): number {
+  const pool = k.objectiveId.startsWith("pool-") ? zielVertrauen(k.objectiveId) : null;
+  return pool ? pool.erfuellt : zielLohn(k).ok;
+}
 
 export function baueGespraechZusageZiele(gameState: GameState, teamId: string, rangAktuell: number | null, kandidaten: ZielEntwurf[] = []): ZielEntwurf[] {
   const z = lesVorstandGespraech(gameState, teamId);
@@ -396,7 +405,7 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
       // verfehlt −0,20 Vertrauen. Stand und Status kommen vom Generator (der Pool enthaelt es), die Wirkung ist hier gesetzt.
       const k = kandidaten.find((c) => c.objectiveId === zusage.zielId);
       if (k) {
-        const lohn = zielLohn(k).ok;
+        const lohn = zusatzZielLohn(k);
         const ok = k.status === "completed";
         const aus = verbleibendeSpieltage(gameState) === 0;
         const status: TeamSeasonObjectiveStatus = ok ? "completed" : k.status === "failed" ? (aus ? "failed" : "at_risk") : k.status;

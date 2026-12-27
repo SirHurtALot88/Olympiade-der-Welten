@@ -10,6 +10,7 @@ import { achsenWert, type AchsenKey } from "@/lib/foundation/achsen-schnitt";
 import { eignungVon, gruppenWert, NETZ_GRUPPEN, type NetzGruppeId } from "@/lib/foundation/disziplin-netz-modell";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { sichtFuerSpieler, vereinsName } from "@/lib/market/ausland-direktkauf";
+import { vermittlerGebuehrVon } from "@/lib/market/vermittler-gebuehr";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { scoutNurSpannen, scoutSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
 
@@ -84,7 +85,7 @@ export function abschlussProfilFuer(gameState: GameState, teamId: string, player
  * Verkauf eines eigenen Spielers: was hereinkommt und wie Kasse und Kader danach stehen. `betragJetzt` ist der Anteil dieser Saison
  * (bei Raten kleiner als der Gesamtpreis); die Ausstiegskosten gehen wie bei jedem Verkauf ab.
  */
-export function verkaufsFolgen(gameState: GameState, teamId: string, playerId: string, klubId: string, betragJetzt: number) {
+export function verkaufsFolgen(gameState: GameState, teamId: string, playerId: string, klubId: string, betragJetzt: number, gebuehr = 0) {
   const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
   const spieler = gameState.players.find((p) => p.id === playerId);
   let ausstieg = 0;
@@ -98,7 +99,7 @@ export function verkaufsFolgen(gameState: GameState, teamId: string, playerId: s
     klubVon: vereinsName(gameState, teamId),
     klubNach: vereinsName(gameState, klubId),
     gehalt: eintrag?.salary ?? null,
-    kasseDanach: kasse == null ? null : r2(kasse + betragJetzt - ausstieg),
+    kasseDanach: kasse == null ? null : r2(kasse + betragJetzt - gebuehr - ausstieg),
     kaderDanach: Math.max(0, kaderVon(gameState, teamId) - 1),
   };
 }
@@ -113,11 +114,11 @@ export function verkaufsVorschauFuer(
   gameState: GameState,
   teamId: string,
   playerId: string,
-  angebot: { klubId?: string; klubName?: string; betrag: number; raten?: number | null; sofort?: number | null },
+  angebot: { klubId?: string; klubName?: string; betrag: number; raten?: number | null; sofort?: number | null; vermittler?: boolean | null; verkaufsweg?: { art: string } | null },
 ): VerkaufsVorschau | null {
   const profil = abschlussProfilFuer(gameState, teamId, playerId);
   if (!profil) return null;
   const jetzt = ratenAnteilDerSaison(gameState, { betrag: angebot.betrag, raten: angebot.raten, sofort: angebot.sofort, ersteRateSaison: ersteRateSaisonFuerAngebot(gameState) }).dieseSaison;
-  const folgen = verkaufsFolgen(gameState, teamId, playerId, angebot.klubId ?? "", jetzt);
+  const folgen = verkaufsFolgen(gameState, teamId, playerId, angebot.klubId ?? "", jetzt, vermittlerGebuehrVon(gameState, angebot));
   return { profil, klubVon: folgen.klubVon, klubNach: angebot.klubName ?? folgen.klubNach, kasseDanach: folgen.kasseDanach, kaderDanach: folgen.kaderDanach };
 }

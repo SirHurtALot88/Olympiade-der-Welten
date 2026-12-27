@@ -15,6 +15,7 @@ import { resolveSeasonGuvByTeam } from "@/lib/finance/season-guv-resolver";
 import { getLeagueSponsorIncome } from "@/lib/season/prize-money-preview";
 import { buildArchivedSeasonStandingsOverviewItems } from "@/lib/season/archived-standings-overview";
 import { buildTeamPrizeSummary } from "@/lib/season/prize-money";
+import { formkartenStrafeJeTeam } from "@/lib/season/form-card-penalty-service";
 import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 import { normalizeLineupDisciplineFieldName } from "@/lib/lineups/team-discipline-ranks";
 import {
@@ -380,6 +381,8 @@ export async function GET(request: Request) {
           })
         : null;
 
+    // Nach gebuchter Minuskarten-Strafe ist eine 0 ein echter Stand, kein „noch nichts gespielt“.
+    const strafeJeTeam = source === "sqlite" ? formkartenStrafeJeTeam(localSave!.gameState, localSave!.gameState.season.id) : new Map();
     const localPrizeSummaryByTeamId =
       source === "sqlite"
         ? (() => {
@@ -412,7 +415,7 @@ export async function GET(request: Request) {
                   // mit einer vierten Variante derselben Zahl.
                   const upkeep = getTeamActualSalaryTotal(localSave!.gameState, team.teamId);
                   const standing = localSave!.gameState.seasonState.standings[team.teamId] ?? null;
-                  const hasCurrentPoints = standing?.points != null && Number.isFinite(standing.points) && standing.points > 0;
+                  const hasCurrentPoints = standing?.points != null && Number.isFinite(standing.points) && (standing.points > 0 || strafeJeTeam.has(team.teamId));
                   const budgetStartRank = localStartRankByTeamId?.get(team.teamId) ?? 0;
                   const startRank = hasCurrentPoints ? standing?.startplatz ?? budgetStartRank : budgetStartRank;
                   const derivedRank = hasCurrentPoints ? standing?.rank ?? startRank : budgetStartRank;
@@ -443,7 +446,7 @@ export async function GET(request: Request) {
               const standing = localSave!.gameState.seasonState.standings[team.teamId] ?? null;
               const row = localSheetRowByTeamId?.get(team.teamId) ?? null;
               const localDiscipline = localSeasonDisciplineValuesByTeamId?.get(team.teamId) ?? null;
-              const hasCurrentPoints = standing?.points != null && Number.isFinite(standing.points) && standing.points > 0;
+              const hasCurrentPoints = standing?.points != null && Number.isFinite(standing.points) && (standing.points > 0 || strafeJeTeam.has(team.teamId));
               const budgetStartRank = localStartRankByTeamId?.get(team.teamId) ?? null;
               const startRank = hasCurrentPoints ? standing?.startplatz ?? budgetStartRank : budgetStartRank;
               const displayRank = hasCurrentPoints ? standing?.rank ?? startRank : budgetStartRank;

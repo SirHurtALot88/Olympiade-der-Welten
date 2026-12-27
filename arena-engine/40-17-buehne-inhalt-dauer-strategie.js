@@ -75,9 +75,27 @@
   // WURFSTREUUNG JE DAUER-REGEL (07.12., docs/design/tennis-rho-sym-07-12.md): die Stauchung des Wurfs je Durchgang
   // (art.wurfStreuung, heute nur Tennis) gilt nur unter "neu2"; "alt"/"neu" bekommen null = ungestaucht, bit-gleich zum Stand davor.
   function buehneWurfStreuung(art){ return (art&&art.wurfStreuung!=null&&dauerRegel()==="neu2")?art.wurfStreuung:null; }
+  // ===== I SPY RUHIG (27.12., docs/regeln/ispy-ruhig.md) =====
+  // Chris 27.12.: "i spy sachen muessen etwas laenger dauern und ggf. auch mal fehlschlagen damit die punkte sich nicht krass
+  // ueberschlagen sondern man dem geschehen auch mal folgen kann". Nur neue Spiele (Stempel `seasonState.ispyRuhe`, Umschlag
+  // `formatByDisciplineId.ispyRuhe="ruhig"`); ohne Feld rechnet die Schatzsuche Zeichen fuer Zeichen wie bisher.
+  // `zuege` [Hallen, Zuege je Halle], `aufwand` und `mindest` (Zuege mindestens) je Stufe, ab Stufe `ansetzen` ein eigener
+  // Ansatz-Zug vor dem Ergebnis, `chance` je Stufe + `steil` je Punkt Koennen ueber 50, `nerven` Anteil NERVEN am Koennen,
+  // `rueckfall` Balkenstand nach einem Fehlversuch, `spur` Punkteanteil eines Fehlversuchs, `stoss` Abzug beim Gerempelt-Werden.
+  const ISPY_RUHE={
+    zuege:[2,16], aufwand:{1:2,2:3.2,3:5}, ansetzen:2,
+    chance:{1:0.88,2:0.76,3:0.64}, steil:0.022, min:0.12, max:0.95, nerven:0.35, rueckfall:0.5, spur:0.9, stoss:0.15, teil:0.85, ueber:1
+  };
+  let ISPY_RUHE_EXPLIZIT=null;
+  function ispyRuhig(){
+    if(ISPY_RUHE_EXPLIZIT!=null)return ISPY_RUHE_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId;
+    return !!f&&f.ispyRuhe==="ruhig";
+  }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
     const r=dauerRegel(); if(r==="alt")return null;
+    if(d==="i-spy"&&r==="neu2"&&ispyRuhig())return ISPY_RUHE.zuege;
     const t=(r==="neu2"?DAUER_BLOECKE_NEU2:DAUER_BLOECKE)[d]; if(!t)return null;
     return t;
   }

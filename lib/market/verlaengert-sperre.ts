@@ -27,7 +27,7 @@ export const SPERRE_NACH_DEM_WINTERFENSTER: WechselSperre["bis"] | null = "saiso
 export const FRISCH_VERLAENGERT_PRAEFIX = "frisch_verlaengert";
 
 /** Grund-Codes: wann er wieder wechseln darf. */
-export type FrischVerlaengertGrund = `${typeof FRISCH_VERLAENGERT_PRAEFIX}:${"saisonende" | "saisonmitte" | "naechste_saisonmitte"}`;
+export type FrischVerlaengertGrund = `${typeof FRISCH_VERLAENGERT_PRAEFIX}:${"saisonende" | "saisonmitte" | "naechste_saisonmitte" | "leihe"}`;
 
 export function verlaengertSperreAktiv(gameState: GameState): boolean {
   return !verlaengertSperreNotbremse() && verlaengertSperreFuer(gameState) === "neu";
@@ -79,7 +79,10 @@ function grundFuer(gameState: GameState, sperre: WechselSperre): FrischVerlaenge
 /** Darf er gerade nicht wechseln? Grund-Code, sonst `null`. */
 export function frischVerlaengertGrund(gameState: GameState, playerId: string | null | undefined): FrischVerlaengertGrund | null {
   if (!playerId) return null;
-  const sperre = gameState.rosters.find((r) => r.playerId === playerId)?.wechselSperre;
+  const eintrag = gameState.rosters.find((r) => r.playerId === playerId);
+  // LEIHE (KM6): geliehen heisst geliehen. Weder der Ausleiher noch sonst wer kann ihn verkaufen, tauschen oder abwerben, solange die Leihe laeuft.
+  if (eintrag?.leihe) return "frisch_verlaengert:leihe";
+  const sperre = eintrag?.wechselSperre;
   if (!sperre || !verlaengertSperreAktiv(gameState)) return null;
   return grundFuer(gameState, sperre);
 }
@@ -100,6 +103,7 @@ export function istFrischVerlaengertGrund(grund: string | null | undefined): boo
 
 /** Der Satz zur Sperre, fuer Knoepfe, Verlauf und Meldungen. */
 export function frischVerlaengertText(grund: string | null | undefined): string {
+  if (grund?.endsWith(":leihe")) return "Er ist gerade verliehen, ein Wechsel geht erst nach der Leihe";
   const wann = WIEDER_AB[(grund ?? "").split(":")[1] ?? ""] ?? "im nächsten Transferfenster";
   return `Vertrag gerade verlängert, Wechsel erst wieder ${wann}`;
 }

@@ -40,7 +40,9 @@ import { mvsAlsGuete } from "@/lib/foundation/player-rating-contract";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { formatAchsenWert, formatMvsKarte, formatPpKarte, kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
-import { verletzteIdsVon, MUEDE_AB, type NebelStufe } from "@/lib/foundation/team-seite-modell";
+import { achseDerDisziplin, heutigeDisziplinIds, verletzteIdsVon, MUEDE_AB, type NebelStufe } from "@/lib/foundation/team-seite-modell";
+import DisziplinRangLeiste, { type LeistenZeile } from "@/app/foundation/shared/DisziplinRangLeiste";
+import { BELASTUNG_GRENZEN_7 } from "@/lib/foundation/stufen-farbe";
 import { baueFormMoralAnzeige, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -295,6 +297,7 @@ export default function TeamModern(props: TeamModernProps) {
     [gameState, geordneteDisziplinen],
   );
   const meinLiga = rangLiga.get(selectedTeam.teamId) ?? null;
+  const heuteDisziplinen = useMemo(() => heutigeDisziplinIds(gameState), [gameState]);
   const meinAlle = rangAlle.get(selectedTeam.teamId) ?? null;
   const ligaAktiv = isLeagueSplitActive(gameState);
   // Ganzer Liganame („Liga 1“), nie die Rohkennung „liga1“.
@@ -535,7 +538,26 @@ export default function TeamModern(props: TeamModernProps) {
   };
   const forderungenSchreibbar = darfVerwalten && !props.selectedTeamReadOnly;
 
+  // PP je Bereich als Balken auf den Karten: eine Skala für den ganzen Kader, damit die Karten vergleichbar sind.
+  const achsPpMax = Math.max(
+    0.1,
+    ...spieler.flatMap((s) => {
+      const pp = buildAxisPpsFromRating(props.playerRatingsById?.get(s.id));
+      return [pp?.pow, pp?.spe, pp?.men, pp?.soc].map((w) => w ?? 0);
+    }),
+  );
+
+  /* ---- Leiste mit allen 20 Disziplinen: Rang unseres Kaders in der eigenen Liga, dieselbe Rangmaschine wie die Kacheln. ---- */
+  const leistenZeilen: LeistenZeile[] = geordneteDisziplinen.map((d) => ({
+    id: d.id,
+    name: d.name,
+    achse: achseDerDisziplin(d),
+    rang: meinLiga?.disciplineRanks[d.id] ?? null,
+  }));
+  const leistenFeld = [...rangLiga.values()].filter((z) => !ligaAktiv || z.league === getLeagueOf(gameState, selectedTeam.teamId)).length || 1;
+
   function karte(s: KartenSpieler) {
+    const erschoepfung = typeof s.row.player.fatigue === "number" && Number.isFinite(s.row.player.fatigue) ? s.row.player.fatigue : null;
     const { row } = s;
     const { entry, player } = row;
     const portrait = props.getPlayerPortraitModel(player);
@@ -587,7 +609,8 @@ export default function TeamModern(props: TeamModernProps) {
             <span className="tsm-spc" />
             <span className="tsm-zs">
               {fm ? (
-                <>
+                // Form, Moral und Erschöpfung nebeneinander: untereinander schob die dritte Zahl die Knöpfe aus der Karte.
+                <span className="tsm-zsw">
                   {fm.formVerfuegbar ? (
                     <span>
                       <BcFormPfeil stufe={fm.formStufe} />
@@ -600,7 +623,23 @@ export default function TeamModern(props: TeamModernProps) {
                       <WertKaestchen wert={fm.moral} skala="fest" feldName="Fest 0 bis 100" tip={`Moral: ${fm.moralWort ?? ""}`} />
                     </span>
                   ) : null}
-                </>
+                  {erschoepfung != null ? (
+                    <span data-testid="team-karte-erschoepfung">
+                      <svg className="tsm-blitz" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M13 2 5 13h6l-1 9 9-13h-6z" />
+                      </svg>
+                      <WertKaestchen
+                        wert={erschoepfung}
+                        skala="fest"
+                        grenzen={BELASTUNG_GRENZEN_7}
+                        wenigerIstBesser
+                        feldName="weniger ist besser"
+                        tip={`Erschöpfung ${Math.round(erschoepfung)}${s.muede ? " (müde)" : ""}: weniger ist besser`}
+                        text={String(Math.round(erschoepfung))}
+                      />
+                    </span>
+                  ) : null}
+                </span>
               ) : null}
               <TransferlisteMarke gameState={gameState} playerId={player.id} kurz />
               <LeidenMarken gameState={gameState} playerId={player.id} viewerTeamId={viewerTeamId} />
@@ -608,10 +647,6 @@ export default function TeamModern(props: TeamModernProps) {
               {s.verletzt ? (
                 <span className="tsm-tag w" title={verletzungsAngabeFuer(gameState, player.id) ? s.verletztText : "Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %"}>
                   verletzt
-                </span>
-              ) : s.muede ? (
-                <span className="tsm-tag a" title={`Müde (Belastung ${Math.round(player.fatigue ?? 0)})`}>
-                  müde
                 </span>
               ) : null}
               {props.onToggleSpielerMerken ? (
@@ -639,6 +674,7 @@ export default function TeamModern(props: TeamModernProps) {
           </div>
         ) : null}
         <KlasseTag klasse={player.className} race={player.race} alter={s.alter} />
+        {gameState.rosters.some((r) => r.id === entry.id && r.leihe) ? <div className="tsm-verlzeile" data-testid="team-karte-leihe">Leihspieler</div> : null}
         <h3>
           <NamenLink onOpen={() => void props.openPlayerDrawerById(player.id, entry.id)} titel={`${player.name} · Spielerprofil öffnen`} testId="team-karte-name">
             {player.name}
@@ -673,6 +709,9 @@ export default function TeamModern(props: TeamModernProps) {
                 ohneHover={!!achsSpannen}
                 tip={[`${k}: Schnitt der fünf Disziplinen`, achsPpWerte[a] != null ? `Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : null, bereichFarbTip(ligaName ?? undefined)].filter(Boolean).join(" · ")}
               />
+              <i className="tsm-ppb" aria-hidden="true" title={achsPpWerte[a] != null ? `${de(achsPpWerte[a] as number)} Saison-PP in ${k}` : undefined}>
+                <u style={{ width: `${Math.round(Math.max(0, Math.min(1, (achsPpWerte[a] ?? 0) / achsPpMax)) * 100)}%` }} />
+              </i>
               <em className="bc-t">{achsPpWerte[a] != null ? `${de(achsPpWerte[a] as number)} PP` : "—"}</em>
             </span>
           ))}
@@ -1094,6 +1133,18 @@ export default function TeamModern(props: TeamModernProps) {
             )}
           </BcPanel>
         ) : null}
+        {reiterTab === "roster" ? (
+          <DisziplinRangLeiste
+            titel={eigenesTeam ? "Unsere Stärken" : "Stärken"}
+            untertitel={`Rang in ${feldName}, heute im Rahmen`}
+            untertitelHover="Rang des Kaders je Disziplin in der eigenen Liga (Rang 1 ist der beste). Gerahmt sind die Disziplinen dieses Spieltags."
+            zeilen={leistenZeilen}
+            heute={heuteDisziplinen}
+            feldGroesse={leistenFeld}
+            feldName={feldName}
+            testId="team-disziplin-leiste"
+          />
+        ) : null}
 
         {reiterTab === "depth" ? (
           <TeamDepthChart
@@ -1424,7 +1475,7 @@ function ListenAnsicht({
             <tr key={s.id} {...wahl.zeile(s.id, s.verletzt ? "verl" : undefined)}>
               <td className="l bc-t">{s.rang}</td>
               <td className="l">
-                <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} /></small>
+                <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} />{(s.row.entry as { leihe?: unknown }).leihe ? " · Leihspieler" : null}</small>
               </td>
               <td className="bc-t">
                 <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={ovrAnzeige(s)} ohneHover={!!s.sicht} />

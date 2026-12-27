@@ -188,3 +188,11 @@
   .atisch .tun { grid-template-columns: 1fr 1fr; }
   .atisch .tun i { display: none; }
 }
+
+/* Rückkaufrecht: Laufzeit und Preis in einer Zeile */
+.atisch .pkt .rueck { grid-column: 2 / 4; display: flex; gap: calc(var(--u) * 1.4); min-width: 0; }
+.atisch .pkt .rueck .opt { flex: 1; min-width: 0; }
+.atisch .rueck .faktor { display: flex; align-items: center; gap: calc(var(--u) * 0.6); }
+.atisch .rueck .faktor button { width: calc(var(--u) * 3.2); min-height: calc(var(--u) * 3.2); border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; font-weight: 700; font-size: calc(var(--u) * 1.6); }
+.atisch .rueck .faktor output { min-width: calc(var(--u) * 6); text-align: center; }
+.atisch .bucht { margin: 0; text-align: center; color: #e8c468; font-weight: 600; }

@@ -15,13 +15,18 @@ type Figur = {
   y: number;
   blick: number;
   stoss: { c: number; rolle: string; ausgang: string; gegner: string } | null;
+  versuch: string | null;
+  ok: boolean;
+  idx: number | null;
 };
 
-const bilder: Figur[][] = [];
+const alt: Figur[][] = [];
+const ruhig: Figur[][] = [];   // Regel ISPY_RUHE (27.12., neue Spiele): ruhige Schatzsuche mit Fehlversuchen
 
-beforeAll(async () => {
+async function aufzeichnen(ruhe: boolean, bilder: Figur[][]) {
   const seite = await oeffneSichtSeite(path.join(process.cwd(), "public/mockups"));
   const A = seite.arena() as any;
+  A.ispyRuhe(ruhe);
   A.setDisc("i-spy");
   A.ispyIsoBild("iso");
   for (let i = 0; i < 400; i += 1) {
@@ -29,10 +34,19 @@ beforeAll(async () => {
     const stand = A.ispyIsoStand();
     if (stand) bilder.push(JSON.parse(JSON.stringify(stand.figuren)));
   }
+  A.ispyRuhe(null);
   seite.schliessen();
-}, 240_000);
+}
 
-describe("I-Spy Iso-Halle: Bild = Wertung", () => {
+beforeAll(async () => {
+  await aufzeichnen(false, alt);
+  await aufzeichnen(true, ruhig);
+}, 480_000);
+
+describe.each([
+  ["bisher", alt],
+  ["ruhig", ruhig],
+])("I-Spy Iso-Halle: Bild = Wertung (%s)", (_name, bilder) => {
   it("liefert eine brauchbare Aufzeichnung mit Schubsern", () => {
     expect(bilder.length).toBe(400);
     const schubser = bilder.flat().filter((f) => f.stoss?.rolle === "taeter" && f.stoss.c >= 0.34 && f.stoss.c <= 0.4);
@@ -71,5 +85,17 @@ describe("I-Spy Iso-Halle: Bild = Wertung", () => {
       }
     }
     expect(geprueft).toBeGreaterThan(50);
+  });
+});
+
+describe("I-Spy Iso-Halle: ruhige Schatzsuche ist zu sehen", () => {
+  it("der Knackversuch passiert am eigenen Fundort, Gelingen und Scheitern kommen beide vor", () => {
+    const amFach = ruhig.flat().filter((f) => f.versuch && f.phase !== "start");
+    expect(amFach.length).toBeGreaterThan(0);
+    expect(amFach.every((f) => f.idx != null)).toBe(true);
+    expect(amFach.some((f) => f.versuch === "an" && f.phase === "suchen")).toBe(true);
+    expect(amFach.some((f) => f.phase === "ergebnis" && f.versuch !== "an" && f.ok)).toBe(true);
+    expect(amFach.some((f) => f.phase === "ergebnis" && f.versuch !== "an" && !f.ok)).toBe(true);
+    expect(amFach.some((f) => f.versuch === "an" && f.phase === "ergebnis")).toBe(false);
   });
 });

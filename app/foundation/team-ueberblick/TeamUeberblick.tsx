@@ -31,6 +31,7 @@ import {
 import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
+import DisziplinRangLeiste from "@/app/foundation/shared/DisziplinRangLeiste";
 import TeamFinanzenTransfers from "./TeamFinanzenTransfers";
 import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
 import TeamUeberblickBilder from "./TeamUeberblickBilder";
@@ -41,13 +42,6 @@ import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
 import "./team-ueberblick.css";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
-
-const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> = [
-  { id: "pow", kuerzel: "POW", name: "Power" },
-  { id: "spe", kuerzel: "SPE", name: "Speed" },
-  { id: "men", kuerzel: "MEN", name: "Mental" },
-  { id: "soc", kuerzel: "SOC", name: "Social" },
-];
 
 function KlasseIcon({ klasse }: { klasse: string | null }) {
   const ik = getClassIconSrc(klasse);
@@ -159,9 +153,6 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
   const vorsaisonDiff =
     modell.platz != null && modell.vorsaison?.platz != null && !modell.vorsaison.ligaName ? modell.vorsaison.platz - modell.platz : null;
   const feldName = modell.ligaName ?? "Liga";
-  // Raenge sind Liga-Werte (Rang 1 ist der beste): das Vergleichsfeld sind die Plaetze 1 bis Ligagroesse, kleiner ist besser.
-  const rangFeld = Array.from({ length: modell.ligaGroesse }, (_, i) => i + 1);
-  const staerkeJeAchse = ACHSEN.map((a) => ({ ...a, zeilen: modell.staerken.filter((s) => s.achse === a.id) })).filter((a) => a.zeilen.length > 0);
 
   return (
     <div className="bc tsm tsm-solo tue" data-testid="team-ueberblick" data-team-id={modell.teamId}>
@@ -448,42 +439,25 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
         </div>
       </div>
 
-      <section className="tue-dzl" aria-label="Stärken nach Disziplin" data-testid="team-ueberblick-staerken">
-        <div className="tue-dzl__tt">
-          <h2>Stärken nach Disziplin</h2>
-          <SkalaSchild skala="liga" name={feldName} />
-          <small title="Rang des Kaders in der eigenen Liga (Rang 1 ist der beste), darunter der beste Spieler der Disziplin; im Scouting-Nebel zählt nur der sichtbare Bereich">Rang in der Liga, bester Spieler</small>
-        </div>
-        {staerkeJeAchse.map((a) => (
-          <div key={a.id} className="tue-dzg" style={{ "--c": `var(--bereich-${a.id})`, gridTemplateColumns: `repeat(${a.zeilen.length}, minmax(0, 1fr))` } as CSSProperties} title={`${a.kuerzel} · ${a.name}`}>
-            {a.zeilen.map((s) => (
-              <div key={s.id} className="tue-dzc" title={`${s.name}: Rang ${s.rang ?? "—"} in der Liga${s.besterSpieler ? `, bester Spieler ${s.besterSpieler.name}` : ""}`} data-testid="ue-disziplin">
-                <span className="z1">
-                  <small>{s.name}</small>
-                </span>
-                <span className="z2">
-                  {getDisciplineIconSrc(s.id, s.name) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={getDisciplineIconSrc(s.id, s.name) as string} alt="" width={22} height={22} loading="lazy" />
-                  ) : null}
-                  <WertKaestchen
-                    wert={s.rang}
-                    skala="liga"
-                    feld={rangFeld}
-                    wenigerIstBesser
-                    feldName={feldName}
-                    text={`${s.rang ?? "—"}.`}
-                    tip={`Rang ${s.rang ?? "—"} von ${modell.ligaGroesse} Teams im Kader dieser Disziplin`}
-                  />
-                </span>
-                <span className="z3">
-                  {s.besterSpieler ? <small>{s.besterSpieler.name}</small> : <small>—</small>}
-                </span>
-              </div>
-            ))}
-          </div>
-        ))}
-      </section>
+      <DisziplinRangLeiste
+        titel={modell.duell ? "Wer ist wo stärker?" : "Stärken nach Disziplin"}
+        untertitel={modell.duell ? `links wir, rechts sie; Rang ${modell.duell.alleTeams ? "unter allen Teams" : `in ${feldName}`}` : "Rang in der Liga, bester Spieler"}
+        untertitelHover={`Rang des Kaders (Rang 1 ist der beste), darunter der beste Spieler der Disziplin; im Scouting-Nebel zählt nur der sichtbare Bereich. Gerahmt sind die Disziplinen dieses Spieltags.${modell.duell?.alleTeams ? " Wir spielen in einer anderen Liga, darum stehen beide Ränge im Feld aller Teams." : ""}`}
+        zeilen={modell.staerken.map((s) => ({
+          id: s.id,
+          name: s.name,
+          achse: s.achse,
+          rang: modell.duell ? s.duellRang : s.rang,
+          wir: s.wirRang,
+          unter: s.besterSpieler?.name ?? "—",
+          hinweis: [s.besterSpieler ? `bester Spieler ${s.besterSpieler.name}` : null, modell.duell?.alleTeams ? `Rang in ${feldName}: ${s.rang ?? "—"}` : null].filter(Boolean).join(" · "),
+        }))}
+        heute={new Set(modell.heuteDisziplinIds)}
+        feldGroesse={modell.duell?.alleTeams ? modell.duell.feld : modell.ligaGroesse}
+        feldName={modell.duell?.alleTeams ? "Alle Teams" : feldName}
+        duell={modell.duell != null}
+        testId="team-ueberblick-staerken"
+      />
       </>
       ) : null}
     </div>

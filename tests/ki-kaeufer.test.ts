@@ -39,6 +39,7 @@ type Opt = {
   direkt?: "neu" | "alt";
   klauseln?: "neu" | "alt";
   raten?: boolean;
+  rueckkauf?: boolean;
   gebote?: Array<Partial<KiGebot>>;
   cash?: Record<string, number>;
   mensch?: string[];
@@ -73,6 +74,7 @@ function spielstand(opt: Opt = {}): GameState {
       kiKaeufer: stempel(opt.ki ?? "neu"),
       kiAngebote: stempel(opt.direkt ?? "neu"),
       ...(opt.raten === false ? {} : { abloeseRaten: stempel() }),
+      ...(opt.rueckkauf ? { klauselRueckkauf: stempel() } : {}),
       kaufVormerkungen: [],
       kiGebote: { seasonId: "season-2", matchdayId: MD[3], gebote: (opt.gebote ?? [gebot()]).map((g) => gebot(g)), verloren: 0 },
       angebote: opt.angebote ?? [],
@@ -402,5 +404,24 @@ describe("Zwei Wege, nie doppelt: KI-Angebote (V3, `kiAngebote`) und KI als Kaeu
     const gs = spielstand({ direkt: "alt" });
     expect(liste(legeKiAngebote(gs))).toHaveLength(0);
     expect(legeKiAngeboteAn(gs).bericht.angelegt).toBe(0);
+  });
+});
+
+describe("Knapper Kaeufer (klauselRueckkauf): ein Teil als Einsatz-Bonus", () => {
+  const erstes = (opt: Opt) => angeboteDerSaison(legeKiAngebote(spielstand(opt)))[0]!;
+
+  it("knappe Kasse: rund 10 % kommen erst nach 10 Einsaetzen, Bargeld plus Bonus = das Gebot ohne die Regel", () => {
+    const ohne = erstes({ cash: { K1: 13 } });
+    const mit = erstes({ cash: { K1: 13 }, rueckkauf: true });
+    const bonus = mit.klauseln?.einsatzBonus;
+    expect(bonus?.einsaetze).toBe(10);
+    expect(bonus!.betrag).toBeGreaterThan(0);
+    expect(mit.betrag).toBeLessThan(ohne.betrag);
+    expect(mit.betrag + bonus!.betrag).toBeCloseTo(ohne.betrag, 2);
+  });
+
+  it("volle Kasse oder Regel aus: alles bar", () => {
+    expect(erstes({ cash: { K1: 100 }, rueckkauf: true }).klauseln?.einsatzBonus).toBeUndefined();
+    expect(erstes({ cash: { K1: 13 } }).klauseln?.einsatzBonus).toBeUndefined();
   });
 });

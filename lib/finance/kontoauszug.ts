@@ -50,6 +50,9 @@ export type KontoauszugArt =
   /** Verhandlungstisch: der abgebende Klub traegt je Spieltag einen Teil des Gehalts (Zahler −, neuer Klub +). */
   | "gehalt_zuschuss"
   | "vertragsende_abloese"
+  /** Geld aus einem Klubgespräch bzw. rund um eine Leihe (Ledger `klubZahlungen`): Zahler −, Empfänger +. */
+  | "klubgespraech_geld"
+  | "leihe_geld"
   | "sponsor"
   | "gehalt_und_sponsor_saisonende"
   | "gehalt_spieltag"
@@ -207,6 +210,15 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : v.art === "spieltag_bonus" ? `Spieltags-Bonus für ${spieler}` : v.art === "gehalt_zuschuss" ? `Gehaltszuschuss für ${spieler}` : `Einsatzprämie für ${spieler}`;
     add(v.zahlerTeamId, { ...basis, text: v.art === "einsatz_praemie" ? `${nenner} (an den Spieler)` : `${nenner} an ${wohin}`, betrag: -g.betrag });
     if (v.empfaengerTeamId) add(v.empfaengerTeamId, { ...basis, text: `${nenner} von ${woher}`, betrag: g.betrag });
+  }
+
+  // 1d) KLUBZAHLUNGEN (Klubgespräch, Leihe). Beim Leih-Kauf steht der Käufer schon als Transfer oben.
+  for (const z of gameState.seasonState.klubZahlungen ?? []) {
+    const basis = { seasonId: z.seasonId, matchdayId: z.matchdayId, phase: (z.matchdayId ? "saison" : "kaufphase") as "saison" | "kaufphase", art: (z.art === "gespraech" ? "klubgespraech_geld" : "leihe_geld") as KontoauszugArt, quelle: "klubZahlungen", zeit: null };
+    const spieler = z.playerId ? (spielerNamen.get(z.playerId) ?? "Spieler") : "";
+    const was = z.art === "gespraech" ? "Klubgespräch" : z.art === "leihe_gebuehr" ? `Leihgebühr für ${spieler}` : z.art === "leihe_gehaltsausgleich" ? `Leihe: Gehaltsausgleich für ${spieler}` : z.art === "leihe_versprechen" ? `Leihe: Einsatz-Versprechen für ${spieler}` : `Kaufoption für ${spieler}`;
+    if (z.art !== "leihe_kaufoption") add(z.vonTeamId, { ...basis, text: `${was} an ${teamName(z.anTeamId) ?? "ein Team"}`, betrag: -z.betrag });
+    add(z.anTeamId, { ...basis, text: `${was} von ${teamName(z.vonTeamId) ?? "einem Team"}`, betrag: z.betrag });
   }
 
   // 2) Sponsor- und Gehaltszeilen (Auszahlungslog; die Saisonende-Zeilen enthalten auch den Gehaltsabzug).

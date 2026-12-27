@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { gehaltsFaktor } from "@/lib/leihe/leihe-gehalt";
 import { handgeldProJahrAusEintrag } from "@/lib/contracts/handgeld";
 import { mischeSaisongehalt } from "@/lib/contracts/verlaengerung-in-saison";
 import { istJeSpieltagSaison, saisonGehaltJeSpieltag } from "@/lib/finance/finanzen-je-spieltag";
@@ -24,12 +25,12 @@ function round1(value: number) {
 export function getTeamDisplaySalaryTotal(gameState: GameState, teamId: string): number {
   const playerById = new Map(gameState.players.map((player) => [player.id, player] as const));
   const total = gameState.rosters
-    .filter((entry) => entry.teamId === teamId)
+    .filter((entry) => gehaltsFaktor(entry, teamId) > 0)
     .reduce((sum, entry) => {
       const player = playerById.get(entry.playerId) ?? null;
       const contract = resolvePlayerEconomyContract({ player, rosterEntry: entry });
       const salary = contract.expectedSalary ?? normalizeEconomyMoney(contract.salary) ?? 0;
-      return sum + salary;
+      return sum + gehaltsFaktor(entry, teamId) * salary;
     }, 0);
   return round1(total);
 }
@@ -50,7 +51,7 @@ export function getTeamActualSalaryTotal(gameState: GameState, teamId: string): 
   if (istJeSpieltagSaison(gameState)) return round1(saisonGehaltJeSpieltag(gameState, teamId));
   const playerById = new Map(gameState.players.map((player) => [player.id, player] as const));
   const total = gameState.rosters
-    .filter((entry) => entry.teamId === teamId)
+    .filter((entry) => gehaltsFaktor(entry, teamId) > 0)
     .reduce((sum, entry) => {
       const player = playerById.get(entry.playerId) ?? null;
       // KEIN zweites `normalizeEconomyMoney`. `contract.salary` ist bereits normalisiert
@@ -62,7 +63,7 @@ export function getTeamActualSalaryTotal(gameState: GameState, teamId: string): 
       // Verlaengerung WAEHREND der Saison: das neue Gehalt gilt ab dem naechsten Spieltag, nicht rueckwirkend — die
       // Saisonsumme mischt altes und neues Gehalt nach Spieltagen (`mischeSaisongehalt`, ohne Vermerk = unveraendert).
       const salary = resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0;
-      return sum + mischeSaisongehalt(entry, gameState.season?.id ?? "", salary);
+      return sum + gehaltsFaktor(entry, teamId) * mischeSaisongehalt(entry, gameState.season?.id ?? "", salary);
     }, 0);
   return round1(total);
 }
@@ -94,9 +95,9 @@ export function getTeamActualSalaryTotal(gameState: GameState, teamId: string): 
  */
 export function getTeamNegotiatedSalaryTotal(gameState: GameState, teamId: string): number {
   const total = gameState.rosters
-    .filter((entry) => entry.teamId === teamId)
+    .filter((entry) => gehaltsFaktor(entry, teamId) > 0)
     // HANDGELD (H1, Frage 20): ueber die Vertragslaufzeit verteilt zur Basis, damit niemand Gehalt in Handgeld verschiebt.
-    .reduce((sum, entry) => sum + (resolveNegotiatedAnnualSalary(entry).value ?? 0) + handgeldProJahrAusEintrag(entry), 0);
+    .reduce((sum, entry) => sum + gehaltsFaktor(entry, teamId) * ((resolveNegotiatedAnnualSalary(entry).value ?? 0) + handgeldProJahrAusEintrag(entry)), 0);
   return round1(total);
 }
 

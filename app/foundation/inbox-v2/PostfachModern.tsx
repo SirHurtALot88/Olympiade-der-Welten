@@ -293,13 +293,15 @@ function verkaufsVorschauAus(gameState: GameState, item: GameInboxItem) {
     return verkaufsVorschauFuer(gameState, item.teamId ?? "", vorgang.playerId, {
       klubId: vorgang.kaeuferTeamId,
       betrag: vorgang.betrag,
+      vermittler: vorgang.vermittler,
       raten: vorgang.raten,
       sofort: vorgang.sofort,
     });
   }
   const ausland = auslandsDaten(item);
   if (ausland && item.targetParams.angebotStatus === "offen" && item.playerId) {
-    return verkaufsVorschauFuer(gameState, item.teamId ?? "", item.playerId, { klubName: ausland.klub, betrag: ausland.betrag });
+    const eintrag = gameState.seasonState.auslandsAngebotListe?.find((a) => a.id === item.targetParams.angebotId);
+    return verkaufsVorschauFuer(gameState, item.teamId ?? "", item.playerId, { klubName: ausland.klub, betrag: ausland.betrag, verkaufsweg: eintrag?.verkaufsweg });
   }
   return null;
 }

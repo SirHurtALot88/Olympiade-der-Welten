@@ -68,6 +68,8 @@ const GRUPPE_JE_ART: Partial<Record<KontoauszugArt, CashGruppe>> = {
   weiterverkauf_anteil: "transfers",
   einsatz_bonus: "transfers",
   vertragsende_abloese: "transfers",
+  klubgespraech_geld: "transfers",
+  leihe_geld: "transfers",
   einsatz_praemie: "gehaelter",
   gehalt_spieltag: "gehaelter",
   gebaeude_einnahme_spieltag: "gebaeude",
