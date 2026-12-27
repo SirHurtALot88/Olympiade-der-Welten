@@ -170,6 +170,7 @@ import { kiDraftPlanFuer } from "@/lib/resolve/ki-draft-plan";
 import { klubGedaechtnisFuer } from "@/lib/resolve/klub-gedaechtnis";
 import { vermittlerBieterFuer } from "@/lib/resolve/vermittler-bieter";
 import { klubGespraechFuer } from "@/lib/resolve/klub-gespraech";
+import { kreditGespraechFuer } from "@/lib/resolve/kredit-gespraech";
 import { klauselRueckkaufFuer } from "@/lib/resolve/klausel-rueckkauf";
 import { leiheFuer } from "@/lib/resolve/leihe";
 import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
@@ -558,6 +559,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("klubGedaechtnis", "klubGedaechtnis", klubGedaechtnisFuer(gs, md)),
     z("vermittlerBieter", "vermittlerBieter", vermittlerBieterFuer(gs, md)),
     z("klubGespraech", "klubGespraech", klubGespraechFuer(gs, md)),
+    z("kreditGespraech", "kreditGespraech", kreditGespraechFuer(gs, md)),
     z("klauselRueckkauf", "klauselRueckkauf", klauselRueckkaufFuer(gs, md)),
     z("leihe", "leihe", leiheFuer(gs, md)),
     z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),

@@ -23,6 +23,7 @@ import {
   baueKreditPlan,
   baueKreditSeitenModell,
   baueKreditVorschau,
+  geberWappen,
   KREDIT_LAUFZEITEN,
   SCHULDENDIENST_KI_GRENZE,
   SCHULDENDIENST_OBERGRENZE,
@@ -369,7 +370,7 @@ function LaufendeKredite({
               <span className="is-re">Aktion</span>
             </div>
             {liste.map((x) => {
-              const logo = x.geberId ? getStaticTeamLogoUrl(x.geberId) : null;
+              const logo = x.geberId ? geberWappen(x.geberId) : null;
               return (
                 <div
                   key={x.loanId}
@@ -621,7 +622,7 @@ function NeuerKredit({
             <span className="is-re">Zinsen</span>
           </div>
           {(v?.angebote ?? []).map((a) => {
-            const logo = a.geberId ? getStaticTeamLogoUrl(a.geberId) : null;
+            const logo = a.geberId ? geberWappen(a.geberId) : null;
             const gew = v?.gewaehlt && v.gewaehlt.geberId === a.geberId;
             return (
               <button

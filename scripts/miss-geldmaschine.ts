@@ -8,6 +8,9 @@ import { aktualisiereKiMerkliste, istKiTeam } from "@/lib/ai/ki-merkliste";
 import type { GameState, GespraechPosten } from "@/lib/data/olyDataTypes";
 import { kandidaten, pruefeVorschlag, schlageVor } from "@/lib/klub/klub-gespraech";
 import { kiAntwort, kiFreiesGeld } from "@/lib/klub/klub-handel-bewertung";
+import { applyEarlyPayoff, klubZinsBoden } from "@/lib/finance/loan-service";
+import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
+import { bucheKredit, kiBedarf, kiNimmtNicht, kreditMax, rechneKredit } from "@/lib/klub/klub-kredit";
 import { klubHandelVon, mitHandel } from "@/lib/klub/klub-handel-lesen";
 import { preisFuerKaeufer } from "@/lib/market/angebot-vorgang";
 import { sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
@@ -28,6 +31,58 @@ const roh = aktualisiereKiMerkliste(save.gameState, save.saveId);
 const ich = roh.teams.find((t) => !istKiTeam(roh, t.teamId))?.teamId ?? roh.teams[0]!.teamId;
 const gegner = roh.teams.map((t) => t.teamId).filter((id) => id !== ich);
 const r1 = (w: number) => Math.round(w * 10) / 10;
+
+/**
+ * KREDIT-SCHLEIFE (KM8): `--nur-kredit` (auch auf einem 32er-Stand). Stempelt die Regeln nur im Speicher. Prüft: kein Satz unter der Untergrenze, billig
+ * leihen und teurer weiterverleihen, sowie leihen und sofort zurückzahlen.
+ */
+function kreditSchleife(): void {
+  const marke = { seasonId: roh.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+  const gs = {
+    ...roh,
+    teams: roh.teams.map((t) => (t.teamId === ich ? { ...t, cash: 30 } : t)),
+    seasonState: { ...roh.seasonState, klubGedaechtnis: marke, klubGespraech: marke, kreditGespraech: marke, zinsen: marke },
+  } as GameState;
+  const ki = gegner.filter((id) => istKiTeam(gs, id));
+  const saetze = zinsSaetzeFuer(gs)!;
+  let tiefsterAbstand = Infinity;
+  const leihen: Array<{ geber: string; zins: number; betrag: number }> = [];
+  for (const geber of ki) {
+    const max = kreditMax(gs, geber, ich);
+    if (max < 1) continue;
+    for (const laufzeit of [2, 4, 10]) {
+      const r = rechneKredit(gs, { geber, nehmer: ich, betrag: Math.min(max, 5), laufzeit, zugaben: [{ art: "gefallen", groesse: "gross" }] });
+      if (!r.ok) continue;
+      tiefsterAbstand = Math.min(tiefsterAbstand, r.rechnung.zins - klubZinsBoden(gs, geber, laufzeit));
+      if (laufzeit === 2) leihen.push({ geber, zins: r.rechnung.zins, betrag: max });
+    }
+  }
+  leihen.sort((a, b) => a.zins - b.zins);
+  const billig = leihen[0];
+  console.log(`[Kredit] Leitzins ${(saetze.leitzins * 100).toFixed(1)} %, Guthaben ${(saetze.guthaben * 100).toFixed(1)} %; ${leihen.length} Klubs leihen mir etwas, billigster ${billig ? `${(billig.zins * 100).toFixed(1)} % (bis ${billig.betrag} C)` : "keiner"}; kleinster Abstand zur Untergrenze ${(tiefsterAbstand * 100).toFixed(2)} Punkte`);
+  if (!billig) return;
+  const geliehen = bucheKredit(gs, { geber: billig.geber, nehmer: ich, betrag: Math.min(billig.betrag, 10), laufzeit: 2 })!;
+  let ertrag = 0;
+  let verliehen = 0;
+  const saetzeRaus: number[] = [];
+  for (const nehmer of ki) {
+    const bedarf = Math.min(kiBedarf(geliehen, nehmer), kreditMax(geliehen, ich, nehmer));
+    if (bedarf < 1) continue;
+    const r = rechneKredit(geliehen, { geber: ich, nehmer, betrag: bedarf, laufzeit: 2 });
+    if (!r.ok || kiNimmtNicht(geliehen, nehmer, bedarf, 2, r.rechnung.zins)) continue;
+    saetzeRaus.push(r.rechnung.zins);
+    ertrag += (r.rechnung.zins - billig.zins) * bedarf;
+    verliehen += bedarf;
+  }
+  console.log(`  weiterverleihen: ${saetzeRaus.length} KI-Klubs nähmen ${verliehen} C, Sätze ${saetzeRaus.length ? `${(Math.min(...saetzeRaus) * 100).toFixed(1)} bis ${(Math.max(...saetzeRaus) * 100).toFixed(1)} %` : "keine"}; Zinsgewinn je Saison über die ganze Summe höchstens ${r1(ertrag)} C`);
+  const zurueck = applyEarlyPayoff(geliehen, geliehen.seasonState.loans!.at(-1)!.loanId, { execute: true });
+  const kasse = (s: GameState) => s.teams.find((t) => t.teamId === ich)!.cash;
+  console.log(`  leihen und sofort ablösen: ${r1(kasse(zurueck.gameState) - kasse(gs))} C (nie über 0)`);
+}
+if (process.argv.includes("--nur-kredit")) {
+  kreditSchleife();
+  process.exit(0);
+}
 
 function mitWissen(gs: GameState, ids: string[], prozent: number): GameState {
   const karte = new Map(scoutEintraege(gs, ich));

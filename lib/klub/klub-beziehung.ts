@@ -242,7 +242,8 @@ function tatenAusAngeboten(gameState: GameState): KlubTatEintrag[] {
 function tatenAusKrediten(gameState: GameState): KlubTatEintrag[] {
   const taten: KlubTatEintrag[] = [];
   for (const kredit of gameState.seasonState.loans ?? []) {
-    if (kredit.lenderType !== "team" || !kredit.lenderTeamId) continue;
+    // Auslandskredite (KM8) sind kein Verhaeltnis zwischen zwei Klubs der Liga.
+    if (kredit.lenderType !== "team" || !kredit.lenderTeamId || !gameState.teams.some((t) => t.teamId === kredit.lenderTeamId)) continue;
     const geber = { werTeamId: kredit.lenderTeamId, gegenTeamId: kredit.borrowerTeamId, betrag: kredit.principalOriginal };
     if (kredit.missedPayments > 0) taten.push({ id: `verpasst:${kredit.loanId}:${gameState.season.id}`, tat: "kredit_verpasst", ...geber });
     else if (kredit.status === "paid") taten.push({ id: `bezahlt:${kredit.loanId}`, tat: "kredit_zurueck", ...geber });

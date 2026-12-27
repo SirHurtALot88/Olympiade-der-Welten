@@ -141,6 +141,13 @@ export function postenText(gameState: GameState, posten: GespraechPosten): { tit
       return posten.groesse === "klein"
         ? { titel: "Kleiner Gefallen", unter: "ein Bericht, zwei Saisons einlösbar" }
         : { titel: "Großer Gefallen", unter: "eine Abmachung, zwei Saisons einlösbar" };
+    case "kredit":
+      return {
+        titel: `Kredit ${geldText(posten.betrag)}`,
+        unter: posten.zins != null ? `${Math.round(posten.zins * 1000) / 10} % je Saison, ${posten.laufzeit} Saisons`.replace(".", ",") : `${posten.laufzeit} Saisons`,
+      };
+    case "stundung":
+      return { titel: "Eine Rate später", unter: "die nächste Rate fällt aus und kommt ans Ende" };
     case "einloesen":
       return { titel: "Gefallen einlösen", unter: klubHandelVon(gameState).gefallen.find((g) => g.id === posten.gefallenId)?.groesse === "gross" ? "eine Abmachung ohne Gegenleistung" : "ein Bericht ohne Gegenleistung" };
   }

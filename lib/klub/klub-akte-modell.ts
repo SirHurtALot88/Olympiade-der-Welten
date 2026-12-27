@@ -266,7 +266,13 @@ function handelMit(gameState: GameState, meinTeamId: string, teamId: string): Kl
   const titel = (posten: Parameters<typeof postenText>[1][]) => posten.map((p) => postenText(gameState, p).titel);
   const anrufe = offeneAnrufe(gameState, meinTeamId)
     .filter((a) => a.vonTeamId === teamId)
-    .map((a) => ({ id: a.id, satz: a.satz, gebe: titel(a.gebe), bekomme: titel(a.bekomme) }));
+    .map((a) => ({
+      id: a.id,
+      satz: a.satz,
+      // Ein Kredit ohne Zugabe: die Gegenleistung sind Zins und Raten.
+      gebe: a.gebe.length ? titel(a.gebe) : ["Zins und Raten"],
+      bekomme: a.bekomme.map((p) => (p.art === "kredit" ? `${postenText(gameState, p).titel} (${postenText(gameState, p).unter})` : postenText(gameState, p).titel)),
+    }));
   const brueche = klubHandelVon(gameState)
     .wortbruch.filter((w) => saisonNr(gameState.season.id) - w.seasonNr < 2 && ((w.teamId === teamId && w.beiTeamId === meinTeamId) || (w.teamId === meinTeamId && w.beiTeamId === teamId)))
     .map((w) => w.satz);

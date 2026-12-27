@@ -29,6 +29,7 @@ import { leitzinsStandFuer, zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 import { ligageldLaufendJahr, ligageldWertungAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { bereiteArenaBuchung } from "@/lib/arena/arena-stand";
 import { bucheKreditRaten } from "@/lib/finance/kredit-raten";
+import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
 import { bucheAbfindungsRaten } from "@/lib/finance/abfindungs-raten";
 import { aktualisiereMarketingStand, marketingJahresbetrag } from "@/lib/marketing/marketing-team";
 import type { MoraleLookupIndex } from "@/lib/morale/player-morale-service";
@@ -229,5 +230,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
       ...(kreditBuchung.boardConfidence ? { boardConfidence: kreditBuchung.boardConfidence } : {}),
     },
   };
-  return arena ? arena.ergebnis(gebucht) : gebucht;
+  // KM8: Raten an Auslandsklubs landen auf deren Kasse.
+  const mitAusland = mitAuslandKasse(gebucht, kreditBuchung.direkterEingang);
+  return arena ? arena.ergebnis(mitAusland) : mitAusland;
 }

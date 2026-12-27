@@ -1,6 +1,7 @@
 # Klubgespräch (KM5, 27.12.)
 
 Stempel `klubGespraech` (nur neue Spiele, gilt nur mit `klubGedaechtnis`), Rückweg `OLY_KLUB_GESPRAECH=alt`, Notbremse `alt-sofort`.
+Kredite am Tisch: `klub-kredit.md`.
 Vorgabe Chris (27.12.): Gefallen und Manager-Gedächtnis ja, Wette nein, Scouting-Wissen ist Verhandlungsware wie bei Civilization, kein Geschenk.
 
 ## Was auf den Tisch kann
@@ -43,7 +44,7 @@ KI-Klubs rufen nur menschliche, nicht delegierte Teams an: mindestens 3 Wochen A
 
 ## Offen (bewusst nicht gebaut)
 
-Abmachungen zwischen zwei KI-Klubs, Verärgerung, wenn ein „Nicht bieten“ bekannt wird, Leihe, Rückkaufrecht, Kredit, Bündnis, Freundschaftsspiel. Alle Zahlen sind ungemessene Startwerte (`KLUB_HANDEL_ZAHLEN`, `KLUB_ANRUF`).
+Abmachungen zwischen zwei KI-Klubs, Verärgerung, wenn ein „Nicht bieten“ bekannt wird, Leihe, Rückkaufrecht, Bündnis, Freundschaftsspiel. Alle Zahlen sind ungemessene Startwerte (`KLUB_HANDEL_ZAHLEN`, `KLUB_ANRUF`).
 
 ## Code
 
