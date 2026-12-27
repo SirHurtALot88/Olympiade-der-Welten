@@ -1,3 +1,4 @@
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { listBookedMatchdaySides, repairFrozenAiDraftsWithBlockedPlayers } from "@/lib/ai/ai-frozen-draft-blocked-repair";
 import { entferneKaderFremdeEintraege } from "@/lib/lineups/aufstellung-kader-abgleich";
 import { kartenEffektMitRegel } from "@/lib/lineups/formkarten-wirkung";
@@ -2310,6 +2311,8 @@ export function applyAiLegacyLineupBatchLocally(
     matchdayId: scope.matchdayId,
   });
 
+  // Rechen-Merker über alle Teams: die Schleife liest nur (geschrieben wird danach), sonst rechnet jeder Spieler Kader, Moral und Trainingsplan neu.
+  mitRechenMerker(() => {
   for (const team of scope.teams) {
     // Ein delegiertes menschliches Team wird NIE ueberschrieben, auch nicht auf ausdrueckliche
     // Bitte des Batch-Aufrufers: was der Mensch gesetzt hat, bleibt. Die KI fuellt nur Luecken.
@@ -2827,6 +2830,8 @@ export function applyAiLegacyLineupBatchLocally(
       modifiers,
     });
   }
+
+  });
 
   if (!dryRun && pendingDrafts.length > 0) {
     const saveStartedAt = performance.now();
