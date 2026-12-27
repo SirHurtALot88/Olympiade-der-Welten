@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 
 import type { AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
 import { AssistentinKarte } from "@/app/foundation/assistentin/AssistentinKarte";
+import { ErzaehlMir } from "@/app/foundation/assistentin/ErzaehlMir";
 import { bucheAntwort, type AntwortWege } from "@/app/foundation/inbox-v2/PostfachModern";
 import { baueKartenInhalt, type KartenAktion, type KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import StartKalender, { type StartSicht } from "@/app/foundation/start-kalender/StartKalender";
@@ -22,6 +23,7 @@ import {
 import { ansageSchlagzeile } from "@/lib/ansage/ansage-texte";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { assistentinLage } from "@/lib/assistent/assistent-stand";
+import { grosserHinweis, quittung } from "@/lib/assistent/vorausschau";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -172,6 +174,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   const spielerName = (id: string) => gameState.players.find((p) => p.id === id)?.name ?? id;
   const lage = assistentinLage(gameState, teamId, { spieler: spielerName, gebaeude: (id) => FACILITY_CATALOG_BY_ID[id as FacilityId]?.label ?? id });
   const logo = getTeamLogoModel(team);
+  const hinweis = grosserHinweis(gameState, teamId);
   const gesperrt = eingabe.schreibgeschuetzt || beschaeftigt;
 
   /** „Für später aufheben“ und „Verstanden“: der Platz bleibt diese Woche leer, die Sache liegt im Postfach bzw. auf ihrer Seite. */
@@ -285,7 +288,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
         const bild = player ? getPlayerPortraitMediaModel(player) : null;
         return { src: bild?.src ?? null, kuerzel: bild?.initials ?? "?" };
       }}
-      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: lage.satz, ruhen: lage.ruhen } : null}
+      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: hinweis?.satz ?? quittung(gameState, teamId)?.satz ?? lage.satz, fragt: hinweis != null, ruhen: lage.ruhen } : null}
       assistentinKarte={
         lage ? (
           <AssistentinKarte
@@ -297,6 +300,18 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
             gesperrt={eingabe.schreibgeschuetzt}
             onGespeichert={eingabe.onNeuLaden}
             onFehler={setMeldung}
+            onMarkt={() => eingabe.onAnsicht("marketV2")}
+            fuss={
+              <ErzaehlMir
+                key={teamId}
+                gameState={gameState}
+                teamId={team.teamId}
+                saveId={eingabe.saveId}
+                roomContext={eingabe.roomContext}
+                onSpieler={eingabe.onSpieler}
+                onTeam={eingabe.onTeam}
+              />
+            }
           />
         ) : null
       }

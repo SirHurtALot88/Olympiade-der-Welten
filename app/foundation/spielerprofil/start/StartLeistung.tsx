@@ -3,7 +3,7 @@
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
-import { medailleFuerPlatz, PLATZ_ERKLAERUNG, type LeistungEinsatz, type LeistungStart } from "@/lib/foundation/spielerprofil-leistung-modell";
+import { medailleFuerPlatz, PLATZ_ERKLAERUNG, type ErwarteterSpieltag, type LeistungEinsatz, type LeistungStart } from "@/lib/foundation/spielerprofil-leistung-modell";
 import { ACHSEN, SPIELTAGE_JE_SAISON, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import { saisonAnzeige } from "@/lib/season/season-label";
@@ -24,7 +24,9 @@ function SpieltagSaeulen({
   aktuell,
   disziplinLabel,
   eignungVerdeckt,
+  erwartung,
 }: {
+  erwartung: readonly ErwarteterSpieltag[];
   leistung: LeistungStart;
   modell: SpielerprofilModell;
   aktuell: number | null;
@@ -40,8 +42,17 @@ function SpieltagSaeulen({
       <div className="sps-verlauf" data-testid="spielerprofil-leistung-spieltage" role="img" aria-label="Player Points je Spieltag">
         {tage.map((nr) => {
           const eintraege = leistung.einsatzListe.filter((e) => e.spieltag === nr);
+          const plan = eintraege.length === 0 ? erwartung.find((e) => e.spieltag === nr) : undefined;
           return (
-            <div key={nr} className={`sps-vs${nr === aktuell ? " is-heute" : ""}${eintraege.length === 0 && (aktuell == null || nr >= aktuell) ? " is-offen" : ""}`}>
+            <div key={nr} className={`sps-vs${nr === aktuell ? " is-heute" : ""}${!plan && eintraege.length === 0 && (aktuell == null || nr >= aktuell) ? " is-offen" : ""}`}>
+              {plan ? (
+                <i
+                  className="sps-vor"
+                  data-testid="spielerprofil-erwartung"
+                  style={{ height: `${Math.max(3, (plan.pp / maximum) * 100)}%` }}
+                  title={`Spieltag ${nr}, erwartet: ${plan.alle.map((a) => `${disziplinLabel(a.disziplinId)} ≈ ${zahl(a.pp, 1)} PP`).join(" · ")}. Richtwert aus der heutigen Eignung, falls er antritt.`}
+                />
+              ) : null}
               {eintraege.map((e) => {
                 const erg = stufeFuer({ wert: e.pp, skala: "liga", feld: leistung.feldPpEinsatz });
                 return (
@@ -108,7 +119,10 @@ export function StartLeistung({
   leer,
   disziplinWert,
   onTab,
+  erwartung = [],
 }: {
+  /** Richtwert für die offenen Spieltage; leer, wenn die Werte im Nebel liegen. */
+  erwartung?: readonly ErwarteterSpieltag[];
   modell: SpielerprofilModell;
   felder: StartFelder;
   leistung: LeistungStart | null;
@@ -231,9 +245,9 @@ export function StartLeistung({
             </div>
           </div>
           <div className="sps-lsp">
-            <h3>Punkte je Spieltag</h3>
+            <h3>Punkte je Spieltag{erwartung.length > 0 ? <span className="sps-vor-note"> · gestrichelt erwartet</span> : null}</h3>
             <div className="sps-vwrap">
-              <SpieltagSaeulen leistung={leistung} modell={modell} aktuell={aktuell} disziplinLabel={modell.disziplinLabel} eignungVerdeckt={eignungVerdeckt} />
+              <SpieltagSaeulen leistung={leistung} modell={modell} aktuell={aktuell} disziplinLabel={modell.disziplinLabel} eignungVerdeckt={eignungVerdeckt} erwartung={erwartung} />
             </div>
             <h3>Letzte Einsätze</h3>
             <table className="sps-eins" data-testid="spielerprofil-letzte-einsaetze">

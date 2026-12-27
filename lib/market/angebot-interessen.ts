@@ -15,6 +15,8 @@
 import { pronomen, type Pronomen } from "@/lib/text/pronomen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angebotLebt } from "@/lib/market/angebot-lesen";
+import { klubTischWirkung } from "@/lib/klub/klub-beziehung";
+import { klubGedaechtnisAktivFuer } from "@/lib/resolve/klub-gedaechtnis";
 import type { InteresseZahlen } from "@/lib/market/interesse-aufschlag";
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
@@ -83,6 +85,7 @@ export function wechselSaetze(pr: Pronomen = pronomen("m")) {
 }
 
 export const RIVALE_SATZ = "Verkauft wird ungern an einen alten Rivalen, das kostet extra.";
+export const GROLL_SATZ = "Da ist noch etwas offen zwischen euch, das macht es teurer.";
 export const RIVALE_STARK_SATZ = "Ausgerechnet an euch? Die alte Feindschaft treibt den Preis.";
 export const WECHSEL_UNZUFRIEDEN_SATZ = wechselSaetze().unzufrieden;
 export const WECHSEL_WILL_WEG_SATZ = wechselSaetze().willWeg;
@@ -150,12 +153,23 @@ export function interessenFuer(gameState: GameState, eingabe: { kaeuferTeamId: s
     if (satz) gruende.push({ art: "mitbieter", text: satz });
   }
 
-  const wert = beziehung(eingabe.verkaeuferTeamId, eingabe.kaeuferTeamId);
-  const rivale = wert != null && wert <= INTERESSEN.rivaleAb;
-  if (rivale) {
-    const stark = wert! <= INTERESSEN.rivaleStarkAb;
-    nachfrage *= 1 + (stark ? INTERESSEN.rivaleStarkAufschlag : INTERESSEN.rivaleAufschlag);
-    gruende.push({ art: "rivale", text: stark ? RIVALE_STARK_SATZ : RIVALE_SATZ });
+  let rivale = false;
+  if (klubGedaechtnisAktivFuer(gameState)) {
+    // KLUB_GEDAECHTNIS (27.12.): Klub-Beziehung und Gedächtnis ersetzen den festen Rivalen-Aufschlag, sonst zählte Feindschaft doppelt.
+    const { aufschlag, stimmung } = klubTischWirkung(gameState, eingabe.verkaeuferTeamId, eingabe.kaeuferTeamId);
+    rivale = aufschlag > 0;
+    if (rivale) {
+      nachfrage *= 1 + aufschlag;
+      gruende.push({ art: "rivale", text: stimmung <= INTERESSEN.rivaleStarkAb ? RIVALE_STARK_SATZ : stimmung <= INTERESSEN.rivaleAb ? RIVALE_SATZ : GROLL_SATZ });
+    }
+  } else {
+    const wert = beziehung(eingabe.verkaeuferTeamId, eingabe.kaeuferTeamId);
+    rivale = wert != null && wert <= INTERESSEN.rivaleAb;
+    if (rivale) {
+      const stark = wert! <= INTERESSEN.rivaleStarkAb;
+      nachfrage *= 1 + (stark ? INTERESSEN.rivaleStarkAufschlag : INTERESSEN.rivaleAufschlag);
+      gruende.push({ art: "rivale", text: stark ? RIVALE_STARK_SATZ : RIVALE_SATZ });
+    }
   }
 
   const wechsel = wechselDesSpielers(gameState, eingabe.verkaeuferTeamId, eingabe.playerId);
@@ -185,6 +199,7 @@ export function alleInteressenSaetze(): string[] {
     mitbieterSatz(3)!,
     RIVALE_SATZ,
     RIVALE_STARK_SATZ,
+    GROLL_SATZ,
     WECHSEL_UNZUFRIEDEN_SATZ,
     WECHSEL_WILL_WEG_SATZ,
     EHRGEIZ_SATZ,

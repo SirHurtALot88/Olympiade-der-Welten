@@ -20,6 +20,7 @@ import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-so
 import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { erledigeWinterDurchgang, offenerWinterDurchgang } from "@/lib/season/winter-durchgang";
 import { kiMachtDieWinterWoche } from "@/lib/season/winterpause-ki";
 
 /** Am Ende der Pause: offene Vorgänge, an denen ein Mensch beteiligt ist, verfallen. Einigungen bleiben bis zum Fensterende. */
@@ -55,6 +56,8 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
   const klubs = () => fuehreAngeboteAus({ saveId, persistence, abschluss: false, kiAntworten: true });
 
   gesammeltSpeichern(saveId, () => {
+    // Zuerst: der Merker fällt im selben Schreibvorgang wie der Durchgang, so läuft er nie doppelt.
+    speichere(erledigeWinterDurchgang);
     // Wer seine Transfers dauerhaft der KI gegeben hat, muss nichts drücken: die KI handelt, bevor die Woche notiert wird.
     schritt("delegierte Teams", () => {
       const stand = persistence.getSaveById(saveId)?.gameState;
@@ -80,4 +83,24 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
     }
     schritt("Geld", () => gleicheTransferGeldAbUndSpeichere({ saveId, persistence }));
   });
+}
+
+/** Holt den Durchgang nach, wenn die Woche zu ist, er aber nie gebucht wurde (Neustart dazwischen). `false`: nichts offen. */
+export function holeWinterDurchgangNach(saveId: string, persistence: PersistenceService): boolean {
+  const save = persistence.getSaveById(saveId);
+  const woche = save ? offenerWinterDurchgang(save.gameState) : null;
+  if (!woche) return false;
+  fuehreWinterpausenWocheAus({ saveId, persistence, woche });
+  return true;
+}
+
+/** Serverstart: die zuletzt bewegten Spielstände prüfen. Ein Fehler bei einem hält die anderen nicht auf. */
+export function holeOffeneWinterDurchgaengeNach(persistence: PersistenceService): void {
+  for (const eintrag of persistence.listSaves().filter((s) => s.status !== "archived").slice(0, 5)) {
+    try {
+      if (holeWinterDurchgangNach(eintrag.saveId, persistence)) console.info(`[serverstart] Winterpausen-Durchgang nachgeholt: ${eintrag.saveId}`);
+    } catch (error) {
+      console.error(`[serverstart] Winterpausen-Durchgang ${eintrag.saveId} nicht nachgeholt`, error);
+    }
+  }
 }

@@ -141,6 +141,8 @@ export function baueDraftMeldungen(haupt: Saison, neben: Saison | null): Meldung
       fuss: "",
     },
     zahlen: [
+      // Der Kasten steht neben den Picks aller Klubs: ohne Namen las er sich wie die eigenen Zahlen.
+      { marke: "Klub", wert: satz`${K.n}` },
       { marke: "Ausgegeben", wert: satz`${c(RK.ausgegeben)} für ${RK.picks.length} Spieler` },
       { marke: "Kaderstärke", wert: satz`Rang ${RK.rang} von ${eigen.kader.length}` },
       { marke: "Stark", wert: satz`${dz(RK.stark.id)} (Rang ${RK.stark.rang})` },

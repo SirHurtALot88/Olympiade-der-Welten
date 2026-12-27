@@ -606,8 +606,10 @@ function buildPlayerHealthInboxTasks(input: {
     }
   }
 
+  // Ohne nächsten Spieltag (Saisonende, Preseason) gibt es nichts zu pausieren.
+  const spieltagSteht = (input.gameState.gamePhase ?? "season_active") === "season_active";
   for (const plan of trainingPlans) {
-    if (plan.needsLineupRest && !lineupRestPlayerIds.has(plan.playerId)) {
+    if (spieltagSteht && plan.needsLineupRest && !lineupRestPlayerIds.has(plan.playerId)) {
       lineupRestPlayerIds.add(plan.playerId);
       items.push(
         createItem({

@@ -17,7 +17,7 @@ import { vereinbarteZielVerschiebung } from "@/lib/finance/vereinbartes-ziel";
 import { bereichDesZiels, ersterWiderspruch, kaderUnterSoll, type ZielBereich } from "@/lib/board/vorstand-ziele-erweitert";
 import {
   getTeamObjectivePool,
-  istZielTauschbar,
+  istZielTauschbar, zielTauschImPool,
   zielTauschZeitfenster,
   type ZielTauschErgebnis,
 } from "@/lib/board/team-season-objectives-service";
@@ -244,7 +244,7 @@ export function zielTauschAngebote(gameState: GameState, teamId: string, zielId:
   const hatSaisonZiel = vorstandEinZielAktivFuer(gameState) && uebrige.some((o) => istSaisonRang(o.objectiveId));
   const zweitesZiel = (k: TeamSeasonObjectiveRecord) => hatSaisonZiel && istSaisonRang(k.objectiveId);
   const grundTaugt = (k: TeamSeasonObjectiveRecord) =>
-    !vorhanden.has(k.objectiveId) && istZielTauschbar(k) && k.status !== "failed" && !ersterWiderspruch(uebrige, k, kontext) && !istScheintausch(alt, k) && !zweitesZiel(k);
+    !vorhanden.has(k.objectiveId) && istZielTauschbar(k) && k.status !== "failed" && !ersterWiderspruch(uebrige, k, kontext) && !istScheintausch(alt, k) && !zweitesZiel(k) && zielTauschImPool(gameState, uebrige, k);
 
   /** Ein Kandidat als Angebot: offen wie er ist, schon erfuellt mit angehobener Latte (nie ein geschenkter Erfolg). */
   const alsAngebot = (k: TeamSeasonObjectiveRecord, art: ZielTauschArt, aufschlag: Record<TauschCharakter, number>): ZielTauschAngebot | null => {
@@ -290,7 +290,7 @@ export function zielTauschAngebote(gameState: GameState, teamId: string, zielId:
   if (!platz1) nimm(andere, "anderer_bereich", ZIELTAUSCH_AUFSCHLAG.andererBereich);
   // Letzte Reserve: der Widerspruchsfilter ist fuer die Vergabe gedacht; ein Tausch darf nie ohne Angebot enden.
   if (ergebnis.length === 0) {
-    const frei = pool.filter((k) => !vorhanden.has(k.objectiveId) && istZielTauschbar(k) && k.status !== "failed" && !istScheintausch(alt, k) && !zweitesZiel(k));
+    const frei = pool.filter((k) => !vorhanden.has(k.objectiveId) && istZielTauschbar(k) && k.status !== "failed" && !istScheintausch(alt, k) && !zweitesZiel(k) && zielTauschImPool(gameState, uebrige, k));
     nimm(frei.filter((k) => bereichDesZiels(k) === bereich), "gleicher_bereich", ZIELTAUSCH_AUFSCHLAG.gleichwertig) ||
       nimm(frei, "anderer_bereich", ZIELTAUSCH_AUFSCHLAG.andererBereich);
   }

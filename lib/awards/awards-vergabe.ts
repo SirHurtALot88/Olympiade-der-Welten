@@ -225,7 +225,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang, opts?: {
     }
     const spieltage = m.gespielteSpieltage.length;
     for (const t of top3("eisern", spieler.filter((id) => !verletzt.has(id)).map((id) => ({ id, wert: Math.min(20, einsaetze.get(id) ?? 0), zweit: pp.get(id) ?? 0 })))) {
-      neu("eisern", t.id, t.stufe, t.wert, `${t.wert} von ${Math.min(20, spieltage * 2 || 20)} Einsätzen ohne Verletzung`);
+      neu("eisern", t.id, t.stufe, t.wert, `${t.wert} von ${Math.min(20, spieltage || 20)} Einsätzen ohne Verletzung`);
     }
     // Comeback: beste PP je Einsatz NACH einer Verletzung von mindestens 3 Spieltagen, mindestens 5 Einsaetze danach.
     const comeback: Roh[] = [];

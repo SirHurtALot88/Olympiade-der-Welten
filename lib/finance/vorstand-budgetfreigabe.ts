@@ -89,6 +89,8 @@ import { gehaltPufferAktivFuer, gehaltPufferTeam } from "@/lib/resolve/gehalt-pu
 import { mindestkaderAusnahmeGilt, mindestkaderAusnahmeZaehlen } from "@/lib/resolve/mindestkader-ausnahme";
 import { barBezahltBeiKauf, ratenBelegung, ratenErloeseDerSaison } from "@/lib/finance/abloese-raten";
 import { QUOTE_MIN, QUOTE_OHNE_BOOST, quoteObergrenzeFuer, vorstandQuoteFuer } from "@/lib/finance/vorstand-quote-dynamisch";
+import { sommerGeldTopfVon } from "@/lib/finance/sommer-geld-lesen";
+import { sommerUrteilWirkung } from "@/lib/finance/sommer-urteil-lesen";
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
@@ -1049,9 +1051,20 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     transferFrei = Math.max(0, transferFrei - pufferGebunden);
     transferFreiVorUmschicht = Math.max(0, transferFreiVorUmschicht - pufferGebunden);
   }
-  const gesperrt = Math.max(0, cash - transferFrei);
+  // SOMMER_GELD (27.12., `sommer-geld-lesen.ts`): nach der Saisonabrechnung gilt statt des Saison-Topfs der Sommer-Topf, ohne Rücklage, Puffer und
+  // Umschichtung. Gegen ihn zählt, was SEIT dem Anlegen ausgegeben wurde; von neuen Verkäufen kommt der freigegebene Anteil dazu.
+  const sommer = sommerGeldTopfVon(gameState, teamId);
+  const ausgegebenImTopf = sommer ? Math.max(0, ausgegebenTransfer - sommer.ausgegebenStart) : ausgegebenTransfer;
+  if (sommer) {
+    transferGesamt = sommer.betrag + verkaufserloeseFreiAnteil(sommer.satz, gameState) * Math.max(0, verkaeufe - sommer.verkaeufeStart);
+    transferFrei = Math.max(0, Math.min(cash - saisonKreditReserve, transferGesamt - ausgegebenImTopf));
+    transferFreiVorUmschicht = transferFrei;
+  }
+  let gesperrt = Math.max(0, cash - transferFrei);
   const prozent = Math.round(wirksamerAnteil * 100);
-  const grund = !gedeckelt
+  const grund = sommer
+    ? `Sommergeld: Ergebnis der Abrechnung ${zahlText(sommer.grundlage)} C, der Vorstand gibt ${Math.round(sommer.satz * 100)} % frei${sommer.rest > 0 ? `, dazu ${zahlText(sommer.rest)} C unverbrauchtes Budget` : ""}. Ohne Puffer, ohne Abzug.`
+    : !gedeckelt
     ? freigabe.grund === "abgeschaltet"
       ? "Budgetfreigabe ist abgeschaltet: das gesamte Budget ist frei."
       : "Saison 1: der Vorstand gibt das gesamte Budget frei."
@@ -1204,11 +1217,21 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // BUDGET-HEBEL, Investitionen: ein Anteil des Transfertopfs (zu Fensterbeginn, ohne Verkaufserloese) ist fuer Arena und Gebaeude gebunden und
   // fuer Abloesen nicht frei. Gebaeude und Arena duerfen ihn ausgeben (`gebaeude` zaehlt beide); nicht Ausgegebenes bleibt in der Kasse.
   // KI_GELD_NUTZEN: im Startdraft der KI ist auch fuer Gebaeude nichts gesperrt („alles bis auf den Sicherheitsanteil“); gebaut wird aus dem, was spaeter uebrig ist.
-  const bindAnteil = gedeckelt && hebelWirkt ? investitionAnteilWirksam(gameState, Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0))) : 0;
+  const bindAnteil = gedeckelt && hebelWirkt && !sommer ? investitionAnteilWirksam(gameState, Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0))) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
   const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeudeImTopf - bauVerbaut));
+  // SOMMER_URTEIL (vor der Saison): er ändert nur den Rest, nie unter null und nie über die Kasse. Unter dem Kader-Minimum kürzt er nicht.
+  const urteil = sommerUrteilWirkung(gameState, teamId);
+  const kuerzt = kaderIst >= kaderMin;
+  const urteilTransfer = !urteil ? 0 : urteil.transferDelta < 0 && !kuerzt ? 0 : urteil.transferDelta;
+  if (urteil) {
+    transferFrei = Math.max(0, Math.min(Math.max(transferFrei, cash - saisonKreditReserve), transferFrei + urteilTransfer));
+    transferGesamt = Math.max(0, transferGesamt + urteilTransfer);
+    gesperrt = Math.max(0, cash - transferFrei);
+  }
+  const urteilGehalt = urteil?.gehaltDelta ?? 0;
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
-  const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht * verhaeltnis - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
+  const vorgriff = gedeckelt && !alle && !sommer && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht * verhaeltnis - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
     vorgriff: r2(vorgriff),
     vorgriffGedeckelt: q0 > 1 + 1e-9 && gedeckelt && !alle && (verfuegbar + angezapft) * (q0 - 1) > vorgriff + 0.005,
@@ -1262,7 +1285,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     },
     investition: {
       gesamt: r2(transferGesamt),
-      ausgegeben: r2(ausgegebenTransfer),
+      ausgegeben: r2(ausgegebenImTopf),
       frei: r2(transferFrei),
       freiAbloese: r2(freiAbloese),
       // An Arena/Gebaeude gebundenes Geld bleibt auch dann baubar, wenn der Topf ohne Kadergeld kleiner ist.
@@ -1270,15 +1293,15 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
       ...(pufferFixkosten > 0 ? { pufferFixkosten } : {}),
       gesperrt: r2(gesperrt),
       quote: wirksamerAnteil,
-      grund,
+      grund: urteilTransfer !== 0 ? `${grund} Nach dem Gespräch vor der Saison: ${urteilTransfer > 0 ? "+" : "−"}${zahlText(Math.abs(urteilTransfer))} C bis zum Winter.` : grund,
       ...(ratenBel.offenGesamt > 0 || ratenDieseSaison > 0
         ? { raten: { dieseSaison: r2(ratenDieseSaison), offenDieseSaison: ratenBel.offenDieseSaison, ratenSpaeter: ratenBel.spaeter, offenGesamt: ratenBel.offenGesamt } }
         : {}),
     },
     gehalt: {
-      gesamt: r2(gehaltGesamt + (ausKasse?.zuschlag ?? 0) + kpGehaltRest),
+      gesamt: r2(gehaltGesamt + (ausKasse?.zuschlag ?? 0) + kpGehaltRest + urteilGehalt),
       ausgegeben: r2(gehaltsSumme),
-      frei: r2(gehaltFrei),
+      frei: r2(gehaltFrei + urteilGehalt),
       gesperrt: r2(Math.max(0, basis - gehaltBudget0 - sonderGehalt)),
       quote: gehaltsQuote,
       grund: gehaltGrund,
@@ -1297,7 +1320,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     erloesFrei: verkaufserloeseFreiAnteil(wirksamerAnteil, gameState),
     vertrauen: freigabe.vertrauen,
     freigegebenGesamt: r2(transferGesamt),
-    ausgegeben: r2(ausgegebenTransfer),
+    ausgegeben: r2(ausgegebenImTopf),
     nochFrei: r2(transferFrei),
     gesperrt: r2(gesperrt),
     gebaeudeAusgegeben: r2(gebaeudeSaison),

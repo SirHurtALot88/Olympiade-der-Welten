@@ -15,9 +15,11 @@
  * sobald es im Spiel gefuehrt wird (`altersZuschlag`, heute 0). Verletzte nimmt der Vermittler nicht (Meta-Gaming).
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
+import { merkeVermittlerVersuch } from "@/lib/market/vermittler-bieter";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG, vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
+import { mindestVorschlag, vermittlerBieterRegel } from "@/lib/market/vermittler-bieter";
 import { kiErsatzLohnt } from "@/lib/contracts/handgeld-spielstand";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseFuer, restSaisonenMitBruchteil, inGeldnot } from "@/lib/market/abloese-modell";
@@ -147,6 +149,17 @@ export function vermittlerAngebotFuer(gameState: GameState, activePlayerId: stri
   };
 }
 
+/** Ohne eigene Angabe: der Mensch beim Verkaufswert, die KI am unteren Ende ihrer Spanne. */
+function mindestPreisFuer(angebot: VermittlerAngebot, input: { quelle: "mensch" | "ki"; mindestPreis?: number | null }): number {
+  if (input.mindestPreis != null && Number.isFinite(input.mindestPreis) && input.mindestPreis > 0) return rundeC(input.mindestPreis);
+  return input.quelle === "ki" ? angebot.preisMin : mindestVorschlag(vermittlerVerkaufswert(angebot));
+}
+
+/** Der Verkaufswert hinter der Spanne. */
+export function vermittlerVerkaufswert(angebot: VermittlerAngebot): number {
+  return angebot.basis === "verkaufswert" && angebot.faktorMax > 0 ? rundeC(angebot.preisMax / angebot.faktorMax) : angebot.mwFix;
+}
+
 export function vermittlerAuftraegeFuer(gameState: GameState, teamId: string): VerkaufVormerkung[] {
   // Verkaufte Spieler zaehlen nicht mehr gegen die Grenze.
   return (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.vermittler && gameState.rosters.some((r) => r.id === v.activePlayerId));
@@ -158,7 +171,7 @@ export function vermittlerAuftraegeFuer(gameState: GameState, teamId: string): V
  */
 export function bucheVermittler(
   gameState: GameState,
-  input: { teamId: string; activePlayerId: string; quelle: "mensch" | "ki" },
+  input: { teamId: string; activePlayerId: string; quelle: "mensch" | "ki"; mindestPreis?: number | null },
 ): VermittlerErgebnis {
   if (!vermittlerAktiv(gameState)) return { ok: false, grund: "regel_aus" };
   const platz = gameState.rosters.find((r) => r.id === input.activePlayerId);
@@ -180,6 +193,8 @@ export function bucheVermittler(
     preisMin: angebot.preisMin,
     preisMax: angebot.preisMax,
     quelle: input.quelle,
+    // VERMITTLER_BIETER (27.12.): nur Auftraege mit Mindestpreis laufen ueber die Bieter; alte Auftraege behalten ihren Weg.
+    ...(vermittlerBieterRegel(gameState) ? { mindestPreis: mindestPreisFuer(angebot, input) } : {}),
   };
   const vorhanden = bisher.find((v) => v.teamId === input.teamId && v.activePlayerId === input.activePlayerId);
   const vormerkung: VerkaufVormerkung = vorhanden
@@ -195,10 +210,11 @@ export function bucheVermittler(
         vermittler,
       };
   const liste = vorhanden ? bisher.map((v) => (v === vorhanden ? vormerkung : v)) : [...bisher, vormerkung];
+  const zaehle = (stand: GameState) => (vermittler.mindestPreis != null ? merkeVermittlerVersuch(stand, platz.playerId) : stand);
   return {
     ok: true,
     vormerkung,
-    gameState: { ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: liste } },
+    gameState: zaehle({ ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: liste } }),
   };
 }
 

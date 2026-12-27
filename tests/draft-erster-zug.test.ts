@@ -59,7 +59,9 @@ describe("Mensch mit der meisten Kasse zieht zuletzt, aber jede Runde", () => {
     expect(start.mein!.naechsterZug).toEqual({ runde: 1, platz: teams });
     expect(start.mein!.picksBisZug).toBe(teams - 1);
     const eigen = rundePick(start.mein!.naechsterZug!, start.anzeigeVersatz);
-    expect(ersterEigenerPickText(start)).toBe(`Dein erster Pick ist ${eigen}, ${teams - 1} Picks kommen vor dir`);
+    const stelle = start.mein!.naechsterZug!.platz + start.anzeigeVersatz;
+    expect(eigen).toBe(`R1-P${stelle}`);
+    expect(ersterEigenerPickText(start)).toBe(`Dein erster Pick ist Pick ${stelle} in Runde 1`);
 
     const runden: number[] = [];
     for (let schutz = 0; schutz <= RUNDEN; schutz += 1) {
@@ -93,13 +95,13 @@ describe("Startwahl-Dialog", () => {
     const { StartWahlDialog } = await import("@/app/foundation/draft-modern/DraftHinweis");
     const html = renderToStaticMarkup(
       createElement(StartWahlDialog, {
-        nr: "R1-P2", teams: 41, maxRunden: 18, sonderPick: true, meinPick: "Dein erster Pick ist R1-P38, 36 Picks kommen vor dir",
+        nr: "R1-P2", teams: 41, maxRunden: 18, sonderPick: true, meinPick: "Dein erster Pick ist Pick 38 in Runde 1",
         busy: false, fehler: null, onWahl: () => undefined, onSpaeter: () => undefined,
       }),
     );
-    expect(html).toContain("Dein erster Pick ist R1-P38, 36 Picks kommen vor dir.");
-    expect(html).toContain("Runde 1 hat 41 Picks (bis zu 18 Runden).");
-    expect(html).toContain("Nula ist das Maskottchen von Project Suicide (P-S)");
+    expect(html).toContain("Dein erster Pick ist Pick 38 in Runde 1.");
+    expect(html).toContain("Runde 1 hat 41 Picks, es gibt bis zu 18 Runden.");
+    expect(html).toContain("Nula ist das Maskottchen von Project Suicide:");
     expect(html).not.toContain("R1-P2");
   });
 });

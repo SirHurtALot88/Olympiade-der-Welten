@@ -1593,7 +1593,7 @@
   // aufrufbar sind, unabhaengig davon, wo im Modul der Aufruf steht.
   function feedRoutine(side,txt,big){ feed(side,txt,big,undefined,undefined,undefined,undefined,"routine"); }
   function feedEreignis(side,txt,big,caption){ feed(side,txt,big,caption,undefined,undefined,undefined,"ereignis"); }
-  function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe){
+  function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe,banner){   // banner: kuerzerer Satz nur fuers grosse Band
     if(stumm)return;
     // SEITE DER ZEILE (22.12.): 0 = Heim, 1 = Gast (2/3 = Vierergruppe). Alles andere (null, -1) gehoert KEINEM Team (Remis, Zwischenstand,
     // Periodenende) und bekommt die Klasse "n": der Spielverlauf zeigt dort kein Teamkuerzel. Banner und Highlights bleiben wie bisher auf 0.
@@ -1687,8 +1687,8 @@
       // <hash-aus> Penaltyschiessen Iso (23.12.): der Ruf steht am Tor (61-35), nur der Sting unten spielt weiter.
       else if(typeof hsiEigenerRuf==="function"&&hsiEigenerRuf(kind)){ /* keine Karte */ }
       // </hash-aus>
-      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
-      else callout(txt,caption,titel,side,kind);
+      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
+      else callout(banner||txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
       // leiser als der Standardpegel (Chris' Voreinstellung, Abschnitt 8 Punkt 5: "der

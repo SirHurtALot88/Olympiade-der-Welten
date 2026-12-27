@@ -1,4 +1,5 @@
 import { bucheKlubMoral } from "@/lib/klub/klub-buch";
+import { beendeFaelligeLeihen } from "@/lib/leihe/leihe";
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { merkeMittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
 import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
@@ -7,6 +8,7 @@ import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { bucheVersprechenTruhen } from "@/lib/ausruestung/ausruestung-helden";
 import { managerKarussellNachSpieltag } from "@/lib/season/manager-karussell";
+import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
 import { menschenNachSpieltag } from "@/lib/season/menschen-nach-spieltag";
 import { formLenkungFuerSpieltag } from "@/lib/morale/form-lenken";
 import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
@@ -552,9 +554,11 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     gewertet: spieltagNr,
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
   });
+  // KLUB_GEDAECHTNIS (27.12., lib/klub/klub-beziehung.ts): fälligen Saisonwechsel nachholen und Kredit-Taten buchen. Vor dem Karussell: Die Tat merkt sich, wer heute noch im Amt ist. Ohne Stempel dieselbe Referenz.
+  const nextGameStateGedaechtnis: GameState = klubGedaechtnisFortschreiben(nextGameStateMenschen);
   // MANAGER-KARUSSELL (27.12., lib/season/manager-karussell.ts, Stempel `managerKarussell`): höchstens eine Entlassung bei den KI-Klubs.
   // Vor Merkliste und Geboten, damit der neue Manager sie schon prägt. Ohne Stempel oder Anlass dieselbe Referenz.
-  const nextGameState: GameState = managerKarussellNachSpieltag(nextGameStateMenschen, {
+  const nextGameState: GameState = managerKarussellNachSpieltag(nextGameStateGedaechtnis, {
     saveId: prepared.saveId,
     matchdayId: prepared.currentMatchdayId,
     gewertet: spieltagNr,
@@ -846,6 +850,14 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   }
   // TRANSFER_GELD_SOFORT (22.12., Stempel `transferGeldSofort`): nach allen Transferschritten fliesst das Geld fuer neu geeinigte Wechsel; was geplatzt ist, geht zurueck.
   gleicheTransferGeldAbUndSpeichere({ saveId: save.saveId, persistence });
+  // LEIHE (KM6): „bis zum Winter“ endet mit der Hinrunde; Leihen einer alten Saison sind vorbei.
+  try {
+    const stand = persistence.getSaveById(save.saveId);
+    const zurueck = stand ? beendeFaelligeLeihen(stand.gameState) : null;
+    if (stand && zurueck && zurueck !== stand.gameState) persistence.saveSingleplayerState(save.saveId, zurueck, { status: stand.status });
+  } catch (error) {
+    console.warn("[leihe] Rueckgabe beim Abschluss uebersprungen:", error);
+  }
   // FENSTER ZUR SAISONMITTE, KI-SEITE: Kaufen und Verkaufen der KI-Teams laeuft im Hintergrund an, sobald das Fenster offen ist.
   try {
     // Dynamisch und losgeloest: der KI-Lauf haengt am schweren Markt-Stack und dauert Minuten; der Spieltagswechsel wartet nicht.

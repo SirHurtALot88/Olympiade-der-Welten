@@ -14,6 +14,7 @@
  * Die KI fuehrt keine Gespraeche; sie ruft weiter dieselben Wirkfunktionen direkt (`entscheideKiVorstandMassnahmen`).
  */
 
+import { vorstandCharakterFuer } from "@/lib/finance/vorstand-charakter";
 import { frischeVerschobenesZielAuf } from "@/lib/board/team-season-objectives-service";
 import { vorstandEinZielAktivFuer } from "@/lib/resolve/vorstand-ein-ziel";
 import { pronomen } from "@/lib/text/pronomen";
@@ -225,11 +226,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 export function gespraechCharakter(gameState: GameState, teamId: string): { charakter: GespraechCharakter; sparneigung: number } {
-  const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
-  const fin = typeof identity?.finances === "number" ? (identity.finances > 10 ? identity.finances / 10 : identity.finances) : 5;
-  const amb = typeof identity?.ambition === "number" ? (identity.ambition > 10 ? identity.ambition / 10 : identity.ambition) : 5;
-  const sparneigung = fin - Math.max(0, amb - 5);
-  return { charakter: sparneigung < 3.5 ? "antreiber" : sparneigung < 7 ? "kaufmann" : "kassenwart", sparneigung: r1(sparneigung) };
+  return vorstandCharakterFuer(gameState, teamId);
 }
 
 const ALLE_ZUSAGEN: VorstandZusageArt[] = ["zielhoch", "deckel", "vertrauen", "binden"];

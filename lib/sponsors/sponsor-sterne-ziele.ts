@@ -402,7 +402,7 @@ function standSatz(typ: SponsorZielTyp, stand: number, l: ZielLatte, lage: { geb
     case "farbplatz":
       return `${wort}: Platz ${Math.round(stand)} von ${lage.liga}.`;
     case "aushaengeschild":
-      return `${lage.gebucht > 0 ? "Heute" : "Erwartet nach Bewertung"}: Platz ${Math.round(stand)}.${fest}`;
+      return `${lage.gebucht > 0 ? "Heute" : "Erwartet nach Bewertung"}: Platz ${Math.round(stand)}.${fest && " Die Zielzahl hängt an deinem Markenbotschafter und steht am ersten Spieltag fest."}`;
     case "entwicklung":
       return `Heute: ${komma(stand)} Spieler.${fest}`;
     case "saisonergebnis":

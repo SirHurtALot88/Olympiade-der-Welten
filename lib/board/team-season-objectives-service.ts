@@ -1,4 +1,7 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
+import { sommerUrteilVon } from "@/lib/finance/sommer-urteil-lesen";
+import { bauePoolZiel, waehleZielPool, zielPoolKeyVon, zielPoolLage, zielPoolPasst, ZIEL_POOL_KEYS, type ZielPoolKey } from "@/lib/board/ziel-pool";
+import { vorstandZielPoolFuer } from "@/lib/resolve/vorstand-ziel-pool";
 import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
 import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
@@ -2390,6 +2393,30 @@ function baueVerhandlungstischZiele(
   });
 }
 
+/** SOMMER_GELD: was in Woche 4 versprochen oder abgelehnt wurde (`lib/finance/sommer-urteil.ts`). Wirkt aufs Vertrauen, nie auf Geld. */
+function buildSommerUrteilDrafts(input: { gameState: GameState; team: Team; row: TeamManagementSnapshotRow }): ObjectiveDraft[] {
+  const urteil = sommerUrteilVon(input.gameState, input.team.teamId);
+  if (!urteil?.antwort) return [];
+  const basis = { category: "finance" as const, source: "vorstand_sommer_urteil", actionHint: null };
+  if (urteil.antwort === "zusagen") {
+    const ziel = Math.round((urteil.gehalt - urteil.betrag) * 10) / 10;
+    const status: TeamSeasonObjectiveStatus = urteil.erfuellt == null ? "open" : urteil.erfuellt ? "completed" : "failed";
+    return [{ ...basis, objectiveId: "vorstand-sommer-gehalt", label: `Gehälter auf ${String(ziel).replace(".", ",")} C senken`, detail: "Vor der Saison zugesagt. Geprüft wird am Deadline Day: gehalten bringt 0,30 Vertrauen, verfehlt kostet 0,30. Kein Geldabzug.", targetValue: `${ziel} C`, currentValue: status === "open" ? "offen" : status === "completed" ? "gehalten" : "verfehlt", status, boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.3 : 0 }];
+  }
+  if (urteil.antwort === "verhandeln" || urteil.antwort === "mehr") {
+    const rank = input.row.rank ?? null;
+    const ziel = urteil.zielRang ?? 1;
+    const aus = getRemainingMatchdays(input.gameState) === 0;
+    const geschafft = rank != null && rank <= ziel;
+    const status: TeamSeasonObjectiveStatus = !aus || rank == null ? "open" : geschafft ? "completed" : "failed";
+    return [{ ...basis, objectiveId: "vorstand-sommer-platz", label: `Versprochen: Platz ${ziel} oder besser`, detail: "Vor der Saison versprochen. Geschafft bringt 0,30 Vertrauen, verfehlt kostet 0,50. Kein Geldabzug.", targetValue: `Top ${ziel}`, currentValue: rank ?? "offen", status, boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.5 : 0 }];
+  }
+  if (urteil.antwort === "ablehnen") {
+    return [{ ...basis, objectiveId: "vorstand-sommer-abgelehnt", label: "Keine Sparzusage", detail: "Vor der Saison nichts zugesagt. Der Vorstand merkt es sich: Vertrauen −0,15. Kein Geldabzug.", targetValue: "Sparen", currentValue: "abgelehnt", status: "failed", boardConfidenceDelta: -0.15 }];
+  }
+  return [];
+}
+
 function buildVorstandBudgetObjectiveDrafts(input: {
   gameState: GameState;
   team: Team;
@@ -2512,6 +2539,8 @@ function buildVorstandBudgetObjectiveDrafts(input: {
 }
 
 function buildTeamObjectives(input: {
+  /** VORSTAND_ZIEL_POOL: alle 20 Pool-Ziele bauen (Zieltausch); sonst nur die vergebenen. */
+  vollerPool?: boolean;
   gameState: GameState;
   team: Team;
   row: TeamManagementSnapshotRow;
@@ -2637,14 +2666,18 @@ function buildTeamObjectives(input: {
       getRivalryObjective({ gameState, team, row, rowsByTeamId }),
     ].filter((objective): objective is ObjectiveDraft => Boolean(objective));
   const candidateDrafts = startZiel ? alleDrafts.filter((draft) => !/^(sport-axis-|sport-signature-wins)/.test(draft.objectiveId)) : alleDrafts;
+  const poolRegel = vorstandZielPoolFuer(gameState) === "neu";
   // Office 21.11: neue Zielarten des Vorstands (Lieblingsspieler, Vertragslaufzeiten). Sie kommen ZUSAETZLICH zum kompakten Slate
   // (wie die Sponsor- und Budget-Ziele), damit die bestehende Auswahl und die KI-Neigung unveraendert bleiben; bei der Auswahl
   // der uebrigen Ziele werden sie gegen Widersprueche geprueft.
-  const festeVorstandZiele = [
-    startZiel ? getBereichZielMitTausch({ gameState, team, ziel: startZiel, rowsByTeamId }) : null,
-    baueLieblingsspielerZiel(gameState, team.teamId),
-    baueVertragslaufzeitZiel(gameState, team.teamId),
-  ].filter((ziel): ziel is ObjectiveDraft => Boolean(ziel));
+  // Unter dem Ziel-Pool sind Bereichsziel, Leistungstraeger und Staffeln Pool-Ziele und kommen nicht zusaetzlich.
+  const festeVorstandZiele = poolRegel
+    ? []
+    : [
+        startZiel ? getBereichZielMitTausch({ gameState, team, ziel: startZiel, rowsByTeamId }) : null,
+        baueLieblingsspielerZiel(gameState, team.teamId),
+        baueVertragslaufzeitZiel(gameState, team.teamId),
+      ].filter((ziel): ziel is ObjectiveDraft => Boolean(ziel));
   const objectiveDrafts = selectBoardObjectiveDrafts({
     identity,
     profile,
@@ -2653,7 +2686,12 @@ function buildTeamObjectives(input: {
     kontext: { kaderUnterSoll: kaderUnterSoll(gameState, team.teamId) },
     festeZiele: festeVorstandZiele,
   });
-  const sponsorDrafts = buildSponsorObjectiveDrafts({ gameState, team, row });
+  const sponsorRoh = buildSponsorObjectiveDrafts({ gameState, team, row });
+  // Unter dem Ziel-Pool zaehlt fuers Vertrauen nur das gebuendelte Sponsor-Ziel; die Vertragsziele bleiben Geld und Anzeige.
+  const sponsorDrafts = poolRegel ? sponsorRoh.map((d) => ({ ...d, boardConfidenceDelta: 0, optional: true })) : sponsorRoh;
+  const zielPool = poolRegel
+    ? baueZielPool({ gameState, team, identity, profile, rowsByTeamId, startZiel, alleDrafts, sponsorZiele: sponsorRoh, vollerPool: input.vollerPool === true })
+    : null;
 
   // For human-controlled teams: if board confidence fell below 5.0 last season,
   // the board cuts the budget at season end. This prevents riskless eco rounds.
@@ -2705,6 +2743,7 @@ function buildTeamObjectives(input: {
     ...(boardConfidencePenaltyDraft ? [boardConfidencePenaltyDraft] : []),
     ...sponsorDrafts,
     ...buildVorstandBudgetObjectiveDrafts({ gameState, team, row, rowsByTeamId }),
+    ...buildSommerUrteilDrafts({ gameState, team, row }),
     ...festeVorstandZiele,
     ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null, candidateDrafts),
     // TRANSFER-BILANZ (07.12.): die gebuchte Wirkung der Halbzeit- bzw. Schlussbilanz auf das Vertrauen (kein Ziel, das man verfehlt: status bleibt open).
@@ -2714,11 +2753,74 @@ function buildTeamObjectives(input: {
     })(),
   ];
 
+  if (zielPool) {
+    const bekannt = new Set(zielPool.pool.map((d) => d.objectiveId));
+    return {
+      slate: toRecord([...zielPool.slate, ...eventDrafts]),
+      pool: toRecord([...zielPool.pool, ...alleDrafts.filter((d) => !bekannt.has(d.objectiveId)), ...eventDrafts]),
+      eventAdditions: toRecord(eventDrafts),
+    };
+  }
+
   return {
     slate: toRecord([...objectiveDrafts, ...eventDrafts]),
     pool: toRecord([...candidateDrafts, ...eventDrafts]),
     eventAdditions: toRecord(eventDrafts),
   };
+}
+
+/**
+ * VORSTAND_ZIEL_POOL (27.12.): Saisonziel plus 5 aus dem Pool. Bei der Vergabe werden alle baubaren Stellen gebaut und gewogen; danach nur noch
+ * die vergebenen (Bewertung), ausser der Zieltausch will den vollen Pool.
+ */
+function baueZielPool(input: {
+  gameState: GameState;
+  team: Team;
+  identity: TeamIdentity | null;
+  profile: TeamStrategyProfile | null;
+  rowsByTeamId: Map<string, TeamManagementSnapshotRow>;
+  startZiel: ReturnType<typeof startZielFuer>;
+  alleDrafts: ObjectiveDraft[];
+  sponsorZiele: ObjectiveDraft[];
+  vollerPool: boolean;
+}): { slate: ObjectiveDraft[]; pool: ObjectiveDraft[] } {
+  const { gameState, team, identity, profile, rowsByTeamId, startZiel, alleDrafts, sponsorZiele } = input;
+  const vergeben = new Set(
+    (gameState.seasonState.teamSeasonObjectives ?? [])
+      .filter((o) => o.seasonId === gameState.season.id && o.teamId === team.teamId)
+      .map(zielPoolKeyVon)
+      .filter((k): k is ZielPoolKey => k != null),
+  );
+  const vergabe = vergeben.size === 0;
+  const bauer = (key: ZielPoolKey): ObjectiveDraft | null => {
+    switch (key) {
+      case "erwartung":
+        return alleDrafts.find((d) => d.objectiveId === "expectation-rank") ?? null;
+      case "staerke":
+        return startZiel ? getBereichZielMitTausch({ gameState, team, ziel: startZiel, rowsByTeamId }) : getAxisRankObjective({ team, identity, profile, rowsByTeamId });
+      case "blamagen":
+        return alleDrafts.find((d) => d.objectiveId === "sport-upset-avoidance") ?? null;
+      case "stimmung":
+        return alleDrafts.find((d) => d.objectiveId === "morale-team-average") ?? null;
+      case "halten":
+        return baueLieblingsspielerZiel(gameState, team.teamId, true);
+      case "staffeln":
+        return baueVertragslaufzeitZiel(gameState, team.teamId, true);
+      default:
+        return bauePoolZiel(gameState, team.teamId, key, sponsorZiele);
+    }
+  };
+  const gebaut = new Map<ZielPoolKey, ObjectiveDraft>();
+  for (const key of ZIEL_POOL_KEYS) {
+    if (!(vergabe || input.vollerPool || vergeben.has(key))) continue;
+    // Die Lage entscheidet nur, ob ein Ziel NEU kommen darf; ein vergebenes wird immer weiter gerechnet.
+    if (!vergeben.has(key) && key !== "erwartung" && !(key === "staerke" && startZiel) && !zielPoolLage(gameState, team.teamId, key)) continue;
+    const draft = bauer(key);
+    if (draft) gebaut.set(key, draft);
+  }
+  const wahl = vergabe ? waehleZielPool(gameState, team.teamId, new Set(gebaut.keys())) : [];
+  const slate = [gebaut.get("erwartung"), ...wahl.map((k) => gebaut.get(k))].filter((d): d is ObjectiveDraft => Boolean(d));
+  return { slate, pool: [...gebaut.values()] };
 }
 
 /**
@@ -2868,6 +2970,8 @@ function mergeStoredTeamObjectives(input: {
       penaltyCash: (generatedObjective.source ?? "").includes("sponsor_v2") && !optional ? generatedObjective.penaltyCash : undefined,
       detail: generatedObjective.detail ?? storedObjective.detail ?? null,
       actionHint: generatedObjective.actionHint ?? storedObjective.actionHint ?? null,
+      ...(generatedObjective.poolTipp ? { poolTipp: generatedObjective.poolTipp } : {}),
+      ...(generatedObjective.poolStand ? { poolStand: generatedObjective.poolStand } : {}),
       currentValue: generatedObjective.currentValue,
       status: generatedObjective.status,
       boardConfidenceDelta: optional
@@ -3516,7 +3620,9 @@ export function getTeamObjectivePool(gameState: GameState, teamId: string): Team
   if (!team || !row) return [];
   const identity = gameState.teamIdentities.find((entry) => entry.teamId === teamId) ?? null;
   const profile = getTeamStrategyProfile(gameState, teamId);
-  return buildTeamObjectives({ gameState, team, row, rowsByTeamId, identity, profile }).pool;
+  const pool = buildTeamObjectives({ gameState, team, row, rowsByTeamId, identity, profile, vollerPool: true }).pool;
+  // Unter dem Ziel-Pool gibt es als Ersatz nur Pool-Ziele.
+  return vorstandZielPoolFuer(gameState) === "neu" ? pool.filter((o) => zielPoolKeyVon(o) != null) : pool;
 }
 
 /** Ziele, die der Mensch im Gespraech tauschen darf: vom Vorstand frei vergebene, noch nicht entschiedene Saisonziele. */
@@ -3526,6 +3632,14 @@ export function istZielTauschbar(objective: TeamSeasonObjectiveRecord): boolean 
   const source = objective.source ?? "";
   if (/sponsor_v2|vorstand_|status_stale|human_board_confidence_penalty/.test(source)) return false;
   return true;
+}
+
+/** VORSTAND_ZIEL_POOL: ein Ersatz haelt Gruppenlimit und „Nie zusammen“ ein. Ohne Regel immer ja. */
+export function zielTauschImPool(gameState: GameState, uebrige: readonly TeamSeasonObjectiveRecord[], kandidat: TeamSeasonObjectiveRecord): boolean {
+  if (vorstandZielPoolFuer(gameState) !== "neu") return true;
+  const key = zielPoolKeyVon(kandidat);
+  if (!key) return false;
+  return zielPoolPasst(uebrige.map(zielPoolKeyVon).filter((k): k is ZielPoolKey => k != null), key);
 }
 
 /** Der Tausch ist bis einschliesslich Spieltag 10 (Saisonmitte) oder im Transferfenster erlaubt, danach nicht mehr. */
@@ -3569,7 +3683,8 @@ export function findeZielErsatz(
     // Ein schon erfuelltes (oder verfehltes) Kandidatenziel waere ein geschenkter Erfolg bzw. ein Schlupfloch.
     kandidat.status !== "failed" &&
     kandidat.status !== "completed" &&
-    !ersterWiderspruch(uebrige, kandidat, kontext);
+    !ersterWiderspruch(uebrige, kandidat, kontext) &&
+    zielTauschImPool(gameState, uebrige, kandidat);
   const gleicheKategorie = pool.filter((k) => k.category === alt.category && taugt(k));
   const gleicherBereich = pool.filter((k) => bereichDesZiels(k) === bereich && taugt(k));
   const neu = gleicheKategorie[0] ?? gleicherBereich[0] ?? null;

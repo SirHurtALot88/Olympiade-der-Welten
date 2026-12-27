@@ -149,7 +149,7 @@ export function tischAngebot(gameState: GameState, teamId: string, charakter: Ge
       },
     ],
     abnutzung: true,
-    zu: !rivalry || !rival ? "Du hast keinen Rivalen." : [...vorhandene].some((id) => id.startsWith(`rivalry-${rivalId}-`)) ? "Steht schon in deinen Saisonzielen." : null,
+    zu: !rivalry || !rival ? "Du hast keinen Rivalen." : vorhandene.has("pool-rivale") || [...vorhandene].some((id) => id.startsWith(`rivalry-${rivalId}-`)) ? "Steht schon in deinen Saisonzielen." : null,
   });
 
   const starStufen: TischStufe[] = [

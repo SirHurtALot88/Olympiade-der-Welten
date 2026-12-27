@@ -2,6 +2,7 @@
  * ANGEBOTE ZWISCHEN TEAMS, LESEN (20.12., Stempel `angebotVorgang`, Doku `docs/regeln/angebote.md`). Nur Typen und reine Lesefunktionen ohne schwere
  * Abhaengigkeiten: Postfach, Profil und Liste duerfen dieses Modul im Browser laden. Gerechnet und gebucht wird in `angebot-vorgang.ts`.
  */
+import { rueckkaufSatz } from "@/lib/market/rueckkauf";
 import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { AngebotStatus, AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ratenAngebotText } from "@/lib/finance/abloese-raten";
@@ -147,11 +148,12 @@ export function gebotText(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort
  * dass sich die Zahlweise geaendert hat. Ohne Gegenforderung `null`.
  */
 export function gegenText(
-  angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten" | "gegenBetrag" | "gegenSofort" | "gegenRaten">,
+  angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten" | "gegenBetrag" | "gegenSofort" | "gegenRaten" | "gegenRueckkauf">,
   zahl: (wert: number) => string,
 ): string | null {
   const z = gegenZahlweise(angebot);
   if (!z) return null;
-  if (z.raten === 0 && gebotZahlweise(angebot).raten > 0) return `${zahl(z.betrag)} C sofort`;
-  return zahlweiseText(z, zahl);
+  const dazu = angebot.gegenRueckkauf ? ` und ${rueckkaufSatz(angebot.gegenRueckkauf)}` : "";
+  if (z.raten === 0 && gebotZahlweise(angebot).raten > 0) return `${zahl(z.betrag)} C sofort${dazu}`;
+  return zahlweiseText(z, zahl) + dazu;
 }

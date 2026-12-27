@@ -23,6 +23,7 @@ import {
   z,
   type Sort,
   type Spalte,
+  letzteSpieltage,
 } from "@/app/foundation/bestenliste/teile";
 import { PlatzLegende } from "@/app/foundation/bestenliste/SpielerEwig";
 import { leereTeamPlaetze, teamMedaillenPunkte, zaehleTeamPlatz } from "@/lib/foundation/medaillen-punkte";
@@ -139,14 +140,14 @@ export default function SaisonTeams({ zeilen, disziplinen, zweiLigen, ownTeamId,
         <Kachel titel="Meiste Player Points" bild={wappen(pp)} wert={pp ? z(pp.saison.pp) : "–"} unter={pp ? <em>{pp.team.name}</em> : null} inhalt={top6(nachPp, "Meiste Player Points", (x) => z(x.saison.pp), "Beide Ligen.")} />
         <Kachel titel="Meiste Medaillenpunkte" bild={wappen(mp)} wert={mp ? z(mp.medaillenPunkte) : "–"} unter={mp ? <em>{mp.team.name}</em> : null} inhalt={top6(nachMp, "Meiste Medaillenpunkte", (x) => z(x.medaillenPunkte), "Platz je Disziplin, Stand heute. Gebucht wird am Saisonende.")} />
         <Kachel titel="Meiste Goldmedaillen" bild={gold && gold.plaetze.gold > 0 ? wappen(gold) : null} wert={gold && gold.plaetze.gold > 0 ? <>{gold.plaetze.gold} <small>×</small></> : "–"} unter={gold && gold.plaetze.gold > 0 ? <em>{gold.team.name}</em> : "noch keine"} inhalt={top6(nachGold.filter((x) => x.plaetze.gold > 0), "Goldmedaillen", (x) => `${x.plaetze.gold} ×`, "Stand heute.")} />
-        <Kachel titel="In Form" bild={wappen(form)} wert={form ? z(form.form) : "–"} unter={form ? <><em>{form.team.name}</em> · letzte {Math.min(3, gespielt)} Spieltage</> : null} inhalt={top6(nachForm, "Player Points der letzten 3 Spieltage", (x) => z(x.form))} />
+        <Kachel titel="In Form" bild={wappen(form)} wert={form ? z(form.form) : "–"} unter={form ? <><em>{form.team.name}</em> · {letzteSpieltage(Math.min(3, gespielt))}</> : null} inhalt={top6(nachForm, "Player Points der letzten 3 Spieltage", (x) => z(x.form))} />
         <Kachel titel={meine?.team.name ?? "Mein Team"} mein bild={wappen(meine)} wert={meine && meinPlatz ? <>{meinPlatz}. <small>{z(meine.saison.punkte, 0)} Pkt.</small></> : "–"} unter={meine ? `${zweiLigen ? `Liga ${meine.saison.liga} · ` : ""}${z(meineSpitze - meine.saison.punkte, 0)} Pkt. zur Spitze` : "ohne Wertung"} />
       </section>
       <div className="bl-haupt bl-haupt--teams">
       <section className="bl-tafel">
         <header>
           <h2>{zweiLigen ? `Tabelle Liga ${liga}` : "Tabelle"}</h2>
-          <small>Saison {saisonNr} · Stand heute, nach {gespielt} Spieltagen</small>
+          <small>Saison {saisonNr} · Stand heute, nach {gespielt} {gespielt === 1 ? "Spieltag" : "Spieltagen"}</small>
           <Chips<string>
             label="Wertung"
             wahl={["punkte", "pp", "mp"].includes(sort.k) ? sort.k : "punkte"}

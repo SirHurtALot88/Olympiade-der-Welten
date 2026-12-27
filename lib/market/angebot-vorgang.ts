@@ -46,6 +46,7 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { angebotLebt, angebotReserviert, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
+import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { auslandVertragVon, istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein, vereinsName } from "@/lib/market/ausland-direktkauf";
@@ -71,8 +72,11 @@ import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
+import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
 import { verhandlungInteressenAktivFuer } from "@/lib/resolve/verhandlung-interessen";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { klauselRueckkaufAktivFuer } from "@/lib/resolve/klausel-rueckkauf";
+import { loeseRueckkaufEin } from "@/lib/market/rueckkauf-vertrag";
 import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
 import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
 import { hatKlauseln, klauselnBegrenzen, klauselWertWort, type KlauselWertWort } from "@/lib/market/klauseln";
@@ -90,6 +94,8 @@ import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtig
 import { istGelistet } from "@/lib/market/transferliste";
 import { merkeAngebotVersuche } from "@/lib/market/angebot-versuche";
 import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
+import { klubHandelFortschreiben } from "@/lib/klub/klub-handel-folgen";
+import { kiGebotGesperrt, vorkaufHaelt } from "@/lib/klub/klub-handel-lesen";
 import { KI_KAEUFER, kiKaeuferEntscheidung } from "@/lib/market/ki-kaeufer";
 
 /** Je Kaeufer hoechstens so viele lebendige Angebote gleichzeitig. */
@@ -224,6 +230,7 @@ export type AngebotAnlegenGrund =
   | "verhandlung_gesperrt"
   | "unverkaeuflich"
   | "schon_verkauft"
+  | "abmachung"
   | FrischVerlaengertGrund;
 
 export type AngebotAnlegenErgebnis =
@@ -255,13 +262,17 @@ export function legeAngebotAn(
   const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
   if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === input.kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
+  // KLUB_GESPRAECH (KM5): ein KI-Klub hält seine Zusage; ein Mensch darf sie brechen (mit Warnung und Folge).
+  if (input.anbieterart === "ki" && kiGebotGesperrt(gameState, input.kaeuferTeamId, roster.teamId, input.playerId)) return { ok: false, grund: "abmachung" };
   if (istUnverkaeuflich(gameState, input.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   const frisch = frischVerlaengertGrund(gameState, input.playerId);
   if (frisch) return { ok: false, grund: frisch };
   // TRANSFER_GELD_SOFORT: fuer ihn ist schon Geld geflossen, er ist vergeben.
   if (spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
-  const betrag = runde(input.betrag);
+  // ZU_HABEN: für ein frisches Schnäppchen zahlt ein KI-Klub höchstens den Kaufpreis (keine Geldmaschine).
+  const vonKi = input.anbieterart === "ki";
+  const betrag = vonKi ? hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.betrag)) : runde(input.betrag);
   const marktwert = marktwertFuer(gameState, spieler);
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
   const restSaisons = roster.contractLength ?? 0;
@@ -285,7 +296,7 @@ export function legeAngebotAn(
   if (ratenPlan.dieseSaison > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
   if (!vorstandGibtAbloeseFrei(rechen, input.kaeuferTeamId, ratenPlan.dieseSaison)) return { ok: false, grund: "vorstand_budget" };
   // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus nur mit Stempel, in die erlaubte Form gebracht.
-  const klauseln = verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState)) : null;
+  const klauseln = verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState), klauselRueckkaufAktivFuer(gameState)) : null;
   // VERHANDLUNG-KLAUSELN (S8): erreicht das Gebot die Ausstiegsklausel des Spielers (alles sofort), ist es sofort angenommen, ohne Antwort des Verkaeufers.
   const klausel = roster.ausstiegsKlausel;
   const ausstieg = (verhandlungKlauselnAktiv(gameState) || ausstiegWirktOhneKlauselStempel(gameState)) && ausstiegGilt(gameState, roster) && klausel != null && betrag >= klausel.betrag - 1e-9 && ratenPlan.raten === 0;
@@ -303,8 +314,8 @@ export function legeAngebotAn(
     betrag,
     ...(ratenPlan.raten > 0 ? { raten: ratenPlan.raten, sofort: ratenPlan.sofort } : {}),
     ...(klauseln ? { klauseln } : {}),
-    ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiZahlung: runde(input.kiZahlung) } : {}),
-    ...(input.kiLernGrenze != null && input.kiLernGrenze > 0 ? { kiLernGrenze: runde(input.kiLernGrenze) } : {}),
+    ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiZahlung: hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.kiZahlung)) } : {}),
+    ...(input.kiLernGrenze != null && input.kiLernGrenze > 0 ? { kiLernGrenze: hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.kiLernGrenze)) } : {}),
     ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiVerlauf: [{ von: "kaeufer" as const, art: "gebot" as const, betrag }] } : {}),
     gestelltAm: jetzt(gameState),
     status: ausstieg ? "angenommen" : "offen",
@@ -330,7 +341,7 @@ export function ratenFuerAngebot(gameState: GameState, betrag: number, raten?: n
  * Gibt der Vorstand die Abloese frei? Dieselbe Rechnung wie die harte Sperre im Kaufweg (`kaufRahmen`, Kaeufe bis zum Pflichtkader nie gesperrt):
  * ein Angebot, das beim Wechsel am Vorstand scheitern muesste, wird gar nicht erst angenommen (Probe 20.12.: sonst scheiterten fast alle im Fenster).
  */
-function vorstandGibtAbloeseFrei(gameState: GameState, teamId: string, betrag: number): boolean {
+export function vorstandGibtAbloeseFrei(gameState: GameState, teamId: string, betrag: number): boolean {
   const rahmen = kaufRahmen(gameState, teamId);
   if (!rahmen.gedeckelt) return true;
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
@@ -404,7 +415,8 @@ export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: st
   if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
   // Beim Vermittler nur mit `verkaufsWege` und wenn der Klub weiss, was er hoechstens zahlt (Klubs unserer Ligen).
   if (angebot.vermittler && !(verkaufsWegeAktivFuer(gameState) && angebot.kiZahlung != null && kiKaeuferAktiv(gameState))) return { ok: false, grund: "nicht_mehr_offen" };
-  const gegen = runde(antwort.betrag);
+  // ZU_HABEN: mehr als den Kaufpreis fordert man von einem KI-Klub für ein frisches Schnäppchen nicht nach.
+  const gegen = angebot.anbieterart === "ki" ? hoechstensKaufpreis(gameState, verkaeuferTeamId, angebot.playerId, runde(antwort.betrag)) : runde(antwort.betrag);
   if (!Number.isFinite(gegen) || gegen <= angebot.betrag) return { ok: false, grund: "betrag_ungueltig" };
   // Ein Mensch fordert mehr bei gleicher Zahlweise (gleicher Sofortbetrag, gleiche Ratenzahl, hoehere Ratensumme).
   return aendere(
@@ -450,6 +462,8 @@ export function antworteAufGegenforderung(gameState: GameState, kaeuferTeamId: s
       grund: null,
       // ABSCHLUSS_BESTAETIGUNG: der Verkaeufer hat sein letztes Wort noch nicht gesagt, ein Mensch bestaetigt am Ende auch.
       gegenAngenommen: true,
+      // RUECKKAUF: verlangt die Gegenforderung das Recht, gehoert es mit der Zusage dazu.
+      ...(angebot.gegenRueckkauf ? { klauseln: { ...(angebot.klauseln ?? {}), rueckkauf: angebot.gegenRueckkauf }, gegenRueckkauf: null } : {}),
     }),
   );
 }
@@ -471,7 +485,7 @@ export function bessereAngebotNach(
   if (angebot.status !== "gegenforderung") return { ok: false, grund: "nicht_mehr_offen" };
   if (angebot.letztes) return { ok: false, grund: "letztes_angebot" };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
-  const betrag = runde(input.betrag);
+  const betrag = angebot.anbieterart === "ki" ? hoechstensKaufpreis(gameState, angebot.verkaeuferTeamId, angebot.playerId, runde(input.betrag)) : runde(input.betrag);
   const spieler = gameState.players.find((eintrag) => eintrag.id === angebot.playerId);
   const marktwert = spieler ? marktwertFuer(gameState, spieler) : 0;
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
@@ -489,10 +503,11 @@ export function bessereAngebotNach(
       raten: ratenPlan.raten > 0 ? ratenPlan.raten : null,
       reserviert: ratenPlan.dieseSaison,
       // VERHANDLUNG-KLAUSELN: ohne neue Angabe bleiben die Klauseln der letzten Runde; mit Angabe (auch leer) gilt die neue.
-      ...(input.klauseln !== undefined ? { klauseln: verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState)) : null } : {}),
+      ...(input.klauseln !== undefined ? { klauseln: verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState), klauselRueckkaufAktivFuer(gameState)) : null } : {}),
       gegenBetrag: null,
       gegenSofort: null,
       gegenRaten: null,
+      gegenRueckkauf: null,
       letztes: null,
       grund: null,
       runde: (angebot.runde ?? 1) + 1,
@@ -671,7 +686,7 @@ export function verhandlungsWunschFuer(
   const hinweis = kontext.neu ? vorliebeHinweis(kontext.vorliebe, kontext.lage === "geldnot", roster.teamId) : null;
   let klauselWorte: { weiterverkauf: KlauselWertWort | null; bonus: KlauselWertWort | null; spieltag: KlauselWertWort | null } | null = null;
   if (klauselnProbe && verhandlungKlauselnAktiv(gameState)) {
-    const probe = klauselnBegrenzen(klauselnProbe.klauseln, marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId)), einsatzBoniAktiv(gameState));
+    const probe = klauselnBegrenzen(klauselnProbe.klauseln, marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId)), einsatzBoniAktiv(gameState), klauselRueckkaufAktivFuer(gameState));
     const betrag = Number.isFinite(Number(klauselnProbe.betrag)) && Number(klauselnProbe.betrag) > 0 ? Number(klauselnProbe.betrag) : preis.richtpreis;
     const werte = klauselnWertFuer(gameState, { playerId, kaeuferTeamId, betrag, klauseln: probe });
     klauselWorte = {
@@ -891,6 +906,15 @@ export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVor
  * laeuft die Frist der Menschen, Vorgaenge fruehere Saisons und ein Ueberhang an erledigten fallen weg. Rein; dieselbe Referenz ohne Aenderung.
  */
 export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
+  // KLUB_GEDAECHTNIS (27.12.): was eben beantwortet wurde, merken sich die Manager; vor dem Kappen der erledigten Vorgänge.
+  // KLUB_GESPRAECH (KM5): gebrochene Zusagen, Vorkaufsrecht und Anrufe folgen danach auf demselben Stand.
+  return klubHandelFortschreiben(klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt)), {
+    abschluss: opt.abschluss,
+    legeAn: (stand, input) => legeAngebotAn(stand, input),
+  });
+}
+
+function verwalteOhneGedaechtnis(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
   const alle = gameState.seasonState.angebote ?? [];
   if (alle.length === 0) return gameState;
   const saison = gameState.season.id;
@@ -912,7 +936,7 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
       let beantwortet = false;
       if (!imKader) {
         angebot = mitStatus(angebot, gameState, "verfallen", { grund: "spieler_nicht_mehr_im_kader" });
-      } else if (angebot.status === "offen" && kiAntwortetFuer(gameState, angebot.verkaeuferTeamId)) {
+      } else if (angebot.status === "offen" && kiAntwortetFuer(gameState, angebot.verkaeuferTeamId) && !vorkaufHaelt(arbeit, angebot)) {
         beantwortet = true;
         const antwort = antwortDerVerkaeuferKi(arbeit, angebot, opt.saveId ?? null, kvCache);
         const verhandlung = antwort.geduld != null
@@ -1118,10 +1142,13 @@ export function fuehreAngeboteAus(input: {
   if (gepflegt !== save.gameState) input.persistence.saveSingleplayerState(input.saveId, gepflegt, { status: save.status });
   if (!fensterOffen(gepflegt)) return [];
 
+  // RUECKKAUF: das gezogene Recht verfaellt nicht am Saisonwechsel. Hat der Kaeufer bis dahin nicht mit dem Spieler gesprochen, nimmt dieser die Standardbedingungen.
+  const saisonwechsel = input.auslandFolgt === true || input.nurAusfuehren === true;
   const angenommene = sortiereAngebote(
-    (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen" && !spielerGespraechOffen(gepflegt, eintrag) && !angebotWartetAufBestaetigung(gepflegt, eintrag)),
+    (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen" && (!spielerGespraechOffen(gepflegt, eintrag) || (saisonwechsel && Boolean(eintrag.rueckkaufVertragId))) && !angebotWartetAufBestaetigung(gepflegt, eintrag)),
   );
   if (angenommene.length === 0) return [];
+  angenommene.sort((a, b) => Number(Boolean(b.rueckkaufVertragId)) - Number(Boolean(a.rueckkaufVertragId)));
   // TRANSFER_GELD_SOFORT: fuer wen schon Geld geflossen ist, der wechselt zuerst (Kaderplatz und Kasse gehoeren ihm).
   angenommene.sort((a, b) => Number(vorabOffen(gepflegt, "angebot", b.id) > 0) - Number(vorabOffen(gepflegt, "angebot", a.id) > 0));
 
@@ -1174,7 +1201,7 @@ export function fuehreAngeboteAus(input: {
   });
   input.persistence.saveSingleplayerState(
     input.saveId,
-    { ...merkeAngebotVersuche(ersetzeAngebote(stand.gameState, neueListe), neueListe), logs: [...stand.gameState.logs, ...zeilen] },
+    klubGedaechtnisFortschreiben({ ...merkeAngebotVersuche(ersetzeAngebote(stand.gameState, neueListe), neueListe), logs: [...stand.gameState.logs, ...zeilen] }),
     { status: stand.status },
   );
   return ergebnisse;
@@ -1377,6 +1404,8 @@ function fuehreEinsAus(
           }
         : {}),
       bypassSoldThisSeasonCooldown: true,
+      // RUECKKAUF: die Rueckkaufsperre macht genau fuer diese Klausel eine Ausnahme.
+      ...(aktuell.rueckkaufVertragId ? { allowRecentlySoldRebuyOverride: true } : {}),
       ...(bezahlt ? { vereinbart: true } : {}),
       ...(tausch.gehaltAbgang > 0 ? { tauschGehalt: tausch.gehaltAbgang } : {}),
       idempotencyKey: `${schluessel}:kauf`,
@@ -1447,6 +1476,10 @@ function fuehreEinsAus(
         const mitVertraegen = registriereKlauselVertraege(nach.gameState, aktuell, preis);
         if (mitVertraegen !== nach.gameState) input.persistence.saveSingleplayerState(input.saveId, mitVertraegen, { status: nach.status });
       }
+    }
+    if (aktuell.rueckkaufVertragId) {
+      const nach = input.persistence.getSaveById(input.saveId);
+      if (nach) input.persistence.saveSingleplayerState(input.saveId, loeseRueckkaufEin(nach.gameState, aktuell.rueckkaufVertragId), { status: nach.status });
     }
     // VERHANDLUNGSTISCH: zugesagter Gehaltszuschuss des Verkaeufers, je Spieltag bis Saisonende.
     if ((aktuell.tisch?.zuschussAnteil ?? 0) > 0) {

@@ -50,7 +50,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 import type { AbschlussSchritt } from "@/lib/season/abschluss-fortschritt";
-import { meldeAbschlussKind } from "@/lib/season/abschluss-kind-marke";
+import { beendeEntbehrlicheKinder, meldeAbschlussKind } from "@/lib/season/abschluss-kind-marke";
 import { merkeAbschluss, type AbschlussGrund } from "@/lib/season/abschluss-verlauf";
 import {
   ADVANCE_MATCHDAY_CONFIRM_TOKEN,
@@ -144,6 +144,8 @@ export function abschlussNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env): b
 function genugSpeicher(saveId: string): boolean {
   const noetig = { normal: MIN_FREI_MB_STANDARD, mitte: MIN_FREI_SAISONMITTE_MB_STANDARD, ende: MIN_FREI_SAISONENDE_MB_STANDARD };
   const noetigMb = zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", noetig[spieltagArt(saveId)]);
+  // Entbehrliche Rechnungen (Anzeige) weichen dem Abschluss.
+  beendeEntbehrlicheKinder();
   // Ist es knapp, räumt der Server erst seinen eigenen Abfall weg (speicher-frei-geben.ts).
   const freiMb = freierSpeicherMb(noetigMb);
   if (freiMb >= noetigMb) return true;
@@ -195,6 +197,7 @@ export function gebauteSchalter(): Record<string, string | undefined> {
     NEXT_PUBLIC_OLY_HOCKEY_MODUS: process.env.NEXT_PUBLIC_OLY_HOCKEY_MODUS,
     NEXT_PUBLIC_OLY_HOCKEY_ROLLEN: process.env.NEXT_PUBLIC_OLY_HOCKEY_ROLLEN,
     NEXT_PUBLIC_OLY_HOCKEY_TORWART: process.env.NEXT_PUBLIC_OLY_HOCKEY_TORWART,
+    NEXT_PUBLIC_OLY_ISPY_RUHE: process.env.NEXT_PUBLIC_OLY_ISPY_RUHE,
     NEXT_PUBLIC_OLY_KAMPF_REGEL: process.env.NEXT_PUBLIC_OLY_KAMPF_REGEL,
     NEXT_PUBLIC_OLY_KI_KERNSCHUTZ: process.env.NEXT_PUBLIC_OLY_KI_KERNSCHUTZ,
     NEXT_PUBLIC_OLY_KI_RESTGEHALT: process.env.NEXT_PUBLIC_OLY_KI_RESTGEHALT,

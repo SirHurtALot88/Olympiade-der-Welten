@@ -34,7 +34,7 @@ const vorzeichen = (wert: number) => `${wert > 0 ? "+ " : wert < 0 ? "− " : ""
 
 function Logo({ klub, gameState }: { klub: InteresseKlub; gameState: GameState }) {
   const url = klub.ausland ? null : getTeamLogoBrowserUrl(klub.teamId, gameState.teams.find((t) => t.teamId === klub.teamId)?.logoPath);
-  const kuerzel = <i className="kein-logo" aria-hidden="true">{klub.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}</i>;
+  const kuerzel = <i className="kein-logo" aria-hidden="true">{klub.name.split(/\s+/).filter((w) => !w.startsWith("(")).map((w) => w[0]).join("").slice(0, 3)}</i>;
   return <OptimizedMediaImage className="klub-logo" src={url} alt="" fallback={kuerzel} />;
 }
 

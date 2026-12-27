@@ -29,7 +29,7 @@ export default function DraftGeldZeile({ lage, kandidat, gameState, teamId }: { 
   const gehaltTon = lage.gehalt > lage.line1 || lage.gehalt > lage.einnahmen || (wunsch?.ueber ?? 0) > 0 ? "minus" : luft < 0 ? "gold" : "plus";
   return (
     <div className="dgz" data-testid="draft-geld-zeile">
-      <div title={wunsch ? wunsch.warnung ?? "Summe der Jahresgehälter deines Kaders. Der Wunsch des Vorstands richtet sich danach, was sich trägt, und nach der geschätzten 1. Apron-Linie. Eine harte Grenze ist er in Saison 1 nicht." : "Summe der Jahresgehälter deines Kaders. Empfohlen ist der kleinste Wert aus dem, was sich trägt, der geschätzten 1. Apron-Linie und dem, was der Vorstand höchstens freigibt."}>
+      <div title={wunsch ? wunsch.warnung ?? "Summe der Jahresgehälter deines Kaders. Der Wunsch des Vorstands richtet sich danach, was sich trägt, und nach dem geschätzten 1st Apron. Eine harte Grenze ist er in Saison 1 nicht." : "Summe der Jahresgehälter deines Kaders. Empfohlen ist der kleinste Wert aus dem, was sich trägt, dem geschätzten 1st Apron und dem, was der Vorstand höchstens freigibt."}>
         <span>Dein Gehalt</span>
         <b className={gehaltTon} data-testid="draft-geld-gehalt">{f1(lage.gehalt)} C</b>
         <small data-testid="draft-geld-wunsch-stand">{wunsch ? (wunsch.ueber > 0 ? `⚠ ${f1(wunsch.ueber)} über dem Wunsch` : `noch ${f1(wunsch.frei)} bis zum Wunsch`) : luft >= 0 ? `noch ${f1(luft)} bis empfohlen` : `${f1(-luft)} über empfohlen`}</small>
@@ -40,9 +40,9 @@ export default function DraftGeldZeile({ lage, kandidat, gameState, teamId }: { 
         <small>{wunsch ? `Wunsch des Vorstands: höchstens ${f1(wunsch.wunsch)}` : `empfohlen ${f1(lage.empfohlen)} · höchstens ${f1(lage.hoechstens)}`}</small>
       </div>
       <div title="Die Linien stehen erst nach dem Draft fest. Geschätzt aus den bisherigen Picks und den Restkassen aller Klubs deiner Liga; die Spanne wird mit jedem Pick enger.">
-        <span>1. Apron{s ? " geschätzt" : ""}</span>
+        <span>1st Apron{s ? " geschätzt" : ""}</span>
         <b data-testid="draft-geld-apron">{s ? `${s.line1Von}–${s.line1Bis}` : f1(lage.line1)} C</b>
-        <small>2. Linie {s ? `${s.line2Von}–${s.line2Bis}` : f1(lage.line2)}</small>
+        <small>2nd Apron {s ? `${s.line2Von}–${s.line2Bis}` : f1(lage.line2)}</small>
       </div>
       <div
         className="breit"

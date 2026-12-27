@@ -5,7 +5,9 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { interessePreisFuer, verkaufswertHeute, type InteresseKlub } from "@/lib/market/interesse";
+import { interessePreisFuer, interesseZahlen, verkaufswertHeute, type InteresseKlub, type InteresseLage } from "@/lib/market/interesse";
+import { interesseAufschlag } from "@/lib/market/interesse-aufschlag";
+import { vermittlerBieterZeilen } from "@/lib/market/vermittler-ansicht";
 import { gueltigerWunschpreis, listenEintragFuer } from "@/lib/market/transferliste";
 import { interesseStufenAktivFuer } from "@/lib/resolve/interesse-stufen";
 import { pronomen } from "@/lib/text/pronomen";
@@ -31,6 +33,14 @@ const zahlwort = (n: number) => ZAHLWORT[n] ?? String(n);
 const r1 = (wert: number) => Math.round(wert * 10) / 10;
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
+/** Wer beim Vermittler bietet, steht auf der Seite unter „Bietet“ und zählt als ernster Klub: Mitte, Forderung und rechte Spalte sagen dasselbe. */
+function mitVermittlerBietern(gameState: GameState, teamId: string, playerId: string, lage: InteresseLage): InteresseLage {
+  const bieter = vermittlerBieterZeilen(gameState, teamId, playerId);
+  if (bieter.length === 0) return lage;
+  const neu: InteresseKlub[] = bieter.map((b) => ({ teamId: b.teamId, name: b.name, ausland: b.ausland, stufe: "bietet", grund: b.gewinnt ? "haben das höchste Angebot auf dem Tisch." : "haben beim Vermittler mitgeboten." }));
+  return { ...lage, klubs: [...neu, ...lage.klubs.filter((k) => !bieter.some((b) => b.teamId === k.teamId))] };
+}
+
 export function interesseAnsichtFuer(gameState: GameState, teamId: string, playerId: string): InteresseAnsicht | null {
   if (!interesseStufenAktivFuer(gameState)) return null;
   const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
@@ -38,7 +48,9 @@ export function interesseAnsichtFuer(gameState: GameState, teamId: string, playe
   if (!eintrag || !spieler) return null;
   const marktwert = r2(marktwertFuer(gameState, spieler));
   const verkaufswert = verkaufswertHeute(gameState, playerId);
-  const { lage, zahlen, aufschlag } = interessePreisFuer(gameState, { playerId, besitzerTeamId: teamId }, verkaufswert);
+  const lage = mitVermittlerBietern(gameState, teamId, playerId, interessePreisFuer(gameState, { playerId, besitzerTeamId: teamId }, verkaufswert).lage);
+  const zahlen = interesseZahlen(lage);
+  const aufschlag = interesseAufschlag(zahlen);
   const wunschpreis = gueltigerWunschpreis(listenEintragFuer(gameState, teamId, playerId)?.wunschpreis);
   const zeilen: InteresseZeile[] = [{ art: "marktwert", label: `Marktwert (${pronomen(spieler).sein("e")} Leistung)`, betrag: marktwert, prozent: null }];
   if (verkaufswert != null && marktwert > 0 && Math.abs(verkaufswert / marktwert - 1) >= 0.005) {

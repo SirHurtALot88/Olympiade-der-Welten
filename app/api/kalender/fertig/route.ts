@@ -12,6 +12,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 import { kiKaufVorSpieltag } from "@/lib/season/ki-kauf-vor-spieltag";
 import { kalenderHaltStand, meldeKalenderFertig } from "@/lib/season/kalender-halt";
 import { beginneLauf, LAEUFT_SCHON, laeuftSchon, wochenLaufSchluessel } from "@/lib/season/laufende-laeufe";
+import { holeWinterDurchgangNach } from "@/lib/season/winterpause-wirkung";
 import { fuehreWochenWirkungAus } from "@/lib/season/wochen-wirkungen";
 
 type FertigBody = {
@@ -71,6 +72,8 @@ export async function POST(request: Request) {
     }
 
     const persistence = createPersistenceService();
+    // Blieb der Durchgang der vorigen Winterwoche liegen (Neustart), kommt er vor der nächsten Woche.
+    holeWinterDurchgangNach(saveId, persistence);
     const save = persistence.getSaveById(saveId);
     if (!save) return NextResponse.json({ ok: false, reason: "save_not_found", meldung: "Spielstand nicht gefunden." }, { status: 404 });
 

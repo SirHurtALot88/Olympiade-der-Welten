@@ -22,6 +22,7 @@
  *
  * Rein, synchron, ohne node:-Importe (laeuft auch im Browser).
  */
+import { ispyRuheAktivFuer } from "@/lib/resolve/ispy-ruhe";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -200,7 +201,7 @@ const FAKTOREN = (dauerWertFaktorJson as { faktoren: Record<string, Record<strin
  * TENNIS-NEU2 (07.12., docs/design/tennis-rho-sym-07-12.md): unter "neu2" staucht der Motor den Wurf je Ballwechsel (`wurfStreuung`), unter "neu" nicht.
  * Die Roh-Verteilung unterscheidet sich, deshalb traegt "neu2" einen eigenen Faktor ("tennis-neu2": "alt" gegen "neu2"); "tennis" bleibt "alt" gegen "neu".
  */
-export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "breaking", "breaking-gauntlet", "tennis-neu2", "tdm-respawn"] as const;
+export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "i-spy-ruhe", "breaking", "breaking-gauntlet", "tennis-neu2", "tdm-respawn"] as const;
 
 /** Die Faktoren, mit denen die Anker der alten Blockzahl auf die Blockzahl nach k skaliert werden; `null` = nichts zu skalieren. */
 export function dauerWertFaktor(d: string, k: number | null | undefined): DauerWertFaktor | null {
@@ -224,6 +225,8 @@ export function dauerWertFaktorFuer(
     const fr = dauerWertFaktor("tdm-respawn", k);
     return fr ? { ...fr, marge: 1 } : null;
   }
+  // ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): die ruhige Schatzsuche bucht viel kleinere Roh-Summen, eigene Quantil-Abbildung.
+  if (d === "i-spy" && ispyRuheAktivFuer(gameState as Parameters<typeof ispyRuheAktivFuer>[0], matchdayId)) return dauerWertFaktor("i-spy-ruhe", k);
   if (!d || !dauerWirksam(gameState, d, matchdayId)) return null;
   const schluessel = d === "breaking" && breakingFormatFuer(gameState as Parameters<typeof breakingFormatFuer>[0], matchdayId) === "gauntlet" ? "breaking-gauntlet"
     : d === "tennis" && dauerRegelFuer(gameState, matchdayId) === "neu2" ? "tennis-neu2" : d;

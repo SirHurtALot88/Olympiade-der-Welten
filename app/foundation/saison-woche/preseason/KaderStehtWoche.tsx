@@ -30,6 +30,7 @@ import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
 import { pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
 import { gewaehltesAushaengeschild, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { marketingBotschafterKandidaten } from "@/lib/marketing/marketing-team";
+import { sponsorZielMitBotschafter } from "@/lib/sponsors/sponsor-topf-buchung";
 import { gespeicherterKapitaen, KAPITAEN_AUTO_QUELLE, kapitaensProfilVon, kapitaensVizeVorschlag, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
 import { KAPITAENS_ROLLEN_NAME, KAPITAENS_WIRKUNGEN } from "@/lib/morale/kapitaens-profil-rechner";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
@@ -52,8 +53,11 @@ function kandidatenFuerBinde(gameState: GameState, teamId: string): Player[] {
   const zweiter = kapitaensVorschlag(gameState, teamId, { ohneSpielerId: erster.kapitaen.id });
   const gewaehlt = gespeicherterKapitaen(gameState, teamId)?.playerId;
   const gewaehltSpieler = gewaehlt ? gameState.players.find((p) => p.id === gewaehlt) : null;
-  const liste = [erster.kapitaen, erster.vize, zweiter?.kapitaen, zweiter?.vize, gewaehltSpieler].filter((p): p is Player => Boolean(p));
-  return [...new Map(liste.map((p) => [p.id, p])).values()].slice(0, 3);
+  const liste = [erster.kapitaen, erster.vize, zweiter?.kapitaen, zweiter?.vize].filter((p): p is Player => Boolean(p));
+  const drei = [...new Map(liste.map((p) => [p.id, p])).values()].slice(0, 3);
+  // Wer die Binde hat, steht immer unter den dreien, sonst wäre keine Karte markiert.
+  if (gewaehltSpieler && !drei.some((p) => p.id === gewaehltSpieler.id)) drei.splice(Math.min(drei.length, 2), 1, gewaehltSpieler);
+  return drei;
 }
 
 export default function KaderStehtWoche(props: WochenSeitenProps) {
@@ -67,7 +71,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
   const karten = useMemo(() => kandidatenFuerBinde(gameState, teamId), [gameState, teamId]);
   const vorschlag = useMemo(() => kapitaensVorschlag(gameState, teamId), [gameState, teamId]);
   const eigeneWahl = gespeicherterKapitaen(gameState, teamId);
-  const gewaehlt = eigeneWahl && eigeneWahl.source !== KAPITAEN_AUTO_QUELLE ? eigeneWahl.playerId : null;
+  // Solange die Wahl offen ist, zählt nur eine eigene (nicht der automatisch eingetragene Vorschlag); sonst steht fest, wer sie trägt.
+  const gewaehlt = eigeneWahl && (binde !== "offen" || eigeneWahl.source !== KAPITAEN_AUTO_QUELLE) ? eigeneWahl.playerId : null;
   const dauerkarte = holeArenaStand(gameState, teamId).dauerkarten;
   const kartenVorschlag = saisonstartEmpfehlung(gameState, teamId, "dauerkarten");
   const gesichtWahl = gewaehltesAushaengeschild(gameState, teamId)?.playerId ?? null;
@@ -78,6 +83,12 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
     const alle = marketingBotschafterKandidaten(gameState, teamId);
     return [...alle].sort((a, b) => Number(b.playerId === gesichtTipp) - Number(a.playerId === gesichtTipp) || b.zusatz - a.zusatz).slice(0, 3);
   }, [gameState, teamId, gesichtTipp]);
+  // Die Zahl eines Sponsorziels „Markenbotschafter auf Platz X“ hängt an der Wahl: sie steht vor dem Klick bei jedem Kandidaten.
+  const gesichtZiele = useMemo(
+    () => new Map(gesichter.map((k) => [k.playerId, sponsorZielMitBotschafter(gameState, teamId, k.playerId)?.dann ?? null])),
+    [gameState, teamId, gesichter],
+  );
+  const zeigtZiel = [...gesichtZiele.values()].some((z) => z != null);
   const spielerVon = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
   const kader = gameState.rosters.filter((r) => r.teamId === teamId).map((r) => spielerVon.get(r.playerId)).filter((p): p is Player => Boolean(p));
   const haeufigster = TRAINING.map((t) => t.modus).sort((a, b) => kader.filter((p) => (p.trainingMode ?? "mittel") === b).length - kader.filter((p) => (p.trainingMode ?? "mittel") === a).length)[0]!;
@@ -260,7 +271,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                 >
                   <OptimizedMediaImage className="dpre-portrait" src={portraet(spieler.id)} alt={spieler.name} fallbackLabel={spieler.name} />
                   <span>
-                    {vorschlag?.kapitaen.id === spieler.id ? <em>Vorschlag</em> : null}
+                    {gewaehlt === spieler.id ? <em>✓ Kapitän</em> : vorschlag?.kapitaen.id === spieler.id ? <em>Vorschlag</em> : null}
                     <b>{spieler.name}</b>
                     <small>{gut ? `${gut.charAt(0).toUpperCase()}${gut.slice(1)}` : KAPITAENS_ROLLEN_NAME[profil.rolle]}</small>
                   </span>
@@ -347,11 +358,12 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                     >
                       <OptimizedMediaImage className="dpre-portrait" src={portraet(k.playerId)} alt="" fallbackLabel="" />
                       <b>{spielerVon.get(k.playerId)?.name ?? k.playerId}</b>
+                      {gesichtZiele.get(k.playerId) != null ? <small>Ziel Platz {gesichtZiele.get(k.playerId)}</small> : null}
                     </button>
                   ))}
                 </div>
                 <p className="dpre-hinweis">
-                  {gesichtSperre.ok ? "Wirbt für euch und lockt Fans." : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
+                  {gesichtSperre.ok ? (zeigtZiel ? "Sponsorziel: Euer Gesicht muss diesen Platz unter allen Spielern eurer Liga erreichen, gezählt nach PP der Saison." : "Wirbt für euch und lockt Fans.") : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
                 </p>
               </>
             )}

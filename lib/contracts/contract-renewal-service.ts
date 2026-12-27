@@ -1,4 +1,5 @@
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
+import { beendeLeihenZumSaisonende } from "@/lib/leihe/leihe";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
@@ -1861,11 +1862,18 @@ export type SeasonEndContractTickComputation = {
  * token-geprüften Apply (applySeasonEndContractTick, Route/Sim) als auch vom echten Saisonübergang
  * (buildNextSeasonGameState) genutzt, damit Verträge im echten Spiel wirklich altern — GENAU EINMAL.
  */
+function mitBeendetenLeihen(save: PersistedSaveGame): PersistedSaveGame {
+  const gameState = beendeLeihenZumSaisonende(save.gameState);
+  return gameState === save.gameState ? save : { ...save, gameState };
+}
+
 export function computeSeasonEndContractTick(
-  save: PersistedSaveGame,
+  eingang: PersistedSaveGame,
   previewOverride?: ContractSeasonEndPreview,
   optionen?: SeasonEndContractTickOptionen,
 ): SeasonEndContractTickComputation {
+  // LEIHE (KM6): vor den Vertraegen enden alle Leihen (die Gehaelter hat die Abrechnung schon gebucht).
+  const save = hasSeasonEndContractTickApplied(eingang.gameState) ? eingang : mitBeendetenLeihen(eingang);
   if (hasSeasonEndContractTickApplied(save.gameState)) {
     return {
       gameState: save.gameState,
@@ -2540,6 +2548,7 @@ export function previewContractRenewalAction(input: {
     !renewalEligible ? "renewal_only_allowed_at_contract_end" : null,
     !releaseEligible ? "release_only_allowed_at_expired_contract" : null,
     input.action === "release" && istUnverkaeuflich(input.save.gameState, input.playerId) ? "unverkaeuflich" : null,
+    rosterEntry?.leihe ? "spieler_nur_geliehen" : null,
     input.action === "renew" && istFreigegeben(input.save.gameState, rosterEntry) ? "vertrag_freigegeben" : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als

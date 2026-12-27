@@ -812,8 +812,8 @@ export default function VerhandlungsTisch(props: TischProps) {
     const linie2 = prognose?.line2 ?? apron?.linie2 ?? null;
     const stehtBei = apron && !prognose ? ` Heute zählen ${betragC(apron.basis)}: ${APRON_ZONE_TEXT[apron.zone]}.` : "";
     const hinweis = `Apron-Linien von heute, am Median der Liga; darüber kostet es eine Abgabe. Sie wandern mit den Gehältern der Liga.${stehtBei}`;
-    if (linie1 != null && linie1 > 0) verlaufLinien.push({ art: "apron1", wert: linie1, name: "Apron 1", hinweis });
-    if (linie2 != null && linie2 > 0) verlaufLinien.push({ art: "apron2", wert: linie2, name: "Apron 2", hinweis });
+    if (linie1 != null && linie1 > 0) verlaufLinien.push({ art: "apron1", wert: linie1, name: "1st Apron", hinweis });
+    if (linie2 != null && linie2 > 0) verlaufLinien.push({ art: "apron2", wert: linie2, name: "2nd Apron", hinweis });
   }
   // Nach einem Abbruch beim Draft-Pick gibt es nichts mehr zu verhandeln.
   const abgebrochen = modus === "kauf" && Boolean(props.draftPick) && Boolean(stand?.blocking.includes("spieler_abgesagt"));
@@ -1220,8 +1220,10 @@ export default function VerhandlungsTisch(props: TischProps) {
                     ) : null}
                   </div>
                   {stand?.inSaison ? (
-                    <div className="hin a" data-testid="tisch-in-saison">
-                      Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonNummer != null ? `, Vertrag ${bisEinschlText(stand.inSaison.endSaisonNummer)}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
+                    <div className="hin a" data-testid="tisch-in-saison" title="Das neue Gehalt zählt nur ab diesem Spieltag. Die Jahre danach stehen unter „Gehalt je Saison der Laufzeit“.">
+                      <div>Gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonNummer != null ? `, Vertrag ${bisEinschlText(stand.inSaison.endSaisonNummer)}` : ""}.</div>
+                      <div>Bisher je Saison: {betragC(stand.inSaison.altesGehaltSaison)} ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag)</div>
+                      <div>Neu in dieser Saison: {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag)</div>
                     </div>
                   ) : (
                     <div className="hin">{stand?.frueh ? `Ohne Verlängerung läuft ${pr.sein()} Vertrag einfach weiter${stand.frueh.endSaisonNummer != null ? ` (${bisEinschlText(stand.frueh.endSaisonNummer)})` : ""}.` : `Ohne Verlängerung endet der Vertrag nach dieser Saison; ${name} geht dann${vkWeg ? " ablösefrei" : ""}.`}</div>
