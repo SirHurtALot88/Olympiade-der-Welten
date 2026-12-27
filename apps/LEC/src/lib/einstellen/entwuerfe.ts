@@ -5,8 +5,11 @@ import { baueTitel, TITEL_MAX, type Auflage } from "./einstellen";
 import { getAccessToken, EbayError } from "../ebay/oauth";
 import { holeVorlage, ladeFotoHoch, merkmaleFuerAngebot, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
-import { TRADING_URL, tradingHeaders } from "../ebay/trading";
+import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
+import { doppeltMeldung, findeAktiveDoppelte } from "./doppelt";
 import { checkAck } from "../ebay/vatTest";
+import { BillbeeClient } from "../billbee/client";
+import { loadBillbeeConfig } from "../billbee/credentials";
 import type { CardCondition } from "../market/condition";
 import { STANDARD_BESCHREIBUNG_HTML } from "./beschreibung";
 
@@ -40,6 +43,8 @@ export interface NeuerEntwurf {
   fotoBase64?: string;
   fotoMime?: string;
   cm?: KarteIn["cm"];
+  /** Bestehenden LEC-Artikel fortführen (neue eBay-Nummer dort hinterlegen). Fehlt die Angabe und gibt es genau einen passenden alten Artikel, wird er vorbelegt. */
+  verknuepfArtikelId?: string;
 }
 
 const auflageText = (a: string): Auflage => (a === "Unlimited" || a === "Limitiert" ? a : "1st");
@@ -116,8 +121,11 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     // Aus der alten privaten Sammlung (kein Display-Set): § 25a, ohne EK (Chris 27.12.: kein Wert je Karte; „sicherheitshalber alle auf 19 %“). 19 % ist der Standard, § 25a nur mit bekanntem EK (z. B. Dreireich-Riss). Kein Fehler, nur Hinweis; EK wird nie geschätzt.
     const steuerUnsicher: string[] = [];
     if (!display && !ekBekannt) hinweise.push("EK fehlt, aus privater Sammlung (kein Einkaufspreis je Karte). Vorerst 19 %; später evtl. gesammelt auf § 25a umstellen, falls der Steuerberater zustimmt.");
+    const schonDaListe = (r.schonDa as { id: string }[] | undefined) ?? [];
+    const verknuepf = k.verknuepfArtikelId && schonDaListe.some((a) => a.id === k.verknuepfArtikelId) ? k.verknuepfArtikelId : schonDaListe.length === 1 ? schonDaListe[0].id : null;
     const e = await prisma.einstellEntwurf.create({
       data: {
+        verknuepfArtikelId: verknuepf,
         status: "entwurf",
         code: String(r.code),
         name: String(r.name),
@@ -159,6 +167,8 @@ export interface Aenderung {
   ek?: number | null;
   shopKategorie?: string | null;
   beschreibung?: string | null;
+  /** Bestehenden Artikel fortführen (Id) oder null = neuer Artikel. */
+  verknuepfArtikelId?: string | null;
   /** Titel aus den Feldern neu bauen. */
   titelNeu?: boolean;
 }
@@ -192,6 +202,13 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
   if (a.steuersatz !== undefined) {
     if (a.steuersatz !== "19" && a.steuersatz !== "keine") return { ok: false, meldung: "Steuersatz: 19 oder keine." };
     data.steuersatz = a.steuersatz;
+  }
+  if (a.verknuepfArtikelId !== undefined) {
+    if (a.verknuepfArtikelId !== null) {
+      const art = await prisma.article.findUnique({ where: { id: a.verknuepfArtikelId }, select: { id: true } });
+      if (!art) return { ok: false, meldung: "Artikel zum Verknüpfen nicht gefunden." };
+    }
+    data.verknuepfArtikelId = a.verknuepfArtikelId;
   }
   if (a.ek !== undefined) {
     if (a.ek !== null && (!Number.isFinite(a.ek) || a.ek <= 0 || a.ek > 5000)) return { ok: false, meldung: "EK muss größer als 0 sein (oder leer)." };
@@ -267,6 +284,34 @@ async function shopKategorieId(token: string, titel: string, vorgabe: string | n
   return { id: parseStoreKategorienBaum(xml).get(pfad) ?? null, pfad };
 }
 
+/** SKU des Billbee-Artikels zu einem LEC-Artikel (nur lesen). Ohne Billbee-Verknüpfung null; ist Billbee nicht lesbar, wird abgebrochen statt einen Doppelartikel zu riskieren. */
+async function billbeeSkuVon(prisma: PrismaClient, articleId: string): Promise<string | null> {
+  const art = await prisma.article.findUnique({ where: { id: articleId }, select: { billbeeId: true } });
+  if (!art?.billbeeId) return null;
+  const { config } = await loadBillbeeConfig(prisma);
+  if (!config) throw new EbayError("Billbee ist in LEC nicht eingerichtet: die SKU des bestehenden Artikels ist nicht lesbar.");
+  try {
+    const res = await new BillbeeClient(config, { maxRetries: 1 }).get<Record<string, unknown>>(`/products/${encodeURIComponent(art.billbeeId)}`, { lookupBy: "id" });
+    const sku = String(((res?.Data ?? {}) as Record<string, unknown>).SKU ?? "").trim();
+    if (!sku) throw new Error("Billbee-Artikel hat keine SKU");
+    return sku;
+  } catch (e) {
+    throw new EbayError(`SKU des bestehenden Billbee-Artikels nicht lesbar (${msg(e)}). Aus Sicherheit vor einem Doppelartikel wird nichts eingestellt.`);
+  }
+}
+
+/**
+ * Nach dem Einstellen: die neue eBay-Nummer am bestehenden LEC-Artikel hinterlegen, damit Verkäufe und Historie dort weiterlaufen.
+ * ebayPrice wird gesetzt, weil der Billbee-Abgleich eine eBay-Nummer nur bei Artikeln ohne ebayPrice einträgt (er trennt die Verknüpfung nicht wieder);
+ * der eBay-Abgleich ordnet Angebote zuerst über die Nummer zu. Der Artikel wird wieder sichtbar (nicht ausgeblendet, nicht zum Auslisten markiert).
+ */
+export async function verknuepfeArtikel(prisma: PrismaClient, articleId: string, itemId: string, preis: number, now: Date): Promise<void> {
+  await prisma.article.update({
+    where: { id: articleId },
+    data: { ebayItemId: itemId, ebayPrice: preis, ebaySalePrice: null, ebayPriceAt: now, ebayActive: true, ebayEndedAt: null, ebayListedAt: now, hidden: false, delistMarkedAt: null },
+  });
+}
+
 interface Vorbereitet {
   vorlage: Vorlage;
   daten: AngebotsDaten;
@@ -292,6 +337,7 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
   if (!r.artikelmerkmale) throw new EbayError("Artikelmerkmale nicht berechenbar (Set-Code prüfen).");
   const { gesetzt, ohneWert } = merkmaleFuerAngebot(vorlage, r.artikelmerkmale);
   const shop = await shopKategorieId(token, e.titel, e.shopKategorie, fetchFn);
+  const sku = e.verknuepfArtikelId ? await billbeeSkuVon(prisma, e.verknuepfArtikelId) : null;
   return {
     vorlage,
     token,
@@ -307,6 +353,7 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
       steuersatz: e.steuersatz === "keine" ? "keine" : "19",
       shopKategorieId: shop.id,
       merkmale: gesetzt,
+      sku,
       uuid: uuidFuer(e.id),
     },
   };
@@ -326,6 +373,8 @@ export async function pruefeEntwurf(prisma: PrismaClient, id: string, fetchFn: F
   if (f) return { ok: false, meldung: f };
   try {
     const b = await bereite(prisma, id, fetchFn, now, true);
+    const doppelt = findeAktiveDoppelte(await fetchActiveListings(b.token, fetchFn), e);
+    if (doppelt.length) throw new EbayError(doppeltMeldung(doppelt));
     if (!b.daten.shopKategorieId && b.pfad) throw new EbayError(`Shop-Kategorie „${b.pfad}“ gibt es im eBay-Shop nicht (im Cockpit anlegen oder einen anderen Pfad wählen).`);
     const p = await pruefeAngebot(b.token, b.vorlage, b.daten, fetchFn);
     const frisch = await prisma.einstellEntwurf.findUniqueOrThrow({ where: { id } });
@@ -378,10 +427,22 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   try {
     const b = await bereite(prisma, id, fetchFn, now, false);
     if (!b.daten.bildUrl) throw new EbayError("Foto fehlt: bitte erst prüfen.");
+    // Frische Prüfung direkt vor dem Einstellen: ist die Karte inzwischen bei eBay aktiv (auch von Hand eingestellt), wird gesperrt.
+    const doppelt = findeAktiveDoppelte(await fetchActiveListings(b.token, fetchFn), e);
+    if (doppelt.length) throw new EbayError(doppeltMeldung(doppelt));
     if (!b.daten.shopKategorieId && b.pfad) throw new EbayError(`Shop-Kategorie „${b.pfad}“ nicht gefunden.`);
     const r = await stelleEin(b.token, b.vorlage, b.daten, fetchFn);
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "gesendet", ebayItemId: r.itemId, gesendetAt: now, fehler: null } });
-    return { ok: true, itemId: r.itemId, meldung: r.schonAngelegt ? "Das Angebot war bei eBay schon angelegt." : undefined };
+    let hinweis = r.schonAngelegt ? "Das Angebot war bei eBay schon angelegt." : undefined;
+    if (e.verknuepfArtikelId) {
+      try {
+        await verknuepfeArtikel(prisma, e.verknuepfArtikelId, r.itemId, e.preis, now);
+        hinweis = `${hinweis ? `${hinweis} ` : ""}Neue eBay-Nummer am bestehenden Artikel hinterlegt.`;
+      } catch (err) {
+        hinweis = `Eingestellt, aber die Verknüpfung mit dem alten Artikel ist fehlgeschlagen (${msg(err)}). Bitte melden.`;
+      }
+    }
+    return { ok: true, itemId: r.itemId, meldung: hinweis };
   } catch (err) {
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "fehler", fehler: msg(err), pruefStand: null } });
     return { ok: false, meldung: msg(err) };

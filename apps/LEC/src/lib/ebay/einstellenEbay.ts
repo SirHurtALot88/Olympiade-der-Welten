@@ -175,6 +175,8 @@ export interface AngebotsDaten {
   steuersatz: "19" | "keine";
   shopKategorieId: string | null;
   merkmale: { name: string; wert: MerkmalWert }[];
+  /** SKU des bestehenden Billbee-Artikels (damit Billbee das Angebot dem Artikel zuordnet, kein Doppelartikel). */
+  sku?: string | null;
   /** Idempotenzschlüssel (32 Hexzeichen): eBay legt dasselbe Angebot nie zweimal an. */
   uuid: string;
 }
@@ -222,6 +224,7 @@ export function buildAddItem(v: Vorlage, d: AngebotsDaten, verify: boolean): str
     <BestOfferDetails><BestOfferEnabled>false</BestOfferEnabled></BestOfferDetails>
     ${vat}
     ${shop}
+    ${d.sku ? `<SKU>${xmlEsc(d.sku)}</SKU>` : ""}
     <UUID>${xmlEsc(d.uuid)}</UUID>
   </Item>
 </${call}Request>`;

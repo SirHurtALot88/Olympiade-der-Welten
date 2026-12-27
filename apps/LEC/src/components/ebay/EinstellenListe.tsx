@@ -17,6 +17,7 @@ export interface EntwurfAnsicht {
   steuersatz: string;
   ek: number | null;
   hatFoto: boolean;
+  verknuepfArtikelId: string | null;
   hinweise: string[];
   unsicher: string[];
   schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; grund?: string }[];
@@ -64,15 +65,16 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   const [steuersatz, setSteuersatz] = useState(e.steuersatz);
   const [ek, setEk] = useState(e.ek != null ? String(e.ek).replace(".", ",") : "");
   const [trotzdem, setTrotzdem] = useState(false);
+  const [verknuepf, setVerknuepf] = useState<string>(e.verknuepfArtikelId ?? "");
   const [bestaetigen, setBestaetigen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
-  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || (verknuepf || null) !== e.verknuepfArtikelId || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.map((f) => FELDNAMEN[f] ?? f);
 
   async function speichern(): Promise<boolean> {
-    const body: Record<string, unknown> = { titel, preis: Number(preis.replace(",", ".")), menge: Number(menge), zustand, steuersatz, seltenheit: seltenheit || null, ek: ek.trim() === "" ? null : Number(ek.replace(",", ".")) };
+    const body: Record<string, unknown> = { titel, preis: Number(preis.replace(",", ".")), menge: Number(menge), zustand, steuersatz, seltenheit: seltenheit || null, verknuepfArtikelId: verknuepf || null, ek: ek.trim() === "" ? null : Number(ek.replace(",", ".")) };
     if (zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "")) delete body.titel;
     if (titel !== e.titel) body.titel = titel;
     const res = await fetch(`/api/einstellen/entwuerfe/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -177,6 +179,17 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
         {e.schonDa.length > 0 && (
           <div className="bst-note">
             Gibt es schon: {e.schonDa.map((a) => `${a.titel} (Bestand ${a.bestand}${a.aktiv ? "" : ", nicht aktiv"})`).join("; ")}. Besser die Menge am bestehenden Artikel erhöhen.
+            <div>
+              Verkäufe weiterführen am alten Artikel (gleiche SKU, neue eBay-Nummer wird dort hinterlegt):
+              {e.schonDa.map((a) => (
+                <label key={a.id} style={{ display: "block" }}>
+                  <input type="radio" name={`v-${e.id}`} checked={verknuepf === a.id} onChange={() => setVerknuepf(a.id)} /> {a.titel} ({a.grund ?? "vorhanden"}, Bestand {a.bestand})
+                </label>
+              ))}
+              <label style={{ display: "block" }}>
+                <input type="radio" name={`v-${e.id}`} checked={verknuepf === ""} onChange={() => setVerknuepf("")} /> Neuer, eigener Artikel (keine Verknüpfung)
+              </label>
+            </div>
             <label style={{ display: "block" }}>
               <input type="checkbox" checked={trotzdem} onChange={(ev) => setTrotzdem(ev.target.checked)} /> Trotzdem neues Angebot einstellen
             </label>
