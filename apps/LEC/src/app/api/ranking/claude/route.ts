@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { getDoc, listCollection, RankingStoreError, setDoc, updateDoc } from "@/lib/ranking/store";
 import { steamIdAus } from "@/lib/ranking/forecast";
-import { claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
+import { CHAT_WISSEN_PFAD, chatWissenAnwenden, claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
  * Öffentlicher Pfad in der Middleware, geschützt allein durch den Schlüssel.
  * GET  → { spiele, profil }  (lesen)
  * POST { updates: [{ id, claude?, report?, merkmale?, steam?, … }] } → nur Claude-Felder (siehe CLAUDE_FELDER).
+ * POST { chatWissen: { upsert: [...], entfernen: [id] } } → Chat-Wissen (meta/chatwissen), siehe zugang.ts.
  * POST { steamId: "<Profil-Link, Wishlist-Link oder Steam-ID>" } → nur meta/profil.steamId (Chris 06.12.2026: Wishlist für
  *   Forecast und Widget; er hatte Claude seinen Wishlist-Link gegeben). Sonst bleibt das Profil für den Link gesperrt.
  */
@@ -27,11 +28,12 @@ const NICHT_DA = () => NextResponse.json({ error: "Link ungültig oder abgeschal
 
 export async function GET(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const [spiele, profil, forecast, koop] = await Promise.all([
+  const [spiele, profil, forecast, koop, chatWissen] = await Promise.all([
     listCollection(prisma, "spiele", { limit: 5000 }),
     getDoc(prisma, "meta/profil"),
     listCollection(prisma, "forecast", { limit: 5000 }),
     listCollection(prisma, "koopentscheid", { limit: 5000 }),
+    getDoc(prisma, CHAT_WISSEN_PFAD),
   ]);
   const p = profil?.data ?? {};
   return NextResponse.json({
@@ -41,12 +43,22 @@ export async function GET(req: NextRequest) {
     forecast: forecast.map((d) => ({ appid: d.id, ...d.data })),
     /** Koop-Entscheidungen für Chris und Ramona (vorgemerkt / abgehakt / abgelehnt, mit wer, Gründen und Stör-Tags). */
     koop: koop.map((d) => ({ appid: d.id, ...d.data })),
+    /** Aussagen aus dem Projektchat (Claude-eigen, schreibbar), getrennt nach wer = chris | ramona | beide. */
+    chatWissen: chatWissen?.data.eintraege ?? [],
   });
 }
 
 export async function POST(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const body = (await req.json().catch(() => null)) as { updates?: unknown; steamId?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { updates?: unknown; steamId?: unknown; chatWissen?: unknown } | null;
+  if (body && "chatWissen" in body) {
+    const aktuell = await getDoc(prisma, CHAT_WISSEN_PFAD);
+    const neu = chatWissenAnwenden(aktuell?.data, body.chatWissen);
+    if (!neu) return NextResponse.json({ error: "chatWissen: nichts Gültiges oder zu viele Einträge" }, { status: 400 });
+    if (aktuell) await updateDoc(prisma, CHAT_WISSEN_PFAD, neu);
+    else await setDoc(prisma, CHAT_WISSEN_PFAD, neu);
+    return NextResponse.json({ ok: neu.eintraege.length, fehler: [] });
+  }
   if (body && "steamId" in body) {
     const eingabe = typeof body.steamId === "string" ? body.steamId.trim().slice(0, 300) : "";
     if (!steamIdAus(eingabe)) return NextResponse.json({ error: "steamId: Profil-Link, Wishlist-Link oder Steam-ID" }, { status: 400 });
