@@ -574,7 +574,7 @@
   function isiFahrt(orte,fok){
     const clk=isiUhr(), p=fok.idx!=null?orte.get(fok.idx):null;
     // Laeuft eine Szene, faehrt die Kamera auf die Beteiligten und so nah heran, dass alle im Bild bleiben.
-    const teil=isiDsFokus()?isiSt.liste.filter(o=>o.inSzene):[], R=teil.length?isiDsRahmen(teil):null;
+    const teil=isiDsFokus()?isiSt.liste.filter(o=>o.inSzene):[], R=teil.length?isiDsRahmen(isiDsFokus().fest||teil):null;
     const zz=R?R.z:ISI_ZOOM, mx=R?R.x:p?p.x:W/2, my=R?R.y:p?p.y-10:H/2;
     if(!isi.cam||clk<isi.cam.t)isi.cam={x:mx,y:my,z:zz,t:clk};
     const k=1-Math.exp(-(clk-isi.cam.t)*(R?6:2.6));

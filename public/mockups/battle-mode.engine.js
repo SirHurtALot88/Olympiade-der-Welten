@@ -55403,7 +55403,7 @@
   function isiFahrt(orte,fok){
     const clk=isiUhr(), p=fok.idx!=null?orte.get(fok.idx):null;
     // Laeuft eine Szene, faehrt die Kamera auf die Beteiligten und so nah heran, dass alle im Bild bleiben.
-    const teil=isiDsFokus()?isiSt.liste.filter(o=>o.inSzene):[], R=teil.length?isiDsRahmen(teil):null;
+    const teil=isiDsFokus()?isiSt.liste.filter(o=>o.inSzene):[], R=teil.length?isiDsRahmen(isiDsFokus().fest||teil):null;
     const zz=R?R.z:ISI_ZOOM, mx=R?R.x:p?p.x:W/2, my=R?R.y:p?p.y-10:H/2;
     if(!isi.cam||clk<isi.cam.t)isi.cam={x:mx,y:my,z:zz,t:clk};
     const k=1-Math.exp(-(clk-isi.cam.t)*(R?6:2.6));
@@ -55767,7 +55767,7 @@
   // Alle Zeiten in ECHTEN Sekunden; die I-Spy-Anzeigeuhr (isiUhr) laeuft mit rund 0,37 je Sekunde, `uhrJeSek` rechnet um.
   // tempo in px je Sekunde; taumel 55 px ist gut ein Meter Figurenmass; nah/weit sind die Kamerastufen.
   const ISI_DS=Object.freeze({uhrJeSek:0.375, schau:0.6, tempo:170, laufMin:0.8, laufMax:2.2, neben:36, taumel:55, holen:0.35, halt:0.15,
-    ringen:2.6, ringWeite:16, nachlauf:7, arbeit:1.5, wartePause:1.6, nah:2.35,
+    ringen:2.8, ringWeite:18, nachlauf:7, arbeit:1.5, wartePause:1.6, nah:2.35,
     duellAb:44, schlag:0.7, duellNach:2.6});
   function isiDsNeu(){ isi.ds={lauf:null, nach:null, fertig:new Set(), wartet:new Map(), log:[], weg:new Map()}; }
   const isiDsListe=(u,d)=>{ const r=d>=0&&u.runden&&u.runden[d]; return r?ISPY_DS_SZENEN.get(r)||null:null; };
@@ -55874,13 +55874,15 @@
       return n<2.2;
     }
     if(z.art==="duell"){
-      // Schlag fuer Schlag wie gerechnet; die Kraftbalken fallen nur bei Treffern und enden auf dem gerechneten Rest.
+      // Schlag fuer Schlag wie gerechnet; die Kraftbalken fallen nur bei Treffern, der des Verlierers ist beim letzten leer.
       isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
       const auf=0.8, T=ISI_DS.schlag, N=z.schlaege.length, k=Math.floor((n-auf)/T), x=(n-auf)-k*T;
       const treffer=[0,1].map(i=>z.schlaege.filter(h=>h.ich===(i===0)&&h.trifft).length);
       const bisher=(ich)=>z.schlaege.filter((h,i)=>h.ich===ich&&h.trifft&&(i<k||(i===k&&x>=T*0.45))).length;
-      const rest=(voll,getan,von)=>1-(1-voll)*(von?getan/von:0);
-      sz.kraft=[rest(z.kraftA,bisher(false),treffer[1]), rest(z.kraftB,bisher(true),treffer[0])];
+      // Der Balken zeigt, wie nah jemand am Verlieren ist: was der Verlierer laut Rechnung einbuesst, ist der ganze Balken (nur Anzeige).
+      const ein=[1-z.kraftA,1-z.kraftB], ganz=Math.max(ein[0],ein[1]), unten=z.sieger&&isiDsIst(z.sieger,B.u)?0:1;
+      const balken=(i,getan,von)=>Math.max(i===unten?0:0.12, 1-(ganz>0&&von?ein[i]/ganz*(getan/von):0));
+      sz.kraft=[balken(0,bisher(false),treffer[1]), balken(1,bisher(true),treffer[0])];
       sz.karte={kopf:"Duell! "+A.u.n+" gegen "+B.u.n,farbe:"#ff9a7a"};
       if(n<auf){ A.pose={art:"angriff",prog:0.15}; B.pose={art:"angriff",prog:0.15}; return true; }
       if(k<N){
@@ -55896,7 +55898,7 @@
       }
       // Ende: der Verlierer taumelt und bleibt benommen, der Sieger steht.
       const m=n-auf-N*T, sieger=z.sieger&&isiDsIst(z.sieger,B.u)?B:A, verlierer=sieger===A?B:A, v=verlierer===B?dir:-dir;
-      sz.kraft=[z.kraftA,z.kraftB];
+      sz.kraft=[balken(0,1,1),balken(1,1,1)]; sz.kraft[unten]=0;
       const q=isiDsTeil(m/0.5);
       verlierer.x+=v*ISI_DS.taumel*(1-(1-q)*(1-q));
       if(isiDsKannFallen(verlierer.u)){
@@ -55910,12 +55912,14 @@
       return m<ISI_DS.duellNach;
     }
     if(z.art==="rangelei"){
-      // Beide greifen sich und schieben sich zweieinhalbmal hin und her, dann gibt einer nach.
+      // Beide greifen sich und schieben sich langsam hin und her (Schritte, gegeneinander gelehnt), dann gibt einer nach. Die Kamera haelt still.
       const R=ISI_DS.ringen;
       isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
       if(n<R){
-        const w=Math.sin(n/R*Math.PI*5)*ISI_DS.ringWeite*isiDsTeil(n/0.3);
-        A.x+=w; B.x+=w; isiDsHieb(A,dir,0.55); isiDsHieb(B,-dir,0.55);
+        const w=Math.sin(n/R*Math.PI*3)*ISI_DS.ringWeite*isiDsTeil(n/0.3);
+        sz.fest=[sz.K,sz.F];
+        A.x+=w; B.x+=w;
+        for(const [o,v] of [[A,dir],[B,-dir]]){ o.pose={art:"walk",prog:(n*1.3+(v>0?0:0.5))%1}; o.kipp=v*0.14; }
         if(Math.abs(w)>ISI_DS.ringWeite*0.85)sz.funke=1;
         sz.karte={kopf:A.u.n+" und "+B.u.n+" zerren aneinander",farbe:"#ffb39c"};
         return true;
