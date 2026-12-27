@@ -30,6 +30,7 @@ import {
   TeilSpeicherStand,
   teilWartezeitMs,
 } from "@/lib/foundation/teil-speichern-client";
+import { merkeListenUnveraendert } from "@/lib/foundation/nachlade-version";
 import { resolveScopedNewGameFlow } from "@/lib/game/new-game-flow-scope";
 import type {
   FoundationReadMeta,
@@ -928,6 +929,8 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       const bekannt = Math.max(gameStateRef.current.saveVersion ?? 0, lastKnownSaveVersionRef.current);
       const neu = ergebnis.saveVersion;
       if (neu != null && ergebnis.vorherigeVersion === bekannt) {
+        // Sterne und Vormerkungen ändern keine der geladenen Listen: nicht neu holen (nur wenn auch die Seite auf `bekannt` steht).
+        if (gameStateRef.current.saveVersion === bekannt) merkeListenUnveraendert(activeSaveId, bekannt, neu);
         noteKnownSaveVersion(neu);
         setGameState((current) => (current.saveVersion === neu ? current : { ...current, saveVersion: neu }));
       }
