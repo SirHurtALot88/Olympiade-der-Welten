@@ -4,6 +4,7 @@ import { loadBillbeeConfig } from "./credentials";
 import { dedupeOrders, extractOrderMeta, extractSales, makeCanonicalizer, type MasterProduct } from "./map";
 import { BillbeeNotConfigured } from "./sync";
 import { rarityFromTitle } from "../market/rarity";
+import { raeumeZusammengefuehrteAuf } from "../orders/zusammengefuehrt";
 import { applyStockChange, persistShopOrders, resolveSalesToArticles } from "../orders/persist";
 
 type Json = Record<string, unknown>;
@@ -89,6 +90,8 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
   for (let i = 0; i < saleRows.length; i += 500) await prisma.sale.createMany({ data: saleRows.slice(i, i + 500) });
 
   const persisted = await persistShopOrders(prisma, resolved, { markNotified: false, cancelledRefs, now, meta: extractOrderMeta(orders) });
+  // Dazwischen zusammengefasste Bestellungen (Billbee liefert sie nicht mehr) aus LEC nehmen, ab dem ersten vollen Tag des Abrufs.
+  await raeumeZusammengefuehrteAuf(prisma, allRefs, new Date(`${since}T00:00:00Z`), now);
 
   // Bestand der betroffenen Artikel einzeln nachlesen (Billbee bucht ihn beim Eingang der Bestellung ab).
   const touchedIds = [...new Set(resolved.map((r) => r.articleId).filter((id): id is string => !!id))];
