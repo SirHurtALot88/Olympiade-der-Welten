@@ -24,6 +24,7 @@ import { sponsorLosFuer, sponsorLosSaat } from "@/lib/resolve/sponsor-los";
 import { einnahmenFaktorFuer, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
 import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
+import { freundschaftsEinnahme } from "@/lib/klub/klub-spiel";
 import { markenAnteile } from "@/lib/sponsors/eigene-sponsoren-marke";
 import { berechneGeldRest, GELD_REST, kostenMitFehlendenPlaetzen, lohnWachstumFaktor, type GeldRestLiga, type JeLiga } from "@/lib/sponsors/geld-rest-modell";
 import type { GeldRestStand } from "@/lib/sponsors/geld-rest-stand";
@@ -161,7 +162,7 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
     // Stempel `zinsen`: erwarteter Guthabenzins der Saison (heutige Kasse), damit TV und Sponsor ihn nicht obendrauf zahlen. Strafzinsen plant die
     // Regel nicht: die KI deckt ein Minus mit Krediten; was trotzdem abfliesst, kommt als Nebenkosten der Vorsaison zum Soll.
     const zinsen = saetze ? Math.max(0, zinsJeSpieltag(richtwert ? GELD_REST.richtwertKasseJeTeam[liga] : team.cash, spieltage, saetze)) * spieltage : 0;
-    const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + imBau.einnahme + spaeter.einnahme + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien + zinsen;
+    const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + imBau.einnahme + spaeter.einnahme + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien + zinsen + freundschaftsEinnahme(gameState, id);
     aus[id] = {
       gehalt: kaderJahresgehaltAmSpieltag(gameState, id, null),
       unterhalt: berechneGebaeudeSaisonbetraege(gameState, id).upkeep + imBau.unterhalt + spaeter.unterhalt,

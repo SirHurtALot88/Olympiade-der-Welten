@@ -23,6 +23,7 @@ import {
   zusagenVoll,
 } from "@/lib/klub/klub-handel-lesen";
 import { kreditAnrufEntwurf, stundungAnrufEntwurf } from "@/lib/klub/klub-kredit";
+import { klubAbmachungenAktivFuer } from "@/lib/resolve/klub-abmachungen";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
 import { kreditGespraechAktivFuer } from "@/lib/resolve/kredit-gespraech";
 
@@ -117,7 +118,7 @@ function pflegeAbmachungen(gameState: GameState, legeAn: LegeGebotAn): GameState
 }
 
 /** Menschen-Teams, bei denen ein Anruf landen darf (nicht an die KI abgegeben). */
-function menschenTeams(gameState: GameState): string[] {
+export function menschenTeams(gameState: GameState): string[] {
   return gameState.teams
     .filter((t) => !istKiTeam(gameState, t.teamId) && !isBereichDelegiert(getTeamControlSettings(gameState, t.teamId), "transfers"))
     .map((t) => t.teamId);
@@ -172,8 +173,19 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
   if (abwerbenGeht && !bietet && visierte(gameState, mensch, ki).length >= 2 && !abgemacht("nicht_abwerben") && gefallen.gut.length < 2) {
     return { gebe: [{ art: "nicht_abwerben" }], bekomme: [{ art: "gefallen", groesse: "klein" }], satz: "Ich sehe, wie oft ihr meine Leute beobachtet. Lasst uns einander in Ruhe lassen." };
   }
-  // 4. Er sucht Wissen und hat Geld.
   const id = gesucht();
+  // 3b. Berichtstausch: er legt selbst einen Bericht hin, den ich nicht habe (Stempel `klubAbmachungen`).
+  if (id && klubAbmachungenAktivFuer(gameState)) {
+    const meineWunschliste = new Set((gameState.seasonState.transferWishlist ?? []).filter((z) => z.teamId === mensch).map((z) => z.playerId));
+    const seins = gameState.rosters.find(
+      (r) => r.teamId !== ki && r.teamId !== mensch && meineWunschliste.has(r.playerId) && wissenProzent(gameState, ki, r.playerId) - wissenProzent(gameState, mensch, r.playerId) >= 30 && !berichtSchonGegeben(gameState, ki, mensch, r.playerId),
+    );
+    // Nur, wenn mein Bericht ihm mindestens so viel bringt, wie ihn seiner kostet.
+    if (seins && berichtWert(gameState, mensch, ki, id) * gewicht.bericht >= postenWert(gameState, mensch, ki, { art: "bericht", playerId: seins.playerId }, "bekomme").kosten) {
+      return { gebe: [{ art: "bericht", playerId: id }], bekomme: [{ art: "bericht", playerId: seins.playerId }], satz: `Tauschen wir: dein Bericht über ${spielerName(gameState, id)} gegen unseren über ${spielerName(gameState, seins.playerId)}.` };
+    }
+  }
+  // 4. Er sucht Wissen und hat Geld.
   if (id) {
     const lohn = geldFuer(berichtWert(gameState, mensch, ki, id) * gewicht.bericht);
     if (lohn) return { gebe: [{ art: "bericht", playerId: id }], bekomme: [lohn], satz: `Ihr kennt ${spielerName(gameState, id)} besser als wir. Verkauft mir euren Bericht.` };

@@ -62,6 +62,11 @@ export type LeiheBedingungen = {
   gebuehr?: number;
 };
 
+/** Eine Leih-Zeile vom Gesprächstisch: Listenpreis, ohne Kaufoption und Rückruf. */
+export function leiheAusPosten(verleiherTeamId: string, ausleiherTeamId: string, p: { playerId: string; dauer: LeiheDauer; gehaltsAnteil: number }): LeiheBedingungen {
+  return { verleiherTeamId, ausleiherTeamId, playerId: p.playerId, dauer: p.dauer, gehaltsAnteil: p.gehaltsAnteil, einsatzVersprechen: false, kaufOption: null, rueckruf: false };
+}
+
 const runde = (wert: number) => Math.round(wert * 100) / 100;
 const zehntel = (wert: number) => Math.round(wert * 10) / 10;
 

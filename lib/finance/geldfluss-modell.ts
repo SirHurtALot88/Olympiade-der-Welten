@@ -77,7 +77,7 @@ const LAUFEND_AUSSER_GUV: Array<{ key: string; label: string; arten: Kontoauszug
   { key: "scouting_auftraege", label: "Scouting-Aufträge", arten: ["scouting_auftrag_spieltag"] },
   { key: "einsatz_boni", label: "Einsatz-Boni", arten: ["einsatz_bonus", "einsatz_praemie", "gehalt_zuschuss"] },
   { key: "abfindungsraten", label: "Raten für aufgelöste Verträge", arten: ["abfindung_rate_spieltag"] },
-  { key: "klubgeschaefte", label: "Klubgespräche und Leihen", arten: ["klubgespraech_geld", "leihe_geld"] },
+  { key: "klubgeschaefte", label: "Klubgespräche und Leihen", arten: ["klubgespraech_geld", "leihe_geld", "freundschaftsspiel"] },
   { key: "vorstand_praemien", label: "Sieg- und Treueprämien", arten: ["vorstand_praemien"] },
   { key: "notfall_kasse", label: "Notfall-Kasse", arten: ["notfall_kasse"] },
 ];

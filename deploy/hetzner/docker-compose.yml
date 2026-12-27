@@ -877,6 +877,8 @@ services:
       OLY_KREDIT_GESPRAECH: ${OLY_KREDIT_GESPRAECH:-}
       # ki-fenster-plan (lib/resolve/ki-fenster-plan.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_FENSTER_PLAN: ${OLY_KI_FENSTER_PLAN:-}
+      # klub-abmachungen (lib/resolve/klub-abmachungen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KLUB_ABMACHUNGEN: ${OLY_KLUB_ABMACHUNGEN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

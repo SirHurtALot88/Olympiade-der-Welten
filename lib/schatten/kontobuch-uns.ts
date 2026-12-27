@@ -44,6 +44,7 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
   einsatz_bonus: { klasse: "umlauf", loch: false, text: "Einsatz-Boni unter unseren Teams" },
   einsatz_praemie: { klasse: "senke", loch: false, text: "Einsatzprämien an Spieler" },
   gehalt_zuschuss: { klasse: "umlauf", loch: false, text: "Gehaltszuschüsse unter unseren Teams" },
+  freundschaftsspiel: { klasse: "quelle", loch: false, text: "Eintrittsgeld aus Freundschaftsspielen (in den Plan-Einnahmen der Geldregel)" },
   klubgespraech_geld: { klasse: "umlauf", loch: false, text: "Geld aus Klubgesprächen unter unseren Teams" },
   leihe_geld: { klasse: "umlauf", loch: false, text: "Leihgebühren und Kaufoptionen unter unseren Teams" },
   sponsor: { klasse: "quelle", loch: false, text: "Sponsor" },

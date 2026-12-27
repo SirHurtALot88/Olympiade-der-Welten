@@ -51,6 +51,8 @@ export type KontoauszugArt =
   | "gehalt_zuschuss"
   | "vertragsende_abloese"
   /** Geld aus einem Klubgespräch bzw. rund um eine Leihe (Ledger `klubZahlungen`): Zahler −, Empfänger +. */
+  /** Eintrittsgeld eines Freundschaftsspiels (Stempel `klubAbmachungen`): neues Geld, steht in den Plan-Einnahmen der Geldregel. */
+  | "freundschaftsspiel"
   | "klubgespraech_geld"
   | "leihe_geld"
   | "sponsor"
@@ -219,6 +221,14 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     const was = z.art === "gespraech" ? "Klubgespräch" : z.art === "leihe_gebuehr" ? `Leihgebühr für ${spieler}` : z.art === "leihe_gehaltsausgleich" ? `Leihe: Gehaltsausgleich für ${spieler}` : z.art === "leihe_versprechen" ? `Leihe: Einsatz-Versprechen für ${spieler}` : `Kaufoption für ${spieler}`;
     if (z.art !== "leihe_kaufoption") add(z.vonTeamId, { ...basis, text: `${was} an ${teamName(z.anTeamId) ?? "ein Team"}`, betrag: -z.betrag });
     add(z.anTeamId, { ...basis, text: `${was} von ${teamName(z.vonTeamId) ?? "einem Team"}`, betrag: z.betrag });
+  }
+
+  // 1e) FREUNDSCHAFTSSPIEL: Eintrittsgeld je Klub.
+  for (const s of gameState.seasonState.klubHandel?.spiele ?? []) {
+    if (s.status !== "gespielt" || !s.einnahmeJeKlub) continue;
+    for (const [id, gegner] of [[s.a, s.b], [s.b, s.a]] as const) {
+      add(id, { seasonId: s.seasonId, matchdayId: null, phase: "kaufphase", art: "freundschaftsspiel", quelle: "klubHandel", zeit: null, text: `Freundschaftsspiel gegen ${teamName(gegner) ?? "ein Team"}`, betrag: s.einnahmeJeKlub });
+    }
   }
 
   // 2) Sponsor- und Gehaltszeilen (Auszahlungslog; die Saisonende-Zeilen enthalten auch den Gehaltsabzug).

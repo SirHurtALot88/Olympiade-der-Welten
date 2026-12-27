@@ -4,6 +4,7 @@
  */
 import { pruefeSommerZusagen } from "@/lib/finance/sommer-urteil";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { klubWochenWirkung } from "@/lib/klub/klub-wochen";
 import { kiLeihRunde } from "@/lib/leihe/leihe-ki";
 import { kiMarktListeAbschluss } from "@/lib/market/ki-markt-liste";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
@@ -24,6 +25,8 @@ export async function fuehreWochenWirkungAus(input: { saveId: string; persistenc
   if (woche.art === "preseason" && woche.imBlock === 2) starteKiKaeufe(input);
   // LEIHE (KM6): die KI-Klubs verleihen vor Fensterschluss (Preseason Woche 3) und nach der ersten Woche der Winterpause.
   if ((woche.art === "preseason" && woche.imBlock === 3) || (woche.art === "winterpause" && woche.imBlock === 1)) fuehreKiLeihenAus(input);
+  // KLUB_ABMACHUNGEN: KI-Klubs untereinander, Freundschaftsspiele und Anrufe um Leihe bzw. Spiel.
+  fuehreKlubWochenAus(input);
   // Preseason Woche 3 ist zu: das Fenster schließt, die Formkarten der Saison liegen bereit („Transfers finalisieren“ entfällt).
   if (woche.art === "preseason" && woche.imBlock === 3) schliesseFenster(input);
   // Winterpause und Postseason 1–2 rechnen lange: im Nebenprozess, sonst wie bisher hier (`wochen-nebenlauf.ts`).
@@ -67,6 +70,17 @@ function fuehreKiLeihenAus({ saveId, persistence }: { saveId: string; persistenc
     if (neu !== save.gameState) persistence.saveSingleplayerState(saveId, neu, { status: save.status });
   } catch (error) {
     console.warn("[leihe] KI-Durchgang uebersprungen:", error);
+  }
+}
+
+function fuehreKlubWochenAus({ saveId, persistence, woche }: { saveId: string; persistence: PersistenceService; woche: KalenderWoche }): void {
+  try {
+    const save = persistence.getSaveById(saveId);
+    if (!save) return;
+    const neu = klubWochenWirkung(save.gameState, woche);
+    if (neu !== save.gameState) persistence.saveSingleplayerState(saveId, neu, { status: save.status });
+  } catch (error) {
+    console.warn("[klub] Wochen-Durchgang uebersprungen:", error);
   }
 }
 

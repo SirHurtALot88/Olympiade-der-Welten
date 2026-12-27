@@ -44,7 +44,7 @@ KI-Klubs rufen nur menschliche, nicht delegierte Teams an: mindestens 3 Wochen A
 
 ## Offen (bewusst nicht gebaut)
 
-Abmachungen zwischen zwei KI-Klubs, Verärgerung, wenn ein „Nicht bieten“ bekannt wird, Leihe, Rückkaufrecht, Bündnis, Freundschaftsspiel. Alle Zahlen sind ungemessene Startwerte (`KLUB_HANDEL_ZAHLEN`, `KLUB_ANRUF`).
+Verärgerung, wenn ein „Nicht bieten“ bekannt wird, Bündnis. Leihe, KI-Abmachungen und Freundschaftsspiel stehen in `klub-abmachungen.md`. Alle Zahlen sind ungemessene Startwerte (`KLUB_HANDEL_ZAHLEN`, `KLUB_ANRUF`).
 
 ## Code
 

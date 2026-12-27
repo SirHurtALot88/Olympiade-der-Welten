@@ -136,7 +136,7 @@ function bedingungenAus(gameState: GameState, w: LeiheWunsch, ich: string, gegen
   return { verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId, dauer, gehaltsAnteil: anteil, einsatzVersprechen: w.einsatzVersprechen ?? false, kaufOption: w.kaufOption ? (w.kaufOptionPreis ?? optionPreis) : null, rueckruf: w.rueckruf ?? false, ...(w.gebuehr != null ? { gebuehr: w.gebuehr } : {}) };
 }
 
-function sperreFuer(gameState: GameState, ich: string, gegen: string, b: LeiheBedingungen): string | null {
+export function sperreFuer(gameState: GameState, ich: string, gegen: string, b: LeiheBedingungen): string | null {
   const grund = pruefeLeihe(gameState, b);
   if (grund) return grund;
   const sofort = leiheKosten(gameState, b).sofort;

@@ -9,6 +9,7 @@ import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
+import { freundschaftsEinsatz } from "@/lib/klub/klub-spiel";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { WACHSTUMS_QUELLEN } from "@/lib/training/wachstums-kurve";
@@ -125,7 +126,8 @@ export function einsatzQuoteFuer(gameState: GameState, player: Player, spieltagI
     tage += 1;
     if (e.y && Object.keys(e.y).length > 0) einsaetze += 1;
   }
-  return einsatzQuote(einsaetze, tage);
+  // Das Freundschaftsspiel (Stempel `klubAbmachungen`) zählt für junge Spieler wie ein Einsatz, nie über die trainierten Tage hinaus.
+  return einsatzQuote(Math.min(tage, einsaetze + freundschaftsEinsatz(gameState, player.id)), tage);
 }
 
 /**

@@ -2,6 +2,8 @@
  * KLUB-AKTE (27.12., Paket KM1): was die Seite zeigt. Rein. Es steht nur da, was im Spielstand wirklich passiert ist oder
  * heute wirklich wirkt; fremde Erinnerungen an Dritte zeigt die Seite nicht.
  */
+import { FREUNDSCHAFTSSPIEL } from "@/lib/klub/klub-spiel";
+import { leiheAusPosten, leiheKosten } from "@/lib/leihe/leihe";
 import { leiheAktivFuer } from "@/lib/resolve/leihe";
 import type { GameState, ManagerErinnerung, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
 import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
@@ -15,7 +17,7 @@ import { FRANKY_OWNER_ID, getTeamControlSettings, LOCAL_USER_DISPLAY_LABEL, RAMO
 import { klubGedaechtnisAktivFuer } from "@/lib/resolve/klub-gedaechtnis";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
 import { kreditKonditionen } from "@/lib/finance/loan-service";
-import { klubHandelVon, laufendeAbmachungen, offeneAnrufe, offeneGefallen, postenText } from "@/lib/klub/klub-handel-lesen";
+import { klubHandelVon, laufendeAbmachungen, offeneAnrufe, offeneGefallen, postenText, geldText } from "@/lib/klub/klub-handel-lesen";
 import { erinnerungenAn, istKiTeam, klubStartwert, klubStufe, klubTischWirkung, klubWert, type KlubStufe } from "@/lib/klub/klub-beziehung";
 
 export type KlubAkteZeile = {
@@ -279,12 +281,25 @@ function handelMit(gameState: GameState, meinTeamId: string, teamId: string): Kl
   const kosten = (seite: Parameters<typeof postenText>[1][]) => seite.flatMap((p) => (p.art === "kredit" ? [kreditKosten(gameState, p)] : []));
   const anrufe = offeneAnrufe(gameState, meinTeamId)
     .filter((a) => a.vonTeamId === teamId)
-    .map((a) => ({
-      id: a.id,
-      satz: a.satz,
-      gebe: [...a.gebe.map(mitSatz), ...kosten(a.bekomme)],
-      bekomme: [...a.bekomme.map(mitSatz), ...kosten(a.gebe)],
-    }));
+    .map((a) => {
+      const gebe = [...a.gebe.map(mitSatz), ...kosten(a.bekomme)];
+      const bekomme = [...a.bekomme.map(mitSatz), ...kosten(a.gebe)];
+      // Leihe: Gebühr und Gehalt stehen bei dem, der zahlt bzw. bekommt (gezeigt = gebucht).
+      for (const [zeilen, ichVerleihe] of [[a.gebe, true], [a.bekomme, false]] as const) {
+        for (const p of zeilen) {
+          if (p.art !== "leihe") continue;
+          const k = leiheKosten(gameState, leiheAusPosten(ichVerleihe ? meinTeamId : teamId, ichVerleihe ? teamId : meinTeamId, p));
+          (ichVerleihe ? bekomme : gebe).push(`${geldText(k.gebuehr)} Leihgebühr sofort`);
+          if (ichVerleihe) bekomme.push(`${Math.round(p.gehaltsAnteil * 100)} % seines Gehalts zahlen sie`);
+          else gebe.push(`${Math.round(p.gehaltsAnteil * 100)} % seines Gehalts`);
+        }
+      }
+      if (a.bekomme.some((p) => p.art === "freundschaftsspiel")) {
+        gebe.push("deine zweite Reihe, sie geht müder in die Saison");
+        bekomme.push(`${geldText(FREUNDSCHAFTSSPIEL.einnahme)} Eintrittsgeld`);
+      }
+      return { id: a.id, satz: a.satz, gebe, bekomme };
+    });
   const brueche = klubHandelVon(gameState)
     .wortbruch.filter((w) => saisonNr(gameState.season.id) - w.seasonNr < 2 && ((w.teamId === teamId && w.beiTeamId === meinTeamId) || (w.teamId === meinTeamId && w.beiTeamId === teamId)))
     .map((w) => w.satz);
