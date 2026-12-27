@@ -86,7 +86,7 @@
   function ispyFundortBadge(cx,cy,f,stufeAnzeige){
     const primaerSkill=ISPY_RAETSEL_SUBSKILL[f.art];
     const primaerKuerzel=ISPY_SKILL_KUERZEL[primaerSkill]||primaerSkill||"?";
-    const wert=ISPY_PUNKTWERT[stufeAnzeige||f.stufe]||ISPY_PUNKTWERT[1];
+    const wert=ispyPunkte(stufeAnzeige||f.stufe);
     ctx.save();
     ctx.textAlign="center"; ctx.textBaseline="alphabetic";
     setzeFont(ctx,"700 6.5px 'RaniraSeason',Georgia,'Times New Roman',serif");

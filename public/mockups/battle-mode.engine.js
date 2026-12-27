@@ -35600,7 +35600,7 @@
   function ispyZuschlagText(r){
     const t=r.plusTempo||0, v=r.plusVorher||0, fund=Math.max(0,r.punkte-t-v);
     // Weniger als der Schildwert heisst: ein Teil wurde schon frueher als Teilpunkte gutgeschrieben.
-    const rest=fund<(ISPY_PUNKTWERT[r.stufe]||0)*0.9;
+    const rest=fund<(r.stufe?ispyPunkte(r.stufe):0)*0.9;
     if(!t&&!v)return rest&&r.punkte?"Rest vom Fund":"";
     return (rest?"Rest ":"Fund ")+fund+(t?" · Tempo +"+t:"")+(v?" · Vorarbeit +"+v:"");
   }
@@ -44649,7 +44649,7 @@
   function ispyFundortBadge(cx,cy,f,stufeAnzeige){
     const primaerSkill=ISPY_RAETSEL_SUBSKILL[f.art];
     const primaerKuerzel=ISPY_SKILL_KUERZEL[primaerSkill]||primaerSkill||"?";
-    const wert=ISPY_PUNKTWERT[stufeAnzeige||f.stufe]||ISPY_PUNKTWERT[1];
+    const wert=ispyPunkte(stufeAnzeige||f.stufe);
     ctx.save();
     ctx.textAlign="center"; ctx.textBaseline="alphabetic";
     setzeFont(ctx,"700 6.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
@@ -53966,7 +53966,8 @@
   function isiFokusNeu(){ isi.neben=null; isi.fok=null; isi.warte=[]; isi.gesehen=new Set(); isi.cam=null; }
   function isiEreignisse(art,liste){
     const clk=isiUhr();
-    const rein=(o,prio,karte)=>{ const key=prio+"|"+o.u.side+"|"+o.u.n+"|"+o.s.d; if(isi.gesehen.has(key))return; isi.gesehen.add(key);
+    // Ansagen, die ueber mehrere Zuege gelten (zu zweit, Zeichen), kommen je Raetsel nur EINMAL, sonst steht dieselbe Tafel Zug um Zug da.
+    const rein=(o,prio,karte,einmal)=>{ const key=prio+"|"+o.u.side+"|"+(einmal||o.u.n+"|"+o.s.d); if(isi.gesehen.has(key))return; isi.gesehen.add(key);
       isi.warte.push(Object.assign({key,prio,t:clk,idx:o.r.fundort,side:o.u.side},karte)); };
     for(const o of liste){
       const r=o.r; if(!r||r.fundort==null||o.s.idx!==r.fundort)continue;
@@ -53978,12 +53979,12 @@
         else if(r.aufgegeben)rein(o,2,{kopf:n+" gibt auf",unter:"die Arbeit bleibt liegen",farbe:"#ffb39c"});
         else rein(o,4,{kopf:n+": "+(r.grund||"misslungen"),unter:"Balken fällt auf "+Math.round((r.fn||0)*100)+" %",farbe:"#ffb39c"});
       }
-      else if(o.phase==="suchen"&&r.hilft&&r.stufe===3)rein(o,1,{kopf:"Zu zweit am Tresor",unter:r.hilft+" und "+n,farbe:"#f2d75a"});
+      else if(o.phase==="suchen"&&r.hilft&&r.stufe===3)rein(o,1,{kopf:"Zu zweit am Tresor",unter:r.hilft+" und "+n,farbe:"#f2d75a"},r.fundort+"|"+[r.hilft,n].sort().join("|"));
       else if(o.phase==="suchen"&&r.zeichen==="frage"&&!r.hilft){
         const hilfe=TEILNEHMER.some(x=>x!==o.u&&x.side===o.u.side&&x.runden&&[x.runden[o.s.d],x.runden[o.s.d+1]].some(q=>q&&q.kommtWegen===n));
-        rein(o,hilfe?2.5:4.5,{kopf:n+" hängt fest",unter:"",farbe:"#8fc8ff",frage:true});
+        rein(o,hilfe?2.5:4.5,{kopf:n+" hängt fest",unter:"",farbe:"#8fc8ff",frage:true},r.fundort+"|"+n);
       }
-      else if(o.phase==="suchen"&&r.zeichen==="ruf")rein(o,3,{kopf:n+" hat den Dreh raus",unter:"",farbe:"#f2d75a"});
+      else if(o.phase==="suchen"&&r.zeichen==="ruf")rein(o,3,{kopf:n+" hat den Dreh raus",unter:"",farbe:"#f2d75a"},r.fundort+"|"+n);
       else if(!r.hilft&&o.phase==="gehen"){
         const v=isiUebernimmt(art,liste,o);
         if(v)rein(o,6,{kopf:n+" macht weiter",unter:(v.wer.length>1?"Vorarbeit":"von "+v.wer[0])+": "+Math.round(v.fn*100)+" %",farbe:"#f2efe6"});
@@ -54073,7 +54074,7 @@
   }
   // Tempo-Zeichen aus der Rechnung (r.zeichen): "ruf" = laeuft gerade schneller, "frage" = haengt gerade.
   function isiZeichen(o,hell){
-    const z=o.wartet?"frage":o.r&&o.r.zeichen; if(!z||o.s.idx!==o.r.fundort||o.phase==="start"||o.phase==="idle")return;
+    const z=o.wartet?"frage":o.r&&o.r.zeichen==="frage"&&o.r.geloest?null:o.r&&o.r.zeichen; if(!z||o.s.idx!==o.r.fundort||o.phase==="start"||o.phase==="idle")return;
     const clk=isiUhr(), ruf=z==="ruf", auf=Math.min(1,(o.alter)/0.3);
     const y=o.y-68-(ruf?Math.sin(auf*Math.PI)*9:Math.sin(clk*2.2+o.u.id)*3);
     ctx.save(); ctx.globalAlpha=hell?1:0.6; isiText(ruf?"!":"?",o.x,y,ruf?"#ffd21f":"#8fc8ff",hell?26:19,"800"); ctx.restore();
@@ -54110,6 +54111,8 @@
     const sicht=zoom?{l:zoom.x-W/2/zoom.z,r:zoom.x+W/2/zoom.z,t:zoom.y-H/2/zoom.z,b:zoom.y+H/2/zoom.z}:{l:0,r:W,t:0,b:H};
     const hud=isiHudFlaechen(sicht);
     for(const h of hud)belegt.push(h);
+    // Die beiden Zaehlkaesten unten an den Seiten (Bildschirmmass, s. Ende) duerfen keine Ansage verdecken.
+    if(ISPY_GEMEINSAM_SPIEL){ const kx=(sicht.r-sicht.l)/W, ky=(sicht.b-sicht.t)/H; for(const x of [66,W-66])belegt.push({l:sicht.l+(x-60)*kx,r:sicht.l+(x+60)*kx,t:sicht.t+312*ky,b:sicht.t+352*ky}); }
     const dinge=[];                                                     // Moebel und Figuren, nach Tiefe sortiert
     const raeume=[0,1].map(s=>ISPY_RAEUME[ISPY_RAUM_AKTIV[s]]||art.fundorte);
     const schilder=[];
@@ -54206,7 +54209,7 @@
     const frei=(k,selbst)=>belegt.reduce((a,o)=>(selbst&&o.o===selbst)?a:a+Math.max(0,Math.min(k.r,o.r)-Math.max(k.l,o.l))*Math.max(0,Math.min(k.b,o.b)-Math.max(k.t,o.t)),0);
     for(const {p,faecher} of schilder){
       if(!faecher.length)continue;
-      const zeile=(fc)=>(gem?(fc.stufe===3?"Tresor":ISI_WORT[fc.f.art]||"Rätsel"):(ISPY_SKILL_KUERZEL[ISPY_RAETSEL_SUBSKILL[fc.f.art]]||"?"))+" · "+(ISPY_PUNKTWERT[fc.stufe]||ISPY_PUNKTWERT[1]);
+      const zeile=(fc)=>(gem?(fc.stufe===3?"Tresor":ISI_WORT[fc.f.art]||"Rätsel"):(ISPY_SKILL_KUERZEL[ISPY_RAETSEL_SUBSKILL[fc.f.art]]||"?"))+" · "+ispyPunkte(fc.stufe);
       const gleich=faecher.length<2||zeile(faecher[0])===zeile(faecher[1]);
       for(const fc of !hell(p.idx)?[]:gleich?[faecher[0]]:faecher){
         const sterne="★".repeat(Math.max(1,Math.min(3,fc.stufe||1))), text=zeile(fc);

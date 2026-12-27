@@ -1364,7 +1364,7 @@
   function ispyZuschlagText(r){
     const t=r.plusTempo||0, v=r.plusVorher||0, fund=Math.max(0,r.punkte-t-v);
     // Weniger als der Schildwert heisst: ein Teil wurde schon frueher als Teilpunkte gutgeschrieben.
-    const rest=fund<(ISPY_PUNKTWERT[r.stufe]||0)*0.9;
+    const rest=fund<(r.stufe?ispyPunkte(r.stufe):0)*0.9;
     if(!t&&!v)return rest&&r.punkte?"Rest vom Fund":"";
     return (rest?"Rest ":"Fund ")+fund+(t?" · Tempo +"+t:"")+(v?" · Vorarbeit +"+v:"");
   }
