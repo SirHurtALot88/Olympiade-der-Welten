@@ -425,6 +425,7 @@ export function zusageSperre(gameState: GameState, teamId: string, antrag: { bit
       if (!vorstandGespraechNeuFuer(gameState)) return "Diese Gegenleistung gibt es nicht.";
       if (antrag.bitte === "anzapf") return "Widerspricht der Bitte: du willst die Rücklage ja anzapfen.";
       if (antrag.bitte === "alles") return "Widerspricht der Bitte: „Alles auf eine Karte“ gibt die Rücklage frei.";
+      if ((gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) <= 0) return "Die Kasse ist leer: es gibt keine Rücklage zu halten.";
       return ruecklageVollZustandsSperre(gameState, teamId);
     case "binden": {
       const l = lieblingFuerSaison(gameState, teamId);

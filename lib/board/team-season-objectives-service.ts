@@ -1,3 +1,4 @@
+import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { bauePoolZiel, waehleZielPool, zielPoolKeyVon, zielPoolLage, zielPoolPasst, ZIEL_POOL_KEYS, type ZielPoolKey } from "@/lib/board/ziel-pool";
 import { vorstandZielPoolFuer } from "@/lib/resolve/vorstand-ziel-pool";
@@ -2491,8 +2492,9 @@ function buildVorstandBudgetObjectiveDrafts(input: {
       label: zustand.ruecklageStufe === "eisern" ? "Rücklage eisern gehalten" : "Rücklage voll gehalten",
       detail: `Im Budget-Gespräch zugesagt: ${zustand.ruecklageStufe === "eisern" ? "mehr als die volle Rücklage" : "die volle Rücklage"}. Der Vorstand honoriert es mit +${zustand.ruecklageStufe === "eisern" ? "0,3" : "0,2"} Vertrauen bei der nächsten Festlegung.`,
       targetValue: "Rücklage voll",
-      currentValue: "voll",
-      status: "open",
+      // Der Stand zeigt die echte Kasse: ist sie leer, ist nichts „voll“.
+      currentValue: (input.team.cash ?? 0) > 0 ? "voll" : `Kasse ${(input.team.cash ?? 0).toFixed(1).replace(".", ",")} C`,
+      status: (input.team.cash ?? 0) > 0 ? "open" : "at_risk",
       boardConfidenceDelta: zustand.ruecklageStufe === "eisern" ? 0.3 : 0.2,
       source: "vorstand_budget_gespraech",
     });
@@ -2719,7 +2721,8 @@ function buildTeamObjectives(input: {
     ...sponsorDrafts,
     ...buildVorstandBudgetObjectiveDrafts({ gameState, team, row, rowsByTeamId }),
     ...festeVorstandZiele,
-    ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null, candidateDrafts),
+    // Unter dem Ziel-Pool stehen die Ersatz- und Zusatzziele im Pool.
+    ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null, zielPool ? [...zielPool.pool, ...candidateDrafts] : candidateDrafts),
     // TRANSFER-BILANZ (07.12.): die gebuchte Wirkung der Halbzeit- bzw. Schlussbilanz auf das Vertrauen (kein Ziel, das man verfehlt: status bleibt open).
     ...((): ObjectiveDraft[] => {
       const bilanz = transferBilanzZielEntwurf(gameState, team.teamId);
@@ -2766,6 +2769,12 @@ function baueZielPool(input: {
       .filter((k): k is ZielPoolKey => k != null),
   );
   const vergabe = vergeben.size === 0;
+  // Ein im Gespräch übernommenes Zusatzziel muss weiter gerechnet werden, auch wenn es nicht zu den sechs gehört.
+  const zusatz = new Set(
+    lesVorstandGespraech(gameState, team.teamId)
+      .zusagen.map((z) => (z.zielId ? zielPoolKeyVon({ objectiveId: z.zielId }) : null))
+      .filter((k): k is ZielPoolKey => k != null),
+  );
   const bauer = (key: ZielPoolKey): ObjectiveDraft | null => {
     switch (key) {
       case "erwartung":
@@ -2786,9 +2795,9 @@ function baueZielPool(input: {
   };
   const gebaut = new Map<ZielPoolKey, ObjectiveDraft>();
   for (const key of ZIEL_POOL_KEYS) {
-    if (!(vergabe || input.vollerPool || vergeben.has(key))) continue;
+    if (!(vergabe || input.vollerPool || vergeben.has(key) || zusatz.has(key))) continue;
     // Die Lage entscheidet nur, ob ein Ziel NEU kommen darf; ein vergebenes wird immer weiter gerechnet.
-    if (!vergeben.has(key) && key !== "erwartung" && !(key === "staerke" && startZiel) && !zielPoolLage(gameState, team.teamId, key)) continue;
+    if (!vergeben.has(key) && !zusatz.has(key) && key !== "erwartung" && !(key === "staerke" && startZiel) && !zielPoolLage(gameState, team.teamId, key)) continue;
     const draft = bauer(key);
     if (draft) gebaut.set(key, draft);
   }
