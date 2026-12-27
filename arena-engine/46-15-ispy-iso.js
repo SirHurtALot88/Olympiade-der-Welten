@@ -245,10 +245,11 @@
         o.x=o.s.von.x+(o.s.ziel.x-o.s.von.x)*g; o.y=o.s.von.y+(o.s.ziel.y-o.s.von.y)*g; o.dreht=g<=0;
       }
       for(const o of liste){
-        if(!o.r||o.s.idx==null||o.r.hilft)continue;
+        // Auch wer die Fuehrung an den staerkeren Ankommenden abgibt (r.hilft), wartet bis dahin mit Zeichen.
+        if(!o.r||o.s.idx==null||o.r.kommtWegen)continue;
         o.wartet=liste.some(h=>{ if(h===o||h.u.side!==o.u.side)return false;
-          if(h.s.d===o.s.d)return !!h.r&&h.r.kommtWegen===o.u.n&&h.phase==="gehen";
-          const r=h.s.d<o.s.d&&h.u.runden&&h.u.runden[o.s.d]; return !!r&&r.kommtWegen===o.u.n; });
+          if(h.s.d===o.s.d)return !!h.r&&h.r.kommtWegen===o.u.n&&h.r.fundort===o.r.fundort&&h.phase==="gehen";
+          const r=h.s.d<o.s.d&&h.u.runden&&h.u.runden[o.s.d]; return !!r&&r.kommtWegen===o.u.n&&r.fundort===o.r.fundort; });
       }
     }
     // Versatz erst rechnen, wenn alle Grundpositionen stehen (der Angreifer laeuft zum Standplatz des Opfers).
@@ -330,6 +331,9 @@
       t.fortschritt=lead.wartet?r.fv:r.versuch==="erg"?1:r.versuch?r.fv+(1-r.fv)*qq:r.fv+((r.fn!=null?r.fn:r.fv)-r.fv)*q;
       t.c=[c0[0]+(c1[0]-c0[0])*qq,c0[1]+(c1[1]-c0[1])*qq];
       t.helfer=am.find(o=>o!==lead&&o.u.side===lead.u.side&&o.r.hilft)||null;
+      // Schon gezeigter Stand (bis vor dem spaetesten Zug an diesem Raetsel) wird nie unterschritten.
+      const frueher=isiTruheStand(zeilen,Math.max(...liste.filter(o=>o.s.idx===idx).map(o=>o.s.d)));
+      if(frueher&&!frueher.offen&&frueher.stufe===t.stufe)t.fortschritt=Math.max(t.fortschritt,frueher.fn);
     }
     // Fehlversuch: der Balken faellt sichtbar von voll auf den Restwert.
     for(const o of liste){

@@ -37,7 +37,7 @@ async function aufzeichnen(ruhe: boolean, bilder: Figur[][], gem = false) {
   A.ispyGemeinsam(gem);
   A.setDisc("i-spy");
   A.ispyIsoBild("iso");
-  for (let i = 0; i < 400; i += 1) {
+  for (let i = 0; i < (gem ? 600 : 400); i += 1) {
     A.sondenLauf(gem ? 18 : 6);   // gemeinsam: laenger, Wegschnappen kommt erst nach rund 45 s
     const stand = A.ispyIsoStand();
     if (stand) bilder.push(JSON.parse(JSON.stringify(stand.figuren)));
