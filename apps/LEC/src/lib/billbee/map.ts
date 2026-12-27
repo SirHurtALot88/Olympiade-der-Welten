@@ -316,6 +316,8 @@ export interface SaleRow {
   /** Preis je Stueck, brutto (Positionssumme / Menge). */
   unitPrice: number;
   orderRef: string | null;
+  /** Anteil dieser Position am Versand, den der Kaeufer zahlt (nach Positionssumme aller Positionen der Bestellung); 0 wenn keiner. */
+  shipping?: number;
 }
 
 /** Einzelverkaeufe (eine Zeile je Bestellposition) der Bestellungen; Stornos ausgenommen. */
@@ -329,6 +331,10 @@ export function extractSales(orders: Json[], opts: { excludeStates?: number[]; c
     if (Number.isNaN(soldAt.getTime())) continue;
     const ref = order.OrderNumber ?? order.BillBeeOrderId;
     const items = Array.isArray(order.OrderItems) ? (order.OrderItems as Json[]) : [];
+    // Versand des Kaeufers wird nach Positionssumme auf ALLE Positionen der Bestellung verteilt (auch Nicht-Karten), damit der Anteil
+    // von Nicht-Karten (sonstige Artikel) nirgends in der Statistik landet.
+    const bestellSumme = items.reduce((n, it) => n + (num(it.TotalPrice) ?? (num(it.UnitPrice) ?? 0) * (num(it.Quantity) ?? 0)), 0);
+    const versand = num(order.ShippingCost) ?? 0;
     for (const item of items) {
       const product = (item.Product && typeof item.Product === "object" ? item.Product : {}) as Json;
       if (!isSaleItem(item, product)) continue;
@@ -345,6 +351,7 @@ export function extractSales(orders: Json[], opts: { excludeStates?: number[]; c
         qty,
         unitPrice: lineTotal / qty,
         orderRef: ref !== undefined && ref !== null ? String(ref) : null,
+        shipping: bestellSumme > 0 && versand > 0 ? (versand * lineTotal) / bestellSumme : 0,
       });
     }
   }
