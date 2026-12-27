@@ -1,0 +1,30 @@
+/* ASSISTENTIN ALS EINBLENDUNG (27.12.): unten rechts über der Seite, unter Dialogen. Jede Regel beginnt mit `.asse`. */
+.asse,
+.asse-symbol { position: fixed; right: 0; z-index: calc(var(--z-dialog) - 1); color: #dbe2ee; font-family: var(--schrift-zahl); font-size: clamp(14px, 0.42vw + 7px, 20px); }
+.asse { right: 0.9em; bottom: 0.9em; display: flex; flex-direction: column; width: min(23em, calc(100vw - 2em)); max-height: calc(100vh - 2em); overflow: auto; border-radius: 0.6em; border: 1px solid rgba(240, 195, 90, 0.55); background: #0c1017; box-shadow: 0 0.8em 2.4em rgba(0, 0, 0, 0.6); }
+.asse * { box-sizing: border-box; }
+.asse header { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.6em 0.2em 0.9em; }
+.asse header > b { flex: 1; min-width: 0; font: italic 400 1.2em/1.2 var(--schrift-haus); color: #f4e6c4; }
+.asse header button { padding: 0.2em 0.5em; border: 1px solid transparent; border-radius: 6px; background: none; color: #9aa7ba; font: inherit; font-weight: 700; cursor: pointer; }
+.asse header button:hover { border-color: rgba(244, 230, 196, 0.3); color: #f4e6c4; }
+.asse .asse-kopf { display: flex; gap: 0.7em; align-items: center; padding: 0.3em 0.9em 0.5em; }
+.asse .asse-kopf > div { flex: 1; min-width: 0; }
+.asse .asse-kopf p { margin: 0; font-size: 1.15em; line-height: 1.3; color: #f4e6c4; }
+.asse .asse-kopf small { display: block; margin-top: 0.3em; color: #9aa7ba; line-height: 1.3; }
+.asse .asse-kopf .asse-fehler { color: #e2685f; }
+.asse-portrait { flex: none; width: 4em; height: 4.65em; display: grid; place-items: center; object-fit: cover; image-rendering: pixelated; border: 2px solid #f0c35a; border-radius: 8px; background: #151c29; }
+.asse .asse-knoepfe { display: flex; align-items: center; gap: 0.5em; padding: 0 0.9em 0.6em; }
+.asse .asse-knoepfe button { padding: 0.45em 0.9em; border-radius: 7px; border: 1px solid rgba(244, 230, 196, 0.3); background: #151c29; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.asse .asse-knoepfe button:disabled { opacity: 0.4; cursor: default; }
+.asse .asse-knoepfe .asse-ja { background: #f0c35a; border-color: #f0c35a; color: #14100a; }
+.asse .asse-knoepfe .asse-nein { margin-left: auto; }
+.asse .asse-knoepfe .asse-gesicht { width: 2.6em; height: 2.6em; padding: 0; overflow: hidden; flex: none; }
+.asse .asse-gesichtbild { width: 100%; height: 100%; object-fit: cover; }
+.asse-symbol { bottom: 4.5em; display: block; padding: 0.3em 0.15em 0.3em 0.3em; border: 1px solid rgba(240, 195, 90, 0.55); border-right: 0; border-radius: 0.7em 0 0 0.7em; background: #0c1017; box-shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.5); cursor: pointer; }
+.asse-symbol .asse-portrait { width: 2.4em; height: 2.4em; border-width: 1px; }
+.asse-symbol b { position: absolute; top: -0.55em; left: -0.55em; min-width: 1.55em; height: 1.55em; padding: 0 0.35em; display: grid; place-items: center; border-radius: 1em; background: #e2685f; color: #fff; font-size: 0.85em; }
+/* „Erzähl mir …“ hier flach in einer Reihe, damit die Einblendung wenig verdeckt. */
+.asse .erz-fuss { padding: 0.45em 0.9em 0.6em; font-size: 0.85em; }
+.asse .erz-fuss > b { font-size: 1em; color: #9aa7ba; }
+.asse .erz-fuss .erz-knoepfe { flex-wrap: nowrap; }
+.asse .erz-fuss .erz-knoepfe button { padding: 0.35em 0.4em; }

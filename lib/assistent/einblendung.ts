@@ -1,0 +1,177 @@
+/**
+ * DIE ASSISTENTIN ALS EINBLENDUNG (27.12.; Chris: „als Overlay auf den Seiten auftauchen und anbieten, was sie tun kann“). Rein.
+ *
+ * Sie bietet je Seite an, was dort passt, und weiß nur, was der Mensch selbst sehen kann: eigene Aufstellung, eigener Kader,
+ * Anfragen an den eigenen Klub, ihr Wochen-Hinweis und „Nicht vergessen“ (`vorausschau.ts`). Nur Spiele mit Saisonkalender
+ * (neue Spiele; Chris: „wenn sie im neuen ist passt“). Nichts am Verhandlungstisch.
+ */
+import { assistentFuer, offeneFaelle } from "@/lib/assistent/assistent-stand";
+import { erinnerungen, grosserHinweis, quittung, sortierteAnfragen } from "@/lib/assistent/vorausschau";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
+import { UEBERLASTUNG_SCHWELLE } from "@/lib/training/spieltag-training";
+
+export type EinblendungZiel = "lineup" | "inboxV2" | "marketV2" | "teams" | "trainingCompact";
+
+export type EinblendungKnopf =
+  | { art: "so_machen"; hinweis: string; label: string }
+  | { art: "ansicht"; ansicht: EinblendungZiel; label: string }
+  | { art: "tisch"; angebotId: string; label: string };
+
+export type Anliegen = {
+  /** Gleicher Schlüssel = dieselbe Sache; „Lass mal“ und die Neu-Zahl hängen daran. */
+  schluessel: string;
+  satz: string;
+  grund?: string;
+  playerId?: string;
+  knopf?: EinblendungKnopf;
+  /** Nur beim Wochen-Hinweis: „Lass mal“ merkt sich der Spielstand, sonst der Browser. */
+  hinweisSchluessel?: string;
+  /** Auf welchen Seiten sie es von sich aus anbietet. */
+  seiten: readonly string[];
+};
+
+const SEITEN = {
+  aufstellung: ["home", "homeV2", "lineup", "lineupV2", "trainingCompact", "trainingV2", "training"],
+  anfragen: ["home", "homeV2", "inboxV2", "inbox", "marketV2", "market", "teams"],
+  vertraege: ["home", "homeV2", "teams", "marketV2", "finances"],
+  gebaeude: ["facilitiesOverviewV2", "trainingCompact", "finances"],
+  sponsor: ["home", "homeV2", "finances", "prize"],
+  kader: ["lineup", "lineupV2", "teams"],
+} as const;
+
+/** Seiten, auf denen sie nie erscheint: laufendes Spiel, Feier und Werkzeuge. */
+export const OHNE_ASSISTENTIN: ReadonlySet<string> = new Set(["matchdayArena", "battleArena", "disciplineStage", "saisonFeier", "debug", "generator", "admin", "credits"]);
+
+const namenListe = (namen: string[]) =>
+  namen.length <= 2 ? namen.join(" und ") : `${namen.slice(0, 2).join(", ")} und ${namen.length - 2} weitere`;
+
+/** Nur eigene Teams in Spielen mit Saisonkalender (wie die Karte auf der Startseite). */
+export function einblendungGibtEs(gameState: GameState, teamId: string): boolean {
+  return assistentFuer(gameState, teamId) != null;
+}
+
+/** Alles, was sie gerade anbieten kann, das Dringendste zuerst. */
+export function anliegenFuer(gameState: GameState, teamId: string): Anliegen[] {
+  const assistent = assistentFuer(gameState, teamId);
+  if (!assistent) return [];
+  const aus: Anliegen[] = [];
+  const matchdayId = gameState.matchdayState?.matchdayId;
+  const spieler = new Map(gameState.players.map((p) => [p.id, p]));
+  const name = (id: string) => spieler.get(id)?.name ?? id;
+  const kader = gameState.rosters.filter((r) => r.teamId === teamId);
+
+  const hinweis = grosserHinweis(gameState, teamId);
+  if (hinweis) {
+    aus.push({
+      schluessel: hinweis.schluessel,
+      hinweisSchluessel: hinweis.schluessel,
+      satz: hinweis.satz,
+      grund: hinweis.grund,
+      playerId: hinweis.playerId,
+      knopf:
+        hinweis.aktion?.art === "pausieren"
+          ? { art: "so_machen", hinweis: hinweis.schluessel, label: "So machen" }
+          : hinweis.aktion?.art === "markt"
+            ? { art: "ansicht", ansicht: "marketV2", label: "Zum Transfermarkt" }
+            : undefined,
+      seiten: SEITEN.aufstellung,
+    });
+  } else {
+    const erledigt = quittung(gameState, teamId);
+    if (erledigt) aus.push({ schluessel: `erledigt:${matchdayId}:${erledigt.satz}`, satz: erledigt.satz, seiten: ["lineup", "lineupV2"] });
+  }
+
+  if (matchdayId) {
+    const verfuegbar = (id: string) => getPlayerAvailabilityView(gameState, id, teamId, matchdayId);
+    const liste = (gameState.seasonState.lineupDrafts ?? []).find(
+      (d) => d.teamId === teamId && d.seasonId === gameState.season.id && d.matchdayId === matchdayId,
+    );
+    const aufgestellt = [...new Set((liste?.entries ?? []).map((e) => e.playerId))];
+    const offen = !liste || liste.status === "draft" || liste.status === "submitted";
+    const verletzt = offen ? aufgestellt.filter((id) => verfuegbar(id).isUnavailable) : [];
+    if (verletzt.length > 0 && !hinweis?.schluessel.startsWith("verletzt:")) {
+      aus.push({
+        schluessel: `aufgestellt_verletzt:${matchdayId}:${verletzt.join(",")}`,
+        satz: `${namenListe(verletzt.map(name))} ${verletzt.length === 1 ? "ist" : "sind"} verletzt und ${verletzt.length === 1 ? "steht" : "stehen"} noch in der Aufstellung.`,
+        grund: "Verletzt heißt nicht einsetzbar.",
+        playerId: verletzt[0],
+        knopf: { art: "ansicht", ansicht: "lineup", label: "Zur Aufstellung" },
+        seiten: SEITEN.aufstellung,
+      });
+    }
+    if (!hinweis) {
+      const platt = kader
+        .map((r) => ({ id: r.playerId, lage: verfuegbar(r.playerId) }))
+        .filter((e) => !e.lage.isUnavailable && (e.lage.fatigue ?? 0) >= UEBERLASTUNG_SCHWELLE)
+        .sort((a, b) => (b.lage.fatigue ?? 0) - (a.lage.fatigue ?? 0));
+      if (platt.length > 0) {
+        aus.push({
+          schluessel: `platt:${matchdayId}:${platt.map((e) => e.id).sort().join(",")}`,
+          satz: `${namenListe(platt.map((e) => name(e.id)))} ${platt.length === 1 ? "ist" : "sind"} platt. Ich würde ${platt.length === 1 ? "eine Pause" : "Pausen"} geben.`,
+          grund: `Höchste Erschöpfung: ${Math.round(platt[0]!.lage.fatigue ?? 0)}.`,
+          playerId: platt[0]!.id,
+          knopf: { art: "ansicht", ansicht: "lineup", label: "Zur Aufstellung" },
+          seiten: SEITEN.aufstellung,
+        });
+      }
+    }
+  }
+
+  const anfragen = sortierteAnfragen(gameState, teamId);
+  const erste = anfragen.ernste[0];
+  if (erste) {
+    const preis = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C`;
+    aus.push({
+      schluessel: `anfrage:${erste.angebotId}`,
+      satz: `${erste.klub} will ${erste.name} haben und bietet ${preis(erste.betrag)}.`,
+      grund: `Marktwert ${preis(erste.marktwert)}.${anfragen.gesamt > 1 ? ` Insgesamt ${anfragen.gesamt} Anfragen.` : ""}`,
+      playerId: erste.playerId,
+      knopf: { art: "tisch", angebotId: erste.angebotId, label: "Ansehen" },
+      seiten: SEITEN.anfragen,
+    });
+  }
+
+  const teuer = offeneFaelle(gameState, teamId, assistent.stand).filter((f) => f.art === "gebaeude");
+  if (teuer.length > 0) {
+    aus.push({
+      schluessel: `reparatur:${teuer.map((f) => f.id).sort().join(",")}`,
+      satz: `${teuer.length === 1 ? "Eine Reparatur ist" : `${teuer.length} Reparaturen sind`} mir zu groß. ${teuer.length === 1 ? "Die gehört" : "Die gehören"} dir.`,
+      knopf: { art: "ansicht", ansicht: "trainingCompact", label: "Zu den Gebäuden" },
+      seiten: SEITEN.gebaeude,
+    });
+  }
+  // Zusagen, Sponsorziel, auslaufende Verträge und Klauseln.
+  for (const e of erinnerungen(gameState, teamId)) {
+    aus.push({
+      schluessel: e.schluessel === "vertraege" ? `vertraege:${gameState.season.id}:${e.text}` : e.schluessel,
+      satz: e.text,
+      playerId: e.playerId,
+      knopf: e.schluessel === "vertraege" ? { art: "ansicht", ansicht: "teams", label: "Zum Kader" } : undefined,
+      seiten: e.schluessel === "sponsor" ? SEITEN.sponsor : e.schluessel === "vertraege" ? SEITEN.vertraege : SEITEN.kader,
+    });
+  }
+  return aus;
+}
+
+/* ------------------------------------------------------------------ Gemerktes im Browser, je Spielstand und Team */
+
+export type EinblendungMerker = { zu: boolean; gesehen: string[]; abgetan: string[] };
+export const EINBLENDUNG_LEER: EinblendungMerker = { zu: false, gesehen: [], abgetan: [] };
+/** Mehr alte Schlüssel braucht niemand. */
+const MERKER_LAENGE = 80;
+
+export function leseEinblendungMerker(text: string | null): EinblendungMerker {
+  try {
+    const roh = JSON.parse(text ?? "") as Partial<EinblendungMerker>;
+    const liste = (w: unknown) => (Array.isArray(w) ? w.filter((s): s is string => typeof s === "string") : []);
+    return { zu: roh.zu === true, gesehen: liste(roh.gesehen), abgetan: liste(roh.abgetan) };
+  } catch {
+    return EINBLENDUNG_LEER;
+  }
+}
+
+export function ergaenze(liste: readonly string[], neu: readonly string[]): string[] {
+  const dazu = neu.filter((s) => !liste.includes(s));
+  return dazu.length === 0 ? [...liste] : [...liste, ...dazu].slice(-MERKER_LAENGE);
+}

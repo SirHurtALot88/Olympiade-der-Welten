@@ -62,6 +62,8 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
+import { AssistentinEinblendung } from "@/app/foundation/assistentin/AssistentinEinblendung";
+import { OHNE_ASSISTENTIN } from "@/lib/assistent/einblendung";
 import { ansageOffen } from "@/lib/ansage/ansage";
 import { useAnsageSchluss } from "@/app/foundation/start-kalender/use-ansage-schluss";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
@@ -1403,6 +1405,22 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         onErneut={runAiPreseasonBackground}
         onSchritt={setSaisonstartSchritt}
       />
+      {/* Die Assistentin als Einblendung (27.12.). Nicht im laufenden Spiel, im Draft und wo sie schon fest auf der Seite steht. */}
+      {imBrowser && activeManagerTeamId && kannVerwaltenAktivesTeam && !readMeta.readOnly && !ligaDraftTor.aktiv && !ligaDraftTor.hinweis &&
+      !startKalender && !zeigtWochenSeite && !OHNE_ASSISTENTIN.has(activeView) ? (
+        <AssistentinEinblendung
+          gameState={gameState}
+          teamId={activeManagerTeamId}
+          saveId={activeSaveId}
+          roomContext={roomContext}
+          ansicht={activeView}
+          gesperrt={readMeta.source === "prisma"}
+          onAnsicht={(ansicht) => setFoundationView(ansicht as FoundationView, setActiveView, { push: true })}
+          onSpieler={(playerId) => openPlayerDrawerById(playerId)}
+          onTeam={(teamId) => openTeamProfileById(teamId)}
+          onGespeichert={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+        />
+      ) : null}
       {ligaDraftTor.hinweis ? (
         // 19.11.: statt „Liga wird erstellt …“ der Draft-Hinweis — überall sichtbar, mit Rückweg und der Startwahl.
         <DraftHinweis
