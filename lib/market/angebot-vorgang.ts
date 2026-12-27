@@ -15,6 +15,7 @@
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
 import { meldeWechselAnteil } from "@/lib/season/wechsel-fortschritt";
+import { vollzugsTaktVoll, zaehleVollzug } from "@/lib/market/vollzugs-takt";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { angebotVomKaeuferBestaetigt, angebotWartetAufBestaetigung } from "@/lib/market/abschluss-bestaetigung";
@@ -1154,6 +1155,7 @@ export function fuehreAngeboteAus(input: {
   // Geld haengt, kommt nach seinem Verkauf noch einmal dran; geht nichts mehr voran, scheitert der Kauf mit diesem Grund.
   const gruende = new Map<string, string>();
   let offen = angenommene;
+  let gebremst = false;
   while (offen.length > 0) {
     const verschoben: typeof angenommene = [];
     for (const angebot of offen) {
@@ -1165,12 +1167,22 @@ export function fuehreAngeboteAus(input: {
         ergebnisse.push({ angebotId: angebot.id, ergebnis: "gescheitert", grund: "kein_tausch" });
         continue;
       }
+      // VOLLZUGS-TAKT der Marktrunden: weitere reine KI-Geschäfte warten auf den nächsten Schritt (bezahlte und Menschen nie).
+      if (vollzugsTaktVoll() && vorabOffen(vorher.gameState, "angebot", angebot.id) === 0 && istKiTeam(vorher.gameState, angebot.kaeuferTeamId) && istKiTeam(vorher.gameState, angebot.verkaeuferTeamId)) {
+        gebremst = true;
+        continue;
+      }
       const versuch = fuehreEinsAus(input, vorher, angebot, genommen);
       if (versuch.ergebnis === "aufgeschoben") {
         verschoben.push(angebot);
         gruende.set(angebot.id, versuch.grund ?? "kader_voll");
-      } else ergebnisse.push(versuch);
+      } else {
+        ergebnisse.push(versuch);
+        if (versuch.ergebnis === "ausgefuehrt") zaehleVollzug();
+      }
     }
+    // Wartet ein Kauf vielleicht auf einen zurückgestellten Verkauf, scheitert er nicht.
+    if (gebremst && verschoben.length === offen.length) break;
     if (verschoben.length === offen.length) {
       const nach = input.persistence.getSaveById(input.saveId);
       for (const angebot of verschoben) {

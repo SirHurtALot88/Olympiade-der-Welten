@@ -6187,14 +6187,14 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_FENSTER_PLAN (27.12., lib/resolve/ki-fenster-plan.ts): Wechselliste der laufenden Saison. */
+  kiFensterPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): Wechselliste der laufenden Saison. */
   dirtySport?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): Wechselliste der laufenden Saison. */
   ispyRuhe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** REGEL ISPY_GEMEINSAM (lib/resolve/ispy-gemeinsam.ts): je I-Spy-Raetsel nur einmal, beide Teams duerfen ran. */
   ispyGemeinsam?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** KI_FENSTER_PLAN (27.12., lib/resolve/ki-fenster-plan.ts): Wechselliste der laufenden Saison. */
-  kiFensterPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_BEOBACHTER (27.12., lib/resolve/ki-beobachter.ts): KI-Klubs lassen nach einer Absage nicht locker; nur neue Spiele. */
   kiBeobachter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_BEOBACHTER: Absagen an KI-Klubs und was sie daraus gemacht haben (`lib/market/ki-nachfassen.ts`). */

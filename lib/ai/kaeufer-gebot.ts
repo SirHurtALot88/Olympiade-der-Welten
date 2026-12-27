@@ -17,6 +17,8 @@
  */
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
+import { tischPreisFuer } from "@/lib/ai/kaeufer-tischpreis";
+import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
@@ -50,7 +52,7 @@ import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKan
 import { alleTransferlisten, gueltigerWunschpreis, transferlisteAktiv } from "@/lib/market/transferliste";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import { klubWissenFuer, type KlubWissenParameter } from "@/lib/scouting/klub-wissen";
-import { EINSTIEG, einstiegsGebot, letztesJahrGebot } from "@/lib/ai/kaeufer-einstieg";
+import { EINSTIEG, einstiegsGebot, LETZTES_JAHR, letztesJahrGebot } from "@/lib/ai/kaeufer-einstieg";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { kaeuferEinstiegAktivFuer } from "@/lib/resolve/kaeufer-einstieg";
 import {
@@ -130,6 +132,8 @@ type Ziel = {
   eroeffnungFaktor?: number;
   /** KI_KLUB_WISSEN: Spielraum zum Nachlegen und die teuerste Forderung, die noch in seine Spanne passt. */
   lern?: { spielraum: number; forderungBis: number };
+  /** MARKTRUNDEN: `richtpreis` ist schon der Preis vom Tisch; `null` = dort nicht zu haben. */
+  amTisch?: number | null;
 };
 
 type TeamRechnung = {
@@ -511,6 +515,8 @@ function rechneKaeuferGebote(
   let verloren = 0;
   const vergeben = new Set<string>();
   const runden = mehr ? MW_PARAMETER.nachrueckRunden : 1;
+  const amTisch = kiFensterPlanAktivFuer(gameState);
+  const tischCache = kv?.cache ?? neuerKvCache(gameState);
   for (let runde = 0; runde < runden; runde += 1) {
     const nennungenJeSpieler = new Map<string, Nennung[]>();
     for (const stand of staende) {
@@ -524,10 +530,15 @@ function rechneKaeuferGebote(
         }
         return stand.n.get(ziel.playerId) ?? null;
       };
-      for (const ziel of team.ziele.slice(0, mehr ? MW_PARAMETER.zielePruefen : KB_MAX_ZIELE_PRUEFEN)) {
-        if (genannt >= team.maxGebote) break;
+      const pruefen = mehr ? MW_PARAMETER.zielePruefen : KB_MAX_ZIELE_PRUEFEN;
+      let angesehen = 0;
+      // MARKTRUNDEN: wer sein Geld nicht reicht, zaehlt nicht mit; sonst saehe ein knapper Klub nur seine teuersten Wuensche und boete nie.
+      for (const ziel of amTisch ? team.ziele : team.ziele.slice(0, pruefen)) {
+        if (genannt >= team.maxGebote || angesehen >= pruefen) break;
         if (stand.versucht.has(ziel.playerId) || vergeben.has(ziel.playerId)) continue;
         if (ziel.gelegenheit && stand.gelegenheit) continue;
+        if (amTisch && ziel.richtpreis > team.budget.rest) continue;
+        angesehen += 1;
         geprueft += 1;
         // MEHR_WECHSEL, UEBER WERT: ein reicher Klub bietet fuer seine besten Ziele klar ueber Marktwert.
         // Nachlegen nach einer Absage zaehlt wie ein Gebot ueber Wert (Eroeffnung gleich beim vollen Betrag), auch gegenueber Menschen.
@@ -541,6 +552,24 @@ function rechneKaeuferGebote(
             : stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && (istKiTeam(gameState, ziel.besitzerTeamId) || istAuslandKlubId(ziel.besitzerTeamId)));
         if (ziel.nachlegen != null && !ueberWert) continue;
         if (ziel.nurUeberWert && !ueberWert) continue;
+        // MARKTRUNDEN: bei einem KI-Klub fragt er vor dem ersten Gebot den Preis an (wie ein Mensch am Tisch die Forderung hoert); was ihm der Spieler
+        // wert ist, schaetzt er weiter selbst. Ohne Anfrage lag sein Gebot fast immer weit darunter und die Verhandlung platzte sofort.
+        if (amTisch && ziel.nachlegen == null && istKiTeam(gameState, ziel.besitzerTeamId)) {
+          if (ziel.amTisch === undefined) {
+            const preis = tischPreisFuer(gameState, { kaeuferTeamId: team.teamId, verkaeuferTeamId: ziel.besitzerTeamId, playerId: ziel.playerId, mitTausch: ziel.tausch, saveId, cache: tischCache });
+            ziel.amTisch = preis;
+            if (preis != null) {
+              ziel.richtpreis = preis;
+              // Er kennt den Preis jetzt: weder ein vorsichtiger erster Schritt aus Unwissen noch ein Nachlernen.
+              delete ziel.eroeffnungFaktor;
+              delete ziel.lern;
+              stand.n.delete(ziel.playerId);
+              // Im letzten Vertragsjahr zahlt er kaum mehr als die Vertragslage; verlangt der Klub deutlich mehr, laesst er es.
+              if (ziel.letztesJahr != null) ziel.letztesJahr = preis <= ziel.letztesJahr * (1 + LETZTES_JAHR.aufschlagDringend) ? preis : -1;
+            }
+          }
+          if (ziel.amTisch === null || ziel.richtpreis > team.budget.rest || ziel.letztesJahr === -1) continue;
+        }
         let grenze = Number.POSITIVE_INFINITY;
         let ersatzGrenze: number | null = null;
         if (kv && !ueberWert) {
@@ -560,7 +589,8 @@ function rechneKaeuferGebote(
         const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest, grenze);
         let zb = kbZahlungsbereitschaft(nutzenBei(ziel), ziel.stoppZiel, ziel.richtpreis, obergrenze);
         if (ueberWert) zb = Math.max(zb ?? 0, preisUeber);
-        if (zb == null) continue;
+        // Unter dem angefragten Preis gibt es nichts zu verhandeln.
+        if (zb == null || (ziel.amTisch != null && zb < ziel.richtpreis)) continue;
         // KI-TAUSCH: den Abgang jetzt waehlen (jeder Abgang nur einmal je Abschluss); keiner mehr frei, dann kein Gebot.
         let abgang: string | null = null;
         if (ziel.tausch) {

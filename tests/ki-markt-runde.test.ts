@@ -1,10 +1,9 @@
 /**
  * Marktrunden (K4, `docs/regeln/ki-marktrunden.md`): die Preseason-Marktwoche läuft in drei Runden, erst nach der dritten geht es
- * weiter; dazu Knopf, Reaktion des umworbenen Spielers und „Seit der letzten Runde“.
+ * weiter; dazu Knopf und Reaktion des umworbenen Spielers (Feed und eigene Gebote: `markt-feed.test.ts`).
  */
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { marktRundenFeed } from "@/lib/foundation/saison-woche/markt-runden";
 import { wochenKnopf } from "@/lib/foundation/saison-woche/wochen-modell";
 import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { umworbenReaktion } from "@/lib/market/umworben-reaktion";
@@ -82,15 +81,19 @@ describe("Marktrunden in der Preseason", () => {
     expect(klick(spiel({ neu: false }), "T-A")).toMatchObject({ ok: true, weiter: true });
   });
 
-  it("der Knopf führt in die nächste Runde, erst am Ende in Woche 3", () => {
+  it("der Knopf sagt, wohin es geht: nächste Runde, erst am Ende Woche 3", () => {
     let gs = spiel();
-    expect(wochenKnopf(kalenderHaltStand(gs)!, "T-A", [])).toMatchObject({ label: "Weiter: Gegenangebote", kopfLabel: "zu Gegenangebote" });
-    for (let i = 0; i < 2; i++) {
+    expect(wochenKnopf(kalenderHaltStand(gs)!, "T-A", [])).toMatchObject({ label: "Zu den Gegenangeboten", kopfLabel: "zu den Gegenangeboten" });
+    for (const label of ["Zum Deadline Day", "Zu Woche 3"]) {
       const e = klick(gs, "T-A");
       if (!e.ok) throw new Error(e.grund);
       gs = e.gameState;
+      expect(wochenKnopf(kalenderHaltStand(gs)!, "T-A", [])).toMatchObject({ label });
     }
-    expect(wochenKnopf(kalenderHaltStand(gs)!, "T-A", [])).toMatchObject({ label: "Fertig mit Woche 2", kopfLabel: "zu Woche 3" });
+    expect(wochenKnopf(kalenderHaltStand(gs)!, "T-A", [])).toMatchObject({ kopfLabel: "zu Woche 3" });
+    // Ist noch etwas offen, sagt der Knopf, wohin er springt.
+    const offen = { id: "angebot", titel: "Angebot", hinweis: "", stand: "offen" as const, kurz: "zum Angebot", knopf: "Zum Angebot" };
+    expect(wochenKnopf(kalenderHaltStand(gs)!, "T-A", [offen])).toMatchObject({ art: "weiter", label: "Zum Angebot", kopfLabel: "zum Angebot" });
   });
 });
 
@@ -103,22 +106,5 @@ describe("der umworbene Spieler", () => {
     expect(umworbenReaktion({ spieler: spieler([]), klub: "Pirate Crew", willGehen: true })).toMatchObject({ art: "hoert_zu" });
     expect(umworbenReaktion({ spieler: spieler([], ["Diva"]), klub: "Pirate Crew", willGehen: false }).satz).toBe("Along merkt, was sie wert ist.");
     expect(umworbenReaktion({ spieler: spieler([]), klub: "Pirate Crew", willGehen: false })).toMatchObject({ art: "kalt" });
-  });
-});
-
-describe("Seit der letzten Runde", () => {
-  it("zeigt Nachlegen, Ausstieg und die Wechsel der letzten Runde, mein Team zuerst", () => {
-    const gs = {
-      season: { id: "season-2" },
-      teams: [{ teamId: "T-A", name: "Meine" }, { teamId: "P", name: "Pirate Crew" }, { teamId: "Q", name: "Royal Court" }],
-      players: [{ id: "p1", name: "Along" }, { id: "p2", name: "Drash" }],
-      seasonState: {
-        angebote: [{ id: "a2", seasonId: "season-2", status: "offen", betrag: 11 }],
-        kiNachfassen: [{ id: "n1", seasonId: "season-2", abschnitt: "season-2:1:r2", kaeuferTeamId: "P", verkaeuferTeamId: "T-A", playerId: "p1", art: "mehr_geld", neuesAngebotId: "a2" }],
-        kiMarktRunden: { seasonId: "season-2", erledigt: ["auftakt", "runde1"], wechsel: { runde1: [{ playerId: "p2", vonTeamId: "Q", zuTeamId: "P", betrag: 7 }] } },
-      },
-    } as unknown as GameState;
-    expect(marktRundenFeed(gs, "T-A", 2).map((z) => z.text)).toEqual(["Pirate Crew: neues Gebot für Along, 11 C.", "Drash geht von Royal Court zu Pirate Crew (7 C)."]);
-    expect(marktRundenFeed(gs, "T-A", 3)).toEqual([]);
   });
 });

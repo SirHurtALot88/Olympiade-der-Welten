@@ -485,7 +485,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       >
         {zuHaben ? <ZuHabenListe props={kontext} stand={zh} /> : null}
         {zuHaben && zh.offen ? (
-          <ZuHabenKarte key={zh.offen.item.playerId} props={kontext} stand={zh} eintrag={zh.offen} zurueck="Zurück zum Brett" />
+          <ZuHabenKarte key={zh.offen.item.playerId} props={kontext} stand={zh} eintrag={zh.offen} zurueck="Zurück zum Brett" onGespraech={kontext.verhandlung ? setSpielerTisch : undefined} />
         ) : (
         <div className="wp-brett" data-testid="winterpause-brett" data-woche={woche} style={{ gridTemplateColumns: spalten }}>
           <div className="wp-ecke">

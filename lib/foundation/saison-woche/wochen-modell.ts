@@ -2,7 +2,7 @@
  * WOCHEN OHNE SPIEL (Gesamtkonzept Etappe 1, Pakete P4 bis P6): die reinen Teile, die Preseason, Winterpause und Postseason gemeinsam
  * haben (Mockups saison-26-12 und saisonwochen-26-12): Wochenstreifen, Kopfzeile, der eine „Weiter“-Knopf und die Zeilen der Mitspieler.
  */
-import { MARKT_RUNDEN_NAMEN } from "@/lib/foundation/saison-woche/markt-runden";
+import { MARKT_RUNDEN_ZIEL } from "@/lib/foundation/saison-woche/markt-runden";
 import type { KalenderHaltMensch, KalenderHaltStand } from "@/lib/season/kalender-halt";
 import type { KalenderWoche, KalenderWocheArt, Saisonkalender } from "@/lib/season/saison-kalender";
 
@@ -78,6 +78,8 @@ export type WochenAufgabe = {
   stand: "offen" | "frei" | "erledigt";
   /** Kurzname für den Knopf oben (die Kopfzeile schreibt selbst „Weiter“ davor); ohne Angabe der Titel. */
   kurz?: string;
+  /** Beschriftung unten in der Spalte, solange diese Aufgabe offen ist (sagt, wohin „Weiter“ springt); ohne Angabe „Weiter“. */
+  knopf?: string;
   /** Springt zur Entscheidung. */
   oeffnen?: () => void;
 };
@@ -96,17 +98,20 @@ const meinMensch = (halt: KalenderHaltStand, teamId: string) => halt.menschen.fi
 
 /** Der eine Knopf der Woche: erst zur ersten offenen Entscheidung, dann „Fertig“, danach warten (mit Rücknahme). */
 export function wochenKnopf(halt: KalenderHaltStand, teamId: string, aufgaben: readonly WochenAufgabe[]): WochenKnopf {
-  // MARKTRUNDEN: vor der letzten Runde führt der Knopf in die nächste Runde, nicht in die nächste Woche.
-  const naechsteRunde = halt.marktRunde != null && halt.marktRunde < MARKT_RUNDEN_NAMEN.length ? MARKT_RUNDEN_NAMEN[halt.marktRunde]! : null;
-  const fertig = naechsteRunde ? `Weiter: ${naechsteRunde}` : `Fertig mit Woche ${halt.woche.imBlock}`;
   // Die Kopfzeile schreibt selbst „Weiter“ davor: `kopfLabel` ist nur, was danach kommt.
-  const danach = naechsteRunde ? `zu ${naechsteRunde}` : halt.woche.imBlock < 3 ? `zu Woche ${halt.woche.imBlock + 1}` : halt.woche.art === "preseason" ? "zu Spieltag 1" : halt.woche.art === "winterpause" ? "zur Rückrunde" : "in die neue Saison";
+  let danach = halt.woche.imBlock < 3 ? `zu Woche ${halt.woche.imBlock + 1}` : halt.woche.art === "preseason" ? "zu Spieltag 1" : halt.woche.art === "winterpause" ? "zur Rückrunde" : "in die neue Saison";
+  let fertig = `Fertig mit Woche ${halt.woche.imBlock}`;
+  // MARKTRUNDEN: der Knopf sagt, wohin es geht (nächste Runde, nach der dritten die nächste Woche).
+  if (halt.marktRunde != null) {
+    danach = MARKT_RUNDEN_ZIEL[halt.marktRunde - 1] ?? danach;
+    fertig = `${danach.charAt(0).toUpperCase()}${danach.slice(1)}`;
+  }
   if (halt.gesperrt === "draft") return { art: "gesperrt", label: "Erst der Draft", kopfLabel: "nach dem Draft", aufgabe: null };
   if (meinMensch(halt, teamId)?.status === "fertig") {
     return { art: "warten", label: "Doch noch nicht fertig", kopfLabel: `erst ${namen(halt.wartetAuf)}`, aufgabe: null };
   }
   const offen = aufgaben.find((a) => a.stand === "offen") ?? null;
-  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: kopfText(offen), aufgabe: offen };
+  if (offen) return { art: "weiter", label: offen.knopf ?? "Weiter", kopfLabel: kopfText(offen), aufgabe: offen };
   return { art: "fertig", label: fertig, kopfLabel: danach, aufgabe: null };
 }
 

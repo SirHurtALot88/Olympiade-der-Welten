@@ -74,7 +74,7 @@ export function zuHabenGrundKurz(grund: TransferlisteGrund | null | undefined, s
     ueberzaehlig: "Kader voll",
     geld: "Geldnot",
     leistung: `Unzufrieden mit ${pronomen(gender).ihm}`,
-    gehalt: "Gehalt zu hoch",
+    gehalt: "Wollen Gehalt sparen",
     "letztes-jahr": "Letztes Vertragsjahr",
     "hoch-im-kurs": "Steht hoch im Kurs",
     ersatz: "Macht Platz",
@@ -103,7 +103,7 @@ export function zuHabenGrundLang(grund: TransferlisteGrund | null | undefined, f
     ueberzaehlig: `Bei ${f.klub} stehen ${f.kader} Spieler im Kader, einer muss gehen.`,
     geld: `${f.klub} braucht Geld in der Kasse.`,
     leistung: `${f.klub} ist mit ${pr.sein("er")} Leistung nicht zufrieden.`,
-    gehalt: `Für das, was ${pr.er} bringt, ist ${pr.er} ${f.klub} zu teuer.`,
+    gehalt: `${f.klub} will Gehalt sparen. Für das, was ${pr.er} bringt, ist ${pr.er} dort zu teuer.`,
     "letztes-jahr": `${pr.Sein()} Vertrag läuft nur noch diese Saison, und ${f.klub} plant nicht fest mit ${pr.ihm}.`,
     "hoch-im-kurs": `${pr.Er} steht gerade hoch im Kurs, und ${f.klub} will das nutzen.`,
     ersatz: `${f.klub} will Platz für einen Zugang schaffen.`,
@@ -133,7 +133,7 @@ export function zuHabenHaken(f: {
   if (f.gehaltBis != null && f.gehaltFrei != null && f.gehaltBis > f.gehaltFrei * 0.5) {
     return { titel: `${f.gehaltBis.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C Gehalt`, text: "Viel für deinen Rahmen." };
   }
-  if (f.restSaisons <= 1) return { titel: "Wenig Vertrag", text: `Nur noch eine Saison, dann ist ${pr.er} frei.` };
+  if (f.restSaisons <= 1) return { titel: "Wenig Vertrag", text: "Nur noch eine Saison, dann ablösefrei." };
   if (f.verdeckt > 0) return { titel: "unbekannt", text: `Dein Scout kennt ${pr.ihn} noch nicht ganz. Ein Auftrag lohnt sich.` };
   return { titel: "Kein Haken bekannt", text: "Dein Scout hat nichts Auffälliges gefunden." };
 }
