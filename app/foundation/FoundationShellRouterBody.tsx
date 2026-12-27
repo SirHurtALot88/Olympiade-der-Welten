@@ -61,6 +61,7 @@ import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-st
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
 import { ansageOffen } from "@/lib/ansage/ansage";
+import { useAnsageSchluss } from "@/app/foundation/start-kalender/use-ansage-schluss";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import {
@@ -1117,10 +1118,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   });
   // Ansage vor dem Spieltag: wer die Arena öffnet, sieht das Spiel; ab da ist die Wahl zu.
   const arenaOffen = ["matchdayArena", "battleArena", "disciplineStage"].includes(activeView);
-  useEffect(() => {
-    if (arenaOffen && activeManagerTeamId && kannVerwaltenAktivesTeam && ansageOffen(gameState, activeManagerTeamId)) void speichereAnsage(activeManagerTeamId, null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Betreten der Arena bzw. neuem Spieltag
-  }, [arenaOffen, activeManagerTeamId, gameState.matchdayState?.matchdayId]);
+  useAnsageSchluss({
+    arenaOffen,
+    schluessel: activeSaveId && activeManagerTeamId && kannVerwaltenAktivesTeam && gameState.matchdayState?.matchdayId ? `${activeSaveId}:${activeManagerTeamId}` : null,
+    offen: Boolean(activeManagerTeamId) && ansageOffen(gameState, activeManagerTeamId ?? ""),
+    schliesse: () => void (activeManagerTeamId && speichereAnsage(activeManagerTeamId, null)),
+  });
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =

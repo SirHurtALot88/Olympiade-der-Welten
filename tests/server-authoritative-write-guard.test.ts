@@ -211,6 +211,19 @@ describe("server-authoritative room write guard", () => {
       }),
     ).toMatchObject({ allowed: false, reason: "host_only_action" });
 
+    // „Neue Saison beginnen“ nach dem gemeinsamen „Fertig“: die Route gibt es für jeden Mitspieler frei.
+    expect(
+      authorizeServerRoomWrite({
+        roomCode: created.room.roomCode,
+        participantId: franky.participantId,
+        seatToken: joined.seat.seatToken,
+        userId: franky.userId,
+        saveId: "sandbox-manager-test-save-3",
+        action: "season_transition",
+        jederMitspieler: true,
+      }),
+    ).toMatchObject({ allowed: true });
+
     expect(
       authorizeServerRoomWrite({
         roomCode: created.room.roomCode,
