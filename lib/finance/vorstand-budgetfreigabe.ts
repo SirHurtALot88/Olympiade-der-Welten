@@ -39,7 +39,8 @@
  */
 
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
-import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
+import { klubPlanBedarfDringend, klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
+import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
@@ -1034,17 +1035,22 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch abfließt, offene Raten und der Saison-Kredit. So bringt ein Winterkauf keinen Klub ins Minus.
   const winterSpielraum =
     gedeckelt && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && istMittelFensterOffen(gameState)
-      ? Math.max(0, cash - klubPlanReserveFuer(gameState, teamId) - restAbflussBisSaisonende(gameState, teamId) - ratenBel.offenDieseSaison - saisonKreditReserve)
+      ? Math.max(
+          0,
+          cash -
+            klubPlanReserveFuer(gameState, teamId, undefined, kiFensterPlanAktivFuer(gameState) && klubPlanBedarfDringend(gameState, teamId)) -
+            restAbflussBisSaisonende(gameState, teamId) -
+            ratenBel.offenDieseSaison -
+            saisonKreditReserve,
+        )
       : null;
+  const winterAnteil = winterSpielraum != null ? Math.min(winterSpielraum, Math.min(1, q0) * (winterSpielraum + ausgegebenTransfer) - ausgegebenTransfer) : 0;
   const transferFreiFuer = (gesamt: number): number => {
     // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
     if (draftPuffer && gedeckelt) return Math.max(0, cash - (gmRuecklage ?? ruecklageErg.ruecklage) - saisonKreditReserve);
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
     if (preseasonReserve != null) return Math.max(frei, cash - preseasonReserve - saisonKreditReserve);
-    if (winterSpielraum != null) {
-      const ausVertrauen = Math.min(1, q0) * (winterSpielraum + ausgegebenTransfer) - ausgegebenTransfer;
-      return Math.max(Math.min(frei, cash - saisonKreditReserve), Math.min(winterSpielraum, ausVertrauen));
-    }
+    if (winterSpielraum != null) return Math.max(Math.min(frei, cash - saisonKreditReserve), winterAnteil);
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
       // Mit `erloesNachFreigabe` mindert dieser Boden die Verkaufserlöse nicht: bei 100 % und mehr sind sie voll frei.
@@ -1073,8 +1079,11 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // Verlaengerungen und Vertragslose nie.
   const pufferFixkosten = pufferAktiv ? r2(kreditRatenDerSaison(gameState, teamId) + berechneGebaeudeSaisonbetraege(gameState, teamId).upkeep) : 0;
   if (pufferAktiv) {
-    transferFrei = Math.max(0, transferFrei - pufferGebunden);
-    transferFreiVorUmschicht = Math.max(0, transferFreiVorUmschicht - pufferGebunden);
+    // MARKTRUNDEN (K4): im Winter-Anteil sind die Gehälter bis Saisonende schon abgezogen, der Gehalts-Puffer zöge sie ein zweites Mal ab.
+    // Er mindert deshalb nur den normalen Topf, nie unter den Winter-Anteil.
+    const boden = winterSpielraum != null && kiFensterPlanAktivFuer(gameState) ? Math.max(0, winterAnteil) : 0;
+    transferFrei = Math.max(boden, transferFrei - pufferGebunden);
+    transferFreiVorUmschicht = Math.max(boden, transferFreiVorUmschicht - pufferGebunden);
   }
   // SOMMER_GELD (27.12., `sommer-geld-lesen.ts`): nach der Saisonabrechnung gilt statt des Saison-Topfs der Sommer-Topf, ohne Rücklage, Puffer und
   // Umschichtung. Gegen ihn zählt, was SEIT dem Anlegen ausgegeben wurde; von neuen Verkäufen kommt der freigegebene Anteil dazu.

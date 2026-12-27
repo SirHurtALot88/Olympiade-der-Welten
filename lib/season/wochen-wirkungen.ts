@@ -12,11 +12,14 @@ import { starteKiSaisonstartKaufLaufImHintergrund } from "@/lib/ai/ai-preseason-
 import { schliesseTransfersNachPreseasonAb } from "@/lib/draft/draft-transfer-abschluss";
 import { starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
 import { kiZiehtRueckkaeufe } from "@/lib/market/rueckkauf-vertrag";
+import { kiMarktRunde } from "@/lib/ai/ki-markt-runde";
 import { fuehreKiNachfassenAus } from "@/lib/market/ki-nachfassen";
 import { istRechenWoche, rechneWoche, rechneWocheImNebenlauf } from "@/lib/season/wochen-nebenlauf";
 
 export async function fuehreWochenWirkungAus(input: { saveId: string; persistence: PersistenceService; woche: KalenderWoche }): Promise<void> {
   const { saveId, persistence, woche } = input;
+  // MARKTRUNDEN: nach dem Deadline Day erst die Geschäfte der letzten Runde, dann der große Einkauf.
+  if (woche.art === "preseason" && woche.imBlock === 2) kiMarktRunde({ saveId, persistence, schritt: "runde3" });
   // Preseason Woche 2 ist zu (alle Menschen fertig): jetzt kaufen die KI-Klubs ein.
   if (woche.art === "preseason" && woche.imBlock === 2) starteKiKaeufe(input);
   // LEIHE (KM6): die KI-Klubs verleihen vor Fensterschluss (Preseason Woche 3) und nach der ersten Woche der Winterpause.
@@ -35,6 +38,10 @@ export async function fuehreWochenWirkungAus(input: { saveId: string; persistenc
   // KI_BEOBACHTER (K3): auch zwischen den Spieltagen melden sich die Klubs wieder. Nicht ab Preseason Woche 2 (dort läuft der KI-Kauflauf bzw. das Fenster
   // schließt) und nicht in der Winterpause (dort im Durchgang selbst, `winterpause-wirkung.ts`).
   if (woche.art !== "winterpause" && !(woche.art === "preseason" && woche.imBlock >= 2)) legeKiNach(input);
+  // MARKTRUNDEN (K4): die Gebote für die neue Woche, am Saisonende und zum Auftakt der Marktwoche; nach dem Deadline Day der letzte Schritt.
+  if (woche.art === "postseason" && woche.imBlock === 1) kiMarktRunde({ saveId, persistence, schritt: "abend" });
+  if (woche.art === "postseason" && woche.imBlock === 2) kiMarktRunde({ saveId, persistence, schritt: "abschiede" });
+  if (woche.art === "preseason" && woche.imBlock === 1) kiMarktRunde({ saveId, persistence, schritt: "auftakt" });
 }
 
 function legeKiNach({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {

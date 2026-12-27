@@ -9,7 +9,7 @@ export function useWochenFertig(input: { saveId: string; teamId: string; source:
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
 
-  async function melde(wocheNr: number, fertig: boolean) {
+  async function melde(wocheNr: number, fertig: boolean, runde?: number | null) {
     if (laeuft) return;
     setLaeuft(true);
     setFehler(null);
@@ -19,7 +19,7 @@ export function useWochenFertig(input: { saveId: string; teamId: string; source:
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           withRoomContextBody(
-            { saveId: input.saveId, teamId: input.teamId, activeManagerTeamId: input.teamId, wocheNr, fertig, source: input.source },
+            { saveId: input.saveId, teamId: input.teamId, activeManagerTeamId: input.teamId, wocheNr, fertig, source: input.source, ...(runde != null ? { runde } : {}) },
             readFoundationRoomContextFromLocation(),
           ),
         ),

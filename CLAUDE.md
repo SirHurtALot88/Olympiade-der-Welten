@@ -167,5 +167,5 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Spur Menschen (`menschenRegel`) | `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |
 | Stellschrauben (`@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 | Leitzins, Dispo (`OLY_ZINSEN`) | `docs/regeln/zinsen.md` | Kredite, Minus |
-| KI: Duelle, Klub-Plan, Nachlegen, GM | `docs/regeln/ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `manager-karussell.md` | KI |
+| KI: Duelle, Klub-Plan, Nachlegen, GM, Marktrunden | `docs/regeln/ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md` | KI |
 | Glossar: Kennung ↔ deutscher Name | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |

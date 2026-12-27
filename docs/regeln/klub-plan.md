@@ -95,6 +95,7 @@ Nur KI, nur im Fenster zur Saisonmitte, nur neue Spiele mit diesem Stempel.
   ruhig 20 % eines Jahresgehalts, Sparer die volle GM-Rücklage).
 - Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch netto abfließt, offene Ablöse-Raten und der Saison-Kredit. Preisgelder zählen nicht mit.
 - Die Vertrauens-Quote gilt weiter. Ein größerer normaler Topf bleibt.
+- Mit den Marktrunden (`ki-marktrunden.md`): kein zweiter Abzug der Gehälter, bei dringendem Bedarf kleinere Reserve.
 
 ## Offen
 

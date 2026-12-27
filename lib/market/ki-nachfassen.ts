@@ -15,6 +15,8 @@
  */
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
+import { bucheMoral } from "@/lib/ereignisse/anwenden";
+import { umworbenReaktion } from "@/lib/market/umworben-reaktion";
 import { aktualisiereKaeuferGebote, kaeuferGebotAktiv } from "@/lib/ai/kaeufer-gebot";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
@@ -322,8 +324,15 @@ export function kiNachfassRunde(gameState: GameState, opt: { saveId: string; wil
       continue;
     }
     stand = angelegt.gameState;
+    // Sein Spieler wird umworben: er zeigt, wie er das sieht (einmal je Spieler und Saison).
+    const schonReagiert = (stand.seasonState.kiNachfassen ?? []).some((e) => e.seasonId === stand.season.id && e.playerId === eintrag.playerId && e.reaktion);
+    const reaktion =
+      mensch && !schonReagiert
+        ? umworbenReaktion({ spieler, klub: stand.teams.find((t) => t.teamId === eintrag.kaeuferTeamId)?.name ?? "dem Klub", willGehen: will(eintrag.kaeuferTeamId, eintrag.playerId, plan.betrag) === null })
+        : null;
+    if (reaktion) stand = bucheMoral(stand, [eintrag.playerId], reaktion.punkte);
     // Ein eingelöstes „später“ bleibt als eigener Versuch stehen.
-    stand = ersetzeEintrag(stand, { ...eintrag, art: plan.art, grenze, erledigt: true, seasonId: stand.season.id, neuesAngebotId: angelegt.angebotId });
+    stand = ersetzeEintrag(stand, { ...eintrag, art: plan.art, grenze, erledigt: true, seasonId: stand.season.id, neuesAngebotId: angelegt.angebotId, ...(reaktion ? { reaktion } : {}) });
     neueAngebote += 1;
     if (mensch) anMensch.set(eintrag.verkaeuferTeamId, (anMensch.get(eintrag.verkaeuferTeamId) ?? 0) + 1);
   }
