@@ -30,7 +30,7 @@ const jsonBleibtDatei = (ziel) => ({
 
 const ABSCHLUSS = "lib/season/abschluss-nebenlauf-lauf.ts";
 /** `<skript>-kind.cjs` sucht `lib/season/rechen-kind.ts`. */
-const LAEUFE = ["saisonstart-kauflauf", "saisonwechsel-lauf"];
+const LAEUFE = ["saisonstart-kauflauf", "saisonwechsel-lauf", "wochen-lauf"];
 const bauten = process.argv[2]
   ? [[ABSCHLUSS, process.argv[2]]]
   : [[ABSCHLUSS, ".next/abschluss-kind.cjs"], ...LAEUFE.map((name) => [`scripts/${name}.ts`, `.next/${name}-kind.cjs`])];

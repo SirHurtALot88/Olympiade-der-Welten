@@ -54,6 +54,10 @@ Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche
 - Bereiche je Woche (`bereicheDerWoche`): Preseason 1 Vorstand + Sponsor, 2 Käufe/Verträge, 3 Training + Gebäude + Kapitän; Winterpause Käufe/Verträge; Postseason 1 Taktik, 2 alle Bereiche (nur Voll KI wird nicht abgewartet), 3 Käufe/Verträge.
 - Solange der Startdraft offen ist, endet keine Woche. Ein noch offenes Playoff sperrt Postseason Woche 1 nicht (Aufgabe P6).
 
+## Lange Wochen im Nebenlauf (27.12.)
+
+Winterpause 1–3 und Postseason 1–2 rechnet ein eigener Prozess (`lib/season/wochen-nebenlauf.ts`, `scripts/wochen-lauf.ts`), damit der Server erreichbar bleibt; der Spielstand ist solange gesperrt und wird einmal am Ende geschrieben. Rückweg `OLY_WOCHEN_NEBENLAUF=aus`; unter 1300 MB frei (`OLY_WOCHEN_NEBENLAUF_MIN_FREI_MB`) oder wenn das Kind scheitert, ohne zu schreiben, rechnet wie bisher der Server.
+
 ## Postseason-Wochen (P6, `lib/season/saisonende-wirkungen.ts`)
 
 - Ende Woche 1: offene Aufstiegsduelle werden zu Ende gerechnet (wie vor dem Saisonwechsel), danach die Saisonabrechnung.
