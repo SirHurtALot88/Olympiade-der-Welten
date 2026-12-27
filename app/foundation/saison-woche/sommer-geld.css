@@ -1,0 +1,77 @@
+/*
+ * SOMMERGELD (27.12.). Vorlagen: markt-klubbeziehungen-27-12, 1-geld und 2-vorstand. Alles in em; die Schriftgröße setzt `.dwoche`.
+ */
+.dwoche .dsg-c { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ── Woche 2: die Abrechnung ── */
+.dsg-zeilen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dsg-zeilen li { flex: 1; max-height: 4.4em; display: flex; align-items: center; justify-content: space-between; gap: 1em; border-bottom: 1px solid var(--wo-linie); font-size: 1.15em; color: var(--wo-leise); }
+.dsg-zeilen li.is-plus { color: #eef2f8; }
+.dsg-zeilen li b { color: inherit; font-weight: 700; }
+.dsg-zeilen li.is-summe { border-bottom: 0; border-top: 0.14em solid var(--wo-gold); color: #fff; font-weight: 700; }
+.dsg-zeilen li.is-summe b { color: var(--wo-gold); font-size: 1.15em; }
+.dsg-konto { margin-top: 0.8em; color: var(--wo-leise); }
+
+.dwoche .dsg-mitte { align-items: center; justify-content: center; gap: 0.9em; text-align: center; background: radial-gradient(60% 55% at 50% 40%, rgba(240, 195, 90, 0.12), transparent 70%), var(--wo-tafel); }
+.dsg-rechnung { display: flex; align-items: flex-end; justify-content: center; gap: 2em; }
+.dsg-rechnung > span { display: flex; flex-direction: column; align-items: center; }
+.dsg-rechnung small { font-size: 1.05em; }
+.dsg-rechnung b { font-size: 3.1em; line-height: 1.05; }
+.dsg-rechnung i { font-style: normal; font-size: 1.8em; color: var(--wo-gold); padding-bottom: 0.35em; }
+.dwoche .dsg-mitte h2 { font-size: 2.6em; white-space: normal; }
+.dsg-gross { font-size: 9.5em; line-height: 0.95; font-weight: 700; color: var(--wo-gold); }
+.dsg-mitte > p { font-size: 1.3em; }
+.dsg-wort { display: flex; align-items: center; gap: 1.2em; width: min(100%, 46em); border: 1px solid var(--wo-linie2); border-radius: 0.55em; padding: 0.9em 1.1em; text-align: left; background: rgba(8, 11, 17, 0.6); }
+.dwoche .dsg-wort img { flex: none; width: 8em; height: 8em; object-fit: cover; object-position: top center; border-radius: 0.35em; image-rendering: pixelated; }
+.dsg-wort p { font-size: 1.25em; line-height: 1.35; }
+.dsg-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7em; }
+.dwoche .dsg-knoepfe .dwo-kn { min-width: 9em; }
+
+.dsg-kasten h3 { font: italic 700 1.45em/1.2 var(--schrift-haus); color: var(--wo-creme); margin-bottom: 0.3em; }
+.dsg-kasten p { line-height: 1.3; }
+.dsg-kasten .dwo-kn { margin-top: 0.6em; }
+.dsg-posten li { display: flex; justify-content: space-between; gap: 1em; padding: 0.4em 0; border-bottom: 1px solid var(--wo-linie); font-size: 1.08em; }
+.dsg-posten li.is-summe { border-bottom: 0; border-top: 0.12em solid var(--wo-gold); font-weight: 700; }
+.dsg-posten li.is-summe b { color: var(--wo-gold); font-size: 1.15em; }
+.dsg-posten li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Woche 4: sein Urteil ── */
+.dwoche .dsg-vorstand { padding: 0; }
+.dsg-bild { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.dwoche .dsg-bild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; image-rendering: pixelated; }
+.dsg-bild > div { position: absolute; inset: auto 0 0 0; padding: 2.5em 1.3em 0.8em; background: linear-gradient(transparent, var(--wo-tafel)); }
+.dwoche .dsg-bild h2 { font-size: 2.2em; }
+.dsg-blase { position: relative; margin: 0.6em 1.1em 1.1em; padding: 1.3em 1.2em; border-radius: 0.5em; background: #f4e6c4; color: #1a1408; font-weight: 700; font-size: 1.25em; line-height: 1.35; }
+.dsg-blase::before { content: ""; position: absolute; top: -0.4em; left: 2.2em; border: solid transparent; border-width: 0 0.45em 0.45em; border-bottom-color: #f4e6c4; }
+
+.dsg-kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6em; }
+.dsg-kacheln li { display: flex; flex-direction: column; gap: 0.25em; border-top: 0.2em solid var(--wo-gruen); border-radius: 0.35em; background: var(--wo-tafel2); padding: 0.9em 1em 1.1em; }
+.dsg-kacheln li.is-warn { border-color: #f0953a; }
+.dsg-kacheln li.is-rot { border-color: #f0605a; }
+.dsg-kacheln li.is-leise { border-color: var(--wo-linie2); }
+.dsg-kacheln small { font-size: 0.95em; }
+.dsg-kacheln b { font-size: 1.9em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsg-kacheln span { line-height: 1.25; }
+
+.dsg-urteil { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 2em; padding: 0.5em 0.6em; }
+.dsg-urteil > div:first-child { max-width: 36em; }
+.dwoche .dsg-urteil h2 { font-size: 3em; color: #fff; white-space: normal; margin: 0.1em 0 0.3em; }
+.dsg-urteil p { font-size: 1.3em; line-height: 1.35; }
+.dsg-urteil__zahl { display: flex; flex-direction: column; align-items: flex-end; }
+.dsg-urteil__zahl b { font-size: 5em; line-height: 1; color: var(--wo-gold); }
+
+.dsg-karten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7em; }
+.dsg-karten.is-zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dwoche .dsg-karten button { display: flex; flex-direction: column; gap: 0.35em; width: 100%; height: 100%; min-height: 9.5em; border: 1px solid var(--wo-linie2); border-radius: 0.45em; background: var(--wo-tafel2); padding: 0.9em 1.2em; }
+.dwoche .dsg-karten button:hover:not(:disabled) { border-color: var(--wo-gold); }
+.dwoche .dsg-karten button.is-gewaehlt { border-color: var(--wo-gold); background: #2a2517; }
+.dwoche .dsg-karten button:disabled:not(.is-gewaehlt) { opacity: 0.55; }
+.dsg-karten b { font-size: 1.45em; }
+.dsg-karten small { font-size: 1em; flex: 1; }
+.dsg-karten strong { font-size: 1.6em; color: var(--wo-gold); }
+
+.dsg-anders li { border-left: 0.22em solid var(--wo-linie2); padding: 0.1em 0 0.1em 0.9em; margin-bottom: 0.6em; }
+.dsg-anders li.is-drauf { border-color: var(--wo-gruen); }
+.dsg-anders li.is-sparen { border-color: #f0953a; }
+.dsg-anders li.is-jetzt b { color: var(--wo-gold); }
+.dsg-anders b, .dsg-anders small { display: block; }

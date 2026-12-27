@@ -2,6 +2,7 @@
  * WAS BEIM ENDE EINER WOCHE OHNE SPIEL PASSIERT (27.12., Pakete P4 bis P6). Der eine Aufrufer ist `POST /api/kalender/fertig`
  * bei `weiter: true`; die Woche ist dann schon geschlossen und gespeichert. Jede Phase hängt hier ihren Zweig ein.
  */
+import { pruefeSommerZusagen } from "@/lib/finance/sommer-urteil";
 import type { PersistenceService } from "@/lib/persistence/types";
 import type { KalenderWoche } from "@/lib/season/saison-kalender";
 import { starteKiSaisonstartKaufLaufImHintergrund } from "@/lib/ai/ai-preseason-background-service";
@@ -31,7 +32,8 @@ export async function fuehreWochenWirkungAus(input: { saveId: string; persistenc
 function schliesseFenster({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
   const save = persistence.getSaveById(saveId);
   if (!save) return;
-  const zu = schliesseTransfersNachPreseasonAb(save.gameState, saveId);
+  // SOMMER_GELD: am Deadline Day wird geprüft, ob eine Gehaltszusage gehalten wurde.
+  const zu = pruefeSommerZusagen(schliesseTransfersNachPreseasonAb(save.gameState, saveId));
   if (zu !== save.gameState) persistence.saveSingleplayerState(saveId, zu);
 }
 

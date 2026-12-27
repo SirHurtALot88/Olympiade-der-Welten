@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { sommerGeldAktivFuer, sommerGeldFuer, sommerGeldSchalter, stempleSommerGeld, stempleSommerGeldNeuesSpiel } from "@/lib/resolve/sommer-geld";
 
 const ENV = ["OLY_SOMMER_GELD", "NEXT_PUBLIC_OLY_SOMMER_GELD"] as const;
 const gemerkt: Record<string, string | undefined> = {};
 
-function spielstand(seasonId = "season-1", gewertet: string[] = []) {
+function spielstand(seasonId = "season-1", gewertet: string[] = []): GameState {
   return {
     scenarioMeta: { gameMode: "battle" },
     season: { id: seasonId, matchdayIds: ["md-1", "md-2", "md-3"] },
     seasonState: { seasonId, matchdayResults: gewertet.map((matchdayId) => ({ seasonId, matchdayId })) },
-  } as never;
+  } as unknown as GameState;
 }
 
 describe("sommerGeld: Stempel und Rueckweg", () => {

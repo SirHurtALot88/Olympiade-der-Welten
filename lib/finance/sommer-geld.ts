@@ -10,6 +10,7 @@ import type { GameState, SommerGeldTopf } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
 import { sommerGeldAktivFuer } from "@/lib/resolve/sommer-geld";
+import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -19,6 +20,44 @@ function neueKredite(vorher: GameState, nachher: GameState, teamId: string): num
   return (nachher.seasonState.loans ?? [])
     .filter((kredit) => kredit.borrowerTeamId === teamId && !bekannt.has(kredit.loanId))
     .reduce((summe, kredit) => summe + kredit.principalOutstanding, 0);
+}
+
+/** Woraus die Abrechnung bestand: nur Buchungen, die zwischen `vorher` und `nachher` dazugekommen sind. */
+function abrechnungsPosten(vorher: GameState, nachher: GameState, teamId: string, grundlage: number): NonNullable<SommerGeldTopf["posten"]> {
+  const neu = <T,>(alt: readonly T[] | undefined, jetzt: readonly T[] | undefined, id: (eintrag: T) => string) => {
+    const bekannt = new Set((alt ?? []).map(id));
+    return (jetzt ?? []).filter((eintrag) => !bekannt.has(id(eintrag)));
+  };
+  const summe = (werte: number[]) => r2(werte.reduce((a, b) => a + b, 0));
+  const sponsorZeilen = neu(vorher.seasonState.sponsorPayoutLogs, nachher.seasonState.sponsorPayoutLogs, (l) => l.id).filter((l) => l.teamId === teamId);
+  const gehaelter = summe(sponsorZeilen.filter((l) => l.componentId === "salary_deduct").map((l) => l.cashDelta));
+  const sponsor = summe(sponsorZeilen.filter((l) => l.componentId !== "salary_deduct").map((l) => l.cashDelta));
+  const praemien = neu(vorher.seasonState.objectiveRewardApplyLogs, nachher.seasonState.objectiveRewardApplyLogs, (l) => l.id);
+  const ziele = summe(praemien.map((l) => l.payload.cashDeltaByTeamId?.[teamId] ?? 0));
+  const wertungen = praemien.flatMap((l) => l.payload.ziele ?? []).filter((z) => z.teamId === teamId && (z.status === "completed" || z.status === "failed"));
+  const gebaeude = -summe(
+    neu(vorher.seasonState.facilityEvents, nachher.seasonState.facilityEvents, (e) => e.eventId)
+      .filter((e) => e.teamId === teamId && (e.source === "facility_upkeep_paid" || e.source === "facility_income_collected"))
+      .map((e) => e.cost),
+  );
+  const meineKredite = new Set((nachher.seasonState.loans ?? []).filter((k) => k.borrowerTeamId === teamId).map((k) => k.loanId));
+  const kredit = -summe(
+    neu(vorher.seasonState.loanApplyLogs, nachher.seasonState.loanApplyLogs, (l) => `${l.seasonId}:${l.loanId}:${l.createdAt}`)
+      .filter((l) => meineKredite.has(l.loanId))
+      .map((l) => l.installmentCharged),
+  );
+  const steuer = summe(neu(vorher.seasonState.apronSettlementLogs, nachher.seasonState.apronSettlementLogs, (l) => l.id).filter((l) => l.teamId === teamId).map((l) => l.cashDelta));
+  const name = getTeamSponsorContract(vorher, teamId)?.name;
+  const posten: NonNullable<SommerGeldTopf["posten"]> = [
+    { art: "sponsor", betrag: sponsor, ...(name ? { text: name } : {}) },
+    { art: "ziele", betrag: ziele, ...(wertungen.length ? { text: `${wertungen.filter((z) => z.status === "completed").length} von ${wertungen.length}` } : {}) },
+    { art: "gehaelter", betrag: gehaelter },
+    { art: "gebaeude", betrag: gebaeude },
+    { art: "kredit", betrag: kredit },
+    { art: "steuer", betrag: steuer },
+  ];
+  const rest = r2(grundlage - summe(posten.map((p) => p.betrag)));
+  return Math.abs(rest) >= 0.05 ? [...posten, { art: "sonstiges", betrag: rest }] : posten;
 }
 
 /**
@@ -50,6 +89,8 @@ export function legeSommerGeldAn(vorher: GameState, nachher: GameState): GameSta
       kasseNachher: r2(team.cash),
       ausgegebenStart: stand.investition.ausgegeben,
       verkaeufeStart: stand.herleitung.verkaufserloese,
+      angelegtAm: new Date().toISOString(),
+      posten: abrechnungsPosten(vorher, nachher, teamId, r2(grundlage)),
     };
   }
   if (Object.keys(toepfe).length === 0) return nachher;

@@ -1,4 +1,5 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
+import { sommerUrteilVon } from "@/lib/finance/sommer-urteil-lesen";
 import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
 import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
@@ -2390,6 +2391,30 @@ function baueVerhandlungstischZiele(
   });
 }
 
+/** SOMMER_GELD: was in Woche 4 versprochen oder abgelehnt wurde (`lib/finance/sommer-urteil.ts`). Wirkt aufs Vertrauen, nie auf Geld. */
+function buildSommerUrteilDrafts(input: { gameState: GameState; team: Team; row: TeamManagementSnapshotRow }): ObjectiveDraft[] {
+  const urteil = sommerUrteilVon(input.gameState, input.team.teamId);
+  if (!urteil?.antwort) return [];
+  const basis = { category: "finance" as const, source: "vorstand_sommer_urteil", actionHint: null };
+  if (urteil.antwort === "zusagen") {
+    const ziel = Math.round((urteil.gehalt - urteil.betrag) * 10) / 10;
+    const status: TeamSeasonObjectiveStatus = urteil.erfuellt == null ? "open" : urteil.erfuellt ? "completed" : "failed";
+    return [{ ...basis, objectiveId: "vorstand-sommer-gehalt", label: `Gehälter auf ${String(ziel).replace(".", ",")} C senken`, detail: "In Woche 4 zugesagt. Geprüft wird am Deadline Day: gehalten bringt 0,30 Vertrauen, verfehlt kostet 0,30. Kein Geldabzug.", targetValue: `${ziel} C`, currentValue: status === "open" ? "offen" : status === "completed" ? "gehalten" : "verfehlt", status, boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.3 : 0 }];
+  }
+  if (urteil.antwort === "verhandeln" || urteil.antwort === "mehr") {
+    const rank = input.row.rank ?? null;
+    const ziel = urteil.zielRang ?? 1;
+    const aus = getRemainingMatchdays(input.gameState) === 0;
+    const geschafft = rank != null && rank <= ziel;
+    const status: TeamSeasonObjectiveStatus = !aus || rank == null ? "open" : geschafft ? "completed" : "failed";
+    return [{ ...basis, objectiveId: "vorstand-sommer-platz", label: `Versprochen: Platz ${ziel} oder besser`, detail: "In Woche 4 versprochen. Geschafft bringt 0,30 Vertrauen, verfehlt kostet 0,50. Kein Geldabzug.", targetValue: `Top ${ziel}`, currentValue: rank ?? "offen", status, boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.5 : 0 }];
+  }
+  if (urteil.antwort === "ablehnen") {
+    return [{ ...basis, objectiveId: "vorstand-sommer-abgelehnt", label: "Sparen abgelehnt", detail: "In Woche 4 abgelehnt. Der Vorstand gibt bis zum Winter kein neues Geld, und er merkt es sich: Vertrauen −0,30.", targetValue: "Sparen", currentValue: "abgelehnt", status: "failed", boardConfidenceDelta: -0.3 }];
+  }
+  return [];
+}
+
 function buildVorstandBudgetObjectiveDrafts(input: {
   gameState: GameState;
   team: Team;
@@ -2705,6 +2730,7 @@ function buildTeamObjectives(input: {
     ...(boardConfidencePenaltyDraft ? [boardConfidencePenaltyDraft] : []),
     ...sponsorDrafts,
     ...buildVorstandBudgetObjectiveDrafts({ gameState, team, row, rowsByTeamId }),
+    ...buildSommerUrteilDrafts({ gameState, team, row }),
     ...festeVorstandZiele,
     ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null, candidateDrafts),
     // TRANSFER-BILANZ (07.12.): die gebuchte Wirkung der Halbzeit- bzw. Schlussbilanz auf das Vertrauen (kein Ziel, das man verfehlt: status bleibt open).

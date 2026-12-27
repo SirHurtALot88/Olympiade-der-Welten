@@ -1,0 +1,202 @@
+"use client";
+
+/**
+ * SOMMERGELD, Preseason Woche 1 (Mockups 2-vorstand und 2b-vorstand-antwort): wo ihr steht, sein Urteil und die Antworten darauf.
+ * Geschrieben wird über `/api/finance/vorstand` (`sommer_antwort`); die Beträge auf den Karten sind die, die danach gelten.
+ */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import type { GameState, SommerUrteil, SommerUrteilAntwort } from "@/lib/data/olyDataTypes";
+import { CHARAKTER_TEXT_VERHANDLUNG } from "@/lib/finance/vorstand-gespraech";
+import { sommerOptionen } from "@/lib/finance/sommer-urteil";
+import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { sommerEinkaeufe, vorstandGesicht, zieleDerVorsaison } from "@/lib/foundation/saison-woche/sommer-geld-modell";
+import { getLeagueOf } from "@/lib/season/league-split";
+import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
+
+import "../sommer-geld.css";
+import { c } from "../sommer-format";
+
+const TITEL: Record<SommerUrteil["urteil"], string> = { drauf: "Es gibt etwas drauf", bleibt: "So bleibt es", sparen: "Wir müssen sparen" };
+
+const WORT: Record<SommerUrteilAntwort, string> = {
+  nehmen: "Dann macht was draus.",
+  gehalt: "Gute Leute kosten. Meinetwegen.",
+  liegen: "Sparen. Das höre ich selten.",
+  passt: "Kurz und gut. So mag ich das.",
+  mehr: "Ich nehme dich beim Wort.",
+  zusagen: "Ein Wort, eine Zahl. So mag ich das.",
+  verhandeln: "Gut. Ich nehme dich beim Wort.",
+  ablehnen: "Dann eben nicht. Ich merke mir das.",
+};
+
+function urteilsSaetze(urteil: SommerUrteil): { blase: string; satz: string } {
+  if (urteil.antwort) {
+    const satz: Record<SommerUrteilAntwort, string> = {
+      nehmen: `${c(urteil.betrag)} mehr für Einkäufe.`,
+      gehalt: `${c(urteil.betrag)} mehr Gehaltsbudget.`,
+      liegen: "Das Geld bleibt auf dem Konto.",
+      passt: "Es bleibt, wie es ist.",
+      mehr: `Du versprichst Platz ${urteil.zielRang} oder besser und bekommst ${c(urteil.betrag)} mehr.`,
+      zusagen: `Du senkst die Gehälter bis zum Deadline Day um ${c(urteil.betrag)}. Schaffst du es, wächst das Vertrauen und nächsten Sommer der Satz.`,
+      verhandeln: `Du versprichst Platz ${urteil.zielRang} oder besser. Die Gehälter dürfen bis zum Winter warten.`,
+      ablehnen: "Bis zum Winter gibt er kein neues Geld, und sein Vertrauen sinkt.",
+    };
+    return { blase: WORT[urteil.antwort], satz: satz[urteil.antwort] };
+  }
+  if (urteil.urteil === "drauf") return { blase: "Es ist Luft in der Kasse. Nutzt sie.", satz: `Die Kasse liegt über dem, was er zurücklegt. Er gibt ${c(urteil.betrag)} mehr frei.` };
+  if (urteil.urteil === "bleibt") return { blase: "Der Sommer war in Ordnung. Weiter so.", satz: "Alles im Rahmen. Deine Einkäufe aus dem Sommer fasst er nicht an." };
+  const gehalt = urteil.linie > 0 && urteil.gehalt > urteil.linie;
+  return {
+    blase: gehalt ? "Der Sommer war schön. Die Gehälter sind es nicht." : "Der Sommer war schön. Die Kasse ist es nicht.",
+    satz: `Er kürzt das Budget, bis ${gehalt ? "die Gehälter" : "die Kasse"} wieder ${gehalt ? "passen" : "passt"}. Deine Einkäufe aus dem Sommer fasst er nicht an.`,
+  };
+}
+
+export function SommerAusgegeben({ gameState, teamId, urteil }: { gameState: GameState; teamId: string; urteil: SommerUrteil }) {
+  const einkaeufe = sommerEinkaeufe(gameState, teamId);
+  return (
+    <>
+      <section className="dsg-kasten">
+        <h3>Schon ausgegeben</h3>
+        {einkaeufe.zeilen.length ? (
+          <>
+            <ul className="dsg-posten">
+              {einkaeufe.zeilen.slice(0, 5).map((z) => (
+                <li key={z.id}>
+                  <span>{z.titel}</span>
+                  <b className="dsg-c">{c(z.betrag)}</b>
+                </li>
+              ))}
+              <li className="is-summe">
+                <span>Zusammen</span>
+                <b className="dsg-c">{c(einkaeufe.summe)}</b>
+              </li>
+            </ul>
+            <p>Das bleibt so. Niemand holt es zurück.</p>
+          </>
+        ) : (
+          <p>Im Sommer habt ihr nichts gekauft.</p>
+        )}
+      </section>
+      <section className="dsg-kasten">
+        <h3>Es kann auch anders laufen</h3>
+        <ul className="dsg-anders">
+          {(
+            [
+              ["drauf", "Es gibt etwas drauf", "wenn viel Geld über der Notreserve liegt"],
+              ["bleibt", "So bleibt es", "wenn alles im Rahmen ist"],
+              ["sparen", "Wir müssen sparen", "bei leerer Kasse oder zu hohen Gehältern"],
+            ] as const
+          ).map(([art, titel, wann]) => (
+            <li key={art} className={`is-${art}${art === urteil.urteil ? " is-jetzt" : ""}`}>
+              <b>{titel}</b>
+              <small>{wann}</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+export default function SommerUrteilFlaeche({
+  gameState,
+  teamId,
+  urteil,
+  laeuft,
+  meldung,
+  antworte,
+}: {
+  gameState: GameState;
+  teamId: string;
+  urteil: SommerUrteil;
+  laeuft: boolean;
+  meldung: string | null;
+  antworte: (antwort: SommerUrteilAntwort) => void;
+}) {
+  const stand = berechneVorstandBudgetStand(gameState, teamId);
+  const optionen = sommerOptionen(gameState, teamId);
+  const { charakter, bild } = vorstandGesicht(gameState, teamId);
+  const { blase, satz } = urteilsSaetze(urteil);
+  const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
+  const ueber = urteil.linie > 0 ? urteil.gehalt - urteil.linie : 0;
+  const sponsor = getTeamSponsorContract(gameState, teamId);
+  const vertrauen = stand.vertrauen ?? 5;
+  const ziele = zieleDerVorsaison(gameState, teamId);
+  const liga = getLeagueOf(gameState, teamId) === "liga2" ? "Liga 2" : "Liga 1";
+
+  return (
+    <>
+      <section className="dwo-t dsg-vorstand" data-testid="sommer-vorstand">
+        <div className="dsg-bild">
+          <OptimizedMediaImage className="dsg-gesicht" src={bild} alt="Der Vorstand" fallbackLabel="V" loading="eager" />
+          <div>
+            <h2>Der Vorstand</h2>
+            <small>{CHARAKTER_TEXT_VERHANDLUNG[charakter].name}</small>
+          </div>
+        </div>
+        <p className="dsg-blase">„{blase}“</p>
+      </section>
+
+      <section className="dwo-t" data-testid="sommer-urteil" data-urteil={urteil.urteil}>
+        <header>
+          <h2>Wo ihr steht</h2>
+          <small>Der Vorstand rechnet nur neu, was noch da ist</small>
+        </header>
+        <ul className="dsg-kacheln">
+          <li className={kasse < urteil.reserve ? "is-warn" : undefined}>
+            <small>Kasse</small>
+            <b className="dsg-c">{c(kasse)}</b>
+            <span>Notreserve wäre {c(urteil.reserve)}</span>
+          </li>
+          <li className={ueber > urteil.linie * 0.05 ? "is-rot" : ueber > 0.05 ? "is-warn" : undefined}>
+            <small>Gehälter</small>
+            <b className="dsg-c">{c(urteil.gehalt)}</b>
+            <span>{ueber > 0.05 ? `${c(ueber)} über dem, was ${liga} trägt` : "im Rahmen"}</span>
+          </li>
+          <li className={sponsor ? undefined : "is-leise"}>
+            <small>Sponsor</small>
+            <b>{sponsor ? sponsor.name : "offen"}</b>
+            <span>{sponsor ? "unterschrieben" : "unterschreibst du gleich"}</span>
+          </li>
+          <li className={vertrauen < 3 ? "is-warn" : undefined}>
+            <small>Vertrauen</small>
+            <b>{vertrauen >= 5 ? "hoch" : vertrauen >= 3 ? "mittel" : "niedrig"}</b>
+            <span>{ziele ? `${ziele.geschafft} von ${ziele.gesamt} Zielen erreicht` : "noch keine Ziele gewertet"}</span>
+          </li>
+        </ul>
+
+        <div className="dsg-urteil">
+          <div>
+            <small>Sein Urteil</small>
+            <h2>{urteil.antwort ? "Abgemacht" : TITEL[urteil.urteil]}</h2>
+            <p>{satz}</p>
+          </div>
+          <span className="dsg-urteil__zahl">
+            <small>Neu zum Einkaufen</small>
+            <b className="dsg-c" data-testid="sommer-neu">{c(stand.investition.frei)}</b>
+          </span>
+        </div>
+
+        {meldung ? <p className="dwo-fehler">{meldung}</p> : null}
+        <ul className={`dsg-karten${optionen.length === 2 ? " is-zwei" : ""}`}>
+          {optionen.map((o) => (
+            <li key={o.antwort}>
+              <button
+                type="button"
+                className={o.antwort === urteil.antwort ? "is-gewaehlt" : undefined}
+                disabled={laeuft || urteil.antwort != null || !o.moeglich}
+                onClick={() => antworte(o.antwort)}
+                data-testid={`sommer-${o.antwort}`}
+              >
+                <b>{o.titel}</b>
+                <small>{o.satz}</small>
+                <strong className="dsg-c">{c(o.frei)}</strong>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}

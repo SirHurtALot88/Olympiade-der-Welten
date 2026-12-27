@@ -11,10 +11,20 @@
 - **Neue Saison:** der Topf trägt die alte Saison-Kennung und verfällt. Der Vorstand rechnet wieder mit Rücklage und Satz auf das, was noch da ist. Ausgegebenes wird nie zurückgeholt.
 - **KI-Klubs** kaufen wie bisher in der Preseason (Sommer-Runden kommen mit Paket K4). Wer Transfers delegiert, hat keinen Topf.
 
+## Teil 2: die zwei Seiten und sein Urteil
+
+- **Postseason Woche 2** zeigt mit Topf die Geld-Seite: links die Buchungen der Abrechnung (`posten` im Topf), in der Mitte „Zum Einkaufen“. Der große Abend liegt wie bisher darüber.
+- **Preseason Woche 1 („Woche 4“):** beim Saisonwechsel fällt der Vorstand je Menschen-Team ein Urteil (`seasonState.sommerUrteile`, `lib/finance/sommer-urteil.ts`).
+  - **Sparen:** Kasse unter der halben Notreserve oder Gehälter über 105 % der ersten Apron-Linie. Ohne Antwort bleibt ein Drittel des freien Budgets, „Zusagen“ (Gehälter bis Deadline Day senken) alles, „Verhandeln“ (Platz versprechen) zwei Drittel, „Ablehnen“ nichts.
+  - **Etwas drauf:** nach Budget liegt noch mindestens eine Notreserve extra auf dem Konto. Bis zu ein Viertel mehr, wahlweise ins Gehalt.
+  - **So bleibt es:** sonst. Mit Platz-Versprechen bis zu ein Fünftel mehr.
+- **Nie rückwirkend, nie unter null, keine Geldstrafe, nur bis zum Winter** (Spieltag 10). Unter dem Kader-Minimum kürzt er nicht.
+- **Vertrauen:** Gehaltszusage ±0,30 (geprüft am Deadline Day), Platz-Versprechen +0,30 / −0,50 (Saisonende), Ablehnen −0,30.
+
 ## Technik
 
 - Stempel `seasonState.sommerGeld` (`lib/resolve/sommer-geld.ts`), **nur neue Spiele**, Rückweg `OLY_SOMMER_GELD=alt`, Notbremse `alt-sofort`.
 - Anlegen: `lib/finance/sommer-geld.ts` `legeSommerGeldAn`, gerufen in `cash-prize-apply-service.ts` (einzige Stelle, die am Saisonende bucht, also für alle Knöpfe gleich).
 - Lesen: `lib/finance/sommer-geld-lesen.ts`; Rechnung in `vorstand-budgetfreigabe.ts`.
 - Gehaltstopf, Kadergrenze und Vertragsregeln bleiben wie bisher.
-- Tests: `tests/sommer-geld.test.ts`, `tests/sommer-geld-stempel.test.ts`.
+- Tests: `tests/sommer-geld.test.ts`, `tests/sommer-geld-stempel.test.ts`, `tests/sommer-urteil.test.ts`.

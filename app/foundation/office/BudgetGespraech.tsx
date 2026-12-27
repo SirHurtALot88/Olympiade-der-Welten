@@ -52,13 +52,9 @@ import { C, prozent, vz, zahl } from "./office-format";
 import BudgetHebelSpalten from "./BudgetHebelSpalten";
 import { Verhandlungstisch, type TischKachel, type TischWerk } from "./Verhandlungstisch";
 
-import "./budget-gespraech.css";
+import { VORSTAND_PORTRAET as PORTRAET } from "@/lib/finance/vorstand-portraet";
 
-const PORTRAET = {
-  antreiber: { datei: "antreiber-orc", rasse: "Orc" },
-  kaufmann: { datei: "kaufmann-dwarf", rasse: "Dwarf" },
-  kassenwart: { datei: "kassenwart-construct", rasse: "Construct" },
-} as const;
+import "./budget-gespraech.css";
 
 const TISCH_SATZ = { antreiber: "Er will Ergebnisse.", kaufmann: "Er rechnet.", kassenwart: "Er hütet die Kasse." } as const;
 
