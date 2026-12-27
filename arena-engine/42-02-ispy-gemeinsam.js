@@ -285,7 +285,7 @@
   }
   // Ticker-Zeile einer gemeinsamen Runde.
   function ispyGTickerZeile(u,r){
-    const szene=ISPY_DS_TEXT.get(r);
+    const szene=ispyDsZeile(r);
     if(szene)return szene+(r.punkte?" "+u.n+" +"+r.punkte+".":"");
     const vor=r.vorarbeit?" +"+r.vorarbeit+" für Vorarbeit.":"";
     if(r.art==null)return u.n+(r.vorarbeit?" bekommt +"+r.vorarbeit+" für Vorarbeit.":" sucht das nächste Rätsel.");

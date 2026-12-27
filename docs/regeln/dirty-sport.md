@@ -17,6 +17,8 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 - **Schiri:** hart wird nie gepfiffen. Dreckig (Stoß von hinten): Ermahnung, dann Gelb. Heimlich (Trick): Gelb, hat es gewirkt Zeitstrafe. Krass (Nachtreten): Rot mit `sperre:true`. Er sieht gut die Hälfte; übersehen hebt trotzdem die Spannung und den Frust des Opfers. Zweite Verwarnung = Zeitstrafe, zweite Zeitstrafe = Rot.
 - **Duell:** eine große Szene zur Zeit. Gelb für den, der anfängt, der andere wird ermahnt (`duellKarten`: `"beide"` für Hockey, `"keine"` für TDM).
 - **Duell im Bild:** die Schläge gehen abwechselnd (Anfänger zuerst, jeder gleich oft): ausholen, zustoßen, zurückweichen, Pause. Nur ein Treffer kostet Kraft („DANEBEN“ sonst).
+- **Treppe:** Stoß, ab `rangeleiAb` zerren beide (wenn sich der Gestoßene wehrt). Erst am Ende der Rangelei kann daraus ein Duell werden, wenn die Spannung `duellAb` erreicht und beide weiterwollen (`duellLust`). Die Rangelei heizt selbst noch einmal auf.
+- **Beschützer laufen beim Anlauf los** (`schutzFrueh`). Vor dem Stoß ist es eine **Rettung** (Ereignis „rettung“, verhindert „schutz“), danach nur **Hilfe** („hilfe“, nichts verhindert). Droht nichts mehr, bricht er ab.
 - **Platz ums Duell** (4 m, je Disziplin `buehneM`): dort beginnt nichts Neues, was nebenan läuft, endet sofort, wer da steht, geht zur Seite (Wunsch `abstand`) und schaut zu. Wer an seiner Sache arbeitet (`bleibt(u)` → `true`, z. B. der Rätsler in I-Spy), muss nicht weichen und verliert keinen Zug; Neues anfangen darf er dort trotzdem nicht.
 - Prügeln gibt nie Punkte.
 - **Eigener Mann als Ziel:** Standard zu. Nur mit `erlaubt("eigener",a,b) === true` und ab 70 Frust; nie Duell, Stoß von hinten oder Trick, höchstens eine Ermahnung, die anderen gehen nur dazwischen.
@@ -73,23 +75,29 @@ Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); 
 
 - **Andocken:** `ispyEingriffWaehle` (wer raus ist, eine Zeitstrafe absitzt, in Duell oder Rangelei steckt oder zum Streit/Beschützen unterwegs ist, rätselt den Zug nicht) und `ispyEingriffAnwenden` (die Uhr läuft einen Zug = 4 s in 8 Schritten mit Laufwegen, Halle 20 × 8 m, dann wird die verlorene Zeit abgezogen).
 - **Kosten in Zügen, nur einmal:** Szenenzeit ÷ 4 s; ein sitzender Schubser kostet das Opfer genau einen Zug, wer abprallt, verliert einen Zug. Trifft es jemanden beim Öffnen, sinkt stattdessen die Chance (wie „wird gestört“). Wer rätselt, bleibt stehen (`bleibt`).
-- **Aus:** `trick` und eigener Mann. **Häufigkeit** `sehr-selten`, Duell ab Spannung 38 (`duellAb`). Zeitstrafe = 2 Züge, Rot = Rest des Spiels, erarbeitete Punkte bleiben.
+- **Aus:** `trick` und eigener Mann. **Stellschrauben** (`ISPY_DS`): `haeufigkeit` 0.12 (1 = normal), `rangeleiAb` 22, `duellAb` 30, `duellLust` 3, `schutzFrueh` 0.2. Zeitstrafe = 2 Züge, Rot = Rest des Spiels, erarbeitete Punkte bleiben.
 - **Nur mitgeschrieben:** verhinderte Leistung, Ereignisse (Beziehungen), Karten (keine Sperre nach dem Spiel). Sonden `__arena.ispyDirtySport(an)` und `ispyDirtySportStand()`.
 
-**Messung 27.12.** (Node-Motor, `kaderfamilie-live-save.json`, symmetrisch, n=48, vier Saatströme 1337/5000000/770001/5550001, Mittel; „Dreck“ = 80 % Eignung + 20 % Mittel der vier Dreck-Eignungen; „mit Verhindert“ nur in der Sonde gerechnet):
+**Messung 27.12.** (Node-Motor, `dauerBloecke("neu2")`, Gast symmetrisch, n=48, vier Saatströme 1337/5000000/770001/5550001, Median über fünf Kaderpaarungen, Mittel der Ströme). Zwei Messkader: `kaderfamilie-live-save.json` (wie I1, ohne Persönlichkeit und Beziehungen) und dieselben Spieler mit `cw` und `bz` aus dem Live-Stand.
 
-| rho in einem Spiel | 6 gegen 6 ohne | 6 gegen 6 mit | 3 gegen 3 ohne | 3 gegen 3 mit |
-|---|---|---|---|---|
-| gegen die reine Eignung | 0,788 | **0,796** (0,785 bis 0,802) | 0,736 | **0,731** (0,728 bis 0,733) |
-| gegen Eignung samt Dreck | 0,712 | 0,722 | 0,573 | 0,691 |
-| Leistung mit Verhindert, gegen Eignung samt Dreck | – | 0,725 | – | 0,684 |
+| rho in einem Spiel, reine Eignung | ohne Stören | mit Stören, Kader wie I1 | mit Stören, mit Charakter und Rivalen |
+|---|---|---|---|
+| 6 gegen 6 | 0,761 | **0,748** (0,738 bis 0,764) | **0,760** (0,754 bis 0,767) |
+| 3 gegen 3 | 0,748 | 0,752 (0,707 bis 0,784) | 0,770 (0,758 bis 0,794) |
 
-| Szenen je Spiel | Stöße (davon sitzen) | Rettungen | Duelle | Rangeleien | Karten | verlorene Züge |
+| Weitere Prüfungen | ohne | mit |
+|---|---|---|
+| Pp-Abweichung (n=24, zwei Ströme, Schranke 25) | 25,3 / 21,5 | 24,6 / 21,0 |
+| klar besseres Team gewinnt (363 Spiele, Stärkeabstand ab 10 %) | 98,3 % | 98,3 % (mit Charakter 98,6 %) |
+
+| Szenen je Spiel (mit Charakter und Rivalen, n=40 je Kaderpaarung) | Stöße | Rettungen | Rangeleien | Duelle | Spiele ohne Duell | Karten |
 |---|---|---|---|---|---|---|
-| 6 gegen 6 | 12,2 (7,1) | 4,8 | 0,4 | 0,1 | 0,5 | 30 von 384 |
-| 3 gegen 3 | 5,8 (3,4) | 1,0 | 0,2 | 0,1 | 0,2 | 12 von 192 |
+| 6 gegen 6, Kader wie im Spielstand | 6,8 | 3,3 | 1,5 | 0,9 | 31 % | 1,3 |
+| 6 gegen 6, lauter Hitzköpfe | 10,0 | 7,0 | 4,9 | 2,2 | 0 % | 3,0 |
+| 6 gegen 6, lauter Ruhige | 2,1 | 0,8 | 0,4 | 0,2 | 77 % | 0,3 |
+| 3 gegen 3, Kader wie im Spielstand | 2,9 | 0,6 | 1,1 | 0,8 | 38 % | 1,0 |
 
-Konzept-Ziel 6 gegen 6 war 6 bis 10 Schubser, 2 bis 4 Rettungen, etwa 1 Duell: es wird noch zu viel geschubst und zu selten duelliert. Züge je Spiel und damit die Zuschauzeit ändern sich nicht (32 Züge). Pp-Abweichung mit Regel noch nicht gemessen.
+Ziele (Koordinator und Konzept, 27.12.): 6 gegen 6 rund 6 bis 7 Schubser, 1 bis 2 Rangeleien, 2 bis 4 Rettungen, etwa 1 Duell; mit Hitzköpfen mehr, mit Ruhigen auch mal keins. „Hitzköpfe“/„Ruhige“ sind für die Probe gesetzte Werte. Züge je Spiel und damit die Zuschauzeit ändern sich nicht (32 Züge).
 
 ## Noch nicht gebaut
 

@@ -699,4 +699,62 @@ describe("Dirty Sport: Kern", () => {
     expect(K.dsGelegenheit(d, f[2], f[1])).toBeNull();
     expect(K.dsTrick(d, f[2], f[1], { amZiel: true })).toBeNull();
   });
+
+  it("Treppe: erst Rangelei, am Ende wird daraus nur dann ein Duell, wenn beide weiterwollen", () => {
+    let duelle = 0;
+    let rangeleien = 0;
+    for (let saat = 1; saat <= 40; saat += 1) {
+      const { d, f } = platz(saat, [
+        { name: "A", seite: "h", x: 0, p: HITZKOPF(60) },
+        { name: "B", seite: "g", x: 1, p: HITZKOPF(60) },
+      ], { rangeleiAb: 10, duellAb: 20, duellLust: 3 });
+      K.dsGelegenheit(d, f[0], f[1]);
+      expect(d.szenen.some((x: any) => x.art === "duell")).toBe(false);
+      laufe(d, 12);
+      const arten = d.ereignisse.map((e: any) => e.art + ":" + e.ausgang);
+      if (arten.some((a: string) => a.startsWith("rangelei"))) rangeleien += 1;
+      const duell = d.protokoll.findIndex((e: any) => e.art === "duell");
+      if (duell >= 0) {
+        duelle += 1;
+        expect(d.protokoll.findIndex((e: any) => e.art === "rangelei")).toBeLessThan(duell);
+      }
+    }
+    expect(rangeleien).toBeGreaterThan(0);
+    expect(duelle).toBeGreaterThan(0);
+  });
+
+  it("Beschuetzer laeuft schon beim Anlauf los: vor dem Stoss ist es eine Rettung, danach nur Hilfe ohne Verhindertes", () => {
+    const zaehle = (beschuetzerX: number, schutzFrueh: number) => {
+      const summe = { rettung: 0, hilfe: 0, schutz: 0 };
+      for (let saat = 1; saat <= 60; saat += 1) {
+        const { d, f } = platz(saat, [
+          { name: "A", seite: "h", x: 0, p: HITZKOPF(50) },
+          { name: "B", seite: "g", x: 5, p: roh() },
+          { name: "C", seite: "g", x: beschuetzerX, p: roh(["Loyal"], [], 70, 70) },
+        ], { schutzFrueh, haeufigkeit: 3 });
+        const [a, b, c] = f;
+        laufe(d, 14, () => {
+          // Wer einen Wunsch hat, laeuft; der Beschuetzer ist schneller als der Angreifer.
+          for (const [u, tempo] of [[a, 0.12], [c, 0.3]] as const) {
+            const w = K.dsWunsch(d, u);
+            if (!w || (w.art !== "hin" && w.art !== "schutz")) continue;
+            const dx = w.punkt.x - u.x;
+            if (Math.abs(dx) > 0.5) u.x += Math.sign(dx) * tempo;
+          }
+          void b;
+        });
+        summe.rettung += d.ereignisse.filter((e: any) => e.art === "rettung").length;
+        summe.hilfe += d.ereignisse.filter((e: any) => e.art === "hilfe" && e.ausgang !== "aufgeholfen").length;
+        summe.schutz += d.verhindert.filter((v: any) => v.art === "schutz").length;
+      }
+      return summe;
+    };
+    const frueh = zaehle(5, 1);
+    expect(frueh.rettung).toBeGreaterThan(0);
+    // Jede Rettung traegt einen Eintrag "schutz", jede verspaetete Hilfe keinen.
+    expect(frueh.schutz).toBe(frueh.rettung);
+    const spaet = zaehle(5, 0);
+    expect(spaet.schutz).toBe(spaet.rettung);
+    expect(spaet.rettung).toBeLessThan(frueh.rettung);
+  });
 });

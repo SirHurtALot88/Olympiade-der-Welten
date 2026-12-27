@@ -10,14 +10,20 @@
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
     zugS:4, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:"sehr-selten", duellAb:38
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.12, rangeleiAb:22, duellAb:30, schutzFrueh:0.2, duellLust:3
   });
   let ISPY_DS_EXPLIZIT=null;
   function ispyDsAn(){ return ISPY_DS_EXPLIZIT!=null?ISPY_DS_EXPLIZIT:dsAn(); }
   // Bilanz des letzten gebauten Spiels (nur Sonden und spaetere Anzeige, nie Wertung).
   let ISPY_DS_BILANZ=null;
-  // Ticker-Zeile einer Runde mit Szene (WeakMap statt Feld an der Runde).
-  const ISPY_DS_TEXT=new WeakMap();
+  // Ticker-Zeilen mit Szenen (WeakMap statt Feld an der Runde): je Runde die Zeilenfolge ihres Zugs; die Ticker-Funktion
+  // vergibt sie in der Reihenfolge, in der die Runden gezeigt werden, damit ein Zug von vorn nach hinten erzaehlt wird.
+  const ISPY_DS_TEXT=new WeakMap(), ISPY_DS_GEZEIGT=new WeakMap();
+  function ispyDsZeile(r){
+    const zug=ISPY_DS_TEXT.get(r); if(!zug)return null;
+    if(!ISPY_DS_GEZEIGT.has(r))ISPY_DS_GEZEIGT.set(r,zug.zeilen[zug.naechste++]);
+    return ISPY_DS_GEZEIGT.get(r);
+  }
   // Welche Meldung des Kerns in die Zeile kommt (die erste in dieser Reihenfolge gewinnt).
   const ISPY_DS_WICHTIG=Object.freeze(["nachtreten","duell-ende","karte","gegenstoss","abschirmen","duell","tackling","rangelei-ende","rangelei","aufhelfen","hilfe","schutz"]);
 
@@ -41,7 +47,10 @@
       nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)),
       erlaubt:(art)=>art!=="trick"&&art!=="eigener",
       haeufigkeit:ISPY_DS.haeufigkeit,
+      rangeleiAb:ISPY_DS.rangeleiAb,
       duellAb:ISPY_DS.duellAb,
+      duellLust:ISPY_DS.duellLust,
+      schutzFrueh:ISPY_DS.schutzFrueh,
       dauer:ISPY_DS.dauer,
       bleibt:(u)=>S.arbeit.has(u),
       abgelenkt:(u)=>S.arbeit.has(u),
@@ -143,19 +152,27 @@
       S.verloren.set(e.u,(S.verloren.get(e.u)||0)+nimm);
     }
   }
-  // NACH dem Fortschritt: die Szene dieses Zugs kommt in die Ticker-Zeile eines Beteiligten.
+  // NACH dem Fortschritt: die Szenen dieses Zugs kommen in die Ticker-Zeilen der Beteiligten (je Figur eine, die
+  // wichtigste; ausgegeben in der Reihenfolge, in der sie passiert sind).
   function ispyDsNach(S){
     if(!S)return;
     const rang=(e)=>{ const i=ISPY_DS_WICHTIG.indexOf(e.art); return i<0?99:i; };
-    const belegt=new Set();
+    const belegt=new Set(), wahl=[];
     for(const e of S.meldungen.slice().sort((x,y)=>rang(x)-rang(y))){
       if(rang(e)===99)continue;
       const u=[e.ua,e.ub].find(x=>x&&x.runden&&x.runden.length&&!belegt.has(x));
       if(!u)continue;
       belegt.add(u);
-      ISPY_DS_TEXT.set(u.runden[u.runden.length-1],e.text);
-      S.zeilen.push({zug:S.zug, text:e.text});
+      wahl.push({r:u.runden[u.runden.length-1], e});
     }
+    wahl.sort((x,y)=>S.meldungen.indexOf(x.e)-S.meldungen.indexOf(y.e));
+    const zug={zeilen:wahl.map(x=>x.e.text), naechste:0};
+    for(const {r} of wahl){
+      // Eine Runde, die sonst still waere (`arbeit`), muss mit Szene in den Ticker.
+      delete r.arbeit;
+      ISPY_DS_TEXT.set(r,zug);
+    }
+    for(const text of zug.zeilen)S.zeilen.push({zug:S.zug, text});
     S.zug++;
   }
   function ispyDsBilanz(S){

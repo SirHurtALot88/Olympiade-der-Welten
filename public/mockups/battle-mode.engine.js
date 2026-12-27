@@ -12324,6 +12324,7 @@
     schiri:Object.freeze({sieht:0.55, imBlick:0.2}),
     trickS:1.2,
     abschirmenS:2.4,
+    schutzFrueh:0.7,         // wie oft ein Beschuetzer schon beim Anlauf des Gegners losgeht
     hilfeS:2.4,
     verliererAufschlag:1.2,  // der Verlierer zahlt nur ein wenig mehr
     abbruchFaktor:1.5,       // weiter als nahM mal so viel auseinander: die Szene bricht ab
@@ -12331,6 +12332,8 @@
     // `stufen`: ab so viel Frust 1 Abwinken, 2 Ausbruch, 3 Alleingang/Rempler (nur Vulkan), 4 Aufgeben (nur Vulkan, nur im letzten Fuenftel). `eigener`: ab so viel darf er gegen einen eigenen Mann.
     frust:Object.freeze({halbwertS:45, stufen:Object.freeze([25,55,75,95]), eigener:70, abwinkPauseS:10, ungepfiffen:35})
   });
+  // Wie oft die Disziplin Streit zulaesst: ein Wort aus DS.haeufigkeit oder eine eigene Zahl (1 = normal).
+  const dsHaeufig=(c)=>typeof c.haeufigkeit==="number"?c.haeufigkeit:(DS.haeufigkeit[c.haeufigkeit]??1);
   function dsAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.dirtySport==="neu"; }
   // NEUES SPIEL. `c` ist der Stecker der Disziplin:
   //   saat, ort(u) -> {x,y} in Metern (Rechnung), bild(u) -> {x,y} in Metern (gezeigt, Standard = ort), frei(u) -> darf er gerade handeln,
@@ -12342,7 +12345,8 @@
   //   (data/generated/figuren-eingebackenes-blut.json), er bekommt statt Liegen eine andere Bewegung,
   //   urteil({u,gegen,sorte,grund,gewirkt,abstandM}) -> "gelb"|"zeit"|"rot"|"ermahnung"|null: ersetzt den eigenen Schiri (vorhandener Schiri-Kern der Disziplin),
   //   foul(art,a,b,{dreckig}) -> null|"dreckig"|"heimlich"|"krass": was hier ein Foul ist, dauer {tackling,rangelei,duell,abschirmen,hilfe} in Sekunden (Zahl oder [von,bis]),
-  //   duellAb (ab so viel Spannung wird aus einem Stoss ein Duell, Standard DS.stufe.duell), buehneM (Platz um ein Duell, Standard DS.buehneM), bleibt(u) -> true: er bleibt an seiner Sache und muss nicht weichen,
+  //   rangeleiAb (ab so viel Spannung wird aus einem Stoss, gegen den sich einer wehrt, eine Rangelei), duellAb (ab so viel wird aus einer Rangelei ein Duell), duellLust (wie gern sie dann weitermachen), schutzFrueh (0..1),
+  //   buehneM (Platz um ein Duell, Standard DS.buehneM), bleibt(u) -> true: er bleibt an seiner Sache und muss nicht weichen,
   //   strafeS(karte) -> Sekunden, die eine Strafe das eigene Team kostet, vomPlatz(u) -> bool, spielAnteil() -> 0..1 (fuer "Aufgeben"), ausbruch(e)
   //   (alles ausser saat, ort und frei ist optional). `dt` in dsTakt sind ZUSCHAUERSEKUNDEN.
   function dsNeu(c){
@@ -12467,7 +12471,7 @@
     if(lage==="gegenwehr"&&pr.revanche)z+=0.8;
     if(lage==="angriff"){ const aus=dsChance(d,a,b,"tackling"); if(aus<pr.pMin)z-=4*(pr.pMin-aus); }
     let p=1/(1+Math.exp(-z));
-    if(lage==="angriff")p*=(DS.haeufigkeit[c.haeufigkeit]??1)*(1-Math.exp(-(d.t-A.letzte)/DS.erholungS));
+    if(lage==="angriff")p*=dsHaeufig(c)*(1-Math.exp(-(d.t-A.letzte)/DS.erholungS));
     return p;
   }
   function dsMelde(d,art,a,b,text,extra){
@@ -12657,13 +12661,8 @@
     const spannung=dsReiz(d,"stoss",a,b);
     const wehrt=d.c.frei(b)!==false&&d.rr()<dsWille(d,b,a,"gegenwehr");
     A.letzte=d.t;
-    let s=null;
-    const eigen=A.seite===B.seite;
-    if(!eigen&&wehrt&&spannung>=(d.c.duellAb??DS.stufe.duell)&&dsErlaubt(d,"duell",a,b)&&dsBuehnenLust(d)){
-      if(!dsGross(d))s=dsDuell(d,a,b,null);
-      else { d.wartend.push({a,b,bis:d.t+DS.wartenS}); s=dsTackling(d,a,b); dsMelde(d,"schwelt",a,b,A.name+" und "+B.name+" haben noch eine Rechnung offen."); }
-    } else if(wehrt&&spannung>=DS.stufe.rangelei&&dsErlaubt(d,"rangelei",a,b)) s=dsRangelei(d,a,b);
-    else s=dsTackling(d,a,b);
+    // TREPPE: Stoss, ab `rangelei` zerren beide (wenn er sich wehrt); erst am Ende der Rangelei kann daraus ein Duell werden (dsEnde).
+    const s=wehrt&&spannung>=(d.c.rangeleiAb??DS.stufe.rangelei)&&dsErlaubt(d,"rangelei",a,b)?dsRangelei(d,a,b):dsTackling(d,a,b);
     dsSchutzSuchen(d,s);
     return s;
   }
@@ -12674,6 +12673,8 @@
     const dreckig=!eigen&&dsErlaubt(d,"dreckig",a,b)&&d.rr()<DS.skrupel.max*dsDreckLust(A);
     const bonus=dreckig?DS.skrupel.bonus/12:0, p=dsChance(d,a,b,"tackling"), q=p/(p+(1-p)*Math.exp(-bonus)), sitzt=d.rr()<q;
     A.z.tackling++; if(dreckig)A.z.dreckig++;
+    // Wer zu B unterwegs ist, kommt jetzt zu spaet fuer eine Rettung.
+    for(const h of d.helfer)if(h.opfer===b&&h.gegen===a)h.getroffen=true;
     const s=dsSzene(d,"tackling",a,b,dsDauer(d,"tackling",T.dauerS),{sitzt,dreckig});
     if(sitzt){
       B.z.getackelt++; B.benommenBis=d.t+T.benommenS; B.liegt=true;
@@ -12733,7 +12734,15 @@
   // BESCHUETZER: hoechstens einer je Bedrohtem. Er wird nur ausgesucht; LAUFEN muss ihn die Disziplin (dsWunsch "schutz"), sonst kommt er nie an.
   function dsSchutzSuchen(d,s){
     if(!s)return null;
-    return dsBeschuetzerRufen(d,s.b,s.a,s.art==="duell"?1:s.art==="rangelei"?0.85:0.55);
+    const h=dsBeschuetzerRufen(d,s.b,s.a,s.art==="duell"?1:s.art==="rangelei"?0.85:0.55);
+    // Erst beim Stoss gerufen: er kommt nach dem Treffer, das ist Hilfe und keine Rettung.
+    if(h&&s.art==="tackling")h.getroffen=true;
+    return h;
+  }
+  // Droht dem Schuetzling noch etwas? Der Gegner laeuft auf ihn zu, haengt mit ihm in einer Szene, oder es schwelt noch.
+  function dsBedroht(d,h){
+    const w=d.wuensche.get(h.gegen), paar=(x)=>(x.a===h.gegen&&x.b===h.opfer)||(x.a===h.opfer&&x.b===h.gegen);
+    return !!(w&&w.art==="hin"&&w.gegner===h.opfer)||d.szenen.some(paar)||d.wartend.some(paar);
   }
   function dsKandidaten(d,opfer,gegen){
     const O=dsVon(d,opfer), liste=[];
@@ -12751,7 +12760,7 @@
     for(const {f} of dsKandidaten(d,opfer,gegen)){
       const freund=3*sozNeigung(sozWertVon(f.p,O.name),"schuetzen");
       if(d.rr()>=gewicht*Math.min(1,dsWille(d,f.u,gegen,"schutz")*Math.exp(freund)))continue;
-      const h={u:f.u, opfer, gegen, t:0};
+      const h={u:f.u, opfer, gegen, t:0, getroffen:false};
       d.helfer.push(h); d.wuensche.delete(f.u);
       dsReiz(d,"freund",f.u,gegen);
       dsMelde(d,"schutz",f.u,opfer,f.name+" stürmt los, um "+O.name+" zu beschützen.");
@@ -12789,7 +12798,11 @@
   function dsWunschSetzen(d,u,art,gegner,hinter){
     d.wuensche.set(u,{art, gegner, hinter:hinter??null, t:0});
     const f=dsVon(d,u), G=dsVon(d,gegner);
-    if(art==="hin"){ f.z.gesucht++; dsPaar(d,u,gegner).jagden+=1; dsMelde(d,"sucht",u,gegner,f.name+" hat es auf "+G.name+" abgesehen."); }
+    if(art==="hin"){
+      f.z.gesucht++; dsPaar(d,u,gegner).jagden+=1; dsMelde(d,"sucht",u,gegner,f.name+" hat es auf "+G.name+" abgesehen.");
+      // Die Beschuetzer warten nicht auf den Stoss: sie laufen los, sobald einer auf ihren Mann zulaeuft.
+      if(f.seite!==G.seite&&dsErlaubt(d,"schutz",gegner,u))dsBeschuetzerRufen(d,gegner,u,d.c.schutzFrueh??DS.schutzFrueh);
+    }
     else { f.z.gewichen++; dsMelde(d,art==="weg"?"weicht":"hinter",u,gegner,art==="weg"?f.name+" geht "+G.name+" aus dem Weg.":f.name+" geht hinter "+dsVon(d,hinter).name+" in Deckung."); }
   }
   // Einmal je Sekunde und freier Figur: werde ich gesucht (annehmen, ausweichen, Deckung), sonst: suche ich selbst?
@@ -12816,7 +12829,7 @@
     if(g==null)return;
     // Fuer den Opportunisten ist das Angebot selbst der Anlass: auf Beute geht er auch mit mittlerer Lust los.
     const schwelle=dsOpportunist(f)?L.meidet+5:L.suchen;
-    const p=L.jeWahl*(1/(1+Math.exp(-(dsLust(d,u,g)-DS.lust.leerlauf*dsPaar(d,u,g).jagden*0.6-schwelle)/L.breite)))*(DS.haeufigkeit[d.c.haeufigkeit]??1)*(1-Math.exp(-(d.t-f.letzte)/DS.erholungS));
+    const p=L.jeWahl*(1/(1+Math.exp(-(dsLust(d,u,g)-DS.lust.leerlauf*dsPaar(d,u,g).jagden*0.6-schwelle)/L.breite)))*dsHaeufig(d.c)*(1-Math.exp(-(d.t-f.letzte)/DS.erholungS));
     if(d.rr()<p)dsWunschSetzen(d,u,"hin",g);
   }
   // DER WUNSCH an die Bewegung der Disziplin: null (sie macht ihr Eigenes) oder {art:"hin"|"weg"|"hinter"|"schutz", gegner, hinter, punkt:{x,y}} in Metern.
@@ -12867,7 +12880,12 @@
   function dsZiel(d,u){ const h=dsHelferVon(d,u); return h?h.gegen:null; }
   function dsBeschuetzerAngekommen(d,h){
     const H=dsVon(d,h.u), G=dsVon(d,h.gegen), O=dsVon(d,h.opfer);
-    d.szenen=d.szenen.filter(s=>!((s.a===h.gegen&&s.b===h.opfer)&&s.art!=="duell"));
+    // Vor dem Treffer ist es eine RETTUNG (verhindert), danach nur noch HILFE.
+    const spaet=h.getroffen, art=spaet?"hilfe":"rettung";
+    // Hilfe zaehlt nur, wenn er auch wirklich bei seinem Mann steht.
+    const melde=(ausgang,abstandM)=>spaet?dsNah(d,h.u,h.opfer)&&dsEreignis(d,art,h.u,h.opfer,{retter:h.u,gerettet:h.opfer,ausgang})
+      :dsEreignis(d,art,h.gegen,h.opfer,{retter:h.u,gerettet:h.opfer,ausgang,abstandM});
+    if(!spaet)d.szenen=d.szenen.filter(s=>!((s.a===h.gegen&&s.b===h.opfer)&&s.art!=="duell"));
     d.helfer=d.helfer.filter(x=>x!==h);
     d.wuensche.delete(h.gegen);
     // KEINE FESTE ROLLE: ob er nur dazwischensteht oder selbst draufgeht, entscheidet er jetzt, aus Charakter und Lage (vor `letzte`, sonst fehlt ihm die Lust).
@@ -12880,16 +12898,16 @@
       if(drauf){
         dsMelde(d,"gegenstoss",h.u,h.gegen,H.name+" geht selbst auf "+G.name+" los, für "+O.name+".");
         const s=dsTackling(d,h.u,h.gegen);
-        dsVerhindert(d,"schutz",h.gegen,h.opfer,DS.tackling.benommenS,h.u,"weggestossen");
-        dsEreignis(d,"rettung",h.gegen,h.opfer,{retter:h.u,gerettet:h.opfer,ausgang:s.sitzt?"weggestossen":"abgeprallt",abstandM:s.abstandM});
+        if(!spaet)dsVerhindert(d,"schutz",h.gegen,h.opfer,DS.tackling.benommenS,h.u,"weggestossen");
+        melde(s.sitzt?"weggestossen":"abgeprallt",s.abstandM);
         return;
       }
       G.letzte=d.t; dsLeerlauf(d,h.gegen);
       const x=dsSzene(d,"abschirmen",h.u,h.gegen,dsDauer(d,"abschirmen",DS.abschirmenS),{schuetzt:h.opfer});
       dsKosten(d,h.u,"schutz",x.dauer,false); dsKosten(d,h.gegen,"schutz",x.dauer,true);
-      dsVerhindert(d,"schutz",h.gegen,h.opfer,DS.tackling.benommenS,h.u,"abgedreht");
-      dsMelde(d,"abschirmen",h.u,h.gegen,H.name+" stellt sich vor "+O.name+". "+G.name+" dreht ab.");
-      dsEreignis(d,"rettung",h.gegen,h.opfer,{retter:h.u,gerettet:h.opfer,ausgang:"abgedreht",abstandM:x.abstandM});
+      if(!spaet)dsVerhindert(d,"schutz",h.gegen,h.opfer,DS.tackling.benommenS,h.u,"abgedreht");
+      dsMelde(d,"abschirmen",h.u,h.gegen,spaet?H.name+" kommt "+O.name+" zu Hilfe. "+G.name+" dreht ab.":H.name+" stellt sich vor "+O.name+". "+G.name+" dreht ab.");
+      melde("abgedreht",x.abstandM);
     }
   }
   // AUFHELFEN: ein Teamkollege, der schon danebensteht (nie ein Weg, nie neue Naehe).
@@ -12920,10 +12938,24 @@
     dsMelde(d,"aufhelfen",w,v,W.name+" hilft "+V.name+" selbst wieder hoch.");
     return true;
   }
+  // Mitten im Zerren ist man heisser als beim ersten Stoss: `c.duellLust` (Exponent, 1 = wie bei der Gegenwehr) hebt den Willen weiterzumachen.
+  const dsWillWeiter=(d,a,b)=>d.rr()<1-Math.pow(1-dsWille(d,a,b,"gegenwehr"),d.c.duellLust??1);
   function dsEnde(d,s){
     const A=dsVon(d,s.a), B=dsVon(d,s.b), paar=()=>{ dsPaar(d,s.a,s.b).wert*=DS.spannung.nachSzene; A.letzte=B.letzte=d.t; };
     if(s.art==="tackling"){ if(!s.abgebrochen&&s.sitzt&&!dsSzeneVon(d,s.b)&&(s.dreckig||!dsRaubeinHilft(d,s.a,s.b)))dsHilfeSuchen(d,s.b); return; }
     if(s.art==="rangelei"){
+      // WOLLEN BEIDE WEITER, wird daraus ein Duell (ist die Buehne besetzt, schwelt es). Kein Duell im eigenen Team.
+      // Das Zerren selbst heizt auf: die Spannung des Stosses kommt noch einmal dazu, ehe gefragt wird.
+      if(!s.abgebrochen&&A.seite!==B.seite)dsReiz(d,"stoss",s.a,s.b);
+      if(!s.abgebrochen&&A.seite!==B.seite&&dsSpannung(d,s.a,s.b)>=(d.c.duellAb??DS.stufe.duell)&&dsErlaubt(d,"duell",s.a,s.b)
+        &&dsWillWeiter(d,s.a,s.b)&&dsWillWeiter(d,s.b,s.a)&&dsBuehnenLust(d)){
+        dsKosten(d,s.a,"rangelei",s.dauer,false); dsKosten(d,s.b,"rangelei",s.dauer,false);
+        dsVerhindert(d,"stoerung",s.a,s.b,s.dauer,null,"gebunden"); dsVerhindert(d,"stoerung",s.b,s.a,s.dauer,null,"gebunden");
+        dsEreignis(d,"rangelei",s.a,s.b,{ausgang:"eskaliert",abstandM:s.abstandM});
+        if(!dsGross(d))dsDuell(d,s.a,s.b,null);
+        else { d.wartend.push({a:s.a,b:s.b,bis:d.t+DS.wartenS}); dsMelde(d,"schwelt",s.a,s.b,A.name+" und "+B.name+" haben noch eine Rechnung offen."); }
+        return;
+      }
       const w=dsVon(d,s.sieger), v=s.sieger===s.a?B:A;
       v.benommenBis=d.t+DS.rangelei.benommenS; v.liegt=false; dsLeerlauf(d,v.u);
       dsKosten(d,w.u,"rangelei",s.dauer,false); dsKosten(d,v.u,"rangelei",s.dauer,true);
@@ -12981,7 +13013,7 @@
     const A=dsVon(d,a), B=dsVon(d,b);
     if(!A||!B||A.seite===B.seite||!dsBereit(d,a)||dsNaheBuehne(d,b)||!dsErlaubt(d,"trick",a,b)||(!amZiel&&!dsNah(d,a,b)))return null;
     const z=-2+4*(dsDreckLust(A)-0.3)+2*(d.c.nutzen?d.c.nutzen(a,b):0)+dsSpannung(d,a,b)/40-0.8*dsStrafLast(A)-0.5*A.leerlauf;
-    if(d.rr()>=(1/(1+Math.exp(-z)))*(DS.haeufigkeit[d.c.haeufigkeit]??1)*(1-Math.exp(-(d.t-A.letzte)/DS.erholungS)))return null;
+    if(d.rr()>=(1/(1+Math.exp(-z)))*dsHaeufig(d.c)*(1-Math.exp(-(d.t-A.letzte)/DS.erholungS)))return null;
     A.letzte=d.t; A.z.trick++; A.trickBis=d.t+DS.trickS; A.trickZu=b; d.wuensche.delete(a);
     let wacht=null, bester=-1;
     for(const f of d.figuren.values()){
@@ -13020,7 +13052,7 @@
     for(const f of d.figuren.values())f.leerlauf*=ruhiger;
     for(const h of d.helfer.slice()){
       h.t+=dt;
-      if(dsRaus(d,h.u)||h.t>DS.anlaufS){ d.helfer=d.helfer.filter(x=>x!==h); continue; }
+      if(dsRaus(d,h.u)||h.t>DS.anlaufS||(!h.getroffen&&!dsBedroht(d,h))){ d.helfer=d.helfer.filter(x=>x!==h); continue; }
       if(dsNah(d,h.u,h.gegen))dsBeschuetzerAngekommen(d,h);
     }
     dsStreitTakt(d,dt);
@@ -37004,7 +37036,7 @@
   }
   // Ticker-Zeile einer gemeinsamen Runde.
   function ispyGTickerZeile(u,r){
-    const szene=ISPY_DS_TEXT.get(r);
+    const szene=ispyDsZeile(r);
     if(szene)return szene+(r.punkte?" "+u.n+" +"+r.punkte+".":"");
     const vor=r.vorarbeit?" +"+r.vorarbeit+" für Vorarbeit.":"";
     if(r.art==null)return u.n+(r.vorarbeit?" bekommt +"+r.vorarbeit+" für Vorarbeit.":" sucht das nächste Rätsel.");
@@ -37029,14 +37061,20 @@
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
     zugS:4, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:"sehr-selten", duellAb:38
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.12, rangeleiAb:22, duellAb:30, schutzFrueh:0.2, duellLust:3
   });
   let ISPY_DS_EXPLIZIT=null;
   function ispyDsAn(){ return ISPY_DS_EXPLIZIT!=null?ISPY_DS_EXPLIZIT:dsAn(); }
   // Bilanz des letzten gebauten Spiels (nur Sonden und spaetere Anzeige, nie Wertung).
   let ISPY_DS_BILANZ=null;
-  // Ticker-Zeile einer Runde mit Szene (WeakMap statt Feld an der Runde).
-  const ISPY_DS_TEXT=new WeakMap();
+  // Ticker-Zeilen mit Szenen (WeakMap statt Feld an der Runde): je Runde die Zeilenfolge ihres Zugs; die Ticker-Funktion
+  // vergibt sie in der Reihenfolge, in der die Runden gezeigt werden, damit ein Zug von vorn nach hinten erzaehlt wird.
+  const ISPY_DS_TEXT=new WeakMap(), ISPY_DS_GEZEIGT=new WeakMap();
+  function ispyDsZeile(r){
+    const zug=ISPY_DS_TEXT.get(r); if(!zug)return null;
+    if(!ISPY_DS_GEZEIGT.has(r))ISPY_DS_GEZEIGT.set(r,zug.zeilen[zug.naechste++]);
+    return ISPY_DS_GEZEIGT.get(r);
+  }
   // Welche Meldung des Kerns in die Zeile kommt (die erste in dieser Reihenfolge gewinnt).
   const ISPY_DS_WICHTIG=Object.freeze(["nachtreten","duell-ende","karte","gegenstoss","abschirmen","duell","tackling","rangelei-ende","rangelei","aufhelfen","hilfe","schutz"]);
 
@@ -37060,7 +37098,10 @@
       nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)),
       erlaubt:(art)=>art!=="trick"&&art!=="eigener",
       haeufigkeit:ISPY_DS.haeufigkeit,
+      rangeleiAb:ISPY_DS.rangeleiAb,
       duellAb:ISPY_DS.duellAb,
+      duellLust:ISPY_DS.duellLust,
+      schutzFrueh:ISPY_DS.schutzFrueh,
       dauer:ISPY_DS.dauer,
       bleibt:(u)=>S.arbeit.has(u),
       abgelenkt:(u)=>S.arbeit.has(u),
@@ -37162,19 +37203,27 @@
       S.verloren.set(e.u,(S.verloren.get(e.u)||0)+nimm);
     }
   }
-  // NACH dem Fortschritt: die Szene dieses Zugs kommt in die Ticker-Zeile eines Beteiligten.
+  // NACH dem Fortschritt: die Szenen dieses Zugs kommen in die Ticker-Zeilen der Beteiligten (je Figur eine, die
+  // wichtigste; ausgegeben in der Reihenfolge, in der sie passiert sind).
   function ispyDsNach(S){
     if(!S)return;
     const rang=(e)=>{ const i=ISPY_DS_WICHTIG.indexOf(e.art); return i<0?99:i; };
-    const belegt=new Set();
+    const belegt=new Set(), wahl=[];
     for(const e of S.meldungen.slice().sort((x,y)=>rang(x)-rang(y))){
       if(rang(e)===99)continue;
       const u=[e.ua,e.ub].find(x=>x&&x.runden&&x.runden.length&&!belegt.has(x));
       if(!u)continue;
       belegt.add(u);
-      ISPY_DS_TEXT.set(u.runden[u.runden.length-1],e.text);
-      S.zeilen.push({zug:S.zug, text:e.text});
+      wahl.push({r:u.runden[u.runden.length-1], e});
     }
+    wahl.sort((x,y)=>S.meldungen.indexOf(x.e)-S.meldungen.indexOf(y.e));
+    const zug={zeilen:wahl.map(x=>x.e.text), naechste:0};
+    for(const {r} of wahl){
+      // Eine Runde, die sonst still waere (`arbeit`), muss mit Szene in den Ticker.
+      delete r.arbeit;
+      ISPY_DS_TEXT.set(r,zug);
+    }
+    for(const text of zug.zeilen)S.zeilen.push({zug:S.zug, text});
     S.zug++;
   }
   function ispyDsBilanz(S){
