@@ -33,7 +33,7 @@
 - **Bank:** derselbe Unterschied nach Finanzwert und Laufzeit wie vorher, aber um den Leitzins herum (Finanzwert 5,5 = Leitzins), 10 bis 30 %. Über dem Rahmen (Saison-Kredit) 3 Punkte Aufschlag, höchstens 30 %.
 - **Klubs:** Nachlass als Anteil vom Banksatz statt fester Punkte: Klubgeschäft 5 %, Beziehung bis 15 %, Finanzwert bis 5 %, Geldverleiher 5 %, **zusammen höchstens 25 %**. Verbündete (Beziehung 5) bis **50 %**, aber nur soweit dem Geber nach dem Verleihen seine Reserve bleibt (`geberLuft`).
 - **Untergrenze:** Guthabenzins + 3 Punkte, je weitere Laufzeit-Saison + 1 Punkt, und nie unter dem eigenen Schuldzins des Gebers. So bringt Leihen und Parken nie Gewinn, auch wenn der Guthabenzins später steigt (Test `tests/zinsen-buchung.test.ts`).
-- **Ein KI-Geber verleiht nur Überschuss:** höchstens, was seine Vorschau bis Saisonende über der Reserve nicht braucht (`nurUeberschuss`). Spätere Saisons der Laufzeit sind nicht vorausgerechnet; dort kommen die Raten zurück.
+- **Ein KI-Geber verleiht nur Überschuss:** nur so viel, dass seine eigene Vorschau bis Saisonende auch am tiefsten Punkt noch 3 C übrig lässt (`nurUeberschuss`, `GEBER_LUFT`), und nie mehr als die Kasse über seiner Notreserve. Spätere Saisons der Laufzeit sind nicht vorausgerechnet; dort kommen die Raten zurück.
 
 ## KI als Schuldner
 

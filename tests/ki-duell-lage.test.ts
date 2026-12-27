@@ -27,6 +27,7 @@ const lage = (charakter: "ruhig" | "draufgaenger" | "taktiker" | "hitzkopf") => 
   stufe: "normal" as const,
   charakter,
   naechstesIstSchluessel: false,
+  tagesform: 0,
   stehtWasAufDemSpiel: true,
 });
 
@@ -71,16 +72,29 @@ describe("kiDuell: nicht vorhersehbar (Chris 27.12.)", () => {
     const ruhig = anteil("push", { lage: lage("ruhig"), seite: seite("offen"), ...frisch });
     expect(draufgaenger).toBeLessThan(0.9);
     expect(ruhig).toBeGreaterThan(0.4);
-    expect(draufgaenger).toBeGreaterThan(ruhig);
+    expect(draufgaenger).toBeGreaterThan(ruhig + 0.1);
   });
 
-  it("entschiedene Duelle: Vollgas selten, aber nicht nie; geschont oft, aber nicht immer", () => {
+  it("der Rangabstand allein verraet nichts: ein mutiger Manager an einem guten Tag pusht als Favorit oefter als ein ruhiger an einem schlechten im offenen Duell", () => {
+    const mutig = anteil("push", { lage: { ...lage("draufgaenger"), tagesform: 1, stufe: "normal" }, seite: seite("favorit"), ...frisch });
+    const muede = { ...frisch, avgSideFatigue: 26, maxVerletzungsRisiko: 12 };
+    const zahm = anteil("push", { lage: { ...lage("ruhig"), tagesform: -1, naechstesIstSchluessel: true }, seite: seite("offen"), ...muede });
+    expect(mutig).toBeGreaterThan(zahm);
+  });
+
+  it("wer oft Vollgas gibt, laesst Muede in entschiedenen Duellen eher draussen", () => {
+    const muede = { staerke: 60, erschoepfung: 35 };
+    expect(duellSchonAbzug(seite("favorit", { rotation: 1.8 }), muede)).toBeGreaterThan(duellSchonAbzug(seite("favorit"), muede));
+    expect(duellSchonAbzug(seite("offen", { rotation: 1.8 }), muede)).toBe(0);
+  });
+
+  it("entschiedene Duelle: Vollgas seltener, aber nicht nie; geschont oft, aber nicht immer", () => {
     const eingabe = { lage: lage("taktiker"), seite: seite("favorit"), ...frisch, avgSideFatigue: 25 };
     const push = anteil("push", eingabe);
     expect(push).toBeGreaterThan(0);
-    expect(push).toBeLessThan(0.1);
+    expect(push).toBeLessThan(0.35);
     const geschont = anteil("conserve", eingabe);
-    expect(geschont).toBeGreaterThan(0.5);
+    expect(geschont).toBeGreaterThan(0.45);
     expect(geschont).toBeLessThan(0.9);
   });
 

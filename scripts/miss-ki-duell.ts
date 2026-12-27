@@ -8,6 +8,7 @@
  */
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { baueKartenLage } from "@/lib/ai/ai-form-card-lage";
+import { seededKarten } from "@/lib/ai/ai-form-card-key-games";
 import { managerCharakterFuer } from "@/lib/ai/manager-charakter";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { applyFatigueAndInjuryAfterMatchday } from "@/lib/fatigue/fatigue-injury-service";
@@ -26,7 +27,10 @@ const anzahl = Number(arg("spieltage", "20"));
 
 const echt = createPersistenceService();
 const aktiv = echt.getActiveSave()!;
-const saveId = aktiv.saveId;
+// `--saat N`: andere Wuerfel (Manager-Launen, Verletzungen); `--gm-mischen`: Manager unter den Klubs vertauschen, damit ein Manager-Typ nicht an der
+// Staerke seiner Klubs haengt (fuer den Vergleich der Typen).
+const saat = arg("saat", "0");
+const saveId = saat === "0" ? aktiv.saveId : `${aktiv.saveId}-saat${saat}`;
 const seasonId = aktiv.gameState.season.id;
 const ab = Number(arg("ab", "0"));
 const alleSpieltage = aktiv.gameState.season.matchdayIds ?? [];
@@ -57,6 +61,14 @@ let stand: GameState = {
     kiDuell: regelStempel,
   } as GameState["seasonState"],
 };
+
+if (process.argv.includes("--gm-mischen")) {
+  const zuweisung = { ...(stand.seasonState.teamGeneralManagers ?? {}) };
+  const ids = Object.keys(zuweisung).sort();
+  const reihe = ids.map((id) => ({ id, w: seededKarten(`gm|${saat}|${id}`) })).sort((a, b) => a.w - b.w).map((x) => zuweisung[x.id]!);
+  ids.forEach((id, i) => { zuweisung[id] = { ...reihe[i]!, teamId: id }; });
+  stand = { ...stand, seasonState: { ...stand.seasonState, teamGeneralManagers: zuweisung } };
+}
 
 const speicher = {
   ...echt,
@@ -214,6 +226,20 @@ const nieVollgas = pct(zeilen.filter((x) => x.intensitaet !== "push").length, ze
 const nieKarte = pct(zeilen.filter((x) => !x.hoheKarte).length, zeilen.length);
 
 const klubs = [...new Set(zeilen.map((z) => z.team))];
+// Geschaetzte Punkte je Klub (Sieg 2 bzw. 3, Remis 1; Vierer-Gruppen: nur gegen den staerksten Gegner), ohne Arena.
+const punkteJeKlub = new Map<string, number>();
+for (const z of zeilen) {
+  const duell = duelle.get(`${z.spieltag}|${z.team}|${z.side}`)!;
+  const gegner = duell.gegner.map((id) => seite.get(`${z.spieltag}|${id}|${z.side}`)?.staerke ?? 0);
+  if (z.staerke > Math.max(...gegner)) punkteJeKlub.set(z.team, (punkteJeKlub.get(z.team) ?? 0) + (duell.slots >= 5 ? 3 : 2));
+}
+/** Zusammenhang zweier Ja/Nein-Merkmale, -1 bis 1 (Phi). */
+const phi = (menge: Zeile[], a: (z: Zeile) => boolean, b: (z: Zeile) => boolean) => {
+  const n = menge.length, x = menge.filter(a).length, y = menge.filter(b).length, xy = menge.filter((z) => a(z) && b(z)).length;
+  const nenner = Math.sqrt(x * (n - x) * y * (n - y));
+  return nenner ? Math.round((100 * (n * xy - x * y)) / nenner) / 100 : 0;
+};
+
 const jeManager = (["draufgaenger", "hitzkopf", "taktiker", "ruhig"] as const).map((typ) => {
   const eigene = klubs.filter((id) => managerCharakterFuer(stand, id) === typ);
   const z = offene.filter((x) => eigene.includes(x.team));
@@ -221,6 +247,8 @@ const jeManager = (["draufgaenger", "hitzkopf", "taktiker", "ruhig"] as const).m
     typ,
     klubs: eigene.length,
     offenVollgas: pct(z.filter((x) => x.intensitaet === "push").length, z.length),
+    klarVollgas: pct(zeilen.filter((x) => x.lage !== "offen" && eigene.includes(x.team) && x.intensitaet === "push").length, zeilen.filter((x) => x.lage !== "offen" && eigene.includes(x.team)).length),
+    punkteJeKlub: Math.round((10 * eigene.reduce((s, id) => s + (punkteJeKlub.get(id) ?? 0), 0)) / Math.max(1, eigene.length)) / 10,
     verletzungenJeKlub: Math.round((10 * (verletzteJeTyp.get(typ) ?? 0)) / Math.max(1, eigene.length)) / 10,
   };
 });
@@ -235,6 +263,12 @@ console.log(
       jeLiga,
       offenVollgas: pct(offene.filter((x) => x.intensitaet === "push").length, offene.length),
       offenVollgasUndHoheKarte: offenBeides,
+      // Nur in offenen Duellen: so oft trifft der bessere der beiden festen Tipps (50 = Muenzwurf); dazu, wie eng Vollgas und hohe Karte bzw. Rangabstand haengen.
+      offenBesterTipp: Math.max(pct(offene.filter((x) => x.intensitaet === "push").length, offene.length), pct(offene.filter((x) => x.intensitaet !== "push").length, offene.length)),
+      zusammenhangVollgasKarte: phi(offene, (z) => z.intensitaet === "push", (z) => z.hoheKarte),
+      zusammenhangVollgasAbstand: phi(zeilen, (z) => z.intensitaet === "push", (z) => z.lage === "offen"),
+      zusammenhangVollgasDraufgaenger: phi(zeilen, (z) => z.intensitaet === "push", (z) => ["draufgaenger", "hitzkopf"].includes(managerCharakterFuer(stand, z.team))),
+      punkteJeKlub: Object.fromEntries(punkteJeKlub),
       muedigkeitEingesetzte: muedeVon(zeilen),
       muedigkeitKader: Math.round((10 * kaderMuede) / matchdayIds.length) / 10,
       risikoJeEinsatz: Math.round((100 * zeilen.reduce((s, x) => s + x.risiko, 0)) / Math.max(1, zeilen.reduce((s, x) => s + x.anzahl, 0))) / 100,

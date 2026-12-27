@@ -11,14 +11,16 @@ Stand 27.12., Paket K1 des Plans „Klügere KI“. Die KI stellt je Spieltag pa
 
 Gegner, Abstand im **Liga**-Rang der Disziplin (nicht Rang über 40 Teams), 2 oder 3 Punkte, Schlüsselspiel (heute, nächster Spieltag), Tabellenlage, Frische und Kaderbelastung. Nur Wissen, das der Klub hat; jeder Manager verschätzt sich nach `kiManagerGuete` und übersieht manchmal ein Duell.
 
-| Lage (Ränge Abstand) | Aufstellung | Intensität (Neigung) |
+| Lage (Ränge Abstand) | Aufstellung | Vollgas (gemessen, 6 Läufe) |
 |---|---|---|
-| offen (bis 4) | Beste, höheres Seitengewicht | Vollgas oft, nicht sicher |
-| Favorit (5 bis 9, klar ab 10) | müde Stars geschont | meist normal oder Schonen |
-| Außenseiter | Ersatz und Nachwuchs | meist normal oder Schonen |
+| offen (bis 4) | Beste, höheres Seitengewicht | rund 40 %; Draufgänger/Hitzkopf 53 %, Taktiker 37 %, Ruhige 28 % |
+| Favorit (5 bis 9, klar ab 10) | müde Stars geschont | rund 21 % |
+| Außenseiter | Ersatz und Nachwuchs | rund 23 % (Bluff) |
 
-- **Bluffs:** offenes Duell liegen lassen bzw. als Außenseiter alles riskieren, je nach Manager-Typ. Hohe Formkarte und Vollgas hängen nicht fest zusammen (Kartenplanung streut die Einschätzung, `KI_DUELL_KARTEN_STREUUNG`).
-- **Draufgänger** pusht öfter, bremst aber bei müdem oder verletztem Kader.
+- **Die Lage verrät wenig:** Aus dem Rangabstand allein lässt sich Vollgas kaum besser raten als mit „nie“ (61 gegen 70 % Treffer). Der Manager-Typ zählt so viel wie der Abstand (Zusammenhang 0,18 gegen 0,19) und wirkt in jeder Lage.
+- **Tagesform** (`tagesform`): ein fester Wurf je Klub und Spieltag verschiebt die Neigung für alle Duelle des Tages. Sie ist nirgends sichtbar.
+- **Hohe Formkarte und Vollgas hängen nicht zusammen** (0,04; Kartenplanung streut die Einschätzung, `KI_DUELL_KARTEN_STREUUNG`).
+- **Draufgänger und Hitzkopf** pushen öfter, rotieren dafür in entschiedenen Duellen stärker (`muedeTyp`) und bremsen bei müdem oder verletztem Kader. Kein Typ ist auf Dauer klar schlechter: gegen die alte KI −0,5 bis +0,3 Punkte je Klub, überall weniger Verletzte.
 - Nie leere Aufstellung. Versprochene Einsätze sind von der Schonung ausgenommen, Formkarten-Pflicht und Form/Moral (`ki-stimmung.ts`) gelten weiter.
 - Zufall nur geseedet (Saison, Klub, Spieltag): Neuladen ändert nichts.
 
@@ -34,4 +36,4 @@ Alle Zahlen: `KI_DUELL_WERTE` (`@stellschraube`). Keine Deckel.
 
 ## Messen (kein Saisonlauf)
 
-`OLY_APP_SQLITE_PATH=/tmp/kopie.sqlite npx tsx scripts/miss-ki-duell.ts --regel alt|neu [--spieltage 20] [--ab 13]` spielt nur Aufstellungen und Ermüdung auf einer Kopie nach. Die Außenseiter-Siegquote ist eine Schätzung (ohne Arena).
+`OLY_APP_SQLITE_PATH=/tmp/kopie.sqlite npx tsx scripts/miss-ki-duell.ts --regel alt|neu [--spieltage 20] [--ab 13] [--saat N] [--gm-mischen]` spielt nur Aufstellungen und Ermüdung auf einer Kopie nach. `--gm-mischen` verteilt die Manager neu, sonst misst man je Typ nur die Stärke der Klubs. Mindestens drei Saaten; ein einzelner Lauf schwankt je Typ um 2 Punkte. Die Außenseiter-Siegquote ist eine Schätzung (ohne Arena).

@@ -559,8 +559,16 @@ function NeuerKredit({
           <div className="kre-hinw" data-testid="kre-notkredit">
             <Warnzeichen />
             <span>
-              <b>Kasse im Minus ({geld(-k.notkredit.fehlbetrag)}).</b> Steht sie am Ende des Kauffensters noch im Minus, legt die Bank einen Notkredit auf: Fehlbetrag{" "}
-              <b className="bc-t">{geld(k.notkredit.fehlbetrag)}</b>, {k.notkredit.saisons} Saisons, {pz(k.notkredit.zins)}, Rate {z2(k.notkredit.rateJeSpieltag)} C je Spieltag. Ein eigener Kredit vorher kommt dem zuvor.
+              <b>Kasse im Minus ({geld(-k.notkredit.fehlbetrag)}).</b>{" "}
+              {k.zinsSaetze ? <>Das kostet {zinsProzent(k.zinsSaetze.dispo)} Strafzins je Saison, ein Kredit ist billiger. </> : null}
+              {k.notkredit.kommtVonSelbst ? (
+                <>
+                  Steht sie am Ende des Kauffensters noch im Minus, legt die Bank einen Notkredit auf: Fehlbetrag <b className="bc-t">{geld(k.notkredit.fehlbetrag)}</b>,{" "}
+                  {k.notkredit.saisons} Saisons, {pz(k.notkredit.zins)}, Rate {z2(k.notkredit.rateJeSpieltag)} C je Spieltag. Ein eigener Kredit vorher kommt dem zuvor.
+                </>
+              ) : (
+                <>Einen Kredit bekommst du nicht von selbst: nimm hier einen auf oder verkaufe einen Spieler.</>
+              )}
             </span>
           </div>
         ) : null}

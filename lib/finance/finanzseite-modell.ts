@@ -33,7 +33,8 @@ import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/fin
 import type { FinancesViewModel, TeamFinancesState } from "@/lib/foundation/finances/finances-types";
 import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import { tvKorrekturStand } from "@/lib/sponsors/tv-geld";
-import { zinsJeSpieltag, type ZinsSaetze } from "@/lib/finance/zinsen";
+import { zinsJeSpieltag, zinsProzent, type ZinsSaetze } from "@/lib/finance/zinsen";
+import { bekommtPflichtkredit } from "@/lib/finance/geld-selbst";
 import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 
 export type VerlaufPunkt = {
@@ -316,9 +317,11 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // „Solide · Kein Handlungsdruck“, waehrend dieselbe Seite eine Prognose von −89,9 C zum Saisonende zeigte (Gehalt und Apron
   // werden erst am Saisonende gebucht, ohne Sponsor fehlt die Einnahme). Eine negative Prognose, die noch nicht gebucht ist,
   // geht jetzt vor: sie ist der Handlungsdruck.
+  const pflichtkredit = bekommtPflichtkredit(gameState, teamId);
+  const strafzinsText = saetze ? ` Solange kostet das ${zinsProzent(saetze.dispo)} Strafzins je Saison.` : "";
   const lage: FinanzLage =
     kasse < 0
-      ? { titel: "Im Minus", ton: "warn", text: "Die Kasse ist negativ. Am Kassensturz kommt der Pflichtkredit." }
+      ? { titel: "Im Minus", ton: "warn", text: `Die Kasse ist negativ.${strafzinsText} ${pflichtkredit ? "Am Kassensturz kommt der Pflichtkredit." : "Nimm einen Kredit auf oder verkaufe einen Spieler."}` }
       : saisonKreditAktivFuer(gameState) && !saisonendeGebucht && tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }) < -0.049
         ? {
             titel: "Kasse reicht nicht bis Saisonende",
@@ -329,7 +332,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
         ? {
             titel: "Saisonende im Minus",
             ton: "warn",
-            text: `Die Prognose zum Saisonende liegt bei ${zahlDe(prognoseEnde)} C. Ohne Gegensteuern kommt am Kassensturz der Pflichtkredit.`,
+            text: `Die Prognose zum Saisonende liegt bei ${zahlDe(prognoseEnde)} C. ${pflichtkredit ? "Ohne Gegensteuern kommt am Kassensturz der Pflichtkredit." : "Einen Kredit bekommst du nicht von selbst."}`,
           }
       : gehaltJeSpieltag <= 0
         ? { titel: "Solide", ton: "gut", text: "Noch keine Gehälter. Die Kasse steht ganz für den Kader bereit." }

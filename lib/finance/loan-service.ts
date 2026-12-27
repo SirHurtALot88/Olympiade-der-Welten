@@ -2,6 +2,7 @@ import { GELDVERLEIHER, istGeldverleiher, verleihRahmenFuer, verliehenOffen } fr
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
 import { ZINSEN } from "@/lib/finance/zinsen";
 import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
+import { bekommtPflichtkredit, entscheidetUeberGeldSelbst } from "@/lib/finance/geld-selbst";
 import { geldverleiherAktivFuer } from "@/lib/resolve/geldverleiher";
 import { randomUUID } from "@/lib/utils/random-id";
 
@@ -40,8 +41,6 @@ import {
 import { parseSeasonNumber } from "@/lib/season/transfer-standings-balance";
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { resolveTeamLiquidityBufferTarget } from "@/lib/ai/planner-cash-buffer-policy";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
@@ -56,6 +55,7 @@ const PREPAYMENT_FEE_RATE = 0.2;
  * Die Sperre fuer Saison 1 ist gefallen (Finanzkonzept `finanzen-posten-22-11.md` f.6: "Kredite ab Saison 1"). Die Konstante bleibt, weil die
  * KI-Entscheidung sie fuer sich weiter nutzt (`resolveAiLoanDecision`: die KI leiht in Saison 1 nie fuer den Draft).
  */
+export { entscheidetUeberGeldSelbst };
 export { annuityInstallment, computeBorrowingCapacity, computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS };
 export type { LoanTerms };
 
@@ -337,11 +337,13 @@ export function getLendableCash(gameState: GameState, lenderTeamId: string): num
 
 /**
  * Stempel `zinsen`: ein KI-Geber verleiht nichts, was er laut eigener Kassen-Vorschau bis Saisonende selbst braucht. Die Vorschau wird nur gerechnet, wenn der
- * Betrag sonst reichen wuerde.
+ * Betrag sonst reichen wuerde. Am tiefsten Punkt der Vorschau bleibt ihm mindestens `GEBER_LUFT` C, sonst braucht er bei der kleinsten Abweichung selbst Geld.
+ * `@stellschraube`
  */
+const GEBER_LUFT = 3;
 function nurUeberschuss(gameState: GameState, geberId: string, betrag: number, bedarf: number): number {
   if (betrag < bedarf || !zinsSaetzeFuer(gameState)) return betrag;
-  return roundCash(Math.min(betrag, Math.max(0, kassenPrognose(gameState, geberId).tief)));
+  return roundCash(Math.min(betrag, Math.max(0, kassenPrognose(gameState, geberId).tief - GEBER_LUFT)));
 }
 
 /** Wie gut es die Lage eines verbuendeten Gebers hergibt: 1, wenn ihm nach dem Verleihen bis Saisonende seine volle Reserve bleibt, 0 ohne Reserve. */
@@ -1153,21 +1155,13 @@ export type InsolvencyBackstopResult = {
  *
  * Für das Saisonende gibt es `collectNegativeCashTeams` — feststellen statt ausgleichen.
  */
-/** Menschliches Team, das Kaeufe, Verkaeufe und Vertraege selbst fuehrt (nicht an die KI delegiert). */
-export function entscheidetUeberGeldSelbst(gameState: GameState, teamId: string): boolean {
-  const kontrolle = getTeamControlSettings(gameState, teamId);
-  return kontrolle?.controlMode === "manual" && !isBereichDelegiert(kontrolle, "transfers");
-}
-
 export function applyInsolvencyBackstop(input: { gameState: GameState; saveId: string }): InsolvencyBackstopResult {
   let gameState = input.gameState;
   const emergencyLoans: Array<{ teamId: string; principal: number }> = [];
   const warnings: string[] = [];
   // Stempel `abgangsRegeln`: wer selbst entscheidet, bekommt keinen Kredit aufgedraengt, sondern eine Meldung im Postfach (`kasse_minus`).
-  const nurKi = abgangsRegelnAktivFuer(input.gameState);
-
   for (const team of input.gameState.teams) {
-    if (nurKi && entscheidetUeberGeldSelbst(input.gameState, team.teamId)) continue;
+    if (!bekommtPflichtkredit(input.gameState, team.teamId)) continue;
     const current = gameState.teams.find((entry) => entry.teamId === team.teamId);
     if (!current || current.cash >= -0.01) continue;
     const shortfall = roundCash(-current.cash);

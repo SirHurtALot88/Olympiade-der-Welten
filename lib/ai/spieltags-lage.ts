@@ -34,17 +34,25 @@ export const KI_DUELL_WERTE = {
   gewicht: { offen: 1.35, offenDreiPunkte: 1.55, favorit: 0.85, favoritKlar: 0.6, aussenseiter: 0.65, aussenseiterKlar: 0.4 },
   /** Abzug (Anteil am Disziplinwert) fuer die Stammkraefte der Seite, damit Ersatz und Nachwuchs spielen. */
   schonAbzug: { favorit: 0, favoritKlar: 0.12, aussenseiter: 0.14, aussenseiterKlar: 0.3 },
-  /** Favorit: muede Stammkraefte (ab dieser Erschoepfung) verlieren je Punkt darueber so viele Staerkepunkte. */
+  /** Entschiedene Duelle: muede Stammkraefte (ab dieser Erschoepfung) verlieren je Punkt darueber so viele Staerkepunkte. */
   muedeAb: 18,
   muedeAbzug: 0.6,
+  /** Wer oft Vollgas gibt, rotiert in entschiedenen Duellen auch staerker (Chris 27.12.: der Draufgaenger „ist nicht dumm und weiß das“). */
+  muedeTyp: { draufgaenger: 1.8, hitzkopf: 1.3, taktiker: 1, ruhig: 1 },
   /** Ab dieser Seiten-Erschoepfung wird in klaren Duellen meist geschont (conserve). */
   schonenAb: { favorit: 22, favoritKlar: 12, aussenseiter: 20, aussenseiterKlar: 10 },
   /** Wahrscheinlichkeit zu schonen: ueber der Schwelle bzw. darunter. */
   schonen: { ueber: 0.75, unter: 0.12 },
-  /** Grundneigung zu Vollgas je Auftrag; Manager, Frische, Tabelle und naechster Spieltag verschieben sie. */
-  vollgas: { offen: 0.86, favorit: 0.06, favoritKlar: 0.03, aussenseiter: 0.06, aussenseiterKlar: 0.04, normal: 0.2 },
-  /** Verschiebung je Manager-Typ (nur offene Duelle). */
-  vollgasTyp: { draufgaenger: 0.15, hitzkopf: 0.08, taktiker: -0.07, ruhig: -0.12 },
+  /**
+   * Grundneigung zu Vollgas je Auftrag. Bewusst nah beieinander (Chris 27.12.: „nicht so super vorhersehbar“): Manager-Typ, Tagesform,
+   * Frische, Tabelle und naechster Spieltag entscheiden mehr als der Rangabstand.
+   */
+  vollgas: { offen: 0.78, favorit: 0.28, favoritKlar: 0.14, aussenseiter: 0.28, aussenseiterKlar: 0.14, normal: 0.3 },
+  /** Verschiebung je Manager-Typ, in jeder Lage (in klaren Duellen mal `klarAnteil`). */
+  vollgasTyp: { draufgaenger: 0.2, hitzkopf: 0.12, taktiker: -0.05, ruhig: -0.2 },
+  klarAnteil: 0.35,
+  /** Tagesform des Managers: ein fester Wurf je Klub und Spieltag, der die Neigung beider Seiten um bis zu so viel verschiebt. */
+  tagesform: 0.25,
   /** Bluff je Manager-Typ: offenes Duell liegen lassen bzw. als Aussenseiter alles riskieren. */
   bluff: {
     schonen: { draufgaenger: 0.06, hitzkopf: 0.06, taktiker: 0.18, ruhig: 0.12 },
@@ -56,11 +64,11 @@ export const KI_DUELL_WERTE = {
    */
   kader: {
     muedeAb: 40,
-    bremseAb: { draufgaenger: 0.3, hitzkopf: 0.25, taktiker: 0.2, ruhig: 0.15 },
+    bremseAb: { draufgaenger: 0.27, hitzkopf: 0.24, taktiker: 0.2, ruhig: 0.15 },
     stoppAb: { draufgaenger: 0.55, hitzkopf: 0.5, taktiker: 0.45, ruhig: 0.38 },
   },
   /** Vollgas nur bis zu diesem Seiten-Schnitt der Erschoepfung. */
-  vollgasBis: { draufgaenger: 36, hitzkopf: 33, taktiker: KI_PUSH_DECKEL_SEITEN_FATIGUE, ruhig: 27 },
+  vollgasBis: { draufgaenger: 33, hitzkopf: 32, taktiker: KI_PUSH_DECKEL_SEITEN_FATIGUE, ruhig: 27 },
   /** Seitengewicht und Schonabzug streuen um diesen Anteil. */
   streuung: 0.25,
   /** Kapitaen: Neigung je Auftrag (offen zuerst). */
@@ -83,6 +91,8 @@ export type SpieltagsSeite = {
   bluff: "alles" | "zurueck" | null;
   /** Fester Zufallsfaktor um 1 fuer Gewicht und Schonabzug. */
   laune: number;
+  /** Wie stark der Manager in entschiedenen Duellen Muede draussen laesst (`muedeTyp`); fehlt = 1. */
+  rotation?: number;
 };
 
 export type SpieltagsLage = {
@@ -91,6 +101,8 @@ export type SpieltagsLage = {
   ligaGroesse: number;
   /** Der naechste Spieltag ist ein Schluesselspiel: heute eher Kraefte sparen. */
   naechstesIstSchluessel: boolean;
+  /** Tagesform des Managers (-1 bis 1), gleich fuer beide Seiten des Spieltags. */
+  tagesform: number;
   /** Fuer den Klub geht noch um etwas (Aufstieg, Klassenerhalt, Saisonziel in Reichweite). */
   stehtWasAufDemSpiel: boolean;
   seiten: Partial<Record<KartenSeiteId, SpieltagsSeite>>;
@@ -107,9 +119,10 @@ export function duellGewichtVon(seite: SpieltagsSeite | undefined): number {
 export function duellSchonAbzug(seite: SpieltagsSeite | undefined, input: { staerke: number; erschoepfung: number }): number {
   if (!seite || seite.auftrag === "normal" || seite.auftrag === "offen") return 0;
   const anteil = KI_DUELL_WERTE.schonAbzug[seite.auftrag] * Math.max(0, input.staerke);
-  const muede = seite.auftrag === "favorit" || seite.auftrag === "favoritKlar"
-    ? Math.max(0, input.erschoepfung - KI_DUELL_WERTE.muedeAb) * KI_DUELL_WERTE.muedeAbzug
-    : 0;
+  // Aussenseiter schonen ihre Stammkraefte ohnehin (`schonAbzug`); dort zaehlt die Muedigkeit nur fuer Manager, die viel rotieren.
+  const favorit = seite.auftrag === "favorit" || seite.auftrag === "favoritKlar";
+  const rotation = favorit ? (seite.rotation ?? 1) : (seite.rotation ?? 1) - 1;
+  const muede = Math.max(0, input.erschoepfung - KI_DUELL_WERTE.muedeAb) * KI_DUELL_WERTE.muedeAbzug * rotation;
   return (anteil + muede) * seite.laune;
 }
 
@@ -155,6 +168,7 @@ function baueLage(context: LegacyLineupLoadedContext): SpieltagsLage | null {
       eigenRang: seite.eigenRang,
       gegnerRang: seite.gegnerRang,
       punkte: siegPunkteFuer(gameState, context.matchdayId, seite.playerCount) >= 3 ? (3 as const) : (2 as const),
+      rotation: KI_DUELL_WERTE.muedeTyp[karten.charakter],
     };
     const saat = `duell|${karten.seed}|${karten.teamId}|${context.matchdayId}|${seite.disciplineId}`;
     const laune = 1 + (seededKarten(`laune|${saat}`) * 2 - 1) * KI_DUELL_WERTE.streuung;
@@ -185,6 +199,7 @@ function baueLage(context: LegacyLineupLoadedContext): SpieltagsLage | null {
     charakter: karten.charakter,
     ligaGroesse: karten.ligaTeamIds.length,
     naechstesIstSchluessel,
+    tagesform: seededKarten(`tagesform|${karten.seed}|${karten.teamId}|${context.matchdayId}`) * 2 - 1,
     stehtWasAufDemSpiel: stehtEtwasAufDemSpiel(karten),
     seiten,
   };
@@ -195,7 +210,7 @@ function baueLage(context: LegacyLineupLoadedContext): SpieltagsLage | null {
  * `KI_SCHONEN_AB_SEITEN_FATIGUE` immer geschont (R2), Vollgas nur bis `KI_PUSH_DECKEL_SEITEN_FATIGUE` und nie mit duennem Kader (R1).
  */
 export function bestimmeDuellIntensitaet(input: {
-  lage: Pick<SpieltagsLage, "stufe" | "charakter" | "naechstesIstSchluessel" | "stehtWasAufDemSpiel">;
+  lage: Pick<SpieltagsLage, "stufe" | "charakter" | "naechstesIstSchluessel" | "stehtWasAufDemSpiel" | "tagesform">;
   seite: SpieltagsSeite;
   avgSideFatigue: number;
   /** Hoechstes Verletzungsrisiko (Prozent) unter den Aufgestellten der Seite. */
@@ -214,16 +229,15 @@ export function bestimmeDuellIntensitaet(input: {
   const wurf = seededKarten(`intensitaet|${input.saat}`);
   if (seite.bluff === "zurueck") return wurf < 0.5 ? "conserve" : "normal";
 
-  let vollgas: number = KI_DUELL_WERTE.vollgas[seite.auftrag];
-  if (seite.auftrag === "offen") {
-    vollgas += KI_DUELL_WERTE.vollgasTyp[lage.charakter];
-    if (avg <= 12) vollgas += 0.1;
-    else if (avg > 24) vollgas -= 0.15;
-    if (input.maxVerletzungsRisiko >= 10) vollgas -= 0.15 * input.vorsichtig;
-    if (lage.stufe === "schluessel") vollgas += 0.15;
-    else if (lage.naechstesIstSchluessel) vollgas -= 0.2;
-    if (!lage.stehtWasAufDemSpiel) vollgas -= 0.15;
-  }
+  const offen = seite.auftrag === "offen";
+  const anteil = offen || seite.auftrag === "normal" ? 1 : KI_DUELL_WERTE.klarAnteil;
+  let vollgas = KI_DUELL_WERTE.vollgas[seite.auftrag] + (KI_DUELL_WERTE.vollgasTyp[lage.charakter] + KI_DUELL_WERTE.tagesform * lage.tagesform) * anteil;
+  if (avg <= 12) vollgas += 0.1 * anteil;
+  else if (avg > 24) vollgas -= 0.15;
+  if (input.maxVerletzungsRisiko >= 10) vollgas -= 0.15 * input.vorsichtig;
+  if (offen && lage.stufe === "schluessel") vollgas += 0.15;
+  else if (lage.naechstesIstSchluessel) vollgas -= 0.2 * anteil;
+  if (offen && !lage.stehtWasAufDemSpiel) vollgas -= 0.15;
   if (seite.bluff === "alles") vollgas = 0.8;
   // Auch ein Draufgaenger ist nicht dumm: bricht ihm der Kader weg, nimmt er das Tempo heraus.
   const belastung = input.kaderBelastung ?? 0;

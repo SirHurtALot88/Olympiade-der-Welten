@@ -9,6 +9,7 @@
  * 22.11.), die Kasse fremder Teams bleibt verborgen: sie steht in keiner Zeile dieses Modells.
  */
 import type { ZinsSaetze } from "@/lib/finance/zinsen";
+import { bekommtPflichtkredit } from "@/lib/finance/geld-selbst";
 import { leitzinsFuer, zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 import { saisonKreditVorschlag, type SaisonKreditVorschlag } from "@/lib/finance/saison-kredit";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
@@ -146,7 +147,7 @@ export type KreditSeitenModell = {
   /** SAISON_KREDIT: die Vorschau zeigt bis Saisonende ins Minus; der eine Kredit, der das deckt (ganze C). `null` sonst. */
   saisonKredit: SaisonKreditVorschlag | null;
   /** Kasse im Minus: der Notkredit der Bank am Ende des Kauffensters (Fehlbetrag, Laufzeit, Zins, Rate). */
-  notkredit: { fehlbetrag: number; saisons: number; zins: number; rateJeSpieltag: number } | null;
+  notkredit: { fehlbetrag: number; saisons: number; zins: number; rateJeSpieltag: number; /** `false`: das Team entscheidet selbst, die Bank legt nichts auf. */ kommtVonSelbst: boolean } | null;
 };
 
 export function geberName(gameState: GameState, loan: Pick<LoanRecord, "lenderType" | "lenderTeamId">): string {
@@ -310,6 +311,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
       saisons: INSOLVENCY_BACKSTOP_TERM_SEASONS,
       zins: terms.interestRatePerSeason,
       rateJeSpieltag: r2(terms.installmentPerSeason / nEff),
+      kommtVonSelbst: bekommtPflichtkredit(gameState, teamId),
     };
   }
 
