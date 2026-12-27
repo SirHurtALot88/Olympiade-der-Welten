@@ -7161,6 +7161,8 @@ export type SeasonState = {
   formCardPlans?: FormCardPlanRecord[];
   teamPowers?: TeamPowerRecord[];
   lineupDrafts?: LineupDraft[];
+  /** „Soll pausieren“ je Team und Spieltag (`lib/assistent/pausen-marke.ts`). */
+  pausenMarken?: PausenMarke[];
   /**
    * STAFFEL O7 "EINGESPIELTE PAARE" (11.10., s. `StaffelWechselPaarRecord`): wie `momente?` an
    * `DisciplineResultRecord` additiv und optional -- jeder Spielstand von vor dieser Aenderung hat
@@ -7666,6 +7668,22 @@ export type AssistentVorgaben = {
   vertragSaisons: number;
   /** Ueberlastete Spieler trainieren leicht, sonst gilt der Plan des Menschen. */
   muedeLeicht: boolean;
+  /** Anfragen unter so viel Prozent des Marktwerts sagt die Assistentin ab; 0 = aus. */
+  anfragenAbProzent: number;
+};
+
+/** „Soll pausieren“ (`lib/assistent/pausen-marke.ts`): gilt nur an diesem Spieltag. */
+export type PausenMarke = {
+  teamId: string;
+  seasonId: string;
+  matchdayId: string;
+  playerId: string;
+  grund: string;
+  /** Für „Doch nicht“: der Hinweis, der die Marke gesetzt hat, und die Plätze, die dabei frei wurden. */
+  hinweis?: string;
+  raus?: LineupDraftEntry[];
+  /** Wer laut Vorschlag am besten einspringt. */
+  einspringer?: string;
 };
 
 export type AssistentOffen = {
@@ -7700,4 +7718,6 @@ export type AssistentTeamStand = {
    */
   schonung?: { seasonId: string; spieler: Record<string, { vorher: "leicht" | "mittel" | "hart" | null; uebersteuert?: boolean }> } | null;
   woche?: AssistentWoche | null;
+  /** Hinweise, die in der Kalenderwoche `wocheNr` beantwortet sind („So machen“ bzw. „Lass mal“). */
+  ruht?: { seasonId: string; wocheNr: number; schluessel: string[] } | null;
 };

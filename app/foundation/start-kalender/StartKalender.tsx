@@ -42,7 +42,7 @@ export type StartKalenderProps = {
   erledigtePlaetze: number;
   angestossen: AngestossenZeile[];
   spielerBild: (playerId: string) => { src: string | null; kuerzel: string };
-  assistentin: { bild: string | null; satz: string; ruhen: string[] } | null;
+  assistentin: { bild: string | null; satz: string; ruhen: string[]; fragt?: boolean } | null;
   assistentinKarte: ReactNode;
   /** `null`: diese Woche gibt es keine Ansage (kein Spieltag, oder das Spiel kennt sie nicht). */
   ansage: AnsageAnzeige | null;
@@ -286,7 +286,7 @@ function Rechts({ props }: { props: StartKalenderProps }) {
           <span>
             <b>Deine Assistentin</b>
             <small>„{assistentin.satz}“</small>
-            <em>Grenzen einstellen ›</em>
+            <em>{assistentin.fragt ? "Antworten ›" : "Grenzen einstellen ›"}</em>
           </span>
         </button>
       ) : null}
