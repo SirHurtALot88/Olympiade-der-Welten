@@ -76,6 +76,20 @@ export async function GET(req: NextRequest) {
     if (w2 >= 0 && w2 < weeks) { seitEinstellen[w2].stueck += s.qty; seitEinstellen[w2].umsatz += betrag; }
   }
   const r2 = (n: number) => Math.round(n * 100) / 100;
+  // Nachkäufe: erfasste Einkäufe (Tabelle Purchase) und Bestandszugänge (StockMovement), je Artikel; zeigt, ob späterer Umsatz aus nachgekauften Karten stammt.
+  const [kaeufe, bewegungen] = await Promise.all([
+    prisma.purchase.findMany({ where: { articleId: { in: ids } }, select: { articleId: true, date: true, qty: true } }),
+    prisma.stockMovement.findMany({ where: { articleId: { in: ids } }, select: { articleId: true, at: true, before: true, after: true } }),
+  ]);
+  const zugaenge = bewegungen.filter((b) => b.after > b.before);
+  const nachkaeufe = {
+    erfassungSeit: { einkaeufe: kaeufe.length ? new Date(Math.min(...kaeufe.map((k) => k.date.getTime()))).toISOString().slice(0, 10) : null, bestandsbewegungen: bewegungen.length ? new Date(Math.min(...bewegungen.map((b) => b.at.getTime()))).toISOString().slice(0, 10) : null },
+    einkaeufe: kaeufe.length,
+    zugaenge: zugaenge.length,
+    artikelMitZugang: new Set(zugaenge.map((z) => z.articleId)).size,
+    zugaengeProMonat: Object.fromEntries([...zugaenge.reduce((m, z) => m.set(z.at.toISOString().slice(0, 7), (m.get(z.at.toISOString().slice(0, 7)) ?? 0) + (z.after - z.before)), new Map<string, number>())].sort()),
+  };
+  const verkaeufeProMonat = Object.fromEntries([...sales.reduce((m, x) => m.set(x.soldAt.toISOString().slice(0, 7), (m.get(x.soldAt.toISOString().slice(0, 7)) ?? 0) + x.qty), new Map<string, number>())].sort());
   const woche = (xs: { stueck: number; umsatz: number }[]) => xs.map((x, i) => ({ woche: i + 1, stueck: x.stueck, umsatz: r2(x.umsatz) }));
   return NextResponse.json({
     set,
@@ -83,6 +97,8 @@ export async function GET(req: NextRequest) {
     artikelAnzahl: arts.length,
     mitEbayEinstelldatum: arts.filter((a) => a.ebayListedAt).length,
     umsatzGesamt: r2(gesamt),
+    nachkaeufe,
+    verkaeufeProMonat,
     seitRelease: release ? woche(seitRelease) : null,
     seitEinstellen: woche(seitEinstellen),
     artikel: [...proArtikel.values()].map((p) => ({ ...p, umsatz: r2(p.umsatz) })).sort((a, b) => b.umsatz - a.umsatz).slice(0, 60),
