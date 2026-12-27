@@ -10,6 +10,8 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import type { EigenesGebot, MarktBewegung } from "@/lib/foundation/saison-woche/markt-feed";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
@@ -47,12 +49,12 @@ export function MarktFeed({
       </header>
       {zeilen.length ? (
         <ul>
-          {zeilen.slice(0, form === "gross" ? 5 : 4).map((z) => {
+          {zeilen.slice(0, form === "breit" ? 4 : 5).map((z) => {
             const klub = gameState.teams.find((t) => t.teamId === z.klubId);
             return (
               <li key={z.id} className={z.mein ? "is-mein" : undefined}>
                 <button type="button" onClick={() => onSpieler(z.playerId)}>
-                  <OptimizedMediaImage className="dpre-feed__wappen" src={klub ? getTeamLogoBrowserUrl(klub.teamId, klub.logoPath) : null} alt="" fallbackLabel="?" />
+                  <OptimizedMediaImage className="dpre-feed__wappen" src={klub ? getTeamLogoBrowserUrl(klub.teamId, klub.logoPath) : istAuslandKlubId(z.klubId) ? auslandLogoUrl(z.klubId) : null} alt="" fallbackLabel="?" />
                   <span>
                     <span className="dpre-feed__satz">{z.satz.map((teil, i) => (teil.fett ? <b key={i}>{teil.text}</b> : <span key={i}>{teil.text}</span>))}</span>
                     <small>{z.folge}</small>
@@ -76,12 +78,15 @@ export function EigeneGebote({
   gebote,
   max,
   nachAktion,
+  onGespraech,
 }: {
   props: WochenSeitenProps;
   gebote: readonly EigenesGebot[];
   /** So viele Zeilen haben Platz; der Rest steht im Postfach. */
   max: number;
   nachAktion: () => Promise<unknown>;
+  /** Öffnet das Gespräch mit dem Spieler. */
+  onGespraech: (playerId: string) => void;
 }) {
   const { gameState, teamId, saveId, roomContext, oeffne } = props;
   const [laeuft, setLaeuft] = useState(false);
@@ -150,7 +155,7 @@ export function EigeneGebote({
                   </button>
                 </>
               ) : g.stand === "gespraech" ? (
-                <button type="button" className="dwo-kn is-gold" onClick={() => oeffne.spieler(g.playerId)}>
+                <button type="button" className="dwo-kn is-gold" onClick={() => onGespraech(g.playerId)}>
                   Gespräch führen
                 </button>
               ) : g.stand === "bestaetigen" ? (
@@ -159,7 +164,7 @@ export function EigeneGebote({
                 </button>
               ) : (
                 <span className="dpre-gebote__chip">
-                  {g.stand === "offen" ? "Antwort steht aus" : g.stand === "zugesagt" ? "Zugesagt" : g.stand === "gewonnen" ? "Da" : "Verloren"}
+                  {g.stand === "offen" ? "Antwort steht aus" : g.stand === "zugesagt" ? "Zugesagt" : g.stand === "gewonnen" ? "Da" : g.stand === "abgesagt" ? "Abgesagt" : "Verloren"}
                 </span>
               )}
             </div>

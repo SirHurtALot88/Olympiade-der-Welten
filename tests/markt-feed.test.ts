@@ -141,6 +141,13 @@ describe("Deine eigenen Gebote", () => {
     expect(marktEigeneGebote(gs, "MIT")).toEqual([]);
   });
 
+  it("sagt der Klub nur ab, heißt der Stand „abgesagt“; ein Auslandsklub trägt seinen Namen", () => {
+    const gs = spiel({ rosters: [{ playerId: "p1", teamId: "Q" }], angebote: [mein("a", "Q", "p1", 4, { status: "abgelehnt", grund: "zu_niedrig" })] });
+    expect(marktEigeneGebote(gs, "ICH").map((g) => g.stand)).toEqual(["abgesagt"]);
+    const ausland = spiel({ angebote: [mein("b", "AUR-1-02", "p1", 5, { status: "gegenforderung", gegenBetrag: 7 })] });
+    expect(marktEigeneGebote(ausland, "ICH")[0]!.satz).not.toContain("von außen");
+  });
+
   it("je Spieler nur das laufende Gebot", () => {
     const gs = spiel({ angebote: [mein("alt", "Q", "p1", 4, { status: "abgelehnt", grund: "zu_niedrig" }), mein("neu", "Q", "p1", 6)] });
     expect(marktEigeneGebote(gs, "ICH").map((g) => g.angebotId)).toEqual(["neu"]);

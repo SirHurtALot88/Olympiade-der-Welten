@@ -18,6 +18,7 @@ import { abloeseFuerKauf } from "@/app/foundation/transfermarkt-modern/tm-team";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
+import { KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
 import { marktBewegungen, marktEigeneGebote } from "@/lib/foundation/saison-woche/markt-feed";
 import { gebotsLeiter, MARKT_RUNDEN_NAMEN, MARKT_RUNDEN_UNTER, umworbenSatz } from "@/lib/foundation/saison-woche/markt-runden";
 import { useZuHaben } from "@/app/foundation/saison-woche/zu-haben/use-zu-haben";
@@ -28,6 +29,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
+import { DISZIPLIN_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
+import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
 import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
@@ -37,6 +40,7 @@ import { zuHabenWochenSatz } from "@/lib/market/zu-haben";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
+import { pronomen } from "@/lib/text/pronomen";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 
 import { abgegeben, c } from "./gemeinsam";
@@ -67,6 +71,9 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [neuLaden, setNeuLaden] = useState(0);
+  // Ist der Klub einverstanden, wird hier mit dem Spieler geredet (wie in der Winterpause).
+  const [spielerTisch, setSpielerTisch] = useState<string | null>(null);
+  const gespraech = props.verhandlung ? setSpielerTisch : oeffne.spieler;
   const fertig = useWochenFertig({ saveId, teamId, source, laden });
   const feed = useMarktFeed({ saveId, seasonId: gameState.season.id, teamId, source, bereit: true, suche: "", neuLaden, roomContext });
 
@@ -178,6 +185,15 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     setNeuLaden((n) => n + 1);
   };
   const leiter = angebot?.kaeuferTeamId ? gebotsLeiter(gameState, angebot.kaeuferTeamId, angebot.playerId) : [];
+  const pr = pronomen(angeboteSpieler?.gender ?? "m");
+  // Was sein Abgang kostet: die Disziplin, in der mein Kader am weitesten zurückfällt (dieselbe Rechnung wie im Verkaufsfenster).
+  const angebotSpielerId = angebot?.playerId ?? null;
+  const verlust = useMemo(() => {
+    if (!angebotSpielerId) return null;
+    return kaderraengeWennErGeht(gameState, teamId, angebotSpielerId)
+      .filter((w) => w.nachherBest > w.vorher)
+      .sort((a, b) => b.nachherBest - b.vorher - (a.nachherBest - a.vorher) || a.vorher - b.vorher)[0] ?? null;
+  }, [gameState, teamId, angebotSpielerId]);
 
   const zeige = (id: string) => () => {
     document.getElementById(id)?.querySelector<HTMLButtonElement>("button")?.focus();
@@ -201,14 +217,14 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       ]
     : [];
 
-  const bleibt = angebot ? `${angeboteSpieler?.name ?? "Er"} bleibt, bis du antwortest. ` : "";
+  const bleibt = angebot ? `${angeboteSpieler?.name ?? "Der Spieler"} bleibt, bis du antwortest. ` : "";
 
   // Mit Marktrunden braucht „niemand fragt an“ nur eine kleine Box, der Platz gehört den Bewegungen.
   const niemandFragt = runde != null && !(angebot && angeboteSpieler);
   const angebotKasten = (
     <section className={`dwo-t dpre-angebot${zuHaben && !niemandFragt ? " is-breit" : ""}${niemandFragt ? " is-klein" : ""}`} id="dpre-angebot" data-testid="preseason-angebot">
       <header>
-        <h2>{angebot ? (leiter.length ? `${bieter?.name ?? "Ein Klub"} legt nach` : `Sie wollen ${angeboteSpieler?.name ?? "einen Spieler"}`) : "Niemand will deine Leute"}</h2>
+        <h2>{angebot ? (leiter.length ? `${bieter?.name ?? "Ein Klub"} legt nach` : `Sie wollen ${angeboteSpieler?.name ?? "einen Spieler"}`) : "Keine Anfrage offen"}</h2>
       </header>
       {angebot && angeboteSpieler ? (
         <>
@@ -221,46 +237,59 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
             />
             <span className={getClassColorClassName(angeboteSpieler.className)}>{angeboteSpieler.className}</span>
           </button>
-          <div className="dpre-bieter">
-            {bieter ? <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /> : null}
-            <p>
-              <b>{bieter?.name ?? "Ein Klub von außen"}</b> bietet <strong>{c(angebot.betrag)}</strong>
-            </p>
+          <div className="dpre-antwort">
+            <div className="dpre-bieter">
+              {bieter ? <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /> : null}
+              <p>
+                <b>{bieter?.name ?? "Ein Klub von außen"}</b> bietet <strong>{c(angebot.betrag)}</strong>
+              </p>
+            </div>
+            {leiter.length ? (
+              <ol className="dpre-leiter" data-testid="preseason-gebotsleiter">
+                {leiter.map((stufe) => (
+                  <li key={stufe.id} className={stufe.offen ? "is-offen" : undefined}>
+                    <b>{c(stufe.betrag)}</b>
+                    <small>{stufe.offen ? "liegt jetzt auf dem Tisch" : "vorher"}</small>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            {umworbenSatz(gameState, angebot.id) ? (
+              <p className="dpre-zitat" data-testid="preseason-umworben">
+                {umworbenSatz(gameState, angebot.id)}
+              </p>
+            ) : null}
+            <div className="dpre-abwaegen">
+              <p className="is-gut">
+                <small>Gehst du mit</small>
+                <b>{c(frei + angebot.betrag * erloesFrei)} zum Einkaufen</b>
+                <span>statt {c(frei)}</span>
+              </p>
+              <p className="is-haken">
+                <small>{verlust ? `Aber im ${DISZIPLIN_LABEL[verlust.disziplinId] ?? verlust.disziplinId}` : "Auf dem Platz"}</small>
+                <b>{verlust ? `etwa Platz ${verlust.nachherBest}` : "kein Rang sinkt"}</b>
+                <span>{verlust ? `statt Platz ${verlust.vorher}` : `auch ohne ${pr.ihn}`}</span>
+              </p>
+            </div>
+            <div className="dpre-unten">
+            <div className="dpre-knoepfe">
+              <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen")}>
+                {c(angebot.betrag)} annehmen
+              </button>
+              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
+                Verhandeln
+              </button>
+              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte(angebot.id, "ablehnen")}>
+                Absagen
+              </button>
+            </div>
+            {runde != null ? <p className="dpre-hinweis">Sagst du zu, wechselt {pr.er} am Ende dieser Runde.</p> : null}
+            {angebote.length > 1 ? <p className="dpre-hinweis">{angebote.length === 2 ? "Danach wartet noch ein Angebot." : `Danach warten noch ${angebote.length - 1} Angebote.`}</p> : null}
+            </div>
           </div>
-          {leiter.length ? (
-            <ol className="dpre-leiter" data-testid="preseason-gebotsleiter">
-              {leiter.map((stufe) => (
-                <li key={stufe.id} className={stufe.offen ? "is-offen" : undefined}>
-                  <b>{c(stufe.betrag)}</b>
-                  <small>{stufe.offen ? "jetzt" : "vorher"}</small>
-                </li>
-              ))}
-            </ol>
-          ) : null}
-          {umworbenSatz(gameState, angebot.id) ? (
-            <p className="dpre-zitat" data-testid="preseason-umworben">
-              {umworbenSatz(gameState, angebot.id)}
-            </p>
-          ) : null}
-          <div className="dpre-knoepfe">
-            <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen")}>
-              Annehmen
-            </button>
-            <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
-              Verhandeln
-            </button>
-            <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte(angebot.id, "ablehnen")}>
-              Absagen
-            </button>
-          </div>
-          <p className="dpre-hinweis">
-            Gehst du mit, hast du für Neue bis zu <b>{c(frei + angebot.betrag * erloesFrei)}</b> statt {c(frei)}.
-          </p>
-          {runde != null ? <p className="dpre-hinweis">Sagst du zu, wechselt er am Ende dieser Runde.</p> : null}
-          {angebote.length > 1 ? <p className="dpre-hinweis">Danach wartet noch {angebote.length === 2 ? "ein Angebot" : `${angebote.length - 1} Angebote`}.</p> : null}
         </>
       ) : (
-        <p className="dpre-fertig">Falls doch jemand anfragt, steht es hier.</p>
+        <p className="dpre-fertig">Falls noch jemand anfragt, steht es hier.</p>
       )}
       {meldung ? <p className="dwo-fehler">{meldung}</p> : null}
     </section>
@@ -273,7 +302,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const feedLinks = !feedGross && niemandFragt;
   const bewegungenKasten = (form: "gross" | "spalte" | "breit") =>
     runde == null ? null : <MarktFeed gameState={gameState} zeilen={feedZeilen} runde={runde} form={form} onSpieler={oeffne.spieler} />;
-  const eigene = (max: number) => (runde == null ? null : <EigeneGebote props={props} gebote={meineGebote} max={max} nachAktion={nachGebot} />);
+  const eigene = (max: number) => (runde == null ? null : <EigeneGebote props={props} gebote={meineGebote} max={max} nachAktion={nachGebot} onGespraech={gespraech} />);
   // Ohne Marktrunden bleibt das Raster wie bisher: jede Fläche direkt, ohne Stapel.
   const stapel = (inhalt: ReactNode) => (runde == null ? inhalt : <div className="dpre-stapel">{inhalt}</div>);
 
@@ -360,6 +389,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   );
 
   return (
+    <>
     <WochenSeite
       kontext={props}
       aufgaben={aufgaben}
@@ -384,6 +414,20 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       spaltenRaster={zuHaben ? "minmax(0, 1fr) minmax(0, 2.2fr)" : "minmax(0, 1fr) minmax(0, 2.1fr)"}
       spalte={
         <section className="dpre-kader">
+          {runde != null ? (
+            <dl className="dpre-geld">
+              <div>
+                <dt>Zum Einkaufen</dt>
+                <dd>{c(frei)}</dd>
+              </div>
+              {gehaltFrei != null ? (
+                <div>
+                  <dt>Gehalt frei</dt>
+                  <dd>{c(gehaltFrei)}</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
           <h3>Dein Kader</h3>
           <div className="dpre-balken" aria-hidden="true">
             {Array.from({ length: kader.normalMax }, (_, i) => (
@@ -413,7 +457,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
           {stapel(
             <>
               {zh.offen ? (
-                <ZuHabenKarte key={zh.offen.item.playerId} props={props} stand={zh} eintrag={zh.offen} zurueck={angeboteSpieler ? `Zurück zu ${angeboteSpieler.name}` : "Zurück"} />
+                <ZuHabenKarte key={zh.offen.item.playerId} props={props} stand={zh} eintrag={zh.offen} onGespraech={gespraech} zurueck={angeboteSpieler ? `Zurück zu ${angeboteSpieler.name}` : "Zurück"} />
               ) : (
                 angebotKasten
               )}
@@ -440,5 +484,17 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
         </>
       )}
     </WochenSeite>
+    {spielerTisch && props.verhandlung ? (
+      <KlubVerhandlung
+        hostProps={props.verhandlung.profilHost}
+        playerId={spielerTisch}
+        weg={props.verhandlung.weg}
+        onZu={() => {
+          setSpielerTisch(null);
+          void nachGebot();
+        }}
+      />
+    ) : null}
+    </>
   );
 }

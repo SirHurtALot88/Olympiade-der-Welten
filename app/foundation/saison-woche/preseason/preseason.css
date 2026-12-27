@@ -90,6 +90,10 @@
 .dwoche .dpre-balken span { flex: 0.4; }
 .dwoche .dpre-balken i.is-jung:not([data-voll]) { background: transparent; border: 1px dashed var(--wo-gold); }
 .dwoche .dpre-kader small small { display: block; font-size: 1em; color: var(--wo-leise); }
+.dwoche .dpre-geld { margin: 0.3em 0 0.4em; }
+.dwoche .dpre-geld > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; padding: 0.35em 0; border-top: 1px solid var(--wo-linie); font-size: 1.15em; }
+.dwoche .dpre-geld dt { color: var(--wo-leise); }
+.dwoche .dpre-geld dd { margin: 0; font-weight: 700; font-size: 1.2em; white-space: nowrap; }
 .dwoche .dpre-kandidaten > header b { font-size: 1.9em; color: var(--wo-gold); margin-left: 0.3em; }
 
 /* Woche 3 */
@@ -126,11 +130,26 @@
 .dwoche .dpre-letzte__kopf .dpre-logo { width: 1.4em; height: 1.4em; vertical-align: -0.3em; }
 .dwoche .dpre-mini { width: 4.4em; height: 4.4em; object-fit: cover; object-position: center 15%; border-radius: 0.35em; border: 1px solid var(--wo-linie2); flex: none; }
 
-/* Woche 2 mit „Zu haben“: das Angebot bekommt die breite Mitte, Bild links, Antworten rechts. */
-.dwoche .dpre-angebot.is-breit { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); column-gap: 1.2em; }
+/* Woche 2 mit „Zu haben“: das Angebot bekommt die breite Mitte, Bild links, Antworten rechts, die Knöpfe unten. */
+.dwoche .dpre-antwort { display: flex; flex-direction: column; min-height: 0; }
+.dwoche .dpre-antwort .dpre-zitat { margin-top: 0.7em; }
+.dwoche .dpre-abwaegen { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; margin-top: 0.8em; }
+.dwoche .dpre-abwaegen p { background: var(--wo-tafel2); border-left: 0.3em solid var(--wo-gruen); border-radius: 0.4em; padding: 0.55em 0.8em; line-height: 1.2; }
+.dwoche .dpre-abwaegen p.is-haken { border-left-color: #ef6a6a; }
+.dwoche .dpre-abwaegen small, .dwoche .dpre-abwaegen span { display: block; font-size: 1em; color: var(--wo-leise); }
+.dwoche .dpre-abwaegen b { display: block; font-size: 1.35em; }
+.dwoche .dpre-angebot.is-breit { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 1.2em; }
 .dwoche .dpre-angebot.is-breit > header { grid-column: 1 / -1; }
-.dwoche .dpre-angebot.is-breit > .dpre-gross { grid-column: 1; grid-row: 2 / -1; height: 100%; }
-.dwoche .dpre-angebot.is-breit > :not(header, .dpre-gross) { grid-column: 2; }
+.dwoche .dpre-angebot.is-breit > .dpre-gross { grid-column: 1; grid-row: 2; height: 100%; }
+.dwoche .dpre-angebot.is-breit > .dpre-antwort { grid-column: 2; grid-row: 2; gap: 0.8em; overflow: auto; }
+.dwoche .dpre-angebot.is-breit .dpre-antwort > * { margin-top: 0; }
+.dwoche .dpre-angebot.is-breit .dpre-abwaegen, .dwoche .dpre-angebot.is-breit .dpre-unten { margin-top: auto; }
+.dwoche .dpre-angebot.is-breit .dpre-bieter { font-size: 1.3em; }
+.dwoche .dpre-angebot.is-breit .dpre-abwaegen p { padding: 0.9em 1em; }
+.dwoche .dpre-angebot.is-breit .dpre-leiter { flex-direction: column; margin: 0; }
+.dwoche .dpre-angebot.is-breit .dpre-leiter li { flex-direction: row; justify-content: space-between; align-items: center; gap: 1em; padding: 0.5em 0.9em; background: var(--wo-tafel2); }
+.dwoche .dpre-angebot.is-breit .dpre-leiter li.is-offen { background: #2a2312; }
+.dwoche .dpre-angebot.is-breit .dpre-leiter b { font-size: 1.5em; }
 
 /* MARKTRUNDEN (K4): die drei Runden oben in der Spalte und die Angebots-Leiter. */
 .dwoche .dpre-runden { display: flex; flex-direction: column; margin-bottom: 0.8em; }
@@ -153,6 +172,8 @@
 .dwoche .dpre-stapel > .dwo-t { flex: none; }
 .dwoche .dpre-stapel > .dpre-angebot:not(.is-klein), .dwoche .dpre-stapel > .zh-karte, .dwoche .dpre-stapel > .dpre-kandidaten:not(.is-klein) { flex: 1 1 0; }
 .dwoche .dpre-stapel > .zh-liste { flex: 0 1 auto; }
+/* Steht die Liste allein in ihrer Spalte, reicht ihre Tafel bis unten, damit dort kein nackter Grund bleibt. */
+.dwoche .dpre-stapel > .zh-liste:only-child { flex: 1 1 0; }
 .dwoche .dpre-stapel > .dpre-feed.is-spalte, .dwoche .dpre-stapel > .dpre-feed.is-gross { flex: 1 1 0; }
 .dwoche .dpre-stapel .dpre-gross { min-height: 4em; }
 

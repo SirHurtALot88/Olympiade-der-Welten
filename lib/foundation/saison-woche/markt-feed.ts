@@ -7,6 +7,7 @@
 import type { AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { gespraechOffen, angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
+import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
 import { angebotGrundText, angebotLebt, angeboteDerSaison, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { derbyGegner } from "@/lib/rivalries/derby";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -47,7 +48,7 @@ function istMensch(gameState: GameState, teamId: string): boolean {
   return (getTeamControlSettings(gameState, teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) !== "ai";
 }
 
-const klubName = (gameState: GameState, teamId: string) => gameState.teams.find((t) => t.teamId === teamId)?.name ?? VON_AUSSEN;
+const klubName = (gameState: GameState, teamId: string) => gameState.teams.find((t) => t.teamId === teamId)?.name ?? auslandKlubName(teamId) ?? VON_AUSSEN;
 
 const spielerVon = (gameState: GameState, playerId: string) => gameState.players.find((p) => p.id === playerId) ?? null;
 
@@ -107,6 +108,8 @@ export function marktBewegungen(gameState: GameState, teamId: string, runde: num
     const spieler = spielerVon(gameState, w.playerId);
     const pr = pronomen(spieler?.gender ?? "m");
     const name = spieler?.name ?? "einen Spieler";
+    // Ohne Geschlecht („es“) liest sich der Name besser als das Fürwort.
+    const er = pr.Er === "Es" ? name : pr.Er;
     const kaeufer = klubName(gameState, w.zuTeamId);
     const verkaeufer = klubName(gameState, w.vonTeamId);
     // Wer ihn auch wollte: erledigte Gebote anderer Klubs (andere Menschen bleiben geheim).
@@ -121,7 +124,7 @@ export function marktBewegungen(gameState: GameState, teamId: string, runde: num
           ? "Dein Verkauf ist durch, ausgerechnet an den Rivalen."
           : "Dein Verkauf ist durch."
         : w.zuTeamId === teamId
-          ? `${pr.Er} gehört jetzt dir.`
+          ? `${er} gehört jetzt dir.`
           : meineGebote.has(w.playerId)
             ? "Dein Gebot ist damit erledigt."
             : rivalen.has(w.zuTeamId)
@@ -132,10 +135,10 @@ export function marktBewegungen(gameState: GameState, teamId: string, runde: num
                   ? `Auch ${klubName(gameState, leer[0]!)} war dran.`
                   : inMeinerLiga(w.zuTeamId)
                     ? inMeinerLiga(w.vonTeamId)
-                      ? `${pr.Er} bleibt in deiner Liga, nur im anderen Trikot.`
-                      : `${pr.Er} spielt jetzt in deiner Liga.`
+                      ? `${er} bleibt in deiner Liga, nur im anderen Trikot.`
+                      : `${er} spielt jetzt in deiner Liga.`
                     : inMeinerLiga(w.vonTeamId)
-                      ? `${pr.Er} verlässt deine Liga.`
+                      ? `${er} verlässt deine Liga.`
                       : `${verkaeufer} macht damit Kasse.`;
     zeile(
       {
@@ -258,7 +261,7 @@ export function marktBewegungen(gameState: GameState, teamId: string, runde: num
     .map(({ id, art, playerId, klubId, satz, text, folge, mein }) => ({ id, art, playerId, klubId, satz, text, folge, mein }));
 }
 
-export type EigenesGebotStand = "gegenforderung" | "bestaetigen" | "gespraech" | "offen" | "zugesagt" | "gewonnen" | "verloren";
+export type EigenesGebotStand = "gegenforderung" | "bestaetigen" | "gespraech" | "offen" | "zugesagt" | "gewonnen" | "abgesagt" | "verloren";
 
 export type EigenesGebot = {
   angebotId: string;
@@ -270,7 +273,7 @@ export type EigenesGebot = {
   gegenBetrag: number | null;
 };
 
-const STAND_RANG: Record<EigenesGebotStand, number> = { gegenforderung: 0, bestaetigen: 1, gespraech: 2, offen: 3, zugesagt: 4, gewonnen: 5, verloren: 6 };
+const STAND_RANG: Record<EigenesGebotStand, number> = { gegenforderung: 0, bestaetigen: 1, gespraech: 2, offen: 3, zugesagt: 4, gewonnen: 5, abgesagt: 6, verloren: 6 };
 
 /** Meine Gebote dieser Saison mit ihrem Stand, je Spieler das laufende bzw. jüngste; was auf mich wartet, steht oben. */
 export function marktEigeneGebote(gameState: GameState, teamId: string): EigenesGebot[] {
@@ -305,7 +308,7 @@ export function marktEigeneGebote(gameState: GameState, teamId: string): Eigenes
       if (jetzt === teamId) continue;
       if (jetzt && jetzt !== a.verkaeuferTeamId) zeile("verloren", `Verloren: ${pr.er} ging an ${klubName(gameState, jetzt)}.`);
       else if (fest) zeile("verloren", `Verloren: ${pr.er} geht an ${klubName(gameState, fest.kaeuferTeamId)}.`);
-      else zeile("verloren", `${klub} sagt ab. ${angebotGrundText(a.grund) || "Nichts geworden"}.`);
+      else zeile("abgesagt", `${klub} sagt ab. ${angebotGrundText(a.grund) || "Nichts geworden"}.`);
     }
   }
   return zeilen.sort((a, b) => STAND_RANG[a.stand] - STAND_RANG[b.stand]);
