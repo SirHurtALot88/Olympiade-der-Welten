@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
+import { holeVerlaengerungsForderung, sageVerlaengerungZu } from "@/app/foundation/transfermarkt-modern/VerhandlungsTisch";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
@@ -24,6 +25,7 @@ import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatti
 import { pronomen } from "@/lib/text/pronomen";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { readFoundationRoomContextFromLocation } from "@/lib/room/foundation-room-context-client";
 
 import "./winterpause.css";
 
@@ -44,6 +46,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const { gameState, teamId, saveId, source, halt, roomContext, laden, oeffne } = kontext;
   const woche = Math.min(3, Math.max(1, halt.woche.imBlock)) as WinterWoche;
   const basis = useMemo(() => ({ saveId, teamId, source }), [saveId, teamId, source]);
+  const zusageZiel = (playerId: string) => ({ ...basis, playerId, contractLength: 2, kontext: { teamId, controlMode: buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings)[teamId]?.controlMode ?? null, roomContext: readFoundationRoomContextFromLocation() } });
   const brett = useMemo(() => winterpauseBrett(gameState, teamId, woche), [gameState, teamId, woche]);
   const fertig = useWochenFertig({ saveId, teamId, source, laden });
 
@@ -72,22 +75,11 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       const schluessel = `${bahn.playerId}:${bahn.stand.gehalt}:${woche}`;
       if (vorschauGeholt.current.has(schluessel)) continue;
       vorschauGeholt.current.add(schluessel);
-      void winterPost("/api/contracts/renewal", basis, { playerId: bahn.playerId, action: "renew", contractLength: 2, dryRun: true }).then((antwort) => {
-        const s = antwort.daten.summary as
-          | { moraleAdjustedExpectedSalary?: number | null; confirmToken?: string; ok?: boolean; blockingReasons?: string[]; negotiationPreview?: { verdict?: string | null } | null }
-          | null
-          | undefined;
-        setVorschau((alt) => ({
-          ...alt,
-          [bahn.playerId]: {
-            gehalt: s?.moraleAdjustedExpectedSalary ?? null,
-            token: s?.confirmToken ?? null,
-            // Direkt zusagen nur, wenn er am Verhandlungstisch zu genau dieser Forderung sofort Ja sagte.
-            ok: Boolean(s?.ok) && !(s?.blockingReasons ?? []).length && (s?.negotiationPreview?.verdict ?? "accept") === "accept",
-          },
-        }));
-      });
+      void holeVerlaengerungsForderung(zusageZiel(bahn.playerId))
+        .catch(() => ({ gehalt: null, token: null, ok: false }))
+        .then((forderung) => setVorschau((alt) => ({ ...alt, [bahn.playerId]: forderung })));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `zusageZiel` hängt nur an `basis`, `teamId` und dem Steuermodus.
   }, [brett, basis, woche]);
 
   const spieler = (id: string) => gameState.players.find((p) => p.id === id) ?? null;
@@ -285,10 +277,8 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       const zusagen = () =>
         handle(playerId, async () => {
           if (!v?.token) return null;
-          // „Vorgelegt“ zählt für ein zugesagtes Vertragsgespräch, genau wie am Verhandlungstisch.
-          await winterPost("/api/contracts/renewal", basis, { playerId, action: "renew", contractLength: 2, dryRun: true, angebotVorgelegt: true });
-          const antwort = await winterPost("/api/contracts/renewal", basis, { playerId, action: "renew", contractLength: 2, dryRun: false, confirmToken: v.token });
-          return antwort.ok ? antwort : { ...antwort, meldung: "Er unterschreibt das so nicht. Versuch es am Verhandlungstisch." };
+          const ok = await sageVerlaengerungZu(zusageZiel(playerId), v.token).catch(() => false);
+          return { ok, meldung: ok ? "" : `${pronomen(p).Er} unterschreibt das so nicht. Versuch es am Verhandlungstisch.`, daten: {} };
         });
       return (
         <>

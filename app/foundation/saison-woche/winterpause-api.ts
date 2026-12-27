@@ -7,7 +7,7 @@ import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/li
 export type WinterAntwort = { ok: boolean; meldung: string; daten: Record<string, unknown> };
 
 export async function winterPost(
-  pfad: "/api/winterpause" | "/api/transfermarkt/angebote" | "/api/transfermarkt/abschluss" | "/api/contracts/renewal",
+  pfad: "/api/winterpause" | "/api/transfermarkt/angebote" | "/api/transfermarkt/abschluss",
   basis: { saveId: string; teamId: string; source: string },
   inhalt: Record<string, unknown>,
 ): Promise<WinterAntwort> {
