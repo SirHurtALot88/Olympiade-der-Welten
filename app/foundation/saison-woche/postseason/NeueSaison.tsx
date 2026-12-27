@@ -14,7 +14,6 @@ import "@/app/foundation/saison-woche/postseason/postseason.css";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import { setWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
-import { PRESEASON_NEXT_SEASON_SETUP_CONFIRM_TOKEN } from "@/lib/foundation/tabs/cockpit-confirm-tokens";
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 
 const WARTEN_MS = 4000;
@@ -77,10 +76,13 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
       if (antwort.status === 202 && !(await warteAufFenster())) return;
     }
     setStand({ art: "saison" });
+    // Der Bestätigungsschlüssel hängt am Spielstand: erst die Vorschau, dann derselbe Schritt scharf (wie im Cockpit).
+    const vorschau = await sendePostseason(kontext, "/api/season/preseason-workflow", { dryRun: true });
+    const schritte = (vorschau.daten as { summary?: { steps?: Array<{ stepId: string; confirmToken?: string | null }> } | null }).summary?.steps;
     const antwort = await sendePostseason(kontext, "/api/season/preseason-workflow", {
       dryRun: false,
       stepId: "next_season_setup",
-      confirmToken: PRESEASON_NEXT_SEASON_SETUP_CONFIRM_TOKEN,
+      confirmToken: schritte?.find((s) => s.stepId === "next_season_setup")?.confirmToken ?? null,
     });
     await kontext.laden();
     setStand(antwort.ok ? BEREIT : { art: "fehler", text: "Die neue Saison ließ sich nicht anlegen. Bitte noch einmal versuchen." });
