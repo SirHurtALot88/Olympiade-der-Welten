@@ -11,6 +11,7 @@ import { buildCardmarketSearchUrl, buildCardmarketUrl } from "@/lib/pricing/mark
 import { toEnglishSetCode } from "@/lib/images/ygoprodeck";
 import { baueTitel, preisVorschlag, type Auflage } from "@/lib/einstellen/einstellen";
 import { einstellKatalog } from "@/lib/einstellen/katalog";
+import { alternativenFuer } from "@/lib/einstellen/alternativen";
 import { artikelmerkmale, steuertopfHinweis } from "@/lib/einstellen/artikelmerkmale";
 
 /** Rechnung für „Karten einstellen“ (Titel, Merkmale, Preis, Steuertopf, schonDa), von der Abfrage-Route und den Entwürfen gemeinsam genutzt. Nur lesen. */
@@ -27,6 +28,8 @@ export interface KarteIn {
   ek?: unknown;
   /** Werte der richtigen Cardmarket-Version, von Chris abgelesen (bei mehrdeutiger Version): { trend, avg1, avg7, avg30, ab? }. */
   cm?: unknown;
+  /** Cardmarket-Produkt (idProduct) erzwingen, z. B. wenn Chris auf der Seite eine andere Version wählt. */
+  cmProdukt?: unknown;
 }
 
 export const ZUSTAENDE = Object.keys(CONDITION_FACTOR) as CardCondition[];
@@ -81,7 +84,11 @@ export async function berechneKarten(karten: KarteIn[]) {
       hinweise.push(`Name auf dem Foto weicht von YGOPRODeck ab („${namen.de}“): Code und Name prüfen.`);
     const titel = baueTitel({ code, name: name || "<Name>", seltenheit: seltenheitName ?? "<Seltenheit>", zustand, auflage: auflageVon(k.auflage), pack });
 
-    const res = resolveMarket(katalog.index, code, `${titel}`, katalog.rarityMap);
+    const erzwungen = Number(k.cmProdukt);
+    const erzwungenPreis = Number.isInteger(erzwungen) ? katalog.index.prices.get(erzwungen) : undefined;
+    const res: ReturnType<typeof resolveMarket> = erzwungenPreis
+      ? { quality: "eindeutig", idProduct: erzwungen, price: erzwungenPreis, how: "seltenheit" }
+      : resolveMarket(katalog.index, code, `${titel}`, katalog.rarityMap);
     const pre = parseSetCode(code)?.prefix;
     const pfad =
       cardmarketDirektPfad(code, seltenheitName) ??
@@ -139,6 +146,7 @@ export async function berechneKarten(karten: KarteIn[]) {
         direktlink: !!pfad,
       },
       preis,
+      alternativen: alternativenFuer(katalog.index, katalog.rarityMap, code, res.quality === "eindeutig" ? res.idProduct : null, res.quality === "eindeutig" ? res.edition : undefined, pack, englisch),
       schonDa,
       hinweise,
     };

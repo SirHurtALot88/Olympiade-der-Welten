@@ -22,8 +22,28 @@ export interface EntwurfAnsicht {
   pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string }[]; merkmaleOhneWert: string[] } | null;
   fehler: string | null;
   ebayItemId: string | null;
-  merkmale: { steuer?: { topf: string }; preis?: { marge?: number; marktwert?: number } } | null;
+  merkmale: {
+    steuer?: { topf: string };
+    preis?: { marge?: number; marktwert?: number; gewinn?: number; cm?: { trend: number | null; avg1: number | null; avg7: number | null; avg30: number | null; ab: number | null }; spanne?: { min: number; opt: number } };
+    cardmarket?: { qualitaet: string; link: string; direktlink: boolean };
+    alternativen?: Alternative[];
+  } | null;
 }
+
+interface Alternative {
+  idProduct: number;
+  version: number | null;
+  seltenheit: string | null;
+  trend: number | null;
+  avg1: number | null;
+  avg7: number | null;
+  avg30: number | null;
+  link: string;
+  direkt: boolean;
+  gewaehlt: boolean;
+}
+
+const zahl2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2).replace(".", ","));
 
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const STATUS: Record<string, string> = { entwurf: "Entwurf", geprueft: "Geprüft, bereit zur Freigabe", sendet: "Wird gesendet …", gesendet: "Eingestellt", fehler: "Fehler", verworfen: "Verworfen" };
@@ -84,6 +104,12 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
       if (!r.ok) setMeldung(r.meldung ?? "Nicht eingestellt.");
       setBestaetigen(false);
       neuLaden();
+    });
+  const version = (a: Alternative) =>
+    los(async () => {
+      const r = await api(e.id, "version", { idProduct: a.idProduct, seltenheit: a.seltenheit });
+      if (!r.ok) setMeldung(r.meldung ?? "Version nicht übernommen.");
+      else neuLaden();
     });
   const verwerfen = () =>
     los(async () => {
@@ -150,6 +176,72 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
               <input type="checkbox" checked={trotzdem} onChange={(ev) => setTrotzdem(ev.target.checked)} /> Trotzdem neues Angebot einstellen
             </label>
           </div>
+        )}
+        {e.merkmale?.preis?.cm && (
+          <div className="bst-note" style={{ background: "var(--panel2)", color: "var(--ink)" }}>
+            <b>Cardmarket:</b> Trend {zahl2(e.merkmale.preis.cm.trend)} · Ø 1 T {zahl2(e.merkmale.preis.cm.avg1)} · Ø 7 T {zahl2(e.merkmale.preis.cm.avg7)} · Ø 30 T {zahl2(e.merkmale.preis.cm.avg30)} · ab {zahl2(e.merkmale.preis.cm.ab)}
+            {e.merkmale.preis.marktwert ? ` · Marktwert ${eur(e.merkmale.preis.marktwert)}` : ""}
+            {e.merkmale.preis.marge != null ? ` · Marge ${Math.round(e.merkmale.preis.marge * 100)} %` : ""}
+            {e.merkmale.cardmarket?.link && (
+              <>
+                {" · "}
+                <a href={e.merkmale.cardmarket.link} target="_blank" rel="noreferrer">
+                  Auf Cardmarket ansehen{e.merkmale.cardmarket.direktlink ? "" : " (Suche, Version prüfen)"}
+                </a>
+              </>
+            )}
+          </div>
+        )}
+        {e.merkmale?.cardmarket && !e.merkmale.preis?.cm && e.merkmale.cardmarket.link && (
+          <div className="bst-note">
+            Kein Cardmarket-Wert gefunden.{" "}
+            <a href={e.merkmale.cardmarket.link} target="_blank" rel="noreferrer">
+              Auf Cardmarket suchen
+            </a>
+          </div>
+        )}
+        {(e.merkmale?.alternativen?.length ?? 0) > 1 && (
+          <details open={e.unsicher.includes("seltenheit") || e.merkmale?.cardmarket?.qualitaet !== "eindeutig"}>
+            <summary>Andere Versionen dieser Karte bei Cardmarket ({e.merkmale!.alternativen!.length})</summary>
+            <table className="tax-table">
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>Seltenheit</th>
+                  <th className="num">Trend</th>
+                  <th className="num">Ø 7 T</th>
+                  <th className="num">Ø 30 T</th>
+                  <th>Link</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {e.merkmale!.alternativen!.map((a) => (
+                  <tr key={a.idProduct} style={a.gewaehlt ? { fontWeight: 700 } : undefined}>
+                    <td>{a.version ? `V.${a.version}` : "–"}</td>
+                    <td>{a.seltenheit ?? "unbekannt"}</td>
+                    <td className="num">{zahl2(a.trend)}</td>
+                    <td className="num">{zahl2(a.avg7)}</td>
+                    <td className="num">{zahl2(a.avg30)}</td>
+                    <td>
+                      <a href={a.link} target="_blank" rel="noreferrer">
+                        {a.direkt ? "Produkt" : "Suche"}
+                      </a>
+                    </td>
+                    <td>
+                      {a.gewaehlt ? (
+                        "gewählt"
+                      ) : (
+                        <button type="button" className="bst-btn" disabled={busy || e.status === "sendet"} onClick={() => version(a)}>
+                          Diese nehmen
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
         )}
         {e.hinweise.map((h) => (
           <p key={h} className="bst-sub" style={{ margin: "4px 0 0" }}>

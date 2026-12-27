@@ -122,7 +122,7 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
         menge: Number.isInteger(k.menge) && (k.menge as number) > 0 ? (k.menge as number) : 1,
         ek: k.ek && k.ek > 0 ? k.ek : null,
         steuersatz: steuer.topf === "19 %" ? "19" : "keine",
-        merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket }),
+        merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
         hinweise: JSON.stringify(hinweise),
         unsicher: JSON.stringify(k.unsicher ?? []),
         schonDa: JSON.stringify(r.schonDa ?? []),
@@ -195,6 +195,35 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
     data.titel = baueTitel({ code: v.code, name: v.name, seltenheit: v.seltenheit ?? "<Seltenheit>", zustand: v.zustand as CardCondition, auflage: auflageText(v.auflage), pack: v.pack });
   }
   await prisma.einstellEntwurf.update({ where: { id }, data: { ...data, status: "entwurf", pruefung: null, pruefStand: null, fehler: null } });
+  return { ok: true };
+}
+
+/**
+ * Andere Cardmarket-Version wählen (Chris sieht auf der Seite die Alternativen): Preis, Seltenheit und Titel werden neu berechnet,
+ * der Prüfstand fällt weg. `seltenheit` kommt aus der Alternative (leer = Seltenheit bleibt).
+ */
+export async function waehleVersion(prisma: PrismaClient, id: string, idProduct: number, seltenheit: string | null): Promise<{ ok: true } | { ok: false; meldung: string }> {
+  const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
+  if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
+  if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: false, meldung: `Status „${e.status}“: nicht mehr änderbar.` };
+  const sel = seltenheit?.trim() || e.seltenheit || "";
+  const r = (await berechneKarten([{ code: e.code, seltenheit: sel, name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, cmProdukt: idProduct }])).karten[0] as Record<string, unknown>;
+  const preis = r.preis as { einstieg?: number } | null;
+  if (r.fehler || !preis?.einstieg) return { ok: false, meldung: "Für diese Version gibt es keinen Preisvorschlag." };
+  const alt = json<Record<string, unknown>>(e.merkmale, {});
+  await prisma.einstellEntwurf.update({
+    where: { id },
+    data: {
+      seltenheit: (r.seltenheit as string | null) ?? e.seltenheit,
+      titel: String(r.titel),
+      preis: preis.einstieg,
+      merkmale: JSON.stringify({ ...alt, artikelmerkmale: r.artikelmerkmale, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
+      status: "entwurf",
+      pruefung: null,
+      pruefStand: null,
+      fehler: null,
+    },
+  });
   return { ok: true };
 }
 
