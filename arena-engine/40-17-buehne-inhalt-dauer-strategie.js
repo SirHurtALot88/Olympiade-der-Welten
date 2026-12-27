@@ -94,16 +94,23 @@
   }
   // ===== I SPY GEMEINSAM (27.12., docs/regeln/ispy-gemeinsam.md, Motor in 42-02) =====
   // Jedes Raetsel gibt es nur einmal, beide Teams duerfen ran. Umschlag `formatByDisciplineId.ispyGemeinsam="an"`, gilt nur
-  // zusammen mit der ruhigen Schatzsuche. Fassung 2 (Konzept Abschnitt 3 und 6): was du erarbeitet hast, bleibt deins.
+  // zusammen mit der ruhigen Schatzsuche. Fassung 3 ("Tueftel-Fassung", Konzept Abschnitt 10): was du erarbeitet hast, bleibt
+  // deins; weniger, groessere Raetsel; Zeichen statt Tempo-Wuerfel.
   // `arbeit` Anteil des Werts in der Arbeit (Rest im Oeffnen), `dieb` Anteil der fremden Vorarbeit fuer den Oeffner, `liegen`
   // Anteil bis Hallenende liegengebliebener Vorarbeit, `helferTempo` Tempo des Zweiten, `helferLust` Gewicht in der Wahl,
   // `helferAbStufe` zu zweit erst ab dieser Stufe, `lauerLust` Schleicher auf halbfertige Gegner-Truhen, `aufgebenNach`
   // Fehlversuche, `offenBleiben` Zuege zusaetzlich offen, `tempoRest` Anteil ueberschuessigen Tempos fuers naechste Oeffnen,
   // `rueckfall` Balken nach Fehlversuch, `spur` Rest des Guthabens nach Fehlversuch, `bleiben` Bonus fuers Dranbleiben,
-  // `dehnung` Abspieltempo (Zeitfaktor, nur Anzeige; ein Zug etwa 4 s bei 6 gegen 6).
+  // `aufwand`/`punktFaktor` Groesse und Wert eines Raetsels, `halleAb`/`halleK` ab so vielen je Seite nur 2+2*halleK Raetsel,
+  // `zufallBreite` Tempo-Wuerfel je Zug, `z...` Zeichen: Chance `zP` +/- `zKoennen`*(Koennen-`zMitte`)/100, haelt `zDauer`
+  // Zuege, Tempofaktor `zLangsam` (Fragezeichen) bzw. `zSchnell` (Ausrufezeichen), `hilfRuf` Hilferuf: das Fragezeichen des
+  // Fuehrenden hebt den Wert fuers Helfen um 1+hilfRuf*(TEAMGEIST-rufMitte)/rufSpann*Naehe, `dehnung` Abspieltempo (Zeitfaktor, nur
+  // Anzeige; ein Zug etwa 5 s bei 6 gegen 6).
   const ISPY_GEMEINSAM={
-    arbeit:0.9, dieb:0, liegen:0.9, helferTempo:0.6, helferLust:0.15, helferAbStufe:3, lauerLust:0.25, aufgebenNach:2,
-    offenBleiben:0, tempoRest:1, rueckfall:0.7, spur:1, bleiben:0.25, dehnung:2.15
+    arbeit:0.92, dieb:0, liegen:1, helferTempo:0.8, helferLust:0.2, helferAbStufe:1, lauerLust:1, aufgebenNach:2,
+    offenBleiben:0, tempoRest:1, rueckfall:0.85, spur:1, bleiben:0.1,
+    aufwand:{1:4,2:6.4,3:10}, punktFaktor:2, halleAb:5, halleK:3, zufallBreite:0,
+    zP:0.1, zKoennen:1.4, zMitte:57, zDauer:2, zLangsam:0.6, zSchnell:1.6, hilfRuf:3, rufMitte:20, rufSpann:60, dehnung:2.67
   };
   let ISPY_GEMEINSAM_EXPLIZIT=null;
   function ispyGemeinsam(){
