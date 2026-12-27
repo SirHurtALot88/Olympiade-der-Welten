@@ -39,30 +39,36 @@ import "./preseason.css";
 
 const BudgetGespraech = dynamic(() => import("@/app/foundation/office/BudgetGespraech"), { ssr: false });
 
-type VorstandKarte = { id: string; titel: string; satz: string; transfer: number; zielRang: number | null; aktion: VorstandAktionEingabe };
+type VorstandKarte = { id: string; titel: string; satz: string; versprechen: string[]; transfer: number; zielRang: number | null; aktion: VorstandAktionEingabe };
 
-function zielSatz(rang: number | null, zusatz: string) {
-  return rang != null ? `Platz ${rang} oder besser${zusatz}` : zusatz.replace(/^, /, "");
+function zielSatz(rang: number | null) {
+  return rang != null ? `Platz ${rang} oder besser` : "Ohne Platzvorgabe";
 }
 
 /** Die bis zu drei Angebote des Vorstands, nur solche, denen er auch zustimmt. */
 function vorstandKarten(gameState: GameState, teamId: string): VorstandKarte[] {
   if (verhandlungstischGilt(gameState)) {
     const lage = tischLage(gameState, teamId);
-    const versuche: Array<[string, string, TischWahl | null]> = [
-      ["einverstanden", "Einverstanden", {}],
-      ["mehr", "Ich verspreche dir mehr", wasBrauchstDu(lage, { freigabe: 0 })?.wahl ?? null],
-      ["ruhig", "Gib uns ein ruhiges Jahr", wasBrauchstDu(lage, { tief: 0 })?.wahl ?? null],
-    ];
-    const karten = versuche.flatMap(([id, titel, wahl]) => {
-      if (wahl == null) return [];
+    const karte = (id: string, titel: string, wahl: TischWahl | null): VorstandKarte | null => {
+      if (wahl == null) return null;
       const u = beurteileTisch(gameState, teamId, lage, wahl);
-      if (u.urteil !== "zustimmung") return [];
-      const zugesagt = u.zusagen.map((z) => z.text);
-      const zusatz = zugesagt.length ? `, dazu: ${zugesagt.join(", ")}` : "";
-      return [{ id, titel, satz: zielSatz(u.zielRang, zusatz), transfer: u.stand.investition.gesamt, zielRang: u.zielRang, aktion: { aktion: "tisch_unterschreiben" as const, punkte: wahl } }];
-    });
-    return nurMitUnterschied(karten);
+      if (u.urteil !== "zustimmung") return null;
+      // Was man dafür verspricht, steht auf der Karte: sonst sieht ein leichteres Ziel wie geschenkt aus.
+      const versprechen = lage.angebot.gib.flatMap((punkt) => {
+        const stufe = u.tischWahl[punkt.id];
+        if (stufe == null) return [];
+        const text = punkt.stufen[stufe]?.text;
+        return [text ? `${punkt.titel} (${text})` : punkt.titel];
+      });
+      return { id, titel, satz: zielSatz(u.zielRang), versprechen, transfer: u.stand.investition.frei, zielRang: u.zielRang, aktion: { aktion: "tisch_unterschreiben" as const, punkte: wahl } };
+    };
+    const basis = karte("einverstanden", "Einverstanden", {});
+    // „Mehr“: erst die Freigabe; gibt er die nicht, dann aus der Rücklage (höchste Stufe, der er zustimmt).
+    const mehr = [{ freigabe: 0 }, { ruecklage: 1 }, { ruecklage: 0 }]
+      .map((bitte) => karte("mehr", "Ich verspreche dir mehr", wasBrauchstDu(lage, bitte as TischWahl)?.wahl ?? null))
+      .find((k) => k != null && basis != null && k.transfer > basis.transfer + 0.05);
+    const ruhig = karte("ruhig", "Gib uns ein ruhiges Jahr", wasBrauchstDu(lage, { tief: 0 })?.wahl ?? null);
+    return nurMitUnterschied([basis, mehr, ruhig].filter((k): k is VorstandKarte => k != null));
   }
   const wahlen: Array<[string, string, BudgetWahl]> = [
     ["einverstanden", "Einverstanden", BUDGET_VORSCHLAG],
@@ -72,7 +78,7 @@ function vorstandKarten(gameState: GameState, teamId: string): VorstandKarte[] {
   const karten = wahlen.flatMap(([id, titel, wahl]) => {
     const u = beurteileBudgetWahl(gameState, teamId, wahl);
     if (u.urteil !== "zustimmung" && id !== "einverstanden") return [];
-    return [{ id, titel, satz: zielSatz(u.zielRang, ""), transfer: u.stand.investition.gesamt, zielRang: u.zielRang, aktion: { aktion: "budget_unterschreiben" as const, wahl } }];
+    return [{ id, titel, satz: zielSatz(u.zielRang), versprechen: [], transfer: u.stand.investition.frei, zielRang: u.zielRang, aktion: { aktion: "budget_unterschreiben" as const, wahl } }];
   });
   return nurMitUnterschied(karten);
 }
@@ -233,10 +239,11 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
                   <span>
                     <b>{karte.titel}</b>
                     <small>{karte.satz}</small>
+                    <small className="dpre-versprechen">{karte.versprechen.length ? `Du versprichst: ${karte.versprechen.join(", ")}` : "Ohne Versprechen"}</small>
                   </span>
                   <span>
                     <strong>{c(karte.transfer)}</strong>
-                    <small>für Transfers</small>
+                    <small>frei für Transfers</small>
                   </span>
                 </button>
               </li>
@@ -270,7 +277,11 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
       <section className="dwo-t dpre-sponsor" id="dpre-sponsor" data-testid="preseason-sponsor">
         <header>
           <h2>{vertrag ? "Dein Sponsor" : angebote.length === 1 ? "Ein Angebot" : "Drei Sponsoren, eine Unterschrift"}</h2>
-          <small>Laufzeit und Farben regelt deine Assistentin mit</small>
+          <small>
+            {angebote.length > 1 && angebote.every((k) => k.arten.length === 1 && k.arten[0]!.art === "fest")
+              ? "Alle zahlen sicher, der Unterschied liegt im Ziel"
+              : "Laufzeit und Farben regelt deine Assistentin mit"}
+          </small>
         </header>
         {vertrag ? (
           <div className="dpre-karten">

@@ -16,6 +16,7 @@
 .dwoche .dpre-wahlen b { display: block; font-size: 1.25em; }
 .dwoche .dpre-wahlen small { display: block; font-size: 0.95em; line-height: 1.3; }
 .dwoche .dpre-wahlen button > span:last-child { flex: none; text-align: right; }
+.dwoche .dpre-wahlen .dpre-versprechen { color: var(--wo-gold); opacity: 0.85; }
 .dwoche .dpre-wahlen strong { display: block; font-size: 1.55em; color: var(--wo-gold); white-space: nowrap; }
 .dwoche .dpre-liga { margin-top: auto; padding-top: 0.6em; }
 .dwoche .dpre-liga h3 { font: italic 700 1.3em/1.2 var(--schrift-haus); color: var(--wo-creme); margin-bottom: 0.4em; }
@@ -53,7 +54,7 @@
 .dwoche .dpre-neues small { display: block; }
 
 /* Vorstands-Tisch über der Woche */
-.dwoche .dpre-overlay { position: fixed; inset: 0; z-index: 80; background: #0a0d12f4; overflow: auto; padding: 2.5em; }
+.dwoche .dpre-overlay { position: fixed; inset: 0; z-index: var(--z-dialog); background: #0a0d12f4; overflow: auto; padding: 2.5em; }
 .dwoche .dpre-overlay__zu { position: fixed; top: 0.8em; right: 1.2em; z-index: 1; border: 1px solid var(--wo-linie2); border-radius: 0.4em; background: #151c29; padding: 0.4em 1em; font-weight: 700; }
 
 /* Woche 2: Angebot */
@@ -68,15 +69,15 @@
 .dwoche .dpre-knoepfe.is-reihe .dwo-kn { font-size: 1em; padding: 0.55em 0.3em; }
 
 /* Woche 2: drei Kandidaten */
-.dwoche .dpre-drei { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9em; min-height: 0; }
-.dwoche .dpre-drei article { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35em; min-height: 0; background: var(--wo-tafel2); border: 1px solid var(--wo-linie); border-radius: 0.45em; padding: 0.6em 0.7em 0.7em; }
+.dwoche .dpre-drei { flex: 1; display: flex; justify-content: center; gap: 0.9em; min-height: 0; }
+.dwoche .dpre-drei article { width: calc((100% - 1.8em) / 3); display: flex; flex-direction: column; align-items: flex-start; gap: 0.35em; min-height: 0; background: var(--wo-tafel2); border: 1px solid var(--wo-linie); border-radius: 0.45em; padding: 0.6em 0.7em 0.7em; }
 .dwoche .dpre-drei h3 { font: italic 700 1.45em/1.15 var(--schrift-haus); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0.2em; }
 .dwoche .dpre-preis, .dwoche .dpre-rang { align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 0.6em; margin: 0; }
 .dwoche .dpre-preis b { font-size: 1.7em; white-space: nowrap; }
 .dwoche .dpre-rang { padding: 0.45em 0.6em; border-radius: 8px; background: rgba(0, 0, 0, 0.28); }
 .dwoche .dpre-rang b { font-size: 1.2em; white-space: nowrap; }
 .dwoche .dpre-rang em { font-style: normal; color: var(--wo-gruen); }
-.dwoche .dpre-gehalt { align-self: stretch; display: block; text-align: center; }
+.dwoche .dpre-gehalt { align-self: stretch; display: block; text-align: center; line-height: 1.3; min-height: 2.6em; }
 .dwoche .dpre-gehalt b { display: inline; margin: 0; padding: 0; font-size: 1em; }
 .dwoche .dpre-drei .dwo-haupt { width: 100%; margin-top: 0.3em; }
 .dwoche .dpre-mehr { display: flex; align-items: center; gap: 0.6em; margin-top: 0.7em; }

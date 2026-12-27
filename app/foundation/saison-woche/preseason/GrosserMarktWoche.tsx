@@ -11,6 +11,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getClassColorClassName } from "@/app/foundation/classVisuals";
 import { kandidatSpanne } from "@/app/foundation/shared/mein-kader-daten";
 import { useMarktFeed } from "@/app/foundation/transfermarkt-modern/tm-daten";
+import { useWunschGehaelter } from "@/app/foundation/transfermarkt-modern/wunsch-gehalt";
 import { gehaltSpanneText, mwSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { abloeseFuerKauf } from "@/app/foundation/transfermarkt-modern/tm-team";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
@@ -22,6 +23,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
 import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
+import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { baueLigaStaerken, bereiteTeamVor, wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
@@ -30,15 +32,23 @@ import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/li
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 
 import { abgegeben, c } from "./gemeinsam";
+import { waehleVorschlaege } from "./markt-vorschlaege";
 import "./preseason.css";
 
 const DISZIPLINEN = [...officialDisciplineWeightOrder] as string[];
+
+/** Wie viele Spieler, gemessen am Sprung, vorab ihr gebuchtes Wunschgehalt geholt bekommen. */
+const GEHALT_FUER = 150;
 
 /** Was der Vorstand für Neue freigibt (ohne Sperre, etwa in Saison 1: die Kasse). */
 function freiFuerNeue(gameState: GameState, teamId: string) {
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
-  return { frei: stand.gedeckelt ? stand.investition.frei : kasse, erloesFrei: stand.gedeckelt ? stand.erloesFrei : 1 };
+  return {
+    frei: stand.gedeckelt ? stand.investition.frei : kasse,
+    gehaltFrei: stand.gedeckelt ? stand.gehalt.frei : null,
+    erloesFrei: stand.gedeckelt ? stand.erloesFrei : 1,
+  };
 }
 
 export default function GrosserMarktWoche(props: WochenSeitenProps) {
@@ -53,7 +63,8 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const spielerVon = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
   const teamVon = useMemo(() => new Map(gameState.teams.map((t) => [t.teamId, t])), [gameState.teams]);
   const meinKader = useMemo(() => new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId)), [gameState.rosters, teamId]);
-  const { frei, erloesFrei } = useMemo(() => freiFuerNeue(gameState, teamId), [gameState, teamId]);
+  const kasse = teamVon.get(teamId)?.cash ?? 0;
+  const { frei, gehaltFrei, erloesFrei } = useMemo(() => freiFuerNeue(gameState, teamId), [gameState, teamId]);
   const angebote = angeboteAnVerkaeufer(gameState, teamId)
     .filter((a) => a.status === "offen")
     .sort((a, b) => b.betrag - a.betrag);
@@ -61,28 +72,61 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const grenzen = kaderGrenzenFuer(gameState);
   const platz = grenzen.maximum - meinKader.size;
 
-  const kandidaten = useMemo(() => {
+  // Erst der Sprung in den Rängen (ohne Gehalt), dann für die Vordersten das gebuchte Wunschgehalt, dann die Auswahl.
+  const spruenge = useMemo(() => {
     const spieler = gameState.rosters.map((r) => ({ playerId: r.playerId, teamId: r.teamId, ratings: spielerVon.get(r.playerId)?.disciplineRatings ?? {} }));
     const liga = getLeagueOf(gameState, teamId);
     const teamIds = liga ? getLeagueTeamIds(gameState, liga) : gameState.teams.map((t) => t.teamId);
     const staerken = baueLigaStaerken({ spieler, teamIds, disziplinIds: DISZIPLINEN });
     const vorbereitung = bereiteTeamVor({ spieler, staerken, teamId, disziplinIds: DISZIPLINEN });
+    const geld = baueGeldFreigabe(gameState, teamId);
     return feed.items
       .flatMap((item) => {
         const preis = abloeseFuerKauf(item);
-        if (meinKader.has(item.playerId) || preis == null || preis > frei) return [];
+        if (meinKader.has(item.playerId) || preis == null || preis > frei || preis > kasse || geld.kaderSperre(item.playerId)) return [];
+        // Schon das Grundgehalt zu hoch: das Wunschgehalt liegt nie darunter genug, um noch zu passen.
+        if (gehaltFrei != null && !item.gehaltSpanne && (item.salary ?? 0) > gehaltFrei) return [];
         const sicht = baueSpielerSicht(item);
         const wirkungen = DISZIPLINEN.map((d) => wirkungMitKandidat(vorbereitung, d, kandidatSpanne(sicht, d)));
         // Vorsichtig gerechnet: die Mitte aus bestem und schlechtestem Rang, sonst gewinnt die Unschärfe.
-        const sprung = wirkungen.map((w) => ({ w, plaetze: w.vorher - Math.round((w.nachherBest + w.nachherSchlecht) / 2) }));
-        const gewinn = sprung.reduce((summe, s) => summe + Math.max(0, s.plaetze), 0);
-        if (gewinn <= 0) return [];
-        const bester = [...sprung].sort((a, b) => b.plaetze - a.plaetze)[0]!;
-        return [{ item, preis, gewinn, bester, anzahl: sprung.filter((s) => s.plaetze > 0).length }];
+        const plaetze = wirkungen.map((w) => Math.max(0, w.vorher - Math.round((w.nachherBest + w.nachherSchlecht) / 2)));
+        const gewinn = plaetze.reduce((a, b) => a + b, 0);
+        return gewinn > 0 ? [{ item, preis, plaetze, wirkungen, gewinn }] : [];
       })
       .sort((a, b) => b.gewinn - a.gewinn)
-      .slice(0, 3);
-  }, [feed.items, gameState, teamId, frei, meinKader, spielerVon]);
+      .slice(0, GEHALT_FUER);
+  }, [feed.items, gameState, teamId, frei, gehaltFrei, kasse, meinKader, spielerVon]);
+
+  const vorauswahl = useMemo(() => spruenge.map((s) => s.item), [spruenge]);
+  const { items: mitGehalt } = useWunschGehaelter({ items: vorauswahl, saveId, teamId, stand: neuLaden, aktiv: source === "sqlite", alle: true });
+  const gehaltOffen = mitGehalt.some((item) => "gehaltOffen" in item && item.gehaltOffen);
+
+  // Höchstens drei, die zusammen ins Budget passen und verschiedene Lücken füllen (`markt-vorschlaege.ts`).
+  const kandidaten = useMemo(() => {
+    if (gehaltOffen) return [];
+    const geld = baueGeldFreigabe(gameState, teamId);
+    const gehaltVon = new Map(mitGehalt.map((item) => [item.playerId, item]));
+    const zeilen = spruenge.flatMap((s) => {
+      const item = gehaltVon.get(s.item.playerId) ?? s.item;
+      // Verschleiertes Gehalt: mit dem oberen Rand rechnen, sonst verrät die Auswahl den wahren Wert.
+      const gehalt = item.gehaltSpanne && !item.gehaltSpanne.exakt ? item.gehaltSpanne.bis : (item.salary ?? 0);
+      const handgeld = item.handgeldRichtwert?.betrag ?? 0;
+      if (!geld.pruefe({ fee: s.preis, salary: gehalt, playerId: item.playerId }).passt) return [];
+      return [{ fee: s.preis, handgeld, gehalt, plaetze: s.plaetze, daten: { item, wirkungen: s.wirkungen } }];
+    });
+    return waehleVorschlaege(zeilen, {
+      gehaltFrei: gehaltFrei ?? Infinity,
+      transferFrei: gehaltFrei != null ? frei : Infinity,
+      kasse,
+      kaderPlaetze: Math.max(0, platz),
+    }).map((v) => ({
+      item: v.daten.item,
+      preis: v.fee,
+      handgeld: v.handgeld,
+      bester: v.daten.wirkungen[v.disziplin]!,
+      anzahl: v.plaetze.filter((p) => p > 0).length,
+    }));
+  }, [gameState, teamId, spruenge, mitGehalt, gehaltOffen, frei, gehaltFrei, kasse, platz]);
 
   const antworte = async (angebotId: string, aktion: "annehmen" | "ablehnen") => {
     setLaeuft(true);
@@ -194,14 +238,20 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
 
       <section className="dwo-t dpre-kandidaten" data-testid="preseason-kandidaten">
         <header>
-          <h2>{saison1 ? "Die letzten Transfers" : "Drei, die uns helfen"}</h2>
+          <h2>{saison1 ? "Die letzten Transfers" : "Wer uns helfen würde"}</h2>
           <small>
-            Vorschlag deiner Assistentin · Für Neue frei <b>{c(frei)}</b>
+            Passen zusammen ins Budget · Ablöse frei <b>{c(frei)}</b>
+            {gehaltFrei != null ? (
+              <>
+                {" "}
+                · Gehalt frei <b>{c(gehaltFrei)}</b>
+              </>
+            ) : null}
           </small>
         </header>
         {kandidaten.length ? (
           <div className="dpre-drei">
-            {kandidaten.map(({ item, preis, bester, anzahl }) => (
+            {kandidaten.map(({ item, preis, handgeld, bester, anzahl }) => (
               <article key={item.playerId}>
                 <button type="button" className="dpre-gross" onClick={() => oeffne.spieler(item.playerId)}>
                   <OptimizedMediaImage
@@ -218,9 +268,9 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                   <b>{c(preis)}</b>
                 </p>
                 <p className="dpre-rang">
-                  <span>Euer Rang {gameState.disciplines.find((d) => d.id === bester.w.disziplinId)?.name ?? bester.w.disziplinId}</span>
+                  <span>Euer Rang {gameState.disciplines.find((d) => d.id === bester.disziplinId)?.name ?? bester.disziplinId}</span>
                   <b>
-                    {bester.w.vorher}. → <em>{bester.w.nachherBest === bester.w.nachherSchlecht ? `${bester.w.nachherBest}.` : `${bester.w.nachherBest}. bis ${bester.w.nachherSchlecht}.`}</em>
+                    {bester.vorher}. → <em>{bester.nachherBest === bester.nachherSchlecht ? `${bester.nachherBest}.` : `${bester.nachherBest}. bis ${bester.nachherSchlecht}.`}</em>
                   </b>
                 </p>
                 <small>
@@ -235,19 +285,29 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                       Will <b>{gehaltSpanneText(item.salary, item.gehaltSpanne)} C</b> Gehalt je Saison
                     </>
                   ) : null}
-                  {preis > 0 ? ` · Kasse danach ${c((teamVon.get(teamId)?.cash ?? 0) - preis)}` : null}
+                  {handgeld > 0 ? ` · ${c(handgeld)} Handgeld` : null}
+                  {preis + handgeld > 0 ? ` · Kasse danach ${c(kasse - preis - handgeld)}` : null}
                 </small>
               </article>
             ))}
           </div>
         ) : (
           <p className="dpre-fertig">
-            {feed.busy ? "Ich sehe mich um …" : feed.fehler ? "Die Liste lädt gerade nicht." : `Mit ${c(frei)} finde ich niemanden, der uns hörbar stärkt.`}
+            {feed.busy || gehaltOffen
+              ? "Ich sehe mich um …"
+              : feed.fehler
+                ? "Die Liste lädt gerade nicht."
+                : platz <= 0
+                  ? "Der Kader ist voll. Erst muss jemand gehen."
+                  : "Gerade stärkt uns niemand, den wir bezahlen könnten."}
           </p>
         )}
         <div className="dpre-mehr">
           <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("marketV2")}>
             Ganzer Markt
+          </button>
+          <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("merkliste")}>
+            Meine Merkliste
           </button>
           <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("teams")}>
             Eigenen Spieler anbieten
