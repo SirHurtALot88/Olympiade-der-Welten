@@ -9,5 +9,5 @@ export function serverUmgebung(basis = process.env) {
   for (const [, name, wert] of compose.matchAll(/^\s+(OLY_[A-Z0-9_]+):\s*"?\$\{\1:-([^}\n]+)\}"?\s*$/gm)) {
     if (!/^OLY_(APP_SQLITE|MEDIA_|AUTO_EXPORT_|KI_DRAFT_CLAUDE)/.test(name)) env[name] ||= wert.trim();
   }
-  return Object.assign(env, { NODE_ENV: "production", TZ: "Europe/Berlin", OLY_AUTO_EXPORT_SAVES: "0", OLY_AUTO_EXPORT_PUSH: "0", OLY_TUTORIAL: "aus" });
+  return Object.assign(env, { NODE_ENV: "production", TZ: "Europe/Berlin", OLY_AUTO_EXPORT_SAVES: "0", OLY_AUTO_EXPORT_PUSH: "0", OLY_BUG_REPORT_GIT: "0", OLY_TUTORIAL: "aus" });
 }
