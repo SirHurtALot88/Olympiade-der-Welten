@@ -109,7 +109,7 @@ export default async function Page() {
             </div>
           )}
           <Erklaerung>
-            Aussagekräftig ist das Tempo bei sinkendem Satz (der ROAS wäre bei Basis-Anzeigen nur 100 ÷ Satz). Premium-Anzeigen (je Klick) lohnten fast nie, externe Anzeigen mal so, mal so: ihre Kosten stehen hier nur zum Mitverfolgen und kommen aus dem Verkaufsbericht (Zeitraum kann vom Kampagnenbericht abweichen).
+            Ziel seit der Regelbesteuerung (Chris, 27.12.2026) ist der Nettoumsatz in Euro (was nach Umsatzsteuer, Gebühren, Anzeigen, Porto und Einkauf übrig bleibt), je mehr, desto besser (Wochenzeile auf „Heute“). Den ROAS nicht als Ziel lesen: bei Basis-Anzeigen ist er nur 100 ÷ Satz. Aussagekräftig ist das Tempo bei sinkendem Satz. Premium-Anzeigen (je Klick) lohnten fast nie, externe Anzeigen mal so, mal so: ihre Kosten stehen hier nur zum Mitverfolgen und kommen aus dem Verkaufsbericht (Zeitraum kann vom Kampagnenbericht abweichen).
           </Erklaerung>
         </section>
 

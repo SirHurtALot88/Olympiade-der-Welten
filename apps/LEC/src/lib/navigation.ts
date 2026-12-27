@@ -52,6 +52,7 @@ export const BEREICHE: Bereich[] = [
     tabs: [
       { label: "Radar", href: "/einkauf" },
       { label: "Gefragt und fehlt", href: "/einkauf/gefragt" },
+      { label: "Set-Auswertung", href: "/einkauf/sets" },
     ],
   },
   {
