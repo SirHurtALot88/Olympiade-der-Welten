@@ -76,32 +76,33 @@ Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); 
 - **Andocken:** `ispyEingriffWaehle` (wer raus ist, eine Zeitstrafe absitzt, in Duell oder Rangelei steckt oder zum Streit/Beschützen unterwegs ist, rätselt den Zug nicht) und `ispyEingriffAnwenden` (die Uhr läuft einen Zug = 5 s in 8 Schritten mit Laufwegen, Halle 20 × 8 m, dann wird die verlorene Zeit abgezogen).
 - **Kosten in Zügen, nur einmal:** Szenenzeit ÷ 5 s; ein sitzender Schubser kostet das Opfer genau einen Zug, wer abprallt, verliert einen Zug. Trifft es jemanden beim Öffnen, sinkt stattdessen die Chance (wie „wird gestört“). Wer rätselt, bleibt stehen (`bleibt`).
 - **Zeichen als Signal** (Chris 27.12., `ISPY_DS_ZEICHEN`): Fragezeichen lockt (`nutzen` +0,3), Ausrufezeichen schreckt ab (−0,3), Lauerer (Ausweichneigung über 60) kommen dafür bei Balken über drei Viertel (+0,4). Reagiert wird ab dem Zug nach dem Zeichen.
-- **Klauen:** Keine zusätzlichen Gänge. Von den ohnehin geplanten Schubsern geht einer zuerst auf den los, der allein am Fragezeichen hängt und in Sicht ist (`vorrang` im Kern). Gegen ihn gibt es nur den Stoß, keine Rangelei. Sitzt er, ist der Platz weg (`verdraengt`), das Erarbeitete behält der Verdrängte. Lauerer und Skrupellose rätseln dort weiter. **Zu zweit wird keiner verdrängt.** Fürs Bild: `signale` (wer auf welches Zeichen losging, ob geklaut) und Ereignis `klau`.
-- **Aus:** `trick` und eigener Mann. **Stellschrauben** (`ISPY_DS`): `haeufigkeit` 0.09 (1 = normal), `rangeleiAb` 22, `duellAb` 30, `duellLust` 3, `schutzFrueh` 0.08. Zeitstrafe = 2 Züge, Rot = Rest des Spiels.
+- **Klauen** (Chris 27.12.): Das Fragezeichen ist selbst ein Anlass loszulaufen (`anlass` 40 auf die Chance je Wahl, der Charakter zählt weiter), und wer allein daran hängt und in Sicht ist, wird zuerst gewählt (`vorrang`). Dafür ist die Grundhäufigkeit klein. Gegen ihn gibt es nur den Stoß, keine Rangelei. Wer deswegen kam, darf auch klauen, wenn das Zeichen unterwegs verschwindet, solange der andere allein geblieben ist. Sitzt der Stoß, ist der Platz weg (`verdraengt`), das Erarbeitete behält der Verdrängte. Der Dieb rätselt dort weiter, wenn er deswegen kam, lauert oder wenig Skrupel hat. **Zu zweit wird keiner verdrängt.**
+- **Fürs Bild** (Bilanz `ispyDirtySportStand()`): `signale` = wer wegen welches Fragezeichens losläuft (`wer`, `ziel`, `fundort`, `geklaut`); Ereignis `tackling` = der Stoß (mit `zeichen` des Gestoßenen); Ereignis `klau` = wer den Platz verliert, an welchem `fundort`, und ob der Dieb übernimmt (`uebernimmt`). Die Ticker-Zeile des Diebs sagt dasselbe.
+- **Aus:** `trick` und eigener Mann. **Stellschrauben** (`ISPY_DS`): `haeufigkeit` 0.05 (1 = normal), `rangeleiAb` 22, `duellAb` 30, `duellLust` 3, `schutzFrueh` 0.08. Zeitstrafe = 2 Züge, Rot = Rest des Spiels.
 - **Nur mitgeschrieben:** verhinderte Leistung, Ereignisse (Beziehungen), Karten (keine Sperre nach dem Spiel). Sonden `__arena.ispyDirtySport(an, werte)` und `ispyDirtySportStand()`.
 
 **Messung 27.12.** (Tüftel-Fassung mit schärferem Hilferuf, #3438 Stand 01c0c158; Node-Motor, `dauerBloecke("neu2")`, Gast symmetrisch, n=48, vier Saatströme 1337/5000000/770001/5550001, Median über fünf Kaderpaarungen, Mittel der Ströme). Zwei Messkader: `kaderfamilie-live-save.json` (ohne Persönlichkeit und Beziehungen) und dieselben Spieler mit `cw` und `bz` aus dem Live-Stand.
 
 | rho in einem Spiel, reine Eignung | ohne Stören | Stören mit Klau | Stören ohne Klau |
 |---|---|---|---|
-| 6 gegen 6, Messkader | 0,778 | 0,772 | 0,773 |
-| 3 gegen 3, Messkader | 0,776 | 0,784 | 0,783 |
-| 6 gegen 6, mit Charakter und Rivalen | 0,778 | 0,773 | 0,772 |
-| 3 gegen 3, mit Charakter und Rivalen | 0,776 | 0,780 | 0,788 |
+| 6 gegen 6, Messkader | 0,778 | 0,772 | 0,771 |
+| 3 gegen 3, Messkader | 0,776 | 0,780 | 0,780 |
+| 6 gegen 6, mit Charakter und Rivalen | 0,778 | 0,770 | nicht gemessen |
+| 3 gegen 3, mit Charakter und Rivalen | 0,776 | 0,792 | nicht gemessen |
 
 | Weitere Prüfungen (Messkader) | ohne | mit |
 |---|---|---|
-| Pp-Abweichung (n=24, zwei Ströme, Schranke 25) | 19,1 / 18,3 | 17,6 / 17,8 |
-| klar besseres Team gewinnt (363 Spiele, Stärkeabstand ab 10 %) | 97,0 % | 97,0 % |
+| Pp-Abweichung (n=24, zwei Ströme, Schranke 25) | 19,1 / 18,3 | 16,3 / 17,4 |
+| klar besseres Team gewinnt (363 Spiele, Stärkeabstand ab 10 %) | 97,0 % | 96,4 % |
 
 | Szenen je Spiel (mit Charakter und Rivalen, n=40 je Kaderpaarung) | Stöße | Rettungen | Rangeleien | Duelle | Spiele ohne Duell | Klaus | Karten |
 |---|---|---|---|---|---|---|---|
-| 6 gegen 6, Kader wie im Spielstand | 6,5 | 3,8 | 1,6 | 1,1 | 24 % | 0,1 | 1,4 |
-| 6 gegen 6, lauter Hitzköpfe | 9,6 | 7,4 | 5,0 | 2,4 | 0 % | 0,3 | 3,3 |
-| 6 gegen 6, lauter Ruhige | 2,2 | 0,9 | 0,3 | 0,2 | 81 % | 0,0 | 0,2 |
-| 3 gegen 3, Kader wie im Spielstand | 3,1 | 0,7 | 1,2 | 0,8 | 32 % | 0,3 | 1,0 |
+| 6 gegen 6, Kader wie im Spielstand | 6,1 | 2,9 | 0,9 | 0,7 | 40 % | 1,0 | 0,9 |
+| 6 gegen 6, lauter Hitzköpfe | 10,4 | 5,5 | 3,2 | 1,9 | 2 % | 1,8 | 2,7 |
+| 6 gegen 6, lauter Ruhige | 2,2 | 0,8 | 0,2 | 0,1 | 91 % | 0,4 | 0,1 |
+| 3 gegen 3, Kader wie im Spielstand | 5,9 | 0,6 | 0,6 | 0,6 | 47 % | 2,3 | 0,9 |
 
-**Offenes Ziel:** 1 bis 2 Klaus durch Wegschubsen je Spiel werden nicht erreicht (0,1 bei sechs, 0,3 bei drei). Bei 6 gegen 6 gibt es rund 16 Fragezeichen, 9 davon löst ein Freund, und das Zeichen hält nur zwei Züge. Züge je Spiel bleiben 32.
+Züge je Spiel bleiben 32.
 
 ## Noch nicht gebaut
 

@@ -10,11 +10,13 @@
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
     zugS:5, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.09, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.05, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
   });
   // ZEICHEN ALS SIGNAL (Konzept Teil 1, Abschnitt 10): Fragezeichen lockt, Ausrufezeichen schreckt ab, ausser den Lauerer
   // kurz vor Schluss. `klauen`: ein sitzender Stoss gegen einen, der allein am Fragezeichen haengt, nimmt ihm den Platz.
-  const ISPY_DS_ZEICHEN=Object.freeze({frage:0.3, ruf:-0.3, wegschnappen:0.4, abBalken:0.75, lauererAb:60, klauen:true});
+  // `anlass`: das Fragezeichen ist der Grund loszulaufen (Faktor auf die Chance je Wahl, der Charakter zaehlt weiter); dafuer
+  // ist die Grundhaeufigkeit kleiner, die Zahl der Stoesse bleibt gleich.
+  const ISPY_DS_ZEICHEN=Object.freeze({frage:0.3, ruf:-0.3, wegschnappen:0.4, abBalken:0.75, lauererAb:60, klauen:true, anlass:40});
   let ISPY_DS_EXPLIZIT=null, ISPY_DS_PROBE=null;
   function ispyDsWerte(){ return ISPY_DS_PROBE?{...ISPY_DS,...ISPY_DS_ZEICHEN,...ISPY_DS_PROBE}:{...ISPY_DS,...ISPY_DS_ZEICHEN}; }
   function ispyDsAn(){ return ISPY_DS_EXPLIZIT!=null?ISPY_DS_EXPLIZIT:dsAn(); }
@@ -35,7 +37,7 @@
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
     const W=ispyDsWerte();
     const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
-      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map()};
+      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map()};
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
     const schulde=(u,zuege)=>{
@@ -53,22 +55,26 @@
       return 0;
     };
     S.zeichen=zeichen;
-    // ZUERST DAS FRAGEZEICHEN: von den ohnehin geplanten Schubsern geht einer auf den los, der allein am Fragezeichen
-    // haengt und in Sicht ist (keine zusaetzlichen Gaenge). Gegen ihn gibt es nur den Stoss, keine Rangelei.
-    const alleinFrage=(b)=>{
+    // ZUERST DAS FRAGEZEICHEN: wer allein daran haengt und in Sicht ist, wird zuerst gewaehlt (`vorrang`) und ist selbst
+    // ein Anlass loszulaufen (`anlass`). Gegen ihn gibt es nur den Stoss, keine Rangelei.
+    const allein=(b)=>{
       const werk=S.arbeit.get(b);
-      if(!W.klauen||!werk||werk.t.leer||S.ansatz.has(b)||zeichen(b)!=="frage")return false;
+      if(!W.klauen||!werk||werk.t.leer||S.ansatz.has(b))return false;
       for(const [v,w] of S.arbeit)if(v!==b&&w.t===werk.t)return false;
       return true;
     };
-    // KLAUEN: nur wer allein an seinem Fragezeichen haengt. Der Dieb bleibt am Balken, wenn er lauert oder wenig Skrupel hat.
+    const alleinFrage=(b)=>zeichen(b)==="frage"&&allein(b);
+    // Wer wegen eines Fragezeichens losgelaufen ist, darf auch dann noch klauen, wenn es unterwegs verschwindet, solange der
+    // andere allein geblieben ist. Kam ein Freund dazu, ist es vorbei.
+    const kamWegen=(a,b)=>S.kamFrage.get(a)===b;
+    // KLAUEN: nur wer allein an seinem Fragezeichen haengt. Der Dieb bleibt am Balken, wenn er dafuer kam, lauert oder wenig Skrupel hat.
     const klauen=(e)=>{
       const a=S.nachName.get(e.wer), b=S.nachName.get(e.gegen), werk=b&&S.arbeit.get(b);
-      if(!a||!werk||a.side===b.side||!alleinFrage(b))return;
+      if(!a||!werk||a.side===b.side||!(kamWegen(a,b)?allein(b):alleinFrage(b)))return;
       ispyZ(b).verdraengt=true;
-      const uebernimmt=lauerer(a)||dsSkrupel(S.d.figuren.get(a))<=DS.skrupel.ohne;
+      const uebernimmt=kamWegen(a,b)||lauerer(a)||dsSkrupel(S.d.figuren.get(a))<=DS.skrupel.ohne;
       if(uebernimmt){ const z=ispyZ(a); z.idx=werk.t.idx; z.amWerk=true; z.halt={idx:werk.t.idx, nr:werk.t.nr}; }
-      S.log.push({zug:S.zug, art:"klau", wer:e.wer, gegen:e.gegen, uebernimmt});
+      S.log.push({zug:S.zug, art:"klau", wer:e.wer, gegen:e.gegen, fundort:werk.t.idx, uebernimmt});
       S.meldungen.push({art:"klau", ua:a, ub:b, text:a.n+" drängt "+b.n+(uebernimmt?" weg und macht am selben Rätsel weiter.":" vom Rätsel weg.")});
       const sig=S.signale.filter(x=>x.wer===e.wer&&x.ziel===e.gegen).pop(); if(sig)sig.geklaut=true;
     };
@@ -78,8 +84,9 @@
       frei:(u)=>!S.ansatz.has(u)&&(S.schuld.get(u)||0)<1&&!((S.strafeBis.get(u)||0)>S.zug),
       // Stoeren lohnt, wenn der andere besser raetselt als man selbst und gerade weit an seinem Raetsel ist.
       nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)+signal(a,b)),
-      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&alleinFrage(b)),
+      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
       vorrang:(a,b)=>alleinFrage(b),
+      anlass:(a,b)=>alleinFrage(b)?W.anlass:1,
       haeufigkeit:W.haeufigkeit,
       rangeleiAb:W.rangeleiAb,
       duellAb:W.duellAb,
@@ -95,7 +102,10 @@
       strafeS:(k)=>k==="platzverweis"?Math.max(0,S.zuegeGesamt-S.zug)*ISPY_DS.zugS:ISPY_DS.zeitstrafeZuege*ISPY_DS.zugS,
       schiri:(v)=>{ if(v.karte==="zeitstrafe")S.strafeBis.set(v.wer,S.zug+ISPY_DS.zeitstrafeZuege+1); return true; },
       kosten:(u,{art,sek,verloren})=>schulde(u,art==="tackling"&&verloren?ISPY_DS.stossZuege:sek/ISPY_DS.zugS),
-      melde:(e)=>S.meldungen.push(e),
+      melde:(e)=>{
+        if(e.art==="sucht"){ if(alleinFrage(e.ub))S.kamFrage.set(e.ua,e.ub); else S.kamFrage.delete(e.ua); }
+        S.meldungen.push(e);
+      },
       ereignis:(e)=>{
         // Am Stoss haengt das Zeichen des Gestossenen (fuer Bild und Messung).
         const opfer=e.art==="tackling"?S.nachName.get(e.gegen):null;
@@ -119,7 +129,7 @@
     S.lay=layout;
     S.d.szenen.length=0; S.d.helfer.length=0; S.d.wartend.length=0; S.d.wuensche.clear();
     for(const f of S.d.figuren.values()){ f.benommenBis=S.d.t; f.liegt=false; }
-    S.arbeit.clear(); S.ansatz.clear(); S.vorab.clear();
+    S.arbeit.clear(); S.ansatz.clear(); S.vorab.clear(); S.kamFrage.clear();
     for(const [team,x] of [[mineT,0.8],[gegnerT,ISPY_DS.breiteM-0.8]])
       team.forEach((u,i)=>S.pos.set(u,{x, y:(i+1)*ISPY_DS.tiefeM/(team.length+1)}));
   }
@@ -179,7 +189,7 @@
     // Fuer das Bild: wer auf welches Zeichen losgelaufen ist (ob er geklaut hat, traegt `klauen` nach).
     for(const e of S.meldungen)if(e.art==="sucht"){
       const z=S.zeichen(e.ub);
-      if(z)S.signale.push({zug:S.zug, wer:e.ua.n, ziel:e.ub.n, zeichen:z, geklaut:false});
+      if(z)S.signale.push({zug:S.zug, wer:e.ua.n, ziel:e.ub.n, zeichen:z, fundort:S.arbeit.get(e.ub).t.idx, geklaut:false});
     }
     for(const e of plan){
       const offen=S.schuld.get(e.u)||0;

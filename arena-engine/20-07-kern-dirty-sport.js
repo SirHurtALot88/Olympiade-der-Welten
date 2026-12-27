@@ -505,6 +505,7 @@
   }
   function dsZielWahl(d,u){
     const f=dsVon(d,u), e=chaVon(u);
+    // `anlass(a,b)` (Disziplin, Faktor, normal 1): wie sehr gerade DIESES Ziel jemanden loslaufen laesst (dsWahl).
     // `vorrang(a,b)` (Disziplin): steht so einer in Sicht, wird nur unter diesen gewaehlt. Es entstehen keine Gaenge dazu.
     let best=null, bv=-1e9, vorn=false;
     for(const g of d.figuren.values()){
@@ -555,7 +556,7 @@
     if(g==null)return;
     // Fuer den Opportunisten ist das Angebot selbst der Anlass: auf Beute geht er auch mit mittlerer Lust los.
     const schwelle=dsOpportunist(f)?L.meidet+5:L.suchen;
-    const p=L.jeWahl*(1/(1+Math.exp(-(dsLust(d,u,g)-DS.lust.leerlauf*dsPaar(d,u,g).jagden*0.6-schwelle)/L.breite)))*dsHaeufig(d.c)*(1-Math.exp(-(d.t-f.letzte)/DS.erholungS));
+    const p=L.jeWahl*(1/(1+Math.exp(-(dsLust(d,u,g)-DS.lust.leerlauf*dsPaar(d,u,g).jagden*0.6-schwelle)/L.breite)))*dsHaeufig(d.c)*(d.c.anlass?d.c.anlass(u,g):1)*(1-Math.exp(-(d.t-f.letzte)/DS.erholungS));
     if(d.rr()<p)dsWunschSetzen(d,u,"hin",g);
   }
   // DER WUNSCH an die Bewegung der Disziplin: null (sie macht ihr Eigenes) oder {art:"hin"|"weg"|"hinter"|"schutz", gegner, hinter, punkt:{x,y}} in Metern.

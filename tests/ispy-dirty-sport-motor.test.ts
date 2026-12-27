@@ -11,9 +11,9 @@ type Bilanz = {
   stoesse: number;
   rettungen: number;
   klaus: number;
-  signale: Array<{ zug: number; wer: string; ziel: string; zeichen: string; geklaut: boolean }>;
+  signale: Array<{ zug: number; wer: string; ziel: string; zeichen: string; fundort: number; geklaut: boolean }>;
   verloren: Record<string, number>;
-  ereignisse: Array<{ art: string; zug: number; wer: string | null; gegen: string | null; ausgang: string | null; abstandM: number | null; zeichen?: string }>;
+  ereignisse: Array<{ art: string; zug: number; wer: string | null; gegen: string | null; ausgang: string | null; abstandM: number | null; zeichen?: string; fundort?: number }>;
 };
 
 const familie = (
@@ -78,13 +78,17 @@ describe("I-Spy mit Dirty Sport (echter Node-Motor)", () => {
     }
   }, 60_000);
 
-  it("Klauen: nur nach einem sitzenden Stoss aufs Fragezeichen, und abschaltbar", async () => {
-    const mit = (await lauf(true, true, { haeufigkeit: 1 }, 24)).bilanzen as Bilanz[];
-    expect(mit.reduce((s, x) => s + x.klaus, 0)).toBeGreaterThan(0);
+  it("Klauen: das Fragezeichen ist der Anlass; nur nach sitzendem Stoss, und abschaltbar", async () => {
+    const mit = (await lauf(true, true, null, 24)).bilanzen as Bilanz[];
+    expect(mit.reduce((s, x) => s + x.klaus, 0)).toBeGreaterThanOrEqual(8);
     for (const x of mit)
       for (const k of x.ereignisse.filter((e) => e.art === "klau")) {
-        const stoss = x.ereignisse.some((e) => e.art === "tackling" && e.zug === k.zug && e.wer === k.wer && e.gegen === k.gegen && e.ausgang === "sitzt" && e.zeichen === "frage");
-        expect(stoss).toBe(true);
+        const stoss = x.ereignisse.find((e) => e.art === "tackling" && e.zug === k.zug && e.wer === k.wer && e.gegen === k.gegen && e.ausgang === "sitzt");
+        expect(stoss).toBeDefined();
+        // Entweder haengt das Zeichen noch, oder der Dieb ist wegen eines Fragezeichens losgelaufen (fuers Bild in `signale`).
+        const gang = x.signale.some((z) => z.wer === k.wer && z.ziel === k.gegen && z.zeichen === "frage" && z.zug <= k.zug && z.geklaut);
+        expect(stoss!.zeichen === "frage" || gang).toBe(true);
+        expect(k.fundort).toBeTypeOf("number");
       }
     expect(mit.some((x) => x.signale.some((z) => z.geklaut))).toBe(true);
     const ohne = (await lauf(true, true, { klauen: false }, 12)).bilanzen as Bilanz[];
